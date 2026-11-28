@@ -750,6 +750,8 @@
     const ITEM_BG = { counter: '#f3e6cf', x2: '#f6e0da', role: '#efe3d0', nope: '#e9e2f0', swap: '#dcebea', favor: '#f4e3d6', skip: '#e2ead8', bottom: '#e6e1d6' };
     const ITEM_ORDER = ['counter', 'x2', 'role', 'nope', 'swap', 'favor', 'skip', 'bottom'];   // 开局扣钱的顺序
     const CARD_ITEMS = ['nope', 'swap', 'favor', 'skip', 'bottom'];   // 「必有某张牌」类
+    // 「必有某张牌」的小牌格：底色直接用游戏里那张牌的底色（2026-11-28 用户：跳过在牌桌上是蓝的，这里却是绿的）
+    const itemBg = (k) => (CARD_ITEMS.includes(k) && ART() && ART().TONE && ART().TONE[k] ? ART().TONE[k].bg : ITEM_BG[k]);
     function chipsFor(ctx) {
       const team = ctx.mode === 'team';
       const icon = (k) => (ART() && ART().icon ? ART().icon(k) : '');
@@ -825,7 +827,7 @@
         '<span class="zr-chips' + (chips.length > 5 ? ' is-many' : '') + '">' + chips.map(([k, ic]) => {
         const by = k === 'counter' && tk;   // 别人带了：亮着、不写价、角上挂他的小头像
         const free = k === 'counter' && (counterDayOn() || !!by), on = free || (k === 'role' ? !!pk.role : !!pk[k]), p = priceAt(k), short = !on && p > left;
-        return '<button type="button" class="zb-it2' + (by ? ' is-by' : '') + (short ? ' is-short' : '') + (over.includes(k) ? ' is-over' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (free ? ' data-free="1"' : '') + (by ? ' aria-label="' + ITEM_NAME[k] + '，' + String(tk.nick || '').replace(/[<>&"]/g, '') + ' 已带"' : '') + '><i class="zr-mc" style="--bg:' + ITEM_BG[k] + '" aria-hidden="true">' + ic + '</i>' + (by ? '<span class="zb-by" aria-hidden="true">' + faceOfP(tk) + '</span>' : '') + '<small>' + ITEM_NAME[k] + '</small>' +
+        return '<button type="button" class="zb-it2' + (by ? ' is-by' : '') + (short ? ' is-short' : '') + (over.includes(k) ? ' is-over' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (free ? ' data-free="1"' : '') + (by ? ' aria-label="' + ITEM_NAME[k] + '，' + String(tk.nick || '').replace(/[<>&"]/g, '') + ' 已带"' : '') + '><i class="zr-mc" style="--bg:' + itemBg(k) + '" aria-hidden="true">' + ic + '</i>' + (by ? '<span class="zb-by" aria-hidden="true">' + faceOfP(tk) + '</span>' : '') + '<small>' + ITEM_NAME[k] + '</small>' +
           '<span class="pr">' + (by ? '' : counterDayOn() && k === 'counter' ? '今日畅用' : FISH() + fmt(p)) + '</span></button>';
       }).join('') + '</span>';
     }

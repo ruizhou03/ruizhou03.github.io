@@ -1716,7 +1716,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 
   /* 设置单 = 右侧抽屉（2026-11-18 用户在 原地换栏 / 右侧抽屉 / 居中两栏 里挑了抽屉）：从右边滑出一整条，左边压暗；折号朝右 = 收回去 */
   .zm-cover .zm-setsheet-mask { flex-direction: row; justify-content: flex-end; align-items: stretch; }
-  .zm-cover .zm-setsheet { width: min(400px, 52%); height: 100%; justify-content: center; padding: 10px 26px 10px 54px; border-radius: 22px 0 0 22px; box-shadow: -10px 0 30px rgba(29, 27, 24, 0.14); overflow-y: auto; }
+  .zm-cover .zm-setsheet { width: min(440px, 58%); height: 100%; justify-content: center; padding: 10px 24px 10px 50px; border-radius: 22px 0 0 22px; box-shadow: -10px 0 30px rgba(29, 27, 24, 0.14); overflow-y: auto; }
   .zm-cover .zm-setsheet-grab { display: none; }
   /* 抽屉里一屏放下（2026-11-28 用户：道具 + 「继续」把单子顶出屏幕）：人数和难度并成一行、头像排收起、间距收小；
    * 真放不下（组队那几行）就从顶上排起、里面能滚，「继续 / 开始」那一行始终钉在底下（以前上下居中，超出的顶部滚不到） */
@@ -1727,13 +1727,24 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-cover .zm-setsheet::before, .zm-cover .zm-setsheet::after { content: ''; flex: 1 0 0px; margin: -4px 0; }
   .zm-cover .zm-setsheet .zm-solo-pick { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .zm-cover .zm-setsheet .zm-solo-pick > * { flex: 0 0 100%; min-width: 0; }
-  .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-step { flex: none; gap: 6px; }
+  .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-step { flex: none; gap: 6px; margin-right: 8px; }
   .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-tier { flex: 1 1 0; width: auto; }
   .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-tier button { padding-left: 0; padding-right: 0; }
   .zm-cover .zm-setsheet .zm-solo-faces { display: none; }
   .zm-cover .zm-setsheet .zm-solo-step button { width: 36px; height: 36px; }
   .zm-cover .zm-setsheet .zm-solo-num { font-size: 30px; min-width: 50px; }
   .zm-cover .zm-setsheet .zm-solo-num small { font-size: 14px; }
+  /* 组队（多三行）：规则格和道具格（只有记牌器一件）并排，才放得下一屏 */
+  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zm-solo-rules { flex: 0 0 calc(100% - 90px); align-self: stretch; display: flex; }
+  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zm-solo-rules > .zr-box { margin-top: 0; }
+  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zm-solo-tier { flex: 0 0 calc(42% - 8px); }
+  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zb-items { flex: 0 0 82px; align-self: stretch; padding-left: 6px; padding-right: 6px; }
+  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zb-items .zb-ih { justify-content: center; }
+  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zb-items .zb-ih em { display: none; }
+  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) { display: contents; }   /* 组队那几行直接排进外层：座位和难度并成一行 */
+  .zm-cover .zm-setsheet .zm-team-pick > .zm-team-row { flex: 0 0 100%; }
+  .zm-cover .zm-setsheet .zm-team-pick > .zm-team-seat { flex: 0 0 58%; min-width: 0; width: auto; }
+  .zm-cover .zm-setsheet .zm-team-pick > .zm-team-seat button { padding-left: 0; padding-right: 0; }
   .zm-cover .zm-start-row { position: sticky; bottom: 0; z-index: 1; padding: 0 0 8px; background: var(--zm-paper); }
   .zm-cover .zm-setsheet-x { display: grid; top: 50%; left: 6px; transform: translateY(-50%) scaleX(-1); }
 
