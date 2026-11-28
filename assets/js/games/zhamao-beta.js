@@ -66,30 +66,41 @@
     if (d.own && d.own.frame) d.own.frame = d.own.frame.filter((x) => FRAMES_NOW.includes(x));
     if (d.use && !FRAMES_NOW.includes(d.use.frame)) d.use.frame = 'none';
     const realBal = () => { const s = W() && W().state ? W().state() : null; return s && s.bal != null ? s.bal : 0; };
-    const bal = () => Math.max(0, realBal() + d.delta);
+    const bal = () => Math.max(0, realBal());   // 只有服务器那一个余额（加上钱包里还没确认的那几笔）；本机账 2026-11-28 第三步去掉了
     const known = () => { const s = W() && W().state ? W().state() : null; return !!(s && s.bal != null); };   // 还没拿到服务器余额：照旧让买（同门票：连不上不拦）
     const ticketOf = (ctx) => (ctx && ctx.tier && ctx.n && W() && W().price ? W().price(ctx.tier, ctx.mode, ctx.n) || 0 : 0);
     /* 记一笔（2026-11-27 用户：改成从服务器真账户扣 / 加，只记一个余额）：站长账号走钱包 beta 接口（后端 action=beta）；
      * 服务器说不是站长（403）或连不上 → 退回本机账（delta），左上角照样算进去 */
-    let srvOk = true;
     // 2026-11-27 用户：只记一个余额（服务器的）——以前记在本机的内测加减清零，从服务器余额重新开始（只做一次）
     if (!d.srv) { d.srv = 1; if (d.delta) d.log.unshift({ at: Date.now(), amt: -d.delta, why: '本机内测账清零（改记服务器）' }); d.delta = 0; save(); }
+    // 2026-11-28 第三步：「服务器没记上就记本机」那条退路去掉了——之前退到本机的那点差额清掉，从此显示的就是服务器的数
+    if (d.delta) { d.log.unshift({ at: Date.now(), amt: -d.delta, why: '本机内测账清零（只认服务器）' }); d.delta = 0; save(); }
     // 补鱼链接（?zbtop=）排着的：钱包拿到余额后记到服务器
     function flushTops() {
       if (!d.topq || !d.topq.length || !known()) return;
       const q = d.topq; d.topq = []; save();
       q.forEach(([n, id]) => book(n, '补鱼', 'top-' + id));
     }
+    /* 记一笔内测账（补鱼之类）：走钱包 beta 接口（后端 action=beta，只认站长账号）。本机先摆上（待确认）；网断了钱包自己排队重发（关了网页下次打开接着发）；
+     * 服务器明确不给（不是站长）：这一笔划掉、数字回去。不再往本机记差额 */
     function book(amt, why, key) {
       d.log.unshift({ at: Date.now(), amt, why }); d.log = d.log.slice(0, 60);
-      if (srvOk && W() && W().beta && known()) {
-        W().beta(amt, why, key).catch((e) => { const st = e && e.status; if (st === 400 || st === 403 || st === 404) srvOk = false; d.delta += amt; save(); paintBal(); if (W().nudge) W().nudge(); });   // 服务器没记上：这笔先记本机（不是站长 / 后端还没这个接口以后就一直记本机）
-      } else d.delta += amt;
+      const back = () => { const i = d.log.findIndex((x) => x.amt === amt && x.why === why); if (i >= 0) d.log.splice(i, 1); save(); paintBal(); if (W() && W().nudge) W().nudge(); };
+      if (W() && W().beta) W().beta(amt, why, key).catch(back); else back();
       save(); paintBal(); if (W() && W().nudge) W().nudge();
     }   // 左上角的小鱼干也跟着滚（2026-11-27 用户：进局扣了道具钱，余额没变）
+    /* 今天看广告领过哪些：服务器说了算（钱包摘要的 ads，连同正在领的那一笔）；本机那份只是照着记，老后端没有 ads 时才自己数 */
+    const adsNow = () => { const ws = W() && W().state ? W().state() : null; return ws && ws.ads && ws.adsDay === today() ? ws.ads : null; };
     function dayRec() {
       const t = today();
       if (!d.day || d.day.d !== t) { d.day = { d: t, ck: false, rAd: 0, extra: 0, games: 0, win: 0, online: 0, got: {} }; save(); }
+      const a = adsNow(), r = d.day;
+      if (a) {
+        r.rAd = a.rl | 0; r.extra = a.ex | 0;
+        Object.keys(r.got).forEach((k) => { if (r.got[k] === 2 && !(a.t && a.t[k])) delete r.got[k]; });
+        Object.keys(a.t || {}).forEach((k) => { r.got[k] = 2; });
+        if (a.ck) r.ck = true; else if (r.ck === true) r.ck = 'seen';
+      }
       return d.day;
     }
 
@@ -542,6 +553,28 @@
     const CATS_ORDER = ['felt', 'back', 'frame', 'fx'];
     let sel = null, scene = null;
     const owns = (cat, id) => d.own[cat].includes(id);
+    /* 外观跟着账号走（2026-11-28 第三步）：买了哪些以服务器为准（钱包摘要的 look.own），本机那份照着并上；用着哪款这台设备打开时跟服务器对一次，之后换了就报上去。
+     * 以前只记在本机的：站长账号报上去并进服务器一次（adopt）；不是站长的并不上，本机那份照旧留着 */
+    let useSynced = false, useT = 0;
+    function pushUse() { clearTimeout(useT); useT = setTimeout(() => { if (W() && W().lookUse) W().lookUse(Object.assign({}, d.use)); }, 600); }
+    function syncLook() {
+      const ws = W() && W().state ? W().state() : null, L = ws && ws.look;
+      if (!L || !L.own) return;
+      let ch = false;
+      const extra = Object.keys(CAT).some((c) => (d.own[c] || []).some((id) => !(L.own[c] || []).includes(id)));
+      // 只做一次（d.lookV）：这一版之前买的才并；之后本机多出来的只可能是「正在买、服务器还没确认」的，不能拿去并（那等于白送）
+      if (d.lookV !== 1) {
+        d.lookV = 1; ch = true;
+        if (extra && BETA && W().lookAdopt) W().lookAdopt(d.own, d.use).catch(() => {});
+      }
+      Object.keys(CAT).forEach((c) => { (L.own[c] || []).forEach((id) => { if (CAT[c].some((x) => x[0] === id) && !d.own[c].includes(id)) { d.own[c].push(id); ch = true; } }); });
+      if (!useSynced && L.use) {
+        useSynced = true;
+        Object.keys(CAT).forEach((c) => { if (L.use[c] && owns(c, L.use[c]) && d.use[c] !== L.use[c] && (L.use[c] !== CAT[c][0][0] || !extra)) { d.use[c] = L.use[c]; ch = true; } });
+        if (ch && (BETA || SHOW)) { try { applyLook(); } catch (_) { /* */ } }
+      }
+      if (ch) save();
+    }
     const priceOf = (cat, id) => (CAT[cat].find((x) => x[0] === id) || [0, 0, 0])[2];
     const nameOf = (cat, id) => (CAT[cat].find((x) => x[0] === id) || [0, ''])[1];
     const toBuy = () => CATS_ORDER.filter((c) => !owns(c, sel[c]));
@@ -630,18 +663,26 @@
       if (o) {
         sel[tab] = o.dataset.o;
         /* 11-27 用户：对局中退到商店换了装扮，回牌桌还是原样 → 点一款已经有的 = 当场换上（不用再按「使用」）；没买的只在上面那局里预览 */
-        if (owns(tab, sel[tab]) && d.use[tab] !== sel[tab]) { d.use[tab] = sel[tab]; save(); applyLook(); }
+        if (owns(tab, sel[tab]) && d.use[tab] !== sel[tab]) { d.use[tab] = sel[tab]; save(); applyLook(); pushUse(); }
         paintShop(true); if (tab === 'fx' && scene) scene.poke(); return;
       }
       const act = e.target.closest('[data-act]');
       if (!act || act.disabled) return;
-      if (act.dataset.act === 'use') { Object.assign(d.use, sel); save(); applyLook(); paintShop(true); return; }
+      if (act.dataset.act === 'use') { Object.assign(d.use, sel); save(); applyLook(); pushUse(); paintShop(true); return; }
       const nb = toBuy(), total = nb.reduce((s, c) => s + priceOf(c, sel[c]), 0);
       const body = '<div class="zb-cf-list">' + nb.map((c) => '<div class="zb-cf-row">' + previewHtml(c, sel[c]) + '<span><b>' + nameOf(c, sel[c]) + '</b><small>' + CAT_NAME[c] + '</small></span><i>' + FISH() + fmt(priceOf(c, sel[c])) + '</i></div>').join('') + '</div>';
       const pick = Object.assign({}, sel);
       confirmBuy({ body, price: total, after: () => paintShop(true) }, shop.querySelector('.zb-scene'), () => {
-        nb.forEach((c) => { book(-priceOf(c, pick[c]), CAT_NAME[c] + '「' + nameOf(c, pick[c]) + '」'); if (!owns(c, pick[c])) d.own[c].push(pick[c]); });
+        // 买外观记到服务器（action=look：价钱服务器定、买了哪些跟着账号走）。本机先摆上；服务器明确不给（余额不够）就摆回去
+        const picks = {}, use0 = Object.assign({}, d.use), added = [];
+        nb.forEach((c) => { picks[c] = pick[c]; d.log.unshift({ at: Date.now(), amt: -priceOf(c, pick[c]), why: CAT_NAME[c] + '「' + nameOf(c, pick[c]) + '」' }); if (!owns(c, pick[c])) { d.own[c].push(pick[c]); added.push([c, pick[c]]); } });
+        d.log = d.log.slice(0, 60);
         Object.assign(d.use, pick); save(); applyLook();
+        if (W() && W().lookBuy) W().lookBuy(picks, total).catch(() => {
+          added.forEach(([c, id]) => { d.own[c] = d.own[c].filter((x) => x !== id); });
+          d.use = use0; d.log.splice(0, nb.length); save(); applyLook(); paintBal(); if (shop && shop.isConnected) paintShop(true);
+        });
+        paintBal(); if (W() && W().nudge) W().nudge();
       });
     }
 
@@ -1082,6 +1123,7 @@
       const st = OST();
       if (!st) { if (d.ohold && Date.now() - (d.ohold.t || 0) > 8000) oReleaseAll(); return; }   // 断线重连那几秒不退
       if (d.ohold) d.ohold.t = Date.now();
+      if (st.iv) { onlineSyncV(st); return; }   // 新服务器：道具跟着「准备」由服务器扣 / 退
       if (d.ohold && d.ohold.code !== st.code) oReleaseAll();
       if (st.spectator || st.mySeat < 0) { oReleaseAll(); return; }
       const g = st.game;
@@ -1109,6 +1151,54 @@
       if (wantC && st.ctrBy === me) { if (!('counter' in h)) { const p0 = priceAt('counter'); h.counterk = p0 > 0 ? takeBuy('counter', 'online') : ''; h.counter = p0; } }
       else if ('counter' in h) oRelease('counter');
       if (!('x2' in h) && !('counter' in h)) d.ohold = null;
+      save();
+    }
+    /* 联机道具由服务器跟着「准备」扣 / 退（2026-11-28 一致性第二步补；服务器状态带 iv 才走这条）：
+     * 我只报「这局要带什么」（动作 items），服务器从钱包扣、记在准备的那张票上；取消准备 / 离开 / 没开成，服务器连票一起退——网页关了也退。
+     * st.myItems = 服务器这会儿替我垫着的；d.ohold（v:1）只是照着它记一份（按钮上的数、开局后认哪几样、本机流水），不再自己买 / 退 */
+    let oSent = 0;
+    function onlineSyncV(st) {
+      if (d.ohold && !d.ohold.v) oReleaseAll();   // 老办法垫着的（刚换新版那一刻）：先退干净
+      if (st.spectator || st.mySeat < 0) { if (d.ohold) { d.ohold = null; save(); } return; }
+      const g = st.game;
+      if (g && !g.over && st.phase !== 'lobby') {   // 开局了：垫着的认掉
+        if (d.ohold) {
+          const h = d.ohold, zb = {};
+          if (h.counter != null) zb.counter = true;
+          if (h.x2 != null) zb.x2 = true;
+          d.onl = { m: g.matchNo, at: Date.now(), zb: Object.keys(zb).length ? zb : null };
+          d.ohold = null; save();
+        }
+        return;
+      }
+      if (!oPhaseOk(st)) return;
+      const me = st.me, ready = (st.ready || []).includes(me), pk = d.opick || {}, have = st.myItems || {};
+      const team = !!(g && g.teams && g.teams.length) || !!(st.config && st.config.rules && st.config.rules.mode === 'team');
+      const prev = d.ohold && d.ohold.v && d.ohold.code === st.code ? d.ohold : null;
+      const h = { v: 1, code: st.code, t: Date.now() };
+      let moved = false;
+      ['x2', 'counter'].forEach((k) => {
+        const was = !!(prev && prev[k] != null), now = !!have[k];
+        if (now) h[k] = was ? prev[k] : priceAt(k);
+        if (was === now) return;
+        const amt = now ? h[k] : prev[k];
+        moved = true;
+        if (amt > 0) { d.log.unshift({ at: Date.now(), amt: now ? -amt : amt, why: ITEM_NAME[k] + (now ? '（联机）' : '退回（没开局）') }); d.log = d.log.slice(0, 60); }
+        if (k === 'counter') { ctrSpent(); d.ctr.n = Math.max(0, d.ctr.n + (now ? amt : -amt)); if (d.ctr.n >= BASE.counterDay) d.counterDay = today(); else if (d.counterDay === today()) d.counterDay = ''; }
+      });
+      d.ohold = h.x2 != null || h.counter != null ? h : null;
+      if (moved && W() && W().refresh) W().refresh();   // 服务器动了钱：对一次数
+      const want = {
+        x2: !!(ready && pk.x2 && !team && (have.x2 || bal() >= priceAt('x2'))),
+        counter: !!(ready && pk.counter && (!st.ctrBy || st.ctrBy === me) && (have.counter || counterDayOn() || bal() >= priceAt('counter'))),
+      };
+      if (ready && (want.x2 !== !!have.x2 || want.counter !== !!have.counter) && performance.now() - oSent > 1500 && TB().act) {
+        oSent = performance.now();
+        // 本机先扣上（待确认，之后对数回来以服务器为准）：点了准备，左上角当场就是门票 + 道具都扣完的数
+        const add = (want.x2 && !have.x2 ? priceAt('x2') : 0) + (want.counter && !have.counter ? priceAt('counter') : 0);
+        if (add > 0 && W() && W().syncHold) W().syncHold(-add);
+        TB().act('items', want);
+      }
       save();
     }
     /* 「再来一局 / 准备」上的小签：门票 + 我勾的道具（记牌器别人带了不算） */
@@ -1256,7 +1346,7 @@
         if (c) { dressCat = dressCat === c.dataset.drc ? null : c.dataset.drc; paint(); return; }
         const o = e.target.closest('[data-dro]');
         if (o && dressCat) {
-          d.use[dressCat] = o.dataset.dro; save(); applyLook(); paintFrame(); paint();
+          d.use[dressCat] = o.dataset.dro; save(); applyLook(); pushUse(); paintFrame(); paint();
           const mt = sec.querySelector('.zb-mt');
           if (dressCat === 'fx' && d.use.fx !== 'none' && mt) setTimeout(() => burst(d.use.fx, mt.querySelector('.zb-mt-dc'), mt), 60);
           return;
@@ -1319,9 +1409,16 @@
       return h + '</div>';
     }
     /* 领到的鱼游进档案的总额（2026-11-27 用户：看完广告回来要有反应——按钮已经变「已领取」，鱼从那一行游进余额；余额滑出屏幕就进顶栏的小鱼干） */
-    root.ZhamaoProfileBalAdj = () => d.delta;
+    root.ZhamaoProfileBalAdj = () => 0;   // 本机账没有了（2026-11-28 第三步）：档案 / 左上角显示的就是钱包的数
     if (W() && W().nudge) W().nudge(true);   // 左上角余额算上内测的加减（直接摆，不游鱼）
-    if (W() && W().onChange) W().onChange(() => { repaintPicks(); flushTops(); });
+    if (W() && W().onChange) W().onChange(() => { repaintPicks(); flushTops(); try { syncLook(); } catch (_) { /* */ } });
+    try { syncLook(); } catch (_) { /* */ }
+    // 另一个标签页改了本机这份（挑的道具、装扮、流水）：这边跟上，别拿旧的盖回去（2026-11-28 第三步）
+    root.addEventListener('storage', (e) => {
+      if (e.key !== DATA || !e.newValue) return;
+      try { const nd = Object.assign(D0(), JSON.parse(e.newValue) || {}); Object.keys(d).forEach((k) => { delete d[k]; }); Object.assign(d, nd); } catch (_) { return; }
+      try { paintBal(); repaintPicks(); if (BETA) applyLook(); } catch (_) { /* */ }
+    });
     flushTops();   // 余额变了：开局道具里买不起的跟着灰 / 亮
     const fishIn = (src, amt) => { if (root.ZhamaoProfile && root.ZhamaoProfile.addFish) root.ZhamaoProfile.addFish(src, amt); };
     const rowAt = (bodyEl, i) => { const rows = bodyEl.querySelectorAll('[data-zbcard] .zmp-task'); return rows[Math.min(i, rows.length - 1)] || bodyEl.querySelector('[data-zbcard]'); };
@@ -1340,7 +1437,13 @@
         if (go) { if (root.ZhamaoProfile) root.ZhamaoProfile.close(); const k = go.dataset.zbgo; setTimeout(() => { const b = document.querySelector('.zm-cover:not([hidden]) [data-cover="' + k + '"]'); if (b) b.click(); }, 350); return; }
         const a = e.target.closest('[data-zbad]'), t = e.target.closest('[data-zbt]');
         const r = dayRec(), row0 = (a || t) && (a || t).closest('.zmp-task'), idx = row0 ? [...card.querySelectorAll('.zmp-task')].indexOf(row0) : 0;
-        const gain = (amt, why) => { book(amt, why); mountCard(bodyEl); fishIn(rowAt(bodyEl, idx), amt); };
+        // 看广告领的那一份记到服务器（action=ad：条件、次数服务器对，换设备 / 清缓存不能再领）。本机先摆上；服务器明确不给就摆回去、这一行轻抖一下
+        const gain = (amt, why, kind) => {
+          d.log.unshift({ at: Date.now(), amt, why }); d.log = d.log.slice(0, 60); save();
+          const P = root.ZhamaoProfile, p = W() && W().ad ? W().ad(kind, amt) : Promise.reject(new Error('no_wallet'));
+          mountCard(bodyEl); fishIn(rowAt(bodyEl, idx), amt);
+          p.then(() => { if (bodyEl.isConnected) mountCard(bodyEl); }, () => { const i = d.log.findIndex((x) => x.amt === amt && x.why === why); if (i >= 0) d.log.splice(i, 1); save(); if (!bodyEl.isConnected) return; mountCard(bodyEl); if (P && P.refreshBal) P.refreshBal(); if (P && P.shake) P.shake(rowAt(bodyEl, idx)); });
+        };
         if (t && !t.disabled) {   // 2026-11-28 起服务器领（action=task：服务器自己对进度、一天一次）；没领上（进度还没对上 / 网断）→ 按钮回来
           const k = t.dataset.zbt, row = TASKS.find((x) => x[0] === k);
           if (taskOf(k, row[2]).got || !W() || !W().task) return;
@@ -1354,9 +1457,9 @@
         }
         if (!a || a.disabled) return;
         const k = a.dataset.zbad;
-        if (k === 'relief') adThen('relief', () => { r.rAd++; save(); gain(RELIEF, '救济·看广告翻倍'); });
-        if (k === 'extra') adThen('relief-extra', () => { r.extra++; save(); gain(RELIEF, '额外救济·看广告'); });
-        if (k.startsWith('t2:')) { const kk = k.slice(3), row = TASKS.find((x) => x[0] === kk); adThen('task', () => { r.got[kk] = 2; save(); gain(row[3], '每日任务·看广告'); }); }
+        if (k === 'relief') adThen('relief', () => { r.rAd++; save(); gain(RELIEF, '救济·看广告翻倍', 'rl'); });
+        if (k === 'extra') adThen('relief-extra', () => { r.extra++; save(); gain(RELIEF, '额外救济·看广告', 'ex'); });
+        if (k.startsWith('t2:')) { const kk = k.slice(3), row = TASKS.find((x) => x[0] === kk); adThen('task', () => { r.got[kk] = 2; save(); gain(row[3], '每日任务·看广告', 't:' + kk); }); }
       });
     }
     /* 签到成功弹窗（2026-11-27 用户）：「签到成功 +N」，两个键「知道了」/「看广告领翻倍」；关掉就当天没有第二次机会。
@@ -1376,7 +1479,7 @@
         const b = e.target.closest('[data-ck]');
         if (!b) { if (e.target === m) close(); return; }
         close();
-        if (b.dataset.ck === 'ad') adThen('checkin', () => { book(amt, '签到·看广告翻倍'); dayRec().ck = true; save(); const days = [...document.querySelectorAll('.zmp .zmp-day.is-done')]; fishIn(days[days.length - 1], amt); });
+        if (b.dataset.ck === 'ad') adThen('checkin', () => { d.log.unshift({ at: Date.now(), amt, why: '签到·看广告翻倍' }); d.log = d.log.slice(0, 60); if (W() && W().ad) W().ad('ck', amt).catch(() => { const P = root.ZhamaoProfile; if (P && P.refreshBal) P.refreshBal(); }); dayRec().ck = true; save(); const days = [...document.querySelectorAll('.zmp .zmp-day.is-done')]; fishIn(days[days.length - 1], amt); });
       });
     };
 

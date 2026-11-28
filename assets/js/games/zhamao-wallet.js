@@ -119,6 +119,11 @@
   function dropPend(op) { const i = op ? pend.indexOf(op) : -1; if (i < 0) return false; pend.splice(i, 1); return true; }
   let revMode = !!(base && base.rev != null);   // 服务器已经会回版本号（新后端）：才敢自动重发领取
   /* 收一份服务器的回应。新后端：j.sum（或 me / profile 本身）是完整摘要、带 rev——比手里旧就丢；老后端没有 rev：照以前按字段拼 */
+  /* 两个标签页互相通知（2026-11-28 一致性第三步）：这边收到服务器的新数，另一边当场跟上，不用等它自己下次对数 */
+  let fromTab = false;
+  const bc = (() => { try { return typeof BroadcastChannel === 'function' ? new BroadcastChannel('zm.wallet') : null; } catch (_) { return null; } })();
+  const tell = (sum) => { if (bc) { try { bc.postMessage({ who: who(), sum }); } catch (_) { /* */ } } };
+  if (bc) bc.onmessage = (e) => { const m = e && e.data; if (!m || !m.sum || m.who !== who()) return; fromTab = true; try { remember({ sum: m.sum }); } finally { fromTab = false; } };
   function remember(j) {
     const s = j && j.sum && j.sum.bal != null ? j.sum : j;
     if (!s || s.bal == null) return false;
@@ -128,9 +133,10 @@
       if (mine && mine.rev != null && s.rev < mine.rev) return false;   // 晚到的旧回应
     }
     const fw = s.firstWin && typeof s.firstWin === 'object' ? { fw: s.firstWin } : j.fwReady ? { fw: Object.assign({}, (mine && mine.fw) || {}, { ready: true, done: true }) } : {};
-    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, fw);
+    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: today() } : {}, fw);
     ls.set(CACHE, JSON.stringify(base));
     emit();
+    if (s.rev != null && !fromTab) tell(s);   // 别的标签页也按这份摆
     return true;
   }
   // 手机上的日历日（2026-11-23 用户：签到按用户当地日期算，不按北京时间；服务器只认「世界上某个时区此刻的日期」）
@@ -196,14 +202,27 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeAll(); });
   const opId = () => 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   const netErr = (e) => !e || (!e.gone && (!e.status || e.status >= 500 || e.status === 408 || e.status === 429));
-  function claimOp(action, body, d, patch) {
+  /* durable（内测记账 / 买外观 / 看广告领的；2026-11-28 第三步：去掉「记不上就记本机账」那条退路）：这一笔同时存进本机的待发单 zm.wallet.q，
+   * 服务器回了才删；这次没发成（网一直不通、关了网页）下次打开游戏接着发，同一个号服务器只认一次 */
+  const DQ = 'zm.wallet.q';
+  const dqList = () => { try { const l = JSON.parse(ls.get(DQ)); return Array.isArray(l) ? l : []; } catch (_) { return []; } };
+  const dqDel = (id) => ls.set(DQ, JSON.stringify(dqList().filter((x) => x.id !== id)));
+  const dqPut = (x) => ls.set(DQ, JSON.stringify(dqList().filter((y) => y.id !== x.id).concat([x]).slice(-30)));
+  let dqDone = false;
+  function dqReplay() {
+    if (dqDone) return; dqDone = true;
+    dqList().forEach((x) => { if (x.who !== who() || Date.now() - (x.t || 0) > 48 * 3600e3) { dqDel(x.id); return; } claimOp(x.action, x.b, x.d, null, true).catch(() => {}); });
+  }
+  function claimOp(action, body, d, patch, durable) {
     const op = { d: d || 0, patch }, me = who();
     const b = Object.assign({ op: opId() }, body || {});
+    if (durable) dqPut({ id: b.op, who: me, action, b, d: op.d, t: Date.now() });
+    const fin = () => { if (durable) dqDel(b.op); };
     if (base && base.bal != null && (op.d || op.patch)) addPend(op);
     const giveUp = (e) => { if (dropPend(op)) emit(true); throw e; };
-    const go = (i) => post(action, b, false, op).catch((e) => {
+    const go = (i) => post(action, b, false, op).then((r) => { fin(); return r; }, (e) => {
       if (me !== who()) return giveUp(e);
-      if (!netErr(e)) throw e;   // 服务器明确不给：post 里已经划掉、按服务器的摆了
+      if (!netErr(e)) { fin(); throw e; }   // 服务器明确不给：post 里已经划掉、按服务器的摆了
       if (!revMode || i >= RETRY_MAX) { refresh(); return giveUp(e); }
       return new Promise((r) => { waiters.push(r); setTimeout(r, RETRY[i] || 30000); }).then(() => (me !== who() ? giveUp(e) : go(i + 1)));
     });
@@ -544,7 +563,24 @@
   /* 内测记账（2026-11-27 用户：内测花的 / 领的小鱼干直接记在服务器真余额上，只记一个余额）：后端 action=beta，只认站长账号，key 幂等。
    * 本机先记上（左上角当场滚、档案第一格跟着变），服务器不认（余额不够 / 网断）就按服务器的数摆回去 */
   function beta(amt, why, key) {
-    return optimistic('beta', { amt: Math.round(amt), why: String(why || '').slice(0, 24), key: key || 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }, amt);
+    return claimOp('beta', { amt: Math.round(amt), why: String(why || '').slice(0, 24), key: key || 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }, amt, null, true);
+  }
+  // 外观 / 看广告领的：记在服务器（action=look / ad）。本机先摆上，记不上排队重发；服务器明确不给就划掉（调用方摆回去）
+  function lookBuy(picks, total) {
+    return claimOp('look', { do: 'buy', picks }, -Math.abs(total || 0), (s) => {
+      const L = s.look || { own: {}, use: {} }, own = Object.assign({}, L.own), use = Object.assign({}, L.use);
+      Object.keys(picks).forEach((c) => { own[c] = (own[c] || []).filter((x) => x !== picks[c]).concat([picks[c]]); use[c] = picks[c]; });
+      return { look: { own, use } };
+    }, true);
+  }
+  const lookUse = (picks) => post('look', { do: 'use', picks }, true).catch(() => null);
+  const lookAdopt = (own, use) => post('look', { do: 'adopt', own, use }, true);
+  function ad(kind, amt) {
+    return claimOp('ad', { kind }, amt || 0, (s) => {
+      const a = Object.assign({ ck: false, rl: 0, ex: 0, t: {} }, s.adsDay === today() ? s.ads : null);
+      if (kind === 'ck') a.ck = true; else if (kind === 'rl') a.rl += 1; else if (kind === 'ex') a.ex += 1; else if (kind.slice(0, 2) === 't:') a.t = Object.assign({}, a.t, { [kind.slice(2)]: 1 });
+      return { ads: a, adsDay: today() };
+    }, true);
   }
   /* 开局道具 / 每日任务（2026-11-28 用户：对所有玩家开放）：后端 action=item（op buy / back / x2，价钱服务器定）、action=task。
    * amt = 本机估的加减，先摆上去；服务器回来的余额为准（不一样就按服务器的数摆），没记上就摆回去 */
@@ -582,7 +618,7 @@
     listeners.push(paintChip);
     // 档案数据闲下来先拿一份：本机没存过、存的不是今天的、或存了超过一分钟（2026-11-26 用户：进档案要已经是好的）
     // 进游戏（加载条那会儿）：档案存的不是今天（凌晨 4 点换日）/ 超过一分钟 → 直接拉整份档案（里面就有余额），不然只对一下余额
-    (profStale() ? profile(true).catch(() => null) : refresh()).then(() => { if (syncing && syncP === first) { syncing = false; paintChip(); } }).then(retryPending);
+    (profStale() ? profile(true).catch(() => null) : refresh()).then(() => { if (syncing && syncP === first) { syncing = false; paintChip(); } }).then(retryPending).then(dqReplay);
     // 切回来（锁屏 / 切 App 回来）且在主页面：档案旧了再拉一次。不轮询，打牌时不拉
     document.addEventListener('visibilitychange', () => { if (!document.hidden && coverEl && !coverEl.hidden && profStale()) profile(true).catch(() => null); });
     // 登录 / 登出之后：游客小鱼干并进账号（后端做），左上角跟着刷新
@@ -675,6 +711,8 @@
   /* 打开单机设置单时（2026-11-27 用户：钱不够不能开，但检查不能拖慢开局）：服务器一分钟没说过话就先对一下余额——
    * 一来「开始」时本机拿来判够不够的余额是新的；二来服务器（fly 闲置会睡，第一次叫醒要好几秒）趁玩家挑人数时就醒了，点「开始」那张门票一下就回 */
   function warm() { if (Date.now() - lastOk > 60e3) refresh().then(retryPending); }
+  // 切回前台：服务器 15 秒没说过话就对一次数（别的设备 / 联机房间那边动过钱）
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && base && Date.now() - lastOk > 15e3) refresh(); });
 
   // ── 单机设置单：「开始」键上标这局门票 ──
   function priceTag(btn, tier, mode, n) {
@@ -708,6 +746,9 @@
   }
   /* 补结算。门票一直没扣上（整局都连不上服务器）的那种（need）：先扣票（同一个局号，服务器认得、不会扣两次），再结算——
    * 开了的局一定扣票、一定兑现（2026-11-27 用户）。服务器说余额不够扣票：这局作废（不扣也不发） */
+  // 服务器说「这局结得太快，过 wait 毫秒再来」（429 too_fast，票还在）：到点自己再补
+  let waitT = 0;
+  function waitRetry(e) { const w = e && e.status === 429 && e.body && Number(e.body.wait); if (!w || waitT) return; waitT = setTimeout(() => { waitT = 0; retryPending(); }, Math.min(90000, w + 800)); }
   function retryPending() {
     lastRetry = Date.now();
     const l = pendList().filter((x) => Date.now() - (x.t || 0) < 11 * 3600e3);
@@ -725,7 +766,7 @@
         if (sp && paid) { sp.d += paid; emit(true); }
         return true;
       }) : Promise.resolve(true);
-      return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => dropPending(key)) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); });
+      return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => dropPending(key)) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); else waitRetry(e); });
     }), Promise.resolve());
   }
 
@@ -864,6 +905,7 @@
       return post('settle', body, true, sp).then((r) => { wt.done = { delta: r.delta, pay: r.pay, price: wt.price, firstWin: r.firstWin || 0, badges: Array.isArray(r.badges) ? r.badges : [], bal: r.bal, auto: body.autoShare, floor, x2: r.x2 }; dropPending(wt.tid); return wt.done; })
         .catch((e) => {
           if (e.status === 409 || e.status === 403 || e.gone) { wt.done = { gone: true }; dropPending(wt.tid); spDone(); return null; }
+          waitRetry(e);
           keepPending(Object.assign({ d: sp ? sp.d : 0 }, body));   // 网断了 / 服务器没回：记下来，下次打开游戏再补结算（票在服务器上留 12 小时）
           pending.delete(game);
           return null;
@@ -1128,7 +1170,9 @@
     me: refresh,
     checkin: (amt) => claimOp('checkin', null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
-    beta, item, task, itemKey, startItem,
+    beta, item, task, itemKey, startItem, lookBuy, lookUse, lookAdopt, ad,
+    syncHold: (dd) => { if (!state || state.bal == null || !dd) return; syncTtl(addPend({ d: dd, sync: true }, true)); emit(false, true); },   // 房间那边替我扣的（联机道具）：本机先摆上，对数回来以服务器为准
+
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
     mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
     __demo: { setShown: (x) => { shown = x; if (chip) chip.querySelector('b').textContent = fmt(x); }, repaint: () => paintChip() },
