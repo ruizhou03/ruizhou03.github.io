@@ -493,7 +493,9 @@
     function takeBuy(k, src) {
       const p = priceAt(k), key = W() && W().itemKey ? W().itemKey() : 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       d.log.unshift({ at: Date.now(), amt: -p, why: ITEM_NAME[k] + (src === 'online' ? '（联机）' : '') }); d.log = d.log.slice(0, 60);
-      if (W() && W().item) W().item('buy', { it: k, key, src: src || 'solo' }, -p).catch(() => { /* 服务器没扣上（余额不够 / 网断）：钱包已按服务器的数摆回去 */ });
+      // 单机：不单独发，记给钱包，跟这局门票合成一笔（不够就一分不扣；2026-11-28 一致性第二步）。联机：准备时当场买，没开成退
+      if (src !== 'online' && W() && W().startItem) W().startItem(k, key, p);
+      else if (W() && W().item) W().item('buy', { it: k, key, src: src || 'solo' }, -p).catch(() => { /* 服务器没扣上（余额不够 / 网断）：钱包已按服务器的数摆回去 */ });
       if (k === 'counter') { ctrSpent(); d.ctr.n += p; if (d.ctr.n >= BASE.counterDay) d.counterDay = today(); }
       save();
       return key;
@@ -1051,6 +1053,7 @@
       if (x) { d.log.unshift({ at: Date.now(), amt: x, why: '加倍（' + (x > 0 ? '多赢' : '多扣') + '）' + (g.online ? '·联机' : '') }); d.log = d.log.slice(0, 60); save(); }
       // 2026-11-28 起服务器算：后端 action=item op=x2 认「买了以后第一局结算完的那局」，名次结算再记一份。联机那局是房间结算的，可能还没记上（409）→ 过两秒再问，最多 5 次
       if (!zb.x2key || !W() || !W().item) return;
+      if (g.wt && g.wt.done && g.wt.done.x2 != null) return;   // 单机：服务器结算时已经顺手算了（这张票带着加倍），不用再问
       const ask = (left, est) => W().item('x2', { key: zb.x2key }, est).catch((e) => { if (e && e.status === 409 && left > 0) setTimeout(() => ask(left - 1, 0), 2000); });
       ask(5, x);
     }

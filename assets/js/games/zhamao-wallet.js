@@ -189,8 +189,11 @@
   const RETRY_MAX = 24;   // 之后每 30 秒一次，一共约 10 分钟；还不行就放弃、按服务器的摆
   const waiters = [];
   const wake = () => { waiters.splice(0).forEach((f) => { try { f(); } catch (_) { /* */ } }); };
-  root.addEventListener('online', wake);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  let lastRetry = 0;
+  // 没结成的单机局：一连上网 / 切回前台就补，不用等重开游戏（2026-11-28 一致性第二步）
+  const wakeAll = () => { wake(); if (Date.now() - lastRetry > 5000 && typeof retryPending === 'function') { try { if (pendList().length) retryPending(); } catch (_) { /* */ } } };
+  root.addEventListener('online', wakeAll);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeAll(); });
   const opId = () => 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   const netErr = (e) => !e || (!e.gone && (!e.status || e.status >= 500 || e.status === 408 || e.status === 429));
   function claimOp(action, body, d, patch) {
@@ -706,12 +709,22 @@
   /* 补结算。门票一直没扣上（整局都连不上服务器）的那种（need）：先扣票（同一个局号，服务器认得、不会扣两次），再结算——
    * 开了的局一定扣票、一定兑现（2026-11-27 用户）。服务器说余额不够扣票：这局作废（不扣也不发） */
   function retryPending() {
+    lastRetry = Date.now();
     const l = pendList().filter((x) => Date.now() - (x.t || 0) < 11 * 3600e3);
     ls.set(PEND, JSON.stringify(l));
+    // 刷新过：没结成的那几局本机估的数补回待确认单（不然补结算之前余额显示的是打之前的数）
+    if (state && state.bal != null) { let ch = false; l.forEach((x) => { const key = pkey(x); if (key && x.d && !stPend.has(key)) { stPend.set(key, addPend({ d: x.d }, true)); ch = true; } }); if (ch) emit(false, true); }
     l.reduce((p, x) => p.then(() => {
       const b = Object.assign({}, x), key = pkey(x);
-      delete b.t; delete b.need;
-      const tk = x.need && !x.tid ? post('ticket', x.need, true).then((r) => { if (!r.tid) { dropPending(key); return false; } b.tid = r.tid; return true; }) : Promise.resolve(true);
+      delete b.t; delete b.need; delete b.d;
+      const tk = x.need && !x.tid ? post('ticket', x.need, true).then((r) => {
+        if (!r.tid) { dropPending(key); return false; }
+        b.tid = r.tid;
+        // 票（连道具）这下扣上了、服务器的数里已经有：本机估的那一笔里把这部分拿掉，别算两遍
+        const paid = r.again ? 0 : (r.price || 0) + (r.items || 0), sp = stPend.get(key);
+        if (sp && paid) { sp.d += paid; emit(true); }
+        return true;
+      }) : Promise.resolve(true);
       return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => dropPending(key)) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); });
     }), Promise.resolve());
   }
@@ -725,23 +738,44 @@
     // gid = 这局的局号：服务器按它认票，同一局重发几次也只扣一张（2026-11-27）
     const gid = String((game.hl && game.hl.id) || 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 32);
     const wt = game.wt = { n: st.n, mode, tier, all: 0, auto: 0, gid };
+    // 这局挑的开局道具（内测 onDeal 刚报上来的）跟门票合成一笔发：不够就一分不扣，够就一起扣上（2026-11-28 一致性第二步）
+    const its = startIts; startIts = [];
+    if (its.length) {
+      wt.items = its.map((x) => ({ it: x.it, key: x.key, p: x.p }));
+      Object.defineProperty(wt, 'itp', { value: its.map((x) => x.op).filter(Boolean), configurable: true, writable: true });   // 本机先扣的那几笔（不进存档）
+    }
     return askTicket(game, wt);   // 返回：票回来后让牌桌再存一次档（门票号要跟着存档走）
   }
   /* 要门票（2026-11-27 用户：钱不够不能开、开了一定扣上票；但不能为了等票卡住开局）：
    * 开局不等它（发牌 / 抽角色本来就要几秒），后台要；服务器说余额不够 → 牌桌那边收掉这局、回主页面（onNoScore 看 wt.short）；
    * 连不上 / 服务器出错 → 隔 2、5、10、20 秒再要（同一个局号，不会扣两张）；一直要不到 → 记 need，结算时连票带结算排队，下次连上先扣票再结算 */
   const TK_GAP = [2000, 5000, 10000, 20000];
+  let startIts = [];
+  /* 开局道具（zhamao-beta.js onDeal）：不单独发请求了，记在这儿，start() 时跟门票一笔发。本机先扣（待确认），票的回应一到就划掉 */
+  function startItem(it, key, p) {
+    p = Math.max(0, Number(p) || 0);
+    startIts.push({ it, key, p, op: p && state && state.bal != null ? addPend({ d: -p }, true) : null });
+    emit(false, true);
+  }
+  const dropItp = (wt) => { let ch = false; (wt.itp || []).forEach((op) => { if (dropPend(op)) ch = true; }); wt.itp = []; return ch; };
+  const tkBody = (wt) => Object.assign({ n: wt.n, mode: wt.mode, tier: wt.tier, gid: wt.gid }, wt.items && wt.items.length ? { items: wt.items.map((x) => ({ it: x.it, key: x.key })) } : {});
   function askTicket(game, wt, i) {
     i = i || 0;
     if (!i && !wt.tkp) Object.defineProperty(wt, 'tkp', { value: tkTake(), configurable: true, writable: true });   // 不进存档
-    const p = post('ticket', { n: wt.n, mode: wt.mode, tier: wt.tier, gid: wt.gid }, false, wt.tkp).then((r) => {
+    const p = post('ticket', tkBody(wt), false, wt.tkp).then((r) => {
+      if (dropItp(wt)) emit(true);   // 服务器回了：道具那几笔按服务器的数算
       if (wt.tid) return null;
-      if (r.tid) { wt.tid = r.tid; wt.price = r.price; wt.bal0 = r.bal; wt.need = false; return null; }
+      if (r.tid) {
+        wt.tid = r.tid; wt.price = r.price; wt.bal0 = r.bal; wt.need = false;
+        // 老后端不认 items（回应里没有 v）：照以前一件一件买
+        if (wt.items && wt.items.length && r.v == null) wt.items.forEach((x) => { post('item', { op: 'buy', it: x.it, key: x.key, src: 'solo' }).catch(() => {}); });
+        return null;
+      }
       wt.short = true; noScore(game);
       return null;
     }, (e) => {
       if (wt.tid || wt.short) return null;
-      if (e && (e.gone || (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429))) { wt.off = true; if (dropPend(wt.tkp)) emit(true); noScore(game); return null; }   // 服务器不认（登录失效之类）：这局不计
+      if (e && (e.gone || (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429))) { wt.off = true; const a = dropPend(wt.tkp), b = dropItp(wt); if (a || b) emit(true); noScore(game); return null; }   // 服务器不认（登录失效之类）：这局不计
       wt.need = true;
       if (i >= TK_GAP.length || game.wt !== wt || wt.done) return null;
       return new Promise((r) => setTimeout(r, TK_GAP[i])).then(() => (game.wt === wt && !wt.tid && !wt.short ? askTicket(game, wt, i + 1) : null));
@@ -752,7 +786,14 @@
   // 接着打上一局：存档里这局还没拿到票（开局时没连上）→ 接着要
   function resume(game) {
     const wt = game && game.wt;
-    if (wt && !wt.tid && !wt.short && !wt.off && wt.gid) askTicket(game, wt);
+    if (!(wt && !wt.tid && !wt.short && !wt.off && wt.gid)) return;
+    // 刷新过：本机先扣的那一笔（门票 + 道具）没了，补回来——不然左上角弹回开局前的数，票扣上时又悄悄掉下去
+    if (!wt.tkp && state && state.bal != null) {
+      const d0 = price(wt.tier, wt.mode, wt.n) + (wt.items || []).reduce((a, x) => a + (Number(x.p) || 0), 0);
+      Object.defineProperty(wt, 'tkp', { value: addPend({ d: -d0 }, true), configurable: true, writable: true });
+      emit(false, true);
+    }
+    askTicket(game, wt);
   }
   /* 服务器没发票（余额对不上 / 连不上）：这局照样能打，但不计小鱼干——说一声，不再悄悄白玩（2026-11-24） */
   function noScore(game) {
@@ -807,20 +848,23 @@
     // 本机先记上（待确认；「再来一局」够不够按这个算）：结算的回应一到就划掉、按服务器的数摆；网断了留着，补结算成了再划
     const sp = state && state.bal != null ? addPend({ d: wt.est.bal - state.bal }, true) : null;
     if (sp) stPend.set(wt.tid || wt.gid, sp);
+    // 这局连票都没扣上就打完了：门票 / 道具 / 结算三样本机先记的并成一笔，跟着「没结成的局」走（刷新后也按这个数摆）
+    const pendD = () => (sp ? sp.d : 0) + (wt.tkp && pend.indexOf(wt.tkp) >= 0 ? wt.tkp.d : 0) + (wt.itp || []).reduce((a, op) => a + (pend.indexOf(op) >= 0 ? op.d : 0), 0);
+    const mergeTk = () => { sp.d = pendD(); dropPend(wt.tkp); dropItp(wt); return sp; };
     const spDone = () => { if (sp) { stPend.delete(wt.tid); stPend.delete(wt.gid); if (dropPend(sp)) emit(true); } };
     // 票还在路上（服务器刚醒 / 网慢）：等它回来再结算；一直没要到 → 连票带结算排队（need），下次连上先扣票再结算
     const p = (wt.tid ? Promise.resolve() : wt.tp || Promise.resolve()).then(() => {
       if (!wt.tid) {
-        if (wt.need && !wt.short && !wt.off) keepPending(Object.assign({ need: { n, mode: wt.mode, tier: wt.tier, gid: wt.gid } }, body));
+        if (wt.need && !wt.short && !wt.off) { keepPending(Object.assign({ need: tkBody(wt), d: pendD() }, body)); if (sp) stPend.set(wt.gid, mergeTk()); }
         pending.delete(game);
         return null;
       }
       body.tid = wt.tid;
       if (sp) stPend.set(wt.tid, sp);
-      return post('settle', body, true, sp).then((r) => { wt.done = { delta: r.delta, pay: r.pay, price: wt.price, firstWin: r.firstWin || 0, badges: Array.isArray(r.badges) ? r.badges : [], bal: r.bal, auto: body.autoShare, floor }; dropPending(wt.tid); return wt.done; })
+      return post('settle', body, true, sp).then((r) => { wt.done = { delta: r.delta, pay: r.pay, price: wt.price, firstWin: r.firstWin || 0, badges: Array.isArray(r.badges) ? r.badges : [], bal: r.bal, auto: body.autoShare, floor, x2: r.x2 }; dropPending(wt.tid); return wt.done; })
         .catch((e) => {
           if (e.status === 409 || e.status === 403 || e.gone) { wt.done = { gone: true }; dropPending(wt.tid); spDone(); return null; }
-          keepPending(body);   // 网断了 / 服务器没回：记下来，下次打开游戏再补结算（票在服务器上留 12 小时）
+          keepPending(Object.assign({ d: sp ? sp.d : 0 }, body));   // 网断了 / 服务器没回：记下来，下次打开游戏再补结算（票在服务器上留 12 小时）
           pending.delete(game);
           return null;
         });
@@ -1084,7 +1128,7 @@
     me: refresh,
     checkin: (amt) => claimOp('checkin', null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
-    beta, item, task, itemKey,
+    beta, item, task, itemKey, startItem,
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
     mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
     __demo: { setShown: (x) => { shown = x; if (chip) chip.querySelector('b').textContent = fmt(x); }, repaint: () => paintChip() },
