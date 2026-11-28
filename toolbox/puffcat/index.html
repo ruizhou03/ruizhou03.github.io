@@ -178,7 +178,8 @@ body_class: zm-fullscreen
           <div class="zs-seg zm-solo-tier" id="zmSoloTier" role="group" aria-label="机器猫难度" data-i18n-aria="ui.solo.tier"></div>
           <div class="zm-solo-rules" id="zmSoloRules"></div>
         </div>
-        <button type="button" class="zm-cover-btn is-primary" data-cover="start"><b data-i18n="ui.start">开始</b></button>
+        <!-- 有没打完的局：「继续」并排放在「新开一局」左边（zhamao.js coverInit 塞进来；2026-11-28 用户：顶上那张大卡把开局单顶出屏幕） -->
+        <div class="zm-start-row"><button type="button" class="zm-cover-btn is-primary" data-cover="start"><b data-i18n="ui.start">开始</b></button></div>
         <!-- 规则页（2026-11-26）：点上面那排小规则牌，整张单滑到这一页；‹ 回来 -->
         <div class="zr-page zs-b" id="zmSoloRulePg" hidden></div>
       </section>

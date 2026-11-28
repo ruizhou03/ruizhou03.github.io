@@ -8595,7 +8595,7 @@
    *         角色用最初那版三花猫剪影（用户：后来重画的都更丑）
    * 接着打上一局：首页不放浮窗（用户挑乙）——单机键角上一颗小黄点（有没打完的局）、联机键同理（还在某个房间里）；
    *         点单机后设置单最上面一张「接着打」卡，下面「或」再新开一局 */
-  var coverReady = false, coverLayers = [], coverBgEl = null, coverResCard = null, coverResOr = null;
+  var coverReady = false, coverLayers = [], coverBgEl = null, coverResCard = null;
   /* ── 标题字 ── */
   const GLYPH = {'百':['M53 753H753L822 839Q822 839 835 830Q848 820 868 805Q888 790 910 773Q931 756 949 741Q945 725 920 725H61Z','M700 547H690L746 610L861 519Q857 513 847 508Q837 502 821 499V-44Q821 -48 804 -56Q788 -64 764 -71Q740 -78 719 -78H700Z','M185 547V598L312 547H755V518H304V-41Q304 -48 290 -58Q275 -68 252 -76Q230 -83 204 -83H185Z','M241 33H757V5H241Z','M241 301H757V272H241Z','M415 753H575Q553 714 526 672Q500 629 472 592Q444 554 416 528H394Q398 556 402 596Q407 635 410 677Q414 719 415 753Z'],'变':['M291 327Q334 253 406 200Q477 148 568 114Q659 80 762 60Q866 41 973 33L972 21Q934 11 910 -18Q886 -46 876 -90Q736 -64 620 -16Q503 33 416 114Q330 194 278 318Z','M641 327 716 392 825 289Q819 280 809 277Q799 274 779 273Q662 127 470 35Q279 -57 34 -89L28 -76Q164 -37 286 22Q409 82 504 159Q600 236 655 327Z','M731 327V299H175L166 327Z','M450 377Q449 373 425 364Q401 354 358 354H338V698H450Z','M661 379Q660 376 636 366Q611 356 568 356H548V697H661Z','M403 855Q472 856 512 842Q553 827 571 805Q589 783 588 760Q587 738 572 722Q557 705 533 701Q509 697 481 714Q475 738 461 764Q447 789 430 812Q413 834 396 850Z','M341 566Q337 558 326 554Q316 549 300 553Q247 486 182 439Q116 392 48 364L37 375Q84 417 132 486Q179 555 211 634Z','M820 790Q820 790 832 781Q844 772 862 758Q880 743 900 726Q920 710 936 695Q932 679 909 679H71L63 707H756Z','M685 612Q769 601 820 576Q872 552 897 522Q922 491 926 462Q929 433 916 412Q904 392 880 387Q856 382 826 400Q815 437 791 474Q767 512 736 546Q706 580 677 605Z'],'小':['M663 587Q766 539 829 484Q892 428 922 374Q953 320 957 275Q961 230 946 202Q931 173 902 169Q874 165 839 193Q832 242 813 294Q794 345 768 396Q743 447 713 494Q683 540 652 581Z','M220 600 384 536Q381 528 373 523Q365 518 346 518Q317 455 273 386Q229 316 170 252Q110 187 32 139L24 148Q63 195 94 252Q126 309 150 370Q175 431 192 490Q210 549 220 600Z','M447 835 608 819Q606 809 598 802Q590 794 571 791V61Q571 18 559 -12Q547 -43 510 -62Q473 -81 396 -88Q392 -57 385 -36Q378 -14 361 1Q345 15 319 26Q293 36 243 45V58Q243 58 258 57Q274 56 298 55Q321 54 346 52Q372 51 392 50Q413 49 421 49Q437 49 442 54Q447 59 447 70Z'],'咪':['M373 448H802L862 530Q862 530 873 521Q884 512 901 498Q918 483 936 467Q955 451 970 436Q966 420 942 420H381Z','M712 435Q737 365 780 304Q823 244 876 198Q928 152 984 124L982 113Q914 98 888 10Q814 78 769 184Q724 289 700 431Z','M544 439H682V423Q636 276 534 164Q431 52 271 -21L262 -10Q335 44 390 116Q446 188 484 270Q523 353 544 439Z','M67 722V769L179 722H326V693H175V99Q175 93 162 84Q149 75 128 68Q108 61 84 61H67Z','M252 722H242L294 780L401 696Q397 690 386 684Q375 678 360 675V141Q360 137 344 129Q329 121 308 115Q288 109 269 109H252Z','M118 241H322V212H118Z','M404 760Q467 728 502 691Q536 654 548 618Q561 583 556 554Q552 526 536 510Q519 494 496 495Q473 496 449 520Q452 559 444 600Q436 642 422 682Q409 723 393 755Z','M812 763 961 702Q957 693 946 688Q936 683 920 685Q883 633 840 584Q798 535 754 498L742 506Q752 538 764 580Q777 623 790 671Q802 719 812 763Z','M595 849 745 834Q744 824 736 816Q729 808 708 805V-48Q708 -54 694 -64Q681 -73 660 -80Q638 -88 617 -88H595Z']};
   const INKC = 'currentColor';
@@ -8803,21 +8803,22 @@
     els.cover.querySelector('[data-cover="solo"]').classList.toggle('has-dot', !!saved);
     const ob = els.cover.querySelector('[data-cover="online"]');
     if (ob) ob.classList.toggle('has-dot', !!sess);
-    coverResCard.hidden = coverResOr.hidden = !saved;
+    coverResCard.hidden = !saved;
+    coverResCard.parentNode.classList.toggle('has-res', !!saved);
     sheets.solo.querySelector('[data-cover="start"] b').textContent = saved ? T('ui.newGame', '新开一局') : T('ui.start', '开始');
     if (!saved) return;
     const [, name, k] = SOLO_MODES[modeIdx(R.normalizeRules(saved.state.rules).mode)];
     // 2026-11-18 用户：卡上不写玩法 / 几人 / 牌堆剩几张（多余），左边小牌面就够认出是哪个玩法
     coverResCard.style.setProperty('--tone', ART.TONE[k].bg);
     coverResCard.style.setProperty('--band', ART.TONE[k].band);
-    coverResCard.innerHTML = '<span class="cw">' + miniCard(k, name) + '</span><span class="tx"><b>' + T('ui.resumeLast', '接着打上一局') + '</b></span><i class="go" aria-hidden="true"></i>';
+    // 2026-11-28 用户：道具排成两行后，顶上再加这张大卡整张单超出屏幕 → 收成「新开一局」左边并排的一颗小键：玩法小牌 + 「继续」
+    coverResCard.setAttribute('aria-label', T('ui.resumeLast', '接着打上一局'));
+    coverResCard.innerHTML = '<span class="cw">' + miniCard(k, name) + '</span><b>' + T('ui.resume', '继续') + '</b>';
   }
   (function coverInit() {
     coverResCard = document.createElement('button');
     coverResCard.type = 'button'; coverResCard.className = 'zm-sheet-resume'; coverResCard.dataset.cover = 'resume-solo'; coverResCard.hidden = true;
-    coverResOr = document.createElement('div');
-    coverResOr.className = 'zm-on-or'; coverResOr.setAttribute('aria-hidden', 'true'); coverResOr.innerHTML = '<span>' + T('ui.or', '或') + '</span>'; coverResOr.hidden = true;
-    sheets.solo.querySelector('.zm-solo-pick').before(coverResCard, coverResOr);   // 2026-11-19 用户：设置单顶上那行玩法牌删了（主页牌叠已经看得出是哪个玩法）
+    sheets.solo.querySelector('.zm-start-row').prepend(coverResCard);   // 「新开一局」左边
     coverReady = true;
     coverTitle(); coverBg(); coverResume();
   })();

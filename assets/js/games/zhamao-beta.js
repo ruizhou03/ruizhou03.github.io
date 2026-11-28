@@ -415,7 +415,11 @@
 .zb-dr-shop small{color:#b4392c}
 .zb-items.is-lock{opacity:.55;pointer-events:none}
 .zb-items .zr-chips{justify-content:space-around}
-.zb-items .zr-chips.is-many{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,72px));justify-content:space-around;row-gap:10px}   /* 道具多于 5 件（2026-11-28 加必有索要 / 跳过 / 抽底）：排两行，一行挤不下 */
+.zb-items .zr-chips.is-many{display:flex;justify-content:flex-start;gap:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin:-4px -10px -6px;padding:4px 0 6px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--ml,0px),#000 calc(100% - var(--mr,22px)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--ml,0px),#000 calc(100% - var(--mr,22px)),transparent 100%)}   /* 道具多于 5 件（2026-11-28 加必有索要 / 跳过 / 抽底）：一行横着滑，右边露半张 + 渐隐 = 后面还有（先前排两行，开局单超出屏幕） */
+.zb-items .zr-chips.is-many::-webkit-scrollbar{display:none}
+.zb-items .zr-chips.is-many.has-l{--ml:22px}
+.zb-items .zr-chips.is-many.no-r{--mr:0px}
+.zb-items .zr-chips.is-many>.zb-it2{flex:0 0 calc(100% / 4.6);max-width:none;box-sizing:border-box;padding:0 5px;scroll-snap-align:start}
 .zb-it2{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;flex:1;max-width:72px;border:0;background:none;padding:0;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .zb-it2 .zr-mc{transition:box-shadow .2s,transform .2s}
 .zb-it2 .zr-mc>svg{width:78%}
@@ -818,7 +822,7 @@
       // 买不起的（余额 − 这局门票 − 已挑的 < 它的价）：灰着、价钱标红，点了只抖一下（2026-11-27 用户：挑了「必有作废」进局没有——钱不够时开局悄悄没买）
       const left = known() ? bal() - ticketOf(ctx) - cost : Infinity;
       return '<span class="zb-ih"><b>开局道具</b>' + (over.length ? '<em class="on is-over">余额不足</em>' : cost ? '<em class="on">合计 ' + FISH() + fmt(cost) + '</em>' : '<em>点选使用</em>') + '</span>' +
-        '<span class="zr-chips' + (chips.length > 5 ? ' is-many" style="--cols:' + Math.ceil(chips.length / 2) : '') + '">' + chips.map(([k, ic]) => {
+        '<span class="zr-chips' + (chips.length > 5 ? ' is-many' : '') + '">' + chips.map(([k, ic]) => {
         const by = k === 'counter' && tk;   // 别人带了：亮着、不写价、角上挂他的小头像
         const free = k === 'counter' && (counterDayOn() || !!by), on = free || (k === 'role' ? !!pk.role : !!pk[k]), p = priceAt(k), short = !on && p > left;
         return '<button type="button" class="zb-it2' + (by ? ' is-by' : '') + (short ? ' is-short' : '') + (over.includes(k) ? ' is-over' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (free ? ' data-free="1"' : '') + (by ? ' aria-label="' + ITEM_NAME[k] + '，' + String(tk.nick || '').replace(/[<>&"]/g, '') + ' 已带"' : '') + '><i class="zr-mc" style="--bg:' + ITEM_BG[k] + '" aria-hidden="true">' + ic + '</i>' + (by ? '<span class="zb-by" aria-hidden="true">' + faceOfP(tk) + '</span>' : '') + '<small>' + ITEM_NAME[k] + '</small>' +
@@ -832,7 +836,20 @@
       let row = pick.querySelector('.zb-items');
       if (!row) { row = document.createElement('div'); row.className = 'zb-items zr-box is-ro'; pick.appendChild(row); row.addEventListener('click', onChip); }
       const html = boxHtml(chipsFor(ctx), d.pick, 'data-zbp', ctx);
+      setBox(row, html);
+    }
+    /* 道具格重画：横滑的那一行记住滑到哪（点选一件会整格重画，别弹回开头）；两头渐隐跟着滑动走 */
+    function chipEdge(sc) {
+      if (!sc.clientWidth) return;
+      sc.classList.toggle('has-l', sc.scrollLeft > 4);
+      sc.classList.toggle('no-r', sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 4);
+    }
+    function setBox(row, html) {
+      if (!row.__sc) { row.__sc = 1; row.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('zr-chips')) chipEdge(e.target); }, true); }
+      const old = row.querySelector('.zr-chips.is-many'), x = old ? old.scrollLeft : 0;
       if (row.__h !== html) { row.innerHTML = html; row.__h = html; }
+      const sc = row.querySelector('.zr-chips.is-many');
+      if (sc) { if (x) sc.scrollLeft = x; chipEdge(sc); }
     }
     function onChip(e) {
       const b = e.target.closest('[data-zbp]');
@@ -1135,8 +1152,7 @@
       if (row.nextElementSibling !== before) host.insertBefore(row, before);
       const lock = !!host.querySelector(':scope > .zm-lobby-actions.is-ready, :scope > .zm-actions.is-ready');
       row.classList.toggle('is-lock', lock);
-      if (row.__h === html) return;
-      row.innerHTML = html; row.__h = html;
+      setBox(row, html);
     }
     function onOnlineChip(e) { const b = e.target.closest('[data-zbo]'); if (!b || b.dataset.free || b.closest('.is-lock') || b.classList.contains('is-short')) return; e.stopPropagation(); d.opick = d.opick || {}; d.opick[b.dataset.zbo] = !d.opick[b.dataset.zbo]; save(); repaintPicks(); }
     function repaintPicks() {

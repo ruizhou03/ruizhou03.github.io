@@ -1718,6 +1718,23 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-cover .zm-setsheet-mask { flex-direction: row; justify-content: flex-end; align-items: stretch; }
   .zm-cover .zm-setsheet { width: min(400px, 52%); height: 100%; justify-content: center; padding: 10px 26px 10px 54px; border-radius: 22px 0 0 22px; box-shadow: -10px 0 30px rgba(29, 27, 24, 0.14); overflow-y: auto; }
   .zm-cover .zm-setsheet-grab { display: none; }
+  /* 抽屉里一屏放下（2026-11-28 用户：道具 + 「继续」把单子顶出屏幕）：人数和难度并成一行、头像排收起、间距收小；
+   * 真放不下（组队那几行）就从顶上排起、里面能滚，「继续 / 开始」那一行始终钉在底下（以前上下居中，超出的顶部滚不到） */
+  .zm-cover .zm-setsheet { justify-content: flex-start; gap: 8px; padding-top: 6px; padding-bottom: 0; }
+  .zm-cover .zm-setsheet .zm-solo-pick .zr-box { padding-top: 7px; padding-bottom: 7px; }
+  .zm-cover .zm-start-row > .zm-cover-btn { padding-top: 9px; padding-bottom: 9px; }
+  .zm-cover .zm-start-row.has-res > .zm-cover-btn b { font-size: 16px; letter-spacing: 0.04em; }
+  .zm-cover .zm-setsheet::before, .zm-cover .zm-setsheet::after { content: ''; flex: 1 0 0px; margin: -4px 0; }
+  .zm-cover .zm-setsheet .zm-solo-pick { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .zm-cover .zm-setsheet .zm-solo-pick > * { flex: 0 0 100%; min-width: 0; }
+  .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-step { flex: none; gap: 6px; }
+  .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-tier { flex: 1 1 0; width: auto; }
+  .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-tier button { padding-left: 0; padding-right: 0; }
+  .zm-cover .zm-setsheet .zm-solo-faces { display: none; }
+  .zm-cover .zm-setsheet .zm-solo-step button { width: 36px; height: 36px; }
+  .zm-cover .zm-setsheet .zm-solo-num { font-size: 30px; min-width: 50px; }
+  .zm-cover .zm-setsheet .zm-solo-num small { font-size: 14px; }
+  .zm-cover .zm-start-row { position: sticky; bottom: 0; z-index: 1; padding: 0 0 8px; background: var(--zm-paper); }
   .zm-cover .zm-setsheet-x { display: grid; top: 50%; left: 6px; transform: translateY(-50%) scaleX(-1); }
 
 }
@@ -1862,15 +1879,27 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-cover-btn.has-dot, .zm-cover-btn.is-primary.has-dot { overflow: visible; }
 .zm-cover-btn.has-dot::before { content: ''; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #f0b43c; box-shadow: 0 0 0 3px var(--zm-paper); z-index: 2; animation: zm-dot 2.4s ease-in-out infinite; }
 @keyframes zm-dot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
-.zm-sheet-resume { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 70px; box-sizing: border-box; padding: 10px 16px 10px 14px; border: 1.5px solid var(--zm-ink); border-radius: 14px; background: var(--tone, #fff8f1); color: var(--zm-ink); font: inherit; text-align: left; cursor: pointer; overflow: visible; }
-.zm-sheet-resume .cw { flex: none; width: 40px; transform: rotate(-7deg) translateY(-8px); }
-.zm-sheet-resume .cw .zm-card { --cw: 40px; width: 40px; display: block; box-shadow: 2px 3px 0 rgba(29, 27, 24, 0.14); }
+.zm-start-row { display: flex; align-items: stretch; gap: 10px; }
+.zm-setsheet .zm-solo-pick .zb-items.zr-box { margin-top: 0; }   /* 开局单里各块间距已经由 gap 管了 */
+/* 组队那两行（几个人玩 / 怎么分）：小字挪到控件左边同一行，省两行高（2026-11-28：组队单在小屏上也超出） */
+.zm-setsheet .zm-team-row { grid-template-columns: 4.3em minmax(0, 1fr); align-items: center; gap: 8px; }
+/* 很矮的竖屏（老 SE 568 高）：头像排收起、间距收小 */
+@media (orientation: portrait) and (max-height: 600px) {
+  .zm-setsheet { gap: 10px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .zm-setsheet .zm-solo-pick { gap: 10px; }
+  .zm-setsheet .zm-solo-faces { display: none; }
+}
+.zm-start-row > .zm-cover-btn { flex: 1; min-width: 0; justify-content: center; }
+.zm-start-row.has-res > .zm-cover-btn { flex-direction: row; align-items: center; gap: 8px; padding-left: 10px; padding-right: 10px; }
+.zm-start-row.has-res > .zm-cover-btn b { font-size: 18px; letter-spacing: 0.08em; text-indent: 0; white-space: nowrap; }
+@media (max-width: 350px) { .zm-start-row.has-res > .zm-cover-btn b { font-size: 16px; letter-spacing: 0.04em; } .zm-start-row.has-res > .zm-cover-btn { gap: 6px; padding-left: 6px; padding-right: 6px; } }
+.zm-start-row.has-res .zmw-cost { position: static; transform: none; flex: none; padding: 2px 8px 2px 5px; }   /* 并排时按钮窄：门票签跟在字后面，不再贴右边（会压字） */
+.zm-sheet-resume { flex: none; position: relative; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 0 14px 0 11px; border: 1.5px solid var(--zm-ink); border-radius: 12px; background: var(--tone, #fff8f1); color: var(--zm-ink); font: inherit; cursor: pointer; overflow: visible; }
+.zm-sheet-resume[hidden] { display: none; }
+.zm-sheet-resume .cw { flex: none; width: 28px; transform: rotate(-7deg) translateY(-3px); }
+.zm-sheet-resume .cw .zm-card { --cw: 28px; width: 28px; display: block; box-shadow: 1.5px 2px 0 rgba(29, 27, 24, 0.14); }
 .zm-sheet-resume .cw .zm-card .zm-nm { font-size: 0; }
-.zm-sheet-resume .tx { flex: 1; min-width: 0; }
-.zm-sheet-resume b { display: block; font-size: 17px; letter-spacing: 0.12em; }
-.zm-sheet-resume small { display: block; font-size: 13px; color: var(--zm-ink-mute); margin-top: 3px; }
-.zm-sheet-resume .go { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--band, #b4392c); position: relative; }
-.zm-sheet-resume .go::after { content: ''; position: absolute; left: 11px; top: 12px; width: 8px; height: 8px; border: solid #fffaf2; border-width: 2.4px 2.4px 0 0; transform: rotate(45deg); }
+.zm-sheet-resume b { font-size: 17px; letter-spacing: 0.1em; white-space: nowrap; }
 .zm-sheet-resume:active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) { .zm-cover-btn.has-dot::before { animation: none; } }
 
