@@ -170,6 +170,7 @@
 .zb-top{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;border-bottom:1px solid rgba(29,27,24,.18)}
 .zb-top h2{margin:0;font-size:18px;letter-spacing:.1em;flex:1;color:#1d1b18}
 .zb-sub .zb-bal,.zb-shop .zb-bal{color:#1d1b18}
+.zmp-task button.zb-adb{min-width:0;padding:7px 12px;background:#ebe5d8;color:#6a6358;border-color:#cfc6b6;box-shadow:none;font-size:13px}
 .zb-opt .zb-pv,.zb-it .zb-pv,.zb-cf-in .zb-pv{background-size:100% 100%,64px 64px!important}
 .zb-x{width:40px;height:40px;border-radius:50%;border:1px solid #1d1b18;background:#f3eee3;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .zb-x svg{width:20px;height:20px}
@@ -1273,26 +1274,27 @@
     /* 任务进度（2026-11-28 起以服务器为准：钱包 me / profile 回的 tasks，按结算完的局算）；服务器还没说过今天的 → 先用本机数 */
     function taskOf(k, goal) {
       const ws = W() && W().state ? W().state() : null, t = ws && ws.tasks && ws.tasksDay === today() ? ws.tasks[k] : null, r = dayRec();
-      if (t) return { v: Math.min(goal, Math.max(t.v | 0, r.got[k] ? goal : 0)), got: r.got[k] === 2 ? 2 : t.got || r.got[k] ? 1 : 0 };
-      return { v: Math.min(goal, r[k] || 0), got: r.got[k] || 0 };
+      // 领没领只看钱包（服务器说的 + 正在领的那一笔），本机不再自己记「领过」（2026-11-28：以前本机记的和服务器对不上，按钮来回变）；本机只记广告那一份（2）
+      if (t) return { v: Math.min(goal, t.got ? goal : t.v | 0), got: r.got[k] === 2 ? 2 : t.got ? 1 : 0 };
+      return { v: Math.min(goal, r[k] || 0), got: r.got[k] === 2 ? 2 : 0 };
     }
     function betaCard() {
       const r = dayRec(), ws = W() && W().state ? W().state() || {} : {}, ck = ws.ck === today(), rl = ws.relief || {};
       const used = rl.left != null ? Math.max(0, 2 - rl.left) : 0;
       const fishAmt = (amt) => '<b>' + FISH() + '+' + fmt(amt) + '</b>';
       const line = (name, amt, sub, ready, right) => '<div class="zmp-task' + (ready ? ' is-ready' : '') + '"><span>' + name + fishAmt(amt) + (sub ? '<small class="zb-sub">' + sub + '</small>' : '') + '</span>' + right + '</div>';
-      const ad = (k, ok) => (ok ? '<button type="button" data-zbad="' + k + '">▶ 看广告</button>' : '');
+      const ad = (k, ok) => (ok ? '<button type="button" class="zb-adb" data-zbad="' + k + '">▶ 看广告</button>' : '');   // 2026-11-28 用户：和「领取」长得一样会被当成又能领一次 → 灰底小键、不带红框
       let h = '<div data-zbcard>';   // 2026-11-27 用户：任务 / 内测右边不要单独一行小计，加的鱼直接算进档案第一格的总额（ZhamaoProfileBalAdj）
       TASKS.forEach(([k, name, goal, amt]) => {
         const { v, got } = taskOf(k, goal);
         // 没做完：「去完成」（同今日首胜，点了关档案、打开单机 / 联机设置单），进度写在名字底下
         const right = got === 2 || (got === 1 && !BETA) ? '<em>已领取</em>' : got === 1 ? ad('t2:' + k, true) : v >= goal ? '<button type="button" data-zbt="' + k + '">领取</button>' : '<button type="button" class="go" data-zbgo="' + (k === 'online' ? 'online' : 'solo') + '">去完成</button>';
         // 2026-11-27 用户：一局没做只写名字；做了一部分名字后面加（1/3）；做完不写 3/3，按钮直接变「领取」
-        h += line(name + (v > 0 && v < goal ? '（' + v + '/' + goal + '）' : ''), amt, got === 1 && BETA ? '看广告再领一份' : '', v >= goal && (BETA ? got < 2 : !got), right);
+        h += line(name + (v > 0 && v < goal ? '（' + v + '/' + goal + '）' : ''), amt, got === 1 && BETA ? '看广告再领一份' : '', v >= goal && !got, right);
       });
       if (!BETA) return h + '</div>';   // 2026-11-28 用户：广告不上线——救济翻倍 / 额外救济只在内测
-      if (used > r.rAd) h += line('救济翻倍', RELIEF, '今天领过 ' + used + ' 次救济', true, ad('relief', true));
-      if (rl.left === 0) h += line('额外救济', RELIEF, '今天 ' + r.extra + ' / ' + EXTRA_MAX, r.extra < EXTRA_MAX, r.extra < EXTRA_MAX ? ad('extra', true) : '<em>明天再来</em>');
+      if (used > r.rAd) h += line('救济翻倍', RELIEF, '今天领过 ' + used + ' 次救济', false, ad('relief', true));
+      if (rl.left === 0) h += line('额外救济', RELIEF, '今天 ' + r.extra + ' / ' + EXTRA_MAX, false, r.extra < EXTRA_MAX ? ad('extra', true) : '<em>明天再来</em>');
       return h + '</div>';
     }
     /* 领到的鱼游进档案的总额（2026-11-27 用户：看完广告回来要有反应——按钮已经变「已领取」，鱼从那一行游进余额；余额滑出屏幕就进顶栏的小鱼干） */
@@ -1320,11 +1322,13 @@
         const gain = (amt, why) => { book(amt, why); mountCard(bodyEl); fishIn(rowAt(bodyEl, idx), amt); };
         if (t && !t.disabled) {   // 2026-11-28 起服务器领（action=task：服务器自己对进度、一天一次）；没领上（进度还没对上 / 网断）→ 按钮回来
           const k = t.dataset.zbt, row = TASKS.find((x) => x[0] === k);
-          if (r.got[k]) return;
-          r.got[k] = 1; save(); mountCard(bodyEl); fishIn(rowAt(bodyEl, idx), row[3]);
+          if (taskOf(k, row[2]).got || !W() || !W().task) return;
+          // 钱包记进待确认单（这一行当场「已领取」、余额当场加；网断了它自己重发）。服务器明确不给（进度没对上 / 领过了）：按服务器的样子摆回去，这一行轻抖一下
+          const p = W().task(k, row[3]);
+          mountCard(bodyEl); fishIn(rowAt(bodyEl, idx), row[3]);
           d.log.unshift({ at: Date.now(), amt: row[3], why: '每日任务「' + row[1] + '」' }); d.log = d.log.slice(0, 60); save();
-          const back = () => { r.got[k] = 0; save(); if (bodyEl.isConnected) mountCard(bodyEl); };
-          if (W() && W().task) W().task(k, row[3]).then((j) => { if (j && j.dup) { /* 已经领过：按服务器的数摆 */ } if (bodyEl.isConnected) mountCard(bodyEl); }, back); else back();
+          const P = root.ZhamaoProfile;
+          p.then(() => { if (bodyEl.isConnected) mountCard(bodyEl); }, () => { if (!bodyEl.isConnected) return; mountCard(bodyEl); if (P && P.refreshBal) P.refreshBal(); if (P && P.shake) P.shake(rowAt(bodyEl, idx)); });
           return;
         }
         if (!a || a.disabled) return;

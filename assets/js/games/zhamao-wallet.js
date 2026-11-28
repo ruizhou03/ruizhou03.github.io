@@ -82,7 +82,24 @@
   }
   /* 这份钱包是谁的：'a:账号' / 'd:设备号'。本机存的余额 / 档案都按它分开（2026-11-26 事故：登录后先摆了游客那份 6,000，像是账号被清空） */
   const who = () => { if (!loggedIn()) return 'd:' + deviceId(); const u = auth().getUser ? auth().getUser() : null; return 'a:' + ((u && (u.id || u.accountId)) || ''); };
-  let state = (() => { try { const c = JSON.parse(ls.get(CACHE)) || null; return c && c.who === who() ? c : null; } catch (_) { return null; } })();
+  /* ── 只留一份余额 + 一张待确认单（2026-11-28 前后端一致性第一步，用户认可的方案）──
+   * base  = 服务器最新说的那份（余额、签到、首胜、任务、救济……），只有服务器的回应能改它；存本机的也只是它。
+   * pend  = 已经演给玩家看、服务器还没确认的加减（领奖、门票、道具、结算估的数）：每笔 { d 余额加减, patch 顺带改的状态 }。
+   * state = base 叠上 pend，屏幕上所有地方（左上角 / 档案 / 弹窗 / 任务行）都只读它，谁也不再自己记一份。
+   * 服务器的回应带版本号 rev（钱包每变一次 +1）：只收不比手里旧的，晚到的旧回应直接丢——不会把刚领的盖回「领取」。
+   * 一笔的请求有了回音（给了 / 明确不给）就从 pend 划掉、按服务器的摆；领取类网断了不划，用同一个一次性的号（op）隔一会儿重发，服务器同号只发一次 */
+  let base = (() => { try { const c = JSON.parse(ls.get(CACHE)) || null; return c && c.who === who() ? c : null; } catch (_) { return null; } })();
+  const pend = [];
+  function derive() {
+    if (!base) return null;
+    let s = Object.assign({}, base);
+    for (const op of pend) {
+      if (op.d && s.bal != null) s.bal += op.d;
+      if (op.patch) { try { s = Object.assign(s, op.patch(s) || {}); } catch (_) { /* */ } }
+    }
+    return s;
+  }
+  let state = derive();
   /* 显示的余额 = 服务器余额 + 内测在本机记的加减（zhamao-beta.js 的 ZhamaoProfileBalAdj，和档案第一格同一个数）。
    * 2026-11-27 用户：进局扣了门票 / 道具钱，左上角还是旧数——内测道具钱只记在本机，左上角以前只摆服务器的数 */
   const adj = () => { try { return root.ZhamaoProfileBalAdj ? Number(root.ZhamaoProfileBalAdj()) || 0 : 0; } catch (_) { return 0; } };
@@ -90,11 +107,31 @@
   let syncing = false;   // 刚换了身份、服务器的余额还没回来：左上角显示加载，不摆旧数
   let quiet = false;     // 这次更新是「和服务器对一下」，不是真的进账：数字直接摆，不游鱼
   const listeners = [];
+  /* 重算 state 并通知各处重画。q = 这次只是对数（直接摆，不游鱼）；silent = 不通知（调用方自己已经在放动画，数字会滚到位） */
+  function emit(q, silent) {
+    state = derive();
+    if (silent) return;
+    const was = quiet;
+    if (q) quiet = true;
+    try { listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } }); } finally { quiet = was; }
+  }
+  function addPend(op, silent) { pend.push(op); op.at = Date.now(); emit(false, silent); return op; }
+  function dropPend(op) { const i = op ? pend.indexOf(op) : -1; if (i < 0) return false; pend.splice(i, 1); return true; }
+  let revMode = !!(base && base.rev != null);   // 服务器已经会回版本号（新后端）：才敢自动重发领取
+  /* 收一份服务器的回应。新后端：j.sum（或 me / profile 本身）是完整摘要、带 rev——比手里旧就丢；老后端没有 rev：照以前按字段拼 */
   function remember(j) {
-    if (!j || j.bal == null) return;
-    state = Object.assign({}, state || {}, { bal: j.bal, t: Date.now(), who: who() }, j.checkin ? { ck: j.checkin.today ? today() : '', next: j.checkin.next } : {}, j.relief ? { relief: j.relief } : {}, j.winToday != null ? { winToday: !!j.winToday } : {}, j.owner ? { owner: j.owner } : {}, j.tasks && typeof j.tasks === 'object' ? { tasks: j.tasks, tasksDay: today() } : {}, Array.isArray(j.badges) && j.checkin ? { badges: j.badges } : {}, j.firstWin && typeof j.firstWin === 'object' ? { fw: j.firstWin } : j.fwReady ? { fw: Object.assign({}, (state && state.fw) || {}, { ready: true, done: true }) } : {});
-    ls.set(CACHE, JSON.stringify(state));
-    listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } });
+    const s = j && j.sum && j.sum.bal != null ? j.sum : j;
+    if (!s || s.bal == null) return false;
+    const mine = base && base.who === who() ? base : null;
+    if (s.rev != null) {
+      revMode = true;
+      if (mine && mine.rev != null && s.rev < mine.rev) return false;   // 晚到的旧回应
+    }
+    const fw = s.firstWin && typeof s.firstWin === 'object' ? { fw: s.firstWin } : j.fwReady ? { fw: Object.assign({}, (mine && mine.fw) || {}, { ready: true, done: true }) } : {};
+    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, fw);
+    ls.set(CACHE, JSON.stringify(base));
+    emit();
+    return true;
   }
   // 手机上的日历日（2026-11-23 用户：签到按用户当地日期算，不按北京时间；服务器只认「世界上某个时区此刻的日期」）
   // 2026-11-26 用户：新的一天从凌晨 4 点算（按手机当地时间）——4 点以前还算昨天。后端同规则（lib/zhamao-econ.js）
@@ -108,9 +145,9 @@
   /* 领福利（救济 / 首胜）的请求还在路上时，门票、开局道具的请求先等它落账再发（2026-11-28 用户：领完救济本机马上加、够了马上开局——
    * 不能让门票比救济先到服务器，被说成余额不够） */
   let claimP = Promise.resolve();
-  async function post(action, body, sync) {
+  async function post(action, body, sync, op) {
     if (action === 'ticket' || action === 'item') await claimP;
-    const mySeq = ++postSeq;
+    const mySeq = ++postSeq, sentAt = Date.now();
     const b = Object.assign({ day: today(), tz: new Date().getTimezoneOffset() }, body || {});   // tz：服务器记下手机时区，联机结算时也按当地日期算首胜（2026-11-24）
     const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
     let res;
@@ -128,11 +165,46 @@
     }
     const j = await res.json().catch(() => ({}));
     lastOk = Date.now();
-    if (!res.ok) { const e = new Error(j.error || 'http_' + res.status); e.status = res.status; throw e; }
-    if (me !== who()) { const e = new Error('who_changed'); e.status = 0; throw e; }   // 半路登录 / 登出了：这份是旧身份的，不摆
+    if (me !== who()) { const e = new Error('who_changed'); e.status = 0; e.gone = true; throw e; }   // 半路登录 / 登出了：这份是旧身份的，不摆
+    // 服务器有回音了（给了 / 明确不给）：这一笔从待确认单划掉，下面按服务器的数摆。5xx / 限流不算回音，这一笔留着（领取类会重发）
+    const answered = res.ok || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429);
+    let dropped = answered && dropPend(op);
+    // 联机「准备」垫的门票（服务器在房间那边扣 / 退）：之后发出的对数回来了，就以服务器的数为准
+    for (let i = pend.length - 1; i >= 0; i--) if (pend[i].sync && res.ok && sentAt > pend[i].at + 300) { pend.splice(i, 1); dropped = true; }
+    const hasRev = !!(j && ((j.sum && j.sum.rev != null) || j.rev != null));
     quiet = !!sync;
-    try { remember(mySeq === postSeq || !state || state.bal == null ? j : Object.assign({}, j, { bal: state.bal })); } finally { quiet = false; }
+    try {
+      // 老后端（没有 rev）：几个请求同时在路上时，只有最后发出的那个 / 带着待确认那一笔的回应的余额才摆（不然会先跳回中间某一步的数）
+      const took = (res.ok || (j && j.sum)) && remember(hasRev || op || mySeq === postSeq || !base || base.bal == null ? j : Object.assign({}, j, { bal: base.bal }));
+      if (dropped && !took) emit(true);
+    } finally { quiet = false; }
+    if (!res.ok) { const e = new Error(j.error || 'http_' + res.status); e.status = res.status; e.body = j; throw e; }
     return j;
+  }
+  /* 领取类（签到 / 首胜 / 任务 / 救济 / 反馈）：点了当场算数——先记进待确认单（余额、「已领取」马上摆上），请求带一次性的号。
+   * 服务器回了：给了 = 数一样；明确不给（领过了 / 条件没到）= 这一笔划掉、按服务器的摆回去，Promise 拒绝（调用方把按钮轻抖一下）。
+   * 网断了 / 服务器没回：不退、不让玩家再点，用同一个号隔一会儿重发（连上网、切回前台时马上发），服务器同号只发一次。
+   * 老后端不认号：不重发（照以前当场退回去） */
+  const RETRY = [1500, 3000, 6000, 12000, 20000];
+  const RETRY_MAX = 24;   // 之后每 30 秒一次，一共约 10 分钟；还不行就放弃、按服务器的摆
+  const waiters = [];
+  const wake = () => { waiters.splice(0).forEach((f) => { try { f(); } catch (_) { /* */ } }); };
+  root.addEventListener('online', wake);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  const opId = () => 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const netErr = (e) => !e || (!e.gone && (!e.status || e.status >= 500 || e.status === 408 || e.status === 429));
+  function claimOp(action, body, d, patch) {
+    const op = { d: d || 0, patch }, me = who();
+    const b = Object.assign({ op: opId() }, body || {});
+    if (base && base.bal != null && (op.d || op.patch)) addPend(op);
+    const giveUp = (e) => { if (dropPend(op)) emit(true); throw e; };
+    const go = (i) => post(action, b, false, op).catch((e) => {
+      if (me !== who()) return giveUp(e);
+      if (!netErr(e)) throw e;   // 服务器明确不给：post 里已经划掉、按服务器的摆了
+      if (!revMode || i >= RETRY_MAX) { refresh(); return giveUp(e); }
+      return new Promise((r) => { waiters.push(r); setTimeout(r, RETRY[i] || 30000); }).then(() => (me !== who() ? giveUp(e) : go(i + 1)));
+    });
+    return go(0);
   }
 
   // ── 画 ──
@@ -316,11 +388,22 @@
     if (from === chip) shown = bal - p - extra;
     if (from === tchip) { tGen++; tShown = bal - p - extra; held = false; }
     // 本机先记上（主页面「开始」和牌桌「再来一局」都是）：进牌桌时左上角就是扣完票的数，不等服务器的门票回来（2026-11-27 用户：进局余额没马上变）
-    if (state && (from === chip || from === tchip)) state = Object.assign({}, state, { bal: state.bal - p });   // 本机先记上：开新局时左上角别先弹回旧数再被门票扣下来   // 牌桌左上角（结算页「再来一局」）：还没放完的进账一律收掉，从现在显示的数往下扣
+    if (state && (from === chip || from === tchip)) tkHold(p);   // 本机先记上：开新局时左上角别先弹回旧数再被门票扣下来   // 牌桌左上角（结算页「再来一局」）：还没放完的进账一律收掉，从现在显示的数往下扣
     fx.roll(b, bal, bal - p - extra, 520, { delay: 120 });
     const n = Math.min(5, 2 + Math.round(Math.log10(Math.max(10, p + extra)) - 1));
     return fx.school(FISH, from, to, n, { spread: 14, gap: 70, dur: 700, lift: 30, size: 28, toPoint: center(to) }).then(() => gen === fxGen);
   }
+  /* 门票本机先扣的那一笔（待确认）：开局要票（start → askTicket）时认领，票的回应一到就划掉、按服务器的数摆；
+   * 8 秒没人认领（动画被收掉、没开成）就撤回。联机「准备」垫的门票由房间那边扣（holdFx 标 sync）：之后的对数回来就以服务器为准 */
+  let tkOp = null;
+  function tkHold(p) {
+    if (tkOp && dropPend(tkOp)) emit(false, true);
+    const op = tkOp = addPend({ d: -p }, true);
+    setTimeout(() => { if (tkOp === op && !op.used && dropPend(op)) { tkOp = null; emit(true); } }, 8000);
+    return op;
+  }
+  const syncTtl = (op) => setTimeout(() => { if (dropPend(op)) { emit(true); refresh(); } }, 15000);   // 一直没等到对数：撤回，再对一次
+  function tkTake() { const op = tkOp; tkOp = null; if (op) op.used = true; return op && pend.indexOf(op) >= 0 ? op : null; }
   const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   // 旧名字（zhamao.js 的「开始」键还在用）
   function playTicket(tier, mode, n, rules) { return pay({ tier, mode, n, rules, from: chip, to: document.querySelector('[data-cover="start"]') }); }
@@ -349,13 +432,11 @@
        * 本机先把余额加上、这一行记成领过（mark），按钮当场换成「已领取」，鱼从按钮游进上面的余额；放完就按本机的数重摆（够了 = 「开始」）。
        * 服务器回来：领成了 = 数一样；说「已经够了」（本机记的比服务器少）= 摆服务器的数，也够；说领完了 / 没连上 = 按服务器的摆回去 */
       let busy = 0;
-      const claim = (b, amt, req, mark) => {
+      const claim = (b, amt, req) => {
         b.disabled = true;
         busy++;
         const from = vb(), fx = FX(), numEl = balEl.querySelector('b');
-        state = Object.assign({}, state, { bal: state.bal + amt, t: Date.now() }, mark ? mark() : {});
-        ls.set(CACHE, JSON.stringify(state));
-        listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } });
+        const r0 = req();   // 记进待确认单（余额、「已领取」当场算数），请求同时发出
         const anim = fx && fxOn()
           ? fx.school(FISH, b, balEl, Math.min(4, 2 + Math.round(Math.log10(amt) - 1)), { spread: 16, gap: 80, dur: 640, lift: -40, size: 26, onLand: () => fx.roll(numEl, from, from + amt, 480) })
           : Promise.resolve().then(() => { numEl.textContent = fmt(from + amt); });
@@ -363,8 +444,9 @@
         em.textContent = T('ui.wallet.claimed', '已领取');
         b.replaceWith(em);   // 鱼从按钮原来的位置游出（school 起飞时已经量好了位置）
         let off = false;   // 服务器没按本机记的发
-        const r = Promise.resolve().then(req).then((j) => { if (j && j.awarded === 0 && j.reason !== 'enough') off = true; }, () => { off = true; return refresh(); });
-        claimP = claimP.then(() => r).catch(() => null);
+        const r = r0.then((j) => { if (j && j.awarded === 0 && j.reason !== 'enough') off = true; }, () => { off = true; });
+        // 门票 / 道具 / 联机准备等这笔落账再发；网断着在重发的话最多等 6 秒（不卡开局，票那边自己也会重试）
+        claimP = claimP.then(() => Promise.race([r, new Promise((res) => setTimeout(res, 6000))])).catch(() => null);
         const show = () => { numEl.__zmwRoll = {}; numEl.textContent = fmt(vb()); draw(); };   // 收掉还在滚的那段，再摆现在的数（录屏：滚到 1,990 被晚到的一帧盖住）
         anim.catch(() => null).then(() => { busy--; if (!done) show(); });
         r.then(() => { if (!done && !busy && off) show(); });
@@ -388,8 +470,8 @@
         const amt = rl.amount || (rl.first ? 5000 : 2000);   // 后端下发下一次能领多少（2026-11-26 起：第一次亏空 5,000、之后救济 2,000，每天 2 次）
         const CLAIM = T('ui.wallet.claim', '领取');
         // 救济：当场领（2026-11-28 用户：按钮叫「领取」，不叫「前往」）；本机先记一次用掉
-        task(T('ui.wallet.relief', '领取救济'), !(rl.first || rl.left > 0), (b) => claim(b, amt, () => post('relief', { n: o.n, mode: o.mode, tier: o.tier }),
-          () => ({ relief: Object.assign({}, rl, { first: false, left: rl.first ? rl.left : Math.max(0, (rl.left | 0) - 1), amount: 2000 }) })), CLAIM);
+        task(T('ui.wallet.relief', '领取救济'), !(rl.first || rl.left > 0), (b) => claim(b, amt, () => claimOp('relief', { n: o.n, mode: o.mode, tier: o.tier }, amt,
+          (s) => { const x = s.relief || {}; return { relief: Object.assign({}, x, { first: false, left: x.first ? x.left : Math.max(0, (x.left | 0) - 1), amount: 2000 }) }; })), CLAIM);
         // 签到：「前往」= 关掉弹窗、整页切到猫咪档案（签到卡在那儿签）——2026-11-28 用户：不要留在对局排行榜里
         task(T('ui.wallet.checkin', '每日签到'), state.ck === today(), () => { end(false); openProfile(); });
         // 对局获胜：钱不够本来就开不了局，「去赢一局」没意义——只在已经赢过、奖励还没领时出现，当场领（2026-11-28 用户）
@@ -413,9 +495,8 @@
   /* 领今日首胜（2026-11-26：首胜不在结算里发，档案 / 「不够了」弹窗里自己领） */
   /* 2026-11-26 用户：点了领取要当场变「已领」——本机先记成领过（左上角小黄点、档案缓存跟着变），服务器没领成再按服务器的摆回去 */
   function claimFirstWin() {
-    const prev = state && state.fw;
-    if (state) { state = Object.assign({}, state, { fw: Object.assign({}, prev || {}, { ready: false, done: true }), t: Date.now() }); ls.set(CACHE, JSON.stringify(state)); listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } }); }
-    return post('firstwin').catch((e) => { refresh(); throw e; });
+    const amt = (state && state.fw && state.fw.amount) || 1000;
+    return claimOp('firstwin', null, amt, (s) => ({ fw: Object.assign({}, s.fw || {}, { ready: false, done: true }), t: Date.now() }));
   }
   /* 「这步不对」奖励（2026-11-26 用户：点了发送，两秒后数字才莫名其妙加上去）：
    * 本机按服务器同一套规则（每标一步 +100、每天最多 4 步，按手机当地日期）先算这一步给不给；给就在反馈页上冒一颗「+100」胶囊，
@@ -449,14 +530,11 @@
         if (rw && rw.isConnected) { rw.classList.add('is-spent'); rw.insertAdjacentHTML('afterbegin', TICK); }
         return wait(rw && rw.isConnected && FX() && fxOn() ? 380 : 0);
       }).then(() => { if (tchip) tchip.classList.remove('is-fb'); });
-      // 本机先记上（tAdd 一调用就把左上角的目标数挪到新余额，这里通知别处时左上角不会再滚一遍）
-      state = Object.assign({}, state, { bal: state.bal + amt, t: Date.now() });
-      ls.set(CACHE, JSON.stringify(state));
-      listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } });
     }
-    post('fb', { steps: 1 }).then((j) => {
+    // 记进待确认单（tAdd 一调用就把左上角的目标数挪到新余额，这里通知别处时左上角不会再滚一遍）；网断了同一个号重发
+    claimOp('fb', { steps: 1 }, amt).then((j) => {
       try { const c = JSON.parse(ls.get(PROF)); if (c && c.p && c.who === who()) { c.p.fbToday = Math.min(FB_MAX, used + 1); c.p.fbTotal = (c.p.fbTotal | 0) + 1; if (j && j.bal != null) c.p.bal = j.bal; ls.set(PROF, JSON.stringify(c)); } } catch (_) { /* */ }
-    }).catch(() => { if (amt) refresh(); });
+    }).catch(() => null);
     return anim;
   }
   function cancelFx() { fxGen++; if (FX()) FX().cancelAll(); }
@@ -469,16 +547,15 @@
    * amt = 本机估的加减，先摆上去；服务器回来的余额为准（不一样就按服务器的数摆），没记上就摆回去 */
   const itemKey = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function item(op, body, amt) { return optimistic('item', Object.assign({ op }, body || {}), amt || 0); }
-  function task(id, amt) { return optimistic('task', { id }, amt || 0); }
+  /* 每日任务领奖：领取类（网断自动重发）；这一行当场记成领过 */
+  function task(id, amt) {
+    return claimOp('task', { id }, amt || 0, (s) => ({ tasks: Object.assign({}, s.tasks, { [id]: Object.assign({}, (s.tasks || {})[id], { got: true }) }), tasksDay: today() }));
+  }
+  /* 道具 / 内测记账：本机估的加减记成待确认，服务器回了就划掉、按服务器的数摆；没连上也划掉（这几样不自动重发，见第二步） */
   function optimistic(action, body, amt) {
     if (!amt || !state || state.bal == null) return post(action, body);   // 还没拿到余额：不先摆，直接记（服务器回来的余额照样摆上）
-    const prof = (x) => { try { if (root.ZhamaoProfile && root.ZhamaoProfile.bump) root.ZhamaoProfile.bump(x); const c = JSON.parse(ls.get(PROF)); if (c && c.p && c.who === who() && c.p.bal != null) { c.p.bal += x; ls.set(PROF, JSON.stringify(c)); } } catch (_) { /* */ } };
-    state = Object.assign({}, state, { bal: state.bal + amt });
-    ls.set(CACHE, JSON.stringify(state));
-    listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } });
-    prof(amt);
-    return post(action, body)
-      .then((j) => { const got = j ? (j.d != null ? j.d : j.awarded) : null; if (got != null && got !== amt) prof(got - amt); return j; }, (e) => { prof(-amt); if (state && state.bal != null) state = Object.assign({}, state, { bal: state.bal - amt }); quiet = true; try { listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } }); } finally { quiet = false; } refresh(); throw e; });
+    const op = addPend({ d: amt });
+    return post(action, body, false, op).catch((e) => { if (dropPend(op)) { emit(true); refresh(); } throw e; });
   }
   function canPay(tier, mode, n) { return !(state && state.bal != null && vb() < price(tier, mode, n)); }
   function mountChip(cover) {
@@ -525,7 +602,13 @@
     profAt = Date.now();
     const me = who();
     profBusy++;
-    profP = post('profile', null, true).then((p) => { try { ls.set(PROF, JSON.stringify({ who: me, t: Date.now(), p })); } catch (_) { /* 存不下就算了 */ } return p; });
+    // 回来的这份比手里的钱包还旧（它出发以后又领了东西）：不存、不给档案，重拉一份
+    const pull = (left) => post('profile', null, true).then((p) => {
+      if (left > 0 && p && p.rev != null && base && base.who === me && base.rev != null && p.rev < base.rev) return pull(left - 1);
+      try { ls.set(PROF, JSON.stringify({ who: me, t: Date.now(), p })); } catch (_) { /* 存不下就算了 */ }
+      return p;
+    });
+    profP = pull(2);
     profP.catch(() => { profP = null; }).then(() => { profBusy--; });
     return profP;
   }
@@ -572,9 +655,9 @@
   const first = Promise.resolve();
   let syncP = first;
   function switched() {
-    state = null; shown = null; profP = null; syncing = true;
+    base = null; pend.length = 0; tkOp = null; shown = null; profP = null; syncing = true;
     ls.set(CACHE, 'null');
-    listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } });
+    emit();
     const p = syncP = post('me', null, true).catch(() => null).then(() => { if (syncP === p) { syncing = false; paintChip(); } });
     return p;
   }
@@ -615,7 +698,11 @@
   const pendList = () => { try { return JSON.parse(ls.get(PEND)) || []; } catch (_) { return []; } };
   const pkey = (x) => x.tid || (x.need && x.need.gid) || '';
   function keepPending(body) { const l = pendList().filter((x) => pkey(x) !== pkey(body)); l.push(Object.assign({ t: Date.now() }, body)); ls.set(PEND, JSON.stringify(l.slice(-10))); }
-  function dropPending(key) { ls.set(PEND, JSON.stringify(pendList().filter((x) => pkey(x) !== key))); }
+  function dropPending(key) {
+    ls.set(PEND, JSON.stringify(pendList().filter((x) => pkey(x) !== key)));
+    const sp = stPend.get(key);   // 补结算成了 / 作废了：估的那一笔划掉，按服务器的数摆
+    if (sp) { stPend.delete(key); if (dropPend(sp)) emit(true); }
+  }
   /* 补结算。门票一直没扣上（整局都连不上服务器）的那种（need）：先扣票（同一个局号，服务器认得、不会扣两次），再结算——
    * 开了的局一定扣票、一定兑现（2026-11-27 用户）。服务器说余额不够扣票：这局作废（不扣也不发） */
   function retryPending() {
@@ -625,12 +712,13 @@
       const b = Object.assign({}, x), key = pkey(x);
       delete b.t; delete b.need;
       const tk = x.need && !x.tid ? post('ticket', x.need, true).then((r) => { if (!r.tid) { dropPending(key); return false; } b.tid = r.tid; return true; }) : Promise.resolve(true);
-      return tk.then((ok) => (ok ? post('settle', b, true).then(() => dropPending(key)) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); });
+      return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => dropPending(key)) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); });
     }), Promise.resolve());
   }
 
   // ── 单机：开局领票、记我的步数、结算 ──
   const pending = new WeakMap();
+  const stPend = new Map();   // 票号 / 局号 → 这局结算估的那一笔待确认
   function start(game, tier) {
     if (!game || game.tutorial || game.online) return;
     const st = game.state, mode = R.normalizeRules(st.rules).mode;
@@ -645,14 +733,15 @@
   const TK_GAP = [2000, 5000, 10000, 20000];
   function askTicket(game, wt, i) {
     i = i || 0;
-    const p = post('ticket', { n: wt.n, mode: wt.mode, tier: wt.tier, gid: wt.gid }).then((r) => {
+    if (!i && !wt.tkp) Object.defineProperty(wt, 'tkp', { value: tkTake(), configurable: true, writable: true });   // 不进存档
+    const p = post('ticket', { n: wt.n, mode: wt.mode, tier: wt.tier, gid: wt.gid }, false, wt.tkp).then((r) => {
       if (wt.tid) return null;
       if (r.tid) { wt.tid = r.tid; wt.price = r.price; wt.bal0 = r.bal; wt.need = false; return null; }
       wt.short = true; noScore(game);
       return null;
     }, (e) => {
       if (wt.tid || wt.short) return null;
-      if (e && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) { wt.off = true; noScore(game); return null; }   // 服务器不认（登录失效之类）：这局不计
+      if (e && (e.gone || (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429))) { wt.off = true; if (dropPend(wt.tkp)) emit(true); noScore(game); return null; }   // 服务器不认（登录失效之类）：这局不计
       wt.need = true;
       if (i >= TK_GAP.length || game.wt !== wt || wt.done) return null;
       return new Promise((r) => setTimeout(r, TK_GAP[i])).then(() => (game.wt === wt && !wt.tid && !wt.short ? askTicket(game, wt, i + 1) : null));
@@ -715,7 +804,10 @@
     else if (pay < 0) pay = -Math.min(-pay, Math.max(0, b0));   // 扣到 0 为止
     wt.est = { delta: pay - pr, pay, price: pr, firstWin: 0, bal: b0 + pay, est: true, auto: body.autoShare, floor };
     holdT();   // 牌桌左上角先停在结算前的数：等结算页一笔一笔游进去（服务器回来的余额不能先跳上去）
-    if (state) state = Object.assign({}, state, { bal: wt.est.bal });   // 本机先记上（「再来一局」够不够按这个算），服务器回来会覆盖
+    // 本机先记上（待确认；「再来一局」够不够按这个算）：结算的回应一到就划掉、按服务器的数摆；网断了留着，补结算成了再划
+    const sp = state && state.bal != null ? addPend({ d: wt.est.bal - state.bal }, true) : null;
+    if (sp) stPend.set(wt.tid || wt.gid, sp);
+    const spDone = () => { if (sp) { stPend.delete(wt.tid); stPend.delete(wt.gid); if (dropPend(sp)) emit(true); } };
     // 票还在路上（服务器刚醒 / 网慢）：等它回来再结算；一直没要到 → 连票带结算排队（need），下次连上先扣票再结算
     const p = (wt.tid ? Promise.resolve() : wt.tp || Promise.resolve()).then(() => {
       if (!wt.tid) {
@@ -724,9 +816,10 @@
         return null;
       }
       body.tid = wt.tid;
-      return post('settle', body, true).then((r) => { wt.done = { delta: r.delta, pay: r.pay, price: wt.price, firstWin: r.firstWin || 0, badges: Array.isArray(r.badges) ? r.badges : [], bal: r.bal, auto: body.autoShare, floor }; dropPending(wt.tid); return wt.done; })
+      if (sp) stPend.set(wt.tid, sp);
+      return post('settle', body, true, sp).then((r) => { wt.done = { delta: r.delta, pay: r.pay, price: wt.price, firstWin: r.firstWin || 0, badges: Array.isArray(r.badges) ? r.badges : [], bal: r.bal, auto: body.autoShare, floor }; dropPending(wt.tid); return wt.done; })
         .catch((e) => {
-          if (e.status === 409 || e.status === 403) { wt.done = { gone: true }; dropPending(wt.tid); return null; }
+          if (e.status === 409 || e.status === 403 || e.gone) { wt.done = { gone: true }; dropPending(wt.tid); spDone(); return null; }
           keepPending(body);   // 网断了 / 服务器没回：记下来，下次打开游戏再补结算（票在服务器上留 12 小时）
           pending.delete(game);
           return null;
@@ -906,11 +999,11 @@
   function holdFx(btn, p, on) {
     const from = tchip && tchip.offsetParent !== null ? tchip : null;
     if (!p || !from || !btn || !state || state.bal == null) return Promise.resolve();
-    if (on) return vb() < p ? Promise.resolve() : fishPay(p, from, btn).then(() => {});
+    if (on) return vb() < p ? Promise.resolve() : fishPay(p, from, btn).then(() => {}, () => {}).then(() => { const op = tkTake(); if (op) { op.sync = true; syncTtl(op); } });
     const fx = FX();
     cancelFx();
     const b = from.querySelector('b'), a = tShown != null ? tShown : vb(), z = a + p;
-    tGen++; tShown = z; held = false; state = Object.assign({}, state, { bal: state.bal + p });
+    tGen++; tShown = z; held = false; syncTtl(addPend({ d: p, sync: true }, true));
     if (!fx || !fxOn()) { setT(z); return Promise.resolve(); }
     fx.roll(b, a, z, 700);
     return fx.school(FISH, btn, from, 3, { spread: 14, gap: 70, dur: 700, lift: -40, size: 26 }).then(() => { if (tShown === z) setT(z); });
@@ -989,7 +1082,7 @@
     BASE, FISH, price, loggedIn, deviceId,
     state: () => state, onChange: (f) => listeners.push(f),
     me: refresh,
-    checkin: () => post('checkin').then((j) => { state = Object.assign({}, state || {}, { ck: today() }); ls.set(CACHE, JSON.stringify(state)); listeners.forEach((f) => { try { f(state); } catch (_) { /* */ } }); return j; }), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
+    checkin: (amt) => claimOp('checkin', null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
     beta, item, task, itemKey,
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）

@@ -463,23 +463,39 @@
       const changed = now !== was; was = now;
       if (!isOpen()) return;
       if (!changed) { load(true); return; }
-      last = null; led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };
+      last = null; raw = null; led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };
       body.innerHTML = '<div class="zmp-wait"></div>';
       Promise.resolve(W().synced ? W().synced() : null).then(() => { if (isOpen()) load(true); });
     });
   }
   const isOpen = () => !!(el && !el.hidden);
+  /* 余额 / 签到 / 今日首胜一律以钱包（zhamao-wallet.js 的 state = 服务器最新说的 + 待确认的）为准，档案自己不再记一份
+   * （2026-11-28 前后端一致性第一步：以前领奖时这里自己加、失败了不退，余额越点越多；晚到的旧档案还会把刚领的盖回「领取」） */
+  let raw = null;   // 服务器给的那份档案，原样留着；last = 它叠上钱包现在的状态
+  function view(p0) {
+    const s = W() && W().state ? W().state() : null;
+    if (!p0 || !s || s.bal == null) return p0;
+    const p = Object.assign({}, p0);
+    p.bal = s.bal;
+    if (p.checkin && !p.checkin.today && s.ck === W().today()) { p.checkin = Object.assign({}, p.checkin, { today: true, streak: p.checkin.streak + 1 }); if (p.ckDays && p.ckDays.indexOf(s.ck) < 0) p.ckDays = p.ckDays.concat(s.ck); }
+    if (p.firstWin && s.fw) p.firstWin = Object.assign({}, p.firstWin, s.fw);
+    return p;
+  }
+  let wired = false;
+  function wire() { if (wired || !W() || !W().onChange) return; wired = true; W().onChange(() => { if (raw) last = view(raw); setTimeout(snapBal, 0); }); }   // 钱包变了：手里这份跟着对上（不重画；没有动画在放时大数字当场对上，比如服务器说这笔别处领过了）
+  const shake = (elx) => { if (elx && elx.animate) elx.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 320 }); };
   function load(force) {
     if (!W()) return;
     W().profile(force).then((p) => {
-      if (!force && body.querySelector('[data-busy]')) return;   // 正在签到的动画：签到那边放完会自己再拉
+      if (body.querySelector('[data-busy]')) return;   // 正在签到 / 领首胜的动画：那边放完会自己再拉
       if (last && JSON.stringify(p) === lastKey) return;   // 和摆着的（后台预取的那份）一样：不重摆，流水不跳
       render(p);
     }).catch((e) => { if (e && e.message === 'who_changed') return; if (!last) body.innerHTML = '<div class="zmp-in zmp-card zmp-empty">连不上服务器，稍后再试</div>'; });
   }
-  function render(p) {
+  function render(p) { raw = p; lastKey = JSON.stringify(p); paint(); }
+  function paint() {
     {
-      last = p; lastKey = JSON.stringify(p);
+      const p = last = view(raw);
       const keep = led.all.length > (p.ledger || []).length && led.all[0] && p.ledger && p.ledger[0] && led.all[0].at === p.ledger[0].at;   // 翻过页、又没有新流水：留着翻到的
       if (!keep) led = Object.assign({}, led, { all: (p.ledger || []).slice(), more: !!p.ledgerMore });
       body.innerHTML = html(p);
@@ -523,7 +539,15 @@
     if (!show) { if (mini) mini.classList.remove('on'); return; }
     const m = miniEl(); m.querySelector('b').textContent = num.textContent; m.classList.add('on');
   }
+  // 几笔进账动画可以叠着放（首胜的鱼还在游又点了任务）：每笔各滚各的，全部放完那一刻把大数字摆回钱包现在的数
+  let animN = 0;
   function fishTo(fromEl, from, to, n) {
+    animN++;
+    const end = () => { animN = Math.max(0, animN - 1); if (!animN) snapBal(); };
+    let p; try { p = fishTo0(fromEl, from, to, n); } catch (_) { p = Promise.resolve(); }
+    return Promise.resolve(p).then(end, end);
+  }
+  function fishTo0(fromEl, from, to, n) {
     const num = body && body.querySelector('[data-num]'), fx = root.ZhamaoWalletFx, on = fx && W().fxOn && W().fxOn();
     if (!num) return Promise.resolve();
     if (heroSeen(num) || !on) {
@@ -533,7 +557,7 @@
     }
     const mini = miniEl(), b = mini.querySelector('b');
     miniBusy = true;
-    b.textContent = fmt(from); num.textContent = fmt(to); mini.classList.add('on');
+    b.textContent = fmt(from); num.__zmwRoll = {}; num.textContent = fmt(to); mini.classList.add('on');
     return fx.school(W().FISH, fromEl, mini, n, { spread: 16, gap: 90, dur: 700, lift: -40, size: 24, onLand: () => fx.roll(b, from, to, 520) })
       .then(() => { miniBusy = false; syncMini(); }, () => { miniBusy = false; syncMini(); });
   }
@@ -541,9 +565,11 @@
   function addFish(fromEl, amt, n) {
     const num = body && body.querySelector('[data-num]');
     if (!num) return Promise.resolve();
-    const from = Number(String(num.textContent).replace(/[^0-9]/g, '')) || 0;
-    return fishTo(fromEl || num, from, from + amt, n || Math.min(4, 2 + Math.round(Math.log10(Math.max(10, amt)) - 2)));
+    // 滚到钱包现在的数（已经算上这一笔和别的还在路上的），不从屏幕上正在滚的数往上加——几笔动画叠在一起也落在对的数上
+    const to = last && last.bal != null ? shown(last.bal) : (Number(String(num.textContent).replace(/[^0-9]/g, '')) || 0) + amt;
+    return fishTo(fromEl || num, Math.max(0, to - amt), to, n || Math.min(4, 2 + Math.round(Math.log10(Math.max(10, amt)) - 2))).then(snapBal, snapBal);
   }
+  function snapBal() { const num = body && body.querySelector('[data-num]'); if (num && last && last.bal != null && !animN) { num.__zmwRoll = {}; num.textContent = fmt(shown(last.bal)); syncMini(); } }
   let fwBusy = false;
   function claimFw(btn) {
     if (!last || fwBusy || !last.firstWin || !last.firstWin.ready) return;
@@ -551,12 +577,11 @@
     const prev = last.firstWin, amt = prev.amount || 1000, from = shown(last.bal), to = from + amt;
     const row = btn.closest('.zmp-task');
     const anim = fishTo(btn, from, to, 3);
-    last.bal += amt;
-    last.firstWin = Object.assign({}, prev, { ready: false, done: true });
-    if (row) { row.classList.remove('is-ready'); row.dataset.busy = '1'; btn.outerHTML = '<em>已领取</em>'; }   // data-busy：领的路上别被晚到的旧档案盖回「领取」
+    if (row) { row.classList.remove('is-ready'); row.dataset.busy = '1'; btn.outerHTML = '<em>已领取</em>'; }   // data-busy：领的路上不重画
     const done = () => { fwBusy = false; if (row) delete row.dataset.busy; };
+    // 钱包那边记进待确认单（余额、「已领」当场算数；网断了它自己重发）。服务器明确不给：按服务器的样子摆回去，这一行轻抖一下
     W().claimFirstWin().then(() => anim).then(() => { done(); setTimeout(() => load(true), 350); })
-      .catch(() => { done(); if (last) { last.firstWin = prev; last.bal -= amt; render(last); } load(true); });
+      .catch(() => { done(); if (raw) { paint(); shake(body.querySelector('.zmp-task')); } load(true); });
   }
   /* 签到（2026-11-22 用户：点了要马上有反应，鱼要飞进档案里的余额，不是飞去后面的左上角）：
    * 点下去这格当场变成「已签」，连签数 +1，余额从格子里游出几条鱼进到上面的大数字、数字滚上去；同时发给服务器，
@@ -569,17 +594,17 @@
     ck.classList.remove('is-now'); ck.classList.add('is-done');
     const sk = body.querySelector('.zmp-h small'); if (sk) sk.textContent = '连签 ' + (last.checkin.streak + 1) + ' 天';
     const anim = fishTo(ck, from, to, Math.min(4, 2 + Math.round(amt / 100)));
-    last.bal += amt;
     // 签成功、鱼游完：交给 root.ZhamaoAfterCheckin(amt)（2026-11-27 用户：签到成功弹窗「知道了 / 看广告领翻倍」，关了就没有第二次机会；弹窗由内测 zhamao-beta.js 挂这个钩子）
-    W().checkin().then(() => anim).then(() => { setTimeout(() => load(true), 350); if (typeof root.ZhamaoAfterCheckin === 'function') { try { root.ZhamaoAfterCheckin(amt); } catch (_) { /* 内测钩子出错不影响签到 */ } } }).catch(() => load(true));
+    W().checkin(amt).then(() => anim).then(() => { delete ck.dataset.busy; setTimeout(() => load(true), 350); if (typeof root.ZhamaoAfterCheckin === 'function') { try { root.ZhamaoAfterCheckin(amt); } catch (_) { /* 内测钩子出错不影响签到 */ } } })
+      .catch(() => { delete ck.dataset.busy; if (raw) paint(); load(true); });
   }
   function login() {
     if (root.SiteAuth && root.SiteAuth.openLogin) root.SiteAuth.openLogin();
   }
   function open() {
-    build();
+    build(); wire();
     if (root.ZhamaoWalletFx) root.ZhamaoWalletFx.cancelAll();   // 左上角还在放的进账动画收掉（档案盖上来了）
-    last = null;
+    last = null; raw = null;
     led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };
     const cached = W() && W().profileCached ? W().profileCached() : null;   // 先摆上次存的，服务器回来再换（2026-11-23 用户：等两秒太久）
     if (cached) render(cached); else body.innerHTML = '<div class="zmp-wait"></div>';
@@ -598,5 +623,5 @@
   }
   function close() { hide(); }
 
-  root.ZhamaoProfile = { open, close, login, isOpen, bump: (x) => { if (last && last.bal != null) last.bal += x; }, fishTo: (fromEl, from, to, n) => (body ? fishTo(fromEl, from, to, n || 3) : Promise.resolve()), addFish, refreshBal: () => { const num = body && body.querySelector('[data-num]'); if (num && last) num.textContent = fmt(shown(last.bal)); syncMini(); }, badgeSvg: (id) => badgeSvg(id), badgeHow };   // 「解锁勋章」整页弹窗借用勋章图和说明（zhamao-wallet.js badgeShow）
+  root.ZhamaoProfile = { open, close, login, isOpen, bump: () => {}, shake, fishTo: (fromEl, from, to, n) => (body ? fishTo(fromEl, from, to, n || 3) : Promise.resolve()), addFish, refreshBal: () => { const num = body && body.querySelector('[data-num]'); if (num && last) num.textContent = fmt(shown(last.bal)); syncMini(); }, badgeSvg: (id) => badgeSvg(id), badgeHow };   // 「解锁勋章」整页弹窗借用勋章图和说明（zhamao-wallet.js badgeShow）
 })(window);
