@@ -1066,8 +1066,61 @@
     cands.forEach((o, i) => { if (scores[i] >= best - ALTER_TIE * ALTER_S && (bi < 0 || deep(o) > deep(cands[bi]) || (deep(o) === deep(cands[bi]) && scores[i] > scores[bi]))) bi = i; });
     return cands[bi];
   }
+  /* 改命排法打分器（2026-11-28 试验，~/zhamao-rl/alter-teach）：不推演，给每种（按牌种去重的）排法打分取最高。
+   * 特征必须和 alter-teach/feat-alter.js 逐位一致——改这里要重训。alterHead：hard = 只给高手用 / all = 普通也用 / off = 照旧推演 */
+  const BRAIN_A = (() => { const b = loadBrain('ZhamaoBrainAlter', './zhamao-brain-alter.js'); return b && b.DIM === 370 ? b : null; })();
+  const ALTER_HEAD = (FXO && FXO.alterHead) || 'hard';
+  const ALTER_TIE_H = FXO && FXO.alterTieH != null ? FXO.alterTieH : ALTER_TIE;
+  const A_S = 250, A_P = 36;
+  function alterCtx(v) {
+    const sf = brainState(v), base = new Float32Array(370); base.set(sf.subarray(0, A_S));
+    const dE = bHiddenEst(v, R.DEFUSE), nE = bHiddenEst(v, R.NOPE);
+    const len = v.alter.cards.length, tl = Math.max(1, v.turnsLeft || 1);
+    const others = []; for (let j = 1; j <= v.n; j++) { const s = bNext(v, j); if (s < 0) break; others.push(s); }
+    const cycle = others.concat([v.me]), dr = [];
+    for (let p = 0; p < len; p++) {
+      let seat, rel;
+      if (p < tl) { seat = v.me; rel = 0; } else { const k = (p - tl) % cycle.length; seat = cycle[k]; rel = seat === v.me ? 0 : Math.min(5, k + 1); }
+      const me = seat === v.me;
+      dr.push({ rel, me, mate: !me && isMateV(v, seat), role: v.roles ? ROLE_IDS.indexOf(v.roles[seat]) : -1,
+        est: me ? [v.hand.length, cnt(v, R.DEFUSE), cnt(v, R.NOPE)] : [v.counts[seat], dE(seat), nE(seat)] });
+    }
+    const esc = [R.ATTACK, R.TATTACK, R.SKIP, R.REVERSE, R.BOTTOM].map((k) => Math.min(2, cnt(v, k)) / 2);
+    return { base, dr, esc, save: saveOk(v) ? 1 : 0 };
+  }
+  function alterVec(ctx, kinds) {
+    const f = ctx.base.slice();
+    let o = A_S, nBoom = 0, meBoom = 0, firstBoom = -1;
+    for (let p = 0; p < 3; p++, o += A_P) {
+      if (p >= kinds.length) continue;
+      const k = kinds[p], d = ctx.dr[p];
+      f[o + KI[k]] = 1; f[o + NK + d.rel] = 1;
+      if (d.mate) f[o + NK + 6] = 1;
+      if (d.role >= 0) f[o + NK + 7 + d.role] = 1;
+      f[o + NK + 13] = Math.min(10, d.est[0]) / 10; f[o + NK + 14] = Math.min(2, d.est[1]) / 2; f[o + NK + 15] = Math.min(2, d.est[2]) / 2;
+      if (k === R.BOOM) { nBoom++; if (d.me) meBoom++; if (firstBoom < 0) firstBoom = p; }
+    }
+    f[o++] = nBoom / 3;
+    for (const e of ctx.esc) f[o++] = e;
+    f[o++] = ctx.save; f[o++] = meBoom / 3;
+    f[o++] = firstBoom < 0 ? 1 : firstBoom / 3; f[o++] = firstBoom < 0 ? 1 : 0;
+    f[o++] = kinds.length / 3;
+    f[o++] = Math.min(4, Math.max(1, ctx.dr.filter((d) => d.me).length)) / 4;
+    return f;
+  }
+  function headAlter(v) {
+    const seen = new Set(), cands = [];
+    for (const p of perms(v.alter.cards)) { const key = p.map((id) => K[id]).join(','); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
+    if (cands.length === 1) return cands[0];
+    const ctx = alterCtx(v), sc = cands.map((p) => BRAIN_A.score(alterVec(ctx, p.map((id) => K[id]))));
+    const best = Math.max(...sc), deep = (o) => { const i = o.findIndex((id) => K[id] === R.BOOM); return i < 0 ? 9 : i; };
+    let bi = -1;
+    cands.forEach((o, i) => { if (sc[i] >= best - ALTER_TIE_H && (bi < 0 || deep(o) > deep(cands[bi]) || (deep(o) === deep(cands[bi]) && sc[i] > sc[bi]))) bi = i; });
+    return cands[bi];
+  }
   function chooseAlter(v, tier, rng) {
     rng = rng || Math.random;
+    if (BRAIN_A && ALTER_HEAD !== 'off' && v.alter && v.alter.cards && v.alter.cards.length > 1 && (tier === 'hard' || (tier === 'normal' && ALTER_HEAD === 'all'))) return headAlter(v);
     if (tier === 'hard' && ALTER_S > 0 && v.alter && v.alter.cards && v.alter.cards.length > 1) return hardAlter(v, rng);
     return polT(v, tier).alter(v, 'normal', rng);
   }
@@ -1311,5 +1364,6 @@
     withFlux: (o) => zhamaoAI(R, o),
     _brain: { state: brainState, insert: brainInsert, v2: BRAIN_V2, vec: brainVec, insVec, of: brainOf },   // 训练场对位验证用   // 训练场：换一套百变参数造一个新实例（{ normal, easy, budget }）
     hasBrain: !!BRAIN,
+    _alter: { ctx: (v) => BRAIN_A && alterCtx(v), vec: alterVec, head: (v) => headAlter(v), on: !!BRAIN_A },
   };
 });
