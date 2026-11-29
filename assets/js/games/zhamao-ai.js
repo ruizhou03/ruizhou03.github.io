@@ -1066,10 +1066,10 @@
     cands.forEach((o, i) => { if (scores[i] >= best - ALTER_TIE * ALTER_S && (bi < 0 || deep(o) > deep(cands[bi]) || (deep(o) === deep(cands[bi]) && scores[i] > scores[bi]))) bi = i; });
     return cands[bi];
   }
-  /* 改命排法打分器（2026-11-28 试验，~/zhamao-rl/alter-teach）：不推演，给每种（按牌种去重的）排法打分取最高。
+  /* 改命排法打分器（2026-11-28 ~/zhamao-rl/alter-teach）：不推演，给每种（按牌种去重的）排法打分取最高。
    * 特征必须和 alter-teach/feat-alter.js 逐位一致——改这里要重训。alterHead：hard = 只给高手用 / all = 普通也用 / off = 照旧推演 */
   const BRAIN_A = (() => { const b = loadBrain('ZhamaoBrainAlter', './zhamao-brain-alter.js'); return b && b.DIM === 370 ? b : null; })();
-  const ALTER_HEAD = (FXO && FXO.alterHead) || 'hard';
+  const ALTER_HEAD = (FXO && FXO.alterHead) || 'all';   // 用户 2026-11-28 定：高手和普通都用
   const ALTER_TIE_H = FXO && FXO.alterTieH != null ? FXO.alterTieH : ALTER_TIE;
   const A_S = 250, A_P = 36;
   function alterCtx(v) {
