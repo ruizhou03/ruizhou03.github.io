@@ -206,6 +206,64 @@ body_class: zm-fullscreen
   </div>
 </div>
 
+<!-- 加载页守门（2026-11-30 用户：国内朋友不开 VPN 打开卡在标题 + 进度条）：这一页的脚本一共 1 MB 多（压缩后），都从 GitHub Pages 下，
+     国内连它时慢时断——以前只要有一个脚本没下成（断了 / 挂住），游戏脚本就永远不跑，进度条停在开头、没有任何提示也不会重试。现在：
+     · 脚本每到一个，进度条往前走一小格（看得出在下，不是死了）
+     · 有脚本 / 样式下载失败 → 自动重开这一页（最多 2 次；已经下好的在浏览器缓存里，等于接着下）
+     · 12 秒还没进游戏 → 进度条下面出一行小字「网络有点慢」+「重试」；自动重开用完了也出这一行
+     游戏脚本跑起来（zhamao.js 的 boot）会调 __zmBootGuard.done() 把这些都收掉。商店里嵌着的小窗（ZM_SHOW）不管 -->
+<script>
+(function () {
+  if (window.ZM_SHOW) return;
+  var KEY = 'zm.boot.retry', done = false, seen = 0, failed = false, hint = null, timer = 0;
+  var cover = document.getElementById('zmCover');
+  var bar = cover && cover.querySelector('.zm-cover-load i');
+  var tries = function () { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 99; } };
+  var mine = function (n) {
+    if (!n || !n.getAttribute) return false;
+    var u = n.getAttribute(n.tagName === 'SCRIPT' ? 'src' : 'href') || '';
+    return (n.tagName === 'SCRIPT' && u.indexOf('/assets/js/') === 0) || (n.tagName === 'LINK' && u.indexOf('/assets/css/zhamao.css') === 0);
+  };
+  function again() { try { location.reload(); } catch (e) { location.href = location.href; } }
+  function show(bad) {
+    if (done || !cover) return;
+    if (!hint) {
+      hint = document.createElement('div');
+      hint.className = 'zm-cover-slow';
+      hint.innerHTML = '<span></span><button type="button"></button>';
+      hint.querySelector('button').addEventListener('click', function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* */ } again(); });
+      var at = cover.querySelector('.zm-cover-load');
+      at.parentNode.insertBefore(hint, at.nextSibling);
+    }
+    var en = !/^zh/i.test(navigator.language || 'zh');
+    hint.querySelector('span').textContent = bad ? (en ? 'Connection problem' : '网络不太好，没加载完') : (en ? 'Slow network, still loading…' : '网络有点慢，还在加载');
+    hint.querySelector('button').textContent = en ? 'Retry' : '重试';
+  }
+  function fail() {
+    if (done || failed) return;
+    failed = true;
+    var n = tries(), ok = false;
+    if (n < 2) { try { sessionStorage.setItem(KEY, String(n + 1)); ok = tries() === n + 1; } catch (e) { /* 存不了就不自动重开（不然会一直转） */ } }
+    if (ok) setTimeout(again, 900 + n * 1500); else show(true);
+  }
+  document.addEventListener('error', function (e) { if (mine(e.target)) fail(); }, true);
+  document.addEventListener('load', function (e) {
+    if (done || !bar || !mine(e.target) || e.target.tagName !== 'SCRIPT') return;
+    seen++;
+    bar.style.transform = 'scaleX(' + Math.min(0.3, 0.12 + seen * 0.006).toFixed(3) + ')';
+  }, true);
+  timer = setTimeout(function () { if (!failed) show(false); }, 12000);
+  window.__zmBootGuard = {
+    done: function () {
+      done = true; clearTimeout(timer);
+      if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+      try { sessionStorage.removeItem(KEY); } catch (e) { /* */ }
+    },
+    // 脚本都到了、游戏却没跑起来（脚本出错）：也出「重试」
+    check: function () { if (!done) show(true); }
+  };
+})();
+</script>
 <script>window.ZM_BUILD = "{{ site.time | date: '%s' }}";</script>
 <script src="/assets/js/games-shell/identity.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/gongzhu-avatars.js?v={{ site.time | date: '%s' }}"></script>
@@ -238,3 +296,4 @@ body_class: zm-fullscreen
 <script src="/assets/js/games/zhamao.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-feedback.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-beta.js?v={{ site.time | date: '%s' }}"></script>
+<script>if (window.__zmBootGuard) window.__zmBootGuard.check();</script>

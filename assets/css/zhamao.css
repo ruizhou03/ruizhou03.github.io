@@ -408,6 +408,9 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 /* 进来时：大字下面一条细进度条，跑完换成按钮 */
 .zm-cover-load { width: min(220px, 70%); height: 4px; border-radius: 2px; background: rgba(29, 27, 24, 0.1); overflow: hidden; margin: 18px 0 6px; }
 .zm-cover-load i { display: block; height: 100%; background: var(--zm-seal); transform-origin: 0 50%; transform: scaleX(0.12); transition: transform 0.45s cubic-bezier(.3, .7, .3, 1); }
+/* 加载页守门（2026-11-30，见 index.html）：脚本下得慢 / 没下成时进度条下面的一行小字 + 「重试」 */
+.zm-cover-slow { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; color: rgba(29, 27, 24, 0.55); }
+.zm-cover-slow button { appearance: none; border: 1px solid rgba(29, 27, 24, 0.25); background: none; color: var(--zm-ink, #1d1b18); font: inherit; font-weight: 700; padding: 5px 14px; border-radius: 999px; }
 
 /* ───── 弹窗 ───── */
 .zm-dialog-mask { position: absolute; inset: 0; z-index: 50; background: rgba(29, 27, 24, 0.32); display: flex; align-items: center; justify-content: center; padding: 16px; }

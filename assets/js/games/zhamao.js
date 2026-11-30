@@ -11066,6 +11066,7 @@
     const bump = (to) => { got = Math.max(got, to); bar.style.transform = 'scaleX(' + got.toFixed(3) + ')'; };
     const sleep = (t) => new Promise((r) => setTimeout(r, t));
     const t0 = performance.now();
+    if (window.__zmBootGuard) window.__zmBootGuard.done();   // 加载页守门（index.html）：脚本都到了，收掉「网络有点慢 / 重试」
     bump(0.3);
     // 自带字体（2026-11-26 用户：游戏资产上的字要固定样式）：进度条这段时间里把 ZM Serif 常规 / 粗体、ZM Num 等到位，每到一个进度条往前走一截；
     // 最多等 4 秒，到点照常进游戏（先用系统字体，字体晚到了浏览器自动换上），不会卡在加载页
