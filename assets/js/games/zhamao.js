@@ -11076,6 +11076,7 @@
       : Promise.resolve();
     Promise.race([fontsIn, sleep(4000)]).then(async () => {
       bump(0.75);
+      if (window.__zmLazyBrains) window.__zmLazyBrains();   // 字体到了：这才开始在后台下机器猫的「大脑」（不挡首屏，见 index.html）
       await sleep(Math.max(0, 900 - (performance.now() - t0)));
       bump(1);
       await sleep(240);

@@ -27,7 +27,12 @@
  * 经典 / 组队 / 角色猫逐局不变。
  */
 (function (root, factory) {
-  const api = factory(root.ZhamaoRules || (typeof require === 'function' ? require('./zhamao-rules.js') : null));
+  const R0 = root.ZhamaoRules || (typeof require === 'function' ? require('./zhamao-rules.js') : null);
+  const api = factory(R0);
+  /* 网页上五份「大脑」（zhamao-brain-*.js）是进主菜单后才在后台下的（2026-11-30，见 toolbox/puffcat/index.html 的 __zmLazyBrains）：
+   * 这个文件先跑、那时一份大脑都没有（机器猫按规则那一套打）；大脑到了调 reloadBrains()，重新造一遍、把新的一套函数换到同一个对象上
+   * （游戏那边拿的是这个对象、每次现取 AI.decide，所以下一步起就用上网络）。机器猫自己不记局间状态，对局中途换也没事 */
+  api.reloadBrains = () => Object.assign(api, factory(R0));
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ZhamaoAI = api;
 })(typeof self !== 'undefined' ? self : this, function zhamaoAI(R, FXO) {

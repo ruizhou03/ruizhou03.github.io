@@ -264,15 +264,43 @@ body_class: zm-fullscreen
   };
 })();
 </script>
+<script>
+/* 后台下机器猫的「大脑」（见上面占位的 text/x-zm-lazy）：zhamao.js 的 boot 在进度条快跑完时调一次。
+ * （这一段要放在游戏脚本前面：字体到得快时 boot 那一下紧跟着 zhamao.js 就跑，比页面末尾的脚本早）
+ * 每份失败了隔一会儿再试（共 3 次）；全部有了结果（成或不成）就让 ZhamaoAI 重新认一遍 */
+window.__zmLazyBrains = function () {
+  if (window.__zmLazyBrains.on) return;
+  window.__zmLazyBrains.on = true;
+  var list = [].slice.call(document.querySelectorAll('script[type="text/x-zm-lazy"]')).map(function (n) { return n.getAttribute('src'); });
+  var left = list.length;
+  var settle = function () {
+    if (--left > 0) return;
+    try { if (window.ZhamaoAI && window.ZhamaoAI.reloadBrains) window.ZhamaoAI.reloadBrains(); } catch (e) { /* 认不上就继续按规则打 */ }
+  };
+  list.forEach(function (src) {
+    var n = 0;
+    (function go() {
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = settle;
+      s.onerror = function () { s.remove(); if (++n < 3) setTimeout(go, n * 2500); else settle(); };
+      document.head.appendChild(s);
+    })();
+  });
+};
+</script>
 <script>window.ZM_BUILD = "{{ site.time | date: '%s' }}";</script>
 <script src="/assets/js/games-shell/identity.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/gongzhu-avatars.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-rules.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/zhamao-brain-team.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/zhamao-brain-flux.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/zhamao-brain-swap.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/zhamao-brain-alter.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/zhamao-brain-roles.js?v={{ site.time | date: '%s' }}"></script>
+<!-- 机器猫的五份「大脑」（训练出的网络，压缩后一共约 40 万字节，占这一页脚本四成）不再挡首屏（2026-11-30 用户：国内下得慢）：
+     这里只占位（type 不是脚本，浏览器不下；离线保存照样按 src 把它们收进去），进度条跑完进主菜单后才在后台下，
+     到齐了 ZhamaoAI.reloadBrains() 换上。没到之前 / 下不下来，机器猫先按规则那一套打（照常能玩）。见下面 __zmLazyBrains -->
+<script type="text/x-zm-lazy" src="/assets/js/games/zhamao-brain-team.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/x-zm-lazy" src="/assets/js/games/zhamao-brain-flux.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/x-zm-lazy" src="/assets/js/games/zhamao-brain-swap.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/x-zm-lazy" src="/assets/js/games/zhamao-brain-alter.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/x-zm-lazy" src="/assets/js/games/zhamao-brain-roles.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-ai.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-hlog.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-art.js?v={{ site.time | date: '%s' }}"></script>
