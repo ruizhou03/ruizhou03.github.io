@@ -10529,7 +10529,6 @@
   }
   function renderLobbyV2(st, o) {
     const { host, me, rules, seated, shownSeats, row, sw, ts } = o;
-    const order = seated.slice().sort((a, b) => a.seat - b.seat).map((p) => p.seat);
     /* 组队（2026-11-18 联机）：座位按顺序分段就是分队——前 k 个一队、再 k 个一队……；每段一块队色底板，头像底色也换成队色（我那队永远蓝）。
      * 想换队：坐到别的队的空位上（或房主长按拖）；房主多一颗「随机分队」。「随机打乱」的座次开局再洗 */
     const teamOn = rules.mode === 'team', form = teamOn ? R.TEAM_FORMS[rules.teamForm] : null, tsize = form ? form[0] : 0, teamN = form ? form.reduce((a, b) => a + b, 0) : 0;
@@ -10539,46 +10538,147 @@
     const tint = (svg, seat) => { const k = relTeam(seat); return k >= 0 ? svg.replace(/(<circle cx="32" cy="32" r="32" fill=")#[0-9a-fA-F]{3,8}/, '$1' + TEAM_BG[k]) : svg; };
     const rset = readySet(st);
     setTimeout(() => { lobbyRdySeen = new Set(rset); }, 0);   // 小勾只在刚准备的那一下弹出来（房间页每次整页重画）
+    /* 牌桌落座（2026-12-01 用户：建房后直接进牌桌等人，别人进来坐到桌沿上，不再是一张设置面板）：
+     * 和对局同一张灯带桌——我在左下，别人按座位顺序绕桌一圈；平时只多摆一把空椅子（房主点它加机器猫），组队按队形摆满。
+     * 桌子中间放全桌共用的：玩法小章、房间号、邀请（只房主）、四张小规则牌；底下原来摸牌 / 出牌的位置是离开 / 准备，
+     * 开局道具（zhamao-beta.js 插进来的 .zb-items）摆成我的手牌。准备了：头像挂小勾、脚下那段灯带亮。
+     * 九个座位的节点一直都在（没用到的藏着）：人数变了只是各自滑到新位置，不整块重画 */
+    const geo = lobbyGeo();
+    const occ = new Set(seated.map((p) => p.seat));
+    const vis = [];
+    if (teamOn) { for (let i = 0; i < R.MAX_PLAYERS; i++) if (i < teamN || occ.has(i)) vis.push(i); }
+    else { let free = -1; for (let i = 0; i < R.MAX_PLAYERS; i++) { if (occ.has(i)) vis.push(i); else if (free < 0) free = i; } if (free >= 0 && (host || st.spectator)) vis.push(free); vis.sort((x, y) => x - y); }   // 空椅子只给房主（点了加机器猫）和观战的人（点了坐下）；坐着的客人看到的就是眼下这几个人
+    const base = Math.max(0, vis.indexOf(mineSeat != null ? mineSeat : vis[0]));
+    const ringOrder = vis.slice(base).concat(vis.slice(0, base));
+    const spots = lobbySpots(ringOrder.length, geo);
+    const canAdd = host || st.spectator;
     const seatHtml = (seat) => {
+      const k = ringOrder.indexOf(seat), sp = k >= 0 ? spots[k] : null;
+      if (!sp) return '<button type="button" class="zm-lseat is-off" data-seat="' + seat + '" hidden></button>';
+      const pos = ' style="left:' + sp.x + 'px;top:' + sp.y + 'px"', edge = ' is-' + sp.e;
       const p = seated.find((x) => x.seat === seat);
-      if (!p) return '<button type="button" class="zm-lseat is-empty" data-seat="' + seat + '"><span class="av">+</span><b>' + (host ? T('lobby.addBot', '加机器猫') : T('lobby.empty', '空位')) + '</b><small>' + (st.spectator ? T('lobby.sitHere', '坐这里') : host ? '' : T('lobby.moveHere', '换到这')) + '</small></button>';
+      const tk = relTeam(seat), tcs = tk >= 0 ? ' style="--tbg:' + TEAM_BG[tk] + '"' : '';
+      if (!p) return '<button type="button" class="zm-lseat is-empty' + edge + (canAdd ? ' is-add' : '') + (tk >= 0 ? ' is-tm' : '') + '" data-seat="' + seat + '"' + pos + (canAdd ? '' : ' disabled') + ' aria-label="' + (host ? T('lobby.addBot', '加机器猫') : st.spectator ? T('lobby.sitHere', '坐这里') : T('lobby.empty', '空位')) + '"><span class="av"' + tcs + '>' + (canAdd ? '+' : '') + '</span></button>';
       const av = p.avatar && AV && AV.byId[p.avatar] ? tint(AV.byId[p.avatar].svg, seat) : '<span>' + esc(p.nick.slice(0, 1)) + '</span>';
-      const tag = p.isAi ? AI.TIER_NAMES[p.aiLevel] || AI.TIER_NAMES.normal : p.id === st.hostId ? T('ui.host', '房主') : !p.online ? T('ui.tag.offline', '掉线') : '';
+      const mine = p.id === me;
+      const tag = p.isAi ? AI.TIER_NAMES[p.aiLevel] || AI.TIER_NAMES.normal : !p.online ? T('ui.tag.offline', '掉线') : p.id === st.hostId && !mine ? T('ui.host', '房主') : '';
       const short = !p.isAi && st.short && st.short.ids.indexOf(p.id) >= 0;   // 这局门票不够（他点准备时服务器查的）
-      const rdy = !p.isAi && !short && rset.has(p.id);   // 准备了：右上角盖朱红小勾（2026-11-27）
-      return '<button type="button" class="zm-lseat' + (p.id === me ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + '" data-seat="' + seat + '"><i class="ord">' + (order.indexOf(seat) + 1) + '</i>' + (short && WAL ? '<i class="zm-need">' + WAL.FISH + '</i>' : '') + (rdy ? '<i class="zm-rdy-st' + (lobbyRdySeen.has(p.id) ? '' : ' is-new') + '">' + READY_IC + '</i>' : '') + '<span class="av">' + av + '</span><b>' + esc(p.nick) + '</b><small>' + esc(tag) + '</small></button>';
+      const rdy = !p.isAi && !short && rset.has(p.id);   // 准备了：右上角盖朱红小勾（2026-11-27），脚下那段灯带亮
+      const extra = teamOn && seat >= teamN;   // 组队多出来的人：挪进队里才能开
+      return '<button type="button" class="zm-lseat' + edge + (mine ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + (extra ? ' is-extra' : '') + (!p.isAi && !p.online ? ' is-offline' : '') + '" data-seat="' + seat + '" data-pid="' + esc(p.id) + '"' + pos + '><i class="glow"></i>' +
+        (short && WAL ? '<i class="zm-need">' + WAL.FISH + '</i>' : '') + (rdy ? '<i class="zm-rdy-st' + (lobbyRdySeen.has(p.id) ? '' : ' is-new') + '">' + READY_IC + '</i>' : '') + (st.ctrBy && st.ctrBy === p.id ? '<i class="zm-lt-ctr">' + LT_IC.ctr + '</i>' : '') +
+        '<span class="av">' + av + '</span>' + (mine ? '' : '<b>' + esc(p.nick) + '</b>' + (tag ? '<small>' + esc(tag) + '</small>' : '')) + '</button>';
     };
     const url = NET.inviteUrl(st.code);
-    const tools = '<div class="zm-lobby-tools">' + ($('zmChatBtn') && social && socialOk() ? '<button type="button" class="zm-tool" data-l="chat" aria-label="' + T('ui.chat', '聊天') + '">' + $('zmChatBtn').innerHTML + '</button>' : '') +
+    const titleEl = els.table.querySelector('.zm-title');
+    const top = '<div class="zm-lt-top">' + (titleEl ? titleEl.outerHTML : '') + '</div><div class="zm-lobby-tools">' + ($('zmChatBtn') && social && socialOk() ? '<button type="button" class="zm-tool" data-l="chat" aria-label="' + T('ui.chat', '聊天') + '">' + $('zmChatBtn').innerHTML + '</button>' : '') +
       '<button type="button" class="zm-tool" data-l="menu" aria-label="' + T('ui.menu', '菜单') + '">' + $('zmMenuBtn').innerHTML + '</button></div>';
-    morphInto(lobbyEl, tools + '<div class="zm-lobby-inner is-v2">' +
-      '<div class="zm-lobby-brand"><div class="art">' + ART.hero() + '</div><b>' + T('game.name', '百变小咪') + '</b></div>' +
-      '<div class="zm-lobby-code"><div><small>' + T('ui.roomCode', '房间号') + '</small><b>' + esc(st.code) + '</b></div>' +
-        '<div class="acts"><button type="button" class="zm-pill" data-l="copy">' + T('ui.invite.copy', '复制链接') + '</button><button type="button" class="zm-pill' + (lobbyQr ? ' is-on' : '') + '" data-l="qr">' + T('lobby.qr', '二维码') + '</button></div></div>' +
-      (lobbyQr ? '<div class="zm-lobby-qr" data-qr></div>' : '') +
-      (teamOn
-        ? '<div class="zm-lobby-seats is-team' + (tsize === 2 ? ' is-pairs' : '') + '">' + form.map((k, b) => '<div class="zm-lteam" style="--k:' + k + ';--tc:' + TEAM_PIP[(b - myBlock + form.length) % form.length] + ';--tbg:' + TEAM_BG[(b - myBlock + form.length) % form.length] + '">' + Array.from({ length: k }, (_, i) => seatHtml(b * tsize + i)).join('') + '</div>').join('') +
-          (shownSeats > teamN ? '<div class="zm-lteam is-extra"><small>' + T('lobby.extra', '多出来的（挪进队里才能开始）') + '</small>' + Array.from({ length: shownSeats - teamN }, (_, i) => seatHtml(teamN + i)).join('') + '</div>' : '') + '</div>'
-        : '<div class="zm-lobby-seats">' + Array.from({ length: shownSeats }, (_, i) => seatHtml(i)).join('') + '</div>') +
-      (st.spectators.length ? '<p class="zm-muted zm-lobby-watch">' + T('lobby.watching', '{n} 个人在观战', { n: st.spectators.length }) + (st.spectator ? T('lobby.inclYou', '（包括你）') : '') + '</p>' : '') +
-      recordHtml(st.record, 1) +
-      '<section class="zs-card zs-b zm-lobby-rules">' +
-      '<div class="zs-line"><span>' + T('ui.set.mode', '玩法') + '</span><div class="zs-seg" role="group">' + SOLO_MODES.map(([v, tx]) => '<button type="button" data-mode="' + v + '" aria-pressed="' + (rules.mode === v) + '"' + (host ? '' : ' disabled') + '>' + tx + '</button>').join('') + '</div></div>' +
-      (teamOn ? '<div class="zs-line"><span>' + T('lobby.players', '人数') + '</span><div class="zs-seg" role="group">' + nRowHtml(teamN, host ? '' : ' disabled') + '</div></div>' +
-        '<div class="zs-line"><span>' + T('lobby.split', '分法') + '</span><div class="zs-seg" role="group">' + formsOf(teamN).map((f) => '<button type="button" data-form="' + f + '" aria-pressed="' + (rules.teamForm === f) + '"' + (host ? '' : ' disabled') + ' aria-label="' + f + '">' + pipHtml(f) + '</button>').join('') + '</div></div>' +
-        '<div class="zs-line"><span>' + T('ui.team.seats', '座位') + '</span><div class="zs-seg" role="group">' + [['together', T('ui.team.together', '同队坐一起')], ['random', T('ui.team.shuffle', '随机打乱')]].map(([v, tx]) => '<button type="button" data-tseat="' + v + '" aria-pressed="' + (rules.teamSeat === v) + '"' + (host ? '' : ' disabled') + '>' + tx + '</button>').join('') + '</div></div>' : '') +
-      '</section>' + ruleChipsHtml(rules, ts, true) +   // 规则：和单机开局单同一排小规则牌，点开规则页（房主改，别人只看）
-      (host ? '' : '<p class="zm-muted zm-lobby-note">' + T('lobby.hostRules', '规则由房主定') + '</p>') +
-      '<div class="zm-lobby-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-l="leave">' + T('ui.leaveRoom', '离开房间') + '</button>' +
-      (host && teamOn ? '<button type="button" class="zm-btn" data-l="tshuffle">' + T('lobby.shuffleTeams', '随机分队') + '</button>' : '') +
+    const lack = teamOn ? teamN - seated.filter((p) => p.seat < teamN).length : Math.max(0, 2 - seated.length), extraN = teamOn ? seated.filter((p) => p.seat >= teamN).length : 0;
+    /* 桌子中间（2026-12-01 第二轮）：玩法不再是房间号上面的小标签，就是规则牌里打头的那一张（经典 / 百变 / 角色 / 组队各用自己那张牌的画，组队不写怎么分）；
+     * 房主点它换玩法，点后面四张进规则页。房间号 ⇄ 二维码原地翻面（lobbyFlipQr） */
+    const mk = (SOLO_MODES.find(([x]) => x === rules.mode) || SOLO_MODES[0])[2], mt = ART.TONE[mk] || {};
+    const mid = '<div class="zm-lt-flip">' + (lobbyQr
+        ? '<button type="button" class="zm-lt-qr" data-l="qr" aria-label="' + T('lobby.qr', '二维码') + '"><span class="zm-lobby-qr" data-qr></span><b>' + esc(st.code) + '</b></button>'
+        : '<div class="zm-lt-code"><small>' + T('ui.roomCode', '房间号') + '</small><b>' + esc(st.code) + '</b></div>' +
+          '<div class="zm-lt-inv"><button type="button" data-l="copy" aria-label="' + T('ui.invite.copy', '复制链接') + '">' + LT_IC.link + '</button><button type="button" data-l="qr" aria-label="' + T('lobby.qr', '二维码') + '">' + LT_IC.qr + '</button></div>') + '</div>' +
+      '<div class="zm-lt-cards"><button type="button" class="zm-lt-modec" data-l="mode"' + (host ? '' : ' disabled') + ' aria-label="' + T('ui.set.mode', '玩法') + ' ' + esc(modeName(rules.mode)) + '"><span class="zr-chip"><i class="zr-mc" style="--bg:' + (mt.bg || '#f3e6cf') + '" aria-hidden="true">' + ART.face(mk) + '</i><small>' + esc(modeName(rules.mode)) + '</small></span></button>' +
+      '<button type="button" class="zm-lt-rules" data-rules-open aria-label="' + (host ? T('ui.rules.set', '设置规则') : T('ui.rules.title', '游戏规则')) + '">' + ruleChipsHtml(rules, ts, false).replace(/^<div class="zr-box is-ro">|<\/div>$/g, '') + (host ? '<i class="pen">' + LT_IC.pen + '</i>' : '') + '</button></div>' +
+      (st.spectators.length ? '<p class="zm-lt-note">' + T('lobby.watching', '{n} 个人在观战', { n: st.spectators.length }) + (st.spectator ? T('lobby.inclYou', '（包括你）') : '') + '</p>' : '');
+    lobbyEl.classList.add('is-tb');
+    lobbyEl.classList.toggle('is-land', geo.land);
+    lobbyEl.classList.toggle('is-sm', geo.small);
+    lobbyEl.classList.toggle('is-tight', !!spots.tight);
+    const flipping = editing.flip && editing.flip.where === 'lobby';
+    // 画之前每个人在哪（按节点上记的人认：这时 online.st 已经是新状态，不能拿它去对旧节点）
+    const before = !flipping && lobbyEl.firstChild ? (() => { const o = {}; lobbyEl.querySelectorAll('.zm-lseat[data-pid]:not([hidden]) .av').forEach((a) => { o[a.parentNode.dataset.pid] = a.getBoundingClientRect(); }); return o; })() : null;
+    morphInto(lobbyEl, top + '<div class="zm-lobby-inner">' +
+      '<svg class="zm-lt-rim" style="left:' + geo.x0 + 'px;top:' + geo.y0 + 'px;width:' + (geo.x1 - geo.x0) + 'px;height:' + (geo.y1 - geo.y0) + 'px" aria-hidden="true"><rect class="base" x="1" y="1" width="' + (geo.x1 - geo.x0 - 2) + '" height="' + (geo.y1 - geo.y0 - 2) + '" rx="' + RING_R + '"/><rect class="amb" pathLength="100" x="1" y="1" width="' + (geo.x1 - geo.x0 - 2) + '" height="' + (geo.y1 - geo.y0 - 2) + '" rx="' + RING_R + '"/></svg>' +
+      '<div class="zm-lt-mid" style="left:' + (geo.x0 + geo.padX) + 'px;top:' + (geo.y0 + geo.padT) + 'px;width:' + (geo.x1 - geo.x0 - 2 * geo.padX) + 'px;height:' + (geo.y1 - geo.y0 - geo.padT - geo.padB) + 'px"><div class="zm-lt-midin">' + mid + '</div></div>' +
+      '<div class="zm-lobby-seats' + (teamOn ? ' is-team' : '') + '">' + Array.from({ length: R.MAX_PLAYERS }, (_, i) => seatHtml(i)).join('') + '</div>' +
+      '<div class="zm-lobby-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '" style="top:' + (geo.y1 + (geo.land ? 14 : 12)) + 'px;left:' + (geo.meX + 34) + 'px"><button type="button" class="zm-lt-leave" data-l="leave" aria-label="' + T('ui.leaveRoom', '离开房间') + '" title="' + T('ui.leaveRoom', '离开房间') + '">' + HOST_IC.kick + '</button>' +
       // 2026-11-27：人人一颗「准备」（房主也是）。人不够 / 组队座位不对时照样能点（准备留着），凑齐了服务器自己开；只是先写着还差什么
-      (st.spectator ? '' : (() => {
-        const lack = teamOn ? teamN - seated.filter((p) => p.seat < teamN).length : Math.max(0, 2 - seated.length), extra = teamOn ? seated.filter((p) => p.seat >= teamN).length : 0;
-        if (!lack && !extra) return readyBtnHtml(st);
-        return '<button type="button" class="zm-btn zm-btn-primary zm-ready" data-l="hold" disabled>' + (lack ? T('lobby.lack', '还差 {n} 人', { n: lack }) : T('lobby.moveExtra', '先把多出来的人挪进队里')) + '</button>';
-      })()) + '</div></div>');
+      (st.spectator ? '' : !lack && !extraN ? readyBtnHtml(st)
+        : '<button type="button" class="zm-btn zm-btn-primary zm-ready" data-l="hold" disabled>' + (lack ? T('lobby.lack', '还差 {n} 人', { n: lack }) : T('lobby.moveExtra', '先把多出来的人挪进队里')) + '</button>') + '</div></div>');
+    if (before) flipFrom(before, 'lobby', 0, true);
     const qr = lobbyEl.querySelector('[data-qr]');
-    if (qr && !qr.firstChild) { if (window.GamesShell && GamesShell.QR) { try { GamesShell.QR.render(qr, url, { scale: 4, margin: 2, dark: '#1d1b18', light: '#fbf8f1' }); } catch (_) { qr.remove(); } } else qr.remove(); }
+    if (qr && !qr.firstChild) { if (window.GamesShell && GamesShell.QR) { try { GamesShell.QR.render(qr, url, { scale: 4, margin: 2, dark: '#1d1b18', light: '#fbf8f1' }); } catch (_) { lobbyQr = false; } } else lobbyQr = false; }
+    lobbyModeSync();
+  }
+  /* 房间号 ⇄ 二维码：像翻一张牌——这一面先竖着转到看不见，换成另一面再转回来 */
+  let lobbyFlipping = false;
+  function lobbyFlipQr() {
+    const go = () => { lobbyFlipping = false; lobbyQr = !lobbyQr; if (out) out.cancel(); if (online && online.st && lobbyEl && !lobbyEl.hidden) { renderLobby(online.st); const f = lobbyEl.querySelector('.zm-lt-flip'); if (f && !fx.reduce()) f.animate([{ transform: 'perspective(700px) rotateY(-90deg)' }, { transform: 'perspective(700px) rotateY(8deg)', offset: 0.75 }, { transform: 'perspective(700px) rotateY(0)' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' }); } };
+    let out = null;
+    const f = lobbyEl && lobbyEl.querySelector('.zm-lt-flip');
+    if (lobbyFlipping) return;
+    if (!f || fx.reduce()) { go(); return; }
+    lobbyFlipping = true; snd('flip');
+    out = f.animate([{ transform: 'perspective(700px) rotateY(0)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 190, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' });
+    out.finished.catch(() => {}).then(go);
+  }
+  const LT_IC = {
+    chev: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>',
+    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1.2-1.2"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM20 14v2.5M17.500 20H20v-1M14 20h1"/></svg>',
+    ctr: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 6.500h13M12 6.500v11M12 12h5M8 11.500v6M4.500 17.500h15"/></svg>',   // 记牌器的「正」字小章：谁带了挂在谁头像上，全桌都看得到
+    pen: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10l.6-2.400L8.200 2l1.800 1.800-5.600 5.600Z"/></svg>',
+  };
+  /* 牌桌的尺寸：桌沿四条边在哪、我坐哪（和对局的 layoutRing 对得上：竖屏底下留手牌 + 按钮两行，横屏底下留一行） */
+  let lobbyProbe = null;
+  function lobbyGeo() {
+    if (!lobbyProbe) { lobbyProbe = document.createElement('i'); lobbyProbe.className = 'zm-lt-probe'; lobbyEl.parentNode.appendChild(lobbyProbe); }
+    const W = lobbyEl.clientWidth, H = lobbyEl.clientHeight, land = LANDSCAPE_SHORT.matches;
+    const sT = lobbyProbe.offsetTop || 0, sB = lobbyProbe.offsetHeight || 0;
+    const av = 44, inset = Math.max(RING_M, Math.round(av / 2 + 20));
+    const x0 = land ? Math.max(inset, 40) : inset, x1 = W - x0;
+    const y0 = sT + (land ? 50 : 51 + av / 2 + 8), y1 = land ? H - sB - 118 : H - sB - 128 - 62;
+    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), padX: land ? 60 : 48, padT: land ? 44 : 30, padB: land ? 12 : 34 };
+  }
+  // n 个座位（第 0 个是我）在桌沿上的位置：别人从右下起逆时针绕一圈——右边自下而上、顶边自右向左、左边自上而下（出牌顺序，同对局）
+  function lobbySpots(n, g) {
+    const out = [{ x: g.meX, y: g.y1, e: 'h' }], others = n - 1;
+    if (others <= 0) return out;
+    let cm = RING_R + 22 + 8, side = Math.max(0, g.y1 - g.y0 - 2 * cm), top = Math.max(0, g.x1 - g.x0 - 2 * cm);
+    let s = Math.max(0, Math.min(Math.floor(side / 72), Math.round(others * side / Math.max(1, 2 * side + top))));
+    let t = others - 2 * s;
+    const tMin = others % 2 ? 1 : Math.min(2, others);
+    if (t < tMin) { t = tMin; s = (others - t) / 2; }
+    if (t && top / t < 52) { out.tight = true; cm = RING_R + 14; top = Math.max(0, g.x1 - g.x0 - 2 * cm); side = Math.max(0, g.y1 - g.y0 - 2 * cm); }
+    const R1 = (v) => Math.round(v * 10) / 10;
+    for (let i = 0; i < s; i++) out.push({ x: g.x1, y: R1(g.y1 - cm - side * (i + 0.5) / s), e: 'v' });
+    for (let i = 0; i < t; i++) out.push({ x: R1(g.x1 - cm - top * (i + 0.5) / t), y: g.y0, e: 'h' });
+    for (let i = 0; i < s; i++) out.push({ x: g.x0, y: R1(g.y0 + cm + side * (i + 0.5) / s), e: 'v' });
+    return out;
+  }
+  window.addEventListener('resize', () => { if (online && online.st && online.st.phase === 'lobby' && lobbyEl && !lobbyEl.hidden) renderLobby(online.st); });
+  /* 玩法小章（房主点开）：经典 / 百变 / 角色 / 组队；组队再多三行（几个人、怎么分、座位）和「随机分队」。改了马上发给服务器，窗口跟着新状态重画 */
+  function lobbyModeHtml(st) {
+    const rules = R.normalizeRules((st.config || {}).rules), teamOn = rules.mode === 'team', teamN = teamOn ? R.teamPlayers(rules) : 0;
+    return '<section class="zs-card zs-b zm-lobby-rules">' +
+      '<div class="zs-line"><div class="zs-seg" role="group">' + SOLO_MODES.map(([v, tx]) => '<button type="button" data-mode="' + v + '" aria-pressed="' + (rules.mode === v) + '">' + tx + '</button>').join('') + '</div></div>' +
+      (teamOn ? '<div class="zs-line"><span>' + T('lobby.players', '人数') + '</span><div class="zs-seg" role="group">' + nRowHtml(teamN, '') + '</div></div>' +
+        '<div class="zs-line"><span>' + T('lobby.split', '分法') + '</span><div class="zs-seg" role="group">' + formsOf(teamN).map((f) => '<button type="button" data-form="' + f + '" aria-pressed="' + (rules.teamForm === f) + '" aria-label="' + f + '">' + pipHtml(f) + '</button>').join('') + '</div></div>' +
+        '<div class="zs-line"><span>' + T('ui.team.seats', '座位') + '</span><div class="zs-seg" role="group">' + [['together', T('ui.team.together', '同队坐一起')], ['random', T('ui.team.shuffle', '随机打乱')]].map(([v, tx]) => '<button type="button" data-tseat="' + v + '" aria-pressed="' + (rules.teamSeat === v) + '">' + tx + '</button>').join('') + '</div></div>' : '') +
+      '</section><div class="zm-actions">' + (teamOn ? '<button type="button" class="zm-btn" data-l="tshuffle">' + T('lobby.shuffleTeams', '随机分队') + '</button>' : '') + '<button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>';
+  }
+  function lobbyMode() {
+    if (!online || !online.st || !isHost()) return;
+    openDialog('<div data-lmode>' + lobbyModeHtml(online.st) + '</div>', (d) => {
+      d.classList.add('zs', 'zs-b', 'is-lmode');
+      if (!lobbyModeBound) { lobbyModeBound = true; d.addEventListener('click', lobbyModeClick); }
+    });
+  }
+  let lobbyModeBound = false;
+  function lobbyModeClick(e) {
+    if (!els.dialog.querySelector('[data-lmode]')) return;
+    if (e.target.closest('[data-ok]')) { closeDialog(); return; }
+    onLobbyClick(e);
+  }
+  function lobbyModeSync() {
+    const root = !els.mask.hidden && els.dialog.querySelector('[data-lmode]');
+    if (!root) return;
+    if (!online || !online.st || !isHost()) { closeDialog(); return; }
+    morphInto(root, lobbyModeHtml(online.st));
   }
   /* 房间页的规则页（2026-11-26）：弹出来，房主改了马上发给服务器（照旧走 config）；别人点开同一页、控件灰着只能看 */
   function lobbyRules() {
@@ -10606,8 +10706,9 @@
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.l === 'invite') { showInvite(); return; }
-    if (b.dataset.l === 'qr') { lobbyQr = !lobbyQr; renderLobby(st); return; }
+    if (b.dataset.l === 'qr') { lobbyFlipQr(); return; }
     if (b.dataset.l === 'menu') { toggleMenu(e); return; }
+    if (b.dataset.l === 'mode') { lobbyMode(); return; }
     if (b.dataset.l === 'chat') { if (social && socialOk()) { social.openChat(b); popTail(b); } return; }
     if (b.dataset.l === 'copy') {
       const url = NET.inviteUrl(st.code);
@@ -10634,10 +10735,10 @@
     const seat = +b.dataset.seat;
     const p = st.players.find((x) => x.seat === seat && !x.left);
     if (st.spectator) { if (!p || p.isAi) onlineAct('sit', { seat }); return; }
-    if (!p) { if (host) onlineAct('add_ai', { seat, level: botLevel() }); else onlineAct('sit', { seat }); return; }   // 新加的机器猫跟上一只同档（2026-11-20 用户：每次都要从普通调到高手太麻烦）
+    if (!p) { if (host) onlineAct('add_ai', { seat, level: botLevel() }); return; }   // 2026-12-01 用户：换座位只有房主能做，客人不能自己换   // 新加的机器猫跟上一只同档（2026-11-20 用户：每次都要从普通调到高手太麻烦）
     if (p.id === st.me) { showProfile(); return; }
     if (p.isAi) {
-      if (!host) { onlineAct('sit', { seat }); return; }
+      if (!host) return;
       openDialog('<h2>' + esc(p.nick) + '</h2><div class="zs-seg" role="group">' + AI.TIERS.map((t) => '<button type="button" data-tier="' + t + '" aria-pressed="' + (t === p.aiLevel) + '">' + AI.TIER_NAMES[t] + '</button>').join('') + '</div>' +
         '<div class="zm-actions"><button type="button" class="zm-btn" data-sit>' + T('lobby.iSitHere', '我坐这里') + '</button><button type="button" class="zm-btn" data-rm>' + T('lobby.remove', '移走') + '</button><button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>', (d) => {
         d.classList.add('zs');
@@ -10768,9 +10869,10 @@
     return out;
   }
   // elapsed：动画已经播了多久——房间页收到同一份状态会整块重画（动作回应 + 长轮询各来一次），重画后接着刚才的进度播，不从头来
-  function flipFrom(before, where, elapsed) {
+  function flipFrom(before, where, elapsed, quiet) {
     const root = editRoot(where);
     if (!root || !before || fx.reduce()) return;
+    if (where === 'lobby') { lobbyWalk(before, elapsed); if (!elapsed && !quiet) snd('flip'); return; }
     root.querySelectorAll(editSel(where)).forEach((el) => {
       const info = editPlayer(el, where), av = el.querySelector(where === 'lobby' ? '.av' : '.zm-av');
       const old = info && info.p && before[info.p.id];
@@ -10782,7 +10884,39 @@
       const an = el.animate([{ transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')', zIndex: 5 }, { transform: 'none', zIndex: 5 }], { duration: 480, easing: 'cubic-bezier(.3,.75,.3,1)' });
       if (elapsed) an.currentTime = elapsed;
     });
-    if (!elapsed) snd('flip');
+    if (!elapsed && !quiet) snd('flip');
+  }
+  /* 牌桌落座的换座（2026-12-01 用户：换到自己时视角要跟着转，怎么转？）：我永远坐左下不动——别人沿着桌沿「走」到新位置，不抄直线穿过桌子。
+   * 换的是我：其余人整圈朝同一个方向挪，看上去就是桌子转了一下；和我对调的那位走自己近的那边，坐到我原来看到的位置上。
+   * 换的是别的两个人：就他俩沿桌沿对走 */
+  function lobbyWalk(before, elapsed) {
+    const g = lobbyGeo(), lr = lobbyEl.getBoundingClientRect();
+    const w = g.x1 - g.x0, h = g.y1 - g.y0, P = 2 * (w + h);
+    const toU = (x, y) => { x = Math.max(g.x0, Math.min(g.x1, x)); y = Math.max(g.y0, Math.min(g.y1, y)); const d = [y - g.y0, g.x1 - x, g.y1 - y, x - g.x0], k = d.indexOf(Math.min(...d)); return k === 0 ? x - g.x0 : k === 1 ? w + (y - g.y0) : k === 2 ? w + h + (g.x1 - x) : 2 * w + h + (g.y1 - y); };
+    const at = (u) => { u = ((u % P) + P) % P; return u < w ? [g.x0 + u, g.y0] : u < w + h ? [g.x1, g.y0 + u - w] : u < 2 * w + h ? [g.x1 - (u - w - h), g.y1] : [g.x0, g.y1 - (u - 2 * w - h)]; };
+    const moves = [];
+    lobbyEl.querySelectorAll('.zm-lseat:not([hidden])').forEach((el) => {
+      const info = editPlayer(el, 'lobby'), av = el.querySelector('.av'), old = info && info.p && before[info.p.id];
+      if (!old || !av) return;
+      const now = av.getBoundingClientRect();
+      const ox = old.left + old.width / 2 - lr.left, oy = old.top + old.height / 2 - lr.top, nx = now.left + now.width / 2 - lr.left, ny = now.top + now.height / 2 - lr.top;
+      if (Math.hypot(ox - nx, oy - ny) < 2) return;
+      let du = toU(nx, ny) - toU(ox, oy); du = ((du % P) + P) % P; if (du > P / 2) du -= P;
+      moves.push({ el, u0: toU(ox, oy), du, nx, ny, mine: el.classList.contains('is-me') });
+    });
+    if (!moves.length) return;
+    // 一大半人都在动 = 我换了座、整桌在转：大家朝同一个方向（走得最短的那位除外）
+    const seatedN = lobbyEl.querySelectorAll('.zm-lseat:not([hidden]):not(.is-empty)').length;
+    const turn = moves.length >= Math.max(3, seatedN - 1);
+    if (turn) { const dir = moves.reduce((a, m) => a + m.du, 0) >= 0 ? 1 : -1; moves.forEach((m) => { if (Math.sign(m.du) !== dir && Math.abs(m.du) > P / 4) m.du += dir * P; }); }
+    const dur = turn ? 760 : 520;
+    moves.forEach((m) => {
+      const N = 18, kf = [];
+      for (let i = 0; i <= N; i++) { const [x, y] = at(m.u0 + m.du * i / N); kf.push({ transform: 'translate(' + (x - m.nx).toFixed(1) + 'px,' + (y - m.ny).toFixed(1) + 'px)', zIndex: 5 }); }
+      kf[N] = { transform: 'none', zIndex: 5 };
+      const an = m.el.animate(kf, { duration: dur, easing: 'cubic-bezier(.45,.05,.3,1)' });
+      if (elapsed) an.currentTime = elapsed;
+    });
   }
   function editSwap(fromEl, toEl, where) {
     const a = editPlayer(fromEl, where), b = editPlayer(toEl, where);
@@ -10803,7 +10937,7 @@
     if (!f || f.where !== where || !f.ready) return;
     if (!f.t0) { f.t0 = performance.now(); flipFrom(f.before, where, 0); return; }
     const el = performance.now() - f.t0;
-    if (el >= 480) { editing.flip = null; return; }
+    if (el >= (where === 'lobby' ? 760 : 480)) { editing.flip = null; return; }
     flipFrom(f.before, where, el);
   }
   function startEditDrag(e, el, where) {
