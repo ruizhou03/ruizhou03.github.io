@@ -109,7 +109,8 @@
  * 慢了（5 秒）：毛线团放慢，线下冒信号图标 + 圆形重试键；断了：线断、毛线团掉下来，重试键变红 */
 .zmp-yl{position:relative;height:22px;margin:0 4px 8px}
 .zmp-yl .rail{position:absolute;left:0;right:0;top:10px;height:2px;border-radius:2px;background:rgba(29,27,24,.1)}
-.zmp-yl .line{position:absolute;left:0;top:10px;height:2px;border-radius:2px;background:#b4392c;width:0;animation:zmpYl 9s cubic-bezier(.1,.7,.2,1) forwards}
+/* 毛线不是笔直的（2026-12-01 用户）：带一点点很小的起伏 */
+.zmp-yl .line{position:absolute;left:0;top:7px;height:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'%3E%3Cpath d='M0 4q12 -1.5 24 0t24 0t24 0t24 0' fill='none' stroke='%23b4392c' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/96px 8px repeat-x;width:0;animation:zmpYl 9s cubic-bezier(.1,.7,.2,1) forwards}
 .zmp-yl .ball{position:absolute;top:0;left:0;width:22px;height:22px;margin-left:-11px;animation:zmpYb 9s cubic-bezier(.1,.7,.2,1) forwards}
 .zmp-yl .ball svg{width:22px;height:22px;display:block;animation:zmpRoll 1.4s linear infinite}
 @keyframes zmpYl{to{width:90%}}
@@ -117,11 +118,14 @@
 @keyframes zmpRoll{to{transform:rotate(360deg)}}
 .zmp-yl .tail{display:none;position:absolute;top:9px;width:22px;height:20px}
 .zmp-sk.is-slow .zmp-yl .ball svg{animation-duration:4.5s}
-.zmp-sk.is-bad .zmp-yl .line{animation:none;width:calc(var(--at,60%) - 10px)}
-.zmp-sk.is-bad .zmp-yl .tail{display:block;left:calc(var(--at,60%) - 10px)}
-.zmp-sk.is-bad .zmp-yl .ball{animation:zmpDrop .45s cubic-bezier(.5,0,.8,.6) forwards;left:calc(var(--at,60%) + 16px)}
-.zmp-sk.is-bad .zmp-yl .ball svg{animation:none;transform:rotate(40deg)}
-@keyframes zmpDrop{from{top:0}60%{top:18px}80%{top:13px}to{top:16px}}
+.zmp-sk.is-bad .zmp-yl .line{animation:zmpSnap .3s ease-out forwards}
+@keyframes zmpSnap{from{width:var(--at,60%)}to{width:calc(var(--at,60%) - 10px)}}
+.zmp-sk.is-bad .zmp-yl .tail{display:block;left:calc(var(--at,60%) - 10px);animation:zmpTail .45s ease-out both}
+@keyframes zmpTail{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+.zmp-sk.is-bad .zmp-yl .ball{animation:zmpDrop .6s ease-in forwards}
+.zmp-sk.is-bad .zmp-yl .ball svg{animation:zmpRollEnd .6s ease-out forwards}
+@keyframes zmpRollEnd{from{transform:rotate(0)}to{transform:rotate(130deg)}}
+@keyframes zmpDrop{from{top:0;left:var(--at,60%)}55%{top:18px}75%{top:12px}to{top:16px;left:calc(var(--at,60%) + 16px)}}
 .zmp-skrow{display:flex;align-items:center;justify-content:center;gap:12px;height:0;overflow:hidden;opacity:0;color:#2f4a6d;transition:height .3s,opacity .3s,margin .3s}
 .zmp-sk.is-slow .zmp-skrow,.zmp-sk.is-bad .zmp-skrow{height:46px;opacity:1;margin:2px 0 12px}
 .zmp-skrow>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -564,7 +568,7 @@
     let k = body.querySelector('.zmp-sk');
     if (!k) { body.innerHTML = skHtml(); k = body.querySelector('.zmp-sk'); }
     const yl = k.querySelector('.zmp-yl'), ball = k.querySelector('.ball');
-    const at = yl && ball && yl.clientWidth ? Math.max(12, Math.min(88, (ball.offsetLeft / yl.clientWidth) * 100)) : 60;   // 线就断在毛线团滚到的地方
+    const at = yl && ball && yl.clientWidth ? ((ball.offsetLeft + 11) / yl.clientWidth) * 100 : 60;   // 线就断在毛线团滚到的地方
     k.style.setProperty('--at', at.toFixed(1) + '%');
     k.classList.remove('is-slow'); k.classList.add('is-bad');
   }
