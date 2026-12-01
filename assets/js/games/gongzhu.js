@@ -4241,15 +4241,23 @@
     if (gv.phase === 'expose') {
       // 每个真人都要表态（没有可明的牌也点一下「不明牌」），亮牌阶段长短才不会泄露谁有特殊牌
       // 我已经点过（请求还在路上）：服务器在收到之前发出的快照仍写着「没表态」，不能凭它再把按钮弹出来
-      const mine = !!(gv.expose && !gv.expose.decided) && online.exposeSent !== exposeKey(gv);
+      let mine = !!(gv.expose && !gv.expose.decided) && online.exposeSent !== exposeKey(gv);
+      // 2026-11-30 用户：手里一张能明的牌都没有，就别问了——直接替我回「不明牌」（服务器照旧等所有真人交齐或 15 秒到点）
+      if (mine && !gv.paused && !(gv.expose.mine || []).length) {
+        online.exposeSent = exposeKey(gv);
+        onlineAct('expose', { cards: [] });
+        mine = false;
+      }
       match.exposing = mine ? [0] : [];
       busy = !mine;
       renderSeats(); renderHand();
       if (gv.paused) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
       if (mine && !gv.paused) { startClock(0, null, remainMs(gv)); dingMyTurn(); maybeExposeTip(); }
+      othersExposeHint();
       return;
     }
     match.exposing = [];
+    othersExposeHint();
     if (gv.phase !== 'playing') return;
     busy = !(r.turn === 0 && gv.legal.length > 0) || !!gv.paused;   // 房主暂停：谁都不能出
     renderSeats(); renderHand();
@@ -4258,6 +4266,22 @@
     else if (!busy) dingMyTurn();
   }
   function exposeKey(gv) { return gv.matchNo + ':' + gv.roundNo; }
+
+  /* 明牌阶段我已经表过态（或没牌可明、没被问），别人还在想：桌子正中写一句「等其他玩家决定明牌」带倒数，
+   * 不然桌上什么都不动，看着像卡住了。每半秒自己看一眼，阶段一过（或开始播事件 / 暂停）就自己撤掉。 */
+  let exposeWaitT = 0;
+  function othersExposeHint() {
+    const gv = online && online.st && online.st.game;
+    let el = els.center.querySelector('.gz-expose-wait');
+    const on = !!(gv && match && match.online && match.round && online.idle && gv.phase === 'expose' && !gv.paused && !exposingMe());
+    if (!on) { if (el) el.hidden = true; clearInterval(exposeWaitT); exposeWaitT = 0; return; }
+    if (!el) { el = document.createElement('div'); el.className = 'gz-expose-wait'; el.setAttribute('role', 'status'); els.center.appendChild(el); }
+    const sec = Math.ceil(remainMs(gv) / 1000);
+    const text = '等其他玩家决定明牌' + (sec > 0 ? ' · ' + sec : '…');
+    if (el.textContent !== text) el.textContent = text;
+    el.hidden = false;
+    if (!exposeWaitT) exposeWaitT = setInterval(othersExposeHint, 500);
+  }
   // 倒计时还剩多久：服务器的截止时刻（出牌时它比我这边多等一截宽限，先让我自己的钟走完；
   // 宽限由服务器按网络给、随视图下发 game.grace，老后端没有这个字段 = 3 秒）
   function remainMs(gv) {
@@ -4276,6 +4300,7 @@
       online.exposeSent = exposeKey(online.st.game);
       stopClock(); renderHand();
       onlineAct('expose', { cards });
+      othersExposeHint();
       return;
     }
     const r = match.round;
@@ -4904,6 +4929,7 @@
       online.exposeSent = exposeKey(online.st.game);
       stopClock(); renderHand();
       onlineAct('expose', { cards: [] });
+      othersExposeHint();
     } else { busy = true; timeouts = 0; applyExpose(0, []); }
   });
   $('gzRulesBtn').addEventListener('click', showRules);

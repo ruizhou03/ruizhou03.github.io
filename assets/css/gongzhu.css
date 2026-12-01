@@ -1247,3 +1247,10 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-fin-pigface svg { width: 88%; height: auto; display: block; margin-top: 6%; }
 .gz-dialog.seal-at-2 .gz-roll-row.is-pig .gz-fin-av { box-shadow: 0 0 0 2px var(--seal); }
 .gz-dialog.seal-at-2 .gz-roll-row.is-pig.is-me .gz-fin-av { box-shadow: 0 0 0 3px var(--me); }
+
+/* 联机明牌阶段：我表过态了、别人还在想——桌子正中一句「等其他玩家决定明牌 · 12」（见 gongzhu.js othersExposeHint） */
+.gz-expose-wait {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 3; pointer-events: none; white-space: nowrap;
+  font-size: 15px; letter-spacing: 0.08em; color: var(--gz-ink-mute);
+}
+.gz-expose-wait[hidden] { display: none; }
