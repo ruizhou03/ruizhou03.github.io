@@ -1339,6 +1339,8 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 /* 百变「掀顶」：牌堆最上面那张翻开摆着 */
 .zm-deck-face { position: absolute; left: 0; top: 0; width: var(--pu); pointer-events: none; z-index: 1; }
 .zm-deck-face .zm-card { position: relative; box-shadow: 0 0 0 2px #e9c86a, 0 3px 8px rgba(29, 27, 24, 0.2); }
+/* 顶牌翻面时垫在下面的影子（2026-11-30）：一块模糊暗片，只动位置和透明度（以前给整层加 filter 影子，逐帧重画，手机上掉帧） */
+.zm-deck-face-sh { position: absolute; left: 4%; right: 4%; top: 6%; bottom: 0; border-radius: 10%; background: rgba(29, 27, 24, 0.36); filter: blur(5px); opacity: 0; pointer-events: none; }
 /* 单机开局卡最上面的「玩法」（2026-11-15 用户挑甲：先单机 / 联机，再选玩法）：一张张玩法牌，选中的墨底白字 */
 .zm-solo-modes { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 6px; align-self: stretch; }   /* 三种玩法一排：牌在上、名字在下 */
 .zm-solo-modes button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px 5px; border-radius: 12px; border: 1.5px solid var(--zm-ink); background: var(--zm-paper); color: var(--zm-ink); font: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; }

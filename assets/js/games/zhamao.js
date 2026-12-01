@@ -1819,30 +1819,52 @@
     await liftFlip(fc, backHtml(), t);
   }
   /* 牌堆顶那张翻面（2026-11-27 用户：透视换走那样，凡是牌堆顶的明牌翻回去 / 牌背翻起来都用同一套）：
-   * 像手把顶上那张拿起来翻个面再放回去——① 轻轻抬起（离开牌堆、影子变大）② 抬着翻面 ③ 落回原位、牌堆跟着一沉。
+   * 像手把顶上那张拿起来翻个面再放回去——抬起、翻面、落回原位、牌堆跟着一沉。
    * 以前原地转到侧立时，底下一模一样的牌背露出来，看着像两张叠在一起化掉了（「融进牌堆」）。
-   * fc = 牌堆顶那层（.zm-deck-face）；html = 翻过来以后的那面；quick = 每摸一张都要演的那种，短一点 */
-  async function liftFlip(fc, html, t, quick, delay) {
-    if (!fc || !fc.firstElementChild) return;
+   * 2026-11-30 用户：以前分四段演（抬起 → 转半圈 → 换面再转半圈 → 落下），每段各自起停、段与段之间等上一段播完才接，
+   * 看着一顿一顿、机械；影子用 filter 逐帧重画，手机上掉帧。现在一气呵成：抬、翻、落互相叠着走，
+   * 两面同时在场（各转各的半圈，转到侧立那一刻换着露），中间不换节点、不等回调；影子是一块垫在下面的暗片，只动位置和透明度。
+   * fc = 牌堆顶那层（.zm-deck-face）；html = 翻过来以后的那面；quick = 洗牌 / 改命之后顶上换了一张那种，短一点 */
+  async function liftFlip(fc, html, t, quick) {
+    const old = fc && fc.firstElementChild;
+    if (!old) return;
     if (fx.reduce()) { fc.innerHTML = html; return; }
-    if (delay) { await wait(delay); if (!fc.isConnected) return; }   // 摸牌时：等被摸走的那张离开牌堆上方，下一张再翻，免得两张叠着一起抬
-    const k = quick ? 0.75 : 1;
-    const up = { translate: '0 ' + (quick ? -10 : -14) + '%', scale: quick ? '1.04' : '1.06' }, flat = { translate: '0 0', scale: '1' };   // 用独立的 translate / scale：牌面层自己的 transform（按牌堆高度错开）不动
-    const shUp = 'drop-shadow(0 10px 10px rgba(29,27,24,.28))', shDown = 'drop-shadow(0 1px 1px rgba(29,27,24,.18))';
-    fc.style.zIndex = '3';
-    await fc.animate([Object.assign({ filter: shDown }, flat), Object.assign({ filter: shUp }, up)], { duration: ms(200 * k), easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' }).finished.catch(() => {});
-    if ((t != null && t !== token) || !fc.isConnected) return;
-    snd('flip');
-    await fc.firstElementChild.animate([{ transform: 'perspective(700px) rotateY(0deg)' }, { transform: 'perspective(700px) rotateY(90deg)', filter: 'brightness(.9)' }], { duration: ms(150 * k), easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
-    if ((t != null && t !== token) || !fc.isConnected) return;
-    fc.innerHTML = html;
-    const nf = fc.firstElementChild;
-    if (!nf) return;
+    const D = ms(quick ? 400 : 540), up = quick ? -10 : -14, sc = quick ? 1.04 : 1.06;
+    fc.insertAdjacentHTML('beforeend', html);
+    const nf = fc.lastElementChild;
     if (nf.classList.contains('is-back')) nf.style.boxShadow = 'none';   // 牌背不要透视那圈金边
-    await nf.animate([{ transform: 'perspective(700px) rotateY(-90deg)', filter: 'brightness(.9)' }, { transform: 'perspective(700px) rotateY(0deg)', filter: 'none' }], { duration: ms(170 * k), easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }).finished.catch(() => {});
-    if ((t != null && t !== token) || !fc.isConnected) return;
-    await fc.animate([Object.assign({ filter: shUp }, up), { translate: '0 1%', scale: '.995', filter: shDown, offset: 0.8 }, Object.assign({ filter: shDown }, flat)], { duration: ms(220 * k), easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' }).finished.catch(() => {});
-    if ((t != null && t !== token) || !fc.isConnected) return;
+    nf.style.position = 'absolute'; nf.style.left = '0'; nf.style.top = '0'; nf.style.opacity = '0';
+    const sh = document.createElement('i');
+    sh.className = 'zm-deck-face-sh';
+    fc.insertBefore(sh, old);
+    fc.style.zIndex = '3';
+    const P = 'perspective(700px) rotateY(', spin = { duration: D * 0.6, delay: D * 0.14, easing: 'cubic-bezier(.45,0,.35,1)', fill: 'both' };
+    // 用独立的 translate / scale：牌面层自己的 transform（按牌堆高度错开）不动
+    const lift = fc.animate([
+      { translate: '0 0', scale: '1', easing: 'cubic-bezier(.3,.7,.4,1)' },
+      { translate: '0 ' + up + '%', scale: String(sc), offset: 0.38, easing: 'cubic-bezier(.4,0,.6,1)' },
+      { translate: '0 ' + (up * 0.9) + '%', scale: String(sc), offset: 0.6, easing: 'cubic-bezier(.5,0,.7,.6)' },
+      { translate: '0 1%', scale: '.995', offset: 0.9, easing: 'ease-out' },
+      { translate: '0 0', scale: '1' },
+    ], { duration: D });
+    sh.animate([
+      { opacity: 0, translate: '0 0' },
+      { opacity: 1, translate: '0 ' + (-up + 5) + '%', offset: 0.38 },
+      { opacity: 1, translate: '0 ' + (-up * 0.9 + 5) + '%', offset: 0.6 },
+      { opacity: 0, translate: '0 0', offset: 0.9 },
+      { opacity: 0, translate: '0 0' },
+    ], { duration: D });
+    const half = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.4999 }, { opacity: 0, offset: 0.5 }, { opacity: 0, offset: 1 }];
+    old.animate(half.map((k, i) => Object.assign({ transform: P + (i < 2 ? i * 90 : 90 + (i - 2) * 90) + 'deg)' }, k)), spin);
+    nf.animate(half.map((k, i) => Object.assign({ transform: P + (i < 2 ? -180 + i * 90 : -90 + (i - 2) * 90) + 'deg)' }, k, { opacity: 1 - k.opacity })), spin);
+    setTimeout(() => { if (fc.isConnected) snd('flip'); }, D * 0.2);
+    await lift.finished.catch(() => {});
+    if (!fc.isConnected) return;
+    old.remove(); sh.remove();
+    nf.getAnimations().forEach((a) => a.cancel());
+    nf.style.position = ''; nf.style.left = ''; nf.style.top = ''; nf.style.opacity = '';
+    fc.style.zIndex = '';
+    if (t != null && t !== token) return;
     if (!quick) snd('thud');
     const stack = fc.parentElement;
     if (stack) stack.animate([{ translate: '0 0' }, { translate: '0 1.5px', offset: 0.35 }, { translate: '0 0' }], { duration: 200, easing: 'ease-out' });
@@ -2271,7 +2293,8 @@
           if (fc) fc.remove();
           stack.insertAdjacentHTML('beforeend', '<div class="zm-deck-face" data-id="' + faceId + '">' + cardHtml(faceId) + '</div>');
           fc = stack.lastElementChild;
-          // 新翻上来的那张：从牌背翻成正面（2026-11-15 用户：掀顶生效 / 每摸走一张，下一张都要翻起来）
+          // 新翻上来的那张：从牌背翻成正面（2026-11-15 用户：掀顶生效 / 每摸走一张，下一张都要翻起来；
+          // 2026-11-30 用户改回：摸牌时下一张不再单独翻——它已经正面躺在下面，上面那张一拿走就露出来，见 peel）
           const quiet = game.faceQuiet === faceId;   // 透视：拿起来又正面放回去的那张，不再演一次翻面
           game.faceQuiet = null;
           /* 火眼露着、歪插在第二张的炸弹猫被顶到最上面（2026-11-22 用户：以前一下子就变正了，像牌多了 / 少了几张）：
@@ -2282,7 +2305,9 @@
           if (slant) slant.remove();
           // 2026-11-22 用户：摸牌和摆正错开——上面那张基本被拿走了（推出去、捏起来那一下之后），炸弹猫才推正；之前保持歪着
           if (kt) { if (!fx.reduce()) fc.firstElementChild.animate([{ translate: (24 * kt.sx) + '% 6%', rotate: (7 * kt.sx) + 'deg' }, { translate: (-3 * kt.sx) + '% -1%', rotate: (-1 * kt.sx) + 'deg', offset: 0.75 }, { translate: '0 0', rotate: '0deg' }], { duration: ms(460), delay: ov ? ms(danger() >= 0.2 ? 820 : 520) : 0, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); }
-          else if (!fx.reduce() && !quiet) { const face = fc.innerHTML; fc.innerHTML = backHtml(); fc.firstElementChild.style.boxShadow = 'none'; const full = !!game.faceOpening; game.faceOpening = false; liftFlip(fc, face, null, !full, !full && ov ? (danger() >= 0.2 ? 950 : 650) : 0); }   // 牌背翻成正面：同一套抬起、翻面、放回（透视刚换上时完整演，每摸一张翻下一张时短一点）
+          else if (!fx.reduce() && !quiet) { const face = fc.innerHTML; fc.innerHTML = backHtml(); fc.firstElementChild.style.boxShadow = 'none'; const full = !!game.faceOpening; game.faceOpening = false; liftFlip(fc, face, null, !full); }   // 牌背翻成正面：同一套抬起、翻面、放回（透视刚换上时完整演，洗牌 / 改命之后顶上换了一张时短一点）
+          else if (quiet && game.faceFade === faceId && !fx.reduce()) fc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' });   // 联机我摸牌：回话后下面那张在悬着的牌底下悄悄亮出来
+          game.faceFade = null;
         }
         fc.style.transform = top.style.transform;
       }
@@ -4738,6 +4763,7 @@
       game.peelFace = lift.face;
       ov.deckSize -= 1;
       ov.topFace = faceTop(game.state);
+      game.faceQuiet = game.faceFade = ov.topFace;   // 透视：下一张直接正面摆在悬着的这张底下（不单独翻），这张一飞走就露出来
       renderPiles();
       const tense = danger() >= 0.2;
       if (tense) snd('heartbeat', 0);
@@ -4765,7 +4791,10 @@
     node.innerHTML = face != null ? cardHtml(face) : backHtml();
     els.fly.appendChild(node);
     ov.deckSize -= 1;
-    ov.topFace = faceTop(game.state);   // 下一张该翻着就翻起来（透视；或火眼露着的炸弹猫刚好到了最上面）
+    ov.topFace = faceTop(game.state);   // 下一张该翻着就翻着（透视；或火眼露着的炸弹猫刚好到了最上面）
+    /* 2026-11-30 用户：摸走一张后下一张「等一下、抬起、翻面、放回」每摸一张都来一遍，机械、拖沓，下家手快时翻到一半被掐断。
+     * 改回老办法：下一张已经正面躺在下面，上面那张被推开、拿走的时候自然露出来，不再另演翻面 */
+    game.faceQuiet = ov.topFace;
     renderPiles();
     const tense = danger() >= 0.2;
     snd('peel');
