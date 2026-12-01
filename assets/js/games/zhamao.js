@@ -3267,7 +3267,7 @@
     else if (e.t === 'nope') (game.nopeSeats = game.nopeSeats || []).push(e.seat);
     if (e.t === 'askGive') return animAskGive(e, t, prev);
     if (e.t === 'give' && game.rolePop) return (game.rolePop.owe && game.rolePop.owe.isConnected ? animGiveSlots(e, t) : animTransfer(e, t, 'give')).then(() => fatGave(e, t));
-    if (e.t === 'give' && e.n > 1) return bareEnd(animGiveSlots(e, t), t);
+    if (e.t === 'give' && giveCnt(e) > 1) return bareEnd(animGiveSlots(e, t), t);
     if (e.t === 'steal' && game.rolePop) return animSteal(e, t).then(() => (t === token ? wait(ms(200)).then(rolePopDone) : null));
     switch (e.t) {
       case 'play': return animPlay(e, t);
@@ -4051,11 +4051,20 @@
     if (av && to !== 0) av.animate([{ transform: 'none' }, { transform: 'rotate(-9deg) scale(1.06)', offset: 0.25 }, { transform: 'rotate(8deg) scale(1.06)', offset: 0.55 }, { transform: 'rotate(-3deg)', offset: 0.8 }, { transform: 'none' }], { duration: ms(620), easing: 'ease-in-out', composite: 'add' });
   }
   // 贪吃猫：给到一张，小圆点填实一颗；两张都给了（或对方只剩一张、给完就没了）猫章才缩回
+  /* 这次给牌给了几张（贪吃猫一次两张）。
+   * 2026-12-01 事故：以前直接读 e.n——联机时服务器给每条事件编的序号也叫 n，把「几张」盖掉了：一局打到第 40 步时别人给我一张牌，
+   * 网页当成给了 40 张，给牌动画一张接一张播个没完，镜像里对方手牌被搬空、再抛错重摆（用户：索要之后一直反复播给牌动画）。
+   * 现在：有 cards 数它的长度；服务器新带的 cnt；都没有时联机一律算 1 张（联机的 n 是序号，不能信），单机才读 n */
+  function giveCnt(e) {
+    if (Array.isArray(e.cards) && e.cards.length) return e.cards.length;
+    if (e.cnt > 0) return e.cnt;
+    return game && game.online ? 1 : e.n || 1;
+  }
   async function fatGave(e, t) {
     const rp = game.rolePop;
     if (t !== token || !rp || rp.kind !== 'fat') return;
-    rp.n += e.n || 1;
-    for (let k = 0; k < (e.slotted ? 0 : e.n || 1); k++) {   // animGiveSlots 已经把落过的空格收掉了
+    rp.n += giveCnt(e);
+    for (let k = 0; k < (e.slotted ? 0 : giveCnt(e)); k++) {   // animGiveSlots 已经把落过的空格收掉了
       const c = rp.owe && rp.owe.querySelector('i:not(.is-gone)');
       if (!c) break;
       c.classList.add('is-gone'); c.animate([{ opacity: 1, transform: 'rotate(' + c.dataset.r + 'deg)' }, { opacity: 0, transform: 'rotate(' + c.dataset.r + 'deg) translateY(-8px) scale(.4)' }], { duration: ms(220), fill: 'forwards' });
@@ -4115,7 +4124,7 @@
    * 别人给的：从他头像里冒出来），停一拍，两张一前一后飞给贪吃猫（我是贪吃猫：半路翻开、收进手牌）。灯带只连这一次。
    * 对方只剩一张就只落一格；没有空格（换视角 / 断线重连后）就照普通给牌一张张飞 */
   async function animGiveSlots(e, t) {
-    const n = e.n || 1, ids = e.cards || (e.card != null ? [e.card] : []);
+    const n = giveCnt(e), ids = e.cards || (e.card != null ? [e.card] : []);
     const rp = game.rolePop, slots = rp && rp.owe && rp.owe.isConnected ? Array.from(rp.owe.querySelectorAll('i:not(.is-gone)')).slice(0, n) : [];
     if (slots.length < n || fx.reduce()) {
       for (let k = 0; k < n; k++) { if (t !== token) return; await animTransfer(Object.assign({}, e, { card: ids[k], cards: undefined, n: undefined }), t, 'give'); }
@@ -9132,7 +9141,7 @@
       case 'askGive': s.phase = 'give'; s.give = { from: e.from, to: e.to }; if (e.left != null) s.give.left = e.left; break;
       case 'give': {   // 贪吃猫一次给两张：cards / n（别人看只有 n）
         const ids = e.cards || (e.card != null ? [e.card] : null);
-        for (let k = 0; k < (e.n || 1); k++) {
+        for (let k = 0; k < giveCnt(e); k++) {
           let id = ids ? ids[k] : null;
           if (id != null) { putInHand(s, e.from, id); const h = s.hands[e.from]; h.splice(h.indexOf(id), 1); } else id = takeAny(s, e.from);
           moveTo(s, e.to, id);
@@ -9888,8 +9897,13 @@
     // 门票当场扣 / 退（服务器同时记账）：鱼在左上角和这颗键之间游（排行榜才有左上角的小鱼干）
     const g = G(), price = g && g.pay && !g.pay.refund ? g.pay.price : 0;
     if (WAL && WAL.holdFx && btn && price) WAL.holdFx(btn, price, on);
-    onlineAct('ready', on ? readyBody() : { on }).then(() => { readyReq.on = null; readyPaint(); if (WAL && WAL.refresh) setTimeout(() => WAL.refresh(), 900); });
+    const body = on ? readyBody() : { on };
+    // 带着记牌器点准备、桌上还没人带：不等服务器回话（扣票 + 买道具要好几秒），记牌器当场就打出去；服务器回来以它为准（2026-12-01 用户：动画要过特别久才出现）
+    lobbyCtrMine = on && body.items && body.items.counter && online.st && !online.st.ctrBy && inLobby() ? online.st.code : '';
+    if (lobbyCtrMine) renderLobby(online.st);
+    onlineAct('ready', body).then(() => { readyReq.on = null; if (lobbyCtrMine) { lobbyCtrMine = ''; if (inLobby()) renderLobby(online.st); } readyPaint(); if (WAL && WAL.refresh) setTimeout(() => WAL.refresh(), 900); });
   }
+  let lobbyCtrMine = '';   // 我刚点准备、带着记牌器、服务器还没回话：先当成是我带的（存房间号）
   let readyLast = '';
   // 状态一变就就地改（不重画排行榜，领奖台动画不重播）；房间页整页重画，不用这个
   function readyPaint() {
@@ -10707,7 +10721,8 @@
     /* 桌子中间（2026-12-01 第二轮）：玩法不再是房间号上面的小标签，就是规则牌里打头的那一张（经典 / 百变 / 角色 / 组队各用自己那张牌的画，组队不写怎么分）；
      * 房主点它换玩法，点后面四张进规则页。房间号 ⇄ 二维码原地翻面（lobbyFlipQr） */
     const mk = (SOLO_MODES.find(([x]) => x === rules.mode) || SOLO_MODES[0])[2], mt = ART.TONE[mk] || {};
-    const ctrP = st.ctrBy ? seated.find((p) => p.id === st.ctrBy) : null;
+    const ctrId = st.ctrBy || (lobbyCtrMine && lobbyCtrMine === st.code ? st.me : null);
+    const ctrP = ctrId ? seated.find((p) => p.id === ctrId) : null;
     const ctrNew = !!ctrP && lobbyCtr.code === st.code && !lobbyCtr.by && !fx.reduce();   // 刚有人带上：先飞到桌子中间亮一下，再落进规则牌
     const ctrFrom = ctrNew ? lobbyCtrFrom(ctrP) : null;
     lobbyCtr = { code: st.code, by: ctrP ? ctrP.id : '' };
@@ -10760,7 +10775,7 @@
     }
     if (lobbyStartDone && lobbyStartDone.on === online && lobbyStartDone.matchNo === g.matchNo) return false;
     if (!prev || prev.phase !== 'lobby' || g.over || !lobbyEl || lobbyEl.hidden || !lobbyEl.classList.contains('is-tb') || fx.reduce()) return false;
-    const h = lobbyStart = { on: online, matchNo: g.matchNo, lobby: prev, flyAt: 0 };
+    const h = lobbyStart = { on: online, matchNo: g.matchNo, lobby: prev, flyAt: lobbyCtr.code === prev.code && lobbyCtr.by ? lobbyCtrFlyAt || 1 : 0 };   // 记牌器已经在规则牌里 / 正在飞（我点准备时当场打出去的）
     if (editing.on && editing.where === 'lobby') exitEdit();
     if (!els.mask.hidden) closeDialog();   // 规则 / 玩法弹窗开着就开局了
     lobbyEl.classList.add('is-starting');
@@ -10770,8 +10785,10 @@
   }
   function lobbyStartPaint(h, st) {
     const had = lobbyCtr.code === h.lobby.code && !!lobbyCtr.by;
-    renderLobby(lobbyStartFake(h, st));
-    if (!had && lobbyCtr.by && !h.flyAt) { h.flyAt = performance.now(); lobbyEl.classList.add('is-ctr-out'); }   // 我手里那张记牌器打出去了（别人带的：我这张本来就不在）
+    const fake = lobbyStartFake(h, st);
+    renderLobby(fake);
+    if (fake.ctrBy && fake.ctrBy === fake.me) lobbyEl.classList.add('is-ctr-out');   // 我带的：手里那张已经打出去了
+    if (!had && lobbyCtr.by && !h.flyAt) h.flyAt = performance.now();
   }
   async function lobbyStartRun(h) {
     const live = () => lobbyStart === h && online === h.on && lobbyEl && !lobbyEl.hidden;
@@ -10806,6 +10823,7 @@
   }
   /* 记牌器落进规则牌的那一下：从我手里那张记牌器（没有就从出钱那位的头像）飞到桌子中间、放大亮一下，再缩回规则牌那一格 */
   let lobbyCtr = { code: '', by: '' };
+  let lobbyCtrFlyAt = 0;
   function lobbyCtrFrom(p) {
     const c = lobbyEl.querySelector('.zb-it2[data-zbo="counter"]'), a = !c || !c.offsetWidth ? lobbyEl.querySelector('.zm-lseat[data-pid="' + p.id + '"] .av') : null;
     const r = (c && c.offsetWidth ? c : a || lobbyEl).getBoundingClientRect();
@@ -10817,6 +10835,7 @@
     const t = mc.getBoundingClientRect(), tw = mc.offsetWidth || t.width, g = lobbyGeo(), lr = lobbyEl.getBoundingClientRect();   // 那一格是歪着摆的：宽要量没转之前的，落点才对得上
     const cx = lr.left + (g.x0 + g.x1) / 2, cy = lr.top + (g.y0 + g.y1) / 2, big = 2.6;
     const f = document.createElement('i');
+    lobbyCtrFlyAt = performance.now();
     f.className = 'zr-mc zm-lt-ctrfly'; f.style.cssText = '--bg:#f3e6cf;left:' + (t.left + t.width / 2) + 'px;top:' + (t.top + t.height / 2) + 'px;width:' + tw + 'px';
     f.innerHTML = LT_IC.ctrCard;
     els.app.appendChild(f);

@@ -735,7 +735,7 @@
     if (ids.length > need || (ids.length > 1 && ids.length !== need) || new Set(ids).size !== ids.length || ids.some((id) => h.indexOf(id) < 0)) throw new Error('illegal give');
     const to = s.give.to;
     for (const id of ids) moveCard(s, seat, to, id, [seat, to]);
-    const e = ids.length > 1 ? { t: 'give', from: seat, to, card: ids[0], cards: ids.slice(), n: ids.length, priv: [seat, to] } : { t: 'give', from: seat, to, card: ids[0], priv: [seat, to] };
+    const e = ids.length > 1 ? { t: 'give', from: seat, to, card: ids[0], cards: ids.slice(), n: ids.length, cnt: ids.length, priv: [seat, to] }   /* cnt：联机时 n 会被事件序号盖掉，几张另记一份 */ : { t: 'give', from: seat, to, card: ids[0], priv: [seat, to] };
     s.give.left -= ids.length;
     if (s.give.left > 0 && s.hands[seat].length) return [e, { t: 'askGive', from: seat, to, left: s.give.left }];
     s.give = null;
