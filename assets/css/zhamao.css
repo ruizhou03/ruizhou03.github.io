@@ -1739,17 +1739,16 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-cover .zm-setsheet .zm-solo-step button { width: 36px; height: 36px; }
   .zm-cover .zm-setsheet .zm-solo-num { font-size: 30px; min-width: 50px; }
   .zm-cover .zm-setsheet .zm-solo-num small { font-size: 14px; }
-  /* 组队（多三行）：规则格和道具格（只有记牌器一件）并排，才放得下一屏 */
-  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zm-solo-rules { flex: 0 0 calc(100% - 90px); align-self: stretch; display: flex; }
-  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zm-solo-rules > .zr-box { margin-top: 0; }
-  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zm-solo-tier { flex: 0 0 calc(42% - 8px); }
-  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zb-items { flex: 0 0 82px; align-self: stretch; padding-left: 6px; padding-right: 6px; }
-  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zb-items .zb-ih { justify-content: center; }
-  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) ~ .zb-items .zb-ih em { display: none; }
-  .zm-cover .zm-setsheet .zm-team-pick:not([hidden]) { display: contents; }   /* 组队那几行直接排进外层：座位和难度并成一行 */
-  .zm-cover .zm-setsheet .zm-team-pick > .zm-team-row { flex: 0 0 100%; }
-  .zm-cover .zm-setsheet .zm-team-pick > .zm-team-seat { flex: 0 0 58%; min-width: 0; width: auto; }
-  .zm-cover .zm-setsheet .zm-team-pick > .zm-team-seat button { padding-left: 0; padding-right: 0; }
+  /* 组队：座位那排头像留着（它就是分法），排在人数 + 难度那行下面 */
+  .zm-cover .zm-setsheet .zm-solo-pick:not(.is-team) > .zm-solo-form { display: none; }
+  .zm-cover .zm-setsheet .zm-solo-pick.is-team .zm-solo-faces { display: flex; }
+  .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-step, .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-tier { order: -1; }
+  /* 组队多一排头像：规则格和道具格（只有记牌器一件）并排，才放得下一屏 */
+  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zm-solo-rules { flex: 0 0 calc(100% - 90px); align-self: stretch; display: flex; }
+  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zm-solo-rules > .zr-box { margin-top: 0; }
+  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zb-items { flex: 0 0 82px; align-self: stretch; padding-left: 6px; padding-right: 6px; }
+  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zb-items .zb-ih { justify-content: center; }
+  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zb-items .zb-ih em { display: none; }
   .zm-cover .zm-start-row { position: sticky; bottom: 0; z-index: 1; padding: 0 0 8px; background: var(--zm-paper); }
   .zm-cover .zm-setsheet-x { display: grid; top: 50%; left: 6px; transform: translateY(-50%) scaleX(-1); }
 
@@ -1904,6 +1903,8 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-setsheet { gap: 10px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .zm-setsheet .zm-solo-pick { gap: 10px; }
   .zm-setsheet .zm-solo-faces { display: none; }
+  .zm-setsheet .zm-solo-pick:not(.is-team) > .zm-solo-form { display: none; }
+  .zm-setsheet .zm-solo-pick.is-team .zm-solo-faces { display: flex; }
 }
 .zm-start-row > .zm-cover-btn { flex: 1; min-width: 0; justify-content: center; }
 .zm-start-row.has-res > .zm-cover-btn { flex-direction: row; align-items: center; gap: 8px; padding-left: 10px; padding-right: 10px; }
@@ -1959,7 +1960,17 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-pips { display: inline-flex; gap: 5px; align-items: center; }
 .zm-pips span { display: inline-flex; gap: 2px; }
 .zm-pips i { width: 8px; height: 8px; border-radius: 50%; display: block; }
-.zm-solo-faces i.is-gap { margin-left: 4px; }   /* 组队：队与队之间空开一点 */
+/* 组队开局单（2026-12-01）：头像排 = 座位，一队一组、底下一道队色；同一人数有两种分法时两边出折号（点 / 左右滑换） */
+.zm-solo-form { display: flex; align-items: center; justify-content: center; gap: 2px; align-self: stretch; min-width: 0; }
+.zm-solo-form > .zm-solo-faces { flex: 1 1 0; min-width: 0; align-self: center; }
+.zm-solo-form.is-multi { touch-action: pan-y; }
+.zm-form-nav { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--zm-ink-mute); display: grid; place-items: center; cursor: pointer; }
+.zm-form-nav[hidden] { display: none; }
+.zm-form-nav svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.zm-form-nav:active { transform: scale(0.88); color: var(--zm-ink); }
+.zm-fteam { position: relative; display: inline-flex; flex: none; padding-bottom: 7px; }
+.zm-fteam + .zm-fteam { margin-left: 14px; }
+.zm-fteam::after { content: ''; position: absolute; left: 5px; right: 5px; bottom: 0; height: 3px; border-radius: 2px; background: var(--tc); opacity: 0.8; }
 .zm-team-forms .zm-pips { gap: 4px; } .zm-team-forms .zm-pips span { gap: 1.5px; } .zm-team-forms .zm-pips i { width: 7px; height: 7px; }
 
 /* 组队围桌一圈 · 手机横屏：我绝对定位压在桌沿底边上，左下那一格只留出我的宽度（--ring-me-w，JS 量），手牌从我右边开始 */
