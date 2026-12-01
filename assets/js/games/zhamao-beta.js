@@ -144,34 +144,8 @@
       const bg = FELT[id] || '#f3eee3', pat = FELT_PAT[id];
       return 'background-color:' + bg + ';background-image:' + VIGNETTE + (pat ? ',' + pat : '') + ';background-size:100% 100%' + (pat ? ',auto' : '');
     }
-    /* 头像框（2026-11-27 用户：做得粗糙，要更精致、更多款）。viewBox 64，头像圆边大约在半径 26，框画在 26–33 这一圈，猫耳 / 铃铛可以探出去 */
-    const P = (deg, r) => [32 + Math.cos((deg * Math.PI) / 180) * r, 32 + Math.sin((deg * Math.PI) / 180) * r].map((v) => +v.toFixed(2));
-    const around = (n, r, off, fn) => Array.from({ length: n }, (_, i) => { const a = off + (360 / n) * i, [x, y] = P(a, r); return fn(x, y, a, i); }).join('');
-    const FRAME_SVG = {
-      /* 鱼骨（11-27 重画）：素净米色骨环 + 一圈小人字，头顶别一整条小鱼骨当发夹 */
-      fishbone: (() => {
-          const C = '#7d7466', B = '#f4ecdd';
-          let chev = '';
-          for (let i = 0; i < 28; i++) { const a = -90 + (360 / 28) * i; const [x, y] = P(a, 29.8); chev += '<path d="M' + P(a - 3.2, 31.3).join(' ') + 'L' + x + ' ' + y + 'L' + P(a - 3.2, 28.3).join(' ') + '"/>'; }
-          const fish = '<g transform="translate(32 .8) rotate(-8) scale(1.35)"><path d="M-8.2 0H5" stroke="' + C + '" stroke-width="1.2" stroke-linecap="round"/>' +
-            [-5.6, -3, -.4, 2.2].map((x) => '<path d="M' + (x + 1.2) + ' -2.6Q' + x + ' 0 ' + (x + 1.2) + ' 2.6" fill="none" stroke="' + C + '" stroke-width="1" stroke-linecap="round"/>').join('') +
-            '<path d="M4 -3.4C7.6-3.4 10-1.4 10.6 0 10-.0 10 0 10.6 0 10 1.4 7.6 3.4 4 3.4 4.8 1.2 4.8-1.2 4-3.4Z" fill="' + B + '" stroke="' + C + '" stroke-width="1.05" stroke-linejoin="round"/><circle cx="7.4" cy="-.7" r=".85" fill="#1d1b18"/>' +
-            '<path d="M-8 0-11.4-3.2Q-10.2 0-11.4 3.2Z" fill="' + B + '" stroke="' + C + '" stroke-width="1.05" stroke-linejoin="round"/></g>';
-          return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29.8" fill="none" stroke="' + C + '" stroke-width="4.6"/><circle cx="32" cy="32" r="29.8" fill="none" stroke="' + B + '" stroke-width="3"/><g fill="none" stroke="' + C + '" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round" opacity=".75">' + chev + '</g>' + fish + '</svg>';
-      })(),
-      bell: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29.8" fill="none" stroke="#b4392c" stroke-width="4.2"/><circle cx="32" cy="32" r="29.8" fill="none" stroke="#f0b8a8" stroke-width=".7" stroke-dasharray="2 2"/>' +
-        '<g transform="translate(0 -3)"><path d="M28 60.6h8l-1 3h-6z" fill="#8a6a2a"/><circle cx="32" cy="64.5" r="5.2" fill="#e3b64a" stroke="#8a6a2a" stroke-width="1"/><path d="M27.4 63.6h9.2" stroke="#8a6a2a" stroke-width=".9"/><circle cx="32" cy="66.3" r="1.1" fill="#5a4318"/><path d="M32 66.3v2.6" stroke="#5a4318" stroke-width=".9"/><circle cx="30" cy="62.6" r="1" fill="#fff6d8" opacity=".9"/></g></svg>',
-      /* 青花乙：白瓷边 + 青色缠枝藤绕一圈、八朵小花（11-27 用户选） */
-      qinghua: (() => {
-          const C = '#284f92';
-          let d = '';
-          for (let t = 0; t <= 360; t += 2) { const r = 29.7 + 1.3 * Math.sin((t * 8 * Math.PI) / 180); const [x, y] = P(t, r); d += (t ? 'L' : 'M') + x + ' ' + y; }
-          const flower = (a) => { const [x, y] = P(a, 29.7); return '<g transform="translate(' + x + ' ' + y + ')">' + [0, 72, 144, 216, 288].map((r) => '<ellipse cx="0" cy="-1.5" rx="1" ry="1.6" fill="' + C + '" transform="rotate(' + r + ')"/>').join('') + '<circle r=".8" fill="#f8fafc"/></g>'; };
-          return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29.7" fill="none" stroke="#f8fafc" stroke-width="6.4"/><circle cx="32" cy="32" r="33" fill="none" stroke="' + C + '" stroke-width="1.1"/><circle cx="32" cy="32" r="26.4" fill="none" stroke="' + C + '" stroke-width=".9"/><path d="' + d + 'Z" fill="none" stroke="' + C + '" stroke-width=".7" stroke-opacity=".85"/>' + [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map(flower).join('') + '</svg>';
-      })(),
-      ears: '<svg viewBox="0 0 64 64"><path d="M9.5 14.5 6 -3.5 24 4.5Z" fill="#2b2723" stroke="#2b2723" stroke-width="2" stroke-linejoin="round"/><path d="M10.8 10.8 9.4 1.2 18.6 5.4Z" fill="#f2a7b5"/><path d="M54.5 14.5 58 -3.5 40 4.5Z" fill="#2b2723" stroke="#2b2723" stroke-width="2" stroke-linejoin="round"/><path d="M53.2 10.8 54.6 1.2 45.4 5.4Z" fill="#f2a7b5"/>' +
-        '<circle cx="32" cy="32" r="29.8" fill="none" stroke="#2b2723" stroke-width="3.2"/><g stroke="#2b2723" stroke-width="1" stroke-linecap="round"><path d="M-1.5 36l6-1M-1 41l5.6-.2M65.5 36l-6-1M65 41l-5.6-.2"/></g></svg>',
-    };
+    /* 头像框的画和「不许盖住牌桌状态」的约定都在 zhamao-frames.js（2026-12-01）：加新款去那边加，并跑 tests/zhamao-frames.test.js */
+    const FRAME_SVG = (root.ZhamaoFrames && root.ZhamaoFrames.SVG) || {};
 
     // ── 样式 ──
     const css = `
@@ -255,6 +229,9 @@
 @keyframes zb-fade{from{opacity:0}to{opacity:1}}
 .zb-cnt-br .zm-seat-me .zm-count{top:auto!important;bottom:-7px!important;right:-9px!important;left:auto!important}
 .zb-cnt-br .zm-seat-me .zm-turns{left:calc(100% + 14px)!important}
+/* 手牌数挪到右下以后，原本在右下的联机信号小章 / 托管小机器人被它盖住（2026-12-01 查出）：这两个换到右上 */
+.zb-cnt-br .zm-seat-me .zm-av .zn-badge{bottom:auto;top:-8px}
+.zb-cnt-br .zm-seat-me.is-auto .zm-av::after{bottom:auto;top:-4px}
 .zb-x2m{position:absolute;right:-14px;bottom:24px;z-index:4;font-size:9px;font-weight:700;color:#b4392c;background:#fbf6ec;border:1px solid #b4392c;border-radius:4px;padding:1px 2px;line-height:1;transform:rotate(-10deg);font-family:'ZM Num','ZM Serif',serif;opacity:.9}
 .zb-cf{position:absolute;inset:0;z-index:5;background:rgba(29,27,24,0);display:flex;align-items:center;justify-content:center;transition:background .2s}
 .zb-cf.is-on{background:rgba(29,27,24,.45)}
@@ -268,7 +245,7 @@
 .zb-cf-btns{display:flex;gap:10px;margin-top:12px}
 .zb-cf-btns .zb-btn{height:40px;padding:0 18px;font-size:15px}
 
-.zb-frame{position:absolute;inset:-6px;pointer-events:none;z-index:2}
+.zb-frame{position:absolute;inset:-6px;pointer-events:none}
 .zb-frame svg{width:100%;height:100%;overflow:visible!important;border-radius:0!important}
 .zb-pv.av>svg{overflow:visible;border-radius:0}
 .zb-fxp{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483500;will-change:transform,opacity}
@@ -781,12 +758,7 @@
     function paintFrame() {
       const av = document.querySelector('#zmMe .zm-av');
       if (!av) return;
-      let f = av.querySelector('.zb-frame');
-      const want = d.use.frame !== 'none' ? d.use.frame : '';
-      if (!want) { if (f) f.remove(); return; }
-      if (f && f.dataset.k === want) return;
-      if (!f) { f = document.createElement('span'); f.className = 'zb-frame'; av.appendChild(f); }
-      f.dataset.k = want; f.innerHTML = FRAME_SVG[want];
+      if (root.ZhamaoFrames) root.ZhamaoFrames.mount(av, d.use.frame !== 'none' ? d.use.frame : '');
     }
 
     // ── 单机设置单：开局道具 ──
