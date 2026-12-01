@@ -8343,7 +8343,7 @@
     const pick = els.cover.querySelector('.zm-solo-pick'), fnav = $('zmSoloForm').querySelectorAll('.zm-form-nav'), multi = teamOn && formsOf(n).length > 1;
     pick.classList.toggle('is-team', teamOn);
     $('zmSoloForm').classList.toggle('is-multi', multi);
-    fnav.forEach((b) => { b.hidden = !multi; });
+    fnav.forEach((b) => { b.hidden = !teamOn; });   // 组队时折号一直占着位置（只有一种分法就隐形），头像排的宽度不跟着人数变
     const [minus, plus] = els.cover.querySelectorAll('.zm-solo-step button');
     minus.disabled = n <= (teamOn ? TEAM_NS_OK[0] : R.MIN_PLAYERS); plus.disabled = n >= (teamOn ? TEAM_NS_OK[TEAM_NS_OK.length - 1] : SOLO_MAX);
     const faces = AV ? (AV.BOT_TIERS && AV.BOT_TIERS[settings.tier] ? AV.BOT_TIERS[settings.tier].faces : AV.ROBOT) : [];   // 预览选中那一档的头像
@@ -8357,8 +8357,9 @@
       ? form.map((k, t) => { const h = '<span class="zm-fteam" style="--tc:' + TEAM_PIP[t] + '">' + Array.from({ length: k }, (_, i) => faceHtml(at + i)).join('') + '</span>'; at += k; return h; }).join('')
       : Array.from({ length: n }, (_, i) => faceHtml(i)).join('');
     // 头像一排排不下就整体缩小（9 人时放不下 9 个 34px 的头像；2026-11-13 用户：别超出宽度）。组队：队与队之间多空一截，也算进去
-    const fw = $('zmSoloFaces').clientWidth || 260, lap = 7, tgap = form ? (form.length - 1) * (14 + lap) : 0;
-    $('zmSoloFaces').style.setProperty('--fs', Math.min(form ? 38 : 34, Math.floor((fw - tgap + (n - 1) * lap) / n)) + 'px');
+    // 2026-12-01 用户：组队不管几个人头像都一样大（按最挤的那种分法算），人少只是头像少，单子不跟着变高变矮
+    const fw = $('zmSoloFaces').clientWidth || 260, lap = 7, fit = (k, teams) => Math.floor((fw - (teams - 1) * (14 + lap) + (k - 1) * lap) / k);
+    $('zmSoloFaces').style.setProperty('--fs', Math.min(34, form ? Math.min.apply(null, TEAM_FORM_UI.map((f) => fit(R.teamPlayers({ teamForm: f }), R.TEAM_FORMS[f].length))) : fit(n, 1)) + 'px');
     $('zmSoloTier').innerHTML = AI.TIERS.map((t) => '<button type="button" data-tier="' + t + '" aria-pressed="' + (t === settings.tier) + '">' + AI.TIER_NAMES[t] + '</button>').join('');
     if (WAL) WAL.priceTag(els.cover.querySelector('[data-cover="start"]'), settings.tier, curMode(), n);   // 开始键上标这局门票（小鱼干）
     if (window.ZhamaoBeta && window.ZhamaoBeta.solo) window.ZhamaoBeta.solo({ tier: settings.tier, mode: curMode(), n, rules: R.normalizeRules(settings.rules) });   // 内测（zhamao-beta.js，只在开了内测的设备上有）：开局道具

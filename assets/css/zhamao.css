@@ -1966,6 +1966,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-solo-form.is-multi { touch-action: pan-y; }
 .zm-form-nav { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--zm-ink-mute); display: grid; place-items: center; cursor: pointer; }
 .zm-form-nav[hidden] { display: none; }
+.zm-solo-form:not(.is-multi) .zm-form-nav { visibility: hidden; }
 .zm-form-nav svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .zm-form-nav:active { transform: scale(0.88); color: var(--zm-ink); }
 .zm-fteam { position: relative; display: inline-flex; flex: none; padding-bottom: 7px; }
