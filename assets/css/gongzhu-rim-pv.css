@@ -215,11 +215,14 @@
 .gzr-on .gz-lead { left: var(--gzr-cx, 50%); top: var(--gzr-cy, 50%); }
 
 /* ───── g 原版牌桌（2026-11-30 用户定，现在的默认）：不画金线，座位、吃牌区排法都照金线之前的原版 ─────
- * 只改两处：别家手牌数 = 头像右上角一张小牌背上的数字（照百变小咪；打完最后一张就撤掉），那一排牌背不画（那一行照留，亮着的牌还摆在那儿）；
+ * 只改两处：别家手牌数 = 头像右上角一张小牌背上的数字（照百变小咪；打完最后一张就撤掉），那一排牌背不画；
  * 「上家 / 对家 / 下家」签不写（座位顺序固定逆时针）。 */
 .gzr-g .gzr-rim { display: none; }
 .gzr-g .gz-tag.is-dir { display: none; }
 .gzr-g .gz-backs { display: none; }
+/* 亮着还在手里的牌：挂在头像左边（绝对定位，出现 / 打掉都不挤动布局）；原来牌背那一行不再占位，吃牌区紧跟在分数下面 */
+.gzr-g .gz-avatar > .gz-hold { position: absolute; right: calc(100% + 6px); top: 50%; translate: 0 -50%; height: 30px; max-width: none; pointer-events: none; }
+.gzr-g .gz-avatar > .gz-hold .gz-shown .gz-mini + .gz-mini { margin-left: -13px; }
 .gzr-g .gz-count {
   position: absolute; right: -10px; top: -7px; z-index: 2; min-width: 17px; height: 22px; padding: 0 3px; border-radius: 4px;
   display: flex; align-items: center; justify-content: center; font: 700 12px/1 Georgia, serif; color: #fff;

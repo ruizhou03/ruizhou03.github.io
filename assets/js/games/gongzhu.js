@@ -566,7 +566,7 @@
     if (mine) {
       els.table.classList.remove('is-me-spill');
       if (fan) fan.style.marginLeft = '';
-    }
+    } else if (fan) { fan.style.marginLeft = ''; fan.style.marginRight = ''; }
     const cs = getComputedStyle(box);
     const rows = parseInt(cs.getPropertyValue('--caps-rows'), 10) || 1;
     const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
@@ -614,7 +614,16 @@
       // 第一行连本局分也放不下：分跟到第二行、排在红桃后面
       if (score && line1W > W) { row.classList.add('score-down'); avail = W - outer(score) - gap; }   // 挪下来的分字号小一点，重新量
       // 第二行还是挤（每张露不到 32%）：红桃再拆成上下两行（吃牌区临时长高一行）
-      if (n >= 6 && (avail - m) / (n - 1) < m * 0.32) {
+      if (OPEN_TABLE) {
+        /* 原版牌桌（2026-11-30 用户）：红桃永远排成一行、每张露足 44%，不拆两行。比自己那一列宽就往旁边伸——
+         * 一副牌只有 13 张红桃，这家吃得多、邻座就吃得少，伸过去的地方是空的。左右两家贴着桌边，只往桌子里面伸；对家两边各伸一半 */
+        const need = m + (n - 1) * m * 0.44;
+        if (need > avail) {
+          const side = box.parentElement === els.seats[3] ? 'marginRight' : box.parentElement === els.seats[1] ? 'marginLeft' : '';
+          if (side) fan.style[side] = (avail - need).toFixed(1) + 'px';
+          avail = need;
+        }
+      } else if (n >= 6 && (avail - m) / (n - 1) < m * 0.32) {
         const k = Math.ceil(n / 2);
         split = true;
         const st = Math.max(m * 0.16, Math.min(m * 0.44, (avail - 4 - m) / (k - 1)));   // −4：扇子宽度里那 4px（见下）
@@ -687,11 +696,11 @@
     els.seats.forEach((el, s) => {
       el.innerHTML =
         '<div class="gz-who"><span class="gz-avatar"><span class="gz-av-face" data-v="' + esc(AVATARS[s]) + '">' + faceHtml(AVATARS[s]) + '</span>' + CLOCK_SVG +
-        (OPEN_TABLE && s > 0 ? '<span class="gz-count gz-num" aria-hidden="true"></span>' : '') + '</span>' +
+        (OPEN_TABLE && s > 0 ? '<span class="gz-count gz-num" aria-hidden="true"></span>' + HOLD_HTML : '') + '</span>' +
         '<span class="gz-name-line"><span class="gz-name">' + esc(NAMES[s]) + '</span><span class="gz-total gz-num"></span>' +
         (s > 0 && !online && soloBots() ? '<span class="gz-tag is-dir">' + SOLO_DIRS[s] + '</span>' : '') +
         (s === 0 && !online && soloBots() && MENU_PV.me === 'me-a' ? '<span class="gz-tag is-dir is-me">我</span>' : '') + '</span></div>' +
-        (s === 0 ? '' : HOLD_HTML) +
+        (s === 0 || OPEN_TABLE ? '' : HOLD_HTML) +   // 原版牌桌（g）：牌背那一行不占位，吃牌区紧跟在分数下面；亮着的牌挂在头像左边
         '<div class="gz-caps"></div>';
       el.setAttribute('aria-label', NAMES[s]);
     });
