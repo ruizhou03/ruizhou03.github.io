@@ -1743,12 +1743,6 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-cover .zm-setsheet .zm-solo-pick:not(.is-team) > .zm-solo-form { display: none; }
   .zm-cover .zm-setsheet .zm-solo-pick.is-team .zm-solo-faces { display: flex; }
   .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-step, .zm-cover .zm-setsheet .zm-solo-pick > .zm-solo-tier { order: -1; }
-  /* 组队多一排头像：规则格和道具格（只有记牌器一件）并排，才放得下一屏 */
-  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zm-solo-rules { flex: 0 0 calc(100% - 90px); align-self: stretch; display: flex; }
-  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zm-solo-rules > .zr-box { margin-top: 0; }
-  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zb-items { flex: 0 0 82px; align-self: stretch; padding-left: 6px; padding-right: 6px; }
-  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zb-items .zb-ih { justify-content: center; }
-  .zm-cover .zm-setsheet .zm-solo-pick.is-team > .zb-items .zb-ih em { display: none; }
   .zm-cover .zm-start-row { position: sticky; bottom: 0; z-index: 1; padding: 0 0 8px; background: var(--zm-paper); }
   .zm-cover .zm-setsheet-x { display: grid; top: 50%; left: 6px; transform: translateY(-50%) scaleX(-1); }
 
