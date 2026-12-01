@@ -9345,6 +9345,7 @@
     if (st.phase === 'lobby') { enterLobby(st, prev); checkShort(st); return; }
     const g = st.game;
     if (!g) return;
+    if (lobbyStartHold(st, prev)) return;   // 在房间页看着开局：先看全员就位（有记牌器就看它落进规则牌）→ 倒数 → 再进牌桌
     setTimeout(syncRoomNo, 0);
     const base = viewBase(st);
     if (!game || !game.online || game.matchNo !== g.matchNo || online.base !== base || online.n !== g.n) {
@@ -9851,6 +9852,8 @@
    * 我刚点、服务器还没回来：先按我点的显示（3 秒没回来作罢），不等来回 */
   const readyReq = { on: null, at: 0 };
   const READY_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 8.4 6.6 11.2 12.4 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // 点准备时把这局要带的道具一起报上去：最后一个准备的人点下去服务器当场就开局，之后再报已经来不及（2026-12-01 用户：带着记牌器开局、记牌器没打出去）
+  function readyBody() { const B = window.ZhamaoBeta, it = B && B.onlineWant && online ? B.onlineWant(online.st) : null; return it ? { on: true, items: it } : { on: true }; }
   function readyPhaseOk(st) { return !!(st && !st.spectator && st.mySeat >= 0 && (st.phase === 'lobby' || (st.game && st.game.over))); }
   function readyHumans(st) { return st.players.filter((p) => !p.isAi && !p.left); }
   function readySet(st) {
@@ -9885,7 +9888,7 @@
     // 门票当场扣 / 退（服务器同时记账）：鱼在左上角和这颗键之间游（排行榜才有左上角的小鱼干）
     const g = G(), price = g && g.pay && !g.pay.refund ? g.pay.price : 0;
     if (WAL && WAL.holdFx && btn && price) WAL.holdFx(btn, price, on);
-    onlineAct('ready', { on }).then(() => { readyReq.on = null; readyPaint(); if (WAL && WAL.refresh) setTimeout(() => WAL.refresh(), 900); });
+    onlineAct('ready', on ? readyBody() : { on }).then(() => { readyReq.on = null; readyPaint(); if (WAL && WAL.refresh) setTimeout(() => WAL.refresh(), 900); });
   }
   let readyLast = '';
   // 状态一变就就地改（不重画排行榜，领奖台动画不重播）；房间页整页重画，不用这个
@@ -10564,7 +10567,7 @@
   /* ───── 大厅 ─────
    * 一排五个座位（空位 / 真人 / 机器猫）+ 规则卡（房主能改，别人只看）+ 房间号；房主点空位加机器猫、点机器猫换档 / 移走，点真人可以请出去 */
   let lobbyEl = null;
-  function hideLobby() { if (lobbyEl) lobbyEl.hidden = true; }
+  function hideLobby() { if (lobbyStart) lobbyStartEnd(false); if (lobbyEl) lobbyEl.hidden = true; }
   /* 小鱼干（2026-11-23 用户：余额不够不能直接开）：房主点开始时服务器查了每个坐着的人——我不够这局门票，就停在大厅、我这儿弹「小鱼干不够了」
    * （救济 / 签到都在里面）；凑够了点主键告诉服务器（wallet_ok）。我是房主：主键就是「开始」，凑够了直接开。
    * 房主那边，不够的人座位上挂一条灰鱼；一次开局只弹一回（关掉了，房主再点开始会再弹） */
@@ -10578,7 +10581,7 @@
     // 2026-11-27：我点准备时服务器发现我不够 → 弹补鱼，主键「准备」，补够了点它 = 再点一次准备
     WAL.topUp({ tier: sh.tier, mode: sh.mode, n: sh.n, price: sh.price, okLabel: T('ui.ready', '准备') }).then((ok) => {
       if (!ok || !online) return;
-      onlineAct('ready', { on: true });
+      onlineAct('ready', readyBody());
     });
   }
   function enterLobby(st, prev) {
@@ -10736,6 +10739,70 @@
     const qr = lobbyEl.querySelector('[data-qr]');
     if (qr && !qr.firstChild) { if (window.GamesShell && GamesShell.QR) { try { GamesShell.QR.render(qr, url, { scale: 4, margin: 2, dark: '#1d1b18', light: '#fbf8f1' }); } catch (_) { lobbyQr = false; } } else lobbyQr = false; }
     lobbyModeSync();
+  }
+  /* 开局衔接（2026-12-01 用户：带着记牌器开局时没看到它打出去；动画完了再加个倒数、大家一起开）：
+   * 服务器说开局了，房间页先别撤——座位全打上勾，有人带了记牌器就让它飞到桌心再落进规则牌，然后桌心倒数 3、2、1，数完才进牌桌发牌。
+   * 这段时间新来的状态照收（online.st 一直是最新的），数完按最新的进；中途房间没了 / 我走了就算了。 */
+  let lobbyStartDone = null;
+  let lobbyStart = null;   // { on: online, matchNo, lobby: 开局前最后那份房间状态, flyAt }
+  function lobbyStartFake(h, st) {
+    const g = st.game;
+    return Object.assign({}, h.lobby, { ready: h.lobby.players.filter((p) => !p.isAi && !p.left).map((p) => p.id), ctrBy: st.ctrBy || (g && g.ctrBy) || h.lobby.ctrBy || null, short: null });
+  }
+  function lobbyStartHold(st, prev) {
+    const g = st.game;
+    if (lobbyStart) {
+      if (lobbyStart.on === online && lobbyStart.matchNo === g.matchNo && !g.over) {
+        if (!lobbyStart.flyAt && (st.ctrBy || g.ctrBy)) lobbyStartPaint(lobbyStart, st);   // 最后一个点准备的人带的记牌器：晚一拍才认领到
+        return true;
+      }
+      lobbyStartEnd(false);
+    }
+    if (lobbyStartDone && lobbyStartDone.on === online && lobbyStartDone.matchNo === g.matchNo) return false;
+    if (!prev || prev.phase !== 'lobby' || g.over || !lobbyEl || lobbyEl.hidden || !lobbyEl.classList.contains('is-tb') || fx.reduce()) return false;
+    const h = lobbyStart = { on: online, matchNo: g.matchNo, lobby: prev, flyAt: 0 };
+    if (editing.on && editing.where === 'lobby') exitEdit();
+    if (!els.mask.hidden) closeDialog();   // 规则 / 玩法弹窗开着就开局了
+    lobbyEl.classList.add('is-starting');
+    lobbyStartPaint(h, st);
+    lobbyStartRun(h);
+    return true;
+  }
+  function lobbyStartPaint(h, st) {
+    const had = lobbyCtr.code === h.lobby.code && !!lobbyCtr.by;
+    renderLobby(lobbyStartFake(h, st));
+    if (!had && lobbyCtr.by && !h.flyAt) { h.flyAt = performance.now(); lobbyEl.classList.add('is-ctr-out'); }   // 我手里那张记牌器打出去了（别人带的：我这张本来就不在）
+  }
+  async function lobbyStartRun(h) {
+    const live = () => lobbyStart === h && online === h.on && lobbyEl && !lobbyEl.hidden;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    await wait(650);   // 先看一眼大家都打上勾了
+    // 我自己手里抬着记牌器、服务器还没认下来：再等它一小会儿（别让倒数盖住它）
+    const mine = lobbyEl.querySelector('.zb-it2[data-zbo="counter"][aria-pressed="true"]');
+    for (let i = 0; i < 8 && live() && mine && !h.flyAt; i++) await wait(150);
+    while (live() && h.flyAt && performance.now() - h.flyAt < 1900) await wait(100);
+    if (!live()) return;
+    const mid = lobbyEl.querySelector('.zm-lt-mid'), num = document.createElement('b');
+    num.className = 'zm-lt-count';
+    if (mid) { lobbyEl.classList.add('is-counting'); mid.appendChild(num); }
+    for (let n = 3; n >= 1 && live(); n--) {
+      if (!num.isConnected && mid) mid.appendChild(num);   // 中途重画（晚到的记牌器）把它比掉了
+      num.textContent = String(n);
+      snd('tick');
+      num.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.3 }, { transform: 'scale(1)', opacity: 1, offset: 0.75 }, { transform: 'scale(0.9)', opacity: 0 }], { duration: 640, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
+      await wait(640);
+      while (live() && h.flyAt && performance.now() - h.flyAt < 1900) await wait(100);
+    }
+    if (!live()) return;
+    lobbyStartEnd(true);
+  }
+  function lobbyStartEnd(go) {
+    const h = lobbyStart;
+    lobbyStart = null;
+    if (h) lobbyStartDone = { on: h.on, matchNo: h.matchNo };
+    if (lobbyEl) { lobbyEl.classList.remove('is-starting', 'is-counting', 'is-ctr-out'); const c = lobbyEl.querySelector('.zm-lt-count'); if (c) c.remove(); }
+    document.querySelectorAll('.zm-lt-ctrfly').forEach((f) => f.remove());
+    if (go && h && online === h.on && online.st && online.st.game) { const st = online.st; online.st = h.lobby; onState(st); }   // 按最新的那份正式进牌桌（当成从房间页过来的 → 从发牌播起）
   }
   /* 记牌器落进规则牌的那一下：从我手里那张记牌器（没有就从出钱那位的头像）飞到桌子中间、放大亮一下，再缩回规则牌那一格 */
   let lobbyCtr = { code: '', by: '' };

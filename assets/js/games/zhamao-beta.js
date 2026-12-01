@@ -1169,6 +1169,19 @@
       if (st.spectator || st.mySeat < 0) { if (d.ohold) { d.ohold = null; save(); } return; }
       const g = st.game;
       if (g && !g.over && st.phase !== 'lobby') {   // 开局了：垫着的认掉
+        // 点准备那一下就开局了（最后一个准备的人 / 只有我一个真人）：道具是跟着「准备」一起报的，没来得及在房间页对上 → 按服务器说的这局带了什么认（2026-12-01）
+        const mi = st.myItems;
+        if (!d.ohold && mi && (mi.x2 || mi.counter) && !(d.onl && d.onl.m === g.matchNo)) {
+          const h0 = { v: 1, code: st.code, t: Date.now() };
+          ['x2', 'counter'].forEach((k) => {
+            if (!mi[k]) return;
+            const amt = h0[k] = priceAt(k);
+            if (amt > 0) { d.log.unshift({ at: Date.now(), amt: -amt, why: ITEM_NAME[k] + '（联机）' }); d.log = d.log.slice(0, 60); }
+            if (k === 'counter') { ctrSpent(); d.ctr.n = Math.max(0, d.ctr.n + amt); if (d.ctr.n >= BASE.counterDay) d.counterDay = today(); }
+          });
+          d.ohold = h0;
+          if (W() && W().refresh) W().refresh();
+        }
         if (d.ohold) {
           const h = d.ohold, zb = {};
           if (h.counter != null) zb.counter = true;
@@ -1207,6 +1220,16 @@
         TB().act('items', want);
       }
       save();
+    }
+    /* 点「准备」时一起报上去的道具（2026-12-01）：最后一个准备的人点下去当场就开局，之后再报来不及 */
+    function onlineWant(st) {
+      if (!st || st.spectator || st.mySeat < 0) return null;
+      const g = st.game, pk = d.opick || {}, have = st.myItems || {}, me = st.me;
+      const team = !!(g && g.teams && g.teams.length) || !!(st.config && st.config.rules && st.config.rules.mode === 'team');
+      return {
+        x2: !!(pk.x2 && !team && (have.x2 || bal() >= priceAt('x2'))),
+        counter: !!(pk.counter && (!st.ctrBy || st.ctrBy === me) && (have.counter || counterDayOn() || bal() >= priceAt('counter'))),
+      };
     }
     /* 「再来一局 / 准备」上的小签：门票 + 我勾的道具（记牌器别人带了不算） */
     function oItemsCost(st) {
@@ -1503,6 +1526,6 @@
       }
     }).observe(document.body, { childList: true, subtree: true });
 
-    root.ZhamaoBeta = { on: BETA, solo, onDeal, blockStart, pickCost, openShop, rewarded, bal, data: () => d };
+    root.ZhamaoBeta = { on: BETA, solo, onDeal, blockStart, pickCost, openShop, rewarded, bal, onlineWant, data: () => d };
   }
 })(window);

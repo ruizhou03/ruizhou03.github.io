@@ -2461,3 +2461,12 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 /* 联机对局里房间号常驻：跟在左上角标题后面 */
 .zm-roomno { margin-left: 8px; font: 700 12px/1 'ZM Num', Georgia, serif; letter-spacing: 0.12em; color: var(--zm-ink-faint); align-self: center; padding-top: 0.2em; }
 .zm-roomno[hidden] { display: none; }
+
+/* 开局衔接：房间页先留着，全员打勾 → 记牌器落位 → 桌心倒数 → 进牌桌 */
+.zm-lobby.is-tb.is-starting { pointer-events: none; }
+.zm-lobby.is-tb.is-starting :is(.zm-lt-inv, .zm-lt-rules .pen, .zm-lseat.is-add, .zm-lseat.is-empty, .zm-lobby-tools) { opacity: 0; transition: opacity 0.25s ease; }
+.zm-lobby.is-tb.is-starting .zm-lobby-actions { opacity: 0.45; transition: opacity 0.25s ease; }
+.zm-lobby.is-tb.is-counting .zm-lt-midin { opacity: 0; transition: opacity 0.3s ease; }
+.zm-lt-count { position: absolute; left: 50%; top: 50%; margin: -60px 0 0 -60px; width: 120px; height: 120px; display: grid; place-items: center; font: 700 96px/1 'ZM Num', Georgia, serif; color: var(--zm-ink); pointer-events: none; }
+.zm-lobby.is-tb.is-land .zm-lt-count { font-size: 72px; }
+.zm-lobby.is-tb.is-ctr-out .zb-items .zb-it2[data-zbo="counter"] { visibility: hidden; }
