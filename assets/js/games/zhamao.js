@@ -10038,9 +10038,31 @@
     if (!online || !NET || !NET.ping || document.hidden) return;
     const o = online;
     playHung();
-    NET.ping(o.code).then((r) => { if (online === o && r && r.v != null) pollStalled(r.v); });
+    /* 对时兼当掉线哨兵（2026-12-01 用户定：连着两次没回音就出机器猫）：以前只靠长轮询报错来判掉线，断网那一刻它正挂着的话要等它自己超时（最坏二十多秒），
+     * 这期间牌桌看着正常、点什么都没反应。现在上一次对时到这会儿还没回、或者回了个空 = 丢一次；连丢两次（约 6 秒）就盖机器猫，并把挂着的长轮询丢掉重发。
+     * 对时一通（长轮询自己没在连败）就收。切后台不发对时，回来时从头数 */
+    const last = o.pingReq;
+    if (last && !last.done && !last.miss) { last.miss = true; pingMiss(o); }
+    const me = o.pingReq = { done: false, miss: false };
+    NET.ping(o.code).then((r) => {
+      me.done = true;
+      if (online !== o) return;
+      if (!r) { if (!me.miss) { me.miss = true; pingMiss(o); } return; }
+      o.pingMiss = 0;
+      if (o.pingVeil) { o.pingVeil = false; if (!(o.pollFails >= 2)) netVeil(false); }
+      if (r.v != null) pollStalled(r.v);
+    });
     pollStalled(null);
   }, 3000);
+  function pingMiss(o) {
+    o.pingMiss = (o.pingMiss || 0) + 1;
+    if (o.pingMiss !== 2 || online !== o) return;
+    o.pingVeil = true;
+    netVeil(true);
+    const pr = o.pollReq;
+    if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) { o.stallMs = performance.now() - pr.t0; pr.ctl.abort(); }
+  }
+  document.addEventListener('visibilitychange', () => { if (online) { online.pingReq = null; online.pingMiss = 0; } });
   /* 桌沿右下角的小按钮（2026-11-14 用户：牌桌上的编辑面板拿掉，真正要的只有「下一局」，做成音乐里的快进键，别太显眼）：
    * · 真人都出局了（服务器上这局已经算完），网页还在一步步播机器猫出牌 → ⏩ 快进：剩下的按 5 倍速播完（再点一下恢复），
    *   播完照常弹结算——不直接跳过：结果大家都想看一眼，房主一点就把所有人的结尾掐掉不合适。
@@ -10318,7 +10340,7 @@
       try {
         const res = await NET.state(online.code, online.token, since, ctl.signal, online.fxSeq == null ? -1 : online.fxSeq, stall);
         if (my.abort || !online) return;
-        fails = 0; netVeil(false);
+        fails = 0; online.pollFails = 0; online.pingVeil = false; netVeil(false);
         if (res && res.state) onState(res.state);
         if (res && res.fxSeq != null) onFx(res);
       } catch (err) {
@@ -10326,7 +10348,7 @@
         if (ctl.signal.aborted) continue;   // 是我嫌它卡住、自己丢掉的：马上重发，不算失败
         if (err && (err.status === 401 || err.status === 404)) { leaveOnline(false, T('net.gone', '房间已经不在了')); return; }
         if (err && err.error === 'kicked') { leaveOnline(false, T('net.err.kicked', '房主请你离开了房间')); return; }
-        fails++;
+        fails++; online.pollFails = fails;
         if (fails === 2) netVeil(true);   // 2026-12-01：不冒黑胶囊，桌心一只机器猫找信号；连回来自己收
         await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
       }
