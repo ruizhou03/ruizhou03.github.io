@@ -212,6 +212,9 @@ body_class: zm-fullscreen
      · 有脚本 / 样式下载失败 → 自动重开这一页（最多 2 次；已经下好的在浏览器缓存里，等于接着下）
      · 12 秒还没进游戏 → 进度条下面出一行小字「网络有点慢」+「重试」；自动重开用完了也出这一行
      游戏脚本跑起来（zhamao.js 的 boot）会调 __zmBootGuard.done() 把这些都收掉。商店里嵌着的小窗（ZM_SHOW）不管 -->
+<!-- 2026-12-01 用户定稿：加载页那条细进度条换成一根毛线 + 滚着走的毛线团；慢了 / 断了不出字，只有信号图标 + 重试圆键（线和团一体，见 zhamao-netui.js）。
+     这个小文件排在守门脚本前面；它自己没下成也不要紧——守门照旧用细条 + 一行字 -->
+<script src="/assets/js/games/zhamao-netui.js?v={{ site.time | date: '%s' }}"></script>
 <script>
 (function () {
   if (window.ZM_SHOW) return;
@@ -225,8 +228,11 @@ body_class: zm-fullscreen
     return (n.tagName === 'SCRIPT' && u.indexOf('/assets/js/') === 0) || (n.tagName === 'LINK' && u.indexOf('/assets/css/zhamao.css') === 0);
   };
   function again() { try { location.reload(); } catch (e) { location.href = location.href; } }
+  var yarn = null;
+  try { yarn = window.ZhamaoNetUI && cover ? window.ZhamaoNetUI.cover(function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* */ } again(); }) : null; } catch (e) { yarn = null; }
   function show(bad) {
     if (done || !cover) return;
+    if (yarn) { if (bad) yarn.bad(); else yarn.slow(); return; }   // 毛线：慢了团放慢 + 信号图标；断了线松下来 + 红色重试键
     if (!hint) {
       hint = document.createElement('div');
       hint.className = 'zm-cover-slow';
@@ -256,6 +262,7 @@ body_class: zm-fullscreen
   window.__zmBootGuard = {
     done: function () {
       done = true; clearTimeout(timer);
+      if (yarn) yarn.calm();
       if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
       try { sessionStorage.removeItem(KEY); } catch (e) { /* */ }
     },

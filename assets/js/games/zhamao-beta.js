@@ -681,6 +681,9 @@
         if (W() && W().lookBuy) W().lookBuy(picks, total).catch(() => {
           added.forEach(([c, id]) => { d.own[c] = d.own[c].filter((x) => x !== id); });
           d.use = use0; d.log.splice(0, nb.length); save(); applyLook(); paintBal(); if (shop && shop.isConnected) paintShop(true);
+          // 2026-12-01 用户：没买成要有表示——东西摆回去的同时，买键和余额抖一下（网不好的情况不走这里：那笔会在后台重发，主页余额上挂小云标）
+          const N = root.ZhamaoNetUI;
+          if (N && shop && shop.isConnected) { N.shake(shop.querySelector('[data-act]')); N.shake(shop.querySelector('.zb-top [data-zbbal]')); }
         });
         paintBal(); if (W() && W().nudge) W().nudge();
       });

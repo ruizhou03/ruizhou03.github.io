@@ -41,6 +41,7 @@
 .zmfb-why .zmw-fbrw{margin-left:auto}
 .zmfb-why .zmw-fbrw+.zmfb-send{margin-left:0}
 .zmfb-why .zmfb-send{margin-left:auto;background:var(--zm-seal,#b4392c);color:var(--zm-seal-ink,#fbf6ec);border-color:var(--zm-seal,#b4392c);min-width:64px}
+.zmfb-why .zmfb-send.is-fail{box-shadow:0 0 0 5px rgba(180,57,44,.16)}
 .zmfb-why .zmfb-send svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 `;
   const FACE = '<path d="M5 9 4 3.5 9 6.5h6L20 3.5 19 9c1.2 1.4 1.8 3 1.8 4.6C20.8 18 16.9 21 12 21s-8.8-3-8.8-7.4C3.2 12 3.8 10.4 5 9Z"/><circle class="dot" cx="9" cy="12.6" r="1.1"/><circle class="dot" cx="15" cy="12.6" r="1.1"/><path d="M9.6 17.2c1.5-1.2 3.3-1.2 4.8 0"/>';
@@ -131,7 +132,7 @@
     sheet = mask;
     document.addEventListener('keydown', onKey, true);
     const st = mask.querySelector('.zmfb-strip'); st.scrollLeft = st.scrollWidth;
-    let pick = -1, why = null, sent = false;
+    let pick = -1, why = null, sent = false, logged = false;
     mask.addEventListener('click', (e) => {
       if (e.target === mask || e.target.closest('.zmfb-x')) { close(); return; }
       const mv = e.target.closest('.zmfb-mv'), w = e.target.closest('[data-why]');
@@ -140,18 +141,27 @@
       const s = e.target.closest('[data-send]');
       if (s && pick >= 0 && !sent) {
         sent = true;
-        const g = gameOf();
-        if (online) { if (TB().sendFb) TB().sendFb(pick, why || 'other'); }
+        const g = gameOf(), N = root.ZhamaoNetUI, me = mask;
+        let p = null;
+        if (online) { if (TB().sendFb) p = TB().sendFb(pick, why || 'other'); }
         else if (g && g.hl) {
-          (g.hl.fb = g.hl.fb || []).push([pick, why || 'other', Math.max(0, Date.now() - (g.hl.t0 || Date.now()))]);
-          if (root.ZhamaoHlog && root.ZhamaoHlog.snapshot) root.ZhamaoHlog.snapshot(g);
+          if (!logged) { logged = true; (g.hl.fb = g.hl.fb || []).push([pick, why || 'other', Math.max(0, Date.now() - (g.hl.t0 || Date.now()))]); }   // 重试时不重复记
+          if (root.ZhamaoHlog && root.ZhamaoHlog.snapshot) p = root.ZhamaoHlog.snapshot(g);
         }
-        s.innerHTML = TICK;
-        // 小鱼干：每标一步 +100（2026-11-26 起，原 +50），每天最多 4 步。2026-11-26 用户：就在这页上先看到鱼游进左上角、数字加上去，再关页
-        const W = root.ZhamaoWallet, me = mask;
-        const done = W && W.fbAward ? W.fbAward(mask.querySelector('.zmfb-why'), s) : (W && W.fb && W.fb(1), null);
-        if (done) { mask.classList.add('is-sent'); Promise.all([Promise.race([done, new Promise((r) => setTimeout(r, 4000))]), new Promise((r) => setTimeout(r, 450))]).then(() => { if (sheet === me) close(); }); }
-        else setTimeout(close, 450);
+        /* 2026-12-01 用户：没发出去不能照样打勾。等服务器回音（最多 4 秒；超时按发出去算——单机这一步还会跟着整局日志再传一次）：
+         * 发出去了 = 打勾 + 领鱼；没连上 = 发送键变红色「重试」、抖一下，页面不关，再点就重发 */
+        s.classList.remove('is-fail');
+        if (N) { N.style(); s.innerHTML = N.ICON.spin; }
+        Promise.race([Promise.resolve(p).then((v) => v !== false, () => false), new Promise((r) => setTimeout(() => r(true), 4000))]).then((ok) => {
+          if (sheet !== me) return;
+          if (!ok && N) { sent = false; s.classList.add('is-fail'); s.innerHTML = N.ICON.retry; s.setAttribute('aria-label', '没发出去，再试一次'); N.shake(s); return; }
+          s.innerHTML = TICK;
+          // 小鱼干：每标一步 +100（2026-11-26 起，原 +50），每天最多 4 步。2026-11-26 用户：就在这页上先看到鱼游进左上角、数字加上去，再关页
+          const W = root.ZhamaoWallet;
+          const done = W && W.fbAward ? W.fbAward(mask.querySelector('.zmfb-why'), s) : (W && W.fb && W.fb(1), null);
+          if (done) { mask.classList.add('is-sent'); Promise.all([Promise.race([done, new Promise((r) => setTimeout(r, 4000))]), new Promise((r) => setTimeout(r, 450))]).then(() => { if (sheet === me) close(); }); }
+          else setTimeout(close, 450);
+        });
       }
     });
   }

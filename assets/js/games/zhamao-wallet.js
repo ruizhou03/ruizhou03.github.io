@@ -241,6 +241,13 @@
 .zmw-chip[hidden]{display:none}
 .zmw-chip .zmw-dot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#e9b949;border:2px solid #fffdf8}
 .zmw-chip .zmw-dot[hidden]{display:none}
+.zmw-cloud{position:absolute;top:-10px;right:-11px;z-index:1;width:24px;height:24px;border-radius:50%;background:#fffdf8;box-shadow:0 1px 4px rgba(29,27,24,.24);display:flex;align-items:center;justify-content:center;color:#b4392c;transition:background .3s ease,color .3s ease,opacity .5s ease,transform .5s ease}
+.zmw-cloud[hidden]{display:none}
+.zmw-cloud svg{width:14px;height:14px}
+.zmw-cloud.is-work{color:#2f4a6d}
+.zmw-cloud.is-ok{color:#fffdf8;background:#3d6b4f}
+.zmw-cloud.is-bye{opacity:0;transform:scale(.4)}
+.zmw-cloud.is-no{animation:znShake .36s ease-in-out}
 [data-cover="start"]{position:relative}
 .zmw-cost{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:3px;padding:3px 9px 3px 6px;border-radius:999px;background:rgba(255,253,248,.2);font:600 14px/1.2 ZM Num,ZM Serif,Georgia,serif;pointer-events:none}
 .zmw-cost .zmw-fish{width:1.5em}
@@ -356,8 +363,42 @@
   let shown = null;   // 左上角现在显示的数（动画从这里滚到新余额）
   const FX = () => root.ZhamaoWalletFx || null;
   const profileOpen = () => !!(root.ZhamaoProfile && root.ZhamaoProfile.isOpen && root.ZhamaoProfile.isOpen());
+  /* 没同步上的小云标（2026-12-01 用户定稿）：有一笔加减本机已经摆上、服务器 8 秒还没认（网不好 / 服务器没回），余额右上角挂一枚小云标。
+   * 点它不展开文字，直接再同步一次：小标转圈 → 成了变绿色对勾、数字滚到最新、两秒多后小标消失；还是不行就抖一下、变回小云标 */
+  const UNSYNC_MS = 8000;
+  const unsynced = () => { try { return !!state && state.bal != null && (pend.some((op) => !op.sync && Date.now() - (op.at || 0) > UNSYNC_MS) || pendList().some((x) => Date.now() - (x.t || 0) > UNSYNC_MS)); } catch (_) { return false; } };
+  let cloudBusy = false;
+  function paintCloud() {
+    const c = chip && chip.querySelector('.zmw-cloud'), N = root.ZhamaoNetUI;
+    if (!c || !N || cloudBusy) return;
+    const on = unsynced();
+    if (on && c.hidden) { N.style(); c.className = 'zmw-cloud'; c.innerHTML = N.ICON.cloud; }
+    c.hidden = !on;
+  }
+  function cloudTry(e) {
+    e.stopPropagation(); e.preventDefault();
+    const c = chip && chip.querySelector('.zmw-cloud'), N = root.ZhamaoNetUI;
+    if (!c || !N || cloudBusy) return;
+    cloudBusy = true;
+    c.className = 'zmw-cloud is-work'; c.innerHTML = N.ICON.spin;
+    wake();   // 等着重发的领取：马上发
+    refresh().then(() => { try { if (pendList().length) retryPending(); } catch (_) { /* */ } });
+    const t0 = Date.now();
+    const poll = () => {
+      if (!c.isConnected) { cloudBusy = false; return; }
+      if (!unsynced() && Date.now() - t0 > 700) {
+        c.className = 'zmw-cloud is-ok'; c.innerHTML = N.ICON.check;
+        setTimeout(() => { c.classList.add('is-bye'); setTimeout(() => { cloudBusy = false; c.hidden = true; c.className = 'zmw-cloud'; paintCloud(); }, 520); }, 2400);
+      } else if (Date.now() - t0 > 9000) {
+        c.className = 'zmw-cloud is-no'; c.innerHTML = N.ICON.cloud;
+        setTimeout(() => { cloudBusy = false; c.className = 'zmw-cloud'; paintCloud(); }, 420);
+      } else setTimeout(poll, 400);
+    };
+    poll();
+  }
   function paintChip() {
     if (!chip) return;
+    paintCloud();
     const has = state && state.bal != null;
     chip.hidden = !has && !syncing;
     chip.classList.toggle('is-load', !has);
@@ -606,9 +647,13 @@
     chip.addEventListener('click', openProfile);
     chip.addEventListener('pointerdown', () => { profile().catch(() => null); });   // 按下就去拿，松手打开时已经在路上
     chip.setAttribute('aria-label', T('ui.wallet.title', '小鱼干'));
-    chip.innerHTML = FISH + '<b></b><i class="zmw-dot" hidden></i>';
+    chip.innerHTML = FISH + '<b></b><i class="zmw-dot" hidden></i><i class="zmw-cloud" role="button" aria-label="' + T('ui.wallet.resync', '小鱼干还没同步，点一下再试') + '" hidden></i>';
     chip.hidden = true;
     cover.appendChild(chip);
+    const cloud = chip.querySelector('.zmw-cloud');
+    cloud.addEventListener('click', cloudTry);
+    cloud.addEventListener('pointerdown', (e) => e.stopPropagation());
+    setInterval(paintCloud, 2500);
     // 封面一藏起来（开局 / 进联机 / 进教程，不管从哪儿走的）：小鱼干的动画一律当场收掉，不带到下一页
     // 回到主页面（2026-11-26 用户：打完牌回主页面，鱼数突然往上涨）：这局的加减牌桌左上角已经放过了，主页面这个直接摆成现在的数，不再游一遍
     if (root.MutationObserver) new MutationObserver(() => { if (cover.hidden) cancelFx(); else if (chip && state && state.bal != null) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); } }).observe(cover, { attributes: true, attributeFilter: ['hidden'] });

@@ -18,6 +18,7 @@
   const HL = SHOW ? null : window.ZhamaoHlog || null;   // 真人单机对局匿名日志（zhamao-hlog.js，2026-11-19）
   const WAL = SHOW ? null : window.ZhamaoWallet || null;   // 小鱼干（zhamao-wallet.js，2026-11-22）：单机开局领票、名次定下来就结算
   const ART = window.ZhamaoArt;
+  const NUI = window.ZhamaoNetUI || null;   // 网络慢 / 断线 / 出错的小零件（zhamao-netui.js，2026-12-01）
   const AV = window.GongzhuAvatars || null;
   const TUT = window.ZhamaoTutorial || null;
 
@@ -1313,6 +1314,27 @@
     els.dir.querySelectorAll('i').forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
     renderDir();
   }
+  /* 头像上的网络记号（2026-12-01 用户定稿，零文字）：我点了牌、服务器还没回话 = 金弧绕圈 + 信号小章（一点 + 三道弧）；别人掉线 = 红色断线小章 */
+  function netBadge(av, kind) {
+    if (!av || !NUI) return;
+    const b = av.querySelector('.zn-badge'), w = av.querySelector('.zn-wait'), has = b ? (b.classList.contains('is-off') ? 'off' : 'wait') : '';
+    if (has === kind) return;
+    if (b) b.remove();
+    if (w) w.remove();
+    if (!kind) return;
+    NUI.style();
+    if (kind === 'wait') { const r = document.createElement('i'); r.className = 'zn-wait'; av.appendChild(r); }
+    const n = document.createElement('i');
+    n.className = 'zn-badge' + (kind === 'off' ? ' is-off' : '');
+    n.innerHTML = kind === 'off' ? NUI.ICON.off : NUI.ICON.signal.replace('zn-sig', 'zn-sig is-step');
+    av.appendChild(n);
+  }
+  function netWait(on) {
+    if (!game) return;
+    game.netWait = !!on;
+    const box = seatEl(0);
+    if (box) netBadge(box.querySelector('.zm-av'), on ? 'wait' : '');
+  }
   function renderSeat(seat) {
     const s = game.state, d = D(), box = seatEl(seat);
     if (!box) return;
@@ -1331,6 +1353,7 @@
     // 档位不再挂签（看名字 + 头像色系）；只留教程等场合的特别标签
     if (tg) { const txt = (game.tags && game.tags[seat]) || ''; tg.textContent = txt; tg.hidden = !txt; }
     const av = box.querySelector('.zm-av');
+    netBadge(av, seat === 0 ? (game.netWait ? 'wait' : '') : game.netOff && game.netOff[seat] ? 'off' : '');
     setBadge(av, 'zm-count', !out ? String(d.counts[seat]) : '');   // 2026-11-18 用户：我自己也挂手牌数（右上角小角标）
     const nT = turn && (d.turnsLeft > 1 || game.attackSeat === seat) ? d.turnsLeft : 0;
     const tv = els.app.dataset.uivTurns;   // 预览（本机对比，未定）：hat 扣锅 / ring 红圈分段 / beads 红珠
@@ -7906,10 +7929,10 @@
       canSend: socialOk,
       // 联机：我发的本机先画，同时发给服务器（座位换成服务器座位号）；别人的跟长轮询来（onFx）
       send(ev) {
-        if (inLobby() && ev.kind === 'chat') { NET.emote(online.code, online.token, { text: ev.text }).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了')); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发')); }); return; }
+        if (inLobby() && ev.kind === 'chat') { NET.emote(online.code, online.token, { text: ev.text }).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); }); return; }
         if (!game || !game.online || !online) return;
         const body = ev.kind === 'prop' ? { to: srvOf(ev.to), prop: ev.prop } : { text: ev.text };
-        NET.emote(online.code, online.token, body).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了')); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发')); });
+        NET.emote(online.code, online.token, body).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); });
       },
       autoBots: () => !!(game && !game.online),
       isBot: (l) => (game && game.online ? !!(playerAt(srvOf(l)) && (playerAt(srvOf(l)).isAi || playerAt(srvOf(l)).left)) : l > 0),
@@ -7919,7 +7942,7 @@
         const p = game && game.online ? playerAt(srvOf(l)) : null;
         if (!p) return;
         if (on) mutedIds.add(p.id); else mutedIds.delete(p.id);
-        toast(on ? T('ui.mute.on', '已屏蔽{who}的互动', { who: p.nick }) : T('ui.mute.off', '不再屏蔽{who}', { who: p.nick }));
+        toast(on ? T('ui.mute.on', '已屏蔽{who}的互动', { who: p.nick }) : T('ui.mute.off', '不再屏蔽{who}', { who: p.nick }), on ? 'mute' : 'chat');
       },
       // 房主点一个真人：底下多一排「托管 / 禁言 / 请离」（2026-11-14 用户）
       extraTitle: () => T('ui.host', '房主'),
@@ -7929,8 +7952,8 @@
         if (!p || p.isAi || p.left) return [];
         const g = G(), seat = srvOf(l), auto = !!(g && g.auto && g.auto[seat]), alive = !!(g && !g.over && g.st.alive[seat]);
         const out = [];
-        if (alive) out.push({ label: '<span class="zm-ic-only" title="' + (auto ? T('ui.btn.unauto', '取消托管') : T('ui.host.auto', '让他托管')) + '">' + (auto ? HOST_IC.unauto : HOST_IC.auto) + '</span>', on: () => onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick })); }) });
-        out.push({ label: '<span class="zm-ic-only" title="' + (p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) + '">' + (p.muted ? HOST_IC.unmute : HOST_IC.mute) + '</span>', on: () => onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick })); }) });
+        if (alive) out.push({ label: '<span class="zm-ic-only" title="' + (auto ? T('ui.btn.unauto', '取消托管') : T('ui.host.auto', '让他托管')) + '">' + (auto ? HOST_IC.unauto : HOST_IC.auto) + '</span>', on: () => onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick }), 'bot'); }) });
+        out.push({ label: '<span class="zm-ic-only" title="' + (p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) + '">' + (p.muted ? HOST_IC.unmute : HOST_IC.mute) + '</span>', on: () => onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick }), p.muted ? 'chat' : 'mute'); }) });
         out.push({ label: '<span class="zm-ic-only" title="' + T('ui.host.kick', '请他离开') + '">' + HOST_IC.kick + '</span>', on: () => askKick(p, true) });
         return out;
       },
@@ -8861,10 +8884,13 @@
     const graceMs = g.graceMs != null ? g.graceMs : g.st.phase === 'react' ? 1200 : 3000;   // 服务器比网页多等的那一截（服务器发来的；老服务器没发就按以前的值）
     return Math.max(0, g.deadline - graceMs - (Date.now() + online.skew));
   }
-  function toast(text) {
+  /* 轻提示（2026-12-01 用户定稿「墨字」）：不要黑胶囊——字直接落在桌面上，底下一道金线；前面可带一个小图标（NUI.ICON 的名字），tone: good / bad */
+  function toast(text, icon, tone) {
     let t = els.app.querySelector('.zm-toast');
     if (!t) { t = document.createElement('div'); t.className = 'zm-toast'; t.setAttribute('role', 'status'); els.app.appendChild(t); }
     t.textContent = text;
+    t.classList.toggle('is-good', tone === 'good'); t.classList.toggle('is-bad', tone === 'bad');
+    if (icon && NUI && NUI.ICON[icon]) { NUI.style(); t.insertAdjacentHTML('afterbegin', NUI.ICON[icon]); }
     t.classList.remove('is-on'); void t.offsetWidth; t.classList.add('is-on');
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-on'), 2600);
   }
@@ -9358,7 +9384,8 @@
       game.bots[l] = p ? { nick: p.nick, avatar: p.avatar } : { nick: '?', avatar: null };
       game.pids[l] = p ? p.id : null;
       game.tiers[l] = p && p.isAi ? p.aiLevel : null;
-      game.tags[l] = p && !p.isAi ? (p.left ? T('ui.tag.covered', '代打') : !p.online ? T('ui.tag.offline', '掉线') : (st.game && st.game.auto[srvOf(l)] ? T('ui.tag.auto', '托管') : '')) : '';
+      (game.netOff = game.netOff || [])[l] = !!(p && !p.isAi && !p.left && !p.online);   // 掉线：头像角上挂断线小章（2026-12-01 用户：不要「掉线」两个字）
+      game.tags[l] = p && !p.isAi ? (p.left ? T('ui.tag.covered', '代打') : !p.online ? '' : (st.game && st.game.auto[srvOf(l)] ? T('ui.tag.auto', '托管') : '')) : '';
     }
     if (game.state) for (let l = 0; l < online.n; l++) {
       const o = was[l], b = game.bots[l];
@@ -9717,7 +9744,7 @@
     // 现在一点就直接演 peel 的前半段（推出一截、捏起来悬着），回话后 peel 从悬着的地方接着演，中间不倒退
     else if (d.type === 'draw' && !fx.reduce()) prePeel();
     if (d.type !== 'pass' && d.type !== 'nope' && !game.preFlyP) online.pendingSrc = captureSources(0, d);
-    const slow = d.type === 'pass' ? 0 : setTimeout(() => toast(T('net.slow', '网络有点慢，稍等…')), 1800);
+    const slow = d.type === 'pass' ? 0 : setTimeout(() => netWait(true), 1800);   // 2026-12-01：不冒「网络有点慢」的字，自己头像上转金弧
     // 作废 / 取消：带上我看到的那一窗（askSeq）。别人的作废已经到了、动画还没播到时我点的作废，服务器会按「过时」拒掉，
     // 不会被当成「作废回去」（两张作废 = 原牌又生效，违背两个人的本意）
     const at = atSeq != null ? atSeq : (d.type === 'nope' || d.type === 'pass') && online.askSeq != null ? online.askSeq : g ? g.seq : undefined;
@@ -9726,10 +9753,10 @@
     renderBand();
     try {
       const res = await NET.act(online.code, online.token, 'move', body);
-      clearTimeout(slow);
+      clearTimeout(slow); netWait(false);
       onState(res.state, res._rtt);
     } catch (err) {
-      clearTimeout(slow);
+      clearTimeout(slow); netWait(false);
       if (game && game.drawLift) { const f = game.drawLift.face; game.drawLift.node.remove(); game.drawLift = null; if (f != null) { game.faceQuiet = f; renderPiles(); } }   // 没摸成：掀起来的那张收掉（透视：放回牌堆顶，不再演翻面）
       dropPreInsert();   // 没塞成：先飞出去的那张收掉、桌心的炸弹猫露回来
       if (d.type === 'pass' && err && err.status === 409) return;   // 窗口已经关了（别人作废 / 已结算）：没关系，等下一份状态
@@ -9743,19 +9770,36 @@
       // 桌沿的颜色会从先出作废的那个人那儿重新铺开，一看就知道发生了什么
       if (d.type === 'nope' && err && (err.error === 'stale' || err.error === 'no_reaction' || err.error === 'not_your_call')) els.hand.querySelectorAll('.zm-card[data-k="nope"]').forEach((c) => shake(c));
       else if (err && err.error === 'not_your_turn' && (d.type === 'play' || d.type === 'draw')) { /* 服务器已经到点替我走了：不冒字，跟上局面就看得到它替我摸的那张 */ }
-      else if (err && err.error !== 'stale') toast(NET.message(err));
+      else if (err && err.error !== 'stale') netOops(err);
       resync();
     }
+  }
+  /* 联机里一步没走成（2026-12-01 用户定稿）：能用东西自己表态的就不冒字——
+   * 还没轮到 / 不用我表态 / 这步不能走 / 已出局：出牌键抖一下，眼下该走的那位头像闪两下；托管中：自己头像闪；
+   * 网络本身的毛病（没有错误码）：自己头像挂一下信号小章；剩下少见的才落一行墨字 */
+  function netOops(err) {
+    const code = err && err.error;
+    const ping = (seat) => { const b = seatEl(seat); if (!b) return; b.classList.remove('zn-ping'); void b.offsetWidth; b.classList.add('zn-ping'); setTimeout(() => b.classList.remove('zn-ping'), 1500); };
+    if (!NUI) { toast(NET.message(err)); return; }
+    if (code === 'not_your_turn' || code === 'not_your_call' || code === 'illegal_move' || code === 'you_are_out' || code === 'no_reaction') {
+      NUI.shake(els.playBtn && !els.playBtn.hidden && els.playBtn.offsetParent ? els.playBtn : els.drawBtn);
+      const d = game && game.state ? D() : null;
+      if (d && d.turn != null && d.turn !== 0) ping(d.turn);
+      return;
+    }
+    if (code === 'on_auto') { ping(0); return; }
+    if (!code && !(err && err.status === 429)) { netWait(true); setTimeout(() => netWait(false), 2200); return; }
+    toast(NET.message(err), code === 'muted' ? 'mute' : err && err.status === 429 ? 'slow' : 'info');
   }
   async function onlineAuto(on) {
     if (!online || !game || game.spectator) return;
     snd(on ? 'tick' : 'tap');
-    try { const res = await NET.act(online.code, online.token, 'auto', { on }); onState(res.state, res._rtt); } catch (err) { toast(NET.message(err)); }
+    try { const res = await NET.act(online.code, online.token, 'auto', { on }); onState(res.state, res._rtt); } catch (err) { netOops(err); }
   }
   async function onlineAct(action, body) {
     if (!online) return null;
     try { const res = await NET.act(online.code, online.token, action, body || {}); if (res && res.state) onState(res.state, res._rtt); return res; }
-    catch (err) { if (err && err.error === 'kicked') { leaveOnline(false, T('net.err.kicked', '房主请你离开了房间')); return null; } toast(NET.message(err)); if (err && (err.status === 401 || err.status === 404)) leaveOnline(false, T('net.gone', '房间已经不在了')); return null; }
+    catch (err) { if (err && err.error === 'kicked') { leaveOnline(false, T('net.err.kicked', '房主请你离开了房间')); return null; } netOops(err); if (err && (err.status === 401 || err.status === 404)) leaveOnline(false, T('net.gone', '房间已经不在了')); return null; }
   }
 
   /* ───── 一局结束 ───── */
@@ -10254,7 +10298,7 @@
       try {
         const res = await NET.state(online.code, online.token, since, ctl.signal, online.fxSeq == null ? -1 : online.fxSeq, stall);
         if (my.abort || !online) return;
-        fails = 0;
+        fails = 0; netVeil(false);
         if (res && res.state) onState(res.state);
         if (res && res.fxSeq != null) onFx(res);
       } catch (err) {
@@ -10263,14 +10307,24 @@
         if (err && (err.status === 401 || err.status === 404)) { leaveOnline(false, T('net.gone', '房间已经不在了')); return; }
         if (err && err.error === 'kicked') { leaveOnline(false, T('net.err.kicked', '房主请你离开了房间')); return; }
         fails++;
-        if (fails === 2) toast(T('net.reconnect', '连接断了，正在重连…'));
+        if (fails === 2) netVeil(true);   // 2026-12-01：不冒黑胶囊，桌心一只机器猫找信号；连回来自己收
         await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
       }
     }
   }
+  /* 我自己掉线了（连着两次收不到服务器）：只在我这儿，牌桌蒙一层宣纸色，桌心机器猫找信号（天线小球亮着、上面三道弧暗着）。
+   * 和轮没轮到我无关；连回来马上收。8 秒还没好，底下多一个「主页面」键（机器猫位置不变）——点了回主页，房间还留着，主页上能「回到房间」 */
+  let veilUi = null, veilQuiet = false;
+  function netVeil(on) {
+    if (!on) { veilQuiet = false; if (veilUi) { veilUi.remove(); veilUi = null; } return; }
+    if (veilUi || veilQuiet || !NUI || !online) return;
+    if (!els.cover.hidden) return;   // 人在主页上：不盖
+    veilUi = NUI.veil(els.app, { label: T('net.reconnect', '连接断了，正在重连…'), homeLabel: T('ui.homeShort', '主页面'), onHome: () => { veilQuiet = true; if (veilUi) { veilUi.remove(); veilUi = null; } if (!els.mask.hidden) closeDialog(); showCover(); } });
+  }
   async function leaveOnline(sendLeave, msg) {
     const o = online;
     if (!o) return;
+    netVeil(false);
     online = null;
     if (o.poll) o.poll.abort = true;
     if (NET) NET.writeSession(null);
@@ -10283,6 +10337,27 @@
     hideLobby();
     showCover();
   }
+  /* 彻底没成的事（联机连不上、登录没成功……）：和「房间没了」同一款卡片——机器猫找信号 + 一行小字 + 图标键（2026-12-01 用户定稿）。
+   * icon: NUI.ICON 的名字；onRetry 有就多一个「再试」；extra = { label, icon, on } 再加一个键（比如「复制链接」） */
+  function netCard(icon, text, onRetry, extra) {
+    if (!NUI) { toast(text); return; }
+    NUI.style();
+    const btn = (attr, ic, label, primary) => '<button type="button" class="zm-btn' + (primary ? ' zm-btn-primary' : '') + '" ' + attr + (primary ? ' data-focus' : '') + '>' + (ic ? NUI.ICON[ic].replace('zn-ic', 'zn-ic ln') : '') + label + '</button>';
+    const keys = [];
+    if (!onRetry && !extra) keys.push(btn('data-x', '', T('ui.ok', '好'), true));
+    else {
+      keys.push(extra && onRetry ? btn('data-retry', 'retry', T('ui.retry', '再试'), false) : btn('data-x', '', T('ui.nevermind', '算了'), false));
+      keys.push(extra ? btn('data-extra', extra.icon, extra.label, true) : btn('data-retry', 'retry', T('ui.retry', '再试'), true));
+    }
+    openDialog('<div class="zn-card-art zn-art">' + NUI.botCat() + '</div><div class="zn-cap' + (icon === 'globe' ? ' is-navy' : '') + '">' + (NUI.ICON[icon] || '') + esc(text) + '</div><div class="zm-pause-actions">' + keys.join('') + '</div>', (d) => {
+      d.classList.add('is-pause', 'is-gone');
+      const on = (sel, fn) => { const b = d.querySelector(sel); if (b) b.addEventListener('click', fn); };
+      on('[data-x]', closeDialog);
+      on('[data-retry]', () => { closeDialog(); onRetry(); });
+      on('[data-extra]', () => { if (extra.on(d.querySelector('[data-extra]')) !== false) closeDialog(); });
+    });
+  }
+  window.ZhamaoNetCard = netCard;   // 登录（zhamao-profile.js）等别的文件也用这张卡
   function roomGoneDialog() {
     openDialog('<div class="zm-pause-cat zm-gone-art">' + roomGoneArt() + '</div>' +
       '<div class="zm-pause-actions"><button type="button" class="zm-btn zm-btn-primary" data-home data-focus><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>' + T('ui.homeShort', '主页面') + '</button></div>', (d) => {
@@ -10318,29 +10393,37 @@
   /* 连服务器时盖一层「正在连接」+ 一条假进度条（用户 2026-11-12 的主意）：
    * 匀速 1.2 秒走到 70%；还没好就放慢、再 4 秒走到 90%，然后停着等；一连上就 0.25 秒冲到 100% 收起。
    * 250ms 内就连上的不露（不闪）；盖着的时候底下什么都点不了 */
-  let connEl = null, connTimer = 0, connStage = 0;
+  let connEl = null, connTimer = 0, connStage = 0, connYarn = null;
   function connecting(on, text) {
     clearTimeout(connTimer); clearTimeout(connStage);
     if (!on) {
       if (!connEl || connEl.hidden) return Promise.resolve();
-      const bar = connEl.querySelector('.zm-conn-bar i');
-      bar.style.transition = 'transform .25s ease-out';
-      bar.style.transform = 'scaleX(1)';
+      if (connYarn) connYarn.set(1);
+      else { const bar = connEl.querySelector('.zm-conn-bar i'); bar.style.transition = 'transform .25s ease-out'; bar.style.transform = 'scaleX(1)'; }
       return new Promise((r) => setTimeout(() => { connEl.hidden = true; r(); }, 300));
     }
     connTimer = setTimeout(() => {
+      // 2026-12-01 用户定稿：不出「正在连接…」的字和三只爪印，换成和加载页同一根毛线（线和团一体）
       if (!connEl) {
         connEl = document.createElement('div');
         connEl.className = 'zm-connecting';
-        connEl.innerHTML = '<div class="zm-conn-box"><div class="zm-conn-paws"><i class="zm-conn-paw">' + ART.icon('orange') + '</i><i class="zm-conn-paw">' + ART.icon('calico') + '</i><i class="zm-conn-paw">' + ART.icon('cow') + '</i></div>' +
-          '<b data-t></b><div class="zm-conn-bar" role="progressbar" aria-label="' + T('net.connecting', '连接中') + '"><i></i></div></div>';
+        connEl.setAttribute('role', 'progressbar');
+        connEl.innerHTML = '<div class="zm-conn-box"></div>';
         els.app.appendChild(connEl);
+        if (NUI) connYarn = NUI.yarn(connEl.firstChild, { retryLabel: T('ui.retry', '再试') });
+        else connEl.firstChild.innerHTML = '<div class="zm-conn-bar"><i></i></div>';
       }
-      connEl.querySelector('[data-t]').textContent = text || T('net.connectingDots', '正在连接…');
+      connEl.setAttribute('aria-label', text || T('net.connectingDots', '正在连接…'));
+      connEl.hidden = false;
+      if (connYarn) {
+        connYarn.calm(); connYarn.jump(0);
+        connYarn.set(0.7);
+        connStage = setTimeout(() => { connYarn.set(0.9); connStage = setTimeout(() => connYarn.slow(), 5000); }, 1200);
+        return;
+      }
       const bar = connEl.querySelector('.zm-conn-bar i');
       bar.style.transition = 'none';
       bar.style.transform = 'scaleX(0)';
-      connEl.hidden = false;
       void bar.offsetWidth;
       bar.style.transition = 'transform 1.2s linear';
       bar.style.transform = 'scaleX(.7)';
@@ -10356,7 +10439,7 @@
   /* ───── 主页「联机」：建房 / 输房间号加入 ───── */
   /* 点「联机」：和单机一样升起一张设置单。邀请链接带房间号进来：直接填好号、光标落在「加入」上 */
   function showOnlineEntry(code) {
-    if (!NET) { toast(T('net.unavailable', '联机暂时用不了')); return; }
+    if (!NET) { netCard('off', T('net.unavailable', '联机暂时用不了'), () => location.reload()); return; }
     NET.warm();
     els.cover.hidden = false;
     if (els.cover.classList.contains('is-loading')) { els.cover.classList.remove('is-loading'); coverStep('main'); }
@@ -10420,7 +10503,7 @@
     try {
       const res = await withConn(T('net.joining', '正在进房间…'), () => NET.join(c, profile.nick, profile.avatar, mode));
       startOnline(res.state, res.token);
-      if (res.fellBack) toast(NET.message({ error: res.fellBack }));
+      if (res.fellBack) toast(NET.message({ error: res.fellBack }), 'info');
     } catch (e) { onlineFail(e); }
   }
   async function resumeOnline(sess) {
@@ -10429,7 +10512,7 @@
       if (res && res.state) { startOnline(res.state, sess.token); return true; }
     } catch (err) {
       if (err && (err.status === 401 || err.status === 404)) NET.writeSession(null);
-      toast(NET.message(err && (err.status === 401 || err.status === 404) ? { error: 'room_not_found' } : err));
+      toast(NET.message(err && (err.status === 401 || err.status === 404) ? { error: 'room_not_found' } : err), 'info');
     }
     refreshCover();
     return false;
@@ -10611,7 +10694,7 @@
     if (b.dataset.l === 'chat') { if (social && socialOk()) { social.openChat(b); popTail(b); } return; }
     if (b.dataset.l === 'copy') {
       const url = NET.inviteUrl(st.code);
-      (async () => { try { if (navigator.share && /Mobi|Android|iPhone/.test(navigator.userAgent)) { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code: st.code }), url }); return; } await navigator.clipboard.writeText(url); toast(T('ui.invite.copiedLink', '链接复制好了')); } catch (_) { toast(T('ui.invite.noCopy', '复制不了，点「二维码」让朋友扫')); } })();
+      (async () => { try { if (navigator.share && /Mobi|Android|iPhone/.test(navigator.userAgent)) { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code: st.code }), url }); return; } await navigator.clipboard.writeText(url); toast(T('ui.invite.copiedLink', '链接复制好了'), 'link', 'good'); } catch (_) { toast(T('ui.invite.noCopy', '复制不了，点「二维码」让朋友扫'), 'link', 'bad'); } })();
       return;
     }
     if (b.dataset.l === 'leave') { leaveOnline(true); return; }
@@ -10681,8 +10764,8 @@
       const vb = d.querySelector('[data-view]');
       if (vb) vb.addEventListener('click', () => { closeDialog(); o.view(); });
       const ab = d.querySelector('[data-auto]');
-      if (ab) ab.addEventListener('click', () => { closeDialog(); onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick })); }); });
-      d.querySelector('[data-mute]').addEventListener('click', () => { closeDialog(); onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick })); }); });
+      if (ab) ab.addEventListener('click', () => { closeDialog(); onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick }), 'bot'); }); });
+      d.querySelector('[data-mute]').addEventListener('click', () => { closeDialog(); onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick }), p.muted ? 'chat' : 'mute'); }); });
       d.querySelector('[data-kick]').addEventListener('click', () => askKick(p, inGame));
     });
   }
@@ -11045,7 +11128,7 @@
   if (WAL) WAL.onNoScore = (g) => {
     if (g !== game) return;
     if (g.wt && g.wt.short) { shortAbort(g); return; }
-    toast(T('ui.wallet.noScore', '这局不计小鱼干（门票没扣上）'));   // 2026-11-24：服务器没发票时不再悄悄白玩（只剩服务器不认这一种；连不上的会排队补扣）
+    toast(T('ui.wallet.noScore', '这局不计小鱼干（门票没扣上）'), 'cloud', 'bad');   // 2026-11-24：服务器没发票时不再悄悄白玩（只剩服务器不认这一种；连不上的会排队补扣）
   };
   /* 服务器说余额不够扣这局门票（2026-11-27 用户：钱不够就不能开）：本机的余额对不上（别处花掉了 / 本机记的是旧的）时才会走到这里——
    * 开局不等门票（不卡开局），票回来说不够就把这局收掉：回主页面，弹和「开始」时一样的「小鱼干不够了」（里面能领救济、够了直接再开） */
@@ -11230,7 +11313,7 @@
     (plays[name] || plays.draw)();
   }
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).has('zmdemo')) {
-    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
+    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, netVeil, netWait, netOops, netCard, toast, connecting, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
   }
   /* 「这步不对」反馈（zhamao-feedback.js）：打开时像暂停一样停住（不弹暂停页），关掉接着打 */
   function fbHold() {
@@ -11245,6 +11328,6 @@
   function fbResume() { renderAll(); schedule(260, step); }
   // 联机的「这步不对」：机器猫的动作取自服务器发下来的事件流（不暂停），发事件序号给服务器，由它找回是第几步（2026-11-20）
   const fbOnline = () => (online && online.st && online.st.game && game && game.online ? { log: online.st.game.log || [], me: online.st.mySeat, loc: locOf, over: !!online.st.game.over } : null);
-  const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).catch(() => {}) : null);
+  const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).then(() => true, (e) => !!(e && e.status && e.status < 500)) : null);   // 回「发没发出去」：连不上 / 服务器出错 = false（反馈页把发送键变成重试）
   window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
 })();
