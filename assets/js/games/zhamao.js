@@ -7374,20 +7374,23 @@
   const eyeSvg = (face, open) => svgWrap(face.replace('<svg ', '<svg width="100" height="100" ') + '<circle cx="74" cy="74" r="19" fill="' + CREAM + '" stroke="' + NAVY + '" stroke-width="4"/>' + (open
     ? '<path d="M61 74q13-12 26 0q-13 12-26 0Z" fill="#fff" stroke="' + NAVY + '" stroke-width="3.5" stroke-linejoin="round"/><circle cx="74" cy="74" r="4.5" fill="' + NAVY + '"/>'
     : '<path d="M61 72q13 11 26 0" fill="none" stroke="' + NAVY + '" stroke-width="3.5" stroke-linecap="round"/><path d="M65 77l-2 4M74 79v4.5M83 77l2 4" stroke="' + NAVY + '" stroke-width="3" stroke-linecap="round"/>'));
+  // 组队座位的小图：围着小桌的四个座位——坐一起 = 同色挨着，打乱 = 两色交错
+  const seatSvg = (tog) => { const c = tog ? [0, 0, 1, 1] : [0, 1, 0, 1], P = [[20, 7.5], [32.5, 20], [20, 32.5], [7.5, 20]]; return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7" fill="#fbf8f1" stroke="#1d1b18" stroke-width="1.6"/>' + P.map(([x, y], i) => '<circle cx="' + x + '" cy="' + y + '" r="5.6" fill="' + ['#2f5d8a', '#3f7a55'][c[i]] + '"/>').join('') + '</svg>'; };
   function ruleIcon(k, r, t) {
     if (k === 'timer') return ['#e3ecf5', timerSvg(t)];
     if (k === 'deck') return ['#f3e6cf', deckSvg(r.deckSize)];
     if (k === 'swap' || k === 'defuse') { const on = k === 'swap' ? r.swap : r.swapDefuse; return [on ? ART.TONE[k].bg : '#ecebe7', on ? ART.face(k) : offSvg(ART.face(k))]; }
     if (k === 'boom') return [ART.TONE.boom.bg, eyeSvg(ART.face('boom'), !!r.insertSeen)];
+    if (k === 'seat') return ['#e9eef2', seatSvg(r.teamSeat !== 'random')];
     return [ART.TONE[k].bg, ART.face(k)];
   }
-  const ruleSig = (k, r, t) => String(k === 'timer' ? t : k === 'deck' ? r.deckSize : k === 'swap' ? r.swap : k === 'defuse' ? r.swapDefuse : k === 'boom' ? r.insertSeen : '');
+  const ruleSig = (k, r, t) => String(k === 'timer' ? t : k === 'deck' ? r.deckSize : k === 'swap' ? r.swap : k === 'defuse' ? r.swapDefuse : k === 'boom' ? r.insertSeen : k === 'seat' ? r.teamSeat : '');
   const ruleFace = (k, r, t) => {
     const [bg, svg] = ruleIcon(k, r || {}, t);
     return '<i class="zr-mc" data-rface="' + k + '" data-sig="' + ruleSig(k, r || {}, t) + '" style="--bg:' + bg + '" aria-hidden="true">' + svg + '</i>';
   };
   const ruleTs = (ts) => (TURN_OPTS.some(([v]) => v === ts) ? ts : RULE_DEF.turnSec);
-  const rulesDefault = (rules, ts) => { const r = R.normalizeRules(rules); return ruleTs(ts) === RULE_DEF.turnSec && ['deckSize', 'swap', 'swapDefuse', 'insertSeen'].every((k) => r[k] === RULE_DEF[k]); };
+  const rulesDefault = (rules, ts, solo) => { const r = R.normalizeRules(rules); return ruleTs(ts) === RULE_DEF.turnSec && ['deckSize', 'swap', 'swapDefuse', 'insertSeen'].every((k) => r[k] === RULE_DEF[k]) && !(solo && r.mode === 'team' && r.teamSeat === 'random'); };
   const modeName = (m) => (SOLO_MODES.find(([x]) => x === m) || SOLO_MODES[0])[1];
   // 一排小规则牌。open = 整个白框是按钮（右上角「规则 ›」）；否则只读
   function ruleChipsHtml(rules, ts, open) {
@@ -7403,19 +7406,20 @@
       : '<div class="zr-box is-ro">' + chips + '</div>';
   }
   // 规则页（单机：开局单里滑过去；联机：房间页弹出来）。edit = 能改；不能改的控件灰着
-  function rulePageHtml(title, rules, ts, edit) {
+  function rulePageHtml(title, rules, ts, edit, solo) {   // solo：单机开局单里的规则页（组队多一行座位；联机的座位在房间页上）
     const r = R.normalizeRules(rules), t = ruleTs(ts), dis = edit ? '' : ' disabled';
     const seg = (key, opts, val) => '<div class="zs-seg" data-rseg="' + key + '" role="group">' + opts.map(([v, tx]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (String(v) === String(val)) + '"' + dis + '>' + tx + '</button>').join('') + '</div>';
     const sw = (key, on) => '<button type="button" class="zs-switch" data-rsw="' + key + '" role="switch" aria-checked="' + !!on + '"' + dis + '><i></i></button>';
     const row = (k, name, ctl, dep) => '<div class="zs-row zr-row"' + (dep ? ' data-rdep="' + dep + '"' + (r[dep] ? '' : ' hidden') : '') + '>' + ruleFace(k, r, t) + '<div class="zs-txt"><b>' + name + '</b></div>' + ctl + '</div>';
     return '<div class="zr-head"><button type="button" class="zr-back" data-rules-back aria-label="' + T('ui.back', '返回') + '"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24.5 6.5 13 20l11.5 13.5"/></svg></button><b>' + esc(title) + '</b>' +
-      (edit ? '<button type="button" class="zr-reset" data-rules-reset' + (rulesDefault(r, t) ? ' disabled' : '') + '>' + T('ui.rules.reset', '恢复默认') + '</button>' : '<span class="zr-host">' + T('lobby.hostRules', '规则由房主定') + '</span>') + '</div>' +
+      (edit ? '<button type="button" class="zr-reset" data-rules-reset' + (rulesDefault(r, t, solo) ? ' disabled' : '') + '>' + T('ui.rules.reset', '恢复默认') + '</button>' : '<span class="zr-host">' + T('lobby.hostRules', '规则由房主定') + '</span>') + '</div>' +
       '<section class="zs-card zr-card">' +
       row('timer', T('ui.set.timer', '出牌限时'), seg('turnSec', TURN_OPTS, t)) +
       row('deck', T('ui.set.deck', '牌量'), seg('deckSize', DECK_OPTS, r.deckSize)) +
       row('swap', T('ui.set.swap', '有交换牌'), sw('swap', r.swap)) +
       row('defuse', T('ui.set.swapDefuse', '交换时逗猫棒也换'), sw('swapDefuse', r.swapDefuse), 'swap') +
       row('boom', T('ui.set.hideIns2', '炸弹塞回时看不出位置'), sw('hideIns', r.insertSeen === false)) +
+      (solo && r.mode === 'team' ? row('seat', T('ui.team.together', '同队坐一起'), sw('seatTog', r.teamSeat !== 'random')) : '') +
       '</section>';
   }
   /* 规则页的点击（事件挂在不换掉的外层上）：o.get() → { rules, ts }；o.set({ turnSec } | { rules: {…} })；o.back()；o.title() */
@@ -7429,9 +7433,9 @@
       if (b.matches('[data-rules-back]')) { o.back(); return; }
       if (b.matches('[data-rules-reset]')) {
         o.set({ turnSec: RULE_DEF.turnSec });
-        o.set({ rules: { deckSize: RULE_DEF.deckSize, swap: RULE_DEF.swap, swapDefuse: RULE_DEF.swapDefuse, insertSeen: RULE_DEF.insertSeen } });
+        o.set({ rules: Object.assign({ deckSize: RULE_DEF.deckSize, swap: RULE_DEF.swap, swapDefuse: RULE_DEF.swapDefuse, insertSeen: RULE_DEF.insertSeen }, o.solo ? { teamSeat: 'together' } : null) });
         const cur = o.get();
-        root.innerHTML = rulePageHtml(o.title(), cur.rules, cur.ts, true);
+        root.innerHTML = rulePageHtml(o.title(), cur.rules, cur.ts, true, o.solo);
         snd('tap');
         return;
       }
@@ -7445,7 +7449,7 @@
       } else if (b.dataset.rsw) {
         const on = b.getAttribute('aria-checked') !== 'true', k = b.dataset.rsw;
         b.setAttribute('aria-checked', String(on));
-        o.set({ rules: k === 'hideIns' ? { insertSeen: !on } : { [k]: on } });
+        o.set({ rules: k === 'hideIns' ? { insertSeen: !on } : k === 'seatTog' ? { teamSeat: on ? 'together' : 'random' } : { [k]: on } });
         root.querySelectorAll('[data-rdep="' + k + '"]').forEach((x) => {
           x.hidden = !on;
           if (on && !fx.reduce()) x.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
@@ -7453,7 +7457,7 @@
         snd('tap');
       } else return;
       const cur = o.get(), rb = root.querySelector('[data-rules-reset]');
-      if (rb) rb.disabled = rulesDefault(cur.rules, cur.ts);
+      if (rb) rb.disabled = rulesDefault(cur.rules, cur.ts, o.solo);
       const nr = R.normalizeRules(cur.rules), nt = ruleTs(cur.ts);
       root.querySelectorAll('[data-rface]').forEach((el) => {   // 小图跟着换
         const sig = ruleSig(el.dataset.rface, nr, nt);
@@ -7472,7 +7476,7 @@
       if (p.rules) settings.rules = R.normalizeRules(Object.assign({}, settings.rules, p.rules));
       saveSettings(); refreshCover();
     },
-    back,
+    back, solo: true,
     title: () => modeName(curMode()) + ' · ' + T('ui.rules.edit', '规则'),
   });
 
@@ -8344,11 +8348,13 @@
   const soloN = () => (curMode() === 'team' ? R.teamPlayers(R.normalizeRules(settings.rules)) : Math.max(R.MIN_PLAYERS, Math.min(SOLO_MAX, settings.players)));   // 组队：人数跟着队形走
   /* 组队的设置（2026-11-18 用户）：队形（每队人数相等）+ 座位（同队坐一起 / 随机打乱）。队友共享情报、救队友、能对队友出牌都是组队自带，不进设置。
    * 队形用彩色小点表示几队几人（点的颜色就是桌上头像底色），不写「3v3」也看得懂 */
-  /* 2026-11-19 用户挑「丙」：先选几个人玩、再选怎么分。每队人数相等（「戊」：不做不均等，联机凑不齐就加机器猫），9 人以内一共这 6 种分法；
-   * 5、7 人没有等分法，按钮灰着点不了 */
+  /* 2026-11-19 用户挑「丙」：先选几个人玩、再选怎么分。每队人数相等（「戊」：不做不均等，联机凑不齐就加机器猫），9 人以内一共这 6 种分法。
+   * 2026-12-01 用户：单机开局单和另外三个玩法长一个样——上面还是 − 人数 +（只在分得匀的人数间跳：4 → 6 → 8 → 9，5、7 跳过），
+   * 下面那排头像按队色分组就是座位；同一人数有两种分法（6、8 人）时头像两边出折号，点或左右滑换分法。座位（坐一起 / 打乱）挪进规则页 */
   const TEAM_FORM_UI = ['2v2', '3v3', '4v4', '2v2v2', '2v2v2v2', '3v3v3'];
-  const TEAM_NS = [4, 5, 6, 7, 8, 9];
   const formsOf = (n) => TEAM_FORM_UI.filter((f) => R.teamPlayers({ teamForm: f }) === n);
+  const TEAM_NS = [4, 5, 6, 7, 8, 9];
+  const TEAM_NS_OK = TEAM_NS.filter((n) => formsOf(n).length);
   const nRowHtml = (cur, attrs) => TEAM_NS.map((n) => '<button type="button" data-tn="' + n + '" aria-pressed="' + (n === cur) + '"' + (formsOf(n).length ? attrs : ' class="is-none" disabled') + '>' + n + '</button>').join('');
   const TEAM_PIP = ['#2f5d8a', '#3f7a55', '#c7772e', '#c0648f'];
   const pipHtml = (form) => '<span class="zm-pips">' + R.TEAM_FORMS[form].map((k, t) => '<span>' + ('<i style="background:' + TEAM_PIP[t] + '"></i>').repeat(k) + '</span>').join('') + '</span>';
@@ -8356,25 +8362,27 @@
   function refreshSolo() {
     const n = soloN(), teamOn = curMode() === 'team';
     $('zmSoloNum').innerHTML = n + '<small>' + T('ui.solo.people', '人', { n }) + '</small>';
-    const tr = R.normalizeRules(settings.rules), tp = $('zmTeamPick');
-    tp.hidden = !teamOn;
-    els.cover.querySelector('.zm-solo-step').hidden = teamOn;
-    if (teamOn) {
-      tp.innerHTML = '<div class="zm-team-row"><small>' + T('ui.team.players', '几个人玩') + '</small><div class="zs-seg zm-team-ns" role="group" aria-label="' + T('ui.team.players', '几个人玩') + '">' + nRowHtml(n, '') + '</div></div>' +
-        '<div class="zm-team-row"><small>' + T('ui.team.split', '怎么分') + '</small><div class="zm-team-forms" role="group" aria-label="' + T('ui.team.split', '怎么分') + '">' + formsOf(n).map((f) => '<button type="button" data-form="' + f + '" aria-pressed="' + (tr.teamForm === f) + '" aria-label="' + f + '">' + pipHtml(f) + '</button>').join('') + '</div></div>' +
-        '<div class="zs-seg zm-team-seat" role="group" aria-label="' + T('ui.team.seats', '座位') + '">' + [['together', T('ui.team.together', '同队坐一起')], ['random', T('ui.team.shuffle', '随机打乱')]].map(([v, name]) => '<button type="button" data-seat="' + v + '" aria-pressed="' + (tr.teamSeat === v) + '">' + name + '</button>').join('') + '</div>';
-    }
+    const tr = R.normalizeRules(settings.rules);
+    const pick = els.cover.querySelector('.zm-solo-pick'), fnav = $('zmSoloForm').querySelectorAll('.zm-form-nav'), multi = teamOn && formsOf(n).length > 1;
+    pick.classList.toggle('is-team', teamOn);
+    $('zmSoloForm').classList.toggle('is-multi', multi);
+    fnav.forEach((b) => { b.hidden = !teamOn; });   // 组队时折号一直占着位置（只有一种分法就隐形），头像排的宽度不跟着人数变
     const [minus, plus] = els.cover.querySelectorAll('.zm-solo-step button');
-    minus.disabled = teamOn || n <= R.MIN_PLAYERS; plus.disabled = teamOn || n >= SOLO_MAX;
+    minus.disabled = n <= (teamOn ? TEAM_NS_OK[0] : R.MIN_PLAYERS); plus.disabled = n >= (teamOn ? TEAM_NS_OK[TEAM_NS_OK.length - 1] : SOLO_MAX);
     const faces = AV ? (AV.BOT_TIERS && AV.BOT_TIERS[settings.tier] ? AV.BOT_TIERS[settings.tier].faces : AV.ROBOT) : [];   // 预览选中那一档的头像
     const meFace = profile.avatar && AV && AV.byId[profile.avatar] ? AV.byId[profile.avatar].svg : '<span>' + T('ui.me', '我') + '</span>';
     // 组队：头像按队排、换成队色底（和桌上一样），我这队在最前面
     const tint = (svg, ti) => (teamOn ? svg.replace(/(<circle cx="32" cy="32" r="32" fill=")#[0-9a-fA-F]{3,8}/, '$1' + TEAM_BG[ti]) : svg);
     const form = teamOn ? R.TEAM_FORMS[tr.teamForm] : null, teamOfFace = (i) => { if (!form) return 0; let k = i; for (let t = 0; t < form.length; t++) { if (k < form[t]) return t; k -= form[t]; } return 0; };
-    $('zmSoloFaces').innerHTML = '<i class="is-me">' + tint(meFace, 0) + '</i>' + Array.from({ length: n - 1 }, (_, i) => '<i' + (teamOn && teamOfFace(i + 1) !== teamOfFace(i) ? ' class="is-gap"' : '') + '>' + (faces.length ? tint(faces[i % faces.length].svg, teamOfFace(i + 1)) : '') + '</i>').join('');
-    // 头像一排排不下就整体缩小（9 人时放不下 9 个 34px 的头像；2026-11-13 用户：别超出宽度）
-    const fw = $('zmSoloFaces').clientWidth || 260, lap = 7;
-    $('zmSoloFaces').style.setProperty('--fs', Math.min(34, Math.floor((fw + (n - 1) * lap) / n)) + 'px');
+    const faceHtml = (i) => (i === 0 ? '<i class="is-me">' + tint(meFace, 0) + '</i>' : '<i>' + (faces.length ? tint(faces[(i - 1) % faces.length].svg, teamOfFace(i)) : '') + '</i>');
+    let at = 0;
+    $('zmSoloFaces').innerHTML = form
+      ? form.map((k, t) => { const h = '<span class="zm-fteam" style="--tc:' + TEAM_PIP[t] + '">' + Array.from({ length: k }, (_, i) => faceHtml(at + i)).join('') + '</span>'; at += k; return h; }).join('')
+      : Array.from({ length: n }, (_, i) => faceHtml(i)).join('');
+    // 头像一排排不下就整体缩小（9 人时放不下 9 个 34px 的头像；2026-11-13 用户：别超出宽度）。组队：队与队之间多空一截，也算进去
+    // 2026-12-01 用户：组队不管几个人头像都一样大（按最挤的那种分法算），人少只是头像少，单子不跟着变高变矮
+    const fw = $('zmSoloFaces').clientWidth || 260, lap = 7, fit = (k, teams) => Math.floor((fw - (teams - 1) * (14 + lap) + (k - 1) * lap) / k);
+    $('zmSoloFaces').style.setProperty('--fs', Math.min(34, form ? Math.min.apply(null, TEAM_FORM_UI.map((f) => fit(R.teamPlayers({ teamForm: f }), R.TEAM_FORMS[f].length))) : fit(n, 1)) + 'px');
     $('zmSoloTier').innerHTML = AI.TIERS.map((t) => '<button type="button" data-tier="' + t + '" aria-pressed="' + (t === settings.tier) + '">' + AI.TIER_NAMES[t] + '</button>').join('');
     if (WAL) WAL.priceTag(els.cover.querySelector('[data-cover="start"]'), settings.tier, curMode(), n);   // 开始键上标这局门票（小鱼干）
     if (window.ZhamaoBeta && window.ZhamaoBeta.solo) window.ZhamaoBeta.solo({ tier: settings.tier, mode: curMode(), n, rules: R.normalizeRules(settings.rules) });   // 内测（zhamao-beta.js，只在开了内测的设备上有）：开局道具
@@ -8492,7 +8500,7 @@
   function soloRulePage(on, quiet) {
     const sec = sheets.solo, pg = $('zmSoloRulePg');
     if (!sec || !pg || (!on && pg.hidden)) return;
-    if (on) { pg.innerHTML = rulePageHtml(modeName(curMode()) + ' · ' + T('ui.rules.edit', '规则'), settings.rules, settings.turnSec, true); bindRulePage(pg, soloRuleIO(() => soloRulePage(false))); }
+    if (on) { pg.innerHTML = rulePageHtml(modeName(curMode()) + ' · ' + T('ui.rules.edit', '规则'), settings.rules, settings.turnSec, true, true); bindRulePage(pg, soloRuleIO(() => soloRulePage(false))); }
     sec.classList.toggle('is-rulepg', on);
     pg.hidden = !on;
     if (quiet) return;
@@ -11049,26 +11057,50 @@
     if (!b || b.disabled) return;
     if (b.matches('[data-rules-open]')) { soloRulePage(true); return; }
     if (b.dataset.n) {
-      settings.players = Math.max(R.MIN_PLAYERS, Math.min(SOLO_MAX, settings.players + +b.dataset.n));
+      if (curMode() === 'team') {   // 组队：只在分得匀的人数间跳（4 → 6 → 8 → 9），分法取那个人数的第一种（两队优先）
+        const k = TEAM_NS_OK.indexOf(soloN()) + +b.dataset.n;
+        if (k < 0 || k >= TEAM_NS_OK.length) return;
+        settings.rules = R.normalizeRules(Object.assign({}, settings.rules, { teamForm: formsOf(TEAM_NS_OK[k])[0] }));
+      } else settings.players = Math.max(R.MIN_PLAYERS, Math.min(SOLO_MAX, settings.players + +b.dataset.n));
       saveSettings(); refreshSolo();
       fx.pop($('zmSoloNum'), { scale: 1.12, dur: 220 });
-      const fs = $('zmSoloFaces').children, last = fs[fs.length - 1];
+      const fs = $('zmSoloFaces').querySelectorAll('i'), last = fs[fs.length - 1];
       if (+b.dataset.n > 0 && last) fx.pop(last, { scale: 1.3, dur: 260 });
       snd('tick');
     } else if (b.dataset.tier) {
       settings.tier = b.dataset.tier;
       saveSettings(); refreshSolo();
       snd('tap');
-    } else if (b.dataset.form || b.dataset.seat || b.dataset.tn) {   // 组队：人数 / 分法 / 座位（换人数时分法取这个人数的第一种：两队优先）
-      const tf = b.dataset.tn ? formsOf(+b.dataset.tn)[0] : b.dataset.form;
-      if (b.dataset.tn && R.teamPlayers(R.normalizeRules(settings.rules)) === +b.dataset.tn) return;
-      settings.rules = R.normalizeRules(Object.assign({}, settings.rules, tf ? { teamForm: tf } : { teamSeat: b.dataset.seat }));
-      if (b.dataset.tn) fx.pop($('zmSoloFaces'), { scale: 1.06, dur: 220 });
-      saveSettings(); refreshSolo();
-      if (b.dataset.form) fx.pop($('zmSoloFaces'), { scale: 1.06, dur: 220 });
-      snd('tick');
-    }
+    } else if (b.dataset.fstep) soloFormStep(+b.dataset.fstep);
   });
+  /* 组队换分法（6 人：3v3 ↔ 2v2v2；8 人：4v4 ↔ 2v2v2v2）：点头像两边的折号，或在头像排上左右滑。头像朝那个方向滑出去、新的一组滑进来 */
+  function soloFormStep(d) {
+    if (curMode() !== 'team') return;
+    const fs = formsOf(soloN()), cur = R.normalizeRules(settings.rules).teamForm;
+    if (fs.length < 2) return;
+    settings.rules = R.normalizeRules(Object.assign({}, settings.rules, { teamForm: fs[(fs.indexOf(cur) + d + fs.length) % fs.length] }));
+    saveSettings(); refreshSolo();
+    if (!fx.reduce()) $('zmSoloFaces').animate([{ transform: 'translateX(' + d * 26 + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    snd('tick');
+  }
+  (() => {
+    const row = $('zmSoloForm');
+    let x0 = null, y0 = 0;
+    row.addEventListener('pointerdown', (e) => {
+      if (!row.classList.contains('is-multi')) return;
+      e.stopPropagation();   // 不让设置单把这次按下当成「往下拖收起」
+      if (e.target.closest('button')) return;
+      x0 = e.clientX; y0 = e.clientY;
+    });
+    const up = (e) => {
+      if (x0 == null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.2) soloFormStep(dx < 0 ? 1 : -1);
+    };
+    row.addEventListener('pointerup', up);
+    row.addEventListener('pointercancel', () => { x0 = null; });
+  })();
   els.me.addEventListener('click', (e) => {
     if (!e.target.closest('.zm-av')) return;
     // 自由甩锅甩给自己（2026-11-26 用户：用来发育）：选人时 / 牌在往桌上飞时 / 选好牌还没按出牌时点自己的头像 = 甩给自己
