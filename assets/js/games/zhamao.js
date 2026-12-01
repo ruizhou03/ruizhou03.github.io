@@ -10692,7 +10692,7 @@
       '<div class="zm-lt-cards' + (ctrP ? ' has-ctr' : '') + '"><button type="button" class="zm-lt-modec" data-l="mode"' + (host ? '' : ' disabled') + ' aria-label="' + T('ui.set.mode', '玩法') + ' ' + esc(modeName(rules.mode)) + '"><span class="zr-chip"><i class="zr-mc" style="--bg:' + (mt.bg || '#f3e6cf') + '" aria-hidden="true">' + ART.face(mk) + '</i><small>' + esc(modeName(rules.mode)) + '</small></span></button><i class="sep"></i>' +
       '<button type="button" class="zm-lt-rules" data-rules-open aria-label="' + (host ? T('ui.rules.set', '设置规则') : T('ui.rules.title', '游戏规则')) + '">' + ruleChipsHtml(rules, ts, false).replace(/^<div class="zr-box is-ro">|<\/div>$/g, '') + (host ? '<i class="pen">' + LT_IC.pen + '</i>' : '') + '</button>' +
       // 记牌器（2026-12-01 用户）：有人带了，这一桌就都有——它成了这局的一条规则，摆进规则牌里（角上是出钱那位的小头像）
-      (ctrP ? '<span class="zm-lt-ctrc zr-chip' + (ctrNew || (lobbyEl.querySelector('.zm-lt-ctrc.is-coming') && document.querySelector('.zm-lt-ctrfly')) ? ' is-coming' : '') + '" role="img" aria-label="' + T('lobby.ctr', '记牌器') + '"><i class="zr-mc" style="--bg:#f3e6cf" aria-hidden="true">' + LT_IC.ctrCard + '</i><small>' + T('lobby.ctr', '记牌器') + '</small><span class="by">' + (ctrP.avatar && AV && AV.byId[ctrP.avatar] ? AV.byId[ctrP.avatar].svg : esc(ctrP.nick.slice(0, 1))) + '</span></span>' : '') + '</div>';
+      (ctrP ? '<span class="zm-lt-ctrc zr-chip' + (ctrNew || (lobbyEl.querySelector('.zm-lt-ctrc.is-coming') && document.querySelector('.zm-lt-ctrfly')) ? ' is-coming' : '') + '" role="img" aria-label="' + T('lobby.ctr', '记牌器') + '"><i class="zr-mc" style="--bg:#f3e6cf" aria-hidden="true">' + LT_IC.ctrCard + '</i><small>' + T('lobby.ctr', '记牌器') + '</small></span>' : '') + '</div>';
     lobbyEl.classList.add('is-tb');
     lobbyEl.classList.toggle('is-land', geo.land);
     lobbyEl.classList.toggle('is-sm', geo.small);
@@ -10724,21 +10724,25 @@
   function lobbyCtrFly(from) {
     const chip = lobbyEl.querySelector('.zm-lt-ctrc'), mc = chip && chip.querySelector('.zr-mc');
     if (!mc) return;
-    const t = mc.getBoundingClientRect(), g = lobbyGeo(), lr = lobbyEl.getBoundingClientRect();
+    const t = mc.getBoundingClientRect(), tw = mc.offsetWidth || t.width, g = lobbyGeo(), lr = lobbyEl.getBoundingClientRect();   // 那一格是歪着摆的：宽要量没转之前的，落点才对得上
     const cx = lr.left + (g.x0 + g.x1) / 2, cy = lr.top + (g.y0 + g.y1) / 2, big = 2.6;
     const f = document.createElement('i');
-    f.className = 'zr-mc zm-lt-ctrfly'; f.style.cssText = '--bg:#f3e6cf;left:' + (t.left + t.width / 2) + 'px;top:' + (t.top + t.height / 2) + 'px;width:' + t.width + 'px';
+    f.className = 'zr-mc zm-lt-ctrfly'; f.style.cssText = '--bg:#f3e6cf;left:' + (t.left + t.width / 2) + 'px;top:' + (t.top + t.height / 2) + 'px;width:' + tw + 'px';
     f.innerHTML = LT_IC.ctrCard;
     els.app.appendChild(f);
-    const at = (x, y, sc) => 'translate(-50%,-50%) translate(' + (x - t.left - t.width / 2).toFixed(1) + 'px,' + (y - t.top - t.height / 2).toFixed(1) + 'px) scale(' + sc + ')';
+    const at = (x, y, sc, rot) => 'translate(-50%,-50%) translate(' + (x - t.left - t.width / 2).toFixed(1) + 'px,' + (y - t.top - t.height / 2).toFixed(1) + 'px) scale(' + sc + ') rotate(' + (rot || 0) + 'deg)';
+    const GLOW = '0 0 0 1px #e9c86a, 0 0 14px rgba(240, 200, 90, 0.9), 0 6px 14px rgba(29, 27, 24, 0.25)', REST = '0 0 0 1px rgba(233, 200, 106, 0), 0 0 0 rgba(240, 200, 90, 0), 0 1px 3px rgba(29, 27, 24, 0.24)';
+    const tx = t.left + t.width / 2, ty = t.top + t.height / 2;
     snd('flip');
+    // 收尾（2026-12-01 用户：落回去最后一帧和实际位置像有出入）：落到那一格时就已经歪成那一格的角度、金光在路上收干净，到位后原样停一下再换成真的那张
     f.animate([
-      { transform: at(from.x, from.y, 1.6), opacity: 0.2, offset: 0 },
-      { transform: at(cx, cy, big), opacity: 1, offset: 0.3, easing: 'ease-out' },
-      { transform: at(cx, cy, big * 1.06), opacity: 1, offset: 0.48 },
-      { transform: at(cx, cy, big), opacity: 1, offset: 0.66, easing: 'cubic-bezier(.5,0,.3,1)' },
-      { transform: at(t.left + t.width / 2, t.top + t.height / 2, 1), opacity: 1, offset: 1 },
-    ], { duration: 1500, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished.catch(() => {}).then(() => { f.remove(); const c2 = lobbyEl.querySelector('.zm-lt-ctrc'); if (c2) c2.classList.remove('is-coming'); });
+      { transform: at(from.x, from.y, 1.6), opacity: 0.2, boxShadow: GLOW, offset: 0 },
+      { transform: at(cx, cy, big), opacity: 1, boxShadow: GLOW, offset: 0.28, easing: 'ease-out' },
+      { transform: at(cx, cy, big * 1.06), opacity: 1, boxShadow: GLOW, offset: 0.44 },
+      { transform: at(cx, cy, big), opacity: 1, boxShadow: GLOW, offset: 0.6, easing: 'cubic-bezier(.5,0,.3,1)' },
+      { transform: at(tx, ty, 1, 2.5), opacity: 1, boxShadow: REST, offset: 0.94 },
+      { transform: at(tx, ty, 1, 2.5), opacity: 1, boxShadow: REST, offset: 1 },
+    ], { duration: 1650, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => { const c2 = lobbyEl.querySelector('.zm-lt-ctrc'); if (c2) c2.classList.remove('is-coming'); requestAnimationFrame(() => f.remove()); });
   }
   /* 房间号 ⇄ 二维码：像翻一张牌——这一面先竖着转到看不见，换成另一面再转回来 */
   let lobbyFlipping = false;

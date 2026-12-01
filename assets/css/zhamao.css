@@ -2352,8 +2352,10 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 /* 桌子中间 */
 .zm-lt-mid { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .zm-lt-midin { display: flex; flex-direction: column; align-items: center; gap: 16px; pointer-events: auto; max-width: 100%; }
-.zm-lt-code { text-align: left; }
-.zm-lt-code small { display: block; font-size: 11px; color: var(--zm-ink-faint); letter-spacing: 0.2em; margin: 0 0 3px 2px; }
+.zm-lt-code { text-align: center; }
+.zm-lt-code small { display: block; font-size: 11px; color: var(--zm-ink-faint); letter-spacing: 0.2em; text-indent: 0.2em; margin: 0 0 4px; }
+.zm-lobby.is-tb.is-land .zm-lt-code { text-align: left; }
+.zm-lobby.is-tb.is-land .zm-lt-code small { text-indent: 0; margin: 0 0 3px 2px; }
 .zm-lt-code b { display: block; font: 700 58px/1 'ZM Num', 'ZM Serif', Georgia, serif; letter-spacing: 0.14em; text-indent: 0.14em; color: var(--zm-ink); }
 .zm-lt-inv { display: flex; gap: 12px; }
 .zm-lt-inv button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid var(--zm-ink); background: var(--zm-card); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -2436,9 +2438,9 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lt-ctrc .zr-mc { width: 34px; transform: rotate(2.500deg); }
 .zm-lt-ctrc .zr-mc > svg { width: 100%; }
 .zm-lt-ctrc small { font-size: 10.5px; letter-spacing: -0.02em; }
-.zm-lt-ctrc .by { position: absolute; right: -4px; top: 0; width: 17px; height: 17px; border-radius: 50%; overflow: hidden; background: var(--zm-wash); box-shadow: 0 0 0 1.5px var(--zm-card), 0 0 0 2.5px var(--zm-ink); display: grid; place-items: center; font-size: 9px; }
-.zm-lt-ctrc .by svg { width: 100%; height: 100%; display: block; }
-.zm-lt-ctrc.is-coming { visibility: hidden; }
+.zm-lt-ctrc small { transition: opacity 0.35s ease; }
+.zm-lt-ctrc.is-coming .zr-mc { visibility: hidden; }
+.zm-lt-ctrc.is-coming small { opacity: 0; }
 .zm-lt-ctrfly { position: fixed; z-index: 70; pointer-events: none; box-shadow: 0 0 0 1px #e9c86a, 0 0 14px rgba(240, 200, 90, 0.9), 0 6px 14px rgba(29, 27, 24, 0.25); }
 .zm-lt-ctrfly > svg { width: 100%; }
 .zm-lt-cards.has-ctr, .zm-lt-cards.has-ctr .zm-lt-rules .zr-chips { gap: 5px; }
