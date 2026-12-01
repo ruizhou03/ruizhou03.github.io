@@ -7200,15 +7200,8 @@
       markLesson('basic');
       guideReset();   // 刚学完核心：剩下的牌和玩法，实战里第一次碰到都讲一遍
       const msgs = tut && tut.finish ? tut.finish(won) : [];
-      showCoach(msgs, () => {
-        bgm('menu');
-        openDialog('<h2>' + T('tut.end.title', '教程完成') + '</h2><p>' + T('tut.end.body', '来一局真的吧：{n} 人，机器猫{tier}（菜单里的设置可以改）。', { n: settings.players, tier: AI.TIER_NAMES[settings.tier] }) + '</p>' +
-          '<div class="zm-actions"><button type="button" class="zm-btn" data-home>' + homeLabel() + '</button><button type="button" class="zm-btn zm-btn-primary" data-go data-focus>' + T('ui.startGame', '开始对局') + '</button></div>', (d) => {
-          tagNextPrice(d.querySelector('[data-go]'));
-          d.querySelector('[data-go]').addEventListener('click', () => { closeDialog(); payThenPlay(); });
-          d.querySelector('[data-home]').addEventListener('click', () => { closeDialog(); endTutorial(false); });
-        });
-      });
+      // 2026-11-30 用户：教程打完 / 跳过都回主页面，不替他开局（以前按上次的设置直接开，可能是角色模式，还扣门票）
+      showCoach(msgs, endTutorial);
       return;
     }
     try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ }
@@ -8156,10 +8149,9 @@
     const L = TUT.LESSONS || [], i = L.findIndex((x) => x.id === id), next = i >= 0 && i + 1 < L.length ? L[i + 1] : null;
     bgm('menu');
     openStage('<h2>' + T('tut.lesson.done', '本关完成') + '</h2>' + (next ? '<p class="zm-muted">' + T('tut.lesson.next', '下一关：{title}', { title: esc(next.title) }) + '</p>' : '<p class="zm-muted">' + T('tut.lesson.all', '全部学完啦') + '</p>') +
-      '<div class="zm-actions"><button type="button" class="zm-btn" data-list>' + homeLabel() + '</button>' + (next ? '<button type="button" class="zm-btn zm-btn-primary" data-next data-focus>' + T('tut.lesson.nextBtn', '下一关') + '</button>' : '<button type="button" class="zm-btn zm-btn-primary" data-play data-focus>' + T('ui.startGame', '开始对局') + '</button>') + '</div>', (d) => {
+      '<div class="zm-actions"><button type="button" class="zm-btn" data-list>' + homeLabel() + '</button>' + (next ? '<button type="button" class="zm-btn zm-btn-primary" data-next data-focus>' + T('tut.lesson.nextBtn', '下一关') + '</button>' : '') + '</div>', (d) => {
       d.querySelector('[data-list]').addEventListener('click', () => { closeDialog(); leaveLesson(); showCover(); });
       const nb = d.querySelector('[data-next]'); if (nb) nb.addEventListener('click', () => { closeDialog(); startTutorial(next.id); });
-      const pb = d.querySelector('[data-play]'); if (pb) { tagNextPrice(pb); pb.addEventListener('click', () => { closeDialog(); payThenPlay(); }); }
     });
   }
   function leaveLesson() { tut = null; els.skipTut.hidden = true; hideCoach(); coachQueue = null; resetTable(); game = null; }
@@ -8199,30 +8191,17 @@
       showCoach(ctl.intro, step);
     });
   }
-  /* 教程打完进真局（2026-11-24 用户：从教程进局看不出要花小鱼干）：按钮带门票，点了走和「开始」一样的交票（不够弹「小鱼干不够了」），取消就回主页面 */
-  function tagNextPrice(btn) { if (WAL && WAL.costTag && btn) WAL.costTag(btn, WAL.price(settings.tier, curMode(), soloN())); }
-  function payThenPlay() {
-    if (!WAL || !WAL.pay) { endTutorial(true); return; }
-    WAL.pay({ tier: settings.tier, mode: curMode(), n: soloN() }).then((ok) => endTutorial(!!ok));
-  }
-  function endTutorial(toGame) {
+  /* 教程打完 / 跳过：记下「学过了」，回主页面——玩法、人数、难度让他自己在开局单里挑，门票也在那儿才扣（2026-11-30 用户：不能强制开一局） */
+  function endTutorial() {
     try { localStorage.setItem(TUT_KEY, '1'); } catch (_) { /* 无痕 */ }
-    tut = null;
-    els.skipTut.hidden = true;
     hideCoach();
     coachQueue = null;
-    if (toGame) newGame(); else showCover();
+    resetTable(); game = null;
+    showCover();
   }
-  // 跳过教程：记下「学过了」，有存档就接着打，没有就开一局
   function skipTutorial() {
     if (tut && tut.mini) { leaveLesson(); showCover(); return; }   // 小段教程：退出回主页
-    try { localStorage.setItem(TUT_KEY, '1'); } catch (_) { /* 无痕 */ }
-    tut = null;
-    els.skipTut.hidden = true;
-    const d = loadSaved();
-    if (d) { resumeGame(d); return; }
-    if (!WAL || !WAL.pay) { newGame(); return; }
-    WAL.pay({ tier: settings.tier, mode: curMode(), n: soloN() }).then((ok) => { if (ok) newGame(); else { resetTable(); game = null; showCover(); } });   // 跳过教程直接开局也要交门票（2026-11-24）
+    endTutorial();
   }
   // 教程打到一半回主菜单：不记「学过了」
   function quitTutorial() { tut = null; els.skipTut.hidden = true; showCover(); }
@@ -8491,11 +8470,10 @@
 
   /* 第一次点「单机」：问不问走新手教程（2026-11-20 用户：原来那个纯文字框不好看，在三版里挑甲）——
    * 插画弹层：上面主页那只炸弹猫 + 挥着的逗猫棒，下面两张「牌」当按钮：直接开（爪印）/ 跟我学（翻开的书，发暖金光），不写说明句 */
-  function soloStart() {
-    let seen = false;
-    try { seen = !!localStorage.getItem(TUT_KEY); } catch (_) { seen = true; }
-    if (seen || !TUT) { newGame(); return; }
-    const skip = () => { try { localStorage.setItem(TUT_KEY, '1'); } catch (_) { /* */ } newGame(); };
+  const tutSeen = () => { try { return !TUT || !!localStorage.getItem(TUT_KEY); } catch (_) { return true; } };
+  function soloStart(go) {
+    if (tutSeen()) { (go || newGame)(); return; }
+    const skip = () => { try { localStorage.setItem(TUT_KEY, '1'); } catch (_) { /* */ } if (go) { closeDialog(); go(); } else newGame(); };
     const book = '<svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.tutorial + '</svg>';
     openDialog('<div class="zm-tutask-art">' + ART.hero() + '</div>' +
       '<div class="zm-tutask-cards">' +
@@ -10920,6 +10898,7 @@
       settings.players = Math.min(SOLO_MAX, settings.players);
       // 小鱼干（2026-11-22 用户）：先在主页面放完扣门票（门票飘到「开始」键上），放完才进牌桌——别让半截动画留在新页面里
       if (betaBlock()) return;   // 内测：门票 + 挑着的开局道具超过余额，不开局，道具格抖一下、买不起的闪红（2026-11-27 用户）
+      if (!tutSeen()) { soloStart(() => b.click()); return; }   // 第一次：先问学不学，挑了「直接开」才交门票（2026-11-30：以前先扣票再问）
       if (WAL && WAL.playTicket) {
         if (b.disabled) return;
         b.disabled = true;
