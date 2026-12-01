@@ -27,20 +27,21 @@ test('每款框：标准画布、不带动画', () => {
 test('戴到牌桌上的那份一定被裁进装饰带', () => {
   for (const id of Object.keys(F.SVG)) {
     const s = F.clipped(F.SVG[id]);
-    assert.match(s, /^<svg viewBox="0 0 64 64"><defs><clipPath id="zfClip"><circle cx="32" cy="32" r="33\.6"\/>/, id);
+    assert.match(s, /^<svg viewBox="0 0 64 64"><defs><clipPath id="zfClip"><circle cx="32" cy="32" r="33\.6"\/><rect x="0" y="-6" width="64" height="15"\/><rect x="24" y="58" width="16" height="12"\/><\/clipPath>/, id + '：头饰能探出去的地方不许放大');
     assert.match(s, /<g clip-path="url\(#zfClip\)">[\s\S]*<\/g><\/svg>$/, id);
   }
   assert.ok(F.BAND_MAX <= 33.6, '装饰带上限不许放宽：CSS 里 --fb 8px 是按 33.6 算的');
 });
 
-test('CSS：戴框的头像把状态圈让到框外面、叠在框上面', () => {
+test('CSS：戴框的头像把状态圈让到框外面', () => {
   const rs = rules(CSS);
   const has = (re, bodyRe) => rs.some((r) => re.test(r.sel) && bodyRe.test(r.body));
   assert.ok(has(/^\.zm-av\.has-frame$/, /--fb:\s*8px;\s*box-shadow:\s*none/), '.zm-av.has-frame 要设 --fb 并去掉自己的 box-shadow（优先级保持最低）');
   assert.ok(has(/^\.zm-av > \.zm-halo$/, /inset:\s*calc\(-1 \* var\(--fb\)\)[\s\S]*box-shadow:\s*inherit/), '.zm-halo 要用 box-shadow: inherit 把状态圈搬到框外');
   assert.ok(has(/\.zm-av\.has-frame > \.zm-halo/, /filter:\s*drop-shadow/), '状态圈要带纸色衬边');
-  // 框必须垫在最底下：谁也不许给它 z-index
-  for (const r of rs.concat(rules(BETA)).concat(rules(NETUI))) if (/\.zb-frame(?![\w-])/.test(r.sel) && !/::before/.test(r.sel)) assert.doesNotMatch(r.body, /z-index/, r.sel + '：头像框不许设 z-index（要垫在所有状态标记下面）');
+  // 框压在状态圈上面、小章下面（用户 2026-12-01）：z-index 只许是牌桌这条规则里的 1，别处不许再设
+  assert.ok(has(/^\.zm-av > \.zb-frame$/, /z-index:\s*1\b/), '.zm-av > .zb-frame 的 z-index 要是 1');
+  for (const r of rules(BETA).concat(rules(NETUI))) if (/\.zb-frame(?![\w-])/.test(r.sel)) assert.doesNotMatch(r.body, /z-index/, r.sel + '：头像框的层级只在 zhamao.css 里定');
 });
 
 test('头像上每一个套在外面的圈都跟着 --fb 往外让（新加的圈忘了让，这条会红）', () => {

@@ -3,11 +3,14 @@
  *   node scripts/zhamao-frame-check.js          # 要 Playwright（require('playwright')）
  * 做法：一张最小的页面（zhamao.css + zhamao-frames.js + 一个头像），每款框 × 每种状态各画两遍——
  * 「戴着框」和「同样位置但框是空的」。空框那张里状态圈占的每个像素，戴框那张里也得同样显眼（和没状态时比，颜色差不小于一半）。
- * 显眼的不到 MIN = 这款框把状态盖住 / 混掉了，退出码 1。另外自带两款故意画坏的框当自检：画得再过分，裁剪 + 分层也要保住 FLOOR。 */
+ * 显眼的不到 MIN = 这款框把状态盖住 / 混掉了，退出码 1。另外自带两款故意画坏的框当自检：画得再过分，靠裁剪也要保住 FLOOR。 */
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const MIN = 0.85, FLOOR = 0.6;   // 正式的框至少 85% 看得见；故意画坏的自检框靠裁剪 + 分层也得保住 60%
+const MIN = 0.85, FLOOR = 0.55;   // 正式的框至少 85% 看得见；故意画坏的自检框靠裁剪也得保住 55%
+/* 框在状态圈上面（用户 2026-12-01），头顶那一条是头饰的地盘：倒计时最后一小段、转到头顶的金弧会被头饰压住一部分。
+ * 所以「快到点」对正式的框照样要 85%（头顶正中别画满），对自检的坏框不设底；金弧一直在转，只量一个相位，放宽到 70%。 */
+const LIMIT = (bad, st) => (st === '联机金弧' ? (bad ? 0 : 0.7) : st === '快到点' ? (bad ? 0 : MIN) : bad ? FLOOR : MIN);
 const F = require('../assets/js/games/zhamao-frames.js');
 const BAD = {
   '（自检）红缺口弧+金圈': '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="none" stroke="#c9a96e" stroke-width="6.5"/><circle cx="32" cy="32" r="30" fill="none" stroke="#b4392c" stroke-width="3" stroke-dasharray="120 68.5" transform="rotate(-90 32 32)"/></svg>',
@@ -16,6 +19,7 @@ const BAD = {
 const STATES = {
   轮到: (seat) => seat.classList.add('is-turn'),
   倒计时: (seat, av) => { seat.classList.add('is-turn', 'is-timed'); av.querySelector('.zm-clock circle').style.cssText = 'opacity:1;animation:none;stroke-dashoffset:40'; },
+  快到点: (seat, av) => { seat.classList.add('is-turn', 'is-timed'); av.querySelector('.zm-clock circle').style.cssText = 'opacity:1;animation:none;stroke-dashoffset:85'; },
   准心金: (seat, av) => aim(av, '#c9a96e'), 准心红: (seat, av) => aim(av, '#b4392c'),
   被抽牌: (seat) => seat.classList.add('is-victim'), 可点选: (seat) => seat.classList.add('is-target'), 出牌: (seat) => seat.classList.add('is-acting'),
   联机金弧: (seat, av) => { const r = document.createElement('i'); r.className = 'zn-wait'; av.appendChild(r); },
@@ -58,7 +62,7 @@ function aim(av, col) { const m = document.createElement('i'); m.className = 'zm
       let w = 0, seen = 0;
       for (let i = 0; i < ref0.length; i += 4) { const d0 = diff(ref[st], ref0, i); if (d0 < 60) continue; w += d0; if (diff(img, rest, i) >= d0 * 0.5) seen += d0; }
       const v = w ? seen / w : 1;
-      const min = BAD[id] ? FLOOR : MIN;
+      const min = LIMIT(!!BAD[id], st);
       if (v < min) bad++;
       row.push(st + ' ' + Math.round(v * 100) + '%' + (v < min ? ' ✗' : ''));
     }

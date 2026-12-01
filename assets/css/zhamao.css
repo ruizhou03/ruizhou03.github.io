@@ -125,12 +125,14 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-av svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
 /* ── 头像装饰分层（2026-12-01 用户：戴了头像框，倒计时红环 / 准心看不出来；以后任何新框都不许盖住牌桌状态）──
  * 约定见 zhamao-frames.js 文件头。--fb = 装饰带宽：没戴框 0，戴了框 8px。套在头像外面的状态圈，位置一律写成「原来的 - var(--fb)」，
- * 戴框时自动让到框外面；写在 .zm-av 上的 box-shadow 状态圈由 .zm-halo（box-shadow: inherit）原样搬到框外面、叠在框上面。
- * 框垫在最底下，自带一圈纸色垫边把框和状态圈隔开；状态圈再描一道纸色细边，压在猫耳 / 铃铛这类头饰上也看得清。
+ * 戴框时自动让到框外面；写在 .zm-av 上的 box-shadow 状态圈由 .zm-halo（box-shadow: inherit）原样搬到框外面。
+ * 框在状态圈上面（用户 2026-12-01：装饰才是要凸显的，光圈压在装饰上不好看），所以猫耳 / 发夹 / 挂坠会压住一小段光圈——
+ * 靠 zhamao-frames.js 的裁剪把头饰限制在头顶一条 + 脚下一小块，光圈其余部分一定露在外面；框自带一圈纸色垫边把自己和状态圈隔开。
  * tests/zhamao-frames.test.js 会查：头像上新加的外圈（负 inset）有没有跟 --fb 走。 */
 .zm-av { --fb: 0px; }
 .zm-av.has-frame { --fb: 8px; box-shadow: none; }   /* 优先级故意低：各种状态规则照常盖过它，圈由 .zm-halo 接走 */
 .zm-av > .zb-frame::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--zm-ink), 0 0 0 var(--fb) var(--zm-paper); }
+.zm-av > .zb-frame { z-index: 1; }   /* 压在状态圈（z-index 不设）上面，仍在角色章 / 小章 / 手牌数下面 */
 .zm-av > .zb-frame > svg { position: relative; }   /* 画压在垫边上面 */
 .zm-av > .zm-halo { position: absolute; inset: calc(-1 * var(--fb)); border-radius: 50%; box-shadow: inherit; pointer-events: none; }
 .zm-av.has-frame > .zm-halo, .zm-av.has-frame > .zm-clock, .zm-av.has-frame > .zm-aim, .zm-av.has-frame > .zn-wait, .zm-av.has-frame > .zm-pm-ring { filter: drop-shadow(0 0 0.8px var(--zm-paper)) drop-shadow(0 0 0.8px var(--zm-paper)) drop-shadow(0 0 0.8px var(--zm-paper)); }

@@ -4,11 +4,12 @@
  *
  * ── 约定（改这里 / 加新框之前先看）──
  *   1. 框只占头像外面一圈「装饰带」：半径 26.2–33.6（viewBox 64，头像圆边 ≈ 26.2）。BAND_MAX 就是这个上限。
- *   2. 牌桌状态（轮到谁的红圈、倒计时红环、准心、被抽牌的金光、联机金弧……）一律画在装饰带「外面」、叠在框「上面」，
- *      并带一圈纸色衬边——所以不管框画成什么颜色、什么花样，状态都压不住。实现在 zhamao.css「头像装饰分层」那一段：
+ *   2. 牌桌状态（轮到谁的红圈、倒计时红环、准心、被抽牌的金光、联机金弧……）一律画在装饰带「外面」，并带一圈纸色衬边。
+ *      框在状态圈「上面」（用户 2026-12-01：装饰才是要凸显的），但框被裁在装饰带里，所以盖不到外面那一圈。实现在 zhamao.css「头像装饰分层」那一段：
  *      .zm-av.has-frame 把 --fb（装饰带宽）设成 8px，所有状态圈的位置都按 --fb 往外让；
  *      .zm-halo 用 box-shadow: inherit 把写在 .zm-av 上的各种状态圈原样搬到框外面（新加的状态圈自动跟着走，不用登记）。
- *   3. 头饰可以探出装饰带，但只在头顶一条（猫耳 / 发夹）和脚下一小块（挂坠）；别处探出去的会被 mount() 裁掉，而且头饰永远在状态圈下面。
+ *   3. 头饰可以探出装饰带、压住一小段状态圈，但只在头顶一条（猫耳 / 发夹）和脚下一小块（挂坠）；别处探出去的会被 mount() 裁掉。
+ *      头顶正中（12 点到 1 点）尽量留空：倒计时最后剩的那一小段就在那里。
  *   4. 框不许动（不写动画、不带 <animate>）：会动的一圈容易被看成倒计时 / 联机金弧。也别用印泥红 / 金画「缺一段的弧」。
  *   tests/zhamao-frames.test.js 查 CSS 那边的 2、裁剪和 4（不用浏览器，CI 里跑）；
  *   加了新框再跑一次 node scripts/zhamao-frame-check.js（要 Playwright）：把每款框 × 每种状态真画出来，量状态圈还剩多少看得见。
@@ -48,10 +49,10 @@
       '<circle cx="32" cy="32" r="29.8" fill="none" stroke="#2b2723" stroke-width="3.2"/><g stroke="#2b2723" stroke-width="1" stroke-linecap="round"><path d="M-1.5 36l6-1M-1 41l5.6-.2M65.5 36l-6-1M65 41l-5.6-.2"/></g></svg>',
   };
 
-  /* 给一个头像（.zm-av）戴上 / 摘掉框。框垫在最底下（第一个子节点），紧跟一个 .zm-halo 接住状态圈；之后加进来的状态标记都在它们上面 */
+  /* 给一个头像（.zm-av）戴上 / 摘掉框。框和接状态圈的 .zm-halo 放在最前面两个子节点；谁在上面由 zhamao.css 定（框 z-index 1，状态圈不设） */
   /* 戴到牌桌头像上的那份，硬裁一刀：装饰带以内随便画；带外只留头顶一条（猫耳 / 发夹）和脚下一小块（挂坠），别处画了也显示不出来。
    * 所以哪怕以后画出一圈又大又实的光晕，也铺不到状态圈那一带去 */
-  const CLIP = '<defs><clipPath id="zfClip"><circle cx="32" cy="32" r="' + BAND_MAX + '"/><rect x="0" y="-6" width="64" height="22"/><rect x="24" y="58" width="16" height="12"/></clipPath></defs>';
+  const CLIP = '<defs><clipPath id="zfClip"><circle cx="32" cy="32" r="' + BAND_MAX + '"/><rect x="0" y="-6" width="64" height="15"/><rect x="24" y="58" width="16" height="12"/></clipPath></defs>';
   const clipped = (svg) => svg.replace(/^<svg([^>]*)>([\s\S]*)<\/svg>$/, (_, a, inner) => '<svg' + a + '>' + CLIP + '<g clip-path="url(#zfClip)">' + inner + '</g></svg>');
   function mount(av, id) {
     if (!av) return;
