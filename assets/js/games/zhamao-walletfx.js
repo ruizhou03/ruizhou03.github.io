@@ -73,10 +73,22 @@
   const center = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   const fmt = (x) => Math.round(Math.abs(x)).toLocaleString('en-US');
 
+  /* 小鱼干进出的声音（2026-12-01 用户）：余额数字一滚就响——往上 = 得（≥2000 用大的那声），往下 = 花；结算输掉的那笔调用处传 snd:'fishloss'，snd:false 不出声。
+   * 同一笔常常两处数字一起滚（档案大数字 + 顶栏胶囊、商店 + 左上角）：同方向 0.3 秒内只响一次。音效开关由 ZhamaoAudio 自己管 */
+  let chAt = 0, chDir = 0;
+  function chime(from, to, snd, delay) {
+    const d = to - from, A = root.ZhamaoAudio;
+    if (snd === false || !d || !A || !A.sfx) return;
+    const dir = d > 0 ? 1 : -1, t = Date.now();
+    if (dir === chDir && t - chAt < 300) return;
+    chAt = t; chDir = dir;
+    try { A.sfx(typeof snd === 'string' ? snd : d > 0 ? (d >= 2000 ? 'fishbig' : 'fishup') : 'fishpay', delay || 0); } catch (_) { /* 没声音不碍事 */ }
+  }
   /* 数字滚动：el 从 from 滚到 to（加绿、减红，放完回原色） */
   function roll(el, from, to, dur, opts) {
     if (!el) return Promise.resolve();
     const fmtFn = (opts && opts.fmt) || fmt;
+    chime(from, to, opts && opts.snd, opts && opts.delay);
     if (reduce()) { el.textContent = fmtFn(to); return Promise.resolve(); }
     const cls = to >= from ? 'zmwfx-up' : 'zmwfx-down';
     // 同一个数字上新滚的接管旧的（2026-11-23 录屏：救济进账和扣门票两段同时滚一个数，来回打架）

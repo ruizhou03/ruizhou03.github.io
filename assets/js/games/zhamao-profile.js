@@ -104,8 +104,58 @@
 .zmp-led b{font:700 14px ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:3.5em}
 .zmp-led b.up{color:#3f7a52}.zmp-led b.dn{color:#b4392c}
 .zmp-empty{color:#6a6358;font:14px ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;text-align:center;padding:12px 0}
-.zmp-wait{width:56px;height:8px;margin:40px auto;border-radius:4px;background:linear-gradient(90deg,#ebe5d8,#d9cfbd,#ebe5d8);background-size:200% 100%;animation:zmpWait 1s linear infinite}
-@keyframes zmpWait{to{background-position:-200% 0}}
+/* 加载态（2026-12-01 用户：登录后档案还在拉，要看得出是在努力加载、不是卡死）：不写字——
+ * 顶上一根红线、毛线团滚着走（和加载页同一套）；下面按真档案的排法摆一份「空架子」，头像名字先用本机的，其余灰条一格格扫光。
+ * 慢了（5 秒）：毛线团放慢，线下冒信号图标 + 圆形重试键；断了：线断、毛线团掉下来，重试键变红 */
+.zmp-yl{position:relative;height:22px;margin:0 4px 8px}
+.zmp-yl .rail{position:absolute;left:0;right:0;top:10px;height:2px;border-radius:2px;background:rgba(29,27,24,.1)}
+.zmp-yl .line{position:absolute;left:0;top:10px;height:2px;border-radius:2px;background:#b4392c;width:0;animation:zmpYl 9s cubic-bezier(.1,.7,.2,1) forwards}
+.zmp-yl .ball{position:absolute;top:0;left:0;width:22px;height:22px;margin-left:-11px;animation:zmpYb 9s cubic-bezier(.1,.7,.2,1) forwards}
+.zmp-yl .ball svg{width:22px;height:22px;display:block;animation:zmpRoll 1.4s linear infinite}
+@keyframes zmpYl{to{width:90%}}
+@keyframes zmpYb{to{left:90%}}
+@keyframes zmpRoll{to{transform:rotate(360deg)}}
+.zmp-yl .tail{display:none;position:absolute;top:9px;width:22px;height:20px}
+.zmp-sk.is-slow .zmp-yl .ball svg{animation-duration:4.5s}
+.zmp-sk.is-bad .zmp-yl .line{animation:none;width:calc(var(--at,60%) - 10px)}
+.zmp-sk.is-bad .zmp-yl .tail{display:block;left:calc(var(--at,60%) - 10px)}
+.zmp-sk.is-bad .zmp-yl .ball{animation:zmpDrop .45s cubic-bezier(.5,0,.8,.6) forwards;left:calc(var(--at,60%) + 16px)}
+.zmp-sk.is-bad .zmp-yl .ball svg{animation:none;transform:rotate(40deg)}
+@keyframes zmpDrop{from{top:0}60%{top:18px}80%{top:13px}to{top:16px}}
+.zmp-skrow{display:flex;align-items:center;justify-content:center;gap:12px;height:0;overflow:hidden;opacity:0;color:#2f4a6d;transition:height .3s,opacity .3s,margin .3s}
+.zmp-sk.is-slow .zmp-skrow,.zmp-sk.is-bad .zmp-skrow{height:46px;opacity:1;margin:2px 0 12px}
+.zmp-skrow>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zmp-skrow .off{display:none}
+.zmp-sk.is-bad .zmp-skrow{color:#b4392c}
+.zmp-sk.is-bad .zmp-skrow .weak{display:none}.zmp-sk.is-bad .zmp-skrow .off{display:block}
+.zmp-sk.is-slow .zmp-skrow .weak path{animation:zmpSig 1.8s ease-in-out infinite}
+.zmp-sk.is-slow .zmp-skrow .weak path:nth-child(2){animation-delay:.2s}.zmp-sk.is-slow .zmp-skrow .weak path:nth-child(1){animation-delay:.4s}
+@keyframes zmpSig{0%,100%{opacity:.25}50%{opacity:1}}
+.zmp-retry{width:44px;height:44px;flex:none;padding:0;border-radius:50%;border:1.5px solid #1d1b18;background:#fffdf8;color:#1d1b18;box-shadow:0 2px 0 #1d1b18;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.zmp-retry svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.zmp-retry:active{transform:translateY(2px);box-shadow:none}
+.zmp-sk.is-bad .zmp-retry{background:#b4392c;color:#fffdf8;box-shadow:0 2px 0 #1d1b18,0 0 0 5px rgba(180,57,44,.14)}
+.zmp-skb{display:block;border-radius:6px;background:linear-gradient(100deg,#ebe5d8 30%,#f8f4ea 50%,#ebe5d8 70%);background-size:300% 100%;animation:zmpSkb 1.5s linear infinite}
+@keyframes zmpSkb{from{background-position:100% 0}to{background-position:0 0}}
+.zmp-sk .zmp-av,.zmp-sk .zmp-nick{cursor:default}
+.zmp-sk .zmp-bal .n{gap:8px}
+.zmp-sk .zmp-ring svg circle{animation:zmpSkp 1.5s ease-in-out infinite}
+.zmp-sk .zmp-ring b{color:#a69c8a}
+.zmp-sk .zmp-ring:nth-child(2) circle{animation-delay:.12s}.zmp-sk .zmp-ring:nth-child(3) circle{animation-delay:.24s}.zmp-sk .zmp-ring:nth-child(4) circle{animation-delay:.36s}
+.zmp-sk .zmp-day{animation:zmpSkp 1.5s ease-in-out infinite;animation-delay:calc(var(--i)*.09s)}
+.zmp-sk .zmp-day .zmp-skb{animation:none;background:#e2dacb}
+.zmp-sk .zmp-h{color:#a69c8a}
+.zmp-skweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.zmp-sk .zmp-wall span{display:flex;flex-direction:column;align-items:center;gap:6px;animation:zmpSkp 1.5s ease-in-out infinite;animation-delay:calc(var(--i)*.08s)}
+.zmp-skm{display:block;width:min(68px,100%);aspect-ratio:1;border-radius:50%;background:#ebe5d8;box-shadow:inset 0 0 0 5px #f3eee3,inset 0 0 0 6.5px #e2dacb}
+.zmp-sk .zmp-wall .zmp-skb{animation:none;background:#ebe5d8}
+@keyframes zmpSkp{0%,60%,100%{opacity:1}30%{opacity:.45}}
+.zmp-sk.is-bad .zmp-skb,.zmp-sk.is-bad .zmp-day,.zmp-sk.is-bad .zmp-wall span,.zmp-sk.is-bad .zmp-ring svg circle{animation:none}
+.zmp-sk.is-bad .zmp-card{opacity:.55;transition:opacity .4s}
+.zmp-in.is-fresh .zmp-card,.zmp-in.is-fresh>details{animation:zmpIn .28s ease-out both}
+.zmp-in.is-fresh>:nth-child(2){animation-delay:.05s}.zmp-in.is-fresh>:nth-child(3),.zmp-in.is-fresh .zmp-grid .zmp-card{animation-delay:.1s}
+@keyframes zmpIn{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.zmp-skb,.zmp-sk .zmp-day,.zmp-sk .zmp-wall span,.zmp-sk .zmp-ring svg circle,.zmp-yl .ball svg,.zmp-in.is-fresh .zmp-card{animation:none}}
 .zmp-act{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:2px;margin-top:8px}
 .zmp-act i{position:relative;aspect-ratio:1;border-radius:3px;background:#ebe5d8}
 .zmp-act i.ck{background:#1d1b18}
@@ -450,6 +500,7 @@
       if (fwb) { claimFw(fwb); return; }
       const ck = e.target.closest('[data-ck]');
       if (ck) { checkinNow(ck); return; }
+      if (e.target.closest('[data-retry]')) { wait(); load(true); return; }
       if (e.target.closest('[data-login]')) { login(); return; }
       if (e.target.closest('[data-edit]')) { editMe(); return; }
       if (e.target.closest('[data-go]')) close();
@@ -464,7 +515,7 @@
       if (!isOpen()) return;
       if (!changed) { load(true); return; }
       last = null; raw = null; led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };
-      body.innerHTML = '<div class="zmp-wait"></div>';
+      wait();
       Promise.resolve(W().synced ? W().synced() : null).then(() => { if (isOpen()) load(true); });
     });
   }
@@ -484,13 +535,46 @@
   let wired = false;
   function wire() { if (wired || !W() || !W().onChange) return; wired = true; W().onChange(() => { if (raw) last = view(raw); setTimeout(snapBal, 0); }); }   // 钱包变了：手里这份跟着对上（不重画；没有动画在放时大数字当场对上，比如服务器说这笔别处领过了）
   const shake = (elx) => { if (elx && elx.animate) elx.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 320 }); };
+  const YARN = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10.5" fill="#b4392c"/><path d="M-8.5 -5q8 -5 16 2M-10 1q10 -6 19.5 3M-7.5 7q8 -4 14 -1M-3 -10q-5 9 1 20M4 -9.8q-4 9 3 18" stroke="#f3c9bf" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/></svg>';
+  function skHtml() {
+    const me = myFace(), FISH = W() && W().FISH ? W().FISH : '';
+    const bar = (w, h) => '<i class="zmp-skb" style="width:' + w + ';height:' + h + 'px"></i>';
+    const rings = '<div class="zmp-rings">' + MODES.map(([, name]) => '<div class="zmp-ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="30" fill="none" stroke="#ebe5d8" stroke-width="10"/></svg><b>' + name + '</b></div>').join('') + '</div>';
+    let week = ''; for (let i = 0; i < 7; i++) week += '<span class="zmp-day" style="--i:' + i + '">' + FISH + bar('60%', 9) + '</span>';
+    let act = ''; for (let i = 0; i < 28; i++) act += '<i></i>';
+    let wall = ''; for (let i = 0; i < 8; i++) wall += '<span style="--i:' + i + '"><i class="zmp-skm"></i>' + bar('2.6em', 11) + '</span>';
+    return '<div class="zmp-in zmp-sk" aria-busy="true" aria-label="正在加载">' +
+      '<div class="zmp-yl"><span class="rail"></span><span class="line"></span><svg class="tail" viewBox="0 0 22 20" aria-hidden="true"><path d="M0 2q6 -1 8 5t9 8" stroke="#b4392c" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span class="ball">' + YARN + '</span></div>' +
+      '<div class="zmp-skrow"><svg class="weak" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M6 12.9a9 9 0 0 1 12 0"/><path d="M9.3 16.4a4.2 4.2 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r="1.1" fill="currentColor" stroke="none"/></svg>' +
+        '<svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.2a14 14 0 0 1 5-3.2M11 4.6a14 14 0 0 1 10.5 4.6M6 12.9a9 9 0 0 1 4-2.1M15 11.2a9 9 0 0 1 3 1.7M9.3 16.4a4.2 4.2 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r="1.1" fill="currentColor" stroke="none"/><path d="M4 3.5l16 17"/></svg>' +
+        '<button type="button" class="zmp-retry" data-retry aria-label="重试"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.6v4.2h-4.2"/></svg></button></div>' +
+      '<div class="zmp-card zmp-hero3"><div class="zmp-id"><span class="zmp-av">' + me.face + '</span><div class="info"><span class="zmp-nick"><span>' + esc(me.nick) + '</span></span>' +
+        '<div class="zmp-bal"><span class="n">' + FISH + bar('4.2em', 30) + '</span></div></div></div>' + rings + '</div>' +
+      '<div class="zmp-card zmp-medals"><div class="zmp-h">勋章</div><div class="zmp-wall">' + wall + '</div></div>' +
+      '<div class="zmp-grid"><div class="zmp-card wide"><div class="zmp-h">签到</div><div class="zmp-skweek">' + week + '</div><div class="zmp-act">' + act + '</div></div></div></div>';
+  }
+  let skT = 0;
+  function wait() {
+    clearTimeout(skT);
+    body.innerHTML = skHtml();
+    skT = setTimeout(() => { const k = body.querySelector('.zmp-sk'); if (k && !k.classList.contains('is-bad')) k.classList.add('is-slow'); }, 5000);
+  }
+  function waitBad() {
+    clearTimeout(skT);
+    let k = body.querySelector('.zmp-sk');
+    if (!k) { body.innerHTML = skHtml(); k = body.querySelector('.zmp-sk'); }
+    const yl = k.querySelector('.zmp-yl'), ball = k.querySelector('.ball');
+    const at = yl && ball && yl.clientWidth ? Math.max(12, Math.min(88, (ball.offsetLeft / yl.clientWidth) * 100)) : 60;   // 线就断在毛线团滚到的地方
+    k.style.setProperty('--at', at.toFixed(1) + '%');
+    k.classList.remove('is-slow'); k.classList.add('is-bad');
+  }
   function load(force) {
     if (!W()) return;
     W().profile(force).then((p) => {
       if (body.querySelector('[data-busy]')) return;   // 正在签到 / 领首胜的动画：那边放完会自己再拉
       if (last && JSON.stringify(p) === lastKey) return;   // 和摆着的（后台预取的那份）一样：不重摆，流水不跳
       render(p);
-    }).catch((e) => { if (e && e.message === 'who_changed') return; if (!last) body.innerHTML = '<div class="zmp-in zmp-card zmp-empty">连不上服务器，稍后再试</div>'; });
+    }).catch((e) => { if (e && e.message === 'who_changed') return; if (!last) waitBad(); });
   }
   function render(p) { raw = p; lastKey = JSON.stringify(p); paint(); }
   function paint() {
@@ -498,7 +582,10 @@
       const p = last = view(raw);
       const keep = led.all.length > (p.ledger || []).length && led.all[0] && p.ledger && p.ledger[0] && led.all[0].at === p.ledger[0].at;   // 翻过页、又没有新流水：留着翻到的
       if (!keep) led = Object.assign({}, led, { all: (p.ledger || []).slice(), more: !!p.ledgerMore });
+      const fresh = !!body.querySelector('.zmp-sk');   // 从空架子换成真档案：卡片轻轻浮上来
+      clearTimeout(skT);
       body.innerHTML = html(p);
+      if (fresh) body.firstChild.classList.add('is-fresh');
       requestAnimationFrame(syncMini);
       const dt = body.querySelector('details.zmp-card'); if (dt) dt.addEventListener('toggle', () => { led.open = dt.open; });
       // 打开档案就算看过了：拿到的徽章不再让左上角亮小黄点
@@ -607,7 +694,7 @@
     last = null; raw = null;
     led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };
     const cached = W() && W().profileCached ? W().profileCached() : null;   // 先摆上次存的，服务器回来再换（2026-11-23 用户：等两秒太久）
-    if (cached) render(cached); else body.innerHTML = '<div class="zmp-wait"></div>';
+    if (cached) render(cached); else wait();
     el.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-on')));
     load();

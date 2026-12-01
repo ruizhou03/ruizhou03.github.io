@@ -90,6 +90,8 @@
     osc.connect(f1); osc.connect(f2); f1.connect(g); f2.connect(g2); g2.connect(g); g.connect(dest);
     osc.start(t); osc.stop(t + dur + 0.05);
   }
+  /* 水里冒泡的一声「啵」：正弦，音高飞快往上滑 */
+  const plip = (a, d, t, f, g) => tone(a, d, t, { f, to: f * 1.9, glide: 0.06, gain: g, dur: 0.09, attack: 0.004 });
   const card = (a, d, t, g) => nz(a, d, t, { freq: 2600, to: 1200, q: 0.9, gain: g || 0.35, dur: 0.07 });
 
   const SFX = {
@@ -147,6 +149,13 @@
     },
     win: (a, t, d) => { [523, 659, 784, 1046].forEach((f, i) => tone(a, d, t + i * 0.11, { f, gain: 0.12, dur: 0.35, type: 'triangle' })); },
     lose: (a, t, d) => { [440, 392, 349, 262].forEach((f, i) => tone(a, d, t + i * 0.16, { f, gain: 0.11, dur: 0.4, type: 'triangle' })); },
+    // ── 小鱼干进出（2026-12-01 用户：领签到 / 任务奖励要有声音，扣的时候也要；得和扣听得出不同、不刺耳）──
+    // 都由数字滚动那一下带出来（zhamao-walletfx.js roll）：得 = 水里「啵啵」两声往上冒 + 一声清亮的叮；大额多一串上行；
+    // 花（门票 / 商店）= 一声往下的「啵」+ 木头似的轻轻一「咚」，不带情绪；输（结算扣）= 两个往下走的软音，比 lose 短、轻
+    fishup: (a, t, d) => { plip(a, d, t, 620, 0.09); plip(a, d, t + 0.085, 830, 0.09); tone(a, d, t + 0.17, { f: 1319, gain: 0.075, dur: 0.42 }); tone(a, d, t + 0.17, { f: 1976, gain: 0.03, dur: 0.3 }); },
+    fishbig: (a, t, d) => { [560, 700, 880].forEach((f, i) => plip(a, d, t + i * 0.075, f, 0.09)); [1046, 1319, 1568, 2093].forEach((f, i) => tone(a, d, t + 0.24 + i * 0.08, { f, gain: 0.07, dur: 0.5 - i * 0.04 })); tone(a, d, t + 0.5, { f: 3136, gain: 0.018, dur: 0.5 }); },
+    fishpay: (a, t, d) => { tone(a, d, t, { f: 880, to: 440, glide: 0.07, gain: 0.08, dur: 0.1 }); tone(a, d, t + 0.09, { f: 233, to: 165, gain: 0.16, dur: 0.16, type: 'triangle' }); nz(a, d, t + 0.09, { type: 'lowpass', freq: 700, to: 220, q: 0.7, gain: 0.1, dur: 0.07 }); },
+    fishloss: (a, t, d) => { tone(a, d, t, { f: 659, gain: 0.08, dur: 0.24, type: 'triangle' }); tone(a, d, t + 0.15, { f: 494, gain: 0.08, dur: 0.36, type: 'triangle' }); tone(a, d, t + 0.15, { f: 247, gain: 0.05, dur: 0.3 }); },
   };
 
   function sfx(name, delay) {
