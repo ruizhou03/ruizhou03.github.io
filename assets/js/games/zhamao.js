@@ -7406,12 +7406,13 @@
       : '<div class="zr-box is-ro">' + chips + '</div>';
   }
   // 规则页（单机：开局单里滑过去；联机：房间页弹出来）。edit = 能改；不能改的控件灰着
-  function rulePageHtml(title, rules, ts, edit, solo) {   // solo：单机开局单里的规则页（组队多一行座位；联机的座位在房间页上）
+  function rulePageHtml(title, rules, ts, edit, solo, dlg) {   // dlg：联机房间里它是单独弹出来的一张（不是谁的下一级），左上角是「关闭」叉、不是返回箭头（2026-12-01 用户）
+    // solo：单机开局单里的规则页（组队多一行座位；联机的座位在房间页上）
     const r = R.normalizeRules(rules), t = ruleTs(ts), dis = edit ? '' : ' disabled';
     const seg = (key, opts, val) => '<div class="zs-seg" data-rseg="' + key + '" role="group">' + opts.map(([v, tx]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (String(v) === String(val)) + '"' + dis + '>' + tx + '</button>').join('') + '</div>';
     const sw = (key, on) => '<button type="button" class="zs-switch" data-rsw="' + key + '" role="switch" aria-checked="' + !!on + '"' + dis + '><i></i></button>';
     const row = (k, name, ctl, dep) => '<div class="zs-row zr-row"' + (dep ? ' data-rdep="' + dep + '"' + (r[dep] ? '' : ' hidden') : '') + '>' + ruleFace(k, r, t) + '<div class="zs-txt"><b>' + name + '</b></div>' + ctl + '</div>';
-    return '<div class="zr-head"><button type="button" class="zr-back" data-rules-back aria-label="' + T('ui.back', '返回') + '"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24.5 6.5 13 20l11.5 13.5"/></svg></button><b>' + esc(title) + '</b>' +
+    return '<div class="zr-head"><button type="button" class="zr-back" data-rules-back aria-label="' + (dlg ? T('ui.close', '关闭') : T('ui.back', '返回')) + '"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="' + (dlg ? 'M9.5 9.500l21 21M30.500 9.500l-21 21' : 'M24.5 6.5 13 20l11.5 13.5') + '"/></svg></button><b>' + esc(title) + '</b>' +
       (edit ? '<button type="button" class="zr-reset" data-rules-reset' + (rulesDefault(r, t, solo) ? ' disabled' : '') + '>' + T('ui.rules.reset', '恢复默认') + '</button>' : '<span class="zr-host">' + T('lobby.hostRules', '规则由房主定') + '</span>') + '</div>' +
       '<section class="zs-card zr-card">' +
       row('timer', T('ui.set.timer', '出牌限时'), seg('turnSec', TURN_OPTS, t)) +
@@ -7435,7 +7436,7 @@
         o.set({ turnSec: RULE_DEF.turnSec });
         o.set({ rules: Object.assign({ deckSize: RULE_DEF.deckSize, swap: RULE_DEF.swap, swapDefuse: RULE_DEF.swapDefuse, insertSeen: RULE_DEF.insertSeen }, o.solo ? { teamSeat: 'together' } : null) });
         const cur = o.get();
-        root.innerHTML = rulePageHtml(o.title(), cur.rules, cur.ts, true, o.solo);
+        root.innerHTML = rulePageHtml(o.title(), cur.rules, cur.ts, true, o.solo, o.dlg);
         snd('tap');
         return;
       }
@@ -10848,7 +10849,7 @@
     const host = isHost(), cfg = online.st.config || {};
     const cur = { rules: R.normalizeRules(cfg.rules), ts: ruleTs(cfg.turnSec) };
     const title = () => modeName(cur.rules.mode) + ' · ' + T('ui.rules.edit', '规则');
-    openDialog('<div class="zr-dlg" data-rules-root>' + rulePageHtml(title(), cur.rules, cur.ts, host) + '</div>', (d) => {
+    openDialog('<div class="zr-dlg" data-rules-root>' + rulePageHtml(title(), cur.rules, cur.ts, host, false, true) + '</div>', (d) => {
       d.classList.add('zs', 'zs-b', 'is-rulepg');
       bindRulePage(d.querySelector('[data-rules-root]'), {
         get: () => cur,
@@ -10858,6 +10859,7 @@
           if (p.rules) { cur.rules = R.normalizeRules(Object.assign({}, cur.rules, p.rules)); onlineAct('config', { config: { rules: p.rules } }); }
         },
         back: closeDialog,
+        dlg: true,
         title,
       });
     });
@@ -11341,7 +11343,7 @@
     if (els.dialog.querySelector(MUST_ACT)) { const b = els.dialog.querySelector('.zm-btn-primary'); if (b) shake(b); return; }
     // 结算页（2026-11-22 用户：点了别处整页就关掉、回到刚打完的牌桌，也没有后续提示）：只认那几个键，点别处原地不动、「再来一局 / 下一局」晃一下
     if (!els.dialog.classList.contains('is-pause') && els.dialog.querySelector('[data-again], [data-next], [data-leave]')) { const b = els.dialog.querySelector('.zm-btn-primary') || els.dialog.querySelector('[data-leave]'); if (b) shake(b); return; }
-    if (els.dialog.querySelector('[data-ok]') || els.dialog.querySelector('.zm-rank')) { const cb = closeDialog(); if (cb) cb(); }
+    if (els.dialog.querySelector('[data-ok]') || els.dialog.querySelector('.zm-rank') || els.dialog.querySelector('[data-rules-root], [data-lmode]')) {   /* 联机房间的规则 / 玩法弹窗：点外面就是关 */ const cb = closeDialog(); if (cb) cb(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !sheetMask.hidden) { if (!$('zmSoloRulePg').hidden) soloRulePage(false); else closeSheet(); return; }
