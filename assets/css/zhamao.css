@@ -2474,6 +2474,7 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 /* 联机对局里房间号常驻：跟在左上角标题后面 */
 .zm-roomno { margin-left: 8px; font: 700 12px/1 'ZM Num', Georgia, serif; letter-spacing: 0.12em; color: var(--zm-ink-faint); align-self: center; padding-top: 0.2em; }
 .zm-roomno[hidden] { display: none; }
+.zm-roomno i { font: 400 11px/1 'ZM Serif', serif; font-style: normal; letter-spacing: 0.1em; margin-right: 4px; vertical-align: 0.05em; }
 
 /* 开局衔接：房间页先留着，全员打勾 → 记牌器落位 → 桌心倒数 → 进牌桌 */
 .zm-lobby.is-tb.is-starting { pointer-events: none; }
