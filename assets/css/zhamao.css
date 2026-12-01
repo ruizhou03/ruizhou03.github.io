@@ -2352,8 +2352,8 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 /* 桌子中间 */
 .zm-lt-mid { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .zm-lt-midin { display: flex; flex-direction: column; align-items: center; gap: 16px; pointer-events: auto; max-width: 100%; }
-.zm-lt-code { text-align: center; }
-.zm-lt-code small { display: block; font-size: 11.5px; color: var(--zm-ink-mute); letter-spacing: 0.3em; text-indent: 0.3em; margin-bottom: 2px; }
+.zm-lt-code { text-align: left; }
+.zm-lt-code small { display: block; font-size: 11px; color: var(--zm-ink-faint); letter-spacing: 0.2em; margin: 0 0 3px 2px; }
 .zm-lt-code b { display: block; font: 700 58px/1 'ZM Num', 'ZM Serif', Georgia, serif; letter-spacing: 0.14em; text-indent: 0.14em; color: var(--zm-ink); }
 .zm-lt-inv { display: flex; gap: 12px; }
 .zm-lt-inv button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid var(--zm-ink); background: var(--zm-card); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -2368,8 +2368,6 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lt-modec .zr-mc { width: 34px; transform: rotate(-3deg); }
 .zm-lt-modec .zr-mc > svg { width: 100%; }
 .zm-lt-modec .zr-chip small { font-size: 10.5px; font-weight: 700; color: var(--zm-ink); }
-.zm-lobby.is-tb .zm-lseat .zm-lt-ctr { position: absolute; left: calc(50% - 27px); top: -5px; z-index: 2; width: 18px; height: 18px; border-radius: 5px; background: var(--zm-card); border: 1.5px solid var(--zm-seal); display: grid; place-items: center; box-shadow: 0 0 0 1.5px var(--zm-paper); transform: rotate(-6deg); }
-.zm-lobby.is-tb .zm-lseat .zm-lt-ctr svg { width: 12px; height: 12px; fill: none; stroke: var(--zm-seal); stroke-width: 2.4; stroke-linecap: round; }
 .zm-lobby.is-tb .zm-lseat:disabled { cursor: default; }
 .zm-lt-rules { position: relative; display: block; padding: 6px 4px 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .zm-lt-rules .zr-chips { gap: 8px; justify-content: center; }
@@ -2382,21 +2380,18 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lt-rules .zr-chip small { font-size: 10.5px; letter-spacing: -0.02em; }
 .zm-lt-rules .pen { position: absolute; right: -9px; top: -5px; width: 19px; height: 19px; border-radius: 50%; background: var(--zm-ink); display: grid; place-items: center; }
 .zm-lt-rules .pen svg { width: 10px; height: 10px; fill: none; stroke: #fbf6ec; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.zm-lt-note { margin: -6px 0 0; font-size: 11.5px; color: var(--zm-ink-mute); }
 .zm-lobby.is-tb.is-sm .zm-lt-midin { gap: 9px; }
 .zm-lobby.is-tb.is-sm .zm-lt-code b { font-size: 44px; }
-.zm-lobby.is-tb.is-sm .zm-lt-code small { display: none; }
 .zm-lobby.is-tb.is-sm .zm-lt-inv button { width: 34px; height: 34px; }
 .zm-lobby.is-tb.is-sm :is(.zm-lt-rules, .zm-lt-modec) .zr-mc { width: 28px; }
 .zm-lobby.is-tb.is-sm .zm-lt-cards .zr-chip { width: 30px; }
 .zm-lobby.is-tb.is-sm .zm-lt-cards .zr-chip small { font-size: 9.5px; }
 .zm-lobby.is-tb.is-sm .zm-lt-cards, .zm-lobby.is-tb.is-sm .zm-lt-rules .zr-chips { gap: 4px; }
 .zm-lobby.is-tb.is-sm .zm-lt-flip { gap: 8px; }
-/* 底下：离开（小圆键）/ 准备 */
-.zm-lobby.is-tb .zm-lobby-actions { position: absolute; right: 12px; margin: 0; display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
-.zm-lt-leave { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--zm-ink); background: var(--zm-card); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.zm-lt-leave svg { width: 20px; height: 20px; fill: none; stroke: var(--zm-ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transform: scaleX(-1); }
-.zm-lobby.is-tb .zm-lobby-actions .zm-ready { min-width: 0; flex: 0 1 11em; }
+/* 底下：离开 / 准备——和对局里摸牌 / 出牌同样大小、同样位置的两颗键（2026-12-01 用户：写死，不随字变） */
+.zm-lobby.is-tb .zm-lobby-actions { position: absolute; right: 13px; margin: 0; display: flex; justify-content: center; align-items: center; gap: 12px; }
+.zm-lobby.is-tb .zm-lobby-actions .zm-btn { flex: none; width: 84px; min-width: 0; height: 40px; padding: 0 4px; font-size: 14px; white-space: nowrap; }
+.zm-lobby.is-tb .zm-lobby-actions .zm-ready .zm-ready-t { display: inline-flex; align-items: center; gap: 2px; }
 /* 开局道具 = 我的手牌：点一下抬起来就是带上 */
 .zm-lobby.is-tb .zm-lobby-inner > .zb-items { position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 122px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; display: flex; align-items: flex-end; justify-content: center; }
 .zm-lobby.is-tb .zb-items .zb-ih { display: none; }
@@ -2418,16 +2413,15 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 /* 横屏：桌子中间摆成一行，底下一行里道具居中、按钮靠右 */
 .zm-lobby.is-tb.is-land .zm-lt-top { left: 14px; }
 .zm-lobby.is-tb.is-land .zm-lt-midin { flex-direction: row; align-items: center; gap: 24px; }
-.zm-lobby.is-tb.is-land .zm-lt-flip { flex-direction: row; gap: 18px; }
-.zm-lobby.is-tb.is-land .zm-lt-code small { display: none; }
-.zm-lobby.is-tb.is-land .zm-lt-code b { font-size: 42px; }
-.zm-lobby.is-tb.is-land .zm-lt-inv { flex-direction: column; gap: 8px; }
+.zm-lobby.is-tb.is-land .zm-lt-flip { gap: 8px; }
+.zm-lobby.is-tb.is-land .zm-lt-code b { font-size: 40px; }
+.zm-lobby.is-tb.is-land .zm-lt-inv button { width: 32px; height: 32px; }
+.zm-lobby.is-tb.is-land .zm-lt-inv svg { width: 16px; height: 16px; }
 .zm-lobby.is-tb.is-land .zm-lt-qr { flex-direction: row; gap: 14px; }
 .zm-lobby.is-tb.is-land .zm-lt-qr .zm-lobby-qr { padding: 6px; }
 .zm-lobby.is-tb.is-land .zm-lt-qr .zm-lobby-qr :is(canvas, svg, img) { width: 108px; height: 108px; }
-.zm-lobby.is-tb.is-land .zm-lt-note { position: absolute; left: 0; right: 0; bottom: -4px; margin: 0; text-align: center; }
-.zm-lobby.is-tb.is-land .zm-lobby-actions { top: auto !important; left: auto !important; bottom: calc(env(safe-area-inset-bottom) + 16px); right: 16px; flex-direction: column-reverse; align-items: flex-end; }
-.zm-lobby.is-tb.is-land .zm-lobby-actions .zm-ready { flex: none; min-width: 7.5em; }
+.zm-lobby.is-tb.is-land .zm-lobby-actions { top: auto !important; left: auto !important; bottom: calc(env(safe-area-inset-bottom) + 14px); right: 13px; flex-direction: column-reverse; gap: 8px; }
+.zm-lobby.is-tb.is-land .zm-lobby-actions .zm-btn { width: 88px; height: 42px; }
 .zm-lobby.is-tb.is-land .zm-lobby-inner > .zb-items { height: 104px; }
 .zm-lobby.is-tb.is-land .zb-items .zb-it2 { width: 64px; height: 88px; }
 .zm-lobby.is-tb.is-land .zb-items .zb-it2[aria-pressed="true"] { translate: 0 -8px; }
@@ -2437,3 +2431,29 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lobby.is-tb.is-land :is(.zm-lt-rules, .zm-lt-modec) .zr-mc { width: 36px; }
 .zm-lobby.is-tb.is-land .zm-lt-cards .zr-chip { width: 40px; }
 .zm-lobby.is-tb.is-land .zm-lt-cards, .zm-lobby.is-tb.is-land .zm-lt-rules .zr-chips { gap: 8px; }
+.zm-lt-cards .sep { align-self: stretch; width: 1px; margin: 8px 1px 18px; background: rgba(29, 27, 24, 0.14); }
+.zm-lt-ctrc { position: relative; padding-top: 6px; }
+.zm-lt-ctrc .zr-mc { width: 34px; transform: rotate(2.500deg); }
+.zm-lt-ctrc .zr-mc > svg { width: 100%; }
+.zm-lt-ctrc small { font-size: 10.5px; letter-spacing: -0.02em; }
+.zm-lt-ctrc .by { position: absolute; right: -4px; top: 0; width: 17px; height: 17px; border-radius: 50%; overflow: hidden; background: var(--zm-wash); box-shadow: 0 0 0 1.5px var(--zm-card), 0 0 0 2.5px var(--zm-ink); display: grid; place-items: center; font-size: 9px; }
+.zm-lt-ctrc .by svg { width: 100%; height: 100%; display: block; }
+.zm-lt-ctrc.is-coming { visibility: hidden; }
+.zm-lt-ctrfly { position: fixed; z-index: 70; pointer-events: none; box-shadow: 0 0 0 1px #e9c86a, 0 0 14px rgba(240, 200, 90, 0.9), 0 6px 14px rgba(29, 27, 24, 0.25); }
+.zm-lt-ctrfly > svg { width: 100%; }
+.zm-lt-cards.has-ctr, .zm-lt-cards.has-ctr .zm-lt-rules .zr-chips { gap: 5px; }
+.zm-lt-cards.has-ctr .zr-chip { width: 33px; }
+.zm-lt-cards.has-ctr .zr-mc { width: 31px; }
+.zm-lt-cards.has-ctr .zr-chip small { font-size: 9.5px; }
+.zm-lobby.is-tb.is-land .zm-lt-cards.has-ctr .zr-chip { width: 40px; }
+.zm-lobby.is-tb.is-land .zm-lt-cards.has-ctr .zr-mc { width: 36px; }
+.zm-lobby.is-tb.is-land .zm-lt-cards.has-ctr .zr-chip small { font-size: 10.5px; }
+.zm-lobby.is-tb.is-land .zm-lt-cards.has-ctr, .zm-lobby.is-tb.is-land .zm-lt-cards.has-ctr .zm-lt-rules .zr-chips { gap: 8px; }
+/* 别人带了记牌器：它已经是桌上的规则牌了，我手里那张收起来 */
+.zm-lobby.is-tb .zb-items .zb-it2.is-by { display: none; }
+.zm-lt-eye { display: inline-flex; align-items: center; gap: 3px; height: 36px; padding: 0 2px; color: var(--zm-ink-mute); font: 700 12px/1 'ZM Num', Georgia, serif; }
+.zm-lt-eye svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.zm-lobby.is-tb .zm-lobby-tools { align-items: center; }
+/* 联机对局里房间号常驻：跟在左上角标题后面 */
+.zm-roomno { margin-left: 8px; font: 700 12px/1 'ZM Num', Georgia, serif; letter-spacing: 0.12em; color: var(--zm-ink-faint); align-self: center; padding-top: 0.2em; }
+.zm-roomno[hidden] { display: none; }
