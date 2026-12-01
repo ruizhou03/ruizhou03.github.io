@@ -2319,6 +2319,8 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
  * 底下是离开 / 准备，开局道具（.zb-items）摆成我的手牌 */
 .zm-lt-probe { position: absolute; left: 0; top: env(safe-area-inset-top); height: env(safe-area-inset-bottom); width: 0; visibility: hidden; pointer-events: none; }
 .zm-lobby.is-tb { display: block; padding: 0; overflow: hidden; }
+/* 2026-12-01 事故：上面这条和 .zm-lobby[hidden] 一样重、又写在后面，盖掉了「藏起来」——开局后等待层一直挡着牌局。藏必须压过一切 */
+.zm-lobby[hidden], .zm-lobby.is-tb[hidden] { display: none !important; }
 .zm-lobby.is-tb .zm-lt-top { position: absolute; left: 11px; top: calc(env(safe-area-inset-top) + 5px); height: 46px; display: flex; align-items: center; z-index: 2; }
 .zm-lobby.is-tb .zm-lobby-inner { position: absolute; inset: 0; width: auto; display: block; }
 .zm-lt-rim { position: absolute; overflow: visible; pointer-events: none; }
