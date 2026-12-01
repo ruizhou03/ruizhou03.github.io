@@ -799,6 +799,7 @@
     function chipsFor(ctx) {
       const team = ctx.mode === 'team';
       const icon = (k) => (ART() && ART().icon ? ART().icon(k) : '');
+      if (team && !ctx.online) return [];   // 2026-12-01 用户：单机组队不要开局道具（只有记牌器一件、占一整格太单薄）
       const chips = [['counter', CTR_IC]];
       if (!team) chips.push(['x2', X2_IC]);
       if (ctx.online) return chips;   // 联机只开记牌器、加倍
@@ -881,7 +882,10 @@
       if (!pick) return;
       let row = pick.querySelector('.zb-items');
       if (!row) { row = document.createElement('div'); row.className = 'zb-items zr-box is-ro'; pick.appendChild(row); row.addEventListener('click', onChip); }
-      const html = boxHtml(chipsFor(ctx), d.pick, 'data-zbp', ctx);
+      const chips = chipsFor(ctx);
+      row.hidden = !chips.length;   // 这个玩法没有开局道具（单机组队）：整格收起
+      if (!chips.length) return;
+      const html = boxHtml(chips, d.pick, 'data-zbp', ctx);
       setBox(row, html);
     }
     /* 道具格重画：横滑的那一行记住滑到哪（点选一件会整格重画，别弹回开头）；两头渐隐跟着滑动走 */
@@ -976,7 +980,7 @@
       const keys = {};
       const buy = (k) => { if (!can(k)) return false; keys[k] = takeBuy(k); return true; };
       if (counterDayOn()) zb.counter = true;
-      else if (d.pick.counter && buy('counter')) zb.counter = true;
+      else if (o.mode !== 'team' && d.pick.counter && buy('counter')) zb.counter = true;   // 单机组队不卖记牌器（当天已满额免费的照旧带着）
       if (o.mode !== 'team') {
         if (d.pick.x2 && buy('x2')) zb.x2 = true;
         if (o.mode === 'roles' && d.pick.role && s.roles && buy('role')) { s.roles[0] = d.pick.role; zb.role = d.pick.role; }

@@ -168,13 +168,17 @@ body_class: zm-fullscreen
         <i class="zm-setsheet-grab" aria-hidden="true"></i>
         <button type="button" class="zm-setsheet-x" data-cover="sheet-close" aria-label="收起" data-i18n-aria="ui.collapse"></button>
         <div class="zm-solo-pick">
-          <div class="zm-team-pick" id="zmTeamPick" hidden></div>
           <div class="zm-solo-step">
             <button type="button" data-n="-1" aria-label="少一个人" data-i18n-aria="ui.solo.fewer">−</button>
             <span class="zm-solo-num" id="zmSoloNum" aria-live="polite"></span>
             <button type="button" data-n="1" aria-label="多一个人" data-i18n-aria="ui.solo.more">+</button>
           </div>
-          <div class="zm-solo-faces" id="zmSoloFaces" aria-hidden="true"></div>
+          <!-- 组队：这排头像就是座位，按队色分组；同一人数有两种分法时两边出折号，点或左右滑换分法（2026-12-01 用户：别用两行硬按钮） -->
+          <div class="zm-solo-form" id="zmSoloForm">
+            <button type="button" class="zm-form-nav" data-fstep="-1" aria-label="换一种分法" data-i18n-aria="ui.team.prevForm" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.8 2.2 4 6l3.8 3.8"/></svg></button>
+            <div class="zm-solo-faces" id="zmSoloFaces" aria-hidden="true"></div>
+            <button type="button" class="zm-form-nav" data-fstep="1" aria-label="换一种分法" data-i18n-aria="ui.team.nextForm" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2.2 8 6l-3.8 3.8"/></svg></button>
+          </div>
           <div class="zs-seg zm-solo-tier" id="zmSoloTier" role="group" aria-label="机器猫难度" data-i18n-aria="ui.solo.tier"></div>
           <div class="zm-solo-rules" id="zmSoloRules"></div>
         </div>
