@@ -8184,7 +8184,7 @@
     const code = online && online.st && game && game.online ? String(online.st.code || '') : '';
     if (!code) { if (n) n.hidden = true; return; }
     if (!n) { n = document.createElement('span'); n.className = 'zm-roomno'; const t = tl.querySelector('.zm-title'); tl.insertBefore(n, t ? t.nextSibling : null); }
-    n.hidden = false; if (n.textContent !== code) n.textContent = code;
+    n.hidden = false; if (n.dataset.c !== code) { n.dataset.c = code; n.innerHTML = '<i>' + T('lobby.room', '房间') + '</i>' + esc(code); }   // 光一个数字看不出是什么（2026-12-01 用户）：前面带「房间」两个小字
   }
   function resetTable() {
     { const n0 = els.table.querySelector('.zm-roomno'); if (n0) n0.hidden = true; }
