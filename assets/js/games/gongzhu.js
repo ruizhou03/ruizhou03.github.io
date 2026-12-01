@@ -47,15 +47,16 @@
   let hostPv = null;
   /* 桌沿金线 + 大厅名帖（画法全在 gongzhu-rim-pv.js）：2026-11-24 用户定 = f（三家在上、小圆角金线穿过四家头像、正菱形出牌区）+ 名帖大厅，不带参数就是这一套。
    * 还能拿 ?gzrim=<a|b|c|d|e|f><1|2> 看别的版本对比；?gzrim=0 = 改版前的牌桌（没有金线）
-   * ?gzrim=g（2026-11-30 预览，待用户定）= 敞开的桌面：不画金线、座位照改版前（三家在上），大厅仍是名帖；
-   *   别家手牌数收成头像右上角一个数字角标（不再排一排牌背），亮着的牌挂在头像左边，「上家 / 对家 / 下家」签不写 */
-  const OPEN_TABLE = new URLSearchParams(location.search).get('gzrim') === 'g';
+   * 2026-11-30 用户改定 = g：回到金线之前的原版牌桌（不画金线，座位、吃牌区排法一概照旧），只改两处——
+   *   别家手牌数从一排牌背收成头像右上角一个数字角标（打完最后一张角标就撤掉）；「上家 / 对家 / 下家」签不写。大厅仍是名帖。
+   *   不带参数就是这一套；?gzrim=f = 上一版（金线穿头像），?gzrim=0 = 连大厅也是改版前 */
   const GZRIM = (() => {
     const q = new URLSearchParams(location.search).get('gzrim');
     if (q === '0') return null;
     const m = /^([abcdefg])([12])?$/.exec(q || '');
-    return m ? { rim: m[1], lobby: m[2] || '1' } : { rim: 'f', lobby: '2' };
+    return m ? { rim: m[1], lobby: m[2] || '1' } : { rim: 'g', lobby: '2' };
   })();
+  const OPEN_TABLE = !!GZRIM && GZRIM.rim === 'g';
   let rimPv = null;
   /* 房间首页（画法全在 gongzhu-room-pv.js）：2026-11-24 用户定 = b 整页请帖（邀请链接进来，封面下半截换成请帖），「联机」单子房号框换名帖，不带参数就是这一套。
    * ?gzroom=a = 邀请弹窗版对比；?gzroom=0 = 改版前（普通加入弹窗） */
@@ -686,11 +687,11 @@
     els.seats.forEach((el, s) => {
       el.innerHTML =
         '<div class="gz-who"><span class="gz-avatar"><span class="gz-av-face" data-v="' + esc(AVATARS[s]) + '">' + faceHtml(AVATARS[s]) + '</span>' + CLOCK_SVG +
-        (OPEN_TABLE && s > 0 ? '<span class="gz-count gz-num" aria-hidden="true"></span>' + HOLD_HTML : '') + '</span>' +
+        (OPEN_TABLE && s > 0 ? '<span class="gz-count gz-num" aria-hidden="true"></span>' : '') + '</span>' +
         '<span class="gz-name-line"><span class="gz-name">' + esc(NAMES[s]) + '</span><span class="gz-total gz-num"></span>' +
         (s > 0 && !online && soloBots() ? '<span class="gz-tag is-dir">' + SOLO_DIRS[s] + '</span>' : '') +
         (s === 0 && !online && soloBots() && MENU_PV.me === 'me-a' ? '<span class="gz-tag is-dir is-me">我</span>' : '') + '</span></div>' +
-        (s === 0 || OPEN_TABLE ? '' : HOLD_HTML) +
+        (s === 0 ? '' : HOLD_HTML) +
         '<div class="gz-caps"></div>';
       el.setAttribute('aria-label', NAMES[s]);
     });
