@@ -66,7 +66,8 @@
     const s = game.state, r = (x) => (x >= 0 ? real(game, x) : -1);
     const body = Object.assign({}, h, { id: h.id + 'f' + h.fb.length, acts: h.acts.slice(), fb: h.fb.slice(), res: { open: true, winner: -1, winnerTeam: -1, outOrder: s.outOrder.map(r) } });
     delete body.t0;
-    try { fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); } catch (_) { /* 离线 */ }
+    // 回一个「发没发出去」（2026-12-01：反馈页的发送键要知道；服务器有回音就算发出去了，连不上 = false）
+    try { return fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).then((r) => r.status < 500, () => false); } catch (_) { return Promise.resolve(false); }
   }
   // 接着打上一局：存档里带着这局的日志就接着记（t0 按存档那一刻往后接，中间离开的时间不算）
   function restore(game, saved) {

@@ -107,6 +107,7 @@
 /* 加载态（2026-12-01 用户：登录后档案还在拉，要看得出是在努力加载、不是卡死）：不写字——
  * 顶上一根红线、毛线团滚着走（和加载页同一套）；下面按真档案的排法摆一份「空架子」，头像名字先用本机的，其余灰条一格格扫光。
  * 慢了（5 秒）：毛线团放慢，线下冒信号图标 + 圆形重试键；断了：线断、毛线团掉下来，重试键变红 */
+.zmp-yarn{margin:-6px 4px 0}
 .zmp-yl{position:relative;height:22px;margin:0 4px 8px}
 .zmp-yl .rail{position:absolute;left:0;right:0;top:10px;height:2px;border-radius:2px;background:rgba(29,27,24,.1)}
 /* 毛线不是笔直的（2026-12-01 用户）：带一点点很小的起伏 */
@@ -548,25 +549,39 @@
     let act = ''; for (let i = 0; i < 28; i++) act += '<i></i>';
     let wall = ''; for (let i = 0; i < 8; i++) wall += '<span style="--i:' + i + '"><i class="zmp-skm"></i>' + bar('2.6em', 11) + '</span>';
     return '<div class="zmp-in zmp-sk" aria-busy="true" aria-label="正在加载">' +
-      '<div class="zmp-yl"><span class="rail"></span><span class="line"></span><svg class="tail" viewBox="0 0 22 20" aria-hidden="true"><path d="M0 2q6 -1 8 5t9 8" stroke="#b4392c" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span class="ball">' + YARN + '</span></div>' +
+      (NUI() ? '<div class="zmp-yarn" data-yarn></div>' : '<div class="zmp-yl"><span class="rail"></span><span class="line"></span><svg class="tail" viewBox="0 0 22 20" aria-hidden="true"><path d="M0 2q6 -1 8 5t9 8" stroke="#b4392c" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span class="ball">' + YARN + '</span></div>' +
       '<div class="zmp-skrow"><svg class="weak" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M6 12.9a9 9 0 0 1 12 0"/><path d="M9.3 16.4a4.2 4.2 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r="1.1" fill="currentColor" stroke="none"/></svg>' +
         '<svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.2a14 14 0 0 1 5-3.2M11 4.6a14 14 0 0 1 10.5 4.6M6 12.9a9 9 0 0 1 4-2.1M15 11.2a9 9 0 0 1 3 1.7M9.3 16.4a4.2 4.2 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r="1.1" fill="currentColor" stroke="none"/><path d="M4 3.5l16 17"/></svg>' +
-        '<button type="button" class="zmp-retry" data-retry aria-label="重试"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.6v4.2h-4.2"/></svg></button></div>' +
+        '<button type="button" class="zmp-retry" data-retry aria-label="重试"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.6v4.2h-4.2"/></svg></button></div>') +
       '<div class="zmp-card zmp-hero3"><div class="zmp-id"><span class="zmp-av">' + me.face + '</span><div class="info"><span class="zmp-nick"><span>' + esc(me.nick) + '</span></span>' +
         '<div class="zmp-bal"><span class="n">' + FISH + bar('4.2em', 30) + '</span></div></div></div>' + rings + '</div>' +
       '<div class="zmp-card zmp-medals"><div class="zmp-h">勋章</div><div class="zmp-wall">' + wall + '</div></div>' +
       '<div class="zmp-grid"><div class="zmp-card wide"><div class="zmp-h">签到</div><div class="zmp-skweek">' + week + '</div><div class="zmp-act">' + act + '</div></div></div></div>';
   }
-  let skT = 0;
+  /* 2026-12-01 用户定稿：毛线和毛线团做成一体（断了 = 整根线松下来、带着团一起垂下去），重试图标重画——和加载页同一个零件（zhamao-netui.js）。
+   * 那个文件没到时退回上面老的那套 */
+  const NUI = () => root.ZhamaoNetUI || null;
+  let skT = 0, skY = null, skCrawl = 0;
+  function skMount() {
+    clearInterval(skCrawl); skY = null;
+    const host = body.querySelector('[data-yarn]');
+    if (!host || !NUI()) return;
+    skY = NUI().yarn(host, { p: 0, onRetry: () => { wait(); load(true); } });
+    let p = 0;
+    skCrawl = setInterval(() => { if (!host.isConnected) { clearInterval(skCrawl); return; } p += (0.9 - p) * 0.04; skY.set(p); }, 250);
+  }
   function wait() {
     clearTimeout(skT);
     body.innerHTML = skHtml();
+    skMount();
+    if (skY) { skT = setTimeout(() => { if (skY && skY.el.isConnected) skY.slow(); }, 5000); return; }
     skT = setTimeout(() => { const k = body.querySelector('.zmp-sk'); if (k && !k.classList.contains('is-bad')) k.classList.add('is-slow'); }, 5000);
   }
   function waitBad() {
     clearTimeout(skT);
     let k = body.querySelector('.zmp-sk');
-    if (!k) { body.innerHTML = skHtml(); k = body.querySelector('.zmp-sk'); }
+    if (!k) { body.innerHTML = skHtml(); k = body.querySelector('.zmp-sk'); skMount(); }
+    if (skY && skY.el.isConnected) { clearInterval(skCrawl); skY.bad(); return; }
     const yl = k.querySelector('.zmp-yl'), ball = k.querySelector('.ball');
     const at = yl && ball && yl.clientWidth ? ((ball.offsetLeft + 11) / yl.clientWidth) * 100 : 60;   // 线就断在毛线团滚到的地方
     k.style.setProperty('--at', at.toFixed(1) + '%');
@@ -690,7 +705,40 @@
       .catch(() => { delete ck.dataset.busy; if (raw) paint(); load(true); });
   }
   function login() {
+    watchLogin();
     if (root.SiteAuth && root.SiteAuth.openLogin) root.SiteAuth.openLogin();
+  }
+  /* 登录没成功（2026-12-01 用户）：登录框是全站共用的那张，关掉以后游戏这边补一张小咪卡片——
+   * · 登录框里报过错、关掉时还没登上：机器猫 +「没登上」+「再试」
+   * · 在微信这类 App 自带的浏览器里（Google 的通行密钥验证在里面过不了），开了一阵子、关掉时还没登上：「换个浏览器打开」+「复制链接」 */
+  let loginWatched = false;
+  function watchLogin() {
+    if (loginWatched || !root.MutationObserver) return;
+    const ov = document.getElementById('sa-overlay'), errEl = document.getElementById('sa-error');
+    if (!ov) return;
+    loginWatched = true;
+    let openAt = 0, hadErr = false;
+    const inAuthed = () => { try { return !!(root.SiteAuth && root.SiteAuth.getUser && root.SiteAuth.getUser()); } catch (_) { return false; } };
+    if (errEl) new MutationObserver(() => { if (errEl.textContent && !errEl.classList.contains('ok')) hadErr = true; }).observe(errEl, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(() => {
+      const on = ov.classList.contains('open');
+      if (on) { if (!openAt) { openAt = Date.now(); hadErr = false; } return; }
+      if (!openAt) return;
+      const dur = Date.now() - openAt, bad = hadErr; openAt = 0; hadErr = false;
+      setTimeout(() => {
+        const card = root.ZhamaoNetCard, N = NUI();
+        if (!card || !N || inAuthed()) return;
+        const again = () => { if (root.SiteAuth && root.SiteAuth.openLogin) root.SiteAuth.openLogin(); };
+        if (N.inApp() && (bad || dur > 5000)) {
+          card('globe', '换个浏览器打开', again, { label: '复制链接', icon: 'link', on: (b) => {
+            const url = location.origin + location.pathname;
+            const ok = () => { b.innerHTML = N.ICON.check.replace('zn-ic', 'zn-ic ln') + '已复制'; };
+            try { navigator.clipboard.writeText(url).then(ok, () => {}); } catch (_) { /* 复制不了：卡片留着 */ }
+            return false;
+          } });
+        } else if (bad) card('user', '没登上', again);
+      }, 350);
+    }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   }
   function open() {
     build(); wire();

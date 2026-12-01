@@ -18,6 +18,7 @@
   const HL = SHOW ? null : window.ZhamaoHlog || null;   // 真人单机对局匿名日志（zhamao-hlog.js，2026-11-19）
   const WAL = SHOW ? null : window.ZhamaoWallet || null;   // 小鱼干（zhamao-wallet.js，2026-11-22）：单机开局领票、名次定下来就结算
   const ART = window.ZhamaoArt;
+  const NUI = window.ZhamaoNetUI || null;   // 网络慢 / 断线 / 出错的小零件（zhamao-netui.js，2026-12-01）
   const AV = window.GongzhuAvatars || null;
   const TUT = window.ZhamaoTutorial || null;
 
@@ -1313,6 +1314,27 @@
     els.dir.querySelectorAll('i').forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
     renderDir();
   }
+  /* 头像上的网络记号（2026-12-01 用户定稿，零文字）：我点了牌、服务器还没回话 = 金弧绕圈 + 信号小章（一点 + 三道弧）；别人掉线 = 红色断线小章 */
+  function netBadge(av, kind) {
+    if (!av || !NUI) return;
+    const b = av.querySelector('.zn-badge'), w = av.querySelector('.zn-wait'), has = b ? (b.classList.contains('is-off') ? 'off' : 'wait') : '';
+    if (has === kind) return;
+    if (b) b.remove();
+    if (w) w.remove();
+    if (!kind) return;
+    NUI.style();
+    if (kind === 'wait') { const r = document.createElement('i'); r.className = 'zn-wait'; av.appendChild(r); }
+    const n = document.createElement('i');
+    n.className = 'zn-badge' + (kind === 'off' ? ' is-off' : '');
+    n.innerHTML = kind === 'off' ? NUI.ICON.off : NUI.ICON.signal.replace('zn-sig', 'zn-sig is-step');
+    av.appendChild(n);
+  }
+  function netWait(on) {
+    if (!game) return;
+    game.netWait = !!on;
+    const box = seatEl(0);
+    if (box) netBadge(box.querySelector('.zm-av'), on ? 'wait' : '');
+  }
   function renderSeat(seat) {
     const s = game.state, d = D(), box = seatEl(seat);
     if (!box) return;
@@ -1331,6 +1353,7 @@
     // 档位不再挂签（看名字 + 头像色系）；只留教程等场合的特别标签
     if (tg) { const txt = (game.tags && game.tags[seat]) || ''; tg.textContent = txt; tg.hidden = !txt; }
     const av = box.querySelector('.zm-av');
+    netBadge(av, seat === 0 ? (game.netWait ? 'wait' : '') : game.netOff && game.netOff[seat] ? 'off' : '');
     setBadge(av, 'zm-count', !out ? String(d.counts[seat]) : '');   // 2026-11-18 用户：我自己也挂手牌数（右上角小角标）
     const nT = turn && (d.turnsLeft > 1 || game.attackSeat === seat) ? d.turnsLeft : 0;
     const tv = els.app.dataset.uivTurns;   // 预览（本机对比，未定）：hat 扣锅 / ring 红圈分段 / beads 红珠
@@ -7351,20 +7374,23 @@
   const eyeSvg = (face, open) => svgWrap(face.replace('<svg ', '<svg width="100" height="100" ') + '<circle cx="74" cy="74" r="19" fill="' + CREAM + '" stroke="' + NAVY + '" stroke-width="4"/>' + (open
     ? '<path d="M61 74q13-12 26 0q-13 12-26 0Z" fill="#fff" stroke="' + NAVY + '" stroke-width="3.5" stroke-linejoin="round"/><circle cx="74" cy="74" r="4.5" fill="' + NAVY + '"/>'
     : '<path d="M61 72q13 11 26 0" fill="none" stroke="' + NAVY + '" stroke-width="3.5" stroke-linecap="round"/><path d="M65 77l-2 4M74 79v4.5M83 77l2 4" stroke="' + NAVY + '" stroke-width="3" stroke-linecap="round"/>'));
+  // 组队座位的小图：围着小桌的四个座位——坐一起 = 同色挨着，打乱 = 两色交错
+  const seatSvg = (tog) => { const c = tog ? [0, 0, 1, 1] : [0, 1, 0, 1], P = [[20, 7.5], [32.5, 20], [20, 32.5], [7.5, 20]]; return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7" fill="#fbf8f1" stroke="#1d1b18" stroke-width="1.6"/>' + P.map(([x, y], i) => '<circle cx="' + x + '" cy="' + y + '" r="5.6" fill="' + ['#2f5d8a', '#3f7a55'][c[i]] + '"/>').join('') + '</svg>'; };
   function ruleIcon(k, r, t) {
     if (k === 'timer') return ['#e3ecf5', timerSvg(t)];
     if (k === 'deck') return ['#f3e6cf', deckSvg(r.deckSize)];
     if (k === 'swap' || k === 'defuse') { const on = k === 'swap' ? r.swap : r.swapDefuse; return [on ? ART.TONE[k].bg : '#ecebe7', on ? ART.face(k) : offSvg(ART.face(k))]; }
     if (k === 'boom') return [ART.TONE.boom.bg, eyeSvg(ART.face('boom'), !!r.insertSeen)];
+    if (k === 'seat') return ['#e9eef2', seatSvg(r.teamSeat !== 'random')];
     return [ART.TONE[k].bg, ART.face(k)];
   }
-  const ruleSig = (k, r, t) => String(k === 'timer' ? t : k === 'deck' ? r.deckSize : k === 'swap' ? r.swap : k === 'defuse' ? r.swapDefuse : k === 'boom' ? r.insertSeen : '');
+  const ruleSig = (k, r, t) => String(k === 'timer' ? t : k === 'deck' ? r.deckSize : k === 'swap' ? r.swap : k === 'defuse' ? r.swapDefuse : k === 'boom' ? r.insertSeen : k === 'seat' ? r.teamSeat : '');
   const ruleFace = (k, r, t) => {
     const [bg, svg] = ruleIcon(k, r || {}, t);
     return '<i class="zr-mc" data-rface="' + k + '" data-sig="' + ruleSig(k, r || {}, t) + '" style="--bg:' + bg + '" aria-hidden="true">' + svg + '</i>';
   };
   const ruleTs = (ts) => (TURN_OPTS.some(([v]) => v === ts) ? ts : RULE_DEF.turnSec);
-  const rulesDefault = (rules, ts) => { const r = R.normalizeRules(rules); return ruleTs(ts) === RULE_DEF.turnSec && ['deckSize', 'swap', 'swapDefuse', 'insertSeen'].every((k) => r[k] === RULE_DEF[k]); };
+  const rulesDefault = (rules, ts, solo) => { const r = R.normalizeRules(rules); return ruleTs(ts) === RULE_DEF.turnSec && ['deckSize', 'swap', 'swapDefuse', 'insertSeen'].every((k) => r[k] === RULE_DEF[k]) && !(solo && r.mode === 'team' && r.teamSeat === 'random'); };
   const modeName = (m) => (SOLO_MODES.find(([x]) => x === m) || SOLO_MODES[0])[1];
   // 一排小规则牌。open = 整个白框是按钮（右上角「规则 ›」）；否则只读
   function ruleChipsHtml(rules, ts, open) {
@@ -7380,19 +7406,20 @@
       : '<div class="zr-box is-ro">' + chips + '</div>';
   }
   // 规则页（单机：开局单里滑过去；联机：房间页弹出来）。edit = 能改；不能改的控件灰着
-  function rulePageHtml(title, rules, ts, edit) {
+  function rulePageHtml(title, rules, ts, edit, solo) {   // solo：单机开局单里的规则页（组队多一行座位；联机的座位在房间页上）
     const r = R.normalizeRules(rules), t = ruleTs(ts), dis = edit ? '' : ' disabled';
     const seg = (key, opts, val) => '<div class="zs-seg" data-rseg="' + key + '" role="group">' + opts.map(([v, tx]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (String(v) === String(val)) + '"' + dis + '>' + tx + '</button>').join('') + '</div>';
     const sw = (key, on) => '<button type="button" class="zs-switch" data-rsw="' + key + '" role="switch" aria-checked="' + !!on + '"' + dis + '><i></i></button>';
     const row = (k, name, ctl, dep) => '<div class="zs-row zr-row"' + (dep ? ' data-rdep="' + dep + '"' + (r[dep] ? '' : ' hidden') : '') + '>' + ruleFace(k, r, t) + '<div class="zs-txt"><b>' + name + '</b></div>' + ctl + '</div>';
     return '<div class="zr-head"><button type="button" class="zr-back" data-rules-back aria-label="' + T('ui.back', '返回') + '"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24.5 6.5 13 20l11.5 13.5"/></svg></button><b>' + esc(title) + '</b>' +
-      (edit ? '<button type="button" class="zr-reset" data-rules-reset' + (rulesDefault(r, t) ? ' disabled' : '') + '>' + T('ui.rules.reset', '恢复默认') + '</button>' : '<span class="zr-host">' + T('lobby.hostRules', '规则由房主定') + '</span>') + '</div>' +
+      (edit ? '<button type="button" class="zr-reset" data-rules-reset' + (rulesDefault(r, t, solo) ? ' disabled' : '') + '>' + T('ui.rules.reset', '恢复默认') + '</button>' : '<span class="zr-host">' + T('lobby.hostRules', '规则由房主定') + '</span>') + '</div>' +
       '<section class="zs-card zr-card">' +
       row('timer', T('ui.set.timer', '出牌限时'), seg('turnSec', TURN_OPTS, t)) +
       row('deck', T('ui.set.deck', '牌量'), seg('deckSize', DECK_OPTS, r.deckSize)) +
       row('swap', T('ui.set.swap', '有交换牌'), sw('swap', r.swap)) +
       row('defuse', T('ui.set.swapDefuse', '交换时逗猫棒也换'), sw('swapDefuse', r.swapDefuse), 'swap') +
       row('boom', T('ui.set.hideIns2', '炸弹塞回时看不出位置'), sw('hideIns', r.insertSeen === false)) +
+      (solo && r.mode === 'team' ? row('seat', T('ui.team.together', '同队坐一起'), sw('seatTog', r.teamSeat !== 'random')) : '') +
       '</section>';
   }
   /* 规则页的点击（事件挂在不换掉的外层上）：o.get() → { rules, ts }；o.set({ turnSec } | { rules: {…} })；o.back()；o.title() */
@@ -7406,9 +7433,9 @@
       if (b.matches('[data-rules-back]')) { o.back(); return; }
       if (b.matches('[data-rules-reset]')) {
         o.set({ turnSec: RULE_DEF.turnSec });
-        o.set({ rules: { deckSize: RULE_DEF.deckSize, swap: RULE_DEF.swap, swapDefuse: RULE_DEF.swapDefuse, insertSeen: RULE_DEF.insertSeen } });
+        o.set({ rules: Object.assign({ deckSize: RULE_DEF.deckSize, swap: RULE_DEF.swap, swapDefuse: RULE_DEF.swapDefuse, insertSeen: RULE_DEF.insertSeen }, o.solo ? { teamSeat: 'together' } : null) });
         const cur = o.get();
-        root.innerHTML = rulePageHtml(o.title(), cur.rules, cur.ts, true);
+        root.innerHTML = rulePageHtml(o.title(), cur.rules, cur.ts, true, o.solo);
         snd('tap');
         return;
       }
@@ -7422,7 +7449,7 @@
       } else if (b.dataset.rsw) {
         const on = b.getAttribute('aria-checked') !== 'true', k = b.dataset.rsw;
         b.setAttribute('aria-checked', String(on));
-        o.set({ rules: k === 'hideIns' ? { insertSeen: !on } : { [k]: on } });
+        o.set({ rules: k === 'hideIns' ? { insertSeen: !on } : k === 'seatTog' ? { teamSeat: on ? 'together' : 'random' } : { [k]: on } });
         root.querySelectorAll('[data-rdep="' + k + '"]').forEach((x) => {
           x.hidden = !on;
           if (on && !fx.reduce()) x.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
@@ -7430,7 +7457,7 @@
         snd('tap');
       } else return;
       const cur = o.get(), rb = root.querySelector('[data-rules-reset]');
-      if (rb) rb.disabled = rulesDefault(cur.rules, cur.ts);
+      if (rb) rb.disabled = rulesDefault(cur.rules, cur.ts, o.solo);
       const nr = R.normalizeRules(cur.rules), nt = ruleTs(cur.ts);
       root.querySelectorAll('[data-rface]').forEach((el) => {   // 小图跟着换
         const sig = ruleSig(el.dataset.rface, nr, nt);
@@ -7449,7 +7476,7 @@
       if (p.rules) settings.rules = R.normalizeRules(Object.assign({}, settings.rules, p.rules));
       saveSettings(); refreshCover();
     },
-    back,
+    back, solo: true,
     title: () => modeName(curMode()) + ' · ' + T('ui.rules.edit', '规则'),
   });
 
@@ -7906,10 +7933,10 @@
       canSend: socialOk,
       // 联机：我发的本机先画，同时发给服务器（座位换成服务器座位号）；别人的跟长轮询来（onFx）
       send(ev) {
-        if (inLobby() && ev.kind === 'chat') { NET.emote(online.code, online.token, { text: ev.text }).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了')); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发')); }); return; }
+        if (inLobby() && ev.kind === 'chat') { NET.emote(online.code, online.token, { text: ev.text }).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); }); return; }
         if (!game || !game.online || !online) return;
         const body = ev.kind === 'prop' ? { to: srvOf(ev.to), prop: ev.prop } : { text: ev.text };
-        NET.emote(online.code, online.token, body).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了')); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发')); });
+        NET.emote(online.code, online.token, body).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); });
       },
       autoBots: () => !!(game && !game.online),
       isBot: (l) => (game && game.online ? !!(playerAt(srvOf(l)) && (playerAt(srvOf(l)).isAi || playerAt(srvOf(l)).left)) : l > 0),
@@ -7919,7 +7946,7 @@
         const p = game && game.online ? playerAt(srvOf(l)) : null;
         if (!p) return;
         if (on) mutedIds.add(p.id); else mutedIds.delete(p.id);
-        toast(on ? T('ui.mute.on', '已屏蔽{who}的互动', { who: p.nick }) : T('ui.mute.off', '不再屏蔽{who}', { who: p.nick }));
+        toast(on ? T('ui.mute.on', '已屏蔽{who}的互动', { who: p.nick }) : T('ui.mute.off', '不再屏蔽{who}', { who: p.nick }), on ? 'mute' : 'chat');
       },
       // 房主点一个真人：底下多一排「托管 / 禁言 / 请离」（2026-11-14 用户）
       extraTitle: () => T('ui.host', '房主'),
@@ -7929,8 +7956,8 @@
         if (!p || p.isAi || p.left) return [];
         const g = G(), seat = srvOf(l), auto = !!(g && g.auto && g.auto[seat]), alive = !!(g && !g.over && g.st.alive[seat]);
         const out = [];
-        if (alive) out.push({ label: '<span class="zm-ic-only" title="' + (auto ? T('ui.btn.unauto', '取消托管') : T('ui.host.auto', '让他托管')) + '">' + (auto ? HOST_IC.unauto : HOST_IC.auto) + '</span>', on: () => onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick })); }) });
-        out.push({ label: '<span class="zm-ic-only" title="' + (p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) + '">' + (p.muted ? HOST_IC.unmute : HOST_IC.mute) + '</span>', on: () => onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick })); }) });
+        if (alive) out.push({ label: '<span class="zm-ic-only" title="' + (auto ? T('ui.btn.unauto', '取消托管') : T('ui.host.auto', '让他托管')) + '">' + (auto ? HOST_IC.unauto : HOST_IC.auto) + '</span>', on: () => onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick }), 'bot'); }) });
+        out.push({ label: '<span class="zm-ic-only" title="' + (p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) + '">' + (p.muted ? HOST_IC.unmute : HOST_IC.mute) + '</span>', on: () => onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick }), p.muted ? 'chat' : 'mute'); }) });
         out.push({ label: '<span class="zm-ic-only" title="' + T('ui.host.kick', '请他离开') + '">' + HOST_IC.kick + '</span>', on: () => askKick(p, true) });
         return out;
       },
@@ -8321,11 +8348,13 @@
   const soloN = () => (curMode() === 'team' ? R.teamPlayers(R.normalizeRules(settings.rules)) : Math.max(R.MIN_PLAYERS, Math.min(SOLO_MAX, settings.players)));   // 组队：人数跟着队形走
   /* 组队的设置（2026-11-18 用户）：队形（每队人数相等）+ 座位（同队坐一起 / 随机打乱）。队友共享情报、救队友、能对队友出牌都是组队自带，不进设置。
    * 队形用彩色小点表示几队几人（点的颜色就是桌上头像底色），不写「3v3」也看得懂 */
-  /* 2026-11-19 用户挑「丙」：先选几个人玩、再选怎么分。每队人数相等（「戊」：不做不均等，联机凑不齐就加机器猫），9 人以内一共这 6 种分法；
-   * 5、7 人没有等分法，按钮灰着点不了 */
+  /* 2026-11-19 用户挑「丙」：先选几个人玩、再选怎么分。每队人数相等（「戊」：不做不均等，联机凑不齐就加机器猫），9 人以内一共这 6 种分法。
+   * 2026-12-01 用户：单机开局单和另外三个玩法长一个样——上面还是 − 人数 +（只在分得匀的人数间跳：4 → 6 → 8 → 9，5、7 跳过），
+   * 下面那排头像按队色分组就是座位；同一人数有两种分法（6、8 人）时头像两边出折号，点或左右滑换分法。座位（坐一起 / 打乱）挪进规则页 */
   const TEAM_FORM_UI = ['2v2', '3v3', '4v4', '2v2v2', '2v2v2v2', '3v3v3'];
-  const TEAM_NS = [4, 5, 6, 7, 8, 9];
   const formsOf = (n) => TEAM_FORM_UI.filter((f) => R.teamPlayers({ teamForm: f }) === n);
+  const TEAM_NS = [4, 5, 6, 7, 8, 9];
+  const TEAM_NS_OK = TEAM_NS.filter((n) => formsOf(n).length);
   const nRowHtml = (cur, attrs) => TEAM_NS.map((n) => '<button type="button" data-tn="' + n + '" aria-pressed="' + (n === cur) + '"' + (formsOf(n).length ? attrs : ' class="is-none" disabled') + '>' + n + '</button>').join('');
   const TEAM_PIP = ['#2f5d8a', '#3f7a55', '#c7772e', '#c0648f'];
   const pipHtml = (form) => '<span class="zm-pips">' + R.TEAM_FORMS[form].map((k, t) => '<span>' + ('<i style="background:' + TEAM_PIP[t] + '"></i>').repeat(k) + '</span>').join('') + '</span>';
@@ -8333,25 +8362,27 @@
   function refreshSolo() {
     const n = soloN(), teamOn = curMode() === 'team';
     $('zmSoloNum').innerHTML = n + '<small>' + T('ui.solo.people', '人', { n }) + '</small>';
-    const tr = R.normalizeRules(settings.rules), tp = $('zmTeamPick');
-    tp.hidden = !teamOn;
-    els.cover.querySelector('.zm-solo-step').hidden = teamOn;
-    if (teamOn) {
-      tp.innerHTML = '<div class="zm-team-row"><small>' + T('ui.team.players', '几个人玩') + '</small><div class="zs-seg zm-team-ns" role="group" aria-label="' + T('ui.team.players', '几个人玩') + '">' + nRowHtml(n, '') + '</div></div>' +
-        '<div class="zm-team-row"><small>' + T('ui.team.split', '怎么分') + '</small><div class="zm-team-forms" role="group" aria-label="' + T('ui.team.split', '怎么分') + '">' + formsOf(n).map((f) => '<button type="button" data-form="' + f + '" aria-pressed="' + (tr.teamForm === f) + '" aria-label="' + f + '">' + pipHtml(f) + '</button>').join('') + '</div></div>' +
-        '<div class="zs-seg zm-team-seat" role="group" aria-label="' + T('ui.team.seats', '座位') + '">' + [['together', T('ui.team.together', '同队坐一起')], ['random', T('ui.team.shuffle', '随机打乱')]].map(([v, name]) => '<button type="button" data-seat="' + v + '" aria-pressed="' + (tr.teamSeat === v) + '">' + name + '</button>').join('') + '</div>';
-    }
+    const tr = R.normalizeRules(settings.rules);
+    const pick = els.cover.querySelector('.zm-solo-pick'), fnav = $('zmSoloForm').querySelectorAll('.zm-form-nav'), multi = teamOn && formsOf(n).length > 1;
+    pick.classList.toggle('is-team', teamOn);
+    $('zmSoloForm').classList.toggle('is-multi', multi);
+    fnav.forEach((b) => { b.hidden = !teamOn; });   // 组队时折号一直占着位置（只有一种分法就隐形），头像排的宽度不跟着人数变
     const [minus, plus] = els.cover.querySelectorAll('.zm-solo-step button');
-    minus.disabled = teamOn || n <= R.MIN_PLAYERS; plus.disabled = teamOn || n >= SOLO_MAX;
+    minus.disabled = n <= (teamOn ? TEAM_NS_OK[0] : R.MIN_PLAYERS); plus.disabled = n >= (teamOn ? TEAM_NS_OK[TEAM_NS_OK.length - 1] : SOLO_MAX);
     const faces = AV ? (AV.BOT_TIERS && AV.BOT_TIERS[settings.tier] ? AV.BOT_TIERS[settings.tier].faces : AV.ROBOT) : [];   // 预览选中那一档的头像
     const meFace = profile.avatar && AV && AV.byId[profile.avatar] ? AV.byId[profile.avatar].svg : '<span>' + T('ui.me', '我') + '</span>';
     // 组队：头像按队排、换成队色底（和桌上一样），我这队在最前面
     const tint = (svg, ti) => (teamOn ? svg.replace(/(<circle cx="32" cy="32" r="32" fill=")#[0-9a-fA-F]{3,8}/, '$1' + TEAM_BG[ti]) : svg);
     const form = teamOn ? R.TEAM_FORMS[tr.teamForm] : null, teamOfFace = (i) => { if (!form) return 0; let k = i; for (let t = 0; t < form.length; t++) { if (k < form[t]) return t; k -= form[t]; } return 0; };
-    $('zmSoloFaces').innerHTML = '<i class="is-me">' + tint(meFace, 0) + '</i>' + Array.from({ length: n - 1 }, (_, i) => '<i' + (teamOn && teamOfFace(i + 1) !== teamOfFace(i) ? ' class="is-gap"' : '') + '>' + (faces.length ? tint(faces[i % faces.length].svg, teamOfFace(i + 1)) : '') + '</i>').join('');
-    // 头像一排排不下就整体缩小（9 人时放不下 9 个 34px 的头像；2026-11-13 用户：别超出宽度）
-    const fw = $('zmSoloFaces').clientWidth || 260, lap = 7;
-    $('zmSoloFaces').style.setProperty('--fs', Math.min(34, Math.floor((fw + (n - 1) * lap) / n)) + 'px');
+    const faceHtml = (i) => (i === 0 ? '<i class="is-me">' + tint(meFace, 0) + '</i>' : '<i>' + (faces.length ? tint(faces[(i - 1) % faces.length].svg, teamOfFace(i)) : '') + '</i>');
+    let at = 0;
+    $('zmSoloFaces').innerHTML = form
+      ? form.map((k, t) => { const h = '<span class="zm-fteam" style="--tc:' + TEAM_PIP[t] + '">' + Array.from({ length: k }, (_, i) => faceHtml(at + i)).join('') + '</span>'; at += k; return h; }).join('')
+      : Array.from({ length: n }, (_, i) => faceHtml(i)).join('');
+    // 头像一排排不下就整体缩小（9 人时放不下 9 个 34px 的头像；2026-11-13 用户：别超出宽度）。组队：队与队之间多空一截，也算进去
+    // 2026-12-01 用户：组队不管几个人头像都一样大（按最挤的那种分法算），人少只是头像少，单子不跟着变高变矮
+    const fw = $('zmSoloFaces').clientWidth || 260, lap = 7, fit = (k, teams) => Math.floor((fw - (teams - 1) * (14 + lap) + (k - 1) * lap) / k);
+    $('zmSoloFaces').style.setProperty('--fs', Math.min(34, form ? Math.min.apply(null, TEAM_FORM_UI.map((f) => fit(R.teamPlayers({ teamForm: f }), R.TEAM_FORMS[f].length))) : fit(n, 1)) + 'px');
     $('zmSoloTier').innerHTML = AI.TIERS.map((t) => '<button type="button" data-tier="' + t + '" aria-pressed="' + (t === settings.tier) + '">' + AI.TIER_NAMES[t] + '</button>').join('');
     if (WAL) WAL.priceTag(els.cover.querySelector('[data-cover="start"]'), settings.tier, curMode(), n);   // 开始键上标这局门票（小鱼干）
     if (window.ZhamaoBeta && window.ZhamaoBeta.solo) window.ZhamaoBeta.solo({ tier: settings.tier, mode: curMode(), n, rules: R.normalizeRules(settings.rules) });   // 内测（zhamao-beta.js，只在开了内测的设备上有）：开局道具
@@ -8469,7 +8500,7 @@
   function soloRulePage(on, quiet) {
     const sec = sheets.solo, pg = $('zmSoloRulePg');
     if (!sec || !pg || (!on && pg.hidden)) return;
-    if (on) { pg.innerHTML = rulePageHtml(modeName(curMode()) + ' · ' + T('ui.rules.edit', '规则'), settings.rules, settings.turnSec, true); bindRulePage(pg, soloRuleIO(() => soloRulePage(false))); }
+    if (on) { pg.innerHTML = rulePageHtml(modeName(curMode()) + ' · ' + T('ui.rules.edit', '规则'), settings.rules, settings.turnSec, true, true); bindRulePage(pg, soloRuleIO(() => soloRulePage(false))); }
     sec.classList.toggle('is-rulepg', on);
     pg.hidden = !on;
     if (quiet) return;
@@ -8861,10 +8892,13 @@
     const graceMs = g.graceMs != null ? g.graceMs : g.st.phase === 'react' ? 1200 : 3000;   // 服务器比网页多等的那一截（服务器发来的；老服务器没发就按以前的值）
     return Math.max(0, g.deadline - graceMs - (Date.now() + online.skew));
   }
-  function toast(text) {
+  /* 轻提示（2026-12-01 用户定稿「墨字」）：不要黑胶囊——字直接落在桌面上，底下一道金线；前面可带一个小图标（NUI.ICON 的名字），tone: good / bad */
+  function toast(text, icon, tone) {
     let t = els.app.querySelector('.zm-toast');
     if (!t) { t = document.createElement('div'); t.className = 'zm-toast'; t.setAttribute('role', 'status'); els.app.appendChild(t); }
     t.textContent = text;
+    t.classList.toggle('is-good', tone === 'good'); t.classList.toggle('is-bad', tone === 'bad');
+    if (icon && NUI && NUI.ICON[icon]) { NUI.style(); t.insertAdjacentHTML('afterbegin', NUI.ICON[icon]); }
     t.classList.remove('is-on'); void t.offsetWidth; t.classList.add('is-on');
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-on'), 2600);
   }
@@ -9358,7 +9392,8 @@
       game.bots[l] = p ? { nick: p.nick, avatar: p.avatar } : { nick: '?', avatar: null };
       game.pids[l] = p ? p.id : null;
       game.tiers[l] = p && p.isAi ? p.aiLevel : null;
-      game.tags[l] = p && !p.isAi ? (p.left ? T('ui.tag.covered', '代打') : !p.online ? T('ui.tag.offline', '掉线') : (st.game && st.game.auto[srvOf(l)] ? T('ui.tag.auto', '托管') : '')) : '';
+      (game.netOff = game.netOff || [])[l] = !!(p && !p.isAi && !p.left && !p.online);   // 掉线：头像角上挂断线小章（2026-12-01 用户：不要「掉线」两个字）
+      game.tags[l] = p && !p.isAi ? (p.left ? T('ui.tag.covered', '代打') : !p.online ? '' : (st.game && st.game.auto[srvOf(l)] ? T('ui.tag.auto', '托管') : '')) : '';
     }
     if (game.state) for (let l = 0; l < online.n; l++) {
       const o = was[l], b = game.bots[l];
@@ -9717,7 +9752,7 @@
     // 现在一点就直接演 peel 的前半段（推出一截、捏起来悬着），回话后 peel 从悬着的地方接着演，中间不倒退
     else if (d.type === 'draw' && !fx.reduce()) prePeel();
     if (d.type !== 'pass' && d.type !== 'nope' && !game.preFlyP) online.pendingSrc = captureSources(0, d);
-    const slow = d.type === 'pass' ? 0 : setTimeout(() => toast(T('net.slow', '网络有点慢，稍等…')), 1800);
+    const slow = d.type === 'pass' ? 0 : setTimeout(() => netWait(true), 1800);   // 2026-12-01：不冒「网络有点慢」的字，自己头像上转金弧
     // 作废 / 取消：带上我看到的那一窗（askSeq）。别人的作废已经到了、动画还没播到时我点的作废，服务器会按「过时」拒掉，
     // 不会被当成「作废回去」（两张作废 = 原牌又生效，违背两个人的本意）
     const at = atSeq != null ? atSeq : (d.type === 'nope' || d.type === 'pass') && online.askSeq != null ? online.askSeq : g ? g.seq : undefined;
@@ -9726,10 +9761,10 @@
     renderBand();
     try {
       const res = await NET.act(online.code, online.token, 'move', body);
-      clearTimeout(slow);
+      clearTimeout(slow); netWait(false);
       onState(res.state, res._rtt);
     } catch (err) {
-      clearTimeout(slow);
+      clearTimeout(slow); netWait(false);
       if (game && game.drawLift) { const f = game.drawLift.face; game.drawLift.node.remove(); game.drawLift = null; if (f != null) { game.faceQuiet = f; renderPiles(); } }   // 没摸成：掀起来的那张收掉（透视：放回牌堆顶，不再演翻面）
       dropPreInsert();   // 没塞成：先飞出去的那张收掉、桌心的炸弹猫露回来
       if (d.type === 'pass' && err && err.status === 409) return;   // 窗口已经关了（别人作废 / 已结算）：没关系，等下一份状态
@@ -9743,19 +9778,36 @@
       // 桌沿的颜色会从先出作废的那个人那儿重新铺开，一看就知道发生了什么
       if (d.type === 'nope' && err && (err.error === 'stale' || err.error === 'no_reaction' || err.error === 'not_your_call')) els.hand.querySelectorAll('.zm-card[data-k="nope"]').forEach((c) => shake(c));
       else if (err && err.error === 'not_your_turn' && (d.type === 'play' || d.type === 'draw')) { /* 服务器已经到点替我走了：不冒字，跟上局面就看得到它替我摸的那张 */ }
-      else if (err && err.error !== 'stale') toast(NET.message(err));
+      else if (err && err.error !== 'stale') netOops(err);
       resync();
     }
+  }
+  /* 联机里一步没走成（2026-12-01 用户定稿）：能用东西自己表态的就不冒字——
+   * 还没轮到 / 不用我表态 / 这步不能走 / 已出局：出牌键抖一下，眼下该走的那位头像闪两下；托管中：自己头像闪；
+   * 网络本身的毛病（没有错误码）：自己头像挂一下信号小章；剩下少见的才落一行墨字 */
+  function netOops(err) {
+    const code = err && err.error;
+    const ping = (seat) => { const b = seatEl(seat); if (!b) return; b.classList.remove('zn-ping'); void b.offsetWidth; b.classList.add('zn-ping'); setTimeout(() => b.classList.remove('zn-ping'), 1500); };
+    if (!NUI) { toast(NET.message(err)); return; }
+    if (code === 'not_your_turn' || code === 'not_your_call' || code === 'illegal_move' || code === 'you_are_out' || code === 'no_reaction') {
+      NUI.shake(els.playBtn && !els.playBtn.hidden && els.playBtn.offsetParent ? els.playBtn : els.drawBtn);
+      const d = game && game.state ? D() : null;
+      if (d && d.turn != null && d.turn !== 0) ping(d.turn);
+      return;
+    }
+    if (code === 'on_auto') { ping(0); return; }
+    if (!code && !(err && err.status === 429)) { netWait(true); setTimeout(() => netWait(false), 2200); return; }
+    toast(NET.message(err), code === 'muted' ? 'mute' : err && err.status === 429 ? 'slow' : 'info');
   }
   async function onlineAuto(on) {
     if (!online || !game || game.spectator) return;
     snd(on ? 'tick' : 'tap');
-    try { const res = await NET.act(online.code, online.token, 'auto', { on }); onState(res.state, res._rtt); } catch (err) { toast(NET.message(err)); }
+    try { const res = await NET.act(online.code, online.token, 'auto', { on }); onState(res.state, res._rtt); } catch (err) { netOops(err); }
   }
   async function onlineAct(action, body) {
     if (!online) return null;
     try { const res = await NET.act(online.code, online.token, action, body || {}); if (res && res.state) onState(res.state, res._rtt); return res; }
-    catch (err) { if (err && err.error === 'kicked') { leaveOnline(false, T('net.err.kicked', '房主请你离开了房间')); return null; } toast(NET.message(err)); if (err && (err.status === 401 || err.status === 404)) leaveOnline(false, T('net.gone', '房间已经不在了')); return null; }
+    catch (err) { if (err && err.error === 'kicked') { leaveOnline(false, T('net.err.kicked', '房主请你离开了房间')); return null; } netOops(err); if (err && (err.status === 401 || err.status === 404)) leaveOnline(false, T('net.gone', '房间已经不在了')); return null; }
   }
 
   /* ───── 一局结束 ───── */
@@ -10254,7 +10306,7 @@
       try {
         const res = await NET.state(online.code, online.token, since, ctl.signal, online.fxSeq == null ? -1 : online.fxSeq, stall);
         if (my.abort || !online) return;
-        fails = 0;
+        fails = 0; netVeil(false);
         if (res && res.state) onState(res.state);
         if (res && res.fxSeq != null) onFx(res);
       } catch (err) {
@@ -10263,14 +10315,24 @@
         if (err && (err.status === 401 || err.status === 404)) { leaveOnline(false, T('net.gone', '房间已经不在了')); return; }
         if (err && err.error === 'kicked') { leaveOnline(false, T('net.err.kicked', '房主请你离开了房间')); return; }
         fails++;
-        if (fails === 2) toast(T('net.reconnect', '连接断了，正在重连…'));
+        if (fails === 2) netVeil(true);   // 2026-12-01：不冒黑胶囊，桌心一只机器猫找信号；连回来自己收
         await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
       }
     }
   }
+  /* 我自己掉线了（连着两次收不到服务器）：只在我这儿，牌桌蒙一层宣纸色，桌心机器猫找信号（天线小球亮着、上面三道弧暗着）。
+   * 和轮没轮到我无关；连回来马上收。8 秒还没好，底下多一个「主页面」键（机器猫位置不变）——点了回主页，房间还留着，主页上能「回到房间」 */
+  let veilUi = null, veilQuiet = false;
+  function netVeil(on) {
+    if (!on) { veilQuiet = false; if (veilUi) { veilUi.remove(); veilUi = null; } return; }
+    if (veilUi || veilQuiet || !NUI || !online) return;
+    if (!els.cover.hidden) return;   // 人在主页上：不盖
+    veilUi = NUI.veil(els.app, { label: T('net.reconnect', '连接断了，正在重连…'), homeLabel: T('ui.homeShort', '主页面'), onHome: () => { veilQuiet = true; if (veilUi) { veilUi.remove(); veilUi = null; } if (!els.mask.hidden) closeDialog(); showCover(); } });
+  }
   async function leaveOnline(sendLeave, msg) {
     const o = online;
     if (!o) return;
+    netVeil(false);
     online = null;
     if (o.poll) o.poll.abort = true;
     if (NET) NET.writeSession(null);
@@ -10283,6 +10345,27 @@
     hideLobby();
     showCover();
   }
+  /* 彻底没成的事（联机连不上、登录没成功……）：和「房间没了」同一款卡片——机器猫找信号 + 一行小字 + 图标键（2026-12-01 用户定稿）。
+   * icon: NUI.ICON 的名字；onRetry 有就多一个「再试」；extra = { label, icon, on } 再加一个键（比如「复制链接」） */
+  function netCard(icon, text, onRetry, extra) {
+    if (!NUI) { toast(text); return; }
+    NUI.style();
+    const btn = (attr, ic, label, primary) => '<button type="button" class="zm-btn' + (primary ? ' zm-btn-primary' : '') + '" ' + attr + (primary ? ' data-focus' : '') + '>' + (ic ? NUI.ICON[ic].replace('zn-ic', 'zn-ic ln') : '') + label + '</button>';
+    const keys = [];
+    if (!onRetry && !extra) keys.push(btn('data-x', '', T('ui.ok', '好'), true));
+    else {
+      keys.push(extra && onRetry ? btn('data-retry', 'retry', T('ui.retry', '再试'), false) : btn('data-x', '', T('ui.nevermind', '算了'), false));
+      keys.push(extra ? btn('data-extra', extra.icon, extra.label, true) : btn('data-retry', 'retry', T('ui.retry', '再试'), true));
+    }
+    openDialog('<div class="zn-card-art zn-art">' + NUI.botCat() + '</div><div class="zn-cap' + (icon === 'globe' ? ' is-navy' : '') + '">' + (NUI.ICON[icon] || '') + esc(text) + '</div><div class="zm-pause-actions">' + keys.join('') + '</div>', (d) => {
+      d.classList.add('is-pause', 'is-gone');
+      const on = (sel, fn) => { const b = d.querySelector(sel); if (b) b.addEventListener('click', fn); };
+      on('[data-x]', closeDialog);
+      on('[data-retry]', () => { closeDialog(); onRetry(); });
+      on('[data-extra]', () => { if (extra.on(d.querySelector('[data-extra]')) !== false) closeDialog(); });
+    });
+  }
+  window.ZhamaoNetCard = netCard;   // 登录（zhamao-profile.js）等别的文件也用这张卡
   function roomGoneDialog() {
     openDialog('<div class="zm-pause-cat zm-gone-art">' + roomGoneArt() + '</div>' +
       '<div class="zm-pause-actions"><button type="button" class="zm-btn zm-btn-primary" data-home data-focus><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>' + T('ui.homeShort', '主页面') + '</button></div>', (d) => {
@@ -10318,29 +10401,37 @@
   /* 连服务器时盖一层「正在连接」+ 一条假进度条（用户 2026-11-12 的主意）：
    * 匀速 1.2 秒走到 70%；还没好就放慢、再 4 秒走到 90%，然后停着等；一连上就 0.25 秒冲到 100% 收起。
    * 250ms 内就连上的不露（不闪）；盖着的时候底下什么都点不了 */
-  let connEl = null, connTimer = 0, connStage = 0;
+  let connEl = null, connTimer = 0, connStage = 0, connYarn = null;
   function connecting(on, text) {
     clearTimeout(connTimer); clearTimeout(connStage);
     if (!on) {
       if (!connEl || connEl.hidden) return Promise.resolve();
-      const bar = connEl.querySelector('.zm-conn-bar i');
-      bar.style.transition = 'transform .25s ease-out';
-      bar.style.transform = 'scaleX(1)';
+      if (connYarn) connYarn.set(1);
+      else { const bar = connEl.querySelector('.zm-conn-bar i'); bar.style.transition = 'transform .25s ease-out'; bar.style.transform = 'scaleX(1)'; }
       return new Promise((r) => setTimeout(() => { connEl.hidden = true; r(); }, 300));
     }
     connTimer = setTimeout(() => {
+      // 2026-12-01 用户定稿：不出「正在连接…」的字和三只爪印，换成和加载页同一根毛线（线和团一体）
       if (!connEl) {
         connEl = document.createElement('div');
         connEl.className = 'zm-connecting';
-        connEl.innerHTML = '<div class="zm-conn-box"><div class="zm-conn-paws"><i class="zm-conn-paw">' + ART.icon('orange') + '</i><i class="zm-conn-paw">' + ART.icon('calico') + '</i><i class="zm-conn-paw">' + ART.icon('cow') + '</i></div>' +
-          '<b data-t></b><div class="zm-conn-bar" role="progressbar" aria-label="' + T('net.connecting', '连接中') + '"><i></i></div></div>';
+        connEl.setAttribute('role', 'progressbar');
+        connEl.innerHTML = '<div class="zm-conn-box"></div>';
         els.app.appendChild(connEl);
+        if (NUI) connYarn = NUI.yarn(connEl.firstChild, { retryLabel: T('ui.retry', '再试') });
+        else connEl.firstChild.innerHTML = '<div class="zm-conn-bar"><i></i></div>';
       }
-      connEl.querySelector('[data-t]').textContent = text || T('net.connectingDots', '正在连接…');
+      connEl.setAttribute('aria-label', text || T('net.connectingDots', '正在连接…'));
+      connEl.hidden = false;
+      if (connYarn) {
+        connYarn.calm(); connYarn.jump(0);
+        connYarn.set(0.7);
+        connStage = setTimeout(() => { connYarn.set(0.9); connStage = setTimeout(() => connYarn.slow(), 5000); }, 1200);
+        return;
+      }
       const bar = connEl.querySelector('.zm-conn-bar i');
       bar.style.transition = 'none';
       bar.style.transform = 'scaleX(0)';
-      connEl.hidden = false;
       void bar.offsetWidth;
       bar.style.transition = 'transform 1.2s linear';
       bar.style.transform = 'scaleX(.7)';
@@ -10356,7 +10447,7 @@
   /* ───── 主页「联机」：建房 / 输房间号加入 ───── */
   /* 点「联机」：和单机一样升起一张设置单。邀请链接带房间号进来：直接填好号、光标落在「加入」上 */
   function showOnlineEntry(code) {
-    if (!NET) { toast(T('net.unavailable', '联机暂时用不了')); return; }
+    if (!NET) { netCard('off', T('net.unavailable', '联机暂时用不了'), () => location.reload()); return; }
     NET.warm();
     els.cover.hidden = false;
     if (els.cover.classList.contains('is-loading')) { els.cover.classList.remove('is-loading'); coverStep('main'); }
@@ -10420,7 +10511,7 @@
     try {
       const res = await withConn(T('net.joining', '正在进房间…'), () => NET.join(c, profile.nick, profile.avatar, mode));
       startOnline(res.state, res.token);
-      if (res.fellBack) toast(NET.message({ error: res.fellBack }));
+      if (res.fellBack) toast(NET.message({ error: res.fellBack }), 'info');
     } catch (e) { onlineFail(e); }
   }
   async function resumeOnline(sess) {
@@ -10429,7 +10520,7 @@
       if (res && res.state) { startOnline(res.state, sess.token); return true; }
     } catch (err) {
       if (err && (err.status === 401 || err.status === 404)) NET.writeSession(null);
-      toast(NET.message(err && (err.status === 401 || err.status === 404) ? { error: 'room_not_found' } : err));
+      toast(NET.message(err && (err.status === 401 || err.status === 404) ? { error: 'room_not_found' } : err), 'info');
     }
     refreshCover();
     return false;
@@ -10712,7 +10803,7 @@
     if (b.dataset.l === 'chat') { if (social && socialOk()) { social.openChat(b); popTail(b); } return; }
     if (b.dataset.l === 'copy') {
       const url = NET.inviteUrl(st.code);
-      (async () => { try { if (navigator.share && /Mobi|Android|iPhone/.test(navigator.userAgent)) { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code: st.code }), url }); return; } await navigator.clipboard.writeText(url); toast(T('ui.invite.copiedLink', '链接复制好了')); } catch (_) { toast(T('ui.invite.noCopy', '复制不了，点「二维码」让朋友扫')); } })();
+      (async () => { try { if (navigator.share && /Mobi|Android|iPhone/.test(navigator.userAgent)) { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code: st.code }), url }); return; } await navigator.clipboard.writeText(url); toast(T('ui.invite.copiedLink', '链接复制好了'), 'link', 'good'); } catch (_) { toast(T('ui.invite.noCopy', '复制不了，点「二维码」让朋友扫'), 'link', 'bad'); } })();
       return;
     }
     if (b.dataset.l === 'leave') { leaveOnline(true); return; }
@@ -10782,8 +10873,8 @@
       const vb = d.querySelector('[data-view]');
       if (vb) vb.addEventListener('click', () => { closeDialog(); o.view(); });
       const ab = d.querySelector('[data-auto]');
-      if (ab) ab.addEventListener('click', () => { closeDialog(); onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick })); }); });
-      d.querySelector('[data-mute]').addEventListener('click', () => { closeDialog(); onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick })); }); });
+      if (ab) ab.addEventListener('click', () => { closeDialog(); onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick }), 'bot'); }); });
+      d.querySelector('[data-mute]').addEventListener('click', () => { closeDialog(); onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick }), p.muted ? 'chat' : 'mute'); }); });
       d.querySelector('[data-kick]').addEventListener('click', () => askKick(p, inGame));
     });
   }
@@ -11100,26 +11191,50 @@
     if (!b || b.disabled) return;
     if (b.matches('[data-rules-open]')) { soloRulePage(true); return; }
     if (b.dataset.n) {
-      settings.players = Math.max(R.MIN_PLAYERS, Math.min(SOLO_MAX, settings.players + +b.dataset.n));
+      if (curMode() === 'team') {   // 组队：只在分得匀的人数间跳（4 → 6 → 8 → 9），分法取那个人数的第一种（两队优先）
+        const k = TEAM_NS_OK.indexOf(soloN()) + +b.dataset.n;
+        if (k < 0 || k >= TEAM_NS_OK.length) return;
+        settings.rules = R.normalizeRules(Object.assign({}, settings.rules, { teamForm: formsOf(TEAM_NS_OK[k])[0] }));
+      } else settings.players = Math.max(R.MIN_PLAYERS, Math.min(SOLO_MAX, settings.players + +b.dataset.n));
       saveSettings(); refreshSolo();
       fx.pop($('zmSoloNum'), { scale: 1.12, dur: 220 });
-      const fs = $('zmSoloFaces').children, last = fs[fs.length - 1];
+      const fs = $('zmSoloFaces').querySelectorAll('i'), last = fs[fs.length - 1];
       if (+b.dataset.n > 0 && last) fx.pop(last, { scale: 1.3, dur: 260 });
       snd('tick');
     } else if (b.dataset.tier) {
       settings.tier = b.dataset.tier;
       saveSettings(); refreshSolo();
       snd('tap');
-    } else if (b.dataset.form || b.dataset.seat || b.dataset.tn) {   // 组队：人数 / 分法 / 座位（换人数时分法取这个人数的第一种：两队优先）
-      const tf = b.dataset.tn ? formsOf(+b.dataset.tn)[0] : b.dataset.form;
-      if (b.dataset.tn && R.teamPlayers(R.normalizeRules(settings.rules)) === +b.dataset.tn) return;
-      settings.rules = R.normalizeRules(Object.assign({}, settings.rules, tf ? { teamForm: tf } : { teamSeat: b.dataset.seat }));
-      if (b.dataset.tn) fx.pop($('zmSoloFaces'), { scale: 1.06, dur: 220 });
-      saveSettings(); refreshSolo();
-      if (b.dataset.form) fx.pop($('zmSoloFaces'), { scale: 1.06, dur: 220 });
-      snd('tick');
-    }
+    } else if (b.dataset.fstep) soloFormStep(+b.dataset.fstep);
   });
+  /* 组队换分法（6 人：3v3 ↔ 2v2v2；8 人：4v4 ↔ 2v2v2v2）：点头像两边的折号，或在头像排上左右滑。头像朝那个方向滑出去、新的一组滑进来 */
+  function soloFormStep(d) {
+    if (curMode() !== 'team') return;
+    const fs = formsOf(soloN()), cur = R.normalizeRules(settings.rules).teamForm;
+    if (fs.length < 2) return;
+    settings.rules = R.normalizeRules(Object.assign({}, settings.rules, { teamForm: fs[(fs.indexOf(cur) + d + fs.length) % fs.length] }));
+    saveSettings(); refreshSolo();
+    if (!fx.reduce()) $('zmSoloFaces').animate([{ transform: 'translateX(' + d * 26 + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    snd('tick');
+  }
+  (() => {
+    const row = $('zmSoloForm');
+    let x0 = null, y0 = 0;
+    row.addEventListener('pointerdown', (e) => {
+      if (!row.classList.contains('is-multi')) return;
+      e.stopPropagation();   // 不让设置单把这次按下当成「往下拖收起」
+      if (e.target.closest('button')) return;
+      x0 = e.clientX; y0 = e.clientY;
+    });
+    const up = (e) => {
+      if (x0 == null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.2) soloFormStep(dx < 0 ? 1 : -1);
+    };
+    row.addEventListener('pointerup', up);
+    row.addEventListener('pointercancel', () => { x0 = null; });
+  })();
   els.me.addEventListener('click', (e) => {
     if (!e.target.closest('.zm-av')) return;
     // 自由甩锅甩给自己（2026-11-26 用户：用来发育）：选人时 / 牌在往桌上飞时 / 选好牌还没按出牌时点自己的头像 = 甩给自己
@@ -11179,7 +11294,7 @@
   if (WAL) WAL.onNoScore = (g) => {
     if (g !== game) return;
     if (g.wt && g.wt.short) { shortAbort(g); return; }
-    toast(T('ui.wallet.noScore', '这局不计小鱼干（门票没扣上）'));   // 2026-11-24：服务器没发票时不再悄悄白玩（只剩服务器不认这一种；连不上的会排队补扣）
+    toast(T('ui.wallet.noScore', '这局不计小鱼干（门票没扣上）'), 'cloud', 'bad');   // 2026-11-24：服务器没发票时不再悄悄白玩（只剩服务器不认这一种；连不上的会排队补扣）
   };
   /* 服务器说余额不够扣这局门票（2026-11-27 用户：钱不够就不能开）：本机的余额对不上（别处花掉了 / 本机记的是旧的）时才会走到这里——
    * 开局不等门票（不卡开局），票回来说不够就把这局收掉：回主页面，弹和「开始」时一样的「小鱼干不够了」（里面能领救济、够了直接再开） */
@@ -11364,7 +11479,7 @@
     (plays[name] || plays.draw)();
   }
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).has('zmdemo')) {
-    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
+    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, netVeil, netWait, netOops, netCard, toast, connecting, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
   }
   /* 「这步不对」反馈（zhamao-feedback.js）：打开时像暂停一样停住（不弹暂停页），关掉接着打 */
   function fbHold() {
@@ -11379,6 +11494,6 @@
   function fbResume() { renderAll(); schedule(260, step); }
   // 联机的「这步不对」：机器猫的动作取自服务器发下来的事件流（不暂停），发事件序号给服务器，由它找回是第几步（2026-11-20）
   const fbOnline = () => (online && online.st && online.st.game && game && game.online ? { log: online.st.game.log || [], me: online.st.mySeat, loc: locOf, over: !!online.st.game.over } : null);
-  const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).catch(() => {}) : null);
+  const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).then(() => true, (e) => !!(e && e.status && e.status < 500)) : null);   // 回「发没发出去」：连不上 / 服务器出错 = false（反馈页把发送键变成重试）
   window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
 })();
