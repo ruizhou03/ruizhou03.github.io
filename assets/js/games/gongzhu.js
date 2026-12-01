@@ -46,11 +46,14 @@
   })();
   let hostPv = null;
   /* 桌沿金线 + 大厅名帖（画法全在 gongzhu-rim-pv.js）：2026-11-24 用户定 = f（三家在上、小圆角金线穿过四家头像、正菱形出牌区）+ 名帖大厅，不带参数就是这一套。
-   * 还能拿 ?gzrim=<a|b|c|d|e|f><1|2> 看别的版本对比；?gzrim=0 = 改版前的牌桌（没有金线） */
+   * 还能拿 ?gzrim=<a|b|c|d|e|f><1|2> 看别的版本对比；?gzrim=0 = 改版前的牌桌（没有金线）
+   * ?gzrim=g（2026-11-30 预览，待用户定）= 敞开的桌面：不画金线、座位照改版前（三家在上），大厅仍是名帖；
+   *   别家手牌数收成头像右上角一个数字角标（不再排一排牌背），亮着的牌挂在头像左边，「上家 / 对家 / 下家」签不写 */
+  const OPEN_TABLE = new URLSearchParams(location.search).get('gzrim') === 'g';
   const GZRIM = (() => {
     const q = new URLSearchParams(location.search).get('gzrim');
     if (q === '0') return null;
-    const m = /^([abcdef])([12])?$/.exec(q || '');
+    const m = /^([abcdefg])([12])?$/.exec(q || '');
     return m ? { rim: m[1], lobby: m[2] || '1' } : { rim: 'f', lobby: '2' };
   })();
   let rimPv = null;
@@ -678,14 +681,16 @@
   // 头像外圈的倒计时环：轮到谁谁亮，环随时间收走
   const CLOCK_SVG = '<svg class="gz-clock" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23" pathLength="100"/></svg>';
 
+  const HOLD_HTML = '<div class="gz-hold"><span class="gz-backs" aria-hidden="true"></span><span class="gz-shown"></span></div>';
   function buildSeats() {
     els.seats.forEach((el, s) => {
       el.innerHTML =
-        '<div class="gz-who"><span class="gz-avatar"><span class="gz-av-face" data-v="' + esc(AVATARS[s]) + '">' + faceHtml(AVATARS[s]) + '</span>' + CLOCK_SVG + '</span>' +
+        '<div class="gz-who"><span class="gz-avatar"><span class="gz-av-face" data-v="' + esc(AVATARS[s]) + '">' + faceHtml(AVATARS[s]) + '</span>' + CLOCK_SVG +
+        (OPEN_TABLE && s > 0 ? '<span class="gz-count gz-num" aria-hidden="true"></span>' + HOLD_HTML : '') + '</span>' +
         '<span class="gz-name-line"><span class="gz-name">' + esc(NAMES[s]) + '</span><span class="gz-total gz-num"></span>' +
         (s > 0 && !online && soloBots() ? '<span class="gz-tag is-dir">' + SOLO_DIRS[s] + '</span>' : '') +
         (s === 0 && !online && soloBots() && MENU_PV.me === 'me-a' ? '<span class="gz-tag is-dir is-me">我</span>' : '') + '</span></div>' +
-        (s === 0 ? '' : '<div class="gz-hold"><span class="gz-backs" aria-hidden="true"></span><span class="gz-shown"></span></div>') +
+        (s === 0 || OPEN_TABLE ? '' : HOLD_HTML) +
         '<div class="gz-caps"></div>';
       el.setAttribute('aria-label', NAMES[s]);
     });
@@ -703,6 +708,8 @@
     if (backs) {
       const left = ov.deal ? ov.deal.have[s] : r ? r.hands[s].length : 0;
       if (backs.childElementCount !== left) backs.innerHTML = '<span class="gz-back"></span>'.repeat(left);
+      const cnt = el.querySelector('.gz-count');
+      if (cnt && cnt.textContent !== String(left || '')) cnt.textContent = left || '';
     }
     // 别家亮出、还在手里的牌：牌背旁边摊开给大家看
     const shown = el.querySelector('.gz-shown');

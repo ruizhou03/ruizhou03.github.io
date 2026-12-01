@@ -213,3 +213,20 @@
 .gzr-on .gz-slot-1 { translate: var(--gzr-dh, 0px) 0; }
 .gzr-on .gz-slot-3 { translate: calc(var(--gzr-dh, 0px) * -1) 0; }
 .gzr-on .gz-lead { left: var(--gzr-cx, 50%); top: var(--gzr-cy, 50%); }
+
+/* ───── g 敞开的桌面（2026-11-30 预览，?gzrim=g）：不画金线，座位照改版前（三家在上）─────
+ * 别家手牌数 = 头像右上角一张小牌背上的数字（照百变小咪）；亮着还在手里的牌挂在头像左边（绝对定位，出现 / 打掉都不挤动布局）；
+ * 「上家 / 对家 / 下家」签不写（座位顺序固定逆时针）。省下的两行让给吃牌区。 */
+.gzr-g .gzr-rim { display: none; }
+.gzr-g .gz-tag.is-dir { display: none; }
+.gzr-g .gz-count {
+  position: absolute; right: -10px; top: -7px; z-index: 2; min-width: 17px; height: 22px; padding: 0 3px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center; font: 700 12px/1 Georgia, serif; color: #fff;
+  background: var(--gz-seal); box-shadow: 0 0 0 1.5px var(--gz-paper), 1.5px 2px 0 rgba(140, 40, 30, 0.3);
+}
+.gzr-g .gz-count:empty { display: none; }
+.gzr-g .gz-avatar > .gz-hold { position: absolute; right: calc(100% + 6px); top: 50%; translate: 0 -50%; height: 30px; max-width: none; pointer-events: none; }
+.gzr-g .gz-avatar > .gz-hold .gz-backs { display: none; }
+.gzr-g .gz-avatar > .gz-hold .gz-shown .gz-mini + .gz-mini { margin-left: -13px; }
+/* 横屏 / 电脑：对家的名字排在头像右边，让开角标 */
+@media (min-aspect-ratio: 1/1) { .gzr-g .gz-seat-top .gz-who { gap: 16px; } }
