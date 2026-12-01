@@ -43,6 +43,9 @@ jobs:
       - name: Check puffcat bundled font covers all game text
         run: node --test tests/zhamao-fonts.test.js
 
+      - name: Check puffcat avatar frames never cover table status rings
+        run: node --test tests/zhamao-frames.test.js
+
       - name: Test kitchen planner data and scheduler contracts
         run: |
           ruby scripts/validate_kitchen_planner.rb

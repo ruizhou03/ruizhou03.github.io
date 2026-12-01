@@ -73,7 +73,7 @@
 .zn-rbtn:active{transform:translateY(1px)}
 .zn-yarn.is-bad .zn-rbtn,.zn-rbtn.is-on{background:${SEAL};border-color:${SEAL};color:${CREAM};box-shadow:0 0 0 5px rgba(180,57,44,.16)}
 /* 头像上：等回话的金弧 + 信号小章（不描圈——描了圈会被数成第五格）；别人掉线 = 红色断线小章 */
-.zm-av .zn-wait{position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,rgba(201,169,110,0) 0 55%,#c9a96e 92%,rgba(201,169,110,0) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));animation:znSpin 1.1s linear infinite}
+.zm-av .zn-wait{position:absolute;inset:calc(-6px - var(--fb,0px));border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,rgba(201,169,110,0) 0 55%,#c9a96e 92%,rgba(201,169,110,0) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));animation:znSpin 1.1s linear infinite}
 .zm-av .zn-badge{position:absolute;right:-10px;bottom:-8px;z-index:3;width:24px;height:24px;border-radius:50%;background:#fffdf8;box-shadow:0 1px 4px rgba(29,27,24,.22);display:flex;align-items:center;justify-content:center;color:${NAVY};pointer-events:none;animation:znPop .25s ease-out}
 .zm-av .zn-badge.is-off{color:${SEAL}}
 .zm-av .zn-badge svg{width:17px;height:17px;border-radius:0;stroke-width:2.3}

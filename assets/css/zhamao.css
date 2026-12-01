@@ -123,10 +123,21 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   transition: box-shadow 0.25s ease, filter 0.35s ease;
 }
 .zm-av svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
+/* ── 头像装饰分层（2026-12-01 用户：戴了头像框，倒计时红环 / 准心看不出来；以后任何新框都不许盖住牌桌状态）──
+ * 约定见 zhamao-frames.js 文件头。--fb = 装饰带宽：没戴框 0，戴了框 8px。套在头像外面的状态圈，位置一律写成「原来的 - var(--fb)」，
+ * 戴框时自动让到框外面；写在 .zm-av 上的 box-shadow 状态圈由 .zm-halo（box-shadow: inherit）原样搬到框外面、叠在框上面。
+ * 框垫在最底下，自带一圈纸色垫边把框和状态圈隔开；状态圈再描一道纸色细边，压在猫耳 / 铃铛这类头饰上也看得清。
+ * tests/zhamao-frames.test.js 会查：头像上新加的外圈（负 inset）有没有跟 --fb 走。 */
+.zm-av { --fb: 0px; }
+.zm-av.has-frame { --fb: 8px; box-shadow: none; }   /* 优先级故意低：各种状态规则照常盖过它，圈由 .zm-halo 接走 */
+.zm-av > .zb-frame::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--zm-ink), 0 0 0 var(--fb) var(--zm-paper); }
+.zm-av > .zb-frame > svg { position: relative; }   /* 画压在垫边上面 */
+.zm-av > .zm-halo { position: absolute; inset: calc(-1 * var(--fb)); border-radius: 50%; box-shadow: inherit; pointer-events: none; }
+.zm-av.has-frame > .zm-halo, .zm-av.has-frame > .zm-clock, .zm-av.has-frame > .zm-aim, .zm-av.has-frame > .zn-wait, .zm-av.has-frame > .zm-pm-ring { filter: drop-shadow(0 0 0.8px var(--zm-paper)) drop-shadow(0 0 0.8px var(--zm-paper)) drop-shadow(0 0 0.8px var(--zm-paper)); }
 .zm-seat.is-turn .zm-av { box-shadow: 0 0 0 2px var(--zm-seal), 0 0 0 5px rgba(180, 57, 44, 0.22); }
 .zm-av-face { display: flex; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; align-items: center; justify-content: center; }
 /* 轮到谁（照拱猪）：头像描朱红 + 一圈淡光；限时时外圈一道红环顺时针收走（代替淡光），最后 5 秒头像跳 */
-.zm-av svg.zm-clock { position: absolute; left: -7px; top: -7px; width: calc(100% + 14px); height: calc(100% + 14px); border-radius: 0; transform: rotate(-90deg); pointer-events: none; overflow: visible; }
+.zm-av svg.zm-clock { position: absolute; left: calc(-7px - var(--fb)); top: calc(-7px - var(--fb)); width: calc(100% + 14px + 2 * var(--fb)); height: calc(100% + 14px + 2 * var(--fb)); border-radius: 0; transform: rotate(-90deg); pointer-events: none; overflow: visible; }
 .zm-clock circle { fill: none; stroke: var(--zm-seal); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; opacity: 0; }
 .zm-seat.is-turn.is-timed .zm-av { box-shadow: 0 0 0 2px var(--zm-seal); }
 .zm-seat.is-turn.is-timed .zm-clock circle { opacity: 1; animation: zm-clock var(--turn-ms, 20s) linear forwards; }
@@ -137,7 +148,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 /* 刚出牌的人：头像亮一圈金光（谁出的牌） */
 .zm-seat.is-acting .zm-av { box-shadow: 0 0 0 2.5px var(--zm-gold), 0 0 0 7px rgba(201, 169, 110, 0.32), 0 0 18px rgba(201, 169, 110, 0.5); }
 /* 被指的人：头像套一个准星，慢慢转 */
-.zm-aim { position: absolute; inset: -13px; pointer-events: none; animation: zm-aim-in 0.32s cubic-bezier(.3,.8,.4,1.3) both; }
+.zm-aim { position: absolute; inset: calc(-13px - var(--fb)); pointer-events: none; animation: zm-aim-in 0.32s cubic-bezier(.3,.8,.4,1.3) both; }
 .zm-av .zm-aim svg { border-radius: 0; width: 100%; height: 100%; display: block; overflow: visible; animation: zm-aim-spin 5s linear infinite; }
 .zm-aim circle, .zm-aim path { fill: none; stroke: var(--aim, #c9a96e); stroke-width: 3; stroke-linecap: round; }
 .zm-aim circle { stroke-dasharray: 26 13.3; }
@@ -1145,7 +1156,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-pm-hat i { transform: scaleY(-1); filter: drop-shadow(0 1.5px 0 var(--zm-paper)); }
 .zm-pm-hat b { top: 40%; color: #f3e6c4; }
 /* 红圈分段：贴着头像描边外面一圈 */
-.zm-pm-ring { inset: -4px; z-index: 0; }
+.zm-pm-ring { inset: calc(-4px - var(--fb)); z-index: 0; }
 .zm-app[data-uiv-turns] .zm-count { z-index: 4; }
 .zm-pm-ring svg { width: 100%; height: 100%; display: block; overflow: visible; rotate: -90deg; }
 .zm-pm-ring circle { fill: none; stroke: var(--zm-seal); stroke-width: 3.4; stroke-linecap: round; transition: stroke 0.4s ease; }
