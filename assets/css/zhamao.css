@@ -389,7 +389,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 }
 @keyframes zm-hero-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-2deg); } }
 .zm-cover-btn.is-primary { position: relative; overflow: hidden; }
-.zm-cover-btn.is-primary::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 250, 240, 0.28), transparent); animation: zm-shine 3.4s ease-in-out 1.4s infinite; }
+.zm-cover-btn.is-primary::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 250, 240, 0.28), transparent); animation: zm-shine 3.4s ease-in-out 1.4s infinite; }
 @keyframes zm-shine { 0% { left: -60%; } 35%, 100% { left: 130%; } }
 .zm-cover-btns { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .zm-cover-btn {
@@ -1893,6 +1893,11 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 
 /* 小黄点：单机（有没打完的局）/ 联机（还在某个房间里）键角上一颗；点单机后设置单最上面一张「接着打」卡 */
 .zm-cover-btn.has-dot, .zm-cover-btn.is-primary.has-dot { overflow: visible; }
+/* 2026-12-01 用户：有没打完的单机局时，点「联机」老是弹出单机的单子、时灵时不灵。根子：挂小黄点要 overflow: visible，
+ * 「单机」键上那道扫光（::after，扫完停在键右边 130% 处）就不再被裁掉——一个循环里六成多的时间，它透明地盖在「联机」键左半边，点上去算点了「单机」。
+ * 挂着小黄点时扫光改成铺满按钮自己、用背景位置来扫（出不了按钮），并且扫光一律不接点击 */
+.zm-cover-btn.is-primary.has-dot::after { left: 0; width: 100%; border-radius: inherit; background-repeat: no-repeat; background-size: 40% 100%; background-position: -100% 0; animation-name: zm-shine-in; }
+@keyframes zm-shine-in { 0% { background-position: -100% 0; } 35%, 100% { background-position: 217% 0; } }
 .zm-cover-btn.has-dot::before { content: ''; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #f0b43c; box-shadow: 0 0 0 3px var(--zm-paper); z-index: 2; animation: zm-dot 2.4s ease-in-out infinite; }
 @keyframes zm-dot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 .zm-start-row { display: flex; align-items: stretch; gap: 10px; }
