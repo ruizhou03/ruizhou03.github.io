@@ -3989,11 +3989,15 @@
     const age = performance.now() - pr.t0;
     if ((v != null && v > pr.since && age > STALL_MIN_MS) || age > POLL_GIVEUP_MS) { my.stallMs = age; pr.ctl.abort(); }
   }
+  /* 对时兼当掉线哨兵（2026-12-02 照百变小咪）：以前对时请求自己没有时限，线路卡住时它也跟着挂住，后面「长轮询卡没卡」就再没人查了，
+   * 牌桌看着正常、其实什么都收不到，要等浏览器自己放弃（几十秒到几分钟）。现在对时 3 秒没回音算丢一次，丢了马上再问一次；
+   * 连丢两次（约 6 秒）就把挂着的长轮询丢掉重发，并提示一句。切后台不发对时，回来从头数 */
   async function pingLoop(my) {
+    let miss = 0;
     while (online === my && !my.stopped) {
-      await new Promise((r) => setTimeout(r, PING_MS));
+      if (!miss) await new Promise((r) => setTimeout(r, PING_MS));
       if (online !== my || my.stopped) return;
-      if (document.hidden || my.noPing) { pollStalled(my, null); continue; }
+      if (document.hidden || my.noPing) { if (miss) { miss = 0; continue; } pollStalled(my, null); continue; }
       const t0 = performance.now();
       const j = await NET.ping(my.code);
       if (online !== my) return;
@@ -4001,7 +4005,18 @@
       if (j) {
         const ms = performance.now() - t0;
         if (ms < 3000) my.pingSkew = j.serverNow + ms / 2 - Date.now();   // 对时：服务器时间 + 半个来回
+        // 刚从连丢里缓过来：断线期间发的那条长轮询多半挂在一条死连接上，换一条新的
+        if (miss >= 2) { const pr = my.pollReq; if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) pr.ctl.abort(); }
+        miss = 0;
         pollStalled(my, j.v);
+      } else if (j === null) {
+        miss++;
+        if (miss >= 2) {
+          const pr = my.pollReq;
+          if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) { my.stallMs = performance.now() - pr.t0; pr.ctl.abort(); }
+          if (miss === 2) toast('网络不太稳，正在重连…');
+          await new Promise((r) => setTimeout(r, PING_MS));   // 已经在重连了：别连着猛问
+        } else pollStalled(my, null);
       } else pollStalled(my, null);
     }
   }

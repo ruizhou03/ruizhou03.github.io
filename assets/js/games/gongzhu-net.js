@@ -53,18 +53,38 @@
     const s = rttSamples.slice().sort((x, y) => x - y);
     return Math.round(s[Math.floor((s.length - 1) / 3)]);
   }
-  async function request(method, action, { code, token, body, query, signal, timed } = {}) {
+  /* 不发 CORS 预检（2026-12-02 照百变小咪；国内朋友联机卡）：以前 token 放在 Authorization 头里、POST 标 application/json，
+   * 跨域时浏览器每个请求都先发一个 OPTIONS 问服务器（网址里 rtt / since 每次都变，预检结果也缓存不上）——每出一张牌、每条长轮询都白多一个来回。
+   * 现在 POST 标 text/plain（服务器照样按 JSON 读）、token 放网址 ?tk=，就是浏览器眼里的「简单请求」，直接发。
+   * 老服务器只认 Authorization 头：对时（ping）回 tk:1 才说明服务器认网址里的 token，在那之前照旧带头 */
+  let tkOk = false, tkAsked = false;
+  /* 超时（timeoutMs）：以前动作请求没有时限，线路卡住时一直挂着、点了没反应也不报错。到点就丢掉，按「网络出了点问题」报出来。
+   * 长轮询不设（它本来就要挂着等，卡没卡由牌桌那边的对时判断） */
+  async function request(method, action, { code, token, body, query, signal, timed, timeoutMs } = {}) {
+    if (token && !tkOk && !tkAsked) { tkAsked = true; await ping(); }   // 刷新页面直接接回房间时还没问过：先问一次
     const r = rtt();
-    const q = new URLSearchParams(Object.assign({ action }, code ? { code } : {}, query || {}, r != null && token ? { rtt: String(r) } : {}));
+    const inUrl = !!(token && tkOk);
+    const q = new URLSearchParams(Object.assign({ action }, code ? { code } : {}, query || {}, r != null && token ? { rtt: String(r) } : {}, inUrl ? { tk: token } : {}));
+    const headers = {};
+    if (method === 'POST') headers['Content-Type'] = 'text/plain;charset=UTF-8';
+    if (token && !inUrl) headers.Authorization = 'Bearer ' + token;
+    let timer = null;
+    if (timeoutMs > 0 && !signal && typeof AbortController === 'function') {
+      const ctl = new AbortController();
+      signal = ctl.signal;
+      timer = setTimeout(() => ctl.abort(), timeoutMs);
+    }
     const t0 = performance.now();
-    const res = await fetch(BASE + '?' + q.toString(), {
-      method,
-      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
-      body: method === 'POST' ? JSON.stringify(Object.assign({ code }, body || {})) : undefined,
-      signal,
-    });
-    let json = null;
-    try { json = await res.json(); } catch (_) { /* 空响应 */ }
+    let res, json = null;
+    try {
+      res = await fetch(BASE + '?' + q.toString(), {
+        method,
+        headers,
+        body: method === 'POST' ? JSON.stringify(Object.assign({ code }, body || {})) : undefined,
+        signal,
+      });
+      try { json = await res.json(); } catch (_) { /* 空响应 */ }
+    } finally { clearTimeout(timer); }
     if (timed && res.ok) noteRtt(performance.now() - t0);
     if (!res.ok) {
       const e = new Error((json && json.error) || 'http_' + res.status);
@@ -73,6 +93,25 @@
       throw e;
     }
     return json;
+  }
+  /* 连接探测：最便宜的一问（不限流、不碰数据库），回 { serverNow, v: 房间进度, tk }。顺便量一次来回。
+   * 回 false = 后端不认 ping（老版本，400），别再问了；null = 这一次没问到（断网 / 3 秒没回音）
+   * 不带任何自定义请求头（简单请求）：不触发跨域预检，量到的就是一个来回 */
+  const PING_TIMEOUT_MS = 3000;
+  async function ping(code) {
+    const t0 = performance.now();
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), PING_TIMEOUT_MS) : null;
+    try {
+      const res = await fetch(BASE + '?' + new URLSearchParams(Object.assign({ action: 'ping' }, code ? { code } : {})), { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+      if (res.status === 400) return false;
+      if (!res.ok) return null;
+      const j = await res.json();
+      if (!j || !j.serverNow) return false;
+      if (j.tk) tkOk = true;
+      noteRtt(performance.now() - t0);
+      return j;
+    } catch (_) { return null; } finally { clearTimeout(timer); }
   }
 
   function readSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; } }
@@ -101,32 +140,19 @@
 
   window.GongzhuNet = {
     BASE, message, readSession, writeSession, deviceId, inviteUrl,
-    create: (nick, config) => request('POST', 'create', { body: { nick, deviceId: deviceId(), config } }),
+    // 建房 / 进房要过数据库、可能还赶上服务器冷启动：给 20 秒；牌桌上的动作只在内存里走：12 秒
+    create: (nick, config) => request('POST', 'create', { body: { nick, deviceId: deviceId(), config }, timeoutMs: 20000 }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
-    join: (code, nick, mode) => request('POST', 'join', { body: { code, nick, deviceId: deviceId(), mode: mode || 'play' } }),
-    act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true }),
+    join: (code, nick, mode) => request('POST', 'join', { body: { code, nick, deviceId: deviceId(), mode: mode || 'play' }, timeoutMs: 20000 }),
+    act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, timeoutMs: 12000 }),
     // 盘终房主直接再来一盘（= 回到房间 + 开始，座位和机器人不变；2026-11-22 新后端才有）。结算页的按钮等版式挑定后再接：onlineAct('again')
-    again: (code, token) => request('POST', 'again', { code, token, timed: true }),
+    again: (code, token) => request('POST', 'again', { code, token, timed: true, timeoutMs: 12000 }),
     rtt,
-    /* 连接探测：最便宜的一问（不限流、不碰数据库），回 { serverNow, v: 房间进度 }。顺便量一次来回。
-     * 老后端没有 ping（回 400）：返回 null，调用方当没这回事 */
-    // 回 false = 后端不认 ping（老版本，400），别再问了；null = 这一次没问到（断网 / 超时）
-    // 不带任何自定义请求头（简单请求）：不触发跨域预检，量到的就是一个来回
-    ping: async (code) => {
-      const t0 = performance.now();
-      try {
-        const res = await fetch(BASE + '?' + new URLSearchParams(Object.assign({ action: 'ping' }, code ? { code } : {})), { cache: 'no-store' });
-        if (res.status === 400) return false;
-        if (!res.ok) return null;
-        const j = await res.json();
-        if (!j || !j.serverNow) return false;
-        noteRtt(performance.now() - t0);
-        return j;
-      } catch (_) { return null; }
-    },
-    // fx：牌桌互动（道具 / 说一句）的序号；带上它，有新互动时长轮询也会立刻回来（回应里 fx / fxSeq，房间没变时不带 state）
+    ping,
     // 叫醒服务器：fly 机器没人用时会停掉，冷启动 2–3 秒；点开「联机」就先随便敲一下门，等真建房 / 进房时它已经醒了
-    warm: () => fetch(BASE + '?action=state&code=0', { method: 'GET', cache: 'no-store' }).catch(() => {}),
+    // 用 ping 敲（不碰数据库），顺便问到服务器认不认网址里的 token
+    warm: () => { tkAsked = true; return ping(); },
+    // fx：牌桌互动（道具 / 说一句）的序号；带上它，有新互动时长轮询也会立刻回来（回应里 fx / fxSeq，房间没变时不带 state）
     // stall：上一条长轮询卡住、被我丢掉了，卡了多少毫秒（服务器记日志）
     state: (code, token, since, signal, fx, stall) => request('GET', 'state', { code, token, query: Object.assign({ since: String(since || 0) }, fx == null ? {} : { fx: String(fx) }, stall > 0 ? { stall: String(Math.round(stall)) } : {}), signal }),
   };
