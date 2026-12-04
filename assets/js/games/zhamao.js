@@ -6106,24 +6106,24 @@
     }
     await Promise.all(flights);
     if (skipped()) return;
-    // 逗猫棒：正面朝上，从牌堆旁边发出去
-    const dc = fx.center(els.deck.getBoundingClientRect());
+    /* 逗猫棒：从牌堆顶上发出去，一离手就翻成正面（2026-12-04 用户：刚放出来那一下图层不对——以前是半透明地凭空冒在炸弹猫那一排上，
+     * 几张叠在一起、还透出底下的炸弹猫）。现在和发别的牌一样从牌堆顶起飞：起点和牌堆顶一样大、一样正、不透明，等着出发的那几张正好叠在牌堆上看不出来 */
     const dflights = [];
     for (let k = 0; k < n; k++) {
       const seat = (s.turn + k) % n, id = defOf[seat];
       if (id == null) continue;
-      const from = { x: dc.x, y: overY != null ? overY - pu * 0.45 : dc.y - pu * 1.2 };   // 炸弹猫摆在上方时：就在那一排下半截上冒出来、压着它们
+      const from = deckTopRect();
       snd('ding', k * 110);
       if (seat === 0) {
         const to = reserveHandSlot(id);
-        dflights.push(fx.fly({ html: cardHtml(id), from, to, w: u, s0: 0.6, s1: 1, r0: 8, r1: 0, dur: 520, delay: k * 110, lift: 70, fadeIn: true }).then(() => {
+        dflights.push(fx.fly({ html: cardHtml(id), back: backHtml(), flip: 'up', flipAt: 0.08, from, to, w: u, s0: pu / u, s1: 1, r0: 0, r1: 0, dur: 520, delay: k * 110, lift: 70 }).then(() => {
           if (skipped()) return;
           revealHandCard(id);
           const r = handRectOf(id);
           fx.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 10, shapes: ['star'], colors: ['#4f8a5f', '#9bc8a2', '#c9a96e'], radius: u * 0.8, size: [6, 14], life: 700 });
         }));
       } else {
-        dflights.push(fx.fly({ html: cardHtml(id), from, to: avPoint(seat), w: pu, s0: 0.6, s1: 0.45, r0: 8, r1: 0, dur: 480, delay: k * 110, lift: 50, fadeIn: true, fadeOut: true, land: false }).then(() => { if (!skipped()) { ov.counts[seat] += 1; renderSeat(seat); gulp(seat); } }));
+        dflights.push(fx.fly({ html: cardHtml(id), back: backHtml(), flip: 'up', flipAt: 0.08, from, to: avPoint(seat), w: pu, s0: 1, s1: 0.45, r0: 0, r1: 0, dur: 480, delay: k * 110, lift: arcOver(fx.center(from), avPoint(seat)), fadeOut: true, land: false }).then(() => { if (!skipped()) { ov.counts[seat] += 1; renderSeat(seat); gulp(seat); } }));
       }
     }
     await Promise.all(dflights);

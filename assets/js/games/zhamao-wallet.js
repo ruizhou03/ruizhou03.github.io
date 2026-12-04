@@ -324,6 +324,7 @@
 .zmw-short .zmw-row i{font-style:normal;color:#8a8275;font:600 18px/1 ZM Num,ZM Serif,Georgia,serif}
 .zmw-short *{box-sizing:border-box}
 .zmw-short .zmw-acts{display:flex;flex-direction:column;gap:8px}
+.zmw-short-chip{cursor:default}
 .zmw-short button{cursor:pointer;font:600 16px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;padding:13px 14px;border-radius:12px;border:1.5px solid #1d1b18;background:#fffdf8;color:#1d1b18;box-shadow:0 2px 0 #1d1b18;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .zmw-short button .zmw-fish{width:24px;height:15px}
 .zmw-short button.is-main{background:#b4392c;border-color:#1d1b18;color:#fffdf8}
@@ -487,30 +488,51 @@
         '<div class="zmw-acts"></div></div>';
       document.body.appendChild(mask);
       const acts = mask.querySelector('.zmw-acts'), balEl = mask.querySelector('[data-bal]');
-      let done = false;
-      const end = (ok) => { if (done) return; done = true; shortOpen = false; mask.remove(); if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); } resolve(ok); };
+      /* 左上角的余额提到蒙版上面（2026-12-04 用户：领救济时任务单不要收掉，数字加在左上角余额那里）：
+       * 真的那枚在蒙版底下、够不着，照它的位置和样子在蒙版上再摆一枚一样的（主页面那枚 / 牌桌那枚，哪枚露着照哪枚）；鱼游进它、数字在它上面滚。
+       * 关窗时它跟着蒙版一起撤，底下真的那枚当场对成同一个数。两枚都没露着（比如联机房间页）就照旧游进弹窗里的余额 */
+      const real = [tchip, chip].filter((c) => c && !c.hidden && c.offsetParent !== null)[0] || null;
+      let top = null;
+      if (real) {
+        top = real.cloneNode(true);
+        top.removeAttribute('id'); top.setAttribute('aria-hidden', 'true');
+        top.querySelectorAll('.zmw-dot,.zmw-cloud').forEach((x) => x.remove());
+        top.classList.add('zmw-short-chip');
+        const place = () => { const r = real.getBoundingClientRect(); if (r.width) top.style.cssText = 'position:fixed;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;height:' + r.height + 'px;box-sizing:border-box;z-index:1;pointer-events:none;transform:none'; };
+        place();
+        real.style.visibility = 'hidden';   // 底下真的那枚先藏起来（数字变长后上面这枚会比它宽，不藏会露出一圈边和小黄点）
+        top.querySelector('b').classList.remove('zmwfx-up', 'zmwfx-down');
+        top.querySelector('b').textContent = fmt(vb());
+        mask.appendChild(top);
+        const onRs = () => { if (top.isConnected) place(); else removeEventListener('resize', onRs); };
+        addEventListener('resize', onRs);
+      }
+      let done = false, got = false, gotFw = false;   // got：这次开着弹窗时领过救济
+      const end = (ok) => { if (done) return; done = true; shortOpen = false; mask.remove(); if (real) real.style.visibility = ''; if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); } if (real && real === tchip && state && !held) setT(vb()); resolve(ok); };
       mask.addEventListener('click', (e) => { if (e.target === mask) end(false); });
       const btn = (cls, html, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.addEventListener('click', () => fn(b)); acts.appendChild(b); return b; };
       /* 领（点下去就算领了，不等服务器——2026-11-28 用户：领完要马上变「已领取」、余额马上加、够了马上能开局，服务器在后台补）：
        * 本机先把余额加上、这一行记成领过（mark），按钮当场换成「已领取」，鱼从按钮游进上面的余额；放完就按本机的数重摆（够了 = 「开始」）。
        * 服务器回来：领成了 = 数一样；说「已经够了」（本机记的比服务器少）= 摆服务器的数，也够；说领完了 / 没连上 = 按服务器的摆回去 */
       let busy = 0;
-      const claim = (b, amt, req) => {
+      const claim = (b, amt, req, label) => {
         b.disabled = true;
         busy++;
-        const from = vb(), fx = FX(), numEl = balEl.querySelector('b');
+        const from = vb(), fx = FX(), numEl = balEl.querySelector('b'), topB = top && top.querySelector('b');
         const r0 = req();   // 记进待确认单（余额、「已领取」当场算数），请求同时发出
+        // 鱼游进左上角的余额（没有就游进弹窗里的）；弹窗里「余额 / 门票」那枚跟着一起滚，两处始终同一个数
         const anim = fx && fxOn()
-          ? fx.school(FISH, b, balEl, Math.min(4, 2 + Math.round(Math.log10(amt) - 1)), { spread: 16, gap: 80, dur: 640, lift: -40, size: 26, onLand: () => fx.roll(numEl, from, from + amt, 480) })
-          : Promise.resolve().then(() => { numEl.textContent = fmt(from + amt); });
+          ? fx.school(FISH, b, top || balEl, Math.min(4, 2 + Math.round(Math.log10(amt) - 1)), { spread: 16, gap: 80, dur: 640, lift: top ? 30 : -40, size: 26, onLand: () => { if (topB) fx.roll(topB, from, from + amt, 480, { snd: false }); return fx.roll(numEl, from, from + amt, 480); } })
+          : Promise.resolve().then(() => { numEl.textContent = fmt(from + amt); if (topB) topB.textContent = fmt(from + amt); });
         const em = document.createElement('em');
-        em.textContent = T('ui.wallet.claimed', '已领取');
+        em.textContent = label || T('ui.wallet.claimed', '已领取');
         b.replaceWith(em);   // 鱼从按钮原来的位置游出（school 起飞时已经量好了位置）
         let off = false;   // 服务器没按本机记的发
         const r = r0.then((j) => { if (j && j.awarded === 0 && j.reason !== 'enough') off = true; }, () => { off = true; });
         // 门票 / 道具 / 联机准备等这笔落账再发；网断着在重发的话最多等 6 秒（不卡开局，票那边自己也会重试）
         claimP = claimP.then(() => Promise.race([r, new Promise((res) => setTimeout(res, 6000))])).catch(() => null);
-        const show = () => { numEl.__zmwRoll = {}; numEl.textContent = fmt(vb()); draw(); };   // 收掉还在滚的那段，再摆现在的数（录屏：滚到 1,990 被晚到的一帧盖住）
+        const settle = (x) => { x.__zmwRoll = {}; x.textContent = fmt(vb()); setTimeout(() => x.classList.remove('zmwfx-up', 'zmwfx-down'), 420); };   // 收掉还在滚的那段也要把绿色撤掉（以前滚完被这里截住，数字一直绿着）
+        const show = () => { settle(numEl); if (topB) settle(topB); draw(); };   // 收掉还在滚的那段，再摆现在的数（录屏：滚到 1,990 被晚到的一帧盖住）
         anim.catch(() => null).then(() => { busy--; if (!done) show(); });
         r.then(() => { if (!done && !busy && off) show(); });
       };
@@ -519,27 +541,34 @@
         const rl = state.relief || {};
         const ok = hasFor(p);
         mask.querySelector('h3').hidden = ok;   // 凑够了：标题收起，只剩数字和「开始」
-        if (ok) { const go = btn('is-main', o.okLabel || T('ui.start', '开始'), () => end(true)); go.focus(); btn('is-plain', T('ui.cancel', '取消'), () => end(false)); return; }
+        // 2026-12-04 用户：凑够了任务单也留着（领过的那行写「已领取」），下面的「知道了」换成「开始」
         const list = document.createElement('div');
         list.className = 'zmw-tasks';
         acts.appendChild(list);
         const task = (name, isDone, go, label) => {
           const row = document.createElement('p');
           row.innerHTML = '<span>' + name + '</span>';
-          if (isDone) row.insertAdjacentHTML('beforeend', '<em>' + T('ui.wallet.done', '已完成') + '</em>');
+          if (isDone) row.insertAdjacentHTML('beforeend', '<em>' + (typeof isDone === 'string' ? isDone : T('ui.wallet.done', '已完成')) + '</em>');
           else { const b = document.createElement('button'); b.type = 'button'; b.textContent = label || T('ui.wallet.go', '前往'); b.addEventListener('click', () => go(b)); row.appendChild(b); }
           list.appendChild(row);
         };
         const amt = rl.amount || (rl.first ? 5000 : 2000);   // 后端下发下一次能领多少（2026-11-26 起：第一次亏空 5,000、之后救济 2,000，每天 2 次）
         const CLAIM = T('ui.wallet.claim', '领取');
         // 救济：当场领（2026-11-28 用户：按钮叫「领取」，不叫「前往」）；本机先记一次用掉
-        task(T('ui.wallet.relief', '领取救济'), !(rl.first || rl.left > 0), (b) => claim(b, amt, () => claimOp('relief', { n: o.n, mode: o.mode, tier: o.tier }, amt,
-          (s) => { const x = s.relief || {}; return { relief: Object.assign({}, x, { first: false, left: x.first ? x.left : Math.max(0, (x.left | 0) - 1), amount: 2000 }) }; })), CLAIM);
+        /* 右边写什么（2026-12-04 用户）：还能领、还不够 = 「领取」；这次刚领过、已经够了 = 「已领取」（够了服务器也不再发）；
+         * 今天的次数用完了 = 「已领完」（刚领的正好是最后一次、领完还不够，点下去那一下就直接写「已领完」） */
+        const CLAIMED = T('ui.wallet.claimed', '已领取'), OUT = T('ui.wallet.reliefOut', '已领完');
+        const can = !!(rl.first || rl.left > 0);
+        const lastOne = !rl.first && (rl.left | 0) <= 1;
+        task(T('ui.wallet.relief', '领取救济'), got && ok ? CLAIMED : !can ? OUT : false, (b) => { got = true; claim(b, amt, () => claimOp('relief', { n: o.n, mode: o.mode, tier: o.tier }, amt,
+          (s) => { const x = s.relief || {}; return { relief: Object.assign({}, x, { first: false, left: x.first ? x.left : Math.max(0, (x.left | 0) - 1), amount: 2000 }) }; }), lastOne && !hasFor(p - amt) ? OUT : CLAIMED); }, CLAIM);
         // 签到：「前往」= 关掉弹窗、整页切到猫咪档案（签到卡在那儿签）——2026-11-28 用户：不要留在对局排行榜里
         task(T('ui.wallet.checkin', '每日签到'), state.ck === today(), () => { end(false); openProfile(); });
         // 对局获胜：钱不够本来就开不了局，「去赢一局」没意义——只在已经赢过、奖励还没领时出现，当场领（2026-11-28 用户）
-        if (state.fw && state.fw.ready) task(T('ui.wallet.win', '对局获胜'), false, (b) => claim(b, state.fw.amount || 1000, () => claimFirstWin()), CLAIM);
-        btn('is-plain', T('ui.ok', '知道了'), () => end(false));
+        if (state.fw && state.fw.ready) task(T('ui.wallet.win', '对局获胜'), false, (b) => { gotFw = true; claim(b, state.fw.amount || 1000, () => claimFirstWin()); }, CLAIM);
+        else if (gotFw) task(T('ui.wallet.win', '对局获胜'), CLAIMED);   // 这次刚领的：这一行留着
+        if (ok) { const go = btn('is-main', o.okLabel || T('ui.start', '开始'), () => end(true)); go.focus(); btn('is-plain', T('ui.cancel', '取消'), () => end(false)); }
+        else btn('is-plain', T('ui.ok', '知道了'), () => end(false));
       }
       draw();
       refresh().then(() => { if (!done && !busy) draw(); });   // 任务单以服务器为准（今天赢过没有、救济还剩几次）

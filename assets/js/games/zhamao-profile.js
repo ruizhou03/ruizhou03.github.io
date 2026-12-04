@@ -157,6 +157,8 @@
 @keyframes zmpSkp{0%,60%,100%{opacity:1}30%{opacity:.45}}
 .zmp-sk.is-bad .zmp-skb,.zmp-sk.is-bad .zmp-day,.zmp-sk.is-bad .zmp-wall span,.zmp-sk.is-bad .zmp-ring svg circle{animation:none}
 .zmp-sk.is-bad .zmp-card{opacity:.55;transition:opacity .4s}
+.zmp-in:not(.zmp-sk) .zmp-ring svg circle{transition:stroke-dasharray .6s cubic-bezier(.3,.7,.3,1)}
+@media(prefers-reduced-motion:reduce){.zmp-in .zmp-ring svg circle{transition:none}}
 .zmp-in.is-fresh .zmp-card,.zmp-in.is-fresh>details{animation:zmpIn .28s ease-out both}
 .zmp-in.is-fresh>:nth-child(2){animation-delay:.05s}.zmp-in.is-fresh>:nth-child(3),.zmp-in.is-fresh .zmp-grid .zmp-card{animation-delay:.1s}
 @keyframes zmpIn{from{opacity:0;transform:translateY(6px)}}
@@ -382,7 +384,7 @@
     return '<div class="zmp-lf">' + chip('all', '全部') + chip('game', '对局') + chip('perk', '福利') + '</div>' + out +
       (canMore ? '<button type="button" class="zmp-lmore" data-lmore>' + (led.busy ? '…' : '更多') + '</button>' : '');
   }
-  function paintLed() { const box = body && body.querySelector('[data-led]'); if (box) box.innerHTML = ledHtml(); }
+  function paintLed() { const box = body && body.querySelector('[data-led]'); if (box) { box.innerHTML = ledHtml(); box.__zmpLed = box.innerHTML; } }
   function moreLed() {
     led.show += LED_STEP;
     if (ledList().length >= led.show || !led.more || led.busy || !W().ledger) { paintLed(); return; }
@@ -538,7 +540,7 @@
     return p;
   }
   let wired = false;
-  function wire() { if (wired || !W() || !W().onChange) return; wired = true; W().onChange(() => { if (raw) last = view(raw); setTimeout(snapBal, 0); }); }   // 钱包变了：手里这份跟着对上（不重画；没有动画在放时大数字当场对上，比如服务器说这笔别处领过了）
+  function wire() { if (wired || !W() || !W().onChange) return; wired = true; W().onChange(() => { if (raw) last = view(raw); setTimeout(easeBal, 0); }); }   // 钱包变了：手里这份跟着对上（不重画；没有动画在放时大数字当场对上，比如服务器说这笔别处领过了）
   const shake = (elx) => { if (elx && elx.animate) elx.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 320 }); };
   const YARN = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10.5" fill="#b4392c"/><path d="M-8.5 -5q8 -5 16 2M-10 1q10 -6 19.5 3M-7.5 7q8 -4 14 -1M-3 -10q-5 9 1 20M4 -9.8q-4 9 3 18" stroke="#f3c9bf" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/></svg>';
   function skHtml() {
@@ -587,31 +589,75 @@
     k.style.setProperty('--at', at.toFixed(1) + '%');
     k.classList.remove('is-slow'); k.classList.add('is-bad');
   }
+  let openAt = 0;
   function load(force) {
     if (!W()) return;
     W().profile(force).then((p) => {
-      if (body.querySelector('[data-busy]')) return;   // 正在签到 / 领首胜的动画：那边放完会自己再拉
-      if (last && JSON.stringify(p) === lastKey) return;   // 和摆着的（后台预取的那份）一样：不重摆，流水不跳
-      render(p);
+      const go = () => {
+        if (!isOpen() || body.querySelector('[data-busy]')) return;   // 正在签到 / 领首胜的动画：那边放完会自己再拉
+        if (last && JSON.stringify(p) === lastKey) return;   // 和摆着的（后台预取的那份）一样：不重摆，流水不跳
+        render(p);
+      };
+      // 先摆了存的那份、档案还在滑进来：等它滑到位再对新数（2026-12-04 用户：进来以后像被硬刷了一下——滑到一半整页重画会卡一下）
+      const lag = last ? openAt + 380 - Date.now() : 0;
+      if (lag > 0) setTimeout(go, lag); else go();
     }).catch((e) => { if (e && e.message === 'who_changed') return; if (!last) waitBad(); });
   }
   function render(p) { raw = p; lastKey = JSON.stringify(p); paint(); }
+  /* 已经摆着一份真档案时再来一份（服务器的新数 / 领完东西对数）：不整页重画，照着新的一处处对（2026-12-04 用户：进档案后那次刷新要平滑）——
+   * 没变的地方原样不动（滚到哪、点开的流水、正在跳的签到格都不受影响）；余额数字原地滚过去；胜率环的弧长原地长 / 缩（CSS 过渡），
+   * 百分比和局数原地换；真的多了少了东西的那一小块（新流水、新勋章）才换掉，换上来的淡入一下。
+   * 内测插进签到卡的任务行（[data-zbcard]）不是这里画的：对的时候跳过它，卡片没被换掉它就一直在 */
+  const ours = (el) => Array.prototype.filter.call(el.childNodes, (c) => !(c.nodeType === 1 && c.hasAttribute('data-zbcard')));
+  function swapIn(o, n) {
+    o.replaceWith(n);
+    if (n.nodeType === 1 && n.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+  }
+  function morph(o, n, top) {
+    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { swapIn(o, n); return; }
+    if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+    if (o.hasAttribute('data-spark')) return;   // 走势线是摆好以后量着宽度画的，下面单独重画
+    if (o.hasAttribute('data-led')) { const h = n.innerHTML; if (o.__zmpLed !== h) { o.innerHTML = h; o.__zmpLed = h; } return; }   // 流水没变就不动（点开的那几行留着）
+    if (o.hasAttribute('data-num')) {
+      if (o.textContent !== n.textContent && !animN) {
+        const num = (t) => Number(String(t).replace(/[^0-9]/g, '')) || 0, fx = root.ZhamaoWalletFx;
+        if (fx && W().fxOn && W().fxOn()) fx.roll(o, num(o.textContent), num(n.textContent), 480, { snd: false }).then(snapBal, snapBal); else o.textContent = n.textContent;
+      }
+      return;
+    }
+    if (!top) {   // 最外层那格的 class（刚浮上来的 is-fresh）不碰
+      for (const a of o.getAttributeNames()) if (!n.hasAttribute(a) && a !== 'data-busy') o.removeAttribute(a);
+      for (const a of n.getAttributeNames()) { const v = n.getAttribute(a); if (o.getAttribute(a) !== v) o.setAttribute(a, v); }
+    }
+    const oc = ours(o), nc = Array.from(n.childNodes);
+    if (oc.length !== nc.length) { swapIn(o, n); return; }
+    for (let i = 0; i < oc.length; i++) morph(oc[i], nc[i]);
+  }
   function paint() {
     {
       const p = last = view(raw);
       const keep = led.all.length > (p.ledger || []).length && led.all[0] && p.ledger && p.ledger[0] && led.all[0].at === p.ledger[0].at;   // 翻过页、又没有新流水：留着翻到的
       if (!keep) led = Object.assign({}, led, { all: (p.ledger || []).slice(), more: !!p.ledgerMore });
-      const fresh = !!body.querySelector('.zmp-sk');   // 从空架子换成真档案：卡片轻轻浮上来
+      const cur = body.firstElementChild;
+      const fresh = !!(cur && cur.classList.contains('zmp-sk'));   // 从空架子换成真档案：卡片轻轻浮上来
       clearTimeout(skT);
-      body.innerHTML = html(p);
-      if (fresh) body.firstChild.classList.add('is-fresh');
+      if (cur && !fresh && cur.classList.contains('zmp-in')) {
+        const t = document.createElement('template');
+        t.innerHTML = html(p);
+        morph(cur, t.content.firstChild, true);
+        const zb = cur.querySelector('[data-zbcard]'); if (zb) zb.remove();   // 内测任务行按新数重插（zhamao-beta.js 看到没有了会当场补上，同一帧里，看不出来）
+      } else {
+        body.innerHTML = html(p);
+        if (fresh) body.firstChild.classList.add('is-fresh');
+        const box = body.querySelector('[data-led]'); if (box) box.__zmpLed = box.innerHTML;
+      }
       requestAnimationFrame(syncMini);
-      const dt = body.querySelector('details.zmp-card'); if (dt) dt.addEventListener('toggle', () => { led.open = dt.open; });
+      const dt = body.querySelector('details.zmp-card'); if (dt && !dt.__zmpT) { dt.__zmpT = 1; dt.addEventListener('toggle', () => { led.open = dt.open; }); }
       // 打开档案就算看过了：拿到的徽章不再让左上角亮小黄点
       if (W().markBadgesSeen) W().markBadgesSeen((p.badgeList || []).filter((b) => b.got).map((b) => b.id));
       spark = body.querySelector('[data-spark]');
-      const draw = () => { if (spark && spark.isConnected) spark.innerHTML = sparkSvg(p.ledger, Math.max(60, spark.clientWidth), spark.clientHeight || 28); };
-      if (spark) { draw(); if (root.ResizeObserver) new ResizeObserver(draw).observe(spark); }
+      const draw = () => { if (!spark || !spark.isConnected || !last) return; const svg = sparkSvg(last.ledger || [], Math.max(60, spark.clientWidth), spark.clientHeight || 28); if (spark.__zmpSvg !== svg) { spark.__zmpSvg = svg; spark.innerHTML = svg; } };
+      if (spark) { draw(); if (root.ResizeObserver && !spark.__zmpRo) { spark.__zmpRo = new ResizeObserver(draw); spark.__zmpRo.observe(spark); } }
     }
   }
   /* 今日首胜（2026-11-26 用户：不在结算里发，像签到一样在档案里自己领）：签到那张卡里一行，
@@ -676,6 +722,14 @@
     return fishTo(fromEl || num, Math.max(0, to - amt), to, n || Math.min(4, 2 + Math.round(Math.log10(Math.max(10, amt)) - 2))).then(snapBal, snapBal);
   }
   function snapBal() { const num = body && body.querySelector('[data-num]'); if (num && last && last.bal != null && !animN) { num.__zmwRoll = {}; num.textContent = fmt(shown(last.bal)); syncMini(); } }
+  // 钱包的数变了（服务器对完数）而档案开着、没有鱼在游：大数字原地滚过去，不直接跳（2026-12-04）
+  function easeBal() {
+    const num = body && body.querySelector('[data-num]'), fx = root.ZhamaoWalletFx;
+    if (!num || !last || last.bal == null || animN) return;
+    const to = shown(last.bal), from = Number(String(num.textContent).replace(/[^0-9]/g, '')) || 0;
+    if (from === to) return;
+    if (isOpen() && fx && W().fxOn && W().fxOn()) fx.roll(num, from, to, 480, { snd: false }).then(snapBal, snapBal); else snapBal();
+  }
   let fwBusy = false;
   function claimFw(btn) {
     if (!last || fwBusy || !last.firstWin || !last.firstWin.ready) return;
@@ -698,7 +752,7 @@
     ck.disabled = true;
     const amt = Number(ck.getAttribute('aria-label').split(' ').pop()) || 0, from = shown(last.bal), to = from + amt;
     ck.classList.remove('is-now'); ck.classList.add('is-done');
-    const sk = body.querySelector('.zmp-h small'); if (sk) sk.textContent = '连签 ' + (last.checkin.streak + 1) + ' 天';
+    const wk = ck.closest('.zmp-card'), sk = wk && wk.querySelector('.zmp-h small'); if (sk) sk.textContent = '连签 ' + (last.checkin.streak + 1) + ' 天';
     const anim = fishTo(ck, from, to, Math.min(4, 2 + Math.round(amt / 100)));
     // 签成功、鱼游完：交给 root.ZhamaoAfterCheckin(amt)（2026-11-27 用户：签到成功弹窗「知道了 / 看广告领翻倍」，关了就没有第二次机会；弹窗由内测 zhamao-beta.js 挂这个钩子）
     W().checkin(amt).then(() => anim).then(() => { delete ck.dataset.busy; setTimeout(() => load(true), 350); if (typeof root.ZhamaoAfterCheckin === 'function') { try { root.ZhamaoAfterCheckin(amt); } catch (_) { /* 内测钩子出错不影响签到 */ } } })
@@ -746,7 +800,8 @@
     last = null; raw = null;
     led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };
     const cached = W() && W().profileCached ? W().profileCached() : null;   // 先摆上次存的，服务器回来再换（2026-11-23 用户：等两秒太久）
-    if (cached) render(cached); else wait();
+    openAt = Date.now();
+    if (cached) { body.innerHTML = ''; render(cached); } else wait();   // 打开时整页摆一次（上次关掉时留着的不拿来对）
     el.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-on')));
     load();
