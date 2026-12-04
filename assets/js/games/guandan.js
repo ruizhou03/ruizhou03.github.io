@@ -3977,6 +3977,13 @@
   // 横幅不拦截点击；炸弹 / 接风 / 抗贡期间 AI 等横幅时长的 70% 再动（规格 4.1）。
   const REDUCED_MOTION = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const fxBanner = { cur: null, next: null, timer: null };
+  // 毛笔横扫一笔：主体 + 收笔处几缕飞白（viewBox 拉伸铺满衬底）
+  const FX_BRUSH_SVG = '<svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">'
+    + '<path d="M12 34C8 22 18 12 40 10L120 7.5C172 6 226 6.5 258 9C276 10.5 286 13 292 17L268 19.5L296 24L274 27.5L300 32L276 36L294 41C284 47 264 50.5 236 52.5L142 56C96 57.5 54 57.5 30 54.5C16 52.5 13 45 12 34Z"/>'
+    + '<path d="M246 9.5L316 13L248 15Z"/><path d="M270 25L319 28.5L270 30Z"/><path d="M250 47L312 47.5L248 51.5Z"/>'
+    + '<path d="M22 20L4 25L20 26Z"/><path d="M16 44L6 47L18 48.5Z"/>'
+    + '<path class="sheen" d="M30 17C70 13.5 150 11.5 250 13L252 16.5C160 15.5 80 17.5 34 21Z"/>'
+    + '</svg>';
   function showBanner(o) {
     if (!els.table) return;
     const cur = fxBanner.cur;
@@ -4008,18 +4015,33 @@
     ban.className = 'gd-fx-banner ' + (o.kind === 'bomb' ? 'is-bomb t' + o.tier : 'is-info') + (o.extraClass ? ' ' + o.extraClass : '');
     ban.dataset.text = o.text;
     ban.style.setProperty('--gd-fx-dur', o.duration + 'ms');
-    const main = document.createElement('div');
-    main.className = 'gd-fx-main';
-    // 2026-11-26 用户：炸弹 / 接风 / 抗贡只要两个字的印章，不要图标和底下一行说明（说明只给读屏）
-    main.append(document.createTextNode(o.text));
-    // 特效底子：一道横扫的光带 + 几粒迸出来的碎光（纯 CSS 动画，位置由 --i 错开）
-    const streak = document.createElement('span');
-    streak.className = 'gd-fx-streak';
-    ban.append(streak, main);
+    const chars = Array.from(o.text || '');
+    ban.style.setProperty('--n', chars.length);
+    // 字一个一个落下来；gloss 是同一行字的叠影，只用来扫一道高光（底下的字不动）
+    const mkLine = (cls) => {
+      const el = document.createElement('div');
+      el.className = cls;
+      chars.forEach((ch, i) => {
+        const sp = document.createElement('span');
+        sp.className = 'gd-fx-ch';
+        sp.style.setProperty('--ci', i);
+        sp.textContent = ch;
+        el.append(sp);
+      });
+      return el;
+    };
+    const main = mkLine('gd-fx-main');
+    const gloss = mkLine('gd-fx-gloss');
+    gloss.setAttribute('aria-hidden', 'true');
+    // 衬底：一笔浓墨（2026-12-04 用户从三版里选的「墨笔横扫」），再迸几粒金色小星
+    const plate = document.createElement('span');
+    plate.className = 'gd-fx-plate';
+    plate.innerHTML = FX_BRUSH_SVG;
+    ban.append(plate, main, gloss);
     for (let i = 0; i < 8; i++) {
       const spark = document.createElement('span');
       spark.className = 'gd-fx-spark';
-      spark.style.setProperty('--a', (i * 45 + 20) + 'deg');
+      spark.style.setProperty('--a', [8, 172, -14, 194, 24, 156, -30, 210][i] + 'deg');
       spark.style.setProperty('--i', i);
       ban.append(spark);
     }
@@ -9812,6 +9834,14 @@
     else toast(errText(r && r.error));
   }
   // 本机调试（localhost）：脚本里直接发房间动作，快速把一盘打到底验收
+  // 本机调试：直接放牌型 / 炸弹 / 接风 / 抗贡特效，截逐帧图用
+  if (IS_LOCAL_RUNTIME) window.__gdFxDebug = {
+    combo: (type, seat) => playComboFx(seat || 0, { type: T[type] }),
+    bomb: (type, n, seat) => { const cards = Array.from({ length: n || 4 }, (_, i) => i); playBombFx(seat || 0, { type: T[type], len: n || 4, cards }); },
+    jiefeng: () => showJiefengFx(1, 3),
+    kanggong: () => showTributeBanner('', '', 1600),
+    first: () => showBanner({ kind: 'info', text: '头游', priority: 4, duration: 1300, extraClass: 'gd-first-banner' }),
+  };
   if (IS_LOCAL_RUNTIME) window.__gdRoomDebug = { mut: (a, p) => gdMutation(a, p || {}), st: () => onlineState };
   // 服务器回到了等人页（房主点了「回房间」）：收起牌桌，回到四座位的房间
   function returnToLobbyView(srv) {
