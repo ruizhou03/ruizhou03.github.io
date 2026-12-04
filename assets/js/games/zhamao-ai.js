@@ -29,7 +29,7 @@
 (function (root, factory) {
   const R0 = root.ZhamaoRules || (typeof require === 'function' ? require('./zhamao-rules.js') : null);
   const api = factory(R0);
-  /* 网页上五份「大脑」（zhamao-brain-*.js）是进主菜单后才在后台下的（2026-11-30，见 toolbox/puffcat/index.html 的 __zmLazyBrains）：
+  /* 网页上六份「大脑」（zhamao-brain-*.js）是进主菜单后才在后台下的（2026-11-30，见 toolbox/puffcat/index.html 的 __zmLazyBrains）：
    * 这个文件先跑、那时一份大脑都没有（机器猫按规则那一套打）；大脑到了调 reloadBrains()，重新造一遍、把新的一套函数换到同一个对象上
    * （游戏那边拿的是这个对象、每次现取 AI.decide，所以下一步起就用上网络）。机器猫自己不记局间状态，对局中途换也没事 */
   api.reloadBrains = () => Object.assign(api, factory(R0));
@@ -907,16 +907,19 @@
   const pairPen = (v, m) => (PAIR_HOLD && isActPair(m) && !pairEmergency(v) ? PAIR_HOLD : 0);
   // 2026-11-28 早：老师数据（全员按网络推演，5,700 个顶牌已知局面）显示再窥探 / 改命平均比网络换成的索要 / 偷牌好 0.027±0.002（616 处、各模式一致），默认关掉；等改命时机单独训好再开
   const PEEK_NET = !!(FXO && FXO.peekNet === true);
-  function brainAct(v) {
+  function brainAct(v, head) {
     const nm = pol(v).act(v);
+    const ph = head ? peekHead(v) : undefined;   // 该不该打窥探 / 改命交给网络：一步牌 = 打；null = 不打；undefined = 没用网络（照旧）
+    if (ph) return ph;
+    const noPeek = ph === null && isPeekMove(nm);
     // 窥探 / 改命的时机照规则（网络没练过什么时候看）——但顶上那张我已经知道了，规则还想再看 / 再改，就让网络把它和别的出法一起比
     // （2026-11-28 用户局：被甩锅、知道顶上两张都是炸弹猫，手握索要却又打一张改命，被截胡猫作废连索要也被顺走，摸炸弹出局；网络本来给「索要」最高分）
     const peekKnown = isPeekMove(nm) && PEEK_NET && v.known.some((x) => x.pos === 0);
-    if (isPeekMove(nm) && !peekKnown) return nm;
+    if (isPeekMove(nm) && !peekKnown && !noPeek) return nm;
     // 只和「索要 / 凑对偷牌」比（老师推演：网络改选洗牌 / 摸牌 / 百变时反而比再改命差 0.05，选索要时好 0.05）
-    const cands = peekKnown ? actCandidates(v).filter((c) => c.type === 'play' && (K[c.cards[0]] === R.FAVOR || c.cards.length >= 2)) : actCandidates(v);
-    if (peekKnown && !cands.length) return nm;
-    if (!cands.some((c) => moveKey(c) === moveKey(nm))) cands.push(nm);
+    const cands = peekKnown && !noPeek ? actCandidates(v).filter((c) => c.type === 'play' && (K[c.cards[0]] === R.FAVOR || c.cards.length >= 2)) : actCandidates(v);
+    if (peekKnown && !noPeek && !cands.length) return nm;
+    if (!noPeek && !cands.some((c) => moveKey(c) === moveKey(nm))) cands.push(nm);
     if (cands.length === 1) return cands[0];
     const sf = brainState(v);
     let bi = 0, bv = -Infinity;
@@ -971,7 +974,7 @@
 
   function hardAct(v, rng) {
     const N = pol(v);
-    const nm = useBrain(v) ? brainAct(v) : N.act(v);   // 有网络的模式：锚点换成网络的选择
+    const nm = useBrain(v) ? brainAct(v, PEEK_HEAD !== 'off' && !PEEK_SKIP(v)) : N.act(v);   // 有网络的模式：锚点换成网络的选择
     if (TF_HARD === 'brain' && useBrain(v)) return nm;   // 有网络就直接用网络出（2026-11-21 起经典也一样）；没网络才走规则锚点 + 推演
     if (nm.type === 'play' && nm.cards.length === 1 && (K[nm.cards[0]] === R.FUTURE || K[nm.cards[0]] === R.ALTER)) return nm;
     if (teamV(v)) { const tp = N.topInfo(v); if (!(tp.known && tp.boom) && tp.p < TEAM_CALM) return nm; }
@@ -1008,8 +1011,11 @@
   function actFor(v, tier, rng) {
     rng = rng || Math.random;
     if (tier === 'hard') return hardAct(v, rng);
-    if (tier === 'normal' && useBrain(v) && rng() < NORMAL_BRAIN_P) return brainAct(v);   // 普通 = 一部分步数用网络（调到入门和高手正中间）
-    return polT(v, tier).act(v);
+    const hd = tier === 'normal' && PEEK_HEAD === 'all';
+    if (tier === 'normal' && useBrain(v) && rng() < NORMAL_BRAIN_P) return brainAct(v, hd);   // 普通 = 一部分步数用网络（调到入门和高手正中间）
+    const m = polT(v, tier).act(v);
+    if (hd && useBrain(v)) { const ph = peekHead(v); if (ph) return ph; if (ph === null && isPeekMove(m)) return brainAct(v, true); }   // 普通按规则走的那些步：窥探 / 改命的时机也听网络的
+    return m;
   }
   // 各档内部的细节判断一律按「普通」的走法（原来入门那套随手乱出的已经不用了）
   /* 2026-11-26 高手作废别人的逃跑 / 甩锅牌（用户：机器猫从来不作废别人的跳过、洗牌这类牌）：
@@ -1122,6 +1128,50 @@
     let bi = -1;
     cands.forEach((o, i) => { if (sc[i] >= best - ALTER_TIE_H && (bi < 0 || deep(o) > deep(cands[bi]) || (deep(o) === deep(cands[bi]) && sc[i] > sc[bi]))) bi = i; });
     return cands[bi];
+  }
+  /* 该不该打窥探 / 改命（2026-12-04 上线，训练在 ~/zhamao-rl/peek-teach）：两个输出 = 现在打窥探 / 打改命各比「不打」多拿多少名次分，最大的那个超过门槛才打。
+   * peekHead：hard = 只给高手用 / all = 普通也用 / off = 照旧按规则的时机。特征必须和 peek-teach/feat-peek.js 逐位一致——改这里要重训 */
+  const BRAIN_P = (() => { const b = loadBrain('ZhamaoBrainPeek', './zhamao-brain-peek.js'); return b && b.DIM === 290 && b.OUT === 2 ? b : null; })();
+  const PEEK_HEAD = (FXO && FXO.peekHead) || 'all';   // 2026-12-04 用户定高手和普通都用
+  const PEEK_SKIP = (v) => isFlux(v) && v.n === 4;   // 高手百变 4 人照旧按规则的时机：同种子 6 万局新判断 −0.0025±0.0010（百变 3 / 5 / 6 人和其余玩法都不差），2026-12-04
+  const PEEK_MARGIN = FXO && FXO.peekMargin != null ? FXO.peekMargin : 0.005;
+  function peekVec(v) {
+    const f = new Float32Array(290); f.set(brainState(v).subarray(0, 250));
+    const o = 250, c2 = (k) => Math.min(2, cnt(v, k)) / 2;
+    const kn = new Map(v.known.map((x) => [x.pos, K[x.id]]));
+    for (let p = 0; p < 3; p++) { if (kn.has(p)) { f[o + 2 * p] = 1; if (kn.get(p) === R.BOOM) f[o + 2 * p + 1] = 1; } }
+    f[o + 6] = Math.min(5, v.known.length) / 5;
+    const top = topInfo(v);
+    f[o + 7] = top.known ? (top.boom ? 1 : 0) : (top.p || 0);
+    f[o + 8] = v.deckSize > 0 ? Math.min(1, v.kittens / v.deckSize) : 0;
+    const tl = Math.max(1, v.turnsLeft || 1);
+    f[o + 9] = Math.min(4, tl) / 4; f[o + 10] = tl >= 2 ? 1 : 0;
+    f[o + 11] = Math.min(40, v.deckSize) / 40; f[o + 12] = 1 / Math.max(1, v.deckSize); f[o + 13] = Math.min(4, v.kittens) / 4;
+    let esc = 0; [R.ATTACK, R.TATTACK, R.SKIP, R.REVERSE, R.BOTTOM, R.SHUFFLE].forEach((k, i) => { f[o + 14 + i] = c2(k); esc += cnt(v, k); });
+    f[o + 20] = Math.min(1, esc / tl);
+    f[o + 21] = c2(R.FUTURE); f[o + 22] = c2(R.ALTER);
+    f[o + 23] = c2(R.DEFUSE); f[o + 24] = saveOk(v) ? 1 : 0;
+    f[o + 25] = c2(R.NOPE);
+    const dE = bHiddenEst(v, R.DEFUSE), nE = bHiddenEst(v, R.NOPE);
+    let nope = 0, alive = 0;
+    for (let s = 0; s < v.n; s++) { if (!v.alive[s]) continue; alive++; if (s !== v.me && !isMateV(v, s)) nope += nE(s); }
+    f[o + 26] = Math.min(1, nope / 3);
+    const nx = bNext(v, 1);
+    if (nx >= 0 && nx !== v.me) {
+      f[o + 27] = Math.min(10, v.counts[nx]) / 10; f[o + 28] = Math.min(2, dE(nx)) / 2; f[o + 29] = Math.min(2, nE(nx)) / 2;
+      if (isMateV(v, nx)) f[o + 30] = 1;
+      const role = v.roles ? ROLE_IDS.indexOf(v.roles[nx]) : -1;
+      if (role >= 0 && role < 6) f[o + 31 + role] = 1;
+    }
+    f[o + 37] = alive / 9; f[o + 38] = Math.min(10, v.hand.length) / 10; f[o + 39] = 1;
+    return f;
+  }
+  function peekHead(v) {
+    if (!BRAIN_P || !useBrain(v) || !(v.deckSize > 1)) return undefined;
+    const hasF = has(v, R.FUTURE), hasA = has(v, R.ALTER);
+    if (!hasF && !hasA) return undefined;
+    const q = BRAIN_P.out(peekVec(v)), pF = hasF ? q[0] : -9, pA = hasA ? q[1] : -9;
+    return Math.max(pF, pA) > PEEK_MARGIN ? playMove([one(v, pF >= pA ? R.FUTURE : R.ALTER)]) : null;
   }
   function chooseAlter(v, tier, rng) {
     rng = rng || Math.random;
@@ -1369,6 +1419,7 @@
     withFlux: (o) => zhamaoAI(R, o),
     _brain: { state: brainState, insert: brainInsert, v2: BRAIN_V2, vec: brainVec, insVec, of: brainOf },   // 训练场对位验证用   // 训练场：换一套百变参数造一个新实例（{ normal, easy, budget }）
     hasBrain: !!BRAIN,
+    _peek: { vec: peekVec, head: peekHead, out: (v) => BRAIN_P && BRAIN_P.out(peekVec(v)), on: !!BRAIN_P, mode: PEEK_HEAD },
     _alter: { ctx: (v) => BRAIN_A && alterCtx(v), vec: alterVec, head: (v) => headAlter(v), on: !!BRAIN_A },
   };
 });
