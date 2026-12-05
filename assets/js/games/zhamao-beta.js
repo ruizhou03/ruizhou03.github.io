@@ -1080,6 +1080,8 @@
     const zbOf = (g) => g.zb || (g.state && g.state.zb) || null;
     /* 联机开局（2026-11-27 用户同意：联机只开记牌器和加倍，作废 / 交换 / 挑角色不开——会改发牌、影响别人）：
      * 房间页底下一格开局道具，开局那一刻当场买。刷新 / 断线回来同一局不重复扣：按「这局刚发的手牌」认是不是新的一局 */
+    // 2026-12-05 用户：联机不收钱、不带道具（房间页 / 联机排行榜不放道具格，准备时不报道具；服务器那边也不收）
+    const NO_ONLINE_ITEMS = true;
     const ctrShared = () => { const st = TB() && TB().onlineSt ? TB().onlineSt() : null; return !!(st && st.counter); };
     function onlineStart(g) {
       if (!g.online || g.spectator || g.zb !== undefined) return;
@@ -1195,6 +1197,7 @@
     }
     /* 点「准备」时一起报上去的道具（2026-12-01）：最后一个准备的人点下去当场就开局，之后再报来不及 */
     function onlineWant(st) {
+      if (NO_ONLINE_ITEMS) return null;
       if (!st || st.spectator || st.mySeat < 0) return null;
       const g = st.game, pk = d.opick || {}, have = st.myItems || {}, me = st.me;
       const team = !!(g && g.teams && g.teams.length) || !!(st.config && st.config.rules && st.config.rules.mode === 'team');
@@ -1242,6 +1245,7 @@
      * 都是选好、开局那一刻当场扣 */
     function mountBox(host, before, ctx, pk, attr, onClick) {
       let row = host.querySelector(':scope > .zb-items');
+      if (ctx.online && NO_ONLINE_ITEMS) { if (row) row.remove(); return; }
       const html = boxHtml(chipsFor(ctx), pk, attr, ctx);
       /* 「全员准备」线程（11-27）会在按钮行前面放一排准备条 .zm-readyrow：道具格要在它上面；我准备好了（按钮行或我的座位挂 is-ready）道具格就锁住 */
       const rr = before && before.previousElementSibling && before.previousElementSibling.classList.contains('zm-readyrow') ? before.previousElementSibling : null;

@@ -100,6 +100,8 @@
   if (!(settings.players >= R.MIN_PLAYERS && settings.players <= R.MAX_PLAYERS)) settings.players = 4;
   if (AI.TIERS.indexOf(settings.tier) < 0) settings.tier = 'normal';
   const saveSettings = () => writeJSON(SETTINGS_KEY, settings);
+  // 2026-12-05 用户：联机是朋友局——不收门票、不结算名次、不带道具（以后也不收）；至少 2 个真人才能开（同后端 Econ.ONLINE）
+  const ONLINE_FREE = true, ONLINE_MIN_HUMANS = 2;
   if (SHOW) Object.assign(settings, { players: 3, tier: 'normal', turnSec: 0, rules: R.normalizeRules({ mode: 'classic' }) });
 
   let game = null;      // { state, bots: [{nick, avatar}], tiers: [], tutorial }
@@ -7303,9 +7305,14 @@
   function soloEndWire(d) {
     // 再来一局（2026-11-23 用户：以前不管余额够不够直接开，也看不出交没交门票）：够 → 几条小鱼从结算页的余额游进「再来一局」、余额往下滚，再开；不够 → 弹「小鱼干不够了」
     // 2026-11-24 用户：按钮上直接写门票
-    if (WAL && WAL.costTag) WAL.costTag(d.querySelector('[data-again]'), WAL.price(settings.tier, curMode(), soloN()));
-    d.querySelector('[data-again]').addEventListener('click', (e) => {
+    // 2026-12-05 坐得起这桌：这局输到门槛以下 → 「再来一局」落到坐得起的那档，按钮上写出是哪档（入门 / 普通），门票也按那档标
+    const fit = () => (WAL && WAL.fitTier ? WAL.fitTier(AI.TIERS.indexOf(settings.tierWant) >= 0 ? settings.tierWant : settings.tier, curMode(), soloN()) : settings.tier);
+    const againB = d.querySelector('[data-again]');
+    if (fit() !== settings.tier) againB.textContent = T('ui.againAt', '再来一局 · {tier}', { tier: AI.TIER_NAMES[fit()] });
+    if (WAL && WAL.costTag) WAL.costTag(againB, WAL.price(fit(), curMode(), soloN()));
+    againB.addEventListener('click', (e) => {
       const b = e.currentTarget;
+      if (fit() !== settings.tier) { settings.tier = fit(); saveSettings(); }
       if (betaBlock()) return;   // 内测：门票 + 挑着的开局道具超过余额，先让玩家取消几样
       if (!WAL || !WAL.pay) { closeDialog(); newGame(); return; }
       if (b.dataset.paying) return;
@@ -8400,6 +8407,20 @@
   const TEAM_PIP = ['#2f5d8a', '#3f7a55', '#c7772e', '#c0648f'];
   const pipHtml = (form) => '<span class="zm-pips">' + R.TEAM_FORMS[form].map((k, t) => '<span>' + ('<i style="background:' + TEAM_PIP[t] + '"></i>').repeat(k) + '</span>').join('') + '</span>';
 
+  /* 难度三档（2026-12-05 用户定「坐得起这桌」）：余额不到这档 × 这么多人的门槛 → 那一档变灰、底下小字标门槛，点了不选；
+   * 记着的难度坐不起了 → 落到坐得起的那档（入门永远能进）。余额一变（领了救济 / 结算完）就重摆 */
+  const wan = (v) => (v >= 10000 ? (Math.round(v / 1000) / 10) + T('ui.wan', '万') : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+  function paintTier() {
+    const n = soloN(), mode = curMode(), sit = (t) => !WAL || !WAL.sits || WAL.sits(t, mode, n);
+    // 玩家自己挑的那档记在 tierWant：人数加上去坐不起了先落下来，人数减回来 / 赢回来又回到挑的那档
+    const want = AI.TIERS.indexOf(settings.tierWant) >= 0 ? settings.tierWant : settings.tier;
+    const t1 = WAL && WAL.fitTier ? WAL.fitTier(want, mode, n) : want;
+    if (t1 !== settings.tier) { settings.tier = t1; saveSettings(); }
+    $('zmSoloTier').innerHTML = AI.TIERS.map((t) => sit(t)
+      ? '<button type="button" data-tier="' + t + '" aria-pressed="' + (t === settings.tier) + '">' + AI.TIER_NAMES[t] + '</button>'
+      : '<button type="button" data-tier="' + t + '" aria-pressed="false" aria-disabled="true" class="is-locked" aria-label="' + AI.TIER_NAMES[t] + T('ui.solo.gateAria', '，余额满 {v} 才能进', { v: wan(WAL.gate(t, mode, n)) }) + '">' + AI.TIER_NAMES[t] + '<small>' + T('ui.solo.gate', '需 {v}', { v: wan(WAL.gate(t, mode, n)) }) + '</small></button>').join('');
+  }
+  if (WAL && WAL.onChange) { let lastB = null; WAL.onChange((st) => { const b = st && st.bal; if (b === lastB) return; lastB = b; if (els.cover && !els.cover.hidden && $('zmSoloTier')) { const t0 = settings.tier; paintTier(); if (t0 !== settings.tier) refreshSolo(); } }); }
   function refreshSolo() {
     const n = soloN(), teamOn = curMode() === 'team';
     $('zmSoloNum').innerHTML = n + '<small>' + T('ui.solo.people', '人', { n }) + '</small>';
@@ -8424,7 +8445,7 @@
     // 2026-12-01 用户：组队不管几个人头像都一样大（按最挤的那种分法算），人少只是头像少，单子不跟着变高变矮
     const fw = $('zmSoloFaces').clientWidth || 260, lap = 7, fit = (k, teams) => Math.floor((fw - (teams - 1) * (14 + lap) + (k - 1) * lap) / k);
     $('zmSoloFaces').style.setProperty('--fs', Math.min(34, form ? Math.min.apply(null, TEAM_FORM_UI.map((f) => fit(R.teamPlayers({ teamForm: f }), R.TEAM_FORMS[f].length))) : fit(n, 1)) + 'px');
-    $('zmSoloTier').innerHTML = AI.TIERS.map((t) => '<button type="button" data-tier="' + t + '" aria-pressed="' + (t === settings.tier) + '">' + AI.TIER_NAMES[t] + '</button>').join('');
+    paintTier();
     if (WAL) WAL.priceTag(els.cover.querySelector('[data-cover="start"]'), settings.tier, curMode(), n);   // 开始键上标这局门票（小鱼干）
     if (window.ZhamaoBeta && window.ZhamaoBeta.solo) window.ZhamaoBeta.solo({ tier: settings.tier, mode: curMode(), n, rules: R.normalizeRules(settings.rules) });   // 内测（zhamao-beta.js，只在开了内测的设备上有）：开局道具
     $('zmSoloRules').innerHTML = ruleChipsHtml(settings.rules, settings.turnSec, true);   // 这一局的规则：一排小规则牌，点开是规则页
@@ -9898,9 +9919,12 @@
   function readyLabel(k, rank, tb) {
     const st = online && online.st;
     if (k === 'on' && tb) return READY_IC + T('ui.ready.on', '已准备');   // 牌桌落座：两颗键和对局里摸牌 / 出牌一样大，放不下长句
+    // 2026-12-05：联机至少 2 个真人才开——只有我一个真人时点了准备就等朋友来（以前一个人点「开始」直接开）
+    const alone = !!st && readyHumans(st).length < ONLINE_MIN_HUMANS;
+    if (k === 'on' && alone) return '<i class="is-wait">' + T('ui.ready.friend', '等朋友加入…') + '</i>';
     if (k === 'on') return st && st.hostId === st.me ? '<i class="is-wait">' + T('ui.ready.wait', '等待其他玩家准备…') + '</i>' : READY_IC + T('ui.ready.on', '已准备');
     if (rank) return T('ui.again', '再来一局');
-    return st && readyHumans(st).length < 2 ? T('ui.start', '开始') : T('ui.ready', '准备');
+    return T('ui.ready', '准备');
   }
   function readyBtnHtml(st, rank, tb) {
     const k = readyMine(st);
@@ -9988,23 +10012,23 @@
     const meL = rankMe(), spec = meL < 0;
     // 别人的奖罚按规则算：档位 = 桌上机器猫最高的那档（同后端 Econ.tableTier），没有机器猫算普通
     const TI = ['easy', 'normal', 'hard'], ti = (game.tiers || []).reduce((b, t) => Math.max(b, TI.indexOf(t)), -1);
-    const rp = (i) => (WAL && WAL.payout && !teamGame() ? WAL.payout({ tier: ti < 0 ? 'normal' : TI[ti], mode: (g.rules && g.rules.mode) || 'classic', n: g.n, rank: i + 1 }) : null);
+    const rp = (i) => (WAL && WAL.payout && !teamGame() && !ONLINE_FREE ? WAL.payout({ tier: ti < 0 ? 'normal' : TI[ti], mode: (g.rules && g.rules.mode) || 'classic', n: g.n, rank: i + 1 }) : null);
     const hp = (id) => { const p = id && st.players.find((q) => q.id === id); return p && !p.isAi && !p.left ? id : null; };
     const items = rows ? rows.map((r, i) => ({ me: r.id === st.me && !spec, face: face(r), nick: r.nick, pay: rp(i), pid: hp(r.id) }))
       : order.map((seat, i) => { const p = playerAt(srvOf(seat)); return { me: seat === meL, face: avatarHtml(seat), nick: nameOf(seat), pay: rp(i), pid: hp(p && p.id) }; });
     const teamW = teamGame() ? (g.winners || 1) : 0;   // 组队：赢的那一队都算赢，不上领奖台，用队伍名单
     openDialog((host ? '<button type="button" class="zm-icbtn zm-rank-edit is-corner" data-edit aria-label="' + T('ui.host.edit', '调座位 / 请人离开') + '" title="' + T('ui.host.edit', '调座位 / 请人离开') + '">' + HOST_IC.swap + '</button>' : '') +
-      rankPages(teamW ? teamRankHtml(order, teamW, !spec && order.slice(0, teamW).indexOf(meL) >= 0) + (WAL && g.pay && !spec && !g.pay.refund ? WAL.slot() : '') : podiumHtml(items, WAL && g.pay && !spec && !g.pay.refund ? WAL.slot() : ''), rec, face) +
+      rankPages(teamW ? teamRankHtml(order, teamW, !spec && order.slice(0, teamW).indexOf(meL) >= 0) + (WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : '') : podiumHtml(items, WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : ''), rec, face) +
       '<div class="zm-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-leave>' + T('ui.leaveRoom', '离开房间') + '</button>' + (host ? '<button type="button" class="zm-btn" data-again>' + T('ui.room.backShort', '回房间') + '</button>' : '') + (readyPhaseOk(st) ? readyBtnHtml(st, true) : '') + '</div>', (d) => {
       if (!teamW) { d.classList.add('is-podium'); animPodium(d); }
       wireRankPages(d);
       readyPaint();
-      if (WAL) { const mi = teamW ? -1 : items.findIndex((x) => x.me); WAL.fillOnline(d, !spec && g.pay ? Object.assign({}, g.pay, mi >= 0 ? { rank: mi + 1 } : {}) : null, game); }
+      if (WAL && !ONLINE_FREE) { const mi = teamW ? -1 : items.findIndex((x) => x.me); WAL.fillOnline(d, !spec && g.pay ? Object.assign({}, g.pay, mi >= 0 ? { rank: mi + 1 } : {}) : null, game); }
       d.querySelector('[data-leave]').addEventListener('click', () => { closeDialog(); leaveOnline(true); });
       const a = d.querySelector('[data-again]');
       if (a) a.addEventListener('click', () => { a.disabled = true; onlineAct('rematch'); });
       const nx = d.querySelector('[data-ready]');
-      if (nx && WAL && WAL.costTag && g.pay && !g.pay.refund && !spec) WAL.costTag(nx, g.pay.price);   // 2026-11-24 用户：「下一局」也要看得出花多少（同一桌同样的门票）——现在挂在「准备」上
+      if (nx && WAL && WAL.costTag && g.pay && !g.pay.refund && !spec && !ONLINE_FREE) WAL.costTag(nx, g.pay.price);   // 2026-11-24 用户：「下一局」也要看得出花多少（同一桌同样的门票）——现在挂在「准备」上
       if (nx) nx.addEventListener('click', () => readyToggle(nx));
       const ed = d.querySelector('[data-edit]');
       if (ed) ed.addEventListener('click', () => { closeDialog(); enterEdit('table'); });
@@ -11386,7 +11410,8 @@
       if (+b.dataset.n > 0 && last) fx.pop(last, { scale: 1.3, dur: 260 });
       snd('tick');
     } else if (b.dataset.tier) {
-      settings.tier = b.dataset.tier;
+      if (b.classList.contains('is-locked')) { fx.pop(b, { scale: 1.08, dur: 220 }); snd('tick'); return; }   // 坐不起：不选，晃一下（门槛写在按钮底下）
+      settings.tier = settings.tierWant = b.dataset.tier;
       saveSettings(); refreshSolo();
       snd('tap');
     } else if (b.dataset.fstep) soloFormStep(+b.dataset.fstep);
@@ -11490,7 +11515,7 @@
     if (!els.mask.hidden) closeDialog();
     game = null; busy = false;
     showCover();
-    const go = () => { if (game || els.cover.hidden) return; if (WAL.pay) WAL.pay({ tier: settings.tier, mode: curMode(), n: soloN() }).then((ok) => { if (ok && !game && !els.cover.hidden) soloStart(); }); };
+    const go = () => { if (game || els.cover.hidden) return; if (WAL.fitTier) { const t = WAL.fitTier(AI.TIERS.indexOf(settings.tierWant) >= 0 ? settings.tierWant : settings.tier, curMode(), soloN()); if (t !== settings.tier) { settings.tier = t; saveSettings(); refreshSolo(); } } if (WAL.pay) WAL.pay({ tier: settings.tier, mode: curMode(), n: soloN() }).then((ok) => { if (ok && !game && !els.cover.hidden) soloStart(); }); };
     (WAL.refresh ? WAL.refresh() : Promise.resolve()).then(() => setTimeout(go, 300));
   }
   refreshCover();

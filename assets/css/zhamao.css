@@ -687,6 +687,9 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-solo-faces i.is-me { box-shadow: 0 0 0 1.5px var(--zm-seal); }
 .zm-solo-faces i svg { width: 100%; height: 100%; display: block; }
 .zm-solo-tier { width: 100%; }
+/* 坐不起的那档（2026-12-05 小鱼干门槛）：字变淡、底下一行小字写门槛；按钮高度和别的档一样 */
+.zm-solo-tier button.is-locked { color: var(--zm-ink-mute); cursor: default; padding-top: 4px; padding-bottom: 4px; line-height: 1.1; }
+.zm-solo-tier button.is-locked small { display: block; font-size: 10.5px; line-height: 1; margin-top: 2px; letter-spacing: 0; }
 /* 出的牌直接压在弃牌堆上：原来那几张淡一点，看得出新出的是哪张 */
 .zm-discard { transition: opacity 0.2s ease; }
 .zm-center:has(.zm-stage-inner) .zm-discard { opacity: 0.35; }

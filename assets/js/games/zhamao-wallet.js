@@ -53,6 +53,16 @@
   // 一份按人数逐个定（2026-11-26 用户：人越多第一名一定赢得越多），下标 = 人数 − 2
   const UNIT = { easy: [500, 600, 800, 900, 1100, 1200, 1400, 1500], normal: [1000, 1200, 1500, 1800, 2100, 2400, 2700, 3000], hard: [2000, 2400, 3000, 3600, 4200, 4800, 5400, 6000] };
   function rankW(n, rank) { const d = (n + 1) / 2 - rank, D = (n - 1) / 2; return Math.sign(d) * Math.pow(Math.abs(d) / D, 1.2); }
+  /* 坐得起这桌（2026-12-05 用户定，同后端 lib/zhamao-econ.js GATE / LOW_BAL / tableGate / lowLoss，改那边要同步）：
+   *   单机开局余额（买票前）不到门槛 = 这一档开不了（开局单上那一档变灰、标「需 X」，自动落到够得着的档）；入门场、组队不设；加倍不抬门槛。
+   *   门槛 = 这桌一局最多能亏的 4 倍，向上取整千：普通 2–5 人 8,000 / 6–9 人 1.4 万，高手 1.6 万 / 2.7 万。
+   *   坐得起：赢的不封顶（以前最多翻倍）；买票前不到 1 万：扣的减半。联机不收钱、不结算 */
+  const GATE = { easy: [0, 0], normal: [8000, 14000], hard: [16000, 27000] }, LOW_BAL = 10000;
+  const gate = (tier, mode, n) => (mode === 'team' ? 0 : (GATE[tier] || GATE.normal)[n <= 5 ? 0 : 1]);
+  // 余额还不知道（没连上）= 都算坐得起，服务器那边会再挡
+  const sits = (tier, mode, n) => !(state && state.bal != null && state.bal < gate(tier, mode, n));
+  // 想打 want 这档、坐不起就往下落到坐得起的那档（入门永远坐得起）
+  const fitTier = (want, mode, n) => { const T = ['easy', 'normal', 'hard']; for (let i = Math.max(0, T.indexOf(want)); i > 0; i--) if (sits(T[i], mode, n)) return T[i]; return 'easy'; };
   function payout(o) {
     const n = Math.max(2, Math.min(9, Number.isInteger(o.n) ? o.n : 4)), tier = TIER_K[o.tier] ? o.tier : 'normal';
     const p = price(tier, PRICE[o.mode] ? o.mode : 'classic', n);
@@ -963,8 +973,9 @@
     const b0 = wt.bal0 != null ? wt.bal0 : state ? state.bal : 0;   // 买完票的余额
     const pr = wt.price != null ? wt.price : price(wt.tier, wt.mode, n);   // 票还没回来：按价目表
     let pay = pay0;
-    if (pay > 0) pay = Math.min(pay, b0 + pr);   // 赢不超过买票前的余额（一局最多翻倍）
-    else if (pay < 0) pay = -Math.min(-pay, Math.max(0, b0));   // 扣到 0 为止
+    const pre = b0 + pr;   // 买票前的余额
+    if (pay > 0 && !body.team && pre < gate(wt.tier, wt.mode, n)) pay = Math.min(pay, pre);   // 坐不起这桌才封顶（2026-12-05；单机本来就开不了，防老票）
+    else if (pay < 0) { if (pre < LOW_BAL) pay = -nice(-pay / 2); pay = -Math.min(-pay, Math.max(0, b0)); }   // 买票前不到 1 万扣一半；扣到 0 为止
     wt.est = { delta: pay - pr, pay, price: pr, firstWin: 0, bal: b0 + pay, est: true, auto: body.autoShare, floor };
     holdT();   // 牌桌左上角先停在结算前的数：等结算页一笔一笔游进去（服务器回来的余额不能先跳上去）
     // 本机先记上（待确认；「再来一局」够不够按这个算）：结算的回应一到就划掉、按服务器的数摆；网断了留着，补结算成了再划
@@ -1255,6 +1266,7 @@
     syncHold: (dd) => { if (!state || state.bal == null || !dd) return; syncTtl(addPend({ d: dd, sync: true }, true)); emit(false, true); },   // 房间那边替我扣的（联机道具）：本机先摆上，对数回来以服务器为准
 
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
+    gate, sits, fitTier, LOW_BAL,
     mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
     __demo: { setShown: (x) => { shown = x; if (chip) chip.querySelector('b').textContent = fmt(x); }, repaint: () => paintChip() },
   };
