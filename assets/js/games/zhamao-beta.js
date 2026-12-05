@@ -33,9 +33,11 @@
     try { q = new URLSearchParams(location.search); } catch (_) { return; }
     const k = q.get('zmbeta');
     const top = q.get('zbtop');
-    if (top != null && ls.get(FLAG) === '1') {   // 测试设备补鱼（2026-11-27 用户：测试账号鱼花完了让我补）：?zbtop=<数>-<号>，同一个号只认一次；只记本机内测账
+    /* 补鱼链接 ?zbtop=<数>-<号>（2026-12-05 用户：点了不到账 → 修）：以前只在开过内测的那个浏览器里认、本机记过的号不再认、服务器不给也不吭声。
+     * 现在：任何浏览器都收下排队，等登录了再记到服务器（只认站长账号，同一个号服务器只认一次，所以本机不再自己挡号）；到没到账都冒一句 */
+    if (top != null) {
       const [amt, id] = top.split('-'); const n = Math.round(Number(amt) || 0);
-      try { const dd = JSON.parse(ls.get(DATA) || '{}'); dd.tops = dd.tops || []; if (n > 0 && n <= 10000000 && id && !dd.tops.includes(id)) { dd.tops.push(id); dd.topq = (dd.topq || []).concat([[n, id]]); ls.set(DATA, JSON.stringify(dd)); } } catch (_) { /* */ }   // 2026-11-27 起记到服务器真余额：等钱包同步好了在 boot 里记（key = top-号，服务器那边也只认一次）
+      try { const dd = JSON.parse(ls.get(DATA) || '{}'); dd.topq = (dd.topq || []).filter((x) => x[1] !== id); if (n > 0 && n <= 1000000 && id && /^[\w]{1,40}$/.test(id)) { dd.topq.push([n, id]); ls.set(DATA, JSON.stringify(dd)); } } catch (_) { /* */ }
       q.delete('zbtop');
       try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (_) { /* */ }
     }
@@ -75,11 +77,41 @@
     if (!d.srv) { d.srv = 1; if (d.delta) d.log.unshift({ at: Date.now(), amt: -d.delta, why: '本机内测账清零（改记服务器）' }); d.delta = 0; save(); }
     // 2026-11-28 第三步：「服务器没记上就记本机」那条退路去掉了——之前退到本机的那点差额清掉，从此显示的就是服务器的数
     if (d.delta) { d.log.unshift({ at: Date.now(), amt: -d.delta, why: '本机内测账清零（只认服务器）' }); d.delta = 0; save(); }
-    // 补鱼链接（?zbtop=）排着的：钱包拿到余额后记到服务器
+    // 补鱼链接（?zbtop=）排着的：钱包拿到余额、登录了以后记到服务器（后端 action=beta，key = top-号，同号只认一次）
+    const topBusy = {};
+    let topNagAt = 0;
+    function topToast(msg, ok) {
+      const el = document.createElement('div');
+      el.className = 'zb-toptoast' + (ok ? ' is-ok' : '');
+      el.textContent = msg;
+      el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:99999;max-width:86vw;padding:9px 16px;border-radius:999px;background:' + (ok ? '#3d6b4f' : '#1d1b18') + ';color:#fffdf8;font:600 14px/1.35 ZM Serif,"Songti SC","STSong","Noto Serif SC",serif;box-shadow:0 4px 14px rgba(29,27,24,.25);text-align:center;white-space:nowrap;transition:opacity .5s ease;pointer-events:none';
+      document.body.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; }, 3600);
+      setTimeout(() => el.remove(), 4200);
+    }
     function flushTops() {
-      if (!d.topq || !d.topq.length || !known()) return;
-      const q = d.topq; d.topq = []; save();
-      q.forEach(([n, id]) => book(n, '补鱼', 'top-' + id));
+      if (!d.topq || !d.topq.length || !known() || !W() || !W().beta) return;
+      if (!(W().loggedIn && W().loggedIn())) {
+        if (Date.now() - topNagAt > 60000) { topNagAt = Date.now(); topToast('补鱼：登录站长账号后自动到账'); }
+        return;
+      }
+      const me = (W().state && W().state() && W().state().who) || '';
+      const drop = (id) => { d.topq = (d.topq || []).filter((x) => x[1] !== id); save(); };
+      d.topq.slice().forEach(([n, id]) => {
+        if (topBusy[id] === 1 || topBusy[id] === 'no:' + me) return; topBusy[id] = 1;
+        W().beta(n, '补鱼', 'top-' + id).then((r) => {
+          drop(id);
+          if (r && r.dup) topToast('这个补鱼链接之前已经到过账了');
+          else { d.log.unshift({ at: Date.now(), amt: n, why: '补鱼' }); d.log = d.log.slice(0, 60); save(); topToast('补鱼 +' + fmt(n) + ' 小鱼干，已到账', true); }
+          paintBal(); if (W().nudge) W().nudge();
+        }, (e) => {
+          delete topBusy[id];
+          const st = e && e.status;
+          if (st === 403) { topBusy[id] = 'no:' + me; topToast('这个账号不是站长，补鱼没记上'); }   // 留着：换成站长账号登录后自动再记
+          else if (st && st >= 400 && st < 500 && !e.gone) { drop(id); topToast('补鱼没记上（' + ((e.body && e.body.error) || st) + '）'); }
+          // 网断 / 中途换了账号：留着，下次余额变了再试（服务器同号只认一次，不会多记）
+        });
+      });
     }
     /* 记一笔内测账（补鱼之类）：走钱包 beta 接口（后端 action=beta，只认站长账号）。本机先摆上（待确认）；网断了钱包自己排队重发（关了网页下次打开接着发）；
      * 服务器明确不给（不是站长）：这一笔划掉、数字回去。不再往本机记差额 */

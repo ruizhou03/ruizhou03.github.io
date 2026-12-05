@@ -219,17 +219,20 @@
   const dqDel = (id) => ls.set(DQ, JSON.stringify(dqList().filter((x) => x.id !== id)));
   const dqPut = (x) => ls.set(DQ, JSON.stringify(dqList().filter((y) => y.id !== x.id).concat([x]).slice(-30)));
   let dqDone = false;
+  /* 这个标签页里正在发的那几笔（2026-12-05 补鱼链接：刚放进待发单、请求还在路上，dqReplay 又把它当「上次没发成」再发一遍——
+   * 服务器同号只认一次，但本机待确认单记了两份，左上角多显示一份） */
+  const dqLive = new Set();
   function dqReplay() {
     if (dqDone) return; dqDone = true;
-    dqList().forEach((x) => { if (x.who !== who() || Date.now() - (x.t || 0) > 48 * 3600e3) { dqDel(x.id); return; } claimOp(x.action, x.b, x.d, null, true).catch(() => {}); });
+    dqList().forEach((x) => { if (dqLive.has(x.id)) return; if (x.who !== who() || Date.now() - (x.t || 0) > 48 * 3600e3) { dqDel(x.id); return; } claimOp(x.action, x.b, x.d, null, true).catch(() => {}); });
   }
   function claimOp(action, body, d, patch, durable) {
     const op = { d: d || 0, patch }, me = who();
     const b = Object.assign({ op: opId() }, body || {});
-    if (durable) dqPut({ id: b.op, who: me, action, b, d: op.d, t: Date.now() });
-    const fin = () => { if (durable) dqDel(b.op); };
+    if (durable) { dqPut({ id: b.op, who: me, action, b, d: op.d, t: Date.now() }); dqLive.add(b.op); }
+    const fin = () => { if (durable) { dqDel(b.op); dqLive.delete(b.op); } };
     if (base && base.bal != null && (op.d || op.patch)) addPend(op);
-    const giveUp = (e) => { if (dropPend(op)) emit(true); throw e; };
+    const giveUp = (e) => { dqLive.delete(b.op); if (dropPend(op)) emit(true); throw e; };
     const go = (i) => post(action, b, false, op).then((r) => { fin(); return r; }, (e) => {
       if (me !== who()) return giveUp(e);
       if (!netErr(e)) { fin(); throw e; }   // 服务器明确不给：post 里已经划掉、按服务器的摆了
