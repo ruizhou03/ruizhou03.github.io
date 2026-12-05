@@ -29,7 +29,7 @@ function speedUp(brain) {
       a = o32; aLen = O;
     }
     const v = a[0];
-    if (cache.size > 200000) cache.clear();
+    if (cache.size > 20000) cache.clear();   // 2026-12-05：原来 20 万条，5 个 brain 一个进程能涨到几 GB，7 个进程一起把 16GB 内存挤爆、全在换页（实测每进程只剩单跑的 1/5 速度）
     cache.set(key, v);
     return v;
   }
