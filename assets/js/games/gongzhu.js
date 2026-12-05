@@ -828,7 +828,8 @@
     els.hand.innerHTML = '';
     if (!r) { els.play.disabled = true; return; }
     if (watching()) { renderWatchHand(r); return; }
-    const hand = ov.deal ? r.hands[0].filter((c) => ov.deal.mine.includes(c)) : r.hands[0].slice();
+    const hold = ov.deal && DEAL_B ? ov.deal : null;   // 发牌预览 b：整手牌的位置先留好，没到手的先藏着
+    const hand = ov.deal && !hold ? r.hands[0].filter((c) => ov.deal.mine.includes(c)) : r.hands[0].slice();
     R.sortHand(hand);
     const exposing = exposingMe() && !busy;
     const myTurn = !exposing && !match.exposing.length && !R.isRoundOver(r) && r.turn === 0 && !busy;
@@ -859,6 +860,7 @@
       if (c === suggestCard && myTurn) el.classList.add('is-suggest');
       if (exposing ? exposePick.includes(c) : c === selected) { el.classList.add('selected'); el.setAttribute('aria-selected', 'true'); }
       el.addEventListener('click', () => onCardTap(c, el));
+      if (hold && !hold.mine.includes(c)) el.style.visibility = 'hidden';
       els.hand.appendChild(el);
       x += step;
     });
@@ -937,6 +939,9 @@
    * 然后从下家开始一圈圈发，拿一张牌堆就真少一层：别家的飞到头像（头像旁的牌背一张张多起来），
    * 我的飞进手里（落地就翻开、按花色排好）。点一下桌面直接发完。?gzdeal=0 关掉（排查用），?fxdemo=deal 循环看。 */
   const DEAL_FX = new URLSearchParams(location.search).get('gzdeal') !== '0';
+  /* ?gzdeal=b（预览，2026-12-05，照百变小咪发给我的那几张）：手牌 13 个位置一开始就按排好的顺序留着（空着），
+   * 发给我的牌半路翻成正面、各自落到自己的位置上方，再滑进去——不再是牌背飞到手牌正中、整手牌每落一张就重排一次。 */
+  const DEAL_B = new URLSearchParams(location.search).get('gzdeal') === 'b';
   // 发牌中的显示记在 ov.deal：{ have: 每家已经到手几张, mine: 我已经到手的牌, skip }
 
   /* 一摞牌（发牌 / 洗牌用）：fixed 定位在 (x, y) 为中心，n 张就 n 层纸边 + 顶上一张牌背；整摞是一个元素，挪它就连厚度带影子一起挪 */
@@ -995,7 +1000,7 @@
     const mkBack = () => { const el = document.createElement('span'); el.className = 'gz-deal-card'; el.style.cssText = 'left:0;top:0;width:' + w + 'px;height:' + hh + 'px'; els.app.appendChild(el); return el; };
     const at = (p, extra) => 'translate(' + (p.x - w / 2).toFixed(1) + 'px,' + (p.y - hh / 2).toFixed(1) + 'px)' + (extra || '');
     const deck = makePile(cx, cy, w, hh, total);
-    const cleanup = () => { els.app.querySelectorAll('.gz-pile, .gz-deal-card').forEach((x) => x.remove()); };
+    const cleanup = () => { els.app.querySelectorAll('.gz-pile, .gz-deal-card, .gz-deal-flip').forEach((x) => x.remove()); };
     if (!reduce) {
       // 牌堆落下
       await anim(deck, [{ transform: 'translateY(-50px) scale(1.15)', opacity: 0 }, { transform: 'translateY(3px) scale(.98)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,.7,.4,1)' });
@@ -1049,6 +1054,38 @@
       const [s, card] = order[i];
       const land = () => { if (ov.deal !== D) return; if (s === 0) { D.mine.push(card); renderHand(); } else { D.have[s]++; renderSeat(s); } };
       if (reduce) { land(); continue; }
+      const slot = DEAL_B && s === 0 ? els.hand.querySelector('.gz-card[data-card="' + card + '"]') : null;
+      if (slot) {
+        // 发给我的：从牌堆顶拿起、半路翻开，落在自己那个位置的上方；然后手牌里真的那张从那儿滑进去（插到右边压着它的牌后面）
+        const from = pileTop(deck), sr = slot.getBoundingClientRect(), up = h * 0.34;
+        const to = { x: sr.left + sr.width / 2, y: sr.top + sr.height / 2 - up };
+        setPile(deck, deck._n - 1);
+        const fl = document.createElement('span');
+        fl.className = 'gz-deal-flip';
+        fl.style.cssText = 'left:0;top:0;width:' + u + 'px;height:' + h + 'px';
+        fl.innerHTML = '<span class="gz-deal-turn"><span class="gz-deal-card gz-deal-side"></span></span>';
+        const face = buildCard(card);
+        face.classList.add('gz-deal-side', 'gz-deal-front');
+        fl.firstChild.appendChild(face);
+        els.app.appendChild(fl);
+        const P = (p, sc, rot) => 'translate(' + (p.x - u / 2).toFixed(1) + 'px,' + (p.y - h / 2).toFixed(1) + 'px) scale(' + sc + ') rotate(' + rot + 'deg)';
+        const mid = { x: from.x + (to.x - from.x) * 0.5, y: Math.min(from.y, to.y) + (Math.abs(to.y - from.y)) * 0.38 - h * 0.3 };
+        if (i % 2 === 0) snd('deal');
+        fl.firstChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.22 }, { transform: 'rotateY(0deg)', offset: 0.62 }, { transform: 'rotateY(0deg)' }], { duration: 400, easing: 'ease-in-out', fill: 'forwards' });
+        flights.push(fl.animate([
+          { transform: P(from, 0.86, -8), easing: 'cubic-bezier(.3,.5,.5,1)' },
+          { transform: P(mid, 0.98, -4), offset: 0.45, easing: 'cubic-bezier(.3,.3,.4,1)' },
+          { transform: P(to, 1, 0) },
+        ], { duration: 400, fill: 'forwards' }).finished.then(() => {
+          fl.remove();
+          if (ov.deal !== D) return;
+          D.mine.push(card);
+          slot.style.visibility = '';
+          slot.animate([{ transform: 'translateY(' + (-up).toFixed(1) + 'px)' }, { transform: 'translateY(2px)', offset: 0.8 }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.7,.4,1)' });
+        }, () => fl.remove()));
+        await sleep(38);
+        continue;
+      }
       const from = pileTop(deck), t = target(s);
       setPile(deck, deck._n - 1);
       const fl = mkBack();
@@ -1095,7 +1132,7 @@
     if (window.GongzhuAudio && window.GongzhuAudio.hush) window.GongzhuAudio.hush();
     fxLayers.forEach((l) => { l._gfx.clear(); if (l !== els.fx) fxLayers.delete(l); });
     els.fx.innerHTML = '';
-    els.app.querySelectorAll('.gz-flyer, .gz-pile, .gz-deal-card').forEach((x) => x.remove());
+    els.app.querySelectorAll('.gz-flyer, .gz-pile, .gz-deal-card, .gz-deal-flip').forEach((x) => x.remove());
     // 头像咽一下、分牌落进吃牌区这些挂在真元素上的动画：直接停在终点
     els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-caps .gz-mini').forEach((x) => x.getAnimations().forEach((a) => a.cancel())));
     els.center.classList.remove('is-fxing', 'is-review');

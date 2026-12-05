@@ -1013,6 +1013,11 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
   background: #b4392c; border: 2px solid var(--gz-paper); box-sizing: border-box; will-change: transform;
   box-shadow: inset 0 0 0 3px #c2493b, 0 3px 8px rgba(20, 18, 15, 0.22);
 }
+/* ?gzdeal=b 预览：发给我的牌半路翻面（外层走路线，里层翻，正反两面各藏背面） */
+.gz-deal-flip { position: fixed; z-index: var(--z-fx); pointer-events: none; perspective: 600px; will-change: transform; }
+.gz-deal-turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); }
+.gz-deal-turn > .gz-deal-side { position: absolute; left: 0; top: 0; width: 100%; height: 100%; --q: var(--u); z-index: auto; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 6px 14px rgba(20, 18, 15, 0.22); }
+.gz-deal-turn > .gz-deal-card { transform: rotateY(180deg); }
 /* 发牌 / 洗牌时的一摞牌：每张一层奶油色纸边（JS 按张数码，同百变小咪），顶上一张牌背；影子长在最底下那层，整摞一起动 */
 .gz-pile { position: fixed; z-index: var(--z-fx); pointer-events: none; }
 .gz-pile > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; border-radius: calc(var(--u) * 0.086); }
