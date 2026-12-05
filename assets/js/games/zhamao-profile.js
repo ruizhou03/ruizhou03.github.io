@@ -41,6 +41,7 @@
 .zmp-av svg{width:100%;height:100%;display:block}
 .zmp-nick{font-size:19px;font-weight:900;line-height:1.2}
 .zmp-login{border:1.5px solid #b4392c;color:#b4392c;background:#fffdf8;border-radius:999px;padding:7px 15px;font:700 14px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;cursor:pointer}
+.zmp-logout{display:block;margin:18px auto 6px;padding:8px 18px;border:0;background:transparent;color:#8a8275;font:500 13px/1.2 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .zmp-bal{text-align:right}
 .zmp-bal .n b{font:inherit;display:inline-block}
 .zmp-bal .n{display:inline-flex;align-items:center;gap:8px;font:900 clamp(30px,8vw,42px)/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums}
@@ -433,7 +434,8 @@
         '<div class="zmp-card wide"><div class="zmp-h">签到<small>连签 ' + p.checkin.streak + ' 天</small></div><div class="zmp-week">' + week + '</div><div class="zmp-act" aria-label="近四周签到">' + actHtml(p) + '</div>' +
           (p.firstWin ? '<div class="zmp-h zmp-h2">今日任务</div>' + fwHtml(p) : '') + '</div>' +   // 2026-11-27 用户：任务不算签到，下面单起小标题；28 格挪到七格正下方
       '</div>' +
-      (hasLed ? '<details class="zmp-card"' + (led.open ? ' open' : '') + '><summary class="zmp-ledsum"><span>流水</span><span class="sp" data-spark></span></summary><div data-led>' + ledHtml() + '</div></details>' : '') + '</div>';
+      (hasLed ? '<details class="zmp-card"' + (led.open ? ' open' : '') + '><summary class="zmp-ledsum"><span>流水</span><span class="sp" data-spark></span></summary><div data-led>' + ledHtml() + '</div></details>' : '') +
+      (p.owner === 'account' ? '<button type="button" class="zmp-logout" data-logout>退出登录</button>' : '') + '</div>';   // 2026-12-05 用户：游戏里没有退出登录的地方
   }
   // 点勋章：小卡——当前这档的大图、名字；铜银金三格（拿到的亮、正在冲的描红）；朝下一档的进度和奖励。点哪儿都收起
   function badgeCard(sid) {
@@ -509,6 +511,7 @@
       if (ck) { checkinNow(ck); return; }
       if (e.target.closest('[data-retry]')) { wait(); load(true); return; }
       if (e.target.closest('[data-login]')) { login(); return; }
+      if (e.target.closest('[data-logout]')) { if (root.SiteAuth && root.SiteAuth.logout) root.SiteAuth.logout(); return; }
       if (e.target.closest('[data-edit]')) { editMe(); return; }
       if (e.target.closest('[data-go]')) close();
     });

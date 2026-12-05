@@ -134,7 +134,12 @@
   /* 站长：发码（金额 / 能兑几次 / 几天内有效 / 说明）+ 最近发过的码（用了几次、停用）。服务器说不是站长就不出这一栏 */
   async function admin(box) {
     let r;
-    try { r = await W().codeAdmin({ do: 'list' }); } catch (_) { return; }
+    try { r = await W().codeAdmin({ do: 'list' }); } catch (e) {
+      // 白名单里的邮箱却没被认成站长：把服务器看到的写出来（只有站长邮箱的账号会看到这一行，普通玩家不出）
+      const w = e && e.body && e.body.why;
+      if (w && w.wl && box.isConnected) { box.hidden = false; box.innerHTML = '<div class="zx-msg is-no">站长账号没被认出：' + esc(JSON.stringify(w)) + '</div>'; }
+      return;
+    }
     if (!box.isConnected) return;
     box.hidden = false;
     box.innerHTML = '<h4>发码<small>只有站长看得到</small></h4>' +
