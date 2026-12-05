@@ -3174,6 +3174,20 @@
   }
 
   /* 把一个决定落到引擎上，然后播动画、回到 step */
+  /* 「这步不对」反馈页（zhamao-feedback.js）只许露出我在牌桌上本来就看得到的东西（2026-12-05 用户：对局中点反馈能看到机器猫改命排的三张、炸弹塞第几张）。
+   * 落子那一刻按引擎事件的 priv 判：改命排法 / 给了哪张 / 塞第几张，我在 priv 里（自己、队友、被索要的那家）或者本来人人看得见（塞在最上 / 最底、火眼塞炸弹）才记进 game.fbSeen；
+   * 没记的反馈页一律只露牌背 / 功能牌本身。不放进 game.hl，免得跟着日志上传；接着打的存档里没有 = 一律当看不到 */
+  function fbMarkSeen(ev, d) {
+    const h = game && game.hl;
+    if (!h || !h.acts.length || !d || !Array.isArray(ev)) return;
+    const me = meSeat(), s = game.state, mine = (e) => !e.priv || e.priv.indexOf(me) >= 0;
+    let seen = false;
+    if (d.type === 'insert') { const e = ev.find((x) => x.t === 'insert'); seen = !!e && !e.rand && (mine(e) || e.vis === 0 || e.vis === 1 || (s.memo && s.memo[me] && s.memo[me].deck.indexOf(e.card) >= 0)); }
+    else if (d.type === 'give') { const e = ev.find((x) => x.t === 'give'); seen = !!e && mine(e); }
+    else if (d.type === 'alter') { const e = ev.find((x) => x.t === 'altered'); seen = !!e && mine(e); }
+    else return;
+    if (seen) (game.fbSeen || (game.fbSeen = new Set())).add(h.acts.length - 1);
+  }
   async function apply(seat, d) {
     if (game.online) { if (seat === 0) onlineMove(d); return; }   // 联机：发给服务器，等它把事件推回来再播
     const s = game.state, t = token;
@@ -3203,6 +3217,7 @@
       logged = { type: 'draw' };
     }
     if (HL) HL.act(game, seat, logged, byAuto || (seat === 0 && autopilot) ? 1 : 0);
+    fbMarkSeen(ev, logged);
     if (WAL) WAL.act(game, seat, logged, byAuto || (seat === 0 && autopilot));
     if (seat === 0) selected = [];
     mode = null;
@@ -11667,5 +11682,5 @@
   // 联机的「这步不对」：机器猫的动作取自服务器发下来的事件流（不暂停），发事件序号给服务器，由它找回是第几步（2026-11-20）
   const fbOnline = () => (online && online.st && online.st.game && game && game.online ? { log: online.st.game.log || [], me: online.st.mySeat, loc: locOf, over: !!online.st.game.over } : null);
   const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).then(() => true, (e) => !!(e && e.status && e.status < 500)) : null);   // 回「发没发出去」：连不上 / 服务器出错 = false（反馈页把发送键变成重试）
-  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
+  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
 })();

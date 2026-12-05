@@ -58,13 +58,17 @@
   }
   const card = (k) => (TB().cardHtml ? TB().cardHtml(k) : '');
   const back = () => (TB().backHtml ? TB().backHtml() : '');
-  function moveHtml(a, i, num) {
+  /* 2026-12-05 用户：对局中反馈页不许露出牌桌上看不到的东西（改命排的三张、炸弹塞第几张、机器猫之间给了哪张）。
+   * seen = 这一步的暗信息我本来就知道：联机由服务器按 priv 去敏过（没给的字段本来就不在）；单机看 game.fbSeen（落子时按 priv 记，见 zhamao.js fbMarkSeen）；
+   * 我已经出局（观战）就不涉及公平，全给看 */
+  function moveHtml(a, i, num, seen) {
     const seat = a[0], d = a[2];
     let mid = '';
     if (d.type === 'play') mid = '<span class="zmfb-cards">' + d.cards.map(card).join('') + '</span>' + (d.target >= 0 ? '<span class="zmfb-arrow">→</span>' + avatar(d.target, true) : '');
-    else if (d.type === 'insert') mid = '<span class="zmfb-cards">' + card(R.BOOM) + '</span><span class="zmfb-pos">' + (d.rand ? '?' : '#' + (d.pos + 1)) + '</span>';
-    else if ((d.type === 'give' || d.type === 'pick') && d.card != null) mid = '<span class="zmfb-cards">' + card(d.card) + '</span>';
-    else if (d.type === 'alter') mid = '<span class="zmfb-cards">' + (d.order && d.order.length ? d.order.map(card).join('') : card(R.ALTER)) + '</span>';
+    else if (d.type === 'insert') mid = '<span class="zmfb-cards">' + card(R.BOOM) + '</span>' + (seen || d.rand ? '<span class="zmfb-pos">' + (d.rand || d.pos == null ? '?' : '#' + (d.pos + 1)) + '</span>' : '');
+    else if (d.type === 'pick' && d.card != null) mid = '<span class="zmfb-cards">' + card(d.card) + '</span>';   // 五猫从弃牌堆捡：弃牌堆人人看得见
+    else if (d.type === 'give' && d.card != null && seen) mid = '<span class="zmfb-cards">' + card(d.card) + '</span>';
+    else if (d.type === 'alter') mid = '<span class="zmfb-cards">' + (seen && d.order && d.order.length ? d.order.map(card).join('') : card(R.ALTER)) + '</span>';
     else if (d.type === 'nope') mid = '<span class="zmfb-cards">' + card(R.NOPE) + '</span>';
     else if (d.type === 'rescue') mid = '<span class="zmfb-cards">' + card(R.DEFUSE) + '</span>';
     else mid = '<span class="zmfb-cards">' + back() + '</span>';   // 摸牌 / 偷牌（看不到是哪张）
@@ -78,6 +82,8 @@
     for (let i = h.acts.length - 1; i >= 0 && out.length < max; i--) {
       const a = h.acts[i];
       if (a[0] < 0 || h.human.indexOf(a[0]) >= 0 || a[2].type === 'pass') continue;
+      // 组队「救不救」：只有手里有逗猫棒的队友才会被问，不肯救又不出任何事件——列出来就等于告诉人「它手里有逗猫棒」（2026-12-05）。救下了桌上人人看见，照列
+      if (a[2].type === 'rescue' && !a[2].yes && !seenOf(false, i)) continue;
       out.push([a, i]);
     }
     return out.reverse();
@@ -96,6 +102,13 @@
       out.push([[e.who, 0, d], e.n]);
     }
     return out.slice(-max);
+  }
+  function seenOf(online, i) {
+    if (online) return true;
+    const g = gameOf();
+    if (!g) return false;
+    if (TB().meLive && !TB().meLive()) return true;
+    return !!(g.fbSeen && g.fbSeen.has(i));
   }
   function available() {
     const g = gameOf();
@@ -125,7 +138,7 @@
     mask.className = 'zmfb-mask';
     mask.innerHTML = '<div class="zmfb-sheet" role="dialog" aria-modal="true" aria-label="' + esc(T('fb.title', '哪一步不对？')) + '"><div class="zmfb-head">' + esc(T('fb.title', '哪一步不对？')) +
       (online ? '' : '<span class="zmfb-paused" aria-hidden="true">' + PAUSE + '</span>') + '<button type="button" class="zmfb-x" aria-label="' + esc(T('ui.close', '关闭')) + '">' + X + '</button></div>' +
-      '<div class="zmfb-strip">' + items.map(([a, i], k) => moveHtml(a, i, n - k)).join('') + '</div>' +
+      '<div class="zmfb-strip">' + items.map(([a, i], k) => moveHtml(a, i, n - k, seenOf(online, i))).join('') + '</div>' +
       '<div class="zmfb-why">' + REASONS.map(([id, zh]) => '<button type="button" data-why="' + id + '">' + esc(T('fb.why.' + id, zh)) + '</button>').join('') +
       '<button type="button" class="zmfb-send" data-send>' + esc(T('fb.send', '发送')) + '</button></div></div>';
     document.body.appendChild(mask);
