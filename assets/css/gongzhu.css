@@ -1259,3 +1259,12 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
   font-size: 15px; letter-spacing: 0.08em; color: var(--gz-ink-mute);
 }
 .gz-expose-wait[hidden] { display: none; }
+
+/* ───── 弹窗预览 ?gzui=b（2026-12-05，照百变小咪）：圆角卡片 + 投影、去掉里面那圈细线，弹窗里的按钮改药丸形、按下去缩一点。
+ * 只管弹窗（.gz-dialog）；牌桌上的出牌键、收尾页（is-final-b*，自己有一套外观）不动。 */
+.gzx-ui-b .gz-dialog:not(.is-final-b1):not(.is-final-b2):not(.is-final-b3) { border-radius: 14px; outline: 0; padding: 18px 18px 14px; box-shadow: 0 18px 44px rgba(29, 27, 24, 0.22); }
+.gzx-ui-b .gz-dialog .gz-btn { border-radius: 999px; height: 42px; letter-spacing: 0.06em; transition: transform 0.12s ease; }
+.gzx-ui-b .gz-dialog .gz-btn:active { transform: scale(0.96); }
+.gzx-ui-b .gz-dialog.is-pause { padding: 26px 20px 18px; }
+.gzx-ui-b .gz-dialog.is-pause .gz-actions { flex-direction: row-reverse; gap: 12px; }
+.gzx-ui-b .gz-dialog.is-pause .gz-btn { flex: 1; min-width: 0; height: 46px; font-size: 15.5px; padding: 0 10px; }

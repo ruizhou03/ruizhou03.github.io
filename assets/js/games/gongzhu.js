@@ -1638,6 +1638,8 @@
    * exp：明牌阶段两颗键怎么摆（主键位置、大小始终和「出牌」一样）：甲「不明牌」在主键正上方 / 乙 两键等宽并排占原来那一格 /
    *      丙「不明牌」做成主键右上角的小签。 */
   if (GZPLAY.exp) els.app.classList.add('gzx-exp-' + GZPLAY.exp);
+  // ?gzui=b（预览，2026-12-05）：弹窗照百变小咪——圆角卡片、药丸形按钮、带投影；牌桌上的键不动。样式见 gongzhu.css「弹窗预览」
+  if (new URLSearchParams(location.search).get('gzui') === 'b') document.documentElement.classList.add('gzx-ui-b');
   if (GZPLAY.fly) els.app.classList.add('gzx-fly-' + GZPLAY.fly);
 
   function playFrom(seat, card) {
