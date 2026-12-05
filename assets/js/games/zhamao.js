@@ -10501,6 +10501,7 @@
   function showOnlineEntry(code) {
     if (!NET) { netCard('off', T('net.unavailable', '联机暂时用不了'), () => location.reload()); return; }
     NET.warm();
+    if (NET.ensureFresh) NET.ensureFresh('online');   // 版本守门：这份网页过期了就刷新，回来还是这张单子（见 zhamao-net.js）
     els.cover.hidden = false;
     if (els.cover.classList.contains('is-loading')) { els.cover.classList.remove('is-loading'); coverStep('main'); }
     refreshCover();   // 「回到房间」按眼下还在不在房间里重摆
@@ -10551,6 +10552,7 @@
   const onlineLock = () => sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = true; });
   async function onlineCreate() {
     onlineLock();
+    if (NET.ensureFresh && await NET.ensureFresh('online')) return;   // 正在换成最新的网页
     try {
       const res = await withConn(T('net.creating', '正在创建房间…'), () => NET.create(profile.nick, profile.avatar, { rules: settings.rules, turnSec: TURN_OPTS.some(([v]) => v === turnSec()) ? turnSec() : 20 }));
       startOnline(res.state, res.token);
@@ -10560,6 +10562,7 @@
     const c = $('zmJoinCode').value.trim();
     if (!/^\d{4}$/.test(c)) { onlineFail({ error: 'bad_code' }); return; }
     onlineLock();
+    if (NET.ensureFresh && await NET.ensureFresh('online')) return;
     try {
       const res = await withConn(T('net.joining', '正在进房间…'), () => NET.join(c, profile.nick, profile.avatar, mode));
       startOnline(res.state, res.token);
@@ -10567,6 +10570,7 @@
     } catch (e) { onlineFail(e); }
   }
   async function resumeOnline(sess) {
+    if (NET.ensureFresh && await NET.ensureFresh()) return true;   // 过期的网页不接回房间：先刷新，回来自动再接
     try {
       const res = await withConn(T('net.rejoining', '正在回到房间…'), () => NET.state(sess.code, sess.token, 0));
       if (res && res.state) { startOnline(res.state, sess.token); return true; }
@@ -11500,11 +11504,14 @@
       if (!els.cover.hidden) coverReveal();
       // 联机：邀请链接 ?room=1234 → 直接弹「加入」；上次的房间还在 → 直接接回去
       const invite = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 4);
-      const sess = NET && NET.readSession();
+      const sess = NET && NET.readSession(), go = NET && NET.takeGo ? NET.takeGo() : null;
       if (sess && (!invite || invite === sess.code)) { if (await resumeOnline(sess)) return; }
       if (invite && NET && !online) showOnlineEntry(invite);
+      else if (go === 'online' && NET && !online) showOnlineEntry();   // 刚才点了「联机」、因为网页过期刷新了一下：接着打开那张单子
     });
   })();
+  // 切回这一页、人在主页上（没在打牌、没在房间里）：顺便看看网页是不是过期了（手机上标签页常常几天不关）
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && NET && NET.ensureFresh && !online && !game && !SHOW && !els.cover.hidden) NET.ensureFresh(); });
 
   // 本机调试：__zmDebug.demo('boom') 之类，单独放一段动画看效果（见 demo()）
   function demo(name) {

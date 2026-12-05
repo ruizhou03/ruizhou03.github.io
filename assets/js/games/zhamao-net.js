@@ -40,6 +40,7 @@
     kicked: T('net.err.kicked', '房主请你离开了房间'),
     no_player_there: T('net.err.no_player_there', '那个座位上已经没人了'),
     no_game: T('net.err.no_game', '这一局已经结束了'),
+    client_outdated: T('net.err.client_outdated', '游戏更新了，刷新一下页面再进'),
   };
   function message(err) {
     if (!err) return T('net.err.generic', '网络出了点问题，再试一次');
@@ -62,11 +63,55 @@
    * 跨域时浏览器每个请求都先发一个 OPTIONS 问服务器（网址里 rtt / since 每次都变，预检结果也缓存不上）——每摸一张牌、每条长轮询都白多一个来回。
    * 现在 POST 标 text/plain（服务器照样按 JSON 读）、token 放网址 ?tk=，就是浏览器眼里的「简单请求」，直接发。
    * 老服务器只认 Authorization 头：对时（ping）回 tk:1 才说明服务器认网址里的 token，在那之前照旧带头 */
+  /* 版本守门（2026-12-04 用户：联机索要时牌反复飞四十来次、那一家卡住——12-01 就修了，可朋友手机上的标签页几天没关，跑的还是修之前的网页）。
+   * 游戏页开着就一直是打开那一刻的代码，以前没有任何地方会发现「我过期了」，所以修复只对重新打开页面的人生效。现在：
+   *   · 进联机之前（点「联机」/ 邀请链接 / 建房 / 加入 / 回到房间）和切回主页时，问一下站点现在的构建号（/offline-versions.json 里的 _site，
+   *     Service Worker 对这个文件永远走网络），比我新就自己刷新；存进「离线书架」的页先把书架那份更新了再刷新。同一个构建号只自动刷一次，不会打转。
+   *   · 每个请求带协议号 pv；服务器对太旧的（或压根不带的老网页）建房 / 进房 / 准备一律回 client_outdated。
+   *     以后改了「新旧网页混着打会出事」的东西，把这里的 PV 和服务器的 MIN_PV 一起加一。 */
+  const PV = 2;
+  const MY_BUILD = +window.ZM_BUILD || 0;
+  const TRIED_KEY = 'zm.fresh.tried', GO_KEY = 'zm.fresh.go';
+  let freshAt = 0, freshP = null;
+  function latestBuild() {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tm = setTimeout(() => { if (ctl) ctl.abort(); }, 2500);
+    return fetch('/offline-versions.json', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => (j && +j._site) || 0, () => 0).then((b) => { clearTimeout(tm); return b; });
+  }
+  // 换成最新的网页。target = 要追上的构建号（0 = 服务器嫌我旧，不知道具体号）；同一个号只试一次。回 true = 正在刷新
+  function refreshPage(target, go) {
+    let tried = null;
+    try { tried = sessionStorage.getItem(TRIED_KEY); } catch (_) { return false; }   // 记不了「试过了」就不自动刷，免得打转
+    const mark = String(target || 'srv:' + MY_BUILD);
+    if (tried === mark) return false;
+    try { sessionStorage.setItem(TRIED_KEY, mark); if (go) sessionStorage.setItem(GO_KEY, go); } catch (_) { return false; }
+    const reload = () => { try { location.reload(); } catch (_) { location.href = location.href; } };
+    // 存进离线书架的页是「只读书架、不联网」的：不先把书架那份换掉，刷新回来还是旧的
+    const Z = window.ZirconOffline;
+    let saved = null;
+    try { saved = Z && Z.index && Z.index.get(Z.normUrl(location.pathname)); } catch (_) { saved = null; }
+    if (saved && Z.update) Promise.race([Promise.resolve(Z.update(saved, { force: true })).catch(() => null), new Promise((r) => setTimeout(r, 12000))]).then(reload);
+    else reload();
+    return true;
+  }
+  // 我是不是最新的？不是就刷新（回 true）。问不到（断网 / 超时）当作是最新的，不挡人。一分钟内问过就不再问
+  function ensureFresh(go) {
+    if (LOCAL && !window.ZM_FRESH_TEST) return Promise.resolve(false);
+    if (!MY_BUILD) return Promise.resolve(false);
+    if (freshP) return freshP;
+    if (Date.now() - freshAt < 60000) return Promise.resolve(false);
+    freshP = latestBuild().then((b) => { freshP = null; if (b) freshAt = Date.now(); return b > MY_BUILD ? refreshPage(b, go) : false; });
+    return freshP;
+  }
+  // 刷新之前人正要去哪（'online' = 刚点了联机）：刷新回来替他接着走，只用一次
+  function takeGo() { try { const g = sessionStorage.getItem(GO_KEY); if (g) sessionStorage.removeItem(GO_KEY); return g; } catch (_) { return null; } }
+
   let tkOk = false;
   async function request(method, action, { code, token, body, query, signal, timed } = {}) {
     const r = rtt();
     const inUrl = !!(token && tkOk);
-    const q = new URLSearchParams(Object.assign({ action }, code ? { code } : {}, query || {}, r != null ? { rtt: String(r) } : {}, inUrl ? { tk: token } : {}));
+    const q = new URLSearchParams(Object.assign({ action, pv: String(PV) }, code ? { code } : {}, query || {}, r != null ? { rtt: String(r) } : {}, inUrl ? { tk: token } : {}));
     const t0 = performance.now();
     const headers = {};
     if (method === 'POST') headers['Content-Type'] = 'text/plain;charset=UTF-8';
@@ -84,6 +129,7 @@
       noteRtt(ms);
       if (json && typeof json === 'object') Object.defineProperty(json, '_rtt', { value: ms, enumerable: false });
     }
+    if (!res.ok && json && json.error === 'client_outdated') refreshPage(0);   // 服务器说这份网页太旧：换新的（换过一次还不行就照常报错，那行字会请他手动刷新）
     if (!res.ok) {
       const e = new Error((json && json.error) || 'http_' + res.status);
       e.status = res.status;
@@ -131,6 +177,7 @@
 
   window.ZhamaoNet = {
     BASE, ENABLED, message, readSession, writeSession, deviceId, inviteUrl,
+    PV, ensureFresh, takeGo,
     create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), siteToken: siteToken(), config } }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
     join: (code, nick, avatar, mode) => request('POST', 'join', { body: { code, nick, avatar, deviceId: deviceId(), siteToken: siteToken(), mode: mode || 'play' } }),
