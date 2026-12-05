@@ -452,6 +452,7 @@
     return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
   }
   let sizeW = 0;   // 上次量尺寸时的窗口宽度（牌局里宽度变化不到 40px 不重算，见 onResize）
+  let squeezedH = 0;   // 上次量尺寸时因为放不下把牌缩小了：记下当时的窗口高度（没缩是 0）。之后窗口变高了要重量，见 resizeNow
   function solveSize() {
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
@@ -464,10 +465,13 @@
     let u = Math.max(38, Math.min(78, byW, byH));
     els.app.style.setProperty('--u', u.toFixed(1) + 'px');
     // 按公式算出来还放不下（各种奇怪的窗口比例）：牌面一档档缩小再试；缩到底还放不下，就请对方转屏 / 调窗口
+    let squeezed = false;
     for (let k = 0; k < 16 && !tableFits() && u > 30; k++) {
       u = Math.max(30, u * 0.93);
       els.app.style.setProperty('--u', u.toFixed(1) + 'px');
+      squeezed = true;
     }
+    squeezedH = squeezed ? h : 0;
     showFitHint(!tableFits());
   }
   function tableFits() {
@@ -5064,7 +5068,9 @@
     if (inGame() && document.hidden) return;
     const fitOn = $('gzFit') && !$('gzFit').hidden;
     // 宽度没怎么变、牌桌也还放得下：不重算（只改高度把桌子挤出界了——比如电脑上把窗口拉矮——照样重算）
-    if (inGame() && !fitOn && Math.abs(viewW() - sizeW) < 40 && tableFits()) { refitCaps(); return; }
+    // 例外：上次是在窗口临时变矮时把牌缩小的（微信里重进 / 收起键盘 / 小窗的一瞬间），现在窗口又高回来了——重量，不然牌一直小着
+    const grewBack = squeezedH && window.innerHeight > squeezedH + 20;
+    if (inGame() && !fitOn && !grewBack && Math.abs(viewW() - sizeW) < 40 && tableFits()) { refitCaps(); return; }
     solveSize(); if (match) { renderHand(); refitCaps(); }
   };
   const onResize = () => {
