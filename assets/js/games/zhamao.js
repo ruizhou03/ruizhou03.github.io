@@ -5983,7 +5983,8 @@
     const kits = extraInDeck.filter((id) => R.KIND_OF[id] === R.BOOM);
     const defs = extraInDeck.filter((id) => R.KIND_OF[id] === R.DEFUSE);
     const dealt = rest.reduce((a, h) => a + h.length, 0);
-    ov = { counts: Array(n).fill(0), hand: [], deckSize: s.deck.length + dealt, kittens: kits.length, discard: [], turn: -1, turnsLeft: 1, alive: s.alive.slice() };
+    const nDef = defOf.filter((id) => id != null).length;   // 每人那张逗猫棒也是从牌堆里发的：开头算在牌堆张数里，发一张减一张（2026-12-04 用户）
+    ov = { counts: Array(n).fill(0), hand: [], deckSize: s.deck.length + dealt + nDef, kittens: kits.length, discard: [], turn: -1, turnsLeft: 1, alive: s.alive.slice() };
     game.dealing = true;
     renderAll();
     await roleDraw(t);   // 角色玩法：发牌前先抽角色（没有角色立刻返回）
@@ -6106,25 +6107,30 @@
     }
     await Promise.all(flights);
     if (skipped()) return;
-    /* 逗猫棒：从牌堆顶上发出去，一离手就翻成正面（2026-12-04 用户：刚放出来那一下图层不对——以前是半透明地凭空冒在炸弹猫那一排上，
-     * 几张叠在一起、还透出底下的炸弹猫）。现在和发别的牌一样从牌堆顶起飞：起点和牌堆顶一样大、一样正、不透明，等着出发的那几张正好叠在牌堆上看不出来 */
+    /* 逗猫棒：和发别的牌一样一张张从牌堆顶发出去（2026-12-04 用户）：每发一张牌堆矮一张、张数减一；一离手就翻成正面（看得出发的是逗猫棒）。
+     * 发给我的那张先落在牌槽上方，再由手牌里真的那张滑进槽里——以前直接落在槽上，飞的那张在最上层，会把右边压着它的第二张牌盖住一下 */
     const dflights = [];
     for (let k = 0; k < n; k++) {
+      if (skipped()) return;
       const seat = (s.turn + k) % n, id = defOf[seat];
       if (id == null) continue;
       const from = deckTopRect();
-      snd('ding', k * 110);
+      ov.deckSize -= 1;
+      renderPiles();
+      snd('ding');
       if (seat === 0) {
-        const to = reserveHandSlot(id);
-        dflights.push(fx.fly({ html: cardHtml(id), back: backHtml(), flip: 'up', flipAt: 0.08, from, to, w: u, s0: pu / u, s1: 1, r0: 0, r1: 0, dur: 520, delay: k * 110, lift: 70 }).then(() => {
+        const to = aboveSlot(reserveHandSlot(id));
+        dflights.push(fx.fly({ html: cardHtml(id), back: backHtml(), flip: 'up', flipAt: 0.2, from, to, w: u, s0: pu / u, s1: 1, r0: -10, r1: 0, dur: 520, lift: 70 }).then(() => {
           if (skipped()) return;
-          revealHandCard(id);
+          revealHandCard(id, to);
           const r = handRectOf(id);
           fx.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 10, shapes: ['star'], colors: ['#4f8a5f', '#9bc8a2', '#c9a96e'], radius: u * 0.8, size: [6, 14], life: 700 });
         }));
       } else {
-        dflights.push(fx.fly({ html: cardHtml(id), back: backHtml(), flip: 'up', flipAt: 0.08, from, to: avPoint(seat), w: pu, s0: 1, s1: 0.45, r0: 0, r1: 0, dur: 480, delay: k * 110, lift: arcOver(fx.center(from), avPoint(seat)), fadeOut: true, land: false }).then(() => { if (!skipped()) { ov.counts[seat] += 1; renderSeat(seat); gulp(seat); } }));
+        const to = avPoint(seat);
+        dflights.push(fx.fly({ html: cardHtml(id), back: backHtml(), flip: 'up', flipAt: 0.12, from, to, w: pu, s0: 1, s1: 0.45, r0: -10, r1: 0, dur: 480, lift: arcOver(fx.center(from), to), fadeOut: true, land: false }).then(() => { if (!skipped()) { ov.counts[seat] += 1; renderSeat(seat); gulp(seat); } }));
       }
+      await wait(130);
     }
     await Promise.all(dflights);
     if (skipped()) return;

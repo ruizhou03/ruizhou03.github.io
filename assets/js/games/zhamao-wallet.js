@@ -335,7 +335,9 @@
 .zmw-short .zmw-tasks p{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:9px 10px 9px 14px;min-height:50px;border-top:1px solid rgba(29,27,24,.12);font:600 15px/1.2 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif}
 .zmw-short .zmw-tasks p:first-child{border-top:0}
 .zmw-short .zmw-tasks button{padding:8px 14px;border-radius:999px;font-size:14px;background:#b4392c;color:#fffdf8;box-shadow:0 2px 0 #1d1b18}
-.zmw-short .zmw-tasks em{font-style:normal;font:500 14px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#8a8275;padding:8px 4px}
+/* 领过 / 做完 / 领完（2026-12-04 用户：还是同一颗按钮，只是整颗变灰——和档案里任务行的「已领取」一个样） */
+.zmw-short .zmw-tasks em{flex:none;min-width:4.6em;text-align:center;font-style:normal;font:600 14px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;padding:8px 14px;border-radius:999px;border:1.5px solid #cfc6b6;background:#ebe5d8;color:#a69c8a;box-shadow:0 2px 0 #cfc6b6}
+.zmw-short .zmw-tasks button{min-width:4.6em}
 .zmw-tag{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:2px 8px 2px 5px;border-radius:999px;background:rgba(255,253,248,.22);font:600 .86em/1.2 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;vertical-align:middle}
 .zm-btn:not(.zm-btn-primary) .zmw-tag{background:#ebe5d8}
 .zmw-tag .zmw-fish{width:1.4em;height:.9em}
@@ -540,7 +542,7 @@
         acts.innerHTML = '';
         const rl = state.relief || {};
         const ok = hasFor(p);
-        mask.querySelector('h3').hidden = ok;   // 凑够了：标题收起，只剩数字和「开始」
+        mask.querySelector('h3').textContent = ok ? T('ui.wallet.enough', '开启新的一局！') : T('ui.wallet.short', '小鱼干不够了');   // 2026-12-04 用户：凑够了标题不收，换成一句提示
         // 2026-12-04 用户：凑够了任务单也留着（领过的那行写「已领取」），下面的「知道了」换成「开始」
         const list = document.createElement('div');
         list.className = 'zmw-tasks';
