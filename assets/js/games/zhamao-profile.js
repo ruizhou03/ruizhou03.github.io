@@ -681,6 +681,7 @@
   const shown = (b) => Math.max(0, b + adj());
   /* 顶栏小鱼干（2026-11-27 用户：往上滑到看不见第一格的余额时，顶栏中间一直挂着余额；滑回来就收起） */
   let miniBusy = false;
+  let miniPin = false;   // 2026-12-05 兑换卡开着：第一格余额被卡片挡住，顶栏常驻小鱼干胶囊，兑换的鱼游进这里
   function miniEl() {
     let mini = el.querySelector('.zmp-mini');
     if (!mini) { mini = document.createElement('span'); mini.className = 'zmp-mini'; mini.innerHTML = W().FISH + '<b></b>'; el.querySelector('.zmp-top h2').after(mini); }
@@ -690,7 +691,7 @@
   function syncMini() {
     if (!el || miniBusy) return;
     const num = body.querySelector('[data-num]');
-    const show = !!num && !heroSeen(num), mini = el.querySelector('.zmp-mini');
+    const show = !!num && (miniPin || !heroSeen(num)), mini = el.querySelector('.zmp-mini');
     if (!show) { if (mini) mini.classList.remove('on'); return; }
     const m = miniEl(); m.querySelector('b').textContent = num.textContent; m.classList.add('on');
   }
@@ -705,7 +706,7 @@
   function fishTo0(fromEl, from, to, n) {
     const num = body && body.querySelector('[data-num]'), fx = root.ZhamaoWalletFx, on = fx && W().fxOn && W().fxOn();
     if (!num) return Promise.resolve();
-    if (heroSeen(num) || !on) {
+    if ((heroSeen(num) && !miniPin) || !on) {
       if (on) return fx.school(W().FISH, fromEl, num.parentNode, n, { spread: 16, gap: 90, dur: 700, lift: -50, size: 26, onLand: () => fx.roll(num, from, to, 520) });
       if (fx) return fx.roll(num, from, to, 420);
       num.textContent = fmt(to); return Promise.resolve();
@@ -820,5 +821,7 @@
   }
   function close() { hide(); }
 
-  root.ZhamaoProfile = { open, close, login, isOpen, bump: () => {}, shake, fishTo: (fromEl, from, to, n) => (body ? fishTo(fromEl, from, to, n || 3) : Promise.resolve()), addFish, refreshBal: () => { const num = body && body.querySelector('[data-num]'); if (num && last) num.textContent = fmt(shown(last.bal)); syncMini(); }, badgeSvg: (id) => badgeSvg(id), badgeHow };   // 「解锁勋章」整页弹窗借用勋章图和说明（zhamao-wallet.js badgeShow）
+  root.ZhamaoProfile = { open, close, login, isOpen, bump: () => {}, shake, fishTo: (fromEl, from, to, n) => (body ? fishTo(fromEl, from, to, n || 3) : Promise.resolve()), addFish, refreshBal: () => { const num = body && body.querySelector('[data-num]'); if (num && last) num.textContent = fmt(shown(last.bal)); syncMini(); }, badgeSvg: (id) => badgeSvg(id), badgeHow,
+    pinMini: (on) => { miniPin = !!on; if (el) { if (on) syncMini(); else { const m = el.querySelector('.zmp-mini'); if (m) m.classList.remove('on'); syncMini(); } } },   // 兑换卡（zhamao-redeem.js）
+    reload: () => { if (isOpen()) load(true); } };   // 「解锁勋章」整页弹窗借用勋章图和说明（zhamao-wallet.js badgeShow）
 })(window);
