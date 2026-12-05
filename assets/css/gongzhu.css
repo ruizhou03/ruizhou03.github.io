@@ -351,6 +351,8 @@ body.gz-fullscreen .site-footer { display: none !important; }
 }
 .gz-card .q-tr, .gz-card .q-bl, .gz-card .bigsuit { font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols2", monospace; }
 .gz-card .suit-svg { width: 1em; height: 1em; display: block; fill: currentColor; overflow: visible; }
+/* 点数也是矢量（gongzhu.js 的 rankSVG）：高 1em、宽按字形步进宽度写在行内，和原来那行文字占同一块地方 */
+.gz-card .rank-svg { height: 1em; flex: none; display: block; fill: currentColor; overflow: visible; }
 /* 单张完整（本墩）：露左上 + 右上 + 右下；手牌叠放：露左上 + 左下 */
 .gz-card .q-bl { display: none; }
 .gz-hand .gz-card .q-bl, .gz-card.gz-handlike .q-bl { display: flex; }
