@@ -321,6 +321,7 @@
 .zmw-short .zmw-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 12px 6px 9px;border-radius:999px;background:#ebe5d8;font:700 18px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums}
 .zmw-short .zmw-pill .zmw-fish{width:26px;height:16px}
 .zmw-short .zmw-pill.is-price{background:#f0c9bb}
+.zmw-short .zmw-row[hidden]{display:none}
 .zmw-short .zmw-row i{font-style:normal;color:#8a8275;font:600 18px/1 ZM Num,ZM Serif,Georgia,serif}
 .zmw-short *{box-sizing:border-box}
 .zmw-short .zmw-acts{display:flex;flex-direction:column;gap:8px}
@@ -493,7 +494,7 @@
       /* 左上角的余额提到蒙版上面（2026-12-04 用户：领救济时任务单不要收掉，数字加在左上角余额那里）：
        * 真的那枚在蒙版底下、够不着，照它的位置和样子在蒙版上再摆一枚一样的（主页面那枚 / 牌桌那枚，哪枚露着照哪枚）；鱼游进它、数字在它上面滚。
        * 关窗时它跟着蒙版一起撤，底下真的那枚当场对成同一个数。两枚都没露着（比如联机房间页）就照旧游进弹窗里的余额 */
-      const real = [tchip, chip].filter((c) => c && !c.hidden && c.offsetParent !== null)[0] || null;
+      const real = [chip, tchip].filter((c) => c && !c.hidden && c.offsetParent !== null)[0] || null;
       let top = null;
       if (real) {
         top = real.cloneNode(true);
@@ -542,6 +543,7 @@
         acts.innerHTML = '';
         const rl = state.relief || {};
         const ok = hasFor(p);
+        mask.querySelector('.zmw-row').hidden = ok;   // 2026-12-04 用户：凑够了「余额 / 门票」这一对不显示了（余额在左上角）
         mask.querySelector('h3').textContent = ok ? T('ui.wallet.enough', '开启新的一局！') : T('ui.wallet.short', '小鱼干不够了');   // 2026-12-04 用户：凑够了标题不收，换成一句提示
         // 2026-12-04 用户：凑够了任务单也留着（领过的那行写「已领取」），下面的「知道了」换成「开始」
         const list = document.createElement('div');
