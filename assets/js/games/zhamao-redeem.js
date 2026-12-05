@@ -30,10 +30,15 @@
 .zx-go:active{transform:translateY(2px);box-shadow:none}
 .zx-go[disabled]{opacity:.55;cursor:default}
 .zx-msg{min-height:1.45em;margin:8px 2px 0;font-size:13.5px;color:#6a6358}
+.zx-msg:empty{min-height:0;margin:0}
 .zx-msg.is-no{color:#b4392c}
 .zx-msg.is-ok{color:#3f7a52;font-weight:700}
 .zx-msg button{margin-left:6px;padding:3px 10px;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8;color:#1d1b18;font:700 13px/1.2 inherit;cursor:pointer}
-.zx-hint{margin:10px 2px 0;font-size:12.5px;color:#8a8275}
+.zx-hint{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#f3ecdd;font-size:13px;color:#6a6358}
+.zx-hint p{margin:0 0 3px}
+.zx-hint p:last-child{margin:0}
+.zx-hint b{color:#b4392c}
+.zx-hint .sm{margin-top:6px;font-size:12px;color:#8a8275}
 .zx-adm{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(29,27,24,.3)}
 .zx-adm h4{margin:0 0 10px;font:900 15px/1.2 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif}
 .zx-adm h4 small{margin-left:6px;font-weight:500;font-size:12px;color:#8a8275}
@@ -83,7 +88,7 @@
       '<h3>兑换码</h3>' +
       '<div class="zx-row"><input class="zx-in" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入兑换码" value="' + esc(norm(prefill)) + '"><button type="button" class="zx-go">兑换</button></div>' +
       '<div class="zx-msg"></div>' +
-      '<div class="zx-hint">兑换码会在公众号、小红书活动里发放，每个码每个账号只能兑换一次。</div>' +
+      '<div class="zx-hint"><p>兑换码在这些地方发放：</p><p>小红书搜索「<b>百变小咪</b>」</p><p>微信公众号搜索「<b>百变小咪</b>」</p><p class="sm">每个码每个账号只能兑换一次。</p></div>' +
       '<div class="zx-adm" hidden></div></div>';
     document.body.appendChild(m);
     requestAnimationFrame(() => m.classList.add('is-on'));
