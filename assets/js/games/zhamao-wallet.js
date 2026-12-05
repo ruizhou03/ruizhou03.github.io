@@ -326,6 +326,7 @@
 .zmw-short *{box-sizing:border-box}
 .zmw-short .zmw-acts{display:flex;flex-direction:column;gap:8px}
 .zmw-short-chip{cursor:default}
+.zmw-short-chip b.zmw-low{color:#b4392c}
 .zmw-short button{cursor:pointer;font:600 16px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;padding:13px 14px;border-radius:12px;border:1.5px solid #1d1b18;background:#fffdf8;color:#1d1b18;box-shadow:0 2px 0 #1d1b18;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .zmw-short button .zmw-fish{width:24px;height:15px}
 .zmw-short button.is-main{background:#b4392c;border-color:#1d1b18;color:#fffdf8}
@@ -543,7 +544,9 @@
         acts.innerHTML = '';
         const rl = state.relief || {};
         const ok = hasFor(p);
-        mask.querySelector('.zmw-row').hidden = ok;   // 2026-12-04 用户：凑够了「余额 / 门票」这一对不显示了（余额在左上角）
+        // 2026-12-04 用户：「余额 / 门票」这一对多余——左上角已经有余额，不够的时候那个数字变红就行。左上角没有余额可照（比如联机房间页）才留着这一对
+        mask.querySelector('.zmw-row').hidden = ok || !!top;
+        if (top) top.querySelector('b').classList.toggle('zmw-low', !ok);
         mask.querySelector('h3').textContent = ok ? T('ui.wallet.enough', '开启新的一局！') : T('ui.wallet.short', '小鱼干不够了');   // 2026-12-04 用户：凑够了标题不收，换成一句提示
         // 2026-12-04 用户：凑够了任务单也留着（领过的那行写「已领取」），下面的「知道了」换成「开始」
         const list = document.createElement('div');
