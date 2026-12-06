@@ -29,7 +29,7 @@
 (function (root, factory) {
   const R0 = root.ZhamaoRules || (typeof require === 'function' ? require('./zhamao-rules.js') : null);
   const api = factory(R0);
-  /* 网页上六份「大脑」（zhamao-brain-*.js）是进主菜单后才在后台下的（2026-11-30，见 toolbox/puffcat/index.html 的 __zmLazyBrains）：
+  /* 网页上七份「大脑」（zhamao-brain-*.js）是进主菜单后才在后台下的（2026-11-30，见 toolbox/puffcat/index.html 的 __zmLazyBrains）：
    * 这个文件先跑、那时一份大脑都没有（机器猫按规则那一套打）；大脑到了调 reloadBrains()，重新造一遍、把新的一套函数换到同一个对象上
    * （游戏那边拿的是这个对象、每次现取 AI.decide，所以下一步起就用上网络）。机器猫自己不记局间状态，对局中途换也没事 */
   api.reloadBrains = () => Object.assign(api, factory(R0));
@@ -686,7 +686,9 @@
   }
   const argmax = (a) => { let bi = 0; for (let i = 1; i < a.length; i++) if (a[i] > a[bi] + 1e-9) bi = i; return bi; };
 
-  function actCandidates(v) {
+  let BAN = null;   // 临时禁掉一类出法（交换）：算「不打这类牌时会出什么」
+  function actCandidates(v) { const out = actCandidates0(v); return BAN ? out.filter((m) => !BAN(m)) : out; }
+  function actCandidates0(v) {
     const out = [DRAW], by = pairsOf(v), ts = targets(v);
     const ps = v.roles ? ts.filter((t) => v.roles[t] !== 'shadow') : ts;   // 角色猫「影子猫」：两张偷牌指不到它（三张点名照常）
     for (const k of R.ACTIONS) {
@@ -919,7 +921,7 @@
     // 只和「索要 / 凑对偷牌」比（老师推演：网络改选洗牌 / 摸牌 / 百变时反而比再改命差 0.05，选索要时好 0.05）
     const cands = peekKnown && !noPeek ? actCandidates(v).filter((c) => c.type === 'play' && (K[c.cards[0]] === R.FAVOR || c.cards.length >= 2)) : actCandidates(v);
     if (peekKnown && !noPeek && !cands.length) return nm;
-    if (!noPeek && !cands.some((c) => moveKey(c) === moveKey(nm))) cands.push(nm);
+    if (!noPeek && !(BAN && BAN(nm)) && !cands.some((c) => moveKey(c) === moveKey(nm))) cands.push(nm);
     if (cands.length === 1) return cands[0];
     const sf = brainState(v);
     let bi = 0, bv = -Infinity;
@@ -1015,7 +1017,7 @@
     if (tier === 'normal' && useBrain(v) && rng() < NORMAL_BRAIN_P) return brainAct(v, hd);   // 普通 = 一部分步数用网络（调到入门和高手正中间）
     const m = polT(v, tier).act(v);
     if (hd && useBrain(v)) { const ph = peekHead(v); if (ph) return ph; if (ph === null && isPeekMove(m)) return brainAct(v, true); }   // 普通按规则走的那些步：窥探 / 改命的时机也听网络的
-    return m;
+    return BAN && BAN(m) && useBrain(v) ? brainAct(v, hd) : m;
   }
   // 各档内部的细节判断一律按「普通」的走法（原来入门那套随手乱出的已经不用了）
   /* 2026-11-26 高手作废别人的逃跑 / 甩锅牌（用户：机器猫从来不作废别人的跳过、洗牌这类牌）：
@@ -1317,7 +1319,7 @@
     const pool = [];
     if (has(v, R.ATTACK)) pool.push(playMove([one(v, R.ATTACK)]));
     if (has(v, R.TATTACK)) for (let t = 0; t < v.n; t++) if (t !== v.me && v.alive[t]) pool.push(playMove([one(v, R.TATTACK)], t));
-    const ok = pool.filter(legal);
+    const ok = pool.filter((m) => legal(m) && !(BAN && BAN(m)));
     if (!ok.length) return d;
     if (useBrain(v)) {
       const sf = brainState(v);
@@ -1390,12 +1392,70 @@
     let r = rng() * tot; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return cands[i]; }
     return cands[cands.length - 1];
   }
+  /* ───── 交换小网络（2026-12-06；老师 = 全员按线上代码推演到底）─────
+   * 特征就定义在这里（训练直接调 swapVec，不另抄一份）——改了要重训 */
+  const actLive = (state, seat, v, tier, rng) => guardMulti(state, seat, v, guardDoom(state, seat, v, guardSwap(state, seat, v, spreadTarget(state, seat, v, revengeNudge(state, seat, v, actFor(v, tier, rng)), rng))));
+  const withBan = (ban, fn) => { const prev = BAN; BAN = prev ? (m) => prev(m) || ban(m) : ban; try { return fn(); } finally { BAN = prev; } };
+  const headOn = (mode, tier) => (mode === 'all' ? tier !== 'easy' : mode === 'hard' && tier === 'hard');
+  const SH_DIM = 320;
+  const BRAIN_SH = (() => { const b = loadBrain('ZhamaoBrainSwapHead', './zhamao-brain-swaphead.js'); return b && b.DIM === SH_DIM && b.OUT === 1 ? b : null; })();
+  const SWAP_HEAD = (FXO && FXO.swapHead) || 'all';
+  const SWAP_MARGIN = FXO && FXO.swapMargin != null ? FXO.swapMargin : (BRAIN_SH && BRAIN_SH.MARGIN != null ? BRAIN_SH.MARGIN : 0.02);
+  // 网络考虑的交换对象：活着的对手（不含队友），过得了「不拿大手换小手」
+  function swapMoves(state, seat, v) {
+    const id = one(v, R.SWAP), out = [];
+    if (id == null) return out;
+    for (let t = 0; t < v.n; t++) {
+      if (t === v.me || !v.alive[t] || isMateV(v, t)) continue;
+      const m = playMove([id], t);
+      if (!badSwap(v, m) && (!state || R.checkPlay(state, seat, m.cards, m))) out.push(m);
+    }
+    return out;
+  }
+  /* 交换的输入 320 = 窥探网络那 290 维局面（peekVec）+ 30 维「换给 t」：
+   *  0 t 的手牌数/10   1 我换出去几张/10   2 t 换过来几张/10   3 (换来 − 换出)/10（夹在 ±1）
+   *  4,5 估计 t 的逗猫棒 / 作废（/2）   6 看得见的 t 的逗猫棒/2   7 t 手里我认得几张/5   8 我的逗猫棒/2   9 规则：连逗猫棒一起换
+   *  10..14 t 是我下家第 1–4 个 / 更远   15 t 是我上家   16 t 是队友（现在恒 0）   17..22 t 的角色
+   *  23,24 t 是对手里牌最多 / 最少的   25 我有几张交换/2   26 看得见的 t 的作废/2   27 活着的人数/9   28 我的功能牌张数/8   29 恒 1 */
+  function swapVec(v, t, base) {
+    const f = new Float32Array(SH_DIM); f.set(base || peekVec(v));
+    const o = 290, sid = one(v, R.SWAP), mv = swapMovable(v, t, sid);
+    f[o] = Math.min(10, v.counts[t]) / 10; f[o + 1] = Math.min(10, mv[0]) / 10; f[o + 2] = Math.min(10, mv[1]) / 10; f[o + 3] = Math.max(-1, Math.min(1, (mv[1] - mv[0]) / 10));
+    f[o + 4] = Math.min(2, bHiddenEst(v, R.DEFUSE)(t)) / 2; f[o + 5] = Math.min(2, bHiddenEst(v, R.NOPE)(t)) / 2;
+    f[o + 6] = Math.min(2, bKnown(v, t, R.DEFUSE)) / 2; f[o + 7] = Math.min(5, ((v.handKnown && v.handKnown[t]) || []).length) / 5;
+    f[o + 8] = Math.min(2, cnt(v, R.DEFUSE)) / 2; f[o + 9] = v.rules && v.rules.swapDefuse ? 1 : 0;
+    let rel = 4; for (let j = 1; j <= 4; j++) if (bNext(v, j) === t) { rel = j - 1; break; }
+    f[o + 10 + rel] = 1;
+    if (prevAliveV(v, v.me) === t) f[o + 15] = 1;
+    if (isMateV(v, t)) f[o + 16] = 1;
+    const role = v.roles ? ROLE_IDS.indexOf(v.roles[t]) : -1; if (role >= 0 && role < 6) f[o + 17 + role] = 1;
+    let mx = -1, mn = 99, alive = 0, acts = 0;
+    for (let x = 0; x < v.n; x++) { if (!v.alive[x]) continue; alive++; if (x === v.me || isMateV(v, x)) continue; mx = Math.max(mx, v.counts[x]); mn = Math.min(mn, v.counts[x]); }
+    if (v.counts[t] === mx) f[o + 23] = 1; if (v.counts[t] === mn) f[o + 24] = 1;
+    f[o + 25] = Math.min(2, cnt(v, R.SWAP)) / 2; f[o + 26] = Math.min(2, bKnown(v, t, R.NOPE)) / 2; f[o + 27] = alive / 9;
+    for (const id of v.hand) if (R.ACTIONS.indexOf(K[id]) >= 0 || K[id] === R.NOPE) acts++;
+    f[o + 28] = Math.min(8, acts) / 8; f[o + 29] = 1;
+    return f;
+  }
+  // 交换网络：返回这一步出什么。预测「换给最好的对象」比不换多拿的分超过门槛就换；否则线上想换也不换（改出不含交换时的那步）
+  function actSw(state, seat, v, tier, rng) {
+    const d = actLive(state, seat, v, tier, rng);
+    if (!BRAIN_SH || !headOn(SWAP_HEAD, tier) || !useBrain(v) || !has(v, R.SWAP)) return d;
+    if (BAN && BAN(playMove([one(v, R.SWAP)], v.me))) return d;
+    const ms = swapMoves(state, seat, v);
+    if (!ms.length) return d;
+    const base = peekVec(v); let bi = 0, bv = -Infinity;
+    for (let i = 0; i < ms.length; i++) { const q = BRAIN_SH.out(swapVec(v, ms[i].target, base))[0]; if (q > bv) { bv = q; bi = i; } }
+    if (bv > SWAP_MARGIN) return ms[bi];
+    if (isSwapMove(d) && !isMateV(v, d.target)) return withBan(isSwapMove, () => actLive(state, seat, v, tier, rng));
+    return d;
+  }
   /* 一步到位：给定 state 和座位，按档位产出该座位此刻的决定（UI / 服务器用） */
   function decide(state, seat, tier, rng) {
     rng = rng || Math.random;
     const v = withSeen(R.view(state, seat));
     switch (state.phase) {
-      case 'act': return guardMulti(state, seat, v, guardDoom(state, seat, v, guardSwap(state, seat, v, spreadTarget(state, seat, v, revengeNudge(state, seat, v, actFor(v, tier, rng)), rng))));
+      case 'act': return actSw(state, seat, v, tier, rng);
       case 'react': return { type: reactFor(v, tier, rng) ? 'nope' : 'pass' };
       case 'give': {   // 贪吃猫要两张：一次挑两张一起给（先挑一张，从手里拿掉再挑第二张）
         const a = chooseGive(v, tier, rng), need = Math.min((v.give && v.give.left) || 1, v.hand.length);
@@ -1420,6 +1480,7 @@
     _brain: { state: brainState, insert: brainInsert, v2: BRAIN_V2, vec: brainVec, insVec, of: brainOf },   // 训练场对位验证用   // 训练场：换一套百变参数造一个新实例（{ normal, easy, budget }）
     hasBrain: !!BRAIN,
     _peek: { vec: peekVec, head: peekHead, out: (v) => BRAIN_P && BRAIN_P.out(peekVec(v)), on: !!BRAIN_P, mode: PEEK_HEAD },
+    _swapHead: { on: !!BRAIN_SH, mode: SWAP_HEAD, margin: SWAP_MARGIN },
     _alter: { ctx: (v) => BRAIN_A && alterCtx(v), vec: alterVec, head: (v) => headAlter(v), on: !!BRAIN_A },
   };
 });
