@@ -92,6 +92,8 @@
    * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
   const GZCOVER = new URLSearchParams(location.search).get('gzcover') === '0' ? '' : 'b';
   // ?gzend=b（2026-12-07 UI 升级第二步，预览）：一盘打完 = 照百变小咪的领奖台（2-1-3 台子 + 每人积分奖罚 + 我的积分数上去、金币飞进余额 + 看视频翻倍位）；画法见 showFinal 的 GZEND 分支
+  // ?gzres=b（2026-12-07 用户提的，预览）：每局结算每家一行 = 头像名字 · 吃牌 · 本局；下面一根以 0 为中线的条画累计分，这一局的增减另画一段（会长出来）
+  const GZRES = new URLSearchParams(location.search).get('gzres') === 'b';
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
@@ -2107,15 +2109,17 @@
       '<span class="gz-res-n gz-num ' + cls(last.scores[s]) + '">' + signed(last.scores[s]) + '</span>' +
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
     const title = match.tutorial ? (match.adv ? '进阶教程完成' : '恭喜，学会了基本玩法') : match.over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
+    const table = GZRES ? resBars(order, last, losers, meRow) :
+      '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
     openDialog(
-      '<h2>' + title + '</h2>' + econStrip(last) +
-      '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>' +
+      '<h2>' + title + '</h2>' + econStrip(last) + table +
       (match.tutorial && match.adv ? '<p class="gz-tut-tip">' + inlineCards(T.advanced.TIP) + '</p>' : '') +
       '<div class="gz-actions">' + settleActions() + '</div>',
       (d) => {
         // 默认一行：名字 · 吃牌 · 本局 · 累计。谁的牌在这一行里挤得看不清，谁就换成「名字和分数一行、吃牌放下一行」，
         // 下一行还放不下就把红桃扇再挪到第三行；放得下的人照旧一行，不硬撑开
-        d.querySelectorAll('.gz-res-row[data-seat]').forEach((row) => {
+        if (GZRES) growBars(d);
+        d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => {
           const box = row.querySelector('.gz-res-caps');
           row.dataset.dbl = dblTone(last.captured[+row.dataset.seat], last.ctx);
           const draw = () => {
@@ -2329,6 +2333,36 @@
       if (p) mePv.fly(tag, bal, e.bal0, e.bal0 + p, p < 0);
       else bal.querySelector('b').textContent = fmtN(e.bal0);
     }, 350);
+  }
+  /* ?gzres=b 每局结算的条形版：刻度 = 这桌最大的 |累计|（至少 300）再留一成余量；以 0 为中线；刻度够得着 −1000 时画一道虚线（到这儿就是猪，只在「到 −1000 结束」时画） */
+  function resBars(order, last, losers, meRow) {
+    const t = match.totals, prev = t.map((x, s) => x - last.scores[s]);
+    const S = Math.max(300, ...t.map(Math.abs), ...prev.map(Math.abs)) * 1.12;   // 刻度跟着这桌最大的数走，条才看得出长短
+    const pct = (v) => (50 + (v / S) * 50).toFixed(2);
+    const lose = match.rules.end === 'lose1000' || match.rules.end === 'pm1000';
+    const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
+    return '<div class="gzb">' + order.map((s) => {
+      const a = prev[s], b = t[s], d = last.scores[s];
+      // 底段：0 → 上一局的累计；这一局：上一局 → 现在（加分绿、扣分红）；跨过 0 时底段为空，整段都算这一局
+      const same = (a >= 0) === (b >= 0);
+      const base = same ? (Math.abs(a) < Math.abs(b) ? a : b) : 0;
+      const seg = (from, to, k) => { const l = Math.min(+pct(from), +pct(to)), w = Math.abs(+pct(to) - +pct(from)); return w > 0.01 ? '<i class="gzb-' + k + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>' : ''; };
+      const dk = d > 0 ? 'up' : d < 0 ? 'dn' : '';
+      return '<div class="gzb-row' + (meRow(s) ? ' is-me' : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
+        '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<span class="gz-pig-badge">猪</span>' : '') + '</span>' +
+        '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
+        '<div class="gzb-bar' + (b < 0 ? ' is-neg' : '') + '" style="--z:' + pct(0) + '%;--end:' + pct(b) + '%"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000) + '%"></i>' : '') +
+        seg(0, base, 'base') + (dk ? seg(same ? base : 0, same ? (base === a ? b : a) : b, dk) : '') + '<i class="gzb-zero"></i>' +
+        '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
+    }).join('') + '</div>';
+  }
+  function growBars(d) {
+    if (reduceMotion()) return;
+    d.querySelectorAll('.gzb-up, .gzb-dn').forEach((x, i) => {
+      const bar = x.parentNode, neg = bar.classList.contains('is-neg');
+      x.style.transformOrigin = (x.classList.contains('gzb-up') ? (neg ? 'right' : 'left') : (neg ? 'right' : 'left')) + ' center';
+      x.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 520, delay: 260 + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
+    });
   }
   function showFinal() {
     const { t, losers, me, order, rank, tally } = finalData();

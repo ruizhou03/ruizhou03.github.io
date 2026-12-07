@@ -13,6 +13,8 @@
     const inner = cover.querySelector('.gz-cover-inner');
     const esc = A.esc;
     cover.classList.add('gzc');
+    // ?gzsheet=b（2026-12-07 用户：开局单不够平衡，要居中、左右对称）：左边那列小图标挪到每一组正上方，夹在两道细线中间，选项全宽居中
+    if (new URLSearchParams(location.search).get('gzsheet') === 'b') document.documentElement.classList.add('gzc-center');
 
     // 版式：插画 + 标题 + 进度条收进左（上）一块，按钮那些收进右（下）一块——竖屏上下、横屏左右
     const head = document.createElement('div');
@@ -90,13 +92,29 @@
       const ec = E(), I = { lock: ec.lockIc, coin: ec.coin };
       return '<div class="gzc-rooms" role="group" aria-label="场次">' + TIER_OPTS.map(([k, t]) => {
         const R = ec.ROOMS[k], lock = ec.locked(k);
-        return '<button type="button" class="gzc-room' + (lock ? ' is-lock' : '') + '" data-room="' + k + '" aria-pressed="' + (S.tier === k && !lock) + '"><b>' + t + '</b><small>' +
-          (lock ? (I.lock || '') + fmtN(R.min) : R.fee ? (I.coin || '') + R.fee + '/局' : '免费') + '</small></button>';
+        // 2026-12-07 用户：卡上只写场名（不标价）；门槛不够的照样能点选，只是「开始」变灰、写门槛；花多少写在「开始」上
+        return '<button type="button" class="gzc-room' + (lock ? ' is-lock' : '') + '" data-room="' + k + '" aria-pressed="' + (S.tier === k) + '"><b>' + t + '</b>' +
+          (lock ? '<i class="gzc-room-lk" aria-label="未到门槛">' + (I.lock || '') + '</i>' : '') + '</button>';
       }).join('') + '</div>';
+    }
+    // 「开始」下面那行小字：入门不写；普通 / 高手写每局金币；没到门槛 → 变灰、写门槛
+    function startTag() {
+      const ec = E(), R = ec.ROOMS[S.tier] || ec.ROOMS.normal;
+      if (ec.locked(S.tier)) return { off: true, html: ec.lockIc + fmtN(R.min) };
+      return { off: false, html: R.fee ? ec.coin + R.fee : '' };
+    }
+    function paintStart(root) {
+      const btn = (root || sheet || cover).querySelector('.gzc-start');
+      if (!btn || !E()) return;
+      const t = startTag(), sm = btn.querySelector('small');
+      btn.classList.toggle('is-off', t.off);
+      btn.setAttribute('aria-disabled', String(t.off));
+      if (sm && !btn.classList.contains('is-armed')) { sm.innerHTML = t.html; sm.classList.add('gzc-cost'); }
     }
     function pickRoom(k, root) {
       setOpt('tier', k);
       root = root || sheet || cover;
+      paintStart(root);
       const box = root.querySelector('.gzc-rooms');
       if (box) box.outerHTML = roomsHtml();
       const bots = root.querySelector('.gzc-bots');
@@ -131,7 +149,7 @@
       b.textContent = '确定新开？';
       if (sm) sm.textContent = '上一盘作废';
       clearTimeout(btn._t);
-      btn._t = setTimeout(() => { btn.classList.remove('is-armed'); b.textContent = old[0]; if (sm) sm.textContent = old[1]; }, 3000);
+      btn._t = setTimeout(() => { btn.classList.remove('is-armed'); b.textContent = old[0]; if (sm) sm.textContent = old[1]; paintStart(); }, 3000);
       return false;
     }
     function doNew(btn) {
@@ -223,6 +241,7 @@
       const body = sheet.querySelector('.gzc-body');
       body.innerHTML = kind === 'solo' ? soloHtml() : kind === 'online' ? onlineHtml() : '';
       if (kind === 'online') { bindOnline(body); A.NET.warm(); }
+      if (kind === 'solo') paintStart(body);
       mask.hidden = false;
       sheet.style.transform = '';
       if (!reduce()) { mask.classList.remove('is-in'); void mask.offsetWidth; mask.classList.add('is-in'); }
@@ -263,8 +282,7 @@
       const rm = e.target.closest('[data-room]');
       if (rm && E()) {
         const k = rm.dataset.room;
-        if (E().locked(k)) E().low(k, () => pickRoom('easy', rm.closest('.gzc-sheet')));
-        else pickRoom(k, rm.closest('.gzc-sheet'));
+        pickRoom(k, rm.closest('.gzc-sheet'));
         return;
       }
       const b = e.target.closest('[data-cv]');
