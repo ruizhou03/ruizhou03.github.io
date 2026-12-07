@@ -795,6 +795,10 @@
     return r.turn;
   }
   function exposingMe() { return !!(match.round && match.exposing.includes(0)); }
+  /* 追加明牌（2026-12-07 用户）：明牌阶段里按了「明牌」、手里还有能明的牌，就先不结束——这几张定了（ov.held，收不回），
+   * 还能接着点别的再明；点「好了」或到点才算表完。单机存在 match.exHeld（暂停回来不丢），联机以服务器下发的 expose.held 为准 */
+  function exposeLeft(held) { const h = match.round ? match.round.hands[0] : []; return R.EXPOSABLE.filter((c) => h.includes(c) && !held.includes(c)); }
+  function canExposeMore(held) { return held.length > 0 && exposeLeft(held).length > 0 && !match.tutorial && !AUTO && !autopilot; }
   function myLegal(r) {
     const g = match.tutorial && tut && tut.adv ? T.advanced.guide(r) : -1;
     return g >= 0 ? [g] : R.legalFor(r, 0);
@@ -876,7 +880,7 @@
     const exposing = exposingMe() && !busy;
     const myTurn = !exposing && !match.exposing.length && !R.isRoundOver(r) && r.turn === 0 && !busy;
     // 亮牌环节：能亮的那几张亮着，点一下盖印 / 再点取消
-    const legal = exposing ? R.EXPOSABLE.filter((c) => hand.includes(c)) : myTurn ? myLegal(r) : hand;
+    const legal = exposing ? R.EXPOSABLE.filter((c) => hand.includes(c) && !ov.held.includes(c)) : myTurn ? myLegal(r) : hand;
     const u = parseFloat(getComputedStyle(els.app).getPropertyValue('--u')) || 56;
     const W = els.hand.clientWidth;
     const n = hand.length;
@@ -897,7 +901,7 @@
       el.style.zIndex = String(i + 1);
       el.setAttribute('role', 'option');
       el.setAttribute('aria-label', cardName(c));
-      if ((myTurn || exposing) && !legal.includes(c)) { el.classList.add('is-illegal'); el.setAttribute('aria-disabled', 'true'); }
+      if ((myTurn || exposing) && !legal.includes(c) && !(exposing && ov.held.includes(c))) { el.classList.add('is-illegal'); el.setAttribute('aria-disabled', 'true'); }
       if (isExposedCard(c) || (exposing && exposePick.includes(c)) || ov.held.includes(c)) el.classList.add('is-exposed');
       if (c === suggestCard && myTurn) el.classList.add('is-suggest');
       if (exposing ? exposePick.includes(c) : c === selected) { el.classList.add('selected'); el.setAttribute('aria-selected', 'true'); }
@@ -909,12 +913,15 @@
     syncHeartsX2();
     if (was) flipHand(was);
     els.noExpose.hidden = !exposing || !!match.tutorial;   // 进阶教程里这一步要明牌
+    const more = exposing && ov.held.length > 0;   // 已经明了几张、还能追加：「不明牌」变「好了」，「明牌」变「再明」
+    if (exposing) els.noExpose.textContent = more ? '好了' : '不明牌';
     if (!exposing) hideExposeTip();
     if (GZPLAY.exp) expBand(exposing, legal.length > 0);
-    if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length; return; }
+    if (exposing && GZPLAY.exp) { els.play.textContent = more ? '再明' : '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length; return; }
     if (exposing) {
       // 两个键分开：「不明牌」随时能点；「明牌」要先在手牌里点选（再点一下取消），选了几张写在键上
-      els.play.textContent = exposePick.length ? '明牌 ' + exposePick.length + ' 张' : '明牌';
+      const verb = more ? '再明' : '明牌';
+      els.play.textContent = exposePick.length ? verb + ' ' + exposePick.length + ' 张' : verb;
       els.play.disabled = !exposePick.length;
       els.play.hidden = !legal.length;   // 手里没有能明的牌（联机也要表个态）：只留「不明牌」
       return;
@@ -963,6 +970,7 @@
     match.round = R.createRound(hands, st.leader, st.mustLead, match.rules);
     if (HL && soloBots() && !AUTO) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
     // 亮牌：手里有可亮牌的人同时决定，最后一起亮出（不再一家一家轮着问——谁头上转倒计时就等于告诉大家他有特殊牌）
+    match.exHeld = null;
     match.exposing = match.rules.expose
       ? [0, 1, 2, 3].filter((s) => R.EXPOSABLE.some((c) => hands[s].includes(c)))
       : [];
@@ -1237,11 +1245,15 @@
     const bots = match.exposing.filter((s) => s !== 0);
     exposeWait = { bots: Promise.all(bots.map((s) => chooseExpose(r, s, seatTier(s)).then((cards) => [s, cards]))) };
     const meIn = match.exposing.includes(0);
+    ov.held = meIn ? (match.exHeld || []).slice() : [];   // 暂停回来：已经明了的那几张还在
     renderSeats();
     if (meIn && !AUTO && !autopilot) { busy = false; renderHand(); startClock(0, onMyExposeTimeout, EXPOSE_MS); dingMyTurn(); maybeExposeTip(); return; }
     busy = true;
     renderHand();
-    if (meIn) chooseExpose(r, 0, takeoverTier(botTiers())).then(guard((cards) => { if (HL) HL.expose(match, 'auto'); applyExpose(0, cards); }));
+    if (meIn) {
+      const held = ov.held.slice();
+      chooseExpose(r, 0, takeoverTier(botTiers())).then(guard((cards) => { if (HL) HL.expose(match, 'auto'); applyExpose(0, held.concat(cards.filter((c) => !held.includes(c)))); }));
+    }
     else finishExpose([]);
   }
 
@@ -1269,6 +1281,7 @@
         if (e) for (const c of e[1]) if (r.hands[s].includes(c)) R.expose(r, s, c);
       }
       match.exposing = [];
+      match.exHeld = null;
       exposeWait = null;
       ov.held = [];
       renderSeats();
@@ -1284,8 +1297,8 @@
     if (!exposingMe() || busy) return;
     busy = true;
     exposePick = [];
-    if (HL) HL.expose(match, 'timeout');
-    applyExpose(0, []);
+    if (HL && !ov.held.length) HL.expose(match, 'timeout');
+    applyExpose(0, ov.held.slice());   // 已经明了的照算
   }
 
   /* 正式对局里第一次碰到明牌、手里真有能明的牌、还没学过进阶教程：桌子中间出一次小提示「第一次碰到明牌？」，
@@ -1614,7 +1627,8 @@
     const tier = takeoverTier(botTiers());
     if (exposingMe()) {
       stopClock(); busy = true; exposePick = []; renderHand();
-      chooseExpose(r, 0, tier).then(guard((cards) => schedule(() => { if (HL) HL.expose(match, 'auto'); applyExpose(0, cards); }, 0)));
+      const held = ov.held.slice();   // 已经明了的收不回，机器人在这基础上再加
+      chooseExpose(r, 0, tier).then(guard((cards) => schedule(() => { if (HL) HL.expose(match, 'auto'); applyExpose(0, held.concat(cards.filter((c) => !held.includes(c)))); }, 0)));
     } else if (turnSeat() === 0 && !R.isRoundOver(r) && !match.exposing.length) {
       stopClock(); busy = true; selected = -1; renderHand();
       chooseAi(r, 0, tier).then(guard((card) => schedule(() => commit(0, card, true), 0)));
@@ -1627,7 +1641,7 @@
     if (match.tutorial) { suggestCard = -1; armIdle(); }
     if (exposingMe()) {
       if (busy) return;
-      if (!R.EXPOSABLE.includes(c)) { shake(el); return; }
+      if (!R.EXPOSABLE.includes(c) || ov.held.includes(c)) { shake(el); return; }   // 已经明了的收不回
       exposePick = exposePick.includes(c) ? exposePick.filter((x) => x !== c) : exposePick.concat([c]);
       snd('pick');
       renderHand();
@@ -1661,10 +1675,18 @@
     if (match.online) { onlinePlaySelected(); return; }
     if (exposingMe()) {
       if (busy || !exposePick.length) return;   // 「明牌」要先选牌；不明走「不明牌」键
-      busy = true;
       timeouts = 0;
+      const held = ov.held.concat(exposePick.filter((c) => !ov.held.includes(c)));
+      exposePick = [];
       if (HL) HL.expose(match, 'me');
-      applyExpose(0, exposePick.slice());
+      if (canExposeMore(held)) {   // 还有能明的：这几张先定下，钟接着走，可以再明或点「好了」
+        ov.held = held; match.exHeld = held.slice(); save();
+        snd('stamp');
+        renderHand(); renderSeats();
+        return;
+      }
+      busy = true;
+      applyExpose(0, held);
       return;
     }
     const r = match.round;
@@ -1689,6 +1711,9 @@
   // 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：规则页右上角一个 ×、去掉底下的「知道了」；确认框的键配图标。开局设置那边见 gongzhu-cover.js
   const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
   if (UI_B) document.documentElement.classList.add('gzx-ui-b');
+  // 明出来的变压器换底色（2026-12-07 预览）：原来的灰底和选中、不能出的置灰太像。?gzbx=a 薄荷绿 / b 青玉绿 / c 淡紫，默认不变
+  const GZBX = new URLSearchParams(location.search).get('gzbx');
+  if (/^[abc]$/.test(GZBX || '')) document.documentElement.classList.add('gzx-bx-' + GZBX);
   if (GZPLAY.fly) els.app.classList.add('gzx-fly-' + GZPLAY.fly);
 
   function playFrom(seat, card) {
@@ -4369,6 +4394,7 @@
         mine = false;
       }
       match.exposing = mine ? [0] : [];
+      if (mine) { const sh = gv.expose.held || []; ov.held = ov.held.concat(sh.filter((c) => !ov.held.includes(c))); }   // 已经明了、还能追加的（刷新 / 重连回来也在）
       busy = !mine;
       renderSeats(); renderHand();
       if (gv.paused) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
@@ -4415,8 +4441,16 @@
   function onlinePlaySelected() {
     if (exposingMe()) {
       if (busy || !exposePick.length) return;
-      const cards = exposePick.slice();
-      busy = true; match.exposing = []; exposePick = []; ov.held = cards.slice();
+      const cards = ov.held.concat(exposePick.filter((c) => !ov.held.includes(c)));
+      exposePick = [];
+      if (canExposeMore(cards)) {   // 还有能明的：先交这几张（带 more，服务器不算我表完），钟接着走
+        ov.held = cards.slice();
+        snd('stamp');
+        renderHand(); renderSeats();
+        onlineAct('expose', { cards, more: true });
+        return;
+      }
+      busy = true; match.exposing = []; ov.held = cards.slice();
       online.exposeSent = exposeKey(online.st.game);
       stopClock(); renderHand();
       onlineAct('expose', { cards });
@@ -5045,12 +5079,12 @@
     if (!match || !exposingMe() || busy) return;
     exposePick = [];
     if (match.online) {
-      busy = true; match.exposing = []; ov.held = [];
+      busy = true; match.exposing = [];   // ov.held 留着：已经明了的（「好了」）照样显示到亮出来
       online.exposeSent = exposeKey(online.st.game);
       stopClock(); renderHand();
       onlineAct('expose', { cards: [] });
       othersExposeHint();
-    } else { busy = true; timeouts = 0; if (HL) HL.expose(match, 'me'); applyExpose(0, []); }
+    } else { busy = true; timeouts = 0; if (HL) HL.expose(match, 'me'); applyExpose(0, ov.held.slice()); }   // 「好了」：按已经明了的算
   });
   $('gzRulesBtn').addEventListener('click', showRules);
   $('gzSoundBtn').addEventListener('click', toggleSoundPanel);
