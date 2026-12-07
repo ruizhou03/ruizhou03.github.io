@@ -913,15 +913,15 @@
     syncHeartsX2();
     if (was) flipHand(was);
     els.noExpose.hidden = !exposing || !!match.tutorial;   // 进阶教程里这一步要明牌
-    const more = exposing && ov.held.length > 0;   // 已经明了几张、还能追加：「不明牌」变「好了」，「明牌」变「再明」
+    const more = exposing && ov.held.length > 0;   // 已经明了几张、还能追加：「不明牌」变「好了」
     if (exposing) els.noExpose.textContent = more ? '好了' : '不明牌';
     if (!exposing) hideExposeTip();
     if (GZPLAY.exp) expBand(exposing, legal.length > 0);
-    if (exposing && GZPLAY.exp) { els.play.textContent = more ? '再明' : '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length; return; }
+    if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length; return; }
     if (exposing) {
-      // 两个键分开：「不明牌」随时能点；「明牌」要先在手牌里点选（再点一下取消），选了几张写在键上
-      const verb = more ? '再明' : '明牌';
-      els.play.textContent = exposePick.length ? verb + ' ' + exposePick.length + ' 张' : verb;
+      // 两个键分开：「不明牌」（明过之后叫「好了」）随时能点；「明牌」要先在手牌里点选（再点一下取消）。
+      // 2026-12-07 用户：这个键始终只写「明牌」，不带张数、不写「再明」
+      els.play.textContent = '明牌';
       els.play.disabled = !exposePick.length;
       els.play.hidden = !legal.length;   // 手里没有能明的牌（联机也要表个态）：只留「不明牌」
       return;
