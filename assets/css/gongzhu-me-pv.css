@@ -268,7 +268,9 @@
 .gzme-bg .gzme-s1.is-v2 { width: min(78vw, 420px); transform: translate(-22%, -6%) rotate(-6deg); }
 @media (orientation: landscape) and (max-height: 540px) {
   .gzwm-ch { width: 84px; height: 84px; }
-  .gzme-bg .gzme-s1.is-v2 { width: min(90svh, 36vw, 400px); transform: translate(30%, -22%) rotate(8deg); }
+  /* 横屏（2026-12-07 用户）：猪在左下、羊在右上 */
+  .gzme-bg .gzme-s1.is-v2 { left: 0; right: auto; top: auto; bottom: 0; width: min(88svh, 36vw, 390px); transform: translate(-22%, 30%) rotate(-6deg); }
+  .gzme-wm .gzme-bg .gzme-s2 { left: auto; right: 0; top: 0; bottom: auto; width: min(80svh, 32vw, 360px); transform: translate(24%, -30%) rotate(12deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gzwm-ch, .gzwm-tail, .gzwm-suit, .is-snort .gzwm-snout { animation: none; }

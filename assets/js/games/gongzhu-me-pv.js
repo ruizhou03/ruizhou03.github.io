@@ -139,7 +139,7 @@
     const bg = document.createElement('div');
     bg.className = 'gzme-bg';
     bg.setAttribute('aria-hidden', 'true');
-    const WM = new URLSearchParams(location.search).get('gztitle') === 'b';
+    const WM = new URLSearchParams(location.search).get('gztitle') !== '0';   // 2026-12-07 用户同意上线，?gztitle=0 回旧标题和坏猪剪影
     bg.innerHTML = (WM ? BG_PIG2 : BG_PIG) + BG_SHEEP;
     cover.prepend(bg);
 
