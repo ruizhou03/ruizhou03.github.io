@@ -78,6 +78,44 @@
       '<path d="M55 75Q60 80 65 75" stroke="' + P + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
   })();
 
+  /* ───── ?gztitle=b（2026-12-07 用户：照百变小咪给「拱猪」两个字做艺术字，封面只要这两个字、不要上面的猪头；左上剪影的坏猪吓人，换一只）─────
+   * 字形 = 思源宋体粗体轮廓（页面自带的 gz-serif-700 子集，OFL），按 1000 一个字，换掉其中几笔：
+   *   拱：「共」底下两点 → 红桃 ♥ 和黑桃 ♠（拱猪就是躲红桃、躲黑桃 Q）
+   *   猪：「者」底下的「日」→ 粉色猪鼻子（两个鼻孔当中间那横）；「犭」最下面那一撇 → 打卷的猪尾巴
+   * 会动：两个字一前一后落下来；鼻子隔一会儿拱一下、尾巴摇、红桃黑桃轻轻跳；点一下标题拱一下鼻子 */
+  const WM_GLYPH = {'拱':['M374 583H829L879 666Q879 666 888 657Q898 648 912 633Q926 618 941 602Q956 585 967 571Q966 563 959 559Q952 555 941 555H382Z','M336 276H839L893 366Q893 366 903 356Q913 346 928 330Q944 314 960 296Q976 279 988 263Q984 247 961 247H344Z','M480 839 629 825Q628 815 620 808Q612 800 593 796V266H480Z','M710 839 861 825Q860 814 852 806Q844 799 824 796V266H710Z','M516 219 661 142Q657 135 646 130Q635 126 618 129Q556 48 478 -5Q400 -58 316 -89L307 -78Q345 -46 384 0Q423 46 458 102Q492 158 516 219Z','M707 207Q796 181 850 144Q905 108 932 70Q958 32 961 -2Q964 -35 950 -58Q937 -80 912 -84Q888 -88 857 -67Q846 -21 820 27Q795 75 762 120Q730 166 698 200Z','M33 613H280L333 697Q333 697 343 688Q353 678 368 663Q382 648 398 632Q414 615 426 601Q423 585 400 585H41Z','M168 849 315 835Q314 824 306 816Q297 809 278 807V47Q278 9 269 -19Q260 -47 230 -64Q201 -80 139 -86Q138 -59 134 -40Q129 -20 118 -6Q108 6 91 15Q74 24 41 30V44Q41 44 55 43Q69 42 88 41Q107 40 124 39Q142 38 148 38Q160 38 164 42Q168 46 168 55Z','M18 357Q44 362 86 372Q129 382 184 396Q239 410 300 427Q361 444 423 462L426 451Q374 415 290 363Q207 311 90 248Q87 238 80 230Q73 223 64 220Z'],'猪':['M504 361H827V332H504Z','M505 188H827V159H505Z','M503 9H826V-20H503Z','M772 361H762L815 420L928 334Q923 328 912 322Q902 317 887 313V-55Q887 -59 871 -66Q855 -73 833 -78Q811 -84 791 -84H772Z','M445 361V408L570 361H557V-55Q557 -61 533 -74Q509 -88 465 -88H445Z','M359 694H655L710 769Q710 769 728 755Q745 741 769 720Q793 700 811 681Q807 665 784 665H367Z','M327 521H815L873 598Q873 598 884 590Q894 581 910 567Q927 553 944 538Q962 522 977 509Q973 493 949 493H335Z','M521 847 666 834Q665 824 658 818Q650 811 633 808V500H521Z','M832 827 965 759Q961 751 952 748Q943 744 924 747Q868 655 781 560Q694 465 578 382Q463 298 321 241L312 253Q403 305 482 374Q562 443 629 520Q696 597 748 675Q799 753 832 827Z','M41 807 52 816Q137 771 191 715Q245 659 275 595Q305 531 318 460Q330 389 333 312Q335 244 330 178Q326 111 312 55Q298 -1 270 -39Q250 -66 216 -78Q182 -90 132 -90Q132 -26 113 -5Q103 5 85 16Q67 26 39 32V46Q39 46 60 44Q80 43 106 41Q133 39 151 39Q174 39 184 54Q198 74 206 114Q214 154 217 206Q220 257 220 313Q220 411 206 497Q193 583 155 660Q117 737 41 807Z','M251 849 384 773Q380 766 372 762Q363 759 346 762Q311 717 263 666Q215 616 156 570Q97 523 29 487L20 498Q70 547 115 608Q160 670 195 734Q230 797 251 849Z','M199 561 257 390Q235 354 200 316Q165 279 121 244Q77 209 27 180L18 189Q64 241 100 302Q137 364 162 430Q187 497 199 561Z']};
+  const suitD = (cx, cy, r, spade) => {
+    const k = spade ? -1 : 1, y = (v) => cy + k * v;
+    const d = 'M' + cx + ' ' + y(r) + 'C' + (cx - 0.3 * r) + ' ' + y(0.75 * r) + ' ' + (cx - 1.1 * r) + ' ' + y(0.25 * r) + ' ' + (cx - 1.1 * r) + ' ' + y(-0.3 * r) +
+      'C' + (cx - 1.1 * r) + ' ' + y(-0.85 * r) + ' ' + (cx - 0.35 * r) + ' ' + y(-1.02 * r) + ' ' + cx + ' ' + y(-0.5 * r) +
+      'C' + (cx + 0.35 * r) + ' ' + y(-1.02 * r) + ' ' + (cx + 1.1 * r) + ' ' + y(-0.85 * r) + ' ' + (cx + 1.1 * r) + ' ' + y(-0.3 * r) +
+      'C' + (cx + 1.1 * r) + ' ' + y(0.25 * r) + ' ' + (cx + 0.3 * r) + ' ' + y(0.75 * r) + ' ' + cx + ' ' + y(r) + 'Z';
+    return spade ? d + 'M' + cx + ' ' + (cy + 0.2 * r) + 'L' + (cx - 0.38 * r) + ' ' + (cy + 1.12 * r) + 'H' + (cx + 0.38 * r) + 'Z' : d;
+  };
+  function wmGlyph(ch, drop, extra) {
+    const paths = WM_GLYPH[ch].map((d, i) => (drop.indexOf(i) >= 0 ? '' : '<path d="' + d + '"/>')).join('');
+    return '<span class="gzwm-ch"><svg viewBox="0 0 1000 1000" overflow="visible" aria-hidden="true"><g transform="translate(0 880) scale(1 -1)" fill="currentColor">' + paths + '</g>' + extra + '</svg></span>';
+  }
+  const WORDMARK =
+    wmGlyph('拱', [4, 5],
+      '<g class="gzwm-suit" style="--d:0s"><path d="' + suitD(470, 800, 128) + '" fill="#c8463a" transform="rotate(-12 470 800)"/></g>' +
+      '<g class="gzwm-suit" style="--d:.35s"><path d="' + suitD(828, 790, 120, true) + '" fill="currentColor" transform="rotate(10 828 790)"/></g>') +
+    wmGlyph('猪', [0, 1, 2, 3, 4, 11],
+      '<path class="gzwm-tail" d="M226 396C150 414 40 440 40 540C40 640 196 640 196 548C196 476 100 474 92 560C86 628 62 670 26 702" fill="none" stroke="currentColor" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<g class="gzwm-snout"><rect x="468" y="486" width="440" height="462" rx="190" fill="#f2a9b5" stroke="currentColor" stroke-width="60"/>' +
+      '<ellipse cx="614" cy="717" rx="42" ry="84" fill="currentColor"/><ellipse cx="762" cy="717" rx="42" ry="84" fill="currentColor"/></g>');
+  // 左上新剪影：侧身的圆滚滚小猪（朝右看着屏幕中间），笑眯眯，肚子上一个镂空黑桃；尾巴打卷
+  const BG_PIG2 = '<svg viewBox="0 0 150 112" class="gzme-s1 is-v2" aria-hidden="true"><g fill="currentColor">' +
+    '<ellipse cx="68" cy="58" rx="46" ry="35"/><circle cx="106" cy="50" r="27"/><rect x="122" y="40" width="19" height="24" rx="8"/>' +
+    '<path d="M93 31Q96 5 117 16Q113 29 106 32Z"/>' +
+    '<rect x="34" y="78" width="13" height="24" rx="5.5"/><rect x="53" y="82" width="13" height="22" rx="5.5"/><rect x="80" y="80" width="13" height="24" rx="5.5"/><rect x="97" y="74" width="13" height="26" rx="5.5"/></g>' +
+    '<path d="M24 50c-9 0-13-8-9-13s12-1 9 5c-2 3.5-8 2.5-7.5-1.5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>' +
+    '<path d="M98 27Q101 13 112 18Q109 25 104 28Z" fill="' + P + '" opacity=".55"/>' +
+    '<path d="M103 46q5.5-6 11 0" fill="none" stroke="' + P + '" stroke-width="3.4" stroke-linecap="round"/>' +
+    '<ellipse cx="129" cy="52" rx="2.2" ry="4" fill="' + P + '"/><ellipse cx="135.5" cy="52" rx="2.2" ry="4" fill="' + P + '"/>' +
+    '<path d="M114 66q6 4.5 12-.5" fill="none" stroke="' + P + '" stroke-width="2.8" stroke-linecap="round"/>' +
+    '<path d="' + suitD(62, 54, 9, true) + '" fill="' + P + '"/></svg>';
+
   /* 进入页的小猪（正脸小头）：睁眼 / 闭眼两套，脚下一块影子，睡着时头上冒 z */
   const MINI_PIG = '<g class="gzld-hop">' +
     '<ellipse cx="0" cy="13" rx="10" ry="2.4" fill="rgba(29,27,24,.12)" class="gzld-shadow"/>' +
@@ -101,7 +139,8 @@
     const bg = document.createElement('div');
     bg.className = 'gzme-bg';
     bg.setAttribute('aria-hidden', 'true');
-    bg.innerHTML = BG_PIG + BG_SHEEP;
+    const WM = new URLSearchParams(location.search).get('gztitle') === 'b';
+    bg.innerHTML = (WM ? BG_PIG2 : BG_PIG) + BG_SHEEP;
     cover.prepend(bg);
 
     /* ── 封面上的猪：眼皮、鼻子分组（眨眼、拱鼻子用），落下来弹一下 ── */
@@ -138,6 +177,16 @@
       art.classList.add(tick % 3 === 0 ? 'is-snort' : 'is-blink');
     }, 2600);
     art.addEventListener('click', () => { art.classList.remove('is-snort'); void art.offsetWidth; art.classList.add('is-snort'); });
+    if (WM) {
+      const h = cover.querySelector('.gz-cover-title');
+      cover.classList.add('gzme-wm');
+      h.setAttribute('aria-label', '拱猪');
+      h.innerHTML = WORDMARK;
+      let n = 0;
+      const snort = () => { h.classList.remove('is-snort'); void h.offsetWidth; h.classList.add('is-snort'); };
+      setInterval(() => { if (!cover.hidden && !document.hidden && ++n % 2) snort(); }, 2600);
+      h.addEventListener('click', snort);
+    }
 
     /* ── 进入页：小猪顺着线跑 ── */
     const loader = makeLoader();
