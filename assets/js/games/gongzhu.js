@@ -3983,6 +3983,8 @@
     setAutopilot(false);
     online = { code: st.code, token: tok, st: null, mySeat: st.mySeat, watching: false, watchSeat: st.spectator ? st.viewSeat | 0 : 0, viewPending: -1, applied: 0, queue: [], pending: -1, idle: true, inGame: false, readySent: false, skew: 0, stopped: false, joinRules: !!joined, seenCfg: null, sheetBase: null, base: null, ops: [], pumping: false, roundCaps: loadRoundCaps(st.code, tok) };
     NET.writeSession({ code: st.code, token: tok });
+    if (staleRoom && staleRoom.code !== st.code) NET.act(staleRoom.code, staleRoom.token, 'leave', {}).catch(() => {});
+    staleRoom = null;
     try { const u = new URL(location.href); u.searchParams.set('room', st.code); history.replaceState(null, '', u); } catch (_) { /* ignore */ }
     els.app.classList.add('is-online');
     onState(st);
@@ -4512,7 +4514,9 @@
         (online.st.seatOpen ? '<button type="button" class="gz-btn gz-btn-primary" data-act="sit" data-autofocus>坐下</button>' : '');
     }
     if (match.over) {
-      return isHost() ? '<button type="button" class="gz-btn gz-btn-primary" data-act="rematch" data-autofocus>回到房间</button>'
+      // 房主：回到房间（可以改规则、换人）或者直接再来一盘（座位、机器人、规则都不变；离开的座位换成机器人）
+      return isHost() ? '<button type="button" class="gz-btn" data-act="rematch">回到房间</button>' +
+        '<button type="button" class="gz-btn gz-btn-primary" data-act="again" data-autofocus>再来一盘</button>'
         : '<span class="gz-wait" data-wait>等房主回到房间…</span>';
     }
     return (isHost() && match.rules.end === 'none' ? '<button type="button" class="gz-btn" data-act="end-match">结束这一盘</button>' : '') +
@@ -4531,6 +4535,7 @@
       if (act === 'ready') { online.readySent = true; b.disabled = true; b.textContent = waitingText(); onlineAct('ready'); }
       if (act === 'end-match') askConfirm('现在结束这一盘？', '按累计分排名，不评猪。', '结束', () => onlineAct('end_match'));
       if (act === 'rematch') onlineAct('rematch');
+      if (act === 'again') { b.disabled = true; onlineAct('again').then((res) => { if (!res) b.disabled = false; }); }
       if (act === 'sit') { b.disabled = true; watchSit(); }
     }));
   }
@@ -4547,7 +4552,9 @@
     }
     const b = els.dialog.querySelector('[data-act="ready"]');
     if (b && online.readySent) b.textContent = waitingText();
-    if (match && match.over && !els.dialog.querySelector('[data-act="rematch"], [data-wait]') && els.dialog.querySelector('.gz-res, .gz-fin')) showSettlement();
+    // 盘终页：还没换成盘终按钮，或者房主换了人（原房主掉线太久，服务器把房主交给了我 / 别人）就整页重画
+    if (match && match.over && els.dialog.querySelector('.gz-res, .gz-fin') &&
+      (!els.dialog.querySelector('[data-act="rematch"], [data-wait]') || !!els.dialog.querySelector('[data-act="rematch"]') !== isHost())) showSettlement();
   }
 
   /* ───── 联机 · 观战 ─────
@@ -5208,6 +5215,7 @@
    * 打着单机切到后台（微信回个消息）也算暂停：机器人不偷跑、我的钟不走，回来点「继续」。联机不暂停（别人在等）。 */
   let coverOn = false;
   let liveRoom = null;   // 上次在的联机房间（主菜单里「联机」= 回到这个房间）
+  let staleRoom = null;   // 点了别的房间的邀请链接时丢下的上一个房间：真进了新房间，就替我在那边点「离开」，别一直占着座位
   function showCover(msg) {
     const el = $('gzCover');
     coverOn = true;
@@ -5582,7 +5590,7 @@
   const roomParam = (new URLSearchParams(location.search).get('room') || '').trim();
   let invite = NET && /^\d{4}$/.test(roomParam) ? roomParam : '';
   let sess = NET && NET.readSession();
-  if (sess && invite && invite !== sess.code) { NET.writeSession(null); sess = null; }   // 换了个房间的邀请：上一个房间就不回了
+  if (sess && invite && invite !== sess.code) { staleRoom = sess; NET.writeSession(null); sess = null; }   // 换了个房间的邀请：上一个房间就不回了
   if (sess && invite === sess.code) invite = '';
   if (AUTO) { hideCover(); playSolo(loadSaved()); return; }
   coverOn = true;
