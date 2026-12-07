@@ -1,0 +1,524 @@
+/* 拱猪 · 封面和「我的」预览（?gzcover=b，2026-12-07 UI 升级第一步，照百变小咪的封面和猫咪档案；待用户挑，默认不变）
+ * 第二轮（2026-12-07 用户提的）：
+ *  · 封面背景：左上整只坏猪、右下一只羊（♠Q 和 ♦J 两个主角），单色剪影但五官都在，不再是一团色块
+ *  · 「联机」不带小字；底下「新手教程 · 设置」并排；设置 = 手牌大小（小 / 中 / 大，带预览）+ 音效 / 背景音乐
+ *  · 进入页：一只小猪顺着线一路小跑（进度）；慢了跑不动、底下出信号和重试；断网了趴下睡着冒 z，线松下来
+ *  · 左上：头像和积分合成一枚胶囊（头像嵌在胶囊里，不再压着叠）
+ *  · 「我的」照猫咪档案：第一格 = 头像 / 名字 / 拿到的勋章 / 积分 + 四个头名率环；勋章墙；签到七格和今日任务同一张（签完可看视频翻倍：广告位）；
+ *    战绩摘要；流水；右上「兑换」；往下滑看不见积分时，顶栏中间冒出积分小胶囊
+ * 积分、签到、任务、兑换、广告全是假的（积分规则还没定），只存在本机 gz.mepv.v1，不碰真存档 */
+(function (root) {
+  'use strict';
+
+  const KEY = 'gz.mepv.v1';
+  const SIGN = [10, 10, 20, 20, 30, 30, 80];   // 七天签到的示意数值，等积分规则定
+  const TASKS = [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];   // 示意
+  const DAY = 86400000;
+  const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY);
+  function read() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 无痕 */ }
+    if (!s || typeof s.coins !== 'number') s = { coins: 1000, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: 1000 }] };   // 新手先送 1000（示意）
+    if (!Array.isArray(s.led)) s.led = [];
+    if (s.last >= 0 && today() - s.last > 1) s.streak = 0;   // 断签从头来
+    if (s.streak >= 7 && today() !== s.last) s.streak = 0;
+    return s;
+  }
+  function write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕 */ } }
+  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+
+  /* ───── 图形件 ───── */
+  // 积分：金币，中间压一只猪鼻子
+  const COIN = '<svg viewBox="0 0 32 32" class="gzme-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/>' +
+    '<circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/>' +
+    '<ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>';
+  const PEN = '<svg viewBox="0 0 24 24" class="gzme-pen" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const PLAY = '<svg viewBox="0 0 24 24" class="gzme-play" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
+  const IC = (inner) => '<svg viewBox="0 0 24 24" class="gzme-ic" aria-hidden="true">' + inner + '</svg>';
+  const ICONS = {
+    hand: IC('<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)"/><rect x="8" y="5.5" width="8" height="12" rx="1.6"/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)"/>'),
+    sound: IC('<path d="M4.5 9.5h3.2L12 5.8v12.4l-4.3-3.7H4.5Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
+    ticket: IC('<path d="M3.5 8.5V6.5h17v2a2.5 2.5 0 0 0 0 5v2h-17v-2a2.5 2.5 0 0 0 0-5Z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2"/>'),
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    retry: IC('<path d="M18.6 9.2A7.2 7.2 0 1 0 19 14"/><path d="M19.4 4.6v4.8h-4.8"/>'),
+    signal: '<svg viewBox="0 0 24 24" class="gzme-ic gzme-sig" aria-hidden="true"><path class="s3" d="M3 9.6a13 13 0 0 1 18 0"/><path class="s2" d="M6.3 13.2a8.3 8.3 0 0 1 11.4 0"/><path class="s1" d="M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/></svg>',
+    off: IC('<path d="M3 9.6a13 13 0 0 1 4.5-3M11 5.4a13 13 0 0 1 10 4.2M6.3 13.2a8.3 8.3 0 0 1 3.7-2M15 11.6a8.3 8.3 0 0 1 2.7 1.6M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/><path d="M4.5 3.5l15 17"/>'),
+    chev: '<svg viewBox="0 0 24 24" class="gzme-chev" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  };
+
+  /* 背景剪影（一色，五官用纸色挖出来——整层只有 1 成透明度，纸色叠在纸上 = 镂空）
+   * 左上：坏猪（角、耳、眉、额头黑桃、眼、鼻、獠牙都在）；右下：羊（一朵云似的羊毛、脸、眼、额头小方块） */
+  const P = 'var(--gz-paper,#f3eee3)';
+  const BG_PIG = '<svg viewBox="-4 -4 148 130" class="gzme-s1" aria-hidden="true">' +
+    '<g fill="currentColor"><path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z"/>' +
+    '<path d="M22 44 28 12 52 32Z"/><path d="M118 44 112 12 88 32Z"/><ellipse cx="70" cy="70" rx="53" ry="47"/></g>' +
+    '<path d="M27.5 37 30.5 20.5 43 31ZM112.5 37 109.5 20.5 97 31Z" fill="' + P + '" opacity=".55"/>' +
+    '<ellipse cx="52" cy="62" rx="9.5" ry="6" fill="' + P + '"/><ellipse cx="88" cy="62" rx="9.5" ry="6" fill="' + P + '"/>' +
+    '<circle cx="54.5" cy="63" r="3.8" fill="currentColor"/><circle cx="85.5" cy="63" r="3.8" fill="currentColor"/>' +
+    '<path d="M38 47 61 57M102 47 79 57" stroke="' + P + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M70 27c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 47h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="' + P + '"/>' +
+    '<ellipse cx="70" cy="84" rx="21" ry="14" fill="none" stroke="' + P + '" stroke-width="3"/>' +
+    '<ellipse cx="62" cy="84" rx="3.8" ry="5.6" fill="' + P + '"/><ellipse cx="78" cy="84" rx="3.8" ry="5.6" fill="' + P + '"/>' +
+    '<path d="M50 103q22 10 42-6" stroke="' + P + '" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="' + P + '"/></svg>';
+  const BG_SHEEP = (() => {
+    const wool = [[34, 42, 16], [52, 28, 17], [72, 28, 17], [88, 43, 16], [93, 63, 15], [78, 80, 16], [42, 80, 16], [27, 63, 15], [60, 86, 15], [60, 52, 30]];
+    const tuft = [[50, 37, 9], [70, 37, 9], [60, 31, 10]];
+    const circ = (a, attrs) => a.map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"' + attrs + '/>').join('');
+    return '<svg viewBox="0 0 120 106" class="gzme-s2" aria-hidden="true">' +
+      '<g fill="currentColor">' + circ(wool, '') + '</g>' +
+      '<g fill="none" stroke="' + P + '" stroke-width="1.6" opacity=".7">' + circ([[34, 42, 10], [72, 28, 11], [93, 63, 9], [42, 80, 10]], ' stroke-dasharray="9 7"') + '</g>' +
+      '<ellipse cx="31" cy="55" rx="13" ry="7" transform="rotate(-24 31 55)" fill="' + P + '"/><ellipse cx="89" cy="55" rx="13" ry="7" transform="rotate(24 89 55)" fill="' + P + '"/>' +
+      '<ellipse cx="31" cy="55" rx="10" ry="4.6" transform="rotate(-24 31 55)" fill="currentColor"/><ellipse cx="89" cy="55" rx="10" ry="4.6" transform="rotate(24 89 55)" fill="currentColor"/>' +
+      '<ellipse cx="60" cy="61" rx="22" ry="27" fill="' + P + '"/><ellipse cx="60" cy="61" rx="19" ry="24" fill="currentColor"/>' +
+      '<g fill="currentColor" stroke="' + P + '" stroke-width="2.4">' + circ(tuft, '') + '</g>' +
+      '<path d="M60 25 66 33 60 41 54 33Z" fill="' + P + '"/>' +
+      '<circle cx="52" cy="59" r="5" fill="' + P + '"/><circle cx="68" cy="59" r="5" fill="' + P + '"/><circle cx="53" cy="60" r="2.4" fill="currentColor"/><circle cx="69" cy="60" r="2.4" fill="currentColor"/>' +
+      '<path d="M55 75Q60 80 65 75" stroke="' + P + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+  })();
+
+  /* 进入页的小猪（正脸小头）：睁眼 / 闭眼两套，脚下一块影子，睡着时头上冒 z */
+  const MINI_PIG = '<g class="gzld-hop">' +
+    '<ellipse cx="0" cy="13" rx="10" ry="2.4" fill="rgba(29,27,24,.12)" class="gzld-shadow"/>' +
+    '<g class="gzld-head"><path d="M-9 -9 -12 -19 -3 -13Z M9 -9 12 -19 3 -13Z" fill="#e0889a"/>' +
+    '<path d="M-5 -13c-3-4-2.5-8 .8-9.6-.6 3.6.8 6 3 7.6ZM5 -13c3-4 2.5-8-.8-9.6.6 3.6-.8 6-3 7.6Z" fill="#7a1e1a"/>' +
+    '<ellipse cx="0" cy="0" rx="13" ry="11.5" fill="#f2a9b5"/>' +
+    '<g class="gzld-open"><ellipse cx="-4.6" cy="-2.6" rx="2.6" ry="1.8" fill="#fff"/><ellipse cx="4.6" cy="-2.6" rx="2.6" ry="1.8" fill="#fff"/><circle cx="-4" cy="-2.4" r="1.2" fill="#b4392c"/><circle cx="4" cy="-2.4" r="1.2" fill="#b4392c"/>' +
+    '<path d="M-8.4 -6.6-2.4 -4.4M8.4 -6.6 2.4 -4.4" stroke="#3a2420" stroke-width="1.8" stroke-linecap="round"/></g>' +
+    '<g class="gzld-shut"><path d="M-7.4 -2.6q2.6 2 5.2 0M2.2 -2.6q2.6 2 5.2 0" stroke="#3a2420" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>' +
+    '<ellipse cx="0" cy="4.2" rx="5.4" ry="3.6" fill="#ea8f9f"/><ellipse cx="-1.9" cy="4.2" rx="1" ry="1.5" fill="#a94a5e"/><ellipse cx="1.9" cy="4.2" rx="1" ry="1.5" fill="#a94a5e"/></g></g>' +
+    '<g class="gzld-z"><path d="M10 -16h5l-5 6h5M17 -26h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>';
+
+  function install(A) {
+    const cover = A.cover;
+    const esc = A.esc || ((x) => String(x));
+    const S = A.settings;
+    document.documentElement.classList.add('gzme-on');
+    cover.classList.add('gzme');
+
+    /* ── 背景 ── */
+    const bg = document.createElement('div');
+    bg.className = 'gzme-bg';
+    bg.setAttribute('aria-hidden', 'true');
+    bg.innerHTML = BG_PIG + BG_SHEEP;
+    cover.prepend(bg);
+
+    /* ── 封面上的猪：眼皮、鼻子分组（眨眼、拱鼻子用），落下来弹一下 ── */
+    const art = cover.querySelector('.gz-cover-art');
+    const NS = 'http://www.w3.org/2000/svg';
+    function dressPig() {
+      const svg = art.querySelector('svg');
+      if (!svg || svg.dataset.me) return;
+      svg.dataset.me = '1';
+      const snout = svg.querySelector('ellipse[cx="70"][cy="84"]');
+      if (snout) {
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'gzme-snout');
+        snout.parentNode.insertBefore(g, snout);
+        svg.querySelectorAll('ellipse[cy="84"]').forEach((e) => { if (e.getAttribute('cx') !== '40' && e.getAttribute('cx') !== '100') g.appendChild(e); });
+      }
+      const brow = svg.querySelector('path[d^="M38 47"]');
+      [52, 88].forEach((cx) => {
+        const lid = document.createElementNS(NS, 'ellipse');
+        lid.setAttribute('cx', cx); lid.setAttribute('cy', 62); lid.setAttribute('rx', 10.5); lid.setAttribute('ry', 6.6);
+        lid.setAttribute('class', 'gzme-lid');
+        lid.setAttribute('style', 'fill:var(--pg-skin,#f2a9b5)');
+        svg.insertBefore(lid, brow || null);
+      });
+      art.classList.add('gzme-drop');
+    }
+    new MutationObserver(dressPig).observe(art, { childList: true });
+    dressPig();
+    let tick = 0;
+    setInterval(() => {
+      if (cover.hidden || document.hidden) return;
+      tick++;
+      art.classList.remove('is-blink', 'is-snort'); void art.offsetWidth;
+      art.classList.add(tick % 3 === 0 ? 'is-snort' : 'is-blink');
+    }, 2600);
+    art.addEventListener('click', () => { art.classList.remove('is-snort'); void art.offsetWidth; art.classList.add('is-snort'); });
+
+    /* ── 进入页：小猪顺着线跑 ── */
+    const loader = makeLoader();
+
+    /* ── 底下「新手教程 · 设置」 ── */
+    const foot = cover.querySelector('.gz-cover-foot');
+    if (foot) {
+      foot.classList.add('gzme-foot');
+      const tut = foot.querySelector('[data-cover="tutorial"]');
+      if (tut) tut.textContent = '新手教程';
+      const set = document.createElement('button');
+      set.type = 'button';
+      set.className = 'gz-cover-link';
+      set.textContent = '设置';
+      set.addEventListener('click', openSettings);
+      if (tut) tut.after(set); else foot.appendChild(set);
+    }
+
+    /* ── 左上胶囊：头像嵌在胶囊里 + 积分 ── */
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'gzme-chip';
+    chip.setAttribute('aria-label', '我的');
+    cover.appendChild(chip);
+    function paintChip() {
+      const p = A.profile();
+      chip.innerHTML = '<i class="gzme-av">' + (p.avatar ? A.face(p.avatar) : '我') + '</i>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b>';
+    }
+    paintChip();
+    chip.addEventListener('click', () => open());
+
+    /* ───── 设置（借封面那张升起的单子）───── */
+    const SIZE_OPTS = [['s', '小'], ['m', '中'], ['l', '大']];
+    const PV_CARDS = [12, 25, 38, 51, 47];   // 预览摆五张：♠A ♥A ♣A ♦A 变压器
+    function sizePv(k) {
+      const sc = (A.HAND_SCALE && A.HAND_SCALE[k]) || 1;
+      const u = (parseFloat(getComputedStyle(cover).getPropertyValue('--u')) || 50) * sc;
+      const step = u * 0.5;
+      return '<div class="gzme-pvh" style="--hu:' + u.toFixed(1) + 'px;width:' + (u + step * (PV_CARDS.length - 1)).toFixed(1) + 'px">' +
+        PV_CARDS.map((c, i) => A.cardHtml(c).replace('<span ', '<span data-i="' + i + '" ').replace('style="', 'style="left:' + (i * step).toFixed(1) + 'px;')).join('') + '</div>';
+    }
+    function openSettings() {
+      const now = S.handSize && A.HAND_SCALE[S.handSize] ? S.handSize : 'm';
+      const Au = root.GongzhuAudio, pr = Au ? Au.prefs() : null;
+      const sw = (k, label, on) => '<div class="gzme-sw"><span>' + label + '</span><button type="button" role="switch" data-snd="' + k + '" aria-checked="' + !!on + '" aria-label="' + label + '"><i></i></button></div>';
+      const html = '<h2 class="gzme-sh">设置</h2>' +
+        '<div class="gzc-row"><span class="gzc-k">' + ICONS.hand.replace('class="gzme-ic"', 'class="gzc-ic" role="img" aria-label="手牌大小"') + '</span><div class="gzc-v">' +
+          '<div class="gz-seg gzc-seg" role="group">' + SIZE_OPTS.map(([v, t]) => '<button type="button" data-hs="' + v + '" aria-pressed="' + (v === now) + '">' + t + '</button>').join('') + '</div>' +
+          '<div class="gzme-pvbox" data-pv>' + sizePv(now) + '</div></div></div>' +
+        (pr ? '<div class="gzc-row"><span class="gzc-k">' + ICONS.sound.replace('class="gzme-ic"', 'class="gzc-ic" role="img" aria-label="声音"') + '</span><div class="gzc-v gzme-sws">' +
+          sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</div></div>' : '');
+      A.sheet(html, (body) => {
+        body.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-hs]');
+          if (b) {
+            S.handSize = b.dataset.hs; A.saveSettings();
+            body.querySelectorAll('[data-hs]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            const pv = body.querySelector('[data-pv]'), old = pv.querySelector('.gz-card'), w0 = old ? old.offsetWidth : 0;
+            pv.innerHTML = sizePv(b.dataset.hs);
+            const nw = pv.querySelector('.gzme-pvh'), c1 = pv.querySelector('.gz-card'), w1 = c1 ? c1.offsetWidth : 0;
+            if (w0 && w1 && !reduce() && nw.animate) nw.animate([{ transform: 'scale(' + (w0 / w1).toFixed(3) + ')' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+            A.handChanged();
+            return;
+          }
+          const s = e.target.closest('[data-snd]');
+          if (s && Au) {
+            const on = s.getAttribute('aria-checked') !== 'true';
+            s.setAttribute('aria-checked', String(on));
+            Au.set(s.dataset.snd, on);
+          }
+        });
+      });
+    }
+
+    /* ───── 「我的」：照猫咪档案自己画一层面板 ───── */
+    let panel = null, io = null;
+    const RING_TIERS = [['easy', '入门', '#c9a96e'], ['normal', '普通', '#2f4a6d'], ['hard', '高手', '#b4392c'], ['net', '联机', '#3d6b4f']];
+    // 头名率环（拱猪的「胜率」= 一盘拿第一的比例）
+    function ring(frac, color) {
+      const r = 30, L = 2 * Math.PI * r, f = frac == null ? 0 : Math.max(0, Math.min(1, frac));
+      return '<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="' + r + '" fill="none" stroke="#ebe5d8" stroke-width="9"/>' +
+        (f > 0 ? '<circle cx="40" cy="40" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (f * L).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 40 40)"/>' : '') +
+        '<text x="40" y="47" text-anchor="middle" font-size="20" font-weight="700" fill="' + (frac == null ? '#cfc6b6' : '#1d1b18') + '" font-family="GZ Num,Georgia,serif">' + (frac == null ? '—' : Math.round(f * 100) + '<tspan font-size="12">%</tspan>') + '</text></svg>';
+    }
+    function summary() { const st = A.stats(); try { return st && st.summary ? st.summary() : null; } catch (_) { return null; } }
+    function badgeArt(id) { const U = root.GongzhuStatsUI; return U && U.badgeArt ? U.badgeArt(id) : ''; }
+    function heroHtml(p, s, sm) {
+      const got = sm ? sm.badges.filter((b) => b.got).sort((a, b) => b.got - a.got) : [];
+      const tops = got.length ? '<div class="gzmp-tops">' + got.map((b) => '<button type="button" data-b="' + b.id + '" aria-label="' + esc(b.name) + '"><span>' + badgeArt(b.id) + '</span></button>').join('') + '</div>' : '';
+      const rings = '<div class="gzmp-rings">' + RING_TIERS.map(([k, name, c]) => {
+        const t = sm && sm.tiers.find((x) => x.key === k);
+        return '<div class="gzmp-ring">' + ring(t ? t.dist[0] / t.n : null, c) + '<b>' + name + '<small>' + (t ? t.n : 0) + '盘</small></b></div>';
+      }).join('') + '</div>';
+      return '<div class="gzmp-card gzmp-hero"><div class="gzmp-id"><button type="button" class="gzmp-av" data-edit aria-label="改头像">' + (p.avatar ? A.face(p.avatar) : '我') + '</button><div class="info">' +
+        '<button type="button" class="gzmp-nick" data-edit aria-label="改名字"><span>' + esc(p.nick) + '</span>' + PEN + '</button>' + tops +
+        '<div class="gzmp-bal" data-bal>' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></div></div></div>' + rings + '</div>';
+    }
+    function wallHtml(sm) {
+      if (!sm) return '';
+      const n = sm.badges.filter((b) => b.got).length;
+      return '<div class="gzmp-card"><div class="gzmp-h">勋章<small>' + n + ' / ' + sm.badges.length + '</small></div><div class="gzmp-wall">' +
+        sm.badges.map((b) => '<button type="button" data-b="' + b.id + '"' + (b.got ? '' : ' class="off"') + '><span class="ic">' + badgeArt(b.id) + '</span><b>' + esc(b.name) + '</b></button>').join('') + '</div></div>';
+    }
+    function signHtml(s) {
+      const t = today(), done = s.last === t;
+      const cells = SIGN.map((n, i) => {
+        const st = i < s.streak ? 'is-got' : (!done && i === s.streak ? 'is-today' : '');
+        return '<button type="button" class="gzme-day ' + st + (i === 6 ? ' is-big' : '') + '"' + (st === 'is-today' ? ' data-sign' : ' tabindex="-1"') + ' aria-label="第 ' + (i + 1) + ' 天 ' + n + ' 积分">' +
+          (st === 'is-got' ? '<span class="ok">' + CHECK + '</span>' : COIN) + '<span class="n">' + n + '</span></button>';
+      }).join('');
+      // 广告位（激励视频）：今天签过、还没翻倍 → 标题右边一个「▶ ×2」
+      const ad = done && s.adDay !== t ? '<button type="button" class="gzmp-ad" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>' : '<small>连签 ' + s.streak + ' 天</small>';
+      const tasks = TASKS.map(([k, name, n]) => {
+        const got = s.tasks && s.tasks[k] === t;
+        return '<div class="gzmp-task' + (got ? ' is-got' : '') + '"><span>' + name + '<b>' + COIN + '+' + n + '</b></span>' +
+          (got ? '<em>' + CHECK + '</em>' : '<button type="button" data-go="' + k + '">去完成</button>') + '</div>';
+      }).join('');
+      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到' + ad + '</div><div class="gzme-days">' + cells + '</div>' +
+        '<div class="gzmp-h gzmp-h2">今日任务</div>' + tasks + '</div>';
+    }
+    function recHtml(sm) {
+      if (!sm) return '';
+      const fix1 = (x) => (x == null ? '—' : x.toFixed(1)), pct = (x) => (x == null ? '—' : Math.round(x * 100) + '%');
+      return '<button type="button" class="gzmp-card gzmp-rec" data-stats><div class="gzmp-h">战绩' + ICONS.chev + '</div><div class="gzmp-nums">' +
+        [[sm.games, '盘'], [sm.rounds, '局'], [fix1(sm.avgRank), '平均名次'], [pct(sm.pigRate), '当猪']].map(([v, k]) => '<span><b>' + v + '</b><small>' + k + '</small></span>').join('') + '</div></button>';
+    }
+    function ledHtml(s) {
+      if (!s.led.length) return '';
+      const md = (x) => { const d = new Date(x); return (d.getMonth() + 1) + '·' + d.getDate(); };
+      return '<details class="gzmp-card gzmp-led"><summary><span>流水</span>' + ICONS.chev + '</summary><ul>' +
+        s.led.slice().reverse().slice(0, 30).map((x) => '<li><span class="d">' + md(x.t) + '</span><span class="w">' + esc(x.why) + '</span><b class="' + (x.n >= 0 ? 'up' : 'dn') + '">' + (x.n >= 0 ? '+' : '−') + fmt(Math.abs(x.n)) + '</b></li>').join('') + '</ul></details>';
+    }
+    function bodyHtml() {
+      const p = A.profile(), s = read(), sm = summary();
+      return '<div class="gzmp-in">' + heroHtml(p, s, sm) + signHtml(s) + wallHtml(sm) + recHtml(sm) + ledHtml(s) + '</div>';
+    }
+    function open() {
+      if (panel) panel.remove();
+      panel = document.createElement('section');
+      panel.className = 'gzmp';
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', '我的');
+      panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回">' + ICONS.back + '</button><h2>我的</h2>' +
+        '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
+        '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
+      document.body.appendChild(panel);
+      panel.addEventListener('click', onClick);
+      panel.querySelector('.gzmp-body').addEventListener('scroll', hidePop, { passive: true });
+      watchBal();
+      if (document.hidden || /[?&]still=1/.test(location.search) || reduce()) { panel.style.transition = 'none'; panel.classList.add('is-on'); }
+      else requestAnimationFrame(() => requestAnimationFrame(() => panel && panel.classList.add('is-on')));
+    }
+    function close() {
+      if (!panel) return;
+      const p = panel; panel = null;
+      if (io) { io.disconnect(); io = null; }
+      hidePop();
+      p.classList.remove('is-on');
+      setTimeout(() => p.remove(), 340);
+    }
+    // 往下滑看不见第一格的积分了：顶栏中间冒出积分小胶囊（照猫咪档案）
+    function watchBal() {
+      if (io) io.disconnect();
+      const bal = panel.querySelector('[data-bal]'), mini = panel.querySelector('.gzmp-mini');
+      if (!bal || !('IntersectionObserver' in root)) return;
+      io = new IntersectionObserver((es) => { es.forEach((e) => mini.classList.toggle('on', !e.isIntersecting)); }, { root: panel.querySelector('.gzmp-body'), threshold: 0.2 });
+      io.observe(bal);
+    }
+    let pop = null;
+    function hidePop() { if (pop) { pop.remove(); pop = null; } }
+    function showPop(btn, id) {
+      hidePop();
+      const sm = summary(), b = sm && sm.badges.find((x) => x.id === id);
+      if (!b) return;
+      pop = document.createElement('div');
+      pop.className = 'gzmp-pop';
+      pop.innerHTML = '<b>' + esc(b.name) + '</b>' + esc(b.how);
+      document.body.appendChild(pop);
+      const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+      pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+      pop.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px';
+      pop.dataset.for = id;
+    }
+    function onClick(e) {
+      const t = e.target;
+      if (t.closest('[data-close]')) { close(); return; }
+      if (t.closest('[data-edit]')) { panel.classList.add('is-under'); A.editProfile(); watchEdit(); return; }
+      const bd = t.closest('[data-b]');
+      if (bd) { if (pop && pop.dataset.for === bd.dataset.b) hidePop(); else showPop(bd, bd.dataset.b); return; }
+      hidePop();
+      const d = t.closest('[data-sign]');
+      if (d) { sign(d); return; }
+      if (t.closest('[data-ad]')) { adDouble(t.closest('[data-ad]')); return; }
+      if (t.closest('[data-go]')) { close(); return; }
+      if (t.closest('[data-stats]')) { const st = A.stats(); if (st) st.open(); return; }
+      if (t.closest('[data-redeem]')) { redeem(); return; }
+    }
+    function watchEdit() {
+      const mask = document.getElementById('gzDialogMask');
+      if (!mask) return;
+      const mo = new MutationObserver(() => { if (mask.hidden) { mo.disconnect(); if (panel) panel.classList.remove('is-under'); } });
+      mo.observe(mask, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    // 兑换：一张小卡，输码 → 兑换。积分系统还没上，点了摇一下、说暂未开放（示意）
+    function redeem() {
+      const m = document.createElement('div');
+      m.className = 'gzmp-mask';
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="兑换"><div class="gzmp-h">' + ICONS.ticket + '兑换码</div>' +
+        '<input class="gzmp-in2" maxlength="16" autocomplete="off" autocapitalize="characters" placeholder="输入兑换码" aria-label="兑换码">' +
+        '<p class="gzmp-rn" hidden>积分系统上线后开放</p>' +
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>取消</button><button type="button" class="gzmp-btn is-pri" data-ok>兑换</button></div></div>';
+      panel.appendChild(m);
+      const inp = m.querySelector('input');
+      setTimeout(() => inp.focus(), 50);
+      m.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; }
+        if (e.target.closest('[data-ok]')) {
+          const card = m.querySelector('.gzmp-rc');
+          m.querySelector('.gzmp-rn').hidden = false;
+          card.classList.remove('is-shake'); void card.offsetWidth; card.classList.add('is-shake');
+        }
+      });
+    }
+    // 流水跟着记一笔（折叠着也换掉里面的列表）
+    function relLed() {
+      const old = panel && panel.querySelector('.gzmp-led');
+      if (!old) return;
+      const was = old.open, box = document.createElement('div');
+      box.innerHTML = ledHtml(read());
+      const nw = box.firstElementChild;
+      if (nw) { nw.open = was; old.replaceWith(nw); }
+    }
+    function balTarget() { const bal = panel.querySelector('[data-bal]'), mini = panel.querySelector('.gzmp-mini'); return mini.classList.contains('on') ? mini : bal; }
+    function sign(cell) {
+      const s = read();
+      if (s.last === today()) return;
+      const add = SIGN[s.streak] || SIGN[0];
+      s.streak += 1; s.last = today(); s.coins += add;
+      s.led.push({ t: Date.now(), why: '签到', n: add });
+      write(s);
+      cell.classList.remove('is-today'); cell.classList.add('is-got', 'is-stamp');
+      cell.removeAttribute('data-sign');
+      const c = cell.querySelector('.gzme-coin');
+      if (c) c.outerHTML = '<span class="ok">' + CHECK + '</span>';
+      const h = panel.querySelector('.gzmp-sign > .gzmp-h');
+      if (h) h.innerHTML = '签到<button type="button" class="gzmp-ad is-new" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>';
+      flyCoins(cell, balTarget(), s.coins - add, s.coins);
+      relLed();
+    }
+    // 看视频翻倍（广告位示意）：直接按看完算，再进一次今天签到的数
+    function adDouble(btn) {
+      const s = read();
+      if (s.adDay === today()) return;
+      const add = SIGN[Math.max(0, s.streak - 1)] || SIGN[0];
+      s.adDay = today(); s.coins += add;
+      s.led.push({ t: Date.now(), why: '签到翻倍', n: add });
+      write(s);
+      flyCoins(btn, balTarget(), s.coins - add, s.coins);
+      btn.outerHTML = '<small>连签 ' + s.streak + ' 天</small>';
+      relLed();
+    }
+    // 几枚金币从格子飞到积分上，数字跟着往上数
+    function flyCoins(from, to, a, b) {
+      const r0 = from.getBoundingClientRect(), r1 = to.getBoundingClientRect();
+      for (let i = 0; i < 5 && !reduce(); i++) {
+        const f = document.createElement('i');
+        f.className = 'gzme-fly';
+        f.innerHTML = COIN;
+        f.style.left = (r0.left + r0.width / 2 - 11) + 'px';
+        f.style.top = (r0.top + r0.height / 2 - 11) + 'px';
+        f.style.setProperty('--dx', (r1.left + 14 - r0.left - r0.width / 2) + 'px');
+        f.style.setProperty('--dy', (r1.top + r1.height / 2 - r0.top - r0.height / 2) + 'px');
+        f.style.animationDelay = (i * 70) + 'ms';
+        document.body.appendChild(f);
+        setTimeout(() => f.remove(), 900 + i * 70);
+      }
+      const t0 = performance.now() + 420, dur = 600;
+      const step = (t) => {
+        const k = Math.max(0, Math.min(1, (t - t0) / dur));
+        document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(a + (b - a) * k); });
+        if (k < 1) requestAnimationFrame(step);
+        else { to.classList.add('is-pop'); setTimeout(() => to.classList.remove('is-pop'), 400); }
+      };
+      requestAnimationFrame(step);
+    }
+    function refresh() {
+      paintChip();
+      if (panel && panel.isConnected) {
+        const b = panel.querySelector('.gzmp-body'), y = b.scrollTop;
+        b.innerHTML = bodyHtml(); b.scrollTop = y;
+        watchBal();
+      }
+    }
+
+    /* ───── 进入页的小猪进度条 ─────
+     * 照百变小咪的毛线：照旧读 .gz-cover-load i 的 scaleX（gongzhu.js 不用改写法）；
+     * 慢（2.5 秒还在加载）：小猪跑得慢了、底下淡入信号 + 重试；断网（offline）：线松下来、小猪趴下睡着冒 z，重试键变红。
+     * 本机看样子：?gzcover=b&gzload=slow|bad 停在加载页 */
+    function makeLoader() {
+      const old = cover.querySelector('.gz-cover-load'), bar = old && old.querySelector('i');
+      if (!bar) return null;
+      const wrap = document.createElement('div');
+      wrap.className = 'gzld';
+      wrap.innerHTML = '<div class="gzld-t"><svg aria-hidden="true"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + MINI_PIG + '</g></g></svg></div>' +
+        '<div class="gzld-row"><span class="gzld-two">' + ICONS.signal + ICONS.off + '</span><button type="button" class="gzld-retry" aria-label="重试">' + ICONS.retry + '</button></div>';
+      old.appendChild(wrap);   // 放在原来那条细条里面：显示 / 隐藏跟着它走（data-cover-step="load"）
+      old.classList.add('gzld-host');
+      const svg = wrap.querySelector('svg'), rail = wrap.querySelector('.r'), line = wrap.querySelector('.l'), pig = wrap.querySelector('.p');
+      const St = { p: 0.12, pT: 0.12, k: 0, kT: 0, kV: 0, W: 0, t: 0, on: false };
+      const Y = 30;
+      const f2 = (n) => Math.round(n * 10) / 10;
+      // 线：微微起伏；k = 0 绷着 → 1 松掉往下垂（线头始终接在小猪脚下）
+      function lineD(px, k) {
+        let d = '';
+        for (let x = 0; x <= px + 0.01; x += 3) {
+          const base = Y + 1.1 * (Math.sin(x / 19) * 0.7 + Math.sin(x / 8 + 1) * 0.3);
+          const u = px ? x / px : 0;
+          d += (x ? 'L' : 'M') + f2(x) + ' ' + f2(base + k * 8 * Math.sin(Math.PI * u) + k * 5 * u * u);
+        }
+        return d;
+      }
+      function measure() {
+        const w = wrap.querySelector('.gzld-t').clientWidth;
+        if (!w) return false;
+        if (w !== St.W) { St.W = w; svg.setAttribute('viewBox', '0 -6 ' + w + ' 50'); rail.setAttribute('d', lineD(w - 4, 0)); }
+        return true;
+      }
+      function draw() {
+        const W = St.W - 30, px = Math.max(0, Math.min(1, St.p)) * W + 14;
+        line.setAttribute('d', lineD(px, Math.max(0, St.k)));
+        pig.setAttribute('transform', 'translate(' + f2(px) + ' ' + f2(Y - 13 + St.k * 5) + ')');
+      }
+      function frame(now) {
+        if (!wrap.isConnected || !measure()) { St.on = false; return; }
+        const dt = Math.min(50, now - (St.t || now)) / 1000; St.t = now;
+        St.p += (St.pT - St.p) * Math.min(1, dt * 5);
+        const acc = (St.kT - St.k) * 60 - St.kV * 9; St.kV += acc * dt; St.k += St.kV * dt;
+        draw();
+        if (Math.abs(St.pT - St.p) < 0.001 && Math.abs(St.kT - St.k) < 0.002 && Math.abs(St.kV) < 0.002) { St.on = false; return; }
+        requestAnimationFrame(frame);
+      }
+      function kick() {
+        if (reduce()) { St.p = St.pT; St.k = St.kT; if (measure()) draw(); return; }
+        if (St.on) return;
+        St.on = true; St.t = 0; requestAnimationFrame(frame);
+      }
+      const readBar = () => { const m = /scaleX\(([\d.]+)\)/.exec(bar.style.transform || ''); St.pT = m ? +m[1] : 0.12; kick(); };
+      readBar();
+      new MutationObserver(readBar).observe(bar, { attributes: true, attributeFilter: ['style'] });
+      const api = {
+        slow() { if (!wrap.classList.contains('is-bad')) wrap.classList.add('is-slow'); },
+        bad() { wrap.classList.add('is-bad'); wrap.classList.remove('is-slow'); St.kT = 1; kick(); },
+        calm() { wrap.classList.remove('is-slow', 'is-bad'); St.kT = 0; kick(); },
+      };
+      wrap.querySelector('.gzld-retry').addEventListener('click', () => location.reload());
+      const loading = () => !old.hidden && !cover.hidden;
+      setTimeout(() => { if (loading()) api.slow(); }, 2500);
+      if (navigator.onLine === false) api.bad();
+      root.addEventListener('offline', () => { if (loading()) api.bad(); });
+      root.addEventListener('online', () => { if (loading()) api.calm(); });
+      // 本机看样子：停在加载页
+      const pv = new URLSearchParams(location.search).get('gzload');
+      if (pv === 'slow' || pv === 'bad' || pv === 'run') {
+        const hold = () => {
+          cover.querySelectorAll('[data-cover-step]').forEach((x) => { x.hidden = x.dataset.coverStep !== 'load'; });
+          if (pv !== 'run') bar.style.transform = 'scaleX(0.58)';
+        };
+        hold();
+        let n = 0;
+        const iv = setInterval(() => { hold(); if (++n > 400) clearInterval(iv); }, 50);
+        if (pv === 'slow') api.slow(); else if (pv === 'bad') api.bad();
+        if (pv === 'run') { let v = 0.05; setInterval(() => { v = v > 1 ? 0.05 : v + 0.04; bar.style.transform = 'scaleX(' + v.toFixed(2) + ')'; }, 120); }
+      }
+      kick();
+      return api;
+    }
+
+    return { open, refresh, loader };
+  }
+
+  root.GongzhuMePv = { install };
+})(window);

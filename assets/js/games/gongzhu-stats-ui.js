@@ -369,5 +369,5 @@
     el.querySelector('[data-close]').focus({ preventScroll: true });
   }
 
-  root.GongzhuStatsUI = { open, close, isOpen: () => !!el };
+  root.GongzhuStatsUI = { open, close, isOpen: () => !!el, badgeArt, ring };   // badgeArt / ring 借给「我的」预览（?gzcover=b）
 })(window);

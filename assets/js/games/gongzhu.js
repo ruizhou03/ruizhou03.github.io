@@ -88,6 +88,9 @@
     }
     return v;
   })();
+  /* 封面和「我的」预览（2026-12-07 UI 升级第一步，待用户挑）：?gzcover=b —— 封面淡色剪影背景、猪入场 + 眨眼、左上头像和积分胶囊，
+   * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
+  const GZCOVER = new URLSearchParams(location.search).get('gzcover') === '0' ? '' : 'b';
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
   const FIRST_PV_KEY = 'gz.firstask.pv';    // 首次二选一预览：问过了（预览不动 gz.tut.v1）
   let guideSet = null, guideCur = null;
@@ -271,7 +274,7 @@
     return { nick, avatar };
   }
   function soloMe() {
-    if (!MENU_PV.me || !window.GongzhuAvatars) return { nick: '我', face: '我' };
+    if (!(MENU_PV.me || GZCOVER) || !window.GongzhuAvatars) return { nick: '我', face: '我' };
     const p = soloProfile();
     return { nick: p.nick, face: p.avatar ? 'svg:' + p.avatar : '我' };
   }
@@ -312,6 +315,7 @@
           writeJSON(PROFILE_KEY, { nick: v || A.randomNick(), avatar: pick });
           closeDialog();
           refreshSoloMe();
+          if (mePv) mePv.refresh();
         });
       });
   }
@@ -868,6 +872,8 @@
     });
   }
 
+  const HAND_SCALE = { s: 0.88, m: 1, l: 1.15 };
+  const handScale = () => (GZCOVER && HAND_SCALE[settings.handSize]) || 1;
   function renderHand() {
     const r = match.round;
     const was = GZPLAY.fly && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
@@ -881,7 +887,9 @@
     const myTurn = !exposing && !match.exposing.length && !R.isRoundOver(r) && r.turn === 0 && !busy;
     // 亮牌环节：能亮的那几张亮着，点一下盖印 / 再点取消
     const legal = exposing ? R.EXPOSABLE.filter((c) => hand.includes(c) && !ov.held.includes(c)) : myTurn ? myLegal(r) : hand;
-    const u = parseFloat(getComputedStyle(els.app).getPropertyValue('--u')) || 56;
+    // 手牌大小（?gzcover=b 的设置里：小 / 中 / 大）：只放大缩小我自己的手牌，牌桌其它不动；挤不下就叠得更紧
+    const u = (parseFloat(getComputedStyle(els.app).getPropertyValue('--u')) || 56) * handScale();
+    els.hand.style.setProperty('--hu', u.toFixed(1) + 'px');
     const W = els.hand.clientWidth;
     const n = hand.length;
     let gaps = 0;
@@ -2733,7 +2741,7 @@
     else if (k === 'profile') { if (match && match.online) showProfile(); else showSoloProfile(); }
     else if (k === 'rules') showRules();
     else if (k === 'advtut') startTutorial(false, 'adv');
-    else if (k === 'stats') { if (statsOk()) window.GongzhuStats.open(); }
+    else if (k === 'stats') { if (mePv) mePv.open(); else if (statsOk()) window.GongzhuStats.open(); }
     else if (k === 'feedback') { if (feedbackOk()) window.GongzhuFeedback.open(); }
     else if (k === 'chat') { if (social && socialOk()) social.openChat($('gzMenuBtn')); }
     else if (k === 'create') createRoom();
@@ -5213,6 +5221,7 @@
    *    点邀请链接 ?room=1234 进来 → 进度条跑完弹「加入房间」（房号已填好），单机存档原样不动
    * 打着单机切到后台（微信回个消息）也算暂停：机器人不偷跑、我的钟不走，回来点「继续」。联机不暂停（别人在等）。 */
   let coverOn = false;
+  let mePv = null;   // 封面和「我的」预览（?gzcover=b，gongzhu-me-pv.js）
   let liveRoom = null;   // 上次在的联机房间（主菜单里「联机」= 回到这个房间）
   let staleRoom = null;   // 点了别的房间的邀请链接时丢下的上一个房间：真进了新房间，就替我在那边点「离开」，别一直占着座位
   function showCover(msg) {
@@ -5228,8 +5237,9 @@
     resume.hidden = !resume.textContent;
     el.querySelector('[data-cover="online"]').hidden = !NET;
     if (liveRoom && (!NET || !NET.readSession())) liveRoom = null;
-    el.querySelector('[data-cover="online"] small').textContent = liveRoom ? '回到房间 ' + liveRoom.code : '创建 / 加入房间';
-    el.querySelector('[data-cover="tutorial"]').textContent = readJSON(TUT_KEY) ? '新手教程' : '第一次玩？先学一局';
+    // ?gzcover=b（2026-12-07 用户）：「联机」不带说明小字（回房间那句照留）；底下小字一律「新手教程」，旁边并排「设置」
+    el.querySelector('[data-cover="online"] small').textContent = liveRoom ? '回到房间 ' + liveRoom.code : GZCOVER ? '' : '创建 / 加入房间';
+    el.querySelector('[data-cover="tutorial"]').textContent = GZCOVER || readJSON(TUT_KEY) ? '新手教程' : '第一次玩？先学一局';
     el.querySelector('[data-cover="exit"]').hidden = !FROM_SITE;
     coverStep('main');
     el.hidden = false;
@@ -5574,6 +5584,19 @@
       openDialog, closeDialog, toast, coverStep, esc,
     });
   } catch (_) { coverUi = null; }
+
+  // 封面和「我的」预览（?gzcover=b）
+  try {
+    mePv = GZCOVER && window.GongzhuMePv ? window.GongzhuMePv.install({
+      cover: $('gzCover'), profile: soloProfile, face: (id) => (window.GongzhuAvatars ? GongzhuAvatars.svg(id) : ''),
+      editProfile: showSoloProfile, stats: () => (statsOk() ? window.GongzhuStats : null), esc,
+      settings, saveSettings: () => writeJSON(SETTINGS_KEY, settings), HAND_SCALE,
+      cardHtml: (c) => buildCard(c).outerHTML,
+      handChanged: () => { if (match && match.round) { solveSize(); renderHand(); } },
+      sheet: (html, bind) => (coverUi && coverUi.sheet ? coverUi.sheet(html, bind) : false),
+      tutorial: () => { const b = $('gzCover').querySelector('[data-cover="tutorial"]'); if (b) b.click(); },
+    }) : null;
+  } catch (_) { mePv = null; }
 
   buildSeats();
   solveSize();
