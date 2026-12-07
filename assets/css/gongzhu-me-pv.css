@@ -394,14 +394,30 @@
 .gzb-track { left: 0; right: 0; border-radius: 6px; background: rgba(29, 27, 24, 0.06); }
 .gzb-zero { width: 2px; margin-left: -1px; top: -3px !important; bottom: -3px !important; background: var(--gz-ink); border-radius: 1px; z-index: 2; }
 .gzb-line { width: 0; border-left: 1.5px dashed rgba(180, 57, 44, 0.55); top: -3px !important; bottom: -3px !important; }
-/* 一根条：实心 = 上一局为止，斜纹 = 这一局加上的（同一个颜色） */
-.gzb-fill { --c: var(--gz-good); --c2: #8fb59b; z-index: 1;
-  background: linear-gradient(to right, var(--c) 0 var(--sp), transparent var(--sp)), repeating-linear-gradient(135deg, var(--c) 0 3px, var(--c2) 3px 6px);
-  border-radius: 0 6px 6px 0; }
-.gzb-fill.is-neg { --c: var(--gz-seal); --c2: #e3998f; background: linear-gradient(to left, var(--c) 0 var(--sp), transparent var(--sp)), repeating-linear-gradient(135deg, var(--c) 0 3px, var(--c2) 3px 6px); border-radius: 6px 0 0 6px; }
-.gzb-ghost { box-sizing: border-box; border: 1.5px dashed var(--gz-good); border-left: 0; border-radius: 0 6px 6px 0; opacity: .7; }
-.gzb-ghost.is-neg { border-color: var(--gz-seal); border-left: 1.5px dashed var(--gz-seal); border-right: 0; border-radius: 6px 0 0 6px; }
+/* 一根条：实心 = 两局都有的那截（正绿负红）；斜纹 = 这一局变了的那截（加分绿纹、减分红纹；已不在累计里的那截淡一点） */
+.gzb-keep { z-index: 1; background: var(--gz-good); }
+.gzb-keep.is-neg { background: var(--gz-seal); }
+.gzb-chg { z-index: 1; }
+.gzb-chg.is-up { background: repeating-linear-gradient(135deg, var(--gz-good) 0 3px, #a8cbb2 3px 6px); }
+.gzb-chg.is-dn { background: repeating-linear-gradient(135deg, var(--gz-seal) 0 3px, #eab0a8 3px 6px); }
+.gzb-chg.is-out { opacity: .45; }
+.gzb-side { z-index: 1; overflow: hidden; min-width: 6px; }
+.gzb-side.at-r { border-radius: 0 6px 6px 0; }
+.gzb-side.at-l { border-radius: 6px 0 0 6px; }
+.gzb-side > i { position: absolute; top: 0; bottom: 0; display: block; }
 .gzb-tot { position: absolute; right: -62px; top: 50%; transform: translateY(-50%); width: 56px; text-align: right; font-size: 15px; }
 .gzc-center .gzc-tier { display: none; }
 .gzc-center .gzc-bot { cursor: default; }
 .gzc-center .gzc-bot:active .gzc-av { transform: none; }
+.gzb-keep, .gzb-chg { min-width: 2px; }
+.gzb .gz-res-caps:empty::before { content: none; }
+.gzb-pig { display: inline-block; width: 24px; margin-left: 5px; line-height: 0; flex: none; }
+.gzb-pig svg { width: 100%; height: auto; display: block; }
+/* 积分场终点：局数四格 + 「±1000 提前结束」开关 */
+.gzc-ecend { display: flex; flex-direction: column; gap: 8px; }
+.gzc-early { align-self: center; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid rgba(29, 27, 24, 0.25); border-radius: 999px; background: transparent; font: inherit; font-size: 13px; color: var(--gz-ink-2, #5d574e); cursor: pointer; }
+.gzc-early i { width: 26px; height: 15px; border-radius: 8px; background: rgba(29, 27, 24, 0.18); position: relative; transition: background .2s; }
+.gzc-early i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.gzc-early[aria-pressed="true"] { color: var(--gz-ink); border-color: var(--gz-ink); }
+.gzc-early[aria-pressed="true"] i { background: var(--gz-seal); }
+.gzc-early[aria-pressed="true"] i::after { transform: translateX(11px); }

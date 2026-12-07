@@ -11,25 +11,31 @@
   'use strict';
 
   const KEY = 'gz.mepv.v1';
-  /* ?gzecon=b（2026-12-07，预览）：积分场外壳，数字照「拱猪积分经济方案（初稿）」——入门 / 普通 / 高手三场 = 三档机器人；
-   * 门槛（余额）、每局入场（台费）、每 100 分换多少、一局封顶、盘终名次奖；一盘固定 8 局。全是假账（本机 gz.mepv.v1），新号 10,000 */
+  /* ?gzecon=b（2026-12-07，预览）：积分场外壳，数字照「拱猪积分经济方案」已定稿（2026-12-07 用户全部采纳）：
+   * 积分叫「松露」；入门 / 普通 / 高手三场 = 三档机器人；局数 1 / 3 / 6 / 9 自选（默认 6），可选「有人到 ±1000 提前结束」；
+   * 开盘交入场（每 3 局一份，1 局也收一份）；每局按（我 − 四家平均）每 100 分换多少、封顶；盘终名次奖按局数放大（提前结束按实际局数）；
+   * 金额一律整百；新号 10,000，余额不到 1 万时输的减半。全是假账（本机 gz.mepv.v1） */
   const ECON = new URLSearchParams(location.search).get('gzecon') === 'b';
   const ROOMS = {
-    easy: { min: 0, fee: 0, rate: 15, cap: 200, prize: [150, 50, 0, -50] },
-    normal: { min: 3000, fee: 20, rate: 60, cap: 800, prize: [500, 150, -150, -500] },
-    hard: { min: 15000, fee: 50, rate: 150, cap: 2000, prize: [1200, 400, -400, -1200] },
+    easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
+    normal: { min: 3000, fee3: 100, rate: 100, cap: 1000, end1: [100, 30, -30, -100] },
+    hard: { min: 15000, fee3: 200, rate: 300, cap: 3000, end1: [300, 100, -100, -300] },
   };
   const ROOM_NAME = { easy: '入门', normal: '普通', hard: '高手' };
-  // 一局：（我 − 四家平均）× 每百分 / 100，封顶，再扣入场，取整到十（例：普通场我 −100、平均 −40 → 60 × −60 / 100 − 20 = −56 → −60）
+  const ROUND_OPTS = [1, 3, 6, 9];
+  const H = (x) => Math.round(x / 100) * 100 || 0;
+  const R_ = (t) => ROOMS[t] || ROOMS.normal;
+  const fee = (t, n) => R_(t).fee3 * Math.ceil(n / 3);   // 普通场 1/3/6/9 局 → 100/100/200/300
+  // 一局：（我 − 四家平均）× 每百分 / 100，取整到百、封顶（例：普通场我 −100、平均 −40 → −60 → −100；差不到 50 分记 0）
   function roundPay(tier, sc) {
-    const T = ROOMS[tier] || ROOMS.normal;
-    const avg = (sc[0] + sc[1] + sc[2] + sc[3]) / 4;
-    const v = Math.max(-T.cap, Math.min(T.cap, T.rate * (sc[0] - avg) / 100));
-    return Math.round((v - T.fee) / 10) * 10 || 0;
+    const T = R_(tier), avg = (sc[0] + sc[1] + sc[2] + sc[3]) / 4;
+    return Math.max(-T.cap, Math.min(T.cap, H(T.rate * (sc[0] - avg) / 100)));
   }
+  // 盘终名次奖：每局的底数 × 局数取整到百（普通场 6 局 +600/+200/−200/−600）；入门场只有第一名，每 3 局 100
+  const prize = (t, n, rank) => (t === 'easy' ? (rank === 1 ? 100 * Math.ceil(n / 3) : 0) : H(R_(t).end1[rank - 1] * n));
   const ADS = false;   // 看视频翻倍的入口（2026-12-07 用户：先不放广告入口，以后再说）——打开就回来签到 ×2
-  const SIGN = [10, 10, 20, 20, 30, 30, 80];   // 七天签到的示意数值，等积分规则定
-  const TASKS = [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];   // 示意
+  const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
+  const TASKS = ECON ? [['firstwin', '今日首胜', 500], ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300]] : [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];
   const DAY = 86400000;
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY);
   function read() {
@@ -50,6 +56,7 @@
   const COIN = '<svg viewBox="0 0 32 32" class="gzme-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/>' +
     '<circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/>' +
     '<ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>';
+  // 积分场的积分叫「松露」（2026-12-07 用户定），图标仍用这枚硬币（用户：松露画得丑，硬币好看）
   const PEN = '<svg viewBox="0 0 24 24" class="gzme-pen" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" class="gzme-play" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
@@ -608,7 +615,9 @@
         if (e.target.closest('[data-easy]')) { m.remove(); if (toEasy) toEasy(); }
       });
     }
-    const econ = ECON ? { ROOMS, ROOM_NAME, roundPay, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, ROUNDS: 8, coin: COIN, lockIc: ICONS.lock } : null;
+    // 余额不到 1 万时输的减半（取整到百）——按扣之前的余额算
+    const half = (n) => (n < 0 && read().coins < 10000 ? -H(-n / 2) : n);
+    const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
     return { open, refresh, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, econ };
   }
 

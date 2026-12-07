@@ -34,6 +34,7 @@
     no_player_there: '那个座位上已经没人了',
     match_not_over: '这一盘还没打完',
     no_game: '这一盘已经结束了',
+    need_two_humans: '至少要 2 个人才能开，叫个朋友来',
   };
   function message(err) {
     if (!err) return '网络出了点问题，再试一次';
