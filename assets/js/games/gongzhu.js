@@ -2337,43 +2337,60 @@
   /* ?gzres=b 每局结算的条形版：刻度 = 这桌最大的 |累计|（至少 300）再留一成余量；以 0 为中线；刻度够得着 −1000 时画一道虚线（到这儿就是猪，只在「到 −1000 结束」时画） */
   function resBars(order, last, losers, meRow) {
     const t = match.totals, prev = t.map((x, s) => x - last.scores[s]);
-    const S = Math.max(300, ...t.map(Math.abs), ...prev.map(Math.abs)) * 1.12;   // 刻度跟着这桌最大的数走，条才看得出长短
+    const S = barScale(t, prev);
     const pct = (v) => 50 + (v / S) * 50;
     const lose = match.rules.end === 'lose1000' || match.rules.end === 'pm1000';
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
-    /* 一根条两段（2026-12-07 用户：累计和这一局别拆成两根）：条 = 0 → 现在的累计，颜色看正负；
-     * 这一局让条变长的那一截画成同色斜纹（接在实心后面）；让条变短 / 翻到另一边的，原来那截留一个虚线空框 */
-    return '<div class="gzb">' + order.map((s) => {
+    /* 一根条（2026-12-07 用户：累计和这一局别拆成两根；变短也别用虚线框）：
+     * 实心 = 上一局和这一局都有的那截（颜色看现在的正负：正绿负红）；
+     * 斜纹 = 这一局变了的那截，颜色看这一局是加分（绿斜纹）还是减分（红斜纹）——
+     *   +60 → +100：实心绿 0~60 + 绿斜纹 60~100；+100 → +60：实心绿 0~60 + 红斜纹 60~100（淡一点：已经不算在累计里）；
+     *   −100 → −60：实心红 0~−60 + 绿斜纹 −60~−100（淡）；翻边：没有实心，两边都是这一局的斜纹 */
+    const ax = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return '<div class="gzb"><div class="gzb-axis"><span>' + ax(-S) + '</span><span>0</span><span>' + ax(S) + '</span></div>' + order.map((s) => {
       const a = prev[s], b = t[s], d = last.scores[s];
-      const grew = b !== 0 && (a === 0 || (a > 0) === (b > 0)) && Math.abs(b) > Math.abs(a);
-      const split = grew ? Math.abs(a) / Math.abs(b) : 1;
-      const l = Math.min(pct(0), pct(b)), w = Math.abs(pct(b) - pct(0));
-      const fill = w > 0.01 ? '<i class="gzb-fill ' + (b > 0 ? 'is-pos' : 'is-neg') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%;--sp:' + (split * 100).toFixed(1) + '%"></i>' : '';
-      let ghost = '';
-      if (!grew && d !== 0 && a !== 0) {
-        const from = (a > 0) === (b > 0) ? b : 0;   // 变短：b → a 那一截；翻边：0 → a 整截
-        const gl = Math.min(pct(from), pct(a)), gw = Math.abs(pct(a) - pct(from));
-        if (gw > 0.01) ghost = '<i class="gzb-ghost ' + (a > 0 ? 'is-pos' : 'is-neg') + '" style="left:' + gl.toFixed(2) + '%;width:' + gw.toFixed(2) + '%"></i>';
-      }
+      const dir = d > 0 ? 'is-up' : 'is-dn';
+      const parts = [];   // [from, to, 类, 是否最外]
+      const same = a !== 0 && b !== 0 && (a > 0) === (b > 0);
+      if (same) {
+        const k = Math.abs(a) < Math.abs(b) ? a : b, far = Math.abs(a) < Math.abs(b) ? b : a;
+        parts.push([0, k, 'gzb-keep ' + (b > 0 ? 'is-pos' : 'is-neg'), k === far]);
+        if (d !== 0) parts.push([k, far, 'gzb-chg ' + dir + (far === a ? ' is-out' : ''), true]);
+      } else if (d !== 0) {
+        if (a !== 0) parts.push([0, a, 'gzb-chg ' + dir + ' is-out', true]);
+        if (b !== 0) parts.push([0, b, 'gzb-chg ' + dir, true]);
+      } else if (b !== 0) parts.push([0, b, 'gzb-keep ' + (b > 0 ? 'is-pos' : 'is-neg'), true]);
+      const seg = parts.map(([f, to, c, end]) => {
+        const l = Math.min(pct(f), pct(to)), w = Math.abs(pct(to) - pct(f));
+        return w > 0.01 ? '<i class="' + c + (end ? ' is-end' : '') + (Math.min(f, to) < 0 ? ' at-l' : ' at-r') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>' : '';
+      }).join('');
       return '<div class="gzb-row' + (meRow(s) ? ' is-me' : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
         '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<span class="gz-pig-badge">猪</span>' : '') + '</span>' +
         '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
         '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') +
-        ghost + fill + '<i class="gzb-zero" style="left:' + pct(0).toFixed(2) + '%"></i>' +
+        seg + '<i class="gzb-zero" style="left:' + pct(0).toFixed(2) + '%"></i>' +
         '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
     }).join('') + '</div>';
   }
-  // 条从上一局的位置长到现在（斜纹那截露出来）；变短的空框淡入
+  // 这一局的斜纹从靠 0 的一头长出来（离开累计的那截：从外头往里缩回去似的淡入）
+  /* 刻度分档（2026-12-07 用户：开局都在两三百以内、后来五六百、上千、几千都要看得清）：
+   * 两边对称 ±S，S 取 300 / 600 / 1,000 / 2,000 / 4,000 / 8,000 里第一个装得下的；
+   * 装的是「这一盘到现在出现过的最大 |累计|」——只放大不缩小，一局一局翻下去条的长短可以直接比，不会忽大忽小。
+   * 顶上一行小字写 −S · 0 · +S；数字特别悬殊时小的那家条很短，但至少留 3px 看得出方向，旁边总有数字 */
+  const BAR_STEPS = [300, 600, 1000, 2000, 4000, 8000, 16000];
+  function barScale(t, prev) {
+    let m = Math.max(...t.map(Math.abs), ...prev.map(Math.abs));
+    const run = [0, 0, 0, 0];
+    roundHistory().forEach((h) => { if (!h.scores) return; for (let s = 0; s < 4; s++) { run[s] += h.scores[s]; m = Math.max(m, Math.abs(run[s])); } });
+    return BAR_STEPS.find((x) => x >= m * 1.04) || Math.ceil(m * 1.04 / 1000) * 1000;
+  }
   function growBars(d) {
     if (reduceMotion()) return;
-    d.querySelectorAll('.gzb-fill').forEach((x, i) => {
-      const sp = parseFloat(x.style.getPropertyValue('--sp')) || 100;
-      if (sp >= 99.9) return;
-      const hide = (100 - sp).toFixed(1) + '%';
-      const from = x.classList.contains('is-pos') ? 'inset(0 ' + hide + ' 0 0)' : 'inset(0 0 0 ' + hide + ')';
-      x.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: 280 + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
+    d.querySelectorAll('.gzb-chg').forEach((x, i) => {
+      const left = x.classList.contains('at-l');   // 在 0 的左边：从右往左长
+      if (x.classList.contains('is-out')) { x.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], { duration: 700, delay: 280 + i * 90, fill: 'backwards' }); return; }
+      x.animate([{ clipPath: left ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: 280 + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     });
-    d.querySelectorAll('.gzb-ghost').forEach((x, i) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 280 + i * 90, fill: 'backwards' }));
   }
   function showFinal() {
     const { t, losers, me, order, rank, tally } = finalData();
@@ -5622,6 +5639,11 @@
     me: ['我当猪', [-1010, 240, 95, -310], [[0, 4], [3, 2], [1, 1]]],
     tie: ['两家并列当猪', [140, -1020, 140, -1020], [[1, 3], [3, 3], [2, 1]]],
     stop: ['叫停不评猪', [-380, 210, 455, -90], [[0, 2], [3, 1], [1, 1]]],
+    // 结算条刻度演示（?fxdemo=final&gzend=0&gzres=b&case=…）：小 / 中 / 大 / 极端
+    s300: ['刻度·两三百', [120, -80, 210, -250], [[1, 1]]],
+    s600: ['刻度·五六百', [540, -380, 180, -100], [[1, 1], [3, 1]]],
+    s2k: ['刻度·上千', [1350, -820, 300, -560], [[1, 2], [3, 1]]],
+    s4k: ['刻度·几千', [3400, -160, 900, -2300], [[1, 2], [3, 2]]],
   };
   const FIN_VERS = { '': '现状', 'final-b1': '乙一 红榜', 'final-b2': '乙二 经折', 'final-b3': '乙三 宣纸卷', 'final-b3a': '卷·素绢灰青', 'final-b3a1': '素绢·章在分数左', 'final-b3a2': '素绢·头像换成猪', 'final-b3b': '卷·檀木赭石', 'final-b3c': '卷·水墨', 'final-b3d': '卷·青绿', 'final-b': '乙 旧卷轴', 'final-c': '丙 原表加奖章', 'final-a': '甲 领奖台' };
   function startFinalDemo() {

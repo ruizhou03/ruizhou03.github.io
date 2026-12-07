@@ -394,14 +394,19 @@
 .gzb-track { left: 0; right: 0; border-radius: 6px; background: rgba(29, 27, 24, 0.06); }
 .gzb-zero { width: 2px; margin-left: -1px; top: -3px !important; bottom: -3px !important; background: var(--gz-ink); border-radius: 1px; z-index: 2; }
 .gzb-line { width: 0; border-left: 1.5px dashed rgba(180, 57, 44, 0.55); top: -3px !important; bottom: -3px !important; }
-/* 一根条：实心 = 上一局为止，斜纹 = 这一局加上的（同一个颜色） */
-.gzb-fill { --c: var(--gz-good); --c2: #8fb59b; z-index: 1;
-  background: linear-gradient(to right, var(--c) 0 var(--sp), transparent var(--sp)), repeating-linear-gradient(135deg, var(--c) 0 3px, var(--c2) 3px 6px);
-  border-radius: 0 6px 6px 0; }
-.gzb-fill.is-neg { --c: var(--gz-seal); --c2: #e3998f; background: linear-gradient(to left, var(--c) 0 var(--sp), transparent var(--sp)), repeating-linear-gradient(135deg, var(--c) 0 3px, var(--c2) 3px 6px); border-radius: 6px 0 0 6px; }
-.gzb-ghost { box-sizing: border-box; border: 1.5px dashed var(--gz-good); border-left: 0; border-radius: 0 6px 6px 0; opacity: .7; }
-.gzb-ghost.is-neg { border-color: var(--gz-seal); border-left: 1.5px dashed var(--gz-seal); border-right: 0; border-radius: 6px 0 0 6px; }
+/* 一根条：实心 = 两局都有的那截（正绿负红）；斜纹 = 这一局变了的那截（加分绿纹、减分红纹；已不在累计里的那截淡一点） */
+.gzb-keep { z-index: 1; background: var(--gz-good); }
+.gzb-keep.is-neg { background: var(--gz-seal); }
+.gzb-chg { z-index: 1; }
+.gzb-chg.is-up { background: repeating-linear-gradient(135deg, var(--gz-good) 0 3px, #a8cbb2 3px 6px); }
+.gzb-chg.is-dn { background: repeating-linear-gradient(135deg, var(--gz-seal) 0 3px, #eab0a8 3px 6px); }
+.gzb-chg.is-out { opacity: .45; }
+.gzb-keep.is-end.at-r, .gzb-chg.is-end.at-r { border-radius: 0 6px 6px 0; }
+.gzb-keep.is-end.at-l, .gzb-chg.is-end.at-l { border-radius: 6px 0 0 6px; }
 .gzb-tot { position: absolute; right: -62px; top: 50%; transform: translateY(-50%); width: 56px; text-align: right; font-size: 15px; }
 .gzc-center .gzc-tier { display: none; }
 .gzc-center .gzc-bot { cursor: default; }
 .gzc-center .gzc-bot:active .gzc-av { transform: none; }
+.gzb-axis { display: grid; grid-template-columns: 1fr auto 1fr; margin: 0 72px 0 10px; font: 600 11px/1 var(--gz-num-font, inherit); color: var(--gz-ink-mute); opacity: .8; }
+.gzb-axis span:last-child { text-align: right; }
+.gzb-keep, .gzb-chg { min-width: 3px; }
