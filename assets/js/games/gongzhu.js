@@ -1639,7 +1639,8 @@
    *      丙「不明牌」做成主键右上角的小签。 */
   if (GZPLAY.exp) els.app.classList.add('gzx-exp-' + GZPLAY.exp);
   // ?gzui=b（预览，2026-12-05）：弹窗照百变小咪——圆角卡片、药丸形按钮、带投影；牌桌上的键不动。样式见 gongzhu.css「弹窗预览」
-  if (new URLSearchParams(location.search).get('gzui') === 'b') document.documentElement.classList.add('gzx-ui-b');
+  const UI_B = new URLSearchParams(location.search).get('gzui') === 'b';
+  if (UI_B) document.documentElement.classList.add('gzx-ui-b');
   if (GZPLAY.fly) els.app.classList.add('gzx-fly-' + GZPLAY.fly);
 
   function playFrom(seat, card) {
@@ -5158,7 +5159,45 @@
   const PAUSE_IC = '<div class="gz-pause-ic" role="img" aria-label="暂停"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><rect x="34" y="28" width="11" height="44" rx="3.5"/><rect x="55" y="28" width="11" height="44" rx="3.5"/></svg></div>';
   const PLAY_IC = '<svg class="gz-btn-ic is-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
   const HOME_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>';
+  /* ?gzui=b 的暂停页（2026-12-07 用户：少写字、照百变小咪画一只会动的）：猪趴着打盹，头顶一串 Z 往上飘、肚子一起一伏；
+   * 点它一下醒过来瞪你一眼（就是牌面上那只坏猪），过一会儿又睡回去。不写「暂停」两个字，两颗键各带图标。 */
+  function napPig() {
+    const head = (awake) => '<path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" fill="#7a1e1a"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="#7a1e1a"/>' +
+      '<path d="M22 44 28 12 52 32Z" fill="#e0889a"/><path d="M118 44 112 12 88 32Z" fill="#e0889a"/>' +
+      '<ellipse cx="70" cy="70" rx="53" ry="47" fill="#f2a9b5"/><ellipse cx="40" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".6"/><ellipse cx="100" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".6"/>' +
+      (awake
+        ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.6" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.6" fill="#b4392c"/>' +
+          '<path d="M38 47 61 57M102 47 79 57" stroke="#3a2420" stroke-width="6.5" stroke-linecap="round"/>'
+        : '<path d="M43 61q9 7 18 0M79 61q9 7 18 0" stroke="#3a2420" stroke-width="4.5" fill="none" stroke-linecap="round"/>') +
+      '<path d="M70 27c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 47h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="#1f1c18"/>' +
+      '<ellipse cx="70" cy="84" rx="21" ry="14" fill="#ea8f9f"/><ellipse cx="62" cy="84" rx="3.6" ry="5.4" fill="#a94a5e"/><ellipse cx="78" cy="84" rx="3.6" ry="5.4" fill="#a94a5e"/>' +
+      (awake
+        ? '<path d="M50 103q22 10 42-6" stroke="#3a2420" stroke-width="4" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" stroke="#3a2420" stroke-width="1.5" stroke-linejoin="round"/>'
+        : '<path d="M63 104q7 4 14 0" stroke="#3a2420" stroke-width="3.5" fill="none" stroke-linecap="round"/>');
+    const z = '<path d="M0 0h9L0 11h9" fill="none" stroke="#3d5878" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    return '<svg viewBox="0 0 200 170" aria-hidden="true">' +
+      '<ellipse cx="100" cy="156" rx="74" ry="8" fill="#1d1b18" opacity=".1"/>' +
+      '<path d="M158 120q22-4 16-20q-4-10-12-4q-6 6 2 10" fill="none" stroke="#e0889a" stroke-width="5" stroke-linecap="round"/>' +   // 卷尾巴
+      '<g class="gz-nap-body"><ellipse cx="112" cy="124" rx="58" ry="34" fill="#f2a9b5"/><ellipse cx="124" cy="112" rx="30" ry="12" fill="#f7bcc6" opacity=".7"/></g>' +
+      '<ellipse cx="66" cy="152" rx="15" ry="7" fill="#e0889a"/><ellipse cx="140" cy="153" rx="15" ry="7" fill="#e0889a"/>' +
+      '<g class="gz-nap-head" transform="translate(14 46) scale(.82)"><g class="gz-nap-shut">' + head(false) + '</g><g class="gz-nap-open">' + head(true) + '</g></g>' +
+      '<g class="gz-nap-z" transform="translate(132 50)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g></svg>';
+  }
   function showPause() {
+    if (UI_B) {
+      openDialog('<button type="button" class="gz-pause-pig" aria-label="暂停中，点一下逗逗猪">' + napPig() + '</button>' +
+        '<div class="gz-actions"><button type="button" class="gz-btn" data-act="cover">' + HOME_IC + '主页面</button>' +
+        '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + PLAY_IC + '继续</button></div>',
+      (d) => {
+        d.classList.add('is-pause', 'is-pause-pig');
+        d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); playSolo(match); });
+        d.querySelector('[data-act="cover"]').addEventListener('click', () => showCover());
+        const pig = d.querySelector('.gz-pause-pig');
+        let back = 0;
+        pig.addEventListener('click', () => { pig.classList.add('is-awake'); snd('pig'); clearTimeout(back); back = setTimeout(() => pig.classList.remove('is-awake'), 1600); });
+      });
+      return;
+    }
     const html = MENU_PV.pause === 'pause-a'
       ? PAUSE_IC + '<div class="gz-actions"><button type="button" class="gz-btn" data-act="cover">' + HOME_IC + '主页面</button>' +
         '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + PLAY_IC + '继续</button></div>'
