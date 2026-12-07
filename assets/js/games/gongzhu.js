@@ -92,6 +92,8 @@
    * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
   const GZCOVER = new URLSearchParams(location.search).get('gzcover') === '0' ? '' : 'b';
   // ?gzend=b（2026-12-07 UI 升级第二步，预览）：一盘打完 = 照百变小咪的领奖台（2-1-3 台子 + 每人积分奖罚 + 我的积分数上去、金币飞进余额 + 看视频翻倍位）；画法见 showFinal 的 GZEND 分支
+  // ?gzres=b（2026-12-07 用户提的，预览）：每局结算每家一行 = 头像名字 · 吃牌 · 本局；下面一根以 0 为中线的条画累计分，这一局的增减另画一段（会长出来）
+  const GZRES = new URLSearchParams(location.search).get('gzres') === 'b';
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
@@ -219,6 +221,17 @@
   function newMatch() {
     // 规则在开盘时定下，中途改设置从下一盘起生效
     match = { rules: R.normalizeRules(settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
+    // ?gzecon=b 积分场：这一盘记下场次；余额不够这一场的门槛 → 换到够得着的最高一场（再来一盘时可能发生）
+    const ec = mePv && mePv.econ;
+    if (ec) {
+      if (ec.locked(settings.tier)) {
+        const ok = TIER_ORDER.slice().reverse().find((k) => !ec.locked(k)) || TIER_ORDER[0];
+        settings.tier = ok; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings);
+        match.bots = drawBots();
+        if (!coverOn) after(() => toast('积分不够，换到' + ec.ROOM_NAME[ok] + '场'), 400);
+      }
+      match.econ = { tier: settings.tier, pays: [] };
+    }
     applySoloIdentity();
   }
 
@@ -827,7 +840,7 @@
     for (let s = 0; s < 4; s++) renderSeat(s);
     if (rimPv) rimPv.sync();
     if (match.online && match.lobby) return;
-    els.roundNo.textContent = match.tutorial ? (match.adv ? '进阶教程' : '新手教程') : '第 ' + match.roundNo + (match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
+    els.roundNo.textContent = match.tutorial ? (match.adv ? '进阶教程' : '新手教程') : '第 ' + match.roundNo + (match.econ && mePv && mePv.econ ? ' / ' + mePv.econ.ROUNDS : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
   }
 
   /* 这一轮打什么花色：首家出牌后，桌子正中淡淡浮出一个大花色（压在牌下面），一轮结束放特效 / 收牌前就淡掉，
@@ -1959,6 +1972,15 @@
     match.history = (match.history || []).concat([match.last]);   // 每局得分：这一盘每一局的分和各家吃了什么
     match.round = null;
     match.over = R.isMatchOver(match.totals, match.rules, match.roundNo);
+    // 积分场：一盘固定 8 局；每局打完当场入账（扣入场 + 按分差换积分），结算页上再演一遍金币飞进余额
+    if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
+      match.over = match.roundNo >= mePv.econ.ROUNDS;
+      const p = mePv.econ.roundPay(match.econ.tier, scores);
+      match.econ.bal0 = mePv.coins();
+      match.econ.pays[match.roundNo - 1] = p;
+      match.econ.anim = match.roundNo;
+      mePv.pay(p, mePv.econ.ROOM_NAME[match.econ.tier] + '场第 ' + match.roundNo + ' 局');
+    }
     save();
     statsNote();
     settleOnTable(() => { if (match.over) matchEndSound(); else roundEndSound(scores[0]); showSettlement(); });
@@ -2087,15 +2109,17 @@
       '<span class="gz-res-n gz-num ' + cls(last.scores[s]) + '">' + signed(last.scores[s]) + '</span>' +
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
     const title = match.tutorial ? (match.adv ? '进阶教程完成' : '恭喜，学会了基本玩法') : match.over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
+    const table = GZRES ? resBars(order, last, losers, meRow) :
+      '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
     openDialog(
-      '<h2>' + title + '</h2>' +
-      '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>' +
+      '<h2>' + title + '</h2>' + econStrip(last) + table +
       (match.tutorial && match.adv ? '<p class="gz-tut-tip">' + inlineCards(T.advanced.TIP) + '</p>' : '') +
       '<div class="gz-actions">' + settleActions() + '</div>',
       (d) => {
         // 默认一行：名字 · 吃牌 · 本局 · 累计。谁的牌在这一行里挤得看不清，谁就换成「名字和分数一行、吃牌放下一行」，
         // 下一行还放不下就把红桃扇再挪到第三行；放得下的人照旧一行，不硬撑开
-        d.querySelectorAll('.gz-res-row[data-seat]').forEach((row) => {
+        if (GZRES) growBars(d);
+        d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => {
           const box = row.querySelector('.gz-res-caps');
           row.dataset.dbl = dblTone(last.captured[+row.dataset.seat], last.ctx);
           const draw = () => {
@@ -2107,6 +2131,7 @@
           if (fanSqueezed(box)) { row.classList.add('is-stack'); draw(); }
         });
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
+        econRoundAnim(d, last);
         bindSettle(d);
         if (GZTUT_PV && (!match.tutorial || (tut && tut.short)) && !match.online && !match.demo && !AUTO && !guideSeen('settle')) {
           after(() => { if (!els.mask.hidden && d.querySelector('.gz-res')) guideShow({ key: 'settle', text: '每一行是一家：吃到的分牌、这一局的分、累计的分。', at: 'settle' }); }, 350);
@@ -2244,7 +2269,8 @@
   const signedPay = (n) => (n < 0 ? '−' : '+') + fmtN(n);
   function endPays(order, rank, losers) {
     const out = [0, 0, 0, 0];
-    order.forEach((s) => { out[s] = losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1]; });
+    const P = match.econ && mePv && mePv.econ ? mePv.econ.ROOMS[match.econ.tier].prize : null;   // 积分场：照场次的名次奖（第 4 名 = 当猪）
+    order.forEach((s) => { out[s] = P ? (losers.includes(s) ? P[3] : P[rank(s) - 1]) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1]; });
     return out;
   }
   // 我那格从 0 数上去，几枚金币飞进右上角的余额；放完冒出「看视频翻倍 / 少扣一半」（广告位，示意：点了直接按看完算）
@@ -2285,6 +2311,69 @@
       if (tagEl) setTimeout(() => { tagEl.querySelector('i').textContent = signedPay(my > 0 ? my * 2 : my + n); tagEl.classList.add('is-pop'); }, 500);
       setTimeout(() => { ad.hidden = true; }, 700);
     });
+  }
+  /* 积分场每局结算：标题下一行——左边「本局」这一局的积分（从 0 数上去），右边余额；第一次打开时金币从左飞到右 */
+  function econStrip(last) {
+    const e = match.econ, p = e && e.pays ? e.pays[last.roundNo - 1] : null;
+    if (p == null || !mePv) return '';
+    const first = e.anim === last.roundNo;
+    return '<div class="gze-strip"><span class="gzp-pay is-me' + (p > 0 ? ' is-up' : p < 0 ? ' is-down' : '') + '" data-rpay>' + mePv.COIN + '<i>' + (first ? '+0' : signedPay(p)) + '</i></span>' +
+      '<span class="gzp-bal gze-bal">' + mePv.COIN + '<b data-coins>' + fmtN(first ? e.bal0 : mePv.coins()) + '</b></span></div>';
+  }
+  function econRoundAnim(d, last) {
+    const e = match.econ, tag = d.querySelector('[data-rpay]');
+    if (!e || !tag || e.anim !== last.roundNo) return;
+    e.anim = 0;
+    const p = e.pays[last.roundNo - 1], bal = d.querySelector('.gze-bal'), i = tag.querySelector('i');
+    setTimeout(() => {
+      if (!tag.isConnected) return;
+      const t0 = performance.now(), dur = 600;
+      const tick = (t) => { const k = Math.min(1, (t - t0) / dur); i.textContent = signedPay(p * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      if (p) mePv.fly(tag, bal, e.bal0, e.bal0 + p, p < 0);
+      else bal.querySelector('b').textContent = fmtN(e.bal0);
+    }, 350);
+  }
+  /* ?gzres=b 每局结算的条形版：刻度 = 这桌最大的 |累计|（至少 300）再留一成余量；以 0 为中线；刻度够得着 −1000 时画一道虚线（到这儿就是猪，只在「到 −1000 结束」时画） */
+  function resBars(order, last, losers, meRow) {
+    const t = match.totals, prev = t.map((x, s) => x - last.scores[s]);
+    const S = Math.max(300, ...t.map(Math.abs), ...prev.map(Math.abs)) * 1.12;   // 刻度跟着这桌最大的数走，条才看得出长短
+    const pct = (v) => 50 + (v / S) * 50;
+    const lose = match.rules.end === 'lose1000' || match.rules.end === 'pm1000';
+    const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
+    /* 一根条两段（2026-12-07 用户：累计和这一局别拆成两根）：条 = 0 → 现在的累计，颜色看正负；
+     * 这一局让条变长的那一截画成同色斜纹（接在实心后面）；让条变短 / 翻到另一边的，原来那截留一个虚线空框 */
+    return '<div class="gzb">' + order.map((s) => {
+      const a = prev[s], b = t[s], d = last.scores[s];
+      const grew = b !== 0 && (a === 0 || (a > 0) === (b > 0)) && Math.abs(b) > Math.abs(a);
+      const split = grew ? Math.abs(a) / Math.abs(b) : 1;
+      const l = Math.min(pct(0), pct(b)), w = Math.abs(pct(b) - pct(0));
+      const fill = w > 0.01 ? '<i class="gzb-fill ' + (b > 0 ? 'is-pos' : 'is-neg') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%;--sp:' + (split * 100).toFixed(1) + '%"></i>' : '';
+      let ghost = '';
+      if (!grew && d !== 0 && a !== 0) {
+        const from = (a > 0) === (b > 0) ? b : 0;   // 变短：b → a 那一截；翻边：0 → a 整截
+        const gl = Math.min(pct(from), pct(a)), gw = Math.abs(pct(a) - pct(from));
+        if (gw > 0.01) ghost = '<i class="gzb-ghost ' + (a > 0 ? 'is-pos' : 'is-neg') + '" style="left:' + gl.toFixed(2) + '%;width:' + gw.toFixed(2) + '%"></i>';
+      }
+      return '<div class="gzb-row' + (meRow(s) ? ' is-me' : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
+        '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<span class="gz-pig-badge">猪</span>' : '') + '</span>' +
+        '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
+        '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') +
+        ghost + fill + '<i class="gzb-zero" style="left:' + pct(0).toFixed(2) + '%"></i>' +
+        '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
+    }).join('') + '</div>';
+  }
+  // 条从上一局的位置长到现在（斜纹那截露出来）；变短的空框淡入
+  function growBars(d) {
+    if (reduceMotion()) return;
+    d.querySelectorAll('.gzb-fill').forEach((x, i) => {
+      const sp = parseFloat(x.style.getPropertyValue('--sp')) || 100;
+      if (sp >= 99.9) return;
+      const hide = (100 - sp).toFixed(1) + '%';
+      const from = x.classList.contains('is-pos') ? 'inset(0 ' + hide + ' 0 0)' : 'inset(0 0 0 ' + hide + ')';
+      x.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: 280 + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
+    });
+    d.querySelectorAll('.gzb-ghost').forEach((x, i) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 280 + i * 90, fill: 'backwards' }));
   }
   function showFinal() {
     const { t, losers, me, order, rank, tally } = finalData();
@@ -5669,6 +5758,7 @@
       createRoom, showJoin, joinByCode,
       liveRoom: () => liveRoom,
       openDialog, closeDialog, toast, coverStep, esc,
+      econ: () => (mePv ? mePv.econ : null),
     });
   } catch (_) { coverUi = null; }
 
