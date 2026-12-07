@@ -16,7 +16,7 @@
     // 开局单居中对称（2026-12-07 用户提、看过预览说好看，默认；?gzsheet=0 回旧版）：左边那列小图标挪到每一组正上方，夹在两道细线中间，选项全宽居中。
     // 同时机器人头像下不再挂难度小签（用户：难度已经在下面选了，多此一举），也就不再点头像单独换档——三家都跟着选的难度
     const CENTER = new URLSearchParams(location.search).get('gzsheet') !== '0';
-    const HOME_B = new URLSearchParams(location.search).get('gzhome') === 'b';   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
+    const HOME_B = new URLSearchParams(location.search).get('gzhome') !== '0';   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
     if (CENTER) { document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); } }
 
     // 版式：插画 + 标题 + 进度条收进左（上）一块，按钮那些收进右（下）一块——竖屏上下、横屏左右

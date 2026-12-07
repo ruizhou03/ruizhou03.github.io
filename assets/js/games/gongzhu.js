@@ -97,7 +97,7 @@
   /* ?gzhome=b（2026-12-07 用户，预览，照百变小咪）：主页「单机」「联机」一行两个、不带任何小字（有没打完的单机 / 还在的房间只亮一个小黄点）；
    * 点「联机」直接建房进房间（上次的房间还在就回那间）；房间中间房号下面一排规则小牌（房主点了改，客人点了只看）；
    * 单机开局单有存档时：左下一颗「继续」，「新开一盘」往右缩 */
-  const HOME_B = new URLSearchParams(location.search).get('gzhome') === 'b';
+  const HOME_B = new URLSearchParams(location.search).get('gzhome') !== '0';   // 2026-12-07 用户同意上线；?gzhome=0 回旧版
   if (HOME_B) document.documentElement.classList.add('gzh-b');
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
