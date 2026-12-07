@@ -407,6 +407,7 @@
 .gzc-center .gzc-tier { display: none; }
 .gzc-center .gzc-bot { cursor: default; }
 .gzc-center .gzc-bot:active .gzc-av { transform: none; }
-.gzb-axis { display: grid; grid-template-columns: 1fr auto 1fr; margin: 0 72px 0 10px; font: 600 11px/1 var(--gz-num-font, inherit); color: var(--gz-ink-mute); opacity: .8; }
-.gzb-axis span:last-child { text-align: right; }
 .gzb-keep, .gzb-chg { min-width: 3px; }
+.gzb .gz-res-caps:empty::before { content: none; }
+.gzb-pig { display: inline-block; width: 24px; margin-left: 5px; line-height: 0; flex: none; }
+.gzb-pig svg { width: 100%; height: auto; display: block; }

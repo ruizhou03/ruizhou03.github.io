@@ -2337,17 +2337,16 @@
   /* ?gzres=b 每局结算的条形版：刻度 = 这桌最大的 |累计|（至少 300）再留一成余量；以 0 为中线；刻度够得着 −1000 时画一道虚线（到这儿就是猪，只在「到 −1000 结束」时画） */
   function resBars(order, last, losers, meRow) {
     const t = match.totals, prev = t.map((x, s) => x - last.scores[s]);
-    const S = barScale(t, prev);
+    const end = match.rules.end, lose = end === 'lose1000' || end === 'pm1000';
+    const S = barScale(t, prev, lose);
     const pct = (v) => 50 + (v / S) * 50;
-    const lose = match.rules.end === 'lose1000' || match.rules.end === 'pm1000';
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     /* 一根条（2026-12-07 用户：累计和这一局别拆成两根；变短也别用虚线框）：
      * 实心 = 上一局和这一局都有的那截（颜色看现在的正负：正绿负红）；
      * 斜纹 = 这一局变了的那截，颜色看这一局是加分（绿斜纹）还是减分（红斜纹）——
      *   +60 → +100：实心绿 0~60 + 绿斜纹 60~100；+100 → +60：实心绿 0~60 + 红斜纹 60~100（淡一点：已经不算在累计里）；
      *   −100 → −60：实心红 0~−60 + 绿斜纹 −60~−100（淡）；翻边：没有实心，两边都是这一局的斜纹 */
-    const ax = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return '<div class="gzb"><div class="gzb-axis"><span>' + ax(-S) + '</span><span>0</span><span>' + ax(S) + '</span></div>' + order.map((s) => {
+    return '<div class="gzb">' + order.map((s) => {
       const a = prev[s], b = t[s], d = last.scores[s];
       const dir = d > 0 ? 'is-up' : 'is-dn';
       const parts = [];   // [from, to, 类, 是否最外]
@@ -2365,23 +2364,25 @@
         return w > 0.01 ? '<i class="' + c + (end ? ' is-end' : '') + (Math.min(f, to) < 0 ? ' at-l' : ' at-r') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>' : '';
       }).join('');
       return '<div class="gzb-row' + (meRow(s) ? ' is-me' : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
-        '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<span class="gz-pig-badge">猪</span>' : '') + '</span>' +
+        '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<i class="gzb-pig" role="img" aria-label="当猪">' + ART.pig + '</i>' : '') + '</span>' +
         '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
-        '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') +
+        '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') + (end === 'pm1000' ? '<i class="gzb-line" style="left:' + pct(1000).toFixed(2) + '%"></i>' : '') +
         seg + '<i class="gzb-zero" style="left:' + pct(0).toFixed(2) + '%"></i>' +
         '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
     }).join('') + '</div>';
   }
   // 这一局的斜纹从靠 0 的一头长出来（离开累计的那截：从外头往里缩回去似的淡入）
-  /* 刻度分档（2026-12-07 用户：开局都在两三百以内、后来五六百、上千、几千都要看得清）：
-   * 两边对称 ±S，S 取 300 / 600 / 1,000 / 2,000 / 4,000 / 8,000 里第一个装得下的；
-   * 装的是「这一盘到现在出现过的最大 |累计|」——只放大不缩小，一局一局翻下去条的长短可以直接比，不会忽大忽小。
-   * 顶上一行小字写 −S · 0 · +S；数字特别悬殊时小的那家条很短，但至少留 3px 看得出方向，旁边总有数字 */
+  /* 刻度（2026-12-07 用户，分两种）：0 永远在正中、两边对称 ±S；条上不标刻度数字，只看长短。
+   * · 开了「到 −1000（或 ±1000）结束」：一开始就是 ±1000，−1000 处一道当猪线（±1000 两边都画）。
+   *   有人越过 1000（最后一局常见，大满贯 +2400 之类）→ S 放大到装得下的整百（多留 5%），线跟着往里挪；仍然左右对称，免得 0 不在中间、各局之间没法比。
+   * · 没开这条规则：不画线，S 从 300 / 600 / 1,000 / 2,000 / 4,000 / 8,000 里挑第一个装得下的。
+   * 两种都按「这一盘到现在出现过的最大 |累计|」算，只放大不缩小；悬殊时小的那家条至少留 3px 看得出方向 */
   const BAR_STEPS = [300, 600, 1000, 2000, 4000, 8000, 16000];
-  function barScale(t, prev) {
+  function barScale(t, prev, lose) {
     let m = Math.max(...t.map(Math.abs), ...prev.map(Math.abs));
     const run = [0, 0, 0, 0];
     roundHistory().forEach((h) => { if (!h.scores) return; for (let s = 0; s < 4; s++) { run[s] += h.scores[s]; m = Math.max(m, Math.abs(run[s])); } });
+    if (lose) return m <= 1000 ? 1000 : Math.ceil(m * 1.05 / 100) * 100;
     return BAR_STEPS.find((x) => x >= m * 1.04) || Math.ceil(m * 1.04 / 1000) * 1000;
   }
   function growBars(d) {
@@ -5652,7 +5653,7 @@
     const [, totals, pigBy] = FIN_CASES[cs];
     const A = window.GongzhuAvatars;
     if (A) { NAMES = ['我', A.BOT_NICKS[0], A.BOT_NICKS[4], A.BOT_NICKS[7]]; AVATARS = ['我'].concat([0, 3, 5].map((i) => 'svg:' + A.ROBOT[i % A.ROBOT.length].id)); buildSeats(); }
-    const rules = R.normalizeRules(cs === 'stop' ? { end: 'none' } : {});
+    const rules = R.normalizeRules((cs === 'stop' || /^s\d/.test(cs)) ? { end: 'none' } : {});
     // 九局的吃牌：猪 / 羊按 pigBy 分给各家（[座位, 吃猪次数]），羊轮着给；最后一局再配一手红桃，结算表有东西看
     const pigSeats = [].concat(...pigBy.map(([seat, n]) => Array(n).fill(seat)));
     const history = [];
@@ -5660,7 +5661,7 @@
       const r = R.createRound(R.deal(R.makeRng(k)), 0, -1, rules);
       r.captured = [[], [], [], []];
       if (k <= pigSeats.length) r.captured[pigSeats[k - 1]].push(R.PIG);
-      r.captured[(k * 3) % 4].push(R.SHEEP);
+      if (!(k === 9 && /^s\d/.test(cs))) r.captured[(k * 3) % 4].push(R.SHEEP);   // 刻度演示：末局下家什么都没吃
       if (k === 9) { r.captured[2].push(13, 15, 20, R.DOUBLER); r.captured[1].push(17, 22, 24); r.captured[0].push(14); }
       history.push({ roundNo: k, captured: r.captured, scores: R.roundScores(r), ctx: R.scoreCtx(r) });
     }
@@ -5670,7 +5671,7 @@
     const go = () => {
       clearTimeout(boot);   // 开场那一下还没到就点了「重播」：别再播第二遍
       token++; closeDialog();
-      match = { demo: true, rules, totals: before.slice(), roundNo: 9, pigTaker: -1, seed: 1, round: null, exposing: [], last, history, over: true, losers: cs === 'stop' ? [] : undefined };
+      match = { demo: true, rules, totals: before.slice(), roundNo: 9, pigTaker: -1, seed: 1, round: null, exposing: [], last, history, over: true, losers: rules.end === 'none' ? [] : undefined };
       busy = true;
       renderAll();
       const my = token;
