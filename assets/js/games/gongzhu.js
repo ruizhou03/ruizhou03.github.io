@@ -88,6 +88,9 @@
     }
     return v;
   })();
+  /* 封面和「我的」预览（2026-12-07 UI 升级第一步，待用户挑）：?gzcover=b —— 封面淡色剪影背景、猪入场 + 眨眼、左上头像和积分胶囊，
+   * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
+  const GZCOVER = new URLSearchParams(location.search).get('gzcover') === 'b' ? 'b' : '';
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
   const FIRST_PV_KEY = 'gz.firstask.pv';    // 首次二选一预览：问过了（预览不动 gz.tut.v1）
   let guideSet = null, guideCur = null;
@@ -271,7 +274,7 @@
     return { nick, avatar };
   }
   function soloMe() {
-    if (!MENU_PV.me || !window.GongzhuAvatars) return { nick: '我', face: '我' };
+    if (!(MENU_PV.me || GZCOVER) || !window.GongzhuAvatars) return { nick: '我', face: '我' };
     const p = soloProfile();
     return { nick: p.nick, face: p.avatar ? 'svg:' + p.avatar : '我' };
   }
@@ -312,6 +315,7 @@
           writeJSON(PROFILE_KEY, { nick: v || A.randomNick(), avatar: pick });
           closeDialog();
           refreshSoloMe();
+          if (mePv) mePv.refresh();
         });
       });
   }
@@ -2733,7 +2737,7 @@
     else if (k === 'profile') { if (match && match.online) showProfile(); else showSoloProfile(); }
     else if (k === 'rules') showRules();
     else if (k === 'advtut') startTutorial(false, 'adv');
-    else if (k === 'stats') { if (statsOk()) window.GongzhuStats.open(); }
+    else if (k === 'stats') { if (mePv) mePv.open(); else if (statsOk()) window.GongzhuStats.open(); }
     else if (k === 'feedback') { if (feedbackOk()) window.GongzhuFeedback.open(); }
     else if (k === 'chat') { if (social && socialOk()) social.openChat($('gzMenuBtn')); }
     else if (k === 'create') createRoom();
@@ -5213,6 +5217,7 @@
    *    点邀请链接 ?room=1234 进来 → 进度条跑完弹「加入房间」（房号已填好），单机存档原样不动
    * 打着单机切到后台（微信回个消息）也算暂停：机器人不偷跑、我的钟不走，回来点「继续」。联机不暂停（别人在等）。 */
   let coverOn = false;
+  let mePv = null;   // 封面和「我的」预览（?gzcover=b，gongzhu-me-pv.js）
   let liveRoom = null;   // 上次在的联机房间（主菜单里「联机」= 回到这个房间）
   let staleRoom = null;   // 点了别的房间的邀请链接时丢下的上一个房间：真进了新房间，就替我在那边点「离开」，别一直占着座位
   function showCover(msg) {
@@ -5574,6 +5579,14 @@
       openDialog, closeDialog, toast, coverStep, esc,
     });
   } catch (_) { coverUi = null; }
+
+  // 封面和「我的」预览（?gzcover=b）
+  try {
+    mePv = GZCOVER && window.GongzhuMePv ? window.GongzhuMePv.install({
+      cover: $('gzCover'), profile: soloProfile, face: (id) => (window.GongzhuAvatars ? GongzhuAvatars.svg(id) : ''),
+      editProfile: showSoloProfile, stats: () => (statsOk() ? window.GongzhuStats : null), esc,
+    }) : null;
+  } catch (_) { mePv = null; }
 
   buildSeats();
   solveSize();
