@@ -93,6 +93,32 @@
   const ART = {};
   PROP_KEYS.forEach((k) => { ART[k] = sticker(DRAW[k]()); });
 
+  /* ?gzemo=b（2026-12-07 预览）：送猪重做——猪拆成会动的几块（四条腿、尾巴、眼睛），落地后小跑过去拱两下、高兴得蹦、掉头跑开；
+   * 挨拱的人头像上冒出一个猪鼻子 + 两只猪耳朵。贴纸白边改用 SVG 滤镜描（腿在动，旧的「整幅再画一遍」描边跟不上）。
+   * 互动面板也换成从头像冒出来的对话气泡（不写「扔给 谁」）。只管拱猪；百变小咪（host.kit）不受影响 */
+  const PIG_B = (() => {
+    const PK = '#f4b2bd', PD = '#e993a3', PE = '#e0889a';
+    const leg = (x, y) => '<rect x="' + x + '" y="' + y + '" width="5.5" height="10" rx="2.75" fill="' + PD + '"/>';
+    return '<svg class="gzp" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><defs><filter id="gzpO" x="-25%" y="-25%" width="150%" height="150%">' +
+      '<feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/><feFlood flood-color="' + CREAM + '"/><feComposite in2="d" operator="in" result="o"/>' +
+      '<feOffset in="d" dy="1.8" result="sd"/><feFlood flood-color="#5a4632" flood-opacity=".22"/><feComposite in2="sd" operator="in" result="s"/>' +
+      '<feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
+      '<g filter="url(#gzpO)" transform="translate(32 32) scale(.86) translate(-32 -32)">' +
+      '<g class="gzp-tail">' + stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', PD, 2.6) + '</g>' +
+      '<g class="gzp-la">' + leg(17.5, 45) + leg(33, 46) + '</g><g class="gzp-lb">' + leg(25, 46) + leg(39.5, 45) + '</g>' +
+      ell(30, 40, 17, 12, PK) + '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>' +
+      pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c') +
+      '<g class="gzp-head">' + pth('M37 21 38.5 11 46 18.5Z', PE) + circ(46, 30, 11.5, PK) + '<g class="gzp-ear">' + pth('M51 20 55 11 57 21Z', PE) + '</g>' +
+      ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
+      '<g class="gzp-eye">' + eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + '</g>' +
+      '<g class="gzp-joy">' + stk('M40.2 28.4q2.3-3 4.6 0M48.7 27.4q2.3-3 4.6 0', INK, 1.9) + '</g>' + blush(39.5, 33.5) + '</g></g></svg>';
+  })();
+  // 贴在挨拱那人头像上的猪鼻子 + 猪耳朵（64 格，和头像一样大）
+  const PIG_FACE = '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' +
+    '<g stroke="' + CREAM + '" stroke-width="3" stroke-linejoin="round">' + pth('M6 14 9 -3 22 6Z', '#f4b2bd') + pth('M58 14 55 -3 42 6Z', '#f4b2bd') +
+    ell(32, 41, 12, 8.6, '#f4b2bd') + '</g>' + pth('M9.5 10.5 11 1.5 18 6.5Z', '#e993a3') + pth('M54.5 10.5 53 1.5 46 6.5Z', '#e993a3') +
+    ell(28, 41, 2.3, 3.4, '#a94a5e') + ell(36, 41, 2.3, 3.4, '#a94a5e') + '</svg>';
+
   const HEART = (c) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 21s-8-5.1-8-11.1A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9C20 15.9 12 21 12 21Z" fill="' + c + '"/></svg>';
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
@@ -125,6 +151,7 @@
     const KEYS = kit ? kit.keys : PROP_KEYS, NAMES = kit ? kit.names : PROP_NAMES, SAY = kit ? kit.lines : LINES;
     const REPLIES = kit ? kit.reply : REPLY, PIC = kit ? kit.art : ART;
     const prefs = readPrefs(kit && kit.prefKey);
+    const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') === 'b';
     const layer = document.createElement('div');
     layer.className = 'gz-social';
     layer.setAttribute('aria-hidden', 'true');
@@ -167,6 +194,23 @@
       p.style.left = Math.round(Math.max(8, Math.min(vw - W - 8, x))) + 'px';
       p.style.top = Math.round(Math.max(8, Math.min(vh - H - 8, y))) + 'px';
     }
+    // ?gzemo=b：面板当对话气泡摆——头像在上半屏就放头像下面、尾巴朝上指着头像；在下半屏的放到头像朝屏幕中间那侧。尾巴尖始终对准头像中心
+    function placeBubble(p, av) {
+      const c = center(av), W = p.offsetWidth, H = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, G = 13;
+      let side = c.y < vh * 0.4 ? 'up' : c.x < vw / 2 ? 'lf' : 'rt', x, y;
+      if (side === 'up') { x = c.x - W / 2; y = c.y + c.r + G; if (y + H > vh - 8) { side = 'dn'; y = c.y - c.r - G - H; } }
+      else if (side === 'lf') { x = c.x + c.r + G; y = c.y - H / 2; if (x + W > vw - 8) { side = 'rt'; x = c.x - c.r - G - W; } }
+      else { x = c.x - c.r - G - W; y = c.y - H / 2; if (x < 8) { side = 'lf'; x = c.x + c.r + G; } }
+      x = Math.round(Math.max(8, Math.min(vw - W - 8, x)));
+      y = Math.round(Math.max(8, Math.min(vh - H - 8, y)));
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      p.classList.add('tail-' + side);
+      const tx = Math.max(20, Math.min(W - 20, c.x - x)), ty = Math.max(20, Math.min(H - 20, c.y - y));
+      p.style.setProperty('--tx', tx + 'px');
+      p.style.setProperty('--ty', ty + 'px');
+      p.style.transformOrigin = side === 'up' ? tx + 'px 0' : side === 'dn' ? tx + 'px 100%' : side === 'lf' ? '0 ' + ty + 'px' : '100% ' + ty + 'px';
+    }
     function cooling() { return Date.now() - lastSend < COOLDOWN_MS; }
     function nudge(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 220 }); }
 
@@ -176,20 +220,21 @@
       if (pop && popFor === av) { closePop(); return; }
       closePop();
       const p = document.createElement('div');
-      p.className = 'gz-social-pop';
+      p.className = 'gz-social-pop' + (EMO_B ? ' is-b' : '');
       p.setAttribute('role', 'dialog');
       p.setAttribute('aria-label', T('social.throwTo', '扔给 {who}', { who: host.name(l) }));
       const mutable = host.mutable && host.mutable(l), muted = mutable && host.muted(l);
       const extra = (host.extra && host.extra(l)) || [];
-      p.innerHTML = '<div class="gz-sp-title"></div><div class="gz-sp-props">' +
+      p.innerHTML = (EMO_B ? '' : '<div class="gz-sp-title"></div>') + '<div class="gz-sp-props">' +
         KEYS.map((k) => '<button type="button" data-prop="' + k + '"><span class="gz-sp-ic">' + PIC[k] + '</span><span class="gz-sp-lb">' + NAMES[k] + '</span></button>').join('') + '</div>' +
         (mutable ? '<div class="gz-sp-foot"><span>' + (muted ? T('social.muted', '已屏蔽他的互动') : T('social.muteAsk', '不想看他的互动')) + '</span><button type="button" data-mute>' + (muted ? T('social.unmute', '取消屏蔽') : T('social.mute', '屏蔽他')) + '</button></div>' : '') +
         // 可选：游戏自己往弹窗底下加一排按钮（百变小咪：房主的托管 / 禁言 / 请离）；没给 extra 的游戏（拱猪）照旧
         (extra.length ? '<div class="gz-sp-foot gz-sp-extra"><span>' + (host.extraTitle ? host.extraTitle(l) : '') + '</span><span class="gz-sp-extra-btns">' + extra.map((x, i) => '<button type="button" data-extra="' + i + '">' + x.label + '</button>').join('') + '</span></div>' : '');
-      p.querySelector('.gz-sp-title').textContent = T('social.throwTo', '扔给 {who}', { who: host.name(l) });
+      if (!EMO_B) p.querySelector('.gz-sp-title').textContent = T('social.throwTo', '扔给 {who}', { who: host.name(l) });
       layer.appendChild(p);
       pop = p; popFor = av;
-      placePop(p, av, host.popSide ? host.popSide(l) : l === 2 ? 'below' : l === 3 ? 'right' : l === 1 ? 'left' : 'above');
+      if (EMO_B) placeBubble(p, av);
+      else placePop(p, av, host.popSide ? host.popSide(l) : l === 2 ? 'below' : l === 3 ? 'right' : l === 1 ? 'left' : 'above');
       p.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
         if (!host.canSend()) { closePop(); return; }
         if (cooling()) { nudge(b); return; }
@@ -314,9 +359,12 @@
       const a = center(fromEl), av = toEl, c = center(av);
       const S = Math.round(Math.max(36, Math.min(52, c.r * 2 * 1.15)));
       const k = Math.max(0.75, Math.min(1.1, c.r / 26));     // 头像越小，溅得越近
+      const pigB = EMO_B && ev.prop === 'pig';
       const ctx = { c, S, k, av, top: roomy(c, S) };
-      const end = (kit && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
-      const el = mk('gz-sp-flyer', PIC[ev.prop]);
+      if (pigB) { ctx.S = Math.round(Math.max(46, Math.min(66, c.r * 2 * 1.45))); pigPath(ctx); }
+      const end = pigB ? { x: ctx.sx, y: ctx.y } : (kit && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
+      const el = mk('gz-sp-flyer', pigB ? PIG_B : PIC[ev.prop]);
+      if (pigB) { el.classList.add('is-pig', 'is-trot', 'is-fast'); el.style.width = el.style.height = ctx.S + 'px'; return pigFly(ev, el, a, ctx); }
       el.style.width = el.style.height = S + 'px';
       if (reduce()) {   // 减少动画：不飞，直接在落点淡入淡出
         done(el.animate([{ transform: at(end.x, end.y, S, S), opacity: 0 }, { transform: at(end.x, end.y, S, S), opacity: 1, offset: 0.2 }, { transform: at(end.x, end.y, S, S), opacity: 1, offset: 0.75 }, { transform: at(end.x, end.y, S, S), opacity: 0 }], { duration: 1200, fill: 'both' }), el);
@@ -343,6 +391,99 @@
       }, () => el.remove());
       host.sfx('p' + ev.prop, FLY);
     }
+    /* ───── ?gzemo=b 的送猪 ───── */
+    // 从头像哪一边跑过来：左边放不下（贴屏幕边、或者紧挨着别人）就从右边来
+    function pigPath(x) {
+      const { c, S, k } = x, run = S * 0.55 + 26 * k;
+      x.d = c.x - c.r - run - S * 0.5 < 6 ? -1 : 1;
+      x.sx = c.x - x.d * (c.r + run);        // 落地点
+      x.cx = c.x - x.d * (c.r + S * 0.34);   // 拱的时候猪站的地方（鼻子顶到头像边）
+      x.y = c.y + c.r * 0.18;
+    }
+    function pigFly(ev, el, a, x) {
+      const { S, d, sx, y } = x, f = d < 0 ? ' scale(-1,1)' : '';
+      const frames = [], N = 18, lift = 80 + Math.hypot(sx - a.x, y - a.y) * 0.2;
+      const mx = (a.x + sx) / 2, my = Math.min(a.y, y) - lift;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, u = 1 - t;
+        const px = u * u * a.x + 2 * u * t * mx + t * t * sx, py = u * u * a.y + 2 * u * t * my + t * t * y;
+        const s = 0.6 + 0.25 * Math.sin(Math.PI * t) + 0.4 * t;
+        frames.push({ transform: at(px, py, S, S, ' rotate(' + (d * (-30 + 30 * t)).toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')' + f) });
+      }
+      host.sfx('whoosh');
+      const FLY = 640;
+      el.animate(frames, { duration: FLY, easing: 'cubic-bezier(.35,.1,.45,1)', fill: 'forwards' }).finished.then(() => {
+        pigLand(el, x);
+        afterLand(ev, 1400);
+      }, () => el.remove());
+      host.sfx('ppigb', FLY);
+    }
+    function puff(x, y, dir, k) {   // 落地 / 起跳扬起的小土
+      for (let i = 0; i < 3; i++) {
+        const s = rnd(9, 14) * k, p = mk('gz-sp-dot');
+        p.style.width = p.style.height = s + 'px';
+        p.style.background = '#e6dccb';
+        const dx = (dir ? dir * (8 + i * 7) : (i - 1) * 12) * k;
+        done(p.animate([
+          { transform: at(x, y, s, s, ' scale(.4)'), opacity: 0.9 },
+          { transform: at(x + dx, y - rnd(4, 10) * k, s, s, ' scale(1.2)'), opacity: 0 },
+        ], { duration: 520, delay: i * 40, easing: 'ease-out', fill: 'both' }), p);
+      }
+    }
+    function hm(x, y, d, k) {   // 「哼」
+      const t = mk('gz-sp-hm');
+      t.textContent = T('social.oink', '哼');
+      t.style.fontSize = Math.round(14 * k) + 'px';
+      done(t.animate([
+        { transform: at(x, y, 20, 20, ' scale(.5) rotate(' + -10 * d + 'deg)'), opacity: 0 },
+        { transform: at(x + d * 6 * k, y - 10 * k, 20, 20, ' scale(1.1) rotate(' + -10 * d + 'deg)'), opacity: 1, offset: 0.3 },
+        { transform: at(x + d * 12 * k, y - 26 * k, 20, 20, ' rotate(' + -16 * d + 'deg)'), opacity: 0 },
+      ], { duration: 700, easing: 'ease-out', fill: 'both' }), t);
+    }
+    function pigLand(el, x) {
+      const { c, S, k, av, d, sx, cx, y } = x, D = 2900;
+      // 每一帧都写成同样的「平移 旋转 缩放」，掉头时 scaleX 从 1 平滑过到 −1，看着像转身
+      const P = (px, py, o) => ({ transform: at(px, py, S, S, ' rotate(' + ((o.r || 0) * d).toFixed(1) + 'deg) scale(' + ((o.sx || 1) * d * (o.turn ? -1 : 1)).toFixed(3) + ',' + (o.sy || 1) + ')'), opacity: o.op == null ? 1 : o.op, offset: o.t, easing: 'ease-in-out' });
+      const run = (t) => sx + (cx - sx) * t, back = (n) => cx - d * n * k;
+      settle(el, [
+        P(sx, y, { t: 0, sx: 1.16, sy: 0.82 }), P(sx, y - 7 * k, { t: 0.05, sx: 0.94, sy: 1.08 }), P(sx, y, { t: 0.08 }),
+        P(run(0.25), y - 3 * k, { t: 0.12, r: -3 }), P(run(0.5), y, { t: 0.16 }), P(run(0.75), y - 3 * k, { t: 0.2, r: -3 }), P(cx, y, { t: 0.24 }),
+        P(back(8), y, { t: 0.28, r: -10 }), P(back(-5), y + 1, { t: 0.31, r: 12 }),
+        P(back(9), y, { t: 0.36, r: -10 }), P(back(-5), y + 1, { t: 0.40, r: 12 }),
+        P(back(4), y, { t: 0.46 }), P(back(4), y - 18 * k, { t: 0.52, r: -6 }), P(back(4), y, { t: 0.58, sx: 1.1, sy: 0.9 }),
+        P(back(4), y - 13 * k, { t: 0.64, r: 6 }), P(back(4), y, { t: 0.7, sx: 1.06, sy: 0.94 }),
+        P(back(8), y, { t: 0.78, turn: 1 }), P(back(34), y - 20 * k, { t: 0.88, turn: 1, r: -10 }),
+        P(back(60), y, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }),
+      ], { duration: D });
+      puff(sx, y + S * 0.36, 0, k);
+      later(D * 0.08, () => el.classList.remove('is-fast'));
+      later(D * 0.24, () => el.classList.remove('is-trot'));
+      const nose = () => ({ x: back(-5) + d * S * 0.38, y: y - S * 0.06 });
+      [0.31, 0.40].forEach((t, i) => later(D * t, () => {
+        const n = nose();
+        sparks(n.x + d * 4 * k, n.y, '#e9b949', k);
+        hm(back(-5) - d * S * 0.1, y - S * 0.62, -d, k);   // 哼字冒在猪头顶，别和头像角上的手牌数叠在一起
+        av.animate([{ transform: 'none' }, { transform: 'translateX(' + 7 * d + 'px) rotate(' + 10 * d + 'deg)', offset: 0.3 }, { transform: 'translateX(' + -2 * d + 'px) rotate(' + -3 * d + 'deg)', offset: 0.7 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
+        if (i === 1) later(160, () => pigFace(c, k));
+      }));
+      later(D * 0.46, () => { el.classList.add('is-joy'); hearts(back(4), y - S * 0.45, 3, '#f29aa6', k); });
+      later(D * 0.78, () => { el.classList.add('is-trot'); puff(back(8), y + S * 0.36, -d, k); });
+    }
+    function pigFace(c, k) {   // 挨拱的人：头像上冒出猪鼻子、猪耳朵，停一会儿淡掉
+      const R = c.r * 2, e = mk('gz-sp-dot gz-sp-pigface', PIG_FACE);
+      e.style.width = e.style.height = R + 'px';
+      e.style.borderRadius = '0';
+      done(e.animate([
+        { transform: at(c.x, c.y, R, R, ' scale(.3)'), opacity: 0 },
+        { transform: at(c.x, c.y, R, R, ' scale(1.15)'), opacity: 1, offset: 0.1 },
+        { transform: at(c.x, c.y, R, R, ' scale(.95)'), opacity: 1, offset: 0.16 },
+        { transform: at(c.x, c.y, R, R), opacity: 1, offset: 0.22 },
+        { transform: at(c.x, c.y, R, R, ' scale(1.04,.96)'), opacity: 1, offset: 0.5 },
+        { transform: at(c.x, c.y, R, R), opacity: 1, offset: 0.8 },
+        { transform: at(c.x, c.y - 4 * k, R, R), opacity: 0 },
+      ], { duration: 1900, easing: 'ease-out', fill: 'both' }), e);
+    }
+
     // 单机：我扔给机器人 → 机器人有时回一句（约一半）、偶尔扔回来（约两成）
     function afterLand(ev, extra) {
       if (ev.from !== 0 || !host.autoBots || !host.autoBots() || !host.isBot(ev.to) || prefs.hide) return;
@@ -554,7 +695,7 @@
       gen++;
       closePop();
       bubbles.clear();
-      layer.querySelectorAll('.gz-sp-flyer, .gz-sp-dot, .gz-sp-bubble').forEach((n) => { n.getAnimations().forEach((a) => a.cancel()); n.remove(); });
+      layer.querySelectorAll('.gz-sp-flyer, .gz-sp-dot, .gz-sp-bubble, .gz-sp-hm').forEach((n) => { n.getAnimations().forEach((a) => a.cancel()); n.remove(); });
     }
 
     return { openProps, openChat, play, clear, close: closePop, isOpen: () => !!pop };

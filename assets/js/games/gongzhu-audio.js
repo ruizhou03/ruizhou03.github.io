@@ -297,6 +297,14 @@
         nz(a, d, t + dt + 0.008, { dur: 0.05, gain: 0.12, freq: 2600, q: 1 });
       });
     },
+    // ?gzemo=b 的送猪：落地哼一声、拱两下各一声短的、高兴了尖叫一声
+    ppigb(a, t, d) {
+      [[0.04, 170, 120, 0.14], [0.86, 190, 130, 0.09], [1.12, 190, 130, 0.09]].forEach(([dt, f0, f1, dur]) => {
+        tone(a, d, t + dt, { freq: f0, to: f1, dur, gain: 0.12, type: 'sawtooth', lp: 650, lpq: 4 });
+        tone(a, d, t + dt + dur + 0.02, { freq: f0 - 10, to: f1 - 10, dur: dur * 0.85, gain: 0.1, type: 'sawtooth', lp: 600, lpq: 4 });
+      });
+      tone(a, d, t + 1.38, { freq: 420, to: 620, dur: 0.16, gain: 0.07, type: 'sawtooth', lp: 1500, lpq: 3, vib: [9, 20] });
+    },
     // 送猪：哼哼两声（落地一声、拱头像一声）
     ppig(a, t, d) {
       [0.12, 1.22].forEach((dt) => {

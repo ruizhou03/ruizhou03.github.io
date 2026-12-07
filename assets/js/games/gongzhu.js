@@ -1708,6 +1708,8 @@
   if (GZPLAY.exp) els.app.classList.add('gzx-exp-' + GZPLAY.exp);
   // 弹窗 / 按钮照百变小咪（2026-12-07 用户同意上线，设为默认；?gzui=0 回到原来的方角样子）：圆角卡片、药丸形按钮、带投影，暂停页是打盹的猪。样式见 gongzhu.css「弹窗预览」
   const UI_B = new URLSearchParams(location.search).get('gzui') !== '0';
+  // ?gzemo=b（2026-12-07 预览）：送猪新动画 + 道具面板做成指向头像的气泡（见 gongzhu-social.js），机器人不挂「入门 / 普通 / 高手」小签
+  const EMO_B = new URLSearchParams(location.search).get('gzemo') === 'b';
   // 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：规则页右上角一个 ×、去掉底下的「知道了」；确认框的键配图标。开局设置那边见 gongzhu-cover.js
   const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
   if (UI_B) document.documentElement.classList.add('gzx-ui-b');
@@ -4485,7 +4487,7 @@
       // 托管不写字：和我自己托管一样，头像右下角挂一枚小机器人
       const auto = !!(p && !p.left && g && g.auto[p.seat]);
       // 机器人不再把档位写进名字：名字旁边一个小签写「入门 / 普通 / 高手」
-      const text = !p ? '' : p.left ? '已离开' : auto ? '' : p.isAi ? TIER_LABELS[p.aiLevel] || '' : !p.online ? '掉线' : '';
+      const text = !p ? '' : p.left ? '已离开' : auto ? '' : p.isAi ? (EMO_B ? '' : TIER_LABELS[p.aiLevel] || '') : !p.online ? '掉线' : '';
       if (line && !tag && text) { tag = document.createElement('span'); tag.className = 'gz-tag'; line.appendChild(tag); }
       if (tag) { tag.textContent = text; tag.hidden = !text; tag.classList.toggle('is-level', !!(p && p.isAi && !p.left)); }
       el.classList.toggle('is-auto', auto);
@@ -4617,7 +4619,7 @@
           '<span class="gz-lobby-name">' + esc(p.nick) + '</span>' +
           (mine ? '<svg class="gz-lobby-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/></svg>' : '') +
           (p.id === st.hostId ? '<span class="gz-tag is-host">房主</span>' : '') +
-          (p.isAi ? '<span class="gz-tag is-level">' + (TIER_LABELS[p.aiLevel] || '') + '</span>' : '') +
+          (p.isAi && !EMO_B ? '<span class="gz-tag is-level">' + (TIER_LABELS[p.aiLevel] || '') + '</span>' : '') +
           (!p.isAi && !p.online ? '<span class="gz-tag">掉线</span>' : '') + '</button>'
         : '<button type="button" class="gz-lobby-seat is-empty" data-lseat="' + l + '">' +
           '<span class="gz-avatar"><span class="gz-av-face">+</span></span><span class="gz-lobby-name">空位</span></button>';

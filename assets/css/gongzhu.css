@@ -1042,6 +1042,36 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-sp-custom button { padding: 6px 12px; border-radius: 8px; background: var(--gz-ink); color: var(--gz-seal-ink); font-size: 14px; }
 .gz-sp-hide { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 6px 0; font-size: 12.5px; color: var(--gz-ink-mute); cursor: pointer; }
 .gz-sp-hide input { width: 16px; height: 16px; margin: 0; accent-color: var(--gz-seal); }
+/* ?gzemo=b（预览）：道具面板 = 从头像冒出来的对话气泡（尾巴尖对着头像，见 gongzhu-social.js placeBubble）；送猪是会跑会拱的小猪 */
+.gz-social-pop.is-b { padding: 8px 6px 6px; border: 0; border-radius: 18px; background: #fffdf8; box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.08), 0 12px 30px rgba(60, 40, 20, 0.22); animation: gz-sp-pop 0.22s cubic-bezier(.3, 1.5, .55, 1); }
+.gz-social-pop.is-b::before { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 3px; background: #fffdf8; transform: rotate(45deg); }
+.gz-social-pop.is-b.tail-up::before { top: -7px; left: calc(var(--tx) - 8px); box-shadow: -1px -1px 0 rgba(60, 40, 20, 0.08); }
+.gz-social-pop.is-b.tail-dn::before { bottom: -7px; left: calc(var(--tx) - 8px); box-shadow: 1px 1px 0 rgba(60, 40, 20, 0.08); }
+.gz-social-pop.is-b.tail-lf::before { left: -7px; top: calc(var(--ty) - 8px); box-shadow: -1px 1px 0 rgba(60, 40, 20, 0.08); }
+.gz-social-pop.is-b.tail-rt::before { right: -7px; top: calc(var(--ty) - 8px); box-shadow: 1px -1px 0 rgba(60, 40, 20, 0.08); }
+.gz-social-pop.is-b > * { position: relative; }
+.gz-social-pop.is-b .gz-sp-props button { border-radius: 12px; }
+.gz-social-pop.is-b .gz-sp-props button:active { transform: scale(0.92); }
+@keyframes gz-sp-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.gz-sp-hm { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #c8607a; text-shadow: 0 0 3px #fffdf8, 0 0 3px #fffdf8; }
+.gz-sp-pigface svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.gzp .gzp-la rect, .gzp .gzp-lb rect { transform-box: fill-box; transform-origin: 50% 15%; }
+.gz-sp-flyer.is-trot .gzp-la rect { animation: gzp-leg 0.2s ease-in-out infinite alternate; }
+.gz-sp-flyer.is-trot .gzp-lb rect { animation: gzp-leg 0.2s ease-in-out infinite alternate-reverse; }
+.gz-sp-flyer.is-fast .gzp-la rect, .gz-sp-flyer.is-fast .gzp-lb rect { animation-duration: 0.1s; }
+@keyframes gzp-leg { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+.gzp .gzp-tail { transform-box: view-box; transform-origin: 14px 37px; animation: gzp-wag 0.45s ease-in-out infinite alternate; }
+.gz-sp-flyer.is-joy .gzp-tail { animation-duration: 0.12s; }
+@keyframes gzp-wag { from { transform: rotate(-16deg); } to { transform: rotate(18deg); } }
+.gzp .gzp-ear { transform-box: fill-box; transform-origin: 30% 100%; }
+.gz-sp-flyer.is-trot .gzp-ear, .gz-sp-flyer.is-joy .gzp-ear { animation: gzp-ear 0.2s ease-in-out infinite alternate; }
+@keyframes gzp-ear { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
+.gzp .gzp-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: gzp-blink 2.4s infinite; }
+@keyframes gzp-blink { 0%, 90%, 100% { transform: none; } 95% { transform: scaleY(0.1); } }
+.gzp .gzp-joy { display: none; }
+.gz-sp-flyer.is-joy .gzp-joy { display: inline; }
+.gz-sp-flyer.is-joy .gzp-eye { display: none; }
+@media (prefers-reduced-motion: reduce) { .gzp * { animation: none !important; } }
 /* 能扔道具的头像：鼠标移上去给个手形 */
 .gz-app.can-social .gz-seat:not(.gz-seat-me) .gz-avatar { cursor: pointer; }
 
