@@ -1,0 +1,118 @@
+---
+layout: null
+permalink: /toolbox/gongzhu/net/
+sitemap: false
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>拱猪联机测速</title>
+<style>
+  body { margin: 0; background: #f3eee3; color: #2b2622; font: 16px/1.6 "Songti SC", "Noto Serif SC", Georgia, serif; }
+  main { max-width: 30rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  .sub { color: #7a6f63; font-size: .9rem; margin: 0 0 1.5rem; }
+  .bar { height: 6px; background: #e3dccd; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #b3392f; transition: width .3s; }
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; }
+  td { padding: .55rem 0; border-bottom: 1px solid #e3dccd; }
+  td:last-child { text-align: right; font-family: Georgia, serif; font-variant-numeric: tabular-nums; }
+  .verdict { font-size: 1.05rem; margin: 1rem 0; min-height: 1.6em; }
+  button { font: inherit; padding: .6rem 1.4rem; border: 1px solid #2b2622; border-radius: 999px; background: #2b2622; color: #f3eee3; cursor: pointer; }
+  button.ghost { background: none; color: #2b2622; margin-left: .5rem; }
+  button:disabled { opacity: .4; cursor: default; }
+  pre { background: #ebe4d5; padding: .75rem; border-radius: 6px; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>拱猪联机测速</h1>
+  <p class="sub">大约 20 秒。测完把这一页截图，或者点「复制结果」发给房主。</p>
+  <div class="bar"><i id="prog"></i></div>
+  <p class="verdict" id="verdict">正在测…</p>
+  <table>
+    <tr><td>到服务器一个来回（一般）</td><td id="med">—</td></tr>
+    <tr><td>最快 / 最慢</td><td id="range">—</td></tr>
+    <tr><td>超过 1 秒的次数</td><td id="slow">—</td></tr>
+    <tr><td>没回音的次数</td><td id="lost">—</td></tr>
+    <tr><td>线路入口 → 服务器</td><td id="path">—</td></tr>
+    <tr><td>打开游戏文件</td><td id="site">—</td></tr>
+    <tr><td>字体（jsDelivr）</td><td id="cdn">—</td></tr>
+  </table>
+  <button id="again" disabled>再测一次</button><button id="copy" class="ghost" disabled>复制结果</button>
+  <pre id="raw" hidden></pre>
+</main>
+<script>
+(function () {
+  'use strict';
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var BASE = LOCAL ? 'http://127.0.0.1:8788/api/gongzhu' : 'https://zircon-urge.fly.dev/api/gongzhu';
+  var N = 30, GAP = 500, TIMEOUT = 5000;
+  var PLACE = { sin: '新加坡', hkg: '香港', nrt: '东京', kix: '大阪', icn: '首尔', syd: '悉尼', bom: '孟买', lax: '洛杉矶', sjc: '圣何塞', sea: '西雅图', ord: '芝加哥', dfw: '达拉斯', iad: '弗吉尼亚', ewr: '纽约', yyz: '多伦多', lhr: '伦敦', fra: '法兰克福', ams: '阿姆斯特丹', cdg: '巴黎' };
+  var $ = function (id) { return document.getElementById(id); };
+  var place = function (c) { return c ? (PLACE[c] || c) : '?'; };
+  var ms = function (v) { return v == null ? '没连上' : Math.round(v) + ' 毫秒'; };
+
+  function timed(url, opts) {
+    var ctl = new AbortController(), t0 = performance.now();
+    var timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
+    return fetch(url, Object.assign({ cache: 'no-store', signal: ctl.signal }, opts || {}))
+      .then(function (r) { return (opts && opts.mode === 'no-cors' ? r.blob() : r.text()).then(function (body) { return { ms: performance.now() - t0, body: body, ok: r.ok || r.type === 'opaque' }; }); })
+      .catch(function () { return { ms: null }; })
+      .then(function (out) { clearTimeout(timer); return out; });
+  }
+  var wait = function (t) { return new Promise(function (r) { setTimeout(r, t); }); };
+
+  async function run() {
+    $('again').disabled = $('copy').disabled = true;
+    $('raw').hidden = true;
+    $('verdict').textContent = '正在测…';
+    ['med', 'range', 'slow', 'lost', 'path', 'site', 'cdn'].forEach(function (k) { $(k).textContent = '—'; });
+    var samples = [], edge = '', home = '', first = null;
+    for (var i = 0; i < N; i++) {
+      var r = await timed(BASE + '?action=ping&diag=1&n=' + i + '-' + Date.now());
+      if (r.ms != null) { try { var j = JSON.parse(r.body); if (j.edge) edge = j.edge; if (j.home) home = j.home; } catch (_) { r.ms = null; } }
+      if (i === 0) first = r.ms; else samples.push(r.ms);   // 第一次要建连接（可能还赶上服务器刚醒），单记
+      $('prog').style.width = Math.round((i + 1) / (N + 2) * 100) + '%';
+      await wait(GAP);
+    }
+    var site = await timed('/assets/js/games/gongzhu-rules.js?net=' + Date.now());
+    $('prog').style.width = Math.round((N + 1) / (N + 2) * 100) + '%';
+    var cdn = await timed('https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css?net=' + Date.now(), { mode: 'no-cors' });
+    $('prog').style.width = '100%';
+
+    var got = samples.filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
+    var lost = samples.length - got.length;
+    var slow = got.filter(function (v) { return v > 1000; }).length;
+    var med = got.length ? got[Math.floor(got.length / 2)] : null;
+    $('med').textContent = ms(med);
+    $('range').textContent = got.length ? Math.round(got[0]) + ' / ' + Math.round(got[got.length - 1]) + ' 毫秒' : '—';
+    $('slow').textContent = slow + ' / ' + samples.length;
+    $('lost').textContent = lost + ' / ' + samples.length;
+    $('path').textContent = edge || home ? place(edge) + ' → ' + place(home) : '—';
+    $('site').textContent = ms(site.ms);
+    $('cdn').textContent = ms(cdn.ms);
+    var bad = lost + slow;
+    $('verdict').textContent = !got.length ? '连不上服务器。' :
+      bad >= 6 ? '线路很不稳：' + samples.length + ' 次里有 ' + bad + ' 次慢或者没回音。' :
+      bad >= 2 ? '线路偶尔会卡：' + samples.length + ' 次里有 ' + bad + ' 次慢或者没回音。' :
+      med > 500 ? '线路稳，但每一步都偏慢。' : '线路正常。';
+    var raw = { t: new Date().toISOString(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, first: first == null ? null : Math.round(first), med: med == null ? null : Math.round(med), min: got.length ? Math.round(got[0]) : null, max: got.length ? Math.round(got[got.length - 1]) : null, slow: slow, lost: lost, n: samples.length, edge: edge, home: home, site: site.ms == null ? null : Math.round(site.ms), cdn: cdn.ms == null ? null : Math.round(cdn.ms), all: samples.map(function (v) { return v == null ? -1 : Math.round(v); }) };
+    $('raw').textContent = JSON.stringify(raw);
+    $('raw').hidden = false;
+    $('again').disabled = $('copy').disabled = false;
+  }
+  $('again').addEventListener('click', run);
+  $('copy').addEventListener('click', function () {
+    var text = $('raw').textContent, done = function () { $('copy').textContent = '已复制'; setTimeout(function () { $('copy').textContent = '复制结果'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    else { var s = window.getSelection(), r = document.createRange(); r.selectNodeContents($('raw')); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); done(); } catch (_) {} }
+  });
+  run();
+})();
+</script>
+</body>
+</html>
