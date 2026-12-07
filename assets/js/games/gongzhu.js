@@ -939,9 +939,9 @@
    * 然后从下家开始一圈圈发，拿一张牌堆就真少一层：别家的飞到头像（头像旁的牌背一张张多起来），
    * 我的飞进手里（落地就翻开、按花色排好）。点一下桌面直接发完。?gzdeal=0 关掉（排查用），?fxdemo=deal 循环看。 */
   const DEAL_FX = new URLSearchParams(location.search).get('gzdeal') !== '0';
-  /* ?gzdeal=b（预览，2026-12-05，照百变小咪发给我的那几张）：手牌 13 个位置一开始就按排好的顺序留着（空着），
+  /* 发给我的那几张（2026-12-05 照百变小咪做，12-07 用户看过截图同意上线，设为默认；?gzdeal=a 回到原来的）：手牌 13 个位置一开始就按排好的顺序留着（空着），
    * 发给我的牌半路翻成正面、各自落到自己的位置上方，再滑进去——不再是牌背飞到手牌正中、整手牌每落一张就重排一次。 */
-  const DEAL_B = new URLSearchParams(location.search).get('gzdeal') === 'b';
+  const DEAL_B = new URLSearchParams(location.search).get('gzdeal') !== 'a';
   // 发牌中的显示记在 ov.deal：{ have: 每家已经到手几张, mine: 我已经到手的牌, skip }
 
   /* 一摞牌（发牌 / 洗牌用）：fixed 定位在 (x, y) 为中心，n 张就 n 层纸边 + 顶上一张牌背；整摞是一个元素，挪它就连厚度带影子一起挪 */
@@ -1638,8 +1638,8 @@
    * exp：明牌阶段两颗键怎么摆（主键位置、大小始终和「出牌」一样）：甲「不明牌」在主键正上方 / 乙 两键等宽并排占原来那一格 /
    *      丙「不明牌」做成主键右上角的小签。 */
   if (GZPLAY.exp) els.app.classList.add('gzx-exp-' + GZPLAY.exp);
-  // ?gzui=b（预览，2026-12-05）：弹窗照百变小咪——圆角卡片、药丸形按钮、带投影；牌桌上的键不动。样式见 gongzhu.css「弹窗预览」
-  const UI_B = new URLSearchParams(location.search).get('gzui') === 'b';
+  // 弹窗 / 按钮照百变小咪（2026-12-07 用户同意上线，设为默认；?gzui=0 回到原来的方角样子）：圆角卡片、药丸形按钮、带投影，暂停页是打盹的猪。样式见 gongzhu.css「弹窗预览」
+  const UI_B = new URLSearchParams(location.search).get('gzui') !== '0';
   if (UI_B) document.documentElement.classList.add('gzx-ui-b');
   if (GZPLAY.fly) els.app.classList.add('gzx-fly-' + GZPLAY.fly);
 
