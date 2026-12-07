@@ -83,6 +83,26 @@
       return out;
     }
 
+    /* ───── ?gzecon=b 积分场：档位三格换成三个场次（入门 / 普通 / 高手），各写每局入场；余额不到门槛的上锁、写门槛，点了弹「积分不够」 ───── */
+    const E = () => (A.econ ? A.econ() : null);
+    const fmtN = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    function roomsHtml() {
+      const ec = E(), I = { lock: ec.lockIc, coin: ec.coin };
+      return '<div class="gzc-rooms" role="group" aria-label="场次">' + TIER_OPTS.map(([k, t]) => {
+        const R = ec.ROOMS[k], lock = ec.locked(k);
+        return '<button type="button" class="gzc-room' + (lock ? ' is-lock' : '') + '" data-room="' + k + '" aria-pressed="' + (S.tier === k && !lock) + '"><b>' + t + '</b><small>' +
+          (lock ? (I.lock || '') + fmtN(R.min) : R.fee ? (I.coin || '') + R.fee + '/局' : '免费') + '</small></button>';
+      }).join('') + '</div>';
+    }
+    function pickRoom(k, root) {
+      setOpt('tier', k);
+      root = root || sheet || cover;
+      const box = root.querySelector('.gzc-rooms');
+      if (box) box.outerHTML = roomsHtml();
+      const bots = root.querySelector('.gzc-bots');
+      if (bots) bots.outerHTML = botsHtml();
+    }
+
     /* ───── 存档：接着打第 N 局（四个头像 + 累计分的小条，少写字）───── */
     const saved = () => { const m = A.saved(); return m && (m.round || m.last) ? m : null; };
     const fmt = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
@@ -114,7 +134,12 @@
       btn._t = setTimeout(() => { btn.classList.remove('is-armed'); b.textContent = old[0]; if (sm) sm.textContent = old[1]; }, 3000);
       return false;
     }
-    function doNew(btn) { if (!armNew(btn)) return; A.fresh(botsForStart()); }
+    function doNew(btn) {
+      if (E() && E().locked(S.tier)) { E().low(S.tier, () => pickRoom('easy')); return; }
+      if (E() && S.botTiers) { delete S.botTiers; pend = null; }   // 积分场：三家都是这一场的档位
+      if (!armNew(btn)) return;
+      A.fresh(botsForStart());
+    }
 
     /* ───── 联机：创建 / 房号 / 加入 / 观战 同一层 ───── */
     function onlineHtml() {
@@ -146,9 +171,9 @@
     function soloHtml() {
       const m = saved();
       return (m ? resumeHtml(m) : '') +
-        row('机器人', botsHtml() + segHtml('tier')) +
+        row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
         row('限时', segHtml('sec')) +
-        row('终点', segHtml('end')) +
+        row('终点', E() ? '<div class="gzc-fixed">' + E().ROUNDS + ' 局</div>' : segHtml('end')) +
         '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>' +
         '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small>' + (m ? '从 0 分打起' : '') + '</small></button>';
     }
@@ -235,6 +260,13 @@
 
     cover.addEventListener('click', (e) => {
       if (onSeg(e)) return;
+      const rm = e.target.closest('[data-room]');
+      if (rm && E()) {
+        const k = rm.dataset.room;
+        if (E().locked(k)) E().low(k, () => pickRoom('easy', rm.closest('.gzc-sheet')));
+        else pickRoom(k, rm.closest('.gzc-sheet'));
+        return;
+      }
       const b = e.target.closest('[data-cv]');
       if (!b || !cover.contains(b)) return;
       const k = b.dataset.cv;
@@ -246,7 +278,7 @@
       else if (k === 'create') A.createRoom();
       else if (k === 'join') join(root, 'play');
       else if (k === 'watch') join(root, 'watch');
-      else if (k === 'bot') {
+      else if (k === 'bot' && !E()) {
         const i = +b.dataset.i;
         const order = A.TIER_ORDER;
         const t = order[(order.indexOf(botTier(i)) + 1) % order.length];

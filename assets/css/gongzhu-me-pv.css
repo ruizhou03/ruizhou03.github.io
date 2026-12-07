@@ -316,3 +316,36 @@
 .gzp-ad .gzme-play { width: 16px; height: 16px; fill: currentColor; }
 .gzp-ad.is-done { opacity: .5; }
 @keyframes gzp-ad-in { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ───── ?gzecon=b 积分场外壳 ───── */
+/* 开局单：三个场次（门槛不够的上锁、写门槛） */
+.gzc-rooms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gzc-room { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 7px; border-radius: 12px; border: 1.5px solid var(--gz-ink-faint, rgba(29, 27, 24, .2));
+  background: var(--gz-card, #fffdf8); color: var(--gz-ink, #1d1b18); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzc-room b { font-size: 15px; letter-spacing: .1em; text-indent: .1em; }
+.gzc-room small { display: inline-flex; align-items: center; gap: 3px; font: 600 13px/1 var(--gz-num-font, inherit); color: var(--gz-ink-mute); }
+.gzc-room small .gzme-coin { width: 15px; height: 15px; }
+.gzc-room small .gzme-ic { width: 14px; height: 14px; }
+.gzc-room[aria-pressed="true"] { border-color: var(--gz-ink, #1d1b18); background: var(--gz-ink, #1d1b18); color: var(--gz-paper, #f3eee3); }
+.gzc-room[aria-pressed="true"] small { color: rgba(243, 238, 227, .8); }
+.gzc-room.is-lock { opacity: .55; border-style: dashed; }
+.gzc-fixed { line-height: 36px; font-size: 15px; font-weight: 700; padding-left: 4px; }
+/* 每局结算：标题下一行 本局积分 · 余额 */
+.gze-strip { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; padding-top: 3px; }
+.gze-strip .gzp-pay { font-size: 18px; }
+.gze-strip .gzp-pay .gzme-coin { width: 20px; height: 20px; }
+.gze-strip .gzp-pay.is-up { color: var(--gz-good); }
+.gze-strip .gzp-pay.is-down { color: var(--gz-seal); }
+.gze-strip .gze-bal { position: static; }
+/* 积分不够 */
+.gzme-low { position: fixed; z-index: 120; }
+.gzme-low .gzmp-rc { justify-items: center; text-align: center; padding: 20px 18px 16px; }
+.gzme-low-coin .gzme-coin { width: 54px; height: 54px; display: block; }
+.gzme-low-t { font-size: 18px; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 6px; }
+.gzme-low-bar { width: 100%; height: 10px; border-radius: 5px; background: rgba(29, 27, 24, .1); overflow: hidden; }
+.gzme-low-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #e9c66e, #d6a443); }
+.gzme-low-n { display: inline-flex; align-items: center; gap: 4px; font: 700 15px/1 var(--gz-num-font, inherit); color: var(--gz-ink-mute); }
+.gzme-low-n .gzme-coin { width: 17px; height: 17px; }
+.gzme-low .gzmp-ra { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gzme-low .gzmp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.gzme-low .gzmp-btn .gzme-ic { width: 18px; height: 18px; }

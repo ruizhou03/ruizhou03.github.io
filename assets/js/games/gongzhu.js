@@ -219,6 +219,17 @@
   function newMatch() {
     // 规则在开盘时定下，中途改设置从下一盘起生效
     match = { rules: R.normalizeRules(settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
+    // ?gzecon=b 积分场：这一盘记下场次；余额不够这一场的门槛 → 换到够得着的最高一场（再来一盘时可能发生）
+    const ec = mePv && mePv.econ;
+    if (ec) {
+      if (ec.locked(settings.tier)) {
+        const ok = TIER_ORDER.slice().reverse().find((k) => !ec.locked(k)) || TIER_ORDER[0];
+        settings.tier = ok; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings);
+        match.bots = drawBots();
+        if (!coverOn) after(() => toast('积分不够，换到' + ec.ROOM_NAME[ok] + '场'), 400);
+      }
+      match.econ = { tier: settings.tier, pays: [] };
+    }
     applySoloIdentity();
   }
 
@@ -827,7 +838,7 @@
     for (let s = 0; s < 4; s++) renderSeat(s);
     if (rimPv) rimPv.sync();
     if (match.online && match.lobby) return;
-    els.roundNo.textContent = match.tutorial ? (match.adv ? '进阶教程' : '新手教程') : '第 ' + match.roundNo + (match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
+    els.roundNo.textContent = match.tutorial ? (match.adv ? '进阶教程' : '新手教程') : '第 ' + match.roundNo + (match.econ && mePv && mePv.econ ? ' / ' + mePv.econ.ROUNDS : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
   }
 
   /* 这一轮打什么花色：首家出牌后，桌子正中淡淡浮出一个大花色（压在牌下面），一轮结束放特效 / 收牌前就淡掉，
@@ -1959,6 +1970,15 @@
     match.history = (match.history || []).concat([match.last]);   // 每局得分：这一盘每一局的分和各家吃了什么
     match.round = null;
     match.over = R.isMatchOver(match.totals, match.rules, match.roundNo);
+    // 积分场：一盘固定 8 局；每局打完当场入账（扣入场 + 按分差换积分），结算页上再演一遍金币飞进余额
+    if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
+      match.over = match.roundNo >= mePv.econ.ROUNDS;
+      const p = mePv.econ.roundPay(match.econ.tier, scores);
+      match.econ.bal0 = mePv.coins();
+      match.econ.pays[match.roundNo - 1] = p;
+      match.econ.anim = match.roundNo;
+      mePv.pay(p, mePv.econ.ROOM_NAME[match.econ.tier] + '场第 ' + match.roundNo + ' 局');
+    }
     save();
     statsNote();
     settleOnTable(() => { if (match.over) matchEndSound(); else roundEndSound(scores[0]); showSettlement(); });
@@ -2088,7 +2108,7 @@
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
     const title = match.tutorial ? (match.adv ? '进阶教程完成' : '恭喜，学会了基本玩法') : match.over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
     openDialog(
-      '<h2>' + title + '</h2>' +
+      '<h2>' + title + '</h2>' + econStrip(last) +
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>' +
       (match.tutorial && match.adv ? '<p class="gz-tut-tip">' + inlineCards(T.advanced.TIP) + '</p>' : '') +
       '<div class="gz-actions">' + settleActions() + '</div>',
@@ -2107,6 +2127,7 @@
           if (fanSqueezed(box)) { row.classList.add('is-stack'); draw(); }
         });
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
+        econRoundAnim(d, last);
         bindSettle(d);
         if (GZTUT_PV && (!match.tutorial || (tut && tut.short)) && !match.online && !match.demo && !AUTO && !guideSeen('settle')) {
           after(() => { if (!els.mask.hidden && d.querySelector('.gz-res')) guideShow({ key: 'settle', text: '每一行是一家：吃到的分牌、这一局的分、累计的分。', at: 'settle' }); }, 350);
@@ -2244,7 +2265,8 @@
   const signedPay = (n) => (n < 0 ? '−' : '+') + fmtN(n);
   function endPays(order, rank, losers) {
     const out = [0, 0, 0, 0];
-    order.forEach((s) => { out[s] = losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1]; });
+    const P = match.econ && mePv && mePv.econ ? mePv.econ.ROOMS[match.econ.tier].prize : null;   // 积分场：照场次的名次奖（第 4 名 = 当猪）
+    order.forEach((s) => { out[s] = P ? (losers.includes(s) ? P[3] : P[rank(s) - 1]) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1]; });
     return out;
   }
   // 我那格从 0 数上去，几枚金币飞进右上角的余额；放完冒出「看视频翻倍 / 少扣一半」（广告位，示意：点了直接按看完算）
@@ -2285,6 +2307,28 @@
       if (tagEl) setTimeout(() => { tagEl.querySelector('i').textContent = signedPay(my > 0 ? my * 2 : my + n); tagEl.classList.add('is-pop'); }, 500);
       setTimeout(() => { ad.hidden = true; }, 700);
     });
+  }
+  /* 积分场每局结算：标题下一行——左边「本局」这一局的积分（从 0 数上去），右边余额；第一次打开时金币从左飞到右 */
+  function econStrip(last) {
+    const e = match.econ, p = e && e.pays ? e.pays[last.roundNo - 1] : null;
+    if (p == null || !mePv) return '';
+    const first = e.anim === last.roundNo;
+    return '<div class="gze-strip"><span class="gzp-pay is-me' + (p > 0 ? ' is-up' : p < 0 ? ' is-down' : '') + '" data-rpay>' + mePv.COIN + '<i>' + (first ? '+0' : signedPay(p)) + '</i></span>' +
+      '<span class="gzp-bal gze-bal">' + mePv.COIN + '<b data-coins>' + fmtN(first ? e.bal0 : mePv.coins()) + '</b></span></div>';
+  }
+  function econRoundAnim(d, last) {
+    const e = match.econ, tag = d.querySelector('[data-rpay]');
+    if (!e || !tag || e.anim !== last.roundNo) return;
+    e.anim = 0;
+    const p = e.pays[last.roundNo - 1], bal = d.querySelector('.gze-bal'), i = tag.querySelector('i');
+    setTimeout(() => {
+      if (!tag.isConnected) return;
+      const t0 = performance.now(), dur = 600;
+      const tick = (t) => { const k = Math.min(1, (t - t0) / dur); i.textContent = signedPay(p * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      if (p) mePv.fly(tag, bal, e.bal0, e.bal0 + p, p < 0);
+      else bal.querySelector('b').textContent = fmtN(e.bal0);
+    }, 350);
   }
   function showFinal() {
     const { t, losers, me, order, rank, tally } = finalData();
@@ -5669,6 +5713,7 @@
       createRoom, showJoin, joinByCode,
       liveRoom: () => liveRoom,
       openDialog, closeDialog, toast, coverStep, esc,
+      econ: () => (mePv ? mePv.econ : null),
     });
   } catch (_) { coverUi = null; }
 

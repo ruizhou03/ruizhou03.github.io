@@ -11,6 +11,22 @@
   'use strict';
 
   const KEY = 'gz.mepv.v1';
+  /* ?gzecon=b（2026-12-07，预览）：积分场外壳，数字照「拱猪积分经济方案（初稿）」——入门 / 普通 / 高手三场 = 三档机器人；
+   * 门槛（余额）、每局入场（台费）、每 100 分换多少、一局封顶、盘终名次奖；一盘固定 8 局。全是假账（本机 gz.mepv.v1），新号 10,000 */
+  const ECON = new URLSearchParams(location.search).get('gzecon') === 'b';
+  const ROOMS = {
+    easy: { min: 0, fee: 0, rate: 15, cap: 200, prize: [150, 50, 0, -50] },
+    normal: { min: 3000, fee: 20, rate: 60, cap: 800, prize: [500, 150, -150, -500] },
+    hard: { min: 15000, fee: 50, rate: 150, cap: 2000, prize: [1200, 400, -400, -1200] },
+  };
+  const ROOM_NAME = { easy: '入门', normal: '普通', hard: '高手' };
+  // 一局：（我 − 四家平均）× 每百分 / 100，封顶，再扣入场，取整到十（例：普通场我 −100、平均 −40 → 60 × −60 / 100 − 20 = −56 → −60）
+  function roundPay(tier, sc) {
+    const T = ROOMS[tier] || ROOMS.normal;
+    const avg = (sc[0] + sc[1] + sc[2] + sc[3]) / 4;
+    const v = Math.max(-T.cap, Math.min(T.cap, T.rate * (sc[0] - avg) / 100));
+    return Math.round((v - T.fee) / 10) * 10 || 0;
+  }
   const ADS = false;   // 看视频翻倍的入口（2026-12-07 用户：先不放广告入口，以后再说）——打开就回来签到 ×2
   const SIGN = [10, 10, 20, 20, 30, 30, 80];   // 七天签到的示意数值，等积分规则定
   const TASKS = [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];   // 示意
@@ -19,7 +35,7 @@
   function read() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 无痕 */ }
-    if (!s || typeof s.coins !== 'number') s = { coins: 1000, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: 1000 }] };   // 新手先送 1000（示意）
+    if (!s || typeof s.coins !== 'number') { const n0 = ECON ? 10000 : 1000; s = { coins: n0, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: n0 }] }; }   // 新手先送 1000（示意）
     if (!Array.isArray(s.led)) s.led = [];
     if (s.last >= 0 && today() - s.last > 1) s.streak = 0;   // 断签从头来
     if (s.streak >= 7 && today() !== s.last) s.streak = 0;
@@ -46,6 +62,8 @@
     retry: IC('<path d="M18.6 9.2A7.2 7.2 0 1 0 19 14"/><path d="M19.4 4.6v4.8h-4.8"/>'),
     signal: '<svg viewBox="0 0 24 24" class="gzme-ic gzme-sig" aria-hidden="true"><path class="s3" d="M3 9.6a13 13 0 0 1 18 0"/><path class="s2" d="M6.3 13.2a8.3 8.3 0 0 1 11.4 0"/><path class="s1" d="M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/></svg>',
     off: IC('<path d="M3 9.6a13 13 0 0 1 4.5-3M11 5.4a13 13 0 0 1 10 4.2M6.3 13.2a8.3 8.3 0 0 1 3.7-2M15 11.6a8.3 8.3 0 0 1 2.7 1.6M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/><path d="M4.5 3.5l15 17"/>'),
+    cal: IC('<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.5l2 2 4-4"/>'),
+    lock: IC('<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'),
     chev: '<svg viewBox="0 0 24 24" class="gzme-chev" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
   };
 
@@ -570,7 +588,28 @@
 
     // 一盘打完的领奖台（gongzhu.js showFinal，?gzend=b）用：读余额、记一笔、飞金币
     function pay(n, why) { const s = read(); s.coins += n; s.led.push({ t: Date.now(), why, n }); write(s); paintChip(); return s.coins; }
-    return { open, refresh, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins };
+    /* 积分不够：一张小卡——大金币、余额 / 门槛的进度条，两个键：去签到（开「我的」）/ 去入门场 */
+    function low(tier, toEasy) {
+      const need = (ROOMS[tier] || ROOMS.normal).min, have = read().coins;
+      const m = document.createElement('div');
+      m.className = 'gzmp-mask gzme-low';
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="积分不够"><div class="gzme-low-coin">' + COIN + '</div>' +
+        '<b class="gzme-low-t">' + ROOM_NAME[tier] + '场 ' + fmt(need) + '</b>' +
+        '<div class="gzme-low-bar"><i style="width:' + Math.min(100, Math.round(have / need * 100)) + '%"></i></div>' +
+        '<span class="gzme-low-n">' + COIN + fmt(have) + '</span>' +
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-sign>' + ICONS.cal + '签到</button><button type="button" class="gzmp-btn is-pri" data-easy>去入门场</button></div></div>';
+      document.body.appendChild(m);
+      const card = m.querySelector('.gzmp-rc');
+      card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      m.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (e.target === m) { m.remove(); return; }
+        if (e.target.closest('[data-sign]')) { m.remove(); open(); return; }
+        if (e.target.closest('[data-easy]')) { m.remove(); if (toEasy) toEasy(); }
+      });
+    }
+    const econ = ECON ? { ROOMS, ROOM_NAME, roundPay, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, ROUNDS: 8, coin: COIN, lockIc: ICONS.lock } : null;
+    return { open, refresh, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, econ };
   }
 
   root.GongzhuMePv = { install };
