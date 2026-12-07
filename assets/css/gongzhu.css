@@ -833,6 +833,19 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gzx-bx-a .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #e8f4e4, #c2e0b8); border-color: rgba(58, 122, 66, 0.65); }
 .gzx-bx-b .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #def3ee, #aedbcf); border-color: rgba(32, 112, 98, 0.65); }
 .gzx-bx-c .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #eee8f6, #cfc2e6); border-color: rgba(98, 78, 140, 0.6); }
+/* 第二轮（用户：纯绿色底诡异，换个设计）：牌底保持白纸，不靠整片底色 */
+/* d 金箔：金色双线边框（外实线 + 内细线），点数也描金 */
+.gzx-bx-d .gz-card.is-exposed[data-card="47"] { border: 2px solid #c19a4b; box-shadow: inset 0 0 0 2px #fffdf7, inset 0 0 0 3px rgba(193, 154, 75, 0.7), 0 1px 4px rgba(150, 110, 40, 0.35); background: linear-gradient(160deg, #fffdf6, #f8f0dc); }
+.gzx-bx-d .gz-card.is-exposed[data-card="47"] .q-tl, .gzx-bx-d .gz-card.is-exposed[data-card="47"] .q-tr, .gzx-bx-d .gz-card.is-exposed[data-card="47"] .q-bl { color: #a8843e; fill: #a8843e; }
+/* e 电流纹：变压器嘛——白底上细细的金色斜纹，像通了电 */
+.gzx-bx-e .gz-card.is-exposed[data-card="47"] { background: repeating-linear-gradient(135deg, #fffdf7 0 calc(var(--q) * 0.07), #f3e3b8 calc(var(--q) * 0.07) calc(var(--q) * 0.1)); border-color: rgba(169, 130, 58, 0.8); }
+/* f 朱红腰封：牌底边一条朱红带子写「×4」，手牌叠着也露得出来 */
+.gzx-bx-f .gz-card.is-exposed[data-card="47"]::before { content: '×4'; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--q) * 0.2);
+  background: var(--gz-seal); color: #fbefe4; font-size: calc(var(--q) * 0.15); line-height: calc(var(--q) * 0.2); font-weight: 700; padding-left: calc(var(--q) * 0.08); letter-spacing: 0.02em; z-index: 2; }
+/* g 盖章：左边露出来的那一截盖一枚朱红小方印「明」，和牌桌上其它印章一个味道 */
+.gzx-bx-g .gz-card.is-exposed[data-card="47"]::before { content: '明'; position: absolute; left: calc(var(--q) * 0.07); top: calc(var(--q) * 0.62); width: calc(var(--q) * 0.36); height: calc(var(--q) * 0.36);
+  border: calc(var(--q) * 0.025) solid var(--gz-seal); border-radius: calc(var(--q) * 0.05); color: var(--gz-seal); background: rgba(251, 239, 228, 0.92);
+  font-size: calc(var(--q) * 0.25); line-height: calc(var(--q) * 0.32); text-align: center; font-weight: 700; rotate: -8deg; z-index: 2; box-sizing: border-box; }
 .gz-app.is-hx2 .gz-card.is-heart { background: linear-gradient(160deg, #fdf1ed, #f7ddd5); border-color: rgba(180, 57, 44, 0.32); }
 .gz-card.is-exposed[data-card="25"], .gz-app.is-hx2 .gz-card.is-exposed[data-card="25"] { background: linear-gradient(160deg, #fbe4de, #f2c4b9); border-color: rgba(180, 57, 44, 0.5); }
 .gz-dbl .x4 { display: none; }
