@@ -209,7 +209,7 @@
     const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
       row('限时', segHtml('sec')) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
-      '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>';
+      (HOME_B ? '' : '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>');   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
     function soloHtml() {
       const m = saved();
       if (HOME_B) return soloRows() +

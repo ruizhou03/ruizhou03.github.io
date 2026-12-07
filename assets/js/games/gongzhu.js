@@ -225,7 +225,8 @@
 
   function newMatch() {
     // 规则在开盘时定下，中途改设置从下一盘起生效
-    match = { rules: R.normalizeRules(settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
+    // ?gzhome=b：玩法变体拿掉了——只认终点，其余一律标准（以前改过的变体不再带进来）
+    match = { rules: R.normalizeRules(HOME_B ? { end: settings.rules.end } : settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
     // ?gzecon=b 积分场：这一盘记下场次；余额不够这一场的门槛 → 换到够得着的最高一场（再来一盘时可能发生）
     const ec = mePv && mePv.econ;
     if (ec) {
@@ -4853,8 +4854,12 @@
           (mine ? '<svg class="gz-lobby-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/></svg>' : '') +
           (p.id === st.hostId ? '<span class="gz-tag is-host">房主</span>' : '') +
           (p.isAi && !EMO_B ? '<span class="gz-tag is-level">' + (TIER_LABELS[p.aiLevel] || '') + '</span>' : '') +
-          (!p.isAi && !p.online ? '<span class="gz-tag">掉线</span>' : '') + '</button>'
-        : '<button type="button" class="gz-lobby-seat is-empty" data-lseat="' + l + '">' +
+          (!p.isAi && !p.online ? '<span class="gz-tag">掉线</span>' : '') +
+          (HOME_B && !p.isAi && p.ready ? '<i class="gzl-rdy" role="img" aria-label="已准备">' + RDY_IC + '</i>' : '') + '</button>'
+        : HOME_B   // 空位不写字：房主那儿是一个虚线圈里的「+」（点了加机器人），别人那儿只是个空圈
+          ? '<button type="button" class="gz-lobby-seat is-empty gzl-empty' + (host || spec ? ' can-add' : '') + '" data-lseat="' + l + '" aria-label="空位">' +
+            '<span class="gz-avatar"><span class="gz-av-face">' + (host || spec ? '+' : '') + '</span></span></button>'
+          : '<button type="button" class="gz-lobby-seat is-empty" data-lseat="' + l + '">' +
           '<span class="gz-avatar"><span class="gz-av-face">+</span></span><span class="gz-lobby-name">空位</span></button>';
     }
     const box = $('gzLobby');
@@ -4875,7 +4880,8 @@
       start.after(sitLb);
     }
     sitLb.hidden = !(spec && st.seatOpen);
-    box.querySelector('.gz-lobby-wait').textContent = (spec
+    if (HOME_B) lobbyReady(box, st, host, spec, start);
+    else box.querySelector('.gz-lobby-wait').textContent = (spec
       ? (st.seatOpen ? '观战中，点「坐下」或空位入座' : '观战中，座位满了')
       : host
         ? (lonely ? '等朋友进来' : missing > 0 ? '还差 ' + missing + ' 人' : '人齐了，可以开始')
@@ -4894,13 +4900,39 @@
     pen: '<path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/>',
   };
   const END_SHORT = { lose1000: '−1000', pm1000: '±1000', rounds10: '10 局', none: '不设' };
+  /* ?gzhome=b「准备」（2026-12-07 用户，照百变小咪）：人人一颗「准备」（房主也是），准备了头像右上角一枚朱红小勾；
+   * 至少 2 个真人、真人全准备了 → 房主这边自动把空位补上机器人、开局（不再写「还差 N 人」）。只有我一个真人时点了准备就等朋友。
+   * 离开键配一个出门的图标。准备要服务器记（动作 ready，{ on }），现在的线上服务器还不认——上线前要一起改 */
+  const RDY_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 8.4 6.6 11.2 12.4 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const LEAVE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4"/><path d="M14.5 8 19 12l-4.5 4M19 12H9.5"/></svg>';
+  function lobbyReady(box, st, host, spec, start) {
+    const wait = box.querySelector('.gz-lobby-wait');
+    wait.textContent = ''; wait.hidden = true;
+    start.hidden = true;
+    const lv = box.querySelector('[data-lb="leave"]');
+    if (lv && !lv.querySelector('svg')) { lv.innerHTML = LEAVE_IC + '<span>离开</span>'; lv.classList.add('gzl-leave'); }
+    let rb = box.querySelector('[data-lb="ready"]');
+    if (!rb) { rb = document.createElement('button'); rb.type = 'button'; rb.className = 'gz-btn gz-btn-primary gzl-ready'; rb.dataset.lb = 'ready'; start.after(rb); }
+    rb.hidden = !!spec;
+    const humans = st.players.filter((p) => !p.isAi && !p.left);
+    const me = st.players.find((p) => p.id === st.me), on = !!(me && me.ready);
+    rb.classList.toggle('is-on', on);
+    const html = on ? (humans.length < 2 ? '<i>等朋友进来…</i>' : RDY_IC + '<span>已准备</span>') : '<span>准备</span>';
+    if (rb.innerHTML !== html) rb.innerHTML = html;
+    // 房主：真人到齐（≥2）且都准备了 → 补机器人、开局（排进机器人那条队，前面的加完才发 start）
+    if (host && !spec && humans.length >= 2 && humans.every((p) => p.ready) && !(online.ops || []).some((o) => o.action === 'start')) {
+      for (let s = 0; s < 4; s++) if (!st.players.some((p) => p.seat === s)) lobbyOp('add_ai', { seat: s, level: settings.tier || 'normal' });
+      lobbyOp('start');
+    }
+  }
   function lobbyChips(box, st, host) {
     const cfg = st.config, r = R.normalizeRules(cfg.rules), d0 = R.normalizeRules({});
     const ts = cfg.turnSec | 0;
     const nVar = RULE_UI.filter(([k]) => k !== 'end' && r[k] !== d0[k]).length;
     const ic = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg>';
     const chip = (k, v) => '<span class="gzl-chip">' + ic(k) + '<b>' + v + '</b></span>';
-    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + chip('rules', nVar ? '变体 ' + nVar : '标准') +
+    // 2026-12-07 用户：第三张「标准 / 变体」看不懂、玩法变体也拿掉了——只留限时、终点
+    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
       (host ? '<i class="gzl-pen">' + ic('pen') + '</i>' : '');
     let el = box.querySelector('.gzl-rules');
     if (!el) {
@@ -5104,7 +5136,8 @@
    * 房主（大厅里）= 编辑，攒好一次「保存」才发出去（其他人只收到一次通知）；
    * 其他人 / 开局后 = 只读清单。kind：view 自己点开 · join 刚进房间 · changed 房主改了规则（改过的几行标出来）。
    * 不搞全体同意：不同意就在这一页「退出房间」。 */
-  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', [[20, '20 秒'], [30, '30 秒'], [0, '不限时']]]].concat(RULE_UI);
+  // ?gzhome=b（2026-12-07 用户：玩法变体拿掉）：房间规则只剩限时和终点，其余按标准
+  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', [[20, '20 秒'], [30, '30 秒'], [0, '不限时']]]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI);
   const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : cfg.rules[k]);
   const cfgText = (cfg, k, opts) => { const o = opts.find(([v]) => v === cfgVal(cfg, k)); return o ? o[1] : String(cfgVal(cfg, k)); };
   const cfgKey = (cfg) => JSON.stringify(ROOM_RULE_ROWS.map(([k]) => cfgVal(cfg, k)));
@@ -5647,6 +5680,7 @@
     if (act === 'copy-link') copyText(NET.inviteUrl(online.code), '邀请链接已复制');
     if (act === 'rules' || act === 'rules2') showRoomRules('view');   // 房主在大厅里点 = 改规则（showRoomRules 里转给 editRoomRules）
     if (act === 'start') hostStart();
+    if (act === 'ready') { const me = online.st.players.find((p) => p.id === online.st.me); onlineAct('ready', { on: !(me && me.ready) }); }
     if (act === 'sit') watchSit();
     if (act === 'leave') askConfirm('离开房间？', '', '离开', () => leaveOnline(null, true));
   });

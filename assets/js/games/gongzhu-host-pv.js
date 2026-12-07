@@ -267,6 +267,11 @@
         rank.type = 'button';
         rank.className = 'gzh-rank';
         rank.textContent = '排行榜';
+        if (document.documentElement.classList.contains('gzh-b')) {   // ?gzhome=b：和旁边几颗一样的圆图标（奖杯），不写字
+          rank.className = 'gz-tool gzh-rank-ic';
+          rank.setAttribute('aria-label', '排行榜');
+          rank.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5h8v5.2a4 4 0 0 1-8 0Z"/><path d="M8 6.5H5.2a2.6 2.6 0 0 0 2.9 3.6M16 6.5h2.8a2.6 2.6 0 0 1-2.9 3.6"/><path d="M12 13.7v3.3M8.5 19.5h7M9.8 17h4.4v2.5H9.8Z"/></svg>';
+        }
         rank.addEventListener('click', openRec);
         const tools = A.els.table.querySelector('.gz-tools');
         tools.insertBefore(rank, tools.firstChild);

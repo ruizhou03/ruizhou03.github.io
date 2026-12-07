@@ -59,7 +59,14 @@
     }).observe(cover, { childList: true, subtree: true });
 
     /* ───── 邀请进来 ───── */
+    // ?gzhome=b（2026-12-07 用户）：不写「有人邀你来打拱猪」、不填名字（进门随机起名配头像，进房间再改）；
+    // 「观战」「入座」一行两个，底下一颗「返回」回主页
+    const HB = document.documentElement.classList.contains('gzh-b');
     function invHtml(code) {
+      if (HB) return cardHtml(code, 'data-code') + '<p class="gzrm-err" data-err hidden></p>' +
+        '<div class="gzrm-row"><button type="button" class="gz-btn gzrm-watch2" data-watch>观战</button>' +
+        '<button type="button" class="gz-btn gz-btn-primary gzrm-sit" data-go><span>入座</span></button></div>' +
+        '<button type="button" class="gzrm-back" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>返回</button>';
       return '<p class="gzrm-kicker">' + (code ? '有人邀你来打拱猪' : '加入房间') + '</p>' + cardHtml(code, 'data-code') +
         '<label class="gzrm-name"><span>名字</span><input class="gzrm-nick" data-nick maxlength="12" autocomplete="nickname" placeholder="不填就随机起一个" value="' + A.esc(A.nick()) + '"></label>' +
         '<p class="gzrm-err" data-err hidden></p>' +
@@ -68,7 +75,7 @@
     }
     function bindInv(root, onClose) {
       const { inp } = bindCard(root.querySelector('.gzrm-card'));
-      const nick = root.querySelector('[data-nick]'), err = root.querySelector('[data-err]');
+      const nick = root.querySelector('[data-nick]') || { value: A.nick(), focus() {} }, err = root.querySelector('[data-err]');
       const go = root.querySelector('[data-go]'), watch = root.querySelector('[data-watch]');
       let busy = false;
       const run = async (mode) => {
@@ -82,7 +89,7 @@
       go.addEventListener('click', () => run('play'));
       watch.addEventListener('click', () => run('watch'));
       root.querySelector('[data-close]').addEventListener('click', () => onClose && onClose(false));
-      [inp, nick].forEach((x) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run('play'); } }));
+      [inp, nick].forEach((x) => x.addEventListener && x.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run('play'); } }));
       setTimeout(() => (inp.value.length === 4 ? go : inp).focus({ preventScroll: true }), 0);
     }
 
