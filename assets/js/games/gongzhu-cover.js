@@ -16,6 +16,7 @@
     // 开局单居中对称（2026-12-07 用户提、看过预览说好看，默认；?gzsheet=0 回旧版）：左边那列小图标挪到每一组正上方，夹在两道细线中间，选项全宽居中。
     // 同时机器人头像下不再挂难度小签（用户：难度已经在下面选了，多此一举），也就不再点头像单独换档——三家都跟着选的难度
     const CENTER = new URLSearchParams(location.search).get('gzsheet') !== '0';
+    const HOME_B = new URLSearchParams(location.search).get('gzhome') === 'b';   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
     if (CENTER) { document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); } }
 
     // 版式：插画 + 标题 + 进度条收进左（上）一块，按钮那些收进右（下）一块——竖屏上下、横屏左右
@@ -166,7 +167,7 @@
       const b = btn.querySelector('b'), sm = btn.querySelector('small');
       const old = [b.textContent, sm ? sm.textContent : ''];
       b.textContent = '确定新开？';
-      if (sm) sm.textContent = '上一盘作废';
+      if (sm) sm.textContent = HOME_B ? '' : '上一盘作废';
       clearTimeout(btn._t);
       btn._t = setTimeout(() => { btn.classList.remove('is-armed'); b.textContent = old[0]; if (sm) sm.textContent = old[1]; paintStart(); }, 3000);
       return false;
@@ -205,13 +206,19 @@
     }
 
     /* ───── 单机设置单的内容 ───── */
+    const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
+      row('限时', segHtml('sec')) +
+      row('终点', E() ? econEndHtml() : segHtml('end')) +
+      '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>';
     function soloHtml() {
       const m = saved();
+      if (HOME_B) return soloRows() +
+        '<div class="gzc-startrow' + (m ? ' has-res' : '') + '">' +
+        (m ? '<button type="button" class="gz-cover-btn gzc-res2" data-cv="resume" aria-label="接着打第 ' + m.roundNo + ' 局">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg><b>继续</b></button>' : '') +
+        '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small></small></button></div>';
       return (m ? resumeHtml(m) : '') +
-        row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
-        row('限时', segHtml('sec')) +
-        row('终点', E() ? econEndHtml() : segHtml('end')) +
-        '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>' +
+        soloRows() +
         '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small>' + (m ? '从 0 分打起' : '') + '</small></button>';
     }
 

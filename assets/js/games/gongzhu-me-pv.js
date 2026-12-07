@@ -53,14 +53,10 @@
 
   /* ───── 图形件 ───── */
   // 积分：金币，中间压一只猪鼻子
-  let COIN = '<svg viewBox="0 0 32 32" class="gzme-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/>' +
+  const COIN = '<svg viewBox="0 0 32 32" class="gzme-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/>' +
     '<circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/>' +
     '<ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>';
-  // 松露（积分场的积分名，2026-12-07 用户定）：深褐疙瘩球 + 浅色纹点，压在原来金币的位置
-  if (ECON) COIN = '<svg viewBox="0 0 32 32" class="gzme-coin" aria-hidden="true">' +
-    '<path d="M16 3.2c2.3 0 3.4 1.4 5.3 1.7 2 .3 3.7.2 4.9 1.9 1.2 1.6.4 3.4 1.2 5.2.8 1.9 2.4 2.8 2.2 5-.2 2.1-1.9 2.8-2.6 4.7-.7 1.9-.1 3.8-1.7 5.1-1.6 1.3-3.4.6-5.3 1.3-1.8.6-2.6 1.9-4.8 1.9s-3-1.3-4.8-1.9c-1.9-.7-3.7 0-5.3-1.3-1.6-1.3-1-3.2-1.7-5.1-.7-1.9-2.4-2.6-2.6-4.7-.2-2.2 1.4-3.1 2.2-5 .8-1.8 0-3.6 1.2-5.2C7 5.1 8.7 5.2 10.7 4.9c1.9-.3 3-1.7 5.3-1.7Z" fill="#5a3d2b" stroke="#3a261a" stroke-width="1.2"/>' +
-    '<path d="M9 11.5c2-2.6 5-3.6 8-3.3" fill="none" stroke="#8a6448" stroke-width="1.6" stroke-linecap="round"/>' +
-    '<g fill="#c9a27e"><circle cx="12" cy="15" r="1.1"/><circle cx="18.5" cy="13" r=".9"/><circle cx="21.5" cy="18" r="1.1"/><circle cx="15.5" cy="20" r=".9"/><circle cx="10.5" cy="21" r=".8"/><circle cx="19" cy="23.5" r=".8"/></g></svg>';
+  // 积分场的积分叫「松露」（2026-12-07 用户定），图标仍用这枚硬币（用户：松露画得丑，硬币好看）
   const PEN = '<svg viewBox="0 0 24 24" class="gzme-pen" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" class="gzme-play" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';

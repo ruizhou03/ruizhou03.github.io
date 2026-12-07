@@ -94,6 +94,11 @@
   // ?gzend=b（2026-12-07 UI 升级第二步，预览）：一盘打完 = 照百变小咪的领奖台（2-1-3 台子 + 每人积分奖罚 + 我的积分数上去、金币飞进余额 + 看视频翻倍位）；画法见 showFinal 的 GZEND 分支
   // ?gzres=b（2026-12-07 用户提的，预览）：每局结算每家一行 = 头像名字 · 吃牌 · 本局；下面一根以 0 为中线的条画累计分，这一局的增减另画一段（会长出来）
   const GZRES = new URLSearchParams(location.search).get('gzres') === 'b';
+  /* ?gzhome=b（2026-12-07 用户，预览，照百变小咪）：主页「单机」「联机」一行两个、不带任何小字（有没打完的单机 / 还在的房间只亮一个小黄点）；
+   * 点「联机」直接建房进房间（上次的房间还在就回那间）；房间中间房号下面一排规则小牌（房主点了改，客人点了只看）；
+   * 单机开局单有存档时：左下一颗「继续」，「新开一盘」往右缩 */
+  const HOME_B = new URLSearchParams(location.search).get('gzhome') === 'b';
+  if (HOME_B) document.documentElement.classList.add('gzh-b');
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
@@ -2844,6 +2849,7 @@
         ['profile', '改名字 / 头像'],
         ...(statsOk() && !online.watching ? [['stats', '战绩']] : []),
         ['room', '邀请朋友'],
+        ...(HOME_B && match.lobby ? [['join', '加入别的房间']] : []),   // 主页「联机」直接建房了：输房号进别人房间挪到这里
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
         ...(!online.watching ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
         ['roomrules', roomRulesLabel()],
@@ -4872,9 +4878,37 @@
       : host
         ? (missing > 0 ? '还差 ' + missing + ' 人' : '人齐了，可以开始')
         : '等房主开始');
+    if (HOME_B) lobbyChips(box, st, host);
     guestRulesCheck(st);
     if (hostPv) hostPv.lobby(st);
     if (rimPv) { rimPv.lobby(st); rimPv.sync(); }
+  }
+
+  /* ?gzhome=b 房间中间的规则小牌：限时 · 终点 · 玩法（标准 / 改了几条）。房主的那排右下角一支小笔，点了改；客人点了只看 */
+  const CHIP_IC = {
+    turnSec: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',
+    end: '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
+    rules: '<rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)"/><rect x="10" y="5.5" width="9" height="13" rx="1.6"/><path d="M14.5 10.2c.9-1.2 2.6-.4 2 .9l-2 2.2-2-2.2c-.6-1.3 1.1-2.1 2-.9Z" fill="currentColor" stroke="none"/>',
+    pen: '<path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/>',
+  };
+  const END_SHORT = { lose1000: '−1000', pm1000: '±1000', rounds10: '10 局', none: '不设' };
+  function lobbyChips(box, st, host) {
+    const cfg = st.config, r = R.normalizeRules(cfg.rules), d0 = R.normalizeRules({});
+    const ts = cfg.turnSec | 0;
+    const nVar = RULE_UI.filter(([k]) => k !== 'end' && r[k] !== d0[k]).length;
+    const ic = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg>';
+    const chip = (k, v) => '<span class="gzl-chip">' + ic(k) + '<b>' + v + '</b></span>';
+    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + chip('rules', nVar ? '变体 ' + nVar : '标准') +
+      (host ? '<i class="gzl-pen">' + ic('pen') + '</i>' : '');
+    let el = box.querySelector('.gzl-rules');
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button'; el.className = 'gzl-rules'; el.dataset.lb = 'rules2';
+      box.querySelector('.gz-lobby-wait').before(el);
+    }
+    el.setAttribute('aria-label', host ? '改规则' : '房间规则');
+    el.classList.toggle('is-host', host);
+    if (el.innerHTML !== html) el.innerHTML = html;
   }
 
   /* ───── 大厅里房主的机器人操作：先画上去，再排队慢慢发 ─────
@@ -5130,7 +5164,7 @@
   /* 不是房主：刚进房间先看一眼规则；之后房主每改一次，弹一次「改了哪几条」 */
   function guestRulesCheck(st) {
     if (isHost()) { online.seenCfg = st.config; return; }
-    if (online.joinRules) { online.joinRules = false; online.seenCfg = st.config; showRoomRules('join'); return; }
+    if (online.joinRules) { online.joinRules = false; online.seenCfg = st.config; if (!HOME_B) showRoomRules('join'); return; }   // ?gzhome=b：规则就摆在房间中间，进门不再弹
     if (!online.seenCfg) { online.seenCfg = st.config; return; }
     if (cfgKey(online.seenCfg) === cfgKey(st.config)) return;
     const open = els.dialog.querySelector('[data-sheet="rules"]');
@@ -5451,7 +5485,12 @@
     el.querySelector('[data-cover="online"]').hidden = !NET;
     if (liveRoom && (!NET || !NET.readSession())) liveRoom = null;
     // ?gzcover=b（2026-12-07 用户）：「联机」不带说明小字（回房间那句照留）；底下小字一律「新手教程」，旁边并排「设置」
-    el.querySelector('[data-cover="online"] small').textContent = liveRoom ? '回到房间 ' + liveRoom.code : GZCOVER ? '' : '创建 / 加入房间';
+    el.querySelector('[data-cover="online"] small').textContent = HOME_B ? '' : liveRoom ? '回到房间 ' + liveRoom.code : GZCOVER ? '' : '创建 / 加入房间';
+    if (HOME_B) {   // 不写字，只亮小黄点
+      el.querySelector('[data-cover="solo"]').classList.toggle('has-dot', !resume.hidden);
+      el.querySelector('[data-cover="online"]').classList.toggle('has-dot', !!liveRoom);
+      resume.textContent = ''; resume.hidden = true;
+    }
     el.querySelector('[data-cover="tutorial"]').textContent = GZCOVER || readJSON(TUT_KEY) ? '新手教程' : '第一次玩？先学一局';
     el.querySelector('[data-cover="exit"]').hidden = !FROM_SITE;
     coverStep('main');
@@ -5575,6 +5614,7 @@
     if (!b) return;
     const k = b.dataset.cover;
     if (k === 'solo' && firstAsk(b)) return;   // 预览：第一次点单机问「直接开 / 跟我学」（见 firstAsk）
+    if (k === 'online' && HOME_B && NET && !liveRoom) { createRoom(); return; }   // 直接建房进房间
     if (coverUi && coverUi.click(k, b)) return;
     if (k === 'solo') playSolo(soloBots() ? match : loadSaved());
     else if (k === 'online') {
@@ -5603,7 +5643,7 @@
     if (!lb || !online) return;
     const act = lb.dataset.lb;
     if (act === 'copy-link') copyText(NET.inviteUrl(online.code), '邀请链接已复制');
-    if (act === 'rules') showRoomRules('view');
+    if (act === 'rules' || act === 'rules2') showRoomRules('view');   // 房主在大厅里点 = 改规则（showRoomRules 里转给 editRoomRules）
     if (act === 'start') hostStart();
     if (act === 'sit') watchSit();
     if (act === 'leave') askConfirm('离开房间？', '', '离开', () => leaveOnline(null, true));

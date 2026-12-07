@@ -129,3 +129,25 @@
 @media (prefers-reduced-motion: reduce) {
   .gzc-mask.is-in, .gzc-mask.is-in .gzc-sheet, .gzc-mask.is-out, .gzc-mask.is-out .gzc-sheet { animation: none; }
 }
+
+/* ?gzhome=b（预览，照百变小咪）：主页「单机」「联机」一行两个，不带小字；有存档 / 房间还在只亮一个小黄点 */
+.gzh-b .gz-cover-btns[data-cover-step="main"] { flex-direction: row; gap: 12px; }
+.gzh-b .gz-cover-btns[data-cover-step="main"] .gz-cover-btn { flex: 1 1 0; min-width: 0; height: 62px; }
+.gzh-b .gz-cover-btns[data-cover-step="main"] .gz-cover-btn small { display: none; }
+.gzh-b .gz-cover-btn.has-dot { position: relative; overflow: visible; }
+.gzh-b .gz-cover-btn.has-dot::before { content: ''; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #f0b43c; box-shadow: 0 0 0 3px var(--gz-paper, #f3eee3); z-index: 2; animation: gzh-dot 2.4s ease-in-out infinite; }
+@keyframes gzh-dot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .gzh-b .gz-cover-btn.has-dot::before { animation: none; } }
+/* 开局单：有存档时左下「继续」，「新开一盘」往右缩 */
+.gzc-startrow { display: flex; gap: 10px; }
+.gzc-startrow .gzc-start { flex: 1 1 auto; }
+.gzc-startrow .gzc-res2 { flex: 0 0 34%; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
+.gzc-res2 svg { width: 18px; height: 18px; fill: currentColor; }
+/* 房间中间：规则小牌一排（房主右下一支小笔） */
+.gzl-rules { position: relative; display: flex; justify-content: center; gap: 8px; margin: 14px auto 2px; padding: 0; border: 0; background: none; font: inherit; color: var(--gz-ink); cursor: pointer; }
+.gzl-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; padding: 9px 0 7px; border: 1px solid rgba(29, 27, 24, 0.16); border-radius: 10px; background: var(--gz-card, #fbf8f1); box-shadow: 0 1px 0 rgba(29, 27, 24, 0.06); }
+.gzl-chip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gzl-chip b { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.gzl-pen { position: absolute; right: -12px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; background: var(--gz-ink); color: var(--gz-paper, #f3eee3); display: grid; place-items: center; }
+.gzl-pen svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzl-rules:not(.is-host) { cursor: zoom-in; }
