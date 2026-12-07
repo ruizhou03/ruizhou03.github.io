@@ -93,7 +93,7 @@
   const GZCOVER = new URLSearchParams(location.search).get('gzcover') === '0' ? '' : 'b';
   // ?gzend=b（2026-12-07 UI 升级第二步，预览）：一盘打完 = 照百变小咪的领奖台（2-1-3 台子 + 每人积分奖罚 + 我的积分数上去、金币飞进余额 + 看视频翻倍位）；画法见 showFinal 的 GZEND 分支
   // ?gzres=b（2026-12-07 用户提的，预览）：每局结算每家一行 = 头像名字 · 吃牌 · 本局；下面一根以 0 为中线的条画累计分，这一局的增减另画一段（会长出来）
-  const GZRES = new URLSearchParams(location.search).get('gzres') === 'b';
+  const GZRES = new URLSearchParams(location.search).get('gzres') !== '0';   // 2026-12-07 用户同意上线；?gzres=0 回原来的表格
   /* ?gzhome=b（2026-12-07 用户，预览，照百变小咪）：主页「单机」「联机」一行两个、不带任何小字（有没打完的单机 / 还在的房间只亮一个小黄点）；
    * 点「联机」直接建房进房间（上次的房间还在就回那间）；房间中间房号下面一排规则小牌（房主点了改，客人点了只看）；
    * 单机开局单有存档时：左下一颗「继续」，「新开一盘」往右缩 */
