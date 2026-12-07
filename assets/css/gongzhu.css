@@ -829,6 +829,10 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-card.is-exposed[data-card="35"] { background: linear-gradient(160deg, #fbf1d2, #f0d99a); border-color: rgba(169, 130, 58, 0.75); }
 /* 变压器：灰底（用户定）；♥A：淡红底（同猪，红桃翻倍是坏事），而且明了 ♥A 这一局所有红桃都垫一层更淡的红底（用户挑「乙」） */
 .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #f1efeb, #d9d5cd); border-color: rgba(110, 104, 95, 0.5); }
+/* 预览 ?gzbx=（gongzhu.js GZBX）：明出来的变压器换掉灰底——灰底和选中、因跟花色不能出的置灰牌太像 */
+.gzx-bx-a .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #e8f4e4, #c2e0b8); border-color: rgba(58, 122, 66, 0.65); }
+.gzx-bx-b .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #def3ee, #aedbcf); border-color: rgba(32, 112, 98, 0.65); }
+.gzx-bx-c .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #eee8f6, #cfc2e6); border-color: rgba(98, 78, 140, 0.6); }
 .gz-app.is-hx2 .gz-card.is-heart { background: linear-gradient(160deg, #fdf1ed, #f7ddd5); border-color: rgba(180, 57, 44, 0.32); }
 .gz-card.is-exposed[data-card="25"], .gz-app.is-hx2 .gz-card.is-exposed[data-card="25"] { background: linear-gradient(160deg, #fbe4de, #f2c4b9); border-color: rgba(180, 57, 44, 0.5); }
 .gz-dbl .x4 { display: none; }
