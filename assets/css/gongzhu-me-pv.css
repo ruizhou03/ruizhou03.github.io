@@ -250,3 +250,28 @@
   .gzld-hop, .gzld-head, .gzld-shadow, .gzld-z, .gzme-sig path, .gzme-day.is-today, .gzme-fly { animation: none !important; }
   .gzmp { transition: none; }
 }
+
+/* ───── ?gztitle=b：「拱猪」艺术字（两个字落下来；鼻子隔一会儿拱一下、尾巴摇、红桃黑桃轻轻跳），封面不再放猪头 ───── */
+.gzme-wm .gz-cover-art { display: none; }
+.gzme-wm .gz-cover-title { display: flex; justify-content: center; gap: 4px; margin: 6px 0 18px; letter-spacing: 0; text-indent: 0; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzwm-ch { display: block; width: 118px; height: 118px; animation: gzwm-drop 0.6s cubic-bezier(.3, .8, .4, 1) both; }
+.gzwm-ch + .gzwm-ch { animation-delay: 0.12s; }
+.gzwm-ch svg { width: 100%; height: 100%; display: block; overflow: visible; }
+@keyframes gzwm-drop { 0% { transform: translateY(-30px) rotate(-8deg); opacity: 0; } 70% { transform: translateY(4px) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+.gzwm-snout { transform-box: fill-box; transform-origin: 50% 50%; }
+.is-snort .gzwm-snout { animation: gzwm-snort 0.5s ease-in-out; }
+@keyframes gzwm-snort { 0%, 100% { transform: none; } 25% { transform: translateX(14px) scale(1.06, 0.94); } 50% { transform: translateX(-6px) scale(0.97, 1.03); } 75% { transform: translateX(8px) scale(1.04, 0.97); } }
+.gzwm-tail { transform-box: view-box; transform-origin: 226px 396px; animation: gzwm-wag 1.8s ease-in-out infinite; }
+@keyframes gzwm-wag { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-10deg); } }
+.gzwm-suit { transform-box: fill-box; transform-origin: 50% 100%; animation: gzwm-hop 2.6s ease-in-out var(--d) infinite; }
+@keyframes gzwm-hop { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-40px) scale(1.06); } 90% { transform: translateY(0) scale(1.08, 0.92); } }
+.gzme-bg .gzme-s1.is-v2 { width: min(78vw, 420px); transform: translate(-22%, -6%) rotate(-6deg); }
+@media (orientation: landscape) and (max-height: 540px) {
+  .gzwm-ch { width: 84px; height: 84px; }
+  /* 横屏（2026-12-07 用户）：猪在左下、羊在右上 */
+  .gzme-bg .gzme-s1.is-v2 { left: 0; right: auto; top: auto; bottom: 0; width: min(88svh, 36vw, 390px); transform: translate(-22%, 30%) rotate(-6deg); }
+  .gzme-wm .gzme-bg .gzme-s2 { left: auto; right: 0; top: 0; bottom: auto; width: min(80svh, 32vw, 360px); transform: translate(24%, -30%) rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gzwm-ch, .gzwm-tail, .gzwm-suit, .is-snort .gzwm-snout { animation: none; }
+}
