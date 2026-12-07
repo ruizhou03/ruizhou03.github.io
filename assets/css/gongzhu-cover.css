@@ -157,11 +157,12 @@
 .gzh-b .gzl-empty .gz-avatar { background: transparent; border: 1.5px dashed rgba(29, 27, 24, 0.28); box-shadow: none; }
 .gzh-b .gzl-empty:not(.can-add) { pointer-events: none; }
 .gzh-b .gz-lobby-seat { position: relative; }
-.gzl-rdy { position: absolute; top: -4px; left: 50%; margin-left: 10px; width: 20px; height: 20px; border-radius: 50%; background: var(--gz-seal); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--gz-paper, #f3eee3); animation: gzl-pop .3s cubic-bezier(.3, .7, .4, 1.5); z-index: 2; }
+.gzl-rdy { position: absolute; top: -6px; right: -7px; width: 19px; height: 19px; border-radius: 50%; background: var(--gz-seal); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--gz-paper, #f3eee3); animation: gzl-pop .3s cubic-bezier(.3, .7, .4, 1.5); z-index: 2; }
 .gzl-rdy svg { width: 13px; height: 13px; display: block; }
 @keyframes gzl-pop { from { transform: scale(0); } to { transform: scale(1); } }
 .gzh-b .gz-lobby-links .gz-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .gzh-b .gz-lobby-links .gz-btn[hidden] { display: none; }
+.gzl-leave svg { transform: scaleX(-1); }
 .gzl-leave svg, .gzl-ready svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gzl-ready { min-width: 112px; }
 .gzl-ready.is-on { background: var(--gz-paper, #f3eee3); color: var(--gz-seal); border-color: var(--gz-seal); }
@@ -172,5 +173,10 @@
 .gzrm-row .gz-btn { height: 54px; margin: 0; font-size: 18px; letter-spacing: 0.3em; }
 .gzrm-row .gzrm-watch2 { flex: 0 0 38%; }
 .gzrm-row .gzrm-sit { flex: 1 1 auto; width: auto; max-width: none; }
-.gzrm-back { display: inline-flex; align-items: center; gap: 2px; align-self: center; margin: 2px auto 0; padding: 6px 12px; border: 0; background: none; font: inherit; font-size: 15px; color: var(--gz-ink-mute, #6b655c); cursor: pointer; }
+.gzrm-back { display: inline-flex; align-items: center; justify-content: center; gap: 4px; align-self: center; margin: 6px auto 0; height: 40px; padding: 0 20px 0 14px; border: 1px solid rgba(29, 27, 24, 0.22); border-radius: 999px; background: rgba(251, 248, 241, 0.7); font: inherit; font-size: 15px; letter-spacing: 0.15em; color: var(--gz-ink); cursor: pointer; transition: background .15s; }
+.gzrm-back:active { background: rgba(29, 27, 24, 0.06); }
 .gzrm-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 房间规则弹窗：每组上面正中一个图标、两边细线（同开局单） */
+.gzl-sec { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: var(--gz-ink-mute, #6b655c); }
+.gzl-sec::before, .gzl-sec::after { content: ''; flex: 1; height: 1px; background: var(--gz-ink-faint, rgba(29, 27, 24, .16)); }
+.gzl-sec svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

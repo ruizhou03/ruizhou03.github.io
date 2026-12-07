@@ -2874,7 +2874,7 @@
       ...exit,
     ];
   }
-  const roomRulesLabel = () => (isHost() && match && match.lobby ? '自定义规则' : '房间规则');
+  const roomRulesLabel = () => (isHost() && match && match.lobby && !HOME_B ? '自定义规则' : '房间规则');
   // 顶栏预览把「说一句」「规则」收进了菜单（见 syncBarPv）：菜单里补上这两条
   function movedTools() {
     return [
@@ -4849,13 +4849,13 @@
       el.classList.remove('is-turn', 'is-timed', 'is-hurry', 'is-auto');
       el.innerHTML = p
         ? '<button type="button" class="gz-lobby-seat' + (p.pending ? ' is-pending' : '') + '" data-lseat="' + l + '"' + (mine ? ' aria-label="改名字和头像"' : '') + '>' +
-          '<span class="gz-avatar' + (p.isAi ? ' is-bot' : '') + '"><span class="gz-av-face">' + faceHtml(avatarOf(p)) + '</span></span>' +
+          '<span class="gz-avatar' + (p.isAi ? ' is-bot' : '') + '"><span class="gz-av-face">' + faceHtml(avatarOf(p)) + '</span>' +
+          (HOME_B && !p.isAi && p.ready ? '<i class="gzl-rdy" role="img" aria-label="已准备">' + RDY_IC + '</i>' : '') + '</span>' +   // 小勾挂在头像右上角
           '<span class="gz-lobby-name">' + esc(p.nick) + '</span>' +
           (mine ? '<svg class="gz-lobby-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/></svg>' : '') +
           (p.id === st.hostId ? '<span class="gz-tag is-host">房主</span>' : '') +
           (p.isAi && !EMO_B ? '<span class="gz-tag is-level">' + (TIER_LABELS[p.aiLevel] || '') + '</span>' : '') +
-          (!p.isAi && !p.online ? '<span class="gz-tag">掉线</span>' : '') +
-          (HOME_B && !p.isAi && p.ready ? '<i class="gzl-rdy" role="img" aria-label="已准备">' + RDY_IC + '</i>' : '') + '</button>'
+          (!p.isAi && !p.online ? '<span class="gz-tag">掉线</span>' : '') + '</button>'
         : HOME_B   // 空位不写字：房主那儿是一个虚线圈里的「+」（点了加机器人），别人那儿只是个空圈
           ? '<button type="button" class="gz-lobby-seat is-empty gzl-empty' + (host || spec ? ' can-add' : '') + '" data-lseat="' + l + '" aria-label="空位">' +
             '<span class="gz-avatar"><span class="gz-av-face">' + (host || spec ? '+' : '') + '</span></span></button>'
@@ -5169,10 +5169,12 @@
     const st = online.st;
     const draft = { turnSec: st.config.turnSec | 0, rules: Object.assign({}, st.config.rules) };
     const others = st.players.some((p) => !p.isAi && p.id !== st.me && !p.left);
-    openDialog('<h2>自定义规则</h2>' +
-      ROOM_RULE_ROWS.map(([k, label, opts]) => '<div class="gz-field-label">' + label + '</div><div class="gz-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
+    // ?gzhome=b（2026-12-07 用户）：叫「房间规则」；每组上面不写字，正中一个图标（限时 = 闹钟、终点 = 旗子）两边细线，同开局单；底下不写提示
+    const secHead = (k, label) => (HOME_B && CHIP_IC[k] ? '<div class="gzl-sec" role="img" aria-label="' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg></div>' : '<div class="gz-field-label">' + label + '</div>');
+    openDialog('<h2>' + (HOME_B ? '房间规则' : '自定义规则') + '</h2>' +
+      ROOM_RULE_ROWS.map(([k, label, opts]) => secHead(k, label) + '<div class="gz-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
         opts.map(([v, t], i) => '<button type="button" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' + t + '</button>').join('') + '</div>').join('') +
-      (others ? '<p class="gz-note">保存后，房间里的其他人会看到改了哪几条</p>' : '') +
+      (others && !HOME_B ? '<p class="gz-note">保存后，房间里的其他人会看到改了哪几条</p>' : '') +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" data-autofocus>保存</button></div>',
       (d) => {
