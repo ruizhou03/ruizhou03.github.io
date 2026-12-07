@@ -93,7 +93,7 @@
   const ART = {};
   PROP_KEYS.forEach((k) => { ART[k] = sticker(DRAW[k]()); });
 
-  /* ?gzemo=b（2026-12-07 预览）：送猪重做——猪拆成会动的几块（四条腿、尾巴、眼睛），落地后小跑过去拱两下、高兴得蹦、掉头跑开；
+  /* 新送猪（2026-12-07 用户同意上线，默认；?gzemo=0 回旧版。用户要纯图像，不冒「哼」字）：送猪重做——猪拆成会动的几块（四条腿、尾巴、眼睛），落地后小跑过去拱两下、高兴得蹦、掉头跑开；
    * 挨拱的人头像上冒出一个猪鼻子 + 两只猪耳朵。贴纸白边改用 SVG 滤镜描（腿在动，旧的「整幅再画一遍」描边跟不上）。
    * 互动面板也换成从头像冒出来的对话气泡（不写「扔给 谁」）。只管拱猪；百变小咪（host.kit）不受影响 */
   const PIG_B = (() => {
@@ -151,7 +151,7 @@
     const KEYS = kit ? kit.keys : PROP_KEYS, NAMES = kit ? kit.names : PROP_NAMES, SAY = kit ? kit.lines : LINES;
     const REPLIES = kit ? kit.reply : REPLY, PIC = kit ? kit.art : ART;
     const prefs = readPrefs(kit && kit.prefKey);
-    const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') === 'b';
+    const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
     const layer = document.createElement('div');
     layer.className = 'gz-social';
     layer.setAttribute('aria-hidden', 'true');
@@ -430,16 +430,6 @@
         ], { duration: 520, delay: i * 40, easing: 'ease-out', fill: 'both' }), p);
       }
     }
-    function hm(x, y, d, k) {   // 「哼」
-      const t = mk('gz-sp-hm');
-      t.textContent = T('social.oink', '哼');
-      t.style.fontSize = Math.round(14 * k) + 'px';
-      done(t.animate([
-        { transform: at(x, y, 20, 20, ' scale(.5) rotate(' + -10 * d + 'deg)'), opacity: 0 },
-        { transform: at(x + d * 6 * k, y - 10 * k, 20, 20, ' scale(1.1) rotate(' + -10 * d + 'deg)'), opacity: 1, offset: 0.3 },
-        { transform: at(x + d * 12 * k, y - 26 * k, 20, 20, ' rotate(' + -16 * d + 'deg)'), opacity: 0 },
-      ], { duration: 700, easing: 'ease-out', fill: 'both' }), t);
-    }
     function pigLand(el, x) {
       const { c, S, k, av, d, sx, cx, y } = x, D = 2900;
       // 每一帧都写成同样的「平移 旋转 缩放」，掉头时 scaleX 从 1 平滑过到 −1，看着像转身
@@ -462,7 +452,6 @@
       [0.31, 0.40].forEach((t, i) => later(D * t, () => {
         const n = nose();
         sparks(n.x + d * 4 * k, n.y, '#e9b949', k);
-        hm(back(-5) - d * S * 0.1, y - S * 0.62, -d, k);   // 哼字冒在猪头顶，别和头像角上的手牌数叠在一起
         av.animate([{ transform: 'none' }, { transform: 'translateX(' + 7 * d + 'px) rotate(' + 10 * d + 'deg)', offset: 0.3 }, { transform: 'translateX(' + -2 * d + 'px) rotate(' + -3 * d + 'deg)', offset: 0.7 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
         if (i === 1) later(160, () => pigFace(c, k));
       }));
@@ -695,7 +684,7 @@
       gen++;
       closePop();
       bubbles.clear();
-      layer.querySelectorAll('.gz-sp-flyer, .gz-sp-dot, .gz-sp-bubble, .gz-sp-hm').forEach((n) => { n.getAnimations().forEach((a) => a.cancel()); n.remove(); });
+      layer.querySelectorAll('.gz-sp-flyer, .gz-sp-dot, .gz-sp-bubble').forEach((n) => { n.getAnimations().forEach((a) => a.cancel()); n.remove(); });
     }
 
     return { openProps, openChat, play, clear, close: closePop, isOpen: () => !!pop };
