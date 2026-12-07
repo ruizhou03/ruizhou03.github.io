@@ -6,6 +6,7 @@
 
   const R = window.GongzhuRules;
   const AI = window.GongzhuAI;
+  const HL = window.GongzhuHlog || null;   // 真人单机对局匿名日志（gongzhu-hlog.js，2026-12-07）：每局打完发一条，联机由服务器自己记
   const T = window.GongzhuTutorial;
   const TUT_KEY = 'gz.tut.v1';
   const ADV_KEY = 'gz.tutadv.v1';        // 学过进阶教程（明牌）
@@ -954,6 +955,7 @@
     const hands = R.deal(rng);
     const st = R.roundStart(match.rules, hands, match.roundNo === 1, match.pigTaker);
     match.round = R.createRound(hands, st.leader, st.mustLead, match.rules);
+    if (HL && soloBots() && !AUTO) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
     // 亮牌：手里有可亮牌的人同时决定，最后一起亮出（不再一家一家轮着问——谁头上转倒计时就等于告诉大家他有特殊牌）
     match.exposing = match.rules.expose
       ? [0, 1, 2, 3].filter((s) => R.EXPOSABLE.some((c) => hands[s].includes(c)))
@@ -1180,7 +1182,7 @@
     if (seat !== 0) startClock(seat, null);
     chooseAi(r, seat, seat === 0 ? takeoverTier(botTiers()) : seatTier(seat)).then(guard((card) => {
       const wait = Math.max(0, pace().aiMin - (performance.now() - started));
-      schedule(() => commit(seat, card), wait);
+      schedule(() => commit(seat, card, seat === 0), wait);   // 轮到我还走到这里 = 托管替我出
     }));
   }
 
@@ -1198,7 +1200,7 @@
     if (meIn && !AUTO && !autopilot) { busy = false; renderHand(); startClock(0, onMyExposeTimeout, EXPOSE_MS); dingMyTurn(); maybeExposeTip(); return; }
     busy = true;
     renderHand();
-    if (meIn) chooseExpose(r, 0, takeoverTier(botTiers())).then(guard((cards) => applyExpose(0, cards)));
+    if (meIn) chooseExpose(r, 0, takeoverTier(botTiers())).then(guard((cards) => { if (HL) HL.expose(match, 'auto'); applyExpose(0, cards); }));
     else finishExpose([]);
   }
 
@@ -1241,6 +1243,7 @@
     if (!exposingMe() || busy) return;
     busy = true;
     exposePick = [];
+    if (HL) HL.expose(match, 'timeout');
     applyExpose(0, []);
   }
 
@@ -1271,8 +1274,9 @@
   // 明牌阶段的倒计时（不限时也有）：转在我自己头像上，和出牌一样；联机按服务器的截止时间
   const EXPOSE_MS = 15000;
 
-  function commit(seat, card) {
+  function commit(seat, card, sub) {
     const r = match.round;
+    if (HL && match.hl) HL.play(match, seat, card, sub);
     const src = playFrom(seat, card);   // 出牌预览（?gzplay=fly-*）：起点——我的从手里原位，别家的从头像；不带参数为 null
     stopClock();
     const done = R.playCard(r, seat, card);
@@ -1526,7 +1530,7 @@
     busy = true;
     selected = -1;
     renderHand();
-    chooseAi(r, 0, takeoverTier(botTiers())).then(guard((card) => schedule(() => commit(0, card), 0)));
+    chooseAi(r, 0, takeoverTier(botTiers())).then(guard((card) => schedule(() => commit(0, card, true), 0)));
   }
 
   function setAutopilot(on) {
@@ -1569,10 +1573,10 @@
     const tier = takeoverTier(botTiers());
     if (exposingMe()) {
       stopClock(); busy = true; exposePick = []; renderHand();
-      chooseExpose(r, 0, tier).then(guard((cards) => schedule(() => applyExpose(0, cards), 0)));
+      chooseExpose(r, 0, tier).then(guard((cards) => schedule(() => { if (HL) HL.expose(match, 'auto'); applyExpose(0, cards); }, 0)));
     } else if (turnSeat() === 0 && !R.isRoundOver(r) && !match.exposing.length) {
       stopClock(); busy = true; selected = -1; renderHand();
-      chooseAi(r, 0, tier).then(guard((card) => schedule(() => commit(0, card), 0)));
+      chooseAi(r, 0, tier).then(guard((card) => schedule(() => commit(0, card, true), 0)));
     }
   }
 
@@ -1618,6 +1622,7 @@
       if (busy || !exposePick.length) return;   // 「明牌」要先选牌；不明走「不明牌」键
       busy = true;
       timeouts = 0;
+      if (HL) HL.expose(match, 'me');
       applyExpose(0, exposePick.slice());
       return;
     }
@@ -1861,6 +1866,7 @@
 
   function finishRound() {
     const r = match.round;
+    if (HL && match.hl) HL.finish(match, r);
     const scores = R.roundScores(r);
     for (let s = 0; s < 4; s++) match.totals[s] += scores[s];
     match.pigTaker = r.pigTaker;
@@ -4991,7 +4997,7 @@
       stopClock(); renderHand();
       onlineAct('expose', { cards: [] });
       othersExposeHint();
-    } else { busy = true; timeouts = 0; applyExpose(0, []); }
+    } else { busy = true; timeouts = 0; if (HL) HL.expose(match, 'me'); applyExpose(0, []); }
   });
   $('gzRulesBtn').addEventListener('click', showRules);
   $('gzSoundBtn').addEventListener('click', toggleSoundPanel);
@@ -5096,6 +5102,7 @@
     if (!saved || saved.v !== VERSION || !saved.match || saved.match.over || !saneMatch(saved.match)) return null;
     const m = saved.match;
     m.rules = R.normalizeRules(m.rules);
+    if (HL) HL.restore(m); else m.hl = null;
     return m;
   }
 
