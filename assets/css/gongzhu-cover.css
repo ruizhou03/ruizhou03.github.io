@@ -180,3 +180,12 @@
 .gzl-sec { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: var(--gz-ink-mute, #6b655c); }
 .gzl-sec::before, .gzl-sec::after { content: ''; flex: 1; height: 1px; background: var(--gz-ink-faint, rgba(29, 27, 24, .16)); }
 .gzl-sec svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* 房主改了规则：一张小表——图标 · 原来（划掉）→ 现在 */
+.gzl-chg { display: flex; flex-direction: column; gap: 0; margin: 4px 0 6px; }
+.gzl-chg-row { display: grid; grid-template-columns: 28px 1fr auto 1fr; align-items: center; gap: 10px; padding: 12px 6px; border-bottom: 1px solid var(--gz-ink-faint, rgba(29, 27, 24, .16)); font-size: 16px; }
+.gzl-chg-row:last-child { border-bottom: 0; }
+.gzl-chg-row:not(:has(s)) { grid-template-columns: 28px 1fr; }
+.gzl-chg-ic { width: 22px; height: 22px; fill: none; stroke: var(--gz-ink-mute, #6b655c); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gzl-chg-row s { color: var(--gz-ink-mute, #6b655c); text-decoration: none; text-align: right; }
+.gzl-chg-row .gzl-arrow { font-style: normal; color: var(--gz-seal); font-weight: 700; }
+.gzl-chg-row b { font-weight: 700; }

@@ -5147,15 +5147,19 @@
     const cfg = st.config;
     if (st.phase === 'lobby' && isHost()) { editRoomRules(); return; }
     online.sheetBase = base || null;
-    const rows = ROOM_RULE_ROWS.map(([k, label, opts]) => {
+    // ?gzhome=b（2026-12-07 用户）：房主改了规则 → 一张小表，只列改了的：图标 · 原来 → 现在；不写「只有房主可以改规则」
+    const ico = (k, label) => (CHIP_IC[k] ? '<svg class="gzl-chg-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '">' + CHIP_IC[k] + '</svg>' : '<span class="gz-rl-k">' + label + '</span>');
+    const rowsB = () => ROOM_RULE_ROWS.filter(([k]) => !(kind === 'changed' && base) || cfgVal(base, k) !== cfgVal(cfg, k)).map(([k, label, opts]) =>
+      '<div class="gzl-chg-row">' + ico(k, label) + (kind === 'changed' && base ? '<s>' + esc(cfgText(base, k, opts)) + '</s><i class="gzl-arrow" aria-hidden="true">→</i>' : '') + '<b>' + esc(cfgText(cfg, k, opts)) + '</b></div>').join('');
+    const rows = HOME_B ? '' : ROOM_RULE_ROWS.map(([k, label, opts]) => {
       const changed = base && cfgVal(base, k) !== cfgVal(cfg, k);
       return '<div class="gz-rl-row' + (changed ? ' is-changed' : '') + '"><span class="gz-rl-k">' + label + '</span>' +
         '<span class="gz-rl-v">' + esc(cfgText(cfg, k, opts)) + (changed ? '<small>原来：' + esc(cfgText(base, k, opts)) + '</small>' : '') + '</span></div>';
     }).join('');
     const title = kind === 'changed' ? '房主改了规则' : '房间 ' + st.code + ' 的规则';
     const asking = kind === 'join' || kind === 'changed';
-    openDialog('<h2>' + title + '</h2><div class="gz-rulelist" data-sheet="rules" data-kind="' + kind + '">' + rows + '</div>' +
-      (st.phase === 'lobby' ? '<p class="gz-note">只有房主可以改规则</p>' : '') +
+    openDialog('<h2>' + (HOME_B && kind !== 'changed' ? '房间规则' : title) + '</h2><div class="gz-rulelist' + (HOME_B ? ' gzl-chg' : '') + '" data-sheet="rules" data-kind="' + kind + '">' + (HOME_B ? rowsB() : rows) + '</div>' +
+      (st.phase === 'lobby' && !HOME_B ? '<p class="gz-note">只有房主可以改规则</p>' : '') +
       '<div class="gz-actions">' + (asking ? '<button type="button" class="gz-btn" data-act="leave">退出房间</button>' : '') +
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + (kind === 'join' ? '继续' : '好') + '</button></div>',
       (d) => {
