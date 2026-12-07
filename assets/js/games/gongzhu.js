@@ -91,6 +91,9 @@
   /* 封面和「我的」预览（2026-12-07 UI 升级第一步，待用户挑）：?gzcover=b —— 封面淡色剪影背景、猪入场 + 眨眼、左上头像和积分胶囊，
    * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
   const GZCOVER = new URLSearchParams(location.search).get('gzcover') === '0' ? '' : 'b';
+  // ?gzend=b（2026-12-07 UI 升级第二步，预览）：一盘打完 = 照百变小咪的领奖台（2-1-3 台子 + 每人积分奖罚 + 我的积分数上去、金币飞进余额 + 看视频翻倍位）；画法见 showFinal 的 GZEND 分支
+  const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
+  const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
   const FIRST_PV_KEY = 'gz.firstask.pv';    // 首次二选一预览：问过了（预览不动 gz.tut.v1）
   let guideSet = null, guideCur = null;
@@ -2069,7 +2072,7 @@
   function showSettlement() {
     const last = match.last;
     if (!match.round) syncHeartsX2();
-    if (match.over && !match.tutorial && GZPV && GZPV !== 'final-c') { showFinal(); return; }
+    if (match.over && !match.tutorial && ((GZPV && GZPV !== 'final-c') || (GZEND && mePv))) { showFinal(); return; }
     const losers = match.online || match.losers ? match.losers || [] : match.over ? R.matchLosers(match.totals) : [];   // 演示「叫停」时 losers = []
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     // 自己永远在最上面；其余三家按分从高到低（整盘结束按累计，平时按本局），同分按出牌顺序（下家 → 对家 → 上家）
@@ -2233,6 +2236,56 @@
     tid = setTimeout(done, ms);
     d.addEventListener('click', (e) => { if (finIntro === skip) { e.stopPropagation(); e.preventDefault(); skip(); } }, true);
   }
+  /* ── ?gzend=b 领奖台的积分（示意数，等积分方案定；只记在「我的」那份假账 gz.mepv.v1 里）──
+   * 名次奖：第一 +300、第二 +120、第三 0、第四 −150；当猪 −300（并列同名次同奖）。单机真打完才入账，演示 / 联机不记 */
+  const END_PC = ['#c9a96e', '#a9adb5', '#c98a55'];
+  const END_PAY = [300, 120, 0, -150], END_PIG = -300;
+  const fmtN = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const signedPay = (n) => (n < 0 ? '−' : '+') + fmtN(n);
+  function endPays(order, rank, losers) {
+    const out = [0, 0, 0, 0];
+    order.forEach((s) => { out[s] = losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1]; });
+    return out;
+  }
+  // 我那格从 0 数上去，几枚金币飞进右上角的余额；放完冒出「看视频翻倍 / 少扣一半」（广告位，示意：点了直接按看完算）
+  function bindEndPays(d, pays, me, intro) {
+    if (!pays || me < 0) return;
+    const my = pays[me], tagEl = d.querySelector('[data-mypay]'), bal = d.querySelector('.gzp-bal');
+    const ad = d.querySelector('[data-endad]');
+    const fin = match.endPaid || (match.endPaid = { done: false, ad: false, bal: mePv.coins() });   // bal = 余额框里该显示的数（演示不入账，也照样数）
+    const book = (n, why) => { if (match.demo || match.online) return; mePv.pay(n, why); };
+    const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) bal.querySelector('b').textContent = fmtN(fin.bal); };
+    if (fin.done || !intro || !my) {
+      if (!fin.done) { fin.done = true; fin.bal += my; book(my, my < 0 ? '当猪' : '名次奖'); }
+      show();
+    } else {
+      fin.done = true;
+      const b0 = fin.bal;
+      fin.bal += my;
+      book(my, my < 0 ? '当猪' : '名次奖');
+      setTimeout(() => {
+        if (!tagEl || !tagEl.isConnected) return;
+        const t0 = performance.now(), dur = 700, i = tagEl.querySelector('i');
+        const tick = (t) => { const k = Math.min(1, (t - t0) / dur); i.textContent = signedPay(my * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+        mePv.fly(tagEl, bal, b0, b0 + my, my < 0);
+        setTimeout(show, 1100);
+      }, 1700);
+    }
+    if (ad) ad.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (fin.ad) return;
+      fin.ad = true;
+      const n = my > 0 ? my : Math.round(-my / 2), b0 = fin.bal;
+      fin.bal += n;
+      book(n, my > 0 ? '名次奖翻倍' : '当猪少扣');
+      ad.disabled = true;
+      ad.classList.add('is-done');
+      mePv.fly(ad, bal, b0, b0 + n);
+      if (tagEl) setTimeout(() => { tagEl.querySelector('i').textContent = signedPay(my > 0 ? my * 2 : my + n); tagEl.classList.add('is-pop'); }, 500);
+      setTimeout(() => { ad.hidden = true; }, 700);
+    });
+  }
   function showFinal() {
     const { t, losers, me, order, rank, tally } = finalData();
     const intro = !match.finShown;   // 联机里等房主时会重画，只有第一次放入场
@@ -2241,7 +2294,27 @@
     const tot = (s) => '<span class="gz-fin-tot gz-num' + (t[s] < 0 ? ' neg' : t[s] > 0 ? ' pos' : '') + '">' + signed(t[s]) + '</span>';
     const pig = (s) => (losers.includes(s) ? pigOn() : '');
     let body;
-    if (GZPV === 'final-a') {
+    const pod = GZEND && mePv && !GZPV;
+    let pays = null;
+    if (pod) {
+      pays = match.online ? null : endPays(order, rank, losers);   // 朋友联机房不算积分（积分方案初稿）：只排名次
+      const tag = (s) => (pays ? '<span class="gzp-pay' + (pays[s] > 0 ? ' is-up' : pays[s] < 0 ? ' is-down' : '') + (s === me ? ' is-me' : '') + '"' + (s === me ? ' data-mypay' : '') + '>' + mePv.COIN + '<i>' + (s === me ? '+0' : signedPay(pays[s])) + '</i></span>' : '');
+      const col = (i) => {
+        const s = order[i];
+        if (s == null) return '';
+        const k = Math.min(3, rank(s));
+        return '<div class="gzp-pod is-p' + (i + 1) + (s === me ? ' is-me' : '') + (losers.includes(s) ? ' is-pig' : '') + '" style="--pc:' + END_PC[k - 1] + '" data-seat="' + s + '">' +
+          '<span class="gz-fin-av">' + face(s) + pig(s) + '</span>' + nm(s) + tot(s) +
+          '<span class="gzp-blk"><span class="gzp-num gz-num">' + k + '</span>' + tag(s) + '</span></div>';
+      };
+      const rest = order.slice(3);
+      body = '<div class="gz-fin gz-fin-p">' + (pays ? '<div class="gzp-bal">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins()) + '</b></div>' : '') +
+        '<div class="gzp-podium">' + col(1) + col(0) + col(2) + '</div>' +
+        (rest.length ? '<ol class="gzp-rest">' + rest.map((s) => '<li class="' + (s === me ? 'is-me' : '') + (losers.includes(s) ? ' is-pig' : '') + '" data-seat="' + s + '"><span class="gzp-pos gz-num">' + rank(s) + '</span>' +
+          '<span class="gz-fin-av">' + face(s) + pig(s) + '</span>' + nm(s) + tot(s) + tag(s) + '</li>').join('') + '</ol>' : '') +
+        (END_ADS && pays && me >= 0 && pays[me] ? '<button type="button" class="gzp-ad" data-endad hidden>' + mePv.PLAY + (pays[me] > 0 ? '×2' : '少扣一半') + '</button>' : '') +
+        '</div>';
+    } else if (GZPV === 'final-a') {
       // 甲 · 领奖台：不当猪的前三位上 2-1-3 的台子（同分同高），其余（猪 / 叫停时的第四名）站在台下
       const up = order.filter((s) => !losers.includes(s)).slice(0, 3);
       const down = order.filter((s) => !up.includes(s));
@@ -2282,13 +2355,27 @@
         '</ol></div><i class="gz-rod is-bot"></i></div></div>';
     }
     openDialog('<h2 class="gz-sr">' + finalTitle(losers) + '</h2>' + body + '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
-      d.classList.add('is-final', 'is-' + GZPV);
+      d.classList.add('is-final', 'is-' + (pod ? 'final-p' : GZPV));
+      if (pod) bindEndPays(d, pays, me, intro);
       if (ROLL) d.classList.add('is-final-b3', 'tone-' + (GZPV.slice(8, 9) || '0'), 'seal-at-' + (SEAL_AT || '0'));
       bindSettle(d);
       if (!intro) return;
       const sounds = [];
       let end = 0;
-      if (GZPV === 'final-a') {
+      if (pod) {
+        // 照百变小咪：台子三、二、一依次从底下长出来，人随后落到台上，第一名冒一圈金光；台下的人淡入，猪最后落下
+        ['.is-p3', '.is-p2', '.is-p1'].forEach((sel, j) => {
+          const p = d.querySelector('.gzp-pod' + sel);
+          if (!p) return;
+          const at = 120 + j * 220;
+          p.querySelector('.gzp-blk').animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1.06)', offset: 0.75 }, { transform: 'scaleY(1)' }], { duration: 460, delay: at, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
+          p.querySelectorAll('.gzp-blk > *').forEach((n) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: at + 380, fill: 'backwards' }));
+          p.querySelectorAll('.gz-fin-av, .gz-fin-nm, .gz-fin-tot').forEach((n) => n.animate([{ transform: 'translateY(-36px)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 440, delay: at + 300, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
+          if (sel === '.is-p1') p.querySelector('.gz-fin-av').animate([{ boxShadow: '0 0 0 3px var(--pc), 0 0 0 0 rgba(233,196,106,.9)' }, { boxShadow: '0 0 0 3px var(--pc), 0 0 0 18px rgba(233,196,106,0)' }], { duration: 800, delay: at + 640, fill: 'backwards' });
+        });
+        d.querySelectorAll('.gzp-rest li').forEach((li, i) => li.animate([{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 900 + i * 70, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
+        end = 1150;
+      } else if (GZPV === 'final-a') {
         // 台子三、二、一依次从地面长出来，人随后落到台上；台下的人淡入，猪最后落下
         const pods = [...d.querySelectorAll('.gz-pod:not(.is-empty)')].sort((a, b) => b.className.localeCompare(a.className));
         pods.forEach((p, j) => {
@@ -2340,7 +2427,7 @@
         end = 1250;
       }
       const pigs = d.querySelectorAll('.gz-fin-pig');
-      pigs.forEach((p, i) => { const land = dropPig(p, end + i * 160, GZPV !== 'final-a'); if (i === 0) sounds.push([land, 'pig']); });
+      pigs.forEach((p, i) => { const land = dropPig(p, end + i * 160, !pod && GZPV !== 'final-a'); if (i === 0) sounds.push([land, 'pig']); });
       runFinIntro(d, (pigs.length ? end + (pigs.length - 1) * 160 + 640 : end) + 200, sounds);
     });
   }

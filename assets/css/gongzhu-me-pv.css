@@ -275,3 +275,44 @@
 @media (prefers-reduced-motion: reduce) {
   .gzwm-ch, .gzwm-tail, .gzwm-suit, .is-snort .gzwm-snout { animation: none; }
 }
+
+/* ───── ?gzend=b：一盘打完的领奖台（照百变小咪：2-1-3 台子金银铜、台面刻名次和积分奖罚；其余在下面一行一个；右上余额） ───── */
+.gz-fin-p { position: relative; padding-top: 34px; }
+.gzp-bal { position: absolute; top: 3px; right: 3px; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 4px; border-radius: 14px;
+  background: var(--gz-card, #fffdf8); box-shadow: 0 0 0 1.5px var(--gz-ink, #1d1b18); font: 700 15px/1 var(--gz-num-font, inherit); transition: transform .2s; }
+.gzp-bal .gzme-coin { width: 21px; height: 21px; }
+.gzp-bal.is-pop { transform: scale(1.12); }
+.gzp-podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 0 6px; border-bottom: 2px solid var(--gz-ink, #1d1b18); }
+.gzp-pod { flex: 0 1 106px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.gzp-pod .gz-fin-av { width: 54px; height: 54px; box-shadow: 0 0 0 3px var(--pc); }
+.gzp-pod.is-p1 .gz-fin-av { width: 72px; height: 72px; font-size: 22px; }
+.gzp-pod.is-me .gz-fin-av { box-shadow: 0 0 0 3px var(--pc), 0 0 0 6px var(--gz-seal); }
+.gzp-pod .gz-fin-tot { font-size: 15px; }
+.gzp-blk { align-self: stretch; height: 78px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px;
+  background: var(--pc); border-radius: 10px 10px 0 0; transform-origin: 50% 100%; }
+.gzp-pod.is-p2 .gzp-blk { height: 100px; }
+.gzp-pod.is-p1 .gzp-blk { height: 128px; }
+.gzp-num { font: 700 28px/1 var(--gz-num-font, Georgia, serif); color: #fffdf8; }
+.gzp-pay { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font: 700 14px/1 var(--gz-num-font, Georgia, serif); white-space: nowrap; transition: transform .2s; }
+.gzp-pay i { font-style: normal; }
+.gzp-pay .gzme-coin { width: 17px; height: 17px; flex: none; }
+.gzp-blk .gzp-pay { width: calc(100% - 18px); padding-top: 7px; border-top: 1px solid rgba(255, 253, 248, 0.45); color: #fffdf8; text-shadow: 0 1px 0 rgba(29, 27, 24, 0.16); }
+.gzp-blk .gzp-pay.is-me { font-size: 17px; }
+.gzp-pay.is-pop { transform: scale(1.15); }
+.gzp-rest { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gzp-rest li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: var(--gz-wash, rgba(29, 27, 24, .05)); overflow-y: clip; overflow-x: visible; overflow-clip-margin: 0; }
+.gzp-rest li.is-me { box-shadow: inset 0 0 0 1.5px var(--gz-seal); }
+.gzp-rest .gzp-pos { width: 18px; text-align: center; font-size: 17px; font-weight: 700; color: var(--gz-ink-mute); }
+.gzp-rest .gz-fin-av { width: 40px; height: 40px; }
+.gzp-rest .gz-fin-nm { flex: 1; }
+.gzp-rest .gz-fin-tot { font-size: 15px; }
+.gzp-rest .gzp-pay { min-width: 64px; justify-content: flex-end; }
+.gzp-rest .gzp-pay.is-down { color: var(--gz-seal); }
+.gzp-rest .gzp-pay.is-up { color: var(--gz-good); }
+.gzp-rest .gz-fin-pig { width: 70%; margin-left: -35%; bottom: 56%; }
+.gzp-ad { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 12px auto 0; height: 34px; padding: 0 16px; border-radius: 17px; border: 0;
+  background: linear-gradient(180deg, #f3d27a, #e2b24c); color: #5a3d0c; font: 700 15px/1 inherit; cursor: pointer; box-shadow: 0 2px 0 #b8892f; animation: gzp-ad-in .35s cubic-bezier(.3, .8, .4, 1); }
+.gzp-ad[hidden] { display: none; }
+.gzp-ad .gzme-play { width: 16px; height: 16px; fill: currentColor; }
+.gzp-ad.is-done { opacity: .5; }
+@keyframes gzp-ad-in { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
