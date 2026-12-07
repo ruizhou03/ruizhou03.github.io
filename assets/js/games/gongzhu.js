@@ -4865,7 +4865,9 @@
     const missing = 4 - st.players.length;
     const start = box.querySelector('[data-lb="start"]');
     start.hidden = !host;
-    start.disabled = missing > 0;
+    // ?gzhome=b（2026-12-07 用户选，照百变小咪）：联机至少 2 个真人才能开——一个人加机器人请去单机；联机从不扣积分
+    const humans = st.players.filter((p) => !p.isAi && !p.left).length, lonely = HOME_B && humans < 2;
+    start.disabled = missing > 0 || lonely;
     let sitLb = box.querySelector('[data-lb="sit"]');
     if (!sitLb) {   // 老页面（HTML 还在缓存里）没有这个键：补一个
       sitLb = document.createElement('button');
@@ -4876,7 +4878,7 @@
     box.querySelector('.gz-lobby-wait').textContent = (spec
       ? (st.seatOpen ? '观战中，点「坐下」或空位入座' : '观战中，座位满了')
       : host
-        ? (missing > 0 ? '还差 ' + missing + ' 人' : '人齐了，可以开始')
+        ? (lonely ? '等朋友进来' : missing > 0 ? '还差 ' + missing + ' 人' : '人齐了，可以开始')
         : '等房主开始');
     if (HOME_B) lobbyChips(box, st, host);
     guestRulesCheck(st);
