@@ -75,7 +75,7 @@
   const CSS = `
 @font-face{font-family:'GzsNum';font-weight:700;font-display:swap;src:url(/assets/fonts/cormorant-garamond/cormorant-garamond-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'GzsNum';font-weight:600;font-display:swap;src:url(/assets/fonts/cormorant-garamond/cormorant-garamond-latin-600-normal.woff2) format('woff2')}
-.gzs{position:fixed;inset:0;z-index:80;background:${C.paper};color:${C.ink};display:flex;flex-direction:column;font-family:'Songti SC','STSong','Noto Serif SC','Noto Serif CJK SC','Source Han Serif SC','SimSun','PingFang SC',serif;-webkit-user-select:none;user-select:none;font-feature-settings:"tnum","lnum";transform:translateX(100%);transition:transform .32s cubic-bezier(.3,.8,.3,1)}
+.gzs{position:fixed;inset:0;z-index:80;background:${C.paper};color:${C.ink};display:flex;flex-direction:column;font-family:'GZ Serif','Songti SC','STSong','Noto Serif SC','Noto Serif CJK SC','Source Han Serif SC','SimSun','PingFang SC',serif;-webkit-user-select:none;user-select:none;font-feature-settings:"tnum","lnum";transform:translateX(100%);transition:transform .32s cubic-bezier(.3,.8,.3,1)}
 .gzs.is-on{transform:none}
 @media(prefers-reduced-motion:reduce){.gzs{transition:none}}
 .gzs *{box-sizing:border-box;min-width:0}

@@ -1,3 +1,11 @@
+/* 自带字体（2026-12-06 用户：牌桌上的字也要像牌面一样固定，不随各人手机的系统字体变；照百变小咪的做法）：
+ * GZ Serif = 思源宋体截成只含拱猪用字（scripts/gongzhu-fonts.py，加了新字要重跑；tests/gongzhu-fonts.test.js 查漏字），
+ * GZ Num = Gelasio 粗体数字（Georgia 的开源替身，和小咪共用一个文件；牌面点数的矢量也取自它）。
+ * 放在每个字体列表最前面，苹果 / 安卓 / 电脑一个样。玩家自己打的字（昵称、聊天）里不在字表的字，逐字退回后面的系统宋体 / 思源宋体 CDN */
+@font-face { font-family: 'GZ Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-400.woff2?v=c5931045b4') format('woff2'); }
+@font-face { font-family: 'GZ Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-700.woff2?v=f7aec53a56') format('woff2'); }
+@font-face { font-family: 'GZ Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
+
 /* 拱猪牌桌 · 配色沿用掼蛋 D5「墨园宣纸」（docs/guandan-ui-spec.md 1.8 节），卡面沿用四象限设计系统。
  * 唯一尺寸源：JS 只算 --u（手牌卡宽），其余尺寸都从它推。 */
 
@@ -35,9 +43,9 @@ body.gz-fullscreen .site-footer { display: none !important; }
   position: fixed; inset: 0;
   background: var(--gz-paper);
   color: var(--gz-ink);
-  /* 系统宋体优先（电脑上一直是它）；没有才用页面补的思源宋体。不写通用 serif：iOS 上它会落到日文明朝体，
+  /* 自带的 GZ Serif 打头（见文件顶上）；后面是它没到 / 缺字时的退路：系统宋体，没有才用页面补的思源宋体。不写通用 serif：iOS 上它会落到日文明朝体，
    * 简体专用字缺字、一行混两种字体；宋体都没有时宁可整行黑体 */
-  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif;
+  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   box-sizing: border-box;
@@ -129,7 +137,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-name { font-size: 14px; font-weight: 700; white-space: nowrap; }
 .gz-total { font-size: 15px; color: var(--gz-ink-mute); white-space: nowrap; }
 .gz-total.neg { color: var(--gz-seal); }
-.gz-num { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.12em; }
+.gz-num { font-family: 'GZ Num', Georgia, serif; font-weight: 700; font-size: 1.12em; }
 
 /* 吃牌区：真牌面小牌。顺序固定 变压器 · 猪 · 羊 · 红桃扇，末尾本局分 */
 .gz-caps { display: flex; justify-content: center; width: 100%; min-width: 0; height: calc(var(--mh) + 4px); }
@@ -241,7 +249,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-fxart.is-baked, .is-baked > svg, .gz-giant.is-baked { filter: none; }
 .is-baked > svg { position: relative; }
 /* 分数大字：扣分朱红、加分墨绿 */
-.gz-fxscore { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 52px; line-height: 1; letter-spacing: 0.02em;
+.gz-fxscore { font-family: 'GZ Num', Georgia, serif; font-weight: 700; font-size: 52px; line-height: 1; letter-spacing: 0.02em;
   text-shadow: 0 0 12px var(--gz-paper), 0 0 4px var(--gz-paper); }
 .gz-fxscore.neg { color: var(--gz-seal); }
 .gz-fxscore.pos { color: var(--gz-good); }
@@ -252,10 +260,10 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-fxcoin { width: 136px; height: 136px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle, rgba(255, 253, 248, 0.95) 55%, rgba(255, 253, 248, 0.6) 70%, transparent 72%);
   box-shadow: inset 0 0 0 4px var(--tone), inset 0 0 0 9px rgba(255, 253, 248, 0.9), inset 0 0 0 10px var(--tone); }
-.gz-fxcoin span { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 70px; line-height: 1; transform: translateY(-3px); }
+.gz-fxcoin span { font-family: 'GZ Num', Georgia, serif; font-weight: 700; font-size: 70px; line-height: 1; transform: translateY(-3px); }
 .gz-fxword { font-size: 54px; font-weight: 900; line-height: 1; letter-spacing: 0.06em; white-space: nowrap; color: var(--gz-seal);
   text-shadow: 0 0 12px var(--gz-paper), 0 0 4px var(--gz-paper), 0 3px 0 rgba(180, 57, 44, 0.18); }
-.kind-doubler .gz-fxword { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 72px; color: #b8924a;
+.kind-doubler .gz-fxword { font-family: 'GZ Num', Georgia, serif; font-size: 72px; color: #b8924a;
   text-shadow: 0 0 12px var(--gz-paper), 0 2px 0 rgba(168, 132, 62, 0.35); }
 .kind-slam .gz-fxword { color: #a8843e; font-size: 44px; }
 .gz-fxlabel { font-size: 20px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; color: var(--gz-ink);
@@ -324,7 +332,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-card .q-tl {
   left: 0; top: 0; width: calc(var(--q) * 0.38); height: calc(var(--q) * 0.38);
   align-items: center; justify-content: center;
-  font-family: 'Cormorant Garamond', Georgia, 'Songti SC', serif; font-weight: 700;
+  font-family: 'GZ Num', Georgia, 'Songti SC', serif; font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1;
   font-size: calc(var(--q) * 0.28);
 }
@@ -405,7 +413,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-score-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .gz-score-table th, .gz-score-table td { padding: 7px 4px; border-bottom: 1px solid rgba(29, 27, 24, 0.14); text-align: left; vertical-align: top; }
 .gz-score-table th { font-size: 12px; color: var(--gz-ink-mute); font-weight: 400; }
-.gz-score-table td.n { text-align: right; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 17px; white-space: nowrap; }
+.gz-score-table td.n { text-align: right; font-family: 'GZ Num', Georgia, serif; font-weight: 700; font-size: 17px; white-space: nowrap; }
 .gz-score-table td.n.neg { color: var(--gz-seal); }
 .gz-score-table td.n.pos { color: var(--gz-good); }
 .gz-score-table .how { display: block; font-size: 12px; color: var(--gz-ink-mute); margin-top: 2px; }
@@ -637,7 +645,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
   position: absolute; left: calc(100% - 8px); top: -6px; z-index: 1;
   display: inline-flex; align-items: center; gap: 2px; height: 17px; padding: 0 5px 0 4px; border-radius: 9px;
   background: var(--gz-paper); border: 1.2px solid var(--gz-ink); color: var(--gz-ink);
-  font: 700 11px/1 Georgia, serif; white-space: nowrap; pointer-events: none;
+  font: 700 11px/1 'GZ Num', Georgia, serif; white-space: nowrap; pointer-events: none;
 }
 .gz-eyes[hidden] { display: none; }
 /* 下面这一家的名字在头像右边：标识挪到头像正上方，不压名字 */
@@ -937,7 +945,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-countdown { position: absolute; inset: 0; z-index: calc(var(--z-dialog) - 1); display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: rgba(243, 238, 227, 0.72); }
 .gz-countdown[hidden] { display: none; }
-.gz-countdown b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 132px; line-height: 1; color: var(--gz-seal); min-height: 1em; }
+.gz-countdown b { font-family: 'GZ Num', Georgia, serif; font-size: 132px; line-height: 1; color: var(--gz-seal); min-height: 1em; }
 .gz-countdown b.pop { animation: gz-count-pop 0.9s cubic-bezier(.2, .7, .3, 1) both; }
 .gz-countdown p { margin: 0; font-size: 17px; letter-spacing: 0.1em; color: var(--gz-ink); }
 @keyframes gz-count-pop { 0% { transform: scale(1.8); opacity: 0; } 25% { transform: scale(0.94); opacity: 1; } 40% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0.15; } }

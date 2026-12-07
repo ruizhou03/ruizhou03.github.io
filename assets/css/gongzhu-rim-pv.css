@@ -161,9 +161,9 @@
   background: rgba(29, 27, 24, 0.05); font: inherit; color: inherit; cursor: pointer; white-space: nowrap;
 }
 .gzr-tally .gz-card.gz-mini { transform: scale(0.72); margin: 0 -5px; pointer-events: none; }
-.gzr-tally-h { display: inline-flex; align-items: center; gap: 2px; font: 700 14px/1 Georgia, serif; color: var(--gz-red); }
+.gzr-tally-h { display: inline-flex; align-items: center; gap: 2px; font: 700 14px/1 'GZ Num', Georgia, serif; color: var(--gz-red); }
 .gzr-tally-h svg { width: 13px; height: 13px; fill: currentColor; }
-.gzr-tally-s { font: 700 15px/1 Georgia, serif; color: var(--gz-ink-mute); margin-left: 2px; }
+.gzr-tally-s { font: 700 15px/1 'GZ Num', Georgia, serif; color: var(--gz-ink-mute); margin-left: 2px; }
 .gzr-tally-s.pos { color: var(--gz-good); }
 .gzr-tally-s.neg { color: var(--gz-seal); }
 .gzr-tally-s.gold { color: #a8874c; }
@@ -225,7 +225,7 @@
 .gzr-g .gz-avatar > .gz-hold .gz-shown .gz-mini + .gz-mini { margin-left: -13px; }
 .gzr-g .gz-count {
   position: absolute; right: -10px; top: -7px; z-index: 2; min-width: 17px; height: 22px; padding: 0 3px; border-radius: 4px;
-  display: flex; align-items: center; justify-content: center; font: 700 12px/1 Georgia, serif; color: #fff;
+  display: flex; align-items: center; justify-content: center; font: 700 12px/1 'GZ Num', Georgia, serif; color: #fff;
   background: var(--gz-seal); box-shadow: 0 0 0 1.5px var(--gz-paper), 1.5px 2px 0 rgba(140, 40, 30, 0.3);
 }
 .gzr-g .gz-count:empty { display: none; }

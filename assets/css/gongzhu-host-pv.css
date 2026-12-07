@@ -116,13 +116,13 @@
 /* 甲：座位卡下面一排小点 + 平均名次 */
 .gzh-dots { display: inline-flex; align-items: center; gap: 3px; }
 .gz-seat-me .gzh-dots { margin-left: 4px; }
-.gzh-avg { margin-left: 3px; font: 700 12px/1 Georgia, serif; color: var(--gz-ink-mute); }
+.gzh-avg { margin-left: 3px; font: 700 12px/1 'GZ Num', Georgia, serif; color: var(--gz-ink-mute); }
 /* 乙：大厅中间一张可展开的小表 */
 .gzh-rec { width: 100%; max-width: 340px; border: 1px solid var(--gz-ink-faint); border-radius: 12px; background: rgba(255, 253, 248, 0.7); text-align: left; }
 .gzh-rec summary { display: flex; align-items: center; gap: 7px; padding: 7px 12px; cursor: pointer; list-style: none; font-size: 14px; }
 .gzh-rec summary::-webkit-details-marker { display: none; }
 .gzh-rec summary svg { width: 18px; height: 18px; }
-.gzh-rec summary b { margin-left: auto; font: 700 13px/1 Georgia, serif; color: var(--gz-ink-mute); }
+.gzh-rec summary b { margin-left: auto; font: 700 13px/1 'GZ Num', Georgia, serif; color: var(--gz-ink-mute); }
 .gzh-rec[open] summary { border-bottom: 1px solid var(--gz-wash); }
 .gzh-rec table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .gzh-rec th { font-weight: 400; font-size: 11.5px; color: var(--gz-ink-mute); padding: 6px 6px 2px; text-align: center; }
@@ -130,8 +130,8 @@
 .gzh-rec td.who { text-align: left; }
 .gzh-rec td.who > div { display: flex; align-items: center; gap: 6px; white-space: nowrap; max-width: 8em; overflow: hidden; }
 .gzh-rec td.who .gz-avatar { width: 24px; height: 24px; font-size: 11px; border-width: 1px; }
-.gzh-rec td.avg { font: 700 14px/1 Georgia, serif; }
-.gzh-rec td.pig { color: var(--gz-seal); font: 700 13px/1 Georgia, serif; }
+.gzh-rec td.avg { font: 700 14px/1 'GZ Num', Georgia, serif; }
+.gzh-rec td.pig { color: var(--gz-seal); font: 700 13px/1 'GZ Num', Georgia, serif; }
 .gzh-rec td.dots { white-space: nowrap; }
 .gzh-rec td.dots .gzh-dot { margin: 0 1px; vertical-align: middle; }
 .gzh-rec tr.is-gone { opacity: 0.55; }
@@ -202,7 +202,7 @@ button.gzh-pc-dial:active { transform: scale(0.97); }
 .gzh-lb { list-style: none; margin: 2px 0 0; padding: 0; }
 .gzh-lb-row { display: grid; grid-template-columns: 22px 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 8px; border-top: 1px solid rgba(29, 27, 24, 0.1); }
 .gzh-lb-row:first-child { border-top: 0; }
-.gzh-lb-no { font: 700 17px/1 Georgia, 'Songti SC', serif; color: var(--gz-ink-faint); text-align: center; }
+.gzh-lb-no { font: 700 17px/1 'GZ Num', Georgia, 'Songti SC', serif; color: var(--gz-ink-faint); text-align: center; }
 .gzh-lb-row.is-top .gzh-lb-no { color: #a8874c; }
 .gzh-lb-row .gz-avatar { width: 42px; height: 42px; font-size: 16px; border: 0; box-shadow: 0 0 0 1.5px var(--gz-ink-faint); }
 .gzh-lb-row.is-top .gz-avatar { box-shadow: 0 0 0 2.5px var(--gz-gold); }
@@ -214,7 +214,7 @@ button.gzh-pc-dial:active { transform: scale(0.97); }
 .gzh-lb-pig { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--gz-ink-mute); }
 .gzh-lb-pig svg { width: 13px; height: 13px; fill: #e9a5a5; }
 .gzh-lb-pig svg circle { fill: #8c3b36; }
-.gzh-lb-tot { font: 700 20px/1 Georgia, serif; color: var(--gz-ink-mute); letter-spacing: 0.02em; }
+.gzh-lb-tot { font: 700 20px/1 'GZ Num', Georgia, serif; color: var(--gz-ink-mute); letter-spacing: 0.02em; }
 .gzh-lb-tot.pos { color: var(--gz-good); }
 .gzh-lb-tot.neg { color: var(--gz-seal); }
 .gzh-lb-row.is-gone { opacity: 0.5; }

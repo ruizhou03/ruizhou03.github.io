@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""拱猪网页版自带字体（2026-12-06 用户：牌桌上的字也要像牌面一样固定，不随各人手机的系统字体变）。
+
+照 scripts/zhamao-fonts.py / guandan-fonts.py 的做法，把思源宋体（Noto Serif SC，SIL OFL）常规 / 粗体
+截成拱猪页面真用到的字，放在自己站上：
+  assets/fonts/gongzhu/gz-serif-400.woff2 / gz-serif-700.woff2
+  assets/fonts/gongzhu/charset.txt     这次截了哪些字（tests/gongzhu-fonts.test.js 拿它查漏字）
+数字用小咪那份 zm-num-700.woff2（Gelasio 粗体，Georgia 的开源替身；只含 ASCII，不随用字变）。
+行框不动（不像掼蛋那样改上下伸）：手机上原来用的就是 CDN 的思源宋体，行框一样，排版才不会挪。
+
+**拱猪里加了新字（改按钮、加提示、加教程台词……）要重跑本脚本**，否则新字会退回系统字体：
+  python3 scripts/gongzhu-fonts.py <原始字体目录>
+目录里要有 NotoSerifSC-Regular.(otf|ttf) 与 NotoSerifSC-Bold.(otf|ttf)，
+或 npm 包 @expo-google-fonts/noto-serif-sc 里的 NotoSerifSC_400Regular.ttf / NotoSerifSC_700Bold.ttf
+（cd /tmp && npm pack @expo-google-fonts/noto-serif-sc && tar xzf expo-*.tgz，然后把 /tmp/package 当目录传进来）。
+只重写网址上的版本号：python3 scripts/gongzhu-fonts.py --stamp
+依赖：pip install fonttools brotli
+"""
+import hashlib
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'assets/fonts/gongzhu')
+# 字表来源：拱猪网页上会显示的所有代码（去掉注释）。和 tests/gongzhu-fonts.test.js 里的 SOURCES 保持一致
+SOURCES_DIRS = [('assets/js/games', r'^gongzhu.*\.js$'), ('assets/css', r'^gongzhu.*\.css$')]
+SOURCES = ['toolbox/gongzhu/index.html', 'assets/js/games-shell/identity.js', 'assets/js/games/games-fx.js']
+EXTRA = '×·—–…「」『』（）：；，。！？、“”‘’《》【】～✦★☆♥❤←→↑↓✓✗①②③④⑤⑥⑦⑧⑨'
+
+
+def strip_comments(s):
+    s = re.sub(r'/\*[\s\S]*?\*/', '', s)
+    s = re.sub(r'<!--[\s\S]*?-->', '', s)
+    return re.sub(r'(^|[^:\'"\\])//.*$', r'\1', s, flags=re.M)
+
+
+def source_files():
+    files = []
+    for d, pat in SOURCES_DIRS:
+        files += sorted(os.path.join(d, f) for f in os.listdir(os.path.join(ROOT, d)) if re.match(pat, f))
+    return files + [f for f in SOURCES if os.path.exists(os.path.join(ROOT, f))]
+
+
+def charset():
+    cs = set(chr(c) for c in range(32, 127)) | set(EXTRA)
+    for f in source_files():
+        with open(os.path.join(ROOT, f), encoding='utf-8') as fh:
+            cs |= {ch for ch in strip_comments(fh.read()) if ord(ch) > 127 and not ch.isspace()}
+    return ''.join(sorted(cs))
+
+
+def find_src(src, weight, name):
+    for cand in ('NotoSerifSC-%s.otf' % name, 'NotoSerifSC-%s.ttf' % name, 'NotoSerifSC_%s%s.ttf' % (weight, name)):
+        for dirpath, _, files in os.walk(src):
+            if cand in files:
+                return os.path.join(dirpath, cand)
+    sys.exit('找不到 %s 粗细的思源宋体（%s）' % (weight, src))
+
+
+# 版本号：站点的 service worker 对静态资源是「先给缓存、后台再更新」，字体网址不变的话补了新字后第一次打开拿到的还是旧字体。
+# 所以网址带上文件内容的哈希，字体一变网址就变
+STAMP_FILES = ['assets/css/gongzhu.css', 'toolbox/gongzhu/index.html']
+
+
+def stamp():
+    for f in STAMP_FILES:
+        p = os.path.join(ROOT, f)
+        with open(p, encoding='utf-8') as fh:
+            s = fh.read()
+        for name in ('gz-serif-400.woff2', 'gz-serif-700.woff2'):
+            with open(os.path.join(OUT, name), 'rb') as fh:
+                h = hashlib.sha1(fh.read()).hexdigest()[:10]
+            s = re.sub(re.escape('/assets/fonts/gongzhu/' + name) + r'(\?v=[0-9a-f]+)?', '/assets/fonts/gongzhu/' + name + '?v=' + h, s)
+        with open(p, 'w', encoding='utf-8') as fh:
+            fh.write(s)
+
+
+def main():
+    if '--stamp' in sys.argv:
+        stamp(); return
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    src = sys.argv[1]
+    os.makedirs(OUT, exist_ok=True)
+    text = charset()
+    cs_path = os.path.join(OUT, 'charset.txt')
+    with open(cs_path, 'w', encoding='utf-8') as fh:
+        fh.write(text)
+    common = ['--flavor=woff2', '--no-hinting', '--desubroutinize', '--name-IDs=*']
+    for w, name in (('400', 'Regular'), ('700', 'Bold')):
+        subprocess.check_call([sys.executable, '-m', 'fontTools.subset', find_src(src, w, name),
+                               '--text-file=' + cs_path, '--layout-features=', '--output-file=' + os.path.join(OUT, 'gz-serif-%s.woff2' % w)] + common)
+    stamp()
+    sizes = ', '.join('%s %d KB' % (f, os.path.getsize(os.path.join(OUT, f)) // 1024) for f in sorted(os.listdir(OUT)) if f.endswith('.woff2'))
+    print('✓ 字表 %d 个字符；%s' % (len(text), sizes))
+
+
+if __name__ == '__main__':
+    main()
