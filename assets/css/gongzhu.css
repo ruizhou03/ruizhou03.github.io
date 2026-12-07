@@ -846,6 +846,17 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gzx-bx-g .gz-card.is-exposed[data-card="47"]::before { content: '明'; position: absolute; left: calc(var(--q) * 0.07); top: calc(var(--q) * 0.62); width: calc(var(--q) * 0.36); height: calc(var(--q) * 0.36);
   border: calc(var(--q) * 0.025) solid var(--gz-seal); border-radius: calc(var(--q) * 0.05); color: var(--gz-seal); background: rgba(251, 239, 228, 0.92);
   font-size: calc(var(--q) * 0.25); line-height: calc(var(--q) * 0.32); text-align: center; font-weight: 700; rotate: -8deg; z-index: 2; box-sizing: border-box; }
+/* 另一组（同日，另一路）：h 墨金——整张反成墨色、金字金环；i 紫铜——变压器的铜线圈色；
+ * j 金币——白底，牌边金色双框 + 左边一条金边（手牌叠着也露得出），中间换成实心金币写 ×4 */
+.gzx-bx-h .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #3b352d, #1f1c18); border-color: rgba(201, 169, 110, 0.85); color: #e3c47f; }
+.gzx-bx-h .gz-card.is-exposed[data-card="47"] .gz-dbl { color: #e3c47f; }
+.gzx-bx-i .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #f7e6d7, #e2b18f); border-color: rgba(150, 82, 44, 0.7); }
+.gzx-bx-i .gz-card.is-exposed[data-card="47"] .gz-dbl { color: #9a4f2a; }
+.gzx-bx-j .gz-card.is-exposed[data-card="47"] { background: var(--gz-card); border-color: #b8924a; box-shadow: inset calc(var(--q) * 0.06) 0 0 #c9a96e, inset 0 0 0 2px #fffdf8, inset 0 0 0 3px #c9a96e, 0 1px 3px rgba(20, 18, 15, 0.16); }
+.gzx-bx-j .gz-card.is-exposed[data-card="47"] .gz-dbl { color: #b8924a; }
+.gzx-bx-j .gz-card.is-exposed[data-card="47"] .gz-dbl circle:first-child { fill: currentColor; }
+.gzx-bx-j .gz-card.is-exposed[data-card="47"] .gz-dbl circle + circle { stroke: #fffdf8; opacity: 0.9; }
+.gzx-bx-j .gz-card.is-exposed[data-card="47"] .gz-dbl .x4 { fill: #fffdf8; }
 .gz-app.is-hx2 .gz-card.is-heart { background: linear-gradient(160deg, #fdf1ed, #f7ddd5); border-color: rgba(180, 57, 44, 0.32); }
 .gz-card.is-exposed[data-card="25"], .gz-app.is-hx2 .gz-card.is-exposed[data-card="25"] { background: linear-gradient(160deg, #fbe4de, #f2c4b9); border-color: rgba(180, 57, 44, 0.5); }
 .gz-dbl .x4 { display: none; }
