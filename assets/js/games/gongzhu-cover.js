@@ -45,8 +45,8 @@
       return '<div class="gz-seg gzc-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
         opts.map(([v, t], i) => '<button type="button" data-cvk="' + k + '" data-cvi="' + i + '" aria-pressed="' + pressed(v) + '">' + t + '</button>').join('') + '</div>';
     }
-    /* ?gzicon=b（预览，2026-12-07 用户：少写字、多用符号）：左边的「机器人 / 限时 / 终点」换成线条小图标（字留给读屏） */
-    const ICON_B = new URLSearchParams(location.search).get('gzicon') === 'b';
+    /* 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：左边的「机器人 / 限时 / 终点」换成线条小图标（字留给读屏） */
+    const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
     const ROW_IC = {
       '机器人': '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13h.01M14.7 13h.01"/><path d="M3 12.5v3M21 12.5v3"/>',
       '限时': '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',

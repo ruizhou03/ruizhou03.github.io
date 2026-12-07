@@ -1686,8 +1686,8 @@
   if (GZPLAY.exp) els.app.classList.add('gzx-exp-' + GZPLAY.exp);
   // 弹窗 / 按钮照百变小咪（2026-12-07 用户同意上线，设为默认；?gzui=0 回到原来的方角样子）：圆角卡片、药丸形按钮、带投影，暂停页是打盹的猪。样式见 gongzhu.css「弹窗预览」
   const UI_B = new URLSearchParams(location.search).get('gzui') !== '0';
-  // ?gzicon=b（预览，2026-12-07 用户：少写字、多用符号）：规则页右上角一个 ×、去掉底下的「知道了」；确认框的键配图标。开局设置那边见 gongzhu-cover.js
-  const ICON_B = new URLSearchParams(location.search).get('gzicon') === 'b';
+  // 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：规则页右上角一个 ×、去掉底下的「知道了」；确认框的键配图标。开局设置那边见 gongzhu-cover.js
+  const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
   if (UI_B) document.documentElement.classList.add('gzx-ui-b');
   if (GZPLAY.fly) els.app.classList.add('gzx-fly-' + GZPLAY.fly);
 
