@@ -15,7 +15,7 @@
    * 积分叫「松露」；入门 / 普通 / 高手三场 = 三档机器人；局数 1 / 3 / 6 / 9 自选（默认 6），可选「有人到 ±1000 提前结束」；
    * 开盘交入场（每 3 局一份，1 局也收一份）；每局按（我 − 四家平均）每 100 分换多少、封顶；盘终名次奖按局数放大（提前结束按实际局数）；
    * 金额一律整百；新号 10,000，余额不到 1 万时输的减半。全是假账（本机 gz.mepv.v1） */
-  const ECON = new URLSearchParams(location.search).get('gzecon') === 'b';
+  const ECON = new URLSearchParams(location.search).get('gzecon') !== '0';   // 2026-12-07 用户同意上线；?gzecon=0 回原来的示意积分
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
     normal: { min: 3000, fee3: 100, rate: 100, cap: 1000, end1: [100, 30, -30, -100] },
@@ -43,6 +43,8 @@
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 无痕 */ }
     if (!s || typeof s.coins !== 'number') { const n0 = ECON ? 10000 : 1000; s = { coins: n0, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: n0 }] }; }   // 新手先送 1000（示意）
     if (!Array.isArray(s.led)) s.led = [];
+    // 积分场上线（2026-12-07）：以前的示意账本只送过 1,000，够不着普通场——一次性补到新号的 10,000
+    if (ECON && !s.e1) { s.e1 = 1; if (s.coins < 10000) { s.led.push({ t: Date.now(), why: '新手礼', n: 10000 - s.coins }); s.coins = 10000; } write(s); }
     if (s.last >= 0 && today() - s.last > 1) s.streak = 0;   // 断签从头来
     if (s.streak >= 7 && today() !== s.last) s.streak = 0;
     return s;
