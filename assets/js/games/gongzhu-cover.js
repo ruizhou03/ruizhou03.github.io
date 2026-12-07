@@ -196,7 +196,7 @@
       mask.classList.remove('is-out');
       sheet.dataset.kind = kind;
       const body = sheet.querySelector('.gzc-body');
-      body.innerHTML = kind === 'solo' ? soloHtml() : onlineHtml();
+      body.innerHTML = kind === 'solo' ? soloHtml() : kind === 'online' ? onlineHtml() : '';
       if (kind === 'online') { bindOnline(body); A.NET.warm(); }
       mask.hidden = false;
       sheet.style.transform = '';
@@ -262,6 +262,8 @@
 
     return {
       show() { closeSheet(true); },
+      // 别的模块借这张单子放自己的内容（封面「设置」预览 ?gzcover=b）
+      sheet(html, bind) { openSheet('custom'); const body = sheet.querySelector('.gzc-body'); body.innerHTML = html; if (bind) bind(body, closeSheet); return true; },
       hide() { closeSheet(true); },
       // 封面原有的「单机」「联机」键：换成升起设置单；上次的房间还在时「联机」照原样回房间（return false）
       click(k) {

@@ -1,15 +1,15 @@
-/* 拱猪 · 封面和「我的」预览（?gzcover=b，见 gongzhu-me-pv.js）。全部挂在 .gzme / .gzme-* 下面，不带参数时一条都不生效 */
+/* 拱猪 · 封面和「我的」预览（?gzcover=b，见 gongzhu-me-pv.js）。全部挂在 .gzme / .gzme-* / .gzmp / .gzld 下面，不带参数时一条都不生效 */
 
-/* ───── 背景剪影：左上猪头、右下黑桃，朱红 1 成 ───── */
+/* ───── 背景剪影：左上坏猪、右下羊，朱红 1 成 ───── */
 .gz-cover.gzme { overflow-x: hidden; }
 .gzme-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; color: var(--gz-seal, #b4392c); }
 .gzme .gz-cover-inner { position: relative; z-index: 1; }
 .gzme-bg svg { position: absolute; display: block; height: auto; }
-.gzme-s1 { width: min(92vw, 500px); left: 0; top: 0; opacity: 0.1; transform: translate(-34%, -20%) rotate(-12deg); }
-.gzme-s2 { width: min(70vw, 380px); right: 0; bottom: 0; opacity: 0.09; transform: translate(30%, 24%) rotate(18deg); }
+.gzme-s1 { width: min(88vw, 470px); left: 0; top: 0; opacity: 0.11; transform: translate(-30%, -16%) rotate(-13deg); }
+.gzme-s2 { width: min(74vw, 400px); right: 0; bottom: 0; opacity: 0.1; transform: translate(28%, 20%) rotate(14deg); }
 @media (orientation: landscape) and (max-height: 540px) {
-  .gzme-s1 { left: auto; right: 0; width: min(100svh, 44vw, 480px); transform: translate(30%, -20%) rotate(14deg) scaleX(-1); }
-  .gzme-s2 { right: auto; left: 0; width: min(70svh, 30vw, 340px); transform: translate(-30%, 26%) rotate(-18deg); }
+  .gzme-s1 { left: auto; right: 0; width: min(96svh, 40vw, 440px); transform: translate(26%, -18%) rotate(13deg); }
+  .gzme-s2 { right: auto; left: 0; width: min(74svh, 32vw, 360px); transform: translate(-26%, 22%) rotate(-14deg); }
 }
 
 /* ───── 猪：落下来弹一下；眨眼、拱鼻子 ───── */
@@ -30,60 +30,223 @@
 .gzme .gz-cover-art.is-snort svg { animation: gzme-nod 0.5s ease-in-out; transform-origin: 50% 100%; }
 @keyframes gzme-snort { 0%, 100% { transform: none; } 20% { transform: translateY(-2px) scale(1.12, 0.9); } 40% { transform: scale(0.94, 1.08); } 60% { transform: translateY(-1px) scale(1.08, 0.94); } }
 @keyframes gzme-nod { 0%, 100% { transform: none; } 25% { transform: rotate(-3deg); } 60% { transform: rotate(2deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .gzme .gz-cover-art svg, .gzme .gz-cover-art .gzme-lid, .gzme .gz-cover-art .gzme-snout { animation: none !important; }
+
+/* ───── 底下「新手教程 · 设置」：两个一样的小字链接并排 ───── */
+.gzme .gzme-foot { gap: 26px; }
+
+/* ───── 左上胶囊：头像嵌在胶囊左头 + 金币 + 积分（右上留给将来小游戏的胶囊按钮） ───── */
+.gzme-chip { position: absolute; z-index: 2; left: calc(env(safe-area-inset-left, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 12px);
+  display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 14px 0 3px; border-radius: 999px;
+  border: 1.5px solid var(--gz-ink); background: var(--gz-card, #fffdf8); box-shadow: 0 2px 0 var(--gz-ink);
+  font: inherit; color: var(--gz-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.3s; box-sizing: border-box; }
+.gzme-chip:active { transform: translateY(2px); box-shadow: none; }
+.gz-cover:has(.gz-cover-load:not([hidden])) .gzme-chip { opacity: 0; pointer-events: none; }
+.gzme-av { width: 32px; height: 32px; margin-right: 3px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex: none;
+  background: var(--gz-wash, #ebe5d8); font-style: normal; font-weight: 700; font-size: 14px; }
+.gzme-av svg { width: 100%; height: 100%; display: block; }
+.gzme-chip b { font-family: 'GZ Num', Georgia, serif; font-size: 17px; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums lining-nums; }
+.gzme-coin { width: 20px; height: 20px; display: block; flex: none; }
+
+/* ───── 进入页：小猪顺着线跑 ───── */
+.gz-cover-load.gzld-host { position: relative; width: min(250px, 76%); height: auto; overflow: visible; background: none; border-radius: 0; margin: 8px 0 0; }
+.gz-cover-load.gzld-host > i { position: absolute; width: 0; height: 0; overflow: hidden; }   /* 原来那条细条：照旧被 gongzhu.js 写 scaleX，这里只读不显示 */
+.gzld { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.gzld-t { position: relative; width: 100%; height: 50px; }
+.gzld-t svg { position: absolute; left: 0; top: 0; width: 100%; height: 50px; overflow: visible; display: block; }
+.gzld-hop { animation: gzld-hop 0.42s ease-in-out infinite; }
+.gzld-head { transform-box: fill-box; transform-origin: 50% 100%; animation: gzld-wob 0.42s ease-in-out infinite; }
+.gzld-shadow { transform-box: fill-box; transform-origin: 50% 50%; animation: gzld-shadow 0.42s ease-in-out infinite; }
+@keyframes gzld-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes gzld-wob { 0%, 100% { transform: rotate(-5deg) scale(1.03, 0.97); } 50% { transform: rotate(5deg); } }
+@keyframes gzld-shadow { 0%, 100% { transform: none; } 50% { transform: translateY(5px) scaleX(0.75); opacity: 0.6; } }
+.gzld-shut, .gzld-z { opacity: 0; }
+.gzld.is-slow .gzld-hop, .gzld.is-slow .gzld-head, .gzld.is-slow .gzld-shadow { animation-duration: 1.3s; }
+/* 断了：不跳了，脑袋歪下去闭眼，冒 z */
+.gzld.is-bad .gzld-hop, .gzld.is-bad .gzld-shadow { animation: none; }
+.gzld.is-bad .gzld-head { animation: gzld-doze 2.4s ease-in-out infinite; }
+@keyframes gzld-doze { 0%, 100% { transform: rotate(-16deg) translateY(2px); } 50% { transform: rotate(-12deg) translateY(3px) scale(1.02, 0.98); } }
+.gzld.is-bad .gzld-open { opacity: 0; }
+.gzld.is-bad .gzld-shut { opacity: 1; }
+.gzld.is-bad .gzld-z { animation: gzld-z 2.4s ease-out infinite; }
+@keyframes gzld-z { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px); } }
+.gzld.is-bad .l { stroke: #c9a9a2; }
+.gzld-row { display: flex; align-items: center; justify-content: center; gap: 12px; height: 0; opacity: 0; overflow: hidden; transform: translateY(-6px);
+  transition: opacity 0.4s ease, transform 0.4s ease, height 0.3s ease; color: #2f4a6d; }
+.gzld.is-slow .gzld-row, .gzld.is-bad .gzld-row { height: 48px; opacity: 1; transform: none; overflow: visible; }
+.gzld-two { position: relative; width: 20px; height: 20px; }
+.gzld-two .gzme-ic { position: absolute; inset: 0; width: 20px; height: 20px; transition: opacity 0.45s ease; }
+.gzld-two .gzme-ic + .gzme-ic { opacity: 0; color: var(--gz-seal, #b4392c); }
+.gzld.is-bad .gzld-two .gzme-ic { opacity: 0; }
+.gzld.is-bad .gzld-two .gzme-ic + .gzme-ic { opacity: 1; }
+.gzme-sig .s1 { animation: gzld-s1 1.6s steps(1) infinite; } .gzme-sig .s2 { animation: gzld-s2 1.6s steps(1) infinite; } .gzme-sig .s3 { animation: gzld-s3 1.6s steps(1) infinite; }
+@keyframes gzld-s1 { 0% { opacity: 0.2; } 25%, 100% { opacity: 1; } }
+@keyframes gzld-s2 { 0%, 49% { opacity: 0.2; } 50%, 100% { opacity: 1; } }
+@keyframes gzld-s3 { 0%, 74% { opacity: 0.2; } 75%, 100% { opacity: 1; } }
+.gzld-retry { width: 42px; height: 42px; flex: none; padding: 0; border-radius: 50%; border: 1px solid rgba(29, 27, 24, 0.45); background: #fffdf8; color: var(--gz-ink);
+  display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 0 rgba(29, 27, 24, 0.5); cursor: pointer; transition: background 0.45s, color 0.45s, box-shadow 0.45s; }
+.gzld-retry .gzme-ic { width: 20px; height: 20px; }
+.gzld.is-bad .gzld-retry { background: var(--gz-seal, #b4392c); border-color: var(--gz-seal, #b4392c); color: #fbf6ec; box-shadow: 0 0 0 5px rgba(180, 57, 44, 0.16); }
+.gzme-ic { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+/* ───── 设置（封面升起的单子里） ───── */
+.gzme-sh { margin: 0 0 4px; font-size: 20px; letter-spacing: 0.12em; text-align: center; }
+.gzme-pvbox { display: flex; justify-content: center; align-items: flex-end; height: 112px; padding-top: 4px; overflow: hidden; }
+.gzme-pvh { position: relative; height: calc(var(--hu) * 1.44); transform-origin: 50% 100%; }
+.gzme-pvh .gz-card { position: absolute; bottom: 0; width: var(--hu); height: calc(var(--hu) * 1.44); --q: var(--hu); }
+.gzme-sws { gap: 2px; }
+.gzme-sw { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-size: 15px; }
+.gzme-sw button { position: relative; width: 48px; height: 28px; padding: 0; border-radius: 14px; border: 1.5px solid var(--gz-ink); background: var(--gz-wash, #ebe5d8); cursor: pointer; transition: background 0.2s; }
+.gzme-sw button i { position: absolute; left: 2px; top: 2px; width: 21px; height: 21px; border-radius: 50%; background: #fffdf8; border: 1.5px solid var(--gz-ink); box-sizing: border-box; transition: transform 0.2s; }
+.gzme-sw button[aria-checked="true"] { background: var(--gz-seal, #b4392c); }
+.gzme-sw button[aria-checked="true"] i { transform: translateX(20px); }
+
+/* 手牌大小：我自己的手牌按 --hu 画（gongzhu.js renderHand 写），牌桌其它不动 */
+.gzme-on .gz-hand { height: calc(var(--hu, var(--u)) * 1.76 + 6px); }
+.gzme-on .gz-hand .gz-card { width: var(--hu, var(--u)); height: calc(var(--hu, var(--u)) * 1.44); --q: var(--hu, var(--u)); }
+
+/* ───── 「我的」面板（照百变小咪猫咪档案） ───── */
+.gzmp { position: fixed; inset: 0; z-index: 80; background: #f3eee3; color: #1d1b18; display: flex; flex-direction: column;
+  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+  -webkit-user-select: none; user-select: none; transform: translateX(100%); transition: transform 0.32s cubic-bezier(.3, .8, .3, 1); }
+.gzmp.is-on { transform: none; }
+.gzmp.is-under { visibility: hidden; }
+.gzmp *, .gzmp-pop { box-sizing: border-box; min-width: 0; font-variant-numeric: lining-nums tabular-nums; }
+.gzmp-top { flex: none; position: relative; display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 6px calc(env(safe-area-inset-left, 0px) + 8px); }
+.gzmp-x { width: 44px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: #1d1b18; }
+.gzmp-x svg { width: 28px; height: 28px; }
+.gzmp-top h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.12em; }
+.gzmp-mini { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 7px;
+  border-radius: 999px; background: #fffdf8; border: 1.5px solid #1d1b18; opacity: 0; transform: translate(-50%, -4px) scale(0.92); transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
+.gzmp-mini.on { opacity: 1; transform: translate(-50%, 0); }
+.gzmp-mini b { font: 700 16px/1 'GZ Num', Georgia, serif; }
+.gzmp-bal.is-pop { animation: gzme-pop 0.4s ease-out; }
+.gzmp-mini.is-pop { animation: gzme-pop2 0.4s ease-out; }
+@keyframes gzme-pop { 40% { transform: scale(1.12); } }
+@keyframes gzme-pop2 { 40% { transform: translate(-50%, 0) scale(1.12); } }
+.gzmp-redeem { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 13px 0 10px; border-radius: 18px; border: 1.5px solid #1d1b18; background: #fffdf8;
+  color: #1d1b18; font-family: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzmp-redeem .gzme-ic { width: 18px; height: 18px; }
+.gzmp-redeem:active { transform: translateY(2px); box-shadow: none; }
+.gzmp-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 28px); }
+.gzmp-in { max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
+.gzmp-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 18px; padding: 14px; box-shadow: 0 3px 0 #1d1b18; }
+.gzmp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+.gzmp-h small { font-size: 12px; font-weight: 400; color: #6a6358; }
+.gzmp-h2 { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed #d9cfbd; }
+.gzme-chev { width: 18px; height: 18px; fill: none; stroke: #aaa294; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* 第一格：头像在左，右边自上而下 名字 / 勋章（一摞硬币似的微微叠着）/ 积分；下半虚线隔开四个头名率环 */
+.gzmp-hero { display: flex; flex-direction: column; gap: 14px; background: #f8f4ea; }
+.gzmp-id { display: flex; align-items: center; gap: 14px; }
+.gzmp-av { flex: none; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; padding: 0; border: 2px solid #1d1b18; background: #ebe5d8; display: grid; place-items: center;
+  font-family: inherit; font-size: 26px; font-weight: 700; cursor: pointer; }
+.gzmp-av svg { width: 100%; height: 100%; display: block; }
+.gzmp-id .info { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.gzmp-nick { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; font-family: inherit; font-size: 20px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.gzmp-nick span { overflow: hidden; text-overflow: ellipsis; }
+.gzme-pen { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.45; }
+.gzmp-tops { display: flex; padding-left: 2px; }
+.gzmp-tops button { flex: none; width: 30px; height: 30px; padding: 4px; margin-left: -6px; border: 1.5px solid #c9a96e; background: #fbf3df; border-radius: 50%; box-shadow: 0 0 0 2px #f8f4ea; cursor: pointer; display: grid; place-items: center; }
+.gzmp-tops button:first-child { margin-left: 0; }
+.gzmp-tops span, .gzmp-wall .ic > * { display: block; width: 100%; }
+.gzmp-tops svg, .gzmp-wall svg { width: 100%; height: auto; display: block; }
+.gzmp-bal { display: inline-flex; align-items: center; gap: 7px; margin-top: 2px; }
+.gzmp-bal .gzme-coin { width: 30px; height: 30px; }
+.gzmp-bal b { font: 700 clamp(26px, 7.6vw, 36px)/1 'GZ Num', Georgia, serif; }
+.gzmp-rings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-top: 12px; border-top: 1px dashed #d9cfbd; text-align: center; }
+.gzmp-ring svg { width: min(66px, 100%); display: block; margin: 0 auto; }
+.gzmp-ring b { display: block; margin-top: 3px; font-size: 13px; white-space: nowrap; }
+.gzmp-ring b small { margin-left: 2px; font: 700 10.5px 'GZ Num', Georgia, serif; color: #6a6358; }
+@media (min-width: 620px) {
+  .gzmp-hero { flex-direction: row; align-items: center; gap: 18px; }
+  .gzmp-id { flex: 1; }
+  .gzmp-rings { flex: none; grid-template-columns: repeat(4, 84px); padding: 0 0 0 18px; border-top: 0; border-left: 1px dashed #d9cfbd; }
 }
 
-/* ───── 左上胶囊：头像 + 积分（右上留给将来小游戏的胶囊按钮） ───── */
-.gzme-chip { position: absolute; z-index: 2; left: calc(env(safe-area-inset-left, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 12px);
-  display: flex; align-items: center; gap: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--gz-ink); cursor: pointer;
-  -webkit-tap-highlight-color: transparent; transition: opacity 0.3s; }
-.gzme-chip:active { transform: translateY(1px); }
-.gz-cover:has([data-cover-step="load"]:not([hidden])) .gzme-chip { opacity: 0; pointer-events: none; }
-.gzme-av { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex: none;
-  background: var(--gz-wash, #ebe5d8); border: 1.5px solid var(--gz-ink); font-style: normal; font-weight: 700; font-size: 16px; }
-.gzme-av svg { width: 100%; height: 100%; display: block; }
-.gzme-pill { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px 0 6px; border-radius: 999px;
-  background: var(--gz-card, #fffdf8); border: 1.5px solid var(--gz-ink); font-variant-numeric: tabular-nums lining-nums; }
-.gzme-chip .gzme-pill { margin-left: -10px; padding-left: 14px; }
-.gzme-pill b { font-family: 'GZ Num', Georgia, serif; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
-.gzme-coin { width: 20px; height: 20px; display: block; flex: none; }
-.gzme-pill.is-pop { animation: gzme-pop 0.4s ease-out; }
-@keyframes gzme-pop { 40% { transform: scale(1.12); } }
+/* 勋章墙 */
+.gzmp-wall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; text-align: center; }
+.gzmp-wall button { border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; color: #1d1b18; font: inherit; }
+.gzmp-wall .ic { width: min(64px, 100%); aspect-ratio: 1; border-radius: 50%; background: #fbf3df; border: 1.5px solid #c9a96e; padding: 9px; display: grid; place-items: center; }
+.gzmp-wall b { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.gzmp-wall .off .ic { background: #f3eee3; border-color: #d9cfbd; }
+.gzmp-wall .off .ic > * { filter: grayscale(1); opacity: 0.3; }
+.gzmp-wall .off b { color: #a69c8a; font-weight: 400; }
+@media (min-width: 621px) { .gzmp-wall { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.gzmp-pop { position: fixed; z-index: 91; max-width: 220px; padding: 9px 12px; border-radius: 12px; background: #1d1b18; color: #f3eee3; font-size: 13px; line-height: 1.45; pointer-events: none; box-shadow: 0 6px 18px rgba(29, 27, 24, 0.25); }
+.gzmp-pop b { display: block; font-size: 14px; }
 
-/* ───── 「我的」：借战绩面板，顶上两张卡 ───── */
-.gzs.gzme-panel.is-under { visibility: hidden; }   /* 改名字头像的弹窗在牌桌那一层，面板先藏一下，弹窗关了再出来 */
-.gzme-cards { display: grid; gap: 12px; margin-bottom: 12px; }
-.gzme-me { display: flex; align-items: center; gap: 14px; }
-.gzme-big { width: 76px; height: 76px; flex: none; border-radius: 50%; overflow: hidden; padding: 0; border: 2px solid var(--gz-ink, #1d1b18);
-  background: #ebe5d8; display: grid; place-items: center; font: 700 26px/1 inherit; cursor: pointer; }
-.gzme-big svg { width: 100%; height: 100%; display: block; }
-.gzme-id { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
-.gzme-nick { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; max-width: 100%; }
-.gzme-nick b { font-size: 20px; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gzme-pen { width: 16px; height: 16px; flex: none; fill: none; stroke: #aaa294; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.gzme-pill.is-big { height: 34px; padding: 0 14px 0 6px; }
-.gzme-pill.is-big .gzme-coin { width: 24px; height: 24px; }
-.gzme-pill.is-big b { font-size: 20px; }
-
-.gzme-sign .h small { font-size: 12px; font-weight: 400; color: #aaa294; }
+/* 签到七格 + 今日任务 */
 .gzme-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.gzme-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 5px; border-radius: 10px;
+.gzme-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0 7px; border-radius: 14px;
   border: 1.5px solid #d9cfbd; background: #f3eee3; font: inherit; color: #6a6358; cursor: default; }
-.gzme-day:last-child { background: #fbf3df; border-color: #c9a96e; }
-.gzme-day .d { font: 700 11px/1 'GZ Num', Georgia, serif; color: #aaa294; }
-.gzme-day .gzme-coin { width: 22px; height: 22px; }
-.gzme-day .n { font: 700 12px/1 'GZ Num', Georgia, serif; font-variant-numeric: tabular-nums lining-nums; }
-.gzme-day .ok { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gz-seal, #b4392c); }
-.gzme-day .ok svg { width: 15px; height: 15px; fill: none; stroke: #fbf6ec; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.gzme-day.is-got { opacity: 0.75; }
-.gzme-day.is-today { border-color: var(--gz-seal, #b4392c); background: #fffdf8; color: var(--gz-ink, #1d1b18); cursor: pointer;
-  box-shadow: 0 0 0 3px rgba(180, 57, 44, 0.14); animation: gzme-breathe 1.6s ease-in-out infinite; }
-.gzme-day.is-today .d { color: var(--gz-seal, #b4392c); }
-@keyframes gzme-breathe { 50% { box-shadow: 0 0 0 5px rgba(180, 57, 44, 0.08); } }
+.gzme-day.is-big { background: #fbf3df; border-color: #c9a96e; }
+.gzme-day .gzme-coin { width: 22px; height: 22px; opacity: 0.45; }
+.gzme-day .n { font: 700 13px/1 'GZ Num', Georgia, serif; }
+.gzme-day .ok { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #f3eee3; }
+.gzme-day .ok svg { width: 15px; height: 15px; fill: none; stroke: #1d1b18; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzme-day.is-got { background: #1d1b18; border-color: #1d1b18; color: #f3eee3; }
+.gzme-day.is-today { border-color: var(--gz-seal, #b4392c); background: #fffdf8; color: var(--gz-seal, #b4392c); cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(180, 57, 44, 0.16); animation: gzme-breathe 1.6s ease-in-out infinite; }
+.gzme-day.is-today .gzme-coin { opacity: 1; }
+@keyframes gzme-breathe { 50% { box-shadow: 0 0 0 5px rgba(180, 57, 44, 0.07); } }
 .gzme-day.is-stamp .ok { animation: gzme-stamp 0.42s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes gzme-stamp { 0% { transform: scale(2.2) rotate(-20deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.gzme-fly { position: fixed; z-index: 90; width: 22px; height: 22px; pointer-events: none; animation: gzme-fly 0.62s cubic-bezier(.5, -0.3, .7, .6) both; }
+.gzmp-ad { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 11px 0 8px; border-radius: 14px; border: 1.5px solid #b4392c; background: #fffdf8; color: #b4392c;
+  font: 700 14px/1 'GZ Num', Georgia, serif; cursor: pointer; box-shadow: 0 0 0 3px rgba(180, 57, 44, 0.1); }
+.gzmp-ad.is-new { animation: gzme-in 0.35s ease-out; }
+@keyframes gzme-in { from { opacity: 0; transform: scale(0.6); } }
+.gzme-play { width: 14px; height: 14px; fill: currentColor; }
+.gzmp-task { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 9px 10px 9px 12px; border: 1.5px solid #d9cfbd; border-radius: 14px; background: #f3eee3; font-size: 14px; }
+.gzmp-h2 + .gzmp-task { margin-top: 8px; }
+.gzmp-task b { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font: 700 14px/1 'GZ Num', Georgia, serif; color: #6a6358; }
+.gzmp-task b .gzme-coin { width: 17px; height: 17px; }
+.gzmp-task button { flex: none; min-width: 5.4em; padding: 8px 14px; border-radius: 999px; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; font-family: inherit; font-size: 14px; font-weight: 600; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzmp-task button:active { transform: translateY(2px); box-shadow: none; }
+.gzmp-task em { flex: none; min-width: 5.4em; display: grid; place-items: center; padding: 6px 0; }
+.gzmp-task em svg { width: 18px; height: 18px; fill: none; stroke: #3d6b4f; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 战绩摘要（点开 = 原来的战绩页） */
+.gzmp-rec { cursor: pointer; }
+.gzmp-rec:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d1b18; }
+.gzmp-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.gzmp-nums span { display: flex; flex-direction: column; gap: 4px; }
+.gzmp-nums b { font: 700 24px/1 'GZ Num', Georgia, serif; }
+.gzmp-nums small { font-size: 12px; color: #6a6358; }
+
+/* 流水（折叠） */
+.gzmp-led summary { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
+.gzmp-led summary::-webkit-details-marker { display: none; }
+.gzmp-led[open] summary .gzme-chev { transform: rotate(90deg); }
+.gzmp-led ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.gzmp-led li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr) auto; gap: 8px; padding: 8px 0; border-top: 1px dashed #d9cfbd; font-size: 14px; }
+.gzmp-led .d { font: 700 13px 'GZ Num', Georgia, serif; color: #aaa294; }
+.gzmp-led b { font: 700 15px 'GZ Num', Georgia, serif; }
+.gzmp-led .up { color: #3d6b4f; } .gzmp-led .dn { color: #b4392c; }
+
+/* 兑换小卡 */
+.gzmp-mask { position: absolute; inset: 0; z-index: 3; background: rgba(29, 27, 24, 0.32); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.gzmp-rc { width: min(340px, 100%); background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 18px; box-shadow: 0 3px 0 #1d1b18; padding: 16px; display: grid; gap: 12px; }
+.gzmp-rc .gzmp-h { justify-content: flex-start; margin: 0; font-size: 17px; }
+.gzmp-rc .gzmp-h .gzme-ic { width: 22px; height: 22px; }
+.gzmp-in2 { width: 100%; height: 46px; padding: 0 14px; border: 1.5px solid #d9cfbd; border-radius: 12px; background: #f8f4ea; color: #1d1b18; outline: none;
+  font: 700 18px/1 'GZ Num', Georgia, serif; letter-spacing: 0.12em; text-transform: uppercase; -webkit-user-select: text; user-select: text; }
+.gzmp-in2::placeholder { font-family: 'GZ Serif', 'Songti SC', serif; font-weight: 400; font-size: 15px; letter-spacing: 0.08em; color: #aaa294; text-transform: none; }
+.gzmp-in2:focus { border-color: #1d1b18; }
+.gzmp-btn { min-width: 5.6em; height: 40px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18;
+  font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.1em; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzmp-btn.is-pri { background: #b4392c; border-color: #b4392c; color: #fbf6ec; box-shadow: 0 2px 0 #7a1e1a; }
+.gzmp-btn:active { transform: translateY(2px); box-shadow: none; }
+.gzmp-rn { margin: -4px 0 0; font-size: 13px; color: #b4392c; }
+.gzmp-ra { display: flex; justify-content: flex-end; gap: 10px; }
+.gzmp-rc.is-shake { animation: gzme-shake 0.36s ease-in-out; }
+@keyframes gzme-shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+.gzme-fly { position: fixed; z-index: 92; width: 22px; height: 22px; pointer-events: none; animation: gzme-fly 0.62s cubic-bezier(.5, -0.3, .7, .6) both; }
 .gzme-fly .gzme-coin { width: 100%; height: 100%; }
 @keyframes gzme-fly { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 15% { opacity: 1; transform: translate(0, -18px) scale(1.1); } 100% { transform: translate(var(--dx), var(--dy)) scale(0.8); opacity: 0.9; } }
-@media (prefers-reduced-motion: reduce) { .gzme-day.is-today, .gzme-fly { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gzme .gz-cover-art svg, .gzme .gz-cover-art .gzme-lid, .gzme .gz-cover-art .gzme-snout,
+  .gzld-hop, .gzld-head, .gzld-shadow, .gzld-z, .gzme-sig path, .gzme-day.is-today, .gzme-fly { animation: none !important; }
+  .gzmp { transition: none; }
+}
