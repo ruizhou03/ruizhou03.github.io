@@ -2103,9 +2103,8 @@
       }
     );
   }
-  function finalTitle(losers) {
-    return losers.length ? losers.map((s) => (s === 0 && !watching() ? '你' : esc(NAMES[s]))).join('、') + (losers.length > 1 ? '都' : '') + '当了猪' : '这一盘结束';
-  }
+  // 一盘打完，顶上始终只写「排行榜」（用户 2026-12-07 定；以前写「X 当了猪」/「这一盘结束」）
+  function finalTitle() { return '排行榜'; }
   function settleActions() {
     return match.online ? onlineSettleActions()
       : match.tutorial && match.adv ? '<button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>开始对局</button>'
