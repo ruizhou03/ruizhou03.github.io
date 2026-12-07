@@ -2338,31 +2338,42 @@
   function resBars(order, last, losers, meRow) {
     const t = match.totals, prev = t.map((x, s) => x - last.scores[s]);
     const S = Math.max(300, ...t.map(Math.abs), ...prev.map(Math.abs)) * 1.12;   // 刻度跟着这桌最大的数走，条才看得出长短
-    const pct = (v) => (50 + (v / S) * 50).toFixed(2);
+    const pct = (v) => 50 + (v / S) * 50;
     const lose = match.rules.end === 'lose1000' || match.rules.end === 'pm1000';
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
+    /* 一根条两段（2026-12-07 用户：累计和这一局别拆成两根）：条 = 0 → 现在的累计，颜色看正负；
+     * 这一局让条变长的那一截画成同色斜纹（接在实心后面）；让条变短 / 翻到另一边的，原来那截留一个虚线空框 */
     return '<div class="gzb">' + order.map((s) => {
       const a = prev[s], b = t[s], d = last.scores[s];
-      // 底段：0 → 上一局的累计；这一局：上一局 → 现在（加分绿、扣分红）；跨过 0 时底段为空，整段都算这一局
-      const same = (a >= 0) === (b >= 0);
-      const base = same ? (Math.abs(a) < Math.abs(b) ? a : b) : 0;
-      const seg = (from, to, k) => { const l = Math.min(+pct(from), +pct(to)), w = Math.abs(+pct(to) - +pct(from)); return w > 0.01 ? '<i class="gzb-' + k + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>' : ''; };
-      const dk = d > 0 ? 'up' : d < 0 ? 'dn' : '';
+      const grew = b !== 0 && (a === 0 || (a > 0) === (b > 0)) && Math.abs(b) > Math.abs(a);
+      const split = grew ? Math.abs(a) / Math.abs(b) : 1;
+      const l = Math.min(pct(0), pct(b)), w = Math.abs(pct(b) - pct(0));
+      const fill = w > 0.01 ? '<i class="gzb-fill ' + (b > 0 ? 'is-pos' : 'is-neg') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%;--sp:' + (split * 100).toFixed(1) + '%"></i>' : '';
+      let ghost = '';
+      if (!grew && d !== 0 && a !== 0) {
+        const from = (a > 0) === (b > 0) ? b : 0;   // 变短：b → a 那一截；翻边：0 → a 整截
+        const gl = Math.min(pct(from), pct(a)), gw = Math.abs(pct(a) - pct(from));
+        if (gw > 0.01) ghost = '<i class="gzb-ghost ' + (a > 0 ? 'is-pos' : 'is-neg') + '" style="left:' + gl.toFixed(2) + '%;width:' + gw.toFixed(2) + '%"></i>';
+      }
       return '<div class="gzb-row' + (meRow(s) ? ' is-me' : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
         '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<span class="gz-pig-badge">猪</span>' : '') + '</span>' +
         '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
-        '<div class="gzb-bar' + (b < 0 ? ' is-neg' : '') + '" style="--z:' + pct(0) + '%;--end:' + pct(b) + '%"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000) + '%"></i>' : '') +
-        seg(0, base, 'base') + (dk ? seg(same ? base : 0, same ? (base === a ? b : a) : b, dk) : '') + '<i class="gzb-zero"></i>' +
+        '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') +
+        ghost + fill + '<i class="gzb-zero" style="left:' + pct(0).toFixed(2) + '%"></i>' +
         '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
     }).join('') + '</div>';
   }
+  // 条从上一局的位置长到现在（斜纹那截露出来）；变短的空框淡入
   function growBars(d) {
     if (reduceMotion()) return;
-    d.querySelectorAll('.gzb-up, .gzb-dn').forEach((x, i) => {
-      const bar = x.parentNode, neg = bar.classList.contains('is-neg');
-      x.style.transformOrigin = (x.classList.contains('gzb-up') ? (neg ? 'right' : 'left') : (neg ? 'right' : 'left')) + ' center';
-      x.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 520, delay: 260 + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
+    d.querySelectorAll('.gzb-fill').forEach((x, i) => {
+      const sp = parseFloat(x.style.getPropertyValue('--sp')) || 100;
+      if (sp >= 99.9) return;
+      const hide = (100 - sp).toFixed(1) + '%';
+      const from = x.classList.contains('is-pos') ? 'inset(0 ' + hide + ' 0 0)' : 'inset(0 0 0 ' + hide + ')';
+      x.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: 280 + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     });
+    d.querySelectorAll('.gzb-ghost').forEach((x, i) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 280 + i * 90, fill: 'backwards' }));
   }
   function showFinal() {
     const { t, losers, me, order, rank, tally } = finalData();

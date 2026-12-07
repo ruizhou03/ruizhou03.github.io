@@ -13,8 +13,10 @@
     const inner = cover.querySelector('.gz-cover-inner');
     const esc = A.esc;
     cover.classList.add('gzc');
-    // ?gzsheet=b（2026-12-07 用户：开局单不够平衡，要居中、左右对称）：左边那列小图标挪到每一组正上方，夹在两道细线中间，选项全宽居中
-    if (new URLSearchParams(location.search).get('gzsheet') === 'b') document.documentElement.classList.add('gzc-center');
+    // 开局单居中对称（2026-12-07 用户提、看过预览说好看，默认；?gzsheet=0 回旧版）：左边那列小图标挪到每一组正上方，夹在两道细线中间，选项全宽居中。
+    // 同时机器人头像下不再挂难度小签（用户：难度已经在下面选了，多此一举），也就不再点头像单独换档——三家都跟着选的难度
+    const CENTER = new URLSearchParams(location.search).get('gzsheet') !== '0';
+    if (CENTER) { document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); } }
 
     // 版式：插画 + 标题 + 进度条收进左（上）一块，按钮那些收进右（下）一块——竖屏上下、横屏左右
     const head = document.createElement('div');
@@ -296,7 +298,7 @@
       else if (k === 'create') A.createRoom();
       else if (k === 'join') join(root, 'play');
       else if (k === 'watch') join(root, 'watch');
-      else if (k === 'bot' && !E()) {
+      else if (k === 'bot' && !E() && !CENTER) {
         const i = +b.dataset.i;
         const order = A.TIER_ORDER;
         const t = order[(order.indexOf(botTier(i)) + 1) % order.length];
