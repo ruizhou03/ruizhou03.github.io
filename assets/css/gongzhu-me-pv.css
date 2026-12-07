@@ -413,3 +413,11 @@
 .gzb .gz-res-caps:empty::before { content: none; }
 .gzb-pig { display: inline-block; width: 24px; margin-left: 5px; line-height: 0; flex: none; }
 .gzb-pig svg { width: 100%; height: auto; display: block; }
+/* 积分场终点：局数四格 + 「±1000 提前结束」开关 */
+.gzc-ecend { display: flex; flex-direction: column; gap: 8px; }
+.gzc-early { align-self: center; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid rgba(29, 27, 24, 0.25); border-radius: 999px; background: transparent; font: inherit; font-size: 13px; color: var(--gz-ink-2, #5d574e); cursor: pointer; }
+.gzc-early i { width: 26px; height: 15px; border-radius: 8px; background: rgba(29, 27, 24, 0.18); position: relative; transition: background .2s; }
+.gzc-early i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.gzc-early[aria-pressed="true"] { color: var(--gz-ink); border-color: var(--gz-ink); }
+.gzc-early[aria-pressed="true"] i { background: var(--gz-seal); }
+.gzc-early[aria-pressed="true"] i::after { transform: translateX(11px); }

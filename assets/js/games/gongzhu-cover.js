@@ -103,7 +103,8 @@
     function startTag() {
       const ec = E(), R = ec.ROOMS[S.tier] || ec.ROOMS.normal;
       if (ec.locked(S.tier)) return { off: true, html: ec.lockIc + fmtN(R.min) };
-      return { off: false, html: R.fee ? ec.coin + R.fee : '' };
+      const f = ec.fee(S.tier, econN());
+      return { off: false, html: f ? ec.coin + fmtN(f) : '' };
     }
     function paintStart(root) {
       const btn = (root || sheet || cover).querySelector('.gzc-start');
@@ -112,6 +113,22 @@
       btn.classList.toggle('is-off', t.off);
       btn.setAttribute('aria-disabled', String(t.off));
       if (sm && !btn.classList.contains('is-armed')) { sm.innerHTML = t.html; sm.classList.add('gzc-cost'); }
+    }
+    /* 积分场的终点（2026-12-07 用户定）：局数 1 / 3 / 6 / 9（默认 6）+ 一个「±1000 提前结束」的开关；入场跟着局数变，所以改了要重画「开始」 */
+    const econN = () => (E().ROUND_OPTS.includes(S.econN) ? S.econN : 6);
+    function econEndHtml() {
+      const n = econN();
+      return '<div class="gzc-ecend"><div class="gz-seg gzc-seg" role="group" aria-label="局数">' +
+        E().ROUND_OPTS.map((x) => '<button type="button" data-ecn="' + x + '" aria-pressed="' + (x === n) + '">' + x + ' 局</button>').join('') + '</div>' +
+        '<button type="button" class="gzc-early" data-ecearly aria-pressed="' + !!S.econEarly + '"><i aria-hidden="true"></i>±1000 提前结束</button></div>';
+    }
+    function econEnd(b) {
+      if (b.dataset.ecn) S.econN = +b.dataset.ecn; else S.econEarly = !S.econEarly;
+      A.saveSettings();
+      const root = b.closest('.gzc-sheet') || cover;
+      const box = root.querySelector('.gzc-ecend');
+      if (box) box.outerHTML = econEndHtml();
+      paintStart(root);
     }
     function pickRoom(k, root) {
       setOpt('tier', k);
@@ -193,7 +210,7 @@
       return (m ? resumeHtml(m) : '') +
         row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
         row('限时', segHtml('sec')) +
-        row('终点', E() ? '<div class="gzc-fixed">' + E().ROUNDS + ' 局</div>' : segHtml('end')) +
+        row('终点', E() ? econEndHtml() : segHtml('end')) +
         '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>' +
         '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small>' + (m ? '从 0 分打起' : '') + '</small></button>';
     }
@@ -282,6 +299,8 @@
     cover.addEventListener('click', (e) => {
       if (onSeg(e)) return;
       const rm = e.target.closest('[data-room]');
+      const ee = e.target.closest('[data-ecn], [data-ecearly]');
+      if (ee && E()) { econEnd(ee); return; }
       if (rm && E()) {
         const k = rm.dataset.room;
         pickRoom(k, rm.closest('.gzc-sheet'));

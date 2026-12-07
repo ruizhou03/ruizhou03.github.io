@@ -230,7 +230,13 @@
         match.bots = drawBots();
         if (!coverOn) after(() => toast('积分不够，换到' + ec.ROOM_NAME[ok] + '场'), 400);
       }
-      match.econ = { tier: settings.tier, pays: [] };
+      // 局数 1/3/6/9（默认 6）；「有人到 ±1000 提前结束」可选——终点按这个走，不看规则里的 end（结算条照它画 ±1000 线）
+      const n = ec.ROUND_OPTS.includes(settings.econN) ? settings.econN : 6, early = !!settings.econEarly;
+      match.rules = R.normalizeRules(Object.assign({}, match.rules, { end: early ? 'pm1000' : 'none' }));
+      match.econ = { tier: settings.tier, n, early, pays: [] };
+      // 开盘交入场：每 3 局一份（1 局也收一份）
+      const f = ec.fee(settings.tier, n);
+      if (f) { match.econ.fee = f; mePv.pay(-f, ec.ROOM_NAME[settings.tier] + '场入场 · ' + n + ' 局'); }
     }
     applySoloIdentity();
   }
@@ -840,7 +846,7 @@
     for (let s = 0; s < 4; s++) renderSeat(s);
     if (rimPv) rimPv.sync();
     if (match.online && match.lobby) return;
-    els.roundNo.textContent = match.tutorial ? (match.adv ? '进阶教程' : '新手教程') : '第 ' + match.roundNo + (match.econ && mePv && mePv.econ ? ' / ' + mePv.econ.ROUNDS : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
+    els.roundNo.textContent = match.tutorial ? (match.adv ? '进阶教程' : '新手教程') : '第 ' + match.roundNo + (match.econ && match.econ.n && mePv && mePv.econ ? ' / ' + match.econ.n : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
   }
 
   /* 这一轮打什么花色：首家出牌后，桌子正中淡淡浮出一个大花色（压在牌下面），一轮结束放特效 / 收牌前就淡掉，
@@ -1974,8 +1980,9 @@
     match.over = R.isMatchOver(match.totals, match.rules, match.roundNo);
     // 积分场：一盘固定 8 局；每局打完当场入账（扣入场 + 按分差换积分），结算页上再演一遍金币飞进余额
     if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
-      match.over = match.roundNo >= mePv.econ.ROUNDS;
-      const p = mePv.econ.roundPay(match.econ.tier, scores);
+      const e = match.econ;
+      match.over = match.roundNo >= (e.n || 6) || (e.early && match.totals.some((x) => Math.abs(x) >= 1000));
+      const p = mePv.econ.half(mePv.econ.roundPay(e.tier, scores));   // 余额不到 1 万：输的减半
       match.econ.bal0 = mePv.coins();
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
@@ -2269,8 +2276,11 @@
   const signedPay = (n) => (n < 0 ? '−' : '+') + fmtN(n);
   function endPays(order, rank, losers) {
     const out = [0, 0, 0, 0];
-    const P = match.econ && mePv && mePv.econ ? mePv.econ.ROOMS[match.econ.tier].prize : null;   // 积分场：照场次的名次奖（第 4 名 = 当猪）
-    order.forEach((s) => { out[s] = P ? (losers.includes(s) ? P[3] : P[rank(s) - 1]) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1]; });
+    const ec = match.econ && match.econ.n && mePv && mePv.econ ? mePv.econ : null;   // 积分场：照场次、按实际打了几局的名次奖（第 4 名 = 当猪）
+    order.forEach((s) => {
+      out[s] = ec ? ec.prize(match.econ.tier, match.roundNo, losers.includes(s) ? 4 : rank(s)) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1];
+    });
+    if (ec && !match.demo) out[0] = ec.half(out[0]);   // 余额不到 1 万：输的减半（只算我自己）
     return out;
   }
   // 我那格从 0 数上去，几枚金币飞进右上角的余额；放完冒出「看视频翻倍 / 少扣一半」（广告位，示意：点了直接按看完算）
