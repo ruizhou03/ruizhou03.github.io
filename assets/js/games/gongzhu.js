@@ -2359,9 +2359,18 @@
         if (a !== 0) parts.push([0, a, 'gzb-chg ' + dir + ' is-out', true]);
         if (b !== 0) parts.push([0, b, 'gzb-chg ' + dir, true]);
       } else if (b !== 0) parts.push([0, b, 'gzb-keep ' + (b > 0 ? 'is-pos' : 'is-neg'), true]);
-      const seg = parts.map(([f, to, c, end]) => {
-        const l = Math.min(pct(f), pct(to)), w = Math.abs(pct(to) - pct(f));
-        return w > 0.01 ? '<i class="' + c + (end ? ' is-end' : '') + (Math.min(f, to) < 0 ? ' at-l' : ' at-r') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>' : '';
+      /* 每一边的几截装进一个外壳，圆头画在外壳上（2026-12-07 用户：最外那截很短时圆角被压扁成方头，和别人的不统一） */
+      const seg = [-1, 1].map((sg) => {
+        const ps = parts.filter(([f, to]) => (f + to) * sg > 0);
+        const e = Math.max(0, ...ps.map(([f, to]) => Math.max(Math.abs(f), Math.abs(to))));
+        if (!ps.length || Math.abs(pct(e) - pct(0)) < 0.01) return '';
+        const inner = ps.map(([f, to, c]) => {
+          const lo = Math.min(Math.abs(f), Math.abs(to)), hi = Math.max(Math.abs(f), Math.abs(to));
+          const l = sg > 0 ? lo / e * 100 : (e - hi) / e * 100, w = (hi - lo) / e * 100;
+          return w > 0.01 ? '<i class="' + c + (sg < 0 ? ' at-l' : ' at-r') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>' : '';
+        }).join('');
+        const w = Math.abs(pct(e) - pct(0)), at = sg > 0 ? 'left:' + pct(0).toFixed(2) : 'right:' + (100 - pct(0)).toFixed(2);   // 靠 0 那头固定，太短时往外撑到最短宽
+        return '<i class="gzb-side ' + (sg < 0 ? 'at-l' : 'at-r') + '" style="' + at + '%;width:' + w.toFixed(2) + '%">' + inner + '</i>';
       }).join('');
       return '<div class="gzb-row' + (meRow(s) ? ' is-me' : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
         '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<i class="gzb-pig" role="img" aria-label="当猪">' + ART.pig + '</i>' : '') + '</span>' +
