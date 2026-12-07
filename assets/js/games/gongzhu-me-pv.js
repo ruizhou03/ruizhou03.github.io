@@ -450,7 +450,8 @@
       relLed();
     }
     // 几枚金币从格子飞到积分上，数字跟着往上数
-    function flyCoins(from, to, a, b) {
+    function flyCoins(from, to, a, b, out) {
+      if (out) { const x = from; from = to; to = x; }   // 扣分：金币从余额飞出去
       const r0 = from.getBoundingClientRect(), r1 = to.getBoundingClientRect();
       for (let i = 0; i < 5 && !reduce(); i++) {
         const f = document.createElement('i');
@@ -469,7 +470,7 @@
         const k = Math.max(0, Math.min(1, (t - t0) / dur));
         document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(a + (b - a) * k); });
         if (k < 1) requestAnimationFrame(step);
-        else { to.classList.add('is-pop'); setTimeout(() => to.classList.remove('is-pop'), 400); }
+        else { const tg = out ? from : to; tg.classList.add('is-pop'); setTimeout(() => tg.classList.remove('is-pop'), 400); }
       };
       requestAnimationFrame(step);
     }
@@ -566,7 +567,9 @@
       return api;
     }
 
-    return { open, refresh, loader };
+    // 一盘打完的领奖台（gongzhu.js showFinal，?gzend=b）用：读余额、记一笔、飞金币
+    function pay(n, why) { const s = read(); s.coins += n; s.led.push({ t: Date.now(), why, n }); write(s); paintChip(); return s.coins; }
+    return { open, refresh, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins };
   }
 
   root.GongzhuMePv = { install };
