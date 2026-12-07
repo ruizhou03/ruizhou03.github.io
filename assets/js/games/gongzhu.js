@@ -870,7 +870,8 @@
     els.hand.innerHTML = '';
     if (!r) { els.play.disabled = true; return; }
     if (watching()) { renderWatchHand(r); return; }
-    const hand = ov.deal ? r.hands[0].filter((c) => ov.deal.mine.includes(c)) : r.hands[0].slice();
+    const hold = ov.deal && DEAL_B ? ov.deal : null;   // 发牌预览 b：整手牌的位置先留好，没到手的先藏着
+    const hand = ov.deal && !hold ? r.hands[0].filter((c) => ov.deal.mine.includes(c)) : r.hands[0].slice();
     R.sortHand(hand);
     const exposing = exposingMe() && !busy;
     const myTurn = !exposing && !match.exposing.length && !R.isRoundOver(r) && r.turn === 0 && !busy;
@@ -901,6 +902,7 @@
       if (c === suggestCard && myTurn) el.classList.add('is-suggest');
       if (exposing ? exposePick.includes(c) : c === selected) { el.classList.add('selected'); el.setAttribute('aria-selected', 'true'); }
       el.addEventListener('click', () => onCardTap(c, el));
+      if (hold && !hold.mine.includes(c)) el.style.visibility = 'hidden';
       els.hand.appendChild(el);
       x += step;
     });
@@ -980,6 +982,9 @@
    * 然后从下家开始一圈圈发，拿一张牌堆就真少一层：别家的飞到头像（头像旁的牌背一张张多起来），
    * 我的飞进手里（落地就翻开、按花色排好）。点一下桌面直接发完。?gzdeal=0 关掉（排查用），?fxdemo=deal 循环看。 */
   const DEAL_FX = new URLSearchParams(location.search).get('gzdeal') !== '0';
+  /* 发给我的那几张（2026-12-05 照百变小咪做，12-07 用户看过截图同意上线，设为默认；?gzdeal=a 回到原来的）：手牌 13 个位置一开始就按排好的顺序留着（空着），
+   * 发给我的牌半路翻成正面、各自落到自己的位置上方，再滑进去——不再是牌背飞到手牌正中、整手牌每落一张就重排一次。 */
+  const DEAL_B = new URLSearchParams(location.search).get('gzdeal') !== 'a';
   // 发牌中的显示记在 ov.deal：{ have: 每家已经到手几张, mine: 我已经到手的牌, skip }
 
   /* 一摞牌（发牌 / 洗牌用）：fixed 定位在 (x, y) 为中心，n 张就 n 层纸边 + 顶上一张牌背；整摞是一个元素，挪它就连厚度带影子一起挪 */
@@ -1038,7 +1043,7 @@
     const mkBack = () => { const el = document.createElement('span'); el.className = 'gz-deal-card'; el.style.cssText = 'left:0;top:0;width:' + w + 'px;height:' + hh + 'px'; els.app.appendChild(el); return el; };
     const at = (p, extra) => 'translate(' + (p.x - w / 2).toFixed(1) + 'px,' + (p.y - hh / 2).toFixed(1) + 'px)' + (extra || '');
     const deck = makePile(cx, cy, w, hh, total);
-    const cleanup = () => { els.app.querySelectorAll('.gz-pile, .gz-deal-card').forEach((x) => x.remove()); };
+    const cleanup = () => { els.app.querySelectorAll('.gz-pile, .gz-deal-card, .gz-deal-flip').forEach((x) => x.remove()); };
     if (!reduce) {
       // 牌堆落下
       await anim(deck, [{ transform: 'translateY(-50px) scale(1.15)', opacity: 0 }, { transform: 'translateY(3px) scale(.98)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,.7,.4,1)' });
@@ -1092,6 +1097,38 @@
       const [s, card] = order[i];
       const land = () => { if (ov.deal !== D) return; if (s === 0) { D.mine.push(card); renderHand(); } else { D.have[s]++; renderSeat(s); } };
       if (reduce) { land(); continue; }
+      const slot = DEAL_B && s === 0 ? els.hand.querySelector('.gz-card[data-card="' + card + '"]') : null;
+      if (slot) {
+        // 发给我的：从牌堆顶拿起、半路翻开，落在自己那个位置的上方；然后手牌里真的那张从那儿滑进去（插到右边压着它的牌后面）
+        const from = pileTop(deck), sr = slot.getBoundingClientRect(), up = h * 0.34;
+        const to = { x: sr.left + sr.width / 2, y: sr.top + sr.height / 2 - up };
+        setPile(deck, deck._n - 1);
+        const fl = document.createElement('span');
+        fl.className = 'gz-deal-flip';
+        fl.style.cssText = 'left:0;top:0;width:' + u + 'px;height:' + h + 'px';
+        fl.innerHTML = '<span class="gz-deal-turn"><span class="gz-deal-card gz-deal-side"></span></span>';
+        const face = buildCard(card);
+        face.classList.add('gz-deal-side', 'gz-deal-front');
+        fl.firstChild.appendChild(face);
+        els.app.appendChild(fl);
+        const P = (p, sc, rot) => 'translate(' + (p.x - u / 2).toFixed(1) + 'px,' + (p.y - h / 2).toFixed(1) + 'px) scale(' + sc + ') rotate(' + rot + 'deg)';
+        const mid = { x: from.x + (to.x - from.x) * 0.5, y: Math.min(from.y, to.y) + (Math.abs(to.y - from.y)) * 0.38 - h * 0.3 };
+        if (i % 2 === 0) snd('deal');
+        fl.firstChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.22 }, { transform: 'rotateY(0deg)', offset: 0.62 }, { transform: 'rotateY(0deg)' }], { duration: 400, easing: 'ease-in-out', fill: 'forwards' });
+        flights.push(fl.animate([
+          { transform: P(from, 0.86, -8), easing: 'cubic-bezier(.3,.5,.5,1)' },
+          { transform: P(mid, 0.98, -4), offset: 0.45, easing: 'cubic-bezier(.3,.3,.4,1)' },
+          { transform: P(to, 1, 0) },
+        ], { duration: 400, fill: 'forwards' }).finished.then(() => {
+          fl.remove();
+          if (ov.deal !== D) return;
+          D.mine.push(card);
+          slot.style.visibility = '';
+          slot.animate([{ transform: 'translateY(' + (-up).toFixed(1) + 'px)' }, { transform: 'translateY(2px)', offset: 0.8 }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.7,.4,1)' });
+        }, () => fl.remove()));
+        await sleep(38);
+        continue;
+      }
       const from = pileTop(deck), t = target(s);
       setPile(deck, deck._n - 1);
       const fl = mkBack();
@@ -1138,7 +1175,7 @@
     if (window.GongzhuAudio && window.GongzhuAudio.hush) window.GongzhuAudio.hush();
     fxLayers.forEach((l) => { l._gfx.clear(); if (l !== els.fx) fxLayers.delete(l); });
     els.fx.innerHTML = '';
-    els.app.querySelectorAll('.gz-flyer, .gz-pile, .gz-deal-card').forEach((x) => x.remove());
+    els.app.querySelectorAll('.gz-flyer, .gz-pile, .gz-deal-card, .gz-deal-flip').forEach((x) => x.remove());
     // 头像咽一下、分牌落进吃牌区这些挂在真元素上的动画：直接停在终点
     els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-caps .gz-mini').forEach((x) => x.getAnimations().forEach((a) => a.cancel())));
     els.center.classList.remove('is-fxing', 'is-review');
@@ -1647,6 +1684,9 @@
    * exp：明牌阶段两颗键怎么摆（主键位置、大小始终和「出牌」一样）：甲「不明牌」在主键正上方 / 乙 两键等宽并排占原来那一格 /
    *      丙「不明牌」做成主键右上角的小签。 */
   if (GZPLAY.exp) els.app.classList.add('gzx-exp-' + GZPLAY.exp);
+  // 弹窗 / 按钮照百变小咪（2026-12-07 用户同意上线，设为默认；?gzui=0 回到原来的方角样子）：圆角卡片、药丸形按钮、带投影，暂停页是打盹的猪。样式见 gongzhu.css「弹窗预览」
+  const UI_B = new URLSearchParams(location.search).get('gzui') !== '0';
+  if (UI_B) document.documentElement.classList.add('gzx-ui-b');
   if (GZPLAY.fly) els.app.classList.add('gzx-fly-' + GZPLAY.fly);
 
   function playFrom(seat, card) {
@@ -5169,7 +5209,45 @@
   const PAUSE_IC = '<div class="gz-pause-ic" role="img" aria-label="暂停"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><rect x="34" y="28" width="11" height="44" rx="3.5"/><rect x="55" y="28" width="11" height="44" rx="3.5"/></svg></div>';
   const PLAY_IC = '<svg class="gz-btn-ic is-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
   const HOME_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>';
+  /* ?gzui=b 的暂停页（2026-12-07 用户：少写字、照百变小咪画一只会动的）：猪趴着打盹，头顶一串 Z 往上飘、肚子一起一伏；
+   * 点它一下醒过来瞪你一眼（就是牌面上那只坏猪），过一会儿又睡回去。不写「暂停」两个字，两颗键各带图标。 */
+  function napPig() {
+    const head = (awake) => '<path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" fill="#7a1e1a"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="#7a1e1a"/>' +
+      '<path d="M22 44 28 12 52 32Z" fill="#e0889a"/><path d="M118 44 112 12 88 32Z" fill="#e0889a"/>' +
+      '<ellipse cx="70" cy="70" rx="53" ry="47" fill="#f2a9b5"/><ellipse cx="40" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".6"/><ellipse cx="100" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".6"/>' +
+      (awake
+        ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.6" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.6" fill="#b4392c"/>' +
+          '<path d="M38 47 61 57M102 47 79 57" stroke="#3a2420" stroke-width="6.5" stroke-linecap="round"/>'
+        : '<path d="M43 61q9 7 18 0M79 61q9 7 18 0" stroke="#3a2420" stroke-width="4.5" fill="none" stroke-linecap="round"/>') +
+      '<path d="M70 27c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 47h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="#1f1c18"/>' +
+      '<ellipse cx="70" cy="84" rx="21" ry="14" fill="#ea8f9f"/><ellipse cx="62" cy="84" rx="3.6" ry="5.4" fill="#a94a5e"/><ellipse cx="78" cy="84" rx="3.6" ry="5.4" fill="#a94a5e"/>' +
+      (awake
+        ? '<path d="M50 103q22 10 42-6" stroke="#3a2420" stroke-width="4" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" stroke="#3a2420" stroke-width="1.5" stroke-linejoin="round"/>'
+        : '<path d="M63 104q7 4 14 0" stroke="#3a2420" stroke-width="3.5" fill="none" stroke-linecap="round"/>');
+    const z = '<path d="M0 0h9L0 11h9" fill="none" stroke="#3d5878" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    return '<svg viewBox="0 0 200 170" aria-hidden="true">' +
+      '<ellipse cx="100" cy="156" rx="74" ry="8" fill="#1d1b18" opacity=".1"/>' +
+      '<path d="M158 120q22-4 16-20q-4-10-12-4q-6 6 2 10" fill="none" stroke="#e0889a" stroke-width="5" stroke-linecap="round"/>' +   // 卷尾巴
+      '<g class="gz-nap-body"><ellipse cx="112" cy="124" rx="58" ry="34" fill="#f2a9b5"/><ellipse cx="124" cy="112" rx="30" ry="12" fill="#f7bcc6" opacity=".7"/></g>' +
+      '<ellipse cx="66" cy="152" rx="15" ry="7" fill="#e0889a"/><ellipse cx="140" cy="153" rx="15" ry="7" fill="#e0889a"/>' +
+      '<g class="gz-nap-head" transform="translate(14 46) scale(.82)"><g class="gz-nap-shut">' + head(false) + '</g><g class="gz-nap-open">' + head(true) + '</g></g>' +
+      '<g class="gz-nap-z" transform="translate(132 50)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g></svg>';
+  }
   function showPause() {
+    if (UI_B) {
+      openDialog('<button type="button" class="gz-pause-pig" aria-label="暂停中，点一下逗逗猪">' + napPig() + '</button>' +
+        '<div class="gz-actions"><button type="button" class="gz-btn" data-act="cover">' + HOME_IC + '主页面</button>' +
+        '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + PLAY_IC + '继续</button></div>',
+      (d) => {
+        d.classList.add('is-pause', 'is-pause-pig');
+        d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); playSolo(match); });
+        d.querySelector('[data-act="cover"]').addEventListener('click', () => showCover());
+        const pig = d.querySelector('.gz-pause-pig');
+        let back = 0;
+        pig.addEventListener('click', () => { pig.classList.add('is-awake'); snd('pig'); clearTimeout(back); back = setTimeout(() => pig.classList.remove('is-awake'), 1600); });
+      });
+      return;
+    }
     const html = MENU_PV.pause === 'pause-a'
       ? PAUSE_IC + '<div class="gz-actions"><button type="button" class="gz-btn" data-act="cover">' + HOME_IC + '主页面</button>' +
         '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + PLAY_IC + '继续</button></div>'
