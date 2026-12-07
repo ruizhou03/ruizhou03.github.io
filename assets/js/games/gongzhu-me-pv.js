@@ -11,6 +11,7 @@
   'use strict';
 
   const KEY = 'gz.mepv.v1';
+  const ADS = false;   // 看视频翻倍的入口（2026-12-07 用户：先不放广告入口，以后再说）——打开就回来签到 ×2
   const SIGN = [10, 10, 20, 20, 30, 30, 80];   // 七天签到的示意数值，等积分规则定
   const TASKS = [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];   // 示意
   const DAY = 86400000;
@@ -298,7 +299,7 @@
           (st === 'is-got' ? '<span class="ok">' + CHECK + '</span>' : COIN) + '<span class="n">' + n + '</span></button>';
       }).join('');
       // 广告位（激励视频）：今天签过、还没翻倍 → 标题右边一个「▶ ×2」
-      const ad = done && s.adDay !== t ? '<button type="button" class="gzmp-ad" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>' : '<small>连签 ' + s.streak + ' 天</small>';
+      const ad = ADS && done && s.adDay !== t ? '<button type="button" class="gzmp-ad" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>' : '<small>连签 ' + s.streak + ' 天</small>';
       const tasks = TASKS.map(([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t;
         return '<div class="gzmp-task' + (got ? ' is-got' : '') + '"><span>' + name + '<b>' + COIN + '+' + n + '</b></span>' +
@@ -433,7 +434,7 @@
       const c = cell.querySelector('.gzme-coin');
       if (c) c.outerHTML = '<span class="ok">' + CHECK + '</span>';
       const h = panel.querySelector('.gzmp-sign > .gzmp-h');
-      if (h) h.innerHTML = '签到<button type="button" class="gzmp-ad is-new" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>';
+      if (h) h.innerHTML = ADS ? '签到<button type="button" class="gzmp-ad is-new" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>' : '签到<small>连签 ' + s.streak + ' 天</small>';
       flyCoins(cell, balTarget(), s.coins - add, s.coins);
       relLed();
     }
