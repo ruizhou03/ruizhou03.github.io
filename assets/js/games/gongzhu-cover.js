@@ -45,7 +45,16 @@
       return '<div class="gz-seg gzc-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
         opts.map(([v, t], i) => '<button type="button" data-cvk="' + k + '" data-cvi="' + i + '" aria-pressed="' + pressed(v) + '">' + t + '</button>').join('') + '</div>';
     }
-    const row = (label, html) => '<div class="gzc-row"><span class="gzc-k">' + label + '</span><div class="gzc-v">' + html + '</div></div>';
+    /* 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：左边的「机器人 / 限时 / 终点」换成线条小图标（字留给读屏） */
+    const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
+    const ROW_IC = {
+      '机器人': '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13h.01M14.7 13h.01"/><path d="M3 12.5v3M21 12.5v3"/>',
+      '限时': '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',
+      '终点': '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
+    };
+    const row = (label, html) => '<div class="gzc-row"><span class="gzc-k">' +
+      (ICON_B && ROW_IC[label] ? '<svg class="gzc-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '"><title>' + label + '</title>' + ROW_IC[label] + '</svg>' : label) +
+      '</span><div class="gzc-v">' + html + '</div></div>';
 
     /* ───── 机器人（点某个头像单独换档）─────
      * 先把这一盘要来的三位摆出来（名字、头像抽好），开局就用这三位；各自换过档就记在 settings.botTiers */

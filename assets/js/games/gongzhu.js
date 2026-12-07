@@ -1686,6 +1686,8 @@
   if (GZPLAY.exp) els.app.classList.add('gzx-exp-' + GZPLAY.exp);
   // 弹窗 / 按钮照百变小咪（2026-12-07 用户同意上线，设为默认；?gzui=0 回到原来的方角样子）：圆角卡片、药丸形按钮、带投影，暂停页是打盹的猪。样式见 gongzhu.css「弹窗预览」
   const UI_B = new URLSearchParams(location.search).get('gzui') !== '0';
+  // 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：规则页右上角一个 ×、去掉底下的「知道了」；确认框的键配图标。开局设置那边见 gongzhu-cover.js
+  const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
   if (UI_B) document.documentElement.classList.add('gzx-ui-b');
   if (GZPLAY.fly) els.app.classList.add('gzx-fly-' + GZPLAY.fly);
 
@@ -2414,11 +2416,16 @@
   }
   /* 确认框：不用系统的 confirm()——微信内置浏览器会把它吞掉（点了没反应）。叠在当前弹窗上面的小窗，
    * 取消 / 点外面 / Esc = 什么也不做、回到原来那一层；确定才做。底下的弹窗（结算、房间设置）原样留着 */
+  // 确认框主键的图标（?gzicon=b）：按键上的字挑；没有对应的就打一个勾
+  const CONFIRM_IC = {
+    '重开': '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
+    '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  };
   function askConfirm(title, text, okLabel, onOk) {
     const box = subBox();
     box.innerHTML = textSuits('<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') +
-      '<div class="gz-actions"><button type="button" class="gz-btn" data-sub-close>取消</button>' +
-      '<button type="button" class="gz-btn gz-btn-primary" data-yes>' + esc(okLabel) + '</button></div>');
+      '<div class="gz-actions"><button type="button" class="gz-btn" data-sub-close>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>' : '') + '取消</button>' +
+      '<button type="button" class="gz-btn gz-btn-primary" data-yes>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + (CONFIRM_IC[okLabel] || CONFIRM_IC['好']) + '</svg>' : '') + esc(okLabel) + '</button></div>');
     subMask.hidden = false;
     box.querySelector('[data-yes]').addEventListener('click', () => { closeSub(); onOk(); });
     box.querySelector('[data-yes]').focus({ preventScroll: true });
@@ -2488,10 +2495,12 @@
 
   function showRules() {
     const tutOk = !match.online;
-    openDialog('<h2>拱猪规则</h2>' + rulesWithCards(match.rules) +
-      '<div class="gz-actions">' + (tutOk ? '<button type="button" class="gz-btn" data-act="tutorial">新手教程</button>' +
-        '<button type="button" class="gz-btn" data-act="tut-adv">进阶教程</button>' : '') +
-      '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button></div>',
+    const ic = (k) => (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS[k] + '</svg>' : '');
+    openDialog((ICON_B ? '<h2 class="gz-h-x">拱猪规则<button type="button" class="gz-x" data-close data-autofocus aria-label="关上"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>' : '<h2>拱猪规则</h2>') +
+      rulesWithCards(match.rules) +
+      ((tutOk || !ICON_B) ? '<div class="gz-actions">' + (tutOk ? '<button type="button" class="gz-btn" data-act="tutorial">' + ic('tutorial') + '新手教程</button>' +
+        '<button type="button" class="gz-btn" data-act="tut-adv">' + ic('advtut') + '进阶教程</button>' : '') +
+      (ICON_B ? '' : '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button>') + '</div>' : ''),
       (d) => {
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         if (tutOk) {

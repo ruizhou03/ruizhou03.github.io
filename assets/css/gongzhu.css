@@ -1296,3 +1296,11 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* 2026-12-07 用户选「弹窗和出牌键都改」：牌桌上的出牌 / 明牌 / 不明牌键、桌上小提示里的键也改药丸形；大小、位置不动 */
 .gzx-ui-b .gz-band .gz-btn, .gzx-ui-b .gz-tip .gz-btn { border-radius: 999px; transition: transform 0.12s ease; }
 .gzx-ui-b .gz-band .gz-btn:not(:disabled):active, .gzx-ui-b .gz-tip .gz-btn:active { transform: scale(0.96); }
+
+/* ?gzicon=b 预览（2026-12-07）：规则页标题右边一个圆 ×（代替底下的「知道了」）；弹窗按钮里的小图标和字并排 */
+.gz-h-x { position: relative; padding-right: 40px; }
+.gz-x { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--gz-ink); display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gz-x:hover, .gz-x:focus-visible { background: rgba(29, 27, 24, 0.07); }
+.gz-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.gz-dialog .gz-btn:has(> .gz-btn-ic) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
