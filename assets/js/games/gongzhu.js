@@ -90,7 +90,7 @@
   })();
   /* 封面和「我的」预览（2026-12-07 UI 升级第一步，待用户挑）：?gzcover=b —— 封面淡色剪影背景、猪入场 + 眨眼、左上头像和积分胶囊，
    * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
-  const GZCOVER = new URLSearchParams(location.search).get('gzcover') === 'b' ? 'b' : '';
+  const GZCOVER = new URLSearchParams(location.search).get('gzcover') === '0' ? '' : 'b';
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
   const FIRST_PV_KEY = 'gz.firstask.pv';    // 首次二选一预览：问过了（预览不动 gz.tut.v1）
   let guideSet = null, guideCur = null;
