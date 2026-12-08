@@ -3414,10 +3414,11 @@
       '<defs><radialGradient id="gzpS' + n + '" cx=".45" cy=".35" r=".75"><stop offset="0" style="stop-color:var(--pg-skin-hi,#fbc6cf)"/><stop offset=".7" style="stop-color:var(--pg-skin,#f2a6b3)"/><stop offset="1" style="stop-color:var(--pg-rim,#e48a9c)"/></radialGradient>' +
       '<radialGradient id="gzpN' + n + '" cx=".45" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--pg-snout-hi,#f7aab7)"/><stop offset="1" style="stop-color:var(--pg-snout,#e07f93)"/></radialGradient>' +
       '<linearGradient id="gzpH' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pg-horn-hi,#d0453a)"/><stop offset="1" style="stop-color:var(--pg-horn,#7a1e1a)"/></linearGradient></defs>' +
-      '<path d="M25 52Q8 30 10 12Q30 14 41 34Z" style="fill:var(--pg-ear,#e48a9c)"/><path d="M27 46Q14 30 15 18Q29 20 37 34Z" style="fill:var(--pg-ear-in,#c96a80)"/>' +
-      '<path d="M115 52Q132 30 130 12Q110 14 99 34Z" style="fill:var(--pg-ear,#e48a9c)"/><path d="M113 46Q126 30 125 18Q111 20 103 34Z" style="fill:var(--pg-ear-in,#c96a80)"/>' +
-      '<path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" fill="url(#gzpH' + n + ')"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="url(#gzpH' + n + ')"/>' +
+      '<path d="M23 56Q4 40 12 24Q30 18 42 34Z" style="fill:var(--pg-ear,#e48a9c)"/><path d="M25 51Q10 40 16 28Q29 24 38 35Z" style="fill:var(--pg-ear-in,#c96a80)"/>' +
+      '<path d="M117 56Q136 40 128 24Q110 18 98 34Z" style="fill:var(--pg-ear,#e48a9c)"/><path d="M115 51Q130 40 124 28Q111 24 102 35Z" style="fill:var(--pg-ear-in,#c96a80)"/>' +
       '<ellipse cx="70" cy="70" rx="53" ry="47" fill="url(#gzpS' + n + ')"/>' +
+      // 角长在头顶上（画在脸前面、根部压进脑门），2026-12-08 用户要
+      '<path d="M46 34C39 22 40 11 49 6c-2 10 2 18 9 22Z" fill="url(#gzpH' + n + ')"/><path d="M94 34c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="url(#gzpH' + n + ')"/>' +
       '<ellipse cx="40" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".5"/><ellipse cx="100" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".5"/>' +
       '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" style="fill:var(--pg-eye,#b4392c)"/><circle cx="85.5" cy="63" r="3.8" style="fill:var(--pg-eye,#b4392c)"/>' +
       '<circle cx="54.5" cy="63" r="1.5" style="fill:var(--pg-pupil,#3a0d0d)"/><circle cx="85.5" cy="63" r="1.5" style="fill:var(--pg-pupil,#3a0d0d)"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/>' +
