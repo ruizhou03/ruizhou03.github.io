@@ -2171,11 +2171,15 @@
   function showSettlement() {
     const last = match.last;
     if (!match.round) syncHeartsX2();
-    if (match.over && !match.tutorial && ((GZPV && GZPV !== 'final-c') || (GZEND && mePv))) { showFinal(); return; }
-    const losers = match.online || match.losers ? match.losers || [] : match.over ? R.matchLosers(match.totals) : [];   // 演示「叫停」时 losers = []
+    const podium = match.over && !match.tutorial && ((GZPV && GZPV !== 'final-c') || (GZEND && mePv));
+    /* ?gzlast=b（2026-12-08 用户）：最后一局也先出这一局的结算页（条 + 本局积分），点「看排行榜」再出名次领奖台（名次奖）——两步各算各的 */
+    const lastStep = podium && GZLAST && GZRES && last && match.finStep !== last.roundNo;
+    if (podium && !lastStep) { showFinal(); return; }
+    const over = match.over && !lastStep;   // 最后一局的那一页：按普通一局排、不评猪
+    const losers = lastStep ? [] : match.online || match.losers ? match.losers || [] : match.over ? R.matchLosers(match.totals) : [];   // 演示「叫停」时 losers = []
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     // 自己永远在最上面；其余三家按分从高到低（整盘结束按累计，平时按本局），同分按出牌顺序（下家 → 对家 → 上家）
-    const key = (s) => (match.over ? match.totals[s] : last.scores[s]);
+    const key = (s) => (over ? match.totals[s] : last.scores[s]);
     const order = [0].concat([1, 2, 3].sort((a, b) => key(b) - key(a) || a - b));
     const mine = key(0);
     const meRow = (s) => s === 0 && !watching();   // 观战时 0 号座是被看的那家，不是「我」
@@ -2185,14 +2189,14 @@
       '<span class="gz-res-caps gz-caps"></span>' +
       '<span class="gz-res-n gz-num ' + cls(last.scores[s]) + '">' + signed(last.scores[s]) + '</span>' +
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
-    const title = match.tutorial ? (match.adv ? '进阶教程完成' : '恭喜，学会了基本玩法') : match.over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
+    const title = match.tutorial ? (match.adv ? '进阶教程完成' : '恭喜，学会了基本玩法') : over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
     const table = GZRES ? resBars(order, last, losers, meRow) :
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
-    const canClose = settleClosable();
+    const canClose = !lastStep && settleClosable();
     openDialog(
       '<h2>' + title + '</h2>' + (canClose ? '<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' : '') + econStrip(last) + table +
       (match.tutorial && match.adv ? '<p class="gz-tut-tip">' + inlineCards(T.advanced.TIP) + '</p>' : '') +
-      '<div class="gz-actions">' + settleActions() + '</div>',
+      '<div class="gz-actions">' + (lastStep ? '<button type="button" class="gz-btn gz-btn-primary" data-act="to-final" data-autofocus>看排行榜</button>' : settleActions()) + '</div>',
       (d) => {
         // 默认一行：名字 · 吃牌 · 本局 · 累计。谁的牌在这一行里挤得看不清，谁就换成「名字和分数一行、吃牌放下一行」，
         // 下一行还放不下就把红桃扇再挪到第三行；放得下的人照旧一行，不硬撑开
@@ -2210,7 +2214,8 @@
         });
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
         econRoundAnim(d, last);
-        bindSettle(d);
+        if (lastStep) d.querySelector('[data-act="to-final"]').addEventListener('click', () => { match.finStep = last.roundNo; showFinal(); });
+        else bindSettle(d);
         if (canClose) { d.classList.add('gzr2-closable'); d.querySelector('.gzr2-x').addEventListener('click', () => { closeDialog(); syncNextBar(); }); }
         if (GZTUT_PV && (!match.tutorial || (tut && tut.short)) && !match.online && !match.demo && !AUTO && !guideSeen('settle')) {
           after(() => { if (!els.mask.hidden && d.querySelector('.gz-res')) guideShow({ key: 'settle', text: '每一行是一家：吃到的分牌、这一局的分、累计的分。', at: 'settle' }); }, 350);
@@ -2421,6 +2426,7 @@
     const t = match.totals, prev = t.map((x, s) => x - last.scores[s]);
     const end = match.rules.end, lose = end === 'lose1000' || end === 'pm1000';
     const S = barScale(t, prev, lose);
+    const S0 = GZSCALE ? prevBarScale(prev, last) : S;   // 上一局结算页用的刻度：不一样就先演一遍换刻度（growBars）
     const pct = (v) => 50 + (v / S) * 50;
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     /* 一根条（2026-12-07 用户：累计和这一局别拆成两根；变短也别用虚线框）：
@@ -2428,7 +2434,7 @@
      * 斜纹 = 这一局变了的那截，颜色看这一局是加分（绿斜纹）还是减分（红斜纹）——
      *   +60 → +100：实心绿 0~60 + 绿斜纹 60~100；+100 → +60：实心绿 0~60 + 红斜纹 60~100（淡一点：已经不算在累计里）；
      *   −100 → −60：实心红 0~−60 + 绿斜纹 −60~−100（淡）；翻边：没有实心，两边都是这一局的斜纹 */
-    return '<div class="gzb">' + order.map((s) => {
+    return '<div class="gzb" data-s="' + S + '" data-s0="' + S0 + '">' + order.map((s) => {
       const a = prev[s], b = t[s], d = last.scores[s];
       const dir = d > 0 ? 'is-up' : 'is-dn';
       const parts = [];   // [from, to, 类, 是否最外]
@@ -2472,9 +2478,23 @@
   /* ?gzrange=b（2026-12-08 用户：刻度只放大不缩回；起步也嫌大）：只看「这一局前后」四家的 |累计|，不看整盘历史——分数回落刻度跟着缩。
    * 大家都在 ±500 以内就固定 ±500；再往外按 1,200（当猪线不贴边）/ 1,500 / 2,000 / 2,500 / 3,000 / 4,000 / 5,000 / 6,000 / 8,000… 挑第一个装得下的
    * （正好顶到也算装得下：+1,500 就是 ±1,500，条顶满）。当猪线只在刻度够得着时画 */
+  const GZLAST = new URLSearchParams(location.search).get('gzlast') === 'b';
   const GZRANGE = new URLSearchParams(location.search).get('gzrange') !== '0';   // 2026-12-08 用户说上线：默认开，?gzrange=0 回旧刻度
   const RANGE_STEPS = [500, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 16000];
+  /* ?gzscale=b（2026-12-08 用户第二轮）：开局 ±500；有人超过 500 → ±1,200；再往外不分档，跟着最大那家走：向上取整到整百再加 100
+   * （+1,234 → ±1,400）。换了刻度时结算页先把上一局的条按新刻度压缩 / 放开，再长出这一局（growBars） */
+  const GZSCALE = new URLSearchParams(location.search).get('gzscale') === 'b';
+  const scaleFor = (m) => (m <= 500 ? 500 : m <= 1200 ? 1200 : Math.ceil(m / 100) * 100 + 100);
+  // 上一局结算页的刻度 = 按「上一局前后」的累计算；第 1 局之前全是 0 → ±500
+  function prevBarScale(prev, last) {
+    const q = match.demo && new URLSearchParams(location.search).get('gzs0');
+    if (q) return +q;   // 演示用：直接指定上一局的刻度
+    const h = roundHistory().find((x) => x.roundNo === last.roundNo - 1 && x.scores);
+    const pp = h ? prev.map((x, s) => x - h.scores[s]) : prev;
+    return last.roundNo <= 1 ? 500 : scaleFor(Math.max(...prev.map(Math.abs), ...pp.map(Math.abs)));
+  }
   function barScale(t, prev, lose) {
+    if (GZSCALE) return scaleFor(Math.max(...t.map(Math.abs), ...prev.map(Math.abs)));
     if (GZRANGE) {
       const m = Math.max(...t.map(Math.abs), ...prev.map(Math.abs));
       return RANGE_STEPS.find((x) => x >= m) || Math.ceil(m / 4000) * 4000;
@@ -2487,10 +2507,28 @@
   }
   function growBars(d) {
     if (reduceMotion()) return;
+    /* 换刻度（?gzscale=b）：先停一下让人看清上一局的条（旧刻度），再一起压缩 / 放开到新刻度，然后才长出这一局 */
+    const box = d.querySelector('.gzb'), S = box ? +box.dataset.s : 0, S0 = box ? +box.dataset.s0 : 0;
+    const re = !!(S && S0 && S !== S0), k = re ? S / S0 : 1;
+    const HOLD = 450, MOVE = 650, base = re ? HOLD + MOVE + 120 : 280;
+    if (re) {
+      const ez = { duration: MOVE, delay: HOLD, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'backwards' };
+      d.querySelectorAll('.gzb-side').forEach((x) => {
+        const w = parseFloat(x.style.width);
+        x.animate([{ width: Math.min(50, w * k).toFixed(2) + '%' }, { width: w.toFixed(2) + '%' }], ez);
+      });
+      d.querySelectorAll('.gzb-line').forEach((x) => {
+        const l = parseFloat(x.style.left), o = 50 + (l - 50) * k;
+        x.animate(o < 0 || o > 100 ? [{ opacity: 0 }, { opacity: 1 }] : [{ left: o.toFixed(2) + '%' }, { left: l.toFixed(2) + '%' }], ez);
+      });
+    }
     d.querySelectorAll('.gzb-chg').forEach((x, i) => {
       const left = x.classList.contains('at-l');   // 在 0 的左边：从右往左长
-      if (x.classList.contains('is-out')) { x.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], { duration: 700, delay: 280 + i * 90, fill: 'backwards' }); return; }
-      x.animate([{ clipPath: left ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: 280 + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
+      if (x.classList.contains('is-out')) {
+        if (!re) x.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], { duration: 700, delay: 280 + i * 90, fill: 'backwards' });
+        return;   // 换刻度时这截是上一局累计的一部分：一开始就在，跟着一起缩放
+      }
+      x.animate([{ clipPath: left ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: base + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     });
   }
   function showFinal() {
@@ -6031,6 +6069,8 @@
     k500: ['新刻度·开局', [210, -130, 60, -140], [[1, 1]]],
     k800: ['新刻度·七八百', [128, -330, -580, 784], [[1, 1], [2, 1]]],
     k1500: ['新刻度·一千五', [1480, -760, -420, -320], [[1, 2], [2, 1]]],
+    // ?gzscale=b 换刻度演示（配 &gzs0=上一局刻度）：上一局都在 ±500 内、这一局有人过 500
+    kup: ['换刻度·过五百', [128, -330, -480, 590], [[1, 1], [2, 1]]],
   };
   const FIN_VERS = { '': '现状', 'final-b1': '乙一 红榜', 'final-b2': '乙二 经折', 'final-b3': '乙三 宣纸卷', 'final-b3a': '卷·素绢灰青', 'final-b3a1': '素绢·章在分数左', 'final-b3a2': '素绢·头像换成猪', 'final-b3b': '卷·檀木赭石', 'final-b3c': '卷·水墨', 'final-b3d': '卷·青绿', 'final-b': '乙 旧卷轴', 'final-c': '丙 原表加奖章', 'final-a': '甲 领奖台' };
   function startFinalDemo() {
