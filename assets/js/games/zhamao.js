@@ -11550,9 +11550,18 @@
       if (!els.cover.hidden) coverReveal();
       // 联机：邀请链接 ?room=1234 → 直接弹「加入」；上次的房间还在 → 直接接回去
       const invite = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 4);
+      // 读到房号就从地址栏拿掉（2026-12-08，拱猪同款）：没入座就回了主页，地址栏还挂着 ?room=，在微信里再转发 / 刷新带出去的还是那个房号。
+      // 真进了房间会再挂上，离开时拿掉
+      if (location.search.indexOf('room=') >= 0) { try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ } }
       const sess = NET && NET.readSession(), go = NET && NET.takeGo ? NET.takeGo() : null;
       if (sess && (!invite || invite === sess.code)) { if (await resumeOnline(sess)) return; }
-      if (invite && NET && !online) showOnlineEntry(invite);
+      // 邀请的房间已经散了（拿假 token 问，服务器先找房间、找不到回 room_not_found）：不弹加入，提示一句。问不到就当它在
+      let inviteGone = false;
+      if (invite && NET && !online && NET.state) {
+        await Promise.race([NET.state(invite, 'x', 0).then(() => null, (e) => { if (e && e.error === 'room_not_found') inviteGone = true; }), sleep(4000)]);
+      }
+      if (invite && inviteGone && !online) toast('房间 ' + invite + ' 已经散了');
+      else if (invite && NET && !online) showOnlineEntry(invite);
       else if (go === 'online' && NET && !online) showOnlineEntry();   // 刚才点了「联机」、因为网页过期刷新了一下：接着打开那张单子
     });
   })();

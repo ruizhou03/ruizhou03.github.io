@@ -6402,6 +6402,9 @@
    *  · 点邀请链接进来 → 进度条跑完弹「加入房间」（房号已填好）；邀请的就是上次那个房间 → 同上「回到房间」
    * 本机自测 ?gzauto=1 不出主菜单，直接打单机 */
   const roomParam = (new URLSearchParams(location.search).get('room') || '').trim();
+  /* 读到房号就从地址栏拿掉（2026-12-08 用户：分享链接总进同一个房间）：以前点邀请进来、没入座就退回主页，地址栏还挂着 ?room=，
+   * 这时在微信里再转发 / 刷新，带出去的还是那个房号。真进了房间 startOnline 会再挂上，离开时 leaveOnline 拿掉 */
+  if (roomParam) { try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (_) { /* ignore */ } }
   let invite = NET && /^\d{4}$/.test(roomParam) ? roomParam : '';
   let sess = NET && NET.readSession();
   if (sess && invite && invite !== sess.code) { staleRoom = sess; NET.writeSession(null); sess = null; }   // 换了个房间的邀请：上一个房间就不回了
@@ -6419,6 +6422,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const t0 = performance.now();
   let roomNow = null;   // 启动时问到的房间现状（房间还在才有）
+  let inviteGone = false;   // 邀请的房间已经散了（服务器明说 room_not_found）：不弹加入，回主页提示一句
   Promise.all([
     (document.fonts ? Promise.race([document.fonts.ready, sleep(1500)]) : Promise.resolve()).then(() => bump(got + 0.3)),
     // 上次的房间还在不在（顺带把可能睡着的服务器叫醒，之后建房 / 进房快）；最多等 4 秒。
@@ -6426,6 +6430,8 @@
     (sess ? Promise.race([NET.state(sess.code, sess.token, 0).then((res) => (res && res.state ? res : 'unknown'),
       (e) => (e && (e.status === 401 || e.status === 404) ? 'gone' : 'unknown')), sleep(4000).then(() => 'unknown')]) : Promise.resolve(null))
       .then((r) => { if (sess && r === 'gone') { NET.writeSession(null); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
+    // 邀请链接的房间还在不在：拿一个假 token 问一下，服务器先找房间、找不到回 room_not_found（找到了才验 token，回 401 就说明房间在）。问不到就当它在
+    (invite ? Promise.race([NET.state(invite, 'x', 0).then(() => null, (e) => { if (e && e.error === 'room_not_found') inviteGone = true; }), sleep(4000)]) : Promise.resolve()),
   ]).then(async () => {
     await sleep(Math.max(0, 650 - (performance.now() - t0)));   // 太快也让进度条走完一程，不闪
     bump(1);
@@ -6434,6 +6440,7 @@
     // 房间确实还在：直接接回去，不用再点「回到房间」（封面垫在底下，接回去就收起）
     if (sess && roomNow) { showCover(); startOnline(roomNow.state, sess.token); return; }
     showCover();
-    if (invite) showJoin(invite);
+    if (invite && inviteGone) toast('房间 ' + invite + ' 已经散了');
+    else if (invite) showJoin(invite);
   });
 })();
