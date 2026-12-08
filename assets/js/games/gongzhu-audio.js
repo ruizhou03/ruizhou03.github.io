@@ -305,6 +305,14 @@
       });
       tone(a, d, t + 1.38, { freq: 420, to: 620, dur: 0.16, gain: 0.07, type: 'sawtooth', lp: 1500, lpq: 3, vib: [9, 20] });
     },
+    // 封面「拱猪」字标点一下：鼻子拱的同时「哼哼」两声短的（音高每次随机一点，连点不腻），加一口鼻子喷气
+    snort(a, t, d) {
+      const k = 0.9 + Math.random() * 0.25;
+      [[0, 190, 130, 0.11], [0.15, 205, 140, 0.09]].forEach(([dt, f0, f1, dur]) => {
+        tone(a, d, t + dt, { freq: f0 * k, to: f1 * k, dur, gain: 0.14, type: 'sawtooth', lp: 700, lpq: 5, vib: [30, 14] });
+      });
+      nz(a, d, t + 0.02, { dur: 0.08, gain: 0.05, freq: 1100, q: 2.2 });
+    },
     // 送猪：哼哼两声（落地一声、拱头像一声）
     ppig(a, t, d) {
       [0.12, 1.22].forEach((dt) => {
