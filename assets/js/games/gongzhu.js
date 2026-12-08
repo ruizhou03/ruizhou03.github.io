@@ -26,6 +26,8 @@
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：限时 10 秒 / 20 秒 / 不限时；牌桌左上放小号「拱猪」字标（gongzhu-me-pv.js 画）；
    * 其余（「我的」顶栏、手牌参照、门票）在 gongzhu-me-pv.js / gongzhu-cover.js */
   const GZPOL = new URLSearchParams(location.search).get('gzpol') !== '0';
+  /* ?gzland=b（2026-12-08 预览）：手机横屏重排——对家头像落在正中、我的头像和左边那家对齐（不再贴最左），见 gongzhu.css 末尾 */
+  if (new URLSearchParams(location.search).get('gzland') === 'b') document.documentElement.classList.add('gz-land-b');
   const SEC_CHOICES = GZPOL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
   const HURRY_MS = 5000;   // 最后 5 秒头像开始跳
   const SUIT_NAMES = ['黑桃', '红桃', '方块', '梅花'];
