@@ -4500,6 +4500,17 @@
     document.head.appendChild(js);
   }
 
+  /* 分享卡片（微信右上角「…」转发给朋友）：微信在转发那一刻读页面上的说明 / 链接。
+   * 在房间里：说明换成「邀请你加入房间 NNNN」、链接带 ?room=NNNN（朋友点开直接弹加入，房号已填好）；离开房间换回原样 */
+  const SHARE_META = ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]', 'meta[itemprop="description"]'];
+  const shareBase = { desc: (document.querySelector(SHARE_META[0]) || {}).content || '', url: (document.querySelector('meta[property="og:url"]') || {}).content || '' };
+  function shareCard(code) {
+    const desc = code ? '邀请你加入房间 ' + code : shareBase.desc;
+    for (const q of SHARE_META) { const m = document.querySelector(q); if (m) m.setAttribute('content', desc); }
+    const og = document.querySelector('meta[property="og:url"]');
+    if (og) og.setAttribute('content', code && NET ? NET.inviteUrl(code) : shareBase.url);
+  }
+
   /* 进入联机：先停掉单机这一盘（存档还在，离开房间时接着打） */
   function startOnline(st, tok, joined) {
     if (match && !match.online && !match.tutorial) save();
@@ -4514,6 +4525,7 @@
     if (staleRoom && staleRoom.code !== st.code) NET.act(staleRoom.code, staleRoom.token, 'leave', {}).catch(() => {});
     staleRoom = null;
     try { const u = new URL(location.href); u.searchParams.set('room', st.code); history.replaceState(null, '', u); } catch (_) { /* ignore */ }
+    shareCard(st.code);
     els.app.classList.add('is-online');
     onState(st);
     pollLoop(online);
@@ -4529,6 +4541,7 @@
     if (social) social.clear();
     NET.writeSession(null);
     try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (_) { /* ignore */ }
+    shareCard('');
     token++;
     stopClock(); closeDialog();
     busy = false; selected = -1; exposePick = []; ov.trick = null;
