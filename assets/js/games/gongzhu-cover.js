@@ -31,7 +31,10 @@
     inner.appendChild(side);
 
     /* ───── 选项 ───── */
-    const SEC_OPTS = [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
+    // ?gzpol=b（2026-12-08 用户）：限时改成 10 秒 / 20 秒 / 不限时（同百变小咪）
+    const POL = new URLSearchParams(location.search).get('gzpol') !== '0';
+    const SEC_OPTS = POL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
+    if (POL && !SEC_OPTS.some(([v]) => v === (S.turnSec | 0))) S.turnSec = 20;   // 以前选过 30 秒：归到 20 秒
     const TIER_OPTS = A.TIER_ORDER.map((k) => [k, A.TIER_LABELS[k]]);
     const END_OPTS = A.RULE_UI.find((x) => x[0] === 'end')[2];
     const VARIANT_ROWS = A.RULE_UI.filter((x) => x[0] !== 'end');
@@ -105,7 +108,8 @@
       const ec = E(), R = ec.ROOMS[S.tier] || ec.ROOMS.normal;
       if (ec.locked(S.tier)) return { off: true, html: ec.lockIc + fmtN(R.min) };
       const f = ec.fee(S.tier, econN());
-      return { off: false, html: f ? ec.coin + fmtN(f) : '' };
+      // ?gzpol=b（2026-12-08）：前面写「门票」，免得以为这一盘一共就花这么多（每局还有输赢）
+      return { off: false, html: f ? (POL ? '<span class="gzc-tk">门票</span>' : '') + ec.coin + fmtN(f) : '' };
     }
     function paintStart(root) {
       const btn = (root || sheet || cover).querySelector('.gzc-start');

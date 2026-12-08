@@ -23,6 +23,9 @@
   const QS = new URLSearchParams(location.search);
   const ME_B = QS.get('gzme') !== '0',   // 2026-12-08 用户同意上线；?gzme=0 回旧版
     TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」（?gzmetop=me 看头像名字版）
+  /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
+   * 限时 10 秒 / 20 秒 / 不限时；「开始」下写「门票」；牌桌左上放小号「拱猪」字标 */
+  const POL = QS.get('gzpol') !== '0';   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
@@ -72,7 +75,8 @@
   const PLAY = '<svg viewBox="0 0 24 24" class="gzme-play" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
   const IC = (inner) => '<svg viewBox="0 0 24 24" class="gzme-ic" aria-hidden="true">' + inner + '</svg>';
   const ICONS = {
-    hand: IC('<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)"/><rect x="8" y="5.5" width="8" height="12" rx="1.6"/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)"/>'),
+    // 三张牌扇开：每张涂上牌面底色，后面那张的线不再透过来（2026-12-08 用户：图标图层不对）
+    hand: IC('<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)" fill="#fffdf8"/><rect x="8" y="5.5" width="8" height="12" rx="1.6" fill="#fffdf8"/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)" fill="#fffdf8"/>'),
     sound: IC('<path d="M4.5 9.5h3.2L12 5.8v12.4l-4.3-3.7H4.5Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
     ticket: IC('<path d="M3.5 8.5V6.5h17v2a2.5 2.5 0 0 0 0 5v2h-17v-2a2.5 2.5 0 0 0 0-5Z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2"/>'),
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -221,8 +225,23 @@
       let n = 0;
       const snort = () => { h.classList.remove('is-snort'); void h.offsetWidth; h.classList.add('is-snort'); };
       setInterval(() => { if (!cover.hidden && !document.hidden && ++n % 2) snort(); }, 2600);
-      h.addEventListener('click', snort);
+      // 点一下：拱鼻子 + 「哼哼」（2026-12-08 用户）。第一次点按时声音刚解锁，晚一拍再响才不会被吞掉
+      h.addEventListener('click', () => { snort(); oink(); });
     }
+
+    // ?gzpol=b：牌桌左上放小号「拱猪」字标（2026-12-08 用户：进游戏后左上还是留「拱猪」两个字，当 logo），点了也拱一下、哼一声
+    const tl = POL && WM && document.querySelector('.gz-topleft');
+    if (tl) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gzme-brand';
+      b.setAttribute('aria-label', '拱猪');
+      b.innerHTML = WORDMARK;
+      tl.prepend(b);
+      document.documentElement.classList.add('gzme-brand-on');
+      b.addEventListener('click', () => { b.classList.remove('is-snort'); void b.offsetWidth; b.classList.add('is-snort'); oink(); });
+    }
+    function oink() { const Au = root.GongzhuAudio; if (Au) setTimeout(() => Au.sfx('snort'), 40); }
 
     /* ── 进入页：小猪顺着线跑 ── */
     const loader = makeLoader();
@@ -264,6 +283,38 @@
       return '<div class="gzme-pvh" style="--hu:' + u.toFixed(1) + 'px;width:' + (u + step * (PV_CARDS.length - 1)).toFixed(1) + 'px">' +
         PV_CARDS.map((c, i) => A.cardHtml(c).replace('<span ', '<span data-i="' + i + '" ').replace('style="', 'style="left:' + (i * step).toFixed(1) + 'px;')).join('') + '</div>';
     }
+    /* ?gzpol=b 手牌大小带参照（2026-12-08 用户：照百变小咪，不然设起来看不出区别）：
+     * 上排 = 左边一张「桌上」的牌（牌桌上的牌不随这项变，当尺子）+ 右边小中大三个虚线框叠着、当前这档放真牌；
+     * 下排 = 一手 13 张，按这块屏幕真打时的宽度和叠法摆（同 gongzhu.js renderHand），比设置框宽的部分两边淡出 */
+    const REF_HAND = [1, 6, 10, 12, 15, 20, 24, 30, 35, 39, 47, 49, 51];
+    function sizeRef(k) {
+      const base = parseFloat(getComputedStyle(cover).getPropertyValue('--u')) || 50;
+      const hu = (x) => base * ((A.HAND_SCALE && A.HAND_SCALE[x]) || 1);
+      const u = hu(k), big = hu('l'), f = (x) => x.toFixed(1) + 'px';
+      const card = (c, css) => A.cardHtml(c).replace('style="', 'style="' + css);
+      const ruler = '<div class="gzme-rul" style="width:' + f(big) + ';height:' + f(big * 1.44) + '">' +
+        // 只画比当前这档大的虚线框（2026-12-08 用户：小框的虚线压在大牌上难看；选小了看得到大框在哪）
+        ['l', 'm', 's'].filter((x) => hu(x) > u).map((x) => '<i style="width:' + f(hu(x)) + ';height:' + f(hu(x) * 1.44) + '"></i>').join('') +
+        card(REF_HAND[3], 'position:absolute;left:0;bottom:0;width:' + f(u) + ';height:' + f(u * 1.44) + ';--q:' + f(u) + ';') + '</div>';
+      const table = '<div class="gzme-tbl" style="width:' + f(base) + ';height:' + f(base * 1.44) + '">' + card(23, 'position:absolute;inset:0;width:100%;height:100%;--q:' + f(base) + ';') + '</div>';
+      const hand = REF_HAND.slice();
+      if (root.GongzhuRules) root.GongzhuRules.sortHand(hand);
+      const W = (A.handW && A.handW()) || Math.max(280, innerWidth - 12), suit = (c) => (c / 13) | 0;
+      let gaps = 0;
+      for (let i = 1; i < hand.length; i++) if (suit(hand[i]) !== suit(hand[i - 1])) gaps++;
+      const gapW = u * 0.22, step = Math.min(u * 0.62, (W - u - gaps * gapW) / (hand.length - 1));
+      let x = 0;
+      const cards = hand.map((c, i) => {
+        if (i && suit(c) !== suit(hand[i - 1])) x += gapW;
+        const h = card(c, 'left:' + f(x) + ';z-index:' + (i + 1) + ';').replace('class="gz-card', 'class="gz-card gz-handlike');
+        x += step;
+        return h;
+      }).join('');
+      const hw = x - step + u;
+      return '<div class="gzme-ref"><div class="gzme-ref-top" style="height:' + f(big * 1.44 + 20) + '">' +
+        '<figure>' + table + '<figcaption>桌上</figcaption></figure><figure>' + ruler + '<figcaption>手牌</figcaption></figure></div>' +
+        '<div class="gzme-ref-hand" style="height:' + f(big * 1.44 + 4) + '"><div class="gzme-pvh" style="--hu:' + f(u) + ';width:' + f(hw) + '">' + cards + '</div></div></div>';
+    }
     function openSettings() {
       const now = S.handSize && A.HAND_SCALE[S.handSize] ? S.handSize : 'm';
       const Au = root.GongzhuAudio, pr = Au ? Au.prefs() : null;
@@ -271,7 +322,7 @@
       const html = '<h2 class="gzme-sh">设置</h2>' +
         '<div class="gzc-row"><span class="gzc-k">' + ICONS.hand.replace('class="gzme-ic"', 'class="gzc-ic" role="img" aria-label="手牌大小"') + '</span><div class="gzc-v">' +
           '<div class="gz-seg gzc-seg" role="group">' + SIZE_OPTS.map(([v, t]) => '<button type="button" data-hs="' + v + '" aria-pressed="' + (v === now) + '">' + t + '</button>').join('') + '</div>' +
-          '<div class="gzme-pvbox" data-pv>' + sizePv(now) + '</div></div></div>' +
+          (POL ? '<div class="gzme-pvbox is-ref" data-pv>' + sizeRef(now) + '</div>' : '<div class="gzme-pvbox" data-pv>' + sizePv(now) + '</div>') + '</div></div>' +
         (pr ? '<div class="gzc-row"><span class="gzc-k">' + ICONS.sound.replace('class="gzme-ic"', 'class="gzc-ic" role="img" aria-label="声音"') + '</span><div class="gzc-v gzme-sws">' +
           sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</div></div>' : '');
       A.sheet(html, (body) => {
@@ -280,10 +331,12 @@
           if (b) {
             S.handSize = b.dataset.hs; A.saveSettings();
             body.querySelectorAll('[data-hs]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-            const pv = body.querySelector('[data-pv]'), old = pv.querySelector('.gz-card'), w0 = old ? old.offsetWidth : 0;
-            pv.innerHTML = sizePv(b.dataset.hs);
-            const nw = pv.querySelector('.gzme-pvh'), c1 = pv.querySelector('.gz-card'), w1 = c1 ? c1.offsetWidth : 0;
-            if (w0 && w1 && !reduce() && nw.animate) nw.animate([{ transform: 'scale(' + (w0 / w1).toFixed(3) + ')' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+            const pv = body.querySelector('[data-pv]'), sel = POL ? '.gzme-pvh .gz-card' : '.gz-card', old = pv.querySelector(sel), w0 = old ? old.offsetWidth : 0;
+            pv.innerHTML = POL ? sizeRef(b.dataset.hs) : sizePv(b.dataset.hs);
+            const c1 = pv.querySelector(sel), w1 = c1 ? c1.offsetWidth : 0;
+            // 新尺寸从旧尺寸长过去（参照版：桌上那张不动，只动手牌和尺子里那张）
+            const grow = POL ? pv.querySelectorAll('.gzme-pvh, .gzme-rul > .gz-card') : [pv.querySelector('.gzme-pvh')];
+            if (w0 && w1 && !reduce()) grow.forEach((el) => el.animate && el.animate([{ transform: 'scale(' + (w0 / w1).toFixed(3) + ')' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)' }));
             A.handChanged();
             return;
           }
@@ -527,12 +580,13 @@
       // ?gztk=a|b|c（2026-12-08 预览）：任务和签到之间改实线，任务之间 a 浅色细实线 / b 浅底圆角条 / c 小图标打头不画线
       // 2026-12-08 用户选甲，设为默认；?gztk=0 回全虚线，b / c 仍可看
       const TK = QS.get('gztk') === '0' ? '' : ' tk-' + (/^[abc]$/.test(QS.get('gztk') || '') ? QS.get('gztk') : 'a');
-      panel.className = 'gzmp' + (ME_B ? ' is-b' + (TOP_MENU ? ' is-tmenu' : '') + TK : '');
+      panel.className = 'gzmp' + (ME_B ? ' is-b' + (TOP_MENU ? ' is-tmenu' : '') + TK + (POL ? ' is-pol' : '') : '');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-label', '我的');
       const pf = A.profile();
       const who = ME_B ? (TOP_MENU ? '<span class="gzmp-who is-menu" aria-hidden="true">主菜单</span>' : '<span class="gzmp-who" aria-hidden="true"><i>' + (pf.avatar ? A.face(pf.avatar) : '我') + '</i><span>' + esc(pf.nick) + '</span></span>') : '';
-      panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回">' + ICONS.back + '</button><h2>我的</h2>' + who +
+      // ?gzpol=b：顶栏一进来就是「主菜单」（返回键旁边，点返回 = 回主菜单），上滑也不换
+      panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回主菜单">' + ICONS.back + '</button><h2>' + (POL && ME_B ? '主菜单' : '我的') + '</h2>' + (POL && ME_B ? '' : who) +
         '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
       document.body.appendChild(panel);

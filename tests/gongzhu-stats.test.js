@@ -160,3 +160,26 @@ test('坏数据 / 旧版本读进来回落成空表；演示数据能汇总', ()
   assert.ok(m.badges.some((b) => b.got) && m.badges.some((b) => !b.got));
   assert.equal(S.summarize(S.empty()).avgRank, null);
 });
+
+test('积分场（规则终点 none、按局数自己结束）算打完的一盘，不算叫停；老存档里误记的补回来', () => {
+  const s = S.empty();
+  S.note(s, snap('s:9', 1, { rules: { end: 'none' }, econ: true, totals: [-300, 200, 100, 0], over: true }), 1000);
+  const g = s.games[0];
+  assert.equal(g.stop, false);
+  assert.equal(g.pig, true);
+  assert.equal(S.summarize(s).avgRank, 4);
+  // 真的「不设终点」被叫停：照旧算叫停
+  const t = S.empty();
+  S.note(t, snap('s:8', 1, { rules: { end: 'none' }, totals: [-300, 200, 100, 0], over: true }), 1000);
+  assert.equal(t.games[0].stop, true);
+  // 老存档：积分场上线后的单机「叫停」盘改回打完；上线前的不动
+  const old = { v: 1, games: [
+    { t: 1796600000000, m: 's', rules: { end: 'none' }, tot: [0, 10, 0, 0], rank: 2, pig: false, stop: true, n: 3, seen: 3 },
+    { t: 1796701577271, m: 's', rules: { end: 'none' }, tot: [0, 10, 0, 0], rank: 2, pig: false, stop: true, n: 3, seen: 3 },
+  ] };
+  const n = S.normalize(old);
+  assert.equal(n.games[0].stop, true);
+  assert.equal(n.games[1].stop, false);
+  assert.equal(n.games[1].pig, true);
+  assert.equal(S.normalize(n).games[0].stop, true);   // 补过一次就不再补
+});

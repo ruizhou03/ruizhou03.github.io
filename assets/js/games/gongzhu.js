@@ -22,7 +22,11 @@
   let AVATARS = SOLO_AVATARS.slice();
   const TIER_LABELS = { easy: '入门', normal: '普通', hard: '高手' };
   const TIER_ORDER = ['easy', 'normal', 'hard'];
-  const TURN_SEC_OPTS = { 20: '20 秒', 0: '不限时' };
+  const TURN_SEC_OPTS = { 10: '10 秒', 20: '20 秒', 0: '不限时' };
+  /* ?gzpol=b（2026-12-08 预览，用户一批细节）：限时 10 秒 / 20 秒 / 不限时；牌桌左上放小号「拱猪」字标（gongzhu-me-pv.js 画）；
+   * 其余（「我的」顶栏、手牌参照、门票）在 gongzhu-me-pv.js / gongzhu-cover.js */
+  const GZPOL = new URLSearchParams(location.search).get('gzpol') !== '0';
+  const SEC_CHOICES = GZPOL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
   const HURRY_MS = 5000;   // 最后 5 秒头像开始跳
   const SUIT_NAMES = ['黑桃', '红桃', '方块', '梅花'];
 
@@ -1661,7 +1665,7 @@
       S.note({
         mode: match.online ? 'net' : 'solo', id: match.online ? netStatsId() : 's:' + match.seed,
         rules: match.rules, totals: match.totals.slice(), last: match.last, over: !!match.over,
-        losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), auto: statsAuto || autopilot || (!!match.online && onlineAuto()),
+        losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), econ: !!(match.econ && !match.online), auto: statsAuto || autopilot || (!!match.online && onlineAuto()),
       });
     } catch (_) { /* 战绩记不上不影响打牌 */ }
     statsAuto = autopilot;
@@ -3175,7 +3179,7 @@
     const inUse = new Set(match && !match.online ? botTiers() : [settings.tier]);
     const seg = Object.keys(TIER_LABELS).map((k) => '<button type="button" data-tier="' + k + '" aria-pressed="' + inUse.has(k) + '">' + TIER_LABELS[k] + '</button>').join('');
     // 这一盘的限时不是 20 秒 / 不限时（从联机大厅带来的 30 秒）：照实多画一格亮着，不然两格都不亮
-    const secOpts = [20, 0];
+    const secOpts = GZPOL ? [10, 20, 0] : [20, 0];
     if (!secOpts.includes(turnSec())) secOpts.splice(1, 0, turnSec());
     const secs = secOpts.map((k) => '<button type="button" data-sec="' + k + '" aria-pressed="' + (turnSec() === k) + '">' + (TURN_SEC_OPTS[k] || k + ' 秒') + '</button>').join('');
     openDialog(
@@ -5338,7 +5342,7 @@
    * 其他人 / 开局后 = 只读清单。kind：view 自己点开 · join 刚进房间 · changed 房主改了规则（改过的几行标出来）。
    * 不搞全体同意：不同意就在这一页「退出房间」。 */
   // ?gzhome=b（2026-12-07 用户：玩法变体拿掉）：房间规则只剩限时和终点，其余按标准
-  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', [[20, '20 秒'], [30, '30 秒'], [0, '不限时']]]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI);
+  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI);
   const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : cfg.rules[k]);
   const cfgText = (cfg, k, opts) => { const o = opts.find(([v]) => v === cfgVal(cfg, k)); return o ? o[1] : String(cfgVal(cfg, k)); };
   const cfgKey = (cfg) => JSON.stringify(ROOM_RULE_ROWS.map(([k]) => cfgVal(cfg, k)));
@@ -6094,6 +6098,7 @@
       editProfile: showSoloProfile, stats: () => (statsOk() ? window.GongzhuStats : null), esc,
       settings, saveSettings: () => writeJSON(SETTINGS_KEY, settings), HAND_SCALE,
       cardHtml: (c) => buildCard(c).outerHTML,
+      handW: () => els.hand.clientWidth || 0,   // 手牌区实际宽度（设置里手牌参照按它摆）
       handChanged: () => { if (match && match.round) { solveSize(); renderHand(); } },
       sheet: (html, bind) => (coverUi && coverUi.sheet ? coverUi.sheet(html, bind) : false),
       tutorial: () => { const b = $('gzCover').querySelector('[data-cover="tutorial"]'); if (b) b.click(); },
