@@ -16,6 +16,13 @@
    * 开盘交入场（每 3 局一份，1 局也收一份）；每局按（我 − 四家平均）每 100 分换多少、封顶；盘终名次奖按局数放大（提前结束按实际局数）；
    * 金额一律整百；新号 10,000，余额不到 1 万时输的减半。全是假账（本机 gz.mepv.v1） */
   const ECON = new URLSearchParams(location.search).get('gzecon') !== '0';   // 2026-12-07 用户同意上线；?gzecon=0 回原来的示意积分
+  /* ?gzme=b（2026-12-08 预览，照百变小咪猫咪档案）：战绩并进第一格；勋章换成一整枚的铜银金章、名字一律四字（gongzhu-medals.js）；
+   * 签到七格下面加近四周 28 格、今日任务收成一行三格；流水标题旁一根余额走势线，点开分 全部 / 对局 / 福利，按天分组、一盘的账合成一行；
+   * 往下滑：顶栏右边出余额，左边 = 头像 + 名字（?gzmetop=menu 换成「主菜单」）。
+   * 深色模式：网站的 h1–h3 在深色下用浅色字（main.css），拱猪一律浅底 → 整页钉成浅色（data-theme=light + color-scheme） */
+  const QS = new URLSearchParams(location.search);
+  const ME_B = QS.get('gzme') === 'b', TOP_MENU = QS.get('gzmetop') === 'menu';
+  if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
     normal: { min: 3000, fee3: 100, rate: 100, cap: 1000, end1: [100, 30, -30, -100] },
@@ -347,17 +354,173 @@
       return '<details class="gzmp-card gzmp-led"><summary><span>流水</span>' + ICONS.chev + '</summary><ul>' +
         s.led.slice().reverse().slice(0, 30).map((x) => '<li><span class="d">' + md(x.t) + '</span><span class="w">' + esc(x.why) + '</span><b class="' + (x.n >= 0 ? 'up' : 'dn') + '">' + (x.n >= 0 ? '+' : '−') + fmt(Math.abs(x.n)) + '</b></li>').join('') + '</ul></details>';
     }
+    /* ───── ?gzme=b ───── */
+    const MD = () => root.GongzhuMedals;
+    const dayOf = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY);
+    const medalOf = (x, big) => MD().svg(x.sid, x.tier, x.tier < 3 && big ? { prog: x.k } : null);
+    function heroB(p, s, sm) {
+      const ss = MD() ? MD().state(sm) : [];
+      const tops = ss.filter((x) => x.tier).sort((a, b) => b.tier - a.tier).slice(0, 8)
+        .map((x) => '<button type="button" data-ser="' + x.sid + '" aria-label="' + esc(x.tiers[x.tier - 1].name) + '">' + MD().svg(x.sid, x.tier) + '</button>').join('');
+      const rings = '<div class="gzmp-rings">' + RING_TIERS.map(([k, name, c]) => {
+        const t = sm && sm.tiers.find((x) => x.key === k);
+        return '<div class="gzmp-ring">' + ring(t ? t.dist[0] / t.n : null, c) + '<b>' + name + '<small>' + (t ? t.n : 0) + '盘</small></b></div>';
+      }).join('') + '</div>';
+      const fix1 = (x) => (x == null ? '—' : x.toFixed(1)), pct = (x) => (x == null ? '—' : Math.round(x * 100) + '%');
+      const nums = sm ? '<button type="button" class="gzmp-nums2" data-stats aria-label="战绩详情">' +
+        [[sm.games, '盘'], [sm.rounds, '局'], [fix1(sm.avgRank), '平均名次'], [pct(sm.pigRate), '当猪']].map(([v, k]) => '<span><b>' + v + '</b><small>' + k + '</small></span>').join('') + ICONS.chev + '</button>' : '';
+      return '<div class="gzmp-card gzmp-hero"><div class="gzmp-id"><button type="button" class="gzmp-av" data-edit aria-label="改头像">' + (p.avatar ? A.face(p.avatar) : '我') + '</button><div class="info">' +
+        '<button type="button" class="gzmp-nick" data-edit aria-label="改名字"><span>' + esc(p.nick) + '</span>' + PEN + '</button>' + (tops ? '<div class="gzmp-tops gzmp-tops2">' + tops + '</div>' : '') +
+        '<div class="gzmp-bal" data-bal>' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></div></div></div>' + rings + nums + '</div>';
+    }
+    function wallB(sm) {
+      const ss = MD() ? MD().state(sm) : [];
+      if (!ss.length) return '';
+      const n = ss.reduce((a, x) => a + x.tier, 0);
+      return '<div class="gzmp-card"><div class="gzmp-h">勋章<small>' + n + ' / ' + MD().total + '</small></div><div class="gzmp-wall2">' +
+        ss.map((x) => '<button type="button" data-ser="' + x.sid + '"' + (x.tier ? '' : ' class="off"') + '>' + medalOf(x) + '<b>' + esc(x.tier ? x.tiers[x.tier - 1].name : x.tiers[0].name) + '</b></button>').join('') + '</div></div>';
+    }
+    // 今日任务：从本机战绩数今天打了几盘、拿没拿过第一
+    function taskState(sm) {
+      const t = today(), g = sm ? sm.recent.filter((x) => dayOf(x.t) === t) : [];
+      const won = g.some((x) => !x.stop && x.rank === 1);
+      return { firstwin: [won ? 1 : 0, 1], play1: [Math.min(1, g.length), 1], play3: [Math.min(3, g.length), 3] };
+    }
+    function signB(s, sm) {
+      const t = today(), done = s.last === t;
+      const cells = SIGN.map((n, i) => {
+        const st = i < s.streak ? 'is-got' : (!done && i === s.streak ? 'is-today' : '');
+        return '<button type="button" class="gzme-day ' + st + (i === 6 ? ' is-big' : '') + '"' + (st === 'is-today' ? ' data-sign' : ' tabindex="-1"') + ' aria-label="第 ' + (i + 1) + ' 天 ' + n + '">' +
+          (st === 'is-got' ? '<span class="ok">' + CHECK + '</span>' : COIN) + '<span class="n">' + n + '</span></button>';
+      }).join('');
+      // 近四周：28 格 = 28 天（最右今天），签过的那天涂黑（照百变小咪）
+      const ck = new Set(s.led.filter((x) => x.why === '签到').map((x) => dayOf(x.t)));
+      if (done) ck.add(t);
+      let act = '';
+      for (let i = 27; i >= 0; i--) act += '<i class="' + (ck.has(t - i) ? 'ck' : '') + (i === 0 ? ' now' : '') + '"></i>';
+      const ts = taskState(sm);
+      const tasks = TASKS.map(([k, name, n]) => {
+        const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
+        return '<button type="button" class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"' + (ready ? ' data-task="' + k + '"' : got ? ' tabindex="-1"' : ' data-go') + '>' +
+          '<span class="nm">' + name + '</span><span class="am">' + (got ? CHECK : COIN + '+' + n) + '</span>' +
+          (need > 1 && !got ? '<span class="pg"><i style="width:' + Math.round(have / need * 100) + '%"></i></span>' : '') + '</button>';
+      }).join('');
+      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>连签 ' + s.streak + ' 天</small></div><div class="gzme-days">' + cells + '</div>' +
+        '<div class="gzmp-act" aria-label="近四周签到">' + act + '</div>' +
+        '<div class="gzmp-h gzmp-h2">今日任务</div><div class="gzmp-tks">' + tasks + '</div></div>';
+    }
+    // 流水：老到新算每笔之后的余额；入场 → 各局 → 名次奖合成「一盘」
+    const GAME_RE = /场入场|场第 \d+ 局|^名次奖$|^当猪$/;
+    function ledItemsB(s) {
+      const tot = s.led.reduce((a, x) => a + x.n, 0);
+      let bal = s.coins - tot, open = null;
+      const items = [], bals = [];
+      s.led.slice().sort((a, b) => a.t - b.t).forEach((x) => {
+        bal += x.n; bals.push(bal);
+        if (/场入场/.test(x.why)) { open = { game: true, parts: [x], name: x.why.replace('入场', ''), rounds: 0, end: false, t: x.t }; items.push(open); return; }
+        if (open && GAME_RE.test(x.why)) {
+          open.parts.push(x); open.t = x.t;
+          if (/场第/.test(x.why)) open.rounds++;
+          else { open.end = x.why; open = null; }
+          return;
+        }
+        if (GAME_RE.test(x.why)) { items.push({ game: true, parts: [x], name: x.why.replace(/第 \d+ 局/, ''), rounds: /场第/.test(x.why) ? 1 : 0, end: /场第/.test(x.why) ? false : x.why, t: x.t, loose: true }); return; }
+        items.push({ game: false, parts: [x], t: x.t });
+      });
+      items.forEach((it) => { it.n = it.parts.reduce((a, x) => a + x.n, 0); });
+      return { items: items.reverse(), bals };
+    }
+    function sparkB(bals) {
+      const pts = bals.slice(-60);
+      if (pts.length < 2) return '';
+      const W = 120, Hh = 28, pad = 3, max = Math.max(...pts), min = Math.min(...pts);
+      const X = (i) => pad + (i / (pts.length - 1)) * (W - pad * 2), Y = (v) => pad + (Hh - pad * 2) - ((v - min) / (max - min || 1)) * (Hh - pad * 2);
+      const d = pts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
+      // 末尾的红点单独放（线是拉伸的，圆点跟着拉会变扁）
+      return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' +
+        '<i class="dot" style="top:' + (Y(pts[pts.length - 1]) / Hh * 100).toFixed(1) + '%;left:' + (X(pts.length - 1) / W * 100).toFixed(1) + '%"></i>';
+    }
+    let ledF = 'all', ledShow = 20, ledOpen = false;
+    const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
+    const LED_IC = {
+      game: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.6"/><rect x="11" y="5" width="9" height="13" rx="1.6" transform="rotate(8 15.5 11.5)" fill="#2f4a6d" stroke="#1d1b18" stroke-width="1.6"/></svg>',
+      cal: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.5l2 2 4-4"/></svg>',
+      gift: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-5-6-2s4 2 6 2c2 0 6 1 6-2s-4-2-6 2"/></svg>',
+    };
+    function ledListB(s) {
+      const { items } = ledItemsB(s), list = items.filter((it) => ledF === 'all' || (ledF === 'game') === it.game);
+      const days = new Map();
+      list.forEach((it) => { const k = dayOf(it.t); days.set(k, (days.get(k) || 0) + it.n); });
+      const dt = (k) => { const t = today(); if (k === t) return '今天'; if (k === t - 1) return '昨天'; const d = new Date(k * DAY); return (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日'; };
+      let out = '', cur = null;
+      list.slice(0, ledShow).forEach((it) => {
+        const k = dayOf(it.t);
+        if (k !== cur) { if (cur != null) out += '</ul>'; cur = k; const n = days.get(k); out += '<div class="gzmp-lday">' + dt(k) + '<b class="' + (n > 0 ? 'up' : n < 0 ? 'dn' : '') + '">' + sgn(n) + '</b></div><ul class="gzmp-led2">'; }
+        const cls = it.n > 0 ? 'up' : it.n < 0 ? 'dn' : '';
+        if (it.game) {
+          const plan = +((it.name.match(/(\d+) 局/) || [])[1] || 0);
+          const sub = it.loose ? '' : !it.end ? '打了 ' + it.rounds + ' 局 · 没打完' : plan && it.rounds < plan ? '打了 ' + it.rounds + ' 局 · 提前结束' : '打完';
+          const parts = it.parts.map((x) => '<span><em>' + esc(x.why.replace(/^.*场入场.*$/, '入场').replace(/^.*场(第 \d+ 局)$/, '$1')) + '</em><b>' + sgn(x.n) + '</b></span>').join('');
+          out += '<li class="g" data-lg><span class="ic">' + LED_IC.game + '</span><span class="nm">' + esc(it.name) + (sub ? '<small>' + sub + '</small>' : '') + '</span><b class="' + cls + '">' + sgn(it.n) + '</b>' + (it.parts.length > 1 ? '<div class="parts">' + parts + '</div>' : '') + '</li>';
+        } else {
+          const x = it.parts[0];
+          out += '<li><span class="ic">' + (/签到/.test(x.why) ? LED_IC.cal : LED_IC.gift) + '</span><span class="nm">' + esc(x.why) + '</span><b class="' + cls + '">' + sgn(x.n) + '</b></li>';
+        }
+      });
+      if (cur != null) out += '</ul>';
+      if (!list.length) out = '<div class="gzmp-lempty">' + (ledF === 'game' ? '还没有对局' : ledF === 'perk' ? '还没有福利' : '还没有流水') + '</div>';
+      const chip = (k, t) => '<button type="button" data-lf="' + k + '"' + (ledF === k ? ' class="on"' : '') + '>' + t + '</button>';
+      return '<div class="gzmp-lf">' + chip('all', '全部') + chip('game', '对局') + chip('perk', '福利') + '</div>' + out +
+        (list.length > ledShow ? '<button type="button" class="gzmp-lmore" data-lmore>更多</button>' : '');
+    }
+    function ledB(s) {
+      if (!s.led.length) return '';
+      return '<details class="gzmp-card gzmp-ledb"' + (ledOpen ? ' open' : '') + '><summary><span>流水</span><span class="sp">' + sparkB(ledItemsB(s).bals) + '</span>' + ICONS.chev + '</summary><div data-led>' + ledListB(s) + '</div></details>';
+    }
+    // 点勋章：小卡——大图（带朝下一档的进度圈）、名字、怎么拿；铜银金三格；进度数
+    function medalCard(sid) {
+      const x = MD() && MD().state(summary()).find((y) => y.sid === sid);
+      if (!x) return;
+      const cur = x.tier ? x.tiers[x.tier - 1] : null, nx = x.tier < 3 ? x.tiers[x.tier] : null;
+      const m = document.createElement('div');
+      m.className = 'gzmp-mask gzmp-bm';
+      const lad = x.tiers.map((t, i) => '<div class="' + (t.got ? 'got' : i === x.tier ? 'now' : '') + '">' + MD().svg(x.sid, t.got ? i + 1 : 0) + '<span>' + esc(t.name) + '</span><i>' + (t.got ? CHECK : esc(t.how)) + '</i></div>').join('');
+      m.innerHTML = '<div class="gzmp-bcard" role="dialog" aria-label="' + esc((cur || x.tiers[0]).name) + '"><div class="big">' + medalOf(x, true) + '</div><h3>' + esc((cur || x.tiers[0]).name) + '</h3>' +
+        '<div class="how">' + esc((cur || nx).how) + '</div><div class="lad">' + lad + '</div>' +
+        (nx && x.goal > 1 ? '<div class="pg"><i style="width:' + Math.round(x.k * 100) + '%"></i></div><div class="pn">' + fmt(Math.min(x.prog, x.goal)) + ' / ' + fmt(x.goal) + '</div>' : '') + '</div>';
+      m.addEventListener('click', (e) => { e.stopPropagation(); m.remove(); });
+      panel.appendChild(m);
+      const card = m.firstChild;
+      card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+    }
+    function claimTask(btn) {
+      const k = btn.dataset.task, row = TASKS.find((x) => x[0] === k), s = read();
+      if (!row) return;
+      s.tasks = s.tasks || {};
+      if (s.tasks[k] === today()) return;
+      s.tasks[k] = today(); s.coins += row[2];
+      s.led.push({ t: Date.now(), why: row[1], n: row[2] });
+      write(s);
+      btn.classList.remove('is-ready'); btn.classList.add('is-got'); btn.removeAttribute('data-task');
+      const am = btn.querySelector('.am'); if (am) am.innerHTML = CHECK;
+      flyCoins(btn, balTarget(), s.coins - row[2], s.coins);
+      relLed();
+    }
+
     function bodyHtml() {
       const p = A.profile(), s = read(), sm = summary();
+      if (ME_B) return '<div class="gzmp-in">' + heroB(p, s, sm) + signB(s, sm) + wallB(sm) + ledB(s) + '</div>';
       return '<div class="gzmp-in">' + heroHtml(p, s, sm) + signHtml(s) + wallHtml(sm) + recHtml(sm) + ledHtml(s) + '</div>';
     }
     function open() {
       if (panel) panel.remove();
       panel = document.createElement('section');
-      panel.className = 'gzmp';
+      panel.className = 'gzmp' + (ME_B ? ' is-b' + (TOP_MENU ? ' is-tmenu' : '') : '');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-label', '我的');
-      panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回">' + ICONS.back + '</button><h2>我的</h2>' +
+      const pf = A.profile();
+      const who = ME_B ? (TOP_MENU ? '<span class="gzmp-who is-menu" aria-hidden="true">主菜单</span>' : '<span class="gzmp-who" aria-hidden="true"><i>' + (pf.avatar ? A.face(pf.avatar) : '我') + '</i><span>' + esc(pf.nick) + '</span></span>') : '';
+      panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回">' + ICONS.back + '</button><h2>我的</h2>' + who +
         '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
       document.body.appendChild(panel);
@@ -380,7 +543,7 @@
       if (io) io.disconnect();
       const bal = panel.querySelector('[data-bal]'), mini = panel.querySelector('.gzmp-mini');
       if (!bal || !('IntersectionObserver' in root)) return;
-      io = new IntersectionObserver((es) => { es.forEach((e) => mini.classList.toggle('on', !e.isIntersecting)); }, { root: panel.querySelector('.gzmp-body'), threshold: 0.2 });
+      io = new IntersectionObserver((es) => { es.forEach((e) => { mini.classList.toggle('on', !e.isIntersecting); if (panel) panel.classList.toggle('is-scr', !e.isIntersecting); }); }, { root: panel.querySelector('.gzmp-body'), threshold: 0.2 });
       io.observe(bal);
     }
     let pop = null;
@@ -402,6 +565,18 @@
       const t = e.target;
       if (t.closest('[data-close]')) { close(); return; }
       if (t.closest('[data-edit]')) { panel.classList.add('is-under'); A.editProfile(); watchEdit(); return; }
+      if (ME_B) {
+        const sr = t.closest('[data-ser]');
+        if (sr) { medalCard(sr.dataset.ser); return; }
+        const lf = t.closest('[data-lf]');
+        if (lf) { ledF = lf.dataset.lf; ledShow = 20; const box = panel.querySelector('[data-led]'); if (box) box.innerHTML = ledListB(read()); return; }
+        if (t.closest('[data-lmore]')) { ledShow += 20; const box = panel.querySelector('[data-led]'); if (box) box.innerHTML = ledListB(read()); return; }
+        const lg = t.closest('[data-lg]');
+        if (lg) { lg.classList.toggle('open'); return; }
+        const tk = t.closest('[data-task]');
+        if (tk) { claimTask(tk); return; }
+        if (t.closest('.gzmp-ledb > summary')) { ledOpen = !t.closest('details').open; }
+      }
       const bd = t.closest('[data-b]');
       if (bd) { if (pop && pop.dataset.for === bd.dataset.b) hidePop(); else showPop(bd, bd.dataset.b); return; }
       hidePop();
@@ -441,10 +616,10 @@
     }
     // 流水跟着记一笔（折叠着也换掉里面的列表）
     function relLed() {
-      const old = panel && panel.querySelector('.gzmp-led');
+      const old = panel && panel.querySelector(ME_B ? '.gzmp-ledb' : '.gzmp-led');
       if (!old) return;
       const was = old.open, box = document.createElement('div');
-      box.innerHTML = ledHtml(read());
+      box.innerHTML = ME_B ? ledB(read()) : ledHtml(read());
       const nw = box.firstElementChild;
       if (nw) { nw.open = was; old.replaceWith(nw); }
     }
@@ -462,6 +637,7 @@
       if (c) c.outerHTML = '<span class="ok">' + CHECK + '</span>';
       const h = panel.querySelector('.gzmp-sign > .gzmp-h');
       if (h) h.innerHTML = ADS ? '签到<button type="button" class="gzmp-ad is-new" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>' : '签到<small>连签 ' + s.streak + ' 天</small>';
+      const now = panel.querySelector('.gzmp-act i.now'); if (now) now.classList.add('ck');
       flyCoins(cell, balTarget(), s.coins - add, s.coins);
       relLed();
     }
