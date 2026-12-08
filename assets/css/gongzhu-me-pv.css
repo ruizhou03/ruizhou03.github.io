@@ -538,3 +538,30 @@
 .gzmp.tk-c .gzmp-tk .ti { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #ebe5d8; }
 .gzmp.tk-c .gzmp-tk .ti svg { width: 20px; height: 20px; }
 .gzmp.tk-c .gzmp-tk.is-got .ti { opacity: 0.5; }
+
+/* ───── ?gzpol=b（2026-12-08 预览）───── */
+/* 「我的」顶栏一进来就写「主菜单」，上滑也不淡掉 */
+.gzmp.is-b.is-pol .gzmp-top h2, .gzmp.is-b.is-pol.is-scr .gzmp-top h2 { opacity: 1; font-size: 19px; letter-spacing: 0.1em; }
+/* 手牌大小的参照：上排「桌上」一张（不变）+ 小中大虚线框叠着、当前这档放真牌；下排一手 13 张照真打的宽度，比框宽的两边淡出 */
+.gzme-pvbox.is-ref { display: block; height: auto; padding-top: 2px; overflow: visible; }
+.gzme-ref-top { display: flex; justify-content: center; align-items: flex-end; gap: 30px; }
+.gzme-ref-top figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gzme-ref-top figcaption { font-size: 12px; color: var(--gz-ink-mute, #8a8172); letter-spacing: 0.1em; line-height: 16px; }
+.gzme-tbl { position: relative; }
+.gzme-tbl .gz-card { box-shadow: 0 2px 6px rgba(20, 18, 15, 0.16); }
+.gzme-rul { position: relative; }
+.gzme-rul i { position: absolute; left: 0; bottom: 0; z-index: 2; box-sizing: border-box; border: 1.5px dashed rgba(29, 27, 24, 0.3); border-radius: 5px; pointer-events: none; }
+.gzme-rul i.on { border: 2px solid #1d1b18; }
+.gzme-rul .gz-card { transform-origin: 0 100%; z-index: 1; }
+.gzme-ref-hand { display: flex; justify-content: center; align-items: flex-end; margin: 10px -22px 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+.gzme-ref-hand .gzme-pvh { flex: none; }
+/* 「开始」下面：门票 + 硬币 + 金额 */
+.gzc-start small.gzc-cost .gzc-tk { font: 700 13px/1 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; letter-spacing: 0.12em; margin-right: 1px; }
+/* 牌桌左上的小号「拱猪」字标；局数跟在右边、字小一号 */
+.gzme-brand { flex: none; display: flex; gap: 1px; padding: 0; margin: 0 2px 0 0; border: 0; background: none; color: #1d1b18; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzme-brand .gzwm-ch { width: 30px; height: 30px; animation: none; }
+.gzme-brand .gzwm-tail { animation-duration: 2.4s; }
+.gzme-brand .gzwm-suit { animation: none; }
+.gzme-brand-on .gz-round-no { font-size: 13px; color: var(--gz-ink-mute, #6f675b); letter-spacing: 0.02em; }
+@media (orientation: landscape) and (max-height: 540px) { .gzme-brand .gzwm-ch { width: 26px; height: 26px; } }

@@ -41,6 +41,7 @@
   const KEY = 'gz.stats.v1';
   const CAP = 500;
   const NET_STALE = 12 * 3600e3;
+  const ECON_T0 = 1796681283000;   // 积分场设为默认上线的时刻（main d08094b）
   const TIERS = ['easy', 'normal', 'hard'];
   const RULE_KEYS = ['end', 'hearts', 'allHeartsPig', 'expose', 'doublerAlone', 'leader', 'spadeTwoFirst'];
 
@@ -56,7 +57,7 @@
     { id: 'ten', name: '十盘', how: '打完十盘', test: (g, a) => a.games >= 10 },
   ];
 
-  function empty() { return { v: VER, games: [], fold: null, abandoned: 0, live: { solo: null, net: null }, done: {} }; }
+  function empty() { return { v: VER, games: [], fold: null, abandoned: 0, live: { solo: null, net: null }, done: {}, ec1: 1 }; }
 
   function normalize(x) {
     if (!x || x.v !== VER || !Array.isArray(x.games)) return empty();
@@ -64,6 +65,12 @@
     s.live = Object.assign({ solo: null, net: null }, x.live || {});
     s.done = x.done && typeof x.done === 'object' ? x.done : {};
     s.abandoned = x.abandoned | 0;
+    // 一次性补救（2026-12-08）：积分场上线（2026-12-07 22:08 UTC）以后的单机盘，规则终点都是 none、被误记成叫停——改回打完的盘
+    if (!x.ec1) {
+      s.games = s.games.map((g) => (g && g.m === 's' && g.stop && g.t >= ECON_T0 && g.rules && g.rules.end === 'none' && Array.isArray(g.tot)
+        ? Object.assign({}, g, { stop: false, ec: 1, pig: g.tot[0] === Math.min(...g.tot) }) : g));
+      s.ec1 = 1;
+    }
     return s;
   }
 
@@ -114,7 +121,9 @@
     if (!liveRounds(live)) return;   // 一局都没看着打（比如进房时这一盘已经结束）：不记
     const tot = snap.totals.slice(0, 4).map((x) => x | 0);
     const rules = pickRules(snap.rules);
-    const stop = rules.end === 'none';   // 「不设终点」不会自己结束，结束了就是被叫停
+    // 「不设终点」不会自己结束，结束了就是被叫停。积分场（snap.econ）例外：规则里的终点写的是 none，
+    // 其实按选好的局数 / ±1000 自己结束，是打完的一盘（2026-12-08 修：以前积分场的盘全被当成叫停，平均名次、头名率、当猪率都不动）
+    const stop = rules.end === 'none' && !snap.econ;
     const losers = stop ? [] : Array.isArray(snap.losers) ? snap.losers : R.matchLosers(tot);
     const rs = Object.values(live.r);
     const sum = (k) => rs.reduce((a, r) => a + (r[k] | 0), 0);
@@ -125,7 +134,7 @@
       rules, tot,
       rank: 1 + tot.filter((x) => x > tot[0]).length,
       pig: losers.includes(0), stop,
-      n, seen: rs.length,
+      n, seen: rs.length, ...(snap.econ ? { ec: 1 } : {}),
       ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'),
     });
     store.done[snap.id] = now;
