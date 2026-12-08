@@ -525,7 +525,8 @@
       if (panel) panel.remove();
       panel = document.createElement('section');
       // ?gztk=a|b|c（2026-12-08 预览）：任务和签到之间改实线，任务之间 a 浅色细实线 / b 浅底圆角条 / c 小图标打头不画线
-      const TK = /^[abc]$/.test(QS.get('gztk') || '') ? ' tk-' + QS.get('gztk') : '';
+      // 2026-12-08 用户选甲，设为默认；?gztk=0 回全虚线，b / c 仍可看
+      const TK = QS.get('gztk') === '0' ? '' : ' tk-' + (/^[abc]$/.test(QS.get('gztk') || '') ? QS.get('gztk') : 'a');
       panel.className = 'gzmp' + (ME_B ? ' is-b' + (TOP_MENU ? ' is-tmenu' : '') + TK : '');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-label', '我的');
