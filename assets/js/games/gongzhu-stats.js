@@ -165,6 +165,7 @@
   function step(a, g) {
     a.games++; a.rounds += g.n | 0; a.seen += g.seen | 0;
     for (const k of ['ah', 'gs', 'eatPig', 'sheep', 'dbl', 'auto']) a[k] += g[k] | 0;
+    if (!g.stop && g.n >= 3 && g.seen === g.n && g.eatPig === 0) a.clean = (a.clean | 0) + 1;   // 片猪不沾的盘数（勋章系列用；老 fold 没这项按 0 起）
     if (g.stop) a.stops++;
     else {
       a.ranked++; a.dist[g.rank - 1]++; a.rankSum += g.rank;
@@ -193,7 +194,7 @@
         return { key: k, n: T.n, avgRank: T.rankSum / T.n, pigRate: T.pigs / T.n, dist: T.dist.slice() };
       }),
       recent: store.games.slice(-10),
-      counts: { ah: a.ah, gs: a.gs, eatPig: a.eatPig, sheep: a.sheep, dbl: a.dbl, auto: a.auto, seen: a.seen },
+      counts: { ah: a.ah, gs: a.gs, eatPig: a.eatPig, sheep: a.sheep, dbl: a.dbl, auto: a.auto, seen: a.seen, clean: a.clean | 0 },
       badges: BADGES.map((b) => ({ id: b.id, name: b.name, how: b.how, got: a.badges[b.id] || 0 })),
       live: !!(store.live.solo || store.live.net),
     };
