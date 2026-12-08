@@ -109,13 +109,13 @@
    *   fly-a 直线 / b 弧线 / c 弧线 + 落定转正压一下 / d 丙 + 别家翻面   牌怎么到出牌位（另带手牌滑动合拢）
    *   one-a 现状 / b 出牌键亮起等点 / c 隔一拍自动出                     只剩一张能出时（三版都另带：最后一轮自动出、点空白取消、先选好）
    *   exp-a 「不明牌」放主键上方 / b 两键等宽并排 / c 主键角上小键          明牌阶段的按钮 */
-  /* ?gzbtn=b|c（2026-12-08 用户提的，预览）：出牌键不轮到我时不显示（位置留着），轮到我才出来。
-   *   b 出来时是红描边空心键，选好牌变实心红；c 出来就是实心红，没选牌点它 = 能出的牌抖一下。明牌阶段照旧 */
-  const GZBTN = (/^[bc]$/.exec(new URLSearchParams(location.search).get('gzbtn') || '') || [''])[0];
+  /* 出牌键（2026-12-08 用户定乙，默认）：不轮到我时不显示（位置留着），轮到我才出来——先是红描边空心键，选好牌变实心红。
+   * ?gzbtn=0 回旧版（平时灰虚线框）；?gzbtn=c 是没选上的丙（出来就实心红，没选牌点它 = 能出的牌抖一下）。明牌阶段照旧 */
+  const GZBTN = (() => { const v = new URLSearchParams(location.search).get('gzbtn'); return v === '0' ? '' : v === 'c' ? 'c' : 'b'; })();
   if (GZBTN) document.documentElement.classList.add('gzb-' + GZBTN);
-  /* ?gzace=0|b（2026-12-08 预览）：领出花色的 A 现在盖「照单全收」小印；0 什么都不加；b 不写字，那张牌描一圈金边、光圈往外扩两下 */
-  const GZACE = new URLSearchParams(location.search).get('gzace') || '';
-  if (GZACE === '0' || GZACE === 'b') document.documentElement.classList.add('gza-' + GZACE);
+  /* 领出花色的 A（2026-12-08 用户定乙，默认）：不再盖「照单全收」字，什么都不加。?gzace=1 回旧版小印；?gzace=b 是没选上的金边光圈 */
+  const GZACE = (() => { const v = new URLSearchParams(location.search).get('gzace'); return v === '1' ? '' : v === 'b' ? 'b' : '0'; })();
+  if (GZACE) document.documentElement.classList.add('gza-' + GZACE);
   const GZPLAY = (() => {
     const o = { fly: '', one: '', exp: '' };
     for (const x of (new URLSearchParams(location.search).get('gzplay') || '').split(',')) {

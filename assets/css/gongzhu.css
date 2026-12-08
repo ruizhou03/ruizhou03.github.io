@@ -1362,12 +1362,12 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .gz-dialog .gz-btn:has(> .gz-btn-ic) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
-/* ───── 预览 ?gzbtn=b|c（2026-12-08）：出牌键不轮到我时不显示，轮到我才出来 ───── */
+/* ───── 出牌键（2026-12-08 用户定乙 = 默认 .gzb-b；?gzbtn=0 旧版、c 备选）：不轮到我时不显示，轮到我才出来 ───── */
 .gzb-b #gzPlayBtn, .gzb-c #gzPlayBtn { transition: opacity 0.18s ease, transform 0.22s cubic-bezier(.2, .7, .3, 1.3); }
 .gzb-b #gzPlayBtn.is-away, .gzb-c #gzPlayBtn.is-away { opacity: 0; transform: scale(0.86); pointer-events: none; }
 .gzb-b #gzPlayBtn:disabled { background: transparent; border: 1.5px solid var(--gz-seal); color: var(--gz-seal); }
 
-/* ───── 预览 ?gzace=0|b（2026-12-08）：领出花色的 A 不盖「照单全收」字 ───── */
+/* ───── 领出花色的 A（2026-12-08 用户定乙 = 默认 .gza-0：不盖「照单全收」字；?gzace=1 旧版、b 备选金边） ───── */
 .gza-0 .gz-slot.is-ace::after { content: none; }
 .gza-b .gz-slot.is-ace::after {
   content: ''; position: absolute; inset: -3px; right: -3px; bottom: -3px; padding: 0; background: none; transform: none;

@@ -93,7 +93,7 @@
   const ART = {};
   PROP_KEYS.forEach((k) => { ART[k] = sticker(DRAW[k]()); });
 
-  /* 扔出去时的样子（?gzprop=b 预览，2026-12-08 用户提的；面板里的图标不变）：
+  /* 扔出去时的样子（2026-12-08 用户同意上线，默认；?gzprop=0 回旧版；面板里的图标不变）：
    * 咖啡不带底下那层杯垫影子；水桶是正着拎的一满桶水、一滴不洒，到头顶才倒；公鸡、鼓掌飞的时候不带声音线，落到人旁边开叫 / 开拍才画上 */
   const COFFEE_SAUCER = ell(31, 52, 21, 4.6, '#e3d6c2');
   const ROOSTER_LINES = stk('M58 12.5l2.5-3.5M61 18.5h2.5M54.5 9l.6-4', '#c9a96e', 2.6);
@@ -169,7 +169,7 @@
     const REPLIES = kit ? kit.reply : REPLY, PIC = kit ? kit.art : ART;
     const prefs = readPrefs(kit && kit.prefKey);
     const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';
-    const PROP_B = !kit && new URLSearchParams(location.search).get('gzprop') === 'b';   // 2026-12-08 预览：扔出去时的样子（见 FLY_ART）   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
+    const PROP_B = !kit && new URLSearchParams(location.search).get('gzprop') !== '0';   // 2026-12-08 用户同意上线：扔出去时的样子（见 FLY_ART）；?gzprop=0 回旧版   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
     const layer = document.createElement('div');
     layer.className = 'gz-social';
     layer.setAttribute('aria-hidden', 'true');
