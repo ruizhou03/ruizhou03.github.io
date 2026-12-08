@@ -32,7 +32,8 @@
   /* ?gzthink=a|b（2026-12-08 预览，用户：明牌等待别用桌子中间那行字）：明牌阶段还没表态的别家，头像外圈转一道弧、头上冒「…」气泡，表完就停；
    * 桌子中间「等其他玩家决定明牌 · N」不再出。机器人 / 秒回的人也假装想 1–3 秒，免得一眼看出谁手里没特殊牌。
    * a 手里没牌可明：照旧不问我（过一两秒替我回「不明牌」）；b 照样出「明牌 / 不明牌」，「明牌」灰着点不了，只能点「不明牌」 */
-  const GZTHINK = (() => { const v = new URLSearchParams(location.search).get('gzthink'); return v === 'a' || v === 'b' ? v : ''; })();
+  // 2026-12-08 用户选 b，已设默认；?gzthink=0 回旧版（桌子中间一行字），?gzthink=a 是没选上的甲
+  const GZTHINK = (() => { const v = new URLSearchParams(location.search).get('gzthink'); return v === '0' ? '' : v === 'a' ? 'a' : 'b'; })();
   if (GZTHINK) document.documentElement.classList.add('gz-think-on');
   const HURRY_MS = 5000;   // 最后 5 秒头像开始跳
   const SUIT_NAMES = ['黑桃', '红桃', '方块', '梅花'];
