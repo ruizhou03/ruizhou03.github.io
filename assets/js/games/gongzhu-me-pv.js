@@ -94,9 +94,9 @@
   const P = 'var(--gz-paper,#f3eee3)';
   const BG_PIG = '<svg viewBox="-4 -4 148 130" class="gzme-s1" aria-hidden="true">' +
     '<g fill="currentColor"><path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z"/>' +
-    (PIG_NEW ? '<path d="M30.6 42.3Q20.8 9.1 37.5 2.3Q51.6 14.6 57.1 30ZM109.4 42.3Q119.2 9.1 102.5 2.3Q88.4 14.6 82.9 30Z"/>' : '<path d="M22 44 28 12 52 32Z"/><path d="M118 44 112 12 88 32Z"/>') +
+    (PIG_NEW ? '<path d="M25 52Q8 30 10 12Q30 14 41 34ZM115 52Q132 30 130 12Q110 14 99 34Z"/>' : '<path d="M22 44 28 12 52 32Z"/><path d="M118 44 112 12 88 32Z"/>') +
     '<ellipse cx="70" cy="70" rx="53" ry="47"/></g>' +
-    (PIG_NEW ? '<path d="M35 33Q29.4 15.2 38.6 10.3Q47.2 18.9 48 26.5ZM105 33Q110.6 15.2 101.4 10.3Q92.8 18.9 92 26.5Z" fill="' + P + '" opacity=".55"/>'
+    (PIG_NEW ? '<path d="M24 40Q14 30 15 18Q29 20 34 29ZM116 40Q126 30 125 18Q111 20 106 29Z" fill="' + P + '" opacity=".55"/>'
       : '<path d="M27.5 37 30.5 20.5 43 31ZM112.5 37 109.5 20.5 97 31Z" fill="' + P + '" opacity=".55"/>') +
     '<ellipse cx="52" cy="62" rx="9.5" ry="6" fill="' + P + '"/><ellipse cx="88" cy="62" rx="9.5" ry="6" fill="' + P + '"/>' +
     '<circle cx="54.5" cy="63" r="3.8" fill="currentColor"/><circle cx="85.5" cy="63" r="3.8" fill="currentColor"/>' +
