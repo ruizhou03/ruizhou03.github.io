@@ -132,8 +132,8 @@
   /* 领出花色的 A（2026-12-08 用户定乙，默认）：不再盖「照单全收」字，什么都不加。?gzace=1 回旧版小印；?gzace=b 是没选上的金边光圈 */
   const GZACE = (() => { const v = new URLSearchParams(location.search).get('gzace'); return v === '1' ? '' : v === 'b' ? 'b' : '0'; })();
   if (GZACE) document.documentElement.classList.add('gza-' + GZACE);
-  /* 牌背新样子预览（2026-12-08，待用户挑）：?gzback=a 酒红金框 / b 满铺猪鼻 / c 藏蓝金，样式在 gongzhu-back-pv.css；不带参数照旧纯红 */
-  const GZBACK = (() => { const v = new URLSearchParams(location.search).get('gzback'); return /^[abc]$/.test(v || '') ? v : ''; })();
+  /* 牌背（2026-12-08 用户挑定 a 酒红金框，设为默认）：?gzback=b 满铺猪鼻 / c 藏蓝金 看另两版，?gzback=0 回原来的纯红；样式在 gongzhu-back-pv.css */
+  const GZBACK = (() => { const v = new URLSearchParams(location.search).get('gzback'); return v === '0' ? '' : /^[bc]$/.test(v || '') ? v : 'a'; })();
   if (GZBACK) document.documentElement.classList.add('gzk-' + GZBACK);
   const GZPLAY = (() => {
     const o = { fly: '', one: '', exp: '' };
