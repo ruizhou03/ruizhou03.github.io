@@ -180,7 +180,7 @@
     const REPLIES = kit ? kit.reply : REPLY, PIC = kit ? kit.art : ART;
     const prefs = readPrefs(kit && kit.prefKey);
     const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
-    const POP_B = !kit && new URLSearchParams(location.search).get('gzpop') === 'b';   // 2026-12-08 预览：说一句只能挑现成的话、框指着按钮
+    const POP_B = !kit && new URLSearchParams(location.search).get('gzpop') !== '0';   // 2026-12-08 用户同意上线（默认；?gzpop=0 回旧版）：说一句只能挑现成的话、框指着按钮
     const PROP_B = !kit && new URLSearchParams(location.search).get('gzprop') !== '0';   // 2026-12-08 用户同意上线：扔出去时的样子（见 FLY_ART）；?gzprop=0 回旧版
     const layer = document.createElement('div');
     layer.className = 'gz-social';

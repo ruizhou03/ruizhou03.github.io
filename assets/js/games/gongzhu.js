@@ -1773,8 +1773,9 @@
   // 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：规则页右上角一个 ×、去掉底下的「知道了」；确认框的键配图标。开局设置那边见 gongzhu-cover.js
   const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
   if (UI_B) document.documentElement.classList.add('gzx-ui-b');
-  // ?gzpop=b（2026-12-08 预览）：菜单 / 声音 / 说一句点开都是对话气泡，尾巴尖指着点开它的按钮；说一句只能挑现成的话（见 gongzhu-social.js）
-  const POP_B = new URLSearchParams(location.search).get('gzpop') === 'b';
+  // 气泡弹框（2026-12-08 用户同意上线，默认；?gzpop=0 回旧版）：菜单 / 声音 / 说一句点开都是对话气泡，尾巴尖指着点开它的按钮；说一句只能挑现成的话（见 gongzhu-social.js）；
+  // 菜单去掉创建 / 加入房间和新手教程、重开一盘挪到线下并按中途离开结算；确认框照百变小咪暂停页、中间一只会动的猪
+  const POP_B = new URLSearchParams(location.search).get('gzpop') !== '0';
   if (POP_B) document.documentElement.classList.add('gzx-pop-b');
   // 明出来的变压器换底色（2026-12-07 预览）：原来的灰底和选中、不能出的置灰太像。?gzbx=a 薄荷绿 / b 青玉绿 / c 淡紫；d 金箔边 / e 金色斜纹 / f 朱红腰封 ×4 / g 朱红「明」印；h 墨金 / i 紫铜 / j 金币，默认不变
   // 2026-12-07 用户定 e（金色斜纹）为默认上线；?gzbx=0 回原来的灰底，其它字母仍可预览
