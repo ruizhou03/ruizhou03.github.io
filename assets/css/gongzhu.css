@@ -1381,10 +1381,10 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
   position: relative; flex: 1 0 auto; padding: 5px 11px; border-radius: 14px; background: #fff; border: 1.6px solid var(--gz-ink);
   font-size: 13.5px; font-weight: 700; line-height: 1.35; color: var(--gz-ink); text-align: center;
 }
-/* 词条的小尾巴：底下一块（::before，跟着按钮底色、把那一截墨边盖掉）+ 上面两条墨线（::after），和词条的墨边一笔连上 */
-.gz-social-pop.is-pop-b .gz-sp-lines button::before, .gz-social-pop.is-pop-b .gz-sp-lines button::after { content: ''; position: absolute; left: 14px; top: 100%; width: 14px; height: 10px; pointer-events: none; }
-.gz-social-pop.is-pop-b .gz-sp-lines button::before { background: inherit; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 0V.8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8V0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 0V.8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8V0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
-.gz-social-pop.is-pop-b .gz-sp-lines button::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 .8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8' fill='none' stroke='%231d1b18' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+/* 词条 = 白底 + 尾巴（::after，同底色、按尾巴形状挖出来），外面一圈墨边用四个方向的 drop-shadow 一次描出来——
+ * 框和尾巴是同一个轮廓，接缝处不会有两层墨线叠出的重笔（同百变小咪说话泡的做法） */
+.gz-social-pop.is-pop-b .gz-sp-lines button { border: 0; margin: 1.6px; filter: drop-shadow(1.4px 0 0 var(--gz-ink)) drop-shadow(-1.4px 0 0 var(--gz-ink)) drop-shadow(0 1.4px 0 var(--gz-ink)) drop-shadow(0 -1.4px 0 var(--gz-ink)); }
+.gz-social-pop.is-pop-b .gz-sp-lines button::after { content: ''; position: absolute; left: 14px; top: calc(100% - 0.5px); width: 14px; height: 10px; pointer-events: none; background: inherit; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 0C2.8 0 4.6 3.2 5.6 5.8Q7 9.2 8.4 5.8C9.4 3.2 11.2 0 14 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 0C2.8 0 4.6 3.2 5.6 5.8Q7 9.2 8.4 5.8C9.4 3.2 11.2 0 14 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .gz-social-pop.is-pop-b .gz-sp-lines button:hover, .gz-social-pop.is-pop-b .gz-sp-lines button:active { background: #f6efe1; }
 .gz-social-pop.is-pop-b .gz-sp-hide { margin-top: 4px; padding: 8px 4px 0; border-top: 2px solid rgba(29, 27, 24, 0.1); font-size: 12px; }
 

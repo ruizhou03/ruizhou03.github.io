@@ -54,7 +54,7 @@
       A.act('mute', { pid: p.id, on }).then((r) => { if (r) A.toast(on ? '已禁言' + p.nick : '已解除' + p.nick + '的禁言'); });
     }
     function askKick(p) {
-      A.askConfirm('请' + p.nick + '离开？', '他这一座交给机器人打完这一局，之后别人可以坐进来。他这台设备 10 分钟内只能观战。', '请他离开', () => {
+      A.askConfirm('请' + p.nick + '离开？', '他这一座交给机器人打完这一局，之后别人可以坐进来。他这台设备 10 分钟内只能观战', '请他离开', () => {
         A.act('kick', { pid: p.id }).then((r) => { if (r) A.toast('已请' + p.nick + '离开'); });
       });
     }
