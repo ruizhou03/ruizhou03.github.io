@@ -759,19 +759,24 @@
 
   /* ?gzpop=b：框顶上长出一条尾巴，尖对着按钮中间（tx = 按钮中间离框左边多远，按框的外沿算）。
    * 用一小段 SVG 画：底边压在框的墨边上、把那一截墨边盖掉，两条腰从墨边中线顺滑地拐上去——尾巴和框是一笔连着的，不像方块转 45° 那样接缝处缺角。
-   * 尾巴根离不开框的直边（圆角那段接不上）；按钮太靠边时尾巴根留在直边上、尖斜着伸过去 */
+   * 尾巴根要落在框的直边上（圆角那段接不上），所以按钮太靠边时把那个角收小 */
   function popTail(panel, tx) {
     let t = panel.querySelector(':scope > .gz-pop-tail');
     if (!t) { t = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); t.setAttribute('class', 'gz-pop-tail'); t.setAttribute('aria-hidden', 'true'); panel.appendChild(t); }
+    panel.style.borderTopLeftRadius = panel.style.borderTopRightRadius = '';
     const cs = getComputedStyle(panel), b = parseFloat(cs.borderTopWidth) || 2, R = parseFloat(cs.borderTopLeftRadius) || 16;
     const w = panel.offsetWidth, H = 15, HB = 11, y0 = H - b / 2;
-    const tip = Math.max(12, Math.min(w - 12, tx)), bc = Math.max(R + HB, Math.min(w - R - HB, tip));
+    const tip = Math.max(14, Math.min(w - 14, tx));
+    // 两只脚各自往外伸多远：平常 15，靠边那侧收短，留 6 给收小的圆角
+    const L = Math.min(HB + 4, tip - 6), Rt = Math.min(HB + 4, w - tip - 6);
+    if (tip + Rt > w - R) panel.style.borderTopRightRadius = Math.max(6, w - tip - Rt) + 'px';
+    if (tip - L < R) panel.style.borderTopLeftRadius = Math.max(6, tip - L) + 'px';
     const f = (n) => n.toFixed(1);
-    const sides = 'M' + f(bc - HB - 4) + ' ' + f(y0) + 'C' + f(bc - HB + 2) + ' ' + f(y0) + ' ' + f(tip - 3) + ' 6.5 ' + f(tip - 1) + ' 2.6Q' + f(tip) + ' .8 ' + f(tip + 1) + ' 2.6C' + f(tip + 3) + ' 6.5 ' + f(bc + HB - 2) + ' ' + f(y0) + ' ' + f(bc + HB + 4) + ' ' + f(y0);
+    const sides = 'M' + f(tip - L) + ' ' + f(y0) + 'C' + f(tip - L * 0.6) + ' ' + f(y0) + ' ' + f(tip - 3 * L / 15) + ' 6.5 ' + f(tip - 1) + ' 2.6Q' + f(tip) + ' .8 ' + f(tip + 1) + ' 2.6C' + f(tip + 3 * Rt / 15) + ' 6.5 ' + f(tip + Rt * 0.6) + ' ' + f(y0) + ' ' + f(tip + Rt) + ' ' + f(y0);
     t.setAttribute('viewBox', '0 0 ' + w + ' ' + H);
     t.setAttribute('width', w); t.setAttribute('height', H);
     t.style.left = -b + 'px'; t.style.top = -(H - b) - b + 'px';
-    t.innerHTML = '<path d="' + sides + 'L' + f(bc + HB + 4) + ' ' + H + 'L' + f(bc - HB - 4) + ' ' + H + 'Z" fill="' + cs.backgroundColor + '"/>' +
+    t.innerHTML = '<path d="' + sides + 'L' + f(tip + Rt) + ' ' + H + 'L' + f(tip - L) + ' ' + H + 'Z" fill="' + cs.backgroundColor + '"/>' +
       '<path d="' + sides + '" fill="none" stroke="' + cs.borderTopColor + '" stroke-width="' + b + '" stroke-linejoin="round"/>';
     panel.style.transformOrigin = f(tip) + 'px 0';
   }
