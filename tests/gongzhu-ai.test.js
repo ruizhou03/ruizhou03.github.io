@@ -109,3 +109,33 @@ test('all tiers play legal cards with exposures and other rules', () => {
     }
   }
 });
+
+test('v2 net: root filter keeps the 2 best cards and the search only plays them', () => {
+  const fs = require('fs');
+  const txt = fs.readFileSync(require.resolve('../assets/js/games/gongzhu-v2net.js'), 'utf8');
+  const w = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+  const net = AI.loadV2Net(w);
+  const filt = AI.makeV2Filter(net, 2);
+  const pol = AI.makeIsmcts({ iterations: 60, rootFilter: filt });
+  const rng = R.makeRng(9);
+  const hands = R.deal(rng);
+  const r = R.createRound(hands, R.firstLeader(hands));
+  let checked = 0;
+  while (!R.isRoundOver(r)) {
+    const s = r.turn, legal = R.legalFor(r, s);
+    const q = AI.v2Q(net, r, s, legal);
+    assert.equal(q.length, legal.length);
+    assert.ok(Array.from(q).every(Number.isFinite));
+    const keep = filt(r, s, legal);
+    const card = pol(r, s, R.makeRng(checked + 1));
+    if (legal.length > 2) {
+      assert.equal(keep.size, 2);
+      const best = legal[q.indexOf(Math.max(...q))];
+      assert.ok(keep.has(best));
+      assert.ok(keep.has(card), 'search played a card outside the filter');
+      checked++;
+    } else assert.equal(keep, null);
+    R.playCard(r, s, card);
+  }
+  assert.ok(checked > 5);
+});

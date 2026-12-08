@@ -385,6 +385,7 @@
     const alpha = o.alpha == null ? 1 : o.alpha;
     const infer = o.infer == null ? 1 : o.infer;
     const tries = o.inferTries || 8;
+    const rootFilter = o.rootFilter || null;   // (r, seat, legal) → Set | null：根节点只搜这几张（高手档用 v2 网络筛前 2 张）
     const util = (scores, s) => {
       if (alpha === 1) return utility(scores, s, true);
       let x = 0; for (let k = 0; k < 4; k++) if (k !== s) x += scores[k];
@@ -394,13 +395,15 @@
     return function ismctsPolicy(r, seat, rng) {
       const legal = R.legalFor(r, seat);
       if (legal.length === 1) return legal[0];
+      const allowed = rootFilter ? rootFilter(r, seat, legal) : null;
       const rootN = node(null, -1, -1);
       for (let it = 0; it < iters; it++) {
         const d = infer < 1 ? inferredDeal(r, seat, rng, infer, tries) : determinize(r, seat, rng);
         let n = rootN;
         // 选择 / 扩展
         while (!R.isRoundOver(d)) {
-          const moves = R.legalFor(d, d.turn);
+          let moves = R.legalFor(d, d.turn);
+          if (allowed && n === rootN) moves = moves.filter((c) => allowed.has(c));
           const untried = moves.filter((c) => !n.kids.some((k) => k.card === c));
           for (const k of n.kids) if (moves.includes(k.card)) k.avail++;
           if (untried.length) {
@@ -564,13 +567,144 @@
     return { sizes: json.sizes, W, b };
   }
 
+
+  /* ───── v2 网络（~/gongzhu-rl/v2，2026-12-08）：高手档搜索的「根节点筛牌」 ─────
+   * DMC 自博弈 582 万局训练的 Q(s,a) 网络，816 维稀疏特征、512/256/128。单独出牌比高手（ISMCTS）弱一点，
+   * 但用来给搜索剪枝很准：每步先让网络挑 Q 最高的 2 张，ISMCTS 只在这 2 张里搜（其余照常）。
+   * 复式对打（各 1500 副）：剪枝版 1000 次 对 原高手 1000 次 +14.8 ± 3.9、对 原高手 3000 次 +10.2 ± 3.8 分/局，每步耗时和 1000 次差不多。
+   * 特征 = 上面 319 维 +
+   *   [319,527)  4 个相对座位 × 52：这张牌是谁打出的（含本墩）
+   *   [527,683)  本墩：相对座位 1..3 × 52 出的牌
+   *   [683,688)  冲全红威胁：相对座位 0..3 / 无
+   *   [688,716)  我各花色张数 4 × 7 桶（0..5, 6+）
+   *   [716,772)  各花色「没露面」张数 4 × 14
+   *   [772,785)  第几墩
+   *   785        本墩是我领出的花色第一次出（firstOfSuit）
+   *   动作：786 本花色没露面里最大 / [787,800) 比它大且没露面的张数 / [800,807) 出完我这门剩几张 / [807,811) 花色 / 811 分牌 /
+   *         [812,816) 本墩桌上已有分牌：没有 / 红桃 / 猪 / 羊或变压器
+   * 权重在 gongzhu-v2net.js（int16 每行一个缩放，和原版 float 筛出的前 2 张 17696 个局面里只有 3 个不同），只在高手档加载。 */
+  function v2State(r, seat) {
+    const { f, t } = baseFeatures(r, seat);
+    for (const h of r.history) for (const p of h.plays) f.push(319 + ((p.seat - seat + 4) % 4) * 52 + p.card);
+    for (const p of r.trick) {
+      const d = (p.seat - seat + 4) % 4;
+      f.push(319 + d * 52 + p.card);
+      f.push(527 + (d - 1) * 52 + p.card);
+    }
+    const moon = moonThreatOf(r);
+    f.push(683 + (moon < 0 ? 4 : (moon - seat + 4) % 4));
+    const hand = r.hands[seat];
+    const mine = [0, 0, 0, 0];
+    for (const c of hand) mine[suitOf(c)]++;
+    const unseen = [13, 13, 13, 13];
+    for (let c = 0; c < 52; c++) if (r.played[c]) unseen[suitOf(c)]--;
+    for (let su = 0; su < 4; su++) {
+      unseen[su] -= mine[su];
+      f.push(688 + su * 7 + Math.min(6, mine[su]));
+      f.push(716 + su * 14 + unseen[su]);
+    }
+    f.push(772 + Math.min(12, r.trickNo));
+    if (r.trick.length && r.firstOfSuit) f.push(785);
+    let tp = -1;
+    if (r.trick.length) {
+      tp = 812;
+      for (const p of r.trick) {
+        if (p.card === PIG) tp = 814;
+        else if ((p.card === SHEEP || p.card === DOUBLER) && tp !== 814) tp = 815;
+        else if (isHeart(p.card) && tp === 812) tp = 813;
+      }
+    }
+    const inHand = new Array(52).fill(false);
+    for (const c of hand) inHand[c] = true;
+    return { f, t, mine, inHand, tp };
+  }
+  function v2Action(st, r, card) {
+    const f = actionFeatures(st.f, st.t, null, card);
+    const su = suitOf(card), rk = rankOf(card);
+    let higher = 0;
+    for (let k = rk + 1; k < 13; k++) { const c = su * 13 + k; if (!r.played[c] && !st.inHand[c]) higher++; }
+    if (higher === 0) f.push(786);
+    f.push(787 + higher);
+    f.push(800 + Math.min(6, st.mine[su] - 1));
+    f.push(807 + su);
+    if (R.isScoring(card)) f.push(811);
+    if (st.tp >= 0) f.push(st.tp);
+    return f;
+  }
+  /* 权重 { sizes:[816,H1,...,1], fmt:'i16'|'i8', w: base64(整数：emb 按特征行，再各稠密层按输出行), s: base64(Float32 每行缩放), b: base64(Float32 b0,b1,...) }
+   * 载入成：emb（行 = 特征）、稠密层转置成「按输入列存」（前向只累加 ReLU 后非零的输入） */
+  function loadV2Net(json) {
+    const S = json.sizes, H1 = S[1];
+    const wu = b64bytes(json.w);
+    const wbuf = wu.buffer.slice(wu.byteOffset, wu.byteOffset + wu.byteLength);
+    const wi = json.fmt === 'i16' ? new Int16Array(wbuf) : new Int8Array(wbuf);
+    const sc = b64f32(json.s), bs = b64f32(json.b);
+    let o = 0, ri = 0, bo = 0;
+    const emb = new Float32Array(S[0] * H1);
+    for (let f = 0; f < S[0]; f++, ri++) { const k = sc[ri]; for (let j = 0; j < H1; j++) emb[f * H1 + j] = wi[o++] * k; }
+    const b0 = bs.slice(bo, bo += H1);
+    const WT = [], b = [];
+    for (let l = 1; l < S.length - 1; l++) {
+      const inn = S[l], on = S[l + 1];
+      const t = new Float32Array(inn * on);
+      for (let j = 0; j < on; j++, ri++) { const k = sc[ri]; for (let i = 0; i < inn; i++) t[i * on + j] = wi[o++] * k; }
+      WT.push(t); b.push(bs.slice(bo, bo += on));
+    }
+    return { sizes: S, emb, b0, WT, b, bufs: S.slice(1).map((n) => new Float32Array(n)), base: new Float32Array(H1) };
+  }
+  function v2Eval(net, st, feats) {
+    const H1 = net.sizes[1], emb = net.emb, base = net.base;
+    base.set(net.b0);
+    const nState = st.f.length;
+    for (let k = 0; k < nState; k++) { const row = st.f[k] * H1; for (let j = 0; j < H1; j++) base[j] += emb[row + j]; }
+    const out = new Float32Array(feats.length);
+    const L = net.WT.length;
+    for (let i = 0; i < feats.length; i++) {
+      let a = net.bufs[0];
+      a.set(base);
+      const fa = feats[i];
+      for (let k = nState; k < fa.length; k++) { const row = fa[k] * H1; for (let j = 0; j < H1; j++) a[j] += emb[row + j]; }
+      for (let l = 0; l < L; l++) {
+        const inn = net.sizes[l + 1], on = net.sizes[l + 2];
+        const WT = net.WT[l], z = net.bufs[l + 1];
+        z.set(net.b[l]);
+        for (let k = 0; k < inn; k++) {
+          const v = a[k];
+          if (v <= 0) continue;   // ReLU
+          const row = k * on;
+          for (let j = 0; j < on; j++) z[j] += WT[row + j] * v;
+        }
+        a = z;
+      }
+      out[i] = a[0];
+    }
+    return out;
+  }
+  function v2Q(net, r, seat, legal) {
+    const st = v2State(r, seat);
+    return v2Eval(net, st, legal.map((c) => v2Action(st, r, c)));
+  }
+  /* 根节点筛牌：合法牌多于 top 张时留 Q 最高的 top 张（同分按合法牌顺序） */
+  function makeV2Filter(net, top) {
+    return function v2Filter(r, seat, legal) {
+      if (legal.length <= top) return null;
+      const q = v2Q(net, r, seat, legal);
+      const idx = legal.map((_, i) => i).sort((a, b) => q[b] - q[a]);
+      return new Set(idx.slice(0, top).map((i) => legal[i]));
+    };
+  }
+  function v2Weights() {
+    return typeof self !== 'undefined' && self.GONGZHU_V2 ? self.GONGZHU_V2 : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_V2 : null);
+  }
+
   /* 三档难度 ← ~/gongzhu-rl 复式循环赛排名（见 RESULTS.md r6，默认规则含亮牌）：
    *   入门 = basic 规则启发式（末位）；普通 = DMC 自博弈训练的网络 dmc-f（认得规则开关和亮牌，权重在 gongzhu-dmc.js，未加载时退回 counting）；
    *   高手 = ISMCTS（第 1，正面对打赢网络 48 分 / 局） */
   /* 三档：入门 = basic（故意留着笨，给新手）；普通 = DMC 网络；高手 = ISMCTS。普通 / 高手套战术护栏（见下）。
    * 高手的搜索参数是 ~/gongzhu-rl 炼丹（forge）炼出的「第 2 代」：猜牌推理 0.15、目标 自己−0.6×别人、c=1.0、
    * 模拟用 counting 带 20% 随机——对原来的默认参数（basic 模拟）：1000 次 +29.8、3000 次 +16.5 ± 6.0 分/局。
-   * hardLite：服务器联机用，1000 次（每步约 20ms、峰值 RSS 约 104MB）；单机 3000 次。 */
+   * hardLite：服务器联机用，1000 次（每步约 20ms、峰值 RSS 约 104MB）；单机 3000 次。
+   * 2026-12-08 起：v2 网络权重（gongzhu-v2net.js）载入时，单机和联机的高手都换成「v2 筛前 2 张 + 上面的搜索 1000 次」（见上 v2 一节）；没载入时照旧。 */
   const countingRandom = (eps) => (r, seat, rng) => (rng() < eps ? randomPolicy(r, seat, rng) : countingPolicy(r, seat, rng));
   const GEN2 = { infer: 0.15, alpha: 0.6, c: 1, rollout: countingRandom(0.2) };
   const TIERS = {
@@ -579,9 +713,14 @@
       const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
       return withTactics(w ? makeMlp(loadNet(w)) : countingPolicy);
     },
-    hard: () => withTactics(makeIsmcts(Object.assign({ iterations: 3000 }, GEN2))),
-    hardLite: () => withTactics(makeIsmcts(Object.assign({ iterations: 1000 }, GEN2))),
+    hard: () => hardPolicy(3000),
+    hardLite: () => hardPolicy(1000),
   };
+  function hardPolicy(fallbackIters) {
+    const w = v2Weights();
+    if (w) return withTactics(makeIsmcts(Object.assign({ iterations: 1000, rootFilter: makeV2Filter(loadV2Net(w), 2) }, GEN2)));
+    return withTactics(makeIsmcts(Object.assign({ iterations: fallbackIters }, GEN2)));
+  }
   /* ───── 战术护栏：几种「一眼就该这么出」的局面，不交给模型 / 搜索去赌 ─────
    * 自博弈统计里，DMC 网络 14% 的时候 ♠A 已在桌上还不把猪垫出去、16% 垫牌时不垫猪、7% 稳拿的羊不拿；ISMCTS 也有（用户实战遇到）。
    * 对总分几乎没影响（g:DMC 对 DMC −0.6 ± 1.4，2000 副）——这些错下一墩多半还能补回来——但在人眼里很蠢，所以拦掉。
@@ -639,5 +778,6 @@
     trickState, unseenOf, marginal, moonThreatOf, determinize, rollout, utility,
     randomPolicy, basicPolicy, countingPolicy, makePimc, makeIsmcts, tacticalMove, withTactics, evidenceWeight,
     FEAT_DIM, baseFeatures, actionFeatures, mlpForward, makeMlp, loadNet,
+    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter,
   };
 });
