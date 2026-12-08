@@ -2196,7 +2196,7 @@
     openDialog(
       '<h2>' + title + '</h2>' + (canClose ? '<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' : '') + econStrip(last) + table +
       (match.tutorial && match.adv ? '<p class="gz-tut-tip">' + inlineCards(T.advanced.TIP) + '</p>' : '') +
-      '<div class="gz-actions">' + (lastStep ? '<button type="button" class="gz-btn gz-btn-primary" data-act="to-final" data-autofocus>看排行榜</button>' : settleActions()) + '</div>',
+      '<div class="gz-actions">' + (lastStep ? '<button type="button" class="gz-btn gz-btn-primary" data-act="to-final" data-autofocus>查看排行榜</button>' : settleActions()) + '</div>',
       (d) => {
         // 默认一行：名字 · 吃牌 · 本局 · 累计。谁的牌在这一行里挤得看不清，谁就换成「名字和分数一行、吃牌放下一行」，
         // 下一行还放不下就把红桃扇再挪到第三行；放得下的人照旧一行，不硬撑开
