@@ -2525,7 +2525,7 @@
    *   联机 = 离开：先确认「机器人会替你打完，输赢照算」；座位交给机器人代打到这一盘结束，分数照记在这个座位上。
    *     这一盘打完之前，主页面「联机」亮小黄点，点了回到原来的座位接着打（服务器认这台设备，原座位随时可以拿回）。
    *     房间里只剩自己一个真人时，走了房间就散，确认框照实说、也不留回去的路。局中菜单「离开房间」同样记下回去的路。 */
-  const GZQUIT = new URLSearchParams(location.search).get('gzquit') === 'b';
+  const GZQUIT = new URLSearchParams(location.search).get('gzquit') !== '0';   // 2026-12-08 用户说上线：默认开，?gzquit=0 回没有退出键的旧版
   const QUIT_KEY = 'gongzhu.leftRoom.v1';
   const QUIT_TTL = 6 * 3600e3;   // 离开超过 6 小时就不再提示回去（一盘早打完了）
   function readLeftRoom() {
