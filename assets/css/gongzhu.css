@@ -1361,3 +1361,23 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-x:hover, .gz-x:focus-visible { background: rgba(29, 27, 24, 0.07); }
 .gz-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .gz-dialog .gz-btn:has(> .gz-btn-ic) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* ───── 预览 ?gzbtn=b|c（2026-12-08）：出牌键不轮到我时不显示，轮到我才出来 ───── */
+.gzb-b #gzPlayBtn, .gzb-c #gzPlayBtn { transition: opacity 0.18s ease, transform 0.22s cubic-bezier(.2, .7, .3, 1.3); }
+.gzb-b #gzPlayBtn.is-away, .gzb-c #gzPlayBtn.is-away { opacity: 0; transform: scale(0.86); pointer-events: none; }
+.gzb-b #gzPlayBtn:disabled { background: transparent; border: 1.5px solid var(--gz-seal); color: var(--gz-seal); }
+
+/* ───── 预览 ?gzace=0|b（2026-12-08）：领出花色的 A 不盖「照单全收」字 ───── */
+.gza-0 .gz-slot.is-ace::after { content: none; }
+.gza-b .gz-slot.is-ace::after {
+  content: ''; position: absolute; inset: -3px; right: -3px; bottom: -3px; padding: 0; background: none; transform: none;
+  border: 2.5px solid var(--gz-gold); border-radius: 8px; box-shadow: 0 0 10px rgba(201, 169, 110, 0.6);
+  animation: gza-ring 0.9s ease-out;
+}
+.gza-b .gz-slot.is-ace::before {
+  content: ''; position: absolute; inset: -3px; z-index: 2; border-radius: 8px; border: 2px solid var(--gz-gold); pointer-events: none;
+  opacity: 0; animation: gza-wave 0.8s ease-out 2;
+}
+@keyframes gza-ring { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
+@keyframes gza-wave { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .gza-b .gz-slot.is-ace::before { animation: none; } }

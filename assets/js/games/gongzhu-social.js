@@ -93,6 +93,23 @@
   const ART = {};
   PROP_KEYS.forEach((k) => { ART[k] = sticker(DRAW[k]()); });
 
+  /* 扔出去时的样子（?gzprop=b 预览，2026-12-08 用户提的；面板里的图标不变）：
+   * 咖啡不带底下那层杯垫影子；水桶是正着拎的一满桶水、一滴不洒，到头顶才倒；公鸡、鼓掌飞的时候不带声音线，落到人旁边开叫 / 开拍才画上 */
+  const COFFEE_SAUCER = ell(31, 52, 21, 4.6, '#e3d6c2');
+  const ROOSTER_LINES = stk('M58 12.5l2.5-3.5M61 18.5h2.5M54.5 9l.6-4', '#c9a96e', 2.6);
+  const CLAP_LINES = stk('M32 13V6.5M24.5 15l-4-3.6M39.5 15l4-3.6', '#e9b949', 2.8) + stk('M9 24q-4 6-1 12M55 24q4 6 1 12', '#e9b949', 2.4);
+  const FLY_DRAW = {
+    coffee: () => DRAW.coffee().replace(COFFEE_SAUCER, ''),
+    water: () => '<g transform="translate(-4 2)">' + stk('M24 22c0-11 24-11 24 0', '#4f86b8', 3) +
+      pth('M22 24h28l-3.6 25.5a3.4 3.4 0 0 1-3.4 2.9H29a3.4 3.4 0 0 1-3.4-2.9Z', '#6aa3d4') +
+      '<rect x="20" y="20.5" width="32" height="6.5" rx="3.25" fill="#4f86b8"/>' + ell(36, 22.6, 13.4, 2.6, '#a9d8f2') + ell(31, 22.2, 4, 0.9, '#e4f4fc') +
+      eye(31, 36, 2.3) + eye(41, 36, 2.3) + blush(28, 41) + blush(44, 41) + ell(36, 42.2, 1.8, 2.2, INK) + '</g>',
+    rooster: () => DRAW.rooster().replace(ROOSTER_LINES, ''),
+    clap: () => DRAW.clap().replace(CLAP_LINES, ''),
+  };
+  const FLY_ART = {};
+  Object.keys(FLY_DRAW).forEach((k) => { FLY_ART[k] = sticker(FLY_DRAW[k]()); });
+
   /* 新送猪（2026-12-07 用户同意上线，默认；?gzemo=0 回旧版。用户要纯图像，不冒「哼」字）：送猪重做——猪拆成会动的几块（四条腿、尾巴、眼睛），落地后小跑过去拱两下、高兴得蹦、掉头跑开；
    * 挨拱的人头像上冒出一个猪鼻子 + 两只猪耳朵。贴纸白边改用 SVG 滤镜描（腿在动，旧的「整幅再画一遍」描边跟不上）。
    * 互动面板也换成从头像冒出来的对话气泡（不写「扔给 谁」）。只管拱猪；百变小咪（host.kit）不受影响 */
@@ -151,7 +168,8 @@
     const KEYS = kit ? kit.keys : PROP_KEYS, NAMES = kit ? kit.names : PROP_NAMES, SAY = kit ? kit.lines : LINES;
     const REPLIES = kit ? kit.reply : REPLY, PIC = kit ? kit.art : ART;
     const prefs = readPrefs(kit && kit.prefKey);
-    const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
+    const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';
+    const PROP_B = !kit && new URLSearchParams(location.search).get('gzprop') === 'b';   // 2026-12-08 预览：扔出去时的样子（见 FLY_ART）   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
     const layer = document.createElement('div');
     layer.className = 'gz-social';
     layer.setAttribute('aria-hidden', 'true');
@@ -363,7 +381,7 @@
       const ctx = { c, S, k, av, top: roomy(c, S) };
       if (pigB) { ctx.S = Math.round(Math.max(46, Math.min(66, c.r * 2 * 1.45))); pigPath(ctx); }
       const end = pigB ? { x: ctx.sx, y: ctx.y } : (kit && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
-      const el = mk('gz-sp-flyer', pigB ? PIG_B : PIC[ev.prop]);
+      const el = mk('gz-sp-flyer', pigB ? PIG_B : (PROP_B && FLY_ART[ev.prop]) || PIC[ev.prop]);
       if (pigB) { el.classList.add('is-pig', 'is-trot', 'is-fast'); el.style.width = el.style.height = ctx.S + 'px'; return pigFly(ev, el, a, ctx); }
       el.style.width = el.style.height = S + 'px';
       if (reduce()) {   // 减少动画：不飞，直接在落点淡入淡出
@@ -386,6 +404,7 @@
       host.sfx('whoosh');
       const FLY = 640;
       el.animate(frames, { duration: FLY, easing: 'cubic-bezier(.35,.1,.45,1)', fill: 'forwards' }).finished.then(() => {
+        if (PROP_B && (ev.prop === 'rooster' || ev.prop === 'clap')) el.innerHTML = PIC[ev.prop];   // 到了才开叫 / 开拍：声音线这时才画上
         LANDS[ev.prop](el, ctx);
         afterLand(ev, 0);
       }, () => el.remove());
@@ -621,8 +640,9 @@
       water(el, x) {
         const { c, S, k, av, top } = x, L = landPoint('water', x);
         const px = top ? c.x - 14 * k : L.x + 2, py = top ? c.y - c.r - S * 0.44 : c.y - c.r + 2;
-        settle(el, [{ transform: at(L.x, L.y, S, S) }, { transform: at(px, py, S, S, ' rotate(20deg)'), offset: 0.2 }, { transform: at(px, py, S, S, ' rotate(-125deg)'), offset: 0.42 },
-          { transform: at(px, py, S, S, ' rotate(-125deg)'), opacity: 1, offset: 0.7 }, { transform: at(px + (top ? -12 : 14), py - 16, S, S, ' rotate(-125deg)'), opacity: 0 }], { duration: 1100 });
+        const T = PROP_B ? -35 : 0, d1 = 20 + T, d2 = -125 + T;   // 预览：飞的时候桶是正的（图标本身是歪的 −35°），倒的角度照样
+        settle(el, [{ transform: at(L.x, L.y, S, S) }, { transform: at(px, py, S, S, ' rotate(' + d1 + 'deg)'), offset: 0.2 }, { transform: at(px, py, S, S, ' rotate(' + d2 + 'deg)'), offset: 0.42 },
+          { transform: at(px, py, S, S, ' rotate(' + d2 + 'deg)'), opacity: 1, offset: 0.7 }, { transform: at(px + (top ? -12 : 14), py - 16, S, S, ' rotate(' + d2 + 'deg)'), opacity: 0 }], { duration: 1100 });
         later(420, () => {
           const B = 34 * k, blob = mk('gz-sp-dot');
           blob.style.width = blob.style.height = B + 'px'; blob.style.background = '#a9d8f2';
@@ -690,5 +710,5 @@
     return { openProps, openChat, play, clear, close: closePop, isOpen: () => !!pop };
   }
 
-  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, cleanText, TEXT_MAX, sticker };
+  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, FLY_ART, cleanText, TEXT_MAX, sticker };
 })();
