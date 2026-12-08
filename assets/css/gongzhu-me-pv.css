@@ -521,3 +521,20 @@
 .gzmp-lempty { padding: 18px 0 6px; text-align: center; font-size: 13px; color: #aaa294; }
 .gzmp-ledb summary .sp { position: relative; }
 .gzmp-ledb summary .sp .dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #b4392c; }
+
+/* ?gztk=a|b|c（2026-12-08 预览）：签到 / 今日任务之间一条实线；任务之间三种分法 */
+.gzmp-tk .ti { display: none; }
+.gzmp.tk-a .gzmp-sign .gzmp-h2, .gzmp.tk-b .gzmp-sign .gzmp-h2, .gzmp.tk-c .gzmp-sign .gzmp-h2 { border-top: 1.5px solid #1d1b18; margin-top: 14px; padding-top: 12px; }
+/* a：任务之间浅色细实线（从文字起，不顶到两边） */
+.gzmp.tk-a .gzmp-tk { padding: 9px 0; }
+.gzmp.tk-a .gzmp-tk + .gzmp-tk { border-top: 1px solid #ebe5d8; }
+/* b：每条一块浅底圆角，不描边不投影，条间留缝 */
+.gzmp.tk-b .gzmp-tks { gap: 6px; }
+.gzmp.tk-b .gzmp-tk { padding: 7px 8px 7px 12px; border-radius: 12px; background: #f3eee3; }
+.gzmp.tk-b .gzmp-tk.is-ready { background: #fbf1ee; }
+/* c：每条前面一个小圆图标，不画线，靠图标排成一列 */
+.gzmp.tk-c .gzmp-tks { gap: 4px; }
+.gzmp.tk-c .gzmp-tk { padding: 4px 0; }
+.gzmp.tk-c .gzmp-tk .ti { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #ebe5d8; }
+.gzmp.tk-c .gzmp-tk .ti svg { width: 20px; height: 20px; }
+.gzmp.tk-c .gzmp-tk.is-got .ti { opacity: 0.5; }

@@ -387,6 +387,12 @@
       const won = g.some((x) => !x.stop && x.rank === 1);
       return { firstwin: [won ? 1 : 0, 1], play1: [Math.min(1, g.length), 1], play3: [Math.min(3, g.length), 3] };
     }
+    // 任务前的小图标（?gztk=c 用）：首胜 = 奖杯，打完 1 盘 = 一张牌，打完 3 盘 = 三张牌
+    const TK_IC = {
+      firstwin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4c0 3.4-2.2 5.6-5 5.6S7 11.4 7 8Z" fill="#c9a96e" stroke="#1d1b18" stroke-width="1.5"/><path d="M7 6H4.5c0 2.6 1.3 4 3.4 4.3M17 6h2.5c0 2.6-1.3 4-3.4 4.3" fill="none" stroke="#1d1b18" stroke-width="1.5"/><path d="M12 13.6V17M8.5 20h7" stroke="#1d1b18" stroke-width="1.6" stroke-linecap="round"/></svg>',
+      play1: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="10" height="15" rx="2" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.5"/><path d="M12 8.5c-1.6 1.6-2.8 2.4-2.8 3.6 0 1 1.1 1.4 2.1.7-.1.8-.4 1.3-.9 1.7h3.2c-.5-.4-.8-.9-.9-1.7 1 .7 2.1.3 2.1-.7 0-1.2-1.2-2-2.8-3.6Z" fill="#1d1b18"/></svg>',
+      play3: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-12 8.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.4"/><rect x="11" y="5" width="9" height="13" rx="1.6" transform="rotate(12 15.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.4"/><rect x="7.5" y="4" width="9" height="13" rx="1.6" fill="#2f4a6d" stroke="#1d1b18" stroke-width="1.4"/></svg>',
+    };
     function signB(s, sm) {
       const t = today(), done = s.last === t;
       const cells = SIGN.map((n, i) => {
@@ -403,7 +409,7 @@
       const tasks = TASKS.map(([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
-        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm">' + name + '<b>' + COIN + '+' + n + '</b>' +
+        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + '<b>' + COIN + '+' + n + '</b>' +
           (need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       }).join('');
@@ -518,7 +524,9 @@
     function open() {
       if (panel) panel.remove();
       panel = document.createElement('section');
-      panel.className = 'gzmp' + (ME_B ? ' is-b' + (TOP_MENU ? ' is-tmenu' : '') : '');
+      // ?gztk=a|b|c（2026-12-08 预览）：任务和签到之间改实线，任务之间 a 浅色细实线 / b 浅底圆角条 / c 小图标打头不画线
+      const TK = /^[abc]$/.test(QS.get('gztk') || '') ? ' tk-' + QS.get('gztk') : '';
+      panel.className = 'gzmp' + (ME_B ? ' is-b' + (TOP_MENU ? ' is-tmenu' : '') + TK : '');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-label', '我的');
       const pf = A.profile();
