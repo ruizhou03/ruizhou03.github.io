@@ -565,3 +565,12 @@
 .gzme-brand .gzwm-suit { animation: none; }
 .gzme-brand-on .gz-round-no { font-size: 13px; color: var(--gz-ink-mute, #6f675b); letter-spacing: 0.02em; }
 @media (orientation: landscape) and (max-height: 540px) { .gzme-brand .gzwm-ch { width: 26px; height: 26px; } }
+
+/* ?gzclaim=a|b|c（2026-12-08 预览）：「我的」里有能领的，胶囊右上挂记号。a 小黄点（同主页「可接着打」）/ b 小红点 / c 红底数字 */
+.gzme-chip { overflow: visible; }
+.gzme-claim { position: absolute; top: -4px; right: -4px; z-index: 1; width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--gz-paper, #f3eee3); font-style: normal; pointer-events: none; }
+.gzme-claim.is-a { background: #f0b43c; animation: gzh-dot 2.4s ease-in-out infinite; }
+.gzme-claim.is-b { background: #d4463a; animation: gzh-dot 2.4s ease-in-out infinite; }
+.gzme-claim.is-c { top: -7px; right: -7px; width: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d4463a; color: #fff;
+  font: 700 12px/18px 'GZ Num', Georgia, serif; text-align: center; box-sizing: border-box; }
+@media (prefers-reduced-motion: reduce) { .gzme-claim { animation: none !important; } }
