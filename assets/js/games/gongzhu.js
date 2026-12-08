@@ -109,6 +109,13 @@
    *   fly-a 直线 / b 弧线 / c 弧线 + 落定转正压一下 / d 丙 + 别家翻面   牌怎么到出牌位（另带手牌滑动合拢）
    *   one-a 现状 / b 出牌键亮起等点 / c 隔一拍自动出                     只剩一张能出时（三版都另带：最后一轮自动出、点空白取消、先选好）
    *   exp-a 「不明牌」放主键上方 / b 两键等宽并排 / c 主键角上小键          明牌阶段的按钮 */
+  /* 出牌键（2026-12-08 用户定乙，默认）：不轮到我时不显示（位置留着），轮到我才出来——先是红描边空心键，选好牌变实心红。
+   * ?gzbtn=0 回旧版（平时灰虚线框）；?gzbtn=c 是没选上的丙（出来就实心红，没选牌点它 = 能出的牌抖一下）。明牌阶段照旧 */
+  const GZBTN = (() => { const v = new URLSearchParams(location.search).get('gzbtn'); return v === '0' ? '' : v === 'c' ? 'c' : 'b'; })();
+  if (GZBTN) document.documentElement.classList.add('gzb-' + GZBTN);
+  /* 领出花色的 A（2026-12-08 用户定乙，默认）：不再盖「照单全收」字，什么都不加。?gzace=1 回旧版小印；?gzace=b 是没选上的金边光圈 */
+  const GZACE = (() => { const v = new URLSearchParams(location.search).get('gzace'); return v === '1' ? '' : v === 'b' ? 'b' : '0'; })();
+  if (GZACE) document.documentElement.classList.add('gza-' + GZACE);
   const GZPLAY = (() => {
     const o = { fly: '', one: '', exp: '' };
     for (const x of (new URLSearchParams(location.search).get('gzplay') || '').split(',')) {
@@ -914,7 +921,7 @@
     const r = match.round;
     const was = GZPLAY.fly && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
     els.hand.innerHTML = '';
-    if (!r) { els.play.disabled = true; return; }
+    if (!r) { els.play.disabled = true; if (GZBTN) els.play.classList.add('is-away'); return; }
     if (watching()) { renderWatchHand(r); return; }
     const hold = ov.deal && DEAL_B ? ov.deal : null;   // 发牌预览 b：整手牌的位置先留好，没到手的先藏着
     const hand = ov.deal && !hold ? r.hands[0].filter((c) => ov.deal.mine.includes(c)) : r.hands[0].slice();
@@ -961,6 +968,7 @@
     if (exposing) els.noExpose.textContent = more ? '好了' : '不明牌';
     if (!exposing) hideExposeTip();
     if (GZPLAY.exp) expBand(exposing, legal.length > 0);
+    if (GZBTN) els.play.classList.toggle('is-away', !(myTurn || exposing));
     if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length; return; }
     if (exposing) {
       // 两个键分开：「不明牌」（明过之后叫「好了」）随时能点；「明牌」要先在手牌里点选（再点一下取消）。
@@ -973,6 +981,7 @@
     els.play.hidden = false;
     els.play.textContent = '出牌';
     els.play.disabled = !(myTurn && selected >= 0 && legal.includes(selected));
+    if (GZBTN === 'c' && myTurn) els.play.disabled = false;   // 预览 c：轮到我就亮，没选牌点了提示一下
     if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length);
   }
 
@@ -1715,6 +1724,12 @@
     }
   }
 
+  // 预览 ?gzbtn=c：没选牌就点了出牌——能出的那几张一起抖一下
+  function nudgeLegal() {
+    snd('nope');
+    els.hand.querySelectorAll('.gz-card:not(.is-illegal)').forEach((el) => { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); });
+  }
+
   function playSelected() {
     if (match.online) { onlinePlaySelected(); return; }
     if (exposingMe()) {
@@ -1734,6 +1749,7 @@
       return;
     }
     const r = match.round;
+    if (GZBTN === 'c' && !busy && r && r.turn === 0 && (selected < 0 || !myLegal(r).includes(selected))) { nudgeLegal(); return; }
     if (busy || !r || r.turn !== 0 || selected < 0) return;
     if (!myLegal(r).includes(selected)) return;
     busy = true;
@@ -4751,6 +4767,7 @@
       return;
     }
     const r = match.round;
+    if (GZBTN === 'c' && !busy && r && r.turn === 0 && (selected < 0 || !R.legalFor(r, 0).includes(selected))) { nudgeLegal(); return; }
     if (busy || !r || r.turn !== 0 || selected < 0 || !R.legalFor(r, 0).includes(selected)) return;
     const card = selected;
     busy = true;

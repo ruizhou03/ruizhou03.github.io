@@ -1387,3 +1387,23 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-social-pop.is-pop-b .gz-sp-lines button::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 .8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8' fill='none' stroke='%231d1b18' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .gz-social-pop.is-pop-b .gz-sp-lines button:hover, .gz-social-pop.is-pop-b .gz-sp-lines button:active { background: #f6efe1; }
 .gz-social-pop.is-pop-b .gz-sp-hide { margin-top: 4px; padding: 8px 4px 0; border-top: 2px solid rgba(29, 27, 24, 0.1); font-size: 12px; }
+
+/* ───── 出牌键（2026-12-08 用户定乙 = 默认 .gzb-b；?gzbtn=0 旧版、c 备选）：不轮到我时不显示，轮到我才出来 ───── */
+.gzb-b #gzPlayBtn, .gzb-c #gzPlayBtn { transition: opacity 0.18s ease, transform 0.22s cubic-bezier(.2, .7, .3, 1.3); }
+.gzb-b #gzPlayBtn.is-away, .gzb-c #gzPlayBtn.is-away { opacity: 0; transform: scale(0.86); pointer-events: none; }
+.gzb-b #gzPlayBtn:disabled { background: transparent; border: 1.5px solid var(--gz-seal); color: var(--gz-seal); }
+
+/* ───── 领出花色的 A（2026-12-08 用户定乙 = 默认 .gza-0：不盖「照单全收」字；?gzace=1 旧版、b 备选金边） ───── */
+.gza-0 .gz-slot.is-ace::after { content: none; }
+.gza-b .gz-slot.is-ace::after {
+  content: ''; position: absolute; inset: -3px; right: -3px; bottom: -3px; padding: 0; background: none; transform: none;
+  border: 2.5px solid var(--gz-gold); border-radius: 8px; box-shadow: 0 0 10px rgba(201, 169, 110, 0.6);
+  animation: gza-ring 0.9s ease-out;
+}
+.gza-b .gz-slot.is-ace::before {
+  content: ''; position: absolute; inset: -3px; z-index: 2; border-radius: 8px; border: 2px solid var(--gz-gold); pointer-events: none;
+  opacity: 0; animation: gza-wave 0.8s ease-out 2;
+}
+@keyframes gza-ring { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
+@keyframes gza-wave { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .gza-b .gz-slot.is-ace::before { animation: none; } }
