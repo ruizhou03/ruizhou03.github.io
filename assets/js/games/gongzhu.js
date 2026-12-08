@@ -5955,6 +5955,7 @@
     }
     el.querySelector('[data-cover="tutorial"]').textContent = GZCOVER || readJSON(TUT_KEY) ? '新手教程' : '第一次玩？先学一局';
     el.querySelector('[data-cover="exit"]').hidden = !FROM_SITE;
+    if (mePv && mePv.paintChip) mePv.paintChip();   // ?gzclaim：回主页时重算「我的」里有没有能领的
     coverStep('main');
     el.hidden = false;
     els.app.classList.add('is-cover');

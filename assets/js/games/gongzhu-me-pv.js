@@ -266,11 +266,26 @@
     chip.className = 'gzme-chip';
     chip.setAttribute('aria-label', '我的');
     cover.appendChild(chip);
+    /* ?gzclaim=a|b|c（2026-12-08 预览）：「我的」里有能领的（今天还没签到 / 今日任务已达成没领），左上胶囊挂个记号。
+     * 主页上的小黄点已经是「有一盘可以接着打」（单机 / 联机），所以：a 也用小黄点（照百变小咪）/ b 小红点 / c 红底数字（几样可领）。
+     * 余额没同步上（以后接服务器钱包）照百变小咪用小云标，形状不同，不和这里撞 */
+    const CLAIM = QS.get('gzclaim') === '0' ? '' : /^[abc]$/.test(QS.get('gzclaim') || '') ? QS.get('gzclaim') : 'c';   // 2026-12-08 用户选丙，设为默认；?gzclaim=0 关，a / b 仍可看
+    function claimable() {
+      let ts;
+      try { ts = taskState(summary()); } catch (_) { return 0; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
+      const s = read(), t = today();
+      let n = s.last === t ? 0 : 1;
+      TASKS.forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
+      return n;
+    }
     function paintChip() {
-      const p = A.profile();
-      chip.innerHTML = '<i class="gzme-av">' + (p.avatar ? A.face(p.avatar) : '我') + '</i>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b>';
+      const p = A.profile(), n = CLAIM ? claimable() : 0;
+      chip.innerHTML = '<i class="gzme-av">' + (p.avatar ? A.face(p.avatar) : '我') + '</i>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b>' +
+        (n ? '<i class="gzme-claim is-' + CLAIM + '" aria-hidden="true">' + (CLAIM === 'c' ? n : '') + '</i>' : '');
+      chip.setAttribute('aria-label', n ? '我的（有 ' + n + ' 样可领取）' : '我的');
     }
     paintChip();
+    if (CLAIM) setTimeout(paintChip, 0);
     chip.addEventListener('click', () => open());
 
     /* ───── 设置（借封面那张升起的单子）───── */
@@ -601,6 +616,7 @@
       const p = panel; panel = null;
       if (io) { io.disconnect(); io = null; }
       hidePop();
+      if (CLAIM) paintChip();   // 签了到 / 领了任务：出来时记号跟着撤
       p.classList.remove('is-on');
       setTimeout(() => p.remove(), 340);
     }
@@ -862,7 +878,7 @@
     // 余额不到 1 万时输的减半（取整到百）——按扣之前的余额算
     const half = (n) => (n < 0 && read().coins < 10000 ? -H(-n / 2) : n);
     const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
-    return { open, refresh, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, econ };
+    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, econ };
   }
 
   root.GongzhuMePv = { install };
