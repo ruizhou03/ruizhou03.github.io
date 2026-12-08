@@ -1777,9 +1777,9 @@
   // 菜单去掉创建 / 加入房间和新手教程、重开一盘挪到线下并按中途离开结算；确认框照百变小咪暂停页、中间一只会动的猪
   const POP_B = new URLSearchParams(location.search).get('gzpop') !== '0';
   if (POP_B) document.documentElement.classList.add('gzx-pop-b');
-  // 弹窗统一（2026-12-08 预览 ?gzdlg=b，默认不变）：所有弹窗照确认框 / 暂停页的样子（奶白底、大圆角、标题居中、药丸键）；
+  // 弹窗统一（2026-12-08 用户同意上线，默认；?gzdlg=0 回旧版）：所有弹窗照确认框 / 暂停页的样子（奶白底、大圆角、标题居中、药丸键）；
   // 小弹窗再收成 300 宽（is-cf）。空位加机器人改成三张机器人头像一点就加，排行榜空着时画一个空领奖台，邀请链接复制好了弹一张小卡（gongzhu-dlg.css）
-  const DLG_B = new URLSearchParams(location.search).get('gzdlg') === 'b';
+  const DLG_B = new URLSearchParams(location.search).get('gzdlg') !== '0';
   if (DLG_B) document.documentElement.classList.add('gzx-dlg-b');
   // 明出来的变压器换底色（2026-12-07 预览）：原来的灰底和选中、不能出的置灰太像。?gzbx=a 薄荷绿 / b 青玉绿 / c 淡紫；d 金箔边 / e 金色斜纹 / f 朱红腰封 ×4 / g 朱红「明」印；h 墨金 / i 紫铜 / j 金币，默认不变
   // 2026-12-07 用户定 e（金色斜纹）为默认上线；?gzbx=0 回原来的灰底，其它字母仍可预览

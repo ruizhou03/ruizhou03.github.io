@@ -1,4 +1,4 @@
-/* 拱猪 · 弹窗统一（2026-12-08 预览 ?gzdlg=b，html 上 .gzx-dlg-b；默认不变）
+/* 拱猪 · 弹窗统一（2026-12-08 用户同意上线，默认；html 上 .gzx-dlg-b；?gzdlg=0 回旧版）
  * 所有弹窗都照确认框 / 暂停页（百变小咪暂停页的比例）：奶白底、无墨边、22 圆角、柔投影、标题居中、底排药丸键平分一行。
  * 小弹窗（座位、排行榜、房间、邀请小卡、复制框）再收成 300 宽（.is-cf，gongzhu.js 里加）。领奖台（is-final-b*）自成一套，不动。 */
 .gzx-dlg-b .gz-dialog:not(.is-final-b1):not(.is-final-b2):not(.is-final-b3) {
