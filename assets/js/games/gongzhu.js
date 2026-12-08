@@ -2700,11 +2700,35 @@
   // 确认框主键的图标（?gzicon=b）：按键上的字挑；没有对应的就打一个勾
   const CONFIRM_IC = {
     '重开': '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
+    '离开': '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>', '请他离开': '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>',
+    '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
+  /* ?gzpop=b：确认框照百变小咪暂停页的比例（300 宽、大圆角），正中一个会动的小猪：
+   *   重开 = 小猪在一圈转着的箭头里原地小跑；离开 = 小猪一路小跑出门；结束 = 小猪在终点旗旁边蹦 */
+  function confirmArt(okLabel) {
+    const pig = (window.GongzhuSocial && GongzhuSocial.PIG_B) || '';
+    if (!pig) return '';
+    const kind = okLabel === '重开' ? 'again' : okLabel === '结束' ? 'end' : 'leave';
+    const INK = '#1d1b18';
+    const prop = kind === 'again'
+      ? '<svg class="gz-cf-ring" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
+        '<path d="M60 12a48 48 0 0 1 46 34"/><path d="M60 108a48 48 0 0 1-46-34"/></g>' +
+        '<path d="M108 34l-1 16-14-7Z" fill="' + INK + '"/><path d="M12 86l1-16 14 7Z" fill="' + INK + '"/></svg>'
+      : kind === 'leave'
+        ? '<svg class="gz-cf-door" viewBox="0 0 60 100" aria-hidden="true"><rect x="6" y="6" width="44" height="90" rx="3" fill="#3a3026"/>' +
+          '<path d="M10 10h36v86H10Z" fill="#f6e3b5"/><path d="M10 10 30 16v86L10 96Z" fill="#b98a5a" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+          '<circle cx="26" cy="58" r="2.4" fill="#f0c95c"/><path d="M0 98h60" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/></svg>'
+        : '<svg class="gz-cf-flag" viewBox="0 0 60 100" aria-hidden="true"><path d="M10 96V8" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
+          '<g class="gz-cf-cloth"><path d="M12 10h40v28H12Z" fill="#fffdf8" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M12 10h10v7H12ZM32 10h10v7H32ZM22 17h10v7H22ZM42 17h10v7H42ZM12 24h10v7H12ZM32 24h10v7H32ZM22 31h10v7H22ZM42 31h10v7H42Z" fill="' + INK + '"/></g>' +
+          '<path d="M0 98h30" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/></svg>';
+    return '<div class="gz-cf-art is-' + kind + '" aria-hidden="true">' + prop + '<div class="gz-cf-pig">' + pig + '</div></div>';
+  }
   function askConfirm(title, text, okLabel, onOk) {
     const box = subBox();
-    box.innerHTML = textSuits('<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') +
+    box.classList.toggle('is-cf', POP_B);
+    box.innerHTML = textSuits((POP_B ? confirmArt(okLabel) : '') + '<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-sub-close>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>' : '') + '取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-yes>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + (CONFIRM_IC[okLabel] || CONFIRM_IC['好']) + '</svg>' : '') + esc(okLabel) + '</button></div>');
     subMask.hidden = false;

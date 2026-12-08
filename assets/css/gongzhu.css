@@ -1382,7 +1382,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
   font-size: 13.5px; font-weight: 700; line-height: 1.35; color: var(--gz-ink); text-align: center;
 }
 /* 词条的小尾巴：底下一块（::before，跟着按钮底色、把那一截墨边盖掉）+ 上面两条墨线（::after），和词条的墨边一笔连上 */
-.gz-social-pop.is-pop-b .gz-sp-lines button::before, .gz-social-pop.is-pop-b .gz-sp-lines button::after { content: ''; position: absolute; left: 6px; top: 100%; width: 14px; height: 10px; pointer-events: none; }
+.gz-social-pop.is-pop-b .gz-sp-lines button::before, .gz-social-pop.is-pop-b .gz-sp-lines button::after { content: ''; position: absolute; left: 14px; top: 100%; width: 14px; height: 10px; pointer-events: none; }
 .gz-social-pop.is-pop-b .gz-sp-lines button::before { background: inherit; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 0V.8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8V0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 0V.8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8V0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .gz-social-pop.is-pop-b .gz-sp-lines button::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 .8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8' fill='none' stroke='%231d1b18' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .gz-social-pop.is-pop-b .gz-sp-lines button:hover, .gz-social-pop.is-pop-b .gz-sp-lines button:active { background: #f6efe1; }
@@ -1407,3 +1407,35 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 @keyframes gza-ring { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
 @keyframes gza-wave { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .gza-b .gz-slot.is-ace::before { animation: none; } }
+/* ?gzpop=b 确认框（重开 / 离开 / 结束……）：照百变小咪暂停页的比例，正中一个会动的小猪（gongzhu.js confirmArt） */
+.gzx-pop-b .gz-sub.is-cf { width: min(300px, 100%); text-align: center; padding: 16px 20px 18px; border: 0; outline: 0; border-radius: 22px; background: #fffdf8; box-shadow: 0 0 0 1px rgba(29, 27, 24, 0.08), 0 20px 46px rgba(29, 27, 24, 0.28); }
+.gzx-pop-b .gz-sub.is-cf h2 { font-size: 20px; margin: 4px 0 4px; letter-spacing: 0.06em; }
+.gzx-pop-b .gz-sub.is-cf p { font-size: 13.5px; color: var(--gz-ink-mute); margin: 0 0 4px; line-height: 1.5; }
+.gzx-pop-b .gz-sub.is-cf .gz-actions { flex-direction: row; gap: 12px; margin-top: 14px; }
+.gzx-pop-b .gz-sub.is-cf .gz-btn { flex: 1; min-width: 0; height: 46px; font-size: 15.5px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.gz-cf-art { position: relative; width: 160px; height: 120px; margin: 0 auto 6px; }
+.gz-cf-art svg { display: block; overflow: visible; }
+.gz-cf-pig { position: absolute; width: 84px; height: 84px; left: 38px; top: 18px; }
+.gz-cf-pig .gzp { width: 100%; height: 100%; }
+.gz-cf-pig .gzp-la rect { animation: gzp-leg 0.22s ease-in-out infinite alternate; }
+.gz-cf-pig .gzp-lb rect { animation: gzp-leg 0.22s ease-in-out infinite alternate-reverse; }
+.gz-cf-pig .gzp-ear { animation: gzp-ear 0.22s ease-in-out infinite alternate; }
+/* 重开：箭头圈慢慢转，猪在圈里原地小跑、一颠一颠 */
+.gz-cf-ring { position: absolute; left: 20px; top: 0; width: 120px; height: 120px; animation: gz-cf-spin 2.6s linear infinite; }
+.is-again .gz-cf-pig { animation: gz-cf-bob 0.22s ease-in-out infinite alternate; }
+@keyframes gz-cf-spin { to { transform: rotate(360deg); } }
+@keyframes gz-cf-bob { from { translate: 0 0; } to { translate: 0 -3px; } }
+/* 离开：门在右边，猪从左边小跑过去、进门变淡，再从头 */
+.gz-cf-door { position: absolute; right: 6px; bottom: 4px; width: 54px; height: 90px; }
+.is-leave .gz-cf-pig { width: 62px; height: 62px; left: 0; top: 46px; animation: gz-cf-walk 2.8s linear infinite, gz-cf-bob 0.22s ease-in-out infinite alternate; }
+@keyframes gz-cf-walk { 0% { transform: translateX(-6px); opacity: 0; } 10% { opacity: 1; } 72% { transform: translateX(78px); opacity: 1; } 86%, 100% { transform: translateX(92px) scale(0.85); opacity: 0; } }
+/* 结束：终点旗飘着，猪笑眯眯地蹦 */
+.gz-cf-flag { position: absolute; left: 6px; bottom: 4px; width: 54px; height: 90px; }
+.gz-cf-cloth { transform-box: fill-box; transform-origin: 0 50%; animation: gz-cf-wave 0.9s ease-in-out infinite alternate; }
+@keyframes gz-cf-wave { from { transform: skewY(-6deg) scaleX(0.94); } to { transform: skewY(5deg) scaleX(1); } }
+.is-end .gz-cf-pig { left: 66px; top: 36px; animation: gz-cf-hop 0.7s cubic-bezier(.3, .7, .4, 1) infinite alternate; }
+.is-end .gz-cf-pig .gzp-eye { display: none; }
+.is-end .gz-cf-pig .gzp-joy { display: inline; }
+.is-end .gz-cf-pig .gzp-la rect, .is-end .gz-cf-pig .gzp-lb rect { animation: none; }
+@keyframes gz-cf-hop { from { translate: 0 0; } to { translate: 0 -14px; } }
+@media (prefers-reduced-motion: reduce) { .gz-cf-art *, .gz-cf-art .gz-cf-pig { animation: none !important; } }

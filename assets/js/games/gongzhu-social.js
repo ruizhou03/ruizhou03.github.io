@@ -781,5 +781,5 @@
     panel.style.transformOrigin = f(tip) + 'px 0';
   }
 
-  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, FLY_ART, cleanText, TEXT_MAX, sticker, popTail };
+  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, FLY_ART, PIG_B, cleanText, TEXT_MAX, sticker, popTail };
 })();
