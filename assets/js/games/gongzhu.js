@@ -2472,7 +2472,7 @@
   /* ?gzrange=b（2026-12-08 用户：刻度只放大不缩回；起步也嫌大）：只看「这一局前后」四家的 |累计|，不看整盘历史——分数回落刻度跟着缩。
    * 大家都在 ±500 以内就固定 ±500；再往外按 1,200（当猪线不贴边）/ 1,500 / 2,000 / 2,500 / 3,000 / 4,000 / 5,000 / 6,000 / 8,000… 挑第一个装得下的
    * （正好顶到也算装得下：+1,500 就是 ±1,500，条顶满）。当猪线只在刻度够得着时画 */
-  const GZRANGE = new URLSearchParams(location.search).get('gzrange') === 'b';
+  const GZRANGE = new URLSearchParams(location.search).get('gzrange') !== '0';   // 2026-12-08 用户说上线：默认开，?gzrange=0 回旧刻度
   const RANGE_STEPS = [500, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 16000];
   function barScale(t, prev, lose) {
     if (GZRANGE) {
