@@ -143,6 +143,10 @@
     }
     return o;
   })();
+  /* 出牌后手牌平滑合拢（2026-12-08 预览，?gzslide=b；默认不变）：打出一张后，剩下的牌从原位滑到新位置（FLIP，借用下面 ?gzplay=fly 那套手牌滑动，
+   * 不带飞牌）。窗口大小 / 手牌大小变了的那次重画不滑，免得一缩放整手牌乱飘 */
+  const GZSLIDE = new URLSearchParams(location.search).get('gzslide') === 'b';
+  let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
   // 教程放慢：机器人出牌、收墩都留足时间看清
@@ -965,7 +969,7 @@
   let noExpT = 0;
   function renderHand() {
     const r = match.round;
-    const was = GZPLAY.fly && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
+    let was = (GZPLAY.fly || GZSLIDE) && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
     els.hand.innerHTML = '';
     if (!r) { els.play.disabled = true; if (GZBTN) els.play.classList.add('is-away'); return; }
     if (watching()) { renderWatchHand(r); return; }
@@ -980,6 +984,7 @@
     const u = (parseFloat(getComputedStyle(els.app).getPropertyValue('--u')) || 56) * handScale();
     els.hand.style.setProperty('--hu', u.toFixed(1) + 'px');
     const W = els.hand.clientWidth;
+    if (GZSLIDE && !GZPLAY.fly) { if (Math.abs(W - slideW) > 0.5 || Math.abs(u - slideU) > 0.05) was = null; slideW = W; slideU = u; }
     const n = hand.length;
     let gaps = 0;
     for (let i = 1; i < n; i++) if (R.suitOf(hand[i]) !== R.suitOf(hand[i - 1])) gaps++;
