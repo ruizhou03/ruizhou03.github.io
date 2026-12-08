@@ -887,7 +887,10 @@
   /* 追加明牌（2026-12-07 用户）：明牌阶段里按了「明牌」、手里还有能明的牌，就先不结束——这几张定了（ov.held，收不回），
    * 还能接着点别的再明；点「好了」或到点才算表完。单机存在 match.exHeld（暂停回来不丢），联机以服务器下发的 expose.held 为准 */
   function exposeLeft(held) { const h = match.round ? match.round.hands[0] : []; return R.EXPOSABLE.filter((c) => h.includes(c) && !held.includes(c)); }
-  function canExposeMore(held) { return held.length > 0 && exposeLeft(held).length > 0 && !match.tutorial && !AUTO && !autopilot; }
+  /* 2026-12-08 用户改主意：明牌只有一次机会——点了「明牌」就撤掉两颗键，不能再追加（免得「好了」让人糊涂）。?gzonce=0 回追加明牌那版。
+   * 服务器照旧认不带 more 的「一次定」，不用改 */
+  const GZONCE = new URLSearchParams(location.search).get('gzonce') !== '0';
+  function canExposeMore(held) { return !GZONCE && held.length > 0 && exposeLeft(held).length > 0 && !match.tutorial && !AUTO && !autopilot; }
   function myLegal(r) {
     const g = match.tutorial && tut && tut.adv ? T.advanced.guide(r) : -1;
     return g >= 0 ? [g] : R.legalFor(r, 0);
@@ -959,6 +962,7 @@
 
   const HAND_SCALE = { s: 0.88, m: 1, l: 1.15 };
   const handScale = () => (GZCOVER && HAND_SCALE[settings.handSize]) || 1;
+  let noExpT = 0;
   function renderHand() {
     const r = match.round;
     const was = GZPLAY.fly && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
@@ -1005,13 +1009,23 @@
     });
     syncHeartsX2();
     if (was) flipHand(was);
-    els.noExpose.hidden = !exposing || !!match.tutorial;   // 进阶教程里这一步要明牌
+    // 出牌键乙：明牌一结束两颗键一起原地淡出——先把「不明牌」藏掉的话，「明牌」会先跳到正中再淡掉，看着闪一下
+    const away = !!GZBTN && !(myTurn || exposing);
+    const noExpWas = !els.noExpose.hidden && !els.noExpose.classList.contains('is-away');
+    if (!exposing && noExpWas && away) {
+      els.noExpose.classList.add('is-away');
+      clearTimeout(noExpT);
+      noExpT = setTimeout(() => { els.noExpose.hidden = true; els.noExpose.classList.remove('is-away'); }, 220);
+    } else if (!(away && els.noExpose.classList.contains('is-away'))) {   // 正在淡出就让它淡完
+      clearTimeout(noExpT);
+      els.noExpose.classList.remove('is-away');
+      els.noExpose.hidden = !exposing || !!match.tutorial;   // 进阶教程里这一步要明牌
+    }
     const more = exposing && ov.held.length > 0;   // 已经明了几张、还能追加：「不明牌」变「好了」
     if (exposing) els.noExpose.textContent = more ? '好了' : '不明牌';
     if (!exposing) hideExposeTip();
     const askAll = exposing && GZTHINK === 'b';   // ?gzthink=b：没牌可明也出两颗键，「明牌」灰着
     // 出牌键乙：不轮到我时淡出。淡出那 0.18 秒里字和样子都别动——否则明牌一结束，「明牌」当场变成「出牌」再淡掉，看着像闪了一下「出牌」
-    const away = !!GZBTN && !(myTurn || exposing);
     if (GZTHINK && !away) els.play.classList.toggle('gz-exp-none', askAll && !legal.length);
     if (GZPLAY.exp) expBand(exposing, legal.length > 0 || askAll);
     if (GZBTN) els.play.classList.toggle('is-away', !(myTurn || exposing));

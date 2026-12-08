@@ -1416,8 +1416,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-social-pop.is-pop-b .gz-sp-hide { margin-top: 4px; padding: 8px 4px 0; border-top: 2px solid rgba(29, 27, 24, 0.1); font-size: 12px; }
 
 /* ───── 出牌键（2026-12-08 用户定乙 = 默认 .gzb-b；?gzbtn=0 旧版、c 备选）：不轮到我时不显示，轮到我才出来 ───── */
-.gzb-b #gzPlayBtn, .gzb-c #gzPlayBtn { transition: opacity 0.18s ease, transform 0.22s cubic-bezier(.2, .7, .3, 1.3); }
-.gzb-b #gzPlayBtn.is-away, .gzb-c #gzPlayBtn.is-away { opacity: 0; transform: scale(0.86); pointer-events: none; }
+.gzb-b #gzPlayBtn, .gzb-c #gzPlayBtn, .gzb-b #gzNoExposeBtn, .gzb-c #gzNoExposeBtn { transition: opacity 0.18s ease, transform 0.22s cubic-bezier(.2, .7, .3, 1.3); }
+.gzb-b #gzPlayBtn.is-away, .gzb-c #gzPlayBtn.is-away, .gzb-b #gzNoExposeBtn.is-away, .gzb-c #gzNoExposeBtn.is-away { opacity: 0; transform: scale(0.86); pointer-events: none; }
 .gzb-b #gzPlayBtn:disabled { background: transparent; border: 1.5px solid var(--gz-seal); color: var(--gz-seal); }
 
 /* ───── 领出花色的 A（2026-12-08 用户定乙 = 默认 .gza-0：不盖「照单全收」字；?gzace=1 旧版、b 备选金边） ───── */
