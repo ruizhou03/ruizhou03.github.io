@@ -148,6 +148,15 @@
     snd('turn');
   }
 
+  // ?gzpop=b：面板已经摆在按钮下面了，量出尾巴该在哪（--tx = 离面板左边多远，对准按钮中间）
+  function popTail(panel, btn) {
+    if (!POP_B) return;
+    // 面板刚显示、弹出动画正缩放着，量 getBoundingClientRect 会偏：用不受动画影响的 offsetLeft / offsetWidth
+    const a = btn.getBoundingClientRect(), w = panel.offsetWidth;
+    const tx = Math.max(22, Math.min(w - 22, a.left + a.width / 2 - panel.offsetLeft));
+    panel.style.setProperty('--tx', tx.toFixed(0) + 'px');
+    panel.style.transformOrigin = tx.toFixed(0) + 'px 0';
+  }
   /* 声音按钮：点开一个小面板，音效 / 背景音乐各一个开关（记在本机） */
   const SOUND_TRACKS = [['sfx', '音效'], ['music', '背景音乐']];
   let soundPanel = null;
@@ -185,6 +194,7 @@
       const r = $('gzSoundBtn').getBoundingClientRect();
       soundPanel.style.top = Math.round(r.bottom + 8) + 'px';
       soundPanel.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - 168, r.left + r.width / 2 - 80))) + 'px';
+      if (POP_B) { soundPanel.style.top = Math.round(r.bottom + 12) + 'px'; popTail(soundPanel, $('gzSoundBtn')); }
     }
     refreshSoundBtn();
   }
@@ -1749,6 +1759,9 @@
   // 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：规则页右上角一个 ×、去掉底下的「知道了」；确认框的键配图标。开局设置那边见 gongzhu-cover.js
   const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
   if (UI_B) document.documentElement.classList.add('gzx-ui-b');
+  // ?gzpop=b（2026-12-08 预览）：菜单 / 声音 / 说一句点开都是对话气泡，尾巴尖指着点开它的按钮；说一句只能挑现成的话（见 gongzhu-social.js）
+  const POP_B = new URLSearchParams(location.search).get('gzpop') === 'b';
+  if (POP_B) document.documentElement.classList.add('gzx-pop-b');
   // 明出来的变压器换底色（2026-12-07 预览）：原来的灰底和选中、不能出的置灰太像。?gzbx=a 薄荷绿 / b 青玉绿 / c 淡紫；d 金箔边 / e 金色斜纹 / f 朱红腰封 ×4 / g 朱红「明」印；h 墨金 / i 紫铜 / j 金币，默认不变
   // 2026-12-07 用户定 e（金色斜纹）为默认上线；?gzbx=0 回原来的灰底，其它字母仍可预览
   const GZBX = new URLSearchParams(location.search).get('gzbx') || 'e';
@@ -3012,12 +3025,12 @@
     }
     if (!menuPanel.hidden) { closeMenu(); return; }
     if (soundPanel) soundPanel.hidden = true;
-    menuPanel.innerHTML = menuItems().map(([k, t]) =>
+    menuPanel.innerHTML = (POP_B ? '<div class="gz-menu-in">' : '') + menuItems().map(([k, t]) =>
       k === 'line' ? '<hr>' : k === 'head' ? '<div class="gz-menu-head">' + esc(t) + '</div>'
         : k === 'grp' ? '<div class="gz-menu-grp" role="presentation">' + esc(t) + '</div>'
         : '<button type="button" role="menuitem" data-menu="' + k + '">' +
           '<svg class="gz-menu-ic" viewBox="0 0 24 24" aria-hidden="true">' + (MENU_ICONS[k] || '') + '</svg>' +
-          '<b>' + esc(t) + '</b></button>').join('');
+          '<b>' + esc(t) + '</b></button>').join('') + (POP_B ? '</div>' : '');   // 气泡版：尾巴伸在框外，滚动挪到里面这层，免得尾巴被裁掉
     if (MENU_PV.menu) pvWrapGroups(menuPanel);
     menuPanel.hidden = false;
     $('gzMenuBtn').setAttribute('aria-expanded', 'true');
@@ -3025,6 +3038,7 @@
     const r = $('gzMenuBtn').getBoundingClientRect();
     menuPanel.style.top = Math.round(r.bottom + 8) + 'px';
     menuPanel.style.right = Math.round(Math.max(8, window.innerWidth - r.right)) + 'px';
+    if (POP_B) { menuPanel.style.top = Math.round(r.bottom + 12) + 'px'; popTail(menuPanel, $('gzMenuBtn')); }
     const first = menuPanel.querySelector('button');
     if (first) first.focus();
   }

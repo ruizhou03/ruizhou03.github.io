@@ -15,6 +15,15 @@
     flower: ['谢谢老板！', '受宠若惊'], coffee: ['好烫好烫！', '提神了，谢了'], water: ['别泼了！', '我湿透了……'],
     rooster: ['醒了醒了！', '吓我一跳'], clap: ['过奖过奖', '低调低调'], pig: ['这猪我不要！', '猪还给你'],
   };
+  /* ?gzpop=b（2026-12-08 预览）：不让自己写字（上线后自己写要过内容审查），换成一大串现成的话；样子照百变小咪（墨边小气泡词条） */
+  const LINES_B = [
+    '大家好呀', '来啦来啦', '今天手气不错', '再来一盘？',
+    '快点出吧，猪都睡着了', '别想啦，出吧', '等我想一下',
+    '这把我不当猪', '猪在谁手里？', '羊归我啦', '谁有变压器？', '红桃别给我',
+    '又是我吃红桃……', '这猪送你了', '我要收全红！', '别让他收全红',
+    '好牌！', '漂亮！', '厉害厉害', '手下留情', '运气来了挡不住', '稳住，能赢',
+    '哎呀，失算了', '好险好险', '哈哈哈', '不好意思啦', '谢谢老板', '我先撤啦，拜拜',
+  ];
   const TEXT_MAX = 30;
   const COOLDOWN_MS = 2500;   // 和服务器一致：同一个人 2.5 秒内只能发一次
   const PREF_KEY = 'gz.social.v1';
@@ -152,6 +161,7 @@
     const REPLIES = kit ? kit.reply : REPLY, PIC = kit ? kit.art : ART;
     const prefs = readPrefs(kit && kit.prefKey);
     const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
+    const POP_B = !kit && new URLSearchParams(location.search).get('gzpop') === 'b';   // 2026-12-08 预览：说一句只能挑现成的话、框指着按钮
     const layer = document.createElement('div');
     layer.className = 'gz-social';
     layer.setAttribute('aria-hidden', 'true');
@@ -249,9 +259,42 @@
       p.querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', () => { closePop(); extra[+b.dataset.extra].on(); }));
     }
 
+    // ?gzpop=b：框摆在按钮下面，尾巴尖对着按钮中间（--tx = 尾巴离框左边多远）
+    function tailTo(p, btn) {
+      placePop(p, btn, 'below');
+      const a = btn.getBoundingClientRect(), x = parseFloat(p.style.left) || 0;
+      const tx = Math.max(22, Math.min(p.offsetWidth - 22, a.left + a.width / 2 - x));
+      p.style.setProperty('--tx', tx + 'px');
+      p.style.transformOrigin = tx + 'px 0';
+      p.classList.add('tail-up');
+    }
+    function openChatB(btn) {
+      const p = document.createElement('div');
+      p.className = 'gz-social-pop gz-sp-chat is-pop-b';
+      p.setAttribute('role', 'dialog');
+      p.setAttribute('aria-label', T('ui.chat', '说一句'));
+      p.innerHTML = '<div class="gz-sp-lines">' + LINES_B.map(() => '<button type="button"></button>').join('') + '</div>' +
+        '<label class="gz-sp-hide"><input type="checkbox"' + (prefs.hide ? ' checked' : '') + '><span>' + T('social.hideAll', '不看别人的互动') + '</span></label>';
+      p.querySelectorAll('.gz-sp-lines button').forEach((b, i) => { b.textContent = LINES_B[i]; });
+      layer.appendChild(p);
+      pop = p; popFor = btn;
+      tailTo(p, btn);
+      p.querySelectorAll('.gz-sp-lines button').forEach((b) => b.addEventListener('click', () => {
+        if (!host.canSend()) { closePop(); return; }
+        if (cooling()) { nudge(b); return; }
+        lastSend = Date.now();
+        closePop();
+        const ev = { kind: 'chat', from: 0, text: b.textContent };
+        play(ev);
+        host.send(ev);
+      }));
+      p.querySelector('.gz-sp-hide input').addEventListener('change', (e) => { prefs.hide = !!e.target.checked; writePrefs(prefs, kit && kit.prefKey); });
+    }
+
     function openChat(btn) {
       if (pop && popFor === btn) { closePop(); return; }
       closePop();
+      if (POP_B) { openChatB(btn); return; }
       const p = document.createElement('div');
       p.className = 'gz-social-pop gz-sp-chat';
       p.setAttribute('role', 'dialog');

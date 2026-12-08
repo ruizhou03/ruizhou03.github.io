@@ -1361,3 +1361,29 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-x:hover, .gz-x:focus-visible { background: rgba(29, 27, 24, 0.07); }
 .gz-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .gz-dialog .gz-btn:has(> .gz-btn-ic) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* ───── ?gzpop=b（2026-12-08 预览）：菜单 / 声音 / 说一句 = 照百变小咪的墨边对话气泡，尾巴尖指着点开它的按钮（--tx 由 popTail / tailTo 量好）─────
+ * 说一句：没有标题、没有输入框，只有一串现成的话，每条是个带小尾巴的墨边小气泡 */
+.gzx-pop-b .gz-menu, .gzx-pop-b .gz-sound-panel, .gz-social-pop.is-pop-b {
+  background: #fffdf8; border: 2.2px solid var(--gz-ink); border-radius: 20px; box-shadow: 0 12px 26px rgba(29, 27, 24, 0.18);
+  animation: gz-sp-pop 0.22s cubic-bezier(.3, 1.5, .55, 1);
+}
+.gzx-pop-b .gz-menu, .gzx-pop-b .gz-sound-panel, .gz-social-pop.is-pop-b { overflow: visible; }
+.gzx-pop-b .gz-menu { max-height: none; padding: 6px; }
+.gzx-pop-b .gz-menu-in { display: flex; flex-direction: column; max-height: calc(100vh - 96px); overflow-y: auto; }
+.gzx-pop-b .gz-menu button { border-radius: 12px; }
+.gzx-pop-b .gz-sound-panel { padding: 8px 6px; }
+.gzx-pop-b .gz-sound-row { border-radius: 10px; }
+.gzx-pop-b .gz-menu::before, .gzx-pop-b .gz-sound-panel::before, .gz-social-pop.is-pop-b::before {
+  content: ''; position: absolute; top: -8.6px; left: calc(var(--tx, 50%) - 8.7px); width: 13px; height: 13px;
+  background: #fffdf8; border: 0 solid var(--gz-ink); border-left-width: 2.2px; border-top-width: 2.2px; border-top-left-radius: 3px; transform: rotate(45deg);
+}
+.gz-social-pop.is-pop-b { width: 300px; max-width: calc(100vw - 16px); padding: 12px 12px 8px; }
+.gz-social-pop.is-pop-b .gz-sp-lines { flex-direction: row; flex-wrap: wrap; gap: 10px 7px; max-height: min(330px, 50vh); padding: 1px 1px 6px; }
+.gz-social-pop.is-pop-b .gz-sp-lines button {
+  position: relative; padding: 5px 11px; border-radius: 14px; background: #fff; border: 1.6px solid var(--gz-ink);
+  font-size: 13.5px; font-weight: 700; line-height: 1.35; color: var(--gz-ink); text-align: center;
+}
+.gz-social-pop.is-pop-b .gz-sp-lines button::after { content: ''; position: absolute; left: 10px; bottom: -5px; width: 7px; height: 7px; background: inherit; border-right: 1.6px solid var(--gz-ink); border-bottom: 1.6px solid var(--gz-ink); transform: rotate(45deg); }
+.gz-social-pop.is-pop-b .gz-sp-lines button:hover, .gz-social-pop.is-pop-b .gz-sp-lines button:active { background: #f6efe1; }
+.gz-social-pop.is-pop-b .gz-sp-hide { margin-top: 4px; padding: 8px 4px 0; border-top: 2px solid rgba(29, 27, 24, 0.1); font-size: 12px; }
