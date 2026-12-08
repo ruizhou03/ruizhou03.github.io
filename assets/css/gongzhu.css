@@ -1374,16 +1374,16 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gzx-pop-b .gz-menu button { border-radius: 12px; }
 .gzx-pop-b .gz-sound-panel { padding: 8px 6px; }
 .gzx-pop-b .gz-sound-row { border-radius: 10px; }
-.gzx-pop-b .gz-menu::before, .gzx-pop-b .gz-sound-panel::before, .gz-social-pop.is-pop-b::before {
-  content: ''; position: absolute; top: -8.6px; left: calc(var(--tx, 50%) - 8.7px); width: 13px; height: 13px;
-  background: #fffdf8; border: 0 solid var(--gz-ink); border-left-width: 2.2px; border-top-width: 2.2px; border-top-left-radius: 3px; transform: rotate(45deg);
-}
+.gz-pop-tail { position: absolute; display: block; overflow: visible; pointer-events: none; }   /* 尾巴：gongzhu-social.js popTail 画 */
 .gz-social-pop.is-pop-b { width: 300px; max-width: calc(100vw - 16px); padding: 12px 12px 8px; }
-.gz-social-pop.is-pop-b .gz-sp-lines { flex-direction: row; flex-wrap: wrap; gap: 10px 7px; max-height: min(330px, 50vh); padding: 1px 1px 6px; }
+.gz-social-pop.is-pop-b .gz-sp-lines { flex-direction: row; flex-wrap: wrap; gap: 10px 7px; max-height: min(330px, 50vh); padding: 1px 1px 10px; }
 .gz-social-pop.is-pop-b .gz-sp-lines button {
-  position: relative; padding: 5px 11px; border-radius: 14px; background: #fff; border: 1.6px solid var(--gz-ink);
+  position: relative; flex: 1 0 auto; padding: 5px 11px; border-radius: 14px; background: #fff; border: 1.6px solid var(--gz-ink);
   font-size: 13.5px; font-weight: 700; line-height: 1.35; color: var(--gz-ink); text-align: center;
 }
-.gz-social-pop.is-pop-b .gz-sp-lines button::after { content: ''; position: absolute; left: 10px; bottom: -5px; width: 7px; height: 7px; background: inherit; border-right: 1.6px solid var(--gz-ink); border-bottom: 1.6px solid var(--gz-ink); transform: rotate(45deg); }
+/* 词条的小尾巴：底下一块（::before，跟着按钮底色、把那一截墨边盖掉）+ 上面两条墨线（::after），和词条的墨边一笔连上 */
+.gz-social-pop.is-pop-b .gz-sp-lines button::before, .gz-social-pop.is-pop-b .gz-sp-lines button::after { content: ''; position: absolute; left: 6px; top: 100%; width: 14px; height: 10px; pointer-events: none; }
+.gz-social-pop.is-pop-b .gz-sp-lines button::before { background: inherit; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 0V.8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8V0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 0V.8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8V0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.gz-social-pop.is-pop-b .gz-sp-lines button::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M0 .8C2.8.8 4.6 3.2 5.6 5.8Q7 8.8 8.4 5.8C9.4 3.2 11.2.8 14 .8' fill='none' stroke='%231d1b18' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .gz-social-pop.is-pop-b .gz-sp-lines button:hover, .gz-social-pop.is-pop-b .gz-sp-lines button:active { background: #f6efe1; }
 .gz-social-pop.is-pop-b .gz-sp-hide { margin-top: 4px; padding: 8px 4px 0; border-top: 2px solid rgba(29, 27, 24, 0.1); font-size: 12px; }

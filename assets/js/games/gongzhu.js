@@ -151,11 +151,9 @@
   // ?gzpop=b：面板已经摆在按钮下面了，量出尾巴该在哪（--tx = 离面板左边多远，对准按钮中间）
   function popTail(panel, btn) {
     if (!POP_B) return;
-    // 面板刚显示、弹出动画正缩放着，量 getBoundingClientRect 会偏：用不受动画影响的 offsetLeft / offsetWidth
-    const a = btn.getBoundingClientRect(), w = panel.offsetWidth;
-    const tx = Math.max(22, Math.min(w - 22, a.left + a.width / 2 - panel.offsetLeft));
-    panel.style.setProperty('--tx', tx.toFixed(0) + 'px');
-    panel.style.transformOrigin = tx.toFixed(0) + 'px 0';
+    // 面板刚显示、弹出动画正缩放着，量 getBoundingClientRect 会偏：用不受动画影响的 offsetLeft
+    const a = btn.getBoundingClientRect();
+    if (window.GongzhuSocial && GongzhuSocial.popTail) GongzhuSocial.popTail(panel, a.left + a.width / 2 - panel.offsetLeft);
   }
   /* 声音按钮：点开一个小面板，音效 / 背景音乐各一个开关（记在本机） */
   const SOUND_TRACKS = [['sfx', '音效'], ['music', '背景音乐']];
@@ -2796,9 +2794,44 @@
   ];
 
   function restartMatch() {
-    askConfirm('放弃这一盘，从 0 分重新开始？', '', '重开', () => {
-      stopClock(); closeDialog(); clearScene(); busy = false; setAutopilot(false); if (social) social.clear(); newMatch(); startRound();
+    const ec = POP_B && match && !match.online && !match.tutorial && !match.demo && match.econ && !match.over && mePv && mePv.econ ? mePv.econ : null;
+    askConfirm(ec ? '重开一盘？' : '放弃这一盘，从 0 分重新开始？', ec ? '这一盘按中途离开结算' : '', '重开', () => {
+      stopClock(); closeDialog(); clearScene(); busy = false; setAutopilot(false); if (social) social.clear();
+      if (ec) quitSettle(ec);
+      newMatch(); startRound();
     });
+  }
+  /* ?gzpop=b：重开一盘 = 按中途离开结算这一盘（2026-12-07 用户认可的离开规则），再照现在的设置开一盘新的：
+   *   打完的局早已入账、入场费不退；正在打的这局由机器人替我打完——输了照扣、赢了不给；
+   *   盘终名次奖按打完这局后的名次、按实际打了几局算——扣的照扣、加的不给 */
+  function quitSettle(ec) {
+    const e = match.econ, tot = match.totals.slice();
+    let played = match.round ? match.roundNo - 1 : match.roundNo;
+    if (match.round && !R.isRoundOver(match.round)) {
+      const r = R.cloneRound(match.round);
+      let guard = 60;
+      while (!R.isRoundOver(r) && guard--) {
+        let c;
+        try { c = chooseLocal(r, r.turn, 'normal'); } catch (_) { c = -1; }
+        const legal = R.legalFor(r, r.turn);
+        R.playCard(r, r.turn, legal.includes(c) ? c : legal[0]);
+      }
+      if (R.isRoundOver(r)) {
+        const sc = R.roundScores(r);
+        sc.forEach((x, i) => { tot[i] += x; });
+        played = match.roundNo;
+        const p = Math.min(0, ec.half(ec.roundPay(e.tier, sc)));
+        if (p) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场第 ' + match.roundNo + ' 局 · 机器人代打');
+      }
+    }
+    if (played > 0) {
+      const losers = R.matchLosers(tot);
+      const rank = losers.includes(0) ? 4 : 1 + tot.filter((x) => x > tot[0]).length;
+      const p = Math.min(0, ec.half(ec.prize(e.tier, played, rank)));
+      if (p) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场中途离开 · 名次');
+    }
+    match.over = true;
+    save();
   }
 
   /* ───── 右上角菜单 ─────
@@ -2870,6 +2903,20 @@
         ...(hostPv ? hostPv.menuItems() : []),
         ...moved,
         ['leave', '离开房间'],
+        ...exit,
+      ];
+    }
+    // ?gzpop=b：牌局里不放创建 / 加入房间（打着牌去开房怪）；重开一盘挪到线下面、和回到主页面放一起；新手教程挪进问号（规则页）
+    if (POP_B) {
+      return [
+        ['history', '每局得分'],
+        ...moved,
+        ...(MENU_PV.me ? [['profile', '名字 / 头像']] : []),
+        ...(statsOk() ? [['stats', '战绩']] : []),
+        ['settings', '设置'],
+        ['line'],
+        ['restart', '重开一盘'],
+        ['cover', '回到主页面'],
         ...exit,
       ];
     }

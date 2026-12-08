@@ -16,13 +16,20 @@
     rooster: ['醒了醒了！', '吓我一跳'], clap: ['过奖过奖', '低调低调'], pig: ['这猪我不要！', '猪还给你'],
   };
   /* ?gzpop=b（2026-12-08 预览）：不让自己写字（上线后自己写要过内容审查），换成一大串现成的话；样子照百变小咪（墨边小气泡词条） */
+  // 一行三句（共 13 个字）或两句（共 15 个字），刚好排满 300 宽的框；改词时照这个字数配对（词条再用 flex-grow 吃掉剩的几像素）
   const LINES_B = [
-    '大家好呀', '来啦来啦', '今天手气不错', '再来一盘？',
-    '快点出吧，猪都睡着了', '别想啦，出吧', '等我想一下',
-    '这把我不当猪', '猪在谁手里？', '羊归我啦', '谁有变压器？', '红桃别给我',
-    '又是我吃红桃……', '这猪送你了', '我要收全红！', '别让他收全红',
-    '好牌！', '漂亮！', '厉害厉害', '手下留情', '运气来了挡不住', '稳住，能赢',
-    '哎呀，失算了', '好险好险', '哈哈哈', '不好意思啦', '谢谢老板', '我先撤啦，拜拜',
+    '大家好呀', '来啦来啦', '再来一盘？',
+    '快点出吧，猪都睡着了', '等我想一下',
+    '别想啦，快出吧', '又是我吃红桃……',
+    '这把说什么也不当猪', '猪在谁手里？',
+    '羊归我啦', '谁有变压器？', '好牌！',
+    '红桃别给我', '这猪送你了', '漂亮！',
+    '我要收全红！', '大家一起拦他收全红',
+    '厉害厉害', '手下留情', '稳住，能赢',
+    '今天手气不错', '好险好险', '哈哈哈',
+    '运气来了挡不住', '哎呀，这把失算了',
+    '不好意思啦', '谢谢老板', '下次再战',
+    '我先撤啦，拜拜', '这局打得真过瘾！',
   ];
   const TEXT_MAX = 30;
   const COOLDOWN_MS = 2500;   // 和服务器一致：同一个人 2.5 秒内只能发一次
@@ -263,10 +270,7 @@
     function tailTo(p, btn) {
       placePop(p, btn, 'below');
       const a = btn.getBoundingClientRect(), x = parseFloat(p.style.left) || 0;
-      const tx = Math.max(22, Math.min(p.offsetWidth - 22, a.left + a.width / 2 - x));
-      p.style.setProperty('--tx', tx + 'px');
-      p.style.transformOrigin = tx + 'px 0';
-      p.classList.add('tail-up');
+      popTail(p, a.left + a.width / 2 - x);
     }
     function openChatB(btn) {
       const p = document.createElement('div');
@@ -733,5 +737,24 @@
     return { openProps, openChat, play, clear, close: closePop, isOpen: () => !!pop };
   }
 
-  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, cleanText, TEXT_MAX, sticker };
+  /* ?gzpop=b：框顶上长出一条尾巴，尖对着按钮中间（tx = 按钮中间离框左边多远，按框的外沿算）。
+   * 用一小段 SVG 画：底边压在框的墨边上、把那一截墨边盖掉，两条腰从墨边中线顺滑地拐上去——尾巴和框是一笔连着的，不像方块转 45° 那样接缝处缺角。
+   * 尾巴根离不开框的直边（圆角那段接不上）；按钮太靠边时尾巴根留在直边上、尖斜着伸过去 */
+  function popTail(panel, tx) {
+    let t = panel.querySelector(':scope > .gz-pop-tail');
+    if (!t) { t = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); t.setAttribute('class', 'gz-pop-tail'); t.setAttribute('aria-hidden', 'true'); panel.appendChild(t); }
+    const cs = getComputedStyle(panel), b = parseFloat(cs.borderTopWidth) || 2, R = parseFloat(cs.borderTopLeftRadius) || 16;
+    const w = panel.offsetWidth, H = 15, HB = 11, y0 = H - b / 2;
+    const tip = Math.max(12, Math.min(w - 12, tx)), bc = Math.max(R + HB, Math.min(w - R - HB, tip));
+    const f = (n) => n.toFixed(1);
+    const sides = 'M' + f(bc - HB - 4) + ' ' + f(y0) + 'C' + f(bc - HB + 2) + ' ' + f(y0) + ' ' + f(tip - 3) + ' 6.5 ' + f(tip - 1) + ' 2.6Q' + f(tip) + ' .8 ' + f(tip + 1) + ' 2.6C' + f(tip + 3) + ' 6.5 ' + f(bc + HB - 2) + ' ' + f(y0) + ' ' + f(bc + HB + 4) + ' ' + f(y0);
+    t.setAttribute('viewBox', '0 0 ' + w + ' ' + H);
+    t.setAttribute('width', w); t.setAttribute('height', H);
+    t.style.left = -b + 'px'; t.style.top = -(H - b) - b + 'px';
+    t.innerHTML = '<path d="' + sides + 'L' + f(bc + HB + 4) + ' ' + H + 'L' + f(bc - HB - 4) + ' ' + H + 'Z" fill="' + cs.backgroundColor + '"/>' +
+      '<path d="' + sides + '" fill="none" stroke="' + cs.borderTopColor + '" stroke-width="' + b + '" stroke-linejoin="round"/>';
+    panel.style.transformOrigin = f(tip) + 'px 0';
+  }
+
+  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, cleanText, TEXT_MAX, sticker, popTail };
 })();
