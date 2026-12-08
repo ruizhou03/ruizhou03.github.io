@@ -4928,7 +4928,7 @@
     }));
   }
   /* 两局之间（2026-12-08 用户定，?gzroom2=0 回旧版）：每局结算页只留两件事——右上角 ×（或点结算页外面）关掉回牌桌、右下「准备下一局」。
-   * 关掉后牌桌中间一条小栏：「结算」重新打开这一页、「准备下一局」（观战的人：有空位时「坐下」）。
+   * 关掉后牌桌正中一张房号名帖，下面两颗键：「结算」重新打开这一页、「准备下一局」（观战的人：有空位时「坐下」）。
    * 回到牌桌就能点别人头像：房主那一排里有「请离」（一局正打着时不给，见 gongzhu-host-pv.js）。 */
   function settleClosable() {
     return !!(ROOM2 && match && match.online && online && !match.over && !match.tutorial && match.last && !match.round);
@@ -4953,7 +4953,8 @@
     const main = online.watching
       ? (online.st.seatOpen ? '<button type="button" class="gz-btn gz-btn-primary" data-nb="sit">坐下</button>' : '<span class="gzr2-wait">' + esc(waitingText()) + '</span>')
       : '<button type="button" class="gz-btn gz-btn-primary" data-nb="ready"' + (online.readySent ? ' disabled' : '') + '>' + esc(online.readySent ? waitingText() : '准备下一局') + '</button>';
-    const html = res + main;
+    // 2026-12-08 用户：正中写「房间」和房号（同房间里那张名帖），两颗键在它下面，不加白底
+    const html = '<div class="gzr2-card"><span>房间</span><b>' + esc(online.code) + '</b></div><div class="gzr2-btns">' + res + main + '</div>';
     if (nextBar.dataset.h !== html) { nextBar.innerHTML = html; nextBar.dataset.h = html; }
     nextBar.hidden = false;
   }

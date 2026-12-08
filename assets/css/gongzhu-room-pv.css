@@ -62,8 +62,17 @@
 .gz-dialog.gzr2-closable { position: relative; }
 .gz-dialog .gzr2-x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 34px; height: 34px; padding: 0; border: 1px solid rgba(29, 27, 24, 0.16); border-radius: 50%; background: #fffaf2; color: #3a3530; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .gz-dialog .gzr2-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.gzr2-next { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 999px; background: rgba(255, 250, 242, 0.96); box-shadow: 0 6px 22px rgba(29, 27, 24, 0.16); white-space: nowrap; }
+.gzr2-next { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 22px; white-space: nowrap; }
 .gzr2-next[hidden] { display: none; }
+.gzr2-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 34px 20px; border-radius: 10px;
+  background: var(--gz-card, #fffdf8);
+  box-shadow: inset 0 0 0 5px var(--gz-card, #fffdf8), inset 0 0 0 6px rgba(201, 169, 110, 0.8), 0 0 0 1px rgba(29, 27, 24, 0.14), 0 8px 22px rgba(20, 18, 15, 0.08);
+}
+.gzr2-card span { color: #a8874c; font-size: 12px; letter-spacing: 0.5em; margin-right: -0.5em; }
+.gzr2-card b { font-family: var(--gz-num-font, inherit); font-size: 46px; font-weight: 400; letter-spacing: 0.2em; margin-right: -0.2em; line-height: 1; }
+.gzr2-btns { display: flex; align-items: center; gap: 10px; }
 .gzr2-next .gz-btn { margin: 0; height: 44px; min-width: 0; padding: 0 18px; display: inline-flex; align-items: center; gap: 6px; }
 .gzr2-next .gz-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gzr2-next .gzr2-wait { padding: 0 14px; font-size: 15px; color: #6b645b; }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzr2-next { gap: 12px; } .gzr2-card { padding: 10px 24px 12px; } .gzr2-card b { font-size: 34px; } }
