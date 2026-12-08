@@ -21,7 +21,7 @@
    * 往下滑：顶栏右边出余额，左边 = 头像 + 名字（?gzmetop=menu 换成「主菜单」）。
    * 深色模式：网站的 h1–h3 在深色下用浅色字（main.css），拱猪一律浅底 → 整页钉成浅色（data-theme=light + color-scheme） */
   const QS = new URLSearchParams(location.search);
-  const ME_B = QS.get('gzme') === 'b', TOP_MENU = QS.get('gzmetop') === 'menu';
+  const ME_B = QS.get('gzme') === 'b', TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」（?gzmetop=me 看头像名字版）
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
@@ -401,9 +401,11 @@
       const ts = taskState(sm);
       const tasks = TASKS.map(([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
-        return '<button type="button" class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"' + (ready ? ' data-task="' + k + '"' : got ? ' tabindex="-1"' : ' data-go') + '>' +
-          '<span class="nm">' + name + '</span><span class="am">' + (got ? CHECK : COIN + '+' + n) + '</span>' +
-          (need > 1 && !got ? '<span class="pg"><i style="width:' + Math.round(have / need * 100) + '%"></i></span>' : '') + '</button>';
+        // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
+        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm">' + name + '<b>' + COIN + '+' + n + '</b>' +
+          (need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
+          (got ? '<em>' + CHECK + '</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') +
+          (need > 1 && !got ? '<span class="pg"><i style="width:' + Math.round(Math.min(have, need) / need * 100) + '%"></i></span>' : '') + '</div>';
       }).join('');
       return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>连签 ' + s.streak + ' 天</small></div><div class="gzme-days">' + cells + '</div>' +
         '<div class="gzmp-act" aria-label="近四周签到">' + act + '</div>' +
@@ -501,9 +503,11 @@
       s.tasks[k] = today(); s.coins += row[2];
       s.led.push({ t: Date.now(), why: row[1], n: row[2] });
       write(s);
-      btn.classList.remove('is-ready'); btn.classList.add('is-got'); btn.removeAttribute('data-task');
-      const am = btn.querySelector('.am'); if (am) am.innerHTML = CHECK;
-      flyCoins(btn, balTarget(), s.coins - row[2], s.coins);
+      const rowEl = btn.closest('.gzmp-tk');
+      rowEl.classList.remove('is-ready'); rowEl.classList.add('is-got');
+      const pg = rowEl.querySelector('.pg'); if (pg) pg.remove();
+      const em = document.createElement('em'); em.innerHTML = CHECK; btn.replaceWith(em);
+      flyCoins(em, balTarget(), s.coins - row[2], s.coins);
       relLed();
     }
 

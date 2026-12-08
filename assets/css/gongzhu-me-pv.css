@@ -432,11 +432,8 @@
 .gzmp-who.is-menu { font-size: 19px; letter-spacing: 0.1em; }
 .gzmp.is-b.is-scr .gzmp-top h2 { opacity: 0; }
 .gzmp.is-b.is-scr .gzmp-who { opacity: 1; transform: none; }
-/* 余额小胶囊挪到右边（兑换前面），不跟左边的头像名字挤 */
-.gzmp.is-b .gzmp-mini { position: static; margin-left: auto; transform: translateY(-4px) scale(0.92); }
-.gzmp.is-b .gzmp-mini.on { transform: none; }
-.gzmp.is-b .gzmp-mini.is-pop { animation: gzme-pop 0.4s ease-out; }
-.gzmp.is-b .gzmp-redeem { margin-left: 8px; }
+/* 余额小胶囊照旧居中（2026-12-08 用户）；左边「主菜单」/ 头像名字让开中间 */
+.gzmp-who { max-width: calc(50% - 108px); }
 
 /* 第一格：名字下一排整枚小勋章；环下面一行四个数（点开详细战绩） */
 .gzmp-tops2 button { width: 30px; height: 30px; padding: 0; border: 0; background: #f8f4ea; box-shadow: 0 0 0 2px #f8f4ea; }
@@ -479,20 +476,23 @@
 .gzmp-act i.ck { background: #1d1b18; }
 .gzmp-act i.now { box-shadow: 0 0 0 1.5px #b4392c; }
 .gzmp.is-b .gzmp-h2 { margin-top: 12px; margin-bottom: 8px; padding-top: 10px; }
-.gzmp-tks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.gzmp-tk { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 4px 10px; border: 1.5px solid #d9cfbd; border-radius: 14px; background: #f3eee3;
-  color: #6a6358; font: inherit; cursor: pointer; overflow: hidden; }
-.gzmp-tk .nm { font-size: 13px; font-weight: 700; white-space: nowrap; }
-.gzmp-tk .am { display: inline-flex; align-items: center; gap: 3px; font: 700 14px/1 'GZ Num', Georgia, serif; }
-.gzmp-tk .am .gzme-coin { width: 16px; height: 16px; }
-.gzmp-tk .am svg:not(.gzme-coin) { width: 16px; height: 16px; fill: none; stroke: #3d6b4f; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzmp-tks { display: grid; gap: 6px; }
+.gzmp-tk { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px 7px 12px; border: 1.5px solid #d9cfbd; border-radius: 12px; background: #f3eee3;
+  color: #6a6358; font-size: 14px; overflow: hidden; }
+.gzmp-tk .nm { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; white-space: nowrap; }
+.gzmp-tk .nm b { display: inline-flex; align-items: center; gap: 3px; font: 700 14px/1 'GZ Num', Georgia, serif; }
+.gzmp-tk .nm b .gzme-coin { width: 16px; height: 16px; }
+.gzmp-tk .nm small { font: 700 12px/1 'GZ Num', Georgia, serif; color: #aaa294; }
+.gzmp-tk button { flex: none; min-width: 4.6em; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #1d1b18; background: #b4392c; color: #fffdf8; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzmp-tk button.go { background: #fffdf8; color: #1d1b18; }
+.gzmp-tk button:active { transform: translateY(2px); box-shadow: none; }
+.gzmp-tk em { flex: none; min-width: 4.6em; display: grid; place-items: center; padding: 4px 0; }
+.gzmp-tk em svg { width: 18px; height: 18px; fill: none; stroke: #3d6b4f; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .gzmp-tk .pg { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #e2dacb; }
 .gzmp-tk .pg i { display: block; height: 100%; background: #1d1b18; }
-.gzmp-tk.is-ready { border-color: #b4392c; background: #fffdf8; color: #1d1b18; box-shadow: 0 0 0 3px rgba(180, 57, 44, 0.14); }
-.gzmp-tk.is-ready .am { color: #b4392c; }
-.gzmp-tk.is-got { background: #fffdf8; border-style: dashed; color: #aaa294; cursor: default; }
-.gzmp-tk:active { transform: translateY(1px); }
-@media (prefers-reduced-motion: no-preference) { .gzmp-tk.is-ready { animation: gzme-tk 1.6s ease-in-out infinite; } @keyframes gzme-tk { 50% { box-shadow: 0 0 0 6px rgba(180, 57, 44, 0.07); } } }
+.gzmp-tk.is-ready { border-color: #b4392c; background: #fffdf8; color: #1d1b18; box-shadow: 0 0 0 3px rgba(180, 57, 44, 0.12); }
+.gzmp-tk.is-ready .nm b { color: #3d6b4f; }
+.gzmp-tk.is-got { background: #fffdf8; border-style: dashed; color: #aaa294; }
 
 /* 流水：标题旁一根余额走势线；点开 全部 / 对局 / 福利，按天分组 */
 .gzmp-ledb summary { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
