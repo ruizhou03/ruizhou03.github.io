@@ -1440,3 +1440,12 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .is-end .gz-cf-pig .gzp-la rect, .is-end .gz-cf-pig .gzp-lb rect { animation: none; }
 @keyframes gz-cf-hop { from { translate: 0 0; } to { translate: 0 -14px; } }
 @media (prefers-reduced-motion: reduce) { .gz-cf-art *, .gz-cf-art .gz-cf-pig { animation: none !important; } }
+
+/* ───── ?gzland=b（2026-12-08 预览）手机横屏重排：左右两家对称、对家居中、我的头像往里收 ─────
+ * 左右两家各自在左右两栏正中（原本就是）；对家那一排原本从中栏左边排起 → 头像钉在正中，名字 / 吃牌往右排；
+ * 我原本贴最左 → 头像和左边那家的头像竖着对齐（左栏正中 ≈ 整行 10%） */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .gz-land-b .gz-seat-top { justify-content: flex-start; padding-left: calc(50% - 16px); }
+  .gz-land-b .gz-seat-top .gz-caps { width: auto; flex: none; justify-content: flex-start; }
+  .gz-land-b .gz-seat-me { padding-left: calc(10% - 16px); }
+}
