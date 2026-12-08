@@ -269,7 +269,7 @@
     /* ?gzclaim=a|b|c（2026-12-08 预览）：「我的」里有能领的（今天还没签到 / 今日任务已达成没领），左上胶囊挂个记号。
      * 主页上的小黄点已经是「有一盘可以接着打」（单机 / 联机），所以：a 也用小黄点（照百变小咪）/ b 小红点 / c 红底数字（几样可领）。
      * 余额没同步上（以后接服务器钱包）照百变小咪用小云标，形状不同，不和这里撞 */
-    const CLAIM = /^[abc]$/.test(QS.get('gzclaim') || '') ? QS.get('gzclaim') : '';
+    const CLAIM = QS.get('gzclaim') === '0' ? '' : /^[abc]$/.test(QS.get('gzclaim') || '') ? QS.get('gzclaim') : 'c';   // 2026-12-08 用户选丙，设为默认；?gzclaim=0 关，a / b 仍可看
     function claimable() {
       let ts;
       try { ts = taskState(summary()); } catch (_) { return 0; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
