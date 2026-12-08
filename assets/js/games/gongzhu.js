@@ -1777,6 +1777,10 @@
   // 菜单去掉创建 / 加入房间和新手教程、重开一盘挪到线下并按中途离开结算；确认框照百变小咪暂停页、中间一只会动的猪
   const POP_B = new URLSearchParams(location.search).get('gzpop') !== '0';
   if (POP_B) document.documentElement.classList.add('gzx-pop-b');
+  // 弹窗统一（2026-12-08 预览 ?gzdlg=b，默认不变）：所有弹窗照确认框 / 暂停页的样子（奶白底、大圆角、标题居中、药丸键）；
+  // 小弹窗再收成 300 宽（is-cf）。空位加机器人改成三张机器人头像一点就加，排行榜空着时画一个空领奖台，邀请链接复制好了弹一张小卡（gongzhu-dlg.css）
+  const DLG_B = new URLSearchParams(location.search).get('gzdlg') === 'b';
+  if (DLG_B) document.documentElement.classList.add('gzx-dlg-b');
   // 明出来的变压器换底色（2026-12-07 预览）：原来的灰底和选中、不能出的置灰太像。?gzbx=a 薄荷绿 / b 青玉绿 / c 淡紫；d 金箔边 / e 金色斜纹 / f 朱红腰封 ×4 / g 朱红「明」印；h 墨金 / i 紫铜 / j 金币，默认不变
   // 2026-12-07 用户定 e（金色斜纹）为默认上线；?gzbx=0 回原来的灰底，其它字母仍可预览
   const GZBX = new URLSearchParams(location.search).get('gzbx') || 'e';
@@ -2657,6 +2661,7 @@
         : '<p class="gz-note">这一盘还没打完一局。</p>') +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
+        if (DLG_B && !list.length) d.classList.add('is-cf');
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelectorAll('.gz-hist-row.can-open').forEach((tr) => tr.addEventListener('click', () => showRoundCard(list[+tr.dataset.i])));
       });
@@ -2692,6 +2697,7 @@
       els.app.appendChild(subMask);
     }
     closeSub();
+    subMask.firstChild.classList.remove('is-cf', 'is-note');
     // 底下没开弹窗（从菜单直接点的）：问的这会儿钟先停，关掉再走
     if (els.mask.hidden) { pauseClock(); subOnClose = () => { if (els.mask.hidden) resumeClock(); }; }
     return subMask.firstChild;
@@ -2736,9 +2742,41 @@
     box.querySelector('[data-yes]').addEventListener('click', () => { closeSub(); onOk(); });
     box.querySelector('[data-yes]').focus({ preventScroll: true });
   }
+  /* ?gzdlg=b 小弹窗的画（和 confirmArt 同一个框、同一只猪）：
+   *   invite = 信封带着链接飞出去、猪在旁边蹦；rank0 = 空领奖台，猪站在第一名的台子上东张西望 */
+  function dlgArt(kind) {
+    const pig = (window.GongzhuSocial && GongzhuSocial.PIG_B) || '';
+    const INK = '#1d1b18';
+    if (kind === 'invite') {
+      return '<div class="gz-cf-art is-invite" aria-hidden="true">' +
+        '<svg class="gz-dl-env" viewBox="0 0 76 56"><rect x="3" y="5" width="70" height="46" rx="5" fill="#fffdf8" stroke="' + INK + '" stroke-width="2.6"/>' +
+        '<path d="M5 9 38 32 71 9" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<circle cx="38" cy="32" r="7" fill="#b4392c"/><path d="M35 31.2c.6-1.6 2.6-1.2 3 .1.4-1.3 2.4-1.7 3-.1.5 1.6-1.6 3-3 4-1.4-1-3.5-2.4-3-4Z" fill="#fffdf8"/></svg>' +
+        '<svg class="gz-dl-whoosh" viewBox="0 0 40 30"><g stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"><path d="M2 8h16"/><path d="M8 16h20"/><path d="M4 24h12"/></g></svg>' +
+        (pig ? '<div class="gz-cf-pig">' + pig + '</div>' : '') + '</div>';
+    }
+    // rank0：三个台子（2 · 1 · 3），都空着；猪站在中间最高的那个上，头上一个问号
+    const step = (x, y, h, n) => '<rect x="' + x + '" y="' + y + '" width="40" height="' + h + '" rx="3" fill="#fffdf8" stroke="' + INK + '" stroke-width="2.4"/>' +
+      '<text x="' + (x + 20) + '" y="' + (y + 21) + '" text-anchor="middle" font-size="16" font-weight="700" fill="' + (n === 1 ? '#c9a96e' : INK) + '" font-family="GZ Num, Georgia, serif">' + n + '</text>';
+    return '<div class="gz-cf-art is-rank0" aria-hidden="true"><svg class="gz-dl-pod" viewBox="0 0 132 64">' +
+      step(4, 26, 36, 2) + step(46, 10, 52, 1) + step(88, 34, 28, 3) + '<path d="M0 62.5h132" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/></svg>' +
+      '<svg class="gz-dl-q" viewBox="0 0 20 28"><path d="M5 8a5 5 0 1 1 7 4.6c-1.4.6-2 1.6-2 3.2v1.4" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/><circle cx="10" cy="23.5" r="2" fill="' + INK + '"/></svg>' +
+      (pig ? '<div class="gz-cf-pig">' + pig + '</div>' : '') + '</div>';
+  }
+  // ?gzdlg=b 邀请链接复制好了：一张小卡（画 + 一句话），点哪儿都收，自己 1.8 秒后也收
+  function showCopied(title) {
+    const box = subBox();
+    box.classList.add('is-cf', 'is-note');
+    box.innerHTML = dlgArt('invite') + '<h2>' + esc(title) + '</h2>';
+    subMask.hidden = false;
+    const n = box.dataset.n = String((+box.dataset.n || 0) + 1);
+    const t = setTimeout(() => { if (box.dataset.n === n && box.classList.contains('is-note')) closeSub(); }, 1800);
+    box.addEventListener('click', () => { clearTimeout(t); closeSub(); }, { once: true });
+  }
   // 复制不了（剪贴板接口和 execCommand 都不让）：把内容摆在小窗里，长按自己选中复制
   function showCopyBox(title, text) {
     const box = subBox();
+    if (DLG_B) box.classList.add('is-cf');
     box.innerHTML = '<h2>' + esc(title) + '</h2><textarea class="gz-copy-text" readonly rows="3"></textarea>' +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-sub-close>好</button></div>';
     const ta = box.querySelector('textarea');
@@ -4276,6 +4314,7 @@
         online: () => online, match: () => match, isHost, playerAt, srv, loc,
         act: (action, body) => onlineAct(action, body),
         lobbyOp, hostStart, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
+        dlgB: DLG_B, dlgArt,
         names: () => NAMES,
         redraw: () => { if (!online || !online.st) return; if (online.st.phase === 'lobby') renderLobby(); else renderOnlineBadges(); },
       });
@@ -5156,12 +5195,14 @@
         '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
         '<button type="button" class="gz-btn gz-btn-primary" data-act="sit" data-autofocus>' + (p ? '换下机器人，我来坐' : '我坐这里') + '</button></div>',
         (d) => {
+          if (DLG_B) d.classList.add('is-cf');
           d.querySelector('[data-close]').addEventListener('click', closeDialog);
           d.querySelector('[data-act="sit"]').addEventListener('click', () => { closeDialog(); watchSit(s); });
         });
       return;
     }
     if (l === 0) { showProfile(); return; }
+    if (DLG_B) { seatMenuB(s, p); return; }
     const host = isHost();
     let body = '';
     const acts = [];
@@ -5199,9 +5240,65 @@
       });
   }
 
+  /* ?gzdlg=b 点座位（大厅里，不是我自己）：照确认框的样子，少写字
+   *   空位（房主）：三张机器人头像（入门 / 普通 / 高手各一个脸），点哪张就请哪位坐下；底下「取消 · 我坐这里」
+   *   空位（别人）：「坐到这里？」取消 · 坐这里
+   *   机器人：大头像 + 名字；房主多一排三张档位小卡（点了当场换）；底下「移除 · 换座」或「取消 · 和它换座」
+   *   真人（房主）：大头像 + 名字；「取消 · 请他离开」
+   * 点框外 = 关上（藏着的 data-close） */
+  const SEAT_IC = {
+    sit: '<path d="M7 4.5v9h10"/><path d="M7 13.5 5.5 20M17 13.5l1.5 6.5M7 17h10"/>',
+    swap: '<path d="M4.5 8.5h14l-3.5-3.5M19.5 15.5h-14l3.5 3.5"/>',
+    remove: '<path d="M5 7h14M10 4.5h4M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7"/>',
+    x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  };
+  const seatBtn = (attr, ic, label, primary) => '<button type="button" class="gz-btn' + (primary ? ' gz-btn-primary' : '') + '" ' + attr + '>' +
+    '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + SEAT_IC[ic] + '</svg>' + esc(label) + '</button>';
+  function seatMenuB(s, p) {
+    const host = isHost();
+    const A = window.GongzhuAvatars;
+    const tierFace = (k) => (A && A.BOT_TIERS && A.BOT_TIERS[k] ? A.BOT_TIERS[k].faces[0].svg : '');
+    const tiles = (attr, cur) => '<div class="gz-dl-bots" role="group">' + TIER_ORDER.map((k) =>
+      '<button type="button" class="gz-dl-bot" ' + attr + '="' + k + '" aria-pressed="' + (cur === k) + '"><span class="gz-avatar is-bot"><span class="gz-av-face">' + tierFace(k) + '</span></span>' +
+      '<b>' + TIER_LABELS[k] + '</b></button>').join('') + '</div>';
+    const who = (q) => '<div class="gz-dl-who"><span class="gz-avatar' + (q.isAi ? ' is-bot' : '') + '"><span class="gz-av-face">' + faceHtml(avatarOf(q)) + '</span></span></div>';
+    const cancel = seatBtn('data-close', 'x', '取消');
+    let html = '';
+    if (!p) {
+      html = host
+        ? '<h2>请个机器人</h2>' + tiles('data-ai', '') + '<div class="gz-actions">' + cancel + seatBtn('data-seat-act="sit"', 'sit', '我坐这里') + '</div>'
+        : '<h2>坐到这里？</h2><div class="gz-actions">' + cancel + seatBtn('data-seat-act="sit" data-autofocus', 'sit', '坐这里', true) + '</div>';
+    } else if (p.isAi) {
+      html = who(p) + '<h2>' + esc(p.nick) + '</h2>' + (host ? tiles('data-set-ai', p.aiLevel) : '') +
+        '<div class="gz-actions">' + (host ? seatBtn('data-seat-act="remove"', 'remove', '移除') + seatBtn('data-seat-act="sit"', 'swap', '换座')
+          : cancel + seatBtn('data-seat-act="sit" data-autofocus', 'swap', '和它换座', true)) + '</div>' +
+        (host ? '<button type="button" data-close hidden></button>' : '');
+    } else if (host) {
+      html = who(p) + '<h2>' + esc(p.nick) + '</h2><div class="gz-actions">' + cancel + seatBtn('data-seat-act="kick"', 'remove', '请离开', true) + '</div>';
+    } else return;
+    openDialog(html, (d) => {
+      d.classList.add('is-cf', 'is-seat');
+      d.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeDialog));
+      d.querySelectorAll('[data-ai]').forEach((b) => b.addEventListener('click', () => { closeDialog(); lobbyOp('add_ai', { seat: s, level: b.dataset.ai }); }));
+      d.querySelectorAll('[data-set-ai]').forEach((b) => b.addEventListener('click', () => {
+        d.querySelectorAll('[data-set-ai]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        lobbyOp('set_ai', { seat: s, level: b.dataset.setAi });
+      }));
+      d.querySelectorAll('[data-seat-act]').forEach((b) => b.addEventListener('click', () => {
+        const a = b.dataset.seatAct;
+        closeDialog();
+        if (a === 'kick') lobbyOp('kick', { pid: p.id });
+        if (a === 'sit') lobbyOp('sit', { seat: s });
+        if (a === 'remove') lobbyOp('remove_ai', { seat: s });
+      }));
+    });
+  }
+
   // 剪贴板接口用不了（部分微信内置浏览器）：退回老办法 execCommand；再不行才弹框让人手动复制
   async function copyText(text, done) {
-    try { await navigator.clipboard.writeText(text); toast(done); return; } catch (_) { /* 往下试 */ }
+    // ?gzdlg=b：邀请链接复制好了不再是底下一行小字，弹一张只写「邀请链接已复制」的小卡
+    const ok0 = DLG_B && /^邀请链接已复制/.test(done) ? () => showCopied('邀请链接已复制') : () => toast(done);
+    try { await navigator.clipboard.writeText(text); ok0(); return; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');
@@ -5215,7 +5312,7 @@
     ta.blur();
     clearSelection(true);
     ta.remove();
-    if (ok) toast(done); else showCopyBox('复制下面这段发给朋友', text);
+    if (ok) ok0(); else showCopyBox('复制下面这段发给朋友', text);
   }
 
   /* 房间设置：邀请、离开房间（规则在右上角菜单「自定义规则 / 房间规则」） */
@@ -5226,6 +5323,7 @@
       '<div class="gz-actions"><button type="button" class="gz-btn" data-act="leave">离开房间</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
+        if (DLG_B) d.classList.add('is-cf');
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelector('[data-act="copy-link"]').addEventListener('click', () => copyText(NET.inviteUrl(st.code), '邀请链接已复制'));
         d.querySelector('[data-act="leave"]').addEventListener('click', () => {

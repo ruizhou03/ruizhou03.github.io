@@ -1,0 +1,58 @@
+/* 拱猪 · 弹窗统一（2026-12-08 预览 ?gzdlg=b，html 上 .gzx-dlg-b；默认不变）
+ * 所有弹窗都照确认框 / 暂停页（百变小咪暂停页的比例）：奶白底、无墨边、22 圆角、柔投影、标题居中、底排药丸键平分一行。
+ * 小弹窗（座位、排行榜、房间、邀请小卡、复制框）再收成 300 宽（.is-cf，gongzhu.js 里加）。领奖台（is-final-b*）自成一套，不动。 */
+.gzx-dlg-b .gz-dialog:not(.is-final-b1):not(.is-final-b2):not(.is-final-b3) {
+  border: 0; outline: 0; border-radius: 22px; background: #fffdf8; padding: 18px 20px 18px;
+  box-shadow: 0 0 0 1px rgba(29, 27, 24, 0.08), 0 20px 46px rgba(29, 27, 24, 0.28);
+}
+.gzx-dlg-b .gz-dialog > h2 { text-align: center; font-size: 20px; margin: 4px 0 12px; }
+.gzx-dlg-b .gz-dialog > h2.gz-h-x { padding-left: 40px; }
+.gzx-dlg-b .gz-dialog .gz-dialog-foot, .gzx-dlg-b .gz-sub .gz-actions { justify-content: center; gap: 12px; }
+.gzx-dlg-b .gz-dialog .gz-dialog-foot .gz-btn, .gzx-dlg-b .gz-sub .gz-actions .gz-btn {
+  flex: 1 1 0; min-width: 0; max-width: 200px; height: 46px; font-size: 15.5px; padding: 0 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+}
+.gzx-dlg-b .gz-dialog .gz-btn-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.gzx-dlg-b .gz-dialog .gz-seg { border-radius: 999px; overflow: hidden; }
+
+/* 小弹窗：300 宽、内容居中 */
+.gzx-dlg-b .gz-dialog.is-cf { width: min(300px, 100%); text-align: center; }
+.gzx-dlg-b .gz-dialog.is-cf .gz-note { text-align: center; }
+.gzx-dlg-b .gz-dialog.is-cf .gz-field-label { text-align: left; }
+
+/* 座位：机器人三张头像卡（点了就请这位坐下 / 换成这一档） */
+.gz-dl-bots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 2px 0 4px; }
+.gz-dl-bot { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border: 1.5px solid rgba(29, 27, 24, 0.14); border-radius: 18px;
+  background: #fff; color: var(--gz-ink); font: inherit; cursor: pointer; transition: transform 0.12s ease, border-color 0.15s, background 0.15s; -webkit-tap-highlight-color: transparent; }
+.gz-dl-bot:active { transform: scale(0.95); }
+.gz-dl-bot .gz-avatar { width: 52px; height: 52px; }
+.gz-dl-bot b { font-size: 14.5px; letter-spacing: 0.06em; }
+.gz-dl-bot[aria-pressed="true"] { border-color: var(--gz-seal); background: rgba(180, 57, 44, 0.07); }
+.gz-dl-bot[aria-pressed="true"] b { color: var(--gz-seal); }
+.gz-dl-who { display: flex; justify-content: center; margin: 6px 0 2px; }
+.gz-dl-who .gz-avatar { width: 76px; height: 76px; border-width: 2px; }
+.gzx-dlg-b .gz-dialog.is-seat > h2 { margin-bottom: 14px; }
+
+/* 排行榜：空着时的领奖台；有数据时照旧一行一个人，只是框跟着变小 */
+.gzx-dlg-b .gz-dialog.is-lb0 > h2 { margin-bottom: 4px; }
+.gzx-dlg-b .gz-dialog.is-lb0 .gz-note { margin: 0; font-size: 14px; color: var(--gz-ink-mute); }
+.gz-cf-art.is-rank0 { height: 120px; margin: 4px auto 8px; }
+.gz-dl-pod { position: absolute; left: 14px; bottom: 0; width: 132px; height: 64px; overflow: visible; }
+.is-rank0 .gz-cf-pig { width: 62px; height: 62px; left: 49px; top: 17px; animation: gz-dl-look 2.4s ease-in-out infinite; }
+.gz-dl-q { position: absolute; left: 110px; top: 10px; width: 15px; height: 21px; animation: gz-dl-q 2.4s ease-in-out infinite; }
+@keyframes gz-dl-look { 0%, 40% { transform: scaleX(1); } 50%, 90% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+@keyframes gz-dl-q { 0%, 100% { opacity: 0.25; translate: 0 2px; } 30%, 70% { opacity: 1; translate: 0 -2px; } }
+
+/* 邀请链接已复制：信封往右上飞出去，猪在左边开心地蹦；点哪儿都收 */
+.gz-sub.is-note { cursor: pointer; padding-bottom: 14px; }
+.gzx-dlg-b .gz-sub.is-note > h2, .gz-sub.is-note > h2 { margin: 2px 0 4px; }
+.gz-dl-env { position: absolute; right: 4px; top: 26px; width: 70px; height: 52px; overflow: visible; animation: gz-dl-fly 1.5s cubic-bezier(.3, .6, .4, 1) infinite; }
+.gz-dl-whoosh { position: absolute; right: 74px; top: 42px; width: 30px; height: 22px; animation: gz-dl-wh 1.5s ease-out infinite; }
+.is-invite .gz-cf-pig { width: 66px; height: 66px; left: 0; top: 44px; animation: gz-cf-hop 0.6s cubic-bezier(.3, .7, .4, 1) infinite alternate; }
+.is-invite .gz-cf-pig .gzp-eye { display: none; }
+.is-invite .gz-cf-pig .gzp-joy { display: inline; }
+@keyframes gz-dl-fly { 0% { transform: translate(-14px, 10px) rotate(-8deg) scale(0.9); opacity: 0; } 18% { opacity: 1; } 60% { transform: translate(0, 0) rotate(-4deg) scale(1); } 100% { transform: translate(6px, -6px) rotate(-2deg) scale(1); } }
+@keyframes gz-dl-wh { 0%, 15% { opacity: 0; transform: translateX(10px); } 45% { opacity: 0.9; transform: translateX(0); } 100% { opacity: 0; transform: translateX(-10px); } }
+@media (prefers-reduced-motion: reduce) { .gz-cf-art.is-rank0 *, .gz-cf-art.is-invite * { animation: none !important; } }
+/* 输入框跟着圆一点 */
+.gzx-dlg-b .gz-dialog .gz-input { border-radius: 12px; }

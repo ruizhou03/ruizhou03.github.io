@@ -236,7 +236,8 @@
       if (!s) return;
       const rec = s.record;
       const has = !!(rec && rec.n);
-      let html = '<p class="gz-note">这个房间还没打完一盘。</p>';
+      // ?gzdlg=b：空着的时候画一个空领奖台（猪站在第一名台子上张望），一句「还没打完一盘」
+      let html = A.dlgB ? A.dlgArt('rank0') + '<p class="gz-note">还没打完一盘</p>' : '<p class="gz-note">这个房间还没打完一盘。</p>';
       if (has) {
         const o = A.online();
         const meId = o && s.players.find((p) => p.seat === o.mySeat) && s.players.find((p) => p.seat === o.mySeat).id;
@@ -255,7 +256,7 @@
       }
       A.openDialog('<h2>排行榜</h2>' + html +
         '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
-        (d) => { d.classList.add('gzh-lb-dlg'); d.querySelector('[data-close]').addEventListener('click', A.closeDialog); });
+        (d) => { d.classList.add('gzh-lb-dlg'); if (A.dlgB) d.classList.add('is-cf', has ? 'is-lb' : 'is-lb0'); d.querySelector('[data-close]').addEventListener('click', A.closeDialog); });
     }
     /* 战绩三（2026-11-23 用户定、上线）：本房间战绩不放大厅正中，大厅右上角一枚「排行榜」标签，点开是排行榜弹窗 */
     let rank = null;
