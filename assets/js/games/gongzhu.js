@@ -29,6 +29,12 @@
   /* ?gzland=b（2026-12-08 预览）：手机横屏重排——对家头像落在正中、我的头像和左边那家对齐（不再贴最左），见 gongzhu.css 末尾 */
   if (new URLSearchParams(location.search).get('gzland') !== '0') document.documentElement.classList.add('gz-land-b');   // 2026-12-08 用户同意上线；?gzland=0 回旧版
   const SEC_CHOICES = GZPOL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
+  /* ?gzthink=a|b（2026-12-08 预览，用户：明牌等待别用桌子中间那行字）：明牌阶段还没表态的别家，头像外圈转一道弧、头上冒「…」气泡，表完就停；
+   * 桌子中间「等其他玩家决定明牌 · N」不再出。机器人 / 秒回的人也假装想 1–3 秒，免得一眼看出谁手里没特殊牌。
+   * a 手里没牌可明：照旧不问我（过一两秒替我回「不明牌」）；b 照样出「明牌 / 不明牌」，「明牌」灰着点不了，只能点「不明牌」 */
+  // 2026-12-08 用户选 b，已设默认；?gzthink=0 回旧版（桌子中间一行字），?gzthink=a 是没选上的甲
+  const GZTHINK = (() => { const v = new URLSearchParams(location.search).get('gzthink'); return v === '0' ? '' : v === 'a' ? 'a' : 'b'; })();
+  if (GZTHINK) document.documentElement.classList.add('gz-think-on');
   const HURRY_MS = 5000;   // 最后 5 秒头像开始跳
   const SUIT_NAMES = ['黑桃', '红桃', '方块', '梅花'];
 
@@ -809,12 +815,15 @@
 
   // 头像外圈的倒计时环：轮到谁谁亮，环随时间收走
   const CLOCK_SVG = '<svg class="gz-clock" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23" pathLength="100"/></svg>';
+  // ?gzthink：明牌阶段还在想的人——外圈转的弧 + 头上「…」气泡（见 gongzhu.css「明牌：谁还在想」）
+  const THINK_HTML = '<span class="gz-think" aria-hidden="true"><svg class="gz-think-ring" viewBox="0 0 50 50"><circle cx="25" cy="25" r="23" pathLength="100"/></svg>' +
+    '<span class="gz-think-bub"><i></i><i></i><i></i></span></span>';
 
   const HOLD_HTML = '<div class="gz-hold"><span class="gz-backs" aria-hidden="true"></span><span class="gz-shown"></span></div>';
   function buildSeats() {
     els.seats.forEach((el, s) => {
       el.innerHTML =
-        '<div class="gz-who"><span class="gz-avatar"><span class="gz-av-face" data-v="' + esc(AVATARS[s]) + '">' + faceHtml(AVATARS[s]) + '</span>' + CLOCK_SVG +
+        '<div class="gz-who"><span class="gz-avatar"><span class="gz-av-face" data-v="' + esc(AVATARS[s]) + '">' + faceHtml(AVATARS[s]) + '</span>' + CLOCK_SVG + (GZTHINK && s > 0 ? THINK_HTML : '') +
         (OPEN_TABLE && s > 0 ? '<span class="gz-count gz-num" aria-hidden="true"></span>' + HOLD_HTML : '') + '</span>' +
         '<span class="gz-name-line"><span class="gz-name">' + esc(NAMES[s]) + '</span><span class="gz-total gz-num"></span>' +
         (s > 0 && !online && soloBots() ? '<span class="gz-tag is-dir">' + SOLO_DIRS[s] + '</span>' : '') +
@@ -997,15 +1006,17 @@
     const more = exposing && ov.held.length > 0;   // 已经明了几张、还能追加：「不明牌」变「好了」
     if (exposing) els.noExpose.textContent = more ? '好了' : '不明牌';
     if (!exposing) hideExposeTip();
-    if (GZPLAY.exp) expBand(exposing, legal.length > 0);
+    const askAll = exposing && GZTHINK === 'b';   // ?gzthink=b：没牌可明也出两颗键，「明牌」灰着
+    if (GZTHINK) els.play.classList.toggle('gz-exp-none', askAll && !legal.length);
+    if (GZPLAY.exp) expBand(exposing, legal.length > 0 || askAll);
     if (GZBTN) els.play.classList.toggle('is-away', !(myTurn || exposing));
-    if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length; return; }
+    if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length && !askAll; return; }
     if (exposing) {
       // 两个键分开：「不明牌」（明过之后叫「好了」）随时能点；「明牌」要先在手牌里点选（再点一下取消）。
       // 2026-12-07 用户：这个键始终只写「明牌」，不带张数、不写「再明」
       els.play.textContent = '明牌';
       els.play.disabled = !exposePick.length;
-      els.play.hidden = !legal.length;   // 手里没有能明的牌（联机也要表个态）：只留「不明牌」
+      els.play.hidden = !legal.length && !askAll;   // 手里没有能明的牌（联机也要表个态）：只留「不明牌」（?gzthink=b 留着灰的「明牌」）
       return;
     }
     els.play.hidden = false;
@@ -1054,8 +1065,9 @@
     if (HL && soloBots() && !AUTO) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
     // 亮牌：手里有可亮牌的人同时决定，最后一起亮出（不再一家一家轮着问——谁头上转倒计时就等于告诉大家他有特殊牌）
     match.exHeld = null;
+    if (GZTHINK) { think.t.forEach(clearTimeout); think.ends = [0, 0, 0, 0]; setThinking([]); }
     match.exposing = match.rules.expose
-      ? [0, 1, 2, 3].filter((s) => R.EXPOSABLE.some((c) => hands[s].includes(c)))
+      ? [0, 1, 2, 3].filter((s) => R.EXPOSABLE.some((c) => hands[s].includes(c)) || (s === 0 && GZTHINK === 'b' && !match.tutorial))   // ?gzthink=b：没牌可明也问我
       : [];
     selected = -1;
     exposePick = [];
@@ -1330,7 +1342,9 @@
     const meIn = match.exposing.includes(0);
     ov.held = meIn ? (match.exHeld || []).slice() : [];   // 暂停回来：已经明了的那几张还在
     renderSeats();
-    if (meIn && !AUTO && !autopilot) { busy = false; renderHand(); startClock(0, onMyExposeTimeout, EXPOSE_MS); dingMyTurn(); maybeExposeTip(); return; }
+    if (meIn) soloThink();
+    // ?gzthink：上面 renderSeats 时还 busy，我头像的红环没亮——下面轮到我时补一次 renderSeat(0)
+    if (meIn && !AUTO && !autopilot) { busy = false; renderHand(); if (GZTHINK) renderSeat(0); startClock(0, onMyExposeTimeout, EXPOSE_MS); dingMyTurn(); maybeExposeTip(); return; }
     busy = true;
     renderHand();
     if (meIn) {
@@ -1354,8 +1368,9 @@
   function finishExpose(mine) {
     const w = exposeWait;
     if (!w) return;
-    w.bots.then(guard((list) => {
+    Promise.all([w.bots, thinkWait()]).then(guard(([list]) => {
       if (exposeWait !== w) return;
+      setThinking([]);
       const r = match.round;
       const all = list.concat([[0, mine]]);
       for (let d = 0; d < 4; d++) {
@@ -1373,6 +1388,26 @@
       save();
       schedule(step, r.exposed.length ? 700 : 120);
     }));
+  }
+
+  /* ?gzthink：头像上「还在想」——seats 是本地座位（不含我）。单机三家机器人一律假装想 0.9–3.2 秒（不管手里有没有能明的），
+   * 我先表完态就等它们想完再一起亮（最多等这么久）；没开 ?gzthink 什么都不做 */
+  const think = { ends: [0, 0, 0, 0], t: [] };
+  function setThinking(seats) {
+    if (!GZTHINK) return;
+    for (let s = 1; s < 4; s++) els.seats[s].classList.toggle('is-thinking', seats.includes(s));
+  }
+  function soloThink() {
+    think.t.forEach(clearTimeout); think.t = [];
+    if (!GZTHINK || match.tutorial || AUTO) { think.ends = [0, 0, 0, 0]; return; }
+    const now = performance.now();
+    think.ends = [0, 1, 2, 3].map((s) => (s ? now + 900 + Math.random() * 2300 : 0));
+    setThinking([1, 2, 3]);
+    for (let s = 1; s < 4; s++) think.t.push(setTimeout(() => els.seats[s].classList.remove('is-thinking'), think.ends[s] - now));
+  }
+  function thinkWait() {
+    const left = Math.max(...think.ends) - performance.now();
+    return left > 0 && GZTHINK && !match.online ? new Promise((ok) => setTimeout(ok, left)) : Promise.resolve();
   }
 
   // 明牌倒计时到了：算不明牌（和联机服务器一样），不让机器人替我选、也不算超时次数
@@ -4845,9 +4880,11 @@
       // 我已经点过（请求还在路上）：服务器在收到之前发出的快照仍写着「没表态」，不能凭它再把按钮弹出来
       let mine = !!(gv.expose && !gv.expose.decided) && online.exposeSent !== exposeKey(gv);
       // 2026-11-30 用户：手里一张能明的牌都没有，就别问了——直接替我回「不明牌」（服务器照旧等所有真人交齐或 15 秒到点）
-      if (mine && !gv.paused && !(gv.expose.mine || []).length) {
-        online.exposeSent = exposeKey(gv);
-        onlineAct('expose', { cards: [] });
+      // ?gzthink=b：照样问我（「明牌」灰着）；?gzthink=a：过一两秒再替我回，别家头像上的「…」才不会一下就停、露出我没牌
+      if (mine && !gv.paused && !(gv.expose.mine || []).length && GZTHINK !== 'b') {
+        const key = online.exposeSent = exposeKey(gv);
+        if (GZTHINK) setTimeout(() => { const g2 = online && online.st && online.st.game; if (g2 && g2.phase === 'expose' && !g2.paused && exposeKey(g2) === key) onlineAct('expose', { cards: [] }); }, 900 + Math.random() * 2300);
+        else onlineAct('expose', { cards: [] });
         mine = false;
       }
       match.exposing = mine ? [0] : [];
@@ -4875,6 +4912,7 @@
   let exposeWaitT = 0;
   function othersExposeHint() {
     const gv = online && online.st && online.st.game;
+    if (GZTHINK) { onlineThink(gv); return; }
     let el = els.center.querySelector('.gz-expose-wait');
     const on = !!(gv && match && match.online && match.round && online.idle && gv.phase === 'expose' && !gv.paused && !exposingMe());
     if (!on) { if (el) el.hidden = true; clearInterval(exposeWaitT); exposeWaitT = 0; return; }
@@ -4884,6 +4922,17 @@
     if (el.textContent !== text) el.textContent = text;
     el.hidden = false;
     if (!exposeWaitT) exposeWaitT = setInterval(othersExposeHint, 500);
+  }
+  /* ?gzthink 联机：服务器（zircon-urge 新版）下发 expose.waiting = 还没表态的座位；老服务器没有这个字段就当别家都还在想。
+   * 已经表完的（机器人、秒回的）也先假装想 0.9–3.2 秒（从我看到这一阶段算起），之后才停 */
+  function onlineThink(gv) {
+    const on = !!(gv && match && match.online && match.round && online.idle && gv.phase === 'expose');
+    if (!on) { setThinking([]); clearInterval(exposeWaitT); exposeWaitT = 0; return; }
+    const key = exposeKey(gv), now = performance.now();
+    if (think.key !== key) { think.key = key; think.ends = [0, 1, 2, 3].map(() => now + 900 + Math.random() * 2300); }
+    const waiting = gv.expose && Array.isArray(gv.expose.waiting) ? gv.expose.waiting.map(loc) : null;
+    setThinking([1, 2, 3].filter((s) => !waiting || waiting.includes(s) || now < think.ends[s]));
+    if (!exposeWaitT) exposeWaitT = setInterval(othersExposeHint, 300);
   }
   // 倒计时还剩多久：服务器的截止时刻（出牌时它比我这边多等一截宽限，先让我自己的钟走完；
   // 宽限由服务器按网络给、随视图下发 game.grace，老后端没有这个字段 = 3 秒）
