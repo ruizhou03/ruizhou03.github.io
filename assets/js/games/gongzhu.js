@@ -143,9 +143,9 @@
     }
     return o;
   })();
-  /* 出牌后手牌平滑合拢（2026-12-08 预览，?gzslide=b；默认不变）：打出一张后，剩下的牌从原位滑到新位置（FLIP，借用下面 ?gzplay=fly 那套手牌滑动，
+  /* 出牌后手牌平滑合拢（2026-12-08 用户同意上线，默认；?gzslide=0 回瞬间跳的旧版）：打出一张后，剩下的牌从原位滑到新位置（FLIP，借用下面 ?gzplay=fly 那套手牌滑动，
    * 不带飞牌）。窗口大小 / 手牌大小变了的那次重画不滑，免得一缩放整手牌乱飘 */
-  const GZSLIDE = new URLSearchParams(location.search).get('gzslide') === 'b';
+  const GZSLIDE = new URLSearchParams(location.search).get('gzslide') !== '0';
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
