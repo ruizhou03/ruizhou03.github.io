@@ -58,12 +58,12 @@
 .gzrm .gzr2-row .gzr2-watch.is-ready { opacity: 1; }
 .gzrm .gzr2-row .gzrm-go { flex: 1 1 auto; }
 
-/* ?gzroom2=b：房主结算页左下的「请人离开」小键（只一个图标），和点开的名单 */
-.gz-dialog .gz-actions .gzr2-kickbtn { margin-right: auto; min-width: 0; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-.gzr2-kickbtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.gz-sub.gzr2-kick .gzr2-klist { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
-.gzr2-krow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; border: 1px solid rgba(29, 27, 24, 0.14); border-radius: 14px; background: #fffaf2; font: inherit; color: inherit; cursor: pointer; text-align: left; }
-.gzr2-krow:active { background: #f3eadb; }
-.gzr2-krow .gz-avatar { width: 40px; height: 40px; flex: 0 0 auto; }
-.gzr2-krow b { flex: 1 1 auto; font-size: 16px; font-weight: 600; }
-.gzr2-krow svg { width: 20px; height: 20px; fill: none; stroke: #b4392c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 两局之间（gzroom2）：结算页右上角 ×；关掉后牌桌中间「结算 · 准备下一局」小栏 */
+.gz-dialog.gzr2-closable { position: relative; }
+.gz-dialog .gzr2-x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 34px; height: 34px; padding: 0; border: 1px solid rgba(29, 27, 24, 0.16); border-radius: 50%; background: #fffaf2; color: #3a3530; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.gz-dialog .gzr2-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.gzr2-next { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 999px; background: rgba(255, 250, 242, 0.96); box-shadow: 0 6px 22px rgba(29, 27, 24, 0.16); white-space: nowrap; }
+.gzr2-next[hidden] { display: none; }
+.gzr2-next .gz-btn { margin: 0; height: 44px; min-width: 0; padding: 0 18px; display: inline-flex; align-items: center; gap: 6px; }
+.gzr2-next .gz-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzr2-next .gzr2-wait { padding: 0 14px; font-size: 15px; color: #6b645b; }

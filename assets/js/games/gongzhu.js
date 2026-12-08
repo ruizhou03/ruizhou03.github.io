@@ -99,9 +99,9 @@
    * 单机开局单有存档时：左下一颗「继续」，「新开一盘」往右缩 */
   const HOME_B = new URLSearchParams(location.search).get('gzhome') !== '0';   // 2026-12-07 用户同意上线；?gzhome=0 回旧版
   if (HOME_B) document.documentElement.classList.add('gzh-b');
-  /* 联机入口与房间权限（2026-12-08 用户提，预览 ?gzroom2=b）：主页「联机」先给「创建房间 / 加入房间」两个选项（不再直接建房），
+  /* 联机入口与房间权限（2026-12-08 用户提并同意上线，默认开；?gzroom2=0 回旧版）：主页「联机」先给「创建房间 / 加入房间」两个选项（不再直接建房），
    * 房间菜单去掉「加入别的房间」；观战一律看得到所坐那家的牌、菜单不再有「让观战看我的牌」；房主请离只在大厅 / 两局之间 */
-  const ROOM2 = new URLSearchParams(location.search).get('gzroom2') === 'b';
+  const ROOM2 = new URLSearchParams(location.search).get('gzroom2') !== '0';
   if (ROOM2) document.documentElement.classList.add('gzr2-b');
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
@@ -2118,6 +2118,7 @@
     d.insertBefore(body, foot);
     if (foot) foot.classList.add('gz-dialog-foot');
     els.mask.hidden = false;
+    if (nextBar) nextBar.hidden = true;
     pauseClock();
     if (guideCur) guideHide(false);   // 弹窗 = 要我表态：实战引导先收起、不算看过
     if (onMount) onMount(d);
@@ -2132,6 +2133,7 @@
     if (a && els.dialog.contains(a) && a.blur) a.blur();
     clearSelection();
     closeSub(); els.mask.hidden = true; els.dialog.innerHTML = ''; resumeClock();
+    if (ROOM2 && online) syncNextBar();
   }
   function dismissDialog() {
     if (els.mask.hidden) return;
@@ -2160,8 +2162,9 @@
     const title = match.tutorial ? (match.adv ? '进阶教程完成' : '恭喜，学会了基本玩法') : match.over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
     const table = GZRES ? resBars(order, last, losers, meRow) :
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
+    const canClose = settleClosable();
     openDialog(
-      '<h2>' + title + '</h2>' + econStrip(last) + table +
+      '<h2>' + title + '</h2>' + (canClose ? '<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' : '') + econStrip(last) + table +
       (match.tutorial && match.adv ? '<p class="gz-tut-tip">' + inlineCards(T.advanced.TIP) + '</p>' : '') +
       '<div class="gz-actions">' + settleActions() + '</div>',
       (d) => {
@@ -2182,6 +2185,7 @@
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
         econRoundAnim(d, last);
         bindSettle(d);
+        if (canClose) { d.classList.add('gzr2-closable'); d.querySelector('.gzr2-x').addEventListener('click', () => { closeDialog(); syncNextBar(); }); }
         if (GZTUT_PV && (!match.tutorial || (tut && tut.short)) && !match.online && !match.demo && !AUTO && !guideSeen('settle')) {
           after(() => { if (!els.mask.hidden && d.querySelector('.gz-res')) guideShow({ key: 'settle', text: '每一行是一家：吃到的分牌、这一局的分、累计的分。', at: 'settle' }); }, 350);
         }
@@ -2704,7 +2708,6 @@
     subMask.firstChild.classList.remove('is-cf', 'is-note');
     // 底下没开弹窗（从菜单直接点的）：问的这会儿钟先停，关掉再走
     if (els.mask.hidden) { pauseClock(); subOnClose = () => { if (els.mask.hidden) resumeClock(); }; }
-    subMask.firstChild.classList.remove('gzr2-kick');
     return subMask.firstChild;
   }
   /* 确认框：不用系统的 confirm()——微信内置浏览器会把它吞掉（点了没反应）。叠在当前弹窗上面的小窗，
@@ -2964,6 +2967,7 @@
     stats: '<path d="M5 20V11h4v9M10 20V5h4v15M15 20v-6h4v6"/>',
     gzrrank: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
     feedback: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
+    endmatch: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
   };
   // 每条一个图标 + 一行字，不写说明小字（意思本身就清楚）
   function menuItems() {
@@ -2984,6 +2988,7 @@
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
         ...(!online.watching && !ROOM2 ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
         ['roomrules', roomRulesLabel()],
+        ...(settleClosable() && isHost() && match.rules.end === 'none' ? [['endmatch', '结束这一盘']] : []),   // 结算页只留关闭 / 准备，「不设终点」的叫停挪到这里
         ...(hostPv ? hostPv.menuItems() : []),
         ...moved,
         ['leave', '离开房间'],
@@ -3115,6 +3120,7 @@
     else if (k === 'skip') endTutorial();
     else if (k === 'room') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
     else if (k === 'roomrules') showRoomRules('view');
+    else if (k === 'endmatch') askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'));
     else if (hostPv && hostPv.menuAct(k)) { /* 预览模块接走了 */ }
     else if (k === 'sit') watchSit();
     else if (k === 'reveal') {
@@ -4893,8 +4899,9 @@
         '<button type="button" class="gz-btn gz-btn-primary" data-act="again" data-autofocus>再来一盘</button>'
         : '<span class="gz-wait" data-wait>等房主回到房间…</span>';
     }
-    return (kickable().length ? '<button type="button" class="gz-btn gzr2-kickbtn" data-act="kick-pick"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.leave + '</svg>请离</button>' : '') +
-      (isHost() && match.rules.end === 'none' ? '<button type="button" class="gz-btn" data-act="end-match">结束这一盘</button>' : '') +
+    if (ROOM2) return '<button type="button" class="gz-btn gz-btn-primary" data-act="ready" data-autofocus' + (online.readySent ? ' disabled' : '') + '>' +
+      (online.readySent ? waitingText() : '准备下一局') + '</button>';
+    return (isHost() && match.rules.end === 'none' ? '<button type="button" class="gz-btn" data-act="end-match">结束这一盘</button>' : '') +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="ready" data-autofocus' + (online.readySent ? ' disabled' : '') + '>' +
       (online.readySent ? waitingText() : '下一局') + '</button>';
   }
@@ -4912,35 +4919,40 @@
       if (act === 'rematch') onlineAct('rematch');
       if (act === 'again') { b.disabled = true; onlineAct('again').then((res) => { if (!res) b.disabled = false; }); }
       if (act === 'sit') { b.disabled = true; watchSit(); }
-      if (act === 'kick-pick') kickPick();
     }));
   }
-  /* ?gzroom2=b（2026-12-08 用户）：一局正打着不能请人离开，两局之间才行。结算页盖着牌桌点不到头像，
-   * 所以房主的结算页左下多一颗「请人离开」小键：点开列出房间里别的真人，点谁就问一句再请。 */
-  function kickable() {
-    if (!ROOM2 || !online || !online.st || !isHost() || online.watching || !match || match.over) return [];
-    const st = online.st;
-    return st.players.filter((p) => !p.isAi && !p.left && p.id !== st.me);
+  /* 两局之间（2026-12-08 用户定，?gzroom2=0 回旧版）：每局结算页只留两件事——右上角 ×（或点结算页外面）关掉回牌桌、右下「准备下一局」。
+   * 关掉后牌桌中间一条小栏：「结算」重新打开这一页、「准备下一局」（观战的人：有空位时「坐下」）。
+   * 回到牌桌就能点别人头像：房主那一排里有「请离」（一局正打着时不给，见 gongzhu-host-pv.js）。 */
+  function settleClosable() {
+    return !!(ROOM2 && match && match.online && online && !match.over && !match.tutorial && match.last && !match.round);
   }
-  function kickPick() {
-    const list = kickable();
-    if (!list.length) return;
-    const box = subBox();
-    box.classList.add('gzr2-kick');
-    box.innerHTML = '<h2>请谁离开？</h2><div class="gzr2-klist">' + list.map((p) =>
-      '<button type="button" class="gzr2-krow" data-kpid="' + esc(p.id) + '"><span class="gz-avatar"><span class="gz-av-face">' + faceHtml(avatarOf(p)) + '</span></span>' +
-      '<b>' + esc(p.nick) + '</b><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.leave + '</svg></button>').join('') + '</div>' +
-      '<div class="gz-actions"><button type="button" class="gz-btn" data-sub-close>取消</button></div>';
-    subMask.hidden = false;
-    box.querySelectorAll('[data-kpid]').forEach((b) => b.addEventListener('click', () => {
-      const p = list.find((x) => x.id === b.dataset.kpid);
-      if (!p) return;
-      askConfirm('请' + p.nick + '离开？', '他的座位空出来，别人可以坐进来，没人坐就由机器人打。他这台设备 10 分钟内只能观战', '请他离开', () => {
-        onlineAct('kick', { pid: p.id }).then((res) => { if (res) { toast('已请' + p.nick + '离开'); showSettlement(); } });
+  let nextBar = null;
+  function syncNextBar() {
+    const show = settleClosable() && online.inGame && els.mask.hidden && !(online.st && online.st.phase === 'lobby');
+    if (!show) { if (nextBar) nextBar.hidden = true; return; }
+    if (!nextBar) {
+      nextBar = document.createElement('div');
+      nextBar.className = 'gzr2-next';
+      nextBar.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-nb]');
+        if (!b) return;
+        if (b.dataset.nb === 'res') { showSettlement(); syncNextBar(); }
+        if (b.dataset.nb === 'ready' && !online.readySent) { online.readySent = true; onlineAct('ready'); syncNextBar(); }
+        if (b.dataset.nb === 'sit') { b.disabled = true; watchSit(); }
       });
-    }));
+      els.app.appendChild(nextBar);
+    }
+    const res = '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.history + '</svg>结算</button>';
+    const main = online.watching
+      ? (online.st.seatOpen ? '<button type="button" class="gz-btn gz-btn-primary" data-nb="sit">坐下</button>' : '<span class="gzr2-wait">' + esc(waitingText()) + '</span>')
+      : '<button type="button" class="gz-btn gz-btn-primary" data-nb="ready"' + (online.readySent ? ' disabled' : '') + '>' + esc(online.readySent ? waitingText() : '准备下一局') + '</button>';
+    const html = res + main;
+    if (nextBar.dataset.h !== html) { nextBar.innerHTML = html; nextBar.dataset.h = html; }
+    nextBar.hidden = false;
   }
   function updateSettleWaiting() {
+    if (ROOM2) syncNextBar();
     if (!online || els.mask.hidden) return;
     if (online.watching) {
       if (!els.dialog.querySelector('.gz-res, .gz-fin')) return;
