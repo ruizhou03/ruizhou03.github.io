@@ -478,8 +478,9 @@
 .gzmp.is-b .gzmp-h2 { margin-top: 12px; margin-bottom: 8px; padding-top: 10px; }
 /* 任务（2026-12-08 用户：照百变小咪）：卡里一行一行、虚线隔开，不再一条一个框；按钮同一个大小——去完成（白）/ 领取（红）/ 已领取（灰，样子留着） */
 .gzmp-tks { display: grid; }
-.gzmp-tk { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px dashed #d9cfbd; color: #1d1b18; font-size: 14px; }
-.gzmp-tk:first-child { border-top: 0; padding-top: 2px; }
+/* 任务之间不画线（2026-12-08 用户：和签到 / 任务之间的虚线一样，分不出层次），只靠行距 */
+.gzmp-tk { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; color: #1d1b18; font-size: 14px; }
+.gzmp-tk:first-child { padding-top: 0; }
 .gzmp-tk .nm { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; white-space: nowrap; }
 .gzmp-tk .nm b { display: inline-flex; align-items: center; gap: 4px; font: 700 14px/1 'GZ Num', Georgia, serif; color: #6a6358; }
 .gzmp-tk .nm b .gzme-coin { width: 17px; height: 17px; }
