@@ -25,7 +25,7 @@
   const TURN_SEC_OPTS = { 10: '10 秒', 20: '20 秒', 0: '不限时' };
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：限时 10 秒 / 20 秒 / 不限时；牌桌左上放小号「拱猪」字标（gongzhu-me-pv.js 画）；
    * 其余（「我的」顶栏、手牌参照、门票）在 gongzhu-me-pv.js / gongzhu-cover.js */
-  const GZPOL = new URLSearchParams(location.search).get('gzpol') === 'b';
+  const GZPOL = new URLSearchParams(location.search).get('gzpol') !== '0';
   const SEC_CHOICES = GZPOL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
   const HURRY_MS = 5000;   // 最后 5 秒头像开始跳
   const SUIT_NAMES = ['黑桃', '红桃', '方块', '梅花'];

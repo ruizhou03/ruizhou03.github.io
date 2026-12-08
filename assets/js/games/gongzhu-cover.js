@@ -32,7 +32,7 @@
 
     /* ───── 选项 ───── */
     // ?gzpol=b（2026-12-08 用户）：限时改成 10 秒 / 20 秒 / 不限时（同百变小咪）
-    const POL = new URLSearchParams(location.search).get('gzpol') === 'b';
+    const POL = new URLSearchParams(location.search).get('gzpol') !== '0';
     const SEC_OPTS = POL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
     if (POL && !SEC_OPTS.some(([v]) => v === (S.turnSec | 0))) S.turnSec = 20;   // 以前选过 30 秒：归到 20 秒
     const TIER_OPTS = A.TIER_ORDER.map((k) => [k, A.TIER_LABELS[k]]);

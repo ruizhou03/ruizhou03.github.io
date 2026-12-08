@@ -25,7 +25,7 @@
     TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
    * 限时 10 秒 / 20 秒 / 不限时；「开始」下写「门票」；牌桌左上放小号「拱猪」字标 */
-  const POL = QS.get('gzpol') === 'b';
+  const POL = QS.get('gzpol') !== '0';   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
@@ -293,7 +293,8 @@
       const u = hu(k), big = hu('l'), f = (x) => x.toFixed(1) + 'px';
       const card = (c, css) => A.cardHtml(c).replace('style="', 'style="' + css);
       const ruler = '<div class="gzme-rul" style="width:' + f(big) + ';height:' + f(big * 1.44) + '">' +
-        ['l', 'm', 's'].map((x) => '<i class="' + (x === k ? 'on' : '') + '" style="width:' + f(hu(x)) + ';height:' + f(hu(x) * 1.44) + '"></i>').join('') +
+        // 只画比当前这档大的虚线框（2026-12-08 用户：小框的虚线压在大牌上难看；选小了看得到大框在哪）
+        ['l', 'm', 's'].filter((x) => hu(x) > u).map((x) => '<i style="width:' + f(hu(x)) + ';height:' + f(hu(x) * 1.44) + '"></i>').join('') +
         card(REF_HAND[3], 'position:absolute;left:0;bottom:0;width:' + f(u) + ';height:' + f(u * 1.44) + ';--q:' + f(u) + ';') + '</div>';
       const table = '<div class="gzme-tbl" style="width:' + f(base) + ';height:' + f(base * 1.44) + '">' + card(23, 'position:absolute;inset:0;width:100%;height:100%;--q:' + f(base) + ';') + '</div>';
       const hand = REF_HAND.slice();
