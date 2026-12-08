@@ -133,6 +133,7 @@
   const GZACE = (() => { const v = new URLSearchParams(location.search).get('gzace'); return v === '1' ? '' : v === 'b' ? 'b' : '0'; })();
   if (GZACE) document.documentElement.classList.add('gza-' + GZACE);
   /* 牌背（2026-12-08 用户挑定 a 酒红金框，设为默认）：?gzback=b 满铺猪鼻 / c 藏蓝金 看另两版，?gzback=0 回原来的纯红；样式在 gongzhu-back-pv.css */
+  const GZPIG = new URLSearchParams(location.search).get('gzpig') !== '0';   // 坏猪新画法（2026-12-08），0 = 旧画法
   const GZBACK = (() => { const v = new URLSearchParams(location.search).get('gzback'); return v === '0' ? '' : /^[bc]$/.test(v || '') ? v : 'a'; })();
   if (GZBACK) document.documentElement.classList.add('gzk-' + GZBACK);
   const GZPLAY = (() => {
@@ -3408,9 +3409,30 @@
     navy: { ink: '#3d5878', ring: '#6c84a2', sparks: ['#6c84a2', '#8ea2bb'] },
   };
   const HEART_REDS = ['#b4392c', '#c9473a', '#d65f4f', '#a8322a', '#e07463'];
+  let pigSeq = 0;
+  const pigNew = (n) => '<svg viewBox="0 0 140 122" aria-hidden="true">' +
+      '<defs><radialGradient id="gzpS' + n + '" cx=".45" cy=".35" r=".75"><stop offset="0" style="stop-color:var(--pg-skin-hi,#fbc6cf)"/><stop offset=".7" style="stop-color:var(--pg-skin,#f2a6b3)"/><stop offset="1" style="stop-color:var(--pg-rim,#e48a9c)"/></radialGradient>' +
+      '<radialGradient id="gzpN' + n + '" cx=".45" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--pg-snout-hi,#f7aab7)"/><stop offset="1" style="stop-color:var(--pg-snout,#e07f93)"/></radialGradient>' +
+      '<linearGradient id="gzpH' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pg-horn-hi,#d0453a)"/><stop offset="1" style="stop-color:var(--pg-horn,#7a1e1a)"/></linearGradient></defs>' +
+      '<path d="M30.6 42.3Q20.8 9.1 37.5 2.3Q51.6 14.6 57.1 30Z" style="fill:var(--pg-ear,#e48a9c)"/><path d="M34.3 38Q29.4 15.2 38.6 10.3Q47.2 18.9 50.9 30Z" style="fill:var(--pg-ear-in,#c96a80)"/>' +
+      '<path d="M109.4 42.3Q119.2 9.1 102.5 2.3Q88.4 14.6 82.9 30Z" style="fill:var(--pg-ear,#e48a9c)"/><path d="M105.7 38Q110.6 15.2 101.4 10.3Q92.8 18.9 89.1 30Z" style="fill:var(--pg-ear-in,#c96a80)"/>' +
+      '<path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" fill="url(#gzpH' + n + ')"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="url(#gzpH' + n + ')"/>' +
+      '<ellipse cx="70" cy="70" rx="53" ry="47" fill="url(#gzpS' + n + ')"/>' +
+      '<ellipse cx="40" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".5"/><ellipse cx="100" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".5"/>' +
+      '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" style="fill:var(--pg-eye,#b4392c)"/><circle cx="85.5" cy="63" r="3.8" style="fill:var(--pg-eye,#b4392c)"/>' +
+      '<circle cx="54.5" cy="63" r="1.5" style="fill:var(--pg-pupil,#3a0d0d)"/><circle cx="85.5" cy="63" r="1.5" style="fill:var(--pg-pupil,#3a0d0d)"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/>' +
+      '<path d="M38 47 61 57M102 47 79 57" style="stroke:var(--pg-line,#3a2420)" stroke-width="5.5" stroke-linecap="round"/>' +
+      '<path d="M70 26c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 46h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" style="fill:var(--pg-spade,#231a20)"/>' +
+      '<ellipse cx="70" cy="84" rx="21" ry="14" fill="url(#gzpN' + n + ')"/>' +
+      '<ellipse cx="64" cy="84" rx="7" ry="2.4" transform="translate(0 -6.5)" fill="#fff" opacity=".4"/>' +
+      '<ellipse cx="62" cy="84" rx="3.4" ry="5.2" style="fill:var(--pg-nose,#8e3348)"/><ellipse cx="78" cy="84" rx="3.4" ry="5.2" style="fill:var(--pg-nose,#8e3348)"/>' +
+      '<path d="M50 103q22 10 42-6" style="stroke:var(--pg-line,#3a2420)" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" style="stroke:var(--pg-line,#3a2420)" stroke-width="1.3" stroke-linejoin="round"/></svg>';
   const ART = {
-    // 坏猪：小恶魔角、倒竖眉、红瞳、斜嘴獠牙
-    pig: '<svg viewBox="0 0 140 122" aria-hidden="true">' +
+    // 坏猪：小恶魔角、倒竖眉、红瞳、斜嘴獠牙（2026-12-08 用户定：表情不动，耳朵从脑后长出来、脸上加明暗、鼻子 / 眼睛加高光；?gzpig=0 回旧画法）
+    // 封面动画（gongzhu-me-pv.js dressPig）靠 ellipse[cx=70][cy=84] 找鼻子、path[d^="M38 47"] 找眉毛，这两处的写法别改
+    // 渐变要 id：同一页上会同时有好几只猪（有的藏着，藏着的 svg 里定义的渐变别处借不到），所以每次取都给一套新 id
+    get pig() { return GZPIG ? pigNew(++pigSeq) : this._pigOld; },
+    _pigOld: '<svg viewBox="0 0 140 122" aria-hidden="true">' +
       '<path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/>' +
       '<path d="M22 44 28 12 52 32Z" style="fill:var(--pg-ear,#e0889a)"/><path d="M118 44 112 12 88 32Z" style="fill:var(--pg-ear,#e0889a)"/>' +
       '<ellipse cx="70" cy="70" rx="53" ry="47" style="fill:var(--pg-skin,#f2a9b5)"/><ellipse cx="40" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".6"/><ellipse cx="100" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".6"/>' +

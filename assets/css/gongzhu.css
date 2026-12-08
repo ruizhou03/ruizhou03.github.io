@@ -1200,7 +1200,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-fin-ct b { font-weight: 400; font-size: 12px; color: var(--gz-ink-mute); }
 .gz-fin-seal { width: 36px; left: auto; right: -12px; bottom: -8px; margin: 0; transform-origin: 50% 50%; filter: none; }
 .gz-seal-in { display: block; padding: 3px; border-radius: 6px; background: #b4392c; box-shadow: 0 0 0 2px #fbf6ec, 0 0 0 3px #b4392c; }
-.gz-seal-in svg { display: block; width: 100%; height: auto; --pg-skin: #fbe4dc; --pg-ear: #f3c4c0; --pg-snout: #f2bdb4; --pg-cheek: #f2bdb4; --pg-nose: #b4392c; --pg-horn: #fbf6ec; --pg-line: #7a1e1a; --pg-spade: #7a1e1a; --pg-eye: #b4392c; }
+.gz-seal-in svg { display: block; width: 100%; height: auto; --pg-skin: #fbe4dc; --pg-ear: #f3c4c0; --pg-snout: #f2bdb4; --pg-cheek: #f2bdb4; --pg-nose: #b4392c; --pg-horn: #fbf6ec; --pg-line: #7a1e1a; --pg-spade: #7a1e1a; --pg-eye: #b4392c;
+  --pg-ear-in: #ecb3b0; --pg-horn-hi: #fbf6ec; --pg-skin-hi: #fff4ef; --pg-rim: #f3cfc6; --pg-snout-hi: #f9d3cb; --pg-pupil: #7a1e1a; }   /* 新画法（?gzpig）多出来的几处也换成印章色 */
 
 /* 乙一 · 红榜：朱红榜板 + 宣纸帖子 */
 .gz-hb { position: relative; padding: 22px 16px 16px; border-radius: 6px; background: linear-gradient(170deg, #c4473a, #a8322a 70%); box-shadow: inset 0 0 0 3px #a8322a, inset 0 0 0 4px #e2c58e, 0 10px 26px rgba(40, 10, 5, 0.35); }
