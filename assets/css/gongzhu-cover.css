@@ -189,3 +189,7 @@
 .gzl-chg-row s { color: var(--gz-ink-mute, #6b655c); text-decoration: none; text-align: right; }
 .gzl-chg-row .gzl-arrow { font-style: normal; color: var(--gz-seal); font-weight: 700; }
 .gzl-chg-row b { font-weight: 700; }
+
+/* 手机键盘弹起（--gz-kb = 键盘挡住的高度，gongzhu.js 量）：底部单子整体垫到键盘上面，单子太高就自己滚 */
+.gz-kb-up .gzc-mask { padding-bottom: var(--gz-kb, 0px); }
+.gz-kb-up .gzc-mask .gzc-sheet { max-height: calc(100% - 8px); padding-bottom: 14px; }

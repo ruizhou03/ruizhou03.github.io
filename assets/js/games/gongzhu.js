@@ -509,6 +509,26 @@
     const a = document.activeElement;
     return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
   }
+  /* 手机键盘（2026-12-08 用户：微信 iOS 里输房号，底下升起的单子不跟着键盘上去，打字看不见）：
+   * iOS 弹键盘不把窗口压矮，只把「看得见的那块」（visualViewport）变矮。正在输入时量出键盘挡住的高度写进 --gz-kb，
+   * 单子 / 弹窗的遮罩按它垫高底部，内容就整体抬到键盘上面；收起键盘归零。?gzkb=0 关掉 */
+  if (window.visualViewport && new URLSearchParams(location.search).get('gzkb') !== '0') {
+    const vv = window.visualViewport, root = document.documentElement;
+    let kbNow = 0;
+    const kb = () => {
+      const h = typing() ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      if (h === kbNow) return;
+      kbNow = h;
+      root.style.setProperty('--gz-kb', h + 'px');
+      root.classList.toggle('gz-kb-up', h > 0);
+      const a = document.activeElement;
+      if (h > 0 && a && a.scrollIntoView) requestAnimationFrame(() => { try { a.scrollIntoView({ block: 'nearest' }); } catch (_) { /* ignore */ } });
+    };
+    vv.addEventListener('resize', kb);
+    vv.addEventListener('scroll', kb);
+    document.addEventListener('focusin', () => setTimeout(kb, 60));
+    document.addEventListener('focusout', () => setTimeout(kb, 60));
+  }
   let sizeW = 0;   // 上次量尺寸时的窗口宽度（牌局里宽度变化不到 40px 不重算，见 onResize）
   let squeezedH = 0;   // 上次量尺寸时因为放不下把牌缩小了：记下当时的窗口高度（没缩是 0）。之后窗口变高了要重量，见 resizeNow
   function solveSize() {
@@ -2437,7 +2457,7 @@
       return '<div class="gzb-row' + (meRow(s) ? ' is-me' : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
         '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<i class="gzb-pig" role="img" aria-label="当猪">' + ART.pig + '</i>' : '') + '</span>' +
         '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
-        '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') + (end === 'pm1000' ? '<i class="gzb-line" style="left:' + pct(1000).toFixed(2) + '%"></i>' : '') +
+        '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') + (end === 'pm1000' && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(1000).toFixed(2) + '%"></i>' : '') +
         seg + '<i class="gzb-zero" style="left:' + pct(0).toFixed(2) + '%"></i>' +
         '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
     }).join('') + '</div>';
@@ -2449,7 +2469,16 @@
    * · 没开这条规则：不画线，S 从 300 / 600 / 1,000 / 2,000 / 4,000 / 8,000 里挑第一个装得下的。
    * 两种都按「这一盘到现在出现过的最大 |累计|」算，只放大不缩小；悬殊时小的那家条至少留 3px 看得出方向 */
   const BAR_STEPS = [300, 600, 1000, 2000, 4000, 8000, 16000];
+  /* ?gzrange=b（2026-12-08 用户：刻度只放大不缩回；起步也嫌大）：只看「这一局前后」四家的 |累计|，不看整盘历史——分数回落刻度跟着缩。
+   * 大家都在 ±500 以内就固定 ±500；再往外按 1,000 / 1,500 / 2,000 / 2,500 / 3,000 / 4,000 / 5,000 / 6,000 / 8,000… 挑第一个装得下的
+   * （正好顶到也算装得下：+1,500 就是 ±1,500，条顶满）。当猪线只在刻度够得着时画 */
+  const GZRANGE = new URLSearchParams(location.search).get('gzrange') === 'b';
+  const RANGE_STEPS = [500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 16000];
   function barScale(t, prev, lose) {
+    if (GZRANGE) {
+      const m = Math.max(...t.map(Math.abs), ...prev.map(Math.abs));
+      return RANGE_STEPS.find((x) => x >= m) || Math.ceil(m / 4000) * 4000;
+    }
     let m = Math.max(...t.map(Math.abs), ...prev.map(Math.abs));
     const run = [0, 0, 0, 0];
     roundHistory().forEach((h) => { if (!h.scores) return; for (let s = 0; s < 4; s++) { run[s] += h.scores[s]; m = Math.max(m, Math.abs(run[s])); } });
@@ -5998,6 +6027,10 @@
     s600: ['刻度·五六百', [540, -380, 180, -100], [[1, 1], [3, 1]]],
     s2k: ['刻度·上千', [1350, -820, 300, -560], [[1, 2], [3, 1]]],
     s4k: ['刻度·几千', [3400, -160, 900, -2300], [[1, 2], [3, 2]]],
+    // ?gzrange=b 演示（照默认「到 −1000 结束」）：开局都在 ±500 内 / 像截图那局 +784 / 有人回落到 +1,500
+    k500: ['新刻度·开局', [210, -130, 60, -140], [[1, 1]]],
+    k800: ['新刻度·七八百', [128, -330, -580, 784], [[1, 1], [2, 1]]],
+    k1500: ['新刻度·一千五', [1480, -760, -420, -320], [[1, 2], [2, 1]]],
   };
   const FIN_VERS = { '': '现状', 'final-b1': '乙一 红榜', 'final-b2': '乙二 经折', 'final-b3': '乙三 宣纸卷', 'final-b3a': '卷·素绢灰青', 'final-b3a1': '素绢·章在分数左', 'final-b3a2': '素绢·头像换成猪', 'final-b3b': '卷·檀木赭石', 'final-b3c': '卷·水墨', 'final-b3d': '卷·青绿', 'final-b': '乙 旧卷轴', 'final-c': '丙 原表加奖章', 'final-a': '甲 领奖台' };
   function startFinalDemo() {

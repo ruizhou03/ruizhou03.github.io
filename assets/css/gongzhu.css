@@ -395,6 +395,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
   display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 .gz-dialog-mask[hidden] { display: none; }
+.gz-kb-up .gz-dialog-mask { padding-bottom: calc(16px + var(--gz-kb, 0px)); }   /* 手机键盘弹起：弹窗在键盘上面那块里居中 */
 .gz-dialog {
   background: var(--gz-paper); color: var(--gz-ink);
   border: 1px solid var(--gz-ink); outline: 1px solid rgba(29, 27, 24, 0.35); outline-offset: -6px;
