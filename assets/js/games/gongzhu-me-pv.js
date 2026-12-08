@@ -404,8 +404,7 @@
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
         return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm">' + name + '<b>' + COIN + '+' + n + '</b>' +
           (need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
-          (got ? '<em>' + CHECK + '</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') +
-          (need > 1 && !got ? '<span class="pg"><i style="width:' + Math.round(Math.min(have, need) / need * 100) + '%"></i></span>' : '') + '</div>';
+          (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       }).join('');
       return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>连签 ' + s.streak + ' 天</small></div><div class="gzme-days">' + cells + '</div>' +
         '<div class="gzmp-act" aria-label="近四周签到">' + act + '</div>' +
@@ -505,8 +504,7 @@
       write(s);
       const rowEl = btn.closest('.gzmp-tk');
       rowEl.classList.remove('is-ready'); rowEl.classList.add('is-got');
-      const pg = rowEl.querySelector('.pg'); if (pg) pg.remove();
-      const em = document.createElement('em'); em.innerHTML = CHECK; btn.replaceWith(em);
+      const em = document.createElement('em'); em.textContent = '已领取'; btn.replaceWith(em);
       flyCoins(em, balTarget(), s.coins - row[2], s.coins);
       relLed();
     }
