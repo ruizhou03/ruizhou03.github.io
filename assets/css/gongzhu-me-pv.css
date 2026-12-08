@@ -421,3 +421,102 @@
 .gzc-early[aria-pressed="true"] { color: var(--gz-ink); border-color: var(--gz-ink); }
 .gzc-early[aria-pressed="true"] i { background: var(--gz-seal); }
 .gzc-early[aria-pressed="true"] i::after { transform: translateX(11px); }
+
+/* ───── ?gzme=b（2026-12-08 预览）：照百变小咪猫咪档案 ───── */
+.gzmp.is-b .gzmp-top h2 { color: #1d1b18; transition: opacity 0.2s; }
+.gzmp-who { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 52px); top: calc(env(safe-area-inset-top, 0px) + 8px); height: 44px; display: inline-flex; align-items: center; gap: 7px;
+  max-width: calc(100% - 260px); opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; color: #1d1b18; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.gzmp-who i { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; border: 1.5px solid #1d1b18; background: #ebe5d8; display: grid; place-items: center; font-style: normal; font-size: 13px; }
+.gzmp-who i svg { width: 100%; height: 100%; display: block; }
+.gzmp-who span { overflow: hidden; text-overflow: ellipsis; }
+.gzmp-who.is-menu { font-size: 19px; letter-spacing: 0.1em; }
+.gzmp.is-b.is-scr .gzmp-top h2 { opacity: 0; }
+.gzmp.is-b.is-scr .gzmp-who { opacity: 1; transform: none; }
+/* 余额小胶囊照旧居中（2026-12-08 用户）；左边「主菜单」/ 头像名字让开中间 */
+.gzmp-who { max-width: calc(50% - 108px); }
+
+/* 第一格：名字下一排整枚小勋章；环下面一行四个数（点开详细战绩） */
+.gzmp-tops2 button { width: 30px; height: 30px; padding: 0; border: 0; background: #f8f4ea; box-shadow: 0 0 0 2px #f8f4ea; }
+.gzmp-tops2 svg { width: 30px; height: 30px; }
+.gzmp-nums2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 18px; align-items: center; gap: 4px; width: 100%; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px dashed #d9cfbd;
+  background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.gzmp-nums2 span { display: flex; flex-direction: column; gap: 4px; }
+.gzmp-nums2 b { font: 700 21px/1 'GZ Num', Georgia, serif; }
+.gzmp-nums2 small { font-size: 11.5px; color: #6a6358; }
+.gzmp-nums2:active { opacity: 0.6; }
+@media (min-width: 620px) { .gzmp.is-b .gzmp-hero { flex-wrap: wrap; } .gzmp.is-b .gzmp-nums2 { flex-basis: 100%; } }
+
+/* 勋章墙：4×2，每枚一整块金属章 */
+.gzmp-wall2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px; text-align: center; }
+.gzmp-wall2 button { border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; color: #1d1b18; font: inherit; -webkit-tap-highlight-color: transparent; }
+.gzmp-wall2 svg { width: min(64px, 100%); height: auto; display: block; }
+.gzmp-wall2 b { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.gzmp-wall2 .off b { color: #a69c8a; font-weight: 400; }
+.gzmp-wall2 button:active svg { transform: scale(0.94); }
+@media (min-width: 621px) { .gzmp-wall2 { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.gzmp-bm { position: fixed; z-index: 92; }
+.gzmp-bcard { width: min(320px, 100%); background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 20px; box-shadow: 0 3px 0 #1d1b18; padding: 18px 16px 16px; text-align: center; color: #1d1b18; }
+.gzmp-bcard .big svg { width: 112px; height: 112px; margin: 0 auto; display: block; }
+.gzmp-bcard h3 { margin: 8px 0 2px; font-size: 20px; letter-spacing: 0.08em; color: #1d1b18; }
+.gzmp-bcard .how { font-size: 13px; color: #6a6358; }
+.gzmp-bcard .lad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.gzmp-bcard .lad > div { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 12px; border: 1.5px solid transparent; }
+.gzmp-bcard .lad .now { border-color: #b4392c; background: #fbf1ee; }
+.gzmp-bcard .lad svg { width: 48px; height: 48px; }
+.gzmp-bcard .lad span { font-size: 13px; font-weight: 700; }
+.gzmp-bcard .lad i { font-style: normal; font-size: 10.5px; line-height: 1.3; color: #6a6358; min-height: 2.6em; }
+.gzmp-bcard .lad i svg { width: 16px; height: 16px; fill: none; stroke: #3d6b4f; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzmp-bcard .pg { height: 8px; margin-top: 12px; border-radius: 4px; background: #ebe5d8; overflow: hidden; }
+.gzmp-bcard .pg i { display: block; height: 100%; border-radius: 4px; background: #b4392c; }
+.gzmp-bcard .pn { margin-top: 5px; font: 700 13px 'GZ Num', Georgia, serif; color: #6a6358; }
+
+/* 签到：七格下面近四周 28 格；今日任务一行三格 */
+.gzmp-act { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 2px; margin-top: 8px; }
+.gzmp-act i { aspect-ratio: 1; border-radius: 3px; background: #ebe5d8; }
+.gzmp-act i.ck { background: #1d1b18; }
+.gzmp-act i.now { box-shadow: 0 0 0 1.5px #b4392c; }
+.gzmp.is-b .gzmp-h2 { margin-top: 12px; margin-bottom: 8px; padding-top: 10px; }
+/* 任务（2026-12-08 用户：照百变小咪）：卡里一行一行、虚线隔开，不再一条一个框；按钮同一个大小——去完成（白）/ 领取（红）/ 已领取（灰，样子留着） */
+.gzmp-tks { display: grid; }
+.gzmp-tk { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px dashed #d9cfbd; color: #1d1b18; font-size: 14px; }
+.gzmp-tk:first-child { border-top: 0; padding-top: 2px; }
+.gzmp-tk .nm { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; white-space: nowrap; }
+.gzmp-tk .nm b { display: inline-flex; align-items: center; gap: 4px; font: 700 14px/1 'GZ Num', Georgia, serif; color: #6a6358; }
+.gzmp-tk .nm b .gzme-coin { width: 17px; height: 17px; }
+.gzmp-tk .nm small { font: 700 12px/1 'GZ Num', Georgia, serif; color: #aaa294; }
+.gzmp-tk.is-ready .nm b { color: #3d6b4f; }
+.gzmp-tk.is-got .nm { color: #a69c8a; }
+.gzmp-tk button, .gzmp-tk em { flex: none; min-width: 5.4em; text-align: center; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; line-height: 1; font-style: normal; }
+.gzmp-tk button { border: 1.5px solid #1d1b18; background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzmp-tk button.go { background: #fffdf8; color: #1d1b18; }
+.gzmp-tk button:active { transform: translateY(2px); box-shadow: none; }
+.gzmp-tk em { border: 1.5px solid #cfc6b6; background: #ebe5d8; color: #a69c8a; box-shadow: 0 2px 0 #cfc6b6; }
+
+/* 流水：标题旁一根余额走势线；点开 全部 / 对局 / 福利，按天分组 */
+.gzmp-ledb summary { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
+.gzmp-ledb summary::-webkit-details-marker { display: none; }
+.gzmp-ledb summary .sp { flex: 1; height: 28px; min-width: 60px; }
+.gzmp-ledb summary .sp svg { width: 100%; height: 100%; display: block; }
+.gzmp-ledb[open] summary .gzme-chev { transform: rotate(90deg); }
+.gzmp-lf { display: flex; gap: 6px; margin: 12px 0 4px; }
+.gzmp-lf button { padding: 6px 14px; border-radius: 999px; border: 1.5px solid #d9cfbd; background: #f3eee3; color: #6a6358; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.gzmp-lf button.on { border-color: #1d1b18; background: #1d1b18; color: #f3eee3; }
+.gzmp-lday { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding-bottom: 4px; font-size: 13px; font-weight: 700; color: #6a6358; border-bottom: 1.5px solid #1d1b18; }
+.gzmp-lday b { font: 700 13px 'GZ Num', Georgia, serif; }
+.gzmp-led2 { list-style: none; margin: 0; padding: 0; }
+.gzmp-led2 li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px dashed #d9cfbd; font-size: 14px; }
+.gzmp-led2 li.g { cursor: pointer; }
+.gzmp-led2 .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #ebe5d8; }
+.gzmp-led2 .ic svg { width: 16px; height: 16px; }
+.gzmp-led2 .nm small { display: block; margin-top: 2px; font-size: 12px; color: #6a6358; }
+.gzmp-led2 b { font: 700 15px 'GZ Num', Georgia, serif; text-align: right; white-space: nowrap; }
+.gzmp-led2 li .parts { grid-column: 2 / -1; display: none; font-size: 12px; line-height: 1.6; color: #6a6358; }
+.gzmp-led2 li.open .parts { display: block; }
+.gzmp-led2 li .parts span { display: flex; justify-content: space-between; }
+.gzmp-led2 li .parts em { font-style: normal; }
+.gzmp-led2 li .parts b { font-size: 12px; color: #6a6358; }
+.gzmp-ledb .up { color: #3d6b4f; } .gzmp-ledb .dn { color: #b4392c; }
+.gzmp-lmore { display: block; margin: 10px auto 0; padding: 6px 18px; border-radius: 999px; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.gzmp-lempty { padding: 18px 0 6px; text-align: center; font-size: 13px; color: #aaa294; }
+.gzmp-ledb summary .sp { position: relative; }
+.gzmp-ledb summary .sp .dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #b4392c; }
