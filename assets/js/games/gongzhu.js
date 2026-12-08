@@ -1010,7 +1010,9 @@
     if (exposing) els.noExpose.textContent = more ? '好了' : '不明牌';
     if (!exposing) hideExposeTip();
     const askAll = exposing && GZTHINK === 'b';   // ?gzthink=b：没牌可明也出两颗键，「明牌」灰着
-    if (GZTHINK) els.play.classList.toggle('gz-exp-none', askAll && !legal.length);
+    // 出牌键乙：不轮到我时淡出。淡出那 0.18 秒里字和样子都别动——否则明牌一结束，「明牌」当场变成「出牌」再淡掉，看着像闪了一下「出牌」
+    const away = !!GZBTN && !(myTurn || exposing);
+    if (GZTHINK && !away) els.play.classList.toggle('gz-exp-none', askAll && !legal.length);
     if (GZPLAY.exp) expBand(exposing, legal.length > 0 || askAll);
     if (GZBTN) els.play.classList.toggle('is-away', !(myTurn || exposing));
     if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length && !askAll; return; }
@@ -1022,6 +1024,7 @@
       els.play.hidden = !legal.length && !askAll;   // 手里没有能明的牌（联机也要表个态）：只留「不明牌」（?gzthink=b 留着灰的「明牌」）
       return;
     }
+    if (away) { if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length); return; }   // 见上：淡出时保持原样，下次轮到我再换成「出牌」
     els.play.hidden = false;
     els.play.textContent = '出牌';
     els.play.disabled = !(myTurn && selected >= 0 && legal.includes(selected));
