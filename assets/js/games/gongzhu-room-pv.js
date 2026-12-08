@@ -34,6 +34,7 @@
     }
 
     /* ───── 封面「联机」单子 ───── */
+    const R2 = document.documentElement.classList.contains('gzr2-b');
     function enhanceSheet(body) {
       const join = body.querySelector('.gzc-join');   // 单子每次打开都重写内容：还有旧房号框就换一次（换完旧框就没了）
       if (!join) return;
@@ -46,9 +47,19 @@
       old.remove();
       btn.classList.add('gzrm-go');
       btn.innerHTML = '<b>加入</b>';
-      wrap.appendChild(btn);
+      const watch = body.querySelector('[data-cv="watch"]');
+      if (R2 && watch) {   // ?gzroom2=b（2026-12-08）：照百变小咪，「观战」「加入」一行两个；「创建房间」不带小字
+        const sm = body.querySelector('[data-cv="create"] small');
+        if (sm) sm.remove();
+        const row = document.createElement('div');
+        row.className = 'gzr2-row';
+        watch.className = 'gz-cover-btn gzr2-watch';
+        watch.innerHTML = '<b>观战</b>';
+        row.append(watch, btn);
+        wrap.appendChild(row);
+      } else wrap.appendChild(btn);
       join.replaceWith(wrap);
-      const { inp } = bindCard(wrap.querySelector('.gzrm-card'), (v) => btn.classList.toggle('is-ready', v.length === 4));
+      const { inp } = bindCard(wrap.querySelector('.gzrm-card'), (v) => wrap.querySelectorAll('.gzrm-go, .gzr2-watch').forEach((x) => x.classList.toggle('is-ready', v.length === 4)));
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } });
       const err = body.querySelector('[data-cv-err]');
       inp.addEventListener('input', () => { if (err) err.hidden = true; });

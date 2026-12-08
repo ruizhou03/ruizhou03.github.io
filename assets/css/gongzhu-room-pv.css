@@ -50,3 +50,20 @@
 .gzrm-inviting > :not(.gzrm-page) { display: none !important; }
 .gzrm-page { width: 100%; max-width: 340px; margin: 0 auto; padding: 4px 0 8px; }
 .gzrm-b .gzrm-page .gzrm-kicker { font-size: 16px; color: var(--gz-ink); }
+
+/* ?gzroom2=b：封面联机单「观战」「加入」一行两个（照百变小咪），观战窄些 */
+.gzrm .gzr2-row { display: flex; gap: 10px; }
+.gzrm .gzr2-row .gz-cover-btn { height: 52px; min-height: 0; margin: 0; }
+.gzrm .gzr2-row .gzr2-watch { flex: 0 0 38%; opacity: 0.4; transition: opacity 0.2s; }
+.gzrm .gzr2-row .gzr2-watch.is-ready { opacity: 1; }
+.gzrm .gzr2-row .gzrm-go { flex: 1 1 auto; }
+
+/* ?gzroom2=b：房主结算页左下的「请人离开」小键（只一个图标），和点开的名单 */
+.gz-dialog .gz-actions .gzr2-kickbtn { margin-right: auto; min-width: 0; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.gzr2-kickbtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gz-sub.gzr2-kick .gzr2-klist { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.gzr2-krow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; border: 1px solid rgba(29, 27, 24, 0.14); border-radius: 14px; background: #fffaf2; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.gzr2-krow:active { background: #f3eadb; }
+.gzr2-krow .gz-avatar { width: 40px; height: 40px; flex: 0 0 auto; }
+.gzr2-krow b { flex: 1 1 auto; font-size: 16px; font-weight: 600; }
+.gzr2-krow svg { width: 20px; height: 20px; fill: none; stroke: #b4392c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

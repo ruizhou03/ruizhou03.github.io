@@ -35,6 +35,7 @@
     match_not_over: '这一盘还没打完',
     no_game: '这一盘已经结束了',
     need_two_humans: '至少要 2 个人才能开，叫个朋友来',
+    kick_mid_round: '这一局打完才能请人离开，先托管吧',
   };
   function message(err) {
     if (!err) return '网络出了点问题，再试一次';

@@ -54,17 +54,20 @@
       A.act('mute', { pid: p.id, on }).then((r) => { if (r) A.toast(on ? '已禁言' + p.nick : '已解除' + p.nick + '的禁言'); });
     }
     function askKick(p) {
-      A.askConfirm('请' + p.nick + '离开？', '他这一座交给机器人打完这一局，之后别人可以坐进来。他这台设备 10 分钟内只能观战', '请他离开', () => {
+      A.askConfirm('请' + p.nick + '离开？', R2 ? '他的座位空出来，别人可以坐进来，没人坐就由机器人打。他这台设备 10 分钟内只能观战' : '他这一座交给机器人打完这一局，之后别人可以坐进来。他这台设备 10 分钟内只能观战', '请他离开', () => {
         A.act('kick', { pid: p.id }).then((r) => { if (r) A.toast('已请' + p.nick + '离开'); });
       });
     }
+    // ?gzroom2=b（2026-12-08 用户）：一局正打着不能请人离开（那等于托管），只在两局之间 / 一盘打完时给「请离」
+    const R2 = document.documentElement.classList.contains('gzr2-b');
+    const midRound = () => { const g = gv(); return !!(g && (g.phase === 'expose' || g.phase === 'playing')); };
     function rowItems(p, withText) {
       const g = gv(), auto = !!(g && g.auto[p.seat]);
       const lb = (ic, t, on) => '<span class="gzh-act' + (on ? ' is-on' : '') + '" title="' + t + '">' + ic + (withText ? '<small>' + t + '</small>' : '') + '</span>';
       return [
         { label: lb(auto ? IC.unauto : IC.auto, auto ? '取消托管' : '托管', auto), on: () => toggleAuto(p) },
         { label: lb(p.muted ? IC.unmute : IC.mute, p.muted ? '解除禁言' : '禁言', p.muted), on: () => toggleMute(p) },
-        { label: lb(IC.kick, '请离'), on: () => askKick(p) },
+        ...(R2 && midRound() ? [] : [{ label: lb(IC.kick, '请离'), on: () => askKick(p) }]),
       ];
     }
     function extra(l) {

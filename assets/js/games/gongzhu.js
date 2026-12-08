@@ -99,6 +99,10 @@
    * 单机开局单有存档时：左下一颗「继续」，「新开一盘」往右缩 */
   const HOME_B = new URLSearchParams(location.search).get('gzhome') !== '0';   // 2026-12-07 用户同意上线；?gzhome=0 回旧版
   if (HOME_B) document.documentElement.classList.add('gzh-b');
+  /* 联机入口与房间权限（2026-12-08 用户提，预览 ?gzroom2=b）：主页「联机」先给「创建房间 / 加入房间」两个选项（不再直接建房），
+   * 房间菜单去掉「加入别的房间」；观战一律看得到所坐那家的牌、菜单不再有「让观战看我的牌」；房主请离只在大厅 / 两局之间 */
+  const ROOM2 = new URLSearchParams(location.search).get('gzroom2') === 'b';
+  if (ROOM2) document.documentElement.classList.add('gzr2-b');
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
@@ -2694,6 +2698,7 @@
     closeSub();
     // 底下没开弹窗（从菜单直接点的）：问的这会儿钟先停，关掉再走
     if (els.mask.hidden) { pauseClock(); subOnClose = () => { if (els.mask.hidden) resumeClock(); }; }
+    subMask.firstChild.classList.remove('gzr2-kick');
     return subMask.firstChild;
   }
   /* 确认框：不用系统的 confirm()——微信内置浏览器会把它吞掉（点了没反应）。叠在当前弹窗上面的小窗，
@@ -2937,9 +2942,9 @@
         ['profile', '改名字 / 头像'],
         ...(statsOk() && !online.watching ? [['stats', '战绩']] : []),
         ['room', '邀请朋友'],
-        ...(HOME_B && match.lobby ? [['join', '加入别的房间']] : []),   // 主页「联机」直接建房了：输房号进别人房间挪到这里
+        ...(HOME_B && !ROOM2 && match.lobby ? [['join', '加入别的房间']] : []),   // 主页「联机」直接建房了：输房号进别人房间挪到这里
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
-        ...(!online.watching ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
+        ...(!online.watching && !ROOM2 ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
         ['roomrules', roomRulesLabel()],
         ...(hostPv ? hostPv.menuItems() : []),
         ...moved,
@@ -3009,7 +3014,7 @@
         ]],
         ['我', [
           ['profile', '名字 / 头像'],
-          ...(!online.watching ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
+          ...(!online.watching && !ROOM2 ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
           ...stats,
         ]],
         ['帮助', rules],
@@ -4849,7 +4854,8 @@
         '<button type="button" class="gz-btn gz-btn-primary" data-act="again" data-autofocus>再来一盘</button>'
         : '<span class="gz-wait" data-wait>等房主回到房间…</span>';
     }
-    return (isHost() && match.rules.end === 'none' ? '<button type="button" class="gz-btn" data-act="end-match">结束这一盘</button>' : '') +
+    return (kickable().length ? '<button type="button" class="gz-btn gzr2-kickbtn" data-act="kick-pick"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.leave + '</svg>请离</button>' : '') +
+      (isHost() && match.rules.end === 'none' ? '<button type="button" class="gz-btn" data-act="end-match">结束这一盘</button>' : '') +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="ready" data-autofocus' + (online.readySent ? ' disabled' : '') + '>' +
       (online.readySent ? waitingText() : '下一局') + '</button>';
   }
@@ -4867,6 +4873,32 @@
       if (act === 'rematch') onlineAct('rematch');
       if (act === 'again') { b.disabled = true; onlineAct('again').then((res) => { if (!res) b.disabled = false; }); }
       if (act === 'sit') { b.disabled = true; watchSit(); }
+      if (act === 'kick-pick') kickPick();
+    }));
+  }
+  /* ?gzroom2=b（2026-12-08 用户）：一局正打着不能请人离开，两局之间才行。结算页盖着牌桌点不到头像，
+   * 所以房主的结算页左下多一颗「请人离开」小键：点开列出房间里别的真人，点谁就问一句再请。 */
+  function kickable() {
+    if (!ROOM2 || !online || !online.st || !isHost() || online.watching || !match || match.over) return [];
+    const st = online.st;
+    return st.players.filter((p) => !p.isAi && !p.left && p.id !== st.me);
+  }
+  function kickPick() {
+    const list = kickable();
+    if (!list.length) return;
+    const box = subBox();
+    box.classList.add('gzr2-kick');
+    box.innerHTML = '<h2>请谁离开？</h2><div class="gzr2-klist">' + list.map((p) =>
+      '<button type="button" class="gzr2-krow" data-kpid="' + esc(p.id) + '"><span class="gz-avatar"><span class="gz-av-face">' + faceHtml(avatarOf(p)) + '</span></span>' +
+      '<b>' + esc(p.nick) + '</b><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.leave + '</svg></button>').join('') + '</div>' +
+      '<div class="gz-actions"><button type="button" class="gz-btn" data-sub-close>取消</button></div>';
+    subMask.hidden = false;
+    box.querySelectorAll('[data-kpid]').forEach((b) => b.addEventListener('click', () => {
+      const p = list.find((x) => x.id === b.dataset.kpid);
+      if (!p) return;
+      askConfirm('请' + p.nick + '离开？', '他的座位空出来，别人可以坐进来，没人坐就由机器人打。他这台设备 10 分钟内只能观战', '请他离开', () => {
+        onlineAct('kick', { pid: p.id }).then((res) => { if (res) { toast('已请' + p.nick + '离开'); showSettlement(); } });
+      });
     }));
   }
   function updateSettleWaiting() {
@@ -5758,7 +5790,7 @@
     if (!b) return;
     const k = b.dataset.cover;
     if (k === 'solo' && firstAsk(b)) return;   // 预览：第一次点单机问「直接开 / 跟我学」（见 firstAsk）
-    if (k === 'online' && HOME_B && NET && !liveRoom) { createRoom(); return; }   // 直接建房进房间
+    if (k === 'online' && HOME_B && NET && !liveRoom && !ROOM2) { createRoom(); return; }   // 直接建房进房间
     if (coverUi && coverUi.click(k, b)) return;
     if (k === 'solo') playSolo(soloBots() ? match : loadSaved());
     else if (k === 'online') {
