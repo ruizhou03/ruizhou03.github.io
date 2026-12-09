@@ -1506,7 +1506,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 @keyframes gz-cap-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 .gz-cap-hat { transform-box: fill-box; transform-origin: 50% 100%; animation: gz-cap-tip 0.6s ease-out 0.55s both; }
 @keyframes gz-cap-tip { 0% { transform: translateY(-14px) rotate(-12deg); } 60% { transform: translateY(2px) rotate(4deg); } 100% { transform: rotate(-3deg); } }
-.gz-cap-tassel { transform-origin: 100px 44px; animation: gz-cap-swing 1.8s ease-in-out 1s infinite; }
+.gz-cap-tassel { transform-origin: 100px 59px; animation: gz-cap-swing 1.8s ease-in-out 1s infinite; }
 @keyframes gz-cap-swing { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
 .gz-cap-star { transform-box: fill-box; transform-origin: center; opacity: 0; animation: gz-cap-star 1.8s ease-in-out infinite; animation-delay: calc(0.8s + var(--i) * 0.42s); }
 @keyframes gz-cap-star { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 45% { opacity: 1; transform: scale(1.1) rotate(45deg); } }

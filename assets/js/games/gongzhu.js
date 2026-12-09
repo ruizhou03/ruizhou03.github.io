@@ -155,7 +155,7 @@
   const FAST_PACE = { aiMin: 140, trickShow: 320, fly: 300, fade: 160, roundEnd: 400 };   // 进阶教程讲完后快进剩下的牌
   /* 新手教程改进预览（2026-12-09 用户提，待挑）：?gzlearn=b —— 教程里出牌、吃牌动画回到正式对局的速度（不再特意放慢）；
    * 「牌从小到大」「红桃每张扣几分」「全红」那几排牌按可用宽度尽量放大，放不下就像手牌一样叠着露出左上角。不带参数 = 现状 */
-  const GZLEARN = new URLSearchParams(location.search).get('gzlearn') === 'b';
+  const GZLEARN = new URLSearchParams(location.search).get('gzlearn') !== '0';   // 2026-12-09 用户同意上线；?gzlearn=0 回旧教程
   // ?gzlearn=b 的进阶教程换新剧本：四张能明的牌都在我手里（gongzhu-tutorial.js advanced2）
   const TADV = () => (GZLEARN && T.advanced2) || T.advanced;
   // 教程示意牌放大（fitRankRows）：2026-12-09 用户看过截图同意上线，默认开；?gztutbig=0 回原来的小牌
@@ -3441,6 +3441,34 @@
       '<ellipse cx="64" cy="84" rx="7" ry="2.4" transform="translate(0 -6.5)" fill="#fff" opacity=".4"/>' +
       '<ellipse cx="62" cy="84" rx="3.4" ry="5.2" style="fill:var(--pg-nose,#8e3348)"/><ellipse cx="78" cy="84" rx="3.4" ry="5.2" style="fill:var(--pg-nose,#8e3348)"/>' +
       '<path d="M50 103q22 10 42-6" style="stroke:var(--pg-line,#3a2420)" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" style="stroke:var(--pg-line,#3a2420)" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  /* 坏猪的头（和 pigNew 同一套新质感：耳朵从脑后长出、脸 / 鼻子渐变、角在头顶、眼睛高光），换表情用（140×122 格，不带外层 svg）。
+   * mood：awake 原版凶相 / sleep 闭眼打盹 / happy 眯眼笑。hat：在脸和角之间插一层（学士帽）。暂停页的打盹猪、学完教程那只戴帽猪都用它（2026-12-09 用户：跟新图标一个质感） */
+  function pigHead(n, mood, hat) {
+    const line = 'style="stroke:var(--pg-line,#3a2420)"';
+    const eyes = mood === 'awake'
+      ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.8" fill="#b4392c"/>' +
+        '<circle cx="54.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="85.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/>' +
+        '<path d="M38 47 61 57M102 47 79 57" ' + line + ' stroke-width="5.5" stroke-linecap="round"/>'
+      : mood === 'sleep'
+        ? '<path d="M43 61q9 7 18 0M79 61q9 7 18 0" ' + line + ' stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M42 50 58 55M98 50 82 55" ' + line + ' stroke-width="4" stroke-linecap="round" opacity=".55"/>'
+        : '<path d="M43 64q9-9 18 0M79 64q9-9 18 0" ' + line + ' stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M41 53q9-6 19-4M99 53q-9-6-19-4" ' + line + ' stroke-width="4.4" fill="none" stroke-linecap="round"/>';
+    const mouth = mood === 'awake'
+      ? '<path d="M50 103q22 10 42-6" ' + line + ' stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" ' + line + ' stroke-width="1.3" stroke-linejoin="round"/>'
+      : mood === 'sleep'
+        ? '<path d="M63 104q7 4 14 0" ' + line + ' stroke-width="3.2" fill="none" stroke-linecap="round"/>'
+        : '<path d="M50 100q20 15 40 0" ' + line + ' stroke-width="3.6" fill="#8e3348" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 104.5q8 4 16 0" fill="#e98698"/><path d="m80 103 3.6 7 3.2-9.4Z" fill="#fffaf3" ' + line + ' stroke-width="1.2" stroke-linejoin="round"/>';
+    return '<defs><radialGradient id="gzhS' + n + '" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fbc6cf"/><stop offset=".7" stop-color="#f2a6b3"/><stop offset="1" stop-color="#e48a9c"/></radialGradient>' +
+      '<radialGradient id="gzhN' + n + '" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#f7aab7"/><stop offset="1" stop-color="#e07f93"/></radialGradient>' +
+      '<linearGradient id="gzhH' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d0453a"/><stop offset="1" stop-color="#7a1e1a"/></linearGradient></defs>' +
+      '<path d="M23 56Q4 40 12 24Q30 18 42 34Z" fill="#e48a9c"/><path d="M25 51Q10 40 16 28Q29 24 38 35Z" fill="#c96a80"/>' +
+      '<path d="M117 56Q136 40 128 24Q110 18 98 34Z" fill="#e48a9c"/><path d="M115 51Q130 40 124 28Q111 24 102 35Z" fill="#c96a80"/>' +
+      '<ellipse cx="70" cy="70" rx="53" ry="47" fill="url(#gzhS' + n + ')"/>' + (hat || '') +
+      '<path d="M46 34C39 22 40 11 49 6c-2 10 2 18 9 22Z" fill="url(#gzhH' + n + ')"/><path d="M94 34c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="url(#gzhH' + n + ')"/>' +
+      '<ellipse cx="40" cy="84" rx="9" ry="5.5" fill="#e98698" opacity="' + (mood === 'happy' ? '.75' : '.5') + '"/><ellipse cx="100" cy="84" rx="9" ry="5.5" fill="#e98698" opacity="' + (mood === 'happy' ? '.75' : '.5') + '"/>' +
+      eyes + (hat ? '' : '<path d="M70 26c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 46h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="#231a20"/>') +
+      '<ellipse cx="70" cy="84" rx="21" ry="14" fill="url(#gzhN' + n + ')"/><ellipse cx="64" cy="77.5" rx="7" ry="2.4" fill="#fff" opacity=".4"/>' +
+      '<ellipse cx="62" cy="84" rx="3.4" ry="5.2" fill="#8e3348"/><ellipse cx="78" cy="84" rx="3.4" ry="5.2" fill="#8e3348"/>' + mouth;
+  }
   const ART = {
     // 坏猪：小恶魔角、倒竖眉、红瞳、斜嘴獠牙（2026-12-08 用户定：表情不动，耳朵从脑后长出来、脸上加明暗、鼻子 / 眼睛加高光；?gzpig=0 回旧画法）
     // 封面动画（gongzhu-me-pv.js dressPig）靠 ellipse[cx=70][cy=84] 找鼻子、path[d^="M38 47"] 找眉毛，这两处的写法别改
@@ -4052,23 +4080,16 @@
    *   主页进的：回主页。学完的弹一句「开一盘试试」——点了只是打开单机的开局设置单，场次 / 局数 / 门票由他自己定；跳过的直接回主页，不弹 */
   /* 学完教程：一只笑眯眯的猪戴学士帽，帽穗摆、身边金星闪（照暂停页那只打盹猪的画法） */
   function capPig() {
-    const star = (x, y, r, i) => '<path class="gz-cap-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#c9a96e"/>';
+    const n = ++pigSeq;
+    const star = (x, y, r, i) => '<path class="gz-cap-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#d6b06a"/>';
+    // 学士帽压在脑门上、两只角从帽檐两边顶出来；帽穗挂在右边会晃
+    const hat = '<g class="gz-cap-hat"><path d="M46 30v12q24 11 48 0V30Z" fill="#2b2722"/><path d="M50 32q20 8 40 0" stroke="#4a4239" stroke-width="2" fill="none"/>' +
+      '<path d="M70 9 118 25 70 41 22 25Z" fill="#1f1c18"/><path d="M70 9 118 25 70 29 22 25Z" fill="#3a332b" opacity=".55"/><circle cx="70" cy="25" r="3.2" fill="#c9a96e"/>' +
+      '<g class="gz-cap-tassel"><path d="M70 25 108 31V52" stroke="#c9a96e" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M104 50h8l2 12h-12Z" fill="#c9a96e"/></g></g>';
     return '<svg viewBox="0 0 200 170" aria-hidden="true">' +
       '<ellipse cx="100" cy="160" rx="62" ry="7" fill="#1d1b18" opacity=".1"/>' +
-      '<g class="gz-cap-pig">' +
-        '<path d="M52 74 58 42 82 62Z" fill="#e0889a"/><path d="M148 74 142 42 118 62Z" fill="#e0889a"/>' +
-        '<ellipse cx="100" cy="100" rx="53" ry="47" fill="#f2a9b5"/>' +
-        '<ellipse cx="70" cy="114" rx="9" ry="5.5" fill="#e98698" opacity=".7"/><ellipse cx="130" cy="114" rx="9" ry="5.5" fill="#e98698" opacity=".7"/>' +
-        '<path d="M73 93q9-9 18 0M109 93q9-9 18 0" stroke="#3a2420" stroke-width="4.5" fill="none" stroke-linecap="round"/>' +
-        '<ellipse cx="100" cy="114" rx="21" ry="14" fill="#ea8f9f"/><ellipse cx="92" cy="114" rx="3.6" ry="5.4" fill="#a94a5e"/><ellipse cx="108" cy="114" rx="3.6" ry="5.4" fill="#a94a5e"/>' +
-        '<path d="M86 133q14 9 28 0" stroke="#3a2420" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
-        '<g class="gz-cap-hat">' +
-          '<path d="M74 52v12q26 12 52 0V52Z" fill="#2b2722"/>' +
-          '<path d="M100 26 152 44 100 62 48 44Z" fill="#1f1c18"/><circle cx="100" cy="44" r="3.2" fill="#c9a96e"/>' +
-          '<g class="gz-cap-tassel"><path d="M100 44 140 50V72" stroke="#c9a96e" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M136 70h8l2 12h-12Z" fill="#c9a96e"/></g>' +
-        '</g>' +
-      '</g>' +
-      star(34, 52, 9, 0) + star(170, 92, 7, 1) + star(160, 22, 6, 2) + star(42, 118, 5, 3) + '</svg>';
+      '<g class="gz-cap-pig"><g transform="translate(30 34)">' + pigHead(n, 'happy', hat) + '</g></g>' +
+      star(26, 56, 10, 0) + star(176, 96, 8, 1) + star(168, 22, 7, 2) + star(32, 128, 6, 3) + '</svg>';
   }
   function endTutorialB(skipped) {
     clearScene();
@@ -6161,25 +6182,14 @@
   /* ?gzui=b 的暂停页（2026-12-07 用户：少写字、照百变小咪画一只会动的）：猪趴着打盹，头顶一串 Z 往上飘、肚子一起一伏；
    * 点它一下醒过来瞪你一眼（就是牌面上那只坏猪），过一会儿又睡回去。不写「暂停」两个字，两颗键各带图标。 */
   function napPig() {
-    const head = (awake) => '<path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" fill="#7a1e1a"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="#7a1e1a"/>' +
-      '<path d="M22 44 28 12 52 32Z" fill="#e0889a"/><path d="M118 44 112 12 88 32Z" fill="#e0889a"/>' +
-      '<ellipse cx="70" cy="70" rx="53" ry="47" fill="#f2a9b5"/><ellipse cx="40" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".6"/><ellipse cx="100" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".6"/>' +
-      (awake
-        ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.6" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.6" fill="#b4392c"/>' +
-          '<path d="M38 47 61 57M102 47 79 57" stroke="#3a2420" stroke-width="6.5" stroke-linecap="round"/>'
-        : '<path d="M43 61q9 7 18 0M79 61q9 7 18 0" stroke="#3a2420" stroke-width="4.5" fill="none" stroke-linecap="round"/>') +
-      '<path d="M70 27c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 47h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="#1f1c18"/>' +
-      '<ellipse cx="70" cy="84" rx="21" ry="14" fill="#ea8f9f"/><ellipse cx="62" cy="84" rx="3.6" ry="5.4" fill="#a94a5e"/><ellipse cx="78" cy="84" rx="3.6" ry="5.4" fill="#a94a5e"/>' +
-      (awake
-        ? '<path d="M50 103q22 10 42-6" stroke="#3a2420" stroke-width="4" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" stroke="#3a2420" stroke-width="1.5" stroke-linejoin="round"/>'
-        : '<path d="M63 104q7 4 14 0" stroke="#3a2420" stroke-width="3.5" fill="none" stroke-linecap="round"/>');
-    const z = '<path d="M0 0h9L0 11h9" fill="none" stroke="#3d5878" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    const n = ++pigSeq, z = '<path d="M0 0h9L0 11h9" fill="none" stroke="#3d5878" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
     return '<svg viewBox="0 0 200 170" aria-hidden="true">' +
+      '<defs><radialGradient id="gznB' + n + '" cx=".55" cy=".3" r=".8"><stop offset="0" stop-color="#fbc6cf"/><stop offset=".65" stop-color="#f2a6b3"/><stop offset="1" stop-color="#e48a9c"/></radialGradient></defs>' +
       '<ellipse cx="100" cy="156" rx="74" ry="8" fill="#1d1b18" opacity=".1"/>' +
-      '<path d="M158 120q22-4 16-20q-4-10-12-4q-6 6 2 10" fill="none" stroke="#e0889a" stroke-width="5" stroke-linecap="round"/>' +   // 卷尾巴
-      '<g class="gz-nap-body"><ellipse cx="112" cy="124" rx="58" ry="34" fill="#f2a9b5"/><ellipse cx="124" cy="112" rx="30" ry="12" fill="#f7bcc6" opacity=".7"/></g>' +
-      '<ellipse cx="66" cy="152" rx="15" ry="7" fill="#e0889a"/><ellipse cx="140" cy="153" rx="15" ry="7" fill="#e0889a"/>' +
-      '<g class="gz-nap-head" transform="translate(14 46) scale(.82)"><g class="gz-nap-shut">' + head(false) + '</g><g class="gz-nap-open">' + head(true) + '</g></g>' +
+      '<path d="M158 120q22-4 16-20q-4-10-12-4q-6 6 2 10" fill="none" stroke="#e48a9c" stroke-width="5" stroke-linecap="round"/>' +   // 卷尾巴
+      '<g class="gz-nap-body"><ellipse cx="112" cy="124" rx="58" ry="34" fill="url(#gznB' + n + ')"/><ellipse cx="126" cy="108" rx="26" ry="8" fill="#fff" opacity=".28"/></g>' +
+      '<ellipse cx="66" cy="152" rx="15" ry="7" fill="#e48a9c"/><ellipse cx="140" cy="153" rx="15" ry="7" fill="#e48a9c"/><ellipse cx="62" cy="150" rx="6" ry="2" fill="#fff" opacity=".3"/><ellipse cx="136" cy="151" rx="6" ry="2" fill="#fff" opacity=".3"/>' +
+      '<g class="gz-nap-head" transform="translate(14 46) scale(.82)"><g class="gz-nap-shut">' + pigHead(n + 's', 'sleep') + '</g><g class="gz-nap-open">' + pigHead(n + 'o', 'awake') + '</g></g>' +
       '<g class="gz-nap-z" transform="translate(132 50)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g></svg>';
   }
   function showPause() {
