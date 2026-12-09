@@ -32,15 +32,31 @@
     normal: { min: 3000, fee3: 100, rate: 100, cap: 1000, end1: [100, 30, -30, -100] },
     hard: { min: 15000, fee3: 200, rate: 300, cap: 3000, end1: [300, 100, -100, -300] },
   };
+  /* ?gzpay=b|c|d|f（2026-12-09 预览，用户：打了几十局普通积分原地不动 → 期望调高、方差拉大）。只动普通 / 高手场，入门不变；默认不变。
+   * 模拟（econ3.js，普通场 6 局、真人和普通机器人打平）：现行每盘期望 −250、波动 1,060
+   *  b 名次奖加大偏正：每局底数 300/100/0/−100（6 局 +1800/+600/0/−600）→ 期望 +230、波动 1,490
+   *  c 头名大奖：500/0/−50/−100（6 局 +3000/0/−300/−600）→ +290、2,000（多数盘小亏、拿第一大赚）
+   *  d 赢的 ×1.5：每局赢的那一面放大 1.5 倍、封顶翻倍 → +60、1,320
+   *  f 组合：赢的 ×1.5 + 分差 1.3 次方（差得越多放得越大）+ 名次奖 300/50/−50/−100、封顶 3 倍 → +480、2,280
+   * 高手场照同样的形状放大（名次奖 ×3、封顶 ×3） */
+  const PAYV = ({
+    b: { normal: { end1: [300, 100, 0, -100] }, hard: { end1: [900, 300, 0, -300] } },
+    c: { normal: { end1: [500, 0, -50, -100] }, hard: { end1: [1500, 0, -150, -300] } },
+    d: { normal: { winMul: 1.5, cap: 2000 }, hard: { winMul: 1.5, cap: 6000 } },
+    f: { normal: { pow: 1.3, winMul: 1.5, cap: 3000, end1: [300, 50, -50, -100] }, hard: { pow: 1.3, winMul: 1.5, cap: 9000, end1: [900, 150, -150, -300] } },
+  })[QS.get('gzpay')];
+  if (PAYV) for (const k in PAYV) Object.assign(ROOMS[k], PAYV[k]);
   const ROOM_NAME = { easy: '入门', normal: '普通', hard: '高手' };
   const ROUND_OPTS = [1, 3, 6, 9];
   const H = (x) => Math.round(x / 100) * 100 || 0;
   const R_ = (t) => ROOMS[t] || ROOMS.normal;
   const fee = (t, n) => R_(t).fee3 * Math.ceil(n / 3);   // 普通场 1/3/6/9 局 → 100/100/200/300
   // 一局：（我 − 四家平均）× 每百分 / 100，取整到百、封顶（例：普通场我 −100、平均 −40 → −60 → −100；差不到 50 分记 0）
+  // ?gzpay：pow = 分差几次方（1 = 线性）、winMul = 赢的那一面再乘（1 = 不放大）；两个都是 1 时和原来一模一样
   function roundPay(tier, sc) {
-    const T = R_(tier), avg = (sc[0] + sc[1] + sc[2] + sc[3]) / 4;
-    return Math.max(-T.cap, Math.min(T.cap, H(T.rate * (sc[0] - avg) / 100)));
+    const T = R_(tier), d = sc[0] - (sc[0] + sc[1] + sc[2] + sc[3]) / 4;
+    const a = T.rate * Math.pow(Math.abs(d) / 100, T.pow || 1) * (d > 0 ? T.winMul || 1 : 1);
+    return Math.max(-T.cap, Math.min(T.cap, H(Math.sign(d) * a)));
   }
   // 盘终名次奖：每局的底数 × 局数取整到百（普通场 6 局 +600/+200/−200/−600）；入门场只有第一名，每 3 局 100
   const prize = (t, n, rank) => (t === 'easy' ? (rank === 1 ? 100 * Math.ceil(n / 3) : 0) : H(R_(t).end1[rank - 1] * n));
