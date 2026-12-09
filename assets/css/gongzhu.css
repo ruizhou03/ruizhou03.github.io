@@ -2,8 +2,8 @@
  * GZ Serif = 思源宋体截成只含拱猪用字（scripts/gongzhu-fonts.py，加了新字要重跑；tests/gongzhu-fonts.test.js 查漏字），
  * GZ Num = Gelasio 粗体数字（Georgia 的开源替身，和小咪共用一个文件；牌面点数的矢量也取自它）。
  * 放在每个字体列表最前面，苹果 / 安卓 / 电脑一个样。玩家自己打的字（昵称、聊天）里不在字表的字，逐字退回后面的系统宋体 / 思源宋体 CDN */
-@font-face { font-family: 'GZ Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-400.woff2?v=41972bc7f8') format('woff2'); }
-@font-face { font-family: 'GZ Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-700.woff2?v=d5e915d5bb') format('woff2'); }
+@font-face { font-family: 'GZ Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-400.woff2?v=9d74b59618') format('woff2'); }
+@font-face { font-family: 'GZ Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-700.woff2?v=e88f61e19a') format('woff2'); }
 @font-face { font-family: 'GZ Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
 /* 拱猪牌桌 · 配色沿用掼蛋 D5「墨园宣纸」（docs/guandan-ui-spec.md 1.8 节），卡面沿用四象限设计系统。
@@ -1489,3 +1489,25 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-coach.is-wide .gz-allhearts .gz-rank-row { padding: 5px; }
 .gz-hc-cell .gz-hc-old { font-size: 12px; line-height: 1.1; color: var(--gz-ink-mute); text-decoration: line-through; }
 .gz-coach.is-wide .gz-hc-cell .gz-hc-old { font-size: calc(var(--rkn, 13px) * 0.85); }
+/* 进阶教程（?gzlearn=b）：明牌翻倍四条，一条一行、左对齐成一块 */
+.gz-coach-text .gz-fx-list { display: table; margin: 8px auto 0; text-align: left; }
+.gz-coach-text .gz-fx-list > span { display: block; margin: 6px 0; }
+.gz-exp-cell { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.gz-exp-cell .gz-card.gz-handlike { --q: 64px; width: 64px; height: 92px; border-radius: 5px; margin-bottom: 6px; }
+.gz-exp-now { font-size: 30px; line-height: 1.1; font-weight: 700; }
+.gz-exp-now.pos { color: #3a7a42; } .gz-exp-now.neg { color: var(--gz-seal); } .gz-exp-now.gold { color: #a8843e; }
+.gz-exp-was { font-size: 18px; line-height: 1.1; color: var(--gz-ink-mute); text-decoration: line-through; }
+/* 学完教程弹窗（?gzlearn=b）：戴学士帽的猪蹦一下、帽穗摆、金星闪 */
+.gz-dialog.is-tut-done { text-align: center; }
+.gz-cap-art { width: 176px; height: 150px; margin: 0 auto 6px; }
+.gz-cap-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.gz-cap-pig { transform-box: fill-box; transform-origin: 50% 100%; animation: gz-cap-hop 0.7s cubic-bezier(.3, .8, .4, 1.3) both, gz-cap-bob 2.6s ease-in-out 0.7s infinite; }
+@keyframes gz-cap-hop { 0% { transform: translateY(18px) scale(0.85, 0.8); opacity: 0; } 55% { transform: translateY(-10px) scale(0.98, 1.06); opacity: 1; } 100% { transform: none; } }
+@keyframes gz-cap-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+.gz-cap-hat { transform-box: fill-box; transform-origin: 50% 100%; animation: gz-cap-tip 0.6s ease-out 0.55s both; }
+@keyframes gz-cap-tip { 0% { transform: translateY(-14px) rotate(-12deg); } 60% { transform: translateY(2px) rotate(4deg); } 100% { transform: rotate(-3deg); } }
+.gz-cap-tassel { transform-origin: 100px 44px; animation: gz-cap-swing 1.8s ease-in-out 1s infinite; }
+@keyframes gz-cap-swing { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
+.gz-cap-star { transform-box: fill-box; transform-origin: center; opacity: 0; animation: gz-cap-star 1.8s ease-in-out infinite; animation-delay: calc(0.8s + var(--i) * 0.42s); }
+@keyframes gz-cap-star { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 45% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .gz-cap-pig, .gz-cap-hat, .gz-cap-tassel { animation: none; } .gz-cap-star { animation: none; opacity: 0.9; } }

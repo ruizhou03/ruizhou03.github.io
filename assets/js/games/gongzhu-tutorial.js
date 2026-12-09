@@ -425,8 +425,8 @@
     ];
     const pick = '把 ' + HA + PG + SH + DB + ' 四张都点上，再点「明牌」。';
     const afterExpose = [
-      { text: '四张都明了，摆在你旁边，大家都看得见。明了以后效果翻倍：<br>' +
-          HA + ' 这一局每张红桃扣的分都 ×2<br>' + PG + ' −100 变 −200　' + SH + ' +100 变 +200<br>' + DB + ' ×2 变 ×4' },
+      { text: '四张都明了，摆在你旁边，大家都看得见。明了以后效果翻倍：' +
+          '<span class="gz-fx-list"><span>' + HA + ' 每张红桃扣的分 ×2</span><span>' + PG + ' −100 变 −200</span><span>' + SH + ' +100 变 +200</span><span>' + DB + ' ×2 变 ×4</span></span>' },
       { text: '明出来的牌有一条限制：它那门花色第一次被领出的那一轮，不能出它；手里这门只剩它一张时除外。下面你会一张张碰到。' },
     ];
 
@@ -460,17 +460,17 @@
         before.push({ text: '草花第一次被领出，你的 ' + DB + ' 出不了。' + who(w) + '的 ' + label(cardOf(w)) + ' 最大，赢下这一轮。', trick, mark: true });
       } else if (t === 4) {
         before.push({ text: '你只有 ' + SH + ' 一张方块，只好出它；它正好是这一轮最大的方块，你自己吃下了它。', trick, mark: true });
-        if (w === 0) after.push({ text: '你吃到明出来的 ' + SH + '：+200（不明是 +100）。', focus: 0 });
+        if (w === 0) after.push({ text: '你吃到了明出来的它：', exp: { card: SHEEP, now: '+200', was: '+100', tone: 'pos' }, focus: 0 });
       } else if (t === 5) {
         before.push({ text: '别家的草花都比 ' + DB + ' 小，你收回了自己的 ' + DB + '。', trick, mark: true });
         if (w === 0) {
           const sc = R.scoreCaptured(r.captured[0], R.scoreCtx(r));
           const base = sc.heartScore + sc.pigScore + sc.sheepScore;
-          after.push({ text: DB + ' 明了是 ×4（不明是 ×2）。你这一局：' + sg(base) + ' × 4 = ' + sg(sc.total) + '。', focus: 0 });
+          after.push({ text: '你收回了明出来的它，这一局的分要乘上它：' + sg(base) + ' × 4 = ' + sg(sc.total) + '。', exp: { card: DOUBLER, now: '×4', was: '×2', tone: 'gold' }, focus: 0 });
         }
       } else if (t === 6) {
         before.push({ text: who(w) + '的 ' + label(cardOf(w)) + ' 比 ' + PG + ' 大，' + who(w) + '吃下了它。', trick, mark: true });
-        after.push({ text: who(w) + '吃到明出来的 ' + PG + '：−200（不明是 −100）。', focus: w });
+        after.push({ text: who(w) + '吃到了明出来的它：', exp: { card: PIG, now: '−200', was: '−100', tone: 'neg' }, focus: w });
         after.push({ text: '明牌的规矩就这些：明了效果翻倍；明出来的牌，它那门第一次被领出的那一轮不能出，只剩它一张时除外。' });
       }
       return { before, after };
