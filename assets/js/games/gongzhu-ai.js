@@ -695,6 +695,47 @@
       return new Set(idx.slice(0, top).map((i) => legal[i]));
     };
   }
+  /* 亮牌器（2026-12-09，~/gongzhu-rl explore/expose）：明牌只能点一次，所以对手里能亮的牌的每个子集（最多 16 个）整体比较：
+   * 猜 samples 副别家手牌（我是第一个出牌就不用猜），用网络替前面的人出到轮到我，取我这一步 max Q 当这个子集的价值，选最高的（同分不亮）。
+   * 复式（四家出牌都是高手，只换亮牌器）：对 300 次模拟亮牌 约 +16 ± 2.5 分/局（3000 副），对 30 次模拟 +7.2 ± 4.0（1000 副）；
+   * 每次约 10ms（300 次模拟约 90ms）。比模拟亮得少：平均每人 0.5 张 vs 0.8 张。 */
+  function v2Greedy(net, d, s) {
+    const legal = R.legalFor(d, s);
+    const q = v2Q(net, d, s, legal);
+    let bi = 0; for (let i = 1; i < q.length; i++) if (q[i] > q[bi]) bi = i;
+    return legal[bi];
+  }
+  function makeV2Exposer(net, samples) {
+    return function v2Exposer(r, seat, rng) {
+      if (!r.rules.expose) return [];
+      const mine = R.EXPOSABLE.filter((c) => r.hands[seat].includes(c) && R.exposedOwner(r, c) < 0);
+      if (!mine.length) return [];
+      const subs = [];
+      for (let m = 0; m < (1 << mine.length); m++) subs.push(mine.filter((_, i) => m & (1 << i)));
+      const val = new Float64Array(subs.length);
+      const leaderMe = r.turn === seat && r.trick.length === 0;
+      const k = leaderMe ? 1 : samples;
+      for (let n = 0; n < k; n++) {
+        const d0 = leaderMe ? r : determinize(r, seat, rng);
+        for (let i = 0; i < subs.length; i++) {
+          const d = R.cloneRound(d0);
+          d.exposed = d0.exposed.concat(subs[i].map((c) => [c, seat]));
+          while (d.turn !== seat) R.playCard(d, d.turn, v2Greedy(net, d, d.turn));
+          const q = v2Q(net, d, seat, R.legalFor(d, seat));
+          let mx = -1e9; for (const x of q) if (x > mx) mx = x;
+          val[i] += mx * 100 / k;
+        }
+      }
+      let bi = 0; for (let i = 1; i < subs.length; i++) if (val[i] > val[bi]) bi = i;
+      if (val[bi] - val[0] <= 0) bi = 0;
+      return subs[bi];
+    };
+  }
+  let v2NetCache = null;
+  function v2Net() {
+    const w = v2Weights();
+    return w ? (v2NetCache || (v2NetCache = loadV2Net(w))) : null;
+  }
   function v2Weights() {
     return typeof self !== 'undefined' && self.GONGZHU_V2 ? self.GONGZHU_V2 : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_V2 : null);
   }
@@ -719,8 +760,8 @@
     hardLite: () => hardPolicy(1000),
   };
   function hardPolicy(fallbackIters) {
-    const w = v2Weights();
-    if (w) return withTactics(makeIsmcts(Object.assign({ iterations: 1000, rootFilter: makeV2Filter(loadV2Net(w), 2) }, GEN2)));
+    const net = v2Net();
+    if (net) return withTactics(makeIsmcts(Object.assign({ iterations: 1000, rootFilter: makeV2Filter(net, 2) }, GEN2)));
     return withTactics(makeIsmcts(Object.assign({ iterations: fallbackIters }, GEN2)));
   }
   /* ───── 战术护栏：几种「一眼就该这么出」的局面，不交给模型 / 搜索去赌 ─────
@@ -763,12 +804,12 @@
   function policyForTier(tier) {
     return tierCache[tier] || (tierCache[tier] = (TIERS[tier] || TIERS.normal)());
   }
-  /* 亮牌：入门不亮；普通 / 高手按模拟比较，高手猜得更多 */
+  /* 亮牌：入门不亮；普通按模拟比较；高手（单机 / 联机）载入 v2 网络时用网络估值（makeV2Exposer，猜 3 副），没载入时退回模拟（300 / 30 次） */
   const EXPOSERS = {
     easy: () => neverExpose,
     normal: () => makeExposer({ samples: 30 }),
-    hard: () => makeExposer({ samples: 300 }),
-    hardLite: () => makeExposer({ samples: 30 }),
+    hard: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 300 }); },
+    hardLite: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 30 }); },
   };
   const exposerCache = {};
   function exposerForTier(tier) {
@@ -780,6 +821,6 @@
     trickState, unseenOf, marginal, moonThreatOf, determinize, rollout, utility,
     randomPolicy, basicPolicy, countingPolicy, makePimc, makeIsmcts, tacticalMove, withTactics, evidenceWeight,
     FEAT_DIM, baseFeatures, actionFeatures, mlpForward, makeMlp, loadNet,
-    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter,
+    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer,
   };
 });

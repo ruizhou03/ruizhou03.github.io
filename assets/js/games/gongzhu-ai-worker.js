@@ -10,8 +10,8 @@ self.onmessage = function (e) {
     try { importScripts('/assets/js/games/gongzhu-dmc.js' + self.location.search); } catch (_) { /* 退回 counting */ }
     netLoaded = true;
   }
-  // 高手：v2 网络权重（1.5MB，只在高手档才下）；下不来就退回原来的纯搜索
-  if (tier === 'hard' && kind !== 'expose' && !v2Loaded) {
+  // 高手：v2 网络权重（1.5MB，只在高手档才下；出牌筛牌和亮牌都用）；下不来就退回原来的纯搜索 / 模拟亮牌
+  if (tier === 'hard' && !v2Loaded) {
     try { importScripts('/assets/js/games/gongzhu-v2net.js' + self.location.search); } catch (_) { /* 退回原高手 */ }
     v2Loaded = true;
   }

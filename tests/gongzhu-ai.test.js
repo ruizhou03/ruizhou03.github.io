@@ -139,3 +139,21 @@ test('v2 net: root filter keeps the 2 best cards and the search only plays them'
   }
   assert.ok(checked > 5);
 });
+
+test('v2 exposer only shows own exposable cards, nothing when expose is off', () => {
+  const fs = require('fs');
+  const txt = fs.readFileSync(require.resolve('../assets/js/games/gongzhu-v2net.js'), 'utf8');
+  const ex = AI.makeV2Exposer(AI.loadV2Net(JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1))), 3);
+  for (let g = 0; g < 12; g++) {
+    const rng = R.makeRng(300 + g);
+    const hands = R.deal(rng);
+    const off = R.createRound(hands, 0, -1, R.normalizeRules({ expose: false }));
+    assert.deepEqual(ex(off, 1, rng), []);
+    const r = R.createRound(hands, g % 4, -1, R.normalizeRules({}));
+    for (let d = 0; d < 4; d++) {
+      const s = (g + d) % 4;
+      const cards = ex(r, s, rng);
+      for (const c of cards) { assert.ok(R.EXPOSABLE.includes(c) && r.hands[s].includes(c)); R.expose(r, s, c); }
+    }
+  }
+});
