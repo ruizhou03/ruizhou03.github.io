@@ -153,7 +153,12 @@
   // 教程放慢：机器人出牌、收墩都留足时间看清
   const TUT_PACE = { aiMin: 950, trickShow: 1100, fly: 520, fade: 320, roundEnd: 1000 };
   const FAST_PACE = { aiMin: 140, trickShow: 320, fly: 300, fade: 160, roundEnd: 400 };   // 进阶教程讲完后快进剩下的牌
-  const pace = () => (match && match.tutorial ? (tut && tut.fast ? FAST_PACE : TUT_PACE) : PACE);
+  /* 新手教程改进预览（2026-12-09 用户提，待挑）：?gzlearn=b —— 教程里出牌、吃牌动画回到正式对局的速度（不再特意放慢）；
+   * 「牌从小到大」「红桃每张扣几分」「全红」那几排牌按可用宽度尽量放大，放不下就像手牌一样叠着露出左上角。不带参数 = 现状 */
+  const GZLEARN = new URLSearchParams(location.search).get('gzlearn') === 'b';
+  // ?gzlearn=b 的进阶教程换新剧本：四张能明的牌都在我手里（gongzhu-tutorial.js advanced2）
+  const TADV = () => (GZLEARN && T.advanced2) || T.advanced;
+  const pace = () => (match && match.tutorial ? (tut && tut.fast ? FAST_PACE : GZLEARN ? PACE : TUT_PACE) : PACE);
 
   const $ = (id) => document.getElementById(id);
   const els = {
@@ -897,7 +902,7 @@
   const GZONCE = new URLSearchParams(location.search).get('gzonce') !== '0';
   function canExposeMore(held) { return !GZONCE && held.length > 0 && exposeLeft(held).length > 0 && !match.tutorial && !AUTO && !autopilot; }
   function myLegal(r) {
-    const g = match.tutorial && tut && tut.adv ? T.advanced.guide(r) : -1;
+    const g = match.tutorial && tut && tut.adv ? TADV().guide(r) : -1;
     return g >= 0 ? [g] : R.legalFor(r, 0);
   }
 
@@ -1565,7 +1570,7 @@
       avatar.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.45 }, { transform: 'scale(1)' }],
         { duration: 340, delay: sweepMs * 0.82, easing: 'cubic-bezier(.3, .8, .4, 1.2)' });
     }
-    const STAGGER = match && match.tutorial ? 140 : 110;
+    const STAGGER = match && match.tutorial && !GZLEARN ? 140 : 110;
     const ONE = Math.round(pace().fly * 2);
     const placeMs = fresh.length && !reduce ? ONE + STAGGER * (fresh.length - 1) : 0;
     schedule(() => {
@@ -1825,6 +1830,12 @@
     if (match.online) { onlinePlaySelected(); return; }
     if (exposingMe()) {
       if (busy || !exposePick.length) return;   // 「明牌」要先选牌；不明走「不明牌」键
+      const must = match.tutorial && tut && tut.adv && TADV().MINE;   // 新进阶教程：四张都点上才能明
+      if (must && must.some((c) => !exposePick.includes(c))) {
+        snd('nope'); els.coach.classList.remove('pulse'); void els.coach.offsetWidth; els.coach.classList.add('pulse');
+        must.filter((c) => !exposePick.includes(c)).forEach((c) => { const el = els.hand.querySelector('[data-card="' + c + '"]'); if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); } });
+        return;
+      }
       timeouts = 0;
       const held = ov.held.concat(exposePick.filter((c) => !ov.held.includes(c)));
       exposePick = [];
@@ -2256,7 +2267,7 @@
     const canClose = !lastStep && settleClosable();
     openDialog(
       '<h2>' + title + '</h2>' + (canClose ? '<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' : '') + econStrip(last) + table +
-      (match.tutorial && match.adv ? '<p class="gz-tut-tip">' + inlineCards(T.advanced.TIP) + '</p>' : '') +
+      (match.tutorial && match.adv ? '<p class="gz-tut-tip">' + inlineCards(TADV().TIP) + '</p>' : '') +
       '<div class="gz-actions">' + (lastStep ? '<button type="button" class="gz-btn gz-btn-primary" data-act="to-final" data-autofocus>查看排行榜</button>' : settleActions()) + '</div>',
       (d) => {
         // 默认一行：名字 · 吃牌 · 本局 · 累计。谁的牌在这一行里挤得看不清，谁就换成「名字和分数一行、吃牌放下一行」，
@@ -2288,9 +2299,9 @@
   function finalTitle() { return '排行榜'; }
   function settleActions() {
     return match.online ? onlineSettleActions()
-      : match.tutorial && match.adv ? '<button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>开始对局</button>'
+      : match.tutorial && match.adv ? '<button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + (GZLEARN ? '学完了' : '开始对局') + '</button>'
       : match.tutorial ? '<button type="button" class="gz-btn" data-act="tut-adv">进阶教程：明牌</button>' +
-        '<button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>开始第一盘</button>'
+        '<button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + (GZLEARN ? '学完了' : '开始第一盘') + '</button>'
       : match.over ? '<button type="button" class="gz-btn" data-act="home">回到主页面</button><button type="button" class="gz-btn gz-btn-primary" data-act="again" data-autofocus>再来一盘</button>'
       : (GZQUIT && !match.demo ? quitBtn() : '') + '<button type="button" class="gz-btn gz-btn-primary" data-act="next" data-autofocus>下一局</button>';
   }
@@ -3270,7 +3281,7 @@
     else if (k === 'join') showJoin('');
     else if (k === 'settings') showSettings();
     else if (k === 'tutorial') startTutorial();
-    else if (k === 'skip') endTutorial();
+    else if (k === 'skip') endTutorial(true);
     else if (k === 'room') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
     else if (k === 'roomrules') showRoomRules('view');
     else if (k === 'endmatch') askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'));
@@ -3979,13 +3990,16 @@
   function startTutorial(firstRun, kind) {
     const adv = kind === 'adv';
     const short = !adv && GZTUT_PV && T.short ? T.short[GZTUT_PV.script] : null;   // 预览：压短的剧本（见 GZTUT_PV）
-    const M = adv ? T.advanced : short || T;
+    const M = adv ? TADV() : short || T;
+    // ?gzlearn=b：记下是从哪儿进的教程——单机对局里（菜单 / 明牌小提示）进的，学完回这一盘；从主页进的，学完回主页
+    const fromGame = (tut && tut.fromGame) || (!coverOn && !tutFromCover && !!soloBots() && !match.over && !!(match.round || match.last));
+    tutFromCover = false;
     clearScene();
     if (social) social.clear();
     stopClock();
     setAutopilot(false);
     hideExposeTip();
-    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false };
+    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame };
     match = { tutorial: true, adv, rules: M.RULES, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: 0, round: M.createRound(), exposing: adv ? [0] : [], last: null, over: false };
     exposePick = []; ov.held = [];
     exposeWait = adv ? { bots: Promise.resolve(M.EXPOSE) } : null;
@@ -4004,7 +4018,9 @@
     if (tut && tut.firstRun) { settings.tier = 'easy'; writeJSON(SETTINGS_KEY, settings); }
     if (tut) tut.firstRun = false;
   }
-  function endTutorial() {
+  let tutFromCover = false;   // 主页上点的「新手教程」（hideCover 之后才进 startTutorial，coverOn 已经是 false）
+  function endTutorial(skipped) {
+    if (GZLEARN) { endTutorialB(skipped); return; }
     clearScene();
     clearTimeout(idleTimer);
     suggestCard = -1;
@@ -4027,6 +4043,55 @@
     }
     newMatch();
     startRound();
+  }
+
+  /* ?gzlearn=b（2026-12-09 用户）：教程结束 / 跳过后不再替人直接开一盘（以前会按当前场次直接开局、收门票）。
+   *   对局里进的教程：回到那一盘的牌桌（停着），弹窗选「接着打」或「主页面」；
+   *   主页进的：回主页。学完的弹一句「开一盘试试」——点了只是打开单机的开局设置单，场次 / 局数 / 门票由他自己定；跳过的直接回主页，不弹 */
+  function endTutorialB(skipped) {
+    clearScene();
+    clearTimeout(idleTimer);
+    suggestCard = -1;
+    els.play.classList.remove('is-suggest');
+    if (tut && tut.adv) writeJSON(ADV_KEY, 1); else finishBasicTutorial();
+    els.table.classList.remove('is-tutorial');
+    hideCoach();
+    const back = tut && tut.saved, fromGame = !!(tut && tut.fromGame);
+    tut = null;
+    busy = false;
+    selected = -1;
+    if (fromGame && back && !back.over && (back.round || back.last)) {
+      match = back;
+      if (!match.bots) match.bots = drawBots();
+      applySoloIdentity();
+      renderAll();
+      busy = true;   // 停着，等他选
+      openDialog('<h2>' + (skipped ? '回到牌桌' : '教程看完了') + '</h2>' +
+        '<p>刚才那一盘停在第 ' + match.roundNo + ' 局，牌都还在。</p>' +
+        '<div class="gz-actions"><button type="button" class="gz-btn" data-act="cover">' + HOME_IC + '主页面</button>' +
+        '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + PLAY_IC + '接着打</button></div>',
+      (d) => {
+        d.classList.add('is-tut-back');
+        d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); playSolo(match); });
+        d.querySelector('[data-act="cover"]').addEventListener('click', () => { save(); showCover(); });
+      });
+      return;
+    }
+    match = back && !back.tutorial ? back : null;   // 主页上那盘没打完的照样留着（主页「单机」上的小黄点）
+    showCover();
+    if (skipped) return;
+    openDialog('<h2>学会了</h2><p>现在开一盘试试吧。场次和局数开局前自己选，入门场不收门票。</p>' +
+      '<div class="gz-actions"><button type="button" class="gz-btn" data-close>回到主页面</button>' +
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="solo" data-autofocus>开一盘</button></div>',
+    (d) => {
+      d.classList.add('is-tut-done');
+      d.querySelector('[data-close]').addEventListener('click', () => closeDialog());
+      d.querySelector('[data-act="solo"]').addEventListener('click', () => {
+        closeDialog();
+        const btn = $('gzCover').querySelector('[data-cover="solo"]');
+        if (!(coverUi && coverUi.click('solo', btn))) playSolo(soloBots() ? match : loadSaved());
+      });
+    });
   }
 
   // 教程打到一半回封面：收拾教程的样子，不记「学过了」，原来那一盘留在内存里（封面上点单机接着打）
@@ -4054,7 +4119,8 @@
       }
       if (!tut.exposeTalked) { tut.exposeTalked = true; busy = true; renderHand(); coachSay(tut.coach.afterExpose, tutStep); return; }
       // 讲完了：剩下的牌四家（包括我）都自动、快速地打完
-      if (r.trickNo >= T.advanced.SCRIPTED) {
+      if (r.trickNo >= TADV().SCRIPTED && TADV().EARLY) { busy = true; renderHand(); finishShortTutorial(); return; }   // 新剧本：讲完就按吃到的牌结算
+      if (r.trickNo >= TADV().SCRIPTED) {
         tut.fast = true;
         hideCoach();
         busy = true;
@@ -4080,7 +4146,7 @@
     busy = true;
     renderHand();
     const seat = r.turn;
-    schedule(() => commit(seat, (tut.adv ? T.advanced : tut.short || T).director(r, seat)), pace().aiMin);
+    schedule(() => commit(seat, (tut.adv ? TADV() : tut.short || T).director(r, seat)), pace().aiMin);
   }
 
   // 压短的剧本收尾：剩下的牌不演了，按已经吃到的牌算这一局，出和原来一样的「学会了」结算（去向不变）
@@ -4132,10 +4198,12 @@
     }).join('') + '</div>';
   }
   // 红桃扣分：2…A 一排，每张下面写扣几分，底下一支从小到大的箭头
-  function heartChart() {
+  function heartChart(mul) {
+    const k = mul > 1 ? mul : 1;   // 明了 ♥A：每张下面先写原来的分（划掉），再写翻倍后的
     const cells = R.RANK_LABELS.map((_, rk) => {
-      const c = R.HEART * 13 + rk;
-      return '<span class="gz-hc-cell">' + cardHtml(c, 'gz-rank-card') + '<span class="gz-num neg">' + signed(R.heartValue(c, match.rules)) + '</span></span>';
+      const c = R.HEART * 13 + rk, v = R.heartValue(c, match.rules);
+      return '<span class="gz-hc-cell">' + cardHtml(c, 'gz-rank-card') + (k > 1 ? '<span class="gz-num gz-hc-old">' + signed(v) + '</span>' : '') +
+        '<span class="gz-num neg">' + signed(v * k) + '</span></span>';
     }).join('');
     return '<div class="gz-ranks"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + ARROW + '</div>';
   }
@@ -4149,11 +4217,28 @@
       '<span class="gz-ah-total gz-num">+200</span></div>';
   }
 
+  /* ?gzlearn=b：13 张一排的示意牌按可用宽度放大。先试不叠（牌宽封顶 rows 越多越小，免得四排太高）；
+   * 不叠放不下到封顶，就像竖屏手牌那样叠（最多叠到只露半张），把整排撑满可用宽度 */
+  function fitRankRows(coach, rows) {
+    const tb = els.table.getBoundingClientRect();
+    const box = coach.querySelector('.gz-coach-parts');
+    const W = coach.clientWidth - (rows === 1 && box.querySelector('.gz-allhearts') ? 18 : 6);   // 全红那排外面还有一圈金框
+    const capH = (tb.height * (rows > 1 ? 0.5 : 0.24)) / rows / 1.43 - 4;   // 高度：四排牌不超过桌高一半，一排不超过约四分之一
+    const cap = Math.max(24, Math.min(64, capH));
+    const GAP = 3;
+    let u, step;
+    if (13 * cap + 12 * GAP <= W) { u = cap; step = u + GAP; }
+    else { u = Math.max(22, Math.min(cap, W / 7)); step = Math.min(u + GAP, (W - u) / 12); }
+    coach.style.setProperty('--rk', u.toFixed(1) + 'px');
+    coach.style.setProperty('--rks', step.toFixed(1) + 'px');
+    coach.style.setProperty('--rkn', Math.max(13, Math.min(17, step * 0.5)).toFixed(1) + 'px');
+  }
   function showCoach(msg, onNext) {
+    if (GZLEARN) { els.coach.classList.remove('is-wide'); els.coach.style.removeProperty('--rk'); els.coach.style.removeProperty('--rks'); }
     const c = els.coach;
     c.querySelector('.gz-coach-text').innerHTML = textSuits(inlineCards(msg.text));
     const parts = c.querySelector('.gz-coach-parts');
-    parts.innerHTML = msg.ranks ? rankChart() : msg.trick ? trickRow(msg.trick, msg.mark) : msg.heartChart ? heartChart() : msg.allHearts ? allHeartsRow() : '';
+    parts.innerHTML = msg.ranks ? rankChart() : msg.trick ? trickRow(msg.trick, msg.mark) : msg.heartChart ? heartChart(msg.heartChart) : msg.allHearts ? allHeartsRow() : '';
     if (msg.parts) {
       let sum = 0;
       for (const p of msg.parts) {
@@ -4182,6 +4267,7 @@
     c.classList.remove('pulse');
     clearTimeout(coachHideTimer);
     if (c.hidden) { c.hidden = false; void c.offsetWidth; }
+    if (GZLEARN && (msg.ranks || msg.heartChart || msg.allHearts)) { c.classList.add('is-wide'); fitRankRows(c, msg.ranks ? 4 : 1); }
     c.classList.add('on');
   }
   function hideCoach() {
@@ -4346,7 +4432,7 @@
   function firstAsk(btn) {
     if (!GZTUT_PV || readJSON(FIRST_PV_KEY)) return false;
     const go = () => { writeJSON(FIRST_PV_KEY, 1); if (!(coverUi && coverUi.click('solo', btn))) playSolo(soloBots() ? match : loadSaved()); };
-    const learn = () => { writeJSON(FIRST_PV_KEY, 1); hideCover(); startTutorial(!readJSON(TUT_KEY)); };
+    const learn = () => { writeJSON(FIRST_PV_KEY, 1); hideCover(); tutFromCover = true; startTutorial(!readJSON(TUT_KEY)); };
     const icon = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + FIRST_ICONS[k] + '</svg>';
     if (GZTUT_PV.first === 'a') {
       openDialog('<div class="gz-first-art">' + ART.pig + '</div><div class="gz-first-cards">' +
@@ -5876,7 +5962,7 @@
   $('gzSoundBtn').addEventListener('click', toggleSoundPanel);
   refreshSoundBtn();
   $('gzRoundInfo').addEventListener('click', () => { if (match && !match.tutorial && !match.lobby && !match.demo) showHistory(); });
-  $('gzSkipTut').addEventListener('click', () => { if (match.tutorial) endTutorial(); });
+  $('gzSkipTut').addEventListener('click', () => { if (match.tutorial) endTutorial(true); });
   // 教程讲解时点牌桌任意处继续（顶栏按钮、弹窗照常）
   els.app.addEventListener('click', (e) => {
     if (!coachNext || e.target.closest('.gz-topbar') || !els.mask.hidden) return;
@@ -6155,7 +6241,7 @@
     else if (k === 'back') coverStep('main');
     else if (k === 'create') createRoom();
     else if (k === 'join') showJoin('');
-    else if (k === 'tutorial') { hideCover(); startTutorial(!readJSON(TUT_KEY)); }
+    else if (k === 'tutorial') { hideCover(); tutFromCover = true; startTutorial(!readJSON(TUT_KEY)); }
     else if (k === 'exit') location.href = '/toolbox/';
   });
   // 大厅：点座位（空位加机器人 / 坐过去，机器人换档，房主请人离开）；中间面板的几个按钮

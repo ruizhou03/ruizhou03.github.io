@@ -2,8 +2,8 @@
  * GZ Serif = 思源宋体截成只含拱猪用字（scripts/gongzhu-fonts.py，加了新字要重跑；tests/gongzhu-fonts.test.js 查漏字），
  * GZ Num = Gelasio 粗体数字（Georgia 的开源替身，和小咪共用一个文件；牌面点数的矢量也取自它）。
  * 放在每个字体列表最前面，苹果 / 安卓 / 电脑一个样。玩家自己打的字（昵称、聊天）里不在字表的字，逐字退回后面的系统宋体 / 思源宋体 CDN */
-@font-face { font-family: 'GZ Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-400.woff2?v=c04494e174') format('woff2'); }
-@font-face { font-family: 'GZ Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-700.woff2?v=8fa9e59f8b') format('woff2'); }
+@font-face { font-family: 'GZ Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-400.woff2?v=41972bc7f8') format('woff2'); }
+@font-face { font-family: 'GZ Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-serif-700.woff2?v=d5e915d5bb') format('woff2'); }
 @font-face { font-family: 'GZ Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
 /* 拱猪牌桌 · 配色沿用掼蛋 D5「墨园宣纸」（docs/guandan-ui-spec.md 1.8 节），卡面沿用四象限设计系统。
@@ -1476,3 +1476,16 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
   .gz-land-b .gz-seat-top .gz-caps { width: auto; flex: none; justify-content: flex-start; }
   .gz-land-b .gz-seat-me { padding-left: calc(10% - 16px); }
 }
+
+/* ?gzlearn=b（教程示意牌放大，预览）：讲解框放宽到桌宽；--rk 牌宽、--rks 每张占的步长（JS fitRankRows 按可用宽度算，小于牌宽就叠着露左上角） */
+.gz-coach.is-say.is-wide { width: min(760px, calc(100% - 16px)); }
+.gz-coach.is-wide .gz-rank-row, .gz-coach.is-wide .gz-hc-row { gap: 0; }
+.gz-coach.is-wide .gz-rank-row .gz-card.gz-rank-card { --q: var(--rk); width: var(--rk); height: calc(var(--rk) * 1.43); border-radius: calc(var(--rk) * 0.08); box-shadow: -1px 0 3px rgba(20, 18, 15, 0.14); }
+.gz-coach.is-wide .gz-rank-row > :nth-child(-n+12) { margin-right: calc(var(--rks) - var(--rk)); }
+.gz-coach.is-wide .gz-hc-cell { align-items: flex-start; width: var(--rk); }
+.gz-coach.is-wide .gz-hc-cell .gz-num { width: min(var(--rks), var(--rk)); text-align: center; font-size: var(--rkn, 13px); line-height: 1.2; white-space: nowrap; }
+.gz-coach.is-wide .gz-strike { bottom: calc(5px + var(--rkn, 13px) * 0.62); }
+.gz-coach.is-wide .gz-ranks { gap: 8px; }
+.gz-coach.is-wide .gz-allhearts .gz-rank-row { padding: 5px; }
+.gz-hc-cell .gz-hc-old { font-size: 12px; line-height: 1.1; color: var(--gz-ink-mute); text-decoration: line-through; }
+.gz-coach.is-wide .gz-hc-cell .gz-hc-old { font-size: calc(var(--rkn, 13px) * 0.85); }

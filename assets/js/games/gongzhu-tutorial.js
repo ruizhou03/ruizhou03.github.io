@@ -368,6 +368,123 @@
     createRound: advRound, director: advDirector, guide: advGuide, createCoach: createAdvCoach,
   };
 
+  /* ───── 进阶教程 · 明牌 · 新剧本（?gzlearn=b 预览，2026-12-09 用户提） ─────
+   * 四张能明的牌（♥A、猪 ♠Q、羊 ♦J、变压器 ♣10）全在我手里、四张都明，别家一张不明。前六墩让我亲手碰到「什么时候不能出、什么时候能出」：
+   *   墩1 上家领 ♠2 → 黑桃首轮，我的明猪变灰，只能出 ♠4；下家 ♠A 吃
+   *   墩2 下家领 ♥2 → 红桃首轮，我的明 ♥A 变灰，出别的红桃；对家 ♥K 收下红桃 → 讲红桃翻倍怎么扣（每张都是原来的两倍）
+   *   墩3 对家领 ♣2 → 草花首轮，我的明变压器变灰，出别的草花；下家 ♣K 吃
+   *   墩4 下家领 ♦2 → 方块首轮，可我只剩 ♦J 一张方块 → 「只剩一张除外」，必须出；它最大，我自己吃下明羊 +200
+   *   墩5 我领 ♣10（草花领出过，不再受限）→ 别家都小，我收回自己的变压器：+200 × 4 = +800
+   *   墩6 我领 ♠Q（黑桃领出过）→ 上家 ♠K 吃下明猪 −200
+   * 讲完直接按已经吃到的牌结算（不再快进打完剩下的牌）。墩2、3 我可以自由出（6 × 2 = 12 种走法，测试穷举）。
+   * 讲解里提到猪 / 羊 / 变压器一律画成牌（{♠Q} 这种写法），不写字。 */
+  const ADV2_HANDS = [
+    cards('♠4 ♠Q ♥3 ♥4 ♥5 ♥6 ♥7 ♥8 ♥A ♦J ♣3 ♣4 ♣10'),
+    cards('♠A ♠3 ♠6 ♥2 ♦2 ♦5 ♦6 ♦7 ♦8 ♦9 ♣K ♣8 ♣9'),
+    cards('♠5 ♠7 ♥10 ♥J ♥Q ♥K ♦3 ♦10 ♦Q ♦K ♦A ♣2 ♣7'),
+    cards('♠2 ♠8 ♠9 ♠10 ♠J ♠K ♥9 ♦4 ♣5 ♣6 ♣J ♣Q ♣A'),
+  ];
+  const ADV2_MINE = [R.HEART_ACE, PIG, SHEEP, DOUBLER];
+  const ADV2_SCRIPTED = 6;
+
+  function adv2Round() { return R.createRound(ADV2_HANDS, 3, R.SPADE_TWO, ADV_RULES); }
+
+  function adv2Guide(r) {
+    if (r.turn !== 0 || r.trick.length) return -1;
+    if (r.trickNo === 4) return DOUBLER;
+    if (r.trickNo === 5) return PIG;
+    return -1;
+  }
+
+  function adv2Director(r, s) {
+    const legal = R.legalFor(r, s);
+    const lead = R.leadSuitOf(r), t = r.trickNo;
+    const pick = (c) => legal.includes(c);
+    const quiet = () => { const q = legal.filter((x) => !R.isScoring(x)); return lo(q.length ? q : legal); };
+    if (lead < 0) {
+      if (s === 1 && t === 1 && pick(card('♥2'))) return card('♥2');
+      if (s === 2 && t === 2 && pick(card('♣2'))) return card('♣2');
+      if (s === 1 && t === 3 && pick(card('♦2'))) return card('♦2');
+      return quiet();
+    }
+    if (s === 1 && t === 0 && pick(card('♠A'))) return card('♠A');
+    if (s === 2 && t === 1 && pick(card('♥K'))) return card('♥K');
+    if (s === 1 && t === 2 && pick(card('♣K'))) return card('♣K');
+    if (s === 3 && t === 5 && pick(card('♠K'))) return card('♠K');
+    const f = of(legal, lead);
+    return f.length ? lo(f) : quiet();
+  }
+
+  function createAdv2Coach() {
+    const who = (s) => (s === 0 ? '你' : NAMES[s]);
+    const sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+    const HA = label(R.HEART_ACE), PG = label(PIG), SH = label(SHEEP), DB = label(DOUBLER);
+    const intro = [
+      { text: '这一局开打前多了一步：明牌。' + HA + PG + SH + DB + ' 这四张牌，开打前可以亮出来给大家看，亮了效果翻倍。' },
+      { text: '这一局，这四张全在你手里。' },
+    ];
+    const pick = '把 ' + HA + PG + SH + DB + ' 四张都点上，再点「明牌」。';
+    const afterExpose = [
+      { text: '四张都明了，摆在你旁边，大家都看得见。明了以后效果翻倍：<br>' +
+          HA + ' 这一局每张红桃扣的分都 ×2<br>' + PG + ' −100 变 −200　' + SH + ' +100 变 +200<br>' + DB + ' ×2 变 ×4' },
+      { text: '明出来的牌有一条限制：它那门花色第一次被领出的那一轮，不能出它；手里这门只剩它一张时除外。下面你会一张张碰到。' },
+    ];
+
+    function hint(r) {
+      const lead = R.leadSuitOf(r), t = r.trickNo;
+      if (t === 0 && lead === SPADE) return '上家领出 ' + label(R.SPADE_TWO) + '，黑桃第一次被领出。你的 ' + PG + ' 是明出来的，这一轮不能出（它变灰了），只能出 ' + label(card('♠4')) + '。';
+      if (t === 1 && lead === HEART) return '下家领出红桃，红桃第一次被领出。你的 ' + HA + ' 这一轮不能出（它变灰了），出别的红桃。';
+      if (t === 2 && lead === CLUB) return '对家领出草花，草花第一次被领出。你的 ' + DB + ' 这一轮不能出，出别的草花。';
+      if (t === 3 && lead === DIAMOND) return '下家领出方块，方块第一次被领出。可你手里只有 ' + SH + ' 这一张方块——只剩它一张时例外，必须出它。';
+      if (t === 4) return '这一轮你先出。草花已经领出过一次，' + DB + ' 不再受限了。出 ' + DB + '，看看会怎样。';
+      if (t === 5) return '黑桃也领出过了，' + PG + ' 现在能出了。把它领出去：谁出的黑桃比它大，谁就得吃下它。';
+      return null;
+    }
+
+    function afterTrick(done, r) {
+      const before = [], after = [];
+      const t = r.trickNo, w = done.winner, plays = done.plays;
+      const trick = { plays, winner: w };
+      const cardOf = (s) => plays.find((p) => p.seat === s).card;
+      if (t === 1) {
+        before.push({ text: '黑桃第一次被领出，你的 ' + PG + ' 出不了。' + who(w) + '的 ' + label(cardOf(w)) + ' 最大，赢下这一轮。', trick, mark: true });
+      } else if (t === 2) {
+        const hearts = plays.map((p) => p.card).filter(R.isHeart).sort((a, b) => rankOf(b) - rankOf(a));
+        const base = hearts.reduce((a, c) => a + R.heartValue(c, ADV_RULES), 0);
+        before.push({ text: who(w) + '的 ' + label(cardOf(w)) + ' 最大，收下这一轮的红桃。', trick, mark: true });
+        after.push({ text: '你明了 ' + HA + '，这一局每张红桃扣的分，都是原来的两倍：', heartChart: 2 });
+        after.push({ text: who(w) + '收下 ' + hearts.length + ' 张红桃：不明是 ' + sg(base) + '，翻倍后是 ' + sg(base * 2) + '。',
+          parts: hearts.map((c) => ({ card: c, value: R.heartValue(c, ADV_RULES) * 2 })), focus: w });
+        after.push({ text: '红桃已经领出过一次，从下一轮起你的 ' + HA + ' 就不再变灰了。' });
+      } else if (t === 3) {
+        before.push({ text: '草花第一次被领出，你的 ' + DB + ' 出不了。' + who(w) + '的 ' + label(cardOf(w)) + ' 最大，赢下这一轮。', trick, mark: true });
+      } else if (t === 4) {
+        before.push({ text: '你只有 ' + SH + ' 一张方块，只好出它；它正好是这一轮最大的方块，你自己吃下了它。', trick, mark: true });
+        if (w === 0) after.push({ text: '你吃到明出来的 ' + SH + '：+200（不明是 +100）。', focus: 0 });
+      } else if (t === 5) {
+        before.push({ text: '别家的草花都比 ' + DB + ' 小，你收回了自己的 ' + DB + '。', trick, mark: true });
+        if (w === 0) {
+          const sc = R.scoreCaptured(r.captured[0], R.scoreCtx(r));
+          const base = sc.heartScore + sc.pigScore + sc.sheepScore;
+          after.push({ text: DB + ' 明了是 ×4（不明是 ×2）。你这一局：' + sg(base) + ' × 4 = ' + sg(sc.total) + '。', focus: 0 });
+        }
+      } else if (t === 6) {
+        before.push({ text: who(w) + '的 ' + label(cardOf(w)) + ' 比 ' + PG + ' 大，' + who(w) + '吃下了它。', trick, mark: true });
+        after.push({ text: who(w) + '吃到明出来的 ' + PG + '：−200（不明是 −100）。', focus: w });
+        after.push({ text: '明牌的规矩就这些：明了效果翻倍；明出来的牌，它那门第一次被领出的那一轮不能出，只剩它一张时除外。' });
+      }
+      return { before, after };
+    }
+
+    return { intro, pick, afterExpose, hint, afterTrick };
+  }
+
+  const advanced2 = {
+    HANDS: ADV2_HANDS, RULES: ADV_RULES, EXPOSE: [], MINE: ADV2_MINE, SCRIPTED: ADV2_SCRIPTED, EARLY: true,
+    TIP: '明牌就是加码：明了好牌（' + label(SHEEP) + '），自己吃到更赚；明了坏牌（' + label(PIG) + '、' + label(R.HEART_ACE) + '）是向大家示威——可要是最后落到自己手里，扣得也更多。',
+    createRound: adv2Round, director: adv2Director, guide: adv2Guide, createCoach: createAdv2Coach,
+  };
+
   /* ───── 压短的新手教程（预览中，?gztut=a|b；2026-11-22 对照百变小咪审查 D5） ─────
    * 只教四件事：跟牌、没有这门就垫牌、猪要躲、羊要抢。红桃、变压器、明牌、全红留给实战里第一次碰到时讲（gongzhu.js 的 guide）。
    * 两版共用一套接口：createRound / director / createCoach() → { intro, hint, afterTrick, outro } / isDone(r)（打到哪收尾）。
@@ -506,5 +623,5 @@
     b: { id: 'b', HANDS: B_HANDS, RULES, MAX: B_MAX, createRound: bRound, director: bDirector, createCoach: createBCoach, isDone: bDone },
   };
 
-  return { HANDS, RULES, createRound, director, createCoach, card, cards, advanced, short };
+  return { HANDS, RULES, createRound, director, createCoach, card, cards, advanced, advanced2, short };
 });

@@ -204,3 +204,75 @@ for (const id of ['a', 'b']) {
     console.log('  short ' + id + ': ' + leaves + ' 条路线，最多 ' + maxLines + ' 句，最长一句 ' + maxChars + ' 字');
   });
 }
+
+/* ───── 进阶教程 · 新剧本（?gzlearn=b 预览）：四张能明的都在我手里 ───── */
+const A2 = T.advanced2;
+
+test('advanced tutorial v2: full deck, all four exposable cards are mine', () => {
+  assert.equal(new Set(A2.HANDS.flat()).size, 52);
+  A2.HANDS.forEach((h) => assert.equal(h.length, 13));
+  for (const c of R.EXPOSABLE) assert.ok(A2.HANDS[0].includes(c));
+  assert.deepEqual(A2.EXPOSE, []);
+});
+
+test('advanced tutorial v2: every line I can play follows the script', () => {
+  let lines = 0;
+  const has = (t, c) => t.plays.some((p) => p.card === c);
+  const mine = (t) => t.plays.find((p) => p.seat === 0).card;
+  function walk(r) {
+    if (r.trickNo >= A2.SCRIPTED) {
+      lines++;
+      const H = r.history;
+      assert.ok(!has(H[0], R.PIG) && H[0].winner === 1, '墩1：明猪出不了，下家吃');
+      assert.ok(!has(H[1], R.HEART_ACE) && H[1].winner === 2, '墩2：明 ♥A 出不了，对家收红桃');
+      assert.ok(!has(H[2], R.DOUBLER) && H[2].winner === 1, '墩3：明变压器出不了，下家吃');
+      assert.ok(mine(H[3]) === R.SHEEP && H[3].winner === 0, '墩4：只剩羊一张方块，被迫出、自己吃');
+      assert.ok(mine(H[4]) === R.DOUBLER && H[4].winner === 0, '墩5：领变压器、自己收回');
+      assert.ok(mine(H[5]) === R.PIG && H[5].winner === 3, '墩6：领猪、上家吃');
+      assert.equal(R.scoreCaptured(r.captured[0], R.scoreCtx(r)).total, 800);
+      assert.equal(R.scoreCaptured(r.captured[3], R.scoreCtx(r)).total, -200);
+      return;
+    }
+    const s = r.turn;
+    let moves;
+    if (s === 0) { const g = A2.guide(r); moves = g >= 0 ? [g] : R.legalFor(r, 0); }
+    else moves = [A2.director(r, s)];
+    for (const c of moves) {
+      assert.ok(R.legalFor(r, s).includes(c), '座位 ' + s + ' 出了不合法的 ' + R.cardLabel(c));
+      const d = R.cloneRound(r);
+      R.playCard(d, s, c);
+      walk(d);
+    }
+  }
+  const r = A2.createRound();
+  for (const c of A2.MINE) R.expose(r, 0, c);
+  walk(r);
+  assert.equal(lines, 12);
+});
+
+test('advanced tutorial v2: coach talks at every beat and never writes 猪 / 羊 / 变压器 as words', () => {
+  const coach = A2.createCoach();
+  const r = A2.createRound();
+  for (const c of A2.MINE) R.expose(r, 0, c);
+  const all = [...coach.intro, ...coach.afterExpose].map((m) => m.text).concat([coach.pick, A2.TIP]);
+  while (r.trickNo < A2.SCRIPTED) {
+    const s = r.turn;
+    let c;
+    if (s === 0) {
+      const h = coach.hint(r);
+      assert.ok(h, '墩 ' + (r.trickNo + 1) + ' 轮到我时要有提示');
+      all.push(h);
+      const g = A2.guide(r);
+      c = g >= 0 ? g : R.legalFor(r, 0)[0];
+    } else c = A2.director(r, s);
+    const done = R.playCard(r, s, c);
+    if (done) {
+      const talk = coach.afterTrick(done, r);
+      assert.ok(talk.before.length > 0, '墩 ' + r.trickNo + ' 牌还在桌上时要讲');
+      for (const m of [...talk.before, ...talk.after]) all.push(m.text);
+    }
+  }
+  const text = all.join('\n');
+  for (const w of ['猪', '羊', '变压器']) assert.ok(!text.includes(w), '讲解里还写着「' + w + '」');
+  assert.ok(text.includes('两倍'));
+});
