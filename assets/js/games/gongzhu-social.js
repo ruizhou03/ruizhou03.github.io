@@ -230,9 +230,9 @@
     const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
     const POP_B = !kit && new URLSearchParams(location.search).get('gzpop') !== '0';   // 2026-12-08 用户同意上线（默认；?gzpop=0 回旧版）：说一句只能挑现成的话、框指着按钮
     const PROP_B = !kit && new URLSearchParams(location.search).get('gzprop') !== '0';   // 2026-12-08 用户同意上线：扔出去时的样子（见 FLY_ART）；?gzprop=0 回旧版
-    // 机器人 / 真人两套道具（见 EMO2_SETS）。2026-12-10 用户选甲：单机默认甲；联机要等服务器放行新道具（zircon-urge）后再打开，之前只有带 ?gzemo2=a 才用；?gzemo2=0 回旧版
+    // 机器人 / 真人两套道具（见 EMO2_SETS）。2026-12-10 用户选甲：单机、联机都默认甲；?gzemo2=0 回旧版
     const EMO2_Q = kit ? '0' : new URLSearchParams(location.search).get('gzemo2');
-    const EMO2_ONLINE = false;
+    const EMO2_ONLINE = true;   // 2026-12-10 服务器 zircon-urge#14 已部署：联机也用
     const emo2 = () => (EMO2_Q === '0' ? null : EMO2_SETS[EMO2_Q] || ((EMO2_ONLINE || (host.autoBots && host.autoBots())) ? EMO2_SETS.a : null));
     // 机器人那套只给真正的 AI 座位（联机里托管 / 掉线的真人还是真人那套）
     const aiSeat = (l) => (host.isAi ? host.isAi(l) : host.isBot && host.isBot(l));
