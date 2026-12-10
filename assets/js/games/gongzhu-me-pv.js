@@ -306,6 +306,15 @@
     paintChip();
     if (CLAIM) setTimeout(paintChip, 0);
     chip.addEventListener('click', () => open());
+    // ?gzcode=<码>：朋友点链接进来，直接打开「我的」弹兑换卡、码已填好（链接里的码随即从地址栏抹掉）
+    try {
+      const gc = QS.get('gzcode');
+      if (gc) {
+        const q = new URLSearchParams(location.search); q.delete('gzcode');
+        try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (_) { /* */ }
+        setTimeout(() => { open(); setTimeout(() => redeem(gc), 380); }, 600);
+      }
+    } catch (_) { /* */ }
 
     /* ───── 设置（借封面那张升起的单子）───── */
     const SIZE_OPTS = [['s', '小'], ['m', '中'], ['l', '大']];
@@ -694,25 +703,63 @@
       const mo = new MutationObserver(() => { if (mask.hidden) { mo.disconnect(); if (panel) panel.classList.remove('is-under'); } });
       mo.observe(mask, { attributes: true, attributeFilter: ['hidden'] });
     }
-    // 兑换：一张小卡，输码 → 兑换。积分系统还没上，点了摇一下、说暂未开放（示意）
-    function redeem() {
+    /* 兑换码（2026-12-10 用户：给朋友圈发 3 个码，每个 +10,000 松露）。
+     * 松露只存在本机，没有账号和服务器钱包 → 码在这里只留 SHA-256 指纹（看源码看不出码），每台设备每个码领一次（记在 gz.mepv.v1 的 codes 里）。
+     * 清掉浏览器数据能再领一次：要等松露搬上服务器才防得住。到期时间按北京时间。
+     * 加新码：printf 'gongzhu:<大写码>' | sha256sum，取前 24 位填进来 */
+    const CODES = {
+      '63f634d6ef7f6e2621fd1f28': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
+      '4ef48e4fc6d73f4b03b25adf': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
+      '79c3a5d0f2c0d4f2fc2654cb': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
+    };
+    const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    async function codeHash(c) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gongzhu:' + c));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+    }
+    function redeem(prefill) {
       const m = document.createElement('div');
       m.className = 'gzmp-mask';
       m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="兑换"><div class="gzmp-h">' + ICONS.ticket + '兑换码</div>' +
-        '<input class="gzmp-in2" maxlength="16" autocomplete="off" autocapitalize="characters" placeholder="输入兑换码" aria-label="兑换码">' +
-        '<p class="gzmp-rn" hidden>积分系统上线后开放</p>' +
+        '<input class="gzmp-in2" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入兑换码" aria-label="兑换码">' +
+        '<p class="gzmp-rn" hidden></p>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>取消</button><button type="button" class="gzmp-btn is-pri" data-ok>兑换</button></div></div>';
       panel.appendChild(m);
-      const inp = m.querySelector('input');
+      const inp = m.querySelector('input'), card = m.querySelector('.gzmp-rc'), note = m.querySelector('.gzmp-rn'), ok = m.querySelector('[data-ok]');
+      if (prefill) inp.value = normCode(prefill);
       setTimeout(() => inp.focus(), 50);
+      const say = (t, good) => { note.textContent = t; note.hidden = !t; note.classList.toggle('is-ok', !!good); };
+      const no = (t) => { say(t); card.classList.remove('is-shake'); void card.offsetWidth; card.classList.add('is-shake'); };
+      let busy = false;
+      async function submit() {
+        if (busy) return;
+        const c = normCode(inp.value);
+        if (!c) { no('先输入兑换码'); inp.focus(); return; }
+        let h = '';
+        busy = true;
+        try { h = await codeHash(c); } catch (_) { busy = false; no('这个浏览器兑换不了，换个浏览器试试'); return; }
+        busy = false;
+        const def = CODES[h];
+        if (!def) { no('没有这个兑换码，检查一下有没有抄错'); return; }
+        if (Date.now() >= Date.parse(def.until)) { no('这个兑换码已经过期了'); return; }
+        const s = read();
+        if (!Array.isArray(s.codes)) s.codes = [];
+        if (s.codes.includes(h)) { no('这个兑换码你已经兑换过了'); return; }
+        s.codes.push(h); s.coins += def.n;
+        s.led.push({ t: Date.now(), why: '兑换码 ' + c, n: def.n });
+        write(s);
+        say('兑换成功 +' + fmt(def.n), true);
+        inp.value = ''; ok.disabled = true;
+        flyCoins(ok, balTarget(), s.coins - def.n, s.coins);
+        relLed(); paintChip();
+        setTimeout(() => { if (m.isConnected) m.remove(); }, 1400);
+      }
+      inp.addEventListener('input', () => { if (!note.classList.contains('is-ok')) say(''); ok.disabled = false; });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
       m.addEventListener('click', (e) => {
         e.stopPropagation();
         if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; }
-        if (e.target.closest('[data-ok]')) {
-          const card = m.querySelector('.gzmp-rc');
-          m.querySelector('.gzmp-rn').hidden = false;
-          card.classList.remove('is-shake'); void card.offsetWidth; card.classList.add('is-shake');
-        }
+        if (e.target.closest('[data-ok]')) submit();
       });
     }
     // 流水跟着记一笔（折叠着也换掉里面的列表）

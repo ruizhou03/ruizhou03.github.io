@@ -237,6 +237,8 @@
 .gzmp-btn.is-pri { background: #b4392c; border-color: #b4392c; color: #fbf6ec; box-shadow: 0 2px 0 #7a1e1a; }
 .gzmp-btn:active { transform: translateY(2px); box-shadow: none; }
 .gzmp-rn { margin: -4px 0 0; font-size: 13px; color: #b4392c; }
+.gzmp-rn.is-ok { color: #3f7a52; font-weight: 700; }
+.gzmp-btn[disabled] { opacity: 0.6; cursor: default; }
 .gzmp-ra { display: flex; justify-content: flex-end; gap: 10px; }
 .gzmp-rc.is-shake { animation: gzme-shake 0.36s ease-in-out; }
 @keyframes gzme-shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
