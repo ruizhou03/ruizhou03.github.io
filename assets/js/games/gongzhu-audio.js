@@ -315,6 +315,37 @@
       });
       tone(a, d, t + 1.38, { freq: 420, to: 620, dur: 0.16, gain: 0.07, type: 'sawtooth', lp: 1500, lpq: 3, vib: [9, 20] });
     },
+    /* ?gzemo2（2026-12-10 预览）：机器人那套道具 + 真人那套的比心 */
+    // 鸡蛋：「咔」一声磕破 + 「啪叽」糊上
+    pegg(a, t, d) {
+      nz(a, d, t, { dur: 0.05, gain: 0.25, type: 'highpass', freq: 2500, q: 0.8 });
+      nz(a, d, t + 0.02, { dur: 0.3, gain: 0.2, type: 'lowpass', freq: 1400, to: 300, q: 3, attack: 0.01 });
+    },
+    // 番茄：更闷更湿的「噗叽」
+    ptomato(a, t, d) {
+      nz(a, d, t, { dur: 0.32, gain: 0.3, type: 'lowpass', freq: 900, to: 200, q: 4, attack: 0.005 });
+      tone(a, d, t, { freq: 160, to: 60, dur: 0.14, gain: 0.12 });
+    },
+    // 玩具锤：两下「咚」+ 叽叽的玩具哨，第二下后头上冒星星的叮铃
+    phammer(a, t, d) {
+      [0.418, 0.988].forEach((dt, i) => {
+        tone(a, d, t + dt, { freq: 240, to: 70, dur: 0.16, gain: 0.22, glide: 0.12 });
+        nz(a, d, t + dt, { dur: 0.06, gain: 0.18, freq: 1800, q: 1 });
+        tone(a, d, t + dt + 0.01, { freq: 1500, to: 1900, dur: 0.09, gain: 0.05, type: 'square', lp: 3000 });
+        if (i) [88, 91, 95].forEach((m, j) => pluck(a, d, t + dt + 0.18 + j * 0.09, midi(m), 0.04, 0.7));
+      });
+    },
+    // 比心：轻轻两下「啵」
+    pheart(a, t, d) { [0.22, 0.59].forEach((dt, i) => tone(a, d, t + dt, { freq: 620 + i * 160, to: 1100 + i * 200, dur: 0.1, gain: 0.07, glide: 0.07 })); },
+    // 狠版送猪：落地哼、冲撞「咚」、踩两脚、得意地尖叫
+    ppigx(a, t, d) {
+      tone(a, d, t + 0.03, { freq: 150, to: 105, dur: 0.16, gain: 0.13, type: 'sawtooth', lp: 600, lpq: 4 });
+      tone(a, d, t + 0.5, { freq: 130, to: 90, dur: 0.22, gain: 0.12, type: 'sawtooth', lp: 500, lpq: 5, vib: [25, 10] });
+      tone(a, d, t + 0.825, { freq: 200, to: 55, dur: 0.22, gain: 0.26, glide: 0.18 });
+      nz(a, d, t + 0.825, { dur: 0.12, gain: 0.2, type: 'lowpass', freq: 1200, q: 0.8 });
+      [1.65, 1.98, 2.31].forEach((dt) => { tone(a, d, t + dt, { freq: 150, to: 60, dur: 0.12, gain: 0.18, glide: 0.1 }); nz(a, d, t + dt, { dur: 0.05, gain: 0.1, freq: 900, q: 1 }); });
+      tone(a, d, t + 2.5, { freq: 420, to: 640, dur: 0.18, gain: 0.07, type: 'sawtooth', lp: 1500, lpq: 3, vib: [9, 20] });
+    },
     // 封面「拱猪」字标点一下：鼻子拱的同时「哼哼」两声短的（音高每次随机一点，连点不腻），加一口鼻子喷气
     snort(a, t, d) {
       const k = 0.9 + Math.random() * 0.25;

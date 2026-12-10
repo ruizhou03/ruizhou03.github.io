@@ -1071,6 +1071,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gzp .gzp-joy { display: none; }
 .gz-sp-flyer.is-joy .gzp-joy { display: inline; }
 .gz-sp-flyer.is-joy .gzp-eye { display: none; }
+.gzp .gzp-mad { display: none; }   /* ?gzemo2 狠版送猪：皱眉 */
+.gz-sp-flyer.is-mad .gzp-mad { display: inline; }
 @media (prefers-reduced-motion: reduce) { .gzp * { animation: none !important; } }
 /* 能扔道具的头像：鼠标移上去给个手形 */
 .gz-app.can-social .gz-seat:not(.gz-seat-me) .gz-avatar { cursor: pointer; }

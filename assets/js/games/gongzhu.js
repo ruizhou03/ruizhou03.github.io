@@ -4587,6 +4587,7 @@
       },
       autoBots: () => !!(match && !match.online),
       isBot: (l) => (match && match.online ? !!online && seatIsBot(l) : l > 0),
+      isAi: (l) => (match && match.online ? !!(socialPlayer(l) || {}).isAi : l > 0),   // ?gzemo2：机器人那套道具只给真 AI（托管的真人不算）
       mutable: (l) => { const p = socialPlayer(l); return !!(p && !p.isAi); },
       muted: (l) => { const p = socialPlayer(l); return !!(p && mutedIds.has(p.id)); },
       setMuted(l, on) {
