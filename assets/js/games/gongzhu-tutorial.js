@@ -485,6 +485,52 @@
     createRound: adv2Round, director: adv2Director, guide: adv2Guide, createCoach: createAdv2Coach,
   };
 
+  /* ───── 进阶教程 · 明牌 · 精简版（?gztut= 预览，2026-12-10 用户：明牌教程字太多、重复）─────
+   * 牌和出法跟 advanced2 一模一样，只把要点「继续」的讲解从十几段压到 7 段：
+   *   开场一句 → 明完一句（效果翻倍列表）→ 红桃翻倍怎么扣 → 吃明羊 → 收回明变压器 → 明猪被吃 → 一句话总结。
+   * 「这一轮不能出 / 只剩一张除外」只放在出牌前的提示里（不用点继续），牌摆在桌上时不再把同一句话重说一遍。 */
+  function createAdv3Coach() {
+    const who = (s) => (s === 0 ? '你' : NAMES[s]);
+    const sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+    const HA = label(R.HEART_ACE), PG = label(PIG), SH = label(SHEEP), DB = label(DOUBLER);
+    const intro = [{ text: '开打前可以「明牌」：' + HA + PG + SH + DB + ' 这四张亮出来给大家看，效果翻倍。这一局四张都在你手里。' }];
+    const pick = '四张都点上，再点「明牌」。';
+    const afterExpose = [{ text: '明了以后：' +
+      '<span class="gz-fx-list"><span>' + HA + ' 红桃扣分 ×2</span><span>' + PG + ' −200</span><span>' + SH + ' +200</span><span>' + DB + ' ×4</span></span>' }];
+    function hint(r) {
+      const lead = R.leadSuitOf(r), t = r.trickNo;
+      if (t === 0 && lead === SPADE) return '黑桃第一次被领出：明出来的 ' + PG + ' 这一轮不能出，出 ' + label(card('♠4')) + '。';
+      if (t === 1 && lead === HEART) return '红桃第一次被领出：' + HA + ' 这一轮不能出，出别的红桃。';
+      if (t === 2 && lead === CLUB) return '草花第一次被领出：' + DB + ' 这一轮不能出，出别的草花。';
+      if (t === 3 && lead === DIAMOND) return '方块你只剩 ' + SH + ' 一张——只剩一张时例外，出它。';
+      if (t === 4) return '草花领出过了，' + DB + ' 能出了。出它。';
+      if (t === 5) return '黑桃也领出过了，把 ' + PG + ' 领出去。';
+      return null;
+    }
+    function afterTrick(done, r) {
+      const after = [];
+      const t = r.trickNo, w = done.winner, plays = done.plays;
+      if (t === 2) {
+        const hearts = plays.map((p) => p.card).filter(R.isHeart).sort((a, b) => rankOf(b) - rankOf(a));
+        const base = hearts.reduce((a, c) => a + R.heartValue(c, ADV_RULES), 0);
+        after.push({ text: who(w) + '收下红桃。你明了 ' + HA + '，每张红桃扣两倍：' + sg(base) + ' 变 ' + sg(base * 2) + '。',
+          parts: hearts.map((c) => ({ card: c, value: R.heartValue(c, ADV_RULES) * 2 })), focus: w });
+      } else if (t === 4 && w === 0) {
+        after.push({ text: '你自己吃到明出来的羊：', exp: { card: SHEEP, now: '+200', was: '+100', tone: 'pos' }, focus: 0 });
+      } else if (t === 5 && w === 0) {
+        const sc = R.scoreCaptured(r.captured[0], R.scoreCtx(r));
+        const base = sc.heartScore + sc.pigScore + sc.sheepScore;
+        after.push({ text: '收回明出来的变压器：' + sg(base) + ' × 4 = ' + sg(sc.total) + '。', exp: { card: DOUBLER, now: '×4', was: '×2', tone: 'gold' }, focus: 0 });
+      } else if (t === 6) {
+        after.push({ text: who(w) + '吃到明出来的猪：', exp: { card: PIG, now: '−200', was: '−100', tone: 'neg' }, focus: w });
+        after.push({ text: '就这些：明了翻倍；明出来的牌，那门花色第一次被领出时不能出，只剩它一张除外。' });
+      }
+      return { before: [], after };
+    }
+    return { intro, pick, afterExpose, hint, afterTrick };
+  }
+  const advanced3 = Object.assign({}, advanced2, { createCoach: createAdv3Coach });
+
   /* ───── 压短的新手教程（预览中，?gztut=a|b；2026-11-22 对照百变小咪审查 D5） ─────
    * 只教四件事：跟牌、没有这门就垫牌、猪要躲、羊要抢。红桃、变压器、明牌、全红留给实战里第一次碰到时讲（gongzhu.js 的 guide）。
    * 两版共用一套接口：createRound / director / createCoach() → { intro, hint, afterTrick, outro } / isDone(r)（打到哪收尾）。
@@ -623,5 +669,5 @@
     b: { id: 'b', HANDS: B_HANDS, RULES, MAX: B_MAX, createRound: bRound, director: bDirector, createCoach: createBCoach, isDone: bDone },
   };
 
-  return { HANDS, RULES, createRound, director, createCoach, card, cards, advanced, advanced2, short };
+  return { HANDS, RULES, createRound, director, createCoach, card, cards, advanced, advanced2, advanced3, short };
 });

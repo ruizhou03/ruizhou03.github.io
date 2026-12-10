@@ -169,7 +169,7 @@
    * 「牌从小到大」「红桃每张扣几分」「全红」那几排牌按可用宽度尽量放大，放不下就像手牌一样叠着露出左上角。不带参数 = 现状 */
   const GZLEARN = new URLSearchParams(location.search).get('gzlearn') !== '0';   // 2026-12-09 用户同意上线；?gzlearn=0 回旧教程
   // ?gzlearn=b 的进阶教程换新剧本：四张能明的牌都在我手里（gongzhu-tutorial.js advanced2）
-  const TADV = () => (GZLEARN && T.advanced2) || T.advanced;
+  const TADV = () => (GZTUT_PV && T.advanced3) || (GZLEARN && T.advanced2) || T.advanced;   // ?gztut= 预览：精简版明牌教程（2026-12-10）
   // 教程示意牌放大（fitRankRows）：2026-12-09 用户看过截图同意上线，默认开；?gztutbig=0 回原来的小牌
   const TUT_BIG = new URLSearchParams(location.search).get('gztutbig') !== '0';
   const pace = () => (match && match.tutorial ? (tut && tut.fast ? FAST_PACE : GZLEARN ? PACE : TUT_PACE) : PACE);
@@ -257,7 +257,8 @@
   function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; } }
   function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (_) { /* 无痕模式等：不存也能玩 */ } }
 
-  const settings = Object.assign({ tier: 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
+  // ?gztut= 预览（2026-12-10）：第一次来的设备默认入门场（数据：新人直接进普通场交门票，没打完第一局就走）
+  const settings = Object.assign({ tier: GZTUT_PV && !readJSON(SETTINGS_KEY) ? 'easy' : 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
   settings.rules = R.normalizeRules(settings.rules);
   delete settings.artFaces;   // 猪羊 ×2 的卡通牌面是游戏特色，不再给切换（老设置里存的「普通牌面」作废）
 
@@ -4446,6 +4447,12 @@
       const c = other[0];
       const eff = c === R.PIG ? '谁收下猪 −200' : c === R.SHEEP ? '谁收下羊 +200' : c === R.DOUBLER ? '谁收下它，这一局的分 ×4' : '这一局红桃的扣分全部翻倍';
       return { key: 'exposed', at: 'shown', seat: other[1], cards: [c], text: NAMES[other[1]] + '明了这张牌：' + eff + '。' };
+    }
+    // 我明出来的牌这一轮出不了（那门花色第一次被领出）：讲一句，免得以为卡住了（2026-12-10）
+    if (r.turn === 0 && r.trick.length && !guideSeen('exp-lock')) {
+      const lead = R.leadSuitOf(r), legal = R.legalFor(r, 0);
+      const lock = r.exposed.find(([c, o]) => o === 0 && hand.includes(c) && R.suitOf(c) === lead && !legal.includes(c));
+      if (lock) return { key: 'exp-lock', at: 'hand', cards: [lock[0]], text: '明出来的牌，在它那门花色第一次被领出的这一轮不能出；只剩它一张时除外。' };
     }
     const ONE = [['pig', R.PIG, '猪：谁收下它 −100。能躲就躲，没这门花色时可以把它垫出去。'], ['sheep', R.SHEEP, '羊：谁收下它 +100。'],
       ['dbl', R.DOUBLER, '变压器：谁收下它，这一局的分翻倍——好的更好，坏的更坏。']];
