@@ -1,0 +1,8 @@
+# 名字 模式 人数 筛前k 推演次数m 截断深度(我的第几个回合开头；99=打到底) 换手门槛 网络分差超过这个就不搜 规则
+c4x-V1 classic 4 2 32 1 0.02 0.1 {"swap":true}
+c4x-V2 classic 4 3 32 2 0.02 0.1 {"swap":true}
+c4x-V0 classic 4 2 32 99 0.02 0.1 {"swap":true}
+r5-V1 roles 5 2 32 1 0.02 0.1 {}
+r5-V2 roles 5 3 32 2 0.02 0.1 {}
+f4-V1 flux 4 2 32 1 0.02 0.1 {}
+t4x-V1 team 4 2 32 1 0.02 0.1 {"swap":true}
