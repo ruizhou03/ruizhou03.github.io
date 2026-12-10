@@ -288,9 +288,10 @@
       const n = ec.ROUND_OPTS.includes(settings.econN) ? settings.econN : 6, early = !!settings.econEarly;
       match.rules = R.normalizeRules(Object.assign({}, match.rules, { end: early ? 'pm1000' : 'none' }));
       match.econ = { tier: settings.tier, n, early, pays: [] };
-      // 开盘交入场：每 3 局一份（1 局也收一份）
+      // 开盘交入场：每 3 局一份（1 局也收一份）。真发第一局牌时才扣（startRound）——
+      // 2026-12-10 用户：打完一盘点「回到主页面」也会走 newMatch 先摆一盘空的，以前这时就扣了门票，主页余额比领奖台上少一张门票
       const f = ec.fee(settings.tier, n);
-      if (f) { match.econ.fee = f; mePv.pay(-f, ec.ROOM_NAME[settings.tier] + '场入场 · ' + n + ' 局'); }
+      if (f) { match.econ.fee = f; match.econ.feeDue = true; }
       trk('g0', { t: settings.tier, n, f: f || 0 });
     }
     applySoloIdentity();
@@ -1093,6 +1094,7 @@
   /* ───── 流程 ───── */
 
   function startRound() {
+    payFeeDue();
     match.roundNo++;
     const rng = R.makeRng((match.seed + match.roundNo * 7919) >>> 0);
     const hands = R.deal(rng);
@@ -2450,15 +2452,18 @@
     const ad = d.querySelector('[data-endad]');
     const fin = match.endPaid || (match.endPaid = { done: false, ad: false, bal: mePv.coins() });   // bal = 余额框里该显示的数（演示不入账，也照样数）
     const book = (n, why) => { if (match.demo || match.online) return; mePv.pay(n, why); };
-    const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) bal.querySelector('b').textContent = fmtN(fin.bal); };
+    // 余额框最后一律写真实余额（演示不入账才用 fin.bal）：2026-12-10 用户——领奖台数字没跟着加、回主页又对不上
+    const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmtN(match.demo || match.online ? fin.bal : mePv.coins()); }); };
+    // 名次奖入账后马上存档（连 endPaid 一起）：以前不存，领奖台上切走 / 微信把页面收掉再回来，会把名次奖再发一遍、余额框按旧数演
     if (fin.done || !intro || !my) {
-      if (!fin.done) { fin.done = true; fin.bal += my; book(my, my < 0 ? '当猪' : '名次奖'); }
+      if (!fin.done) { fin.done = true; fin.bal += my; if (my) book(my, my < 0 ? '当猪' : '名次奖'); save(); }
       show();
     } else {
       fin.done = true;
       const b0 = fin.bal;
       fin.bal += my;
       book(my, my < 0 ? '当猪' : '名次奖');
+      save();
       setTimeout(() => {
         if (!tagEl || !tagEl.isConnected) return;
         const t0 = performance.now(), dur = 700, i = tagEl.querySelector('i');
@@ -2494,6 +2499,7 @@
     const e = match.econ, tag = d.querySelector('[data-rpay]');
     if (!e || !tag || e.anim !== last.roundNo) return;
     e.anim = 0;
+    save();   // 这一局的金币只演一次：存下来，回来再看这一页不会从旧余额重演
     const p = e.pays[last.roundNo - 1], bal = d.querySelector('.gze-bal'), i = tag.querySelector('i');
     setTimeout(() => {
       if (!tag.isConnected) return;
@@ -2805,6 +2811,13 @@
   }
 
   // 打完一盘回主页面：这一盘已经结束、不再接着打，换一盘新的（还没开局）垫在主页面后面，主页面上就不会写「接着打」
+  // 门票：开盘时记下、发第一局牌时才扣（老存档里没有 feeDue 的早已扣过）
+  function payFeeDue() {
+    const e = match && match.econ;
+    if (!e || !e.feeDue || match.online || match.demo || match.tutorial || !mePv || !mePv.econ) return;
+    e.feeDue = false;
+    mePv.pay(-e.fee, mePv.econ.ROOM_NAME[e.tier] + '场入场 · ' + e.n + ' 局');
+  }
   function leaveFinishedSolo() { token++; setAutopilot(false); newMatch(); save(); showCover(); }
 
   /* 每局得分：一行一局（最新的在上面），四列是四家，最底下累计；点某一局展开看那一局各家吃了什么（和结算页同一套小牌）。

@@ -881,7 +881,12 @@
         const k = Math.max(0, Math.min(1, (t - t0) / dur));
         document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(a + (b - a) * k); });
         if (k < 1) requestAnimationFrame(step);
-        else { const tg = out ? from : to; tg.classList.add('is-pop'); setTimeout(() => tg.classList.remove('is-pop'), 400); }
+        else {
+          // 数完以后所有余额数字对齐真实余额（2026-12-10：领奖台 / 主页余额和账上对不上）
+          const real = read().coins;
+          if (real !== b) document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(real); });
+          const tg = out ? from : to; tg.classList.add('is-pop'); setTimeout(() => tg.classList.remove('is-pop'), 400);
+        }
       };
       requestAnimationFrame(step);
     }
