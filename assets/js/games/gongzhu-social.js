@@ -230,10 +230,13 @@
     const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
     const POP_B = !kit && new URLSearchParams(location.search).get('gzpop') !== '0';   // 2026-12-08 用户同意上线（默认；?gzpop=0 回旧版）：说一句只能挑现成的话、框指着按钮
     const PROP_B = !kit && new URLSearchParams(location.search).get('gzprop') !== '0';   // 2026-12-08 用户同意上线：扔出去时的样子（见 FLY_ART）；?gzprop=0 回旧版
-    const EMO2 = !kit ? EMO2_SETS[new URLSearchParams(location.search).get('gzemo2')] || null : null;   // 2026-12-10 预览：机器人 / 真人两套道具（见 EMO2_SETS）
+    // 机器人 / 真人两套道具（见 EMO2_SETS）。2026-12-10 用户选甲：单机默认甲；联机要等服务器放行新道具（zircon-urge）后再打开，之前只有带 ?gzemo2=a 才用；?gzemo2=0 回旧版
+    const EMO2_Q = kit ? '0' : new URLSearchParams(location.search).get('gzemo2');
+    const EMO2_ONLINE = false;
+    const emo2 = () => (EMO2_Q === '0' ? null : EMO2_SETS[EMO2_Q] || ((EMO2_ONLINE || (host.autoBots && host.autoBots())) ? EMO2_SETS.a : null));
     // 机器人那套只给真正的 AI 座位（联机里托管 / 掉线的真人还是真人那套）
     const aiSeat = (l) => (host.isAi ? host.isAi(l) : host.isBot && host.isBot(l));
-    const keysFor = (l) => (EMO2 ? (aiSeat(l) ? EMO2.bot : EMO2.human) : KEYS);
+    const keysFor = (l) => { const e = emo2(); return e ? (aiSeat(l) ? e.bot : e.human) : KEYS; };
     const layer = document.createElement('div');
     layer.className = 'gz-social';
     layer.setAttribute('aria-hidden', 'true');
@@ -472,7 +475,7 @@
       let S = Math.round(Math.max(36, Math.min(52, c.r * 2 * 1.15)));
       const k = Math.max(0.75, Math.min(1.1, c.r / 26));     // 头像越小，溅得越近
       const pigB = EMO_B && ev.prop === 'pig';
-      const ctx = { c, S, k, av, top: roomy(c, S), brute: !!(EMO2 && pigB && aiSeat(ev.to)) };
+      const ctx = { c, S, k, av, top: roomy(c, S), brute: !!(emo2() && pigB && aiSeat(ev.to)) };
       if (pigB) { ctx.S = Math.round(Math.max(46, Math.min(66, c.r * 2 * 1.45))); pigPath(ctx); }
       if (ev.prop === 'hammer') S = ctx.S = Math.round(S * 1.3);
       const end = pigB ? { x: ctx.sx, y: ctx.y } : (kit && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
