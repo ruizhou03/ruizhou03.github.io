@@ -748,11 +748,26 @@
         s.codes.push(h); s.coins += def.n;
         s.led.push({ t: Date.now(), why: '兑换码 ' + c, n: def.n });
         write(s);
-        say('兑换成功 +' + fmt(def.n), true);
-        inp.value = ''; ok.disabled = true;
-        flyCoins(ok, balTarget(), s.coins - def.n, s.coins);
-        relLed(); paintChip();
-        setTimeout(() => { if (m.isConnected) m.remove(); }, 1400);
+        won(def.n, s.coins, c);
+      }
+      /* 兑换成功（2026-12-10 用户：原来金币直线飞、落点不在余额上，没声音，成功的字有时看不到）：
+       * 收起键盘 → 卡片整张换成「大金币 + +10,000 + 兑换成功」并响一串亮音；
+       * 停一下（键盘收完、页面回正），卡片缩走，「我的」滚回顶上露出大余额，金币一枚枚划弧线落进余额的金币图标，每落一枚「叮」一声、数字往上滚 */
+      function won(n, to, c) {
+        try { inp.blur(); } catch (_) { /* */ }
+        const Au = root.GongzhuAudio;
+        card.classList.remove('is-shake');
+        card.classList.add('is-won');
+        card.innerHTML = '<div class="gzmp-won"><span class="gzmp-won-coin">' + COIN + '</span><b>+' + fmt(n) + '</b><span>兑换成功</span><small>' + esc(c) + '</small></div>';
+        if (Au) Au.sfx('redeem');
+        setTimeout(() => {
+          const r0 = card.querySelector('.gzmp-won-coin').getBoundingClientRect();
+          const body = panel && panel.querySelector('.gzmp-body');
+          if (body && body.scrollTop > 0) body.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' });
+          card.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+          m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 80, fill: 'forwards' });
+          setTimeout(() => { m.remove(); rain(r0, to - n, to); }, body && body.scrollTop > 0 ? 380 : 160);
+        }, 1100);
       }
       inp.addEventListener('input', () => { if (!note.classList.contains('is-ok')) say(''); ok.disabled = false; });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
@@ -761,6 +776,46 @@
         if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; }
         if (e.target.closest('[data-ok]')) submit();
       });
+    }
+    /* 兑换码的金币雨：从卡片中心的大金币处散开，每枚走一条不同的弧线（二次贝塞尔，控制点往上甩、左右随机），
+     * 落点 = 「我的」第一格余额前面那枚金币图标的正中心；每落一枚：余额弹一下、「叮」一声、数字滚到对应比例 */
+    function rain(r0, a, b) {
+      relLed(); paintChip();
+      const bal = panel && panel.querySelector('[data-bal]');
+      const nums = () => document.querySelectorAll('[data-coins]');
+      const done = () => { nums().forEach((x) => { x.textContent = fmt(b); }); paintChip(); };
+      if (!bal || reduce()) { done(); return; }
+      const ic = bal.querySelector('.gzme-coin') || bal, r1 = ic.getBoundingClientRect();
+      const x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
+      const N = 12, Au = root.GongzhuAudio, SZ = 26;
+      let landed = 0;
+      for (let i = 0; i < N; i++) {
+        const f = document.createElement('i');
+        f.className = 'gzme-rain';
+        f.innerHTML = COIN;
+        f.style.left = (x0 - SZ / 2) + 'px'; f.style.top = (y0 - SZ / 2) + 'px';
+        document.body.appendChild(f);
+        // 先往四周炸开一小圈，再各自划弧飞向余额
+        const ang = (i / N) * Math.PI * 2 + Math.random() * 0.4, rad = 34 + Math.random() * 26;
+        const sx = Math.cos(ang) * rad, sy = Math.sin(ang) * rad * 0.8;
+        const cx = (sx + (x1 - x0)) / 2 + (Math.random() - 0.5) * 160, cy = Math.min(sy, y1 - y0) - 90 - Math.random() * 80;
+        const ex = x1 - x0, ey = y1 - y0, K = [];
+        K.push({ transform: 'translate(0px,0px) scale(.4)', opacity: 0, offset: 0 });
+        K.push({ transform: 'translate(' + sx + 'px,' + sy + 'px) scale(1.15)', opacity: 1, offset: 0.22 });
+        for (let j = 1; j <= 8; j++) {
+          const u = j / 8, x = (1 - u) * (1 - u) * sx + 2 * u * (1 - u) * cx + u * u * ex, y = (1 - u) * (1 - u) * sy + 2 * u * (1 - u) * cy + u * u * ey;
+          K.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (1.15 - 0.4 * u).toFixed(2) + ')', opacity: 1, offset: 0.22 + 0.78 * u });
+        }
+        const an = f.animate(K, { duration: 820 + Math.random() * 120, delay: i * 55, easing: 'cubic-bezier(.45,0,.75,1)', fill: 'both' });
+        an.onfinish = () => {
+          f.remove(); landed++;
+          if (Au) Au.sfx('coin');
+          const k = landed / N;
+          nums().forEach((x) => { x.textContent = fmt(a + Math.round((b - a) * k / 100) * 100); });
+          bal.classList.remove('is-pop'); void bal.offsetWidth; bal.classList.add('is-pop');
+          if (landed === N) { done(); setTimeout(() => bal.classList.remove('is-pop'), 400); }
+        };
+      }
     }
     // 流水跟着记一笔（折叠着也换掉里面的列表）
     function relLed() {

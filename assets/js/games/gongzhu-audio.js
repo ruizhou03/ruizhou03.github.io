@@ -193,6 +193,16 @@
       });
       for (let i = 0; i < 6; i++) tone(a, d, t + 0.25 + i * 0.05, { freq: 2600 + Math.random() * 1800, dur: 0.15, gain: 0.025 });
     },
+    // 一枚金币落进余额：短短一声「叮」（金属泛音，每枚音高略不同）
+    coin(a, t, d) {
+      const f = 2350 + Math.random() * 500;
+      [1, 2.76].forEach((k, i) => tone(a, d, t, { freq: f * k, dur: i ? 0.09 : 0.16, gain: i ? 0.02 : 0.06, type: i ? 'sine' : 'triangle' }));
+    },
+    // 兑换成功：一串往上的亮音 + 一把碎金
+    redeem(a, t, d) {
+      [72, 76, 79, 84].forEach((m, i) => pluck(a, d, t + i * 0.075, midi(m), 0.1, 1.1));
+      for (let i = 0; i < 7; i++) tone(a, d, t + 0.3 + i * 0.045, { freq: 2600 + Math.random() * 1800, dur: 0.14, gain: 0.022 });
+    },
     // 全红：大红心「怦、怦」
     heartbeat(a, t, d) {
       [0, 0.2].forEach((dt, i) => {

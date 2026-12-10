@@ -239,6 +239,18 @@
 .gzmp-rn { margin: -4px 0 0; font-size: 13px; color: #b4392c; }
 .gzmp-rn.is-ok { color: #3f7a52; font-weight: 700; }
 .gzmp-btn[disabled] { opacity: 0.6; cursor: default; }
+/* 兑换成功：整张卡换成大金币 + 数字 */
+.gzmp-rc.is-won { padding: 22px 16px 20px; }
+.gzmp-won { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.gzmp-won-coin { width: 64px; height: 64px; margin-bottom: 6px; animation: gzme-won-coin 0.6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.gzmp-won-coin .gzme-coin { width: 100%; height: 100%; }
+.gzmp-won b { font: 700 34px/1.1 'GZ Num', Georgia, serif; color: #3f7a52; animation: gzme-won-up 0.4s 0.12s ease-out both; }
+.gzmp-won span:not(.gzmp-won-coin) { font-size: 16px; font-weight: 700; letter-spacing: 0.12em; animation: gzme-won-up 0.4s 0.2s ease-out both; }
+.gzmp-won small { font: 500 12.5px/1.4 'GZ Num', Georgia, serif; letter-spacing: 0.12em; color: #8a8275; animation: gzme-won-up 0.4s 0.26s ease-out both; }
+@keyframes gzme-won-coin { 0% { transform: scale(0.2) rotate(-200deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes gzme-won-up { 0% { transform: translateY(8px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.gzme-rain { position: fixed; z-index: 120; width: 26px; height: 26px; pointer-events: none; will-change: transform; }
+.gzme-rain .gzme-coin { width: 100%; height: 100%; filter: drop-shadow(0 1px 1px rgba(29, 27, 24, 0.35)); }
 .gzmp-ra { display: flex; justify-content: flex-end; gap: 10px; }
 .gzmp-rc.is-shake { animation: gzme-shake 0.36s ease-in-out; }
 @keyframes gzme-shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
