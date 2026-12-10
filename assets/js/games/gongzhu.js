@@ -6,7 +6,9 @@
 
   const R = window.GongzhuRules;
   const AI = window.GongzhuAI;
-  const HL = window.GongzhuHlog || null;   // 真人单机对局匿名日志（gongzhu-hlog.js，2026-12-07）：每局打完发一条，联机由服务器自己记
+  const HL = window.GongzhuHlog || null;
+  // 匿名运营数据（gongzhu-track.js，2026-12-10）：主页点了什么、教程走到第几段、开盘 / 打完一盘
+  const trk = (name, p) => { try { if (window.GongzhuTrack) window.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };   // 真人单机对局匿名日志（gongzhu-hlog.js，2026-12-07）：每局打完发一条，联机由服务器自己记
   const T = window.GongzhuTutorial;
   const TUT_KEY = 'gz.tut.v1';
   const ADV_KEY = 'gz.tutadv.v1';        // 学过进阶教程（明牌）
@@ -289,6 +291,7 @@
       // 开盘交入场：每 3 局一份（1 局也收一份）
       const f = ec.fee(settings.tier, n);
       if (f) { match.econ.fee = f; mePv.pay(-f, ec.ROOM_NAME[settings.tier] + '场入场 · ' + n + ' 局'); }
+      trk('g0', { t: settings.tier, n, f: f || 0 });
     }
     applySoloIdentity();
   }
@@ -1763,6 +1766,10 @@
       });
     } catch (_) { /* 战绩记不上不影响打牌 */ }
     statsAuto = autopilot;
+    if (match.over) {
+      const t = match.totals;
+      trk('g1', { m: match.online ? 'net' : 'solo', t: match.online ? '' : match.econ ? match.econ.tier : '', rk: 1 + t.filter((x) => x > t[0]).length, r: match.roundNo });
+    }
   }
   // 联机一盘的 id：房号 + 盘号还不够（「回到房间」后服务器盘号从 1 重数），再拼上第 1 局的四家得分当指纹——一盘里固定不变、刷新也拿得到
   function netStatsId() {
@@ -2263,6 +2270,7 @@
       '<span class="gz-res-caps gz-caps"></span>' +
       '<span class="gz-res-n gz-num ' + cls(last.scores[s]) + '">' + signed(last.scores[s]) + '</span>' +
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
+    if (match.tutorial) tutTrk('done');
     const title = match.tutorial ? (match.adv ? '进阶教程完成' : '恭喜，学会了基本玩法') : over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
     const table = GZRES ? resBars(order, last, losers, meRow) :
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
@@ -4029,7 +4037,7 @@
     stopClock();
     setAutopilot(false);
     hideExposeTip();
-    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame };
+    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, k: adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
     match = { tutorial: true, adv, rules: M.RULES, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: 0, round: M.createRound(), exposing: adv ? [0] : [], last: null, over: false };
     exposePick = []; ov.held = [];
     exposeWait = adv ? { bots: Promise.resolve(M.EXPOSE) } : null;
@@ -4040,7 +4048,14 @@
     hideCoach();
     renderAll();
     schedule(step, 500);
+    tutTrk('start', { fr: !!firstRun, gm: fromGame });
   }
+  // 教程漏斗：a = start / step（每段讲解）/ skip / quit / done / leave（教程里切走或关掉页面），s = 讲到第几段，tr = 第几墩
+  function tutTrk(a, extra) {
+    if (!tut) return;
+    trk('tut', Object.assign({ k: tut.k, a, s: tut.s, tr: match && match.round ? match.round.trickNo : -1 }, extra));
+  }
+  if (window.GongzhuTrack) window.GongzhuTrack.onHide = () => { if (match && match.tutorial) tutTrk('leave'); };
 
   // 新手教程学完：记下来；第一次学完的人先跟「入门」机器人打
   function finishBasicTutorial() {
@@ -4050,6 +4065,7 @@
   }
   let tutFromCover = false;   // 主页上点的「新手教程」（hideCover 之后才进 startTutorial，coverOn 已经是 false）
   function endTutorial(skipped) {
+    if (skipped) tutTrk('skip');
     if (GZLEARN) { endTutorialB(skipped); return; }
     clearScene();
     clearTimeout(idleTimer);
@@ -4132,6 +4148,7 @@
 
   // 教程打到一半回封面：收拾教程的样子，不记「学过了」，原来那一盘留在内存里（封面上点单机接着打）
   function quitTutorial() {
+    tutTrk('quit');
     clearScene();
     clearTimeout(idleTimer);
     suggestCard = -1;
@@ -4270,6 +4287,7 @@
     coach.style.setProperty('--rkn', Math.max(13, Math.min(17, step * 0.5)).toFixed(1) + 'px');
   }
   function showCoach(msg, onNext) {
+    if (match && match.tutorial && tut) { tut.s++; tutTrk('step'); }
     if (TUT_BIG) { els.coach.classList.remove('is-wide'); els.coach.style.removeProperty('--rk'); els.coach.style.removeProperty('--rks'); }
     const c = els.coach;
     c.querySelector('.gz-coach-text').innerHTML = textSuits(inlineCards(msg.text));
@@ -6258,6 +6276,7 @@
     const b = e.target.closest('[data-cover]');
     if (!b) return;
     const k = b.dataset.cover;
+    trk('cv', { k });
     if (k === 'solo' && firstAsk(b)) return;   // 预览：第一次点单机问「直接开 / 跟我学」（见 firstAsk）
     if (k === 'online' && HOME_B && NET && !liveRoom && !ROOM2) { createRoom(); return; }   // 直接建房进房间
     if (coverUi && coverUi.click(k, b)) return;

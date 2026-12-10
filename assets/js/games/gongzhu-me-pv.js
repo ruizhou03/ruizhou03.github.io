@@ -71,12 +71,15 @@
     if (!s || typeof s.coins !== 'number') { const n0 = ECON ? 10000 : 1000; s = { coins: n0, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: n0 }] }; }   // 新手先送 1000（示意）
     if (!Array.isArray(s.led)) s.led = [];
     // 积分场上线（2026-12-07）：以前的示意账本只送过 1,000，够不着普通场——一次性补到新号的 10,000
-    if (ECON && !s.e1) { s.e1 = 1; if (s.coins < 10000) { s.led.push({ t: Date.now(), why: '新手礼', n: 10000 - s.coins }); s.coins = 10000; } write(s); }
+    if (ECON && !s.e1) { const fresh = s.led.length === 1 && s.led[0].why === '新手礼'; s.e1 = 1; if (s.coins < 10000) { s.led.push({ t: Date.now(), why: '新手礼', n: 10000 - s.coins }); s.coins = 10000; } write(s); if (fresh) ledTrk(s, '新手礼', s.coins); }
     if (s.last >= 0 && today() - s.last > 1) s.streak = 0;   // 断签从头来
     if (s.streak >= 7 && today() !== s.last) s.streak = 0;
     return s;
   }
   function write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕 */ } }
+  // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
+  const trk = (name, p) => { try { if (root.GongzhuTrack) root.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };
+  const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: s.coins });
   const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
@@ -604,7 +607,7 @@
       if (s.tasks[k] === today()) return;
       s.tasks[k] = today(); s.coins += row[2];
       s.led.push({ t: Date.now(), why: row[1], n: row[2] });
-      write(s);
+      write(s); ledTrk(s, row[1], row[2]);
       const rowEl = btn.closest('.gzmp-tk');
       rowEl.classList.remove('is-ready'); rowEl.classList.add('is-got');
       const em = document.createElement('em'); em.textContent = '已领取'; btn.replaceWith(em);
@@ -618,6 +621,7 @@
       return '<div class="gzmp-in">' + heroHtml(p, s, sm) + signHtml(s) + wallHtml(sm) + recHtml(sm) + ledHtml(s) + '</div>';
     }
     function open() {
+      trk('me');
       if (panel) panel.remove();
       panel = document.createElement('section');
       // ?gztk=a|b|c（2026-12-08 预览）：任务和签到之间改实线，任务之间 a 浅色细实线 / b 浅底圆角条 / c 小图标打头不画线
@@ -740,14 +744,14 @@
         try { h = await codeHash(c); } catch (_) { busy = false; no('这个浏览器兑换不了，换个浏览器试试'); return; }
         busy = false;
         const def = CODES[h];
-        if (!def) { no('没有这个兑换码，检查一下有没有抄错'); return; }
-        if (Date.now() >= Date.parse(def.until)) { no('这个兑换码已经过期了'); return; }
+        if (!def) { trk('code', { ok: 0 }); no('没有这个兑换码，检查一下有没有抄错'); return; }
+        if (Date.now() >= Date.parse(def.until)) { trk('code', { ok: 3, c }); no('这个兑换码已经过期了'); return; }
         const s = read();
         if (!Array.isArray(s.codes)) s.codes = [];
-        if (s.codes.includes(h)) { no('这个兑换码你已经兑换过了'); return; }
+        if (s.codes.includes(h)) { trk('code', { ok: 2, c }); no('这个兑换码你已经兑换过了'); return; }
         s.codes.push(h); s.coins += def.n;
         s.led.push({ t: Date.now(), why: '兑换码 ' + c, n: def.n });
-        write(s);
+        write(s); trk('code', { ok: 1, c }); ledTrk(s, '兑换码 ' + c, def.n);
         won(def.n, s.coins, c);
       }
       /* 兑换成功（2026-12-10 用户：原来金币直线飞、落点不在余额上，没声音，成功的字有时看不到）：
@@ -833,7 +837,7 @@
       const add = SIGN[s.streak] || SIGN[0];
       s.streak += 1; s.last = today(); s.coins += add;
       s.led.push({ t: Date.now(), why: '签到', n: add });
-      write(s);
+      write(s); ledTrk(s, '签到', add);
       cell.classList.remove('is-today'); cell.classList.add('is-got', 'is-stamp');
       cell.removeAttribute('data-sign');
       const c = cell.querySelector('.gzme-coin');
@@ -851,7 +855,7 @@
       const add = SIGN[Math.max(0, s.streak - 1)] || SIGN[0];
       s.adDay = today(); s.coins += add;
       s.led.push({ t: Date.now(), why: '签到翻倍', n: add });
-      write(s);
+      write(s); ledTrk(s, '签到翻倍', add);
       flyCoins(btn, balTarget(), s.coins - add, s.coins);
       btn.outerHTML = '<small>连签 ' + s.streak + ' 天</small>';
       relLed();
@@ -975,7 +979,7 @@
     }
 
     // 一盘打完的领奖台（gongzhu.js showFinal，?gzend=b）用：读余额、记一笔、飞金币
-    function pay(n, why) { const s = read(); s.coins += n; s.led.push({ t: Date.now(), why, n }); write(s); paintChip(); return s.coins; }
+    function pay(n, why) { const s = read(); s.coins += n; s.led.push({ t: Date.now(), why, n }); write(s); ledTrk(s, why, n); paintChip(); return s.coins; }
     /* 积分不够：一张小卡——大金币、余额 / 门槛的进度条，两个键：去签到（开「我的」）/ 去入门场 */
     function low(tier, toEasy) {
       const need = (ROOMS[tier] || ROOMS.normal).min, have = read().coins;
@@ -998,6 +1002,17 @@
     }
     // 余额不到 1 万时输的减半（取整到百）——按扣之前的余额算
     const half = (n) => (n < 0 && read().coins < 10000 ? -H(-n / 2) : n);
+    // 状态快照（打开页面时、离开页面时各拍一张）：松露、连签、今天签没签、任务达成没领 / 已领、打完几盘、教程学没学
+    if (root.GongzhuTrack) root.GongzhuTrack.setSnap(() => {
+      const s = read(), t = today(), sm = summary();
+      let tr = 0, tc = 0;
+      try {
+        const ts = taskState(sm);
+        TASKS.forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (s.tasks && s.tasks[k] === t) tc++; else if (have >= need) tr++; });
+      } catch (_) { /* */ }
+      const ls = (k) => { try { return localStorage.getItem(k) ? 1 : 0; } catch (_) { return 0; } };
+      return { c: s.coins, sk: s.streak, sg: s.last === t, tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
+    });
     const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
     return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, econ };
   }
