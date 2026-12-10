@@ -734,6 +734,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-caps-row.is-wrapped::after { content: ''; order: 1; flex: 0 0 100%; height: 0; }
 .gz-caps-row.is-wrapped .gz-fan { order: 2; }
 .gz-caps-row.is-wrapped.score-down .gz-cap-score { order: 3; font-size: 13px; margin-left: 0; }
+.gz-caps-row.is-wrapped.score-below .gz-cap-score { order: 4; flex: 0 0 100%; text-align: center; font-size: 13px; margin-left: 0; transform-origin: center; }   /* 红桃伸出这一栏：分数单独一行写在红桃正下方（2026-12-10 用户） */
 
 /* 我自己那排挤了（见 fitFan）：横屏红桃扇 + 本局分挪到出牌键右边；竖屏整排吃牌区另起一行、占满整宽 */
 .is-me-spill .gz-seat-me { padding-right: 0; }

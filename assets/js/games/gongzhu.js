@@ -558,7 +558,9 @@
       if (liftEl && liftEl !== host) { liftEl.style.transform = ''; liftEl.classList.remove('gz-kb-lift'); liftNow = 0; }
       liftEl = host;
       if (!host) return;
-      const box = a.closest('.gzrm-page, .gzrm-inv, .gzrm-join') || a;
+      // 2026-12-10 用户：键盘上沿正好贴在「观战 / 入座」那排下面，底下的「返回」让键盘盖掉（同联机单子）
+      const pg = a.closest('.gzrm-page, .gzrm-inv, .gzrm-join');
+      const box = (pg && pg.querySelector('.gzrm-row, .gzr2-row')) || pg || a;
       const visBottom = vv.offsetTop + vv.height, visTop = vv.offsetTop;
       const bottom = box.getBoundingClientRect().bottom + liftNow, top = a.getBoundingClientRect().top + liftNow;
       const want = Math.round(Math.max(0, Math.min(bottom + 12 - visBottom, top - visTop - 8)));
@@ -738,7 +740,7 @@
    * 我自己那排（出牌键在正中）：挤了就挪到更宽的地方——竖屏整排吃牌区另起一行、占满整宽；
    * 横屏没有多余的高度，就把红桃扇连同本局分挪到出牌键右边那半边（变压器 / 猪 / 羊留在头像旁）。 */
   function fitFan(box, row, fan) {
-    row.classList.remove('is-wrapped', 'score-down');
+    row.classList.remove('is-wrapped', 'score-down', 'score-below');
     box.classList.remove('is-tall');
     const mine = box.parentElement === els.seats[0];
     if (mine) {
@@ -799,14 +801,15 @@
          * 一副牌只有 13 张红桃，这家吃得多、邻座就吃得少，伸过去的地方是空的。左右两家贴着桌边，只往桌子里面伸；对家两边各伸一半 */
         const need = m + (n - 1) * m * 0.44;
         if (need > avail) {
-          /* 2026-12-10 用户截图：上面三家竖屏时，分挪到第二行、排在红桃后面——红桃往右伸出去之后，分还留在原来的位置，被红桃盖住
-           * （左边那家），或者被挤到第三行、压在红桃底下（对家）。现在伸出去的那一截记在这一行的最后一样东西上（分在就是分），
-           * 分始终紧跟在最后一张红桃后面 */
-          const over = need - avail, sd = score && row.classList.contains('score-down');
-          const tail = sd ? score : fan;
-          if (box.parentElement === els.seats[3]) tail.style.marginRight = (-over).toFixed(1) + 'px';
-          else if (box.parentElement === els.seats[1]) fan.style.marginLeft = (-over).toFixed(1) + 'px';
-          else { fan.style.marginLeft = (-over / 2).toFixed(1) + 'px'; tail.style.marginRight = (-over / 2).toFixed(1) + 'px'; }
+          /* 2026-12-10 用户：红桃一行伸出自己那一栏时，分数单独写到红桃下面一行（原来挤在红桃后面会被盖住）；
+           * 特殊牌那一行、红桃那一行、分数都居中对齐这一栏，红桃往两边各伸一半，碰到牌桌边就整体往里挪 */
+          const over = Math.max(0, need - W);
+          row.classList.remove('score-down');
+          if (score) row.classList.add('score-below');
+          fan.style.marginLeft = fan.style.marginRight = (-over / 2).toFixed(1) + 'px';
+          const tb = els.table.getBoundingClientRect(), fb = fan.getBoundingClientRect();
+          const shift = fb.left < tb.left + 6 ? tb.left + 6 - fb.left : fb.right > tb.right - 6 ? tb.right - 6 - fb.right : 0;
+          if (shift) { fan.style.marginLeft = (-over / 2 + shift).toFixed(1) + 'px'; fan.style.marginRight = (-over / 2 - shift).toFixed(1) + 'px'; }
           avail = need;
         }
       } else if (n >= 6 && (avail - m) / (n - 1) < m * 0.32) {
@@ -2945,7 +2948,7 @@
   // 确认框主键的图标（?gzicon=b）：按键上的字挑；没有对应的就打一个勾
   const CONFIRM_IC = {
     '重开': '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
-    '离开': '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>', '请他离开': '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>',
+    '离开': '<g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g>', '请他离开': '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>',
     '退出': '<g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g>',
     '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -3186,7 +3189,7 @@
     exit: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     room: '<path d="M10.2 13.8a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.1-1.1"/>',
     roomrules: '<path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
-    leave: '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>',
+    leave: '<g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g>',   // 2026-12-10 用户：所有「退出 / 离开」的箭头一律朝左
     profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
     history: '<rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
     cover: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
@@ -5615,7 +5618,7 @@
    * 至少 2 个真人、真人全准备了 → 房主这边自动把空位补上机器人、开局（不再写「还差 N 人」）。只有我一个真人时点了准备就等朋友。
    * 离开键配一个出门的图标。准备要服务器记（动作 ready，{ on }），现在的线上服务器还不认——上线前要一起改 */
   const RDY_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 8.4 6.6 11.2 12.4 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const LEAVE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4"/><path d="M14.5 8 19 12l-4.5 4M19 12H9.5"/></svg>';
+  const LEAVE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4"/><path d="M14.5 8 19 12l-4.5 4M19 12H9.5"/></g></svg>';
   function lobbyReady(box, st, host, spec, start) {
     const wait = box.querySelector('.gz-lobby-wait');
     wait.textContent = ''; wait.hidden = true;
