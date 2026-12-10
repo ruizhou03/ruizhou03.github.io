@@ -234,9 +234,10 @@
       return rec.games.reduce((a, gm) => { const x = gm.seats.find((y) => y.id === q.id); return a + (x ? x.total : 0); }, 0);
     }
     const PIG = '<svg viewBox="0 0 12 12" aria-hidden="true"><ellipse cx="6" cy="6.4" rx="5" ry="4"/><circle cx="4.3" cy="6.6" r="0.85"/><circle cx="7.7" cy="6.6" r="0.85"/></svg>';
-    function openRec() {
+    // 排行榜的内容（「分数」弹窗 ?gzmenu2=b 的「房间排行」页也用它）
+    function recHtml() {
       const s = st();
-      if (!s) return;
+      if (!s) return { html: '', has: false };
       const rec = s.record;
       const has = !!(rec && rec.n);
       // ?gzdlg=b：空着的时候画一个空领奖台（猪站在第一名台子上张望），一句「还没打完一盘」
@@ -257,6 +258,11 @@
             '<span class="gzh-lb-tot' + (t > 0 ? ' pos' : t < 0 ? ' neg' : '') + '">' + (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '</span></li>';
         }).join('') + '</ol>';
       }
+      return { html, has };
+    }
+    function openRec() {
+      if (!st()) return;
+      const { html, has } = recHtml();
       A.openDialog('<h2>排行榜</h2>' + html +
         '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
         (d) => { d.classList.add('gzh-lb-dlg'); if (A.dlgB) d.classList.add('is-cf', has ? 'is-lb' : 'is-lb0'); d.querySelector('[data-close]').addEventListener('click', A.closeDialog); });
@@ -358,6 +364,7 @@
       // 排行榜（战绩三）：局中在菜单里，大厅在右上角标签
       menuItems: () => { const m = A.match(); return cfg.rec === '3' && m && !m.lobby ? [['gzrrank', '排行榜']] : []; },
       menuAct: (k) => { if (k !== 'gzrrank') return false; openRec(); return true; },
+      recHtml,
     };
   }
 

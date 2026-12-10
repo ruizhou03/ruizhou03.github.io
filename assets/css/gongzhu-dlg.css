@@ -56,3 +56,17 @@
 @media (prefers-reduced-motion: reduce) { .gz-cf-art.is-rank0 *, .gz-cf-art.is-invite * { animation: none !important; } }
 /* 输入框跟着圆一点 */
 .gzx-dlg-b .gz-dialog .gz-input { border-radius: 12px; }
+
+/* ?gzmenu2=b「分数」弹窗：标题下一排两格（这一盘 / 房间排行），内容区高度随页 */
+.gzsc-dlg .gzsc-tabs { display: flex; margin: 2px auto 14px; max-width: 260px; }
+.gzsc-dlg .gzsc-tabs button { flex: 1; }
+.gzsc-dlg .gzsc-body { min-height: 120px; }
+.gzsc-dlg .gzsc-body { min-height: 190px; display: flex; flex-direction: column; justify-content: center; }
+.gzsc-dlg .gzsc-body > .gz-note { text-align: center; }
+
+/* ?gzvote=b 房主提议 / 客人表态 */
+.gzv-dlg .gz-seg button.is-off, .gzv-dlg .gz-seg button:disabled { color: rgba(29, 27, 24, 0.28); text-decoration: line-through; cursor: not-allowed; background: rgba(29, 27, 24, 0.04); }
+.gzv-dlg .gzv-lab { text-align: center; margin-top: 6px; }
+.gzv-dlg .gzv-note { text-align: center; margin: 4px 0 2px; }
+.gzv-dlg .gzv-ask { margin: 6px 0 4px; }
+.gzr2-next .gzv-wait { margin: -8px 0 0; font-size: 14px; color: var(--gz-ink-mute, #6b645b); }
