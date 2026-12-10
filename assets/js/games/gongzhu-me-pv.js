@@ -71,7 +71,7 @@
     if (!s || typeof s.coins !== 'number') { const n0 = ECON ? 10000 : 1000; s = { coins: n0, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: n0 }] }; }   // 新手先送 1000（示意）
     if (!Array.isArray(s.led)) s.led = [];
     // 积分场上线（2026-12-07）：以前的示意账本只送过 1,000，够不着普通场——一次性补到新号的 10,000
-    if (ECON && !s.e1) { const fresh = s.led.length === 1 && s.led[0].why === '新手礼'; s.e1 = 1; if (s.coins < 10000) { s.led.push({ t: Date.now(), why: '新手礼', n: 10000 - s.coins }); s.coins = 10000; } write(s); if (fresh) ledTrk(s, '新手礼', s.coins); }
+    if (ECON && !s.e1) { const fresh = s.led.length === 1 && s.led[0].why === '新手礼'; s.e1 = 1; if (s.coins < 10000) { s.led.push({ t: Date.now(), why: '新手礼', n: 10000 - s.coins }); s.coins = 10000; } write(s); if (fresh) giftTrk(s); }
     if (s.last >= 0 && today() - s.last > 1) s.streak = 0;   // 断签从头来
     if (s.streak >= 7 && today() !== s.last) s.streak = 0;
     return s;
@@ -80,6 +80,15 @@
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
   const trk = (name, p) => { try { if (root.GongzhuTrack) root.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };
   const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: s.coins });
+  /* 新手礼只记一次（2026-12-10 用户：同一台设备的新手礼被记了两次）：存不进本机（无痕 / 存储满）时每次读账都像新号，
+   * 所以这一页里记过就不再记，换页靠 gz.trk.gift 记着 */
+  let giftSent = false;
+  function giftTrk(s) {
+    if (giftSent) return;
+    giftSent = true;
+    try { if (localStorage.getItem('gz.trk.gift')) return; localStorage.setItem('gz.trk.gift', '1'); } catch (_) { /* */ }
+    ledTrk(s, '新手礼', s.coins);
+  }
   const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
