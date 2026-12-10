@@ -1,6 +1,9 @@
 # Site settings
-title: 周睿的中文博客 | Rui Zhou
-description: 个人随笔、科研心得与生活攻略
+title: 拱猪 · 百变小咪
+description: 两款网页卡牌游戏：拱猪和百变小咪，浏览器点开就玩
+# 2026-12-10 用户：网站只公开拱猪和百变小咪，其余页面下线（内容在 git 历史 8402eca，可恢复）。
+# 为 true 时 default layout 不出顶栏 / 页脚 / 站内助手（它们都链到已下线的页面）。
+games_only: true
 url: "https://ruizhou03.com"
 baseurl: ""
 
@@ -47,6 +50,7 @@ exclude:
   - .githooks/
   - scripts/
   - tools/
+  - tests/
   # 播客流水线：参考音 / 生成的 mp3 / 播客稿，都不进 Jekyll 构建
   - audio/
   # 本地保留但不公开的版权审查归档；旧站点路径必须真实 404

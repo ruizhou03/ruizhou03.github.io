@@ -1,30 +1,32 @@
 ---
-layout: default
-title: 页面走丢了 · 404
+layout: null
 permalink: /404.html
-noindex: true
-body_class: mk-cat mk-page
+sitemap: false
 ---
-<link rel="stylesheet" href="{{ '/assets/css/mk-category.css' | relative_url }}?v={{ site.time | date: '%s' }}">
-<link rel="stylesheet" href="{{ '/assets/css/mk-pages.css' | relative_url }}?v={{ site.time | date: '%s' }}">
-
-<div class="mk mk-narrow">
-  <section class="mk-nf">
-    <div class="code" aria-hidden="true">404</div>
-    <span class="mk-kick">Not Found · 页面走丢了</span>
-    <h1>这一页走丢了</h1>
-    <p>链接可能改过、删了，或者从来就不存在。不如从下面两个门重新逛起。</p>
-    <div class="links">
-      <a href="{{ '/zh/' | relative_url }}" class="mkp-btn primary">回首页</a>
-      <a href="{{ '/toolbox/' | relative_url }}" class="mkp-btn">逛百宝奇巧</a>
-    </div>
-    <span class="mk-seal" aria-label="锆铌印">锆铌</span>
-  </section>
-
-  <footer class="mk-foot">
-    <span class="c">© <span class="js-year">{{ site.time | date: "%Y" }}</span> Rui Zhou · 锆铌</span>
-    <div class="fn" role="navigation" aria-label="页脚"><a href="{{ '/board/onthisday/' | relative_url }}">那年今日</a><a href="{{ '/board/' | relative_url }}">站务公告</a><button type="button" class="js-contact">联系</button><a href="{{ '/privacy/' | relative_url }}">隐私</a></div>
-    <span class="sig" aria-label="周睿签名印"><img src="{{ '/files/zh/images/signature-cream.png' | relative_url }}" alt="" width="800" height="453"></span>
-  </footer>
-</div>
-<script src="{{ '/assets/js/mk-category.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>页面不存在 · 拱猪 · 百变小咪</title>
+<meta name="theme-color" content="#f3eee3">
+<link rel="icon" href="/assets/icons/gongzhu-icon-192.png?v=4">
+<style>
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: #f3eee3; color: #2b2622; font: 16px/1.6 "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; text-align: center; }
+  h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: .08em; }
+  p { margin: 0 0 24px; color: #7a6f63; }
+  .links { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  a { display: inline-block; padding: 9px 24px; border-radius: 999px; text-decoration: none; font-weight: 700; letter-spacing: .1em; color: #fff; background: #b3392f; }
+  a.cat { background: #3f6e8c; }
+</style>
+</head>
+<body>
+  <h1>这一页不存在</h1>
+  <p>去玩玩这两个游戏吧</p>
+  <div class="links">
+    <a href="/toolbox/gongzhu/">拱猪</a>
+    <a class="cat" href="/toolbox/puffcat/">百变小咪</a>
+  </div>
+</body>
+</html>

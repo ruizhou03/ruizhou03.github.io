@@ -1,0 +1,85 @@
+{%- comment -%}
+  2026-12-10 用户：网站只公开「拱猪」和「百变小咪」两个游戏，其余页面下线（完整内容在 git 历史 8402eca 之前，可随时恢复）。
+  主页 / 和百宝箱 /toolbox/（游戏里「退出」会跳到这里）共用这块。
+{%- endcomment -%}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>拱猪 · 百变小咪</title>
+<meta name="description" content="两款网页卡牌游戏：拱猪和百变小咪。手机和电脑浏览器点开就玩，不用下载，单机陪机器人或者约朋友联机。">
+<link rel="canonical" href="https://ruizhou03.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="拱猪 · 百变小咪">
+<meta property="og:title" content="拱猪 · 百变小咪">
+<meta property="og:description" content="两款网页卡牌游戏，浏览器点开就玩。">
+<meta property="og:url" content="https://ruizhou03.com/">
+<meta property="og:image" content="https://ruizhou03.com/assets/icons/gongzhu-icon-512.png?v=4">
+<meta name="theme-color" content="#f3eee3">
+<link rel="icon" href="/assets/icons/gongzhu-icon-192.png?v=4">
+<link rel="apple-touch-icon" href="/assets/icons/gongzhu-apple-touch-icon.png?v=4">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/gongzhu/gz-serif-700.woff2?v=e88f61e19a">
+<style>
+  @font-face { font-family: "GZ Serif"; font-weight: 700; font-display: swap; src: url("/assets/fonts/gongzhu/gz-serif-700.woff2?v=e88f61e19a") format("woff2"); }
+  @font-face { font-family: "GZ Serif"; font-weight: 400; font-display: swap; src: url("/assets/fonts/gongzhu/gz-serif-400.woff2?v=9d74b59618") format("woff2"); }
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; min-height: 100dvh;
+    background: #f3eee3; color: #2b2622;
+    font: 16px/1.6 "Songti SC", "STSong", "Noto Serif SC", "GZ Serif", Georgia, serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: max(48px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  }
+  main { width: 100%; max-width: 760px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  h1 { margin: 0 0 6px; text-align: center; font-size: clamp(28px, 6vw, 40px); letter-spacing: .12em; font-weight: 700; }
+  .sub { margin: 0 0 36px; text-align: center; color: #7a6f63; font-size: 15px; letter-spacing: .06em; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  a.game {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 28px 22px 24px; border-radius: 22px; text-decoration: none; color: inherit;
+    background: #fbf8f1; border: 1px solid #e3dccd;
+    box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 6px 18px rgba(80,60,30,.08);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  a.game:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 24px rgba(80,60,30,.13); }
+  a.game:active { transform: translateY(0) scale(.985); }
+  a.game img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 4px 12px rgba(80,60,30,.18); }
+  a.game h2 { margin: 16px 0 4px; font-size: 26px; letter-spacing: .1em; }
+  a.game p { margin: 0 0 18px; color: #6e6357; font-size: 14.5px; line-height: 1.7; }
+  a.game .go {
+    margin-top: auto; display: inline-block; padding: 9px 30px; border-radius: 999px;
+    background: #b3392f; color: #fff; font-size: 16px; letter-spacing: .2em; font-weight: 700;
+  }
+  a.game.cat .go { background: #3f6e8c; }
+  footer { margin-top: 40px; color: #9a8f82; font-size: 13px; text-align: center; }
+  footer a { color: inherit; }
+</style>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-L6TCM0XFJ9"></script>
+<script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-L6TCM0XFJ9');</script>
+</head>
+<body>
+<main>
+  <h1>拱猪 · 百变小咪</h1>
+  <p class="sub">浏览器点开就玩，不用下载</p>
+  <div class="games">
+    <a class="game pig" href="/toolbox/gongzhu/">
+      <img src="/assets/icons/gongzhu-icon-512.png?v=4" alt="" width="112" height="112">
+      <h2>拱猪</h2>
+      <p>四人经典扑克，躲猪抢羊、收全红。<br>单机陪机器人练手，也能约朋友联机。</p>
+      <span class="go">开始玩</span>
+    </a>
+    <a class="game cat" href="/toolbox/puffcat/">
+      <img src="/assets/icons/zhamao-icon-512.png" alt="" width="112" height="112">
+      <h2>百变小咪</h2>
+      <p>猫咪卡牌，轮流摸牌，摸到炸弹猫就出局。<br>经典、百变、角色、组队四种玩法。</p>
+      <span class="go">开始玩</span>
+    </a>
+  </div>
+</main>
+<footer>© {{ site.time | date: "%Y" }} Rui Zhou · <a href="/privacy/">隐私</a></footer>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "707b3caaba08406c9cba84b86f396715"}'></script>
+</body>
+</html>

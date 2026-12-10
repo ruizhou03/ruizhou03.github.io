@@ -154,6 +154,8 @@
     {%- endif -%}
   {%- endif -%}
 
+  {%- comment -%} 2026-12-10 站点只公开两款游戏（_config.yml games_only: true）：顶栏 / 页脚 / 站内助手都不出，免得链到已下线的页面 {%- endcomment -%}
+  {%- unless site.games_only -%}
   <nav class="site-shell-nav">
     <div class="nav-inner">
       <div class="nav-left-zone">
@@ -191,12 +193,14 @@
       </div>
     </div>
   </nav>
+  {%- endunless -%}
 
   <main data-hidden="{% if page.hidden or sec_hidden %}true{% else %}false{% endif %}" data-trashed="{% if page.trashed %}true{% else %}false{% endif %}" data-bodyremote="{% if page.bodyremote %}true{% else %}false{% endif %}">
-    {% if page.hidden or page.trashed or sec_hidden %}<div class="hidden-gate"><h1 class="hidden-gate-title">页面不存在</h1><p>抱歉，没有找到这个页面。<a href="{{ '/zh/' | relative_url }}">返回首页</a></p></div>{% endif %}
+    {% if page.hidden or page.trashed or sec_hidden %}<div class="hidden-gate"><h1 class="hidden-gate-title">页面不存在</h1><p>抱歉，没有找到这个页面。<a href="{{ '/' | relative_url }}">返回首页</a></p></div>{% endif %}
     {{ content }}
   </main>
 
+  {%- unless site.games_only -%}
   <footer>
     &copy; {{ site.time | date: "%Y" }} Rui Zhou.
     <span style="margin-left: 0.6em; color: var(--color-light);">·</span>
@@ -209,6 +213,7 @@
     "></span>
     <span style="color: var(--color-light);">离线</span>
   </footer>
+  {%- endunless -%}
 
   <script>
     // 菜单切换逻辑
@@ -281,9 +286,7 @@
   {%- unless page.minimal_app_shell -%}
     <script src="{{ '/assets/js/auth/auth.js' | relative_url }}?v={{ _asset_v }}"></script>
     <script src="{{ '/assets/js/auth/cloud-sync.js' | relative_url }}?v={{ _asset_v }}" defer></script>
-    {% include auth.html %}
-    {% include assistant.html %}
-    {% include admin-mode.html %}
+    {%- unless site.games_only -%}{% include auth.html %}{% include assistant.html %}{% include admin-mode.html %}{%- endunless -%}
     <script>
     // 接管所有 details 的点击事件，实现完美双向动画
     document.querySelectorAll('details summary').forEach(summary => {
