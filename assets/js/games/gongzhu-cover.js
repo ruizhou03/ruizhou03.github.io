@@ -184,8 +184,32 @@
     }
 
     /* ───── 联机：创建 / 房号 / 加入 / 观战 同一层 ───── */
+    /* ?gzleave=b（2026-12-10 用户）：记着一个房间（点过「回到主页面」）时，单子最上面一张「回到房间」帖子——
+     * 左边是房间里那张名帖缩小版（房号），右边「回到房间」+ 这会儿的情况 + 四家头像和累计分（问到服务器才填），整张都能点 */
+    function backHtml() {
+      const lr = A.leaveB && A.liveRoom();
+      if (!lr) return '';
+      return '<button type="button" class="gzlv-back" data-cv="backroom">' +
+        '<span class="gzlv-tag"><small>房间</small><b>' + esc(lr.code) + '</b></span>' +
+        '<span class="gzlv-mid"><b>回到房间</b><small class="gzlv-st">' + (lr.left ? '机器人替你打着' : '') + '</small><span class="gzlv-faces"></span></span>' +
+        '<i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></i></button>' +
+        '<div class="gzc-or gzlv-or"><span>或者</span></div>';
+    }
+    async function fillBack(body) {
+      const card = body.querySelector('.gzlv-back');
+      if (!card || !A.homeRoomInfo) return;
+      const info = await A.homeRoomInfo();
+      if (!info || !card.isConnected) return;
+      if (info.gone) { card.classList.add('is-gone'); card.querySelector('.gzlv-st').textContent = '这个房间已经散了'; return; }
+      if (info.text) card.querySelector('.gzlv-st').textContent = info.text;
+      if (info.players) {
+        card.querySelector('.gzlv-faces').innerHTML = info.players.map((p) => !p ? '<i class="gzlv-av is-empty"></i>'
+          : '<span class="gzlv-pl"><i class="gzlv-av' + (p.me ? ' is-me' : '') + '">' + (p.face.startsWith('svg:') ? A.face(p.face.slice(4)) : esc(p.face)) + '</i>' +
+            (p.total != null ? '<b class="' + (p.total < 0 ? 'neg' : p.total > 0 ? 'pos' : '') + '">' + fmt(p.total) + '</b>' : '') + '</span>').join('');
+      }
+    }
     function onlineHtml() {
-      return '<button type="button" class="gz-cover-btn is-primary" data-cv="create"><b>创建房间</b><small>邀请朋友来</small></button>' +
+      return backHtml() + '<button type="button" class="gz-cover-btn is-primary" data-cv="create"><b>创建房间</b><small>邀请朋友来</small></button>' +
         '<div class="gzc-or"><span>或</span></div>' +
         '<div class="gzc-join"><input class="gz-input gzc-code" data-cv-code inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 位房号" aria-label="房号">' +
         '<button type="button" class="gz-cover-btn" data-cv="join"><b>加入</b></button></div>' +
@@ -270,7 +294,7 @@
       sheet.dataset.kind = kind;
       const body = sheet.querySelector('.gzc-body');
       body.innerHTML = kind === 'solo' ? soloHtml() : kind === 'online' ? onlineHtml() : '';
-      if (kind === 'online') { bindOnline(body); A.NET.warm(); }
+      if (kind === 'online') { bindOnline(body); A.NET.warm(); fillBack(body); }
       if (kind === 'solo') paintStart(body);
       mask.hidden = false;
       sheet.style.transform = '';
@@ -326,6 +350,7 @@
       else if (k === 'new') doNew(b);
       else if (k === 'variants') showVariants();
       else if (k === 'create') A.createRoom();
+      else if (k === 'backroom') { if (!b.classList.contains('is-gone')) A.backToRoom(); }
       else if (k === 'join') join(root, 'play');
       else if (k === 'watch') join(root, 'watch');
       else if (k === 'bot' && !E() && !CENTER) {
@@ -350,7 +375,7 @@
       // 封面原有的「单机」「联机」键：换成升起设置单；上次的房间还在时「联机」照原样回房间（return false）
       click(k) {
         if (k === 'solo') { openSheet('solo'); return true; }
-        if (k === 'online' && !A.liveRoom()) { openSheet('online'); return true; }
+        if (k === 'online' && (!A.liveRoom() || A.leaveB)) { openSheet('online'); return true; }
         return false;
       },
     };

@@ -47,7 +47,7 @@
     }
     function toggleAuto(p) {
       const g = gv(), on = !(g && g.auto[p.seat]);
-      A.act('host_auto', { seat: p.seat, on }).then((r) => { if (r) A.toast(on ? p.nick + '改由机器人托管，他点自己头像就能收回' : '已取消' + p.nick + '的托管'); });
+      A.act('host_auto', { seat: p.seat, on }).then((r) => { if (r && !A.quiet) A.toast(on ? p.nick + '改由机器人托管，他点自己头像就能收回' : '已取消' + p.nick + '的托管'); });
     }
     function toggleMute(p) {
       const on = !p.muted;
@@ -55,7 +55,7 @@
     }
     function askKick(p) {
       A.askConfirm('请' + p.nick + '离开？', R2 ? '他的座位空出来，别人可以坐进来，没人坐就由机器人打。他这台设备 10 分钟内只能观战' : '他这一座交给机器人打完这一局，之后别人可以坐进来。他这台设备 10 分钟内只能观战', '请他离开', () => {
-        A.act('kick', { pid: p.id }).then((r) => { if (r) A.toast('已请' + p.nick + '离开'); });
+        A.act('kick', { pid: p.id }).then((r) => { if (r && !A.quiet) A.toast('已请' + p.nick + '离开'); });
       });
     }
     // ?gzroom2=b（2026-12-08 用户）：一局正打着不能请人离开（那等于托管），只在两局之间 / 一盘打完时给「请离」

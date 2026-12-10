@@ -193,3 +193,34 @@
 /* 手机键盘弹起（--gz-kb = 键盘挡住的高度，gongzhu.js 量）：底部单子整体垫到键盘上面，单子太高就自己滚 */
 .gz-kb-up .gzc-mask { padding-bottom: var(--gz-kb, 0px); }
 .gz-kb-up .gzc-mask .gzc-sheet { max-height: calc(100% - 8px); padding-bottom: 14px; }
+/* 键盘弹起、输入框在封面本身上（邀请进来的整页请帖）：gongzhu.js 把封面整块往上推（transform），这里只给个过渡 */
+.gz-cover-inner.gz-kb-lift { transition: transform 0.22s cubic-bezier(.2, .8, .3, 1); }
+.gz-kb-up .gzme-chip { opacity: 0; pointer-events: none; transition: opacity 0.15s; }   /* 封面整块推上去时标题会钻到左上余额胶囊底下：打字这会儿先藏起来 */
+
+/* ?gzleave=b 封面「联机」单子顶上的「回到房间」帖子：左边缩小的房号名帖，右边字 + 四家头像累计分，最右一个箭头 */
+.gzlv-back {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px 12px 12px; border: 0; border-radius: 14px; cursor: pointer; text-align: left; color: var(--gz-ink);
+  background: var(--gz-card, #fffdf8); font: inherit;
+  box-shadow: inset 0 0 0 4px var(--gz-card, #fffdf8), inset 0 0 0 5px rgba(201, 169, 110, 0.8), 0 0 0 1px rgba(29, 27, 24, 0.14), 0 6px 18px rgba(20, 18, 15, 0.08);
+}
+.gzlv-back:active { transform: translateY(1px); }
+.gzlv-back.is-gone { opacity: 0.55; cursor: default; }
+.gzlv-tag { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 74px; height: 64px; border-radius: 8px; background: #b4392c; color: #fffdf8; }
+.gzlv-tag small { font-size: 10px; letter-spacing: 0.4em; margin-right: -0.4em; opacity: 0.85; }
+.gzlv-tag b { font-family: var(--gz-num-font, 'GZ Num', Georgia, serif); font-size: 24px; font-weight: 400; letter-spacing: 0.12em; margin-right: -0.12em; line-height: 1; }
+.gzlv-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.gzlv-mid > b { font-size: 17px; letter-spacing: 0.12em; }
+.gzlv-st { font-size: 12.5px; color: var(--gz-ink-mute, #6b645b); min-height: 1.2em; }
+.gzlv-faces { display: flex; gap: 8px; margin-top: 3px; min-height: 0; }
+.gzlv-faces:empty { display: none; }
+.gzlv-pl { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.gzlv-av { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-style: normal; font-size: 12px; background: #efe6d6; }
+.gzlv-av.is-me { box-shadow: 0 0 0 1.5px #b4392c; }
+.gzlv-av.is-empty { border: 1.5px dashed rgba(29, 27, 24, 0.3); background: none; width: 23px; height: 23px; }
+.gzlv-av svg { width: 100%; height: 100%; display: block; }
+.gzlv-pl b { font-family: 'GZ Num', Georgia, serif; font-size: 11px; color: var(--gz-ink-mute, #6b645b); }
+.gzlv-pl b.neg { color: var(--gz-seal, #b4392c); }
+.gzlv-pl b.pos { color: var(--gz-good, #3f7a4f); }
+.gzlv-go { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--gz-ink); }
+.gzlv-go svg { width: 18px; height: 18px; fill: none; stroke: #fffdf8; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.gzlv-or { margin: 2px 0; }

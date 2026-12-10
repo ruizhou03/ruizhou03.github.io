@@ -117,6 +117,16 @@
    * 房间菜单去掉「加入别的房间」；观战一律看得到所坐那家的牌、菜单不再有「让观战看我的牌」；房主请离只在大厅 / 两局之间 */
   const ROOM2 = new URLSearchParams(location.search).get('gzroom2') !== '0';
   if (ROOM2) document.documentElement.classList.add('gzr2-b');
+  /* ?gzleave=b（2026-12-10 用户，预览）：房间里「回到主页面」和「离开房间」分开。
+   *   回到主页面 = 座位还是我的：一局正打着就先开托管（机器人替我打），本机停下、记着这个房间；主页面「联机」单子顶上一张「回到房间」卡，点了接着打（托管自动收回）。
+   *   离开房间 = 真走了：座位交给机器人打完这一盘、输赢照算，不再记这个房间，「联机」不会再把我带回去。
+   *   记着一个房间时去开新房间 / 进别的房间：先问一句「离开房间 NNNN？」，点了才走。
+   *   每局结算页的「退出」换成「主页面」（同回到主页面） */
+  const GZLEAVE = new URLSearchParams(location.search).get('gzleave') === 'b';
+  /* ?gzmsg=b（2026-12-10 用户，预览）：少弹那种黑底文字条。托管 / 坐下 / 请离 / 房主托管别人这几句不弹（头像旁的小机器人、座位本身就说明了）；
+   *   还要说的（网络、出错、屏蔽…）换成奶白小帖子，金色细框，放在牌桌上方，不压手牌和出牌键 */
+  const GZMSG = new URLSearchParams(location.search).get('gzmsg') === 'b';
+  if (GZMSG) document.documentElement.classList.add('gzmsg-b');
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
@@ -539,20 +549,44 @@
    * 单子 / 弹窗的遮罩按它垫高底部，内容就整体抬到键盘上面；收起键盘归零。?gzkb=0 关掉 */
   if (window.visualViewport && new URLSearchParams(location.search).get('gzkb') !== '0') {
     const vv = window.visualViewport, root = document.documentElement;
-    let kbNow = 0;
+    let kbNow = 0, liftNow = 0, liftEl = null, polls = [];
+    /* 2026-12-10 用户截图（微信 iOS，点邀请链接进来输房号）：整页请帖那种不在单子 / 弹窗里，上面的垫高管不到，键盘一盖就看不见。
+     * 现在输入框不在单子 / 弹窗里时，把封面下半截整块往上推，推到这一块的底边露在键盘上面（太高就推到输入框顶上留 8px 为止）。
+     * 微信里键盘弹起有时不发 visualViewport 的 resize：聚焦后 0.1 / 0.3 / 0.6 / 1 / 1.6 秒各补量一次，打字期间每 0.4 秒也量一次 */
+    const lift = (a, h) => {
+      const host = h > 0 && a && a.closest && !a.closest('.gzc-mask, .gz-dialog-mask') ? a.closest('#gzCover .gz-cover-inner') : null;
+      if (liftEl && liftEl !== host) { liftEl.style.transform = ''; liftEl.classList.remove('gz-kb-lift'); liftNow = 0; }
+      liftEl = host;
+      if (!host) return;
+      const box = a.closest('.gzrm-page, .gzrm-inv, .gzrm-join') || a;
+      const visBottom = vv.offsetTop + vv.height, visTop = vv.offsetTop;
+      const bottom = box.getBoundingClientRect().bottom + liftNow, top = a.getBoundingClientRect().top + liftNow;
+      const want = Math.round(Math.max(0, Math.min(bottom + 12 - visBottom, top - visTop - 8)));
+      if (Math.abs(want - liftNow) < 2) return;
+      liftNow = want;
+      host.classList.add('gz-kb-lift');
+      host.style.transform = want ? 'translateY(' + -want + 'px)' : '';
+    };
     const kb = () => {
+      const a = document.activeElement;
       const h = typing() ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      lift(a, h);
       if (h === kbNow) return;
       kbNow = h;
       root.style.setProperty('--gz-kb', h + 'px');
       root.classList.toggle('gz-kb-up', h > 0);
-      const a = document.activeElement;
-      if (h > 0 && a && a.scrollIntoView) requestAnimationFrame(() => { try { a.scrollIntoView({ block: 'nearest' }); } catch (_) { /* ignore */ } });
+      if (h > 0 && a && a.scrollIntoView) requestAnimationFrame(() => { try { a.scrollIntoView({ block: 'nearest' }); } catch (_) { /* ignore */ } lift(a, kbNow); });
     };
+    let tick = 0;
     vv.addEventListener('resize', kb);
     vv.addEventListener('scroll', kb);
-    document.addEventListener('focusin', () => setTimeout(kb, 60));
-    document.addEventListener('focusout', () => setTimeout(kb, 60));
+    document.addEventListener('focusin', () => {
+      polls.forEach(clearTimeout);
+      polls = [60, 120, 300, 600, 1000, 1600].map((t) => setTimeout(kb, t));
+      clearInterval(tick);
+      tick = setInterval(() => { if (!typing()) { clearInterval(tick); tick = 0; } kb(); }, 400);
+    });
+    document.addEventListener('focusout', () => { setTimeout(kb, 60); setTimeout(kb, 400); });
   }
   let sizeW = 0;   // 上次量尺寸时的窗口宽度（牌局里宽度变化不到 40px 不重算，见 onResize）
   let squeezedH = 0;   // 上次量尺寸时因为放不下把牌缩小了：记下当时的窗口高度（没缩是 0）。之后窗口变高了要重量，见 resizeNow
@@ -711,6 +745,8 @@
       els.table.classList.remove('is-me-spill');
       if (fan) fan.style.marginLeft = '';
     } else if (fan) { fan.style.marginLeft = ''; fan.style.marginRight = ''; }
+    const sc0 = row.querySelector('.gz-cap-score');
+    if (sc0) sc0.style.marginRight = '';
     const cs = getComputedStyle(box);
     const rows = parseInt(cs.getPropertyValue('--caps-rows'), 10) || 1;
     const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
@@ -763,8 +799,14 @@
          * 一副牌只有 13 张红桃，这家吃得多、邻座就吃得少，伸过去的地方是空的。左右两家贴着桌边，只往桌子里面伸；对家两边各伸一半 */
         const need = m + (n - 1) * m * 0.44;
         if (need > avail) {
-          const side = box.parentElement === els.seats[3] ? 'marginRight' : box.parentElement === els.seats[1] ? 'marginLeft' : '';
-          if (side) fan.style[side] = (avail - need).toFixed(1) + 'px';
+          /* 2026-12-10 用户截图：上面三家竖屏时，分挪到第二行、排在红桃后面——红桃往右伸出去之后，分还留在原来的位置，被红桃盖住
+           * （左边那家），或者被挤到第三行、压在红桃底下（对家）。现在伸出去的那一截记在这一行的最后一样东西上（分在就是分），
+           * 分始终紧跟在最后一张红桃后面 */
+          const over = need - avail, sd = score && row.classList.contains('score-down');
+          const tail = sd ? score : fan;
+          if (box.parentElement === els.seats[3]) tail.style.marginRight = (-over).toFixed(1) + 'px';
+          else if (box.parentElement === els.seats[1]) fan.style.marginLeft = (-over).toFixed(1) + 'px';
+          else { fan.style.marginLeft = (-over / 2).toFixed(1) + 'px'; tail.style.marginRight = (-over / 2).toFixed(1) + 'px'; }
           avail = need;
         }
       } else if (n >= 6 && (avail - m) / (n - 1) < m * 0.32) {
@@ -2589,7 +2631,9 @@
   function writeLeftRoom(x) { if (x) writeJSON(QUIT_KEY, x); else { try { localStorage.removeItem(QUIT_KEY); } catch (_) { /* 无痕 */ } } }
   // 2026-12-08 用户：退出的箭头朝左（整个出门图标转 180°）——这个游戏里往左 = 回上一级
   const QUIT_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g></svg>';
-  const quitBtn = () => '<button type="button" class="gz-btn gz-quit" data-act="quit">' + QUIT_IC + '退出</button>';
+  const quitBtn = () => (GZLEAVE && match && match.online
+    ? '<button type="button" class="gz-btn gz-quit" data-act="quit"><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>主页面</button>'
+    : '<button type="button" class="gz-btn gz-quit" data-act="quit">' + QUIT_IC + '退出</button>');
   const scaleFor = (m) => (m <= 500 ? 500 : m <= 1200 ? 1200 : Math.ceil(m / 100) * 100 + 100);
   // 上一局结算页的刻度 = 按「上一局前后」的累计算；第 1 局之前全是 0 → ±500
   function prevBarScale(prev, last) {
@@ -3146,6 +3190,7 @@
     profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
     history: '<rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
     cover: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
+    roomhome: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
     reveal: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
     sit: '<path d="M7 4v8h10"/><path d="M7 12v8M17 12v8M7 16h10"/>',
     rules: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.9h.01"/>',
@@ -3178,6 +3223,7 @@
         ...(settleClosable() && isHost() && match.rules.end === 'none' ? [['endmatch', '结束这一盘']] : []),   // 结算页只留关闭 / 准备，「不设终点」的叫停挪到这里
         ...(hostPv ? hostPv.menuItems() : []),
         ...moved,
+        ...(GZLEAVE ? [['roomhome', '回到主页面']] : []),
         ['leave', '离开房间'],
         ...exit,
       ];
@@ -3248,7 +3294,7 @@
           ...stats,
         ]],
         ['帮助', rules],
-        ['离开', [['leave', '离开房间'], ...exit]],
+        ['离开', [...(GZLEAVE ? [['roomhome', '回到主页面']] : []), ['leave', '离开房间'], ...exit]],
       ];
     }
     return [
@@ -3314,6 +3360,8 @@
       const on = !meRevealing();
       onlineAct('reveal', { on }).then((res) => { if (res) toast(on ? '观战的人现在能看到你的手牌' : '观战的人看不到你的手牌了'); });
     }
+    else if (k === 'roomhome') goHomeOnline();
+    else if (k === 'leave' && GZLEAVE) askLeaveForGood();
     else if (k === 'leave') {
       if (GZQUIT && !match.lobby && !watching() && !match.over) { askQuitOnline('离开房间？', '离开'); return; }
       askConfirm('离开房间？', match.lobby || watching() ? '' : '你的座位会交给机器人接着打', '离开', () => leaveOnline(null, true));
@@ -4665,6 +4713,7 @@
         act: (action, body) => onlineAct(action, body),
         lobbyOp, hostStart, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
         dlgB: DLG_B, dlgArt,
+        quiet: GZMSG,   // ?gzmsg=b：托管别人 / 请离不弹字（头像上的小机器人、空出来的座位就说明了）
         names: () => NAMES,
         redraw: () => { if (!online || !online.st) return; if (online.st.phase === 'lobby') renderLobby(); else renderOnlineBadges(); },
       });
@@ -4729,6 +4778,7 @@
     if (sendLeave) NET.act(my.code, my.token, 'leave', {}).catch(() => {});
     my.stopped = true;
     online = null;
+    if (nextBar) nextBar.hidden = true;   // 两局之间那张房号帖 + 两颗键是挂在牌桌上的：走了就收掉，别带进下一个房间
     if (social) social.clear();
     NET.writeSession(null);
     try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (_) { /* ignore */ }
@@ -4945,7 +4995,8 @@
     renderWatchUi();
     syncSocialUi();
     if (hostPv) hostPv.onState(st);
-    if (sat) toast(st.phase === 'lobby' ? '坐下了' : '坐下了，下一局一起打');
+    if (sat && !GZMSG) toast(st.phase === 'lobby' ? '坐下了' : '坐下了，下一局一起打');
+    if (ROOM2) syncNextBar();   // 2026-12-10 用户截图：从上一个房间带过来的房号帖 +「结算 / 准备下一局」叠在新房间的大厅上——每次来新状态都对一下
     if (st.phase === 'lobby') { renderLobby(); return; }
     if (countdown && !countdown.done) return;   // 房主还在数 3、2、1：数完再进（见 hostStart）
     stopCountdown();
@@ -5286,7 +5337,7 @@
       if (act === 'rematch') onlineAct('rematch');
       if (act === 'again') { b.disabled = true; onlineAct('again').then((res) => { if (!res) b.disabled = false; }); }
       if (act === 'sit') { b.disabled = true; watchSit(); }
-      if (act === 'quit') askQuitOnline();
+      if (act === 'quit') { if (GZLEAVE) goHomeOnline(); else askQuitOnline(); }
     }));
   }
   /* ?gzquit=b 联机退出：确认后座位交给机器人打完这一盘、输赢照算；记下房间，主页面「联机」可以回来接着打 */
@@ -5319,6 +5370,81 @@
     if (!st || st.phase === 'lobby' || !g || g.phase === 'match_end' || !me || !me.left) { showCover('那一盘已经打完了'); return; }
     try { await joinByCode(lr.code, 'play'); } catch (e) { showCover(NET.message(e)); }
   }
+  /* ───── ?gzleave=b：回到主页面 / 离开房间 分开 ───── */
+  // 回到主页面：座位留着。一局正打着、我没在托管：先开托管（机器人马上接手，不让别人干等），记下是我替自己开的，回来时收回
+  function goHomeOnline() {
+    const my = online;
+    if (!my) return;
+    const playing = !!(match && !match.lobby && !my.watching && !match.over && my.inGame);
+    const autoOn = playing && !onlineAuto();
+    const go = () => {
+      if (online !== my) return;
+      leaveOnline(null, false, () => {
+        NET.writeSession({ code: my.code, token: my.token, home: true, auto: autoOn });
+        liveRoom = NET.readSession();
+        showCover();
+      });
+    };
+    if (autoOn) { statsAuto = true; onlineAct('auto', { on: true }).finally(go); } else go();
+  }
+  // 离开房间：真走了，回不来
+  function askLeaveForGood() {
+    const playing = !!(match && !match.lobby && !watching() && !match.over);
+    const alone = !othersHere();
+    const text = !playing ? '' : alone ? '房间里只剩你一个人，离开后这一盘就散了' : '离开后就回不来了。你的座位交给机器人打完这一盘，输赢照算';
+    askConfirm('离开房间？', text, '离开', () => { writeLeftRoom(null); leaveOnline(null, true); });
+  }
+  // 从主页面回到记着的房间（回到主页面时替我开的托管，这时收回）
+  async function backToRoom(lr) {
+    if (lr.left) { rejoinLeft(lr); return; }
+    const ok = await resumeOnline(lr);
+    if (ok) { if (lr.auto && online && online.code === lr.code) onlineAct('auto', { on: false }); return; }
+    if (NET.readSession()) { showCover('连不上服务器，过一会儿再试'); return; }
+    liveRoom = null; showCover('那个房间已经散了');
+  }
+  // 记着一个房间时要开新房间 / 进别的房间：先问一句，点了「离开」才把那边的座位交出去、再往下走。不用问就直接 then()
+  function dropHomeRoom(code, then) {
+    const lr = liveRoom;
+    if (!GZLEAVE || online || !lr || lr.code === code) { then(); return; }
+    askConfirm('离开房间 ' + lr.code + '？', '你在那边的座位会交给机器人打完这一盘，之后就回不去了', '离开', () => {
+      if (!lr.left) NET.act(lr.code, lr.token, 'leave', {}).catch(() => {});
+      NET.writeSession(null); writeLeftRoom(null); liveRoom = null;
+      then();
+    });
+  }
+  // 封面单子里输房号进房间（?gzleave=b）：输的就是记着的那个房间 → 当回到房间；记着别的房间 → 先问要不要离开那边（问了就不在单子上报错，出错弹一句）
+  function coverJoin(c, m) {
+    const lr = liveRoom;
+    if (lr && lr.code === c && m !== 'watch') return backToRoom(lr);
+    if (!lr || online) return joinByCode(c, m);
+    dropHomeRoom(c, () => joinByCode(c, m).catch((e) => toast(NET.message(e))));
+    return Promise.resolve();
+  }
+  // 封面「联机」单子顶上那张「回到房间」卡要显示的：房号、四家头像和累计分、这会儿是什么情况
+  async function homeRoomInfo() {
+    const lr = liveRoom;
+    if (!lr) return null;
+    const out = { code: lr.code };
+    try {
+      const res = await NET.state(lr.code, lr.token, 0);
+      const st = res && res.state;
+      if (!st) return out;
+      const g = st.game, me = st.players.find((p) => p.id === st.me);
+      const seat0 = me ? me.seat : 0;
+      out.players = [0, 1, 2, 3].map((k) => {
+        const p = st.players.find((x) => x.seat === (seat0 + k) % 4);
+        return p ? { face: avatarOf(p), me: k === 0, total: g && g.totals ? g.totals[p.seat] : null } : null;
+      });
+      out.text = st.phase === 'lobby' ? '还没开局'
+        : !g ? '' : g.phase === 'match_end' ? '这一盘打完了'
+          : g.phase === 'round_end' ? '第 ' + g.roundNo + ' 局打完了'
+            : '第 ' + g.roundNo + ' 局打着' + (g.auto && me && g.auto[me.seat] ? ' · 机器人替你出牌' : '');
+    } catch (e) {
+      if (e && (e.status === 401 || e.status === 404)) { out.gone = true; }
+    }
+    return out;
+  }
+
   /* 两局之间（2026-12-08 用户定，?gzroom2=0 回旧版）：每局结算页只留两件事——右上角 ×（或点结算页外面）关掉回牌桌、右下「准备下一局」。
    * 关掉后牌桌正中一张房号名帖，下面两颗键：「结算」重新打开这一页、「准备下一局」（观战的人：有空位时「坐下」）。
    * 回到牌桌就能点别人头像：房主那一排里有「请离」（一局正打着时不给，见 gongzhu-host-pv.js）。 */
@@ -6068,14 +6194,14 @@
       if (!online || !online.inGame || !match.round || online.watching) return;
       const on = !onlineAuto();
       onlineAct('auto', { on });
-      if (on) { statsAuto = true; toast('托管中：机器人替你出牌。点头像或手牌收回'); }
+      if (on) { statsAuto = true; if (!GZMSG) toast('托管中：机器人替你出牌。点头像或手牌收回'); }
       return;
     }
     if (autopilot) { setAutopilot(false); return; }
     if (!match.round) return;
     setAutopilot(true);
     takeOverNow();
-    toast('托管中：机器人替你出牌。点头像或手牌收回');
+    if (!GZMSG) toast('托管中：机器人替你出牌。点头像或手牌收回');
   });
   // 点弹窗外面关掉（见 openDialog）
   els.mask.addEventListener('click', (e) => {
@@ -6296,6 +6422,7 @@
     if (k === 'solo') playSolo(soloBots() ? match : loadSaved());
     else if (k === 'online') {
       if (!liveRoom) { NET.warm(); coverStep('online'); return; }
+      if (GZLEAVE) { backToRoom(liveRoom); return; }
       if (liveRoom.left) { rejoinLeft(liveRoom); return; }
       const sess = liveRoom;
       resumeOnline(sess).then((ok) => {
@@ -6522,8 +6649,11 @@
       drawBots,
       face: (id) => (window.GongzhuAvatars ? GongzhuAvatars.svg(id) : ''),
       me: soloMe,
-      createRoom, showJoin, joinByCode,
+      createRoom: GZLEAVE ? () => dropHomeRoom('', createRoom) : createRoom,
+      showJoin,
+      joinByCode: GZLEAVE ? coverJoin : joinByCode,
       liveRoom: () => liveRoom,
+      leaveB: GZLEAVE, homeRoomInfo, backToRoom: () => liveRoom && backToRoom(liveRoom),
       openDialog, closeDialog, toast, coverStep, esc,
       econ: () => (mePv ? mePv.econ : null),
     });
@@ -6591,7 +6721,7 @@
     await sleep(220);
     liveRoom = sess;
     // 房间确实还在：直接接回去，不用再点「回到房间」（封面垫在底下，接回去就收起）
-    if (sess && roomNow) { showCover(); startOnline(roomNow.state, sess.token); return; }
+    if (sess && roomNow && !(GZLEAVE && sess.home)) { showCover(); startOnline(roomNow.state, sess.token); return; }   // ?gzleave=b：自己点「回到主页面」走的，不硬拉回去
     showCover();
     if (invite && inviteGone) toast('房间 ' + invite + ' 已经散了');
     else if (invite) showJoin(invite);
