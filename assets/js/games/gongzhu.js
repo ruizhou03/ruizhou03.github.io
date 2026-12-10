@@ -122,10 +122,10 @@
    *   离开房间 = 真走了：座位交给机器人打完这一盘、输赢照算，不再记这个房间，「联机」不会再把我带回去。
    *   记着一个房间时去开新房间 / 进别的房间：先问一句「离开房间 NNNN？」，点了才走。
    *   每局结算页的「退出」换成「主页面」（同回到主页面） */
-  const GZLEAVE = new URLSearchParams(location.search).get('gzleave') === 'b';
+  const GZLEAVE = new URLSearchParams(location.search).get('gzleave') !== '0';   // 2026-12-10 用户说上线：默认开，?gzleave=0 回旧版
   /* ?gzmsg=b（2026-12-10 用户，预览）：少弹那种黑底文字条。托管 / 坐下 / 请离 / 房主托管别人这几句不弹（头像旁的小机器人、座位本身就说明了）；
    *   还要说的（网络、出错、屏蔽…）换成奶白小帖子，金色细框，放在牌桌上方，不压手牌和出牌键 */
-  const GZMSG = new URLSearchParams(location.search).get('gzmsg') === 'b';
+  const GZMSG = new URLSearchParams(location.search).get('gzmsg') !== '0';   // 2026-12-10 用户说上线：默认开，?gzmsg=0 回旧版
   if (GZMSG) document.documentElement.classList.add('gzmsg-b');
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
@@ -5394,7 +5394,7 @@
   function askLeaveForGood() {
     const playing = !!(match && !match.lobby && !watching() && !match.over);
     const alone = !othersHere();
-    const text = !playing ? '' : alone ? '房间里只剩你一个人，离开后这一盘就散了' : '离开后就回不来了。你的座位交给机器人打完这一盘，输赢照算';
+    const text = !playing ? '' : alone ? '房间里只剩你一个人，离开后这一盘就散了' : '离开后会交给笨笨的机器人代打哦，输赢照算';
     askConfirm('离开房间？', text, '离开', () => { writeLeftRoom(null); leaveOnline(null, true); });
   }
   // 从主页面回到记着的房间（回到主页面时替我开的托管，这时收回）
