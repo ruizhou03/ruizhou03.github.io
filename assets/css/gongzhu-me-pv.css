@@ -624,3 +624,12 @@
 /* ?gztask=b（2026-12-11）：进度紧跟任务名，写在括号里 */
 .gzmp-tk .nm small.pg { margin-left: -6px; font: 600 13px/1 inherit; font-family: inherit; color: #8a8273; }
 .gzmp-tk.is-ready .nm small.pg { color: #3d6b4f; }
+
+/* ?gztask=b 今日任务分两栏（对局 / 表现）：标题右边一对小切换键，可领几条挂红数字 */
+.gzmp-tktabs { display: inline-flex; padding: 2px; border: 1.5px solid #1d1b18; border-radius: 999px; background: #fffdf8; }
+.gzmp-tktabs button { position: relative; padding: 5px 14px; border: 0; border-radius: 999px; background: none; color: #6a6358; font: inherit; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; }
+.gzmp-tktabs button.on { background: #1d1b18; color: #fffdf8; }
+.gzmp-tktabs button i { position: absolute; top: -7px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #b4392c; color: #fffdf8; font: 700 11px/16px 'GZ Num', Georgia, serif; font-style: normal; box-sizing: border-box; }
+.gzmp-tkpane { display: grid; }
+.gzmp-tkpane[hidden] { display: none; }
+.gzmp.tk-a .gzmp-tkpane .gzmp-tk:first-child { border-top: 0; }

@@ -80,10 +80,13 @@
    * 键沿用原来的 firstwin / play1 / play3，今天领过的不会因为改名再领一次 */
   const TASK = ECON && QS.get('gztask') === 'b' ? 'b' : '';
   const TASKS_B = [
-    ['r1', '打满 1 局', 200], ['r3', '打满 3 局', 300], ['r10', '打满 10 局', 300], ['net1', '和好友联机', 300],
-    ['firstwin', '拿 1 次第一', 500],
-    ['pig', '吃 1 次猪', 200], ['sheep', '吃 1 次羊', 200], ['dbl', '吃 1 次变压器', 200], ['ah', '吃 1 次全红', 1000], ['gs', '吃 1 次大满贯', 2000],
+    ['r1', '打满 1 局', 200, 'n'], ['r3', '打满 3 局', 300, 'n'], ['r10', '打满 10 局', 300, 'n'], ['net1', '和好友联机', 300, 'n'],
+    ['firstwin', '拿 1 次第一', 500, 'p'],
+    ['pig', '吃 1 次猪', 200, 'p'], ['sheep', '吃 1 次羊', 200, 'p'], ['dbl', '吃 1 次变压器', 200, 'p'], ['ah', '拿 1 次全红', 1000, 'p'], ['gs', '拿 1 次大满贯', 2000, 'p'],
   ];
+  // 第 4 项 = 分栏（2026-12-11 用户：十条一溜太长）：n 对局（打多少）/ p 表现（打得怎样）。今日任务标题右边两颗切换键，记住上次看的那栏
+  const TK_TABS = [['n', '对局'], ['p', '表现']];
+  let tkTab = '';
   const DAY = 86400000;
   const dayAt = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY);
   const weekOf = (d) => Math.floor((d + 3) / 7);   // 周一起算（1970-01-01 是周四）
@@ -604,12 +607,20 @@
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
-      const tasks = rows.map(tkRow).join('');
+      let tasks = rows.map(tkRow).join(''), tabs = '';
+      if (TASK) {
+        const ready = (g) => rows.filter((x) => x[3] === g && !(s.tasks && s.tasks[x[0]] === t) && (ts[x[0]] || [0, 1])[0] >= (ts[x[0]] || [0, 1])[1]).length;
+        // 没选过：哪栏有可领就先看哪栏，都没有看「对局」
+        const cur = tkTab || (TK_TABS.find(([g]) => ready(g)) || TK_TABS[0])[0];
+        tabs = '<span class="gzmp-tktabs" role="tablist">' + TK_TABS.map(([g, nm]) => { const r = ready(g);
+          return '<button type="button" role="tab" data-tktab="' + g + '" aria-selected="' + (g === cur) + '"' + (g === cur ? ' class="on"' : '') + '>' + nm + (r ? '<i>' + r + '</i>' : '') + '</button>'; }).join('') + '</span>';
+        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + '</div>').join('');
+      }
       return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
         (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
-        '<div class="gzmp-h gzmp-h2">今日任务</div><div class="gzmp-tks">' + tasks + '</div></div>';
+        '<div class="gzmp-h gzmp-h2">今日任务' + tabs + '</div><div class="gzmp-tks">' + tasks + '</div></div>';
     }
     // 流水：老到新算每笔之后的余额；入场 → 各局 → 名次奖合成「一盘」
     const GAME_RE = /场入场|场第 \d+ 局|^名次奖$|^当猪$/;
@@ -695,6 +706,16 @@
       const card = m.firstChild;
       card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
     }
+    // 切栏 / 领完一条后：亮当前那栏、两栏的红数字按还剩几条可领重写
+    function tkTabSync(card) {
+      if (!card) return;
+      card.querySelectorAll('[data-tkpane]').forEach((p) => { p.hidden = p.dataset.tkpane !== tkTab; });
+      card.querySelectorAll('[data-tktab]').forEach((b) => {
+        const on = b.dataset.tktab === tkTab, n = card.querySelectorAll('[data-tkpane="' + b.dataset.tktab + '"] .is-ready').length;
+        b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
+        const i = b.querySelector('i'); if (n) { if (i) i.textContent = n; else b.insertAdjacentHTML('beforeend', '<i>' + n + '</i>'); } else if (i) i.remove();
+      });
+    }
     function claimTask(btn) {
       const s = read(), k = btn.dataset.task, row = tasksToday().find((x) => x[0] === k);
       if (!row) return;
@@ -708,6 +729,7 @@
       const em = document.createElement('em'); em.textContent = '已领取'; btn.replaceWith(em);
       flyCoins(em, balTarget(), s.coins - row[2], s.coins);
       relLed();
+      if (TASK) { const pane = rowEl.closest('[data-tkpane]'); if (pane) { tkTab = pane.dataset.tkpane; tkTabSync(rowEl.closest('.gzmp-sign')); } }
     }
 
     function bodyHtml() {
@@ -784,6 +806,8 @@
         if (lg) { lg.classList.toggle('open'); return; }
         const tk = t.closest('[data-task]');
         if (tk) { claimTask(tk); return; }
+        const tb = t.closest('[data-tktab]');
+        if (tb) { tkTab = tb.dataset.tktab; tkTabSync(tb.closest('.gzmp-sign')); return; }
         if (t.closest('.gzmp-ledb > summary')) { ledOpen = !t.closest('details').open; }
       }
       const bd = t.closest('[data-b]');
