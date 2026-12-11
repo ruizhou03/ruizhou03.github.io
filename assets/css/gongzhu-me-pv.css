@@ -502,14 +502,16 @@
 /* ?gzsign=c 月历格里写奖励：左上日期、中间数；今天红框可点，补签虚线框 */
 .gzmp-act.is-rw > i, .gzmp-act.is-rw > button { position: relative; height: 46px; padding: 0 0 6px; border: 0; border-radius: 8px; background: #ebe5d8; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font: inherit; color: #6a6358; cursor: default; }
 .gzmp-act.is-rw u { position: absolute; top: 3px; left: 5px; text-decoration: none; font: 700 10px 'GZ Num', Georgia, serif; opacity: .75; }
-.gzmp-act.is-rw b { font: 700 12.5px 'GZ Num', Georgia, serif; }
+.gzmp-act.is-rw b { display: inline-flex; align-items: center; gap: 2px; font: 700 11.5px 'GZ Num', Georgia, serif; }
+.gzmp-act.is-rw b .gzme-coin { width: 11px; height: 11px; }
+.gzmp-act.is-rw > .fu b .gzme-coin { opacity: .5; }
 .gzmp-act.is-rw s { text-decoration: none; font-size: 10px; font-weight: 700; line-height: 1; margin-top: 2px; }
 .gzmp-act.is-rw > .ck { background: #1d1b18; color: #fffdf8; }
 .gzmp-act.is-rw > .fu { background: #f3efe6; color: #b9b2a4; }
 .gzmp-act.is-rw > .fu.big { background: #fbf3df; color: #b8955a; }
 .gzmp-act.is-rw > .ck.big b { color: #e6c47e; }
 .gzmp-act.is-rw > .miss { background: #f3efe6; color: #c9c2b4; }
-.gzmp-act.is-rw > .tdy { background: #fffdf8; color: #b4392c; box-shadow: 0 0 0 2px #b4392c; cursor: pointer; }
+.gzmp-act.is-rw > .tdy { background: #fbe8e3; color: #b4392c; box-shadow: 0 0 0 2px #b4392c; cursor: pointer; }
 .gzmp-act.is-rw > .mk { background: transparent; border: 1.5px dashed #b8955a; color: #8a6a35; cursor: pointer; }
 .gzmp-act.is-rw > .mk s { display: inline-flex; align-items: center; gap: 1px; }
 .gzmp-act.is-rw > .mk s svg { width: 9px; height: 9px; fill: currentColor; }

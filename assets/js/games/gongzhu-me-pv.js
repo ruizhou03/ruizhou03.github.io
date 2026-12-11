@@ -572,9 +572,10 @@
         for (let k = 0; k < lead; k++) act += '<i class="pad"></i>';
         for (let k = 0; k < nDays; k++) {
           const d = d1 + k, dt = '<u>' + (k + 1) + '</u>';
-          if (set.has(d)) { const n = signAmt(m.get(d)); act += '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + n + '</b></i>'; continue; }
-          if (d === t) { const n = signAmt(base); act += '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign>' + dt + '<b>' + n + '</b><s>签到</s></button>'; continue; }
-          if (d > t) { const n = signAmt(base + d - t); act += '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + n + '</b></i>'; continue; }
+          if (set.has(d)) { const n = signAmt(m.get(d)); act += '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; continue; }
+          // 今天没签：不写「签到」两个字，只靠红框 + 淡红底提示能点（2026-12-11 用户）
+          if (d === t) { const n = signAmt(base); act += '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b></button>'; continue; }
+          if (d > t) { const n = signAmt(base + d - t); act += '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; continue; }
           if (d >= t - 7 && d >= first) { act += '<button type="button" class="mk' + (freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (freeMk ? '补签' : PLAY + '补签') + '</s></button>'; continue; }
           act += '<i class="miss">' + dt + '</i>';
         }
@@ -604,7 +605,7 @@
       const tasks = rows.map(tkRow).join('');
       return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
-        (SIGNC ? '<p class="gzmp-rule">点今天签到。连签越久给得越多，第 8 天起每天 800、逢 7 天 1500；断一天退 3 天。最近 7 天漏签的可以补：每周免费 1 次，用完看视频补</p>'
+        (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
         '<div class="gzmp-h gzmp-h2">今日任务</div><div class="gzmp-tks">' + tasks + '</div></div>';
     }
