@@ -210,6 +210,7 @@
       counts: { ah: a.ah, gs: a.gs, eatPig: a.eatPig, sheep: a.sheep, dbl: a.dbl, auto: a.auto, seen: a.seen, clean: a.clean | 0 },
       badges: BADGES.map((b) => ({ id: b.id, name: b.name, how: b.how, got: a.badges[b.id] || 0 })),
       live: !!(store.live.solo || store.live.net),
+      liveR: [store.live.solo, store.live.net].filter(Boolean).map((l) => ({ t: l.at || l.t0, n: liveRounds(l) })),   // 还没打完的盘里已经打完几局（每日任务数局用）
     };
   }
 

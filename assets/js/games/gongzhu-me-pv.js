@@ -75,11 +75,11 @@
   const signAmt = (k) => !LADDER ? (SIGN[k - 1] || SIGN[0]) : k <= 7 ? SIGN[k - 1] : (k % 7 === 0 ? SIGN[6] : SIGN[4]);
   const TASKS = ECON ? [['firstwin', '今日首胜', 500], ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300]] : [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];
   /* ?gztask=b（2026-12-11 预览，用户定）：今日任务一共 10 条、每天都一样，名字统一成「动作 + 数量 + 对象」，
-   * 先「打」（盘 / 局 / 联机），再「拿第一」，再「吃」（猪 → 羊 → 变压器 → 全红 → 大满贯，由易到难）；进度写在名字后面括号里。
+   * 先「打」（局 / 联机；2026-12-11 用户：按局不按盘，免得专挑一局的盘刷，单机联机、没打完的盘里打完的局都算），再「拿第一」，再「吃」（猪 → 羊 → 变压器 → 全红 → 大满贯，由易到难）；进度写在名字后面括号里。
    * 键沿用原来的 firstwin / play1 / play3，今天领过的不会因为改名再领一次 */
   const TASK = ECON && QS.get('gztask') === 'b' ? 'b' : '';
   const TASKS_B = [
-    ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300], ['r10', '打完 10 局', 300], ['net1', '联机打完 1 盘', 300],
+    ['r1', '打满 1 局', 200], ['r3', '打满 3 局', 300], ['r10', '打满 10 局', 300], ['net1', '联机打满 1 盘', 300],
     ['firstwin', '拿 1 次第一', 500],
     ['pig', '吃 1 次猪', 200], ['sheep', '吃 1 次羊', 200], ['dbl', '吃 1 次变压器', 200], ['ah', '吃 1 次全红', 1000], ['gs', '吃 1 次大满贯', 2000],
   ];
@@ -532,10 +532,11 @@
     function taskState(sm) {
       const t = today(), g = sm ? (sm.recent60 || sm.recent).filter((x) => dayOf(x.t) === t) : [];
       const won = g.some((x) => !x.stop && x.rank === 1);
-      const has = (f) => [g.some(f) ? 1 : 0, 1], rounds = g.reduce((a, x) => a + (x.n | 0), 0);
+      const has = (f) => [g.some(f) ? 1 : 0, 1];
+      const rounds = g.reduce((a, x) => a + (x.seen | 0), 0) + (sm && sm.liveR ? sm.liveR.filter((l) => dayOf(l.t) === t).reduce((a, l) => a + l.n, 0) : 0);
       return {
         firstwin: [won ? 1 : 0, 1], play1: [Math.min(1, g.length), 1], play3: [Math.min(3, g.length), 3],
-        sheep: has((x) => x.sheep > 0), r10: [Math.min(10, rounds), 10], net1: has((x) => x.m === 'n'),
+        sheep: has((x) => x.sheep > 0), r10: [Math.min(10, rounds), 10], r1: [Math.min(1, rounds), 1], r3: [Math.min(3, rounds), 3], net1: has((x) => x.m === 'n'),
         pig: has((x) => x.eatPig > 0), dbl: has((x) => x.dbl > 0), ah: has((x) => x.ah > 0), gs: has((x) => x.gs > 0),
       };
     }
