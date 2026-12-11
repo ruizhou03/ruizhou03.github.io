@@ -3030,8 +3030,8 @@
     const INK = '#1d1b18';
     return '<div class="gz-cf-art is-reset' + (done ? ' is-done' : fail ? ' is-fail' : '') + '" aria-hidden="true">' +
       '<svg class="gz-cf-ring" viewBox="0 0 120 120"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
-      '<path d="M60 12a48 48 0 0 1 46 34"/><path d="M60 108a48 48 0 0 1-46-34"/></g>' +
-      '<path d="M108 34l-1 16-14-7Z" fill="' + INK + '"/><path d="M12 86l1-16 14 7Z" fill="' + INK + '"/></svg>' +
+      '<path d="M60 12A48 48 0 0 1 106.6 48.4"/><path d="M60 108A48 48 0 0 1 13.4 71.6"/></g>' +
+      '<path d="M114.8 48.4L109.9 63.7L99.1 51.7Z" fill="' + INK + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M5.2 71.6L10.1 56.3L20.9 68.3Z" fill="' + INK + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/></svg>' +
       '<div class="gzv-board"><span class="gzv-b-a gz-num is-l' + Math.min(6, signed(n0).length) + (n0 > 0 ? ' pos' : '') + '">' + signed(n0) + '</span><span class="gzv-b-b gz-num">0</span></div>' +
       (pig ? '<div class="gz-cf-pig">' + pig + '</div>' : '') + '</div>';
   }
@@ -3257,8 +3257,8 @@
     const INK = '#1d1b18';
     const prop = kind === 'again'
       ? '<svg class="gz-cf-ring" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
-        '<path d="M60 12a48 48 0 0 1 46 34"/><path d="M60 108a48 48 0 0 1-46-34"/></g>' +
-        '<path d="M108 34l-1 16-14-7Z" fill="' + INK + '"/><path d="M12 86l1-16 14 7Z" fill="' + INK + '"/></svg>'
+        '<path d="M60 12A48 48 0 0 1 106.6 48.4"/><path d="M60 108A48 48 0 0 1 13.4 71.6"/></g>' +
+        '<path d="M114.8 48.4L109.9 63.7L99.1 51.7Z" fill="' + INK + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M5.2 71.6L10.1 56.3L20.9 68.3Z" fill="' + INK + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/></svg>'
       : kind === 'leave'
         ? '<svg class="gz-cf-door" viewBox="0 0 60 100" aria-hidden="true"><rect x="6" y="6" width="44" height="90" rx="3" fill="#3a3026"/>' +
           '<path d="M10 10h36v86H10Z" fill="#f6e3b5"/><path d="M10 10 30 16v86L10 96Z" fill="#b98a5a" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
