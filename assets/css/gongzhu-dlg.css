@@ -70,3 +70,9 @@
 .gzv-dlg .gzv-note { text-align: center; margin: 4px 0 2px; }
 .gzv-dlg .gzv-ask { margin: 6px 0 4px; }
 .gzr2-next .gzv-wait { margin: -8px 0 0; font-size: 14px; color: var(--gz-ink-mute, #6b645b); }
+/* ?gzvote=b 两局之间房号下面一行规则：限时 · 终点（不设终点写 ∞），刚改过的标红 */
+.gzr2-card .gzv-rules { display: flex; justify-content: center; gap: 14px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid rgba(168, 135, 76, 0.35); font-size: 14px; color: #6b645b; line-height: 1; }
+.gzr2-card .gzv-rules span { display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0; margin-right: 0; font-size: 14px; color: inherit; }
+.gzr2-card .gzv-rules svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gzr2-card .gzv-rules .is-new { color: #b4392c; font-weight: 700; }
+.gzv-dlg .gzl-chg-row s, .gzv-dlg .gzl-chg-row b { white-space: nowrap; }

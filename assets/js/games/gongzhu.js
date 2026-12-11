@@ -2926,31 +2926,23 @@
         d.querySelectorAll('.gz-hist-row.can-open').forEach((tr) => tr.addEventListener('click', () => showRoundCard(list[+tr.dataset.i])));
       });
   }
-  /* ?gzmenu2=b「分数」：一个弹窗两页——这一盘（每局得分，点一行看那一局明细）/ 房间排行（这个房间历来累计，同大厅奖杯）。
-   * 局中默认开「这一盘」，大厅里（还没开局）默认开「房间排行」 */
-  function showScores(tab) {
-    const roomOk = !!(hostPv && hostPv.recHtml);
-    tab = tab || (match.lobby && roomOk ? 'room' : 'match');
+  /* ?gzmenu2=b「分数」：只有这一盘每局得分（点一行看那一局明细）。2026-12-10 用户：排行榜就是把分数排个序，不放 */
+  function showScores() {
     const list = roundHistory().slice().reverse();
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     const cell = (n) => '<td class="n gz-num ' + cls(n) + '">' + signed(n) + '</td>';
     let body;
-    if (tab === 'room' && roomOk) body = hostPv.recHtml().html;
-    else if (match.lobby || !list.length) body = DLG_B ? dlgArt('rank0') + '<p class="gz-note">这一盘还没打完一局</p>' : '<p class="gz-note">这一盘还没打完一局。</p>';
+    if (match.lobby || !list.length) body = DLG_B ? dlgArt('rank0') + '<p class="gz-note">这一盘还没打完一局</p>' : '<p class="gz-note">这一盘还没打完一局。</p>';
     else body = '<table class="gz-hist"><thead><tr><th></th>' + [0, 1, 2, 3].map((x) => '<th scope="col"><span>' + esc(NAMES[x]) + '</span></th>').join('') + '</tr></thead><tbody>' +
       list.map((h, i) => '<tr class="gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"><th scope="row">第 ' + h.roundNo + ' 局' +
         (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</th>' + h.scores.map(cell).join('') + '</tr>').join('') +
       '</tbody><tfoot><tr><th scope="row">累计</th>' + match.totals.map(cell).join('') + '</tr></tfoot></table>';
-    const tabs = roomOk ? '<div class="gz-seg gzsc-tabs" role="tablist">' + [['match', '这一盘'], ['room', '房间排行']].map(([k, t]) =>
-      '<button type="button" role="tab" data-tab="' + k + '" aria-pressed="' + (k === tab) + '">' + t + '</button>').join('') + '</div>' : '';
-    openDialog('<h2>分数</h2>' + tabs + '<div class="gzsc-body">' + body + '</div>' +
+    openDialog('<h2>分数</h2><div class="gzsc-body">' + body + '</div>' +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
         d.classList.add('gzsc-dlg');
-        if (tab === 'room') d.classList.add('gzh-lb-dlg');
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
-        d.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab !== tab) showScores(b.dataset.tab); }));
-        if (tab === 'match') d.querySelectorAll('.gz-hist-row.can-open').forEach((tr) => tr.addEventListener('click', () => showRoundCard(list[+tr.dataset.i])));
+        d.querySelectorAll('.gz-hist-row.can-open').forEach((tr) => tr.addEventListener('click', () => showRoundCard(list[+tr.dataset.i])));
       });
   }
   /* ───── ?gzvote=b 两局之间房主提议：清零重来 / 改规则，大家同意才生效（服务器 lib/gongzhu-room.js propose）───── */
@@ -2969,31 +2961,31 @@
     VOTE_ROWS().forEach(([k, label, opts]) => { if (cfgVal(cur, k) !== cfgVal(nxt, k)) out.push([k, label + '：' + cfgText(cur, k, opts) + ' → ' + cfgText(nxt, k, opts)]); });
     return out;
   }
-  function showPropose() {
+  /* 两局之间房主改规则（2026-12-10 用户）：不投票，保存就生效；别人的「准备」被清掉，看到改了什么再点准备（准备 = 接受，不接受就离开）。
+   * 改了会让这一盘立刻结束的终点（比如有人已经 −1000，再选「有人到 −1000」）灰着点不了 */
+  function editRulesBetween() {
     if (!canPropose()) return;
     const g = online.st.game;
-    const draft = { turnSec: g.turnSec | 0, rules: Object.assign({}, g.rules), reset: false };
-    const ends = (k, v) => k === 'end' && R.isMatchOver(g.totals, Object.assign({}, g.rules, { end: v }), g.roundNo);
+    const draft = { turnSec: g.turnSec | 0, rules: Object.assign({}, g.rules) };
+    const ends = (v) => R.isMatchOver(g.totals, Object.assign({}, g.rules, { end: v }), g.roundNo);
     const secHead = (k, label) => (CHIP_IC[k] ? '<div class="gzl-sec" role="img" aria-label="' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg></div>' : '<div class="gz-field-label">' + label + '</div>');
-    openDialog('<h2>改规则 / 分数清零</h2>' +
+    const others = [0, 1, 2, 3].some((s) => s !== online.mySeat && (() => { const p = playerAt(s); return p && !p.isAi && !p.left; })());
+    openDialog('<h2>房间规则</h2>' +
       VOTE_ROWS().map(([k, label, opts]) => secHead(k, label) + '<div class="gz-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
         opts.map(([v, t], i) => '<button type="button" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' + t + '</button>').join('') + '</div>').join('') +
-      '<div class="gz-field-label gzv-lab">累计分</div><div class="gz-seg" role="group"><button type="button" data-rs="0" aria-pressed="true">接着算</button><button type="button" data-rs="1" aria-pressed="false">清零重来</button></div>' +
-      '<p class="gz-note gzv-note">发出去后，房间里的人都点同意才生效</p>' +
+      (others ? '<p class="gz-note gzv-note">保存后马上生效，大家点「准备」就接着打</p>' : '') +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
-      '<button type="button" class="gz-btn gz-btn-primary" data-act="send" disabled>发给大家</button></div>',
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="save" disabled>保存</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf');
         const paint = () => {
-          d.querySelectorAll('[data-rk="end"]').forEach((b) => {
-            const v = RULE_UI.find((x) => x[0] === 'end')[2][+b.dataset.ri][0];
-            const off = !draft.reset && ends('end', v);
+          d.querySelectorAll('[data-rk]').forEach((b) => {
+            const k = b.dataset.rk, v = ROOM_RULE_ROWS.find((x) => x[0] === k)[2][+b.dataset.ri][0];
+            const off = k === 'end' && v !== g.rules.end && ends(v);
             b.disabled = off; b.classList.toggle('is-off', off);
+            b.setAttribute('aria-pressed', String(cfgVal(draft, k) === v));
           });
-          if (!draft.reset && ends('end', draft.rules.end)) draft.rules.end = g.rules.end;   // 关掉清零：灰掉的那个选不了，退回原来的
-          d.querySelectorAll('[data-rk]').forEach((b) => { const k = b.dataset.rk; b.setAttribute('aria-pressed', String(cfgVal(draft, k) === ROOM_RULE_ROWS.find((x) => x[0] === k)[2][+b.dataset.ri][0])); });
-          d.querySelectorAll('[data-rs]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.rs === '1') === draft.reset)));
-          d.querySelector('[data-act="send"]').disabled = !draft.reset && draft.turnSec === (g.turnSec | 0) && draft.rules.end === g.rules.end;
+          d.querySelector('[data-act="save"]').disabled = draft.turnSec === (g.turnSec | 0) && draft.rules.end === g.rules.end;
         };
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelectorAll('[data-rk]').forEach((b) => b.addEventListener('click', () => {
@@ -3002,16 +2994,65 @@
           if (k === 'turnSec') draft.turnSec = v; else draft.rules[k] = v;
           paint();
         }));
-        d.querySelectorAll('[data-rs]').forEach((b) => b.addEventListener('click', () => { draft.reset = b.dataset.rs === '1'; paint(); }));
-        d.querySelector('[data-act="send"]').addEventListener('click', () => {
+        d.querySelector('[data-act="save"]').addEventListener('click', () => {
           closeDialog();
-          const body = { reset: draft.reset };
+          const body = { reset: false };
           if (draft.turnSec !== (g.turnSec | 0)) body.turnSec = draft.turnSec;
           if (draft.rules.end !== g.rules.end) body.rules = { end: draft.rules.end };
-          onlineAct('propose', body);
+          onlineAct('propose', body).then((res) => { if (res) toast('规则改好了'); });
         });
         paint();
       });
+  }
+  /* 分数清零：要大家都同意（2026-12-10 用户：右下角「发起提议」，上面一句说明） */
+  function showReset() {
+    if (!canPropose()) return;
+    openDialog('<h2>分数清零</h2><div class="gz-rulelist gzl-chg"><div class="gzl-chg-row"><svg class="gzl-chg-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.reset + '</svg><b>累计分清零，从第 1 局重新打</b></div></div>' +
+      '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
+      '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="send" data-autofocus>发起提议</button></div>',
+      (d) => {
+        d.classList.add('gzv-dlg', 'is-cf');
+        d.querySelector('[data-close]').addEventListener('click', closeDialog);
+        d.querySelector('[data-act="send"]').addEventListener('click', () => { closeDialog(); onlineAct('propose', { reset: true }); });
+      });
+  }
+  /* 房主改了规则（服务器 ruleChange）：别人弹一张「房主修改了规则」，前后对比；「离开房间」或「知道了」（知道了 ≠ 准备）。
+   * 改过的那项在牌桌正中的规则行里标红，到下一局开打为止 */
+  function syncRuleChange() {
+    const g = online.st.game, rc = g.ruleChange;
+    if (online.ruleDone == null) { online.ruleDone = rc ? rc.id : 0; return; }
+    if (!rc || online.ruleDone === rc.id) return;
+    online.ruleDone = rc.id;
+    online.ruleHi = { id: rc.id, round: g.roundNo, keys: VOTE_ROWS().map(([k]) => k).filter((k) => cfgVal(rc.from, k) !== cfgVal(rc.to, k)) };
+    online.seenCfg = online.st.config;
+    if (g.ready && online.mySeat >= 0 && !g.ready[online.mySeat]) online.readySent = false;   // 改规则清掉了我的准备
+    if (isHost() || Date.now() - (rc.at || 0) > 60000) return;
+    if (els.dialog.querySelector('.gzv-ask, [data-sheet="rules"]')) closeDialog();
+    const rows = VOTE_ROWS().filter(([k]) => online.ruleHi.keys.includes(k)).map(([k, label, opts]) =>
+      '<div class="gzl-chg-row"><svg class="gzl-chg-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '">' + CHIP_IC[k] + '</svg><s>' + esc(cfgText(rc.from, k, opts)) + '</s><i class="gzl-arrow" aria-hidden="true">→</i><b>' + esc(cfgText(rc.to, k, opts)) + '</b></div>').join('');
+    const canLeave = !online.watching;
+    openDialog('<h2>房主修改了规则</h2><div class="gz-rulelist gzl-chg" data-sheet="rules" data-kind="changed">' + rows + '</div>' +
+      (canLeave ? '<p class="gz-note gzv-note">接着打就点「准备下一局」</p>' : '') +
+      '<div class="gz-actions">' + (canLeave ? '<button type="button" class="gz-btn" data-act="leave">离开房间</button>' : '') +
+      '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button></div>',
+      (d) => {
+        d.classList.add('gzv-dlg', 'is-cf');
+        d.querySelector('[data-close]').addEventListener('click', closeDialog);
+        const lv = d.querySelector('[data-act="leave"]');
+        if (lv) lv.addEventListener('click', () => { closeDialog(); askLeaveForGood(); });
+      });
+  }
+  // 两局之间牌桌正中房号下面：这一盘的规则（限时 · 终点，不设终点写 ∞），刚改过的那项标红
+  function rulesLineHtml() {
+    if (!voteOk()) return '';
+    const g = online.st.game;
+    const hi = online.ruleHi && online.ruleHi.round === g.roundNo ? online.ruleHi.keys : [];
+    const cfg = { turnSec: g.turnSec | 0, rules: g.rules };
+    return '<p class="gzv-rules">' + VOTE_ROWS().map(([k, label, opts]) => {
+      const t = k === 'end' && g.rules.end === 'none' ? '∞' : cfgText(cfg, k, opts);
+      return '<span class="' + (hi.includes(k) ? 'is-new' : '') + '"><svg viewBox="0 0 24 24" role="img" aria-label="' + label + '">' + CHIP_IC[k] + '</svg>' + esc(t) + '</span>';
+    }).join('') + '</p>';
   }
   // 收到新状态：有我要表态的提议 → 弹「同意 / 不同意」；提议有了结果 → 说一句（每个提议只弹一次）
   function syncVote() {
@@ -3335,7 +3376,7 @@
     profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
     history: '<rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
     cover: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
-    propose: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    reset: '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
     scores: '<path d="M5 20V11h4v9M10 20V5h4v15M15 20v-6h4v6"/>',
     roomhome: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
     reveal: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
@@ -3364,7 +3405,7 @@
         ['room', '邀请朋友'],
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
         ['roomrules', roomRulesLabel()],
-        ...(canPropose() ? [['propose', '改规则 / 分数清零']] : []),
+        ...(canPropose() ? [['reset', '分数清零']] : []),
         ...(settleClosable() && isHost() && match.rules.end === 'none' ? [['endmatch', '结束这一盘']] : []),
         ...(hostPv ? hostPv.menuItems().filter(([k]) => k !== 'gzrrank') : []),
         ...moved,
@@ -3385,7 +3426,7 @@
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
         ...(!online.watching && !ROOM2 ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
         ['roomrules', roomRulesLabel()],
-        ...(canPropose() ? [['propose', '改规则 / 分数清零']] : []),
+        ...(canPropose() ? [['reset', '分数清零']] : []),
         ...(settleClosable() && isHost() && match.rules.end === 'none' ? [['endmatch', '结束这一盘']] : []),   // 结算页只留关闭 / 准备，「不设终点」的叫停挪到这里
         ...(hostPv ? hostPv.menuItems() : []),
         ...moved,
@@ -3518,6 +3559,7 @@
     else if (k === 'tutorial') startTutorial();
     else if (k === 'skip') endTutorial(true);
     else if (k === 'room') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
+    else if (k === 'roomrules' && canPropose()) editRulesBetween();   // ?gzvote=b：两局之间房主直接改，立刻生效
     else if (k === 'roomrules') showRoomRules('view');
     else if (k === 'endmatch') askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'));
     else if (hostPv && hostPv.menuAct(k)) { /* 预览模块接走了 */ }
@@ -3528,7 +3570,7 @@
     }
     else if (k === 'roomhome') goHomeOnline();
     else if (k === 'scores') showScores();
-    else if (k === 'propose') showPropose();
+    else if (k === 'reset') showReset();
     else if (k === 'leave' && GZLEAVE) askLeaveForGood();
     else if (k === 'leave') {
       if (GZQUIT && !match.lobby && !watching() && !match.over) { askQuitOnline('离开房间？', '离开'); return; }
@@ -5176,7 +5218,7 @@
     stopCountdown();
     online.joinRules = false;
     const gv = st.game;
-    if (moved || !online.inGame || !match || !match.online || match.lobby || match.matchNo !== gv.matchNo) { enterGameView(); resync(); if (GZVOTE) syncVote(); return; }
+    if (moved || !online.inGame || !match || !match.online || match.lobby || match.matchNo !== gv.matchNo) { enterGameView(); resync(); if (GZVOTE) { syncVote(); syncRuleChange(); } return; }
     const last = online.queue.length ? online.queue[online.queue.length - 1].n : online.applied;
     if (gv.seq < online.applied) { resync(); return; }
     const fresh = gv.log.filter((e) => e.n > last);
@@ -5184,7 +5226,7 @@
     online.queue.push(...fresh);
     if (GZVOTE && match && gv.phase === 'round_end' && gv.rules) { match.rules = gv.rules; }   // 两局之间大家同意改了规则：这一盘接着打，规则换新
     renderOnlineBadges();
-    if (GZVOTE) syncVote();
+    if (GZVOTE) { syncVote(); syncRuleChange(); }
     if (online.idle) onlineStep();
     updateSettleWaiting();
   }
@@ -5649,7 +5691,7 @@
       : '<button type="button" class="gz-btn gz-btn-primary" data-nb="ready"' + (online.readySent ? ' disabled' : '') + '>' + esc(online.readySent ? waitingText() : '准备下一局') + '</button>';
     // 2026-12-08 用户：正中写「房间」和房号（同房间里那张名帖），两颗键在它下面，不加白底
     const vw = voteWaitText();
-    const html = '<div class="gzr2-card"><span>房间</span><b>' + esc(online.code) + '</b></div><div class="gzr2-btns">' + res + main + '</div>' + (vw ? '<p class="gzv-wait">' + esc(vw) + '</p>' : '');
+    const html = '<div class="gzr2-card"><span>房间</span><b>' + esc(online.code) + '</b>' + rulesLineHtml() + '</div><div class="gzr2-btns">' + res + main + '</div>' + (vw ? '<p class="gzv-wait">' + esc(vw) + '</p>' : '');
     if (nextBar.dataset.h !== html) { nextBar.innerHTML = html; nextBar.dataset.h = html; }
     nextBar.hidden = false;
   }
