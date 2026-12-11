@@ -151,9 +151,9 @@
   /* 领出花色的 A（2026-12-08 用户定乙，默认）：不再盖「照单全收」字，什么都不加。?gzace=1 回旧版小印；?gzace=b 是没选上的金边光圈 */
   const GZACE = (() => { const v = new URLSearchParams(location.search).get('gzace'); return v === '1' ? '' : v === 'b' ? 'b' : '0'; })();
   if (GZACE) document.documentElement.classList.add('gza-' + GZACE);
-  /* 牌背（2026-12-08 用户挑定 a 酒红金框，设为默认）：?gzback=b 满铺猪鼻 / c 藏蓝金 看另两版，?gzback=0 回原来的纯红；样式在 gongzhu-back-pv.css */
+  /* 牌背（2026-12-11 用户挑定 o：酒红底 + 奶白框 + 奶白猪鼻，照百变小咪爪印那种，设为默认）：?gzback=a 上一版酒红金框 / b 满铺猪鼻 / c 藏蓝金，?gzback=0 回原来的纯红；样式在 gongzhu-back-pv.css */
   const GZPIG = new URLSearchParams(location.search).get('gzpig') !== '0';   // 坏猪新画法（2026-12-08），0 = 旧画法
-  const GZBACK = (() => { const v = new URLSearchParams(location.search).get('gzback'); return v === '0' ? '' : /^[bc]$/.test(v || '') ? v : 'a'; })();
+  const GZBACK = (() => { const v = new URLSearchParams(location.search).get('gzback'); return v === '0' ? '' : /^[abc]$/.test(v || '') ? v : 'o'; })();
   /* 牌背第二轮（2026-12-11 预览）：?gzbk=d 酒红雕纹 / e 奶白红线 / f 墨黑烫金；第三轮 g 朱红金猪 / h 恶魔猪徽 / i 牛血皮革；第四轮极简 j 细线 / k 暗纹 / l 压印猪鼻 / m 墨蓝细线；第五轮照小咪爪印 n 金猪鼻 / o 奶白猪鼻 / p 金猪头；第六轮 o 换底色 q 墨绿 / r 藏青 / s 炭黑 / t 豆沙粉 / u 焦糖 / v 酒紫，盖过上面的 GZBACK；样式同在 gongzhu-back-pv.css，生成器在项目文件 gongzhu-back/src/gen.js */
   const GZBK = (() => { const v = new URLSearchParams(location.search).get('gzbk'); return /^[d-v]$/.test(v || '') ? v : ''; })();
   if (GZBK || GZBACK) document.documentElement.classList.add('gzk-' + (GZBK || GZBACK));
