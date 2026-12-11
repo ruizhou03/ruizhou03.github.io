@@ -25,12 +25,16 @@
     TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
    * 限时 10 秒 / 20 秒 / 不限时；「开始」下写「门票」；牌桌左上放小号「拱猪」字标 */
-  const POL = QS.get('gzpol') !== '0';
+  const POL = QS.get('gzpol') !== '0';   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
   /* ?gzcal=a|b（2026-12-11 预览，用户：签到下面那排格子像从最后开始填）：a = 第一次签到那天是第一格、往右填，28 天一张；
    * b = 照真实月历（一行一周、写日期）。不带参数 = 原来的近 28 天（今天在最右） */
   /* ?gzsign=b（2026-12-11 预览，用户：照日历签到、连签奖励慢慢涨、断了退回去）：见 read() / signAmt；默认配月历（gzcal 不写就当 b） */
-  const LADDER = QS.get('gzsign') === 'b';
-  const CAL = QS.get('gzcal') || (LADDER ? 'b' : null);   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
+  /* ?gzsign=c（2026-12-11 预览，用户：奖励直接写在日历上、不要上面那排；点日子签到；加补签）：同 b 的爬坡 / 断签退 3 天，
+   * 但连签天数按签到记录逐天重算（补签补上了就接得上）；七格那排拿掉，月历格里写奖励；最近 7 天漏签的日子可补签：
+   * 每周（周一起）一次免费，用完看视频补（广告示意，点了直接算看完） */
+  const SIGNC = QS.get('gzsign') === 'c';
+  const LADDER = QS.get('gzsign') === 'b' || SIGNC;
+  const CAL = QS.get('gzcal') || (LADDER ? 'b' : null);
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
@@ -78,6 +82,16 @@
     ['nopig', '一整盘不吃猪', 300], ['expose', '明牌一次', 200], ['hard', '高手场打完一盘', 300],
   ];
   const DAY = 86400000;
+  const dayAt = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY);
+  const weekOf = (d) => Math.floor((d + 3) / 7);   // 周一起算（1970-01-01 是周四）
+  // ?gzsign=c：签过的日子（签到 + 补签），和从第一次签到逐天推出来的连签数：签了 +1、漏一天 −3（不低于 0）
+  const signedDays = (s) => new Set(s.led.filter((x) => x.why === '签到' || x.why === '补签').map((x) => (typeof x.d === 'number' ? x.d : dayAt(x.t))));
+  function streakMap(set, upto) {
+    const m = new Map(); if (!set.size) return m;
+    let st = 0;
+    for (let d = Math.min(...set); d <= upto; d++) { st = set.has(d) ? st + 1 : Math.max(0, st - 3); m.set(d, st); }
+    return m;
+  }
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY);
   function read() {
     let s = null;
@@ -86,7 +100,10 @@
     if (!Array.isArray(s.led)) s.led = [];
     // 积分场上线（2026-12-07）：以前的示意账本只送过 1,000，够不着普通场——一次性补到新号的 10,000
     if (ECON && !s.e1) { const fresh = s.led.length === 1 && s.led[0].why === '新手礼'; s.e1 = 1; if (s.coins < 10000) { s.led.push({ t: Date.now(), why: '新手礼', n: 10000 - s.coins }); s.coins = 10000; } write(s); if (fresh) giftTrk(s); }
-    if (LADDER) {
+    if (SIGNC) {
+      const t = today(), set = signedDays(s), m = streakMap(set, set.has(t) ? t : t - 1);
+      s.streak = m.get(set.has(t) ? t : t - 1) || 0;
+    } else if (LADDER) {
       // ?gzsign=b：连签不再 7 天一轮清零，一直往上数；断一天往回退 3 天（断几天退几个 3 天），不清零。退过一次记在 fell，免得每读一次退一次
       const gap = s.last >= 0 ? today() - s.last : 0;
       if (gap > 1 && s.fell !== s.last) { s.streak = Math.max(0, s.streak - 3 * (gap - 1)); s.fell = s.last; }
@@ -553,7 +570,23 @@
       const ck = new Set(s.led.filter((x) => x.why === '签到').map((x) => dayOf(x.t)));
       if (done) ck.add(t);
       let act = '', actCls = 'gzmp-act';
-      if (CAL === 'a') {
+      if (SIGNC) {
+        // 月历格里写奖励：签过 = 黑底 + 当天拿的数；今天没签 = 红框可点；最近 7 天漏签 = 补签；往后 = 照连签推算的数（淡）
+        const set = signedDays(s), m = streakMap(set, t), freeMk = s.mkw !== weekOf(t), first = set.size ? Math.min(...set) : t;
+        const nd = new Date(), d1 = t - (nd.getDate() - 1), nDays = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate();
+        const lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7, base = done ? s.streak : s.streak + 1;
+        actCls += ' is-cal is-rw';
+        act = '<b class="mo">' + (nd.getMonth() + 1) + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
+        for (let k = 0; k < lead; k++) act += '<i class="pad"></i>';
+        for (let k = 0; k < nDays; k++) {
+          const d = d1 + k, dt = '<u>' + (k + 1) + '</u>';
+          if (set.has(d)) { const n = signAmt(m.get(d)); act += '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + n + '</b></i>'; continue; }
+          if (d === t) { const n = signAmt(base); act += '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign>' + dt + '<b>' + n + '</b><s>签到</s></button>'; continue; }
+          if (d > t) { const n = signAmt(base + d - t); act += '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + n + '</b></i>'; continue; }
+          if (d >= t - 7 && d >= first) { act += '<button type="button" class="mk' + (freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (freeMk ? '补签' : PLAY + '补签') + '</s></button>'; continue; }
+          act += '<i class="miss">' + dt + '</i>';
+        }
+      } else if (CAL === 'a') {
         // ?gzcal=a：第一次签到那天 = 第一格，往右一天一格；满 28 天翻到下一张（再从第一格开始），后面没到的日子留空
         const first = ck.size ? Math.min(...ck) : t, st = first + Math.floor((t - first) / 28) * 28;
         for (let d = st; d < st + 28; d++) act += '<i class="' + (ck.has(d) ? 'ck' : '') + (d === t ? ' now' : d > t ? ' fu' : '') + '"></i>';
@@ -577,9 +610,10 @@
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
       const tasks = rows.filter((x) => !x[3]).map(tkRow).join(''), chal = rows.filter((x) => x[3]).map(tkRow).join('');
-      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small></div><div class="gzme-days">' + cells + '</div>' +
+      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
-        (LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
+        (SIGNC ? '<p class="gzmp-rule">点今天签到。连签越久给得越多，第 8 天起每天 800、逢 7 天 1500；断一天退 3 天。最近 7 天漏签的可以补：每周免费 1 次，用完看视频补</p>'
+          : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
         '<div class="gzmp-h gzmp-h2">今日任务</div><div class="gzmp-tks">' + tasks + '</div>' +
         (chal ? '<div class="gzmp-h gzmp-h3">今日挑战<small>明天换新</small></div><div class="gzmp-tks">' + chal + '</div>' : '') + '</div>';
     }
@@ -763,6 +797,8 @@
       hidePop();
       const d = t.closest('[data-sign]');
       if (d) { sign(d); return; }
+      const mk = t.closest('[data-mk]');
+      if (mk) { makeUp(mk, +mk.dataset.mk); return; }
       if (t.closest('[data-ad]')) { adDouble(t.closest('[data-ad]')); return; }
       if (t.closest('[data-go]')) { close(); return; }
       if (t.closest('[data-stats]')) { const st = A.stats(); if (st) st.open(); return; }
@@ -898,6 +934,27 @@
       if (nw) { nw.open = was; old.replaceWith(nw); }
     }
     function balTarget() { const bal = panel.querySelector('[data-bal]'), mini = panel.querySelector('.gzmp-mini'); return mini.classList.contains('on') ? mini : bal; }
+    // ?gzsign=c：签到 / 补签之后整张签到卡重画（格里的数跟着连签变），金币从那一格飞出去
+    function redrawSign(d, a, b) {
+      const old = panel.querySelector('.gzmp-sign'); if (!old) return;
+      const box = document.createElement('div'); box.innerHTML = signB(read(), summary());
+      const nw = box.firstElementChild; old.replaceWith(nw);
+      const cells = nw.querySelectorAll('.gzmp-act > i, .gzmp-act > button'), nd = new Date(), lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7;
+      const cell = cells[lead + (d - (today() - (nd.getDate() - 1)))];
+      if (cell) { cell.classList.add('is-stamp'); flyCoins(cell, balTarget(), a, b); }
+      relLed();
+    }
+    function makeUp(cell, d) {
+      const s = read(), t = today(), set = signedDays(s);
+      if (set.has(d) || d >= t || d < t - 7) return;
+      // 有免费的先用免费；用完了就是看视频补（广告示意：点了直接算看完）
+      if (s.mkw !== weekOf(t)) s.mkw = weekOf(t);
+      set.add(d);
+      const add = signAmt(streakMap(set, d).get(d));
+      s.coins += add; s.led.push({ t: Date.now(), why: '补签', n: add, d });
+      write(s); ledTrk(s, '补签', add);
+      redrawSign(d, s.coins - add, s.coins);
+    }
     function sign(cell) {
       const s = read();
       if (s.last === today()) return;
@@ -905,6 +962,7 @@
       s.streak += 1; s.last = today(); s.coins += add;
       s.led.push({ t: Date.now(), why: '签到', n: add });
       write(s); ledTrk(s, '签到', add);
+      if (SIGNC && cell.closest('.gzmp-act')) { redrawSign(today(), s.coins - add, s.coins); return; }
       cell.classList.remove('is-today'); cell.classList.add('is-got', 'is-stamp');
       cell.removeAttribute('data-sign');
       const c = cell.querySelector('.gzme-coin');

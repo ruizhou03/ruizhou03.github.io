@@ -499,6 +499,22 @@
 .gzmp-act.is-cal i.fu { color: #b9b2a4; }
 .gzmp-act.is-cal i.pad { background: none; }
 /* ?gzsign=b 规则一行 */
+/* ?gzsign=c 月历格里写奖励：左上日期、中间数；今天红框可点，补签虚线框 */
+.gzmp-act.is-rw > i, .gzmp-act.is-rw > button { position: relative; height: 46px; padding: 0 0 6px; border: 0; border-radius: 8px; background: #ebe5d8; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font: inherit; color: #6a6358; cursor: default; }
+.gzmp-act.is-rw u { position: absolute; top: 3px; left: 5px; text-decoration: none; font: 700 10px 'GZ Num', Georgia, serif; opacity: .75; }
+.gzmp-act.is-rw b { font: 700 12.5px 'GZ Num', Georgia, serif; }
+.gzmp-act.is-rw s { text-decoration: none; font-size: 10px; font-weight: 700; line-height: 1; margin-top: 2px; }
+.gzmp-act.is-rw > .ck { background: #1d1b18; color: #fffdf8; }
+.gzmp-act.is-rw > .fu { background: #f3efe6; color: #b9b2a4; }
+.gzmp-act.is-rw > .fu.big { background: #fbf3df; color: #b8955a; }
+.gzmp-act.is-rw > .ck.big b { color: #e6c47e; }
+.gzmp-act.is-rw > .miss { background: #f3efe6; color: #c9c2b4; }
+.gzmp-act.is-rw > .tdy { background: #fffdf8; color: #b4392c; box-shadow: 0 0 0 2px #b4392c; cursor: pointer; }
+.gzmp-act.is-rw > .mk { background: transparent; border: 1.5px dashed #b8955a; color: #8a6a35; cursor: pointer; }
+.gzmp-act.is-rw > .mk s { display: inline-flex; align-items: center; gap: 1px; }
+.gzmp-act.is-rw > .mk s svg { width: 9px; height: 9px; fill: currentColor; }
+.gzmp-act.is-rw > .is-stamp { animation: gzmpStamp .35s cubic-bezier(.3,1.5,.5,1); }
+@keyframes gzmpStamp { from { transform: scale(.7); } to { transform: none; } }
 .gzmp-rule { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: #9a9284; }
 .gzmp.is-b .gzmp-h2 { margin-top: 12px; margin-bottom: 8px; padding-top: 10px; }
 /* 任务（2026-12-08 用户：照百变小咪）：卡里一行一行、虚线隔开，不再一条一个框；按钮同一个大小——去完成（白）/ 领取（红）/ 已领取（灰，样子留着） */
