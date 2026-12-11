@@ -2666,7 +2666,7 @@
   const GZSCALE = new URLSearchParams(location.search).get('gzscale') !== '0';
   /* ?gzsize=b（2026-12-11 用户：进排行榜、真正结算时弹窗突然缩一下）：每局结算页 / 最后一局 / 领奖台用同一个宽度，
    * 高度只涨不缩——这一盘里出过的结算框最高多高，后面的结算框和领奖台就至少这么高（内容在中间那段居中），切换不跳 */
-  const GZSIZE = new URLSearchParams(location.search).get('gzsize') === 'b';
+  const GZSIZE = new URLSearchParams(location.search).get('gzsize') !== '0';   // 2026-12-11 用户说上线；?gzsize=0 回旧版
   if (GZSIZE) document.documentElement.classList.add('gzx-size-b');
   function settleBox(d) {
     if (!GZSIZE || !match) return;
