@@ -28,9 +28,9 @@
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：限时 10 秒 / 20 秒 / 不限时；牌桌左上放小号「拱猪」字标（gongzhu-me-pv.js 画）；
    * 其余（「我的」顶栏、手牌参照、门票）在 gongzhu-me-pv.js / gongzhu-cover.js */
   const GZPOL = new URLSearchParams(location.search).get('gzpol') !== '0';
-  /* ?gztime=b（2026-12-11 预览，用户同意）：单机不让选思考时间，一律不限时——开局单和设置里都没有这一栏；存过 10 / 20 秒也照不限时算。
+  /* ?gztime=b（2026-12-11，已默认上线）：单机不让选思考时间，一律不限时——开局单和设置里都没有这一栏；存过 10 / 20 秒也照不限时算。
    * settings.turnSec 留着不动，只用作开联机房间时的默认限时；联机房间的限时规则不变 */
-  const GZTIME = new URLSearchParams(location.search).get('gztime') === 'b';
+  const GZTIME = new URLSearchParams(location.search).get('gztime') !== '0';   // 2026-12-11 用户说上线：默认开，?gztime=0 回旧版
   /* ?gzland=b（2026-12-08 预览）：手机横屏重排——对家头像落在正中、我的头像和左边那家对齐（不再贴最左），见 gongzhu.css 末尾 */
   if (new URLSearchParams(location.search).get('gzland') !== '0') document.documentElement.classList.add('gz-land-b');   // 2026-12-08 用户同意上线；?gzland=0 回旧版
   const SEC_CHOICES = GZPOL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
