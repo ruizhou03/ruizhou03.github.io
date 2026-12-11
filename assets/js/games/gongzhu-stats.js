@@ -17,14 +17,16 @@
  *   live: { solo: Live|null, net: Live|null }
  *   done: { id: 落成时间 } // 最近落成过的盘（去重用，只留 24 小时 / 60 条） }
  * Live = { id, t0, at, r: { 局号: Round } }
- * Round = { s: 我这局得分, ah: 全红 0/1, gs: 大满贯 0/1, pig: 吃到猪 0/1, sh: 收到羊 0/1, dbl: 吃到变压器 0/1, au: 这局托管过 0/1 }
+ * Round = { s: 我这局得分, ah: 全红 0/1, gs: 大满贯 0/1, pig: 吃到猪 0/1, sh: 收到羊 0/1, dbl: 吃到变压器 0/1, au: 这局托管过 0/1,
+ *           z: 一分不吃（没收红桃、没吃猪）0/1, ex: 我明过牌 0/1 }（z / ex 2026-12-11 起才记，给每日挑战用）
  * Game = {
  *   t: 结束时间(ms), m: 's' 单机 | 'n' 联机,
  *   tiers: 单机三家机器人档位 ['easy'|'normal'|'hard' ×3]，联机 null,
  *   rules: { end, hearts, allHeartsPig, expose, doublerAlone, leader, spadeTwoFirst }（规则全集就 7 个开关，整份存下）,
  *   tot: 四家累计分（[0] 是我）, rank: 我的名次 1..4, pig: 我当猪, stop: 「不设终点」被叫停（不计名次 / 当猪统计）,
  *   n: 这一盘打了几局, seen: 其中有明细的局数（联机中途加入、没看着打的局没有明细）,
- *   ah, gs, eatPig, sheep, dbl: 我全红 / 大满贯 / 吃到猪 / 收到羊 / 吃到变压器的局数, auto: 我托管过的局数 }
+ *   ah, gs, eatPig, sheep, dbl: 我全红 / 大满贯 / 吃到猪 / 收到羊 / 吃到变压器的局数, auto: 我托管过的局数,
+ *   z, ex: 一分不吃 / 我明过牌的局数（2026-12-11 起） }
  *
  * 名次的并列规则（与盘终结算页一致）：按累计分「同分同名次」——名次 = 1 + 累计分严格高于我的人数，
  * 所以并列第一是两个 1、下一位是 3（1、1、3、4）。当猪 = 累计分最低（并列最低都当猪；联机以服务器给的 losers 为准）。
@@ -81,6 +83,7 @@
       s: (last.scores && last.scores[0]) | 0,
       ah: sc.allHearts ? 1 : 0, gs: sc.grandSlam ? 1 : 0,
       pig: sc.pig ? 1 : 0, sh: sc.sheep ? 1 : 0, dbl: sc.doubler ? 1 : 0, au: 0,
+      z: !sc.hearts && !sc.pig ? 1 : 0, ex: last.myEx ? 1 : 0,
     };
   }
   function pickRules(rules) {
@@ -135,7 +138,7 @@
       rank: 1 + tot.filter((x) => x > tot[0]).length,
       pig: losers.includes(0), stop,
       n, seen: rs.length, ...(snap.econ ? { ec: 1 } : {}),
-      ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'),
+      ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'), z: sum('z'), ex: sum('ex'),
     });
     store.done[snap.id] = now;
     const ids = Object.keys(store.done).filter((id) => now - store.done[id] < 24 * 3600e3).sort((a, b) => store.done[b] - store.done[a]).slice(0, 60);
@@ -203,6 +206,7 @@
         return { key: k, n: T.n, avgRank: T.rankSum / T.n, pigRate: T.pigs / T.n, dist: T.dist.slice() };
       }),
       recent: store.games.slice(-10),
+      recent60: store.games.slice(-60),   // 每日任务数「今天」的盘用（一天打超过十盘时 recent 不够）
       counts: { ah: a.ah, gs: a.gs, eatPig: a.eatPig, sheep: a.sheep, dbl: a.dbl, auto: a.auto, seen: a.seen, clean: a.clean | 0 },
       badges: BADGES.map((b) => ({ id: b.id, name: b.name, how: b.how, got: a.badges[b.id] || 0 })),
       live: !!(store.live.solo || store.live.net),
