@@ -1369,6 +1369,8 @@
     if (my !== token) return;
     renderAll();
   }
+  /* 2026-12-11 用户：关掉「发牌中点屏幕跳过」——动画本来就快，联机里有人跳有人不跳反而要干等。单机联机都关；?gzdskip=1 回旧版 */
+  const DEAL_TAP_SKIP = new URLSearchParams(location.search).get('gzdskip') === '1';
   function skipDeal() { if (ov.deal) ov.deal.skip = true; }
 
   // 排着的回调都记账：清场时一把清掉（光换 token 只是让它们到点不干活）
@@ -6810,7 +6812,7 @@
   });
   // 大厅：点座位（空位加机器人 / 坐过去，机器人换档，房主请人离开）；中间面板的几个按钮
   els.table.addEventListener('click', (e) => {
-    if (ov.deal) { skipDeal(); return; }   // 发牌中点一下：直接发完
+    if (ov.deal) { if (DEAL_TAP_SKIP) skipDeal(); return; }   // 发牌中点屏幕：默认不理（旧版 ?gzdskip=1 是直接发完）
     if (countdown) return;
     const seat = e.target.closest('[data-lseat]');
     if (seat && online && match && match.lobby) { showSeatMenu(+seat.dataset.lseat); return; }

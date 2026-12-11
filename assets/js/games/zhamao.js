@@ -11486,9 +11486,11 @@
     if (e.key === 'Escape' && mode === 'target') cancelTarget();
     if ((e.key === 'Escape' || e.key === 'Enter') && game && game.peekDone) game.peekDone();
   });
-  // 点空白处：发牌中=跳过发牌；否则取消选牌 / 取消点人
+  /* 2026-12-11 用户：关掉「发牌中点屏幕跳过」（和拱猪同步），单机联机都不跳；?zmdskip=1 回旧版（旧版只在单机能跳） */
+  const DEAL_TAP_SKIP = new URLSearchParams(location.search).get('zmdskip') === '1';
+  // 点空白处：发牌中默认不理（旧版 = 跳过发牌）；否则取消选牌 / 取消点人
   els.table.addEventListener('click', (e) => {
-    if (game && game.dealing && !game.tutorial && !game.online) { skipDeal(); return; }   // 2026-11-20 用户在三版里挑甲：直接切到发完
+    if (DEAL_TAP_SKIP && game && game.dealing && !game.tutorial && !game.online) { skipDeal(); return; }   // 2026-11-20 用户在三版里挑甲：直接切到发完
     if (e.target.closest('.zm-card, .zm-btn, .zm-seat, .zm-tool, .zm-coach')) return;
     if (mode === 'target') { cancelTarget(); return; }
     if (selected.length && mode !== 'give') { selected = []; renderHand(); renderBand(); }
