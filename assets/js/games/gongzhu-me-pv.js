@@ -28,7 +28,9 @@
   const POL = QS.get('gzpol') !== '0';
   /* ?gzcal=a|b（2026-12-11 预览，用户：签到下面那排格子像从最后开始填）：a = 第一次签到那天是第一格、往右填，28 天一张；
    * b = 照真实月历（一行一周、写日期）。不带参数 = 原来的近 28 天（今天在最右） */
-  const CAL = QS.get('gzcal');   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
+  /* ?gzsign=b（2026-12-11 预览，用户：照日历签到、连签奖励慢慢涨、断了退回去）：见 read() / signAmt；默认配月历（gzcal 不写就当 b） */
+  const LADDER = QS.get('gzsign') === 'b';
+  const CAL = QS.get('gzcal') || (LADDER ? 'b' : null);   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
@@ -65,6 +67,8 @@
   const prize = (t, n, rank) => (t === 'easy' ? (rank === 1 ? 100 * Math.ceil(n / 3) : 0) : H(R_(t).end1[rank - 1] * n));
   const ADS = false;   // 看视频翻倍的入口（2026-12-07 用户：先不放广告入口，以后再说）——打开就回来签到 ×2
   const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
+  // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
+  const signAmt = (k) => !LADDER ? (SIGN[k - 1] || SIGN[0]) : k <= 7 ? SIGN[k - 1] : (k % 7 === 0 ? SIGN[6] : SIGN[4]);
   const TASKS = ECON ? [['firstwin', '今日首胜', 500], ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300]] : [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];
   const DAY = 86400000;
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY);
@@ -75,8 +79,14 @@
     if (!Array.isArray(s.led)) s.led = [];
     // 积分场上线（2026-12-07）：以前的示意账本只送过 1,000，够不着普通场——一次性补到新号的 10,000
     if (ECON && !s.e1) { const fresh = s.led.length === 1 && s.led[0].why === '新手礼'; s.e1 = 1; if (s.coins < 10000) { s.led.push({ t: Date.now(), why: '新手礼', n: 10000 - s.coins }); s.coins = 10000; } write(s); if (fresh) giftTrk(s); }
-    if (s.last >= 0 && today() - s.last > 1) s.streak = 0;   // 断签从头来
-    if (s.streak >= 7 && today() !== s.last) s.streak = 0;
+    if (LADDER) {
+      // ?gzsign=b：连签不再 7 天一轮清零，一直往上数；断一天往回退 3 天（断几天退几个 3 天），不清零。退过一次记在 fell，免得每读一次退一次
+      const gap = s.last >= 0 ? today() - s.last : 0;
+      if (gap > 1 && s.fell !== s.last) { s.streak = Math.max(0, s.streak - 3 * (gap - 1)); s.fell = s.last; }
+    } else {
+      if (s.last >= 0 && today() - s.last > 1) s.streak = 0;   // 断签从头来
+      if (s.streak >= 7 && today() !== s.last) s.streak = 0;
+    }
     return s;
   }
   function write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕 */ } }
@@ -506,8 +516,11 @@
     };
     function signB(s, sm) {
       const t = today(), done = s.last === t;
-      const cells = SIGN.map((n, i) => {
-        const st = i < s.streak ? 'is-got' : (!done && i === s.streak ? 'is-today' : '');
+      // 七格显示「这一周」：连签过了 7 天，格子换成第 8–14 天，依此类推（原版 streak 不会超过 7，base 恒为 0）
+      const base = Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7;
+      const cells = SIGN.map((n0, i) => {
+        const k = base + i, n = signAmt(k + 1);
+        const st = k < s.streak ? 'is-got' : (!done && k === s.streak ? 'is-today' : '');
         return '<button type="button" class="gzme-day ' + st + (i === 6 ? ' is-big' : '') + '"' + (st === 'is-today' ? ' data-sign' : ' tabindex="-1"') + ' aria-label="第 ' + (i + 1) + ' 天 ' + n + '">' +
           (st === 'is-got' ? '<span class="ok">' + CHECK + '</span>' : COIN) + '<span class="n">' + n + '</span></button>';
       }).join('');
@@ -538,8 +551,9 @@
           (need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       }).join('');
-      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>连签 ' + s.streak + ' 天</small></div><div class="gzme-days">' + cells + '</div>' +
+      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small></div><div class="gzme-days">' + cells + '</div>' +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
+        (LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
         '<div class="gzmp-h gzmp-h2">今日任务</div><div class="gzmp-tks">' + tasks + '</div></div>';
     }
     // 流水：老到新算每笔之后的余额；入场 → 各局 → 名次奖合成「一盘」
@@ -860,7 +874,7 @@
     function sign(cell) {
       const s = read();
       if (s.last === today()) return;
-      const add = SIGN[s.streak] || SIGN[0];
+      const add = signAmt(s.streak + 1);
       s.streak += 1; s.last = today(); s.coins += add;
       s.led.push({ t: Date.now(), why: '签到', n: add });
       write(s); ledTrk(s, '签到', add);
@@ -869,7 +883,7 @@
       const c = cell.querySelector('.gzme-coin');
       if (c) c.outerHTML = '<span class="ok">' + CHECK + '</span>';
       const h = panel.querySelector('.gzmp-sign > .gzmp-h');
-      if (h) h.innerHTML = ADS ? '签到<button type="button" class="gzmp-ad is-new" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>' : '签到<small>连签 ' + s.streak + ' 天</small>';
+      if (h) h.innerHTML = ADS ? '签到<button type="button" class="gzmp-ad is-new" data-ad aria-label="看视频翻倍">' + PLAY + '×2</button>' : '签到<small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>';
       const now = panel.querySelector('.gzmp-act i.now'); if (now) now.classList.add('ck');
       flyCoins(cell, balTarget(), s.coins - add, s.coins);
       relLed();
@@ -878,7 +892,7 @@
     function adDouble(btn) {
       const s = read();
       if (s.adDay === today()) return;
-      const add = SIGN[Math.max(0, s.streak - 1)] || SIGN[0];
+      const add = signAmt(Math.max(1, s.streak));
       s.adDay = today(); s.coins += add;
       s.led.push({ t: Date.now(), why: '签到翻倍', n: add });
       write(s); ledTrk(s, '签到翻倍', add);

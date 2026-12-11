@@ -498,6 +498,8 @@
 .gzmp-act.is-cal i.ck { color: #fffdf8; }
 .gzmp-act.is-cal i.fu { color: #b9b2a4; }
 .gzmp-act.is-cal i.pad { background: none; }
+/* ?gzsign=b 规则一行 */
+.gzmp-rule { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: #9a9284; }
 .gzmp.is-b .gzmp-h2 { margin-top: 12px; margin-bottom: 8px; padding-top: 10px; }
 /* 任务（2026-12-08 用户：照百变小咪）：卡里一行一行、虚线隔开，不再一条一个框；按钮同一个大小——去完成（白）/ 领取（红）/ 已领取（灰，样子留着） */
 .gzmp-tks { display: grid; }
