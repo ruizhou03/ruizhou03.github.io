@@ -2943,18 +2943,21 @@
     else {
       // 2026-12-11 用户：累计和每一局要一眼分开——累计并进表头（头像、名字底下一个大数字，整块奶白金线底）；只打了一局就不写累计
       const many = list.length > 1;
+      // 只打了一局：那一局的分就是累计，直接写在头像底下（标「第 1 局」），下面不再另列（2026-12-11 用户：一局时太空）。
+      // 用户不要高亮框：累计靠大字和位置区分，和每局之间隔一道写「每局」的细线
+      const big = many ? match.totals : list[0].scores;
       body = '<div class="gzsc-g">' +
-        '<div class="gzsc-r gzsc-head' + (many ? ' has-tot' : '') + '"><span class="gzsc-k">' + (many ? '累计' : '') + '</span>' + [0, 1, 2, 3].map((x) => '<span class="gzsc-p' + (x === meCol ? ' is-me' : '') + '"><span class="gzsc-av">' + faceHtml(AVATARS[x]) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span>' +
-          (many ? '<span class="gzsc-big gz-num ' + cls(match.totals[x]) + ' is-l' + Math.min(6, signed(match.totals[x]).length) + '">' + signed(match.totals[x]) + '</span>' : '') + '</span>').join('') + '</div>' +
-        '<div class="gzsc-list">' + list.map((h, i) => '<div class="gzsc-r gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"' + (h.captured ? ' role="button" tabindex="0"' : '') + '><span class="gzsc-k">第 ' + h.roundNo + ' 局' +
-          (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</span>' + h.scores.map(cell).join('') + '</div>').join('') + '</div></div>';
+        '<div class="gzsc-r gzsc-head has-tot' + (many ? '' : ' is-one' + (list[0].captured ? ' can-open' : '')) + '"' + (!many && list[0].captured ? ' data-i="0" role="button" tabindex="0"' : '') + '><span class="gzsc-k">' + (many ? '累计' : '第 ' + list[0].roundNo + ' 局' + (list[0].captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '')) + '</span>' + [0, 1, 2, 3].map((x) => '<span class="gzsc-p' + (x === meCol ? ' is-me' : '') + '"><span class="gzsc-av">' + faceHtml(AVATARS[x]) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span>' +
+          '<span class="gzsc-big gz-num ' + cls(big[x]) + ' is-l' + Math.min(6, signed(big[x]).length) + '">' + signed(big[x]) + '</span></span>').join('') + '</div>' +
+        (many ? '<div class="gzsc-sep" aria-hidden="true"><span>每局</span></div><div class="gzsc-list">' + list.map((h, i) => '<div class="gzsc-r gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"' + (h.captured ? ' role="button" tabindex="0"' : '') + '><span class="gzsc-k">第 ' + h.roundNo + ' 局' +
+          (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</span>' + h.scores.map(cell).join('') + '</div>').join('') + '</div>' : '') + '</div>';
     }
     openDialog('<h2>分数</h2><div class="gzsc-body">' + body + '</div>' +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
         d.classList.add('gzsc-dlg');
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
-        d.querySelectorAll('.gz-hist-row.can-open').forEach((tr) => tr.addEventListener('click', () => showRoundCard(list[+tr.dataset.i])));
+        d.querySelectorAll('.gz-hist-row.can-open, .gzsc-head.is-one.can-open').forEach((tr) => tr.addEventListener('click', () => showRoundCard(list[+tr.dataset.i])));
       });
   }
   /* ───── ?gzvote=b 两局之间房主提议：清零重来 / 改规则，大家同意才生效（服务器 lib/gongzhu-room.js propose）───── */
