@@ -152,6 +152,8 @@
   const GZACE = (() => { const v = new URLSearchParams(location.search).get('gzace'); return v === '1' ? '' : v === 'b' ? 'b' : '0'; })();
   if (GZACE) document.documentElement.classList.add('gza-' + GZACE);
   /* 牌背（2026-12-11 用户挑定 o：酒红底 + 奶白框 + 奶白猪鼻，照百变小咪爪印那种，设为默认）：?gzback=a 上一版酒红金框 / b 满铺猪鼻 / c 藏蓝金，?gzback=0 回原来的纯红；样式在 gongzhu-back-pv.css */
+  /* 暂停页打盹猪新画法预览（2026-12-11 用户：原来那只姿势怪）：?gznap=b 趴成一团、下巴搁在前蹄上、舒展闭眼；不带参数 = 现状 */
+  const GZNAP = new URLSearchParams(location.search).get('gznap') === 'b';
   const GZPIG = new URLSearchParams(location.search).get('gzpig') !== '0';   // 坏猪新画法（2026-12-08），0 = 旧画法
   const GZBACK = (() => { const v = new URLSearchParams(location.search).get('gzback'); return v === '0' ? '' : /^[abc]$/.test(v || '') ? v : 'o'; })();
   /* 牌背第二轮（2026-12-11 预览）：?gzbk=d 酒红雕纹 / e 奶白红线 / f 墨黑烫金；第三轮 g 朱红金猪 / h 恶魔猪徽 / i 牛血皮革；第四轮极简 j 细线 / k 暗纹 / l 压印猪鼻 / m 墨蓝细线；第五轮照小咪爪印 n 金猪鼻 / o 奶白猪鼻 / p 金猪头；第六轮 o 换底色 q 墨绿 / r 藏青 / s 炭黑 / t 豆沙粉 / u 焦糖 / v 酒紫，盖过上面的 GZBACK；样式同在 gongzhu-back-pv.css，生成器在项目文件 gongzhu-back/src/gen.js */
@@ -2307,6 +2309,7 @@
     const a = document.activeElement;
     if (a && els.dialog.contains(a) && a.blur) a.blur();
     clearSelection();
+    try { if (mePv && mePv.stopFly) mePv.stopFly(els.dialog); } catch (_) {}   // 结算 / 领奖台上还在飞的金币跟着弹窗一起收掉
     closeSub(); els.mask.hidden = true; els.dialog.innerHTML = ''; resumeClock();
     if (ROOM2 && online) syncNextBar();
   }
@@ -3730,12 +3733,14 @@
       ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.8" fill="#b4392c"/>' +
         '<circle cx="54.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="85.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/>' +
         '<path d="M38 47 61 57M102 47 79 57" ' + line + ' stroke-width="5.5" stroke-linecap="round"/>'
+      : mood === 'doze'
+        ? '<path d="M42 62q10 8 20 0M78 62q10 8 20 0" ' + line + ' stroke-width="3.6" fill="none" stroke-linecap="round"/>'
       : mood === 'sleep'
         ? '<path d="M43 61q9 7 18 0M79 61q9 7 18 0" ' + line + ' stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M42 50 58 55M98 50 82 55" ' + line + ' stroke-width="4" stroke-linecap="round" opacity=".55"/>'
         : '<path d="M43 64q9-9 18 0M79 64q9-9 18 0" ' + line + ' stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M41 53q9-6 19-4M99 53q-9-6-19-4" ' + line + ' stroke-width="4.4" fill="none" stroke-linecap="round"/>';
     const mouth = mood === 'awake'
       ? '<path d="M50 103q22 10 42-6" ' + line + ' stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" ' + line + ' stroke-width="1.3" stroke-linejoin="round"/>'
-      : mood === 'sleep'
+      : mood === 'sleep' || mood === 'doze'
         ? '<path d="M63 104q7 4 14 0" ' + line + ' stroke-width="3.2" fill="none" stroke-linecap="round"/>'
         : '<path d="M50 100q20 15 40 0" ' + line + ' stroke-width="3.6" fill="#8e3348" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 104.5q8 4 16 0" fill="#e98698"/><path d="m80 103 3.6 7 3.2-9.4Z" fill="#fffaf3" ' + line + ' stroke-width="1.2" stroke-linejoin="round"/>';
     return '<defs><radialGradient id="gzhS' + n + '" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fbc6cf"/><stop offset=".7" stop-color="#f2a6b3"/><stop offset="1" stop-color="#e48a9c"/></radialGradient>' +
@@ -6571,9 +6576,26 @@
       '<g class="gz-nap-head" transform="translate(14 46) scale(.82)"><g class="gz-nap-shut">' + pigHead(n + 's', 'sleep') + '</g><g class="gz-nap-open">' + pigHead(n + 'o', 'awake') + '</g></g>' +
       '<g class="gz-nap-z" transform="translate(132 50)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g></svg>';
   }
+  /* ?gznap=b：趴成一团的打盹猪——身子是一块扁扁的「面包」贴着地，头放低、下巴搁在两只前蹄上，尾巴卷在屁股后面；
+   * 闭眼不皱眉（原来的倒竖眉睡着也像在生气）。点一下照旧醒过来瞪你（换成原版凶相的头） */
+  function napPigB() {
+    const n = ++pigSeq, z = '<path d="M0 0h9L0 11h9" fill="none" stroke="#3d5878" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    const hoof = (x) => '<ellipse cx="' + x + '" cy="151" rx="13" ry="7" fill="#eb97a8"/><ellipse cx="' + (x - 3) + '" cy="148.5" rx="5" ry="1.8" fill="#fff" opacity=".35"/><path d="M' + x + ' 146v6" stroke="#c96a80" stroke-width="1.6" stroke-linecap="round"/>';
+    return '<svg viewBox="0 26 220 140" aria-hidden="true">' +
+      '<defs><radialGradient id="gznB' + n + '" cx=".5" cy=".25" r=".85"><stop offset="0" stop-color="#fbc6cf"/><stop offset=".6" stop-color="#f2a6b3"/><stop offset="1" stop-color="#e48a9c"/></radialGradient></defs>' +
+      '<ellipse cx="112" cy="156" rx="90" ry="7" fill="#1d1b18" opacity=".09"/>' +
+      '<path d="M186 120q16-2 13-14q-3-8-9-3q-4 5 2 8" fill="none" stroke="#e48a9c" stroke-width="4.6" stroke-linecap="round"/>' +   // 卷尾巴
+      '<g class="gz-nap-body"><path d="M62 154C56 104 84 84 128 84C172 84 194 106 192 134C191 148 184 154 172 154Z" fill="url(#gznB' + n + ')"/>' +
+      '<ellipse cx="136" cy="98" rx="30" ry="7" fill="#fff" opacity=".3"/>' +
+      '<path d="M150 154q2-14 16-16" fill="none" stroke="#e48a9c" stroke-width="2.4" stroke-linecap="round" opacity=".8"/></g>' +   // 后腿收在身子下面，一道弧线带过
+      '<ellipse cx="172" cy="153" rx="11" ry="5" fill="#eb97a8"/>' +
+      '<g class="gz-nap-head" transform="translate(12 60) rotate(-5 52 45) scale(.74)"><g class="gz-nap-shut">' + pigHead(n + 's', 'doze') + '</g><g class="gz-nap-open">' + pigHead(n + 'o', 'awake') + '</g></g>' +
+      hoof(44) + hoof(84) +
+      '<g class="gz-nap-z" transform="translate(116 46)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g></svg>';
+  }
   function showPause() {
     if (UI_B) {
-      openDialog('<button type="button" class="gz-pause-pig" aria-label="暂停中，点一下逗逗猪">' + napPig() + '</button>' +
+      openDialog('<button type="button" class="gz-pause-pig' + (GZNAP ? ' is-loaf' : '') + '" aria-label="暂停中，点一下逗逗猪">' + (GZNAP ? napPigB() : napPig()) + '</button>' +
         '<div class="gz-actions"><button type="button" class="gz-btn" data-act="cover">' + HOME_IC + '主页面</button>' +
         '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + PLAY_IC + '继续</button></div>',
       (d) => {

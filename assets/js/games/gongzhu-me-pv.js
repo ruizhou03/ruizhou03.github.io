@@ -870,8 +870,22 @@
       relLed();
     }
     // 几枚金币从格子飞到积分上，数字跟着往上数
+    // 正在飞的金币：弹窗一关就整批收掉（2026-12-11 用户：结算页点得快，金币还停在牌桌中间飞）
+    const flights = new Set();
+    function stopFly(root) {
+      flights.forEach((fl) => {
+        if (root && !fl.src.some((e) => root.contains(e))) return;
+        flights.delete(fl);
+        fl.stop = true;
+        fl.els.forEach((f) => f.remove());
+        const real = read().coins;
+        document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(real); });
+      });
+    }
     function flyCoins(from, to, a, b, out) {
       if (out) { const x = from; from = to; to = x; }   // 扣分：金币从余额飞出去
+      const fl = { src: [from, to], els: [], stop: false };
+      flights.add(fl);
       const r0 = from.getBoundingClientRect(), r1 = to.getBoundingClientRect();
       for (let i = 0; i < 5 && !reduce(); i++) {
         const f = document.createElement('i');
@@ -883,14 +897,17 @@
         f.style.setProperty('--dy', (r1.top + r1.height / 2 - r0.top - r0.height / 2) + 'px');
         f.style.animationDelay = (i * 70) + 'ms';
         document.body.appendChild(f);
+        fl.els.push(f);
         setTimeout(() => f.remove(), 900 + i * 70);
       }
       const t0 = performance.now() + 420, dur = 600;
       const step = (t) => {
+        if (fl.stop) return;
         const k = Math.max(0, Math.min(1, (t - t0) / dur));
         document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(a + (b - a) * k); });
         if (k < 1) requestAnimationFrame(step);
         else {
+          flights.delete(fl);
           // 数完以后所有余额数字对齐真实余额（2026-12-10：领奖台 / 主页余额和账上对不上）
           const real = read().coins;
           if (real !== b) document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(real); });
@@ -1028,7 +1045,7 @@
       return { c: s.coins, sk: s.streak, sg: s.last === t, tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
     const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
-    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, econ };
+    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ };
   }
 
   root.GongzhuMePv = { install };
