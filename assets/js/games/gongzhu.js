@@ -154,8 +154,8 @@
   /* 牌背（2026-12-08 用户挑定 a 酒红金框，设为默认）：?gzback=b 满铺猪鼻 / c 藏蓝金 看另两版，?gzback=0 回原来的纯红；样式在 gongzhu-back-pv.css */
   const GZPIG = new URLSearchParams(location.search).get('gzpig') !== '0';   // 坏猪新画法（2026-12-08），0 = 旧画法
   const GZBACK = (() => { const v = new URLSearchParams(location.search).get('gzback'); return v === '0' ? '' : /^[bc]$/.test(v || '') ? v : 'a'; })();
-  /* 牌背第二轮（2026-12-11 预览）：?gzbk=d 酒红雕纹 / e 奶白红线 / f 墨黑烫金，盖过上面的 GZBACK；样式同在 gongzhu-back-pv.css，生成器在项目文件 gongzhu-back/src/gen.js */
-  const GZBK = (() => { const v = new URLSearchParams(location.search).get('gzbk'); return /^[def]$/.test(v || '') ? v : ''; })();
+  /* 牌背第二轮（2026-12-11 预览）：?gzbk=d 酒红雕纹 / e 奶白红线 / f 墨黑烫金；第三轮 g 朱红金猪 / h 恶魔猪徽 / i 牛血皮革，盖过上面的 GZBACK；样式同在 gongzhu-back-pv.css，生成器在项目文件 gongzhu-back/src/gen.js */
+  const GZBK = (() => { const v = new URLSearchParams(location.search).get('gzbk'); return /^[d-i]$/.test(v || '') ? v : ''; })();
   if (GZBK || GZBACK) document.documentElement.classList.add('gzk-' + (GZBK || GZBACK));
   const GZPLAY = (() => {
     const o = { fly: '', one: '', exp: '' };
