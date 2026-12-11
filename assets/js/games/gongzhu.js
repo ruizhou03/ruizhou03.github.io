@@ -3789,7 +3789,8 @@
       '<div class="gzc-rooms" role="group" aria-label="AI 水平">' + Object.keys(TIER_LABELS).map((k) => '<button type="button" class="gzc-room" data-tier="' + k + '" aria-pressed="' + inUse.has(k) + '"><b>' + TIER_LABELS[k] + '</b></button>').join('') + '</div>' +
       // 手牌大小（2026-12-11 用户：牌局设置里也能调）：同「我的 · 设置」那项（settings.handSize），点了身后的手牌当场变
       (GZCOVER ? '<div class="gzl-sec gzs-sec" role="img" aria-label="手牌大小"><svg viewBox="0 0 24 24" aria-hidden="true">' + SET_IC.hand + '</svg></div>' +
-        '<div class="gzc-rooms" role="group" aria-label="手牌大小">' + [['s', '小'], ['m', '中'], ['l', '大']].map(([k, t]) => '<button type="button" class="gzc-room" data-hs="' + k + '" aria-pressed="' + ((HAND_SCALE[settings.handSize] ? settings.handSize : 'm') === k) + '"><b>' + t + '</b></button>').join('') + '</div>' : '') : '';
+        '<div class="gzc-rooms" role="group" aria-label="手牌大小">' + [['s', '小'], ['m', '中'], ['l', '大']].map(([k, t]) => '<button type="button" class="gzc-room" data-hs="' + k + '" aria-pressed="' + ((HAND_SCALE[settings.handSize] ? settings.handSize : 'm') === k) + '"><b>' + t + '</b></button>').join('') + '</div>' +
+        (mePv && mePv.sizeRef ? '<div class="gzme-pvbox is-ref gzs-ref" data-pv>' + mePv.sizeRef(HAND_SCALE[settings.handSize] ? settings.handSize : 'm') + '</div>' : '') : '') : '';
     openDialog(
       '<h2>设置</h2>' + (GZTIME ? tierB : '<div class="gz-field-label">AI 水平</div><div class="gz-seg" role="group">' + seg + '</div>') +
       (GZTIME ? '' : '<div class="gz-field-label">出牌限时</div><div class="gz-seg" role="group">' + secs + '</div>') +
@@ -3821,6 +3822,14 @@
           settings.handSize = b.dataset.hs;
           writeJSON(SETTINGS_KEY, settings);
           d.querySelectorAll('[data-hs]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          // 参照图照「我的 · 设置」：桌上那张不动，手牌和尺子里那张从旧尺寸长到新尺寸
+          const pv = d.querySelector('[data-pv]');
+          if (pv) {
+            const old = pv.querySelector('.gzme-pvh .gz-card'), w0 = old ? old.offsetWidth : 0;
+            pv.innerHTML = mePv.sizeRef(b.dataset.hs);
+            const c1 = pv.querySelector('.gzme-pvh .gz-card'), w1 = c1 ? c1.offsetWidth : 0;
+            if (w0 && w1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) pv.querySelectorAll('.gzme-pvh, .gzme-rul > .gz-card').forEach((el) => el.animate && el.animate([{ transform: 'scale(' + (w0 / w1).toFixed(3) + ')' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)' }));
+          }
           if (match && match.round) { solveSize(); renderHand(); }
         }));
         d.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => {

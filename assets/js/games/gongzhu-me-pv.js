@@ -1145,7 +1145,8 @@
       return { c: s.coins, sk: s.streak, sg: s.last === t, tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
     const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
-    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ };
+    // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
+    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef };
   }
 
   root.GongzhuMePv = { install };

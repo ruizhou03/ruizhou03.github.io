@@ -615,3 +615,6 @@
 .gzme-claim.is-c { top: -7px; right: -7px; width: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d4463a; color: #fff;
   font: 700 12px/18px 'GZ Num', Georgia, serif; text-align: center; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { .gzme-claim { animation: none !important; } }
+
+/* 牌局设置里的手牌参照（gongzhu.js showSettings，?gztime=b）：和上面的小 / 中 / 大卡空开一点 */
+.gzs-ref { margin-top: 10px; }
