@@ -16,7 +16,11 @@
     // 开局单居中对称（2026-12-07 用户提、看过预览说好看，默认；?gzsheet=0 回旧版）：左边那列小图标挪到每一组正上方，夹在两道细线中间，选项全宽居中。
     // 同时机器人头像下不再挂难度小签（用户：难度已经在下面选了，多此一举），也就不再点头像单独换档——三家都跟着选的难度
     const CENTER = new URLSearchParams(location.search).get('gzsheet') !== '0';
-    const HOME_B = new URLSearchParams(location.search).get('gzhome') !== '0';   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
+    const HOME_B = new URLSearchParams(location.search).get('gzhome') !== '0';
+    /* ?gzgo=a|b|c|d（2026-12-11 用户嫌「回到房间」卡右上黑圆箭头不好看，预览几种）：
+     * a 不要底、一枚朱红细尖角 / b 朱红细圈 + 尖角 / c 标题后面一支金色长箭头，轻轻往右探 / d 卡片右边撕票口：虚线隔开一截，里面一枚尖角。不带参数照旧 */
+    const GZGO = (() => { const v = new URLSearchParams(location.search).get('gzgo'); return /^[abcd]$/.test(v || '') ? v : ''; })();
+    if (GZGO) document.documentElement.classList.add('gzgo-' + GZGO);   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
     if (CENTER) { document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); } }
 
     // 版式：插画 + 标题 + 进度条收进左（上）一块，按钮那些收进右（下）一块——竖屏上下、横屏左右
@@ -191,8 +195,9 @@
       if (!lr) return '';
       return '<button type="button" class="gzlv-back" data-cv="backroom">' +
         '<span class="gzlv-tag"><small>房间</small><b>' + esc(lr.code) + '</b></span>' +
-        '<span class="gzlv-mid"><b>回到房间</b><i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></i>' +
-        '<span class="gzlv-faces">' + '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'.repeat(4) + '</span></span></button>' +
+        '<span class="gzlv-mid"><b>回到房间</b>' + (GZGO === 'd' ? '' : '<i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + (GZGO === 'c' ? 'M3 12h17M15 7l5 5-5 5' : 'M9.5 6l6 6-6 6') + '"/></svg></i>') +
+        '<span class="gzlv-faces">' + '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'.repeat(4) + '</span></span>' +
+        (GZGO === 'd' ? '<i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></i>' : '') + '</button>' +
         '<div class="gzc-or gzlv-or"><span>或</span></div>';
     }
     async function fillBack(body) {
