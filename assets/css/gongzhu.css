@@ -1526,3 +1526,10 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gzmsg-b .gz-seat.is-auto .gz-avatar::after { animation: gz-bot-in 0.4s cubic-bezier(.2, .8, .3, 1.4); }
 .gzmsg-b .gz-seat-me.is-auto .gz-avatar::after { width: 24px; height: 24px; background-size: 16px; right: -7px; bottom: -5px; }
 @keyframes gz-bot-in { from { transform: scale(0); } }
+
+/* ?gzsize=b（gongzhu.js settleBox）：每局结算页 / 最后一局 / 领奖台同一个宽度；高度由脚本给 min-height（只涨不缩），
+ * 多出来的空间平分在中间那段内容的上下，标题和底排按钮照旧贴边 */
+.gzx-size-b .gz-dialog.is-settle { width: min(440px, 100%); }
+.gzx-size-b .gz-dialog.is-settle .gz-dialog-body { display: flex; flex-direction: column; }
+.gzx-size-b .gz-dialog.is-settle .gz-dialog-body > :first-child { margin-top: auto; }
+.gzx-size-b .gz-dialog.is-settle .gz-dialog-body > :last-child { margin-bottom: auto; }

@@ -2304,6 +2304,7 @@
   function openDialog(html, onMount) {
     const d = els.dialog;
     d.className = 'gz-dialog';   // 上一个弹窗加的样式（暂停页等）不带过来
+    d.style.minHeight = '';
     d.innerHTML = textSuits(html);
     const head = d.firstElementChild && d.firstElementChild.tagName === 'H2' ? d.firstElementChild : null;
     const foot = [...d.children].reverse().find((x) => x.classList.contains('gz-actions')) || null;
@@ -2318,7 +2319,9 @@
     if (guideCur) guideHide(false);   // 弹窗 = 要我表态：实战引导先收起、不算看过
     if (onMount) onMount(d);
     body.scrollTop = 0;
-    d.classList.toggle('is-scroll', body.scrollHeight > body.clientHeight + 1);
+    // ?gzsize=b：领奖台入场时人从上面落下来，会被误判成要滚动（底下多一道线、放完又收掉，框跳 7px）——放完 runFinIntro 会再判一次
+    if (!(GZSIZE && d.classList.contains('is-intro'))) d.classList.toggle('is-scroll', body.scrollHeight > body.clientHeight + 1);
+    if (GZSIZE && match && d.classList.contains('is-settle')) match.settleH = Math.max(match.settleH || 0, Math.round(d.getBoundingClientRect().height));
     const first = d.querySelector('[data-autofocus]') || d.querySelector('button');
     if (first) first.focus({ preventScroll: true });
   }
@@ -2371,6 +2374,7 @@
       (d) => {
         // 默认一行：名字 · 吃牌 · 本局 · 累计。谁的牌在这一行里挤得看不清，谁就换成「名字和分数一行、吃牌放下一行」，
         // 下一行还放不下就把红桃扇再挪到第三行；放得下的人照旧一行，不硬撑开
+        settleBox(d);
         if (GZRES) growBars(d);
         d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => {
           const box = row.querySelector('.gz-res-caps');
@@ -2659,7 +2663,16 @@
   const RANGE_STEPS = [500, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 16000];
   /* ?gzscale=b（2026-12-08 用户第二轮）：开局 ±500；有人超过 500 → ±1,200；再往外不分档，跟着最大那家走：向上取整到整百再加 100
    * （+1,234 → ±1,400）。换了刻度时结算页先把上一局的条按新刻度压缩 / 放开，再长出这一局（growBars） */
-  const GZSCALE = new URLSearchParams(location.search).get('gzscale') !== '0';   // 2026-12-08 用户说上线；?gzscale=0 回分档刻度
+  const GZSCALE = new URLSearchParams(location.search).get('gzscale') !== '0';
+  /* ?gzsize=b（2026-12-11 用户：进排行榜、真正结算时弹窗突然缩一下）：每局结算页 / 最后一局 / 领奖台用同一个宽度，
+   * 高度只涨不缩——这一盘里出过的结算框最高多高，后面的结算框和领奖台就至少这么高（内容在中间那段居中），切换不跳 */
+  const GZSIZE = new URLSearchParams(location.search).get('gzsize') === 'b';
+  if (GZSIZE) document.documentElement.classList.add('gzx-size-b');
+  function settleBox(d) {
+    if (!GZSIZE || !match) return;
+    d.classList.add('is-settle');
+    if (match.settleH) d.style.minHeight = 'min(' + match.settleH + 'px, 100%)';
+  }   // 2026-12-08 用户说上线；?gzscale=0 回分档刻度
   /* ?gzquit=b（2026-12-08 用户同意的方案，预览）：每局结算页「下一局」左边一颗浅色「退出」（出门图标），回主页面。
    *   单机 = 暂停：这一盘存着，主页面「单机」亮小黄点、点「继续」接着打（回来先看到这一页结算）。
    *   联机 = 离开：先确认「机器人会替你打完，输赢照算」；座位交给机器人代打到这一盘结束，分数照记在这个座位上。
@@ -2796,6 +2809,7 @@
     }
     openDialog('<h2 class="gz-sr">' + finalTitle(losers) + '</h2>' + body + '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
       d.classList.add('is-final', 'is-' + (pod ? 'final-p' : GZPV));
+      settleBox(d);
       if (pod) bindEndPays(d, pays, me, intro);
       if (ROLL) d.classList.add('is-final-b3', 'tone-' + (GZPV.slice(8, 9) || '0'), 'seal-at-' + (SEAL_AT || '0'));
       bindSettle(d);
