@@ -200,7 +200,7 @@
         '<span class="gzlv-tag"><small>房间</small><b>' + esc(lr.code) + '</b></span>' +
         '<span class="gzlv-mid"><b>回到房间</b>' + (GZGO === 'd' ? '' : '<i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + (GZGO === 'c' ? 'M3 12h17M15 7l5 5-5 5' : 'M9.5 6l6 6-6 6') + '"/></svg></i>') +
         '<span class="gzlv-faces">' + '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'.repeat(4) + '</span></span>' +
-        (GZGO === 'd' ? '<i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></i>' : '') + '</button>' +
+        (GZGO === 'd' ? '<i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>' : '') + '</button>' +
         '<div class="gzc-or gzlv-or"><span>或</span></div>';
     }
     async function fillBack(body) {
