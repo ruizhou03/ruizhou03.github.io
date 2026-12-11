@@ -155,7 +155,8 @@
   if (GZACE) document.documentElement.classList.add('gza-' + GZACE);
   /* 牌背（2026-12-11 用户挑定 o：酒红底 + 奶白框 + 奶白猪鼻，照百变小咪爪印那种，设为默认）：?gzback=a 上一版酒红金框 / b 满铺猪鼻 / c 藏蓝金，?gzback=0 回原来的纯红；样式在 gongzhu-back-pv.css */
   /* 暂停页打盹猪预览（2026-12-11）：?gznap=b 原版只换脚和尾巴；不带参数 = 现状 */
-  const GZNAP = new URLSearchParams(location.search).get('gznap') === 'b';
+  /* 暂停页打盹猪（2026-12-11 用户说上线）：原版只换脚和尾巴（napPigB）；?gznap=0 回旧画法 */
+  const GZNAP = new URLSearchParams(location.search).get('gznap') !== '0';
   const GZPIG = new URLSearchParams(location.search).get('gzpig') !== '0';   // 坏猪新画法（2026-12-08），0 = 旧画法
   const GZBACK = (() => { const v = new URLSearchParams(location.search).get('gzback'); return v === '0' ? '' : /^[abc]$/.test(v || '') ? v : 'o'; })();
   /* 牌背第二轮（2026-12-11 预览）：?gzbk=d 酒红雕纹 / e 奶白红线 / f 墨黑烫金；第三轮 g 朱红金猪 / h 恶魔猪徽 / i 牛血皮革；第四轮极简 j 细线 / k 暗纹 / l 压印猪鼻 / m 墨蓝细线；第五轮照小咪爪印 n 金猪鼻 / o 奶白猪鼻 / p 金猪头；第六轮 o 换底色 q 墨绿 / r 藏青 / s 炭黑 / t 豆沙粉 / u 焦糖 / v 酒紫，盖过上面的 GZBACK；样式同在 gongzhu-back-pv.css，生成器在项目文件 gongzhu-back/src/gen.js */
