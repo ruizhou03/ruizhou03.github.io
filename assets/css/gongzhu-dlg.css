@@ -150,9 +150,14 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzsc-n { text-align: center; font-size: 16px; white-space: nowrap; color: #1d1b18; }
 .gzsc-n.neg { color: var(--gz-seal, #b4392c); }
 .gzsc-n.pos { color: var(--gz-good, #2f7a4f); }
-.gzsc-tot { padding: 12px 0; border-radius: 12px; background: #fbf4e4; box-shadow: inset 0 0 0 1.5px rgba(201, 169, 110, 0.85); margin-bottom: 6px; }
-.gzsc-tot .gzsc-k { color: #8a6a32; font-weight: 700; font-size: 14px; }
-.gzsc-tot .gzsc-n { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.gzsc-head .gzsc-k { align-self: end; padding-bottom: 4px; }
+.gzsc-head.has-tot { padding: 14px 0 12px; margin-bottom: 4px; border-radius: 14px; background: #fbf4e4; box-shadow: inset 0 0 0 1.5px rgba(201, 169, 110, 0.85); }
+.gzsc-head.has-tot .gzsc-k { color: #8a6a32; font-weight: 700; font-size: 14px; padding-bottom: 3px; }
+.gzsc-big { margin-top: 4px; font-size: 21px; font-weight: 700; line-height: 1.1; white-space: nowrap; color: #1d1b18; }
+.gzsc-big.neg { color: var(--gz-seal, #b4392c); }
+.gzsc-big.pos { color: var(--gz-good, #2f7a4f); }
+.gzsc-list .gzsc-n { font-size: 15px; }
+.gzsc-list .gzsc-k { font-size: 12.5px; color: #8a847a; }
 .gzsc-list .gzsc-r { padding: 9px 0; border-bottom: 1px solid rgba(29, 27, 24, 0.08); }
 .gzsc-list .gzsc-r:last-child { border-bottom: 0; }
 .gzsc-list .gzsc-r.can-open { cursor: pointer; border-radius: 8px; }
@@ -163,3 +168,7 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .is-reset.is-fail .gz-cf-ring, .is-reset.is-fail .gzv-b-a { animation: none; }
 .is-reset.is-fail .gzv-b-b { display: none; }
 .is-reset.is-fail .gz-cf-pig { animation: none; }
+/* 位数多了字缩小，放得进那一栏 / 记分牌（2026-12-11 用户：四位数别超框） */
+.gzsc-big.is-l5 { font-size: 18px; } .gzsc-big.is-l6 { font-size: 16px; }
+.gzv-board .gzv-b-a.is-l5 { font-size: 17px; } .gzv-board .gzv-b-a.is-l6 { font-size: 14px; }
+.gzv-board .gzv-b-a.pos { color: var(--gz-good, #2f7a4f); }

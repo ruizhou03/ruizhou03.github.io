@@ -2940,11 +2940,15 @@
     const cell = (n, x) => '<span class="gzsc-n gz-num ' + cls(n) + (x === meCol ? ' is-me' : '') + '">' + signed(n) + '</span>';
     let body;
     if (match.lobby || !list.length) body = DLG_B ? dlgArt('rank0') + '<p class="gz-note">这一盘还没打完一局</p>' : '<p class="gz-note">这一盘还没打完一局。</p>';
-    else body = '<div class="gzsc-g">' +
-      '<div class="gzsc-r gzsc-head"><span></span>' + [0, 1, 2, 3].map((x) => '<span class="gzsc-p' + (x === meCol ? ' is-me' : '') + '"><span class="gzsc-av">' + faceHtml(AVATARS[x]) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span></span>').join('') + '</div>' +
-      '<div class="gzsc-r gzsc-tot"><span class="gzsc-k">累计</span>' + match.totals.map(cell).join('') + '</div>' +
-      '<div class="gzsc-list">' + list.map((h, i) => '<div class="gzsc-r gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"' + (h.captured ? ' role="button" tabindex="0"' : '') + '><span class="gzsc-k">第 ' + h.roundNo + ' 局' +
-        (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</span>' + h.scores.map(cell).join('') + '</div>').join('') + '</div></div>';
+    else {
+      // 2026-12-11 用户：累计和每一局要一眼分开——累计并进表头（头像、名字底下一个大数字，整块奶白金线底）；只打了一局就不写累计
+      const many = list.length > 1;
+      body = '<div class="gzsc-g">' +
+        '<div class="gzsc-r gzsc-head' + (many ? ' has-tot' : '') + '"><span class="gzsc-k">' + (many ? '累计' : '') + '</span>' + [0, 1, 2, 3].map((x) => '<span class="gzsc-p' + (x === meCol ? ' is-me' : '') + '"><span class="gzsc-av">' + faceHtml(AVATARS[x]) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span>' +
+          (many ? '<span class="gzsc-big gz-num ' + cls(match.totals[x]) + ' is-l' + Math.min(6, signed(match.totals[x]).length) + '">' + signed(match.totals[x]) + '</span>' : '') + '</span>').join('') + '</div>' +
+        '<div class="gzsc-list">' + list.map((h, i) => '<div class="gzsc-r gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"' + (h.captured ? ' role="button" tabindex="0"' : '') + '><span class="gzsc-k">第 ' + h.roundNo + ' 局' +
+          (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</span>' + h.scores.map(cell).join('') + '</div>').join('') + '</div></div>';
+    }
     openDialog('<h2>分数</h2><div class="gzsc-body">' + body + '</div>' +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
@@ -3018,13 +3022,17 @@
    * 没表态的那几行灰掉写「不用表态了」，底下一句「X 不同意，分数没清零」+「好」。都同意 → 记分牌翻成 0、「分数清零了」，一会儿自己收起。
    * 客人：弹「房主提议分数清零」，同一幅画，「分数清零」四个字用直角引号框起来，「不同意 / 同意」；点了同意也换成同一张进度表 */
   function resetArt(done, fail) {
+    // 记分牌上翻的是看卡的人自己现在的累计分（2026-12-11 用户）；自己是 0（或观战）就拿桌上绝对值最大的那家；位数多了字自动缩小
+    const tt = (match && match.totals) || [0, 0, 0, 0];
+    let n0 = watching() ? 0 : tt[0];
+    if (!n0) n0 = tt.reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
     const pig = (window.GongzhuSocial && GongzhuSocial.PIG_B) || '';
     const INK = '#1d1b18';
     return '<div class="gz-cf-art is-reset' + (done ? ' is-done' : fail ? ' is-fail' : '') + '" aria-hidden="true">' +
       '<svg class="gz-cf-ring" viewBox="0 0 120 120"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
       '<path d="M60 12a48 48 0 0 1 46 34"/><path d="M60 108a48 48 0 0 1-46-34"/></g>' +
       '<path d="M108 34l-1 16-14-7Z" fill="' + INK + '"/><path d="M12 86l1-16 14 7Z" fill="' + INK + '"/></svg>' +
-      '<div class="gzv-board"><span class="gzv-b-a gz-num">−158</span><span class="gzv-b-b gz-num">0</span></div>' +
+      '<div class="gzv-board"><span class="gzv-b-a gz-num is-l' + Math.min(6, signed(n0).length) + (n0 > 0 ? ' pos' : '') + '">' + signed(n0) + '</span><span class="gzv-b-b gz-num">0</span></div>' +
       (pig ? '<div class="gz-cf-pig">' + pig + '</div>' : '') + '</div>';
   }
   const RESET_Q = '<span class="gzv-q">「</span>分数清零<span class="gzv-q">」</span>';
@@ -4365,7 +4373,7 @@
   const SUIT_TINT = (g) => (g === '♠' || g === '♣' ? '#1f1c18' : g === '♥' || g === '♦' ? '#b4392c' : '#c9a96e');
 
   // 本机调试：控制台里 __gzDebug.playFx({ kind: 'pig', sub: '下家 −100' }, 1) 单独放一段动画
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__gzDebug = { playFx, copyText, askConfirm, match: () => match, render: () => renderAll(), step: () => step(),
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__gzDebug = { playFx, copyText, askConfirm, showScores, resetArt: (d, f) => resetArt(d, f), match: () => match, render: () => renderAll(), step: () => step(),
  solveSize: () => { solveSize(); if (match) renderHand(); }, showCoach: (m) => showCoach(m, () => hideCoach()),
  social: () => social,
  parts: () => [...fxLayers].flatMap((l) => {   // 画布粒子此刻的状态（换成视口坐标，逐帧比对用）
