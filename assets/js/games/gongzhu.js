@@ -28,6 +28,9 @@
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：限时 10 秒 / 20 秒 / 不限时；牌桌左上放小号「拱猪」字标（gongzhu-me-pv.js 画）；
    * 其余（「我的」顶栏、手牌参照、门票）在 gongzhu-me-pv.js / gongzhu-cover.js */
   const GZPOL = new URLSearchParams(location.search).get('gzpol') !== '0';
+  /* ?gztime=b（2026-12-11 预览，用户同意）：单机不让选思考时间，一律不限时——开局单和设置里都没有这一栏；存过 10 / 20 秒也照不限时算。
+   * settings.turnSec 留着不动，只用作开联机房间时的默认限时；联机房间的限时规则不变 */
+  const GZTIME = new URLSearchParams(location.search).get('gztime') === 'b';
   /* ?gzland=b（2026-12-08 预览）：手机横屏重排——对家头像落在正中、我的头像和左边那家对齐（不再贴最左），见 gongzhu.css 末尾 */
   if (new URLSearchParams(location.search).get('gzland') !== '0') document.documentElement.classList.add('gz-land-b');   // 2026-12-08 用户同意上线；?gzland=0 回旧版
   const SEC_CHOICES = GZPOL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
@@ -1805,7 +1808,7 @@
     const b = soloBots();
     return (b && b[seat - 1] && b[seat - 1].tier) || settings.tier;
   }
-  function turnSec() { return match && match.turnSec != null ? match.turnSec | 0 : settings.turnSec | 0; }
+  function turnSec() { if (GZTIME && !(match && match.online)) return 0; return match && match.turnSec != null ? match.turnSec | 0 : settings.turnSec | 0; }
   function botTiers() { return [1, 2, 3].map(seatTier).filter(Boolean); }
   // 替人出牌的机器人：取场上机器人里最强的一档；场上没有机器人就按「普通」
   function takeoverTier(tiers) {
@@ -3766,7 +3769,7 @@
     const secs = secOpts.map((k) => '<button type="button" data-sec="' + k + '" aria-pressed="' + (turnSec() === k) + '">' + (TURN_SEC_OPTS[k] || k + ' 秒') + '</button>').join('');
     openDialog(
       '<h2>设置</h2><div class="gz-field-label">AI 水平</div><div class="gz-seg" role="group">' + seg + '</div>' +
-      '<div class="gz-field-label">出牌限时</div><div class="gz-seg" role="group">' + secs + '</div>' +
+      (GZTIME ? '' : '<div class="gz-field-label">出牌限时</div><div class="gz-seg" role="group">' + secs + '</div>') +
       // 规则开关收在「玩法变体」里，默认折叠：新手先学一套完整规则，变体以后自己发现
       '<details class="gz-variants"' + (JSON.stringify(settings.rules) !== JSON.stringify(R.normalizeRules({})) ? ' open' : '') + '><summary>玩法变体</summary>' +
       RULE_UI.map(([k, label, opts]) => '<div class="gz-field-label">' + label + '</div><div class="gz-seg' + (opts.length > 2 ? ' is-4' : '') + '" role="group">' +

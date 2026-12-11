@@ -37,6 +37,8 @@
     /* ───── 选项 ───── */
     // ?gzpol=b（2026-12-08 用户）：限时改成 10 秒 / 20 秒 / 不限时（同百变小咪）
     const POL = new URLSearchParams(location.search).get('gzpol') !== '0';
+    // ?gztime=b（2026-12-11 用户同意）：单机不让选思考时间，一律不限时（对着机器人没人等）；联机房间的限时不动
+    const TIME_B = new URLSearchParams(location.search).get('gztime') === 'b';
     const SEC_OPTS = POL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
     if (POL && !SEC_OPTS.some(([v]) => v === (S.turnSec | 0))) S.turnSec = 20;   // 以前选过 30 秒：归到 20 秒
     const TIER_OPTS = A.TIER_ORDER.map((k) => [k, A.TIER_LABELS[k]]);
@@ -239,7 +241,7 @@
 
     /* ───── 单机设置单的内容 ───── */
     const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
-      row('限时', segHtml('sec')) +
+      (TIME_B ? '' : row('限时', segHtml('sec'))) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
       (HOME_B ? '' : '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>');   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
     function soloHtml() {
