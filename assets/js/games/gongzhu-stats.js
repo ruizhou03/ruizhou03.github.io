@@ -18,7 +18,7 @@
  *   done: { id: 落成时间 } // 最近落成过的盘（去重用，只留 24 小时 / 60 条） }
  * Live = { id, t0, at, r: { 局号: Round } }
  * Round = { s: 我这局得分, ah: 全红 0/1, gs: 大满贯 0/1, pig: 吃到猪 0/1, sh: 收到羊 0/1, dbl: 吃到变压器 0/1, au: 这局托管过 0/1,
- *           z: 一分不吃（没收红桃、没吃猪）0/1, ex: 我明过牌 0/1 }（z / ex 2026-12-11 起才记，给每日挑战用）
+ *           z: 一分不吃（没收红桃、没吃猪）0/1, ex: 我明过牌 0/1, fr: 联机这局桌上有别的真人、我没托管 0/1 }（z / ex 2026-12-11 起才记，给每日挑战用）
  * Game = {
  *   t: 结束时间(ms), m: 's' 单机 | 'n' 联机,
  *   tiers: 单机三家机器人档位 ['easy'|'normal'|'hard' ×3]，联机 null,
@@ -111,8 +111,8 @@
     const L = snap.last;
     if (L && L.captured && L.roundNo != null) {
       const k = String(L.roundNo);
-      if (!live.r[k]) live.r[k] = roundOf(L);
-      if (snap.auto) live.r[k].au = 1;
+      if (!live.r[k]) live.r[k] = Object.assign(roundOf(L), { fr: snap.mode === 'net' && snap.friends > 0 && !snap.auto ? 1 : 0 });
+      if (snap.auto) { live.r[k].au = 1; live.r[k].fr = 0; }
     }
     if (snap.over) finish(store, slot, snap, now);
     return store;
@@ -138,7 +138,7 @@
       rank: 1 + tot.filter((x) => x > tot[0]).length,
       pig: losers.includes(0), stop,
       n, seen: rs.length, ...(snap.econ ? { ec: 1 } : {}),
-      ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'), z: sum('z'), ex: sum('ex'),
+      ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'), z: sum('z'), ex: sum('ex'), fr: sum('fr'),
     });
     store.done[snap.id] = now;
     const ids = Object.keys(store.done).filter((id) => now - store.done[id] < 24 * 3600e3).sort((a, b) => store.done[b] - store.done[a]).slice(0, 60);
@@ -210,7 +210,7 @@
       counts: { ah: a.ah, gs: a.gs, eatPig: a.eatPig, sheep: a.sheep, dbl: a.dbl, auto: a.auto, seen: a.seen, clean: a.clean | 0 },
       badges: BADGES.map((b) => ({ id: b.id, name: b.name, how: b.how, got: a.badges[b.id] || 0 })),
       live: !!(store.live.solo || store.live.net),
-      liveR: [store.live.solo, store.live.net].filter(Boolean).map((l) => ({ t: l.at || l.t0, n: liveRounds(l) })),   // 还没打完的盘里已经打完几局（每日任务数局用）
+      liveR: [store.live.solo, store.live.net].filter(Boolean).map((l) => ({ t: l.at || l.t0, n: liveRounds(l), fr: Object.values(l.r).filter((r) => r.fr).length })),   // 还没打完的盘里已经打完几局（每日任务数局用）
     };
   }
 

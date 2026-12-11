@@ -79,7 +79,7 @@
    * 键沿用原来的 firstwin / play1 / play3，今天领过的不会因为改名再领一次 */
   const TASK = ECON && QS.get('gztask') === 'b' ? 'b' : '';
   const TASKS_B = [
-    ['r1', '打满 1 局', 200], ['r3', '打满 3 局', 300], ['r10', '打满 10 局', 300], ['net1', '联机打满 1 盘', 300],
+    ['r1', '打满 1 局', 200], ['r3', '打满 3 局', 300], ['r10', '打满 10 局', 300], ['net1', '和好友联机', 300],
     ['firstwin', '拿 1 次第一', 500],
     ['pig', '吃 1 次猪', 200], ['sheep', '吃 1 次羊', 200], ['dbl', '吃 1 次变压器', 200], ['ah', '吃 1 次全红', 1000], ['gs', '吃 1 次大满贯', 2000],
   ];
@@ -145,7 +145,8 @@
     // 三张牌扇开：每张涂上牌面底色，后面那张的线不再透过来（2026-12-08 用户：图标图层不对）
     hand: IC('<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)" fill="#fffdf8"/><rect x="8" y="5.5" width="8" height="12" rx="1.6" fill="#fffdf8"/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)" fill="#fffdf8"/>'),
     sound: IC('<path d="M4.5 9.5h3.2L12 5.8v12.4l-4.3-3.7H4.5Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
-    ticket: IC('<path d="M3.5 8.5V6.5h17v2a2.5 2.5 0 0 0 0 5v2h-17v-2a2.5 2.5 0 0 0 0-5Z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2"/>'),
+    // 奖券（2026-12-11 用户：原来太扁、虚线伸出券外）：加高到 14，虚线收在券里
+    ticket: IC('<path d="M3.5 9.5V5h17v4.5a2.5 2.5 0 0 0 0 5V19h-17v-4.5a2.5 2.5 0 0 0 0-5Z"/><path d="M15 7.2v9.6" stroke-dasharray="1.6 2"/>'),
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     retry: IC('<path d="M18.6 9.2A7.2 7.2 0 1 0 19 14"/><path d="M19.4 4.6v4.8h-4.8"/>'),
     signal: '<svg viewBox="0 0 24 24" class="gzme-ic gzme-sig" aria-hidden="true"><path class="s3" d="M3 9.6a13 13 0 0 1 18 0"/><path class="s2" d="M6.3 13.2a8.3 8.3 0 0 1 11.4 0"/><path class="s1" d="M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/></svg>',
@@ -536,7 +537,7 @@
       const rounds = g.reduce((a, x) => a + (x.seen | 0), 0) + (sm && sm.liveR ? sm.liveR.filter((l) => dayOf(l.t) === t).reduce((a, l) => a + l.n, 0) : 0);
       return {
         firstwin: [won ? 1 : 0, 1], play1: [Math.min(1, g.length), 1], play3: [Math.min(3, g.length), 3],
-        sheep: has((x) => x.sheep > 0), r10: [Math.min(10, rounds), 10], r1: [Math.min(1, rounds), 1], r3: [Math.min(3, rounds), 3], net1: has((x) => x.m === 'n'),
+        sheep: has((x) => x.sheep > 0), r10: [Math.min(10, rounds), 10], r1: [Math.min(1, rounds), 1], r3: [Math.min(3, rounds), 3], net1: [(g.some((x) => x.fr > 0) || (sm && sm.liveR && sm.liveR.some((l) => l.fr > 0 && dayOf(l.t) === t))) ? 1 : 0, 1],   // 和至少一位真人打满一局（我自己没托管）就算，不用整盘打完
         pig: has((x) => x.eatPig > 0), dbl: has((x) => x.dbl > 0), ah: has((x) => x.ah > 0), gs: has((x) => x.gs > 0),
       };
     }

@@ -1850,7 +1850,7 @@
       S.note({
         mode: match.online ? 'net' : 'solo', id: match.online ? netStatsId() : 's:' + match.seed,
         rules: match.rules, totals: match.totals.slice(), last: match.last, over: !!match.over,
-        losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), econ: !!(match.econ && !match.online), auto: statsAuto || autopilot || (!!match.online && onlineAuto()),
+        losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), friends: match.online ? onlineFriends() : 0, econ: !!(match.econ && !match.online), auto: statsAuto || autopilot || (!!match.online && onlineAuto()),
       });
     } catch (_) { /* 战绩记不上不影响打牌 */ }
     statsAuto = autopilot;
@@ -5006,6 +5006,10 @@
     if (!p) return '+';
     if (p.avatar && window.GongzhuAvatars && GongzhuAvatars.byId[p.avatar]) return 'svg:' + p.avatar;
     return [...String(p.nick)][0] || '?';
+  }
+  // 这一刻桌上另外几家里有几位真人（不算机器人、不算已离开的；托管着的真人照算）——每日任务「和好友联机」用
+  function onlineFriends() {
+    try { return [1, 2, 3].filter((l) => { const p = playerAt(srv(l)); return p && !p.isAi && !p.left; }).length; } catch (_) { return 0; }
   }
   function seatIsBot(l) {
     const p = playerAt(srv(l));
