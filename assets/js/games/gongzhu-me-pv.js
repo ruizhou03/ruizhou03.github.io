@@ -32,8 +32,9 @@
   /* ?gzsign=c（2026-12-11 预览，用户：奖励直接写在日历上、不要上面那排；点日子签到；加补签）：同 b 的爬坡 / 断签退 3 天，
    * 但连签天数按签到记录逐天重算（补签补上了就接得上）；七格那排拿掉，月历格里写奖励；最近 7 天漏签的日子可补签：
    * 每周（周一起）一次免费，用完看视频补（广告示意，点了直接算看完） */
-  const SIGNC = QS.get('gzsign') === 'c';
-  const LADDER = QS.get('gzsign') === 'b' || SIGNC;
+  const GZSIGN = QS.get('gzsign');   // 2026-12-11 用户说上线：c 设为默认；?gzsign=0 回原来的七格一轮 + 近 28 天，?gzsign=b 看上面七格的爬坡版
+  const SIGNC = GZSIGN !== '0' && GZSIGN !== 'b';
+  const LADDER = GZSIGN === 'b' || SIGNC;
   const CAL = QS.get('gzcal') || (LADDER ? 'b' : null);
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
