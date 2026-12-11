@@ -25,7 +25,10 @@
     TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
    * 限时 10 秒 / 20 秒 / 不限时；「开始」下写「门票」；牌桌左上放小号「拱猪」字标 */
-  const POL = QS.get('gzpol') !== '0';   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
+  const POL = QS.get('gzpol') !== '0';
+  /* ?gzcal=a|b（2026-12-11 预览，用户：签到下面那排格子像从最后开始填）：a = 第一次签到那天是第一格、往右填，28 天一张；
+   * b = 照真实月历（一行一周、写日期）。不带参数 = 原来的近 28 天（今天在最右） */
+  const CAL = QS.get('gzcal');   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
@@ -511,8 +514,22 @@
       // 近四周：28 格 = 28 天（最右今天），签过的那天涂黑（照百变小咪）
       const ck = new Set(s.led.filter((x) => x.why === '签到').map((x) => dayOf(x.t)));
       if (done) ck.add(t);
-      let act = '';
-      for (let i = 27; i >= 0; i--) act += '<i class="' + (ck.has(t - i) ? 'ck' : '') + (i === 0 ? ' now' : '') + '"></i>';
+      let act = '', actCls = 'gzmp-act';
+      if (CAL === 'a') {
+        // ?gzcal=a：第一次签到那天 = 第一格，往右一天一格；满 28 天翻到下一张（再从第一格开始），后面没到的日子留空
+        const first = ck.size ? Math.min(...ck) : t, st = first + Math.floor((t - first) / 28) * 28;
+        for (let d = st; d < st + 28; d++) act += '<i class="' + (ck.has(d) ? 'ck' : '') + (d === t ? ' now' : d > t ? ' fu' : '') + '"></i>';
+      } else if (CAL === 'b') {
+        // ?gzcal=b：照真实月历，一行一周（周一开头），格里写日期；签过涂黑、今天红框、没到的日子淡
+        const nd = new Date(), d1 = t - (nd.getDate() - 1), nDays = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate();
+        const lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7;
+        actCls += ' is-cal';
+        act = '<b class="mo">' + (nd.getMonth() + 1) + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
+        for (let k = 0; k < lead; k++) act += '<i class="pad"></i>';
+        for (let k = 0; k < nDays; k++) { const d = d1 + k; act += '<i class="' + (ck.has(d) ? 'ck' : '') + (d === t ? ' now' : d > t ? ' fu' : '') + '">' + (k + 1) + '</i>'; }
+      } else {
+        for (let i = 27; i >= 0; i--) act += '<i class="' + (ck.has(t - i) ? 'ck' : '') + (i === 0 ? ' now' : '') + '"></i>';
+      }
       const ts = taskState(sm);
       const tasks = TASKS.map(([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
@@ -522,7 +539,7 @@
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       }).join('');
       return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>连签 ' + s.streak + ' 天</small></div><div class="gzme-days">' + cells + '</div>' +
-        '<div class="gzmp-act" aria-label="近四周签到">' + act + '</div>' +
+        '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
         '<div class="gzmp-h gzmp-h2">今日任务</div><div class="gzmp-tks">' + tasks + '</div></div>';
     }
     // 流水：老到新算每笔之后的余额；入场 → 各局 → 名次奖合成「一盘」

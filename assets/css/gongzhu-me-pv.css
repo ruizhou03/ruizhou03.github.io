@@ -489,6 +489,15 @@
 .gzmp-act i { aspect-ratio: 1; border-radius: 3px; background: #ebe5d8; }
 .gzmp-act i.ck { background: #1d1b18; }
 .gzmp-act i.now { box-shadow: 0 0 0 1.5px #b4392c; }
+.gzmp-act i.fu { background: #f3efe6; }
+/* ?gzcal=b 月历：7 列，格里写日期 */
+.gzmp-act.is-cal { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+.gzmp-act.is-cal .mo { grid-column: 1 / -1; font: 700 13px 'GZ Num', Georgia, serif; color: #6a6358; }
+.gzmp-act.is-cal em { font-style: normal; font-size: 11px; text-align: center; color: #9a9284; }
+.gzmp-act.is-cal i { aspect-ratio: auto; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font: 700 12px 'GZ Num', Georgia, serif; font-style: normal; color: #6a6358; }
+.gzmp-act.is-cal i.ck { color: #fffdf8; }
+.gzmp-act.is-cal i.fu { color: #b9b2a4; }
+.gzmp-act.is-cal i.pad { background: none; }
 .gzmp.is-b .gzmp-h2 { margin-top: 12px; margin-bottom: 8px; padding-top: 10px; }
 /* 任务（2026-12-08 用户：照百变小咪）：卡里一行一行、虚线隔开，不再一条一个框；按钮同一个大小——去完成（白）/ 领取（红）/ 已领取（灰，样子留着） */
 .gzmp-tks { display: grid; }
