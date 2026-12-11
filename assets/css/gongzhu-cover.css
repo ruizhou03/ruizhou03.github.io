@@ -235,7 +235,6 @@
 @keyframes gzgo-nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .gzgo-c .gzlv-go { animation: none; } }
 .gzgo-d .gzlv-back { padding-right: 0; gap: 12px; }
-.gzlv-stub { flex: none; width: 38px; margin: -12px 0; display: grid; place-items: center; border-left: 1.5px dashed rgba(201, 169, 110, 0.85); position: relative; }
-.gzlv-stub::before, .gzlv-stub::after { content: ''; position: absolute; left: -7px; width: 12px; height: 12px; border-radius: 50%; background: var(--gz-paper, #f3ede1); }
-.gzlv-stub::before { top: -6px; } .gzlv-stub::after { bottom: -6px; }
+.gzlv-stub { flex: none; width: 38px; margin: -12px 0; display: grid; place-items: center; position: relative; }
+/* 2026-12-11 用户：不要虚线；去了虚线后上下两个小缺口像落了两点灰，也一起拿掉 */
 .gzlv-stub svg { width: 20px; height: 20px; fill: none; stroke: #b4392c; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

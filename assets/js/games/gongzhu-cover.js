@@ -19,7 +19,8 @@
     const HOME_B = new URLSearchParams(location.search).get('gzhome') !== '0';
     /* ?gzgo=a|b|c|d（2026-12-11 用户嫌「回到房间」卡右上黑圆箭头不好看，预览几种）：
      * a 不要底、一枚朱红细尖角 / b 朱红细圈 + 尖角 / c 标题后面一支金色长箭头，轻轻往右探 / d 卡片右边撕票口：虚线隔开一截，里面一枚尖角。不带参数照旧 */
-    const GZGO = (() => { const v = new URLSearchParams(location.search).get('gzgo'); return /^[abcd]$/.test(v || '') ? v : ''; })();
+    // 2026-12-11 用户挑 d、不要虚线：设为默认；?gzgo=0 回黑圆箭头，a / b / c 仍可看
+    const GZGO = (() => { const v = new URLSearchParams(location.search).get('gzgo'); return v === '0' ? '' : /^[abc]$/.test(v || '') ? v : 'd'; })();
     if (GZGO) document.documentElement.classList.add('gzgo-' + GZGO);   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
     if (CENTER) { document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); } }
 
