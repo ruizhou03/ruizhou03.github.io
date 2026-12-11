@@ -875,7 +875,7 @@
 
   /* 分数变化：从旧值一路数到新值（变化越大数得越久，最长约 0.9 秒），数的时候数字放大、涨分闪墨绿扣分闪朱红，数完回原样。
    * 用 setInterval 而不是 rAF：后台页也能数到终点。 */
-  function rollNumber(el, n) {
+  function rollNumber(el, n, slow) {
     const prev = el.dataset.v;
     el.dataset.v = n;
     clearInterval(el._roll);
@@ -887,7 +887,7 @@
       el.classList.remove('is-rolling', 'up', 'down');
     };
     if (prev === undefined || prev === '' || +prev === n || reduceMotion()) { settle(); return; }
-    const from = +prev, dur = Math.min(900, 320 + Math.abs(n - from) * 3);
+    const from = +prev, dur = slow || Math.min(900, 320 + Math.abs(n - from) * 3);
     const t0 = performance.now();
     el.classList.add('is-rolling', n > from ? 'up' : 'down');
     el._roll = setInterval(() => {
@@ -2936,13 +2936,15 @@
   function showScores() {
     const list = roundHistory().slice().reverse();
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
-    const cell = (n, x) => '<td class="n gz-num ' + cls(n) + (x === 0 && !watching() ? ' is-me' : '') + '">' + signed(n) + '</td>';
+    const meCol = watching() ? -1 : 0;
+    const cell = (n, x) => '<span class="gzsc-n gz-num ' + cls(n) + (x === meCol ? ' is-me' : '') + '">' + signed(n) + '</span>';
     let body;
     if (match.lobby || !list.length) body = DLG_B ? dlgArt('rank0') + '<p class="gz-note">这一盘还没打完一局</p>' : '<p class="gz-note">这一盘还没打完一局。</p>';
-    else body = '<table class="gz-hist gzsc-t"><thead><tr><th></th>' + [0, 1, 2, 3].map((x) => '<th scope="col" class="' + (x === 0 && !watching() ? 'is-me' : '') + '"><span class="gzsc-av">' + faceHtml(AVATARS[x]) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span></th>').join('') + '</tr></thead><tbody>' +
-      list.map((h, i) => '<tr class="gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"><th scope="row">第 ' + h.roundNo + ' 局' +
-        (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</th>' + h.scores.map(cell).join('') + '</tr>').join('') +
-      '</tbody><tfoot><tr><th scope="row">累计</th>' + match.totals.map(cell).join('') + '</tr></tfoot></table>';
+    else body = '<div class="gzsc-g">' +
+      '<div class="gzsc-r gzsc-head"><span></span>' + [0, 1, 2, 3].map((x) => '<span class="gzsc-p' + (x === meCol ? ' is-me' : '') + '"><span class="gzsc-av">' + faceHtml(AVATARS[x]) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span></span>').join('') + '</div>' +
+      '<div class="gzsc-r gzsc-tot"><span class="gzsc-k">累计</span>' + match.totals.map(cell).join('') + '</div>' +
+      '<div class="gzsc-list">' + list.map((h, i) => '<div class="gzsc-r gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"' + (h.captured ? ' role="button" tabindex="0"' : '') + '><span class="gzsc-k">第 ' + h.roundNo + ' 局' +
+        (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</span>' + h.scores.map(cell).join('') + '</div>').join('') + '</div></div>';
     openDialog('<h2>分数</h2><div class="gzsc-body">' + body + '</div>' +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
@@ -3015,20 +3017,21 @@
    * 发起后不关弹窗，原地换成「等大家表态」：每个要表态的人一行，思考中… / 同意 / 不同意。一票否决：有人不同意就立刻收场，
    * 没表态的那几行灰掉写「不用表态了」，底下一句「X 不同意，分数没清零」+「好」。都同意 → 记分牌翻成 0、「分数清零了」，一会儿自己收起。
    * 客人：弹「房主提议分数清零」，同一幅画，「分数清零」四个字用直角引号框起来，「不同意 / 同意」；点了同意也换成同一张进度表 */
-  function resetArt(done) {
+  function resetArt(done, fail) {
     const pig = (window.GongzhuSocial && GongzhuSocial.PIG_B) || '';
     const INK = '#1d1b18';
-    return '<div class="gz-cf-art is-reset' + (done ? ' is-done' : '') + '" aria-hidden="true">' +
+    return '<div class="gz-cf-art is-reset' + (done ? ' is-done' : fail ? ' is-fail' : '') + '" aria-hidden="true">' +
       '<svg class="gz-cf-ring" viewBox="0 0 120 120"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
       '<path d="M60 12a48 48 0 0 1 46 34"/><path d="M60 108a48 48 0 0 1-46-34"/></g>' +
       '<path d="M108 34l-1 16-14-7Z" fill="' + INK + '"/><path d="M12 86l1-16 14 7Z" fill="' + INK + '"/></svg>' +
       '<div class="gzv-board"><span class="gzv-b-a gz-num">−158</span><span class="gzv-b-b gz-num">0</span></div>' +
       (pig ? '<div class="gz-cf-pig">' + pig + '</div>' : '') + '</div>';
   }
+  const RESET_Q = '<span class="gzv-q">「</span>分数清零<span class="gzv-q">」</span>';
   const RESET_IC = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
   function showReset() {
     if (!canPropose()) return;
-    openDialog(resetArt() + '<h2>分数清零</h2><p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
+    openDialog(resetArt() + '<p class="gzv-what">' + RESET_Q + '</p><p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="send" data-autofocus>发起提议</button></div>',
       (d) => {
@@ -3056,10 +3059,11 @@
       else { st = '思考中<i class="gzv-dots"><b>.</b><b>.</b><b>.</b></i>'; c = 'is-wait'; }
       return '<div class="gzv-row ' + c + '">' + face(s) + '<span class="gzv-nm">' + esc(who(s)) + '</span><span class="gzv-st">' + st + '</span></div>';
     };
-    const foot = !L ? '' : L.ok ? '<p class="gzv-res is-ok">分数清零了，从第 1 局重新打</p>'
-      : '<p class="gzv-res is-no">' + (L.why === 'no' ? esc(L.who === me ? '你' : who(L.who)) + '不同意，分数没清零' : '没等到大家都表态，分数没清零') + '</p>';
-    return resetArt(L && L.ok) + '<h2>' + (L ? (L.ok ? '分数清零了' : '没有清零') : '等大家表态') + '</h2>' +
-      '<div class="gzv-list">' + seats.map(row).join('') + '</div>' + foot +
+    // 2026-12-10 用户：结果只写「「分数清零」通过 / 未通过」，不写谁不同意之类的说明
+    const head = !L ? '<p class="gzv-sub">等大家表态</p><p class="gzv-what">' + RESET_Q + '</p>'
+      : '<p class="gzv-what' + (L.ok ? ' is-ok' : ' is-no') + '">' + RESET_Q + '<em>' + (L.ok ? '通过' : '未通过') + '</em></p>';
+    return resetArt(L && L.ok, L && !L.ok) + head +
+      '<div class="gzv-list">' + seats.map(row).join('') + '</div>' +
       (L ? '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>' : '');
   }
   function showVoteBoard(v, L) {
@@ -3068,6 +3072,19 @@
       const c = d.querySelector('[data-close]');
       if (c) c.addEventListener('click', closeDialog);
     });
+  }
+  /* 清零通过：牌桌上四家头像下的累计分，不管原来正负，一起慢慢滚到 0（新一盘已经从 0 画好了，这里把旧数字接上再滚下来） */
+  function rollTotalsToZero() {
+    const prev = online.prevTotals;
+    if (!prev) return;
+    for (let s = 0; s < 4; s++) {
+      const tot = els.seats[s] && els.seats[s].querySelector('.gz-total');
+      if (!tot || !prev[s]) continue;
+      tot.dataset.v = prev[s];
+      tot.textContent = signed(prev[s]);
+      tot.classList.toggle('neg', prev[s] < 0);
+      rollNumber(tot, 0, 1500);
+    }
   }
   const dlgIs = (c) => !els.mask.hidden && els.dialog.classList.contains(c);
   const boardOpen = () => !!els.dialog.querySelector('.gzv-list') && !els.mask.hidden;
@@ -3085,6 +3102,7 @@
       if (Date.now() - (L.at || 0) < 30000) {
         if (snap && watching && !(L.why === 'no' && L.who === me)) {
           showVoteBoard(snap, L);
+          if (L.ok) rollTotalsToZero();
           if (L.ok) { const id = L.id; setTimeout(() => { if (boardOpen() && online && online.voteDone === id) closeDialog(); }, 2600); }
         } else if (!(L.why === 'no' && L.who === me)) {
           if (dlgIs('gzv-ask')) closeDialog();
@@ -3099,7 +3117,7 @@
     if (online.voteWatch === v.id) { if (boardOpen() || dlgIs('gzv-reset')) showVoteBoard(v, null); return; }
     if (!v.need.includes(me) || v.yes[me] || online.voteAsked === v.id) return;
     online.voteAsked = v.id;
-    openDialog(resetArt() + '<h2>房主提议分数清零</h2><p class="gzv-what"><span class="gzv-q">「</span>分数清零<span class="gzv-q">」</span></p>' +
+    openDialog(resetArt() + '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + RESET_Q + '</p>' +
       '<p class="gz-note gzv-note">全体成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
       (d) => {
@@ -3145,12 +3163,36 @@
     const hi = online.ruleHi && online.ruleHi.round === g.roundNo ? online.ruleHi.keys : [];
     const cfg = { turnSec: g.turnSec | 0, rules: g.rules };
     const can = canPropose();
-    return '<div class="gzv-tags' + (can ? ' is-host' : '') + '">' + VOTE_ROWS().map(([k, label, opts]) =>
-      '<' + (can ? 'button type="button" data-nb="rules"' : 'span') + ' class="gzv-tag' + (hi.includes(k) ? ' is-new' : '') + '" aria-label="' + label + '：' + esc(cfgText(cfg, k, opts)) + '">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg>' + esc(cfgText(cfg, k, opts)) + '</' + (can ? 'button' : 'span') + '>').join('') +
-      (can ? '<span class="gzv-pen" aria-hidden="true"><svg viewBox="0 0 24 24">' + CHIP_IC.pen + '</svg></span>' : '') + '</div>';
+    const card = (k, label, opts) => '<span class="gzv-rc' + (hi.includes(k) ? ' is-new' : '') + '"><i class="gzv-mc is-' + k + '">' + ruleCardSvg(k, cfg) + (hi.includes(k) ? '<b class="gzv-seal">新</b>' : '') + '</i><small>' + esc(cfgText(cfg, k, opts)) + '</small></span>';
+    const inner = VOTE_ROWS().map(([k, label, opts]) => card(k, label, opts)).join('');
+    const aria = VOTE_ROWS().map(([k, label, opts]) => label + '：' + cfgText(cfg, k, opts)).join('，');
+    return can ? '<button type="button" class="gzv-rules is-host" data-nb="rules" aria-label="改规则（' + esc(aria) + '）">' + inner + '</button>'
+      : '<div class="gzv-rules" role="img" aria-label="' + esc(aria) + '">' + inner + '</div>';
   }
-  const SUIT_CORNERS = () => '<i class="gzv-cn c1">' + suitSVG(0) + '</i><i class="gzv-cn c2">' + suitSVG(1) + '</i><i class="gzv-cn c3">' + suitSVG(2) + '</i><i class="gzv-cn c4">' + suitSVG(3) + '</i>';
+  /* 规则小牌（照百变小咪大厅的规则小牌）：限时 = 秒表，红扇形按秒数走（不限时 = 空表盘里一道 ∞ 形的发条）；终点 = 黑白格终点旗，
+   * 「不设终点」旗杆上没有旗、只一条往前的路 */
+  function ruleCardSvg(k, cfg) {
+    const INK = '#1d1b18', RED = '#b4392c', CREAM = '#fffdf8';
+    let s;
+    if (k === 'turnSec') {
+      const t = cfg.turnSec | 0;
+      s = '<rect x="42" y="12" width="16" height="9" rx="3" fill="' + INK + '"/><circle cx="50" cy="56" r="29" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="7"/>';
+      if (!t) s += '<path d="M50 56c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9Z" fill="none" stroke="' + RED + '" stroke-width="5.5" stroke-linejoin="round"/>';
+      else {
+        const a = (t <= 10 ? 120 : t <= 20 ? 240 : 300) * Math.PI / 180, r = 21, x = 50 + r * Math.sin(a), y = 56 - r * Math.cos(a);
+        s += '<path d="M50 56V' + (56 - r) + 'A' + r + ' ' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Z" fill="' + RED + '" opacity=".85"/><circle cx="50" cy="56" r="4" fill="' + INK + '"/>';
+      }
+    } else {
+      const none = cfg.rules.end === 'none';
+      s = '<path d="M30 88V14" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
+      s += none
+        ? '<path d="M44 70q14-22 40-30" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/><path d="M76 34l10 5-8 8" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+        : '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
+          '<path d="M33 16h11.5v8.5H33ZM56 16h11.5v8.5H56ZM44.5 24.5H56V33H44.5ZM67.5 24.5H79V33H67.5ZM33 33h11.5v8.5H33ZM56 33h11.5v8.5H56ZM44.5 41.5H56V50H44.5ZM67.5 41.5H79V50H67.5Z" fill="' + INK + '"/>';
+    }
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + s + '</svg>';
+  }
+
 
   /* 某一局的明细：叠在「每局得分」上面的小窗（不展开在表格里，展开多了一大串很乱）。
    * 和结算页同一套行：名字 · 吃牌 · 本局；挤得看不清的那家换成两行 */
@@ -5282,6 +5324,7 @@
     stopCountdown();
     online.joinRules = false;
     const gv = st.game;
+    if (match && match.online && match.totals) online.prevTotals = match.totals.slice();   // 清零通过时从这里滚到 0
     if (moved || !online.inGame || !match || !match.online || match.lobby || match.matchNo !== gv.matchNo) { enterGameView(); resync(); if (GZVOTE) { syncVote(); syncRuleChange(); } return; }
     const last = online.queue.length ? online.queue[online.queue.length - 1].n : online.applied;
     if (gv.seq < online.applied) { resync(); return; }
@@ -5757,8 +5800,8 @@
       : '<button type="button" class="gz-btn gz-btn-primary" data-nb="ready"' + (online.readySent ? ' disabled' : '') + '>' + esc(online.readySent ? waitingText() : '准备下一局') + '</button>';
     // 2026-12-08 用户：正中写「房间」和房号（同房间里那张名帖），两颗键在它下面，不加白底
     const html = voteOk()
-      ? '<div class="gzr2-card gzv-card">' + SUIT_CORNERS() + '<span>房间</span><b>' + esc(online.code) + '</b>' +
-        '<button type="button" class="gzv-copy" data-nb="copy"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.room + '</svg>复制邀请链接</button></div>' +
+      ? '<div class="gzr2-card gzv-card"><span>房间</span><b>' + esc(online.code) + '</b>' +
+        '<button type="button" class="gzv-copy" data-nb="copy" aria-label="复制邀请链接"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.room + '</svg></button></div>' +
         rulesTagsHtml() + '<div class="gzr2-btns">' + res + main + '</div>'
       : '<div class="gzr2-card"><span>房间</span><b>' + esc(online.code) + '</b></div><div class="gzr2-btns">' + res + main + '</div>';
     if (nextBar.dataset.h !== html) { nextBar.innerHTML = html; nextBar.dataset.h = html; }
