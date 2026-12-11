@@ -275,7 +275,8 @@
 
   // ?gztut= 预览（2026-12-10）：第一次来的设备默认入门场（数据：新人直接进普通场交门票，没打完第一局就走）
   const settings = Object.assign({ tier: GZTUT_PV && !readJSON(SETTINGS_KEY) ? 'easy' : 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
-  settings.rules = R.normalizeRules(settings.rules);
+  // 玩法变体不开放（2026-12-07 用户定，只打基础玩法）：以前存过的变体一律作废，只留「终点」——单机开局、开联机房间都按基础玩法
+  settings.rules = R.normalizeRules(HOME_B ? { end: (settings.rules || {}).end } : settings.rules);
   delete settings.artFaces;   // 猪羊 ×2 的卡通牌面是游戏特色，不再给切换（老设置里存的「普通牌面」作废）
 
   let match = null;     // { rules, totals, roundNo, pigTaker, seed, round, exposing, last, over }
