@@ -74,13 +74,10 @@
   // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
   const signAmt = (k) => !LADDER ? (SIGN[k - 1] || SIGN[0]) : k <= 7 ? SIGN[k - 1] : (k % 7 === 0 ? SIGN[6] : SIGN[4]);
   const TASKS = ECON ? [['firstwin', '今日首胜', 500], ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300]] : [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];
-  /* ?gztask=b（2026-12-11 预览）：每日任务加「今日挑战」——原来三条固定不动，每天再从池子里抽 2 条，零点换新。
-   * 抽到哪两条记在钱包 s.chal = { d: 哪天, k: [键, 键] }，当天不变（余额涨跌不会让挑战换掉）。高手场那条只有余额够进高手场时才抽 */
+  /* ?gztask=b（2026-12-11 预览，用户定）：今日任务多加三条，一起列在今日任务里、每天都一样：吃一次羊 +200、今天打满 10 局 +300、联机打完一盘 +300
+   * （用户还点了「拿一次第一名」——就是原来的「今日首胜」，不重复列） */
   const TASK = ECON && QS.get('gztask') === 'b' ? 'b' : '';
-  const CHAL = [
-    ['sheep', '收一次羊', 200], ['zero', '一局一分不吃', 200], ['top2', '拿一次前两名', 200], ['r10', '今天打满 10 局', 300],
-    ['nopig', '一整盘不吃猪', 300], ['expose', '明牌一次', 200], ['hard', '高手场打完一盘', 300],
-  ];
+  const TASKS_B = [['sheep', '吃一次羊', 200], ['r10', '今天打满 10 局', 300], ['net1', '联机打完一盘', 300]];
   const DAY = 86400000;
   const dayAt = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY);
   const weekOf = (d) => Math.floor((d + 3) / 7);   // 周一起算（1970-01-01 是周四）
@@ -343,7 +340,7 @@
       try { ts = taskState(summary()); } catch (_) { return 0; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
       const s = read(), t = today();
       let n = s.last === t ? 0 : 1;
-      tasksToday(s).forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
+      tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
       return n;
     }
     function paintChip() {
@@ -533,23 +530,11 @@
       const has = (f) => [g.some(f) ? 1 : 0, 1], rounds = g.reduce((a, x) => a + (x.n | 0), 0);
       return {
         firstwin: [won ? 1 : 0, 1], play1: [Math.min(1, g.length), 1], play3: [Math.min(3, g.length), 3],
-        sheep: has((x) => x.sheep > 0), zero: has((x) => x.z > 0), top2: has((x) => !x.stop && x.rank <= 2), r10: [Math.min(10, rounds), 10],
-        nopig: has((x) => !x.stop && x.n >= 3 && x.seen === x.n && x.eatPig === 0), expose: has((x) => x.ex > 0),
-        hard: has((x) => !x.stop && x.m === 's' && Array.isArray(x.tiers) && x.tiers.length && x.tiers.every((k) => k === 'hard')),
+        sheep: has((x) => x.sheep > 0), r10: [Math.min(10, rounds), 10], net1: has((x) => x.m === 'n'),
       };
     }
-    // 今天要显示的任务：固定三条 +（?gztask=b）今天抽到的两条挑战
-    function tasksToday(s) {
-      if (!TASK) return TASKS;
-      const t = today();
-      if (!s.chal || s.chal.d !== t || !Array.isArray(s.chal.k)) {
-        const pool = CHAL.filter((x) => x[0] !== 'hard' || s.coins >= ROOMS.hard.min).map((x) => x[0]), k = [];
-        while (k.length < 2 && pool.length) k.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-        s.chal = { d: t, k };
-        write(s);
-      }
-      return TASKS.map((x) => x.concat([0])).concat(s.chal.k.map((k) => CHAL.find((x) => x[0] === k)).filter(Boolean).map((x) => x.concat([1])));
-    }
+    // 今天要显示的任务：原来三条 +（?gztask=b）新加的三条
+    function tasksToday() { return TASK ? TASKS.concat(TASKS_B) : TASKS; }
     // 任务前的小图标（?gztk=c 用）：首胜 = 奖杯，打完 1 盘 = 一张牌，打完 3 盘 = 三张牌
     const TK_IC = {
       firstwin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4c0 3.4-2.2 5.6-5 5.6S7 11.4 7 8Z" fill="#c9a96e" stroke="#1d1b18" stroke-width="1.5"/><path d="M7 6H4.5c0 2.6 1.3 4 3.4 4.3M17 6h2.5c0 2.6-1.3 4-3.4 4.3" fill="none" stroke="#1d1b18" stroke-width="1.5"/><path d="M12 13.6V17M8.5 20h7" stroke="#1d1b18" stroke-width="1.6" stroke-linecap="round"/></svg>',
@@ -601,7 +586,7 @@
       } else {
         for (let i = 27; i >= 0; i--) act += '<i class="' + (ck.has(t - i) ? 'ck' : '') + (i === 0 ? ' now' : '') + '"></i>';
       }
-      const ts = taskState(sm), rows = tasksToday(s);
+      const ts = taskState(sm), rows = tasksToday();
       const tkRow = ([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
@@ -609,13 +594,12 @@
           (need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
-      const tasks = rows.filter((x) => !x[3]).map(tkRow).join(''), chal = rows.filter((x) => x[3]).map(tkRow).join('');
+      const tasks = rows.map(tkRow).join('');
       return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
         (SIGNC ? '<p class="gzmp-rule">点今天签到。连签越久给得越多，第 8 天起每天 800、逢 7 天 1500；断一天退 3 天。最近 7 天漏签的可以补：每周免费 1 次，用完看视频补</p>'
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
-        '<div class="gzmp-h gzmp-h2">今日任务</div><div class="gzmp-tks">' + tasks + '</div>' +
-        (chal ? '<div class="gzmp-h gzmp-h3">今日挑战<small>明天换新</small></div><div class="gzmp-tks">' + chal + '</div>' : '') + '</div>';
+        '<div class="gzmp-h gzmp-h2">今日任务</div><div class="gzmp-tks">' + tasks + '</div></div>';
     }
     // 流水：老到新算每笔之后的余额；入场 → 各局 → 名次奖合成「一盘」
     const GAME_RE = /场入场|场第 \d+ 局|^名次奖$|^当猪$/;
@@ -702,7 +686,7 @@
       card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
     }
     function claimTask(btn) {
-      const s = read(), k = btn.dataset.task, row = tasksToday(s).find((x) => x[0] === k);
+      const s = read(), k = btn.dataset.task, row = tasksToday().find((x) => x[0] === k);
       if (!row) return;
       s.tasks = s.tasks || {};
       if (s.tasks[k] === today()) return;
@@ -1155,7 +1139,7 @@
       let tr = 0, tc = 0;
       try {
         const ts = taskState(sm);
-        tasksToday(s).forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (s.tasks && s.tasks[k] === t) tc++; else if (have >= need) tr++; });
+        tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (s.tasks && s.tasks[k] === t) tc++; else if (have >= need) tr++; });
       } catch (_) { /* */ }
       const ls = (k) => { try { return localStorage.getItem(k) ? 1 : 0; } catch (_) { return 0; } };
       return { c: s.coins, sk: s.streak, sg: s.last === t, tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };

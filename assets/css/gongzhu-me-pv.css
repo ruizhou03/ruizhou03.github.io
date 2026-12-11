@@ -615,6 +615,3 @@
 .gzme-claim.is-c { top: -7px; right: -7px; width: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d4463a; color: #fff;
   font: 700 12px/18px 'GZ Num', Georgia, serif; text-align: center; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { .gzme-claim { animation: none !important; } }
-
-/* ?gztask=b（2026-12-11 预览）：今日任务下面再一段「今日挑战」，分隔线比任务 / 签到之间那条细 */
-.gzmp-h3 { margin: 6px 0 4px; padding-top: 12px; border-top: 1px solid #d9cfbd; }
