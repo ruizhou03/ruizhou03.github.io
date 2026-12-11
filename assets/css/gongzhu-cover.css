@@ -191,7 +191,7 @@
 .gzl-chg-row b { font-weight: 700; }
 
 /* 手机键盘弹起（--gz-kb = 键盘挡住的高度，gongzhu.js 量）：底部单子整体垫到键盘上面，单子太高就自己滚 */
-.gz-kb-up .gzc-mask { padding-bottom: var(--gz-kb, 0px); }
+.gz-kb-up .gzc-mask { padding-bottom: var(--gz-kb, 0px); background: linear-gradient(to top, var(--gz-paper) var(--gz-kb, 0px), rgba(29, 27, 24, 0.3) var(--gz-kb, 0px)); }   /* 键盘那一截用单子的底色填上：iOS 键盘上方那条半透明工具栏后面不再透出封面的「单机 / 联机」 */
 .gz-kb-up .gzc-mask .gzc-sheet { max-height: calc(100% - 8px); padding-bottom: 14px; }
 /* 键盘弹起、输入框在封面本身上（邀请进来的整页请帖）：gongzhu.js 把封面整块往上推（transform），这里只给个过渡 */
 .gz-cover-inner.gz-kb-lift { transition: transform 0.22s cubic-bezier(.2, .8, .3, 1); }
@@ -223,3 +223,19 @@
 .gzlv-go { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--gz-ink); }
 .gzlv-go svg { width: 17px; height: 17px; fill: none; stroke: #fffdf8; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .gzlv-or { margin: 2px 0; }
+
+/* ?gzgo=a|b|c|d「回到房间」卡的箭头备选（2026-12-11 用户） */
+.gzgo-a .gzlv-go { background: none; width: 28px; }
+.gzgo-a .gzlv-go svg { width: 22px; height: 22px; stroke: #b4392c; stroke-width: 2.2; }
+.gzgo-b .gzlv-go { background: none; box-shadow: inset 0 0 0 1.5px #b4392c; }
+.gzgo-b .gzlv-go svg { stroke: #b4392c; stroke-width: 2.2; }
+.gzgo-c .gzlv-mid { grid-template-columns: auto 1fr; }
+.gzgo-c .gzlv-go { background: none; width: 34px; height: 20px; border-radius: 0; justify-self: start; animation: gzgo-nudge 1.8s ease-in-out infinite; }
+.gzgo-c .gzlv-go svg { width: 30px; height: 20px; stroke: #a8874c; stroke-width: 2; }
+@keyframes gzgo-nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .gzgo-c .gzlv-go { animation: none; } }
+.gzgo-d .gzlv-back { padding-right: 0; gap: 12px; }
+.gzlv-stub { flex: none; width: 38px; margin: -12px 0; display: grid; place-items: center; border-left: 1.5px dashed rgba(201, 169, 110, 0.85); position: relative; }
+.gzlv-stub::before, .gzlv-stub::after { content: ''; position: absolute; left: -7px; width: 12px; height: 12px; border-radius: 50%; background: var(--gz-paper, #f3ede1); }
+.gzlv-stub::before { top: -6px; } .gzlv-stub::after { bottom: -6px; }
+.gzlv-stub svg { width: 20px; height: 20px; fill: none; stroke: #b4392c; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

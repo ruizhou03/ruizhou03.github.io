@@ -583,10 +583,20 @@
       host.classList.add('gz-kb-lift');
       host.style.transform = want ? 'translateY(' + -want + 'px)' : '';
     };
+    /* 2026-12-11 用户截图（微信 iOS，联机单子上面多了「回到房间」卡，单子比键盘上面那块高）：单子自己滚，
+     * 但只滚到输入框露出来，「观战 / 加入」那排还压在键盘底下。现在把那排滚到单子可见区的底边上 */
+    const sheetFit = (a) => {
+      const sh = a && a.closest && a.closest('.gzc-sheet');
+      if (!sh) return;
+      const row = sh.querySelector('.gzrm-row, .gzr2-row, .gzc-join') || a;
+      const sb = sh.getBoundingClientRect().bottom - 10, rb = row.getBoundingClientRect().bottom;
+      if (rb > sb + 1) sh.scrollTop += Math.ceil(rb - sb);
+    };
     const kb = () => {
       const a = document.activeElement;
       const h = typing() ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
       lift(a, h);
+      if (h > 0) requestAnimationFrame(() => sheetFit(a));
       if (h === kbNow) return;
       kbNow = h;
       root.style.setProperty('--gz-kb', h + 'px');
