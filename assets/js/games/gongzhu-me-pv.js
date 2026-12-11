@@ -74,10 +74,15 @@
   // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
   const signAmt = (k) => !LADDER ? (SIGN[k - 1] || SIGN[0]) : k <= 7 ? SIGN[k - 1] : (k % 7 === 0 ? SIGN[6] : SIGN[4]);
   const TASKS = ECON ? [['firstwin', '今日首胜', 500], ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300]] : [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];
-  /* ?gztask=b（2026-12-11 预览，用户定）：今日任务多加三条，一起列在今日任务里、每天都一样：吃一次羊 +200、今天打满 10 局 +300、联机打完一盘 +300
-   * （用户还点了「拿一次第一名」——就是原来的「今日首胜」，不重复列） */
+  /* ?gztask=b（2026-12-11 预览，用户定）：今日任务一共 10 条、每天都一样，名字统一成「动作 + 数量 + 对象」，
+   * 先「打」（盘 / 局 / 联机），再「拿第一」，再「吃」（猪 → 羊 → 变压器 → 全红 → 大满贯，由易到难）；进度写在名字后面括号里。
+   * 键沿用原来的 firstwin / play1 / play3，今天领过的不会因为改名再领一次 */
   const TASK = ECON && QS.get('gztask') === 'b' ? 'b' : '';
-  const TASKS_B = [['sheep', '吃一次羊', 200], ['r10', '今天打满 10 局', 300], ['net1', '联机打完一盘', 300]];
+  const TASKS_B = [
+    ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300], ['r10', '打完 10 局', 300], ['net1', '联机打完 1 盘', 300],
+    ['firstwin', '拿 1 次第一', 500],
+    ['pig', '吃 1 次猪', 200], ['sheep', '吃 1 次羊', 200], ['dbl', '吃 1 次变压器', 200], ['ah', '吃 1 次全红', 1000], ['gs', '吃 1 次大满贯', 2000],
+  ];
   const DAY = 86400000;
   const dayAt = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY);
   const weekOf = (d) => Math.floor((d + 3) / 7);   // 周一起算（1970-01-01 是周四）
@@ -531,10 +536,11 @@
       return {
         firstwin: [won ? 1 : 0, 1], play1: [Math.min(1, g.length), 1], play3: [Math.min(3, g.length), 3],
         sheep: has((x) => x.sheep > 0), r10: [Math.min(10, rounds), 10], net1: has((x) => x.m === 'n'),
+        pig: has((x) => x.eatPig > 0), dbl: has((x) => x.dbl > 0), ah: has((x) => x.ah > 0), gs: has((x) => x.gs > 0),
       };
     }
     // 今天要显示的任务：原来三条 +（?gztask=b）新加的三条
-    function tasksToday() { return TASK ? TASKS.concat(TASKS_B) : TASKS; }
+    function tasksToday() { return TASK ? TASKS_B : TASKS; }
     // 任务前的小图标（?gztk=c 用）：首胜 = 奖杯，打完 1 盘 = 一张牌，打完 3 盘 = 三张牌
     const TK_IC = {
       firstwin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4c0 3.4-2.2 5.6-5 5.6S7 11.4 7 8Z" fill="#c9a96e" stroke="#1d1b18" stroke-width="1.5"/><path d="M7 6H4.5c0 2.6 1.3 4 3.4 4.3M17 6h2.5c0 2.6-1.3 4-3.4 4.3" fill="none" stroke="#1d1b18" stroke-width="1.5"/><path d="M12 13.6V17M8.5 20h7" stroke="#1d1b18" stroke-width="1.6" stroke-linecap="round"/></svg>',
@@ -590,8 +596,8 @@
       const tkRow = ([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
-        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + '<b>' + COIN + '+' + n + '</b>' +
-          (need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
+        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK ? '<small class="pg">（' + Math.min(have, need) + '/' + need + '）</small>' : '') + '<b>' + COIN + '+' + n + '</b>' +
+          (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
       const tasks = rows.map(tkRow).join('');

@@ -618,3 +618,7 @@
 
 /* 牌局设置里的手牌参照（gongzhu.js showSettings，?gztime=b）：和上面的小 / 中 / 大卡空开一点 */
 .gzs-ref { margin-top: 10px; }
+
+/* ?gztask=b（2026-12-11）：进度紧跟任务名，写在括号里 */
+.gzmp-tk .nm small.pg { margin-left: -6px; font: 600 13px/1 inherit; font-family: inherit; color: #8a8273; }
+.gzmp-tk.is-ready .nm small.pg { color: #3d6b4f; }
