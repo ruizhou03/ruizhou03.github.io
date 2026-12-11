@@ -1368,9 +1368,6 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* 打盹的猪（见 gongzhu.js napPig）：Z 一个接一个往上飘，肚子慢慢起伏；点一下睁眼瞪人、头抬一下 */
 .gz-pause-pig { display: block; width: 176px; height: 150px; margin: 0 auto 12px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gz-pause-pig svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.gz-pause-pig.is-loaf { width: 204px; height: 130px; margin-top: 18px; }   /* ?gznap=b 趴着的那只：画布宽一点 */
-.gz-pause-pig.is-loaf .gz-nap-body { animation-name: gz-nap-loaf; }
-@keyframes gz-nap-loaf { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.05); } }
 .gz-nap-body { transform-box: fill-box; transform-origin: 50% 100%; animation: gz-nap-breathe 3.2s ease-in-out infinite; }
 @keyframes gz-nap-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 1.06); } }
 .gz-nap-z > g { opacity: 0; animation: gz-nap-z 2.7s ease-out infinite; animation-delay: calc(var(--i) * 0.9s); }
