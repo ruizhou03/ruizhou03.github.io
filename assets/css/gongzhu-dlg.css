@@ -182,3 +182,6 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzsc-sep::before, .gzsc-sep::after { content: ''; flex: 1; height: 1px; background: rgba(201, 169, 110, 0.55); }
 .gzsc-sep span { margin-right: -0.3em; }
 .gzsc-big { font-size: 20px; } .gzsc-big.is-l5 { font-size: 17px; } .gzsc-big.is-l6 { font-size: 15px; }
+/* 记分牌加宽，四位数也离内圈金线有空（2026-12-11 用户） */
+.gzv-board { left: 43px; width: 74px; }
+.gzv-board .gzv-b-a.is-l5 { font-size: 16px; } .gzv-board .gzv-b-a.is-l6 { font-size: 13px; }
