@@ -130,10 +130,12 @@
   /* ?gzmenu2=b（2026-12-10 用户，预览）：房间菜单重排。「每局得分」「战绩」「排行榜」三个看着都是分数、分不清——
    *   合成一条「分数」，点开一个弹窗两页：这一盘（每局得分表）/ 房间排行（这个房间历来累计）；个人「战绩」挪回主页面「我的」里，房间菜单不放。
    *   「回到主页面」「离开房间」和上面用一道浅线隔开 */
-  const GZMENU2 = new URLSearchParams(location.search).get('gzmenu2') === 'b';
+  // 2026-12-11 用户说上线：已设默认（「分数」只留这一盘，排行榜不放）；?gzmenu2=0 回旧菜单
+  const GZMENU2 = new URLSearchParams(location.search).get('gzmenu2') !== '0';
   /* ?gzvote=b（2026-12-10 用户，预览；要服务器 propose / vote 动作）：两局之间房主可以提「分数清零重来」「改终点 / 限时」，坐着的真人都点同意才生效。
    *   只改规则时，按现在累计分一改就会结束这一盘的终点选项置灰（比如有人已经 −1000，不能改成「有人到 −1000」）；勾了清零就不受限 */
-  const GZVOTE = new URLSearchParams(location.search).get('gzvote') === 'b';
+  // 2026-12-11 用户说上线：已设默认（改规则房主直接改、分数清零要大家同意，服务器 zircon-urge#15）；?gzvote=0 回旧版
+  const GZVOTE = new URLSearchParams(location.search).get('gzvote') !== '0';
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
