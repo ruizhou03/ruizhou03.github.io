@@ -603,7 +603,7 @@
       const tkRow = ([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
-        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK ? '<small class="pg">（' + Math.min(have, need) + '/' + need + '）</small>' : '') + '<b>' + COIN + '+' + n + '</b>' +
+        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b>' + COIN + '+' + n + '</b>' +
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
