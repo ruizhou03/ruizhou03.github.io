@@ -3927,12 +3927,11 @@
   const FX_DUR = { pig: 1900, sheep: 1900, doubler: 1700, allhearts: 2700, slam: 2600, clash: 2900 };
   /* ?gzfx=b（2026-12-12 预览，用户要五条一起看再评）：猪 / 羊 / ×2 / 全红 / 对撞的整体搭配
    *  1 特效演完不在桌心淡掉，缩小飞进吃到的人的头像：头像一抖，分数在头像旁边跳出来
-   *  2 变压器：×2 章飞到吃到的人的本局分上盖一下，分数当场翻倍滚过去（没分就落在头像上轻弹）
+   *  2 变压器：×2 也飞进头像，随后本局分一鼓、当场翻倍滚过去（不盖章）
    *  3 全红：大红心先跳出来、再放烟花（量减半）；落进头像时吃牌区的红桃从左到右依次亮一下
-   *  4 对撞：撞完在中间亮出这一轮的净分，再飞向吃到的人；三张对撞的碎片减三分之一
+   *  4 对撞：三张对撞的碎片减三分之一（撞完亮净分飞走的做法用户不要，已拿掉）
    *  5 我自己吃到：坏事（猪、灰色 ×2、净分为负）整桌一抖 + 屏幕边缘泛淡红；好事（羊、全红、金色 ×2）边缘泛淡金 */
   const GZFX = new URLSearchParams(location.search).get('gzfx') === 'b';
-  const FX_NET_TAIL = { 2: 850, 3: 600 };   // 对撞后面接净分要多出来的时长
   // 某个座位（头像 / 本局分）中心相对当前特效层正中的位置，换成层自己的坐标（层可能被缩放过）
   function fxTo(el) {
     const L = els.fx.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -3976,8 +3975,11 @@
       ], { duration: 1300, easing: 'cubic-bezier(.25, .8, .35, 1)', fill: 'forwards' });
       after(() => p.remove(), 1400);
     }
-    if (w !== 0 || !mood) return;
-    // 我自己吃到：屏幕边缘泛一圈颜色（坏事淡红 + 整桌一抖，好事淡金）
+    if (w === 0 && mood) fxEdge(mood);
+  }
+  // 我自己吃到：屏幕边缘泛一圈颜色（坏事淡红 + 整桌一抖，好事淡金）
+  function fxEdge(mood) {
+    const g = fxOf(els.fx);
     const v = document.createElement('div');
     v.className = 'gz-fxedge is-' + mood;
     els.app.appendChild(v);
@@ -4130,7 +4132,7 @@
         // ?gzfx=b：撞完亮出这一轮的净分（吃到的人这一轮前后的本局分之差）
         const before = R.scoreCaptured(r.captured[w].filter((c) => !cs.includes(c)), R.scoreCtx(r)).total;
         const d = sc.total - before;
-        list.push({ kind: 'clash', cards: specials, base, dur: base + (GZFX ? FX_NET_TAIL[specials.length] : 0),
+        list.push({ kind: 'clash', cards: specials, base, dur: base,
           pigSub: signed(sc.pigScore), sheepSub: signed(sc.sheepScore), dbl, net: d ? signed(d) : '±0', netSign: Math.sign(d) });
       } else {
         if (cs.includes(R.PIG)) list.push({ kind: 'pig', card: R.PIG, sub: signed(sc.pigScore) });
@@ -4413,7 +4415,7 @@
       bakeGiant(g, suit, three ? 200 : 260);
       els.fx.appendChild(g);
       const delay = hit + 90 + i * (three ? 260 : 380);
-      const life = three ? 1200 - i * 120 : GZFX ? 1100 : 1500;   // ?gzfx=b：两张时大花色收得快一点，好接净分
+      const life = three ? 1200 - i * 120 : 1500;
       snd('gong', delay + life * 0.08, suit);
       if (three) snd('shatter', delay + life * 0.62);
       animate(g, three ? [
@@ -4447,28 +4449,9 @@
     after(() => {
       actors.forEach((el) => el.remove());
     }, dur);
-    if (GZFX) clashNet(fx, w, hit + (three ? 1500 : 1300));
+    // ?gzfx=b：撞上那一下，要是我自己吃到——净分为负整桌一抖 + 边缘淡红，为正边缘淡金（2026-12-12 用户：撞完不再亮净分飞走）
+    if (GZFX && w === 0 && fx.netSign) schedule(() => fxEdge(fx.netSign < 0 ? 'bad' : 'good'), hit);
   }
-  // ?gzfx=b：对撞后中间亮出这一轮的净分，停一下，再飞进吃到的人的头像
-  function clashNet(fx, w, at) {
-    const el = document.createElement('div');
-    el.className = 'gz-fxitem kind-net';
-    el.innerHTML = '<div class="gz-fxscore ' + (fx.netSign < 0 ? 'neg' : fx.netSign > 0 ? 'pos' : 'zero') + '">' + fx.net + '</div>';
-    els.fx.appendChild(el);
-    const to = fxTo(seatAvatar(w));
-    const total = 1150;
-    animate(el, [
-      { transform: FT(0, -18, 0.3), opacity: 0 },
-      { transform: FT(0, -18, 1.18), opacity: 1, offset: 0.16 },
-      { transform: FT(0, -18, 1), opacity: 1, offset: 0.26 },
-      { transform: FT(0, -18, 1), opacity: 1, offset: 0.55 },
-      ...flyFrames(0.55, to, 0.35).map((f, i) => (i === 0 ? Object.assign({}, f, { transform: FT(0, -24, 1.1) }) : f)),
-    ], { duration: total, delay: at, fill: 'both' });
-    snd('doubler', at + 60);
-    schedule(() => fxImpact(w, '', fx.netSign < 0 ? 'bad' : fx.netSign > 0 ? 'good' : ''), at + total * FLY_HIT);
-    after(() => el.remove(), at + total + 60);
-  }
-
   function playFx(fx, w) {
     if (fx.kind === 'clash') { playClash(fx, w); return; }
     if (fx.kind === 'combo') { playCombo(fx, w); return; }
@@ -4554,11 +4537,10 @@
     if (GZFX) {
       // ?gzfx=b：不在桌心淡掉，缩小飞进吃到的人（×2 飞到他的本局分上），撞上时头像一抖、分数冒出来
       const score = fx.kind === 'doubler' ? seatScore(w) : null;
-      const target = score || seatAvatar(w);
-      frames = frames.slice(0, -1).concat(flyFrames(holdEnd, fxTo(target), score ? 0.16 : 0.2));
+      frames = frames.slice(0, -1).concat(flyFrames(holdEnd, fxTo(seatAvatar(w)), 0.2));
       const mood = fx.kind === 'pig' ? 'bad' : fx.kind === 'doubler' ? (fx.tone === 'ash' ? 'bad' : fx.tone === 'gold' ? 'good' : '') : 'good';
       schedule(() => {
-        if (fx.kind === 'doubler') { dblStamp(w, score, fx); fxImpact(w, '', mood); return; }
+        if (fx.kind === 'doubler') { fxImpact(w, '', mood); schedule(() => dblStamp(w, score, fx), 160); return; }
         fxImpact(w, fx.sub, mood);
         if (fx.kind === 'allhearts') heartRipple(w);
       }, dur * FLY_HIT);
@@ -4572,7 +4554,7 @@
     after(() => item.remove(), dur);
   }
 
-  // ?gzfx=b：×2 章盖到本局分上——分数当场翻倍滚过去，旁边留一个小 ×2 印子再淡掉；还没分就落在头像上
+  // ?gzfx=b：×2 飞进头像后，本局分一鼓、当场翻倍滚过去（2026-12-12 用户：不要盖章和小印子）；还没分就只落在头像上
   function dblStamp(w, score, fx) {
     if (!score) return;
     snd('doubler', 0);
@@ -4581,20 +4563,6 @@
       snd(fx.to > +score.dataset.v ? 'up' : 'down', 120);
       rollNumber(score, fx.to, 700);
     }
-    const r = score.getBoundingClientRect();
-    const tone = DOUBLER_TONE[fx.tone || 'gold'];
-    const st = document.createElement('div');
-    st.className = 'gz-fxstamp';
-    st.style.cssText = 'left:' + (r.right + 4) + 'px;top:' + (r.top + r.height / 2) + 'px;color:' + tone.ink + ';border-color:' + tone.ring;
-    st.textContent = fx.word;
-    els.app.appendChild(st);
-    st.animate([
-      { transform: 'translate(0, -50%) scale(2.2) rotate(-14deg)', opacity: 0 },
-      { transform: 'translate(0, -50%) scale(0.92) rotate(-8deg)', opacity: 1, offset: 0.12 },
-      { transform: 'translate(0, -50%) scale(1) rotate(-8deg)', opacity: 1, offset: 0.7 },
-      { transform: 'translate(0, -50%) scale(1) rotate(-8deg)', opacity: 0 },
-    ], { duration: 1100, easing: 'cubic-bezier(.25, .8, .35, 1)', fill: 'forwards' });
-    after(() => st.remove(), 1200);
   }
 
   /* 全红 + 猪 / 羊 / ×2 同一轮：全红放到快收尾时接上猪 / 羊 / ×2（或对撞） */

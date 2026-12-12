@@ -1540,11 +1540,6 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-fxpop.neg { color: var(--gz-seal); }
 .gz-fxpop.pos { color: var(--gz-good); }
 .gz-fxpop.zero { color: var(--gz-ink-mute); }
-.gz-fxscore.zero { color: var(--gz-ink-mute); }
-.kind-net .gz-fxscore { font-size: 64px; }
-.gz-fxstamp { position: fixed; z-index: 40; pointer-events: none; font-family: 'GZ Num', Georgia, serif; font-weight: 700; font-size: 13px; line-height: 1;
-  padding: 3px 4px 2px; border: 2px solid; border-radius: 6px; background: rgba(255, 252, 245, 0.85); opacity: 0; }
 .gz-fxedge { position: fixed; inset: 0; z-index: 39; pointer-events: none; opacity: 0; }
 .gz-fxedge.is-bad { box-shadow: inset 0 0 70px 18px rgba(196, 58, 44, 0.42); }
 .gz-fxedge.is-good { box-shadow: inset 0 0 70px 18px rgba(214, 170, 80, 0.45); }
-.kind-net .gz-fxscore { padding: 6px 18px 4px; border-radius: 999px; background: rgba(250, 246, 238, 0.94); box-shadow: 0 4px 14px rgba(20, 18, 15, 0.18), 0 0 0 2px rgba(201, 169, 110, 0.55); text-shadow: none; }
