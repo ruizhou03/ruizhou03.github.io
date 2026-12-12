@@ -251,3 +251,32 @@
 /* 2026-12-12 用户：拖多远「清除」两个字都居中在红色那块里（原来拖过大半就贴左，难看） */
 .gzlv-fold { transition: height 0.24s ease, margin 0.24s ease, opacity 0.2s; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .gzlv-swipe .gzlv-back, .gzlv-clear { transition: none; } }
+
+/* ?gzres=a|b|c（2026-12-12 预览）：开局单「继续」三种打扮，见 gongzhu-cover.js GZRES */
+/* a 小票：米白底 + 金色内框（同「回到房间」卡），左边朱红圆播放钮，右边两行字 */
+.gzres-a .gzc-startrow .gzres-tk { flex-basis: 40%; gap: 10px; justify-content: center; padding: 0 10px; background: var(--gz-card, #fffdf8); border: 0;
+  box-shadow: inset 0 0 0 4px var(--gz-card, #fffdf8), inset 0 0 0 5px rgba(201, 169, 110, 0.8), 0 0 0 1px rgba(29, 27, 24, 0.16), 0 4px 12px rgba(20, 18, 15, 0.07); }
+.gzres-pl { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--gz-seal, #b4392c); display: grid; place-items: center; }
+.gzres-pl svg { width: 16px !important; height: 16px !important; fill: #fffdf8 !important; margin-left: 2px; }
+.gzres-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.gzres-tk .gzres-tx b { font-size: 18px; letter-spacing: 0.14em; line-height: 1.1; }
+.gzres-tk .gzres-tx small { font-size: 11.5px; letter-spacing: 0.04em; color: var(--gz-ink-mute, #6b645b); white-space: nowrap; opacity: 1; }
+/* b 头像：四家小头像叠一排，下面「▶ 继续 · 第 N 局」 */
+.gzres-b .gzc-startrow .gzres-fc { flex-basis: 40%; flex-direction: column; gap: 5px; padding: 0 8px; }
+.gzres-stack { display: flex; }
+.gzres-stack .gzc-av { width: 26px; height: 26px; font-size: 11px; box-shadow: 0 0 0 2px var(--gz-card, #fffdf8); }
+.gzres-stack .gzc-av + .gzc-av { margin-left: -6px; }
+.gzres-fc .gzres-tx { flex-direction: row; align-items: center; gap: 4px; }
+.gzres-fc .gzres-tx svg { width: 13px; height: 13px; fill: currentColor; }
+.gzres-fc .gzres-tx b { font-size: 16px; letter-spacing: 0.1em; }
+.gzres-fc .gzres-tx small { font-size: 11.5px; color: var(--gz-ink-mute, #6b645b); margin-left: 2px; white-space: nowrap; opacity: 1; }
+/* c 卡片：借「回到房间」卡的样子，左签写局数 */
+.gzres-card { padding-right: 0; gap: 12px; }
+.gzres-card .gzlv-tag { gap: 2px; width: 72px; }
+.gzres-card .gzlv-tag b { font-size: 30px; letter-spacing: 0; margin-right: 0; }
+.gzres-card .gzlv-tag em { font-style: normal; font-size: 15px; opacity: 0.75; margin-left: 1px; }
+.gzres-card .gzlv-tag small { letter-spacing: 0; margin-right: 0; }
+.gzres-card .gzlv-av { background: #efe6d6; }
+.gzres-card .gzlv-av.is-me { background: var(--gz-ink); color: var(--gz-paper, #f3eee3); }
+.gzres-or { justify-content: center; margin: 4px 0 -2px; font-size: 12.5px; letter-spacing: 0.12em; }
+.gzres-or::before, .gzres-or::after { content: none; }   /* 不画线：下面紧跟着机器人那道细线，两道线叠着会乱 */

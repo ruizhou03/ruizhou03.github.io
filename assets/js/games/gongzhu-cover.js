@@ -337,12 +337,44 @@
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
       (HOME_B ? '' : '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>');   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
+    /* ?gzres=a|b|c（2026-12-12 用户嫌开局单左下「继续」太素，预览）：
+     * a 原位置 · 小票：米白卡底 + 金色内框（同联机「回到房间」卡），两行「继续 / 第 N 局 · 共 M 局」，左边一枚朱红圆播放钮
+     * b 原位置 · 头像：四家小头像叠成一排 + 「继续 · 第 N 局」
+     * c 卡片：单子最上面一张「接着打」卡（照「回到房间」卡：左红签局数、中间四家头像 + 累计分、右边尖角），
+     *   下面用「或」那道线隔开（同联机单子），再往下才是新开一盘的设置；底下只剩「新开一盘」一颗 */
+    const GZRES = (() => { const v = new URLSearchParams(location.search).get('gzres'); return /^[abc]$/.test(v || '') ? v : ''; })();
+    if (GZRES) document.documentElement.classList.add('gzres-' + GZRES);
+    const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
+    const ofN = (m) => (m.econ && m.econ.n ? m.econ.n : 0);
+    function facesOf(m) {
+      const me = A.me && A.me();
+      return ['<i class="gzc-av is-me">' + (me && me.face.startsWith('svg:') ? A.face(me.face.slice(4)) : '我') + '</i>']
+        .concat((m.bots || []).map((b) => '<i class="gzc-av">' + A.face(b.avatar) + '</i>'));
+    }
+    function res2Html(m) {
+      const lab = ' aria-label="接着打第 ' + m.roundNo + ' 局"';
+      if (GZRES === 'a') return '<button type="button" class="gz-cover-btn gzc-res2 gzres-tk" data-cv="resume"' + lab + '><i class="gzres-pl">' + PLAY + '</i>' +
+        '<span class="gzres-tx"><b>继续</b><small>第 ' + m.roundNo + (ofN(m) ? ' / ' + ofN(m) : '') + ' 局</small></span></button>';
+      if (GZRES === 'b') return '<button type="button" class="gz-cover-btn gzc-res2 gzres-fc" data-cv="resume"' + lab + '><span class="gzres-stack">' + facesOf(m).join('') + '</span>' +
+        '<span class="gzres-tx">' + PLAY + '<b>继续</b><small>第 ' + m.roundNo + ' 局</small></span></button>';
+      return '<button type="button" class="gz-cover-btn gzc-res2" data-cv="resume"' + lab + '>' + PLAY + '<b>继续</b></button>';
+    }
+    function resCardHtml(m) {
+      const t = m.totals || [0, 0, 0, 0];
+      return '<button type="button" class="gzlv-back gzres-card" data-cv="resume" aria-label="接着打第 ' + m.roundNo + ' 局">' +
+        '<span class="gzlv-tag"><small>第</small><b>' + m.roundNo + (ofN(m) ? '<em>/' + ofN(m) + '</em>' : '') + '</b><small>局</small></span>' +
+        '<span class="gzlv-mid"><b>接着打</b><span class="gzlv-faces">' +
+        facesOf(m).map((f, i) => '<span class="gzlv-pl">' + f.replace('gzc-av', 'gzlv-av') + '<b class="' + (t[i] < 0 ? 'neg' : t[i] > 0 ? 'pos' : '') + '">' + fmt(t[i]) + '</b></span>').join('') +
+        '</span></span><i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i></button>' +
+        '<div class="gzc-or gzlv-or gzres-or"><span>或者新开一盘</span></div>';
+    }
     function soloHtml() {
       const m = saved();
+      if (HOME_B && GZRES === 'c') return (m ? resCardHtml(m) : '') + soloRows() +
+        '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small></small></button>';
       if (HOME_B) return soloRows() +
         '<div class="gzc-startrow' + (m ? ' has-res' : '') + '">' +
-        (m ? '<button type="button" class="gz-cover-btn gzc-res2" data-cv="resume" aria-label="接着打第 ' + m.roundNo + ' 局">' +
-          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg><b>继续</b></button>' : '') +
+        (m ? res2Html(m) : '') +
         '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small></small></button></div>';
       return (m ? resumeHtml(m) : '') +
         soloRows() +
