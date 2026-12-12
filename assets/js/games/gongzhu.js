@@ -129,6 +129,12 @@
   /* ?gzhome=b（2026-12-12 用户，预览）：牌局里点左上角「拱猪」两个字 = 回到主页面。
    *   单机 / 教程跟菜单里「回到主页面」一样（单机存着、主页「继续」接着打）；联机同「回到主页面」（局中先开托管、记着房间，主页有「回到房间」卡），不是离开房间 */
   const GZHOME = new URLSearchParams(location.search).get('gzhome') === 'b';
+  /* ?gzswipe=b（2026-12-12 用户，预览）：「回到房间」卡照苹果通知左滑——慢滑露出「清除」、快滑 / 滑过大半直接删；清掉 = 真离开那个房间（座位交给机器人），卡和「联机」小黄点都没了。
+   * 同时修「10 小时还记着房间」：以前记着的房间只看服务器在不在，而服务器每被问一次就续 24 小时，于是一直在。现在：
+   *   · 回主页面 / 退出超过 HOME_TTL（2 小时）就不再提示，顺手替我离开那个房间；
+   *   · 服务器说房间没了，卡和小黄点直接消失（以前是卡变灰、黄点还亮着）。 */
+  const GZSWIPE = new URLSearchParams(location.search).get('gzswipe') === 'b';
+  const HOME_TTL = 2 * 3600e3;
   /* ?gzmsg=b（2026-12-10 用户，预览）：少弹那种黑底文字条。托管 / 坐下 / 请离 / 房主托管别人这几句不弹（头像旁的小机器人、座位本身就说明了）；
    *   还要说的（网络、出错、屏蔽…）换成奶白小帖子，金色细框，放在牌桌上方，不压手牌和出牌键 */
   const GZMSG = new URLSearchParams(location.search).get('gzmsg') !== '0';   // 2026-12-10 用户说上线：默认开，?gzmsg=0 回旧版
@@ -2683,7 +2689,7 @@
    *     房间里只剩自己一个真人时，走了房间就散，确认框照实说、也不留回去的路。局中菜单「离开房间」同样记下回去的路。 */
   const GZQUIT = new URLSearchParams(location.search).get('gzquit') !== '0';   // 2026-12-08 用户说上线：默认开，?gzquit=0 回没有退出键的旧版
   const QUIT_KEY = 'gongzhu.leftRoom.v1';
-  const QUIT_TTL = 6 * 3600e3;   // 离开超过 6 小时就不再提示回去（一盘早打完了）
+  const QUIT_TTL = GZSWIPE ? HOME_TTL : 6 * 3600e3;   // 离开超过 6 小时就不再提示回去（一盘早打完了）；?gzswipe=b 和回主页面一样 2 小时
   function readLeftRoom() {
     const x = readJSON(QUIT_KEY);
     if (!x || !/^\d{4}$/.test(x.code || '') || !x.token || !(Date.now() - (x.at || 0) < QUIT_TTL)) return null;
@@ -5781,7 +5787,7 @@
     const go = () => {
       if (online !== my) return;
       leaveOnline(null, false, () => {
-        NET.writeSession({ code: my.code, token: my.token, home: true, auto: autoOn });
+        NET.writeSession({ code: my.code, token: my.token, home: true, auto: autoOn, at: Date.now() });
         liveRoom = NET.readSession();
         showCover();
       });
@@ -5812,6 +5818,24 @@
       NET.writeSession(null); writeLeftRoom(null); liveRoom = null;
       then();
     });
+  }
+  /* ?gzswipe=b：不再记着那个房间——左滑清除、超过 2 小时、服务器说房间没了，都走这里。座位还是我的就替我点「离开」（机器人接着打），
+   * 再把「联机」小黄点 / 小字收掉。quiet：房间本来就没了，不用再跟服务器说 */
+  function forgetHomeRoom(quiet) {
+    const lr = liveRoom;
+    if (!lr) return;
+    if (!quiet && !lr.left) NET.act(lr.code, lr.token, 'leave', {}).catch(() => {});
+    const s = NET.readSession();
+    if (s && s.code === lr.code) NET.writeSession(null);
+    writeLeftRoom(null); liveRoom = null;
+    const ob = $('gzCover').querySelector('[data-cover="online"]');
+    if (ob) { ob.classList.remove('has-dot'); const sm = ob.querySelector('small'); if (sm && !HOME_B && sm.textContent.startsWith('回到房间')) sm.textContent = GZCOVER ? '' : '创建 / 加入房间'; }
+  }
+  // 回主页面那一刻记的时间；老版本记的没有时间，第一次看到时补上（从这会儿算 2 小时）
+  function homeStale(s) {
+    if (!GZSWIPE || !s || !s.home) return false;
+    if (!s.at) { s.at = Date.now(); NET.writeSession(s); return false; }
+    return Date.now() - s.at > HOME_TTL;
   }
   // 封面单子里输房号进房间（?gzleave=b）：输的就是记着的那个房间 → 当回到房间；记着别的房间 → 先问要不要离开那边（问了就不在单子上报错，出错弹一句）
   function coverJoin(c, m) {
@@ -6702,6 +6726,7 @@
     resume.hidden = !resume.textContent;
     el.querySelector('[data-cover="online"]').hidden = !NET;
     if (liveRoom && !liveRoom.left && (!NET || !NET.readSession())) liveRoom = null;
+    if (liveRoom && !liveRoom.left && homeStale(NET.readSession())) forgetHomeRoom();
     if (GZQUIT && NET && !liveRoom && !NET.readSession()) { const lr = readLeftRoom(); if (lr) liveRoom = Object.assign({ left: true }, lr); }   // 退出过的那一盘
     // ?gzcover=b（2026-12-07 用户）：「联机」不带说明小字（回房间那句照留）；底下小字一律「新手教程」，旁边并排「设置」
     el.querySelector('[data-cover="online"] small').textContent = HOME_B ? '' : liveRoom ? '回到房间 ' + liveRoom.code : GZCOVER ? '' : '创建 / 加入房间';
@@ -7084,6 +7109,7 @@
       joinByCode: GZLEAVE ? coverJoin : joinByCode,
       liveRoom: () => liveRoom,
       leaveB: GZLEAVE, homeRoomInfo, backToRoom: () => liveRoom && backToRoom(liveRoom),
+      swipeB: GZSWIPE, forgetHomeRoom,
       openDialog, closeDialog, toast, coverStep, esc,
       econ: () => (mePv ? mePv.econ : null),
     });
@@ -7122,6 +7148,7 @@
   let sess = NET && NET.readSession();
   if (sess && invite && invite !== sess.code) { staleRoom = sess; NET.writeSession(null); sess = null; }   // 换了个房间的邀请：上一个房间就不回了
   if (sess && invite === sess.code) invite = '';
+  if (sess && homeStale(sess)) { NET.act(sess.code, sess.token, 'leave', {}).catch(() => {}); NET.writeSession(null); sess = null; }   // ?gzswipe=b：回主页面 2 小时以上，不再记着
   if (AUTO) { hideCover(); playSolo(loadSaved()); return; }
   coverOn = true;
   els.app.classList.add('is-cover');

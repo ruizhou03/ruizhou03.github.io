@@ -196,24 +196,108 @@
     function backHtml() {
       const lr = A.leaveB && A.liveRoom();
       if (!lr) return '';
-      return '<button type="button" class="gzlv-back" data-cv="backroom">' +
+      const card = '<button type="button" class="gzlv-back" data-cv="backroom">' +
         '<span class="gzlv-tag"><small>房间</small><b>' + esc(lr.code) + '</b></span>' +
         '<span class="gzlv-mid"><b>回到房间</b>' + (GZGO === 'd' ? '' : '<i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + (GZGO === 'c' ? 'M3 12h17M15 7l5 5-5 5' : 'M9.5 6l6 6-6 6') + '"/></svg></i>') +
         '<span class="gzlv-faces">' + '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'.repeat(4) + '</span></span>' +
         (GZGO === 'd' ? '<i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>' : '') + '</button>' +
         '<div class="gzc-or gzlv-or"><span>或</span></div>';
+      // ?gzswipe=b：卡片下面垫一颗「清除」，左滑露出来
+      return A.swipeB ? card.replace(/^<button/, '<div class="gzlv-swipe"><button type="button" class="gzlv-clear" data-cv="clearroom" tabindex="-1"><span>清除</span></button><button')
+        .replace('</button><div class="gzc-or', '</button></div><div class="gzc-or') : card;
     }
     async function fillBack(body) {
       const card = body.querySelector('.gzlv-back');
       if (!card || !A.homeRoomInfo) return;
       const info = await A.homeRoomInfo();
       if (!info || !card.isConnected) return;
+      if (info.gone && A.swipeB) { A.forgetHomeRoom(true); dropCard(card, false); return; }   // ?gzswipe=b：房间没了就不留卡
       if (info.gone) { card.classList.add('is-gone'); return; }   // 房间散了：卡片变灰、点不动（2026-12-10 用户：不要说明小字）
       if (info.players) {
         card.querySelector('.gzlv-faces').innerHTML = info.players.map((p) => !p ? '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'
           : '<span class="gzlv-pl"><i class="gzlv-av' + (p.me ? ' is-me' : '') + '">' + (p.face.startsWith('svg:') ? A.face(p.face.slice(4)) : esc(p.face)) + '</i>' +
             (p.total != null ? '<b class="' + (p.total < 0 ? 'neg' : p.total > 0 ? 'pos' : '') + '">' + fmt(p.total) + '</b>' : '') + '</span>').join('');
       }
+    }
+    /* ───── ?gzswipe=b：「回到房间」卡左滑清除（照苹果通知）─────
+     * 横着拖才算（竖着拖留给单子下拉收起 / 滚动）。松手时：甩得快、或者拖过卡宽的 55% → 整张滑走删掉；
+     * 拖过「清除」一半宽 → 停在露出「清除」的位置，点「清除」删、点卡片或别处收回；不够 → 弹回。 */
+    const CLEAR_W = 84, CLEAR_GAP = 8;
+    function setX(wrap, x, anim) {
+      const card = wrap.querySelector('.gzlv-back'), clr = wrap.querySelector('.gzlv-clear');
+      card.style.transition = clr.style.transition = anim ? '' : 'none';
+      card.style.transform = x ? 'translateX(' + x + 'px)' : '';
+      // 「清除」跟着露出来的那截长：不到按钮宽时从右边淡进，拖得更远就一直撑满露出的空
+      const open = Math.max(0, -x - CLEAR_GAP);
+      clr.style.width = Math.max(CLEAR_W, open) + 'px';
+      clr.style.opacity = Math.min(1, open / CLEAR_W).toFixed(3);
+      wrap.classList.toggle('is-far', -x > wrap.clientWidth * 0.55);
+    }
+    function dropCard(card, slide) {
+      const wrap = card.closest('.gzlv-swipe') || card;
+      const or = wrap.nextElementSibling && wrap.nextElementSibling.classList.contains('gzlv-or') ? wrap.nextElementSibling : null;
+      const go = () => {
+        if (reduce()) { wrap.remove(); if (or) or.remove(); return; }
+        [wrap, or].forEach((x) => { if (!x) return; x.style.height = x.offsetHeight + 'px'; x.style.overflow = 'hidden'; void x.offsetHeight; x.classList.add('gzlv-fold'); x.style.height = '0px'; });
+        setTimeout(() => { wrap.remove(); if (or) or.remove(); }, 260);
+      };
+      if (slide && !reduce() && wrap.classList.contains('gzlv-swipe')) { wrap.classList.add('is-far'); setX(wrap, -wrap.clientWidth - 20, true); setTimeout(go, 220); }
+      else go();
+    }
+    function clearRoom(wrap) {
+      if (wrap.dataset.gone) return;
+      wrap.dataset.gone = '1';
+      A.forgetHomeRoom();
+      dropCard(wrap.querySelector('.gzlv-back'), true);
+    }
+    function bindSwipe(body) {
+      const wrap = body.querySelector('.gzlv-swipe');
+      if (!wrap) return;
+      let x0 = 0, y0 = 0, base = 0, x = 0, mode = null, pid = null, track = [];
+      const openX = -(CLEAR_W + CLEAR_GAP);
+      wrap.addEventListener('pointerdown', (e) => {
+        if (wrap.dataset.gone || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('.gzlv-clear')) return;
+        pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; base = x; mode = null; track = [[performance.now(), e.clientX]];
+      });
+      wrap.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = e.clientX - x0, dy = e.clientY - y0;
+        if (!mode) {
+          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = 'h'; try { wrap.setPointerCapture(pid); } catch (_) { /* ignore */ } }
+          else if (Math.abs(dy) > 8) { mode = 'v'; pid = null; return; }
+          else return;
+        }
+        e.preventDefault();
+        let nx = base + dx;
+        if (nx > 0) nx = nx / 4;   // 往右拖：一点点橡皮筋
+        x = nx; setX(wrap, x, false);
+        track.push([performance.now(), e.clientX]); if (track.length > 6) track.shift();
+      });
+      const end = (e) => {
+        if (e.pointerId !== pid) return;
+        pid = null;
+        if (mode !== 'h') return;
+        wrap.dataset.dragged = '1'; setTimeout(() => { delete wrap.dataset.dragged; }, 0);   // 拖完那一下不算点
+        const a = track[0], b = track[track.length - 1];
+        const v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]);   // px/ms，负 = 往左
+        const w = wrap.clientWidth;
+        if (e.type !== 'pointercancel' && ((v < -0.8 && x < -40) || x < -w * 0.55)) { clearRoom(wrap); return; }
+        x = (v > 0.4) ? 0 : (x < openX / 2 ? openX : 0);
+        setX(wrap, x, true);
+        wrap.classList.toggle('is-open', !!x);
+      };
+      wrap.addEventListener('pointerup', end);
+      wrap.addEventListener('pointercancel', end);
+      // 拖完松手、或者「清除」露着时点卡片：只收回，不进房间
+      wrap.addEventListener('click', (e) => {
+        if (e.target.closest('.gzlv-clear')) { e.stopPropagation(); clearRoom(wrap); return; }
+        if (wrap.dataset.dragged || x) { e.stopPropagation(); e.preventDefault(); if (!wrap.dataset.dragged) { x = 0; setX(wrap, 0, true); wrap.classList.remove('is-open'); } }
+      }, true);
+      // 露着「清除」时点单子别处：收回
+      const bd = wrap.closest('.gzc-body');
+      if (bd._gzlvOut) bd.removeEventListener('pointerdown', bd._gzlvOut, true);
+      bd._gzlvOut = (e) => { if (x && !wrap.contains(e.target)) { x = 0; setX(wrap, 0, true); wrap.classList.remove('is-open'); } };
+      bd.addEventListener('pointerdown', bd._gzlvOut, true);
     }
     function onlineHtml() {
       return backHtml() + '<button type="button" class="gz-cover-btn is-primary" data-cv="create"><b>创建房间</b><small>邀请朋友来</small></button>' +
@@ -301,7 +385,7 @@
       sheet.dataset.kind = kind;
       const body = sheet.querySelector('.gzc-body');
       body.innerHTML = kind === 'solo' ? soloHtml() : kind === 'online' ? onlineHtml() : '';
-      if (kind === 'online') { bindOnline(body); A.NET.warm(); fillBack(body); }
+      if (kind === 'online') { bindOnline(body); A.NET.warm(); fillBack(body); bindSwipe(body); }
       if (kind === 'solo') paintStart(body);
       mask.hidden = false;
       sheet.style.transform = '';

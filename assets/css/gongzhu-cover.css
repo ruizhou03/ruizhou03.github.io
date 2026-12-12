@@ -238,3 +238,18 @@
 .gzlv-stub { flex: none; width: 38px; margin: -12px 0; display: grid; place-items: center; position: relative; }
 /* 2026-12-11 用户：不要虚线；去了虚线后上下两个小缺口像落了两点灰，也一起拿掉 */
 .gzlv-stub svg { width: 16px; height: 44px; fill: none; stroke: #b4392c; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }   /* 2026-12-11 用户：尖角纵向拉高 */
+
+/* ?gzswipe=b（2026-12-12 用户）「回到房间」卡左滑清除，照苹果通知：卡片底下垫一颗朱红「清除」，慢滑露出来、快滑整张滑走 */
+.gzlv-swipe { position: relative; touch-action: pan-y; }
+.gzlv-swipe .gzlv-back { position: relative; z-index: 1; touch-action: pan-y; -webkit-user-select: none; user-select: none; transition: transform 0.24s cubic-bezier(.2, .8, .3, 1); }
+.gzlv-clear {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 84px; opacity: 0; z-index: 0;
+  display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--gz-seal, #b4392c); color: #fffdf8; font: inherit; font-size: 15px; letter-spacing: 0.2em;
+  transition: width 0.24s cubic-bezier(.2, .8, .3, 1), opacity 0.2s;
+}
+.gzlv-clear span { margin-right: -0.2em; white-space: nowrap; transition: transform 0.18s; }
+/* 拖过大半：字贴到左边跟着卡走（松手就删），和苹果一样提示「放手就清除」 */
+.gzlv-swipe.is-far .gzlv-clear { justify-content: flex-start; padding-left: 22px; }
+.gzlv-fold { transition: height 0.24s ease, margin 0.24s ease, opacity 0.2s; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .gzlv-swipe .gzlv-back, .gzlv-clear { transition: none; } }
