@@ -39,7 +39,7 @@
    * b 在 a 上再把金币挪到格子正中、数字放金币下面（窄屏 1500 不再挤边） */
   // 2026-12-12 用户选 b，设为默认；?gzsq=0 回原来的定高格，?gzsq=a 看排法照旧的正方格
   const SQ = QS.get('gzsq') === '0' ? '' : ' sq sq-' + (QS.get('gzsq') === 'a' ? 'a' : 'b');
-  const RELIEF = QS.get('gzrelief') === 'b';   // 2026-12-12 预览：余额不够 / 输光时的救济粮卡（见 broke）；不带参数照旧
+  const RELIEF = QS.get('gzrelief') !== '0';   // 2026-12-12 用户说上线：余额不够 / 输光时的救济粮卡（见 broke）设为默认；?gzrelief=0 回旧
   const CAL = QS.get('gzcal') || (LADDER ? 'b' : null);
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
