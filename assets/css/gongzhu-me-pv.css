@@ -516,6 +516,20 @@
 .gzmp-act.is-rw > .mk s { display: inline-flex; align-items: center; gap: 1px; }
 .gzmp-act.is-rw > .mk s svg { width: 9px; height: 9px; fill: currentColor; }
 .gzmp-act.is-rw > .is-stamp { animation: gzmpStamp .35s cubic-bezier(.3,1.5,.5,1); }
+/* ?gzsq=a|b（2026-12-12 预览）：格子正方（高跟宽走）、数字用齐线体（不再 3、4、5 往下掉）。a 排法照旧（日期左上、金币 + 数在下）；
+ * b 像日历：日期居中放大当主角，金币 + 数缩小放下面 */
+.gzmp-act.is-rw.sq { gap: 5px; }
+.gzmp-act.is-rw.sq > i.pad { height: auto; }
+.gzmp-act.is-rw.sq > i:not(.pad), .gzmp-act.is-rw.sq > button { height: auto; aspect-ratio: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 0 0 14%; border-radius: 22%; }
+.gzmp-act.is-rw.sq u, .gzmp-act.is-rw.sq > * > b { font-variant-numeric: lining-nums; font-feature-settings: 'lnum'; }
+.gzmp-act.is-rw.sq u { top: 8%; left: 12%; }
+.gzmp-act.is-rw.sq > * > b { font-size: min(11px, 2.9vw); letter-spacing: -.02em; }   /* 窄屏（SE）字跟着收，1500 不出格 */
+.gzmp-act.is-rw.sq > * > b .gzme-coin { width: min(10px, 2.6vw); height: min(10px, 2.6vw); }
+.gzmp-act.is-rw.sq > .mk s { margin-top: 0; }
+.gzmp-act.is-rw.sq-b > i:not(.pad), .gzmp-act.is-rw.sq-b > button { justify-content: center; gap: 3px; padding: 0; }
+.gzmp-act.is-rw.sq-b u { position: static; font-size: min(15px, 4.2vw); line-height: 1; opacity: 1; }
+.gzmp-act.is-rw.sq-b > * > b { font-size: min(10px, 2.7vw); opacity: .85; }
+.gzmp-act.is-rw.sq-b > * > b .gzme-coin { width: min(9px, 2.4vw); height: min(9px, 2.4vw); }
 @keyframes gzmpStamp { from { transform: scale(.7); } to { transform: none; } }
 .gzmp-rule { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: #9a9284; }
 .gzmp.is-b .gzmp-h2 { margin-top: 12px; margin-bottom: 8px; padding-top: 10px; }

@@ -35,6 +35,9 @@
   const GZSIGN = QS.get('gzsign');   // 2026-12-11 用户说上线：c 设为默认；?gzsign=0 回原来的七格一轮 + 近 28 天，?gzsign=b 看上面七格的爬坡版
   const SIGNC = GZSIGN !== '0' && GZSIGN !== 'b';
   const LADDER = GZSIGN === 'b' || SIGNC;
+  /* ?gzsq=a|b（2026-12-12 预览，用户：签到月历丑、格子不是正方形）：a 格子正方 + 数字不高低错落（齐线数字）+ 字和金币略收；
+   * b 在 a 上再把金币挪到格子正中、数字放金币下面（窄屏 1500 不再挤边） */
+  const SQ = /^[ab]$/.test(QS.get('gzsq') || '') ? ' sq sq-' + QS.get('gzsq') : '';
   const CAL = QS.get('gzcal') || (LADDER ? 'b' : null);
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
@@ -78,7 +81,7 @@
   /* ?gztask=b（2026-12-11 预览，用户定）：今日任务一共 10 条、每天都一样，名字统一成「动作 + 数量 + 对象」，
    * 先「打」（局 / 联机；2026-12-11 用户：按局不按盘，免得专挑一局的盘刷，单机联机、没打完的盘里打完的局都算），再「拿第一」，再「吃」（猪 → 羊 → 变压器 → 全红 → 大满贯，由易到难）；进度写在名字后面括号里。
    * 键沿用原来的 firstwin / play1 / play3，今天领过的不会因为改名再领一次 */
-  const TASK = ECON && QS.get('gztask') === 'b' ? 'b' : '';
+  const TASK = ECON && QS.get('gztask') !== '0' ? 'b' : '';   // 2026-12-12 用户说上线：设为默认，?gztask=0 回原来三条
   const TASKS_B = [
     ['r1', '打满 1 局', 200, 'n'], ['r3', '打满 3 局', 300, 'n'], ['r10', '打满 10 局', 1000, 'n'], ['net1', '和好友联机', 1000, 'n'],
     // 「拿 1 次第一」2026-12-11 用户拿掉：一盘拿第一的难易跟局数走，会逼人挑一局的盘
@@ -572,7 +575,7 @@
         const set = signedDays(s), m = streakMap(set, t), freeMk = s.mkw !== weekOf(t), first = set.size ? Math.min(...set) : t;
         const nd = new Date(), d1 = t - (nd.getDate() - 1), nDays = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate();
         const lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7, base = done ? s.streak : s.streak + 1;
-        actCls += ' is-cal is-rw';
+        actCls += ' is-cal is-rw' + SQ;
         act = '<b class="mo">' + (nd.getMonth() + 1) + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
         for (let k = 0; k < lead; k++) act += '<i class="pad"></i>';
         for (let k = 0; k < nDays; k++) {
