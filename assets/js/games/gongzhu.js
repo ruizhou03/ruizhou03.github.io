@@ -184,6 +184,9 @@
   /* 出牌后手牌平滑合拢（2026-12-08 用户同意上线，默认；?gzslide=0 回瞬间跳的旧版）：打出一张后，剩下的牌从原位滑到新位置（FLIP，借用下面 ?gzplay=fly 那套手牌滑动，
    * 不带飞牌）。窗口大小 / 手牌大小变了的那次重画不滑，免得一缩放整手牌乱飘 */
   const GZSLIDE = new URLSearchParams(location.search).get('gzslide') !== '0';
+  // ?gzjump=b（2026-12-12 预览）：新一局开头我那排的位置不跟着上一局走。上一局我吃的红桃多、吃牌区挤到第二行（is-me-spill），
+  // 新一局吃牌区清空时这个标记没摘，头像和明牌键就整排往上提一截，直到我吃进第一墩才落回去——看着每局开头忽高忽低
+  const GZJUMP = new URLSearchParams(location.search).get('gzjump') === 'b';
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
@@ -696,7 +699,11 @@
    * slide=true 时用 FLIP：先记下旧位置，改完 DOM 再从旧位置平移回来——
    * 新牌（incoming，先隐身占位）两边的牌在飞牌途中让开一个空位，飞来的牌正好落进去，之后不再收紧。 */
   function renderCaps(box, cards, incoming, ctx, slide) {
-    if (!cards.length) { box.innerHTML = ''; return; }
+    if (!cards.length) {
+      box.innerHTML = '';
+      if (GZJUMP && box.parentElement === els.seats[0]) els.table.classList.remove('is-me-spill');   // 见 GZJUMP
+      return;
+    }
     const hidden = new Set(incoming || []);
     const r = match.round;
     ctx = ctx || (r ? R.scoreCtx(r) : { rules: match.rules, exposed: [] });
