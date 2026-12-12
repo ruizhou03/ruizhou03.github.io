@@ -37,7 +37,8 @@
   const LADDER = GZSIGN === 'b' || SIGNC;
   /* ?gzsq=a|b（2026-12-12 预览，用户：签到月历丑、格子不是正方形）：a 格子正方 + 数字不高低错落（齐线数字）+ 字和金币略收；
    * b 在 a 上再把金币挪到格子正中、数字放金币下面（窄屏 1500 不再挤边） */
-  const SQ = /^[ab]$/.test(QS.get('gzsq') || '') ? ' sq sq-' + QS.get('gzsq') : '';
+  // 2026-12-12 用户选 b，设为默认；?gzsq=0 回原来的定高格，?gzsq=a 看排法照旧的正方格
+  const SQ = QS.get('gzsq') === '0' ? '' : ' sq sq-' + (QS.get('gzsq') === 'a' ? 'a' : 'b');
   const CAL = QS.get('gzcal') || (LADDER ? 'b' : null);
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
