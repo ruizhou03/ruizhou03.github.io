@@ -340,9 +340,10 @@
     /* ?gzres=a|b|c（2026-12-12 用户嫌开局单左下「继续」太素，预览）：
      * a 原位置 · 小票：米白卡底 + 金色内框（同联机「回到房间」卡），两行「继续 / 第 N 局 · 共 M 局」，左边一枚朱红圆播放钮
      * b 原位置 · 头像：四家小头像叠成一排 + 「继续 · 第 N 局」
-     * c 卡片：单子最上面一张「继续游戏」卡（照「回到房间」卡：左红签局数、中间四家头像 + 累计分、右边尖角），
+     * c 卡片：单子最上面一张「继续对局」卡（照「回到房间」卡：左红签局数、中间四家头像 + 累计分、右边尖角），
      *   下面一行不画线的小字「或新开一盘」，再往下才是新开一盘的设置；底下只剩「新开一盘」一颗 */
-    const GZRES = (() => { const v = new URLSearchParams(location.search).get('gzres'); return /^[abc]$/.test(v || '') ? v : ''; })();
+    // 2026-12-12 用户挑 c（标题「继续对局」、小字「或新开一盘」）并说上线：设为默认；?gzres=0 回旧版，a / b 仍可看
+    const GZRES = (() => { const v = new URLSearchParams(location.search).get('gzres'); return v === '0' ? '' : /^[ab]$/.test(v || '') ? v : 'c'; })();
     if (GZRES) document.documentElement.classList.add('gzres-' + GZRES);
     const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
     const ofN = (m) => (m.econ && m.econ.n ? m.econ.n : 0);
@@ -363,7 +364,7 @@
       const t = m.totals || [0, 0, 0, 0];
       return '<button type="button" class="gzlv-back gzres-card" data-cv="resume" aria-label="接着打第 ' + m.roundNo + ' 局">' +
         '<span class="gzlv-tag"><small>第</small><b>' + m.roundNo + (ofN(m) ? '<em>/' + ofN(m) + '</em>' : '') + '</b><small>局</small></span>' +
-        '<span class="gzlv-mid"><b>继续游戏</b><span class="gzlv-faces">' +
+        '<span class="gzlv-mid"><b>继续对局</b><span class="gzlv-faces">' +
         facesOf(m).map((f, i) => '<span class="gzlv-pl">' + f.replace('gzc-av', 'gzlv-av') + '<b class="' + (t[i] < 0 ? 'neg' : t[i] > 0 ? 'pos' : '') + '">' + fmt(t[i]) + '</b></span>').join('') +
         '</span></span><i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i></button>' +
         '<div class="gzc-or gzlv-or gzres-or"><span>或新开一盘</span></div>';
