@@ -359,6 +359,7 @@
       return n;
     }
     function paintChip() {
+      if (RELIEF) { try { root.dispatchEvent(new Event('gz-coins')); } catch (_) { /* */ } }   // 余额可能变了：结算页的「下一局」重新看够不够
       const p = A.profile(), n = CLAIM ? claimable() : 0;
       chip.innerHTML = '<i class="gzme-av">' + (p.avatar ? A.face(p.avatar) : '我') + '</i>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b>' +
         (n ? '<i class="gzme-claim is-' + CLAIM + '" aria-hidden="true">' + (CLAIM === 'c' ? n : '') + '</i>' : '');
@@ -1194,27 +1195,39 @@
       write(s); ledTrk(s, '救济粮', r.amt); paintChip();
       return r.amt;
     }
-    /* o = { mode: 'start' | 'mid', tier, go（开始 / 下一局）, alt(k)（去够得着的最高一场 k） } */
+    /* 第二轮（2026-12-12 用户）：
+     *  · 一盘中途要够「输一局最多输的」才能打下一局（普通 500、高手 1,500；入门场不拦）——入场门槛只在开局查，中途允许往下输、再赢回来；
+     *    不够时结算页和卡上的「下一局」变灰，点了摇头，领够了才亮
+     *  · 开局点了够不着的场：有办法补（救济粮还能领 / 今天没签到）时「开始」不变灰，下面一行写「松露不够，先领救济粮」，点了弹卡；
+     *    一点办法都没有才变灰、点了摇头 */
+    const MID_LINE = { easy: 0, normal: 500, hard: 1500 };
+    const midLine = (t) => MID_LINE[t] || 0;
+    const signedToday = (s) => s.last === today() || signedDays(s).has(today());
+    // 还能怎么补：'relief' 救济粮能领 / 'sign' 今天还没签到 / '' 没办法了
+    function way() { const s = read(), r = reliefInfo(s); return r.need && r.left ? 'relief' : !signedToday(s) ? 'sign' : ''; }
+    function shake(el) { if (!el) return; el.classList.remove('gzrl-shake'); void el.offsetWidth; el.classList.add('gzrl-shake'); setTimeout(() => el.classList.remove('gzrl-shake'), 420); }
+    /* o = { mode: 'start' | 'mid', tier, go（开始 / 下一局）, alt(k)（去够得着的最高一场 k）, cancel } */
     function broke(o) {
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzme-low gzrl';
       document.body.appendChild(m);
-      const need = o.mode === 'mid' ? 0 : (ROOMS[o.tier] || ROOMS.normal).min;
+      const need = o.mode === 'mid' ? midLine(o.tier) : (ROOMS[o.tier] || ROOMS.normal).min;
       let got = false, first = true, altK = 'easy';
-      const close = () => { stopFly(m); m.remove(); paintChip(); };
+      const close = () => { stopFly(m); m.remove(); paintChip(); if (o.closed) o.closed(); };
       function draw() {
-        const s = read(), r = reliefInfo(s), ok = o.mode === 'mid' || s.coins >= need;
+        const s = read(), r = reliefInfo(s), ok = s.coins >= need;
         altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
-        const title = o.mode === 'mid' ? (s.coins > 0 ? '领到救济粮了' : '松露输光了') : ok ? '开始新的一盘！' : '松露不够了';
+        const title = o.mode === 'mid' ? (ok ? '接着打下一局！' : s.coins > 0 ? '松露不够输一局了' : '松露输光了') : ok ? '开始新的一盘！' : '松露不够了';
         const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '">' + (act === 'relief' ? '领取' : '前往') + '</button>') + '</p>';
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
-          row('每日签到', s.last === today() || signedDays(s).has(today()) ? '已完成' : '', 'sign');
+          row('每日签到', signedToday(s) ? '已完成' : '', 'sign');
         m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '"><div class="gzme-low-coin">' + COIN + '</div>' +
           '<b class="gzme-low-t">' + title + '</b>' +
           '<div class="gzrl-pills"><span class="gzrl-pill' + (ok && s.coins > 0 ? '' : ' is-low') + '">' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></span>' +
-          (need ? '<i>/</i><span class="gzrl-pill is-need">' + ROOM_NAME[o.tier] + '场 ' + fmt(need) + '</span>' : '') + '</div>' +
+          (need ? '<i>/</i><span class="gzrl-pill is-need">' + (o.mode === 'mid' ? '下一局 ' : ROOM_NAME[o.tier] + '场 ') + fmt(need) + '</span>' : '') + '</div>' +
           '<div class="gzrl-tasks">' + rows + '</div>' +
-          '<div class="gzrl-acts">' + (ok ? '<button type="button" class="gzmp-btn is-pri" data-rl="go">' + (o.mode === 'mid' ? '下一局' : '开始') + '</button>'
+          '<div class="gzrl-acts">' + (o.mode === 'mid' ? '<button type="button" class="gzmp-btn is-pri' + (ok ? '' : ' is-off') + '" data-rl="go">下一局</button>'
+            : ok ? '<button type="button" class="gzmp-btn is-pri" data-rl="go">开始</button>'
             : o.alt ? '<button type="button" class="gzmp-btn is-pri" data-rl="alt">去' + ROOM_NAME[altK] + '场</button>' : '') +
           '<button type="button" class="gzrl-x" data-rl="x">' + '取消' + '</button></div></div>';
         if (first) { first = false; m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' }); }
@@ -1227,7 +1240,7 @@
         if (!b) return;
         const k = b.dataset.rl;
         if (k === 'x') { close(); if (o.cancel) o.cancel(); return; }
-        if (k === 'go') { close(); if (o.go) o.go(); return; }
+        if (k === 'go') { if (read().coins < need) { shake(b); return; } close(); if (o.go) o.go(); return; }
         if (k === 'alt') { close(); if (o.alt) o.alt(altK); return; }
         if (k === 'sign') { close(); open(); return; }
         if (k === 'relief') {
@@ -1254,7 +1267,7 @@
       const ls = (k) => { try { return localStorage.getItem(k) ? 1 : 0; } catch (_) { return 0; } };
       return { c: s.coins, sk: s.streak, sg: s.last === t, tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
-    const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, floor, relief: RELIEF, broke, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
+    const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, floor, relief: RELIEF, broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef };
   }

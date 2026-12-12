@@ -113,7 +113,12 @@
     // 「开始」下面那行小字：入门不写；普通 / 高手写每局金币；没到门槛 → 变灰、写门槛
     function startTag() {
       const ec = E(), R = ec.ROOMS[S.tier] || ec.ROOMS.normal;
-      if (ec.locked(S.tier)) return { off: true, html: ec.lockIc + fmtN(R.min) };
+      if (ec.locked(S.tier)) {
+        // ?gzrelief=b：还能补（救济粮 / 签到）就不变灰，下面一行告诉他去哪补——用户：变灰了没人会去点，救济粮是福利
+        const w = ec.relief ? ec.way() : '';
+        if (w) return { off: false, short: true, html: '<span class="gzc-short">松露不够，' + (w === 'relief' ? '先领救济粮' : '先去签到') + '</span>' };
+        return { off: true, html: ec.lockIc + fmtN(R.min) };
+      }
       const f = ec.fee(S.tier, econN());
       // ?gzpol=b（2026-12-08）：前面写「门票」，免得以为这一盘一共就花这么多（每局还有输赢）
       return { off: false, html: f ? (POL ? '<span class="gzc-tk">门票</span>' : '') + ec.coin + fmtN(f) : '' };
@@ -123,9 +128,11 @@
       if (!btn || !E()) return;
       const t = startTag(), sm = btn.querySelector('small');
       btn.classList.toggle('is-off', t.off);
+      btn.classList.toggle('is-short', !!t.short);
       btn.setAttribute('aria-disabled', String(t.off));
       if (sm && !btn.classList.contains('is-armed')) { sm.innerHTML = t.html; sm.classList.add('gzc-cost'); }
     }
+    addEventListener('gz-coins', () => { try { paintStart(); } catch (_) { /* 封面还没摆好 */ } });   // ?gzrelief=b：领了救济粮 / 签到，「开始」跟着变
     /* 积分场的终点（2026-12-07 用户定）：局数 1 / 3 / 6 / 9（默认 6）+ 一个「±1000 提前结束」的开关；入场跟着局数变，所以改了要重画「开始」 */
     const econN = () => (E().ROUND_OPTS.includes(S.econN) ? S.econN : 6);
     function econEndHtml() {
@@ -184,7 +191,10 @@
       return false;
     }
     function doNew(btn) {
-      if (E() && E().locked(S.tier)) { E().low(S.tier, (k) => pickRoom(k || 'easy'), () => doNew(btn)); return; }   // ?gzrelief=b：救济粮领够了「开始」= 再点一次开始
+      if (E() && E().locked(S.tier)) {
+        if (E().relief && !E().way()) { E().shake(btn); return; }   // ?gzrelief=b：一点办法都没有（救济粮领完、签过到）→ 灰的「开始」摇头，不弹卡
+        E().low(S.tier, (k) => pickRoom(k || 'easy'), () => doNew(btn)); return;
+      }   // ?gzrelief=b：救济粮领够了「开始」= 再点一次开始
       if (E() && S.botTiers) { delete S.botTiers; pend = null; }   // 积分场：三家都是这一场的档位
       if (!armNew(btn)) return;
       A.fresh(botsForStart());

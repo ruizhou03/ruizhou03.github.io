@@ -2237,7 +2237,7 @@
       match.over = match.roundNo >= (e.n || 6) || (e.early && match.totals.some((x) => Math.abs(x) >= 1000));
       const p = mePv.econ.floor(mePv.econ.half(mePv.econ.roundPay(e.tier, scores)));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0
       match.econ.bal0 = mePv.coins();
-      if (mePv.econ.relief && p < 0 && match.econ.bal0 + p <= 0 && !match.over) match.econ.broke = match.roundNo;   // 这一局输光了：结算页上弹救济粮卡
+      if (mePv.econ.relief && p < 0 && !match.over && match.econ.bal0 + p < mePv.econ.midLine(e.tier)) match.econ.broke = match.roundNo;   // 这一局输到不够再输一局：结算页上弹救济粮卡
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
       mePv.pay(p, mePv.econ.ROOM_NAME[match.econ.tier] + '场第 ' + match.roundNo + ' 局');
@@ -2406,10 +2406,17 @@
         });
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
         econRoundAnim(d, last);
-        // ?gzrelief=b：这一局输光了 → 金币飞完弹救济粮卡（主键「下一局」；「先不打了」留在这一页）
-        if (match.econ && match.econ.broke === last.roundNo && mePv && mePv.econ && mePv.econ.relief) {
-          match.econ.broke = 0; save();
-          after(() => { if (d.isConnected) mePv.econ.broke({ mode: 'mid', go: () => { closeDialog(); startRound(); } }); }, 1700);
+        // ?gzrelief=b：余额不够再输一局 → 金币飞完弹救济粮卡（卡上「下一局」够了才亮；「取消」留在这一页，这一页的「下一局」也是灰的）。
+        // 这一局刚输到不够：一定弹；回来再看这一页：还有办法补（能领救济粮 / 没签到）才弹
+        if (soloShort() && !lastStep) {
+          const nb = d.querySelector('[data-act="next"]');
+          const sync = () => { if (!nb.isConnected) { removeEventListener('gz-coins', sync); return; } nb.classList.toggle('is-off', soloShort()); };
+          addEventListener('gz-coins', sync);
+          if (match.econ.broke === last.roundNo || mePv.econ.way()) {
+            const fresh = match.econ.broke === last.roundNo;
+            match.econ.broke = 0; save();
+            after(() => { if (d.isConnected) mePv.econ.broke({ mode: 'mid', tier: match.econ.tier, go: () => { closeDialog(); startRound(); }, closed: sync }); }, fresh ? 1700 : 400);
+          }
         }
         if (lastStep) d.querySelector('[data-act="to-final"]').addEventListener('click', () => { match.finStep = last.roundNo; showFinal(); });
         else bindSettle(d);
@@ -2428,7 +2435,12 @@
       : match.tutorial ? '<button type="button" class="gz-btn" data-act="tut-adv">进阶教程：明牌</button>' +
         '<button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + (GZLEARN ? '学完了' : '开始第一盘') + '</button>'
       : match.over ? '<button type="button" class="gz-btn" data-act="home">回到主页面</button><button type="button" class="gz-btn gz-btn-primary" data-act="again" data-autofocus>再来一盘</button>'
-      : (GZQUIT && !match.demo ? quitBtn() : '') + '<button type="button" class="gz-btn gz-btn-primary" data-act="next" data-autofocus>下一局</button>';
+      : (GZQUIT && !match.demo ? quitBtn() : '') + '<button type="button" class="gz-btn gz-btn-primary' + (soloShort() ? ' is-off' : '') + '" data-act="next" data-autofocus>下一局</button>';
+  }
+  // ?gzrelief=b：单机积分场一盘中途，余额不够「输一局最多输的」（普通 500 / 高手 1,500）→「下一局」变灰、点了摇头
+  function soloShort() {
+    const ec = mePv && mePv.econ;
+    return !!(ec && ec.relief && match && match.econ && match.econ.n && !match.online && !match.demo && !match.tutorial && !match.over && mePv.coins() < ec.midLine(match.econ.tier));
   }
   function bindSettle(d) {
     if (match.online) { bindOnlineSettle(d); return; }
@@ -2436,6 +2448,7 @@
       if (match.demo && finDemoReplay) { finDemoReplay(); return; }   // 盘终演示：按钮只是重播
       // ?gzrelief=b：「再来一盘」松露不够这一场——以前悄悄换到够得着的场，现在弹救济粮卡（领够了「开始」/ 去够得着的场 / 取消留在领奖台）
       const ec = mePv && mePv.econ;
+      if (e.currentTarget.dataset.act === 'next' && soloShort()) { ec.shake(e.currentTarget); return; }
       if (e.currentTarget.dataset.act === 'again' && ec && ec.relief && match.econ && ec.locked(settings.tier)) {
         const again = () => { closeDialog(); token++; setAutopilot(false); newMatch(); startRound(); };
         ec.broke({ mode: 'start', tier: settings.tier, go: again, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); again(); } });

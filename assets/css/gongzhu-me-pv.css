@@ -662,10 +662,17 @@
 .gzrl-tasks { width: 100%; border: 1.5px solid #1d1b18; border-radius: 12px; overflow: hidden; text-align: left; }
 .gzrl-tasks p { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 10px 8px 14px; min-height: 50px; box-sizing: border-box; border-top: 1px solid rgba(29, 27, 24, .12); font-size: 15px; font-weight: 600; }
 .gzrl-tasks p:first-child { border-top: 0; }
-.gzrl-tasks button, .gzrl-tasks em { min-width: 4.6em; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1; font-family: inherit; text-align: center; box-sizing: border-box; }
+.gzrl-tasks button, .gzrl-tasks em { flex: none; width: 5.6em; padding: 8px 0; white-space: nowrap; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1; font-family: inherit; text-align: center; box-sizing: border-box; }
 .gzrl-tasks button { border: 1.5px solid #1d1b18; background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
 .gzrl-tasks button:active { transform: translateY(2px); box-shadow: none; }
 .gzrl-tasks em { font-style: normal; border: 1.5px solid #cfc6b6; background: #ebe5d8; color: #a69c8a; box-shadow: 0 2px 0 #cfc6b6; }
 .gzrl-acts { width: 100%; display: grid; gap: 4px; }
 .gzrl-acts .gzmp-btn { width: 100%; height: 44px; font-size: 16px; }
 .gzrl-x { border: 0; background: none; padding: 9px; font-size: 15px; font-weight: 600; line-height: 1; font-family: inherit; color: #6a6358; cursor: pointer; }
+/* 第二轮（2026-12-12 用户）：任务行的键不管「领取 / 已领取 / 已领完 / 前往 / 已完成」一样大（定宽，不随字数撑） */
+.gzmp-tk button, .gzmp-tk em { width: 5.6em; min-width: 0; padding-left: 0; padding-right: 0; box-sizing: border-box; white-space: nowrap; }
+/* 不够时灰掉的键（卡上的「下一局」、结算页的「下一局」），点了摇头 */
+.gzrl .gzmp-btn.is-pri.is-off, .gz-btn.gz-btn-primary.is-off { background: #c9c2b5; border-color: #c9c2b5; color: #f5f1e8; box-shadow: none; }
+.gzrl-shake { animation: gzme-shake 0.36s ease-in-out; }
+/* 开局「开始」：够不着但还能补——照旧红色可点，下面一行写去哪补 */
+.gzc-start small.gzc-cost .gzc-short { font: 600 13px/1 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; letter-spacing: .06em; }
