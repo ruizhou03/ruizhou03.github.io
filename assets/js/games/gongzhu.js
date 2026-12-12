@@ -128,7 +128,7 @@
   const GZLEAVE = new URLSearchParams(location.search).get('gzleave') !== '0';   // 2026-12-10 用户说上线：默认开，?gzleave=0 回旧版
   /* ?gzhome=b（2026-12-12 用户，预览）：牌局里点左上角「拱猪」两个字 = 回到主页面。
    *   单机 / 教程跟菜单里「回到主页面」一样（单机存着、主页「继续」接着打）；联机同「回到主页面」（局中先开托管、记着房间，主页有「回到房间」卡），不是离开房间 */
-  const GZHOME = new URLSearchParams(location.search).get('gzhome') === 'b';
+  const GZHOME = new URLSearchParams(location.search).get('gzhome') !== '0';   // 2026-12-12 用户说上线：默认开，?gzhome=0 回旧版
   /* ?gzswipe=b（2026-12-12 用户，预览）：「回到房间」卡照苹果通知左滑——慢滑露出「清除」、快滑 / 滑过大半直接删；清掉 = 真离开那个房间（座位交给机器人），卡和「联机」小黄点都没了。
    * 同时修「10 小时还记着房间」：以前记着的房间只看服务器在不在，而服务器每被问一次就续 24 小时，于是一直在。现在：
    *   · 回主页面 / 退出超过 HOME_TTL（2 小时）就不再提示，顺手替我离开那个房间；
