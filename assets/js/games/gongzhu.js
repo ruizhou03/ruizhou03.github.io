@@ -126,6 +126,9 @@
    *   记着一个房间时去开新房间 / 进别的房间：先问一句「离开房间 NNNN？」，点了才走。
    *   每局结算页的「退出」换成「主页面」（同回到主页面） */
   const GZLEAVE = new URLSearchParams(location.search).get('gzleave') !== '0';   // 2026-12-10 用户说上线：默认开，?gzleave=0 回旧版
+  /* ?gzhome=b（2026-12-12 用户，预览）：牌局里点左上角「拱猪」两个字 = 回到主页面。
+   *   单机 / 教程跟菜单里「回到主页面」一样（单机存着、主页「继续」接着打）；联机同「回到主页面」（局中先开托管、记着房间，主页有「回到房间」卡），不是离开房间 */
+  const GZHOME = new URLSearchParams(location.search).get('gzhome') === 'b';
   /* ?gzmsg=b（2026-12-10 用户，预览）：少弹那种黑底文字条。托管 / 坐下 / 请离 / 房主托管别人这几句不弹（头像旁的小机器人、座位本身就说明了）；
    *   还要说的（网络、出错、屏蔽…）换成奶白小帖子，金色细框，放在牌桌上方，不压手牌和出牌键 */
   const GZMSG = new URLSearchParams(location.search).get('gzmsg') !== '0';   // 2026-12-10 用户说上线：默认开，?gzmsg=0 回旧版
@@ -6824,6 +6827,13 @@
   });
 
   $('gzMenuBtn').addEventListener('click', toggleMenu);
+  // ?gzhome=b：左上「拱猪」字标（gongzhu-me-pv.js 摆的 .gzme-brand）点了回主页面，走菜单「回到主页面」同一条路
+  if (GZHOME) document.addEventListener('click', (e) => {
+    if (!e.target.closest || !e.target.closest('.gzme-brand') || coverOn || !match) return;
+    if (!els.mask.hidden) return;   // 有弹窗开着（结算、暂停…）时不管，免得跟弹窗里的键打架
+    if (match.online) { if (online && GZLEAVE) menuAct('roomhome'); return; }
+    menuAct('cover');
+  });
   $('gzPauseBtn').addEventListener('click', () => {
     if (coverOn || !soloBots() || !match.round || !els.mask.hidden) return;
     closeMenu();
