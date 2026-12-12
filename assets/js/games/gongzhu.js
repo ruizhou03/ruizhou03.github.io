@@ -1003,9 +1003,12 @@
     const r = match.round;
     if (!r || R.isRoundOver(r)) return -1;
     // 亮牌阶段：只有我自己（手里有可亮牌、还没决定时）亮起，别家一律不显示
-    if (match.exposing.length) return match.exposing.includes(0) && !busy ? 0 : -1;
+    if (match.exposing.length || (GZLEAD && match.preplay)) return match.exposing.includes(0) && !busy ? 0 : -1;
     return r.turn;
   }
+  /* 2026-12-12 用户：联机里我表完明牌、别家还在想时，拿♠2 的那家头像已经亮红（轮到他出），等于提前露了谁先出。
+   * 联机从发牌到明牌亮出来（expose 事件 / 快照进 playing）之间记 match.preplay，这段里谁都不亮。?gzlead=0 回旧 */
+  const GZLEAD = new URLSearchParams(location.search).get('gzlead') !== '0';
   function exposingMe() { return !!(match.round && match.exposing.includes(0)); }
   /* 追加明牌（2026-12-07 用户）：明牌阶段里按了「明牌」、手里还有能明的牌，就先不结束——这几张定了（ov.held，收不回），
    * 还能接着点别的再明；点「好了」或到点才算表完。单机存在 match.exHeld（暂停回来不丢），联机以服务器下发的 expose.held 为准 */
@@ -5479,7 +5482,7 @@
     const ended = gv.phase === 'round_end' || gv.phase === 'match_end';
     match = {
       online: true, matchNo: gv.matchNo, rules: gv.rules, totals: rot(gv.totals), roundNo: gv.roundNo,
-      round: ended || !gv.round ? null : mirrorFromSnapshot(gv), exposing: [],
+      round: ended || !gv.round ? null : mirrorFromSnapshot(gv), exposing: [], preplay: gv.phase === 'expose',
       last: gv.last ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx } : null,
       over: gv.phase === 'match_end', losers: (gv.losers || []).map(loc), tutorial: false,
     };
@@ -5558,7 +5561,7 @@
         const blank = () => new Array(13).fill(HIDDEN);
         match.roundNo = ev.roundNo; match.over = false; match.losers = [];
         match.round = R.createRound([gv.dealt ? gv.dealt.slice() : blank(), blank(), blank(), blank()], loc(ev.leader), ev.mustLead, match.rules);
-        match.exposing = [];
+        match.exposing = []; match.preplay = true;
         selected = -1; exposePick = []; ov.held = []; busy = true; online.readySent = false;
         if (DEAL_FX && !watching()) { dealIntro().then(() => { if (match && match.online) schedule(step, 120); }); return; }
         renderAll();
@@ -5569,13 +5572,14 @@
       if (!r) { resync(); return; }
       if (ev.t === 'expose') {
         for (const [c, s] of ev.exposed) { const l = loc(s); ensureCard(r, l, c); R.expose(r, l, c); }
-        match.exposing = []; ov.held = [];
+        match.exposing = []; match.preplay = false; ov.held = [];
         renderSeats(); renderHand();
         ev.exposed.forEach((_, i) => snd('stamp', i * 160));
         schedule(step, 900);
         return;
       }
       if (ev.t === 'play') {
+        match.preplay = false;   // 没人明牌时服务器不发 expose 事件，第一张牌就是开打
         const l = loc(ev.seat);
         if (l === 0 && online.pending === ev.card) { online.pending = -1; schedule(step, 0); return; }   // 我刚出的，已经先播过了
         if (l === 0) { online.pending = -1; selected = -1; }
@@ -5629,7 +5633,7 @@
         else onlineAct('expose', { cards: [] });
         mine = false;
       }
-      match.exposing = mine ? [0] : [];
+      match.exposing = mine ? [0] : []; match.preplay = true;
       if (mine) { const sh = gv.expose.held || []; ov.held = ov.held.concat(sh.filter((c) => !ov.held.includes(c))); }   // 已经明了、还能追加的（刷新 / 重连回来也在）
       busy = !mine;
       renderSeats(); renderHand();
@@ -5638,7 +5642,7 @@
       othersExposeHint();
       return;
     }
-    match.exposing = [];
+    match.exposing = []; match.preplay = false;
     othersExposeHint();
     if (gv.phase !== 'playing') return;
     busy = !(r.turn === 0 && gv.legal.length > 0) || !!gv.paused;   // 房主暂停：谁都不能出
