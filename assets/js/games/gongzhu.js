@@ -3924,6 +3924,76 @@
   const FX_DRIFT = [[0, 90], [120, 0], [0, -90], [-120, 0]];   // 朝各座位跑的方向（我 / 下 / 对 / 上）
   const FX_GAP = 600;
   const FX_DUR = { pig: 1900, sheep: 1900, doubler: 1700, allhearts: 2700, slam: 2600, clash: 2900 };
+  /* ?gzfx=b（2026-12-12 预览，用户要五条一起看再评）：猪 / 羊 / ×2 / 全红 / 对撞的整体搭配
+   *  1 特效演完不在桌心淡掉，缩小飞进吃到的人的头像：头像一抖，分数在头像旁边跳出来
+   *  2 变压器：×2 章飞到吃到的人的本局分上盖一下，分数当场翻倍滚过去（没分就落在头像上轻弹）
+   *  3 全红：大红心先跳出来、再放烟花（量减半）；落进头像时吃牌区的红桃从左到右依次亮一下
+   *  4 对撞：撞完在中间亮出这一轮的净分，再飞向吃到的人；三张对撞的碎片减三分之一
+   *  5 我自己吃到：坏事（猪、灰色 ×2、净分为负）整桌一抖 + 屏幕边缘泛淡红；好事（羊、全红、金色 ×2）边缘泛淡金 */
+  const GZFX = new URLSearchParams(location.search).get('gzfx') === 'b';
+  const FX_NET_TAIL = { 2: 850, 3: 600 };   // 对撞后面接净分要多出来的时长
+  // 某个座位（头像 / 本局分）中心相对当前特效层正中的位置，换成层自己的坐标（层可能被缩放过）
+  function fxTo(el) {
+    const L = els.fx.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const k = els.fx.offsetWidth ? L.width / els.fx.offsetWidth : 1;
+    return [(r.left + r.width / 2 - L.left - L.width / 2) / k, (r.top + r.height / 2 - L.top - L.height / 2) / k];
+  }
+  const seatAvatar = (w) => els.seats[w].querySelector('.gz-avatar');
+  const seatScore = (w) => { const s = els.seats[w].querySelector('.gz-cap-score'); return s && s.offsetWidth && s.textContent ? s : null; };
+  // 特效的最后一段换成「蓄一下 → 缩小飞进目标」：返回替换 LAND 的几帧，和撞上的时刻（占整段的比例）
+  const FLY_HIT = 0.95;
+  function flyFrames(hold, to, sc) {
+    const [x, y] = to;
+    return [
+      { transform: FT(0, -6, 1.1), opacity: 1, offset: Math.min(0.9, hold + 0.035) },
+      { transform: FT(x, y, sc || 0.2), opacity: 1, offset: FLY_HIT, easing: 'cubic-bezier(.5, 0, .8, .5)' },
+      { transform: FT(x, y, (sc || 0.2) * 0.6), opacity: 0 },
+    ];
+  }
+  // 撞上头像：头像一抖一鼓，分数从头像旁边冒出来往上飘；mood 'bad' | 'good' | ''（只有我自己吃到才加整桌反应）
+  function fxImpact(w, sub, mood) {
+    const av = seatAvatar(w);
+    if (!av) return;
+    const g = fxOf(els.fx);
+    g.shake(av, { amp: mood === 'bad' ? 6 : 4, dur: 380 });
+    av.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }],
+      { duration: 420, easing: 'cubic-bezier(.3, .8, .4, 1.2)', composite: 'add' });
+    snd('gulp', 0);
+    if (sub) {
+      const r = av.getBoundingClientRect();
+      const p = document.createElement('div');
+      p.className = 'gz-fxpop ' + (sub[0] === '−' ? 'neg' : sub === '±0' ? 'zero' : 'pos');
+      p.textContent = sub;
+      p.style.left = Math.max(30, Math.min(window.innerWidth - 30, r.left + r.width / 2)) + 'px';   // 贴边的座位别让数字出屏
+      p.style.top = (r.top - 4) + 'px';
+      els.app.appendChild(p);
+      p.animate([
+        { transform: 'translate(-50%, 0) scale(0.4)', opacity: 0 },
+        { transform: 'translate(-50%, -16px) scale(1.15)', opacity: 1, offset: 0.18 },
+        { transform: 'translate(-50%, -22px) scale(1)', opacity: 1, offset: 0.7 },
+        { transform: 'translate(-50%, -34px) scale(1)', opacity: 0 },
+      ], { duration: 1300, easing: 'cubic-bezier(.25, .8, .35, 1)', fill: 'forwards' });
+      after(() => p.remove(), 1400);
+    }
+    if (w !== 0 || !mood) return;
+    // 我自己吃到：屏幕边缘泛一圈颜色（坏事淡红 + 整桌一抖，好事淡金）
+    const v = document.createElement('div');
+    v.className = 'gz-fxedge is-' + mood;
+    els.app.appendChild(v);
+    v.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 1300, easing: 'ease-out', fill: 'forwards' });
+    after(() => v.remove(), 1400);
+    if (mood === 'bad') g.shake(els.table, { amp: 7, dur: 460, rot: 0.35 });
+  }
+  // 全红落进头像：吃牌区那排红桃从左到右依次跳一下、亮一下
+  function heartRipple(w) {
+    const hs = [...els.seats[w].querySelectorAll('.gz-caps .gz-fan .gz-mini')];
+    hs.forEach((el, i) => el.animate([
+      { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
+      { transform: 'translateY(-7px) scale(1.18)', filter: 'brightness(1.12) drop-shadow(0 0 5px rgba(214, 70, 52, 0.75))', offset: 0.4 },
+      { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
+    ], { duration: 420, delay: i * 55, easing: 'cubic-bezier(.3, .8, .4, 1.1)', composite: 'add' }));
+    hs.forEach((_, i) => { if (i % 3 === 0) snd('tuck', i * 55); });
+  }
   const DOUBLER_TONE = {
     gold: { ink: '#b8924a', ring: '#c9a96e', sparks: ['#c9a96e', '#dcb86c'] },
     ash: { ink: '#7b756b', ring: '#a39c90', sparks: ['#a39c90', '#8c867b'] },
@@ -4055,12 +4125,17 @@
       const specials = [R.SHEEP, R.PIG, R.DOUBLER].filter((c) => cs.includes(c));
       if (specials.length >= 2) {
         // 猪 / 羊 / 变压器有两张以上同一轮被吃：不各放各的，改成对撞（见 playClash）；三张一起是三角对撞，烟花更大
-        list.push({ kind: 'clash', cards: specials, dur: specials.length === 3 ? 3500 : FX_DUR.clash,
-          pigSub: signed(sc.pigScore), sheepSub: signed(sc.sheepScore), dbl });
+        const base = specials.length === 3 ? 3500 : FX_DUR.clash;
+        // ?gzfx=b：撞完亮出这一轮的净分（吃到的人这一轮前后的本局分之差）
+        const before = R.scoreCaptured(r.captured[w].filter((c) => !cs.includes(c)), R.scoreCtx(r)).total;
+        const d = sc.total - before;
+        list.push({ kind: 'clash', cards: specials, base, dur: base + (GZFX ? FX_NET_TAIL[specials.length] : 0),
+          pigSub: signed(sc.pigScore), sheepSub: signed(sc.sheepScore), dbl, net: d ? signed(d) : '±0', netSign: Math.sign(d) });
       } else {
         if (cs.includes(R.PIG)) list.push({ kind: 'pig', card: R.PIG, sub: signed(sc.pigScore) });
         if (cs.includes(R.SHEEP)) list.push({ kind: 'sheep', card: R.SHEEP, sub: signed(sc.sheepScore) });
-        if (cs.includes(R.DOUBLER)) list.push({ kind: 'doubler', card: R.DOUBLER, word: dbl.word, sub: '', tone: dbl.tone });
+        if (cs.includes(R.DOUBLER)) list.push({ kind: 'doubler', card: R.DOUBLER, word: dbl.word, sub: '', tone: dbl.tone, to: sc.total,
+          dur: GZFX ? FX_DUR.doubler + 800 : undefined });   // ?gzfx=b：等分数翻倍滚完再收牌（滚的时候量吃牌区会量歪）
       }
     }
     // 全红和猪 / 羊 / ×2 同一轮：接力——全红整段放完，再放猪 / 羊 / ×2（或对撞），两段不叠（用户从四版里挑定「甲」）
@@ -4261,8 +4336,9 @@
     after(() => { stage.remove(); fxLayers.delete(stage); }, (fx.dur || FX_DUR.clash) + 3200);
   }
   function playClashScene(fx, w) {
-    const dur = fx.dur || FX_DUR.clash;
+    const dur = fx.base || fx.dur || FX_DUR.clash;
     const three = fx.cards.length === 3;
+    const N = (n) => (GZFX && three ? Math.round(n * 0.66) : n);   // ?gzfx=b：三张对撞碎片减三分之一
     const pos = three
       ? { [R.SHEEP]: [-140, -80], [R.PIG]: [140, -80], [R.DOUBLER]: [0, 150] }
       : (() => { const [l, r] = fx.cards; return { [l]: [-170, 0], [r]: [170, 0] }; })();
@@ -4317,7 +4393,7 @@
     const glyphs = fx.cards.map((c) => (c === R.SHEEP ? '♦' : c === R.PIG ? '♠' : '♣'));
     const tint = (g) => (g === '♣' ? DOUBLER_TONE[fx.dbl.tone || 'gold'].ink : SUIT_TINT(g));
     // 撞上：白光 + 参与者的花色四溅
-    burst(0, -18, three ? 56 : 44, glyphs, tint, hit, three ? 220 : 190, { glow: 'gold', spin: true, size: [16, three ? 80 : 72] });
+    burst(0, -18, N(three ? 56 : 44), glyphs, tint, hit, three ? 220 : 190, { glow: 'gold', spin: true, size: [16, three ? 80 : 72] });
     // 一团烟：一圈圈灰白的云团鼓起来、往上飘散（引擎的 smoke，参数是拱猪原来那一组）
     const oc = fxOrigin();
     fxOf(els.fx).smoke(oc.x, oc.y - 18, { n: three ? 15 : 11, spread: three ? 60 : 46, size: [70, three ? 160 : 140], delay: hit,
@@ -4336,7 +4412,7 @@
       bakeGiant(g, suit, three ? 200 : 260);
       els.fx.appendChild(g);
       const delay = hit + 90 + i * (three ? 260 : 380);
-      const life = three ? 1200 - i * 120 : 1500;
+      const life = three ? 1200 - i * 120 : GZFX ? 1100 : 1500;   // ?gzfx=b：两张时大花色收得快一点，好接净分
       snd('gong', delay + life * 0.08, suit);
       if (three) snd('shatter', delay + life * 0.62);
       animate(g, three ? [
@@ -4353,23 +4429,43 @@
         { transform: FT(gx, gy, 1.28, 0), opacity: 0 },
       ], { duration: life, delay, fill: 'both' });   // 缓动逐段给（整体 easing 会把停留段压没）
       // 三张一起：大花色在淡出的那一刻炸碎成一把同花色碎片
-      if (three) burst(gx, gy, 30, [['♠', '♥', '♦', '♣'][suit]], tint, delay + life * 0.62, 200, { glow: 'none', spin: true, size: [18, 84] });
+      if (three) burst(gx, gy, N(30), [['♠', '♥', '♦', '♣'][suit]], tint, delay + life * 0.62, 200, { glow: 'none', spin: true, size: [18, 84] });
       after(() => g.remove(), delay + life + 60);
     });
     // 撞完的烟花：两侧、上方接连再炸几朵；三张一起再多两轮、加金星
     const more = three ? glyphs.concat(['✦']) : glyphs;
     const tint2 = (g) => (g === '✦' ? '#c9a96e' : tint(g));
-    burst(-120, -50, 24, more, tint2, hit + 260, 130, { glow: 'none', spin: true, size: [16, 64] });
-    burst(125, -40, 24, more, tint2, hit + 480, 130, { glow: 'none', spin: true, size: [16, 64] });
-    burst(0, -90, 30, more, tint2, hit + 700, 160, { glow: 'gold', spin: true, size: [16, 72] });
+    burst(-120, -50, N(24), more, tint2, hit + 260, 130, { glow: 'none', spin: true, size: [16, 64] });
+    burst(125, -40, N(24), more, tint2, hit + 480, 130, { glow: 'none', spin: true, size: [16, 64] });
+    burst(0, -90, N(30), more, tint2, hit + 700, 160, { glow: 'gold', spin: true, size: [16, 72] });
     if (three) {
-      burst(-90, 70, 26, more, tint2, hit + 900, 140, { glow: 'none', spin: true, size: [16, 70] });
-      burst(95, 75, 26, more, tint2, hit + 1080, 140, { glow: 'none', spin: true, size: [16, 70] });
-      burst(0, -10, 44, more, tint2, hit + 1280, 210, { glow: 'gold', spin: true, size: [18, 86] });
+      burst(-90, 70, N(26), more, tint2, hit + 900, 140, { glow: 'none', spin: true, size: [16, 70] });
+      if (!GZFX) burst(95, 75, N(26), more, tint2, hit + 1080, 140, { glow: 'none', spin: true, size: [16, 70] });
+      burst(0, -10, N(44), more, tint2, hit + 1280, 210, { glow: 'gold', spin: true, size: [18, 86] });
     }
     after(() => {
       actors.forEach((el) => el.remove());
     }, dur);
+    if (GZFX) clashNet(fx, w, hit + (three ? 1500 : 1300));
+  }
+  // ?gzfx=b：对撞后中间亮出这一轮的净分，停一下，再飞进吃到的人的头像
+  function clashNet(fx, w, at) {
+    const el = document.createElement('div');
+    el.className = 'gz-fxitem kind-net';
+    el.innerHTML = '<div class="gz-fxscore ' + (fx.netSign < 0 ? 'neg' : fx.netSign > 0 ? 'pos' : 'zero') + '">' + fx.net + '</div>';
+    els.fx.appendChild(el);
+    const to = fxTo(seatAvatar(w));
+    const total = 1150;
+    animate(el, [
+      { transform: FT(0, -18, 0.3), opacity: 0 },
+      { transform: FT(0, -18, 1.18), opacity: 1, offset: 0.16 },
+      { transform: FT(0, -18, 1), opacity: 1, offset: 0.26 },
+      { transform: FT(0, -18, 1), opacity: 1, offset: 0.55 },
+      ...flyFrames(0.55, to, 0.35).map((f, i) => (i === 0 ? Object.assign({}, f, { transform: FT(0, -24, 1.1) }) : f)),
+    ], { duration: total, delay: at, fill: 'both' });
+    snd('doubler', at + 60);
+    schedule(() => fxImpact(w, '', fx.netSign < 0 ? 'bad' : fx.netSign > 0 ? 'good' : ''), at + total * FLY_HIT);
+    after(() => el.remove(), at + total + 60);
   }
 
   function playFx(fx, w) {
@@ -4390,7 +4486,7 @@
     bakeIn(item);
     // 声音跟着动作：猪抖身子时哼两声再刨地、羊一出场就咩、变压器落定时叮、全红大红心跳时怦怦、金冠落下时奏一串
     ({ pig: () => snd('pig', 250), sheep: () => snd('sheep', 120), doubler: () => snd('doubler', 180),
-      allhearts: () => snd('heartbeat', dur * 0.33), slam: () => snd('slam', dur * 0.13) })[fx.kind]();
+      allhearts: () => snd('heartbeat', GZFX ? dur * 0.06 : dur * 0.33), slam: () => snd('slam', dur * 0.13) })[fx.kind]();
 
     // 最后一段：缩成牌那么大、飞进吃牌区；落地瞬间淡掉，换成真牌翻出来
     // 收尾：特效就地缩小淡出、略朝吃到的人那边飘一点（牌随后再整轮收过去）
@@ -4419,6 +4515,17 @@
       ];
       // 变压器是 ♣10：四散的是草花，颜色跟着圆环
       bloom(['♣'], tone.sparks, 120, 160, [16, 66], 0);
+    } else if (fx.kind === 'allhearts' && GZFX) {
+      // ?gzfx=b：大红心先跳出来「怦、怦」，再放红心烟花（量减半）
+      burst(-150, -60, 14, ['♥'], HEART_REDS, 420, 125, { glow: 'red', spin: true, size: [20, 74] });
+      burst(150, -50, 14, ['♥'], HEART_REDS, 620, 125, { glow: 'red', spin: true, size: [20, 74] });
+      burst(0, -10, 24, ['♥'], HEART_REDS, 860, 180, { glow: 'red', spin: true, size: [20, 78] });
+      frames = [
+        { transform: FT(0, 0, 0), opacity: 0 },
+        { transform: FT(0, 0, 1.2), opacity: 1, offset: 0.08 }, { transform: FT(0, 0, 0.94), offset: 0.14 },
+        { transform: FT(0, 0, 1.12), offset: 0.2 }, { transform: FT(0, 0, 1), offset: 0.27 },
+        { transform: FT(0, 0, 1), opacity: 1, offset: 0.74 }, ...LAND
+      ];
     } else if (fx.kind === 'allhearts') {
       // 只用红心：五朵红心烟花接连炸开，中间一颗大红心「怦、怦」跳两下
       burst(-150, -60, 26, ['♥'], HEART_REDS, 0, 135, { glow: 'red', spin: true, size: [20, 78] });
@@ -4442,14 +4549,51 @@
         { transform: FT(0, 0, 1), offset: 0.26 }, { transform: FT(0, 0, 1), opacity: 1, offset: 0.82 }, ...LAND
       ];
     }
+    const holdEnd = frames[frames.length - 2].offset || 0.66;
+    if (GZFX) {
+      // ?gzfx=b：不在桌心淡掉，缩小飞进吃到的人（×2 飞到他的本局分上），撞上时头像一抖、分数冒出来
+      const score = fx.kind === 'doubler' ? seatScore(w) : null;
+      const target = score || seatAvatar(w);
+      frames = frames.slice(0, -1).concat(flyFrames(holdEnd, fxTo(target), score ? 0.16 : 0.2));
+      const mood = fx.kind === 'pig' ? 'bad' : fx.kind === 'doubler' ? (fx.tone === 'ash' ? 'bad' : fx.tone === 'gold' ? 'good' : '') : 'good';
+      schedule(() => {
+        if (fx.kind === 'doubler') { dblStamp(w, score, fx); fxImpact(w, '', mood); return; }
+        fxImpact(w, fx.sub, mood);
+        if (fx.kind === 'allhearts') heartRipple(w);
+      }, dur * FLY_HIT);
+    }
     animate(item, frames, { duration: dur, fill: 'forwards' });
     // 分数大字在起飞前先淡掉，只让插画飞过去
     const label = item.querySelector('.gz-fxscore');
     if (label) {
-      const holdEnd = frames[frames.length - 2].offset || 0.66;
       animate(label, [{ opacity: 1 }, { opacity: 1, offset: holdEnd }, { opacity: 0, offset: Math.min(0.95, holdEnd + 0.08) }, { opacity: 0 }], { duration: dur, fill: 'forwards' }, 'ease-out');
     }
     after(() => item.remove(), dur);
+  }
+
+  // ?gzfx=b：×2 章盖到本局分上——分数当场翻倍滚过去，旁边留一个小 ×2 印子再淡掉；还没分就落在头像上
+  function dblStamp(w, score, fx) {
+    if (!score) return;
+    snd('doubler', 0);
+    score.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.3, .8, .4, 1.2)', composite: 'add' });
+    if (fx.to != null && +score.dataset.v !== fx.to) {
+      snd(fx.to > +score.dataset.v ? 'up' : 'down', 120);
+      rollNumber(score, fx.to, 700);
+    }
+    const r = score.getBoundingClientRect();
+    const tone = DOUBLER_TONE[fx.tone || 'gold'];
+    const st = document.createElement('div');
+    st.className = 'gz-fxstamp';
+    st.style.cssText = 'left:' + (r.right + 4) + 'px;top:' + (r.top + r.height / 2) + 'px;color:' + tone.ink + ';border-color:' + tone.ring;
+    st.textContent = fx.word;
+    els.app.appendChild(st);
+    st.animate([
+      { transform: 'translate(0, -50%) scale(2.2) rotate(-14deg)', opacity: 0 },
+      { transform: 'translate(0, -50%) scale(0.92) rotate(-8deg)', opacity: 1, offset: 0.12 },
+      { transform: 'translate(0, -50%) scale(1) rotate(-8deg)', opacity: 1, offset: 0.7 },
+      { transform: 'translate(0, -50%) scale(1) rotate(-8deg)', opacity: 0 },
+    ], { duration: 1100, easing: 'cubic-bezier(.25, .8, .35, 1)', fill: 'forwards' });
+    after(() => st.remove(), 1200);
   }
 
   /* 全红 + 猪 / 羊 / ×2 同一轮：全红放到快收尾时接上猪 / 羊 / ×2（或对撞） */
@@ -6978,7 +7122,11 @@
    * 在真牌桌上反复放「一轮结束」那一下（走的就是正式出牌时的同一套收牌 / 特效代码），不动存档。 */
   const H12 = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
   const DEMOS = {
-    sweep: ['没分的一轮', [1, 4, 7, 11]],            // ♠3 ♠6 ♠9 ♠K：全钻进赢家头像
+    sweep: ['没分的一轮', [1, 4, 7, 11]],
+    pig: ['吃猪', [1, 10, 4, 7]],                    // ♠3 ♠Q ♠6 ♠9
+    sheep: ['吃羊', [27, 35, 29, 31]],               // ♦3 ♦J ♦5 ♦7
+    dbl: ['变压器（已有红桃）', [42, 47, 44, 50], [13, 15, 20]],   // ♣5 ♣10 ♣7 ♣K；赢家已吃 ♥2 ♥4 ♥9
+    ah: ['收全红', [42, 50, 25, 44], H12],             // ♣5 ♣K ♥A ♣7            // ♠3 ♠6 ♠9 ♠K：全钻进赢家头像
     eat: ['有分的一轮', [42, 46, 18, 50]],           // ♣5 ♣9 ♥7(垫) ♣K：红桃插进吃牌区，其余进头像
     insert: ['插进红桃扇', [42, 46, 18, 50], [13, 15, 20, 22]],   // 赢家已有 ♥2 ♥4 ♥9 ♥J，♥7 要插到中间
     clash: ['猪羊对撞', [27, 35, 10, 38]],           // ♦3 ♦J ♠Q(垫) ♦A
@@ -7101,9 +7249,9 @@
     bar.innerHTML = '<b>动画预览</b><select data-demo aria-label="局面">' +
       Object.keys(DEMOS).map((k) => '<option value="' + k + '"' + (k === demo ? ' selected' : '') + '>' + DEMOS[k][0] + '</option>').join('') + '</select>' +
       '<a href="' + location.pathname + '">回到牌桌</a>';
-    bar.addEventListener('change', () => { location.search = '?fxdemo=' + bar.querySelector('[data-demo]').value; });
+    bar.addEventListener('change', () => { const u = new URLSearchParams(location.search); u.set('fxdemo', bar.querySelector('[data-demo]').value); location.search = '?' + u; });   // 其它开关（?gzfx=b 等）留着
     els.table.appendChild(bar);
-    let k = 0;
+    let k = +(new URLSearchParams(location.search).get('lead') || 0) || 0;   // &lead=1..3：第一轮换人先出（看不同座位吃到）
     const loop = () => {
       const r = match.round;
       const cards = DEMOS[demo][1].slice(-4);
