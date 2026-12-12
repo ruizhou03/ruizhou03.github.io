@@ -155,7 +155,8 @@
    *   a 我坐正下方：我的头像挪到正中、头像在上名字在下（和上面三家一个样子），空着的手牌区收掉，整页上下对称
    *   b 牌背等发牌：a 的基础上，手牌区摆一把扣着的牌背（13 张小扇形），像牌已经放好、等开局
    *   c 四人一排：上面一排和我那一栏都不放，房号牌下面一排四个座位（我在最左，往后是下家 / 对家 / 上家），全挤在中间一块 */
-  const GZWAIT = (() => { const v = new URLSearchParams(location.search).get('gzwait'); return /^[abc]$/.test(v || '') ? v : ''; })();
+  // 2026-12-12 用户说上线 a（连同开局动画）：默认 a；?gzwait=0 回旧版，?gzwait=b|c 看另两版
+  const GZWAIT = (() => { const v = new URLSearchParams(location.search).get('gzwait'); return v === '0' ? '' : /^[bc]$/.test(v || '') ? v : 'a'; })();
   if (GZWAIT) document.documentElement.classList.add('gzw-' + GZWAIT);
   /* ?gzvote=b（2026-12-10 用户，预览；要服务器 propose / vote 动作）：两局之间房主可以提「分数清零重来」「改终点 / 限时」，坐着的真人都点同意才生效。
    *   只改规则时，按现在累计分一改就会结束这一盘的终点选项置灰（比如有人已经 −1000，不能改成「有人到 −1000」）；勾了清零就不受限 */
