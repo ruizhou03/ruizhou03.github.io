@@ -184,7 +184,7 @@
       return false;
     }
     function doNew(btn) {
-      if (E() && E().locked(S.tier)) { E().low(S.tier, () => pickRoom('easy')); return; }
+      if (E() && E().locked(S.tier)) { E().low(S.tier, (k) => pickRoom(k || 'easy'), () => doNew(btn)); return; }   // ?gzrelief=b：救济粮领够了「开始」= 再点一次开始
       if (E() && S.botTiers) { delete S.botTiers; pend = null; }   // 积分场：三家都是这一场的档位
       if (!armNew(btn)) return;
       A.fresh(botsForStart());

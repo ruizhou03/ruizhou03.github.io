@@ -2235,8 +2235,9 @@
     if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
       const e = match.econ;
       match.over = match.roundNo >= (e.n || 6) || (e.early && match.totals.some((x) => Math.abs(x) >= 1000));
-      const p = mePv.econ.half(mePv.econ.roundPay(e.tier, scores));   // 余额不到 1 万：输的减半
+      const p = mePv.econ.floor(mePv.econ.half(mePv.econ.roundPay(e.tier, scores)));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0
       match.econ.bal0 = mePv.coins();
+      if (mePv.econ.relief && p < 0 && match.econ.bal0 + p <= 0 && !match.over) match.econ.broke = match.roundNo;   // 这一局输光了：结算页上弹救济粮卡
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
       mePv.pay(p, mePv.econ.ROOM_NAME[match.econ.tier] + '场第 ' + match.roundNo + ' 局');
@@ -2405,6 +2406,11 @@
         });
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
         econRoundAnim(d, last);
+        // ?gzrelief=b：这一局输光了 → 金币飞完弹救济粮卡（主键「下一局」；「先不打了」留在这一页）
+        if (match.econ && match.econ.broke === last.roundNo && mePv && mePv.econ && mePv.econ.relief) {
+          match.econ.broke = 0; save();
+          after(() => { if (d.isConnected) mePv.econ.broke({ mode: 'mid', go: () => { closeDialog(); startRound(); } }); }, 1700);
+        }
         if (lastStep) d.querySelector('[data-act="to-final"]').addEventListener('click', () => { match.finStep = last.roundNo; showFinal(); });
         else bindSettle(d);
         if (canClose) { d.classList.add('gzr2-closable'); d.querySelector('.gzr2-x').addEventListener('click', () => { closeDialog(); syncNextBar(); }); }
@@ -2428,6 +2434,13 @@
     if (match.online) { bindOnlineSettle(d); return; }
     d.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', (e) => {
       if (match.demo && finDemoReplay) { finDemoReplay(); return; }   // 盘终演示：按钮只是重播
+      // ?gzrelief=b：「再来一盘」松露不够这一场——以前悄悄换到够得着的场，现在弹救济粮卡（领够了「开始」/ 去够得着的场 / 取消留在领奖台）
+      const ec = mePv && mePv.econ;
+      if (e.currentTarget.dataset.act === 'again' && ec && ec.relief && match.econ && ec.locked(settings.tier)) {
+        const again = () => { closeDialog(); token++; setAutopilot(false); newMatch(); startRound(); };
+        ec.broke({ mode: 'start', tier: settings.tier, go: again, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); again(); } });
+        return;
+      }
       closeDialog();
       if (e.currentTarget.dataset.act === 'tut-adv') { finishBasicTutorial(); startTutorial(false, 'adv'); return; }
       if (e.currentTarget.dataset.act === 'tut-done') { endTutorial(); return; }
@@ -2550,6 +2563,8 @@
       out[s] = ec ? ec.prize(match.econ.tier, match.roundNo, losers.includes(s) ? 4 : rank(s)) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1];
     });
     if (ec && !match.demo) out[0] = ec.half(out[0]);   // 余额不到 1 万：输的减半（只算我自己）
+    // ?gzrelief=b：最多输到 0——入账前按余额封底，入账后（回来再看领奖台）照记下的数摆，不能再按已经是 0 的余额算一遍
+    if (ec && !match.demo && ec.relief) out[0] = match.endPaid && match.endPaid.my != null ? match.endPaid.my : ec.floor(out[0]);
     return out;
   }
   // 我那格从 0 数上去，几枚金币飞进右上角的余额；放完冒出「看视频翻倍 / 少扣一半」（广告位，示意：点了直接按看完算）
@@ -2557,7 +2572,8 @@
     if (!pays || me < 0) return;
     const my = pays[me], tagEl = d.querySelector('[data-mypay]'), bal = d.querySelector('.gzp-bal');
     const ad = d.querySelector('[data-endad]');
-    const fin = match.endPaid || (match.endPaid = { done: false, ad: false, bal: mePv.coins() });   // bal = 余额框里该显示的数（演示不入账，也照样数）
+    const fin = match.endPaid || (match.endPaid = { done: false, ad: false, bal: mePv.coins() });
+    if (fin.my == null) fin.my = my;   // bal = 余额框里该显示的数（演示不入账，也照样数）
     const book = (n, why) => { if (match.demo || match.online) return; mePv.pay(n, why); };
     // 余额框最后一律写真实余额（演示不入账才用 fin.bal）：2026-12-10 用户——领奖台数字没跟着加、回主页又对不上
     const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmtN(match.demo || match.online ? fin.bal : mePv.coins()); }); };
@@ -3487,14 +3503,14 @@
         const sc = R.roundScores(r);
         sc.forEach((x, i) => { tot[i] += x; });
         played = match.roundNo;
-        const p = Math.min(0, ec.half(ec.roundPay(e.tier, sc)));
+        const p = Math.min(0, ec.floor(ec.half(ec.roundPay(e.tier, sc))));
         if (p) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场第 ' + match.roundNo + ' 局 · 机器人代打');
       }
     }
     if (played > 0) {
       const losers = R.matchLosers(tot);
       const rank = losers.includes(0) ? 4 : 1 + tot.filter((x) => x > tot[0]).length;
-      const p = Math.min(0, ec.half(ec.prize(e.tier, played, rank)));
+      const p = Math.min(0, ec.floor(ec.half(ec.prize(e.tier, played, rank))));
       if (p) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场中途离开 · 名次');
     }
     match.over = true;
