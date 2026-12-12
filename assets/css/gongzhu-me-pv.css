@@ -726,6 +726,11 @@
 @keyframes gzart-sigh { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 .gzart-tear { animation: gzart-tear 2.2s ease-in infinite; }
 @keyframes gzart-tear { 0% { opacity: 0; transform: translateY(-4px); } 20% { opacity: 1; } 75% { opacity: 1; transform: translateY(26px); } 100% { opacity: 0; transform: translateY(32px); } }
-.gzart-pile { animation: gzart-pop .45s cubic-bezier(.3,1.6,.5,1) both; transform-box: view-box; transform-origin: 100px 120px; }
-@keyframes gzart-pop { from { transform: translateY(18px) scale(.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .gzart-hug, .gzart-sigh, .gzart-tear, .gzart-pile { animation: none; } }
+/* 领到救济粮：金币一枚枚从上面落进碗里（落到底弹一下），落完猪的愁脸换成笑脸、星星出来 */
+.gzart-drop { animation: gzart-drop .5s cubic-bezier(.5,0,.8,.6) both; animation-delay: calc(.1s + var(--i) * .12s); }
+@keyframes gzart-drop { 0% { transform: translateY(-140px); opacity: 0; } 15% { opacity: 1; } 82% { transform: translateY(3px); } 100% { transform: translateY(0); } }
+.gzart-was { animation: gzart-out .2s ease .75s forwards; }
+.gzart-now { opacity: 0; animation: gzart-in .25s ease .75s forwards; }
+@keyframes gzart-out { to { opacity: 0; } }
+@keyframes gzart-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gzart-hug, .gzart-sigh, .gzart-tear, .gzart-drop { animation: none; } .gzart-was { opacity: 0; animation: none; } .gzart-now { opacity: 1; animation: none; } }

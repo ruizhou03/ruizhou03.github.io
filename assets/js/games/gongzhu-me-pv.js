@@ -1126,17 +1126,20 @@
         artStar(22, 40, 9, 0) + artStar(176, 30, 7, 1) + artStar(184, 92, 5, 2) + artStar(14, 104, 5, 3) + '</svg>';
     }
     // 救济粮：没领 = 发愁扒着空碗、掉眼泪；领到 = 碗里一堆金币、猪笑
-    function reliefArt(full) {
-      // 金币堆在碗里（2026-12-12 用户：别冒在猪嘴下面）：先画碗口、再画金币、碗身盖住金币下半截，只露一小堆
-      const coins = full ? '<g class="gzart-pile">' + coinAt(60, 106, 26) + coinAt(114, 106, 26) + coinAt(87, 102, 27) + coinAt(72, 111, 24) + coinAt(103, 111, 24) + '</g>' : '';
+    /* 救济粮：没领 = 发愁、两只前蹄扒着碗的内沿（后沿，蹄尖垂进碗里，2026-12-12 用户），掉眼泪；领到 = 碗里一小堆金币、猪笑。
+     * drop = 刚领到那一下：金币从上面一枚枚落进碗里（图层：猪 → 碗口 → 前蹄 → 金币 → 碗身前半，金币落进去就被碗身挡住下半截），落完猪才笑起来 */
+    const PILE = [[60, 106, 26], [114, 106, 26], [87, 102, 27], [72, 111, 24], [103, 111, 24]];
+    function reliefArt(full, drop) {
+      const coins = full ? PILE.map(([x, y, w], i) => '<g' + (drop ? ' class="gzart-drop" style="--i:' + i + '"' : '') + '>' + coinAt(x, y, w) + '</g>').join('') : '';
+      const sad = '<g class="gzart-sigh' + (drop ? ' gzart-was' : '') + '">' + artHead('sad') + '</g><path class="gzart-tear' + (drop ? ' gzart-was' : '') + '" d="M74 64q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>';
+      const happy = '<g class="gzad-head' + (drop ? ' gzart-now' : '') + '">' + artHead('happy') + '</g>';
       return '<svg class="gzart-svg" viewBox="0 0 200 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="66" ry="6" fill="#1d1b18" opacity=".1"/>' +
-        '<g class="' + (full ? 'gzad-head' : 'gzart-sigh') + '">' + artHead(full ? 'happy' : 'sad') + '</g>' +
-        (full ? '' : '<path class="gzart-tear" d="M74 64q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>') +
+        (drop ? sad + happy : full ? happy : sad) +
         '<ellipse cx="100" cy="120" rx="62" ry="10" fill="#ebe5d8" stroke="#1d1b18" stroke-width="3"/>' +
+        artHoof(70, 113) + artHoof(130, 113) +
         coins +
         '<path d="M38 120Q42 172 100 172Q158 172 162 120Q158 130 100 130Q42 130 38 120Z" fill="#fffdf8" stroke="#1d1b18" stroke-width="3" stroke-linejoin="round"/>' +
-        artHoof(70, 127) + artHoof(130, 127) +   // 两只前蹄扒在碗的前沿上（2026-12-12 用户：原来看不出抓的是内圈还是外圈）
-        (full ? artStar(24, 48, 8, 0) + artStar(178, 38, 7, 1) + artStar(186, 96, 5, 2) : '') + '</svg>';
+        (full ? '<g' + (drop ? ' class="gzart-now"' : '') + '>' + artStar(24, 48, 8, 0) + artStar(178, 38, 7, 1) + artStar(186, 96, 5, 2) + '</g>' : '') + '</svg>';
     }
     function signPop(add) {
       if (!panel) return;
@@ -1360,7 +1363,8 @@
     function reliefInfo(s) {
       const rl = s.rl || {}, used = rl.d === today() ? rl.n | 0 : 0, first = !rl.f;
       // ?gzad=b：一天 3 次 = 第一次免费 + 两次看视频（这辈子第一次那份是 5,000，也算当天的免费那次）
-      if (AD) return { first, amt: first ? RL_FIRST : RL_EACH, left: Math.max(0, 3 - used), ad: used >= 1, need: s.coins < RL_UNDER };
+      // 2026-12-12 用户：救济粮一律 3,000（不再第一次 5,000）
+      if (AD) return { first, amt: RL_EACH, left: Math.max(0, 3 - used), ad: used >= 1, need: s.coins < RL_UNDER };
       return { first, amt: first ? RL_FIRST : RL_EACH, left: first ? 1 : Math.max(0, RL_DAY - used), need: s.coins < RL_UNDER };
     }
     function claimRelief() {
@@ -1429,12 +1433,13 @@
           const from = read().coins, amt = claimRelief();
           if (!amt) { draw(); return; }
           got = true;
+          const art = ART && m.querySelector('.gzart'); if (art) art.innerHTML = reliefArt(true, true);   // 金币落进碗里（之后 draw 画静止的满碗）
           const host = b.parentNode;
           b.replaceWith(Object.assign(document.createElement('em'), { textContent: '已领取' }));
           const pill = m.querySelector('.gzrl-pill');
           flyCoins(host, pill, from, from + amt);
           document.querySelectorAll('.gzme-fly').forEach((f) => { f.style.zIndex = 130; });   // 金币平时在 92 层，这张卡在 120：要飞在卡上面
-          setTimeout(() => { if (m.isConnected) draw(); }, 1150);
+          setTimeout(() => { if (m.isConnected) draw(); }, 1400);
         }
       });
     }
