@@ -1,0 +1,130 @@
+/* 拱猪 · 商店 / 记牌器 / 加倍卡 / 会员 —— 预览样式（2026-12-12，?gzshop=b，见 gongzhu-shop-pv.js） */
+
+/* ── 我那栏：×2 小印 + 记牌器小图标 ── */
+#gzSeat0 .gz-who { position: relative; }
+.gzsh-x2 { display: inline-block; width: 26px; height: 26px; margin-left: 6px; align-self: center; flex: none; }
+.gzsh-x2 svg { width: 100%; height: 100%; display: block; }
+.gzsh-ctrb { position: absolute; z-index: 6; left: 6px; bottom: 8px; width: 36px; height: 36px; border-radius: 50%; border: 1.3px solid rgba(29, 27, 24, 0.35); background: #fffdf8; padding: 0; display: grid; place-items: center; color: rgba(29, 27, 24, 0.45); cursor: pointer; }
+.gzsh-ctrb svg { width: 22px; height: 22px; opacity: 0.55; }
+.gzsh-ctrb.is-on { border-color: #b4392c; color: #1d1b18; box-shadow: 0 0 0 2px rgba(180, 57, 44, 0.12); }
+.gzsh-ctrb.is-on svg { opacity: 1; }
+
+/* 点了图标弹的小气泡：这一局 · 价 · 使用 */
+.gzsh-pop { position: fixed; z-index: 200; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 14px; box-shadow: 0 3px 0 #1d1b18; font-family: 'GZ Serif', 'Songti SC', serif; color: #1d1b18; white-space: nowrap; }
+.gzsh-pop::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: #fffdf8; border-right: 1.5px solid #1d1b18; border-bottom: 1.5px solid #1d1b18; transform: rotate(45deg); }
+.gzsh-pop-ic svg { width: 22px; height: 22px; display: block; color: #1d1b18; }
+.gzsh-pop-t { font-size: 15px; font-weight: 700; }
+.gzsh-go { height: 32px; padding: 0 14px; border-radius: 16px; border: 1.5px solid #1d1b18; background: #b4392c; color: #fffdf8; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzsh-price { display: inline-flex; align-items: center; gap: 3px; }
+.gzsh-price svg { width: 16px; height: 16px; }
+.gzsh-price b { font: 700 15px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzsh-free { display: inline-flex; align-items: center; gap: 3px; color: #8a6a2a; font-weight: 700; font-size: 13px; }
+.gzsh-free svg { width: 15px; height: 15px; }
+
+/* 桌心顶上的细条 / 牌墙 */
+.gzsh-strip { position: absolute; z-index: 6; left: 50%; top: 6px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 5px 10px; border-radius: 16px; border: 1.2px solid rgba(29, 27, 24, 0.5); background: rgba(255, 253, 248, 0.94); font-family: 'GZ Serif', 'Songti SC', serif; color: #1d1b18; cursor: pointer; }
+.gzsh-strip.is-open { border-radius: 14px; padding: 6px 10px 8px; box-shadow: 0 3px 10px rgba(29, 27, 24, 0.12); }
+.gzsh-ctrline { display: flex; align-items: center; gap: 9px; white-space: nowrap; justify-content: center; }
+.gzsh-sc { display: inline-flex; align-items: baseline; gap: 2px; }
+.gzsh-sc i { font-style: normal; font-size: 14px; }
+.gzsh-sc b { font: 700 15px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; min-width: 1.1em; text-align: left; }
+.gzsh-sc.red i { color: #b4392c; }
+.gzsh-sc.is-zero { opacity: 0.35; }
+.gzsh-sep { width: 1px; height: 16px; background: rgba(29, 27, 24, 0.2); }
+.gzsh-chip { display: inline-flex; align-items: center; gap: 1px; height: 20px; padding: 0 4px; border-radius: 4px; border: 1px solid #1d1b18; background: #fffdf8; font-size: 11px; line-height: 1; }
+.gzsh-chip b { font: 700 12px/1 'GZ Num', Georgia, serif; }
+.gzsh-chip.red { color: #b4392c; border-color: #b4392c; }
+.gzsh-chip.is-gone { opacity: 0.3; border-style: dashed; }
+.gzsh-wall { display: grid; gap: 3px; }
+.gzsh-wr { display: flex; align-items: center; gap: 2px; }
+.gzsh-wr > i { width: 16px; font-style: normal; font-size: 14px; text-align: center; }
+.gzsh-wr > i.red { color: #b4392c; }
+.gzsh-wr span { width: 20px; height: 22px; display: grid; place-items: center; border-radius: 3px; font: 700 11px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; background: #fffdf8; border: 1px solid rgba(29, 27, 24, 0.55); }
+.gzsh-wr span.red { color: #b4392c; }
+.gzsh-wr span.is-key.is-out { box-shadow: inset 0 0 0 1px currentColor; }
+.gzsh-wr span.is-mine { background: #f1e3bf; border-color: #c9a96e; }
+.gzsh-wr span.is-gone { border-color: transparent; background: transparent; color: rgba(29, 27, 24, 0.18); }
+.gzsh-wr span.is-gone.red { color: rgba(180, 57, 44, 0.22); }
+
+/* ── 开局单：加倍卡一行 ── */
+.gzsh-k svg { width: 22px; height: 22px; }
+.gzsh-x2t { gap: 7px; }
+.gzsh-x2t .gzsh-price b { font-size: 14px; }
+.gzsh-x2t .gzsh-price svg { width: 15px; height: 15px; }
+.gzsh-add { display: inline-flex; align-items: center; margin-left: 10px; }
+.gzsh-add .gzc-tk { margin-right: 3px; }
+
+/* ── 会员：名字金色 ── */
+.gzsh-vip #gzSeat0 .gz-name { color: #a57a1f; }
+
+/* ── 商店页（套「我的」那一页的外壳 .gzmp） ── */
+.gzsh-shop { z-index: 90; }
+.gzsh-bal { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 13px 0 8px; border-radius: 18px; border: 1.5px solid #1d1b18; background: #fffdf8; }
+.gzsh-bal svg { width: 20px; height: 20px; }
+.gzsh-bal b { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzsh-mpb { margin-left: auto; margin-right: 8px; }
+.gzsh-mpb svg { width: 18px; height: 18px; }
+.gzsh-mpb + .gzmp-redeem { margin-left: 0; }
+
+.gzsh-vipc { position: relative; border-color: #8a6a2a; box-shadow: 0 3px 0 #8a6a2a; background: linear-gradient(160deg, #fffaf0 0%, #fbf0d6 100%); }
+.gzsh-vh { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.gzsh-vh b { font-size: 18px; letter-spacing: 0.08em; }
+.gzsh-vh small { margin-left: auto; font-size: 13px; color: #8a6a2a; }
+.gzsh-crown svg { width: 24px; height: 24px; display: block; }
+.gzsh-perks { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gzsh-perks li { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 8px; border-radius: 12px; background: rgba(255, 253, 248, 0.8); border: 1px solid rgba(138, 106, 42, 0.3); }
+.gzsh-pic { grid-row: span 2; width: 30px; height: 30px; display: grid; place-items: center; }
+.gzsh-pic svg { width: 26px; height: 26px; }
+.gzsh-perks b { font-size: 14px; }
+.gzsh-perks small { font-size: 12px; color: #6a6358; }
+
+.gzsh-act { display: flex; width: 100%; height: 46px; margin-top: 12px; align-items: center; justify-content: center; gap: 10px; border-radius: 23px; border: 1.5px solid #1d1b18; background: #1d1b18; color: #fbf6ec; font: inherit; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; box-shadow: 0 3px 0 rgba(29, 27, 24, 0.35); cursor: pointer; }
+.gzsh-act .gzsh-price { letter-spacing: 0; }
+.gzsh-act.is-buy { background: #b4392c; box-shadow: 0 3px 0 #1d1b18; }
+.gzsh-act.is-gold { background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 3px 0 #8a6a2a; }
+.gzsh-act.is-dim { background: #ebe5d8; color: #8a8276; border-color: #cfc6b6; box-shadow: none; cursor: default; }
+.gzsh-vipc .gzsh-act { margin-top: 0; }
+
+.gzsh-stage { position: relative; height: 150px; border-radius: 12px; border: 1px solid rgba(29, 27, 24, 0.18); overflow: hidden; margin-bottom: 12px; }
+.gzsh-fan { position: absolute; left: 50%; top: 18px; width: 0; height: 0; }
+.gzsh-bk { display: block; background-size: 100% 100%; background-repeat: no-repeat; border-radius: 5px; box-shadow: 0 2px 6px rgba(20, 18, 15, 0.22); }
+.gzsh-fan .gzsh-bk { position: absolute; width: 58px; height: 81px; top: 0; left: -29px; transform-origin: 50% 140%; }
+.gzsh-fan .f1 { transform: translateX(-34px) rotate(-14deg); }
+.gzsh-fan .f2 { transform: translateY(-6px); }
+.gzsh-fan .f3 { transform: translateX(34px) rotate(14deg); }
+.gzsh-me { position: absolute; left: 14px; bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.gzsh-av, .gzsh-fav { position: relative; width: 44px; height: 44px; display: block; }
+.gzsh-face { position: absolute; inset: 4px; border-radius: 50%; overflow: hidden; }
+.gzsh-face svg { width: 100%; height: 100%; display: block; }
+.gzsh-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gzsh-nm { font-size: 15px; font-weight: 700; }
+.gzsh-nm.is-vip { color: #a57a1f; }
+
+.gzsh-tabrow { display: flex; justify-content: center; margin-bottom: 12px; }
+.gzsh-tabs button { padding: 7px 18px; font-size: 14px; }
+.gzsh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gzsh-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 12px; border: 1.2px solid rgba(29, 27, 24, 0.2); background: #fffdf8; font: inherit; color: #1d1b18; cursor: pointer; }
+.gzsh-tile.is-sel { border: 2px solid #1d1b18; padding: 9px 3px 7px; }
+.gzsh-tile .gzsh-bk.tile { width: 40px; height: 56px; }
+.gzsh-felt { display: block; width: 56px; height: 56px; border-radius: 8px; border: 1px solid rgba(29, 27, 24, 0.2); }
+.gzsh-tile .gzsh-fav { width: 56px; height: 56px; }
+.gzsh-tile .gzsh-fav .gzsh-face { inset: 5px; }
+.gzsh-tn { font-size: 13px; font-weight: 700; }
+.gzsh-tag { font-size: 12px; color: #6a6358; display: inline-flex; align-items: center; gap: 2px; height: 17px; }
+.gzsh-tag.is-use { color: #b4392c; font-weight: 700; }
+.gzsh-tag.is-vip { color: #8a6a2a; }
+.gzsh-tag.is-vip svg { width: 13px; height: 13px; }
+.gzsh-tile .gzsh-price b { font-size: 13px; }
+.gzsh-tile .gzsh-price svg { width: 14px; height: 14px; }
+
+/* 购买确认 */
+.gzsh-cf { position: absolute; inset: 0; z-index: 5; background: rgba(29, 27, 24, 0.35); display: grid; place-items: center; }
+.gzsh-cfb { width: min(300px, 84vw); background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 18px; box-shadow: 0 4px 0 #1d1b18; padding: 20px 16px 16px; text-align: center; }
+.gzsh-cft { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
+.gzsh-cfp { margin: 0 0 16px; }
+.gzsh-cfp .gzsh-price svg { width: 22px; height: 22px; }
+.gzsh-cfp .gzsh-price b { font-size: 22px; }
+.gzsh-cfk { display: flex; gap: 10px; }
+.gzsh-cfk button { flex: 1; height: 42px; border-radius: 21px; border: 1.5px solid #1d1b18; background: #fffdf8; font: inherit; font-size: 15px; font-weight: 700; color: #1d1b18; cursor: pointer; }
+.gzsh-cfk button.is-p { background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; }
+.gzsh-add svg { margin: 0 3px 0 4px; }

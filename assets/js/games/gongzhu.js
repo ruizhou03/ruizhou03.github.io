@@ -5291,6 +5291,20 @@
     document.head.appendChild(js);
   }
 
+  /* 商店 / 记牌器 / 加倍卡 / 会员 —— 预览（2026-12-12，?gzshop=b；不带参数根本不加载）。方案文档见项目记忆 gongzhu-shop。
+   * 只在预览里：买东西不扣真松露（只记在本机预览账 gz.shop.pv），牌局结算不翻倍 */
+  const GZSHOP = new URLSearchParams(location.search).get('gzshop') === 'b';
+  function loadShopPv() {
+    const v = '?v=' + (window.GZ_BUILD || VERSION);
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-shop-pv.css' + v;
+    document.head.appendChild(css);
+    const js = document.createElement('script');
+    js.src = '/assets/js/games/gongzhu-shop-pv.js' + v;
+    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online }); };
+    document.head.appendChild(js);
+  }
+
   function loadRimPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
     if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-rim-pv.css"]')) {
@@ -6859,6 +6873,7 @@
     loadRimPv();
   }
   if (GZROOM) loadRoomPv();
+  if (GZSHOP) loadShopPv();
   $('gzChatBtn').addEventListener('click', () => { if (social && socialOk()) social.openChat($('gzChatBtn')); });
   els.seats[0].addEventListener('click', (e) => {
     if (!e.target.closest('.gz-avatar') || !match || match.tutorial || match.demo || match.lobby || AUTO) return;
