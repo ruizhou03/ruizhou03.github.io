@@ -319,3 +319,6 @@ html.gzw-c .is-lobby .gz-hand, html.gzw-c .is-lobby .gz-band { display: none; }
 .gzw-cell .gz-tag { margin: 0; flex-basis: auto; }
 .gzw-cell.is-me .gz-avatar { border-color: var(--gz-ink); border-width: 2px; }
 html.gzw-c .gzl-rules { margin-top: 0; }
+/* ?gzwait 开局动画：头像滑回座位那 0.6 秒里，出牌 / 明牌键先不露；大厅的替身不接点击 */
+.gzw-flying .gz-band { visibility: hidden; }
+.gzw-ghost .gzw-back { animation: none; }

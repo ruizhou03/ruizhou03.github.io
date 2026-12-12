@@ -5599,7 +5599,12 @@
     online.joinRules = false;
     const gv = st.game;
     if (match && match.online && match.totals) online.prevTotals = match.totals.slice();   // 清零通过时从这里滚到 0
-    if (moved || !online.inGame || !match || !match.online || match.lobby || match.matchNo !== gv.matchNo) { enterGameView(); resync(); if (GZVOTE) { syncVote(); syncRuleChange(); } return; }
+    if (moved || !online.inGame || !match || !match.online || match.lobby || match.matchNo !== gv.matchNo) {
+      const fly = GZWAIT && !moved && !spec && match && match.lobby ? lobbySnap(gv) : null;   // ?gzwait：从等人页进牌局，先记下大厅里头像在哪
+      enterGameView(); resync(); if (GZVOTE) { syncVote(); syncRuleChange(); }
+      if (fly) lobbyFly(fly);
+      return;
+    }
     const last = online.queue.length ? online.queue[online.queue.length - 1].n : online.applied;
     if (gv.seq < online.applied) { resync(); return; }
     const fresh = gv.log.filter((e) => e.n > last);
@@ -5610,6 +5615,55 @@
     if (GZVOTE) { syncVote(); syncRuleChange(); }
     if (online.idle) onlineStep();
     updateSettleWaiting();
+  }
+
+  /* ?gzwait（2026-12-12 用户：准备好开局时要有动画——头像移过去，再接发牌）：
+   *   等人页上记下四家头像的位置和整块大厅（房号牌 / 规则 / 按钮，b 版还有那把牌背）；进了牌桌以后
+   *   大厅那块原地淡出缩小，四家头像从大厅里的位置滑回牌桌上的座位（我那个从正下方中间滑到左下角、同时缩回原大小），
+   *   名字 / 分数随后淡入；头像落定再接正常的发牌动画（落牌堆 → 洗牌 → 发牌）。只在这一盘第一局刚开、还没人出牌时放 */
+  function lobbySnap(gv) {
+    const v = gv.round;
+    if (gv.roundNo !== 1 || !v || v.trick.length || v.trickNo > 1 || (gv.phase !== 'expose' && gv.phase !== 'play') || reduceMotion()) return null;
+    const box = $('gzLobby');
+    if (!box || box.hidden) return null;
+    const pick = (l) => (GZWAIT === 'c' ? box.querySelector('.gzw-row .gzw-cell:nth-child(' + (l + 1) + ') .gz-avatar') : els.seats[l].querySelector('.gz-lobby-seat .gz-avatar'));
+    const av = [0, 1, 2, 3].map((l) => { const a = pick(l); return a ? a.getBoundingClientRect() : null; });
+    const ghosts = [box, els.table.querySelector('.gzw-fan')].filter(Boolean).map((el) => {
+      const r = el.getBoundingClientRect(), g = el.cloneNode(true);
+      g.removeAttribute('id'); g.hidden = false; g.classList.add('gzw-ghost');
+      Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transform: 'none', margin: '0', zIndex: '40', pointerEvents: 'none', display: getComputedStyle(el).display });
+      return g;
+    });
+    return { av, ghosts };
+  }
+  function lobbyFly(f) {
+    const my = online, tk = token;
+    my.idle = false;   // 动画期间来的新事件先排着，动画完按最新快照重画
+    ov.deal = { have: [0, 0, 0, 0], mine: [], skip: false };   // 手牌 / 别家张数先空着，等发牌
+    renderAll();
+    els.app.classList.add('gzw-flying');
+    // 刚才 resync 已经把「第一次碰到明牌？」小提示弹出来了：先收起、记号退回去，发完牌最后那次重画再弹
+    if (exposeTip && !exposeTip.hidden) { hideExposeTip(); try { localStorage.removeItem(EXPOSE_TIP_KEY); } catch (_) { /* ignore */ } }
+    f.ghosts.forEach((g) => {
+      els.app.appendChild(g);
+      g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => g.remove());
+    });
+    const D = 620;
+    els.seats.forEach((el, l) => {
+      const a = el.querySelector('.gz-avatar'), o = f.av[l];
+      if (a && o) {
+        const n = a.getBoundingClientRect();
+        const dx = o.left + o.width / 2 - (n.left + n.width / 2), dy = o.top + o.height / 2 - (n.top + n.height / 2), k = o.width / (n.width || 1);
+        a.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }, { transform: 'none' }], { duration: D, easing: 'cubic-bezier(.5,0,.2,1)' });
+      }
+      el.querySelectorAll('.gz-name-line, .gz-caps, .gz-backs, .gz-shown').forEach((x) => x.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: D + 180, easing: 'ease-out' }));
+    });
+    setTimeout(() => {
+      if (online !== my || token !== tk) { els.app.classList.remove('gzw-flying'); return; }
+      ov.deal = null;
+      // 明牌键等发完牌、最后按快照重画时再露（resync 已经把它们摆上了，发牌这几秒先藏着）
+      dealIntro().then(() => { els.app.classList.remove('gzw-flying'); if (online === my && my.inGame && match && match.online) resync(); });
+    }, D + 60);
   }
 
   function enterGameView() {
@@ -6167,7 +6221,7 @@
 
   function renderLobby() {
     const st = online.st;
-    if (online.inGame) { online.inGame = false; token++; stopClock(); closeDialog(); renderWatchUi(); }
+    if (online.inGame) { online.inGame = false; online.started = false; token++; stopClock(); closeDialog(); renderWatchUi(); }
     match = { online: true, lobby: true, rules: st.config.rules, totals: [0, 0, 0, 0], roundNo: 0, round: null, exposing: [], last: null, over: false, losers: [] };
     busy = true; selected = -1; ov.trick = null;
     els.app.classList.add('is-online', 'is-lobby');
@@ -6270,9 +6324,14 @@
     const html = on ? (humans.length < 2 ? '<i>等朋友进来…</i>' : RDY_IC + '<span>已准备</span>') : '<span>准备</span>';
     if (rb.innerHTML !== html) rb.innerHTML = html;
     // 房主：真人到齐（≥2）且都准备了 → 补机器人、开局（排进机器人那条队，前面的加完才发 start）
-    if (host && !spec && humans.length >= 2 && humans.every((p) => p.ready) && !(online.ops || []).some((o) => o.action === 'start')) {
-      for (let s = 0; s < 4; s++) if (!st.players.some((p) => p.seat === s)) lobbyOp('add_ai', { seat: s, level: settings.tier || 'normal' });
-      lobbyOp('start');
+    // 2026-12-12 修：lobbyOp 会立刻重画大厅、又回到这里——没挡住时里面那次已经补了后面的空位，外面这圈接着又补一遍，
+    // 多出来的 add_ai 在开局后被拒（弹「游戏已经开始了」、整桌重画）。补位期间不再进来；开局成功后也不再补
+    if (host && !spec && !online.started && !online.filling && humans.length >= 2 && humans.every((p) => p.ready) && !(online.ops || []).some((o) => o.action === 'start')) {
+      online.filling = true;
+      try {
+        for (let s = 0; s < 4; s++) if (!st.players.some((p) => p.seat === s)) lobbyOp('add_ai', { seat: s, level: settings.tier || 'normal' });
+        lobbyOp('start');
+      } finally { online.filling = false; }
     }
   }
   function lobbyChips(box, st, host) {
@@ -6351,6 +6410,7 @@
       const res = await onlineAct(op.action, op.body);
       if (online !== my) break;
       my.ops.shift();
+      if (res && op.action === 'start') my.started = true;   // 开局已成：之后再晚到的大厅快照别又去补机器人（2026-12-12 发现：会多发一条 add_ai、弹「游戏已经开始了」）
       if (!res && op.action === 'start') stopCountdown();   // 开局被拒（提示已经弹了）：留在大厅
       if (!res) my.ops = my.ops.filter((o) => o.action !== 'start' && (op.body.seat == null || o.body.seat !== op.body.seat));
       redrawLobby();
