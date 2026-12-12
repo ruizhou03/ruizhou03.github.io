@@ -647,3 +647,25 @@
 .gzmp-tkpane { display: grid; }
 .gzmp-tkpane[hidden] { display: none; }
 .gzmp.tk-a .gzmp-tkpane .gzmp-tk:first-child { border-top: 0; }
+
+/* ?gzrelief=b（2026-12-12 预览）：松露不够 / 输光的救济粮卡（gongzhu-me-pv.js broke），照百变小咪「小鱼干不够了」 */
+.gzrl .gzmp-rc { width: min(300px, 100%); gap: 14px; padding: 22px 20px 16px; }
+.gzrl .gzme-low-t { font-size: 19px; }
+.gzrl-pills { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.gzrl-pills > i { font: 600 18px/1 'GZ Num', Georgia, serif; font-style: normal; color: #8a8275; }
+.gzrl-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px 6px 8px; border-radius: 999px; background: #ebe5d8; font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.gzrl-pill b { font: inherit; }
+.gzrl-pill .gzme-coin { width: 20px; height: 20px; }
+.gzrl-pill.is-low b { color: #b4392c; }
+.gzrl-pill.is-need { background: #f0d9cf; padding-left: 12px; font-size: 15px; }
+.gzrl-pill.is-pop { animation: gzme-pop 0.4s ease-out; }
+.gzrl-tasks { width: 100%; border: 1.5px solid #1d1b18; border-radius: 12px; overflow: hidden; text-align: left; }
+.gzrl-tasks p { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 10px 8px 14px; min-height: 50px; box-sizing: border-box; border-top: 1px solid rgba(29, 27, 24, .12); font-size: 15px; font-weight: 600; }
+.gzrl-tasks p:first-child { border-top: 0; }
+.gzrl-tasks button, .gzrl-tasks em { min-width: 4.6em; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1; font-family: inherit; text-align: center; box-sizing: border-box; }
+.gzrl-tasks button { border: 1.5px solid #1d1b18; background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzrl-tasks button:active { transform: translateY(2px); box-shadow: none; }
+.gzrl-tasks em { font-style: normal; border: 1.5px solid #cfc6b6; background: #ebe5d8; color: #a69c8a; box-shadow: 0 2px 0 #cfc6b6; }
+.gzrl-acts { width: 100%; display: grid; gap: 4px; }
+.gzrl-acts .gzmp-btn { width: 100%; height: 44px; font-size: 16px; }
+.gzrl-x { border: 0; background: none; padding: 9px; font-size: 15px; font-weight: 600; line-height: 1; font-family: inherit; color: #6a6358; cursor: pointer; }
