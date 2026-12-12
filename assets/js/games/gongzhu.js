@@ -336,7 +336,7 @@
         const ok = TIER_ORDER.slice().reverse().find((k) => !ec.locked(k)) || TIER_ORDER[0];
         settings.tier = ok; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings);
         match.bots = drawBots();
-        if (!coverOn) after(() => toast('积分不够，换到' + ec.ROOM_NAME[ok] + '场'), 400);
+        if (!coverOn) after(() => toast('猪币不够，换到' + ec.ROOM_NAME[ok] + '场'), 400);
       }
       // 局数 1/3/6/9（默认 6）；「有人到 ±1000 提前结束」可选——终点按这个走，不看规则里的 end（结算条照它画 ±1000 线）
       const n = ec.ROUND_OPTS.includes(settings.econN) ? settings.econN : 6, early = !!settings.econEarly;

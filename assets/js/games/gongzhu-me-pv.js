@@ -159,6 +159,7 @@
     '<circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/>' +
     '<ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>';
   // 积分场的积分叫「松露」（2026-12-07 用户定），图标仍用这枚硬币（用户：松露画得丑，硬币好看）
+  // 2026-12-12 用户定：界面上改叫「猪币」（嫌松露太雅、别人不知道是什么）；代码 / 埋点里的「松露」字样照旧
   const PEN = '<svg viewBox="0 0 24 24" class="gzme-pen" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" class="gzme-play" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
@@ -780,7 +781,7 @@
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
     function adtRow(s) {
       const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N;
-      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领松露' + (a > 0 && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b>' + COIN + '+' + ADT_AMT + '</b></span>' +
+      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + (a > 0 && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b>' + COIN + '+' + ADT_AMT + '</b></span>' +
         (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + '领取</button>') + '</div>';
     }
     function claimAdt(btn) {
@@ -1305,7 +1306,7 @@
       const need = (ROOMS[tier] || ROOMS.normal).min, have = read().coins;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzme-low';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="积分不够"><div class="gzme-low-coin">' + COIN + '</div>' +
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="猪币不够"><div class="gzme-low-coin">' + COIN + '</div>' +
         '<b class="gzme-low-t">' + ROOM_NAME[tier] + '场 ' + fmt(need) + '</b>' +
         '<div class="gzme-low-bar"><i style="width:' + Math.min(100, Math.round(have / need * 100)) + '%"></i></div>' +
         '<span class="gzme-low-n">' + COIN + fmt(have) + '</span>' +
@@ -1367,7 +1368,7 @@
       function draw() {
         const s = read(), r = reliefInfo(s), ok = s.coins >= need;
         altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
-        const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '松露不够了' : '松露输光了';
+        const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '猪币不够了' : '猪币输光了';
         const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' && r.ad ? ' class="ad2"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + '领取' : '领取') : '前往') + '</button>') + '</p>';
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
