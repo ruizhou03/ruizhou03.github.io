@@ -75,7 +75,15 @@
   }
   // 盘终名次奖：每局的底数 × 局数取整到百（普通场 6 局 +1800/+600/0/−600，2026-12-09 起；原来 +600/+200/−200/−600）；入门场只有第一名，每 3 局 100
   const prize = (t, n, rank) => (t === 'easy' ? (rank === 1 ? 100 * Math.ceil(n / 3) : 0) : H(R_(t).end1[rank - 1] * n));
-  const ADS = false;   // 看视频翻倍的入口（2026-12-07 用户：先不放广告入口，以后再说）——打开就回来签到 ×2
+  /* ?gzad=b（2026-12-12 预览，用户定）：广告入口（激励视频）。还没接真广告：点了弹「广告位招租」小窗（打盹猪那种小动画），关掉就算看完、照样给。
+   *  · 签到：签完弹「签到成功」小卡（好的 / ▶ 再领一份）；关了当天标题旁还有「▶ ×2」
+   *  · 救济粮：每天第一次免费（这辈子第一次 +5,000，之后 +3,000），再领两次要看视频；不翻倍
+   *  · 任务：不翻倍；多一条「看视频领松露」，每天 3 次、每次 +500（数是我定的）
+   *  · 补签：没有免费次数，一律看视频，每天最多补 1 天。先发那一天按接上的连签算的数；
+   *    再把后面已签的日子因为连签接上多出来的部分（连签补差）一格一格发：格里的数翻上去、金币从格子飞进余额。日历每格写的 = 那天实际拿到的 */
+  const AD = QS.get('gzad') === 'b';
+  const ADS = AD;   // 签到翻倍入口（2026-12-07 用户：先不放；2026-12-12 起 ?gzad=b 预览打开）
+  const ADT_N = 3, ADT_AMT = 500;   // 「看视频领松露」每天几次、每次多少
   const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
   // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
   const signAmt = (k) => !LADDER ? (SIGN[k - 1] || SIGN[0]) : k <= 7 ? SIGN[k - 1] : (k % 7 === 0 ? SIGN[6] : SIGN[4]);
@@ -97,6 +105,11 @@
   const weekOf = (d) => Math.floor((d + 3) / 7);   // 周一起算（1970-01-01 是周四）
   // ?gzsign=c：签过的日子（签到 + 补签），和从第一次签到逐天推出来的连签数：签了 +1、漏一天 −3（不低于 0）
   const signedDays = (s) => new Set(s.led.filter((x) => x.why === '签到' || x.why === '补签').map((x) => (typeof x.d === 'number' ? x.d : dayAt(x.t))));
+  // ?gzad=b：每一天实际拿到多少（签到 + 补签 + 翻倍 + 连签补差），日历格里写的就是它；哪几天看视频翻过倍
+  const SIGN_WHY = /^(签到|补签|签到翻倍|连签补差)$/;
+  const dOf = (x) => (typeof x.d === 'number' ? x.d : dayAt(x.t));
+  function paidOn(s) { const m = new Map(); s.led.forEach((x) => { if (SIGN_WHY.test(x.why)) m.set(dOf(x), (m.get(dOf(x)) || 0) + x.n); }); return m; }
+  const x2Days = (s) => new Set(s.led.filter((x) => x.why === '签到翻倍').map(dOf));
   function streakMap(set, upto) {
     const m = new Map(); if (!set.size) return m;
     let st = 0;
@@ -559,6 +572,7 @@
       play1: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="10" height="15" rx="2" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.5"/><path d="M12 8.5c-1.6 1.6-2.8 2.4-2.8 3.6 0 1 1.1 1.4 2.1.7-.1.8-.4 1.3-.9 1.7h3.2c-.5-.4-.8-.9-.9-1.7 1 .7 2.1.3 2.1-.7 0-1.2-1.2-2-2.8-3.6Z" fill="#1d1b18"/></svg>',
       play3: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-12 8.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.4"/><rect x="11" y="5" width="9" height="13" rx="1.6" transform="rotate(12 15.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.4"/><rect x="7.5" y="4" width="9" height="13" rx="1.6" fill="#2f4a6d" stroke="#1d1b18" stroke-width="1.4"/></svg>',
     };
+    const TK_AD = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.5"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="#b4392c"/></svg>';
     function signB(s, sm) {
       const t = today(), done = s.last === t;
       // 七格显示「这一周」：连签过了 7 天，格子换成第 8–14 天，依此类推（原版 streak 不会超过 7，base 恒为 0）
@@ -575,7 +589,8 @@
       let act = '', actCls = 'gzmp-act';
       if (SIGNC) {
         // 月历格里写奖励：签过 = 黑底 + 当天拿的数；今天没签 = 红框可点；最近 7 天漏签 = 补签；往后 = 照连签推算的数（淡）
-        const set = signedDays(s), m = streakMap(set, t), freeMk = s.mkw !== weekOf(t), first = set.size ? Math.min(...set) : t;
+        const set = signedDays(s), m = streakMap(set, t), freeMk = !AD && s.mkw !== weekOf(t), first = set.size ? Math.min(...set) : t;
+        const paid = AD ? paidOn(s) : null, dbl = AD ? x2Days(s) : null, mkUsed = AD && s.mkd === t;   // ?gzad=b：每天最多补 1 天
         const nd = new Date(), d1 = t - (nd.getDate() - 1), nDays = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate();
         const lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7, base = done ? s.streak : s.streak + 1;
         actCls += ' is-cal is-rw' + SQ;
@@ -583,11 +598,11 @@
         for (let k = 0; k < lead; k++) act += '<i class="pad"></i>';
         for (let k = 0; k < nDays; k++) {
           const d = d1 + k, dt = '<u>' + (k + 1) + '</u>';
-          if (set.has(d)) { const n = signAmt(m.get(d)); act += '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; continue; }
+          if (set.has(d)) { const n = AD ? paid.get(d) || 0 : signAmt(m.get(d)), x2 = AD && dbl.has(d); act += '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + '<span class="v">' + n + '</span></b>' + (x2 ? '<sup class="x2">×2</sup>' : '') + '</i>'; continue; }
           // 今天没签：不写「签到」两个字，只靠红框 + 淡红底提示能点（2026-12-11 用户）
           if (d === t) { const n = signAmt(base); act += '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b></button>'; continue; }
           if (d > t) { const n = signAmt(base + d - t); act += '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; continue; }
-          if (d >= t - 7 && d >= first) { act += '<button type="button" class="mk' + (freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (freeMk ? '补签' : PLAY + '补签') + '</s></button>'; continue; }
+          if (d >= t - 7 && d >= first) { act += '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk ? '补签' : PLAY + '补签') + '</s></button>'; continue; }
           act += '<i class="miss">' + dt + '</i>';
         }
       } else if (CAL === 'a') {
@@ -613,16 +628,17 @@
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
-      let tasks = rows.map(tkRow).join(''), tabs = '';
+      let tasks = (AD ? adtRow(s) : '') + rows.map(tkRow).join(''), tabs = '';
       if (TASK) {
         const ready = (g) => rows.filter((x) => x[3] === g && !(s.tasks && s.tasks[x[0]] === t) && (ts[x[0]] || [0, 1])[0] >= (ts[x[0]] || [0, 1])[1]).length;
         // 没选过：哪栏有可领就先看哪栏，都没有看「对局」
         const cur = tkTab || (TK_TABS.find(([g]) => ready(g)) || TK_TABS[0])[0];
         tabs = '<span class="gzmp-tktabs" role="tablist">' + TK_TABS.map(([g, nm]) => { const r = ready(g);
           return '<button type="button" role="tab" data-tktab="' + g + '" aria-selected="' + (g === cur) + '"' + (g === cur ? ' class="on"' : '') + '>' + nm + (r ? '<i>' + r + '</i>' : '') + '</button>'; }).join('') + '</span>';
-        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + '</div>').join('');
+        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + (AD && g === 'n' ? adtRow(s) : '') + rows.filter((x) => x[3] === g).map(tkRow).join('') + '</div>').join('');
       }
-      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
+      const adBtn = AD && SIGNC && s.last === t && s.adDay !== t ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看视频再领一份">' + PLAY + '×2</button>' : '';
+      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
         (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
@@ -722,6 +738,67 @@
         const i = b.querySelector('i'); if (n) { if (i) i.textContent = n; else b.insertAdjacentHTML('beforeend', '<i>' + n + '</i>'); } else if (i) i.remove();
       });
     }
+    /* 假广告（?gzad=b，2026-12-12 用户：还没接真广告，机制先上线；点了就调皮地弹「广告位招租」，能直接关掉、照样给）。
+     * 接口照微信激励视频：rewarded(slot) → Promise<看完没有>；以后接真广告只换这里。
+     * 画面照暂停页那只猪的路数：猪趴在招租牌后面，牌子轻轻晃、猪探头一起一伏、旁边小星星闪；点猪它瞪你一眼 */
+    function adArt() {
+      const head = (mood) => (A.pigHead ? A.pigHead(mood) : '');
+      const star = (x, y, r, i) => '<path class="gzad-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e9c66e"/>';
+      const hoof = (x) => '<g transform="translate(' + x + ' 109)"><ellipse cx="0" cy="0" rx="11" ry="8" fill="#ee9cad"/><path d="M-11 1a11 8 0 0 0 22 0Z" fill="#c96a80"/><path d="M0 1v7" stroke="#a9546a" stroke-width="1.4" stroke-linecap="round"/></g>';
+      return '<svg viewBox="0 0 220 210" aria-hidden="true">' +
+        '<ellipse cx="110" cy="200" rx="78" ry="7" fill="#1d1b18" opacity=".1"/>' +
+        '<g class="gzad-head"><g transform="translate(44 4) scale(.94)"><g class="gzad-calm">' + head('happy') + '</g><g class="gzad-mad">' + head('awake') + '</g></g></g>' +
+        '<g class="gzad-board"><rect x="20" y="106" width="180" height="86" rx="14" fill="#fffdf8" stroke="#1d1b18" stroke-width="3"/>' +
+        '<rect x="28" y="114" width="164" height="70" rx="9" fill="none" stroke="#b4392c" stroke-width="1.6" stroke-dasharray="5 4"/>' +
+        '<text x="110" y="155" text-anchor="middle" font-family="GZ Serif, serif" font-weight="700" font-size="27" fill="#1d1b18" letter-spacing="2">广告位招租</text>' +
+        '<text x="110" y="175" text-anchor="middle" font-family="GZ Serif, serif" font-size="12" fill="#8a6a35" letter-spacing="1">有意者请找猪老板</text>' +
+        hoof(64) + hoof(156) + '</g>' +
+        star(26, 40, 9, 0) + star(196, 30, 7, 1) + star(204, 74, 5, 2) + star(14, 78, 5, 3) + '</svg>';
+    }
+    function rewarded(slot) {
+      return new Promise((resolve) => {
+        trk('ad', { s: slot });
+        const m = document.createElement('div');
+        m.className = 'gzmp-mask gzad';
+        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="广告"><span class="gzad-tag">广告</span>' +
+          '<button type="button" class="gzad-art" aria-label="逗逗猪">' + adArt() + '</button>' +
+          '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-adx>关闭</button></div></div>';
+        document.body.appendChild(m);
+        m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+        const art = m.querySelector('.gzad-art');
+        let back = 0;
+        m.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (e.target.closest('.gzad-art')) {
+            art.classList.add('is-mad'); const Au = root.GongzhuAudio; if (Au) Au.sfx('pig');
+            clearTimeout(back); back = setTimeout(() => art.classList.remove('is-mad'), 1400); return;
+          }
+          if (e.target.closest('[data-adx]')) { m.remove(); resolve(true); }   // 还没有真广告：关掉就算看完
+        });
+      });
+    }
+    // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
+    function adtRow(s) {
+      const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N;
+      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领松露' + (a > 0 && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b>' + COIN + '+' + ADT_AMT + '</b></span>' +
+        (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + '领取</button>') + '</div>';
+    }
+    function claimAdt(btn) {
+      rewarded('task').then((ok) => {
+        if (!ok) return;
+        const s = read(), t = today();
+        if (!s.adt || s.adt.d !== t) s.adt = { d: t, n: 0 };
+        if (s.adt.n >= ADT_N) return;
+        s.adt.n++; s.coins += ADT_AMT;
+        s.led.push({ t: Date.now(), why: '看视频', n: ADT_AMT });
+        write(s); ledTrk(s, '看视频', ADT_AMT);
+        const old = btn.closest('.gzmp-tk'); if (!old) return;
+        const box = document.createElement('div'); box.innerHTML = adtRow(s);
+        const nw = box.firstElementChild; old.replaceWith(nw);
+        flyCoins(nw.querySelector('button, em'), balTarget(), s.coins - ADT_AMT, s.coins);
+        relLed();
+      });
+    }
     function claimTask(btn) {
       const s = read(), k = btn.dataset.task, row = tasksToday().find((x) => x[0] === k);
       if (!row) return;
@@ -812,6 +889,8 @@
         if (lg) { lg.classList.toggle('open'); return; }
         const tk = t.closest('[data-task]');
         if (tk) { claimTask(tk); return; }
+        const at = t.closest('[data-adt]');
+        if (at) { claimAdt(at); return; }
         const tb = t.closest('[data-tktab]');
         if (tb) { tkTab = tb.dataset.tktab; tkTabSync(tb.closest('.gzmp-sign')); return; }
         if (t.closest('.gzmp-ledb > summary')) { ledOpen = !t.closest('details').open; }
@@ -971,6 +1050,11 @@
     function makeUp(cell, d) {
       const s = read(), t = today(), set = signedDays(s);
       if (set.has(d) || d >= t || d < t - 7) return;
+      if (AD) {
+        if (s.mkd === t) { shake(cell); return; }   // 今天已经补过一天
+        rewarded('mk').then((ok) => { if (ok) makeUpAd(d); });
+        return;
+      }
       // 有免费的先用免费；用完了就是看视频补（广告示意：点了直接算看完）
       if (s.mkw !== weekOf(t)) s.mkw = weekOf(t);
       set.add(d);
@@ -979,6 +1063,67 @@
       write(s); ledTrk(s, '补签', add);
       redrawSign(d, s.coins - add, s.coins);
     }
+    /* ?gzad=b 补签（2026-12-12 用户定）：看完视频 →
+     *  ① 先发那一天本身：按接上以后的连签算（金币从那一格飞进余额）
+     *  ② 再看后面已签的日子：连签接上了，那几天本该多拿的（翻过倍的也 ×2）一格一格补：格里的数往上翻、金币从那格飞进余额 */
+    function makeUpAd(d) {
+      const s = read(), t = today(), set = signedDays(s);
+      if (set.has(d) || s.mkd === t) return;
+      set.add(d);
+      const m = streakMap(set, t), add = signAmt(m.get(d));
+      s.mkd = t; s.coins += add; s.led.push({ t: Date.now(), why: '补签', n: add, d });
+      write(s); ledTrk(s, '补签', add);
+      redrawSign(d, s.coins - add, s.coins);
+      const paid = paidOn(s), dbl = x2Days(s), owe = [];
+      for (let e = d + 1; e <= t; e++) {
+        if (!set.has(e)) continue;
+        const want = signAmt(m.get(e)) * (dbl.has(e) ? 2 : 1), had = paid.get(e) || 0;
+        if (want > had) owe.push([e, had, want]);
+      }
+      owe.forEach(([e, had, want], i) => setTimeout(() => {
+        if (!panel) return;
+        const s2 = read(), n = want - had;
+        s2.coins += n; s2.led.push({ t: Date.now(), why: '连签补差', n, d: e });
+        write(s2); ledTrk(s2, '连签补差', n);
+        const cell = calCell(e);
+        if (cell) { rollNum(cell, had, want); flyCoins(cell, balTarget(), s2.coins - n, s2.coins); }
+        else document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(s2.coins); });
+        if (i === owe.length - 1) relLed();
+      }, 1150 + i * 750));
+    }
+    // 月历里某一天那一格（不在这个月就没有）
+    function calCell(d) {
+      const nw = panel && panel.querySelector('.gzmp-sign'); if (!nw) return null;
+      const cells = nw.querySelectorAll('.gzmp-act > i, .gzmp-act > button'), nd = new Date(), lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7;
+      const k = d - (today() - (nd.getDate() - 1));
+      return k >= 0 ? cells[lead + k] || null : null;
+    }
+    // 格里的数往上翻：旧数往上滑走、新数从下面顶上来
+    function rollNum(cell, a, b) {
+      const v = cell.querySelector('.v'); if (!v) return;
+      if (b >= 1500) cell.classList.add('big');
+      if (reduce()) { v.textContent = b; return; }
+      v.innerHTML = '<span class="gzmp-roll"><span>' + a + '</span><span>' + b + '</span></span>';
+      const r = v.firstChild;
+      const an = r.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-50%)' }], { duration: 420, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'forwards' });
+      cell.classList.remove('is-stamp'); void cell.offsetWidth; cell.classList.add('is-stamp');
+      an.onfinish = () => { v.textContent = b; };
+    }
+    // 签到成功小卡（?gzad=b）：好的 / ▶ 再领一份；关了当天标题旁还有「▶ ×2」
+    function signPop(add) {
+      if (!panel) return;
+      const m = document.createElement('div');
+      m.className = 'gzmp-mask gzad-pop';
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功"><div class="gzme-low-coin">' + COIN + '</div><b class="gzme-low-t">签到成功</b><b class="gzad-amt">+' + fmt(add) + '</b>' +
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '再领 +' + fmt(add) + '</button></div></div>';
+      panel.appendChild(m);
+      m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      m.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; }
+        if (e.target.closest('[data-y]')) { m.remove(); rewarded('sign').then((ok) => { if (ok) adDouble(null); }); }
+      });
+    }
     function sign(cell) {
       const s = read();
       if (s.last === today()) return;
@@ -986,7 +1131,7 @@
       s.streak += 1; s.last = today(); s.coins += add;
       s.led.push({ t: Date.now(), why: '签到', n: add });
       write(s); ledTrk(s, '签到', add);
-      if (SIGNC && cell.closest('.gzmp-act')) { redrawSign(today(), s.coins - add, s.coins); return; }
+      if (SIGNC && cell.closest('.gzmp-act')) { redrawSign(today(), s.coins - add, s.coins); if (AD) setTimeout(() => signPop(add), 1000); return; }
       cell.classList.remove('is-today'); cell.classList.add('is-got', 'is-stamp');
       cell.removeAttribute('data-sign');
       const c = cell.querySelector('.gzme-coin');
@@ -1001,10 +1146,13 @@
     function adDouble(btn) {
       const s = read();
       if (s.adDay === today()) return;
-      const add = signAmt(Math.max(1, s.streak));
+      if (AD && btn) { rewarded('sign').then((ok) => { if (ok) adDouble(null); }); return; }
+      // ?gzad=b：再领一份 = 今天那格实际拿到的数（今天已经补过差额的话照补过的算）
+      const add = AD ? (paidOn(s).get(today()) || signAmt(Math.max(1, s.streak))) : signAmt(Math.max(1, s.streak));
       s.adDay = today(); s.coins += add;
-      s.led.push({ t: Date.now(), why: '签到翻倍', n: add });
+      s.led.push({ t: Date.now(), why: '签到翻倍', n: add, d: today() });
       write(s); ledTrk(s, '签到翻倍', add);
+      if (AD && SIGNC) { redrawSign(today(), s.coins - add, s.coins); return; }
       flyCoins(btn, balTarget(), s.coins - add, s.coins);
       btn.outerHTML = '<small>连签 ' + s.streak + ' 天</small>';
       relLed();
@@ -1183,6 +1331,8 @@
     const RL_FIRST = 5000, RL_EACH = 3000, RL_DAY = 2, RL_UNDER = ROOMS.normal.min;
     function reliefInfo(s) {
       const rl = s.rl || {}, used = rl.d === today() ? rl.n | 0 : 0, first = !rl.f;
+      // ?gzad=b：一天 3 次 = 第一次免费 + 两次看视频（这辈子第一次那份是 5,000，也算当天的免费那次）
+      if (AD) return { first, amt: first ? RL_FIRST : RL_EACH, left: Math.max(0, 3 - used), ad: used >= 1, need: s.coins < RL_UNDER };
       return { first, amt: first ? RL_FIRST : RL_EACH, left: first ? 1 : Math.max(0, RL_DAY - used), need: s.coins < RL_UNDER };
     }
     function claimRelief() {
@@ -1190,7 +1340,7 @@
       if (!r.need || !r.left) return 0;
       const rl = s.rl || (s.rl = {});
       if (r.first) rl.f = 1;
-      else { if (rl.d !== today()) { rl.d = today(); rl.n = 0; } rl.n = (rl.n | 0) + 1; }
+      if (AD || !r.first) { if (rl.d !== today()) { rl.d = today(); rl.n = 0; } rl.n = (rl.n | 0) + 1; }
       s.coins += r.amt; s.led.push({ t: Date.now(), why: '救济粮', n: r.amt });
       write(s); ledTrk(s, '救济粮', r.amt); paintChip();
       return r.amt;
@@ -1218,7 +1368,7 @@
         const s = read(), r = reliefInfo(s), ok = s.coins >= need;
         altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
         const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '松露不够了' : '松露输光了';
-        const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '">' + (act === 'relief' ? '领取' : '前往') + '</button>') + '</p>';
+        const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' && r.ad ? ' class="ad"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + '领取' : '领取') : '前往') + '</button>') + '</p>';
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
           (claimable() - (signedToday(s) ? 0 : 1) > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
@@ -1245,6 +1395,7 @@
         if (k === 'alt') { close(); if (o.alt) o.alt(altK); return; }
         if (k === 'sign' || k === 'task') { close(); open(); return; }
         if (k === 'relief') {
+          if (AD && reliefInfo(read()).ad && !b.dataset.seen) { rewarded('relief').then((ok) => { if (ok && b.isConnected) { b.dataset.seen = '1'; b.click(); } }); return; }
           const from = read().coins, amt = claimRelief();
           if (!amt) { draw(); return; }
           got = true;

@@ -7367,6 +7367,7 @@
       handChanged: () => { if (match && match.round) { solveSize(); renderHand(); } },
       sheet: (html, bind) => (coverUi && coverUi.sheet ? coverUi.sheet(html, bind) : false),
       tutorial: () => { const b = $('gzCover').querySelector('[data-cover="tutorial"]'); if (b) b.click(); },
+      pigHead: (mood) => pigHead(++pigSeq + 'ad', mood),   // 「广告位招租」小窗里那只猪（?gzad=b）
     }) : null;
   } catch (_) { mePv = null; }
 

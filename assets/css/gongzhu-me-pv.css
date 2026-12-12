@@ -677,3 +677,38 @@
 /* 开局「开始」：够不着但还能补——照旧红色可点，下面一行写去哪补 */
 .gzc-start small.gzc-cost .gzc-short { font: 600 13px/1 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; letter-spacing: .06em; }
 .gz-btn.gz-btn-primary.is-off:focus-visible { outline: none; }   /* 灰掉时不留红色焦点圈 */
+/* ?gzad=b（2026-12-12 预览）广告入口：▶ 键一律浅灰底黑字（别和红色「领取」长得一样）；「广告位招租」小窗；签到成功小卡；补签后格子数字往上翻 */
+.gzmp-hr { display: inline-flex; align-items: center; gap: 8px; }
+.gzmp-ad.gzmp-ad2 { height: 24px; padding: 0 9px 0 6px; border-radius: 12px; border-color: #1d1b18; background: #f3eee3; color: #1d1b18; font-size: 12.5px; box-shadow: 0 1.5px 0 #1d1b18; }
+.gzmp-ad.gzmp-ad2 .gzme-play { width: 12px; height: 12px; }
+.gzmp-tk button.ad, .gzrl-tasks button.ad { display: inline-flex; align-items: center; justify-content: center; gap: 2px; background: #f3eee3; color: #1d1b18; }
+.gzmp-tk button.ad .gzme-play, .gzrl-tasks button.ad .gzme-play { width: 12px; height: 12px; }
+.gzmp-act.is-rw > .mk.off { border-color: #d9cfbd; color: #b9b2a4; cursor: default; }
+.gzmp-act.is-rw > .mk.off.gzrl-shake { animation: gzme-shake 0.36s ease-in-out; }
+.gzmp-act.is-rw sup.x2 { position: absolute; top: 4%; right: 5%; font: 700 min(8px, 2.2vw)/1 'GZ Num', Georgia, serif; color: #e6c47e; font-variant-numeric: lining-nums; }
+.gzmp-act.is-rw .v { display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: middle; }
+.gzmp-roll { display: flex; flex-direction: column; }
+.gzmp-roll > span { height: 1.2em; }
+.gzad { position: fixed; z-index: 140; }
+.gzad .gzmp-rc { position: relative; justify-items: center; width: min(300px, 100%); padding: 18px 16px 16px; }
+.gzad-tag { position: absolute; top: 10px; left: 12px; padding: 2px 7px; border: 1px solid #c9c0b0; border-radius: 6px; font-size: 11px; color: #9a9284; letter-spacing: .1em; }
+.gzad-art { display: block; width: 220px; max-width: 100%; margin: 6px auto 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzad-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gzad .gzmp-ra { width: 100%; justify-content: center; }
+.gzad .gzmp-ra .gzmp-btn { min-width: 9em; }
+.gzad-board { transform-box: view-box; transform-origin: 110px 106px; animation: gzad-swing 2.8s ease-in-out infinite; }
+@keyframes gzad-swing { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.gzad-head { animation: gzad-bob 1.4s ease-in-out infinite; }
+@keyframes gzad-bob { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-5px); } }
+.gzad-mad { opacity: 0; }
+.gzad-art.is-mad .gzad-mad { opacity: 1; }
+.gzad-art.is-mad .gzad-calm { opacity: 0; }
+.gzad-art.is-mad svg { animation: gz-nap-jolt 0.3s ease-out; }
+.gzad-star { transform-box: fill-box; transform-origin: center; animation: gzad-tw 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * .45s); }
+@keyframes gzad-tw { 0%, 100% { transform: scale(.4); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
+.gzad-pop .gzmp-rc { justify-items: center; text-align: center; padding: 20px 18px 16px; }
+.gzad-amt { font: 700 28px/1 'GZ Num', Georgia, serif; color: #a9802f; font-variant-numeric: lining-nums; }
+.gzad-pop .gzmp-ra { width: 100%; justify-content: center; }
+.gzad-pop .gzmp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.gzad-pop .gzmp-btn .gzme-play { width: 13px; height: 13px; }
+@media (prefers-reduced-motion: reduce) { .gzad-board, .gzad-head, .gzad-star { animation: none; } }
