@@ -3931,7 +3931,7 @@
    *  3 全红：大红心先跳出来、再放烟花（量减半）；落进头像时吃牌区的红桃从左到右依次亮一下
    *  4 对撞：三张对撞的碎片减三分之一（撞完亮净分飞走的做法用户不要，已拿掉）
    *  5 我自己吃到：坏事（猪、灰色 ×2、净分为负）整桌一抖 + 屏幕边缘泛淡红；好事（羊、全红、金色 ×2）边缘泛淡金 */
-  const GZFX = new URLSearchParams(location.search).get('gzfx') === 'b';
+  const GZFX = new URLSearchParams(location.search).get('gzfx') !== '0';   // 2026-12-12 用户说上线；?gzfx=0 回旧动画
   // 某个座位（头像 / 本局分）中心相对当前特效层正中的位置，换成层自己的坐标（层可能被缩放过）
   function fxTo(el) {
     const L = els.fx.getBoundingClientRect(), r = el.getBoundingClientRect();
