@@ -81,7 +81,7 @@
    *  · 任务：不翻倍；多一条「看视频领松露」，每天 3 次、每次 +500（数是我定的）
    *  · 补签：没有免费次数，一律看视频，每天最多补 1 天。先发那一天按接上的连签算的数；
    *    再把后面已签的日子因为连签接上多出来的部分（连签补差）一格一格发：格里的数翻上去、金币从格子飞进余额。日历每格写的 = 那天实际拿到的 */
-  const AD = QS.get('gzad') === 'b';
+  const AD = QS.get('gzad') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzad=0 回旧（不放广告入口、老补签）
   const ADS = AD;   // 签到翻倍入口（2026-12-07 用户：先不放；2026-12-12 起 ?gzad=b 预览打开）
   const ADT_N = 3, ADT_AMT = 500;   // 「看视频领松露」每天几次、每次多少
   const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
@@ -628,14 +628,14 @@
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
-      let tasks = (AD ? adtRow(s) : '') + rows.map(tkRow).join(''), tabs = '';
+      let tasks = rows.map(tkRow).join('') + (AD ? adtRow(s) : ''), tabs = '';   // 看视频领松露放最底下（2026-12-12 用户）
       if (TASK) {
         const ready = (g) => rows.filter((x) => x[3] === g && !(s.tasks && s.tasks[x[0]] === t) && (ts[x[0]] || [0, 1])[0] >= (ts[x[0]] || [0, 1])[1]).length;
         // 没选过：哪栏有可领就先看哪栏，都没有看「对局」
         const cur = tkTab || (TK_TABS.find(([g]) => ready(g)) || TK_TABS[0])[0];
         tabs = '<span class="gzmp-tktabs" role="tablist">' + TK_TABS.map(([g, nm]) => { const r = ready(g);
           return '<button type="button" role="tab" data-tktab="' + g + '" aria-selected="' + (g === cur) + '"' + (g === cur ? ' class="on"' : '') + '>' + nm + (r ? '<i>' + r + '</i>' : '') + '</button>'; }).join('') + '</span>';
-        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + (AD && g === 'n' ? adtRow(s) : '') + rows.filter((x) => x[3] === g).map(tkRow).join('') + '</div>').join('');
+        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + (AD && g === 'n' ? adtRow(s) : '') + '</div>').join('');
       }
       const adBtn = AD && SIGNC && s.last === t && s.adDay !== t ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看视频再领一份">' + PLAY + '×2</button>' : '';
       return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
@@ -1109,13 +1109,13 @@
       cell.classList.remove('is-stamp'); void cell.offsetWidth; cell.classList.add('is-stamp');
       an.onfinish = () => { v.textContent = b; };
     }
-    // 签到成功小卡（?gzad=b）：好的 / ▶ 再领一份；关了当天标题旁还有「▶ ×2」
+    // 签到成功小卡（?gzad=b）：好的 / ▶ 领双倍（2026-12-12 用户定字）；关了当天标题旁还有「▶ ×2」
     function signPop(add) {
       if (!panel) return;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzad-pop';
       m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功"><div class="gzme-low-coin">' + COIN + '</div><b class="gzme-low-t">签到成功</b><b class="gzad-amt">+' + fmt(add) + '</b>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '再领 +' + fmt(add) + '</button></div></div>';
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '领双倍</button></div></div>';
       panel.appendChild(m);
       m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
       m.addEventListener('click', (e) => {
@@ -1368,7 +1368,7 @@
         const s = read(), r = reliefInfo(s), ok = s.coins >= need;
         altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
         const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '松露不够了' : '松露输光了';
-        const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' && r.ad ? ' class="ad"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + '领取' : '领取') : '前往') + '</button>') + '</p>';
+        const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' && r.ad ? ' class="ad2"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + '领取' : '领取') : '前往') + '</button>') + '</p>';
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
           (claimable() - (signedToday(s) ? 0 : 1) > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列

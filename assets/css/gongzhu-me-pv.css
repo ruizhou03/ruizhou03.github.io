@@ -712,3 +712,8 @@
 .gzad-pop .gzmp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 .gzad-pop .gzmp-btn .gzme-play { width: 13px; height: 13px; }
 @media (prefers-reduced-motion: reduce) { .gzad-board, .gzad-head, .gzad-star { animation: none; } }
+/* 救济粮看视频领（2026-12-12 用户）：还是红键，只在「领取」前多一个 ▶ */
+.gzrl-tasks button.ad2 { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.gzrl-tasks button.ad2 .gzme-play { width: 12px; height: 12px; }
+/* 挂在 body 上的弹窗（救济粮卡、积分不够卡、广告位招租）在牌桌 / 「我的」外面，字体继承不到 → 自己写上自带字体（2026-12-12 用户：有的字没用上） */
+.gzme-low, .gzad, .gzme-low button, .gzad button { font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
