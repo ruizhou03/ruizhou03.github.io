@@ -1135,7 +1135,7 @@
         '<ellipse cx="100" cy="120" rx="62" ry="10" fill="#ebe5d8" stroke="#1d1b18" stroke-width="3"/>' +
         coins +
         '<path d="M38 120Q42 172 100 172Q158 172 162 120Q158 130 100 130Q42 130 38 120Z" fill="#fffdf8" stroke="#1d1b18" stroke-width="3" stroke-linejoin="round"/>' +
-        artHoof(52, 118) + artHoof(148, 118) +
+        artHoof(70, 127) + artHoof(130, 127) +   // 两只前蹄扒在碗的前沿上（2026-12-12 用户：原来看不出抓的是内圈还是外圈）
         (full ? artStar(24, 48, 8, 0) + artStar(178, 38, 7, 1) + artStar(186, 96, 5, 2) : '') + '</svg>';
     }
     function signPop(add) {
@@ -1407,6 +1407,8 @@
           '<div class="gzrl-tasks">' + rows + '</div>' +
           '<div class="gzrl-acts">' + (o.mode === 'mid' ? '<button type="button" class="gzmp-btn is-pri' + (!ok && tried ? ' is-off' : '') + '" data-rl="go">下一局</button>'
             : ok ? '<button type="button" class="gzmp-btn is-pri" data-rl="go">开始</button>'
+            // 2026-12-12 用户：救济粮还能领时，主键是灰的「开始」（不先给「去入门场」，免得玩家直接去了入门场、不知道有救济粮）；领够了变红
+            : r.need && r.left ? '<button type="button" class="gzmp-btn is-pri is-off" data-rl="go">开始</button>'
             : o.alt ? '<button type="button" class="gzmp-btn is-pri" data-rl="alt">去' + ROOM_NAME[altK] + '场</button>' : '') +
           '<button type="button" class="gzrl-x" data-rl="x">' + '取消' + '</button></div></div>';
         if (first) { first = false; m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' }); }
