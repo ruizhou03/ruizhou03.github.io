@@ -717,3 +717,15 @@
 .gzrl-tasks button.ad2 .gzme-play { width: 12px; height: 12px; }
 /* 挂在 body 上的弹窗（救济粮卡、积分不够卡、广告位招租）在牌桌 / 「我的」外面，字体继承不到 → 自己写上自带字体（2026-12-12 用户：有的字没用上） */
 .gzme-low, .gzad, .gzme-low button, .gzad button { font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
+/* ?gzart=b（2026-12-12 预览）签到成功 / 救济粮卡的插画（照暂停页打盹猪的路数） */
+.gzart { width: 168px; margin: -4px auto -2px; }
+.gzart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gzart-hug { transform-box: view-box; transform-origin: 100px 160px; animation: gzart-hop 1.2s ease-in-out infinite; }
+@keyframes gzart-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px) rotate(-2deg); } 70% { transform: translateY(0) rotate(1.5deg); } }
+.gzart-sigh { animation: gzart-sigh 3s ease-in-out infinite; }
+@keyframes gzart-sigh { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+.gzart-tear { animation: gzart-tear 2.2s ease-in infinite; }
+@keyframes gzart-tear { 0% { opacity: 0; transform: translateY(-4px); } 20% { opacity: 1; } 75% { opacity: 1; transform: translateY(26px); } 100% { opacity: 0; transform: translateY(32px); } }
+.gzart-pile { animation: gzart-pop .45s cubic-bezier(.3,1.6,.5,1) both; transform-box: view-box; transform-origin: 100px 120px; }
+@keyframes gzart-pop { from { transform: translateY(18px) scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gzart-hug, .gzart-sigh, .gzart-tear, .gzart-pile { animation: none; } }

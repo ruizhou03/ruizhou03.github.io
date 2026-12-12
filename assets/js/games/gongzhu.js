@@ -4030,6 +4030,8 @@
       ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.8" fill="#b4392c"/>' +
         '<circle cx="54.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="85.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/>' +
         '<path d="M38 47 61 57M102 47 79 57" ' + line + ' stroke-width="5.5" stroke-linecap="round"/>'
+      : mood === 'sad'   // 发愁（救济粮卡，?gzart=b）：眉头往中间上挑、小圆眼含泪光
+        ? '<path d="M40 52 58 46M100 52 82 46" ' + line + ' stroke-width="4" stroke-linecap="round"/><ellipse cx="52" cy="63" rx="5" ry="6" fill="#3a2420"/><ellipse cx="88" cy="63" rx="5" ry="6" fill="#3a2420"/><circle cx="53.6" cy="61" r="1.8" fill="#fff"/><circle cx="89.6" cy="61" r="1.8" fill="#fff"/>'
       : mood === 'doze'
         ? '<path d="M42 62q10 8 20 0M78 62q10 8 20 0" ' + line + ' stroke-width="3.6" fill="none" stroke-linecap="round"/>'
       : mood === 'sleep'
@@ -4037,6 +4039,8 @@
         : '<path d="M43 64q9-9 18 0M79 64q9-9 18 0" ' + line + ' stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M41 53q9-6 19-4M99 53q-9-6-19-4" ' + line + ' stroke-width="4.4" fill="none" stroke-linecap="round"/>';
     const mouth = mood === 'awake'
       ? '<path d="M50 103q22 10 42-6" ' + line + ' stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" ' + line + ' stroke-width="1.3" stroke-linejoin="round"/>'
+      : mood === 'sad'
+        ? '<path d="M60 107q10-7 20 0" ' + line + ' stroke-width="3.4" fill="none" stroke-linecap="round"/>'
       : mood === 'sleep' || mood === 'doze'
         ? '<path d="M63 104q7 4 14 0" ' + line + ' stroke-width="3.2" fill="none" stroke-linecap="round"/>'
         : '<path d="M50 100q20 15 40 0" ' + line + ' stroke-width="3.6" fill="#8e3348" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 104.5q8 4 16 0" fill="#e98698"/><path d="m80 103 3.6 7 3.2-9.4Z" fill="#fffaf3" ' + line + ' stroke-width="1.2" stroke-linejoin="round"/>';

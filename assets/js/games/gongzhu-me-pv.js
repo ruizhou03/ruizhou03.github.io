@@ -83,7 +83,10 @@
    *    再把后面已签的日子因为连签接上多出来的部分（连签补差）一格一格发：格里的数翻上去、金币从格子飞进余额。日历每格写的 = 那天实际拿到的 */
   const AD = QS.get('gzad') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzad=0 回旧（不放广告入口、老补签）
   const ADS = AD;   // 签到翻倍入口（2026-12-07 用户：先不放；2026-12-12 起 ?gzad=b 预览打开）
-  const ADT_N = 3, ADT_AMT = 500;   // 「看视频领松露」每天几次、每次多少
+  const ADT_N = 3, ADT_AMT = 500;
+  /* ?gzart=b（2026-12-12 预览，用户：签到成功、救济粮卡也画张图，像暂停页那样生动，别只放一枚金币）：
+   * 签到成功 = 猪笑眯眯抱着一枚大金币（金币上下蹦、星星闪）；救济粮卡 = 猪扒着空碗发愁（掉眼泪），领到以后碗里冒出一堆金币、猪笑起来 */
+  const ART = QS.get('gzart') === 'b';   // 「看视频领松露」每天几次、每次多少
   const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
   // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
   const signAmt = (k) => !LADDER ? (SIGN[k - 1] || SIGN[0]) : k <= 7 ? SIGN[k - 1] : (k % 7 === 0 ? SIGN[6] : SIGN[4]);
@@ -1111,11 +1114,35 @@
       an.onfinish = () => { v.textContent = b; };
     }
     // 签到成功小卡（?gzad=b）：好的 / ▶ 领双倍（2026-12-12 用户定字）；关了当天标题旁还有「▶ ×2」
+    const coinAt = (x, y, w, cls) => COIN.replace('<svg viewBox="0 0 32 32" class="gzme-coin"', '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + w + '" viewBox="0 0 32 32"' + (cls ? ' class="' + cls + '"' : ''));
+    const artStar = (x, y, r, i) => '<path class="gzad-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e9c66e"/>';
+    const artHoof = (x, y) => '<g transform="translate(' + x + ' ' + y + ')"><ellipse rx="11" ry="8" fill="#ee9cad"/><path d="M-11 1a11 8 0 0 0 22 0Z" fill="#c96a80"/><path d="M0 1v7" stroke="#a9546a" stroke-width="1.4" stroke-linecap="round"/></g>';
+    const artHead = (mood) => '<g transform="translate(37 0) scale(.9)">' + (A.pigHead ? A.pigHead(mood) : '') + '</g>';
+    // 签到成功：笑眯眯的猪抱着一枚大金币
+    function signArt() {
+      return '<svg class="gzart-svg" viewBox="0 0 200 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="62" ry="6" fill="#1d1b18" opacity=".1"/>' +
+        '<g class="gzad-head">' + artHead('happy') + '</g>' +
+        '<g class="gzart-hug">' + coinAt(58, 90, 84) + artHoof(62, 124) + artHoof(138, 124) + '</g>' +
+        artStar(22, 40, 9, 0) + artStar(176, 30, 7, 1) + artStar(184, 92, 5, 2) + artStar(14, 104, 5, 3) + '</svg>';
+    }
+    // 救济粮：没领 = 发愁扒着空碗、掉眼泪；领到 = 碗里一堆金币、猪笑
+    function reliefArt(full) {
+      const coins = full ? '<g class="gzart-pile">' + coinAt(58, 92, 34) + coinAt(108, 90, 36) + coinAt(82, 82, 38) + coinAt(70, 100, 30) + coinAt(98, 100, 32) + '</g>' : '';
+      return '<svg class="gzart-svg" viewBox="0 0 200 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="66" ry="6" fill="#1d1b18" opacity=".1"/>' +
+        '<g class="' + (full ? 'gzad-head' : 'gzart-sigh') + '">' + artHead(full ? 'happy' : 'sad') + '</g>' +
+        (full ? '' : '<path class="gzart-tear" d="M74 64q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>') +
+        coins +
+        '<path d="M38 120Q42 172 100 172Q158 172 162 120Z" fill="#fffdf8" stroke="#1d1b18" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M45 136Q100 150 155 136" fill="none" stroke="#b4392c" stroke-width="2.4" stroke-dasharray="6 4"/>' +
+        '<ellipse cx="100" cy="120" rx="62" ry="10" fill="' + (full ? '#e9c66e' : '#ebe5d8') + '" stroke="#1d1b18" stroke-width="3"/>' +
+        artHoof(52, 118) + artHoof(148, 118) +
+        (full ? artStar(24, 48, 8, 0) + artStar(178, 38, 7, 1) + artStar(186, 96, 5, 2) : '') + '</svg>';
+    }
     function signPop(add) {
       if (!panel) return;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzad-pop';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功"><div class="gzme-low-coin">' + COIN + '</div><b class="gzme-low-t">签到成功</b><b class="gzad-amt">+' + fmt(add) + '</b>' +
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + (ART ? '<div class="gzart">' + signArt() + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') + '<b class="gzme-low-t">签到成功</b><b class="gzad-amt">+' + fmt(add) + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '领双倍</button></div></div>';
       panel.appendChild(m);
       m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
@@ -1373,7 +1400,7 @@
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
           (claimable() - (signedToday(s) ? 0 : 1) > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
-        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '"><div class="gzme-low-coin">' + COIN + '</div>' +
+        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '">' + (ART ? '<div class="gzart">' + reliefArt(got || ok) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') +
           '<b class="gzme-low-t">' + title + '</b>' +
           '<div class="gzrl-pills"><span class="gzrl-pill' + (ok && s.coins > 0 ? '' : ' is-low') + '">' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></span>' +
           (need ? '<i>/</i><span class="gzrl-pill is-need">' + (o.mode === 'mid' ? '下一局 ' : ROOM_NAME[o.tier] + '场 ') + fmt(need) + '</span>' : '') + '</div>' +
