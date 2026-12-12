@@ -676,3 +676,4 @@
 .gzrl-shake { animation: gzme-shake 0.36s ease-in-out; }
 /* 开局「开始」：够不着但还能补——照旧红色可点，下面一行写去哪补 */
 .gzc-start small.gzc-cost .gzc-short { font: 600 13px/1 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; letter-spacing: .06em; }
+.gz-btn.gz-btn-primary.is-off:focus-visible { outline: none; }   /* 灰掉时不留红色焦点圈 */

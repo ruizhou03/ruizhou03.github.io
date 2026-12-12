@@ -2435,7 +2435,15 @@
       if (match.demo && finDemoReplay) { finDemoReplay(); return; }   // 盘终演示：按钮只是重播
       // ?gzrelief=b：「再来一盘」松露不够这一场——以前悄悄换到够得着的场，现在弹救济粮卡（领够了「开始」/ 去够得着的场 / 取消留在领奖台）
       const ec = mePv && mePv.econ;
-      if (e.currentTarget.dataset.act === 'next' && soloShort()) { ec.broke({ mode: 'mid', tier: match.econ.tier, go: () => { closeDialog(); startRound(); } }); return; }
+      // 2026-12-12 用户：点了这一页的「下一局」也变灰，等卡上领够了两颗一起变红；卡上的「下一局」直接开下一局
+      if (e.currentTarget.dataset.act === 'next' && soloShort()) {
+        const nb = e.currentTarget;
+        nb.classList.add('is-off');
+        const sync = () => { if (!nb.isConnected) { removeEventListener('gz-coins', sync); return; } nb.classList.toggle('is-off', soloShort()); };
+        addEventListener('gz-coins', sync);
+        ec.broke({ mode: 'mid', tier: match.econ.tier, go: () => { closeDialog(); startRound(); }, closed: sync });
+        return;
+      }
       if (e.currentTarget.dataset.act === 'again' && ec && ec.relief && match.econ && ec.locked(settings.tier)) {
         const again = () => { closeDialog(); token++; setAutopilot(false); newMatch(); startRound(); };
         ec.broke({ mode: 'start', tier: settings.tier, go: again, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); again(); } });

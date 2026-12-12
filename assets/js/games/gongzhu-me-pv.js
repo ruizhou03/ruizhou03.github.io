@@ -1212,7 +1212,7 @@
       m.className = 'gzmp-mask gzme-low gzrl';
       document.body.appendChild(m);
       const need = o.mode === 'mid' ? midLine(o.tier) : (ROOMS[o.tier] || ROOMS.normal).min;
-      let got = false, first = true, altK = 'easy', tried = false;   // tried：中途卡上不够时点过「下一局」→ 这颗键变灰，领了松露再亮
+      let got = false, first = true, altK = 'easy', tried = o.mode === 'mid';   // 中途（2026-12-12 用户）：弹出时「下一局」就是灰的，领够了才亮
       const close = () => { stopFly(m); m.remove(); paintChip(); if (o.closed) o.closed(); };
       function draw() {
         const s = read(), r = reliefInfo(s), ok = s.coins >= need;
@@ -1247,7 +1247,7 @@
         if (k === 'relief') {
           const from = read().coins, amt = claimRelief();
           if (!amt) { draw(); return; }
-          got = true; tried = false;
+          got = true;
           const host = b.parentNode;
           b.replaceWith(Object.assign(document.createElement('em'), { textContent: '已领取' }));
           const pill = m.querySelector('.gzrl-pill');
