@@ -1212,21 +1212,22 @@
       m.className = 'gzmp-mask gzme-low gzrl';
       document.body.appendChild(m);
       const need = o.mode === 'mid' ? midLine(o.tier) : (ROOMS[o.tier] || ROOMS.normal).min;
-      let got = false, first = true, altK = 'easy';
+      let got = false, first = true, altK = 'easy', tried = false;   // tried：中途卡上不够时点过「下一局」→ 这颗键变灰，领了松露再亮
       const close = () => { stopFly(m); m.remove(); paintChip(); if (o.closed) o.closed(); };
       function draw() {
         const s = read(), r = reliefInfo(s), ok = s.coins >= need;
         altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
-        const title = o.mode === 'mid' ? (ok ? '接着打下一局！' : s.coins > 0 ? '松露不够输一局了' : '松露输光了') : ok ? '开始新的一盘！' : '松露不够了';
+        const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '松露不够了' : '松露输光了';
         const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '">' + (act === 'relief' ? '领取' : '前往') + '</button>') + '</p>';
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
-          row('每日签到', signedToday(s) ? '已完成' : '', 'sign');
+          row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
+          (claimable() - (signedToday(s) ? 0 : 1) > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
         m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '"><div class="gzme-low-coin">' + COIN + '</div>' +
           '<b class="gzme-low-t">' + title + '</b>' +
           '<div class="gzrl-pills"><span class="gzrl-pill' + (ok && s.coins > 0 ? '' : ' is-low') + '">' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></span>' +
           (need ? '<i>/</i><span class="gzrl-pill is-need">' + (o.mode === 'mid' ? '下一局 ' : ROOM_NAME[o.tier] + '场 ') + fmt(need) + '</span>' : '') + '</div>' +
           '<div class="gzrl-tasks">' + rows + '</div>' +
-          '<div class="gzrl-acts">' + (o.mode === 'mid' ? '<button type="button" class="gzmp-btn is-pri' + (ok ? '' : ' is-off') + '" data-rl="go">下一局</button>'
+          '<div class="gzrl-acts">' + (o.mode === 'mid' ? '<button type="button" class="gzmp-btn is-pri' + (!ok && tried ? ' is-off' : '') + '" data-rl="go">下一局</button>'
             : ok ? '<button type="button" class="gzmp-btn is-pri" data-rl="go">开始</button>'
             : o.alt ? '<button type="button" class="gzmp-btn is-pri" data-rl="alt">去' + ROOM_NAME[altK] + '场</button>' : '') +
           '<button type="button" class="gzrl-x" data-rl="x">' + '取消' + '</button></div></div>';
@@ -1240,13 +1241,13 @@
         if (!b) return;
         const k = b.dataset.rl;
         if (k === 'x') { close(); if (o.cancel) o.cancel(); return; }
-        if (k === 'go') { if (read().coins < need) { shake(b); return; } close(); if (o.go) o.go(); return; }
+        if (k === 'go') { if (read().coins < need) { tried = true; b.classList.add('is-off'); shake(b); return; } close(); if (o.go) o.go(); return; }
         if (k === 'alt') { close(); if (o.alt) o.alt(altK); return; }
-        if (k === 'sign') { close(); open(); return; }
+        if (k === 'sign' || k === 'task') { close(); open(); return; }
         if (k === 'relief') {
           const from = read().coins, amt = claimRelief();
           if (!amt) { draw(); return; }
-          got = true;
+          got = true; tried = false;
           const host = b.parentNode;
           b.replaceWith(Object.assign(document.createElement('em'), { textContent: '已领取' }));
           const pill = m.querySelector('.gzrl-pill');

@@ -114,9 +114,8 @@
     function startTag() {
       const ec = E(), R = ec.ROOMS[S.tier] || ec.ROOMS.normal;
       if (ec.locked(S.tier)) {
-        // ?gzrelief=b：还能补（救济粮 / 签到）就不变灰，下面一行告诉他去哪补——用户：变灰了没人会去点，救济粮是福利
-        const w = ec.relief ? ec.way() : '';
-        if (w) return { off: false, short: true, html: '<span class="gzc-short">松露不够，' + (w === 'relief' ? '先领救济粮' : '先去签到') + '</span>' };
+        // ?gzrelief=b（2026-12-12 用户）：「开始」照常红色，下面写这一场的门槛；点了弹救济粮卡（变灰了没人会去点，救济粮是福利）
+        if (ec.relief) return { off: false, short: true, html: '<span class="gzc-tk">门槛</span>' + ec.coin + fmtN(R.min) };
         return { off: true, html: ec.lockIc + fmtN(R.min) };
       }
       const f = ec.fee(S.tier, econN());
@@ -192,7 +191,6 @@
     }
     function doNew(btn) {
       if (E() && E().locked(S.tier)) {
-        if (E().relief && !E().way()) { E().shake(btn); return; }   // ?gzrelief=b：一点办法都没有（救济粮领完、签过到）→ 灰的「开始」摇头，不弹卡
         E().low(S.tier, (k) => pickRoom(k || 'easy'), () => doNew(btn)); return;
       }   // ?gzrelief=b：救济粮领够了「开始」= 再点一次开始
       if (E() && S.botTiers) { delete S.botTiers; pend = null; }   // 积分场：三家都是这一场的档位
