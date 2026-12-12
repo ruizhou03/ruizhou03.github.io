@@ -271,7 +271,20 @@
     let rank = null;
     function rankTag() {
       const m = A.match();
-      const show = cfg.rec === '3' && !!(A.online() && m && m.online && m.lobby);
+      // ?gzsc=b：换成「分数」——等人 / 打牌都在，点开是这一盘的分数页（不再是排行榜）
+      // ?gzsc=a：奖杯不要了（分数只在菜单里）
+      const sc = A.scoresTool === 'b';
+      const show = A.scoresTool === 'a' ? false : sc ? !!(A.online() && m && m.online) : cfg.rec === '3' && !!(A.online() && m && m.online && m.lobby);
+      if (show && !rank && sc) {
+        rank = document.createElement('button');
+        rank.type = 'button';
+        rank.className = 'gz-tool gzh-rank-ic gzh-sc-ic';
+        rank.setAttribute('aria-label', '分数');
+        rank.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + A.scoresIcon + '</svg>';
+        rank.addEventListener('click', () => A.showScores());
+        const tools = A.els.table.querySelector('.gz-tools');
+        tools.insertBefore(rank, tools.querySelector('.gz-sound') || tools.firstChild);
+      }
       if (show && !rank) {
         rank = document.createElement('button');
         rank.type = 'button';

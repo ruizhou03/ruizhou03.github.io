@@ -162,7 +162,6 @@
 @keyframes gzl-pop { from { transform: scale(0); } to { transform: scale(1); } }
 .gzh-b .gz-lobby-links .gz-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .gzh-b .gz-lobby-links .gz-btn[hidden] { display: none; }
-.gzl-leave svg { transform: scaleX(-1); }
 .gzl-leave svg, .gzl-ready svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gzl-ready { min-width: 112px; }
 .gzl-ready.is-on { background: var(--gz-paper, #f3eee3); color: var(--gz-seal); border-color: var(--gz-seal); }
@@ -249,7 +248,6 @@
   transition: width 0.24s cubic-bezier(.2, .8, .3, 1), opacity 0.2s;
 }
 .gzlv-clear span { margin-right: -0.2em; white-space: nowrap; transition: transform 0.18s; }
-/* 拖过大半：字贴到左边跟着卡走（松手就删），和苹果一样提示「放手就清除」 */
-.gzlv-swipe.is-far .gzlv-clear { justify-content: flex-start; padding-left: 22px; }
+/* 2026-12-12 用户：拖多远「清除」两个字都居中在红色那块里（原来拖过大半就贴左，难看） */
 .gzlv-fold { transition: height 0.24s ease, margin 0.24s ease, opacity 0.2s; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .gzlv-swipe .gzlv-back, .gzlv-clear { transition: none; } }

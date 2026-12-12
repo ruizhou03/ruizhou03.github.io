@@ -144,6 +144,12 @@
    *   「回到主页面」「离开房间」和上面用一道浅线隔开 */
   // 2026-12-11 用户说上线：已设默认（「分数」只留这一盘，排行榜不放）；?gzmenu2=0 回旧菜单
   const GZMENU2 = new URLSearchParams(location.search).get('gzmenu2') !== '0';
+  /* ?gzsc=b（2026-12-12 用户，预览）：联机房间右上角的奖杯（点开是旧样式「排行榜」）和菜单里的「分数」只留一个——
+   *   右上角常驻一颗「分数」圆图标（菜单「分数」那个柱状图样式，不用奖杯：不是发奖、也不是排名，是累计分），等人时、打牌时都在，
+   *   点开就是新的「分数」页（累计在上、每局在下）；菜单里不再放「分数」。
+   * ?gzsc=a：反过来，只留菜单里的「分数」（新样式），等人页右上角的奖杯（旧样式排行榜）拿掉——
+   *   牌桌上每家头像下本来就写着累计分；打牌时顶栏已有暂停 / 说一句 / 声音 / 规则 / 菜单五颗，360 宽的手机再加一颗就放不下 */
+  const GZSC = ({ a: 'a', b: 'b' })[new URLSearchParams(location.search).get('gzsc')] || '';
   /* ?gzvote=b（2026-12-10 用户，预览；要服务器 propose / vote 动作）：两局之间房主可以提「分数清零重来」「改终点 / 限时」，坐着的真人都点同意才生效。
    *   只改规则时，按现在累计分一改就会结束这一盘的终点选项置灰（比如有人已经 −1000，不能改成「有人到 −1000」）；勾了清零就不受限 */
   // 2026-12-11 用户说上线：已设默认（改规则房主直接改、分数清零要大家同意，服务器 zircon-urge#15）；?gzvote=0 回旧版
@@ -3587,7 +3593,7 @@
     if (match && match.online && online && GZMENU2) {
       return [
         ['head', '房间 ' + online.code],
-        ['scores', '分数'],
+        ...(GZSC === 'b' ? [] : [['scores', '分数']]),   // ?gzsc=b：挪到右上角常驻
         ['profile', '改名字 / 头像'],
         ['room', '邀请朋友'],
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
@@ -5148,6 +5154,7 @@
         act: (action, body) => onlineAct(action, body),
         lobbyOp, hostStart, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
         dlgB: DLG_B, dlgArt,
+        scoresTool: GZMENU2 ? GZSC : '', showScores: () => showScores(), scoresIcon: MENU_ICONS.scores,
         quiet: GZMSG,   // ?gzmsg=b：托管别人 / 请离不弹字（头像上的小机器人、空出来的座位就说明了）
         names: () => NAMES,
         redraw: () => { if (!online || !online.st) return; if (online.st.phase === 'lobby') renderLobby(); else renderOnlineBadges(); },
@@ -6011,6 +6018,7 @@
     els.app.classList.add('is-online', 'is-lobby');
     els.hand.innerHTML = '';
     els.slots.forEach((x) => { x.innerHTML = ''; });
+    showLead(-1);   // 2026-12-12 用户：等人页房号下面不要那颗淡红桃（上一盘 / 单机最后一轮留下的出牌花色）
     els.play.disabled = true;
     els.roundNo.textContent = '房间 ' + st.code;
     const host = isHost();
