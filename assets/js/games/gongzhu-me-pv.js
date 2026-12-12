@@ -1127,14 +1127,14 @@
     }
     // 救济粮：没领 = 发愁扒着空碗、掉眼泪；领到 = 碗里一堆金币、猪笑
     function reliefArt(full) {
-      const coins = full ? '<g class="gzart-pile">' + coinAt(58, 92, 34) + coinAt(108, 90, 36) + coinAt(82, 82, 38) + coinAt(70, 100, 30) + coinAt(98, 100, 32) + '</g>' : '';
+      // 金币堆在碗里（2026-12-12 用户：别冒在猪嘴下面）：先画碗口、再画金币、碗身盖住金币下半截，只露一小堆
+      const coins = full ? '<g class="gzart-pile">' + coinAt(60, 106, 26) + coinAt(114, 106, 26) + coinAt(87, 102, 27) + coinAt(72, 111, 24) + coinAt(103, 111, 24) + '</g>' : '';
       return '<svg class="gzart-svg" viewBox="0 0 200 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="66" ry="6" fill="#1d1b18" opacity=".1"/>' +
         '<g class="' + (full ? 'gzad-head' : 'gzart-sigh') + '">' + artHead(full ? 'happy' : 'sad') + '</g>' +
         (full ? '' : '<path class="gzart-tear" d="M74 64q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>') +
+        '<ellipse cx="100" cy="120" rx="62" ry="10" fill="#ebe5d8" stroke="#1d1b18" stroke-width="3"/>' +
         coins +
-        '<path d="M38 120Q42 172 100 172Q158 172 162 120Z" fill="#fffdf8" stroke="#1d1b18" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M45 136Q100 150 155 136" fill="none" stroke="#b4392c" stroke-width="2.4" stroke-dasharray="6 4"/>' +
-        '<ellipse cx="100" cy="120" rx="62" ry="10" fill="' + (full ? '#e9c66e' : '#ebe5d8') + '" stroke="#1d1b18" stroke-width="3"/>' +
+        '<path d="M38 120Q42 172 100 172Q158 172 162 120Q158 130 100 130Q42 130 38 120Z" fill="#fffdf8" stroke="#1d1b18" stroke-width="3" stroke-linejoin="round"/>' +
         artHoof(52, 118) + artHoof(148, 118) +
         (full ? artStar(24, 48, 8, 0) + artStar(178, 38, 7, 1) + artStar(186, 96, 5, 2) : '') + '</svg>';
     }
