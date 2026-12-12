@@ -280,3 +280,42 @@
 .gzres-card .gzlv-av.is-me { background: var(--gz-ink); color: var(--gz-paper, #f3eee3); }
 .gzres-or { justify-content: center; margin: 4px 0 -2px; font-size: 12.5px; letter-spacing: 0.12em; }
 .gzres-or::before, .gzres-or::after { content: none; }   /* 不画线：下面紧跟着机器人那道细线，两道线叠着会乱 */
+/* ?gzwait=a|b|c 联机等人页重排（2026-12-12 用户：自己那一栏空、头像靠左显得怪；见 gongzhu.js GZWAIT） */
+/* a / b：我那一格挪到正中，头像在上、名字（+ 小笔 + 房主签）在下，和上面三家一个样子；头像比别家大一号 */
+html:is(.gzw-a, .gzw-b) .is-lobby .gz-seat-me { display: flex; justify-content: center; padding: 4px 0 10px; }
+html:is(.gzw-a, .gzw-b) .is-lobby .gz-seat-me .gz-lobby-seat {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 4px; row-gap: 7px;
+  justify-self: center; margin: 0 !important; max-width: 92%; padding: 6px 10px;
+}
+/* 头像单独占一行：左右外边距把这一行填满 */
+html:is(.gzw-a, .gzw-b) .is-lobby .gz-seat-me .gz-lobby-seat > .gz-avatar { width: 48px; height: 48px; margin: 0 calc(50% - 24px); }
+html:is(.gzw-a, .gzw-b) .is-lobby .gz-seat-me .gz-lobby-seat .gz-tag { margin-left: 2px; }
+/* a：空着的手牌区收掉，我落到底下，和上面三家上下对称 */
+html.gzw-a .is-lobby .gz-hand, html.gzw-a .is-lobby .gz-band { display: none; }
+html.gzw-a .is-lobby .gz-seat-me { padding-bottom: 18px; }
+/* b：手牌区摆一把扣着的牌（13 张小扇形），像牌已经发好、等开局 */
+.gzw-fan { display: none; }
+.is-lobby .gzw-fan { display: block; grid-area: hand; position: relative; min-height: 0; overflow: hidden; pointer-events: none; }
+.gzw-back {
+  position: absolute; left: 50%; bottom: 18px; width: 48px; height: 69px; margin-left: -24px;
+  border: 2px solid var(--gz-paper, #f3eee3); border-radius: 5px; box-shadow: 0 1px 3px rgba(20, 18, 15, 0.2);
+  transform: translate(calc(var(--i) * 19px), calc(var(--i) * var(--i) * 0.38px)) rotate(calc(var(--i) * 2.6deg));
+  animation: gzw-in 0.5s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc((var(--i) + 6) * 25ms);
+}
+@keyframes gzw-in { from { transform: translateY(8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gzw-back { animation: none; } }
+/* c：桌边四个座位都不放，房号牌下面一排四个座位 */
+html.gzw-c .is-lobby .gz-seat { visibility: hidden; }
+html.gzw-c .is-lobby .gz-hand, html.gzw-c .is-lobby .gz-band { display: none; }
+.gzw-row { display: grid; align-items: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; margin: 4px 0 -2px; }
+.gzw-cell { display: flex; justify-content: center; min-width: 0; }
+.gzw-cell .gz-lobby-seat {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 2px;
+  width: 100%; min-width: 0; padding: 6px 2px; margin: 0 !important; align-content: flex-start;
+}
+.gzw-cell .gz-lobby-seat > .gz-avatar { width: 46px; height: 46px; margin: 0 calc(50% - 23px); font-size: 20px; }
+.gzw-cell .gz-lobby-name { font-size: 14px; max-width: 100%; }
+.gzw-cell .gz-lobby-edit { display: none; }
+.gzw-cell .gz-tag { margin: 0; flex-basis: auto; }
+.gzw-cell.is-me .gz-avatar { border-color: var(--gz-ink); border-width: 2px; }
+html.gzw-c .gzl-rules { margin-top: 0; }

@@ -151,6 +151,12 @@
    *   牌桌上每家头像下本来就写着累计分；打牌时顶栏已有暂停 / 说一句 / 声音 / 规则 / 菜单五颗，360 宽的手机再加一颗就放不下 */
   // 2026-12-12 用户说上线 a：默认只放菜单、奖杯拿掉；?gzsc=0 回旧（奖杯 + 菜单都有），?gzsc=b 看右上角那版
   const GZSC = ({ 0: '', b: 'b' })[new URLSearchParams(location.search).get('gzsc')] ?? 'a';
+  /* ?gzwait=a|b|c（2026-12-12 用户，预览）：联机等人页「自己那一栏空、头像靠左显得怪」，重排等人页——
+   *   a 我坐正下方：我的头像挪到正中、头像在上名字在下（和上面三家一个样子），空着的手牌区收掉，整页上下对称
+   *   b 牌背等发牌：a 的基础上，手牌区摆一把扣着的牌背（13 张小扇形），像牌已经放好、等开局
+   *   c 四人一排：上面一排和我那一栏都不放，房号牌下面一排四个座位（我在最左，往后是下家 / 对家 / 上家），全挤在中间一块 */
+  const GZWAIT = (() => { const v = new URLSearchParams(location.search).get('gzwait'); return /^[abc]$/.test(v || '') ? v : ''; })();
+  if (GZWAIT) document.documentElement.classList.add('gzw-' + GZWAIT);
   /* ?gzvote=b（2026-12-10 用户，预览；要服务器 propose / vote 动作）：两局之间房主可以提「分数清零重来」「改终点 / 限时」，坐着的真人都点同意才生效。
    *   只改规则时，按现在累计分一改就会结束这一盘的终点选项置灰（比如有人已经 −1000，不能改成「有人到 −1000」）；勾了清零就不受限 */
   // 2026-12-11 用户说上线：已设默认（改规则房主直接改、分数清零要大家同意，服务器 zircon-urge#15）；?gzvote=0 回旧版
@@ -6076,6 +6082,20 @@
     guestRulesCheck(st);
     if (hostPv) hostPv.lobby(st);
     if (rimPv) { rimPv.lobby(st); rimPv.sync(); }
+    if (GZWAIT) waitLayout(box, st);
+  }
+  /* ?gzwait=b 手牌区那把扣着的牌；?gzwait=c 房号牌下面那排四个座位（照抄桌边四个座位的按钮，点了照样走 data-lseat） */
+  function waitLayout(box, st) {
+    if (GZWAIT === 'b' && !els.table.querySelector('.gzw-fan')) {   // 不放进手牌区本身：手牌区里有东西会被量成「放不下牌桌」
+      let h = '';
+      for (let i = 0; i < 13; i++) h += '<span class="gz-back gzw-back" style="--i:' + (i - 6) + '"></span>';
+      els.hand.insertAdjacentHTML('afterend', '<div class="gzw-fan" aria-hidden="true">' + h + '</div>');
+    }
+    if (GZWAIT !== 'c') return;
+    let row = box.querySelector('.gzw-row');
+    if (!row) { row = document.createElement('div'); row.className = 'gzw-row'; box.querySelector('.gz-lobby-code').after(row); }
+    const html = [0, 1, 2, 3].map((l) => '<div class="gzw-cell' + (l === 0 && !online.watching ? ' is-me' : '') + '">' + els.seats[l].innerHTML + '</div>').join('');
+    if (row.innerHTML !== html) row.innerHTML = html;
   }
 
   /* ?gzhome=b 房间中间的规则小牌：限时 · 终点 · 玩法（标准 / 改了几条）。房主的那排右下角一支小笔，点了改；客人点了只看 */
