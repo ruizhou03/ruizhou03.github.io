@@ -822,7 +822,7 @@
         d.vwarnSeen = d.vip;
       } else {
         body = art('is-gone').replace('<small>有效期至</small><b>' + ymd(Date.now() + 30 * 864e5), '<small>到期于</small><b>' + ymd(d.vip)) + '<p class="gzsh-cft">会员已到期</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>' +
-          (d.vtot ? '<p class="gzsh-vp-got"><small>当会员时共获得</small>' + coin() + '<b>' + fmt(d.vtot) + '</b></p>' : '');
+          (d.vtot ? '<p class="gzsh-vp-got"><small>享受会员权益时共获得</small>' + coin() + '<b>' + fmt(d.vtot) + '</b></p>' : '');
         keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="back" class="is-p is-g">续费</button>';
         d.vexpSeen = d.vip;
       }
