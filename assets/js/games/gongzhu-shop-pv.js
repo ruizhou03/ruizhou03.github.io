@@ -802,15 +802,22 @@
       const now = Date.now();
       if (d.vip && !vipOn()) return d.vexpSeen === d.vip ? '' : 'exp';
       if (!vipOn()) return '';
-      if (d.vip - now <= 3 * 864e5 && d.vwarnSeen !== d.vip) return 'warn';
-      if (GZVT) { const tr = vtier(); if (d.vtSeen == null) { d.vtSeen = tr; save(d); } else if (tr > d.vtSeen) return 'up'; }
-      return '';
+      // 2026-12-13 用户：快到期和升档撞在同一天 → 合成一个弹窗（kind 'upwarn'）：标题照升档，下面加一行「还剩 N 天 · X 到期」，键「我知道了 / 续费」（续上才能留住新档待遇），两件事都记为看过
+      const warn = d.vip - now <= 3 * 864e5 && d.vwarnSeen !== d.vip;
+      let up = false;
+      if (GZVT) { const tr = vtier(); if (d.vtSeen == null) { d.vtSeen = tr; save(d); } else if (tr > d.vtSeen) up = true; }
+      return up && warn ? 'upwarn' : warn ? 'warn' : up ? 'up' : '';
     }
     function vpop(kind) {
-      const tr = vtier(), m = document.createElement('div'); m.className = 'gzsh-cf gzsh-vpop is-' + kind;
-      const art = (cls) => '<div class="gzsh-cfart gzsh-vp-art' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + (kind === 'up' ? '<i class="gzsh-vp-rays"></i>' : '') + bigCard(tr) + '</div>';
+      const tr = vtier(), m = document.createElement('div'); m.className = 'gzsh-cf gzsh-vpop is-' + (kind === 'upwarn' ? 'up' : kind);
+      const art = (cls) => '<div class="gzsh-cfart gzsh-vp-art' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + (kind === 'up' || kind === 'upwarn' ? '<i class="gzsh-vp-rays"></i>' : '') + bigCard(tr) + '</div>';
       let body = '', keys = '';
-      if (kind === 'up') {
+      if (kind === 'upwarn') {
+        const left = Math.max(1, Math.ceil((d.vip - Date.now()) / 864e5));
+        body = art() + '<p class="gzsh-cft gzsh-vp-big">你已升级为' + ['会员', '铂金会员', '黑金会员'][tr] + '</p><p class="gzsh-vp-dt gzsh-vp-left">会员还剩 <b>' + left + '</b> 天 · ' + ymd(d.vip) + ' 到期</p>';
+        keys = '<button type="button" data-k="no">我知道了</button><button type="button" data-k="renew" class="is-p is-g">续费</button>';
+        d.vtSeen = tr; d.vwarnSeen = d.vip;
+      } else if (kind === 'up') {
         const was = Math.max(0, tr - 1), diff = [['记牌器', '每天 ' + VT_CTR[was] + ' 局', '每天 ' + VT_CTR[tr] + ' 局'], ['加倍卡', '每天 ' + VT_X2[was] + ' 张', '每天 ' + VT_X2[tr] + ' 张'], ['商店', offTxt(VT_RATE[was].off), offTxt(VT_RATE[tr].off)]].filter((r) => r[1] !== r[2]);
         body = art() + '<p class="gzsh-cft gzsh-vp-big">你已升级为' + ['会员', '铂金会员', '黑金会员'][tr] + '</p>';   // 2026-12-13 用户：弹窗里不列权益变化，只写升到哪档
         keys = '<button type="button" data-k="no">我知道了</button><button type="button" data-k="rank" class="is-p is-g">前往查看</button>';

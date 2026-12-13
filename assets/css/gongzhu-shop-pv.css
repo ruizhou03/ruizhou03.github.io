@@ -509,3 +509,5 @@
 @keyframes gzvp-hi { 0% { box-shadow: 0 0 0 0 rgba(240, 210, 140, 0); } 25% { box-shadow: 0 0 0 4px rgba(240, 210, 140, .55), 0 0 26px rgba(240, 200, 110, .55); transform: translateY(-4px); } 100% { box-shadow: 0 0 0 0 rgba(240, 210, 140, 0); transform: none; } }
 .gzsh-vpop .gzsh-cfb { position: relative; overflow: hidden; }
 .gzsh-vpop.is-leave .gzsh-cfb { transform: scale(.97); transition: transform .3s ease-out; }   /* 弹窗不消失，会员中心从右边滑过来盖住它 */
+.gzsh-vp-big + .gzsh-vp-left { margin-top: -10px; }
+.gzsh-vp-left b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #b4392c; margin: 0 1px; }
