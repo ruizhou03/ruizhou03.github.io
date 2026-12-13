@@ -157,24 +157,33 @@
 .gzsh-sframe .gzsh-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gzsh-tile.is-short { cursor: default; opacity: 0.38; filter: grayscale(1); }
 
-/* ── 会员卡插画 + 开通动画 + 会员身份（2026-12-13 用户） ── */
-.gzsh-vtop { display: flex; align-items: center; gap: 8px; margin: -4px 0 8px; }
-.gzsh-vtx { flex: 1; min-width: 0; }
-.gzsh-vtx .gzsh-vh { margin-bottom: 4px; }
-.gzsh-vtx > small { font-size: 13px; color: #8a6a2a; }
-.gzsh-vart { flex: none; width: 104px; height: 103px; overflow: visible; }
-.gzsh-vipc:not(.is-on) .gzsh-vcr { animation: gzsh-bob 2.4s ease-in-out infinite; }
-@keyframes gzsh-bob { 50% { transform: translateY(-5px) rotate(4deg); } }
-.gzsh-vsp { transform-box: fill-box; transform-origin: center; animation: gzsh-tw 1.8s ease-in-out infinite; }
-.gzsh-vsp:nth-of-type(2n) { animation-delay: -0.9s; }
-@keyframes gzsh-tw { 50% { transform: scale(0.45); opacity: 0.5; } }
-/* 刚开通：金冠从头顶上方落下戴好、卡面扫过一道金光 */
-.gzsh-vipc.is-just .gzsh-vcr { animation: gzsh-drop 0.7s 0.75s cubic-bezier(.3, 1.5, .55, 1) both; }
-@keyframes gzsh-drop { 0% { transform: translateY(-40px) rotate(14deg); } 100% { transform: none; } }
-.gzsh-vipc.is-just .gzsh-vsp { animation: gzsh-pop 0.5s 1.25s both, gzsh-tw 1.8s 1.75s ease-in-out infinite; }
-@keyframes gzsh-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(1); } }
-.gzsh-vipc { overflow: hidden; }
-.gzsh-vipc.is-just::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 244, 205, 0.9) 50%, transparent 65%); transform: translateX(-110%); animation: gzsh-sheen 0.9s 1.2s ease-in-out both; }
+/* ── 会员卡 + 开通动画 + 会员身份（2026-12-13 用户第二轮：不要猪戴冠、不要皇冠图标，做得克制一点） ── */
+.gzsh-vipc { background: #fffdf8; border-color: #1d1b18; box-shadow: 0 3px 0 #1d1b18; }
+.gzsh-mcard { position: relative; overflow: hidden; aspect-ratio: 1.75; margin-bottom: 14px; padding: 16px 18px 14px; border-radius: 14px; box-sizing: border-box;
+  background: radial-gradient(120% 90% at 85% 0%, #3a332b 0%, #1f1b17 60%, #16130f 100%); color: #e6c983;
+  display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 6px 14px rgba(29, 27, 24, 0.22); }
+.gzsh-mcard::before { content: ''; position: absolute; inset: 6px; border: 1px solid rgba(230, 201, 131, 0.45); border-radius: 10px; pointer-events: none; }
+.gzsh-mc-bg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(230, 201, 131, 0.06); pointer-events: none; }
+.gzsh-mc-h { position: relative; display: flex; align-items: center; gap: 9px; }
+.gzsh-mc-em { width: 30px; height: 30px; color: #e6c983; }
+.gzsh-mc-em svg { width: 100%; height: 100%; display: block; }
+.gzsh-mc-h b { font-size: 19px; letter-spacing: 0.22em; background: linear-gradient(180deg, #f6e2a8, #c9a24a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gzsh-mc-h small { margin-left: auto; font-size: 12px; letter-spacing: 0.12em; color: rgba(230, 201, 131, 0.7); }
+.gzsh-mc-ft { position: relative; display: flex; align-items: flex-end; justify-content: space-between; }
+.gzsh-mc-st { display: flex; flex-direction: column; gap: 3px; }
+.gzsh-mc-st small { font-size: 11px; letter-spacing: 0.14em; color: rgba(230, 201, 131, 0.6); }
+.gzsh-mc-st b { font: 700 20px/1 'GZ Num', Georgia, serif; letter-spacing: 0.06em; color: #f1dca0; font-variant-numeric: lining-nums; }
+.gzsh-mcard:not(.is-on) .gzsh-mc-st b { color: rgba(230, 201, 131, 0.4); }
+.gzsh-mc-left { font-size: 12px; color: rgba(230, 201, 131, 0.75); letter-spacing: 0.06em; }
+.gzsh-mc-left b { font: 700 16px 'GZ Num', Georgia, serif; color: #f1dca0; }
+.gzsh-mc-chip { width: 38px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #f3dc9b, #b8933f 55%, #e6c983); box-shadow: inset 0 0 0 1px rgba(59, 42, 8, 0.35);
+  background-image: linear-gradient(90deg, transparent 32%, rgba(59, 42, 8, 0.28) 32% 36%, transparent 36% 64%, rgba(59, 42, 8, 0.28) 64% 68%, transparent 68%), linear-gradient(0deg, transparent 46%, rgba(59, 42, 8, 0.28) 46% 54%, transparent 54%), linear-gradient(135deg, #f3dc9b, #b8933f 55%, #e6c983); }
+.gzsh-vipc .gzsh-perks { margin-bottom: 12px; }
+.gzsh-vnote { margin: 8px 0 0; text-align: center; font-size: 12px; color: #8a8276; }
+/* 刚开通 / 续费：卡片抬一下、扫过一道金光 */
+.gzsh-vipc.is-just .gzsh-mcard { animation: gzsh-lift 0.9s 0.6s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes gzsh-lift { 40% { transform: translateY(-6px) scale(1.02); } 100% { transform: none; } }
+.gzsh-vipc.is-just .gzsh-mcard::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 240, 190, 0.45) 50%, transparent 65%); transform: translateX(-110%); animation: gzsh-sheen 0.9s 0.9s ease-in-out both; }
 @keyframes gzsh-sheen { to { transform: translateX(110%); } }
 /* 余额旁冒出扣掉的数 */
 .gzsh-bal { position: relative; }
@@ -182,18 +191,18 @@
 @keyframes gzsh-paid { 0% { opacity: 0; transform: translateX(16px); } 15% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
 .gzsh-bal.is-pop { animation: gzsh-balpop 0.35s ease-out; }
 @keyframes gzsh-balpop { 50% { transform: scale(1.08); } }
-/* 顶栏会员章：开了会员才露，余额左边 */
-.gzsh-vbadge { display: none; margin-left: auto; margin-right: 6px; align-items: center; gap: 3px; height: 30px; padding: 0 10px 0 7px; border-radius: 15px; border: 1.5px solid #8a6a2a; background: linear-gradient(180deg, #f6e2a8, #e3b64a); color: #3b2a08; font-size: 13px; letter-spacing: 0.06em; }
-.gzsh-vbadge svg { width: 17px; height: 17px; }
+/* 会员小签：金箔小方签（商店顶栏 /「我的」名字后面），不用皇冠 */
+.gzsh-vbadge, .gzsh-vip .gzmp-nick::after { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; line-height: 1; box-sizing: border-box; }
+.gzsh-vbadge { display: none; margin-left: auto; margin-right: 8px; }
 .gzsh-shop.is-vip .gzsh-vbadge { display: inline-flex; }
 .gzsh-shop.is-vip .gzsh-vbadge + .gzsh-bal { margin-left: 0; }
 .gzsh-shop.is-vip.is-on .gzsh-vbadge { animation: gzsh-pop 0.45s 1.3s both; }
-/* 会员身份：主页余额胶囊、「我的」大头像戴小金冠，名字金色 */
-.gzsh-vip .gzme-chip::before, .gzsh-vip .gzmp-id::before { content: ''; position: absolute; z-index: 3; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 17.5 3 8l5 4 4-6.5 4 6.5 5-4-1 9.5z' fill='%23e3b64a' stroke='%238a6a2a' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M4.5 19.5h15' stroke='%238a6a2a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; transform: rotate(-20deg); }
-.gzsh-vip .gzme-chip::before { width: 18px; height: 18px; left: -3px; top: -9px; }
-.gzsh-vip .gzme-av { box-shadow: 0 0 0 2px #e3b64a; }
-.gzsh-vip .gzmp-id { position: relative; }
-.gzsh-vip .gzmp-id::before { width: 32px; height: 32px; left: -8px; top: -14px; }
-.gzsh-vip .gzmp-av { border-color: #8a6a2a; box-shadow: 0 0 0 3px #e3b64a; }
+@keyframes gzsh-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+/* 会员身份：「我的」名字金色 + 名字后金签、头像一圈细金边；主页余额胶囊里的小头像同样一圈细金边 */
 .gzsh-vip .gzmp-nick { color: #a57a1f; }
-@media (prefers-reduced-motion: reduce) { .gzsh-vcr, .gzsh-vsp, .gzsh-vipc.is-just::after, .gzsh-paid { animation: none !important; } }
+.gzsh-vip .gzmp-nick span { order: 0; }
+.gzsh-vip .gzmp-nick::after { content: '会员'; order: 1; flex: none; margin-left: 2px; color: #3b2a08; }
+.gzsh-vip .gzmp-nick svg { order: 2; }
+.gzsh-vip .gzmp-av { border-color: #b8933f; box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #c9a24a; }
+.gzsh-vip .gzme-av { box-shadow: 0 0 0 1.5px #fffdf8, 0 0 0 3px #c9a24a; }
+@media (prefers-reduced-motion: reduce) { .gzsh-vipc.is-just .gzsh-mcard, .gzsh-vipc.is-just .gzsh-mcard::after, .gzsh-paid { animation: none !important; } }
