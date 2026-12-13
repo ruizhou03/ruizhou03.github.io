@@ -1,14 +1,15 @@
-/* 拱猪 · 商店 / 记牌器 / 加倍卡 / 会员 —— 预览（2026-12-12，只在 ?gzshop=b 时由 gongzhu.js loadShopPv 加载）
+/* 拱猪 · 商店 / 记牌器 / 加倍卡 / 会员 —— 由 gongzhu.js loadShopPv 加载（2026-12-13 上线默认开，?gzshop=0 关）
  *
  * 方案（用户 2026-12-12 基本同意，先看预览再定上不上线）：
  *   记牌器：单机一局一买一用，入门 / 普通 100、高手 300；这一局里随时能买，也能在每局结算页预约下一局。样子见下面「记牌器」一节（第二版：桌心左下角小牌板，不遮牌）。
  *   加倍卡：这一盘最后输赢 ×2（输了也 ×2，入场费不翻），开局单里开，普通每 3 局 200、高手每 3 局 300；入门场不卖。牌桌上我名字旁一枚 ×2 小印。
  *   商店：主页「新手教程 / 设置」旁加「商店」，「我的」右上「兑换」左边加「商店」。上面会员（3 万 / 30 天），下面外观（牌背 / 桌布 / 头像框），点一款上面小牌桌当场换上看。
- * 预览里买东西不扣真猪币，只记在本机 gz.shop.pv；加倍卡不真的改结算。
+ * 2026-12-13 用户说上线：gongzhu.js 默认加载（?gzshop=0 关）。一律扣真猪币（gongzhu-me-pv.js pay），存档换成 gz.shop.v1（预览时 gz.shop.pv 里的假账作废）；
+ * 加倍卡 = gongzhu.js 里 match.x2：每局分 + 名次奖 ×2。只管单机，联机不出现。
  */
 (function (root) {
   'use strict';
-  const KEY = 'gz.shop.pv';
+  const KEY = 'gz.shop.v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } };
   const save = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (_) { /* 无痕 */ } };
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -64,8 +65,10 @@
     d.use = d.use || { back: 'o', felt: 'paper', frame: 'none' };
     save(d);
     const coin = () => (api.me() && api.me().COIN) || '';
-    const bal = () => (api.me() && api.me().coins ? api.me().coins() : 10000) + (d.delta || 0);
-    const vipOn = () => d.vip && d.vip > Date.now();
+    const bal = () => (api.me() && api.me().coins ? api.me().coins() : 0);   // 上线（2026-12-13）：一律真猪币，不再有预览账
+    const spend = (n, why) => { if (n > 0 && api.me() && api.me().pay) api.me().pay(-n, why); };
+    const vipOn = () => !!(d.vip && d.vip > Date.now());
+    vipNow = vipOn;
     const tierOf = (m) => (m && m.econ && m.econ.tier) || 'normal';
 
     // ── 外观套到牌桌上 ──
@@ -107,7 +110,8 @@
     const ctrPriceT = (tier) => (ctrFree() ? 0 : tier === 'hard' ? 300 : 100);
     function charge(m) {
       const p = ctrPriceT(tierOf(m));
-      d.ctr = { k: roundKey(m) }; d.delta = (d.delta || 0) - p;
+      if (p > bal()) return;   // 发牌时钱不够了（中途输了）：这局不开，不倒扣
+      d.ctr = { k: roundKey(m) }; spend(p, '记牌器');
       if (vipOn() && p === 0) { const t = new Date().toDateString(); if (!d.vipCtr || d.vipCtr.d !== t) d.vipCtr = { d: t, n: 0 }; d.vipCtr.n++; }
       save(d);
     }
@@ -248,11 +252,25 @@
       const m = api.match();
       if (m && !m.__gzsh) {
         m.__gzsh = 1;
-        if (d.x2next) { d.x2m = m.seed || 0; d.x2next = false; }
+        if (d.x2next) {   // 入场费扣完再扣加倍卡；不够就不开（不倒扣）。m.x2 让 gongzhu.js 结算 ×2（每局分 + 名次奖）
+          const xp = d.x2next === 'free' ? 0 : +d.x2next || 0;
+          if (xp <= bal()) { spend(xp, '加倍卡'); if (!xp) d.vipX2 = new Date().toDateString(); d.x2m = m.seed || 0; m.x2 = 1; }
+          d.x2next = false;
+        }
         if (d.ctrNext) { d.pre = (m.seed || 0) + ':1'; d.ctrNext = false; }   // 开局单开了记牌器：第 1 局发完牌扣
         save(d);
       }
-      paintSeat(m); paint(m); place(); paintSettle(m);
+      paintSeat(m); paintFrame(); paint(m); place(); paintSettle(m);
+    }
+    function paintFrame() {   // 头像框套在牌桌上我的头像外面（会员过期了，会员金框自动摘掉）
+      const av = document.querySelector('#gzSeat0 .gz-avatar');
+      if (!av) return;
+      let id = d.use.frame; if (id === 'vip' && !vipOn()) id = 'none';
+      let f = av.querySelector(':scope > .gzsh-sframe');
+      if (id === 'none') { if (f) f.remove(); return; }
+      if (f && f.dataset.id === id) return;
+      if (!f) { f = document.createElement('span'); f.className = 'gzsh-sframe'; av.appendChild(f); }
+      f.dataset.id = id; f.innerHTML = frameSvg(id);
     }
     function paintSeat(m) {   // ×2 小印
       const who = document.querySelector('#gzSeat0 .gz-who');
@@ -317,7 +335,8 @@
         row.querySelector('[data-it="x2"]').addEventListener('click', (e) => { d.x2pick = !d.x2pick; save(d); paintSheet(sheet); e.stopPropagation(); });
         start.addEventListener('click', () => {
           const q = x2Price(sheet);
-          if (q.p && row.querySelector('[data-it="x2"]').getAttribute('aria-pressed') === 'true') d.x2next = true;
+          const fr = vipOn() && (!d.vipX2 || d.vipX2 !== new Date().toDateString());
+          if (q.p && row.querySelector('[data-it="x2"]').getAttribute('aria-pressed') === 'true') d.x2next = fr ? 'free' : q.p;
           if (syncToggle(row.querySelector('[data-it="ctr"]'), !!d.ctrPick, q.tier)) d.ctrNext = true;
           save(d);
         }, true);
@@ -427,17 +446,18 @@
         if (!a) return;
         if (a.dataset.act === 'close') { shop.classList.remove('is-on'); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
         if (a.dataset.act === 'use') { d.use[tab] = pick || d.use[tab]; pick = null; save(d); applyLooks(); paintShop(); return; }
-        if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', it[2], () => { d.own[tab].push(id); d.use[tab] = id; d.delta = (d.delta || 0) - it[2]; pick = null; save(d); applyLooks(); paintShop(); }); return; }
-        if (a.dataset.act === 'vip') { confirmBuy('会员 30 天', 30000, () => { d.vip = Date.now() + 30 * 864e5; d.delta = (d.delta || 0) - 30000; save(d); applyLooks(); paintShop(); }); }
+        if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', it[2], () => { d.own[tab].push(id); d.use[tab] = id; spend(it[2], '商店 · ' + it[1]); pick = null; save(d); applyLooks(); paintShop(); }); return; }
+        if (a.dataset.act === 'vip') { confirmBuy('会员 30 天', 30000, () => { d.vip = Math.max(Date.now(), d.vip || 0) + 30 * 864e5; spend(30000, '会员 30 天'); save(d); applyLooks(); paintShop(); }); }
       });
       paintShop();
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));
     }
 
-    // 预览重置：?gzshop=b&gzshopreset=1
-    if (/[?&]gzshopreset=1/.test(location.search)) { localStorage.removeItem(KEY); location.replace(location.href.replace(/[?&]gzshopreset=1/, '')); }
+    // 清本机商店存档：?gzshopreset=1（只在 localhost）
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]gzshopreset=1/.test(location.search)) { localStorage.removeItem(KEY);   /* 只在本机调试用 */ location.replace(location.href.replace(/[?&]gzshopreset=1/, '')); }
     root.__gzShop = { openShop, d, save, applyLooks, match: api.match };
   }
 
-  root.GongzhuShopPv = { create };
+  let vipNow = () => false;
+  root.GongzhuShopPv = { create, vip: () => vipNow() };
 })(window);

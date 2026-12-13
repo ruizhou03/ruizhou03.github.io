@@ -81,6 +81,7 @@
    *  · 任务：不翻倍；多一条「看视频领松露」，每天 3 次、每次 +500（数是我定的）
    *  · 补签：没有免费次数，一律看视频，每天最多补 1 天。先发那一天按接上的连签算的数；
    *    再把后面已签的日子因为连签接上多出来的部分（连签补差）一格一格发：格里的数翻上去、金币从格子飞进余额。日历每格写的 = 那天实际拿到的 */
+  const VIP = () => !!(window.GongzhuShopPv && GongzhuShopPv.vip && GongzhuShopPv.vip());   // 商店会员（拱猪商店上线 2026-12-13）
   const AD = QS.get('gzad') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzad=0 回旧（不放广告入口、老补签）
   const ADS = AD;   // 签到翻倍入口（2026-12-07 用户：先不放；2026-12-12 起 ?gzad=b 预览打开）
   const ADT_N = 3, ADT_AMT = 500;   // 「看视频领猪币」每天几次、每次多少
@@ -594,7 +595,7 @@
       if (SIGNC) {
         // 月历格里写奖励：签过 = 黑底 + 当天拿的数；今天没签 = 红框可点；最近 7 天漏签 = 补签；往后 = 照连签推算的数（淡）
         const set = signedDays(s), m = streakMap(set, t), freeMk = !AD && s.mkw !== weekOf(t), first = set.size ? Math.min(...set) : t;
-        const paid = AD ? paidOn(s) : null, dbl = AD ? x2Days(s) : null, mkUsed = AD && s.mkd === t;   // ?gzad=b：每天最多补 1 天
+        const paid = AD ? paidOn(s) : null, dbl = AD ? x2Days(s) : null, mkUsed = AD && s.mkd === t && !VIP();   // ?gzad=b：每天最多补 1 天（会员不限、不用看视频）
         const nd = new Date(), d1 = t - (nd.getDate() - 1), nDays = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate();
         const lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7, base = done ? s.streak : s.streak + 1;
         actCls += ' is-cal is-rw' + SQ;
@@ -606,7 +607,7 @@
           // 今天没签：不写「签到」两个字，只靠红框 + 淡红底提示能点（2026-12-11 用户）
           if (d === t) { const n = signAmt(base); act += '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b></button>'; continue; }
           if (d > t) { const n = signAmt(base + d - t); act += '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; continue; }
-          if (d >= t - 7 && d >= first) { act += '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk ? '补签' : PLAY + '补签') + '</s></button>'; continue; }
+          if (d >= t - 7 && d >= first) { act += '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk || VIP() ? '补签' : PLAY + '补签') + '</s></button>'; continue; }
           act += '<i class="miss">' + dt + '</i>';
         }
       } else if (CAL === 'a') {
@@ -1054,6 +1055,7 @@
     function makeUp(cell, d) {
       const s = read(), t = today(), set = signedDays(s);
       if (set.has(d) || d >= t || d < t - 7) return;
+      if (AD && VIP()) { makeUpAd(d); return; }   // 会员：补签不限次、不看视频（商店 gongzhu-shop-pv.js 开的）
       if (AD) {
         if (s.mkd === t) { shake(cell); return; }   // 今天已经补过一天
         rewarded('mk').then((ok) => { if (ok) makeUpAd(d); });

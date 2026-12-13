@@ -151,3 +151,7 @@
 .gzsh-roomy .gz-lead { left: var(--gzsh-cx); }
 .gzsh-slide .gz-slot { transition: left .32s ease, right .32s ease, top .32s ease, bottom .32s ease, width .32s ease, height .32s ease, margin .32s ease, opacity .2s ease; }
 .gzsh-slide .gz-lead { transition: left .32s ease, opacity .3s ease, transform .45s cubic-bezier(.2, .8, .3, 1.15); }
+
+/* 头像框上牌桌：套在我的头像外面 */
+.gzsh-sframe { position: absolute; inset: -9px; pointer-events: none; }
+.gzsh-sframe .gzsh-frame { position: absolute; inset: 0; width: 100%; height: 100%; }

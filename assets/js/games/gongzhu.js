@@ -2252,7 +2252,7 @@
     if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
       const e = match.econ;
       match.over = match.roundNo >= (e.n || 6) || (e.early && match.totals.some((x) => Math.abs(x) >= 1000));
-      const p = mePv.econ.floor(mePv.econ.half(mePv.econ.roundPay(e.tier, scores)));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0
+      const p = mePv.econ.floor(mePv.econ.half(mePv.econ.roundPay(e.tier, scores) * (match.x2 ? 2 : 1)));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0；加倍卡（商店，match.x2）×2
       match.econ.bal0 = mePv.coins();
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
@@ -2598,6 +2598,7 @@
     order.forEach((s) => {
       out[s] = ec ? ec.prize(match.econ.tier, match.roundNo, losers.includes(s) ? 4 : rank(s)) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1];
     });
+    if (ec && !match.demo && match.x2) out[0] *= 2;   // 加倍卡：名次奖 / 当猪也 ×2（只算我自己）
     if (ec && !match.demo) out[0] = ec.half(out[0]);   // 余额不到 1 万：输的减半（只算我自己）
     // ?gzrelief=b：最多输到 0——入账前按余额封底，入账后（回来再看领奖台）照记下的数摆，不能再按已经是 0 的余额算一遍
     if (ec && !match.demo && ec.relief) out[0] = match.endPaid && match.endPaid.my != null ? match.endPaid.my : ec.floor(out[0]);
@@ -3539,14 +3540,14 @@
         const sc = R.roundScores(r);
         sc.forEach((x, i) => { tot[i] += x; });
         played = match.roundNo;
-        const p = Math.min(0, ec.floor(ec.half(ec.roundPay(e.tier, sc))));
+        const p = Math.min(0, ec.floor(ec.half(ec.roundPay(e.tier, sc) * (match.x2 ? 2 : 1))));
         if (p) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场第 ' + match.roundNo + ' 局 · 机器人代打');
       }
     }
     if (played > 0) {
       const losers = R.matchLosers(tot);
       const rank = losers.includes(0) ? 4 : 1 + tot.filter((x) => x > tot[0]).length;
-      const p = Math.min(0, ec.floor(ec.half(ec.prize(e.tier, played, rank))));
+      const p = Math.min(0, ec.floor(ec.half(ec.prize(e.tier, played, rank) * (match.x2 ? 2 : 1))));
       if (p) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场中途离开 · 名次');
     }
     match.over = true;
@@ -5302,12 +5303,12 @@
     document.head.appendChild(js);
   }
 
-  /* 商店 / 记牌器 / 加倍卡 / 会员 —— 预览（2026-12-12，?gzshop=b；不带参数根本不加载）。方案文档见项目记忆 gongzhu-shop。
+  /* 商店 / 记牌器 / 加倍卡 / 会员 —— 2026-12-12 起预览，12-13 用户说上线：默认加载，?gzshop=0 不加载。方案文档见项目记忆 gongzhu-shop。
    * 只在预览里：买东西不扣真松露（只记在本机预览账 gz.shop.pv），牌局结算不翻倍 */
-  const GZSHOP = new URLSearchParams(location.search).get('gzshop') === 'b';
-  const GZRANK = new URLSearchParams(location.search).get('gzrank') === 'b';   // 每局结算页按真实名次排（见 showRound 的 order）
+  const GZSHOP = new URLSearchParams(location.search).get('gzshop') !== '0';   // 2026-12-13 用户说上线：默认开，?gzshop=0 关
+  const GZRANK = new URLSearchParams(location.search).get('gzrank') !== '0';   // 每局结算页按真实名次排（见 showRound 的 order）；12-13 上线，?gzrank=0 回「我永远第一行」
   /* ?gzhl=a|b（2026-12-12 用户：结算页我那行不管加减都是红底，第一眼像扣分）：a 加分浅绿底、扣分照旧红底；b 一律中性的淡金底。CSS 在 gongzhu-me-pv.css 末尾 */
-  const GZHL = (() => { const v = new URLSearchParams(location.search).get('gzhl'); return /^[ab]$/.test(v || '') ? v : ''; })();
+  const GZHL = (() => { const v = new URLSearchParams(location.search).get('gzhl'); return v === '0' ? '' : v === 'b' ? 'b' : 'a'; })();   // 12-13 上线默认 a（赢浅绿 / 输红 / 0 分淡金），?gzhl=b 一律淡金，?gzhl=0 回旧（一律红）
   if (GZHL) document.documentElement.classList.add('gzhl-' + GZHL);
   function loadShopPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
