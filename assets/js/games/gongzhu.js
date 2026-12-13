@@ -2738,11 +2738,18 @@
    * 高度只涨不缩——这一盘里出过的结算框最高多高，后面的结算框和领奖台就至少这么高（内容在中间那段居中），切换不跳 */
   const GZSIZE = new URLSearchParams(location.search).get('gzsize') !== '0';   // 2026-12-11 用户说上线；?gzsize=0 回旧版
   if (GZSIZE) document.documentElement.classList.add('gzx-size-b');
-  function settleBox(d) {
+  function settleBox(d, fin) {
     if (!GZSIZE || !match) return;
     d.classList.add('is-settle');
-    if (match.settleH) d.style.minHeight = 'min(' + match.settleH + 'px, 100%)';
-  }   // 2026-12-08 用户说上线；?gzscale=0 回分档刻度
+    if (!match.settleH) return;
+    const from = 'min(' + match.settleH + 'px, 100%)';
+    if (!fin || !GZFINH) { d.style.minHeight = from; return; }
+    /* ?gzfinh（2026-12-13 用户：一盘打完的领奖台留白太多，局中结算页才需要撑那么高）：盘终领奖台不再撑到局中结算页的高度，
+     * 从上一个结算框的高度顺滑收到自己的高度（不是一下缩回去） */
+    const to = d.getBoundingClientRect().height;
+    if (match.settleH - to > 2 && !reduceMotion()) d.animate([{ minHeight: from }, { minHeight: to + 'px' }], { duration: 360, easing: 'cubic-bezier(.3,.8,.4,1)' });
+  }
+  const GZFINH = new URLSearchParams(location.search).get('gzfinh') !== '0';   // 2026-12-13 用户要的，直接上线；?gzfinh=0 回旧（领奖台照旧撑高）   // 2026-12-08 用户说上线；?gzscale=0 回分档刻度
   /* ?gzquit=b（2026-12-08 用户同意的方案，预览）：每局结算页「下一局」左边一颗浅色「退出」（出门图标），回主页面。
    *   单机 = 暂停：这一盘存着，主页面「单机」亮小黄点、点「继续」接着打（回来先看到这一页结算）。
    *   联机 = 离开：先确认「机器人会替你打完，输赢照算」；座位交给机器人代打到这一盘结束，分数照记在这个座位上。
@@ -2879,7 +2886,7 @@
     }
     openDialog('<h2 class="gz-sr">' + finalTitle(losers) + '</h2>' + body + '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
       d.classList.add('is-final', 'is-' + (pod ? 'final-p' : GZPV));
-      settleBox(d);
+      settleBox(d, true);
       if (pod) bindEndPays(d, pays, me, intro);
       if (ROLL) d.classList.add('is-final-b3', 'tone-' + (GZPV.slice(8, 9) || '0'), 'seal-at-' + (SEAL_AT || '0'));
       bindSettle(d);
