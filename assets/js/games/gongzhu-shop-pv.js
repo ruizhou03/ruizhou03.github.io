@@ -544,11 +544,11 @@
       shop.classList.toggle('is-vip', vipOn());
       shop.querySelector('.gzmp-body').scrollTop = y;
     }
-    function confirmBuy(title, p, ok) {
+    function confirmBuy(title, p, ok, host) {
       const m = document.createElement('div'); m.className = 'gzsh-cf';
       m.innerHTML = '<div class="gzsh-cfb"><p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p">购买</button></div></div>';
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
-      shop.appendChild(m);
+      (host || shop).appendChild(m);
     }
     // 扣猪币（2026-12-13 用户：开会员没有扣钱的动画）：余额旁冒「−30,000」，金币从余额飞到买的东西上，余额往下数（同「我的」里领钱那套 flyCoins）
     function payFx(b0, to, root) {
@@ -631,7 +631,8 @@
      * 整页墨底金字（商店是奶白，会员中心换一身黑金）：顶上一张大会员卡（持卡人名字、会员第几天、有效期），
      * 「本月为你省下」大金数字 + 明细（免费记牌器 / 免费加倍卡 / 补签免看视频 / 续费优惠），「今日权益」三格（记牌器还剩几局免费、加倍卡今天用没用、补签不限），
      * 「会员专属外观」三款（点了去商店那一栏），底下金色「续费会员」。会员过期了：卡变灰写「已过期」，底下「重新开通」 */
-    const GZVC = !/[?&]gzvc=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvc=0 回旧
+    const GZVC = !/[?&]gzvc=0/.test(location.search), GZVN = /[?&]gzvn=b/.test(location.search);
+    const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/></svg>';   // 2026-12-13 用户说上线：默认开，?gzvc=0 回旧
     let vc = null;
     function vcHtml() {
       const on = vipOn(), now = Date.now(), t = new Date().toDateString();
@@ -678,7 +679,36 @@
       const rank = !GZVT ? '' : '<section class="gzvc-sec gzvc-rank"><h3><span>会员资历</span><small>累计 ' + vd + ' 天</small></h3><ol class="gzvc-steps">' +
         VT.map(([dd, nm], i) => '<li class="' + (i < tr ? 'is-past' : i === tr ? 'is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></li>').join('') + '</ol>' +
         '<div class="gzvc-rbar"><i style="width:' + pct + '%"></i></div><p class="gzvc-sub">' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] + (on ? '' : '（续上会员接着累计）') : '已是最高一档') + '</p><button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></section>';
+      if (GZVN && !on) return vnHtml(card, rank, tile);
       return card + rank + (on ? save + today : '') + looks + foot;
+    }
+    /* ?gzvn=b 非会员的会员中心（2026-12-13 用户：会员入口对所有人开放，非会员进来要有自己的页面和引导）：
+     * 没开过 = 卡面压暗 +「未开通」章、有效期写「开通后至 今天 + 30 天」；过期 = 「已过期」章、写哪天到期、资历续上接着累计。
+     * 下面一句讲值不值（一个月 30,000，每天用满按原价约拿回多少），六格写开通后每天有什么（金卡那档），资历三张卡，专属外观挂「会员专享」（点了去商店试看），
+     * 最底下金键「开通会员 30 天」，不够就灰、写还差多少（商店不救济）。开通成功就地切成会员版 */
+    function vnHtml(card, rank, tile) {
+      const ever = !!d.vip, now = Date.now(), r0 = GZVT ? VT_RATE[0] : rate(), c0 = GZVT ? VT_CTR[0] : 10, x0 = GZVT ? VT_X2[0] : 1;
+      const back = c0 * 100 + x0 * 200 + Math.round(800 * (r0.sg - 1)) + Math.round(2000 * (r0.tk - 1)), month = Math.round(back * 30 / 1000) * 1000;
+      const cardN = card.replace('gzvc-card is-off', 'gzvc-card is-lock').replace(/<small>已过期<\/small>/, '')
+        .replace(/<span><small>有效期至<\/small><b>[^<]*<\/b><\/span>/, ever ? '<span><small>到期于</small><b>' + ymd(d.vip) + '</b></span>' : '<span><small>开通后有效至</small><b>' + ymd(now + 30 * 864e5) + '</b></span>')
+        .replace(/<\/div>$/, '<i class="gzvc-stamp">' + (ever ? '已过期' : '未开通') + '</i></div>');
+      const pitch = '<section class="gzvc-sec gzvc-pitch"><h3><span>' + (ever ? '续上会员' : '开通会员') + '</span></h3>' +
+        '<div class="gzvc-big">' + coin() + '<b>30,000</b><small> / 30 天</small></div>' +
+        '<p class="gzvc-sub">每天都用上，按原价算一个月约能拿回 ' + fmt(month) + ' 猪币' + (ever ? '；资历接着之前的 ' + vdays() + ' 天累计' : '') + '</p></section>';
+      const perks = '<section class="gzvc-sec"><h3><span>开通后每天</span></h3><div class="gzvc-today is-6 is-pre">' +
+        tile(PERK_IC.sg, '签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
+        tile(PERK_IC.ctr, '记牌器', '免费', c0 + '<i> 局</i>', 100) + tile(PERK_IC.x2, '加倍卡', '免费', x0 + '<i> 张</i>', 100) +
+        tile(PERK_IC.mk, '补签', '', '不限<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
+      const lk = (cat, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + LOCK + '会员专享</small></button>';
+      const looks = '<section class="gzvc-sec"><h3><span>会员专属外观</span></h3><div class="gzvc-looks">' +
+        lk('back', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +
+        lk('felt', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip') + '"></i></i>', '香槟桌布') +
+        lk('frame', '<i class="gzvc-pv"><i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg('vip') + '</i></i>', '会员金框') + '</div></section>';
+      const short = 30000 - bal();
+      const foot = '<div class="gzvc-foot">' + (short > 0 ? '<button type="button" class="gzsh-act is-gold" disabled>开通会员 · 还差' + priceHtml(short) + '</button>'
+        : '<button type="button" class="gzsh-act is-gold" data-vc="open">' + (ever ? '续上会员 30 天' : '开通会员 30 天') + priceHtml(30000) + '</button>') + '</div>';
+      const vd = vdays(), rankN = ever ? rank : rank.replace(/<small>累计 \d+ 天<\/small>/, '<small>累计 0 天</small>').replace(/<p class="gzvc-sub">[^<]*<\/p>/, '<p class="gzvc-sub">开通就是金卡，累计满 90 天升铂金卡</p>').replace('class="is-cur"', 'class=""').replace(/<i style="width:\d+%"><\/i>/, '<i style="width:0%"></i>');
+      return cardN + pitch + perks + rankN + looks + foot;
     }
     function paintVc(just) {
       if (!vc) return;
@@ -706,6 +736,7 @@
         if (a.dataset.vc === 'close') { vc.classList.remove('is-on'); const v = vc; setTimeout(() => { v.remove(); if (vc === v) vc = null; }, 320); return; }
         if (a.dataset.vc === 'tiers') { openTiers(vc); return; }
         if (a.dataset.vc === 'renew') { openRenew(vc, (b0) => { vc.__fly = 1; paintVc(true); payFx(b0, vc.querySelector('.gzvc-card'), vc); }); return; }
+        if (a.dataset.vc === 'open' && GZVN && !a.dataset.ok) { confirmBuy('开通会员 30 天', 30000, () => { a.dataset.ok = 1; a.click(); }, vc); return; }
         if (a.dataset.vc === 'open') {
           if (bal() < 30000) return;
           const b0 = bal(); vtick(); d.vsince = Date.now(); d.vip = Date.now() + 30 * 864e5; spend(30000, '会员 30 天'); save(d); applyLooks();
