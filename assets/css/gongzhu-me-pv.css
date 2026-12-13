@@ -769,3 +769,9 @@
 .gzmp-hst .pr > b.off { color: #d9cfbd; }
 .gzmp-hst .pr > b small { font-size: 12px; }
 @media (min-width: 620px) { .gzmp.is-b .gzmp-hst { flex-basis: 100%; } }
+
+/* ?gzvbal=a|b（2026-12-13 预览）：会员（html.gzsh-vip，商店开的）余额换样子。a 金色数字（同会员金名 #a57a1f）；b 黑字 + 金色描边 */
+.gzsh-vip.gzvbal-a :is(.gzme-chip, .gzmp-bal, .gzmp-mini, .gzsh-bal) b { color: #a57a1f; }
+.gzsh-vip.gzvbal-b :is(.gzme-chip, .gzmp-bal, .gzmp-mini, .gzsh-bal) b { color: #1d1b18;
+  text-shadow: 1px 0 #d4ad55, -1px 0 #d4ad55, 0 1px #d4ad55, 0 -1px #d4ad55, 0.7px 0.7px #d4ad55, -0.7px 0.7px #d4ad55, 0.7px -0.7px #d4ad55, -0.7px -0.7px #d4ad55; }
+.gzsh-vip.gzvbal-b .gzmp-bal b { text-shadow: 1.4px 0 #d4ad55, -1.4px 0 #d4ad55, 0 1.4px #d4ad55, 0 -1.4px #d4ad55, 1px 1px #d4ad55, -1px 1px #d4ad55, 1px -1px #d4ad55, -1px -1px #d4ad55; }
