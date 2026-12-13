@@ -349,3 +349,9 @@
 .gzvc-foot .gzsh-act { margin: 0; height: 52px; font-size: 17px; letter-spacing: 0.2em; }
 .gzvc-foot .gzsh-act:disabled { opacity: 0.45; box-shadow: none; }
 .gzvc .gzsh-paid { color: #f3b6a8; }
+/* ?gzvp=b 会员签到 / 任务加成、外观 9 折 */
+.gzvc-today.is-4 { grid-template-columns: 1fr 1fr; }
+.gzsh-price.is-off s { margin-right: 4px; font-size: 11px; color: #9a9184; text-decoration-thickness: 1px; }
+.gzsh-price.is-off b { color: #a9802f; }
+.gzsh-tile .gzsh-price.is-off { flex-wrap: wrap; justify-content: center; row-gap: 1px; }
+.gzsh-tile .gzsh-price.is-off s { flex-basis: 100%; margin: 0; text-align: center; font: 400 10.5px/1.1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }

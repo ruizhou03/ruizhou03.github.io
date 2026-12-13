@@ -780,3 +780,8 @@
   text-shadow: 0.6px 0 #ead7a6, -0.6px 0 #ead7a6, 0 0.6px #ead7a6, 0 -0.6px #ead7a6; }
 .gzsh-vip.gzvbal-b .gzmp-bal b { text-shadow: 0.9px 0 #ead7a6, -0.9px 0 #ead7a6, 0 0.9px #ead7a6, 0 -0.9px #ead7a6, 0.6px 0.6px #ead7a6, -0.6px 0.6px #ead7a6, 0.6px -0.6px #ead7a6, -0.6px -0.6px #ead7a6; }
 .gzmp-hst.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 2px; }
+/* ?gzvp=b 会员加成：签到标题旁金签、任务奖励后「×1.2」、签到成功卡下面一行「会员加成 +N」 */
+.gzvp-hx { margin-right: auto; padding: 2px 7px; border-radius: 4px; background: linear-gradient(135deg, #f4e2ad, #d9b25c); color: #3a2a0c; font: 700 11px/1.3 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; box-shadow: inset 0 0 0 1px rgba(122, 88, 24, 0.45); }
+.gzvp-x { margin-left: 3px; padding: 0 4px; border-radius: 3px; background: #f4e2ad; color: #7a5818; font: 700 10.5px/1.5 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; box-shadow: inset 0 0 0 1px rgba(122, 88, 24, 0.4); }
+.gzvp-bn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, #2a241b, #14110c); color: #e6c983; font: 700 15px/1.2 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzvp-bn i { font: 600 12px/1 inherit; font-family: inherit; font-style: normal; color: #f6e8c4; letter-spacing: .04em; }
