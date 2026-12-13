@@ -41,8 +41,6 @@
 .gzhb-it:active i { transform: translateY(2px); box-shadow: none; }
 .gzhb-it span { color: rgba(29,27,24,.78); }
 .gzhb-it.is-vip i svg { width: 28px; height: 28px; }
-.gzhb-it.is-vip.is-on i { box-shadow: inset 0 0 0 2px #fffdf8, inset 0 0 0 3.2px #c9a24a, 0 2px 0 ${INK}; }
-.gzhb-it.is-vip.is-on span { color: #8a6d2c; }
 /* b 菜单抽屉 */
 .gzhb-mbtn { position: absolute; z-index: 3; right: calc(env(safe-area-inset-right, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 12px); width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #fffdf8; border: 1.3px solid ${INK}; box-shadow: 0 2px 0 ${INK}; color: ${INK}; padding: 0; cursor: pointer; }
 .gzhb-mbtn svg { width: 22px; height: 22px; }
@@ -97,7 +95,7 @@
     const v = vipOn(), sig = String(v);
     if (row.dataset.sig === sig) return; row.dataset.sig = sig;
     const it = (k, ic, t, cls) => '<button type="button" class="gzhb-it' + (cls ? ' ' + cls : '') + '" data-k="' + k + '"><i>' + ic + '</i><span>' + t + '</span></button>';
-    row.innerHTML = it('vc', VIP_IC, '会员', 'is-vip' + (v ? ' is-on' : '')) + it('shop', IC.shop, '商店') + it('tut', IC.tut, '教程') + it('set', IC.set, '设置');
+    row.innerHTML = it('vc', VIP_IC, '会员', 'is-vip') + it('shop', IC.shop, '商店') + it('tut', IC.tut, '教程') + it('set', IC.set, '设置');
   }
 
   let dr = null;
