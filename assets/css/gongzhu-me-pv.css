@@ -756,7 +756,8 @@
 .gzmp.is-b.is-scr .gzmp-top .gzmp-redeem { max-width: 36px; padding-left: 7.5px; -webkit-text-fill-color: transparent; }
 /* 先后错开：上滑时按钮先收、胶囊晚 0.12s 再淡入；滑回顶时胶囊先淡出、按钮晚 0.12s 再展开——中途不会叠在一起 */
 .gzmp.is-b.is-scr .gzmp-mini.on { transition-delay: 0.12s; }
-.gzmp.is-b:not(.is-scr) .gzmp-top .gzmp-redeem { transition-delay: 0.18s; }
+/* 2026-12-13 用户：滑回去时按钮慢半拍 → 展开不再等，和胶囊消失同一刻开始；胶囊淡出改快（0.12s），让开得及时 */
+.gzmp.is-b:not(.is-scr) .gzmp-mini:not(.on) { transition-duration: 0.12s; }
 
 /* ?gzhero=b（2026-12-13）：第一格底下 = 盘 · 局 · 平均名次（原来那排的样式）+ 当猪环（按局算） */
 .gzmp-hst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; align-items: center; padding: 12px 0 0; border-top: 1px dashed #d9cfbd; text-align: center; }
