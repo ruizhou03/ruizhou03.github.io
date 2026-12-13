@@ -577,7 +577,7 @@
         '<div class="gzvc-cf"><span><small>有效期至</small><b>' + (d.vip ? ymd(d.vip) : '—') + '</b></span>' + (on ? '<span class="gzvc-left">还剩 <b>' + left + '</b> 天</span>' : '') + '</div></div>';
       const save = '<section class="gzvc-sec gzvc-save"><h3><span>本月为你省下</span><small>' + mon + ' 月</small></h3>' +
         '<div class="gzvc-big">' + coin() + '<b>' + fmt(saved) + '</b></div>' +
-        '<p class="gzvc-sub">加入以来共省 ' + fmt(d.vtot || 0) + ' 猪币</p>' +
+        '<p class="gzvc-sub">成为会员以来共省 ' + fmt(d.vtot || 0) + ' 猪币</p>' +
         '<ul class="gzvc-rows">' +
         row(PERK_IC.ctr, '记牌器', '免费用了 ' + lg.ctr + ' 局', '+' + fmt(lg.ctrS)) +
         row(PERK_IC.x2, '加倍卡', '免费用了 ' + lg.x2 + ' 张', '+' + fmt(lg.x2S)) +
