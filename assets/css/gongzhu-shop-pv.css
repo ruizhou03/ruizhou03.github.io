@@ -16,12 +16,12 @@
 .gzsh-free svg { width: 15px; height: 15px; }
 
 /* 记牌器（第七版）：桌心左下角一个「正」字圆钮；点开 = 墨边对话气泡（同菜单 / 说一句），尾巴尖指着钮；里面四排真牌缩小版 */
-.gzsh-ctr { position: absolute; z-index: 6; left: 6px; bottom: 6px; }
+.gzsh-ctr { position: absolute; z-index: 6; width: 36px; height: 36px; }
 .gzsh-ctr.is-open.is-over { z-index: 40; }
 .gzsh-btn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1.5px solid var(--gz-ink, #1d1b18); background: #fffdf8; cursor: pointer; color: var(--gz-ink, #1d1b18); -webkit-tap-highlight-color: transparent; }
 .gzsh-btn svg { width: 21px; height: 21px; }
 .gzsh-ctr.is-open .gzsh-btn { box-shadow: 0 0 0 3px rgba(180, 57, 44, 0.18); border-color: #b4392c; }
-.gzsh-pan { display: none; position: absolute; left: 0; box-sizing: border-box; bottom: calc(100% + 15px); padding: 11px 11px 11px; background: #fffdf8; border: 2.2px solid var(--gz-ink, #1d1b18); border-radius: 18px; box-shadow: 0 10px 22px rgba(29, 27, 24, 0.16); cursor: pointer; animation: gz-sp-pop 0.22s cubic-bezier(.3, 1.5, .55, 1); }
+.gzsh-pan { display: none; position: absolute; box-sizing: border-box; bottom: calc(100% + 15px); padding: 11px 11px 11px; background: #fffdf8; border: 2.2px solid var(--gz-ink, #1d1b18); border-radius: 18px; box-shadow: 0 10px 22px rgba(29, 27, 24, 0.16); cursor: pointer; animation: gz-sp-pop 0.22s cubic-bezier(.3, 1.5, .55, 1); }
 .gzsh-ctr.is-open .gzsh-pan { display: block; }
 .gzsh-ctr.is-measure .gzsh-pan { display: block; visibility: hidden; animation: none; }
 .gzsh-cards { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }

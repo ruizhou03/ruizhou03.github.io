@@ -123,7 +123,28 @@
     function room() {
       const c = document.getElementById('gzCenter').getBoundingClientRect();
       const s0 = document.querySelector('.gz-slot-0').getBoundingClientRect(), s3 = document.querySelector('.gz-slot-3').getBoundingClientRect();
-      return { w: Math.max(80, s0.left - c.left - 12), h: Math.max(60, c.bottom - s3.bottom - 12 - 40) };   // 减去底下「正」字钮
+      const bt = box ? box.getBoundingClientRect().top : c.bottom;
+      return { w: Math.max(80, s0.left - c.left - 12), h: Math.max(60, bt - 15 - s3.bottom - 8) };   // 气泡底在「正」字钮上面 15（尾巴）
+    }
+    /* 第八版（2026-12-13 用户）：「正」字钮挪到我那一栏——名字和「出牌」中间（跟头像同一行、上下居中），不再压在头像上面。
+     * 名字太长、两者之间放不下（< 44px）时退回桌心左下角。「出牌」位置会动，每 250ms 重量一次 */
+    function rootEl() { let e = document.getElementById('gzSeat0'); while (e && e !== document.body && getComputedStyle(e).position !== 'fixed') e = e.parentElement; return e || document.body; }
+    function place() {
+      if (!box || !box.isConnected) return;
+      const root = box.parentElement.getBoundingClientRect(), c = document.getElementById('gzCenter').getBoundingClientRect();
+      const nm = document.querySelector('#gzSeat0 .gz-name'), av = document.querySelector('#gzSeat0 .gz-avatar'), pb = document.getElementById('gzPlayBtn');
+      let x, y;
+      if (nm && av && pb && pb.offsetParent) {
+        const a = nm.getBoundingClientRect(), v = av.getBoundingClientRect(), b = pb.getBoundingClientRect();
+        const l = Math.max(a.right, (document.querySelector('#gzSeat0 .gzsh-x2') || nm).getBoundingClientRect().right);
+        if (b.left - l >= 44) { x = (l + b.left) / 2 - 18; y = v.top + v.height / 2 - 18; }
+      }
+      if (x == null) { x = c.left + 6; y = c.bottom - 42; }
+      const L = Math.round(x - root.left) + 'px', T = Math.round(y - root.top) + 'px';
+      if (box.style.left !== L) box.style.left = L;
+      if (box.style.top !== T) box.style.top = T;
+      const pan = box.querySelector('.gzsh-pan'), pl = Math.round(c.left + 6 - x) + 'px';   // 气泡左边贴桌心左边
+      if (pan.style.left !== pl) { pan.style.left = pl; tail(); }
     }
     function paint(m) {
       const center = document.getElementById('gzCenter');
@@ -134,13 +155,14 @@
       if (box && box.isConnected && sig === lastSig) return;
       lastSig = sig;
       if (!box || !box.isConnected) {
-        box = document.createElement('div'); box.className = 'gzsh-ctr'; box.setAttribute('aria-label', '记牌器'); center.appendChild(box);
+        box = document.createElement('div'); box.className = 'gzsh-ctr'; box.setAttribute('aria-label', '记牌器'); rootEl().appendChild(box);
         box.innerHTML = '<div class="gzsh-pan"></div><button type="button" class="gzsh-btn" aria-label="记牌器">' + CTR_IC + '</button>';
         box.addEventListener('click', (e) => { e.stopPropagation(); d.ctrOpen = !box.classList.contains('is-open'); save(d); box.classList.toggle('is-open', d.ctrOpen); tail(); });
       }
       /* 第七版（2026-12-13 用户）：只留一个「正」字圆钮（不写「记牌器」三个字），点开 = 对话气泡（照菜单 / 说一句那种墨边气泡，尾巴尖指着「正」），再点收起。
        * 圆钮在桌心左下角、我头像正上方；气泡往上开。角上放得下就照角上的大小，放不下就开大一点、浮在桌面上。默认：放得下就开着；点过记住。 */
       box.querySelector('.gzsh-pan').innerHTML = boardHtml(m.round);   // 只换牌，气泡本身不重建（不然每墩都弹一下）
+      place();
       const cards = box.querySelector('.gzsh-cards'), rm = room();
       const fit = (W, H) => { cards.style.zoom = 1; const w = Math.max(...[...cards.children].map((e) => e.scrollWidth)); return Math.min(0.5, W / w, H / cards.offsetHeight); };
       box.classList.add('is-measure');   // 收着时气泡是 display:none，量不出大小：量的时候先撑开（看不见）
@@ -176,7 +198,7 @@
         if (d.ctrNext) { d.pre = (m.seed || 0) + ':1'; d.ctrNext = false; }   // 开局单开了记牌器：第 1 局发完牌扣
         save(d);
       }
-      paintSeat(m); paint(m); paintSettle(m);
+      paintSeat(m); paint(m); place(); paintSettle(m);
     }
     function paintSeat(m) {   // ×2 小印
       const who = document.querySelector('#gzSeat0 .gz-who');
