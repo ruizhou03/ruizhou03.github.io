@@ -1046,7 +1046,7 @@
       }
       /* ?gzrd=b 兑换成功弹窗（2026-12-13 用户：兑猪币 / 兑会员都要一张有样式、有图的成功弹窗）：
        * 猪币 = 插画（猪抱金币、背后一张撕开的兑换券）+「+10,000 猪币」+ 码，只有「收下」→ 关掉时金币雨落进余额；
-       * 会员 = 插画（斜放的拱猪俱乐部卡 + 「+30 天」金签）+ 到期日，「关闭」/「查看会员权益」→ 会员中心 */
+       * 会员 = 插画（斜放的拱猪俱乐部卡，跟兑完后的等级走：金卡 / 铂金卡 / 黑金卡）+ 到期日，「关闭」/「查看会员权益」→ 会员中心 */
       function pop(cls, html) {
         const Au = root.GongzhuAudio;
         card.classList.remove('is-shake');
@@ -1058,7 +1058,7 @@
         if (Au) Au.sfx('redeem');
       }
       function wonCoin(n, to, c) {
-        pop('gzrd-coin', '<div class="gzart gzrd-art">' + redeemArt(c) + '</div><b class="gzme-low-t">兑换成功</b>' +
+        pop('gzrd-coin', '<div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">兑换成功</b>' +
           '<b class="gzrd-amt">+' + fmt(n) + '<small>猪币</small></b>' +
           '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div>');
         let gone = false;
@@ -1079,7 +1079,7 @@
         const Sp = root.GongzhuShopPv, t = new Date(g.until);
         const ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
         pop('gzrd-vip', '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') +
-          '<span class="gzrd-rib">+' + days + ' 天</span>' + RD_STARS + '</div><b class="gzme-low-t">兑换成功</b>' +
+          '</div><b class="gzme-low-t">兑换成功</b>' +
           '<b class="gzrd-vt">拱猪会员 ' + days + ' 天</b><p class="gzrd-until">有效期至 <b>' + ymd + '</b></p>' +
           '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>');
       }
@@ -1093,20 +1093,15 @@
         if (e.target.closest('[data-ok]')) submit();
       });
     }
-    // 兑换成功插画：背后斜放一张撕开的兑换券（写着码），前面笑眯眯的猪抱一枚大金币，旁边两枚小金币、闪星
-    function redeemArt(c) {
-      const code = esc(String(c || '').slice(0, 12));
-      return '<svg class="gzart-svg" viewBox="-10 0 250 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="64" ry="6" fill="#1d1b18" opacity=".1"/>' +
-        '<g class="gzrd-tk" transform="rotate(16 190 70)"><path d="M132 44h106v13a7 7 0 0 0 0 14v13H132V71a7 7 0 0 0 0-14Z" fill="#f6e7c4" stroke="#1d1b18" stroke-width="2.4" stroke-linejoin="round"/>' +
-        '<path d="M214 48v32" stroke="#a9802f" stroke-width="1.6" stroke-dasharray="3 3"/><text x="226" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c">兑</text><text x="226" y="73" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c">换</text>' +
-        '<text x="188" y="69" text-anchor="middle" font-size="' + (code.length > 7 ? 9.5 : 12) + '" font-weight="700" fill="#1d1b18" font-family="\'GZ Num\',Georgia,serif" letter-spacing="1">' + code + '</text></g>' +
+    // 兑换成功插画：笑眯眯的猪抱一枚大金币，脚边散着几枚小金币、闪星（2026-12-13 用户嫌背后的兑换券丑，去掉）
+    function redeemArt() {
+      return '<svg class="gzart-svg" viewBox="0 0 200 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="70" ry="6" fill="#1d1b18" opacity=".1"/>' +
         '<g class="gzad-head">' + artHead('happy') + '</g>' +
         '<g class="gzart-hug"><g class="gzrd-big">' + coinAt(58, 90, 84) + '</g>' + artHoof(62, 124) + artHoof(138, 124) + '</g>' +
-        coinAt(14, 132, 30) + coinAt(158, 140, 26) +
-        artStar(22, 98, 7, 0) + artStar(184, 104, 8, 1) + artStar(176, 20, 5, 2) + '</svg>';
+        '<g class="gzrd-c" style="--i:0">' + coinAt(8, 140, 32) + '</g><g class="gzrd-c" style="--i:1">' + coinAt(30, 152, 24) + '</g>' +
+        '<g class="gzrd-c" style="--i:2">' + coinAt(160, 146, 28) + '</g><g class="gzrd-c" style="--i:3">' + coinAt(146, 158, 20) + '</g>' +
+        artStar(22, 98, 7, 0) + artStar(182, 100, 8, 1) + artStar(176, 22, 5, 2) + artStar(20, 30, 5, 3) + '</svg>';
     }
-    const RD_STARS = '<svg class="gzrd-stars" viewBox="0 0 220 140" aria-hidden="true">' +
-      [[22, 30, 8, 0], [200, 22, 6, 1], [206, 112, 7, 2], [14, 110, 5, 3]].map(([x, y, r, i]) => '<path class="gzad-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e3b64a"/>').join('') + '</svg>';
     /* 兑换码的金币雨：从卡片中心的大金币处散开，每枚走一条不同的弧线（二次贝塞尔，控制点往上甩、左右随机），
      * 落点 = 「我的」第一格余额前面那枚金币图标的正中心；每落一枚：余额弹一下、「叮」一声、数字滚到对应比例 */
     function rain(r0, a, b) {
