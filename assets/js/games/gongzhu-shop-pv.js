@@ -157,7 +157,9 @@
       // 联机：记牌器是房间规则（rules.counter），不花猪币、全桌都有；单机才是道具
       const roomCtr = !!(playing && m.online && m.rules && m.rules.counter);
       if (playing && !m.online && d.pre && d.pre === roundKey(m) && !ctrOn(m)) { d.pre = ''; charge(m); }
-      if (!playing || !(roomCtr || (!m.online && ctrOn(m)))) { if (box) { box.remove(); box = null; roomyTable(); } lastSig = ''; return; }
+      // 2026-12-13 用户：明牌 / 不明牌那一段还没人出牌，记牌器先不出（还会被明牌键挡住）；明牌键收下去再出
+      const exposing = !!(playing && ((m.exposing && m.exposing.length) || m.preplay));
+      if (!playing || exposing || !(roomCtr || (!m.online && ctrOn(m)))) { if (box) { box.remove(); box = null; roomyTable(); } lastSig = ''; return; }
       const sig = [m.round.played.join(''), m.round.hands[0].length, innerWidth, innerHeight].join('|');
       if (box && box.isConnected && sig === lastSig) return;
       lastSig = sig;
