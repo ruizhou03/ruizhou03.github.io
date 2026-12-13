@@ -287,24 +287,35 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); openShop(); setTimeout(goVip, 60); });
       r.appendChild(b);
     }
-    function paintFrame() {   // 头像框套在牌桌上我的头像外面（会员过期了，会员金框自动摘掉）
-      const av = document.querySelector('#gzSeat0 .gz-avatar');
+    /* 头像框（2026-12-13 用户：牌桌上头像套框像土星、太臃肿，影响牌桌）：牌桌上一律不画，只套在「我的」那个大头像外面 */
+    function paintFrame() {
+      document.querySelectorAll('#gzSeat0 .gzsh-sframe').forEach((f) => f.remove());
+      const av = document.querySelector('.gzmp:not(.gzsh-shop) .gzmp-av');
+      const id0 = d.use.frame, id = id0 === 'vip' && !vipOn() ? 'none' : id0;
       if (!av) return;
-      let id = d.use.frame; if (id === 'vip' && !vipOn()) id = 'none';
-      let f = av.querySelector(':scope > .gzsh-sframe');
-      if (id === 'none') { if (f) f.remove(); return; }
-      if (f && f.dataset.id === id) return;
-      if (!f) { f = document.createElement('span'); f.className = 'gzsh-sframe'; av.appendChild(f); }
-      f.dataset.id = id; f.innerHTML = frameSvg(id);
+      const host = av.parentElement;
+      let f = host.querySelector(':scope > .gzsh-pframe');
+      if (id === 'none') { if (f) f.remove(); host.classList.remove('gzsh-hasframe'); return; }
+      if (!f) { f = document.createElement('span'); f.className = 'gzsh-pframe'; host.appendChild(f); }
+      host.classList.add('gzsh-hasframe');
+      const L = av.offsetLeft + 'px', T = av.offsetTop + 'px', W = av.offsetWidth + 'px';
+      if (f.style.left !== L) f.style.left = L;
+      if (f.style.top !== T) f.style.top = T;
+      if (f.style.width !== W) { f.style.width = W; f.style.height = W; }
+      if (f.dataset.id !== id) { f.dataset.id = id; f.innerHTML = frameSvg(id); }
     }
-    function paintSeat(m) {   // ×2 小印
-      const who = document.querySelector('#gzSeat0 .gz-who');
-      if (!who) return;
+    /* 加倍（2026-12-13 用户：歪着的「×2」章不好看）：分数后面跟一枚小红签「×2」，跟分数同一行，表示这一盘输赢 ×2 */
+    function paintSeat(m) {
+      const tot = document.querySelector('#gzSeat0 .gz-total');
+      if (!tot) return;
       const playing = m && m.round && !m.tutorial && !m.demo && !m.online;
-      let x = who.querySelector('.gzsh-x2');
       const want = playing && d.x2m && d.x2m === (m.seed || 0);
-      if (want && !x) { x = document.createElement('span'); x.className = 'gzsh-x2'; x.innerHTML = X2_IC; who.appendChild(x); }
-      if (!want && x) x.remove();
+      const row = tot.parentElement.classList.contains('gzsh-trow') ? tot.parentElement : null;
+      if (want && !row) {
+        const r = document.createElement('span'); r.className = 'gzsh-trow';
+        tot.before(r); r.appendChild(tot);
+        const x = document.createElement('span'); x.className = 'gzsh-x2'; x.textContent = '×2'; x.setAttribute('aria-label', '加倍'); r.appendChild(x);
+      } else if (!want && row) { row.before(tot); row.remove(); }
     }
     // 道具（开局单 / 结算页共用）：照百变小咪的开局道具——小卡片图标 + 名字 + 价，点了红圈抬起；猪币不够整张灰掉
     function itemHtml(kind, label, row) {

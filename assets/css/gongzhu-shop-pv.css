@@ -2,8 +2,8 @@
 
 /* ── 我那栏：×2 小印 + 记牌器小图标 ── */
 #gzSeat0 .gz-who { position: relative; }
-.gzsh-x2 { display: inline-block; width: 26px; height: 26px; margin-left: 6px; align-self: center; flex: none; }
-.gzsh-x2 svg { width: 100%; height: 100%; display: block; }
+.gzsh-trow { display: inline-flex; align-items: center; gap: 5px; }
+.gzsh-x2 { display: inline-flex; align-items: center; height: 16px; padding: 0 4px; border-radius: 4px; background: #b4392c; color: #fffdf8; font: 700 11px/1 'GZ Num', Georgia, serif; letter-spacing: 0.02em; font-variant-numeric: lining-nums; }
 /* 点了图标弹的小气泡：这一局 · 价 · 使用 */
 .gzsh-pop { position: fixed; z-index: 200; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 14px; box-shadow: 0 3px 0 #1d1b18; font-family: 'GZ Serif', 'Songti SC', serif; color: #1d1b18; white-space: nowrap; }
 .gzsh-pop::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: #fffdf8; border-right: 1.5px solid #1d1b18; border-bottom: 1.5px solid #1d1b18; transform: rotate(45deg); }
@@ -266,3 +266,9 @@
 .gzsh-vtag { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; line-height: 1; cursor: pointer; }
 .gzsh-vtag:active { transform: translateY(1px); }
 .gzsh-vipc.is-ping .gzsh-mcard { animation: gzsh-lift 0.8s 0.25s cubic-bezier(.3, 1.4, .5, 1) both; }
+
+/* 头像框只在「我的」大头像外面（牌桌上不画） */
+.gzmp-id { position: relative; }
+.gzsh-pframe { position: absolute; pointer-events: none; }
+.gzsh-pframe .gzsh-frame { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); }
+.gzsh-vip .gzsh-hasframe .gzmp-av { box-shadow: none; }

@@ -2395,7 +2395,8 @@
     const losers = lastStep ? [] : match.online || match.losers ? match.losers || [] : match.over ? R.matchLosers(match.totals) : [];   // 演示「叫停」时 losers = []
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     // 自己永远在最上面；其余三家按分从高到低（整盘结束按累计，平时按本局），同分按出牌顺序（下家 → 对家 → 上家）
-    const key = (s) => (over ? match.totals[s] : last.scores[s]);
+    // 2026-12-13 用户：按累计分排（GZRANK 下每局都按累计，不按这一局的加减）
+    const key = (s) => (over || GZRANK ? match.totals[s] : last.scores[s]);
     // ?gzrank=b（2026-12-12 用户）：自己不固定在最上面，四家一起按真实名次排；和别人同分时自己排前面（a − b 让 0 号座先）
     const order = GZRANK ? [0, 1, 2, 3].sort((a, b) => key(b) - key(a) || a - b) : [0].concat([1, 2, 3].sort((a, b) => key(b) - key(a) || a - b));
     const mine = key(0);

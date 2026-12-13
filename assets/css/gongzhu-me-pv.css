@@ -296,6 +296,10 @@
   background: var(--gz-card, #fffdf8); box-shadow: 0 0 0 1.5px var(--gz-ink, #1d1b18); font: 700 15px/1 var(--gz-num-font, inherit); transition: transform .2s; }
 .gzp-bal .gzme-coin { width: 21px; height: 21px; }
 .gzp-bal.is-pop { transform: scale(1.12); }
+/* 2026-12-13 用户：余额胶囊放大时冒出弹窗边——贴右边的就从右边往里长，左边「本局」从左边往里长 */
+.gzp-bal { transform-origin: 100% 0; }
+.gze-strip .gze-bal { transform-origin: 100% 50%; }
+.gze-strip .gzp-pay { transform-origin: 0 50%; }
 .gzp-podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 0 6px; border-bottom: 2px solid var(--gz-ink, #1d1b18); }
 .gzp-pod { flex: 0 1 106px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .gzp-pod .gz-fin-av { width: 54px; height: 54px; box-shadow: 0 0 0 3px var(--pc); }
@@ -750,18 +754,19 @@
 .gzmp.is-b.is-scr .gzmp-mini.on { transition-delay: 0.12s; }
 .gzmp.is-b:not(.is-scr) .gzmp-top .gzmp-redeem { transition-delay: 0.12s; }
 
-/* ?gzhero=b（2026-12-13）：第一格底下 = 盘 · 局 · 平均名次（原来那排的样式）+ 当猪环（按局算） */
-.gzmp-hst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; align-items: center; padding: 12px 0 0; border-top: 1px dashed #d9cfbd; text-align: center; }
-.gzmp-hst > span { display: flex; flex-direction: column; gap: 4px; }
-.gzmp-hst > span b { font: 700 21px/1 'GZ Num', Georgia, serif; }
-.gzmp-hst > span small { font-size: 11.5px; color: #6a6358; }
-.gzmp-hst .pr { display: flex; align-items: center; gap: 4px; padding-right: 4px; }
-.gzmp-hst .rg { position: relative; width: 50px; height: 50px; flex: none; }
+/* ?gzhero=b（2026-12-13）：第一格底下 = 战绩页第一栏（盘 · 局 · 平均名次 · 当猪环），照 gongzhu-stats-ui.js 甲版 hero */
+.gzmp-hst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 6px; align-items: center; padding: 14px 2px 2px; border-top: 1px dashed #d9cfbd; }
+.gzmp-hst .big { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.gzmp-hst .big b { font: 700 clamp(26px, 7.6vw, 36px)/0.9 'GZ Num', Georgia, serif; }
+.gzmp-hst b.off, .gzmp-hst .pr > b.off { color: #d9cfbd; }
+.gzmp-hst .big small { display: flex; align-items: center; gap: 4px; color: #6a6358; font-size: 12px; white-space: nowrap; }
+.gzmp-hst .big small svg { width: 15px; height: 15px; flex: none; }
+.gzmp-hst .pr { display: flex; align-items: center; gap: 4px; }
+.gzmp-hst .rg { position: relative; width: 56px; height: 56px; flex: none; }
 .gzmp-hst .rg > svg { width: 100%; height: 100%; display: block; }
 .gzmp-hst .rg i { position: absolute; inset: 26%; display: grid; place-items: center; }
 .gzmp-hst .rg i.off { filter: grayscale(1); opacity: 0.35; }
 .gzmp-hst .rg i svg { width: 100%; height: auto; display: block; }
 .gzmp-hst .pr > b { font: 700 19px/1 'GZ Num', Georgia, serif; color: #b4392c; }
-.gzmp-hst .pr > b.off { color: #d9cfbd; }
 .gzmp-hst .pr > b small { font-size: 12px; }
 @media (min-width: 620px) { .gzmp.is-b .gzmp-hst { flex-basis: 100%; } }
