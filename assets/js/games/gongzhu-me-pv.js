@@ -89,14 +89,16 @@
   const VIP = () => !!(window.GongzhuShopPv && GongzhuShopPv.vip && GongzhuShopPv.vip());   // 商店会员（拱猪商店上线 2026-12-13）
   /* ?gzvp=b（2026-12-13 预览，用户：会员每天有特定福利、签到 / 任务乘系数）：会员签到 ×1.5、每日任务 ×1.2，
    * 多出来的另记一笔「会员加成」（不进签到那几笔，免得补签补差 / 领双倍跟着变）；看视频领的不加。对局输赢不加（会员已有每天 1 张加倍卡） */
-  const VP = QS.get('gzvp') !== '0', VP_SIGN = 1.5, VP_TASK = 1.2;
+  const VP = QS.get('gzvp') !== '0';
+  // 倍数跟会员档走（商店 gongzhu-shop-pv.js rates()：?gzvt=b 时金卡 ×1.2 / ×1.1，铂金 ×1.3 / ×1.15，黑金 ×1.5 / ×1.2）
+  const vpR = () => (window.GongzhuShopPv && GongzhuShopPv.rates ? GongzhuShopPv.rates() : { sg: 1.5, tk: 1.2 });
   const VIPB = () => VP && VIP();
-  const vpAdd = (n, k) => Math.round(n * (k - 1) / 10) * 10;
+  const vpAdd = (n, k) => Math.round(n * (k - 1));   // 会员加成后可以是零散数（2026-12-13 用户：原始数整百，乘倍率后不必）
   const vpNote = (k, n) => { if (window.GongzhuShopPv && GongzhuShopPv.note) GongzhuShopPv.note(k, n); };
   // 签到类（签到 / 补签 / 领双倍 / 连签补差）会员多给的那份：记「会员加成」k:'sg' 带日子 d，日历格里写的 = 那天签到拿的 + 这份（2026-12-13 用户：格里数字直接变、不做前后对比）
-  const vpSignAdd = (s, n, d) => { if (!VIPB() || !(n > 0)) return 0; const vb = vpAdd(n, VP_SIGN); if (!vb) return 0; s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, d, k: 'sg' }); vpNote('sg', vb); return vb; };
+  const vpSignAdd = (s, n, d) => { if (!VIPB() || !(n > 0)) return 0; const vb = vpAdd(n, vpR().sg); if (!vb) return 0; s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, d, k: 'sg' }); vpNote('sg', vb); return vb; };
   const vpPaid = (s) => { const m = new Map(); s.led.forEach((x) => { if (x.k === 'sg') m.set(x.d, (m.get(x.d) || 0) + x.n); }); return m; };
-  const vpShow = (n) => (VIPB() ? n + vpAdd(n, VP_SIGN) : n);   // 今天没签 / 往后的格：会员看到的就是加成后的数
+  const vpShow = (n) => (VIPB() ? n + vpAdd(n, vpR().sg) : n);   // 今天没签 / 往后的格：会员看到的就是加成后的数
   const AD = QS.get('gzad') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzad=0 回旧（不放广告入口、老补签）
   const ADS = AD;   // 签到翻倍入口（2026-12-07 用户：先不放；2026-12-12 起 ?gzad=b 预览打开）
   const ADT_N = 3, ADT_AMT = 500;   // 「看视频领猪币」每天几次、每次多少
@@ -666,7 +668,7 @@
       const tkRow = ([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
-        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? n + vpAdd(n, VP_TASK) : n) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + VP_TASK + '</i>' : '') +
+        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? n + vpAdd(n, vpR().tk) : n) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + vpR().tk + '</i>' : '') +
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
@@ -680,7 +682,7 @@
         tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + (AD && g === 'n' ? adtRow(s) : '') + '</div>').join('');
       }
       const adBtn = AD && SIGNC && s.last === t && s.adDay !== t ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看视频再领一份">' + PLAY + '×2</button>' : '';
-      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + VP_SIGN + '</i>' : '') + '<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
+      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
         (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
@@ -848,7 +850,7 @@
       if (s.tasks[k] === today()) return;
       s.tasks[k] = today(); s.coins += row[2];
       s.led.push({ t: Date.now(), why: row[1], n: row[2] });
-      const vb = VIPB() ? vpAdd(row[2], VP_TASK) : 0;
+      const vb = VIPB() ? vpAdd(row[2], vpR().tk) : 0;
       if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'tk' }); vpNote('tk', vb); }
       write(s); ledTrk(s, row[1], row[2]); if (vb) ledTrk(s, '会员加成', vb);
       const rowEl = btn.closest('.gzmp-tk');

@@ -392,22 +392,10 @@
 .gzvc-rbar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #c99a3a, #f1d38a); }
 .gzvc-rank .gzvc-sub { margin: 8px 0 0; text-align: center; }
 .gzsh-cvv[hidden] { display: none !important; }
-/* 资历小卡：真卡缩小版（金卡墨金 / 铂金浅金属 / 黑金纯黑细金斜纹） */
-.gzvt-mini { position: relative; display: block; width: 58px; aspect-ratio: 1.6; margin-bottom: 6px; border-radius: 5px; overflow: hidden;
-  background: radial-gradient(120% 100% at 85% 0%, #3a332b 0%, #1f1b17 60%, #16130f 100%); box-shadow: 0 0 0 1px rgba(230, 201, 131, 0.35), 0 3px 8px rgba(0, 0, 0, 0.35); }
-.gzvt-mini::before { content: ''; position: absolute; inset: 2.5px; border: 0.75px solid rgba(230, 201, 131, 0.55); border-radius: 3.5px; }
-.gzvt-mini .em { position: absolute; left: 6px; top: 5px; width: 10px; height: 10px; color: #e6c983; }
-.gzvt-mini .em svg { width: 100%; height: 100%; display: block; }
-.gzvt-mini .ln { position: absolute; left: 19px; top: 8px; width: 18px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #f6e2a8, #c9a24a); }
-.gzvt-mini .ln2 { position: absolute; left: 6px; bottom: 6px; width: 22px; height: 2.5px; border-radius: 2px; background: rgba(241, 220, 160, 0.75); }
-.gzvt-mini .chip { position: absolute; right: 6px; bottom: 5px; width: 10px; height: 7.5px; border-radius: 2px; background: linear-gradient(135deg, #f3dc9b, #b8933f 55%, #e6c983); }
-.gzvt-mini.is-t1 { background: linear-gradient(118deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.55) 46%, rgba(255, 255, 255, 0) 60%), linear-gradient(160deg, #f1efe9 0%, #cfcbc2 48%, #e4e1da 70%, #b4afa4 100%); box-shadow: 0 0 0 1px rgba(120, 114, 102, 0.6), 0 3px 8px rgba(0, 0, 0, 0.35); }
-.gzvt-mini.is-t1::before { border-color: rgba(169, 128, 47, 0.6); }
-.gzvt-mini.is-t1 .em { color: #8a6418; }
-.gzvt-mini.is-t1 .ln { background: #2c2a26; }
-.gzvt-mini.is-t1 .ln2 { background: rgba(44, 42, 38, 0.55); }
-.gzvt-mini.is-t2 { background: repeating-linear-gradient(135deg, rgba(230, 201, 131, 0.1) 0 0.75px, transparent 0.75px 3.5px), radial-gradient(120% 100% at 85% 0%, #221c12, #060504); box-shadow: 0 0 0 1px #e6c983, 0 0 8px rgba(230, 190, 100, 0.4), 0 3px 8px rgba(0, 0, 0, 0.35); }
-.gzvt-mini.is-t2::before { border-color: rgba(240, 210, 140, 0.8); }
+/* 资历小卡：真卡整张缩小（同会员中心大卡，持卡人写自己、有效期写个样子） */
+.gzvt-mini { position: relative; display: block; width: 96px; height: 59px; margin-bottom: 8px; }
+.gzvt-mini > .gzvc-card { position: absolute; left: 0; top: 0; width: 300px; transform: scale(0.32); transform-origin: 0 0; display: flex; }
+.gzvt-mini .gzvc-holder b { font-size: 22px; }
 .gzvc-steps li { padding-top: 14px; }
 .gzvc-perkbtn { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 10px auto 0; padding: 6px 10px; border: 0; background: none; font: inherit; font-size: 13px; letter-spacing: 0.12em; color: #e6c983; cursor: pointer; }
 .gzvc-perkbtn svg { width: 14px; height: 14px; }
@@ -424,6 +412,8 @@
 .gzvt-v.is-diff { font-weight: 700; color: #8a6418; }
 .gzvt-note { margin: 0 0 14px; text-align: center; font-size: 12px; color: #8a8174; }
 .gzvt-sheet .gzsh-rn-k [data-k="no"] { flex: 1; }
-.gzvt-sheet h3, .gzvt-sheet .gzvt-th b { color: #1d1b18; background: none; -webkit-text-fill-color: currentColor; }
+.gzvt-sheet h3, .gzvt-sheet .gzvt-th > b { color: #1d1b18; background: none; -webkit-text-fill-color: currentColor; }
 .gzvt-sheet .gzvt-tbl { grid-template-columns: 78px repeat(3, 1fr); }
 .gzvt-sheet .gzvt-k { white-space: nowrap; }
+.gzvt-sheet .gzvt-mini { width: 84px; height: 52px; }
+.gzvt-sheet .gzvt-mini > .gzvc-card { transform: scale(0.28); }
