@@ -29,7 +29,7 @@
   // 2026-12-13 用户挑 a（金色数字），设为默认；?gzvbal=0 回黑字，b（淡金描边）仍可看
   const VBAL = QS.get('gzvbal') === '0' ? '' : /^[ab]$/.test(QS.get('gzvbal') || '') ? QS.get('gzvbal') : 'a';
   if (VBAL) document.documentElement.classList.add('gzvbal-' + VBAL);
-  const HERO_B = QS.get('gzhero') === 'b';   // 2026-12-13 预览：第一格底下换成战绩页第一栏（盘 · 局 · 平均名次 · 当猪），去掉分档环和详情入口
+  const HERO_B = QS.get('gzhero') !== '0';   // 2026-12-13 用户说可以：设为默认，?gzhero=0 回分档环 + 详情入口
   const POL = QS.get('gzpol') !== '0';   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
   /* ?gzcal=a|b（2026-12-11 预览，用户：签到下面那排格子像从最后开始填）：a = 第一次签到那天是第一格、往右填，28 天一张；
    * b = 照真实月历（一行一周、写日期）。不带参数 = 原来的近 28 天（今天在最右） */
@@ -568,7 +568,8 @@
         (f > 0 ? '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="#b4392c" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (f * L).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 50 50)"/>' : '') + '</svg>';
       const col = (v, k) => '<span><b>' + v + '</b><small>' + k + '</small></span>';
       // 2026-12-13 用户：平均名次 / 当猪还算不出来（没打完过一盘、没有逐局明细）就不摆灰环和横杠，只写几盘几局；四个都有意义才一起出
-      if (!sm || sm.avgRank == null || pr == null) return '<div class="gzmp-hst is-two">' + col(sm ? sm.games : 0, '盘') + col(sm ? sm.rounds : 0, '局') + '</div>';
+      // 再一轮（用户）：连一盘都没打完就整栏不出（几盘几局也不写），打完一盘起四个数一起出
+      if (!sm || sm.avgRank == null || pr == null) return '';
       return '<div class="gzmp-hst">' + col(sm ? sm.games : 0, '盘') + col(sm ? sm.rounds : 0, '局') + col(fix1(sm ? sm.avgRank : null), '平均名次') +
         '<div class="pr" aria-label="当猪 ' + (pr == null ? '—' : Math.round(f * 100) + '%') + '"><span class="rg">' + ringSvg + '<i' + (pr == null ? ' class="off"' : '') + '>' + pig + '</i></span><b' + (pr == null ? ' class="off"' : '') + '>' + (pr == null ? '—' : Math.round(f * 100) + '<small>%</small>') + '</b></div></div>';
     }
