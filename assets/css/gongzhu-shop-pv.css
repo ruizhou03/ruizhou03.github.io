@@ -156,3 +156,44 @@
 .gzsh-sframe { position: absolute; inset: -9px; pointer-events: none; }
 .gzsh-sframe .gzsh-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gzsh-tile.is-short { cursor: default; opacity: 0.38; filter: grayscale(1); }
+
+/* ── 会员卡插画 + 开通动画 + 会员身份（2026-12-13 用户） ── */
+.gzsh-vtop { display: flex; align-items: center; gap: 8px; margin: -4px 0 8px; }
+.gzsh-vtx { flex: 1; min-width: 0; }
+.gzsh-vtx .gzsh-vh { margin-bottom: 4px; }
+.gzsh-vtx > small { font-size: 13px; color: #8a6a2a; }
+.gzsh-vart { flex: none; width: 104px; height: 103px; overflow: visible; }
+.gzsh-vipc:not(.is-on) .gzsh-vcr { animation: gzsh-bob 2.4s ease-in-out infinite; }
+@keyframes gzsh-bob { 50% { transform: translateY(-5px) rotate(4deg); } }
+.gzsh-vsp { transform-box: fill-box; transform-origin: center; animation: gzsh-tw 1.8s ease-in-out infinite; }
+.gzsh-vsp:nth-of-type(2n) { animation-delay: -0.9s; }
+@keyframes gzsh-tw { 50% { transform: scale(0.45); opacity: 0.5; } }
+/* 刚开通：金冠从头顶上方落下戴好、卡面扫过一道金光 */
+.gzsh-vipc.is-just .gzsh-vcr { animation: gzsh-drop 0.7s 0.75s cubic-bezier(.3, 1.5, .55, 1) both; }
+@keyframes gzsh-drop { 0% { transform: translateY(-40px) rotate(14deg); } 100% { transform: none; } }
+.gzsh-vipc.is-just .gzsh-vsp { animation: gzsh-pop 0.5s 1.25s both, gzsh-tw 1.8s 1.75s ease-in-out infinite; }
+@keyframes gzsh-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(1); } }
+.gzsh-vipc { overflow: hidden; }
+.gzsh-vipc.is-just::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 244, 205, 0.9) 50%, transparent 65%); transform: translateX(-110%); animation: gzsh-sheen 0.9s 1.2s ease-in-out both; }
+@keyframes gzsh-sheen { to { transform: translateX(110%); } }
+/* 余额旁冒出扣掉的数 */
+.gzsh-bal { position: relative; }
+.gzsh-paid { position: absolute; right: calc(100% + 8px); top: 10px; font: 700 15px/1 'GZ Num', Georgia, serif; color: #b4392c; white-space: nowrap; pointer-events: none; animation: gzsh-paid 1.3s ease-out both; }
+@keyframes gzsh-paid { 0% { opacity: 0; transform: translateX(16px); } 15% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
+.gzsh-bal.is-pop { animation: gzsh-balpop 0.35s ease-out; }
+@keyframes gzsh-balpop { 50% { transform: scale(1.08); } }
+/* 顶栏会员章：开了会员才露，余额左边 */
+.gzsh-vbadge { display: none; margin-left: auto; margin-right: 6px; align-items: center; gap: 3px; height: 30px; padding: 0 10px 0 7px; border-radius: 15px; border: 1.5px solid #8a6a2a; background: linear-gradient(180deg, #f6e2a8, #e3b64a); color: #3b2a08; font-size: 13px; letter-spacing: 0.06em; }
+.gzsh-vbadge svg { width: 17px; height: 17px; }
+.gzsh-shop.is-vip .gzsh-vbadge { display: inline-flex; }
+.gzsh-shop.is-vip .gzsh-vbadge + .gzsh-bal { margin-left: 0; }
+.gzsh-shop.is-vip.is-on .gzsh-vbadge { animation: gzsh-pop 0.45s 1.3s both; }
+/* 会员身份：主页余额胶囊、「我的」大头像戴小金冠，名字金色 */
+.gzsh-vip .gzme-chip::before, .gzsh-vip .gzmp-id::before { content: ''; position: absolute; z-index: 3; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 17.5 3 8l5 4 4-6.5 4 6.5 5-4-1 9.5z' fill='%23e3b64a' stroke='%238a6a2a' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M4.5 19.5h15' stroke='%238a6a2a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; transform: rotate(-20deg); }
+.gzsh-vip .gzme-chip::before { width: 18px; height: 18px; left: -3px; top: -9px; }
+.gzsh-vip .gzme-av { box-shadow: 0 0 0 2px #e3b64a; }
+.gzsh-vip .gzmp-id { position: relative; }
+.gzsh-vip .gzmp-id::before { width: 32px; height: 32px; left: -8px; top: -14px; }
+.gzsh-vip .gzmp-av { border-color: #8a6a2a; box-shadow: 0 0 0 3px #e3b64a; }
+.gzsh-vip .gzmp-nick { color: #a57a1f; }
+@media (prefers-reduced-motion: reduce) { .gzsh-vcr, .gzsh-vsp, .gzsh-vipc.is-just::after, .gzsh-paid { animation: none !important; } }

@@ -416,10 +416,21 @@
       if (bal() < it[2]) return '<button type="button" class="gzsh-act is-dim" disabled>还差' + priceHtml(it[2] - bal()) + '</button>';
       return '<button type="button" class="gzsh-act is-buy" data-act="buy">购买' + priceHtml(it[2]) + '</button>';
     }
+    /* 会员卡插画（2026-12-13 用户：开会员页要有贴图）：右上一只猪，没开通时金冠悬在头顶上晃，开通了戴在头上、眯眼笑、身边闪两颗星。
+     * 刚买下那一下（vipJust）：猪币从余额飞进卡里，金冠落到头上，卡面扫过一道金光 */
+    const BIG_CROWN = '<g class="gzsh-vcr"><path d="M-30 10-35-18-16-3 0-24 16-3 35-18 30 10Z" fill="#e9c46a" stroke="#8a6a2a" stroke-width="3.2" stroke-linejoin="round"/><path d="M-30 10h60v8h-60Z" fill="#c9a24a" stroke="#8a6a2a" stroke-width="3.2" stroke-linejoin="round"/>' +
+      '<circle cx="0" cy="-4" r="4.2" fill="#b4392c"/><circle cx="-17" cy="4" r="3" fill="#fffdf8"/><circle cx="17" cy="4" r="3" fill="#fffdf8"/><path d="M-22-6-18-1" stroke="#fff6d8" stroke-width="2.4" stroke-linecap="round"/></g>';
+    const SPARK = (x, y, r) => '<path class="gzsh-vsp" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e3b64a"/>';
+    function vipArt(on) {
+      const pig = api.pig ? api.pig('happy', on ? ' ' : '') : '';   // 戴上冠：额头那枚花色记号不画（hat 非空）
+      return '<svg class="gzsh-vart" viewBox="-14 -46 168 166" aria-hidden="true"><ellipse cx="70" cy="114" rx="44" ry="5" fill="rgba(138,106,42,.18)"/>' + pig +
+        '<g transform="translate(70 ' + (on ? 16 : -22) + ')' + (on ? ' rotate(-8)' : '') + '">' + BIG_CROWN + '</g>' + (on ? SPARK(132, 8, 9) + SPARK(4, 30, 6) + SPARK(120, -30, 6) : '') + '</svg>';
+    }
+    let vipJust = false;
     function vipHtml() {
       const on = vipOn(), left = on ? Math.ceil((d.vip - Date.now()) / 864e5) : 0;
       const perk = (ic, a, b) => '<li><span class="gzsh-pic">' + ic + '</span><b>' + a + '</b><small>' + b + '</small></li>';
-      return '<section class="gzmp-card gzsh-vipc' + (on ? ' is-on' : '') + '"><div class="gzsh-vh"><span class="gzsh-crown">' + CROWN + '</span><b>会员</b><small>' + (on ? '还剩 ' + left + ' 天' : '30 天') + '</small></div>' +
+      return '<section class="gzmp-card gzsh-vipc' + (on ? ' is-on' : '') + (vipJust ? ' is-just' : '') + '"><div class="gzsh-vtop"><div class="gzsh-vtx"><div class="gzsh-vh"><span class="gzsh-crown">' + CROWN + '</span><b>会员</b></div><small>' + (on ? '已开通 · 还剩 ' + left + ' 天' : '30 天 · 每天都省') + '</small></div>' + vipArt(on) + '</div>' +
         '<ul class="gzsh-perks">' + perk(PERK_IC.ctr, '记牌器', '每天 10 局免费') + perk(PERK_IC.x2, '加倍卡', '每天 1 张') + perk(PERK_IC.mk, '补签', '不限次') + perk(PERK_IC.gold, '金色名字', '会员头像框') + '</ul>' +
         (on ? '<button type="button" class="gzsh-act is-dim" disabled>已开通</button>' : bal() < 30000 ? '<button type="button" class="gzsh-act is-dim" disabled>开通' + priceHtml(30000) + '</button>' : '<button type="button" class="gzsh-act is-gold" data-act="vip">开通' + priceHtml(30000) + '</button>') + '</section>';
     }
@@ -429,7 +440,8 @@
       body.innerHTML = vipHtml() + '<section class="gzmp-card gzsh-looks">' + stageHtml() +
         '<div class="gzsh-tabrow"><span class="gzmp-tktabs gzsh-tabs" role="tablist">' + Object.keys(TAB_NAME).map((k) => '<button type="button" data-tab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + TAB_NAME[k] + '</button>').join('') + '</span></div>' +
         '<div class="gzsh-grid gzsh-g-' + tab + '">' + CAT[tab].map((it) => tileHtml(tab, it)).join('') + '</div>' + actHtml() + '</section>';
-      shop.querySelector('.gzsh-bal b').textContent = fmt(bal());
+      if (!shop.__fly) shop.querySelector('.gzsh-bal b').textContent = fmt(bal());
+      shop.classList.toggle('is-vip', vipOn());
       shop.querySelector('.gzmp-body').scrollTop = y;
     }
     function confirmBuy(title, p, ok) {
@@ -438,13 +450,22 @@
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
       shop.appendChild(m);
     }
+    // 扣猪币（2026-12-13 用户：开会员没有扣钱的动画）：余额旁冒「−30,000」，金币从余额飞到买的东西上，余额往下数（同「我的」里领钱那套 flyCoins）
+    function payFx(b0, to) {
+      const me = api.me(), balEl = shop.querySelector('.gzsh-bal'), b1 = bal();
+      const fl = document.createElement('span'); fl.className = 'gzsh-paid'; fl.textContent = '−' + fmt(b0 - b1);
+      balEl.appendChild(fl); setTimeout(() => fl.remove(), 1400);
+      if (me && me.fly && to) me.fly(to, balEl, b0, b1, true);
+      else balEl.querySelector('b').textContent = fmt(b1);
+      setTimeout(() => { if (!shop) return; shop.__fly = 0; shop.querySelector('.gzsh-bal b').textContent = fmt(bal()); }, 1300);
+    }
     function openShop() {
       if (!Object.keys(backImg).length) grabBacks();
       if (shop) shop.remove();
       pick = null;
       shop = document.createElement('div');
       shop.className = 'gzmp is-b is-pol gzsh-shop';
-      shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-bal">' + coin() + '<b></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
+      shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" aria-label="会员">' + CROWN + '<b>会员</b></span><span class="gzsh-bal">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
       document.body.appendChild(shop);
       shop.addEventListener('click', (e) => {
         const a = e.target.closest('[data-act]'), t = e.target.closest('[data-tab]'), tl = e.target.closest('.gzsh-tile');
@@ -453,8 +474,8 @@
         if (!a) return;
         if (a.dataset.act === 'close') { shop.classList.remove('is-on'); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
         if (a.dataset.act === 'use') { d.use[tab] = pick || d.use[tab]; pick = null; save(d); applyLooks(); paintShop(); return; }
-        if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', it[2], () => { d.own[tab].push(id); d.use[tab] = id; spend(it[2], '商店 · ' + it[1]); pick = null; save(d); applyLooks(); paintShop(); }); return; }
-        if (a.dataset.act === 'vip') { confirmBuy('会员 30 天', 30000, () => { d.vip = Math.max(Date.now(), d.vip || 0) + 30 * 864e5; spend(30000, '会员 30 天'); save(d); applyLooks(); paintShop(); }); }
+        if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', it[2], () => { const b0 = bal(); d.own[tab].push(id); d.use[tab] = id; spend(it[2], '商店 · ' + it[1]); pick = null; save(d); applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act')); }); return; }
+        if (a.dataset.act === 'vip') { confirmBuy('会员 30 天', 30000, () => { const b0 = bal(); d.vip = Math.max(Date.now(), d.vip || 0) + 30 * 864e5; spend(30000, '会员 30 天'); save(d); applyLooks(); shop.__fly = 1; vipJust = true; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-vart')); }); }
       });
       paintShop();
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));
