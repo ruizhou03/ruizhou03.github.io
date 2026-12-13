@@ -1085,7 +1085,7 @@
     function makeUp(cell, d) {
       const s = read(), t = today(), set = signedDays(s);
       if (set.has(d) || d >= t || d < t - 7) return;
-      if (AD && VIP()) { makeUpAd(d); return; }   // 会员：补签不限次、不看视频（商店 gongzhu-shop-pv.js 开的）
+      if (AD && VIP()) { if (window.GongzhuShopPv && GongzhuShopPv.note) GongzhuShopPv.note('mk', 0); makeUpAd(d); return; }   // 会员：补签不限次、不看视频（商店 gongzhu-shop-pv.js 开的）
       if (AD) {
         if (s.mkd === t) { shake(cell); return; }   // 今天已经补过一天
         rewarded('mk').then((ok) => { if (ok) makeUpAd(d); });
