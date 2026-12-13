@@ -22,7 +22,7 @@
    * 深色模式：网站的 h1–h3 在深色下用浅色字（main.css），拱猪一律浅底 → 整页钉成浅色（data-theme=light + color-scheme） */
   const QS = new URLSearchParams(location.search);
   const ME_B = QS.get('gzme') !== '0',   // 2026-12-08 用户同意上线；?gzme=0 回旧版
-    TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」（?gzmetop=me 看头像名字版）
+    TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」，12-13 用户要求全游戏统一叫「主页面」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
    * 限时 10 秒 / 20 秒 / 不限时；「开始」下写「门票」；牌桌左上放小号「拱猪」字标 */
   // ?gzvbal=a|b（2026-12-13 预览）：会员的猪币余额 a 金色数字 / b 黑字加金描边（主页左上胶囊、「我的」、上滑小胶囊、商店顶栏）
@@ -862,9 +862,9 @@
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-label', '我的');
       const pf = A.profile();
-      const who = ME_B ? (TOP_MENU ? '<span class="gzmp-who is-menu" aria-hidden="true">主菜单</span>' : '<span class="gzmp-who" aria-hidden="true"><i>' + (pf.avatar ? A.face(pf.avatar) : '我') + '</i><span>' + esc(pf.nick) + '</span></span>') : '';
+      const who = ME_B ? (TOP_MENU ? '<span class="gzmp-who is-menu" aria-hidden="true">主页面</span>' : '<span class="gzmp-who" aria-hidden="true"><i>' + (pf.avatar ? A.face(pf.avatar) : '我') + '</i><span>' + esc(pf.nick) + '</span></span>') : '';
       // ?gzpol=b：顶栏一进来就是「主菜单」（返回键旁边，点返回 = 回主菜单），上滑也不换
-      panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回主菜单">' + ICONS.back + '</button><h2>' + (POL && ME_B ? '主菜单' : '我的') + '</h2>' + (POL && ME_B ? '' : who) +
+      panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回主页面">' + ICONS.back + '</button><h2>' + (POL && ME_B ? '主页面' : '我的') + '</h2>' + (POL && ME_B ? '' : who) +
         '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
       document.body.appendChild(panel);

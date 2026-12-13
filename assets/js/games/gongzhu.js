@@ -5592,7 +5592,7 @@
     online.mySeat = view;
     online.watching = spec;
     els.app.classList.toggle('is-watching', spec);
-    NAMES = [0, 1, 2, 3].map((l) => (l === 0 && !spec ? '我' : (playerAt(srv(l)) || { nick: '空位' }).nick));
+    NAMES = [0, 1, 2, 3].map((l) => (l === 0 && !spec ? (me && me.nick) || '我' : (playerAt(srv(l)) || { nick: '空位' }).nick));   // 12-13 用户：联机自己也显示自己的名字（同单机），不写「我」
     AVATARS = [0, 1, 2, 3].map((l) => avatarOf(l === 0 && !spec ? me : playerAt(srv(l))));
     renderWatchUi();
     syncSocialUi();
