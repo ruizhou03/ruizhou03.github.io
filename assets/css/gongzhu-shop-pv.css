@@ -238,7 +238,8 @@
 .gzsh-rn-pm svg { width: 15px; height: 15px; }
 .gzsh-rn-pm b { font: 700 15px 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzsh-rn-pm small { font-size: 11px; color: #6a6358; }
-.gzsh-rn-sv { font-size: 11px; color: #b4392c; letter-spacing: 0.04em; }
+.gzsh-rn-old { margin-bottom: -3px; font: 12px/1 'GZ Num', Georgia, serif; color: #9a9184; text-decoration-color: #b4392c; text-decoration-thickness: 1.2px; font-variant-numeric: lining-nums; }
+.gzsh-rn-sv { padding: 2px 7px; border-radius: 8px; background: rgba(180, 57, 44, 0.1); font-size: 11px; font-weight: 700; color: #b4392c; letter-spacing: 0.04em; }
 .gzsh-rn-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 9px; background: #b4392c; color: #fffdf8; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; white-space: nowrap; }
 .gzsh-rn-k { display: flex; gap: 10px; }
 .gzsh-rn-k button { height: 48px; border-radius: 24px; border: 1.5px solid #1d1b18; background: #fffdf8; font: inherit; font-size: 16px; font-weight: 700; color: #1d1b18; cursor: pointer; }

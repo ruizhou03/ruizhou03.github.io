@@ -469,7 +469,7 @@
     /* 续费窗（2026-12-13 用户：这是门面，要好看）：顶上一张小会员卡（同商店那张），下面写到期日「现在 → 续完」，
      * 三档价签横排：1 个月 28,888 / 2 个月每月 26,666 / 3 个月每月 19,999（单次最多 3 个月），每档写总价、标「省多少」（比开通价 30,000 / 月）；
      * 买不起的那档整张灰、点不动（同商店规则）；默认选买得起的最多那档。底下金色主键「续费 · 总价」，左边「再想想」 */
-    const RENEW = [[1, 28888], [2, 26666], [3, 19999]];
+    const RENEW = [[1, 28888], [2, 24999], [3, 19999]];   // 2026-12-13 用户定价
     function openRenew() {
       const m = document.createElement('div'); m.className = 'gzsh-rn';
       let sel = 0; RENEW.forEach(([n, p], i) => { if (n * p <= bal()) sel = i; });
@@ -481,9 +481,9 @@
           '<div class="gzsh-rn-opts" role="radiogroup">' + RENEW.map(([k, q], i) => {
             const tot = k * q, save = k * 30000 - tot, poor = tot > bal();
             return '<button type="button" role="radio" aria-checked="' + (i === sel) + '" class="gzsh-rn-o' + (i === sel ? ' is-sel' : '') + (poor ? ' is-short' : '') + '" data-i="' + i + '"' + (poor ? ' disabled' : '') + '>' +
-              (i === 2 ? '<span class="gzsh-rn-tag">最划算</span>' : '') + '<b class="gzsh-rn-m">' + k + '<small>个月</small></b>' +
-              '<span class="gzsh-rn-pm">' + coin() + '<b>' + fmt(q) + '</b><small>/月</small></span>' +
-              '<span class="gzsh-rn-sv">省 ' + fmt(save) + '</span></button>';
+              (i === 2 ? '<span class="gzsh-rn-tag">超值</span>' : '') + '<b class="gzsh-rn-m">' + k + '<small>个月</small></b>' +
+              '<s class="gzsh-rn-old">' + fmt(30000) + '</s><span class="gzsh-rn-pm">' + coin() + '<b>' + fmt(q) + '</b><small>/月</small></span>' +
+              '<span class="gzsh-rn-sv">省 ' + Math.round(save / (k * 30000) * 100) + '%</span></button>';
           }).join('') + '</div>' +
           '<div class="gzsh-rn-k"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p"' + (ok ? '' : ' disabled') + '>续费 ' + priceHtml(n * p) + '</button></div></div>';
       };
