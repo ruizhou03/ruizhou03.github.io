@@ -90,7 +90,7 @@
       const k = monthKey();
       if (!d.vlog || d.vlog.m !== k) d.vlog = { m: k, ctr: 0, ctrS: 0, x2: 0, x2S: 0, mk: 0, rn: 0, rnS: 0, bn: 0, bnS: 0, dc: 0, dcS: 0 };
       d.vlog[kind] = (d.vlog[kind] || 0) + 1;
-      if (!(kind + 'S' in d.vlog) && /^(bn|dc)$/.test(kind)) d.vlog[kind + 'S'] = 0;
+      if (!(kind + 'S' in d.vlog) && /^(sg|tk|dc)$/.test(kind)) d.vlog[kind + 'S'] = 0;
       if (kind + 'S' in d.vlog) d.vlog[kind + 'S'] += saved || 0;
       d.vtot = (d.vtot || 0) + (saved || 0);
       save(d);
@@ -584,7 +584,7 @@
       const since = d.vsince || (d.vip ? d.vip - 30 * 864e5 : now), day = Math.max(1, Math.floor((now - since) / 864e5) + 1);
       const left = on ? Math.ceil((d.vip - now) / 864e5) : 0;
       const lg = d.vlog && d.vlog.m === monthKey() ? d.vlog : { ctr: 0, ctrS: 0, x2: 0, x2S: 0, mk: 0, rn: 0, rnS: 0 };
-      const saved = lg.ctrS + lg.x2S + lg.rnS + (lg.bnS || 0) + (lg.dcS || 0), mon = new Date().getMonth() + 1;
+      const saved = lg.ctrS + lg.x2S + lg.rnS + (lg.sgS || 0) + (lg.tkS || 0) + (lg.dcS || 0), mon = new Date().getMonth() + 1;
       const ic = (svg) => '<i class="gzvc-ic">' + svg + '</i>';
       const row = (svg, a, b, v) => '<li>' + ic(svg) + '<span><b>' + a + '</b><small>' + b + '</small></span><em>' + v + '</em></li>';
       const ctrUsed = d.vipCtr && d.vipCtr.d === t ? d.vipCtr.n : 0, x2Used = d.vipX2 === t, ctrLeft = Math.max(0, 10 - ctrUsed);
@@ -592,19 +592,26 @@
         '<div class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪会员</b><small>' + (on ? '第 ' + day + ' 天' : '已过期') + '</small></div>' +
         '<div class="gzvc-holder"><small>持卡人</small><b>' + myName() + '</b></div>' +
         '<div class="gzvc-cf"><span><small>有效期至</small><b>' + (d.vip ? ymd(d.vip) : '—') + '</b></span>' + (on ? '<span class="gzvc-left">还剩 <b>' + left + '</b> 天</span>' : '') + '</div></div>';
+      // 2026-12-13 用户：这个月没从哪一项省到钱，那一行就不出现（不写「+0」）
+      const rows = (lg.ctr ? row(PERK_IC.ctr, '记牌器', '免费用了 ' + lg.ctr + ' 局', '+' + fmt(lg.ctrS)) : '') +
+        (lg.x2 ? row(PERK_IC.x2, '加倍卡', '免费用了 ' + lg.x2 + ' 张', '+' + fmt(lg.x2S)) : '') +
+        (lg.mk ? row(PERK_IC.mk, '补签', '免看视频 ' + lg.mk + ' 次', '免广告') : '') +
+        (GZVP && lg.sgS ? row(PERK_IC.sg, '签到加成', '×1.5 · ' + lg.sg + ' 笔', '+' + fmt(lg.sgS)) : '') +
+        (GZVP && lg.tkS ? row(PERK_IC.tk, '任务加成', '×1.2 · ' + lg.tk + ' 条', '+' + fmt(lg.tkS)) : '') +
+        (GZVP && lg.dcS ? row(PERK_IC.lk, '外观 9 折', '买了 ' + lg.dc + ' 件', '+' + fmt(lg.dcS)) : '') +
+        (lg.rn ? row(CROWN, '续费优惠', '续费 ' + lg.rn + ' 次', '+' + fmt(lg.rnS)) : '');
       const save = '<section class="gzvc-sec gzvc-save"><h3><span>本月为你省下</span><small>' + mon + ' 月</small></h3>' +
         '<div class="gzvc-big">' + coin() + '<b>' + fmt(saved) + '</b></div>' +
         '<p class="gzvc-sub">成为会员以来共省 ' + fmt(d.vtot || 0) + ' 猪币</p>' +
-        '<ul class="gzvc-rows">' +
-        row(PERK_IC.ctr, '记牌器', '免费用了 ' + lg.ctr + ' 局', '+' + fmt(lg.ctrS)) +
-        row(PERK_IC.x2, '加倍卡', '免费用了 ' + lg.x2 + ' 张', '+' + fmt(lg.x2S)) +
-        row(PERK_IC.mk, '补签', '免看视频 ' + lg.mk + ' 次', lg.mk ? '免广告' : '—') +
-        (GZVP ? row(PERK_IC.sg, '签到 / 任务加成', '多领 ' + (lg.bn || 0) + ' 次', '+' + fmt(lg.bnS || 0)) + row(PERK_IC.lk, '外观 9 折', lg.dc ? '买了 ' + lg.dc + ' 件' : '本月还没买', '+' + fmt(lg.dcS || 0)) : '') +
-        row(CROWN, '续费优惠', lg.rn ? '续费 ' + lg.rn + ' 次' : '本月还没续费', '+' + fmt(lg.rnS)) + '</ul></section>';
-      const today = '<section class="gzvc-sec"><h3><span>今日权益</span></h3><div class="gzvc-today' + (GZVP ? ' is-4' : '') + '">' + (GZVP ? '<div class="gzvc-t">' + ic(PERK_IC.sg) + '<b>签到 · 任务</b><small>奖励加成</small><em>×1.5<i> / ×1.2</i></em><span class="gzvc-bar"><i style="width:100%"></i></span></div>' : '') +
-        '<div class="gzvc-t">' + ic(PERK_IC.ctr) + '<b>记牌器</b><small>免费还剩</small><em>' + ctrLeft + '<i> / 10 局</i></em><span class="gzvc-bar"><i style="width:' + (ctrLeft * 10) + '%"></i></span></div>' +
-        '<div class="gzvc-t">' + ic(PERK_IC.x2) + '<b>加倍卡</b><small>今天</small><em>' + (x2Used ? '已用' : '1<i> 张可用</i>') + '</em><span class="gzvc-bar"><i style="width:' + (x2Used ? 0 : 100) + '%"></i></span></div>' +
-        '<div class="gzvc-t">' + ic(PERK_IC.mk) + '<b>补签</b><small>漏签的日子</small><em>不限<i> 次</i></em><span class="gzvc-bar"><i style="width:100%"></i></span></div></div></section>';
+        '<ul class="gzvc-rows">' + (rows || '<li class="gzvc-none">这个月还没用上，签到、任务都会多给</li>') + '</ul></section>';
+      // 2026-12-13 用户：「今日权益」改「会员权益」；签到 / 任务加成分两格；记牌器小字只写「今天」，补签不写说明
+      const tile = (svg, nm, sm, em, w) => '<div class="gzvc-t">' + ic(svg) + '<b>' + nm + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '<em>' + em + '</em><span class="gzvc-bar"><i style="width:' + w + '%"></i></span></div>';
+      const today = '<section class="gzvc-sec"><h3><span>' + (GZVP ? '会员权益' : '今日权益') + '</span></h3><div class="gzvc-today' + (GZVP ? ' is-6' : '') + '">' +
+        (GZVP ? tile(PERK_IC.sg, '签到', '奖励', '×1.5', 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×1.2', 100) : '') +
+        tile(PERK_IC.ctr, '记牌器', GZVP ? '今天' : '免费还剩', ctrLeft + '<i> / 10 局</i>', ctrLeft * 10) +
+        tile(PERK_IC.x2, '加倍卡', '今天', x2Used ? '已用' : '1<i> 张可用</i>', x2Used ? 0 : 100) +
+        tile(PERK_IC.mk, '补签', GZVP ? '' : '漏签的日子', '不限<i> 次</i>', 100) +
+        (GZVP ? tile(PERK_IC.lk, '外观', '商店', '9<i> 折</i>', 100) : '') + '</div></section>';
       const lk = (cat, pv, nm) => { const use = d.use[cat] === 'vip'; return '<button type="button" class="gzvc-lk" data-vl="' + cat + '">' + pv + '<b>' + nm + '</b><small' + (use ? ' class="is-use">使用中' : '>去换上') + '</small></button>'; };
       const looks = '<section class="gzvc-sec"><h3><span>会员专属外观</span></h3><div class="gzvc-looks">' +
         lk('back', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +

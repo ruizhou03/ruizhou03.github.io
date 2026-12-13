@@ -784,5 +784,14 @@
 /* ?gzvp=b 会员加成：签到标题旁金签、任务奖励后「×1.2」、签到成功卡下面一行「会员加成 +N」 */
 .gzvp-hx { margin-right: auto; padding: 2px 7px; border-radius: 4px; background: linear-gradient(135deg, #f4e2ad, #d9b25c); color: #3a2a0c; font: 700 11px/1.3 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; box-shadow: inset 0 0 0 1px rgba(122, 88, 24, 0.45); }
 .gzvp-x { margin-left: 3px; padding: 0 4px; border-radius: 3px; background: #f4e2ad; color: #7a5818; font: 700 10.5px/1.5 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; box-shadow: inset 0 0 0 1px rgba(122, 88, 24, 0.4); }
-.gzvp-bn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, #2a241b, #14110c); color: #e6c983; font: 700 15px/1.2 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzvp-bn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; font-size: 13px !important; letter-spacing: .04em; border-radius: 999px; background: linear-gradient(135deg, #2a241b, #14110c); color: #e6c983; font: 700 15px/1.2 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzvp-bn i { font: 600 12px/1 inherit; font-family: inherit; font-style: normal; color: #f6e8c4; letter-spacing: .04em; }
+/* ?gzvp=b 会员日历：签过的格墨底金字 + 细金内框，今天金框香槟底，往后的格香槟底淡金字；格里数字已是 ×1.5 后的 */
+.gzmp-act.is-rw.is-vip > .ck { background: linear-gradient(160deg, #2b251c, #15120d); color: #e6c983; box-shadow: inset 0 0 0 1px rgba(230, 201, 131, 0.38); }
+.gzmp-act.is-rw.is-vip > .ck u { color: #f6e8c4; }
+.gzmp-act.is-rw.is-vip > .ck.big b { color: #f4d68a; }
+.gzmp-act.is-rw.is-vip > .tdy { background: linear-gradient(160deg, #fbf2da, #f1dfae); color: #7a5818; box-shadow: 0 0 0 2px #b58a2e; }
+.gzmp-act.is-rw.is-vip > .fu { background: #f8f2e2; color: #b9a170; }
+.gzmp-act.is-rw.is-vip > .fu.big { background: #f6e9c6; color: #9c7628; }
+.gzmp-tk b.is-vip { color: #9c7628; }
+.gzad-amt.is-vip { background: linear-gradient(180deg, #c99a3a, #8a6418); -webkit-background-clip: text; background-clip: text; color: transparent; }

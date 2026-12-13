@@ -92,7 +92,11 @@
   const VP = QS.get('gzvp') === 'b', VP_SIGN = 1.5, VP_TASK = 1.2;
   const VIPB = () => VP && VIP();
   const vpAdd = (n, k) => Math.round(n * (k - 1) / 10) * 10;
-  const vpNote = (n) => { if (window.GongzhuShopPv && GongzhuShopPv.note) GongzhuShopPv.note('bn', n); };
+  const vpNote = (k, n) => { if (window.GongzhuShopPv && GongzhuShopPv.note) GongzhuShopPv.note(k, n); };
+  // 签到类（签到 / 补签 / 领双倍 / 连签补差）会员多给的那份：记「会员加成」k:'sg' 带日子 d，日历格里写的 = 那天签到拿的 + 这份（2026-12-13 用户：格里数字直接变、不做前后对比）
+  const vpSignAdd = (s, n, d) => { if (!VIPB() || !(n > 0)) return 0; const vb = vpAdd(n, VP_SIGN); if (!vb) return 0; s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, d, k: 'sg' }); vpNote('sg', vb); return vb; };
+  const vpPaid = (s) => { const m = new Map(); s.led.forEach((x) => { if (x.k === 'sg') m.set(x.d, (m.get(x.d) || 0) + x.n); }); return m; };
+  const vpShow = (n) => (VIPB() ? n + vpAdd(n, VP_SIGN) : n);   // 今天没签 / 往后的格：会员看到的就是加成后的数
   const AD = QS.get('gzad') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzad=0 回旧（不放广告入口、老补签）
   const ADS = AD;   // 签到翻倍入口（2026-12-07 用户：先不放；2026-12-12 起 ?gzad=b 预览打开）
   const ADT_N = 3, ADT_AMT = 500;   // 「看视频领猪币」每天几次、每次多少
@@ -630,15 +634,16 @@
         const paid = AD ? paidOn(s) : null, dbl = AD ? x2Days(s) : null, mkUsed = AD && s.mkd === t && !VIP();   // ?gzad=b：每天最多补 1 天（会员不限、不用看视频）
         const nd = new Date(), d1 = t - (nd.getDate() - 1), nDays = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate();
         const lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7, base = done ? s.streak : s.streak + 1;
-        actCls += ' is-cal is-rw' + SQ;
+        actCls += ' is-cal is-rw' + SQ + (VIPB() ? ' is-vip' : '');
+        const vpp = VIPB() ? vpPaid(s) : null;
         act = '<b class="mo">' + (nd.getMonth() + 1) + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
         for (let k = 0; k < lead; k++) act += '<i class="pad"></i>';
         for (let k = 0; k < nDays; k++) {
           const d = d1 + k, dt = '<u>' + (k + 1) + '</u>';
-          if (set.has(d)) { const n = AD ? paid.get(d) || 0 : signAmt(m.get(d)), x2 = AD && dbl.has(d); act += '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + '<span class="v">' + n + '</span></b>' + (x2 ? '<sup class="x2">×2</sup>' : '') + '</i>'; continue; }
+          if (set.has(d)) { const n = (AD ? paid.get(d) || 0 : signAmt(m.get(d))) + (vpp ? vpp.get(d) || 0 : 0), x2 = AD && dbl.has(d); act += '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + '<span class="v">' + n + '</span></b>' + (x2 ? '<sup class="x2">×2</sup>' : '') + '</i>'; continue; }
           // 今天没签：不写「签到」两个字，只靠红框 + 淡红底提示能点（2026-12-11 用户）
-          if (d === t) { const n = signAmt(base); act += '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b></button>'; continue; }
-          if (d > t) { const n = signAmt(base + d - t); act += '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; continue; }
+          if (d === t) { const n = vpShow(signAmt(base)); act += '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b></button>'; continue; }
+          if (d > t) { const n = vpShow(signAmt(base + d - t)); act += '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; continue; }
           if (d >= t - 7 && d >= first) { act += '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk || VIP() ? '补签' : PLAY + '补签') + '</s></button>'; continue; }
           act += '<i class="miss">' + dt + '</i>';
         }
@@ -661,7 +666,7 @@
       const tkRow = ([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
-        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b>' + COIN + '+' + n + '</b>' + (VIPB() && !got ? '<i class="gzvp-x">×' + VP_TASK + '</i>' : '') +
+        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? n + vpAdd(n, VP_TASK) : n) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + VP_TASK + '</i>' : '') +
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
@@ -844,12 +849,11 @@
       s.tasks[k] = today(); s.coins += row[2];
       s.led.push({ t: Date.now(), why: row[1], n: row[2] });
       const vb = VIPB() ? vpAdd(row[2], VP_TASK) : 0;
-      if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb }); }
-      write(s); ledTrk(s, row[1], row[2]); if (vb) { ledTrk(s, '会员加成', vb); vpNote(vb); }
+      if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'tk' }); vpNote('tk', vb); }
+      write(s); ledTrk(s, row[1], row[2]); if (vb) ledTrk(s, '会员加成', vb);
       const rowEl = btn.closest('.gzmp-tk');
       rowEl.classList.remove('is-ready'); rowEl.classList.add('is-got');
       const em = document.createElement('em'); em.textContent = '已领取'; btn.replaceWith(em);
-      const vx = rowEl.querySelector('.gzvp-x'); if (vx) vx.remove();
       flyCoins(em, balTarget(), s.coins - row[2] - vb, s.coins);
       relLed();
       if (TASK) { const pane = rowEl.closest('[data-tkpane]'); if (pane) { tkTab = pane.dataset.tkpane; tkTabSync(rowEl.closest('.gzmp-sign')); } }
@@ -1117,9 +1121,10 @@
       set.add(d);
       const m = streakMap(set, t), add = signAmt(m.get(d));
       s.mkd = t; s.coins += add; s.led.push({ t: Date.now(), why: '补签', n: add, d });
-      write(s); ledTrk(s, '补签', add);
-      redrawSign(d, s.coins - add, s.coins);
-      const paid = paidOn(s), dbl = x2Days(s), owe = [];
+      const vb = vpSignAdd(s, add, d);
+      write(s); ledTrk(s, '补签', add); if (vb) ledTrk(s, '会员加成', vb);
+      redrawSign(d, s.coins - add - vb, s.coins);
+      const paid = paidOn(s), dbl = x2Days(s), owe = [], vpp = vpPaid(s);
       for (let e = d + 1; e <= t; e++) {
         if (!set.has(e)) continue;
         const want = signAmt(m.get(e)) * (dbl.has(e) ? 2 : 1), had = paid.get(e) || 0;
@@ -1127,11 +1132,12 @@
       }
       owe.forEach(([e, had, want], i) => setTimeout(() => {
         if (!panel) return;
-        const s2 = read(), n = want - had;
+        const s2 = read(), n = want - had, v0 = vpp.get(e) || 0;
         s2.coins += n; s2.led.push({ t: Date.now(), why: '连签补差', n, d: e });
-        write(s2); ledTrk(s2, '连签补差', n);
+        const vb2 = vpSignAdd(s2, n, e);
+        write(s2); ledTrk(s2, '连签补差', n); if (vb2) ledTrk(s2, '会员加成', vb2);
         const cell = calCell(e);
-        if (cell) { rollNum(cell, had, want); flyCoins(cell, balTarget(), s2.coins - n, s2.coins); }
+        if (cell) { rollNum(cell, had + v0, want + v0 + vb2); flyCoins(cell, balTarget(), s2.coins - n - vb2, s2.coins); }
         else document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(s2.coins); });
         if (i === owe.length - 1) relLed();
       }, 1150 + i * 750));
@@ -1186,7 +1192,7 @@
       if (!panel) return;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzad-pop';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + (ART ? '<div class="gzart">' + signArt() + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') + '<b class="gzme-low-t">签到成功</b><b class="gzad-amt">+' + fmt(add) + '</b>' + (vb ? '<span class="gzvp-bn"><i>会员加成</i>+' + fmt(vb) + '</span>' : '') +
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + (ART ? '<div class="gzart">' + signArt() + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') + '<b class="gzme-low-t">签到成功</b><b class="gzad-amt' + (vb ? ' is-vip' : '') + '">+' + fmt(add + (vb || 0)) + '</b>' + (vb ? '<span class="gzvp-bn">会员 ×' + VP_SIGN + '</span>' : '') +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '领双倍</button></div></div>';
       panel.appendChild(m);
       m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
@@ -1199,11 +1205,11 @@
     function sign(cell) {
       const s = read();
       if (s.last === today()) return;
-      const add = signAmt(s.streak + 1), vb = VIPB() ? vpAdd(add, VP_SIGN) : 0;
-      s.streak += 1; s.last = today(); s.coins += add + vb;
+      const add = signAmt(s.streak + 1);
+      s.streak += 1; s.last = today(); s.coins += add;
       s.led.push({ t: Date.now(), why: '签到', n: add });
-      if (vb) s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb });
-      write(s); ledTrk(s, '签到', add); if (vb) { ledTrk(s, '会员加成', vb); vpNote(vb); }
+      const vb = vpSignAdd(s, add, today());
+      write(s); ledTrk(s, '签到', add); if (vb) ledTrk(s, '会员加成', vb);
       if (SIGNC && cell.closest('.gzmp-act')) { redrawSign(today(), s.coins - add - vb, s.coins); if (AD) setTimeout(() => signPop(add, vb), 1000); return; }
       cell.classList.remove('is-today'); cell.classList.add('is-got', 'is-stamp');
       cell.removeAttribute('data-sign');
@@ -1224,8 +1230,9 @@
       const add = AD ? (paidOn(s).get(today()) || signAmt(Math.max(1, s.streak))) : signAmt(Math.max(1, s.streak));
       s.adDay = today(); s.coins += add;
       s.led.push({ t: Date.now(), why: '签到翻倍', n: add, d: today() });
-      write(s); ledTrk(s, '签到翻倍', add);
-      if (AD && SIGNC) { redrawSign(today(), s.coins - add, s.coins); return; }
+      const vb = vpSignAdd(s, add, today());
+      write(s); ledTrk(s, '签到翻倍', add); if (vb) ledTrk(s, '会员加成', vb);
+      if (AD && SIGNC) { redrawSign(today(), s.coins - add - vb, s.coins); return; }
       flyCoins(btn, balTarget(), s.coins - add, s.coins);
       btn.outerHTML = '<small>连签 ' + s.streak + ' 天</small>';
       relLed();
