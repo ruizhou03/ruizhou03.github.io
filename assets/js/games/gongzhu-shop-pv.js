@@ -883,12 +883,13 @@
     };
     cardNow = (i) => bigCard(i);
     vcOpen = openVc;
+    everNow = () => !!(d.vip || d.vsince);
   }
 
-  let grantNow = null, cardNow = () => '', vcOpen = () => {};
+  let grantNow = null, cardNow = () => '', vcOpen = () => {}, everNow = () => false;
 
   let vipNow = () => false;
   let noteNow = () => {};
   let rateNow = () => ({ sg: 1.5, tk: 1.2, off: 0.9 });
-  root.GongzhuShopPv = { create, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), grant: (n) => (grantNow ? grantNow(n) : null), card: (i) => cardNow(i), openVc: () => vcOpen() };
+  root.GongzhuShopPv = { create, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), grant: (n) => (grantNow ? grantNow(n) : null), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
 })(window);

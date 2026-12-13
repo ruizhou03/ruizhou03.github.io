@@ -972,6 +972,8 @@
       '63f634d6ef7f6e2621fd1f28': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
       '4ef48e4fc6d73f4b03b25adf': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
       '79c3a5d0f2c0d4f2fc2654cb': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
+      // 2026-12-13 用户：新手 7 天会员体验卡，码 VIP seven days（输入时空格会被去掉 → VIPSEVENDAYS）。只给没开过会员的人
+      'dcd92744b7a42f9f90a63036': { vip: 7, until: '2027-03-01T00:00:00+08:00', newbie: 1, label: '新手会员体验卡' },
     };
     const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     async function codeHash(c) {
@@ -1011,11 +1013,13 @@
         if (!Array.isArray(s.codes)) s.codes = [];
         if (s.codes.includes(h) && !def.again) { trk('code', { ok: 2, c }); no('这个兑换码你已经兑换过了'); return; }
         if (def.vip) {   // 会员码：天数叠进商店存档 gz.shop.v1（同买会员），流水不记（不动猪币）
-          const Sp = root.GongzhuShopPv, g = Sp && Sp.grant ? Sp.grant(def.vip) : null;
+          const Sp = root.GongzhuShopPv;
+          if (def.newbie && Sp && Sp.ever && Sp.ever()) { trk('code', { ok: 4, c }); no('体验卡只给还没开过会员的玩家'); return; }
+          const g = Sp && Sp.grant ? Sp.grant(def.vip) : null;
           if (!g) { no('现在兑换不了会员，稍后再试'); return; }
           if (!def.again) s.codes.push(h);
           write(s); trk('code', { ok: 1, c, vip: def.vip });
-          wonVip(def.vip, g, c);
+          wonVip(def.vip, g, c, def.label);
           return;
         }
         if (!def.again) s.codes.push(h);
@@ -1074,13 +1078,13 @@
         };
         m.__take = take;
       }
-      function wonVip(days, g, c) {
+      function wonVip(days, g, c, label) {
         try { inp.blur(); } catch (_) { /* */ }
         const Sp = root.GongzhuShopPv, t = new Date(g.until);
         const ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
         pop('gzrd-vip', '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') +
           '</div><b class="gzme-low-t">兑换成功</b>' +
-          '<b class="gzrd-vt">拱猪会员 ' + days + ' 天</b><p class="gzrd-until">有效期至 <b>' + ymd + '</b></p>' +
+          '<b class="gzrd-vt">' + (label || '拱猪会员') + ' · ' + days + ' 天</b><p class="gzrd-until">有效期至 <b>' + ymd + '</b></p>' +
           '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>');
       }
       inp.addEventListener('input', () => { if (!note.classList.contains('is-ok')) say(''); ok.disabled = false; });
