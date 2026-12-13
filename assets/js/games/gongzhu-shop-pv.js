@@ -123,7 +123,7 @@
     function room() {
       const c = document.getElementById('gzCenter').getBoundingClientRect();
       const s0 = document.querySelector('.gz-slot-0').getBoundingClientRect(), s3 = document.querySelector('.gz-slot-3').getBoundingClientRect();
-      return { w: Math.max(80, s0.left - c.left - 12), h: Math.max(60, c.bottom - s3.bottom - 12) };
+      return { w: Math.max(80, s0.left - c.left - 12), h: Math.max(60, c.bottom - s3.bottom - 12 - 40) };   // 减去底下「正」字钮
     }
     function paint(m) {
       const center = document.getElementById('gzCenter');
@@ -135,22 +135,38 @@
       lastSig = sig;
       if (!box || !box.isConnected) {
         box = document.createElement('div'); box.className = 'gzsh-ctr'; box.setAttribute('aria-label', '记牌器'); center.appendChild(box);
-        box.addEventListener('click', (e) => { e.stopPropagation(); d.ctrOpen = !box.classList.contains('is-open'); save(d); box.classList.toggle('is-open', d.ctrOpen); });
+        box.innerHTML = '<div class="gzsh-pan"></div><button type="button" class="gzsh-btn" aria-label="记牌器">' + CTR_IC + '</button>';
+        box.addEventListener('click', (e) => { e.stopPropagation(); d.ctrOpen = !box.classList.contains('is-open'); save(d); box.classList.toggle('is-open', d.ctrOpen); tail(); });
       }
-      /* 第六版（2026-12-13 用户：大屏一直摊着、小屏点开，两套逻辑不一样）：所有屏一套——
-       * 左下角（我头像上方）一枚「记牌器」小签，签就是开关，点它在原地往上摊开 / 收起整块；签的位置开合都不动。
-       * 摊开 = 细框里四排真牌缩小版，签压在框的下沿。默认：角上放得下就摊开，放不下就收着；点过一次就记住这台设备的选择。 */
-      box.innerHTML = '<div class="gzsh-pan">' + boardHtml(m.round) + '</div><button type="button" class="gzsh-lg">' + CTR_IC + '记牌器</button>';
+      /* 第七版（2026-12-13 用户）：只留一个「正」字圆钮（不写「记牌器」三个字），点开 = 对话气泡（照菜单 / 说一句那种墨边气泡，尾巴尖指着「正」），再点收起。
+       * 圆钮在桌心左下角、我头像正上方；气泡往上开。角上放得下就照角上的大小，放不下就开大一点、浮在桌面上。默认：放得下就开着；点过记住。 */
+      box.querySelector('.gzsh-pan').innerHTML = boardHtml(m.round);   // 只换牌，气泡本身不重建（不然每墩都弹一下）
       const cards = box.querySelector('.gzsh-cards'), rm = room();
       const fit = (W, H) => { cards.style.zoom = 1; const w = Math.max(...[...cards.children].map((e) => e.scrollWidth)); return Math.min(0.5, W / w, H / cards.offsetHeight); };
-      box.classList.add('is-measure');   // 收着时框是 display:none，量不出大小：量的时候先撑开（看不见）
-      let z = fit(rm.w - 18, rm.h - 40);
+      box.classList.add('is-measure');   // 收着时气泡是 display:none，量不出大小：量的时候先撑开（看不见）
+      let z = fit(rm.w - 28, rm.h - 64);
       const fits = z >= 0.34;
-      if (!fits) { const c = center.getBoundingClientRect(); z = fit(c.width - 40, c.height - 60); }
-      box.classList.remove('is-measure');
-      box.classList.toggle('is-over', !fits);   // 放不下：摊开时浮在桌面上（盖住一点出的牌），只在自己点开时
-      box.classList.toggle('is-open', d.ctrOpen == null ? fits : !!d.ctrOpen);
+      if (!fits) { const c = center.getBoundingClientRect(); z = fit(c.width - 44, c.height - 90); }
       cards.style.zoom = z.toFixed(3);
+      // 气泡宽度贴着最长那排（叠牌的负边距让浏览器算的自然宽度偏大，右边空一截）
+      const pan = box.querySelector('.gzsh-pan'); pan.style.width = '';
+      const cl = cards.getBoundingClientRect().left, rr = Math.max(...[...cards.children].map((e) => (e.lastElementChild || e).getBoundingClientRect().right));
+      pan.style.width = Math.ceil(rr - cl + 22 + 4.4) + 'px';
+      box.classList.remove('is-measure');
+      box.classList.toggle('is-over', !fits);
+      box.classList.toggle('is-open', d.ctrOpen == null ? fits : !!d.ctrOpen);
+      tail();
+    }
+    // 气泡尾巴：借「说一句」那套 popTail 画（它画在上沿），再翻到下沿，尖对着「正」字钮的中线
+    function tail() {
+      const pan = box && box.querySelector('.gzsh-pan'), btn = box && box.querySelector('.gzsh-btn');
+      if (!pan || !box.classList.contains('is-open') || !(window.GongzhuSocial && GongzhuSocial.popTail)) return;
+      GongzhuSocial.popTail(pan, btn.offsetLeft + btn.offsetWidth / 2 - pan.offsetLeft);
+      const t = pan.querySelector(':scope > .gz-pop-tail');
+      if (t) { t.style.bottom = t.style.top; t.style.top = 'auto'; t.style.transform = 'scaleY(-1)'; }
+      pan.style.borderBottomLeftRadius = pan.style.borderTopLeftRadius; pan.style.borderBottomRightRadius = pan.style.borderTopRightRadius;
+      pan.style.borderTopLeftRadius = pan.style.borderTopRightRadius = '';
+      pan.style.transformOrigin = (btn.offsetLeft + btn.offsetWidth / 2) + 'px 100%';
     }
     function tick() {
       const m = api.match();
@@ -251,7 +267,7 @@
         b.addEventListener('click', () => openShop());
         foot.insertBefore(b, foot.firstChild);
       }
-      const top = document.querySelector('.gzmp .gzmp-top');
+      const top = document.querySelector('.gzmp:not(.gzsh-shop) .gzmp-top');   // 商店页自己也套「我的」外壳，那里不放「商店」键
       if (top && !top.querySelector('.gzsh-mpb')) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'gzmp-redeem gzsh-mpb'; b.innerHTML = BAG + '商店';
         b.addEventListener('click', () => openShop());
@@ -278,8 +294,9 @@
     function stageHtml() {
       const cur = Object.assign({}, d.use, pick ? { [tab]: pick } : {});
       return '<div class="gzsh-stage" style="' + feltCss(cur.felt) + '">' +
-        '<div class="gzsh-fan">' + backHtml(cur.back, 'f1') + backHtml(cur.back, 'f2') + backHtml(cur.back, 'f3') + '</div>' +
-        '<div class="gzsh-me"><span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span><span class="gzsh-nm' + (vipOn() ? ' is-vip' : '') + '">' + myName() + '</span></div></div>';
+        (tab === 'frame' ? '' : '<div class="gzsh-fan">' + backHtml(cur.back, 'f1') + backHtml(cur.back, 'f2') + backHtml(cur.back, 'f3') + '</div>') +
+        // 2026-12-13 用户：不写名字（名字长了会撞牌）；看牌背 / 桌布不放头像，只有看头像框时才放
+        (tab === 'frame' ? '<div class="gzsh-me is-solo"><span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span></div>' : '') + '</div>';
     }
     function tileHtml(cat, [id, nm, p]) {
       const own = d.own[cat].includes(id) || (id === 'vip' && vipOn()), use = d.use[cat] === id, sel = (pick || d.use[tab]) === id;
