@@ -1165,11 +1165,17 @@
     const artStar = (x, y, r, i) => '<path class="gzad-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e9c66e"/>';
     const artHoof = (x, y) => '<g transform="translate(' + x + ' ' + y + ')"><ellipse rx="11" ry="8" fill="#ee9cad"/><path d="M-11 1a11 8 0 0 0 22 0Z" fill="#c96a80"/><path d="M0 1v7" stroke="#a9546a" stroke-width="1.4" stroke-linecap="round"/></g>';
     const artHead = (mood) => '<g transform="translate(37 0) scale(.9)">' + (A.pigHead ? A.pigHead(mood) : '') + '</g>';
+    // ?gzvp=b 会员签到：猪抱的那枚换成黑金币（墨色币面、金边金圈、金猪鼻，左上一道高光）——2026-12-13 用户：不要「会员 ×1.5」签，用币体现黑金质感
+    const vcoinAt = (x, y, w) => '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + w + '" viewBox="0 0 32 32"><defs><linearGradient id="gzvpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a6"/><stop offset=".5" stop-color="#c99a3a"/><stop offset="1" stop-color="#8a6418"/></linearGradient>' +
+      '<radialGradient id="gzvpI" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#3a3226"/><stop offset="1" stop-color="#110e0a"/></radialGradient></defs>' +
+      '<circle cx="16" cy="16" r="14.6" fill="url(#gzvpI)" stroke="url(#gzvpG)" stroke-width="2"/><circle cx="16" cy="16" r="11" fill="none" stroke="#c99a3a" stroke-width=".7" stroke-dasharray="1.2 1.1"/>' +
+      '<ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="url(#gzvpG)"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#15120d"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#15120d"/>' +
+      '<path d="M7.6 11.5a10 10 0 0 1 6-5.6" fill="none" stroke="#fff6dc" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></svg>';
     // 签到成功：笑眯眯的猪抱着一枚大金币
-    function signArt() {
+    function signArt(vip) {
       return '<svg class="gzart-svg" viewBox="0 0 200 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="62" ry="6" fill="#1d1b18" opacity=".1"/>' +
         '<g class="gzad-head">' + artHead('happy') + '</g>' +
-        '<g class="gzart-hug">' + coinAt(58, 90, 84) + artHoof(62, 124) + artHoof(138, 124) + '</g>' +
+        '<g class="gzart-hug">' + (vip ? vcoinAt(58, 90, 84) : coinAt(58, 90, 84)) + artHoof(62, 124) + artHoof(138, 124) + '</g>' +
         artStar(22, 40, 9, 0) + artStar(176, 30, 7, 1) + artStar(184, 92, 5, 2) + artStar(14, 104, 5, 3) + '</svg>';
     }
     // 救济粮：没领 = 发愁扒着空碗、掉眼泪；领到 = 碗里一堆金币、猪笑
@@ -1192,7 +1198,7 @@
       if (!panel) return;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzad-pop';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + (ART ? '<div class="gzart">' + signArt() + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') + '<b class="gzme-low-t">签到成功</b><b class="gzad-amt' + (vb ? ' is-vip' : '') + '">+' + fmt(add + (vb || 0)) + '</b>' + (vb ? '<span class="gzvp-bn">会员 ×' + VP_SIGN + '</span>' : '') +
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + (ART ? '<div class="gzart">' + signArt(!!vb) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') + '<b class="gzme-low-t">签到成功</b><b class="gzad-amt' + (vb ? ' is-vip' : '') + '">+' + fmt(add + (vb || 0)) + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '领双倍</button></div></div>';
       panel.appendChild(m);
       m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
