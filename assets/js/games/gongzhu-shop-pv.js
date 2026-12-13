@@ -1,8 +1,7 @@
 /* 拱猪 · 商店 / 记牌器 / 加倍卡 / 会员 —— 预览（2026-12-12，只在 ?gzshop=b 时由 gongzhu.js loadShopPv 加载）
  *
  * 方案（用户 2026-12-12 基本同意，先看预览再定上不上线）：
- *   记牌器：单机一局一买一用，入门 / 普通 100、高手 300；这一局里随时能买（出过的牌是公开信息，晚买只是用得少）。
- *           我那栏名字右边一颗小图标 → 点了弹「这一局 · 价 · 使用」→ 买了桌心顶上出一条细条（四门别人手里还剩几张 + 猪 / 羊 / 变压器还在不在外面）→ 点细条展开牌墙。
+ *   记牌器：单机一局一买一用，入门 / 普通 100、高手 300；这一局里随时能买，也能在每局结算页预约下一局。样子见下面「记牌器」一节（第二版：桌心左下角小牌板，不遮牌）。
  *   加倍卡：这一盘最后输赢 ×2（输了也 ×2，入场费不翻），开局单里开，普通每 3 局 200、高手每 3 局 300；入门场不卖。牌桌上我名字旁一枚 ×2 小印。
  *   商店：主页「新手教程 / 设置」旁加「商店」，「我的」右上「兑换」左边加「商店」。上面松露会员（3 万 / 30 天），下面外观（牌背 / 桌布 / 头像框），点一款上面小牌桌当场换上看。
  * 预览里买东西不扣真松露，只记在本机 gz.shop.pv；加倍卡不真的改结算。
@@ -97,16 +96,28 @@
     const backHtml = (id, cls) => '<i class="gzsh-bk ' + (cls || '') + '" style="background-image:' + (backImg[id] || 'none').replace(/"/g, '&quot;') + '"></i>';
 
     // ═════ 记牌器 ═════
+    /* 第二版（2026-12-12 用户：顶上那条 / 牌墙会盖住牌）：
+     *   放桌心左下角——四张出的牌摆成菱形，四个角永远空着；左下角就在我头像正上方。宽高按「我出的牌左边 / 左家出的牌下面」现量，放不下就缩字。
+     *   没买：一颗小图标。点 → 气泡「这一局 · 100 · 使用」。买了：图标原地长成一块小牌板，四行 = 四门花色里别人手里还有哪几张（出过的、我手里的都不写），
+     *   猪 / 羊 / 变压器那张标红底。点牌板收回成图标（亮着红圈，再点又展开）。这一局打完牌板收掉。
+     *   开局前也能买：每局结算页「下一局」上面一个开关「下一局用记牌器」，点「下一局」时记下，发完牌自动扣、自动展开。 */
     const roundKey = (m) => (m && m.round ? (m.seed || 0) + ':' + m.roundNo : '');
-    let wallOpen = false, pop = null;
+    let pop = null, folded = false;
     function ctrOn(m) { return !!(m && d.ctr && d.ctr.k === roundKey(m)); }
     function ctrFree() { if (!vipOn()) return false; const t = new Date().toDateString(); return !d.vipCtr || d.vipCtr.d !== t || d.vipCtr.n < 10; }
     function ctrPrice(m) { return ctrFree() ? 0 : tierOf(m) === 'hard' ? 300 : 100; }
-    function buyCtr(m) {
+    function charge(m, from) {
       const p = ctrPrice(m);
       d.ctr = { k: roundKey(m) }; d.delta = (d.delta || 0) - p;
       if (vipOn() && p === 0) { const t = new Date().toDateString(); if (!d.vipCtr || d.vipCtr.d !== t) d.vipCtr = { d: t, n: 0 }; d.vipCtr.n++; }
-      save(d); closePop(); wallOpen = false; tick(true);
+      save(d); folded = false;
+      if (p && from) floatCost(from, p);
+    }
+    function floatCost(el, p) {   // 扣了多少：从图标上飘起一个「−100」
+      const r = el.getBoundingClientRect(), f = document.createElement('span');
+      f.className = 'gzsh-cost'; f.innerHTML = coin() + '<b>−' + fmt(p) + '</b>';
+      f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top - 4) + 'px';
+      document.body.appendChild(f); setTimeout(() => f.remove(), 1300);
     }
     function closePop() { if (pop) { pop.remove(); pop = null; } }
     function openPop(btn, m) {
@@ -114,69 +125,89 @@
       const p = ctrPrice(m);
       pop = document.createElement('div');
       pop.className = 'gzsh-pop';
-      pop.innerHTML = '<span class="gzsh-pop-ic">' + CTR_IC + '</span><span class="gzsh-pop-t">这一局</span>' +
+      pop.innerHTML = '<span class="gzsh-pop-t">这一局</span>' +
         (p ? '<span class="gzsh-price">' + coin() + '<b>' + fmt(p) + '</b></span>' : '<span class="gzsh-free">' + CROWN + '免费</span>') +
         '<button type="button" class="gzsh-go">使用</button>';
       document.body.appendChild(pop);
-      const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
-      const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-      pop.style.left = left + 'px'; pop.style.top = (r.top - pop.offsetHeight - 12) + 'px';
+      const r = btn.getBoundingClientRect();
+      const left = Math.max(8, r.left);
+      pop.style.left = left + 'px'; pop.style.top = (r.top - pop.offsetHeight - 10) + 'px';
       pop.style.setProperty('--ax', (r.left + r.width / 2 - left) + 'px');
-      pop.querySelector('.gzsh-go').addEventListener('click', () => buyCtr(m));
-      setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (pop && !pop.contains(e.target) && !e.target.closest('.gzsh-ctrb')) { closePop(); } if (!pop) document.removeEventListener('pointerdown', off); }), 0);
+      pop.querySelector('.gzsh-go').addEventListener('click', () => { closePop(); charge(api.match(), btn); tick(); });
+      setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (pop && !pop.contains(e.target) && !e.target.closest('.gzsh-ctr')) closePop(); if (!pop) document.removeEventListener('pointerdown', off); }), 0);
     }
-    // 别人手里还有的牌（没出过、不在我手里）
-    function outside(r) { const mine = new Set(r.hands[0]); const o = []; for (let c = 0; c < 52; c++) if (!r.played[c] && !mine.has(c)) o.push(c); return o; }
-    function stripHtml(r) {
-      const o = new Set(outside(r)), n = [0, 0, 0, 0]; o.forEach((c) => n[(c / 13) | 0]++);
-      const chip = (c, nm) => '<span class="gzsh-chip' + (o.has(c) ? '' : ' is-gone') + (RED((c / 13) | 0) ? ' red' : '') + '" title="' + nm + '"><b>' + RANK[c % 13] + '</b>' + SUIT[(c / 13) | 0] + '</span>';
-      return '<span class="gzsh-ctrline">' + [0, 1, 2, 3].map((s) => '<span class="gzsh-sc' + (RED(s) ? ' red' : '') + (n[s] ? '' : ' is-zero') + '"><i>' + SUIT[s] + '</i><b>' + n[s] + '</b></span>').join('') +
-        '<span class="gzsh-sep"></span>' + chip(PIG, '猪') + chip(SHEEP, '羊') + chip(DBL, '变压器') + '</span>';
-    }
-    function wallHtml(r) {
+    // 四行：别人手里还有的牌（没出过、不在我手里），大到小
+    function boardHtml(r) {
       const mine = new Set(r.hands[0]);
-      return '<div class="gzsh-wall">' + [0, 1, 3, 2].map((s) => '<div class="gzsh-wr"><i class="' + (RED(s) ? 'red' : '') + '">' + SUIT[s] + '</i>' +
-        RANK.map((rk, i) => { const c = s * 13 + i, key = s === 1 || c === PIG || c === SHEEP || c === DBL;
-          const st = r.played[c] ? 'is-gone' : mine.has(c) ? 'is-mine' : 'is-out';
-          return '<span class="' + st + (key ? ' is-key' : '') + (RED(s) ? ' red' : '') + '">' + rk + '</span>'; }).join('') + '</div>').join('') + '</div>';
+      return [0, 1, 3, 2].map((s) => {
+        const left = []; for (let i = 12; i >= 0; i--) { const c = s * 13 + i; if (!r.played[c] && !mine.has(c)) left.push(c); }
+        const cells = left.length ? left.map((c) => '<span class="' + (c === PIG || c === SHEEP || c === DBL ? 'is-key' : '') + '">' + RANK[c % 13] + '</span>').join('') : '<span class="is-none">—</span>';
+        return '<span class="gzsh-row' + (RED(s) ? ' red' : '') + '"><i>' + SUIT[s] + '</i>' + cells + '</span>';
+      }).join('');
     }
-    let stripEl = null, lastSig = '';
-    function paintStrip(m) {
+    let box = null, lastSig = '';
+    function room() {   // 左下角能用的地方：左边到我出的牌、上边到左家出的牌
+      const c = document.getElementById('gzCenter').getBoundingClientRect();
+      const s0 = document.querySelector('.gz-slot-0').getBoundingClientRect(), s3 = document.querySelector('.gz-slot-3').getBoundingClientRect();
+      return { w: Math.max(80, s0.left - c.left - 12), h: Math.max(60, c.bottom - s3.bottom - 12) };
+    }
+    function paint(m) {
       const center = document.getElementById('gzCenter');
-      const show = m && m.round && ctrOn(m) && !m.online && center;
-      if (!show) { if (stripEl) { stripEl.remove(); stripEl = null; } lastSig = ''; return; }
-      const sig = m.round.played.join('') + '|' + m.round.hands[0].length + '|' + wallOpen;
-      if (stripEl && stripEl.isConnected && sig === lastSig) return;
+      const playing = center && m && m.round && !m.tutorial && !m.demo && !m.online && !m.round.over && m.round.trickNo < 13;
+      if (playing && d.pre && d.pre === roundKey(m) && !ctrOn(m)) { d.pre = ''; charge(m, null); }   // 结算页预约的：发完牌扣、自动展开
+      if (!playing) { if (box) { box.remove(); box = null; } closePop(); lastSig = ''; return; }
+      const on = ctrOn(m), open = on && !folded;
+      const sig = [on, open, m.round.played.join(''), m.round.hands[0].length, innerWidth, innerHeight].join('|');
+      if (box && box.isConnected && sig === lastSig) return;
       lastSig = sig;
-      if (!stripEl || !stripEl.isConnected) {
-        stripEl = document.createElement('button'); stripEl.type = 'button'; stripEl.className = 'gzsh-strip';
-        stripEl.addEventListener('click', () => { wallOpen = !wallOpen; lastSig = ''; tick(true); });
-        center.appendChild(stripEl);
+      if (!box || !box.isConnected) {
+        box = document.createElement('button'); box.type = 'button'; box.className = 'gzsh-ctr'; box.setAttribute('aria-label', '记牌器');
+        box.addEventListener('click', (e) => {
+          e.stopPropagation(); const mm = api.match();
+          if (ctrOn(mm)) { folded = !folded; closePop(); tick(); } else if (pop) closePop(); else openPop(box, mm);
+        });
+        center.appendChild(box);
       }
-      stripEl.classList.toggle('is-open', wallOpen);
-      stripEl.innerHTML = stripHtml(m.round) + (wallOpen ? wallHtml(m.round) : '');
-    }
-    function paintSeat(m) {
-      const who = document.querySelector('#gzSeat0 .gz-who');
-      if (!who) return;
-      const playing = m && m.round && !m.tutorial && !m.demo && !m.online;
-      let b, x = who.querySelector('.gzsh-x2');
-      const wantX2 = playing && d.x2m && d.x2m === (m.seed || 0);
-      if (wantX2 && !x) { x = document.createElement('span'); x.className = 'gzsh-x2'; x.innerHTML = X2_IC; who.appendChild(x); }
-      if (!wantX2 && x) x.remove();
-      b = document.querySelector('#gzCenter .gzsh-ctrb');
-      if (!playing) { if (b) b.remove(); return; }
-      if (!b) {
-        b = document.createElement('button'); b.type = 'button'; b.className = 'gzsh-ctrb'; b.setAttribute('aria-label', '记牌器'); b.innerHTML = CTR_IC;
-        b.addEventListener('click', (e) => { e.stopPropagation(); const mm = api.match(); if (ctrOn(mm)) { wallOpen = !wallOpen; lastSig = ''; tick(true); } else if (pop) closePop(); else openPop(b, mm); });
-        document.getElementById('gzCenter').appendChild(b);   // 我那栏中间是「出牌」键，放不下：放桌心左下角（我头像正上方）
-      }
-      b.classList.toggle('is-on', ctrOn(m));
+      box.classList.toggle('is-on', on); box.classList.toggle('is-open', open);
+      if (!open) { box.innerHTML = CTR_IC; box.style.removeProperty('--fs'); return; }
+      const rm = room();
+      box.innerHTML = boardHtml(m.round);
+      box.style.setProperty('--fs', '13px');   // 先按 13px 量最长那行和总高，放不下就按比例缩（最小 8px）
+      const rows = [...box.querySelectorAll('.gzsh-row')], wNeed = Math.max(...rows.map((e) => e.scrollWidth)), hNeed = box.offsetHeight;
+      const k = Math.min(1, (rm.w - 18) / wNeed, rm.h / hNeed);
+      if (k < 1) box.style.setProperty('--fs', Math.max(8, Math.floor(13 * k * 2) / 2) + 'px');
     }
     function tick() {
       const m = api.match();
       if (m && !m.__gzsh) { m.__gzsh = 1; if (d.x2next) { d.x2m = m.seed || 0; d.x2next = false; save(d); } }
-      paintSeat(m); paintStrip(m);
+      paintSeat(m); paint(m); paintSettle(m);
+    }
+    function paintSeat(m) {   // ×2 小印
+      const who = document.querySelector('#gzSeat0 .gz-who');
+      if (!who) return;
+      const playing = m && m.round && !m.tutorial && !m.demo && !m.online;
+      let x = who.querySelector('.gzsh-x2');
+      const want = playing && d.x2m && d.x2m === (m.seed || 0);
+      if (want && !x) { x = document.createElement('span'); x.className = 'gzsh-x2'; x.innerHTML = X2_IC; who.appendChild(x); }
+      if (!want && x) x.remove();
+    }
+    // 每局结算页：「下一局」上面一个开关「下一局用记牌器 · 100」（每局默认关，不记上次的选择——免得忘了一直扣）
+    let preOn = false, settleSeen = null;
+    function paintSettle(m) {
+      const dlg = document.querySelector('#gzDialog.is-settle'), next = dlg && dlg.querySelector('[data-act="next"]');
+      if (!next || !m || m.online || m.tutorial || m.demo) { settleSeen = null; return; }
+      if (settleSeen !== dlg) { settleSeen = dlg; preOn = false; }
+      let row = dlg.querySelector('.gzsh-pre');
+      if (!row) {
+        row = document.createElement('div'); row.className = 'gzsh-pre';
+        row.innerHTML = '<button type="button" class="gzc-early gzsh-pret" aria-pressed="false"><i aria-hidden="true"></i><span class="gzsh-pic2">' + CTR_IC + '</span>下一局用记牌器<span class="gzsh-price"></span></button>';
+        next.parentElement.parentElement.insertBefore(row, next.parentElement);
+        row.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); preOn = !preOn; paintSettle(api.match()); });
+        next.addEventListener('click', () => { const mm = api.match(); if (preOn && mm) { d.pre = (mm.seed || 0) + ':' + (mm.roundNo + 1); save(d); } }, true);
+      }
+      const t = row.querySelector('button'); if (t.getAttribute('aria-pressed') !== String(preOn)) t.setAttribute('aria-pressed', String(preOn));
+      const p = ctrFree() ? 0 : tierOf(m) === 'hard' ? 300 : 100, h = p ? coin() + '<b>' + fmt(p) + '</b>' : '<span class="gzsh-free">' + CROWN + '免费</span>';
+      const pe = row.querySelector('.gzsh-price'); if (pe.__h !== h) { pe.__h = h; pe.innerHTML = h; }
     }
     setInterval(tick, 250);
 
