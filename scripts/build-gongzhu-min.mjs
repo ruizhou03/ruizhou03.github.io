@@ -9,7 +9,8 @@
  * **改了清单里任何一个文件都要重跑**：node scripts/build-gongzhu-min.mjs
  * terser 版本钉死（和掼蛋的 guandan.min.js 一样，见 .github/workflows/pages-build-check.yml），同样输入永远同样输出，
  * CI 会重跑一遍核对，没重跑就报红。
- * 本机预览不受影响：只有线上 + ?gzfast=1（或 ?gzmin=1）才用压缩版。 */
+ * 推上 main 后 .github/workflows/gongzhu-min.yml 会自动重跑并提交，本机忘了跑也会被补上。
+ * 本机预览不受影响：只有线上（?gzfast=0 除外）或 ?gzmin=1 才用压缩版。 */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,7 +32,7 @@ for (const src of list) {
 }
 rmSync(tmp, { recursive: true, force: true });
 
-const body = '/* 拱猪合并压缩版：scripts/build-gongzhu-min.mjs 照 toolbox/gongzhu/index.html 的清单生成，别手改 */\n' + parts.join('\n;\n') + '\n';
+const body = '/* 拱猪合并压缩版：scripts/build-gongzhu-min.mjs 照 toolbox/gongzhu/index.html 的清单生成（推上 main 后 GitHub Actions 自动重做），别手改 */\n' + parts.join('\n;\n') + '\n';
 mkdirSync(path.join(ROOT, 'assets/js/games/min'), { recursive: true });
 writeFileSync(path.join(ROOT, 'assets/js/games/min/gongzhu.min.js'), body);
 writeFileSync(path.join(ROOT, '_data/gongzhu_min.json'), JSON.stringify({ list: list.join(',') }) + '\n');

@@ -34,14 +34,14 @@ body_class: gz-fullscreen
      （按字形分片懒加载，有系统宋体的设备一片都不会下载）。不补的话微信 iOS 会落到日文明朝体：
      日文也有的字（机、局）是宋体，简体专用字（联、对）退回黑体，一行里两种字。数字仍是 Georgia，不加载 Cormorant -->
 <!-- 自带字体（2026-12-06）：牌桌上的字统一用自己站上的思源宋体子集 + 数字字体（见 gongzhu.css 顶上），各手机一个样；下面的 CDN 思源宋体只是缺字时的后备 -->
-<!-- 先进主菜单、再后台慢慢下（?gzfast=1 预览，2026-12-13 用户：国内新用户开局卡 14–20 秒，会以为游戏打不开）：
+<!-- 先进主菜单、再后台慢慢下（已默认，?gzfast=0 回旧；2026-12-13 用户：国内新用户开局卡 14–20 秒，会以为游戏打不开）：
      · 字体：开页只下主菜单上那几十个字的小字体（gz-cover-*，十来 KB，scripts/gongzhu-fonts.py 生成），
        完整字体（gz-serif-*，近 300KB）等主菜单出来以后在后台下，下好了再换上（同一套字形，看不出换）；
      · 代码：线上用一份合并压缩、去掉注释的 /assets/js/games/min/gongzhu.min.js（scripts/build-gongzhu-min.mjs 生成，见页尾）。
-     不带参数照旧：一开始就下完整字体 + 一个个源文件 -->
+     ?gzfast=0：一开始就下完整字体 + 一个个源文件（旧做法）。压缩版由 GitHub Actions（.github/workflows/gongzhu-min.yml）跟着源码自动重新生成 -->
 <script>
 (function () {
-  var FAST = new URLSearchParams(location.search).get('gzfast') === '1';
+  var FAST = new URLSearchParams(location.search).get('gzfast') !== '0';   // 2026-12-13 用户说直接上线；?gzfast=0 回旧（一开始就下完整字体 + 源文件）
   window.GZ_FAST = FAST;
   var F = window.GZ_FONTS = {
     full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=5be3f4d47e',
@@ -269,7 +269,7 @@ body_class: gz-fullscreen
 <script>window.GZ_BUILD = "{{ site.time | date: '%s' }}"; window.GZ_MIN = {{ site.data.gongzhu_min | jsonify }};</script>
 <!-- 游戏代码清单（顺序就是执行顺序）。type 不认识，浏览器不会自己下、不会执行；由下面那段按情况写出真正的 <script>：
      · 平时（和本机预览）：照这份清单一个个下源文件；
-     · ?gzfast=1 且在线上：改下一份合并压缩版（下面 text/gz-min 那个，scripts/build-gongzhu-min.mjs 照这份清单生成，
+     · 线上（?gzfast=0 除外）：改下一份合并压缩版（下面 text/gz-min 那个，scripts/build-gongzhu-min.mjs 照这份清单生成，
        _data/gongzhu_min.json 记着它是照哪份清单做的；清单变了没重新生成就不用它）；?gzmin=1 本机也强制用压缩版（自测）。
      改了这里的清单或任何一个文件，都要跑 node scripts/build-gongzhu-min.mjs（Pages build check 会核对） -->
 <script type="text/gz-src" src="/assets/js/games-shell/identity.js?v={{ site.time | date: '%s' }}"></script>
