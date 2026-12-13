@@ -99,7 +99,7 @@
 .gzsh-vipc .gzsh-act { margin-top: 0; }
 
 .gzsh-stage { position: relative; height: 150px; border-radius: 12px; border: 1px solid rgba(29, 27, 24, 0.18); overflow: hidden; margin-bottom: 12px; }
-.gzsh-fan { position: absolute; left: 50%; top: 18px; width: 0; height: 0; }
+.gzsh-fan { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin-top: -41.5px; }   /* 牌在台子上下居中（量过：三张扇开后的外框上下留白相等） */
 .gzsh-bk { display: block; background-size: 100% 100%; background-repeat: no-repeat; border-radius: 5px; box-shadow: 0 2px 6px rgba(20, 18, 15, 0.22); }
 .gzsh-fan .gzsh-bk { position: absolute; width: 58px; height: 81px; top: 0; left: -29px; transform-origin: 50% 140%; }
 .gzsh-fan .f1 { transform: translateX(-34px) rotate(-14deg); }
