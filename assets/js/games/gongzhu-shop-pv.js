@@ -611,7 +611,7 @@
         tile(PERK_IC.ctr, '记牌器', GZVP ? '今天' : '免费还剩', ctrLeft + '<i> / 10 局</i>', ctrLeft * 10) +
         tile(PERK_IC.x2, '加倍卡', '今天', x2Used ? '已用' : '1<i> 张可用</i>', x2Used ? 0 : 100) +
         tile(PERK_IC.mk, '补签', GZVP ? '' : '漏签的日子', '不限<i> 次</i>', 100) +
-        (GZVP ? tile(PERK_IC.lk, '外观', '商店', '9<i> 折</i>', 100) : '') + '</div></section>';
+        (GZVP ? tile(PERK_IC.lk, '商店', '', '9<i> 折</i>', 100) : '') + '</div></section>';
       const lk = (cat, pv, nm) => { const use = d.use[cat] === 'vip'; return '<button type="button" class="gzvc-lk" data-vl="' + cat + '">' + pv + '<b>' + nm + '</b><small' + (use ? ' class="is-use">使用中' : '>去换上') + '</small></button>'; };
       const looks = '<section class="gzvc-sec"><h3><span>会员专属外观</span></h3><div class="gzvc-looks">' +
         lk('back', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +
