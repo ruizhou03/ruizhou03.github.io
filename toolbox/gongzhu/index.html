@@ -303,6 +303,8 @@ body_class: gz-fullscreen
   document.write(useMin ? tag(min.getAttribute('src').split('?')[0]) : list.map(tag).join(''));
 })();
 </script>
+<!-- 主页面入口改版预览（2026-12-13，?gzhub=a|b|c）：只有带参数才加载，不在上面清单里 -->
+<script>if (/[?&]gzhub=[abc]/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <script>
 // 压缩版没下来（网断了一下 / 离线保存里没有它）：退回一个个源文件
 if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
