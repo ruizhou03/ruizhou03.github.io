@@ -327,7 +327,7 @@
 .gzvc-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #fbf1d6, #ead59c); box-shadow: 0 0 0 1px #8a6a2a; }
 .gzvc-ic svg { width: 22px; height: 22px; }
 .gzvc-today { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.gzvc-t { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 10px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px rgba(230, 201, 131, 0.16); }
+.gzvc-t { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 12px 10px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px rgba(230, 201, 131, 0.16); }
 .gzvc-t .gzvc-ic { width: 30px; height: 30px; margin-bottom: 4px; }
 .gzvc-t .gzvc-ic svg { width: 18px; height: 18px; }
 .gzvc-t b { font-size: 14px; color: #f6e8c4; }
