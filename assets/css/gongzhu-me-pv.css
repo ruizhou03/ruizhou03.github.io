@@ -747,12 +747,15 @@
 .gz-app.gzmp-over > :not(.gz-dialog-mask) { visibility: hidden; }
 /* 上滑冒出余额小胶囊时，「商店」「兑换」收成只剩图标的圆钮，给中间的胶囊让位（2026-12-13 用户：胶囊压住商店键） */
 /* 收放和胶囊淡入淡出同步（0.25s）：字号、间距、内边距一起渐变，按钮宽度跟着平滑缩到 36px 圆（18 图标 + 7.5×2 + 边框 3） */
-.gzmp.is-b .gzmp-top .gzmp-redeem { white-space: nowrap; overflow: hidden; justify-content: center; transition: font-size 0.25s, gap 0.25s, padding 0.25s, margin 0.25s; }
+/* 2026-12-13 用户：展开回来那下卡顿 → 不再动字号（字从 0 长大每帧都要重排、字形一跳一跳），改成字号不变、按钮最大宽度收放 + 字淡入淡出，
+ * 图标一直钉在左边，收起时右边的字被裁掉 */
+.gzmp.is-b .gzmp-top .gzmp-redeem { white-space: nowrap; overflow: hidden; justify-content: flex-start; max-width: 84px; -webkit-text-fill-color: #1d1b18;
+  transition: max-width 0.28s cubic-bezier(.3, .8, .3, 1), padding 0.28s cubic-bezier(.3, .8, .3, 1), -webkit-text-fill-color 0.2s; }
 .gzmp.is-b .gzmp-top .gzmp-redeem svg { flex: none; }
-.gzmp.is-b.is-scr .gzmp-top .gzmp-redeem { font-size: 0; gap: 0; padding: 0 7.5px; min-width: 36px; }
+.gzmp.is-b.is-scr .gzmp-top .gzmp-redeem { max-width: 36px; padding-left: 7.5px; -webkit-text-fill-color: transparent; }
 /* 先后错开：上滑时按钮先收、胶囊晚 0.12s 再淡入；滑回顶时胶囊先淡出、按钮晚 0.12s 再展开——中途不会叠在一起 */
 .gzmp.is-b.is-scr .gzmp-mini.on { transition-delay: 0.12s; }
-.gzmp.is-b:not(.is-scr) .gzmp-top .gzmp-redeem { transition-delay: 0.12s; }
+.gzmp.is-b:not(.is-scr) .gzmp-top .gzmp-redeem { transition-delay: 0.18s; }
 
 /* ?gzhero=b（2026-12-13）：第一格底下 = 盘 · 局 · 平均名次（原来那排的样式）+ 当猪环（按局算） */
 .gzmp-hst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; align-items: center; padding: 12px 0 0; border-top: 1px dashed #d9cfbd; text-align: center; }

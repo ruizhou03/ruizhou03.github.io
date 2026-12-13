@@ -4775,7 +4775,7 @@
       d.querySelector('[data-act="solo"]').addEventListener('click', () => {
         closeDialog();
         const btn = $('gzCover').querySelector('[data-cover="solo"]');
-        if (!(coverUi && coverUi.click('solo', btn))) playSolo(soloBots() ? match : loadSaved());
+        if (!(coverUi && coverUi.click('solo', btn))) playSolo(curSolo());
       });
     });
   }
@@ -5134,7 +5134,7 @@
   let firstPop = null;
   function firstAsk(btn) {
     if (!GZTUT_PV || readJSON(FIRST_PV_KEY)) return false;
-    const go = () => { writeJSON(FIRST_PV_KEY, 1); if (!(coverUi && coverUi.click('solo', btn))) playSolo(soloBots() ? match : loadSaved()); };
+    const go = () => { writeJSON(FIRST_PV_KEY, 1); if (!(coverUi && coverUi.click('solo', btn))) playSolo(curSolo()); };
     const learn = () => { writeJSON(FIRST_PV_KEY, 1); hideCover(); tutFromCover = true; startTutorial(!readJSON(TUT_KEY)); };
     const icon = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + FIRST_ICONS[k] + '</svg>';
     if (GZTUT_PV.first === 'a') {
@@ -6968,6 +6968,16 @@
     if (m.last && !ok(m.last.captured)) return false;
     return true;
   }
+  /* 单机「继续对局」卡左滑清除（2026-12-13 用户：照联机「回到房间」卡）：删掉存档；内存里暂停着的那一盘记下来不再认 */
+  let soloDropped = null;
+  function curSolo() { return soloBots() && match !== soloDropped ? match : loadSaved(); }
+  function forgetSolo() {
+    if (soloBots()) soloDropped = match;
+    if (tut && tut.saved) tut.saved = null;
+    try { localStorage.removeItem(STORE_KEY); } catch (_) { /* ignore */ }
+    const b = $('gzCover') && $('gzCover').querySelector('[data-cover="solo"]');
+    if (b) { b.classList.remove('has-dot'); const sm = b.querySelector('small'); if (sm && sm.textContent.startsWith('接着打')) { sm.textContent = ''; sm.hidden = true; } }
+  }
   function loadSaved() {
     const saved = readJSON(STORE_KEY);
     if (!saved || saved.v !== VERSION || !saved.match || saved.match.over || !saneMatch(saved.match)) return null;
@@ -6997,7 +7007,7 @@
     if (soundPanel) soundPanel.hidden = true;
     const art = el.querySelector('.gz-cover-art');
     if (!art.innerHTML) art.innerHTML = ART.pig;
-    const m = soloBots() ? match : loadSaved();
+    const m = curSolo();
     const resume = el.querySelector('[data-cover="solo"] small');
     resume.textContent = m && (m.round || m.last) ? '接着打第 ' + m.roundNo + ' 局' : '';
     resume.hidden = !resume.textContent;
@@ -7152,7 +7162,7 @@
     if (k === 'solo' && firstAsk(b)) return;   // 预览：第一次点单机问「直接开 / 跟我学」（见 firstAsk）
     if (k === 'online' && HOME_B && NET && !liveRoom && !ROOM2) { createRoom(); return; }   // 直接建房进房间
     if (coverUi && coverUi.click(k, b)) return;
-    if (k === 'solo') playSolo(soloBots() ? match : loadSaved());
+    if (k === 'solo') playSolo(curSolo());
     else if (k === 'online') {
       if (!liveRoom) { NET.warm(); coverStep('online'); return; }
       if (GZLEAVE) { backToRoom(liveRoom); return; }
@@ -7381,7 +7391,7 @@
     coverUi = window.GongzhuCover && window.GongzhuCover.install({
       cover: $('gzCover'), settings, R, NET, TIER_LABELS, TIER_ORDER, RULE_UI,
       saveSettings: () => writeJSON(SETTINGS_KEY, settings),
-      saved: () => (soloBots() ? match : loadSaved()),
+      saved: () => (curSolo()),
       resume: (m) => playSolo(m),
       fresh: playSoloFresh,
       drawBots,
@@ -7392,7 +7402,7 @@
       joinByCode: GZLEAVE ? coverJoin : joinByCode,
       liveRoom: () => liveRoom,
       leaveB: GZLEAVE, homeRoomInfo, backToRoom: () => liveRoom && backToRoom(liveRoom),
-      swipeB: GZSWIPE, forgetHomeRoom,
+      swipeB: GZSWIPE, forgetHomeRoom, forgetSolo,
       openDialog, closeDialog, toast, coverStep, esc,
       econ: () => (mePv ? mePv.econ : null),
     });

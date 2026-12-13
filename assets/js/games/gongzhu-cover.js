@@ -255,7 +255,11 @@
     function clearRoom(wrap) {
       if (wrap.dataset.gone) return;
       wrap.dataset.gone = '1';
-      A.forgetHomeRoom();
+      if (wrap.dataset.kind === 'solo') {
+        A.forgetSolo();
+        const st = wrap.closest('.gzc-body') && wrap.closest('.gzc-body').querySelector('.gzc-start b');
+        if (st) st.textContent = '开始';
+      } else A.forgetHomeRoom();
       dropCard(wrap.querySelector('.gzlv-back'), true);
     }
     function bindSwipe(body) {
@@ -369,9 +373,12 @@
         '</span></span><i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i></button>' +
         '<div class="gzc-or gzlv-or gzres-or"><span>或新开一盘</span></div>';
     }
+    // 2026-12-13 用户：单机「继续对局」卡也能左滑清除（同「回到房间」卡），清掉 = 这一盘存档作废
+    const swipeSolo = (html) => (A.swipeB && A.forgetSolo ? html.replace(/^<button/, '<div class="gzlv-swipe" data-kind="solo"><button type="button" class="gzlv-clear" tabindex="-1"><span>清除</span></button><button')
+      .replace('</button><div class="gzc-or', '</button></div><div class="gzc-or') : html);
     function soloHtml() {
       const m = saved();
-      if (HOME_B && GZRES === 'c') return (m ? resCardHtml(m) : '') + soloRows() +
+      if (HOME_B && GZRES === 'c') return (m ? swipeSolo(resCardHtml(m)) : '') + soloRows() +
         '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small></small></button>';
       if (HOME_B) return soloRows() +
         '<div class="gzc-startrow' + (m ? ' has-res' : '') + '">' +
@@ -427,7 +434,7 @@
       const body = sheet.querySelector('.gzc-body');
       body.innerHTML = kind === 'solo' ? soloHtml() : kind === 'online' ? onlineHtml() : '';
       if (kind === 'online') { bindOnline(body); A.NET.warm(); fillBack(body); bindSwipe(body); }
-      if (kind === 'solo') paintStart(body);
+      if (kind === 'solo') { paintStart(body); bindSwipe(body); }
       mask.hidden = false;
       sheet.style.transform = '';
       if (!reduce()) { mask.classList.remove('is-in'); void mask.offsetWidth; mask.classList.add('is-in'); }
