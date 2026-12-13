@@ -2698,7 +2698,7 @@
         const w = Math.abs(pct(e) - pct(0)), at = sg > 0 ? 'left:' + pct(0).toFixed(2) : 'right:' + (100 - pct(0)).toFixed(2);   // 靠 0 那头固定，太短时往外撑到最短宽
         return '<i class="gzb-side ' + (sg < 0 ? 'at-l' : 'at-r') + '" style="' + at + '%;width:' + w.toFixed(2) + '%">' + inner + '</i>';
       }).join('');
-      return '<div class="gzb-row' + (meRow(s) ? ' is-me' : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
+      return '<div class="gzb-row' + (meRow(s) ? ' is-me' + (d > 0 ? ' me-up' : d < 0 ? ' me-dn' : '') : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
         '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<i class="gzb-pig" role="img" aria-label="当猪">' + ART.pig + '</i>' : '') + '</span>' +
         '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
         '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') + (end === 'pm1000' && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(1000).toFixed(2) + '%"></i>' : '') +
@@ -5296,6 +5296,9 @@
    * 只在预览里：买东西不扣真松露（只记在本机预览账 gz.shop.pv），牌局结算不翻倍 */
   const GZSHOP = new URLSearchParams(location.search).get('gzshop') === 'b';
   const GZRANK = new URLSearchParams(location.search).get('gzrank') === 'b';   // 每局结算页按真实名次排（见 showRound 的 order）
+  /* ?gzhl=a|b（2026-12-12 用户：结算页我那行不管加减都是红底，第一眼像扣分）：a 加分浅绿底、扣分照旧红底；b 一律中性的淡金底。CSS 在 gongzhu-me-pv.css 末尾 */
+  const GZHL = (() => { const v = new URLSearchParams(location.search).get('gzhl'); return /^[ab]$/.test(v || '') ? v : ''; })();
+  if (GZHL) document.documentElement.classList.add('gzhl-' + GZHL);
   function loadShopPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
     const css = document.createElement('link');
@@ -5303,7 +5306,7 @@
     document.head.appendChild(css);
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-shop-pv.js' + v;
-    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online }); };
+    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online, cardHtml }); };
     document.head.appendChild(js);
   }
 

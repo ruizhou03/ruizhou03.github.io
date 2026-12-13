@@ -15,18 +15,15 @@
 .gzsh-free { display: inline-flex; align-items: center; gap: 3px; color: #8a6a2a; font-weight: 700; font-size: 13px; }
 .gzsh-free svg { width: 15px; height: 15px; }
 
-/* 记牌器：桌心左下角（四张出的牌摆成菱形，角上永远空着）。没买 = 小图标；买了 = 原地长成四行小牌板 */
-.gzsh-ctr { position: absolute; z-index: 6; left: 4px; bottom: 6px; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1.3px solid rgba(29, 27, 24, 0.32); background: #fffdf8; display: grid; place-items: center; color: rgba(29, 27, 24, 0.5); cursor: pointer; font-family: 'GZ Serif', 'Songti SC', serif; }
-.gzsh-ctr svg { width: 22px; height: 22px; opacity: 0.5; }
-.gzsh-ctr.is-on { border-color: #b4392c; color: #1d1b18; box-shadow: 0 0 0 2px rgba(180, 57, 44, 0.12); }
-.gzsh-ctr.is-on svg { opacity: 1; }
-.gzsh-ctr.is-open { width: auto; height: auto; border-radius: 10px; padding: 5px 8px 5px 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 1.2px solid rgba(29, 27, 24, 0.4); box-shadow: 0 2px 0 rgba(29, 27, 24, 0.18); background: rgba(255, 253, 248, 0.96); color: #1d1b18; font-size: var(--fs, 13px); }
-.gzsh-row { display: flex; align-items: center; gap: 0.32em; white-space: nowrap; line-height: 1.35; }
-.gzsh-row > i { width: 1.1em; font-style: normal; text-align: center; font-size: 1.05em; }
-.gzsh-row span { font: 700 1em/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
-.gzsh-row.red > i, .gzsh-row.red span { color: #b4392c; }
-.gzsh-row span.is-key { padding: 1px 3px; border-radius: 3px; background: #b4392c; color: #fffdf8; }
-.gzsh-row span.is-none { color: rgba(29, 27, 24, 0.3); font-weight: 400; }
+/* 记牌器（第三版）：桌心左下角一块小牌板，四排 ♠♥♣♦，每排是别人手里还剩的牌（和吃牌区同一种小牌） */
+.gzsh-ctr { position: absolute; z-index: 6; left: 4px; bottom: 6px; --mh: calc(var(--m) * 1.4); --fanstep: calc(var(--m) * 0.6);
+  display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--m) * 0.14);
+  padding: calc(var(--m) * 0.2) calc(var(--m) * 0.24); border-radius: 8px;
+  background: rgba(255, 253, 248, 0.55); box-shadow: inset 0 0 0 1px rgba(29, 27, 24, 0.12); pointer-events: none; }
+.gzsh-row { display: flex; align-items: center; height: var(--mh); }
+.gzsh-row .gz-fan { padding: 0; }
+.gzsh-row .gz-mini { flex: none; }
+.gzsh-empty { display: grid; place-items: center; width: var(--m); height: var(--mh); border-radius: 3px; border: 1px dashed rgba(29, 27, 24, 0.22); font-style: normal; font-size: calc(var(--m) * 0.55); color: rgba(29, 27, 24, 0.3); }
 .gzsh-cost { position: fixed; z-index: 210; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 3px; pointer-events: none; animation: gzsh-up 1.2s ease-out forwards; }
 .gzsh-cost svg { width: 16px; height: 16px; }
 .gzsh-cost b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #b4392c; }
@@ -39,6 +36,16 @@
 .gzsh-pret .gzsh-price { margin-left: 4px; }
 .gzsh-pret .gzsh-price svg { width: 15px; height: 15px; }
 .gzsh-pret .gzsh-price b { font-size: 14px; }
+.gzsh-price small { font-size: 11px; color: var(--gz-ink-mute, #8a8276); margin-left: 1px; }
+.gzsh-ct { gap: 6px; }
+.gzsh-ct .gzsh-price svg { width: 15px; height: 15px; }
+.gzsh-ct .gzsh-price b { font-size: 14px; }
+.gzsh-ct.is-poor { cursor: default; opacity: 0.55; }
+.gzsh-ct.is-poor .gzsh-pic2 { filter: grayscale(1); }
+.gzsh-poor { font-size: 12px; color: #b4392c; }
+.gzsh-props { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.gzsh-gap { display: inline-block; width: 8px; }
+.gzsh-add small { font-size: 11px; }
 
 /* ── 开局单：加倍卡一行 ── */
 .gzsh-k svg { width: 22px; height: 22px; }

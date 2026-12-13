@@ -734,3 +734,7 @@
 @keyframes gzart-out { to { opacity: 0; } }
 @keyframes gzart-in { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .gzart-hug, .gzart-sigh, .gzart-tear, .gzart-drop { animation: none; } .gzart-was { opacity: 0; animation: none; } .gzart-now { opacity: 1; animation: none; } }
+
+/* ?gzhl=a|b（2026-12-12 预览）：每局结算页我那行的底色。a 加分浅绿、扣分红、0 分中性；b 一律淡金（不带输赢的意思） */
+.gzhl-a .gzb-row.is-me.me-up { background: rgba(61, 125, 79, 0.08); box-shadow: inset 0 0 0 1px rgba(61, 125, 79, 0.24); }
+.gzhl-a .gzb-row.is-me:not(.me-up):not(.me-dn), .gzhl-b .gzb-row.is-me { background: rgba(201, 169, 110, 0.13); box-shadow: inset 0 0 0 1px rgba(201, 169, 110, 0.5); }
