@@ -86,7 +86,7 @@
     /* ?gzvt=b 会员资历（2026-12-13 用户同意的折中）：只看累计当会员的天数（开通、续费都算，断了不清零、只是暂停累计），
      * 0–89 天金卡、90–179 天铂金卡、180 天起黑金卡。只变外观（卡面、名字后的签、头像金边），外加记牌器每天免费 3 → 5 → 8 局；签到 / 任务倍数不随档变。
      * 累计：d.vacc（毫秒）+ d.vlast（上次结算到哪），vtick() 把 [vlast, 现在] 与会员期重叠的部分加进去；改 d.vip 之前一定先 vtick() */
-    const GZVT = /[?&]gzvt=b/.test(location.search);
+    const GZVT = !/[?&]gzvt=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvt=0 回旧
     const VT = [[0, '金卡'], [90, '铂金卡'], [180, '黑金卡']], VT_CTR = [3, 5, 8];   // 2026-12-13 用户：10 局太多，金卡 3、铂金 5、黑金 8
     function vtick() {
       const now = Date.now();
@@ -631,7 +631,7 @@
      * 整页墨底金字（商店是奶白，会员中心换一身黑金）：顶上一张大会员卡（持卡人名字、会员第几天、有效期），
      * 「本月为你省下」大金数字 + 明细（免费记牌器 / 免费加倍卡 / 补签免看视频 / 续费优惠），「今日权益」三格（记牌器还剩几局免费、加倍卡今天用没用、补签不限），
      * 「会员专属外观」三款（点了去商店那一栏），底下金色「续费会员」。会员过期了：卡变灰写「已过期」，底下「重新开通」 */
-    const GZVC = !/[?&]gzvc=0/.test(location.search), GZVN = /[?&]gzvn=b/.test(location.search);
+    const GZVC = !/[?&]gzvc=0/.test(location.search), GZVN = !/[?&]gzvn=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvn=0 回旧
     const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/></svg>';   // 2026-12-13 用户说上线：默认开，?gzvc=0 回旧
     let vc = null;
     function vcHtml() {
