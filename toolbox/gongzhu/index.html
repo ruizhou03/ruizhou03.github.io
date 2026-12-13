@@ -34,8 +34,31 @@ body_class: gz-fullscreen
      （按字形分片懒加载，有系统宋体的设备一片都不会下载）。不补的话微信 iOS 会落到日文明朝体：
      日文也有的字（机、局）是宋体，简体专用字（联、对）退回黑体，一行里两种字。数字仍是 Georgia，不加载 Cormorant -->
 <!-- 自带字体（2026-12-06）：牌桌上的字统一用自己站上的思源宋体子集 + 数字字体（见 gongzhu.css 顶上），各手机一个样；下面的 CDN 思源宋体只是缺字时的后备 -->
-<link rel="preload" href="/assets/fonts/gongzhu/gz-serif-700.woff2?v=b01ddc176d" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/gongzhu/gz-serif-400.woff2?v=0e165ef2e3" as="font" type="font/woff2" crossorigin>
+<!-- 先进主菜单、再后台慢慢下（?gzfast=1 预览，2026-12-13 用户：国内新用户开局卡 14–20 秒，会以为游戏打不开）：
+     · 字体：开页只下主菜单上那几十个字的小字体（gz-cover-*，十来 KB，scripts/gongzhu-fonts.py 生成），
+       完整字体（gz-serif-*，近 300KB）等主菜单出来以后在后台下，下好了再换上（同一套字形，看不出换）；
+     · 代码：线上用一份合并压缩、去掉注释的 /assets/js/games/min/gongzhu.min.js（scripts/build-gongzhu-min.mjs 生成，见页尾）。
+     不带参数照旧：一开始就下完整字体 + 一个个源文件 -->
+<script>
+(function () {
+  var FAST = new URLSearchParams(location.search).get('gzfast') === '1';
+  window.GZ_FAST = FAST;
+  var F = window.GZ_FONTS = {
+    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=5be3f4d47e',
+    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=8c1eada547',
+    cover400: '/assets/fonts/gongzhu/gz-cover-400.woff2?v=86909a2b11',
+    cover700: '/assets/fonts/gongzhu/gz-cover-700.woff2?v=15389c1e48'
+  };
+  var RANGE = 'U+20,U+2C,U+2E-39,U+B7,U+2026,U+2039,U+4E86,U+5165,U+51C6,U+521B,U+5230,U+52A0,U+5355,U+5546,U+56DE,U+5728,U+5907,U+5947,U+5B9D,U+5C40,U+5DE7,U+5DF2,U+5E97,U+5EFA,U+6162,U+6216,U+6218,U+623F,U+624B,U+6253,U+62F1,U+63A5,U+6559,U+6563,U+65B0,U+6709,U+673A,U+684C,U+6B63,U+70B9,U+724C,U+732A,U+767E,U+7740,U+7A0B,U+7A0D,U+7B2C,U+7B49,U+7ECF,U+7EDC,U+7F51,U+7F6E,U+8054,U+89C2,U+8BBE,U+8BF7,U+8F7D,U+8FD4,U+8FD8,U+91CD,U+95F4,U+FF0C';   /*cover-range*/
+  var face = function (w, url, range) {
+    return "@font-face{font-family:'GZ Serif';font-weight:" + w + ";font-style:normal;font-display:block;src:url('" + url + "') format('woff2')" + (range ? ';unicode-range:' + range : '') + '}';
+  };
+  var pre = function (u) { return '<link rel="preload" href="' + u + '" as="font" type="font/woff2" crossorigin>'; };
+  document.write(FAST
+    ? pre(F.cover700) + pre(F.cover400) + '<style>' + face(400, F.cover400, RANGE) + face(700, F.cover700, RANGE) + '</style>'
+    : pre(F.full700) + pre(F.full400) + '<style>' + face(400, F.full400) + face(700, F.full700) + '</style>');
+})();
+</script>
 <link rel="preload" href="/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css"></noscript>
@@ -168,6 +191,46 @@ body_class: gz-fullscreen
   document.head.appendChild(css);
   host.classList.add('gz-pre');
   var booted = function () { return !!window.GZ_BOOTED; };
+  /* ?gzfast=1：主菜单出来了，后台下完整字体；下好了才加进页面（先加进去会让主菜单上的字在下载期间变成空白）。
+   * 2026-12-13 用户：牌桌上要看到的就是自带字体的样子 → 完整字体没好之前点进牌桌（单机 / 教程 / 建房进房 / 我的 / 商店…），
+   * 先盖一层「正在准备牌桌」等它（最多 12 秒），好了再替玩家把那一下点下去；主菜单 ↔ 联机二级菜单之间来回不拦（还是那几个字） */
+  var fontsOk = !window.GZ_FAST, fontsStarted = false, waiter = null, replay = false;
+  var fontsDone = function () {
+    fontsOk = true;
+    if (waiter) { var w = waiter; waiter = null; clearTimeout(w.timer); w.el.remove(); replay = true; try { w.btn.click(); } finally { replay = false; } }
+  };
+  var fullFonts = function () {
+    var F = window.GZ_FONTS;
+    if (fontsStarted || !window.GZ_FAST) return;
+    fontsStarted = true;
+    if (!F || typeof FontFace !== 'function' || !document.fonts) { fontsDone(); return; }
+    var left = 2;
+    [[400, F.full400], [700, F.full700]].forEach(function (x) {
+      var f = new FontFace('GZ Serif', "url('" + x[1] + "') format('woff2')", { weight: String(x[0]), style: 'normal', display: 'block' });
+      f.load().then(function () { document.fonts.add(f); }, function () {}).then(function () { if (--left === 0) fontsDone(); });
+    });
+  };
+  // 主菜单真露出来了再开始下完整字体：别和主菜单还在下的代码抢网速
+  var afterMenu = function () {
+    var main = document.querySelector('.gz-cover-btns[data-cover-step="main"]'), n = 0;
+    var iv2 = setInterval(function () { if ((main && !main.hidden) || ++n > 50) { clearInterval(iv2); fullFonts(); } }, 200);
+  };
+  document.addEventListener('click', function (e) {
+    if (fontsOk || replay || !window.GZ_FAST) return;
+    var t = e.target && e.target.closest && e.target.closest('#gzCover button');
+    if (!t) return;
+    var k = t.getAttribute('data-cover');
+    if (k === 'online' || k === 'back') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (waiter) return;
+    fullFonts();
+    var el = document.createElement('div');
+    el.className = 'gz-fontwait';
+    el.style.cssText = 'position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(243,238,227,.92);font-family:"GZ Serif",serif;font-weight:700;font-size:16px;color:rgba(29,27,24,.7)';
+    el.innerHTML = '<span>正在准备牌桌…</span><span style="width:min(200px,60%);height:4px;border-radius:2px;background:rgba(29,27,24,.1);overflow:hidden"><i style="display:block;height:100%;width:40%;background:#b4392c;border-radius:2px;animation:gzFw 1.1s ease-in-out infinite alternate"></i></span><style>@keyframes gzFw{from{transform:translateX(-10%)}to{transform:translateX(160%)}}</style>';
+    document.getElementById('gzCover').appendChild(el);
+    waiter = { el: el, btn: t, timer: setTimeout(fontsDone, 12000) };
+  }, true);
   var set = function () {
     if (booted()) return;
     var sec = (Date.now() - t0) / 1000;
@@ -176,7 +239,7 @@ body_class: gz-fullscreen
   };
   document.addEventListener('load', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) { n++; set(); } }, true);
   var iv = setInterval(function () {
-    if (booted()) { clearInterval(iv); host.classList.remove('gz-pre'); if (note) note.remove(); return; }
+    if (booted()) { clearInterval(iv); host.classList.remove('gz-pre'); if (note) note.remove(); afterMenu(); return; }
     set();
     var sec = (Date.now() - t0) / 1000;
     if (sec > 8 && !note) {
@@ -203,22 +266,47 @@ body_class: gz-fullscreen
 <link rel="prefetch" href="/assets/css/gongzhu-host-pv.css?v={{ site.time | date: '%s' }}">
 <link rel="prefetch" href="/assets/js/games/gongzhu-rim-pv.js?v={{ site.time | date: '%s' }}">
 <link rel="prefetch" href="/assets/js/games/gongzhu-room-pv.js?v={{ site.time | date: '%s' }}">
-<script>window.GZ_BUILD = "{{ site.time | date: '%s' }}";</script>
-<script src="/assets/js/games-shell/identity.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games-shell/qrcode.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-net.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-avatars.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-rules.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-ai.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-hlog.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-track.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-tutorial.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-audio.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-social.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-cover.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-stats.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-stats-ui.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-medals.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu-me-pv.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/games-fx.js?v={{ site.time | date: '%s' }}"></script>
-<script src="/assets/js/games/gongzhu.js?v={{ site.time | date: '%s' }}"></script>
+<script>window.GZ_BUILD = "{{ site.time | date: '%s' }}"; window.GZ_MIN = {{ site.data.gongzhu_min | jsonify }};</script>
+<!-- 游戏代码清单（顺序就是执行顺序）。type 不认识，浏览器不会自己下、不会执行；由下面那段按情况写出真正的 <script>：
+     · 平时（和本机预览）：照这份清单一个个下源文件；
+     · ?gzfast=1 且在线上：改下一份合并压缩版（下面 text/gz-min 那个，scripts/build-gongzhu-min.mjs 照这份清单生成，
+       _data/gongzhu_min.json 记着它是照哪份清单做的；清单变了没重新生成就不用它）；?gzmin=1 本机也强制用压缩版（自测）。
+     改了这里的清单或任何一个文件，都要跑 node scripts/build-gongzhu-min.mjs（Pages build check 会核对） -->
+<script type="text/gz-src" src="/assets/js/games-shell/identity.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games-shell/qrcode.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-net.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-avatars.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-rules.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-ai.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-hlog.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-track.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-tutorial.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-audio.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-social.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-cover.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-stats.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-stats-ui.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-medals.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-me-pv.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/games-fx.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-min" src="/assets/js/games/min/gongzhu.min.js?v={{ site.time | date: '%s' }}"></script>
+<script>
+(function () {
+  var V = '?v=' + window.GZ_BUILD, Q = new URLSearchParams(location.search);
+  var list = [].map.call(document.querySelectorAll('script[type="text/gz-src"]'), function (x) { return x.getAttribute('src').split('?')[0]; });
+  var M = window.GZ_MIN, min = document.querySelector('script[type="text/gz-min"]');
+  var useMin = !!(min && M && typeof M === 'object' && M.list === list.join(',') &&
+    ((window.GZ_FAST && /(^|\.)ruizhou03\.com$/.test(location.hostname)) || Q.get('gzmin') === '1'));
+  window.GZ_MIN_USED = useMin;
+  var tag = function (u) { return '<script src="' + u + V + '"><\/script>'; };
+  document.write(useMin ? tag(min.getAttribute('src').split('?')[0]) : list.map(tag).join(''));
+})();
+</script>
+<script>
+// 压缩版没下来（网断了一下 / 离线保存里没有它）：退回一个个源文件
+if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
+  window.GZ_MIN_USED = false;
+  document.write([].map.call(document.querySelectorAll('script[type="text/gz-src"]'), function (x) { return '<script src="' + x.getAttribute('src').split('?')[0] + '?v=' + window.GZ_BUILD + '"><\/script>'; }).join(''));
+}
+</script>
