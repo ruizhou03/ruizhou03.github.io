@@ -98,7 +98,7 @@
 
     // ═════ 记牌器 ═════
     /* 第三版（2026-12-12 用户）：局中不能买（照斗地主），只在开局前选——开局单「记牌器」开关（这一盘第 1 局起）、每局结算页「下一局用记牌器」开关（沿用上一局的选择）。
-     * 每局发完牌扣一次；猪币不够时开关灰掉、写「猪币不够」，不让开，所以局中永远不会出现补钱。局中不显示余额（结算页已有）。
+     * 每局发完牌扣一次；猪币不够时道具小卡整张灰掉，不让开，所以局中永远不会出现补钱。局中不显示余额（结算页已有）。
      * 样子：桌心左下角（四张出的牌摆成菱形，角上永远空），四排小牌面——每排一门花色里别人手里还剩的牌（出过的、我手里的都不画），
      * 和吃牌区同一种小牌；猪 / 羊 / 变压器本来就有自己的画，一眼认得。放不下按「我出的牌左边 / 左家出的牌下面」现量缩小。 */
     const roundKey = (m) => (m && m.roundNo ? (m.seed || 0) + ':' + m.roundNo : '');   // 结算时 match.round 已清空，只看第几局
@@ -133,13 +133,23 @@
       const sig = [m.round.played.join(''), m.round.hands[0].length, innerWidth, innerHeight].join('|');
       if (box && box.isConnected && sig === lastSig) return;
       lastSig = sig;
-      if (!box || !box.isConnected) { box = document.createElement('div'); box.className = 'gzsh-ctr'; box.setAttribute('aria-label', '记牌器'); center.appendChild(box); }
-      box.innerHTML = boardHtml(m.round);
-      const cards = box.firstChild, rm = room();
-      const fit = () => { cards.style.zoom = 1; const w = Math.max(...[...cards.children].map((e) => e.scrollWidth)); return Math.min(0.5, rm.w / w, rm.h / cards.offsetHeight); };
-      box.classList.remove('is-crop'); let z = fit();
-      if (z < 0.4) { box.classList.add('is-crop'); z = fit(); }   // 整张放进去太小（小屏）：只露上半截
-      cards.style.zoom = Math.max(0.26, z).toFixed(3);
+      if (!box || !box.isConnected) {
+        box = document.createElement('div'); box.className = 'gzsh-ctr'; box.setAttribute('aria-label', '记牌器'); center.appendChild(box);
+        box.addEventListener('click', (e) => { if (box.classList.contains('is-mini')) { e.stopPropagation(); box.classList.toggle('is-open'); } });
+      }
+      // 外面一圈细框 + 框上「记牌器」小签，看得出这一块是记牌器给的
+      box.innerHTML = '<span class="gzsh-lg">' + CTR_IC + '记牌器</span>' + boardHtml(m.round);
+      const cards = box.lastChild, rm = room();
+      const fit = (W, H) => { cards.style.zoom = 1; const w = Math.max(...[...cards.children].map((e) => e.scrollWidth)); return Math.min(0.5, W / w, H / cards.offsetHeight); };
+      box.classList.remove('is-mini');
+      let z = fit(rm.w - 18, rm.h - 24);
+      if (z < 0.34) {
+        /* 小屏（如 375×667）角上放不下整副：收成一张小牌签，点开在桌心上方摊开整块，再点收起。不截半张牌 */
+        box.classList.add('is-mini');
+        const c = center.getBoundingClientRect();
+        z = fit(c.width - 40, c.height - 60);
+      } else box.classList.remove('is-open');
+      cards.style.zoom = z.toFixed(3);
     }
     function tick() {
       const m = api.match();
@@ -160,7 +170,7 @@
       if (want && !x) { x = document.createElement('span'); x.className = 'gzsh-x2'; x.innerHTML = X2_IC; who.appendChild(x); }
       if (!want && x) x.remove();
     }
-    // 道具（开局单 / 结算页共用）：照百变小咪的开局道具——小卡片图标 + 名字 + 价，点了红圈抬起；猪币不够灰掉、价那格写「猪币不够」
+    // 道具（开局单 / 结算页共用）：照百变小咪的开局道具——小卡片图标 + 名字 + 价，点了红圈抬起；猪币不够整张灰掉
     function itemHtml(kind, label, row) {
       const tx = '<small>' + label + '</small><span class="pr"></span>';
       return '<button type="button" class="gzsh-it' + (row ? ' is-row' : '') + '" data-it="' + kind + '" aria-pressed="false"><i class="gzsh-mc" style="--bg:' + (kind === 'ctr' ? '#f3e6cf' : '#f6e0da') + '">' + (kind === 'ctr' ? CTR_IC : X2_IC) + '</i>' + (row ? '<span class="gzsh-tx">' + tx + '</span>' : tx) + '</button>';
@@ -169,7 +179,7 @@
       const poor = p > bal(), want = String(!!on && !poor);
       if (btn.getAttribute('aria-pressed') !== want) btn.setAttribute('aria-pressed', want);
       btn.classList.toggle('is-short', poor); btn.disabled = poor;
-      const h = poor ? '猪币不够' : p ? coin() + '<b>' + fmt(p) + '</b>' + (extra || '') : '<span class="gzsh-free">' + CROWN + '免费</span>';
+      const h = p ? coin() + '<b>' + fmt(p) + '</b>' + (extra || '') : '<span class="gzsh-free">' + CROWN + '免费</span>';
       const pe = btn.querySelector('.pr'); if (pe.__h !== h) { pe.__h = h; pe.innerHTML = h; }
       return !!on && !poor;
     }
@@ -224,15 +234,7 @@
       if (x.hidden !== (tier === 'easy')) x.hidden = tier === 'easy';
       const on = syncItem(x, !!d.x2pick && tier !== 'easy', free ? 0 : p);
       // 开始键下面那行：门票 200 → 门票 200 · 记牌器 100/局 · 加倍 400
-      const cost = start.querySelector('.gzc-cost');
-      if (cost) {
-        let add = cost.querySelector('.gzsh-add');
-        const parts = [];
-        if (ctrOnNow && ctrPriceT(tier)) parts.push('<span class="gzc-tk">记牌器</span>' + coin() + fmt(ctrPriceT(tier)) + '<small>/局</small>');
-        if (on && !free) parts.push('<span class="gzc-tk">加倍</span>' + coin() + fmt(p));
-        if (parts.length) { if (!add) { add = document.createElement('span'); add.className = 'gzsh-add'; cost.appendChild(add); } set(add, parts.join('<span class="gzsh-gap"></span>')); }
-        else if (add) add.remove();
-      }
+      // 开始键下面只写门票，不写道具（2026-12-13 用户）
     }
     let moQ = false;
     new MutationObserver(() => {
