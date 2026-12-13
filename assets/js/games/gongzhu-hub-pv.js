@@ -1,13 +1,14 @@
 /* 拱猪主页面入口改版预览（2026-12-13 用户：主页底下「商店 / 会员中心 / 新手教程 / 设置」都是下划线小字，太低调；
- * 会员要有明显的入口。想看几种方向）。只在 ?gzhub=a|b|c 时由 index.html 加载，不改原来的按钮，只把它们藏起来、新入口点了转给原按钮。
+ * 会员要有明显的入口。想看几种方向）。a 已默认上线（?gzhub=0 回旧），b / c 带 ?gzhub= 预览；由 index.html 加载，不改原来的按钮，只把它们藏起来、新入口点了转给原按钮。
  *  a 图标一排：底下那行字换成一排圆图标（图标 + 小字），会员多一枚黑金「会员」图标排第一
  *  b 菜单抽屉：右上角一颗「≡」，所有入口收进右侧抽屉；抽屉顶上会员是黑金会员卡、非会员是「开通会员」
  *  c 会员金条：底下文字照旧（会员中心那条拿掉），会员在单机 / 联机下面多一条黑金横条（会员 · 还剩 N 天 ›）
  * 小字体：这里的新字（菜单、兑换码、还剩、天…）主页面小字体里没有，上线前要重截字体（scripts/gongzhu-fonts.py） */
 (function () {
   'use strict';
-  const M = (location.search.match(/[?&]gzhub=([abc])/) || [])[1];
-  if (!M) return;
+  // 2026-12-13 用户说上线：a（图标一排）设默认，?gzhub=0 回旧版文字链，b / c 仍可预览
+  if (/[?&]gzhub=0/.test(location.search)) return;
+  const M = (location.search.match(/[?&]gzhub=([abc])/) || [])[1] || 'a';
   const INK = '#1d1b18', RED = '#b4392c';
   const sv = (p, w) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (w || 1.7) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   const IC = {
@@ -32,7 +33,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
-.gzhub-a .gzme-foot > .gz-cover-link, .gzhub-b .gzme-foot, .gzhub-c .gzme-foot > .gzsh-cvv { display: none !important; }
+.gzhub-a .gzme-foot > .gz-cover-link:not([data-cover="exit"]), .gzhub-b .gzme-foot, .gzhub-c .gzme-foot > .gzsh-cvv { display: none !important; }
 /* a 图标一排 */
 .gzhb-row { display: flex; justify-content: center; gap: 22px; margin-top: 10px; width: 100%; }
 .gzhb-it { appearance: none; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: ${INK}; font: inherit; font-size: 12.5px; letter-spacing: .08em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -90,7 +91,7 @@
   function paintA(cv) {
     const f = foot(); if (!f) return;
     let row = q('.gzhb-row', f.parentNode);
-    if (!row) { row = document.createElement('div'); row.className = 'gzhb-row'; f.parentNode.insertBefore(row, f.nextSibling);
+    if (!row) { row = document.createElement('div'); row.className = 'gzhb-row'; f.parentNode.insertBefore(row, f);   // 排在原来那行前面：「返回百宝奇巧」（从百宝奇巧进来才有）留在图标下面
       row.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) fire(b.dataset.k); }); }
     const v = vipOn(), sig = String(v);
     if (row.dataset.sig === sig) return; row.dataset.sig = sig;
