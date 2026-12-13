@@ -192,7 +192,7 @@
 .gzsh-bal.is-pop { animation: gzsh-balpop 0.35s ease-out; }
 @keyframes gzsh-balpop { 50% { transform: scale(1.08); } }
 /* 会员小签：金箔小方签（商店顶栏 /「我的」名字后面），不用皇冠 */
-.gzsh-vbadge, .gzsh-vip .gzmp-nick::after { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; line-height: 1; box-sizing: border-box; }
+.gzsh-vbadge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; line-height: 1; box-sizing: border-box; }
 .gzsh-vbadge { display: none; margin-left: auto; margin-right: 8px; }
 .gzsh-shop.is-vip .gzsh-vbadge { display: inline-flex; }
 .gzsh-shop.is-vip .gzsh-vbadge + .gzsh-bal { margin-left: 0; }
@@ -200,9 +200,6 @@
 @keyframes gzsh-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
 /* 会员身份：「我的」名字金色 + 名字后金签、头像一圈细金边；主页余额胶囊里的小头像同样一圈细金边 */
 .gzsh-vip .gzmp-nick { color: #a57a1f; }
-.gzsh-vip .gzmp-nick span { order: 0; }
-.gzsh-vip .gzmp-nick::after { content: '会员'; order: 1; flex: none; margin-left: 2px; color: #3b2a08; }
-.gzsh-vip .gzmp-nick svg { order: 2; }
 .gzsh-vip .gzmp-av { border-color: #b8933f; box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #c9a24a; }
 .gzsh-vip .gzme-av { box-shadow: 0 0 0 1.5px #fffdf8, 0 0 0 3px #c9a24a; }
 @media (prefers-reduced-motion: reduce) { .gzsh-vipc.is-just .gzsh-mcard, .gzsh-vipc.is-just .gzsh-mcard::after, .gzsh-paid { animation: none !important; } }
@@ -248,3 +245,24 @@
 .gzsh-rn-k .is-p .gzsh-price { letter-spacing: 0; }
 .gzsh-rn-k .is-p:disabled { opacity: 0.45; box-shadow: none; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .gzsh-rn, .gzsh-rnb { transition: none; } }
+
+/* 会员专属牌背「墨金」（2026-12-13 用户：会员要有配套外观）：同商店会员卡——墨底、金细边双框、正中金圈猪鼻徽记、极淡四花色暗纹 */
+.gzk-vip .gz-deal-card,
+.gzk-vip .gz-pile-top,
+.gzk-vip .gz-pfly-back,
+.gzk-vip .gz-hand .gz-card.gz-card-back,
+.gzk-vip .gz-back {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.8' cy='0' r='1.3'%3E%3Cstop offset='0' stop-color='%233d352c'/%3E%3Cstop offset='.55' stop-color='%23211c18'/%3E%3Cstop offset='1' stop-color='%2315120f'/%3E%3C/radialGradient%3E%3ClinearGradient id='au' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f3dc9b'/%3E%3Cstop offset='.5' stop-color='%23c9a24a'/%3E%3Cstop offset='1' stop-color='%23e6c983'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='140' fill='url%28%23g%29'/%3E%3Cg fill='%23e6c983' fill-opacity='.07' font-size='15' text-anchor='middle' font-family='serif'%3E%3Ctext x='20' y='26'%3E%E2%99%A0%3C/text%3E%3Ctext x='80' y='26'%3E%E2%99%A5%3C/text%3E%3Ctext x='50' y='48'%3E%E2%99%A6%3C/text%3E%3Ctext x='20' y='120'%3E%E2%99%A6%3C/text%3E%3Ctext x='80' y='120'%3E%E2%99%A3%3C/text%3E%3Ctext x='50' y='104'%3E%E2%99%A3%3C/text%3E%3C/g%3E%3Crect x='6' y='6' width='88' height='128' rx='5' fill='none' stroke='url%28%23au%29' stroke-width='1.3'/%3E%3Crect x='9.5' y='9.5' width='81' height='121' rx='3.5' fill='none' stroke='%23e6c983' stroke-opacity='.35' stroke-width='.6'/%3E%3Ccircle cx='50' cy='70' r='17' fill='%231a1612' stroke='url%28%23au%29' stroke-width='1.6'/%3E%3Cellipse cx='50' cy='71' rx='10' ry='7.2' fill='none' stroke='url%28%23au%29' stroke-width='2'/%3E%3Cellipse cx='46.4' cy='71' rx='1.8' ry='2.8' fill='%23e6c983'/%3E%3Cellipse cx='53.6' cy='71' rx='1.8' ry='2.8' fill='%23e6c983'/%3E%3Cpath d='M50 46l2 3-2 3-2-3zM50 88l2 3-2 3-2-3z' fill='%23e6c983' fill-opacity='.7'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.gzk-vip .gz-deal-card { box-shadow: 0 3px 8px rgba(20, 18, 15, 0.22); }
+.gzk-vip .gz-pile-top { box-shadow: 0 1px 0 rgba(29, 27, 24, 0.3); }
+.gzk-vip .gz-pile-top.is-floor { box-shadow: 0 0 0 0.9px rgba(29, 27, 24, 0.55), 0 5px 12px rgba(20, 18, 15, 0.2); }
+.gzk-vip .gz-pfly-back { box-shadow: none; }
+.gzk-vip .gz-hand .gz-card.gz-card-back { box-shadow: 0 1px 3px rgba(20, 18, 15, 0.18); }
+.gzsh-tag.is-vip { height: 17px; padding: 0 6px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; box-sizing: border-box; }
+/* 「我的」名字后的会员签：真按钮，点了直接打开商店会员卡（2026-12-13 用户） */
+.gzsh-nrow { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.gzsh-nrow .gzmp-nick { min-width: 0; }
+.gzsh-vtag { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; line-height: 1; cursor: pointer; }
+.gzsh-vtag:active { transform: translateY(1px); }
+.gzsh-vipc.is-ping .gzsh-mcard { animation: gzsh-lift 0.8s 0.25s cubic-bezier(.3, 1.4, .5, 1) both; }

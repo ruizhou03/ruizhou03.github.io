@@ -34,8 +34,8 @@
 
   // ── 目录（价格是方案初值）──
   const CAT = {
-    back: [['o', '酒红猪鼻', 0], ['q', '墨绿', 10000], ['r', '藏青', 10000], ['s', '炭黑', 10000], ['t', '豆沙', 20000], ['v', '酒紫', 20000], ['n', '金猪鼻', 30000], ['p', '金猪头', 50000], ['g', '朱红金猪', 80000]],
-    felt: [['paper', '宣纸', 0], ['celadon', '青瓷', 10000], ['apricot', '杏黄', 10000], ['bamboo', '竹影', 20000], ['lilac', '雪青', 20000], ['ink', '水墨', 30000]],
+    back: [['o', '酒红猪鼻', 0], ['q', '墨绿', 10000], ['r', '藏青', 10000], ['s', '炭黑', 10000], ['t', '豆沙', 20000], ['v', '酒紫', 20000], ['n', '金猪鼻', 30000], ['p', '金猪头', 50000], ['g', '朱红金猪', 80000], ['vip', '墨金', -1]],
+    felt: [['paper', '宣纸', 0], ['celadon', '青瓷', 10000], ['apricot', '杏黄', 10000], ['bamboo', '竹影', 20000], ['lilac', '雪青', 20000], ['ink', '水墨', 30000], ['vip', '香槟', -1]],
     frame: [['none', '无', 0], ['gold', '金线', 20000], ['snout', '猪鼻', 30000], ['suits', '花色', 30000], ['vip', '会员金框', -1]],
   };
   const TAB_NAME = { back: '牌背', felt: '桌布', frame: '头像框' };
@@ -45,6 +45,8 @@
     apricot: { bg: '#f4e6c8' },
     bamboo: { bg: '#e4ead8', pat: 'repeating-linear-gradient(90deg, rgba(111,143,87,.10) 0 7px, transparent 7px 58px)' },
     lilac: { bg: '#e7e3ee' },
+    // 会员专属桌布「香槟」：浅香槟底 + 极淡金色斜格（深色桌布会压住黑字头像，所以不做墨色）
+    vip: { bg: '#f1e8d3', pat: 'repeating-linear-gradient(45deg, rgba(184,147,63,.09) 0 1px, transparent 1px 26px), repeating-linear-gradient(-45deg, rgba(184,147,63,.09) 0 1px, transparent 1px 26px)' },
     ink: { bg: '#ecebe6', pat: 'radial-gradient(ellipse at 15% 85%, rgba(29,27,24,.10), transparent 45%), radial-gradient(ellipse at 90% 10%, rgba(29,27,24,.07), transparent 40%)' },
   };
   const feltCss = (id) => { const f = FELT[id] || FELT.paper; return 'background-color:' + f.bg + ';background-image:' + (f.pat || 'none'); };
@@ -56,7 +58,11 @@
     gold: ring(28.2, '#c9a96e', 2.6) + ring(31.6, '#c9a96e', 1),
     snout: ring(29, '#e7a3a8', 4) + '<g transform="translate(32 59)"><ellipse rx="7.2" ry="5.2" fill="#f2b8bc" stroke="#1d1b18" stroke-width="1.3"/><ellipse cx="-2.4" rx="1.2" ry="1.8" fill="#1d1b18"/><ellipse cx="2.4" rx="1.2" ry="1.8" fill="#1d1b18"/></g>',
     suits: ring(29.2, '#1d1b18', 1.2) + [['♠', 225, '#1d1b18'], ['♥', 315, '#b4392c'], ['♦', 45, '#b4392c'], ['♣', 135, '#1d1b18']].map(([s, a, c]) => { const x = 32 + Math.cos(a * Math.PI / 180) * 29.2, y = 32 + Math.sin(a * Math.PI / 180) * 29.2; return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.6" fill="#fffdf8" stroke="#1d1b18" stroke-width="1"/><text x="' + x.toFixed(1) + '" y="' + (y + 2.6).toFixed(1) + '" text-anchor="middle" font-size="7" fill="' + c + '">' + s + '</text>'; }).join(''),
-    vip: ring(28.4, 'url(#gzshG)', 3.6) + ring(31.8, '#8a6a2a', 0.9) + '<defs><linearGradient id="gzshG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d58a"/><stop offset=".5" stop-color="#c9a24a"/><stop offset="1" stop-color="#f3d58a"/></linearGradient></defs>' + '<g transform="translate(32 4.2) scale(.42)"><path d="M-10 6-12-8l7 5 5-9 5 9 7-5-2 14z" fill="#e3b64a" stroke="#8a6a2a" stroke-width="2.4" stroke-linejoin="round"/></g>',
+    // 会员金框（2026-12-13 用户嫌皇冠廉价）：墨圈 + 金细双线，左右上下四颗小金菱，正下方一枚金圈猪鼻徽记（同会员卡）
+    vip: '<defs><linearGradient id="gzshG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9b"/><stop offset=".5" stop-color="#c9a24a"/><stop offset="1" stop-color="#e6c983"/></linearGradient></defs>' +
+      ring(29.6, '#1f1b17', 4.6) + ring(27.1, 'url(#gzshG)', 1) + ring(32.1, 'url(#gzshG)', 1) +
+      [[32, 2.4], [32 - 29.6, 32], [32 + 29.6, 32]].map(([x, y]) => '<path d="M' + x + ' ' + (y - 2.6) + 'l2 2.6-2 2.6-2-2.6z" fill="#e6c983"/>').join('') +
+      '<g transform="translate(32 61.2)"><circle r="5.4" fill="#1f1b17" stroke="url(#gzshG)" stroke-width="1"/><ellipse rx="3.1" ry="2.2" fill="none" stroke="#e6c983" stroke-width=".9"/><ellipse cx="-1.1" rx=".55" ry=".85" fill="#e6c983"/><ellipse cx="1.1" rx=".55" ry=".85" fill="#e6c983"/></g>',
   };
   const frameSvg = (id) => '<svg class="gzsh-frame" viewBox="0 0 64 64" aria-hidden="true">' + (FRAME_SVG[id] || '') + '</svg>';
 
@@ -76,9 +82,10 @@
     function applyLooks() {
       const h = document.documentElement;
       [...h.classList].filter((c) => /^gzk-/.test(c)).forEach((c) => h.classList.remove(c));
-      h.classList.add('gzk-' + d.use.back);
+      // 会员专属外观：会员到期了自动换回默认（不删，续上会员又回来）
+      h.classList.add('gzk-' + (d.use.back === 'vip' && !vipOn() ? 'o' : d.use.back));
       const t = document.getElementById('gzTable');
-      if (t) t.style.cssText += ';' + feltCss(d.use.felt);
+      if (t) t.style.cssText += ';' + feltCss(d.use.felt === 'vip' && !vipOn() ? 'paper' : d.use.felt);
       h.classList.toggle('gzsh-vip', vipOn());
     }
     applyLooks();
@@ -265,7 +272,20 @@
         if (d.ctrNext) { d.pre = (m.seed || 0) + ':1'; d.ctrNext = false; }   // 开局单开了记牌器：第 1 局发完牌扣
         save(d);
       }
-      paintSeat(m); paintFrame(); paint(m); place(); paintSettle(m);
+      paintSeat(m); paintFrame(); paint(m); place(); paintSettle(m); paintTag();
+    }
+    // 「我的」名字后面的会员签（真按钮）：点了直接开商店、停在会员卡（2026-12-13 用户）。「我的」重画时整块换掉，这里每 250ms 补一次
+    function paintTag() {
+      const nick = document.querySelector('.gzmp:not(.gzsh-shop) .gzmp-nick');
+      if (!nick) return;
+      const row = nick.parentElement.classList.contains('gzsh-nrow') ? nick.parentElement : null;
+      if (!vipOn()) { if (row) { row.before(nick); row.remove(); } return; }
+      if (row) return;
+      const r = document.createElement('span'); r.className = 'gzsh-nrow';
+      nick.before(r); r.appendChild(nick);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'gzsh-vtag'; b.textContent = '会员'; b.setAttribute('aria-label', '会员');
+      b.addEventListener('click', (e) => { e.stopPropagation(); openShop(); setTimeout(goVip, 60); });
+      r.appendChild(b);
     }
     function paintFrame() {   // 头像框套在牌桌上我的头像外面（会员过期了，会员金框自动摘掉）
       const av = document.querySelector('#gzSeat0 .gz-avatar');
@@ -401,7 +421,7 @@
     function tileHtml(cat, [id, nm, p]) {
       const own = d.own[cat].includes(id) || (id === 'vip' && vipOn()), use = d.use[cat] === id, sel = (pick || d.use[tab]) === id;
       const pv = cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id) + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
-      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-tag">已拥有</span>' : p < 0 ? '<span class="gzsh-tag is-vip">' + CROWN + '会员</span>' : priceHtml(p);
+      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-tag">已拥有</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员</span>' : priceHtml(p);
       // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）
       const poor = !own && p >= 0 && p > bal();
       return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
@@ -412,7 +432,7 @@
       const own = d.own[tab].includes(id) || (id === 'vip' && vipOn());
       if (d.use[tab] === id) return '<button type="button" class="gzsh-act is-dim" disabled>使用中</button>';
       if (own) return '<button type="button" class="gzsh-act" data-act="use">使用</button>';
-      if (it[2] < 0) return '<button type="button" class="gzsh-act is-dim" disabled>开通会员后可用</button>';
+      if (it[2] < 0) return '<button type="button" class="gzsh-act is-gold" data-act="govip">会员专属 · 开通会员</button>';
       if (bal() < it[2]) return '<button type="button" class="gzsh-act is-dim" disabled>还差' + priceHtml(it[2] - bal()) + '</button>';
       return '<button type="button" class="gzsh-act is-buy" data-act="buy">购买' + priceHtml(it[2]) + '</button>';
     }
@@ -502,6 +522,13 @@
       shop.appendChild(m);
       requestAnimationFrame(() => m.classList.add('is-on'));
     }
+    // 滚回会员卡、卡片轻轻一亮（会员签 / 会员专属外观「开通会员」都到这里）
+    function goVip() {
+      const body = shop && shop.querySelector('.gzmp-body'), c = shop && shop.querySelector('.gzsh-vipc');
+      if (!c) return;
+      body.scrollTo({ top: 0, behavior: 'smooth' });
+      c.classList.remove('is-ping'); void c.offsetWidth; c.classList.add('is-ping');
+    }
     function openShop() {
       if (!Object.keys(backImg).length) grabBacks();
       if (shop) shop.remove();
@@ -519,6 +546,7 @@
         if (a.dataset.act === 'use') { d.use[tab] = pick || d.use[tab]; pick = null; save(d); applyLooks(); paintShop(); return; }
         if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', it[2], () => { const b0 = bal(); d.own[tab].push(id); d.use[tab] = id; spend(it[2], '商店 · ' + it[1]); pick = null; save(d); applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act')); }); return; }
         if (a.dataset.act === 'renew') { openRenew(); return; }
+        if (a.dataset.act === 'govip') { goVip(); return; }
         if (a.dataset.act === 'vip') { confirmBuy('开通会员 30 天', 30000, () => { const b0 = bal(); d.vip = Math.max(Date.now(), d.vip || 0) + 30 * 864e5; spend(30000, '会员 30 天'); save(d); applyLooks(); shop.__fly = 1; vipJust = true; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard')); }); }
       });
       paintShop();
