@@ -794,7 +794,65 @@
 
     // 清本机商店存档：?gzshopreset=1（只在 localhost）
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]gzshopreset=1/.test(location.search)) { localStorage.removeItem(KEY);   /* 只在本机调试用 */ location.replace(location.href.replace(/[?&]gzshopreset=1/, '')); }
-    root.__gzShop = { openShop, openVc, d, save, applyLooks, match: api.match };
+    /* ?gzvpop=b 会员提醒弹窗（2026-12-13 用户：升档、到期要有对应的弹窗）：只在主页面上、没有别的弹窗时出，一次只出一个，每件事只出一次。
+     * 到期（d.vexpSeen 记已提醒的那个到期日）> 快到期（还剩 ≤3 天，d.vwarnSeen）> 升档（d.vtSeen 记看过的最高档；老会员第一次进来默默记下、不补弹）。
+     * 升档：新卡浮在金光里 +「升级为 X」+ 这档多了什么（旧 → 新，只列变了的）；快到期 / 到期：卡 + 到期日 + 金键续费 / 续上（到期的另写当会员时共获得多少） */
+    const GZVPOP = /[?&]gzvpop=b/.test(location.search);
+    function vpopKind() {
+      const now = Date.now();
+      if (d.vip && !vipOn()) return d.vexpSeen === d.vip ? '' : 'exp';
+      if (!vipOn()) return '';
+      if (d.vip - now <= 3 * 864e5 && d.vwarnSeen !== d.vip) return 'warn';
+      if (GZVT) { const tr = vtier(); if (d.vtSeen == null) { d.vtSeen = tr; save(d); } else if (tr > d.vtSeen) return 'up'; }
+      return '';
+    }
+    function vpop(kind) {
+      const tr = vtier(), m = document.createElement('div'); m.className = 'gzsh-cf gzsh-vpop is-' + kind;
+      const art = (cls) => '<div class="gzsh-cfart gzsh-vp-art' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + (kind === 'up' ? '<i class="gzsh-vp-rays"></i>' : '') + bigCard(tr) + '</div>';
+      let body = '', keys = '';
+      if (kind === 'up') {
+        const was = Math.max(0, tr - 1), diff = [['记牌器', '每天 ' + VT_CTR[was] + ' 局', '每天 ' + VT_CTR[tr] + ' 局'], ['加倍卡', '每天 ' + VT_X2[was] + ' 张', '每天 ' + VT_X2[tr] + ' 张'], ['商店', offTxt(VT_RATE[was].off), offTxt(VT_RATE[tr].off)]].filter((r) => r[1] !== r[2]);
+        body = art() + '<p class="gzsh-cft">升级为' + VT[tr][1] + '</p><ul class="gzsh-vp-up">' + diff.map(([k, a, b]) => '<li><span>' + k + '</span><s>' + a + '</s><i>→</i><b>' + b + '</b></li>').join('') + '</ul>';
+        keys = '<button type="button" data-k="vc">会员中心</button><button type="button" data-k="no" class="is-p is-g">好的</button>';
+        d.vtSeen = tr;
+      } else if (kind === 'warn') {
+        const left = Math.max(1, Math.ceil((d.vip - Date.now()) / 864e5));
+        body = art() + '<p class="gzsh-cft">会员还剩 ' + left + ' 天</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>';
+        keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="renew" class="is-p is-g">续费</button>';
+        d.vwarnSeen = d.vip;
+      } else {
+        body = art('is-gone').replace('<small>有效期至</small><b>' + ymd(Date.now() + 30 * 864e5), '<small>到期于</small><b>' + ymd(d.vip)) + '<p class="gzsh-cft">会员已到期</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>' +
+          (d.vtot ? '<p class="gzsh-vp-got"><small>当会员时共获得</small>' + coin() + '<b>' + fmt(d.vtot) + '</b></p>' : '');
+        keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="back" class="is-p is-g">续上</button>';
+        d.vexpSeen = d.vip;
+      }
+      save(d);
+      m.innerHTML = '<div class="gzsh-cfb is-vip" role="dialog">' + body + '<div class="gzsh-cfk">' + keys + '</div></div>';
+      m.addEventListener('click', (e) => {
+        const k = e.target.closest('[data-k]');
+        if (e.target !== m && !k) return;
+        m.classList.add('is-out'); setTimeout(() => m.remove(), 200);
+        if (!k || k.dataset.k === 'no') return;
+        openVc();
+        const sel = k.dataset.k === 'renew' ? '[data-vc="renew"]' : k.dataset.k === 'back' ? '[data-vc="open"]' : '';
+        if (sel) setTimeout(() => { const b = vc && vc.querySelector(sel); if (b) b.click(); }, 450);
+      });
+      document.body.appendChild(m);
+      requestAnimationFrame(() => m.classList.add('is-on'));
+    }
+    if (GZVPOP) {
+      let tries = 0;
+      const tick = () => {
+        if (++tries > 40) return;
+        const foot = document.querySelector('.gz-cover-foot[data-cover-step="main"]');
+        const home = foot && foot.getClientRects().length && getComputedStyle(foot).visibility !== 'hidden';
+        const busy = Array.from(document.querySelectorAll('.gzsh-cf, .gzsh-rn, .gzmp.is-on, .gzme-low, .gzad, [role="dialog"], [aria-modal="true"]')).some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+        if (!home || busy) { setTimeout(tick, 1500); return; }
+        const k = vpopKind(); if (k) vpop(k);
+      };
+      setTimeout(tick, 1500);
+    }
+    root.__gzShop = { openShop, openVc, d, save, applyLooks, match: api.match, vpop };
   }
 
   let vipNow = () => false;
