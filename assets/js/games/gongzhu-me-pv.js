@@ -89,7 +89,7 @@
   const VIP = () => !!(window.GongzhuShopPv && GongzhuShopPv.vip && GongzhuShopPv.vip());   // 商店会员（拱猪商店上线 2026-12-13）
   /* ?gzvp=b（2026-12-13 预览，用户：会员每天有特定福利、签到 / 任务乘系数）：会员签到 ×1.5、每日任务 ×1.2，
    * 多出来的另记一笔「会员加成」（不进签到那几笔，免得补签补差 / 领双倍跟着变）；看视频领的不加。对局输赢不加（会员已有每天 1 张加倍卡） */
-  const VP = QS.get('gzvp') === 'b', VP_SIGN = 1.5, VP_TASK = 1.2;
+  const VP = QS.get('gzvp') !== '0', VP_SIGN = 1.5, VP_TASK = 1.2;
   const VIPB = () => VP && VIP();
   const vpAdd = (n, k) => Math.round(n * (k - 1) / 10) * 10;
   const vpNote = (k, n) => { if (window.GongzhuShopPv && GongzhuShopPv.note) GongzhuShopPv.note(k, n); };

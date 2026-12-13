@@ -81,7 +81,7 @@
     vipNow = vipOn;
     /* ?gzvp=b（2026-12-13 预览，用户：会员每天有特定福利、签到任务乘系数、商店打折）：会员签到 ×1.5、任务 ×1.2（gongzhu-me-pv.js 发），
      * 商店外观 9 折（取整到百；记牌器 / 加倍卡已有每日免费额度、续费已有档位价，不再打折） */
-    const GZVP = /[?&]gzvp=b/.test(location.search), VP_OFF = 0.9;
+    const GZVP = !/[?&]gzvp=0/.test(location.search), VP_OFF = 0.9;   // 2026-12-13 用户说上线：默认开，?gzvp=0 回旧
     const disc = () => GZVP && vipOn();
     const costOf = (p) => (p > 0 && disc() ? Math.round(p * VP_OFF / 100) * 100 : p);
     /* 会员账本（会员中心「本月为你省下」）：按月记，免费记牌器 / 免费加倍卡 按原价算省下的，补签只记次数（省的是看视频），续费记比原价少付的 */
@@ -577,7 +577,7 @@
      * 整页墨底金字（商店是奶白，会员中心换一身黑金）：顶上一张大会员卡（持卡人名字、会员第几天、有效期），
      * 「本月为你省下」大金数字 + 明细（免费记牌器 / 免费加倍卡 / 补签免看视频 / 续费优惠），「今日权益」三格（记牌器还剩几局免费、加倍卡今天用没用、补签不限），
      * 「会员专属外观」三款（点了去商店那一栏），底下金色「续费会员」。会员过期了：卡变灰写「已过期」，底下「重新开通」 */
-    const GZVC = /[?&]gzvc=b/.test(location.search);
+    const GZVC = !/[?&]gzvc=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvc=0 回旧
     let vc = null;
     function vcHtml() {
       const on = vipOn(), now = Date.now(), t = new Date().toDateString();
