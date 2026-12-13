@@ -797,7 +797,7 @@
     /* ?gzvpop=b 会员提醒弹窗（2026-12-13 用户：升档、到期要有对应的弹窗）：只在主页面上、没有别的弹窗时出，一次只出一个，每件事只出一次。
      * 到期（d.vexpSeen 记已提醒的那个到期日）> 快到期（还剩 ≤3 天，d.vwarnSeen）> 升档（d.vtSeen 记看过的最高档；老会员第一次进来默默记下、不补弹）。
      * 升档：新卡浮在金光里 +「升级为 X」+ 这档多了什么（旧 → 新，只列变了的）；快到期 / 到期：卡 + 到期日 + 金键续费 / 续上（到期的另写当会员时共获得多少） */
-    const GZVPOP = /[?&]gzvpop=b/.test(location.search);
+    const GZVPOP = !/[?&]gzvpop=0/.test(location.search);   // 2026-12-13 用户确认上线：默认开，?gzvpop=0 关
     function vpopKind() {
       const now = Date.now();
       if (d.vip && !vipOn()) return d.vexpSeen === d.vip ? '' : 'exp';
