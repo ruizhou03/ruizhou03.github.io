@@ -104,6 +104,7 @@
   const ADT_N = 3, ADT_AMT = 500;   // 「看视频领猪币」每天几次、每次多少
   /* ?gzart=b（2026-12-12 预览，用户：签到成功、救济粮卡也画张图，像暂停页那样生动，别只放一枚金币）：
    * 签到成功 = 猪笑眯眯抱着一枚大金币（金币上下蹦、星星闪）；救济粮卡 = 猪扒着空碗发愁（掉眼泪），领到以后碗里冒出一堆金币、猪笑起来 */
+  const GZRD = QS.get('gzrd') === 'b';   // 2026-12-13 预览：兑换成功弹窗（猪币 / 会员两款，见 redeem 里 wonCoin / wonVip），未默认
   const ART = QS.get('gzart') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzart=0 回一枚金币
   const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
   // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
@@ -999,13 +1000,26 @@
         busy = true;
         try { h = await codeHash(c); } catch (_) { busy = false; no('这个浏览器兑换不了，换个浏览器试试'); return; }
         busy = false;
-        const def = CODES[h];
+        let def = CODES[h];
+        // 本机调试码（只在 localhost 认）：TESTVIP30 = 会员 30 天、TESTCOIN = 10,000 猪币，可反复领
+        const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+        if (LOCAL && c === 'TESTVIP30') def = { vip: 30, until: '2099-01-01T00:00:00Z', again: 1 };
+        if (LOCAL && c === 'TESTCOIN') def = { n: 10000, until: '2099-01-01T00:00:00Z', again: 1 };
         if (!def) { trk('code', { ok: 0 }); no('没有这个兑换码，检查一下有没有抄错'); return; }
         if (Date.now() >= Date.parse(def.until)) { trk('code', { ok: 3, c }); no('这个兑换码已经过期了'); return; }
         const s = read();
         if (!Array.isArray(s.codes)) s.codes = [];
-        if (s.codes.includes(h)) { trk('code', { ok: 2, c }); no('这个兑换码你已经兑换过了'); return; }
-        s.codes.push(h); s.coins += def.n;
+        if (s.codes.includes(h) && !def.again) { trk('code', { ok: 2, c }); no('这个兑换码你已经兑换过了'); return; }
+        if (def.vip) {   // 会员码：天数叠进商店存档 gz.shop.v1（同买会员），流水不记（不动猪币）
+          const Sp = root.GongzhuShopPv, g = Sp && Sp.grant ? Sp.grant(def.vip) : null;
+          if (!g) { no('现在兑换不了会员，稍后再试'); return; }
+          if (!def.again) s.codes.push(h);
+          write(s); trk('code', { ok: 1, c, vip: def.vip });
+          wonVip(def.vip, g, c);
+          return;
+        }
+        if (!def.again) s.codes.push(h);
+        s.coins += def.n;
         s.led.push({ t: Date.now(), why: '兑换码 ' + c, n: def.n });
         write(s); trk('code', { ok: 1, c }); ledTrk(s, '兑换码 ' + c, def.n);
         won(def.n, s.coins, c);
@@ -1015,6 +1029,7 @@
        * 停一下（键盘收完、页面回正），卡片缩走，「我的」滚回顶上露出大余额，金币一枚枚划弧线落进余额的金币图标，每落一枚「叮」一声、数字往上滚 */
       function won(n, to, c) {
         try { inp.blur(); } catch (_) { /* */ }
+        if (GZRD) { wonCoin(n, to, c); return; }
         const Au = root.GongzhuAudio;
         card.classList.remove('is-shake');
         card.classList.add('is-won');
@@ -1029,14 +1044,69 @@
           setTimeout(() => { m.remove(); rain(r0, to - n, to); }, body && body.scrollTop > 0 ? 380 : 160);
         }, 1100);
       }
+      /* ?gzrd=b 兑换成功弹窗（2026-12-13 用户：兑猪币 / 兑会员都要一张有样式、有图的成功弹窗）：
+       * 猪币 = 插画（猪抱金币、背后一张撕开的兑换券）+「+10,000 猪币」+ 码，只有「收下」→ 关掉时金币雨落进余额；
+       * 会员 = 插画（斜放的拱猪俱乐部卡 + 「+30 天」金签）+ 到期日，「关闭」/「查看会员权益」→ 会员中心 */
+      function pop(cls, html) {
+        const Au = root.GongzhuAudio;
+        card.classList.remove('is-shake');
+        m.classList.add('gzrd', cls);
+        card.className = 'gzmp-rc';
+        card.setAttribute('aria-label', '兑换成功');
+        card.innerHTML = html;
+        card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
+        if (Au) Au.sfx('redeem');
+      }
+      function wonCoin(n, to, c) {
+        pop('gzrd-coin', '<div class="gzart gzrd-art">' + redeemArt(c) + '</div><b class="gzme-low-t">兑换成功</b>' +
+          '<b class="gzrd-amt">+' + fmt(n) + '<small>猪币</small></b>' +
+          '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div>');
+        let gone = false;
+        const take = () => {
+          if (gone) return; gone = true;
+          const ic = card.querySelector('.gzrd-big') || card, r0 = ic.getBoundingClientRect();
+          const body = panel && panel.querySelector('.gzmp-body');
+          const up = body && body.scrollTop > 0;
+          if (up) body.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' });
+          card.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+          m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 80, fill: 'forwards' });
+          setTimeout(() => { m.remove(); rain(r0, to - n, to); }, up ? 380 : 160);
+        };
+        m.__take = take;
+      }
+      function wonVip(days, g, c) {
+        try { inp.blur(); } catch (_) { /* */ }
+        const Sp = root.GongzhuShopPv, t = new Date(g.until);
+        const ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
+        pop('gzrd-vip', '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') +
+          '<span class="gzrd-rib">+' + days + ' 天</span>' + RD_STARS + '</div><b class="gzme-low-t">兑换成功</b>' +
+          '<b class="gzrd-vt">拱猪会员 ' + days + ' 天</b><p class="gzrd-until">有效期至 <b>' + ymd + '</b></p>' +
+          '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>');
+      }
       inp.addEventListener('input', () => { if (!note.classList.contains('is-ok')) say(''); ok.disabled = false; });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
       m.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (m.__take) { if (e.target === m || e.target.closest('[data-got]')) m.__take(); return; }
+        if (e.target.closest('[data-vc]')) { m.remove(); const Sp = root.GongzhuShopPv; if (Sp && Sp.openVc) Sp.openVc(); return; }
         if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; }
         if (e.target.closest('[data-ok]')) submit();
       });
     }
+    // 兑换成功插画：背后斜放一张撕开的兑换券（写着码），前面笑眯眯的猪抱一枚大金币，旁边两枚小金币、闪星
+    function redeemArt(c) {
+      const code = esc(String(c || '').slice(0, 12));
+      return '<svg class="gzart-svg" viewBox="-10 0 250 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="64" ry="6" fill="#1d1b18" opacity=".1"/>' +
+        '<g class="gzrd-tk" transform="rotate(16 190 70)"><path d="M132 44h106v13a7 7 0 0 0 0 14v13H132V71a7 7 0 0 0 0-14Z" fill="#f6e7c4" stroke="#1d1b18" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M214 48v32" stroke="#a9802f" stroke-width="1.6" stroke-dasharray="3 3"/><text x="226" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c">兑</text><text x="226" y="73" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c">换</text>' +
+        '<text x="188" y="69" text-anchor="middle" font-size="' + (code.length > 7 ? 9.5 : 12) + '" font-weight="700" fill="#1d1b18" font-family="\'GZ Num\',Georgia,serif" letter-spacing="1">' + code + '</text></g>' +
+        '<g class="gzad-head">' + artHead('happy') + '</g>' +
+        '<g class="gzart-hug"><g class="gzrd-big">' + coinAt(58, 90, 84) + '</g>' + artHoof(62, 124) + artHoof(138, 124) + '</g>' +
+        coinAt(14, 132, 30) + coinAt(158, 140, 26) +
+        artStar(22, 98, 7, 0) + artStar(184, 104, 8, 1) + artStar(176, 20, 5, 2) + '</svg>';
+    }
+    const RD_STARS = '<svg class="gzrd-stars" viewBox="0 0 220 140" aria-hidden="true">' +
+      [[22, 30, 8, 0], [200, 22, 6, 1], [206, 112, 7, 2], [14, 110, 5, 3]].map(([x, y, r, i]) => '<path class="gzad-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e3b64a"/>').join('') + '</svg>';
     /* 兑换码的金币雨：从卡片中心的大金币处散开，每枚走一条不同的弧线（二次贝塞尔，控制点往上甩、左右随机），
      * 落点 = 「我的」第一格余额前面那枚金币图标的正中心；每落一枚：余额弹一下、「叮」一声、数字滚到对应比例 */
     function rain(r0, a, b) {

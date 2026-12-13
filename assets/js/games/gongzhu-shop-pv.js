@@ -853,10 +853,22 @@
       setTimeout(tick, 1500);
     }
     root.__gzShop = { openShop, openVc, d, save, applyLooks, match: api.match, vpop };
+    /* 兑换码送会员（2026-12-13 用户：兑换页也能兑会员）：同买会员一样往后叠天数、计入累计会员天数（资历档位），但不记 vpay（白送的不算花钱）。
+     * 返回新到期时间和兑换后所在档，给「我的」兑换成功弹窗画卡 */
+    grantNow = (days) => {
+      vtick(); if (!vipOn()) d.vsince = Date.now();
+      d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5; save(d); applyLooks();
+      if (vc) paintVc();
+      return { until: d.vip, tier: vtier() };
+    };
+    cardNow = (i) => bigCard(i);
+    vcOpen = openVc;
   }
+
+  let grantNow = null, cardNow = () => '', vcOpen = () => {};
 
   let vipNow = () => false;
   let noteNow = () => {};
   let rateNow = () => ({ sg: 1.5, tk: 1.2, off: 0.9 });
-  root.GongzhuShopPv = { create, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow() };
+  root.GongzhuShopPv = { create, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), grant: (n) => (grantNow ? grantNow(n) : null), card: (i) => cardNow(i), openVc: () => vcOpen() };
 })(window);
