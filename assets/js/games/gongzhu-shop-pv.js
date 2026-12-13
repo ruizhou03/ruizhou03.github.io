@@ -544,9 +544,9 @@
       shop.classList.toggle('is-vip', vipOn());
       shop.querySelector('.gzmp-body').scrollTop = y;
     }
-    function confirmBuy(title, p, ok, host) {
+    function confirmBuy(title, p, ok, host, yes) {   // yes：会员类（开通）用金键、写「开通」
       const m = document.createElement('div'); m.className = 'gzsh-cf';
-      m.innerHTML = '<div class="gzsh-cfb"><p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p">购买</button></div></div>';
+      m.innerHTML = '<div class="gzsh-cfb"><p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '">' + (yes || '购买') + '</button></div></div>';
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
       (host || shop).appendChild(m);
     }
@@ -575,7 +575,7 @@
       // 2026-12-13 用户：只列真有差别的待遇（卡面、名字签不算），底下不写说明
       const rows = [['记牌器', VT_CTR.map((n) => '每天 ' + n + ' 局')], ['加倍卡', VT_X2.map((n) => '每天 ' + n + ' 张')], ['商店', VT_RATE.map((r) => offTxt(r.off))],
         ['签到', VT_RATE.map((r) => '×' + r.sg)], ['每日任务', VT_RATE.map((r) => '×' + r.tk)], ['补签', ['不限次', '不限次', '不限次']]];
-      const tr = vtier();
+      const tr = vipOn() ? vtier() : -1;   // 非会员不标「现在这档」
       m.innerHTML = '<div class="gzsh-rnb gzvt-sheet" role="dialog" aria-label="各卡待遇"><h3>各卡待遇</h3><div class="gzvt-tbl">' +
         '<span></span>' + VT.map(([dd, nm], i) => '<span class="gzvt-th' + (i === tr ? ' is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></span>').join('') +
         rows.map(([k, v]) => { const diff = v[0] !== v[1]; return '<span class="gzvt-k">' + k + '</span>' + v.map((x, i) => '<span class="gzvt-v' + (diff ? ' is-diff' : '') + (i === tr ? ' is-cur' : '') + '">' + x + '</span>').join(''); }).join('') +
@@ -736,7 +736,7 @@
         if (a.dataset.vc === 'close') { vc.classList.remove('is-on'); const v = vc; setTimeout(() => { v.remove(); if (vc === v) vc = null; }, 320); return; }
         if (a.dataset.vc === 'tiers') { openTiers(vc); return; }
         if (a.dataset.vc === 'renew') { openRenew(vc, (b0) => { vc.__fly = 1; paintVc(true); payFx(b0, vc.querySelector('.gzvc-card'), vc); }); return; }
-        if (a.dataset.vc === 'open' && GZVN && !a.dataset.ok) { confirmBuy('开通会员 30 天', 30000, () => { a.dataset.ok = 1; a.click(); }, vc); return; }
+        if (a.dataset.vc === 'open' && GZVN && !a.dataset.ok) { confirmBuy('开通会员 30 天', 30000, () => { a.dataset.ok = 1; a.click(); }, vc, '开通'); return; }
         if (a.dataset.vc === 'open') {
           if (bal() < 30000) return;
           const b0 = bal(); vtick(); d.vsince = Date.now(); d.vip = Date.now() + 30 * 864e5; spend(30000, '会员 30 天'); save(d); applyLooks();
@@ -765,7 +765,7 @@
         if (a.dataset.act === 'renew') { openRenew(); return; }
         if (a.dataset.act === 'govip') { goVip(); return; }
         if (a.dataset.act === 'vc') { openVc(); return; }
-        if (a.dataset.act === 'vip') { confirmBuy('开通会员 30 天', 30000, () => { const b0 = bal(); vtick(); if (!vipOn()) d.vsince = Date.now(); d.vip = Math.max(Date.now(), d.vip || 0) + 30 * 864e5; spend(30000, '会员 30 天'); save(d); applyLooks(); shop.__fly = 1; vipJust = true; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard')); }); }
+        if (a.dataset.act === 'vip') { confirmBuy('开通会员 30 天', 30000, () => { const b0 = bal(); vtick(); if (!vipOn()) d.vsince = Date.now(); d.vip = Math.max(Date.now(), d.vip || 0) + 30 * 864e5; spend(30000, '会员 30 天'); save(d); applyLooks(); shop.__fly = 1; vipJust = true; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard')); }, null, '开通'); }
       });
       paintShop();
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));

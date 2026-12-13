@@ -428,3 +428,6 @@
 .gzvc-foot .gzsh-act:disabled .gzsh-price { opacity: 0.9; }
 .gzvc .gzsh-cf .gzsh-cft { color: #1d1b18; }
 .gzvc .gzsh-cf .gzsh-cfp b { color: #a9802f; background: none; -webkit-text-fill-color: currentColor; }
+/* 会员类确认（开通）：金键；会员中心里的弹窗标题别继承墨底金字 */
+.gzsh-cfk button.is-p.is-g { background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 2px 0 #8a6a2a; }
+.gzvc .gzsh-rnb h3 { color: #1d1b18; background: none; -webkit-text-fill-color: currentColor; }
