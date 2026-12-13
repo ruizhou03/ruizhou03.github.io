@@ -568,7 +568,7 @@
     const miniCard = (i) => '<span class="gzvt-mini" aria-hidden="true"><span class="gzvc-card' + (i ? ' is-t' + i : '') + '">' + PIPS +
       '<span class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b><small>' + VT[i][1] + '</small></span>' +
       '<span class="gzvc-holder"><small>持卡人</small><b>' + myName() + '</b></span>' +
-      '<span class="gzvc-cf"><span><small>有效期至</small><b>2027.12.31</b></span></span></span></span>';
+      '<span class="gzvc-cf"><span><small>有效期至</small><b>' + ymd(vipOn() ? d.vip : Date.now() + 30 * 864e5) + '</b></span></span></span></span>';   // 有效期：会员写自己真的到期日，没开 / 过期写「今天 + 30 天」（开通后会到哪天），永远跟着今天走
     // 「各卡待遇」底部弹窗：三列对照，不一样的那行标金
     function openTiers(host) {
       const m = document.createElement('div'); m.className = 'gzsh-rn';
