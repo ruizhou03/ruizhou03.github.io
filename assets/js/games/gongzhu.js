@@ -2301,6 +2301,16 @@
     } catch (_) { workerOk = false; worker = null; }
     return worker;
   }
+  /* 先把机器人要用的网络下好（2026-12-13）：见 gongzhu-ai-worker.js 的 warm。同一档只发一次 */
+  const warmed = new Set();
+  function warmAi(tiers) {
+    const want = (tiers || []).filter((t) => (t === 'hard' || t === 'normal') && !warmed.has(t));
+    if (!want.length) return;
+    const w = getWorker();
+    if (!w) return;
+    want.forEach((t) => warmed.add(t));
+    w.postMessage({ kind: 'warm', tiers: want });
+  }
   function chooseLocal(r, seat, tier) {
     return AI.policyForTier(tier)(r, seat, R.makeRng((Math.random() * 2 ** 31) | 0));
   }
@@ -6976,6 +6986,7 @@
   let staleRoom = null;   // 点了别的房间的邀请链接时丢下的上一个房间：真进了新房间，就替我在那边点「离开」，别一直占着座位
   function showCover(msg) {
     const el = $('gzCover');
+    setTimeout(() => { if (coverOn) warmAi([settings.tier]); }, 1500);   // 主菜单停着时：上次选的档位先下好
     coverOn = true;
     closeDialog(); closeMenu(); hideCoach();
     if (soundPanel) soundPanel.hidden = true;
@@ -7091,6 +7102,7 @@
   // 进单机：给了这一盘就接着打（打到哪算哪），没给就新开一盘
   function playSolo(m) {
     hideCover();
+    warmAi([settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []));
     stopClock();
     busy = false; selected = -1; exposePick = []; ov.held = []; exposeWait = null;   // ov.trick 留着：暂停打断的那一轮由 step 重放
     if (!m) { newMatch(); startRound(); return; }
@@ -7340,6 +7352,7 @@
   // 单机新开一盘（不管有没有存档）；bots 给了就用这三位（设置单上先摆出来、各自选了档位的那三位）
   function playSoloFresh(bots) {
     hideCover();
+    warmAi([settings.tier]);
     stopClock();
     clearScene();
     busy = false; selected = -1; exposePick = []; ov.held = []; exposeWait = null;
@@ -7406,6 +7419,7 @@
    *    连不上 / 问不到 → 「联机」下面写「回到房间 1234」，点了再试
    *  · 点邀请链接进来 → 进度条跑完弹「加入房间」（房号已填好）；邀请的就是上次那个房间 → 同上「回到房间」
    * 本机自测 ?gzauto=1 不出主菜单，直接打单机 */
+  window.GZ_BOOTED = true;   // 页面里那段「代码还没下完」的进度到此交棒（见 index.html）
   const roomParam = (new URLSearchParams(location.search).get('room') || '').trim();
   /* 读到房号就从地址栏拿掉（2026-12-08 用户：分享链接总进同一个房间）：以前点邀请进来、没入座就退回主页，地址栏还挂着 ?room=，
    * 这时在微信里再转发 / 刷新，带出去的还是那个房号。真进了房间 startOnline 会再挂上，离开时 leaveOnline 拿掉 */
