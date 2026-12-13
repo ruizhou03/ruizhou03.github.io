@@ -28,9 +28,9 @@
   const PERK_IC = {
     ctr: CTR_IC.replace('currentColor', '#1d1b18'),
     x2: X2_IC,
-    mk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="m9 15 2 2 4-4" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    mk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M15 16.2a3.2 3.2 0 1 1-.9-3.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/><path d="m14.6 11.2-.2 2.3 2.3-.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/></svg>',
     gold: CROWN,
-    sg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="5.4" stroke="#a9802f"/><path d="M12 9.2v5.6M10 11h4" stroke="#b4392c" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    sg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="m9 15 2 2 4-4" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>',
     tk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4" stroke-linecap="round"/><path d="m8.5 10.5 1.6 1.6 3-3M8.5 16.2h7" stroke="#b4392c" stroke-width="1.8" stroke-linecap="round"/></svg>',
     lk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="2"/><rect x="8.3" y="5.8" width="7.4" height="12.4" rx="1" stroke="#a9802f" stroke-width="1.1"/><ellipse cx="12" cy="12" rx="2.6" ry="1.9" stroke="#b4392c" stroke-width="1.4"/><path d="M11.1 11.6v.8M12.9 11.6v.8" stroke="#b4392c" stroke-width="1.3" stroke-linecap="round"/></svg>',
   };
@@ -435,6 +435,12 @@
         b.addEventListener('click', () => openShop());
         foot.insertBefore(b, foot.firstChild);
       }
+      // 主页「会员中心」入口（2026-12-13 用户）：只有会员看得到，跟在「商店」后面
+      if (foot && !/[?&]gzvc=0/.test(location.search)) {
+        let v = foot.querySelector('.gzsh-cvv');
+        if (!v) { v = document.createElement('button'); v.type = 'button'; v.className = 'gz-cover-link gzsh-cvv'; v.textContent = '会员中心'; v.addEventListener('click', () => openVc()); const sb = foot.querySelector('.gzsh-cv'); foot.insertBefore(v, sb ? sb.nextSibling : foot.firstChild); }
+        if (v.hidden !== !vipOn()) v.hidden = !vipOn();
+      }
       const top = document.querySelector('.gzmp:not(.gzsh-shop) .gzmp-top');   // 商店页自己也套「我的」外壳，那里不放「商店」键
       if (top && !top.querySelector('.gzsh-mpb')) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'gzmp-redeem gzsh-mpb'; b.innerHTML = BAG + '商店';
@@ -630,7 +636,7 @@
         tile(PERK_IC.ctr, '记牌器', GZVP ? '今天' : '免费还剩', ctrLeft + '<i> / ' + cap + ' 局</i>', Math.round(ctrLeft / cap * 100)) +
         tile(PERK_IC.x2, '加倍卡', '今天', x2Used ? '已用' : '1<i> 张可用</i>', x2Used ? 0 : 100) +
         tile(PERK_IC.mk, '补签', GZVP ? '' : '漏签的日子', '不限<i> 次</i>', 100) +
-        (GZVP ? tile(PERK_IC.lk, '商店', '', '9<i> 折</i>', 100) : '') + '</div></section>';
+        (GZVP ? tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', '9<i> 折</i>', 100) : '') + '</div></section>';
       const lk = (cat, pv, nm) => { const use = d.use[cat] === 'vip'; return '<button type="button" class="gzvc-lk" data-vl="' + cat + '">' + pv + '<b>' + nm + '</b><small' + (use ? ' class="is-use">使用中' : '>去换上') + '</small></button>'; };
       const looks = '<section class="gzvc-sec"><h3><span>会员专属外观</span></h3><div class="gzvc-looks">' +
         lk('back', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +
@@ -691,7 +697,7 @@
         if (t) { tab = t.dataset.tab; pick = null; paintShop(); return; }
         if (tl) { pick = tl.dataset.id; paintShop(); return; }
         if (!a) return;
-        if (a.dataset.act === 'close') { shop.classList.remove('is-on'); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
+        if (a.dataset.act === 'close') { shop.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
         if (a.dataset.act === 'use') { d.use[tab] = pick || d.use[tab]; pick = null; save(d); applyLooks(); paintShop(); return; }
         if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', c, () => { const b0 = bal(); d.own[tab].push(id); d.use[tab] = id; spend(c, '商店 · ' + it[1]); if (c < it[2]) note('dc', it[2] - c); pick = null; save(d); applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act')); }); return; }
         if (a.dataset.act === 'renew') { openRenew(); return; }

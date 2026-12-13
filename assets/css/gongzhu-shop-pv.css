@@ -345,7 +345,8 @@
 .gzvc-lk b { font-size: 13px; }
 .gzvc-lk small { font-size: 11px; color: rgba(230, 201, 131, 0.75); letter-spacing: 0.08em; }
 .gzvc-lk small.is-use { color: #f1dca0; font-weight: 700; }
-.gzvc-foot { position: sticky; bottom: 0; padding: 14px 0 calc(6px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(17, 14, 12, 0), #110e0c 40%); }
+/* 2026-12-13 用户：续费键不再贴底悬浮（会盖住内容、下面那条黑底难看），跟在页面最底下 */
+.gzvc-foot { padding: 26px 0 calc(22px + env(safe-area-inset-bottom, 0px)); }
 .gzvc-foot .gzsh-act { margin: 0; height: 52px; font-size: 17px; letter-spacing: 0.2em; }
 .gzvc-foot .gzsh-act:disabled { opacity: 0.45; box-shadow: none; }
 .gzvc .gzsh-paid { color: #f3b6a8; }
@@ -394,3 +395,4 @@
 .gzvc-rbar { height: 4px; margin: 14px 2px 0; border-radius: 2px; background: rgba(230, 201, 131, 0.15); overflow: hidden; }
 .gzvc-rbar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #c99a3a, #f1d38a); }
 .gzvc-rank .gzvc-sub { margin: 8px 0 0; text-align: center; }
+.gzsh-cvv[hidden] { display: none !important; }
