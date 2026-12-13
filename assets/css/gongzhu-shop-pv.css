@@ -33,7 +33,7 @@
 @keyframes gzsh-up { 0% { opacity: 0; transform: translate(-50%, -60%); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%); } }
 
 /* 结算页：「下一局用记牌器」开关 */
-.gzsh-pre { display: flex; justify-content: center; margin: 4px 0 12px; }
+.gzsh-pre { display: flex; justify-content: center; margin: 22px 0 18px; }
 .gzsh-pret { gap: 6px; }
 .gzsh-pic2 svg { width: 18px; height: 18px; display: block; }
 .gzsh-pret .gzsh-price { margin-left: 4px; }

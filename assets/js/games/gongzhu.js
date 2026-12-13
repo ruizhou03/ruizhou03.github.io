@@ -2386,7 +2386,8 @@
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     // 自己永远在最上面；其余三家按分从高到低（整盘结束按累计，平时按本局），同分按出牌顺序（下家 → 对家 → 上家）
     const key = (s) => (over ? match.totals[s] : last.scores[s]);
-    const order = [0].concat([1, 2, 3].sort((a, b) => key(b) - key(a) || a - b));
+    // ?gzrank=b（2026-12-12 用户）：自己不固定在最上面，四家一起按真实名次排；和别人同分时自己排前面（a − b 让 0 号座先）
+    const order = GZRANK ? [0, 1, 2, 3].sort((a, b) => key(b) - key(a) || a - b) : [0].concat([1, 2, 3].sort((a, b) => key(b) - key(a) || a - b));
     const mine = key(0);
     const meRow = (s) => s === 0 && !watching();   // 观战时 0 号座是被看的那家，不是「我」
     const rows = order.map((s) =>
@@ -5294,6 +5295,7 @@
   /* 商店 / 记牌器 / 加倍卡 / 会员 —— 预览（2026-12-12，?gzshop=b；不带参数根本不加载）。方案文档见项目记忆 gongzhu-shop。
    * 只在预览里：买东西不扣真松露（只记在本机预览账 gz.shop.pv），牌局结算不翻倍 */
   const GZSHOP = new URLSearchParams(location.search).get('gzshop') === 'b';
+  const GZRANK = new URLSearchParams(location.search).get('gzrank') === 'b';   // 每局结算页按真实名次排（见 showRound 的 order）
   function loadShopPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
     const css = document.createElement('link');
