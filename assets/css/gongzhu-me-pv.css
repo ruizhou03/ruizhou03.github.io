@@ -778,3 +778,4 @@
 .gzsh-vip.gzvbal-b :is(.gzme-chip, .gzmp-bal, .gzmp-mini, .gzsh-bal) b { color: #1d1b18;   /* 用户嫌描边晃眼：改淡、改细 */
   text-shadow: 0.6px 0 #ead7a6, -0.6px 0 #ead7a6, 0 0.6px #ead7a6, 0 -0.6px #ead7a6; }
 .gzsh-vip.gzvbal-b .gzmp-bal b { text-shadow: 0.9px 0 #ead7a6, -0.9px 0 #ead7a6, 0 0.9px #ead7a6, 0 -0.9px #ead7a6, 0.6px 0.6px #ead7a6, -0.6px 0.6px #ead7a6, 0.6px -0.6px #ead7a6, -0.6px -0.6px #ead7a6; }
+.gzmp-hst.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 2px; }

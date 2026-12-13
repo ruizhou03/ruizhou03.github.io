@@ -567,6 +567,8 @@
       const ringSvg = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="#ebe5d8" stroke-width="10"/>' +
         (f > 0 ? '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="#b4392c" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (f * L).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 50 50)"/>' : '') + '</svg>';
       const col = (v, k) => '<span><b>' + v + '</b><small>' + k + '</small></span>';
+      // 2026-12-13 用户：平均名次 / 当猪还算不出来（没打完过一盘、没有逐局明细）就不摆灰环和横杠，只写几盘几局；四个都有意义才一起出
+      if (!sm || sm.avgRank == null || pr == null) return '<div class="gzmp-hst is-two">' + col(sm ? sm.games : 0, '盘') + col(sm ? sm.rounds : 0, '局') + '</div>';
       return '<div class="gzmp-hst">' + col(sm ? sm.games : 0, '盘') + col(sm ? sm.rounds : 0, '局') + col(fix1(sm ? sm.avgRank : null), '平均名次') +
         '<div class="pr" aria-label="当猪 ' + (pr == null ? '—' : Math.round(f * 100) + '%') + '"><span class="rg">' + ringSvg + '<i' + (pr == null ? ' class="off"' : '') + '>' + pig + '</i></span><b' + (pr == null ? ' class="off"' : '') + '>' + (pr == null ? '—' : Math.round(f * 100) + '<small>%</small>') + '</b></div></div>';
     }
