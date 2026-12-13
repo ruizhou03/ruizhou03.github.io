@@ -738,3 +738,8 @@
 /* ?gzhl=a|b（2026-12-12 预览）：每局结算页我那行的底色。a 加分浅绿、扣分红、0 分中性；b 一律淡金（不带输赢的意思） */
 .gzhl-a .gzb-row.is-me.me-up { background: rgba(61, 125, 79, 0.08); box-shadow: inset 0 0 0 1px rgba(61, 125, 79, 0.24); }
 .gzhl-a .gzb-row.is-me:not(.me-up):not(.me-dn), .gzhl-b .gzb-row.is-me { background: rgba(201, 169, 110, 0.13); box-shadow: inset 0 0 0 1px rgba(201, 169, 110, 0.5); }
+/* 档案页里改名字和头像：弹窗叠在档案页（z 80）上面，不再藏档案页露出主页封面（2026-12-13 用户） */
+.gz-app.gzmp-over { z-index: 90; background: transparent; }
+.gz-app.gzmp-over > :not(.gz-dialog-mask) { visibility: hidden; }
+/* 上滑冒出余额小胶囊时，「商店」「兑换」收成只剩图标的圆钮，给中间的胶囊让位（2026-12-13 用户：胶囊压住商店键） */
+.gzmp.is-b.is-scr .gzmp-top .gzmp-redeem { font-size: 0; gap: 0; width: 36px; padding: 0; justify-content: center; }

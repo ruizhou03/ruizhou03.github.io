@@ -111,8 +111,16 @@
     const L = snap.last;
     if (L && L.captured && L.roundNo != null) {
       const k = String(L.roundNo);
-      if (!live.r[k]) live.r[k] = Object.assign(roundOf(L), { fr: snap.mode === 'net' && snap.friends > 0 && !snap.auto ? 1 : 0 });
+      const fresh = !live.r[k];
+      if (fresh) live.r[k] = Object.assign(roundOf(L), { fr: snap.mode === 'net' && snap.friends > 0 && !snap.auto ? 1 : 0 });
       if (snap.auto) { live.r[k].au = 1; live.r[k].fr = 0; }
+      // 每日任务用的逐局流水（2026-12-13 用户：联机里吃猪 / 羊 / 全红也要算进任务）：以前任务只看打完的盘，
+      // 联机那盘没打完就散了（有人走了、房间解散）这些局就永远不算。这里每打完一局就记一笔，留 48 小时
+      if (fresh) {
+        const x = live.r[k];
+        store.rx = (store.rx || []).filter((y) => now - y.t < 48 * 3600e3);
+        store.rx.push({ t: now, m: slot === 'net' ? 'n' : 's', pig: x.pig, sh: x.sh, dbl: x.dbl, ah: x.ah, gs: x.gs, fr: x.fr });
+      }
     }
     if (snap.over) finish(store, slot, snap, now);
     return store;
@@ -210,6 +218,7 @@
       counts: { ah: a.ah, gs: a.gs, eatPig: a.eatPig, sheep: a.sheep, dbl: a.dbl, auto: a.auto, seen: a.seen, clean: a.clean | 0 },
       badges: BADGES.map((b) => ({ id: b.id, name: b.name, how: b.how, got: a.badges[b.id] || 0 })),
       live: !!(store.live.solo || store.live.net),
+      rx: (store.rx || []).slice(),   // 近 48 小时每一局（每日任务用，不管那盘打没打完）
       liveR: [store.live.solo, store.live.net].filter(Boolean).map((l) => ({ t: l.at || l.t0, n: liveRounds(l), fr: Object.values(l.r).filter((r) => r.fr).length })),   // 还没打完的盘里已经打完几局（每日任务数局用）
     };
   }

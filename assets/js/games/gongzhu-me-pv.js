@@ -561,12 +561,15 @@
     function taskState(sm) {
       const t = today(), g = sm ? (sm.recent60 || sm.recent).filter((x) => dayOf(x.t) === t) : [];
       const won = g.some((x) => !x.stop && x.rank === 1);
-      const has = (f) => [g.some(f) ? 1 : 0, 1];
-      const rounds = g.reduce((a, x) => a + (x.seen | 0), 0) + (sm && sm.liveR ? sm.liveR.filter((l) => dayOf(l.t) === t).reduce((a, l) => a + l.n, 0) : 0);
+      // 逐局流水 rx（2026-12-13 起记）：联机 / 单机没打完、中途散了的盘里打完的局也算（以前只看打完的盘，联机吃猪常常不算）
+      const rx = sm && sm.rx ? sm.rx.filter((x) => dayOf(x.t) === t) : [];
+      const has = (f, k) => [g.some(f) || rx.some((x) => x[k] > 0) ? 1 : 0, 1];
+      // 局数：老算法（打完的盘 + 没打完的盘）和流水取大的——上线当天流水没记全，取大的不会少算也不会重算
+      const rounds = Math.max(rx.length, g.reduce((a, x) => a + (x.seen | 0), 0) + (sm && sm.liveR ? sm.liveR.filter((l) => dayOf(l.t) === t).reduce((a, l) => a + l.n, 0) : 0));
       return {
         firstwin: [won ? 1 : 0, 1], play1: [Math.min(1, g.length), 1], play3: [Math.min(3, g.length), 3],
-        sheep: has((x) => x.sheep > 0), r10: [Math.min(10, rounds), 10], r1: [Math.min(1, rounds), 1], r3: [Math.min(3, rounds), 3], net1: [(g.some((x) => x.fr > 0) || (sm && sm.liveR && sm.liveR.some((l) => l.fr > 0 && dayOf(l.t) === t))) ? 1 : 0, 1],   // 和至少一位真人打满一局（我自己没托管）就算，不用整盘打完
-        pig: has((x) => x.eatPig > 0), dbl: has((x) => x.dbl > 0), ah: has((x) => x.ah > 0), gs: has((x) => x.gs > 0),
+        sheep: has((x) => x.sheep > 0, 'sh'), r10: [Math.min(10, rounds), 10], r1: [Math.min(1, rounds), 1], r3: [Math.min(3, rounds), 3], net1: [(g.some((x) => x.fr > 0) || rx.some((x) => x.fr > 0) || (sm && sm.liveR && sm.liveR.some((l) => l.fr > 0 && dayOf(l.t) === t))) ? 1 : 0, 1],   // 和至少一位真人打满一局（我自己没托管）就算，不用整盘打完
+        pig: has((x) => x.eatPig > 0, 'pig'), dbl: has((x) => x.dbl > 0, 'dbl'), ah: has((x) => x.ah > 0, 'ah'), gs: has((x) => x.gs > 0, 'gs'),
       };
     }
     // 今天要显示的任务：原来三条 +（?gztask=b）新加的三条
@@ -883,7 +886,7 @@
     function onClick(e) {
       const t = e.target;
       if (t.closest('[data-close]')) { close(); return; }
-      if (t.closest('[data-edit]')) { panel.classList.add('is-under'); A.editProfile(); watchEdit(); return; }
+      if (t.closest('[data-edit]')) { A.editProfile(); watchEdit(); return; }
       if (ME_B) {
         const sr = t.closest('[data-ser]');
         if (sr) { medalCard(sr.dataset.ser); return; }
@@ -915,7 +918,11 @@
     function watchEdit() {
       const mask = document.getElementById('gzDialogMask');
       if (!mask) return;
-      const mo = new MutationObserver(() => { if (mask.hidden) { mo.disconnect(); if (panel) panel.classList.remove('is-under'); } });
+      // 2026-12-13 用户：改名字和头像的弹窗就叠在档案页上面（以前先把档案页藏起来，底下露出主页封面，很怪）。
+      // 弹窗在牌桌外壳 .gz-app 里（fixed，自成一层、压在档案页 z 80 下面）：改名时把外壳临时抬到档案页之上、外壳里除弹窗外都藏起来
+      const app = mask.parentElement;
+      app.classList.add('gzmp-over');
+      const mo = new MutationObserver(() => { if (mask.hidden) { mo.disconnect(); app.classList.remove('gzmp-over'); } });
       mo.observe(mask, { attributes: true, attributeFilter: ['hidden'] });
     }
     /* 兑换码（2026-12-10 用户：给朋友圈发 3 个码，每个 +10,000 松露）。

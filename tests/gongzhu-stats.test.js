@@ -183,3 +183,17 @@ test('积分场（规则终点 none、按局数自己结束）算打完的一盘
   assert.equal(n.games[1].pig, true);
   assert.equal(S.normalize(n).games[0].stop, true);   // 补过一次就不再补
 });
+
+test('逐局流水 rx：联机没打完、中途换了一盘，吃过的猪羊也留着（每日任务用），48 小时后清掉', () => {
+  const s = S.empty(), T = 1e12;
+  S.note(s, snap('n:A:1', 1, { mode: 'net', mine: [R.PIG], friends: 1, tiers: null }), T);
+  S.note(s, snap('n:A:1', 1, { mode: 'net', mine: [R.PIG], friends: 1, tiers: null }), T + 1);   // 快照重放不重记
+  S.note(s, snap('n:B:1', 1, { mode: 'net', mine: [R.SHEEP], tiers: null }), T + 2);   // 换房：A 那盘被丢弃
+  assert.equal(s.games.length, 0);
+  let sm = S.summarize(s);
+  assert.equal(sm.rx.length, 2);
+  assert.deepEqual([sm.rx[0].m, sm.rx[0].pig, sm.rx[0].fr, sm.rx[1].sh, sm.rx[1].fr], ['n', 1, 1, 1, 0]);
+  S.note(s, snap('s:9', 1), T + 49 * 3600e3);
+  sm = S.summarize(s);
+  assert.equal(sm.rx.length, 1);
+});
