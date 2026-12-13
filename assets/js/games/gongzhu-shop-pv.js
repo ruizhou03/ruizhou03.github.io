@@ -84,10 +84,10 @@
     const GZVP = !/[?&]gzvp=0/.test(location.search), VP_OFF = 0.9;   // 2026-12-13 用户说上线：默认开，?gzvp=0 回旧
     const disc = () => GZVP && vipOn();
     /* ?gzvt=b 会员资历（2026-12-13 用户同意的折中）：只看累计当会员的天数（开通、续费都算，断了不清零、只是暂停累计），
-     * 0–89 天金卡、90–179 天铂金卡、180 天起黑金卡。只变外观（卡面、名字后的签、头像金边），外加记牌器每天免费 10 → 12 → 15 局；签到 / 任务倍数不随档变。
+     * 0–89 天金卡、90–179 天铂金卡、180 天起黑金卡。只变外观（卡面、名字后的签、头像金边），外加记牌器每天免费 3 → 5 → 8 局；签到 / 任务倍数不随档变。
      * 累计：d.vacc（毫秒）+ d.vlast（上次结算到哪），vtick() 把 [vlast, 现在] 与会员期重叠的部分加进去；改 d.vip 之前一定先 vtick() */
     const GZVT = /[?&]gzvt=b/.test(location.search);
-    const VT = [[0, '金卡'], [90, '铂金卡'], [180, '黑金卡']], VT_CTR = [10, 12, 15];
+    const VT = [[0, '金卡'], [90, '铂金卡'], [180, '黑金卡']], VT_CTR = [3, 5, 8];   // 2026-12-13 用户：10 局太多，金卡 3、铂金 5、黑金 8
     function vtick() {
       const now = Date.now();
       if (d.vlast == null) { d.vlast = d.vsince || now; d.vacc = 0; }
@@ -554,6 +554,22 @@
      * 三档价签横排：1 个月 28,888 / 2 个月每月 26,666 / 3 个月每月 19,999（单次最多 3 个月），每档写总价、标「省多少」（比开通价 30,000 / 月）；
      * 买不起的那档整张灰、点不动（同商店规则）；默认选买得起的最多那档。底下金色主键「续费 · 总价」，左边「再想想」 */
     const RENEW = [[1, 28888], [2, 24999], [3, 19999]];   // 2026-12-13 用户定价
+    // 资历三档的小卡（真卡缩小版：卡面底色、内框、猪鼻徽记、金芯片、两道字线）
+    const miniCard = (i) => '<span class="gzvt-mini is-t' + i + '" aria-hidden="true"><i class="em">' + SNOUT_EM + '</i><i class="chip"></i><i class="ln"></i><i class="ln2"></i></span>';
+    // 「各卡待遇」底部弹窗：三列对照，不一样的那行标金
+    function openTiers(host) {
+      const m = document.createElement('div'); m.className = 'gzsh-rn';
+      const rows = [['签到', ['×1.5', '×1.5', '×1.5']], ['每日任务', ['×1.2', '×1.2', '×1.2']], ['记牌器', VT_CTR.map((n) => '每天 ' + n + ' 局')], ['加倍卡', ['每天 1 张', '每天 1 张', '每天 1 张']],
+        ['补签', ['不限次', '不限次', '不限次']], ['商店', ['9 折', '9 折', '9 折']], ['名字签', ['会员', '铂金会员', '黑金会员']], ['卡面', ['墨金', '铂金', '黑金']]];
+      const tr = vtier();
+      m.innerHTML = '<div class="gzsh-rnb gzvt-sheet" role="dialog" aria-label="各卡待遇"><h3>各卡待遇</h3><div class="gzvt-tbl">' +
+        '<span></span>' + VT.map(([dd, nm], i) => '<span class="gzvt-th' + (i === tr ? ' is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></span>').join('') +
+        rows.map(([k, v]) => { const diff = v[0] !== v[1]; return '<span class="gzvt-k">' + k + '</span>' + v.map((x, i) => '<span class="gzvt-v' + (diff ? ' is-diff' : '') + (i === tr ? ' is-cur' : '') + '">' + x + '</span>').join(''); }).join('') +
+        '</div><p class="gzvt-note">按累计当会员的天数升档，续费接着算；会员断了不清零</p><div class="gzsh-rn-k"><button type="button" data-k="no" class="is-p">知道了</button></div></div>';
+      host.appendChild(m);
+      requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
+      m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-k]')) { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); } });
+    }
     function openRenew(host, done) {
       host = host || shop;
       const m = document.createElement('div'); m.className = 'gzsh-rn';
@@ -614,7 +630,7 @@
       const ctrUsed = d.vipCtr && d.vipCtr.d === t ? d.vipCtr.n : 0, x2Used = d.vipX2 === t, cap = ctrCap(), ctrLeft = Math.max(0, cap - ctrUsed);
       const vd = vdays(), tr = vtier();
       const card = '<div class="gzvc-card' + (on ? '' : ' is-off') + (tr ? ' is-t' + tr : '') + '">' + PIPS +
-        '<div class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪会员</b><small>' + (on ? (GZVT ? VT[tr][1] + ' · 第 ' + vd + ' 天' : '第 ' + day + ' 天') : '已过期') + '</small></div>' +
+        '<div class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪会员</b><small>' + (on ? (GZVT ? VT[tr][1] : '第 ' + day + ' 天') : '已过期') + '</small></div>' +
         '<div class="gzvc-holder"><small>持卡人</small><b>' + myName() + '</b></div>' +
         '<div class="gzvc-cf"><span><small>有效期至</small><b>' + (d.vip ? ymd(d.vip) : '—') + '</b></span>' + (on ? '<span class="gzvc-left">还剩 <b>' + left + '</b> 天</span>' : '') + '</div></div>';
       // 2026-12-13 用户：这个月没从哪一项省到钱，那一行就不出现（不写「+0」）
@@ -646,8 +662,8 @@
       // 会员资历：三档一条线，现在在哪、再多少天升下一档
       const nx = VT[tr + 1], pct = nx ? Math.min(100, Math.round((vd - VT[tr][0]) / (nx[0] - VT[tr][0]) * 100)) : 100;
       const rank = !GZVT ? '' : '<section class="gzvc-sec gzvc-rank"><h3><span>会员资历</span><small>累计 ' + vd + ' 天</small></h3><ol class="gzvc-steps">' +
-        VT.map(([dd, nm], i) => '<li class="is-t' + i + (i < tr ? ' is-past' : i === tr ? ' is-cur' : '') + '"><i></i><b>' + nm + '</b><small>' + (dd ? dd + ' 天' : '开通') + '</small><em>记牌器 ' + VT_CTR[i] + ' 局</em></li>').join('') + '</ol>' +
-        '<div class="gzvc-rbar"><i style="width:' + pct + '%"></i></div><p class="gzvc-sub">' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] + (on ? '' : '（续上会员接着累计）') : '已是最高一档') + '</p></section>';
+        VT.map(([dd, nm], i) => '<li class="' + (i < tr ? 'is-past' : i === tr ? 'is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></li>').join('') + '</ol>' +
+        '<div class="gzvc-rbar"><i style="width:' + pct + '%"></i></div><p class="gzvc-sub">' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] + (on ? '' : '（续上会员接着累计）') : '已是最高一档') + '</p><button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></section>';
       return card + rank + (on ? save + today : '') + looks + foot;
     }
     function paintVc(just) {
@@ -674,6 +690,7 @@
         }
         if (!a) return;
         if (a.dataset.vc === 'close') { vc.classList.remove('is-on'); const v = vc; setTimeout(() => { v.remove(); if (vc === v) vc = null; }, 320); return; }
+        if (a.dataset.vc === 'tiers') { openTiers(vc); return; }
         if (a.dataset.vc === 'renew') { openRenew(vc, (b0) => { vc.__fly = 1; paintVc(true); payFx(b0, vc.querySelector('.gzvc-card'), vc); }); return; }
         if (a.dataset.vc === 'open') {
           if (bal() < 30000) return;
