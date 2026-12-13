@@ -27,7 +27,7 @@
 .gzsh-cards { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .gzsh-row { display: flex; height: 81px; }
 .gzsh-row .gz-card { width: 56px; height: 81px; --q: 56px; }
-.gzsh-row .gz-card + .gz-card { margin-left: -32px; }
+.gzsh-row .gz-card + .gz-card { margin-left: -34px; }
 .gzsh-empty { display: grid; place-items: center; width: 56px; height: 81px; border-radius: 5px; border: 2px dashed rgba(29, 27, 24, 0.2); box-sizing: border-box; font-style: normal; font-size: 30px; color: rgba(29, 27, 24, 0.25); }
 .gzsh-cost { position: fixed; z-index: 210; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 3px; pointer-events: none; animation: gzsh-up 1.2s ease-out forwards; }
 .gzsh-cost svg { width: 16px; height: 16px; }
@@ -143,3 +143,11 @@
 .gzsh-cfk button { flex: 1; height: 42px; border-radius: 21px; border: 1.5px solid #1d1b18; background: #fffdf8; font: inherit; font-size: 15px; font-weight: 700; color: #1d1b18; cursor: pointer; }
 .gzsh-cfk button.is-p { background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; }
 .gzsh-add svg { margin: 0 3px 0 4px; }
+
+/* 第十版：记牌器开着时，桌心四张出的牌缩到 85%、挪到右边摆紧凑菱形（左边让给气泡）；--gzsh-cx / --tu / --th 由 JS 量好写在 #gzCenter 上 */
+.gzsh-roomy .gz-slot-0, .gzsh-roomy .gz-slot-2 { left: var(--gzsh-cx); }
+.gzsh-roomy .gz-slot-3 { left: calc(var(--gzsh-cx) - var(--tu) * 1.5 - 8px); margin-left: 0; }
+.gzsh-roomy .gz-slot-1 { right: calc(100% - var(--gzsh-cx) - var(--tu) * 1.5 - 8px); }
+.gzsh-roomy .gz-lead { left: var(--gzsh-cx); }
+.gzsh-slide .gz-slot { transition: left .32s ease, right .32s ease, top .32s ease, bottom .32s ease, width .32s ease, height .32s ease, margin .32s ease, opacity .2s ease; }
+.gzsh-slide .gz-lead { transition: left .32s ease, opacity .3s ease, transform .45s cubic-bezier(.2, .8, .3, 1.15); }

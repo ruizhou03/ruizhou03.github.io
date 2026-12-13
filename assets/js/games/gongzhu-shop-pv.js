@@ -150,14 +150,14 @@
       const center = document.getElementById('gzCenter');
       const playing = center && m && m.round && !m.tutorial && !m.demo && !m.online && m.round.trickNo < 13;
       if (playing && d.pre && d.pre === roundKey(m) && !ctrOn(m)) { d.pre = ''; charge(m); }
-      if (!playing || !ctrOn(m)) { if (box) { box.remove(); box = null; } lastSig = ''; return; }
+      if (!playing || !ctrOn(m)) { if (box) { box.remove(); box = null; roomyTable(); } lastSig = ''; return; }
       const sig = [m.round.played.join(''), m.round.hands[0].length, innerWidth, innerHeight].join('|');
       if (box && box.isConnected && sig === lastSig) return;
       lastSig = sig;
       if (!box || !box.isConnected) {
         box = document.createElement('div'); box.className = 'gzsh-ctr'; box.setAttribute('aria-label', '记牌器'); rootEl().appendChild(box);
         box.innerHTML = '<div class="gzsh-pan"></div><button type="button" class="gzsh-btn" aria-label="记牌器">' + CTR_IC + '</button>';
-        box.addEventListener('click', (e) => { e.stopPropagation(); d.ctrOpen = !box.classList.contains('is-open'); save(d); box.classList.toggle('is-open', d.ctrOpen); tail(); });
+        box.addEventListener('click', (e) => { e.stopPropagation(); d.ctrOpen = !box.classList.contains('is-open'); save(d); box.classList.toggle('is-open', d.ctrOpen); roomyTable(); tail(); });
       }
       /* 第七版（2026-12-13 用户）：只留一个「正」字圆钮，点开 = 对话气泡（照菜单 / 说一句那种墨边气泡，尾巴尖指着「正」），再点收起；开着就一直开着（跨墩、跨局），点过记住。
        * 第九版（同日，用户问气泡会不会越缩越小）：气泡大小整盘固定——按「一排 13 张」的宽、四排的高定下 zoom 和宽度，牌少了只是里面空出来，框不缩，尾巴永远对着「正」。
@@ -178,25 +178,52 @@
             if (!row.querySelector('.gz-card')) { const i = document.createElement('i'); i.className = 'gzsh-empty'; i.textContent = SUIT[Math.floor(c / 13)]; row.appendChild(i); i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); }
           };
           if (!el.animate || !box.classList.contains('is-open')) return gone();
-          el.animate([{ opacity: 1, transform: 'none', marginRight: '0px' }, { opacity: 0, transform: 'translateY(-34px) scale(0.92)', marginRight: '-24px' }],
+          el.animate([{ opacity: 1, transform: 'none', marginRight: '0px' }, { opacity: 0, transform: 'translateY(-34px) scale(0.92)', marginRight: '-22px' }],
             { duration: 340, easing: 'cubic-bezier(.4, 0, .7, .4)', fill: 'forwards' }).onfinish = gone;
         });
       }
       place();
       tail();
     }
-    // 气泡定大小：整盘不变（一排最多 13 张：56 + 12×24 宽；四排：4×81 + 3×10 高）
+    /* 第十版（2026-12-13 用户：打开时最好什么牌都不挡）：开着记牌器时，桌心那四张出的牌整体缩到 85%、挪到桌心右边那块摆成紧凑的菱形，
+     * 左边空出来整条给记牌器气泡（从「正」往上开）。收起时出牌位滑回原位。只有右边连紧凑菱形都摆不下时，才退回「浮在桌面上」的老办法。
+     * 气泡大小整盘固定：一排 13 张的宽（56 + 12×22）、四排的高（4×81 + 3×10）。 */
+    const NW = 56 + 12 * 22, NH = 4 * 81 + 3 * 10, GAP = 8, K = 0.85;
+    let baseTu = 0, baseTh = 0;
     function layout(center) {
-      const cards = box.querySelector('.gzsh-cards'), pan = box.querySelector('.gzsh-pan'), rm = room();
-      const NW = 56 + 12 * 24, NH = 4 * 81 + 3 * 10;
-      let z = Math.min(0.5, (rm.w - 28) / NW, (rm.h - 30) / NH);
-      const fits = z >= 0.34;
-      if (!fits) { const c = center.getBoundingClientRect(); z = Math.min(0.5, (c.width - 44) / NW, (c.height - 90) / NH); }
+      const cards = box.querySelector('.gzsh-cards');
+      center.classList.remove('gzsh-roomy'); center.style.removeProperty('--tu'); center.style.removeProperty('--th');   // 量原尺寸
+      const s0 = document.querySelector('.gz-slot-0');
+      baseTu = s0.offsetWidth; baseTh = s0.offsetHeight;
+      const c = center.getBoundingClientRect(), bt = box.getBoundingClientRect().top;
+      const tu = baseTu * K, W = c.width;
+      const availH = bt - 15 - c.top - 8 - 26.4;
+      // 横向：气泡（左边距 6）+ 6 空 + 紧凑菱形（3 张 + 2 道缝）+ 右边 6
+      let z = Math.min(0.5, (W - 6 - 6 - (3 * tu + 2 * GAP) - 6 - 26.4) / NW, availH / NH);
+      const roomy = z >= 0.36;
+      if (!roomy) z = Math.min(0.5, (W - 44) / NW, (c.height - 90) / NH);
       cards.style.zoom = z.toFixed(3);
-      box.__w = Math.ceil(NW * z + 22 + 4.4);
+      box.__w = Math.ceil(NW * z + 26.4);
+      box.__roomy = roomy;
+      box.__cx = Math.round((6 + box.__w + 6 + W) / 2);
       sizePan();
-      box.classList.toggle('is-over', !fits);
-      box.classList.toggle('is-open', d.ctrOpen == null ? fits : !!d.ctrOpen);
+      box.classList.toggle('is-over', !roomy);
+      box.classList.toggle('is-open', d.ctrOpen == null ? true : !!d.ctrOpen);
+      roomyTable();
+    }
+    function roomyTable() {
+      const center = document.getElementById('gzCenter');
+      if (!center) return;
+      const on = !!(box && box.isConnected && box.__roomy && box.classList.contains('is-open'));
+      if (on) {
+        center.style.setProperty('--gzsh-cx', box.__cx + 'px');
+        center.style.setProperty('--tu', (baseTu * K).toFixed(1) + 'px'); center.style.setProperty('--th', (baseTh * K).toFixed(1) + 'px');
+      }
+      if (center.classList.contains('gzsh-roomy') !== on) {
+        center.classList.add('gzsh-slide'); clearTimeout(center.__gzshT); center.__gzshT = setTimeout(() => center.classList.remove('gzsh-slide'), 400);
+        center.classList.toggle('gzsh-roomy', on);
+      }
+      if (!on) { center.style.removeProperty('--gzsh-cx'); center.style.removeProperty('--tu'); center.style.removeProperty('--th'); }
     }
     function sizePan() {   // 宽 = 一排 13 张的宽；「正」比这还靠右时再放宽，让尾巴落在框里
       const pan = box && box.querySelector('.gzsh-pan'), btn = box && box.querySelector('.gzsh-btn');
