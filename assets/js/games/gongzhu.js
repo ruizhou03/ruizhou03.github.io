@@ -3511,6 +3511,8 @@
     ['doublerAlone', '单吃变压器', [[0, '不加分'], [50, '+50']]],
     ['expose', '明牌', [[true, '可以明牌'], [false, '不明牌']]],
     ['end', '一盘结束', [['lose1000', '有人到 −1000'], ['pm1000', '有人到 ±1000'], ['rounds10', '打满 10 局'], ['none', '不设终点']]],
+    // 2026-12-13 用户：联机记牌器是房间规则（不花猪币、全桌一样）；只在大厅改，改了大家重新准备 = 全桌同意；单机仍是道具
+    ['counter', '记牌器', [[false, '不用记牌器'], [true, '用记牌器']]],
   ];
 
   function restartMatch() {
@@ -6305,6 +6307,7 @@
     end: '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
     rules: '<rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)"/><rect x="10" y="5.5" width="9" height="13" rx="1.6"/><path d="M14.5 10.2c.9-1.2 2.6-.4 2 .9l-2 2.2-2-2.2c-.6-1.3 1.1-2.1 2-.9Z" fill="currentColor" stroke="none"/>',
     pen: '<path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/>',
+    counter: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.6 7.2h6.8M12 7.2v9.6M12 11.6h3M9.2 11v5.8M8 16.8h8"/>',
   };
   const END_SHORT = { lose1000: '−1000', pm1000: '±1000', rounds10: '10 局', none: '不设' };
   /* ?gzhome=b「准备」（2026-12-07 用户，照百变小咪）：人人一颗「准备」（房主也是），准备了头像右上角一枚朱红小勾；
@@ -6340,11 +6343,11 @@
   function lobbyChips(box, st, host) {
     const cfg = st.config, r = R.normalizeRules(cfg.rules), d0 = R.normalizeRules({});
     const ts = cfg.turnSec | 0;
-    const nVar = RULE_UI.filter(([k]) => k !== 'end' && r[k] !== d0[k]).length;
+    const nVar = RULE_UI.filter(([k]) => k !== 'end' && k !== 'counter' && r[k] !== d0[k]).length;
     const ic = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg>';
     const chip = (k, v) => '<span class="gzl-chip">' + ic(k) + '<b>' + v + '</b></span>';
     // 2026-12-07 用户：第三张「标准 / 变体」看不懂、玩法变体也拿掉了——只留限时、终点
-    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
+    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + chip('counter', r.counter ? '记牌器' : '无记牌器') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
       (host ? '<i class="gzl-pen">' + ic('pen') + '</i>' : '');
     let el = box.querySelector('.gzl-rules');
     if (!el) {
@@ -6609,7 +6612,7 @@
    * 其他人 / 开局后 = 只读清单。kind：view 自己点开 · join 刚进房间 · changed 房主改了规则（改过的几行标出来）。
    * 不搞全体同意：不同意就在这一页「退出房间」。 */
   // ?gzhome=b（2026-12-07 用户：玩法变体拿掉）：房间规则只剩限时和终点，其余按标准
-  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI);
+  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end' || k === 'counter') : RULE_UI);
   const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : cfg.rules[k]);
   const cfgText = (cfg, k, opts) => { const o = opts.find(([v]) => v === cfgVal(cfg, k)); return o ? o[1] : String(cfgVal(cfg, k)); };
   const cfgKey = (cfg) => JSON.stringify(ROOM_RULE_ROWS.map(([k]) => cfgVal(cfg, k)));

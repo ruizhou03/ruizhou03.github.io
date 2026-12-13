@@ -54,9 +54,10 @@
     expose: [true, false],
     doublerAlone: [0, 50],
     end: ['lose1000', 'pm1000', 'rounds10', 'none'],
+    counter: [false, true],   // 2026-12-13 联机房间规则：记牌器（全桌共享、不花猪币；只在大厅改，改了大家要重新准备）
   });
   const DEFAULT_RULES = Object.freeze({
-    spadeTwoFirst: true, leader: 'spade2', hearts: 'face', allHeartsPig: 'slam', expose: true, doublerAlone: 0, end: 'lose1000',
+    spadeTwoFirst: true, leader: 'spade2', hearts: 'face', allHeartsPig: 'slam', expose: true, doublerAlone: 0, end: 'lose1000', counter: false,
   });
   /* 缺省 / 不认识的值都回落到默认值；老代码不传 rules 时行为与 2026-11-01 定稿一致（不亮牌另行由 exposed 为空保证） */
   function normalizeRules(x) {

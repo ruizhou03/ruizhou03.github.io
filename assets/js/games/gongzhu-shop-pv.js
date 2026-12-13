@@ -5,7 +5,8 @@
  *   加倍卡：这一盘最后输赢 ×2（输了也 ×2，入场费不翻），开局单里开，普通每 3 局 200、高手每 3 局 300；入门场不卖。牌桌上我名字旁一枚 ×2 小印。
  *   商店：主页「新手教程 / 设置」旁加「商店」，「我的」右上「兑换」左边加「商店」。上面会员（3 万 / 30 天），下面外观（牌背 / 桌布 / 头像框），点一款上面小牌桌当场换上看。
  * 2026-12-13 用户说上线：gongzhu.js 默认加载（?gzshop=0 关）。一律扣真猪币（gongzhu-me-pv.js pay），存档换成 gz.shop.v1（预览时 gz.shop.pv 里的假账作废）；
- * 加倍卡 = gongzhu.js 里 match.x2：每局分 + 名次奖 ×2。只管单机，联机不出现。
+ * 加倍卡 = gongzhu.js 里 match.x2：每局分 + 名次奖 ×2。只管单机。
+ * 联机（2026-12-13 用户）：记牌器是房间规则 rules.counter（大厅里房主开 / 关、大家重新准备），开了全桌都有同一个「正」字气泡，不花猪币；加倍卡、道具卡联机不出现。
  */
 (function (root) {
   'use strict';
@@ -104,7 +105,7 @@
      * 每局发完牌扣一次；猪币不够时道具小卡整张灰掉，不让开，所以局中永远不会出现补钱。局中不显示余额（结算页已有）。
      * 样子：桌心左下角（四张出的牌摆成菱形，角上永远空），四排小牌面——每排一门花色里别人手里还剩的牌（出过的、我手里的都不画），
      * 和吃牌区同一种小牌；猪 / 羊 / 变压器本来就有自己的画，一眼认得。放不下按「我出的牌左边 / 左家出的牌下面」现量缩小。 */
-    const roundKey = (m) => (m && m.roundNo ? (m.seed || 0) + ':' + m.roundNo : '');   // 结算时 match.round 已清空，只看第几局
+    const roundKey = (m) => (m && m.roundNo ? (m.online ? 'n' + (m.matchNo || 0) : m.seed || 0) + ':' + m.roundNo : '');   // 结算时 match.round 已清空，只看第几局
     function ctrOn(m) { return !!(m && d.ctr && d.ctr.k === roundKey(m)); }
     function ctrFree() { if (!vipOn()) return false; const t = new Date().toDateString(); return !d.vipCtr || d.vipCtr.d !== t || d.vipCtr.n < 10; }
     const ctrPriceT = (tier) => (ctrFree() ? 0 : tier === 'hard' ? 300 : 100);
@@ -152,9 +153,11 @@
     }
     function paint(m) {
       const center = document.getElementById('gzCenter');
-      const playing = center && m && m.round && !m.tutorial && !m.demo && !m.online && m.round.trickNo < 13;
-      if (playing && d.pre && d.pre === roundKey(m) && !ctrOn(m)) { d.pre = ''; charge(m); }
-      if (!playing || !ctrOn(m)) { if (box) { box.remove(); box = null; roomyTable(); } lastSig = ''; return; }
+      const playing = center && m && m.round && !m.tutorial && !m.demo && m.round.trickNo < 13;
+      // 联机：记牌器是房间规则（rules.counter），不花猪币、全桌都有；单机才是道具
+      const roomCtr = !!(playing && m.online && m.rules && m.rules.counter);
+      if (playing && !m.online && d.pre && d.pre === roundKey(m) && !ctrOn(m)) { d.pre = ''; charge(m); }
+      if (!playing || !(roomCtr || (!m.online && ctrOn(m)))) { if (box) { box.remove(); box = null; roomyTable(); } lastSig = ''; return; }
       const sig = [m.round.played.join(''), m.round.hands[0].length, innerWidth, innerHeight].join('|');
       if (box && box.isConnected && sig === lastSig) return;
       lastSig = sig;
@@ -397,7 +400,9 @@
       const own = d.own[cat].includes(id) || (id === 'vip' && vipOn()), use = d.use[cat] === id, sel = (pick || d.use[tab]) === id;
       const pv = cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id) + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
       const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-tag">已拥有</span>' : p < 0 ? '<span class="gzsh-tag is-vip">' + CROWN + '会员</span>' : priceHtml(p);
-      return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + '" data-id="' + id + '">' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
+      // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）
+      const poor = !own && p >= 0 && p > bal();
+      return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
     }
     function actHtml() {
       const id = pick || d.use[tab], it = CAT[tab].find((x) => x[0] === id);
