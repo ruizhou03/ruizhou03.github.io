@@ -26,7 +26,8 @@
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
    * 限时 10 秒 / 20 秒 / 不限时；「开始」下写「门票」；牌桌左上放小号「拱猪」字标 */
   // ?gzvbal=a|b（2026-12-13 预览）：会员的猪币余额 a 金色数字 / b 黑字加金描边（主页左上胶囊、「我的」、上滑小胶囊、商店顶栏）
-  const VBAL = /^[ab]$/.test(QS.get('gzvbal') || '') ? QS.get('gzvbal') : '';
+  // 2026-12-13 用户挑 a（金色数字），设为默认；?gzvbal=0 回黑字，b（淡金描边）仍可看
+  const VBAL = QS.get('gzvbal') === '0' ? '' : /^[ab]$/.test(QS.get('gzvbal') || '') ? QS.get('gzvbal') : 'a';
   if (VBAL) document.documentElement.classList.add('gzvbal-' + VBAL);
   const HERO_B = QS.get('gzhero') === 'b';   // 2026-12-13 预览：第一格底下换成战绩页第一栏（盘 · 局 · 平均名次 · 当猪），去掉分档环和详情入口
   const POL = QS.get('gzpol') !== '0';   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
