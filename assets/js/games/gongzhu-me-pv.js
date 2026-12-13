@@ -1307,7 +1307,7 @@
       };
       wrap.querySelector('.gzld-retry').addEventListener('click', () => location.reload());
       const loading = () => !old.hidden && !cover.hidden;
-      setTimeout(() => { if (loading()) api.slow(); }, 2500);
+      setTimeout(() => { if (loading()) api.slow(); }, 5000);   // 2026-12-13：2.5 秒太早（服务器醒过来就要 2–3 秒），美国这边也常冒 WiFi 图标，像网不好
       if (navigator.onLine === false) api.bad();
       root.addEventListener('offline', () => { if (loading()) api.bad(); });
       root.addEventListener('online', () => { if (loading()) api.calm(); });

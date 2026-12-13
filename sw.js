@@ -237,9 +237,14 @@ async function handleHtmlAmbient(req, url) {
 async function handleAssetAmbient(req) {
   const cache = await caches.open(ASSET_CACHE);
   const cached = await cache.match(req);
+  if (!cached) {
+    const same = await revalidateByEtag(req, cache);
+    if (same) return same;
+  }
   const fetchPromise = fetch(req).then(async (res) => {
     if (res && res.ok && res.type === 'basic') {
       await cache.put(req, res.clone()).catch(() => {});
+      await rememberEtag(req, res, cache);
       await trimCache(ASSET_CACHE, MAX_ASSETS);
     }
     return res;
@@ -248,6 +253,47 @@ async function handleAssetAmbient(req) {
   const res = await fetchPromise;
   if (res) return res;
   return new Response('', { status: 504 });
+}
+
+/* 同一个文件只换了 ?v= 版本号（2026-12-13，国内打开拱猪每次都很慢）：
+ * 页面上 /assets/ 的 ?v= 是整站部署时间，一天推几十次、每次全换号 → 缓存全落空，国内每次都重下几百 KB。
+ * 现在：换了号、缓存里没有这个网址时，拿上次存下的那一份（按路径记，附 ETag）问服务器一句 If-None-Match，
+ * 内容没变 GitHub 回 304（几十字节），就直接用缓存那份；变了照常整份下。ETag 是 GitHub 按内容给的，不会拿错版本。 */
+const etagKey = (url) => url.origin + url.pathname + '?sw-etag';
+function etagWorthy(url) { return url.origin === self.location.origin && url.pathname.startsWith('/assets/') && url.searchParams.has('v'); }
+async function rememberEtag(req, res, cache) {
+  try {
+    const url = new URL(req.url);
+    if (!etagWorthy(url) || !res.headers.get('etag')) return;
+    await cache.put(etagKey(url), res.clone());
+  } catch (_) {}
+}
+async function revalidateByEtag(req, cache) {
+  try {
+    const url = new URL(req.url);
+    if (!etagWorthy(url)) return null;
+    const prev = await cache.match(etagKey(url));
+    const tag = prev && prev.headers.get('etag');
+    if (!tag) return null;
+    const ctrl = new AbortController();
+    const stop = setTimeout(() => ctrl.abort(), 15000);
+    let res;
+    try { res = await fetch(url.href, { headers: { 'If-None-Match': tag }, cache: 'no-store', signal: ctrl.signal }); }
+    finally { clearTimeout(stop); }
+    if (res.status === 304) {
+      const same = new Response(await prev.blob(), { status: 200, statusText: 'OK', headers: prev.headers });
+      await cache.put(req, same.clone()).catch(() => {});
+      await trimCache(ASSET_CACHE, MAX_ASSETS);
+      return same;
+    }
+    if (res.ok && res.type === 'basic') {
+      await cache.put(req, res.clone()).catch(() => {});
+      await rememberEtag(req, res, cache);
+      await trimCache(ASSET_CACHE, MAX_ASSETS);
+      return res;
+    }
+  } catch (_) {}
+  return null;   // 问不到：退回原来的整份下载
 }
 
 // 提取 HTML 里的 <img src/srcset> + 同源 CSS / JS / 字体链接

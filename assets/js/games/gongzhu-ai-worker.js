@@ -4,8 +4,7 @@
 importScripts('/assets/js/games/gongzhu-rules.js' + self.location.search, '/assets/js/games/gongzhu-ai.js' + self.location.search);
 
 let netLoaded = false, v2Loaded = false;
-self.onmessage = function (e) {
-  const { id, kind, round, seat, tier, seed } = e.data;
+function loadNets(tier) {
   if (tier === 'normal' && !netLoaded) {
     try { importScripts('/assets/js/games/gongzhu-dmc.js' + self.location.search); } catch (_) { /* 退回 counting */ }
     netLoaded = true;
@@ -15,6 +14,13 @@ self.onmessage = function (e) {
     try { importScripts('/assets/js/games/gongzhu-v2net.js' + self.location.search); } catch (_) { /* 退回原高手 */ }
     v2Loaded = true;
   }
+}
+self.onmessage = function (e) {
+  const { id, kind, round, seat, tier, seed } = e.data;
+  /* 预热（2026-12-13，国内开局卡）：主菜单停着、或刚点开局发牌时就先把这一档的网络下好，
+   * 不再等到机器人第一次出牌才同步下 1.5MB（国内要卡十几秒）。不回消息 */
+  if (kind === 'warm') { (e.data.tiers || [tier]).forEach(loadNets); return; }
+  loadNets(tier);
   const rng = GongzhuRules.makeRng(seed);
   if (kind === 'expose') { self.postMessage({ id, cards: GongzhuAI.exposerForTier(tier)(round, seat, rng) }); return; }
   const card = GongzhuAI.policyForTier(tier)(round, seat, rng);
