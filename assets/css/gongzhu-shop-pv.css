@@ -436,17 +436,19 @@
 .gzvc-was { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(230, 201, 131, 0.16); border: 1px solid rgba(230, 201, 131, 0.5); font-size: 10.5px; letter-spacing: 0.1em; color: #e6c983; }
 .gzvc-rbar.is-pause i { background: repeating-linear-gradient(135deg, rgba(200, 192, 176, 0.55) 0 4px, rgba(200, 192, 176, 0.3) 4px 8px); }
 .gzvc-was-sec .gzvc-sub { margin-bottom: 0; }
-.gzvc-card.is-exp { filter: saturate(0.35) brightness(0.85); }
+.gzvc-card.is-exp { background: radial-gradient(120% 100% at 90% 0%, #3a3732 0%, #1f1d1a 55%, #151412 100%); }
+.gzvc-card.is-exp > :not(.gzvc-cf), .gzvc-card.is-exp .gzvc-cf > span:not(.gzvc-buy) { filter: saturate(0.3) brightness(0.85); }
+/* 非会员：价钱 + 开通键放在卡右下角（2026-12-13 用户嫌卡下托板层次怪） */
+.gzvc-buy { display: flex; flex-direction: column !important; align-items: flex-end; gap: 7px !important; }
+.gzvc-cf .gzvc-pl-t { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; color: #e6c983; }
+.gzvc-cf .gzvc-pl-t small { font-size: 11px; letter-spacing: 0.12em; color: rgba(230, 201, 131, 0.7); margin-right: 3px; }
+.gzvc-cf .gzvc-pl-t svg { width: 16px; height: 16px; }
+.gzvc-cf .gzvc-pl-t b { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #f1dca0; letter-spacing: 0.02em; }
+.gzvc-pl-b { flex: none; min-width: 88px; height: 34px; padding: 0 16px; border-radius: 17px; border: 1px solid #8a6a2a; background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; font: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; box-shadow: 0 2px 0 #8a6a2a; cursor: pointer; }
+.gzvc-pl-b:disabled { letter-spacing: 0.04em; background: rgba(230, 201, 131, 0.18); border-color: rgba(230, 201, 131, 0.3); color: rgba(241, 220, 160, 0.6); box-shadow: none; cursor: default; }
 /* 非会员：卡 + 开通托板一体 */
 .gzvc-hero { margin-bottom: 16px; }
 .gzvc-hero .gzvc-card { position: relative; z-index: 1; margin-bottom: 0; }
-.gzvc-plinth { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -14px 8px 0; padding: 26px 14px 12px 18px; border-radius: 0 0 16px 16px; background: linear-gradient(180deg, #1d1813, #15110d); box-shadow: inset 0 0 0 1px rgba(230, 201, 131, 0.38), 0 10px 22px rgba(0, 0, 0, 0.35); }
-.gzvc-pl-t { display: inline-flex; align-items: center; gap: 6px; color: #e6c983; }
-.gzvc-pl-t small { font-size: 13px; letter-spacing: 0.1em; color: rgba(230, 201, 131, 0.7); margin-right: 4px; }
-.gzvc-pl-t svg { width: 20px; height: 20px; }
-.gzvc-pl-t b { font: 700 22px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #f1dca0; }
-.gzvc-pl-b { flex: none; min-width: 92px; height: 38px; padding: 0 18px; border-radius: 19px; border: 1px solid #8a6a2a; background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.2em; box-shadow: 0 2px 0 #8a6a2a; cursor: pointer; }
-.gzvc-pl-b:disabled { letter-spacing: 0.04em; background: rgba(230, 201, 131, 0.18); border-color: rgba(230, 201, 131, 0.3); color: rgba(241, 220, 160, 0.6); box-shadow: none; cursor: default; }
 .gzvc-endpad { height: calc(18px + env(safe-area-inset-bottom, 0px)); }
 .gzvc-rank .gzvc-rbar.is-pause { margin-bottom: 4px; }
 /* 开通确认框配图：俱乐部卡微斜浮着，扫一道光，三颗金星闪 */
@@ -456,10 +458,13 @@
 .gzvt-mini.gzvt-big > .gzvc-card { transform: scale(0.6); overflow: hidden; }
 .gzvt-mini.gzvt-big > .gzvc-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 240, 190, 0.35) 50%, transparent 62%); background-size: 260% 100%; animation: gzvt-sheen 3.6s ease-in-out infinite; }
 @keyframes gzcf-float { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(-6deg) translateY(-4px); } }
-.gzsh-cfart > i { position: absolute; width: 12px; height: 12px; background: #e9c66e; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: gzcf-tw 1.8s ease-in-out infinite; }
-.gzsh-cfart > .s1 { left: 18%; top: 14px; }
-.gzsh-cfart > .s2 { right: 17%; top: 4px; width: 9px; height: 9px; animation-delay: .6s; }
-.gzsh-cfart > .s3 { right: 13%; bottom: 14px; width: 7px; height: 7px; animation-delay: 1.1s; }
 @keyframes gzcf-tw { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .gzvt-mini.gzvt-big, .gzvt-mini.gzvt-big > .gzvc-card::after, .gzsh-cfart > i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gzvt-mini.gzvt-big, .gzvt-mini.gzvt-big > .gzvc-card::after { animation: none; } }
 .gzvc-steps li.is-was .gzvc-was { top: -10px; right: auto; left: 50%; transform: translateX(-50%); background: #1d1813; z-index: 2; }
+
+/* 过期会员：曾经省下多少 + 回报倍数，并在「续上后每天」那块顶上（2026-12-13） */
+.gzvc-roi { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 0 18px; margin-bottom: 16px; border-bottom: 1px solid rgba(230, 201, 131, 0.18); }
+.gzvc-roi > small { font-size: 13px; letter-spacing: 0.16em; color: rgba(230, 201, 131, 0.75); }
+.gzvc-roi .gzvc-big { margin: 0; }
+.gzvc-roi-x { padding: 4px 12px; border-radius: 12px; background: rgba(230, 201, 131, 0.12); border: 1px solid rgba(230, 201, 131, 0.35); font-size: 12px; letter-spacing: 0.1em; color: #e6c983; }
+.gzvc-roi-x b { font: 700 15px/1 'GZ Num', Georgia, serif; color: #f1dca0; margin: 0 2px; }
