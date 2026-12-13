@@ -135,20 +135,21 @@
       lastSig = sig;
       if (!box || !box.isConnected) {
         box = document.createElement('div'); box.className = 'gzsh-ctr'; box.setAttribute('aria-label', '记牌器'); center.appendChild(box);
-        box.addEventListener('click', (e) => { if (box.classList.contains('is-mini')) { e.stopPropagation(); box.classList.toggle('is-open'); } });
+        box.addEventListener('click', (e) => { e.stopPropagation(); d.ctrOpen = !box.classList.contains('is-open'); save(d); box.classList.toggle('is-open', d.ctrOpen); });
       }
-      // 外面一圈细框 + 框上「记牌器」小签，看得出这一块是记牌器给的
-      box.innerHTML = '<span class="gzsh-lg">' + CTR_IC + '记牌器</span>' + boardHtml(m.round);
-      const cards = box.lastChild, rm = room();
+      /* 第六版（2026-12-13 用户：大屏一直摊着、小屏点开，两套逻辑不一样）：所有屏一套——
+       * 左下角（我头像上方）一枚「记牌器」小签，签就是开关，点它在原地往上摊开 / 收起整块；签的位置开合都不动。
+       * 摊开 = 细框里四排真牌缩小版，签压在框的下沿。默认：角上放得下就摊开，放不下就收着；点过一次就记住这台设备的选择。 */
+      box.innerHTML = '<div class="gzsh-pan">' + boardHtml(m.round) + '</div><button type="button" class="gzsh-lg">' + CTR_IC + '记牌器</button>';
+      const cards = box.querySelector('.gzsh-cards'), rm = room();
       const fit = (W, H) => { cards.style.zoom = 1; const w = Math.max(...[...cards.children].map((e) => e.scrollWidth)); return Math.min(0.5, W / w, H / cards.offsetHeight); };
-      box.classList.remove('is-mini');
-      let z = fit(rm.w - 18, rm.h - 24);
-      if (z < 0.34) {
-        /* 小屏（如 375×667）角上放不下整副：收成一张小牌签，点开在桌心上方摊开整块，再点收起。不截半张牌 */
-        box.classList.add('is-mini');
-        const c = center.getBoundingClientRect();
-        z = fit(c.width - 40, c.height - 60);
-      } else box.classList.remove('is-open');
+      box.classList.add('is-measure');   // 收着时框是 display:none，量不出大小：量的时候先撑开（看不见）
+      let z = fit(rm.w - 18, rm.h - 40);
+      const fits = z >= 0.34;
+      if (!fits) { const c = center.getBoundingClientRect(); z = fit(c.width - 40, c.height - 60); }
+      box.classList.remove('is-measure');
+      box.classList.toggle('is-over', !fits);   // 放不下：摊开时浮在桌面上（盖住一点出的牌），只在自己点开时
+      box.classList.toggle('is-open', d.ctrOpen == null ? fits : !!d.ctrOpen);
       cards.style.zoom = z.toFixed(3);
     }
     function tick() {
@@ -266,7 +267,13 @@
       const a = document.querySelector('.gzmp-av svg') || document.querySelector('.gzme-chip svg') || document.querySelector('#gzSeat0 .gz-av-face svg');
       return a ? a.outerHTML : '';
     }
-    function myName() { const n = document.querySelector('.gzmp-nick'); return n ? n.textContent.trim() : '我'; }
+    function myName() {   // 2026-12-13 用户：写自己的名字，不写「我」——和牌桌 / 「我的」同一个来源（GamesShell 共用昵称 → 本机 gz.profile.v1）
+      const n = document.querySelector('.gzmp-nick') || document.querySelector('#gzSeat0 .gz-name');
+      if (n && n.textContent.trim() && n.textContent.trim() !== '我') return n.textContent.trim();
+      const id = window.GamesShell && GamesShell.Identity, shared = id && id.getNick ? id.getNick() : '';
+      let p = {}; try { p = JSON.parse(localStorage.getItem('gz.profile.v1') || '{}') || {}; } catch (e) {}
+      return String(shared || p.nick || '我').replace(/[<>&]/g, '');
+    }
     const priceHtml = (p) => '<span class="gzsh-price">' + coin() + '<b>' + fmt(p) + '</b></span>';
     function stageHtml() {
       const cur = Object.assign({}, d.use, pick ? { [tab]: pick } : {});

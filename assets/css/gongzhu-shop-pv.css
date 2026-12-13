@@ -15,23 +15,21 @@
 .gzsh-free { display: inline-flex; align-items: center; gap: 3px; color: #8a6a2a; font-weight: 700; font-size: 13px; }
 .gzsh-free svg { width: 15px; height: 15px; }
 
-/* 记牌器（第五版）：桌心左下角一圈细框，框上「记牌器」小签；里面四排 ♠♥♣♦ 别人手里还剩的牌——手牌那张真牌，整块按比例 zoom 缩小 */
-.gzsh-ctr { position: absolute; z-index: 6; left: 6px; bottom: 6px; pointer-events: none; padding: 13px 8px 8px; border: 1px solid rgba(29, 27, 24, 0.24); border-radius: 10px; background: rgba(255, 253, 248, 0.45); }
-.gzsh-lg { position: absolute; left: 8px; top: -9px; display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 7px 0 4px; border-radius: 9px; border: 1px solid rgba(29, 27, 24, 0.24); background: #fffdf8; font-size: 11px; line-height: 1; color: #5d574e; white-space: nowrap; }
-.gzsh-lg svg { width: 13px; height: 13px; color: #1d1b18; }
+/* 记牌器（第六版）：左下角一枚「记牌器」小签 = 开关；摊开时签压在细框下沿，框里四排 ♠♥♣♦ 别人手里还剩的牌（手牌真牌整块 zoom 缩小） */
+.gzsh-ctr { position: absolute; z-index: 6; left: 6px; bottom: 6px; }
+.gzsh-ctr.is-over.is-open { z-index: 40; }
+.gzsh-lg { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 6px; border-radius: 13px; border: 1px solid rgba(29, 27, 24, 0.28); background: #fffdf8; font: inherit; font-size: 12.5px; line-height: 1; color: #5d574e; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 2px rgba(20, 18, 15, 0.1); -webkit-tap-highlight-color: transparent; }
+.gzsh-lg svg { width: 15px; height: 15px; color: #1d1b18; }
+.gzsh-ctr.is-open .gzsh-lg { color: #1d1b18; border-color: rgba(29, 27, 24, 0.5); }
+.gzsh-pan { display: none; position: absolute; left: 0; bottom: 13px; padding: 9px 8px 20px; border: 1px solid rgba(29, 27, 24, 0.24); border-radius: 10px; background: rgba(255, 253, 248, 0.55); cursor: pointer; }
+.gzsh-ctr.is-open .gzsh-pan { display: block; }
+.gzsh-ctr.is-measure .gzsh-pan { display: block; visibility: hidden; }
+.gzsh-ctr.is-over .gzsh-pan { background: #fffdf8; border-color: rgba(29, 27, 24, 0.3); box-shadow: 0 6px 18px rgba(20, 18, 15, 0.16); }
 .gzsh-cards { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .gzsh-row { display: flex; height: 81px; }
 .gzsh-row .gz-card { width: 56px; height: 81px; --q: 56px; }
 .gzsh-row .gz-card + .gz-card { margin-left: -32px; }
 .gzsh-empty { display: grid; place-items: center; width: 56px; height: 81px; border-radius: 5px; border: 2px dashed rgba(29, 27, 24, 0.2); box-sizing: border-box; font-style: normal; font-size: 30px; color: rgba(29, 27, 24, 0.25); }
-/* 小屏：收成小牌签（只露签），点开整块浮在桌心上 */
-.gzsh-ctr.is-mini { pointer-events: auto; cursor: pointer; padding: 0; border: 0; background: none; }
-.gzsh-ctr.is-mini .gzsh-lg { position: static; height: 30px; padding: 0 11px 0 7px; border-radius: 15px; font-size: 13px; gap: 4px; box-shadow: 0 1px 2px rgba(20, 18, 15, 0.12); }
-.gzsh-ctr.is-mini .gzsh-lg svg { width: 17px; height: 17px; }
-.gzsh-ctr.is-mini .gzsh-cards { display: none; }
-.gzsh-ctr.is-mini.is-open { z-index: 40; }
-.gzsh-ctr.is-mini.is-open .gzsh-lg { border-color: #b4392c; color: #1d1b18; }
-.gzsh-ctr.is-mini.is-open .gzsh-cards { display: flex; position: absolute; left: 0; bottom: calc(100% + 8px); padding: 20px 16px 16px; background: #fffdf8; border: 2px solid rgba(29, 27, 24, 0.3); border-radius: 20px; box-shadow: 0 6px 18px rgba(20, 18, 15, 0.18); }
 .gzsh-cost { position: fixed; z-index: 210; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 3px; pointer-events: none; animation: gzsh-up 1.2s ease-out forwards; }
 .gzsh-cost svg { width: 16px; height: 16px; }
 .gzsh-cost b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #b4392c; }
