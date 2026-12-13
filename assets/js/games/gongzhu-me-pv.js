@@ -554,19 +554,16 @@
     /* ?gzhero=b（2026-12-13 用户）：分档头名率环（入门 / 普通 / 高手 / 联机）不要了，「点开战绩详情」也不要了；
      * 把战绩页第一栏（盘 · 局 · 平均名次 · 当猪环）原样搬到这一格底下 */
     function heroStats(sm) {
+      // 2026-12-13 用户：前三列（盘 · 局 · 平均名次）照原来那排的样式，数字下面只写字；最后一列用当猪环，
+      // 而且按局算（盘有长有短，规格不一）= 吃到猪的局数 / 有明细的局数
       const fix1 = (x) => (x == null ? '—' : x.toFixed(1));
-      const g = sm ? sm.games : 0, r = sm ? sm.rounds : 0, avg = sm ? sm.avgRank : null, pr = sm ? sm.pigRate : null;
+      const c = sm && sm.counts, pr = c && c.seen ? c.eatPig / c.seen : null;
       const art = root.GongzhuStats && root.GongzhuStats.art ? root.GongzhuStats.art() : null, pig = art && art.pig ? art.pig : '';
       const R = 40, L = 2 * Math.PI * R, f = pr == null ? 0 : Math.max(0, Math.min(1, pr));
       const ringSvg = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="#ebe5d8" stroke-width="10"/>' +
         (f > 0 ? '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="#b4392c" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (f * L).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 50 50)"/>' : '') + '</svg>';
-      const IC = {
-        deck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="11" height="15" rx="2"/><path d="M8 3h9a2 2 0 0 1 2 2v13"/></svg>',
-        round: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>',
-        avg: '<svg viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>',
-      };
-      const big = (v, ic, k, off) => '<div class="big"><b' + (off ? ' class="off"' : '') + '>' + v + '</b><small>' + ic + k + '</small></div>';
-      return '<div class="gzmp-hst">' + big(g, IC.deck, '盘') + big(r, IC.round, '局') + big(fix1(avg), IC.avg, '平均名次', avg == null) +
+      const col = (v, k) => '<span><b>' + v + '</b><small>' + k + '</small></span>';
+      return '<div class="gzmp-hst">' + col(sm ? sm.games : 0, '盘') + col(sm ? sm.rounds : 0, '局') + col(fix1(sm ? sm.avgRank : null), '平均名次') +
         '<div class="pr" aria-label="当猪 ' + (pr == null ? '—' : Math.round(f * 100) + '%') + '"><span class="rg">' + ringSvg + '<i' + (pr == null ? ' class="off"' : '') + '>' + pig + '</i></span><b' + (pr == null ? ' class="off"' : '') + '>' + (pr == null ? '—' : Math.round(f * 100) + '<small>%</small>') + '</b></div></div>';
     }
     function wallB(sm) {
