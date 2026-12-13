@@ -1512,8 +1512,23 @@
       return { c: s.coins, sk: s.streak, sg: s.last === t, tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
     const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, floor, relief: RELIEF, broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
+    /* 2026-12-13 会员中心「按你最近的玩法」：最近 14 天（新号按实际天数）每天的 签到所得 / 任务所得 / 打满几局 / 商店外观花了多少，
+     * 全从流水 s.led 里数（不含「会员加成」那几笔），shop-pv 拿去估开通后一个月能省多少 */
+    function habit(n) {
+      const s = read(), now = dayAt(Date.now()), led = s.led || [];
+      if (!led.length) return [];
+      const first = Math.min.apply(null, led.map((x) => dayAt(x.t)));
+      const span = Math.max(1, Math.min(n || 14, now - first + 1)), tkN = new Set(TASKS.concat(TASKS_B).map((x) => x[1]));
+      const days = Array.from({ length: span }, () => ({ sg: 0, tk: 0, r: 0, shop: 0 }));
+      led.forEach((x) => {
+        const i = now - dayAt(x.t); if (i < 0 || i >= span) return; const o = days[i];
+        if (SIGN_WHY.test(x.why)) o.sg += x.n; else if (tkN.has(x.why)) o.tk += x.n;
+        else if (/场第 \d+ 局/.test(x.why)) o.r++; else if (/^商店 · /.test(x.why) && x.n < 0) o.shop -= x.n;
+      });
+      return days;
+    }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
-    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef };
+    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit };
   }
 
   root.GongzhuMePv = { install };

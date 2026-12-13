@@ -701,12 +701,18 @@
       const buy = '<span class="gzvc-buy"><span class="gzvc-pl-t"><small>30 天</small>' + coin() + '<b>30,000</b></span>' +
         (short > 0 ? '<button type="button" class="gzvc-pl-b" disabled>还差 ' + fmt(short) + '</button>' : '<button type="button" class="gzvc-pl-b" data-vc="open">' + (ever ? '续上' : '开通') + '</button>') + '</span>';
       const cardB = cardN.replace(/<\/div><\/div>$/, buy + '</div></div>');
-      /* 2026-12-13 用户：「当会员时为你省下」单独一小块太孤立 → 并进「续上后每天」那块顶上，写「你曾经的会员权益为你省下 N」+ 回报倍数（省下 ÷ 花掉）；回报不到 1 倍就整条不出 */
-      const roi = ever && d.vtot ? d.vtot / vpaid() : 0;
-      const was = roi >= 1 ? '<div class="gzvc-roi"><small>你曾经的会员权益为你省下</small><div class="gzvc-big">' + coin() + '<b>' + fmt(d.vtot) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10) + '</b> 倍</span></div>' : '';
-      const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + (ever ? '续上后每天' : '开通后每天') + '</span></h3><div class="gzvc-today is-6 is-pre">' +
-        tile(PERK_IC.sg, '签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
-        tile(PERK_IC.ctr, '记牌器', '免费', c0 + '<i> 局</i>', 100) + tile(PERK_IC.x2, '加倍卡', '免费', x0 + '<i> 张</i>', 100) +
+      /* 2026-12-13 用户：「当会员时为你省下」单独一小块太孤立 → 并进「开通 / 续上后每天」那块顶上，带回报倍数。
+       * 两种算法取回报高的那个：过去当会员真省下的（vtot ÷ 真花的 vpaid）、按最近 14 天的玩法估开通后一个月能省的（÷ 30,000）；
+       * 都不到 1 倍就整条不出（用户：没收回成本就不写）。估法：签到所得 ×0.5 + 任务所得 ×0.2 + 记牌器 min(局数, 3) × 100 + 有打就算 1 张加倍卡 200 + 外观花费 × 5% */
+      const hb = api.me() && api.me().habit ? api.me().habit(14) : [];
+      const r0d = r0, perDay = hb.length ? hb.reduce((a, o) => a + o.sg * (r0d.sg - 1) + o.tk * (r0d.tk - 1) + Math.min(o.r, c0) * 100 + (o.r ? x0 * 200 : 0) + o.shop * (1 - r0d.off), 0) / hb.length : 0;
+      const est = Math.round(perDay * 30 / 100) * 100, estR = est / 30000;
+      const pastR = ever && d.vtot ? d.vtot / vpaid() : 0;
+      const usePast = pastR >= estR, roi = Math.max(pastR, estR);
+      const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经的会员权益为你省下' : '按你最近的玩法，开通后每月能省下') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span></div>' : '';
+      const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + (ever ? '续上后可享受会员权益' : '开通后可享受会员权益') + '</span></h3><div class="gzvc-today is-6 is-pre">' +
+        tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
+        tile(PERK_IC.ctr, '记牌器', '每日免费', c0 + '<i> 局</i>', 100) + tile(PERK_IC.x2, '加倍卡', '每日免费', x0 + '<i> 张</i>', 100) +
         tile(PERK_IC.mk, '补签', '', '不限<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
       const lk = (cat, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + LOCK + '会员专享</small></button>';
       const looks = '<section class="gzvc-sec"><h3><span>会员专属外观</span></h3><div class="gzvc-looks">' +
