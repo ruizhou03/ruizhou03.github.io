@@ -144,7 +144,7 @@
       if (box.style.left !== L) box.style.left = L;
       if (box.style.top !== T) box.style.top = T;
       const pan = box.querySelector('.gzsh-pan'), pl = Math.round(c.left + 6 - x) + 'px';   // 气泡左边贴桌心左边
-      if (pan.style.left !== pl) { pan.style.left = pl; tail(); }
+      if (pan.style.left !== pl) { pan.style.left = pl; sizePan(); tail(); }
     }
     function paint(m) {
       const center = document.getElementById('gzCenter');
@@ -159,25 +159,51 @@
         box.innerHTML = '<div class="gzsh-pan"></div><button type="button" class="gzsh-btn" aria-label="记牌器">' + CTR_IC + '</button>';
         box.addEventListener('click', (e) => { e.stopPropagation(); d.ctrOpen = !box.classList.contains('is-open'); save(d); box.classList.toggle('is-open', d.ctrOpen); tail(); });
       }
-      /* 第七版（2026-12-13 用户）：只留一个「正」字圆钮（不写「记牌器」三个字），点开 = 对话气泡（照菜单 / 说一句那种墨边气泡，尾巴尖指着「正」），再点收起。
-       * 圆钮在桌心左下角、我头像正上方；气泡往上开。角上放得下就照角上的大小，放不下就开大一点、浮在桌面上。默认：放得下就开着；点过记住。 */
-      box.querySelector('.gzsh-pan').innerHTML = boardHtml(m.round);   // 只换牌，气泡本身不重建（不然每墩都弹一下）
+      /* 第七版（2026-12-13 用户）：只留一个「正」字圆钮，点开 = 对话气泡（照菜单 / 说一句那种墨边气泡，尾巴尖指着「正」），再点收起；开着就一直开着（跨墩、跨局），点过记住。
+       * 第九版（同日，用户问气泡会不会越缩越小）：气泡大小整盘固定——按「一排 13 张」的宽、四排的高定下 zoom 和宽度，牌少了只是里面空出来，框不缩，尾巴永远对着「正」。
+       * 别人出一张，牌板里那张马上（≤250ms）往上一飘淡出，同排后面的牌顺势往左合拢（动画收的是它自己的右边距，正好抵掉它占的一格）；整排出完换成虚线空位淡入。 */
+      const pan = box.querySelector('.gzsh-pan'), rk = roundKey(m) + '|' + innerWidth + 'x' + innerHeight;
+      const left = new Set(); { const mine = new Set(m.round.hands[0]); for (let c = 0; c < 52; c++) if (!m.round.played[c] && !mine.has(c)) left.add(c); }
       place();
-      const cards = box.querySelector('.gzsh-cards'), rm = room();
-      const fit = (W, H) => { cards.style.zoom = 1; const w = Math.max(...[...cards.children].map((e) => e.scrollWidth)); return Math.min(0.5, W / w, H / cards.offsetHeight); };
-      box.classList.add('is-measure');   // 收着时气泡是 display:none，量不出大小：量的时候先撑开（看不见）
-      let z = fit(rm.w - 28, rm.h - 64);
+      if (box.__rk !== rk || !pan.querySelector('.gzsh-cards')) {
+        box.__rk = rk;
+        pan.innerHTML = boardHtml(m.round);
+        layout(center);
+      } else {
+        pan.querySelectorAll('.gzsh-cards .gz-card').forEach((el) => {
+          const c = +el.dataset.card; if (left.has(c) || el.__gone) return;
+          el.__gone = 1;
+          const row = el.parentElement, gone = () => {
+            el.remove();
+            if (!row.querySelector('.gz-card')) { const i = document.createElement('i'); i.className = 'gzsh-empty'; i.textContent = SUIT[Math.floor(c / 13)]; row.appendChild(i); i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); }
+          };
+          if (!el.animate || !box.classList.contains('is-open')) return gone();
+          el.animate([{ opacity: 1, transform: 'none', marginRight: '0px' }, { opacity: 0, transform: 'translateY(-34px) scale(0.92)', marginRight: '-24px' }],
+            { duration: 340, easing: 'cubic-bezier(.4, 0, .7, .4)', fill: 'forwards' }).onfinish = gone;
+        });
+      }
+      place();
+      tail();
+    }
+    // 气泡定大小：整盘不变（一排最多 13 张：56 + 12×24 宽；四排：4×81 + 3×10 高）
+    function layout(center) {
+      const cards = box.querySelector('.gzsh-cards'), pan = box.querySelector('.gzsh-pan'), rm = room();
+      const NW = 56 + 12 * 24, NH = 4 * 81 + 3 * 10;
+      let z = Math.min(0.5, (rm.w - 28) / NW, (rm.h - 30) / NH);
       const fits = z >= 0.34;
-      if (!fits) { const c = center.getBoundingClientRect(); z = fit(c.width - 44, c.height - 90); }
+      if (!fits) { const c = center.getBoundingClientRect(); z = Math.min(0.5, (c.width - 44) / NW, (c.height - 90) / NH); }
       cards.style.zoom = z.toFixed(3);
-      // 气泡宽度贴着最长那排（叠牌的负边距让浏览器算的自然宽度偏大，右边空一截）
-      const pan = box.querySelector('.gzsh-pan'); pan.style.width = '';
-      const cl = cards.getBoundingClientRect().left, rr = Math.max(...[...cards.children].map((e) => (e.lastElementChild || e).getBoundingClientRect().right));
-      pan.style.width = Math.ceil(rr - cl + 22 + 4.4) + 'px';
-      box.classList.remove('is-measure');
+      box.__w = Math.ceil(NW * z + 22 + 4.4);
+      sizePan();
       box.classList.toggle('is-over', !fits);
       box.classList.toggle('is-open', d.ctrOpen == null ? fits : !!d.ctrOpen);
-      tail();
+    }
+    function sizePan() {   // 宽 = 一排 13 张的宽；「正」比这还靠右时再放宽，让尾巴落在框里
+      const pan = box && box.querySelector('.gzsh-pan'), btn = box && box.querySelector('.gzsh-btn');
+      if (!pan || !box.__w) return;
+      const tip = btn.offsetLeft + btn.offsetWidth / 2 - (parseFloat(pan.style.left) || 0);
+      const w = Math.max(box.__w, Math.ceil(tip + 30)) + 'px';
+      if (pan.style.width !== w) pan.style.width = w;
     }
     // 气泡尾巴：借「说一句」那套 popTail 画（它画在上沿），再翻到下沿，尖对着「正」字钮的中线
     function tail() {
