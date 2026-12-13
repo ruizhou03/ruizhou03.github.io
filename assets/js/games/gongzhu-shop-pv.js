@@ -700,7 +700,7 @@
       // 2026-12-13 用户：不先甩价格、不要说明字 → 卡和开通合成一块；又嫌卡下面伸出来一截托板层次怪 → 价钱和开通键直接放进卡里右下角（有效期在左下），一整张卡
       const short = 30000 - bal();
       const buy = '<span class="gzvc-buy"><span class="gzvc-pl-t"><small>30 天</small>' + coin() + '<b>30,000</b></span>' +
-        (short > 0 ? '<button type="button" class="gzvc-pl-b" disabled>还差 ' + fmt(short) + '</button>' : '<button type="button" class="gzvc-pl-b" data-vc="open">' + (ever ? '续上' : '开通') + '</button>') + '</span>';
+        (short > 0 ? '<button type="button" class="gzvc-pl-b" disabled>还差 ' + fmt(short) + '</button>' : '<button type="button" class="gzvc-pl-b" data-vc="open">' + (ever ? '续费' : '开通') + '</button>') + '</span>';
       const cardB = cardN.replace(/<\/div><\/div>$/, buy + '</div></div>');
       /* 2026-12-13 用户：「当会员时为你省下」单独一小块太孤立 → 并进「开通 / 续上后每天」那块顶上，带回报倍数。
        * 两种算法取回报高的那个：过去当会员真省下的（vtot ÷ 真花的 vpaid）、按最近 14 天的玩法估开通后一个月能省的（÷ 30,000）；
@@ -711,7 +711,7 @@
       const pastR = ever && d.vtot ? d.vtot / vpaid() : 0;
       const usePast = pastR >= estR, roi = Math.max(pastR, estR);
       const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经通过会员权益获得' : '按你最近的玩法，开通后每月可多获得') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span></div>' : '';
-      const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + (ever ? '续上后可享受会员权益' : '开通后可享受会员权益') + '</span></h3><div class="gzvc-today is-6 is-pre">' +
+      const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + (ever ? '续费后可享受会员权益' : '开通后可享受会员权益') + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
         tile(PERK_IC.ctr, '记牌器', '每日免费', c0 + '<i> 局</i>', 100) + tile(PERK_IC.x2, '加倍卡', '每日免费', x0 + '<i> 张</i>', 100) +
         tile(PERK_IC.mk, '补签', '', '不限<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
@@ -812,8 +812,8 @@
       let body = '', keys = '';
       if (kind === 'up') {
         const was = Math.max(0, tr - 1), diff = [['记牌器', '每天 ' + VT_CTR[was] + ' 局', '每天 ' + VT_CTR[tr] + ' 局'], ['加倍卡', '每天 ' + VT_X2[was] + ' 张', '每天 ' + VT_X2[tr] + ' 张'], ['商店', offTxt(VT_RATE[was].off), offTxt(VT_RATE[tr].off)]].filter((r) => r[1] !== r[2]);
-        body = art() + '<p class="gzsh-cft">升级为' + VT[tr][1] + '</p><ul class="gzsh-vp-up">' + diff.map(([k, a, b]) => '<li><span>' + k + '</span><s>' + a + '</s><i>→</i><b>' + b + '</b></li>').join('') + '</ul>';
-        keys = '<button type="button" data-k="vc">会员中心</button><button type="button" data-k="no" class="is-p is-g">好的</button>';
+        body = art() + '<p class="gzsh-cft gzsh-vp-big">你已升级为' + ['会员', '铂金会员', '黑金会员'][tr] + '</p>';   // 2026-12-13 用户：弹窗里不列权益变化，只写升到哪档
+        keys = '<button type="button" data-k="no">我知道了</button><button type="button" data-k="rank" class="is-p is-g">前往查看</button>';
         d.vtSeen = tr;
       } else if (kind === 'warn') {
         const left = Math.max(1, Math.ceil((d.vip - Date.now()) / 864e5));
@@ -823,7 +823,7 @@
       } else {
         body = art('is-gone').replace('<small>有效期至</small><b>' + ymd(Date.now() + 30 * 864e5), '<small>到期于</small><b>' + ymd(d.vip)) + '<p class="gzsh-cft">会员已到期</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>' +
           (d.vtot ? '<p class="gzsh-vp-got"><small>当会员时共获得</small>' + coin() + '<b>' + fmt(d.vtot) + '</b></p>' : '');
-        keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="back" class="is-p is-g">续上</button>';
+        keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="back" class="is-p is-g">续费</button>';
         d.vexpSeen = d.vip;
       }
       save(d);
@@ -831,11 +831,24 @@
       m.addEventListener('click', (e) => {
         const k = e.target.closest('[data-k]');
         if (e.target !== m && !k) return;
-        m.classList.add('is-out'); setTimeout(() => m.remove(), 200);
-        if (!k || k.dataset.k === 'no') return;
-        openVc();
-        const sel = k.dataset.k === 'renew' ? '[data-vc="renew"]' : k.dataset.k === 'back' ? '[data-vc="open"]' : '';
-        if (sel) setTimeout(() => { const b = vc && vc.querySelector(sel); if (b) b.click(); }, 450);
+        // 2026-12-13 用户：去会员中心不能硬切 → 弹窗缩着淡出（220ms）的同时会员中心从右边滑进来（320ms，在弹窗底下），滑停了再做下一步：
+        // 续费 = 升起续费窗 / 开通确认；前往查看 = 平滑滚到「会员等级」、新到的那张卡亮一下（变化在那三张卡和「各卡待遇」里，「会员权益」只写现在的数）
+        if (!k || k.dataset.k === 'no') { m.classList.add('is-out'); setTimeout(() => m.remove(), 240); return; }
+        m.classList.add('is-leave'); setTimeout(() => m.remove(), 800);   // 底色留着、只收弹窗本身，会员中心从右边滑过来盖住它
+        const go = k.dataset.k;
+        setTimeout(() => {
+          openVc(); if (vc) vc.style.zIndex = '96';   // 压在弹窗的暗底上面滑进来，不露出底下主页面
+          setTimeout(() => {
+            if (!vc) return;
+            if (go === 'rank') {
+              const r = vc.querySelector('.gzvc-rank'), body = vc.querySelector('.gzmp-body');
+              if (r && body) body.scrollTo({ top: r.offsetTop - 70, behavior: 'smooth' });
+              const cur = vc.querySelector('.gzvc-steps li.is-cur'); if (cur) setTimeout(() => cur.classList.add('is-hi'), 450);
+              return;
+            }
+            const b = vc.querySelector(go === 'renew' ? '[data-vc="renew"]' : '[data-vc="open"]'); if (b) b.click();
+          }, 420);
+        }, 60);
       });
       document.body.appendChild(m);
       requestAnimationFrame(() => m.classList.add('is-on'));
