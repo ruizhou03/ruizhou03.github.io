@@ -14,6 +14,9 @@
 或 npm 包 @expo-google-fonts/noto-serif-sc 里的 NotoSerifSC_400Regular.ttf / NotoSerifSC_700Bold.ttf
 （cd /tmp && npm pack @expo-google-fonts/noto-serif-sc && tar xzf expo-*.tgz，然后把 /tmp/package 当目录传进来）。
 只重写网址上的版本号：python3 scripts/gongzhu-fonts.py --stamp
+只重做主菜单小字体（改了主菜单上的字）：python3 scripts/gongzhu-fonts.py --cover
+主菜单小字体（2026-12-13）：gz-cover-400 / 700.woff2 只含 COVER_TEXT 里的字（十来 KB），?gzfast=1 时开页只下它，
+完整字体等主菜单出来后在后台下（见 toolbox/gongzhu/index.html 开头）。从上面截好的完整字体里再截一次，不需要原始字体
 依赖：pip install fonttools brotli
 """
 import hashlib
@@ -62,6 +65,36 @@ def find_src(src, weight, name):
 # 版本号：站点的 service worker 对静态资源是「先给缓存、后台再更新」，字体网址不变的话补了新字后第一次打开拿到的还是旧字体。
 # 所以网址带上文件内容的哈希，字体一变网址就变
 STAMP_FILES = ['assets/css/gongzhu.css', 'toolbox/gongzhu/index.html']
+# 主菜单（含加载页、联机二级菜单、「接着打第 N 局」「回到房间」、加载慢的提示）上会出现的字；数字主要用 GZ Num，这里也带上
+COVER_TEXT = ' 0123456789,./' + '单机联机创建房间加入返回新手教程设置百宝奇巧或观战商店接着打第局回到拱猪网络有点慢，还在加载请稍等…重新已经散了‹·正准备牌桌'
+COVER_NAMES = ('gz-cover-400.woff2', 'gz-cover-700.woff2')
+
+
+def cover_text():
+    return ''.join(sorted(set(COVER_TEXT)))
+
+
+def unicode_range(text):
+    cps = sorted(ord(c) for c in text)
+    out, i = [], 0
+    while i < len(cps):
+        j = i
+        while j + 1 < len(cps) and cps[j + 1] == cps[j] + 1:
+            j += 1
+        out.append('U+%X' % cps[i] if i == j else 'U+%X-%X' % (cps[i], cps[j]))
+        i = j + 1
+    return ','.join(out)
+
+
+def make_cover():
+    txt = os.path.join(OUT, '.cover.txt')
+    with open(txt, 'w', encoding='utf-8') as fh:
+        fh.write(cover_text())
+    for w in ('400', '700'):
+        subprocess.check_call([sys.executable, '-m', 'fontTools.subset', os.path.join(OUT, 'gz-serif-%s.woff2' % w),
+                               '--text-file=' + txt, '--layout-features=', '--flavor=woff2', '--no-hinting', '--desubroutinize',
+                               '--name-IDs=', '--output-file=' + os.path.join(OUT, 'gz-cover-%s.woff2' % w)])
+    os.remove(txt)
 
 
 def stamp():
@@ -69,10 +102,13 @@ def stamp():
         p = os.path.join(ROOT, f)
         with open(p, encoding='utf-8') as fh:
             s = fh.read()
-        for name in ('gz-serif-400.woff2', 'gz-serif-700.woff2'):
+        for name in ('gz-serif-400.woff2', 'gz-serif-700.woff2') + COVER_NAMES:
+            if not os.path.exists(os.path.join(OUT, name)):
+                continue
             with open(os.path.join(OUT, name), 'rb') as fh:
                 h = hashlib.sha1(fh.read()).hexdigest()[:10]
             s = re.sub(re.escape('/assets/fonts/gongzhu/' + name) + r'(\?v=[0-9a-f]+)?', '/assets/fonts/gongzhu/' + name + '?v=' + h, s)
+        s = re.sub(r"var RANGE = '[^']*';   /\*cover-range\*/", "var RANGE = '" + unicode_range(cover_text()) + "';   /*cover-range*/", s)
         with open(p, 'w', encoding='utf-8') as fh:
             fh.write(s)
 
@@ -80,6 +116,8 @@ def stamp():
 def main():
     if '--stamp' in sys.argv:
         stamp(); return
+    if '--cover' in sys.argv:
+        make_cover(); stamp(); return
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     src = sys.argv[1]
@@ -92,6 +130,7 @@ def main():
     for w, name in (('400', 'Regular'), ('700', 'Bold')):
         subprocess.check_call([sys.executable, '-m', 'fontTools.subset', find_src(src, w, name),
                                '--text-file=' + cs_path, '--layout-features=', '--output-file=' + os.path.join(OUT, 'gz-serif-%s.woff2' % w)] + common)
+    make_cover()
     stamp()
     sizes = ', '.join('%s %d KB' % (f, os.path.getsize(os.path.join(OUT, f)) // 1024) for f in sorted(os.listdir(OUT)) if f.endswith('.woff2'))
     print('✓ 字表 %d 个字符；%s' % (len(text), sizes))
