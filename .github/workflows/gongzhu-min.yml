@@ -1,0 +1,62 @@
+name: Gongzhu min bundle
+
+# 拱猪线上用的合并压缩版（assets/js/games/min/gongzhu.min.js）自动跟上源码（2026-12-13 用户要求：
+# 「每次改代码自动重新压缩，保证线上和改的一样」）。
+# 任何人往 main 推了拱猪的源文件，这里照 toolbox/gongzhu/index.html 的清单重新生成压缩版；有变化就以
+# 「github-actions」身份提交回 main，并请 Pages 重新构建。压缩版没跟上之前，页面里清单对不上会自动退回源文件；
+# 清单没变、只改了内容的那一两分钟里线上跑的还是上一版压缩码。
+# 手动跑：Actions → Gongzhu min bundle → Run workflow；本机：node scripts/build-gongzhu-min.mjs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'assets/js/games/gongzhu*.js'
+      - 'assets/js/games/games-fx.js'
+      - 'assets/js/games-shell/identity.js'
+      - 'assets/js/games-shell/qrcode.js'
+      - 'toolbox/gongzhu/index.html'
+      - 'scripts/build-gongzhu-min.mjs'
+      - '.github/workflows/gongzhu-min.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: gongzhu-min
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and push if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node scripts/build-gongzhu-min.mjs
+            if git diff --quiet -- assets/js/games/min/gongzhu.min.js _data/gongzhu_min.json; then
+              echo "压缩版已是最新"; exit 0
+            fi
+            git add assets/js/games/min/gongzhu.min.js _data/gongzhu_min.json
+            git commit -q -m "拱猪压缩版：跟上源码自动重新生成（GitHub Actions）"
+            if git push -q origin HEAD:main; then
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null 2>&1 || echo "（请求 Pages 重建没成功，等下一次推送自然构建）"
+              exit 0
+            fi
+            echo "推送被拒（有人刚推了），重来第 $i 次"; sleep $((i * 5))
+          done
+          exit 1
