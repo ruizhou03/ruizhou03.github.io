@@ -432,7 +432,7 @@
     function tileHtml(cat, [id, nm, p]) {
       const own = d.own[cat].includes(id) || (id === 'vip' && vipOn()), use = d.use[cat] === id, sel = (pick || d.use[tab]) === id;
       const pv = cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id) + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
-      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-tag">已拥有</span>' : p < 0 ? '<span class="gzsh-tag" aria-hidden="true"></span>' : priceHtml(p);
+      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-tag">已拥有</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : priceHtml(p);
       // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）
       const poor = !own && p >= 0 && p > bal();
       return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (p < 0 ? ' is-vipx' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
