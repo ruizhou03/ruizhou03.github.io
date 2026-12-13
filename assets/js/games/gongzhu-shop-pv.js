@@ -546,7 +546,7 @@
     }
     function confirmBuy(title, p, ok, host, yes) {   // yes：会员类（开通）用金键、写「开通」
       const m = document.createElement('div'); m.className = 'gzsh-cf';
-      m.innerHTML = '<div class="gzsh-cfb"><p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '">' + (yes || '购买') + '</button></div></div>';
+      m.innerHTML = '<div class="gzsh-cfb' + (yes ? ' is-vip' : '') + '">' + (yes ? '<div class="gzsh-cfart" aria-hidden="true">' + bigCard(vipOn() ? vtier() : 0) + '<i class="s1"></i><i class="s2"></i><i class="s3"></i></div>' : '') + '<p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '">' + (yes || '购买') + '</button></div></div>';
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
       (host || shop).appendChild(m);
     }
@@ -565,6 +565,8 @@
      * 买不起的那档整张灰、点不动（同商店规则）；默认选买得起的最多那档。底下金色主键「续费 · 总价」，左边「再想想」 */
     const RENEW = [[1, 28888], [2, 24999], [3, 19999]];   // 2026-12-13 用户定价
     // 资历三档的小卡（真卡缩小版：卡面底色、内框、猪鼻徽记、金芯片、两道字线）
+    // 开通确认框的配图：将拿到的那张俱乐部卡（同 miniCard，大一号、微斜、扫光）
+    const bigCard = (i) => miniCard(i).replace('gzvt-mini', 'gzvt-mini gzvt-big');
     const miniCard = (i) => '<span class="gzvt-mini" aria-hidden="true"><span class="gzvc-card' + (i ? ' is-t' + i : '') + '">' + PIPS +
       '<span class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b><small>' + VT[i][1] + '</small></span>' +
       '<span class="gzvc-holder"><small>持卡人</small><b>' + myName() + '</b></span>' +
@@ -689,13 +691,14 @@
     function vnHtml(card, rank, tile) {
       const ever = !!d.vip, now = Date.now(), r0 = GZVT ? VT_RATE[0] : rate(), c0 = GZVT ? VT_CTR[0] : 10, x0 = GZVT ? VT_X2[0] : 1;
       const back = c0 * 100 + x0 * 200 + Math.round(800 * (r0.sg - 1)) + Math.round(2000 * (r0.tk - 1)), month = Math.round(back * 30 / 1000) * 1000;
-      const cardN = card.replace('gzvc-card is-off', 'gzvc-card is-lock').replace(/<small>已过期<\/small>/, '')
+      const cardN = card.replace('gzvc-card is-off', ever ? 'gzvc-card is-exp' : 'gzvc-card').replace(/<small>已过期<\/small>/, '<small>' + (ever ? '已过期' : VT[0][1]) + '</small>')
         .replace(/<span><small>有效期至<\/small><b>[^<]*<\/b><\/span>/, ever ? '<span><small>到期于</small><b>' + ymd(d.vip) + '</b></span>' : '<span><small>开通后有效至</small><b>' + ymd(now + 30 * 864e5) + '</b></span>')
-        .replace(/<\/div>$/, '<i class="gzvc-stamp">' + (ever ? '已过期' : '未开通') + '</i></div>');
-      const pitch = '<section class="gzvc-sec gzvc-pitch"><h3><span>' + (ever ? '续上会员' : '开通会员') + '</span></h3>' +
-        '<div class="gzvc-big">' + coin() + '<b>30,000</b><small> / 30 天</small></div>' +
-        '<p class="gzvc-sub">每天都用上，按原价算一个月约能拿回 ' + fmt(month) + ' 猪币' + (ever ? '；资历接着之前的 ' + vdays() + ' 天累计' : '') + '</p></section>';
-      const perks = '<section class="gzvc-sec"><h3><span>开通后每天</span></h3><div class="gzvc-today is-6 is-pre">' +
+        ;   // 2026-12-13 用户：不盖「未开通」章（太 low）——没开过的照会员版亮着、角上写「金卡」（开通会拿到的那张）；过期的稍去色、角上写「已过期」
+      // 2026-12-13 用户：不先甩价格、不要说明字 → 卡和开通合成一块：卡下面贴一条金边托板「30 天 · 30,000」+ 小金键「开通」（不够灰、写还差 N），底下不再放大开通键
+      const short = 30000 - bal();
+      const plinth = '<div class="gzvc-plinth"><span class="gzvc-pl-t"><small>30 天</small>' + coin() + '<b>30,000</b></span>' +
+        (short > 0 ? '<button type="button" class="gzvc-pl-b" disabled>还差 ' + fmt(short) + '</button>' : '<button type="button" class="gzvc-pl-b" data-vc="open">' + (ever ? '续上' : '开通') + '</button>') + '</div>';
+      const perks = '<section class="gzvc-sec"><h3><span>' + (ever ? '续上后每天' : '开通后每天') + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
         tile(PERK_IC.ctr, '记牌器', '免费', c0 + '<i> 局</i>', 100) + tile(PERK_IC.x2, '加倍卡', '免费', x0 + '<i> 张</i>', 100) +
         tile(PERK_IC.mk, '补签', '', '不限<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
@@ -704,11 +707,17 @@
         lk('back', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +
         lk('felt', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip') + '"></i></i>', '香槟桌布') +
         lk('frame', '<i class="gzvc-pv"><i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg('vip') + '</i></i>', '会员金框') + '</div></section>';
-      const short = 30000 - bal();
-      const foot = '<div class="gzvc-foot">' + (short > 0 ? '<button type="button" class="gzsh-act is-gold" disabled>开通会员 · 还差' + priceHtml(short) + '</button>'
-        : '<button type="button" class="gzsh-act is-gold" data-vc="open">' + (ever ? '续上会员 30 天' : '开通会员 30 天') + priceHtml(30000) + '</button>') + '</div>';
-      const vd = vdays(), rankN = ever ? rank : rank.replace(/<small>累计 \d+ 天<\/small>/, '<small>累计 0 天</small>').replace(/<p class="gzvc-sub">[^<]*<\/p>/, '<p class="gzvc-sub">开通就是金卡，累计满 90 天升铂金卡</p>').replace('class="is-cur"', 'class=""').replace(/<i style="width:\d+%"><\/i>/, '<i style="width:0%"></i>');
-      return cardN + pitch + perks + rankN + looks + foot;
+
+      /* 2026-12-13 用户：没开过的，资历只放三张卡（金卡下面已写「开通即得」），不要进度条、不写累计、不提示升档；
+       * 开过又过期的：到过的那档卡点亮 +「曾是」小签，进度条变灰（暂停），写「已累计 N 天 · 续上接着累计，再 M 天升 X」；另加一块「当会员时一共省下」 */
+      const vd = vdays(), tr = vtier(), nx = VT[tr + 1];
+      const steps = '<ol class="gzvc-steps">' + VT.map(([dd, nm], i) => '<li class="' + (ever && i === tr ? 'is-was' : '') + '">' + miniCard(i) + (ever && i === tr ? '<span class="gzvc-was">曾是</span>' : '') + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></li>').join('') + '</ol>';
+      const more = '<button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+      const pct = nx ? Math.min(100, Math.round((vd - VT[tr][0]) / (nx[0] - VT[tr][0]) * 100)) : 100;
+      const rankN = !GZVT ? '' : '<section class="gzvc-sec gzvc-rank"><h3><span>会员资历</span>' + (ever ? '<small>累计 ' + vd + ' 天</small>' : '') + '</h3>' + steps +
+        (ever ? '<div class="gzvc-rbar is-pause"><i style="width:' + pct + '%"></i></div>' : '') + more + '</section>';   // 用户：不要说明字
+      const was = ever && d.vtot ? '<section class="gzvc-sec gzvc-was-sec"><h3><span>当会员时为你省下</span></h3><div class="gzvc-big">' + coin() + '<b>' + fmt(d.vtot) + '</b></div></section>' : '';
+      return '<div class="gzvc-hero">' + cardN + plinth + '</div>' + was + perks + rankN + looks + '<div class="gzvc-endpad"></div>';
     }
     function paintVc(just) {
       if (!vc) return;
