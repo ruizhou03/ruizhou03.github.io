@@ -742,4 +742,10 @@
 .gz-app.gzmp-over { z-index: 90; background: transparent; }
 .gz-app.gzmp-over > :not(.gz-dialog-mask) { visibility: hidden; }
 /* 上滑冒出余额小胶囊时，「商店」「兑换」收成只剩图标的圆钮，给中间的胶囊让位（2026-12-13 用户：胶囊压住商店键） */
-.gzmp.is-b.is-scr .gzmp-top .gzmp-redeem { font-size: 0; gap: 0; width: 36px; padding: 0; justify-content: center; }
+/* 收放和胶囊淡入淡出同步（0.25s）：字号、间距、内边距一起渐变，按钮宽度跟着平滑缩到 36px 圆（18 图标 + 7.5×2 + 边框 3） */
+.gzmp.is-b .gzmp-top .gzmp-redeem { white-space: nowrap; overflow: hidden; justify-content: center; transition: font-size 0.25s, gap 0.25s, padding 0.25s, margin 0.25s; }
+.gzmp.is-b .gzmp-top .gzmp-redeem svg { flex: none; }
+.gzmp.is-b.is-scr .gzmp-top .gzmp-redeem { font-size: 0; gap: 0; padding: 0 7.5px; min-width: 36px; }
+/* 先后错开：上滑时按钮先收、胶囊晚 0.12s 再淡入；滑回顶时胶囊先淡出、按钮晚 0.12s 再展开——中途不会叠在一起 */
+.gzmp.is-b.is-scr .gzmp-mini.on { transition-delay: 0.12s; }
+.gzmp.is-b:not(.is-scr) .gzmp-top .gzmp-redeem { transition-delay: 0.12s; }
