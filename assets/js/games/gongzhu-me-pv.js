@@ -25,6 +25,7 @@
     TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
    * 限时 10 秒 / 20 秒 / 不限时；「开始」下写「门票」；牌桌左上放小号「拱猪」字标 */
+  const HERO_B = QS.get('gzhero') === 'b';   // 2026-12-13 预览：第一格底下换成战绩页第一栏（盘 · 局 · 平均名次 · 当猪），去掉分档环和详情入口
   const POL = QS.get('gzpol') !== '0';   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
   /* ?gzcal=a|b（2026-12-11 预览，用户：签到下面那排格子像从最后开始填）：a = 第一次签到那天是第一格、往右填，28 天一张；
    * b = 照真实月历（一行一周、写日期）。不带参数 = 原来的近 28 天（今天在最右） */
@@ -548,7 +549,25 @@
         [[sm.games, '盘'], [sm.rounds, '局'], [fix1(sm.avgRank), '平均名次'], [pct(sm.pigRate), '当猪']].map(([v, k]) => '<span><b>' + v + '</b><small>' + k + '</small></span>').join('') + ICONS.chev + '</button>' : '';
       return '<div class="gzmp-card gzmp-hero"><div class="gzmp-id"><button type="button" class="gzmp-av" data-edit aria-label="改头像">' + (p.avatar ? A.face(p.avatar) : '我') + '</button><div class="info">' +
         '<button type="button" class="gzmp-nick" data-edit aria-label="改名字"><span>' + esc(p.nick) + '</span>' + PEN + '</button>' + (tops ? '<div class="gzmp-tops gzmp-tops2">' + tops + '</div>' : '') +
-        '<div class="gzmp-bal" data-bal>' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></div></div></div>' + rings + nums + '</div>';
+        '<div class="gzmp-bal" data-bal>' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></div></div></div>' + (HERO_B ? heroStats(sm) : rings + nums) + '</div>';
+    }
+    /* ?gzhero=b（2026-12-13 用户）：分档头名率环（入门 / 普通 / 高手 / 联机）不要了，「点开战绩详情」也不要了；
+     * 把战绩页第一栏（盘 · 局 · 平均名次 · 当猪环）原样搬到这一格底下 */
+    function heroStats(sm) {
+      const fix1 = (x) => (x == null ? '—' : x.toFixed(1));
+      const g = sm ? sm.games : 0, r = sm ? sm.rounds : 0, avg = sm ? sm.avgRank : null, pr = sm ? sm.pigRate : null;
+      const art = root.GongzhuStats && root.GongzhuStats.art ? root.GongzhuStats.art() : null, pig = art && art.pig ? art.pig : '';
+      const R = 40, L = 2 * Math.PI * R, f = pr == null ? 0 : Math.max(0, Math.min(1, pr));
+      const ringSvg = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="#ebe5d8" stroke-width="10"/>' +
+        (f > 0 ? '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="#b4392c" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (f * L).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 50 50)"/>' : '') + '</svg>';
+      const IC = {
+        deck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="11" height="15" rx="2"/><path d="M8 3h9a2 2 0 0 1 2 2v13"/></svg>',
+        round: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>',
+        avg: '<svg viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>',
+      };
+      const big = (v, ic, k, off) => '<div class="big"><b' + (off ? ' class="off"' : '') + '>' + v + '</b><small>' + ic + k + '</small></div>';
+      return '<div class="gzmp-hst">' + big(g, IC.deck, '盘') + big(r, IC.round, '局') + big(fix1(avg), IC.avg, '平均名次', avg == null) +
+        '<div class="pr" aria-label="当猪 ' + (pr == null ? '—' : Math.round(f * 100) + '%') + '"><span class="rg">' + ringSvg + '<i' + (pr == null ? ' class="off"' : '') + '>' + pig + '</i></span><b' + (pr == null ? ' class="off"' : '') + '>' + (pr == null ? '—' : Math.round(f * 100) + '<small>%</small>') + '</b></div></div>';
     }
     function wallB(sm) {
       const ss = MD() ? MD().state(sm) : [];
