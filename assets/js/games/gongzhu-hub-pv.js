@@ -25,6 +25,7 @@
     '<ellipse cx="20" cy="21.4" rx="10.2" ry="7.6" fill="none" stroke="url(#gzhbG)" stroke-width="2"/><ellipse cx="16.4" cy="21.4" rx="1.9" ry="2.9" fill="#e6c983"/><ellipse cx="23.6" cy="21.4" rx="1.9" ry="2.9" fill="#e6c983"/>' +
     '<path d="M20 5.4l1.5 2-1.5 2-1.5-2z" fill="#e6c983"/></svg>';
 
+  const VIP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13.2" rx="6.6" ry="4.9" fill="#f6e7bf" stroke="currentColor" stroke-width="1.7"/><ellipse cx="9.7" cy="13.2" rx="1.15" ry="1.75" fill="currentColor"/><ellipse cx="14.3" cy="13.2" rx="1.15" ry="1.75" fill="currentColor"/><path d="M12 3.6l1.6 2.1-1.6 2.1-1.6-2.1z" fill="#c9a24a" stroke="#8a6d2c" stroke-width=".8" stroke-linejoin="round"/></svg>';
   const shopD = () => { try { return JSON.parse(localStorage.getItem('gz.shop.v1') || '{}') || {}; } catch (_) { return {}; } };
   const vipOn = () => { const d = shopD(); return !!(d.vip && d.vip > Date.now()); };
   const daysLeft = () => Math.max(0, Math.ceil((shopD().vip - Date.now()) / 864e5));
@@ -39,9 +40,9 @@
 .gzhb-it i svg { width: 23px; height: 23px; }
 .gzhb-it:active i { transform: translateY(2px); box-shadow: none; }
 .gzhb-it span { color: rgba(29,27,24,.78); }
-.gzhb-it.is-vip i { background: none; border: 0; box-shadow: 0 2px 0 #8a6d2c; border-radius: 50%; }
-.gzhb-it.is-vip i svg { width: 46px; height: 46px; }
-.gzhb-it.is-vip span { color: #8a6d2c; font-weight: 700; }
+.gzhb-it.is-vip i svg { width: 28px; height: 28px; }
+.gzhb-it.is-vip.is-on i { box-shadow: inset 0 0 0 2px #fffdf8, inset 0 0 0 3.2px #c9a24a, 0 2px 0 ${INK}; }
+.gzhb-it.is-vip.is-on span { color: #8a6d2c; }
 /* b 菜单抽屉 */
 .gzhb-mbtn { position: absolute; z-index: 3; right: calc(env(safe-area-inset-right, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 12px); width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #fffdf8; border: 1.3px solid ${INK}; box-shadow: 0 2px 0 ${INK}; color: ${INK}; padding: 0; cursor: pointer; }
 .gzhb-mbtn svg { width: 22px; height: 22px; }
@@ -96,7 +97,7 @@
     const v = vipOn(), sig = String(v);
     if (row.dataset.sig === sig) return; row.dataset.sig = sig;
     const it = (k, ic, t, cls) => '<button type="button" class="gzhb-it' + (cls ? ' ' + cls : '') + '" data-k="' + k + '"><i>' + ic + '</i><span>' + t + '</span></button>';
-    row.innerHTML = (v ? it('vc', VIP_BADGE, '会员', 'is-vip') : '') + it('shop', IC.shop, '商店') + it('tut', IC.tut, '教程') + it('set', IC.set, '设置');
+    row.innerHTML = it('vc', VIP_IC, '会员', 'is-vip' + (v ? ' is-on' : '')) + it('shop', IC.shop, '商店') + it('tut', IC.tut, '教程') + it('set', IC.set, '设置');
   }
 
   let dr = null;
