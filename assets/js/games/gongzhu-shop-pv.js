@@ -596,8 +596,8 @@
       const rows = (lg.ctr ? row(PERK_IC.ctr, '记牌器', '免费用了 ' + lg.ctr + ' 局', '+' + fmt(lg.ctrS)) : '') +
         (lg.x2 ? row(PERK_IC.x2, '加倍卡', '免费用了 ' + lg.x2 + ' 张', '+' + fmt(lg.x2S)) : '') +
         (lg.mk ? row(PERK_IC.mk, '补签', '免看视频 ' + lg.mk + ' 次', '免广告') : '') +
-        (GZVP && lg.sgS ? row(PERK_IC.sg, '签到加成', '×1.5 · ' + lg.sg + ' 笔', '+' + fmt(lg.sgS)) : '') +
-        (GZVP && lg.tkS ? row(PERK_IC.tk, '任务加成', '×1.2 · ' + lg.tk + ' 条', '+' + fmt(lg.tkS)) : '') +
+        (GZVP && lg.sgS ? row(PERK_IC.sg, '签到加成', '×1.5', '+' + fmt(lg.sgS)) : '') +
+        (GZVP && lg.tkS ? row(PERK_IC.tk, '任务加成', '×1.2', '+' + fmt(lg.tkS)) : '') +
         (GZVP && lg.dcS ? row(PERK_IC.lk, '外观 9 折', '买了 ' + lg.dc + ' 件', '+' + fmt(lg.dcS)) : '') +
         (lg.rn ? row(CROWN, '续费优惠', '续费 ' + lg.rn + ' 次', '+' + fmt(lg.rnS)) : '');
       const save = '<section class="gzvc-sec gzvc-save"><h3><span>本月为你省下</span><small>' + mon + ' 月</small></h3>' +
