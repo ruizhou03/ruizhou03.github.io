@@ -198,17 +198,18 @@
       const c = center.getBoundingClientRect(), bt = box.getBoundingClientRect().top;
       const tu = baseTu * K, W = c.width;
       const availH = bt - 15 - c.top - 8 - 26.4;
-      // 横向：气泡（左边距 6）+ 6 空 + 紧凑菱形（3 张 + 2 道缝）+ 右边 6
-      let z = Math.min(0.5, (W - 6 - 6 - (3 * tu + 2 * GAP) - 6 - 26.4) / NW, availH / NH);
-      const roomy = z >= 0.36;
-      if (!roomy) z = Math.min(0.5, (W - 44) / NW, (c.height - 90) / NH);
+      // 2026-12-13 用户试过「出牌区让位」嫌难看，回到第九版：角上放得下就照角上的大小，放不下就开大一点浮在桌面上。出牌区不动（roomyTable 留着但不再打开）
+      const rm = room();
+      let z = Math.min(0.5, (rm.w - 28) / NW, (rm.h - 30) / NH);
+      const fits = z >= 0.34, roomy = false;
+      if (!fits) z = Math.min(0.5, (W - 44) / NW, (c.height - 90) / NH);
       cards.style.zoom = z.toFixed(3);
       box.__w = Math.ceil(NW * z + 26.4);
       box.__roomy = roomy;
       box.__cx = Math.round((6 + box.__w + 6 + W) / 2);
       sizePan();
-      box.classList.toggle('is-over', !roomy);
-      box.classList.toggle('is-open', d.ctrOpen == null ? true : !!d.ctrOpen);
+      box.classList.toggle('is-over', !fits);
+      box.classList.toggle('is-open', d.ctrOpen == null ? fits : !!d.ctrOpen);
       roomyTable();
     }
     function roomyTable() {
