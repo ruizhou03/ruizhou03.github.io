@@ -303,6 +303,9 @@ body_class: gz-fullscreen
   document.write(useMin ? tag(min.getAttribute('src').split('?')[0]) : list.map(tag).join(''));
 })();
 </script>
+<!-- 版本号依赖（2026-12-13）：下面这几份是 gongzhu.js 运行时再加载的，scripts/offline/gen-game-versions.js 只认页面里写明的 src / href，
+     不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数 -->
+<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-hub-pv.js"></template>
 <!-- 主页面入口改版预览（2026-12-13，?gzhub=a|b|c）：只有带参数才加载，不在上面清单里 -->
 <script>if (/[?&]gzhub=[abc]/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <script>

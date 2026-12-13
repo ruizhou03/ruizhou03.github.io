@@ -583,10 +583,11 @@
       m.innerHTML = '<div class="gzsh-rnb gzvt-sheet" role="dialog" aria-label="各卡待遇"><h3>各卡待遇</h3><div class="gzvt-tbl">' +
         '<span></span>' + VT.map(([dd, nm], i) => '<span class="gzvt-th' + (i === tr ? ' is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></span>').join('') +
         rows.map(([k, v]) => { const diff = v[0] !== v[1]; return '<span class="gzvt-k">' + k + '</span>' + v.map((x, i) => '<span class="gzvt-v' + (diff ? ' is-diff' : '') + (i === tr ? ' is-cur' : '') + '">' + x + '</span>').join(''); }).join('') +
-        '</div><div class="gzsh-rn-k"><button type="button" data-k="no" class="is-p">知道了</button></div></div>';
+        '</div><div class="gzsh-rn-k">' + (vipOn() || bal() >= 30000 ? '<button type="button" data-k="buy" class="is-p is-g">' + (vipOn() ? '续费会员' : '开通会员') + '</button>' : '<button type="button" class="is-p" disabled>还差 ' + fmt(30000 - bal()) + '</button>') + '</div></div>';   // 2026-12-13 用户：看完待遇当场就能续 / 开，不要「知道了」（点空白处照样关）
       host.appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
-      m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-k]')) { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); } });
+      m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || k) { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); }
+        if (k && k.dataset.k === 'buy') { const b = host.querySelector(vipOn() ? '[data-vc="renew"]' : '[data-vc="open"]'); if (b) setTimeout(() => b.click(), 120); } });
     }
     function openRenew(host, done) {
       host = host || shop;
@@ -660,9 +661,9 @@
         (GZVP && lg.tkS ? row(PERK_IC.tk, '任务加成', '×' + rate().tk, '+' + fmt(lg.tkS)) : '') +
         (GZVP && lg.dcS ? row(PERK_IC.lk, '外观折扣', '买了 ' + lg.dc + ' 件', '+' + fmt(lg.dcS)) : '') +
         (lg.rn ? row(CROWN, '续费优惠', '续费 ' + lg.rn + ' 次', '+' + fmt(lg.rnS)) : '');
-      const save = '<section class="gzvc-sec gzvc-save"><h3><span>本月为你省下</span><small>' + mon + ' 月</small></h3>' +
+      const save = '<section class="gzvc-sec gzvc-save"><h3><span>本月通过会员权益获得</span><small>' + mon + ' 月</small></h3>' +
         '<div class="gzvc-big">' + coin() + '<b>' + fmt(saved) + '</b></div>' +
-        '<p class="gzvc-sub">成为会员以来共省 ' + fmt(d.vtot || 0) + ' 猪币</p>' +
+        '<p class="gzvc-sub">成为会员以来共获得 ' + fmt(d.vtot || 0) + ' 猪币</p>' +
         '<ul class="gzvc-rows">' + (rows || '<li class="gzvc-none">这个月还没用上，签到、任务都会多给</li>') + '</ul></section>';
       // 2026-12-13 用户：「今日权益」改「会员权益」；签到 / 任务加成分两格；记牌器小字只写「今天」，补签不写说明
       const tile = (svg, nm, sm, em, w) => '<div class="gzvc-t">' + ic(svg) + '<b>' + nm + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '<em>' + em + '</em><span class="gzvc-bar"><i style="width:' + w + '%"></i></span></div>';
@@ -684,7 +685,7 @@
         VT.map(([dd, nm], i) => '<li class="' + (i < tr ? 'is-past' : i === tr ? 'is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></li>').join('') + '</ol>' +
         '<div class="gzvc-rbar"><i style="width:' + pct + '%"></i></div><p class="gzvc-sub">' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] + (on ? '' : '（续上会员接着累计）') : '已是最高一档') + '</p><button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></section>';
       if (GZVN && !on) return vnHtml(card, rank, tile);
-      return card + rank + (on ? save + today : '') + looks + foot;
+      return card + (on ? today + save : '') + rank + looks + foot;   // 2026-12-13 用户让重排：卡 → 会员权益 → 本月获得 → 等级 → 外观 → 续费
     }
     /* ?gzvn=b 非会员的会员中心（2026-12-13 用户：会员入口对所有人开放，非会员进来要有自己的页面和引导）：
      * 没开过 = 卡面压暗 +「未开通」章、有效期写「开通后至 今天 + 30 天」；过期 = 「已过期」章、写哪天到期、资历续上接着累计。
@@ -709,7 +710,7 @@
       const est = Math.round(perDay * 30 / 100) * 100, estR = est / 30000;
       const pastR = ever && d.vtot ? d.vtot / vpaid() : 0;
       const usePast = pastR >= estR, roi = Math.max(pastR, estR);
-      const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经的会员权益为你省下' : '按你最近的玩法，开通后每月能省下') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span></div>' : '';
+      const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经通过会员权益获得' : '按你最近的玩法，开通后每月可多获得') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span></div>' : '';
       const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + (ever ? '续上后可享受会员权益' : '开通后可享受会员权益') + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
         tile(PERK_IC.ctr, '记牌器', '每日免费', c0 + '<i> 局</i>', 100) + tile(PERK_IC.x2, '加倍卡', '每日免费', x0 + '<i> 张</i>', 100) +

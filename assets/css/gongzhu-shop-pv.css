@@ -468,3 +468,9 @@
 .gzvc-roi .gzvc-big { margin: 0; }
 .gzvc-roi-x { padding: 4px 12px; border-radius: 12px; background: rgba(230, 201, 131, 0.12); border: 1px solid rgba(230, 201, 131, 0.35); font-size: 12px; letter-spacing: 0.1em; color: #e6c983; }
 .gzvc-roi-x b { font: 700 15px/1 'GZ Num', Georgia, serif; color: #f1dca0; margin: 0 2px; }
+
+/* 2026-12-13 用户：扫光不只黑金卡，所有会员卡平时都有（小卡、过期 / 没开的不扫） */
+.gzvc-card::after, .gzsh-mcard::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 236, 180, 0.2) 50%, transparent 62%); background-size: 260% 100%; animation: gzvt-sheen 6s ease-in-out infinite; }
+.gzvc-card.is-t1::after, .gzsh-mcard.is-t1::after { background-image: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%); }
+.gzvt-mini > .gzvc-card::after, .gzvc-card.is-exp::after, .gzvc-card.is-off::after { content: none; }
+@media (prefers-reduced-motion: reduce) { .gzvc-card::after, .gzsh-mcard::after { animation: none; } }
