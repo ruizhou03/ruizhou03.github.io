@@ -9,12 +9,13 @@
   var V = m[1];
   var Q = '(orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)';
 
-  var phone = '<svg class="gzrt-ph" viewBox="0 0 64 64" aria-hidden="true">' +
+  // 手机里画牌上的那只猪（同 ♠Q 牌面）；转向箭头在手机外圈（半径 34，手机最远角只到 28.6），转的时候不会压到手机
+  var PIG = '<svg x="21.5" y="23" width="21" height="18.3" viewBox="0 0 140 122"><path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/><path d="M22 44 28 12 52 32Z" style="fill:var(--pg-ear,#e0889a)"/><path d="M118 44 112 12 88 32Z" style="fill:var(--pg-ear,#e0889a)"/><ellipse cx="70" cy="70" rx="53" ry="47" style="fill:var(--pg-skin,#f2a9b5)"/><ellipse cx="40" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".6"/><ellipse cx="100" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".6"/><ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.6" style="fill:var(--pg-eye,#b4392c)"/><circle cx="85.5" cy="63" r="3.6" style="fill:var(--pg-eye,#b4392c)"/><path d="M38 47 61 57M102 47 79 57" style="stroke:var(--pg-line,#3a2420)" stroke-width="6.5" stroke-linecap="round"/><path d="M70 27c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 47h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" style="fill:var(--pg-spade,#1f1c18)"/><ellipse cx="70" cy="84" rx="21" ry="14" style="fill:var(--pg-snout,#ea8f9f)"/><ellipse cx="62" cy="84" rx="3.6" ry="5.4" style="fill:var(--pg-nose,#a94a5e)"/><ellipse cx="78" cy="84" rx="3.6" ry="5.4" style="fill:var(--pg-nose,#a94a5e)"/><path d="M50 103q22 10 42-6" style="stroke:var(--pg-line,#3a2420)" stroke-width="4" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" style="stroke:var(--pg-line,#3a2420)" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  var phone = '<svg class="gzrt-ph" viewBox="-6 -8 76 76" aria-hidden="true">' +
     '<g class="gzrt-turn"><rect x="20" y="6" width="24" height="52" rx="5" fill="#fffdf8" stroke="#1d1b18" stroke-width="2.6"/>' +
-    '<rect x="29" y="10" width="6" height="1.8" rx=".9" fill="#1d1b18"/>' +
-    '<path d="M32 39c-7-5-10-8.2-10-11.4 0-2.6 2-4.4 4.3-4.4 2.4 0 4.2 1.5 5.7 3.6 1.5-2.1 3.3-3.6 5.7-3.6 2.3 0 4.3 1.8 4.3 4.4 0 3.2-3 6.4-10 11.4z" fill="#b4392c"/></g>' +
-    '<path class="gzrt-arc" d="M10 22a24 24 0 0 1 12-14" fill="none" stroke="#b4392c" stroke-width="2.4" stroke-linecap="round"/>' +
-    '<path class="gzrt-arc" d="M17.5 6.2l5 1.6-1.9 4.9" fill="none" stroke="#b4392c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<rect x="29" y="10" width="6" height="1.8" rx=".9" fill="#1d1b18"/>' + PIG + '</g>' +
+    '<path class="gzrt-arc" d="M20.4 .1A34 34 0 0 1 63.9 20.4" fill="none" stroke="#b4392c" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<path class="gzrt-arc" d="M58.4 17.1 63.9 20.4 66 14.3" fill="none" stroke="#b4392c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
     '</svg>';
 
   var css = [
@@ -26,14 +27,13 @@
     '  .gzrt-a { background: #f3eee3; }',
     '  .gzrt-b { background: rgba(243, 238, 227, 0.55); -webkit-backdrop-filter: blur(6px) saturate(.9); backdrop-filter: blur(6px) saturate(.9); }',
     '  .gzrt-card { display: flex; flex-direction: column; align-items: center; }',
-    '  .gzrt-b .gzrt-card { width: 300px; padding: 20px 22px 22px; border-radius: 22px; background: #fffdf8;',
+    '  .gzrt-b .gzrt-card { width: 260px; padding: 22px 22px 24px; border-radius: 22px; background: #fffdf8;',
     '    box-shadow: 0 0 0 1px rgba(29, 27, 24, .08), 0 20px 46px rgba(29, 27, 24, .28); }',
-    '  .gzrt-ph { width: 92px; height: 92px; overflow: visible; }',
-    '  .gzrt-b .gzrt-ph { width: 76px; height: 76px; }',
+    '  .gzrt-ph { width: 116px; height: 116px; overflow: visible; }',
+    '  .gzrt-b .gzrt-ph { width: 104px; height: 104px; }',
     '  .gzrt-turn { transform-box: view-box; transform-origin: 32px 32px; animation: gzrtTurn 2.6s cubic-bezier(.6,0,.3,1) infinite; }',
     '  .gzrt-arc { animation: gzrtArc 2.6s ease infinite; }',
     '  .gzrt h2 { margin: 14px 0 0; font-size: 21px; font-weight: 700; letter-spacing: .08em; }',
-    '  .gzrt p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: #6a6358; letter-spacing: .04em; }',
     '}',
     '@keyframes gzrtTurn { 0%, 18% { transform: rotate(-90deg); } 55%, 100% { transform: rotate(0deg); } }',
     '@keyframes gzrtArc { 0%, 18% { opacity: 0; } 30%, 60% { opacity: 1; } 80%, 100% { opacity: 0; } }',
@@ -49,8 +49,7 @@
     el.className = 'gzrt gzrt-' + V;
     el.setAttribute('role', 'alert');
     el.innerHTML = '<div class="gzrt-card">' + phone +
-      '<h2>请把手机竖过来</h2>' +
-      '<p>拱猪是照竖屏排的牌桌<br>竖着拿，牌更大、看得更清楚</p></div>';
+      '<h2>请把手机竖过来</h2></div>';
     // 挡住下面的点击，免得横着误点出牌
     ['click', 'touchstart', 'pointerdown'].forEach(function (t) {
       el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true });
