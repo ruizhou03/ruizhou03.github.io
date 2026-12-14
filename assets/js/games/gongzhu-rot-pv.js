@@ -1,21 +1,21 @@
-/* 拱猪 · 手机横屏提示转回竖屏（预览 ?gzrot=a|b，2026-12-14）
+/* 拱猪 · 手机横屏提示转回竖屏（2026-12-14 用户选 b，已默认；?gzrot=0 关、?gzrot=a 看整页版）
  * 只拦「手机横着拿」：横屏 + 屏幕高 ≤ 500 + 触屏（没有鼠标悬停）。平板横屏高都在 740 以上、电脑有鼠标，都不拦。
  * a：整页奶白盖住，只剩转手机的动画和一句话；
  * b：牌桌 / 主页面照旧在后面（变淡、模糊），中间一张弹窗样式的小卡。
  * 纯 CSS 判断横竖，转回竖屏提示自己消失，游戏本身不暂停、不改任何状态。 */
 (function () {
+  if (/[?&]gzrot=0/.test(location.search)) return;
   var m = /[?&]gzrot=([ab])/.exec(location.search);
-  if (!m) return;
-  var V = m[1];
+  var V = m ? m[1] : 'b';
   var Q = '(orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)';
 
-  // 手机里画牌上的那只猪（同 ♠Q 牌面）；转向箭头在手机外圈（半径 34，手机最远角只到 28.6），转的时候不会压到手机
-  var PIG = '<svg x="21.5" y="23" width="21" height="18.3" viewBox="0 0 140 122"><path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/><path d="M22 44 28 12 52 32Z" style="fill:var(--pg-ear,#e0889a)"/><path d="M118 44 112 12 88 32Z" style="fill:var(--pg-ear,#e0889a)"/><ellipse cx="70" cy="70" rx="53" ry="47" style="fill:var(--pg-skin,#f2a9b5)"/><ellipse cx="40" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".6"/><ellipse cx="100" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".6"/><ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.6" style="fill:var(--pg-eye,#b4392c)"/><circle cx="85.5" cy="63" r="3.6" style="fill:var(--pg-eye,#b4392c)"/><path d="M38 47 61 57M102 47 79 57" style="stroke:var(--pg-line,#3a2420)" stroke-width="6.5" stroke-linecap="round"/><path d="M70 27c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 47h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" style="fill:var(--pg-spade,#1f1c18)"/><ellipse cx="70" cy="84" rx="21" ry="14" style="fill:var(--pg-snout,#ea8f9f)"/><ellipse cx="62" cy="84" rx="3.6" ry="5.4" style="fill:var(--pg-nose,#a94a5e)"/><ellipse cx="78" cy="84" rx="3.6" ry="5.4" style="fill:var(--pg-nose,#a94a5e)"/><path d="M50 103q22 10 42-6" style="stroke:var(--pg-line,#3a2420)" stroke-width="4" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" style="stroke:var(--pg-line,#3a2420)" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  var phone = '<svg class="gzrt-ph" viewBox="-6 -8 76 76" aria-hidden="true">' +
-    '<g class="gzrt-turn"><rect x="20" y="6" width="24" height="52" rx="5" fill="#fffdf8" stroke="#1d1b18" stroke-width="2.6"/>' +
-    '<rect x="29" y="10" width="6" height="1.8" rx=".9" fill="#1d1b18"/>' + PIG + '</g>' +
-    '<path class="gzrt-arc" d="M20.4 .1A34 34 0 0 1 63.9 20.4" fill="none" stroke="#b4392c" stroke-width="2.6" stroke-linecap="round"/>' +
-    '<path class="gzrt-arc" d="M58.4 17.1 63.9 20.4 66 14.3" fill="none" stroke="#b4392c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+  // 手机里画牌上的那只猪（同 ♠Q 牌面）；转向箭头在手机外圈（半径 36，手机最远角只到 30），自己慢慢绕圈转，不会压到手机
+  var PIG = '<svg x="20" y="22" width="24" height="20.9" viewBox="0 0 140 122"><path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/><path d="M22 44 28 12 52 32Z" style="fill:var(--pg-ear,#e0889a)"/><path d="M118 44 112 12 88 32Z" style="fill:var(--pg-ear,#e0889a)"/><ellipse cx="70" cy="70" rx="53" ry="47" style="fill:var(--pg-skin,#f2a9b5)"/><ellipse cx="40" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".6"/><ellipse cx="100" cy="84" rx="9" ry="5.5" style="fill:var(--pg-cheek,#e98698)" opacity=".6"/><ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.6" style="fill:var(--pg-eye,#b4392c)"/><circle cx="85.5" cy="63" r="3.6" style="fill:var(--pg-eye,#b4392c)"/><path d="M38 47 61 57M102 47 79 57" style="stroke:var(--pg-line,#3a2420)" stroke-width="6.5" stroke-linecap="round"/><path d="M70 27c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 47h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" style="fill:var(--pg-spade,#1f1c18)"/><ellipse cx="70" cy="84" rx="21" ry="14" style="fill:var(--pg-snout,#ea8f9f)"/><ellipse cx="62" cy="84" rx="3.6" ry="5.4" style="fill:var(--pg-nose,#a94a5e)"/><ellipse cx="78" cy="84" rx="3.6" ry="5.4" style="fill:var(--pg-nose,#a94a5e)"/><path d="M50 103q22 10 42-6" style="stroke:var(--pg-line,#3a2420)" stroke-width="4" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" style="stroke:var(--pg-line,#3a2420)" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  var phone = '<svg class="gzrt-ph" viewBox="-8 -8 80 80" aria-hidden="true">' +
+    '<g class="gzrt-turn"><rect x="17" y="6" width="30" height="52" rx="6" fill="#fffdf8" stroke="#1d1b18" stroke-width="2.6"/>' +
+    '<rect x="29" y="10.2" width="6" height="1.8" rx=".9" fill="#1d1b18"/>' + PIG + '</g>' +
+    '<g class="gzrt-spin"><path d="M19.7 -1.8A36 36 0 0 1 65.8 19.7" fill="none" stroke="#b4392c" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<path d="M60.3 16.4 65.8 19.7 67.9 13.6" fill="none" stroke="#b4392c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>' +
     '</svg>';
 
   var css = [
@@ -32,12 +32,12 @@
     '  .gzrt-ph { width: 116px; height: 116px; overflow: visible; }',
     '  .gzrt-b .gzrt-ph { width: 104px; height: 104px; }',
     '  .gzrt-turn { transform-box: view-box; transform-origin: 32px 32px; animation: gzrtTurn 2.6s cubic-bezier(.6,0,.3,1) infinite; }',
-    '  .gzrt-arc { animation: gzrtArc 2.6s ease infinite; }',
+    '  .gzrt-spin { transform-box: view-box; transform-origin: 32px 32px; animation: gzrtSpin 5.2s linear infinite; }',
     '  .gzrt h2 { margin: 14px 0 0; font-size: 21px; font-weight: 700; letter-spacing: .08em; }',
     '}',
     '@keyframes gzrtTurn { 0%, 18% { transform: rotate(-90deg); } 55%, 100% { transform: rotate(0deg); } }',
-    '@keyframes gzrtArc { 0%, 18% { opacity: 0; } 30%, 60% { opacity: 1; } 80%, 100% { opacity: 0; } }',
-    '@media (prefers-reduced-motion: reduce) { .gzrt-turn, .gzrt-arc { animation: none; } }'
+    '@keyframes gzrtSpin { to { transform: rotate(360deg); } }',
+    '@media (prefers-reduced-motion: reduce) { .gzrt-turn, .gzrt-spin { animation: none; } }'
   ].join('\n');
 
   function mount() {

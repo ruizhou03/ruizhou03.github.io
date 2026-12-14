@@ -308,8 +308,8 @@ body_class: gz-fullscreen
 <template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-hub-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"></template>
 <!-- 主页面入口改版（2026-12-13 用户说上线）：底下文字链换成一排图标，默认加载；?gzhub=0 回旧版，?gzhub=b|c 看另两种。不在上面清单里 -->
 <script>if (!/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
-<!-- 手机横屏提示转回竖屏（2026-12-14 预览，未默认）：?gzrot=a 整页盖住 / ?gzrot=b 弹窗卡；只拦手机横屏，平板和电脑不拦 -->
-<script>if (/[?&]gzrot=[ab]/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rot-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
+<script>if (!/[?&]gzrot=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rot-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <script>
 // 压缩版没下来（网断了一下 / 离线保存里没有它）：退回一个个源文件
 if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
