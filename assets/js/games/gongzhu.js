@@ -919,7 +919,8 @@
           /* 2026-12-10 用户：对家（上方正中）下面就是桌心出的牌，分数写到红桃下面会和出的牌互相压住——
            * 对家的分留在红桃同一行、跟在红桃右边，红桃 + 分整体居中往两边伸 */
           const side = box.parentElement === els.seats[1] || box.parentElement === els.seats[3];
-          const inline = !!score && !side;
+          // GZOV：对家只有红桃一行（没吃变压器 / 猪 / 羊）时，分数也写到红桃下面正中——那样不比两行的高，压不到桌心出的牌
+          const inline = !!score && !side && !(GZOV && specN === 0);
           row.classList.remove('score-down', 'score-below');
           if (score) row.classList.add(inline ? 'score-down' : 'score-below');
           const tail = inline ? outer(score) + gap : 0;
