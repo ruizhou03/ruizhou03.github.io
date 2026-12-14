@@ -328,7 +328,8 @@
      *  b 名字颜色同 a，名字后再跟一枚小皇冠签（底色同会员卡：金 / 铂金 / 黑金）
      * 牌桌四家、每局结算、领奖台的名字都照这个画。别人的档位要服务器在房间里带上（每位玩家多一个 vt：-1 不是会员 / 0 金 / 1 铂金 / 2 黑金），
      * （zircon-urge profile 动作收 vt、players[].vt 发给大家；gongzhu.js 给 api.vtAt / myVt / act）；本机看样子加 &gzvdemo=1：三家机器人假装分别是 金 / 铂金 / 黑金 */
-    const VN2 = (/[?&]gzvn2=([ab])/.exec(location.search) || [])[1] || '';
+    // 2026-12-14 用户选 a 并说上线：默认 a，?gzvn2=0 回旧（只有自己名字变金），?gzvn2=b 看加皇冠版
+    const VN2 = /[?&]gzvn2=0/.test(location.search) ? '' : (/[?&]gzvn2=([ab])/.exec(location.search) || [])[1] || 'a';
     const VDEMO = /[?&]gzvdemo=1/.test(location.search);
     const CROWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12.2 1.8 5.4l3.5 2.7L8 3.4l2.7 4.7 3.5-2.7-.8 6.8Z"/><rect x="2.6" y="12.9" width="10.8" height="1.6" rx=".8"/></svg>';
     function vnTier(m, s) {
