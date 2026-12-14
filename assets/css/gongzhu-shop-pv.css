@@ -375,8 +375,8 @@
 .gzsh-mcard.is-t2::after, .gzvc-card.is-t2::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 236, 180, 0.16) 50%, transparent 62%); background-size: 260% 100%; animation: gzvt-sheen 6s ease-in-out infinite; }
 @keyframes gzvt-sheen { 0%, 60% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
 @media (prefers-reduced-motion: reduce) { .gzsh-mcard.is-t2::after, .gzvc-card.is-t2::after { animation: none; } }
-.gzsh-vt1 .gzsh-vtag, .gzsh-vt1 .gzvp-x, .gzsh-vt1 .gzvp-hx { border-color: #8d8a82; background: linear-gradient(135deg, #f7f6f2, #cfcbc2 60%, #e9dcb8); color: #2c2a26; }
-.gzsh-vt2 .gzsh-vtag, .gzsh-vt2 .gzvp-x, .gzsh-vt2 .gzvp-hx { border-color: #c99a3a; background: linear-gradient(135deg, #2a231a, #0d0b08); color: #f1d38a; box-shadow: 0 0 0 1px rgba(201, 154, 58, 0.25); }
+.gzsh-vt1 .gzsh-vtag { border-color: #8d8a82; background: linear-gradient(135deg, #f7f6f2, #cfcbc2 60%, #e9dcb8); color: #2c2a26; }
+.gzsh-vt2 .gzsh-vtag { border-color: #c99a3a; background: linear-gradient(135deg, #2a231a, #0d0b08); color: #f1d38a; box-shadow: 0 0 0 1px rgba(201, 154, 58, 0.25); }
 .gzsh-vt1 .gzmp-av { border-color: #9e9a90; box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #c9c4b8, 0 0 0 5px #c9a24a; }
 .gzsh-vt2 .gzmp-av { border-color: #1d1b18; box-shadow: 0 0 0 2px #c99a3a, 0 0 0 4px #1d1b18, 0 0 0 5px #e6c983; }
 .gzsh-vt2 .gzmp-nick { color: #8a6418; }
