@@ -203,10 +203,6 @@
   // 2026-12-12 用户说上线，已默认（?gzjump=0 回旧）：新一局开头我那排的位置不跟着上一局走。上一局我吃的红桃多、吃牌区挤到第二行（is-me-spill），
   // 新一局吃牌区清空时这个标记没摘，头像和明牌键就整排往上提一截，直到我吃进第一墩才落回去——看着每局开头忽高忽低
   const GZJUMP = new URLSearchParams(location.search).get('gzjump') !== '0';
-  // 2026-12-14 用户报（默认上线，?gzov=0 回旧）：竖屏上面三家吃牌区排在同一行，对家红桃吃得多、往两边伸开时，
-  // 跟在红桃后面的本局分会压到下家的变压器 / 羊上（反过来也会压上家的）。现在对家这一行先量出左右两家实际占到哪儿，
-  // 整行挪进两家中间的空当；空当不够宽就把红桃叠紧一点（最少露 16%）再挪进去。见 avoidTopNeighbors
-  const GZOV = new URLSearchParams(location.search).get('gzov') !== '0';
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
@@ -804,57 +800,6 @@
    * 我自己那排（出牌键在正中）：挤了就挪到更宽的地方——竖屏整排吃牌区另起一行、占满整宽；
    * 横屏没有多余的高度，就把红桃扇连同本局分挪到出牌键右边那半边（变压器 / 猪 / 羊留在头像旁）。 */
   function fitFan(box, row, fan) {
-    fitFan0(box, row, fan);
-    if (GZOV && OPEN_TABLE && box.parentElement !== els.seats[0]) avoidTopNeighbors();
-  }
-
-  /* 见 GZOV：对家（上方正中）吃牌区和左右两家同一高度时，不许压到两家的牌和分。
-   * 两家的吃牌区自己怎么排不动（它们只往桌子里面伸），只挪对家这一行：先照原样排好，量出两家伸到哪儿，
-   * 放得下就整行平移进空当，放不下就把红桃扇叠紧（每张最少露 16%）再平移。 */
-  function avoidTopNeighbors() {
-    const box = els.seats[2] && els.seats[2].querySelector('.gz-caps');
-    const row = box && box.querySelector('.gz-caps-row');
-    if (!row) return;
-    const fan = row.querySelector('.gz-fan');
-    row.style.translate = '';
-    fitFan0(box, row, fan);
-    const parts = (r) => [...r.children].flatMap((el) => (el.classList.contains('gz-fan') ? [...el.children] : [el]))
-      .map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
-    const mine = parts(row);
-    if (!mine.length) return;
-    const top = Math.min(...mine.map((b) => b.top)), bottom = Math.max(...mine.map((b) => b.bottom));
-    const cx = box.getBoundingClientRect().left + box.clientWidth / 2;
-    const gap = parseFloat(getComputedStyle(row).columnGap) || 6;
-    const tb = els.table.getBoundingClientRect();
-    let L = tb.left + 6, Rr = tb.right - 6;
-    for (const s of [1, 3]) {
-      const nr = els.seats[s] && els.seats[s].querySelector('.gz-caps-row');
-      if (!nr) continue;
-      for (const b of parts(nr)) {
-        if (b.bottom <= top + 1 || b.top >= bottom - 1) continue;   // 不在同一高度（横屏左右两家在两边）：不管
-        if (b.left + b.width / 2 < cx) L = Math.max(L, b.right + gap);
-        else Rr = Math.min(Rr, b.left - gap);
-      }
-    }
-    const span = () => { const ps = parts(row); return [Math.min(...ps.map((b) => b.left)), Math.max(...ps.map((b) => b.right))]; };
-    let [l, r] = span();
-    if (l >= L - 0.5 && r <= Rr + 0.5) return;
-    const room = Rr - L;
-    if (r - l > room && fan && fan.children.length > 1) {
-      // 空当不够：红桃叠紧。少掉的宽度从红桃扇里出；扇子的外边距（往两边伸的那部分）跟着收，免得整行偏到一边
-      const n = fan.children.length;
-      const m = fan.children[0].getBoundingClientRect().width;
-      const step0 = parseFloat(fan.style.getPropertyValue('--fanstep')) || m * 0.44;
-      const step = Math.max(m * 0.16, step0 - (r - l - room) / (n - 1));
-      fan.style.setProperty('--fanstep', step.toFixed(1) + 'px');
-      [l, r] = span();
-    }
-    // 平移进空当：放得下就挪最少的距离；还是放不下就居中在空当里
-    const dx = r - l > room ? (L + Rr) / 2 - (l + r) / 2 : l < L ? L - l : r > Rr ? Rr - r : 0;
-    if (Math.abs(dx) >= 0.5) row.style.translate = dx.toFixed(1) + 'px 0';
-  }
-
-  function fitFan0(box, row, fan) {
     row.classList.remove('is-wrapped', 'score-down', 'score-below');
     box.classList.remove('is-tall');
     const mine = box.parentElement === els.seats[0];
@@ -921,8 +866,7 @@
           /* 2026-12-10 用户：对家（上方正中）下面就是桌心出的牌，分数写到红桃下面会和出的牌互相压住——
            * 对家的分留在红桃同一行、跟在红桃右边，红桃 + 分整体居中往两边伸 */
           const side = box.parentElement === els.seats[1] || box.parentElement === els.seats[3];
-          // GZOV：对家只有红桃一行（没吃变压器 / 猪 / 羊）时，分数也写到红桃下面正中——那样不比两行的高，压不到桌心出的牌
-          const inline = !!score && !side && !(GZOV && specN === 0);
+          const inline = !!score && !side;
           row.classList.remove('score-down', 'score-below');
           if (score) row.classList.add(inline ? 'score-down' : 'score-below');
           const tail = inline ? outer(score) + gap : 0;
@@ -2456,7 +2400,8 @@
     // 2026-12-13 用户：按累计分排（GZRANK 下每局都按累计，不按这一局的加减）
     const key = (s) => (over || GZRANK ? match.totals[s] : last.scores[s]);
     // ?gzrank=b（2026-12-12 用户）：自己不固定在最上面，四家一起按真实名次排；和别人同分时自己排前面（a − b 让 0 号座先）
-    const order = GZRANK ? [0, 1, 2, 3].sort((a, b) => key(b) - key(a) || a - b) : [0].concat([1, 2, 3].sort((a, b) => key(b) - key(a) || a - b));
+    // ?gzrank=c（2026-12-14 用户：结算页视线总先落第一行，自己不在第一行还得找）：自己永远第一行，其余三家按累计分排（同分按出牌顺序）
+    const order = GZRANK === 'c' ? [0].concat([1, 2, 3].sort((a, b) => match.totals[b] - match.totals[a] || a - b)) : GZRANK ? [0, 1, 2, 3].sort((a, b) => key(b) - key(a) || a - b) : [0].concat([1, 2, 3].sort((a, b) => key(b) - key(a) || a - b));
     const mine = key(0);
     const meRow = (s) => s === 0 && !watching();   // 观战时 0 号座是被看的那家，不是「我」
     const rows = order.map((s) =>
@@ -5376,7 +5321,7 @@
   /* 商店 / 记牌器 / 加倍卡 / 会员 —— 2026-12-12 起预览，12-13 用户说上线：默认加载，?gzshop=0 不加载。方案文档见项目记忆 gongzhu-shop。
    * 只在预览里：买东西不扣真松露（只记在本机预览账 gz.shop.pv），牌局结算不翻倍 */
   const GZSHOP = new URLSearchParams(location.search).get('gzshop') !== '0';   // 2026-12-13 用户说上线：默认开，?gzshop=0 关
-  const GZRANK = new URLSearchParams(location.search).get('gzrank') !== '0';   // 每局结算页按真实名次排（见 showRound 的 order）；12-13 上线，?gzrank=0 回「我永远第一行」
+  const GZRANK = new URLSearchParams(location.search).get('gzrank') === '0' ? false : new URLSearchParams(location.search).get('gzrank') === 'c' ? 'c' : true;   // 每局结算页按真实名次排（见 showRound 的 order）；12-13 上线，?gzrank=0 回「我永远第一行」
   /* ?gzhl=a|b（2026-12-12 用户：结算页我那行不管加减都是红底，第一眼像扣分）：a 加分浅绿底、扣分照旧红底；b 一律中性的淡金底。CSS 在 gongzhu-me-pv.css 末尾 */
   const GZHL = (() => { const v = new URLSearchParams(location.search).get('gzhl'); return v === '0' ? '' : v === 'b' ? 'b' : 'a'; })();   // 12-13 上线默认 a（赢浅绿 / 输红 / 0 分淡金），?gzhl=b 一律淡金，?gzhl=0 回旧（一律红）
   if (GZHL) document.documentElement.classList.add('gzhl-' + GZHL);
@@ -5387,7 +5332,11 @@
     document.head.appendChild(css);
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-shop-pv.js' + v;
-    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online, cardHtml, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
+    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online, cardHtml,
+      // ?gzvn2（2026-12-14）：联机里每家报的会员档位（服务器 players[].vt，老服务器没有就 -1）、报自己的档位
+      vtAt: (l) => { try { const p = online && online.st ? playerAt(srv(l)) : null; return p && !p.isAi && !p.left && Number.isInteger(p.vt) ? p.vt : -1; } catch (_) { return -1; } },
+      myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
+      act: (a, b) => onlineAct(a, b), pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
     document.head.appendChild(js);
   }
 

@@ -782,9 +782,8 @@
 .gzsh-vip.gzvbal-b .gzmp-bal b { text-shadow: 0.9px 0 #ead7a6, -0.9px 0 #ead7a6, 0 0.9px #ead7a6, 0 -0.9px #ead7a6, 0.6px 0.6px #ead7a6, -0.6px 0.6px #ead7a6, 0.6px -0.6px #ead7a6, -0.6px -0.6px #ead7a6; }
 .gzmp-hst.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 2px; }
 /* ?gzvp=b 会员加成：签到标题旁金签、任务奖励后「×1.2」、签到成功卡下面一行「会员加成 +N」 */
-.gzvp-hx { margin-right: auto; padding: 2px 7px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font: 700 11px/1.3 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; }
-/* 2026-12-14 用户：任务倍率签照签到旁 / 名字旁会员签的渐变（同 .gzsh-vtag 金卡款；用户定各档都用金卡色，不随铂金 / 黑金换） */
-.gzvp-x { margin-left: 4px; padding: 0 5px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font: 700 10.5px/1.45 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; }
+.gzvp-hx { margin-right: auto; padding: 2px 7px; border-radius: 4px; background: linear-gradient(135deg, #f4e2ad, #d9b25c); color: #3a2a0c; font: 700 11px/1.3 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; box-shadow: inset 0 0 0 1px rgba(122, 88, 24, 0.45); }
+.gzvp-x { margin-left: 3px; padding: 0 4px; border-radius: 3px; background: #f4e2ad; color: #7a5818; font: 700 10.5px/1.5 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; box-shadow: inset 0 0 0 1px rgba(122, 88, 24, 0.4); }
 .gzvp-bn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; font-size: 13px !important; letter-spacing: .04em; border-radius: 999px; background: linear-gradient(135deg, #2a241b, #14110c); color: #e6c983; font: 700 15px/1.2 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzvp-bn i { font: 600 12px/1 inherit; font-family: inherit; font-style: normal; color: #f6e8c4; letter-spacing: .04em; }
 /* ?gzvp=b 会员日历：签过的格墨底金字 + 细金内框，今天金框香槟底，往后的格香槟底淡金字；格里数字已是 ×1.5 后的 */
@@ -842,9 +841,6 @@
 .gzmd-up .cf { position: absolute; left: 50%; top: 42%; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: gzmd-cf 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
 @keyframes gzmd-cf { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce) { .gzmd-up .rays, .gzmd-up .cf { animation: none; } .gzmd-up .cf { display: none; } }
-.gzmp-wall2 button[data-mdc] { position: relative; }
-.gzmd-owe { position: absolute; top: -6px; left: 50%; translate: -50% 0; padding: 2px 6px; border-radius: 999px; background: #b4392c; color: #fffdf8; font: 700 11px/1.15 'GZ Num', Georgia, serif; font-style: normal; white-space: nowrap; box-shadow: 0 0 0 2px #fffdf8; animation: gzmd-bob 1.6s ease-in-out infinite; }
-@keyframes gzmd-bob { 50% { transform: translateY(-2px); } }
 .gzmp-bcard .lad .gzmd-rw { display: inline-flex; align-items: center; gap: 3px; font: 700 11.5px/1 'GZ Num', Georgia, serif; font-style: normal; color: #8a6a35; }
 .gzmp-bcard .lad .gzmd-rw .gzme-coin { width: 13px; height: 13px; }
 .gzmp-bcard .lad .got .gzmd-rw { color: #a69c8a; }

@@ -91,7 +91,7 @@
    * 多出来的另记一笔「会员加成」（不进签到那几笔，免得补签补差 / 领双倍跟着变）；看视频领的不加。对局输赢不加（会员已有每天 1 张加倍卡） */
   const VP = QS.get('gzvp') !== '0';
   // 倍数跟会员档走（商店 gongzhu-shop-pv.js rates()：?gzvt=b 时金卡 ×1.2 / ×1.1，铂金 ×1.3 / ×1.15，黑金 ×1.5 / ×1.2）
-  const vpR = () => (window.GongzhuShopPv && GongzhuShopPv.rates ? GongzhuShopPv.rates() : { sg: 1.2, tk: 1.2 });
+  const vpR = () => (window.GongzhuShopPv && GongzhuShopPv.rates ? GongzhuShopPv.rates() : { sg: 1.5, tk: 1.2 });
   const VIPB = () => VP && VIP();
   const vpAdd = (n, k) => Math.round(n * (k - 1));   // 会员加成后可以是零散数（2026-12-13 用户：原始数整百，乘倍率后不必）
   const vpNote = (k, n) => { if (window.GongzhuShopPv && GongzhuShopPv.note) GongzhuShopPv.note(k, n); };
@@ -108,7 +108,7 @@
   /* ?gzmdr=b（2026-12-14 预览，用户：收集勋章要有猪币奖励，拿到时照百变小咪弹一整页动画）：
    * 铜 +1,000 / 银 +3,000 / 金 +10,000（GongzhuMedals.REWARD，会员不加成）。每个系列发到第几档记在 s.mdp[系列]，不会重复发。
    * 弹法：一盘打完、领奖台金币放完后，这一盘新拿到的勋章一枚枚整页弹（mdRun）；点任意处下一枚。
-   * 上线前就拿到的（第一次进来时记进 s.mds）不在领奖台上一口气弹，勋章墙上挂「+1,000」红签、左上胶囊记一样可领，点了照样整页弹、当场入账 */
+   * 上线前就拿到的不补发（第一次进来时记进 s.mdp，2026-12-14 用户：不开放补领）；勋章小卡拿到的档照样写含义、不打勾 */
   const MDR = QS.get('gzmdr') === 'b';
   const ART = QS.get('gzart') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzart=0 回一枚金币
   const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
@@ -397,8 +397,7 @@
       const s = read(), t = today();
       let n = s.last === t ? 0 : 1;
       tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
-      let mo = 0; try { mo = mdOwed().length; } catch (_) { /* 装的那一刻 MD 还没初始化 */ }
-      return n + mo;
+      return n;
     }
     function paintChip() {
       if (RELIEF) { try { root.dispatchEvent(new Event('gz-coins')); } catch (_) { /* */ } }   // 余额可能变了：结算页的「下一局」重新看够不够
@@ -597,7 +596,7 @@
       if (!ss.length) return '';
       const n = ss.reduce((a, x) => a + x.tier, 0);
       return '<div class="gzmp-card"><div class="gzmp-h">勋章<small>' + n + ' / ' + MD().total + '</small></div><div class="gzmp-wall2">' +
-        ss.map((x) => { const ow = owedOf(x.sid); return '<button type="button" data-ser="' + x.sid + '"' + (ow.length ? ' data-mdc' : '') + (x.tier ? '' : ' class="off"') + '>' + medalOf(x) + (ow.length ? '<em class="gzmd-owe">+' + fmt(ow.reduce((a2, o) => a2 + o.n, 0)) + '</em>' : '') + '<b>' + esc(x.tier ? x.tiers[x.tier - 1].name : x.tiers[0].name) + '</b></button>'; }).join('') + '</div></div>';
+        ss.map((x) => '<button type="button" data-ser="' + x.sid + '"' + (x.tier ? '' : ' class="off"') + '>' + medalOf(x) + '<b>' + esc(x.tier ? x.tiers[x.tier - 1].name : x.tiers[0].name) + '</b></button>').join('') + '</div></div>';
     }
     /* ───── ?gzmdr=b 勋章奖励 ───── */
     // 欠着没发的：每个系列从 s.mdp 那档往上到现在拿到的那档，一档一笔
@@ -608,14 +607,14 @@
       ss.forEach((x) => { for (let t = (paid[x.sid] | 0) + 1; t <= x.tier; t++) out.push({ sid: x.sid, tier: t, name: x.tiers[t - 1].name, how: x.tiers[t - 1].how, n: MD().REWARD[t - 1] }); });
       return out;
     }
-    const owedOf = (sid) => mdOwed().filter((o) => o.sid === sid);
-    // 第一次开着 ?gzmdr 进来：记下已经拿到的（这些在勋章墙上领，不在领奖台上一口气弹）
+    // 第一次开着 ?gzmdr 进来：已经拿到的算发过（2026-12-14 用户：不开放补领，上线前拿到的不补发）
     function mdBase() {
       if (!MDR || !MD()) return;
       const s = read();
       if (s.mds) return;
       let ss; try { ss = MD().state(summary()); } catch (_) { return; }
-      s.mds = {}; ss.forEach((x) => { s.mds[x.sid] = x.tier; }); write(s);
+      if (!ss.length) return;   // 战绩还没读到：下次再记，免得把老勋章当成新拿的
+      s.mds = {}; s.mdp = {}; ss.forEach((x) => { s.mds[x.sid] = x.tier; s.mdp[x.sid] = x.tier; }); write(s);
     }
     function mdPay(o) {
       const s = read(); s.mdp = s.mdp || {};
@@ -671,12 +670,11 @@
       });
     }
     let mdBusy = null;
-    // 一盘打完（领奖台金币放完后，gongzhu.js 调）：只弹这一盘新拿到的（档 > s.mds 记下的），一枚接一枚
+    // 一盘打完（领奖台金币放完后，gongzhu.js 调）：只弹还没发过的（档 > s.mdp），一枚接一枚
     function mdRun(list) {
       if (!MDR || mdBusy) return mdBusy || Promise.resolve();
       if (!list && !read().mds) { mdBase(); return Promise.resolve(); }
-      const s = read(), base = s.mds || {};
-      const q = list || mdOwed().filter((o) => o.tier > (base[o.sid] | 0));
+      const q = list || mdOwed();   // 没弹过的都在这儿（上一盘没等到弹就走了的，下一盘打完一起弹）
       if (!q.length) return Promise.resolve();
       mdBusy = q.reduce((p, o) => p.then(() => mdShow(o)), Promise.resolve()).then(() => { mdBusy = null; if (panel) refresh(); });
       return mdBusy;
@@ -852,7 +850,7 @@
       const cur = x.tier ? x.tiers[x.tier - 1] : null, nx = x.tier < 3 ? x.tiers[x.tier] : null;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzmp-bm';
-      const lad = x.tiers.map((t, i) => '<div class="' + (t.got ? 'got' : i === x.tier ? 'now' : '') + '">' + MD().svg(x.sid, t.got ? i + 1 : 0) + '<span>' + esc(t.name) + '</span><i>' + (t.got ? CHECK : esc(t.how)) + '</i>' + (MDR && MD().REWARD ? '<em class="gzmd-rw">' + COIN + '+' + fmt(MD().REWARD[i]) + '</em>' : '') + '</div>').join('');
+      const lad = x.tiers.map((t, i) => '<div class="' + (t.got ? 'got' : i === x.tier ? 'now' : '') + '">' + MD().svg(x.sid, t.got ? i + 1 : 0) + '<span>' + esc(t.name) + '</span><i>' + (t.got && !MDR ? CHECK : esc(t.how)) + '</i>' + (MDR && MD().REWARD ? '<em class="gzmd-rw">' + COIN + '+' + fmt(MD().REWARD[i]) + '</em>' : '') + '</div>').join('');
       m.innerHTML = '<div class="gzmp-bcard" role="dialog" aria-label="' + esc((cur || x.tiers[0]).name) + '"><div class="big">' + medalOf(x, true) + '</div><h3>' + esc((cur || x.tiers[0]).name) + '</h3>' +
         '<div class="how">' + esc((cur || nx).how) + '</div><div class="lad">' + lad + '</div>' +
         (nx && x.goal > 1 ? '<div class="pg"><i style="width:' + Math.round(x.k * 100) + '%"></i></div><div class="pn">' + fmt(Math.min(x.prog, x.goal)) + ' / ' + fmt(x.goal) + '</div>' : '') + '</div>';
@@ -913,7 +911,7 @@
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
     function adtRow(s) {
       const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N;
-      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + (a > 0 && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + vpR().tk + '</i>' : '') + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
+      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + (a > 0 && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b>' + COIN + '+' + ADT_AMT + '</b></span>' +
         (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + '领取</button>') + '</div>';
     }
     function claimAdt(btn) {
@@ -924,13 +922,11 @@
         if (s.adt.n >= ADT_N) return;
         s.adt.n++; s.coins += ADT_AMT;
         s.led.push({ t: Date.now(), why: '看视频', n: ADT_AMT });
-        const vb = VIPB() ? vpAdd(ADT_AMT, vpR().tk) : 0;
-        if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'tk' }); vpNote('tk', vb); }
-        write(s); ledTrk(s, '看视频', ADT_AMT); if (vb) ledTrk(s, '会员加成', vb);
+        write(s); ledTrk(s, '看视频', ADT_AMT);
         const old = btn.closest('.gzmp-tk'); if (!old) return;
         const box = document.createElement('div'); box.innerHTML = adtRow(s);
         const nw = box.firstElementChild; old.replaceWith(nw);
-        flyCoins(nw.querySelector('button, em'), balTarget(), s.coins - ADT_AMT - vb, s.coins);
+        flyCoins(nw.querySelector('button, em'), balTarget(), s.coins - ADT_AMT, s.coins);
         relLed();
       });
     }
@@ -1018,7 +1014,7 @@
       if (t.closest('[data-edit]')) { A.editProfile(); watchEdit(); return; }
       if (ME_B) {
         const sr = t.closest('[data-ser]');
-        if (sr) { const ow = owedOf(sr.dataset.ser); if (ow.length) mdRun(ow); else medalCard(sr.dataset.ser); return; }
+        if (sr) { medalCard(sr.dataset.ser); return; }
         const lf = t.closest('[data-lf]');
         if (lf) { ledF = lf.dataset.lf; ledShow = 20; const box = panel.querySelector('[data-led]'); if (box) box.innerHTML = ledListB(read()); return; }
         if (t.closest('[data-lmore]')) { ledShow += 20; const box = panel.querySelector('[data-led]'); if (box) box.innerHTML = ledListB(read()); return; }
