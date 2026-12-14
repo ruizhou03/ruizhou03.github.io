@@ -28,18 +28,21 @@
   const PERK_IC = {
     ctr: CTR_IC.replace('currentColor', '#1d1b18'),
     x2: X2_IC,
-    mk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M15 16.2a3.2 3.2 0 1 1-.9-3.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/><path d="m14.6 11.2-.2 2.3 2.3-.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    // 补签：?gzic=b 预览日历 + 红「+」（和签到的日历 + 红勾成对；2026-12-14 用户嫌旧的回转箭头不好看）
+    mk: /[?&]gzic=b/.test(location.search)
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M12 12.4v5.6M9.2 15.2h5.6" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M15 16.2a3.2 3.2 0 1 1-.9-3.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/><path d="m14.6 11.2-.2 2.3 2.3-.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/></svg>',
     gold: CROWN,
     sg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="m9 15 2 2 4-4" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>',
     tk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4" stroke-linecap="round"/><path d="m8.5 10.5 1.6 1.6 3-3M8.5 16.2h7" stroke="#b4392c" stroke-width="1.8" stroke-linecap="round"/></svg>',
     lk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="2"/><rect x="8.3" y="5.8" width="7.4" height="12.4" rx="1" stroke="#a9802f" stroke-width="1.1"/><ellipse cx="12" cy="12" rx="2.6" ry="1.9" stroke="#b4392c" stroke-width="1.4"/><path d="M11.1 11.6v.8M12.9 11.6v.8" stroke="#b4392c" stroke-width="1.3" stroke-linecap="round"/></svg>',
   };
 
-  // ── 目录（价格是方案初值）──
+  // ── 目录（价格是方案初值）── 会员专属款（价 -1）排第二、紧跟默认款（2026-12-14 用户）
   const CAT = {
-    back: [['o', '酒红猪鼻', 0], ['q', '墨绿', 10000], ['r', '藏青', 10000], ['s', '炭黑', 10000], ['t', '豆沙', 20000], ['v', '酒紫', 20000], ['n', '金猪鼻', 30000], ['p', '金猪头', 50000], ['g', '朱红金猪', 80000], ['vip', '墨金', -1]],
-    felt: [['paper', '宣纸', 0], ['celadon', '青瓷', 10000], ['apricot', '杏黄', 10000], ['bamboo', '竹影', 20000], ['lilac', '雪青', 20000], ['ink', '水墨', 30000], ['vip', '香槟', -1]],
-    frame: [['none', '无', 0], ['gold', '金线', 20000], ['snout', '猪鼻', 30000], ['suits', '花色', 30000], ['vip', '会员金框', -1]],
+    back: [['o', '酒红猪鼻', 0], ['vip', '墨金', -1], ['q', '墨绿', 10000], ['r', '藏青', 10000], ['s', '炭黑', 10000], ['t', '豆沙', 20000], ['v', '酒紫', 20000], ['n', '金猪鼻', 30000], ['p', '金猪头', 50000], ['g', '朱红金猪', 80000]],
+    felt: [['paper', '宣纸', 0], ['vip', '香槟', -1], ['celadon', '青瓷', 10000], ['apricot', '杏黄', 10000], ['bamboo', '竹影', 20000], ['lilac', '雪青', 20000], ['ink', '水墨', 30000]],
+    frame: [['none', '无', 0], ['vip', '会员金框', -1], ['gold', '金线', 20000], ['snout', '猪鼻', 30000], ['suits', '花色', 30000]],
   };
   const TAB_NAME = { back: '牌背', felt: '桌布', frame: '头像框' };
   const FELT = {
