@@ -519,3 +519,17 @@
 .gzsh-vpop.is-leave .gzsh-cfb { transform: scale(.97); transition: transform .3s ease-out; }   /* 弹窗不消失，会员中心从右边滑过来盖住它 */
 .gzsh-vp-big + .gzsh-vp-left { margin-top: -10px; }
 .gzsh-vp-left b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #b4392c; margin: 0 1px; }
+
+/* ── ?gzvn2=a|b 联机会员标志（2026-12-14 预览）：名字按会员档变色；b 再跟一枚小皇冠签 ── */
+.gzvn-on.gzsh-vip #gzSeat0 .gz-name:not(.gzvn) { color: inherit; }
+.gzvn { display: inline-flex; align-items: center; gap: 3px; }
+.gzvn.gzvn-t0 { color: #a57a1f !important; }
+.gzvn.gzvn-t1 { color: #5f6b78 !important; }
+.gzvn.gzvn-t2 { color: #7d5a14 !important; }
+.gzvn-a.gzvn-t2 { padding: 1px 6px; border-radius: 5px; background: linear-gradient(135deg, #2a231a, #0d0b08); color: #f1d38a !important; text-shadow: none; }
+.gzvn-cr { flex: none; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; font-style: normal; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); }
+.gzvn-cr svg { width: 11px; height: 11px; fill: #3b2a08; }
+.gzvn-t1 .gzvn-cr { border-color: #8d8a82; background: linear-gradient(135deg, #f7f6f2, #cfcbc2 60%, #e9dcb8); }
+.gzvn-t1 .gzvn-cr svg { fill: #2c2a26; }
+.gzvn-t2 .gzvn-cr { border-color: #c99a3a; background: linear-gradient(135deg, #2a231a, #0d0b08); }
+.gzvn-t2 .gzvn-cr svg { fill: #f1d38a; }

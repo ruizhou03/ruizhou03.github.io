@@ -326,7 +326,43 @@
         if (d.ctrNext) { d.pre = (m.seed || 0) + ':1'; d.ctrNext = false; }   // 开局单开了记牌器：第 1 局发完牌扣
         save(d);
       }
-      paintSeat(m); paintFrame(); paint(m); place(); paintSettle(m); paintTag();
+      paintSeat(m); paintFrame(); paint(m); place(); paintSettle(m); paintTag(); paintVn(m);
+    }
+    /* ?gzvn2=a|b（2026-12-14 预览，用户：联机里会员要不要特殊标志、昵称字体会不会变）。
+     * 现网：只有自己屏幕上自己的名字变金（.gzsh-vip #gzSeat0），别人看不到——会员只记在本机，服务器不知道谁是会员。
+     *  a 只改名字颜色：金卡金字 / 铂金卡银灰字 / 黑金卡黑底金字小牌
+     *  b 名字颜色同 a，名字后再跟一枚小皇冠签（底色同会员卡：金 / 铂金 / 黑金）
+     * 牌桌四家、每局结算、领奖台的名字都照这个画。别人的档位要服务器在房间里带上（每位玩家多一个 vt：-1 不是会员 / 0 金 / 1 铂金 / 2 黑金），
+     * 服务器还没改，这里先认 match.vts[座位]；本机看样子加 &gzvdemo=1：三家机器人假装分别是 金 / 铂金 / 黑金 */
+    const VN2 = (/[?&]gzvn2=([ab])/.exec(location.search) || [])[1] || '';
+    const VDEMO = /[?&]gzvdemo=1/.test(location.search);
+    const CROWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12.2 1.8 5.4l3.5 2.7L8 3.4l2.7 4.7 3.5-2.7-.8 6.8Z"/><rect x="2.6" y="12.9" width="10.8" height="1.6" rx=".8"/></svg>';
+    function vnTier(m, s) {
+      if (s === 0) return vipOn() ? vtier() : -1;
+      if (VDEMO && m && !m.online) return [-1, 0, 1, 2][s];
+      const v = m && m.vts ? m.vts[s] : null;
+      return v == null ? -1 : v;
+    }
+    function vnMark(el, t) {
+      if (!el) return;
+      const want = t < 0 ? '' : 'gzvn gzvn-' + VN2 + ' gzvn-t' + t;
+      if ((el.dataset.vn || '') !== want) {
+        if (el.dataset.vn) el.dataset.vn.split(' ').forEach((c) => el.classList.remove(c));
+        if (want) want.split(' ').forEach((c) => el.classList.add(c));
+        el.dataset.vn = want;
+      }
+      const cr = el.querySelector(':scope > .gzvn-cr');
+      if (VN2 === 'b' && t >= 0) { if (!cr) el.insertAdjacentHTML('beforeend', '<i class="gzvn-cr" aria-label="' + ['会员', '铂金会员', '黑金会员'][t] + '">' + CROWN + '</i>'); }
+      else if (cr) cr.remove();
+    }
+    function paintVn(m) {
+      if (!VN2) return;
+      document.documentElement.classList.add('gzvn-on');
+      for (let s = 0; s < 4; s++) {
+        const t = vnTier(m, s);
+        vnMark(document.querySelector('#gzSeat' + s + ' .gz-name'), t);
+        document.querySelectorAll('.gz-dialog [data-seat="' + s + '"] .gz-fin-nm, .gz-dialog [data-seat="' + s + '"] .gzb-nm').forEach((n) => vnMark(n, t));
+      }
     }
     // 「我的」名字后面的会员签（真按钮）：点了直接开商店、停在会员卡（2026-12-13 用户）。「我的」重画时整块换掉，这里每 250ms 补一次
     function paintTag() {

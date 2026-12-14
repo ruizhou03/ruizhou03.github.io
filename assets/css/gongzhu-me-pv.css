@@ -813,3 +813,38 @@
 .gzrd-until b { font: 600 13.5px/1 'GZ Num', Georgia, serif; color: #1d1b18; letter-spacing: .06em; }
 .gzmp-btn.gzrd-gold { background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 2px 0 #8a6a2a; }
 @media (prefers-reduced-motion: reduce) { .gzrd-c { animation: none; } }
+
+/* ?gzmdr=b 勋章奖励（2026-12-14 预览）：整页弹（照百变小咪「解锁勋章」）、勋章墙「+1,000」红签、勋章小卡每档写奖励 */
+.gzmd-up { position: fixed; inset: 0; z-index: 140; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow: hidden; text-align: center; color: #fffdf8; background: rgba(24, 22, 19, 0.93); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent;
+  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', serif; }
+.gzmd-up .bal { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 8px; border-radius: 999px; background: rgba(255, 253, 248, 0.1); border: 1px solid rgba(255, 253, 248, 0.22); }
+.gzmd-up .bal .gzme-coin { width: 22px; height: 22px; }
+.gzmd-up .bal b { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: tabular-nums lining-nums; color: #fffdf8; }
+.gzmd-up .bal.is-pop { animation: gzmd-pop 0.4s ease-out; }
+@keyframes gzmd-pop { 40% { transform: translateX(-50%) scale(1.12); } }
+.gzmd-up .kick { font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: 0.32em; text-indent: 0.32em; color: #e9c66e; margin-bottom: 12px; }
+.gzmd-up .steps { display: flex; gap: 10px; margin-bottom: 2px; }
+.gzmd-up .steps svg { width: 34px; height: 34px; display: block; opacity: 0.4; }
+.gzmd-up .steps .had svg { opacity: 0.7; }
+.gzmd-up .steps .cur svg { opacity: 1; }
+.gzmd-up .art { position: relative; width: min(200px, 44vmin); height: min(200px, 44vmin); display: grid; place-items: center; flex: none; }
+.gzmd-up .rays { position: absolute; inset: -22%; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(233, 198, 110, 0.3) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 22%, transparent 68%); mask: radial-gradient(circle, #000 22%, transparent 68%); animation: gzmd-spin 14s linear infinite; }
+@keyframes gzmd-spin { to { transform: rotate(360deg); } }
+.gzmd-up .art > svg { position: relative; width: 74%; height: 74%; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5)); }
+.gzmd-up h3 { margin: 4px 0; color: #fffdf8; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: 0.06em; font-family: inherit; }
+.gzmd-up .how { font-size: 14.5px; line-height: 1.4; color: rgba(255, 253, 248, 0.72); margin-bottom: 16px; }
+.gzmd-up .rw { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 18px 0 10px; border-radius: 999px; background: #fffdf8; color: #3d6b4f; margin-bottom: 22px; transition: opacity 0.4s; }
+.gzmd-up .rw .gzme-coin { width: 26px; height: 26px; }
+.gzmd-up .rw span { font: 700 22px/1 'GZ Num', Georgia, serif; font-variant-numeric: tabular-nums lining-nums; }
+.gzmd-up .rw .ok svg { width: 20px; height: 20px; display: block; fill: none; stroke: #3d6b4f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.gzmd-up .rw.is-spent { opacity: 0.6; }
+.gzmd-up .tap { font-size: 13px; line-height: 1; color: rgba(255, 253, 248, 0.5); letter-spacing: 0.06em; }
+.gzmd-up .cf { position: absolute; left: 50%; top: 42%; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: gzmd-cf 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes gzmd-cf { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .gzmd-up .rays, .gzmd-up .cf { animation: none; } .gzmd-up .cf { display: none; } }
+.gzmp-wall2 button[data-mdc] { position: relative; }
+.gzmd-owe { position: absolute; top: -6px; left: 50%; translate: -50% 0; padding: 2px 6px; border-radius: 999px; background: #b4392c; color: #fffdf8; font: 700 11px/1.15 'GZ Num', Georgia, serif; font-style: normal; white-space: nowrap; box-shadow: 0 0 0 2px #fffdf8; animation: gzmd-bob 1.6s ease-in-out infinite; }
+@keyframes gzmd-bob { 50% { transform: translateY(-2px); } }
+.gzmp-bcard .lad .gzmd-rw { display: inline-flex; align-items: center; gap: 3px; font: 700 11.5px/1 'GZ Num', Georgia, serif; font-style: normal; color: #8a6a35; }
+.gzmp-bcard .lad .gzmd-rw .gzme-coin { width: 13px; height: 13px; }
+.gzmp-bcard .lad .got .gzmd-rw { color: #a69c8a; }

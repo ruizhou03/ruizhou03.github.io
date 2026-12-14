@@ -105,6 +105,11 @@
   /* ?gzart=b（2026-12-12 预览，用户：签到成功、救济粮卡也画张图，像暂停页那样生动，别只放一枚金币）：
    * 签到成功 = 猪笑眯眯抱着一枚大金币（金币上下蹦、星星闪）；救济粮卡 = 猪扒着空碗发愁（掉眼泪），领到以后碗里冒出一堆金币、猪笑起来 */
   const GZRD = QS.get('gzrd') !== '0';   // 2026-12-13 用户说上线：兑换成功弹窗（猪币 / 会员两款，见 redeem 里 wonCoin / wonVip）默认开，?gzrd=0 回旧的金币卡
+  /* ?gzmdr=b（2026-12-14 预览，用户：收集勋章要有猪币奖励，拿到时照百变小咪弹一整页动画）：
+   * 铜 +1,000 / 银 +3,000 / 金 +10,000（GongzhuMedals.REWARD，会员不加成）。每个系列发到第几档记在 s.mdp[系列]，不会重复发。
+   * 弹法：一盘打完、领奖台金币放完后，这一盘新拿到的勋章一枚枚整页弹（mdRun）；点任意处下一枚。
+   * 上线前就拿到的（第一次进来时记进 s.mds）不在领奖台上一口气弹，勋章墙上挂「+1,000」红签、左上胶囊记一样可领，点了照样整页弹、当场入账 */
+  const MDR = QS.get('gzmdr') === 'b';
   const ART = QS.get('gzart') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzart=0 回一枚金币
   const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
   // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
@@ -392,7 +397,8 @@
       const s = read(), t = today();
       let n = s.last === t ? 0 : 1;
       tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
-      return n;
+      let mo = 0; try { mo = mdOwed().length; } catch (_) { /* 装的那一刻 MD 还没初始化 */ }
+      return n + mo;
     }
     function paintChip() {
       if (RELIEF) { try { root.dispatchEvent(new Event('gz-coins')); } catch (_) { /* */ } }   // 余额可能变了：结算页的「下一局」重新看够不够
@@ -591,7 +597,89 @@
       if (!ss.length) return '';
       const n = ss.reduce((a, x) => a + x.tier, 0);
       return '<div class="gzmp-card"><div class="gzmp-h">勋章<small>' + n + ' / ' + MD().total + '</small></div><div class="gzmp-wall2">' +
-        ss.map((x) => '<button type="button" data-ser="' + x.sid + '"' + (x.tier ? '' : ' class="off"') + '>' + medalOf(x) + '<b>' + esc(x.tier ? x.tiers[x.tier - 1].name : x.tiers[0].name) + '</b></button>').join('') + '</div></div>';
+        ss.map((x) => { const ow = owedOf(x.sid); return '<button type="button" data-ser="' + x.sid + '"' + (ow.length ? ' data-mdc' : '') + (x.tier ? '' : ' class="off"') + '>' + medalOf(x) + (ow.length ? '<em class="gzmd-owe">+' + fmt(ow.reduce((a2, o) => a2 + o.n, 0)) + '</em>' : '') + '<b>' + esc(x.tier ? x.tiers[x.tier - 1].name : x.tiers[0].name) + '</b></button>'; }).join('') + '</div></div>';
+    }
+    /* ───── ?gzmdr=b 勋章奖励 ───── */
+    // 欠着没发的：每个系列从 s.mdp 那档往上到现在拿到的那档，一档一笔
+    function mdOwed() {
+      if (!MDR || !MD() || !MD().REWARD) return [];
+      let ss; try { ss = MD().state(summary()); } catch (_) { return []; }
+      const s = read(), paid = s.mdp || {}, out = [];
+      ss.forEach((x) => { for (let t = (paid[x.sid] | 0) + 1; t <= x.tier; t++) out.push({ sid: x.sid, tier: t, name: x.tiers[t - 1].name, how: x.tiers[t - 1].how, n: MD().REWARD[t - 1] }); });
+      return out;
+    }
+    const owedOf = (sid) => mdOwed().filter((o) => o.sid === sid);
+    // 第一次开着 ?gzmdr 进来：记下已经拿到的（这些在勋章墙上领，不在领奖台上一口气弹）
+    function mdBase() {
+      if (!MDR || !MD()) return;
+      const s = read();
+      if (s.mds) return;
+      let ss; try { ss = MD().state(summary()); } catch (_) { return; }
+      s.mds = {}; ss.forEach((x) => { s.mds[x.sid] = x.tier; }); write(s);
+    }
+    function mdPay(o) {
+      const s = read(); s.mdp = s.mdp || {};
+      if ((s.mdp[o.sid] | 0) >= o.tier) return 0;
+      s.mdp[o.sid] = o.tier; s.mds = s.mds || {}; s.mds[o.sid] = Math.max(s.mds[o.sid] | 0, o.tier);
+      s.coins += o.n; s.led.push({ t: Date.now(), why: '勋章 · ' + o.name, n: o.n }); write(s); ledTrk(s, '勋章', o.n); paintChip();
+      return o.n;
+    }
+    /* 整页弹一枚（照百变小咪 badgeShow）：深色蒙版、光芒转、彩纸炸开、勋章转着落定；上面铜银金三颗小章这档亮起；
+     * 名字 / 怎么拿 / 奖励胶囊；0.7 秒后奖励入账、金币从胶囊飞进顶上的余额，胶囊打勾变淡。点任意处继续（刚弹出 0.6 秒内的误触不算） */
+    function mdShow(o) {
+      return new Promise((resolve) => {
+        const m = document.createElement('div');
+        m.className = 'gzmd-up';
+        m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', (o.tier > 1 ? '勋章升级 ' : '解锁勋章 ') + o.name);
+        const cols = ['#e9c66e', '#b4392c', '#3f7a52', '#2f4a6d', '#fffdf8', '#e58e46'];
+        let cf = '';
+        for (let i = 0; i < 28; i++) { const a2 = (i * 137.5) * Math.PI / 180, dd = 110 + ((i * 53) % 110); cf += '<i class="cf" style="background:' + cols[i % 6] + ';--x:' + Math.round(Math.cos(a2) * dd) + 'px;--y:' + Math.round(Math.sin(a2) * dd * 0.9 + 40) + 'px;--r:' + ((i * 97) % 540) + 'deg;animation-delay:' + (180 + (i % 5) * 30) + 'ms"></i>'; }
+        const steps = '<div class="steps">' + [1, 2, 3].map((t) => '<span class="' + (t < o.tier ? 'had' : t === o.tier ? 'cur' : '') + '">' + MD().svg(o.sid, t <= o.tier ? t : 0) + '</span>').join('') + '</div>';
+        m.innerHTML = cf + '<div class="bal">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></div>' +
+          '<div class="kick">' + (o.tier > 1 ? '勋章升级' : '解锁勋章') + '</div>' + steps +
+          '<div class="art"><div class="rays"></div>' + MD().svg(o.sid, o.tier) + '</div>' +
+          '<h3>' + esc(o.name) + '</h3><div class="how">' + esc(o.how) + '</div>' +
+          '<div class="rw">' + COIN + '<span>+' + fmt(o.n) + '</span></div><div class="tap">点任意处继续</div>';
+        document.body.appendChild(m);
+        const art = m.querySelector('.art svg'), rw = m.querySelector('.rw'), bal = m.querySelector('.bal');
+        if (!reduce()) {
+          m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+          art.animate([{ transform: 'scale(.2) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.12) rotate(6deg)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.3,.8,.4,1)' });
+          m.querySelectorAll('.steps .cur svg').forEach((n) => n.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 520, easing: 'ease-out', fill: 'backwards' }));
+          m.querySelectorAll('h3, .how, .rw, .tap').forEach((n, i) => n.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 260 + i * 60, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
+        }
+        try { if (root.GongzhuAudio && root.GongzhuAudio.sfx) root.GongzhuAudio.sfx('win'); } catch (_) { /* */ }
+        let closed = false;
+        const b0 = read().coins;
+        setTimeout(() => {
+          if (closed) return;
+          const n = mdPay(o);
+          if (n) flyCoins(rw, bal, b0, b0 + n);
+          setTimeout(() => { if (!rw.isConnected) return; rw.classList.add('is-spent'); rw.insertAdjacentHTML('afterbegin', '<span class="ok">' + CHECK + '</span>'); }, reduce() ? 0 : 1100);
+        }, reduce() ? 0 : 700);
+        const t0 = Date.now();
+        const end = () => {
+          if (closed || Date.now() - t0 < 600) return;
+          closed = true;
+          mdPay(o);   // 不等飞完就点走：照样入账
+          const out = () => { m.remove(); resolve(); };
+          if (reduce()) out(); else m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).onfinish = out;
+        };
+        m.addEventListener('click', (e) => { e.stopPropagation(); end(); });
+        m.tabIndex = -1; m.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') end(); });
+        setTimeout(() => m.focus({ preventScroll: true }), 50);
+      });
+    }
+    let mdBusy = null;
+    // 一盘打完（领奖台金币放完后，gongzhu.js 调）：只弹这一盘新拿到的（档 > s.mds 记下的），一枚接一枚
+    function mdRun(list) {
+      if (!MDR || mdBusy) return mdBusy || Promise.resolve();
+      if (!list && !read().mds) { mdBase(); return Promise.resolve(); }
+      const s = read(), base = s.mds || {};
+      const q = list || mdOwed().filter((o) => o.tier > (base[o.sid] | 0));
+      if (!q.length) return Promise.resolve();
+      mdBusy = q.reduce((p, o) => p.then(() => mdShow(o)), Promise.resolve()).then(() => { mdBusy = null; if (panel) refresh(); });
+      return mdBusy;
     }
     // 今日任务：从本机战绩数今天打了几盘、拿没拿过第一
     function taskState(sm) {
@@ -764,7 +852,7 @@
       const cur = x.tier ? x.tiers[x.tier - 1] : null, nx = x.tier < 3 ? x.tiers[x.tier] : null;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzmp-bm';
-      const lad = x.tiers.map((t, i) => '<div class="' + (t.got ? 'got' : i === x.tier ? 'now' : '') + '">' + MD().svg(x.sid, t.got ? i + 1 : 0) + '<span>' + esc(t.name) + '</span><i>' + (t.got ? CHECK : esc(t.how)) + '</i></div>').join('');
+      const lad = x.tiers.map((t, i) => '<div class="' + (t.got ? 'got' : i === x.tier ? 'now' : '') + '">' + MD().svg(x.sid, t.got ? i + 1 : 0) + '<span>' + esc(t.name) + '</span><i>' + (t.got ? CHECK : esc(t.how)) + '</i>' + (MDR && MD().REWARD ? '<em class="gzmd-rw">' + COIN + '+' + fmt(MD().REWARD[i]) + '</em>' : '') + '</div>').join('');
       m.innerHTML = '<div class="gzmp-bcard" role="dialog" aria-label="' + esc((cur || x.tiers[0]).name) + '"><div class="big">' + medalOf(x, true) + '</div><h3>' + esc((cur || x.tiers[0]).name) + '</h3>' +
         '<div class="how">' + esc((cur || nx).how) + '</div><div class="lad">' + lad + '</div>' +
         (nx && x.goal > 1 ? '<div class="pg"><i style="width:' + Math.round(x.k * 100) + '%"></i></div><div class="pn">' + fmt(Math.min(x.prog, x.goal)) + ' / ' + fmt(x.goal) + '</div>' : '') + '</div>';
@@ -930,7 +1018,7 @@
       if (t.closest('[data-edit]')) { A.editProfile(); watchEdit(); return; }
       if (ME_B) {
         const sr = t.closest('[data-ser]');
-        if (sr) { medalCard(sr.dataset.ser); return; }
+        if (sr) { const ow = owedOf(sr.dataset.ser); if (ow.length) mdRun(ow); else medalCard(sr.dataset.ser); return; }
         const lf = t.closest('[data-lf]');
         if (lf) { ledF = lf.dataset.lf; ledShow = 20; const box = panel.querySelector('[data-led]'); if (box) box.innerHTML = ledListB(read()); return; }
         if (t.closest('[data-lmore]')) { ledShow += 20; const box = panel.querySelector('[data-led]'); if (box) box.innerHTML = ledListB(read()); return; }
@@ -1600,7 +1688,8 @@
       return days;
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
-    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit };
+    if (MDR) setTimeout(mdBase, 0);
+    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed() };
   }
 
   root.GongzhuMePv = { install };

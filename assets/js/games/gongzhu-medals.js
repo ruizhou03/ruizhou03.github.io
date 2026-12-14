@@ -117,5 +117,7 @@
       return { sid, sname, v, tier, k, goal, prog, tiers: tiers.map(([name, how, g], i) => ({ name, how, goal: g, got: tier > i })) };
     });
   }
-  root.GongzhuMedals = { svg, state, SERIES, METAL, total: SERIES.length * 3 };
+  // ?gzmdr=b（2026-12-14 预览，用户：收集勋章要有猪币奖励）：铜 / 银 / 金每枚给多少（整百；会员不加成）
+  const REWARD = [1000, 3000, 10000];
+  root.GongzhuMedals = { svg, state, SERIES, METAL, REWARD, total: SERIES.length * 3 };
 })(typeof window !== 'undefined' ? window : globalThis);
