@@ -201,6 +201,10 @@
   // 2026-12-12 用户说上线，已默认（?gzjump=0 回旧）：新一局开头我那排的位置不跟着上一局走。上一局我吃的红桃多、吃牌区挤到第二行（is-me-spill），
   // 新一局吃牌区清空时这个标记没摘，头像和明牌键就整排往上提一截，直到我吃进第一墩才落回去——看着每局开头忽高忽低
   const GZJUMP = new URLSearchParams(location.search).get('gzjump') !== '0';
+  // 2026-12-14 用户报（默认上线，?gzov=0 回旧）：竖屏上面三家吃牌区排在同一行，对家红桃吃得多、往两边伸开时，
+  // 跟在红桃后面的本局分会压到下家的变压器 / 羊上（反过来也会压上家的）。现在对家这一行先量出左右两家实际占到哪儿，
+  // 整行挪进两家中间的空当；空当不够宽就把红桃叠紧一点（最少露 16%）再挪进去。见 avoidTopNeighbors
+  const GZOV = new URLSearchParams(location.search).get('gzov') !== '0';
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
@@ -798,6 +802,57 @@
    * 我自己那排（出牌键在正中）：挤了就挪到更宽的地方——竖屏整排吃牌区另起一行、占满整宽；
    * 横屏没有多余的高度，就把红桃扇连同本局分挪到出牌键右边那半边（变压器 / 猪 / 羊留在头像旁）。 */
   function fitFan(box, row, fan) {
+    fitFan0(box, row, fan);
+    if (GZOV && OPEN_TABLE && box.parentElement !== els.seats[0]) avoidTopNeighbors();
+  }
+
+  /* 见 GZOV：对家（上方正中）吃牌区和左右两家同一高度时，不许压到两家的牌和分。
+   * 两家的吃牌区自己怎么排不动（它们只往桌子里面伸），只挪对家这一行：先照原样排好，量出两家伸到哪儿，
+   * 放得下就整行平移进空当，放不下就把红桃扇叠紧（每张最少露 16%）再平移。 */
+  function avoidTopNeighbors() {
+    const box = els.seats[2] && els.seats[2].querySelector('.gz-caps');
+    const row = box && box.querySelector('.gz-caps-row');
+    if (!row) return;
+    const fan = row.querySelector('.gz-fan');
+    row.style.translate = '';
+    fitFan0(box, row, fan);
+    const parts = (r) => [...r.children].flatMap((el) => (el.classList.contains('gz-fan') ? [...el.children] : [el]))
+      .map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+    const mine = parts(row);
+    if (!mine.length) return;
+    const top = Math.min(...mine.map((b) => b.top)), bottom = Math.max(...mine.map((b) => b.bottom));
+    const cx = box.getBoundingClientRect().left + box.clientWidth / 2;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 6;
+    const tb = els.table.getBoundingClientRect();
+    let L = tb.left + 6, Rr = tb.right - 6;
+    for (const s of [1, 3]) {
+      const nr = els.seats[s] && els.seats[s].querySelector('.gz-caps-row');
+      if (!nr) continue;
+      for (const b of parts(nr)) {
+        if (b.bottom <= top + 1 || b.top >= bottom - 1) continue;   // 不在同一高度（横屏左右两家在两边）：不管
+        if (b.left + b.width / 2 < cx) L = Math.max(L, b.right + gap);
+        else Rr = Math.min(Rr, b.left - gap);
+      }
+    }
+    const span = () => { const ps = parts(row); return [Math.min(...ps.map((b) => b.left)), Math.max(...ps.map((b) => b.right))]; };
+    let [l, r] = span();
+    if (l >= L - 0.5 && r <= Rr + 0.5) return;
+    const room = Rr - L;
+    if (r - l > room && fan && fan.children.length > 1) {
+      // 空当不够：红桃叠紧。少掉的宽度从红桃扇里出；扇子的外边距（往两边伸的那部分）跟着收，免得整行偏到一边
+      const n = fan.children.length;
+      const m = fan.children[0].getBoundingClientRect().width;
+      const step0 = parseFloat(fan.style.getPropertyValue('--fanstep')) || m * 0.44;
+      const step = Math.max(m * 0.16, step0 - (r - l - room) / (n - 1));
+      fan.style.setProperty('--fanstep', step.toFixed(1) + 'px');
+      [l, r] = span();
+    }
+    // 平移进空当：放得下就挪最少的距离；还是放不下就居中在空当里
+    const dx = r - l > room ? (L + Rr) / 2 - (l + r) / 2 : l < L ? L - l : r > Rr ? Rr - r : 0;
+    if (Math.abs(dx) >= 0.5) row.style.translate = dx.toFixed(1) + 'px 0';
+  }
+
+  function fitFan0(box, row, fan) {
     row.classList.remove('is-wrapped', 'score-down', 'score-below');
     box.classList.remove('is-tall');
     const mine = box.parentElement === els.seats[0];
