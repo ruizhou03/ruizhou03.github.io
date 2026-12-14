@@ -28,8 +28,8 @@
   const PERK_IC = {
     ctr: CTR_IC.replace('currentColor', '#1d1b18'),
     x2: X2_IC,
-    // 补签：?gzic=b 预览日历 + 红「+」（和签到的日历 + 红勾成对；2026-12-14 用户嫌旧的回转箭头不好看）
-    mk: /[?&]gzic=b/.test(location.search)
+    // 补签：日历 + 红「+」（和签到的日历 + 红勾成对；2026-12-14 用户嫌旧的回转箭头不好看，说上线后默认，?gzic=0 回旧）
+    mk: !/[?&]gzic=0/.test(location.search)
       ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M12 12.4v5.6M9.2 15.2h5.6" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M15 16.2a3.2 3.2 0 1 1-.9-3.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/><path d="m14.6 11.2-.2 2.3 2.3-.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/></svg>',
     gold: CROWN,
