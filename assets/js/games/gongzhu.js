@@ -203,6 +203,17 @@
   // 2026-12-12 用户说上线，已默认（?gzjump=0 回旧）：新一局开头我那排的位置不跟着上一局走。上一局我吃的红桃多、吃牌区挤到第二行（is-me-spill），
   // 新一局吃牌区清空时这个标记没摘，头像和明牌键就整排往上提一截，直到我吃进第一墩才落回去——看着每局开头忽高忽低
   const GZJUMP = new URLSearchParams(location.search).get('gzjump') !== '0';
+  // 2026-12-14 用户报（默认上线，?gzov=0 回旧）：竖屏上面三家吃牌区排在同一行，对家红桃吃得多、往两边伸开时，
+  // 跟在红桃后面的本局分会压到下家的变压器 / 羊上（反过来也会压上家的）。现在对家这一行先量出左右两家实际占到哪儿，
+  // 整行挪进两家中间的空当；空当不够宽就把红桃叠紧一点（最少露 16%）再挪进去。见 avoidTopNeighbors
+  const GZOV = new URLSearchParams(location.search).get('gzov') !== '0';
+  // 2026-12-14 用户报（预览 ?gzmid=b）：对家吃了变压器 / 猪 / 羊又吃了一长串红桃时，红桃那一行没有真正居中（给跟在后面的分让了位），
+  // 分数还常常被挤到第三行、偏在一边（量宽度时分数正在往上翻，量的是旧数字，翻完变宽就掉下去了）。
+  // b：对家的分写到第一行、跟在变压器 / 猪 / 羊后面（第一行一起居中），红桃那一行只放红桃、正对头像居中，最多两行
+  const GZMID = new URLSearchParams(location.search).get('gzmid') === 'b';
+  // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
+  // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
+  const GZINF = (new URLSearchParams(location.search).get('gzinf') || '').toLowerCase();
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
@@ -800,6 +811,57 @@
    * 我自己那排（出牌键在正中）：挤了就挪到更宽的地方——竖屏整排吃牌区另起一行、占满整宽；
    * 横屏没有多余的高度，就把红桃扇连同本局分挪到出牌键右边那半边（变压器 / 猪 / 羊留在头像旁）。 */
   function fitFan(box, row, fan) {
+    fitFan0(box, row, fan);
+    if (GZOV && OPEN_TABLE && box.parentElement !== els.seats[0]) avoidTopNeighbors();
+  }
+
+  /* 见 GZOV：对家（上方正中）吃牌区和左右两家同一高度时，不许压到两家的牌和分。
+   * 两家的吃牌区自己怎么排不动（它们只往桌子里面伸），只挪对家这一行：先照原样排好，量出两家伸到哪儿，
+   * 放得下就整行平移进空当，放不下就把红桃扇叠紧（每张最少露 16%）再平移。 */
+  function avoidTopNeighbors() {
+    const box = els.seats[2] && els.seats[2].querySelector('.gz-caps');
+    const row = box && box.querySelector('.gz-caps-row');
+    if (!row) return;
+    const fan = row.querySelector('.gz-fan');
+    row.style.translate = '';
+    fitFan0(box, row, fan);
+    const parts = (r) => [...r.children].flatMap((el) => (el.classList.contains('gz-fan') ? [...el.children] : [el]))
+      .map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+    const mine = parts(row);
+    if (!mine.length) return;
+    const top = Math.min(...mine.map((b) => b.top)), bottom = Math.max(...mine.map((b) => b.bottom));
+    const cx = box.getBoundingClientRect().left + box.clientWidth / 2;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 6;
+    const tb = els.table.getBoundingClientRect();
+    let L = tb.left + 6, Rr = tb.right - 6;
+    for (const s of [1, 3]) {
+      const nr = els.seats[s] && els.seats[s].querySelector('.gz-caps-row');
+      if (!nr) continue;
+      for (const b of parts(nr)) {
+        if (b.bottom <= top + 1 || b.top >= bottom - 1) continue;   // 不在同一高度（横屏左右两家在两边）：不管
+        if (b.left + b.width / 2 < cx) L = Math.max(L, b.right + gap);
+        else Rr = Math.min(Rr, b.left - gap);
+      }
+    }
+    const span = () => { const ps = parts(row); return [Math.min(...ps.map((b) => b.left)), Math.max(...ps.map((b) => b.right))]; };
+    let [l, r] = span();
+    if (l >= L - 0.5 && r <= Rr + 0.5) return;
+    const room = Rr - L;
+    if (r - l > room && fan && fan.children.length > 1) {
+      // 空当不够：红桃叠紧。少掉的宽度从红桃扇里出；扇子的外边距（往两边伸的那部分）跟着收，免得整行偏到一边
+      const n = fan.children.length;
+      const m = fan.children[0].getBoundingClientRect().width;
+      const step0 = parseFloat(fan.style.getPropertyValue('--fanstep')) || m * 0.44;
+      const step = Math.max(m * 0.16, step0 - (r - l - room) / (n - 1));
+      fan.style.setProperty('--fanstep', step.toFixed(1) + 'px');
+      [l, r] = span();
+    }
+    // 平移进空当：放得下就挪最少的距离；还是放不下就居中在空当里
+    const dx = r - l > room ? (L + Rr) / 2 - (l + r) / 2 : l < L ? L - l : r > Rr ? Rr - r : 0;
+    if (Math.abs(dx) >= 0.5) row.style.translate = dx.toFixed(1) + 'px 0';
+  }
+
+  function fitFan0(box, row, fan) {
     row.classList.remove('is-wrapped', 'score-down', 'score-below');
     box.classList.remove('is-tall');
     const mine = box.parentElement === els.seats[0];
@@ -853,8 +915,17 @@
     } else if (rows > 1 && tight(avail)) {
       row.classList.add('is-wrapped');
       avail = W;
+      // 见 GZMID：对家有特殊牌时分数留在第一行，红桃自己一行居中
+      const midTop = GZMID && OPEN_TABLE && !!score && specN > 0 && box.parentElement === els.seats[2];
+      if (midTop) {
+        // 变压器 / 猪 / 羊正对头像居中，分跟在右边、不占居中的宽度（右外边距抵掉分自己的宽度），所以第一行永远不会把分挤下去
+        const txt = score.textContent;   // 正在翻的话量翻完以后的数字（现在显示的旧数字比终值窄）
+        if (score.dataset.v !== undefined && score.dataset.v !== '') score.textContent = signed(+score.dataset.v);
+        score.style.marginRight = (-(outer(score) + gap)).toFixed(1) + 'px';
+        score.textContent = txt;
+      }
       // 第一行连本局分也放不下：分跟到第二行、排在红桃后面
-      if (score && line1W > W) { row.classList.add('score-down'); avail = W - outer(score) - gap; }   // 挪下来的分字号小一点，重新量
+      if (score && line1W > W && !midTop) { row.classList.add('score-down'); avail = W - outer(score) - gap; }   // 挪下来的分字号小一点，重新量
       // 第二行还是挤（每张露不到 32%）：红桃再拆成上下两行（吃牌区临时长高一行）
       if (OPEN_TABLE) {
         /* 原版牌桌（2026-11-30 用户）：红桃永远排成一行、每张露足 44%，不拆两行。比自己那一列宽就往旁边伸——
@@ -866,9 +937,10 @@
           /* 2026-12-10 用户：对家（上方正中）下面就是桌心出的牌，分数写到红桃下面会和出的牌互相压住——
            * 对家的分留在红桃同一行、跟在红桃右边，红桃 + 分整体居中往两边伸 */
           const side = box.parentElement === els.seats[1] || box.parentElement === els.seats[3];
-          const inline = !!score && !side;
+          // GZOV：对家只有红桃一行（没吃变压器 / 猪 / 羊）时，分数也写到红桃下面正中——那样不比两行的高，压不到桌心出的牌
+          const inline = !!score && !side && !(GZOV && specN === 0) && !midTop;
           row.classList.remove('score-down', 'score-below');
-          if (score) row.classList.add(inline ? 'score-down' : 'score-below');
+          if (score && !midTop) row.classList.add(inline ? 'score-down' : 'score-below');
           const tail = inline ? outer(score) + gap : 0;
           const over = Math.max(0, need + tail - W);
           const last = inline ? score : fan;
@@ -3310,7 +3382,12 @@
     } else {
       const none = cfg.rules.end === 'none';
       s = '<path d="M30 88V14" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
-      s += none
+      // 见 GZINF：「不设终点」用「不限时」那道 ∞（同一条路径，挪位置 / 缩放）
+      const inf = (cx, cy, k, col, w) => '<path transform="translate(' + cx + ' ' + cy + ') scale(' + k + ') translate(-50 -56)" d="M50 56c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9Z" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round"/>';
+      if (none && GZINF === 'a') s += '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + inf(56, 33, 0.82, RED, 6.5);
+      else if (none && GZINF === 'b') s += inf(60, 40, 1.05, RED, 6);
+      else if (none && GZINF === 'c') s = inf(50, 52, 1.6, INK, 4.4);
+      else s += none
         ? '<path d="M44 70q14-22 40-30" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/><path d="M76 34l10 5-8 8" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
         : '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
           '<path d="M33 16h11.5v8.5H33ZM56 16h11.5v8.5H56ZM44.5 24.5H56V33H44.5ZM67.5 24.5H79V33H67.5ZM33 33h11.5v8.5H33ZM56 33h11.5v8.5H56ZM44.5 41.5H56V50H44.5ZM67.5 41.5H79V50H67.5Z" fill="' + INK + '"/>';
@@ -4634,7 +4711,7 @@
   const SUIT_TINT = (g) => (g === '♠' || g === '♣' ? '#1f1c18' : g === '♥' || g === '♦' ? '#b4392c' : '#c9a96e');
 
   // 本机调试：控制台里 __gzDebug.playFx({ kind: 'pig', sub: '下家 −100' }, 1) 单独放一段动画
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__gzDebug = { playFx, copyText, askConfirm, showScores, resetArt: (d, f) => resetArt(d, f), match: () => match, render: () => renderAll(), step: () => step(),
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__gzDebug = { playFx, ruleCardSvg, copyText, askConfirm, showScores, resetArt: (d, f) => resetArt(d, f), match: () => match, render: () => renderAll(), step: () => step(),
  solveSize: () => { solveSize(); if (match) renderHand(); }, showCoach: (m) => showCoach(m, () => hideCoach()),
  social: () => social,
  parts: () => [...fxLayers].flatMap((l) => {   // 画布粒子此刻的状态（换成视口坐标，逐帧比对用）
