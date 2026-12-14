@@ -33,8 +33,8 @@
   const GZTIME = new URLSearchParams(location.search).get('gztime') !== '0';   // 2026-12-11 用户说上线：默认开，?gztime=0 回旧版
   /* ?gzland=b（2026-12-08 预览）：手机横屏重排——对家头像落在正中、我的头像和左边那家对齐（不再贴最左），见 gongzhu.css 末尾 */
   if (new URLSearchParams(location.search).get('gzland') !== '0') document.documentElement.classList.add('gz-land-b');   // 2026-12-08 用户同意上线；?gzland=0 回旧版
-  /* ?gztab=b（2026-12-14 预览）：平板 / 电脑横屏，左右两家头像和各自出牌那张牌上下对齐（原来整组居中，头像被下面的吃牌区顶得偏上），吃牌照旧挂头像下方。见 gongzhu.css 末尾 */
-  if (new URLSearchParams(location.search).get('gztab') === 'b') document.documentElement.classList.add('gz-tab-b');
+  /* gztab（2026-12-14 用户说上线，默认；?gztab=0 回旧）：平板 / 电脑横屏，左右两家头像和各自出牌那张牌上下对齐（原来整组居中，头像被下面的吃牌区顶得偏上），吃牌照旧挂头像下方。见 gongzhu.css 末尾 */
+  if (new URLSearchParams(location.search).get('gztab') !== '0') document.documentElement.classList.add('gz-tab-b');
   const SEC_CHOICES = GZPOL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
   /* ?gzthink=a|b（2026-12-08 预览，用户：明牌等待别用桌子中间那行字）：明牌阶段还没表态的别家，头像外圈转一道弧、头上冒「…」气泡，表完就停；
    * 桌子中间「等其他玩家决定明牌 · N」不再出。机器人 / 秒回的人也假装想 1–3 秒，免得一眼看出谁手里没特殊牌。

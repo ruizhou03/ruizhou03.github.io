@@ -1543,7 +1543,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-fxedge.is-bad { box-shadow: inset 0 0 70px 18px rgba(196, 58, 44, 0.42); }
 .gz-fxedge.is-good { box-shadow: inset 0 0 70px 18px rgba(214, 170, 80, 0.45); }
 
-/* ?gztab=b（2026-12-14 预览）：平板 / 电脑横屏（不含手机横屏那种矮屏）——左右两家的头像和各自出牌区上下居中对齐。
+/* gztab（2026-12-14 用户说上线，默认；?gztab=0 回旧）：平板 / 电脑横屏（不含手机横屏那种矮屏）——左右两家的头像和各自出牌区上下居中对齐。
  * 原来头像 + 吃牌区整组在座位里居中，头像被下面定高的吃牌区顶得偏上；这里在上面垫一块和吃牌区一样高的空，头像就正好落在中线上，吃牌区照旧在头像下方 */
 @media (min-aspect-ratio: 1/1) and (min-height: 541px) {
   .gz-tab-b .gz-seat-left:has(> .gz-caps)::before, .gz-tab-b .gz-seat-right:has(> .gz-caps)::before { content: ''; flex: none; height: calc(var(--mh) * 2 + 12px); }
