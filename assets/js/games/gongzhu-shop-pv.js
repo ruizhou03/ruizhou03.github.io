@@ -103,13 +103,14 @@
     const vtier = () => (!GZVT ? 0 : vdays() >= 180 ? 2 : vdays() >= 90 ? 1 : 0);
     const ctrCap = () => (GZVT ? VT_CTR[vtier()] : 10);
     // 各档倍数 / 折扣
-    const VT_RATE = [{ sg: 1.5, tk: 1.2, off: 0.95 }, { sg: 1.5, tk: 1.2, off: 0.9 }, { sg: 1.5, tk: 1.2, off: 0.85 }];
+    const VT_RATE = [{ sg: 1.2, tk: 1.2, off: 0.95 }, { sg: 1.3, tk: 1.3, off: 0.9 }, { sg: 1.5, tk: 1.5, off: 0.85 }];
+    // 2026-12-14 用户定：签到、每日任务（含看视频领）都按档 金卡 ×1.2 / 铂金 ×1.3 / 黑金 ×1.5
     // 2026-12-13 用户（别小气）：签到 / 任务各档一样 ×1.5 / ×1.2；商店 95 / 9 / 85 折（黑金我选 85，不到 8 折）；加倍卡每天 1 / 2 / 3 张
     const VT_X2 = [1, 2, 3];
     const x2Cap = () => (GZVT ? VT_X2[vtier()] : 1);
     const x2N = () => { const t = new Date().toDateString(), v = d.vipX2; return !v ? 0 : typeof v === 'string' ? (v === t ? 1 : 0) : v.d === t ? v.n : 0; };
     const x2Free = () => vipOn() && x2N() < x2Cap();
-    const rate = () => (GZVT ? VT_RATE[vtier()] : { sg: 1.5, tk: 1.2, off: VP_OFF });
+    const rate = () => (GZVT ? VT_RATE[vtier()] : { sg: 1.2, tk: 1.2, off: VP_OFF });
     const offTxt = (o) => { const n = Math.round(o * 100); return (n % 10 ? n : n / 10) + ' 折'; };
     rateNow = rate;
     const costOf = (p) => (p > 0 && disc() ? Math.round(p * rate().off) : p);
@@ -123,6 +124,8 @@
       if (kind + 'S' in d.vlog) d.vlog[kind + 'S'] += saved || 0;
       d.vtot = (d.vtot || 0) + (saved || 0);
       save(d);
+      // 2026-12-14 用户：领完任务进会员中心要马上看到加了多少 → 会员中心开着（垫在「我的」底下）也当场重画
+      if (vc && !vc.__fly) paintVc();
     }
     noteNow = note;
     if (GZVT) { vtick(); save(d); }
@@ -525,7 +528,8 @@
       const on = vipOn(), left = on ? Math.ceil((d.vip - Date.now()) / 864e5) : 0;
       const perk = (ic, a, b) => '<li><span class="gzsh-pic">' + ic + '</span><b>' + a + '</b><small>' + b + '</small></li>';
       const tr = on ? vtier() : 0;
-      const card = '<div class="gzsh-mcard' + (on ? ' is-on' : '') + (tr ? ' is-t' + tr : '') + '">' + PIPS +
+      // 2026-12-14：商店里这张卡点了去会员中心（卡只是摘要，详情在会员中心）
+      const card = '<div class="gzsh-mcard' + (on ? ' is-on' : '') + (tr ? ' is-t' + tr : '') + '"' + (GZVC ? ' data-act="vc" role="button" aria-label="会员中心"' : '') + '>' + PIPS +
         '<div class="gzsh-mc-h"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b><small>' + (on ? (GZVT ? VT[tr][1] : '生效中') : '30 天') + '</small></div>' +
         '<div class="gzsh-mc-ft"><div class="gzsh-mc-st">' + (on ? '<small>有效期至</small><b>' + ymd(d.vip) + '</b>' : '<small>尚未开通</small><b>—</b>') + '</div>' +
         (on ? '<span class="gzsh-mc-left">还剩 <b>' + left + '</b> 天</span>' : '<i class="gzsh-mc-chip" aria-hidden="true"></i>') + '</div></div>';
@@ -583,14 +587,14 @@
       const rows = [['记牌器', VT_CTR.map((n) => '每天 ' + n + ' 局')], ['加倍卡', VT_X2.map((n) => '每天 ' + n + ' 张')], ['商店', VT_RATE.map((r) => offTxt(r.off))],
         ['签到', VT_RATE.map((r) => '×' + r.sg)], ['每日任务', VT_RATE.map((r) => '×' + r.tk)], ['补签', ['不限次', '不限次', '不限次']]];
       const tr = vipOn() ? vtier() : -1;   // 非会员不标「现在这档」
-      m.innerHTML = '<div class="gzsh-rnb gzvt-sheet" role="dialog" aria-label="各卡待遇"><h3>各卡待遇</h3><div class="gzvt-tbl">' +
+      m.innerHTML = '<div class="gzsh-rnb gzvt-sheet" role="dialog" aria-label="各卡待遇"><button type="button" class="gzvt-x" data-k="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h3>各卡待遇</h3><div class="gzvt-tbl">' +
         '<span></span>' + VT.map(([dd, nm], i) => '<span class="gzvt-th' + (i === tr ? ' is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></span>').join('') +
         rows.map(([k, v]) => { const diff = v[0] !== v[1]; return '<span class="gzvt-k">' + k + '</span>' + v.map((x, i) => '<span class="gzvt-v' + (diff ? ' is-diff' : '') + (i === tr ? ' is-cur' : '') + '">' + x + '</span>').join(''); }).join('') +
-        '</div><div class="gzsh-rn-k">' + (vipOn() || bal() >= (d.vip ? RENEW[0][1] : 30000) ? '<button type="button" data-k="buy" class="is-p is-g">' + (vipOn() || d.vip ? '续费会员' : '开通会员') + '</button>' : '<button type="button" class="is-p" disabled>还差 ' + fmt((d.vip ? RENEW[0][1] : 30000) - bal()) + '</button>') + '</div></div>';   // 2026-12-13 用户：看完待遇当场就能续 / 开，不要「知道了」（点空白处照样关）
+        '</div><div class="gzsh-rn-k">' + (vipOn() || bal() >= 30000 ? '<button type="button" data-k="buy" class="is-p is-g">' + (vipOn() ? '续费会员' : '开通会员') + '</button>' : '<button type="button" class="is-p" disabled>还差 ' + fmt(30000 - bal()) + '</button>') + '</div></div>';   // 2026-12-13 用户：看完待遇当场就能续 / 开，不要「知道了」（点空白处照样关）
       host.appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || k) { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); }
-        if (k && k.dataset.k === 'buy') { const b = host.querySelector(vipOn() || d.vip ? '[data-vc="renew"]' : '[data-vc="open"]'); if (b) setTimeout(() => b.click(), 120); } });
+        if (k && k.dataset.k === 'buy') { const b = host.querySelector(vipOn() ? '[data-vc="renew"]' : '[data-vc="open"]'); if (b) setTimeout(() => b.click(), 120); } });
     }
     function openRenew(host, done) {
       host = host || shop;
@@ -652,7 +656,8 @@
       const row = (svg, a, b, v) => '<li>' + ic(svg) + '<span><b>' + a + '</b><small>' + b + '</small></span><em>' + v + '</em></li>';
       const ctrUsed = d.vipCtr && d.vipCtr.d === t ? d.vipCtr.n : 0, x2Cap_ = x2Cap(), x2Left = Math.max(0, x2Cap_ - x2N()), cap = ctrCap(), ctrLeft = Math.max(0, cap - ctrUsed);
       const vd = vdays(), tr = vtier();
-      const card = '<div class="gzvc-card' + (on ? '' : ' is-off') + (tr ? ' is-t' + tr : '') + '">' + PIPS +
+      // 2026-12-14：会员中心大卡点了弹「各卡待遇」（看这张卡和别的卡差在哪），不另开页面
+      const card = '<div class="gzvc-card' + (on ? '' : ' is-off') + (tr ? ' is-t' + tr : '') + '" data-vc="tiers" role="button" aria-label="各卡待遇">' + PIPS +
         '<div class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b><small>' + (on ? (GZVT ? VT[tr][1] : '第 ' + day + ' 天') : '已过期') + '</small></div>' +
         '<div class="gzvc-holder"><small>持卡人</small><b>' + myName() + '</b></div>' +
         '<div class="gzvc-cf"><span><small>有效期至</small><b>' + (d.vip ? ymd(d.vip) : '—') + '</b></span>' + (on ? '<span class="gzvc-left">还剩 <b>' + left + '</b> 天</span>' : '') + '</div></div>';
@@ -666,13 +671,13 @@
         (lg.rn ? row(CROWN, '续费优惠', '续费 ' + lg.rn + ' 次', '+' + fmt(lg.rnS)) : '');
       const save = '<section class="gzvc-sec gzvc-save"><h3><span>本月通过会员权益获得</span><small>' + mon + ' 月</small></h3>' +
         '<div class="gzvc-big">' + coin() + '<b>' + fmt(saved) + '</b></div>' +
-        '<p class="gzvc-sub">成为会员以来共获得 ' + fmt(d.vtot || 0) + ' 猪币</p>' +
+        ((d.vtot || 0) > saved ? '<p class="gzvc-sub">成为会员以来共获得 ' + fmt(d.vtot) + ' 猪币</p>' : '') +   // 2026-12-14 用户：第一个月累计 = 本月，不写
         '<ul class="gzvc-rows">' + (rows || '<li class="gzvc-none">这个月还没用上，签到、任务都会多给</li>') + '</ul></section>';
       // 2026-12-13 用户：「今日权益」改「会员权益」；签到 / 任务加成分两格；记牌器小字只写「今天」，补签不写说明
       const tile = (svg, nm, sm, em, w) => '<div class="gzvc-t">' + ic(svg) + '<b>' + nm + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '<em>' + em + '</em><span class="gzvc-bar"><i style="width:' + w + '%"></i></span></div>';
       const today = '<section class="gzvc-sec"><h3><span>' + (GZVP ? '会员权益' : '今日权益') + '</span></h3><div class="gzvc-today' + (GZVP ? ' is-6' : '') + '">' +
         (GZVP ? tile(PERK_IC.sg, '签到', '奖励', '×' + rate().sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + rate().tk, 100) : '') +
-        tile(PERK_IC.ctr, '记牌器', GZVP ? '今天' : '免费还剩', ctrLeft + '<i> / ' + cap + ' 局</i>', Math.round(ctrLeft / cap * 100)) +
+        tile(PERK_IC.ctr, '记牌器', GZVP ? '今天' : '免费还剩', ctrLeft ? ctrLeft + '<i> / ' + cap + ' 局</i>' : '已用完', Math.round(ctrLeft / cap * 100)) +
         tile(PERK_IC.x2, '加倍卡', '今天', x2Left ? x2Left + '<i> / ' + x2Cap_ + ' 张</i>' : '已用完', Math.round(x2Left / x2Cap_ * 100)) +
         tile(PERK_IC.mk, '补签', GZVP ? '' : '漏签的日子', '不限<i> 次</i>', 100) +
         (GZVP ? tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(rate().off).replace(' 折', '<i> 折</i>'), 100) : '') + '</div></section>';
@@ -702,9 +707,9 @@
         ;   // 2026-12-13 用户：不盖「未开通」章（太 low）——没开过的照会员版亮着、角上写「金卡」（开通会拿到的那张）；过期的稍去色、角上写「已过期」
       // 2026-12-13 用户：不先甩价格、不要说明字 → 卡和开通合成一块；又嫌卡下面伸出来一截托板层次怪 → 价钱和开通键直接放进卡里右下角（有效期在左下），一整张卡
       // 2026-12-13 用户：过期的点「续费」也进 1 / 2 / 3 个月续费窗（同会员续费价，卡上写一个月的价 28,888）；没开过的照旧 30,000 开通
-      const p1 = ever ? RENEW[0][1] : 30000, short = p1 - bal();
+      const p1 = 30000, short = p1 - bal();   // 2026-12-14 用户：过期 / 没开过都得先买首月 30,000，续费价只给在期会员
       const buy = '<span class="gzvc-buy"><span class="gzvc-pl-t"><small>30 天</small>' + coin() + '<b>' + fmt(p1) + '</b></span>' +
-        (short > 0 ? '<button type="button" class="gzvc-pl-b" disabled>还差 ' + fmt(short) + '</button>' : '<button type="button" class="gzvc-pl-b" data-vc="' + (ever ? 'renew' : 'open') + '">' + (ever ? '续费' : '开通') + '</button>') + '</span>';
+        (short > 0 ? '<button type="button" class="gzvc-pl-b" disabled>还差 ' + fmt(short) + '</button>' : '<button type="button" class="gzvc-pl-b" data-vc="open">开通</button>') + '</span>';
       const cardB = cardN.replace(/<\/div><\/div>$/, buy + '</div></div>');
       /* 2026-12-13 用户：「当会员时为你省下」单独一小块太孤立 → 并进「开通 / 续上后每天」那块顶上，带回报倍数。
        * 两种算法取回报高的那个：过去当会员真省下的（vtot ÷ 真花的 vpaid）、按最近 14 天的玩法估开通后一个月能省的（÷ 30,000）；
@@ -715,7 +720,7 @@
       const pastR = ever && d.vtot ? d.vtot / vpaid() : 0;
       const usePast = pastR >= estR, roi = Math.max(pastR, estR);
       const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经通过会员权益获得' : '按你最近的玩法，开通后每月可多获得') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span></div>' : '';
-      const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + (ever ? '续费后可享受会员权益' : '开通后可享受会员权益') + '</span></h3><div class="gzvc-today is-6 is-pre">' +
+      const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + '开通后可享受会员权益' + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
         tile(PERK_IC.ctr, '记牌器', '每日免费', c0 + '<i> 局</i>', 100) + tile(PERK_IC.x2, '加倍卡', '每日免费', x0 + '<i> 张</i>', 100) +
         tile(PERK_IC.mk, '补签', '', '不限<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
@@ -777,7 +782,7 @@
       pick = null;
       shop = document.createElement('div');
       shop.className = 'gzmp is-b is-pol gzsh-shop';
-      shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge">会员</span><span class="gzsh-bal">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
+      shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
       document.body.appendChild(shop);
       shop.addEventListener('click', (e) => {
         const a = e.target.closest('[data-act]'), t = e.target.closest('[data-tab]'), tl = e.target.closest('.gzsh-tile');
@@ -830,7 +835,7 @@
       } else {
         body = art('is-gone').replace('<small>有效期至</small><b>' + ymd(Date.now() + 30 * 864e5), '<small>到期于</small><b>' + ymd(d.vip)) + '<p class="gzsh-cft">会员已到期</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>' +
           (d.vtot ? '<p class="gzsh-vp-got"><small>享受会员权益时共获得</small>' + coin() + '<b>' + fmt(d.vtot) + '</b></p>' : '');
-        keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="back" class="is-p is-g">续费</button>';
+        keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="back" class="is-p is-g">重新开通</button>';   // 2026-12-14 用户：过期要先买首月，不走续费价
         d.vexpSeen = d.vip;
       }
       save(d);
@@ -853,7 +858,7 @@
               const cur = vc.querySelector('.gzvc-steps li.is-cur'); if (cur) setTimeout(() => cur.classList.add('is-hi'), 450);
               return;
             }
-            const b = vc.querySelector(go === 'renew' || go === 'back' ? '[data-vc="renew"]' : '[data-vc="open"]'); if (b) b.click();
+            const b = vc.querySelector(go === 'renew' ? '[data-vc="renew"]' : '[data-vc="open"]'); if (b) b.click();
           }, 420);
         }, 60);
       });
@@ -890,6 +895,6 @@
 
   let vipNow = () => false;
   let noteNow = () => {};
-  let rateNow = () => ({ sg: 1.5, tk: 1.2, off: 0.9 });
+  let rateNow = () => ({ sg: 1.2, tk: 1.2, off: 0.9 });
   root.GongzhuShopPv = { create, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), grant: (n) => (grantNow ? grantNow(n) : null), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
 })(window);
