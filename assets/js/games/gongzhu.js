@@ -210,10 +210,12 @@
   // 2026-12-14 用户报（预览 ?gzmid=b）：对家吃了变压器 / 猪 / 羊又吃了一长串红桃时，红桃那一行没有真正居中（给跟在后面的分让了位），
   // 分数还常常被挤到第三行、偏在一边（量宽度时分数正在往上翻，量的是旧数字，翻完变宽就掉下去了）。
   // b：对家的分写到第一行、跟在变压器 / 猪 / 羊后面（第一行一起居中），红桃那一行只放红桃、正对头像居中，最多两行
-  const GZMID = new URLSearchParams(location.search).get('gzmid') === 'b';
+  // 12-14 用户说上线（默认，?gzmid=0 回旧）；用户又要：第一行（特殊牌 + 分）整体居中，视觉重心不往右歪
+  const GZMID = new URLSearchParams(location.search).get('gzmid') !== '0';
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
   // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
-  const GZINF = (new URLSearchParams(location.search).get('gzinf') || '').toLowerCase();
+  // 12-14 用户选 a，已默认（?gzinf=0 回旧的旗杆 + 虚线箭头）
+  const GZINF = (new URLSearchParams(location.search).get('gzinf') || 'a').toLowerCase();
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
@@ -871,6 +873,7 @@
     } else if (fan) { fan.style.marginLeft = ''; fan.style.marginRight = ''; }
     const sc0 = row.querySelector('.gz-cap-score');
     if (sc0) sc0.style.marginRight = '';
+    for (const el of row.children) if (el !== sc0 && !el.classList.contains('gz-fan')) el.style.marginLeft = '';   // GZMID 第一行两边伸出的那一点
     const cs = getComputedStyle(box);
     const rows = parseInt(cs.getPropertyValue('--caps-rows'), 10) || 1;
     const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
@@ -918,11 +921,14 @@
       // 见 GZMID：对家有特殊牌时分数留在第一行，红桃自己一行居中
       const midTop = GZMID && OPEN_TABLE && !!score && specN > 0 && box.parentElement === els.seats[2];
       if (midTop) {
-        // 变压器 / 猪 / 羊正对头像居中，分跟在右边、不占居中的宽度（右外边距抵掉分自己的宽度），所以第一行永远不会把分挤下去
-        const txt = score.textContent;   // 正在翻的话量翻完以后的数字（现在显示的旧数字比终值窄）
+        // 特殊牌 + 分整行居中（用户：分挂在右边视觉重心往右歪）。量翻完以后的数字（正在翻时显示的旧数字比终值窄），
+        // 第一行比这一栏宽就两边各伸出一半，分永远不会被挤到下一行
+        const txt = score.textContent;
         if (score.dataset.v !== undefined && score.dataset.v !== '') score.textContent = signed(+score.dataset.v);
-        score.style.marginRight = (-(outer(score) + gap)).toFixed(1) + 'px';
+        const w1 = specW + outer(score) + gap * specN;
         score.textContent = txt;
+        const ov = w1 > W ? (w1 - W) / 2 + 1 : 0;
+        if (ov) { row.children[0].style.marginLeft = (-ov).toFixed(1) + 'px'; score.style.marginRight = (-ov).toFixed(1) + 'px'; }
       }
       // 第一行连本局分也放不下：分跟到第二行、排在红桃后面
       if (score && line1W > W && !midTop) { row.classList.add('score-down'); avail = W - outer(score) - gap; }   // 挪下来的分字号小一点，重新量
