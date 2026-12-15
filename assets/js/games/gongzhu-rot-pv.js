@@ -5,8 +5,7 @@
  * 纯 CSS 判断横竖，转回竖屏提示自己消失，游戏本身不暂停、不改任何状态。 */
 (function () {
   if (/[?&]gzrot=0/.test(location.search)) return;
-  var m = /[?&]gzrot=([ab])/.exec(location.search);
-  var V = m ? m[1] : 'b';
+  var V = 'b';   // 2026-12-15 落选的 a（整页奶白）已删
   var Q = '(orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)';
 
   // 手机里画牌上的那只猪（同 ♠Q 牌面）；转向箭头在手机外圈（半径 36，手机最远角只到 30），自己慢慢绕圈转，不会压到手机
@@ -24,7 +23,6 @@
     '  .gzrt { display: flex; position: fixed; inset: 0; z-index: 2147483000; align-items: center; justify-content: center;',
     '    font-family: "GZ Serif", "Songti SC", "STSong", "Noto Serif SC", serif; color: #1d1b18; text-align: center;',
     '    -webkit-user-select: none; user-select: none; touch-action: none; }',
-    '  .gzrt-a { background: #f3eee3; }',
     '  .gzrt-b { background: rgba(243, 238, 227, 0.55); -webkit-backdrop-filter: blur(6px) saturate(.9); backdrop-filter: blur(6px) saturate(.9); }',
     '  .gzrt-card { display: flex; flex-direction: column; align-items: center; }',
     '  .gzrt-b .gzrt-card { width: 260px; padding: 22px 22px 24px; border-radius: 22px; background: #fffdf8;',

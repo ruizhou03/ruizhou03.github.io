@@ -260,7 +260,7 @@
   function browser(root) {
     if (typeof root.localStorage === 'undefined' && typeof root.document === 'undefined') return {};
     const qs = new URLSearchParams(root.location ? root.location.search : '');
-    const PV = /^[abc]$/.test(qs.get('gzstats') || '') ? qs.get('gzstats') : null;   // 战绩页三版预览，用户挑定前线上不露入口
+    const PV = qs.get('gzstats') === 'a' ? 'a' : null;   // 直接打开战绩页（&demo=1 用演示数据）；乙丙两版 2026-12-15 已删
     const DEMO = !!PV && qs.get('demo') === '1';
     const read = () => { try { return normalize(JSON.parse(root.localStorage.getItem(KEY) || 'null')); } catch (_) { return empty(); } };
     const write = (s) => { try { root.localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕模式：不记也能玩 */ } };
@@ -270,7 +270,7 @@
     const B = {
       KEY,
       variant: PV,
-      picked: true,   // 2026-11-23 用户挑定甲（档案卡）；?gzstats=b / c 仍可看乙丙
+      picked: true,   // 2026-11-23 用户挑定甲（档案卡）
       note(snap) { const s = read(); note(s, snap); write(s); },
       load() { const s = read(); reconcile(s, soloId()); write(s); return s; },
       data() { return DEMO ? demoStore() : B.load(); },

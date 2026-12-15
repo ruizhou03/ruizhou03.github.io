@@ -30,7 +30,7 @@
   function create(cfg, A) {
     const root = A.els.app;
     root.classList.add('gzh-row-' + cfg.row, 'gzh-pause-' + cfg.pause, 'gzh-rec-' + cfg.rec);
-    const CARD = (/^[abc]$/.exec(new URLSearchParams(location.search).get('gzpause') || '') || ['a'])[0];   // 2026-11-23 用户定甲（印信）
+    const CARD = 'a';   // 2026-11-23 用户定甲（印信）
     let veil = null, chip = null, mark = null;
 
     const st = () => { const o = A.online(); return o && o.st; };
@@ -131,13 +131,6 @@
       if (CARD === 'a') {
         return '<div class="gzh-pc gzh-pc-a"><span class="gzh-pc-seal">' + av('gzh-pc-av') + '<span class="gzh-pc-badge">' + bars + '</span></span>' +
           (host ? go : wait) + '</div>';
-      }
-      if (CARD === 'b') {
-        return '<div class="gzh-pc gzh-pc-b"><div class="gzh-pc-slip"><span class="gzh-pc-hole"></span>' + bars + av('gzh-pc-av') + '</div>' + go + '</div>';
-      }
-      if (CARD === 'c') {
-        return '<div class="gzh-pc gzh-pc-c">' + (host ? '<button type="button" class="gzh-pc-dial" data-resume aria-label="继续">' : '<span class="gzh-pc-dial">') +
-          av('gzh-pc-av') + bars + (host ? '</button>' : '</span>') + (host ? '<span class="gzh-pc-hint">' + IC.play + '继续</span>' : wait) + '</div>';
       }
       return '<div class="gzh-card"><span class="gzh-glyph">' + IC.pause + '</span>' + av('gzh-host-av') +
         (host ? '<button type="button" class="gz-btn gz-btn-primary" data-resume>继续</button>' : '') + '</div>';
@@ -271,20 +264,8 @@
     let rank = null;
     function rankTag() {
       const m = A.match();
-      // ?gzsc=b：换成「分数」——等人 / 打牌都在，点开是这一盘的分数页（不再是排行榜）
-      // ?gzsc=a：奖杯不要了（分数只在菜单里）
-      const sc = A.scoresTool === 'b';
-      const show = A.scoresTool === 'a' ? false : sc ? !!(A.online() && m && m.online) : cfg.rec === '3' && !!(A.online() && m && m.online && m.lobby);
-      if (show && !rank && sc) {
-        rank = document.createElement('button');
-        rank.type = 'button';
-        rank.className = 'gz-tool gzh-rank-ic gzh-sc-ic';
-        rank.setAttribute('aria-label', '分数');
-        rank.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + A.scoresIcon + '</svg>';
-        rank.addEventListener('click', () => A.showScores());
-        const tools = A.els.table.querySelector('.gz-tools');
-        tools.insertBefore(rank, tools.querySelector('.gz-sound') || tools.firstChild);
-      }
+      // ?gzsc=a（默认）：奖杯不要了（分数只在菜单里）；落选的 b 版（右上角「分数」）2026-12-15 已删
+      const show = A.scoresTool === 'a' ? false : cfg.rec === '3' && !!(A.online() && m && m.online && m.lobby);
       if (show && !rank) {
         rank = document.createElement('button');
         rank.type = 'button';

@@ -140,7 +140,7 @@
 .gzh-again svg { width: 16px; height: 16px; }
 
 /* ───── 暂停卡三版（?gzpause=a|b|c，待用户挑）：不加字，只靠头像 / 暂停记号 / 金边；房主多一颗「继续」 ───── */
-.gzh-veil-a, .gzh-veil-b, .gzh-veil-c {
+.gzh-veil-a {
   background: radial-gradient(ellipse at center, rgba(251, 248, 241, 0.9) 0%, rgba(243, 238, 227, 0.82) 55%, rgba(226, 218, 202, 0.86) 100%);
   backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
 }
@@ -164,31 +164,9 @@
 .gzh-pc-badge .gzh-pc-bars i { width: 4px; height: 13px; }
 
 /* b 书签：竖长纸签，上端一个穿绳小孔，里面一圈细线框；中间两道粗竖，底下房主小头像 */
-.gzh-pc-b { gap: 16px; }
-.gzh-pc-slip {
-  position: relative; width: 116px; height: 172px; border-radius: 12px; background: var(--gz-card);
-  box-shadow: inset 0 0 0 7px var(--gz-card), inset 0 0 0 8px rgba(201, 169, 110, 0.75), 0 14px 32px rgba(20, 18, 15, 0.16), 0 0 0 1px rgba(29, 27, 24, 0.12);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; transform: rotate(-2deg);
-}
-.gzh-pc-hole { position: absolute; top: 16px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--gz-paper); box-shadow: inset 0 1px 2px rgba(20, 18, 15, 0.25); }
-.gzh-pc-b .gzh-pc-bars { color: var(--gz-ink); width: 40px; height: 46px; margin-top: 10px; }
-.gzh-pc-b .gzh-pc-bars i { width: 11px; height: 46px; border-radius: 4px; }
-.gzh-veil .gzh-pc-b .gz-avatar.gzh-pc-av { flex: none; margin: 0; aspect-ratio: 1; width: 34px; height: 34px; min-height: 0; font-size: 17px; }
 
 /* c 表盘：一圈金边的大圆盘，中间两道粗竖，房主头像压在上沿；房主点圆盘就继续 */
-.gzh-pc-c { gap: 14px; }
-.gzh-pc-dial {
-  position: relative; width: 132px; height: 132px; border-radius: 50%; padding: 0; border: 0; cursor: default; color: var(--gz-ink);
-  background: var(--gz-card); display: flex; align-items: center; justify-content: center;
-  box-shadow: inset 0 0 0 1.5px rgba(29, 27, 24, 0.14), 0 0 0 6px var(--gz-card), 0 0 0 7.5px var(--gz-gold), 0 16px 34px rgba(20, 18, 15, 0.16);
-}
-button.gzh-pc-dial { cursor: pointer; }
-button.gzh-pc-dial:active { transform: scale(0.97); }
-.gzh-pc-dial .gzh-pc-bars { width: 44px; height: 46px; }
-.gzh-pc-dial .gzh-pc-bars i { width: 12px; height: 46px; }
-.gzh-veil .gzh-pc-c .gz-avatar.gzh-pc-av { flex: none; aspect-ratio: 1; min-height: 0; position: absolute; top: -20px; left: 50%; margin-left: -20px; width: 40px; height: 40px; font-size: 20px; border: 3px solid var(--gz-card); }
-.gzh-pc-hint { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--gz-ink); letter-spacing: 0.08em; }
-.gzh-pc-hint svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
+
 @media (prefers-reduced-motion: reduce) { .gzh-pc, .gzh-pc-wait i { animation: none; } }
 
 /* 战绩三 · 排行榜（2026-11-23 上线）：大厅右上角标签，局中菜单；弹窗一行一个人：名次 · 头像 · 名字 / 当猪 · 累计分 */

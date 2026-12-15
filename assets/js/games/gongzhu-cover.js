@@ -20,7 +20,7 @@
     /* ?gzgo=a|b|c|d（2026-12-11 用户嫌「回到房间」卡右上黑圆箭头不好看，预览几种）：
      * a 不要底、一枚朱红细尖角 / b 朱红细圈 + 尖角 / c 标题后面一支金色长箭头，轻轻往右探 / d 卡片右边撕票口：虚线隔开一截，里面一枚尖角。不带参数照旧 */
     // 2026-12-11 用户挑 d、不要虚线：设为默认；?gzgo=0 回黑圆箭头，a / b / c 仍可看
-    const GZGO = (() => { const v = new URLSearchParams(location.search).get('gzgo'); return v === '0' ? '' : /^[abc]$/.test(v || '') ? v : 'd'; })();
+    const GZGO = (() => { const v = new URLSearchParams(location.search).get('gzgo'); return v === '0' ? '' : 'd'; })();   // 2026-12-15 落选的 a / b / c 已删
     if (GZGO) document.documentElement.classList.add('gzgo-' + GZGO);   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
     if (CENTER) { document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); } }
 
@@ -206,7 +206,7 @@
       if (!lr) return '';
       const card = '<button type="button" class="gzlv-back" data-cv="backroom">' +
         '<span class="gzlv-tag"><small>房间</small><b>' + esc(lr.code) + '</b></span>' +
-        '<span class="gzlv-mid"><b>回到房间</b>' + (GZGO === 'd' ? '' : '<i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + (GZGO === 'c' ? 'M3 12h17M15 7l5 5-5 5' : 'M9.5 6l6 6-6 6') + '"/></svg></i>') +
+        '<span class="gzlv-mid"><b>回到房间</b>' + (GZGO === 'd' ? '' : '<i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + 'M9.5 6l6 6-6 6' + '"/></svg></i>') +
         '<span class="gzlv-faces">' + '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'.repeat(4) + '</span></span>' +
         (GZGO === 'd' ? '<i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>' : '') + '</button>' +
         '<div class="gzc-or gzlv-or"><span>或</span></div>';
@@ -347,7 +347,7 @@
      * c 卡片：单子最上面一张「继续对局」卡（照「回到房间」卡：左红签局数、中间四家头像 + 累计分、右边尖角），
      *   下面一行不画线的小字「或新开一盘」，再往下才是新开一盘的设置；底下只剩「新开一盘」一颗 */
     // 2026-12-12 用户挑 c（标题「继续对局」、小字「或新开一盘」）并说上线：设为默认；?gzres=0 回旧版，a / b 仍可看
-    const GZRES = (() => { const v = new URLSearchParams(location.search).get('gzres'); return v === '0' ? '' : /^[ab]$/.test(v || '') ? v : 'c'; })();
+    const GZRES = (() => { const v = new URLSearchParams(location.search).get('gzres'); return v === '0' ? '' : 'c'; })();   // 2026-12-15 落选的 a / b 已删
     if (GZRES) document.documentElement.classList.add('gzres-' + GZRES);
     const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
     const ofN = (m) => (m.econ && m.econ.n ? m.econ.n : 0);
@@ -358,10 +358,6 @@
     }
     function res2Html(m) {
       const lab = ' aria-label="接着打第 ' + m.roundNo + ' 局"';
-      if (GZRES === 'a') return '<button type="button" class="gz-cover-btn gzc-res2 gzres-tk" data-cv="resume"' + lab + '><i class="gzres-pl">' + PLAY + '</i>' +
-        '<span class="gzres-tx"><b>继续</b><small>第 ' + m.roundNo + (ofN(m) ? ' / ' + ofN(m) : '') + ' 局</small></span></button>';
-      if (GZRES === 'b') return '<button type="button" class="gz-cover-btn gzc-res2 gzres-fc" data-cv="resume"' + lab + '><span class="gzres-stack">' + facesOf(m).join('') + '</span>' +
-        '<span class="gzres-tx">' + PLAY + '<b>继续</b><small>第 ' + m.roundNo + ' 局</small></span></button>';
       return '<button type="button" class="gz-cover-btn gzc-res2" data-cv="resume"' + lab + '>' + PLAY + '<b>继续</b></button>';
     }
     function resCardHtml(m) {

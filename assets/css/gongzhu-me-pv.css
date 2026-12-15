@@ -591,20 +591,13 @@
 
 /* ?gztk=a|b|c（2026-12-08 预览）：签到 / 今日任务之间一条实线；任务之间三种分法 */
 .gzmp-tk .ti { display: none; }
-.gzmp.tk-a .gzmp-sign .gzmp-h2, .gzmp.tk-b .gzmp-sign .gzmp-h2, .gzmp.tk-c .gzmp-sign .gzmp-h2 { border-top: 1.5px solid #1d1b18; margin-top: 14px; padding-top: 12px; }
+.gzmp.tk-a .gzmp-sign .gzmp-h2 { border-top: 1.5px solid #1d1b18; margin-top: 14px; padding-top: 12px; }
 /* a：任务之间浅色细实线（从文字起，不顶到两边） */
 .gzmp.tk-a .gzmp-tk { padding: 9px 0; }
 .gzmp.tk-a .gzmp-tk + .gzmp-tk { border-top: 1px solid #ebe5d8; }
 /* b：每条一块浅底圆角，不描边不投影，条间留缝 */
-.gzmp.tk-b .gzmp-tks { gap: 6px; }
-.gzmp.tk-b .gzmp-tk { padding: 7px 8px 7px 12px; border-radius: 12px; background: #f3eee3; }
-.gzmp.tk-b .gzmp-tk.is-ready { background: #fbf1ee; }
+
 /* c：每条前面一个小圆图标，不画线，靠图标排成一列 */
-.gzmp.tk-c .gzmp-tks { gap: 4px; }
-.gzmp.tk-c .gzmp-tk { padding: 4px 0; }
-.gzmp.tk-c .gzmp-tk .ti { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #ebe5d8; }
-.gzmp.tk-c .gzmp-tk .ti svg { width: 20px; height: 20px; }
-.gzmp.tk-c .gzmp-tk.is-got .ti { opacity: 0.5; }
 
 /* ───── ?gzpol=b（2026-12-08 预览）───── */
 /* 「我的」顶栏一进来就写「主菜单」，上滑也不淡掉 */
@@ -636,8 +629,7 @@
 /* ?gzclaim=a|b|c（2026-12-08 预览）：「我的」里有能领的，胶囊右上挂记号。a 小黄点（同主页「可接着打」）/ b 小红点 / c 红底数字 */
 .gzme-chip { overflow: visible; }
 .gzme-claim { position: absolute; top: -4px; right: -4px; z-index: 1; width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--gz-paper, #f3eee3); font-style: normal; pointer-events: none; }
-.gzme-claim.is-a { background: #f0b43c; animation: gzh-dot 2.4s ease-in-out infinite; }
-.gzme-claim.is-b { background: #d4463a; animation: gzh-dot 2.4s ease-in-out infinite; }
+
 .gzme-claim.is-c { top: -7px; right: -7px; width: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d4463a; color: #fff;
   font: 700 12px/18px 'GZ Num', Georgia, serif; text-align: center; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { .gzme-claim { animation: none !important; } }
@@ -747,7 +739,7 @@
 
 /* ?gzhl=a|b（2026-12-12 预览）：每局结算页我那行的底色。a 加分浅绿、扣分红、0 分中性；b 一律淡金（不带输赢的意思） */
 .gzhl-a .gzb-row.is-me.me-up { background: rgba(61, 125, 79, 0.08); box-shadow: inset 0 0 0 1px rgba(61, 125, 79, 0.24); }
-.gzhl-a .gzb-row.is-me:not(.me-up):not(.me-dn), .gzhl-b .gzb-row.is-me { background: rgba(201, 169, 110, 0.13); box-shadow: inset 0 0 0 1px rgba(201, 169, 110, 0.5); }
+.gzhl-a .gzb-row.is-me:not(.me-up):not(.me-dn) { background: rgba(201, 169, 110, 0.13); box-shadow: inset 0 0 0 1px rgba(201, 169, 110, 0.5); }
 /* 档案页里改名字和头像：弹窗叠在档案页（z 80）上面，不再藏档案页露出主页封面（2026-12-13 用户） */
 .gz-app.gzmp-over { z-index: 90; background: transparent; }
 .gz-app.gzmp-over > :not(.gz-dialog-mask) { visibility: hidden; }
@@ -782,9 +774,7 @@
 
 /* ?gzvbal=a|b（2026-12-13 预览）：会员（html.gzsh-vip，商店开的）余额换样子。a 金色数字（同会员金名 #a57a1f）；b 黑字 + 金色描边 */
 .gzsh-vip.gzvbal-a :is(.gzme-chip, .gzmp-bal, .gzmp-mini, .gzsh-bal) b { color: #a57a1f; }
-.gzsh-vip.gzvbal-b :is(.gzme-chip, .gzmp-bal, .gzmp-mini, .gzsh-bal) b { color: #1d1b18;   /* 用户嫌描边晃眼：改淡、改细 */
-  text-shadow: 0.6px 0 #ead7a6, -0.6px 0 #ead7a6, 0 0.6px #ead7a6, 0 -0.6px #ead7a6; }
-.gzsh-vip.gzvbal-b .gzmp-bal b { text-shadow: 0.9px 0 #ead7a6, -0.9px 0 #ead7a6, 0 0.9px #ead7a6, 0 -0.9px #ead7a6, 0.6px 0.6px #ead7a6, -0.6px 0.6px #ead7a6, 0.6px -0.6px #ead7a6, -0.6px -0.6px #ead7a6; }
+
 .gzmp-hst.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 2px; }
 /* ?gzvp=b 会员加成：签到标题旁金签、任务奖励后「×1.2」、签到成功卡下面一行「会员加成 +N」 */
 .gzvp-hx { margin-right: auto; padding: 2px 7px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font: 700 11px/1.3 'GZ Num', Georgia, serif; font-style: normal; font-variant-numeric: lining-nums; }

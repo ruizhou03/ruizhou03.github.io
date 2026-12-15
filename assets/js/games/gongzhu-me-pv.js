@@ -24,12 +24,12 @@
   const COIN_B = QS.get('gzcoin') === 'b';   // 2026-12-15 预览：领金币飞行更自然（flyCoinsB）——用户嫌太发散
   const COIN_C = !COIN_B && QS.get('gzcoin') !== '0';   // 2026-12-15 用户说上线：c 设为默认，?gzcoin=0 回旧版直线   // 2026-12-15 第二版：起点对准金币图标、不往回甩，只走一条微弧（flyCoinsB calm）
   const ME_B = QS.get('gzme') !== '0',   // 2026-12-08 用户同意上线；?gzme=0 回旧版
-    TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」，12-13 用户要求全游戏统一叫「主页面」（?gzmetop=me 看头像名字版）
+    TOP_MENU = true;   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」，12-13 用户要求全游戏统一叫「主页面」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
    * 限时 10 秒 / 20 秒 / 不限时；「开始」下写「门票」；牌桌左上放小号「拱猪」字标 */
   // ?gzvbal=a|b（2026-12-13 预览）：会员的猪币余额 a 金色数字 / b 黑字加金描边（主页左上胶囊、「我的」、上滑小胶囊、商店顶栏）
   // 2026-12-13 用户挑 a（金色数字），设为默认；?gzvbal=0 回黑字，b（淡金描边）仍可看
-  const VBAL = QS.get('gzvbal') === '0' ? '' : /^[ab]$/.test(QS.get('gzvbal') || '') ? QS.get('gzvbal') : 'a';
+  const VBAL = QS.get('gzvbal') === '0' ? '' : 'a';   // 2026-12-15 落选的 b 已删
   if (VBAL) document.documentElement.classList.add('gzvbal-' + VBAL);
   const HERO_B = QS.get('gzhero') !== '0';   // 2026-12-13 用户说可以：设为默认，?gzhero=0 回分档环 + 详情入口
   const POL = QS.get('gzpol') !== '0';   // 2026-12-08 用户同意上线；?gzpol=0 回旧版
@@ -39,15 +39,15 @@
   /* ?gzsign=c（2026-12-11 预览，用户：奖励直接写在日历上、不要上面那排；点日子签到；加补签）：同 b 的爬坡 / 断签退 3 天，
    * 但连签天数按签到记录逐天重算（补签补上了就接得上）；七格那排拿掉，月历格里写奖励；最近 7 天漏签的日子可补签：
    * 每周（周一起）一次免费，用完看视频补（广告示意，点了直接算看完） */
-  const GZSIGN = QS.get('gzsign');   // 2026-12-11 用户说上线：c 设为默认；?gzsign=0 回原来的七格一轮 + 近 28 天，?gzsign=b 看上面七格的爬坡版
+  const GZSIGN = QS.get('gzsign') === '0' ? '0' : 'c';   // 2026-12-15 落选的 b（七格爬坡版）已关   // 2026-12-11 用户说上线：c 设为默认；?gzsign=0 回原来的七格一轮 + 近 28 天，?gzsign=b 看上面七格的爬坡版
   const SIGNC = GZSIGN !== '0' && GZSIGN !== 'b';
   const LADDER = GZSIGN === 'b' || SIGNC;
   /* ?gzsq=a|b（2026-12-12 预览，用户：签到月历丑、格子不是正方形）：a 格子正方 + 数字不高低错落（齐线数字）+ 字和金币略收；
    * b 在 a 上再把金币挪到格子正中、数字放金币下面（窄屏 1500 不再挤边） */
   // 2026-12-12 用户选 b，设为默认；?gzsq=0 回原来的定高格，?gzsq=a 看排法照旧的正方格
-  const SQ = QS.get('gzsq') === '0' ? '' : ' sq sq-' + (QS.get('gzsq') === 'a' ? 'a' : 'b');
+  const SQ = QS.get('gzsq') === '0' ? '' : ' sq sq-b';   // 2026-12-15 落选的 a 已删
   const RELIEF = QS.get('gzrelief') !== '0';   // 2026-12-12 用户说上线：余额不够 / 输光时的救济粮卡（见 broke）设为默认；?gzrelief=0 回旧
-  const CAL = QS.get('gzcal') || (LADDER ? 'b' : null);
+  const CAL = LADDER ? 'b' : null;   // 2026-12-15 ?gzcal=a（28 格往右填）已删
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
@@ -156,10 +156,6 @@
     if (SIGNC) {
       const t = today(), set = signedDays(s), m = streakMap(set, set.has(t) ? t : t - 1);
       s.streak = m.get(set.has(t) ? t : t - 1) || 0;
-    } else if (LADDER) {
-      // ?gzsign=b：连签不再 7 天一轮清零，一直往上数；断一天往回退 3 天（断几天退几个 3 天），不清零。退过一次记在 fell，免得每读一次退一次
-      const gap = s.last >= 0 ? today() - s.last : 0;
-      if (gap > 1 && s.fell !== s.last) { s.streak = Math.max(0, s.streak - 3 * (gap - 1)); s.fell = s.last; }
     } else {
       if (s.last >= 0 && today() - s.last > 1) s.streak = 0;   // 断签从头来
       if (s.streak >= 7 && today() !== s.last) s.streak = 0;
@@ -392,7 +388,7 @@
     /* ?gzclaim=a|b|c（2026-12-08 预览）：「我的」里有能领的（今天还没签到 / 今日任务已达成没领），左上胶囊挂个记号。
      * 主页上的小黄点已经是「有一盘可以接着打」（单机 / 联机），所以：a 也用小黄点（照百变小咪）/ b 小红点 / c 红底数字（几样可领）。
      * 余额没同步上（以后接服务器钱包）照百变小咪用小云标，形状不同，不和这里撞 */
-    const CLAIM = QS.get('gzclaim') === '0' ? '' : /^[abc]$/.test(QS.get('gzclaim') || '') ? QS.get('gzclaim') : 'c';   // 2026-12-08 用户选丙，设为默认；?gzclaim=0 关，a / b 仍可看
+    const CLAIM = QS.get('gzclaim') === '0' ? '' : 'c';   // 2026-12-08 用户选丙，设为默认；?gzclaim=0 关，a / b 仍可看
     function claimable() {
       let ts;
       try { ts = taskState(summary()); } catch (_) { return 0; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
@@ -738,10 +734,6 @@
           if (d >= t - 7 && d >= first) { act += '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk || VIP() ? '补签' : PLAY + '补签') + '</s></button>'; continue; }
           act += '<i class="miss">' + dt + '</i>';
         }
-      } else if (CAL === 'a') {
-        // ?gzcal=a：第一次签到那天 = 第一格，往右一天一格；满 28 天翻到下一张（再从第一格开始），后面没到的日子留空
-        const first = ck.size ? Math.min(...ck) : t, st = first + Math.floor((t - first) / 28) * 28;
-        for (let d = st; d < st + 28; d++) act += '<i class="' + (ck.has(d) ? 'ck' : '') + (d === t ? ' now' : d > t ? ' fu' : '') + '"></i>';
       } else if (CAL === 'b') {
         // ?gzcal=b：照真实月历，一行一周（周一开头），格里写日期；签过涂黑、今天红框、没到的日子淡
         const nd = new Date(), d1 = t - (nd.getDate() - 1), nDays = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate();
@@ -963,7 +955,7 @@
       panel = document.createElement('section');
       // ?gztk=a|b|c（2026-12-08 预览）：任务和签到之间改实线，任务之间 a 浅色细实线 / b 浅底圆角条 / c 小图标打头不画线
       // 2026-12-08 用户选甲，设为默认；?gztk=0 回全虚线，b / c 仍可看
-      const TK = QS.get('gztk') === '0' ? '' : ' tk-' + (/^[abc]$/.test(QS.get('gztk') || '') ? QS.get('gztk') : 'a');
+      const TK = QS.get('gztk') === '0' ? '' : ' tk-a';   // 2026-12-15 落选的 b / c 已删
       panel.className = 'gzmp' + (ME_B ? ' is-b' + (TOP_MENU ? ' is-tmenu' : '') + TK + (POL ? ' is-pol' : '') : '');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-label', '我的');

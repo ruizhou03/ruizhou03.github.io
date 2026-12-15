@@ -195,126 +195,13 @@
     return S.badges.map((b) => '<button type="button" class="gzs-badge ' + (b.got ? 'is-on' : 'is-off') + (cls ? ' ' + cls : '') + '" data-b="' + b.id + '"><span class="ic">' + badgeArt(b.id) + '</span>' + (cls === 'bare' ? '' : '<small>' + b.name + '</small>') + '</button>').join('');
   }
 
-  /* ───── 乙 · 账簿 ───── */
-  const CSS_B = `
-.gzs-b{background:#f6f0e2}
-.gzs-b .gzs-in{max-width:860px;margin:0 auto;position:relative}
-.gzs-b .book{position:relative;background:#fbf7ee;border:1px solid #d8ccb4;border-radius:4px;padding:18px 18px 22px;box-shadow:0 1px 0 #e9dfcb,0 10px 24px -18px rgba(60,40,20,.35)}
-.gzs-b .book:before{content:"";position:absolute;top:0;bottom:0;left:12px;border-left:1.5px solid rgba(180,57,44,.35)}
-.gzs-b .sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;padding:2px 0 12px 14px;border-bottom:1.5px solid ${C.ink}}
-.gzs-b .sum span{display:inline-flex;align-items:baseline;gap:5px;color:${C.mute};font-size:13px}
-.gzs-b .sum .n{font-size:24px;color:${C.ink}}
-.gzs-b .sum .is-pig .n{color:${C.seal}}
-.gzs-b .dist{display:flex;align-items:center;gap:10px;padding:10px 0 4px 14px}
-.gzs-b .dist .gzs-stack{flex:1;height:6px;border-radius:3px}
-.gzs-b .dist .lg{display:flex;gap:8px;font:600 12px ${NUM};color:${C.mute}}
-.gzs-b .dist .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}
-.gzs-b table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
-.gzs-b th{font-size:12px;font-weight:600;color:${C.mute};text-align:left;padding:8px 6px;border-bottom:1px solid #d8ccb4}
-.gzs-b td{padding:9px 6px;border-bottom:1px solid #ebe2cf;font-size:15px;vertical-align:middle}
-.gzs-b td:first-child,.gzs-b th:first-child{padding-left:14px}
-.gzs-b td.n,.gzs-b th.r{text-align:right}
-.gzs-b td.d{font:600 15px ${NUM};color:${C.mute};white-space:nowrap}
-.gzs-b td.o .gzs-face i{width:22px;height:22px;border-width:1px}
-.gzs-b td.o .gzs-face.is-mix i,.gzs-b td.o .gzs-face.is-net i{width:18px;height:18px}
-.gzs-b td.me{font-size:18px}
-.gzs-b td.me.neg{color:${C.seal}}
-.gzs-b td.k{width:44px;text-align:center}
-.gzs-b td.k .rk{display:inline-block;font:700 19px/1 ${NUM}}
-.gzs-b td.k .seal{display:inline-grid;place-items:center;width:30px;height:30px;border:2px solid ${C.seal};border-radius:4px;transform:rotate(-8deg);background:rgba(180,57,44,.06)}
-.gzs-b td.k .seal svg{width:22px;height:auto}
-.gzs-b tr.is-stop td{color:${C.faint}}
-.gzs-b td.x{width:1%;white-space:nowrap;font-size:12px;color:${C.mute}}
-.gzs-b td.x span{display:inline-flex;align-items:center;gap:2px;margin-left:6px}
-.gzs-b td.x svg{width:15px;height:auto}
-.gzs-b .more{display:block;margin:12px auto 0;border:1px solid #d8ccb4;background:none;border-radius:999px;padding:7px 18px;font:inherit;font-size:13px;color:${C.mute};cursor:pointer}
-.gzs-b .tiers{margin-top:22px}
-.gzs-b .tiers td{font-size:14px}
-.gzs-b .tiers .gzs-face i{width:24px;height:24px;border-width:1px}
-.gzs-b .seals{position:absolute;top:-8px;right:-6px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;width:190px;pointer-events:none}
-.gzs-b .seals .gzs-badge{pointer-events:auto}
-.gzs-b .sl{width:38px;height:38px;display:grid;place-items:center;border-radius:5px;font-size:14px;font-weight:700;line-height:1.05;letter-spacing:.06em;writing-mode:vertical-rl;text-orientation:upright;transform:rotate(var(--r,0deg))}
-.gzs-b .is-on .sl{background:${C.seal};color:#fbf6ec;box-shadow:inset 0 0 0 2px #b4392c,inset 0 0 0 3.5px #fbf6ec}
-.gzs-b .is-off .sl{border:1.5px dashed #cbbfa6;color:#c4b9a3}
-.gzs-b .gzs-badge.is-off .ic{filter:none;opacity:1}
-@media(min-width:1000px){.gzs-b .seals{position:fixed;top:90px;right:calc(50% - 430px - 104px);width:92px;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:8px}.gzs-b .sl{width:50px;height:50px;font-size:16px}}
-@media(max-width:999px){.gzs-b .book{margin-top:58px}.gzs-b .seals{top:-52px;right:0;left:0;width:auto;justify-content:flex-end;flex-wrap:nowrap;gap:3px}}
-@media(max-width:520px){.gzs-b td.x{display:none}.gzs-b th.x{display:none}.gzs-b .book{padding:14px 10px 18px}}
-.gzs-b .blank td{height:40px}
-.gzs-b .hint{padding:14px 0 2px 14px;color:${C.mute};font-size:13px}
-`;
-  const SEAL_TXT = { first: '初局', top: '头名', ah: '全红', gs: '满贯', five: '五连', clean: '无猪', hard: '胜强', ten: '十盘' };
-  function viewB(S, store) {
-    const games = store.games.slice().reverse();
-    const PAGE = 30;
-    const rot = [-6, 4, -3, 7, -5, 3, -7, 5];
-    const seals = '<div class="seals">' + S.badges.map((b, i) => '<button type="button" class="gzs-badge ' + (b.got ? 'is-on' : 'is-off') + '" data-b="' + b.id + '"><span class="sl" style="--r:' + rot[i] + 'deg">' + SEAL_TXT[b.id] + '</span></button>').join('') + '</div>';
-    const sum = '<div class="sum"><span><b class="n">' + S.games + '</b>盘</span><span><b class="n">' + S.rounds + '</b>局</span>' +
-      '<span>平均名次<b class="n">' + fix1(S.avgRank) + '</b></span><span class="is-pig">当猪<b class="n">' + pct(S.pigRate) + '</b>' + (S.pigRate == null ? '' : '%') + '</span>' +
-      (S.streakBest ? '<span>最长连续不当猪<b class="n">' + S.streakBest + '</b>盘</span>' : '') + '</div>';
-    const dist = S.ranked ? '<div class="dist">' + stack(S.dist) + '<span class="lg">' + S.dist.map((x, i) => '<span><i style="background:' + (i === 3 ? C.seal : RANK_C[i]) + '"></i>' + x + '</span>').join('') + '</span></div>' : '';
-    const ico = (k, n) => (n ? '<span>' + (ART()[k] || '') + (n > 1 ? '<b class="gzs-n">' + n + '</b>' : '') + '</span>' : '');
-    const row = (g) => '<tr class="' + (g.stop ? 'is-stop' : '') + '"><td class="d">' + md(g.t) + '</td><td class="o">' + face(g.m === 'n' ? 'net' : (g.tiers && g.tiers.every((t) => t === g.tiers[0]) ? g.tiers[0] : 'mix')) + '</td>' +
-      '<td class="n gzs-n">' + g.n + '</td><td class="n me gzs-n' + (g.tot[0] < 0 ? ' neg' : '') + '">' + signed(g.tot[0]) + '</td>' +
-      '<td class="x">' + ico('heart', g.ah) + ico('pig', g.eatPig) + ico('sheep', g.sheep) + '</td>' +
-      '<td class="k">' + (g.pig ? '<span class="seal">' + (ART().pig || '') + '</span>' : '<span class="rk" style="color:' + (g.stop ? C.faint : RANK_C[g.rank - 1]) + '">' + (g.stop ? '—' : g.rank) + '</span>') + '</td></tr>';
-    const head = '<tr><th>日期</th><th>对手</th><th class="r">局</th><th class="r">累计</th><th class="x"></th><th class="r" style="text-align:center">名次</th></tr>';
-    const body = games.length ? games.slice(0, PAGE).map(row).join('') : '<tr class="blank"><td colspan="6"></td></tr><tr class="blank"><td colspan="6"></td></tr><tr class="blank"><td colspan="6"></td></tr>';
-    const tiers = S.tiers.length ? '<table class="tiers"><tr><th>对手</th><th class="r">盘</th><th class="r">平均名次</th><th class="r">当猪</th></tr>' + S.tiers.map((t) =>
-      '<tr><td>' + face(t.key) + '</td><td class="n gzs-n">' + t.n + '</td><td class="n gzs-n">' + fix1(t.avgRank) + '</td><td class="n gzs-n">' + pct(t.pigRate) + '%</td></tr>').join('') + '</table>' : '';
-    const html = '<div class="gzs-in">' + seals + '<div class="book">' + sum + dist + '<table class="led"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>' +
-      (games.length > PAGE ? '<button type="button" class="more" data-more>更早 ' + (games.length - PAGE) + ' 盘</button>' : '') +
-      (games.length ? '' : '<div class="hint">第一盘的分数会记在这一页</div>') + tiers + '</div></div>';
-    return { html, more: (el) => { el.querySelector('.led tbody').insertAdjacentHTML('beforeend', games.slice(PAGE).map(row).join('')); } };
-  }
-
-  /* ───── 丙 · 一屏卡 ───── */
-  const CSS_C = `
-.gzs-c .gzs-body{display:flex;align-items:center;justify-content:center}
-.gzs-c .one{width:100%;max-width:400px;display:grid;gap:16px;padding:6px 0 10px}
-.gzs-c .cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.gzs-c .cell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;background:${C.card};border:1.5px solid ${C.line}}
-.gzs-c .cell .n{font-size:30px;line-height:1}
-.gzs-c .cell .gzs-medal{width:24px;height:30px}
-.gzs-c .cell .gzs-pigi{width:30px;height:30px;display:grid;place-items:center}
-.gzs-c .cell.is-zero .n{color:${C.faint}}
-.gzs-c .pig{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;padding:12px 16px;border-radius:18px;background:${C.card};border:1.5px solid ${C.line}}
-.gzs-c .pig .n{font-size:56px;line-height:.9;color:${C.seal}}
-.gzs-c .pig .n small{font-size:24px}
-.gzs-c .pig .meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;color:${C.mute};font-size:13px}
-.gzs-c .pig .meta .gzs-n{font-size:17px;color:${C.ink}}
-.gzs-c .dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;padding:14px 12px;border-radius:18px;background:${C.card};border:1.5px solid ${C.line}}
-.gzs-c .dot{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 13px/1 ${NUM};color:#fff}
-.gzs-c .dot.is-stop{background:none!important;border:2px dashed ${C.faint};color:${C.faint}}
-.gzs-c .dot.is-none{background:none;border:1.5px solid ${C.line}}
-.gzs-c .bdg{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
-.gzs-c .bdg .ic{padding:2px}
-.gzs-c .foot{display:flex;justify-content:center;gap:16px;color:${C.mute};font-size:13px}
-.gzs-c .foot .gzs-n{font-size:17px;color:${C.ink};margin-right:3px}
-`;
-  function viewC(S) {
-    const recent = S.recent.slice(-10);
-    const dots = [];
-    for (let i = 0; i < 10; i++) {
-      const g = recent[i];
-      dots.push(g ? '<span class="dot' + (g.stop ? ' is-stop' : '') + '" style="background:' + dotC(g) + '">' + g.rank + '</span>' : '<span class="dot is-none"></span>');
-    }
-    return '<div class="one">' +
-      '<div class="cells">' + S.dist.map((x, i) => '<div class="cell' + (x ? '' : ' is-zero') + '">' + rankIcon(i) + '<span class="n">' + x + '</span></div>').join('') + '</div>' +
-      '<div class="pig">' + ring(S.pigRate, ART().pig, C.seal, 84) + '<div class="meta"><span class="n"' + (S.pigRate == null ? ' style="color:' + C.line + '"' : '') + '>' + pct(S.pigRate) + (S.pigRate == null ? '' : '<small>%</small>') + '</span></div></div>' +
-      '<div class="dots">' + dots.join('') + '</div>' +
-      '<div class="bdg">' + badgesHtml(S, 'bare') + '</div>' +
-      '<div class="foot"><span><b class="gzs-n">' + S.games + '</b>盘</span><span><b class="gzs-n">' + S.rounds + '</b>局</span>' + (S.ranked ? '<span>平均名次 <b class="gzs-n">' + fix1(S.avgRank) + '</b></span>' : '') + '</div>' +
-      '</div>';
-  }
-
   /* ───── 外壳 ───── */
   let el = null, pop = null, keyH = null;
   function ensureCss() {
     if (document.getElementById('gzsCss')) return;
     const st = document.createElement('style');
     st.id = 'gzsCss';
-    st.textContent = CSS + CSS_A + CSS_B + CSS_C;
+    st.textContent = CSS + CSS_A;
     document.head.appendChild(st);
   }
   function hidePop() { if (pop) { pop.remove(); pop = null; } }
@@ -341,13 +228,12 @@
   function open(variant, S, store) {
     ensureCss();
     if (el) el.remove();
-    const v = /^[abc]$/.test(variant) ? variant : 'a';
+    const v = 'a';   // 2026-12-15 落选的乙（账本）/ 丙（一屏卡）已删
     el = document.createElement('section');
     el.className = 'gzs gzs-' + v;
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', '战绩');
-    const b = v === 'b' ? viewB(S, store) : null;
-    const body = v === 'a' ? '<div class="gzs-in">' + viewA(S) + '</div>' : v === 'b' ? b.html : viewC(S);
+    const body = '<div class="gzs-in">' + viewA(S) + '</div>';
     el.innerHTML = '<div class="gzs-top"><button type="button" class="gzs-x" data-close aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>战绩</h2></div>' +
       '<div class="gzs-body">' + body + '</div>';
     document.body.appendChild(el);
@@ -356,7 +242,6 @@
       if (t.closest('[data-close]')) { close(); return; }
       const bd = t.closest('.gzs-badge');
       if (bd) { if (pop && pop.dataset.for === bd.dataset.b) hidePop(); else { showPop(bd, S); pop.dataset.for = bd.dataset.b; } return; }
-      if (t.closest('[data-more]') && b) { b.more(el); t.closest('[data-more]').remove(); return; }
       hidePop();
     });
     el.querySelector('.gzs-body').addEventListener('scroll', hidePop, { passive: true });

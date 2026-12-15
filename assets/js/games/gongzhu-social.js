@@ -129,7 +129,6 @@
    * 默认不变（不带参数 = 现在线上的样子） */
   const EMO2_SETS = {
     a: { human: PROP_KEYS, bot: ['flower', 'egg', 'water', 'hammer', 'clap', 'pig'] },
-    b: { human: ['flower', 'coffee', 'heart', 'rooster', 'clap', 'pig'], bot: ['egg', 'tomato', 'water', 'hammer', 'clap', 'pig'] },
   };
   Object.assign(PROP_NAMES, { egg: '鸡蛋', tomato: '番茄', hammer: '锤子', heart: '比心' });
   Object.assign(REPLY, {

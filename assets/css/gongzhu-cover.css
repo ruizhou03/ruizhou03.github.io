@@ -224,15 +224,8 @@
 .gzlv-or { margin: 2px 0; }
 
 /* ?gzgo=a|b|c|d「回到房间」卡的箭头备选（2026-12-11 用户） */
-.gzgo-a .gzlv-go { background: none; width: 28px; }
-.gzgo-a .gzlv-go svg { width: 22px; height: 22px; stroke: #b4392c; stroke-width: 2.2; }
-.gzgo-b .gzlv-go { background: none; box-shadow: inset 0 0 0 1.5px #b4392c; }
-.gzgo-b .gzlv-go svg { stroke: #b4392c; stroke-width: 2.2; }
-.gzgo-c .gzlv-mid { grid-template-columns: auto 1fr; }
-.gzgo-c .gzlv-go { background: none; width: 34px; height: 20px; border-radius: 0; justify-self: start; animation: gzgo-nudge 1.8s ease-in-out infinite; }
-.gzgo-c .gzlv-go svg { width: 30px; height: 20px; stroke: #a8874c; stroke-width: 2; }
+
 @keyframes gzgo-nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(5px); } }
-@media (prefers-reduced-motion: reduce) { .gzgo-c .gzlv-go { animation: none; } }
 .gzgo-d .gzlv-back { padding-right: 0; gap: 12px; }
 .gzlv-stub { flex: none; width: 38px; margin: -12px 0; display: grid; place-items: center; position: relative; }
 /* 2026-12-11 用户：不要虚线；去了虚线后上下两个小缺口像落了两点灰，也一起拿掉 */
@@ -254,22 +247,11 @@
 
 /* ?gzres=a|b|c（2026-12-12 预览）：开局单「继续」三种打扮，见 gongzhu-cover.js GZRES */
 /* a 小票：米白底 + 金色内框（同「回到房间」卡），左边朱红圆播放钮，右边两行字 */
-.gzres-a .gzc-startrow .gzres-tk { flex-basis: 40%; gap: 10px; justify-content: center; padding: 0 10px; background: var(--gz-card, #fffdf8); border: 0;
-  box-shadow: inset 0 0 0 4px var(--gz-card, #fffdf8), inset 0 0 0 5px rgba(201, 169, 110, 0.8), 0 0 0 1px rgba(29, 27, 24, 0.16), 0 4px 12px rgba(20, 18, 15, 0.07); }
-.gzres-pl { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--gz-seal, #b4392c); display: grid; place-items: center; }
-.gzres-pl svg { width: 16px !important; height: 16px !important; fill: #fffdf8 !important; margin-left: 2px; }
+
 .gzres-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
-.gzres-tk .gzres-tx b { font-size: 18px; letter-spacing: 0.14em; line-height: 1.1; }
-.gzres-tk .gzres-tx small { font-size: 11.5px; letter-spacing: 0.04em; color: var(--gz-ink-mute, #6b645b); white-space: nowrap; opacity: 1; }
+
 /* b 头像：四家小头像叠一排，下面「▶ 继续 · 第 N 局」 */
-.gzres-b .gzc-startrow .gzres-fc { flex-basis: 40%; flex-direction: column; gap: 5px; padding: 0 8px; }
-.gzres-stack { display: flex; }
-.gzres-stack .gzc-av { width: 26px; height: 26px; font-size: 11px; box-shadow: 0 0 0 2px var(--gz-card, #fffdf8); }
-.gzres-stack .gzc-av + .gzc-av { margin-left: -6px; }
-.gzres-fc .gzres-tx { flex-direction: row; align-items: center; gap: 4px; }
-.gzres-fc .gzres-tx svg { width: 13px; height: 13px; fill: currentColor; }
-.gzres-fc .gzres-tx b { font-size: 16px; letter-spacing: 0.1em; }
-.gzres-fc .gzres-tx small { font-size: 11.5px; color: var(--gz-ink-mute, #6b645b); margin-left: 2px; white-space: nowrap; opacity: 1; }
+
 /* c 卡片：借「回到房间」卡的样子，左签写局数 */
 .gzres-card { padding-right: 0; gap: 12px; }
 .gzres-card .gzlv-tag { gap: 2px; width: 72px; }
@@ -282,43 +264,16 @@
 .gzres-or::before, .gzres-or::after { content: none; }   /* 不画线：下面紧跟着机器人那道细线，两道线叠着会乱 */
 /* ?gzwait=a|b|c 联机等人页重排（2026-12-12 用户：自己那一栏空、头像靠左显得怪；见 gongzhu.js GZWAIT） */
 /* a / b：我那一格挪到正中，头像在上、名字（+ 小笔 + 房主签）在下，和上面三家一个样子；头像比别家大一号 */
-html:is(.gzw-a, .gzw-b) .is-lobby .gz-seat-me { display: flex; justify-content: center; padding: 4px 0 10px; }
-html:is(.gzw-a, .gzw-b) .is-lobby .gz-seat-me .gz-lobby-seat {
+html.gzw-a .is-lobby .gz-seat-me { display: flex; justify-content: center; padding: 4px 0 10px; }
+html.gzw-a .is-lobby .gz-seat-me .gz-lobby-seat {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 4px; row-gap: 7px;
   justify-self: center; margin: 0 !important; max-width: 92%; padding: 6px 10px;
 }
 /* 头像单独占一行：左右外边距把这一行填满 */
-html:is(.gzw-a, .gzw-b) .is-lobby .gz-seat-me .gz-lobby-seat > .gz-avatar { width: 48px; height: 48px; margin: 0 calc(50% - 24px); }
-html:is(.gzw-a, .gzw-b) .is-lobby .gz-seat-me .gz-lobby-seat .gz-tag { margin-left: 2px; }
+html.gzw-a .is-lobby .gz-seat-me .gz-lobby-seat > .gz-avatar { width: 48px; height: 48px; margin: 0 calc(50% - 24px); }
+html.gzw-a .is-lobby .gz-seat-me .gz-lobby-seat .gz-tag { margin-left: 2px; }
 /* a：空着的手牌区收掉，我落到底下，和上面三家上下对称 */
 html.gzw-a .is-lobby .gz-hand, html.gzw-a .is-lobby .gz-band { display: none; }
 html.gzw-a .is-lobby .gz-seat-me { padding-bottom: 18px; }
-/* b：手牌区摆一把扣着的牌（13 张小扇形），像牌已经发好、等开局 */
-.gzw-fan { display: none; }
-.is-lobby .gzw-fan { display: block; grid-area: hand; position: relative; min-height: 0; overflow: hidden; pointer-events: none; }
-.gzw-back {
-  position: absolute; left: 50%; bottom: 18px; width: 48px; height: 69px; margin-left: -24px;
-  border: 2px solid var(--gz-paper, #f3eee3); border-radius: 5px; box-shadow: 0 1px 3px rgba(20, 18, 15, 0.2);
-  transform: translate(calc(var(--i) * 19px), calc(var(--i) * var(--i) * 0.38px)) rotate(calc(var(--i) * 2.6deg));
-  animation: gzw-in 0.5s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc((var(--i) + 6) * 25ms);
-}
-@keyframes gzw-in { from { transform: translateY(8px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .gzw-back { animation: none; } }
-/* c：桌边四个座位都不放，房号牌下面一排四个座位 */
-html.gzw-c .is-lobby .gz-seat { visibility: hidden; }
-html.gzw-c .is-lobby .gz-hand, html.gzw-c .is-lobby .gz-band { display: none; }
-.gzw-row { display: grid; align-items: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; margin: 4px 0 -2px; }
-.gzw-cell { display: flex; justify-content: center; min-width: 0; }
-.gzw-cell .gz-lobby-seat {
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 2px;
-  width: 100%; min-width: 0; padding: 6px 2px; margin: 0 !important; align-content: flex-start;
-}
-.gzw-cell .gz-lobby-seat > .gz-avatar { width: 46px; height: 46px; margin: 0 calc(50% - 23px); font-size: 20px; }
-.gzw-cell .gz-lobby-name { font-size: 14px; max-width: 100%; }
-.gzw-cell .gz-lobby-edit { display: none; }
-.gzw-cell .gz-tag { margin: 0; flex-basis: auto; }
-.gzw-cell.is-me .gz-avatar { border-color: var(--gz-ink); border-width: 2px; }
-html.gzw-c .gzl-rules { margin-top: 0; }
 /* ?gzwait 开局动画：头像滑回座位那 0.6 秒里，出牌 / 明牌键先不露；大厅的替身不接点击 */
 .gzw-flying .gz-band { visibility: hidden; }
-.gzw-ghost .gzw-back { animation: none; }
