@@ -92,7 +92,7 @@
    * 多出来的另记一笔「会员加成」（不进签到那几笔，免得补签补差 / 领双倍跟着变）；看视频领的不加。对局输赢不加（会员已有每天 1 张加倍卡） */
   const VP = QS.get('gzvp') !== '0';
   // 倍数跟会员档走（商店 gongzhu-shop-pv.js rates()：?gzvt=b 时金卡 ×1.2 / ×1.1，铂金 ×1.3 / ×1.15，黑金 ×1.5 / ×1.2）
-  const vpR = () => (window.GongzhuShopPv && GongzhuShopPv.rates ? GongzhuShopPv.rates() : { sg: 1.5, tk: 1.2 });
+  const vpR = () => (window.GongzhuShopPv && GongzhuShopPv.rates ? GongzhuShopPv.rates() : { sg: 1.2, tk: 1.2 });
   const VIPB = () => VP && VIP();
   const vpAdd = (n, k) => Math.round(n * (k - 1));   // 会员加成后可以是零散数（2026-12-13 用户：原始数整百，乘倍率后不必）
   const vpNote = (k, n) => { if (window.GongzhuShopPv && GongzhuShopPv.note) GongzhuShopPv.note(k, n); };
@@ -912,7 +912,7 @@
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
     function adtRow(s) {
       const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N;
-      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + (a > 0 && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b>' + COIN + '+' + ADT_AMT + '</b></span>' +
+      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + (a > 0 && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + vpR().tk + '</i>' : '') + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
         (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + '领取</button>') + '</div>';
     }
     function claimAdt(btn) {
@@ -923,11 +923,13 @@
         if (s.adt.n >= ADT_N) return;
         s.adt.n++; s.coins += ADT_AMT;
         s.led.push({ t: Date.now(), why: '看视频', n: ADT_AMT });
-        write(s); ledTrk(s, '看视频', ADT_AMT);
+        const vb = VIPB() ? vpAdd(ADT_AMT, vpR().tk) : 0;
+        if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'tk' }); vpNote('tk', vb); }
+        write(s); ledTrk(s, '看视频', ADT_AMT); if (vb) ledTrk(s, '会员加成', vb);
         const old = btn.closest('.gzmp-tk'); if (!old) return;
         const box = document.createElement('div'); box.innerHTML = adtRow(s);
         const nw = box.firstElementChild; old.replaceWith(nw);
-        flyCoins(nw.querySelector('button, em'), balTarget(), s.coins - ADT_AMT, s.coins);
+        flyCoins(nw.querySelector('button, em'), balTarget(), s.coins - ADT_AMT - vb, s.coins);
         relLed();
       });
     }
