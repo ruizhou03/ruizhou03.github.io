@@ -476,11 +476,11 @@
    * 以前每个 resize 都重算——手机切后台截快照会把网页临时转成横屏、浏览器工具栏伸缩也发 resize，量到的是临时尺寸，回来就一直错着。
    * 现在只在开局 / 进房时算一次；之后只有窗口宽度真变了（转屏，差 40px 以上）且停稳 300ms、页面在前台时才重算。
    * 量的是 offsetWidth / offsetHeight（不含桌子抖动时的 transform） */
-  /* 手机键盘（2026-12-15，照拱猪 12-08 的修法，预览 ?zmkb=b）：iOS 弹键盘不把窗口压矮，只把看得见的那块（visualViewport）变矮，
+  /* 手机键盘（2026-12-15，照拱猪 12-08 的修法，2026-12-15 用户同意上线，?zmkb=0 回旧）：iOS 弹键盘不把窗口压矮，只把看得见的那块（visualViewport）变矮，
    * 主页「联机」单子贴在底上，输房号时整张被键盘盖住，「观战 / 加入」看不见。正在输入时量出键盘挡住的高度写进 --zm-kb，
    * 单子 / 弹窗的遮罩按它垫高底部（CSS 在 zhamao.css 末尾），再把「观战 / 加入」那排滚进单子的可见区。
    * 微信里键盘弹起有时不发 resize：聚焦后补量几次，打字期间每 0.4 秒量一次 */
-  if (window.visualViewport && new URLSearchParams(location.search).get('zmkb') === 'b') {
+  if (window.visualViewport && new URLSearchParams(location.search).get('zmkb') !== '0') {
     const vv = window.visualViewport, root = document.documentElement;
     const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
     let kbNow = 0, polls = [], tick = 0;
@@ -512,10 +512,10 @@
   }
   let sizeW = 0, sizeTimer = 0;
   const viewW = () => document.documentElement.clientWidth || innerWidth;
-  /* 量的那一刻窗口被临时压矮（2026-12-15，照拱猪 12-05「手牌重进后变小」，预览 ?zmsize=b）：
+  /* 量的那一刻窗口被临时压矮（2026-12-15，照拱猪 12-05「手牌重进后变小」，2026-12-15 已上线，?zmsize=0 回旧）：
    * 安卓微信等浏览器弹键盘会把窗口压矮，输完房号键盘还没收就进了房间，量到的是矮的那份，整局牌都偏小（宽度没变，上面那条规则不会重量）。
    * 现在记下同一宽度下见过的最高窗口高度：量的时候比它矮 100px 以上 = 被挤过；之后窗口高回来就再量一次（只往回放大这一次，平时照旧锁死） */
-  const ZMSIZE = new URLSearchParams(location.search).get('zmsize') === 'b';
+  const ZMSIZE = new URLSearchParams(location.search).get('zmsize') !== '0';
   const typingNow = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
   let tallW = 0, tallH = 0, squeezed = false;
   const noteTall = () => { const w = viewW(), h = innerHeight; if (Math.abs(w - tallW) >= 40) { tallW = w; tallH = h; } else if (!typingNow()) tallH = Math.max(tallH, h); };
@@ -10640,10 +10640,10 @@
     sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = false; });
   }
   const onlineLock = () => sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = true; });
-  /* 换房先离开旧房（2026-12-15，照拱猪「点别的房间的邀请会悄悄丢下旧座位」那条，预览 ?zmswitch=b）：
+  /* 换房先离开旧房（2026-12-15，照拱猪「点别的房间的邀请会悄悄丢下旧座位」那条，2026-12-15 已上线，?zmswitch=0 回旧）：
    * 本机还记着另一个房间（主页「回到房间」那个）时又去建房 / 进别的房，以前直接把记录盖掉，旧房里的座位还挂着我、那桌人一直等。
    * 现在先替我对旧房点一下「离开」（最多等 3 秒，没回音也照样往下走），再去新房 */
-  const ZMSWITCH = new URLSearchParams(location.search).get('zmswitch') === 'b';
+  const ZMSWITCH = new URLSearchParams(location.search).get('zmswitch') !== '0';
   async function leaveOldRoom(keep) {
     if (!ZMSWITCH || !NET) return;
     const s = NET.readSession();

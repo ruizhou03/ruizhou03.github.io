@@ -107,9 +107,9 @@
   // 刷新之前人正要去哪（'online' = 刚点了联机）：刷新回来替他接着走，只用一次
   function takeGo() { try { const g = sessionStorage.getItem(GO_KEY); if (g) sessionStorage.removeItem(GO_KEY); return g; } catch (_) { return null; } }
 
-  /* 动作请求的时限（2026-12-15，照拱猪 12-02 的修法，预览 ?zmact=b）：以前摸牌 / 出牌 / 建房 / 进房的请求没有时限，
+  /* 动作请求的时限（2026-12-15，照拱猪 12-02 的修法，2026-12-15 已上线，?zmact=0 回旧）：以前摸牌 / 出牌 / 建房 / 进房的请求没有时限，
    * 线路卡住时请求一直挂着、按钮一直没反应。现在到点就放弃这一次（按「网络出了点问题」处理，服务器若其实收到了，下一次长轮询会对上） */
-  const ACT_LIMIT = /[?&]zmact=b\b/.test(location.search) ? 12000 : 0;
+  const ACT_LIMIT = /[?&]zmact=0\b/.test(location.search) ? 0 : 12000;
   const JOIN_LIMIT = ACT_LIMIT ? 20000 : 0;
   function limited(ms, signal) {
     if (!ms || typeof AbortController !== 'function') return { signal, done() {} };
