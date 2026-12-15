@@ -30,3 +30,7 @@
 **实操：工作区是脏的（有别的会话未提交的 WIP）又要往 `main` 落一条提交时**——别在当前脏工作区里切分支 / stash / 还原。开一个隔离 worktree：`git worktree add -B tmp /tmp/land origin/main`，进去只改你那一两个文件、`git add <具体文件>`、commit，`git fetch origin main` 后把自己这条 rebase 上去，再 `git push origin HEAD:main`，最后 `git worktree remove /tmp/land`。全程不碰别人的脏工作区。
 
 **为什么**：2026-06 引入过 feature/paywall、feature/feixingqi-ui、feature/tiaoqi-ui、hotfix-* 一堆长命分支，又用「重抄到 main」代替合并，结果分支与 `main` 各有一份「同内容不同 SHA」的提交，每次合并都重复冲突、agent 频繁停下请示。回到主干开发后这些都不再发生。2026-06-04 又复发同病一次：recipe、tiaoqi 两处改动**先 commit 在本地 `main`**、再各 rebase 一份落 `origin`，落完没把本地 `main` 收回去——本地于是攒下 2 条与 origin「同内容不同 SHA」的孤儿提交、与 origin 越分越远（本地领先 2 / 远端领先 6）。根因正是上面第 6 条：land 不该先在本地 `main` 提交、且 land 完必须把本地 `main` `reset --hard` 回 `origin/main`。
+
+## 百变小咪（zhamao / puffcat）与拱猪（gongzhu）之间的经验交接
+
+改百变小咪（`assets/js/games/zhamao*`、`toolbox/puffcat/`、服务器 `api/zhamao.js`）之前，先读 `docs/LESSONS-from-gongzhu.md`：里面是拱猪验证过的做法（预览开关、截图汇报、联机兜底）和踩过的 bug 对照表。修好其中一条、或拱猪又踩到新坑，回去更新那份文件的状态和修改记录。
