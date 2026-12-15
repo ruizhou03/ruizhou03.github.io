@@ -21,7 +21,8 @@
    * 往下滑：顶栏右边出余额，左边 = 头像 + 名字（?gzmetop=menu 换成「主菜单」）。
    * 深色模式：网站的 h1–h3 在深色下用浅色字（main.css），拱猪一律浅底 → 整页钉成浅色（data-theme=light + color-scheme） */
   const QS = new URLSearchParams(location.search);
-  const COIN_B = QS.get('gzcoin') === 'b';   // 2026-12-15 预览：领金币飞行更自然（flyCoinsB）
+  const COIN_B = QS.get('gzcoin') === 'b';   // 2026-12-15 预览：领金币飞行更自然（flyCoinsB）——用户嫌太发散
+  const COIN_C = QS.get('gzcoin') === 'c';   // 2026-12-15 第二版：起点对准金币图标、不往回甩，只走一条微弧（flyCoinsB calm）
   const ME_B = QS.get('gzme') !== '0',   // 2026-12-08 用户同意上线；?gzme=0 回旧版
     TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」，12-13 用户要求全游戏统一叫「主页面」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
@@ -1423,7 +1424,7 @@
       if (out) { const x = from; from = to; to = x; }   // 扣分：金币从余额飞出去
       const fl = { src: [from, to], els: [], stop: false };
       flights.add(fl);
-      if (COIN_B && !reduce()) { flyCoinsB(fl, from, to, a, b, out); return; }
+      if ((COIN_B || COIN_C) && !reduce()) { flyCoinsB(fl, from, to, a, b, out, COIN_C); return; }
       const r0 = from.getBoundingClientRect(), r1 = to.getBoundingClientRect();
       for (let i = 0; i < 5 && !reduce(); i++) {
         const f = document.createElement('i');
@@ -1460,12 +1461,13 @@
      * 2 枚数随金额 5–8 枚，起飞时间、飞行时长、大小各自略有差别；飞的时候像硬币翻面（横向一缩一放）；
      * 3 落点 = 余额里那枚金币图标的正中心，到了缩小淡进去；每落一枚：余额轻弹一下、数字往上滚一截，最后一枚落下闪一圈光。
      * 扣钱（out）反过来：每飞走一枚往下数一截。 */
-    function flyCoinsB(fl, from, to, a, b, out) {
+    function flyCoinsB(fl, from, to, a, b, out, calm) {
       const ic = (el) => (el.querySelector && el.querySelector('.gzme-coin')) || el;
-      const r0 = from.getBoundingClientRect(), r1 = ic(to).getBoundingClientRect();
+      // 起点：源头里那枚金币图标的正中心（旧版用整个按钮 / 格子 / 结算条的中心，常常落在字上或图标旁边）
+      const r0 = (calm ? ic(from) : from).getBoundingClientRect(), r1 = ic(to).getBoundingClientRect();
       const x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
       const ex = x1 - x0, ey = y1 - y0, L = Math.hypot(ex, ey) || 1, nx = -ey / L, ny = ex / L;   // 法向：弧线往两边鼓
-      const amt = Math.abs(b - a), N = amt >= 5000 ? 8 : amt >= 1000 ? 7 : amt >= 200 ? 6 : 5, SZ = 22;
+      const amt = Math.abs(b - a), N = calm ? 5 : amt >= 5000 ? 8 : amt >= 1000 ? 7 : amt >= 200 ? 6 : 5, SZ = 22;
       const tg = out ? from : to;
       const nums = () => document.querySelectorAll('[data-coins]');
       let cur = 0, want = 0, raf = 0, landed = 0;
@@ -1498,6 +1500,37 @@
         }
       };
       const ease = (u) => u * u * (2.2 - 1.2 * u);   // 先慢后快、末了略收：被吸过去
+      if (calm) {
+        /* ?gzcoin=c（用户 2026-12-15：b 太发散；原来的毛病是金币不是从金币上出来的，签到 / 领取都像从下面一点冒出来）。
+         * 查实：旧版 ① 起点是整块元素的中心，不是金币图标；② 缓动 cubic-bezier(.5,-0.3,…) 的负值让金币先往反方向甩一下——
+         *   往上跳 18px 后又掉回起点下面 / 后面再出发，看着就像从按钮下面来的。
+         * 新版：从金币图标原地放大浮起一点点（只往上、不回甩），沿一条很浅的弧线（同向、轻微抖开）先加速后减速飞到余额的金币图标上，
+         * 缩小落进去；其余（每落一枚余额弹一下、数字滚一截、最后闪光）同 b。 */
+        const io = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        const lift = Math.min(36, 10 + L * 0.08);
+        nums().forEach((n) => { n.textContent = fmt(a); });   // 从起始余额开始数（不跟着上一批没数完的数）
+        for (let i = 0; i < N; i++) {
+          const f = document.createElement('i');
+          f.className = 'gzme-flyb';
+          f.innerHTML = '<span>' + COIN + '</span>';
+          f.style.left = (x0 - SZ / 2) + 'px'; f.style.top = (y0 - SZ / 2) + 'px';
+          document.body.appendChild(f); fl.els.push(f);
+          const j = (i - (N - 1) / 2) * 5 + (Math.random() - 0.5) * 4;   // 几枚之间轻轻错开，不各奔东西
+          const cx = ex / 2 + nx * j, cy = ey / 2 + ny * j - lift, up = 8;
+          const K = [{ transform: 'translate(0px,0px) scale(.7)', opacity: 0, offset: 0 },
+            { transform: 'translate(0px,' + (-up) + 'px) scale(1.05)', opacity: 1, offset: 0.16 }];
+          const M = 12;
+          for (let k = 1; k <= M; k++) {
+            const u = io(k / M), x = 2 * u * (1 - u) * cx + u * u * ex, y = (1 - u) * (1 - u) * -up + 2 * u * (1 - u) * cy + u * u * ey;
+            K.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (1.05 - 0.35 * u * u).toFixed(3) + ')', opacity: k === M ? 0.2 : 1, offset: 0.16 + 0.84 * k / M });
+          }
+          const dur = 640 + Math.min(160, L * 0.25), delay = i * 65;
+          const an = f.animate(K, { duration: dur, delay, easing: 'linear', fill: 'both' });
+          if (out) setTimeout(() => { if (!fl.stop) bump(); }, delay + dur * 0.16);
+          an.onfinish = () => { f.remove(); if (!fl.stop && !out) bump(); };
+        }
+        return;
+      }
       for (let i = 0; i < N; i++) {
         const f = document.createElement('i');
         f.className = 'gzme-flyb';
