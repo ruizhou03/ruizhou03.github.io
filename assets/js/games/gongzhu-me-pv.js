@@ -21,6 +21,7 @@
    * 往下滑：顶栏右边出余额，左边 = 头像 + 名字（?gzmetop=menu 换成「主菜单」）。
    * 深色模式：网站的 h1–h3 在深色下用浅色字（main.css），拱猪一律浅底 → 整页钉成浅色（data-theme=light + color-scheme） */
   const QS = new URLSearchParams(location.search);
+  const COIN_B = QS.get('gzcoin') === 'b';   // 2026-12-15 预览：领金币飞行更自然（flyCoinsB）
   const ME_B = QS.get('gzme') !== '0',   // 2026-12-08 用户同意上线；?gzme=0 回旧版
     TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」，12-13 用户要求全游戏统一叫「主页面」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
@@ -1063,8 +1064,6 @@
       'dcd92744b7a42f9f90a63036': { vip: 7, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },
       // 2026-12-15 用户：公众号会员篇福利，7 天会员码 PIGCLUB7（同 VIP seven days，谁都能领、每台设备一次）
       'd6e4719fabcebca7bd4aba0c': { vip: 7, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },
-      // 2026-12-15 用户：公众号联机篇福利，1 万猪币码 PLAY4FUN（每台设备一次）
-      'af63b540ecc6f039292e2a78': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
     };
     const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     async function codeHash(c) {
@@ -1422,6 +1421,7 @@
       if (out) { const x = from; from = to; to = x; }   // 扣分：金币从余额飞出去
       const fl = { src: [from, to], els: [], stop: false };
       flights.add(fl);
+      if (COIN_B && !reduce()) { flyCoinsB(fl, from, to, a, b, out); return; }
       const r0 = from.getBoundingClientRect(), r1 = to.getBoundingClientRect();
       for (let i = 0; i < 5 && !reduce(); i++) {
         const f = document.createElement('i');
@@ -1451,6 +1451,82 @@
         }
       };
       requestAnimationFrame(step);
+    }
+    /* ?gzcoin=b（2026-12-15 预览，用户：领金币的轨迹僵硬）。旧版僵在：五枚一模一样、同一点出发走同一条直线、匀着间隔排队；
+     * 一路差不多匀速冲到头、到了还没变小就突然消失；余额从固定时刻匀速往上数，跟金币落没落到无关。新版：
+     * 1 先从源头往四周（偏上）弹开一小圈、减速停半拍，再各走一条左右不同的弧线被「吸」过去（先慢后快）；
+     * 2 枚数随金额 5–8 枚，起飞时间、飞行时长、大小各自略有差别；飞的时候像硬币翻面（横向一缩一放）；
+     * 3 落点 = 余额里那枚金币图标的正中心，到了缩小淡进去；每落一枚：余额轻弹一下、数字往上滚一截，最后一枚落下闪一圈光。
+     * 扣钱（out）反过来：每飞走一枚往下数一截。 */
+    function flyCoinsB(fl, from, to, a, b, out) {
+      const ic = (el) => (el.querySelector && el.querySelector('.gzme-coin')) || el;
+      const r0 = from.getBoundingClientRect(), r1 = ic(to).getBoundingClientRect();
+      const x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
+      const ex = x1 - x0, ey = y1 - y0, L = Math.hypot(ex, ey) || 1, nx = -ey / L, ny = ex / L;   // 法向：弧线往两边鼓
+      const amt = Math.abs(b - a), N = amt >= 5000 ? 8 : amt >= 1000 ? 7 : amt >= 200 ? 6 : 5, SZ = 22;
+      const tg = out ? from : to;
+      const nums = () => document.querySelectorAll('[data-coins]');
+      let cur = 0, want = 0, raf = 0, landed = 0;
+      // 数字：每到一枚把目标推高一截，显示值追着目标走（先快后慢），不会一格一格跳
+      const roll = () => {
+        if (fl.stop) return;
+        cur += (want - cur) * 0.22;
+        if (Math.abs(want - cur) < 0.002) cur = want;
+        const v = a + (b - a) * cur;
+        nums().forEach((n) => { n.textContent = fmt(cur >= 1 ? b : Math.round(v)); });
+        raf = cur < want ? requestAnimationFrame(roll) : 0;
+      };
+      const bump = () => {
+        landed++; want = landed / N;
+        if (!raf) raf = requestAnimationFrame(roll);
+        tg.classList.remove('is-pop'); void tg.offsetWidth; tg.classList.add('is-pop');
+        if (landed === N) {
+          setTimeout(() => {
+            if (fl.stop) return;
+            flights.delete(fl);
+            tg.classList.remove('is-pop');
+            const real = read().coins;
+            if (real !== b) nums().forEach((n) => { n.textContent = fmt(real); });
+          }, 420);
+          if (!out) {   // 最后一枚落下：落点闪一圈光
+            const g = document.createElement('i'); g.className = 'gzme-glint';
+            g.style.left = (x1 - 18) + 'px'; g.style.top = (y1 - 18) + 'px';
+            document.body.appendChild(g); fl.els.push(g); setTimeout(() => g.remove(), 520);
+          }
+        }
+      };
+      const ease = (u) => u * u * (2.2 - 1.2 * u);   // 先慢后快、末了略收：被吸过去
+      for (let i = 0; i < N; i++) {
+        const f = document.createElement('i');
+        f.className = 'gzme-flyb';
+        f.innerHTML = '<span>' + COIN + '</span>';
+        f.style.left = (x0 - SZ / 2) + 'px'; f.style.top = (y0 - SZ / 2) + 'px';
+        document.body.appendChild(f); fl.els.push(f);
+        // 弹开点：以「背向目标、偏上」为中心散开
+        const ang = Math.atan2(-ey, -ex) * 0.35 - Math.PI / 2 + (i / (N - 1 || 1) - 0.5) * 2.6 + (Math.random() - 0.5) * 0.5;
+        const rad = 22 + Math.random() * 22, sx = Math.cos(ang) * rad, sy = Math.sin(ang) * rad * 0.85;
+        const side = (i % 2 ? 1 : -1) * (0.35 + Math.random() * 0.65), bow = Math.min(140, 40 + L * 0.22) * side;
+        const cx = (sx + ex) / 2 + nx * bow, cy = (sy + ey) / 2 + ny * bow - Math.min(50, L * 0.1);
+        const sc = 0.9 + Math.random() * 0.25, spin = 2 + Math.random() * 2, ph = Math.random() * 6;
+        const K = [{ transform: 'translate(0px,0px) scale(' + (0.35 * sc).toFixed(2) + ')', opacity: 0, offset: 0 }];
+        const T1 = 0.26, T2 = 0.34;   // 0–26% 弹开（减速），26–34% 停半拍微微上浮，34–100% 弧线飞过去
+        for (let j = 1; j <= 5; j++) {
+          const u = j / 5, e = 1 - Math.pow(1 - u, 3);
+          K.push({ transform: 'translate(' + (sx * e).toFixed(1) + 'px,' + (sy * e).toFixed(1) + 'px) scale(' + (sc * (0.35 + 0.8 * e)).toFixed(3) + ') scaleX(' + Math.cos(ph + u * 1.2).toFixed(2) + ')', opacity: Math.min(1, u * 2), offset: T1 * u });
+        }
+        K.push({ transform: 'translate(' + sx.toFixed(1) + 'px,' + (sy - 4).toFixed(1) + 'px) scale(' + (sc * 1.12).toFixed(3) + ') scaleX(' + Math.cos(ph + 1.6).toFixed(2) + ')', opacity: 1, offset: T2 });
+        const M = 14;
+        for (let j = 1; j <= M; j++) {
+          const u0 = j / M, u = ease(u0);
+          const x = (1 - u) * (1 - u) * sx + 2 * u * (1 - u) * cx + u * u * ex, y = (1 - u) * (1 - u) * (sy - 4) + 2 * u * (1 - u) * cy + u * u * ey;
+          const s = sc * (1.12 - 0.5 * u0 * u0 * u0), flip = Math.cos(ph + 1.6 + u0 * spin * Math.PI);
+          K.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + s.toFixed(3) + ') scaleX(' + (0.25 + 0.75 * Math.abs(flip)).toFixed(2) + ')', opacity: j === M ? 0 : j >= M - 1 ? 0.7 : 1, offset: T2 + (1 - T2) * u0 });
+        }
+        const dur = 780 + Math.random() * 140, delay = i * 36 + Math.random() * 40;
+        const an = f.animate(K, { duration: dur, delay, easing: 'linear', fill: 'both' });
+        if (out) setTimeout(() => { if (!fl.stop) bump(); }, delay + dur * T2);   // 扣钱：飞走一枚往下数一截
+        an.onfinish = () => { f.remove(); if (!fl.stop && !out) bump(); };
+      }
     }
     function refresh() {
       paintChip();
@@ -1655,7 +1731,7 @@
           b.replaceWith(Object.assign(document.createElement('em'), { textContent: '已领取' }));
           const pill = m.querySelector('.gzrl-pill');
           flyCoins(host, pill, from, from + amt);
-          document.querySelectorAll('.gzme-fly').forEach((f) => { f.style.zIndex = 130; });   // 金币平时在 92 层，这张卡在 120：要飞在卡上面
+          document.querySelectorAll('.gzme-fly, .gzme-flyb, .gzme-glint').forEach((f) => { f.style.zIndex = 130; });   // 金币平时在 92 层，这张卡在 120：要飞在卡上面
           setTimeout(() => { if (m.isConnected) draw(); }, 1400);
         }
       });
