@@ -15,6 +15,26 @@
   const MODES = [['classic', '经典', '#c8463a'], ['flux', '百变', '#8e4a9c'], ['roles', '角色', '#e58e46'], ['team', '组队', '#2f4a6d']];   // 由便宜到贵，和主菜单玩法牌一个顺序
 
   const CSS = `
+/* ?zmcal=b 签到月历（2026-12-15 照拱猪 ?gzsq=b：格子正方、日期居中放大、小鱼干 + 数缩小在下） */
+.zmp-week.zmp-cal{gap:4px}
+.zmp-cal .mo{grid-column:1/-1;font:700 14px/1.2 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;margin:0 0 2px}
+.zmp-cal em{font:600 11px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;font-style:normal;color:#8a8275;text-align:center;padding:2px 0 4px}
+.zmp-cal>i,.zmp-cal>button{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:9px;background:#f3eee3;border:1.5px solid transparent;font:inherit;color:#6a6358;padding:0;min-width:0}
+.zmp-cal>i.pad{background:none}
+.zmp-cal u{text-decoration:none;font:800 15px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:lining-nums}
+.zmp-cal b{display:flex;align-items:center;gap:1px;font:700 9.5px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:lining-nums}
+.zmp-cal b .zmw-fish{width:13px;height:8px}
+.zmp-cal .ck{background:#1d1b18;color:#f3eee3}
+.zmp-cal .ck.now{box-shadow:0 0 0 2px #b4392c}
+.zmp-cal .fu{color:#b3aa98}
+.zmp-cal .fu b .zmw-fish{opacity:.45}
+.zmp-cal .big b{color:#c9932e}
+.zmp-cal .ck.big b{color:#e9b949}
+.zmp-cal .tdy{border-color:#b4392c;background:#fbeeea;color:#b4392c;cursor:pointer}
+.zmp-cal .mk{border:1.5px dashed #b4392c;background:#fffdf8;color:#1d1b18;cursor:pointer}
+.zmp-cal .mk s{text-decoration:none;font:700 10px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#b4392c;margin-top:2px}
+.zmp-cal .miss{color:#c9c0ae}
+
 .zmp-ring svg{max-width:80px}
 .zmp{position:fixed;inset:0;z-index:70;background:#f3eee3;color:#1d1b18;display:flex;flex-direction:column;font-family:ZM Serif,'Songti SC','STSong','Noto Serif SC','Noto Serif CJK SC','Source Han Serif SC','PingFang SC',serif;-webkit-user-select:none;user-select:none;transform:translateX(100%);transition:transform .32s cubic-bezier(.3,.8,.3,1)}
 .zmp.is-on{transform:none}
@@ -406,6 +426,50 @@
     return '<svg viewBox="0 0 ' + W0 + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + line + '" fill="none" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="' + X(pts.length - 1).toFixed(1) + '" cy="' + Y(pts[pts.length - 1]).toFixed(1) + '" r="3.5" fill="#b4392c"/></svg>';
   }
 
+  /* ?zmcal=b 签到月历（2026-12-15 照拱猪）：一整月一张，格里写「日期 + 小鱼干 + 那天的数」：签过 = 黑底；今天没签 = 红框可点；
+   * 最近 7 天漏签的日子 = 「补签」（每周免费 1 次）；往后 = 照连签推算的数（淡）。连签断一天退 3 天、不清零（服务器 cal 那套） */
+  const ZMCAL = /[?&]zmcal=b\b/.test(location.search);
+  const dNo = (d) => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5), dStr = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+  function calHtml(p) {
+    const FISH = W().FISH, c = p.cal, cyc = c.cycle || p.checkin.cycle, amt = (st) => cyc[(((st - 1) % 7) + 7) % 7];
+    const t = p.today || localToday(), tn = dNo(t), done = !!p.checkin.today, paid = Object.assign({}, c.paid);
+    let st = c.streak;
+    if (c.day !== t) {   // 存的是昨天那份：按签过的日子在本机先推一遍（服务器回来再按它的）
+      const days = Object.keys(paid).map(dNo); st = 0;
+      if (days.length) for (let d = Math.min(...days); d < tn; d++) st = paid[dStr(d)] ? st + 1 : Math.max(0, st - 3);
+      if (done) st++;
+    } else if (done && !c.today) st++;   // 刚签完、档案还没重拉
+    if (done && !paid[t]) paid[t] = amt(st);
+    const base = done ? st : st + 1, first = c.first || (done ? t : ''), mk = c.day === t ? c.mkFree : true;
+    const [y, m] = t.split('-').map(Number), nDays = new Date(Date.UTC(y, m, 0)).getUTCDate(), d1 = tn - (Number(t.slice(8)) - 1);
+    const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+    let h = '<b class="mo">' + m + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
+    for (let k = 0; k < lead; k++) h += '<i class="pad"></i>';
+    for (let k = 0; k < nDays; k++) {
+      const d = d1 + k, ds = dStr(d), dt = '<u>' + (k + 1) + '</u>';
+      if (paid[ds]) { const n = paid[ds]; h += '<i class="ck' + (d === tn ? ' now' : '') + (n >= cyc[6] ? ' big' : '') + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></i>'; continue; }
+      if (d === tn) { const n = amt(base); h += '<button type="button" class="tdy' + (n >= cyc[6] ? ' big' : '') + '" data-ck aria-label="签到 ' + n + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></button>'; continue; }
+      if (d > tn) { const n = amt(base + d - tn); h += '<i class="fu' + (n >= cyc[6] ? ' big' : '') + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></i>'; continue; }
+      if (mk && first && ds >= first && d >= tn - 7) { h += '<button type="button" class="mk" data-mk="' + ds + '">' + dt + '<s>补签</s></button>'; continue; }
+      h += '<i class="miss">' + dt + '</i>';
+    }
+    return { grid: h, streak: st };
+  }
+  function makeUpNow(btn) {
+    if (!last || btn.dataset.busy || !W().makeUp) return;
+    btn.dataset.busy = '1'; btn.disabled = true;
+    const ds = btn.dataset.mk, from = shown(last.bal);
+    // 补上那天按接上以后的连签算：本机照服务器同一套先推一遍，摆上去；服务器回来再按它的
+    const paid = Object.assign({}, (last.cal && last.cal.paid) || {}, { [ds]: 1 }), cyc = (last.cal && last.cal.cycle) || last.checkin.cycle;
+    const days = Object.keys(paid).map(dNo); let st = 0;
+    for (let d = Math.min(...days); d <= dNo(ds); d++) st = paid[dStr(d)] ? st + 1 : Math.max(0, st - 3);
+    const amt = cyc[(((st - 1) % 7) + 7) % 7];
+    btn.className = 'ck'; btn.innerHTML = '<u>' + Number(ds.slice(8)) + '</u><b>' + W().FISH + '<span>' + amt + '</span></b>';
+    const anim = fishTo(btn, from, from + amt, Math.min(4, 2 + Math.round(amt / 100)));
+    W().makeUp(ds, amt).then(() => anim).then(() => { delete btn.dataset.busy; setTimeout(() => load(true), 350); })
+      .catch(() => { delete btn.dataset.busy; if (raw) paint(); if (btn.isConnected) shake(btn); load(true); });
+  }
+
   function html(p) {
     const me = myFace(), FISH = W().FISH, cyc = p.checkin.cycle;
     const k0 = p.checkin.today ? p.checkin.streak - 1 : p.checkin.streak, round0 = k0 - (((k0 % 7) + 7) % 7);
@@ -413,7 +477,7 @@
       const n = round0 + i, done = n < p.checkin.streak, now = !p.checkin.today && n === p.checkin.streak;
       return '<button type="button" class="zmp-day' + (done ? ' is-done' : '') + (now ? ' is-now' : '') + (i === 6 ? ' is-big' : '') + '"' + (now ? ' data-ck' : ' disabled') + ' aria-label="第 ' + (i + 1) + ' 天 ' + amt + '">' + FISH + amt + '</button>';
     }).join('');
-    const hasLed = !!(p.ledger && p.ledger.length);
+    const hasLed = !!(p.ledger && p.ledger.length), cal = ZMCAL && p.cal ? calHtml(p) : null;
     // 名字下面：拿到的最高几枚（档高的在前，最多 4 枚）；下面单独一张「勋章」卡放全部系列
     const ss = seriesState(p.badgeList), nGot = (p.badgeList || []).filter((b) => b.got).length;
     const wall = ss.length ? '<div class="zmp-card zmp-medals"><div class="zmp-h">勋章<small>' + nGot + ' / ' + MD().total + '</small></div><div class="zmp-wall">' +
@@ -431,7 +495,8 @@
         '</div></div>' + rings + '</div>' +
       wall +
       '<div class="zmp-grid">' +
-        '<div class="zmp-card wide"><div class="zmp-h">签到<small>连签 ' + p.checkin.streak + ' 天</small></div><div class="zmp-week">' + week + '</div><div class="zmp-act" aria-label="近四周签到">' + actHtml(p) + '</div>' +
+        (cal ? '<div class="zmp-card wide"><div class="zmp-h">签到<small>连签 ' + cal.streak + ' 天</small></div><div class="zmp-week zmp-cal" aria-label="本月签到">' + cal.grid + '</div>'
+          : '<div class="zmp-card wide"><div class="zmp-h">签到<small>连签 ' + p.checkin.streak + ' 天</small></div><div class="zmp-week">' + week + '</div><div class="zmp-act" aria-label="近四周签到">' + actHtml(p) + '</div>') +
           (p.firstWin ? '<div class="zmp-h zmp-h2">今日任务</div>' + fwHtml(p) : '') + '</div>' +   // 2026-11-27 用户：任务不算签到，下面单起小标题；28 格挪到七格正下方
       '</div>' +
       (hasLed ? '<details class="zmp-card"' + (led.open ? ' open' : '') + '><summary class="zmp-ledsum"><span>流水</span><span class="sp" data-spark></span></summary><div data-led>' + ledHtml() + '</div></details>' : '') +
@@ -509,6 +574,8 @@
       if (fwb) { claimFw(fwb); return; }
       const ck = e.target.closest('[data-ck]');
       if (ck) { checkinNow(ck); return; }
+      const mkb = e.target.closest('[data-mk]');
+      if (mkb) { makeUpNow(mkb); return; }
       if (e.target.closest('[data-retry]')) { wait(); load(true); return; }
       if (e.target.closest('[data-login]')) { login(); return; }
       if (e.target.closest('[data-logout]')) { if (root.SiteAuth && root.SiteAuth.logout) root.SiteAuth.logout(); return; }
@@ -756,6 +823,7 @@
     ck.disabled = true;
     const amt = Number(ck.getAttribute('aria-label').split(' ').pop()) || 0, from = shown(last.bal), to = from + amt;
     ck.classList.remove('is-now'); ck.classList.add('is-done');
+    if (ck.classList.contains('tdy')) ck.className = 'ck now' + (ck.classList.contains('big') ? ' big' : '');   // ?zmcal=b 月历格：当场涂黑
     const wk = ck.closest('.zmp-card'), sk = wk && wk.querySelector('.zmp-h small'); if (sk) sk.textContent = '连签 ' + (last.checkin.streak + 1) + ' 天';
     const anim = fishTo(ck, from, to, Math.min(4, 2 + Math.round(amt / 100)));
     // 签成功、鱼游完：交给 root.ZhamaoAfterCheckin(amt)（2026-11-27 用户：签到成功弹窗「知道了 / 看广告领翻倍」，关了就没有第二次机会；弹窗由内测 zhamao-beta.js 挂这个钩子）

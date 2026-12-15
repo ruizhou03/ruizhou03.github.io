@@ -187,6 +187,15 @@
 .zb-top{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;border-bottom:1px solid rgba(29,27,24,.18)}
 .zb-top h2{margin:0;font-size:18px;letter-spacing:.1em;flex:1;color:#1d1b18}
 .zb-sub .zb-bal,.zb-shop .zb-bal{color:#1d1b18}
+/* ?zmtask=b 今日任务两栏（2026-12-15 照拱猪）：标题右边「对局 / 成就」两颗切换键，有可领的写红数字；任务一行一条细线隔开，不再一格一个框 */
+.zb-tabs{display:inline-flex;gap:2px;padding:2px;border-radius:999px;background:#ebe5d8;margin-left:auto}
+.zb-tabs button{position:relative;border:0;background:none;padding:5px 12px;border-radius:999px;font:600 13px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#6a6358;cursor:pointer}
+.zb-tabs button.on{background:#1d1b18;color:#fffdf8}
+.zb-tabs i{position:absolute;top:-6px;right:-4px;min-width:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#c9412f;color:#fffdf8;font:700 11px/16px ZM Num,ZM Serif,Georgia,serif;font-style:normal;text-align:center;font-variant-numeric:lining-nums}
+.zb-tk2 .zmp-task{margin:0;border:0;border-top:1px solid rgba(29,27,24,.1);border-radius:0;background:none;box-shadow:none;padding:9px 2px}
+.zb-tk2 .zmp-h2+.zmp-task{border-top:0}
+.zb-tk2 .zmp-task.is-ready{background:none;box-shadow:none;border-color:rgba(29,27,24,.1)}
+.zb-tk2 .zb-pane[hidden]{display:none}
 .zmp-task button.zb-adb{min-width:0;padding:7px 12px;background:#ebe5d8;color:#6a6358;border-color:#cfc6b6;box-shadow:none;font-size:13px}
 .zb-opt .zb-pv,.zb-it .zb-pv,.zb-cf-in .zb-pv{background-size:100% 100%,64px 64px!important}
 .zb-x{width:40px;height:40px;border-radius:50%;border:1px solid #1d1b18;background:#f3eee3;display:inline-flex;align-items:center;justify-content:center;padding:0}
@@ -1416,7 +1425,14 @@
     if (BETA || SHOW) applyLook();
 
     // ── 档案里的「内测」卡：广告翻倍、额外救济、每日任务 ──
-    const TASKS = [['games', '对战 3 局', 3, 300], ['win', '拿 1 次第一名', 1, 500], ['online', '联机对战 1 局', 1, 500]];   // 2026-11-27 用户：措辞要严谨（「赢一局」有歧义）
+    const ZMTASK = /[?&]zmtask=b\b/.test(location.search);
+    /* ?zmtask=b（2026-12-15 照拱猪 ?gztask=b）：第 5 项 = 栏，n 对局（打多少）/ a 成就（打得怎样）；服务器 E.TASKS 同名同数。老三条的键不变（今天领过的不会再领） */
+    const TASKS = ZMTASK ? [
+      ['g1', '打满 1 局', 1, 200, 'n'], ['games', '打满 3 局', 3, 300, 'n'], ['g10', '打满 10 局', 10, 1000, 'n'], ['online', '联机对战 1 局', 1, 500, 'n'],
+      ['win', '拿 1 次第一名', 1, 500, 'a'], ['defuse', '用逗猫棒拆 1 只炸弹猫', 1, 200, 'a'], ['nope', '打出 1 张作废', 1, 200, 'a'], ['nine', '打 1 局九人桌', 1, 300, 'a'], ['teamw', '组队赢 1 局', 1, 500, 'a'],
+    ] : [['games', '对战 3 局', 3, 300], ['win', '拿 1 次第一名', 1, 500], ['online', '联机对战 1 局', 1, 500]];   // 2026-11-27 用户：措辞要严谨（「赢一局」有歧义）
+    const TK_TABS = [['n', '对局'], ['a', '成就']];
+    let tkTab = '';
     const RELIEF = 2000, EXTRA_MAX = 2;
     /* 2026-11-27 用户第 9 条：任务和签到合成一栏——先签到七格，下面一行行任务。内测这几行直接沿用签到卡里「今日首胜」那种 .zmp-task 行，
      * 插在今日首胜下面（没有就接在七格下面），不再单独开一张卡 */
@@ -1427,6 +1443,11 @@
       if (t) return { v: Math.min(goal, t.got ? goal : t.v | 0), got: r.got[k] === 2 ? 2 : t.got ? 1 : 0 };
       return { v: Math.min(goal, r[k] || 0), got: r.got[k] === 2 ? 2 : 0 };
     }
+    const readyIn = (g) => TASKS.filter((x) => x[4] === g && (() => { const t = taskOf(x[0], x[2]); return !t.got && t.v >= x[2]; })()).length;
+    // 没点过：哪栏有可领就先看哪栏，都没有看「对局」
+    const curTab = () => tkTab || (TK_TABS.find(([g]) => readyIn(g)) || TK_TABS[0])[0];
+    const tabsHtml = () => '<span class="zb-tabs" role="tablist">' + TK_TABS.map(([g, nm]) => { const r = readyIn(g), on = g === curTab();
+      return '<button type="button" role="tab" data-zbtab="' + g + '" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + '>' + nm + (r ? '<i>' + r + '</i>' : '') + '</button>'; }).join('') + '</span>';
     function betaCard() {
       const r = dayRec(), ws = W() && W().state ? W().state() || {} : {}, ck = ws.ck === today(), rl = ws.relief || {};
       const used = rl.left != null ? Math.max(0, 2 - rl.left) : 0;
@@ -1434,13 +1455,16 @@
       const line = (name, amt, sub, ready, right) => '<div class="zmp-task' + (ready ? ' is-ready' : '') + '"><span>' + name + fishAmt(amt) + (sub ? '<small class="zb-sub">' + sub + '</small>' : '') + '</span>' + right + '</div>';
       const ad = (k, ok) => (ok ? '<button type="button" class="zb-adb" data-zbad="' + k + '">▶ 看广告</button>' : '');   // 2026-11-28 用户：和「领取」长得一样会被当成又能领一次 → 灰底小键、不带红框
       let h = '<div data-zbcard>';   // 2026-11-27 用户：任务 / 内测右边不要单独一行小计，加的鱼直接算进档案第一格的总额（ZhamaoProfileBalAdj）
-      TASKS.forEach(([k, name, goal, amt]) => {
+      let pane = '';
+      TASKS.forEach(([k, name, goal, amt, g]) => {
+        if (ZMTASK && g !== pane) { h += (pane ? '</div>' : '') + '<div class="zb-pane" data-zbpane="' + g + '"' + (g === curTab() ? '' : ' hidden') + '>'; pane = g; }
         const { v, got } = taskOf(k, goal);
         // 没做完：「去完成」（同今日首胜，点了关档案、打开单机 / 联机设置单），进度写在名字底下
         const right = got === 2 || (got === 1 && !BETA) ? '<em>已领取</em>' : got === 1 ? ad('t2:' + k, true) : v >= goal ? '<button type="button" data-zbt="' + k + '">领取</button>' : '<button type="button" class="go" data-zbgo="' + (k === 'online' ? 'online' : 'solo') + '">去完成</button>';
         // 2026-11-27 用户：一局没做只写名字；做了一部分名字后面加（1/3）；做完不写 3/3，按钮直接变「领取」
         h += line(name + (v > 0 && v < goal ? '（' + v + '/' + goal + '）' : ''), amt, got === 1 && BETA ? '看广告再领一份' : '', v >= goal && !got, right);
       });
+      if (pane) h += '</div>';
       if (!BETA) return h + '</div>';   // 2026-11-28 用户：广告不上线——救济翻倍 / 额外救济只在内测
       if (used > r.rAd) h += line('救济翻倍', RELIEF, '今天领过 ' + used + ' 次救济', false, ad('relief', true));
       if (rl.left === 0) h += line('额外救济', RELIEF, '今天 ' + r.extra + ' / ' + EXTRA_MAX, false, r.extra < EXTRA_MAX ? ad('extra', true) : '<em>明天再来</em>');
@@ -1469,6 +1493,12 @@
       const card = wrap.firstChild;
       if (old) old.replaceWith(card);
       else { const fw = cardEl.querySelector('.zmp-task'), after = fw || week; after.parentNode.insertBefore(card, after.nextSibling); }
+      if (ZMTASK) {
+        cardEl.classList.add('zb-tk2');
+        const h2 = cardEl.querySelector('.zmp-h2');
+        if (h2) { const o = h2.querySelector('.zb-tabs'), t = document.createElement('span'); t.innerHTML = tabsHtml(); if (o) o.replaceWith(t.firstChild); else h2.appendChild(t.firstChild); }
+        if (h2 && !h2.dataset.zbtabs) { h2.dataset.zbtabs = '1'; h2.addEventListener('click', (e) => { const b = e.target.closest('[data-zbtab]'); if (!b) return; tkTab = b.dataset.zbtab; mountCard(bodyEl); }); }
+      }
       grabBal(card);
       card.addEventListener('click', (e) => {
         const go = e.target.closest('[data-zbgo]');

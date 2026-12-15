@@ -437,11 +437,13 @@
   /* 有几样可以领（2026-12-15，照拱猪 12-08 用户选的「红底数字」，预览 ?zmclaim=b）：今天没签到、今日首胜待领、今日任务做完没领，各算一样；
    * 以前只有一个黄点，而且任务做完没领不亮。没有可领、只有新勋章没看：照旧小黄点 */
   const CLAIM_NUM = /[?&]zmclaim=b\b/.test(location.search);
+  const ZMTASK = /[?&]zmtask=b\b/.test(location.search), ZMCAL = /[?&]zmcal=b\b/.test(location.search), OLD_TASKS = ['games', 'win', 'online'];
   function claimable() {
     if (!state) return 0;
     let n = state.ck !== today() ? 1 : 0;
     if (state.fw && state.fw.ready) n++;
-    if (state.tasksDay === today()) Object.values(state.tasks || {}).forEach((t) => { if (t && !t.got && t.goal && t.v >= t.goal) n++; });
+    // 没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
+    if (state.tasksDay === today()) Object.entries(state.tasks || {}).forEach(([k, t]) => { if ((ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal) n++; });
     return n;
   }
 
@@ -954,6 +956,8 @@
     if (!wt || seat !== 0 || game.pov || !d || d.type === 'pass') return;
     wt.all += 1;
     if (byAuto) wt.auto += 1;
+    else if (d.type === 'insert') wt.df = (wt.df || 0) + 1;   // 今日任务「成就」（2026-12-15）：自己拆了几只炸弹猫、打了几张作废，结算时报给服务器
+    else if (d.type === 'nope') wt.np = (wt.np || 0) + 1;
   }
   const meOf = (game) => (game.pov ? (game.state.n - game.pov) % game.state.n : 0);
   /* 我的名次定下来了就结算（重复调用拿到同一个结果）；还定不下来 / 没票 → null */
@@ -983,6 +987,8 @@
       body = { rank };
     }
     body.autoShare = wt.all ? wt.auto / wt.all : 0;
+    if (wt.df) body.df = Math.min(9, wt.df);
+    if (wt.np) body.np = Math.min(9, wt.np);
     // 当场估好（同服务器的算法）：结算页一出来就有数，服务器回来再对一下（首胜奖励只有服务器知道）
     const pay0 = payout({ tier: wt.tier, mode: wt.mode, n, rank: body.rank, team: body.team ? body : null, autoShare: body.autoShare });
     const floor = body.team ? (teamParts(n, body).floor ? body.prank : 0) : 0;   // 这局按个人名次保底结算：结算页说一句
@@ -1277,7 +1283,9 @@
     BASE, FISH, price, loggedIn, deviceId,
     state: () => state, onChange: (f) => listeners.push(f),
     me: refresh,
-    checkin: (amt) => claimOp('checkin', null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
+    checkin: (amt) => claimOp('checkin', ZMCAL ? { cal: 1 } : null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })),
+    // 补签（2026-12-15 ?zmcal=b）：最近 7 天漏的一天，每周免费 1 次
+    makeUp: (date, amt) => claimOp('mkup', { date }, Number(amt) || 0), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
     beta, item, task, itemKey, startItem, lookBuy, lookUse, lookAdopt, ad,
     redeem: (code) => post('redeem', { code }), codeAdmin: (b) => post('code', b),   // 兑换码（2026-12-05，zhamao-redeem.js）：兑换 / 站长发码
