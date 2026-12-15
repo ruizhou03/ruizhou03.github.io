@@ -1067,6 +1067,10 @@
       'dcd92744b7a42f9f90a63036': { vip: 7, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },
       // 2026-12-15 用户：公众号会员篇福利，7 天会员码 PIGCLUB7（同 VIP seven days，谁都能领、每台设备一次）
       'd6e4719fabcebca7bd4aba0c': { vip: 7, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },
+      // 2026-12-15 用户：公众号联机篇福利，1 万猪币码 PLAY4FUN（每台设备一次；3e1ae32 加过，被 b55a6f0 误盖，补回）
+      'af63b540ecc6f039292e2a78': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
+      // 2026-12-15 用户：公众号机器人篇福利，1 万猪币码 BEATBOT（每台设备一次）
+      '5582cb12abc1490c02f1fa14': { n: 10000, until: '2027-03-01T00:00:00+08:00' },
     };
     const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     async function codeHash(c) {
