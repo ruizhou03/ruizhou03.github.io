@@ -136,6 +136,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-name { font-size: 14px; font-weight: 700; white-space: nowrap; }
 .gz-total { font-size: 15px; color: var(--gz-ink-mute); white-space: nowrap; }
 .gz-total.neg { color: var(--gz-seal); }
+.gz-total.pos { color: #2f7a3f; }   /* 2026-12-15 正的累计分写绿（?gzgreen=0 回灰） */
 .gz-num { font-family: 'GZ Num', Georgia, serif; font-weight: 700; font-size: 1.12em; }
 
 /* 吃牌区：真牌面小牌。顺序固定 变压器 · 猪 · 羊 · 红桃扇，末尾本局分 */

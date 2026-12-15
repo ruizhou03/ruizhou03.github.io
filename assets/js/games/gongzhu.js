@@ -212,6 +212,8 @@
   // b：对家的分写到第一行、跟在变压器 / 猪 / 羊后面（第一行一起居中），红桃那一行只放红桃、正对头像居中，最多两行
   // 12-14 用户说上线（默认，?gzmid=0 回旧）；用户又要：第一行（特殊牌 + 分）整体居中，视觉重心不往右歪
   const GZMID = new URLSearchParams(location.search).get('gzmid') !== '0';
+  // 2026-12-15 玩家反馈：牌桌上名字旁的累计分正数是灰的（只有负数上了红），看不出是正分。现在正数写绿色（默认，?gzgreen=0 回旧的灰）
+  const GZGREEN = new URLSearchParams(location.search).get('gzgreen') !== '0';
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
   // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
   // 12-14 用户选 a，已默认（?gzinf=0 回旧的旗杆 + 虚线箭头）
@@ -1059,6 +1061,7 @@
     const tot = el.querySelector('.gz-total');
     rollNumber(tot, match.totals[s]);
     tot.classList.toggle('neg', match.totals[s] < 0);
+    tot.classList.toggle('pos', GZGREEN && match.totals[s] > 0);
     const backs = el.querySelector('.gz-backs');
     if (backs) {
       const left = ov.deal ? ov.deal.have[s] : r ? r.hands[s].length : 0;
@@ -2355,6 +2358,7 @@
       const tot = els.seats[s].querySelector('.gz-total');
       rollNumber(tot, match.totals[s]);
       tot.classList.toggle('neg', match.totals[s] < 0);
+      tot.classList.toggle('pos', GZGREEN && match.totals[s] > 0);
     }
     renderHand();   // 手牌已空：出牌键收起
     schedule(then, reduceMotion() ? 300 : SETTLE_HOLD);
@@ -3290,6 +3294,7 @@
       tot.dataset.v = prev[s];
       tot.textContent = signed(prev[s]);
       tot.classList.toggle('neg', prev[s] < 0);
+      tot.classList.toggle('pos', GZGREEN && prev[s] > 0);
       rollNumber(tot, 0, 1500);
     }
   }
