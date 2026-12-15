@@ -7451,9 +7451,9 @@
     return svgWrap(s);
   }
   // 关着：牌面淡下去，盖一道禁止圈
-  /* ?zmoff=b（2026-12-15 用户：禁止圈正好压在交换牌中间，啥都看不到）：牌面淡一点完整露出来，禁止标缩成右下角一枚小章（同「塞回」那只眼的位置） */
+  /* ?zmoff=b（2026-12-15 用户：禁止圈正好压在交换牌中间，啥都看不到 → 不要禁止标，牌面整张变灰变淡就代表「没有这张」） */
   const ZMOFF = new URLSearchParams(location.search).get('zmoff') === 'b';
-  const offSvg = (face) => ZMOFF ? svgWrap('<g opacity=".55">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g><circle cx="74" cy="74" r="19" fill="' + CREAM + '" stroke="' + SEAL_RED + '" stroke-width="4"/><circle cx="74" cy="74" r="10" fill="none" stroke="' + SEAL_RED + '" stroke-width="3.5"/><path d="M67 81 81 67" stroke="' + SEAL_RED + '" stroke-width="3.5" stroke-linecap="round"/>') : svgWrap('<g opacity=".5">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g><circle cx="50" cy="50" r="36" fill="none" stroke="' + SEAL_RED + '" stroke-width="6"/><path d="M25 75 75 25" stroke="' + SEAL_RED + '" stroke-width="6" stroke-linecap="round"/>');
+  const offSvg = (face) => ZMOFF ? svgWrap('<filter id="zmOffGray"><feColorMatrix type="saturate" values="0"/></filter><g filter="url(#zmOffGray)" opacity=".42">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g>') : svgWrap('<g opacity=".5">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g><circle cx="50" cy="50" r="36" fill="none" stroke="' + SEAL_RED + '" stroke-width="6"/><path d="M25 75 75 25" stroke="' + SEAL_RED + '" stroke-width="6" stroke-linecap="round"/>');
   // 塞回：角上一只眼（睁 = 大家看得出塞在哪，闭 = 看不出）
   const eyeSvg = (face, open) => svgWrap(face.replace('<svg ', '<svg width="100" height="100" ') + '<circle cx="74" cy="74" r="19" fill="' + CREAM + '" stroke="' + NAVY + '" stroke-width="4"/>' + (open
     ? '<path d="M61 74q13-12 26 0q-13 12-26 0Z" fill="#fff" stroke="' + NAVY + '" stroke-width="3.5" stroke-linejoin="round"/><circle cx="74" cy="74" r="4.5" fill="' + NAVY + '"/>'
@@ -8423,6 +8423,11 @@
       if (ZMSWIPE && sess) roomCard(rb, sess);   // ?zmswipe=b（2026-12-15 用户）：照拱猪做成一张卡
       else rb.querySelector('b').textContent = sess ? T('ui.room.backTo', '回到房间 {code}', { code: sess.code }) : T('ui.room.back', '回到房间');
       els.cover.querySelector('[data-cover="create"]').classList.toggle('is-primary', !sess);
+      // ?zmswipe=b（2026-12-15 用户）：回到房间卡和「创建房间」之间也隔一道「或」
+      const rh = rb.parentNode.classList.contains('zm-swipe') ? rb.parentNode : rb;
+      let ror = rh.nextElementSibling;
+      if (ZMSWIPE && !(ror && ror.classList.contains('zm-rc-or'))) { ror = document.createElement('div'); ror.className = 'zm-on-or zm-rc-or'; ror.setAttribute('aria-hidden', 'true'); ror.innerHTML = '<span>' + T('ui.or', '或') + '</span>'; rh.after(ror); }
+      if (ror && ror.classList.contains('zm-rc-or')) ror.hidden = !(ZMSWIPE && sess);
     }
     const ob = els.cover.querySelector('[data-cover="online"]');
     if (ob) ob.hidden = !NET;

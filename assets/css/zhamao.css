@@ -2530,3 +2530,4 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-rc-stub { flex: none; width: 38px; margin: -12px 0; display: grid; place-items: center; }
 .zm-rc-stub svg { width: 16px; height: 44px; fill: none; stroke: var(--zm-seal, #b4392c); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .zm-swipe:has(> .zm-room-card) .zm-swipe-clear { border-radius: 14px; }
+.zm-on-or.zm-rc-or[hidden] { display: none; }

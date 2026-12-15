@@ -188,10 +188,10 @@
 .zb-top h2{margin:0;font-size:18px;letter-spacing:.1em;flex:1;color:#1d1b18}
 .zb-sub .zb-bal,.zb-shop .zb-bal{color:#1d1b18}
 /* ?zmtask=b 今日任务两栏（2026-12-15 照拱猪）：标题右边「对局 / 成就」两颗切换键，有可领的写红数字；任务一行一条细线隔开，不再一格一个框 */
-.zmp .zb-tabs{display:inline-flex;flex:none;padding:2px;margin-left:auto;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8}
-.zmp .zb-tabs button{position:relative;min-width:0;padding:5px 14px;border:0;border-radius:999px;background:none;box-shadow:none;color:#6a6358;font:700 13px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;cursor:pointer}
-.zmp .zb-tabs button.on{background:#1d1b18;color:#fffdf8}
-.zmp .zb-tabs i{position:absolute;top:-7px;right:-4px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b4392c;color:#fffdf8;font:700 11px/16px ZM Num,ZM Serif,Georgia,serif;font-style:normal;text-align:center;font-variant-numeric:lining-nums}
+.zmp .zb-tktabs{display:inline-flex;flex:none;padding:1.5px;margin-left:auto;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8}
+.zmp .zb-tktabs button{position:relative;min-width:0;padding:3px 12px;border:0;border-radius:999px;background:none;box-shadow:none;color:#6a6358;font:700 12.5px/1.2 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;cursor:pointer}
+.zmp .zb-tktabs button.on{background:#1d1b18;color:#fffdf8}
+.zmp .zb-tktabs i{position:absolute;top:-7px;right:-4px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b4392c;color:#fffdf8;font:700 11px/16px ZM Num,ZM Serif,Georgia,serif;font-style:normal;text-align:center;font-variant-numeric:lining-nums}
 .zb-tk2 .zmp-task{margin:0;border:0;border-top:1px solid rgba(29,27,24,.1);border-radius:0;background:none;box-shadow:none;padding:9px 2px}
 .zb-tk2 .zmp-h2+.zmp-task{border-top:0}
 .zb-tk2 .zmp-task.is-ready{background:none;box-shadow:none;border-color:rgba(29,27,24,.1)}
@@ -1446,7 +1446,7 @@
     const readyIn = (g) => TASKS.filter((x) => x[4] === g && (() => { const t = taskOf(x[0], x[2]); return !t.got && t.v >= x[2]; })()).length;
     // 没点过：哪栏有可领就先看哪栏，都没有看「对局」
     const curTab = () => tkTab || (TK_TABS.find(([g]) => readyIn(g)) || TK_TABS[0])[0];
-    const tabsHtml = () => '<span class="zb-tabs" role="tablist">' + TK_TABS.map(([g, nm]) => { const r = readyIn(g), on = g === curTab();
+    const tabsHtml = () => '<span class="zb-tktabs" role="tablist">' + TK_TABS.map(([g, nm]) => { const r = readyIn(g), on = g === curTab();
       return '<button type="button" role="tab" data-zbtab="' + g + '" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + '>' + nm + (r ? '<i>' + r + '</i>' : '') + '</button>'; }).join('') + '</span>';
     function betaCard() {
       const r = dayRec(), ws = W() && W().state ? W().state() || {} : {}, ck = ws.ck === today(), rl = ws.relief || {};
@@ -1496,7 +1496,7 @@
       if (ZMTASK) {
         cardEl.classList.add('zb-tk2');
         const h2 = cardEl.querySelector('.zmp-h2');
-        if (h2) { const o = h2.querySelector('.zb-tabs'), t = document.createElement('span'); t.innerHTML = tabsHtml(); if (o) o.replaceWith(t.firstChild); else h2.appendChild(t.firstChild); }
+        if (h2) { const o = h2.querySelector('.zb-tktabs'), t = document.createElement('span'); t.innerHTML = tabsHtml(); if (o) o.replaceWith(t.firstChild); else h2.appendChild(t.firstChild); }
         if (h2 && !h2.dataset.zbtabs) { h2.dataset.zbtabs = '1'; h2.addEventListener('click', (e) => { const b = e.target.closest('[data-zbtab]'); if (!b) return; tkTab = b.dataset.zbtab; mountCard(bodyEl); }); }
       }
       grabBal(card);
