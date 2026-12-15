@@ -188,10 +188,10 @@
 .zb-top h2{margin:0;font-size:18px;letter-spacing:.1em;flex:1;color:#1d1b18}
 .zb-sub .zb-bal,.zb-shop .zb-bal{color:#1d1b18}
 /* ?zmtask=b 今日任务两栏（2026-12-15 照拱猪）：标题右边「对局 / 成就」两颗切换键，有可领的写红数字；任务一行一条细线隔开，不再一格一个框 */
-.zb-tabs{display:inline-flex;gap:2px;padding:2px;border-radius:999px;background:#ebe5d8;margin-left:auto}
-.zb-tabs button{position:relative;border:0;background:none;padding:5px 12px;border-radius:999px;font:600 13px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#6a6358;cursor:pointer}
-.zb-tabs button.on{background:#1d1b18;color:#fffdf8}
-.zb-tabs i{position:absolute;top:-6px;right:-4px;min-width:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#c9412f;color:#fffdf8;font:700 11px/16px ZM Num,ZM Serif,Georgia,serif;font-style:normal;text-align:center;font-variant-numeric:lining-nums}
+.zmp .zb-tabs{display:inline-flex;flex:none;padding:2px;margin-left:auto;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8}
+.zmp .zb-tabs button{position:relative;min-width:0;padding:5px 14px;border:0;border-radius:999px;background:none;box-shadow:none;color:#6a6358;font:700 13px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;cursor:pointer}
+.zmp .zb-tabs button.on{background:#1d1b18;color:#fffdf8}
+.zmp .zb-tabs i{position:absolute;top:-7px;right:-4px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b4392c;color:#fffdf8;font:700 11px/16px ZM Num,ZM Serif,Georgia,serif;font-style:normal;text-align:center;font-variant-numeric:lining-nums}
 .zb-tk2 .zmp-task{margin:0;border:0;border-top:1px solid rgba(29,27,24,.1);border-radius:0;background:none;box-shadow:none;padding:9px 2px}
 .zb-tk2 .zmp-h2+.zmp-task{border-top:0}
 .zb-tk2 .zmp-task.is-ready{background:none;box-shadow:none;border-color:rgba(29,27,24,.1)}

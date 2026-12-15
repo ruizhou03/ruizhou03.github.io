@@ -7451,7 +7451,9 @@
     return svgWrap(s);
   }
   // 关着：牌面淡下去，盖一道禁止圈
-  const offSvg = (face) => svgWrap('<g opacity=".5">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g><circle cx="50" cy="50" r="36" fill="none" stroke="' + SEAL_RED + '" stroke-width="6"/><path d="M25 75 75 25" stroke="' + SEAL_RED + '" stroke-width="6" stroke-linecap="round"/>');
+  /* ?zmoff=b（2026-12-15 用户：禁止圈正好压在交换牌中间，啥都看不到）：牌面淡一点完整露出来，禁止标缩成右下角一枚小章（同「塞回」那只眼的位置） */
+  const ZMOFF = new URLSearchParams(location.search).get('zmoff') === 'b';
+  const offSvg = (face) => ZMOFF ? svgWrap('<g opacity=".55">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g><circle cx="74" cy="74" r="19" fill="' + CREAM + '" stroke="' + SEAL_RED + '" stroke-width="4"/><circle cx="74" cy="74" r="10" fill="none" stroke="' + SEAL_RED + '" stroke-width="3.5"/><path d="M67 81 81 67" stroke="' + SEAL_RED + '" stroke-width="3.5" stroke-linecap="round"/>') : svgWrap('<g opacity=".5">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g><circle cx="50" cy="50" r="36" fill="none" stroke="' + SEAL_RED + '" stroke-width="6"/><path d="M25 75 75 25" stroke="' + SEAL_RED + '" stroke-width="6" stroke-linecap="round"/>');
   // 塞回：角上一只眼（睁 = 大家看得出塞在哪，闭 = 看不出）
   const eyeSvg = (face, open) => svgWrap(face.replace('<svg ', '<svg width="100" height="100" ') + '<circle cx="74" cy="74" r="19" fill="' + CREAM + '" stroke="' + NAVY + '" stroke-width="4"/>' + (open
     ? '<path d="M61 74q13-12 26 0q-13 12-26 0Z" fill="#fff" stroke="' + NAVY + '" stroke-width="3.5" stroke-linejoin="round"/><circle cx="74" cy="74" r="4.5" fill="' + NAVY + '"/>'
@@ -7696,13 +7698,13 @@
     /* 2026-11-20 用户定：顶栏只留三格（单机 暂停 · 声音 · 菜单；联机 说一句 · 声音 · 菜单，房主多一颗暂停），其余都进菜单；
      * 菜单不再重复顶栏已有的暂停；分组 = 本局 / 我 / 帮助 / 离开，组间一道线。「重新开一局」→「新的一局」，「这步不对」→「反馈」 */
     const fb = window.ZhamaoFeedback && window.ZhamaoFeedback.inMenu() ? [['feedback', T('ui.menu.feedback', '反馈')]] : [];
-    if (online) return [['rank', T('ui.rank.title', '排行榜')], ...fb, ['line'], ['invite', T('ui.menu.invite', '房间号 / 邀请')], ['profile', T('ui.menu.profile', '修改昵称/头像')], ['settings', T('ui.settings', '设置')], ['line'], ['rules', T('ui.rules', '规则')], ['line'], ...(ZMHOME ? [['home', T('ui.backHome', '回到主页面')]] : []), ['leave', T('ui.leaveRoom', '离开房间')]];
+    if (online) return [['rank', T('ui.rank.title', '排行榜')], ...fb, ['line'], ['invite', ZMHOME ? '邀请链接' : T('ui.menu.invite', '房间号 / 邀请')], ['profile', ZMHOME ? '个人信息' : T('ui.menu.profile', '修改昵称/头像')], ['settings', T('ui.settings', '设置')], ['line'], ['rules', T('ui.rules', '规则')], ['line'], ...(ZMHOME ? [['home', T('ui.backHome', '回到主页面')]] : []), ['leave', T('ui.leaveRoom', '离开房间')]];
     return [
       ['restart', T('ui.menu.newGame', '新的一局')],
       ...fb,
       ...(social && socialOk() ? [['chat', T('ui.chat', '聊天')]] : []),
       ['line'],
-      ['profile', T('ui.menu.profile', '修改昵称/头像')],
+      ['profile', ZMHOME ? '个人信息' : T('ui.menu.profile', '修改昵称/头像')],
       ['settings', T('ui.settings', '设置')],
       ['line'],
       ['rules', T('ui.rules', '规则')],
@@ -7763,7 +7765,7 @@
     if (e) e.stopPropagation();
     if (!menu) {
       menu = document.createElement('div');
-      menu.className = 'zm-menu';
+      menu.className = 'zm-menu' + (ZMHOME ? ' is-fit' : '');   // ?zmhome=b（2026-12-15 用户）：菜单宽度跟着字走，右边不留一大片空
       menu.setAttribute('role', 'menu');
       menu.hidden = true;
       menu.addEventListener('click', (ev) => { const b = ev.target.closest('[data-m]'); if (b) menuAct(b.dataset.m); });
@@ -8418,7 +8420,8 @@
     if (rb) {   // 联机设置单：还在某个房间里 →「回到房间 1234」排第一个、朱红；「创建房间」退成普通键
       rb.hidden = !sess;
       if (rb.parentNode.classList.contains('zm-swipe')) rb.parentNode.hidden = !sess;
-      rb.querySelector('b').textContent = sess ? T('ui.room.backTo', '回到房间 {code}', { code: sess.code }) : T('ui.room.back', '回到房间');
+      if (ZMSWIPE && sess) roomCard(rb, sess);   // ?zmswipe=b（2026-12-15 用户）：照拱猪做成一张卡
+      else rb.querySelector('b').textContent = sess ? T('ui.room.backTo', '回到房间 {code}', { code: sess.code }) : T('ui.room.back', '回到房间');
       els.cover.querySelector('[data-cover="create"]').classList.toggle('is-primary', !sess);
     }
     const ob = els.cover.querySelector('[data-cover="online"]');
@@ -9022,6 +9025,34 @@
       if (wrap.dataset.dragged || x) { e.stopPropagation(); e.preventDefault(); if (!wrap.dataset.dragged) setX(0, true); }
     }, true);
     document.addEventListener('pointerdown', (e) => { if (x && !wrap.contains(e.target)) setX(0, true); }, true);
+  }
+  /* ?zmswipe=b「回到房间」卡（2026-12-15 用户：照拱猪 gzlv-back）：左边朱红房号签，右边「回到房间」+ 房里的人（我描红圈），最右一截朱红尖角；整张能点、能左滑清除。
+   * 头像问一次服务器（同一个房间 15 秒内不重问）；房间没了就把卡收掉 */
+  let roomInfo = null;
+  function roomCard(rb, sess) {
+    rb.classList.add('zm-room-card');
+    const faces = (st) => {
+      const ps = (st && st.players || []).filter((p) => !p.left && Number.isInteger(p.seat)).sort((a, b) => (b.id === st.me) - (a.id === st.me) || a.seat - b.seat);
+      if (!ps.length) return '<i class="zm-rc-av is-empty"></i>'.repeat(4);
+      const show = ps.slice(0, 6);
+      return show.map((p) => '<i class="zm-rc-av' + (p.id === st.me ? ' is-me' : '') + '">' + (p.avatar && AV && AV.byId[p.avatar] ? AV.byId[p.avatar].svg : '<span>' + esc((p.nick || '?').slice(0, 1)) + '</span>') + '</i>').join('') + (ps.length > 6 ? '<i class="zm-rc-more">+' + (ps.length - 6) + '</i>' : '');
+    };
+    const paint = (st) => {
+      rb.innerHTML = '<span class="zm-rc-tag"><small>' + T('ui.room.code', '房间') + '</small><b>' + esc(sess.code) + '</b></span>' +
+        '<span class="zm-rc-mid"><b>' + T('ui.room.back', '回到房间') + '</b><span class="zm-rc-faces">' + faces(st) + '</span></span>' +
+        '<i class="zm-rc-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>';
+      rb.setAttribute('aria-label', T('ui.room.backTo', '回到房间 {code}', { code: sess.code }));
+    };
+    const cached = roomInfo && roomInfo.code === sess.code ? roomInfo : null;
+    paint(cached && cached.st);
+    if (cached && Date.now() - cached.at < 15000) return;
+    roomInfo = { code: sess.code, at: Date.now(), st: cached && cached.st };
+    NET.state(sess.code, sess.token, 0).then((r) => {
+      if (!r || !r.state || !roomInfo || roomInfo.code !== sess.code) return;
+      roomInfo.st = r.state;
+      const cur = NET.readSession();
+      if (cur && cur.code === sess.code && rb.isConnected) paint(r.state);
+    }, (e) => { if (e && (e.error === 'room_not_found' || e.status === 404)) { NET.writeSession(null); refreshCover(); } });
   }
   function clearRoomCard() {
     const sess = NET && NET.readSession();
