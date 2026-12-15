@@ -1061,6 +1061,8 @@
       // 2026-12-13 用户：7 天会员体验卡，码 VIP seven days（输入时空格会被去掉 → VIPSEVENDAYS）。谁都能领；
       // 兑换时不是会员 → 弹窗写「会员体验卡 · 7 天」，已经是会员 → 照常写「拱猪会员 · 7 天」、接在现有到期日后面
       'dcd92744b7a42f9f90a63036': { vip: 7, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },
+      // 2026-12-15 用户：公众号会员篇福利，7 天会员码 PIGCLUB7（同 VIP seven days，谁都能领、每台设备一次）
+      'd6e4719fabcebca7bd4aba0c': { vip: 7, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },
     };
     const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     async function codeHash(c) {
