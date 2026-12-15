@@ -2493,3 +2493,13 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-kb-up .zm-setsheet-mask { padding-bottom: var(--zm-kb, 0px); background: linear-gradient(to top, var(--zm-paper) var(--zm-kb, 0px), rgba(29, 27, 24, 0.28) var(--zm-kb, 0px)); }
 .zm-kb-up .zm-setsheet-mask .zm-setsheet { max-height: calc(100% - 8px); overflow-y: auto; padding-bottom: 14px; }
 .zm-kb-up .zm-dialog-mask, .zm-kb-up .zx-mask { padding-bottom: calc(16px + var(--zm-kb, 0px)); }
+
+/* 左滑清除（2026-12-15，?zmswipe=b）：「回到房间」/ 单机「继续」底下垫一颗朱红「清除」，照苹果通知 */
+.zm-swipe { position: relative; display: flex; flex-direction: column; touch-action: pan-y; }
+.zm-swipe.is-small { flex: none; flex-direction: row; }
+.zm-swipe[hidden] { display: none; }
+.zm-swipe > .zm-cover-btn, .zm-swipe > .zm-sheet-resume { position: relative; z-index: 1; touch-action: pan-y; -webkit-user-select: none; user-select: none; transition: transform 0.24s cubic-bezier(.2, .8, .3, 1); }
+.zm-swipe > .zm-sheet-resume { flex: 1; }
+.zm-swipe-clear { position: absolute; top: 0; right: 0; bottom: 0; width: 84px; opacity: 0; z-index: 0; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 12px; cursor: pointer; background: #b4392c; color: #fffdf8; font: inherit; font-size: 15px; letter-spacing: 0.2em; transition: width 0.24s cubic-bezier(.2, .8, .3, 1), opacity 0.2s; }
+.zm-swipe-clear span { margin-right: -0.2em; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .zm-swipe > *, .zm-swipe-clear { transition: none; } }

@@ -254,6 +254,7 @@
 .zmw-chip[hidden]{display:none}
 .zmw-chip .zmw-dot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#e9b949;border:2px solid #fffdf8}
 .zmw-chip .zmw-dot[hidden]{display:none}
+.zmw-chip .zmw-dot.is-num{top:-7px;right:-8px;width:auto;height:auto;min-width:19px;box-sizing:border-box;padding:0 5px;border-radius:999px;background:#c9412f;color:#fffdf8;font:700 12px/16px ZM Num,ZM Serif,Georgia,serif;text-align:center;font-variant-numeric:lining-nums}
 .zmw-cloud{position:absolute;top:-10px;right:-11px;z-index:1;width:24px;height:24px;border-radius:50%;background:#fffdf8;box-shadow:0 1px 4px rgba(29,27,24,.24);display:flex;align-items:center;justify-content:center;color:#b4392c;transition:background .3s ease,color .3s ease,opacity .5s ease,transform .5s ease}
 .zmw-cloud[hidden]{display:none}
 .zmw-cloud svg{width:14px;height:14px}
@@ -428,7 +429,20 @@
     else if (chip.offsetParent === null) { /* 封面藏着（在打牌）：等回到主页面露出来再滚 */ }
     else if (profileOpen() || shortOpen || !fxOn() || !FX() || shown === vb()) { b.textContent = fmt(vb()); shown = vb(); }   // 档案开着：鱼飞进档案里的余额，后面这个不动
     else { const from = shown; shown = vb(); animateIn(from, vb()); }
-    chip.querySelector('.zmw-dot').hidden = !hasNews();
+    const dot = chip.querySelector('.zmw-dot'), n = CLAIM_NUM ? claimable() : 0;
+    dot.classList.toggle('is-num', n > 0);
+    dot.textContent = n > 0 ? String(n) : '';
+    dot.hidden = !(n > 0 || hasNews());
+  }
+  /* 有几样可以领（2026-12-15，照拱猪 12-08 用户选的「红底数字」，预览 ?zmclaim=b）：今天没签到、今日首胜待领、今日任务做完没领，各算一样；
+   * 以前只有一个黄点，而且任务做完没领不亮。没有可领、只有新勋章没看：照旧小黄点 */
+  const CLAIM_NUM = /[?&]zmclaim=b\b/.test(location.search);
+  function claimable() {
+    if (!state) return 0;
+    let n = state.ck !== today() ? 1 : 0;
+    if (state.fw && state.fw.ready) n++;
+    if (state.tasksDay === today()) Object.values(state.tasks || {}).forEach((t) => { if (t && !t.got && t.goal && t.v >= t.goal) n++; });
+    return n;
   }
 
   /* ── 动画（2026-11-22 用户挑甲，第二轮重做：zhamao-walletfx.js；2026-11-23 用户看过录屏后默认打开，?walletfx=0 关、=1 再开；系统「减少动态效果」也关）──

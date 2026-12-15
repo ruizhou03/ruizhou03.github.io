@@ -7683,6 +7683,7 @@
     pause: '<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
     profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
     cover: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
+    home: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
     exit: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     invite: '<path d="M9.5 14.5 14.5 9.5"/><path d="M11 6.5l1.6-1.6a3.8 3.8 0 0 1 5.4 5.4L16.4 12M13 17.5l-1.6 1.6a3.8 3.8 0 0 1-5.4-5.4L7.6 12"/>',
     leave: '<path d="M14 4.5h4.5v15H14"/><path d="M10 8l-4 4 4 4M6 12h9"/>',
@@ -7695,7 +7696,7 @@
     /* 2026-11-20 用户定：顶栏只留三格（单机 暂停 · 声音 · 菜单；联机 说一句 · 声音 · 菜单，房主多一颗暂停），其余都进菜单；
      * 菜单不再重复顶栏已有的暂停；分组 = 本局 / 我 / 帮助 / 离开，组间一道线。「重新开一局」→「新的一局」，「这步不对」→「反馈」 */
     const fb = window.ZhamaoFeedback && window.ZhamaoFeedback.inMenu() ? [['feedback', T('ui.menu.feedback', '反馈')]] : [];
-    if (online) return [['rank', T('ui.rank.title', '排行榜')], ...fb, ['line'], ['invite', T('ui.menu.invite', '房间号 / 邀请')], ['profile', T('ui.menu.profile', '修改昵称/头像')], ['settings', T('ui.settings', '设置')], ['line'], ['rules', T('ui.rules', '规则')], ['line'], ['leave', T('ui.leaveRoom', '离开房间')]];
+    if (online) return [['rank', T('ui.rank.title', '排行榜')], ...fb, ['line'], ['invite', T('ui.menu.invite', '房间号 / 邀请')], ['profile', T('ui.menu.profile', '修改昵称/头像')], ['settings', T('ui.settings', '设置')], ['line'], ['rules', T('ui.rules', '规则')], ['line'], ...(ZMHOME ? [['home', T('ui.backHome', '回到主页面')]] : []), ['leave', T('ui.leaveRoom', '离开房间')]];
     return [
       ['restart', T('ui.menu.newGame', '新的一局')],
       ...fb,
@@ -7745,6 +7746,7 @@
     else if (k === 'cover') { if (game && game.tutorial) quitTutorial(); else showCover(); }
     else if (k === 'exit') location.href = '/toolbox/';
     else if (k === 'invite') showInvite();
+    else if (k === 'home') homeOnline();
     else if (k === 'leave') askConfirm(T('ui.leave.ask', '离开房间？'), game && game.online && !game.spectator && game.state && game.state.phase !== 'over' && game.state.alive[0] ? T('ui.leave.note', '这一局交给机器猫替你打完') : '', T('ui.leave.ok', '离开'), () => leaveOnline(true));
   }
   /* 「观战者能看我的手牌」：每人自己定，默认不给看；联机时在「设置」里改，自己的牌一拨就生效（2026-11-13 用户改规则）。
@@ -8029,7 +8031,7 @@
         const p = game && game.online ? playerAt(srvOf(l)) : null;
         if (!p) return;
         if (on) mutedIds.add(p.id); else mutedIds.delete(p.id);
-        toast(on ? T('ui.mute.on', '已屏蔽{who}的互动', { who: p.nick }) : T('ui.mute.off', '不再屏蔽{who}', { who: p.nick }), on ? 'mute' : 'chat');
+        if (!ZMMSG) toast(on ? T('ui.mute.on', '已屏蔽{who}的互动', { who: p.nick }) : T('ui.mute.off', '不再屏蔽{who}', { who: p.nick }), on ? 'mute' : 'chat');
       },
       // 房主点一个真人：底下多一排「托管 / 禁言 / 请离」（2026-11-14 用户）
       extraTitle: () => T('ui.host', '房主'),
@@ -8039,8 +8041,8 @@
         if (!p || p.isAi || p.left) return [];
         const g = G(), seat = srvOf(l), auto = !!(g && g.auto && g.auto[seat]), alive = !!(g && !g.over && g.st.alive[seat]);
         const out = [];
-        if (alive) out.push({ label: '<span class="zm-ic-only" title="' + (auto ? T('ui.btn.unauto', '取消托管') : T('ui.host.auto', '让他托管')) + '">' + (auto ? HOST_IC.unauto : HOST_IC.auto) + '</span>', on: () => onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick }), 'bot'); }) });
-        out.push({ label: '<span class="zm-ic-only" title="' + (p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) + '">' + (p.muted ? HOST_IC.unmute : HOST_IC.mute) + '</span>', on: () => onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick }), p.muted ? 'chat' : 'mute'); }) });
+        if (alive) out.push({ label: '<span class="zm-ic-only" title="' + (auto ? T('ui.btn.unauto', '取消托管') : T('ui.host.auto', '让他托管')) + '">' + (auto ? HOST_IC.unauto : HOST_IC.auto) + '</span>', on: () => onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r && !ZMMSG) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick }), 'bot'); }) });
+        out.push({ label: '<span class="zm-ic-only" title="' + (p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) + '">' + (p.muted ? HOST_IC.unmute : HOST_IC.mute) + '</span>', on: () => onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r && !ZMMSG) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick }), p.muted ? 'chat' : 'mute'); }) });
         out.push({ label: '<span class="zm-ic-only" title="' + T('ui.host.kick', '请他离开') + '">' + HOST_IC.kick + '</span>', on: () => askKick(p, true) });
         return out;
       },
@@ -8415,6 +8417,7 @@
     const sess = NET && NET.readSession(), rb = els.cover.querySelector('[data-cover="resume"]');
     if (rb) {   // 联机设置单：还在某个房间里 →「回到房间 1234」排第一个、朱红；「创建房间」退成普通键
       rb.hidden = !sess;
+      if (rb.parentNode.classList.contains('zm-swipe')) rb.parentNode.hidden = !sess;
       rb.querySelector('b').textContent = sess ? T('ui.room.backTo', '回到房间 {code}', { code: sess.code }) : T('ui.room.back', '回到房间');
       els.cover.querySelector('[data-cover="create"]').classList.toggle('is-primary', !sess);
     }
@@ -8949,7 +8952,8 @@
     const ob = els.cover.querySelector('[data-cover="online"]');
     if (ob) ob.classList.toggle('has-dot', !!sess);
     coverResCard.hidden = !saved;
-    coverResCard.parentNode.classList.toggle('has-res', !!saved);
+    sheets.solo.querySelector('.zm-start-row').classList.toggle('has-res', !!saved);
+    if (coverResCard.parentNode.classList.contains('zm-swipe')) coverResCard.parentNode.hidden = !saved;
     sheets.solo.querySelector('[data-cover="start"] b').textContent = saved ? T('ui.newGame', '新开一局') : T('ui.start', '开始');
     if (!saved) return;
     const [, name, k] = SOLO_MODES[modeIdx(R.normalizeRules(saved.state.rules).mode)];
@@ -8960,10 +8964,80 @@
     coverResCard.setAttribute('aria-label', T('ui.resumeLast', '接着打上一局'));
     coverResCard.innerHTML = '<span class="cw">' + miniCard(k, name) + '</span><b>' + T('ui.resume', '继续') + '</b>';
   }
+  /* 左滑清除（2026-12-15，照拱猪 12-12 / 12-13，预览 ?zmswipe=b）：「回到房间」和单机「继续」照苹果通知——
+   * 往左慢慢拖露出底下朱红的「清除」，拖过一大半或快速一甩直接清掉；「清除」露着时点按钮只收回、不进去。
+   * 清掉房间 = 替我点「离开」（座位交给机器猫）；清掉单机 = 丢掉这局存档 */
+  const ZMSWIPE = new URLSearchParams(location.search).get('zmswipe') === 'b';
+  function swipeClear(btn, onClear) {
+    if (!ZMSWIPE || !btn || btn.parentNode.classList.contains('zm-swipe')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'zm-swipe' + (btn.classList.contains('zm-sheet-resume') ? ' is-small' : '');
+    btn.parentNode.insertBefore(wrap, btn);
+    const clr = document.createElement('button');
+    clr.type = 'button'; clr.className = 'zm-swipe-clear'; clr.innerHTML = '<span>' + T('ui.clear', '清除') + '</span>'; clr.tabIndex = -1;
+    wrap.appendChild(clr); wrap.appendChild(btn);
+    const GAP = 8, CW = () => Math.min(84, wrap.clientWidth * 0.6);
+    let x0 = 0, y0 = 0, base = 0, x = 0, mode = null, pid = null, track = [];
+    const setX = (nx, anim) => {
+      x = nx;
+      btn.style.transition = clr.style.transition = anim ? '' : 'none';
+      btn.style.transform = x ? 'translateX(' + x + 'px)' : '';
+      const open = Math.max(0, -x - GAP);
+      clr.style.width = Math.max(CW(), open) + 'px';
+      clr.style.opacity = Math.min(1, open / CW()).toFixed(3);
+      wrap.classList.toggle('is-open', !!x);
+    };
+    const gone = () => { setX(-wrap.clientWidth - 20, true); setTimeout(() => { setX(0, false); onClear(); }, 240); };
+    wrap.addEventListener('pointerdown', (e) => {
+      if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('.zm-swipe-clear')) return;
+      pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; base = x; mode = null; track = [[performance.now(), e.clientX]];
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== pid) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (!mode) {
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = 'h'; try { wrap.setPointerCapture(pid); } catch (_) { /* */ } }
+        else if (Math.abs(dy) > 8) { mode = 'v'; pid = null; return; }
+        else return;
+      }
+      e.preventDefault();
+      let nx = base + dx;
+      if (nx > 0) nx /= 4;
+      setX(nx, false);
+      track.push([performance.now(), e.clientX]); if (track.length > 6) track.shift();
+    });
+    const end = (e) => {
+      if (e.pointerId !== pid) return;
+      pid = null;
+      if (mode !== 'h') return;
+      wrap.dataset.dragged = '1'; setTimeout(() => { delete wrap.dataset.dragged; }, 0);
+      const a = track[0], b = track[track.length - 1], v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]);
+      if (e.type !== 'pointercancel' && ((v < -0.8 && x < -40) || x < -wrap.clientWidth * 0.55)) { gone(); return; }
+      setX(v > 0.4 ? 0 : (x < -(CW() + GAP) / 2 ? -(CW() + GAP) : 0), true);
+    };
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', end);
+    wrap.addEventListener('click', (e) => {
+      if (e.target.closest('.zm-swipe-clear')) { e.stopPropagation(); gone(); return; }
+      if (wrap.dataset.dragged || x) { e.stopPropagation(); e.preventDefault(); if (!wrap.dataset.dragged) setX(0, true); }
+    }, true);
+    document.addEventListener('pointerdown', (e) => { if (x && !wrap.contains(e.target)) setX(0, true); }, true);
+  }
+  function clearRoomCard() {
+    const sess = NET && NET.readSession();
+    if (sess) { NET.act(sess.code, sess.token, 'leave', {}).catch(() => {}); NET.writeSession(null); }
+    refreshCover();
+  }
+  function clearSoloCard() {
+    try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ }
+    refreshCover();
+  }
   (function coverInit() {
     coverResCard = document.createElement('button');
     coverResCard.type = 'button'; coverResCard.className = 'zm-sheet-resume'; coverResCard.dataset.cover = 'resume-solo'; coverResCard.hidden = true;
     sheets.solo.querySelector('.zm-start-row').prepend(coverResCard);   // 「新开一局」左边
+    swipeClear(coverResCard, () => clearSoloCard());
+    swipeClear(els.cover.querySelector('[data-cover="resume"]'), () => clearRoomCard());
     coverReady = true;
     coverTitle(); coverBg(); coverResume();
   })();
@@ -9000,6 +9074,8 @@
     return Math.max(0, g.deadline - graceMs - (Date.now() + online.skew));
   }
   /* 轻提示（2026-12-01 用户定稿「墨字」）：不要黑胶囊——字直接落在桌面上，底下一道金线；前面可带一个小图标（NUI.ICON 的名字），tone: good / bad */
+  /* 少弹文字条（2026-12-15，照拱猪 12-10，预览 ?zmmsg=b）：自己点的事（屏蔽别人、房主替人托管 / 禁言）头像上的标记已经说明了，不再另弹一行字 */
+  const ZMMSG = new URLSearchParams(location.search).get('zmmsg') === 'b';
   function toast(text, icon, tone) {
     let t = els.app.querySelector('.zm-toast');
     if (!t) { t = document.createElement('div'); t.className = 'zm-toast'; t.setAttribute('role', 'status'); els.app.appendChild(t); }
@@ -10117,7 +10193,20 @@
   }
 
   /* ───── 进 / 出房间、长轮询 ───── */
+  /* 转发卡片（2026-12-15，照拱猪 12-08，预览 ?zminv=b）：微信右上角转发读的是页面上的说明 / 链接。在房间里换成「邀请你加入房间 NNNN」、
+   * 链接带 ?room=NNNN（朋友点开直接弹加入，房号填好）；离开 / 回主页面换回原样 */
+  const ZMINV = new URLSearchParams(location.search).get('zminv') === 'b';
+  const SHARE_META = ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]', 'meta[itemprop="description"]'];
+  const shareBase = { desc: (document.querySelector(SHARE_META[0]) || {}).content || '', url: (document.querySelector('meta[property="og:url"]') || {}).content || '' };
+  function shareCard(code) {
+    if (!ZMINV) return;
+    const desc = code ? T('ui.invite.card', '邀请你加入房间 {code}', { code }) : shareBase.desc;
+    for (const q of SHARE_META) { const m = document.querySelector(q); if (m) m.setAttribute('content', desc); }
+    const og = document.querySelector('meta[property="og:url"]');
+    if (og) og.setAttribute('content', code && NET ? NET.inviteUrl(code) : shareBase.url);
+  }
   function startOnline(st, token0) {
+    shareCard(st.code);
     if (online && online.poll) online.poll.abort = true;
     online = { code: st.code, token: token0, st: null, base: 0, n: 0, matchNo: 0, lastQueued: 0, queue: [], playing: false, poll: null, pendingSrc: null, skew: 0 };
     if (NET) NET.writeSession({ code: st.code, token: token0 });
@@ -10471,9 +10560,31 @@
     if (!els.cover.hidden) return;   // 人在主页上：不盖
     veilUi = NUI.veil(els.app, { label: T('net.reconnect', '连接断了，正在重连…'), homeLabel: T('ui.homeShort', '主页面'), onHome: () => { veilQuiet = true; if (veilUi) { veilUi.remove(); veilUi = null; } if (!els.mask.hidden) closeDialog(); showCover(); } });
   }
+  /* 回到主页面（2026-12-15，照拱猪 12-10「回到主页面 / 离开房间分开」，预览 ?zmhome=b）：
+   * 以前联机菜单只有「离开房间」，想回主页看一眼（签到、看档案）只能离开、座位交出去。
+   * 现在「回到主页面」= 牌局中先替我开托管、座位留着，本机记着这个房间（home），主页「联机」亮小黄点、单子顶上「回到房间」；
+   * 回来时把托管关掉接着打。「离开房间」照旧 = 交给机器猫、不再记着。刷新页面时记着的是「回了主页」的房间就不自动接回 */
+  const ZMHOME = new URLSearchParams(location.search).get('zmhome') === 'b';
+  async function homeOnline() {
+    const o = online;
+    if (!o) return;
+    shareCard('');
+    const g = game && game.online && !game.spectator && game.state ? game.state : null;
+    if (g && g.phase !== 'over' && g.alive && g.alive[0]) await Promise.race([NET.act(o.code, o.token, 'auto', { on: true }).catch(() => null), new Promise((r) => setTimeout(r, 2500))]);
+    netVeil(false);
+    online = null;
+    if (o.poll) o.poll.abort = true;
+    if (NET) NET.writeSession({ code: o.code, token: o.token, home: 1 });
+    try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ }
+    game = null;
+    els.app.classList.remove('is-spectator');
+    hideLobby();
+    showCover();
+  }
   async function leaveOnline(sendLeave, msg) {
     const o = online;
     if (!o) return;
+    shareCard('');
     netVeil(false);
     online = null;
     if (o.poll) o.poll.abort = true;
@@ -10676,7 +10787,12 @@
     if (NET.ensureFresh && await NET.ensureFresh()) return true;   // 过期的网页不接回房间：先刷新，回来自动再接
     try {
       const res = await withConn(T('net.rejoining', '正在回到房间…'), () => NET.state(sess.code, sess.token, 0));
-      if (res && res.state) { startOnline(res.state, sess.token); return true; }
+      if (res && res.state) {
+        startOnline(res.state, sess.token);
+        // 从「回到主页面」回来：替我开的托管关掉，接着自己打
+        if (sess.home && online && res.state.mySeat >= 0) NET.act(sess.code, sess.token, 'auto', { on: false }).then((r) => { if (online && r && r.state) onState(r.state, r._rtt); }).catch(() => {});
+        return true;
+      }
     } catch (err) {
       if (err && (err.status === 401 || err.status === 404)) NET.writeSession(null);
       toast(NET.message(err && (err.status === 401 || err.status === 404) ? { error: 'room_not_found' } : err), 'info');
@@ -10777,6 +10893,9 @@
     if (a.nodeName === 'svg') { if (a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; return; }
     morphKids(a, b);
   }
+  /* 等人页（2026-12-15，照拱猪 12-12 / 12-07，预览 ?zmwait=b）：我的头像下也写名字（房主多一枚「房主」签），和别人一个样；
+   * 人不够时不再写「还差 N 人」（拱猪用户定：不写），照样是「准备」——点了等朋友来，凑齐了服务器自己开 */
+  const ZMWAIT = new URLSearchParams(location.search).get('zmwait') === 'b';
   function renderLobbyV2(st, o) {
     const { host, me, rules, seated, shownSeats, row, sw, ts } = o;
     /* 组队（2026-11-18 联机）：座位按顺序分段就是分队——前 k 个一队、再 k 个一队……；每段一块队色底板，头像底色也换成队色（我那队永远蓝）。
@@ -10817,7 +10936,7 @@
       const extra = teamOn && seat >= teamN;   // 组队多出来的人：挪进队里才能开
       return '<button type="button" class="zm-lseat' + edge + (mine ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + (extra ? ' is-extra' : '') + (!p.isAi && !p.online ? ' is-offline' : '') + '" data-seat="' + seat + '" data-pid="' + esc(p.id) + '"' + pos + '><i class="glow"></i>' +
         (short && WAL ? '<i class="zm-need">' + WAL.FISH + '</i>' : '') + (rdy ? '<i class="zm-rdy-st' + (lobbyRdySeen.has(p.id) ? '' : ' is-new') + '">' + READY_IC + '</i>' : '') +
-        '<span class="av">' + av + '</span>' + (mine ? '' : '<b>' + esc(p.nick) + '</b>' + (tag ? '<small>' + esc(tag) + '</small>' : '')) + '</button>';
+        '<span class="av">' + av + '</span>' + (mine ? (ZMWAIT ? '<b class="zm-me-nm">' + esc(p.nick) + '</b>' + (p.id === st.hostId ? '<small>' + T('ui.host', '房主') + '</small>' : '') : '') : '<b>' + esc(p.nick) + '</b>' + (tag ? '<small>' + esc(tag) + '</small>' : '')) + '</button>';
     };
     const url = NET.inviteUrl(st.code);
     const titleEl = els.table.querySelector('.zm-title');
@@ -10854,7 +10973,7 @@
       '<div class="zm-lobby-seats' + (teamOn ? ' is-team' : '') + '">' + Array.from({ length: R.MAX_PLAYERS }, (_, i) => seatHtml(i)).join('') + '</div>' +
       '<div class="zm-lobby-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '" style="top:' + (geo.y1 + 11) + 'px;left:' + (geo.meX + 33) + 'px"><button type="button" class="zm-btn" data-l="leave">' + T('ui.leave', '离开') + '</button>' +
       // 2026-11-27：人人一颗「准备」（房主也是）。人不够 / 组队座位不对时照样能点（准备留着），凑齐了服务器自己开；只是先写着还差什么
-      (st.spectator ? '' : !lack && !extraN ? readyBtnHtml(st, false, true)
+      (st.spectator ? '' : (!lack || (ZMWAIT && !teamOn)) && !extraN ? readyBtnHtml(st, false, true)
         : '<button type="button" class="zm-btn zm-btn-primary zm-ready" data-l="hold" disabled>' + (lack ? T('lobby.lack', '还差 {n} 人', { n: lack }) : T('lobby.fixSeats', '调整座位')) + '</button>') + '</div></div>');
     if (ctrFrom) lobbyCtrFly(ctrFrom);
     if (before) flipFrom(before, 'lobby', 0, true);
@@ -11139,8 +11258,8 @@
       const vb = d.querySelector('[data-view]');
       if (vb) vb.addEventListener('click', () => { closeDialog(); o.view(); });
       const ab = d.querySelector('[data-auto]');
-      if (ab) ab.addEventListener('click', () => { closeDialog(); onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick }), 'bot'); }); });
-      d.querySelector('[data-mute]').addEventListener('click', () => { closeDialog(); onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick }), p.muted ? 'chat' : 'mute'); }); });
+      if (ab) ab.addEventListener('click', () => { closeDialog(); onlineAct('host_auto', { seat, on: !auto }).then((r) => { if (r && !ZMMSG) toast(auto ? T('ui.host.autoOff', '已取消{who}的托管', { who: p.nick }) : T('ui.host.autoOn', '{who}改由机器猫托管（他点自己头像能收回）', { who: p.nick }), 'bot'); }); });
+      d.querySelector('[data-mute]').addEventListener('click', () => { closeDialog(); onlineAct('mute', { pid: p.id, on: !p.muted }).then((r) => { if (r && !ZMMSG) toast(p.muted ? T('ui.host.unmuted', '已解除{who}的禁言', { who: p.nick }) : T('ui.host.muted', '已禁言{who}', { who: p.nick }), p.muted ? 'chat' : 'mute'); }); });
       d.querySelector('[data-kick]').addEventListener('click', () => askKick(p, inGame));
     });
   }
@@ -11614,7 +11733,7 @@
       // 真进了房间会再挂上，离开时拿掉
       if (location.search.indexOf('room=') >= 0) { try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ } }
       const sess = NET && NET.readSession(), go = NET && NET.takeGo ? NET.takeGo() : null;
-      if (sess && (!invite || invite === sess.code)) { if (await resumeOnline(sess)) return; }
+      if (sess && !(ZMHOME && sess.home && !invite) && (!invite || invite === sess.code)) { if (await resumeOnline(sess)) return; }
       // 邀请的房间已经散了（拿假 token 问，服务器先找房间、找不到回 room_not_found）：不弹加入，提示一句。问不到就当它在
       let inviteGone = false;
       if (invite && NET && !online && NET.state) {
