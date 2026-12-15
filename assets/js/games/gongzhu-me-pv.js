@@ -22,7 +22,7 @@
    * 深色模式：网站的 h1–h3 在深色下用浅色字（main.css），拱猪一律浅底 → 整页钉成浅色（data-theme=light + color-scheme） */
   const QS = new URLSearchParams(location.search);
   const COIN_B = QS.get('gzcoin') === 'b';   // 2026-12-15 预览：领金币飞行更自然（flyCoinsB）——用户嫌太发散
-  const COIN_C = QS.get('gzcoin') === 'c';   // 2026-12-15 第二版：起点对准金币图标、不往回甩，只走一条微弧（flyCoinsB calm）
+  const COIN_C = !COIN_B && QS.get('gzcoin') !== '0';   // 2026-12-15 用户说上线：c 设为默认，?gzcoin=0 回旧版直线   // 2026-12-15 第二版：起点对准金币图标、不往回甩，只走一条微弧（flyCoinsB calm）
   const ME_B = QS.get('gzme') !== '0',   // 2026-12-08 用户同意上线；?gzme=0 回旧版
     TOP_MENU = QS.get('gzmetop') !== 'me';   // 上滑后顶栏左边：用户 2026-12-08 定写「主菜单」，12-13 用户要求全游戏统一叫「主页面」（?gzmetop=me 看头像名字版）
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：「我的」顶栏一进来就写「主菜单」（不等上滑）；设置里手牌大小带参照；
