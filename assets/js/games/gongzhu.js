@@ -1033,6 +1033,7 @@
     '<span class="gz-think-bub"><i></i><i></i><i></i></span></span>';
 
   const HOLD_HTML = '<div class="gz-hold"><span class="gz-backs" aria-hidden="true"></span><span class="gz-shown"></span></div>';
+  const GZSEAT = new URLSearchParams(location.search).get('gzseat') !== '0';   // 2026-12-15 修：重建座位时清掉联机留下的托管小标
   function buildSeats() {
     els.seats.forEach((el, s) => {
       el.innerHTML =
@@ -1044,6 +1045,9 @@
         (s === 0 || OPEN_TABLE ? '' : HOLD_HTML) +   // 原版牌桌（g）：牌背那一行不占位，吃牌区紧跟在分数下面；亮着的牌挂在头像左边
         '<div class="gz-caps"></div>';
       el.setAttribute('aria-label', NAMES[s]);
+      // 2026-12-15 用户：联机里有人被托管、退出房间进单机后，同一座位的机器人还挂着托管小标——
+      // 座位节点是复用的，innerHTML 重建不会摘掉联机时 renderOnlineBadges 加在座位上的 is-auto。重建时按本机状态重新定（?gzseat=0 回旧）
+      if (GZSEAT) el.classList.toggle('is-auto', !online && s === 0 && autopilot);
     });
   }
 
