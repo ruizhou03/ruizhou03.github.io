@@ -7452,7 +7452,7 @@
   }
   // 关着：牌面淡下去，盖一道禁止圈
   /* ?zmoff=b（2026-12-15 用户：禁止圈正好压在交换牌中间，啥都看不到 → 不要禁止标，牌面整张变灰变淡就代表「没有这张」） */
-  const ZMOFF = new URLSearchParams(location.search).get('zmoff') === 'b';
+  const ZMOFF = new URLSearchParams(location.search).get('zmoff') !== '0';   // 2026-12-15 用户说上线：默认开，?zmoff=0 回旧
   const offSvg = (face) => ZMOFF ? svgWrap('<filter id="zmOffGray"><feColorMatrix type="saturate" values="0"/></filter><g filter="url(#zmOffGray)" opacity=".42">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g>') : svgWrap('<g opacity=".5">' + face.replace('<svg ', '<svg width="100" height="100" ') + '</g><circle cx="50" cy="50" r="36" fill="none" stroke="' + SEAL_RED + '" stroke-width="6"/><path d="M25 75 75 25" stroke="' + SEAL_RED + '" stroke-width="6" stroke-linecap="round"/>');
   // 塞回：角上一只眼（睁 = 大家看得出塞在哪，闭 = 看不出）
   const eyeSvg = (face, open) => svgWrap(face.replace('<svg ', '<svg width="100" height="100" ') + '<circle cx="74" cy="74" r="19" fill="' + CREAM + '" stroke="' + NAVY + '" stroke-width="4"/>' + (open
@@ -8975,7 +8975,7 @@
   /* 左滑清除（2026-12-15，照拱猪 12-12 / 12-13，预览 ?zmswipe=b）：「回到房间」和单机「继续」照苹果通知——
    * 往左慢慢拖露出底下朱红的「清除」，拖过一大半或快速一甩直接清掉；「清除」露着时点按钮只收回、不进去。
    * 清掉房间 = 替我点「离开」（座位交给机器猫）；清掉单机 = 丢掉这局存档 */
-  const ZMSWIPE = new URLSearchParams(location.search).get('zmswipe') === 'b';
+  const ZMSWIPE = new URLSearchParams(location.search).get('zmswipe') !== '0';   // 2026-12-15 用户说上线：默认开，?zmswipe=0 回旧
   function swipeClear(btn, onClear) {
     if (!ZMSWIPE || !btn || btn.parentNode.classList.contains('zm-swipe')) return;
     const wrap = document.createElement('div');
@@ -9111,7 +9111,7 @@
   }
   /* 轻提示（2026-12-01 用户定稿「墨字」）：不要黑胶囊——字直接落在桌面上，底下一道金线；前面可带一个小图标（NUI.ICON 的名字），tone: good / bad */
   /* 少弹文字条（2026-12-15，照拱猪 12-10，预览 ?zmmsg=b）：自己点的事（屏蔽别人、房主替人托管 / 禁言）头像上的标记已经说明了，不再另弹一行字 */
-  const ZMMSG = new URLSearchParams(location.search).get('zmmsg') === 'b';
+  const ZMMSG = new URLSearchParams(location.search).get('zmmsg') !== '0';   // 2026-12-15 用户说上线：默认开，?zmmsg=0 回旧
   function toast(text, icon, tone) {
     let t = els.app.querySelector('.zm-toast');
     if (!t) { t = document.createElement('div'); t.className = 'zm-toast'; t.setAttribute('role', 'status'); els.app.appendChild(t); }
@@ -10231,7 +10231,7 @@
   /* ───── 进 / 出房间、长轮询 ───── */
   /* 转发卡片（2026-12-15，照拱猪 12-08，预览 ?zminv=b）：微信右上角转发读的是页面上的说明 / 链接。在房间里换成「邀请你加入房间 NNNN」、
    * 链接带 ?room=NNNN（朋友点开直接弹加入，房号填好）；离开 / 回主页面换回原样 */
-  const ZMINV = new URLSearchParams(location.search).get('zminv') === 'b';
+  const ZMINV = new URLSearchParams(location.search).get('zminv') !== '0';   // 2026-12-15 用户说上线：默认开，?zminv=0 回旧
   const SHARE_META = ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]', 'meta[itemprop="description"]'];
   const shareBase = { desc: (document.querySelector(SHARE_META[0]) || {}).content || '', url: (document.querySelector('meta[property="og:url"]') || {}).content || '' };
   function shareCard(code) {
@@ -10600,7 +10600,7 @@
    * 以前联机菜单只有「离开房间」，想回主页看一眼（签到、看档案）只能离开、座位交出去。
    * 现在「回到主页面」= 牌局中先替我开托管、座位留着，本机记着这个房间（home），主页「联机」亮小黄点、单子顶上「回到房间」；
    * 回来时把托管关掉接着打。「离开房间」照旧 = 交给机器猫、不再记着。刷新页面时记着的是「回了主页」的房间就不自动接回 */
-  const ZMHOME = new URLSearchParams(location.search).get('zmhome') === 'b';
+  const ZMHOME = new URLSearchParams(location.search).get('zmhome') !== '0';   // 2026-12-15 用户说上线：默认开，?zmhome=0 回旧
   async function homeOnline() {
     const o = online;
     if (!o) return;
@@ -10931,7 +10931,7 @@
   }
   /* 等人页（2026-12-15，照拱猪 12-12 / 12-07，预览 ?zmwait=b）：我的头像下也写名字（房主多一枚「房主」签），和别人一个样；
    * 人不够时不再写「还差 N 人」（拱猪用户定：不写），照样是「准备」——点了等朋友来，凑齐了服务器自己开 */
-  const ZMWAIT = new URLSearchParams(location.search).get('zmwait') === 'b';
+  const ZMWAIT = new URLSearchParams(location.search).get('zmwait') !== '0';   // 2026-12-15 用户说上线：默认开，?zmwait=0 回旧
   function renderLobbyV2(st, o) {
     const { host, me, rules, seated, shownSeats, row, sw, ts } = o;
     /* 组队（2026-11-18 联机）：座位按顺序分段就是分队——前 k 个一队、再 k 个一队……；每段一块队色底板，头像底色也换成队色（我那队永远蓝）。

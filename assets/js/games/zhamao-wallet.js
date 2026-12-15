@@ -436,8 +436,8 @@
   }
   /* 有几样可以领（2026-12-15，照拱猪 12-08 用户选的「红底数字」，预览 ?zmclaim=b）：今天没签到、今日首胜待领、今日任务做完没领，各算一样；
    * 以前只有一个黄点，而且任务做完没领不亮。没有可领、只有新勋章没看：照旧小黄点 */
-  const CLAIM_NUM = /[?&]zmclaim=b\b/.test(location.search);
-  const ZMTASK = /[?&]zmtask=b\b/.test(location.search), ZMCAL = /[?&]zmcal=b\b/.test(location.search), OLD_TASKS = ['games', 'win', 'online'];
+  const CLAIM_NUM = !/[?&]zmclaim=0\b/.test(location.search);
+  const ZMTASK = !/[?&]zmtask=0\b/.test(location.search), ZMCAL = !/[?&]zmcal=0\b/.test(location.search), OLD_TASKS = ['games', 'win', 'online'];
   function claimable() {
     if (!state) return 0;
     let n = state.ck !== today() ? 1 : 0;

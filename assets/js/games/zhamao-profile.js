@@ -428,7 +428,7 @@
 
   /* ?zmcal=b 签到月历（2026-12-15 照拱猪）：一整月一张，格里写「日期 + 小鱼干 + 那天的数」：签过 = 黑底；今天没签 = 红框可点；
    * 最近 7 天漏签的日子 = 「补签」（每周免费 1 次）；往后 = 照连签推算的数（淡）。连签断一天退 3 天、不清零（服务器 cal 那套） */
-  const ZMCAL = /[?&]zmcal=b\b/.test(location.search);
+  const ZMCAL = !/[?&]zmcal=0\b/.test(location.search);
   const dNo = (d) => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5), dStr = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
   function calHtml(p) {
     const FISH = W().FISH, c = p.cal, cyc = c.cycle || p.checkin.cycle, amt = (st) => cyc[(((st - 1) % 7) + 7) % 7];

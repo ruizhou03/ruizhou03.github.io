@@ -1425,7 +1425,7 @@
     if (BETA || SHOW) applyLook();
 
     // ── 档案里的「内测」卡：广告翻倍、额外救济、每日任务 ──
-    const ZMTASK = /[?&]zmtask=b\b/.test(location.search);
+    const ZMTASK = !/[?&]zmtask=0\b/.test(location.search);
     /* ?zmtask=b（2026-12-15 照拱猪 ?gztask=b）：第 5 项 = 栏，n 对局（打多少）/ a 成就（打得怎样）；服务器 E.TASKS 同名同数。老三条的键不变（今天领过的不会再领） */
     const TASKS = ZMTASK ? [
       ['g1', '打满 1 局', 1, 200, 'n'], ['games', '打满 3 局', 3, 300, 'n'], ['g10', '打满 10 局', 10, 1000, 'n'], ['online', '联机对战 1 局', 1, 500, 'n'],
