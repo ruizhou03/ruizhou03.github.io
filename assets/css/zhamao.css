@@ -2487,3 +2487,9 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lt-count { position: absolute; left: 50%; top: 50%; margin: -60px 0 0 -60px; width: 120px; height: 120px; display: grid; place-items: center; font: 700 96px/1 'ZM Num', Georgia, serif; color: var(--zm-ink); pointer-events: none; }
 .zm-lobby.is-tb.is-land .zm-lt-count { font-size: 72px; }
 .zm-lobby.is-tb.is-ctr-out .zb-items .zb-it2[data-zbo="counter"] { visibility: hidden; }
+
+/* 手机键盘弹起（2026-12-15，预览 ?zmkb=b；--zm-kb = 键盘挡住的高度，zhamao.js 量）：底部单子整体垫到键盘上面、太高就自己滚；
+   键盘那一截用单子的底色填上（iOS 键盘弹起 / 收起的半路会露出来）；弹窗在键盘上面那块里居中 */
+.zm-kb-up .zm-setsheet-mask { padding-bottom: var(--zm-kb, 0px); background: linear-gradient(to top, var(--zm-paper) var(--zm-kb, 0px), rgba(29, 27, 24, 0.28) var(--zm-kb, 0px)); }
+.zm-kb-up .zm-setsheet-mask .zm-setsheet { max-height: calc(100% - 8px); overflow-y: auto; padding-bottom: 14px; }
+.zm-kb-up .zm-dialog-mask, .zm-kb-up .zx-mask { padding-bottom: calc(16px + var(--zm-kb, 0px)); }

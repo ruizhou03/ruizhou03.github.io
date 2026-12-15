@@ -476,12 +476,56 @@
    * 以前每个 resize 都重算——手机切后台截快照会把网页临时转成横屏、浏览器工具栏伸缩也发 resize，量到的是临时尺寸，回来就一直错着。
    * 现在只在开局 / 进房时算一次；之后只有窗口宽度真变了（转屏，差 40px 以上）且停稳 300ms、页面在前台时才重算。
    * 量的是 offsetWidth / offsetHeight（不含桌子抖动时的 transform） */
+  /* 手机键盘（2026-12-15，照拱猪 12-08 的修法，预览 ?zmkb=b）：iOS 弹键盘不把窗口压矮，只把看得见的那块（visualViewport）变矮，
+   * 主页「联机」单子贴在底上，输房号时整张被键盘盖住，「观战 / 加入」看不见。正在输入时量出键盘挡住的高度写进 --zm-kb，
+   * 单子 / 弹窗的遮罩按它垫高底部（CSS 在 zhamao.css 末尾），再把「观战 / 加入」那排滚进单子的可见区。
+   * 微信里键盘弹起有时不发 resize：聚焦后补量几次，打字期间每 0.4 秒量一次 */
+  if (window.visualViewport && new URLSearchParams(location.search).get('zmkb') === 'b') {
+    const vv = window.visualViewport, root = document.documentElement;
+    const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
+    let kbNow = 0, polls = [], tick = 0;
+    const fit = (a) => {
+      const sh = a && a.closest && a.closest('.zm-setsheet');
+      if (!sh) { try { a.scrollIntoView({ block: 'nearest' }); } catch (_) { /* */ } return; }
+      const row = sh.querySelector('.zm-join-btns') || a;
+      const sb = sh.getBoundingClientRect().bottom - 10, rb = row.getBoundingClientRect().bottom;
+      if (rb > sb + 1) sh.scrollTop += Math.ceil(rb - sb);
+    };
+    const kb = () => {
+      const a = document.activeElement;
+      const h = typing() ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+      if (h === kbNow) { if (h > 0) fit(a); return; }
+      kbNow = h;
+      root.style.setProperty('--zm-kb', h + 'px');
+      root.classList.toggle('zm-kb-up', h > 0);
+      if (h > 0) requestAnimationFrame(() => fit(a));
+    };
+    vv.addEventListener('resize', kb);
+    vv.addEventListener('scroll', kb);
+    document.addEventListener('focusin', () => {
+      polls.forEach(clearTimeout);
+      polls = [60, 120, 300, 600, 1000, 1600].map((t) => setTimeout(kb, t));
+      clearInterval(tick);
+      tick = setInterval(() => { if (!typing()) { clearInterval(tick); tick = 0; } kb(); }, 400);
+    });
+    document.addEventListener('focusout', () => { setTimeout(kb, 60); setTimeout(kb, 400); });
+  }
   let sizeW = 0, sizeTimer = 0;
   const viewW = () => document.documentElement.clientWidth || innerWidth;
+  /* 量的那一刻窗口被临时压矮（2026-12-15，照拱猪 12-05「手牌重进后变小」，预览 ?zmsize=b）：
+   * 安卓微信等浏览器弹键盘会把窗口压矮，输完房号键盘还没收就进了房间，量到的是矮的那份，整局牌都偏小（宽度没变，上面那条规则不会重量）。
+   * 现在记下同一宽度下见过的最高窗口高度：量的时候比它矮 100px 以上 = 被挤过；之后窗口高回来就再量一次（只往回放大这一次，平时照旧锁死） */
+  const ZMSIZE = new URLSearchParams(location.search).get('zmsize') === 'b';
+  const typingNow = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
+  let tallW = 0, tallH = 0, squeezed = false;
+  const noteTall = () => { const w = viewW(), h = innerHeight; if (Math.abs(w - tallW) >= 40) { tallW = w; tallH = h; } else if (!typingNow()) tallH = Math.max(tallH, h); };
+  if (ZMSIZE) noteTall();
   function recheckSize() {
+    if (ZMSIZE) noteTall();
     clearTimeout(sizeTimer);
     sizeTimer = setTimeout(() => {
       if (!game || document.hidden) return;
+      if (ZMSIZE && squeezed && Math.abs(viewW() - sizeW) < 40 && !typingNow() && innerHeight >= tallH - 40) { solveSize(); return; }
       // 牌和头像的大小一局里不变；但窗口宽了 / 窄了一点，座位会跟着重新排开——桌沿和名字间的箭头是按座位位置画的，
       // 必须跟着重量重画，不然就是「座位铺满了、桌沿还停在原来那么宽」（2026-11-14 用户在预览里看到桌沿只占半边）
       if (Math.abs(viewW() - sizeW) < 40) { renderDir(); return; }
@@ -493,6 +537,7 @@
   const LANDSCAPE_SHORT = window.matchMedia('(orientation: landscape) and (max-height: 540px)');   // 和 CSS 里横屏那段用同一个条件
   function solveSize() {
     sizeW = viewW();
+    if (ZMSIZE) { noteTall(); squeezed = typingNow() || innerHeight < tallH - 100; }
     applyCardSize();   // 转屏换了一套小中大
     const W = els.table.offsetWidth - 24, H = els.table.offsetHeight;
     let u;
@@ -10595,9 +10640,21 @@
     sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = false; });
   }
   const onlineLock = () => sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+  /* 换房先离开旧房（2026-12-15，照拱猪「点别的房间的邀请会悄悄丢下旧座位」那条，预览 ?zmswitch=b）：
+   * 本机还记着另一个房间（主页「回到房间」那个）时又去建房 / 进别的房，以前直接把记录盖掉，旧房里的座位还挂着我、那桌人一直等。
+   * 现在先替我对旧房点一下「离开」（最多等 3 秒，没回音也照样往下走），再去新房 */
+  const ZMSWITCH = new URLSearchParams(location.search).get('zmswitch') === 'b';
+  async function leaveOldRoom(keep) {
+    if (!ZMSWITCH || !NET) return;
+    const s = NET.readSession();
+    if (!s || !s.code || s.code === keep) return;
+    await Promise.race([NET.act(s.code, s.token, 'leave', {}).catch(() => null), new Promise((r) => setTimeout(r, 3000))]);
+    NET.writeSession(null);
+  }
   async function onlineCreate() {
     onlineLock();
     if (NET.ensureFresh && await NET.ensureFresh('online')) return;   // 正在换成最新的网页
+    await leaveOldRoom(null);
     try {
       const res = await withConn(T('net.creating', '正在创建房间…'), () => NET.create(profile.nick, profile.avatar, { rules: settings.rules, turnSec: TURN_OPTS.some(([v]) => v === turnSec()) ? turnSec() : 20 }));
       startOnline(res.state, res.token);
@@ -10608,6 +10665,7 @@
     if (!/^\d{4}$/.test(c)) { onlineFail({ error: 'bad_code' }); return; }
     onlineLock();
     if (NET.ensureFresh && await NET.ensureFresh('online')) return;
+    await leaveOldRoom(c);
     try {
       const res = await withConn(T('net.joining', '正在进房间…'), () => NET.join(c, profile.nick, profile.avatar, mode));
       startOnline(res.state, res.token);

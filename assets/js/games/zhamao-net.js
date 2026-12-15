@@ -107,8 +107,23 @@
   // 刷新之前人正要去哪（'online' = 刚点了联机）：刷新回来替他接着走，只用一次
   function takeGo() { try { const g = sessionStorage.getItem(GO_KEY); if (g) sessionStorage.removeItem(GO_KEY); return g; } catch (_) { return null; } }
 
+  /* 动作请求的时限（2026-12-15，照拱猪 12-02 的修法，预览 ?zmact=b）：以前摸牌 / 出牌 / 建房 / 进房的请求没有时限，
+   * 线路卡住时请求一直挂着、按钮一直没反应。现在到点就放弃这一次（按「网络出了点问题」处理，服务器若其实收到了，下一次长轮询会对上） */
+  const ACT_LIMIT = /[?&]zmact=b\b/.test(location.search) ? 12000 : 0;
+  const JOIN_LIMIT = ACT_LIMIT ? 20000 : 0;
+  function limited(ms, signal) {
+    if (!ms || typeof AbortController !== 'function') return { signal, done() {} };
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), ms);
+    if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener('abort', () => ctl.abort(), { once: true }); }
+    return { signal: ctl.signal, done() { clearTimeout(tm); } };
+  }
   let tkOk = false;
-  async function request(method, action, { code, token, body, query, signal, timed } = {}) {
+  async function request(method, action, { code, token, body, query, signal, timed, limit } = {}) {
+    const lim = limited(limit, signal);
+    try { return await request0(method, action, { code, token, body, query, signal: lim.signal, timed }); } finally { lim.done(); }
+  }
+  async function request0(method, action, { code, token, body, query, signal, timed } = {}) {
     const r = rtt();
     const inUrl = !!(token && tkOk);
     const q = new URLSearchParams(Object.assign({ action, pv: String(PV) }, code ? { code } : {}, query || {}, r != null ? { rtt: String(r) } : {}, inUrl ? { tk: token } : {}));
@@ -178,10 +193,10 @@
   window.ZhamaoNet = {
     BASE, ENABLED, message, readSession, writeSession, deviceId, inviteUrl,
     PV, ensureFresh, takeGo,
-    create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), siteToken: siteToken(), config } }),
+    create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), siteToken: siteToken(), config }, limit: JOIN_LIMIT }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
-    join: (code, nick, avatar, mode) => request('POST', 'join', { body: { code, nick, avatar, deviceId: deviceId(), siteToken: siteToken(), mode: mode || 'play' } }),
-    act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true }),
+    join: (code, nick, avatar, mode) => request('POST', 'join', { body: { code, nick, avatar, deviceId: deviceId(), siteToken: siteToken(), mode: mode || 'play' }, limit: JOIN_LIMIT }),
+    act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, limit: ACT_LIMIT }),
     rtt,
     // 量一下来回：最便宜的请求（不碰数据库），一局里每隔一阵发一次，没出牌的人也有来回可量
     // 带房间号时服务器顺便报房间进度 v（2026-11-17）：网页拿来判断长轮询是不是卡住了；失败回 null
