@@ -238,7 +238,7 @@
   // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
   // 12-14 用户选 a，已默认（?gzinf=0 回旧的旗杆 + 虚线箭头）
   // ?gzendic=b（2026-12-16 用户，预览）：终点小牌的旗面按终点变——到 −1000 = 红色向下箭头、到 ±1000 = 上下双箭头、打满 10 局 = 「10」、不设终点 = ∞（原样）
-  const GZENDIC = new URLSearchParams(location.search).get('gzendic') === 'b';
+  const GZENDIC = new URLSearchParams(location.search).get('gzendic') !== '0';   // 2026-12-16 用户说上线：默认开，?gzendic=0 回旧（三面都是黑白格旗）
   const GZINF = new URLSearchParams(location.search).get('gzinf') === '0' ? '' : 'a';   // 2026-12-15 落选的 b / c 已删
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
