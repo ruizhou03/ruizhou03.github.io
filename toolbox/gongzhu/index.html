@@ -63,6 +63,38 @@ body_class: gz-fullscreen
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css"></noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css"></noscript>
+<!-- 样式表没下来就重下（2026-12-16 用户截图：联机两局之间规则小牌变成巨大图标、字错位、房号牌少了链接图标——
+     正是 gongzhu-dlg.css 一整份没生效；国内弱网偶尔有一份样式表半路断掉，浏览器不会自己重试，只能等整页刷新）。
+     这里在样式表出错时（以及整页加载完还没生效的）原地补一份，最多重试 3 次；补上那一刻页面自动排好，不用刷新。?gzcss=0 回旧（不重试） -->
+<script>
+(function () {
+  if (/[?&]gzcss=0/.test(location.search)) return;
+  var tries = {};
+  var mine = function (l) { return l && l.tagName === 'LINK' && l.rel === 'stylesheet' && /^\/assets\/css\//.test(l.getAttribute('href') || ''); };
+  var retry = function (l) {
+    if (!mine(l) || l.dataset.gzRetried) return;
+    l.dataset.gzRetried = '1';
+    var base = l.getAttribute('href').replace(/[?&]gzr=\d+$/, ''), n = (tries[base] || 0) + 1;
+    if (n > 3) return;
+    tries[base] = n;
+    setTimeout(function () {
+      var x = document.createElement('link');
+      x.rel = 'stylesheet';
+      x.href = base + (base.indexOf('?') < 0 ? '?' : '&') + 'gzr=' + n;
+      l.parentNode.insertBefore(x, l.nextSibling);   // 插在原位置，层叠顺序不变
+    }, n * 800);
+  };
+  document.addEventListener('error', function (e) { retry(e.target); }, true);   // 样式表出错不冒泡，捕获阶段接得到
+  window.addEventListener('load', function () {
+    [].forEach.call(document.querySelectorAll('link[rel="stylesheet"]'), function (l) {
+      var ok = false;
+      try { ok = !!(l.sheet && l.sheet.cssRules && l.sheet.cssRules.length); } catch (_) { ok = false; }   // 自己站上的样式表读不了规则 = 没下来（retry 只管 /assets/css/）
+      if (!ok) retry(l);
+    });
+  });
+  window.GZ_CSS_RETRY = tries;
+})();
+</script>
 <link rel="stylesheet" href="/assets/css/gongzhu.css?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="/assets/css/gongzhu-cover.css?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="/assets/css/gongzhu-guide.css?v={{ site.time | date: '%s' }}">

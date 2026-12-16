@@ -3432,7 +3432,8 @@
         : '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
           '<path d="M33 16h11.5v8.5H33ZM56 16h11.5v8.5H56ZM44.5 24.5H56V33H44.5ZM67.5 24.5H79V33H67.5ZM33 33h11.5v8.5H33ZM56 33h11.5v8.5H56ZM44.5 41.5H56V50H44.5ZM67.5 41.5H79V50H67.5Z" fill="' + INK + '"/>';
     }
-    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + s + '</svg>';
+    // width / height 写死一个小尺寸：样式表万一没下来，也只是一枚小图标，不会撑成整块（有样式时被 CSS 覆盖）
+    return '<svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true">' + s + '</svg>';
   }
 
 
@@ -6292,7 +6293,7 @@
     // 2026-12-08 用户：正中写「房间」和房号（同房间里那张名帖），两颗键在它下面，不加白底
     const html = voteOk()
       ? '<div class="gzr2-card gzv-card"><span>房间</span><b>' + esc(online.code) + '</b>' +
-        '<button type="button" class="gzv-copy" data-nb="copy" aria-label="复制邀请链接"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.room + '</svg></button></div>' +
+        '<button type="button" class="gzv-copy" data-nb="copy" aria-label="复制邀请链接"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">' + MENU_ICONS.room + '</svg></button></div>' +
         rulesTagsHtml() + '<div class="gzr2-btns">' + res + main + '</div>'
       : '<div class="gzr2-card"><span>房间</span><b>' + esc(online.code) + '</b></div><div class="gzr2-btns">' + res + main + '</div>';
     if (nextBar.dataset.h !== html) { nextBar.innerHTML = html; nextBar.dataset.h = html; }
