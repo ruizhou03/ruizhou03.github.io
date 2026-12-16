@@ -442,6 +442,11 @@
       if (!row) {
         row = document.createElement('div'); row.className = 'gzsh-pre'; row.innerHTML = '<span class="gzsh-pl">下一局</span>' + itemHtml('ctr', '记牌器', true);
         next.parentElement.parentElement.insertBefore(row, next.parentElement);
+        if (GZPRE) {   // 这一行是弹窗打开后才插的：补判一次要不要滚动，并把它算进这一盘结算框的高度（?gzsize 只涨不缩）
+          const body = dlg.querySelector('.gz-dialog-body');
+          if (body) dlg.classList.toggle('is-scroll', body.scrollHeight > body.clientHeight + 1);
+          if (m.settleH) m.settleH = Math.max(m.settleH, Math.round(dlg.getBoundingClientRect().height));
+        }
         row.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); preOn = !preOn; paintSettle(api.match()); });
         next.addEventListener('click', () => { const mm = api.match(); if (mm && syncToggle(row.querySelector('button'), preOn, tierOf(mm))) { d.pre = (mm.seed || 0) + ':' + (mm.roundNo + 1); save(d); } }, true);
       }
@@ -486,7 +491,11 @@
       // 开始键下面只写门票，不写道具（2026-12-13 用户）
     }
     let moQ = false;
+    /* ?gzpre（2026-12-16 用户：局间结算页弹出来后又突然变大一下）：「下一局 · 记牌器」那一行原来靠每 250ms 的 tick 才插进去，
+     * 弹窗先按没有这一行的大小画出来，最多 1/4 秒后再撑高约 70px。现在弹窗内容一变就当场补上（画出来之前），一出来就是最终大小。?gzpre=0 回旧 */
+    const GZPRE = new URLSearchParams(location.search).get('gzpre') !== '0';
     new MutationObserver(() => {
+      if (GZPRE) paintSettle(api.match());
       if (moQ) return; moQ = true;
       requestAnimationFrame(() => { moQ = false; const sheet = document.querySelector('.gzc-sheet[data-kind="solo"]'); if (sheet) paintSheet(sheet); addEntries(); });
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
