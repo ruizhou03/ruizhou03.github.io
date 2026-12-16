@@ -277,7 +277,7 @@
     if (!v) return '';
     if (!GZNAME) return [...v].length > 12 || /[<>&"'/\\]/.test(v) ? label + '最多 12 个字，不能有特殊符号' : '';
     if (/[<>&"'/\\]/.test(v)) return label + '不能有特殊符号';
-    return v !== orig && nickW(v) > NICK_W ? label + '最多 6 个字（ABC、123 算半个）' : '';
+    return v !== orig && nickW(v) > NICK_W ? label + '最多 6 个字' : '';
   }
   // 输入框：超了就把尾巴截掉（拼音输入法还在选字时不截）
   function nickLimit(inp) {
@@ -287,12 +287,18 @@
       if (inp.value === orig) return;
       let v = '';
       for (const ch of inp.value) { if (nickW(v + ch) > NICK_W) break; v += ch; }
-      if (v !== inp.value) inp.value = v;
+      if (v !== inp.value) { inp.value = v; over(); }
+    };
+    // 打满了还往里打：输入框描红、抖一下，下面露一行「最多 6 个字」，1.6 秒后收起（2026-12-16 用户：要有反馈、说明别写多）
+    let tip = null, tm = 0;
+    const over = () => {
+      if (!tip) { tip = document.createElement('p'); tip.className = 'gz-nick-tip'; tip.textContent = '最多 6 个字'; inp.after(tip); }
+      inp.classList.remove('is-over'); void inp.offsetWidth; inp.classList.add('is-over'); tip.hidden = false;
+      clearTimeout(tm); tm = setTimeout(() => { inp.classList.remove('is-over'); tip.hidden = true; }, 1600);
     };
     inp.addEventListener('input', (e) => { if (!e.isComposing) cut(); });
     inp.addEventListener('compositionend', cut);
   }
-  const NICK_HINT = '最多 6 个字，ABC、123 算半个';
 
   /* ?gzname=b：牌桌上我这一家的名字别伸进出牌键；明牌阶段「不明牌 / 明牌」两颗键比出牌键宽，往右让开名字 */
   let nameFitQ = 0;
@@ -522,7 +528,7 @@
     const prof = soloProfile();
     let pick = prof.avatar;
     openDialog('<h2>名字和头像</h2><div class="gz-field-label">名字（删空 = 随机起一个）</div>' +
-      '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(prof.nick) + '">' + (GZNAME ? '<p class="gz-nick-hint">' + NICK_HINT + '</p>' : '') +
+      '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(prof.nick) + '">' +
       '<div class="gz-field-label">头像</div><div class="gz-av-grid" role="group">' +
       A.HUMAN.map((a) => '<button type="button" class="gz-av-pick" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' + a.svg + '</button>').join('') +
       '</div><p class="gz-note gz-err" data-err hidden></p>' +
@@ -6674,7 +6680,7 @@
     if (!me || !A) return;
     let pick = me.avatar;
     openDialog('<h2>名字和头像</h2><div class="gz-field-label">名字（选填）</div>' +
-      '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(me.nick) + '">' + (GZNAME ? '<p class="gz-nick-hint">' + NICK_HINT + '</p>' : '') +
+      '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(me.nick) + '">' +
       '<div class="gz-field-label">头像</div><div class="gz-av-grid" role="group">' +
       A.HUMAN.map((a) => '<button type="button" class="gz-av-pick" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' + a.svg + '</button>').join('') +
       '</div><p class="gz-note gz-err" data-err hidden></p>' +
@@ -7034,7 +7040,7 @@
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     openDialog('<h2>加入房间</h2>' +
       '<input class="gz-input gz-code-input" data-code inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 位房号" aria-label="房号" value="' + esc(code || '') + '">' +
-      '<div class="gz-field-label">昵称（选填）</div><input class="gz-input" data-nick maxlength="12" autocomplete="nickname" aria-label="昵称" value="' + esc(nick) + '">' + (GZNAME ? '<p class="gz-nick-hint">' + NICK_HINT + '</p>' : '') +
+      '<div class="gz-field-label">昵称（选填）</div><input class="gz-input" data-nick maxlength="12" autocomplete="nickname" aria-label="昵称" value="' + esc(nick) + '">' +
       '<p class="gz-note gz-err" data-err hidden></p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn" data-act="watch">观战</button>' +

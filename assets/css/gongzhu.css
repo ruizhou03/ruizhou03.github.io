@@ -1556,4 +1556,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gzname-b .gzb-nm > i { flex: none; }
 .gzname-b .gzb-row.is-stack .gzb-d { margin-left: auto; }   /* 吃牌换到下一行时本局分仍靠右 */
 /* 改名弹窗：输入框下一行小字说明长度 */
-.gz-dialog .gz-nick-hint { margin: -8px 2px 8px !important; font-size: 12px !important; color: var(--gz-ink-mute); }
+.gz-input.is-over, .gzrm-nick.is-over { border-color: var(--gz-seal) !important; box-shadow: 0 0 0 3px rgba(180, 57, 44, 0.16) !important; animation: gz-nick-shake 0.32s ease; }
+.gz-nick-tip, .gz-dialog .gz-nick-tip { margin: -8px 2px 8px !important; font-size: 12px !important; color: var(--gz-seal); }
+.gz-nick-tip[hidden] { display: none; }
+@keyframes gz-nick-shake { 0%, 100% { translate: 0; } 25% { translate: -4px; } 75% { translate: 4px; } }
