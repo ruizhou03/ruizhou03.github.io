@@ -250,7 +250,7 @@
    * 新来的人学完新手教程默认不明牌；打完一局回到主页面问一次要不要试明牌，点「学一下」进明牌教程，学完自动打开。
    * 已经玩过的老设备（存过设置 / 学过明牌教程）默认照旧开着。?gzexp=b,new 每次打开都当新人看（关掉明牌、重新问） */
   const GZEXP_Q = new URLSearchParams(location.search).get('gzexp') || '';
-  const GZEXP = /^b/.test(GZEXP_Q), GZEXP_NEW = GZEXP && /new/.test(GZEXP_Q);
+  const GZEXP = GZEXP_Q !== '0', GZEXP_NEW = GZEXP && /new/.test(GZEXP_Q);   // 2026-12-16 用户说上线：默认开，?gzexp=0 回旧
   const EXP_ASK_KEY = 'gz.expask.v1';   // 问过「试试明牌」了
   const TADV = () => (GZTUT_PV && T.advanced3) || (GZLEARN && T.advanced2) || T.advanced;   // ?gztut= 预览：精简版明牌教程（2026-12-10）
   // 教程示意牌放大（fitRankRows）：2026-12-09 用户看过截图同意上线，默认开；?gztutbig=0 回原来的小牌
@@ -434,7 +434,7 @@
         if (!coverOn) after(() => toast('猪币不够，换到' + ec.ROOM_NAME[ok] + '场'), 400);
       }
       // 局数 1/3/6/9（默认 6）；「有人到 ±1000 提前结束」可选——终点按这个走，不看规则里的 end（结算条照它画 ±1000 线）
-      const n = ec.ROUND_OPTS.includes(settings.econN) ? settings.econN : 6, early = !!settings.econEarly;
+      const n = ec.ROUND_OPTS.includes(settings.econN) ? settings.econN : 6, early = !GZEXP && !!settings.econEarly;   // ?gzexp：单机不再有「±1000 提前结束」
       match.rules = R.normalizeRules(Object.assign({}, match.rules, { end: early ? 'pm1000' : 'none' }));
       match.econ = { tier: settings.tier, n, early, pays: [] };
       // 开盘交入场：每 3 局一份（1 局也收一份）。真发第一局牌时才扣（startRound）——
@@ -3505,6 +3505,12 @@
         const a = (t <= 10 ? 120 : t <= 20 ? 240 : 300) * Math.PI / 180, r = 21, x = 50 + r * Math.sin(a), y = 56 - r * Math.cos(a);
         s += '<path d="M50 56V' + (56 - r) + 'A' + r + ' ' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Z" fill="' + RED + '" opacity=".85"/><circle cx="50" cy="56" r="4" fill="' + INK + '"/>';
       }
+    } else if (k === 'counter') {
+      // 记牌器：一张记分小卡写「正」；不用 = 「正」灰掉、斜一道红杠
+      const on = !!cfg.rules.counter, ink = on ? INK : '#b9b1a4';
+      s = '<rect x="24" y="12" width="52" height="76" rx="8" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="5"/>' +
+        '<path d="M36 30h28M50 30v40M50 48h12M40 47v23M34 70h32" fill="none" stroke="' + ink + '" stroke-width="6" stroke-linecap="round"/>' +
+        (on ? '' : '<path d="M28 84 72 16" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');
     } else if (k === 'expose') {
       // ?gzexp=b 明牌：开 = 一张翻开的 ♥A（红心写 ×2，同明出来的 ♥A）；关 = 一张扣着的牌背
       s = cfg.rules.expose
@@ -6559,6 +6565,7 @@
     }
   }
   function lobbyChips(box, st, host) {
+    if (GZEXP) { lobbyCards(box, st, host); return; }
     const cfg = st.config, r = R.normalizeRules(cfg.rules), d0 = R.normalizeRules({});
     const ts = cfg.turnSec | 0;
     const nVar = RULE_UI.filter(([k]) => k !== 'end' && k !== 'counter' && r[k] !== d0[k]).length;
@@ -6574,6 +6581,23 @@
       box.querySelector('.gz-lobby-wait').before(el);
     }
     el.setAttribute('aria-label', host ? '改规则' : '房间规则');
+    el.classList.toggle('is-host', host);
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
+
+  /* 2026-12-16 用户：大厅的规则也用两局之间那种歪放的小牌（限时 · 终点 · 记牌器 · 明牌），不要白底方块和小笔；房主点整排改规则 */
+  function lobbyCards(box, st, host) {
+    const cfg = { turnSec: st.config.turnSec | 0, rules: R.normalizeRules(st.config.rules) };
+    const SHORT = { counter: (v) => (v ? '记牌器' : '无记牌器') };
+    const items = ROOM_RULE_ROWS.map(([k, label, opts]) => [k, label, SHORT[k] ? SHORT[k](cfgVal(cfg, k)) : cfgText(cfg, k, opts)]);
+    const html = items.map(([k, , t]) => '<span class="gzv-rc"><i class="gzv-mc is-' + k + '">' + ruleCardSvg(k, cfg) + '</i><small>' + esc(t) + '</small></span>').join('');
+    let el = box.querySelector('.gzl-rules');
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button'; el.className = 'gzl-rules gzv-rules gzl-cards'; el.dataset.lb = 'rules2';
+      box.querySelector('.gz-lobby-wait').before(el);
+    }
+    el.setAttribute('aria-label', (host ? '改规则：' : '房间规则：') + items.map(([, l, t]) => l + ' ' + t).join('，'));
     el.classList.toggle('is-host', host);
     if (el.innerHTML !== html) el.innerHTML = html;
   }
@@ -7266,7 +7290,7 @@
     const fan = R.EXPOSABLE.map((c, i) => '<span class="gz-expask-c" style="--i:' + (i - 1.5) + '">' + cardHtml(c, 'is-exposed') + '</span>').join('');
     openDialog('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div><h2>试试明牌？</h2>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>以后再说</button>' +
-      '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.advtut + '</svg>学一下</button></div>',
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',   // 2026-12-16 用户：不要博士帽
     (d) => {
       d.classList.add('is-expask');
       d.querySelector('[data-close]').addEventListener('click', () => { trk('expask', { a: 'later' }); closeDialog(); });

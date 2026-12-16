@@ -66,6 +66,7 @@
       '机器人': '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13h.01M14.7 13h.01"/><path d="M3 12.5v3M21 12.5v3"/>',
       '限时': '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',
       '终点': '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
+      '明牌': '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',
     };
     const row = (label, html) => '<div class="gzc-row"><span class="gzc-k">' +
       (ICON_B && ROW_IC[label] ? '<svg class="gzc-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '"><title>' + label + '</title>' + ROW_IC[label] + '</svg>' : label) +
@@ -138,13 +139,23 @@
       const n = econN();
       return '<div class="gzc-ecend"><div class="gz-seg gzc-seg" role="group" aria-label="局数">' +
         E().ROUND_OPTS.map((x) => '<button type="button" data-ecn="' + x + '" aria-pressed="' + (x === n) + '">' + x + ' 局</button>').join('') + '</div>' +
-        (A.expB ? '<div class="gzc-pills">' : '') +
-        '<button type="button" class="gzc-early" data-ecearly aria-pressed="' + !!S.econEarly + '"><i aria-hidden="true"></i>±1000 提前结束</button>' +
-        // ?gzexp=b（2026-12-16 用户）：明牌是一个开关，和「±1000 提前结束」并排
-        (A.expB ? '<button type="button" class="gzc-early" data-ecexp aria-pressed="' + !!S.expose + '"><i aria-hidden="true"></i>明牌</button></div>' : '') + '</div>';
+        // 2026-12-16 用户：单机不要「±1000 提前结束」（每局都当场结算，提前停既止不了损也没意义），固定打满局数；?gzexp=0 回旧
+        (A.expB ? '' : '<button type="button" class="gzc-early" data-ecearly aria-pressed="' + !!S.econEarly + '"><i aria-hidden="true"></i>±1000 提前结束</button>') + '</div>';
+    }
+    // 明牌（2026-12-16 用户）：单独一栏，图标分割线 + 「明牌 / 不明牌」两格，同房间规则弹窗
+    function expSegHtml() {
+      return '<div class="gz-seg gzc-seg gzc-expseg" role="group" aria-label="明牌">' +
+        [['1', '明牌'], ['0', '不明牌']].map(([v, t]) => '<button type="button" data-ecexp="' + v + '" aria-pressed="' + (!!S.expose === (v === '1')) + '">' + t + '</button>').join('') + '</div>';
     }
     function econEnd(b) {
-      if (b.dataset.ecn) S.econN = +b.dataset.ecn; else if ('ecexp' in b.dataset) S.expose = !S.expose; else S.econEarly = !S.econEarly;
+      if ('ecexp' in b.dataset) {
+        S.expose = b.dataset.ecexp === '1';
+        A.saveSettings();
+        const sg = b.closest('.gzc-expseg');
+        if (sg) sg.outerHTML = expSegHtml();
+        return;
+      }
+      if (b.dataset.ecn) S.econN = +b.dataset.ecn; else S.econEarly = !S.econEarly;
       A.saveSettings();
       const root = b.closest('.gzc-sheet') || cover;
       const box = root.querySelector('.gzc-ecend');
@@ -343,6 +354,7 @@
     const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
+      (A.expB && E() ? row('明牌', expSegHtml()) : '') +
       (HOME_B ? '' : '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>');   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
     /* ?gzres=a|b|c（2026-12-12 用户嫌开局单左下「继续」太素，预览）：
      * a 原位置 · 小票：米白卡底 + 金色内框（同联机「回到房间」卡），两行「继续 / 第 N 局 · 共 M 局」，左边一枚朱红圆播放钮
