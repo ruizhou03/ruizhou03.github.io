@@ -411,6 +411,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzb-row.is-me .gzb-nm { font-weight: 700; }
 .gzb-top .gz-res-caps { flex: 1; min-width: 0; }
 .gzb-d { flex: none; min-width: 3.2em; text-align: right; font-size: 18px; }
+.gzb-d, .gzb-tot { color: var(--gz-ink-mute); }   /* 2026-12-16 0 分灰（正绿负红见下） */
 .gzb-d.neg, .gzb-tot.neg { color: var(--gz-seal); }
 .gzb-d.pos, .gzb-tot.pos { color: var(--gz-good); }
 .gzb-row.is-stack .gzb-top { flex-wrap: wrap; }

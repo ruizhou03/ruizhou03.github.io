@@ -220,6 +220,7 @@
   const GZDBL = new URLSearchParams(location.search).get('gzdbl') !== '0';
   // 2026-12-15 玩家反馈：牌桌上名字旁的累计分正数是灰的（只有负数上了红），看不出是正分。现在正数写绿色（默认，?gzgreen=0 回旧的灰）
   const GZGREEN = new URLSearchParams(location.search).get('gzgreen') !== '0';
+  if (!GZGREEN) document.documentElement.classList.add('gz-nogreen');   // 旧版：数分时按涨跌闪色
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
   // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
   // 12-14 用户选 a，已默认（?gzinf=0 回旧的旗杆 + 虚线箭头）
@@ -1024,10 +1025,15 @@
     const prev = el.dataset.v;
     el.dataset.v = n;
     clearInterval(el._roll);
+    // 2026-12-16 用户定分数颜色：累计分和本局分一律正绿 / 负红 / 0 灰。原来 .gz-total 数完会被摘掉 pos（正分数完变灰、下次重画又绿）；
+    // 数的过程中也按最终正负上色，不再按涨跌闪绿 / 红（?gzgreen=0 回旧）
+    const sign = () => {
+      el.classList.toggle('neg', n < 0);
+      el.classList.toggle('pos', n > 0 && (el.classList.contains('gz-cap-score') || (GZGREEN && el.classList.contains('gz-total'))));
+    };
     const settle = () => {
       el.textContent = signed(n);
-      el.classList.toggle('neg', n < 0);
-      el.classList.toggle('pos', n > 0 && el.classList.contains('gz-cap-score'));
+      sign();
       el.classList.toggle('is-gold', el.dataset.gold === '1');
       el.classList.remove('is-rolling', 'up', 'down');
     };
@@ -1035,6 +1041,7 @@
     const from = +prev, dur = slow || Math.min(900, 320 + Math.abs(n - from) * 3);
     const t0 = performance.now();
     el.classList.add('is-rolling', n > from ? 'up' : 'down');
+    if (GZGREEN) sign();
     el._roll = setInterval(() => {
       const t = Math.min(1, (performance.now() - t0) / dur);
       if (t >= 1) { clearInterval(el._roll); settle(); return; }
