@@ -155,8 +155,9 @@
   const GZSC = new URLSearchParams(location.search).get('gzsc') === '0' ? '' : 'a';   // 2026-12-15 落选的 b 版（右上角常驻）已删
   /* ?gzfen=b（2026-12-16 用户：房间里「结算」键名不副实——点了并不会结束这一盘，只是看分数）预览：
    *   两局之间桌上那颗「结算」改叫「分数」（柱状图标），点开就是菜单原来那张「分数」页；菜单里不再放「分数」；
-   *   打牌时左上角「第 N 局」后面加一个小柱状图，点它也开「分数」页（顶栏右边不再加键，360 宽放不下） */
-  const GZFEN = new URLSearchParams(location.search).get('gzfen') === 'b';
+   *   打牌时左上角「第 N 局」后面加一个小柱状图，点它也开「分数」页（顶栏右边不再加键，360 宽放不下）
+   *   2026-12-16 用户说上线：已默认，?gzfen=0 回旧 */
+  const GZFEN = new URLSearchParams(location.search).get('gzfen') !== '0';
   if (GZFEN) document.documentElement.classList.add('gzx-fen');
   /* ?gzwait=a|b|c（2026-12-12 用户，预览）：联机等人页「自己那一栏空、头像靠左显得怪」，重排等人页——
    *   a 我坐正下方：我的头像挪到正中、头像在上名字在下（和上面三家一个样子），空着的手牌区收掉，整页上下对称
