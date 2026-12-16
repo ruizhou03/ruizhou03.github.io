@@ -3520,10 +3520,12 @@
         '<path d="M36 30h28M50 30v40M50 48h12M40 47v23M34 70h32" fill="none" stroke="' + ink + '" stroke-width="6" stroke-linecap="round"/>' +
         (on ? '' : '<path d="M28 84 72 16" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');
     } else if (k === 'expose') {
-      // ?gzexp=b 明牌：开 = 一张翻开的 ♥A（红心写 ×2，同明出来的 ♥A）；关 = 一张扣着的牌背
-      s = cfg.rules.expose
-        ? '<rect x="24" y="12" width="52" height="76" rx="8" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="5"/><path d="M50 72c-14-10-20-17-20-25a10 10 0 0 1 20-3 10 10 0 0 1 20 3c0 8-6 15-20 25Z" fill="' + RED + '"/><text x="50" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="' + CREAM + '">×2</text>'
-        : '<rect x="24" y="12" width="52" height="76" rx="8" fill="' + RED + '" stroke="' + INK + '" stroke-width="5"/><rect x="32" y="20" width="36" height="60" rx="4" fill="none" stroke="' + CREAM + '" stroke-width="2.5"/><path d="M50 36l10 14-10 14-10-14Z" fill="' + CREAM + '"/>';
+      // 明牌（2026-12-16 用户：照记牌器，一眼分得清）：一张牌上一只眼睛；不明牌 = 整张灰掉、斜一道红杠
+      const on = !!cfg.rules.expose, ink = on ? INK : '#b9b1a4';
+      s = '<rect x="24" y="12" width="52" height="76" rx="8" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="5"/>' +
+        '<path d="M32 50s8-14 18-14 18 14 18 14-8 14-18 14-18-14-18-14Z" fill="none" stroke="' + ink + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="50" r="6.5" fill="' + ink + '"/>' +
+        (on ? '' : '<path d="M28 84 72 16" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');
     } else {
       const none = cfg.rules.end === 'none';
       s = '<path d="M30 88V14" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
