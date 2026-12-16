@@ -845,3 +845,6 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzmp-bcard .lad .got .gzmd-rw { color: #a69c8a; }
 /* 2026-12-14：平板 / 电脑 / 横屏上「我的」页面很宽，签到月历格子跟着撑成大方块（一格上百像素）。月历最多 440 宽、在卡里居中；手机竖屏本来就不到这么宽，看不出变化 */
 .gzmp-act.is-cal { max-width: 440px; margin-left: auto; margin-right: auto; }
+/* ?gzexp=b：「±1000 提前结束」和「明牌」两个开关并排 */
+.gzc-pills { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.gzc-pills .gzc-early { align-self: auto; }

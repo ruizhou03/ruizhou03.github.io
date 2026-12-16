@@ -235,6 +235,12 @@
    * 「牌从小到大」「红桃每张扣几分」「全红」那几排牌按可用宽度尽量放大，放不下就像手牌一样叠着露出左上角。不带参数 = 现状 */
   const GZLEARN = new URLSearchParams(location.search).get('gzlearn') !== '0';   // 2026-12-09 用户同意上线；?gzlearn=0 回旧教程
   // ?gzlearn=b 的进阶教程换新剧本：四张能明的牌都在我手里（gongzhu-tutorial.js advanced2）
+  /* ?gzexp=b（2026-12-16 用户，预览）：明牌改成一条能开关的规则（像「±1000 提前结束」、联机像「记牌器」）。
+   * 新来的人学完新手教程默认不明牌；打完一局回到主页面问一次要不要试明牌，点「学一下」进明牌教程，学完自动打开。
+   * 已经玩过的老设备（存过设置 / 学过明牌教程）默认照旧开着。?gzexp=b,new 每次打开都当新人看（关掉明牌、重新问） */
+  const GZEXP_Q = new URLSearchParams(location.search).get('gzexp') || '';
+  const GZEXP = /^b/.test(GZEXP_Q), GZEXP_NEW = GZEXP && /new/.test(GZEXP_Q);
+  const EXP_ASK_KEY = 'gz.expask.v1';   // 问过「试试明牌」了
   const TADV = () => (GZTUT_PV && T.advanced3) || (GZLEARN && T.advanced2) || T.advanced;   // ?gztut= 预览：精简版明牌教程（2026-12-10）
   // 教程示意牌放大（fitRankRows）：2026-12-09 用户看过截图同意上线，默认开；?gztutbig=0 回原来的小牌
   const TUT_BIG = new URLSearchParams(location.search).get('gztutbig') !== '0';
@@ -327,6 +333,8 @@
   const settings = Object.assign({ tier: GZTUT_PV && !readJSON(SETTINGS_KEY) ? 'easy' : 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
   // 玩法变体不开放（2026-12-07 用户定，只打基础玩法）：以前存过的变体一律作废，只留「终点」——单机开局、开联机房间都按基础玩法
   settings.rules = R.normalizeRules(HOME_B ? { end: (settings.rules || {}).end } : settings.rules);
+  if (GZEXP && (GZEXP_NEW || typeof settings.expose !== 'boolean')) settings.expose = !GZEXP_NEW && !!(readJSON(ADV_KEY) || readJSON(SETTINGS_KEY));
+  if (GZEXP_NEW) { try { localStorage.removeItem(EXP_ASK_KEY); } catch (_) { /* 无所谓 */ } }
   delete settings.artFaces;   // 猪羊 ×2 的卡通牌面是游戏特色，不再给切换（老设置里存的「普通牌面」作废）
 
   let match = null;     // { rules, totals, roundNo, pigTaker, seed, round, exposing, last, over }
@@ -372,6 +380,7 @@
       if (f) { match.econ.fee = f; match.econ.feeDue = true; }
       trk('g0', { t: settings.tier, n, f: f || 0 });
     }
+    if (GZEXP) match.rules = R.normalizeRules(Object.assign({}, match.rules, { expose: !!settings.expose }));   // ?gzexp=b：明牌按开局单上的开关
     applySoloIdentity();
   }
 
@@ -2353,6 +2362,7 @@
     const scores = R.roundScores(r);
     for (let s = 0; s < 4; s++) match.totals[s] += scores[s];
     match.pigTaker = r.pigTaker;
+    if (GZEXP && !match.online && !match.demo && !match.tutorial && !match.rules.expose) expAskDue = true;   // 打完一局不明牌的：回主页面时问一次要不要试明牌
     match.last = { roundNo: match.roundNo, captured: r.captured.map((c) => c.slice()), scores, ctx: R.scoreCtx(r), myEx: r.exposed.some((e) => e[1] === 0) };
     match.history = (match.history || []).concat([match.last]);   // 每局得分：这一盘每一局的分和各家吃了什么
     match.round = null;
@@ -3193,7 +3203,7 @@
     const g = online && online.st && online.st.game;
     return voteOk() && isHost() && !online.watching && settleClosable() && g.phase === 'round_end' && !g.vote && !g.paused;
   }
-  const VOTE_ROWS = () => ROOM_RULE_ROWS.filter(([k]) => k === 'turnSec' || k === 'end');
+  const VOTE_ROWS = () => ROOM_RULE_ROWS.filter(([k]) => k === 'turnSec' || k === 'end' || k === 'expose');   // ?gzexp=b：明牌也能两局之间改
   // 一条提议说成几行字：清零 / 终点 A → B / 限时 A → B
   function voteLines(v, g) {
     const out = [];
@@ -3226,7 +3236,7 @@
             b.disabled = off; b.classList.toggle('is-off', off);
             b.setAttribute('aria-pressed', String(cfgVal(draft, k) === v));
           });
-          d.querySelector('[data-act="save"]').disabled = draft.turnSec === (g.turnSec | 0) && draft.rules.end === g.rules.end;
+          d.querySelector('[data-act="save"]').disabled = draft.turnSec === (g.turnSec | 0) && draft.rules.end === g.rules.end && draft.rules.expose === g.rules.expose;
         };
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelectorAll('[data-rk]').forEach((b) => b.addEventListener('click', () => {
@@ -3239,7 +3249,7 @@
           closeDialog();
           const body = { reset: false };
           if (draft.turnSec !== (g.turnSec | 0)) body.turnSec = draft.turnSec;
-          if (draft.rules.end !== g.rules.end) body.rules = { end: draft.rules.end };
+          if (draft.rules.end !== g.rules.end || draft.rules.expose !== g.rules.expose) body.rules = GZEXP ? { end: draft.rules.end, expose: !!draft.rules.expose } : { end: draft.rules.end };
           onlineAct('propose', body);
         });
         paint();
@@ -3421,6 +3431,11 @@
         const a = (t <= 10 ? 120 : t <= 20 ? 240 : 300) * Math.PI / 180, r = 21, x = 50 + r * Math.sin(a), y = 56 - r * Math.cos(a);
         s += '<path d="M50 56V' + (56 - r) + 'A' + r + ' ' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Z" fill="' + RED + '" opacity=".85"/><circle cx="50" cy="56" r="4" fill="' + INK + '"/>';
       }
+    } else if (k === 'expose') {
+      // ?gzexp=b 明牌：开 = 一张翻开的 ♥A（红心写 ×2，同明出来的 ♥A）；关 = 一张扣着的牌背
+      s = cfg.rules.expose
+        ? '<rect x="24" y="12" width="52" height="76" rx="8" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="5"/><path d="M50 72c-14-10-20-17-20-25a10 10 0 0 1 20-3 10 10 0 0 1 20 3c0 8-6 15-20 25Z" fill="' + RED + '"/><text x="50" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="' + CREAM + '">×2</text>'
+        : '<rect x="24" y="12" width="52" height="76" rx="8" fill="' + RED + '" stroke="' + INK + '" stroke-width="5"/><rect x="32" y="20" width="36" height="60" rx="4" fill="none" stroke="' + CREAM + '" stroke-width="2.5"/><path d="M50 36l10 14-10 14-10-14Z" fill="' + CREAM + '"/>';
     } else {
       const none = cfg.rules.end === 'none';
       s = '<path d="M30 88V14" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
@@ -4882,6 +4897,7 @@
     suggestCard = -1;
     els.play.classList.remove('is-suggest');
     if (tut && tut.adv) writeJSON(ADV_KEY, 1); else finishBasicTutorial();
+    if (GZEXP && tut && tut.adv && !skipped && !settings.expose) { settings.expose = true; writeJSON(SETTINGS_KEY, settings); }   // ?gzexp=b：学完明牌教程 → 开局单上的明牌替他打开
     els.table.classList.remove('is-tutorial');
     hideCoach();
     const back = tut && tut.saved, fromGame = !!(tut && tut.fromGame);
@@ -6433,6 +6449,7 @@
     rules: '<rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)"/><rect x="10" y="5.5" width="9" height="13" rx="1.6"/><path d="M14.5 10.2c.9-1.2 2.6-.4 2 .9l-2 2.2-2-2.2c-.6-1.3 1.1-2.1 2-.9Z" fill="currentColor" stroke="none"/>',
     pen: '<path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/>',
     counter: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.6 7.2h6.8M12 7.2v9.6M12 11.6h3M9.2 11v5.8M8 16.8h8"/>',
+    expose: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',   // ?gzexp=b 明牌：一张牌上一只眼睛
   };
   const END_SHORT = { lose1000: '−1000', pm1000: '±1000', rounds10: '10 局', none: '不设' };
   /* ?gzhome=b「准备」（2026-12-07 用户，照百变小咪）：人人一颗「准备」（房主也是），准备了头像右上角一枚朱红小勾；
@@ -6472,7 +6489,7 @@
     const ic = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg>';
     const chip = (k, v) => '<span class="gzl-chip">' + ic(k) + '<b>' + v + '</b></span>';
     // 2026-12-07 用户：第三张「标准 / 变体」看不懂、玩法变体也拿掉了——只留限时、终点
-    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + chip('counter', r.counter ? '记牌器' : '无记牌器') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
+    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + chip('counter', r.counter ? '记牌器' : '无记牌器') + (GZEXP ? chip('expose', r.expose ? '明牌' : '不明牌') : '') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
       (host ? '<i class="gzl-pen">' + ic('pen') + '</i>' : '');
     let el = box.querySelector('.gzl-rules');
     if (!el) {
@@ -6737,7 +6754,8 @@
    * 其他人 / 开局后 = 只读清单。kind：view 自己点开 · join 刚进房间 · changed 房主改了规则（改过的几行标出来）。
    * 不搞全体同意：不同意就在这一页「退出房间」。 */
   // ?gzhome=b（2026-12-07 用户：玩法变体拿掉）：房间规则只剩限时和终点，其余按标准
-  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end' || k === 'counter') : RULE_UI);
+  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end' || k === 'counter') : RULE_UI)
+    .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '不明牌']]]] : []);   // ?gzexp=b：明牌像记牌器一样是房间规则，房主改
   const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : cfg.rules[k]);
   const cfgText = (cfg, k, opts) => { const o = opts.find(([v]) => v === cfgVal(cfg, k)); return o ? o[1] : String(cfgVal(cfg, k)); };
   const cfgKey = (cfg) => JSON.stringify(ROOM_RULE_ROWS.map(([k]) => cfgVal(cfg, k)));
@@ -6861,7 +6879,7 @@
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     try {
-      const res = await withConn('正在创建房间…', () => NET.create(nick, { rules: settings.rules, turnSec: settings.turnSec | 0 }));
+      const res = await withConn('正在创建房间…', () => NET.create(nick, { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0 }));
       startOnline(res.state, res.token);
     } catch (e) { toast(NET.message(e)); }
     finally { creating = false; }
@@ -7154,6 +7172,29 @@
     els.app.classList.add('is-cover');
     if (coverUi) coverUi.show();
     if (msg) toast(msg);
+    if (GZEXP && expAskDue) setTimeout(askExpose, 500);
+  }
+  /* ?gzexp=b：不明牌打完一局、回到主页面 → 问一次「试试明牌？」（每台设备只问一次）。画：四张能明的牌明出来的样子摊成扇形。
+   * 「学一下」进明牌教程（学完开局单上的明牌自动打开）；「以后再说」就算了，想开自己去开局单上点 */
+  let expAskDue = false;
+  function askExpose() {
+    if (!expAskDue || !coverOn || settings.expose || readJSON(EXP_ASK_KEY) || (!GZEXP_NEW && readJSON(ADV_KEY))) return;
+    if (!$('gzDialogMask').hidden) return;   // 别的弹窗正开着：下次回主页面再问
+    expAskDue = false;
+    writeJSON(EXP_ASK_KEY, 1);
+    trk('expask', { a: 'show' });
+    const fan = R.EXPOSABLE.map((c, i) => '<span class="gz-expask-c" style="--i:' + (i - 1.5) + '">' + cardHtml(c, 'is-exposed') + '</span>').join('');
+    openDialog('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div><h2>试试明牌？</h2>' +
+      '<div class="gz-actions"><button type="button" class="gz-btn" data-close>以后再说</button>' +
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.advtut + '</svg>学一下</button></div>',
+    (d) => {
+      d.classList.add('is-expask');
+      d.querySelector('[data-close]').addEventListener('click', () => { trk('expask', { a: 'later' }); closeDialog(); });
+      d.querySelector('[data-act="learn"]').addEventListener('click', () => {
+        trk('expask', { a: 'learn' });
+        closeDialog(); hideCover(); tutFromCover = true; startTutorial(false, 'adv');
+      });
+    });
   }
   function hideCover() {
     coverOn = false;
@@ -7529,6 +7570,7 @@
       swipeB: GZSWIPE, forgetHomeRoom, forgetSolo,
       openDialog, closeDialog, toast, coverStep, esc,
       econ: () => (mePv ? mePv.econ : null),
+      expB: GZEXP,
     });
   } catch (_) { coverUi = null; }
 

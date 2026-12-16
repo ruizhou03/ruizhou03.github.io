@@ -138,10 +138,13 @@
       const n = econN();
       return '<div class="gzc-ecend"><div class="gz-seg gzc-seg" role="group" aria-label="局数">' +
         E().ROUND_OPTS.map((x) => '<button type="button" data-ecn="' + x + '" aria-pressed="' + (x === n) + '">' + x + ' 局</button>').join('') + '</div>' +
-        '<button type="button" class="gzc-early" data-ecearly aria-pressed="' + !!S.econEarly + '"><i aria-hidden="true"></i>±1000 提前结束</button></div>';
+        (A.expB ? '<div class="gzc-pills">' : '') +
+        '<button type="button" class="gzc-early" data-ecearly aria-pressed="' + !!S.econEarly + '"><i aria-hidden="true"></i>±1000 提前结束</button>' +
+        // ?gzexp=b（2026-12-16 用户）：明牌是一个开关，和「±1000 提前结束」并排
+        (A.expB ? '<button type="button" class="gzc-early" data-ecexp aria-pressed="' + !!S.expose + '"><i aria-hidden="true"></i>明牌</button></div>' : '') + '</div>';
     }
     function econEnd(b) {
-      if (b.dataset.ecn) S.econN = +b.dataset.ecn; else S.econEarly = !S.econEarly;
+      if (b.dataset.ecn) S.econN = +b.dataset.ecn; else if ('ecexp' in b.dataset) S.expose = !S.expose; else S.econEarly = !S.econEarly;
       A.saveSettings();
       const root = b.closest('.gzc-sheet') || cover;
       const box = root.querySelector('.gzc-ecend');
@@ -469,7 +472,7 @@
     cover.addEventListener('click', (e) => {
       if (onSeg(e)) return;
       const rm = e.target.closest('[data-room]');
-      const ee = e.target.closest('[data-ecn], [data-ecearly]');
+      const ee = e.target.closest('[data-ecn], [data-ecearly], [data-ecexp]');
       if (ee && E()) { econEnd(ee); return; }
       if (rm && E()) {
         const k = rm.dataset.room;
