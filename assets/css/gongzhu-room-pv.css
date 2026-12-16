@@ -76,3 +76,12 @@
 .gzr2-next .gz-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gzr2-next .gzr2-wait { padding: 0 14px; font-size: 15px; color: #6b645b; }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzr2-next { gap: 12px; } .gzr2-card { padding: 10px 24px 12px; } .gzr2-card b { font-size: 34px; } }
+
+/* ?gzfen=b（2026-12-16）：联机打牌时左上「第 N 局」后面一个小柱状图 = 点这里看分数；单机 / 大厅不显示 */
+.gz-round-fen { display: none; }
+/* 360 宽房主顶栏只剩约 17px 空：左右内边距收掉、图标 13px，整块只比原来宽约 4px（打到第 10 局也放得下） */
+.gzx-fen .gz-app.is-online:not(.is-lobby) .gz-round-info { flex-direction: row; align-items: center; gap: 3px; padding-left: 0; padding-right: 0; }
+.gzx-fen .gz-app.is-online:not(.is-lobby) .gz-round-fen {
+  display: block; width: 13px; height: 13px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: .72;
+}

@@ -153,6 +153,11 @@
    *   牌桌上每家头像下本来就写着累计分；打牌时顶栏已有暂停 / 说一句 / 声音 / 规则 / 菜单五颗，360 宽的手机再加一颗就放不下 */
   // 2026-12-12 用户说上线 a：默认只放菜单、奖杯拿掉；?gzsc=0 回旧（奖杯 + 菜单都有），?gzsc=b 看右上角那版
   const GZSC = new URLSearchParams(location.search).get('gzsc') === '0' ? '' : 'a';   // 2026-12-15 落选的 b 版（右上角常驻）已删
+  /* ?gzfen=b（2026-12-16 用户：房间里「结算」键名不副实——点了并不会结束这一盘，只是看分数）预览：
+   *   两局之间桌上那颗「结算」改叫「分数」（柱状图标），点开就是菜单原来那张「分数」页；菜单里不再放「分数」；
+   *   打牌时左上角「第 N 局」后面加一个小柱状图，点它也开「分数」页（顶栏右边不再加键，360 宽放不下） */
+  const GZFEN = new URLSearchParams(location.search).get('gzfen') === 'b';
+  if (GZFEN) document.documentElement.classList.add('gzx-fen');
   /* ?gzwait=a|b|c（2026-12-12 用户，预览）：联机等人页「自己那一栏空、头像靠左显得怪」，重排等人页——
    *   a 我坐正下方：我的头像挪到正中、头像在上名字在下（和上面三家一个样子），空着的手牌区收掉，整页上下对称
    *   b 牌背等发牌：a 的基础上，手牌区摆一把扣着的牌背（13 张小扇形），像牌已经放好、等开局
@@ -3833,7 +3838,7 @@
     if (match && match.online && online && GZMENU2) {
       return [
         ['head', '房间 ' + online.code],
-        ['scores', '分数'],
+        ...(GZFEN ? [] : [['scores', '分数']]),
         ['profile', '改名字 / 头像'],
         ['room', '邀请朋友'],
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
@@ -6363,7 +6368,7 @@
       nextBar.addEventListener('click', (e) => {
         const b = e.target.closest('[data-nb]');
         if (!b) return;
-        if (b.dataset.nb === 'res') { showSettlement(); syncNextBar(); }
+        if (b.dataset.nb === 'res') { if (GZFEN) showScores(); else showSettlement(); syncNextBar(); }
         if (b.dataset.nb === 'ready' && !online.readySent) { online.readySent = true; onlineAct('ready'); syncNextBar(); }
         if (b.dataset.nb === 'sit') { b.disabled = true; watchSit(); }
         if (b.dataset.nb === 'copy') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
@@ -6371,7 +6376,9 @@
       });
       els.app.appendChild(nextBar);
     }
-    const res = '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.history + '</svg>结算</button>';
+    const res = GZFEN
+      ? '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.stats + '</svg>分数</button>'
+      : '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.history + '</svg>结算</button>';
     const main = online.watching
       ? (online.st.seatOpen ? '<button type="button" class="gz-btn gz-btn-primary" data-nb="sit">坐下</button>' : '<span class="gzr2-wait">' + esc(waitingText()) + '</span>')
       : '<button type="button" class="gz-btn gz-btn-primary" data-nb="ready"' + (online.readySent ? ' disabled' : '') + '>' + esc(online.readySent ? waitingText() : '准备下一局') + '</button>';
@@ -7084,7 +7091,8 @@
   $('gzRulesBtn').addEventListener('click', showRules);
   $('gzSoundBtn').addEventListener('click', toggleSoundPanel);
   refreshSoundBtn();
-  $('gzRoundInfo').addEventListener('click', () => { if (match && !match.tutorial && !match.lobby && !match.demo) showHistory(); });
+  $('gzRoundInfo').addEventListener('click', () => { if (match && !match.tutorial && !match.lobby && !match.demo) { if (GZFEN && match.online) showScores(); else showHistory(); } });
+  if (GZFEN) $('gzRoundInfo').insertAdjacentHTML('beforeend', '<svg class="gz-round-fen" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.stats + '</svg>');
   $('gzSkipTut').addEventListener('click', () => { if (match.tutorial) endTutorial(true); });
   // 教程讲解时点牌桌任意处继续（顶栏按钮、弹窗照常）
   els.app.addEventListener('click', (e) => {
