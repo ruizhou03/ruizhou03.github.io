@@ -2373,6 +2373,9 @@
 
   /* ───── AI 调度：优先后台线程，失败就在主线程算 ───── */
 
+  // ?gzhard=c：单机高手换成「像人一样记牌」版（预览，2026-12-15；见 gongzhu-ai.js hardMemPolicy）
+  const HARD_MEM = new URLSearchParams(location.search).get('gzhard') === 'c';
+  const aiTier = (t) => (HARD_MEM && t === 'hard' ? 'hardMem' : t);
   let worker = null, workerOk = true, reqId = 0;
   const pending = new Map();
   function getWorker() {
@@ -2399,6 +2402,7 @@
     return AI.policyForTier(tier)(r, seat, R.makeRng((Math.random() * 2 ** 31) | 0));
   }
   function chooseAi(r, seat, tier) {
+    tier = aiTier(tier);
     const w = getWorker();
     if (!w) return Promise.resolve(chooseLocal(r, seat, tier));
     return new Promise((resolve) => {
@@ -2411,6 +2415,7 @@
     return AI.exposerForTier(tier)(r, seat, R.makeRng((Math.random() * 2 ** 31) | 0));
   }
   function chooseExpose(r, seat, tier) {
+    tier = aiTier(tier);
     const ok = (cards) => Array.isArray(cards) && cards.every((c) => R.EXPOSABLE.includes(c) && r.hands[seat].includes(c));
     const w = getWorker();
     if (!w) return Promise.resolve(exposeLocal(r, seat, tier));

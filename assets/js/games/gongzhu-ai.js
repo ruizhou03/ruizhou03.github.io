@@ -371,6 +371,105 @@
     return d;
   }
 
+  /* ───── 像人一样记牌 ─────
+   * 高手以前等于自带记牌器：打过的 52 张一张不漏。这里只让它记住人也会记的：
+   *   · 桌面上看得见的：吃进的分牌（红桃、猪、羊、变压器）、亮出的牌、这一轮；
+   *   · 自己手里的牌、自己出过的牌、最近 recent 轮；
+   *   · keep 里的关键牌（默认 ♦Q ♦K ♦A）；谁缺哪一门；每门大概还剩几张（slack = 每次猜时随机挪错几张）。
+   * 其余打过的小牌分不清「出没出过」，猜牌时和没露面的牌混在一起随机抽。 */
+  function makeMemory(opts) {
+    const o = opts || {};
+    const keep = new Set(o.keep || [36, 37, 38]);
+    const recent = o.recent == null ? 1 : o.recent;
+    const slack = o.slack == null ? 2 : o.slack;
+    const infer = o.infer == null ? 1 : o.infer, tries = o.inferTries || 8;
+    function split(r, seat) {
+      const known = new Array(52).fill(false);
+      const H = r.history;
+      for (let i = 0; i < H.length; i++) for (const p of H[i].plays) if (i >= H.length - recent || p.seat === seat) known[p.card] = true;
+      for (const p of r.trick) known[p.card] = true;
+      const sure = [], out = [[], [], [], []], gone = [[], [], [], []];
+      const mine = new Array(52).fill(false);
+      for (const c of r.hands[seat]) mine[c] = true;
+      for (let c = 0; c < 52; c++) {
+        if (mine[c]) continue;
+        const key = R.isScoring(c) || keep.has(c);
+        if (!r.played[c]) { if (key) sure.push(c); else out[suitOf(c)].push(c); }
+        else if (!key && !known[c]) gone[suitOf(c)].push(c);
+      }
+      return { sure, out, gone };
+    }
+    function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    function one(r, seat, rng, m) {
+      const fixed = [[], [], [], []];
+      for (const [c, w] of r.exposed) if (w !== seat && !r.played[c]) fixed[w].push(c);
+      const sure = m.sure.filter((c) => !fixed.some((f) => f.includes(c)));
+      const open = [0, 1, 2, 3].map((su) => [0, 1, 2, 3].some((s) => s !== seat && !r.voids[s][su]));
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const cnt = m.out.map((a) => a.length);
+        const cap = [0, 1, 2, 3].map((su) => m.out[su].length + m.gone[su].length);
+        for (let k = 0; k < slack; k++) {
+          const a = (rng() * 4) | 0, b = (rng() * 4) | 0;
+          if (a !== b && cnt[a] > 0 && cnt[b] < cap[b] && open[b]) { cnt[a]--; cnt[b]++; }
+        }
+        let cards = sure.slice();
+        const back = [[], [], [], []], lost = [[], [], [], []];
+        for (let su = 0; su < 4; su++) {
+          const pool = shuffle(m.out[su].concat(m.gone[su]), rng);
+          pool.forEach((c, i) => { if (i < cnt[su]) { cards.push(c); if (r.played[c]) back[su].push(c); } else if (!r.played[c]) lost[su].push(c); });
+        }
+        shuffle(cards, rng);
+        const left = [0, 0, 0, 0];
+        for (let s = 0; s < 4; s++) if (s !== seat) left[s] = r.hands[s].length - fixed[s].length;
+        const elig = (c) => { const e = []; for (let s = 0; s < 4; s++) if (s !== seat && !r.voids[s][suitOf(c)]) e.push(s); return e; };
+        cards.sort((a, b) => elig(a).length - elig(b).length);
+        const hands = [[], [], [], []];
+        let ok = true;
+        for (const c of cards) {
+          const e = elig(c).filter((s) => left[s] > 0);
+          if (!e.length) { ok = false; break; }
+          let tot = 0; for (const s of e) tot += left[s];
+          let x = rng() * tot, ch = e[e.length - 1];
+          for (const s of e) { x -= left[s]; if (x < 0) { ch = s; break; } }
+          hands[ch].push(c); left[ch]--;
+        }
+        if (!ok) continue;
+        const d = R.cloneRound(r);
+        const swap = new Map();
+        for (let su = 0; su < 4; su++) {
+          for (const c of back[su]) d.played[c] = false;
+          for (const c of lost[su]) d.played[c] = true;
+          back[su].forEach((c, i) => { if (i < lost[su].length) swap.set(c, lost[su][i]); });
+        }
+        if (swap.size) d.history = d.history.map((h) => (h.plays.some((p) => swap.has(p.card))
+          ? { leader: h.leader, winner: h.winner, plays: h.plays.map((p) => (swap.has(p.card) ? { seat: p.seat, card: swap.get(p.card) } : p)) } : h));
+        for (let s = 0; s < 4; s++) if (s !== seat) d.hands[s] = fixed[s].concat(hands[s]);
+        return d;
+      }
+      makeMemory.misses = (makeMemory.misses || 0) + 1;
+      return determinize(r, seat, rng);
+    }
+    let lastR = null, lastKey = '', lastM = null;
+    function dealer(r, seat, rng) {
+      const key = seat + '/' + r.trickNo + '/' + r.trick.length;
+      if (lastR !== r || lastKey !== key) { lastR = r; lastKey = key; lastM = split(r, seat); }
+      let d = one(r, seat, rng, lastM);
+      for (let k = 1; infer < 1 && k < tries && rng() >= evidenceWeight(d, seat, infer); k++) d = one(r, seat, rng, lastM);
+      return d;
+    }
+    /* 网络筛牌也只能看记得住的：在几副猜出来的局面上取平均 */
+    function filter(net, top, views) {
+      return function memFilter(r, seat, legal, rng) {
+        if (legal.length <= top) return null;
+        const q = new Float64Array(legal.length);
+        for (let k = 0; k < views; k++) { const x = v2Q(net, dealer(r, seat, rng), seat, legal); for (let i = 0; i < q.length; i++) q[i] += x[i]; }
+        const idx = legal.map((_, i) => i).sort((a, b) => q[b] - q[a]);
+        return new Set(idx.slice(0, top).map((i) => legal[i]));
+      };
+    }
+    return { dealer, filter, split };
+  }
+
   /* SO-ISMCTS：每次迭代重新猜一副牌，树按「出了哪张牌」分叉，四家共用一棵树。
    * 可调（默认值 = 线上现役，炼丹在 ~/gongzhu-rl/forge.js 里比）：
    *   iterations 搜索次数；c 探索系数；scale 分数缩放；alpha 目标 = 自己分 − alpha × 另三家平均；
@@ -385,6 +484,7 @@
     const alpha = o.alpha == null ? 1 : o.alpha;
     const infer = o.infer == null ? 1 : o.infer;
     const tries = o.inferTries || 8;
+    const dealer = o.dealer || null;           // (r, seat, rng) → 猜出来的局面；不给就按完整记牌猜
     const rootFilter = o.rootFilter || null;   // (r, seat, legal) → Set | null：根节点只搜这几张（高手档用 v2 网络筛前 2 张）
     const util = (scores, s) => {
       if (alpha === 1) return utility(scores, s, true);
@@ -395,10 +495,10 @@
     return function ismctsPolicy(r, seat, rng) {
       const legal = R.legalFor(r, seat);
       if (legal.length === 1) return legal[0];
-      const allowed = rootFilter ? rootFilter(r, seat, legal) : null;
+      const allowed = rootFilter ? rootFilter(r, seat, legal, rng) : null;
       const rootN = node(null, -1, -1);
       for (let it = 0; it < iters; it++) {
-        const d = infer < 1 ? inferredDeal(r, seat, rng, infer, tries) : determinize(r, seat, rng);
+        const d = dealer ? dealer(r, seat, rng) : infer < 1 ? inferredDeal(r, seat, rng, infer, tries) : determinize(r, seat, rng);
         let n = rootN;
         // 选择 / 扩展
         while (!R.isRoundOver(d)) {
@@ -758,7 +858,16 @@
     },
     hard: () => hardPolicy(3000),
     hardLite: () => hardPolicy(1000),
+    hardMem: () => hardMemPolicy(),
   };
+  /* 高手「像人一样记牌」版（2026-12-15 用户要：弱在人没有的超强记忆 / 推算上，常规推理留着）。?gzhard=c 预览，默认仍是 hard。
+   * = 有限记牌 makeMemory（不从以前的出牌反推手牌）+ 搜索 300 次 + 护栏。~/gongzhu-rl/v2/explore/fog（丙版）：
+   * 对现役高手 −15.1 ± 4.3、对普通 +54.4 ± 5.8 分/局；明显坏棋 5.1%（现役高手 4.0%、普通 12.3%）。没载入 v2 网络时不筛牌。 */
+  function hardMemPolicy() {
+    const net = v2Net();
+    const m = makeMemory({ recent: 1, slack: 4, infer: 1 });
+    return withTactics(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: m.dealer, rootFilter: net ? m.filter(net, 2, 6) : null })));
+  }
   function hardPolicy(fallbackIters) {
     const net = v2Net();
     if (net) return withTactics(makeIsmcts(Object.assign({ iterations: 1000, rootFilter: makeV2Filter(net, 2) }, GEN2)));
@@ -810,6 +919,7 @@
     normal: () => makeExposer({ samples: 30 }),
     hard: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 300 }); },
     hardLite: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 30 }); },
+    hardMem: () => EXPOSERS.hard(),
   };
   const exposerCache = {};
   function exposerForTier(tier) {
@@ -821,6 +931,7 @@
     trickState, unseenOf, marginal, moonThreatOf, determinize, rollout, utility,
     randomPolicy, basicPolicy, countingPolicy, makePimc, makeIsmcts, tacticalMove, withTactics, evidenceWeight,
     FEAT_DIM, baseFeatures, actionFeatures, mlpForward, makeMlp, loadNet,
+    makeMemory, inferredDeal, GEN2, v2Net,
     v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer,
   };
 });
