@@ -3536,10 +3536,12 @@
       const flag = '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
       const e = cfg.rules.end, W = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
       // 2026-12-16 用户：旗上直接写 −1000 / ±1000（旗面加宽；正负号画成线，数字用自带的 GZ Num，各系统一样）
-      const wide = '<path d="M33 14h63v38H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
-      const num = '<text x="72" y="41.5" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="23" textLength="42" lengthAdjust="spacingAndGlyphs" style="font-variant-numeric:lining-nums" fill="' + RED + '">1000</text>';
-      if (GZENDIC && e === 'lose1000') s += wide + '<path d="M37.5 33h10" ' + W + ' stroke="' + RED + '" stroke-width="4.5"/>' + num;
-      else if (GZENDIC && e === 'pm1000') s += wide + '<path d="M42.5 22.5v11M37.5 28h10M37.5 41h10" ' + W + ' stroke="' + RED + '" stroke-width="4"/>' + num;
+      const wide = '<path d="M21 14h76v38H21Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+      const num = '<text x="66" y="41.5" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="23" textLength="42" lengthAdjust="spacingAndGlyphs" style="font-variant-numeric:lining-nums" fill="' + RED + '">1000</text>';
+      // 写数字的两面旗面宽：旗杆挪到左边（x 18），旗面 21–97，数字四周留白（2026-12-16 用户嫌撑满）
+      if (GZENDIC && (e === 'lose1000' || e === 'pm1000')) s = '<path d="M18 88V14" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
+      if (GZENDIC && e === 'lose1000') s += wide + '<path d="M31.5 33h10" ' + W + ' stroke="' + RED + '" stroke-width="4.5"/>' + num;
+      else if (GZENDIC && e === 'pm1000') s += wide + '<path d="M36.5 22.5v11M31.5 28h10M31.5 41h10" ' + W + ' stroke="' + RED + '" stroke-width="4"/>' + num;
       else if (GZENDIC && e === 'rounds10') s += flag + '<path d="M44 26l4-3.5v20" ' + W + ' stroke="' + INK + '" stroke-width="5.5"/><ellipse cx="63" cy="33" rx="6.5" ry="10" fill="none" stroke="' + INK + '" stroke-width="5.5"/>';
       else if (none && GZINF === 'a') s += '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + inf(56, 33, 0.82, RED, 6.5);
       else s += none
