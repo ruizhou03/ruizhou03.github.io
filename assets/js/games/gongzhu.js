@@ -3535,8 +3535,11 @@
       const inf = (cx, cy, k, col, w) => '<path transform="translate(' + cx + ' ' + cy + ') scale(' + k + ') translate(-50 -56)" d="M50 56c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9Z" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round"/>';
       const flag = '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
       const e = cfg.rules.end, W = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
-      if (GZENDIC && e === 'lose1000') s += flag + '<path d="M56 22v20M48 34l8 8 8-8" ' + W + ' stroke="' + RED + '" stroke-width="6"/>';
-      else if (GZENDIC && e === 'pm1000') s += flag + '<path d="M56 21.5v23M49 28l7-7 7 7M49 38l7 7 7-7" ' + W + ' stroke="' + RED + '" stroke-width="5.5"/>';
+      // 2026-12-16 用户：旗上直接写 −1000 / ±1000（旗面加宽；正负号画成线，数字用自带的 GZ Num，各系统一样）
+      const wide = '<path d="M33 14h63v38H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+      const num = '<text x="72" y="41.5" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="23" textLength="42" lengthAdjust="spacingAndGlyphs" style="font-variant-numeric:lining-nums" fill="' + RED + '">1000</text>';
+      if (GZENDIC && e === 'lose1000') s += wide + '<path d="M37.5 33h10" ' + W + ' stroke="' + RED + '" stroke-width="4.5"/>' + num;
+      else if (GZENDIC && e === 'pm1000') s += wide + '<path d="M42.5 22.5v11M37.5 28h10M37.5 41h10" ' + W + ' stroke="' + RED + '" stroke-width="4"/>' + num;
       else if (GZENDIC && e === 'rounds10') s += flag + '<path d="M44 26l4-3.5v20" ' + W + ' stroke="' + INK + '" stroke-width="5.5"/><ellipse cx="63" cy="33" rx="6.5" ry="10" fill="none" stroke="' + INK + '" stroke-width="5.5"/>';
       else if (none && GZINF === 'a') s += '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + inf(56, 33, 0.82, RED, 6.5);
       else s += none
