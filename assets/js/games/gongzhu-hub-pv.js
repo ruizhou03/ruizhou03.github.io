@@ -9,6 +9,9 @@
   // 2026-12-13 用户说上线：a（图标一排）设默认，?gzhub=0 回旧版文字链；2026-12-15 用户定为最终，落选的 b（菜单抽屉）/ c（会员金条）已删
   if (/[?&]gzhub=0/.test(location.search)) return;
   const INK = '#1d1b18', RED = '#b4392c';
+  /* 2026-12-16 用户：进度条还在跑，底下这排图标就先冒出来了（它是另插的一行，不归 coverStep 管）。
+   * 改成跟「单机 / 联机」同进退：这排也标 data-cover-step="main"，加载完一起出现，并一起淡入。?gzsync=0 回旧 */
+  const SYNC = !/[?&]gzsync=0/.test(location.search);
   const sv = (p, w) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (w || 1.7) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   const IC = {
     shop: sv('<path d="M5 8h14l-1.2 11.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M9 10V6.8a3 3 0 0 1 6 0V10"/>'),
@@ -36,6 +39,9 @@
 .gzhb-it:active i { transform: translateY(2px); box-shadow: none; }
 .gzhb-it span { color: rgba(29,27,24,.78); }
 .gzhb-it.is-vip i svg { width: 28px; height: 28px; }
+${SYNC ? `#gzCover .gz-cover-btns[data-cover-step="main"]:not([hidden]), #gzCover .gzhb-row:not([hidden]) { animation: gzhbIn .32s ease-out both; }
+@keyframes gzhbIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #gzCover .gz-cover-btns[data-cover-step="main"], #gzCover .gzhb-row { animation: none !important; } }` : ''}
 `;
   document.head.appendChild(css);
 
@@ -52,7 +58,7 @@
   function paintA(cv) {
     const f = foot(); if (!f) return;
     let row = q('.gzhb-row', f.parentNode);
-    if (!row) { row = document.createElement('div'); row.className = 'gzhb-row'; f.parentNode.insertBefore(row, f);   // 排在原来那行前面：「返回百宝奇巧」（从百宝奇巧进来才有）留在图标下面
+    if (!row) { row = document.createElement('div'); row.className = 'gzhb-row'; if (SYNC) { row.dataset.coverStep = 'main'; row.hidden = f.hidden; } f.parentNode.insertBefore(row, f);   // 排在原来那行前面：「返回百宝奇巧」（从百宝奇巧进来才有）留在图标下面
       row.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) fire(b.dataset.k); }); }
     const v = vipOn(), sig = String(v);
     if (row.dataset.sig === sig) return; row.dataset.sig = sig;
