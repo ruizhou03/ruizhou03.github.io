@@ -2373,9 +2373,9 @@
 
   /* ───── AI 调度：优先后台线程，失败就在主线程算 ───── */
 
-  // ?gzhard=c：单机高手换成「像人一样记牌」版（预览，2026-12-15；见 gongzhu-ai.js hardMemPolicy）
-  const HARD_MEM = new URLSearchParams(location.search).get('gzhard') === 'c';
-  const aiTier = (t) => (HARD_MEM && t === 'hard' ? 'hardMem' : t);
+  // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手
+  const HARD_OLD = new URLSearchParams(location.search).get('gzhard') === '0';
+  const aiTier = (t) => (HARD_OLD && t === 'hard' ? 'hardFull' : t);
   let worker = null, workerOk = true, reqId = 0;
   const pending = new Map();
   function getWorker() {

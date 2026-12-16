@@ -847,7 +847,8 @@
    * 高手的搜索参数是 ~/gongzhu-rl 炼丹（forge）炼出的「第 2 代」：猜牌推理 0.15、目标 自己−0.6×别人、c=1.0、
    * 模拟用 counting 带 20% 随机——对原来的默认参数（basic 模拟）：1000 次 +29.8、3000 次 +16.5 ± 6.0 分/局。
    * hardLite：服务器联机用，1000 次（每步约 20ms、峰值 RSS 约 104MB）；单机 3000 次。
-   * 2026-12-08 起：v2 网络权重（gongzhu-v2net.js）载入时，单机和联机的高手都换成「v2 筛前 2 张 + 上面的搜索 1000 次」（见上 v2 一节）；没载入时照旧。 */
+   * 2026-12-08 起：v2 网络权重（gongzhu-v2net.js）载入时，单机和联机的高手都换成「v2 筛前 2 张 + 上面的搜索 1000 次」（见上 v2 一节）；没载入时照旧。
+   * 2026-12-15 起：高手 = 像人一样记牌的 hardMemPolicy（见下），上面说的是 hardFull。 */
   const countingRandom = (eps) => (r, seat, rng) => (rng() < eps ? randomPolicy(r, seat, rng) : countingPolicy(r, seat, rng));
   const GEN2 = { infer: 0.15, alpha: 0.6, c: 1, rollout: countingRandom(0.2) };
   const TIERS = {
@@ -856,13 +857,13 @@
       const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
       return withTactics(w ? makeMlp(loadNet(w)) : countingPolicy);
     },
-    hard: () => hardPolicy(3000),
-    hardLite: () => hardPolicy(1000),
-    hardMem: () => hardMemPolicy(),
+    hard: () => hardMemPolicy(),       // 单机高手
+    hardLite: () => hardMemPolicy(),   // 联机高手（同一个）
+    hardFull: () => hardPolicy(3000),  // 2026-12-15 以前的高手（完整记牌），单机 ?gzhard=0 能用回
   };
-  /* 高手「像人一样记牌」版（2026-12-15 用户要：弱在人没有的超强记忆 / 推算上，常规推理留着）。?gzhard=c 预览，默认仍是 hard。
+  /* 高手「像人一样记牌」版（2026-12-15 用户要：弱在人没有的超强记忆 / 推算上，常规推理留着）。当天用户同意后设为默认；单机 ?gzhard=0 = 原来的高手。
    * = 有限记牌 makeMemory（不从以前的出牌反推手牌）+ 搜索 300 次 + 护栏。~/gongzhu-rl/v2/explore/fog（丙版）：
-   * 对现役高手 −15.1 ± 4.3、对普通 +54.4 ± 5.8 分/局；明显坏棋 5.1%（现役高手 4.0%、普通 12.3%）。没载入 v2 网络时不筛牌。 */
+   * 对原来的高手 −15.1 ± 4.3、对普通 +54.4 ± 5.8 分/局；明显坏棋 5.1%（原来的高手 4.0%、普通 12.3%）。没载入 v2 网络时不筛牌。 */
   function hardMemPolicy() {
     const net = v2Net();
     const m = makeMemory({ recent: 1, slack: 4, infer: 1 });
@@ -919,7 +920,7 @@
     normal: () => makeExposer({ samples: 30 }),
     hard: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 300 }); },
     hardLite: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 30 }); },
-    hardMem: () => EXPOSERS.hard(),
+    hardFull: () => EXPOSERS.hard(),
   };
   const exposerCache = {};
   function exposerForTier(tier) {
