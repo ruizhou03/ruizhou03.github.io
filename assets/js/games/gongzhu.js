@@ -237,6 +237,8 @@
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
   // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
   // 12-14 用户选 a，已默认（?gzinf=0 回旧的旗杆 + 虚线箭头）
+  // ?gzendic=b（2026-12-16 用户，预览）：终点小牌的旗面按终点变——到 −1000 = 红色向下箭头、到 ±1000 = 上下双箭头、打满 10 局 = 「10」、不设终点 = ∞（原样）
+  const GZENDIC = new URLSearchParams(location.search).get('gzendic') === 'b';
   const GZINF = new URLSearchParams(location.search).get('gzinf') === '0' ? '' : 'a';   // 2026-12-15 落选的 b / c 已删
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
@@ -3531,7 +3533,12 @@
       s = '<path d="M30 88V14" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
       // 见 GZINF：「不设终点」用「不限时」那道 ∞（同一条路径，挪位置 / 缩放）
       const inf = (cx, cy, k, col, w) => '<path transform="translate(' + cx + ' ' + cy + ') scale(' + k + ') translate(-50 -56)" d="M50 56c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9Z" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round"/>';
-      if (none && GZINF === 'a') s += '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + inf(56, 33, 0.82, RED, 6.5);
+      const flag = '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+      const e = cfg.rules.end, W = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+      if (GZENDIC && e === 'lose1000') s += flag + '<path d="M56 22v20M48 34l8 8 8-8" ' + W + ' stroke="' + RED + '" stroke-width="6"/>';
+      else if (GZENDIC && e === 'pm1000') s += flag + '<path d="M56 21.5v23M49 28l7-7 7 7M49 38l7 7 7-7" ' + W + ' stroke="' + RED + '" stroke-width="5.5"/>';
+      else if (GZENDIC && e === 'rounds10') s += flag + '<path d="M44 26l4-3.5v20" ' + W + ' stroke="' + INK + '" stroke-width="5.5"/><ellipse cx="63" cy="33" rx="6.5" ry="10" fill="none" stroke="' + INK + '" stroke-width="5.5"/>';
+      else if (none && GZINF === 'a') s += '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + inf(56, 33, 0.82, RED, 6.5);
       else s += none
         ? '<path d="M44 70q14-22 40-30" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/><path d="M76 34l10 5-8 8" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
         : '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
