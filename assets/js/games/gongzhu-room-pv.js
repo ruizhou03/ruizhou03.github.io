@@ -87,6 +87,7 @@
     function bindInv(root, onClose) {
       const { inp } = bindCard(root.querySelector('.gzrm-card'));
       const nick = root.querySelector('[data-nick]') || { value: A.nick(), focus() {} }, err = root.querySelector('[data-err]');
+      if (A.nickLimit && root.querySelector('[data-nick]')) A.nickLimit(nick);   // ?gzname=b：名字按显示宽度限长
       const go = root.querySelector('[data-go]'), watch = root.querySelector('[data-watch]');
       let busy = false;
       const run = async (mode) => {

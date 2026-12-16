@@ -1543,3 +1543,17 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 @media (min-aspect-ratio: 1/1) and (min-height: 541px) {
   .gz-tab-b .gz-seat-left:has(> .gz-caps)::before, .gz-tab-b .gz-seat-right:has(> .gz-caps)::before { content: ''; flex: none; height: calc(var(--mh) * 2 + 12px); }
 }
+
+/* ───── ?gzname=b（2026-12-16 预览）长名字不再和吃牌 / 明牌键叠在一起：超长省略号，会员小皇冠始终露全（见 gongzhu.js GZNAME） ───── */
+/* 牌桌名字：皇冠挪进右内边距里，省略号只吃名字本身；我这一家的最大宽度、缩字由 nameFit 算 */
+.gzname-b .gz-seat .gz-name { display: inline-block; min-width: 0; max-width: min(8em, 30vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.gzname-b .gz-seat-me .gz-name { max-width: none; }
+.gzname-b .gz-seat .gz-name.gzvn-b { position: relative; padding-right: 18px; }
+.gzname-b .gz-seat .gz-name.gzvn-b > .gzvn-cr { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+/* 每局结算：名字自己省略号，皇冠 / 猪不缩 */
+.gzname-b .gzb-nm { max-width: 9em; min-width: 0; flex-shrink: 1; }
+.gzname-b .gzb-nt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gzname-b .gzb-nm > i { flex: none; }
+.gzname-b .gzb-row.is-stack .gzb-d { margin-left: auto; }   /* 吃牌换到下一行时本局分仍靠右 */
+/* 改名弹窗：输入框下一行小字说明长度 */
+.gz-dialog .gz-nick-hint { margin: -8px 2px 8px !important; font-size: 12px !important; color: var(--gz-ink-mute); }

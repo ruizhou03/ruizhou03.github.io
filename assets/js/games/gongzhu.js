@@ -221,6 +221,12 @@
   // 2026-12-15 玩家反馈：牌桌上名字旁的累计分正数是灰的（只有负数上了红），看不出是正分。现在正数写绿色（默认，?gzgreen=0 回旧的灰）
   const GZGREEN = new URLSearchParams(location.search).get('gzgreen') !== '0';
   if (!GZGREEN) document.documentElement.classList.add('gz-nogreen');   // 旧版：数分时按涨跌闪色
+  // 2026-12-16 用户报：名字长了（会员名字后面还多一枚小皇冠）会和自己吃的牌、「明牌 / 不明牌」键叠在一起。预览 ?gzname=b：
+  // 牌桌我这一家：名字放不下先缩字（14 → 11px）再省略号，皇冠始终露全；明牌阶段两颗键往右让开名字（见 nameFit）；
+  // 每局结算页：名字超长省略号、皇冠 / 猪露全，吃牌跟名字挤到一起就整排换到下一行；
+  // 改名按显示宽度限长（汉字 2、字母数字 1，共 12 = 6 个汉字 / 12 个字母），打字时超了自动截掉（见 nickErr / nickLimit）
+  const GZNAME = new URLSearchParams(location.search).get('gzname') === 'b';
+  if (GZNAME) document.documentElement.classList.add('gzname-b');
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
   // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
   // 12-14 用户选 a，已默认（?gzinf=0 回旧的旗杆 + 虚线箭头）
@@ -256,6 +262,58 @@
     seats: [0, 1, 2, 3].map((s) => $('gzSeat' + s)),
     slots: [0, 1, 2, 3].map((s) => document.querySelector('.gz-slot-' + s)),
   };
+
+  /* ?gzname=b：名字长度（见 GZNAME）。显示宽度：汉字 / 全角 / 表情算 2，字母数字算 1，最多 12 */
+  const NICK_W = 12;
+  const nickW = (v) => [...v].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? 2 : 1), 0);
+  // 不合格回要显示的那句话，合格回 ''；orig = 原来的名字（老名字超了也照样能存，只是改头像时别卡住）
+  function nickErr(v, label, orig) {
+    label = label || '名字';
+    if (!v) return '';
+    if (!GZNAME) return [...v].length > 12 || /[<>&"'/\\]/.test(v) ? label + '最多 12 个字，不能有特殊符号' : '';
+    if (/[<>&"'/\\]/.test(v)) return label + '不能有特殊符号';
+    return v !== orig && nickW(v) > NICK_W ? label + '最多 6 个字（ABC、123 算半个）' : '';
+  }
+  // 输入框：超了就把尾巴截掉（拼音输入法还在选字时不截）
+  function nickLimit(inp) {
+    if (!GZNAME || !inp) return;
+    const orig = inp.value;
+    const cut = () => {
+      if (inp.value === orig) return;
+      let v = '';
+      for (const ch of inp.value) { if (nickW(v + ch) > NICK_W) break; v += ch; }
+      if (v !== inp.value) inp.value = v;
+    };
+    inp.addEventListener('input', (e) => { if (!e.isComposing) cut(); });
+    inp.addEventListener('compositionend', cut);
+  }
+  const NICK_HINT = '最多 6 个字，ABC、123 算半个';
+
+  /* ?gzname=b：牌桌上我这一家的名字别伸进出牌键；明牌阶段「不明牌 / 明牌」两颗键比出牌键宽，往右让开名字 */
+  let nameFitQ = 0;
+  function nameFitSoon() { if (!GZNAME || nameFitQ) return; nameFitQ = requestAnimationFrame(() => { nameFitQ = 0; nameFit(); }); }
+  function nameFit() {
+    const seat = els.seats[0], band = els.play.parentElement, nm = seat && seat.querySelector('.gz-name');
+    if (band.style.translate) band.style.translate = '';
+    if (!nm || !nm.offsetParent) return;
+    nm.style.fontSize = ''; nm.style.maxWidth = '';
+    const sr = seat.getBoundingClientRect(), nl = nm.getBoundingClientRect().left;
+    // 出牌键宽 88、在这一排正中：名字最多写到它左边 8px
+    nm.style.maxWidth = Math.max(40, Math.floor(sr.left + sr.width / 2 - 44 - 8 - nl)) + 'px';
+    for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = f + 'px';
+    if (!els.noExpose.hidden && !els.noExpose.classList.contains('is-away')) {
+      const br = band.getBoundingClientRect(), need = nm.getBoundingClientRect().right + 10 - br.left;
+      const dx = Math.min(need, sr.right - 8 - br.right);   // 开打前没人吃牌，右边空着
+      if (dx > 0.5) band.style.translate = dx.toFixed(1) + 'px 0';
+    }
+  }
+  if (GZNAME) {
+    const mo = new MutationObserver(nameFitSoon);
+    const opt = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] };
+    mo.observe(els.seats[0], opt);
+    mo.observe(els.play.parentElement, opt);
+    addEventListener('resize', nameFitSoon);
+  }
 
   /* ───── 声音（见 gongzhu-audio.js）：没加载上就静悄悄地打 ───── */
   const snd = (name, delay, arg) => { if (window.GongzhuAudio) window.GongzhuAudio.sfx(name, delay, arg); };
@@ -459,7 +517,7 @@
     const prof = soloProfile();
     let pick = prof.avatar;
     openDialog('<h2>名字和头像</h2><div class="gz-field-label">名字（删空 = 随机起一个）</div>' +
-      '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(prof.nick) + '">' +
+      '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(prof.nick) + '">' + (GZNAME ? '<p class="gz-nick-hint">' + NICK_HINT + '</p>' : '') +
       '<div class="gz-field-label">头像</div><div class="gz-av-grid" role="group">' +
       A.HUMAN.map((a) => '<button type="button" class="gz-av-pick" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' + a.svg + '</button>').join('') +
       '</div><p class="gz-note gz-err" data-err hidden></p>' +
@@ -467,6 +525,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" data-autofocus>保存</button></div>',
       (d) => {
         const err = d.querySelector('[data-err]'), nickIn = d.querySelector('[data-nick]');
+        nickLimit(nickIn);
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelectorAll('[data-av]').forEach((b) => b.addEventListener('click', () => {
           pick = b.dataset.av;
@@ -474,7 +533,8 @@
         }));
         d.querySelector('[data-act="save"]').addEventListener('click', () => {
           const v = nickIn.value.trim();
-          if (v && ([...v].length > 12 || /[<>&"'/\\]/.test(v))) { err.textContent = '名字最多 12 个字，不能有特殊符号'; err.hidden = false; nickIn.focus(); return; }
+          const bad = nickErr(v, '名字', prof.nick);
+          if (bad) { err.textContent = bad; err.hidden = false; nickIn.focus(); return; }
           const ident = window.GamesShell && GamesShell.Identity;
           if (v) { if (ident && ident.setNick) ident.setNick(v); } else if (ident && ident.clearNick) ident.clearNick();
           writeJSON(PROFILE_KEY, { nick: v || A.randomNick(), avatar: pick });
@@ -1024,6 +1084,14 @@
     if (!first || fan.children.length < 2) return false;
     const step = parseFloat(fan.style.getPropertyValue('--fanstep')) || 0;
     return step < first.getBoundingClientRect().width * 0.44 - 0.5;
+  }
+
+  // ?gzname=b：结算页这一行的吃牌伸到名字（连皇冠 / 猪）上了没有
+  function capsHitName(row) {
+    const nm = row.querySelector('.gzb-nm, .gz-res-name');
+    if (!nm) return false;
+    const r = nm.getBoundingClientRect().right + 4;
+    return [...row.querySelectorAll('.gz-res-caps .gz-mini')].some((m) => m.getBoundingClientRect().left < r);
   }
 
   function signed(n) { return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0'; }
@@ -2557,6 +2625,7 @@
           };
           draw();
           if (fanSqueezed(box)) { row.classList.add('is-stack'); draw(); }
+          if (GZNAME && !row.classList.contains('is-stack') && capsHitName(row)) { row.classList.add('is-stack'); draw(); }   // 见 GZNAME
         });
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
         econRoundAnim(d, last);
@@ -2837,7 +2906,7 @@
         return '<i class="gzb-side ' + (sg < 0 ? 'at-l' : 'at-r') + '" style="' + at + '%;width:' + w.toFixed(2) + '%">' + inner + '</i>';
       }).join('');
       return '<div class="gzb-row' + (meRow(s) ? ' is-me' + (d > 0 ? ' me-up' : d < 0 ? ' me-dn' : '') : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
-        '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + esc(NAMES[s]) + (losers.includes(s) ? '<i class="gzb-pig" role="img" aria-label="当猪">' + ART.pig + '</i>' : '') + '</span>' +
+        '<div class="gzb-top"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span><span class="gzb-nm">' + (GZNAME ? '<span class="gzb-nt">' + esc(NAMES[s]) + '</span>' : esc(NAMES[s])) + (losers.includes(s) ? '<i class="gzb-pig" role="img" aria-label="当猪">' + ART.pig + '</i>' : '') + '</span>' +
         '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
         '<div class="gzb-bar"><i class="gzb-track"></i>' + (lose && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(-1000).toFixed(2) + '%"></i>' : '') + (end === 'pm1000' && S >= 1000 ? '<i class="gzb-line" style="left:' + pct(1000).toFixed(2) + '%"></i>' : '') +
         seg + '<i class="gzb-zero" style="left:' + pct(0).toFixed(2) + '%"></i>' +
@@ -6574,7 +6643,7 @@
     if (!me || !A) return;
     let pick = me.avatar;
     openDialog('<h2>名字和头像</h2><div class="gz-field-label">名字（选填）</div>' +
-      '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(me.nick) + '">' +
+      '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(me.nick) + '">' + (GZNAME ? '<p class="gz-nick-hint">' + NICK_HINT + '</p>' : '') +
       '<div class="gz-field-label">头像</div><div class="gz-av-grid" role="group">' +
       A.HUMAN.map((a) => '<button type="button" class="gz-av-pick" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' + a.svg + '</button>').join('') +
       '</div><p class="gz-note gz-err" data-err hidden></p>' +
@@ -6582,6 +6651,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save">保存</button></div>',
       (d) => {
         const err = d.querySelector('[data-err]'), nickIn = d.querySelector('[data-nick]');
+        nickLimit(nickIn);
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelectorAll('[data-av]').forEach((b) => b.addEventListener('click', () => {
           pick = b.dataset.av;
@@ -6589,7 +6659,8 @@
         }));
         d.querySelector('[data-act="save"]').addEventListener('click', async () => {
           const v = nickIn.value.trim();   // 删空 = 让服务器从昵称库里随机起一个（和加入房间一样）
-          if (v && ([...v].length > 12 || /[<>&"'/\\]/.test(v))) { err.textContent = '名字最多 12 个字，不能有特殊符号'; err.hidden = false; nickIn.focus(); return; }
+          const bad = nickErr(v, '名字', me.nick);
+          if (bad) { err.textContent = bad; err.hidden = false; nickIn.focus(); return; }
           const body = {};
           if (v !== me.nick) body.nick = v;
           if (pick !== me.avatar) body.avatar = pick;
@@ -6890,7 +6961,7 @@
     if (mode !== 'watch') mode = 'play';
     c = String(c || '').trim(); v = String(v || '').trim();
     if (!/^\d{4}$/.test(c)) return '房号是 4 位数字';
-    if (v && ([...v].length > 12 || /[<>&"'/\\]/.test(v))) return '名字最多 12 个字，不能有特殊符号';
+    { const bad = nickErr(v, '名字', GamesShell.Identity && GamesShell.Identity.getNick && GamesShell.Identity.getNick()); if (bad) return bad; }
     const ident = window.GamesShell && GamesShell.Identity;
     if (ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
     try {
@@ -6914,7 +6985,7 @@
       js.src = '/assets/js/games/gongzhu-room-pv.js' + v;
       js.onload = () => {
         const ident = window.GamesShell && GamesShell.Identity;
-        if (window.GongzhuRoomPv) roomPv = GongzhuRoomPv.create(GZROOM, { $, els, esc, joinAs, openDialog, closeDialog, cover: $('gzCover'), nick: () => (ident && ident.getNick && ident.getNick()) || '' });
+        if (window.GongzhuRoomPv) roomPv = GongzhuRoomPv.create(GZROOM, { $, els, esc, joinAs, nickLimit, openDialog, closeDialog, cover: $('gzCover'), nick: () => (ident && ident.getNick && ident.getNick()) || '' });
         done();
       };
       js.onerror = () => done();
@@ -6932,7 +7003,7 @@
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     openDialog('<h2>加入房间</h2>' +
       '<input class="gz-input gz-code-input" data-code inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 位房号" aria-label="房号" value="' + esc(code || '') + '">' +
-      '<div class="gz-field-label">昵称（选填）</div><input class="gz-input" data-nick maxlength="12" autocomplete="nickname" aria-label="昵称" value="' + esc(nick) + '">' +
+      '<div class="gz-field-label">昵称（选填）</div><input class="gz-input" data-nick maxlength="12" autocomplete="nickname" aria-label="昵称" value="' + esc(nick) + '">' + (GZNAME ? '<p class="gz-nick-hint">' + NICK_HINT + '</p>' : '') +
       '<p class="gz-note gz-err" data-err hidden></p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn" data-act="watch">观战</button>' +
@@ -6940,6 +7011,7 @@
       (d) => {
         const err = d.querySelector('[data-err]');
         const nickIn = d.querySelector('[data-nick]');
+        nickLimit(nickIn);
         const codeIn = d.querySelector('[data-code]');
         const btn = d.querySelector('[data-act="join"]');
         const watchBtn = d.querySelector('[data-act="watch"]');
@@ -6950,7 +7022,7 @@
           const c = codeIn.value.trim();
           if (!/^\d{4}$/.test(c)) { fail('房号是 4 位数字'); codeIn.focus(); return; }
           const v = nickIn.value.trim();   // 不填：服务器从昵称库里随机起一个
-          if (v && ([...v].length > 12 || /[<>&"'/\\]/.test(v))) { fail('昵称最多 12 个字，不能有特殊符号'); nickIn.focus(); return; }
+          { const bad = nickErr(v, '昵称', nick); if (bad) { fail(bad); nickIn.focus(); return; } }
           // 删空了就把记着的昵称也忘掉：下次创建房间同样随机起
           if (ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
           err.hidden = true;
