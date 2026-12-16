@@ -210,6 +210,14 @@
   // b：对家的分写到第一行、跟在变压器 / 猪 / 羊后面（第一行一起居中），红桃那一行只放红桃、正对头像居中，最多两行
   // 12-14 用户说上线（默认，?gzmid=0 回旧）；用户又要：第一行（特殊牌 + 分）整体居中，视觉重心不往右歪
   const GZMID = new URLSearchParams(location.search).get('gzmid') !== '0';
+  // 2026-12-16 用户报：对家吃了变压器 / 羊 + 一排红桃，分数有时先掉在两排牌中间，过一会儿才回到第一排右边。
+  // 根因：GZMID 量分数宽度时只量旧值（dataset.v）——分牌还在飞时新分存在 dataset.next；分数一路翻过去时中间的数（−100）还可能比两头（−90 / −116）都宽；
+  // 变压器落进头像时分数当场翻倍也没重排。第一行一时放不下，分就被挤成单独一行（夹在特殊牌和红桃之间），数翻到窄的才回去。
+  // 现在按新旧值里最多的位数、量这么多位最宽的写法给第一行留够，翻倍后立刻重排（?gzmid2=0 回旧）
+  const GZMID2 = new URLSearchParams(location.search).get('gzmid2') !== '0';
+  // 2026-12-16 用户报：吃牌区空着（或吃到前分数不会变）时吃到变压器，动画放完要干等一下才收牌。
+  // 根因：变压器特效固定多留 800ms「等分数翻倍滚完」，可没有分可翻时也照等。现在只在分数真的要翻时才多等（?gzdbl=0 回旧）
+  const GZDBL = new URLSearchParams(location.search).get('gzdbl') !== '0';
   // 2026-12-15 玩家反馈：牌桌上名字旁的累计分正数是灰的（只有负数上了红），看不出是正分。现在正数写绿色（默认，?gzgreen=0 回旧的灰）
   const GZGREEN = new URLSearchParams(location.search).get('gzgreen') !== '0';
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
@@ -924,8 +932,19 @@
         // 特殊牌 + 分整行居中（用户：分挂在右边视觉重心往右歪）。量翻完以后的数字（正在翻时显示的旧数字比终值窄），
         // 第一行比这一栏宽就两边各伸出一半，分永远不会被挤到下一行
         const txt = score.textContent;
-        if (score.dataset.v !== undefined && score.dataset.v !== '') score.textContent = signed(+score.dataset.v);
-        const w1 = specW + outer(score) + gap * specN;
+        let sw;
+        if (GZMID2) {
+          // 见 GZMID2：分数从旧值翻到新值，中途的数（如 −90 → −116 中间的 −100）可能比两头都宽。
+          // 按旧值 / 新值里最多的位数，量这么多位里最宽的写法（各个数字、正负号都试），给第一行留够
+          sw = outer(score);
+          let nd = 1;
+          for (const v of [score.dataset.v, score.dataset.next]) if (v !== undefined && v !== '') nd = Math.max(nd, String(Math.abs(+v)).length);
+          for (const sg of ['+', '−']) for (let d = 0; d < 10; d++) { score.textContent = sg + String(d).repeat(nd); sw = Math.max(sw, outer(score)); }
+        } else {
+          if (score.dataset.v !== undefined && score.dataset.v !== '') score.textContent = signed(+score.dataset.v);
+          sw = outer(score);
+        }
+        const w1 = specW + sw + gap * specN;
         score.textContent = txt;
         const ov = w1 > W ? (w1 - W) / 2 + 1 : 0;
         if (ov) { row.children[0].style.marginLeft = (-ov).toFixed(1) + 'px'; score.style.marginRight = (-ov).toFixed(1) + 'px'; }
@@ -4247,6 +4266,9 @@
     if (!slamNow) {
       // 变压器的颜色看吃到它的人现在的分：正分金色（翻倍是好事）、负分灰色（雪上加霜）、0 分藏青
       const dbl = { word: '×' + (R.scoreCtx(r).exposed.includes(R.DOUBLER) ? 4 : 2), tone: sc.total > 0 ? 'gold' : sc.total < 0 ? 'ash' : 'navy' };
+      // 见 GZDBL：吃牌区里原来就有牌、而且这一轮之后分数会变，×2 落进头像后分数才会当场翻；否则不用多等
+      const prior = r.captured[w].filter((c) => !cs.includes(c));
+      const dblRolls = !GZDBL || (prior.length > 0 && R.scoreCaptured(prior, R.scoreCtx(r)).total !== sc.total);
       const specials = [R.SHEEP, R.PIG, R.DOUBLER].filter((c) => cs.includes(c));
       if (specials.length >= 2) {
         // 猪 / 羊 / 变压器有两张以上同一轮被吃：不各放各的，改成对撞（见 playClash）；三张一起是三角对撞，烟花更大
@@ -4260,7 +4282,7 @@
         if (cs.includes(R.PIG)) list.push({ kind: 'pig', card: R.PIG, sub: signed(sc.pigScore) });
         if (cs.includes(R.SHEEP)) list.push({ kind: 'sheep', card: R.SHEEP, sub: signed(sc.sheepScore) });
         if (cs.includes(R.DOUBLER)) list.push({ kind: 'doubler', card: R.DOUBLER, word: dbl.word, sub: '', tone: dbl.tone, to: sc.total,
-          dur: GZFX ? FX_DUR.doubler + 800 : undefined });   // ?gzfx=b：等分数翻倍滚完再收牌（滚的时候量吃牌区会量歪）
+          dur: GZFX ? FX_DUR.doubler + (dblRolls ? 800 : 0) : undefined });   // ?gzfx=b：等分数翻倍滚完再收牌（滚的时候量吃牌区会量歪）
       }
     }
     // 全红和猪 / 羊 / ×2 同一轮：接力——全红整段放完，再放猪 / 羊 / ×2（或对撞），两段不叠（用户从四版里挑定「甲」）
@@ -4684,6 +4706,8 @@
     if (fx.to != null && +score.dataset.v !== fx.to) {
       snd(fx.to > +score.dataset.v ? 'up' : 'down', 120);
       rollNumber(score, fx.to, 700);
+      // 见 GZMID2：分数翻倍会变宽，按翻完的值马上重排（对家第一行放不下时会被挤成单独一行）
+      if (GZMID2 && w === 2) { const box = score.closest('.gz-caps'), row = box && box.querySelector('.gz-caps-row'); if (row) fitFan(box, row, row.querySelector('.gz-fan')); }
     }
   }
 
