@@ -231,7 +231,8 @@
   // 牌桌我这一家：名字放不下先缩字（14 → 11px）再省略号，皇冠始终露全；明牌阶段两颗键往右让开名字（见 nameFit）；
   // 每局结算页：名字超长省略号、皇冠 / 猪露全，吃牌跟名字挤到一起就整排换到下一行；
   // 改名按显示宽度限长（汉字 2、字母数字 1，共 12 = 6 个汉字 / 12 个字母），打字时超了自动截掉（见 nickErr / nickLimit）
-  const GZNAME = new URLSearchParams(location.search).get('gzname') === 'b';
+  // 12-16 用户说上线，已默认（?gzname=0 回旧）
+  const GZNAME = new URLSearchParams(location.search).get('gzname') !== '0';
   if (GZNAME) document.documentElement.classList.add('gzname-b');
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
   // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
