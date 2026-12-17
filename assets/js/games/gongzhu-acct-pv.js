@@ -332,6 +332,19 @@
     box.className = 'gzac-codebox';
     code.parentNode.insertBefore(box, code); box.appendChild(code); box.appendChild(rs);
     const ef = mail.closest('.sa-field');
+    // 2026-12-17 用户：发了码想换邮箱 → 邮箱框里「修改」：回到填邮箱那一步（站点 openLogin 在开着时只重置表单），邮箱留着好改
+    const mb = document.createElement('div');
+    mb.className = 'gzac-codebox gzac-mailbox';
+    mail.parentNode.insertBefore(mb, mail); mb.appendChild(mail);
+    mb.insertAdjacentHTML('beforeend', '<button type="button" class="sa-resend gzac-edit" hidden>修改</button>');
+    const edit = mb.lastElementChild;
+    edit.addEventListener('click', () => {
+      const v = mail.value;
+      clearInterval(cdT);
+      login();
+      mail.value = v; mail.classList.remove('is-bad'); code.classList.remove('is-bad');
+      setTimeout(() => { mail.focus(); try { mail.setSelectionRange(v.length, v.length); } catch (_) { /* type=email 不支持 */ } }, 60);
+    });
     const place = () => { const tgt = cf.hidden ? ef : cf; if (er.previousElementSibling !== tgt) tgt.after(er); };
     const countdown = () => {
       clearInterval(cdT);
@@ -353,6 +366,7 @@
     }).observe(er, { childList: true, characterData: true, subtree: true });
     new MutationObserver(() => {
       place();
+      edit.hidden = cf.hidden;
       if (!cf.hidden && cf.animate) cf.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 60, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     }).observe(cf, { attributes: true, attributeFilter: ['hidden'] });
     // 2026-12-17 用户：框变高（出验证码栏 / 出提示）不要瞬间跳，要有过渡 —— 卡片高度从旧值滑到新值

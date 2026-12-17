@@ -139,3 +139,5 @@ body #sa-overlay .sa-field + .sa-error { min-height: 0; margin: -6px 2px 12px; t
 body #sa-overlay .sa-field + .sa-error.ok { color: #6a6358; }
 body #sa-overlay .sa-field + .sa-error:empty { display: none; }
 body #sa-overlay .sa-field input.is-bad { border-color: #b4392c; background: #fdf3f1; }
+body #sa-overlay .gzac-mailbox input { padding-right: 72px; }
+body #sa-overlay .gzac-mailbox input[readonly] { color: #6a6358; }
