@@ -428,7 +428,7 @@
   function homeRow() {
     const a = J(ls.get(ACCT), {});
     if (STANDALONE || a.home) return '';
-    return '<button type="button" class="gzac-home" data-home><i class="gzac-ic is-home">' + I.home + '</i><span class="gzac-t"><b>放到手机桌面</b><small><i class="gzac-rw">' + I.coin + '+' + fmt(HOME_GIFT) + '</i></small></span>' + I.chev + '</button>';
+    return '<button type="button" class="gzac-home" data-home><i class="gzac-ic is-home">' + I.home + '</i><span class="gzac-t"><b>添加拱猪到手机桌面</b><small><i class="gzac-rw">' + I.coin + '+' + fmt(HOME_GIFT) + '</i></small></span>' + I.chev + '</button>';
   }
   function paintCard() {
     if (!cardEl) return;
