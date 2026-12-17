@@ -1155,6 +1155,7 @@
     '<span class="gz-think-bub"><i></i><i></i><i></i></span></span>';
 
   const HOLD_HTML = '<div class="gz-hold"><span class="gz-backs" aria-hidden="true"></span><span class="gz-shown"></span></div>';
+  const GZOFF = new URLSearchParams(location.search).get('gzoff') === 'b';   // 2026-12-17 预览：两局之间点头像能收回托管
   const GZSEAT = new URLSearchParams(location.search).get('gzseat') !== '0';   // 2026-12-15 修：重建座位时清掉联机留下的托管小标
   function buildSeats() {
     els.seats.forEach((el, s) => {
@@ -7193,7 +7194,9 @@
   els.seats[0].addEventListener('click', (e) => {
     if (!e.target.closest('.gz-avatar') || !match || match.tutorial || match.demo || match.lobby || AUTO) return;
     if (match.online) {
-      if (!online || !online.inGame || !match.round || online.watching) return;
+      if (!online || !online.inGame || online.watching) return;
+      // 两局之间桌上没牌：托管着可以点头像收回，没托管时点了不再开（?gzoff=b 预览）
+      if (!match.round) { if (GZOFF && onlineAuto()) onlineAct('auto', { on: false }); return; }
       const on = !onlineAuto();
       onlineAct('auto', { on });
       if (on) { statsAuto = true; if (!GZMSG) toast('托管中：机器人替你出牌。点头像或手牌收回'); }
