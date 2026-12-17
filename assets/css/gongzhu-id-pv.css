@@ -178,3 +178,17 @@ button.gzid-go { border: 0; cursor: pointer; font-family: inherit; }
 .gzmp-tk button.go.gzid-flash { animation: gzidFlash .5s ease-in-out 4 alternate; }
 @keyframes gzidFlash { from { background: #fffdf8; color: #1d1b18; transform: none; } to { background: #b4392c; color: #fffdf8; transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .gzmp-tktabs [data-tktab="k"].gzid-hl, .gzmp-tk button.go.gzid-flash { animation: none; } }
+
+/* 宝箱可以点：点开看里面的奖励（2026-12-17 用户） */
+button.gzid-chest { padding: 0; border: 0; background: none; cursor: pointer; }
+.gzid-chestbig { width: 132px; height: 102px; margin: 8px auto 0; transform-origin: 50% 100%; }
+.gzid-chestbig svg { width: 100%; height: 100%; }
+.gzid-chestbig.is-ready { animation: gzidNudge 1.8s ease-in-out infinite; }
+.gzid-loot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.gzid-loot > div { display: grid; justify-items: center; gap: 8px; padding: 14px 8px 12px; border-radius: 14px; background: #f3eee3; }
+.gzid-loot i { font-style: normal; display: grid; place-items: center; height: 40px; }
+.gzid-loot-c svg, .gzid-loot-c .gzac-coin { width: 38px; height: 38px; }
+.gzid-loot-v svg { width: 58px; height: 38px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.gzid-loot b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #8a6a2a; letter-spacing: .02em; }
+.gzme-low.gzid-chestm .gzmp-ra { grid-template-columns: 1fr; }
+.gzid-chestm .gzmp-ra .gzmp-btn { flex: 1; max-width: none; }

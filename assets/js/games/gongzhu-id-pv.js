@@ -360,8 +360,8 @@
     const bigReady = nDone === all.length && !got.all, bigDone = !!got.all;
     // 宝箱越到后面跳得越明显（2026-12-17 用户）：按「做了多少」和「到了第几天」取大的，分 4 档；能领时跳得最欢
     const heat = bigDone ? 0 : bigReady ? 4 : Math.min(3, Math.round(Math.max(nDone / all.length, (Math.min(o.day, 3) - 1) / 2) * 3));
-    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest gzid-heat' + heat + '">' + CHEST + '</span><span class="gzac-t"><b>完成全部新手任务解锁</b><span class="gzid-nbbw"><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span><small>' + nDone + ' / ' + all.length + '</small></span></span>' +
-      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><i class="gzid-vtag">' + VCARD + '<b>' + NB_VIP + ' 天</b></i></span>') + '</div>';
+    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><button type="button" class="gzid-chest gzid-heat' + heat + '" data-chest aria-label="新手宝箱">' + CHEST + '</button><span class="gzac-t"><b>完成全部新手任务解锁</b><span class="gzid-nbbw"><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span><small>' + nDone + ' / ' + all.length + '</small></span></span>' +
+      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '') + '</div>';   // 宝箱里有什么不写在这一条上，点宝箱看（2026-12-17 用户）
     return '<div class="gzmp-h gzid-h">新手限时任务<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
   }
   // 宝箱（2026-12-17 用户：原来那个像门 → 改成扁宽的箱子：圆角箱盖 + 箱身、两道金箍、正中锁扣，盖缝里透一点金光）
@@ -397,6 +397,7 @@
         if (e.target.closest('[data-pwrow]')) { pwDialog(); return; }
         if (e.target.closest('[data-mailrow]')) { bindMail(); return; }
         if (e.target.closest('[data-homerow]')) { const A = root.GongzhuAcct; if (A && A.homeGuide) A.homeGuide(); return; }
+        if (e.target.closest('[data-chest]')) { chestPop(); return; }
         const g = e.target.closest('[data-nbget]');
         if (g) {
           const k = g.dataset.nbget, oo = nb(), it = NB_DAYS.flat().find((x) => x[0] === k);
@@ -452,6 +453,20 @@
   }, true);
 
   // 宝箱第二份：7 天会员（猪币卡关掉后接着弹会员卡，样子同兑换会员码）
+  /* 点宝箱：看里面有什么（2026-12-17 用户：奖励不写在任务条上，点了才看到）；能领时下面就是「领取」 */
+  function chestPop() {
+    const o = nb(), st = nbState(o), got = o.got || {};
+    const all = NB_DAYS.flat(), nDone = all.filter(([k]) => got[k] || (['pw', 'mail', 'home'].includes(k) && st[k][0])).length;
+    const ready = nDone === all.length && !got.all, done = !!got.all;
+    const m = mask('<div class="gzid-chestbig' + (ready ? ' is-ready' : '') + '">' + CHEST + '</div><b class="gzme-low-t">新手宝箱</b>' +
+      '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(NB_ALL) + '</b></div><div><i class="gzid-loot-v">' + VCARD + '</i><b>会员 ' + NB_VIP + ' 天</b></div></div>' +
+      '<div class="gzmp-ra">' + (ready ? '<button type="button" class="gzmp-btn is-pri" data-get>领取</button>' : '<button type="button" class="gzmp-btn' + (done ? '' : ' is-pri') + '" data-x>' + (done ? '已领取' : '知道了') + '</button>') + '</div>', '新手宝箱');
+    m.classList.add('gzid-chestm');
+    m.addEventListener('click', (e) => {
+      if (e.target.closest('[data-get]')) { close(m); const b = nbEl && nbEl.querySelector('[data-nbget="all"]'); if (b) b.click(); return; }
+      if (e.target === m || e.target.closest('[data-x]')) close(m);
+    });
+  }
   root.__gzidVipGift = () => vipGift();   // 截图用（本机存档，控制台本来就能改）
   function vipGift() {
     const Sp = root.GongzhuShopPv;
