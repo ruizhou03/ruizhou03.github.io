@@ -78,3 +78,21 @@
 /* 账号三行：单独一张卡时顶上标题；并进头卡时接在个人信息下面 */
 .gzmp-card.gzid-card > .gzid-h { flex-basis: 100%; margin: 0 0 2px; }
 .gzid-inhero { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; margin-top: 0; padding-top: 12px; border-top: 1.5px dashed #d9cfbd; }
+
+/* 猪猪推荐：紧迫感 —— 计数 + 三格进度条 + 红色去做键（第一条轻轻跳） */
+.gzmp-card.gzid-card { row-gap: 8px; }
+.gzid-h { display: flex; align-items: baseline; justify-content: space-between; }
+.gzid-cnt { font: 700 14px/1 'GZ Num', Georgia, serif; color: #b4392c; }
+.gzid-cnt.is-all { color: #3f7a52; }
+.gzid-bar { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 0 0 4px; }
+.gzid-bar i { height: 6px; border-radius: 3px; background: #efe6d6; }
+.gzid-bar i.on { background: #3f7a52; }
+.gzid-ic { background: #f6e4dc !important; color: #b4392c !important; }
+.gzid-row.is-done .gzid-ic { background: #e3efe5 !important; color: #3f7a52 !important; }
+.gzid-row.is-done .gzac-t b { color: #6a6358; }
+.gzid-go { flex: none; padding: 7px 14px; border-radius: 999px; background: #b4392c; color: #fbf6ec; box-shadow: 0 2px 0 #7a1e1a; font-size: 13.5px; font-weight: 700; letter-spacing: .04em; line-height: 1; }
+.gzid-go.is-hot { animation: gzidNudge 2.4s ease-in-out 1s infinite; }
+@keyframes gzidNudge { 0%, 70%, 100% { transform: none; } 76% { transform: translateY(-3px) scale(1.04); } 82% { transform: none; } 88% { transform: translateY(-2px) scale(1.02); } }
+.gzid-done { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #3f7a52; color: #fffdf8; }
+.gzid-done svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .gzid-go.is-hot { animation: none; } }

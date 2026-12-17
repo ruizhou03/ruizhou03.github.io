@@ -276,15 +276,29 @@
     bal.insertAdjacentHTML('beforebegin', '<button type="button" class="gzid-line" data-copy data-v="' + v + '">拱猪号 ' + v + '<i>' + IC.copy + '</i></button>');
   }
   let cardEl = null;
+  /* 「猪猪推荐」卡（2026-12-17 用户：单独一张卡；要有紧迫感、让人尽快去做）：
+   * 标题右边 0 / 3 + 三格进度条；没做的行：朱红小圈图标 + 金色奖励 + 红色「去设置」键（第一条没做的轻轻跳）；做完的行：绿勾灰字 */
+  const ITEMS = () => {
+    const a = J(get('gz.acct.v1'), {}), m = mail();
+    return [
+      { k: 'pw', ic: IC.lock, t: hasPw() ? '密码已设置' : '设置密码', go: '去设置', done: hasPw(), n: pwGift() ? GIFT : 0 },
+      { k: 'mail', ic: IC.mail, t: m ? '邮箱已绑定' : '绑定邮箱', sub: m, go: '去绑定', done: !!m, n: mailGift() ? GIFT : 0 },
+      { k: 'home', ic: IC.home, t: STANDALONE || a.home ? '「拱猪」已添加到桌面' : '添加「拱猪」到手机桌面', go: '去添加', done: STANDALONE || !!a.home, n: HOME_GIFT },
+    ];
+  };
   function rows() {
-    const a = J(get('gz.acct.v1'), {});
-    const rwf = (g) => g ? '<small><i class="gzac-rw">' + COIN + '+' + fmt(GIFT) + '</i></small>' : '';
-    const pw = '<button type="button" class="gzac-home gzid-row" data-pwrow><i class="gzac-ic is-home">' + IC.lock + '</i><span class="gzac-t"><b>' + (hasPw() ? '修改密码' : '设置密码') + '</b>' + rwf(pwGift()) + '</span>' + IC.chev + '</button>';
-    const m = mail();
-    const ml = m ? '<div class="gzac-home gzid-row is-done"><i class="gzac-ic is-home">' + IC.mail + '</i><span class="gzac-t"><b>邮箱</b><small>' + esc(m) + '</small></span></div>'
-      : '<button type="button" class="gzac-home gzid-row" data-mailrow><i class="gzac-ic is-home">' + IC.mail + '</i><span class="gzac-t"><b>绑定邮箱</b>' + rwf(mailGift()) + '</span>' + IC.chev + '</button>';
-    const home = STANDALONE || a.home ? '' : '<button type="button" class="gzac-home gzid-row" data-homerow><i class="gzac-ic is-home">' + IC.home + '</i><span class="gzac-t"><b>添加「拱猪」到手机桌面</b><small><i class="gzac-rw">' + COIN + '+' + fmt(HOME_GIFT) + '</i></small></span>' + IC.chev + '</button>';
-    return [pw, ml, home].filter(Boolean).join('<hr class="gzac-hr">');
+    const it = ITEMS(), nd = it.filter((x) => x.done).length;
+    let first = true;
+    const row = (x) => {
+      const hot = !x.done && first; if (!x.done) first = false;
+      const sub = x.done ? (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') : x.n ? '<small><i class="gzac-rw">' + COIN + '+' + fmt(x.n) + '</i></small>' : '';
+      const act = x.done ? '<em class="gzid-done">' + IC.ok + '</em>' : '<span class="gzid-go' + (hot ? ' is-hot' : '') + '">' + x.go + '</span>';
+      const tag = x.done && x.k === 'mail' ? 'div' : 'button type="button"';
+      return '<' + tag + ' class="gzac-home gzid-row' + (x.done ? ' is-done' : '') + '" data-' + x.k + 'row><i class="gzac-ic gzid-ic">' + x.ic + '</i><span class="gzac-t"><b>' + x.t + '</b>' + sub + '</span>' + act + '</' + tag.split(' ')[0] + '>';
+    };
+    const bar = '<span class="gzid-bar">' + it.map((x) => '<i' + (x.done ? ' class="on"' : '') + '></i>').join('') + '</span>';
+    return '<div class="gzmp-h gzid-h">猪猪推荐<small class="gzid-cnt' + (nd === it.length ? ' is-all' : '') + '">' + nd + ' / ' + it.length + '</small></div>' + bar +
+      it.map(row).join('<hr class="gzac-hr">');
   }
   function paintCard() {
     const hero = document.querySelector('.gzmp-hero');
@@ -302,11 +316,11 @@
       if (inHero) hero.appendChild(cardEl); else old.after(cardEl);
       cardEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-pwrow]')) pwDialog();
-        else if (e.target.closest('[data-mailrow]')) bindMail();
+        else if (e.target.closest('button[data-mailrow]')) bindMail();
         else if (e.target.closest('[data-homerow]')) { const A = root.GongzhuAcct; if (A && A.homeGuide) A.homeGuide(); }
       });
     }
-    const h = (cardEl.classList.contains('gzid-inhero') ? '' : '<div class="gzmp-h gzid-h">猪猪推荐</div>') + rows();
+    const h = rows();
     if (cardEl.dataset.h !== h) { cardEl.dataset.h = h; cardEl.innerHTML = h; }
   }
   // 游客最底下：「登录已有账号」（换设备回来的人从这里进）；登录了是原来的「退出账号」
