@@ -906,10 +906,12 @@
       });
     }
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
+    // ?gzadt=b（2026-12-17 用户）：没看完一直写（a/3），按钮写「观看」
+    const ADT2 = (() => { try { if (/[?&]gzadt=0/.test(location.search)) { localStorage.removeItem('gzadt.pv'); return false; } if (/[?&]gzadt=b/.test(location.search)) localStorage.setItem('gzadt.pv', 'b'); return localStorage.getItem('gzadt.pv') === 'b'; } catch (_) { return false; } })();
     function adtRow(s) {
       const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N;
-      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + (a > 0 && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + vpR().tk + '</i>' : '') + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
-        (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + '领取</button>') + '</div>';
+      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + ((ADT2 || a > 0) && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + vpR().tk + '</i>' : '') + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
+        (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + (ADT2 ? '观看' : '领取') + '</button>') + '</div>';
     }
     function claimAdt(btn) {
       rewarded('task').then((ok) => {

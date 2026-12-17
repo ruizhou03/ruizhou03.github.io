@@ -118,7 +118,7 @@
 .gzid-nbrow.is-done .gzac-t b { color: #8a8275; }
 .gzid-pg { margin-left: 2px; font: 600 12.5px 'GZ Num', Georgia, serif; color: #8a8275; }
 .gzid-nblock { margin: 2px 0 0; text-align: center; font-size: 13px; color: #8a8275; }
-.gzid-nbbody.is-lk .gzid-nbrow { opacity: .5; }
+.gzid-nbbody.is-lk .gzid-nbrow .gzac-t { opacity: .5; }
 button.gzid-go { border: 0; cursor: pointer; font-family: inherit; }
 .gzid-go.is-ghost { background: #fffdf8; color: #1d1b18; box-shadow: none; border: 1.5px solid #1d1b18; padding: 6px 13px; }
 /* 新手卡按钮只两种（2026-12-17 用户：三种颜色太多）：要去做的 = 白底黑描边（同今日任务「去完成」），领取 = 红底（轻轻跳） */
@@ -140,6 +140,7 @@ button.gzid-go { border: 0; cursor: pointer; font-family: inherit; }
   font: 600 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-style: normal; letter-spacing: 0; text-align: center; }
 .gzid-nb .gzid-go.is-ghost { background: #fffdf8; color: #1d1b18; padding: 8px 14px; }
 .gzid-nb .gzid-go.is-got { border-color: #cfc6b6; background: #ebe5d8; color: #a69c8a; box-shadow: 0 2px 0 #cfc6b6; animation: none; }
+.gzid-nb .gzid-go.is-ghost.is-lkd { border-color: #cfc6b6; background: #ebe5d8; color: #a69c8a; box-shadow: 0 2px 0 #cfc6b6; cursor: default; }   /* 没到的天：按钮放出来但盖灰（2026-12-17 用户） */
 
 /* 宝箱跳动分档：0 不动 → 1 偶尔晃一下 → 2 常跳 → 3 跳得高 → 4（能领）一直蹦 */
 .gzid-nbbig.is-ready .gzid-chest { animation: none; }

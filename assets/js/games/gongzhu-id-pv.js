@@ -305,8 +305,8 @@
    * 三天里「猪猪推荐」卡收起，换成这张；全部做完再领一个大礼。预览：开始时间记本机 gzid.pv.nb，?gzid=b,nbd2 / nbd3 / nbend 假装第 2、3 天 / 已过期 */
   const NB = 'gzid.pv.nb';
   const NB_DAYS = [
-    [['tut', '学会玩法', 500], ['r1', '打满 1 局', 500], ['pw', '设置密码', GIFT]],
-    [['r5', '累计打满 5 局', 1000], ['pig', '吃 1 次猪', 500], ['mail', '绑定邮箱', GIFT]],
+    [['tut', '学会玩法', 500], ['r1', '打满 1 局', 500], ['pw', '为账号设置密码', GIFT]],
+    [['r5', '累计打满 5 局', 1000], ['pig', '吃 1 次猪', 500], ['mail', '为账号绑定邮箱', GIFT]],
     [['r10', '累计打满 10 局', 1000], ['net', '和好友联机', 1000], ['home', '添加「拱猪」到手机桌面', HOME_GIFT]],
   ];
   const NB_ALL = 5000;   // 九条全做完的大礼
@@ -351,7 +351,8 @@
     const row = ([k, nm, n]) => {
       const [v, m] = st[k], acct = ['pw', 'mail', 'home'].includes(k), done = acct ? v >= m : !!got[k], ready = !acct && !got[k] && v >= m;
       const prog = !done && !ready && m > 1 && v > 0 ? '<small class="gzid-pg">（' + v + '/' + m + '）</small>' : '';
-      const btn = lockedDay ? '' : done ? '<em class="gzid-go is-got">' + (acct ? '已完成' : '已领取') + '</em>' : ready ? '<button type="button" class="gzid-go is-claim" data-nbget="' + k + '">领取</button>'
+      const lkb = (t) => '<button type="button" class="gzid-go is-ghost is-lkd" disabled>' + t + '</button>';   // 没到的天：按钮照样放出来、盖灰（2026-12-17 用户）
+      const btn = lockedDay ? lkb(acct ? NB_GO[k] : '去完成') : done ? '<em class="gzid-go is-got">' + (acct ? '已完成' : '已领取') + '</em>' : ready ? '<button type="button" class="gzid-go is-claim" data-nbget="' + k + '">领取</button>'
         : acct ? '<button type="button" class="gzid-go is-ghost" data-' + k + 'row>' + NB_GO[k] + '</button>' : '<button type="button" class="gzid-go is-ghost" data-nbgo="' + k + '">去完成</button>';
       return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t"><b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
     };
@@ -415,11 +416,11 @@
     const it = ITEMS(), left = it.filter((x) => !x.done).length;
     let b = tabs.querySelector('[data-tktab="k"]'), pane = tabs.closest('.gzmp-sign').querySelector('[data-tkpane="k"]');
     if (nb().live || !left) { if (b) b.remove(); if (pane) pane.remove(); return; }
-    const NM = { pw: '设置密码', mail: '绑定邮箱', home: '添加「拱猪」到手机桌面' };
+    const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到手机桌面' };
     const rowsH = it.map((x) => '<div class="gzmp-tk"><span class="nm">' + NM[x.k] + (x.done || !x.n ? '' : '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(x.n) + '</b>') + '</span>' +
       (x.done ? '<em>已完成</em>' : '<button type="button" class="go" data-' + x.k + 'row>' + x.go + '</button>') + '</div>').join('');
     if (!b) {
-      tabs.insertAdjacentHTML('beforeend', '<button type="button" role="tab" data-tktab="k" class="gzid-dot">必做</button>');
+      tabs.insertAdjacentHTML('beforeend', '<button type="button" role="tab" data-tktab="k" class="gzid-dot">推荐</button>');
       b = tabs.lastElementChild;
     }
     const panes = tabs.closest('.gzmp-sign').querySelectorAll('[data-tkpane]');
