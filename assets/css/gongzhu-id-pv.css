@@ -192,3 +192,8 @@ button.gzid-chest { padding: 0; border: 0; background: none; cursor: pointer; }
 .gzid-loot b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #8a6a2a; letter-spacing: .02em; }
 .gzme-low.gzid-chestm .gzmp-ra { grid-template-columns: 1fr; }
 .gzid-chestm .gzmp-ra .gzmp-btn { flex: 1; max-width: none; }
+/* 宝箱弹窗里放真会员卡（金卡，同会员中心 / 兑换会员码那张）缩小（2026-12-17 用户） */
+.gzid-loot i { height: 84px; }
+.gzid-loot-vc { position: relative; display: block; width: 124px; height: 84px; }
+.gzid-loot-vc > * { position: absolute !important; left: 50%; top: 50%; margin: 0 !important; transform: translate(-50%, -50%) scale(.62) rotate(-6deg) !important; }
+.gzid-loot-c svg, .gzid-loot-c .gzac-coin { width: 52px; height: 52px; }

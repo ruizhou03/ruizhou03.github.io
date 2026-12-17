@@ -459,7 +459,7 @@
     const all = NB_DAYS.flat(), nDone = all.filter(([k]) => got[k] || (['pw', 'mail', 'home'].includes(k) && st[k][0])).length;
     const ready = nDone === all.length && !got.all, done = !!got.all;
     const m = mask('<div class="gzid-chestbig' + (ready ? ' is-ready' : '') + '">' + CHEST + '</div><b class="gzme-low-t">新手宝箱</b>' +
-      '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(NB_ALL) + '</b></div><div><i class="gzid-loot-v">' + VCARD + '</i><b>会员 ' + NB_VIP + ' 天</b></div></div>' +
+      '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(NB_ALL) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (root.GongzhuShopPv && root.GongzhuShopPv.card ? root.GongzhuShopPv.card(0) : VCARD) + '</span></i><b>会员 ' + NB_VIP + ' 天</b></div></div>' +
       '<div class="gzmp-ra">' + (ready ? '<button type="button" class="gzmp-btn is-pri" data-get>领取</button>' : '<button type="button" class="gzmp-btn' + (done ? '' : ' is-pri') + '" data-x>' + (done ? '已领取' : '知道了') + '</button>') + '</div>', '新手宝箱');
     m.classList.add('gzid-chestm');
     m.addEventListener('click', (e) => {
