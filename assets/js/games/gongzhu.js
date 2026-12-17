@@ -166,7 +166,8 @@
   // 2026-12-12 用户说上线 a（连同开局动画）：默认 a；?gzwait=0 回旧版，?gzwait=b|c 看另两版
   /* ?gzbot=b（2026-12-17 用户，预览；要服务器认 add_ai / set_ai 带来的 nick / avatar）：房主加机器人时先叫「机器人」、一两秒后才变成随机名字——
    *   改成网页这边给每一档备好两个名字和头像（联机每档最多也就两个），点了直接用、一起发给服务器，画面上一出来就是定好的名字 */
-  const GZBOT = new URLSearchParams(location.search).get('gzbot') === 'b';
+  // 2026-12-17 用户说上线（服务器 v319 已部署）：已默认，?gzbot=0 回旧
+  const GZBOT = new URLSearchParams(location.search).get('gzbot') !== '0';
   if (GZBOT) document.documentElement.classList.add('gzbot-b');
   const GZWAIT = new URLSearchParams(location.search).get('gzwait') === '0' ? '' : 'a';   // 2026-12-15 落选的 b / c 版已删
   if (GZWAIT) document.documentElement.classList.add('gzw-' + GZWAIT);
