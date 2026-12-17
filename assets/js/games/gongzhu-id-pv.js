@@ -300,6 +300,102 @@
     return '<div class="gzmp-h gzid-h">猪猪推荐<small class="gzid-cnt' + (nd === it.length ? ' is-all' : '') + '">' + nd + ' / ' + it.length + '</small></div>' + bar +
       it.map(row).join('<hr class="gzac-hr">');
   }
+  /* ── 新手 3 天（2026-12-17 用户：做成新手任务，3 天自动过期；设密码 / 绑邮箱 / 放桌面分在三天里；过期没做完的这三条回到「猪猪推荐」卡）──
+   * 第 1 天 = 第一次打开的那天（自然日），第 3 天晚上 12 点过期。之前几天的任务三天里随时能补；后面的天到了才开（灰着写「明天开启」）。
+   * 三天里「猪猪推荐」卡收起，换成这张；全部做完再领一个大礼。预览：开始时间记本机 gzid.pv.nb，?gzid=b,nbd2 / nbd3 / nbend 假装第 2、3 天 / 已过期 */
+  const NB = 'gzid.pv.nb';
+  const NB_DAYS = [
+    [['tut', '学会玩法', 500], ['r1', '打满 1 局', 500], ['pw', '设置密码', GIFT]],
+    [['r5', '累计打满 5 局', 1000], ['pig', '吃 1 次猪', 500], ['mail', '绑定邮箱', GIFT]],
+    [['r10', '累计打满 10 局', 1000], ['net', '和好友联机', 1000], ['home', '添加「拱猪」到手机桌面', HOME_GIFT]],
+  ];
+  const NB_ALL = 5000;   // 九条全做完的大礼
+  const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
+  function nb() {
+    let o = J(get(NB), null);
+    if (!o || !o.d0) { o = { d0: dayNo(Date.now()), got: {} }; set(NB, JSON.stringify(o)); }
+    let d = dayNo(Date.now()) - o.d0 + 1;
+    const fake = (q.match(/[?&]gzid=[^&]*nb(d[23]|end)/) || [])[1];
+    if (fake) d = fake === 'end' ? 4 : +fake[1];
+    return Object.assign(o, { day: d, live: d <= 3 });
+  }
+  const setNb = (o) => set(NB, JSON.stringify({ d0: o.d0, got: o.got || {} }));
+  function nbState(o) {
+    let sm = null;
+    try { sm = root.GongzhuStats && root.GongzhuStats.summary ? root.GongzhuStats.summary() : null; } catch (_) { /* */ }
+    const t0 = (o.d0 * 864e5) + new Date().getTimezoneOffset() * 60000;
+    const rx = sm && sm.rx ? sm.rx.filter((x) => x.t >= t0) : [];
+    const gm = sm ? (sm.recent60 || sm.recent || []).filter((x) => x.t >= t0) : [];
+    const rounds = Math.max(rx.length, gm.reduce((a, x) => a + (x.seen | 0), 0));
+    const a = J(get('gz.acct.v1'), {});
+    return {
+      tut: [get('gz.tut.v1') ? 1 : 0, 1], r1: [Math.min(1, rounds), 1], r5: [Math.min(5, rounds), 5], r10: [Math.min(10, rounds), 10],
+      pig: [rx.some((x) => x.pig > 0) || gm.some((x) => x.eatPig > 0) ? 1 : 0, 1], net: [rx.some((x) => x.fr > 0) || gm.some((x) => x.fr > 0) ? 1 : 0, 1],
+      pw: [hasPw() ? 1 : 0, 1], mail: [mail() ? 1 : 0, 1], home: [STANDALONE || a.home ? 1 : 0, 1],
+    };
+  }
+  const NB_GO = { pw: '去设置', mail: '去绑定', home: '去添加' };
+  let nbTab = 0;
+  function nbHtml(o) {
+    const st = nbState(o), got = o.got || {};
+    const all = NB_DAYS.flat(), nDone = all.filter(([k]) => got[k] || (['pw', 'mail', 'home'].includes(k) && st[k][0])).length;
+    // 倒计时：到第 3 天晚上 12 点（今天还剩几小时 + 后面还有几天）
+    const nw = new Date(), hh = Math.max(1, 24 - nw.getHours() - (nw.getMinutes() ? 1 : 0)), dd = 3 - o.day;
+    const cd = '剩 ' + (dd > 0 ? dd + ' 天 ' : '') + hh + ' 小时';
+    if (!nbTab) nbTab = Math.min(o.day, 3);
+    const tabs = '<div class="gzid-nbtabs">' + NB_DAYS.map((_, i) => {
+      const lock = i + 1 > o.day, can = !lock && NB_DAYS[i].some(([k]) => !got[k] && st[k][0] >= st[k][1] && !['pw', 'mail', 'home'].includes(k));
+      return '<button type="button" data-nbtab="' + (i + 1) + '"' + (nbTab === i + 1 ? ' class="on"' : '') + '>第 ' + (i + 1) + ' 天' + (lock ? '<svg viewBox="0 0 24 24" class="gzid-lk" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11"/></svg>' : '') + (can ? '<i></i>' : '') + '</button>';
+    }).join('') + '</div>';
+    const lockedDay = nbTab > o.day;
+    const row = ([k, nm, n]) => {
+      const [v, m] = st[k], acct = ['pw', 'mail', 'home'].includes(k), done = acct ? v >= m : !!got[k], ready = !acct && !got[k] && v >= m;
+      const prog = !done && !ready && m > 1 && v > 0 ? '<small class="gzid-pg">（' + v + '/' + m + '）</small>' : '';
+      const btn = lockedDay ? '' : done ? '<em class="gzid-done">' + IC.ok + '</em>' : ready ? '<button type="button" class="gzid-go is-claim" data-nbget="' + k + '">领取</button>'
+        : acct ? '<button type="button" class="gzid-go" data-' + k + 'row>' + NB_GO[k] + '</button>' : '<button type="button" class="gzid-go is-ghost" data-nbgo="' + k + '">去完成</button>';
+      return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t"><b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
+    };
+    const body = lockedDay ? '<p class="gzid-nblock">' + (nbTab - o.day === 1 ? '明天' : '后天') + '开启</p>' + NB_DAYS[nbTab - 1].map(row).join('') : NB_DAYS[nbTab - 1].map(row).join('');
+    const bigReady = nDone === all.length && !got.all, bigDone = !!got.all;
+    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest">' + CHEST + '</span><span class="gzac-t"><b>全部完成</b><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span></span>' +
+      (bigDone ? '<em class="gzid-done">' + IC.ok + '</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><small>' + nDone + ' / ' + all.length + '</small></span>') + '</div>';
+    return '<div class="gzmp-h gzid-h">新手 3 天<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody">' + body + '</div>' + big;
+  }
+  const CHEST = '<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M6 20h36v18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3Z" fill="#c9844a" stroke="#1d1b18" stroke-width="2"/><path d="M6 20c0-9 6-15 18-15s18 6 18 15Z" fill="#dc9a5c" stroke="#1d1b18" stroke-width="2"/><path d="M6 20h36" stroke="#1d1b18" stroke-width="2"/><rect x="19" y="16" width="10" height="12" rx="2.5" fill="#e9c66e" stroke="#1d1b18" stroke-width="2"/><circle cx="24" cy="22" r="1.8" fill="#1d1b18"/><path d="M14 6.5v34M34 6.5v34" stroke="#1d1b18" stroke-width="1.4" opacity=".35"/></svg>';
+  let nbEl = null;
+  function paintNb() {
+    const o = nb();
+    const hero = document.querySelector('.gzmp-hero');
+    if (!o.live) { if (nbEl) { nbEl.remove(); nbEl = null; } return false; }
+    if (!hero) return true;
+    const anchor = cardEl && cardEl.isConnected ? cardEl : hero;
+    if (!nbEl || !nbEl.isConnected || nbEl.previousElementSibling !== anchor) {
+      if (nbEl) nbEl.remove();
+      nbEl = document.createElement('div');
+      nbEl.className = 'gzmp-card gzid-nb';
+      anchor.after(nbEl);
+      nbEl.addEventListener('click', (e) => {
+        const tb = e.target.closest('[data-nbtab]');
+        if (tb) { nbTab = +tb.dataset.nbtab; paintNb(); return; }
+        if (e.target.closest('[data-pwrow]')) { pwDialog(); return; }
+        if (e.target.closest('[data-mailrow]')) { bindMail(); return; }
+        if (e.target.closest('[data-homerow]')) { const A = root.GongzhuAcct; if (A && A.homeGuide) A.homeGuide(); return; }
+        const g = e.target.closest('[data-nbget]');
+        if (g) {
+          const k = g.dataset.nbget, oo = nb(), it = NB_DAYS.flat().find((x) => x[0] === k);
+          oo.got = oo.got || {}; oo.got[k] = 1; setNb(oo);
+          const Me = root.GongzhuMePv && root.GongzhuMePv.api;
+          if (Me && Me.gotCoins) Me.gotCoins(k === 'all' ? NB_ALL : it[2], k === 'all' ? '新手任务全部完成' : '已领取');
+          paintNb(); return;
+        }
+        if (e.target.closest('[data-nbgo]')) { const c = document.querySelector('.gzmp-x[data-close]'); if (c) c.click(); }   // 去完成 = 回主页面打一局
+      });
+    }
+    const h = nbHtml(o);
+    if (nbEl.dataset.h !== h) { nbEl.dataset.h = h; nbEl.innerHTML = h; }
+    return true;
+  }
+
   function paintCard() {
     const hero = document.querySelector('.gzmp-hero');
     if (!hero) return;
@@ -331,7 +427,7 @@
     if (user()) { if (b) b.remove(); return; }
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzid-login" data-idlogin>登录已有账号</button>'); }
   }
-  function paint() { paintHero(); paintCard(); paintIn(); }
+  function paint() { paintHero(); paintCard(); const on = paintNb(); if (cardEl) cardEl.hidden = on; paintIn(); }
 
   /* ── 开局：「开始游戏」（= 游客，分到玩家号）/「我有账号」── */
   function paintEntry() {
