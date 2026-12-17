@@ -204,7 +204,9 @@
     },
 
     requestEmailCode: async function (email) {
-      var r = await post('/auth?action=request-email-code', { email: email });
+      // 从哪个游戏登录：服务器按它换验证码邮件的图标 / 名字 / 入口（2026-12-17）
+      var path = location.pathname, app = /\/toolbox\/gongzhu\//.test(path) ? 'gongzhu' : /\/toolbox\/puffcat\//.test(path) ? 'puffcat' : '';
+      var r = await post('/auth?action=request-email-code', app ? { email: email, app: app } : { email: email });
       if (!r.ok) return { ok: false, error: (r.data && r.data.error) || 'failed', status: r.status };
       return { ok: true };
     },

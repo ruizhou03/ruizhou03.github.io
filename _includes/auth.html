@@ -193,7 +193,7 @@
         </div>
         <div class="sa-field" id="sa-code-field" hidden>
           <label for="sa-code">邮件验证码</label>
-          <input type="text" id="sa-code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="8 位数字">
+          <input type="text" id="sa-code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}" placeholder="邮件里的数字">
         </div>
         <button type="submit" class="sa-submit" id="sa-submit">发送验证码</button>
         <button type="button" class="sa-resend" id="sa-resend" hidden>重新发送验证码</button>

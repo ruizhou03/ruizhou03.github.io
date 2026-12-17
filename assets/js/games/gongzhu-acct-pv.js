@@ -396,7 +396,7 @@
     const $ = (id) => document.getElementById(id);
     if ($('sa-title')) $('sa-title').textContent = '注册 / 登录账号';
     if ($('sa-email')) $('sa-email').placeholder = '请输入邮箱';
-    if ($('sa-code')) $('sa-code').placeholder = '请输入 8 位验证码';
+    if ($('sa-code')) $('sa-code').placeholder = '请输入 6 位验证码';
     const cl = document.querySelector('label[for="sa-code"]'); if (cl) cl.textContent = '验证码';
     tuneLoginBox();
   }
