@@ -146,8 +146,8 @@
     const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32" placeholder="' + ph + '" data-' + k + '>' +
       '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>';
     const m = mask(ART + '<b class="gzme-low-t gzid-ttl">' + (again ? '修改密码' : '设置密码') + '</b>' +   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
-      box('pw', '至少 6 位，含字母', 'new-password') +
-      '<div class="gzid-gap"></div>' + box('pw2', '再输一遍', 'new-password') +
+      box('pw', '输入新密码', 'new-password') +
+      '<div class="gzid-gap"></div>' + box('pw2', '确认密码', 'new-password') +
       '<p class="gzid-err" data-err></p>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-save>保存</button></div>', again ? '修改密码' : '设置密码');
     const inp = m.querySelector('[data-pw]'), inp2 = m.querySelector('[data-pw2]'), err = m.querySelector('[data-err]');
