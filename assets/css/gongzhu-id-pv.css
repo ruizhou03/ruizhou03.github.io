@@ -1,0 +1,48 @@
+/* 拱猪 · 玩家号 + 可选密码 + 可绑邮箱（预览 ?gzid=b，见 gongzhu-id-pv.js） */
+.gzid-on .gzac-card:not(.gzid-card) { display: none !important; }
+
+/* 「我的」名字下的玩家号 */
+.gzid-line { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin: 1px 0 3px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: #8a8275; font: 600 13px/1.2 'GZ Num', Georgia, 'GZ Serif', serif; letter-spacing: .04em; }
+.gzid-line i { display: inline-grid; place-items: center; width: 16px; height: 16px; }
+.gzid-line svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzid-line.is-ok { color: #3f7a52; }
+.gzmp-hero .info { display: flex; flex-direction: column; }
+
+/* 账号卡三行 */
+.gzmp-card.gzid-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.gzid-row.is-done { cursor: default; }
+.gzid-row .gzac-t small { color: #8a8275; }
+
+/* 弹窗 */
+.gzid-m .gzac-rc { text-align: center; }
+.gzid-art { display: block; width: 112px; height: 86px; margin: 2px auto 6px; }
+.gzid-pid { display: block; margin: 0 0 14px; font: 700 22px/1.2 'GZ Num', Georgia, serif; letter-spacing: .08em; color: #1d1b18; }
+.gzid-pw { position: relative; display: block; }
+.gzid-pw input { box-sizing: border-box; width: 100%; height: 46px; padding: 0 46px 0 14px; border: 1.5px solid #d9cfbd; border-radius: 12px; background: #fbf7ee;
+  font: 16px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #1d1b18; outline: 0; }
+.gzid-pw input:focus { border-color: #1d1b18; background: #fffdf8; }
+.gzid-pw input.is-bad, .gzid-form input.is-bad { border-color: #b4392c !important; background: #fdf3f1 !important; }
+.gzid-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #8a8275; cursor: pointer; }
+.gzid-eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gzid-err { min-height: 18px; margin: 6px 2px 4px; text-align: left; font-size: 12.5px; line-height: 18px; color: #b4392c; }
+
+/* 登录框：玩家号 / 邮箱 切换（样式照「今日任务」对局 / 成就那两颗键） */
+#sa-overlay .gzid-sw { display: flex; width: max-content; margin: -6px auto 16px; padding: 2px; border: 1.5px solid #1d1b18; border-radius: 999px; background: #fffdf8; }
+#sa-overlay .gzid-sw[hidden] { display: none !important; }
+#sa-overlay .gzid-sw button { min-width: 84px; padding: 7px 16px; border: 0; border-radius: 999px; background: none; color: #6a6358; font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .06em; cursor: pointer; }
+#sa-overlay .gzid-sw button.on { background: #1d1b18; color: #fffdf8; }
+#sa-overlay .gzid-form .sa-field { margin-bottom: 12px; }
+#sa-overlay .gzid-form .gzid-pw input { height: auto; padding: 11px 46px 11px 12px; }
+#sa-overlay .gzid-form .gzid-err { margin: -4px 2px 6px; }
+#sa-overlay .gzid-form .gzid-err:empty { min-height: 0; margin: 0; }
+#sa-overlay .gzid-forgot { display: block; margin: 12px auto 0; padding: 4px 10px; border: 0; background: none; color: #8a8275; font: 500 13.5px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; cursor: pointer; }
+#sa-overlay .sa-card.gzid-isid .sa-google-wrap, #sa-overlay .sa-card.gzid-isid .sa-divider { display: none !important; }
+
+.gzid-toast { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 99999; padding: 9px 18px; border-radius: 999px; background: rgba(29, 27, 24, .86); color: #fffdf8;
+  font: 500 14px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; transition: opacity .3s; }
+.gzid-toast.out { opacity: 0; }
+
+/* 游客「我的」最底下：登录已有账号（同「退出账号」那颗字键） */
+.gzid-login { display: block; margin: 18px auto 8px; padding: 8px 18px; border: 0; background: transparent; color: #8a8275; font: 500 14px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

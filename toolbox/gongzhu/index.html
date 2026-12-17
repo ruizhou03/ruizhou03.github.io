@@ -304,6 +304,8 @@ body_class: gz-fullscreen
      ?gzacct=0 时整段不加载（template 里的东西浏览器不跑）；要排在游戏代码前面，昵称得在 gongzhu.js 读之前摆好 -->
 <template id="gz-auth-tpl">{% include auth.html %}</template>
 <script>if (!/[?&]gzacct=0/.test(location.search)) document.write('<script src="/assets/js/auth/auth.js?v=' + window.GZ_BUILD + '"><\/script>' + document.getElementById('gz-auth-tpl').innerHTML + '<script src="/assets/js/games/gongzhu-acct-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 玩家号 + 可选密码 + 可绑邮箱（预览 ?gzid=b，2026-12-17；?gzid=0 关）：只在开了预览的设备上加载 -->
+<script>try { if (!/[?&]gzacct=0/.test(location.search) && !/[?&]gzid=0/.test(location.search) && (/[?&]gzid=b/.test(location.search) || localStorage.getItem('gzid.pv') === 'b')) document.write('<script src="/assets/js/games/gongzhu-id-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); else if (/[?&]gzid=0/.test(location.search)) localStorage.removeItem('gzid.pv'); } catch (e) {}</script>
 <!-- 游戏代码清单（顺序就是执行顺序）。type 不认识，浏览器不会自己下、不会执行；由下面那段按情况写出真正的 <script>：
      · 平时（和本机预览）：照这份清单一个个下源文件；
      · 线上（?gzfast=0 除外）：改下一份合并压缩版（下面 text/gz-min 那个，scripts/build-gongzhu-min.mjs 照这份清单生成，
