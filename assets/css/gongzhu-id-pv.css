@@ -46,3 +46,7 @@
 /* 游客「我的」最底下：登录已有账号（同「退出账号」那颗字键） */
 .gzid-login { display: block; margin: 18px auto 8px; padding: 8px 18px; border: 0; background: transparent; color: #8a8275; font: 500 14px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif;
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* 开局：只留「开始游戏」大键，下面一行小字「已有账号登录」 */
+.gzac-entry .gzid-has { display: block; margin: 4px auto 0; padding: 8px 16px; border: 0; background: none; color: #6a6358; cursor: pointer;
+  font: 500 14.5px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .06em; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c9bfae; }

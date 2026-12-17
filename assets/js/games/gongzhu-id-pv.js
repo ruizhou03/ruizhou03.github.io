@@ -253,12 +253,11 @@
     box.dataset.gzid = '1';
     const g = box.querySelector('[data-ent="guest"]'), l = box.querySelector('[data-ent="login"]');
     if (!g || !l) return;
+    // 2026-12-17 用户：主流玩家一上来只点「开始游戏」，不用想；换设备的少数人点下面一行小字「已有账号登录」
     g.querySelector('b').textContent = '开始游戏';
-    l.querySelector('b').textContent = '我有账号';
-    g.classList.add('is-primary'); l.classList.remove('is-primary');
-    box.insertBefore(g, l);
-    // 「我有账号」打开的是两栏登录框（默认玩家号）
-    l.addEventListener('click', (e) => { e.stopImmediatePropagation(); login('id'); }, true);
+    g.classList.add('is-primary');
+    l.hidden = true; l.style.display = 'none';
+    box.insertAdjacentHTML('beforeend', '<button type="button" class="gzid-has" data-idlogin>已有账号登录</button>');
   }
 
   // 点击：复制玩家号、底下登录；游客没钥匙时点名字 / 头像 = 设置密码（原来是去登录）
