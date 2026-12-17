@@ -674,8 +674,16 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-lobby-seat .gz-avatar.is-bot { border-style: double; border-width: 3px; }
 .gz-lobby-seat.is-empty .gz-avatar { border-style: dashed; color: var(--gz-ink-mute); font-size: 24px; }
 .gz-lobby-name { font-size: 15px; font-weight: 600; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ?gzbot=b（2026-12-17 用户：等人页上面三家头像和名字隔得比牌局里开）：竖屏里那三格照牌局的样子——
+   名字同字号同粗细（14px / 700 / 行高 1.2），头像和名字之间同样的空（对家 3px、上下家 7px），头像也不再往下多垫 6px */
+@media (max-aspect-ratio: 1/1) {
+  html.gzbot-b .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { gap: 7px; padding-top: 0; }
+  html.gzbot-b .is-lobby .gz-seat-top:not(.gz-seat-me) .gz-lobby-seat { gap: 3px; }
+  html.gzbot-b .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
+}
 /* 房主刚加、服务器还没确认的机器人：先画上去，略淡一点 */
 .gz-lobby-seat.is-pending .gz-avatar, .gz-lobby-seat.is-pending .gz-lobby-name { opacity: 0.7; }
+html.gzbot-b .gz-lobby-seat.is-pending .gz-avatar, html.gzbot-b .gz-lobby-seat.is-pending .gz-lobby-name { opacity: 1; }   /* ?gzbot=b：名字已经定好，不再先发灰再变深 */
 .gz-lobby-seat.is-empty .gz-lobby-name { color: var(--gz-ink-mute); font-weight: 400; }
 
 .gz-lobby {

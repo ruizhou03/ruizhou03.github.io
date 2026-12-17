@@ -164,6 +164,10 @@
    *   b 牌背等发牌：a 的基础上，手牌区摆一把扣着的牌背（13 张小扇形），像牌已经放好、等开局
    *   c 四人一排：上面一排和我那一栏都不放，房号牌下面一排四个座位（我在最左，往后是下家 / 对家 / 上家），全挤在中间一块 */
   // 2026-12-12 用户说上线 a（连同开局动画）：默认 a；?gzwait=0 回旧版，?gzwait=b|c 看另两版
+  /* ?gzbot=b（2026-12-17 用户，预览；要服务器认 add_ai / set_ai 带来的 nick / avatar）：房主加机器人时先叫「机器人」、一两秒后才变成随机名字——
+   *   改成网页这边给每一档备好两个名字和头像（联机每档最多也就两个），点了直接用、一起发给服务器，画面上一出来就是定好的名字 */
+  const GZBOT = new URLSearchParams(location.search).get('gzbot') === 'b';
+  if (GZBOT) document.documentElement.classList.add('gzbot-b');
   const GZWAIT = new URLSearchParams(location.search).get('gzwait') === '0' ? '' : 'a';   // 2026-12-15 落选的 b / c 版已删
   if (GZWAIT) document.documentElement.classList.add('gzw-' + GZWAIT);
   /* ?gzvote=b（2026-12-10 用户，预览；要服务器 propose / vote 动作）：两局之间房主可以提「分数清零重来」「改终点 / 限时」，坐着的真人都点同意才生效。
@@ -6638,14 +6642,31 @@
     let players = st.players.slice();
     for (const { action, body } of ops) {
       if (action === 'add_ai' && !players.some((p) => p.seat === body.seat)) {
-        players.push({ id: 'pending_' + body.seat, nick: '机器人', seat: body.seat, isAi: true, aiLevel: body.level, online: true, avatar: 'bot-navy', pending: true });
+        players.push({ id: 'pending_' + body.seat, nick: body.nick || '机器人', seat: body.seat, isAi: true, aiLevel: body.level, online: true, avatar: body.avatar || 'bot-navy', pending: true });
       } else if (action === 'remove_ai') {
         players = players.filter((p) => !(p.seat === body.seat && p.isAi));
       } else if (action === 'set_ai') {
-        players = players.map((p) => (p.seat === body.seat && p.isAi ? Object.assign({}, p, { aiLevel: body.level }) : p));
+        players = players.map((p) => (p.seat === body.seat && p.isAi ? Object.assign({}, p, { aiLevel: body.level }, body.nick && p.aiLevel !== body.level ? { nick: body.nick, avatar: body.avatar } : null) : p));
       }
     }
     return Object.assign({}, st, { players });
+  }
+  /* ?gzbot=b：每一档备好两个「名字 + 头像」（避开房里已有的），加 / 换档时取一个、再补满 */
+  function botDraw(level) {
+    const A = window.GongzhuAvatars, st = online && online.st;
+    if (!GZBOT || !A || !st) return null;
+    const P = tierPool(TIER_LABELS[level] ? level : 'normal');
+    const live = st.players.filter((p) => !p.left).concat(st.spectators || []);
+    const nicks = live.map((p) => p.nick), faces = live.map((p) => p.avatar);
+    const bags = online.botBags || (online.botBags = {});
+    let bag = (bags[level] || []).filter((b) => !nicks.includes(b.nick) && !faces.includes(b.avatar));
+    const pick = (pool, taken) => { const free = pool.filter((x) => !taken.includes(x)); const from = free.length ? free : pool; return from[(Math.random() * from.length) | 0]; };
+    const fill = () => { while (bag.length < 2) bag.push({ nick: pick(P.nicks, nicks.concat(bag.map((b) => b.nick))), avatar: pick(P.faces, faces.concat(bag.map((b) => b.avatar))) }); };
+    fill();
+    const got = bag.shift();
+    fill();
+    bags[level] = bag;
+    return got;
   }
   function redrawLobby() {
     if (!online || !online.base || online.base.phase !== 'lobby') return;
@@ -6662,9 +6683,14 @@
       redrawLobby();
       return;
     }
+    if (GZBOT && (action === 'add_ai' || action === 'set_ai') && !body.nick) {
+      const cur = action === 'set_ai' && my.st && my.st.players.find((p) => p.seat === body.seat && p.isAi);
+      const got = cur && cur.aiLevel === body.level ? null : botDraw(body.level);   // 同档再点一下不换名
+      if (got) Object.assign(body, got);
+    }
     if (action === 'set_ai') {
       const i = unsent('add_ai', body.seat);
-      if (i >= 0) { my.ops[i].body.level = body.level; redrawLobby(); return; }
+      if (i >= 0) { Object.assign(my.ops[i].body, { level: body.level }, body.nick ? { nick: body.nick, avatar: body.avatar } : null); redrawLobby(); return; }
     }
     if (action === 'start' && my.ops.some((o) => o.action === 'start')) return;
     my.ops.push({ action, body, sent: false });
