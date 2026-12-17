@@ -475,6 +475,8 @@
       '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(NB_ALL) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (root.GongzhuShopPv && root.GongzhuShopPv.card ? root.GongzhuShopPv.card(0) : VCARD) + '</span></i><b>会员 ' + NB_VIP + ' 天</b></div></div>' +
       '<div class="gzmp-ra">' + (ready ? '<button type="button" class="gzmp-btn is-pri" data-get>领取</button>' : '<button type="button" class="gzmp-btn' + (done ? '' : ' is-pri') + '" data-x>' + (done ? '已领取' : '知道了') + '</button>') + '</div>', '新手宝箱');
     m.classList.add('gzid-chestm');
+    const cf = m.querySelector('.gzid-loot-vc .gzvc-cf b');   // 卡上的有效期写成「今天 + 7 天」，跟领到后一致
+    if (cf) { const t = new Date(Date.now() + NB_VIP * 864e5); cf.textContent = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0'); }
     m.addEventListener('click', (e) => {
       if (e.target.closest('[data-get]')) { close(m); const b = nbEl && nbEl.querySelector('[data-nbget="all"]'); if (b) b.click(); return; }
       if (e.target === m || e.target.closest('[data-x]')) close(m);
