@@ -6468,7 +6468,8 @@
   }
   let nextBar = null;
   /* ?gzrc=b 预览（2026-12-17 用户：名帖不好看，照百变小咪）：「房间号」小字 + 四个大数字，底下两颗圆键「复制链接」「二维码」。
-   * 点二维码：房号缩小留在上面、两颗圆键收起、二维码从下面展开；点二维码 / 房号收回。整段是一个连续的变形（CSS 过渡），不重画 */
+   * 点二维码：数字缩小留在上面，圆键淡出、二维码在同一位置淡入放大，中间那一格的高度跟着平滑变；点二维码 / 房号收回。
+   * 不用裁切（overflow）做收放：裁切和放大一起动时，二维码和外框会分层、被切成两截（用户 12-17 截图）。二维码画成一张图片，和外框一起缩放 */
   const GZRC = new URLSearchParams(location.search).get('gzrc') === 'b';
   let rcQr = false;
   const RC_IC = {
@@ -6478,17 +6479,20 @@
   function rcCardHtml(code) {
     return '<div class="gzrc-flip">' +
       '<div class="gzrc-code" data-nb="qrx"><small>房间号</small><b>' + esc(code) + '</b></div>' +
-      '<div class="gzrc-fold is-inv"><div><div class="gzrc-inv"><button type="button" data-nb="copy" aria-label="复制邀请链接">' + RC_IC.link + '</button><button type="button" data-nb="qr" aria-label="二维码">' + RC_IC.qr + '</button></div></div></div>' +
-      '<div class="gzrc-fold is-qr"><div><button type="button" class="gzrc-qrbox" data-nb="qr" aria-label="收起二维码"><span data-qr></span></button></div></div></div>';
+      '<div class="gzrc-swap"><div class="gzrc-inv"><button type="button" data-nb="copy" aria-label="复制邀请链接">' + RC_IC.link + '</button><button type="button" data-nb="qr" aria-label="二维码">' + RC_IC.qr + '</button></div>' +
+      '<button type="button" class="gzrc-qrbox" data-nb="qr" aria-label="收起二维码"><img data-qr alt="房间邀请二维码"></button></div></div>';
   }
   function rcSync() {
     const f = nextBar && nextBar.querySelector('.gzrc-flip');
     if (!f) return;
-    const q = f.querySelector('[data-qr]');
-    if (q && !q.firstChild) { try { window.GamesShell.QR.render(q, NET.inviteUrl(online.code), { scale: 4, margin: 2, dark: '#1d1b18', light: '#fffdf8' }); } catch (_) { rcQr = false; } }
+    const img = f.querySelector('img[data-qr]');
+    if (img && !img.src) { try { img.src = window.GamesShell.QR.toCanvas(NET.inviteUrl(online.code), { scale: 6, margin: 2, dark: '#1d1b18', light: '#fffdf8' }).toDataURL(); } catch (_) { rcQr = false; } }
     f.classList.toggle('is-qr', rcQr);
-    f.querySelectorAll('.gzrc-fold.is-inv button').forEach((b) => { b.tabIndex = rcQr ? -1 : 0; });
-    const qb = f.querySelector('.gzrc-qrbox'); if (qb) qb.tabIndex = rcQr ? 0 : -1;
+    const inv = f.querySelector('.gzrc-inv'), qb = f.querySelector('.gzrc-qrbox'), sw = f.querySelector('.gzrc-swap');
+    inv.querySelectorAll('button').forEach((b) => { b.tabIndex = rcQr ? -1 : 0; });
+    qb.tabIndex = rcQr ? 0 : -1;
+    const on = rcQr ? qb : inv;
+    sw.style.height = (on.offsetTop + on.offsetHeight) + 'px';   // 那一格的高度跟着当前这一面变（CSS 过渡）
   }
   function rcFlip(back) {
     if (back && !rcQr) return;
