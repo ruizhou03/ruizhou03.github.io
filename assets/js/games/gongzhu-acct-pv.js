@@ -29,9 +29,8 @@
   const MIG = 'gzacct.mig';             // 本机（不进存档）：'1' = 这台设备的游客进度已经搬进账号；'0' = 游客那份还留着（选了账号的 / 游客是空号）            // 进存档：拱猪里的昵称（gs.nick.v1 是全站共用的，登录时会被账号昵称盖掉）
   /* ?gzhand=b（2026-12-17 预览，用户真机登录反馈）：①登录礼不刷新页面，直接弹猪币卡；②这台设备的游客一盘没打过 → 不问「留哪一份」，直接用账号的（桌面礼照给）；
    * ③换浏览器接着玩：微信里看放桌面步骤时把一张 30 分钟的票写进链接，Safari 打开自动接上同一个账号 / 游客；Safari 再把票放进 cookie，桌面图标第一次打开接上。?gzhand=0 关 */
-  let HAND = (() => { const q = location.search; if (/[?&]gzhand=0/.test(q)) { try { localStorage.removeItem('gzhand.pv'); } catch (_) { /* */ } return false; }
-    if (/[?&]gzhand=b/.test(q)) { try { localStorage.setItem('gzhand.pv', '1'); } catch (_) { /* */ } return true; }
-    try { return localStorage.getItem('gzhand.pv') === '1'; } catch (_) { return false; } })();
+  // 2026-12-17 用户说上线：默认开；?gzhand=0 回旧（只关这一次打开）
+  let HAND = !/[?&]gzhand=0/.test(location.search);
   const AUTH_URL = URL.replace(/\/api\/gzsave$/, '/api/auth');
   const GIFT = 5000;
   const HOME_GIFT = 3000;               // 第一次从桌面图标打开
@@ -754,7 +753,7 @@
   async function boot() {
     // 链接 / cookie 里带着票（只有开了预览的那边才会发票）→ 这边也算开了预览，接上
     if (HAND || /[?&]gzx=/.test(location.search) || /(?:^|;\s*)gzx=/.test(document.cookie)) {
-      if (await handIn().catch(() => false)) { HAND = true; try { localStorage.setItem('gzhand.pv', '1'); } catch (_) { /* */ } }
+      if (await handIn().catch(() => false)) HAND = true;
     }
     if (HAND && IOS && !WX && !STANDALONE) handOut('cookie');   // Safari：随时可能被加到桌面，先备好票
     wrapSetNick();
