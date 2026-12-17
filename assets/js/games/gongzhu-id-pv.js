@@ -420,7 +420,7 @@
     const rowsH = it.map((x) => '<div class="gzmp-tk"><span class="nm">' + NM[x.k] + (x.done || !x.n ? '' : '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(x.n) + '</b>') + '</span>' +
       (x.done ? '<em>已完成</em>' : '<button type="button" class="go" data-' + x.k + 'row>' + x.go + '</button>') + '</div>').join('');
     if (!b) {
-      tabs.insertAdjacentHTML('beforeend', '<button type="button" role="tab" data-tktab="k" class="gzid-dot">推荐</button>');
+      tabs.insertAdjacentHTML('beforeend', '<button type="button" role="tab" data-tktab="k" class="gzid-dot">账号</button>');
       b = tabs.lastElementChild;
     }
     const panes = tabs.closest('.gzmp-sign').querySelectorAll('[data-tkpane]');
