@@ -317,9 +317,11 @@
     let d = dayNo(Date.now()) - o.d0 + 1;
     const fake = (q.match(/[?&]gzid=[^&]*nb(d[23]|end)/) || [])[1];
     if (fake) d = fake === 'end' ? 4 : +fake[1];
+    if (/[?&]gzid=[^&]*nbfull/.test(q)) { o.got = Object.assign({}, o.got); NB_DAYS.flat().forEach(([k]) => { o.got[k] = 1; }); }   // 预览：九条都领过
     return Object.assign(o, { day: d, live: d <= 3 });
   }
   const setNb = (o) => set(NB, JSON.stringify({ d0: o.d0, got: o.got || {}, exp: o.exp || 0 }));
+  const NB_FULL = /[?&]gzid=[^&]*nbfull/.test(q);
   function nbState(o) {
     let sm = null;
     try { sm = root.GongzhuStats && root.GongzhuStats.summary ? root.GongzhuStats.summary() : null; } catch (_) { /* */ }
@@ -328,14 +330,16 @@
     const gm = sm ? (sm.recent60 || sm.recent || []).filter((x) => x.t >= t0) : [];
     const rounds = Math.max(rx.length, gm.reduce((a, x) => a + (x.seen | 0), 0));
     const a = J(get('gz.acct.v1'), {});
-    return {
+    const r = {
       tut: [get('gz.tut.v1') ? 1 : 0, 1], r1: [Math.min(1, rounds), 1], r5: [Math.min(5, rounds), 5], r10: [Math.min(10, rounds), 10],
       pig: [rx.some((x) => x.pig > 0) || gm.some((x) => x.eatPig > 0) ? 1 : 0, 1], net: [rx.some((x) => x.fr > 0) || gm.some((x) => x.fr > 0) ? 1 : 0, 1],
       pw: [hasPw() ? 1 : 0, 1], mail: [mail() ? 1 : 0, 1], home: [STANDALONE || a.home ? 1 : 0, 1],
     };
+    if (NB_FULL) Object.keys(r).forEach((k) => { r[k] = [r[k][1], r[k][1]]; });   // 预览 ,nbfull：九条都算做完
+    return r;
   }
   const NB_GO = { pw: '去设置', mail: '去绑定', home: '去添加' };
-  let nbTab = 0;
+  let nbTab = 0, nbFullGot = false;
   function nbHtml(o) {
     const st = nbState(o), got = o.got || {};
     const all = NB_DAYS.flat(), nDone = all.filter(([k]) => got[k] || (['pw', 'mail', 'home'].includes(k) && st[k][0])).length;
@@ -357,11 +361,11 @@
       return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t"><b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
     };
     const body = NB_DAYS[nbTab - 1].map(row).join('');   // 没到的天：标签上有锁、任务灰着，不再写「明天开启」（2026-12-17 用户）
-    const bigReady = nDone === all.length && !got.all, bigDone = !!got.all;
+    const bigReady = nDone === all.length && !got.all && !nbFullGot, bigDone = !!got.all || nbFullGot;
     // 宝箱越到后面跳得越明显（2026-12-17 用户）：按「做了多少」和「到了第几天」取大的，分 4 档；能领时跳得最欢
     const heat = bigDone ? 0 : bigReady ? 4 : Math.min(3, Math.round(Math.max(nDone / all.length, (Math.min(o.day, 3) - 1) / 2) * 3));
-    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><button type="button" class="gzid-chest gzid-heat' + heat + '" data-chest aria-label="新手宝箱">' + CHEST + '</button><span class="gzac-t"><b>完成全部新手任务解锁</b><span class="gzid-nbbw"><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span><small>' + nDone + ' / ' + all.length + '</small></span></span>' +
-      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '') + '</div>';   // 宝箱里有什么不写在这一条上，点宝箱看（2026-12-17 用户）
+    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><button type="button" class="gzid-chest gzid-heat' + heat + '" data-chest aria-label="新手宝箱">' + CHEST + '</button><span class="gzac-t"><b>' + (bigReady ? '恭喜完成全部新手任务' : '完成全部新手任务解锁') + '</b><span class="gzid-nbbw"><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span><small>' + nDone + ' / ' + all.length + '</small></span></span>' +
+      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : '') + '</div>';   // 九条做完：不放「领取」键，点宝箱开（2026-12-17 用户）   // 宝箱里有什么不写在这一条上，点宝箱看（2026-12-17 用户）
     return '<div class="gzmp-h gzid-h">新手限时任务<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
   }
   // 宝箱（2026-12-17 用户：原来那个像门 → 改成扁宽的箱子：圆角箱盖 + 箱身、两道金箍、正中锁扣，盖缝里透一点金光）
@@ -397,7 +401,16 @@
         if (e.target.closest('[data-pwrow]')) { pwDialog(); return; }
         if (e.target.closest('[data-mailrow]')) { bindMail(); return; }
         if (e.target.closest('[data-homerow]')) { const A = root.GongzhuAcct; if (A && A.homeGuide) A.homeGuide(); return; }
-        if (e.target.closest('[data-chest]')) { chestPop(); return; }
+        if (e.target.closest('[data-chest]')) {   // 能领时点宝箱 = 开箱：先发猪币（一张卡），关掉再单独发会员（让人知道有会员、想去看权益）
+          const oo = nb(), st2 = nbState(oo), g2 = oo.got || {};
+          const ready = NB_DAYS.flat().every(([k]) => g2[k] || (['pw', 'mail', 'home'].includes(k) && st2[k][0])) && !g2.all;
+          if (!ready) { chestPop(); return; }
+          oo.got = g2; oo.got.all = 1; if (!NB_FULL) setNb(oo);
+          const Me = root.GongzhuMePv && root.GongzhuMePv.api;
+          if (Me && Me.gotCoins) Me.gotCoins(NB_ALL, '已开启新手宝箱', vipGift);
+          if (NB_FULL) { nbFullGot = true; }
+          paintNb(); return;
+        }
         const g = e.target.closest('[data-nbget]');
         if (g) {
           const k = g.dataset.nbget, oo = nb(), it = NB_DAYS.flat().find((x) => x[0] === k);
