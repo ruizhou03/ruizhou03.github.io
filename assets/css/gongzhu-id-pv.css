@@ -133,3 +133,4 @@ button.gzid-go { border: 0; cursor: pointer; font-family: inherit; }
 .gzid-nbbar i { display: block; height: 100%; border-radius: 3px; background: #b4392c; }
 .gzid-nbn { flex: none; display: grid; justify-items: end; gap: 3px; }
 .gzid-nbn small { font: 600 12px 'GZ Num', Georgia, serif; color: #8a8275; }
+.gzmp-tktabs button.gzid-dot::after { content: ''; position: absolute; top: -3px; right: -1px; width: 8px; height: 8px; border-radius: 50%; background: #b4392c; }

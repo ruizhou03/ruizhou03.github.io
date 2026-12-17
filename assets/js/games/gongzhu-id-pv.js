@@ -405,6 +405,44 @@
     return true;
   }
 
+  /* 新手 3 天过期后（2026-12-17 用户）：设密码 / 绑邮箱 / 放桌面挪进「今日任务」第三栏「必做」常驻，没做完的栏名带红点；三条都做完这一栏就收掉 */
+  let tkSel = false;
+  function paintTk() {
+    const tabs = document.querySelector('.gzmp-sign .gzmp-tktabs');
+    if (!tabs) return;
+    const it = ITEMS(), left = it.filter((x) => !x.done).length;
+    let b = tabs.querySelector('[data-tktab="k"]'), pane = tabs.closest('.gzmp-sign').querySelector('[data-tkpane="k"]');
+    if (nb().live || !left) { if (b) b.remove(); if (pane) pane.remove(); return; }
+    const NM = { pw: '设置密码', mail: '绑定邮箱', home: '添加「拱猪」到手机桌面' };
+    const rowsH = it.map((x) => '<div class="gzmp-tk"><span class="nm">' + NM[x.k] + (x.done || !x.n ? '' : '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(x.n) + '</b>') + '</span>' +
+      (x.done ? '<em>已完成</em>' : '<button type="button" class="go" data-' + x.k + 'row>' + x.go + '</button>') + '</div>').join('');
+    if (!b) {
+      tabs.insertAdjacentHTML('beforeend', '<button type="button" role="tab" data-tktab="k" class="gzid-dot">必做</button>');
+      b = tabs.lastElementChild;
+    }
+    const panes = tabs.closest('.gzmp-sign').querySelectorAll('[data-tkpane]');
+    if (!pane) {
+      const last = panes[panes.length - 1];
+      last.insertAdjacentHTML('afterend', '<div class="gzmp-tkpane" data-tkpane="k" hidden></div>');
+      pane = last.nextElementSibling;
+      if (tkSel) {   // 我的「必做」开着时卡片被重画了：接着显示它
+        tabs.querySelectorAll('[data-tktab]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+        tabs.closest('.gzmp-sign').querySelectorAll('[data-tkpane]').forEach((x) => { x.hidden = x !== pane; });
+      }
+    }
+    if (pane.dataset.h !== rowsH) { pane.dataset.h = rowsH; pane.innerHTML = rowsH; }
+  }
+  root.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest && e.target.closest('[data-tktab]');
+    if (t) tkSel = t.dataset.tktab === 'k';
+    const r = e.target && e.target.closest && e.target.closest('.gzmp-tkpane [data-pwrow], .gzmp-tkpane [data-mailrow], .gzmp-tkpane [data-homerow]');
+    if (!r) return;
+    e.stopPropagation();
+    if (r.matches('[data-pwrow]')) pwDialog();
+    else if (r.matches('[data-mailrow]')) bindMail();
+    else { const A = root.GongzhuAcct; if (A && A.homeGuide) A.homeGuide(); }
+  }, true);
+
   function paintCard() {
     const hero = document.querySelector('.gzmp-hero');
     if (!hero) return;
@@ -436,7 +474,7 @@
     if (user()) { if (b) b.remove(); return; }
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzid-login" data-idlogin>登录已有账号</button>'); }
   }
-  function paint() { paintHero(); paintCard(); const on = paintNb(); if (cardEl) cardEl.hidden = on; paintIn(); }
+  function paint() { paintHero(); paintCard(); paintNb(); if (cardEl) cardEl.hidden = true; paintTk(); paintIn(); }   // 猪猪推荐卡：三天里是新手卡，过期后挪进今日任务「必做」栏
 
   /* ── 开局：「开始游戏」（= 游客，分到玩家号）/「我有账号」── */
   function paintEntry() {
