@@ -1,0 +1,479 @@
+/* 拱猪 · 存档跟着账号走（预览 ?gzacct=b，2026-12-17 用户：玩得好好的不能突然变成新号）
+ *
+ * 为什么：拱猪的猪币 / 战绩 / 会员 / 签到 / 昵称原本只存在浏览器 localStorage（gz.*）。微信内置浏览器会无故整份清空，
+ * iPhone 上微信、Safari、主屏幕图标三处的存档也互不相通。
+ *
+ * 做法：
+ *  · 整份 gz.* / gongzhu.* 存档（去掉联机房间、埋点这些临时的）+ 昵称，备份到 zircon-urge /api/gzsave：
+ *    登录了 = 存在账号名下；没登录 = 按设备号存（留给以后的找回码 / 客服恢复）。有改动 10 秒后发、切走页面马上发。
+ *  · 打开页面先问服务器：服务器上的比本机新（别的设备打过）、本机又没新改动 → 用服务器那份，刷新一下页面；
+ *    本机是刚冒出来的新号（被清空了）→ 同上，自动拉回；两边都改过 → 弹窗让玩家挑留哪份（另一份服务器留快照）。
+ *  · 登录：「我的」页头卡下面一张小卡（没登录：登录保存进度 + 首次登录送 5,000；登录了：已保存到账号）；
+ *    打完第 3 盘起回主页面提醒一次（3 天内不再问，最多问 3 次）。登录弹层用全站那张（auth.js + auth.html）。
+ *  · 站长补偿（服务器 grants：猪币 / 会员天数）下次打开到账，刷新后弹一张卡。
+ *  · 请浏览器把本站存储标成「别自动清」（navigator.storage.persist，安卓 Chrome 有用，iPhone 作用有限）。
+ * 本机自测：localhost 连 http://127.0.0.1:8789（zircon-urge 本地服务）；GZACCT_URL 可改 */
+(function (root) {
+  'use strict';
+  // 预览开关记在本机（从桌面图标打开时网址上没有参数）：?gzacct=b 打开、?gzacct=0 关掉
+  try {
+    if (/[?&]gzacct=0/.test(location.search)) localStorage.removeItem('gzacct.pv');
+    else if (/[?&]gzacct=b/.test(location.search)) localStorage.setItem('gzacct.pv', '1');
+  } catch (_) { /* */ }
+  if (!/[?&]gzacct=b/.test(location.search) && (function () { try { return localStorage.getItem('gzacct.pv') !== '1'; } catch (_) { return true; } })()) return;
+
+  const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const URL = root.GZACCT_URL || (LOCAL ? 'http://127.0.0.1:8789' : 'https://zircon-urge.fly.dev') + '/api/gzsave';
+  const META = 'gzacct.meta';           // 本机同步状态（不进存档）：{ owner, rev, hash, at }
+  const FLASH = 'gzacct.flash';         // sessionStorage：刷新后要弹的卡
+  const ACCT = 'gz.acct.v1';            // 进存档：{ gift: 首次登录礼领过, ask: 问过几次, askAt }
+  const NICK = 'gz.nick.v1';            // 进存档：拱猪里的昵称（gs.nick.v1 是全站共用的，登录时会被账号昵称盖掉）
+  const GIFT = 5000;
+  const HOME_GIFT = 3000;               // 第一次从桌面图标打开
+  const UA = navigator.userAgent;
+  const WX = /MicroMessenger/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), AND = /Android/i.test(UA);
+  const STANDALONE = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
+  const SKIP = new Set(['gz.trk.v1', 'gz.trk.gift', 'gz.roundcaps.v1', 'gz.firstask.pv', 'gongzhu.online.v1', 'gongzhu.leftRoom.v1', 'gongzhu.devPort']);
+  const synced = (k) => /^(gz|gongzhu)\./.test(k) && !SKIP.has(k);
+
+  const ls = {
+    get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set: (k, v) => { try { rawSet.call(localStorage, k, v); } catch (_) { /* 满了 / 无痕 */ } },
+    del: (k) => { try { rawDel.call(localStorage, k); } catch (_) { /* */ } },
+  };
+  const J = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
+  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ── 改动侦测：拦 localStorage 写入（只看要备份的键）──
+  const rawSet = Storage.prototype.setItem, rawDel = Storage.prototype.removeItem;
+  let timer = 0, firstDirty = 0, ready = false;
+  function touched(k) {
+    if (!ready || !synced(k)) return;
+    if (!firstDirty) firstDirty = Date.now();
+    clearTimeout(timer);
+    timer = setTimeout(push, Date.now() - firstDirty > 50000 ? 0 : 10000);
+  }
+  Storage.prototype.setItem = function (k, v) { rawSet.call(this, k, v); if (this === localStorage) touched(String(k)); };
+  Storage.prototype.removeItem = function (k) { rawDel.call(this, k); if (this === localStorage) touched(String(k)); };
+
+  // ── 身份 ──
+  const Auth = () => root.SiteAuth || null;
+  const user = () => { const A = Auth(); return A && A.isLoggedIn() ? A.getUser() : null; };
+  const did = () => ls.get('gs.did.v1') || '';
+  function owner() {
+    const u = user();
+    if (u && u.accountId) return 'a:' + u.accountId;
+    const d = did();
+    return d && !d.startsWith('a_') ? 'd:' + d : '';
+  }
+
+  // ── 昵称：拱猪自己记一份（gz.nick.v1），每次打开盖回全站那份 ──
+  (function keepNick() {
+    const mine = ls.get(NICK);
+    if (mine) { ls.set('gs.nick.v1', mine); return; }
+    const cur = user() ? ls.get('gs.nick.anon.v1') : ls.get('gs.nick.v1');   // 登录状态下 gs.nick.v1 是账号昵称，原来的在 anon 备份里
+    if (cur) { ls.set(NICK, cur); ls.set('gs.nick.v1', cur); }
+  })();
+  function wrapSetNick() {
+    const I = root.GamesShell && root.GamesShell.Identity;
+    if (!I || !I.setNick || I.setNick.__gzacct) return;
+    const f = I.setNick;
+    I.setNick = function (n) { const r = f.apply(this, arguments); if (r && r.ok) { ls.set(NICK, r.nick); touched(NICK); } return r; };
+    I.setNick.__gzacct = 1;
+  }
+
+  // ── 存档快照 ──
+  function snapshot() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (synced(k)) { const v = ls.get(k); if (v != null) data[k] = v; }
+    }
+    return data;
+  }
+  function hashOf(data) {
+    const s = JSON.stringify(Object.keys(data).sort().map((k) => [k, data[k]]));
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(36) + ':' + s.length;
+  }
+  function summary(data) {
+    const me = J(data['gz.mepv.v1'], {}), st = J(data['gz.stats.v1'], {}), sh = J(data['gz.shop.v1'], {}), pf = J(data['gz.profile.v1'], {});
+    const g = (Array.isArray(st.games) ? st.games.length : 0) + ((st.fold && st.fold.games) || 0);
+    return { c: typeof me.coins === 'number' ? me.coins : 0, g, sk: me.streak || 0, vip: sh.vip || 0, nick: data[NICK] || pf.nick || '' };
+  }
+  // 本机是不是刚冒出来的新号（被清空了 / 第一次来）：没有账本，或者只有新手礼、一盘没打
+  function fresh(data) {
+    const me = J(data['gz.mepv.v1'], null);
+    if (!me || typeof me.coins !== 'number') return true;
+    const led = Array.isArray(me.led) ? me.led : [];
+    return summary(data).g === 0 && led.every((x) => x && x.why === '新手礼');
+  }
+
+  // ── 网络 ──
+  async function gz(z) { // 压缩：CompressionStream（iOS 16.4+ / 新安卓）；没有就发原文
+    if (!root.CompressionStream) return null;
+    const buf = await new Response(new Blob([z]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    let s = ''; const b = new Uint8Array(buf);
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  async function api(action, body, keepalive) {
+    const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) };
+    if (keepalive && opts.body.length < 60000) opts.keepalive = true;
+    const u = URL + '?action=' + action;
+    let res;
+    if (user() && Auth().authedFetch) res = await Auth().authedFetch(u, opts);
+    else { opts.headers['X-Device-Id'] = did(); res = await fetch(u, opts); }
+    let j = null; try { j = await res.json(); } catch (_) { /* */ }
+    return { status: res.status, j: j || {} };
+  }
+
+  const meta = () => J(ls.get(META), {});
+  const setMeta = (m) => ls.set(META, JSON.stringify(m));
+  let state = { owner: '', at: 0, busy: false, err: false };
+
+  async function push(opt) {
+    clearTimeout(timer); timer = 0;
+    const o = owner();
+    if (!o || state.busy) { if (o) timer = setTimeout(push, 3000); return; }
+    const m = meta();
+    if (m.owner !== o) return;               // 换了身份还没对上：等 sync() 决定
+    const data = snapshot(), h = hashOf(data);
+    if (h === m.hash && !(opt && opt.force)) { firstDirty = 0; return; }
+    state.busy = true;
+    try {
+      const raw = JSON.stringify(data), z = await gz(raw).catch(() => null);
+      const body = Object.assign(z ? { z } : { data }, { base: m.rev || 0, sum: summary(data) }, opt && opt.force ? { force: true } : {});
+      const r = await api('put', body, opt && opt.hide);
+      if (r.status === 200 && r.j.ok) { setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at }); state.at = r.j.at; state.err = false; firstDirty = 0; }
+      else if (r.status === 409) { state.busy = false; return sync(); }   // 别的设备刚写过：回到打开时那套判断
+      else state.err = true;
+    } catch (_) { state.err = true; if (!timer) timer = setTimeout(push, 30000); }
+    state.busy = false;
+    paintCard();
+  }
+
+  /* 把服务器那份写回本机：本机要备份的键全换成服务器的，然后刷新页面（各模块打开时才读存档） */
+  function apply(data, flash) {
+    const keep = snapshot();
+    Object.keys(keep).forEach((k) => { if (!(k in data)) ls.del(k); });
+    Object.keys(data).forEach((k) => { if (synced(k)) ls.set(k, data[k]); });
+    if (data[NICK]) ls.set('gs.nick.v1', data[NICK]);
+    if (flash) try { sessionStorage.setItem(FLASH, JSON.stringify(flash)); } catch (_) { /* */ }
+    location.reload();
+  }
+
+  async function sync(loginNick) {
+    const o = owner();
+    if (!o) return;
+    state.busy = true;
+    let r;
+    try { r = await api('get'); } catch (_) { state.busy = false; state.err = true; paintCard(); return; }
+    state.busy = false;
+    if (r.status !== 200 || !r.j.ok) { state.err = true; paintCard(); return; }
+    state.err = false;
+    const m = meta(), sv = r.j.save, local = snapshot(), h = hashOf(local);
+    const sameOwner = m.owner === o;
+    const dirty = !sameOwner || h !== m.hash;
+    const isAcct = o.startsWith('a:');
+    if (loginNick && !local[NICK]) { local[NICK] = loginNick; ls.set(NICK, loginNick); }
+    if (loginNick) ls.set('gs.nick.v1', ls.get(NICK) || loginNick);   // 登录那一下全站昵称被换成账号昵称：拱猪里还用原来的
+
+    if (!sv || !sv.data) {                   // 服务器上还没有：本机这份传上去（首次登录 = 游客进度并进账号）
+      setMeta({ owner: o, rev: 0, hash: '' });
+      if (isAcct) giveGift();
+      await push();
+      return grants(r.j.grants);
+    }
+    if (sameOwner && m.rev === sv.rev) {     // 两边对得上
+      if (dirty) await push();
+      return grants(r.j.grants);
+    }
+    // 服务器上的比本机知道的新（别的设备 / 别的浏览器打过，或者本机被清空了）
+    if (!dirty || fresh(local)) {
+      setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data) });
+      return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c, acct: isAcct });
+    }
+    if (sameOwner === false && isAcct && hashOf(sv.data) === h) { setMeta({ owner: o, rev: sv.rev, hash: h }); return grants(r.j.grants); }
+    chooseDialog(local, sv, o);
+  }
+
+  // ── 首次登录礼：记在存档里（gz.acct.v1.gift），跟着账号走，换号不能重复领 ──
+  function giveGift() {
+    const a = J(ls.get(ACCT), {});
+    if (a.gift) return;
+    const me = J(ls.get('gz.mepv.v1'), null);
+    if (!me || typeof me.coins !== 'number') return;
+    me.coins += GIFT;
+    (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: '登录礼', n: GIFT });
+    ls.set('gz.mepv.v1', JSON.stringify(me));
+    a.gift = Date.now();
+    ls.set(ACCT, JSON.stringify(a));
+    try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ }
+    giftReload = true;
+  }
+  let giftReload = false;
+
+  // ── 站长补偿：写进账本 / 会员，确认到账，刷新后弹卡 ──
+  async function grants(list) {
+    if (giftReload) { giftReload = false; setTimeout(() => location.reload(), 300); }
+    if (!Array.isArray(list) || !list.length) return;
+    const me = J(ls.get('gz.mepv.v1'), null);
+    if (!me || typeof me.coins !== 'number') return;
+    const sh = J(ls.get('gz.shop.v1'), {}), done = J(ls.get('gzacct.granted'), []);
+    let n = 0, vip = 0;
+    for (const g of list) {
+      if (done.includes(g.id)) { api('ack', { id: g.id }).catch(() => {}); continue; }
+      if (g.n > 0) { me.coins += g.n; (me.led = me.led || []).push({ t: Date.now(), why: '补偿 · ' + String(g.why || '').slice(0, 12), n: g.n }); n += g.n; }
+      if (g.vip > 0) { sh.vip = Math.max(Date.now(), sh.vip || 0) + g.vip * 864e5; vip += g.vip; }
+      done.push(g.id);
+    }
+    if (!n && !vip) return;
+    ls.set('gz.mepv.v1', JSON.stringify(me));
+    if (vip) ls.set('gz.shop.v1', JSON.stringify(sh));
+    ls.set('gzacct.granted', JSON.stringify(done.slice(-50)));
+    await push({ force: false });
+    list.forEach((g) => api('ack', { id: g.id }).catch(() => {}));
+    try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'grant', n, vip, why: list[0].why })); } catch (_) { /* */ }
+    location.reload();
+  }
+
+  // ── 界面 ──
+  const I = {
+    cloud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.2a4.3 4.3 0 0 0 .6-8.56A6 6 0 0 0 6.3 9.1 4.7 4.7 0 0 0 7 18.5Z"/><path d="M9.3 13.6l2 2 3.6-3.8"/></svg>',
+    cloudOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.2a4.3 4.3 0 0 0 .6-8.56A6 6 0 0 0 6.3 9.1 4.7 4.7 0 0 0 7 18.5Z"/><path d="M12 10.6v3.4M12 16.3v.1"/></svg>',
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.6"/><rect x="8" y="6" width="3.2" height="3.2" rx=".8"/><rect x="12.8" y="6" width="3.2" height="3.2" rx=".8"/><rect x="8" y="10.8" width="3.2" height="3.2" rx=".8"/><path d="M14.4 11v4.4M12.2 13.2h4.4"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" class="gzac-chev" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg>',
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5H6.5v10h11v-10H16"/><path d="M12 3.5v11M8.6 6.8 12 3.4l3.4 3.4"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8v8M8 12h8"/></svg>',
+    dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>',
+    compass: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18" r="1.6"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M10.5 18h3"/></svg>',
+    coin: '<svg viewBox="0 0 32 32" class="gzac-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>',
+  };
+  // 一只抱着云朵存档的小猪（弹窗头图）
+  const ART = '<svg viewBox="0 0 120 84" class="gzac-art" aria-hidden="true">' +
+    '<path d="M30 52h56a14 14 0 0 0 1.8-27.9A21 21 0 0 0 47.6 20 16 16 0 0 0 30 52Z" fill="#fbf6ec" stroke="#1d1b18" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<path d="M48 36l7 7 13-14" fill="none" stroke="#3f7a52" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<g transform="translate(60 66)"><ellipse rx="22" ry="15" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2.4"/>' +
+    '<ellipse cx="0" cy="3" rx="9" ry="6.4" fill="#e8958b" stroke="#1d1b18" stroke-width="2"/><ellipse cx="-3.4" cy="3" rx="1.5" ry="2.3" fill="#1d1b18"/><ellipse cx="3.4" cy="3" rx="1.5" ry="2.3" fill="#1d1b18"/>' +
+    '<circle cx="-10" cy="-5" r="2" fill="#1d1b18"/><circle cx="10" cy="-5" r="2" fill="#1d1b18"/>' +
+    '<path d="M-17-11l-5-8 9 3M17-11l5-8-9 3" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/></g></svg>';
+
+  function mask(html, label) {
+    const m = document.createElement('div');
+    m.className = 'gzmp-mask gzme-low gzac-m';
+    m.innerHTML = '<div class="gzmp-rc gzac-rc" role="dialog" aria-label="' + esc(label) + '">' + html + '</div>';
+    document.body.appendChild(m);
+    m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+    return m;
+  }
+  const close = (m) => { if (m && m.parentNode) m.remove(); };
+
+  function login() {
+    const A = Auth();
+    if (A && A.openLogin) A.openLogin();
+  }
+
+  // 提醒登录（打完第 3 盘起回主页面；3 天内不再问、最多 3 次）
+  function askLogin(force) {
+    if (user() || document.querySelector('.gzac-m')) return;
+    const a = J(ls.get(ACCT), {}), sm = summary(snapshot());
+    if (!force && (sm.g < 3 || (a.ask || 0) >= 3 || Date.now() - (a.askAt || 0) < 3 * 864e5)) return;
+    if (!force) { a.ask = (a.ask || 0) + 1; a.askAt = Date.now(); ls.set(ACCT, JSON.stringify(a)); }
+    const m = mask(ART + '<b class="gzme-low-t">登录保存进度</b>' +
+      '<p class="gzac-p">现在的进度只存在这台' + (/MicroMessenger/i.test(navigator.userAgent) ? '手机的微信里' : '设备上') + '，清了缓存就没了。登录后换手机、换浏览器也能接着玩。</p>' +
+      '<div class="gzac-keep">' + I.coin + '<b>' + fmt(sm.c) + '</b><span>' + sm.g + ' 盘战绩</span></div>' +
+      (a.gift ? '' : '<p class="gzac-gift">' + I.coin + '首次登录送 <b>' + fmt(GIFT) + '</b> 猪币</p>') +
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录保存进度');
+    m.addEventListener('click', (e) => {
+      if (e.target === m || e.target.closest('[data-later]')) close(m);
+      else if (e.target.closest('[data-login]')) { close(m); login(); }
+    });
+  }
+
+  // 两边都改过：挑一份（另一份服务器留着快照，客服能找回）
+  function chooseDialog(local, sv, o) {
+    const a = summary(local), b = sv.sum && sv.sum.c != null ? sv.sum : summary(sv.data);
+    const when = (t) => { if (!t) return ''; const d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const opt = (k, ic, title, s, sub) => '<button type="button" class="gzac-opt" data-pick="' + k + '"><i>' + ic + '</i><span><b>' + title + '</b><small>' + sub + '</small></span>' +
+      '<span class="gzac-n">' + I.coin + fmt(s.c || 0) + '<small>' + (s.g || 0) + ' 盘</small></span></button>';
+    const m = mask('<b class="gzme-low-t">有两份进度</b><p class="gzac-p">这台设备和账号里的进度不一样，留哪一份？另一份我们会帮你存着。</p>' +
+      opt('local', I.phone, '这台设备上的', a, esc(a.nick || '')) + opt('server', I.cloud, '账号里的', b, esc(b.nick || '') + ' · ' + when(sv.at)), '有两份进度');
+    m.addEventListener('click', (e) => {
+      const p = e.target.closest('[data-pick]');
+      if (!p) return;
+      close(m);
+      if (sv.demo) return;
+      if (p.dataset.pick === 'server') { setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data) }); apply(sv.data, { k: 'restored', c: b.c, acct: o.startsWith('a:') }); }
+      else { setMeta({ owner: o, rev: sv.rev, hash: '' }); push({ force: true }); }
+    });
+  }
+
+  // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿
+  function flash() {
+    let f = null;
+    try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ }
+    if (!f) return;
+    let html;
+    if (f.k === 'restored') html = ART + '<b class="gzme-low-t">进度回来了</b><p class="gzac-p">' + (f.acct ? '已从你的账号拉回最新进度。' : '已从备份拉回进度。') + '</p>' +
+      (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
+    else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b><p class="gzac-p">进度已经存到账号里，换手机、换浏览器登录就能接着玩。</p>' +
+      '<b class="gzac-amt">+' + fmt(f.n) + '<small>猪币</small></b>';
+    else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎从桌面回来</b><p class="gzac-p">以后在桌面一点就开。</p><b class="gzac-amt">+' + fmt(f.n) + '<small>猪币</small></b>';
+    else if (f.k === 'grant') html = ART + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
+      (f.n ? '<b class="gzac-amt">+' + fmt(f.n) + '<small>猪币</small></b>' : '') + (f.vip ? '<p class="gzac-p">会员 +' + f.vip + ' 天</p>' : '');
+    if (!html) return;
+    const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) { close(m); if (f.k === 'gift') setTimeout(askHome, 400); } });
+  }
+
+  // ── 放到桌面：按微信 / iPhone / 安卓给图文步骤；安卓 Chrome 能直接弹「安装」──
+  let bip = null;
+  root.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); bip = e; });
+  function homeSteps() {
+    const st = (ic, html) => '<li><i>' + ic + '</i><span>' + html + '</span></li>';
+    const btn = (ic, t) => '<b class="gzac-ui">' + ic + t + '</b>';
+    if (WX) return [
+      st(I.dots, '点右上角 ' + btn(I.dots, '')),
+      st(I.compass, '选 ' + btn(I.compass, IOS ? '在 Safari 中打开' : '在浏览器打开')),
+      IOS ? st(I.share, '在 Safari 里点底下的 ' + btn(I.share, '分享')) : st(I.menu, '在浏览器里点 ' + btn(I.menu, '菜单')),
+      st(I.plus, '选 ' + btn(I.plus, IOS ? '添加到主屏幕' : '添加到主屏幕 / 安装应用')),
+    ];
+    if (IOS) return [st(I.share, '点浏览器底下（或顶上）的 ' + btn(I.share, '分享')), st(I.plus, '往下滑，选 ' + btn(I.plus, '添加到主屏幕')), st(I.home, '点右上角「添加」')];
+    return [st(I.menu, '点浏览器右上角 ' + btn(I.menu, '菜单')), st(I.plus, '选 ' + btn(I.plus, '添加到主屏幕 / 安装应用')), st(I.home, '点「安装」或「添加」')];
+  }
+  function homeGuide() {
+    if (document.querySelector('.gzac-m')) return;
+    const a = J(ls.get(ACCT), {});
+    const needLogin = IOS && !user();   // iPhone：桌面图标和微信 / Safari 的存档不相通，没登录过去就是新号
+    const m = mask('<div class="gzac-homeart">' + I.home + '</div><b class="gzme-low-t">把拱猪放到桌面</b>' +
+      '<p class="gzac-p">以后在桌面一点就开，不用再翻聊天记录找链接。</p>' +
+      (bip && !WX ? '' : '<ol class="gzac-steps">' + homeSteps().join('') + '</ol>') +
+      (needLogin ? '<p class="gzac-warn">iPhone 桌面上的拱猪是单独一份存档：<b>先登录</b>，到桌面打开后登录同一个账号，进度就跟过去了。</p>' : '') +
+      (a.home ? '' : '<p class="gzac-gift">' + I.coin + '第一次从桌面打开送 <b>' + fmt(HOME_GIFT) + '</b> 猪币</p>') +
+      '<div class="gzmp-ra">' + (needLogin ? '<button type="button" class="gzmp-btn" data-later>知道了</button><button type="button" class="gzmp-btn is-pri" data-login>先登录</button>'
+        : bip && !WX ? '<button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-install>放到桌面</button>'
+        : '<button type="button" class="gzmp-btn is-pri gzac-wide" data-later>知道了</button>') + '</div>', '把拱猪放到桌面');
+    m.addEventListener('click', (e) => {
+      if (e.target === m || e.target.closest('[data-later]')) close(m);
+      else if (e.target.closest('[data-login]')) { close(m); login(); }
+      else if (e.target.closest('[data-install]')) { close(m); const ev = bip; bip = null; ev.prompt(); }
+    });
+  }
+  // 从桌面图标打开：第一次送猪币；iPhone 上是空存档又没登录 → 请他登录接回进度
+  function homeOpened() {
+    if (!STANDALONE) return false;
+    const local = snapshot();
+    if (IOS && !user() && fresh(local)) {
+      const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b><p class="gzac-p">桌面上的拱猪是单独一份存档。登录你在微信 / Safari 里用的同一个账号，进度就回来了。</p>' +
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
+      m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
+      return true;
+    }
+    const a = J(ls.get(ACCT), {});
+    const me = J(ls.get('gz.mepv.v1'), null);
+    if (a.home || !me || typeof me.coins !== 'number') return false;
+    me.coins += HOME_GIFT; (me.led = me.led || []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT });
+    ls.set('gz.mepv.v1', JSON.stringify(me)); a.home = Date.now(); ls.set(ACCT, JSON.stringify(a)); touched(ACCT);
+    try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'home', n: HOME_GIFT })); } catch (_) { /* */ }
+    location.reload();
+    return true;
+  }
+  // 提醒放到桌面：登录成功那张卡关掉后 / 打完第 2 盘起回主页面（3 天内不再问，最多 2 次）
+  function askHome() {
+    if (STANDALONE || document.querySelector('.gzac-m')) return;
+    const a = J(ls.get(ACCT), {});
+    if (a.home || (a.hask || 0) >= 2 || Date.now() - (a.haskAt || 0) < 3 * 864e5) return;
+    a.hask = (a.hask || 0) + 1; a.haskAt = Date.now(); ls.set(ACCT, JSON.stringify(a));
+    homeGuide();
+  }
+
+  // 「我的」页头卡下面的账号小卡
+  let cardEl = null;
+  function ago(t) {
+    if (!t) return '';
+    const s = (Date.now() - t) / 1000;
+    return s < 60 ? '刚刚' : s < 3600 ? Math.floor(s / 60) + ' 分钟前' : s < 86400 ? Math.floor(s / 3600) + ' 小时前' : Math.floor(s / 86400) + ' 天前';
+  }
+  function cardHtml() {
+    const u = user(), a = J(ls.get(ACCT), {});
+    if (u) {
+      const id = u.email ? u.email.replace(/^(.{2}).*(@.*)$/, '$1…$2') : (u.nick || '账号');
+      return '<i class="gzac-ic is-ok">' + I.cloud + '</i><span class="gzac-t"><b>进度已存到账号</b><small>' + esc(id) + (state.at ? ' · ' + ago(state.at) + '保存' : '') + '</small></span>' +
+        '<button type="button" class="gzac-out" data-out>退出</button>';
+    }
+    return '<i class="gzac-ic">' + I.cloudOff + '</i><span class="gzac-t"><b>进度只存在这台设备</b><small>' + (a.gift ? '清缓存、换手机会丢' : '首次登录送 ' + fmt(GIFT) + ' 猪币') + '</small></span>' +
+      '<button type="button" class="gzmp-btn is-pri gzac-in" data-in>登录保存</button>';
+  }
+  function homeRow() {
+    const a = J(ls.get(ACCT), {});
+    if (STANDALONE || a.home) return '';
+    return '<button type="button" class="gzac-home" data-home><i class="gzac-ic is-home">' + I.home + '</i><span class="gzac-t"><b>放到手机桌面</b><small>像 App 一样一点就开 · 送 ' + fmt(HOME_GIFT) + ' 猪币</small></span>' + I.chev + '</button>';
+  }
+  function paintCard() { if (cardEl) { cardEl.innerHTML = cardHtml(); const h = homeRow(); if (h) cardEl.insertAdjacentHTML('beforeend', '<hr class="gzac-hr">' + h); } }
+  function mountCard() {
+    const hero = document.querySelector('.gzmp-hero');
+    if (!hero || (cardEl && cardEl.isConnected && cardEl.previousElementSibling === hero)) return;
+    cardEl = document.createElement('div');
+    cardEl.className = 'gzmp-card gzac-card';
+    hero.after(cardEl);
+    paintCard();
+    cardEl.addEventListener('click', (e) => {
+      if (e.target.closest('[data-in]')) login();
+      else if (e.target.closest('[data-home]')) homeGuide();
+      else if (e.target.closest('[data-out]')) { push().finally(() => { const A = Auth(); if (A) A.logout(); }); }
+    });
+  }
+
+  // ── 启动 ──
+  function cover() { const c = document.getElementById('gzCover'); return c && !c.hidden && document.querySelector('.gz-app.is-cover'); }
+  let lastG = -1;
+  function onCover() {
+    if (!cover()) return;
+    const g = summary(snapshot()).g;
+    if (lastG >= 0 && g > lastG) setTimeout(() => { if (!cover()) return; askLogin(); if (g >= 2) askHome(); }, 900);
+    lastG = g;
+  }
+
+  function boot() {
+    wrapSetNick();
+    ready = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist(); }).catch(() => {}); } catch (_) { /* */ }
+    // 登录 / 退出：setSession 先发通知、再把全站身份换成账号——这一刻 gs.nick.v1 还是登录前的名字
+    let prev = owner();
+    const A = Auth();
+    if (A && A.onChange) A.onChange(() => {
+      const now = owner();
+      if (now === prev) { paintCard(); return; }
+      const wasGuest = prev.startsWith('d:');
+      const nick = ls.get(NICK) || ls.get('gs.nick.v1');
+      prev = now;
+      if (now.startsWith('a:')) setTimeout(() => sync(wasGuest ? nick || '' : null), 0);
+      else { const n = ls.get(NICK); setTimeout(() => { if (n) ls.set('gs.nick.v1', n); setMeta({}); sync(); }, 0); }
+      paintCard();
+    });
+    sync();
+    flash();
+    setTimeout(homeOpened, 1200);
+    new MutationObserver(() => { mountCard(); onCover(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && firstDirty) push({ hide: true }); });
+    root.addEventListener('pagehide', () => { if (firstDirty) push({ hide: true }); });
+    // 预览：?gzacct=b,ask 进来直接弹登录提醒；,two 模拟「有两份进度」
+    const q = (location.search.match(/[?&]gzacct=([^&]*)/) || [])[1] || '';
+    if (/ask/.test(q)) setTimeout(() => askLogin(true), 1500);
+    if (/home/.test(q)) setTimeout(homeGuide, 1500);
+    if (/two/.test(q)) setTimeout(() => chooseDialog(snapshot(), { demo: 1, rev: 9, at: Date.now() - 3 * 3600e3, sum: { c: 58780, g: 54, nick: '周旺仔爸爸' }, data: {} }, owner()), 1500);
+    if (/flash-(\w+)/.test(q)) { try { sessionStorage.setItem(FLASH, JSON.stringify({ restored: { k: 'restored', c: 58780, acct: true }, gift: { k: 'gift', n: GIFT }, grant: { k: 'grant', n: 48780, vip: 4, why: '补回老号' } }[q.match(/flash-(\w+)/)[1]])); } catch (_) { /* */ } setTimeout(flash, 1500); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  // 样式
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
+  document.head.appendChild(css);
+  root.GongzhuAcct = { sync, push, askLogin, login, homeGuide };
+})(window);

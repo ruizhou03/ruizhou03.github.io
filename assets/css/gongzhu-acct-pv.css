@@ -1,0 +1,62 @@
+/* 拱猪 · 存档跟着账号走（预览 ?gzacct=b，见 gongzhu-acct-pv.js） */
+
+/* 「我的」页头卡下面的账号小卡 */
+.gzmp-card.gzac-card { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; }
+.gzac-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #f6e4dc; color: #b4392c; }
+.gzac-ic.is-ok { background: #e3efe5; color: #3f7a52; }
+.gzac-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzac-t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.gzac-t b { font-size: 15px; }
+.gzac-t small { font-size: 12.5px; color: var(--gz-ink-mute, #6a6358); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gzac-in { flex: none; min-width: 0; height: 36px; padding: 0 14px; font-size: 14px; }
+.gzac-out { flex: none; border: 0; background: transparent; color: var(--gz-ink-mute, #8a8275); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px; cursor: pointer; }
+
+/* 弹窗 */
+.gzac-m .gzac-rc { gap: 10px; }
+.gzac-art { width: 120px; height: 84px; display: block; }
+.gzac-p { margin: 0; font-size: 14px; line-height: 1.6; color: #4a453d; }
+.gzac-keep { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: #f7efdd; }
+.gzac-keep b { font: 700 18px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzac-keep span { font-size: 13px; color: var(--gz-ink-mute, #6a6358); margin-left: 4px; }
+.gzac-coin { width: 20px; height: 20px; flex: none; }
+.gzac-gift { margin: 0; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; color: #8a6a2a; }
+.gzac-gift b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #a9802f; }
+.gzac-gift .gzac-coin { width: 18px; height: 18px; }
+.gzac-amt { display: inline-flex; align-items: baseline; gap: 4px; font: 700 32px/1 'GZ Num', Georgia, serif; color: #a9802f; font-variant-numeric: lining-nums; }
+.gzac-amt small { font: 700 14px/1 'GZ Serif', 'Songti SC', serif; color: #8a6a2a; letter-spacing: .08em; }
+.gzme-low .gzmp-ra.gzac-one { grid-template-columns: 1fr; }
+
+/* 有两份进度：两个选项 */
+.gzac-opt { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; text-align: left; font: inherit; color: inherit; background: #fffdf8;
+  border: 1.5px solid #1d1b18; border-radius: 14px; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzac-opt:active { transform: translateY(2px); box-shadow: none; }
+.gzac-opt > i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #f2ebdc; color: #1d1b18; }
+.gzac-opt > i svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzac-opt > span:not(.gzac-n) { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.gzac-opt b { font-size: 15px; }
+.gzac-opt small { font-size: 12px; color: var(--gz-ink-mute, #6a6358); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gzac-n { flex: none; display: grid; justify-items: end; gap: 2px; font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzac-n .gzac-coin { display: none; }
+.gzac-m, .gzac-m button, .gzac-card, .gzac-card button { font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
+
+/* 站点登录弹层（auth.html）在游戏页里没有站点的颜色变量：给它一套拱猪的（同百变小咪 zhamao-profile.js） */
+#sa-overlay { --color-bg: #fffdf8; --color-bg-warm: #f3eee3; --color-border: #d9cfbd; --color-muted: #6a6358; --color-light: #8a8274; --color-ink: #1d1b18; --color-text: #1d1b18;
+  --color-highlight: #b4392c; --color-accent: #b4392c; --font-display: 'GZ Serif', 'Songti SC', 'Noto Serif SC', serif; font-family: system-ui, -apple-system, 'PingFang SC', sans-serif; }
+
+/* 放到桌面 */
+.gzmp-card.gzac-card { flex-wrap: wrap; }
+.gzac-hr { flex-basis: 100%; height: 0; margin: 2px 0; border: 0; border-top: 1px dashed #d9cfbd; }
+.gzac-home { flex-basis: 100%; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.gzac-ic.is-home { background: #f2ebdc; color: #1d1b18; }
+.gzac-chev { width: 20px; height: 20px; flex: none; fill: none; stroke: #8a8275; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gzac-homeart { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; background: #f6e4dc; color: #b4392c; border: 1.5px solid #1d1b18; box-shadow: 0 2px 0 #1d1b18; }
+.gzac-homeart svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gzac-steps { list-style: none; counter-reset: s; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; text-align: left; }
+.gzac-steps li { counter-increment: s; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #f7f2e7; font-size: 14px; }
+.gzac-steps li::before { content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #1d1b18; color: #fffdf8; font: 700 13px/1 'GZ Num', Georgia, serif; }
+.gzac-steps li > i { display: none; }
+.gzac-ui { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 6px; margin: 0 2px; border-radius: 8px; background: #fffdf8; border: 1px solid #d9cfbd; font-weight: 700; white-space: nowrap; }
+.gzac-ui svg { width: 17px; height: 17px; fill: none; stroke: #1d1b18; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzac-ui svg circle[r="1.7"], .gzac-ui svg circle[r="1.6"] { fill: #1d1b18; stroke: none; }
+.gzac-warn { margin: 0; padding: 8px 10px; border-radius: 12px; background: #fbeae6; color: #7a1e1a; font-size: 13px; line-height: 1.55; text-align: left; }
+.gzme-low .gzmp-ra .gzac-wide { grid-column: 1 / -1; }
