@@ -316,7 +316,7 @@
     const n = 'ac' + (++pigN);
     const leg = (x, sh) => '<g transform="translate(' + x + ' 0)"><path d="M-8 128v20a8 7 0 0 0 16 0v-20Z" fill="' + (sh ? '#e48a9c' : '#ee9cad') + '"/>' +
       '<path d="M-8 144a8 7 0 0 0 16 0v-1h-16Z" fill="#c96a80"/><path d="M0 145v6" stroke="#a9546a" stroke-width="1.3" stroke-linecap="round"/></g>';
-    return '<button type="button" class="gzac-bye gzac-bye-a" aria-label="小猪"><svg viewBox="0 0 200 170" aria-hidden="true">' +
+    return '<button type="button" class="gzac-bye gzac-bye-a" aria-label="小猪"><svg viewBox="0 56 200 106" aria-hidden="true">' +
       '<defs><radialGradient id="gzacB' + n + '" cx=".55" cy=".3" r=".8"><stop offset="0" stop-color="#fbc6cf"/><stop offset=".65" stop-color="#f2a6b3"/><stop offset="1" stop-color="#e48a9c"/></radialGradient></defs>' +
       '<ellipse cx="112" cy="153" rx="70" ry="6" fill="#1d1b18" opacity=".1"/>' +
       leg(134, 1) + leg(74, 1) + leg(148, 0) + leg(90, 0) +
@@ -476,7 +476,7 @@
     if (ed) ed.click();
   }
 
-  // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿
+  // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿（2026-12-17 用户定全游戏规则：关键文字放在图片上面）
   function flash() {
     let f = null;
     try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ }
@@ -488,12 +488,12 @@
       return;
     }
     let html;
-    if (f.k === 'restored') html = ART + '<b class="gzme-low-t">进度回来了</b>' +
+    if (f.k === 'restored') html = '<b class=\"gzme-low-t\">进度回来了</b>' + ART +
       (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
-    else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
+    else if (f.k === 'gift') html = '<b class=\"gzme-low-t\">登录成功</b>' + ART +
       '<b class="gzad-amt">+' + fmt(f.n) + '</b>';
-    else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzad-amt">+' + fmt(f.n) + '</b>';
-    else if (f.k === 'grant') html = ART + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
+    else if (f.k === 'home') html = '<b class="gzme-low-t">欢迎回来</b>' + ART + '<b class="gzad-amt">+' + fmt(f.n) + '</b>';
+    else if (f.k === 'grant') html = '<b class=\"gzme-low-t\">' + esc(f.why || '补偿到账') + '</b>' + ART +
       (f.n ? '<b class="gzad-amt">+' + fmt(f.n) + '</b>' : '') + (f.vip ? '<p class="gzac-p">会员 +' + f.vip + ' 天</p>' : '');
     if (!html) return;
     const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
@@ -525,7 +525,7 @@
   function homeGuide() {
     if (document.querySelector('.gzac-m')) return;
     const a = J(ls.get(ACCT), {});
-    const m = mask('<div class="gzac-homeart">' + I.home + '</div><b class="gzme-low-t">把拱猪放到桌面</b>' +
+    const m = mask('<b class="gzme-low-t">把拱猪放到桌面</b><div class="gzac-homeart">' + I.home + '</div>' +
       (bip && !WX ? (a.home ? '' : '<p class="gzac-gift">' + I.coin + '从桌面打开 <b>+' + fmt(HOME_GIFT) + '</b></p>') : '<ol class="gzac-steps">' + homeSteps(!a.home).join('') + '</ol>') +
       '<div class="gzmp-ra">' + (bip && !WX ? '<button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-install>放到桌面</button>'
         : '<button type="button" class="gzmp-btn is-pri gzac-wide" data-later>知道了</button>') + '</div>', '把拱猪放到桌面');
@@ -540,7 +540,7 @@
     if (!STANDALONE) return false;
     const local = snapshot();
     if (IOS && !user() && fresh(local)) {
-      const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b>' +
+      const m = mask('<b class=\"gzme-low-t\">登录接着玩</b>' + ART +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
       return true;
@@ -657,7 +657,7 @@
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzac-logout" data-logout>退出账号</button>'); }
   }
   function askOut() {
-    const m = mask(byePig() + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
+    const m = mask('<b class="gzme-low-t">退出账号？</b>' + byePig() + '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
     m.addEventListener('click', async (e) => {
       const pig = e.target.closest('.gzac-bye');
       if (pig) { pig.classList.add('is-awake'); clearTimeout(pig.t); pig.t = setTimeout(() => pig.classList.remove('is-awake'), 1600); return; }

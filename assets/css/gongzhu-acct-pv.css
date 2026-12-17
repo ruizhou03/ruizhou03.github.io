@@ -109,7 +109,7 @@ body #sa-overlay .sa-loading { border-radius: 18px; }
 .gzac-steps li.gzac-last > .gzac-rw .gzac-coin { width: 17px; height: 17px; }
 
 /* 退出账号的小猪：身子 / 头 / Z 借暂停浮窗那只（gongzhu.css 的 gz-nap-*）；用户选发愁掉眼泪那版 */
-.gzac-bye { display: block; width: 150px; margin: -6px auto 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzac-bye { display: block; width: 150px; margin: 6px auto 2px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzac-bye svg { display: block; width: 100%; height: auto; overflow: visible; }
 .gzac-bye .gz-nap-open { opacity: 0; }
 .gzac-bye.is-awake .gz-nap-open { opacity: 1; }

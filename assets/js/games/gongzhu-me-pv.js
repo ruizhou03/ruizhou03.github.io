@@ -1207,7 +1207,7 @@
       document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(to - n); });   // 余额先显示到账前的数，金币雨落完再滚上去
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzrd gzrd-coin';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">' + esc(title) + '</b>' +
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><b class="gzme-low-t">' + esc(title) + '</b><div class="gzart gzrd-art">' + redeemArt() + '</div>' +   // 字在图上面（2026-12-17 用户定全游戏规则）
         '<b class="gzrd-amt">+' + fmt(n) + '<small>猪币</small></b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div></div>';
       (panel && panel.isConnected ? panel : document.body).appendChild(m);
