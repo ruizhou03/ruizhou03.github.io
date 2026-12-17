@@ -11,7 +11,8 @@ const ROOT = path.resolve(__dirname, '..');
 // 和 scripts/gongzhu-fonts.py 的 SOURCES 保持一致
 const dir = (d, re) => fs.readdirSync(path.join(ROOT, d)).filter((f) => re.test(f)).sort().map((f) => d + '/' + f);
 const SOURCES = dir('assets/js/games', /^gongzhu.*\.js$/).concat(dir('assets/css', /^gongzhu.*\.css$/),
-  ['toolbox/gongzhu/index.html', 'assets/js/games-shell/identity.js', 'assets/js/games/games-fx.js']);
+  ['toolbox/gongzhu/index.html', 'assets/js/games-shell/identity.js', 'assets/js/games/games-fx.js',
+    '_includes/auth.html', 'assets/js/auth/auth.js']);
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
 
 test('游戏里用到的字都截进了自带字体', () => {

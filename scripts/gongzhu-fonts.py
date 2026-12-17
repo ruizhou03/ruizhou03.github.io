@@ -29,7 +29,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets/fonts/gongzhu')
 # 字表来源：拱猪网页上会显示的所有代码（去掉注释）。和 tests/gongzhu-fonts.test.js 里的 SOURCES 保持一致
 SOURCES_DIRS = [('assets/js/games', r'^gongzhu.*\.js$'), ('assets/css', r'^gongzhu.*\.css$')]
-SOURCES = ['toolbox/gongzhu/index.html', 'assets/js/games-shell/identity.js', 'assets/js/games/games-fx.js']
+SOURCES = ['toolbox/gongzhu/index.html', 'assets/js/games-shell/identity.js', 'assets/js/games/games-fx.js',
+           '_includes/auth.html', 'assets/js/auth/auth.js']  # 账号登录弹层（2026-12-17 起拱猪页面会加载）
 EXTRA = '×·—–…「」『』（）：；，。！？、“”‘’《》【】～✦★☆♥❤←→↑↓✓✗①②③④⑤⑥⑦⑧⑨'
 
 
