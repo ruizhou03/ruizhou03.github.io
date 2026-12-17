@@ -545,10 +545,114 @@
     if (f) { f.dataset.v = me.face; f.innerHTML = faceHtml(me.face); }
     el.setAttribute('aria-label', me.nick);
   }
+  /* ?gzname2=a|b|c（2026-12-17 用户：改名字 / 改头像弹窗要更好看，预览三版待挑；不带 = 原样）。单机「我的」、登录后引导、联机都走这里。
+   * 规矩：图在上、字在下；不写说明；大小不跳（报错 / 超长提示占固定一行）；骰子 = 随机起个名字。
+   *   a 聚光：大头像在一圈慢转的金色光芒里，换头像弹一下；名字大字居中、下面一排小头像
+   *   b 扑克牌：头像印在一张牌上（角上 ♥ ♠），换头像牌翻一面；名字随打随印在牌上；下面一条横滑的小牌
+   *   c 牌桌座位：酒红绒面上一排头像左右滑，正中那个放大、身后扇开三张自己的牌背，名字像座位名牌 */
+  const GZNAME2 = (/[?&]gzname2=([abc])/.exec(location.search) || [])[1] || '';
+  if (GZNAME2) document.documentElement.classList.add('gzname2-' + GZNAME2);
+  const NM2_DICE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.6" cy="8.6" r="1.5"/><circle cx="15.4" cy="15.4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="15.4" cy="8.6" r="1.5"/><circle cx="8.6" cy="15.4" r="1.5"/></svg>';
+  const NM2_HEART = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5 8.9 16.5C4.6 12.7 2 10.3 2 7.2 2 4.8 3.9 3 6.2 3c1.4 0 2.8.7 3.8 1.8C11 3.7 12.4 3 13.8 3 16.1 3 18 4.8 18 7.2c0 3.1-2.6 5.5-6.9 9.3Z" fill="#b4392c"/></svg>';
+  const NM2_SPADE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C7.6 5 3 7.6 3 11.2 3 13.4 4.7 15 6.8 15c1 0 1.9-.4 2.5-1-.2 1.9-.8 3.1-1.8 4h5c-1-.9-1.6-2.1-1.8-4 .6.6 1.5 1 2.5 1 2.1 0 3.8-1.6 3.8-3.8C17 7.6 12.4 5 10 2Z" fill="#1d1b18"/></svg>';
+  const NM2_ARROW = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (d < 0 ? 'M15 5 8 12l7 7' : 'M9 5l7 7-7 7') + '"/></svg>';
+  // o = { nick, avatar, save(v, pick) }：save 回 true（或 Promise→true）就关窗
+  function nameDlg2(o) {
+    const A = window.GongzhuAvatars, V = GZNAME2;
+    let pick = o.avatar;
+    const svgOf = (id) => (A.byId[id] || A.HUMAN[0]).svg;
+    const list = A.HUMAN;
+    const picks = (cls) => list.map((a) => '<button type="button" class="' + cls + '" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' +
+      (V === 'b' ? '<i class="nm2-mini">' + a.svg + '</i>' : a.svg) + '</button>').join('');
+    const nameRow = '<div class="nm2-name"><input class="gz-input nm2-in" data-nick maxlength="12" autocomplete="nickname" value="' + esc(o.nick) + '">' +
+      '<button type="button" class="nm2-dice" data-dice aria-label="随机">' + NM2_DICE + '</button><p class="nm2-err" data-err></p></div>';
+    let top;
+    if (V === 'a') top = '<div class="nm2-stage"><i class="nm2-rays"></i><i class="nm2-halo"></i><div class="nm2-big" data-pv>' + svgOf(pick) + '</div></div>' + nameRow +
+      '<div class="nm2-grid" role="group">' + picks('nm2-pick') + '</div>';
+    else if (V === 'b') top = '<div class="nm2-cardwrap"><div class="nm2-card" data-card><i class="nm2-ix is-tl">' + NM2_HEART + '</i><i class="nm2-ix is-br">' + NM2_SPADE + '</i>' +
+      '<div class="nm2-cav" data-pv>' + svgOf(pick) + '</div><b class="nm2-cnm" data-pvn>' + esc(o.nick) + '</b></div></div>' + nameRow +
+      '<div class="nm2-strip" role="group">' + picks('nm2-pick') + '</div>';
+    else top = '<div class="nm2-felt"><i class="nm2-fan"><i class="gz-back"></i><i class="gz-back"></i><i class="gz-back"></i></i>' +
+      '<div class="nm2-track" data-track role="group">' + picks('nm2-slot') + '</div>' +
+      '<button type="button" class="nm2-arr is-l" data-step="-1" aria-label="上一个">' + NM2_ARROW(-1) + '</button><button type="button" class="nm2-arr is-r" data-step="1" aria-label="下一个">' + NM2_ARROW(1) + '</button>' +
+      '<b class="nm2-plate" data-pvn>' + esc(o.nick) + '</b></div>' + nameRow;
+    openDialog(top + '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="save">保存</button></div>',
+      (d) => {
+        d.classList.add('is-nm2', 'is-nm2-' + V);
+        const err = d.querySelector('[data-err]'), nickIn = d.querySelector('[data-nick]'), pv = d.querySelector('[data-pv]'), pvn = d.querySelector('[data-pvn]');
+        nickLimit(nickIn);
+        const showName = () => { if (pvn) pvn.textContent = nickIn.value.trim() || '？'; err.textContent = ''; };
+        nickIn.addEventListener('input', showName); nickIn.addEventListener('compositionend', showName);
+        d.querySelector('[data-dice]').addEventListener('click', (e) => {
+          let n = A.randomNick(); for (let i = 0; i < 6 && n === nickIn.value.trim(); i++) n = A.randomNick();
+          nickIn.value = n; showName();
+          const b = e.currentTarget; b.classList.remove('is-roll'); void b.offsetWidth; b.classList.add('is-roll');
+        });
+        const mark = () => d.querySelectorAll('[data-av]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.av === pick)));
+        const choose = (id) => {
+          if (id === pick) return;
+          pick = id; mark();
+          if (V === 'a') { pv.innerHTML = svgOf(id); pv.classList.remove('is-pop'); void pv.offsetWidth; pv.classList.add('is-pop'); }
+          if (V === 'b') {
+            const c = d.querySelector('[data-card]');
+            c.classList.remove('is-flip'); void c.offsetWidth; c.classList.add('is-flip');
+            clearTimeout(c._t); c._t = setTimeout(() => { pv.innerHTML = svgOf(pick); }, 170);
+          }
+        };
+        if (V !== 'c') d.querySelectorAll('[data-av]').forEach((b) => b.addEventListener('click', () => {
+          choose(b.dataset.av);
+          if (V === 'b') { const st = b.parentElement; st.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - st.clientWidth / 2, behavior: 'smooth' }); }
+        }));
+        if (V === 'b') { const on = d.querySelector('[data-av][aria-pressed="true"]'); if (on) { const st = on.parentElement; st.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - st.clientWidth / 2; } }
+        if (V === 'c') {
+          // 绒面上一排头像：滑到正中的那个就是选中；点旁边的 / 左右箭头 = 滑过去
+          const tr = d.querySelector('[data-track]'), slots = [...tr.children];
+          const scale = () => {
+            const mid = tr.scrollLeft + tr.clientWidth / 2;
+            let best = null, bd = 1e9;
+            slots.forEach((s) => {
+              const c = s.offsetLeft + s.offsetWidth / 2, k = Math.min(1, Math.abs(c - mid) / (s.offsetWidth * 1.6));
+              s.style.transform = 'scale(' + (1.7 - 0.85 * k).toFixed(3) + ')';
+              s.style.opacity = (1 - 0.5 * k).toFixed(2);
+              s.style.zIndex = String(10 - Math.round(k * 9));
+              if (Math.abs(c - mid) < bd) { bd = Math.abs(c - mid); best = s; }
+            });
+            if (best) choose(best.dataset.av);
+          };
+          const go = (s, smooth) => tr.scrollTo({ left: s.offsetLeft + s.offsetWidth / 2 - tr.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' });
+          tr.addEventListener('scroll', () => requestAnimationFrame(scale), { passive: true });
+          slots.forEach((s) => s.addEventListener('click', () => go(s, true)));
+          d.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+            const i = slots.findIndex((s) => s.dataset.av === pick), j = Math.max(0, Math.min(slots.length - 1, i + +b.dataset.step));
+            go(slots[j], true);
+          }));
+          const start = slots.find((s) => s.dataset.av === pick);
+          requestAnimationFrame(() => { if (start) go(start, false); else pick = null; scale(); });
+        }
+        d.querySelector('[data-close]').addEventListener('click', closeDialog);
+        d.querySelector('[data-act="save"]').addEventListener('click', async () => {
+          const v = nickIn.value.trim();
+          const bad = nickErr(v, '名字', o.nick);
+          if (bad) { err.textContent = bad; nickIn.focus(); return; }
+          if (await o.save(v, pick || o.avatar)) closeDialog();
+        });
+      });
+  }
   function showSoloProfile() {
     const A = window.GongzhuAvatars;
     if (!A) return;
     const prof = soloProfile();
+    if (GZNAME2) {
+      nameDlg2({ nick: prof.nick, avatar: prof.avatar, save: (v, pick) => {
+        const ident = window.GamesShell && GamesShell.Identity;
+        if (v) { if (ident && ident.setNick) ident.setNick(v); } else if (ident && ident.clearNick) ident.clearNick();
+        writeJSON(PROFILE_KEY, { nick: v || A.randomNick(), avatar: pick });
+        setTimeout(() => { refreshSoloMe(); if (mePv) mePv.refresh(); });
+        return true;
+      } });
+      return;
+    }
     let pick = prof.avatar;
     openDialog('<h2>名字和头像</h2><div class="gz-field-label">名字（删空 = 随机起一个）</div>' +
       '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(prof.nick) + '">' +
@@ -6816,6 +6920,18 @@
     const me = st && (st.players.find((p) => p.id === st.me) || (st.spectators || []).find((p) => p.id === st.me));
     const A = window.GongzhuAvatars;
     if (!me || !A) return;
+    if (GZNAME2) {
+      nameDlg2({ nick: me.nick, avatar: me.avatar, save: async (v, pick) => {
+        const body = {};
+        if (v !== me.nick) body.nick = v;
+        if (pick !== me.avatar) body.avatar = pick;
+        if (!Object.keys(body).length) return true;
+        const ident = window.GamesShell && GamesShell.Identity;
+        if (body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
+        return !!(await onlineAct('profile', body));
+      } });
+      return;
+    }
     let pick = me.avatar;
     openDialog('<h2>名字和头像</h2><div class="gz-field-label">名字（选填）</div>' +
       '<input class="gz-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(me.nick) + '">' +
