@@ -73,6 +73,7 @@ body #sa-overlay { background: rgba(29, 27, 24, .32); padding: 16px; }
 body #sa-overlay .sa-card { width: min(340px, 100%); border-radius: 18px; border: 1.5px solid #1d1b18; outline: 0; box-shadow: 0 3px 0 #1d1b18; background: #fffdf8; padding: 22px 20px 18px;
   font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; }
 body #sa-overlay .sa-card::before { content: none; }
+body #sa-overlay .sa-card { box-sizing: border-box; }
 body #sa-overlay .sa-title { font-size: 20px; letter-spacing: .04em; text-align: center; margin: 2px 0 6px; }
 body #sa-overlay .sa-sub { font-size: 13.5px; line-height: 1.6; text-align: center; margin: 0 0 16px; color: #6a6358; }
 body #sa-overlay .sa-field label { font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: none; color: #1d1b18; }

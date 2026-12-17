@@ -351,7 +351,26 @@
       code.classList.toggle('is-bad', bad === 'code'); mail.classList.toggle('is-bad', bad === 'mail');
       busy = false;
     }).observe(er, { childList: true, characterData: true, subtree: true });
-    new MutationObserver(place).observe(cf, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => {
+      place();
+      if (!cf.hidden && cf.animate) cf.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 60, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
+    }).observe(cf, { attributes: true, attributeFilter: ['hidden'] });
+    // 2026-12-17 用户：框变高（出验证码栏 / 出提示）不要瞬间跳，要有过渡 —— 卡片高度从旧值滑到新值
+    const card = er.closest('.sa-card');
+    if (card && root.ResizeObserver && card.animate) {
+      let prevH = 0, anim = null;
+      new ResizeObserver(() => {
+        if (anim) return;
+        const h = card.offsetHeight;
+        if (!h || !document.getElementById('sa-overlay').classList.contains('open')) { prevH = 0; return; }
+        if (prevH && Math.abs(h - prevH) > 2) {
+          card.style.overflow = 'hidden';
+          anim = card.animate([{ height: prevH + 'px' }, { height: h + 'px' }], { duration: 280, easing: 'cubic-bezier(.3,.8,.4,1)' });
+          anim.onfinish = anim.oncancel = () => { anim = null; card.style.overflow = ''; prevH = card.offsetHeight; };
+        }
+        prevH = h;
+      }).observe(card);
+    }
     [code, mail].forEach((x) => x.addEventListener('input', () => x.classList.remove('is-bad')));
     place();
   }
