@@ -23,7 +23,7 @@
 .gzac-gift b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #a9802f; }
 .gzac-gift .gzac-coin { width: 18px; height: 18px; }
 .gzac-amt { display: inline-flex; align-items: baseline; gap: 4px; font: 700 32px/1 'GZ Num', Georgia, serif; color: #a9802f; font-variant-numeric: lining-nums; }
-.gzac-amt small { font: 700 14px/1 'GZ Serif', 'Songti SC', serif; color: #8a6a2a; letter-spacing: .08em; }
+.gzac-amt small { font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #8a6a2a; letter-spacing: .08em; }
 .gzme-low .gzmp-ra.gzac-one { grid-template-columns: 1fr; }
 
 /* 有两份进度：两个选项 */
@@ -36,18 +36,18 @@
 .gzac-opt b { font-size: 15px; }
 .gzac-opt small { font-size: 12px; color: var(--gz-ink-mute, #6a6358); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gzac-n { flex: none; display: grid; justify-items: end; gap: 2px; font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
-.gzac-n > small { font: 12px/1 inherit; font-family: 'GZ Serif', 'Songti SC', serif; font-weight: 400; color: var(--gz-ink-mute, #6a6358); }
+.gzac-n > small { font: 12px/1 inherit; font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-weight: 400; color: var(--gz-ink-mute, #6a6358); }
 .gzac-n > em { font-style: normal; display: inline-flex; align-items: center; gap: 4px; }
 .gzac-n .gzac-coin { width: 17px; height: 17px; }
 .gzac-opt b { display: inline-flex; align-items: center; gap: 6px; }
 .gzac-vt { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .1em; line-height: 1; }
 .gzac-vt1 { border-color: #8d8a82; background: linear-gradient(135deg, #f7f6f2, #cfcbc2 60%, #e9dcb8); color: #2c2a26; }
 .gzac-vt2 { border-color: #c99a3a; background: linear-gradient(135deg, #2a231a, #0d0b08); color: #f1d38a; }
-.gzac-m, .gzac-m button, .gzac-card, .gzac-card button { font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
+.gzac-m, .gzac-m button, .gzac-card, .gzac-card button { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
 
 /* 站点登录弹层（auth.html）在游戏页里没有站点的颜色变量：给它一套拱猪的（同百变小咪 zhamao-profile.js） */
 #sa-overlay { --color-bg: #fffdf8; --color-bg-warm: #f3eee3; --color-border: #d9cfbd; --color-muted: #6a6358; --color-light: #8a8274; --color-ink: #1d1b18; --color-text: #1d1b18;
-  --color-highlight: #b4392c; --color-accent: #b4392c; --font-display: 'GZ Serif', 'Songti SC', 'Noto Serif SC', serif; font-family: system-ui, -apple-system, 'PingFang SC', sans-serif; }
+  --color-highlight: #b4392c; --color-accent: #b4392c; --font-display: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-family: system-ui, -apple-system, 'PingFang SC', sans-serif; }
 
 /* 放到桌面 */
 .gzmp-card.gzac-card { flex-wrap: wrap; }
@@ -71,7 +71,7 @@
    圆角 18 + 黑描边 + 下沉影子、去掉「Sign in · 锆铌」小字和外圈第二道线；输入框圆角；按钮红色胶囊 */
 body #sa-overlay { background: rgba(29, 27, 24, .32); padding: 16px; }
 body #sa-overlay .sa-card { width: min(340px, 100%); border-radius: 18px; border: 1.5px solid #1d1b18; outline: 0; box-shadow: 0 3px 0 #1d1b18; background: #fffdf8; padding: 22px 20px 18px;
-  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; }
+  font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', serif; }
 body #sa-overlay .sa-card::before { content: none; }
 body #sa-overlay .sa-card { box-sizing: border-box; }
 body #sa-overlay .sa-title { font-size: 20px; letter-spacing: .04em; text-align: center; margin: 2px 0 6px; }
@@ -93,10 +93,10 @@ body #sa-overlay .sa-loading { border-radius: 18px; }
 .gzac-entgift .gzac-coin { width: 15px; height: 15px; }
 /* 「我的」页游客小签 */
 .gzac-tag { flex: none; align-self: center; margin-left: 6px; padding: 2px 8px; border-radius: 999px; border: 1.2px solid #8a8275; background: #f2ebdc; color: #6a6358;
-  font: 700 12px/1.3 'GZ Serif', 'Songti SC', serif; letter-spacing: .06em; cursor: pointer; }
+  font: 700 12px/1.3 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .06em; cursor: pointer; }
 .gzmp-card.gzac-card[hidden] { display: none; }
 /* 「我的」最底下的退出账号 */
-.gzac-logout { display: block; margin: 18px auto 8px; padding: 8px 18px; border: 0; background: transparent; color: #8a8275; font: 500 14px/1.2 'GZ Serif', 'Songti SC', serif;
+.gzac-logout { display: block; margin: 18px auto 8px; padding: 8px 18px; border: 0; background: transparent; color: #8a8275; font: 500 14px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif;
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .gzac-rw { font-style: normal; display: inline-flex; align-items: center; gap: 3px; font: 700 13px/1 'GZ Num', Georgia, serif; color: #a9802f; vertical-align: -2px; }
 .gzac-rw .gzac-coin { width: 15px; height: 15px; }

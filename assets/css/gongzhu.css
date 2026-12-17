@@ -44,7 +44,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
   color: var(--gz-ink);
   /* 自带的 GZ Serif 打头（见文件顶上）；后面是它没到 / 缺字时的退路：系统宋体，没有才用页面补的思源宋体。不写通用 serif：iOS 上它会落到日文明朝体，
    * 简体专用字缺字、一行混两种字体；宋体都没有时宁可整行黑体 */
-  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif;
+  font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   box-sizing: border-box;

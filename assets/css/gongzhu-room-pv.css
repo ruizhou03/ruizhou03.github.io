@@ -93,7 +93,7 @@
 .gzrc-flip { --rc-t: 0.42s cubic-bezier(.3, .7, .2, 1); display: flex; flex-direction: column; align-items: center; }
 .gzrc-code { text-align: center; }
 .gzrc-code small { display: block; font-size: 14px; color: var(--gz-ink-faint, #aaa294); letter-spacing: 0.3em; text-indent: 0.3em; margin: 0 0 8px; }
-.gzrc-code b { display: block; font: 700 80px/1 'GZ Num', 'GZ Serif', Georgia, serif; letter-spacing: 0.12em; text-indent: 0.12em; color: var(--gz-ink, #1d1b18); transition: font-size var(--rc-t); }
+.gzrc-code b { display: block; font: 700 80px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; letter-spacing: 0.12em; text-indent: 0.12em; color: var(--gz-ink, #1d1b18); transition: font-size var(--rc-t); }
 .gzrc-flip.is-qr .gzrc-code { cursor: pointer; }
 .gzrc-flip.is-qr .gzrc-code b { font-size: 46px; }
 .gzrc-swap { position: relative; width: 172px; height: 56px; transition: height var(--rc-t); }

@@ -21,7 +21,7 @@
     '.gzrt { display: none; }',
     '@media ' + Q + ' {',
     '  .gzrt { display: flex; position: fixed; inset: 0; z-index: 2147483000; align-items: center; justify-content: center;',
-    '    font-family: "GZ Serif", "Songti SC", "STSong", "Noto Serif SC", serif; color: #1d1b18; text-align: center;',
+    '    font-family: "GZ Serif", "Noto Serif SC", "Songti SC", "STSong", serif; color: #1d1b18; text-align: center;',
     '    -webkit-user-select: none; user-select: none; touch-action: none; }',
     '  .gzrt-b { background: rgba(243, 238, 227, 0.55); -webkit-backdrop-filter: blur(6px) saturate(.9); backdrop-filter: blur(6px) saturate(.9); }',
     '  .gzrt-card { display: flex; flex-direction: column; align-items: center; }',

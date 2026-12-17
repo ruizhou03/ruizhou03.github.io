@@ -5,7 +5,7 @@
 .gzsh-trow { display: inline-flex; align-items: center; gap: 5px; }
 .gzsh-x2 { display: inline-flex; align-items: center; height: 16px; padding: 0 4px; border-radius: 4px; background: #b4392c; color: #fffdf8; font: 700 11px/1 'GZ Num', Georgia, serif; letter-spacing: 0.02em; font-variant-numeric: lining-nums; }
 /* 点了图标弹的小气泡：这一局 · 价 · 使用 */
-.gzsh-pop { position: fixed; z-index: 200; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 14px; box-shadow: 0 3px 0 #1d1b18; font-family: 'GZ Serif', 'Songti SC', serif; color: #1d1b18; white-space: nowrap; }
+.gzsh-pop { position: fixed; z-index: 200; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 14px; box-shadow: 0 3px 0 #1d1b18; font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #1d1b18; white-space: nowrap; }
 .gzsh-pop::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: #fffdf8; border-right: 1.5px solid #1d1b18; border-bottom: 1.5px solid #1d1b18; transform: rotate(45deg); }
 .gzsh-pop-t { font-size: 15px; font-weight: 700; }
 .gzsh-go { height: 32px; padding: 0 14px; border-radius: 16px; border: 1.5px solid #1d1b18; background: #b4392c; color: #fffdf8; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
@@ -485,7 +485,7 @@
 
 /* ?gzvpop=b 会员升档 / 快到期 / 到期弹窗（挂 body 上，自带字体） */
 .gzsh-vpop { position: fixed; z-index: 95; background: rgba(29, 27, 24, 0.5); color: #1d1b18; opacity: 0; transition: opacity .2s;
-  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', serif; }
+  font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', serif; }
 .gzsh-vpop.is-on { opacity: 1; }
 .gzsh-vpop.is-out { opacity: 0; }
 .gzsh-vpop .gzsh-cfb { transform: translateY(14px) scale(.96); transition: transform .32s cubic-bezier(.3, 1.4, .5, 1); }

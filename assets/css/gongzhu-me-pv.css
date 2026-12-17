@@ -106,7 +106,7 @@
 
 /* ───── 「我的」面板（照百变小咪猫咪档案） ───── */
 .gzmp { position: fixed; inset: 0; z-index: 80; background: #f3eee3; color: #1d1b18; display: flex; flex-direction: column;
-  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+  font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
   -webkit-user-select: none; user-select: none; transform: translateX(100%); transition: transform 0.32s cubic-bezier(.3, .8, .3, 1); }
 .gzmp.is-on { transform: none; }
 .gzmp.is-under { visibility: hidden; }
@@ -230,7 +230,7 @@
 .gzmp-rc .gzmp-h .gzme-ic { width: 22px; height: 22px; }
 .gzmp-in2 { width: 100%; height: 46px; padding: 0 14px; border: 1.5px solid #d9cfbd; border-radius: 12px; background: #f8f4ea; color: #1d1b18; outline: none;
   font: 700 18px/1 'GZ Num', Georgia, serif; letter-spacing: 0.12em; text-transform: uppercase; -webkit-user-select: text; user-select: text; }
-.gzmp-in2::placeholder { font-family: 'GZ Serif', 'Songti SC', serif; font-weight: 400; font-size: 15px; letter-spacing: 0.08em; color: #aaa294; text-transform: none; }
+.gzmp-in2::placeholder { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-weight: 400; font-size: 15px; letter-spacing: 0.08em; color: #aaa294; text-transform: none; }
 .gzmp-in2:focus { border-color: #1d1b18; }
 .gzmp-btn { min-width: 5.6em; height: 40px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18;
   font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.1em; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
@@ -620,7 +620,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
 .gzme-ref-hand .gzme-pvh { flex: none; }
 /* 「开始」下面：门票 + 硬币 + 金额 */
-.gzc-start small.gzc-cost .gzc-tk { font: 700 13px/1 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; letter-spacing: 0.12em; margin-right: 1px; }
+.gzc-start small.gzc-cost .gzc-tk { font: 700 13px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', serif; letter-spacing: 0.12em; margin-right: 1px; }
 /* 牌桌左上的小号「拱猪」字标；局数跟在右边、字小一号 */
 .gzme-brand { flex: none; display: flex; gap: 1px; padding: 0; margin: 0 2px 0 0; border: 0; background: none; color: #1d1b18; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzme-brand .gzwm-ch { width: 30px; height: 30px; animation: none; }
@@ -680,7 +680,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzrl .gzmp-btn.is-pri.is-off, .gz-btn.gz-btn-primary.is-off { background: #c9c2b5; border-color: #c9c2b5; color: #f5f1e8; box-shadow: none; }
 .gzrl-shake { animation: gzme-shake 0.36s ease-in-out; }
 /* 开局「开始」：够不着但还能补——照旧红色可点，下面一行写去哪补 */
-.gzc-start small.gzc-cost .gzc-short { font: 600 13px/1 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; letter-spacing: .06em; }
+.gzc-start small.gzc-cost .gzc-short { font: 600 13px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', serif; letter-spacing: .06em; }
 .gz-btn.gz-btn-primary.is-off:focus-visible { outline: none; }   /* 灰掉时不留红色焦点圈 */
 /* ?gzad=b（2026-12-12 预览）广告入口：▶ 键一律浅灰底黑字（别和红色「领取」长得一样）；「广告位招租」小窗；签到成功小卡；补签后格子数字往上翻 */
 .gzmp-hr { display: inline-flex; align-items: center; gap: 8px; }
@@ -721,7 +721,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzrl-tasks button.ad2 { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
 .gzrl-tasks button.ad2 .gzme-play { width: 12px; height: 12px; }
 /* 挂在 body 上的弹窗（救济粮卡、积分不够卡、广告位招租）在牌桌 / 「我的」外面，字体继承不到 → 自己写上自带字体（2026-12-12 用户：有的字没用上） */
-.gzme-low, .gzad, .gzme-low button, .gzad button { font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
+.gzme-low, .gzad, .gzme-low button, .gzad button { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
 /* ?gzart=b（2026-12-12 预览）签到成功 / 救济粮卡的插画（照暂停页打盹猪的路数） */
 .gzart { width: 168px; margin: -4px auto -2px; }
 .gzart-svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -802,7 +802,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzrd-c { animation: gzrd-c .45s cubic-bezier(.3,1.5,.5,1) both; animation-delay: calc(.15s + var(--i) * .08s); }
 @keyframes gzrd-c { from { opacity: 0; transform: translateY(-26px); } }
 .gzrd-amt { display: inline-flex; align-items: baseline; gap: 4px; font: 700 32px/1 'GZ Num', Georgia, serif; color: #a9802f; font-variant-numeric: lining-nums; }
-.gzrd-amt small { font: 700 14px/1 'GZ Serif', 'Songti SC', serif; color: #8a6a2a; letter-spacing: .08em; }
+.gzrd-amt small { font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #8a6a2a; letter-spacing: .08em; }
 .gzrd .gzmp-ra { width: 100%; justify-content: center; margin-top: 6px; }
 .gzrd-coin .gzmp-btn { min-width: 10em; }
 .gzrd-vip .gzmp-ra .gzmp-btn { flex: 1; min-width: 0; padding: 0 10px; }
@@ -816,7 +816,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 
 /* ?gzmdr=b 勋章奖励（2026-12-14 预览）：整页弹（照百变小咪「解锁勋章」）、勋章墙「+1,000」红签、勋章小卡每档写奖励 */
 .gzmd-up { position: fixed; inset: 0; z-index: 140; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow: hidden; text-align: center; color: #fffdf8; background: rgba(24, 22, 19, 0.93); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent;
-  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', serif; }
+  font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', serif; }
 .gzmd-up .bal { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 8px; border-radius: 999px; background: rgba(255, 253, 248, 0.1); border: 1px solid rgba(255, 253, 248, 0.22); }
 .gzmd-up .bal .gzme-coin { width: 22px; height: 22px; }
 .gzmd-up .bal b { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: tabular-nums lining-nums; color: #fffdf8; }
