@@ -6426,38 +6426,32 @@
     return !!(ROOM2 && match && match.online && online && !match.over && !match.tutorial && match.last && !match.round);
   }
   let nextBar = null;
-  /* ?gzrc=b 预览（2026-12-17 用户：名帖不好看，照百变小咪）：「房间号」小字 + 四个大数字，底下两颗圆键「复制链接」「二维码」；
-   * 点二维码原地翻面成二维码 + 小房号，再点翻回来 */
+  /* ?gzrc=b 预览（2026-12-17 用户：名帖不好看，照百变小咪）：「房间号」小字 + 四个大数字，底下两颗圆键「复制链接」「二维码」。
+   * 点二维码：房号缩小留在上面、两颗圆键收起、二维码从下面展开；点二维码 / 房号收回。整段是一个连续的变形（CSS 过渡），不重画 */
   const GZRC = new URLSearchParams(location.search).get('gzrc') === 'b';
-  let rcQr = false, rcFlipping = false;
+  let rcQr = false;
   const RC_IC = {
     link: '<svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.room + '</svg>',
     qr: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM20 14v2.5M17.5 20H20v-1M14 20h1"/></svg>',
   };
   function rcCardHtml(code) {
-    return '<div class="gzrc-flip">' + (rcQr
-      ? '<button type="button" class="gzrc-qr" data-nb="qr" aria-label="收起二维码"><span class="gzrc-code is-sm"><small>房间号</small><b>' + esc(code) + '</b></span><span class="gzrc-qrbox" data-qr></span></button>'
-      : '<div class="gzrc-code"><small>房间号</small><b>' + esc(code) + '</b></div>' +
-        '<div class="gzrc-inv"><button type="button" data-nb="copy" aria-label="复制邀请链接">' + RC_IC.link + '</button><button type="button" data-nb="qr" aria-label="二维码">' + RC_IC.qr + '</button></div>') + '</div>';
+    return '<div class="gzrc-flip">' +
+      '<div class="gzrc-code" data-nb="qrx"><small>房间号</small><b>' + esc(code) + '</b></div>' +
+      '<div class="gzrc-fold is-inv"><div><div class="gzrc-inv"><button type="button" data-nb="copy" aria-label="复制邀请链接">' + RC_IC.link + '</button><button type="button" data-nb="qr" aria-label="二维码">' + RC_IC.qr + '</button></div></div></div>' +
+      '<div class="gzrc-fold is-qr"><div><button type="button" class="gzrc-qrbox" data-nb="qr" aria-label="收起二维码"><span data-qr></span></button></div></div></div>';
   }
-  function rcDrawQr() {
-    const q = nextBar && nextBar.querySelector('[data-qr]');
-    if (!q || q.firstChild) return;
-    try { window.GamesShell.QR.render(q, NET.inviteUrl(online.code), { scale: 4, margin: 2, dark: '#1d1b18', light: '#fffdf8' }); } catch (_) { rcQr = false; syncNextBar(); }
-  }
-  // 房间号 ⇄ 二维码：像翻一张牌，先竖着转到看不见，换另一面再转回来（照百变小咪 lobbyFlipQr）
-  function rcFlip() {
-    if (rcFlipping) return;
+  function rcSync() {
     const f = nextBar && nextBar.querySelector('.gzrc-flip');
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const go = () => {
-      rcFlipping = false; rcQr = !rcQr; syncNextBar();
-      const g = nextBar.querySelector('.gzrc-flip');
-      if (g && !reduce && g.animate) g.animate([{ transform: 'perspective(700px) rotateY(-90deg)' }, { transform: 'perspective(700px) rotateY(8deg)', offset: 0.75 }, { transform: 'perspective(700px) rotateY(0)' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
-    };
-    if (!f || reduce || !f.animate) { go(); return; }
-    rcFlipping = true;
-    f.animate([{ transform: 'perspective(700px) rotateY(0)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 190, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }).finished.catch(() => {}).then(go);
+    if (!f) return;
+    const q = f.querySelector('[data-qr]');
+    if (q && !q.firstChild) { try { window.GamesShell.QR.render(q, NET.inviteUrl(online.code), { scale: 4, margin: 2, dark: '#1d1b18', light: '#fffdf8' }); } catch (_) { rcQr = false; } }
+    f.classList.toggle('is-qr', rcQr);
+    f.querySelectorAll('.gzrc-fold.is-inv button').forEach((b) => { b.tabIndex = rcQr ? -1 : 0; });
+    const qb = f.querySelector('.gzrc-qrbox'); if (qb) qb.tabIndex = rcQr ? 0 : -1;
+  }
+  function rcFlip(back) {
+    if (back && !rcQr) return;
+    rcQr = !rcQr; snd('pick'); rcSync();
   }
   function syncNextBar() {
     const show = settleClosable() && online.inGame && els.mask.hidden && !(online.st && online.st.phase === 'lobby');
@@ -6472,7 +6466,7 @@
         if (b.dataset.nb === 'ready' && !online.readySent) { online.readySent = true; onlineAct('ready'); syncNextBar(); }
         if (b.dataset.nb === 'sit') { b.disabled = true; watchSit(); }
         if (b.dataset.nb === 'copy') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
-        if (b.dataset.nb === 'qr') rcFlip();
+        if (b.dataset.nb === 'qr' || b.dataset.nb === 'qrx') rcFlip(b.dataset.nb === 'qrx');
         if (b.dataset.nb === 'rules') editRulesBetween();
       });
       els.app.appendChild(nextBar);
@@ -6494,7 +6488,7 @@
     if (nextBar.dataset.h !== html) { nextBar.innerHTML = html; nextBar.dataset.h = html; }
     nextBar.classList.toggle('gzrc', GZRC);
     nextBar.hidden = false;
-    if (GZRC && rcQr) rcDrawQr();
+    if (GZRC) rcSync();
   }
   function updateSettleWaiting() {
     if (ROOM2) syncNextBar();
