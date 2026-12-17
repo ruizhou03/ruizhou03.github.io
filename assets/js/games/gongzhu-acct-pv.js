@@ -25,6 +25,12 @@
   const ACCT = 'gz.acct.v1';            // 进存档：{ gift: 首次登录礼领过, ask: 问过几次, askAt }
   const NICK = 'gz.nick.v1';
   const MIG = 'gzacct.mig';             // 本机（不进存档）：'1' = 这台设备的游客进度已经搬进账号；'0' = 游客那份还留着（选了账号的 / 游客是空号）            // 进存档：拱猪里的昵称（gs.nick.v1 是全站共用的，登录时会被账号昵称盖掉）
+  /* ?gzhand=b（2026-12-17 预览，用户真机登录反馈）：①登录礼不刷新页面，直接弹猪币卡；②这台设备的游客一盘没打过 → 不问「留哪一份」，直接用账号的（桌面礼照给）；
+   * ③换浏览器接着玩：微信里看放桌面步骤时把一张 30 分钟的票写进链接，Safari 打开自动接上同一个账号 / 游客；Safari 再把票放进 cookie，桌面图标第一次打开接上。?gzhand=0 关 */
+  let HAND = (() => { const q = location.search; if (/[?&]gzhand=0/.test(q)) { try { localStorage.removeItem('gzhand.pv'); } catch (_) { /* */ } return false; }
+    if (/[?&]gzhand=b/.test(q)) { try { localStorage.setItem('gzhand.pv', '1'); } catch (_) { /* */ } return true; }
+    try { return localStorage.getItem('gzhand.pv') === '1'; } catch (_) { return false; } })();
+  const AUTH_URL = URL.replace(/\/api\/gzsave$/, '/api/auth');
   const GIFT = 5000;
   const HOME_GIFT = 3000;               // 第一次从桌面图标打开
   const UA = navigator.userAgent;
@@ -235,6 +241,7 @@
       return grants(r.j.grants);
     }
     // 服务器上的比本机知道的新（别的设备 / 别的浏览器打过，或者本机被清空了）
+    if (HAND && isAcct && dirty && !fresh(local) && summary(local).g === 0) return takeAcct(local, sv, o);
     if (!dirty || fresh(local)) {
       setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data) });
       if (isAcct) ls.set(MIG, '0');
@@ -242,6 +249,22 @@
     }
     if (sameOwner === false && isAcct && hashOf(sv.data) === h) { setMeta({ owner: o, rev: sv.rev, hash: h }); return grants(r.j.grants); }
     chooseDialog(local, sv, o);
+  }
+
+  /* ?gzhand=b：这台设备的游客一盘没打（只领过签到 / 桌面礼之类）→ 不问留哪份，直接用账号那份；
+   * 桌面礼是这台设备挣的、账号又没领过 → 带进账号，刷新后弹猪币卡 */
+  function takeAcct(local, sv, o) {
+    const data = Object.assign({}, sv.data);
+    const la = J(local[ACCT], {}), sa = J(data[ACCT], {}), me = J(data['gz.mepv.v1'], null);
+    let f = { k: 'restored', c: sv.sum && sv.sum.c, acct: true };
+    if (la.home && !sa.home && me && typeof me.coins === 'number') {
+      me.coins += HOME_GIFT; (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT });
+      sa.home = la.home; data['gz.mepv.v1'] = JSON.stringify(me); data[ACCT] = JSON.stringify(sa);
+      f = { k: 'home', n: HOME_GIFT };
+    }
+    ls.set(MIG, '0');
+    setMeta({ owner: o, rev: sv.rev, hash: f.k === 'home' ? '' : hashOf(sv.data) });   // 带了桌面礼：本机跟服务器不一样，打开后会自动存上去
+    apply(data, f);
   }
 
   // ── 首次登录礼：记在存档里（gz.acct.v1.gift），跟着账号走，换号不能重复领 ──
@@ -255,14 +278,16 @@
     ls.set('gz.mepv.v1', JSON.stringify(me));
     a.gift = Date.now();
     ls.set(ACCT, JSON.stringify(a));
+    if (HAND) { giftNow = true; return; }   // 存档没换，不用刷新：push 完直接弹猪币卡
     try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ }
     giftReload = true;
   }
-  let giftReload = false;
+  let giftReload = false, giftNow = false;
 
   // ── 站长补偿：写进账本 / 会员，确认到账，刷新后弹卡 ──
   async function grants(list) {
     if (giftReload) { giftReload = false; setTimeout(() => reload(), 300); }
+    if (giftNow) { giftNow = false; setTimeout(() => { try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ } flash(); }, 350); }
     if (!Array.isArray(list) || !list.length) return;
     const me = J(ls.get('gz.mepv.v1'), null);
     if (!me || typeof me.coins !== 'number') return;
@@ -524,6 +549,7 @@
   // 2026-12-17 用户：放桌面这件事本身就复杂，弹窗里不再提示登录
   function homeGuide() {
     if (document.querySelector('.gzac-m')) return;
+    if (HAND && WX) handOut('url');
     const a = J(ls.get(ACCT), {});
     const m = mask('<b class="gzme-low-t">把拱猪放到桌面</b><div class="gzac-homeart">' + I.home + '</div>' +
       (bip && !WX ? (a.home ? '' : '<p class="gzac-gift">' + I.coin + '从桌面打开 <b>+' + fmt(HOME_GIFT) + '</b></p>') : '<ol class="gzac-steps">' + homeSteps(!a.home).join('') + '</ol>') +
@@ -535,6 +561,41 @@
       else if (e.target.closest('[data-install]')) { close(m); const ev = bip; bip = null; ev.prompt(); }
     });
   }
+  // ── 换个浏览器接着玩（?gzhand=b）：票 = 30 分钟、用一次；服务器 /api/auth?action=handoff / handoff-claim ──
+  const HX = 'gzx';
+  async function ticket() {
+    const A = Auth(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' };
+    let res;
+    if (user() && A.authedFetch) res = await A.authedFetch(AUTH_URL + '?action=handoff', opts);
+    else { if (!did()) return ''; opts.headers['X-Device-Id'] = did(); res = await fetch(AUTH_URL + '?action=handoff', opts); }
+    const j = await res.json().catch(() => ({}));
+    return res.ok && j.t ? j.t : '';
+  }
+  // 'url'：写进地址栏（微信「在浏览器打开」带的是当前地址）；'cookie'：iPhone Safari 加到桌面时 cookie 会带进桌面图标
+  async function handOut(where) {
+    const t = await ticket().catch(() => '');
+    if (!t) return;
+    if (where === 'url') {
+      const u = new root.URL(location.href); u.searchParams.set(HX, t);
+      try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
+    } else document.cookie = HX + '=' + t + '; max-age=1800; path=/toolbox/gongzhu/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  }
+  // 打开时：链接或 cookie 里有票、这里又没登录 / 是空存档 → 接上那边的账号 / 游客号
+  async function handIn() {
+    const u = new root.URL(location.href), fromUrl = u.searchParams.get(HX);
+    const ck = (document.cookie.match(/(?:^|;\s*)gzx=([\w-]+)/) || [])[1];
+    const t = fromUrl || ck;
+    if (fromUrl) { u.searchParams.delete(HX); try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
+    if (ck) document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';
+    if (!t || user() || !fresh(snapshot())) return false;
+    let j = null;
+    try { const r = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t }) }); j = r.ok ? await r.json() : null; } catch (_) { /* */ }
+    if (!j || !j.ok) return false;
+    if (j.did) { ls.set('gs.did.v1', j.did); setMeta({}); return true; }   // 游客：用那边的设备号，sync 会把它的备份拉下来
+    if (j.token && Auth() && Auth().useSession) { await Auth().useSession(j); return true; }
+    return false;
+  }
+
   // 从桌面图标打开：第一次送猪币；iPhone 上是空存档又没登录 → 请他登录接回进度
   function homeOpened() {
     if (!STANDALONE) return false;
@@ -551,7 +612,7 @@
     me.coins += HOME_GIFT; (me.led = me.led || []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT });
     ls.set('gz.mepv.v1', JSON.stringify(me)); a.home = Date.now(); ls.set(ACCT, JSON.stringify(a)); touched(ACCT);
     try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'home', n: HOME_GIFT })); } catch (_) { /* */ }
-    reload();
+    if (HAND) { document.querySelectorAll('.gzac-m').forEach((x) => x.remove()); flash(); } else reload();   // ?gzhand=b：不刷新，直接弹猪币卡（刚接上进度的「进度回来了」让给它）
     return true;
   }
   // 提醒放到桌面：登录成功那张卡关掉后 / 打完第 2 盘起回主页面（3 天内不再问，最多 2 次）
@@ -688,7 +749,12 @@
     lastG = g;
   }
 
-  function boot() {
+  async function boot() {
+    // 链接 / cookie 里带着票（只有开了预览的那边才会发票）→ 这边也算开了预览，接上
+    if (HAND || /[?&]gzx=/.test(location.search) || /(?:^|;\s*)gzx=/.test(document.cookie)) {
+      if (await handIn().catch(() => false)) { HAND = true; try { localStorage.setItem('gzhand.pv', '1'); } catch (_) { /* */ } }
+    }
+    if (HAND && IOS && !WX && !STANDALONE) handOut('cookie');   // Safari：随时可能被加到桌面，先备好票
     wrapSetNick();
     ready = true;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist(); }).catch(() => {}); } catch (_) { /* */ }

@@ -194,6 +194,8 @@
       try { return JSON.parse(raw); } catch (e) { return null; }
     },
     isLoggedIn: function () { return !!SiteAuth.getToken(); },
+    // 换个浏览器接着玩（拱猪：/auth?action=handoff-claim 回的会话）：跟登录成功一样存会话、切身份
+    useSession: function (data) { return afterAuth({ ok: true, status: 200, data: data || {} }); },
 
     onChange: function (cb) {
       if (typeof cb === 'function') {
