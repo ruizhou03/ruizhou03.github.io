@@ -352,16 +352,25 @@
       const [v, m] = st[k], acct = ['pw', 'mail', 'home'].includes(k), done = acct ? v >= m : !!got[k], ready = !acct && !got[k] && v >= m;
       const prog = !done && !ready && m > 1 && v > 0 ? '<small class="gzid-pg">（' + v + '/' + m + '）</small>' : '';
       const btn = lockedDay ? '' : done ? '<em class="gzid-done">' + IC.ok + '</em>' : ready ? '<button type="button" class="gzid-go is-claim" data-nbget="' + k + '">领取</button>'
-        : acct ? '<button type="button" class="gzid-go" data-' + k + 'row>' + NB_GO[k] + '</button>' : '<button type="button" class="gzid-go is-ghost" data-nbgo="' + k + '">去完成</button>';
+        : acct ? '<button type="button" class="gzid-go is-ghost" data-' + k + 'row>' + NB_GO[k] + '</button>' : '<button type="button" class="gzid-go is-ghost" data-nbgo="' + k + '">去完成</button>';
       return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t"><b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
     };
-    const body = lockedDay ? '<p class="gzid-nblock">' + (nbTab - o.day === 1 ? '明天' : '后天') + '开启</p>' + NB_DAYS[nbTab - 1].map(row).join('') : NB_DAYS[nbTab - 1].map(row).join('');
+    const body = NB_DAYS[nbTab - 1].map(row).join('');   // 没到的天：标签上有锁、任务灰着，不再写「明天开启」（2026-12-17 用户）
     const bigReady = nDone === all.length && !got.all, bigDone = !!got.all;
     const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest">' + CHEST + '</span><span class="gzac-t"><b>全部完成</b><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span></span>' +
       (bigDone ? '<em class="gzid-done">' + IC.ok + '</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><small>' + nDone + ' / ' + all.length + '</small></span>') + '</div>';
-    return '<div class="gzmp-h gzid-h">新手 3 天<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody">' + body + '</div>' + big;
+    return '<div class="gzmp-h gzid-h">新手 3 天<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
   }
-  const CHEST = '<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M6 20h36v18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3Z" fill="#c9844a" stroke="#1d1b18" stroke-width="2"/><path d="M6 20c0-9 6-15 18-15s18 6 18 15Z" fill="#dc9a5c" stroke="#1d1b18" stroke-width="2"/><path d="M6 20h36" stroke="#1d1b18" stroke-width="2"/><rect x="19" y="16" width="10" height="12" rx="2.5" fill="#e9c66e" stroke="#1d1b18" stroke-width="2"/><circle cx="24" cy="22" r="1.8" fill="#1d1b18"/><path d="M14 6.5v34M34 6.5v34" stroke="#1d1b18" stroke-width="1.4" opacity=".35"/></svg>';
+  // 宝箱（2026-12-17 用户：原来那个像门 → 改成扁宽的箱子：圆角箱盖 + 箱身、两道金箍、正中锁扣，盖缝里透一点金光）
+  const CHEST = '<svg viewBox="0 0 60 46" aria-hidden="true">' +
+    '<ellipse cx="30" cy="43" rx="24" ry="2.6" fill="#1d1b18" opacity=".12"/>' +
+    '<path d="M5 22h50v15a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z" fill="#b8733d" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/>' +
+    '<path d="M5 22v-7a9 9 0 0 1 9-9h32a9 9 0 0 1 9 9v7Z" fill="#d18b4f" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/>' +
+    '<path d="M7 21.6h46" stroke="#f3d27a" stroke-width="1.6" opacity=".9"/>' +
+    '<path d="M15 6.6V41M45 6.6V41" stroke="#e9c66e" stroke-width="4.2"/><path d="M15 6.6V41M45 6.6V41" stroke="#1d1b18" stroke-width="4.2" opacity=".18" stroke-dasharray="0 6 1 6"/>' +
+    '<path d="M13 6.6V41M17 6.6V41M43 6.6V41M47 6.6V41" stroke="#1d1b18" stroke-width="1.2"/>' +
+    '<rect x="24.5" y="17" width="11" height="12" rx="3" fill="#e9c66e" stroke="#1d1b18" stroke-width="2"/><path d="M30 21.5v3.5" stroke="#1d1b18" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M10 11.5q3-3.5 7-4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".45" fill="none"/></svg>';
   let nbEl = null;
   function paintNb() {
     const o = nb();

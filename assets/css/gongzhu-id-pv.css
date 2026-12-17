@@ -118,14 +118,15 @@
 .gzid-nbrow.is-done .gzac-t b { color: #8a8275; }
 .gzid-pg { margin-left: 2px; font: 600 12.5px 'GZ Num', Georgia, serif; color: #8a8275; }
 .gzid-nblock { margin: 2px 0 0; text-align: center; font-size: 13px; color: #8a8275; }
-.gzid-nbbody:has(.gzid-nblock) .gzid-nbrow { opacity: .5; }
+.gzid-nbbody.is-lk .gzid-nbrow { opacity: .5; }
 button.gzid-go { border: 0; cursor: pointer; font-family: inherit; }
 .gzid-go.is-ghost { background: #fffdf8; color: #1d1b18; box-shadow: none; border: 1.5px solid #1d1b18; padding: 6px 13px; }
-.gzid-go.is-claim { background: #e9c66e; color: #1d1b18; box-shadow: 0 2px 0 #a9802f; animation: gzidNudge 2.4s ease-in-out .5s infinite; }
+/* 新手卡按钮只两种（2026-12-17 用户：三种颜色太多）：要去做的 = 白底黑描边（同今日任务「去完成」），领取 = 红底（轻轻跳） */
+.gzid-go.is-claim { animation: gzidNudge 2.4s ease-in-out .5s infinite; }
 .gzid-nbbig { display: flex; align-items: center; gap: 10px; margin-top: 2px; padding: 10px 12px; border-radius: 14px; background: #f6e4dc; }
 .gzid-nbbig .gzac-t { flex: 1; display: grid; gap: 6px; }
 .gzid-nbbig .gzac-t b { font-size: 14.5px; }
-.gzid-chest { flex: none; width: 40px; height: 38px; }
+.gzid-chest { flex: none; width: 46px; height: 36px; }
 .gzid-chest svg { width: 100%; height: 100%; }
 .gzid-nbbig.is-ready .gzid-chest { animation: gzidNudge 1.8s ease-in-out infinite; }
 .gzid-nbbar { display: block; height: 6px; border-radius: 3px; background: #fffdf8; overflow: hidden; }
