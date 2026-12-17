@@ -688,6 +688,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzmp-ad.gzmp-ad2 .gzme-play { width: 12px; height: 12px; }
 .gzmp-tk button.ad, .gzrl-tasks button.ad { display: inline-flex; align-items: center; justify-content: center; gap: 2px; background: #f3eee3; color: #1d1b18; }
 .gzmp-tk button.ad .gzme-play, .gzrl-tasks button.ad .gzme-play { width: 12px; height: 12px; }
+.gzmp-tk button.ad.go { background: #fffdf8; }   /* ?gzadt=b：「观看」跟「去完成」同底色（2026-12-17 用户） */
 .gzmp-act.is-rw > .mk.off { border-color: #d9cfbd; color: #b9b2a4; cursor: default; }
 .gzmp-act.is-rw > .mk.off.gzrl-shake { animation: gzme-shake 0.36s ease-in-out; }
 .gzmp-act.is-rw sup.x2 { position: absolute; top: 4%; right: 5%; font: 700 min(8px, 2.2vw)/1 'GZ Num', Georgia, serif; color: #e6c47e; font-variant-numeric: lining-nums; }
