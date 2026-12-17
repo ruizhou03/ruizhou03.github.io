@@ -107,14 +107,21 @@ body #sa-overlay .sa-loading { border-radius: 18px; }
 .gzac-steps li.gzac-last > .gzac-rw { display: inline-flex; flex: none; font-size: 15px; }
 .gzac-steps li.gzac-last > .gzac-rw .gzac-coin { width: 17px; height: 17px; }
 
-/* 退出账号：挥手告别的小猪（照暂停浮窗的打盹猪：一直轻轻动，点一下蹦） */
-.gzac-bye { display: block; width: 112px; height: auto; margin: -4px auto 2px; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gzac-bye-b { transform-box: fill-box; transform-origin: 50% 100%; animation: gzac-bob 2.4s ease-in-out infinite; }
-.gzac-bye-arm { transform-box: fill-box; transform-origin: 0% 100%; animation: gzac-wave 1.1s ease-in-out infinite; }
-.gzac-bye-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: gzac-blink 3.6s infinite; }
-.gzac-bye.is-hop .gzac-bye-b { animation: gzac-hop .6s cubic-bezier(.3,.7,.4,1) 1, gzac-bob 2.4s ease-in-out .6s infinite; }
-@keyframes gzac-bob { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .97); } }
-@keyframes gzac-wave { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(18deg); } }
-@keyframes gzac-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-@keyframes gzac-hop { 0% { transform: none; } 35% { transform: translateY(-12px) scale(.98, 1.03); } 70% { transform: translateY(0) scale(1.05, .94); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .gzac-bye-b, .gzac-bye-arm, .gzac-bye-eye { animation: none; } }
+/* 退出账号的小猪：身子 / 头 / Z 借暂停浮窗那只（gongzhu.css 的 gz-nap-*）；a 版发愁掉眼泪，b 版打盹 */
+.gzac-bye { display: block; width: 150px; margin: -6px auto 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzac-bye svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gzac-bye .gz-nap-open { opacity: 0; }
+.gzac-bye.is-awake .gz-nap-open { opacity: 1; }
+.gzac-bye.is-awake .gz-nap-shut, .gzac-bye.is-awake .gzac-tear, .gzac-bye.is-awake .gz-nap-z { opacity: 0; visibility: hidden; }
+.gzac-bye.is-awake svg { animation: gz-nap-jolt .3s ease-out; }
+.gzac-bye-a .gzac-bye-head > g:first-child { transform-box: fill-box; transform-origin: 50% 90%; }
+.gzac-bye-a .gzac-bye-head { animation: gzac-sigh 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 70% 100%; }
+.gzac-tear { opacity: 0; animation: gzac-tear 3.2s ease-in infinite; }
+@keyframes gzac-sigh { 0%, 100% { rotate: 0deg; } 50% { rotate: -4deg; } }
+@keyframes gzac-tear { 0%, 30% { opacity: 0; transform: translateY(-4px); } 40% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translateY(22px); } 100% { opacity: 0; transform: translateY(30px); } }
+@media (prefers-reduced-motion: reduce) { .gzac-bye-a .gzac-bye-head, .gzac-tear { animation: none; } }
+
+/* 游戏里的注册 / 登录框：不要全站那句介绍和底部说明（用户：弹窗少字）；还没发码时别露「重新发送」 */
+body #sa-overlay .sa-sub, body #sa-overlay .sa-hint { display: none; }
+body #sa-overlay .sa-title { margin-bottom: 18px; }
+body #sa-overlay [hidden] { display: none !important; }
