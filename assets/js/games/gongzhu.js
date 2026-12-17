@@ -215,6 +215,17 @@
   // 跟在红桃后面的本局分会压到下家的变压器 / 羊上（反过来也会压上家的）。现在对家这一行先量出左右两家实际占到哪儿，
   // 整行挪进两家中间的空当；空当不够宽就把红桃叠紧一点（最少露 16%）再挪进去。见 avoidTopNeighbors
   const GZOV = new URLSearchParams(location.search).get('gzov') !== '0';
+  /* ?gzcapr=b（2026-12-17 用户报，预览）：竖屏我自己那排吃牌区，前几张排在出牌键右边，红桃一多（挤得每张露不到 44%）就整排跳到头像下面另起一行、靠左，
+   *   打着打着位置一换，看着前后不一致。改成一直留在右边那一栏：挤了就红桃自己一行（叠紧些）、本局分写到红桃下面（有变压器 / 猪 / 羊时分跟在它们右边），
+   *   多出来的那一行往上长，不撑高我这一排、头像不动 */
+  const GZCAPR = new URLSearchParams(location.search).get('gzcapr') === 'b';
+  /* ?gzsca=b（2026-12-17 用户报，预览）：别家只吃红桃、6–9 张时（自己那一栏放不下「红桃 + 分」、但红桃一行还放得下），
+   *   红桃换到第二行、本局分孤零零留在第一行，看着像写在红桃上面。改成分一律写在红桃下面（和 10 张以上时一样） */
+  const GZSCA = new URLSearchParams(location.search).get('gzsca') === 'b';
+  /* ?gzrst=b（2026-12-17 用户报，预览）：分数清零通过时，房主那边有时只弹一行文字条、没出设计好的「「分数清零」通过」弹窗。
+   *   原因：另一位玩家托管 / 已离开（不用表态），或者表态太快，房主还没收到「等大家表态」那一份状态，提议就已经通过了——
+   *   手上没有这次提议的底稿，就退回文字条。现在缺底稿时用结果补一份；清零通过对谁都弹这张卡，不再弹文字条 */
+  const GZRST = new URLSearchParams(location.search).get('gzrst') === 'b';
   // 2026-12-14 用户报（预览 ?gzmid=b）：对家吃了变压器 / 猪 / 羊又吃了一长串红桃时，红桃那一行没有真正居中（给跟在后面的分让了位），
   // 分数还常常被挤到第三行、偏在一边（量宽度时分数正在往上翻，量的是旧数字，翻完变宽就掉下去了）。
   // b：对家的分写到第一行、跟在变压器 / 猪 / 羊后面（第一行一起居中），红桃那一行只放红桃、正对头像居中，最多两行
@@ -966,6 +977,7 @@
     const mine = box.parentElement === els.seats[0];
     if (mine) {
       els.table.classList.remove('is-me-spill');
+      box.classList.remove('is-me2');
       if (fan) fan.style.marginLeft = '';
     } else if (fan) { fan.style.marginLeft = ''; fan.style.marginRight = ''; }
     const sc0 = row.querySelector('.gz-cap-score');
@@ -1002,7 +1014,13 @@
     };
     const tight = (w) => (n > 1 ? (w - m) / (n - 1) < m * 0.44 : w < m);
     let avail = fanAvail();
-    if (mine && tight(avail)) {
+    if (GZCAPR && mine && tight(avail) && getComputedStyle(els.seats[0]).display === 'grid') {
+      // 见 GZCAPR：竖屏挤了也留在右边这一栏，红桃自己一行，分写到红桃下面（有特殊牌时分留在特殊牌那一行）
+      row.classList.add('is-wrapped');
+      box.classList.add('is-me2');
+      if (score && (specN === 0 || line1W > W)) row.classList.add('score-below');
+      avail = W;
+    } else if (mine && tight(avail)) {
       els.table.classList.add('is-me-spill');
       if (getComputedStyle(els.seats[0]).display === 'grid') avail = fanAvail();   // 竖屏：另起一行，宽度变成整排
       else {
@@ -1039,7 +1057,9 @@
         if (ov) { row.children[0].style.marginLeft = (-ov).toFixed(1) + 'px'; score.style.marginRight = (-ov).toFixed(1) + 'px'; }
       }
       // 第一行连本局分也放不下：分跟到第二行、排在红桃后面
-      if (score && line1W > W && !midTop) { row.classList.add('score-down'); avail = W - outer(score) - gap; }   // 挪下来的分字号小一点，重新量
+      if (score && line1W > W && !midTop) { row.classList.add('score-down'); avail = W - outer(score) - gap; }
+      // 见 GZSCA：只有红桃时，第一行就只剩分一个——写到红桃下面，别留在红桃上面
+      else if (GZSCA && score && specN === 0) row.classList.add('score-below');   // 挪下来的分字号小一点，重新量
       // 第二行还是挤（每张露不到 32%）：红桃再拆成上下两行（吃牌区临时长高一行）
       if (OPEN_TABLE) {
         /* 原版牌桌（2026-11-30 用户）：红桃永远排成一行、每张露足 44%，不拆两行。比自己那一列宽就往旁边伸——
@@ -3433,8 +3453,19 @@
     if (v) online.voteSnap = { id: v.id, by: v.by, need: v.need.slice(), yes: v.yes.slice() };
     if (g.voteLast && online.voteDone !== g.voteLast.id) {
       online.voteDone = g.voteLast.id;
-      const L = g.voteLast, snap = online.voteSnap && online.voteSnap.id === L.id ? online.voteSnap : null;
-      const watching = boardOpen() || online.voteWatch === L.id || dlgIs('gzv-ask');
+      const L = g.voteLast;
+      let snap = online.voteSnap && online.voteSnap.id === L.id ? online.voteSnap : null;
+      // 见 GZRST：没收到过这次提议（别人托管 / 离开不用表态，或表态太快）就用结果补一份：发起的是房主，要表态的是在座、没离开、没托管的真人
+      if (GZRST && !snap && L.reset) {
+        const host = online.st.players.find((p) => p.id === online.st.hostId);
+        const by = host ? host.seat : me;
+        const au = online.voteAuto || g.auto || [];   // 提议之前那一刻谁在托管（清零后新一盘的托管状态不算数）
+        const need = online.st.players.filter((p) => !p.isAi && !p.left && p.seat >= 0 && !au[p.seat]).map((p) => p.seat).filter((s) => s !== by);
+        const yes = [false, false, false, false]; yes[by] = true;
+        snap = { id: L.id, by, need: [by].concat(need), yes };
+      }
+      const watching = boardOpen() || online.voteWatch === L.id || dlgIs('gzv-ask') ||
+        (GZRST && L.ok && L.reset);   // 见 GZRST：清零通过对谁都弹结果卡（旧结算页已经没用了，直接换掉）
       online.voteWatch = null;
       if (Date.now() - (L.at || 0) < 30000) {
         if (snap && watching && !(L.why === 'no' && L.who === me)) {
@@ -3447,6 +3478,7 @@
         }
       }
     }
+    if (GZRST && g.auto) online.voteAuto = g.auto.slice();   // 见 GZRST：记下这时谁在托管，补底稿时用
     if (!v) { if (dlgIs('gzv-ask')) closeDialog(); return; }
     if (online.watching) return;
     // 房主刚发起 / 我点了同意：进度表就地刷新
