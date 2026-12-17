@@ -5502,6 +5502,7 @@
       send(ev) {
         if (!match || !match.online || !online) return;
         const body = ev.kind === 'prop' ? { to: srv(ev.to), prop: ev.prop } : { text: ev.text };
+        if (ev.kind === 'prop' && Number.isInteger(ev.v)) body.v = ev.v;   // ?gzemo3：这次播第几套（大家按同一个 v 播）
         NET.act(online.code, online.token, 'emote', body).catch((e) => { if (e && e.status === 429) toast('慢一点，歇一下再发'); });
       },
       autoBots: () => !!(match && !match.online),
@@ -5532,7 +5533,7 @@
     for (const e of res.fx) {
       if (!e || (!my.watching && e.from === my.mySeat)) continue;
       const from = loc(e.from);
-      const ev = e.t === 'p' ? { kind: 'prop', from, to: loc(e.to), prop: e.prop } : { kind: 'chat', from, text: e.text };
+      const ev = e.t === 'p' ? { kind: 'prop', from, to: loc(e.to), prop: e.prop, v: e.v } : { kind: 'chat', from, text: e.text };
       social.play(ev, { echo: true, delay: e.delay || 0 });
     }
   }

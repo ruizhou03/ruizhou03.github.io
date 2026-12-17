@@ -166,6 +166,16 @@
   const BURST = '<svg viewBox="0 0 64 64" width="100%" height="100%"><path d="M32 3l6 17 15-9-6 16 16 2-14 8 11 13-17-3 1 17-12-12-12 12 1-17-17 3 11-13L1 29l16-2-6-16 15 9Z" fill="#f8d35e" stroke="#e39a35" stroke-width="3" stroke-linejoin="round"/><path d="M32 18l3 9 8-4-4 8 8 3-8 3 4 8-8-4-3 9-3-9-8 4 4-8-8-3 8-3-4-8 8 4Z" fill="#fff6d0"/></svg>';
   const STAR = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8Z" fill="#f8d35e" stroke="#e39a35" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   const BUMP = '<svg viewBox="0 0 30 22" width="100%" height="100%"><path d="M2 21C2 9 8 2 15 2s13 7 13 19Z" fill="#f29aa6" stroke="#fffdf6" stroke-width="2.4"/><ellipse cx="10.5" cy="9" rx="2.6" ry="3.6" fill="#fbd0d6"/></svg>';
+  /* ?gzemo3=b（2026-12-17 预览）：同一个道具有几套动画，每次随机播一套（用户：点同一个表情也有惊喜；送猪这种有特殊含义的多做几套）。
+   * 几套 = EMO3_N；pigx = 对机器人的狠版送猪。没列的道具只有原来一套。
+   * 联机：发起方随机一个 v（0–999），跟着 emote 发给服务器、原样转给各家，大家按 v % 套数 播同一套（服务器替机器人扔回来时自己随机 v） */
+  const EMO3_N = { pig: 3, pigx: 3, egg: 2, hammer: 2, flower: 2 };
+  // 鸡蛋孵出来的小鸡（下半截还套着蛋壳）
+  const CHICK = sticker(
+    stk('M30 14q2-5 5-3M33 15q4-4 6 0', '#e9b949', 2.4) + circ(32, 31, 15, '#f8d35e') + ell(25, 25, 3, 4.5, '#fde58a', ' transform="rotate(25 25 25)"') +
+    eye(26.5, 29, 2.3) + eye(37.5, 29, 2.3) + blush(22.5, 35) + blush(41.5, 35) + pth('M29.5 33.5h5l-2.5 4Z', '#f08a3a') +
+    pth('M13 40l5-5 5 5 5-5 4 5 4-5 5 5 5-5 5 5V44c0 9-8.5 14-19 14S13 53 13 44Z', '#fbf1dc') +
+    ell(21, 48, 1.4, 1.1, '#dcc59c') + ell(43, 50, 1.2, 1, '#dcc59c'));
 
   /* 新送猪（2026-12-07 用户同意上线，默认；?gzemo=0 回旧版。用户要纯图像，不冒「哼」字）：送猪重做——猪拆成会动的几块（四条腿、尾巴、眼睛），落地后小跑过去拱两下、高兴得蹦、掉头跑开；
    * 挨拱的人头像上冒出一个猪鼻子 + 两只猪耳朵。贴纸白边改用 SVG 滤镜描（腿在动，旧的「整幅再画一遍」描边跟不上）。
@@ -236,6 +246,20 @@
     // 机器人那套只给真正的 AI 座位（联机里托管 / 掉线的真人还是真人那套）
     const aiSeat = (l) => (host.isAi ? host.isAi(l) : host.isBot && host.isBot(l));
     const keysFor = (l) => { const e = emo2(); return e ? (aiSeat(l) ? e.bot : e.human) : KEYS; };
+    // ?gzemo3=b：几套动画随机播一套（见 EMO3_N）。联机等服务器放行 v 字段后再打开 EMO3_ONLINE（之前联机一律第一套，免得各家看到的不一样）
+    const EMO3 = !kit && new URLSearchParams(location.search).get('gzemo3') === 'b';
+    const EMO3_ONLINE = false;
+    const emo3 = () => EMO3 && (EMO3_ONLINE || !!(host.autoBots && host.autoBots()));
+    const kindOf = (prop, to) => (prop === 'pig' && EMO_B && emo2() && aiSeat(to) ? 'pigx' : prop);
+    const lastV = {};
+    function rollV(prop, to) {   // 发起方掷一个 v；同一个道具尽量别连着两次同一套
+      const kind = kindOf(prop, to), n = EMO3_N[kind] || 1;
+      let v = (Math.random() * 1000) | 0;
+      if (n > 1 && lastV[kind] != null && v % n === lastV[kind]) v = (v + 1 + ((Math.random() * (n - 1)) | 0)) % 1000;
+      lastV[kind] = v % n;
+      return v;
+    }
+    const variantOf = (ev, kind) => (emo3() && Number.isInteger(ev.v) && EMO3_N[kind] ? ev.v % EMO3_N[kind] : 0);
     const layer = document.createElement('div');
     layer.className = 'gz-social';
     layer.setAttribute('aria-hidden', 'true');
@@ -325,6 +349,7 @@
         lastSend = Date.now();
         closePop();
         const ev = { kind: 'prop', from: 0, to: l, prop: b.dataset.prop };
+        if (emo3()) ev.v = rollV(ev.prop, l);
         play(ev);
         host.send(ev);
       }));
@@ -475,9 +500,10 @@
       const k = Math.max(0.75, Math.min(1.1, c.r / 26));     // 头像越小，溅得越近
       const pigB = EMO_B && ev.prop === 'pig';
       const ctx = { c, S, k, av, top: roomy(c, S), brute: !!(emo2() && pigB && aiSeat(ev.to)) };
-      if (pigB) { ctx.S = Math.round(Math.max(46, Math.min(66, c.r * 2 * 1.45))); pigPath(ctx); }
-      if (ev.prop === 'hammer') S = ctx.S = Math.round(S * 1.3);
-      const end = pigB ? { x: ctx.sx, y: ctx.y } : (kit && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
+      const vi = variantOf(ev, pigB && ctx.brute ? 'pigx' : ev.prop), alt = !pigB && vi ? (VAR3[ev.prop] || [])[vi - 1] : null;
+      if (pigB) { ctx.S = Math.round(Math.max(46, Math.min(66, c.r * 2 * 1.45))); pigPath(ctx); if (vi) PIG3[ctx.brute ? 'x' : 'g'][vi - 1](ctx); }
+      if (ev.prop === 'hammer') S = ctx.S = Math.round(S * (alt && alt.big ? 1.55 : 1.3));
+      const end = pigB ? { x: ctx.sx, y: ctx.y } : alt && alt.end ? alt.end(ctx) : (kit && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
       const el = mk('gz-sp-flyer', pigB ? PIG_B : (PROP_B && FLY_ART[ev.prop]) || PIC[ev.prop]);
       if (pigB) { el.classList.add('is-pig', 'is-trot', 'is-fast'); el.style.width = el.style.height = ctx.S + 'px'; return pigFly(ev, el, a, ctx); }
       el.style.width = el.style.height = S + 'px';
@@ -502,8 +528,8 @@
       const FLY = 640;
       el.animate(frames, { duration: FLY, easing: 'cubic-bezier(.35,.1,.45,1)', fill: 'forwards' }).finished.then(() => {
         if (PROP_B && (ev.prop === 'rooster' || ev.prop === 'clap')) el.innerHTML = PIC[ev.prop];   // 到了才开叫 / 开拍：声音线这时才画上
-        LANDS[ev.prop](el, ctx);
-        afterLand(ev, 0);
+        (alt ? alt.land : LANDS[ev.prop])(el, ctx);
+        afterLand(ev, alt ? alt.extra || 0 : 0);
       }, () => el.remove());
       host.sfx('p' + ev.prop, FLY);
     }
@@ -529,8 +555,8 @@
       host.sfx('whoosh');
       const FLY = 640;
       el.animate(frames, { duration: FLY, easing: 'cubic-bezier(.35,.1,.45,1)', fill: 'forwards' }).finished.then(() => {
-        if (x.brute) pigBrute(el, x); else pigLand(el, x);
-        afterLand(ev, x.brute ? 1900 : 1400);
+        (x.land || (x.brute ? pigBrute : pigLand))(el, x);
+        afterLand(ev, x.extra || (x.brute ? 1900 : 1400));
       }, () => el.remove());
       host.sfx(x.brute ? 'ppigx' : 'ppigb', FLY);
     }
@@ -594,7 +620,11 @@
       if (ev.from !== 0 || !host.autoBots || !host.autoBots() || !host.isBot(ev.to) || prefs.hide) return;
       const r = Math.random();
       if (r < 0.5) later(1100 + extra, () => play({ kind: 'chat', from: ev.to, text: pick(REPLIES[ev.prop]) }));
-      else if (r < 0.72) later(1300 + extra, () => play({ kind: 'prop', from: ev.to, to: 0, prop: Math.random() < 0.5 && keysFor(0).includes(ev.prop) ? ev.prop : pick(keysFor(0)) }));
+      else if (r < 0.72) later(1300 + extra, () => {
+        const back = { kind: 'prop', from: ev.to, to: 0, prop: Math.random() < 0.5 && keysFor(0).includes(ev.prop) ? ev.prop : pick(keysFor(0)) };
+        if (emo3()) back.v = rollV(back.prop, 0);
+        play(back);
+      });
     }
 
     // 头顶放得下吗（上家贴着上沿时改在头像右侧）
@@ -907,6 +937,179 @@
       later(D * 0.75, () => { el.classList.remove('is-mad'); el.classList.add('is-joy', 'is-trot'); });
       later(D * 0.82, () => hearts(back(30), y - S * 0.45, 2, '#f29aa6', k));
     }
+
+    /* ───── ?gzemo3=b：多出来的几套（第一套还是上面原来的）───── */
+    // 和 pigLand 一样的帧写法：平移 + 旋转 + 缩放（d = 朝向，turn = 掉头），sz = 这只猪多大
+    const PF = (sz, d) => (px, py, o) => ({ transform: at(px, py, sz, sz, ' rotate(' + ((o.r || 0) * d).toFixed(1) + 'deg) scale(' + ((o.sx || 1) * d * (o.turn ? -1 : 1)).toFixed(3) + ',' + (o.sy || 1) + ')'), opacity: o.op == null ? 1 : o.op, offset: o.t, easing: o.e || 'ease-in-out' });
+    const feetY = (c, S) => c.y - c.r + 3 - S * 0.3;   // 猪站在头像顶上时，猪的中心在哪
+    function hopOff(x, P, t0) {   // 从头顶跳下来、掉头跑开（接在帧表最后）
+      const { c, S, k, d, gy } = x, xs = c.x - d * (c.r + S * 0.5);
+      return [P(xs, gy, { t: t0 + (1 - t0) * 0.35, sx: 1.12, sy: 0.88 }), P(xs - d * 6 * k, gy, { t: t0 + (1 - t0) * 0.45, turn: 1 }),
+        P(xs - d * 34 * k, gy - 16 * k, { t: t0 + (1 - t0) * 0.72, turn: 1, r: -10 }), P(xs - d * 62 * k, gy, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 })];
+    }
+    const PIG3 = {
+      g: [
+        (x) => { x.gy = x.y; x.sx = x.c.x; x.y = feetY(x.c, x.S); x.land = pigSit; x.extra = 1700; },   // 二：一屁股坐到头顶上扭屁股
+        (x) => { x.land = pigTrain; x.extra = 1900; },                                                    // 三：猪妈妈带两只小猪来拱
+      ],
+      x: [
+        (x) => { x.gy = x.y; x.sx = x.c.x; x.y = Math.max(x.S * 0.6, x.c.y - x.c.r - x.S * 1.25); x.land = pigSlam; x.extra = 1900; },   // 二：高高跳起，屁股坐扁
+        (x) => { x.land = pigRam; x.extra = 2100; },   // 三：连撞三下，最后一下撞得头像转一圈
+      ],
+    };
+    function pigSit(el, x) {
+      const { c, S, k, av, sx, y } = x, D = 3000, P = PF(S, x.d);
+      settle(el, [
+        P(sx, y, { t: 0, sx: 1.22, sy: 0.78 }), P(sx, y - 5 * k, { t: 0.05, sx: 0.95, sy: 1.06 }), P(sx, y, { t: 0.09 }),
+        P(sx, y, { t: 0.14, r: -12 }), P(sx, y, { t: 0.2, r: 12 }), P(sx, y, { t: 0.26, r: -12 }), P(sx, y, { t: 0.32, r: 12 }), P(sx, y, { t: 0.38, r: -10 }), P(sx, y, { t: 0.44, r: 8 }),
+        P(sx, y, { t: 0.5 }), P(sx, y - 14 * k, { t: 0.56, r: -4 }), P(sx, y, { t: 0.61, sx: 1.12, sy: 0.88 }),
+        P((sx + c.x - x.d * (c.r + S * 0.5)) / 2, y - 22 * k, { t: 0.68, r: -12 }),
+      ].concat(hopOff(x, P, 0.68)), { duration: D });
+      el.classList.remove('is-fast', 'is-trot');
+      squash(av, 0.6); puff(sx, y + S * 0.34, 0, k * 0.8);
+      later(D * 0.12, () => el.classList.add('is-joy'));
+      [0.14, 0.26, 0.38].forEach((t) => later(D * t, () => squash(av, 0.25)));
+      later(D * 0.3, () => { pigFace(c, k); hearts(sx, y - S * 0.4, 3, '#f29aa6', k); });
+      later(D * 0.61, () => squash(av, 0.5));
+      later(D * 0.72, () => { el.classList.add('is-trot'); puff(c.x - x.d * (c.r + S * 0.5), x.gy + S * 0.36, -x.d, k); });
+    }
+    function pigTrain(el, x) {
+      const { c, S, k, av, d, sx, cx, y } = x, D = 3300, P = PF(S, d);
+      const back = (n) => cx - d * n * k, run = (a, b, t) => a + (b - a) * t;
+      settle(el, [
+        P(sx, y, { t: 0, sx: 1.16, sy: 0.82 }), P(sx, y, { t: 0.06 }), P(sx, y, { t: 0.14 }),   // 等两只小猪蹦出来
+        P(run(sx, cx, 0.5), y - 3 * k, { t: 0.2, r: -3 }), P(cx, y, { t: 0.26 }),
+        P(back(10), y, { t: 0.31, r: -10 }), P(back(-5), y + 1, { t: 0.35, r: 12 }), P(back(4), y, { t: 0.42 }),
+        P(back(4), y, { t: 0.66 }), P(back(8), y, { t: 0.72, turn: 1 }), P(back(40), y - 16 * k, { t: 0.84, turn: 1, r: -10 }), P(back(70), y, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }),
+      ], { duration: D });
+      later(D * 0.06, () => el.classList.remove('is-fast'));
+      later(D * 0.26, () => el.classList.remove('is-trot'));
+      later(D * 0.35, () => { sparks(back(-5) + d * S * 0.4, y - S * 0.06, '#e9b949', k); av.animate([{ transform: 'none' }, { transform: 'translateX(' + 7 * d + 'px) rotate(' + 10 * d + 'deg)', offset: 0.3 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' }); });
+      later(D * 0.4, () => pigFace(c, k));
+      later(D * 0.66, () => el.classList.add('is-trot'));
+      // 两只小猪：跟在后面，到了一前一后蹦一下冒心心，再跟着妈妈跑走
+      const s = Math.round(S * 0.56), py = y + (S - s) * 0.3, Q = PF(s, d);
+      [0, 1].forEach((i) => {
+        const p = mk('gz-sp-flyer is-pig is-trot', PIG_B);
+        p.style.width = p.style.height = s + 'px';
+        const gap = (S * 0.5 + s * 0.75 * i + 6 * k), home = cx - d * gap, start = sx - d * gap, j = i * 0.04;
+        settle(p, [
+          Q(start, py, { t: 0, sx: 0.2, sy: 0.2, op: 0 }), Q(start, py, { t: 0.04 + j, op: 0 }), Q(start, py - 10 * k, { t: 0.09 + j, sx: 1.1, sy: 1.1 }), Q(start, py, { t: 0.13 + j }),
+          Q(run(start, home, 0.5), py - 3 * k, { t: 0.2 + j, r: -3 }), Q(home, py, { t: 0.27 + j }),
+          Q(home, py, { t: 0.44 + i * 0.08 }), Q(home, py - 16 * k, { t: 0.49 + i * 0.08, r: -8 }), Q(home, py, { t: 0.54 + i * 0.08, sx: 1.1, sy: 0.9 }),
+          Q(home, py, { t: 0.68 + j }), Q(home - d * 4 * k, py, { t: 0.73 + j, turn: 1 }),
+          Q(home - d * 36 * k, py - 12 * k, { t: 0.85 + j, turn: 1, r: -10 }), Q(home - d * 66 * k, py, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }),
+        ], { duration: D });
+        later(D * (0.04 + j), () => puff(start, py + s * 0.36, 0, k * 0.7));
+        later(D * (0.49 + i * 0.08), () => { p.classList.add('is-joy'); hearts(home, py - s * 0.5, 2, '#f29aa6', k * 0.8); });
+      });
+    }
+    function pigSlam(el, x) {
+      const { c, S, k, av, sx, y, gy } = x, D = 3100, P = PF(S, x.d), hy = c.y - c.r * 0.5 - S * 0.12;
+      el.classList.add('is-mad'); el.classList.remove('is-fast', 'is-trot');
+      settle(el, [
+        P(sx, y, { t: 0 }), P(sx, y - 8 * k, { t: 0.08, r: -6 }), P(sx, y - 4 * k, { t: 0.14, r: 4 }), P(sx, y - 14 * k, { t: 0.2, sx: 0.92, sy: 1.1, e: 'ease-in' }),   // 在头顶上空晃一晃、蓄力
+        P(sx, hy, { t: 0.28, sx: 1.3, sy: 0.68 }),   // 屁股砸下来
+        P(sx, hy - 3, { t: 0.33, sx: 1.08, sy: 0.92 }), P(sx, hy, { t: 0.4, r: -8 }), P(sx, hy, { t: 0.46, r: 8 }), P(sx, hy, { t: 0.52 }),
+        P(sx, hy - 26 * k, { t: 0.6, r: -10 }),
+      ].concat(hopOff(x, P, 0.6)), { duration: D });
+      later(D * 0.28, () => {
+        burst(c.x, c.y - c.r * 0.6, 54 * k);
+        av.animate([{ transform: 'none' }, { transform: 'translateY(' + 6 * k + 'px) scale(1.34,.56)', offset: 0.12 }, { transform: 'translateY(' + 5 * k + 'px) scale(1.3,.62)', offset: 0.55 },
+          { transform: 'scale(.92,1.1)', offset: 0.8 }, { transform: 'none' }], { duration: D * 0.34, easing: 'ease-out' });
+        particles(c.x, c.y - c.r * 0.4, 10, ['#e6dccb', '#f8d35e', '#fff6d0'], { dist: [28, 56], size: [5, 9], grav: 20, dur: 700 }, k);
+      });
+      later(D * 0.4, () => { pigFace(c, k); dizzy(c, k, 1700); });
+      later(D * 0.6, () => { el.classList.remove('is-mad'); el.classList.add('is-joy'); });
+      later(D * 0.72, () => { el.classList.add('is-trot'); puff(c.x - x.d * (c.r + S * 0.5), gy + S * 0.36, -x.d, k); });
+    }
+    function pigRam(el, x) {
+      const { c, S, k, av, d, sx, cx, y } = x, D = 3500, P = PF(S, d);
+      const back = (n) => cx - d * n * k, hit = cx + d * 4 * k;
+      el.classList.add('is-mad');
+      settle(el, [
+        P(sx, y, { t: 0, sx: 1.16, sy: 0.82 }), P(sx, y, { t: 0.06 }),
+        P(hit, y, { t: 0.14, r: -10, sx: 1.1, sy: 0.9, e: 'ease-in' }), P(back(16), y - 6 * k, { t: 0.2, r: 10 }),   // 一
+        P(hit, y, { t: 0.28, r: -10, sx: 1.1, sy: 0.9, e: 'ease-in' }), P(back(18), y - 6 * k, { t: 0.34, r: 10 }),   // 二
+        P(back(34), y, { t: 0.42, r: 12, sx: 1.08, sy: 0.9 }), P(back(36), y + 2, { t: 0.5, r: 14, sx: 1.12, sy: 0.86, e: 'ease-in' }),   // 退远一点蓄力
+        P(hit + d * 4 * k, y, { t: 0.56, r: -14, sx: 1.16, sy: 0.86 }), P(back(20), y - 14 * k, { t: 0.63, r: 16 }), P(back(22), y, { t: 0.68 }),   // 三！
+        P(back(22), y, { t: 0.74 }), P(back(26), y, { t: 0.78, turn: 1 }), P(back(54), y - 16 * k, { t: 0.89, turn: 1, r: -10 }), P(back(84), y, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }),
+      ], { duration: D });
+      later(D * 0.06, () => el.classList.remove('is-trot', 'is-fast'));
+      const hx = c.x - d * c.r * 0.85;
+      [[0.14, 30, 12], [0.28, 36, 18]].forEach(([t, b, r]) => later(D * t, () => {
+        burst(hx, y - S * 0.05, b * k);
+        av.animate([{ transform: 'none' }, { transform: 'translateX(' + 10 * d + 'px) rotate(' + r * d + 'deg)', offset: 0.25 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+      }));
+      later(D * 0.56, () => {
+        burst(hx, y - S * 0.05, 56 * k);
+        av.animate([{ transform: 'none' }, { transform: 'translateX(' + 16 * d + 'px) rotate(' + 120 * d + 'deg)', offset: 0.3 }, { transform: 'translateX(' + 6 * d + 'px) rotate(' + 300 * d + 'deg)', offset: 0.7 }, { transform: 'rotate(' + 360 * d + 'deg)' }], { duration: 820, easing: 'ease-out' });
+      });
+      later(D * 0.68, () => { pigFace(c, k); dizzy(c, k, 1600); });
+      later(D * 0.74, () => { el.classList.remove('is-mad'); el.classList.add('is-joy', 'is-trot'); hearts(back(24), y - S * 0.45, 2, '#f29aa6', k); });
+    }
+    // 别的道具的第二套：end = 飞到哪（不给就照原来），land = 落地以后，extra = 机器人回应往后推多久
+    const VAR3 = {
+      egg: [{   // 二：鸡蛋砸在头顶没碎，晃两下孵出一只小鸡，啄两口脑门再蹦走
+        end: (x) => ({ x: x.c.x, y: feetY(x.c, x.S) + x.S * 0.04 }), extra: 1500,
+        land(el, x) {
+          const { c, S, k, av } = x, L = { x: c.x, y: feetY(c, S) + S * 0.04 }, D = 2700;
+          const F = (o) => ({ transform: at(L.x + (o.x || 0), L.y + (o.y || 0), S, S, ' rotate(' + (o.r || 0) + 'deg) scale(' + (o.sx || 1) + ',' + (o.sy || 1) + ')'), opacity: o.op == null ? 1 : o.op, offset: o.t });
+          settle(el, [F({ t: 0, sx: 1.2, sy: 0.8 }), F({ t: 0.06 }), F({ t: 0.14, r: -14 }), F({ t: 0.2, r: 12 }), F({ t: 0.26, r: -14 }), F({ t: 0.32, r: 12 }), F({ t: 0.37, sx: 1.15, sy: 0.85 }),
+            F({ t: 0.42, y: -6 * k, sx: 1.18, sy: 1.18 }), F({ t: 0.48 }), F({ t: 0.56, y: 4 * k, r: 16 }), F({ t: 0.6 }), F({ t: 0.67, y: 4 * k, r: 16 }), F({ t: 0.71 }),
+            F({ t: 0.8, x: 24 * k, y: -26 * k, r: 12 }), F({ t: 1, x: 52 * k, y: 4 * k, sx: 0.7, sy: 0.7, op: 0 })], { duration: D });
+          burst(L.x, L.y - S * 0.1, 30 * k); squash(av, 0.6);
+          later(D * 0.39, () => {
+            el.innerHTML = CHICK;
+            particles(L.x, L.y - S * 0.2, 9, ['#fbf1dc', '#efe4cc', '#dcc59c'], { shape: 'petal', dist: [22, 46], size: [6, 9], grav: 30, dur: 700 }, k);
+            arcs(L.x + S * 0.4, L.y - S * 0.2, 1, '#e9b949', 1, k); arcs(L.x - S * 0.4, L.y - S * 0.2, -1, '#e9b949', 1, k);
+          });
+          [0.56, 0.67].forEach((t) => later(D * t, () => { squash(av, 0.45); sparks(L.x + 6 * k, L.y + S * 0.3, '#e9b949', k * 0.8); }));
+          later(D * 0.7, () => bump(c, k));
+        },
+      }],
+      hammer: [{   // 二：一把更大的锤子，慢慢抡满、一锤到底，头像被砸扁好一会儿才弹回来
+        big: true, extra: 600,
+        land(el, x) {
+          const { c, S, k, av } = x, d = x.hd, G = x.G, f = (r, o) => Object.assign({ transform: at(G.x, G.y - S * 0.35, S, S, ' rotate(' + r * d + 'deg)') }, o);
+          el.style.transformOrigin = '50% 85%';
+          const D = 2500, hit = -68;
+          settle(el, [f(0), f(34, { offset: 0.14 }), f(30, { offset: 0.2 }), f(38, { offset: 0.26 }), f(32, { offset: 0.31 }), f(44, { offset: 0.38, easing: 'cubic-bezier(.7,0,1,.6)' }),
+            f(hit, { offset: 0.45 }), f(hit + 6, { offset: 0.5 }), f(hit + 6, { offset: 0.8, opacity: 1 }),
+            { transform: at(G.x + d * 16 * k, G.y - S * 0.35 - 20 * k, S, S, ' rotate(' + (hit + 30) * d + 'deg)'), opacity: 0 }], { duration: D });
+          const H = { x: c.x + d * c.r * 0.2, y: c.y - c.r * 0.82 };
+          later(D * 0.45, () => {
+            burst(H.x, H.y, 62 * k);
+            av.animate([{ transform: 'none' }, { transform: 'translateY(' + 8 * k + 'px) scale(1.4,.42)', offset: 0.08 }, { transform: 'translateY(' + 8 * k + 'px) scale(1.38,.45)', offset: 0.6 },
+              { transform: 'translateY(-6px) scale(.9,1.16)', offset: 0.75 }, { transform: 'scale(1.04,.97)', offset: 0.88 }, { transform: 'none' }], { duration: 1300, easing: 'ease-out' });
+            particles(H.x, H.y, 10, ['#f8d35e', '#fff6d0', '#e39a35'], { dist: [30, 60], size: [5, 9], grav: 18, dur: 700 }, k);
+          });
+          later(D * 0.45 + 800, () => { bump(c, k); dizzy(c, k, 1900); });
+        },
+      }],
+      flower: [{   // 二：花在头顶上一散，花瓣慢慢飘下来，头上留一朵小花
+        end: (x) => (x.top ? { x: x.c.x, y: x.c.y - x.c.r - x.S * 0.55 } : { x: x.c.x + x.c.r + x.S * 0.6, y: x.c.y - x.c.r }),
+        land(el, x) {
+          const { c, S, k, av } = x, L = x.top ? { x: c.x, y: c.y - c.r - S * 0.55 } : { x: c.x + c.r + S * 0.6, y: c.y - c.r };
+          settle(el, [{ transform: at(L.x, L.y, S, S, ' rotate(25deg)') }, { transform: at(L.x, L.y, S, S, ' rotate(-10deg) scale(1.35)'), opacity: 1, offset: 0.4 }, { transform: at(L.x, L.y - 4, S, S, ' scale(1.6)'), opacity: 0 }], { duration: 560 });
+          const cols = ['#f29aa6', '#f5b36b', '#e3625b', '#f8d35e', '#f9b3bd'];
+          for (let i = 0; i < 16; i++) {
+            const s = rnd(7, 11) * k, p = mk('gz-sp-dot'), x0 = c.x + rnd(-1.7, 1.7) * c.r, y0 = Math.max(4, L.y - rnd(0, 22) * k), sw = rnd(10, 18) * k * (i % 2 ? 1 : -1), y1 = c.y + c.r + rnd(4, 22) * k;
+            p.style.width = p.style.height = s + 'px'; p.style.background = cols[i % cols.length]; p.style.borderRadius = '60% 0 60% 0';
+            const fr = [];
+            for (let j = 0; j <= 6; j++) { const t = j / 6; fr.push({ transform: at(x0 + Math.sin(t * Math.PI * 2) * sw, y0 + (y1 - y0) * t, s, s, ' rotate(' + (t * 260 * (i % 2 ? 1 : -1)).toFixed(0) + 'deg)'), opacity: t < 0.1 ? t * 10 : t > 0.8 ? (1 - t) * 5 : 1 }); }
+            done(p.animate(fr, { duration: rnd(1500, 2100), delay: 200 + i * 45, easing: 'linear', fill: 'both' }), p);
+          }
+          const w = S * 0.56, fl = mk('gz-sp-dot', ART.flower), fx = c.x + c.r * 0.55, fy = c.y - c.r * 0.72;
+          fl.style.width = fl.style.height = w + 'px'; fl.style.borderRadius = '0';
+          done(fl.animate([{ transform: at(fx, fy, w, w, ' rotate(-40deg) scale(.2)'), opacity: 0 }, { transform: at(fx, fy, w, w, ' rotate(18deg) scale(1.15)'), opacity: 1, offset: 0.12 },
+            { transform: at(fx, fy, w, w, ' rotate(10deg)'), opacity: 1, offset: 0.2 }, { transform: at(fx, fy, w, w, ' rotate(16deg)'), opacity: 1, offset: 0.85 }, { transform: at(fx, fy - 6, w, w, ' rotate(16deg)'), opacity: 0 }],
+            { duration: 2600, delay: 350, easing: 'ease-out', fill: 'both' }), fl);
+          later(350, () => { jump(av); glow(c, '#f29aa6'); });
+          later(900, () => hearts(c.x, c.y - c.r, 2, '#e3625b', k));
+        },
+      }],
+    };
 
     Object.assign(LAND, LAND2);
     // 别的游戏的落地效果用这些小零件拼（kit.land(helpers)）
