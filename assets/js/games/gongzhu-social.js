@@ -253,9 +253,9 @@
     // 机器人那套只给真正的 AI 座位（联机里托管 / 掉线的真人还是真人那套）
     const aiSeat = (l) => (host.isAi ? host.isAi(l) : host.isBot && host.isBot(l));
     const keysFor = (l) => { const e = emo2(); return e ? (aiSeat(l) ? e.bot : e.human) : KEYS; };
-    // ?gzemo3=b：几套动画随机播一套（见 EMO3_N）。联机等服务器放行 v 字段后再打开 EMO3_ONLINE（之前联机一律第一套，免得各家看到的不一样）
+    // 几套动画随机播一套（见 EMO3_N）；联机靠服务器原样转发 v，各家播同一套
     const EMO3 = !kit && new URLSearchParams(location.search).get('gzemo3') !== '0';   // 2026-12-17 用户同意上线，设为默认；?gzemo3=0 回旧版
-    const EMO3_ONLINE = false;
+    const EMO3_ONLINE = true;   // 2026-12-17 服务器 zircon-urge#22 已部署：联机也用多套
     const emo3 = () => EMO3 && (EMO3_ONLINE || !!(host.autoBots && host.autoBots()));
     const kindOf = (prop, to) => (prop === 'pig' && EMO_B && emo2() && aiSeat(to) ? 'pigx' : prop);
     const lastV = {};
