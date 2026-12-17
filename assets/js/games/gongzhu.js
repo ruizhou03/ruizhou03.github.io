@@ -218,15 +218,15 @@
   const GZOV = new URLSearchParams(location.search).get('gzov') !== '0';
   /* ?gzsca=b（2026-12-17 用户报，预览）：别家只吃红桃、6–9 张时（自己那一栏放不下「红桃 + 分」、但红桃一行还放得下），
    *   红桃换到第二行、本局分孤零零留在第一行，看着像写在红桃上面。改成分一律写在红桃下面（和 10 张以上时一样） */
-  const GZSCA = new URLSearchParams(location.search).get('gzsca') === 'b';
+  const GZSCA = new URLSearchParams(location.search).get('gzsca') !== '0';
   /* ?gzhold=b（2026-12-17 用户报，预览）：吃了牌，牌落进吃牌区后整排又往旁边挪一截（像「举棋不定」）。
    *   原因：牌在飞的时候本局分还是旧数字（第一次吃分时干脆是空的），落位按旧宽度排；全部落好才翻成新分，数字变宽，
    *   居中排的那几家整排往左让半个差值、我那排分往右挤——牌刚落定又挪。现在牌一起飞就按新分的宽度给分留好位置，落下去就不再动 */
-  const GZHOLD = new URLSearchParams(location.search).get('gzhold') === 'b';
+  const GZHOLD = new URLSearchParams(location.search).get('gzhold') !== '0';
   /* ?gzrst=b（2026-12-17 用户报，预览）：分数清零通过时，房主那边有时只弹一行文字条、没出设计好的「「分数清零」通过」弹窗。
    *   原因：另一位玩家托管 / 已离开（不用表态），或者表态太快，房主还没收到「等大家表态」那一份状态，提议就已经通过了——
    *   手上没有这次提议的底稿，就退回文字条。现在缺底稿时用结果补一份；清零通过对谁都弹这张卡，不再弹文字条 */
-  const GZRST = new URLSearchParams(location.search).get('gzrst') === 'b';
+  const GZRST = new URLSearchParams(location.search).get('gzrst') !== '0';
   /*   同在 ?gzrst=b 下（2026-12-17 用户）：清零的几张卡发起 → 等表态 → 结果之间换内容时，弹窗高度平滑过渡、内容淡入，不再一下子跳大跳小。
    *   字仍在画下面（用户 12-17 定：所有弹窗都是老设计，字在图下面） */
   /* ?gztop=b（2026-12-17 用户，预览）：所有带图的弹窗，关键文字（标题）一律放在图的上面；弹窗换内容、大小变了要有过渡，不瞬变。
