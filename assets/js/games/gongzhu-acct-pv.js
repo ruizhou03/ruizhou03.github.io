@@ -112,7 +112,11 @@
   function summary(data) {
     const me = J(data['gz.mepv.v1'], {}), st = J(data['gz.stats.v1'], {}), sh = J(data['gz.shop.v1'], {}), pf = J(data['gz.profile.v1'], {});
     const g = (Array.isArray(st.games) ? st.games.length : 0) + ((st.fold && st.fold.games) || 0);
-    return { c: typeof me.coins === 'number' ? me.coins : 0, g, sk: me.streak || 0, vip: sh.vip || 0, nick: data[NICK] || pf.nick || '' };
+    // 会员档：照 shop-pv 按累计会员天数 0 / 90 / 180 天 = 会员 / 铂金会员 / 黑金会员；过期了 vt = -1
+    const now = Date.now(), on = sh.vip && sh.vip > now;
+    const acc = (sh.vacc || 0) + (on ? Math.max(0, now - Math.max(sh.vlast || sh.vsince || now, 0)) : 0);
+    const vd = Math.floor(acc / 864e5) + 1;
+    return { c: typeof me.coins === 'number' ? me.coins : 0, g, sk: me.streak || 0, vip: sh.vip || 0, vt: on ? (vd >= 180 ? 2 : vd >= 90 ? 1 : 0) : -1, nick: data[NICK] || pf.nick || '' };
   }
   // 本机是不是刚冒出来的新号（被清空了 / 第一次来）：没有账本，或者只有新手礼、一盘没打
   function fresh(data) {
@@ -280,6 +284,22 @@
     '<circle cx="-10" cy="-5" r="2" fill="#1d1b18"/><circle cx="10" cy="-5" r="2" fill="#1d1b18"/>' +
     '<path d="M-17-11l-5-8 9 3M17-11l5-8-9 3" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/></g></svg>';
 
+  // 退出账号弹窗：挥手告别的小猪（2026-12-17 用户：照暂停浮窗那样有动画；点它会眨眼蹦一下）
+  const BYE = '<svg viewBox="0 0 120 96" class="gzac-bye" aria-hidden="true">' +
+    '<ellipse cx="60" cy="90" rx="30" ry="4" fill="#1d1b18" opacity=".12"/>' +
+    '<g class="gzac-bye-b">' +
+    '<ellipse cx="60" cy="72" rx="24" ry="17" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2.4"/>' +
+    '<ellipse cx="50" cy="87" rx="5" ry="3.4" fill="#e8958b" stroke="#1d1b18" stroke-width="2"/><ellipse cx="70" cy="87" rx="5" ry="3.4" fill="#e8958b" stroke="#1d1b18" stroke-width="2"/>' +
+    '<path d="M40 70q-8 3-9 10" fill="none" stroke="#1d1b18" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<g class="gzac-bye-arm"><path d="M80 66q10-6 14-20" fill="none" stroke="#1d1b18" stroke-width="7.4" stroke-linecap="round"/><path d="M80 66q10-6 14-20" fill="none" stroke="#f4b8b0" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="94.5" cy="44" rx="4.6" ry="4" fill="#e8958b" stroke="#1d1b18" stroke-width="2"/></g>' +
+    '<g transform="translate(60 40)">' +
+    '<path d="M-17-13l-6-10 11 4M17-13l6-10-11 4" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/>' +
+    '<ellipse rx="23" ry="18" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2.4"/>' +
+    '<g class="gzac-bye-eye"><circle cx="-9" cy="-5" r="2.2" fill="#1d1b18"/><circle cx="9" cy="-5" r="2.2" fill="#1d1b18"/></g>' +
+    '<ellipse cx="-14" cy="3" rx="3.6" ry="2.2" fill="#ef8f86" opacity=".7"/><ellipse cx="14" cy="3" rx="3.6" ry="2.2" fill="#ef8f86" opacity=".7"/>' +
+    '<ellipse cx="0" cy="4" rx="9" ry="6.4" fill="#e8958b" stroke="#1d1b18" stroke-width="2"/><ellipse cx="-3.4" cy="4" rx="1.5" ry="2.3" fill="#1d1b18"/><ellipse cx="3.4" cy="4" rx="1.5" ry="2.3" fill="#1d1b18"/>' +
+    '<path d="M-4 13q4 3 8 0" fill="none" stroke="#1d1b18" stroke-width="1.8" stroke-linecap="round"/></g></g></svg>';
+
   function mask(html, label) {
     const m = document.createElement('div');
     m.className = 'gzmp-mask gzme-low gzac-m';
@@ -313,12 +333,13 @@
 
   // 两边都改过：挑一份（另一份服务器留着快照，客服能找回）
   function chooseDialog(local, sv, o) {
-    const a = summary(local), b = sv.sum && sv.sum.c != null ? sv.sum : summary(sv.data);
-    const when = (t) => { if (!t) return ''; const d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    const opt = (k, ic, title, s, sub) => '<button type="button" class="gzac-opt" data-pick="' + k + '"><i>' + ic + '</i><span><b>' + title + '</b><small>' + sub + '</small></span>' +
-      '<span class="gzac-n">' + I.coin + fmt(s.c || 0) + '<small>' + (s.g || 0) + ' 盘</small></span></button>';
+    const a = summary(local), b = sv.data && Object.keys(sv.data).length ? summary(sv.data) : sv.sum || {};
+    // 2026-12-17 用户：数字要标明是余额；有会员要把会员身份标出来（影响选哪份）
+    const vtag = (s) => s.vt >= 0 && s.vip > Date.now() ? '<i class="gzac-vt gzac-vt' + s.vt + '">' + ['会员', '铂金会员', '黑金会员'][s.vt] + '</i>' : '';
+    const opt = (k, ic, title, s) => '<button type="button" class="gzac-opt" data-pick="' + k + '"><i>' + ic + '</i><span><b>' + title + vtag(s) + '</b><small>' + esc(s.nick || '') + ' · ' + (s.g || 0) + ' 盘</small></span>' +
+      '<span class="gzac-n"><small>余额</small><em>' + I.coin + fmt(s.c || 0) + '</em></span></button>';
     const m = mask('<b class="gzme-low-t">留哪一份进度？</b>' +
-      opt('local', I.phone, '这台设备上的', a, esc(a.nick || '')) + opt('server', I.cloud, '账号里的', b, esc(b.nick || '') + ' · ' + when(sv.at)), '有两份进度');
+      opt('local', I.phone, '游客账号', a) + opt('server', I.cloud, '登录账号', b), '有两份进度');
     m.addEventListener('click', (e) => {
       const p = e.target.closest('[data-pick]');
       if (!p) return;
@@ -356,7 +377,13 @@
   // ── 放到桌面：按微信 / iPhone / 安卓给图文步骤；安卓 Chrome 能直接弹「安装」──
   let bip = null;
   root.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); bip = e; });
-  function homeSteps() {
+  function homeSteps(gift) {
+    const st = (ic, html) => '<li><i>' + ic + '</i><span>' + html + '</span></li>';
+    // 2026-12-17 用户：最后一步「从桌面打开拱猪」，后面画金币 +3,000
+    const last = '<li class="gzac-last"><i>' + I.home + '</i><span>从桌面打开「拱猪」</span>' + (gift ? '<i class="gzac-rw">' + I.coin + '+' + fmt(HOME_GIFT) + '</i>' : '') + '</li>';
+    return homeSteps0().concat(last);
+  }
+  function homeSteps0() {
     const st = (ic, html) => '<li><i>' + ic + '</i><span>' + html + '</span></li>';
     const btn = (ic, t) => '<b class="gzac-ui">' + ic + t + '</b>';
     if (WX) return [
@@ -373,8 +400,7 @@
     const a = J(ls.get(ACCT), {});
     const needLogin = IOS && !user();   // iPhone：桌面图标和微信 / Safari 的存档不相通，没登录过去就是新号
     const m = mask('<div class="gzac-homeart">' + I.home + '</div><b class="gzme-low-t">把拱猪放到桌面</b>' +
-      (bip && !WX ? '' : '<ol class="gzac-steps">' + homeSteps().join('') + '</ol>') +
-      (a.home ? '' : '<p class="gzac-gift">' + I.coin + '从桌面打开 <b>+' + fmt(HOME_GIFT) + '</b></p>') +
+      (bip && !WX ? (a.home ? '' : '<p class="gzac-gift">' + I.coin + '从桌面打开 <b>+' + fmt(HOME_GIFT) + '</b></p>') : '<ol class="gzac-steps">' + homeSteps(!a.home).join('') + '</ol>') +
       '<div class="gzmp-ra">' + (needLogin ? '<button type="button" class="gzmp-btn" data-later>知道了</button><button type="button" class="gzmp-btn is-pri" data-login>先登录</button>'
         : bip && !WX ? '<button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-install>放到桌面</button>'
         : '<button type="button" class="gzmp-btn is-pri gzac-wide" data-later>知道了</button>') + '</div>', '把拱猪放到桌面');
@@ -506,8 +532,10 @@
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzac-logout" data-logout>退出账号</button>'); }
   }
   function askOut() {
-    const m = mask('<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
+    const m = mask(BYE + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
     m.addEventListener('click', async (e) => {
+      const pig = e.target.closest('.gzac-bye');
+      if (pig) { pig.classList.remove('is-hop'); void pig.getBoundingClientRect(); pig.classList.add('is-hop'); return; }
       if (e.target === m || e.target.closest('[data-later]')) { close(m); return; }
       if (!e.target.closest('[data-go]')) return;
       close(m);
@@ -573,7 +601,7 @@
     const q = (location.search.match(/[?&]gzacct=([^&]*)/) || [])[1] || '';
     if (/ask/.test(q)) setTimeout(() => askLogin(true), 1500);
     if (/home/.test(q)) setTimeout(homeGuide, 1500);
-    if (/two/.test(q)) setTimeout(() => chooseDialog(snapshot(), { demo: 1, rev: 9, at: Date.now() - 3 * 3600e3, sum: { c: 58780, g: 54, nick: '周旺仔爸爸' }, data: {} }, owner()), 1500);
+    if (/two/.test(q)) setTimeout(() => chooseDialog(snapshot(), { demo: 1, rev: 9, at: Date.now() - 3 * 3600e3, sum: { c: 58780, g: 54, nick: '周旺仔爸爸', vip: Date.now() + 3 * 864e5, vt: 0 }, data: {} }, owner()), 1500);
     if (/flash-(\w+)/.test(q)) { try { sessionStorage.setItem(FLASH, JSON.stringify({ restored: { k: 'restored', c: 58780, acct: true }, gift: { k: 'gift', n: GIFT }, grant: { k: 'grant', n: 48780, vip: 4, why: '补回老号' } }[q.match(/flash-(\w+)/)[1]])); } catch (_) { /* */ } setTimeout(flash, 1500); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
