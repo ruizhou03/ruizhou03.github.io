@@ -532,7 +532,8 @@
     }
     function myName() {   // 2026-12-13 用户：写自己的名字，不写「我」——和牌桌 / 「我的」同一个来源（GamesShell 共用昵称 → 本机 gz.profile.v1）
       const n = document.querySelector('.gzmp-nick') || document.querySelector('#gzSeat0 .gz-name');
-      if (n && n.textContent.trim() && n.textContent.trim() !== '我') return n.textContent.trim();
+      const nt = n ? Array.from(n.childNodes).filter((x) => !(x.matches && x.matches('[data-gtag], svg'))).map((x) => x.textContent).join('').trim() : '';   // 名字里的「游客」小签不算名字（2026-12-17）
+      if (nt && nt !== '我') return nt;
       const id = window.GamesShell && GamesShell.Identity, shared = id && id.getNick ? id.getNick() : '';
       let p = {}; try { p = JSON.parse(localStorage.getItem('gz.profile.v1') || '{}') || {}; } catch (e) {}
       return String(shared || p.nick || '我').replace(/[<>&]/g, '');

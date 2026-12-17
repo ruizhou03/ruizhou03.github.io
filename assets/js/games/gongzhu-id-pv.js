@@ -309,7 +309,7 @@
     [['r5', '累计打满 5 局', 1000], ['pig', '吃 1 次猪', 500], ['mail', '为账号绑定邮箱', GIFT]],
     [['r10', '累计打满 10 局', 1000], ['net', '和好友联机', 1000], ['home', '添加「拱猪」到手机桌面', HOME_GIFT]],
   ];
-  const NB_ALL = 5000;   // 九条全做完的大礼
+  const NB_ALL = 5000, NB_VIP = 7;   // 九条全做完的大礼：5,000 猪币 + 7 天会员（2026-12-17 用户：没关注小红书 / 公众号、不知道券码的新人，靠这里兜底）
   const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
   function nb() {
     let o = J(get(NB), null);
@@ -319,7 +319,7 @@
     if (fake) d = fake === 'end' ? 4 : +fake[1];
     return Object.assign(o, { day: d, live: d <= 3 });
   }
-  const setNb = (o) => set(NB, JSON.stringify({ d0: o.d0, got: o.got || {} }));
+  const setNb = (o) => set(NB, JSON.stringify({ d0: o.d0, got: o.got || {}, exp: o.exp || 0 }));
   function nbState(o) {
     let sm = null;
     try { sm = root.GongzhuStats && root.GongzhuStats.summary ? root.GongzhuStats.summary() : null; } catch (_) { /* */ }
@@ -360,8 +360,8 @@
     const bigReady = nDone === all.length && !got.all, bigDone = !!got.all;
     // 宝箱越到后面跳得越明显（2026-12-17 用户）：按「做了多少」和「到了第几天」取大的，分 4 档；能领时跳得最欢
     const heat = bigDone ? 0 : bigReady ? 4 : Math.min(3, Math.round(Math.max(nDone / all.length, (Math.min(o.day, 3) - 1) / 2) * 3));
-    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest gzid-heat' + heat + '">' + CHEST + '</span><span class="gzac-t"><b>完成全部新手任务解锁</b><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span></span>' +
-      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><small>' + nDone + ' / ' + all.length + '</small></span>') + '</div>';
+    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest gzid-heat' + heat + '">' + CHEST + '</span><span class="gzac-t"><b>完成全部新手任务解锁</b><span class="gzid-nbbw"><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span><small>' + nDone + ' / ' + all.length + '</small></span></span>' +
+      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><i class="gzid-vtag">会员 ' + NB_VIP + ' 天</i></span>') + '</div>';
     return '<div class="gzmp-h gzid-h">新手限时任务<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
   }
   // 宝箱（2026-12-17 用户：原来那个像门 → 改成扁宽的箱子：圆角箱盖 + 箱身、两道金箍、正中锁扣，盖缝里透一点金光）
@@ -397,7 +397,7 @@
           const k = g.dataset.nbget, oo = nb(), it = NB_DAYS.flat().find((x) => x[0] === k);
           oo.got = oo.got || {}; oo.got[k] = 1; setNb(oo);
           const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-          if (Me && Me.gotCoins) Me.gotCoins(k === 'all' ? NB_ALL : it[2], k === 'all' ? '新手任务全部完成' : '已领取');
+          if (Me && Me.gotCoins) Me.gotCoins(k === 'all' ? NB_ALL : it[2], k === 'all' ? '新手任务全部完成' : '已领取', k === 'all' ? vipGift : undefined);
           paintNb(); return;
         }
         if (e.target.closest('[data-nbgo]')) { const c = document.querySelector('.gzmp-x[data-close]'); if (c) c.click(); }   // 去完成 = 回主页面打一局
@@ -446,6 +446,52 @@
     else { const A = root.GongzhuAcct; if (A && A.homeGuide) A.homeGuide(); }
   }, true);
 
+  // 宝箱第二份：7 天会员（猪币卡关掉后接着弹会员卡，样子同兑换会员码）
+  root.__gzidVipGift = () => vipGift();   // 截图用（本机存档，控制台本来就能改）
+  function vipGift() {
+    const Sp = root.GongzhuShopPv;
+    if (!Sp || !Sp.grant) return;
+    const was = !!(Sp.vip && Sp.vip()), g = Sp.grant(NB_VIP);
+    if (!g) return;
+    const t = new Date(g.until), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
+    const m = mask('<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + (was ? '拱猪会员' : '会员体验卡') + ' · ' + NB_VIP + ' 天</b>' +
+      '<p class="gzrd-until">有效期至 <b>' + ymd + '</b></p><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>', '会员');
+    m.classList.add('gzrd', 'gzrd-vip');
+    const Au = root.GongzhuAudio; if (Au) Au.sfx('redeem');
+    m.addEventListener('click', (e) => {
+      if (e.target.closest('[data-vc]')) { close(m); if (Sp.openVc) Sp.openVc(); return; }
+      if (e.target === m || e.target.closest('[data-x]')) close(m);
+    });
+  }
+  /* 第 4 天（新手限时任务过期）第一次打开「我的」：三条账号任务还有没做完的 → 弹一次，告诉玩家挪到了「今日任务 · 账号」、做完照样有奖励（2026-12-17 用户）。?gzid=b,nbend,exp 每次都弹 */
+  const ART_EXP = '<svg class="gzid-exp-art" viewBox="0 0 200 120" aria-hidden="true"><rect x="22" y="22" width="156" height="84" rx="16" fill="#fffdf8" stroke="#1d1b18" stroke-width="2.4"/>' +
+    '<path d="M22 46h156" stroke="#1d1b18" stroke-width="2"/><rect x="34" y="30" width="38" height="10" rx="5" fill="#1d1b18"/><rect x="80" y="30" width="38" height="10" rx="5" fill="#e6dccb"/><rect x="126" y="30" width="38" height="10" rx="5" fill="#b4392c"/><circle cx="164" cy="30" r="5" fill="#b4392c" stroke="#fffdf8" stroke-width="2"/>' +
+    '<g fill="none" stroke="#b4392c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="40" y="62" width="22" height="17" rx="4"/><path d="M45 62v-4a6 6 0 0 1 12 0v4"/><rect x="88" y="58" width="26" height="20" rx="4"/><path d="m89 60 12 9 12-9"/><rect x="140" y="54" width="18" height="30" rx="4"/></g>' +
+    '<path d="M36 94h130" stroke="#e6dccb" stroke-width="5" stroke-linecap="round"/></svg>';
+  let expForced = false;
+  function expPop() {
+    const o = nb(), force = !expForced && /[?&]gzid=[^&]*,exp/.test(q);
+    if (o.live || (o.exp && !force) || document.querySelector('.gzid-exp')) return;
+    const left = ITEMS().filter((x) => !x.done);
+    if (!left.length) return;
+    o.exp = 1; setNb(o); expForced = true;
+    const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到手机桌面' };
+    const m = mask(ART_EXP + '<b class="gzme-low-t">新手限时任务已结束</b><p class="gzid-exp-p">以下任务已移入「今日任务 · 账号」<br>完成仍可领取奖励</p>' +
+      '<div class="gzid-exp-list">' + left.map((x) => '<div><i class="gzid-ic">' + x.ic + '</i><b>' + NM[x.k] + '</b>' + (x.n ? '<i class="gzac-rw">' + COIN + '+' + fmt(x.n) + '</i>' : '') + '</div>').join('') + '</div>' +
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>知道了</button><button type="button" class="gzmp-btn is-pri" data-go>去完成</button></div>', '新手限时任务已结束');
+    m.classList.add('gzid-exp');
+    m.addEventListener('click', (e) => {
+      if (e.target.closest('[data-go]')) {
+        close(m);
+        const show = () => { const b = document.querySelector('.gzmp-tktabs [data-tktab="k"]'); if (b) { b.click(); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+        if (document.querySelector('.gzmp-tktabs')) show();
+        else { const c = document.querySelector('.gzme-chip'); if (c) c.click(); setTimeout(show, 600); }   // 在主页面弹的：先打开「我的」
+        return;
+      }
+      if (e.target === m || e.target.closest('[data-x]')) close(m);
+    });
+  }
+
   function paintCard() {
     const hero = document.querySelector('.gzmp-hero');
     if (!hero) return;
@@ -477,7 +523,7 @@
     if (user()) { if (b) b.remove(); return; }
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzid-login" data-idlogin>登录已有账号</button>'); }
   }
-  function paint() { paintHero(); paintCard(); paintNb(); if (cardEl) cardEl.hidden = true; paintTk(); paintIn(); }   // 猪猪推荐卡：三天里是新手卡，过期后挪进今日任务「必做」栏
+  function paint() { paintHero(); paintCard(); paintNb(); if (cardEl) cardEl.hidden = true; paintTk(); paintIn(); setTimeout(expPop, 400); }   // 猪猪推荐卡：三天里是新手卡，过期后挪进今日任务「必做」栏
 
   /* ── 开局：「开始游戏」（= 游客，分到玩家号）/「我有账号」── */
   function paintEntry() {

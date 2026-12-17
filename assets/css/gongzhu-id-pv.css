@@ -154,3 +154,18 @@ button.gzid-go { border: 0; cursor: pointer; font-family: inherit; }
 @keyframes gzidCh3 { 0%, 50%, 100% { transform: none; } 60% { transform: translateY(-7px) scale(1.08, .94) rotate(-6deg); } 70% { transform: translateY(0) scale(1.06, .92); } 80% { transform: translateY(-4px) rotate(5deg); } 90% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .gzid-chest { animation: none !important; } }
 .gzid-nbbig .gzac-t b { font-size: 13.5px; white-space: nowrap; }
+
+/* 宝箱：进度数挪到进度条右边，右栏放两份奖励（5,000 猪币 + 会员 7 天）（2026-12-17 用户） */
+.gzid-nbbw { display: flex; align-items: center; gap: 8px; }
+.gzid-nbbw .gzid-nbbar { flex: 1; }
+.gzid-nbbw small { flex: none; font: 600 12px 'GZ Num', Georgia, serif; color: #8a8275; }
+.gzid-vtag { font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; padding: 3px 7px; border-radius: 6px; color: #e9c66e; background: linear-gradient(135deg, #2a2520, #14110e); box-shadow: inset 0 0 0 1px #8a6a2a; line-height: 1; white-space: nowrap; }
+/* 第 4 天过期提示 */
+.gzid-exp-art { display: block; width: 190px; margin: 4px auto 0; }
+.gzid-exp-p { margin: -2px 0 0; font-size: 13.5px; color: #6b6458; text-align: center; line-height: 1.5; }
+.gzid-exp-list { display: grid; gap: 6px; width: 100%; }
+.gzid-exp-list > div { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #f3eee3; }
+.gzid-exp-list .gzid-ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #fffdf8; color: #b4392c; }
+.gzid-exp-list .gzid-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gzid-exp-list b { flex: 1; font-size: 14px; text-align: left; }
+.gzid-exp-list .gzac-rw { font-style: normal; }
