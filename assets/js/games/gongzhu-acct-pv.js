@@ -324,7 +324,17 @@
   function login() {
     const A = Auth();
     if (A && A.openLogin) A.openLogin();
-    const t = document.getElementById('sa-title'); if (t) t.textContent = '注册 / 登录';   // 邮箱验证码 / Google：没账号的直接注册
+    // 邮箱验证码 / Google：没账号的直接注册。2026-12-17 用户：标题写全「注册 / 登录账号」；输入框照常见做法：标签短、框里写「请输入…」
+    const $ = (id) => document.getElementById(id);
+    if ($('sa-title')) $('sa-title').textContent = '注册 / 登录账号';
+    if ($('sa-email')) $('sa-email').placeholder = '请输入邮箱';
+    if ($('sa-code')) $('sa-code').placeholder = '请输入 8 位验证码';
+    const cl = document.querySelector('label[for="sa-code"]'); if (cl) cl.textContent = '验证码';
+    const er = $('sa-error');
+    if (er && !er.dataset.gz) {   // 全站那句「如果地址可用，验证码邮件已发送。」在游戏里说短一点
+      er.dataset.gz = '1';
+      new MutationObserver(() => { const v = er.textContent; if (/验证码邮件已发送/.test(v)) { const n = '验证码已发到邮箱'; if (v !== n) er.textContent = n; } }).observe(er, { childList: true, characterData: true, subtree: true });
+    }
   }
 
   // 提醒登录（打完第 3 盘起回主页面；3 天内不再问、最多 3 次）
