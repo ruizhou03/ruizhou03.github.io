@@ -128,10 +128,12 @@ body #sa-overlay [hidden] { display: none !important; }
 
 /* 验证码框右边的重发 / 倒计时；提示和报错贴在框下面 */
 body #sa-overlay .gzac-codebox { position: relative; }
-body #sa-overlay .gzac-codebox input { padding-right: 112px; }
-body #sa-overlay .gzac-codebox .sa-resend { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); margin: 0; height: 34px; padding: 0 12px; border-radius: 999px;
-  border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; font-size: 13px; font-weight: 700; white-space: nowrap; }
-body #sa-overlay .gzac-codebox .sa-resend:disabled { border-color: transparent; background: none; color: #8a8274; font-weight: 400; }
+body #sa-overlay .gzac-codebox input { padding-right: 108px; }
+/* 2026-12-17 用户嫌按钮突兀 → 不做按钮：框内右侧一道细竖线 + 朱红字，倒计时时变灰 */
+body #sa-overlay .gzac-codebox .sa-resend { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); margin: 0; height: 24px; padding: 0 12px 0 13px; border: 0; border-left: 1.5px solid #d9cfbd; border-radius: 0;
+  background: none; box-shadow: none; color: #b4392c; font-size: 14px; font-weight: 700; line-height: 24px; white-space: nowrap; letter-spacing: .02em; }
+body #sa-overlay .gzac-codebox .sa-resend:active:not(:disabled) { opacity: .6; }
+body #sa-overlay .gzac-codebox .sa-resend:disabled { color: #8a8274; font-weight: 400; }
 body #sa-overlay .sa-field + .sa-error { min-height: 0; margin: -6px 2px 12px; text-align: left; font-size: 12.5px; color: #b4392c; }
 body #sa-overlay .sa-field + .sa-error.ok { color: #6a6358; }
 body #sa-overlay .sa-field + .sa-error:empty { display: none; }
