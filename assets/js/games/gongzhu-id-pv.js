@@ -360,8 +360,14 @@
       return;
     }
     if (t.closest('[data-idlogin]')) { e.preventDefault(); login('id'); return; }
-    if (!user() && !keyed() && t.closest('.gzmp-hero [data-edit], .gzmp-hero [data-gtag]')) {
-      e.preventDefault(); e.stopImmediatePropagation(); pwDialog();
+    /* 2026-12-17 用户：人人都有拱猪号，不再分游客和正式账号 → 没设密码也能改名字头像（原来游客点名字 = 去登录，gongzhu-acct-pv.js 在 document 上拦）。
+     * 这里先拦下，借面板里一个不在头卡里的 [data-edit] 走原来的改名流程 */
+    if (!user() && t.closest('.gzmp-hero [data-edit], .gzmp-hero [data-gtag]')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const body = document.querySelector('.gzmp-body');
+      if (!body) return;
+      const x = document.createElement('i'); x.setAttribute('data-edit', ''); x.hidden = true;
+      body.appendChild(x); x.click(); x.remove();
     }
   }, true);
 
