@@ -107,7 +107,7 @@ body #sa-overlay .sa-loading { border-radius: 18px; }
 .gzac-steps li.gzac-last > .gzac-rw { display: inline-flex; flex: none; font-size: 15px; }
 .gzac-steps li.gzac-last > .gzac-rw .gzac-coin { width: 17px; height: 17px; }
 
-/* 退出账号的小猪：身子 / 头 / Z 借暂停浮窗那只（gongzhu.css 的 gz-nap-*）；a 版发愁掉眼泪，b 版打盹 */
+/* 退出账号的小猪：身子 / 头 / Z 借暂停浮窗那只（gongzhu.css 的 gz-nap-*）；用户选发愁掉眼泪那版 */
 .gzac-bye { display: block; width: 150px; margin: -6px auto 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzac-bye svg { display: block; width: 100%; height: auto; overflow: visible; }
 .gzac-bye .gz-nap-open { opacity: 0; }
@@ -125,3 +125,14 @@ body #sa-overlay .sa-loading { border-radius: 18px; }
 body #sa-overlay .sa-sub, body #sa-overlay .sa-hint { display: none; }
 body #sa-overlay .sa-title { margin-bottom: 18px; }
 body #sa-overlay [hidden] { display: none !important; }
+
+/* 验证码框右边的重发 / 倒计时；提示和报错贴在框下面 */
+body #sa-overlay .gzac-codebox { position: relative; }
+body #sa-overlay .gzac-codebox input { padding-right: 112px; }
+body #sa-overlay .gzac-codebox .sa-resend { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); margin: 0; height: 34px; padding: 0 12px; border-radius: 999px;
+  border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; font-size: 13px; font-weight: 700; white-space: nowrap; }
+body #sa-overlay .gzac-codebox .sa-resend:disabled { border-color: transparent; background: none; color: #8a8274; font-weight: 400; }
+body #sa-overlay .sa-field + .sa-error { min-height: 0; margin: -6px 2px 12px; text-align: left; font-size: 12.5px; color: #b4392c; }
+body #sa-overlay .sa-field + .sa-error.ok { color: #6a6358; }
+body #sa-overlay .sa-field + .sa-error:empty { display: none; }
+body #sa-overlay .sa-field input.is-bad { border-color: #b4392c; background: #fdf3f1; }

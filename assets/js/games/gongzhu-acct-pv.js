@@ -290,24 +290,22 @@
     '<path d="M-17-11l-5-8 9 3M17-11l5-8-9 3" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/></g></svg>';
 
   /* 退出账号弹窗的小猪（2026-12-17 用户：照暂停浮窗那样有动画；第一版自己画的不好看 → 借游戏里暂停那只猪的身子和头）
-   * a：舍不得——发愁脸、眼角一滴泪往下掉，身子轻轻起伏；b：打盹——跟暂停浮窗一模一样，冒 Z。点一下都会醒过来蹦一下 */
+   * 用户选 a：舍不得——发愁脸、眼角一滴泪往下掉，身子轻轻起伏；点一下醒过来蹦一下 */
   let pigN = 0;
-  function byePig(kind) {
+  function byePig() {
     const H = root.GZ_PIG;
     if (!H) return '';
-    const n = 'ac' + (++pigN), z = '<path d="M0 0h9L0 11h9" fill="none" stroke="#3d5878" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    const n = 'ac' + (++pigN);
     const leg = (x, sh) => '<g transform="translate(' + x + ' 0)"><path d="M-8 128v20a8 7 0 0 0 16 0v-20Z" fill="' + (sh ? '#e48a9c' : '#ee9cad') + '"/>' +
       '<path d="M-8 144a8 7 0 0 0 16 0v-1h-16Z" fill="#c96a80"/><path d="M0 145v6" stroke="#a9546a" stroke-width="1.3" stroke-linecap="round"/></g>';
-    const shut = kind === 'b' ? 'sleep' : 'sad';
-    return '<button type="button" class="gzac-bye gzac-bye-' + kind + '" aria-label="小猪"><svg viewBox="0 0 200 170" aria-hidden="true">' +
+    return '<button type="button" class="gzac-bye gzac-bye-a" aria-label="小猪"><svg viewBox="0 0 200 170" aria-hidden="true">' +
       '<defs><radialGradient id="gzacB' + n + '" cx=".55" cy=".3" r=".8"><stop offset="0" stop-color="#fbc6cf"/><stop offset=".65" stop-color="#f2a6b3"/><stop offset="1" stop-color="#e48a9c"/></radialGradient></defs>' +
       '<ellipse cx="112" cy="153" rx="70" ry="6" fill="#1d1b18" opacity=".1"/>' +
       leg(134, 1) + leg(74, 1) + leg(148, 0) + leg(90, 0) +
       '<path d="M166 106c7-1 12-5 11-10c-1-4-6-5-8-2c-2 3 1 6 5 5" fill="none" stroke="#e48a9c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<g class="gz-nap-body"><ellipse cx="112" cy="118" rx="58" ry="31" fill="url(#gzacB' + n + ')"/><ellipse cx="126" cy="100" rx="26" ry="8" fill="#fff" opacity=".28"/></g>' +
-      '<g class="gzac-bye-head" transform="translate(14 42) scale(.82)"><g class="gz-nap-shut">' + H(shut) + '</g><g class="gz-nap-open">' + H('awake') + '</g>' +
-      (kind === 'b' ? '' : '<path class="gzac-tear" d="M47 70c-3 5-4.5 8-4.5 10a4.5 4.5 0 0 0 9 0c0-2-1.5-5-4.5-10Z" fill="#9fd3f2" stroke="#5b9cc4" stroke-width="1.2"/>') + '</g>' +
-      (kind === 'b' ? '<g class="gz-nap-z" transform="translate(132 50)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g>' : '') +
+      '<g class="gzac-bye-head" transform="translate(14 42) scale(.82)"><g class="gz-nap-shut">' + H('sad') + '</g><g class="gz-nap-open">' + H('awake') + '</g>' +
+      ('<path class="gzac-tear" d="M47 70c-3 5-4.5 8-4.5 10a4.5 4.5 0 0 0 9 0c0-2-1.5-5-4.5-10Z" fill="#9fd3f2" stroke="#5b9cc4" stroke-width="1.2"/>') + '</g>' +
       '</svg></button>';
   }
 
@@ -321,6 +319,43 @@
   }
   const close = (m) => { if (m && m.parentNode) m.remove(); };
 
+  /* 游戏里的注册 / 登录框，照常见 App 的做法重排（2026-12-17 用户：提示别放在按钮底下那种怪地方）：
+   * 重发键放进验证码框右边，发完倒计时 60 秒「60 秒后重发」；提示 / 报错贴在出问题的框下面、框描红；
+   * 发出去写「验证码已发送至 邮箱」（灰字），输错写「验证码不对或已过期」（红字）。全站别的页面不动。 */
+  let cdT = 0;
+  function tuneLoginBox() {
+    const $ = (id) => document.getElementById(id);
+    const er = $('sa-error'), code = $('sa-code'), mail = $('sa-email'), rs = $('sa-resend'), cf = $('sa-code-field');
+    if (!er || !code || !rs || !cf || er.dataset.gz) return;
+    er.dataset.gz = '1';
+    const box = document.createElement('div');
+    box.className = 'gzac-codebox';
+    code.parentNode.insertBefore(box, code); box.appendChild(code); box.appendChild(rs);
+    const ef = mail.closest('.sa-field');
+    const place = () => { const tgt = cf.hidden ? ef : cf; if (er.previousElementSibling !== tgt) tgt.after(er); };
+    const countdown = () => {
+      clearInterval(cdT);
+      let n = 60;
+      const tick = () => { if (n <= 0) { clearInterval(cdT); rs.disabled = false; rs.textContent = '重新发送'; return; } rs.disabled = true; rs.textContent = n + ' 秒后重发'; n--; };
+      tick(); cdT = setInterval(tick, 1000);
+    };
+    let busy = false;
+    new MutationObserver(() => {
+      if (busy) return; busy = true;
+      place();
+      const v = er.textContent;
+      let bad = '';
+      if (/验证码邮件已发送/.test(v)) { er.textContent = '验证码已发送至 ' + (mail.value || ''); er.className = 'sa-error ok'; countdown(); }
+      else if (/验证码不正确|验证码不对/.test(v)) { if (v !== '验证码不对或已过期') er.textContent = '验证码不对或已过期'; bad = 'code'; }
+      else if (/有效邮箱/.test(v)) bad = 'mail';
+      code.classList.toggle('is-bad', bad === 'code'); mail.classList.toggle('is-bad', bad === 'mail');
+      busy = false;
+    }).observe(er, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(place).observe(cf, { attributes: true, attributeFilter: ['hidden'] });
+    [code, mail].forEach((x) => x.addEventListener('input', () => x.classList.remove('is-bad')));
+    place();
+  }
+
   function login() {
     const A = Auth();
     if (A && A.openLogin) A.openLogin();
@@ -330,11 +365,7 @@
     if ($('sa-email')) $('sa-email').placeholder = '请输入邮箱';
     if ($('sa-code')) $('sa-code').placeholder = '请输入 8 位验证码';
     const cl = document.querySelector('label[for="sa-code"]'); if (cl) cl.textContent = '验证码';
-    const er = $('sa-error');
-    if (er && !er.dataset.gz) {   // 全站那句「如果地址可用，验证码邮件已发送。」在游戏里说短一点
-      er.dataset.gz = '1';
-      new MutationObserver(() => { const v = er.textContent; if (/验证码邮件已发送/.test(v)) { const n = '验证码已发到邮箱'; if (v !== n) er.textContent = n; } }).observe(er, { childList: true, characterData: true, subtree: true });
-    }
+    tuneLoginBox();
   }
 
   // 提醒登录（打完第 3 盘起回主页面；3 天内不再问、最多 3 次）
@@ -561,8 +592,7 @@
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzac-logout" data-logout>退出账号</button>'); }
   }
   function askOut() {
-    const kind = /bye-b/.test(location.search) ? 'b' : 'a';
-    const m = mask(byePig(kind) + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
+    const m = mask(byePig() + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
     m.addEventListener('click', async (e) => {
       const pig = e.target.closest('.gzac-bye');
       if (pig) { pig.classList.add('is-awake'); clearTimeout(pig.t); pig.t = setTimeout(() => pig.classList.remove('is-awake'), 1600); return; }
