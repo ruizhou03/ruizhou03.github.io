@@ -6436,7 +6436,7 @@
   };
   function rcCardHtml(code) {
     return '<div class="gzrc-flip">' + (rcQr
-      ? '<button type="button" class="gzrc-qr" data-nb="qr" aria-label="收起二维码"><span class="gzrc-qrbox" data-qr></span><b>' + esc(code) + '</b></button>'
+      ? '<button type="button" class="gzrc-qr" data-nb="qr" aria-label="收起二维码"><span class="gzrc-code is-sm"><small>房间号</small><b>' + esc(code) + '</b></span><span class="gzrc-qrbox" data-qr></span></button>'
       : '<div class="gzrc-code"><small>房间号</small><b>' + esc(code) + '</b></div>' +
         '<div class="gzrc-inv"><button type="button" data-nb="copy" aria-label="复制邀请链接">' + RC_IC.link + '</button><button type="button" data-nb="qr" aria-label="二维码">' + RC_IC.qr + '</button></div>') + '</div>';
   }
