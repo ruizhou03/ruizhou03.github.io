@@ -422,7 +422,7 @@
   function cardHtml() {
     if (user()) return '';   // 2026-12-17 用户：登录了就不再提示，只有游客才有这张卡
     const a = J(ls.get(ACCT), {});
-    return '<i class="gzac-ic">' + I.cloudOff + '</i><span class="gzac-t"><b>游客</b><small>' + (a.gift ? '登录后换手机也不丢' : '登录 <i class="gzac-rw">' + I.coin + '+' + fmt(GIFT) + '</i>') + '</small></span>' +
+    return '<i class="gzac-ic">' + I.cloudOff + '</i><span class="gzac-t"><b>注册并登录拱猪</b>' + (a.gift ? '' : '<small><i class="gzac-rw">' + I.coin + '+' + fmt(GIFT) + '</i></small>') + '</span>' +
       '<button type="button" class="gzmp-btn is-pri gzac-in" data-in>登录</button>';
   }
   function homeRow() {
