@@ -351,14 +351,16 @@
     const row = ([k, nm, n]) => {
       const [v, m] = st[k], acct = ['pw', 'mail', 'home'].includes(k), done = acct ? v >= m : !!got[k], ready = !acct && !got[k] && v >= m;
       const prog = !done && !ready && m > 1 && v > 0 ? '<small class="gzid-pg">（' + v + '/' + m + '）</small>' : '';
-      const btn = lockedDay ? '' : done ? '<em class="gzid-done">' + IC.ok + '</em>' : ready ? '<button type="button" class="gzid-go is-claim" data-nbget="' + k + '">领取</button>'
+      const btn = lockedDay ? '' : done ? '<em class="gzid-go is-got">' + (acct ? '已完成' : '已领取') + '</em>' : ready ? '<button type="button" class="gzid-go is-claim" data-nbget="' + k + '">领取</button>'
         : acct ? '<button type="button" class="gzid-go is-ghost" data-' + k + 'row>' + NB_GO[k] + '</button>' : '<button type="button" class="gzid-go is-ghost" data-nbgo="' + k + '">去完成</button>';
       return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t"><b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
     };
     const body = NB_DAYS[nbTab - 1].map(row).join('');   // 没到的天：标签上有锁、任务灰着，不再写「明天开启」（2026-12-17 用户）
     const bigReady = nDone === all.length && !got.all, bigDone = !!got.all;
-    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest">' + CHEST + '</span><span class="gzac-t"><b>全部完成</b><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span></span>' +
-      (bigDone ? '<em class="gzid-done">' + IC.ok + '</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><small>' + nDone + ' / ' + all.length + '</small></span>') + '</div>';
+    // 宝箱越到后面跳得越明显（2026-12-17 用户）：按「做了多少」和「到了第几天」取大的，分 4 档；能领时跳得最欢
+    const heat = bigDone ? 0 : bigReady ? 4 : Math.min(3, Math.round(Math.max(nDone / all.length, (Math.min(o.day, 3) - 1) / 2) * 3));
+    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest gzid-heat' + heat + '">' + CHEST + '</span><span class="gzac-t"><b>完成全部新手任务解锁</b><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span></span>' +
+      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><small>' + nDone + ' / ' + all.length + '</small></span>') + '</div>';
     return '<div class="gzmp-h gzid-h">新手 3 天<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
   }
   // 宝箱（2026-12-17 用户：原来那个像门 → 改成扁宽的箱子：圆角箱盖 + 箱身、两道金箍、正中锁扣，盖缝里透一点金光）

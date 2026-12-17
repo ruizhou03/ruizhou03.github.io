@@ -134,3 +134,22 @@ button.gzid-go { border: 0; cursor: pointer; font-family: inherit; }
 .gzid-nbn { flex: none; display: grid; justify-items: end; gap: 3px; }
 .gzid-nbn small { font: 600 12px 'GZ Num', Georgia, serif; color: #8a8275; }
 .gzmp-tktabs button.gzid-dot::after { content: ''; position: absolute; top: -3px; right: -1px; width: 8px; height: 8px; border-radius: 50%; background: #b4392c; }
+
+/* 新手卡按钮各状态一样大（2026-12-17 用户重申）：照今日任务的键 —— 去做（白底）/ 领取（红底）/ 已领取（灰），同宽同高 */
+.gzid-nb .gzid-go { box-sizing: border-box; flex: none; min-width: 5.4em; padding: 8px 14px; border: 1.5px solid #1d1b18; border-radius: 999px; background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18;
+  font: 600 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-style: normal; letter-spacing: 0; text-align: center; }
+.gzid-nb .gzid-go.is-ghost { background: #fffdf8; color: #1d1b18; padding: 8px 14px; }
+.gzid-nb .gzid-go.is-got { border-color: #cfc6b6; background: #ebe5d8; color: #a69c8a; box-shadow: 0 2px 0 #cfc6b6; animation: none; }
+
+/* 宝箱跳动分档：0 不动 → 1 偶尔晃一下 → 2 常跳 → 3 跳得高 → 4（能领）一直蹦 */
+.gzid-nbbig.is-ready .gzid-chest { animation: none; }
+.gzid-chest { transform-origin: 50% 100%; }
+.gzid-heat1 { animation: gzidCh1 4s ease-in-out infinite; }
+.gzid-heat2 { animation: gzidCh2 2.6s ease-in-out infinite; }
+.gzid-heat3 { animation: gzidCh3 1.8s ease-in-out infinite; }
+.gzid-heat4 { animation: gzidCh3 .9s ease-in-out infinite; }
+@keyframes gzidCh1 { 0%, 84%, 100% { transform: none; } 88% { transform: rotate(-6deg); } 92% { transform: rotate(6deg); } 96% { transform: rotate(-3deg); } }
+@keyframes gzidCh2 { 0%, 70%, 100% { transform: none; } 78% { transform: translateY(-4px) rotate(-5deg); } 86% { transform: translateY(0) rotate(4deg); } 92% { transform: translateY(-2px); } }
+@keyframes gzidCh3 { 0%, 50%, 100% { transform: none; } 60% { transform: translateY(-7px) scale(1.08, .94) rotate(-6deg); } 70% { transform: translateY(0) scale(1.06, .92); } 80% { transform: translateY(-4px) rotate(5deg); } 90% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gzid-chest { animation: none !important; } }
+.gzid-nbbig .gzac-t b { font-size: 13.5px; white-space: nowrap; }
