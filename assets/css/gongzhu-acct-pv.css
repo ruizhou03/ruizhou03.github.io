@@ -79,3 +79,17 @@ body #sa-overlay .sa-submit:active:not(:disabled) { transform: translateY(2px); 
 body #sa-overlay .sa-resend, body #sa-overlay .sa-hint, body #sa-overlay .sa-divider { font-family: inherit; letter-spacing: .02em; }
 body #sa-overlay .sa-close { top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; display: grid; place-items: center; font-size: 18px; line-height: 1; }
 body #sa-overlay .sa-loading { border-radius: 18px; }
+
+/* 开局二选一：登录 / 游客进入（盖住「单机 / 联机」那排） */
+#gzCover.gzac-choose .gz-cover-btns[data-cover-step="main"], #gzCover.gzac-choose .gz-cover-foot[data-cover-step="main"] { display: none !important; }
+.gzac-entgift { display: inline-flex; align-items: center; gap: 3px; }
+.gzac-entgift .gzac-coin { width: 15px; height: 15px; }
+/* 「我的」页游客小签 */
+.gzac-tag { flex: none; align-self: center; margin-left: 6px; padding: 2px 8px; border-radius: 999px; border: 1.2px solid #8a8275; background: #f2ebdc; color: #6a6358;
+  font: 700 12px/1.3 'GZ Serif', 'Songti SC', serif; letter-spacing: .06em; cursor: pointer; }
+.gzmp-card.gzac-card[hidden] { display: none; }
+/* 「我的」最底下的退出账号 */
+.gzac-logout { display: block; margin: 18px auto 8px; padding: 8px 18px; border: 0; background: transparent; color: #8a8275; font: 500 14px/1.2 'GZ Serif', 'Songti SC', serif;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gzac-rw { font-style: normal; display: inline-flex; align-items: center; gap: 3px; font: 700 13px/1 'GZ Num', Georgia, serif; color: #a9802f; vertical-align: -2px; }
+.gzac-rw .gzac-coin { width: 15px; height: 15px; }
