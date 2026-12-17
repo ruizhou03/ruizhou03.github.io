@@ -458,7 +458,7 @@
     const c = document.getElementById('gzCover');
     if (!c) return;
     const on = entryOn();
-    if (c.classList.contains('gzac-choose') !== on) c.classList.toggle('gzac-choose', on);   // 只在变了才动 DOM（MutationObserver 会自己再叫回来）
+    if (c.classList.contains('gzac-choose') !== on) { c.classList.toggle('gzac-choose', on); document.documentElement.classList.toggle('gzac-choosing', on); }   // 2026-12-17 用户：这一步不露左上头像 / 猪币、底下图标   // 只在变了才动 DOM（MutationObserver 会自己再叫回来）
     const main = c.querySelector('.gz-cover-btns[data-cover-step="main"]');
     if (!main) return;
     if (on && !entryEl) {

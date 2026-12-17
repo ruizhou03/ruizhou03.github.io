@@ -81,7 +81,7 @@ body #sa-overlay .sa-close { top: 12px; right: 12px; width: 32px; height: 32px; 
 body #sa-overlay .sa-loading { border-radius: 18px; }
 
 /* 开局二选一：登录 / 游客进入（盖住「单机 / 联机」那排） */
-#gzCover.gzac-choose .gz-cover-btns[data-cover-step="main"], #gzCover.gzac-choose .gz-cover-foot[data-cover-step="main"] { display: none !important; }
+#gzCover.gzac-choose [data-cover-step="main"], html.gzac-choosing .gzme-chip { display: none !important; }
 .gzac-entgift { display: inline-flex; align-items: center; gap: 3px; }
 .gzac-entgift .gzac-coin { width: 15px; height: 15px; }
 /* 「我的」页游客小签 */
