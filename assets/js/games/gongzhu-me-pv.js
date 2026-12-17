@@ -21,6 +21,9 @@
    * 往下滑：顶栏右边出余额，左边 = 头像 + 名字（?gzmetop=menu 换成「主菜单」）。
    * 深色模式：网站的 h1–h3 在深色下用浅色字（main.css），拱猪一律浅底 → 整页钉成浅色（data-theme=light + color-scheme） */
   const QS = new URLSearchParams(location.search);
+  // ?gztop=b（2026-12-17 用户，预览；同 gongzhu.js GZTOP）：带图的弹窗标题放在图上面
+  const TOP = QS.get('gztop') === 'b';
+  const topArt = (art, title) => (TOP ? title + art : art + title);
   const COIN_B = QS.get('gzcoin') === 'b';   // 2026-12-15 预览：领金币飞行更自然（flyCoinsB）——用户嫌太发散
   const COIN_C = !COIN_B && QS.get('gzcoin') !== '0';   // 2026-12-15 用户说上线：c 设为默认，?gzcoin=0 回旧版直线   // 2026-12-15 第二版：起点对准金币图标、不往回甩，只走一条微弧（flyCoinsB calm）
   const ME_B = QS.get('gzme') !== '0',   // 2026-12-08 用户同意上线；?gzme=0 回旧版
@@ -633,9 +636,9 @@
         for (let i = 0; i < 28; i++) { const a2 = (i * 137.5) * Math.PI / 180, dd = 110 + ((i * 53) % 110); cf += '<i class="cf" style="background:' + cols[i % 6] + ';--x:' + Math.round(Math.cos(a2) * dd) + 'px;--y:' + Math.round(Math.sin(a2) * dd * 0.9 + 40) + 'px;--r:' + ((i * 97) % 540) + 'deg;animation-delay:' + (180 + (i % 5) * 30) + 'ms"></i>'; }
         const steps = '<div class="steps">' + [1, 2, 3].map((t) => '<span class="' + (t < o.tier ? 'had' : t === o.tier ? 'cur' : '') + '">' + MD().svg(o.sid, t <= o.tier ? t : 0) + '</span>').join('') + '</div>';
         m.innerHTML = cf + '<div class="bal">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></div>' +
-          '<div class="kick">' + (o.tier > 1 ? '勋章升级' : '解锁勋章') + '</div>' + steps +
+          '<div class="kick">' + (o.tier > 1 ? '勋章升级' : '解锁勋章') + '</div>' + (TOP ? '<h3>' + esc(o.name) + '</h3>' : '') + steps +
           '<div class="art"><div class="rays"></div>' + MD().svg(o.sid, o.tier) + '</div>' +
-          '<h3>' + esc(o.name) + '</h3><div class="how">' + esc(o.how) + '</div>' +
+          (TOP ? '' : '<h3>' + esc(o.name) + '</h3>') + '<div class="how">' + esc(o.how) + '</div>' +
           '<div class="rw">' + COIN + '<span>+' + fmt(o.n) + '</span></div><div class="tap">点任意处继续</div>';
         document.body.appendChild(m);
         const art = m.querySelector('.art svg'), rw = m.querySelector('.rw'), bal = m.querySelector('.bal');
@@ -1156,7 +1159,7 @@
         if (Au) Au.sfx('redeem');
       }
       function wonCoin(n, to, c) {
-        pop('gzrd-coin', '<div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">兑换成功</b>' +
+        pop('gzrd-coin', topArt('<div class="gzart gzrd-art">' + redeemArt() + '</div>', '<b class="gzme-low-t">兑换成功</b>') +
           '<b class="gzrd-amt">+' + fmt(n) + '<small>猪币</small></b>' +
           '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div>');
         let gone = false;
@@ -1176,8 +1179,8 @@
         try { inp.blur(); } catch (_) { /* */ }
         const Sp = root.GongzhuShopPv, t = new Date(g.until);
         const ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
-        pop('gzrd-vip', '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') +
-          '</div><b class="gzme-low-t">兑换成功</b>' +
+        pop('gzrd-vip', topArt('<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') +
+          '</div>', '<b class="gzme-low-t">兑换成功</b>') +
           '<b class="gzrd-vt">' + (label || '拱猪会员') + ' · ' + days + ' 天</b><p class="gzrd-until">有效期至 <b>' + ymd + '</b></p>' +
           '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>');
       }
@@ -1207,8 +1210,8 @@
       document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(to - n); });   // 余额先显示到账前的数，金币雨落完再滚上去
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzrd gzrd-coin';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">' + esc(title) + '</b>' +
-        '<b class="gzrd-amt">+' + fmt(n) + '<small>猪币</small></b>' +
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><b class="gzme-low-t">' + esc(title) + '</b><div class="gzart gzrd-art">' + redeemArt() + '</div>' +   // 字在图上面；数额那行 = 猪币图标 +N，不写「猪币」（2026-12-17 用户）
+        '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div></div>';
       (panel && panel.isConnected ? panel : document.body).appendChild(m);
       const card = m.querySelector('.gzmp-rc');
@@ -1388,7 +1391,7 @@
       if (!panel) return;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzad-pop';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + (ART ? '<div class="gzart">' + signArt(!!vb) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') + '<b class="gzme-low-t">签到成功</b><b class="gzad-amt' + (vb ? ' is-vip' : '') + '">+' + fmt(add + (vb || 0)) + '</b>' +
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + topArt(ART ? '<div class="gzart">' + signArt(!!vb) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>', '<b class="gzme-low-t">签到成功</b>') + '<b class="gzad-amt' + (vb ? ' is-vip' : '') + '">+' + fmt(add + (vb || 0)) + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '领双倍</button></div></div>';
       panel.appendChild(m);
       m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
@@ -1758,8 +1761,8 @@
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
           (claimable() - (signedToday(s) ? 0 : 1) > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
-        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '">' + (ART ? '<div class="gzart">' + reliefArt(got || ok) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') +
-          '<b class="gzme-low-t">' + title + '</b>' +
+        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '">' + topArt(ART ? '<div class="gzart">' + reliefArt(got || ok) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>',
+          '<b class="gzme-low-t">' + title + '</b>') +
           '<div class="gzrl-pills"><span class="gzrl-pill' + (ok && s.coins > 0 ? '' : ' is-low') + '">' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></span>' +
           (need ? '<i>/</i><span class="gzrl-pill is-need">' + (o.mode === 'mid' ? '下一局 ' : ROOM_NAME[o.tier] + '场 ') + fmt(need) + '</span>' : '') + '</div>' +
           '<div class="gzrl-tasks">' + rows + '</div>' +

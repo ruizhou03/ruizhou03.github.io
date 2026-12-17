@@ -10,6 +10,8 @@
  */
 (function (root) {
   'use strict';
+  // ?gztop=b（2026-12-17 用户，预览；同 gongzhu.js GZTOP）：带图的弹窗标题放在图上面
+  const topArt = (art, title) => (/[?&]gztop=b/.test(location.search) ? title + art : art + title);
   const KEY = 'gz.shop.v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } };
   const save = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (_) { /* 无痕 */ } };
@@ -610,7 +612,7 @@
     }
     function confirmBuy(title, p, ok, host, yes) {   // yes：会员类（开通）用金键、写「开通」
       const m = document.createElement('div'); m.className = 'gzsh-cf';
-      m.innerHTML = '<div class="gzsh-cfb' + (yes ? ' is-vip' : '') + '">' + (yes ? '<div class="gzsh-cfart" aria-hidden="true">' + bigCard(vipOn() ? vtier() : 0) + '</div>' : '') + '<p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '">' + (yes || '购买') + '</button></div></div>';
+      m.innerHTML = '<div class="gzsh-cfb' + (yes ? ' is-vip' : '') + '">' + topArt(yes ? '<div class="gzsh-cfart" aria-hidden="true">' + bigCard(vipOn() ? vtier() : 0) + '</div>' : '', '<p class="gzsh-cft">' + title + '</p>') + '<p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '">' + (yes || '购买') + '</button></div></div>';
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
       (host || shop).appendChild(m);
     }
@@ -879,16 +881,16 @@
       let body = '', keys = '';
       if (kind === 'up') {
         const was = Math.max(0, tr - 1), diff = [['记牌器', '每天 ' + VT_CTR[was] + ' 局', '每天 ' + VT_CTR[tr] + ' 局'], ['加倍卡', '每天 ' + VT_X2[was] + ' 张', '每天 ' + VT_X2[tr] + ' 张'], ['商店', offTxt(VT_RATE[was].off), offTxt(VT_RATE[tr].off)]].filter((r) => r[1] !== r[2]);
-        body = art() + '<p class="gzsh-cft gzsh-vp-big">你已升级为' + ['会员', '铂金会员', '黑金会员'][tr] + '</p>';   // 2026-12-13 用户：弹窗里不列权益变化，只写升到哪档
+        body = topArt(art(), '<p class="gzsh-cft gzsh-vp-big">你已升级为' + ['会员', '铂金会员', '黑金会员'][tr] + '</p>');   // 2026-12-13 用户：弹窗里不列权益变化，只写升到哪档
         keys = '<button type="button" data-k="no">我知道了</button><button type="button" data-k="rank" class="is-p is-g">前往查看</button>';
         d.vtSeen = tr;
       } else if (kind === 'warn') {
         const left = Math.max(1, Math.ceil((d.vip - Date.now()) / 864e5));
-        body = art() + '<p class="gzsh-cft">会员还剩 ' + left + ' 天</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>';
+        body = topArt(art(), '<p class="gzsh-cft">会员还剩 ' + left + ' 天</p>') + '<p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>';
         keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="renew" class="is-p is-g">续费</button>';
         d.vwarnSeen = d.vip;
       } else {
-        body = art('is-gone').replace('<small>有效期至</small><b>' + ymd(Date.now() + 30 * 864e5), '<small>到期于</small><b>' + ymd(d.vip)) + '<p class="gzsh-cft">会员已到期</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>' +
+        body = topArt(art('is-gone').replace('<small>有效期至</small><b>' + ymd(Date.now() + 30 * 864e5), '<small>到期于</small><b>' + ymd(d.vip)), '<p class="gzsh-cft">会员已到期</p>') + '<p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>' +
           (d.vtot ? '<p class="gzsh-vp-got"><small>享受会员权益时共获得</small>' + coin() + '<b>' + fmt(d.vtot) + '</b></p>' : '');
         keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="back" class="is-p is-g">重新开通</button>';   // 2026-12-14 用户：过期要先买首月，不走续费价
         d.vexpSeen = d.vip;

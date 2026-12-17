@@ -166,7 +166,8 @@
   // 2026-12-12 用户说上线 a（连同开局动画）：默认 a；?gzwait=0 回旧版，?gzwait=b|c 看另两版
   /* ?gzbot=b（2026-12-17 用户，预览；要服务器认 add_ai / set_ai 带来的 nick / avatar）：房主加机器人时先叫「机器人」、一两秒后才变成随机名字——
    *   改成网页这边给每一档备好两个名字和头像（联机每档最多也就两个），点了直接用、一起发给服务器，画面上一出来就是定好的名字 */
-  const GZBOT = new URLSearchParams(location.search).get('gzbot') === 'b';
+  // 2026-12-17 用户说上线（服务器 v319 已部署）：已默认，?gzbot=0 回旧
+  const GZBOT = new URLSearchParams(location.search).get('gzbot') !== '0';
   if (GZBOT) document.documentElement.classList.add('gzbot-b');
   const GZWAIT = new URLSearchParams(location.search).get('gzwait') === '0' ? '' : 'a';   // 2026-12-15 落选的 b / c 版已删
   if (GZWAIT) document.documentElement.classList.add('gzw-' + GZWAIT);
@@ -228,6 +229,11 @@
   const GZRST = new URLSearchParams(location.search).get('gzrst') === 'b';
   /*   同在 ?gzrst=b 下（2026-12-17 用户）：清零的几张卡（发起 / 房主提议 / 等大家表态 / 通过·未通过）关键字写在画的上面；
    *   发起 → 等表态 → 结果之间换内容时，弹窗高度平滑过渡、内容淡入，不再一下子跳大跳小 */
+  /* ?gztop=b（2026-12-17 用户，预览）：所有带图的弹窗，关键文字（标题）一律放在图的上面；弹窗换内容、大小变了要有过渡，不瞬变。
+   *   这里管：确认框、邀请已复制、学会了、试试明牌；「我的」/ 商店 / 勋章 / 转屏那几张在各自文件里看同一个开关 */
+  const GZTOP = new URLSearchParams(location.search).get('gztop') === 'b';
+  if (GZTOP) document.documentElement.classList.add('gzx-top-b');
+  const topArt = (art, title) => (GZTOP ? title + art : art + title);   // 图 + 标题：?gztop=b 时标题在前
   // 2026-12-14 用户报（预览 ?gzmid=b）：对家吃了变压器 / 猪 / 羊又吃了一长串红桃时，红桃那一行没有真正居中（给跟在后面的分让了位），
   // 分数还常常被挤到第三行、偏在一边（量宽度时分数正在往上翻，量的是旧数字，翻完变宽就掉下去了）。
   // b：对家的分写到第一行、跟在变压器 / 猪 / 羊后面（第一行一起居中），红桃那一行只放红桃、正对头像居中，最多两行
@@ -2586,6 +2592,7 @@
    * 叠在弹窗上面的确认框 / 小窗另走一层（askConfirm / subBox） */
   function openDialog(html, onMount) {
     const d = els.dialog;
+    const was = GZTOP && !els.mask.hidden && d.firstChild ? d.getBoundingClientRect() : null;   // ?gztop=b：开着的弹窗直接换内容 → 大小过渡
     d.className = 'gz-dialog';   // 上一个弹窗加的样式（暂停页等）不带过来
     d.style.minHeight = '';
     d.innerHTML = textSuits(html);
@@ -2607,6 +2614,17 @@
     if (GZSIZE && match && d.classList.contains('is-settle')) match.settleH = Math.max(match.settleH || 0, Math.round(d.getBoundingClientRect().height));
     const first = d.querySelector('[data-autofocus]') || d.querySelector('button');
     if (first) first.focus({ preventScroll: true });
+    if (was) sizeTween(d, was);
+  }
+  /* ?gztop=b：弹窗内容换了（等表态 → 通过、确认框换一张…），框从原来的大小滑到新大小，不瞬变 */
+  function sizeTween(el, was) {
+    const now = el.getBoundingClientRect();
+    if (Math.abs(now.height - was.height) < 2 && Math.abs(now.width - was.width) < 2) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.style.overflow = 'hidden';
+    const a = el.animate([{ height: was.height + 'px', width: was.width + 'px' }, { height: now.height + 'px', width: now.width + 'px' }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
+    const done = () => { el.style.overflow = ''; };
+    a.onfinish = done; a.oncancel = done;
   }
   function closeDialog() {
     // 输入框还拿着焦点 / 选区就被整个拿掉：微信会把「搜一搜 / 复制」留在屏幕上，先收掉
@@ -3395,7 +3413,7 @@
   const RESET_IC = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
   function showReset() {
     if (!canPropose()) return;
-    openDialog((GZRST ? '<p class="gzv-what">' + RESET_Q + '</p>' + resetArt() : resetArt() + '<p class="gzv-what">' + RESET_Q + '</p>') + '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
+    openDialog(((GZRST || GZTOP) ? '<p class="gzv-what">' + RESET_Q + '</p>' + resetArt() : resetArt() + '<p class="gzv-what">' + RESET_Q + '</p>') + '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="send" data-autofocus>发起提议</button></div>',
       (d) => {
@@ -3427,14 +3445,14 @@
     // 2026-12-10 用户：结果只写「「分数清零」通过 / 未通过」，不写谁不同意之类的说明
     const head = !L ? '<p class="gzv-sub">等大家表态</p><p class="gzv-what">' + RESET_Q + '</p>'
       : '<p class="gzv-what' + (L.ok ? ' is-ok' : ' is-no') + '">' + RESET_Q + '<em>' + (L.ok ? '通过' : '未通过') + '</em></p>';
-    return (GZRST ? head + resetArt(L && L.ok, L && !L.ok) : resetArt(L && L.ok, L && !L.ok) + head) +
+    return ((GZRST || GZTOP) ? head + resetArt(L && L.ok, L && !L.ok) : resetArt(L && L.ok, L && !L.ok) + head) +
       '<div class="gzv-list">' + seats.map(row).join('') + '</div>' +
       (L ? '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>' : '');
   }
   function showVoteBoard(v, L) {
     // 见 GZRST：从上一张清零卡换过来（发起 → 等表态 → 结果）时，高度从旧的平滑过渡到新的，内容淡入；同一阶段里刷新进度不动画
     const kind = L ? 'res' : 'wait';
-    const morph = GZRST && !els.mask.hidden && els.dialog.classList.contains('gzv-reset') && els.dialog.dataset.vk !== kind && !reduceMotion();
+    const morph = GZRST && !GZTOP && !els.mask.hidden && els.dialog.classList.contains('gzv-reset') && els.dialog.dataset.vk !== kind && !reduceMotion();
     const h0 = morph ? els.dialog.getBoundingClientRect().height : 0;
     openDialog(voteBoardHtml(v, L), (d) => {
       d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-board-dlg');
@@ -3510,7 +3528,7 @@
     if (!v.need.includes(me) || v.yes[me] || online.voteAsked === v.id) return;
     online.voteAsked = v.id;
     const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + RESET_Q + '</p>';
-    openDialog((GZRST ? askHead + resetArt() : resetArt() + askHead) +
+    openDialog(((GZRST || GZTOP) ? askHead + resetArt() : resetArt() + askHead) +
       '<p class="gz-note gzv-note">全体成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
       (d) => {
@@ -3685,7 +3703,7 @@
   function askConfirm(title, text, okLabel, onOk) {
     const box = subBox();
     box.classList.toggle('is-cf', POP_B);
-    box.innerHTML = textSuits((POP_B ? confirmArt(okLabel) : '') + '<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') +
+    box.innerHTML = textSuits(topArt(POP_B ? confirmArt(okLabel) : '', '<h2>' + esc(title) + '</h2>') + (text ? '<p>' + esc(text) + '</p>' : '') +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-sub-close>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>' : '') + '取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-yes>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + (CONFIRM_IC[okLabel] || CONFIRM_IC['好']) + '</svg>' : '') + esc(okLabel) + '</button></div>');
     subMask.hidden = false;
@@ -3717,7 +3735,7 @@
   function showCopied(title) {
     const box = subBox();
     box.classList.add('is-cf', 'is-note');
-    box.innerHTML = dlgArt('invite') + '<h2>' + esc(title) + '</h2>';
+    box.innerHTML = topArt(dlgArt('invite'), '<h2>' + esc(title) + '</h2>');
     subMask.hidden = false;
     const n = box.dataset.n = String((+box.dataset.n || 0) + 1);
     const t = setTimeout(() => { if (box.dataset.n === n && box.classList.contains('is-note')) closeSub(); }, 1800);
@@ -5080,7 +5098,7 @@
     match = back && !back.tutorial ? back : null;   // 主页上那盘没打完的照样留着（主页「单机」上的小黄点）
     showCover();
     if (skipped) return;
-    openDialog('<div class="gz-cap-art">' + capPig() + '</div><h2>学会了</h2>' +
+    openDialog(topArt('<div class="gz-cap-art">' + capPig() + '</div>', '<h2>学会了</h2>') +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>' + HOME_IC + '主页面</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="solo" data-autofocus>' + PLAY_IC + '开一盘</button></div>',
     (d) => {
@@ -5610,7 +5628,7 @@
         online: () => online, match: () => match, isHost, playerAt, srv, loc,
         act: (action, body) => onlineAct(action, body),
         lobbyOp, hostStart, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
-        dlgB: DLG_B, dlgArt,
+        dlgB: DLG_B, dlgArt, top: GZTOP,
         scoresTool: GZMENU2 ? GZSC : '', showScores: () => showScores(), scoresIcon: MENU_ICONS.scores,
         quiet: GZMSG,   // ?gzmsg=b：托管别人 / 请离不弹字（头像上的小机器人、空出来的座位就说明了）
         names: () => NAMES,
@@ -6449,9 +6467,36 @@
     return !!(ROOM2 && match && match.online && online && !match.over && !match.tutorial && match.last && !match.round);
   }
   let nextBar = null;
+  /* ?gzrc=b 预览（2026-12-17 用户：名帖不好看，照百变小咪）：「房间号」小字 + 四个大数字，底下两颗圆键「复制链接」「二维码」。
+   * 点二维码：房号缩小留在上面、两颗圆键收起、二维码从下面展开；点二维码 / 房号收回。整段是一个连续的变形（CSS 过渡），不重画 */
+  const GZRC = new URLSearchParams(location.search).get('gzrc') === 'b';
+  let rcQr = false;
+  const RC_IC = {
+    link: '<svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.room + '</svg>',
+    qr: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM20 14v2.5M17.5 20H20v-1M14 20h1"/></svg>',
+  };
+  function rcCardHtml(code) {
+    return '<div class="gzrc-flip">' +
+      '<div class="gzrc-code" data-nb="qrx"><small>房间号</small><b>' + esc(code) + '</b></div>' +
+      '<div class="gzrc-fold is-inv"><div><div class="gzrc-inv"><button type="button" data-nb="copy" aria-label="复制邀请链接">' + RC_IC.link + '</button><button type="button" data-nb="qr" aria-label="二维码">' + RC_IC.qr + '</button></div></div></div>' +
+      '<div class="gzrc-fold is-qr"><div><button type="button" class="gzrc-qrbox" data-nb="qr" aria-label="收起二维码"><span data-qr></span></button></div></div></div>';
+  }
+  function rcSync() {
+    const f = nextBar && nextBar.querySelector('.gzrc-flip');
+    if (!f) return;
+    const q = f.querySelector('[data-qr]');
+    if (q && !q.firstChild) { try { window.GamesShell.QR.render(q, NET.inviteUrl(online.code), { scale: 4, margin: 2, dark: '#1d1b18', light: '#fffdf8' }); } catch (_) { rcQr = false; } }
+    f.classList.toggle('is-qr', rcQr);
+    f.querySelectorAll('.gzrc-fold.is-inv button').forEach((b) => { b.tabIndex = rcQr ? -1 : 0; });
+    const qb = f.querySelector('.gzrc-qrbox'); if (qb) qb.tabIndex = rcQr ? 0 : -1;
+  }
+  function rcFlip(back) {
+    if (back && !rcQr) return;
+    rcQr = !rcQr; snd('pick'); rcSync();
+  }
   function syncNextBar() {
     const show = settleClosable() && online.inGame && els.mask.hidden && !(online.st && online.st.phase === 'lobby');
-    if (!show) { if (nextBar) nextBar.hidden = true; return; }
+    if (!show) { if (nextBar) nextBar.hidden = true; rcQr = false; return; }
     if (!nextBar) {
       nextBar = document.createElement('div');
       nextBar.className = 'gzr2-next';
@@ -6462,6 +6507,7 @@
         if (b.dataset.nb === 'ready' && !online.readySent) { online.readySent = true; onlineAct('ready'); syncNextBar(); }
         if (b.dataset.nb === 'sit') { b.disabled = true; watchSit(); }
         if (b.dataset.nb === 'copy') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
+        if (b.dataset.nb === 'qr' || b.dataset.nb === 'qrx') rcFlip(b.dataset.nb === 'qrx');
         if (b.dataset.nb === 'rules') editRulesBetween();
       });
       els.app.appendChild(nextBar);
@@ -6473,13 +6519,17 @@
       ? (online.st.seatOpen ? '<button type="button" class="gz-btn gz-btn-primary" data-nb="sit">坐下</button>' : '<span class="gzr2-wait">' + esc(waitingText()) + '</span>')
       : '<button type="button" class="gz-btn gz-btn-primary" data-nb="ready"' + (online.readySent ? ' disabled' : '') + '>' + esc(online.readySent ? waitingText() : '准备下一局') + '</button>';
     // 2026-12-08 用户：正中写「房间」和房号（同房间里那张名帖），两颗键在它下面，不加白底
-    const html = voteOk()
+    const html = GZRC
+      ? rcCardHtml(online.code) + rulesTagsHtml() + '<div class="gzr2-btns">' + res + main + '</div>'
+      : voteOk()
       ? '<div class="gzr2-card gzv-card"><span>房间</span><b>' + esc(online.code) + '</b>' +
         '<button type="button" class="gzv-copy" data-nb="copy" aria-label="复制邀请链接"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">' + MENU_ICONS.room + '</svg></button></div>' +
         rulesTagsHtml() + '<div class="gzr2-btns">' + res + main + '</div>'
       : '<div class="gzr2-card"><span>房间</span><b>' + esc(online.code) + '</b></div><div class="gzr2-btns">' + res + main + '</div>';
     if (nextBar.dataset.h !== html) { nextBar.innerHTML = html; nextBar.dataset.h = html; }
+    nextBar.classList.toggle('gzrc', GZRC);
     nextBar.hidden = false;
+    if (GZRC) rcSync();
   }
   function updateSettleWaiting() {
     if (ROOM2) syncNextBar();
@@ -7396,7 +7446,7 @@
     writeJSON(EXP_ASK_KEY, 1);
     trk('expask', { a: 'show' });
     const fan = R.EXPOSABLE.map((c, i) => '<span class="gz-expask-c" style="--i:' + (i - 1.5) + '">' + cardHtml(c, 'is-exposed') + '</span>').join('');
-    openDialog('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div><h2>试试明牌？</h2>' +
+    openDialog(topArt('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div>', '<h2>试试明牌？</h2>') +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>以后再说</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',   // 2026-12-16 用户：不要博士帽
     (d) => {

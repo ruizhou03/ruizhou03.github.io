@@ -85,3 +85,31 @@
   display: block; width: 13px; height: 13px; flex: none;
   fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: .72;
 }
+
+/* ?gzrc=b 两局之间房号照百变小咪：「房间号」小字 + 大数字，底下复制链接 / 二维码两颗圆键。
+ * 点二维码（.gzrc-flip.is-qr）：数字缩小留在上面、圆键那一格收起、二维码那一格展开——都是过渡，一口气连着变（gongzhu.js rcSync） */
+.gzr2-next.gzrc { gap: 18px; }
+.gzrc-flip { --rc-t: 0.42s cubic-bezier(.3, .7, .2, 1); display: flex; flex-direction: column; align-items: center; }
+.gzrc-code { text-align: center; }
+.gzrc-code small { display: block; font-size: 14px; color: var(--gz-ink-faint, #aaa294); letter-spacing: 0.3em; text-indent: 0.3em; margin: 0 0 8px; }
+.gzrc-code b { display: block; font: 700 80px/1 'GZ Num', 'GZ Serif', Georgia, serif; letter-spacing: 0.12em; text-indent: 0.12em; color: var(--gz-ink, #1d1b18); transition: font-size var(--rc-t); }
+.gzrc-flip.is-qr .gzrc-code { cursor: pointer; }
+.gzrc-flip.is-qr .gzrc-code b { font-size: 46px; }
+/* 一格收放：grid 行高 0fr ⇄ 1fr，高度跟着内容平滑变 */
+.gzrc-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--rc-t), opacity var(--rc-t); }
+.gzrc-fold > div { min-height: 0; overflow: hidden; display: flex; justify-content: center; }
+.gzrc-fold.is-qr { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+.gzrc-flip.is-qr .gzrc-fold.is-inv { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+.gzrc-flip.is-qr .gzrc-fold.is-qr { grid-template-rows: 1fr; opacity: 1; pointer-events: auto; }
+.gzrc-inv { display: flex; gap: 14px; padding: 14px 0 2px; transition: transform var(--rc-t); }
+.gzrc-flip.is-qr .gzrc-inv { transform: scale(0.6); }
+.gzrc-inv button { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--gz-ink, #1d1b18); background: var(--gz-card, #fffdf8); color: var(--gz-ink, #1d1b18); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzrc-inv button:active { transform: scale(0.94); }
+.gzrc-inv svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gzrc-fold.is-qr > div { padding: 12px 16px 26px; margin-bottom: -10px; }   /* 下边留给阴影 */
+.gzrc-qrbox { display: block; padding: 10px; margin: 0; font: inherit; background: var(--gz-card, #fffdf8); border: 1px solid var(--gz-ink, #1d1b18); border-radius: 12px; box-shadow: 0 6px 16px rgba(29, 27, 24, 0.14); line-height: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transform: scale(0.5); transform-origin: 50% 0; transition: transform var(--rc-t); }
+.gzrc-flip.is-qr .gzrc-qrbox { transform: none; }
+.gzrc-qrbox :is(canvas, svg, img) { display: block; width: 140px; height: 140px; }
+@media (prefers-reduced-motion: reduce) { .gzrc-flip { --rc-t: 0s linear; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzrc-code b { font-size: 48px; } .gzrc-flip.is-qr .gzrc-code b { font-size: 30px; } .gzrc-inv { padding-top: 8px; } .gzrc-inv button { width: 34px; height: 34px; } .gzrc-qrbox :is(canvas, svg, img) { width: 100px; height: 100px; } }
