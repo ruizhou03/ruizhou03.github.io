@@ -21,7 +21,7 @@
   document.documentElement.classList.add('gzid-on');
 
   const ST = 'gzid.pv.st';   // 本机预览状态：{ pw: 设过密码, gift: 领过保护账号礼 }
-  const GIFT = 5000, HOME_GIFT = 3000;
+  const GIFT = 2000, HOME_GIFT = 5000;   // 2026-12-17 用户：设密码 / 绑邮箱很简单，各 +2,000；放桌面以后常回来，+5,000（正式上线时 acct-pv 的桌面礼一起改）
   const J = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
   const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* */ } };
@@ -43,7 +43,8 @@
   const hasPw = () => !!st().pw;
   const mail = () => { const u = user(); return (u && u.email) || ''; };
   const keyed = () => hasPw() || !!mail();          // 有了任意一把钥匙（密码 / 邮箱）
-  const giftLeft = () => !st().gift && !J(get('gz.acct.v1'), {}).gift && !keyed();
+  const pwGift = () => !st().pwGift && !hasPw();     // 设密码、绑邮箱各发一次
+  const mailGift = () => !st().mailGift && !mail();
 
   const COIN = '<svg viewBox="0 0 32 32" class="gzac-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>';
   const IC = {
@@ -83,8 +84,8 @@
   /* ── 设置 / 修改密码 ── */
   function pwDialog() {
     const again = hasPw();
-    const m = mask(ART + '<b class="gzid-pid">ID ' + pid() + '</b>' +
-      '<label class="gzid-pw"><input type="password" autocomplete="new-password" maxlength="32" placeholder="' + (again ? '新密码' : '设置密码') + '（至少 6 位）" data-pw>' +
+    const m = mask(ART + '<b class="gzme-low-t gzid-ttl">' + (again ? '修改密码' : '设置密码') + '</b>' +   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
+      '<label class="gzid-pw"><input type="password" autocomplete="new-password" maxlength="32" placeholder="' + (again ? '请输入新密码' : '请输入密码') + '（至少 6 位）" data-pw>' +
       '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>' +
       '<p class="gzid-err" data-err></p>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-save>保存</button></div>', again ? '修改密码' : '设置密码');
@@ -95,8 +96,8 @@
       const v = inp.value;
       const bad = v.length < 6 ? '至少 6 位' : WEAK.test(v) ? '太简单了，换一个' : '';
       if (bad) { err.textContent = bad; inp.classList.add('is-bad'); inp.focus(); return; }
-      const first = giftLeft();
-      setSt({ pw: 1, gift: st().gift || first });
+      const first = pwGift();
+      setSt({ pw: 1, pwGift: 1 });
       close(m); paint();
       const Me = root.GongzhuMePv && root.GongzhuMePv.api;
       if (first && Me && Me.gotCoins) Me.gotCoins(GIFT, '设置成功');
@@ -208,12 +209,12 @@
   }
   let cardEl = null;
   function rows() {
-    const a = J(get('gz.acct.v1'), {}), g = giftLeft();
-    const rw = g ? '<small><i class="gzac-rw">' + COIN + '+' + fmt(GIFT) + '</i></small>' : '';
-    const pw = '<button type="button" class="gzac-home gzid-row" data-pwrow><i class="gzac-ic is-home">' + IC.lock + '</i><span class="gzac-t"><b>' + (hasPw() ? '修改密码' : '设置密码') + '</b>' + rw + '</span>' + IC.chev + '</button>';
+    const a = J(get('gz.acct.v1'), {});
+    const rwf = (g) => g ? '<small><i class="gzac-rw">' + COIN + '+' + fmt(GIFT) + '</i></small>' : '';
+    const pw = '<button type="button" class="gzac-home gzid-row" data-pwrow><i class="gzac-ic is-home">' + IC.lock + '</i><span class="gzac-t"><b>' + (hasPw() ? '修改密码' : '设置密码') + '</b>' + rwf(pwGift()) + '</span>' + IC.chev + '</button>';
     const m = mail();
     const ml = m ? '<div class="gzac-home gzid-row is-done"><i class="gzac-ic is-home">' + IC.mail + '</i><span class="gzac-t"><b>邮箱</b><small>' + esc(m) + '</small></span></div>'
-      : '<button type="button" class="gzac-home gzid-row" data-mailrow><i class="gzac-ic is-home">' + IC.mail + '</i><span class="gzac-t"><b>绑定邮箱</b>' + rw + '</span>' + IC.chev + '</button>';
+      : '<button type="button" class="gzac-home gzid-row" data-mailrow><i class="gzac-ic is-home">' + IC.mail + '</i><span class="gzac-t"><b>绑定邮箱</b>' + rwf(mailGift()) + '</span>' + IC.chev + '</button>';
     const home = STANDALONE || a.home ? '' : '<button type="button" class="gzac-home gzid-row" data-homerow><i class="gzac-ic is-home">' + IC.home + '</i><span class="gzac-t"><b>添加拱猪到手机桌面</b><small><i class="gzac-rw">' + COIN + '+' + fmt(HOME_GIFT) + '</i></small></span>' + IC.chev + '</button>';
     return [pw, ml, home].filter(Boolean).join('<hr class="gzac-hr">');
   }
