@@ -227,8 +227,8 @@
    *   原因：另一位玩家托管 / 已离开（不用表态），或者表态太快，房主还没收到「等大家表态」那一份状态，提议就已经通过了——
    *   手上没有这次提议的底稿，就退回文字条。现在缺底稿时用结果补一份；清零通过对谁都弹这张卡，不再弹文字条 */
   const GZRST = new URLSearchParams(location.search).get('gzrst') === 'b';
-  /*   同在 ?gzrst=b 下（2026-12-17 用户）：清零的几张卡（发起 / 房主提议 / 等大家表态 / 通过·未通过）关键字写在画的上面；
-   *   发起 → 等表态 → 结果之间换内容时，弹窗高度平滑过渡、内容淡入，不再一下子跳大跳小 */
+  /*   同在 ?gzrst=b 下（2026-12-17 用户）：清零的几张卡发起 → 等表态 → 结果之间换内容时，弹窗高度平滑过渡、内容淡入，不再一下子跳大跳小。
+   *   字仍在画下面（用户 12-17 定：所有弹窗都是老设计，字在图下面） */
   /* ?gztop=b（2026-12-17 用户，预览）：所有带图的弹窗，关键文字（标题）一律放在图的上面；弹窗换内容、大小变了要有过渡，不瞬变。
    *   这里管：确认框、邀请已复制、学会了、试试明牌；「我的」/ 商店 / 勋章 / 转屏那几张在各自文件里看同一个开关 */
   const GZTOP = new URLSearchParams(location.search).get('gztop') === 'b';
@@ -3413,7 +3413,7 @@
   const RESET_IC = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
   function showReset() {
     if (!canPropose()) return;
-    openDialog(((GZRST || GZTOP) ? '<p class="gzv-what">' + RESET_Q + '</p>' + resetArt() : resetArt() + '<p class="gzv-what">' + RESET_Q + '</p>') + '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
+    openDialog((GZTOP ? '<p class="gzv-what">' + RESET_Q + '</p>' + resetArt() : resetArt() + '<p class="gzv-what">' + RESET_Q + '</p>') + '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="send" data-autofocus>发起提议</button></div>',
       (d) => {
@@ -3445,7 +3445,7 @@
     // 2026-12-10 用户：结果只写「「分数清零」通过 / 未通过」，不写谁不同意之类的说明
     const head = !L ? '<p class="gzv-sub">等大家表态</p><p class="gzv-what">' + RESET_Q + '</p>'
       : '<p class="gzv-what' + (L.ok ? ' is-ok' : ' is-no') + '">' + RESET_Q + '<em>' + (L.ok ? '通过' : '未通过') + '</em></p>';
-    return ((GZRST || GZTOP) ? head + resetArt(L && L.ok, L && !L.ok) : resetArt(L && L.ok, L && !L.ok) + head) +
+    return (GZTOP ? head + resetArt(L && L.ok, L && !L.ok) : resetArt(L && L.ok, L && !L.ok) + head) +
       '<div class="gzv-list">' + seats.map(row).join('') + '</div>' +
       (L ? '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>' : '');
   }
@@ -3528,7 +3528,7 @@
     if (!v.need.includes(me) || v.yes[me] || online.voteAsked === v.id) return;
     online.voteAsked = v.id;
     const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + RESET_Q + '</p>';
-    openDialog(((GZRST || GZTOP) ? askHead + resetArt() : resetArt() + askHead) +
+    openDialog((GZTOP ? askHead + resetArt() : resetArt() + askHead) +
       '<p class="gz-note gzv-note">全体成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
       (d) => {
