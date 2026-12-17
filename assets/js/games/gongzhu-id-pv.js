@@ -87,6 +87,14 @@
     '<g class="gzid-check"><circle cx="160" cy="70" r="17" fill="#3f7a52" stroke="' + K + '" stroke-width="2.4"/><path d="M151 70l6.5 6.5 12-13" fill="none" stroke="#fffdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>' +
     coinAt(14, 140, 30, 1) + coinAt(36, 152, 22) +
     star(30, 60, 8, 0) + star(178, 128, 7, 1) + star(52, 24, 5, 2) + '</svg>';
+  const sealPath = (cx, cy, r, w, n) => {   // 花边圆：n 个圆弧凸起，围着 (cx, cy) 一圈
+    let d = '';
+    for (let i = 0; i <= n * 8; i++) {
+      const t = (i / (n * 8)) * Math.PI * 2, rr = r + w * Math.cos(t * n);
+      d += (i ? 'L' : 'M') + (cx + rr * Math.sin(t)).toFixed(2) + ' ' + (cy - rr * Math.cos(t)).toFixed(2);
+    }
+    return d + 'Z';
+  };
   // 邮箱：一封信塞进信封，红火漆印是猪鼻子
   const ART_MAIL = '<svg class="gzart-svg gzid-ok-mail" viewBox="0 0 200 186" aria-hidden="true">' + shadow +
     '<rect x="34" y="78" width="132" height="94" rx="10" fill="#f2ebdc" stroke="' + K + '" stroke-width="2.6"/>' +
@@ -94,9 +102,9 @@
     '<path d="M64 64h46M64 78h72M64 92h60" stroke="#d9cfbd" stroke-width="4" stroke-linecap="round"/>' + coinAt(112, 52, 28, 1) + '</g>' +
     '<path d="M34 96l66 46 66-46v66a10 10 0 0 1-10 10H44a10 10 0 0 1-10-10Z" fill="#fbf6ec" stroke="' + K + '" stroke-width="2.6" stroke-linejoin="round"/>' +
     '<path d="M36 170l50-40M164 170l-50-40" stroke="' + K + '" stroke-width="2" stroke-linecap="round" opacity=".5"/>' +
-    '<g class="gzid-seal"><path d="M100 120c10-2 16 4 18 10 6 2 8 10 4 16 2 8-4 14-10 14-5 6-14 6-19 1-8 1-14-6-12-13-5-6-2-14 5-17 2-6 8-11 14-11Z" fill="#b4392c" stroke="' + K + '" stroke-width="2.4"/>' +
+    '<g class="gzid-seal"><path d="' + sealPath(100, 140, 19.5, 2.2, 10) + '" fill="#b4392c" stroke="' + K + '" stroke-width="2.4" stroke-linejoin="round"/>' +   // 火漆印：以猪鼻子为圆心的一圈花边（2026-12-17 用户嫌歪）
     '<circle cx="100" cy="140" r="14" fill="none" stroke="#7a1e1a" stroke-width="1.6"/>' +
-    '<ellipse cx="100" cy="141" rx="9" ry="6.6" fill="#d45a4c" stroke="#7a1e1a" stroke-width="1.6"/><ellipse cx="96.6" cy="141" rx="1.6" ry="2.4" fill="#7a1e1a"/><ellipse cx="103.4" cy="141" rx="1.6" ry="2.4" fill="#7a1e1a"/></g>' +
+    '<ellipse cx="100" cy="140" rx="9" ry="6.6" fill="#d45a4c" stroke="#7a1e1a" stroke-width="1.6"/><ellipse cx="96.6" cy="140" rx="1.6" ry="2.4" fill="#7a1e1a"/><ellipse cx="103.4" cy="140" rx="1.6" ry="2.4" fill="#7a1e1a"/></g>' +
     star(24, 70, 8, 0) + star(178, 92, 7, 1) + star(172, 34, 5, 2) + star(30, 30, 5, 3) + '</svg>';
   // 放桌面：手机桌面一排排图标，正中间「拱猪」图标蹦上来
   const icon = (x, y, c) => '<rect x="' + x + '" y="' + y + '" width="24" height="24" rx="6.5" fill="' + c + '"/>';
@@ -113,7 +121,7 @@
     '<text x="100" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="' + K + '" class="gzid-applabel">拱猪</text>' +
     coinAt(150, 112, 32, 1) + coinAt(166, 140, 22) +
     star(36, 60, 9, 0) + star(164, 40, 7, 1) + star(30, 130, 6, 2) + '</svg>';
-  const OK = { pw: [ART_PW, '密码设好了'], mail: [ART_MAIL, '邮箱绑好了'], home: [ART_HOME, '放到桌面了'] };
+  const OK = { pw: [ART_PW, '已成功设置密码'], mail: [ART_MAIL, '已成功绑定邮箱'], home: [ART_HOME, '拱猪已添加到桌面'] };   // 2026-12-17 用户：写规整
   function okCard(k, n, then) {
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
     if (Me && Me.gotCoins) Me.gotCoins(n, OK[k][1], then, OK[k][0]);
