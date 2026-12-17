@@ -60,3 +60,22 @@
 .gzac-ui svg circle[r="1.7"], .gzac-ui svg circle[r="1.6"] { fill: #1d1b18; stroke: none; }
 .gzac-warn { margin: 0; padding: 8px 10px; border-radius: 12px; background: #fbeae6; color: #7a1e1a; font-size: 13px; line-height: 1.55; text-align: left; }
 .gzme-low .gzmp-ra .gzac-wide { grid-column: 1 / -1; }
+
+/* 登录框换成拱猪弹窗的样子（2026-12-17 用户：全站那张是直角细线框，太锋利；要和游戏一样的圆角）：
+   圆角 18 + 黑描边 + 下沉影子、去掉「Sign in · 锆铌」小字和外圈第二道线；输入框圆角；按钮红色胶囊 */
+body #sa-overlay { background: rgba(29, 27, 24, .32); padding: 16px; }
+body #sa-overlay .sa-card { width: min(340px, 100%); border-radius: 18px; border: 1.5px solid #1d1b18; outline: 0; box-shadow: 0 3px 0 #1d1b18; background: #fffdf8; padding: 22px 20px 18px;
+  font-family: 'GZ Serif', 'Songti SC', 'STSong', 'Noto Serif SC', serif; }
+body #sa-overlay .sa-card::before { content: none; }
+body #sa-overlay .sa-title { font-size: 20px; letter-spacing: .04em; text-align: center; margin: 2px 0 6px; }
+body #sa-overlay .sa-sub { font-size: 13.5px; line-height: 1.6; text-align: center; margin: 0 0 16px; color: #6a6358; }
+body #sa-overlay .sa-field label { font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: none; color: #1d1b18; }
+body #sa-overlay .sa-field input { border: 1.5px solid #d9cfbd; border-radius: 12px; background: #fbf7ee; padding: 11px 12px; font-size: 16px; }
+body #sa-overlay .sa-field input:focus { border-color: #1d1b18; background: #fffdf8; }
+body #sa-overlay .sa-submit { height: 44px; border-radius: 999px; border: 1.5px solid #b4392c; background: #b4392c; color: #fbf6ec; box-shadow: 0 2px 0 #7a1e1a;
+  font-family: inherit; font-size: 16px; font-weight: 700; letter-spacing: .08em; }
+body #sa-overlay .sa-submit:hover:not(:disabled) { background: #b4392c; border-color: #b4392c; }
+body #sa-overlay .sa-submit:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+body #sa-overlay .sa-resend, body #sa-overlay .sa-hint, body #sa-overlay .sa-divider { font-family: inherit; letter-spacing: .02em; }
+body #sa-overlay .sa-close { top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; display: grid; place-items: center; font-size: 18px; line-height: 1; }
+body #sa-overlay .sa-loading { border-radius: 18px; }
