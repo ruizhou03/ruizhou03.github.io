@@ -215,17 +215,19 @@
   // 跟在红桃后面的本局分会压到下家的变压器 / 羊上（反过来也会压上家的）。现在对家这一行先量出左右两家实际占到哪儿，
   // 整行挪进两家中间的空当；空当不够宽就把红桃叠紧一点（最少露 16%）再挪进去。见 avoidTopNeighbors
   const GZOV = new URLSearchParams(location.search).get('gzov') !== '0';
-  /* ?gzcapr=b（2026-12-17 用户报，预览）：竖屏我自己那排吃牌区，前几张排在出牌键右边，红桃一多（挤得每张露不到 44%）就整排跳到头像下面另起一行、靠左，
-   *   打着打着位置一换，看着前后不一致。改成一直留在右边那一栏：挤了就红桃自己一行（叠紧些）、本局分写到红桃下面（有变压器 / 猪 / 羊时分跟在它们右边），
-   *   多出来的那一行往上长，不撑高我这一排、头像不动 */
-  const GZCAPR = new URLSearchParams(location.search).get('gzcapr') === 'b';
   /* ?gzsca=b（2026-12-17 用户报，预览）：别家只吃红桃、6–9 张时（自己那一栏放不下「红桃 + 分」、但红桃一行还放得下），
    *   红桃换到第二行、本局分孤零零留在第一行，看着像写在红桃上面。改成分一律写在红桃下面（和 10 张以上时一样） */
   const GZSCA = new URLSearchParams(location.search).get('gzsca') === 'b';
+  /* ?gzhold=b（2026-12-17 用户报，预览）：吃了牌，牌落进吃牌区后整排又往旁边挪一截（像「举棋不定」）。
+   *   原因：牌在飞的时候本局分还是旧数字（第一次吃分时干脆是空的），落位按旧宽度排；全部落好才翻成新分，数字变宽，
+   *   居中排的那几家整排往左让半个差值、我那排分往右挤——牌刚落定又挪。现在牌一起飞就按新分的宽度给分留好位置，落下去就不再动 */
+  const GZHOLD = new URLSearchParams(location.search).get('gzhold') === 'b';
   /* ?gzrst=b（2026-12-17 用户报，预览）：分数清零通过时，房主那边有时只弹一行文字条、没出设计好的「「分数清零」通过」弹窗。
    *   原因：另一位玩家托管 / 已离开（不用表态），或者表态太快，房主还没收到「等大家表态」那一份状态，提议就已经通过了——
    *   手上没有这次提议的底稿，就退回文字条。现在缺底稿时用结果补一份；清零通过对谁都弹这张卡，不再弹文字条 */
   const GZRST = new URLSearchParams(location.search).get('gzrst') === 'b';
+  /*   同在 ?gzrst=b 下（2026-12-17 用户）：清零的几张卡（发起 / 房主提议 / 等大家表态 / 通过·未通过）关键字写在画的上面；
+   *   发起 → 等表态 → 结果之间换内容时，弹窗高度平滑过渡、内容淡入，不再一下子跳大跳小 */
   // 2026-12-14 用户报（预览 ?gzmid=b）：对家吃了变压器 / 猪 / 羊又吃了一长串红桃时，红桃那一行没有真正居中（给跟在后面的分让了位），
   // 分数还常常被挤到第三行、偏在一边（量宽度时分数正在往上翻，量的是旧数字，翻完变宽就掉下去了）。
   // b：对家的分写到第一行、跟在变压器 / 猪 / 羊后面（第一行一起居中），红桃那一行只放红桃、正对头像居中，最多两行
@@ -887,6 +889,18 @@
     if (hidden.size && !fresh) score.dataset.next = sc.total;          // 牌在飞：旧分先留着，落地再翻
     else if (fresh && hidden.size) { score.dataset.next = sc.total; score.textContent = ''; score.dataset.v = ''; }
     else rollNumber(score, sc.total);
+    if (GZHOLD) {
+      // 见 GZHOLD：牌在飞时按翻完的新分给分留宽度（落地后翻分不再挤动整排）；不在飞就不留
+      score.style.minWidth = '';
+      if (hidden.size) {
+        if (!score.isConnected) row.appendChild(score);
+        const txt = score.textContent;
+        score.textContent = signed(sc.total);
+        const w = score.getBoundingClientRect().width;
+        score.textContent = txt;
+        if (w) score.style.minWidth = w.toFixed(1) + 'px';
+      }
+    }
     want.push(score);
     want.forEach((el, k) => { if (row.children[k] !== el) row.insertBefore(el, row.children[k] || null); });
     for (const el of old.values()) el.remove();   // 新的一局：清掉上局的
@@ -977,7 +991,6 @@
     const mine = box.parentElement === els.seats[0];
     if (mine) {
       els.table.classList.remove('is-me-spill');
-      box.classList.remove('is-me2');
       if (fan) fan.style.marginLeft = '';
     } else if (fan) { fan.style.marginLeft = ''; fan.style.marginRight = ''; }
     const sc0 = row.querySelector('.gz-cap-score');
@@ -1014,13 +1027,7 @@
     };
     const tight = (w) => (n > 1 ? (w - m) / (n - 1) < m * 0.44 : w < m);
     let avail = fanAvail();
-    if (GZCAPR && mine && tight(avail) && getComputedStyle(els.seats[0]).display === 'grid') {
-      // 见 GZCAPR：竖屏挤了也留在右边这一栏，红桃自己一行，分写到红桃下面（有特殊牌时分留在特殊牌那一行）
-      row.classList.add('is-wrapped');
-      box.classList.add('is-me2');
-      if (score && (specN === 0 || line1W > W)) row.classList.add('score-below');
-      avail = W;
-    } else if (mine && tight(avail)) {
+    if (mine && tight(avail)) {
       els.table.classList.add('is-me-spill');
       if (getComputedStyle(els.seats[0]).display === 'grid') avail = fanAvail();   // 竖屏：另起一行，宽度变成整排
       else {
@@ -3388,11 +3395,12 @@
   const RESET_IC = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
   function showReset() {
     if (!canPropose()) return;
-    openDialog(resetArt() + '<p class="gzv-what">' + RESET_Q + '</p><p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
+    openDialog((GZRST ? '<p class="gzv-what">' + RESET_Q + '</p>' + resetArt() : resetArt() + '<p class="gzv-what">' + RESET_Q + '</p>') + '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="send" data-autofocus>发起提议</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset');
+        d.dataset.vk = 'ask';
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelector('[data-act="send"]').addEventListener('click', (e) => {
           e.currentTarget.disabled = true;
@@ -3419,17 +3427,32 @@
     // 2026-12-10 用户：结果只写「「分数清零」通过 / 未通过」，不写谁不同意之类的说明
     const head = !L ? '<p class="gzv-sub">等大家表态</p><p class="gzv-what">' + RESET_Q + '</p>'
       : '<p class="gzv-what' + (L.ok ? ' is-ok' : ' is-no') + '">' + RESET_Q + '<em>' + (L.ok ? '通过' : '未通过') + '</em></p>';
-    return resetArt(L && L.ok, L && !L.ok) + head +
+    return (GZRST ? head + resetArt(L && L.ok, L && !L.ok) : resetArt(L && L.ok, L && !L.ok) + head) +
       '<div class="gzv-list">' + seats.map(row).join('') + '</div>' +
       (L ? '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>' : '');
   }
   function showVoteBoard(v, L) {
+    // 见 GZRST：从上一张清零卡换过来（发起 → 等表态 → 结果）时，高度从旧的平滑过渡到新的，内容淡入；同一阶段里刷新进度不动画
+    const kind = L ? 'res' : 'wait';
+    const morph = GZRST && !els.mask.hidden && els.dialog.classList.contains('gzv-reset') && els.dialog.dataset.vk !== kind && !reduceMotion();
+    const h0 = morph ? els.dialog.getBoundingClientRect().height : 0;
     openDialog(voteBoardHtml(v, L), (d) => {
       d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-board-dlg');
+      d.dataset.vk = kind;
       const c = d.querySelector('[data-close]');
       if (c) c.addEventListener('click', closeDialog);
+      if (morph) {
+        const h1 = d.getBoundingClientRect().height;
+        if (Math.abs(h1 - h0) > 1) {
+          d.style.overflow = 'hidden';
+          d.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 280, easing: 'cubic-bezier(.3, .7, .35, 1)' })
+            .finished.then(() => { d.style.overflow = ''; }, () => { d.style.overflow = ''; });
+        }
+        [...d.children].forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }));
+      }
     });
   }
+
   /* 清零通过：牌桌上四家头像下的累计分，不管原来正负，一起慢慢滚到 0（新一盘已经从 0 画好了，这里把旧数字接上再滚下来） */
   function rollTotalsToZero() {
     const prev = online.prevTotals;
@@ -3460,8 +3483,8 @@
       if (GZRST && !snap && L.reset) {
         const host = online.st.players.find((p) => p.id === online.st.hostId);
         const by = host ? host.seat : me;
-        const au = online.voteAuto || g.auto || [];   // 提议之前那一刻谁在托管（清零后新一盘的托管状态不算数）
-        const need = online.st.players.filter((p) => !p.isAi && !p.left && p.seat >= 0 && !au[p.seat]).map((p) => p.seat).filter((s) => s !== by);
+        // 服务器（zircon-urge，2026-12-17）：托管 / 离开的真人也要表态，只有被请离的不算——通过了就是这些人都同意了
+        const need = online.st.players.filter((p) => !p.isAi && !p.kicked && p.seat >= 0).map((p) => p.seat).filter((s, i, a) => s !== by && a.indexOf(s) === i);
         const yes = [false, false, false, false]; yes[by] = true;
         snap = { id: L.id, by, need: [by].concat(need), yes };
       }
@@ -3479,7 +3502,6 @@
         }
       }
     }
-    if (GZRST && g.auto) online.voteAuto = g.auto.slice();   // 见 GZRST：记下这时谁在托管，补底稿时用
     if (!v) { if (dlgIs('gzv-ask')) closeDialog(); return; }
     if (online.watching) return;
     // 房主刚发起 / 我点了同意：进度表就地刷新
@@ -3487,11 +3509,13 @@
     if (online.voteWatch === v.id) { if (boardOpen() || dlgIs('gzv-reset')) showVoteBoard(v, null); return; }
     if (!v.need.includes(me) || v.yes[me] || online.voteAsked === v.id) return;
     online.voteAsked = v.id;
-    openDialog(resetArt() + '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + RESET_Q + '</p>' +
+    const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + RESET_Q + '</p>';
+    openDialog((GZRST ? askHead + resetArt() : resetArt() + askHead) +
       '<p class="gz-note gzv-note">全体成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-ask');
+        d.dataset.vk = 'ask';
         d.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => {
           const on = b.dataset.vote === '1';
           if (on) { online.voteWatch = v.id; const snap = online.voteSnap; snap.yes[me] = true; showVoteBoard(snap, null); }
