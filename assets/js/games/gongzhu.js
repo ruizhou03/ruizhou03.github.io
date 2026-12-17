@@ -1188,7 +1188,7 @@
     '<span class="gz-think-bub"><i></i><i></i><i></i></span></span>';
 
   const HOLD_HTML = '<div class="gz-hold"><span class="gz-backs" aria-hidden="true"></span><span class="gz-shown"></span></div>';
-  const GZOFF = new URLSearchParams(location.search).get('gzoff') === 'b';   // 2026-12-17 预览：两局之间点头像能收回托管
+  const GZOFF = new URLSearchParams(location.search).get('gzoff') !== '0';   // 2026-12-17 用户说上线：两局之间点头像能收回托管，?gzoff=0 回旧
   const GZSEAT = new URLSearchParams(location.search).get('gzseat') !== '0';   // 2026-12-15 修：重建座位时清掉联机留下的托管小标
   function buildSeats() {
     els.seats.forEach((el, s) => {
@@ -6470,7 +6470,7 @@
   /* ?gzrc=b 预览（2026-12-17 用户：名帖不好看，照百变小咪）：「房间号」小字 + 四个大数字，底下两颗圆键「复制链接」「二维码」。
    * 点二维码：数字缩小留在上面，圆键淡出、二维码在同一位置淡入放大，中间那一格的高度跟着平滑变；点二维码 / 房号收回。
    * 不用裁切（overflow）做收放：裁切和放大一起动时，二维码和外框会分层、被切成两截（用户 12-17 截图）。二维码画成一张图片，和外框一起缩放 */
-  const GZRC = new URLSearchParams(location.search).get('gzrc') === 'b';
+  const GZRC = new URLSearchParams(location.search).get('gzrc') !== '0';   // 2026-12-17 用户说上线，?gzrc=0 回旧名帖
   let rcQr = false;
   const RC_IC = {
     link: '<svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.room + '</svg>',
