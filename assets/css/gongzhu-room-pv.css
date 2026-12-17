@@ -85,3 +85,19 @@
   display: block; width: 13px; height: 13px; flex: none;
   fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: .72;
 }
+
+/* ?gzrc=b 两局之间房号照百变小咪：「房间号」小字 + 大数字，底下复制链接 / 二维码两颗圆键；二维码原地翻面（gongzhu.js rcCardHtml） */
+.gzr2-next.gzrc { gap: 18px; }
+.gzrc-flip { display: flex; flex-direction: column; align-items: center; gap: 14px; backface-visibility: hidden; }
+.gzrc-code { text-align: center; }
+.gzrc-code small { display: block; font-size: 12px; color: var(--gz-ink-faint, #aaa294); letter-spacing: 0.3em; text-indent: 0.3em; margin: 0 0 6px; }
+.gzrc-code b { display: block; font-family: var(--gz-num-font, inherit); font-size: 58px; font-weight: 400; line-height: 1; letter-spacing: 0.14em; text-indent: 0.14em; color: var(--gz-ink, #1d1b18); }
+.gzrc-inv { display: flex; gap: 14px; }
+.gzrc-inv button { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--gz-ink, #1d1b18); background: var(--gz-card, #fffdf8); color: var(--gz-ink, #1d1b18); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzrc-inv button:active { transform: scale(0.94); }
+.gzrc-inv svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gzrc-qr { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--gz-ink, #1d1b18); -webkit-tap-highlight-color: transparent; }
+.gzrc-qrbox { display: block; padding: 10px; background: var(--gz-card, #fffdf8); border: 1px solid var(--gz-ink, #1d1b18); border-radius: 12px; box-shadow: 0 6px 16px rgba(29, 27, 24, 0.14); line-height: 0; }
+.gzrc-qrbox :is(canvas, svg, img) { display: block; width: 140px; height: 140px; }
+.gzrc-qr b { font-family: var(--gz-num-font, inherit); font-size: 26px; font-weight: 400; line-height: 1; letter-spacing: 0.14em; text-indent: 0.14em; }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzrc-code b { font-size: 40px; } .gzrc-flip { gap: 8px; } .gzrc-inv button { width: 34px; height: 34px; } .gzrc-qrbox :is(canvas, svg, img) { width: 100px; height: 100px; } }
