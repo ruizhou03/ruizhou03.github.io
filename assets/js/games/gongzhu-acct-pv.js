@@ -15,12 +15,8 @@
  * 本机自测：localhost 连 http://127.0.0.1:8789（zircon-urge 本地服务）；GZACCT_URL 可改 */
 (function (root) {
   'use strict';
-  // 预览开关记在本机（从桌面图标打开时网址上没有参数）：?gzacct=b 打开、?gzacct=0 关掉
-  try {
-    if (/[?&]gzacct=0/.test(location.search)) localStorage.removeItem('gzacct.pv');
-    else if (/[?&]gzacct=b/.test(location.search)) localStorage.setItem('gzacct.pv', '1');
-  } catch (_) { /* */ }
-  if (!/[?&]gzacct=b/.test(location.search) && (function () { try { return localStorage.getItem('gzacct.pv') !== '1'; } catch (_) { return true; } })()) return;
+  // 2026-12-17 用户说上线：默认开，?gzacct=0 关（只关这一次打开）
+  if (/[?&]gzacct=0/.test(location.search)) return;
 
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const URL = root.GZACCT_URL || (LOCAL ? 'http://127.0.0.1:8789' : 'https://zircon-urge.fly.dev') + '/api/gzsave';
