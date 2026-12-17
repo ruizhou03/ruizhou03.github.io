@@ -229,11 +229,7 @@
   const GZRST = new URLSearchParams(location.search).get('gzrst') !== '0';
   /*   同在 ?gzrst=b 下（2026-12-17 用户）：清零的几张卡发起 → 等表态 → 结果之间换内容时，弹窗高度平滑过渡、内容淡入，不再一下子跳大跳小。
    *   字仍在画下面（用户 12-17 定：所有弹窗都是老设计，字在图下面） */
-  /* ?gztop=b（2026-12-17 用户，预览）：所有带图的弹窗，关键文字（标题）一律放在图的上面；弹窗换内容、大小变了要有过渡，不瞬变。
-   *   这里管：确认框、邀请已复制、学会了、试试明牌；「我的」/ 商店 / 勋章 / 转屏那几张在各自文件里看同一个开关 */
-  const GZTOP = new URLSearchParams(location.search).get('gztop') === 'b';
-  if (GZTOP) document.documentElement.classList.add('gzx-top-b');
-  const topArt = (art, title) => (GZTOP ? title + art : art + title);   // 图 + 标题：?gztop=b 时标题在前
+  const GZTOP = false;   // ?gztop=b（字在图上面）落选、已删（2026-12-17 用户：所有弹窗字一律在图下面）；清零几处还看它，留个常量
   // 2026-12-14 用户报（预览 ?gzmid=b）：对家吃了变压器 / 猪 / 羊又吃了一长串红桃时，红桃那一行没有真正居中（给跟在后面的分让了位），
   // 分数还常常被挤到第三行、偏在一边（量宽度时分数正在往上翻，量的是旧数字，翻完变宽就掉下去了）。
   // b：对家的分写到第一行、跟在变压器 / 猪 / 羊后面（第一行一起居中），红桃那一行只放红桃、正对头像居中，最多两行
@@ -2592,7 +2588,6 @@
    * 叠在弹窗上面的确认框 / 小窗另走一层（askConfirm / subBox） */
   function openDialog(html, onMount) {
     const d = els.dialog;
-    const was = GZTOP && !els.mask.hidden && d.firstChild ? d.getBoundingClientRect() : null;   // ?gztop=b：开着的弹窗直接换内容 → 大小过渡
     d.className = 'gz-dialog';   // 上一个弹窗加的样式（暂停页等）不带过来
     d.style.minHeight = '';
     d.innerHTML = textSuits(html);
@@ -2614,17 +2609,6 @@
     if (GZSIZE && match && d.classList.contains('is-settle')) match.settleH = Math.max(match.settleH || 0, Math.round(d.getBoundingClientRect().height));
     const first = d.querySelector('[data-autofocus]') || d.querySelector('button');
     if (first) first.focus({ preventScroll: true });
-    if (was) sizeTween(d, was);
-  }
-  /* ?gztop=b：弹窗内容换了（等表态 → 通过、确认框换一张…），框从原来的大小滑到新大小，不瞬变 */
-  function sizeTween(el, was) {
-    const now = el.getBoundingClientRect();
-    if (Math.abs(now.height - was.height) < 2 && Math.abs(now.width - was.width) < 2) return;
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    el.style.overflow = 'hidden';
-    const a = el.animate([{ height: was.height + 'px', width: was.width + 'px' }, { height: now.height + 'px', width: now.width + 'px' }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
-    const done = () => { el.style.overflow = ''; };
-    a.onfinish = done; a.oncancel = done;
   }
   function closeDialog() {
     // 输入框还拿着焦点 / 选区就被整个拿掉：微信会把「搜一搜 / 复制」留在屏幕上，先收掉
@@ -3703,7 +3687,7 @@
   function askConfirm(title, text, okLabel, onOk) {
     const box = subBox();
     box.classList.toggle('is-cf', POP_B);
-    box.innerHTML = textSuits(topArt(POP_B ? confirmArt(okLabel) : '', '<h2>' + esc(title) + '</h2>') + (text ? '<p>' + esc(text) + '</p>' : '') +
+    box.innerHTML = textSuits((POP_B ? confirmArt(okLabel) : '') + '<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-sub-close>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>' : '') + '取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-yes>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + (CONFIRM_IC[okLabel] || CONFIRM_IC['好']) + '</svg>' : '') + esc(okLabel) + '</button></div>');
     subMask.hidden = false;
@@ -3735,7 +3719,7 @@
   function showCopied(title) {
     const box = subBox();
     box.classList.add('is-cf', 'is-note');
-    box.innerHTML = topArt(dlgArt('invite'), '<h2>' + esc(title) + '</h2>');
+    box.innerHTML = dlgArt('invite') + '<h2>' + esc(title) + '</h2>';
     subMask.hidden = false;
     const n = box.dataset.n = String((+box.dataset.n || 0) + 1);
     const t = setTimeout(() => { if (box.dataset.n === n && box.classList.contains('is-note')) closeSub(); }, 1800);
@@ -5098,7 +5082,7 @@
     match = back && !back.tutorial ? back : null;   // 主页上那盘没打完的照样留着（主页「单机」上的小黄点）
     showCover();
     if (skipped) return;
-    openDialog(topArt('<div class="gz-cap-art">' + capPig() + '</div>', '<h2>学会了</h2>') +
+    openDialog('<div class="gz-cap-art">' + capPig() + '</div><h2>学会了</h2>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>' + HOME_IC + '主页面</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="solo" data-autofocus>' + PLAY_IC + '开一盘</button></div>',
     (d) => {
@@ -5628,7 +5612,7 @@
         online: () => online, match: () => match, isHost, playerAt, srv, loc,
         act: (action, body) => onlineAct(action, body),
         lobbyOp, hostStart, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
-        dlgB: DLG_B, dlgArt, top: GZTOP,
+        dlgB: DLG_B, dlgArt,
         scoresTool: GZMENU2 ? GZSC : '', showScores: () => showScores(), scoresIcon: MENU_ICONS.scores,
         quiet: GZMSG,   // ?gzmsg=b：托管别人 / 请离不弹字（头像上的小机器人、空出来的座位就说明了）
         names: () => NAMES,
@@ -7450,7 +7434,7 @@
     writeJSON(EXP_ASK_KEY, 1);
     trk('expask', { a: 'show' });
     const fan = R.EXPOSABLE.map((c, i) => '<span class="gz-expask-c" style="--i:' + (i - 1.5) + '">' + cardHtml(c, 'is-exposed') + '</span>').join('');
-    openDialog(topArt('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div>', '<h2>试试明牌？</h2>') +
+    openDialog('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div><h2>试试明牌？</h2>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>以后再说</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',   // 2026-12-16 用户：不要博士帽
     (d) => {

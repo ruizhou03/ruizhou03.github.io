@@ -21,6 +21,8 @@
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const URL = root.GZACCT_URL || (LOCAL ? 'http://127.0.0.1:8789' : 'https://zircon-urge.fly.dev') + '/api/gzsave';
   const META = 'gzacct.meta';           // 本机同步状态（不进存档）：{ owner, rev, hash, at }
+  // 猪币统一（2026-12-17 用户说上线，?gzamt=0 回旧；同 gongzhu-me-pv.js AMT）：得到猪币 = 猪币图标 + 金色 +N。这里是 class 尾巴 + 开头的猪币图标
+  const AMT = !/[?&]gzamt=0/.test(location.search) ? ' is-c">' + '<svg viewBox="0 0 32 32" class="gzme-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>' : '">';
   const FLASH = 'gzacct.flash';         // sessionStorage：刷新后要弹的卡
   const ACCT = 'gz.acct.v1';            // 进存档：{ gift: 首次登录礼领过, ask: 问过几次, askAt }
   const NICK = 'gz.nick.v1';
@@ -452,7 +454,7 @@
     if (!force) { a.ask = (a.ask || 0) + 1; a.askAt = Date.now(); ls.set(ACCT, JSON.stringify(a)); }
     // 2026-12-17 用户：说明别多，普通玩家看不懂后果——没领过礼：标题就是「登录领奖励」+ 大数字；领过了：一句「登录后换手机也不丢」
     const m = mask(ART + (a.gift ? '<b class="gzme-low-t">登录保存进度</b><p class="gzac-p">登录后换手机也不丢</p>'
-      : '<b class="gzme-low-t">登录领奖励</b><b class="gzad-amt">+' + fmt(GIFT) + '</b>') +
+      : '<b class="gzme-low-t">登录领奖励</b><b class="gzad-amt' + AMT + '+' + fmt(GIFT) + '</b>') +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录');
     m.addEventListener('click', (e) => {
       if (e.target === m || e.target.closest('[data-later]')) close(m);
@@ -501,7 +503,7 @@
     if (ed) ed.click();
   }
 
-  // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿（2026-12-17 用户定全游戏规则：关键文字放在图片上面）
+  // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿（2026-12-17 用户定：弹窗一律图在上、字在下）
   function flash() {
     let f = null;
     try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ }
@@ -513,13 +515,13 @@
       return;
     }
     let html;
-    if (f.k === 'restored') html = '<b class=\"gzme-low-t\">进度回来了</b>' + ART +
+    if (f.k === 'restored') html = ART + '<b class="gzme-low-t">进度回来了</b>' +
       (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
-    else if (f.k === 'gift') html = '<b class=\"gzme-low-t\">登录成功</b>' + ART +
-      '<b class="gzad-amt">+' + fmt(f.n) + '</b>';
-    else if (f.k === 'home') html = '<b class="gzme-low-t">欢迎回来</b>' + ART + '<b class="gzad-amt">+' + fmt(f.n) + '</b>';
-    else if (f.k === 'grant') html = '<b class=\"gzme-low-t\">' + esc(f.why || '补偿到账') + '</b>' + ART +
-      (f.n ? '<b class="gzad-amt">+' + fmt(f.n) + '</b>' : '') + (f.vip ? '<p class="gzac-p">会员 +' + f.vip + ' 天</p>' : '');
+    else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
+      '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
+    else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
+    else if (f.k === 'grant') html = ART + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
+      (f.n ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip ? '<p class="gzac-p">会员 +' + f.vip + ' 天</p>' : '');
     if (!html) return;
     const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) { close(m); if (f.k === 'gift') setTimeout(askHome, 400); } });
@@ -551,7 +553,7 @@
     if (document.querySelector('.gzac-m')) return;
     if (HAND && WX) handOut('url');
     const a = J(ls.get(ACCT), {});
-    const m = mask('<b class="gzme-low-t">把拱猪放到桌面</b><div class="gzac-homeart">' + I.home + '</div>' +
+    const m = mask('<div class="gzac-homeart">' + I.home + '</div><b class="gzme-low-t">把拱猪放到桌面</b>' +
       (bip && !WX ? (a.home ? '' : '<p class="gzac-gift">' + I.coin + '从桌面打开 <b>+' + fmt(HOME_GIFT) + '</b></p>') : '<ol class="gzac-steps">' + homeSteps(!a.home).join('') + '</ol>') +
       '<div class="gzmp-ra">' + (bip && !WX ? '<button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-install>放到桌面</button>'
         : '<button type="button" class="gzmp-btn is-pri gzac-wide" data-later>知道了</button>') + '</div>', '把拱猪放到桌面');
@@ -601,7 +603,7 @@
     if (!STANDALONE) return false;
     const local = snapshot();
     if (IOS && !user() && fresh(local)) {
-      const m = mask('<b class=\"gzme-low-t\">登录接着玩</b>' + ART +
+      const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
       return true;
@@ -718,7 +720,7 @@
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzac-logout" data-logout>退出账号</button>'); }
   }
   function askOut() {
-    const m = mask('<b class="gzme-low-t">退出账号？</b>' + byePig() + '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
+    const m = mask(byePig() + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
     m.addEventListener('click', async (e) => {
       const pig = e.target.closest('.gzac-bye');
       if (pig) { pig.classList.add('is-awake'); clearTimeout(pig.t); pig.t = setTimeout(() => pig.classList.remove('is-awake'), 1600); return; }

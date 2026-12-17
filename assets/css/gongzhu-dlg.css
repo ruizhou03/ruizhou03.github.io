@@ -190,12 +190,3 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzv-mc.is-counter { background: #e4eee2; transform: rotate(1.5deg) translateY(1px); }
 .gzl-rules.gzl-cards { gap: 18px; margin: 18px auto 6px; }
 .gzl-rules.gzl-cards:not(.is-host) { cursor: default; }
-
-/* ?gztop=b（2026-12-17 用户，预览）：带图的弹窗标题挪到图上面以后的间距——标题离框顶别太近，图和下面的字 / 键留口气 */
-.gzx-top-b .gz-sub > h2:first-child { margin-bottom: 12px; }
-.gzx-top-b .gz-sub.is-note > .gz-cf-art { margin-bottom: 12px; }
-.gzx-top-b .gzmp-rc > .gzme-low-t:first-child { margin-top: 4px; }
-.gzx-top-b .gzrd .gzmp-rc:has(> .gzme-low-t:first-child) { padding-top: 20px; gap: 10px; }
-.gzx-top-b .gzmp-rc > .gzme-low-t:first-child + .gzart { margin-top: 0; }
-.gzx-top-b .gzsh-cfb > .gzsh-cft:first-child { margin: 2px 0 14px; }
-.gzx-top-b .gzsh-cfb > .gzsh-cft:first-child + .gzsh-cfart { margin-bottom: 14px; }

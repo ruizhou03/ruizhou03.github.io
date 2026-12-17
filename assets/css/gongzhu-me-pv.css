@@ -850,3 +850,12 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 /* ?gzexp=b：「±1000 提前结束」和「明牌」两个开关并排 */
 .gzc-pills { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .gzc-pills .gzc-early { align-self: auto; }
+
+/* 猪币统一（2026-12-17 用户说上线，?gzamt=0 回旧）：得到猪币一律「猪币图标 + 金色 +N」（同登录成功 .gzrd-amt-c），不带胶囊、不写「猪币」；余额才用胶囊 + 黑字 */
+.gzad-amt.is-c { display: inline-flex; align-items: center; gap: 6px; font-size: 32px; }
+.gzad-amt.is-c .gzme-coin { width: 30px; height: 30px; flex: none; }
+.gzad-amt.is-c.is-vip .gzme-coin { -webkit-text-fill-color: initial; }
+.gzmd-up .rw.is-c { background: none; padding: 0; color: #e9c66e; }
+.gzmd-up .rw.is-c span { font-size: 30px; }
+.gzmd-up .rw.is-c .gzme-coin { width: 30px; height: 30px; }
+.gzmd-up .rw.is-c .ok svg { stroke: #e9c66e; }

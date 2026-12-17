@@ -234,7 +234,7 @@
       const rec = s.record;
       const has = !!(rec && rec.n);
       // ?gzdlg=b：空着的时候画一个空领奖台（猪站在第一名台子上张望），一句「还没打完一盘」
-      let html = A.dlgB ? (A.top ? '<p class="gz-note">还没打完一盘</p>' + A.dlgArt('rank0') : A.dlgArt('rank0') + '<p class="gz-note">还没打完一盘</p>') : '<p class="gz-note">这个房间还没打完一盘。</p>';
+      let html = A.dlgB ? A.dlgArt('rank0') + '<p class="gz-note">还没打完一盘</p>' : '<p class="gz-note">这个房间还没打完一盘。</p>';
       if (has) {
         const o = A.online();
         const meId = o && s.players.find((p) => p.seat === o.mySeat) && s.players.find((p) => p.seat === o.mySeat).id;

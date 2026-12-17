@@ -46,9 +46,8 @@
     var el = document.createElement('div');
     el.className = 'gzrt gzrt-' + V;
     el.setAttribute('role', 'alert');
-    // ?gztop=b（2026-12-17 用户，预览）：字在图上面
-    el.innerHTML = '<div class="gzrt-card">' + (/[?&]gztop=b/.test(location.search) ? '<h2>请把手机竖过来</h2>' + phone : phone +
-      '<h2>请把手机竖过来</h2>') + '</div>';
+    el.innerHTML = '<div class="gzrt-card">' + phone +
+      '<h2>请把手机竖过来</h2></div>';
     // 挡住下面的点击，免得横着误点出牌
     ['click', 'touchstart', 'pointerdown'].forEach(function (t) {
       el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true });
