@@ -138,7 +138,7 @@
   const close = (m) => { if (m && m.parentNode) m.remove(); };
 
   /* 密码规则（2026-12-17 用户：游戏不用太复杂；太简单要说清楚为什么）：至少 6 位、至少 1 个字母。报错直接说缺哪条 */
-  const pwWhy = (v) => v.length < 6 ? '密码至少 6 位' : !/[A-Za-z]/.test(v) ? '密码要包含字母' : '';
+  const pwWhy = (v) => v.length < 6 ? '密码需至少 6 位' : !/[A-Za-z]/.test(v) ? '密码需包含字母' : '';
 
   /* ── 设置 / 修改密码：输两遍（2026-12-17 用户） ── */
   function pwDialog() {
@@ -156,7 +156,7 @@
     const save = () => {
       const v = inp.value, why = pwWhy(v);
       if (why) { err.textContent = why; inp.classList.add('is-bad'); inp.focus(); return; }
-      if (inp2.value !== v) { err.textContent = '两次输入的密码不一样'; inp2.classList.add('is-bad'); inp2.focus(); return; }
+      if (inp2.value !== v) { err.textContent = '两次输入的密码不一致'; inp2.classList.add('is-bad'); inp2.focus(); return; }
       const first = pwGift();
       setSt({ pw: 1, pwGift: 1 });
       close(m); paint();
@@ -223,7 +223,7 @@
         if (!/^\d{7}$/.test(id.value)) { err.textContent = '请输入 7 位拱猪号'; id.classList.add('is-bad'); return; }
         if (!pw.value) { err.textContent = '请输入密码'; pw.classList.add('is-bad'); return; }
         // 预览：服务器还没接口，一律当作不对（正式版：号不存在 / 密码错都报这一句）
-        err.textContent = '拱猪号或密码不对'; id.classList.add('is-bad'); pw.classList.add('is-bad');
+        err.textContent = '拱猪号或密码错误'; id.classList.add('is-bad'); pw.classList.add('is-bad');
       });
     }
     const gw = $('sa-google-wrap');
