@@ -797,7 +797,8 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 /* ?gzrd=b 兑换成功弹窗（2026-12-13）：猪币款 = 猪抱金币 + 脚边小金币；会员款 = 斜放俱乐部卡（跟兑完后的等级走），不加签、不加星 */
 .gzrd .gzmp-rc { position: relative; justify-items: center; text-align: center; width: min(300px, 100%); gap: 8px; padding: 14px 18px 16px; }
 .gzrd .gzrd-art { width: 186px; margin: 0 auto -4px; }
-.gzrd .gzrd-one { width: 84px; height: 84px; margin: 10px auto 6px; }   /* 别处发猪币（登录成功 / 放桌面）：一枚大猪币 */
+.gzrd-amt-c { align-items: center; gap: 6px; }   /* 别处发猪币（登录成功等）：猪币图标 +N */
+.gzrd-amt-c .gzme-coin { width: 30px; height: 30px; flex: none; }
 .gzrd-c { animation: gzrd-c .45s cubic-bezier(.3,1.5,.5,1) both; animation-delay: calc(.15s + var(--i) * .08s); }
 @keyframes gzrd-c { from { opacity: 0; transform: translateY(-26px); } }
 .gzrd-amt { display: inline-flex; align-items: baseline; gap: 4px; font: 700 32px/1 'GZ Num', Georgia, serif; color: #a9802f; font-variant-numeric: lining-nums; }

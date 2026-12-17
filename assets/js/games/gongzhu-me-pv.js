@@ -1207,8 +1207,8 @@
       document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(to - n); });   // 余额先显示到账前的数，金币雨落完再滚上去
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzrd gzrd-coin';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><b class="gzme-low-t">' + esc(title) + '</b><span class="gzmp-won-coin gzrd-one gzrd-big">' + COIN + '</span>' +   // 字在图上面、图只要一枚猪币（2026-12-17 用户：别处领猪币都是一枚猪币 +「+N 猪币」）
-        '<b class="gzrd-amt">+' + fmt(n) + '<small>猪币</small></b>' +
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><b class="gzme-low-t">' + esc(title) + '</b><div class="gzart gzrd-art">' + redeemArt() + '</div>' +   // 字在图上面；数额那行 = 猪币图标 +N，不写「猪币」（2026-12-17 用户）
+        '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div></div>';
       (panel && panel.isConnected ? panel : document.body).appendChild(m);
       const card = m.querySelector('.gzmp-rc');
