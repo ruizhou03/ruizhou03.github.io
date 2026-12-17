@@ -141,3 +141,5 @@ body #sa-overlay .sa-field + .sa-error:empty { display: none; }
 body #sa-overlay .sa-field input.is-bad { border-color: #b4392c; background: #fdf3f1; }
 body #sa-overlay .gzac-mailbox input { padding-right: 72px; }
 body #sa-overlay .gzac-mailbox input[readonly] { color: #6a6358; }
+/* 登录刷新后直接回到「我的」：不播滑入 */
+html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; transition: none !important; }

@@ -175,6 +175,27 @@
     paintCard();
   }
 
+  /* 登录后要刷新页面才能换上账号的存档。2026-12-17 用户：在「我的」里点登录 → 登完要回到「我的」，不能掉回主页面。
+   * 刷新前记下「我的」开着，刷新后直接打开（不播滑入动画），奖励卡再盖在上面 */
+  const BACK = 'gzacct.back';
+  function reload() {
+    try { if (document.querySelector('.gzmp-body')) sessionStorage.setItem(BACK, 'me'); } catch (_) { /* */ }
+    location.reload();
+  }
+  function reopenMe(then) {
+    let b = null;
+    try { b = sessionStorage.getItem(BACK); sessionStorage.removeItem(BACK); } catch (_) { /* */ }
+    if (b !== 'me') { then(); return; }
+    const go = (n) => {
+      const chip = document.querySelector('.gzme-chip');
+      if (!chip) { if (n < 40) setTimeout(() => go(n + 1), 100); else then(); return; }
+      document.documentElement.classList.add('gzac-noanim');
+      chip.click();
+      setTimeout(() => { document.documentElement.classList.remove('gzac-noanim'); then(); }, 300);
+    };
+    go(0);
+  }
+
   /* 把服务器那份写回本机：本机要备份的键全换成服务器的，然后刷新页面（各模块打开时才读存档） */
   function apply(data, flash) {
     const keep = snapshot();
@@ -182,7 +203,7 @@
     Object.keys(data).forEach((k) => { if (synced(k)) ls.set(k, data[k]); });
     if (data[NICK]) ls.set('gs.nick.v1', data[NICK]);
     if (flash) try { sessionStorage.setItem(FLASH, JSON.stringify(flash)); } catch (_) { /* */ }
-    location.reload();
+    reload();
   }
 
   async function sync(loginNick) {
@@ -244,7 +265,7 @@
 
   // ── 站长补偿：写进账本 / 会员，确认到账，刷新后弹卡 ──
   async function grants(list) {
-    if (giftReload) { giftReload = false; setTimeout(() => location.reload(), 300); }
+    if (giftReload) { giftReload = false; setTimeout(() => reload(), 300); }
     if (!Array.isArray(list) || !list.length) return;
     const me = J(ls.get('gz.mepv.v1'), null);
     if (!me || typeof me.coins !== 'number') return;
@@ -263,7 +284,7 @@
     await push({ force: false });
     list.forEach((g) => api('ack', { id: g.id }).catch(() => {}));
     try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'grant', n, vip, why: list[0].why })); } catch (_) { /* */ }
-    location.reload();
+    reload();
   }
 
   // ── 界面 ──
@@ -519,7 +540,7 @@
     me.coins += HOME_GIFT; (me.led = me.led || []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT });
     ls.set('gz.mepv.v1', JSON.stringify(me)); a.home = Date.now(); ls.set(ACCT, JSON.stringify(a)); touched(ACCT);
     try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'home', n: HOME_GIFT })); } catch (_) { /* */ }
-    location.reload();
+    reload();
     return true;
   }
   // 提醒放到桌面：登录成功那张卡关掉后 / 打完第 2 盘起回主页面（3 天内不再问，最多 2 次）
@@ -641,7 +662,7 @@
       ls.del(MIG);
       const A = Auth();
       try { if (A) await A.logout(); } catch (_) { /* */ }
-      location.reload();
+      location.reload();   // 退出：回主页面（开局二选一）
     });
   }
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-logout]')) askOut(); });
@@ -685,7 +706,7 @@
       paintCard(); paintGuest();
     });
     sync();
-    flash();
+    reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
     setTimeout(homeOpened, 1200);
     new MutationObserver(() => { mountCard(); paintGuest(); paintOut(); paintEntry(); onCover(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     document.addEventListener('visibilitychange', () => { if (document.hidden && firstDirty) push({ hide: true }); });
