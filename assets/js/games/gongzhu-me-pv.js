@@ -1200,6 +1200,31 @@
         '<g class="gzrd-c" style="--i:2">' + coinAt(160, 146, 28) + '</g><g class="gzrd-c" style="--i:3">' + coinAt(146, 158, 20) + '</g>' +
         artStar(22, 98, 7, 0) + artStar(182, 100, 8, 1) + artStar(176, 22, 5, 2) + artStar(20, 30, 5, 3) + '</svg>';
     }
+    /* 别处发猪币也用兑换成功那张卡（2026-12-17 用户：登录成功照猪币的样式）：猪抱金币 + 标题 + 「+N 猪币」+「收下」，
+     * 关掉时金币雨落进余额（钱要已经记进账本）；then = 雨落完以后接着做的事 */
+    function gotCoins(n, title, then) {
+      const to = read().coins;
+      document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(to - n); });   // 余额先显示到账前的数，金币雨落完再滚上去
+      const m = document.createElement('div');
+      m.className = 'gzmp-mask gzrd gzrd-coin';
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">' + esc(title) + '</b>' +
+        '<b class="gzrd-amt">+' + fmt(n) + '<small>猪币</small></b>' +
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div></div>';
+      (panel && panel.isConnected ? panel : document.body).appendChild(m);
+      const card = m.querySelector('.gzmp-rc');
+      card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem');
+      let gone = false;
+      m.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (gone || !(e.target === m || e.target.closest('[data-got]'))) return;
+        gone = true;
+        const ic = card.querySelector('.gzrd-big') || card, r0 = ic.getBoundingClientRect();
+        card.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+        m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 80, fill: 'forwards' });
+        setTimeout(() => { m.remove(); rain(r0, to - n, to); if (then) setTimeout(then, reduce() ? 100 : 1600); }, 160);
+      });
+    }
     /* 兑换码的金币雨：从卡片中心的大金币处散开，每枚走一条不同的弧线（二次贝塞尔，控制点往上甩、左右随机），
      * 落点 = 「我的」第一格余额前面那枚金币图标的正中心；每落一枚：余额弹一下、「叮」一声、数字滚到对应比例 */
     function rain(r0, a, b) {
@@ -1801,7 +1826,9 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    return { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed() };
+    const api = { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed(), gotCoins };
+    root.GongzhuMePv.api = api;
+    return api;
   }
 
   root.GongzhuMePv = { install };

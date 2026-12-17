@@ -84,6 +84,7 @@
     for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) >>> 0;
     const n = '游客' + String(100000 + (h % 900000));
     ls.set(NICK, n); ls.set('gs.nick.v1', n);
+    ls.set('gz.profile.v1', JSON.stringify({ nick: n, avatar: 'guest' }));   // 游客统一灰小猪头像（gongzhu-avatars.js GUEST）
     const a = J(ls.get(ACCT), {}); a.gname = n; ls.set(ACCT, JSON.stringify(a));
   })();
   function wrapSetNick() {
@@ -471,11 +472,25 @@
     });
   }
 
+  /* 登录后还顶着游客名 / 游客头像 → 直接打开「名字和头像」（2026-12-17 用户：登录回来引导改名字和头像） */
+  function nameGuide() {
+    const pf = J(ls.get('gz.profile.v1'), {}), nick = ls.get(NICK) || '';
+    if (!user() || !(pf.avatar === 'guest' || /^游客\d{6}$/.test(nick))) return;
+    const ed = document.querySelector('.gzmp-hero [data-edit]');
+    if (ed) ed.click();
+  }
+
   // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿
   function flash() {
     let f = null;
     try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ }
     if (!f) return;
+    // 2026-12-17 用户：发猪币一律用游戏里兑换成功那张猪币卡（猪抱金币 +N 猪币、收下、金币雨落进余额）
+    const Me = root.GongzhuMePv && root.GongzhuMePv.api;
+    if (Me && Me.gotCoins && (f.k === 'gift' || f.k === 'home')) {
+      Me.gotCoins(f.n, f.k === 'gift' ? '登录成功' : '欢迎回来', f.k === 'gift' ? nameGuide : null);
+      return;
+    }
     let html;
     if (f.k === 'restored') html = ART + '<b class="gzme-low-t">进度回来了</b>' +
       (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
