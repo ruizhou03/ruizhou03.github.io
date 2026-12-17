@@ -477,6 +477,7 @@
   function expPop() {
     const o = nb(), force = !expForced && /[?&]gzid=[^&]*,exp/.test(q);
     if (o.live || (o.exp && !force) || document.querySelector('.gzid-exp')) return;
+    if (!document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]')) return;   // 只在打开「我的」时弹（2026-12-17 用户），一进游戏不弹
     const left = ITEMS().filter((x) => !x.done);
     if (!left.length) return;
     o.exp = 1; setNb(o); expForced = true;
@@ -485,16 +486,23 @@
       '<div class="gzid-exp-list">' + left.map((x) => '<div><i class="gzid-ic">' + x.ic + '</i><b>' + NM[x.k] + '</b>' + (x.n ? '<i class="gzac-rw">' + COIN + '+' + fmt(x.n) + '</i>' : '') + '</div>').join('') + '</div>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>知道了</button><button type="button" class="gzmp-btn is-pri" data-go>去完成</button></div>', '新手限时任务已结束');
     m.classList.add('gzid-exp');
+    // 点「知道了」或「去完成」都一样（2026-12-17 用户）：关窗 → 页面自己滑到今日任务、「账号」栏居中 → 切到「账号」、栏名亮一圈 → 三条的「去…」键闪两下
     m.addEventListener('click', (e) => {
-      if (e.target.closest('[data-go]')) {
-        close(m);
-        const show = () => { const b = document.querySelector('.gzmp-tktabs [data-tktab="k"]'); if (b) { b.click(); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
-        if (document.querySelector('.gzmp-tktabs')) show();
-        else { const c = document.querySelector('.gzme-chip'); if (c) c.click(); setTimeout(show, 600); }   // 在主页面弹的：先打开「我的」
-        return;
-      }
-      if (e.target === m || e.target.closest('[data-x]')) close(m);
+      if (e.target === m || e.target.closest('[data-x], [data-go]')) { close(m); guide(); }
     });
+  }
+  function guide() {
+    const b = document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]');
+    if (!b) return;
+    b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => {
+      b.click();
+      b.classList.remove('gzid-hl'); void b.offsetWidth; b.classList.add('gzid-hl');
+      setTimeout(() => {
+        document.querySelectorAll('.gzmp-sign [data-tkpane="k"] button.go').forEach((x) => { x.classList.remove('gzid-flash'); void x.offsetWidth; x.classList.add('gzid-flash'); });
+      }, 450);
+      setTimeout(() => { b.classList.remove('gzid-hl'); document.querySelectorAll('.gzid-flash').forEach((x) => x.classList.remove('gzid-flash')); }, 2600);
+    }, 650);
   }
 
   function paintCard() {
