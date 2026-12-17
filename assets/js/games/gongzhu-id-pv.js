@@ -8,7 +8,7 @@
  *  · 开局两个键「开始游戏」（= 游客，分到玩家号）/「我有账号」；
  *  · 「我的」名字下「ID 3826417」点一下复制；账号卡换成「设置密码」「绑定邮箱」「添加拱猪到手机桌面」三行；游客最底下「登录已有账号」；
  *  · 设置密码弹窗（图在上、字在下）；
- *  · 登录框顶上「玩家号 / 邮箱」切换，玩家号那栏 = 玩家号 + 密码，「忘了密码」切到邮箱。
+ *  · 登录框顶上「玩家号 / 邮箱」切换，玩家号那栏 = 玩家号 + 密码，「忘记密码」切到邮箱。
  * 开关：?gzid=b 打开并记在本机（gzid.pv），?gzid=0 关。看单个弹窗：?gzid=b,pw（设置密码）,in（登录框）,bind（绑定邮箱） */
 (function (root) {
   'use strict';
@@ -68,6 +68,57 @@
     '<ellipse cx="56" cy="70" rx="1.8" ry="2.8" fill="#1d1b18"/><ellipse cx="64" cy="70" rx="1.8" ry="2.8" fill="#1d1b18"/>' +
     '<circle cx="38" cy="66" r="4" fill="#ee9cad" opacity=".7"/><circle cx="82" cy="66" r="4" fill="#ee9cad" opacity=".7"/></svg>';
 
+  /* ── 三种成功图（2026-12-17 用户：设密码 / 绑邮箱 / 放桌面成功各画一张和含义有关的图，给点成就感，别都用猪抱金币）──
+   * 都放进兑换成功那张卡（me-pv gotCoins 第 4 个参数），.gzrd-big 是金币雨起点 */
+  const K = '#1d1b18';
+  const coinAt = (x, y, d, big) => '<g' + (big ? ' class="gzrd-big"' : '') + ' transform="translate(' + x + ' ' + y + ') scale(' + (d / 32) + ')">' +
+    '<circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></g>';
+  const star = (x, y, r, i) => '<path class="gzid-tw" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e9c66e"/>';
+  const snout = (x, y, rx, ry) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#e8958b" stroke="' + K + '" stroke-width="2"/><ellipse cx="' + (x - rx * .36) + '" cy="' + y + '" rx="' + rx * .16 + '" ry="' + ry * .36 + '" fill="' + K + '"/><ellipse cx="' + (x + rx * .36) + '" cy="' + y + '" rx="' + rx * .16 + '" ry="' + ry * .36 + '" fill="' + K + '"/>';
+  const shadow = '<ellipse cx="100" cy="178" rx="66" ry="6" fill="' + K + '" opacity=".1"/>';
+  // 密码：小猪锁「咔」一声锁上，金钥匙插着，右上一个绿勾
+  const ART_PW = '<svg class="gzart-svg gzid-ok-pw" viewBox="0 0 200 186" aria-hidden="true">' + shadow +
+    '<g class="gzid-shackle"><path d="M68 94V66a32 32 0 0 1 64 0v28" fill="none" stroke="' + K + '" stroke-width="12" stroke-linecap="round"/><path d="M68 94V66a32 32 0 0 1 64 0v28" fill="none" stroke="#e9c66e" stroke-width="6.5" stroke-linecap="round"/></g>' +
+    '<g class="gzid-body"><path d="M38 100l-10-13 16 4M162 100l10-13-16 4" fill="#f4b8b0" stroke="' + K + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<rect x="40" y="88" width="120" height="84" rx="20" fill="#f4b8b0" stroke="' + K + '" stroke-width="2.6"/>' +
+    '<circle cx="74" cy="116" r="4" fill="' + K + '"/><circle cx="126" cy="116" r="4" fill="' + K + '"/><path d="M70 109q4-4 8 0M122 109q4-4 8 0" fill="none" stroke="' + K + '" stroke-width="2" stroke-linecap="round"/>' +
+    '<circle cx="62" cy="134" r="7" fill="#ee9cad" opacity=".75"/><circle cx="138" cy="134" r="7" fill="#ee9cad" opacity=".75"/>' + snout(100, 138, 18, 12.5) +
+    '<path d="M88 156q12 7 24 0" fill="none" stroke="' + K + '" stroke-width="2.2" stroke-linecap="round"/></g>' +
+    '<g class="gzid-check"><circle cx="160" cy="70" r="17" fill="#3f7a52" stroke="' + K + '" stroke-width="2.4"/><path d="M151 70l6.5 6.5 12-13" fill="none" stroke="#fffdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+    coinAt(14, 140, 30, 1) + coinAt(36, 152, 22) +
+    star(30, 60, 8, 0) + star(178, 128, 7, 1) + star(52, 24, 5, 2) + '</svg>';
+  // 邮箱：一封信塞进信封，红火漆印是猪鼻子
+  const ART_MAIL = '<svg class="gzart-svg gzid-ok-mail" viewBox="0 0 200 186" aria-hidden="true">' + shadow +
+    '<rect x="34" y="78" width="132" height="94" rx="10" fill="#f2ebdc" stroke="' + K + '" stroke-width="2.6"/>' +
+    '<g class="gzid-letter"><rect x="50" y="44" width="100" height="92" rx="6" fill="#fffdf8" stroke="' + K + '" stroke-width="2.4"/>' +
+    '<path d="M64 64h46M64 78h72M64 92h60" stroke="#d9cfbd" stroke-width="4" stroke-linecap="round"/>' + coinAt(112, 52, 28, 1) + '</g>' +
+    '<path d="M34 96l66 46 66-46v66a10 10 0 0 1-10 10H44a10 10 0 0 1-10-10Z" fill="#fbf6ec" stroke="' + K + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+    '<path d="M36 170l50-40M164 170l-50-40" stroke="' + K + '" stroke-width="2" stroke-linecap="round" opacity=".5"/>' +
+    '<g class="gzid-seal"><path d="M100 120c10-2 16 4 18 10 6 2 8 10 4 16 2 8-4 14-10 14-5 6-14 6-19 1-8 1-14-6-12-13-5-6-2-14 5-17 2-6 8-11 14-11Z" fill="#b4392c" stroke="' + K + '" stroke-width="2.4"/>' +
+    '<circle cx="100" cy="140" r="14" fill="none" stroke="#7a1e1a" stroke-width="1.6"/>' +
+    '<ellipse cx="100" cy="141" rx="9" ry="6.6" fill="#d45a4c" stroke="#7a1e1a" stroke-width="1.6"/><ellipse cx="96.6" cy="141" rx="1.6" ry="2.4" fill="#7a1e1a"/><ellipse cx="103.4" cy="141" rx="1.6" ry="2.4" fill="#7a1e1a"/></g>' +
+    star(24, 70, 8, 0) + star(178, 92, 7, 1) + star(172, 34, 5, 2) + star(30, 30, 5, 3) + '</svg>';
+  // 放桌面：手机桌面一排排图标，正中间「拱猪」图标蹦上来
+  const icon = (x, y, c) => '<rect x="' + x + '" y="' + y + '" width="24" height="24" rx="6.5" fill="' + c + '"/>';
+  const ART_HOME = '<svg class="gzart-svg gzid-ok-home" viewBox="0 0 200 186" aria-hidden="true">' + shadow +
+    '<rect x="52" y="6" width="96" height="172" rx="18" fill="#fffdf8" stroke="' + K + '" stroke-width="2.6"/>' +
+    '<rect x="60" y="20" width="80" height="146" rx="8" fill="#f2ebdc"/><rect x="86" y="11" width="28" height="5" rx="2.5" fill="' + K + '"/>' +
+    icon(64, 28, '#d9cfbd') + icon(88, 28, '#e3d9c6') + icon(112, 28, '#d9cfbd') +
+    icon(64, 58, '#e3d9c6') + icon(112, 58, '#e3d9c6') +
+    icon(64, 88, '#d9cfbd') + icon(88, 88, '#e3d9c6') + icon(112, 88, '#d9cfbd') +
+    '<rect x="64" y="140" width="72" height="20" rx="8" fill="#e3d9c6"/>' +
+    '<g class="gzid-app"><rect x="80" y="50" width="40" height="40" rx="11" fill="#f4b8b0" stroke="' + K + '" stroke-width="2.4"/>' +
+    '<path d="M83 58l-3-8 8 3M117 58l3-8-8 3" fill="#f4b8b0" stroke="' + K + '" stroke-width="1.8" stroke-linejoin="round"/>' +
+    '<circle cx="92" cy="64" r="2" fill="' + K + '"/><circle cx="108" cy="64" r="2" fill="' + K + '"/>' + snout(100, 75, 9, 6.4) + '</g>' +
+    '<text x="100" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="' + K + '" class="gzid-applabel">拱猪</text>' +
+    coinAt(150, 112, 32, 1) + coinAt(166, 140, 22) +
+    star(36, 60, 9, 0) + star(164, 40, 7, 1) + star(30, 130, 6, 2) + '</svg>';
+  const OK = { pw: [ART_PW, '密码设好了'], mail: [ART_MAIL, '邮箱绑好了'], home: [ART_HOME, '放到桌面了'] };
+  function okCard(k, n, then) {
+    const Me = root.GongzhuMePv && root.GongzhuMePv.api;
+    if (Me && Me.gotCoins) Me.gotCoins(n, OK[k][1], then, OK[k][0]);
+  }
+
   function mask(html, label) {
     const m = document.createElement('div');
     m.className = 'gzmp-mask gzme-low gzac-m gzid-m';
@@ -78,35 +129,38 @@
   }
   const close = (m) => { if (m && m.parentNode) m.remove(); };
 
-  // 太常见的密码直接拒（正式版服务器用几百个的表）
-  const WEAK = /^(?:(\d)\1+|123456\d*|654321|abc123|qwerty\w*|password\w*|111111|000000|a123456|123123|520520|5201314)$/i;
+  /* 密码规则（2026-12-17 用户：游戏不用太复杂；太简单要说清楚为什么）：至少 6 位、至少 1 个字母。报错直接说缺哪条 */
+  const pwWhy = (v) => v.length < 6 ? '密码至少 6 位' : !/[A-Za-z]/.test(v) ? '密码要包含字母' : '';
 
-  /* ── 设置 / 修改密码 ── */
+  /* ── 设置 / 修改密码：输两遍（2026-12-17 用户） ── */
   function pwDialog() {
     const again = hasPw();
+    const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32" placeholder="' + ph + '" data-' + k + '>' +
+      '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>';
     const m = mask(ART + '<b class="gzme-low-t gzid-ttl">' + (again ? '修改密码' : '设置密码') + '</b>' +   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
-      '<label class="gzid-pw"><input type="password" autocomplete="new-password" maxlength="32" placeholder="' + (again ? '请输入新密码' : '请输入密码') + '（至少 6 位）" data-pw>' +
-      '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>' +
+      box('pw', '至少 6 位，含字母', 'new-password') +
+      '<div class="gzid-gap"></div>' + box('pw2', '再输一遍', 'new-password') +
       '<p class="gzid-err" data-err></p>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-save>保存</button></div>', again ? '修改密码' : '设置密码');
-    const inp = m.querySelector('[data-pw]'), err = m.querySelector('[data-err]');
+    const inp = m.querySelector('[data-pw]'), inp2 = m.querySelector('[data-pw2]'), err = m.querySelector('[data-err]');
     setTimeout(() => inp.focus(), 250);
-    inp.addEventListener('input', () => { err.textContent = ''; inp.classList.remove('is-bad'); });
+    [inp, inp2].forEach((x) => x.addEventListener('input', () => { err.textContent = ''; inp.classList.remove('is-bad'); inp2.classList.remove('is-bad'); }));
     const save = () => {
-      const v = inp.value;
-      const bad = v.length < 6 ? '至少 6 位' : WEAK.test(v) ? '太简单了，换一个' : '';
-      if (bad) { err.textContent = bad; inp.classList.add('is-bad'); inp.focus(); return; }
+      const v = inp.value, why = pwWhy(v);
+      if (why) { err.textContent = why; inp.classList.add('is-bad'); inp.focus(); return; }
+      if (inp2.value !== v) { err.textContent = '两次输入的密码不一样'; inp2.classList.add('is-bad'); inp2.focus(); return; }
       const first = pwGift();
       setSt({ pw: 1, pwGift: 1 });
       close(m); paint();
       const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-      if (first && Me && Me.gotCoins) Me.gotCoins(GIFT, '设置成功');
+      if (first && Me && Me.gotCoins) okCard('pw', GIFT);
       else toast(again ? '密码已修改' : '密码已设置');
     };
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp2.focus(); });
+    inp2.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
     m.addEventListener('click', (e) => {
       const eye = e.target.closest('[data-eye]');
-      if (eye) { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; eye.innerHTML = show ? IC.eyeOff : IC.eye; inp.focus(); return; }
+      if (eye) { const x = eye.parentNode.querySelector('input'), show = x.type === 'password'; x.type = show ? 'text' : 'password'; eye.innerHTML = show ? IC.eyeOff : IC.eye; x.focus(); return; }
       if (e.target === m || e.target.closest('[data-later]')) close(m);
       else if (e.target.closest('[data-save]')) save();
     });
@@ -137,15 +191,15 @@
     if (!sw) {
       sw = document.createElement('div');
       sw.className = 'gzid-sw'; sw.setAttribute('role', 'tablist');
-      sw.innerHTML = '<button type="button" data-t="id">玩家号</button><button type="button" data-t="mail">邮箱</button>';
+      sw.innerHTML = '<button type="button" data-t="id">拱猪号</button><button type="button" data-t="mail">邮箱</button>';
       title.after(sw);
       idf = document.createElement('form');
       idf.className = 'gzid-form'; idf.setAttribute('autocomplete', 'on'); idf.noValidate = true;
-      idf.innerHTML = '<div class="sa-field"><label for="gzid-in-id">玩家号</label><input id="gzid-in-id" inputmode="numeric" autocomplete="username" maxlength="7" placeholder="请输入 7 位玩家号"></div>' +
+      idf.innerHTML = '<div class="sa-field"><label for="gzid-in-id">拱猪号</label><input id="gzid-in-id" inputmode="numeric" autocomplete="username" maxlength="7" placeholder="请输入 7 位拱猪号"></div>' +
         '<div class="sa-field"><label for="gzid-in-pw">密码</label><div class="gzid-pw"><input id="gzid-in-pw" type="password" autocomplete="current-password" maxlength="32" placeholder="请输入密码"><button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></div></div>' +
         '<p class="gzid-err" data-err></p>' +
         '<button type="submit" class="sa-submit">登录</button>' +
-        '<button type="button" class="gzid-forgot" data-forgot>忘了密码</button>';
+        '<button type="button" class="gzid-forgot" data-forgot>忘记密码</button>';
       sw.after(idf);
       sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); });
       const id = idf.querySelector('#gzid-in-id'), pw = idf.querySelector('#gzid-in-pw'), err = idf.querySelector('[data-err]');
@@ -158,10 +212,10 @@
       });
       idf.addEventListener('submit', (e) => {
         e.preventDefault();
-        if (!/^\d{7}$/.test(id.value)) { err.textContent = '请输入 7 位玩家号'; id.classList.add('is-bad'); return; }
+        if (!/^\d{7}$/.test(id.value)) { err.textContent = '请输入 7 位拱猪号'; id.classList.add('is-bad'); return; }
         if (!pw.value) { err.textContent = '请输入密码'; pw.classList.add('is-bad'); return; }
         // 预览：服务器还没接口，一律当作不对（正式版：号不存在 / 密码错都报这一句）
-        err.textContent = '玩家号或密码不对'; id.classList.add('is-bad'); pw.classList.add('is-bad');
+        err.textContent = '拱猪号或密码不对'; id.classList.add('is-bad'); pw.classList.add('is-bad');
       });
     }
     const gw = $('sa-google-wrap');
@@ -172,6 +226,12 @@
       const er = $('sa-error'); if (er) er.hidden = isId;
       card.classList.toggle('gzid-isid', isId);
       if (isId) setTimeout(() => { const i = idf.querySelector('#gzid-in-id'); if (i && !i.value) i.focus(); }, 60);
+    }
+    // 邮箱那栏发完码后底部键「验证并登录」→ 游戏里叫「登录」（绑定时叫「绑定」）
+    const sb = $('sa-submit');
+    if (sb && !sb.dataset.gzid) {
+      sb.dataset.gzid = '1';
+      new MutationObserver(() => { const t = sb.textContent, want = card.classList.contains('gzid-bind') ? '绑定' : '登录'; if (t === '验证并登录' || ((t === '登录' || t === '绑定') && t !== want)) sb.textContent = want; }).observe(sb, { childList: true, characterData: true, subtree: true });
     }
     sw.hidden = mode === 'bind';
     title.textContent = mode === 'bind' ? '绑定邮箱' : '登录';
@@ -205,7 +265,7 @@
     const v = pid();
     if (el && el.dataset.v === v) return;
     if (el) el.remove();
-    bal.insertAdjacentHTML('beforebegin', '<button type="button" class="gzid-line" data-copy data-v="' + v + '">ID ' + v + '<i>' + IC.copy + '</i></button>');
+    bal.insertAdjacentHTML('beforebegin', '<button type="button" class="gzid-line" data-copy data-v="' + v + '">拱猪号 ' + v + '<i>' + IC.copy + '</i></button>');
   }
   let cardEl = null;
   function rows() {
@@ -284,9 +344,15 @@
     paint(); paintEntry(); watchBox();
     const A = Auth(); if (A && A.onChange) A.onChange(() => setTimeout(paint, 0));
     const v = (q.match(/[?&]gzid=([^&]*)/) || [])[1] || '';
-    if (/pw/.test(v)) setTimeout(pwDialog, 1500);
-    if (/in/.test(v)) setTimeout(() => login('id'), 1500);
-    if (/bind/.test(v)) setTimeout(bindMail, 1500);
+    const has = (w) => new RegExp('(?:^|,)' + w + '(?:,|$)').test(v);
+    if (has('pw')) setTimeout(pwDialog, 1500);
+    if (has('in')) setTimeout(() => login('id'), 1500);
+    if (has('bind')) setTimeout(bindMail, 1500);
+    const ok = v.match(/ok-(pw|mail|home)/);   // 预览：直接看某张成功卡（?gzid=b,ok-home）
+    if (ok) setTimeout(() => { const c = document.querySelector('.gzme-chip'); if (c && !document.querySelector('.gzmp-body')) c.click(); setTimeout(() => okCard(ok[1], ok[1] === 'home' ? HOME_GIFT : GIFT), 900); }, 1500);
+    // 放桌面礼（gongzhu-acct-pv.js 桌面首开时弹「欢迎回来」）也换成桌面那张图
+    const Me = root.GongzhuMePv && root.GongzhuMePv.api;
+    if (Me && Me.gotCoins && !Me.gotCoins.__gzid) { const f = Me.gotCoins; Me.gotCoins = function (n, t, th, art) { return f.call(this, n, t === '欢迎回来' ? OK.home[1] : t, th, art || (t === '欢迎回来' ? OK.home[0] : undefined)); }; Me.gotCoins.__gzid = 1; }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   const css = document.createElement('link');

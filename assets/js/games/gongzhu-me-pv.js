@@ -1205,12 +1205,12 @@
     }
     /* 别处发猪币也用兑换成功那张卡（2026-12-17 用户：登录成功照猪币的样式）：猪抱金币 + 标题 + 「+N 猪币」+「收下」，
      * 关掉时金币雨落进余额（钱要已经记进账本）；then = 雨落完以后接着做的事 */
-    function gotCoins(n, title, then) {
+    function gotCoins(n, title, then, art) {   // art：换一张插画（2026-12-17 用户：设密码 / 绑邮箱 / 放桌面各有自己的成功图；里面放一个 .gzrd-big 当金币雨起点）
       const to = read().coins;
       document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(to - n); });   // 余额先显示到账前的数，金币雨落完再滚上去
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzrd gzrd-coin';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">' + esc(title) + '</b>' +   // 图在上、字在下（2026-12-17 用户定）；数额那行 = 猪币图标 +N，不写「猪币」（2026-12-17 用户）
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><div class="gzart gzrd-art">' + (art || redeemArt()) + '</div><b class="gzme-low-t">' + esc(title) + '</b>' +   // 图在上、字在下（2026-12-17 用户定）；数额那行 = 猪币图标 +N，不写「猪币」（2026-12-17 用户）
         '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div></div>';
       (panel && panel.isConnected ? panel : document.body).appendChild(m);
