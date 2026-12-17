@@ -485,7 +485,7 @@
     const nk = hero.querySelector('.gzmp-nick');
     const tag = hero.querySelector('.gzac-tag');
     if (user()) { if (tag) tag.remove(); return; }
-    if (nk && !tag) nk.insertAdjacentHTML('afterend', '<button type="button" class="gzac-tag" data-gtag>游客</button>');
+    if (nk && !tag) nk.insertAdjacentHTML('beforeend', '<i class="gzac-tag" data-gtag>游客</i>');   // 放进名字那颗键里（换掉改名的小笔）
   }
   document.addEventListener('click', (e) => {
     if (user()) return;

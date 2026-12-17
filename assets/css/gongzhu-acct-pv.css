@@ -93,3 +93,5 @@ body #sa-overlay .sa-loading { border-radius: 18px; }
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .gzac-rw { font-style: normal; display: inline-flex; align-items: center; gap: 3px; font: 700 13px/1 'GZ Num', Georgia, serif; color: #a9802f; vertical-align: -2px; }
 .gzac-rw .gzac-coin { width: 15px; height: 15px; }
+.gzmp-nick .gzac-tag { font-style: normal; margin-left: 2px; }
+.gzmp-nick:has(.gzac-tag) > svg { display: none; }
