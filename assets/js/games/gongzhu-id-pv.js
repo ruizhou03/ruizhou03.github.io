@@ -121,7 +121,7 @@
     '<text x="100" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="' + K + '" class="gzid-applabel">拱猪</text>' +
     coinAt(150, 112, 32, 1) + coinAt(166, 140, 22) +
     star(36, 60, 9, 0) + star(164, 40, 7, 1) + star(30, 130, 6, 2) + '</svg>';
-  const OK = { pw: [ART_PW, '已成功设置密码'], mail: [ART_MAIL, '已成功绑定邮箱'], home: [ART_HOME, '拱猪已添加到桌面'] };   // 2026-12-17 用户：写规整
+  const OK = { pw: [ART_PW, '已成功设置密码'], mail: [ART_MAIL, '已成功绑定邮箱'], home: [ART_HOME, '「拱猪」已添加到桌面'] };   // 2026-12-17 用户：写规整
   function okCard(k, n, then) {
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
     if (Me && Me.gotCoins) Me.gotCoins(n, OK[k][1], then, OK[k][0]);
@@ -283,7 +283,7 @@
     const m = mail();
     const ml = m ? '<div class="gzac-home gzid-row is-done"><i class="gzac-ic is-home">' + IC.mail + '</i><span class="gzac-t"><b>邮箱</b><small>' + esc(m) + '</small></span></div>'
       : '<button type="button" class="gzac-home gzid-row" data-mailrow><i class="gzac-ic is-home">' + IC.mail + '</i><span class="gzac-t"><b>绑定邮箱</b>' + rwf(mailGift()) + '</span>' + IC.chev + '</button>';
-    const home = STANDALONE || a.home ? '' : '<button type="button" class="gzac-home gzid-row" data-homerow><i class="gzac-ic is-home">' + IC.home + '</i><span class="gzac-t"><b>添加拱猪到手机桌面</b><small><i class="gzac-rw">' + COIN + '+' + fmt(HOME_GIFT) + '</i></small></span>' + IC.chev + '</button>';
+    const home = STANDALONE || a.home ? '' : '<button type="button" class="gzac-home gzid-row" data-homerow><i class="gzac-ic is-home">' + IC.home + '</i><span class="gzac-t"><b>添加「拱猪」到手机桌面</b><small><i class="gzac-rw">' + COIN + '+' + fmt(HOME_GIFT) + '</i></small></span>' + IC.chev + '</button>';
     return [pw, ml, home].filter(Boolean).join('<hr class="gzac-hr">');
   }
   function paintCard() {
@@ -291,18 +291,22 @@
     if (!hero) return;
     // 排在原来那张账号卡（gongzhu-acct-pv.js，预览时藏起来）后面：它认「紧跟头卡」，抢同一个位置会两边来回重插
     const old = hero.nextElementSibling && hero.nextElementSibling.matches('.gzac-card:not(.gzid-card)') ? hero.nextElementSibling : hero;
-    if (!cardEl || !cardEl.isConnected || cardEl.previousElementSibling !== old) {
+    // 两种摆法（2026-12-17 用户问）：默认单独一张卡、顶上写标题；?gzid=b,hero 并进头卡（个人信息下面一条虚线接着三行）
+    const inHero = /[?&]gzid=[^&]*hero/.test(q) || get('gzid.pv.lay') === 'hero';
+    if (/[?&]gzid=/.test(q)) set('gzid.pv.lay', /hero/.test(q) ? 'hero' : 'card');
+    const ok = cardEl && cardEl.isConnected && (inHero ? cardEl.parentNode === hero && cardEl === hero.lastElementChild : cardEl.previousElementSibling === old);
+    if (!ok) {
       if (cardEl) cardEl.remove();
       cardEl = document.createElement('div');
-      cardEl.className = 'gzmp-card gzac-card gzid-card';
-      old.after(cardEl);
+      cardEl.className = inHero ? 'gzid-card gzid-inhero' : 'gzmp-card gzac-card gzid-card';
+      if (inHero) hero.appendChild(cardEl); else old.after(cardEl);
       cardEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-pwrow]')) pwDialog();
         else if (e.target.closest('[data-mailrow]')) bindMail();
         else if (e.target.closest('[data-homerow]')) { const A = root.GongzhuAcct; if (A && A.homeGuide) A.homeGuide(); }
       });
     }
-    const h = rows();
+    const h = (cardEl.classList.contains('gzid-inhero') ? '' : '<div class="gzmp-h gzid-h">猪猪推荐</div>') + rows();
     if (cardEl.dataset.h !== h) { cardEl.dataset.h = h; cardEl.innerHTML = h; }
   }
   // 游客最底下：「登录已有账号」（换设备回来的人从这里进）；登录了是原来的「退出账号」

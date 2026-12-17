@@ -74,3 +74,7 @@
 .gzid-applabel { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; animation: gzidFade .3s .8s both; }
 @keyframes gzidFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .gzid-ok-pw *, .gzid-ok-mail *, .gzid-ok-home * { animation: none !important; } }
+
+/* 账号三行：单独一张卡时顶上标题；并进头卡时接在个人信息下面 */
+.gzmp-card.gzid-card > .gzid-h { flex-basis: 100%; margin: 0 0 2px; }
+.gzid-inhero { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; margin-top: 0; padding-top: 12px; border-top: 1.5px dashed #d9cfbd; }
