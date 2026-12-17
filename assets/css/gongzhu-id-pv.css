@@ -159,7 +159,9 @@ button.gzid-go { border: 0; cursor: pointer; font-family: inherit; }
 .gzid-nbbw { display: flex; align-items: center; gap: 8px; }
 .gzid-nbbw .gzid-nbbar { flex: 1; }
 .gzid-nbbw small { flex: none; font: 600 12px 'GZ Num', Georgia, serif; color: #8a8275; }
-.gzid-vtag { font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; padding: 3px 7px; border-radius: 6px; color: #e9c66e; background: linear-gradient(135deg, #2a2520, #14110e); box-shadow: inset 0 0 0 1px #8a6a2a; line-height: 1; white-space: nowrap; }
+.gzid-vtag { display: inline-flex; align-items: center; gap: 4px; font-style: normal; white-space: nowrap; }
+.gzid-vtag svg { width: 30px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.gzid-vtag b { font: 700 15px/1 'GZ Num', Georgia, serif; color: #8a6a2a; letter-spacing: .02em; }
 /* 第 4 天过期提示 */
 .gzid-exp-art { display: block; width: 190px; margin: 4px auto 0; }
 .gzid-exp-p { margin: -2px 0 0; font-size: 13.5px; color: #6b6458; text-align: center; line-height: 1.5; }

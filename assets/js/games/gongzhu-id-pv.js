@@ -361,7 +361,7 @@
     // 宝箱越到后面跳得越明显（2026-12-17 用户）：按「做了多少」和「到了第几天」取大的，分 4 档；能领时跳得最欢
     const heat = bigDone ? 0 : bigReady ? 4 : Math.min(3, Math.round(Math.max(nDone / all.length, (Math.min(o.day, 3) - 1) / 2) * 3));
     const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest gzid-heat' + heat + '">' + CHEST + '</span><span class="gzac-t"><b>完成全部新手任务解锁</b><span class="gzid-nbbw"><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span><small>' + nDone + ' / ' + all.length + '</small></span></span>' +
-      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><i class="gzid-vtag">会员 ' + NB_VIP + ' 天</i></span>') + '</div>';
+      (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><i class="gzid-vtag">' + VCARD + '<b>' + NB_VIP + ' 天</b></i></span>') + '</div>';
     return '<div class="gzmp-h gzid-h">新手限时任务<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
   }
   // 宝箱（2026-12-17 用户：原来那个像门 → 改成扁宽的箱子：圆角箱盖 + 箱身、两道金箍、正中锁扣，盖缝里透一点金光）
@@ -374,6 +374,11 @@
     '<path d="M13 6.6V41M17 6.6V41M43 6.6V41M47 6.6V41" stroke="#1d1b18" stroke-width="1.2"/>' +
     '<rect x="24.5" y="17" width="11" height="12" rx="3" fill="#e9c66e" stroke="#1d1b18" stroke-width="2"/><path d="M30 21.5v3.5" stroke="#1d1b18" stroke-width="2" stroke-linecap="round"/>' +
     '<path d="M10 11.5q3-3.5 7-4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".45" fill="none"/></svg>';
+  // 宝箱奖励里的小会员卡（2026-12-17 用户：画一张卡 + 「7 天」更形象）：黑底金边、左上猪鼻徽、金色细纹
+  const VCARD = '<svg viewBox="0 0 34 22" aria-hidden="true"><defs><linearGradient id="gzidvc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a322a"/><stop offset="1" stop-color="#14110e"/></linearGradient></defs>' +
+    '<g transform="rotate(-6 17 11)"><rect x="2" y="2.5" width="30" height="18" rx="3" fill="url(#gzidvc)" stroke="#c99a3a" stroke-width="1.2"/>' +
+    '<circle cx="8" cy="8" r="3" fill="none" stroke="#e9c66e" stroke-width="1"/><circle cx="7" cy="8" r=".7" fill="#e9c66e"/><circle cx="9" cy="8" r=".7" fill="#e9c66e"/>' +
+    '<path d="M13 8h12M6 15h20" stroke="#e9c66e" stroke-width="1.2" stroke-linecap="round" opacity=".75"/><path d="M6 17.6h9" stroke="#e9c66e" stroke-width="1" stroke-linecap="round" opacity=".45"/></g></svg>';
   let nbEl = null;
   function paintNb() {
     const o = nb();
