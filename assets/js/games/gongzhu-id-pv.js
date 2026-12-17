@@ -362,7 +362,7 @@
     const heat = bigDone ? 0 : bigReady ? 4 : Math.min(3, Math.round(Math.max(nDone / all.length, (Math.min(o.day, 3) - 1) / 2) * 3));
     const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><span class="gzid-chest gzid-heat' + heat + '">' + CHEST + '</span><span class="gzac-t"><b>完成全部新手任务解锁</b><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span></span>' +
       (bigDone ? '<em class="gzid-go is-got">已领取</em>' : bigReady ? '<button type="button" class="gzid-go is-claim" data-nbget="all">领取</button>' : '<span class="gzid-nbn"><i class="gzac-rw">' + COIN + '+' + fmt(NB_ALL) + '</i><small>' + nDone + ' / ' + all.length + '</small></span>') + '</div>';
-    return '<div class="gzmp-h gzid-h">新手 3 天<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
+    return '<div class="gzmp-h gzid-h">新手限时任务<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
   }
   // 宝箱（2026-12-17 用户：原来那个像门 → 改成扁宽的箱子：圆角箱盖 + 箱身、两道金箍、正中锁扣，盖缝里透一点金光）
   const CHEST = '<svg viewBox="0 0 60 46" aria-hidden="true">' +
