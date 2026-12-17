@@ -284,11 +284,10 @@
     const a = J(ls.get(ACCT), {}), sm = summary(snapshot());
     if (!force && (sm.g < 3 || (a.ask || 0) >= 3 || Date.now() - (a.askAt || 0) < 3 * 864e5)) return;
     if (!force) { a.ask = (a.ask || 0) + 1; a.askAt = Date.now(); ls.set(ACCT, JSON.stringify(a)); }
-    const m = mask(ART + '<b class="gzme-low-t">登录保存进度</b>' +
-      '<p class="gzac-p">现在的进度只存在这台' + (/MicroMessenger/i.test(navigator.userAgent) ? '手机的微信里' : '设备上') + '，清了缓存就没了。登录后换手机、换浏览器也能接着玩。</p>' +
-      '<div class="gzac-keep">' + I.coin + '<b>' + fmt(sm.c) + '</b><span>' + sm.g + ' 盘战绩</span></div>' +
-      (a.gift ? '' : '<p class="gzac-gift">' + I.coin + '首次登录送 <b>' + fmt(GIFT) + '</b> 猪币</p>') +
-      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录保存进度');
+    // 2026-12-17 用户：说明别多，普通玩家看不懂后果——没领过礼：标题就是「登录领奖励」+ 大数字；领过了：一句「登录后换手机也不丢」
+    const m = mask(ART + (a.gift ? '<b class="gzme-low-t">登录保存进度</b><p class="gzac-p">登录后换手机也不丢</p>'
+      : '<b class="gzme-low-t">登录领奖励</b><b class="gzac-amt">+' + fmt(GIFT) + '<small>猪币</small></b>') +
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录');
     m.addEventListener('click', (e) => {
       if (e.target === m || e.target.closest('[data-later]')) close(m);
       else if (e.target.closest('[data-login]')) { close(m); login(); }
@@ -301,7 +300,7 @@
     const when = (t) => { if (!t) return ''; const d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     const opt = (k, ic, title, s, sub) => '<button type="button" class="gzac-opt" data-pick="' + k + '"><i>' + ic + '</i><span><b>' + title + '</b><small>' + sub + '</small></span>' +
       '<span class="gzac-n">' + I.coin + fmt(s.c || 0) + '<small>' + (s.g || 0) + ' 盘</small></span></button>';
-    const m = mask('<b class="gzme-low-t">有两份进度</b><p class="gzac-p">这台设备和账号里的进度不一样，留哪一份？另一份我们会帮你存着。</p>' +
+    const m = mask('<b class="gzme-low-t">留哪一份进度？</b>' +
       opt('local', I.phone, '这台设备上的', a, esc(a.nick || '')) + opt('server', I.cloud, '账号里的', b, esc(b.nick || '') + ' · ' + when(sv.at)), '有两份进度');
     m.addEventListener('click', (e) => {
       const p = e.target.closest('[data-pick]');
@@ -319,11 +318,11 @@
     try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ }
     if (!f) return;
     let html;
-    if (f.k === 'restored') html = ART + '<b class="gzme-low-t">进度回来了</b><p class="gzac-p">' + (f.acct ? '已从你的账号拉回最新进度。' : '已从备份拉回进度。') + '</p>' +
+    if (f.k === 'restored') html = ART + '<b class="gzme-low-t">进度回来了</b>' +
       (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
-    else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b><p class="gzac-p">进度已经存到账号里，换手机、换浏览器登录就能接着玩。</p>' +
+    else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
       '<b class="gzac-amt">+' + fmt(f.n) + '<small>猪币</small></b>';
-    else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎从桌面回来</b><p class="gzac-p">以后在桌面一点就开。</p><b class="gzac-amt">+' + fmt(f.n) + '<small>猪币</small></b>';
+    else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzac-amt">+' + fmt(f.n) + '<small>猪币</small></b>';
     else if (f.k === 'grant') html = ART + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
       (f.n ? '<b class="gzac-amt">+' + fmt(f.n) + '<small>猪币</small></b>' : '') + (f.vip ? '<p class="gzac-p">会员 +' + f.vip + ' 天</p>' : '');
     if (!html) return;
@@ -351,10 +350,9 @@
     const a = J(ls.get(ACCT), {});
     const needLogin = IOS && !user();   // iPhone：桌面图标和微信 / Safari 的存档不相通，没登录过去就是新号
     const m = mask('<div class="gzac-homeart">' + I.home + '</div><b class="gzme-low-t">把拱猪放到桌面</b>' +
-      '<p class="gzac-p">以后在桌面一点就开，不用再翻聊天记录找链接。</p>' +
       (bip && !WX ? '' : '<ol class="gzac-steps">' + homeSteps().join('') + '</ol>') +
-      (needLogin ? '<p class="gzac-warn">iPhone 桌面上的拱猪是单独一份存档：<b>先登录</b>，到桌面打开后登录同一个账号，进度就跟过去了。</p>' : '') +
-      (a.home ? '' : '<p class="gzac-gift">' + I.coin + '第一次从桌面打开送 <b>' + fmt(HOME_GIFT) + '</b> 猪币</p>') +
+      (needLogin ? '<p class="gzac-warn">先登录，桌面上才能接着玩</p>' : '') +
+      (a.home ? '' : '<p class="gzac-gift">' + I.coin + '从桌面打开 <b>+' + fmt(HOME_GIFT) + '</b></p>') +
       '<div class="gzmp-ra">' + (needLogin ? '<button type="button" class="gzmp-btn" data-later>知道了</button><button type="button" class="gzmp-btn is-pri" data-login>先登录</button>'
         : bip && !WX ? '<button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-install>放到桌面</button>'
         : '<button type="button" class="gzmp-btn is-pri gzac-wide" data-later>知道了</button>') + '</div>', '把拱猪放到桌面');
@@ -369,7 +367,7 @@
     if (!STANDALONE) return false;
     const local = snapshot();
     if (IOS && !user() && fresh(local)) {
-      const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b><p class="gzac-p">桌面上的拱猪是单独一份存档。登录你在微信 / Safari 里用的同一个账号，进度就回来了。</p>' +
+      const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
       return true;
