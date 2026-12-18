@@ -229,6 +229,13 @@
       await push({ force: true, reset: true });
       return;
     }
+    // 站长「报号找回」把老存档搬到了这个号上（grant 带 take）：直接换上，不问
+    const takes = (r.j.grants || []).filter((g) => g && g.take);
+    if (takes.length && sv && sv.data) {
+      takes.forEach((g) => api('ack', { id: g.id }).catch(() => {}));
+      setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data) });
+      return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c, acct: o.startsWith('a:') });
+    }
     /* 2026-12-18 用户（女朋友登录变游客）：本机是账号的进度、却没登录（登录过期 / 被自动退出，不是点了「退出账号」）→
      * 不拿这份去跟游客备份比、更不换成游客那份，原样留着，请他重新登录；登回来就接上 */
     if (m.owner && m.owner.startsWith('a:') && o.startsWith('d:') && !fresh(local)) { askRelogin(); return; }
@@ -294,6 +301,7 @@
 
   // ── 站长补偿：写进账本 / 会员，确认到账，刷新后弹卡 ──
   async function grants(list) {
+    setTimeout(ensureGid, 1500);
     if (giftReload) { giftReload = false; setTimeout(() => reload(), 300); }
     if (giftNow) { giftNow = false; setTimeout(() => { try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ } flash(); }, 350); }
     if (!Array.isArray(list) || !list.length) return;
@@ -613,6 +621,41 @@
     return false;
   }
 
+  /* ── 拱猪号（2026-12-18 用户：老玩家原地分一个号，存档不动）──
+   * 号写在存档自己的 gz.gid.v1 里，跟着存档走（游客并进账号、换设备拉回都不变）；服务器分号、记谁存过这个号。
+   * 「我的」名字下面一行「拱猪号 1234567」，点一下复制。变成新号了报这个号，站长能把老存档搬回来 */
+  const GID = 'gz.gid.v1';
+  let gidBusy = false;
+  async function ensureGid() {
+    if (ls.get(GID) || gidBusy || !owner() || meta().owner !== owner()) return;
+    gidBusy = true;
+    try {
+      const r = await api('gid');
+      if (r.status === 200 && /^[1-9]\d{6}$/.test(r.j.gid || '') && !ls.get(GID)) { ls.set(GID, r.j.gid); touched(GID); paintGid(); }
+    } catch (_) { /* 下次打开再要 */ }
+    gidBusy = false;
+  }
+  const COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8"/></svg>';
+  const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+  function paintGid() {
+    const hero = document.querySelector('.gzmp-hero');
+    if (!hero || hero.querySelector('.gzid-line')) return;   // 拱猪号预览（?gzid=b）自己画了就不重复
+    const info = hero.querySelector('.info'), bal = hero.querySelector('.gzmp-bal'), v = ls.get(GID) || '';
+    if (!info || !bal) return;
+    let el = info.querySelector('.gzac-gid');
+    if (el && el.dataset.v === v) return;
+    if (el) el.remove();
+    if (v) bal.insertAdjacentHTML('beforebegin', '<button type="button" class="gzac-gid" data-gcopy data-v="' + v + '">拱猪号 ' + v + '<i>' + COPY + '</i></button>');
+  }
+  document.addEventListener('click', (e) => {
+    const cp = e.target.closest && e.target.closest('[data-gcopy]');
+    if (!cp) return;
+    e.preventDefault(); e.stopPropagation();
+    try { navigator.clipboard.writeText(cp.dataset.v); } catch (_) { /* */ }
+    const i = cp.querySelector('i'); i.innerHTML = OK; cp.classList.add('is-ok');
+    clearTimeout(cp.t); cp.t = setTimeout(() => { i.innerHTML = COPY; cp.classList.remove('is-ok'); }, 1300);
+  }, true);
+
   /* ── 记住「这台设备上的进度是谁的」（2026-12-18 用户：老玩家绝不能被刷成新游客）──
    * 网页存档（localStorage）被微信等清空后，设备号也跟着没了，服务器上的备份就对不上人。
    * 所以另外记一份在 cookie 和 IndexedDB（两处都清掉的话这招也救不了，但能多挡一些）：
@@ -866,7 +909,7 @@
     sync();
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
     setTimeout(() => { if (relogin && !user()) askRelogin(); else homeOpened(); }, 1200);
-    new MutationObserver(() => { mountCard(); paintGuest(); paintOut(); paintEntry(); onCover(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    new MutationObserver(() => { mountCard(); paintGid(); paintGuest(); paintOut(); paintEntry(); onCover(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     document.addEventListener('visibilitychange', () => { if (document.hidden && firstDirty) push({ hide: true }); });
     root.addEventListener('pagehide', () => { if (firstDirty) push({ hide: true }); });
     // 预览：?gzacct=b,ask 进来直接弹登录提醒；,two 模拟「有两份进度」

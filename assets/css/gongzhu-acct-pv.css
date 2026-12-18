@@ -143,3 +143,11 @@ body #sa-overlay .gzac-mailbox input { padding-right: 72px; }
 body #sa-overlay .gzac-mailbox input[readonly] { color: #6a6358; }
 /* 登录刷新后直接回到「我的」：不播滑入 */
 html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; transition: none !important; }
+
+/* 「我的」名字下面的拱猪号（2026-12-18，样子同 ?gzid=b 预览里的那行），点一下复制 */
+.gzac-gid { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin: 1px 0 3px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: #8a8275; font: 600 13px/1.2 'GZ Num', Georgia, 'GZ Serif', serif; letter-spacing: .04em; }
+.gzac-gid i { display: inline-grid; place-items: center; width: 16px; height: 16px; }
+.gzac-gid svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gzac-gid.is-ok { color: #3f7a52; }
+.gzmp-hero .info:has(.gzac-gid) { display: flex; flex-direction: column; }
