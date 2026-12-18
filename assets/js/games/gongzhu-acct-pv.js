@@ -73,9 +73,12 @@
   }
 
   // ── 昵称：拱猪自己记一份（gz.nick.v1），每次打开盖回全站那份 ──
+  /* 2026-12-18 查出：系统随机起的名字（豆包 / 桂花 / 橙子…）只记在 gz.profile.v1、没有 gz.nick.v1 → 登录时被账号名（邮箱前缀）
+   * 或新设备的「游客xxxxxx」顶掉。所以档案里的名字排在账号名 / 游客名前面 */
+  const profNick = (d) => J(d ? d['gz.profile.v1'] : ls.get('gz.profile.v1'), {}).nick || '';
   (function keepNick() {
-    const mine = ls.get(NICK);
-    if (mine) { ls.set('gs.nick.v1', mine); return; }
+    const mine = ls.get(NICK) || profNick();
+    if (mine) { ls.set(NICK, mine); ls.set('gs.nick.v1', mine); return; }
     const cur = user() ? ls.get('gs.nick.anon.v1') : ls.get('gs.nick.v1');   // 登录状态下 gs.nick.v1 是账号昵称，原来的在 anon 备份里
     if (cur) { ls.set(NICK, cur); ls.set('gs.nick.v1', cur); }
   })();
@@ -205,8 +208,8 @@
     const keep = snapshot();
     Object.keys(keep).forEach((k) => { if (!(k in data)) ls.del(k); });
     Object.keys(data).forEach((k) => { if (synced(k)) ls.set(k, data[k]); });
-    const nk = data[NICK] || J(data['gz.profile.v1'], {}).nick;   // 2026-12-18：老存档没有 gz.nick.v1 时用档案里的名字，免得留着本机的「游客xxxxxx」
-    if (nk) ls.set('gs.nick.v1', nk);
+    const nk = data[NICK] || profNick(data);   // 2026-12-18：老存档没有 gz.nick.v1 时用档案里的名字，免得留着本机的「游客xxxxxx」
+    if (nk) { ls.set('gs.nick.v1', nk); ls.set(NICK, nk); }
     if (flash) try { sessionStorage.setItem(FLASH, JSON.stringify(flash)); } catch (_) { /* */ }
     reload();
   }
@@ -297,14 +300,23 @@
     const me = J(ls.get('gz.mepv.v1'), null);
     if (!me || typeof me.coins !== 'number') return;
     const sh = J(ls.get('gz.shop.v1'), {}), done = J(ls.get('gzacct.granted'), []);
-    let n = 0, vip = 0;
+    let n = 0, vip = 0, nick = '';
     for (const g of list) {
       if (done.includes(g.id)) { api('ack', { id: g.id }).catch(() => {}); continue; }
       if (g.n > 0) { me.coins += g.n; (me.led = me.led || []).push({ t: Date.now(), why: '补偿 · ' + String(g.why || '').slice(0, 12), n: g.n }); n += g.n; }
       if (g.vip > 0) { sh.vip = Math.max(Date.now(), sh.vip || 0) + g.vip * 864e5; vip += g.vip; }
+      if (typeof g.nick === 'string' && g.nick.trim()) nick = g.nick.trim();   // 2026-12-18：站长把被顶掉的名字改回来
       done.push(g.id);
     }
-    if (!n && !vip) return;
+    if (nick) { const pf = J(ls.get('gz.profile.v1'), {}); pf.nick = nick; ls.set('gz.profile.v1', JSON.stringify(pf)); ls.set(NICK, nick); ls.set('gs.nick.v1', nick); }
+    if (!n && !vip) {   // 只改名：不弹猪币卡，存上去、刷新一下就好
+      if (!nick) return;
+      ls.set('gzacct.granted', JSON.stringify(done.slice(-50)));
+      await push({ force: false });
+      list.forEach((g) => api('ack', { id: g.id }).catch(() => {}));
+      reload();
+      return;
+    }
     ls.set('gz.mepv.v1', JSON.stringify(me));
     if (vip) ls.set('gz.shop.v1', JSON.stringify(sh));
     ls.set('gzacct.granted', JSON.stringify(done.slice(-50)));
@@ -835,7 +847,7 @@
       const now = owner();
       if (now === prev) { paintCard(); return; }
       const wasGuest = prev.startsWith('d:');
-      const nick = ls.get(NICK) || ls.get('gs.nick.v1');
+      const nick = ls.get(NICK) || profNick() || ls.get('gs.nick.v1');
       // 登录这一刻（全站身份还没换成账号）：游客还没来得及自动保存的改动先存到游客号下，选账号那份时游客进度才完整
       let flushed = Promise.resolve();
       if (wasGuest && now.startsWith('a:')) {
