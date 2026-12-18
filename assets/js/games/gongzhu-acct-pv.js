@@ -81,7 +81,7 @@
   })();
   /* 游客名（2026-12-17 用户：没登录默认叫「游客123456」，名字本身就提醒他去注册）：只给全新设备起；已经有名字的老玩家不动 */
   (function guestName() {
-    if (user() || ls.get(NICK) || ls.get('gs.nick.v1') || J(ls.get('gz.profile.v1'), {}).nick) return;
+    if (user() || ls.get(NICK) || ls.get('gs.nick.v1') || J(ls.get('gz.profile.v1'), {}).nick || !fresh(snapshot())) return;   // 2026-12-18：本机有进度就绝不改名
     const d = did() || String(Math.random());
     let h = 7;
     for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) >>> 0;
@@ -169,9 +169,9 @@
     state.busy = true;
     try {
       const raw = JSON.stringify(data), z = await gz(raw).catch(() => null);
-      const body = Object.assign(z ? { z } : { data }, { base: m.rev || 0, sum: summary(data) }, opt && opt.force ? { force: true } : {});
+      const body = Object.assign(z ? { z } : { data }, { base: m.rev || 0, sum: summary(data) }, opt && opt.force ? { force: true } : {}, opt && opt.reset ? { reset: true } : {});   // reset：服务器只认这一种「空号盖有进度的号」（退出账号后从新游客开始）
       const r = await api('put', body, opt && opt.hide);
-      if (r.status === 200 && r.j.ok) { setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at }); state.at = r.j.at; state.err = false; firstDirty = 0; }
+      if (r.status === 200 && r.j.ok) { setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at }); state.at = r.j.at; state.err = false; firstDirty = 0; memoWrite(data); }
       else if (r.status === 409) { state.busy = false; return sync(); }   // 别的设备刚写过：回到打开时那套判断
       else state.err = true;
     } catch (_) { state.err = true; if (!timer) timer = setTimeout(push, 30000); }
@@ -205,7 +205,8 @@
     const keep = snapshot();
     Object.keys(keep).forEach((k) => { if (!(k in data)) ls.del(k); });
     Object.keys(data).forEach((k) => { if (synced(k)) ls.set(k, data[k]); });
-    if (data[NICK]) ls.set('gs.nick.v1', data[NICK]);
+    const nk = data[NICK] || J(data['gz.profile.v1'], {}).nick;   // 2026-12-18：老存档没有 gz.nick.v1 时用档案里的名字，免得留着本机的「游客xxxxxx」
+    if (nk) ls.set('gs.nick.v1', nk);
     if (flash) try { sessionStorage.setItem(FLASH, JSON.stringify(flash)); } catch (_) { /* */ }
     reload();
   }
@@ -222,9 +223,12 @@
     const m = meta(), sv = r.j.save, local = snapshot(), h = hashOf(local);
     if (m.reset) {   // 刚退出账号：这台设备从一个新游客开始，盖掉服务器上这台设备登录前的旧游客备份（那份已经并进账号了）
       setMeta({ owner: o, rev: sv ? sv.rev : 0, hash: '' });
-      await push({ force: true });
+      await push({ force: true, reset: true });
       return;
     }
+    /* 2026-12-18 用户（女朋友登录变游客）：本机是账号的进度、却没登录（登录过期 / 被自动退出，不是点了「退出账号」）→
+     * 不拿这份去跟游客备份比、更不换成游客那份，原样留着，请他重新登录；登回来就接上 */
+    if (m.owner && m.owner.startsWith('a:') && o.startsWith('d:') && !fresh(local)) { askRelogin(); return; }
     const sameOwner = m.owner === o;
     const dirty = !sameOwner || h !== m.hash;
     const isAcct = o.startsWith('a:');
@@ -238,7 +242,7 @@
       return grants(r.j.grants);
     }
     if (sameOwner && m.rev === sv.rev) {     // 两边对得上
-      if (dirty) await push();
+      if (dirty) await push(); else memoWrite(local);
       return grants(r.j.grants);
     }
     // 服务器上的比本机知道的新（别的设备 / 别的浏览器打过，或者本机被清空了）
@@ -597,6 +601,67 @@
     return false;
   }
 
+  /* ── 记住「这台设备上的进度是谁的」（2026-12-18 用户：老玩家绝不能被刷成新游客）──
+   * 网页存档（localStorage）被微信等清空后，设备号也跟着没了，服务器上的备份就对不上人。
+   * 所以另外记一份在 cookie 和 IndexedDB（两处都清掉的话这招也救不了，但能多挡一些）：
+   *   'd.<设备号>' = 游客进度备份在这个设备号下；'a' = 这台设备上是登录账号在玩。
+   * 只在本机有真进度、且刚成功备份到服务器时写，新冒出来的空号不会盖掉它 */
+  const MEMO = 'gzmemo';
+  let relogin = false;
+  function idb(write, val) {
+    return new Promise((res) => {
+      const done = (v) => { clearTimeout(tm); res(v); }, tm = setTimeout(() => res(null), 1200);
+      try {
+        const r = indexedDB.open('gongzhu-memo', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onerror = () => done(null);
+        r.onsuccess = () => {
+          try {
+            const tx = r.result.transaction('kv', write ? 'readwrite' : 'readonly'), st = tx.objectStore('kv');
+            const q = write ? (val == null ? st.delete(MEMO) : st.put(val, MEMO)) : st.get(MEMO);
+            tx.oncomplete = () => { done(write ? true : q.result || null); r.result.close(); };
+            tx.onerror = () => done(null);
+          } catch (_) { done(null); }
+        };
+      } catch (_) { done(null); }
+    });
+  }
+  const memoCookie = (v) => { document.cookie = MEMO + '=' + (v == null ? '; max-age=0' : encodeURIComponent(v) + '; max-age=34560000') + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); };
+  function memoWrite(data) {
+    if (fresh(data || snapshot())) return;
+    const u = user(), d = did();
+    const v = u && u.accountId ? 'a' : d && !d.startsWith('a_') ? 'd.' + d : '';
+    if (!v) return;
+    try { memoCookie(v); } catch (_) { /* */ }
+    idb(true, v).catch(() => {});
+  }
+  function memoClear() { try { memoCookie(null); } catch (_) { /* */ } idb(true, null).catch(() => {}); }
+  async function memoRead() {
+    const ck = (document.cookie.match(/(?:^|;\s*)gzmemo=([^;]+)/) || [])[1];
+    if (ck) { try { return decodeURIComponent(ck); } catch (_) { /* */ } }
+    return idb(false);
+  }
+  // 打开时：本机是空存档、又没登录，但记得以前在这里玩过 → 游客：换回原来的设备号，sync 把备份拉回来；账号：请他登录
+  async function recall() {
+    if (user() || !fresh(snapshot())) return;
+    const v = await memoRead();
+    if (!v) return;
+    if (v === 'a') { relogin = true; return; }
+    const old = v.startsWith('d.') ? v.slice(2) : '';
+    if (old && /^[\w.:-]{4,80}$/.test(old) && old !== did()) { ls.set('gs.did.v1', old); setMeta({}); }
+  }
+  // 请他重新登录接着玩（本机存档被清空了 / 登录过期）。一次打开只问一次
+  let reloginAsked = false;
+  function askRelogin() {
+    relogin = true;
+    if (reloginAsked || user()) return;
+    if (document.querySelector('.gzac-m')) { setTimeout(askRelogin, 1500); return; }
+    reloginAsked = true;
+    const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b>' +
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
+  }
+
   // 从桌面图标打开：第一次送猪币；iPhone 上是空存档又没登录 → 请他登录接回进度
   function homeOpened() {
     if (!STANDALONE) return false;
@@ -733,6 +798,7 @@
       // 游客进度搬进过账号 → 从新游客开始（盖掉旧游客备份，免得多出一份）；游客那份还在 → 回到它（打开时按空号从服务器拉回来）
       setMeta(ls.get(MIG) === '1' ? { reset: 1 } : {});
       ls.del(MIG);
+      memoClear();   // 自己点的退出：别再请他「登录接着玩」
       const A = Auth();
       try { if (A) await A.logout(); } catch (_) { /* */ }
       location.reload();   // 退出：回主页面（开局二选一）
@@ -752,9 +818,11 @@
 
   async function boot() {
     // 链接 / cookie 里带着票（只有开了预览的那边才会发票）→ 这边也算开了预览，接上
+    let handed = false;
     if (HAND || /[?&]gzx=/.test(location.search) || /(?:^|;\s*)gzx=/.test(document.cookie)) {
-      if (await handIn().catch(() => false)) HAND = true;
+      if (await handIn().catch(() => false)) { HAND = true; handed = true; }
     }
+    if (!handed) await recall().catch(() => {});   // 2026-12-18：网页存档被清空 → 按记下的设备号接回服务器上的备份
     if (HAND && IOS && !WX && !STANDALONE) handOut('cookie');   // Safari：随时可能被加到桌面，先备好票
     wrapSetNick();
     ready = true;
@@ -780,12 +848,12 @@
       }
       prev = now;
       if (now.startsWith('a:')) { setEntry('acct'); paintEntry(); flushed.then(() => sync(wasGuest ? nick || '' : null)); }
-      else { const n = ls.get(NICK); setTimeout(() => { if (n) ls.set('gs.nick.v1', n); setMeta({}); sync(); }, 0); }
+      else { const n = ls.get(NICK); setTimeout(() => { if (n) ls.set('gs.nick.v1', n); sync(); }, 0); }   // 2026-12-18：不清 meta——登录掉了 sync 会认出这是账号的进度、请他重新登录
       paintCard(); paintGuest();
     });
     sync();
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
-    setTimeout(homeOpened, 1200);
+    setTimeout(() => { if (relogin && !user()) askRelogin(); else homeOpened(); }, 1200);
     new MutationObserver(() => { mountCard(); paintGuest(); paintOut(); paintEntry(); onCover(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     document.addEventListener('visibilitychange', () => { if (document.hidden && firstDirty) push({ hide: true }); });
     root.addEventListener('pagehide', () => { if (firstDirty) push({ hide: true }); });
