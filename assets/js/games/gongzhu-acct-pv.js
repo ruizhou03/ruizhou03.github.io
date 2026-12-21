@@ -73,6 +73,12 @@
   }
 
   // ── 昵称：拱猪自己记一份（gz.nick.v1），每次打开盖回全站那份 ──
+  /* 2026-12-18 模拟查出：两台设备轮流玩，后打开的那台老弹「留哪一份」——因为打开页面时各模块会自动改几笔（任务换日、提醒计数…），
+   * 一比就像本机也改过。所以记下本页任何模块动手之前的样子：那时跟上次同步的一样，就说明本机没真改过，直接用服务器那份 */
+  const BOOT_HASH = hashOf(snapshot());
+  // 进度指纹：猪币、盘数、账本条数。跟上次同步时一样 = 本机没打过牌、没花没挣，只是些自动的小改动
+  function progKey(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return [x.c, x.g, Array.isArray(me.led) ? me.led.length : 0, x.vip].join('|'); }
+  let synced1 = false;
   /* 2026-12-18 查出：系统随机起的名字（豆包 / 桂花 / 橙子…）只记在 gz.profile.v1、没有 gz.nick.v1 → 登录时被账号名（邮箱前缀）
    * 或新设备的「游客xxxxxx」顶掉。所以档案里的名字排在账号名 / 游客名前面 */
   const profNick = (d) => J(d ? d['gz.profile.v1'] : ls.get('gz.profile.v1'), {}).nick || '';
@@ -132,10 +138,11 @@
   }
   // 本机是不是刚冒出来的新号（被清空了 / 第一次来）：没有账本，或者只有新手礼、一盘没打
   function fresh(data) {
+    if (summary(data).g > 0) return false;   // 2026-12-18：经济系统上线前的老玩家没有猪币账本，但有战绩——不算新号
     const me = J(data['gz.mepv.v1'], null);
     if (!me || typeof me.coins !== 'number') return true;
     const led = Array.isArray(me.led) ? me.led : [];
-    return summary(data).g === 0 && led.every((x) => x && x.why === '新手礼');
+    return led.every((x) => x && x.why === '新手礼');
   }
 
   // ── 网络 ──
@@ -174,7 +181,7 @@
       const raw = JSON.stringify(data), z = await gz(raw).catch(() => null);
       const body = Object.assign(z ? { z } : { data }, { base: m.rev || 0, sum: summary(data) }, opt && opt.force ? { force: true } : {}, opt && opt.reset ? { reset: true } : {});   // reset：服务器只认这一种「空号盖有进度的号」（退出账号后从新游客开始）
       const r = await api('put', body, opt && opt.hide);
-      if (r.status === 200 && r.j.ok) { setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at }); state.at = r.j.at; state.err = false; firstDirty = 0; memoWrite(data); }
+      if (r.status === 200 && r.j.ok) { setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at, pk: progKey(data) }); state.at = r.j.at; state.err = false; firstDirty = 0; memoWrite(data); }
       else if (r.status === 409) { state.busy = false; return sync(); }   // 别的设备刚写过：回到打开时那套判断
       else state.err = true;
     } catch (_) { state.err = true; if (!timer) timer = setTimeout(push, 30000); }
@@ -233,7 +240,7 @@
     const takes = (r.j.grants || []).filter((g) => g && g.take);
     if (takes.length && sv && sv.data) {
       takes.forEach((g) => api('ack', { id: g.id }).catch(() => {}));
-      setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data) });
+      setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
       return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c, acct: o.startsWith('a:') });
     }
     /* 2026-12-18 用户（女朋友登录变游客）：本机是账号的进度、却没登录（登录过期 / 被自动退出，不是点了「退出账号」）→
@@ -256,11 +263,15 @@
       return grants(r.j.grants);
     }
     // 服务器上的比本机知道的新（别的设备 / 别的浏览器打过，或者本机被清空了）
-    if (HAND && isAcct && dirty && !fresh(local) && summary(local).g === 0) return takeAcct(local, sv, o);
-    if (!dirty || fresh(local)) {
-      setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data) });
+    const bootClean = sameOwner && ((!synced1 && BOOT_HASH === m.hash) || (!!m.pk && m.pk === progKey(local)));
+    synced1 = true;
+    if (HAND && isAcct && dirty && !bootClean && !fresh(local) && summary(local).g === 0) return takeAcct(local, sv, o);
+    if (!dirty || bootClean || fresh(local)) {
+      setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
       if (isAcct) ls.set(MIG, '0');
-      return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c, acct: isAcct });
+      // 2026-12-18 模拟查出：拉回来的也是一份空号（比如退出账号后回到这台设备原来的空游客）就别弹「进度回来了 10,000」
+      // 两台设备之间平常的接续（本机没坏）就静静换上，不弹卡；只有本机真是空的、拉回来的才弹「进度回来了」
+      return apply(sv.data, !fresh(local) || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: isAcct });
     }
     if (sameOwner === false && isAcct && hashOf(sv.data) === h) { setMeta({ owner: o, rev: sv.rev, hash: h }); return grants(r.j.grants); }
     chooseDialog(local, sv, o);
@@ -501,14 +512,16 @@
     const opt = (k, ic, title, s) => '<button type="button" class="gzac-opt" data-pick="' + k + '"><i>' + ic + '</i><span><b>' + title + vtag(s) + '</b><small>' + esc(s.nick || '') + (s.la ? ' · ' + ago(s.la) : '') + '</small></span>' +
       '<span class="gzac-n"><small>余额</small><em>' + I.coin + fmt(s.c || 0) + '</em></span></button>';
     const m = mask('<b class="gzme-low-t">留哪一份进度？</b>' +
-      opt('local', I.phone, '游客账号', a) + opt('server', I.cloud, '登录账号', b), '有两份进度');
+      // 2026-12-18 模拟查出：同一个账号两台设备都改过（不是游客 vs 账号）时，原来的标签「游客账号 / 登录账号」是错的
+      (meta().owner === o ? opt('local', I.phone, '这台设备', a) + opt('server', I.cloud, '其他设备', b)
+        : opt('local', I.phone, '游客账号', a) + opt('server', I.cloud, '登录账号', b)), '有两份进度');
     m.addEventListener('click', (e) => {
       const p = e.target.closest('[data-pick]');
       if (!p) return;
       close(m);
       if (sv.demo) return;
       // 选账号的：游客那份原样留在服务器（这台设备的游客号），退出账号就回到它。选这台设备的：再确认一次，账号原来那份服务器留快照
-      if (p.dataset.pick === 'server') { ls.set(MIG, '0'); setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data) }); apply(sv.data, { k: 'restored', c: b.c, acct: o.startsWith('a:') }); return; }
+      if (p.dataset.pick === 'server') { ls.set(MIG, '0'); setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) }); apply(sv.data, { k: 'restored', c: b.c, acct: o.startsWith('a:') }); return; }
       const c = mask('<b class="gzme-low-t">替换账号里的进度？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-back>返回</button><button type="button" class="gzmp-btn is-pri" data-go>替换</button></div>', '替换账号里的进度');
       c.addEventListener('click', (ev) => {
         if (ev.target === c || ev.target.closest('[data-back]')) { close(c); chooseDialog(local, sv, o); return; }
@@ -714,6 +727,7 @@
     reloginAsked = true;
     const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
+    m.dataset.relogin = '1';   // 登上了就自己收掉
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
   }
 
@@ -785,7 +799,12 @@
   /* 开局二选一（2026-12-17 用户）：没登录、这台设备还没选过 → 进度条跑完，「单机 / 联机」那排先换成「登录 / 游客进入」。
    * 选过一次（gz.acct.v1.entry）就不再问；登录了也不问 */
   let entryEl = null;
-  function entryOn() { return !user() && !J(ls.get(ACCT), {}).entry; }
+  function entryOn() {
+    if (user() || J(ls.get(ACCT), {}).entry) return false;
+    // 2026-12-18 用户：老玩家（改革前就有进度）平滑过渡——不弹「注册 / 游客」二选一，原样进游戏
+    if (!fresh(snapshot())) { setEntry('old'); return false; }
+    return true;
+  }
   function setEntry(v) { const a = J(ls.get(ACCT), {}); a.entry = v; ls.set(ACCT, JSON.stringify(a)); touched(ACCT); }
   function paintEntry() {
     const c = document.getElementById('gzCover');
@@ -817,11 +836,12 @@
     if (!hero) return;
     const nk = hero.querySelector('.gzmp-nick');
     const tag = hero.querySelector('.gzac-tag');
-    if (user()) { if (tag) tag.remove(); return; }
+    if (user() || !isGuestName()) { if (tag) tag.remove(); return; }   // 2026-12-18：只有默认「游客xxxxxx」才挂小签；老玩家有自己的名字，不当游客
     if (nk && !tag) nk.insertAdjacentHTML('beforeend', '<i class="gzac-tag" data-gtag>游客</i>');   // 放进名字那颗键里（换掉改名的小笔）
   }
+  function isGuestName() { return /^游客\d{6}$/.test(ls.get(NICK) || ls.get('gs.nick.v1') || profNick()); }
   document.addEventListener('click', (e) => {
-    if (user()) return;
+    if (user() || !isGuestName()) return;   // 老玩家照常改名字头像
     const t = e.target.closest && e.target.closest('.gzmp-hero [data-edit], .gzmp-hero [data-gtag]');
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -902,7 +922,7 @@
         }
       }
       prev = now;
-      if (now.startsWith('a:')) { setEntry('acct'); paintEntry(); flushed.then(() => sync(wasGuest ? nick || '' : null)); }
+      if (now.startsWith('a:')) { document.querySelectorAll('.gzac-m[data-relogin]').forEach((x) => x.remove()); setEntry('acct'); paintEntry(); flushed.then(() => sync(wasGuest ? nick || '' : null)); }
       else { const n = ls.get(NICK); setTimeout(() => { if (n) ls.set('gs.nick.v1', n); sync(); }, 0); }   // 2026-12-18：不清 meta——登录掉了 sync 会认出这是账号的进度、请他重新登录
       paintCard(); paintGuest();
     });
