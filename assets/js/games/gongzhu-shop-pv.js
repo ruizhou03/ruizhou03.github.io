@@ -933,7 +933,7 @@
       document.body.appendChild(m);
       requestAnimationFrame(() => m.classList.add('is-on'));
     }
-    if (GZVPOP && window.GZFlow) window.GZFlow.add({ id: 'vip', tier: 'vip', when: () => !!vpopKind(), show: () => vpop(vpopKind()) });   // ?gzflow=b：排队出，不再自己盯着
+    if (GZVPOP && window.GZFlow) window.GZFlow.add({ id: 'vip', tier: 'vip', when: () => !!vpopKind(), show: () => vpop(vpopKind()) });   // 排队出（gongzhu-flow.js），不再自己盯着
     else if (GZVPOP) {
       let tries = 0;
       const tick = () => {

@@ -298,7 +298,7 @@
   const away = () => LINK && (!!root.GZ_JOINING || !atHome());
   let homeQ = [];
   const onHome = (fn) => { if (!homeQ.includes(fn)) homeQ.push(fn); };
-  /* ?gzflow=b：自己跳出来的弹窗都交给 gongzhu-flow.js 排队（先后表在那边）；没开时照旧各弹各的 */
+  /* 自己跳出来的弹窗都交给 gongzhu-flow.js 排队（先后表在那边）；?gzflow=0 或没加载到时照旧各弹各的 */
   const FL = root.GZFlow;
   const calm = () => atHome() && !(FL && (FL.dialog() || FL.waiting().some((x) => /^(got|name|choose)/.test(x))));   // 要刷新页面的事：别把正开着的弹窗冲掉
   let waitHome = false, syncT = 0, pendReset = false;
@@ -796,7 +796,7 @@
     let f = held || null;
     if (!f) { try { f = J(sessionStorage.getItem(FLASH), null); if (!FL) sessionStorage.removeItem(FLASH); } catch (_) { /* */ } }
     if (!f) return;
-    const ready = (x) => !(root.GongzhuPig && x.k === 'grant' && x.vip) || !!root.GongzhuShopPv;   // 见 flashCard 里的会员卡
+    const ready = (x) => !(root.GongzhuPig && withCard(x)) || !!root.GongzhuShopPv;   // 见 flashCard 里的会员卡
     if (FL) {
       const l = [].concat(f), put = () => l.forEach((x) => { x.id = x.id || 'got-' + x.k; FL.add({ id: x.id, tier: 'got', ord: { restored: 0, gift: 1, home: 2, grant: 3 }[x.k] || 0, show: () => { dropFlash(x); flashCard(x); } }); });
       if (!l.every(ready)) FL.hold(new Promise((r) => { const t = setInterval(() => { if (l.every(ready)) { clearInterval(t); r(); } }, 100); setTimeout(() => { clearInterval(t); r(); }, 4000); }), 4000);   // 商店代码（会员卡）来了再出，最多等 4 秒
@@ -807,8 +807,10 @@
     if (!ready(f) && (tries || 0) < 20) { setTimeout(() => flash(f, (tries || 0) + 1), 200); return; }
     flashCard(f);
   }
+  // 2026-12-22 用户：是会员的，「进度回来了」里也要把会员身份摆出来（和补偿里同一张真会员卡：等级、名字、到期日）
+  const withCard = (x) => (x.k === 'grant' ? !!x.vip : x.k === 'restored' && summary(snapshot()).vip > Date.now());
   function flashCard(f) {
-    const card = root.GongzhuPig && f.k === 'grant' && f.vip && root.GongzhuShopPv ? root.GongzhuShopPv.card() : '';
+    const card = root.GongzhuPig && withCard(f) && root.GongzhuShopPv ? root.GongzhuShopPv.card() : '';
     // 2026-12-17 用户：发猪币一律用游戏里兑换成功那张猪币卡（猪抱金币 +N 猪币、收下、金币雨落进余额）
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
     if (Me && Me.gotCoins && (f.k === 'gift' || f.k === 'home')) {
@@ -818,7 +820,7 @@
     const P = root.GongzhuPig;   // 猪的形象统一（?gzpigs=0 回旧）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
     let html;
     if (f.k === 'restored') html = (P ? P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' +
-      (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
+      (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) : '', I.coin, ['会员', '铂金会员', '黑金会员'][summary(snapshot()).vt] || '会员', card) + '</div>' : f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
     else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
     else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
@@ -1111,11 +1113,28 @@
 
   /* 开局二选一（2026-12-17 用户）：没登录、这台设备还没选过 → 进度条跑完，「单机 / 联机」那排先换成「登录 / 游客进入」。
    * 选过一次（gz.acct.v1.entry）就不再问；登录了也不问 */
+  /* 预览 ?gzstart=b（2026-12-22 用户：推广阶段新人别一进来就要做选择）：不问，直接是游客（自带拱猪号），主页面就能开玩；
+   * 「单机 / 联机」下面留一行小字「已有账号登录」，没登录、没打满 3 盘时都在，老手换设备找得到 */
+  const START = (() => { try { const q = /[?&]gzstart=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzstart.pv', q[1]); return sessionStorage.getItem('gzstart.pv') === 'b'; } catch (_) { return false; } })();
+  let hasEl = null;
+  function paintHas() {
+    const main = START && document.querySelector('#gzCover .gz-cover-btns[data-cover-step="main"]');
+    if (!main) return;
+    if (!hasEl) {
+      hasEl = document.createElement('button');
+      hasEl.type = 'button'; hasEl.className = 'gzac-has'; hasEl.textContent = '已有账号登录';
+      hasEl.addEventListener('click', () => { const G = root.GongzhuId; if (G && G.login) G.login('id'); else login(); });
+      main.after(hasEl);
+    }
+    const hide = main.hidden || !!user() || summary(snapshot()).g >= 3;
+    if (hasEl.hidden !== hide) hasEl.hidden = hide;
+  }
   let entryEl = null;
   function entryOn() {
     if (user() || J(ls.get(ACCT), {}).entry) return false;
     // 2026-12-18 用户：老玩家（改革前就有进度）平滑过渡——不弹「注册 / 游客」二选一，原样进游戏
     if (!fresh(snapshot())) { setEntry('old'); return false; }
+    if (START) { setEntry('guest'); return false; }
     return true;
   }
   function setEntry(v) { const a = J(ls.get(ACCT), {}); a.entry = v; ls.set(ACCT, JSON.stringify(a)); touched(ACCT); }
@@ -1123,6 +1142,7 @@
     const c = document.getElementById('gzCover');
     if (!c) return;
     const on = entryOn();
+    paintHas();
     if (c.classList.contains('gzac-choose') !== on) { c.classList.toggle('gzac-choose', on); document.documentElement.classList.toggle('gzac-choosing', on); }   // 2026-12-17 用户：这一步不露左上头像 / 猪币、底下图标   // 只在变了才动 DOM（MutationObserver 会自己再叫回来）
     const main = c.querySelector('.gz-cover-btns[data-cover-step="main"]');
     if (!main) return;
