@@ -11,6 +11,7 @@
   const trk = (name, p) => { try { if (window.GongzhuTrack) window.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };   // 真人单机对局匿名日志（gongzhu-hlog.js，2026-12-07）：每局打完发一条，联机由服务器自己记
   const T = window.GongzhuTutorial;
   const TUT_KEY = 'gz.tut.v1';
+  const TUT_DONE_KEY = 'gz.tutdone.v1';  // ?gzteach=b：真的从头学到尾的那几套 { basic, adv }（下面两个键跳过也会记，只管「不再提醒」）
   const ADV_KEY = 'gz.tutadv.v1';        // 学过进阶教程（明牌）
   const EXPOSE_TIP_KEY = 'gz.exposetip.v1';   // 正式对局里第一次碰到明牌的小提示，出过一次就不再出
   const STORE_KEY = 'gz.match.v1';
@@ -108,6 +109,10 @@
     }
     return v;
   })();
+  /* ?gzteach=b（2026-12-22 用户，预览）：两套教程重做成一步一句——新手教程先发一遍牌再开打、牌打到一半停下来讲花色；
+   * 进阶教程（明牌）后面加三手牌自己选明不明；主页面点「教程」先选哪一套；教程里顶栏能直接换另一套。剧本在 gongzhu-tutorial.js short.c / advanced4 */
+  const GZTEACH = new URLSearchParams(location.search).get('gzteach') === 'b';
+  if (GZTEACH) document.documentElement.classList.add('gzt-b');
   /* 封面和「我的」预览（2026-12-07 UI 升级第一步，待用户挑）：?gzcover=b —— 封面淡色剪影背景、猪入场 + 眨眼、左上头像和积分胶囊，
    * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
   const GZCOVER = new URLSearchParams(location.search).get('gzcover') === '0' ? '' : 'b';
@@ -299,7 +304,7 @@
   const GZEXP_Q = new URLSearchParams(location.search).get('gzexp') || '';
   const GZEXP = GZEXP_Q !== '0', GZEXP_NEW = GZEXP && /new/.test(GZEXP_Q);   // 2026-12-16 用户说上线：默认开，?gzexp=0 回旧
   const EXP_ASK_KEY = 'gz.expask.v1';   // 问过「试试明牌」了
-  const TADV = () => (GZTUT_PV && T.advanced3) || (GZLEARN && T.advanced2) || T.advanced;   // ?gztut= 预览：精简版明牌教程（2026-12-10）
+  const TADV = () => (GZTEACH && T.advanced4) || (GZTUT_PV && T.advanced3) || (GZLEARN && T.advanced2) || T.advanced;   // ?gztut= 预览：精简版明牌教程（2026-12-10）
   // 教程示意牌放大（fitRankRows）：2026-12-09 用户看过截图同意上线，默认开；?gztutbig=0 回原来的小牌
   const TUT_BIG = new URLSearchParams(location.search).get('gztutbig') !== '0';
   const pace = () => (match && match.tutorial ? (tut && tut.fast ? FAST_PACE : GZLEARN ? PACE : TUT_PACE) : PACE);
@@ -877,7 +882,8 @@
   }
   function tableFits() {
     const t = els.table;
-    if (t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 2) return false;
+    // 特效的火花画布铺满整个窗口、比牌桌宽：它在的那一会儿不拿溢出来判断（否则电脑上吃羊时点一下牌，就误弹「窗口太矮」）
+    if (!t.querySelector('.gz-spark-cv') && (t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 2)) return false;
     if (window.innerWidth < 300 || window.innerHeight < 260) return false;
     // 中间出牌区至少要竖着放得下两张牌（我和对家的出牌）、横着放得下三张
     const u = parseFloat(getComputedStyle(els.app).getPropertyValue('--u')) || 56;
@@ -1466,7 +1472,7 @@
   const GZONCE = new URLSearchParams(location.search).get('gzonce') !== '0';
   function canExposeMore(held) { return !GZONCE && held.length > 0 && exposeLeft(held).length > 0 && !match.tutorial && !AUTO && !autopilot; }
   function myLegal(r) {
-    const g = match.tutorial && tut && tut.adv ? TADV().guide(r) : -1;
+    const g = match.tutorial && tut ? (tut.adv ? TADV().guide(r) : tut.short && tut.short.guide ? tut.short.guide(r) : -1) : -1;
     return g >= 0 ? [g] : R.legalFor(r, 0);
   }
 
@@ -1563,6 +1569,7 @@
     const total = u + step * (n - 1) + gaps * gapW;
     let x = Math.max(0, (W - total) / 2);
     els.hand.classList.toggle('my-turn', myTurn || exposing);
+    if (GZTEACH) els.hand.classList.toggle('is-quiz', quizOn());
     // 只剩一张能出（比如开局的 ♠2）就直接替我选好
     if (myTurn && legal.length === 1 && selected < 0 && !(GZPLAY.one && one.noSel === turnKey())) selected = legal[0];
     if (GZPLAY.one && myTurn && selected >= 0 && !legal.includes(selected)) selected = -1;   // 先选好的那张轮到我时不能出：放下
@@ -1575,7 +1582,7 @@
       el.setAttribute('aria-label', cardName(c));
       if ((myTurn || exposing) && !legal.includes(c) && !(exposing && ov.held.includes(c))) { el.classList.add('is-illegal'); el.setAttribute('aria-disabled', 'true'); }
       if (isExposedCard(c) || (exposing && exposePick.includes(c)) || ov.held.includes(c)) el.classList.add('is-exposed');
-      if (c === suggestCard && myTurn) el.classList.add('is-suggest');
+      if (c === suggestCard && myTurn || (exposing && quizOn() && legal.includes(c) && !exposePick.includes(c))) el.classList.add('is-suggest');
       if (exposing ? exposePick.includes(c) : c === selected) { el.classList.add('selected'); el.setAttribute('aria-selected', 'true'); }
       el.addEventListener('click', () => onCardTap(c, el));
       if (hold && !hold.mine.includes(c)) el.style.visibility = 'hidden';
@@ -1606,7 +1613,7 @@
         els.play.style.transition = '';
       }
       els.noExpose.classList.remove('is-away');
-      els.noExpose.hidden = !exposing || !!match.tutorial;   // 进阶教程里这一步要明牌
+      els.noExpose.hidden = !exposing || (!!match.tutorial && !quizOn());   // 进阶教程里这一步要明牌（「该不该明」那三题两颗键都要）
     }
     const more = exposing && ov.held.length > 0;   // 已经明了几张、还能追加：「不明牌」变「好了」
     if (exposing) els.noExpose.textContent = more ? '好了' : '不明牌';
@@ -1616,12 +1623,12 @@
     if (GZTHINK && !away) els.play.classList.toggle('gz-exp-none', askAll && !legal.length);
     if (GZPLAY.exp) expBand(exposing, legal.length > 0 || askAll);
     if (GZBTN) els.play.classList.toggle('is-away', !(myTurn || exposing));
-    if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length && !askAll; return; }
+    if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length && !quizOn(); els.play.hidden = !legal.length && !askAll; return; }
     if (exposing) {
       // 两个键分开：「不明牌」（明过之后叫「好了」）随时能点；「明牌」要先在手牌里点选（再点一下取消）。
       // 2026-12-07 用户：这个键始终只写「明牌」，不带张数、不写「再明」
       els.play.textContent = '明牌';
-      els.play.disabled = !exposePick.length;
+      els.play.disabled = !exposePick.length && !quizOn();   // 「该不该明」只问一张：不用先点选，直接按「明牌」也行
       els.play.hidden = !legal.length && !askAll;   // 手里没有能明的牌（联机也要表个态）：只留「不明牌」（?gzthink=b 留着灰的「明牌」）
       return;
     }
@@ -2411,6 +2418,7 @@
 
   function playSelected() {
     if (match.online) { onlinePlaySelected(); return; }
+    if (quizOn()) { quizAnswer(true); return; }
     if (exposingMe()) {
       if (busy || !exposePick.length) return;   // 「明牌」要先选牌；不明走「不明牌」键
       const must = match.tutorial && tut && tut.adv && TADV().MINE;   // 新进阶教程：四张都点上才能明
@@ -2605,7 +2613,7 @@
     renderHand();
   });
   function expBand(exposing, hasLegal) {
-    els.play.parentElement.classList.toggle('is-exp2', exposing && hasLegal && !match.tutorial);
+    els.play.parentElement.classList.toggle('is-exp2', exposing && hasLegal && (!match.tutorial || quizOn()));
   }
   /* ?fxdemo=play（配 &gzplay=…）：不用真打就能看——一局接一局自己打（不出结算页），「我」由脚本替手点
    * （点选 → 停一下 → 再点打出；只剩一张能出时让 one-* 自己处理；别人出牌时偶尔先抬起一张；有明牌就点一张再按明牌 / 不明牌）。
@@ -2940,7 +2948,7 @@
         return;
       }
       closeDialog();
-      if (e.currentTarget.dataset.act === 'tut-adv') { finishBasicTutorial(); startTutorial(false, 'adv'); return; }
+      if (e.currentTarget.dataset.act === 'tut-adv') { finishBasicTutorial(); if (GZTEACH) tutDone(false); startTutorial(false, 'adv'); return; }
       if (e.currentTarget.dataset.act === 'tut-done') { endTutorial(); return; }
       if (e.currentTarget.dataset.act === 'home') { leaveFinishedSolo(); return; }
       if (e.currentTarget.dataset.act === 'quit') { save(); showCover(); return; }   // 单机退出 = 暂停：存着，主页面「继续」回到这一页
@@ -4151,7 +4159,7 @@
     const exit = FROM_SITE ? [['exit', '返回百宝奇巧']] : [];
     const moved = movedTools();
     if (match && match.tutorial) {
-      return [['skip', '跳过教程'], ...moved, ['cover', '回到主页面'], ...exit];
+      return [...(GZTEACH ? [match.adv ? ['tutswitch', '新手教程'] : ['tutswitch', '进阶教程']] : []), ['skip', '跳过教程'], ...moved, ['cover', '回到主页面'], ...exit];
     }
     if (match && match.online && online && GZMENU2) {
       return [
@@ -4240,7 +4248,7 @@
     const fb = feedbackOk() ? [['feedback', '这步不对']] : [];
     const stats = statsOk() ? [['stats', '战绩']] : [];
     if (match && match.tutorial) {
-      return [['教程', [['skip', '跳过教程']]], ['帮助', rules], ['离开', [['cover', '回到主页面'], ...exit]]];
+      return [['教程', [...(GZTEACH ? [['tutswitch', match.adv ? '新手教程' : '进阶教程']] : []), ['skip', '跳过教程']]], ['帮助', rules], ['离开', [['cover', '回到主页面'], ...exit]]];
     }
     if (match && match.online && online) {
       return [
@@ -4306,6 +4314,7 @@
     else if (k === 'profile') { if (match && match.online) showProfile(); else showSoloProfile(); }
     else if (k === 'rules') showRules();
     else if (k === 'advtut') startTutorial(false, 'adv');
+    else if (k === 'tutswitch') switchTut(!match.adv);
     else if (k === 'stats') { if (mePv) mePv.open(); else if (statsOk()) window.GongzhuStats.open(); }
     else if (k === 'feedback') { if (feedbackOk()) window.GongzhuFeedback.open(); }
     else if (k === 'chat') { if (social && socialOk()) social.openChat($('gzMenuBtn')); }
@@ -5190,9 +5199,9 @@
     const my = token;
     idleTimer = setTimeout(() => {
       const r = match.round;
-      if (my !== token || !r || busy || r.turn !== 0 || coachNext) return;
+      if (my !== token || !r || busy || r.turn !== 0 || coachNext || quizOn()) return;
       if (selected >= 0) { els.play.classList.add('is-suggest'); return; }
-      suggestCard = AI.countingPolicy(r, 0);
+      suggestCard = tut && tut.want >= 0 && myLegal(r).includes(tut.want) ? tut.want : AI.countingPolicy(r, 0);
       renderHand();
     }, IDLE_MS);
   }
@@ -5205,7 +5214,7 @@
    * 前几墩照剧本讲（第 4–6 墩只能出指定那张），讲完剩下的牌全部自动快进打完 */
   function startTutorial(firstRun, kind) {
     const adv = kind === 'adv';
-    const short = !adv && GZTUT_PV && T.short ? T.short[GZTUT_PV.script] : null;   // 预览：压短的剧本（见 GZTUT_PV）
+    const short = adv || !T.short ? null : GZTEACH ? T.short.c : GZTUT_PV ? T.short[GZTUT_PV.script] : null;   // 预览：另写的剧本（见 GZTEACH / GZTUT_PV）
     const M = adv ? TADV() : short || T;
     // ?gzlearn=b：记下是从哪儿进的教程——单机对局里（菜单 / 明牌小提示）进的，学完回这一盘；从主页进的，学完回主页
     const fromGame = (tut && tut.fromGame) || (!coverOn && !tutFromCover && !!soloBots() && !match.over && !!(match.round || match.last));
@@ -5215,7 +5224,7 @@
     stopClock();
     setAutopilot(false);
     hideExposeTip();
-    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, k: adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
+    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, want: -1, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
     match = { tutorial: true, adv, rules: M.RULES, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: 0, round: M.createRound(), exposing: adv ? [0] : [], last: null, over: false };
     exposePick = []; ov.held = [];
     exposeWait = adv ? { bots: Promise.resolve(M.EXPOSE) } : null;
@@ -5223,10 +5232,88 @@
     selected = -1;
     busy = true;
     els.table.classList.add('is-tutorial');
+    syncTutBar();
     hideCoach();
+    tutTrk('start', { fr: !!firstRun, gm: fromGame });
+    if (short && short.deal) {   // 先空着桌子说一副牌，再真的发一遍，发完说每人几张
+      tut.introDone = true;
+      const coach = tut.coach;
+      ov.deal = { have: [0, 0, 0, 0], mine: [], skip: false };
+      renderAll();
+      schedule(() => coachSay(coach.intro, () => {
+        const talk = guard(() => coachSay(coach.dealt, step));
+        if (DEAL_FX) dealIntro().then(talk);
+        else { ov.deal = null; renderAll(); talk(); }
+      }), 350);
+      return;
+    }
     renderAll();
     schedule(step, 500);
-    tutTrk('start', { fr: !!firstRun, gm: fromGame });
+  }
+  /* ?gzteach=b：顶栏「新手 | 进阶」两格，点另一格直接换过去（从头开始）；对局里进来的，换过去以后学完照样回那一盘 */
+  function switchTut(adv) {
+    if (!match || !match.tutorial || !!match.adv === !!adv) return;
+    tutTrk('switch');
+    startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : '');
+  }
+  function syncTutBar() {
+    if (!GZTEACH) return;
+    let seg = $('gzTutSeg');
+    if (!seg) {
+      seg = document.createElement('div');
+      seg.id = 'gzTutSeg'; seg.className = 'gzt-seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '教程');
+      seg.innerHTML = '<button type="button" data-seg="basic" aria-label="新手教程">新手</button><button type="button" data-seg="adv" aria-label="进阶教程">进阶</button>';
+      seg.addEventListener('click', (e) => { const b = e.target.closest('[data-seg]'); if (b) switchTut(b.dataset.seg === 'adv'); });
+      $('gzSkipTut').before(seg);
+      $('gzSkipTut').textContent = '跳过';
+      $('gzSkipTut').setAttribute('aria-label', '跳过教程');
+    }
+    seg.querySelectorAll('[data-seg]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.seg === 'adv') === !!match.adv)));
+  }
+  /* ?gzteach=b：主页面点「教程」先选哪一套。两张竖着的大牌当按钮：图在上、名字在下；从头学完的角上打勾，下一套该学的发金光 */
+  function pickTutorial() {
+    const go = (adv) => { closeDialog(); hideCover(); tutFromCover = true; startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : ''); };
+    const fin = readJSON(TUT_DONE_KEY) || {}, did = [!!fin.basic, !!fin.adv];
+    const next = !readJSON(TUT_KEY) ? 0 : !readJSON(ADV_KEY) ? 1 : -1;
+    const fan = (list, cls) => '<span class="gzt-fan" aria-hidden="true">' + list.map((c, i) => '<span style="--i:' + (i - (list.length - 1) / 2) + '">' + cardHtml(c, cls) + '</span>').join('') + '</span>';
+    const tick = '<i class="gzt-did" aria-label="已学完"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg></i>';
+    const one = (i, k, name, art) => '<button type="button" class="gzt-pick' + (next === i ? ' is-next' : '') + '" data-pick="' + k + '"' + (next === i || (next < 0 && !i) ? ' data-autofocus' : '') + '>' + art + '<b>' + name + '</b>' + (did[i] ? tick : '') + '</button>';
+    openDialog('<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' +
+      '<div class="gzt-picks">' + one(0, 'basic', '新手教程', fan([R.SPADE_TWO, 25, 49], 'gzt-c')) + one(1, 'adv', '进阶教程', fan(R.EXPOSABLE, 'is-exposed')) + '</div>',
+    (d) => {
+      d.classList.add('is-tutpick', 'gzr2-closable');
+      d.setAttribute('aria-label', '选择教程');
+      d.querySelector('[data-close]').addEventListener('click', () => { d.removeAttribute('aria-label'); closeDialog(); });
+      d.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { d.removeAttribute('aria-label'); go(b.dataset.pick === 'adv'); }));
+    });
+  }
+  /* ?gzteach=b 进阶教程后半：三手牌，自己选明不明（牌面、按钮就是正式明牌那一套），选完马上说对不对、为什么 */
+  function quizOn() { return !!(match && match.tutorial && tut && tut.quiz); }
+  function quizAsk() {
+    match.round = TADV().quizRound(tut.quiz.i);
+    match.exposing = [0];
+    exposePick = []; ov.held = []; ov.trick = null; selected = -1;
+    busy = false;
+    snd('deal');
+    renderAll();
+    showCoach({ text: tut.coach.quizAsk(tut.quiz.i) }, null);
+  }
+  function quizAnswer(did) {
+    if (busy || !match.exposing.length) return;
+    busy = true;
+    const i = tut.quiz.i, says = tut.coach.quizSay(i, did);
+    exposePick = []; match.exposing = [];
+    if (did) { R.expose(match.round, 0, TADV().QUIZ[i].card); snd('stamp'); } else snd('pick');
+    hideCoach();
+    renderAll();
+    tutTrk('quiz', { q: i, ok: says[0].ok ? 1 : 0 });
+    // 隔一拍再说：看清牌明出来 / 键收起，也免得点「明牌」的这一下同时被当成「点任意处继续」
+    schedule(() => coachSay(says, () => {
+      tut.quiz.i++;
+      if (tut.quiz.i < TADV().QUIZ.length) { quizAsk(); return; }
+      tutTrk('done');
+      endTutorial();
+    }), 450);
   }
   // 教程漏斗：a = start / step（每段讲解）/ skip / quit / done / leave（教程里切走或关掉页面），s = 讲到第几段，tr = 第几墩
   function tutTrk(a, extra) {
@@ -5241,6 +5328,7 @@
     if (tut && tut.firstRun) { settings.tier = 'easy'; writeJSON(SETTINGS_KEY, settings); }
     if (tut) tut.firstRun = false;
   }
+  function tutDone(adv) { writeJSON(TUT_DONE_KEY, Object.assign({}, readJSON(TUT_DONE_KEY), { [adv ? 'adv' : 'basic']: 1 })); }
   let tutFromCover = false;   // 主页上点的「新手教程」（hideCover 之后才进 startTutorial，coverOn 已经是 false）
   function endTutorial(skipped) {
     if (skipped) tutTrk('skip');
@@ -5291,6 +5379,7 @@
     suggestCard = -1;
     els.play.classList.remove('is-suggest');
     if (tut && tut.adv) writeJSON(ADV_KEY, 1); else finishBasicTutorial();
+    if (GZTEACH && tut && !skipped) tutDone(tut.adv);
     if (GZEXP && tut && tut.adv && !skipped && !settings.expose) { settings.expose = true; writeJSON(SETTINGS_KEY, settings); }   // ?gzexp=b：学完明牌教程 → 开局单上的明牌替他打开
     els.table.classList.remove('is-tutorial');
     hideCoach();
@@ -5351,6 +5440,7 @@
       }
       if (!tut.exposeTalked) { tut.exposeTalked = true; busy = true; renderHand(); coachSay(tut.coach.afterExpose, tutStep); return; }
       // 讲完了：剩下的牌四家（包括我）都自动、快速地打完
+      if (r.trickNo >= TADV().SCRIPTED && TADV().QUIZ) { tut.quiz = { i: 0 }; quizAsk(); return; }   // ?gzteach=b：讲完规矩，换三手牌自己选
       if (r.trickNo >= TADV().SCRIPTED && TADV().EARLY) { busy = true; renderHand(); finishShortTutorial(); return; }   // 新剧本：讲完就按吃到的牌结算
       if (r.trickNo >= TADV().SCRIPTED) {
         tut.fast = true;
@@ -5367,12 +5457,16 @@
       if (!tut.introDone) { tut.introDone = true; if (tut.coach.intro.length) { busy = true; renderHand(); coachSay(tut.coach.intro, tutStep); return; } }
       if (tut.short.isDone(r)) { busy = true; renderHand(); coachSay(tut.coach.outro(r), finishShortTutorial); return; }
     }
+    const mid = tut.coach.mid ? tut.coach.mid(r) : [];   // 牌打到一半停下来讲（每段只讲一次，讲完再回到这里）
+    if (mid.length) { busy = true; renderHand(); coachSay(mid, tutStep); return; }
     if (r.turn === 0) {
       busy = false;
       renderHand();
       const h = tut.coach.hint(r);
-      if (h) showCoach({ text: h }, null);
+      if (h) showCoach({ text: h.text || h }, null);
       armIdle();
+      tut.want = h && h.suggest >= 0 ? h.suggest : -1;   // 指着一张牌说的：马上点亮它，不等久不出牌
+      if (tut.want >= 0) { suggestCard = tut.want; renderHand(); }
       return;
     }
     busy = true;
@@ -5412,11 +5506,13 @@
   const ARROW = '<div class="gz-rank-arrow"><span>小</span><svg viewBox="0 0 240 16" preserveAspectRatio="none" aria-hidden="true">' +
     '<defs><linearGradient id="gzArrowG" x1="0" x2="1"><stop offset="0" stop-color="#c9a96e" stop-opacity="0"/><stop offset=".35" stop-color="#c9a96e" stop-opacity=".7"/><stop offset="1" stop-color="#a8843e"/></linearGradient></defs>' +
     '<path d="M2 8 222 6.4Q228 8 222 9.6Z" fill="url(#gzArrowG)"/><path d="M214 1.5Q224 6 237 8Q224 10 214 14.5Q222 8 214 1.5Z" fill="#a8843e"/></svg><span>大</span></div>';
+  // ?gzteach=b（用户 2026-12-22）：「小」「大」放到箭头上面、分在两头，箭头自己占一行——原来「小」字和自己的头像挨得太近
+  const ARROW2 = GZTEACH ? '<div class="gzt-arrow">' + ARROW.replace('<div class="gz-rank-arrow"><span>小</span>', '<p><span>小</span><span>大</span></p>').replace('<span>大</span></div>', '') + '</div>' : ARROW;
   // 牌的大小：每种花色各一排真牌 2…A，底下一支从小指到大的箭头
   function rankChart() {
     const rows = [0, 1, 3, 2].map((su) => '<div class="gz-rank-row">' +
       R.RANK_LABELS.map((_, rk) => cardHtml(su * 13 + rk, 'gz-rank-card')).join('') + '</div>').join('');
-    return '<div class="gz-ranks">' + rows + ARROW + '</div>';
+    return '<div class="gz-ranks">' + rows + ARROW2 + '</div>';
   }
 
   // 这一轮四家出的牌：按出牌顺序排开，下面写是谁；首出、垫牌、最大的那张各有标记
@@ -5437,7 +5533,7 @@
       return '<span class="gz-hc-cell">' + cardHtml(c, 'gz-rank-card') + (k > 1 ? '<span class="gz-num gz-hc-old">' + signed(v) + '</span>' : '') +
         '<span class="gz-num neg">' + signed(v * k) + '</span></span>';
     }).join('');
-    return '<div class="gz-ranks"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + ARROW + '</div>';
+    return '<div class="gz-ranks"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + (GZTEACH ? '' : ARROW) + '</div>';
   }
   // 全红：13 张红桃、每张下面写扣几分；一道黑线从左往右把负分全部划掉，然后浮出一个大大的 +200
   function allHeartsRow() {
@@ -5465,11 +5561,39 @@
     coach.style.setProperty('--rks', step.toFixed(1) + 'px');
     coach.style.setProperty('--rkn', Math.max(13, Math.min(17, step * 0.5)).toFixed(1) + 'px');
   }
+  /* ?gzteach=b：矮屏幕（小手机、微信里有上下两条栏）桌心放不下整段讲解时，先收掉「教」字印和金线，还不够就整段等比缩小——不压头像、手牌和桌上的牌 */
+  function fitCoach(c, msg) {
+    c.classList.remove('is-tight');
+    ['--cs', 'top', 'bottom', 'width'].forEach((k) => c.style.removeProperty(k));
+    if (!c.classList.contains('is-say')) return;
+    const box = els.center.getBoundingClientRect(), slot = els.slots.map((x) => x.getBoundingClientRect());
+    const tooTall = (room) => c.offsetHeight > room && (c.classList.add('is-tight'), c.offsetHeight > room);
+    let room = box.height;
+    if (msg.at === 'up') {   // 我那张牌上面的整块
+      room = slot[0].top - 6 - box.top;
+      if (c.offsetTop < 0) c.style.bottom = (box.bottom - slot[0].top + 6).toFixed(1) + 'px';
+    } else if (msg.at === 'low') {   // 左右两家的牌下面；太矮就夹在两张牌中间、从对家那张下面排起
+      const y = slot[1].bottom + 6;
+      room = box.bottom - y;
+      if (box.top + c.offsetTop < y) c.style.top = (y - box.top).toFixed(1) + 'px';
+      if (tooTall(room)) {
+        c.style.width = (slot[1].left - slot[3].right - 16).toFixed(1) + 'px';
+        c.style.top = (slot[2].bottom + 6 - box.top).toFixed(1) + 'px';
+        room = box.bottom - slot[2].bottom - 6;
+      }
+    }
+    if (msg.ranks && tooTall(room) && room / c.offsetHeight < 0.85) {   // 四排牌要缩得太小才放得下：只摆这一轮的花色那一排，牌大一点
+      c.querySelectorAll('.gz-ranks .gz-rank-row').forEach((x, i) => { if (i) x.remove(); });
+      fitRankRows(c, 1);
+    }
+    if (tooTall(room)) c.style.setProperty('--cs', Math.max(0.55, room / c.offsetHeight).toFixed(3));
+  }
   function showCoach(msg, onNext) {
     if (match && match.tutorial && tut) { tut.s++; tutTrk('step'); }
     if (TUT_BIG) { els.coach.classList.remove('is-wide'); els.coach.style.removeProperty('--rk'); els.coach.style.removeProperty('--rks'); }
     const c = els.coach;
-    c.querySelector('.gz-coach-text').innerHTML = textSuits(inlineCards(msg.text));
+    // ?gzteach=b：只在标点处换行，不把一个词拆到两行（「反 / 而」）
+    c.querySelector('.gz-coach-text').innerHTML = GZTEACH ? msg.text.match(/[^，。！？：]+[，。！？：]*/g).map((x) => '<span class="gzt-cl">' + textSuits(inlineCards(x)) + '</span>').join('') : textSuits(inlineCards(msg.text));
     const parts = c.querySelector('.gz-coach-parts');
     parts.innerHTML = msg.ranks ? rankChart() : msg.trick ? trickRow(msg.trick, msg.mark) : msg.heartChart ? heartChart(msg.heartChart) : msg.allHearts ? allHeartsRow() : '';
     // 进阶教程（?gzlearn=b）：明牌的效果——明牌样子的那张牌，下面写现在的分，再下面写不明时的分（划掉）
@@ -5479,6 +5603,22 @@
       const cell = document.createElement('span');
       cell.className = 'gz-exp-cell';
       cell.innerHTML = el.outerHTML + '<span class="gz-num gz-exp-now ' + (msg.exp.tone || '') + '">' + msg.exp.now + '</span><span class="gz-num gz-exp-was">' + msg.exp.was + '</span>';
+      parts.appendChild(cell);
+    }
+    if (msg.show) {   // ?gzteach=b：摆一排牌（mark 那张画成明牌样子）
+      const row = document.createElement('div');
+      row.className = 'gzt-show' + (msg.show.length > 5 ? ' is-many' : '');
+      row.innerHTML = msg.show.map((x) => cardHtml(x, x === msg.mark ? 'is-exposed' : 'gzt-sc')).join('');
+      parts.appendChild(row);
+    }
+    for (const w of msg.worths || (msg.worth ? [msg.worth] : [])) {   // 一张牌 + 值多少分（划掉的是不明时的）；进阶教程里画成明牌样子
+      const el = buildCard(w.card);
+      el.classList.add('gz-handlike');
+      if (match.adv) el.classList.add('is-exposed');
+      const cell = document.createElement('span');
+      cell.className = 'gz-exp-cell' + (msg.worths ? ' is-four' : '');
+      cell.innerHTML = el.outerHTML + '<span class="gz-num gz-exp-now ' + (w.tone || '') + '">' + w.now + '</span>' +
+        (w.was ? '<span class="gz-num gz-exp-was">' + w.was + '</span>' : '') + (w.note ? '<span class="gzt-note">' + w.note + '</span>' : '');
       parts.appendChild(cell);
     }
     if (msg.parts) {
@@ -5506,10 +5646,13 @@
     coachNext = onNext || null;
     c.classList.toggle('is-say', !!onNext);
     c.classList.toggle('is-hint', !onNext);
+    c.classList.toggle('is-up', msg.at === 'up');     // ?gzteach=b：桌上有牌时讲解让开（见 gongzhu-guide.css）
+    c.classList.toggle('is-low', msg.at === 'low');
     c.classList.remove('pulse');
     clearTimeout(coachHideTimer);
     if (c.hidden) { c.hidden = false; void c.offsetWidth; }
     if (TUT_BIG && (msg.ranks || msg.heartChart || msg.allHearts)) { c.classList.add('is-wide'); fitRankRows(c, msg.ranks ? 4 : 1); }
+    if (GZTEACH) fitCoach(c, msg);
     c.classList.add('on');
   }
   function hideCoach() {
@@ -7810,6 +7953,7 @@
   els.play.addEventListener('click', playSelected);
   els.noExpose.addEventListener('click', () => {
     if (!match || !exposingMe() || busy) return;
+    if (quizOn()) { quizAnswer(false); return; }
     exposePick = [];
     if (match.online) {
       busy = true; match.exposing = [];   // ov.held 留着：已经明了的（「好了」）照样显示到亮出来
@@ -7996,16 +8140,16 @@
     if (!$('gzDialogMask').hidden) return;   // 别的弹窗正开着：下次回主页面再问
     expAskDue = false;
     writeJSON(EXP_ASK_KEY, 1);
-    trk('expask', { a: 'show' });
+    trk('tut', { k: 'ask', a: 'show' });   // 用服务器认得的事件名（expask 不在放行名单里，一直被丢掉）
     const fan = R.EXPOSABLE.map((c, i) => '<span class="gz-expask-c" style="--i:' + (i - 1.5) + '">' + cardHtml(c, 'is-exposed') + '</span>').join('');
     openDialog('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div><h2>试试明牌？</h2>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>以后再说</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',   // 2026-12-16 用户：不要博士帽
     (d) => {
       d.classList.add('is-expask');
-      d.querySelector('[data-close]').addEventListener('click', () => { trk('expask', { a: 'later' }); closeDialog(); });
+      d.querySelector('[data-close]').addEventListener('click', () => { trk('tut', { k: 'ask', a: 'later' }); closeDialog(); });
       d.querySelector('[data-act="learn"]').addEventListener('click', () => {
-        trk('expask', { a: 'learn' });
+        trk('tut', { k: 'ask', a: 'learn' });
         closeDialog(); hideCover(); tutFromCover = true; startTutorial(false, 'adv');
       });
     });
@@ -8162,6 +8306,7 @@
     else if (k === 'back') coverStep('main');
     else if (k === 'create') createRoom();
     else if (k === 'join') showJoin('');
+    else if (k === 'tutorial' && GZTEACH) pickTutorial();
     else if (k === 'tutorial') { hideCover(); tutFromCover = true; startTutorial(!readJSON(TUT_KEY)); }
     else if (k === 'exit') location.href = '/toolbox/';
   });
