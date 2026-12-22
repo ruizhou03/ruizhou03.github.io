@@ -1612,8 +1612,8 @@
     function makeLoader() {
       const old = cover.querySelector('.gz-cover-load'), bar = old && old.querySelector('i');
       if (!bar) return null;
-      // 预览 ?gzpigs=b：直的进度条 + 游戏里那只猪头（三版 &gzbar=a|b|c，画法在 gongzhu-pig.js runner）
-      const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(new URLSearchParams(location.search).get('gzbar'), A.pigHead) : null;
+      // 预览 ?gzpigs=b：直的进度条 + 游戏里那只猪头（画法在 gongzhu-pig.js runner）
+      const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(A.pigHead) : null;
       const wrap = document.createElement('div');
       wrap.className = 'gzld';
       wrap.innerHTML = '<div class="gzld-t"><svg aria-hidden="true"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="2" stroke-linecap="round"/>' +
