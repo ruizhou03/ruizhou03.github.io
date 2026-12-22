@@ -165,7 +165,8 @@
     }
     return s;
   }
-  function write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕 */ } }
+  // 写完读回来对一下，没写进去返回 false（手机存满时 setItem 会失败；以前照样演「签到成功」，2026-12-22 边界排查）
+  function write(s) { const t = JSON.stringify(s); try { localStorage.setItem(KEY, t); return localStorage.getItem(KEY) === t; } catch (_) { return false; } }
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
   const trk = (name, p) => { try { if (root.GongzhuTrack) root.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };
   const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: s.coins });
@@ -1693,7 +1694,7 @@
     }
 
     // 一盘打完的领奖台（gongzhu.js showFinal，?gzend=b）用：读余额、记一笔、飞金币
-    function pay(n, why) { const s = read(); if (RELIEF && n < 0) n = Math.max(n, -Math.max(0, s.coins)); s.coins += n; s.led.push({ t: Date.now(), why, n }); write(s); ledTrk(s, why, n); paintChip(); return s.coins; }
+    function pay(n, why) { const s = read(); if (RELIEF && n < 0) n = Math.max(n, -Math.max(0, s.coins)); s.coins += n; s.led.push({ t: Date.now(), why, n }); if (!write(s)) return false; ledTrk(s, why, n); paintChip(); return s.coins; }
     /* 积分不够：一张小卡——大金币、余额 / 门槛的进度条，两个键：去签到（开「我的」）/ 去入门场 */
     function low(tier, toEasy, go) {
       if (RELIEF) { broke({ mode: 'start', tier, go, alt: toEasy }); return; }

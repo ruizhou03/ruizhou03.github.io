@@ -769,6 +769,9 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 /* 档案页里改名字和头像：弹窗叠在档案页（z 80）上面，不再藏档案页露出主页封面（2026-12-13 用户） */
 .gz-app.gzmp-over { z-index: 90; background: transparent; }
 .gz-app.gzmp-over > :not(.gz-dialog-mask) { visibility: hidden; }
+/* 「我的」、商店开着时弹的提示（window.GZ_NOTICE）：同上，只把提示那一层抬到面板上面（2026-12-22 边界排查，以前压在底下看不见） */
+body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) { z-index: 100; background: transparent; }
+body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) > :not(.gz-notice) { visibility: hidden; }
 /* 上滑冒出余额小胶囊时，「商店」「兑换」收成只剩图标的圆钮，给中间的胶囊让位（2026-12-13 用户：胶囊压住商店键） */
 /* 收放和胶囊淡入淡出同步（0.25s）：字号、间距、内边距一起渐变，按钮宽度跟着平滑缩到 36px 圆（18 图标 + 7.5×2 + 边框 3） */
 /* 2026-12-13 用户：展开回来那下卡顿 → 不再动字号（字从 0 长大每帧都要重排、字形一跳一跳），改成字号不变、按钮最大宽度收放 + 字淡入淡出，
