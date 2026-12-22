@@ -396,8 +396,9 @@
     }
     if (isAcct && !sameOwner && summary(local).g > 0 && trivial(sv.data)) {
       setMeta({ owner: o, rev: sv.rev, hash: '' });
-      mergeFrom(m, progKey(local)); keepGid(sv.data); giveGift(); ls.set(MIG, '1');
+      mergeFrom(m, progKey(local)); const ch = keepAcct(sv.data); giveGift(); ls.set(MIG, '1');
       await push({ force: true });
+      if (ch && atHome() && !frozen) giftReload = true;   // 名字 / 会员换了：刷新一下，各处才显示对
       return grants(r.j.grants);
     }
     if (!isAcct && !fresh(local) && fresh(sv.data)) {   // 服务器上这台设备的只是空号：没什么好问的，存本机的
@@ -435,6 +436,23 @@
   }
   // 账号的拱猪号跟着账号：拿本机进度换掉账号那份时，号不变
   function keepGid(d) { if (/^[1-9]\d{6}$/.test(d[GID] || '')) ls.set(GID, d[GID]); }
+  /* 2026-12-22 核对真实玩家查出：选了本机那份，账号原来起的名字、没过期的会员被游客名和「没有会员」换掉 → 这两样也跟着账号：
+   * 本机还是游客名 / 游客头像才换回账号的；会员取较晚的到期日。同一账号两台设备（same）且会员是另一台花猪币买的不带，免得猪币和会员都拿。返回 true = 改了，要刷新 */
+  function keepAcct(d, same) {
+    keepGid(d);
+    let ch = false;
+    const G = /^游客\d{6}$/, a = J(d['gz.profile.v1'], {}), pf = J(ls.get('gz.profile.v1'), {}), an = d[NICK] || a.nick || '', ln = ls.get(NICK) || pf.nick || '';
+    if (an && !G.test(an) && (!ln || G.test(ln))) {
+      pf.nick = an; if (a.avatar && (!pf.avatar || pf.avatar === 'guest')) pf.avatar = a.avatar;
+      ls.set('gz.profile.v1', JSON.stringify(pf)); ls.set(NICK, an); ls.set('gs.nick.v1', an); ch = true;
+    }
+    const v = J(d['gz.shop.v1'], {}), sh = J(ls.get('gz.shop.v1'), {});
+    if (v.vip > Date.now() && v.vip > (sh.vip || 0) && !(same && (v.vpay || 0) > (sh.vpay || 0))) {
+      if (!(sh.vip > Date.now())) ['vsince', 'vlast', 'vacc'].forEach((k) => { if (v[k] != null) sh[k] = v[k]; });
+      sh.vip = v.vip; ls.set('gz.shop.v1', JSON.stringify(sh)); ch = true;
+    }
+    return ch;
+  }
 
   /* ?gzhand=b：这台设备的游客一盘没打（只领过签到 / 桌面礼之类）→ 不问留哪份，直接用账号那份；
    * 桌面礼是这台设备挣的、账号又没领过 → 带进账号，刷新后弹猪币卡 */
@@ -471,7 +489,11 @@
   // ── 站长补偿：写进账本 / 会员，确认到账，刷新后弹卡 ──
   async function grants(list) {
     setTimeout(ensureGid, 1500);
-    if (giftReload) { giftReload = false; setTimeout(() => reload(), 300); }
+    if (giftReload) {   // 要刷新的：登录礼那张卡留到刷新后再弹
+      giftReload = false;
+      if (giftNow) { giftNow = false; try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ } }
+      setTimeout(() => reload(), 300);
+    }
     if (giftNow) { giftNow = false; setTimeout(() => { try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ } flash(); }, 350); }
     if (!Array.isArray(list) || !list.length) return;
     if (!atHome()) { waitHome = true; return; }   // 到账要刷新页面：别打断正在打的牌
@@ -701,7 +723,8 @@
         close(c); choosing = false;
         if (owner() !== o) { sync(); return; }
         if (m0) mergeFrom(m0, progKey(local));
-        ls.set(MIG, '1'); keepGid(sv.data); setMeta({ owner: o, rev: sv.rev, hash: '' }); push({ force: true });
+        ls.set(MIG, '1'); const ch = keepAcct(sv.data, !!m0 && m0.owner === o); setMeta({ owner: o, rev: sv.rev, hash: '' });
+        push({ force: true }).then(() => { if (ch && !frozen && owner() === o) { frozen = true; reload(); } });
       });
     });
   }
