@@ -282,7 +282,7 @@
     if (nk) { ls.set('gs.nick.v1', nk); ls.set(NICK, nk); }
     if (m) setMeta(m);
     frozen = true;
-    if (flash) try { sessionStorage.setItem(FLASH, JSON.stringify(flash)); } catch (_) { /* */ }
+    if (flash) putFlash(flash);
     reload();
   }
   /* 本机要被换掉的那份，先送到服务器留个快照（选了另一份时；老服务器不认就算了） */
@@ -298,6 +298,9 @@
   const away = () => LINK && (!!root.GZ_JOINING || !atHome());
   let homeQ = [];
   const onHome = (fn) => { if (!homeQ.includes(fn)) homeQ.push(fn); };
+  /* ?gzflow=b：自己跳出来的弹窗都交给 gongzhu-flow.js 排队（先后表在那边）；没开时照旧各弹各的 */
+  const FL = root.GZFlow;
+  const calm = () => atHome() && !(FL && FL.dialog());   // 要刷新页面的事：别把正开着的弹窗冲掉
   let waitHome = false, syncT = 0, pendReset = false;
   // 游客那份的去向：退出时没送到的「从新游客开始」还欠着，就仍算已并进账号
   const setMig = (v) => ls.set(MIG, pendReset ? '1' : v);
@@ -486,7 +489,7 @@
     a.gift = Date.now();
     ls.set(ACCT, JSON.stringify(a));
     if (HAND) { giftNow = true; return; }   // 存档没换，不用刷新：push 完直接弹猪币卡
-    try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ }
+    putFlash({ k: 'gift', n: GIFT });
     giftReload = true;
   }
   let giftReload = false, giftNow = false;
@@ -496,12 +499,12 @@
     setTimeout(ensureGid, 1500);
     if (giftReload) {   // 要刷新的：登录礼那张卡留到刷新后再弹
       giftReload = false;
-      if (giftNow) { giftNow = false; try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ } }
+      if (giftNow) { giftNow = false; putFlash({ k: 'gift', n: GIFT }); }
       setTimeout(() => reload(), 300);
     }
-    if (giftNow) { giftNow = false; setTimeout(() => { try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'gift', n: GIFT })); } catch (_) { /* */ } flash(); }, 350); }
+    if (giftNow) { giftNow = false; setTimeout(() => { putFlash({ k: 'gift', n: GIFT }); flash(); }, 350); }
     if (!Array.isArray(list) || !list.length) return;
-    if (!atHome()) { waitHome = true; return; }   // 到账要刷新页面：别打断正在打的牌
+    if (!calm()) { waitHome = true; return; }   // 到账要刷新页面：别打断正在打的牌
     const me = J(ls.get('gz.mepv.v1'), null);
     if (!me || typeof me.coins !== 'number') return;
     const sh = J(ls.get('gz.shop.v1'), {}), ac = J(ls.get(ACCT), {});
@@ -529,7 +532,7 @@
     ls.set('gzacct.granted', JSON.stringify(done.slice(-50)));
     await push({ force: false });
     list.forEach((g) => api('ack', { id: g.id }, true).catch(() => {}));   // keepalive：紧接着要刷新，别让确认被打断（打断了另一台设备会再发一遍）
-    try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'grant', n, vip, why: list[0].why })); } catch (_) { /* */ }
+    putFlash({ k: 'grant', n, vip, why: list[0].why });
     frozen = true; reload();
   }
 
@@ -705,7 +708,14 @@
   }
 
   // 两边都改过：挑一份（另一份服务器留着快照，客服能找回）
-  function chooseDialog(local, sv, o, m0) {
+  function chooseDialog(local, sv, o, m0, again) {
+    if (FL && !again) {
+      choosing = true;
+      FL.drop('login');   // 都登录上了，不用再请他登录
+      // 往房间里走时也马上问（房间那边等他选完再进）；排队时换了人：重新对账
+      if (!FL.add({ id: 'choose', tier: 'who', now: !!root.GZ_JOINING, when: () => sv.demo || owner() === o, show: () => chooseDialog(local, sv, o, m0, 1), drop: () => { choosing = false; sync(); } })) return;
+      return;
+    }
     choosing = true;   // 开着时不再自动保存 / 对账，免得又叠一张
     const a = summary(local), b = Object.assign({}, sv.data && Object.keys(sv.data).length ? summary(sv.data) : sv.sum || {});
     if (sv.at && !(b.la > 0)) b.la = sv.at;
@@ -743,7 +753,7 @@
       if (!o.startsWith('a:')) { choosing = false; setMeta({ owner: o, rev: sv.rev, hash: '' }); push({ force: true }); return; }
       const c = mask('<b class="gzme-low-t">替换账号里的进度？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-back>返回</button><button type="button" class="gzmp-btn is-pri" data-go>替换</button></div>', '替换账号里的进度');
       c.addEventListener('click', (ev) => {
-        if (ev.target === c || ev.target.closest('[data-back]')) { close(c); chooseDialog(local, sv, o, m0); return; }
+        if (ev.target === c || ev.target.closest('[data-back]')) { close(c); chooseDialog(local, sv, o, m0, 1); return; }
         if (!ev.target.closest('[data-go]')) return;
         close(c); choosing = false;
         if (owner() !== o) { sync(); return; }
@@ -755,23 +765,34 @@
   }
 
   /* 登录后还顶着游客名 / 游客头像 → 直接打开「名字和头像」（2026-12-17 用户：登录回来引导改名字和头像） */
+  function guestNamed() { const pf = J(ls.get('gz.profile.v1'), {}); return !!user() && (pf.avatar === 'guest' || /^游客\d{6}$/.test(ls.get(NICK) || '')); }
   function nameGuide() {
-    const pf = J(ls.get('gz.profile.v1'), {}), nick = ls.get(NICK) || '';
-    if (!user() || !(pf.avatar === 'guest' || /^游客\d{6}$/.test(nick))) return;
+    if (!guestNamed()) return;
     const ed = document.querySelector('.gzmp-hero [data-edit]');
     if (ed) ed.click();
   }
 
+  // 刷新后要弹的卡记在 sessionStorage。排队版能记好几张（原来只有一格，登录礼和补偿撞上会丢一张）
+  function putFlash(f) {
+    try {
+      const old = FL ? J(sessionStorage.getItem(FLASH), null) : null, l = Array.isArray(old) ? old : old ? [old] : [];
+      sessionStorage.setItem(FLASH, JSON.stringify(FL ? l.filter((x) => x.k !== f.k || f.k === 'grant').concat(f) : f));
+    } catch (_) { /* */ }
+  }
   // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿（2026-12-17 用户定：弹窗一律图在上、字在下）
   function flash() {
     if (away()) { onHome(flash); return; }
     let f = null;
     try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ }
     if (!f) return;
+    if (FL) { [].concat(f).forEach((x, i) => FL.add({ id: 'got-' + x.k + (x.k === 'grant' ? i : ''), tier: 'got', ord: { restored: 0, gift: 1, home: 2 }[x.k] || (x.k === 'grant' ? 3 : 0), show: () => flashCard(x) })); return; }
+    flashCard(f);
+  }
+  function flashCard(f) {
     // 2026-12-17 用户：发猪币一律用游戏里兑换成功那张猪币卡（猪抱金币 +N 猪币、收下、金币雨落进余额）
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
     if (Me && Me.gotCoins && (f.k === 'gift' || f.k === 'home')) {
-      Me.gotCoins(f.n, f.k === 'gift' ? '登录成功' : '欢迎回来', f.k === 'gift' ? nameGuide : null);
+      Me.gotCoins(f.n, f.k === 'gift' ? '登录成功' : '欢迎回来', f.k !== 'gift' ? null : FL ? () => FL.add({ id: 'name', tier: 'name', when: guestNamed, show: nameGuide }) : nameGuide);
       return;
     }
     const P = root.GongzhuPig;   // 猪的形象统一（预览 ?gzpigs=b）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
@@ -785,7 +806,7 @@
       (f.n ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip ? (P ? P.vipDays(f.vip) : '<p class="gzac-p">会员 +' + f.vip + ' 天</p>') : '');
     if (!html) return;
     const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
-    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) { close(m); if (f.k === 'gift') setTimeout(askHome, 400); } });
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) { close(m); if (f.k === 'gift') setTimeout(() => askHome(), 400); } });
   }
 
   // ── 放到桌面：按微信 / iPhone / 安卓给图文步骤；安卓 Chrome 能直接弹「安装」──
@@ -892,7 +913,8 @@
     return false;
   }
   function askSame(n) {
-    return new Promise((res) => {
+    return new Promise((res0) => {
+      const off = FL ? FL.hold(null, 6e5) : null, res = (v) => { if (off) off(); res0(v); };
       const m = mask((root.GongzhuPig ? loginArt() : ART) + '<b class="gzme-low-t">' + (n ? '接着「' + esc(n) + '」的进度玩？' : '接着原来的进度玩？') + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-no>不是我</button><button type="button" class="gzmp-btn is-pri" data-yes>接着玩</button></div>', '接着玩');
       m.addEventListener('click', (e) => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]')) { close(m); res(!!y); } });
@@ -985,9 +1007,10 @@
   }
   // 请他重新登录接着玩（本机存档被清空了 / 登录过期）。一次打开只问一次
   let reloginAsked = false;
-  function askRelogin() {
+  function askRelogin(turn) {
     relogin = true;
     if (reloginAsked || user()) return;
+    if (FL && !turn) { FL.add({ id: 'login', tier: 'who', ord: 1, when: () => !user() && !reloginAsked && !frozen, show: () => askRelogin(1) }); return; }
     if (away()) { onHome(askRelogin); return; }
     if (document.querySelector('.gzac-m')) { setTimeout(askRelogin, 1500); return; }
     reloginAsked = true;
@@ -998,10 +1021,11 @@
   }
 
   // 从桌面图标打开：第一次送猪币；iPhone 上是空存档又没登录 → 请他登录接回进度
-  function homeOpened() {
+  function homeOpened(turn) {
     if (!STANDALONE) return false;
     const local = snapshot();
     if (IOS && !user() && fresh(local)) {
+      if (FL && !turn) { FL.add({ id: 'login', tier: 'who', ord: 1, when: () => !user() && fresh(snapshot()) && !frozen, show: () => homeOpened(1) }); return true; }
       const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
@@ -1012,12 +1036,13 @@
     if (a.home || !me || typeof me.coins !== 'number') return false;
     me.coins += HOME_GIFT; (me.led = me.led || []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT });
     ls.set('gz.mepv.v1', JSON.stringify(me)); a.home = Date.now(); ls.set(ACCT, JSON.stringify(a)); touched(ACCT);
-    try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'home', n: HOME_GIFT })); } catch (_) { /* */ }
-    if (HAND) { document.querySelectorAll('.gzac-m').forEach((x) => x.remove()); flash(); } else reload();   // ?gzhand=b：不刷新，直接弹猪币卡（刚接上进度的「进度回来了」让给它）
+    putFlash({ k: 'home', n: HOME_GIFT });
+    if (HAND) { if (!FL) document.querySelectorAll('.gzac-m').forEach((x) => x.remove()); flash(); } else reload();   // ?gzhand=b：不刷新，直接弹猪币卡（刚接上进度的「进度回来了」让给它）
     return true;
   }
   // 提醒放到桌面：登录成功那张卡关掉后 / 打完第 2 盘起回主页面（3 天内不再问，最多 2 次）
-  function askHome() {
+  function askHome(turn) {
+    if (FL && turn !== 1) { FL.add({ id: 'desk', tier: 'tip', ord: 1, show: () => askHome(1) }); return; }
     if (STANDALONE || document.querySelector('.gzac-m')) return;
     const a = J(ls.get(ACCT), {});
     if (a.home || (a.hask || 0) >= 2 || Date.now() - (a.haskAt || 0) < 3 * 864e5) return;
@@ -1235,6 +1260,7 @@
       paintCard(); paintGuest();
     });
     const first = sync();
+    if (FL) FL.hold(first, 6000);   // 第一次对账没回来前，后面的都先等着（断网最多等 6 秒）
     first.then(() => { if (!frozen) syncedDone(); });   // frozen = 换了存档、马上要刷新页面
     first.then(keepTicket);
     setInterval(keepTicket, 60000);

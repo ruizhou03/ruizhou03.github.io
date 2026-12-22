@@ -7786,7 +7786,7 @@
     els.app.classList.add('is-cover');
     if (coverUi) coverUi.show();
     if (msg) toast(msg);
-    if (GZEXP && expAskDue) setTimeout(askExpose, 500);
+    if (GZEXP && expAskDue) { if (window.GZFlow) window.GZFlow.add({ id: 'expose', tier: 'tip', when: () => expAskDue && coverOn, show: askExpose }); else setTimeout(askExpose, 500); }
   }
   /* ?gzexp=b：不明牌打完一局、回到主页面 → 问一次「试试明牌？」（每台设备只问一次）。画：四张能明的牌明出来的样子摊成扇形。
    * 「学一下」进明牌教程（学完开局单上的明牌自动打开）；「以后再说」就算了，想开自己去开局单上点 */

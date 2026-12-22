@@ -315,6 +315,8 @@ body_class: gz-fullscreen
 <script>window.GZ_BUILD = "{{ site.time | date: '%s' }}"; window.GZ_MIN = {{ site.data.gongzhu_min | jsonify }};</script>
 <!-- 猪的形象统一（预览 ?gzpigs=b，2026-12-22；?gzpigs=0 关）：标准猪都在这一份里，要排在最前面。只记在当前标签页，没开就不加载、各处照旧 -->
 <script>try { if (/[?&]gzpigs=/.test(location.search)) sessionStorage.setItem('gzpigs.pv', /[?&]gzpigs=b/.test(location.search) ? 'b' : ''); if (sessionStorage.getItem('gzpigs.pv') === 'b') document.write('<script src="/assets/js/games/gongzhu-pig.js?v=' + window.GZ_BUILD + '"><\/script>'); } catch (_) { /* 存不了就不开 */ }</script>
+<!-- 弹窗排队（预览 ?gzflow=b，2026-12-22；?gzflow=0 关）：自己跳出来的弹窗统一排先后，要排在账号脚本前面。只记在当前标签页，没开就不加载、各处照旧 -->
+<script>try { if (/[?&]gzflow=/.test(location.search)) sessionStorage.setItem('gzflow.pv', /[?&]gzflow=b/.test(location.search) ? 'b' : ''); if (sessionStorage.getItem('gzflow.pv') === 'b') document.write('<script src="/assets/js/games/gongzhu-flow.js?v=' + window.GZ_BUILD + '"><\/script>'); } catch (_) { /* 存不了就不开 */ }</script>
 <!-- 存档跟着账号走（2026-12-17 用户说上线：默认开，?gzacct=0 关；用户：玩得好好的不能突然变成新号）：全站登录（auth.js + 登录弹层 auth.html）和存档备份 gongzhu-acct-pv.js。
      ?gzacct=0 时整段不加载（template 里的东西浏览器不跑）；要排在游戏代码前面，昵称得在 gongzhu.js 读之前摆好 -->
 <template id="gz-auth-tpl">{% include auth.html %}</template>
