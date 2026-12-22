@@ -1083,7 +1083,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-sp-flyer.is-joy .gzp-eye { display: none; }
 .gzp .gzp-mad { display: none; }   /* ?gzemo2 狠版送猪：皱眉 */
 .gz-sp-flyer.is-mad .gzp-mad { display: inline; }
-/* ?gzsheep=b 送羊：羊尾巴是一团毛，绕它自己转；狠版（对机器人）才长弯羊角 */
+/* 送羊：羊尾巴是一团毛，绕它自己转；狠版（对机器人）才长弯羊角 */
 .gzs .gzp-tail { transform-origin: 16px 37px; }
 .gzs .gzs-horn { display: none; }
 .gz-sp-flyer.is-ram .gzs-horn { display: inline; }
