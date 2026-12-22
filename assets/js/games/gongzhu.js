@@ -450,7 +450,7 @@
   /* ───── 存档 ───── */
 
   function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; } }
-  function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (_) { /* 无痕模式等：不存也能玩 */ } }
+  function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (_) { return false; /* 无痕模式等：不存也能玩 */ } }
 
   // ?gztut= 预览（2026-12-10）：第一次来的设备默认入门场（数据：新人直接进普通场交门票，没打完第一局就走）
   const settings = Object.assign({ tier: GZTUT_PV && !readJSON(SETTINGS_KEY) ? 'easy' : 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
@@ -548,7 +548,21 @@
     syncBarPv();
     buildSeats();
   }
-  function save() { if (!match.tutorial && !match.online && !match.demo) writeJSON(STORE_KEY, { v: VERSION, match }); }
+  function save() {
+    if (match.tutorial || match.online || match.demo || match === soloDropped) return;   // 左滑清掉的那盘不再存回去（2026-12-22 边界排查：进一次联机它又回来了）
+    if (soloStale(match)) return;
+    if (writeJSON(STORE_KEY, { v: VERSION, match })) keptSeeds.add(match.seed);
+  }
+  /* 同一盘开在两个标签页（2026-12-22 边界排查）：另一页可能已经打到更后面、打完、或换了新的一盘，这一页手里的就旧了——以存档为准，
+   * 旧的既不接着打、也不盖回去。只在这一页确实存成过 / 读出过这一盘时才拿存档来比（存不进本机时存档是老的，不能信） */
+  const keptSeeds = new Set();
+  const soloAt = (m) => (m.over ? 1e6 : 0) + (m.roundNo | 0) * 100 + (m.round ? m.round.trickNo * 4 + m.round.trick.length : m.last ? 99 : 0);
+  function soloStale(m) {
+    if (!keptSeeds.has(m.seed)) return false;
+    const s = readJSON(STORE_KEY), x = s && s.v === VERSION ? s.match : null;
+    return !!x && (x.seed !== m.seed || soloAt(x) > soloAt(m));
+  }
+  const soloNow = (m) => (soloStale(m) ? loadSaved() : m);   // 存档里的已经打完 = null
   /* 单机身份（预览 ?gzmenu=me-a|me-b）：单机也用联机那套名字和矢量头像，名字和联机共用 GamesShell.Identity，头像记在本机；
    * 没设过就随机起一个（同百变小咪）。不带预览参数时仍是一个「我」字 */
   const PROFILE_KEY = 'gz.profile.v1';
@@ -2969,6 +2983,7 @@
     if (match.online) { bindOnlineSettle(d); return; }
     d.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', (e) => {
       if (match.demo && finDemoReplay) { finDemoReplay(); return; }   // 盘终演示：按钮只是重播
+      if (e.currentTarget.dataset.act === 'next' && soloBots() && soloStale(match)) { closeDialog(); playSolo(match); return; }   // 别的标签页已经打到后面去了：接那边的
       // ?gzrelief=b：「再来一盘」松露不够这一场——以前悄悄换到够得着的场，现在弹救济粮卡（领够了「开始」/ 去够得着的场 / 取消留在领奖台）
       const ec = mePv && mePv.econ;
       // 2026-12-12 用户：点了这一页的「下一局」也变灰，等卡上领够了两颗一起变红；卡上的「下一局」直接开下一局
@@ -8118,7 +8133,7 @@
   }
   /* 单机「继续对局」卡左滑清除（2026-12-13 用户：照联机「回到房间」卡）：删掉存档；内存里暂停着的那一盘记下来不再认 */
   let soloDropped = null;
-  function curSolo() { return soloBots() && match !== soloDropped ? match : loadSaved(); }
+  function curSolo() { return soloBots() && match !== soloDropped ? soloNow(match) : loadSaved(); }
   function forgetSolo() {
     if (soloBots()) soloDropped = match;
     if (tut && tut.saved) tut.saved = null;
@@ -8132,6 +8147,7 @@
     const m = saved.match;
     m.rules = R.normalizeRules(m.rules);
     if (HL) HL.restore(m); else m.hl = null;
+    keptSeeds.add(m.seed);
     return m;
   }
 
@@ -8292,6 +8308,10 @@
   }
   // 进单机：给了这一盘就接着打（打到哪算哪），没给就新开一盘
   function playSolo(m) {
+    if (m) {
+      m = soloNow(m);
+      if (!m) { leaveFinishedSolo(); return; }   // 这一盘已经在别的标签页里打完了
+    }
     hideCover();
     warmAi([settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []));
     stopClock();
