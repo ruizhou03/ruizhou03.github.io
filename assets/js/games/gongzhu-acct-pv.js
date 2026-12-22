@@ -265,6 +265,15 @@
       return grants(r.j.grants);
     }
     // 2026-12-21 模拟查出：版本号对得上、本机却成了空号（被清 / 写坏），服务器那份有进度 → 不能拿空号去推（服务器会拒、来回转），直接拉回服务器那份
+    /* 2026-12-21 第二轮模拟查出：有真进度的游客登录一个「在别处注册了、一盘没打」的账号（账号那份只有新手礼 / 登录礼），
+     * 原来会弹「留哪一份」、一不小心选错就丢了本机的进度。这种账号那份没什么可留的（没打过牌、没会员）→ 直接把本机进度并进账号，不问；
+     * 账号原来那份服务器留快照。登录礼按本机这份算（没领过就领） */
+    if (isAcct && !sameOwner && summary(local).g > 0 && summary(sv.data).g === 0 && !(summary(sv.data).vip > Date.now())) {
+      setMeta({ owner: o, rev: sv.rev, hash: '' });
+      giveGift(); ls.set(MIG, '1');
+      await push({ force: true });
+      return grants(r.j.grants);
+    }
     if (sameOwner && m.rev === sv.rev && !(m.hash && fresh(local) && !fresh(sv.data))) {     // 两边对得上
       if (dirty) await push(); else memoWrite(local);
       return grants(r.j.grants);
@@ -899,6 +908,12 @@
   }
 
   async function boot() {
+    // 2026-12-21 第二轮模拟查出：没登录、全站设备号却还是账号 id（a_…，以前退出时没还原）→ owner() 为空，进度一直没备份。
+    // 换回登录前的设备号；没有就给这台设备起一个新的（只影响备份用的设备号，本机进度不动）
+    if (!user() && did().startsWith('a_')) {
+      const anon = ls.get('gs.did.anon.v1');
+      ls.set('gs.did.v1', anon && !anon.startsWith('a_') && /^[\w.:-]{4,80}$/.test(anon) ? anon : 'gz-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+    }
     // 链接 / cookie 里带着票（只有开了预览的那边才会发票）→ 这边也算开了预览，接上
     let handed = false;
     if (HAND || /[?&]gzx=/.test(location.search) || /(?:^|;\s*)gzx=/.test(document.cookie)) {
