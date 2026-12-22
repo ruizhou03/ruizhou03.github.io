@@ -48,6 +48,25 @@
     }
     return s + circ(cx, cy, r * 0.82, center);
   }
+  // 送猪的猪「圆滚滚」（2026-12-22 用户从四只里选定；和羊同一种画法：深一号的描边、脸朝前。?gzsheep=0 还是旧的尖耳朵那只）：大脑袋、小短腿、两片小圆耳朵立在头后面
+  // 零件 class：gzp-la / gzp-lb 腿、gzp-tail 尾巴、gzp-ear、gzp-eye、gzp-joy、gzp-mad
+  function pigParts() {
+    const P = '#fac3cb', E = '#d98896', S = '#f093a3', N = '#9c4256';
+    const ol = (w) => ' stroke="' + E + '" stroke-width="' + w + '" stroke-linejoin="round"';
+    const leg = (x, y) => '<rect x="' + x + '" y="' + y + '" width="5.6" height="7.4" rx="2.8" fill="' + E + '"/>';
+    const ear = '<path d="M30.6 25.6C26.6 21.4 26.4 15.6 28.8 14.4 32 13 37 16 38.4 20Z" fill="' + P + '"' + ol(1.5) + '/>' + pth('M31.4 22.6C29.4 19.8 29.2 17.2 30.2 16.8 31.8 16.4 34.4 18 35.4 20.2Z', '#ec93a3');
+    const tail = 'M14 40c-4.6.8-7-2.8-4.6-5 2-1.8 4.4.4 3 2.3-1 1.4-3.2.8-3.2-.8';
+    return '<g class="gzp-tail">' + stk(tail, E, 3.6) + stk(tail, P, 1.9) + '</g>' +
+      '<g class="gzp-la">' + leg(17, 47) + leg(31, 47.8) + '</g><g class="gzp-lb">' + leg(23.6, 47.8) + leg(37.6, 47) + '</g>' +
+      '<path d="M12.5 40.5C12.5 31.5 19 27.5 27.5 27.5S43.5 32 43.5 41 37 52 28 52 12.5 49.5 12.5 40.5Z" fill="' + P + '"' + ol(1.5) + '/>' +
+      '<g class="gzp-head">' + ear + '<g class="gzp-ear"><g transform="translate(85 0) scale(-1 1)">' + ear + '</g></g>' +
+      ell(42.5, 31, 15.2, 13.6, P, ol(1.5)) + stk('M33.6 22.8q3.6-3 8-3.2', '#fde3e7', 2) +
+      '<g class="gzp-eye">' + eye(36.6, 29.6, 2.5) + eye(49.4, 29.6, 2.5) + '</g>' +
+      '<g class="gzp-joy">' + stk('M34.4 30.4q2.2-3 4.4 0M47.2 30.4q2.2-3 4.4 0', INK, 1.8) + '</g>' +
+      '<g class="gzp-mad">' + stk('M34.2 25l4.6 1.9M51.8 25l-4.6 1.9', INK, 1.9) + '</g>' +
+      ell(35, 36.4, 2.2, 1.4, '#ee7f8e', ' opacity=".75"') + ell(51, 36.4, 2.2, 1.4, '#ee7f8e', ' opacity=".75"') + stk('M41.5 41.9q2 1.7 4 0', '#a94a5e', 1.4) +
+      ell(43.5, 36, 6.4, 4.6, S, ol(1.2)) + ell(41.6, 36, 1, 1.65, N) + ell(45.4, 36, 1, 1.65, N) + '</g>';
+  }
   const DRAW = {
     flower: () =>
       pth('M23 31c-9-1-13-7-12-14 7 0 12 6 12 14Z', '#8cbf7f') + pth('M41 31c9-1 13-7 12-14-7 0-12 6-12 14Z', '#8cbf7f') +
@@ -86,15 +105,15 @@
       return stk('M32 13V6.5M24.5 15l-4-3.6M39.5 15l4-3.6', '#e9b949', 2.8) + stk('M9 24q-4 6-1 12M55 24q4 6 1 12', '#e9b949', 2.4) +
         r + '<g transform="translate(64 0) scale(-1 1)">' + r + '</g>';
     },
-    pig: () =>
+    pig: () => GZSHEEP ? pigParts().replace(/<g class="gzp-(joy|mad)">.*?<\/g>/g, '') :
       stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', '#e993a3', 2.6) +
       '<rect x="17.5" y="45" width="5.5" height="10" rx="2.75" fill="#e993a3"/><rect x="25" y="46" width="5.5" height="10" rx="2.75" fill="#e993a3"/>' +
       '<rect x="33" y="46" width="5.5" height="10" rx="2.75" fill="#e993a3"/><rect x="39.5" y="45" width="5.5" height="10" rx="2.75" fill="#e993a3"/>' +
-      ell(30, 40, 17, 12, '#f4b2bd') + (GZSHEEP ? '' : '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>') +
+      ell(30, 40, 17, 12, '#f4b2bd') + '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>' +
       pth('M37 21 38.5 11 46 18.5Z', '#e0889a') + pth('M51 20 55 11 57 21Z', '#e0889a') + circ(46, 30, 11.5, '#f4b2bd') +
       ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
       eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + blush(39.5, 33.5) +
-      (GZSHEEP ? '' : pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c')),
+      pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c'),
   };
   // 贴纸描边：整幅再画一遍，颜色全换成奶油白、描粗垫在底下；再往下垫一层淡淡的影子（别的游戏的道具也用它，见 zhamao-social.js）
   function sticker(body) {
@@ -231,18 +250,25 @@
       '<feOffset in="d" dy="1.8" result="sd"/><feFlood flood-color="#5a4632" flood-opacity=".22"/><feComposite in2="sd" operator="in" result="s"/>' +
       '<feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
       '<g filter="url(#gzpO)" transform="translate(32 32) scale(.86) translate(-32 -32)">' +
-      '<g class="gzp-tail">' + stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', PD, 2.6) + '</g>' +
+      (GZSHEEP ? pigParts() : '<g class="gzp-tail">' + stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', PD, 2.6) + '</g>' +
       '<g class="gzp-la">' + leg(17.5, 45) + leg(33, 46) + '</g><g class="gzp-lb">' + leg(25, 46) + leg(39.5, 45) + '</g>' +
-      ell(30, 40, 17, 12, PK) + (GZSHEEP ? '' : '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>') +
-      (GZSHEEP ? '' : pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c')) +
+      ell(30, 40, 17, 12, PK) + '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>' +
+      pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c') +
       '<g class="gzp-head">' + pth('M37 21 38.5 11 46 18.5Z', PE) + circ(46, 30, 11.5, PK) + '<g class="gzp-ear">' + pth('M51 20 55 11 57 21Z', PE) + '</g>' +
       ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
       '<g class="gzp-eye">' + eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + '</g>' +
       '<g class="gzp-joy">' + stk('M40.2 28.4q2.3-3 4.6 0M48.7 27.4q2.3-3 4.6 0', INK, 1.9) + '</g>' +
-      '<g class="gzp-mad">' + stk('M39.2 22.6l6 2.4M54.4 21.2l-5.6 3.2', INK, 2.2) + '</g>' + blush(39.5, 33.5) + '</g></g></svg>';
+      '<g class="gzp-mad">' + stk('M39.2 22.6l6 2.4M54.4 21.2l-5.6 3.2', INK, 2.2) + '</g>' + blush(39.5, 33.5) + '</g>') + '</g></svg>';
   })();
-  // 贴在挨拱那人头像上的猪鼻子 + 猪耳朵（64 格，和头像一样大）
-  const PIG_FACE = '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' +
+  // 贴在挨拱那人头像上的猪鼻子 + 猪耳朵（64 格，和头像一样大）；PIG_FACE_R = 跟圆滚滚配套的圆耳朵
+  const PIG_FACE_R = (() => {
+    const d = 'M5 17C0 9 0-1 5-3.4 11-6 20-1 23 6 16 8 9 12 5 17Z', oe = ' stroke-linejoin="round"';
+    const ear = '<path d="' + d + '" fill="' + CREAM + '" stroke="' + CREAM + '" stroke-width="6"' + oe + '/><path d="' + d + '" fill="#fac3cb" stroke="#d98896" stroke-width="2"' + oe + '/>' +
+      pth('M7 10.5C4.4 6 4.6 1.4 7 .6 10.4-.4 15 2 17 5 13 6.2 9.6 8 7 10.5Z', '#ec93a3');
+    return '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' + ear + '<g transform="translate(64 0) scale(-1 1)">' + ear + '</g>' +
+      ell(32, 41, 14, 10.6, CREAM) + ell(32, 41, 11.8, 8.4, '#f093a3', ' stroke="#d98896" stroke-width="2"') + ell(28, 41, 2.1, 3.3, '#9c4256') + ell(36, 41, 2.1, 3.3, '#9c4256') + '</svg>';
+  })();
+  const PIG_FACE = GZSHEEP ? PIG_FACE_R : '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' +
     '<g stroke="' + CREAM + '" stroke-width="3" stroke-linejoin="round">' + pth('M6 14 9 -3 22 6Z', '#f4b2bd') + pth('M58 14 55 -3 42 6Z', '#f4b2bd') +
     ell(32, 41, 12, 8.6, '#f4b2bd') + '</g>' + pth('M9.5 10.5 11 1.5 18 6.5Z', '#e993a3') + pth('M54.5 10.5 53 1.5 46 6.5Z', '#e993a3') +
     ell(28, 41, 2.3, 3.4, '#a94a5e') + ell(36, 41, 2.3, 3.4, '#a94a5e') + '</svg>';
