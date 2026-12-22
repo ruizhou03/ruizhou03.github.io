@@ -9,6 +9,10 @@
  *   st    当时的状态快照 {c 松露, sk 连签天数, sg 今天签了没, tr 任务达成没领, tc 任务已领, g 打完几盘, tb 学完新手教程, ta 学完进阶教程}
  *   cv    主页点了哪个键 {k}
  *   me    打开「我的」
+ *   me    带 lg 字段的是登录流程（2026-12-22 用户要；借用服务器已认的 me，不用改后端）。只记走到哪步，绝不记邮箱 / 验证码 / 账号：
+ *         {lg see 看到「注册 / 游客」二选一 | guest 选了游客 | open 登录弹层打开 {f entry 从二选一 / other 别处}
+ *          | mail 发验证码 / code 验证码登录 / goog 谷歌登录 / hand 换浏览器接着玩，都带 {ok 1/0, e 错误码, n 这次打开页面第几次, ms 等了多少毫秒, nw 1 刚注册 / 0 老账号}
+ *          | away 弹层开着时切走 | shut 没登上就关掉，这两个带 {s mail 还没发码 / code 等着填码, t 弹层开了几秒} | out 退出账号}
  *   led   松露流水一笔 {w 原因, n 增减, b 之后余额}
  *   code  兑换码 {ok 1 成功 / 0 没这个码 / 2 领过了 / 3 过期, c 成功时的码}
  *   tut   教程 {k basic/adv/short, a start/step/skip/quit/done/leave, s 第几段讲解, tr 第几墩}
@@ -91,14 +95,66 @@
     ev('open', { f, cd, wx: /MicroMessenger/i.test(navigator.userAgent), nw: nw && !seenBefore, ds, no: n, pwa });
   }
 
+  // 登录流程漏斗（字段见文件头）：只包一层 SiteAuth 的方法、看着弹层开关，不碰 gongzhu-acct-pv.js / auth.js。出任何错都不影响登录
+  let loginAway = null;
+  function watchLogin() {
+    const A = root.SiteAuth, ov = document.getElementById('sa-overlay'), html = document.documentElement;
+    if (!A || !ov) return;
+    const lg = (k, p) => ev('me', Object.assign({ lg: k }, p));
+    const cnt = {};
+    let entryAt = 0, openAt = 0, stage = 'mail', done = false, seen = false;
+    const wrap = (name, k) => {
+      const fn = A[name];
+      if (typeof fn !== 'function') return;
+      A[name] = async function () {
+        const t0 = Date.now();
+        const n = cnt[k] = (cnt[k] || 0) + 1;
+        const rec = (r, e) => {
+          try {
+            const p = { ok: !!(r && r.ok), n, ms: Date.now() - t0 };
+            if (!p.ok) p.e = String(e || (r && r.error) || 'failed').replace(/[^\w-]/g, '').slice(0, 24) || 'failed';
+            else if (k === 'mail') stage = 'code';
+            else { done = true; const c = Number(r.user && r.user.createdAt); if (c > 0) p.nw = Date.now() - c < 180000; }
+            lg(k, p);
+          } catch (_) { /* 记不上不要紧 */ }
+        };
+        let r;
+        try { r = await fn.apply(this, arguments); } catch (err) { rec(null, 'network'); throw err; }
+        rec(r);
+        return r;
+      };
+    };
+    wrap('requestEmailCode', 'mail'); wrap('verifyEmailCode', 'code'); wrap('loginWithGoogle', 'goog'); wrap('useSession', 'hand');
+    const logout = A.logout;
+    if (typeof logout === 'function') A.logout = function () { lg('out'); return logout.apply(this, arguments); };
+    const secs = () => (Date.now() - openAt) / 1000;
+    const onOverlay = () => {
+      const on = ov.classList.contains('open');
+      if (on && !openAt) { openAt = Date.now(); stage = 'mail'; done = false; lg('open', { f: Date.now() - entryAt < 1500 ? 'entry' : 'other' }); }
+      else if (!on && openAt) { if (!done) lg('shut', { s: stage, t: secs() }); openAt = 0; }
+    };
+    const onEntry = () => { if (!seen && html.classList.contains('gzac-choosing')) { seen = true; lg('see'); } };
+    new MutationObserver(onOverlay).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(onEntry).observe(html, { attributes: true, attributeFilter: ['class'] });
+    onOverlay(); onEntry();
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('[data-ent]');
+      if (!b) return;
+      if (b.dataset.ent === 'guest') lg('guest'); else entryAt = Date.now();
+    }, true);
+    loginAway = () => { if (openAt && !done) lg('away', { s: stage, t: secs() }); };
+  }
+
   if (!OFF) {
     open();
+    try { watchLogin(); } catch (_) { /* 记不上不要紧 */ }
     // 等编号算好再发第一批（一般几毫秒）；页面一藏起来（切走 / 锁屏 / 关掉）马上用 sendBeacon 发
     if (pidReady) pidReady.then(() => setTimeout(flush, 3000));
     let shownAt = Date.now();
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (root.GongzhuTrack && root.GongzhuTrack.onHide) { try { root.GongzhuTrack.onHide(); } catch (_) { /* */ } }
+        if (loginAway) loginAway();
         snap();
         ev('hide', { s: (Date.now() - shownAt) / 1000 });
         flush(true);
