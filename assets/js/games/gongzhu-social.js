@@ -30,9 +30,8 @@
   ];
   const TEXT_MAX = 30;
   const COOLDOWN_MS = 2500;   // 和服务器一致：同一个人 2.5 秒内只能发一次
-  /* 冷却看得懂（2026-12-22 预览 ?gzcd=a|b，默认不变）：我扔出去的动画整个播完（含落地后的余味）之前，对谁、用哪样都不能再扔——原来只锁 2.5 秒，
-   * 动画有 2–5 秒，没播完就又能扔；锁着的时候点了也只是按钮轻轻一抖。现在锁到播完，点开谁的面板都看得见还要等多久，到点自己亮回来：
-   *   a 每个道具变灰，颜色像钟表一样顺时针转回来；b 道具变灰，中间一小条：刚才那样东西正往那个人的头像走，走到了就能扔。
+  /* 冷却看得懂（2026-12-22 用户选定上线，默认；?gzcd=0 回旧版）：我扔出去的动画整个播完（含落地后的余味）之前，对谁、用哪样都不能再扔——原来只锁 2.5 秒，
+   * 动画有 2–5 秒，没播完就又能扔；锁着的时候点了也只是按钮轻轻一抖。现在锁到播完，点开谁的面板，道具都是灰的，颜色像钟表一样顺时针转回来，转满就能扔。
    * CD_LEN = 每样道具从扔出去到画面干净要多久（毫秒，实测），几套动画的按套数排；改了动画时长要跟着改 */
   const CD_LEN = {
     flower: [2200, 3650], water: [3000], rooster: [2400], clap: [2100], egg: [2900], hammer: [3700, 4600],
@@ -298,7 +297,6 @@
       stk('M24 3q3-3 6 0M35 4q3-3 6 0', '#ecdccc', 1.6) + pth('M32 6.5 34.4 10 32 13.5 29.6 10Z', '#b4392c') + '</svg>';
   })();
 
-  const CD_TALK = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 14h36a8 8 0 0 1 8 8v17a8 8 0 0 1-8 8H32L20 57V47h-6a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8Z" fill="#fffdf6" stroke="#1d1b18" stroke-width="3.4" stroke-linejoin="round"/>' + circ(21, 31, 3.2, INK) + circ(32, 31, 3.2, INK) + circ(43, 31, 3.2, INK) + '</svg>';
   const HEART = (c) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 21s-8-5.1-8-11.1A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9C20 15.9 12 21 12 21Z" fill="' + c + '"/></svg>';
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
@@ -363,8 +361,8 @@
     host.root.appendChild(layer);
     let pop = null, popFor = null;
     let lastSend = -1e9;
-    const CD = kit ? '' : (/^[ab]$/.exec(new URLSearchParams(location.search).get('gzcd') || '') || [''])[0];   // 见 CD_LEN
-    let cdUntil = -1e9, cdEv = null;   // 我刚发的那一条、道具锁到什么时候
+    const CD = !kit && new URLSearchParams(location.search).get('gzcd') !== '0';   // 见 CD_LEN
+    let cdFrom = -1e9, cdUntil = -1e9;   // 道具从什么时候锁到什么时候
     let gen = 0;            // clear() 作废还在排队的回应 / 延时
     const bubbles = new Map();
 
@@ -419,7 +417,7 @@
       p.style.transformOrigin = side === 'up' ? tx + 'px 0' : side === 'dn' ? tx + 'px 100%' : side === 'lf' ? '0 ' + ty + 'px' : '100% ' + ty + 'px';
     }
     function cooling() { return Date.now() - lastSend < COOLDOWN_MS; }
-    /* ───── ?gzcd：冷却画在面板里 ───── */
+    /* ───── 冷却画在面板里（?gzcd=0 关）───── */
     let cdRaf = 0;
     const cdEnd = (chat) => (chat ? lastSend + CD_MIN : cdUntil);   // 说一句不等动画，只守最短间隔
     function cdStart(ev) {
@@ -427,28 +425,17 @@
       if (!CD) return;
       const kind = ev.kind === 'prop' && !reduce() ? kindOf(ev.prop, ev.to) : '', len = CD_LEN[kind] || [kind ? 3000 : 0];
       const anim = kind ? (len[variantOf(ev, kind)] || len[0]) + 150 : 0;   // 多留 150：慢一点的手机上最后一点余味也散完
+      if (ev.kind === 'prop' || lastSend >= cdUntil) cdFrom = lastSend;   // 动画没完时说了一句：道具那圈接着原来的转，不从头来
       cdUntil = Math.max(cdUntil, lastSend + Math.max(CD_MIN, anim));
-      if (ev.kind === 'prop' || !cdEv || Date.now() >= cdEv.until) cdEv = { ev, from: lastSend, until: cdUntil };
     }
     const blocked = (chat) => (CD ? Date.now() < cdEnd(chat) : cooling());
-    function refuse(el) {   // 锁着还点：b 让中间那条动一下，其余抖被点的那个
-      const lane = pop && pop.querySelector('.gz-cd-lane');
-      nudge(lane ? lane.firstChild : el);
-    }
     function cdPaint(p, chat) {   // 面板打开时还锁着：画上，跟着时间走，到点亮回来
       if (!CD || !blocked(chat)) return;
       const box = p.querySelector(chat ? '.gz-sp-lines' : '.gz-sp-props'), btns = [...box.querySelectorAll('button')];
-      const from = chat ? lastSend : cdEv.from, end = cdEnd(chat);
-      p.classList.add('is-cd', 'is-cd-' + CD);
+      const from = chat ? lastSend : cdFrom, end = cdEnd(chat);
+      p.classList.add('is-cd');
       btns.forEach((b) => b.setAttribute('aria-disabled', 'true'));
-      if (!chat && CD === 'a') btns.forEach((b) => { const ic = b.querySelector('.gz-sp-ic'), top = ic.cloneNode(true); top.className = 'gz-cd-top'; ic.appendChild(top); });
-      if (!chat && CD === 'b') {
-        const e = cdEv.ev, lane = document.createElement('div'), av = e.kind === 'prop' && host.avatar(e.to);
-        lane.className = 'gz-cd-lane' + (av ? '' : ' is-talk');
-        lane.innerHTML = '<div><span class="gz-cd-road"></span><span class="gz-cd-to"></span><span class="gz-cd-go">' + (e.kind === 'prop' ? PIC[e.prop] : CD_TALK) + '</span></div>';
-        if (av) lane.querySelector('.gz-cd-to').appendChild((av.querySelector('.gz-av-face') || av).cloneNode(true));   // 只要脸，不带角标
-        box.appendChild(lane);
-      }
+      if (!chat) btns.forEach((b) => { const ic = b.querySelector('.gz-sp-ic'), top = ic.cloneNode(true); top.className = 'gz-cd-top'; ic.appendChild(top); });
       const step = () => {
         if (pop !== p) return;
         const t = Math.max(0, Math.min(1, (Date.now() - from) / (end - from)));
@@ -486,7 +473,7 @@
       cdPaint(p);
       p.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
         if (!host.canSend()) { closePop(); return; }
-        if (blocked()) { refuse(b); return; }
+        if (blocked()) { nudge(b); return; }
         closePop();
         const ev = { kind: 'prop', from: 0, to: l, prop: b.dataset.prop };
         if (emo3()) ev.v = rollV(ev.prop, l);
@@ -519,7 +506,7 @@
       cdPaint(p, true);
       p.querySelectorAll('.gz-sp-lines button').forEach((b) => b.addEventListener('click', () => {
         if (!host.canSend()) { closePop(); return; }
-        if (blocked(true)) { refuse(b); return; }
+        if (blocked(true)) { nudge(b); return; }
         closePop();
         const ev = { kind: 'chat', from: 0, text: b.textContent };
         cdStart(ev);
@@ -547,7 +534,7 @@
       placePop(p, btn, 'below');
       const say = (text, el) => {
         if (!host.canSend()) { closePop(); return; }
-        if (blocked(true)) { refuse(el); return; }
+        if (blocked(true)) { nudge(el); return; }
         closePop();
         const ev = { kind: 'chat', from: 0, text };
         cdStart(ev);

@@ -1064,8 +1064,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-social-pop.is-b .gz-sp-props button { border-radius: 12px; }
 .gz-social-pop.is-b .gz-sp-props button:active { transform: scale(0.92); }
 @keyframes gz-sp-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
-/* ?gzcd=a|b（2026-12-22 预览）：我扔的动画没播完，面板里看得见还要等多久（--cd 0→1 由 gongzhu-social.js cdPaint 推着走） */
-.is-cd-a .gz-sp-ic { position: relative; }
+/* 互动冷却（2026-12-22 用户选定上线，?gzcd=0 回旧）：我扔的动画没播完，面板里看得见还要等多久（--cd 0→1 由 gongzhu-social.js cdPaint 推着走） */
+.is-cd .gz-sp-ic { position: relative; }
 .is-cd .gz-sp-props button, .is-cd .gz-sp-lines button { cursor: default; }
 .gz-social-pop.is-cd .gz-sp-props button:hover, .gz-social-pop.is-cd .gz-sp-props button:active { background: none; transform: none; }
 .is-cd .gz-sp-ic > svg { filter: grayscale(1); opacity: 0.32; }
@@ -1076,18 +1076,6 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .is-cd-ok .gz-sp-ic { animation: gz-cd-ok 0.32s ease-out; }
 @keyframes gz-cd-ok { 40% { transform: scale(1.14); } }
 .is-cd .gz-sp-lines { -webkit-mask: linear-gradient(90deg, #000 calc(var(--cd) * 100%), rgba(0, 0, 0, 0.32) 0); mask: linear-gradient(90deg, #000 calc(var(--cd) * 100%), rgba(0, 0, 0, 0.32) 0); }
-.is-cd-b .gz-sp-props { position: relative; }
-.is-cd-b.is-cd .gz-sp-ic > svg { opacity: 0.2; }
-.gz-cd-lane { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity 0.18s; }
-.gz-cd-lane > div { position: relative; width: 166px; height: 54px; border-radius: 27px; background: #fffdf8; box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.1), 0 4px 14px rgba(60, 40, 20, 0.2); }
-.gz-cd-road { position: absolute; left: 14px; right: 52px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: linear-gradient(90deg, #e9b949 calc(var(--cd) * 100%), #ebe3d3 0); }
-.gz-cd-to { position: absolute; right: 8px; top: 8px; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; }
-.gz-cd-to > *, .gz-cd-to svg, .gz-cd-to img { display: block; width: 100%; height: 100%; }
-.gz-cd-go { position: absolute; left: calc(4px + var(--cd) * 84px); top: 10px; width: 34px; height: 34px; }
-.gz-cd-go svg { width: 100%; height: 100%; display: block; }
-.gz-cd-lane.is-talk .gz-cd-road { right: 14px; }
-.gz-cd-lane.is-talk .gz-cd-go { left: calc(6px + var(--cd) * 120px); }   /* 说一句没有对着谁，气泡走完整条 */
-.is-cd-ok .gz-cd-lane { opacity: 0; pointer-events: none; }
 .gz-sp-pigface svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .gzp .gzp-la rect, .gzp .gzp-lb rect { transform-box: fill-box; transform-origin: 50% 15%; }
 .gz-sp-flyer.is-trot .gzp-la rect { animation: gzp-leg 0.2s ease-in-out infinite alternate; }
