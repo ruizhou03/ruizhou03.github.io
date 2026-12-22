@@ -107,14 +107,14 @@
     const bal = () => (api.me() && api.me().coins ? api.me().coins() : 0);   // 上线（2026-12-13）：一律真猪币，不再有预览账
     /* 花猪币只走这里（2026-12-22 边界排查）：按这一刻的余额算，货（give 改 d）先记上、再扣钱，两样都真写进去了才算成；
      * 有一样没写进去就都退回原样、说一声，不演「买到了」 */
-    function deal(p, why, give) {
+    function deal(p, why, give, quiet) {
       pull();
       if (p > bal()) return false;
       const was = str(d);
       give();
       if (save() && (!(p > 0) || api.me().pay(-p, why) !== false)) return true;
       Object.keys(d).forEach((k) => delete d[k]); Object.assign(d, JSON.parse(was)); save();
-      if (window.GZ_NOTICE) window.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机存储空间不足' });
+      if (!quiet && window.GZ_NOTICE) window.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' });
       return false;
     }
     const vipOn = () => !!(d.vip && d.vip > Date.now());
@@ -1031,9 +1031,8 @@
     /* 兑换码送会员（2026-12-13 用户：兑换页也能兑会员）：同买会员一样往后叠天数、计入累计会员天数（资历档位），但不记 vpay（白送的不算花钱）。
      * 返回新到期时间和兑换后所在档，给「我的」兑换成功弹窗画卡 */
     grantNow = (days) => {
-      pull(); vtick(); if (!vipOn()) d.vsince = Date.now();
-      d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5;
-      const ok = save(); vipWas = vipSt(); applyLooks();
+      const ok = deal(0, '', () => { vtick(); if (!vipOn()) d.vsince = Date.now(); d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5; }, true);   // 没存进去 ok = false，由叫的那边说
+      vipWas = vipSt(); applyLooks();
       if (vc) paintVc();
       return { until: d.vip, tier: vtier(), ok };
     };

@@ -184,7 +184,7 @@ test('积分场（规则终点 none、按局数自己结束）算打完的一盘
   assert.equal(S.normalize(n).games[0].stop, true);   // 补过一次就不再补
 });
 
-test('逐局流水 rx：联机没打完、中途换了一盘，吃过的猪羊也留着（每日任务用），48 小时后清掉', () => {
+test('逐局流水 rx：联机没打完、中途换了一盘，吃过的猪羊也留着（每日任务用），96 小时后清掉', () => {
   const s = S.empty(), T = 1e12;
   S.note(s, snap('n:A:1', 1, { mode: 'net', mine: [R.PIG], friends: 1, tiers: null }), T);
   S.note(s, snap('n:A:1', 1, { mode: 'net', mine: [R.PIG], friends: 1, tiers: null }), T + 1);   // 快照重放不重记
@@ -193,7 +193,9 @@ test('逐局流水 rx：联机没打完、中途换了一盘，吃过的猪羊�
   let sm = S.summarize(s);
   assert.equal(sm.rx.length, 2);
   assert.deepEqual([sm.rx[0].m, sm.rx[0].pig, sm.rx[0].fr, sm.rx[1].sh, sm.rx[1].fr], ['n', 1, 1, 1, 0]);
-  S.note(s, snap('s:9', 1), T + 49 * 3600e3);
+  S.note(s, snap('s:9', 1), T + 71 * 3600e3);   // 新手限时任务看前 3 天的累计：第 3 天末还得数得到第 1 天的（以前只留 48 小时，进度会倒退）
+  assert.equal(S.summarize(s).rx.length, 3);
+  S.note(s, snap('s:10', 1), T + 97 * 3600e3);
   sm = S.summarize(s);
-  assert.equal(sm.rx.length, 1);
+  assert.equal(sm.rx.length, 2);
 });
