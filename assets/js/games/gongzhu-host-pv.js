@@ -30,7 +30,8 @@
   function create(cfg, A) {
     const root = A.els.app;
     root.classList.add('gzh-row-' + cfg.row, 'gzh-pause-' + cfg.pause, 'gzh-rec-' + cfg.rec);
-    const CARD = 'a';   // 2026-11-23 用户定甲（印信）
+    // 2026-11-23 用户定甲（印信）；?gzonl=b（2026-12-22 预览）= pig：和单机同一张暂停弹窗（打盹的猪）
+    const CARD = A.pausePig ? 'pig' : 'a';
     let veil = null, chip = null, mark = null;
 
     const st = () => { const o = A.online(); return o && o.st; };
@@ -128,6 +129,12 @@
       const go = host ? '<button type="button" class="gz-btn gz-btn-primary gzh-pc-go" data-resume>' + IC.play + '<span>继续</span></button>' : '';
       const wait = '<span class="gzh-pc-wait" aria-hidden="true"><i></i><i></i><i></i></span>';
       const bars = '<span class="gzh-pc-bars" aria-hidden="true"><i></i><i></i></span>';
+      // 房主：主页面 / 继续（同单机）；别人：只有猪和三个点（等房主继续），要走用右上菜单
+      if (CARD === 'pig') {
+        return '<div class="gz-dialog is-pause is-pause-pig gzh-pd" role="dialog" aria-label="暂停">' + A.pausePig() +
+          (host ? '<div class="gz-actions"><button type="button" class="gz-btn" data-home>' + A.homeIcon + '主页面</button>' +
+            '<button type="button" class="gz-btn gz-btn-primary" data-resume>' + A.playIcon + '继续</button></div>' : wait) + '</div>';
+      }
       if (CARD === 'a') {
         return '<div class="gzh-pc gzh-pc-a"><span class="gzh-pc-seal">' + av('gzh-pc-av') + '<span class="gzh-pc-badge">' + bars + '</span></span>' +
           (host ? go : wait) + '</div>';
@@ -166,6 +173,10 @@
               veil.innerHTML = pauseCard(h, A.isHost());
               const r = veil.querySelector('[data-resume]');
               if (r) r.addEventListener('click', togglePause);
+              if (CARD === 'pig') A.wirePig(veil);
+              // 房主回主页面：先替大家解开暂停（机器人替他打），不然一桌人干等到房主交接
+              const hm = veil.querySelector('[data-home]');
+              if (hm) hm.addEventListener('click', () => { hm.disabled = true; Promise.resolve(A.act('pause', { on: false })).finally(A.goHome); });
             }
           }
         }

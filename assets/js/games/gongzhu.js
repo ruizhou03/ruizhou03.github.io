@@ -176,6 +176,7 @@
    *   只改规则时，按现在累计分一改就会结束这一盘的终点选项置灰（比如有人已经 −1000，不能改成「有人到 −1000」）；勾了清零就不受限 */
   // 2026-12-11 用户说上线：已设默认（改规则房主直接改、分数清零要大家同意，服务器 zircon-urge#15）；?gzvote=0 回旧版
   const GZVOTE = new URLSearchParams(location.search).get('gzvote') !== '0';
+  const GZONL = new URLSearchParams(location.search).get('gzonl') === 'b';   // 联机暂停弹窗 + 两局之间的「记牌器」小牌，说明见 VOTE_ROWS 上面
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
@@ -3528,6 +3529,8 @@
     const g = online && online.st && online.st.game;
     return voteOk() && isHost() && !online.watching && settleClosable() && g.phase === 'round_end' && !g.vote && !g.paused;
   }
+  /* ?gzonl=b（2026-12-22 用户，预览）联机两处：① 房主暂停时的样子换成和单机一样的弹窗（打盹的猪，见 gongzhu-host-pv.js pauseCard）——
+   *   12-07 换新弹窗时只换了单机，联机还是 11-23 那版；② 两局之间那排规则小牌补上「记牌器」（只给看，仍只在大厅改） */
   const VOTE_ROWS = () => ROOM_RULE_ROWS.filter(([k]) => k === 'turnSec' || k === 'end' || k === 'expose');   // ?gzexp=b：明牌也能两局之间改
   // 一条提议说成几行字：清零 / 终点 A → B / 限时 A → B
   function voteLines(v, g) {
@@ -3761,6 +3764,7 @@
   }
   /* 两局之间牌桌正中：房号牌（四角小花色，底下「复制邀请链接」）+ 牌下面两枚规则签（限时 · 终点，写全「不设终点」），
    * 刚改过的那枚红底白字；房主的签点得动（改规则） */
+  const COUNTER_SHORT = [[false, '无记牌器'], [true, '记牌器']];   // 小牌底下的短说法，同大厅 lobbyCards
   function rulesTagsHtml() {
     if (!voteOk()) return '';
     const g = online.st.game;
@@ -3768,8 +3772,9 @@
     const cfg = { turnSec: g.turnSec | 0, rules: g.rules };
     const can = canPropose();
     const card = (k, label, opts) => '<span class="gzv-rc' + (hi.includes(k) ? ' is-new' : '') + '"><i class="gzv-mc is-' + k + '">' + ruleCardSvg(k, cfg) + (hi.includes(k) ? '<b class="gzv-seal">新</b>' : '') + '</i><small>' + esc(cfgText(cfg, k, opts)) + '</small></span>';
-    const inner = VOTE_ROWS().map(([k, label, opts]) => card(k, label, opts)).join('');
-    const aria = VOTE_ROWS().map(([k, label, opts]) => label + '：' + cfgText(cfg, k, opts)).join('，');
+    const rows = !GZONL ? VOTE_ROWS() : ROOM_RULE_ROWS.map((r) => (r[0] === 'counter' ? ['counter', '记牌器', COUNTER_SHORT] : r)).filter(([k]) => k === 'counter' || VOTE_ROWS().some((r) => r[0] === k));
+    const inner = rows.map(([k, label, opts]) => card(k, label, opts)).join('');
+    const aria = rows.map(([k, label, opts]) => label + '：' + cfgText(cfg, k, opts)).join('，');
     return can ? '<button type="button" class="gzv-rules is-host" data-nb="rules" aria-label="改规则（' + esc(aria) + '）">' + inner + '</button>'
       : '<div class="gzv-rules" role="img" aria-label="' + esc(aria) + '">' + inner + '</div>';
   }
@@ -5828,6 +5833,7 @@
         act: (action, body) => onlineAct(action, body),
         lobbyOp, hostStart, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
         dlgB: DLG_B, dlgArt,
+        pausePig: GZONL && UI_B ? pausePigHtml : null, wirePig: wirePausePig, homeIcon: HOME_IC, playIcon: PLAY_IC, goHome: () => goHomeOnline(),   // ?gzonl=b
         scoresTool: GZMENU2 ? GZSC : '', showScores: () => showScores(), scoresIcon: MENU_ICONS.scores,
         quiet: GZMSG,   // ?gzmsg=b：托管别人 / 请离不弹字（头像上的小机器人、空出来的座位就说明了）
         names: () => NAMES,
@@ -7776,18 +7782,23 @@
       '<g class="gz-nap-head" transform="translate(14 42) scale(.82)"><g class="gz-nap-shut">' + pigHead(n + 's', 'sleep') + '</g><g class="gz-nap-open">' + pigHead(n + 'o', 'awake') + '</g></g>' +
       '<g class="gz-nap-z" transform="translate(132 50)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g></svg>';
   }
+  // 暂停弹窗里那只猪：单机、联机（?gzonl=b）同一只；点一下醒过来，一会儿又睡回去
+  function pausePigHtml() { return '<button type="button" class="gz-pause-pig" aria-label="暂停中，点一下逗逗猪">' + (GZNAP ? napPigB() : napPig()) + '</button>'; }
+  function wirePausePig(d) {
+    const pig = d.querySelector('.gz-pause-pig');
+    let back = 0;
+    pig.addEventListener('click', () => { pig.classList.add('is-awake'); snd('pig'); clearTimeout(back); back = setTimeout(() => pig.classList.remove('is-awake'), 1600); });
+  }
   function showPause() {
     if (UI_B) {
-      openDialog('<button type="button" class="gz-pause-pig" aria-label="暂停中，点一下逗逗猪">' + (GZNAP ? napPigB() : napPig()) + '</button>' +
+      openDialog(pausePigHtml() +
         '<div class="gz-actions"><button type="button" class="gz-btn" data-act="cover">' + HOME_IC + '主页面</button>' +
         '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + PLAY_IC + '继续</button></div>',
       (d) => {
         d.classList.add('is-pause', 'is-pause-pig');
         d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); playSolo(match); });
         d.querySelector('[data-act="cover"]').addEventListener('click', () => showCover());
-        const pig = d.querySelector('.gz-pause-pig');
-        let back = 0;
-        pig.addEventListener('click', () => { pig.classList.add('is-awake'); snd('pig'); clearTimeout(back); back = setTimeout(() => pig.classList.remove('is-awake'), 1600); });
+        wirePausePig(d);
       });
       return;
     }
