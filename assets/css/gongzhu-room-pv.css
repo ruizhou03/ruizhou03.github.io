@@ -109,3 +109,6 @@
 .gzrc-qrbox img { display: block; width: 140px; height: 140px; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) { .gzrc-flip { --rc-t: 0s linear; } .gzrc-inv, .gzrc-qrbox { transition: none !important; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzrc-code b { font-size: 48px; } .gzrc-flip.is-qr .gzrc-code b { font-size: 30px; } .gzrc-inv { margin-top: 8px; } .gzrc-inv button { width: 34px; height: 34px; } .gzrc-qrbox img { width: 100px; height: 100px; } }
+/* 2026-12-22 开局前等人页也用这张（gongzhu.js lobbyRc）：旧名帖和「复制邀请链接」键藏起来 */
+#gzLobby.gzrc > .gz-lobby-code, #gzLobby.gzrc [data-lb="copy-link"] { display: none !important; }
+#gzLobby.gzrc > .gz-lobby-links:not(:has(> :not([hidden]):not([data-lb="copy-link"]))) { display: none; }

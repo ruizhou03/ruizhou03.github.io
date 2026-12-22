@@ -3418,6 +3418,7 @@
         }));
         d.querySelector('[data-act="save"]').addEventListener('click', () => {
           closeDialog();
+          rememberRoomCfg(draft);
           const body = { reset: false };
           if (draft.turnSec !== (g.turnSec | 0)) body.turnSec = draft.turnSec;
           if (draft.rules.end !== g.rules.end || draft.rules.expose !== g.rules.expose) body.rules = GZEXP ? { end: draft.rules.end, expose: !!draft.rules.expose } : { end: draft.rules.end };
@@ -6519,21 +6520,45 @@
       '<div class="gzrc-swap"><div class="gzrc-inv"><button type="button" data-nb="copy" aria-label="复制邀请链接">' + RC_IC.link + '</button><button type="button" data-nb="qr" aria-label="二维码">' + RC_IC.qr + '</button></div>' +
       '<button type="button" class="gzrc-qrbox" data-nb="qr" aria-label="收起二维码"><img data-qr alt="房间邀请二维码"></button></div></div>';
   }
-  function rcSync() {
-    const f = nextBar && nextBar.querySelector('.gzrc-flip');
+  // f：那张 .gzrc-flip（局间 nextBar 里 / 开局前大厅里各一张）；qr：现在是不是二维码那一面
+  function rcSync(f, qr) {
+    if (!f) { f = nextBar && nextBar.querySelector('.gzrc-flip'); qr = rcQr; }
     if (!f) return;
     const img = f.querySelector('img[data-qr]');
-    if (img && !img.src) { try { img.src = window.GamesShell.QR.toCanvas(NET.inviteUrl(online.code), { scale: 6, margin: 2, dark: '#1d1b18', light: '#fffdf8' }).toDataURL(); } catch (_) { rcQr = false; } }
-    f.classList.toggle('is-qr', rcQr);
+    if (img && !img.src) { try { img.src = window.GamesShell.QR.toCanvas(NET.inviteUrl(online.code), { scale: 6, margin: 2, dark: '#1d1b18', light: '#fffdf8' }).toDataURL(); } catch (_) { qr = false; if (f === lbFlip) lbQr = false; else rcQr = false; } }
+    f.classList.toggle('is-qr', qr);
     const inv = f.querySelector('.gzrc-inv'), qb = f.querySelector('.gzrc-qrbox'), sw = f.querySelector('.gzrc-swap');
-    inv.querySelectorAll('button').forEach((b) => { b.tabIndex = rcQr ? -1 : 0; });
-    qb.tabIndex = rcQr ? 0 : -1;
-    const on = rcQr ? qb : inv;
+    inv.querySelectorAll('button').forEach((b) => { b.tabIndex = qr ? -1 : 0; });
+    qb.tabIndex = qr ? 0 : -1;
+    const on = qr ? qb : inv;
     sw.style.height = (on.offsetTop + on.offsetHeight) + 'px';   // 那一格的高度跟着当前这一面变（CSS 过渡）
   }
   function rcFlip(back) {
     if (back && !rcQr) return;
     rcQr = !rcQr; snd('pick'); rcSync();
+  }
+  /* 2026-12-22 用户报「房间页突然变回旧样式」：gzrc 上线时只换了局间那张，开局前等人页还是旧名帖（框 + 「房间」+ 角上链接键）。
+   * 等人页也换成同一张（?gzrc=0 两处一起回旧）。旧名帖和「复制邀请链接」键留在 DOM 里只是藏起来（gongzhu-room-pv.css #gzLobby.gzrc），
+   * 免得 gongzhu-rim-pv.js 找不到它们 */
+  let lbFlip = null, lbQr = false;
+  function lobbyRc(box, code) {
+    box.classList.toggle('gzrc', GZRC);
+    if (!GZRC) return;
+    if (!lbFlip || lbFlip.dataset.code !== code || !box.contains(lbFlip)) {
+      if (lbFlip) lbFlip.remove();
+      const t = document.createElement('div');
+      t.innerHTML = rcCardHtml(code);
+      lbFlip = t.firstChild;
+      lbFlip.dataset.code = code;
+      lbQr = false;
+      box.querySelector('.gz-lobby-code').before(lbFlip);
+    }
+    rcSync(lbFlip, lbQr);
+  }
+  function lobbyRcClick(b) {
+    const k = b.dataset.nb;
+    if (k === 'copy') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
+    if (k === 'qr' || k === 'qrx') { if (k === 'qrx' && !lbQr) return; lbQr = !lbQr; snd('pick'); rcSync(lbFlip, lbQr); }
   }
   function syncNextBar() {
     const show = settleClosable() && online.inGame && els.mask.hidden && !(online.st && online.st.phase === 'lobby');
@@ -6673,6 +6698,7 @@
     const box = $('gzLobby');
     box.hidden = false;
     box.querySelector('.gz-lobby-code b').textContent = st.code;
+    lobbyRc(box, st.code);
     // 2026-11-23 用户定：大厅不要二维码、复制只留「复制邀请链接」、规则收进右上角菜单。老页面（HTML 还在缓存里）多出来的这几样直接拿掉
     box.querySelectorAll('.gz-lobby-qr, [data-lb="copy-code"], [data-lb="rules"]').forEach((x) => x.remove());
     const missing = 4 - st.players.length;
@@ -7070,6 +7096,29 @@
   const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : cfg.rules[k]);
   const cfgText = (cfg, k, opts) => { const o = opts.find(([v]) => v === cfgVal(cfg, k)); return o ? o[1] : String(cfgVal(cfg, k)); };
   const cfgKey = (cfg) => JSON.stringify(ROOM_RULE_ROWS.map(([k]) => cfgVal(cfg, k)));
+  /* 记住我上次开房设的规则（2026-12-22 用户）：只记我当房主时自己点「保存 / 修改」的那份（限时 / 终点 / 记牌器 / 明牌），
+   * 进别人的房间不算；下次我开房就照这份开，没设过就照旧用默认。键名 gz. 开头，跟着存档备份 → 登录了换设备也在。?gzrmb=0 关 */
+  const ROOMCFG_KEY = 'gz.roomcfg.v1';
+  const GZRMB = !/[?&]gzrmb=0/.test(location.search);
+  function rememberRoomCfg(draft) {
+    if (!GZRMB) return;
+    const rules = {};
+    ROOM_RULE_ROWS.forEach(([k]) => { if (k !== 'turnSec' && draft.rules[k] !== undefined) rules[k] = draft.rules[k]; });
+    writeJSON(ROOMCFG_KEY, { turnSec: draft.turnSec | 0, rules });
+  }
+  function myRoomCfg() {
+    const base = { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0 };
+    const sv = GZRMB ? readJSON(ROOMCFG_KEY) : null;
+    if (!sv || typeof sv !== 'object') return base;
+    const out = { rules: Object.assign({}, base.rules), turnSec: base.turnSec };
+    if (typeof sv.turnSec === 'number' && SEC_CHOICES.some(([v]) => v === sv.turnSec)) out.turnSec = sv.turnSec;
+    ROOM_RULE_ROWS.forEach(([k, , opts]) => {
+      if (k === 'turnSec' || !sv.rules || !opts.some(([v]) => v === sv.rules[k])) return;
+      if (k === 'expose' && !GZEXP) return;
+      out.rules[k] = sv.rules[k];
+    });
+    return out;
+  }
 
   function showRoomRules(kind, base) {
     const st = online.st;
@@ -7120,6 +7169,7 @@
         }));
         d.querySelector('[data-act="save"]').addEventListener('click', () => {
           closeDialog();
+          rememberRoomCfg(draft);
           const cur = online.st.config;
           const config = {};
           if (draft.turnSec !== (cur.turnSec | 0)) config.turnSec = draft.turnSec;
@@ -7190,7 +7240,7 @@
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     try {
-      const res = await withConn('正在创建房间…', () => NET.create(nick, { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0 }));
+      const res = await withConn('正在创建房间…', () => NET.create(nick, myRoomCfg()));
       startOnline(res.state, res.token);
     } catch (e) { toast(NET.message(e)); }
     finally { creating = false; }
@@ -7667,6 +7717,8 @@
     if (countdown) return;
     const seat = e.target.closest('[data-lseat]');
     if (seat && online && match && match.lobby) { showSeatMenu(+seat.dataset.lseat); return; }
+    const nb = e.target.closest('#gzLobby [data-nb]');
+    if (nb && online) { lobbyRcClick(nb); return; }
     const lb = e.target.closest('[data-lb]');
     if (!lb || !online) return;
     const act = lb.dataset.lb;
