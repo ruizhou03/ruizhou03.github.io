@@ -97,9 +97,9 @@
 /* ───── ?gzteach=b（2026-12-22 用户，预览）：教程一步一句 ─────
  * 这一段只认 html.gzt-b 或 gzt- 开头的类，不带参数时什么也不影响 */
 /* 桌上已经有牌时讲解让开：up = 上半桌（我的牌在下面），low = 我出牌的位置（别家三张都在） */
-.gz-coach.is-say.is-up { top: auto; bottom: calc(50% + var(--th) * 0.5); transform-origin: 50% 100%; }
+.gz-coach.is-say.is-up { top: auto; bottom: calc(50% + var(--th) * 0.6); transform-origin: 50% 100%; }
 .gz-coach.is-say.is-up, .gz-coach.is-say.is-up.on { transform: translate(-50%, 0) scale(var(--cs, 1)); }
-.gz-coach.is-say.is-low { top: calc(50% + var(--th) * 0.46); transform-origin: 50% 0; }
+.gz-coach.is-say.is-low { top: calc(50% + var(--th) * 0.52); transform-origin: 50% 0; }
 .gz-coach.is-say.is-low, .gz-coach.is-say.is-low.on { transform: translate(-50%, 0) scale(var(--cs, 1)); }
 /* 桌心矮、放不下时（gongzhu.js fitCoach）：收掉印章和金线，再不够整段缩小 */
 .gzt-b .gz-coach.is-say:not(.is-up):not(.is-low).on { transform: translate(-50%, -50%) scale(var(--cs, 1)); }
@@ -114,7 +114,24 @@
 .gzt-show.is-many .gz-card + .gz-card { margin-left: -16px; box-shadow: -1px 0 3px rgba(20, 18, 15, 0.14); }
 .gzt-cl { display: inline-block; }
 /* 讲这一轮时桌上那四张整个收起（原来留 7% 的影子，正好透在字底下） */
-.gzt-b .gz-center.is-review .gz-slot .gz-card, .gzt-b .gz-center.is-review .gz-slot::after { opacity: 0; }
+.gzt-b .gz-center.is-review:not(.is-table) .gz-slot .gz-card, .gzt-b .gz-center.is-review:not(.is-table) .gz-slot::after { opacity: 0; }
+/* 讲「谁最大」：四张牌留在桌上，字写在中间；最大的描金边，垫的调暗 */
+.gzt-b .gz-center.is-review.is-table .gz-slot .gz-card { opacity: 1; }
+.gz-slot.gzt-win .gz-card, .gz-slot.gzt-win .gz-card.is-top { box-shadow: 0 0 0 3px var(--gz-gold), 0 0 16px 3px rgba(201, 169, 110, 0.55); }
+.gz-coach.is-say.is-ring .gz-coach-text .gz-card.gz-inline { --q: 28px; width: 28px; height: 40px; }
+/* 讲「这一轮是什么花色」：中间的大花色蹦一下、变深，外面隔开一点有一圈金色虚线一直滚 */
+.gz-lead .gzt-run, .gz-lead .gzt-gap { position: absolute; left: 0; top: 0; fill: none; stroke-linejoin: round; opacity: 0; transition: opacity 0.25s; }
+.gz-lead .gzt-run { stroke: #b8924c; stroke-width: 11px; stroke-dasharray: 10 6; }
+.gz-lead .gzt-gap { stroke: var(--gz-paper); stroke-width: 6px; }
+.gz-lead .gzt-run path, .gz-lead .gzt-gap path { vector-effect: non-scaling-stroke; }
+.gz-lead.on.is-hot { opacity: 0.92; transform: translate(-50%, -50%) scale(1.12); animation: gzt-pop 0.6s ease-out; }
+.gz-lead.is-hot .gzt-run, .gz-lead.is-hot .gzt-gap { opacity: 1; }
+.gz-lead.is-hot .gzt-run { animation: gzt-run 0.8s linear infinite; }
+.gzt-b .gz-center .gz-slot { transition: opacity 0.2s ease, translate 0.25s ease; }
+@keyframes gzt-pop { 0% { transform: translate(-50%, -50%) scale(1); } 45% { transform: translate(-50%, -50%) scale(1.32); } 100% { transform: translate(-50%, -50%) scale(1.12); } }
+@keyframes gzt-run { to { stroke-dashoffset: -16; } }
+@media (prefers-reduced-motion: reduce) { .gz-lead.on.is-hot, .gz-lead.is-hot .gzt-run { animation: none; } }
+.gz-slot.gzt-off .gz-card { filter: brightness(0.86) grayscale(0.3); }
 .gzt-note { font-size: 14px; line-height: 1.4; margin-top: 2px; color: var(--gz-ink-mute); white-space: nowrap; }
 .gz-exp-cell.is-four .gz-card.gz-handlike { --q: 52px; width: 52px; height: 75px; }
 .gz-exp-cell.is-four { align-self: flex-start; min-width: 62px; }
@@ -146,10 +163,8 @@
 @media (hover: hover) { .gzt-pick:hover { transform: translateY(-3px); } }
 .gzt-pick:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 3px; }
 .gzt-pick b { font-size: 18px; letter-spacing: 0.08em; }
-.gzt-pick.is-next { box-shadow: 0 0 0 2px var(--gz-gold), 0 0 18px 2px rgba(201, 169, 110, 0.45), 0 6px 14px rgba(29, 27, 24, 0.1); animation: gz-first-breathe 1.8s ease-in-out infinite alternate; }
 .gzt-fan { position: relative; display: block; width: 100%; height: 104px; }
 .gzt-fan > span { position: absolute; left: 50%; bottom: 0; transform-origin: 50% 130%; transform: translateX(-50%) translateX(calc(var(--i) * 17px)) rotate(calc(var(--i) * 9deg)); }
 .gzt-fan .gz-card { --q: 50px; width: 50px; height: 72px; border-radius: 5px; box-shadow: 0 1px 5px rgba(20, 18, 15, 0.18); }
 .gzt-did { position: absolute; right: 10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: #3a7a42; }
 .gzt-did svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-@media (prefers-reduced-motion: reduce) { .gzt-pick.is-next { animation: none; } }

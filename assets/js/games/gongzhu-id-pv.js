@@ -25,7 +25,7 @@
   if (!ID && !NBON) return;
   /* 设置密码 / 拱猪号登录（2026-12-22 接上真接口：zircon-urge /api/auth gz-pw-set、gz-pw-login）。
    * 服务器部署前只在 ?gzid=b 预览里出；部署后把 PW_LIVE 改成 true，「为账号设置密码」那条就对所有人出 */
-  const PW_LIVE = false;
+  const PW_LIVE = true;   // 2026-12-22 服务器 v336 + #40 部署后放出
   const PW = ID || PW_LIVE;
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const AUTH_URL = (LOCAL ? 'http://127.0.0.1:8789' : 'https://zircon-urge.fly.dev') + '/api/auth';
@@ -242,6 +242,7 @@
   let mode = 'in';   // in = 登录（两栏）；bind = 绑定邮箱（只有邮箱）
   function login(tab) { mode = 'in'; openBox(tab || 'id'); }
   function bindMail() {
+    if (!ID && hasPw()) { mode = 'bind'; openBox('mail'); return; }   // 拱猪号账号来绑邮箱：只出邮箱一栏、标题「绑定邮箱」
     if (!ID) {
       const A = root.GongzhuAcct; if (A && A.login) A.login();
       if (hasPw()) { const t = document.getElementById('sa-title'); if (t) t.textContent = '绑定邮箱'; }   // 拱猪号账号来绑邮箱，不是登录别的号
@@ -249,12 +250,23 @@
     }   // 正式版：绑邮箱 = 原来的邮箱 / Google 登录（登录礼即这一条的奖励）
     mode = 'bind'; openBox('mail');
   }
+  let opening = false;
   function openBox(tab) {
     const A = root.GongzhuAcct;
-    if (A && A.login) A.login(); else if (Auth() && Auth().openLogin) Auth().openLogin();
+    opening = true;
+    try { if (A && A.login) A.login(); else if (Auth() && Auth().openLogin) Auth().openLogin(); } finally { opening = false; }
     setTimeout(() => tuneBox(tab), 0);
   }
-  function tuneBox(tab) {
+  /* 设置密码对所有人放出后（PW_LIVE）：别处打开的登录框（开局「已有账号登录」、打完几盘提醒登录等，gongzhu-acct-pv.js login()）
+   * 也加上「拱猪号 / 邮箱」两栏，默认停在邮箱、标题不改（新人照旧注册）；从这里 login('id') 打开的停在拱猪号 */
+  function wrapLogin() {
+    const A = root.GongzhuAcct;
+    if (!PW || !A || !A.login || A.login.__gzid) return;
+    const f = A.login;
+    A.login = function () { const r = f.apply(this, arguments); if (!opening) { mode = 'in'; setTimeout(() => tuneBox('mail', true), 0); } return r; };
+    A.login.__gzid = 1;
+  }
+  function tuneBox(tab, keepTitle) {
     const $ = (id) => document.getElementById(id);
     const card = document.querySelector('#sa-overlay .sa-card'), title = $('sa-title'), form = $('sa-form');
     if (!card || !title || !form) return;
@@ -317,7 +329,7 @@
       new MutationObserver(() => { const t = sb.textContent, want = card.classList.contains('gzid-bind') ? '绑定' : '登录'; if (t === '验证并登录' || ((t === '登录' || t === '绑定') && t !== want)) sb.textContent = want; }).observe(sb, { childList: true, characterData: true, subtree: true });
     }
     sw.hidden = mode === 'bind';
-    title.textContent = mode === 'bind' ? '绑定邮箱' : '登录';
+    if (!keepTitle) title.textContent = mode === 'bind' ? '绑定邮箱' : '登录';
     card.classList.toggle('gzid-bind', mode === 'bind');
     if (gw) gw.classList.toggle('gzid-hide', false);
     show(mode === 'bind' ? 'mail' : tab);
@@ -659,6 +671,7 @@
   let expT = 0, paintQ = 0;
   const paintSoon = () => { if (paintQ) return; paintQ = requestAnimationFrame(() => { paintQ = 0; paint(); if (ID) { paintEntry(); watchBox(); } }); };
   function paint() {
+    wrapLogin();
     if (!ID) {   // 正式版只有新手卡 / 「账号」栏 / 过期提示，且只在「我的」开着时才动（打牌时 DOM 变得很勤，别每次都读存档）
       if (!document.querySelector('.gzmp-hero')) return;
       paintNb(); paintTk(); clearTimeout(expT); expT = setTimeout(expPop, 400); return;

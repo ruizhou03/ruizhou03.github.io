@@ -666,29 +666,30 @@
 
   /* ───── 新手教程 · 一步一句（?gzteach=b 预览，2026-12-22 用户）─────
    * 用户要的：无微不至、一步步带着走，每一步只有一个意思、一句话，多余的字不要。
-   * 牌重新配过：六轮把规矩都碰一遍，每样东西出现的那一刻才讲，不预告、不重复：
+   * 顺序（用户看过第一版后定的）：先让人习惯「怎么吃牌」，再讲分数——
+   *   花色重要 → 同一门花色比大小 → 最大的人把四张牌都吃掉 → 吃牌的人下一轮先出；
+   *   前两轮吃到的牌什么用也没有，后面吃到特别的牌才有分，吃到的那一刻才介绍它是谁、值多少。
+   *   我每一步都能出任何合法的牌，不指定、不拦（用户：突然只能出一张会觉得奇怪）；♠2 那张是规矩。
    *   发牌前「一副牌 52 张」→ 真的发一遍牌 →「每人 13 张」
-   *   第 1 轮 我领 ♠2 —— 牌刚落桌就停下讲花色怎么定、别人必须跟；别家跟完讲大小；上家 ♠A 收
-   *   第 2 轮 上家领 ♣A —— 我只有一张草花，跟；没有分
-   *   第 3 轮 上家领 ♦2 —— 我的 ♦A ♦K ♦Q 出哪张都最大，对家垫在下面的羊归我 +100
-   *   第 4 轮 我领 ♠7 —— 下家黑桃只剩猪，被我拱出来，他自己收下 −100
-   *   第 5 轮 下家领草花 —— 我没有草花了，亲手垫一张（指着 ♥K，但出哪张都行）；上家收；讲红桃扣分、全红
-   *   第 6 轮 上家领 ♦4 —— 我又最大，下家没方块、垫来变压器，+100 变 +200
-   * 我每一步可以出任何合法牌（第 4 轮只剩一张黑桃，指定它），剧本都走得完（测试穷举）。 */
+   *   第 1 轮 我出 ♠2 —— 花色、跟牌、大小、吃牌、下一轮谁先出；上家 ♠A 吃
+   *   第 2 轮 上家出草花 —— 同样的事再来一遍，这次对家 ♣A 吃，先出的人跟着换
+   *   第 3 轮 对家出黑桃 —— 下家的黑桃只剩猪，自己吃下 −100：认识「猪」和「拱猪」
+   *   第 4 轮 下家出草花 —— 我没有草花了，垫一张（指着 ♥K，但出哪张都行）；上家吃：红桃扣分、全红
+   *   第 5 轮 上家出方块 —— 我的方块最大，对家的羊、下家垫的变压器都归我：+100 变 +200
+   * 测试把我能走的每一条路都走一遍。 */
   const C_HANDS = [
-    cards('♠2 ♠7 ♥3 ♥4 ♥5 ♥6 ♥9 ♥10 ♥K ♦Q ♦K ♦A ♣9'),
-    cards('♠5 ♠Q ♥2 ♥7 ♥8 ♥J ♦6 ♣3 ♣4 ♣5 ♣6 ♣7 ♣10'),
-    cards('♠3 ♠4 ♠6 ♠J ♠K ♥Q ♦J ♦3 ♦5 ♦7 ♦9 ♣2 ♣8'),
-    cards('♠A ♠10 ♠9 ♠8 ♥A ♦2 ♦4 ♦8 ♦10 ♣A ♣K ♣Q ♣J'),
+    cards('♠2 ♠7 ♠9 ♥4 ♥5 ♥6 ♥9 ♥10 ♥K ♦Q ♦K ♦A ♣9'),
+    cards('♠5 ♠Q ♥2 ♥7 ♥8 ♥J ♥Q ♣3 ♣4 ♣5 ♣6 ♣7 ♣10'),
+    cards('♠3 ♠4 ♠6 ♠8 ♠J ♠K ♦3 ♦5 ♦7 ♦J ♣2 ♣8 ♣A'),
+    cards('♠10 ♠A ♥3 ♥A ♦2 ♦4 ♦6 ♦8 ♦9 ♦10 ♣J ♣Q ♣K'),
   ];
-  const C_MAX = 6;
-  const C_PLAN = [   // 三家每一轮出什么（下家 / 对家 / 上家）
+  const C_MAX = 5;
+  const C_PLAN = [   // 三家每一轮出什么（1 下家 / 2 对家 / 3 上家）
     { 1: '♠5', 2: '♠3', 3: '♠A' },
-    { 3: '♣A', 1: '♣3', 2: '♣2' },
-    { 3: '♦2', 1: '♦6', 2: '♦J' },
-    { 1: '♠Q', 2: '♠4', 3: '♠8' },
+    { 3: '♣J', 1: '♣3', 2: '♣A' },
+    { 2: '♠8', 3: '♠10', 1: '♠Q' },
     { 1: '♣4', 2: '♣8', 3: '♣K' },
-    { 3: '♦4', 1: '♣10', 2: '♦3' },
+    { 3: '♦2', 1: '♣10', 2: '♦J' },
   ];
   function cRound() { return R.createRound(C_HANDS, 0, R.SPADE_TWO, RULES); }
   function cDirector(r, s) {
@@ -696,7 +697,6 @@
     const c = plan && plan[s] ? card(plan[s]) : -1;
     return legal.includes(c) ? c : lo(legal);
   }
-  function cGuide(r) { return r.turn === 0 && !r.trick.length && r.trickNo === 3 ? of(r.hands[0], SPADE)[0] : -1; }
   function cDone(r) { return !r.trick.length && r.trickNo >= C_MAX; }
   function createCCoach() {
     const PG = label(PIG), SH = label(SHEEP), DB = label(DOUBLER), S2 = label(R.SPADE_TWO);
@@ -704,60 +704,63 @@
     const once = (k) => (seen.has(k) ? false : (seen.add(k), true));
     const intro = [{ text: '「拱猪」用一副扑克牌，去掉大小王，共 52 张。', show: [card('♠A'), card('♥A'), card('♣A'), card('♦A')] }];   // 发牌前
     const dealt = [{ text: '平均发给 4 个人，每人 13 张。' }];   // 发完
-    // 牌打到一半停下来讲（等点继续）
+    // 牌打到一半停下来讲（等点继续）。at：桌上已经有牌，讲解避开它们（up 上半桌 / low 我出牌的位置）；suit：桌子中间那颗大花色亮起来
     function mid(r) {
       const t = r.trickNo, n = r.trick.length;
       if (t === 0 && !n && once('start')) return [{ text: '游戏开始。由持有 ' + S2 + ' 的人先出，第一张必须出 ' + S2 + '。' }];
-      if (t === 0 && n === 1 && once('suit')) {   // at：桌上已经有牌，讲解避开它们（up 上半桌 / low 我出牌的位置）
+      if (t === 0 && n === 1 && once('suit0')) {
         return [
           { text: '每一轮的花色，由第一个人出的牌决定。', at: 'up' },
-          { text: '你先出了 ' + S2 + '，所以这一轮是黑桃。', at: 'up' },
-          { text: '其他人手里有黑桃，就必须出黑桃。', at: 'up' },
+          { text: '你先出了 ' + S2 + '，所以这一轮是黑桃。', at: 'up', suit: true },
+          { text: '其他人手里有黑桃，就必须出黑桃。', at: 'up', suit: true },
         ];
       }
-      if (t === 3 && !n && once('pig')) return [{ text: PG + ' 叫「猪」。', worth: { card: PIG, now: '−100', tone: 'neg', note: '谁收下谁扣' } }];
-      if (t === 4 && n === 3 && once('discard')) return [{ text: '这一轮是草花，你没有草花了。', at: 'low' }, { text: '没有这门花色，就可以出任意一张，这叫「垫牌」。', at: 'low' }];
+      // 后面每一轮都像第一轮那样：第一张刚落桌就停下，说谁先出了什么、所以是什么花色（用户：这里要慢一点）
+      if (n === 1 && once('suit' + t)) {
+        const p = r.trick[0];
+        return [{ text: whoName(p.seat) + '先出了 ' + label(p.card) + '，所以这一轮是' + ['黑桃', '红桃', '方块', '草花'][suitOf(p.card)] + '。', at: 'low', suit: true }];
+      }
+      if (t === 3 && n === 3 && once('discard')) return [{ text: '你没有草花，就可以出任意一张，这叫「垫牌」。', at: 'low', suit: true }];
       return [];
     }
     function hint(r) {
       const t = r.trickNo;
       if (t === 0) return S2 + ' 在你手里，点「出牌」。';
-      if (t === 1) return '上家出了草花，你也要出草花。';
-      if (t === 2) return '上家出了方块。选一张方块，点「出牌」。';
-      if (t === 3) return '下家的黑桃只剩猪了。出黑桃，把它逼出来！';
-      if (t === 4) return { text: '把 ' + label(card('♥K')) + ' 垫出去。', suggest: card('♥K') };
-      if (t === 5) return '又是方块，跟一张。';
+      if (t === 1) return '你有草花，就必须出草花。';
+      if (t === 2) return '选一张黑桃，点「出牌」。';
+      if (t === 3) return { text: '把 ' + label(card('♥K')) + ' 垫出去。', suggest: card('♥K') };
+      if (t === 4) return '选一张方块，点「出牌」。';
       return null;
     }
     function afterTrick(done, r) {
       const before = [], after = [], t = r.trickNo, plays = done.plays, w = done.winner;
-      const trick = { plays, winner: w };
       const top = label(plays.find((p) => p.seat === w).card);
+      const say = (text) => before.push({ text, trick: { plays, winner: w }, table: true });   // 四张牌留在桌上讲
       if (t === 1) {
-        before.push({ text: '比大小：2 最小，A 最大。', ranks: true });
-        before.push({ text: '上家的 ' + top + ' 最大，这一轮归他。', trick, mark: true });
-        after.push({ text: '谁赢了这一轮，下一轮就由谁先出。' });
+        before.push({ text: '同一门花色比大小：2 最小，A 最大。', ranks: true });
+        say('上家的 ' + top + ' 最大，他把这四张牌都吃掉。');
+        after.push({ text: '吃牌的人，下一轮先出。' });
       } else if (t === 2) {
-        before.push({ text: '上家的 ' + top + ' 最大，又归他。', trick, mark: true });
-        after.push({ text: '这两轮都没有分。带分的牌只有几种，下面一种种认。' });
+        say('这次对家的 ' + top + ' 最大，对家吃牌。');
+        after.push({ text: '所以下一轮，换对家先出。' });
       } else if (t === 3) {
-        before.push({ text: '你的 ' + top + ' 最大，这一轮归你。', trick, mark: true });
-        after.push({ text: '你收到了 ' + SH + '，它叫「羊」。', worth: { card: SHEEP, now: '+100', tone: 'pos', note: '谁收下谁加' }, focus: 0 });
+        say('下家的 ' + top + ' 最大，下家吃牌。');
+        after.push({ text: '下家吃到了 ' + PG + '。它叫「猪」，要扣分。', worth: { card: PIG, now: '−100', tone: 'neg' }, focus: 1 });
+        after.push({ text: '他的黑桃只剩猪，被逼了出来，这就叫「拱猪」。', focus: 1 });
       } else if (t === 4) {
-        before.push({ text: '下家只能出猪，又是他最大，自己收下。', trick, mark: true });
-        after.push({ text: '把猪逼出来，就叫「拱猪」。', focus: 1 });
+        const h = r.captured[3].some(R.isHeart);   // 我垫的不一定是红桃
+        say('垫的牌不比大小。上家的 ' + top + ' 最大，上家吃牌。');
+        after.push(Object.assign({ text: h ? '上家吃到了红桃。红桃也扣分：' : '还有红桃，吃到也扣分：', heartChart: true }, h ? { focus: 3 } : {}));
+        after.push({ text: '13 张红桃全吃到，反而 +200，叫「全红」。', allHearts: true });
       } else if (t === 5) {
-        before.push({ text: '垫的牌不比大小。上家的 ' + top + ' 最大，都归他。', trick, mark: true });
-        after.push({ text: '红桃，谁收下谁扣分：', heartChart: true });
-        after.push({ text: '13 张红桃全收齐，反而 +200，叫「全红」。', allHearts: true });
-      } else if (t === 6) {
-        before.push({ text: '还是你最大。下家没有方块，垫了 ' + DB + '。', trick, mark: true });
-        after.push({ text: DB + ' 叫「变压器」。', worth: { card: DOUBLER, now: '×2', tone: 'gold', note: '谁收下，这一局的分翻倍' }, focus: 0 });
+        say('你的 ' + top + ' 最大，这次你吃牌。');
+        after.push({ text: '你吃到了 ' + SH + '。它叫「羊」，能加分。', worth: { card: SHEEP, now: '+100', tone: 'pos' } });
+        after.push({ text: '你还吃到了 ' + DB + '，它叫「变压器」。', worth: { card: DOUBLER, now: '×2', tone: 'gold', note: '这一局的分翻倍' } });
         after.push({ text: '你的 +100，变成了 +200。', focus: 0 });
       }
       return { before, after };
     }
-    function outro() { return [{ text: '13 张牌出完，按收下的牌算分，分越高越好。' }]; }
+    function outro() { return [{ text: '13 张牌出完，按吃到的牌算分，分越高越好。' }]; }
     return { intro, dealt, mid, hint, afterTrick, outro };
   }
 
@@ -766,7 +769,7 @@
    * 后半是新的：三手牌，自己决定明不明（数据：学完明牌教程的人里，后来真的亮过牌的很少——只讲了规矩，没讲什么时候该明）。
    * 三道题的答案用机器人模拟过（每题 4000 副随机牌，明比不明平均差多少分）：羊 +120、短黑桃的猪 −81、长黑桃的猪 +45。 */
   const QUIZ = [
-    { hand: cards('♠3 ♠7 ♥2 ♥5 ♥8 ♣4 ♣7 ♣J ♦6 ♦J ♦Q ♦K ♦A'), card: SHEEP, yes: true, show: cards('♦J ♦Q ♦K ♦A'), why: '方块你最大，{♦J} 收得回来。' },
+    { hand: cards('♠3 ♠7 ♥2 ♥5 ♥8 ♣4 ♣7 ♣J ♦6 ♦J ♦Q ♦K ♦A'), card: SHEEP, yes: true, show: cards('♦J ♦Q ♦K ♦A'), why: '方块你最大，{♦J} 吃得回来。' },
     { hand: cards('♠5 ♠Q ♥2 ♥4 ♥7 ♥9 ♣4 ♣7 ♣9 ♦3 ♦6 ♦8 ♦10'), card: PIG, yes: false, show: cards('♠5 ♠Q'), why: '黑桃只有两张，{♠Q} 很快会被拱出来。' },
     { hand: cards('♠3 ♠4 ♠6 ♠7 ♠9 ♠J ♠Q ♥2 ♥5 ♣3 ♣6 ♦4 ♦7'), card: PIG, yes: true, show: cards('♠3 ♠4 ♠6 ♠7 ♠9 ♠J ♠Q'), why: '黑桃够多，{♠Q} 能留着垫给别人。' },
   ];
@@ -811,16 +814,16 @@
       const t = r.trickNo, w = done.winner, plays = done.plays;
       if (t === 2) {
         const hearts = plays.map((p) => p.card).filter(R.isHeart).sort((a, b) => rankOf(b) - rankOf(a));
-        after.push({ text: who(w) + '收下红桃。你明了 ' + HA + '，每张都扣两倍：',
+        after.push({ text: who(w) + '吃到了红桃。你明了 ' + HA + '，每张都扣两倍：',
           parts: hearts.map((c) => ({ card: c, value: R.heartValue(c, ADV_RULES) * 2 })), focus: w });
       } else if (t === 4 && w === 0) {
-        after.push({ text: '你收下了明的 ' + SH + '：', worth: { card: SHEEP, now: '+200', was: '+100', tone: 'pos' }, focus: 0 });
+        after.push({ text: '你吃到了明的 ' + SH + '：', worth: { card: SHEEP, now: '+200', was: '+100', tone: 'pos' }, focus: 0 });
       } else if (t === 5 && w === 0) {
         const sc = R.scoreCaptured(r.captured[0], R.scoreCtx(r));
         const base = sc.heartScore + sc.pigScore + sc.sheepScore;
-        after.push({ text: DB + ' 收回来了：' + sg(base) + ' × 4 = ' + sg(sc.total) + '。', worth: { card: DOUBLER, now: '×4', was: '×2', tone: 'gold' }, focus: 0 });
+        after.push({ text: DB + ' 也吃回来了：' + sg(base) + ' × 4 = ' + sg(sc.total) + '。', worth: { card: DOUBLER, now: '×4', was: '×2', tone: 'gold' }, focus: 0 });
       } else if (t === 6) {
-        after.push({ text: who(w) + '收下了明的 ' + PG + '：', worth: { card: PIG, now: '−200', was: '−100', tone: 'neg' }, focus: w });
+        after.push({ text: who(w) + '吃到了明的 ' + PG + '：', worth: { card: PIG, now: '−200', was: '−100', tone: 'neg' }, focus: w });
         after.push({ text: '那什么时候该明？三手牌，你来定。' });
       }
       return { before: [], after };
@@ -842,7 +845,7 @@
   const short = {
     a: { id: 'a', HANDS, RULES, MAX: A_MAX, createRound, director: aDirector, createCoach: createACoach, isDone: aDone },
     b: { id: 'b', HANDS: B_HANDS, RULES, MAX: B_MAX, createRound: bRound, director: bDirector, createCoach: createBCoach, isDone: bDone },
-    c: { id: 'c', HANDS: C_HANDS, RULES, MAX: C_MAX, createRound: cRound, director: cDirector, guide: cGuide, createCoach: createCCoach, isDone: cDone, deal: true },
+    c: { id: 'c', HANDS: C_HANDS, RULES, MAX: C_MAX, createRound: cRound, director: cDirector, createCoach: createCCoach, isDone: cDone, deal: true },
   };
 
   return { HANDS, RULES, createRound, director, createCoach, card, cards, advanced, advanced2, advanced3, advanced4, short };
