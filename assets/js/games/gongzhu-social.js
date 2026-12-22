@@ -301,7 +301,7 @@
     // 机器人 / 真人两套道具（见 EMO2_SETS）。2026-12-10 用户选甲：单机、联机都默认甲；?gzemo2=0 回旧版
     const EMO2_Q = kit ? '0' : new URLSearchParams(location.search).get('gzemo2');
     const EMO2_ONLINE = true;   // 2026-12-10 服务器 zircon-urge#14 已部署：联机也用
-    const SHEEP_ONLINE = false;   // 服务器放行 sheep 并部署后改 true
+    const SHEEP_ONLINE = true;   // 2026-12-22 服务器 zircon-urge#31 已部署（v329）：联机也用
     const sheepSet = () => (GZSHEEP && !kit && !EMO2_Q && (SHEEP_ONLINE || (host.autoBots && host.autoBots())) ? SHEEP_SET : null);
     const emo2 = () => (EMO2_Q === '0' ? null : sheepSet() || EMO2_SETS[EMO2_Q] || ((EMO2_ONLINE || (host.autoBots && host.autoBots())) ? EMO2_SETS.a : null));
     // 机器人那套只给真正的 AI 座位（联机里托管 / 掉线的真人还是真人那套）
