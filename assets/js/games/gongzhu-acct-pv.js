@@ -167,6 +167,7 @@
   const meta = () => J(ls.get(META), {});
   const setMeta = (m) => ls.set(META, JSON.stringify(m));
   let state = { owner: '', at: 0, busy: false, err: false };
+  let n409 = 0;
 
   async function push(opt) {
     clearTimeout(timer); timer = 0;
@@ -182,7 +183,9 @@
       const body = Object.assign(z ? { z } : { data }, { base: m.rev || 0, sum: summary(data) }, opt && opt.force ? { force: true } : {}, opt && opt.reset ? { reset: true } : {});   // reset：服务器只认这一种「空号盖有进度的号」（退出账号后从新游客开始）
       const r = await api('put', body, opt && opt.hide);
       if (r.status === 200 && r.j.ok) { setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at, pk: progKey(data) }); state.at = r.j.at; state.err = false; firstDirty = 0; memoWrite(data); }
-      else if (r.status === 409) { state.busy = false; return sync(); }   // 别的设备刚写过：回到打开时那套判断
+      // 别的设备刚写过：回到打开时那套判断。2026-12-21 模拟查出：本机变成空号、服务器拒收（不许空号盖有进度的）时会 推送→409→再推 一直转——
+      // 一次打开最多回头 3 次，再撞就停下等下次打开（服务器那份原样在）
+      else if (r.status === 409) { state.busy = false; if (++n409 <= 3) return sync(); state.err = true; }
       else state.err = true;
     } catch (_) { state.err = true; if (!timer) timer = setTimeout(push, 30000); }
     state.busy = false;
@@ -237,9 +240,12 @@
       return;
     }
     // 站长「报号找回」把老存档搬到了这个号上（grant 带 take）：直接换上，不问
-    const takes = (r.j.grants || []).filter((g) => g && g.take);
-    if (takes.length && sv && sv.data) {
-      takes.forEach((g) => api('ack', { id: g.id }).catch(() => {}));
+    // 2026-12-21 模拟查出：确认请求被刷新打断没送到 → 下次打开又换一遍、又刷新，一直转。换过的记在本机，只换一次；确认照发（keepalive，刷新也送得出去）
+    const takes = (r.j.grants || []).filter((g) => g && g.take), doneT = J(ls.get('gzacct.granted'), []);
+    takes.forEach((g) => api('ack', { id: g.id }, true).catch(() => {}));
+    const newT = takes.filter((g) => !doneT.includes(g.id));
+    if (newT.length && sv && sv.data) {
+      ls.set('gzacct.granted', JSON.stringify(doneT.concat(newT.map((g) => g.id)).slice(-50)));
       setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
       return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c, acct: o.startsWith('a:') });
     }
@@ -258,7 +264,8 @@
       await push();
       return grants(r.j.grants);
     }
-    if (sameOwner && m.rev === sv.rev) {     // 两边对得上
+    // 2026-12-21 模拟查出：版本号对得上、本机却成了空号（被清 / 写坏），服务器那份有进度 → 不能拿空号去推（服务器会拒、来回转），直接拉回服务器那份
+    if (sameOwner && m.rev === sv.rev && !(m.hash && fresh(local) && !fresh(sv.data))) {     // 两边对得上
       if (dirty) await push(); else memoWrite(local);
       return grants(r.j.grants);
     }
@@ -332,7 +339,7 @@
       if (!nick) return;
       ls.set('gzacct.granted', JSON.stringify(done.slice(-50)));
       await push({ force: false });
-      list.forEach((g) => api('ack', { id: g.id }).catch(() => {}));
+      list.forEach((g) => api('ack', { id: g.id }, true).catch(() => {}));   // keepalive：紧接着要刷新，别让确认被打断（打断了另一台设备会再发一遍）
       reload();
       return;
     }
@@ -340,7 +347,7 @@
     if (vip) ls.set('gz.shop.v1', JSON.stringify(sh));
     ls.set('gzacct.granted', JSON.stringify(done.slice(-50)));
     await push({ force: false });
-    list.forEach((g) => api('ack', { id: g.id }).catch(() => {}));
+    list.forEach((g) => api('ack', { id: g.id }, true).catch(() => {}));   // keepalive：紧接着要刷新，别让确认被打断（打断了另一台设备会再发一遍）
     try { sessionStorage.setItem(FLASH, JSON.stringify({ k: 'grant', n, vip, why: list[0].why })); } catch (_) { /* */ }
     reload();
   }
