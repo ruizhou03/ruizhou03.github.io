@@ -151,3 +151,17 @@ html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; t
 .gzac-gid svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gzac-gid.is-ok { color: #3f7a52; }
 .gzmp-hero .info:has(.gzac-gid) { display: flex; flex-direction: column; }
+/* 断网弹窗：发愁猪 + 信号（一格格想亮、亮不起来） */
+.gzac-net { width: 156px; margin: 2px auto 0; }
+.gzac-net svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gzac-net-w path { opacity: .22; animation: gzac-net 2.4s ease-in-out infinite; }
+.gzac-net-w path:nth-child(2) { animation-delay: .25s; }
+.gzac-net-w path:nth-child(3) { animation-delay: .5s; }
+@keyframes gzac-net { 0%, 55%, 100% { opacity: .22; } 20% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .gzac-net-w path { animation: none; } }
+/* 登录弹窗：头像框里的小猪 + 钥匙（钥匙轻轻拧两下） */
+.gzac-key { width: 132px; margin: 0 auto; }
+.gzac-key svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gzac-key-k { transform-box: fill-box; transform-origin: 80% 40%; animation: gzac-key 3.4s ease-in-out 1s infinite; }
+@keyframes gzac-key { 0%, 24%, 100% { transform: none; } 6%, 18% { transform: rotate(-13deg); } 12% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .gzac-key-k { animation: none; } }

@@ -551,6 +551,26 @@
     '<circle cx="-10" cy="-5" r="2" fill="#1d1b18"/><circle cx="10" cy="-5" r="2" fill="#1d1b18"/>' +
     '<path d="M-17-11l-5-8 9 3M17-11l5-8-9 3" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/></g></svg>';
 
+  /* 登录弹窗的图（2026-12-22 用户：云朵打勾像云同步，不像登录）：头像框里的小猪 + 一把钥匙 */
+  function loginArt() {
+    const H = root.GZ_PIG;
+    if (!H) return ART;
+    return '<div class="gzac-key" aria-hidden="true"><svg viewBox="0 0 150 118"><circle cx="70" cy="58" r="52" fill="#f6ead2" stroke="#1d1b18" stroke-width="3.4"/>' +
+      '<g transform="translate(20.3 9) scale(.71)">' + H('happy') + '</g>' +
+      '<g class="gzac-key-k"><g transform="translate(112 84) rotate(-38)" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M-8-4.5h-31v9h4v7h7v-7h5v5h6v-5h9Z" fill="#e9b949" stroke="#1d1b18" stroke-width="3"/><circle r="15" fill="#e9b949" stroke="#1d1b18" stroke-width="3"/><circle cx="4" r="5" fill="#fffdf7" stroke="#1d1b18" stroke-width="2.6"/><path d="M-8.5-5a10 10 0 0 1 6-5" fill="none" stroke="#fff3c9" stroke-width="2.6"/></g></g></svg></div>';
+  }
+
+  /* 断网弹窗的图（2026-12-22 用户：这张也要有图）：游戏里那只发愁猪 + 一格格亮不起来的信号、红叉 */
+  function netArt() {
+    const H = root.GZ_PIG;
+    if (!H) return '';
+    return '<div class="gzac-net" aria-hidden="true"><svg viewBox="0 0 190 122"><g transform="translate(14 0)">' + H('sad') + '</g>' +
+      '<g transform="translate(152 40)"><g class="gzac-net-w" fill="none" stroke="#1d1b18" stroke-width="6.5" stroke-linecap="round">' +
+      '<path d="M-9-8.5a13 13 0 0 1 18 0"/><path d="M-18-18a26 26 0 0 1 36 0"/><path d="M-27-27.5a39 39 0 0 1 54 0"/></g><circle cy="2" r="4.6" fill="#1d1b18"/>' +
+      '<g transform="translate(19 3)"><circle r="11.5" fill="#b4392c" stroke="#fffdf7" stroke-width="3"/><path d="M-4-4 4 4M4-4-4 4" stroke="#fffdf7" stroke-width="3" stroke-linecap="round"/></g></g></svg></div>';
+  }
+
   /* 退出账号弹窗的小猪（2026-12-17 用户：照暂停浮窗那样有动画；第一版自己画的不好看 → 借游戏里暂停那只猪的身子和头）
    * 用户选 a：舍不得——发愁脸、眼角一滴泪往下掉，身子轻轻起伏；点一下醒过来蹦一下 */
   let pigN = 0;
@@ -670,7 +690,7 @@
     if (!force && (sm.g < 3 || (a.ask || 0) >= 3 || Date.now() - (a.askAt || 0) < 3 * 864e5)) return;
     if (!force) { a.ask = (a.ask || 0) + 1; a.askAt = Date.now(); ls.set(ACCT, JSON.stringify(a)); }
     // 2026-12-17 用户：说明别多，普通玩家看不懂后果——没领过礼：标题就是「登录领奖励」+ 大数字；领过了：一句「登录后换手机也不丢」
-    const m = mask(ART + (a.gift ? '<b class="gzme-low-t">登录保存进度</b><p class="gzac-p">登录后换手机也不丢</p>'
+    const m = mask(loginArt() + (a.gift ? '<b class="gzme-low-t">登录保存进度</b><p class="gzac-p">登录后换手机也不丢</p>'
       : '<b class="gzme-low-t">登录领奖励</b><b class="gzad-amt' + AMT + '+' + fmt(GIFT) + '</b>') +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录');
     m.addEventListener('click', (e) => {
@@ -797,7 +817,7 @@
       else if (e.target.closest('[data-install]')) { close(m); const ev = bip; bip = null; ev.prompt(); }
     });
   }
-  // ── 换个浏览器接着玩（?gzhand=b）：票 = 30 分钟、用一次；服务器 /api/auth?action=handoff / handoff-claim ──
+  // ── 换个浏览器接着玩（?gzhand=b）：票 = 5 分钟、用一次、只认同一个网络；服务器 /api/auth?action=handoff / handoff-claim ──
   const HX = 'gzx';
   const nickNow = () => (ls.get(NICK) || profNick() || '').slice(0, 12);
   async function ticket(home) {
@@ -827,13 +847,14 @@
     }
   }
   /* 2026-12-22 用户：微信里已经登录 / 玩过，点「在浏览器打开」再加到桌面，不能变成另一个号。
-   * 原来只有打开过「放到桌面」步骤才带票，玩家自己点右上角「在浏览器打开」就断了 → 微信里只要有进度，地址栏一直带着一张没过期的票 */
+   * 原来只有打开过「放到桌面」步骤才带票，玩家自己点右上角「在浏览器打开」就断了 → 微信里只要有进度，地址栏一直带着一张没过期的票
+   * 同日用户：别人拿到链接冒名怎么办 → 票只有 5 分钟、换了网络服务器一律不认（只能正常登录），这里 2 分半换一张 */
   let urlAt = 0, urlO = '';
   function keepTicket() {
     if (!HAND || document.hidden || loggingOut || frozen || choosing) return;
     const o = owner();
     if (!o || meta().owner !== o || fresh(snapshot())) return;   // 存档对上了账、有进度才发
-    if (WX) { if (urlO !== o || Date.now() - urlAt > 20 * 60000) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
+    if (WX) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
   }
   // 打开时：链接或 cookie 里有票、这里又没登录 → 接上那边的账号 / 游客号
   async function handIn() {
@@ -851,9 +872,10 @@
     let a = null;
     try {
       a = await claim();
-      // 换了网络、或者这里已经有自己的进度：先问一句是不是本人（链接也可能是别人发来的）
+      // 这里已经有自己的进度：先问一句要不要接那边的
       if (a.s === 409 && a.j.error === 'confirm') a = (await askSame(a.j.n)) ? await claim(true) : null;
     } catch (_) { return false; }   // 没网：票还在（cookie），下次再接
+    if (a && a.s === 403 && a.j.error === 'other_network' && a.j.a) setTimeout(() => { if (!frozen && !user()) { if (atHome()) askRelogin(); else waitHome = true; } }, 900);   // 换了网络：不接，要进那个账号就正常登录
     if (t === ck) { document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/'; ls.del(HT); }
     const j = a && a.s === 200 ? a.j : null;
     if (!j || !j.ok || j.same) return false;
@@ -961,7 +983,7 @@
     if (reloginAsked || user()) return;
     if (document.querySelector('.gzac-m')) { setTimeout(askRelogin, 1500); return; }
     reloginAsked = true;
-    const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b>' +
+    const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
     m.dataset.relogin = '1';   // 登上了就自己收掉
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) { ls.set('gzacct.mva', String(Date.now())); close(m); } else if (e.target.closest('[data-login]')) { close(m); login(); } });
@@ -972,7 +994,7 @@
     if (!STANDALONE) return false;
     const local = snapshot();
     if (IOS && !user() && fresh(local)) {
-      const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b>' +
+      const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
       return true;
@@ -1125,7 +1147,7 @@
       if (!saved) {
         if (!user()) { sync(); return; }          // 登录刚好失效：照「登录过期」走
         if (choosing) return;                     // 有两份进度要先选
-        const w = mask('<b class="gzme-low-t">网络不可用</b><p class="gzac-p">请稍后再退出账号</p><div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>知道了</button></div>', '网络不可用');
+        const w = mask(netArt() + '<b class="gzme-low-t">网络不可用</b><p class="gzac-p">请稍后再退出账号</p><div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>知道了</button></div>', '网络不可用');
         w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-ok]')) close(w); });
         return;
       }
