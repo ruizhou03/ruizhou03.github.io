@@ -776,7 +776,7 @@
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
     else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
     else if (f.k === 'grant') html = (P && Me && Me.redeemArt ? Me.redeemArt().replace('gzart-svg', 'gzart-svg gzpg-dlg') : ART) + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
-      (f.n ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip ? '<p class="gzac-p">会员 +' + f.vip + ' 天</p>' : '');
+      (f.n ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip ? (P ? P.vipDays(f.vip) : '<p class="gzac-p">会员 +' + f.vip + ' 天</p>') : '');
     if (!html) return;
     const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) { close(m); if (f.k === 'gift') setTimeout(askHome, 400); } });

@@ -6,7 +6,7 @@
  *  · head(mood)  大脸（140×122 格，不带外层 svg，画法在 gongzhu.js pigHead）：awake 坏笑 / happy 开心 / sad 发愁 / sleep、doze 打盹 / wink 得意 / hmm 疑惑
  *  · small(mood) 小脸：40 像素以下用，轮廓一样、五官加粗；small('calm', GREY) = 游客那只灰的
  *  · body(parts, hmm) 小全身（送猪那只，零件在 gongzhu-social.js pigParts）：去掉深粉描边，换成和大脸一样的明暗、深色蹄子；hmm = 疑惑
- *  · save / lock / phone 三张弹窗头图；商店「金猪头」牌背（html.gzpg 下覆盖 .gzk-p）
+ *  · save / lock / phone 三张弹窗头图；vip / vipDays 会员标识；商店「金猪头」牌背（html.gzpg 下覆盖 .gzk-p）
  * 渐变要 id，藏着的 svg 里定义的渐变别处借不到 → 每次取都给一套新 id，别把取出来的字符串存着到处用。
  *
  * 预览：?gzpigs=b 打开（只记在这个标签页，关掉就没了），?gzpigs=0 关。index.html 里开了才加载这个文件，没加载时各处照旧 */
@@ -72,31 +72,41 @@
   const coin=(x,y,d,big)=>'<g'+(big?' class="gzrd-big"':'')+' transform="translate('+x+' '+y+') scale('+(d/32)+')"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></g>';
   const art=(cls,h)=>'<svg class="gzart-svg'+(cls?' '+cls:'')+'" viewBox="0 0 200 186" aria-hidden="true">'+shadow+h+'</svg>';
 
-  // 进度回来了：猪抱着自己的一手牌（♥ ♠ ♦），右上绿勾
+  // 进度回来了：猪抱着自己的一手牌（♥ ♠ ♦），右上绿勾。三张牌同一个牌面：大小、花色的位置和大小都一样，只是转了角度（2026-12-22 用户）
   function save(cls){
-   const card=(r,suit)=>'<g transform="rotate('+r+' 100 182)"><rect x="75" y="102" width="50" height="70" rx="7" fill="#fffdf8" stroke="'+K+'" stroke-width="2.6"/>'+suit+'</g>';
-   const heart='<path transform="translate(90 116) scale(.8)" d="M0 9C-8 3-10-1-10-4.5A5 5 0 0 1 0-6 5 5 0 0 1 10-4.5C10-1 8 3 0 9Z" fill="#b4392c"/>',dia='<path transform="translate(110 116) scale(.8)" d="M0-11 8 0 0 11-8 0Z" fill="#b4392c"/>',
-    sp='<path transform="translate(100 138) scale(1.25) translate(-70 -36)" d="'+SP+'" fill="'+K+'"/>';
-   return art(cls,top('happy')+card(-30,heart)+card(30,dia)+card(0,sp)+hoof(50,146)+hoof(150,146)+check(166,86,16)+star(28,70,8)+star(180,40,6)+star(22,112,5));
+   const card=(r,suit)=>'<g transform="rotate('+r+' 100 200)"><rect x="79" y="106" width="42" height="60" rx="6.5" fill="#fffdf8" stroke="'+K+'" stroke-width="2.6"/><g transform="translate(100 129)">'+suit+'</g></g>';
+   const heart='<path transform="scale(1.05)" d="M0 10C-8 4-10-.5-10-4A5.2 5.2 0 0 1 0-6 5.2 5.2 0 0 1 10-4C10-.5 8 4 0 10Z" fill="#b4392c"/>',dia='<path d="M0-12.4 9.4 0 0 12.4-9.4 0Z" fill="#b4392c"/>',
+    sp='<path transform="scale(1.05) translate(-70 -36)" d="'+SP+'" fill="'+K+'"/>';
+   return art(cls,top('happy')+card(-30,heart)+card(30,dia)+card(0,sp)+hoof(42,158)+hoof(158,158)+check(166,86,16)+star(28,70,8)+star(180,40,6)+star(22,112,5));
   }
 
-  // 密码锁：猪抱着一把大金锁，锁孔 = 猪鼻子。ok = 设置成功（开心 + 绿勾 + 金币），动画 class 沿用 id-pv.css
-  function lock(ok,cls){
+  // 设好密码：猪抱着一把大金锁，锁孔 = 猪鼻子，动画 class 沿用 id-pv.css（「设置密码」那张用回原来的粉色小猪锁，2026-12-22 用户：更可爱）
+  function lock(){
    const arch=(c,w)=>'<path d="M83 130V117a17 17 0 0 1 34 0v13" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>',hole=(x)=>'<ellipse cx="'+x+'" cy="150" rx="2.8" ry="4.3" fill="#7c5a1c"/>';
-   return art(cls||(ok?'gzid-ok-pw':''),top(ok?'happy':'wink')+'<g class="gzid-shackle">'+arch(K,12)+arch('#f0d68c',7.5)+'</g>'+
+   return art('gzid-ok-pw',top('happy')+'<g class="gzid-shackle">'+arch(K,12)+arch('#f0d68c',7.5)+'</g>'+
     '<g class="gzid-body"><rect x="60" y="123" width="80" height="51" rx="13" fill="#e9c66e" stroke="'+K+'" stroke-width="2.8"/><path d="M70 130.5h60" stroke="#f7e2a6" stroke-width="3" stroke-linecap="round"/>'+
     '<ellipse cx="100" cy="150" rx="17" ry="11.5" fill="#d6a443" stroke="#a9802f" stroke-width="2"/>'+hole(93.6)+hole(106.4)+'</g>'+hoof(57,147)+hoof(143,147)+
-    (ok?'<g class="gzid-check">'+check(158,110,15)+'</g>'+coin(8,142,32,1)+coin(30,154,22):'')+star(26,64,8)+star(178,60,7)+star(20,110,5));
+    '<g class="gzid-check">'+check(158,110,15)+'</g>'+coin(8,142,32,1)+coin(30,154,22)+star(26,64,8)+star(178,60,7)+star(20,110,5));
   }
 
   // 放桌面：手机桌面一排排图标，正中间蹦上来的就是真的那个图标
   function phone(){
-   const id='pgp'+(++seq),ic=(x,y,c)=>'<rect x="'+x+'" y="'+y+'" width="24" height="24" rx="6.5" fill="'+c+'"/>',row=(y,a,b)=>ic(64,y,a)+ic(88,y,b)+ic(112,y,a),box='x="77" y="54" width="46" height="46"';
+   const id='pgp'+(++seq),ic=(x,y,c)=>'<rect x="'+x+'" y="'+y+'" width="24" height="24" rx="6.5" fill="'+c+'"/>',row=(y,a,b)=>ic(64,y,a)+ic(88,y,b)+ic(112,y,a),box='x="78" y="52" width="44" height="44"';
    return art('gzid-ok-home','<rect x="52" y="6" width="96" height="172" rx="18" fill="#fffdf8" stroke="'+K+'" stroke-width="2.6"/><rect x="60" y="20" width="80" height="146" rx="8" fill="#f2ebdc"/><rect x="86" y="11" width="28" height="5" rx="2.5" fill="'+K+'"/>'+
-    row(28,'#d9cfbd','#e3d9c6')+row(106,'#d9cfbd','#e3d9c6')+'<rect x="64" y="140" width="72" height="20" rx="8" fill="#e3d9c6"/>'+
-    '<g class="gzid-app"><clipPath id="'+id+'"><rect '+box+' rx="12"/></clipPath><image href="/assets/icons/gongzhu-icon-192.png?v=5" '+box+' clip-path="url(#'+id+')"/><rect '+box+' rx="12" fill="none" stroke="'+K+'" stroke-width="2"/></g>'+
+    row(24,'#d9cfbd','#e3d9c6')+row(112,'#d9cfbd','#e3d9c6')+'<rect x="64" y="142" width="72" height="18" rx="8" fill="#e3d9c6"/>'+
+    '<g class="gzid-app"><clipPath id="'+id+'"><rect '+box+' rx="12"/></clipPath><image href="/assets/icons/gongzhu-icon-192.png?v=5" '+box+' clip-path="url(#'+id+')"/><rect '+box+' rx="12" fill="none" stroke="'+K+'" stroke-width="2"/></g><text x="100" y="107" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+K+'" class="gzid-applabel">拱猪</text>'+
     coin(150,112,32,1)+coin(166,140,22)+star(36,60,9)+star(164,40,7)+star(30,130,6));
   }
+
+  // 会员标识（2026-12-22 用户：会员也要有一个特定的标识）：黑金菱形 + 金猪鼻，配色和猪鼻取自会员卡；猪币是圆的、它是菱形，小到一行字高也分得开
+  function vip(){
+   const n='pgv'+(++seq),lg=(id,a,b,c)=>'<linearGradient id="'+id+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset=".5" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>',hole=(x)=>'<ellipse cx="'+x+'" cy="20.3" rx="1.5" ry="2.3" fill="#211c17"/>';
+   return '<svg viewBox="0 0 40 40" class="gzpg-vip" aria-hidden="true"><defs>'+lg('k','#4a4036','#211c17','#0f0d0b')+lg('g','#f6e2a6','#d0a245','#9a7222')+'</defs>'+
+    '<g transform="rotate(45 20 20)"><rect x="7" y="7" width="26" height="26" rx="5" fill="url(#k'+n+')" stroke="url(#g'+n+')" stroke-width="2.4"/><rect x="10.6" y="10.6" width="18.8" height="18.8" rx="2.4" fill="none" stroke="#e6c983" stroke-width=".9" opacity=".7"/></g>'+
+    '<ellipse cx="20" cy="20.3" rx="8" ry="5.9" fill="url(#g'+n+')"/>'+hole(17.2)+hole(22.8)+'</svg>';
+  }
+  // 得到会员：标识 + 金色「会员 +N 天」，和「猪币 +N」上下一对
+  const vipDays=(n)=>'<b class="gzpg-vd">'+vip()+'<span>会员</span> +'+n+' <span>天</span></b>';
 
   // 游客头像：同一张小脸，没上色
   const guest=()=>'<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#e7e2d8"/><g transform="translate(6.1 9.5) scale(.37)">'+small('calm',GREY)+'</g></svg>';
@@ -115,9 +125,10 @@
     '<rect x="8" y="8" width="84" height="124" rx="6" fill="none" stroke="'+G+'" stroke-width="2.4"/><g transform="translate(19.2 40.96) scale(.44)">'+mono(G,D)+'</g><rect width="100" height="140" fill="url(#s)"/></svg>';
    const st=document.createElement('style');
    st.textContent=['.gz-deal-card','.gz-pile-top','.gz-pfly-back','.gz-hand .gz-card.gz-card-back','.gz-back'].map((x)=>'html.gzpg.gzk-p '+x).join(',')+'{background:url("data:image/svg+xml,'+encodeURIComponent(svg)+'") center / 100% 100% no-repeat,#ac372c}'+
-    '.gzart-svg.gzpg-dlg{width:150px;margin:0 auto}.gzid-m .gzart-svg.gzpg-pw{width:128px;margin:2px auto 6px}';
+    '.gzpg-vd{display:inline-flex;align-items:center;gap:7px;margin-bottom:6px;font:700 20px/1 "GZ Num","GZ Serif","Noto Serif SC","Songti SC",Georgia,serif;font-variant-numeric:lining-nums;color:#a9802f}.gzpg-vd span{font-size:17px;letter-spacing:.06em}.gzpg-vip{width:32px;height:32px;flex:none}'+
+    '.gzart-svg.gzpg-dlg{width:150px;margin:0 auto}';
    document.head.appendChild(st);document.documentElement.classList.add('gzpg');
   })();
 
-  root.GongzhuPig={MOOD,GREY,head,small,mono,body,save,lock,phone,guest,mini};
+  root.GongzhuPig={MOOD,GREY,head,small,mono,body,save,lock,phone,guest,mini,vip,vipDays};
 })(window);

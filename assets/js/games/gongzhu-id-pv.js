@@ -125,7 +125,7 @@
   function okCard(k, n, then) {
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
     if (Me && Me.gotCoins) {
-      const P = root.GongzhuPig, art = P && (k === 'pw' ? P.lock(1) : k === 'home' ? P.phone() : '');   // 预览 ?gzpigs=b
+      const P = root.GongzhuPig, art = P && (k === 'pw' ? P.lock() : k === 'home' ? P.phone() : '');   // 预览 ?gzpigs=b
       Me.gotCoins(n, OK[k][1], then, art || OK[k][0]);
     }
   }
@@ -148,7 +148,7 @@
     const again = hasPw();
     const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32" placeholder="' + ph + '" data-' + k + '>' +
       '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>';
-    const m = mask((root.GongzhuPig ? root.GongzhuPig.lock(0, 'gzpg-pw') : ART) + '<b class="gzme-low-t gzid-ttl">' + (again ? '修改密码' : '设置密码') + '</b>' +   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
+    const m = mask(ART + '<b class="gzme-low-t gzid-ttl">' + (again ? '修改密码' : '设置密码') + '</b>' +   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
       box('pw', '输入新密码', 'new-password') +
       '<div class="gzid-gap"></div>' + box('pw2', '确认密码', 'new-password') +
       '<p class="gzid-err" data-err></p>' +
