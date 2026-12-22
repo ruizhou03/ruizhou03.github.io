@@ -121,7 +121,7 @@
       if (!page) { page = document.createElement('div'); page.className = 'gzrm-inv gzrm-page'; side.appendChild(page); }
       page.innerHTML = invHtml(code);
       side.classList.add('gzrm-inviting');
-      bindInv(page, () => { side.classList.remove('gzrm-inviting'); page.remove(); });
+      bindInv(page, (ok) => { side.classList.remove('gzrm-inviting'); page.remove(); if (!ok && A.onDecline) A.onDecline(); });
     }
 
     return { showJoin };
