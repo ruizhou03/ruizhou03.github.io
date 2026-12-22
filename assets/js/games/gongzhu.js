@@ -176,7 +176,7 @@
    *   只改规则时，按现在累计分一改就会结束这一盘的终点选项置灰（比如有人已经 −1000，不能改成「有人到 −1000」）；勾了清零就不受限 */
   // 2026-12-11 用户说上线：已设默认（改规则房主直接改、分数清零要大家同意，服务器 zircon-urge#15）；?gzvote=0 回旧版
   const GZVOTE = new URLSearchParams(location.search).get('gzvote') !== '0';
-  const GZONL = new URLSearchParams(location.search).get('gzonl') === 'b';   // 联机暂停弹窗 + 两局之间的「记牌器」小牌，说明见 VOTE_ROWS 上面
+  const GZONL = new URLSearchParams(location.search).get('gzonl') !== '0';   // 联机暂停弹窗 + 两局之间的「记牌器」小牌，说明见 VOTE_ROWS 上面
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
@@ -3529,7 +3529,7 @@
     const g = online && online.st && online.st.game;
     return voteOk() && isHost() && !online.watching && settleClosable() && g.phase === 'round_end' && !g.vote && !g.paused;
   }
-  /* ?gzonl=b（2026-12-22 用户，预览）联机两处：① 房主暂停时的样子换成和单机一样的弹窗（打盹的猪，见 gongzhu-host-pv.js pauseCard）——
+  /* 2026-12-22 用户说上线（?gzonl=0 回旧）联机两处：① 房主暂停时的样子换成和单机一样的弹窗（打盹的猪，见 gongzhu-host-pv.js pauseCard）——
    *   12-07 换新弹窗时只换了单机，联机还是 11-23 那版；② 两局之间那排规则小牌补上「记牌器」（只给看，仍只在大厅改） */
   const VOTE_ROWS = () => ROOM_RULE_ROWS.filter(([k]) => k === 'turnSec' || k === 'end' || k === 'expose');   // ?gzexp=b：明牌也能两局之间改
   // 一条提议说成几行字：清零 / 终点 A → B / 限时 A → B
@@ -5833,7 +5833,7 @@
         act: (action, body) => onlineAct(action, body),
         lobbyOp, hostStart, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
         dlgB: DLG_B, dlgArt,
-        pausePig: GZONL && UI_B ? pausePigHtml : null, wirePig: wirePausePig, homeIcon: HOME_IC, playIcon: PLAY_IC, goHome: () => goHomeOnline(),   // ?gzonl=b
+        pausePig: GZONL && UI_B ? pausePigHtml : null, wirePig: wirePausePig, homeIcon: HOME_IC, playIcon: PLAY_IC, goHome: () => goHomeOnline(),   // 见 GZONL
         scoresTool: GZMENU2 ? GZSC : '', showScores: () => showScores(), scoresIcon: MENU_ICONS.scores,
         quiet: GZMSG,   // ?gzmsg=b：托管别人 / 请离不弹字（头像上的小机器人、空出来的座位就说明了）
         names: () => NAMES,
@@ -7782,7 +7782,7 @@
       '<g class="gz-nap-head" transform="translate(14 42) scale(.82)"><g class="gz-nap-shut">' + pigHead(n + 's', 'sleep') + '</g><g class="gz-nap-open">' + pigHead(n + 'o', 'awake') + '</g></g>' +
       '<g class="gz-nap-z" transform="translate(132 50)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g></svg>';
   }
-  // 暂停弹窗里那只猪：单机、联机（?gzonl=b）同一只；点一下醒过来，一会儿又睡回去
+  // 暂停弹窗里那只猪：单机、联机同一只；点一下醒过来，一会儿又睡回去
   function pausePigHtml() { return '<button type="button" class="gz-pause-pig" aria-label="暂停中，点一下逗逗猪">' + (GZNAP ? napPigB() : napPig()) + '</button>'; }
   function wirePausePig(d) {
     const pig = d.querySelector('.gz-pause-pig');

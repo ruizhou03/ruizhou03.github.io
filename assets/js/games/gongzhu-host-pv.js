@@ -30,7 +30,7 @@
   function create(cfg, A) {
     const root = A.els.app;
     root.classList.add('gzh-row-' + cfg.row, 'gzh-pause-' + cfg.pause, 'gzh-rec-' + cfg.rec);
-    // 2026-11-23 用户定甲（印信）；?gzonl=b（2026-12-22 预览）= pig：和单机同一张暂停弹窗（打盹的猪）
+    // 2026-12-22 用户说上线 = pig：和单机同一张暂停弹窗（打盹的猪）；?gzonl=0 回 2026-11-23 的甲（印信）
     const CARD = A.pausePig ? 'pig' : 'a';
     let veil = null, chip = null, mark = null;
 

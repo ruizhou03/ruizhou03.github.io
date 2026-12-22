@@ -163,7 +163,7 @@
 .gzh-pc-badge .gzh-pc-bars { width: 14px; height: 14px; }
 .gzh-pc-badge .gzh-pc-bars i { width: 4px; height: 13px; }
 
-/* ?gzonl=b：和单机同一张暂停弹窗（.gz-dialog.is-pause 的样子在 gongzhu.css），底下压暗同弹窗；客人没有按键，猪下面三个点 */
+/* 2026-12-22 起默认（?gzonl=0 回 a）：和单机同一张暂停弹窗（.gz-dialog.is-pause 的样子在 gongzhu.css），底下压暗同弹窗；客人没有按键，猪下面三个点 */
 .gzh-veil-pig { background: rgba(29, 27, 24, 0.32); backdrop-filter: none; -webkit-backdrop-filter: none; padding: 16px; }
 .gzh-pd { box-sizing: border-box; animation: gzh-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .gzh-pd .gzh-pc-wait { align-self: center; height: 14px; margin-bottom: 4px; }
