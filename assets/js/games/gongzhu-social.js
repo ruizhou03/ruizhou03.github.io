@@ -8,19 +8,8 @@
 
   // 多语言：百变小咪的页面里有 ZhamaoRules.T（App 换繁体 / 英文用）；拱猪页面没有，原样用简体
   const T = (window.ZhamaoRules && window.ZhamaoRules.T) || ((k, zh, v) => (v ? zh.replace(/\{(\w+)\}/g, (m, x) => (v[x] != null ? String(v[x]) : m)) : zh));
-  // 送羊 + 新送猪（2026-12-22 用户同意上线，默认；?gzsheep=0 回旧版）。猪背上的礼物丝带和红蝴蝶结看不出是礼物、显得多余，都去掉
+  // 送羊（2026-12-22 用户同意上线，默认；?gzsheep=0 回旧版）。送猪那只猪还是最初的画法（照牌桌改长相试过，用户嫌丑），只去掉背上的礼物丝带和红蝴蝶结
   const GZSHEEP = new URLSearchParams(location.search).get('gzsheep') !== '0';
-  /* 送猪那只猪照牌桌上的猪（gongzhu.js ART.pig）改长相：脑门一颗小黑桃（♠Q）、贴着脑袋的小圆耳朵、皮肤和鼻子用同一套粉（鼻孔深酒红）。
-   * 不要牌桌那对角（用户：猪不长角，加了像别的动物），眼睛保持可爱的黑眼珠。做法是在画好的猪上换几处零件 */
-  function pig2(svg) {
-    // 耳朵：小小的圆耳朵贴着脑袋两侧（2026-12-22 用户：原来往两边展得太开、太尖）
-    const ear = (x, y, r) => '<g transform="rotate(' + r + ' ' + x + ' ' + y + ')"><ellipse cx="' + x + '" cy="' + y + '" rx="4.6" ry="3.8" fill="#e48a9c"/><ellipse cx="' + x + '" cy="' + (y + 0.4) + '" rx="2.6" ry="2" fill="#c96a80"/></g>';
-    const spade = '<path d="M70 26c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 46h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="#231a20" transform="translate(46.4 21.6) scale(.2) translate(-70 -36)"/>';
-    return svg.split('#f4b2bd').join('#f2a6b3').split('#ec97a6').join('#e07f93').split('#a94a5e').join('#8e3348')
-      .replace('<path d="M37 21 38.5 11 46 18.5Z" fill="#e0889a"/>', ear(35.8, 23.2, 32))
-      .replace('<path d="M51 20 55 11 57 21Z" fill="#e0889a"/>', ear(56.2, 22.6, -32))
-      .replace('<circle cx="46" cy="30" r="11.5" fill="#f2a6b3"/>', '<circle cx="46" cy="30" r="11.5" fill="#f2a6b3"/>' + spade);
-  }
   const PROP_KEYS = ['flower', 'coffee', 'water', 'rooster', 'clap', 'pig'];
   const PROP_NAMES = { flower: '献花', coffee: '咖啡', water: '泼水', rooster: '叫醒', clap: '鼓掌', pig: '送猪' };
   const LINES = ['大家好呀', '这把我不当猪', '猪在谁手里？', '手下留情', '快点出吧，猪都睡着了', '好牌！', '又是我吃红桃……', '运气来了挡不住'];
@@ -114,7 +103,6 @@
       '<g transform="translate(32 33.6) scale(.86) translate(-32 -32)" opacity=".18"><g stroke="#5a4632" stroke-width="6" stroke-linejoin="round">' + border.split(CREAM).join('#5a4632') + '</g></g>' +
       '<g transform="translate(32 32) scale(.86) translate(-32 -32)"><g stroke="' + CREAM + '" stroke-width="6" stroke-linejoin="round">' + border + '</g>' + body + '</g></svg>';
   }
-  if (GZSHEEP) { const p0 = DRAW.pig; DRAW.pig = () => pig2(p0()); }
   const ART = {};
   PROP_KEYS.forEach((k) => { ART[k] = sticker(DRAW[k]()); });
 
@@ -238,7 +226,7 @@
   const PIG_B = (() => {
     const PK = '#f4b2bd', PD = '#e993a3', PE = '#e0889a';
     const leg = (x, y) => '<rect x="' + x + '" y="' + y + '" width="5.5" height="10" rx="2.75" fill="' + PD + '"/>';
-    const svg = '<svg class="gzp" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><defs><filter id="gzpO" x="-25%" y="-25%" width="150%" height="150%">' +
+    return '<svg class="gzp" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><defs><filter id="gzpO" x="-25%" y="-25%" width="150%" height="150%">' +
       '<feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/><feFlood flood-color="' + CREAM + '"/><feComposite in2="d" operator="in" result="o"/>' +
       '<feOffset in="d" dy="1.8" result="sd"/><feFlood flood-color="#5a4632" flood-opacity=".22"/><feComposite in2="sd" operator="in" result="s"/>' +
       '<feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
@@ -252,7 +240,6 @@
       '<g class="gzp-eye">' + eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + '</g>' +
       '<g class="gzp-joy">' + stk('M40.2 28.4q2.3-3 4.6 0M48.7 27.4q2.3-3 4.6 0', INK, 1.9) + '</g>' +
       '<g class="gzp-mad">' + stk('M39.2 22.6l6 2.4M54.4 21.2l-5.6 3.2', INK, 2.2) + '</g>' + blush(39.5, 33.5) + '</g></g></svg>';
-    return GZSHEEP ? pig2(svg) : svg;
   })();
   // 贴在挨拱那人头像上的猪鼻子 + 猪耳朵（64 格，和头像一样大）
   const PIG_FACE = '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' +
