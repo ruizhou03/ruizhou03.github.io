@@ -4204,7 +4204,8 @@
     const r = $('gzMenuBtn').getBoundingClientRect();
     menuPanel.style.top = Math.round(r.bottom + 8) + 'px';
     menuPanel.style.right = Math.round(Math.max(8, window.innerWidth - r.right)) + 'px';
-    if (POP_B) { menuPanel.style.top = Math.round(r.bottom + 12) + 'px'; popTail(menuPanel, $('gzMenuBtn')); }
+    // 圆钮 2026-12-22 缩小后中心离面板右边太近，尖角顶到圆角、把角挤成方的：面板往右多探 8px（离屏边至少留 8px）
+    if (POP_B) { menuPanel.style.top = Math.round(r.bottom + 12) + 'px'; menuPanel.style.right = Math.round(Math.max(8, window.innerWidth - r.right - 8)) + 'px'; popTail(menuPanel, $('gzMenuBtn')); }
     const first = menuPanel.querySelector('button');
     if (first) first.focus();
   }
