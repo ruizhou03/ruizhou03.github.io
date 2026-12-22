@@ -942,7 +942,7 @@
       if (vc) paintVc();
       return { until: d.vip, tier: vtier() };
     };
-    cardNow = (i) => bigCard(i);
+    cardNow = (i) => bigCard(i == null ? (vipOn() ? vtier() : 0) : i);   // 不给档位 = 自己现在这档（名字、到期日本来就是真的）
     vcOpen = openVc;
     everNow = () => !!(d.vip || d.vsince);
   }

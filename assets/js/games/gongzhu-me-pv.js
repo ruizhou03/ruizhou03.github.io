@@ -1612,10 +1612,12 @@
     function makeLoader() {
       const old = cover.querySelector('.gz-cover-load'), bar = old && old.querySelector('i');
       if (!bar) return null;
+      // 预览 ?gzpigs=b：直的进度条 + 游戏里那只猪头（三版 &gzbar=a|b|c，画法在 gongzhu-pig.js runner）
+      const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(new URLSearchParams(location.search).get('gzbar'), A.pigHead) : null;
       const wrap = document.createElement('div');
       wrap.className = 'gzld';
       wrap.innerHTML = '<div class="gzld-t"><svg aria-hidden="true"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + (root.GongzhuPig ? root.GongzhuPig.mini() : MINI_PIG) + '</g></g></svg></div>' +
+        '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + (RUN ? RUN.html : MINI_PIG) + '</g></g></svg></div>' +
         '<div class="gzld-row"><span class="gzld-two">' + ICONS.signal + ICONS.off + '</span><button type="button" class="gzld-retry" aria-label="重试">' + ICONS.retry + '</button></div>';
       old.appendChild(wrap);   // 放在原来那条细条里面：显示 / 隐藏跟着它走（data-cover-step="load"）
       old.classList.add('gzld-host');
@@ -1625,6 +1627,7 @@
       const f2 = (n) => Math.round(n * 10) / 10;
       // 线：微微起伏；k = 0 绷着 → 1 松掉往下垂（线头始终接在小猪脚下）
       function lineD(px, k) {
+        if (RUN) return 'M4 ' + Y + 'H' + f2(px);
         let d = '';
         for (let x = 0; x <= px + 0.01; x += 3) {
           const base = Y + 1.1 * (Math.sin(x / 19) * 0.7 + Math.sin(x / 8 + 1) * 0.3);
@@ -1642,7 +1645,7 @@
       function draw() {
         const W = St.W - 30, px = Math.max(0, Math.min(1, St.p)) * W + 14;
         line.setAttribute('d', lineD(px, Math.max(0, St.k)));
-        pig.setAttribute('transform', 'translate(' + f2(px) + ' ' + f2(Y - 13 + St.k * 5) + ')');
+        pig.setAttribute('transform', 'translate(' + f2(px) + ' ' + f2(RUN ? Y + RUN.y : Y - 13 + St.k * 5) + ')');
       }
       function frame(now) {
         if (!wrap.isConnected || !measure()) { St.on = false; return; }
