@@ -130,7 +130,7 @@
   function okCard(k, n, then) {
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
     if (Me && Me.gotCoins) {
-      const P = root.GongzhuPig, art = P && (k === 'pw' ? P.lock() : k === 'home' ? P.phone() : '');   // 预览 ?gzpigs=b
+      const P = root.GongzhuPig, art = P && (k === 'pw' ? P.lock() : k === 'home' ? P.phone() : '');   // 标准猪（?gzpigs=0 回旧）
       Me.gotCoins(n, OK[k][1], then, art || OK[k][0]);
     }
   }

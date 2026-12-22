@@ -48,7 +48,7 @@
   // trickShow：一墩打满停多久；fly：分牌飞进吃牌区；fade：没分的牌就地淡出
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
   const PACE = { aiMin: 400, trickShow: 450, fly: 320, fade: 200, roundEnd: 800 };   // 2026-11-09 整体快约四分之一（一墩约 2.6 秒）
-  const PIGS = window.GongzhuPig || null;   // 猪的形象统一（预览 ?gzpigs=b，gongzhu-pig.js；没开就是 null，一切照旧）
+  const PIGS = window.GongzhuPig || null;   // 猪的形象统一（gongzhu-pig.js；?gzpigs=0 没加载就是 null，用旧图）
   // 本机调试：?gzauto=1 让「我」也由 AI 代打并加速，用来一口气验到结算 / 一盘结束
   const AUTO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('gzauto') === '1';
   /* 盘终收尾预览（待用户挑）：?gzpv=final-a 领奖台 / final-b 墨园榜单 / final-c 原表加奖章；进页面读一次，不带参数 = 现状 */
@@ -3876,7 +3876,7 @@
     '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
-  // 弹窗里的小全身猪；?gzpigs=b：不带贴纸白边、和大脸一样的明暗，hmm = 疑惑（空排行榜）
+  // 弹窗里的小全身猪：不带贴纸白边、和大脸一样的明暗，hmm = 疑惑（空排行榜）
   function dlgPig(hmm) {
     const So = window.GongzhuSocial;
     return (So && (PIGS && So.pigDlg ? So.pigDlg(hmm && 'hmm') : So.PIG_B)) || '';
@@ -4570,7 +4570,7 @@
    * mood：awake 原版凶相 / sleep 闭眼打盹 / happy 眯眼笑。hat：在脸和角之间插一层（学士帽）。暂停页的打盹猪、学完教程那只戴帽猪都用它（2026-12-09 用户：跟新图标一个质感） */
   function pigHead(n, mood, hat) {
     const line = 'style="stroke:var(--pg-line,#3a2420)"';
-    const X = PIGS && PIGS.MOOD[mood];   // 得意 / 疑惑（?gzpigs=b，gongzhu-pig.js）
+    const X = PIGS && PIGS.MOOD[mood];   // 得意 / 疑惑（gongzhu-pig.js）
     const eyes = X ? X.eyes : mood === 'awake'
       ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.8" fill="#b4392c"/>' +
         '<circle cx="54.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="85.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/>' +

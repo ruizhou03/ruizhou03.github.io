@@ -273,7 +273,7 @@
       '<g class="gzp-joy">' + stk('M40.2 28.4q2.3-3 4.6 0M48.7 27.4q2.3-3 4.6 0', INK, 1.9) + '</g>' +
       '<g class="gzp-mad">' + stk('M39.2 22.6l6 2.4M54.4 21.2l-5.6 3.2', INK, 2.2) + '</g>' + blush(39.5, 33.5) + '</g>') + '</g></svg>';
   })();
-  /* 猪的形象统一（预览 ?gzpigs=b，gongzhu-pig.js）：同一只猪去掉深粉描边、换明暗和蹄子。渐变 id 不能重复，所以每次现画一只
+  /* 猪的形象统一（?gzpigs=0 回旧，gongzhu-pig.js）：同一只猪去掉深粉描边、换明暗和蹄子。渐变 id 不能重复，所以每次现画一只
    * 牌桌上扔的留着贴纸白边；弹窗里的（pigDlg）不要白边 */
   const PIGS = (GZSHEEP && window.GongzhuPig) || null;
   const pigFlyer = () => PIGS ? PIG_B.replace(pigParts(), () => PIGS.body(pigParts())) : PIG_B;
