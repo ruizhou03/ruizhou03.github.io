@@ -197,3 +197,54 @@ test('逐局流水 rx：联机没打完、中途换了一盘，吃过的猪羊�
   sm = S.summarize(s);
   assert.equal(sm.rx.length, 1);
 });
+
+/* 2026-12-22 边界排查：盘终时不在（锁屏、断线、在主页面），房主先开了新的一盘 → 照服务器的房间战绩补一条 */
+const rec = (n, games) => ({ n, games: games.map((g) => Object.assign({ at: 5000 + g.no, endedBy: 'rule', rounds: 4 }, g)) });
+const seats = (tot, pig) => tot.map((total, i) => ({ id: i ? 'p' + i : 'ai0', isAi: !i, total, pig: i === pig }));
+const miss = (s, o) => S.missed(s, Object.assign({ code: '1234', me: 'p1', rules: {}, ended: false }, o), 9000);
+
+test('联机补记：看着打的几局并进来，名次、当猪按服务器；同一盘只记一次', () => {
+  const s = S.empty();
+  miss(s, { record: rec(0, []) });
+  S.note(s, snap('n:1234:1:0.0.0.0', 1, { mode: 'net', mine: [R.PIG], friends: 1 }), 1000);
+  S.note(s, snap('n:1234:1:0.0.0.0', 2, { mode: 'net', mine: HEARTS, friends: 1, auto: true }), 1001);
+  const r1 = rec(1, [{ no: 1, seats: seats([50, -1000, 100, 30], 1) }]);
+  miss(s, { record: r1 });
+  assert.equal(s.games.length, 1);
+  const g = s.games[0];
+  assert.deepEqual([g.m, g.t, g.rank, g.pig, g.stop, g.n, g.seen, g.eatPig, g.ah, g.auto, g.fr], ['n', 5001, 4, true, false, 4, 2, 1, 1, 1, 1]);
+  assert.deepEqual(g.tot, [-1000, 100, 30, 50]);   // 转成「我 = 0」、往下家数
+  assert.equal(s.live.net, null);
+  miss(s, { record: r1 });
+  S.note(s, snap('n:1234:1:0.0.0.0', 4, { mode: 'net', totals: [-1000, 100, 30, 50], over: true }), 9001);
+  assert.equal(s.games.length, 1);
+  assert.equal(s.abandoned, 0);
+});
+
+test('联机补记：头一次见到房间时已有的盘不补；正停在盘终的那盘归 note 记；我不在座的盘不补；房号换了新房间重新数', () => {
+  const s = S.empty(), G = (no) => ({ no, seats: seats([0, 10, 20, 30], 0) });
+  miss(s, { record: rec(3, [G(1), G(2), G(3)]) });
+  assert.equal(s.games.length, 0);
+  miss(s, { record: rec(4, [G(1), G(2), G(3), G(4)]), ended: true });
+  assert.equal(s.games.length, 0);
+  S.note(s, snap('n:1234:4:1.1.1.1', 1, { mode: 'net', totals: [10, 20, 30, 0], over: true, rec: { code: '1234', no: 4 } }), 9001);
+  miss(s, { record: rec(4, [G(4)]) });
+  assert.equal(s.games.length, 1);
+  miss(s, { record: rec(6, [G(4), G(5), G(6)]), me: 'pX' });
+  assert.equal(s.games.length, 1);
+  miss(s, { record: rec(7, [G(6), G(7)]) });   // 上一次虽然没补，也算处理过了
+  assert.equal(s.games.length, 2);
+  miss(s, { record: rec(1, [G(1)]) });
+  assert.equal(s.games.length, 2);
+});
+
+test('联机补记上一局（catchup）：只补正记着的那一盘', () => {
+  const s = S.empty();
+  S.note(s, snap('n:1:1:x', 1, { mode: 'net', catchup: true }), 1000);
+  assert.equal(s.live.net, null);
+  S.note(s, snap('n:1:1:x', 1, { mode: 'net' }), 1001);
+  S.note(s, snap('n:1:1:x', 2, { mode: 'net', mine: [R.PIG], catchup: true }), 1002);
+  assert.equal(Object.keys(s.live.net.r).length, 2);
+  S.note(s, snap('n:1:2:y', 1, { mode: 'net', catchup: true }), 1003);
+  assert.equal(s.live.net.id, 'n:1:1:x');
+});

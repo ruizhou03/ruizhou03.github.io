@@ -95,13 +95,16 @@
 
   /* 一局结束 / 一盘结束都调这个（纯函数式：就地改 store 并返回它）。
    * snap = { mode: 'solo'|'net', id, rules, totals[4], last: { roundNo, captured[4][], scores[4], ctx } | null,
-   *          over, losers: 联机服务器给的当猪座位（已转成「我 = 0」）| null, tiers: 单机三家档位 | null, auto: 这一局我托管过 } */
+   *          over, losers: 联机服务器给的当猪座位（已转成「我 = 0」）| null, tiers: 单机三家档位 | null, auto: 这一局我托管过,
+   *          catchup: 补记上一局（那时我不在）——只补正记着的这一盘, rec: 联机盘终时 { code, no: 房间战绩里这是第几盘 }（见 missed）| null } */
   function note(store, snap, now) {
     now = now || Date.now();
     if (!snap || !snap.id) return store;
+    if (snap.rec) markRec(store, snap.rec.code, snap.rec.no, now);
     if (store.done[snap.id]) return store;   // 这一盘已经落成过（联机快照重放）
     const slot = snap.mode === 'net' ? 'net' : 'solo';
     let live = store.live[slot];
+    if (snap.catchup && !(live && live.id === snap.id)) return store;
     if (live && live.id !== snap.id) {
       if (liveRounds(live)) store.abandoned++;
       live = null;
@@ -151,10 +154,49 @@
     store.done[snap.id] = now;
     const ids = Object.keys(store.done).filter((id) => now - store.done[id] < 24 * 3600e3).sort((a, b) => store.done[b] - store.done[a]).slice(0, 60);
     store.done = Object.fromEntries(ids.map((id) => [id, store.done[id]]));
+    foldOld(store);
+  }
+  function foldOld(store) {
     if (store.games.length > CAP) {
       const old = store.games.splice(0, store.games.length - CAP);
       store.fold = old.reduce(step, store.fold ? clone(store.fold) : emptyAgg());
     }
+  }
+
+  /* 联机补记（2026-12-22 边界排查）：一盘打完时我不在（锁屏、断线、托管着在主页面），房主又开了新的 / 回了房间——牌桌上看不到那一盘了，
+   * 以前就漏记（打了几局的还算成中途放弃）。服务器每份状态都带房间战绩（最近十盘的四家累计分），照它补一条。
+   * store.rec[房号] = 这个房间里处理到第几盘：头一次见到这个房间时已有的盘都算处理过（可能是老版本记过的、或者我来之前打的），不会重复。
+   * 补的只有名次和累计分；吃了几只猪、几个全红只有我看着打完的那几局有（seen < n）
+   * x = { code, me: 我在房间里的 id, record: { n, games }, rules, ended: 现在正停在盘终（最后一盘归 note 记）} */
+  function markRec(store, code, no, now) {
+    const all = store.rec || (store.rec = {});
+    all[code] = { no, t: now };
+    const old = Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(12);
+    for (const k of old) delete all[k];
+  }
+  function missed(store, x, now) {
+    now = now || Date.now();
+    const b = (store.rec || {})[x.code], upto = x.record.n - (x.ended ? 1 : 0);
+    const from = b && b.no <= x.record.n ? b.no : upto;   // 比记着的还小 = 房号被别的新房间用了
+    markRec(store, x.code, Math.max(from, upto), now);
+    for (const gm of x.record.games) {
+      if (gm.no <= from || gm.no > upto) continue;
+      const k = gm.seats.findIndex((p) => p.id === x.me && !p.isAi);
+      if (k < 0) continue;   // 那一盘我不在座
+      const live = store.live.net;
+      const mine = live && live.id.startsWith('n:' + x.code + ':') && Object.keys(live.r).every((r) => +r <= gm.rounds) ? live : null;
+      const rs = mine ? Object.values(mine.r) : [], sum = (f) => rs.reduce((a, r) => a + (r[f] | 0), 0);
+      const tot = [0, 1, 2, 3].map((i) => gm.seats[(k + i) % 4].total | 0);
+      store.games.push({
+        t: gm.at || now, m: 'n', tiers: null, rules: pickRules(x.rules), tot,
+        rank: 1 + tot.filter((v) => v > tot[0]).length, pig: !!gm.seats[k].pig, stop: gm.endedBy !== 'rule',
+        n: gm.rounds | 0, seen: rs.length,
+        ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'), z: sum('z'), ex: sum('ex'), fr: sum('fr'),
+      });
+      if (mine) { store.live.net = null; store.done[mine.id] = now; }
+      foldOld(store);
+    }
+    return store;
   }
 
   /* 打开战绩时对一遍账：存档里已经不是这一盘了（重开 / 存档没了）→ 单机 live 算放弃；联机 live 太久没动 → 算放弃 */
@@ -272,6 +314,7 @@
       variant: PV,
       picked: true,   // 2026-11-23 用户挑定甲（档案卡）
       note(snap) { const s = read(); note(s, snap); write(s); },
+      missed(x) { const s = read(); missed(s, x); write(s); },
       load() { const s = read(); reconcile(s, soloId()); write(s); return s; },
       data() { return DEMO ? demoStore() : B.load(); },
       summary() { return summarize(B.data()); },
@@ -291,5 +334,5 @@
     return B;
   }
 
-  return { VER, CAP, BADGES, empty, normalize, note, reconcile, summarize, step, emptyAgg, tierKey, demoStore, browser };
+  return { VER, CAP, BADGES, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, tierKey, demoStore, browser };
 });

@@ -883,14 +883,16 @@
   function tableFits() {
     const t = els.table;
     /* 量溢出时有两样不算（2026-12-22 边界排查，以前这时量一下就整桌盖上「放不下」）：
-     * 分数正在数、临时放大着的那几个（按原大小量，量完放回去，不让它重新过渡一遍）；顶栏自己横着挤出去的（和牌桌放不放得下无关） */
-    const roll = t.querySelectorAll('.is-rolling'), bar = t.querySelector('.gz-topbar');
-    roll.forEach((x) => { x.style.transition = 'none'; x.style.transform = 'none'; });
+     * 分数数的时候临时放大、位子也临时按两头里宽的留着——正在数的先不占地方，刚数完还在缩回去的按原大小量，量完放回去，不让它重新过渡一遍；顶栏自己横着挤出去的（和牌桌放不放得下无关） */
+    const roll = t.querySelectorAll('.gz-cap-score, .gz-total'), bar = t.querySelector('.gz-topbar');
+    roll.forEach((x) => { x.style.transition = 'none'; x.style.transform = 'none'; if (x.classList.contains('is-rolling')) x.style.display = 'none'; });
     if (bar) bar.style.overflow = 'hidden';
     // 特效的火花画布铺满整个窗口、比牌桌宽：它在的那一会儿不拿溢出来判断（否则电脑上吃羊时点一下牌，就误弹「窗口太矮」）
     const over = !t.querySelector('.gz-spark-cv') && (t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 2);
     if (bar) bar.style.overflow = '';
-    if (roll.length) { roll.forEach((x) => { x.style.transform = ''; }); void t.offsetWidth; roll.forEach((x) => { x.style.transition = ''; }); }
+    roll.forEach((x) => { x.style.transform = x.style.display = ''; });
+    void t.offsetWidth;
+    roll.forEach((x) => { x.style.transition = ''; });
     if (over) return false;
     if (window.innerWidth < 300 || window.innerHeight < 260) return false;
     // 中间出牌区至少要竖着放得下两张牌（我和对家的出牌）、横着放得下三张
@@ -2347,22 +2349,44 @@
   }
 
   /* ───── 战绩（gongzhu-stats.js）：一局结束记一笔，一盘结束落成一条；教程 / 演示 / 大厅 / 观战不记 ───── */
-  let statsAuto = false;   // 这一局里我托管过（联机的托管在服务器上：局终时看 onlineAuto()，局中自己点开的也记一笔；服务器因超时开、局终前又关掉的漏记）
-  function statsNote() {
+  let statsAuto = false;   // 单机：这一局里我托管过
+  /* 联机：哪几局里我托管过（房号:盘:局）。托管在服务器上，自己点的、连着超时、掉线接管的都算，收到状态时看见就记（noteAuto）；
+   * 局终时服务器已经把托管都收回了，那时再看 onlineAuto() 总是没有（2026-12-22 边界排查） */
+  const netAuto = new Set();
+  const autoKey = (code, matchNo, roundNo) => code + ':' + matchNo + ':' + roundNo;
+  function noteAuto(st) {
+    const g = st.game;
+    if (g && st.phase !== 'lobby' && !st.spectator && (g.phase === 'expose' || g.phase === 'playing') && g.auto[st.mySeat]) netAuto.add(autoKey(st.code, g.matchNo, g.roundNo));
+  }
+  // catchup：回来时已经打到下一局了，把上一局补记上（只补我确实在打的那一盘；记过的不会重复）
+  function statsNote(catchup) {
     const S = window.GongzhuStats;
     if (!S || !S.note || !match || match.tutorial || match.demo || match.lobby || watching()) return;
+    const rec = match.online && match.over && online.st.record;
     try {
       S.note({
         mode: match.online ? 'net' : 'solo', id: match.online ? netStatsId() : 's:' + match.seed,
         rules: match.rules, totals: match.totals.slice(), last: match.last, over: !!match.over,
-        losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), friends: match.online ? onlineFriends() : 0, econ: !!(match.econ && !match.online), auto: statsAuto || autopilot || (!!match.online && onlineAuto()),
+        losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), friends: match.online ? onlineFriends() : 0, econ: !!(match.econ && !match.online),
+        auto: match.online ? !!match.last && netAuto.has(autoKey(online.code, match.matchNo, match.last.roundNo)) : statsAuto || autopilot,
+        catchup: !!catchup, rec: rec ? { code: online.code, no: rec.n } : null,
       });
     } catch (_) { /* 战绩记不上不影响打牌 */ }
+    if (catchup) return;
     statsAuto = autopilot;
     if (match.over) {
       const t = match.totals;
       trk('g1', { m: match.online ? 'net' : 'solo', t: match.online ? '' : match.econ ? match.econ.tier : '', rk: 1 + t.filter((x) => x > t[0]).length, r: match.roundNo });
     }
+  }
+  /* 我不在的时候（锁屏、断线、托管着在主页面）一盘打完、房主又开了新的：牌桌上看不到那一盘了，照服务器记的房间战绩补一条 */
+  function statsMissed(st) {
+    const S = window.GongzhuStats, rec = st.record, g = st.phase !== 'lobby' && st.game;
+    if (!S || !S.missed || !rec || !Array.isArray(rec.games)) return;
+    const ended = !!(g && g.phase === 'match_end'), key = rec.n + ':' + ended;   // 正停在盘终的这一盘归 statsNote 记
+    if (online.recKey === key) return;
+    online.recKey = key;
+    try { S.missed({ code: st.code, me: st.me, record: rec, rules: (g && g.rules) || st.config.rules, ended }); } catch (_) { /* 同上 */ }
   }
   // 联机一盘的 id：房号 + 盘号还不够（「回到房间」后服务器盘号从 1 重数），再拼上第 1 局的四家得分当指纹——一盘里固定不变、刷新也拿得到
   function netStatsId() {
@@ -3749,20 +3773,23 @@
     // 房主刚发起 / 我点了同意：进度表就地刷新
     if (online.voteWatch === -1 && v.by === me) online.voteWatch = v.id;
     if (online.voteWatch === v.id) { if (boardOpen() || dlgIs('gzv-reset')) showVoteBoard(v, null); return; }
-    if (!v.need.includes(me) || v.yes[me] || online.voteAsked === v.id) return;
-    online.voteAsked = v.id;
+    /* 还等着我表态就一直摆着（2026-12-22 边界排查）：以前弹过一次就算问过了，被晚到的结算页盖掉、或者点了没送到，都不再问，
+     * 发起的人干等到时间、白白不通过。voteSent = 我点过、已经送出去的那一份 */
+    if (!v.need.includes(me) || v.yes[me] || online.voteSent === v.id || (dlgIs('gzv-ask') && els.dialog.dataset.vid === String(v.id))) return;
     const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + RESET_Q + '</p>';
     openDialog((GZTOP ? askHead + resetArt() : resetArt() + askHead) +
       '<p class="gz-note gzv-note">全体成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-ask');
-        d.dataset.vk = 'ask';
+        d.dataset.vk = 'ask'; d.dataset.vid = v.id;
         d.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => {
           const on = b.dataset.vote === '1';
           if (on) { online.voteWatch = v.id; const snap = online.voteSnap; snap.yes[me] = true; showVoteBoard(snap, null); }
           else closeDialog();
-          onlineAct('vote', { on });
+          const my = online;
+          my.voteSent = v.id;
+          onlineAct('vote', { on }, (e) => { if (!STALE.has(e.error)) { my.voteSent = my.voteWatch = null; syncVote(); } });   // 没送到：再问我一次
         }));
       });
   }
@@ -3772,6 +3799,7 @@
     const g = online.st.game, rc = g.ruleChange;
     if (online.ruleDone == null) { online.ruleDone = rc ? rc.id : 0; return; }
     if (!rc || online.ruleDone === rc.id) return;
+    if (g.phase === 'round_end' && (match.round || !online.idle)) return;   // 桌上还在放最后几墩：等结算页出来再弹（onlineIdle 里会再来），不然一弹就被它盖掉
     online.ruleDone = rc.id;
     online.ruleHi = { id: rc.id, round: g.roundNo, keys: VOTE_ROWS().map(([k]) => k).filter((k) => cfgVal(rc.from, k) !== cfgVal(rc.to, k)) };
     online.seenCfg = online.st.config;
@@ -6065,7 +6093,12 @@
       root: els.app,
       avatar: (l) => (els.seats[l] ? els.seats[l].querySelector('.gz-avatar') : null),
       name: (l) => NAMES[l],
-      canSend: socialOk,
+      canSend() {   // 点了要发的那一下才问：被禁言了服务器不收，别只在自己屏幕上演一遍（2026-12-22 边界排查）
+        if (!socialOk()) return false;
+        const me = match.online && meIn(online.st);
+        if (me && me.muted) { toast('房主把你禁言了'); return false; }
+        return true;
+      },
       send(ev) {
         if (!match || !match.online || !online) return;
         const body = ev.kind === 'prop' ? { to: srv(ev.to), prop: ev.prop } : { text: ev.text };
@@ -6348,7 +6381,7 @@
     let fails = 0;
     pingLoop(my);
     while (online === my && !my.stopped) {
-      const ctl = new AbortController(), since = my.st ? my.st.version : 0;
+      const ctl = new AbortController(), since = Math.max(my.st ? my.st.version : 0, my.skipVer || 0);
       my.pollReq = { ctl, t0: performance.now(), since };
       const stall = my.stallMs || 0;
       my.stallMs = 0;
@@ -6380,15 +6413,20 @@
   }
   /* 因为牌局已经往前走了才被拒的操作（点的那一下，服务器那边这一局 / 这次表态已经过去了；或者重发时第一次其实已经送到）：
    * 不是玩家的错、也没有要他做的事，不提示，照新状态重画就好 */
-  const STALE = new Set(['not_playing', 'not_expose', 'already_decided', 'nothing_to_expose', 'bad_cards', 'not_your_turn', 'illegal_card', 'paused', 'not_round_end', 'no_vote', 'not_voter',
+  const STALE = new Set(['stale', 'not_playing', 'not_expose', 'already_decided', 'nothing_to_expose', 'bad_cards', 'not_your_turn', 'illegal_card', 'paused', 'not_round_end', 'no_vote', 'not_voter',
     'vote_pending', 'nothing_to_change', 'end_fixed_by_rules', 'match_not_over', 'no_game', 'no_ai_there', 'no_player_there', 'not_spectator']);
   // 没送到（断网、服务器正在重启）：隔 0.6 / 1.2 / 2.4 秒自动再发，前后最多 15 秒。出牌 / 明牌只在这一步的时限里重发，免得过了点才送到、算到下一手头上
   const netErr = (e) => NET.isNet(e);
   /* 房间真没了 / 我的凭证不认了：只认服务器明说的这三种（2026-12-22 边界排查）。以前凡是 401 / 404 都算，
    * 路由器登录页、代理、服务器正在部署时回的 404 也会把人请出房间、把记着的房间忘掉 */
   const roomGone = (e) => !!e && (e.error === 'room_not_found' || e.error === 'bad_token' || e.error === 'no_token');
+  /* 重发之前再看一眼（2026-12-22 边界排查）：牌局已经走到下一步了，就别把这一下送到后面那一步头上（比如上一局的「准备」算成再下一局的） */
+  const STAGED = new Set(['play', 'expose', 'ready', 'propose', 'vote', 'end_match', 'rematch', 'again', 'start']);
+  const stageOf = (my) => { const st = my.st, g = st && st.phase !== 'lobby' && st.game; return g ? g.matchNo + ':' + g.roundNo + ':' + g.phase : 'lobby'; };
+  const movedOn = (my, action, body, stage) => STAGED.has(action) && (stageOf(my) !== stage ||
+    (action === 'play' && !!my.st.game.round && !my.st.game.round.hand.includes(body.card)));
   async function actRetry(my, action, body) {
-    const t0 = performance.now(), g = my.st && my.st.game;
+    const t0 = performance.now(), g = my.st && my.st.game, stage = stageOf(my);
     const until = (action === 'play' || action === 'expose') && g && g.deadline ? g.deadline : Infinity;
     for (let i = 0; ; i++) {
       try { return await NET.act(my.code, my.token, action, body); } catch (e) {
@@ -6397,13 +6435,15 @@
         if (online !== my || performance.now() - t0 + wait > 15000 || Date.now() + my.skew + wait > until) throw e;
         await new Promise((r) => setTimeout(r, wait));
         if (online !== my) throw e;
+        if (movedOn(my, action, body, stage)) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
       }
     }
   }
   // 现在开托管服务器收不收：只有一局正打着（明牌 / 出牌）才行，两局之间不行（2026-12-17 起）
   function canAutoNow() { const g = online && online.st && online.st.game; return !GZTIP || !!(g && (g.phase === 'playing' || g.phase === 'expose')); }
 
-  async function onlineAct(action, body) {
+  // onFail(e)：没成时告诉叫它的地方为什么（照旧也会回 null）
+  async function onlineAct(action, body, onFail) {
     const my = online;
     if (!my) return null;
     try {
@@ -6412,6 +6452,9 @@
       return res;
     } catch (e) {
       if (online !== my) return null;
+      // 重发的那次说「提议已经在表决了」「已经开局了」= 第一次其实送到了、只是回音丢了：算成了
+      const g0 = my.st && my.st.game;
+      if ((action === 'propose' && e.error === 'vote_pending' && (e.again || (g0 && g0.vote && g0.vote.by === my.mySeat))) || (action === 'start' && e.error === 'room_in_progress' && e.again)) return {};
       // 重发了还没送到：盖「正在重新连接」（下一次对时通了自己收），不弹要点掉的窗；自动报会员档位（vt）不是玩家点的，没成也不说
       const auto = action === 'profile' && body && body.nick === undefined && body.avatar === undefined;
       if (!GZTIP) toast(NET.message(e));
@@ -6419,6 +6462,14 @@
       else if (!(auto || e.again || STALE.has(e.error) || roomGone(e))) toast(NET.message(e));
       if (GZTIP && roomGone(e)) { leaveOnline('房间已经解散了'); return null; }
       if (!GZTIP && (e.status === 401 || e.status === 404)) { leaveOnline(); return null; }
+      if (onFail) onFail(e);
+      /* 重发的那次才说「这一步已经过去了」：第一次多半已经送到，后面的事件照常会来，不用整桌重画（2026-12-22 边界排查：以前会把正放着的动画掐掉）。
+       * 出牌怕万一真没收：等 2.5 秒那条出牌还没来，再按快照重画 */
+      if (e.again && e.error !== 'paused' && STALE.has(e.error)) {
+        const c = my.pending;
+        if (c >= 0) setTimeout(() => { if (online === my && my.pending === c && my.st && my.st.game) resync(); }, 2500);
+        return null;
+      }
       if (my.pending >= 0) my.pending = -1;
       if (action === 'expose') { my.exposeSent = null; ov.held = []; }   // 没送到：让我重新表态
       const g = my.inGame && my.st ? my.st.game : null;
@@ -6441,7 +6492,7 @@
   function onState(st, again) {
     if (!online || !st || st.code !== online.code) return;
     if (online.st && st.version < online.st.version && !again) return;   // 迟到的旧视图
-    if (st.spectator && online.viewPending >= 0 && st.viewSeat !== online.viewPending) return;   // 正在换视角：换之前的快照不要了
+    if (st.spectator && online.viewPending >= 0 && st.viewSeat !== online.viewPending) { online.skipVer = st.version; return; }   // 正在换视角：换之前的快照不要了。记下版本：不然长轮询拿旧版本问，服务器立刻又回同一份，一直空转
     if (online.face) {   // 见 syncFace：服务器还没认我的头像之前，自己屏幕上先按自己的画
       const mine = meIn(st);
       if (mine && mine.avatar !== online.face) mine.avatar = online.face; else online.face = '';
@@ -6452,6 +6503,7 @@
     const spec = !!st.spectator;
     const me = st.players.find((p) => p.id === st.me);
     if (!spec && (!me || me.left || st.mySeat < 0)) { leaveOnline(st.kicked ? '房主请你离开了房间' : '你已经不在这个房间里了'); return; }
+    if (!spec) { noteAuto(st); statsMissed(st); }
     // 观战 ↔ 坐下：看的方向变了，整桌按快照重画
     online.watchSeat = spec ? st.viewSeat | 0 : 0;
     const view = spec ? online.watchSeat : st.mySeat;
@@ -6484,12 +6536,27 @@
     const fresh = gv.log.filter((e) => e.n > last);
     if (fresh.length && fresh[0].n !== last + 1) { resync(); return; }
     online.queue.push(...fresh);
+    if (farBehind(gv)) { resync(); if (GZVOTE) { syncVote(); syncRuleChange(); } return; }
     if (GZVOTE && match && gv.phase === 'round_end' && gv.rules) { match.rules = gv.rules; }   // 两局之间大家同意改了规则：这一盘接着打，规则换新
     renderOnlineBadges();
     if (GZVOTE) { syncVote(); syncRuleChange(); }
     if (online.idle) onlineStep();
     updateSettleWaiting();
   }
+
+  /* 桌上放得比服务器慢太多（断线、切后台回来）：不再一张张补，直接按快照画到现在（2026-12-22 边界排查：以前补放十几秒到半分钟，
+   * 轮到我了还点不动牌，钟走完就被代打）。估法和服务器一样：每条事件大概放多久，全放完比它估的（animUntil）晚 4 秒以上、
+   * 而且攒了一墩多，才算；服务器一口气打完的（大家都托管）本来就排好了时间，照常慢慢放 */
+  const STEP_MS = { deal: 4300, expose: 1800, play: 500, trick: 1050 };   // = zircon-urge lib/gongzhu-room.js 的 ANIM
+  function farBehind(gv) {
+    const q = online.queue;
+    if (q.length <= 6 || online.pending >= 0 || !gv.animUntil) return false;
+    const now = gv.paused && gv.pausedAt ? gv.pausedAt : Date.now() + online.skew;
+    return now + q.reduce((a, e) => a + (STEP_MS[e.t] || 0), 0) - gv.animUntil > 4000;
+  }
+  document.addEventListener('visibilitychange', () => {   // 切到后台那段计时器被压慢，攒了一堆：回来先看要不要直接跳到现在
+    if (!document.hidden && online && online.inGame && online.st && online.st.game && match && match.online && !match.lobby && farBehind(online.st.game)) resync();
+  });
 
   /* ?gzwait（2026-12-12 用户：准备好开局时要有动画——头像移过去，再接发牌）：
    *   等人页上记下四家头像的位置和整块大厅（房号牌 / 规则 / 按钮，b 版还有那把牌背）；进了牌桌以后
@@ -6571,7 +6638,7 @@
       over: gv.phase === 'match_end', losers: (gv.losers || []).map(loc), tutorial: false,
     };
     if (match.last) keepRoundCaps(gv.matchNo, match.last);
-    if (ended && match.last) statsNote();   // 刷新 / 重连回到局终：这一局补记（按局号去重）
+    if (match.last) statsNote(!ended);   // 刷新 / 重连回到局终：这一局补记（按局号去重）
     closeDialog();
     renderAll();
     renderOnlineBadges();
@@ -6704,7 +6771,7 @@
     }
     if (online.pending >= 0) { busy = true; renderHand(); return; }   // 等服务器确认我刚出的牌
     const r = match.round;
-    if (!r) { updateSettleWaiting(); return; }
+    if (!r) { updateSettleWaiting(); if (GZVOTE) { syncVote(); syncRuleChange(); } return; }
     if (!sameAsSnapshot(r, gv)) { resync(); return; }
     if (gv.phase === 'expose') {
       // 每个真人都要表态（没有可明的牌也点一下「不明牌」），亮牌阶段长短才不会泄露谁有特殊牌
@@ -6800,8 +6867,9 @@
     busy = true;
     online.idle = false;
     online.pending = card;
+    const at = { trick: r.trickNo, round: match.roundNo };   // 这张是在第几局第几墩点的：晚到了、已经被代打过，新服务器就不会把它算到后面一墩（老服务器不看）
     commit(0, card);   // 先在本地打出去（不等网络），服务器确认后那条出牌事件就跳过
-    onlineAct('play', { card });
+    onlineAct('play', Object.assign({ card }, at));
   }
 
   /* 牌桌上的名字 / 头像 / 状态小签：掉线、已离开（机器人代打）；托管是头像右下角的小机器人 */
@@ -6916,7 +6984,7 @@
     const autoOn = playing && !onlineAuto() && canAutoNow();   // 两局之间开不了托管（服务器不收），直接走
     const g = my.st && my.st.game;
     const unpause = isHost() && !!(g && g.paused);   // 我是房主、正暂停着：先替大家解开，不然一桌人干等到房主交接
-    if (autoOn) statsAuto = true;
+    if (autoOn) netAuto.add(autoKey(my.code, g.matchNo, g.roundNo));
     leaveOnline(null, false, () => {
       liveRoom = { code: my.code, token: my.token, home: true, auto: autoOn, at: Date.now() };
       const s = NET.readSession();
@@ -7081,7 +7149,7 @@
     if (k === 'qr' || k === 'qrx') { if (k === 'qrx' && !lbQr) return; lbQr = !lbQr; snd('pick'); rcSync(lbFlip, lbQr); }
   }
   function syncNextBar() {
-    const show = settleClosable() && online.inGame && els.mask.hidden && !(online.st && (online.st.phase === 'lobby' || (online.st.game && online.st.game.paused)));   // 暂停着（老服务器两局之间也能停）：让开，别压着「继续」
+    const show = settleClosable() && online.idle && online.inGame && els.mask.hidden && !(online.st && (online.st.phase === 'lobby' || (online.st.game && online.st.game.paused)));   // 暂停着（老服务器两局之间也能停）：让开，别压着「继续」
     if (!show) { if (nextBar) nextBar.hidden = true; rcQr = false; return; }
     if (!nextBar) {
       nextBar = document.createElement('div');
@@ -7178,7 +7246,12 @@
     const my = online;
     if (!my || !my.watching || seat === my.watchSeat || my.viewPending >= 0) return;
     my.viewPending = seat;
-    onlineAct('view', { seat }).finally(() => { if (online === my) my.viewPending = -1; });
+    onlineAct('view', { seat }).finally(() => {
+      if (online !== my) return;
+      my.viewPending = -1;
+      if (my.skipVer > my.st.version && my.pollReq) my.pollReq.ctl.abort();   // 没换成：刚才丢掉的那几份再要一遍
+      my.skipVer = 0;
+    });
   }
   let sitting = false;
   async function watchSit(seat) {
@@ -7284,7 +7357,8 @@
     // 房主：真人到齐（≥2）且都准备了 → 补机器人、开局（排进机器人那条队，前面的加完才发 start）
     // 2026-12-12 修：lobbyOp 会立刻重画大厅、又回到这里——没挡住时里面那次已经补了后面的空位，外面这圈接着又补一遍，
     // 多出来的 add_ai 在开局后被拒（弹「游戏已经开始了」、整桌重画）。补位期间不再进来；开局成功后也不再补
-    if (host && !spec && !online.started && !online.filling && humans.length >= 2 && humans.every((p) => p.ready) && !(online.ops || []).some((o) => o.action === 'start')) {
+    // 2026-12-22 边界排查：我正改着规则（单子开着 / 还在保存）就先不开——以前客人这时点了准备，直接按旧规则开了、单子也没了
+    if (host && !spec && !online.started && !online.filling && !online.cfgBusy && !dlgIs('gz-edit-rules') && humans.length >= 2 && humans.every((p) => p.ready) && !(online.ops || []).some((o) => o.action === 'start')) {
       online.filling = true;
       try {
         for (let s = 0; s < 4; s++) if (!st.players.some((p) => p.seat === s)) lobbyOp('add_ai', { seat: s, level: settings.tier || 'normal' });
@@ -7692,7 +7766,8 @@
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" data-autofocus>保存</button></div>',
       (d) => {
-        d.querySelector('[data-close]').addEventListener('click', closeDialog);
+        d.classList.add('gz-edit-rules');   // 开着（或正在保存）时先不自动开局，见 lobbyReady；关掉再看一次大家是不是都准备好了
+        d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); redrawLobby(); });
         d.querySelectorAll('[data-rk]').forEach((b) => b.addEventListener('click', () => {
           const k = b.dataset.rk;
           const v = ROOM_RULE_ROWS.find((x) => x[0] === k)[2][+b.dataset.ri][0];
@@ -7702,13 +7777,15 @@
         d.querySelector('[data-act="save"]').addEventListener('click', () => {
           closeDialog();
           rememberRoomCfg(draft);
-          const cur = online.st.config;
+          const my = online, cur = online.st.config;
           const config = {};
           if (draft.turnSec !== (cur.turnSec | 0)) config.turnSec = draft.turnSec;
           const rules = {};
           RULE_UI.forEach(([k]) => { if (draft.rules[k] !== cur.rules[k]) rules[k] = draft.rules[k]; });
           if (Object.keys(rules).length) config.rules = rules;
-          if (Object.keys(config).length) onlineAct('config', { config });
+          if (!Object.keys(config).length) { redrawLobby(); return; }
+          my.cfgBusy = true;
+          onlineAct('config', { config }).finally(() => { my.cfgBusy = false; if (online === my) redrawLobby(); });
         });
       });
   }
@@ -8030,7 +8107,7 @@
       const on = !onlineAuto();
       if (on && !canAutoNow()) return;   // 这一局服务器那边已经打完了，桌上还在放最后一墩
       onlineAct('auto', { on });
-      if (on) { statsAuto = true; if (!GZMSG) toast('托管中：机器人替你出牌。点头像或手牌收回'); }
+      if (on && !GZMSG) toast('托管中：机器人替你出牌。点头像或手牌收回');
       return;
     }
     if (autopilot) { setAutopilot(false); return; }
