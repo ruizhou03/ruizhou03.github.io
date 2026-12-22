@@ -361,7 +361,8 @@
       b.innerHTML = WORDMARK;
       tl.prepend(b);
       document.documentElement.classList.add('gzme-brand-on');
-      if (QS.get('gzlogo') !== '0') document.documentElement.classList.add('gzlogo-b', ...(QS.get('gzlogo2') === 'b' ? ['gzlogo2-b'] : []));   // 2026-12-22 用户同意上线（字标离角远一点，见 css）；?gzlogo=0 回旧
+      if (QS.get('gzlogo') !== '0') document.documentElement.classList.add('gzlogo-b', ...(QS.get('gzlogo2') !== '0' ? ['gzlogo2-b'] : []));   // 2026-12-22 用户同意上线（字标、右上圆钮离角远一点，见 css）；?gzlogo=0 / ?gzlogo2=0 回旧
+      if (QS.get('gztool') === 'b') document.documentElement.classList.add('gztool-b');   // 2026-12-22 预览：右上圆钮缩小 20%
       b.addEventListener('click', () => { b.classList.remove('is-snort'); void b.offsetWidth; b.classList.add('is-snort'); oink(); });
     }
     function oink() { const Au = root.GongzhuAudio; if (Au) setTimeout(() => Au.sfx('snort'), 40); }
