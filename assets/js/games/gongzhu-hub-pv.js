@@ -25,7 +25,11 @@
     menu: sv('<path d="M5 7.5h14M5 12h14M5 16.5h14"/>', 2),
     chev: sv('<path d="m9 5 7 7-7 7"/>', 2.2),
   };
-  const VIP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13.2" rx="6.6" ry="4.9" fill="#f6e7bf" stroke="currentColor" stroke-width="1.7"/><ellipse cx="9.7" cy="13.2" rx="1.15" ry="1.75" fill="currentColor"/><ellipse cx="14.3" cy="13.2" rx="1.15" ry="1.75" fill="currentColor"/><path d="M12 3.6l1.6 2.1-1.6 2.1-1.6-2.1z" fill="#c9a24a" stroke="#8a6d2c" stroke-width=".8" stroke-linejoin="round"/></svg>';
+  // 会员标识（2026-12-22 用户：原来那个图标不明不白）：黑金菱形 + 金猪鼻，同 gongzhu-pig.js vip()；按钮上小，去掉里面那圈细线
+  const vipG = (id, a, b, c) => '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".5" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></linearGradient>';
+  const VIP_IC = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs>' + vipG('gzhbK', '#4a4036', '#211c17', '#0f0d0b') + vipG('gzhbG', '#f6e2a6', '#d0a245', '#9a7222') + '</defs>' +
+    '<rect x="7" y="7" width="26" height="26" rx="5" transform="rotate(45 20 20)" fill="url(#gzhbK)" stroke="url(#gzhbG)" stroke-width="2.4"/><ellipse cx="20" cy="20.2" rx="8.2" ry="6" fill="url(#gzhbG)"/>' +
+    '<ellipse cx="17.1" cy="20.2" rx="1.6" ry="2.4" fill="#211c17"/><ellipse cx="22.9" cy="20.2" rx="1.6" ry="2.4" fill="#211c17"/></svg>';
   const shopD = () => { try { return JSON.parse(localStorage.getItem('gz.shop.v1') || '{}') || {}; } catch (_) { return {}; } };
   const vipOn = () => { const d = shopD(); return !!(d.vip && d.vip > Date.now()); };
   const css = document.createElement('style');
@@ -38,7 +42,7 @@
 .gzhb-it i svg { width: 23px; height: 23px; }
 .gzhb-it:active i { transform: translateY(2px); box-shadow: none; }
 .gzhb-it span { color: rgba(29,27,24,.78); }
-.gzhb-it.is-vip i svg { width: 28px; height: 28px; }
+.gzhb-it.is-vip i svg { width: 34px; height: 34px; }
 ${SYNC ? `#gzCover .gz-cover-btns[data-cover-step="main"]:not([hidden]), #gzCover .gzhb-row:not([hidden]) { animation: gzhbIn .32s ease-out both; }
 @keyframes gzhbIn { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #gzCover .gz-cover-btns[data-cover-step="main"], #gzCover .gzhb-row { animation: none !important; } }` : ''}

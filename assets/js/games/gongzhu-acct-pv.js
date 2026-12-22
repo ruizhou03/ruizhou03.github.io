@@ -32,8 +32,8 @@
   // 2026-12-17 用户说上线：默认开；?gzhand=0 回旧（只关这一次打开）
   let HAND = !/[?&]gzhand=0/.test(location.search);
   const AUTH_URL = URL.replace(/\/api\/gzsave$/, '/api/auth');
-  const GIFT = 5000;
-  const HOME_GIFT = 3000;               // 第一次从桌面图标打开
+  const GIFT = 2000;                    // 2026-12-22 用户说上线：登录礼 = 今日任务「账号」栏「为账号绑定邮箱」那条，+2,000（原 5,000）
+  const HOME_GIFT = 5000;               // 第一次从桌面图标打开（2026-12-22 用户说上线：同「账号」栏那条，+5,000，原 3,000）
   const UA = navigator.userAgent;
   const WX = /MicroMessenger/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), AND = /Android/i.test(UA);
   const STANDALONE = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();

@@ -1,5 +1,6 @@
 /* 拱猪 · 玩家号 + 可选密码 + 可绑邮箱（预览 ?gzid=b，见 gongzhu-id-pv.js） */
 .gzid-on .gzac-card:not(.gzid-card) { display: none !important; }
+.gznb-on .gzac-card:not(.gzid-card) { display: none !important; }   /* 正式版：账号卡的两行（登录 / 放桌面）由新手限时任务和今日任务「账号」栏代替 */
 
 /* 「我的」名字下的玩家号 */
 .gzid-line { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin: 1px 0 3px; padding: 0; border: 0; background: none; cursor: pointer;
