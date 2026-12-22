@@ -882,3 +882,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzmd-up .rw.is-c span { font-size: 30px; }
 .gzmd-up .rw.is-c .gzme-coin { width: 30px; height: 30px; }
 .gzmd-up .rw.is-c .ok svg { stroke: #e9c66e; }
+
+/* 「今日任务」会员倍率标在标题旁（2026-12-22 用户）；切到「账号」栏收起——那几条不乘倍率 */
+.gzmp-h2 .gzvp-hx.gzvp-tkx { margin: 0 auto 0 8px; }
+.gzmp-sign:has(.gzmp-tktabs [data-tktab="k"].on) .gzvp-tkx { visibility: hidden; }
