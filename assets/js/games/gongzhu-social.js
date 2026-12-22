@@ -8,7 +8,7 @@
 
   // 多语言：百变小咪的页面里有 ZhamaoRules.T（App 换繁体 / 英文用）；拱猪页面没有，原样用简体
   const T = (window.ZhamaoRules && window.ZhamaoRules.T) || ((k, zh, v) => (v ? zh.replace(/\{(\w+)\}/g, (m, x) => (v[x] != null ? String(v[x]) : m)) : zh));
-  // ?gzsheep=b（2026-12-22 用户）：猪 / 羊背上那条竖着的礼物丝带看不出是礼物，去掉（蝴蝶结留着）
+  // ?gzsheep=b（2026-12-22 用户）：猪 / 羊背上的礼物丝带和红蝴蝶结看不出是礼物、显得多余，都去掉
   const NO_RIBBON = new URLSearchParams(location.search).get('gzsheep') === 'b';
   const PROP_KEYS = ['flower', 'coffee', 'water', 'rooster', 'clap', 'pig'];
   const PROP_NAMES = { flower: '献花', coffee: '咖啡', water: '泼水', rooster: '叫醒', clap: '鼓掌', pig: '送猪' };
@@ -94,7 +94,7 @@
       pth('M37 21 38.5 11 46 18.5Z', '#e0889a') + pth('M51 20 55 11 57 21Z', '#e0889a') + circ(46, 30, 11.5, '#f4b2bd') +
       ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
       eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + blush(39.5, 33.5) +
-      pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c'),
+      (NO_RIBBON ? '' : pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c')),
   };
   // 贴纸描边：整幅再画一遍，颜色全换成奶油白、描粗垫在底下；再往下垫一层淡淡的影子（别的游戏的道具也用它，见 zhamao-social.js）
   function sticker(body) {
@@ -184,7 +184,6 @@
     return '<g class="gzp-tail">' + circ(13.5, 37, 5.3, ED) + circ(13.5, 37, 4.1, W) + '</g>' +
       '<g class="gzp-la">' + leg(18, 45) + leg(33.5, 46) + '</g><g class="gzp-lb">' + leg(25.5, 46) + leg(40, 45) + '</g>' +
       cl(wool, ED, 1.5) + cl(wool, W) + stk('M20 40q3-3 6 0M32.5 44q3-3 6 0M32 35q3-3 6 0', '#ecdccc', 1.6) +
-      pth('M27.7 24.5c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27.7, 24.5, 2.6, '#b4392c') +
       '<g class="gzp-head">' + ell(38.6, 27.6, 5.2, 2.6, F, ' transform="rotate(-30 38.6 27.6)"') +
       '<g class="gzs-horn">' + horn(42, 24, -1) + '</g>' +
       ell(47, 31, 8.2, 10, F) + '<g class="gzp-ear">' + ell(55.6, 26.6, 5.2, 2.6, F, ' transform="rotate(28 55.6 26.6)"') + '</g>' +
@@ -253,7 +252,7 @@
       '<g class="gzp-tail">' + stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', PD, 2.6) + '</g>' +
       '<g class="gzp-la">' + leg(17.5, 45) + leg(33, 46) + '</g><g class="gzp-lb">' + leg(25, 46) + leg(39.5, 45) + '</g>' +
       ell(30, 40, 17, 12, PK) + (NO_RIBBON ? '' : '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>') +
-      pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c') +
+      (NO_RIBBON ? '' : pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c')) +
       '<g class="gzp-head">' + pth('M37 21 38.5 11 46 18.5Z', PE) + circ(46, 30, 11.5, PK) + '<g class="gzp-ear">' + pth('M51 20 55 11 57 21Z', PE) + '</g>' +
       ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
       '<g class="gzp-eye">' + eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + '</g>' +
