@@ -1612,8 +1612,8 @@
     function makeLoader() {
       const old = cover.querySelector('.gz-cover-load'), bar = old && old.querySelector('i');
       if (!bar) return null;
-      // 预览 ?gzpigs=b：直的进度条 + 游戏里那只猪头（三版 &gzbar=a|b|c，画法在 gongzhu-pig.js runner）
-      const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(new URLSearchParams(location.search).get('gzbar'), A.pigHead) : null;
+      // 直的进度条 + 游戏里那只猪头（画法在 gongzhu-pig.js runner）
+      const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(A.pigHead) : null;
       const wrap = document.createElement('div');
       wrap.className = 'gzld';
       wrap.innerHTML = '<div class="gzld-t"><svg aria-hidden="true"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="2" stroke-linecap="round"/>' +
@@ -1818,7 +1818,7 @@
       const ls = (k) => { try { return localStorage.getItem(k) ? 1 : 0; } catch (_) { return 0; } };
       return { c: s.coins, sk: s.streak, sg: s.last === t, tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
-    const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, floor, relief: RELIEF, broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
+    const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, floor, relief: RELIEF, poorArt: () => (ART ? reliefArt() : ''), broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
     /* 2026-12-13 会员中心「按你最近的玩法」：最近 14 天（新号按实际天数）每天的 签到所得 / 任务所得 / 打满几局 / 商店外观花了多少，
      * 全从流水 s.led 里数（不含「会员加成」那几笔），shop-pv 拿去估开通后一个月能省多少 */
     function habit(n) {

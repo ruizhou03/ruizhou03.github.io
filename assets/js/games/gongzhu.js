@@ -48,7 +48,7 @@
   // trickShow：一墩打满停多久；fly：分牌飞进吃牌区；fade：没分的牌就地淡出
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
   const PACE = { aiMin: 400, trickShow: 450, fly: 320, fade: 200, roundEnd: 800 };   // 2026-11-09 整体快约四分之一（一墩约 2.6 秒）
-  const PIGS = window.GongzhuPig || null;   // 猪的形象统一（预览 ?gzpigs=b，gongzhu-pig.js；没开就是 null，一切照旧）
+  const PIGS = window.GongzhuPig || null;   // 猪的形象统一（gongzhu-pig.js；?gzpigs=0 没加载就是 null，用旧图）
   // 本机调试：?gzauto=1 让「我」也由 AI 代打并加速，用来一口气验到结算 / 一盘结束
   const AUTO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('gzauto') === '1';
   /* 盘终收尾预览（待用户挑）：?gzpv=final-a 领奖台 / final-b 墨园榜单 / final-c 原表加奖章；进页面读一次，不带参数 = 现状 */
@@ -142,6 +142,13 @@
    *   还要说的（网络、出错、屏蔽…）换成奶白小帖子，金色细框，放在牌桌上方，不压手牌和出牌键 */
   const GZMSG = new URLSearchParams(location.search).get('gzmsg') !== '0';   // 2026-12-10 用户说上线：默认开，?gzmsg=0 回旧版
   if (GZMSG) document.documentElement.classList.add('gzmsg-b');
+  /* 2026-12-22 用户报：时不时弹一行「网络出了点问题，再试一次」；并要求所有提示都用正式的悬浮弹窗，不要一行文字（?gztip=0 回旧）。
+   *   查出来几乎都是误报：一局打完（或两局之间）点「主页面」/ 左上角字标 / 自己头像，网页会发「开托管」，
+   *   服务器 12-17 起两局之间不许开（not_playing），而 NET.message 把不认识的拒绝一律写成网络问题。现在：
+   *   ① 两局之间不再发开托管；② 因为牌局已经往前走而被拒的操作（见 STALE）不提示，等新状态重画；
+   *   ③ 真断网 / 服务器重启时先自动重发几次（见 actRetry），连不上才盖「正在重新连接」，连上自己收；
+   *   ④ 界面代码自己出错不再当成网络问题；⑤ toast() 的话统一变成弹窗（见 NOTICES） */
+  const GZTIP = new URLSearchParams(location.search).get('gztip') !== '0';
   /* ?gzmenu2=b（2026-12-10 用户，预览）：房间菜单重排。「每局得分」「战绩」「排行榜」三个看着都是分数、分不清——
    *   合成一条「分数」，点开一个弹窗两页：这一盘（每局得分表）/ 房间排行（这个房间历来累计）；个人「战绩」挪回主页面「我的」里，房间菜单不放。
    *   「回到主页面」「离开房间」和上面用一道浅线隔开 */
@@ -549,6 +556,8 @@
     if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, { nick, avatar });
     return { nick, avatar };
   }
+  // 记住我挑的头像（联机里改的也记：下次进房间、单机、「我的」都是它）
+  function keepAvatar(id) { writeJSON(PROFILE_KEY, Object.assign(soloProfile(), { avatar: id })); if (mePv) mePv.refresh(); }
   function soloMe() {
     if (!(MENU_PV.me || GZCOVER) || !window.GongzhuAvatars) return { nick: '我', face: '我' };
     const p = soloProfile();
@@ -3876,7 +3885,7 @@
     '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
-  // 弹窗里的小全身猪；?gzpigs=b：不带贴纸白边、和大脸一样的明暗，hmm = 疑惑（空排行榜）
+  // 弹窗里的小全身猪：不带贴纸白边、和大脸一样的明暗，hmm = 疑惑（空排行榜）
   function dlgPig(hmm) {
     const So = window.GongzhuSocial;
     return (So && (PIGS && So.pigDlg ? So.pigDlg(hmm && 'hmm') : So.PIG_B)) || '';
@@ -4570,7 +4579,7 @@
    * mood：awake 原版凶相 / sleep 闭眼打盹 / happy 眯眼笑。hat：在脸和角之间插一层（学士帽）。暂停页的打盹猪、学完教程那只戴帽猪都用它（2026-12-09 用户：跟新图标一个质感） */
   function pigHead(n, mood, hat) {
     const line = 'style="stroke:var(--pg-line,#3a2420)"';
-    const X = PIGS && PIGS.MOOD[mood];   // 得意 / 疑惑（?gzpigs=b，gongzhu-pig.js）
+    const X = PIGS && PIGS.MOOD[mood];   // 得意 / 疑惑（gongzhu-pig.js）
     const eyes = X ? X.eyes : mood === 'awake'
       ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.8" fill="#b4392c"/>' +
         '<circle cx="54.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="85.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/>' +
@@ -5741,7 +5750,129 @@
     return !p || p.isAi || p.left || !!(g && g.auto[srv(l)]);
   }
 
+  /* 提示弹窗（?gztip=0 回一行文字条）：toast(那句话) 照旧叫，这里按那句话换成标题 + 最多一句说明 + 图。
+   * 每条 = [认哪句话, 图, 标题, 说明, 自己收]；标题 / 说明里的 $1 = 名字。表里没有的就拿原话当标题。
+   * 自己收 = 我刚点的操作的回执（屏蔽、禁言），1.8 秒后收；其余等点「知道了」（点框外也行） */
+  const NOTICES = [
+    [/^开局没有回音/, 'net', '网络不可用', '请重新点击「开始」'],
+    [/^(网络出了点问题|网络不太稳|连不上服务器|房间有点忙)/, 'net', '网络不可用', '请稍后再试'],
+    [/^(操作太快了|慢一点)/, 'clock', '操作过于频繁', '请稍后再试'],
+    [/^房间满了/, 'eye', '房间已满', '已进入观战'],
+    [/^这一局还在打，先观战/, 'eye', '本局正在进行', '已进入观战'],
+    [/^房主请你离开了房间，/, 'clock', '暂时无法入座', '房主刚刚请你离开了房间'],
+    [/^房主请你离开了房间/, 'leave', '房主请你离开了房间'],
+    [/^你已经不在这个房间里/, 'leave', '你已离开房间'],
+    [/^(房间已经解散了|那个房间已经散了|那一盘已经散了|房间 \d+ 已经散了|房间不存在)/, 'leave', '房间已解散'],
+    [/^(那一盘已经打完了|这一盘已经结束了)/, 'end', '本盘已结束'],
+    [/^游戏已经开始了/, 'clock', '牌局已经开始'],
+    [/^这一局还在打/, 'clock', '本局正在进行', '本局结束后可以入座'],
+    [/^房间已满/, 'eye', '房间已满', '请换一个房间'],
+    [/^观战的人太多了/, 'eye', '观战人数已满', '请稍后再试'],
+    [/^这个昵称房间里已经有人用了/, 'say', '名字已被使用', '请换一个名字'],
+    [/^昵称 1/, 'say', '名字不符合要求', '1–12 个字，不能有特殊符号'],
+    [/^四个座位都坐满/, 'say', '座位未坐满', '四个座位坐满后才能开始'],
+    [/^至少要 2 个人/, 'say', '至少需要两名玩家', '请邀请朋友加入'],
+    [/^这个座位已经有人了/, 'say', '该座位已有人'],
+    [/^只有房主能这么做/, 'say', '仅房主可以操作'],
+    [/^这一局打完才能请人离开/, 'clock', '本局结束后才能请离'],
+    [/^房主把你禁言了/, 'mute', '你已被房主禁言'],
+    [/^先打完或跳过教程/, 'book', '请先完成教程'],
+    [/^猪币不够，换到(.+)场/, 'coin', '猪币不足', '已换到$1场'],
+    [/^已屏蔽(.+)的互动$/, 'mute', '已屏蔽「$1」', '', 1],
+    [/^不再屏蔽(.+)$/, 'say', '已取消屏蔽「$1」', '', 1],
+    [/^已禁言(.+)$/, 'mute', '已禁言「$1」', '', 1],
+    [/^已解除(.+)的禁言$/, 'say', '已解除禁言「$1」', '', 1],
+    [/分数没清零$/, 'reset', '「分数清零」未通过'],
+  ];
+  /* 弹窗的画：和断网退出账号那张（gongzhu-acct-pv.js netArt）一个样子——标准猪头 + 右边一件道具；离开 / 结束 / 清零沿用确认框那几张 */
+  function noticeArt(kind) {
+    if (kind === 'leave') return confirmArt('离开');
+    if (kind === 'end') return confirmArt('结束');
+    if (kind === 'reset') return match && match.totals ? resetArt(false, true) : '';
+    if (kind === 'coin') { const ec = mePv && mePv.econ, a = ec && ec.poorArt ? ec.poorArt() : ''; return a && '<div class="gzart" aria-hidden="true">' + a + '</div>'; }   // 2026-12-22 用户：直接用救济粮卡那只扒着空碗的
+    const INK = '#1d1b18', ln = 'fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+    const no = (x, y) => '<g transform="translate(' + x + ' ' + y + ')"><circle r="11.5" fill="#b4392c" stroke="#fffdf8" stroke-width="3"/><path d="M-4-4 4 4M4-4-4 4" stroke="#fffdf8" stroke-width="3" stroke-linecap="round"/></g>';
+    const bubble = '<path d="M-23-17h46a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7H-5l-12 11 1.500-11H-23a7 7 0 0 1-7-7v-18a7 7 0 0 1 7-7Z" fill="#fffdf8" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
+      '<g fill="' + INK + '"><circle cx="-12" cy="-1" r="3.4"/><circle cy="-1" r="3.4"/><circle cx="12" cy="-1" r="3.4"/></g>';
+    const [mood, prop] = {
+      net: ['sad', '<g class="gz-tip-sig" fill="none" stroke="' + INK + '" stroke-width="6.5" stroke-linecap="round"><path d="M-9-8.500a13 13 0 0 1 18 0"/><path d="M-18-18a26 26 0 0 1 36 0"/><path d="M-27-27.500a39 39 0 0 1 54 0"/></g><circle cy="2" r="4.6" fill="' + INK + '"/>' + no(19, 3)],
+      clock: ['awake', '<circle r="26" fill="#fffdf8" stroke="' + INK + '" stroke-width="5"/><path d="M0 0V-15" ' + ln + '/><g class="gz-tip-hand"><path d="M0 0H11" ' + ln + '/></g><circle r="3" fill="' + INK + '"/>'],
+      eye: ['awake', '<path d="M-31 0Q-15-21 0-21T31 0Q15 21 0 21T-31 0Z" fill="#fffdf8" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><g class="gz-tip-look"><circle r="10.5" fill="#b4392c"/><circle r="4.4" fill="' + INK + '"/><circle cx="3.6" cy="-3.6" r="2.4" fill="#fff"/></g>'],
+      say: ['awake', bubble],
+      mute: ['happy', bubble + no(25, 14)],
+      book: ['happy', '<path d="M0-13C-9-21-21-22-31-19V15c10-3 22-2 31 6 9-8 21-9 31-6v-34C21-22 9-21 0-13Z" fill="#fffdf8" stroke="' + INK + '" stroke-width="4.6" stroke-linejoin="round"/><path d="M0-13V21M-23-9q8-1 15 4M-23 1q8-1 15 4M23-9q-8-1-15 4M23 1q-8-1-15 4" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>'],
+    }[kind] || [];
+    if (!mood) return '';
+    return '<div class="gz-tip-art is-' + kind + '" aria-hidden="true"><svg viewBox="0 0 204 122"><g transform="translate(12 0)">' + pigHead(++pigSeq + 'tp', mood) + '</g>' +
+      '<g transform="translate(' + (kind === 'net' ? '156 40' : '165 48') + ')">' + prop + '</g></svg></div>';
+  }
+  const noticeQ = [];
+  let noticeEl = null;
+  // 别的弹窗（确认框、账号 / 登录、「我的」里的卡）正开着就等它关了再弹，不叠
+  const noticeBusy = () => (noticeEl && !noticeEl.hidden) || (subMask && !subMask.hidden) || !!document.querySelector('.gzac-m, .gzmp-mask:not([hidden]), #sa-overlay.open');
+  function notice(text) {
+    let n = typeof text === 'object' ? text : null;   // 别的模块（window.GZ_NOTICE）直接给 { kind, title, note, self }
+    for (const [re, kind, title, note, self] of n ? [] : NOTICES) {
+      const m = re.exec(text);
+      if (m) { const fill = (t) => (t || '').replace('$1', m[1] || ''); n = { kind, title: fill(title), note: fill(note), self }; break; }
+    }
+    if (!n) n = { kind: 'say', title: text, note: '' };
+    if (n.kind === 'net' && netCard.on) return;   // 已经盖着「正在重新连接」：同一件事不说两遍
+    if (noticeQ.some((x) => x.title === n.title) || (noticeEl && !noticeEl.hidden && noticeEl.dataset.t === n.title)) return;
+    noticeQ.push(n);
+    pumpNotice();
+  }
+  function pumpNotice() {
+    clearTimeout(pumpNotice.t);
+    if (!noticeQ.length) return;
+    if (noticeBusy()) { pumpNotice.t = setTimeout(pumpNotice, 250); return; }
+    const n = noticeQ.shift();
+    if (!noticeEl) {
+      noticeEl = document.createElement('div');
+      noticeEl.className = 'gz-dialog-mask gz-sub-mask gz-notice';
+      noticeEl.addEventListener('click', (e) => { if (e.target === noticeEl || e.target.closest('[data-ok]') || noticeEl.dataset.self) closeNotice(); });
+      noticeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNotice(); } });
+      els.app.appendChild(noticeEl);
+    }
+    noticeEl.dataset.t = n.title;
+    noticeEl.dataset.self = n.self ? '1' : '';
+    noticeEl.innerHTML = '<div class="gz-dialog gz-sub is-cf' + (n.self ? ' is-note' : '') + '" role="alertdialog" aria-modal="true" tabindex="-1">' + noticeArt(n.kind) + '<h2>' + esc(n.title) + '</h2>' +
+      (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-ok>知道了</button></div>') + '</div>';
+    noticeEl.hidden = false;
+    if (els.mask.hidden) pauseClock();
+    clearTimeout(notice.t);
+    if (n.self) notice.t = setTimeout(closeNotice, 1800);
+    noticeEl.firstChild.focus({ preventScroll: true });   // 焦点给整张卡（回车 / Esc 收），按钮上不描一圈焦点框
+  }
+  function closeNotice() {
+    if (!noticeEl || noticeEl.hidden) return;
+    clearTimeout(notice.t);
+    noticeEl.hidden = true; noticeEl.innerHTML = '';
+    if (els.mask.hidden && (!subMask || subMask.hidden)) resumeClock();
+    pumpNotice();
+  }
+  /* 「正在重新连接」：联机时连丢两次对时（约 6 秒）才出，连上自己收。只在牌桌正中浮一张卡，不压暗、不挡手牌和按钮——
+   * 这时选的牌照样能出，会自动重发（actRetry） */
+  function netCard(on) {
+    if (on === netCard.on || (on && document.hidden)) return;
+    netCard.on = on;
+    let el = $('gzNetCard');
+    clearTimeout(netCard.t);
+    // 至少露 1.2 秒再收：刚盖上就连上了也不闪一下
+    if (!on) { if (el) netCard.t = setTimeout(() => { el.hidden = true; }, Math.max(0, netCard.at + 1200 - performance.now())); return; }
+    netCard.at = performance.now();
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'gzNetCard'; el.className = 'gz-netcard'; el.setAttribute('role', 'status');
+      els.app.appendChild(el);
+    }
+    el.innerHTML = '<div class="gz-dialog gz-sub is-cf">' + noticeArt('net') + '<h2>正在重新连接</h2><span class="gz-netcard-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+    el.hidden = false;
+  }
+  netCard.on = false; netCard.at = 0;
+
   function toast(text) {
+    if (GZTIP) { notice(text); return; }
     let el = $('gzToast');
     if (!el) { el = document.createElement('div'); el.id = 'gzToast'; el.className = 'gz-toast'; el.setAttribute('role', 'status'); els.app.appendChild(el); }
     el.textContent = text;
@@ -5782,7 +5913,7 @@
         if (!match || !match.online || !online) return;
         const body = ev.kind === 'prop' ? { to: srv(ev.to), prop: ev.prop } : { text: ev.text };
         if (ev.kind === 'prop' && Number.isInteger(ev.v)) body.v = ev.v;   // ?gzemo3：这次播第几套（大家按同一个 v 播）
-        NET.act(online.code, online.token, 'emote', body).catch((e) => { if (e && e.status === 429) toast('慢一点，歇一下再发'); });
+        NET.act(online.code, online.token, 'emote', body).catch((e) => { if (e && e.status === 429 && !GZTIP) toast('慢一点，歇一下再发'); });   // 冷却在面板上看得出来（?gzcd），不用再说
       },
       autoBots: () => !!(match && !match.online),
       isBot: (l) => (match && match.online ? !!online && seatIsBot(l) : l > 0),
@@ -5897,6 +6028,20 @@
   }
 
   /* 进入联机：先停掉单机这一盘（存档还在，离开房间时接着打） */
+  const meIn = (st) => st.players.find((p) => p.id === st.me) || (st.spectators || []).find((p) => p.id === st.me);
+  /* 联机里我的头像要和「我的」里的一样（2026-12-22 用户：名字每次都对，头像每次进来都换）。建房 / 进房已经带上了（gongzhu-net.js mine），
+   * 这里兜底：老服务器不认、或回到以前坐过的座位时，服务器上记的还是另一个 → 补报一次；没送到隔几秒再试，最多三次，不打扰玩家 */
+  function syncFace(st) {
+    const my = online, want = soloProfile().avatar, me = meIn(st);
+    if (!want || !me || me.avatar === want) return;
+    my.face = want;
+    const send = (n) => {
+      if (online !== my || my.face !== want) return;
+      NET.act(my.code, my.token, 'profile', { avatar: want }).then((res) => { if (online === my && res && res.state) onState(res.state); },
+        (e) => { if (n < 3 && !(e && e.status >= 400 && e.status < 500 && e.status !== 429)) setTimeout(() => send(n + 1), 2500 * n); });
+    };
+    send(1);
+  }
   function startOnline(st, tok, joined) {
     if (match && !match.online && !match.tutorial) save();
     token++;
@@ -5912,6 +6057,7 @@
     try { const u = new URL(location.href); u.searchParams.set('room', st.code); history.replaceState(null, '', u); } catch (_) { /* ignore */ }
     shareCard(st.code);
     els.app.classList.add('is-online');
+    syncFace(st);
     onState(st);
     pollLoop(online);
   }
@@ -5920,6 +6066,7 @@
     const my = online;
     if (!my) return;
     stopCountdown();
+    if (GZTIP) netCard(false);
     if (sendLeave) NET.act(my.code, my.token, 'leave', {}).catch(() => {});
     my.stopped = true;
     online = null;
@@ -6061,13 +6208,14 @@
         // 刚从连丢里缓过来：断线期间发的那条长轮询多半挂在一条死连接上，换一条新的
         if (miss >= 2) { const pr = my.pollReq; if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) pr.ctl.abort(); }
         miss = 0;
+        if (GZTIP) netCard(false);
         pollStalled(my, j.v);
       } else if (j === null) {
         miss++;
         if (miss >= 2) {
           const pr = my.pollReq;
           if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) { my.stallMs = performance.now() - pr.t0; pr.ctl.abort(); }
-          if (miss === 2) toast('网络不太稳，正在重连…');
+          if (GZTIP) netCard(true); else if (miss === 2) toast('网络不太稳，正在重连…');
           await new Promise((r) => setTimeout(r, PING_MS));   // 已经在重连了：别连着猛问
         } else pollStalled(my, null);
       } else pollStalled(my, null);
@@ -6085,30 +6233,66 @@
         const res = await NET.state(my.code, my.token, since, ctl.signal, my.fxSeq == null ? -1 : my.fxSeq, stall);
         fails = 0;
         if (online !== my) return;
+        if (GZTIP) netCard(false);
         if (res.fxSeq != null) onFx(my, res);
-        if (res.state) onState(res.state);
+        if (res.state) showState(res.state);
       } catch (e) {
         if (online !== my) return;
         if (ctl.signal.aborted) continue;   // 是我嫌它卡住、自己丢掉的：马上重发，不算失败
         if (e.status === 401 || e.status === 404) { leaveOnline('房间已经解散了'); return; }
         fails++;
-        if (fails === 3) toast('网络不太稳，正在重连…');
+        if (GZTIP) { if (fails >= 3) netCard(true); } else if (fails === 3) toast('网络不太稳，正在重连…');
         await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
       }
     }
   }
 
+  // 收到新状态就画。画的时候代码出错（不是网络的事）：按快照整桌重画，别报成网络问题、也别让长轮询以为断了
+  function showState(st) {
+    if (!GZTIP) { onState(st); return; }
+    try { onState(st); } catch (e) {
+      console.error('[gongzhu] 画新状态出错，按快照重画', e);
+      try { if (online && online.inGame && online.st && online.st.game) resync(); } catch (_) { /* 等下一份状态 */ }
+    }
+  }
+  /* 因为牌局已经往前走了才被拒的操作（点的那一下，服务器那边这一局 / 这次表态已经过去了；或者重发时第一次其实已经送到）：
+   * 不是玩家的错、也没有要他做的事，不提示，照新状态重画就好 */
+  const STALE = new Set(['not_playing', 'not_expose', 'already_decided', 'nothing_to_expose', 'bad_cards', 'not_your_turn', 'illegal_card', 'paused', 'not_round_end', 'no_vote', 'not_voter',
+    'vote_pending', 'nothing_to_change', 'end_fixed_by_rules', 'match_not_over', 'no_game', 'no_ai_there', 'no_player_there', 'not_spectator']);
+  // 没送到（断网、服务器正在重启）：隔 0.6 / 1.2 / 2.4 秒自动再发，前后最多 15 秒。出牌 / 明牌只在这一步的时限里重发，免得过了点才送到、算到下一手头上
+  const netErr = (e) => !e.status || (e.status >= 500 && e.error !== 'room_capacity');
+  async function actRetry(my, action, body) {
+    const t0 = performance.now(), g = my.st && my.st.game;
+    const until = (action === 'play' || action === 'expose') && g && g.deadline ? g.deadline : Infinity;
+    for (let i = 0; ; i++) {
+      try { return await NET.act(my.code, my.token, action, body); } catch (e) {
+        if (!netErr(e)) { e.again = i > 0; throw e; }
+        const wait = Math.min(2400, 600 * 2 ** i);
+        if (online !== my || performance.now() - t0 + wait > 15000 || Date.now() + my.skew + wait > until) throw e;
+        await new Promise((r) => setTimeout(r, wait));
+        if (online !== my) throw e;
+      }
+    }
+  }
+  // 现在开托管服务器收不收：只有一局正打着（明牌 / 出牌）才行，两局之间不行（2026-12-17 起）
+  function canAutoNow() { const g = online && online.st && online.st.game; return !GZTIP || !!(g && (g.phase === 'playing' || g.phase === 'expose')); }
+
   async function onlineAct(action, body) {
     const my = online;
     if (!my) return null;
     try {
-      const res = await NET.act(my.code, my.token, action, body || {});
-      if (online === my && res && res.state) onState(res.state);
+      const res = GZTIP ? await actRetry(my, action, body || {}) : await NET.act(my.code, my.token, action, body || {});
+      if (online === my && res && res.state) showState(res.state);
       return res;
     } catch (e) {
       if (online !== my) return null;
-      toast(NET.message(e));
-      if (e.status === 401 || e.status === 404) { leaveOnline(); return null; }
+      // 重发了还没送到：盖「正在重新连接」（下一次对时通了自己收），不弹要点掉的窗；自动报会员档位（vt）不是玩家点的，没成也不说
+      const auto = action === 'profile' && body && body.nick === undefined && body.avatar === undefined;
+      if (!GZTIP) toast(NET.message(e));
+      else if (netErr(e)) { if (!auto) netCard(true); }
+      else if (!(auto || e.again || STALE.has(e.error) || e.status === 401 || e.error === 'room_not_found')) toast(NET.message(e));
+      if (GZTIP && (e.status === 401 || e.error === 'room_not_found')) { leaveOnline('房间已经解散了'); return null; }
+      if (!GZTIP && (e.status === 401 || e.status === 404)) { leaveOnline(); return null; }
       if (my.pending >= 0) my.pending = -1;
       if (action === 'expose') { my.exposeSent = null; ov.held = []; }   // 没送到：让我重新表态
       if (my.inGame && my.st && my.st.game) resync();
@@ -6121,6 +6305,10 @@
     if (!online || !st || st.code !== online.code) return;
     if (online.st && st.version < online.st.version && !again) return;   // 迟到的旧视图
     if (st.spectator && online.viewPending >= 0 && st.viewSeat !== online.viewPending) return;   // 正在换视角：换之前的快照不要了
+    if (online.face) {   // 见 syncFace：服务器还没认我的头像之前，自己屏幕上先按自己的画
+      const mine = meIn(st);
+      if (mine && mine.avatar !== online.face) mine.avatar = online.face; else online.face = '';
+    }
     online.base = st;
     online.st = st.phase === 'lobby' ? withOps(st) : st;
     online.skew = online.pingSkew != null ? online.pingSkew : st.serverNow - Date.now();
@@ -6382,7 +6570,7 @@
       // ?gzthink=b：照样问我（「明牌」灰着）；?gzthink=a：过一两秒再替我回，别家头像上的「…」才不会一下就停、露出我没牌
       if (mine && !gv.paused && !(gv.expose.mine || []).length && GZTHINK !== 'b') {
         const key = online.exposeSent = exposeKey(gv);
-        if (GZTHINK) setTimeout(() => { const g2 = online && online.st && online.st.game; if (g2 && g2.phase === 'expose' && !g2.paused && exposeKey(g2) === key) onlineAct('expose', { cards: [] }); }, 900 + Math.random() * 2300);
+        if (GZTHINK) setTimeout(() => { const g2 = online && online.st && online.st.game; if (g2 && g2.phase === 'expose' && !g2.paused && exposeKey(g2) === key && !(GZTIP && g2.expose && g2.expose.decided)) onlineAct('expose', { cards: [] }); }, 900 + Math.random() * 2300);
         else onlineAct('expose', { cards: [] });
         mine = false;
       }
@@ -6578,7 +6766,7 @@
     const my = online;
     if (!my) return;
     const playing = !!(match && !match.lobby && !my.watching && !match.over && my.inGame);
-    const autoOn = playing && !onlineAuto();
+    const autoOn = playing && !onlineAuto() && canAutoNow();   // 两局之间开不了托管（服务器不收），直接走
     const go = () => {
       if (online !== my) return;
       leaveOnline(null, false, () => {
@@ -6600,7 +6788,7 @@
   async function backToRoom(lr) {
     if (lr.left) { rejoinLeft(lr); return; }
     const ok = await resumeOnline(lr);
-    if (ok) { if (lr.auto && online && online.code === lr.code) onlineAct('auto', { on: false }); return; }
+    if (ok) { if (lr.auto && online && online.code === lr.code && (!GZTIP || onlineAuto())) onlineAct('auto', { on: false }); return; }
     if (NET.readSession()) { showCover('连不上服务器，过一会儿再试'); return; }
     liveRoom = null; showCover('那个房间已经散了');
   }
@@ -7070,7 +7258,10 @@
         if (!Object.keys(body).length) return true;
         const ident = window.GamesShell && GamesShell.Identity;
         if (body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
-        return !!(await onlineAct('profile', body));
+        if (body.avatar && online) online.face = '';
+        const ok = !!(await onlineAct('profile', body));
+        if (ok && body.avatar) keepAvatar(pick);
+        return ok;
       } });
       return;
     }
@@ -7100,7 +7291,9 @@
           if (!Object.keys(body).length) { closeDialog(); return; }
           const ident = window.GamesShell && GamesShell.Identity;
           if (body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
+          if (body.avatar && online) online.face = '';
           const res = await onlineAct('profile', body);
+          if (res && body.avatar) keepAvatar(pick);
           if (res) closeDialog();
         });
       });
@@ -7428,7 +7621,13 @@
       if (res.fellBack === 'room_full') toast('房间满了，先观战；有空位时可以坐下');
       else if (res.fellBack === 'wait_round_end') toast('这一局还在打，先观战；打完这一局就能坐下');
       return null;
-    } catch (e) { return NET.message(e); }
+    } catch (e) { return formErr(e); }
+  }
+  // 进房间的单子上：房号 / 名字填得不对，照旧写在输入框下面；网络、人数满这些不是填错的，弹窗说（回 false = 已经弹了，单子上别再写）
+  function formErr(e) {
+    if (!GZTIP || /^(bad_code|bad_nick|nick_taken_in_room|room_not_found|tutorial)$/.test((e && e.error) || '')) return NET.message(e);
+    toast(NET.message(e));
+    return false;
   }
   function loadRoomPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
@@ -7519,7 +7718,7 @@
       else if (sess.code === code) {   // 就是我还坐着的那个房间：接回去；「回到主页面」时替我开的托管收回来
         if (!r) { out('连不上服务器，过一会儿再试'); return; }
         await enter(r, sess.token);
-        if (sess.auto && online && online.code === code) onlineAct('auto', { on: false });
+        if (sess.auto && online && online.code === code && (!GZTIP || onlineAuto())) onlineAct('auto', { on: false });
         return;
       } else if (r) {   // 在别的房间里一盘正打着：不替他扔下那边，问一下
         const st = r.state, me = (st.players || []).find((p) => p.id === st.me);
@@ -7571,7 +7770,7 @@
             startOnline(res.state, res.token, true);
             if (res.fellBack === 'room_full') toast('房间满了，先观战；有空位时可以坐下');
             else if (res.fellBack === 'wait_round_end') toast('这一局还在打，先观战；打完这一局就能坐下');
-          } catch (e) { fail(NET.message(e)); }
+          } catch (e) { fail(formErr(e) || ''); }
         };
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         btn.addEventListener('click', () => join('play'));
@@ -7656,6 +7855,7 @@
       // 两局之间桌上没牌：托管着可以点头像收回，没托管时点了不再开（?gzoff=b 预览）
       if (!match.round) { if (GZOFF && onlineAuto()) onlineAct('auto', { on: false }); return; }
       const on = !onlineAuto();
+      if (on && !canAutoNow()) return;   // 这一局服务器那边已经打完了，桌上还在放最后一墩
       onlineAct('auto', { on });
       if (on) { statsAuto = true; if (!GZMSG) toast('托管中：机器人替你出牌。点头像或手牌收回'); }
       return;
@@ -8185,7 +8385,7 @@
       me: soloMe,
       createRoom: GZLEAVE ? () => dropHomeRoom('', createRoom) : createRoom,
       showJoin,
-      joinByCode: GZLEAVE ? coverJoin : joinByCode,
+      joinByCode: GZLEAVE ? coverJoin : joinByCode, formErr,
       liveRoom: () => liveRoom,
       leaveB: GZLEAVE, homeRoomInfo, backToRoom: () => liveRoom && backToRoom(liveRoom),
       swipeB: GZSWIPE, forgetHomeRoom, forgetSolo,
@@ -8208,6 +8408,7 @@
       tutorial: () => { const b = $('gzCover').querySelector('[data-cover="tutorial"]'); if (b) b.click(); },
       pigHead: (mood) => pigHead(++pigSeq + 'ad', mood),   // 「广告位招租」小窗里那只猪（?gzad=b）
     }) : null;
+    window.GZ_NOTICE = notice;   // 别的模块要弹提示也走这里（同一个样子、会排队）
     window.GZ_PIG = (mood) => pigHead(++pigSeq + 'ac', mood);   // 账号弹窗（gongzhu-acct-pv.js）借同一只猪头
   } catch (_) { mePv = null; }
 

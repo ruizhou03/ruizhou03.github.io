@@ -482,6 +482,7 @@
   function giveGift() {
     const a = J(ls.get(ACCT), {});
     if (a.gift) return;
+    const u = user(); if (u && !u.email) return;   // 2026-12-22：只设了拱猪号 + 密码的账号没绑邮箱，登录礼（= 绑定邮箱那条）等它绑上邮箱再发（gongzhu-id-pv.js）
     const me = J(ls.get('gz.mepv.v1'), null);
     if (!me || typeof me.coins !== 'number') return;
     me.coins += GIFT;
@@ -802,7 +803,7 @@
       put();
       return;
     }
-    // 预览 ?gzpigs=b：补偿里有会员 → 弹窗要画自己那张真会员卡，商店代码是后加载的，等它一下（最多 4 秒，等不到就用小标识）
+    // 补偿里有会员 → 弹窗要画自己那张真会员卡，商店代码是后加载的，等它一下（最多 4 秒，等不到就用小标识）
     if (!ready(f) && (tries || 0) < 20) { setTimeout(() => flash(f, (tries || 0) + 1), 200); return; }
     flashCard(f);
   }
@@ -814,7 +815,7 @@
       Me.gotCoins(f.n, f.k === 'gift' ? '登录成功' : '欢迎回来', f.k !== 'gift' ? null : FL ? () => FL.add({ id: 'name', tier: 'name', when: guestNamed, show: nameGuide }) : nameGuide);
       return;
     }
-    const P = root.GongzhuPig;   // 猪的形象统一（预览 ?gzpigs=b）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
+    const P = root.GongzhuPig;   // 猪的形象统一（?gzpigs=0 回旧）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
     let html;
     if (f.k === 'restored') html = (P ? P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' +
       (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');

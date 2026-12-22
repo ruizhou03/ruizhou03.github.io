@@ -339,14 +339,17 @@
     const VDEMO = /[?&]gzvdemo=1/.test(location.search);
     const CROWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12.2 1.8 5.4l3.5 2.7L8 3.4l2.7 4.7 3.5-2.7-.8 6.8Z"/><rect x="2.6" y="12.9" width="10.8" height="1.6" rx=".8"/></svg>';
     function vnTier(m, s) {
-      if (s === 0) return vipOn() ? vtier() : -1;
+      const on = m && m.online && api.online ? api.online() : null;
+      if (s === 0 && !(on && on.watching)) return vipOn() ? vtier() : -1;   // 观战时正下方是别人，按他自己的档位画
       if (VDEMO && m && !m.online) return [-1, 0, 1, 2][s];
       return m && m.online && api.vtAt ? api.vtAt(s) : -1;
     }
     // 联机：服务器上记的我的档位和本机不一样就报一次（老服务器不认 vt：只报一次，不来回刷）
-    let vtSent = null;
+    let vtSent = null, vtRoom = null;
+    if (window.GongzhuNet) window.GongzhuNet.myVt = () => (vipOn() ? vtier() : -1);   // 建房 / 进房时就报上（gongzhu-net.js mine）
     function sendVt(m) {
       if (!m || !m.online || !api.myVt || !api.act) return;
+      if (vtRoom !== api.online()) { vtRoom = api.online(); vtSent = null; }   // 换了房间重新报：以前只报第一间，第二间起别人看不到会员色
       const mine = vipOn() ? vtier() : -1, there = api.myVt();
       if (there == null || there === mine || vtSent === mine) return;
       vtSent = mine;
@@ -367,6 +370,9 @@
     function paintVn(m) {
       if (!VN2) return;
       sendVt(m);
+      markVn(m);
+    }
+    function markVn(m) {
       document.documentElement.classList.add('gzvn-on');
       for (let s = 0; s < 4; s++) {
         const t = vnTier(m, s);
@@ -453,6 +459,12 @@
       syncToggle(row.querySelector('button'), preOn, tierOf(m));
     }
     setInterval(tick, 250);
+    /* 2026-12-22 用户：会员进对局时名字一会儿黑、一会儿又变回会员色。根因：等人页每来一条房间消息、进牌桌、断线重画都会把名字整个重建，
+     * 会员色却要等上面 250ms 一次的巡查才补上。现在名字一重建就当场补（MutationObserver 在画到屏幕之前跑），巡查照旧兜底 */
+    if (VN2) {
+      const mo = new MutationObserver(() => markVn(api.match()));
+      api.els.seats.concat(api.els.dialog || []).forEach((el) => mo.observe(el, { childList: true, subtree: true }));
+    }
 
     // ═════ 开局单：加倍卡 ═════
     function x2Price(sheet) {
