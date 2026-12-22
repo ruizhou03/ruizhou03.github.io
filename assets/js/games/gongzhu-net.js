@@ -140,12 +140,23 @@
     return u.toString();
   }
 
+  /* 建房 / 进房时带上自己的头像和会员档位（2026-12-22 用户：登录的玩家名字每次都对，头像却每次进来都换）：
+   * 以前只报名字，头像由服务器随机分一个。没设过头像就不带，服务器照旧随机；老服务器不认这两样，进房后由 gongzhu.js syncFace 补报。
+   * myVt 由 gongzhu-shop-pv.js 装上（-1 不是会员 / 0 金 / 1 铂金 / 2 黑金） */
+  function mine() {
+    const o = {};
+    try { const p = JSON.parse(localStorage.getItem('gz.profile.v1') || 'null'); if (p && typeof p.avatar === 'string' && p.avatar) o.avatar = p.avatar; } catch (_) { /* ignore */ }
+    const vt = window.GongzhuNet.myVt ? window.GongzhuNet.myVt() : null;
+    if (Number.isInteger(vt)) o.vt = vt;
+    return o;
+  }
+
   window.GongzhuNet = {
     BASE, message, readSession, writeSession, deviceId, inviteUrl,
     // 建房 / 进房要过数据库、可能还赶上服务器冷启动：给 20 秒；牌桌上的动作只在内存里走：12 秒
-    create: (nick, config) => request('POST', 'create', { body: { nick, deviceId: deviceId(), config }, timeoutMs: 20000 }),
+    create: (nick, config) => request('POST', 'create', { body: Object.assign(mine(), { nick, deviceId: deviceId(), config }), timeoutMs: 20000 }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
-    join: (code, nick, mode) => request('POST', 'join', { body: { code, nick, deviceId: deviceId(), mode: mode || 'play' }, timeoutMs: 20000 }),
+    join: (code, nick, mode) => request('POST', 'join', { body: Object.assign(mine(), { code, nick, deviceId: deviceId(), mode: mode || 'play' }), timeoutMs: 20000 }),
     act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, timeoutMs: 12000 }),
     // 盘终房主直接再来一盘（= 回到房间 + 开始，座位和机器人不变；2026-11-22 新后端才有）。结算页的按钮等版式挑定后再接：onlineAct('again')
     again: (code, token) => request('POST', 'again', { code, token, timed: true, timeoutMs: 12000 }),
