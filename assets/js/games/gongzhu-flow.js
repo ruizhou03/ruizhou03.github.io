@@ -56,7 +56,7 @@
       try { ok = !x.when || !!x.when(); } catch (_) { ok = false; }
       if (!ok) { if (x.drop) try { x.drop(); } catch (_) { /* */ } continue; }
       log.push(x.id); quietAt = 0;
-      if (x.tier === TIER.tip) tips++; else shown++;
+      if (x.tier === TIER.tip) { tips++; setTimeout(() => { if (!dialog()) { tips = 0; wake(); } }, 600); } else shown++;   // 推荐自己决定不弹（问过了 / 已领过）：不占这次的名额
       try { x.show(); } catch (e) { root.console && console.error('[gzflow]', x.id, e); }
       break;
     }

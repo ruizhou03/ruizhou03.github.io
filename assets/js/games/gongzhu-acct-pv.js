@@ -762,7 +762,7 @@
         if (owner() !== o) { sync(); return; }
         if (m0) mergeFrom(m0, progKey(local));
         ls.set(MIG, '1'); const ch = keepAcct(sv.data, !!m0 && m0.owner === o); setMeta({ owner: o, rev: sv.rev, hash: '' });
-        push({ force: true }).then(() => { if (ch && !frozen && owner() === o) { frozen = true; reload(); } });
+        push({ force: true }).then(() => { if (frozen || owner() !== o) return; if (ch) { frozen = true; reload(); } else if (FL) sync(); });   // 选完再对一次账：挂着的补偿马上到，不用等下次打开
       });
     });
   }
@@ -1058,7 +1058,8 @@
     me.coins += HOME_GIFT; (me.led = me.led || []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT });
     ls.set('gz.mepv.v1', JSON.stringify(me)); a.home = Date.now(); ls.set(ACCT, JSON.stringify(a)); touched(ACCT);
     putFlash({ k: 'home', n: HOME_GIFT });
-    if (HAND) { if (!FL) document.querySelectorAll('.gzac-m').forEach((x) => x.remove()); flash(); } else reload();   // ?gzhand=b：不刷新，直接弹猪币卡（刚接上进度的「进度回来了」让给它）
+    if (FL) { FL.drop('got-restored'); dropFlash({ id: 'got-restored' }); }   // 图标第一次打开：有「欢迎回来」就不再说「进度回来了」
+    if (HAND) { document.querySelectorAll('.gzac-m').forEach((x) => x.remove()); flash(); } else reload();   // ?gzhand=b：不刷新，直接弹猪币卡（刚接上进度的「进度回来了」让给它）
     return true;
   }
   // 提醒放到桌面：登录成功那张卡关掉后 / 打完第 2 盘起回主页面（3 天内不再问，最多 2 次）
