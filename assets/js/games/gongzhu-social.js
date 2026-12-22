@@ -30,6 +30,14 @@
   ];
   const TEXT_MAX = 30;
   const COOLDOWN_MS = 2500;   // 和服务器一致：同一个人 2.5 秒内只能发一次
+  /* 冷却看得懂（2026-12-22 用户选定上线，默认；?gzcd=0 回旧版）：我扔出去的动画整个播完（含落地后的余味）之前，对谁、用哪样都不能再扔——原来只锁 2.5 秒，
+   * 动画有 2–5 秒，没播完就又能扔；锁着的时候点了也只是按钮轻轻一抖。现在锁到播完，点开谁的面板，道具都是灰的，颜色像钟表一样顺时针转回来，转满就能扔。
+   * CD_LEN = 每样道具从扔出去到画面干净要多久（毫秒，实测），几套动画的按套数排；改了动画时长要跟着改 */
+  const CD_LEN = {
+    flower: [2200, 3650], water: [3000], rooster: [2400], clap: [2100], egg: [2900], hammer: [3700, 4600],
+    pig: [3900, 3700, 4050], pigx: [4900, 3850, 5000], sheep: [4350, 5100, 4100], sheepx: [4500, 4250, 5050],
+  };
+  const CD_MIN = 2800;        // 说一句、短动画也至少歇这么久：比服务器的 2.5 秒略长，免得网络一抖被服务器退回
   const PREF_KEY = 'gz.social.v1';
 
   /* ───── 道具画（64×64）───── */
@@ -48,24 +56,29 @@
     }
     return s + circ(cx, cy, r * 0.82, center);
   }
-  // 送猪的猪「圆滚滚」（2026-12-22 用户从四只里选定；和羊同一种画法：深一号的描边、脸朝前。?gzsheep=0 还是旧的尖耳朵那只）：大脑袋、小短腿、两片小圆耳朵立在头后面
-  // 零件 class：gzp-la / gzp-lb 腿、gzp-tail 尾巴、gzp-ear、gzp-eye、gzp-joy、gzp-mad
+  // 送猪的猪（2026-12-22 用户选定；?gzsheep=0 还是最旧的尖耳朵那只）：就是牌桌上那只坏猪（gongzhu.js pigNew）——黑桃、倒竖眉、红眼睛、獠牙、小红角、耳朵和配色都照它；
+  // 五官按小图重画（线少、眼睛大），头身比例照送羊那只（用户：形象要和游戏里统一；头不能大）。改牌桌的猪时这只也要跟着改
+  // 零件 class：gzp-la / gzp-lb 腿、gzp-tail 尾巴、gzp-ear、gzp-eye（眉毛和嘴也挂它，高兴时一起藏；它们不眨眼）、gzp-joy、gzp-mad
   function pigParts() {
-    const P = '#fac3cb', E = '#d98896', S = '#f093a3', N = '#9c4256';
-    const ol = (w) => ' stroke="' + E + '" stroke-width="' + w + '" stroke-linejoin="round"';
-    const leg = (x, y) => '<rect x="' + x + '" y="' + y + '" width="5.6" height="7.4" rx="2.8" fill="' + E + '"/>';
-    const ear = '<path d="M30.6 25.6C26.6 21.4 26.4 15.6 28.8 14.4 32 13 37 16 38.4 20Z" fill="' + P + '"' + ol(1.5) + '/>' + pth('M31.4 22.6C29.4 19.8 29.2 17.2 30.2 16.8 31.8 16.4 34.4 18 35.4 20.2Z', '#ec93a3');
-    const tail = 'M14 40c-4.6.8-7-2.8-4.6-5 2-1.8 4.4.4 3 2.3-1 1.4-3.2.8-3.2-.8';
-    return '<g class="gzp-tail">' + stk(tail, E, 3.6) + stk(tail, P, 1.9) + '</g>' +
-      '<g class="gzp-la">' + leg(17, 47) + leg(31, 47.8) + '</g><g class="gzp-lb">' + leg(23.6, 47.8) + leg(37.6, 47) + '</g>' +
-      '<path d="M12.5 40.5C12.5 31.5 19 27.5 27.5 27.5S43.5 32 43.5 41 37 52 28 52 12.5 49.5 12.5 40.5Z" fill="' + P + '"' + ol(1.5) + '/>' +
-      '<g class="gzp-head">' + ear + '<g class="gzp-ear"><g transform="translate(85 0) scale(-1 1)">' + ear + '</g></g>' +
-      ell(42.5, 31, 15.2, 13.6, P, ol(1.5)) + stk('M33.6 22.8q3.6-3 8-3.2', '#fde3e7', 2) +
-      '<g class="gzp-eye">' + eye(36.6, 29.6, 2.5) + eye(49.4, 29.6, 2.5) + '</g>' +
-      '<g class="gzp-joy">' + stk('M34.4 30.4q2.2-3 4.4 0M47.2 30.4q2.2-3 4.4 0', INK, 1.8) + '</g>' +
-      '<g class="gzp-mad">' + stk('M34.2 25l4.6 1.9M51.8 25l-4.6 1.9', INK, 1.9) + '</g>' +
-      ell(35, 36.4, 2.2, 1.4, '#ee7f8e', ' opacity=".75"') + ell(51, 36.4, 2.2, 1.4, '#ee7f8e', ' opacity=".75"') + stk('M41.5 41.9q2 1.7 4 0', '#a94a5e', 1.4) +
-      ell(43.5, 36, 6.4, 4.6, S, ol(1.2)) + ell(41.6, 36, 1, 1.65, N) + ell(45.4, 36, 1, 1.65, N) + '</g>';
+    const P = '#f2a6b3', E = '#e0849a', D = '#d97a90', HI = '#fbc6cf', N = '#8e3348', L = '#3a2420';
+    const ol = (w, c) => ' stroke="' + (c || E) + '" stroke-width="' + w + '" stroke-linejoin="round"';
+    const path = (d, c, x) => '<path d="' + d + '" fill="' + c + '"' + x + '/>', mir = (h) => '<g transform="translate(90 0) scale(-1 1)">' + h + '</g>';
+    const leg = (x, y, near) => '<rect x="' + x + '" y="' + y + '" width="4.9" height="8" rx="2.45" fill="' + (near ? P : D) + '"' + (near ? ol(1.3) : '') + '/>';
+    const ear = pth('M40.2 22.2C38.4 18 33.4 17 31.8 18.8 30.2 21.2 31.8 26 35.8 28.2Z', '#e48a9c') + pth('M38.4 22.8C37.2 20 34 19 33 20.2 32.2 21.6 33.2 24.8 35.6 26.4Z', '#c96a80');
+    const horn = pth('M39.4 22.2C37.6 19.6 37.8 16.8 40.1 15.4 39.8 17.8 40.8 19.8 42.6 20.8Z', '#a32c25');
+    const iris = (x) => circ(x, 28.8, 1.35, '#b4392c') + circ(x, 28.8, 0.6, '#3a0d0d') + circ(x + 0.5, 28.3, 0.42, '#fff');
+    return '<g class="gzp-tail">' + stk('M13 35c-3 .6-5.6-1-5-3.2.6-2 3.6-1.8 3.4.2-.2 1.8-3.2 2-5 .6', E, 2) + '</g>' +
+      '<g class="gzp-lb">' + leg(22.4, 45.4) + leg(37.2, 45.4) + '</g><g class="gzp-la">' + leg(16.4, 45.8, 1) + leg(31.4, 45.8, 1) + '</g>' +
+      path('M12 39.6C12 30.6 18.6 26 27.6 26S44.4 30.8 44.4 40 37.6 51 28.2 51 12 48.6 12 39.6Z', P, ol(1.4)) + stk('M17.6 32.4q3-3 6.8-3.6', HI, 1.9) +
+      '<g class="gzp-head">' + ear + '<g class="gzp-ear">' + mir(ear) + '</g>' +
+      ell(45, 29.6, 10.4, 9.4, P, ol(1.4)) + ell(42.6, 25.6, 5, 3, HI, ' opacity=".5"') + horn + mir(horn) +
+      ell(38.6, 32.8, 1.9, 1.2, '#e9788d', ' opacity=".6"') + ell(52.6, 32.8, 1.9, 1.2, '#e9788d', ' opacity=".6"') +
+      '<g class="gzp-eye">' + ell(41.6, 28.5, 2.7, 2, '#fff') + ell(49.6, 28.5, 2.7, 2, '#fff') + iris(42.1) + iris(49.1) + '</g>' +
+      '<g class="gzp-eye" style="animation:none">' + stk('M38.9 25 43.6 27M52.3 25 47.6 27', L, 1.45) + stk('M42.6 36.3Q46.2 37.9 49.4 35.6', L, 1) + path('M47.2 36.7 48.2 38.6 49.1 35.9Z', '#fffaf3', ol(0.45, L)) + '</g>' +
+      '<g class="gzp-joy">' + stk('M39.6 29Q41.6 26.4 43.6 29M47.6 29Q49.6 26.4 51.6 29', L, 1.3) + path('M42.4 35.8Q45.6 39.6 48.8 35.8Z', N, ol(0.8, L)) + '</g>' +
+      '<g class="gzp-mad">' + stk('M38.6 24.6 43.9 27.4M52.6 24.6 47.3 27.4', L, 2) + '</g>' +
+      pth('M45.6 20.9C46.7 22 47.7 22.7 47.7 23.7 47.7 24.5 47 24.9 46.4 24.6L46.1 24.2 46.3 25.4 44.9 25.4 45.1 24.2 44.8 24.6C44.2 24.9 43.5 24.5 43.5 23.7 43.5 22.7 44.5 22 45.6 20.9Z', '#231a20') +
+      ell(45.6, 32.5, 4.4, 3, '#ea8fa2', ol(1, D)) + ell(44, 32.6, 0.78, 1.2, N) + ell(47.2, 32.6, 0.78, 1.2, N) + '</g>';
   }
   const DRAW = {
     flower: () =>
@@ -260,13 +273,13 @@
       '<g class="gzp-joy">' + stk('M40.2 28.4q2.3-3 4.6 0M48.7 27.4q2.3-3 4.6 0', INK, 1.9) + '</g>' +
       '<g class="gzp-mad">' + stk('M39.2 22.6l6 2.4M54.4 21.2l-5.6 3.2', INK, 2.2) + '</g>' + blush(39.5, 33.5) + '</g>') + '</g></svg>';
   })();
-  // 贴在挨拱那人头像上的猪鼻子 + 猪耳朵（64 格，和头像一样大）；PIG_FACE_R = 跟圆滚滚配套的圆耳朵
+  // 贴在挨拱那人头像上的猪鼻子 + 猪耳朵（64 格，和头像一样大）；PIG_FACE_R = 跟牌桌坏猪同色的耳朵、鼻子，再冒两只小红角（和送羊冒羊角对应）
   const PIG_FACE_R = (() => {
-    const d = 'M5 17C0 9 0-1 5-3.4 11-6 20-1 23 6 16 8 9 12 5 17Z', oe = ' stroke-linejoin="round"';
-    const ear = '<path d="' + d + '" fill="' + CREAM + '" stroke="' + CREAM + '" stroke-width="6"' + oe + '/><path d="' + d + '" fill="#fac3cb" stroke="#d98896" stroke-width="2"' + oe + '/>' +
-      pth('M7 10.5C4.4 6 4.6 1.4 7 .6 10.4-.4 15 2 17 5 13 6.2 9.6 8 7 10.5Z', '#ec93a3');
-    return '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' + ear + '<g transform="translate(64 0) scale(-1 1)">' + ear + '</g>' +
-      ell(32, 41, 14, 10.6, CREAM) + ell(32, 41, 11.8, 8.4, '#f093a3', ' stroke="#d98896" stroke-width="2"') + ell(28, 41, 2.1, 3.3, '#9c4256') + ell(36, 41, 2.1, 3.3, '#9c4256') + '</svg>';
+    const d = 'M5 17C0 9 0-1 5-3.4 11-6 20-1 23 6 16 8 9 12 5 17Z', h = 'M20 5C14-1 14.5-9.5 21-13.5 20-7 23.5-2 29-.5Z', rim = ' stroke="' + CREAM + '" stroke-width="5" stroke-linejoin="round"';
+    const half = '<path d="' + h + '" fill="' + CREAM + '"' + rim + '/><path d="' + d + '" fill="' + CREAM + '"' + rim + '/>' + pth(h, '#a32c25') + pth(d, '#e48a9c') +
+      pth('M7 10.5C4.4 6 4.6 1.4 7 .6 10.4-.4 15 2 17 5 13 6.2 9.6 8 7 10.5Z', '#c96a80');
+    return '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' + half + '<g transform="translate(64 0) scale(-1 1)">' + half + '</g>' +
+      ell(32, 41, 14, 10.6, CREAM) + ell(32, 41, 11.8, 8.4, '#ea8fa2', ' stroke="#d97a90" stroke-width="2"') + ell(28, 41, 2.1, 3.3, '#8e3348') + ell(36, 41, 2.1, 3.3, '#8e3348') + '</svg>';
   })();
   const PIG_FACE = GZSHEEP ? PIG_FACE_R : '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' +
     '<g stroke="' + CREAM + '" stroke-width="3" stroke-linejoin="round">' + pth('M6 14 9 -3 22 6Z', '#f4b2bd') + pth('M58 14 55 -3 42 6Z', '#f4b2bd') +
@@ -353,6 +366,8 @@
     host.root.appendChild(layer);
     let pop = null, popFor = null;
     let lastSend = -1e9;
+    const CD = !kit && new URLSearchParams(location.search).get('gzcd') !== '0';   // 见 CD_LEN
+    let cdFrom = -1e9, cdUntil = -1e9;   // 道具从什么时候锁到什么时候
     let gen = 0;            // clear() 作废还在排队的回应 / 延时
     const bubbles = new Map();
 
@@ -367,7 +382,7 @@
     function later(ms, fn) { const g = gen; setTimeout(() => { if (g === gen) fn(); }, ms); }
 
     /* ───── 面板 ───── */
-    function closePop() { if (pop) { pop.remove(); pop = null; popFor = null; } }
+    function closePop() { cancelAnimationFrame(cdRaf); if (pop) { pop.remove(); pop = null; popFor = null; } }
     document.addEventListener('pointerdown', (e) => {
       if (pop && !pop.contains(e.target) && !(popFor && popFor.contains(e.target))) closePop();
     }, true);
@@ -407,6 +422,36 @@
       p.style.transformOrigin = side === 'up' ? tx + 'px 0' : side === 'dn' ? tx + 'px 100%' : side === 'lf' ? '0 ' + ty + 'px' : '100% ' + ty + 'px';
     }
     function cooling() { return Date.now() - lastSend < COOLDOWN_MS; }
+    /* ───── 冷却画在面板里（?gzcd=0 关）───── */
+    let cdRaf = 0;
+    const cdEnd = (chat) => (chat ? lastSend + CD_MIN : cdUntil);   // 说一句不等动画，只守最短间隔
+    function cdStart(ev) {
+      lastSend = Date.now();
+      if (!CD) return;
+      const kind = ev.kind === 'prop' && !reduce() ? kindOf(ev.prop, ev.to) : '', len = CD_LEN[kind] || [kind ? 3000 : 0];
+      const anim = kind ? (len[variantOf(ev, kind)] || len[0]) + 150 : 0;   // 多留 150：慢一点的手机上最后一点余味也散完
+      if (ev.kind === 'prop' || lastSend >= cdUntil) cdFrom = lastSend;   // 动画没完时说了一句：道具那圈接着原来的转，不从头来
+      cdUntil = Math.max(cdUntil, lastSend + Math.max(CD_MIN, anim));
+    }
+    const blocked = (chat) => (CD ? Date.now() < cdEnd(chat) : cooling());
+    function cdPaint(p, chat) {   // 面板打开时还锁着：画上，跟着时间走，到点亮回来
+      if (!CD || !blocked(chat)) return;
+      const box = p.querySelector(chat ? '.gz-sp-lines' : '.gz-sp-props'), btns = [...box.querySelectorAll('button')];
+      const from = chat ? lastSend : cdFrom, end = cdEnd(chat);
+      p.classList.add('is-cd');
+      btns.forEach((b) => b.setAttribute('aria-disabled', 'true'));
+      if (!chat) btns.forEach((b) => { const ic = b.querySelector('.gz-sp-ic'), top = ic.cloneNode(true); top.className = 'gz-cd-top'; ic.appendChild(top); });
+      const step = () => {
+        if (pop !== p) return;
+        const t = Math.max(0, Math.min(1, (Date.now() - from) / (end - from)));
+        p.style.setProperty('--cd', t.toFixed(4));
+        if (t < 1) { cdRaf = requestAnimationFrame(step); return; }
+        p.classList.remove('is-cd');
+        p.classList.add('is-cd-ok');
+        btns.forEach((b) => b.removeAttribute('aria-disabled'));
+      };
+      step();
+    }
     function nudge(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 220 }); }
 
     function openProps(l) {
@@ -430,13 +475,14 @@
       pop = p; popFor = av;
       if (EMO_B) placeBubble(p, av);
       else placePop(p, av, host.popSide ? host.popSide(l) : l === 2 ? 'below' : l === 3 ? 'right' : l === 1 ? 'left' : 'above');
+      cdPaint(p);
       p.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
         if (!host.canSend()) { closePop(); return; }
-        if (cooling()) { nudge(b); return; }
-        lastSend = Date.now();
+        if (blocked()) { nudge(b); return; }
         closePop();
         const ev = { kind: 'prop', from: 0, to: l, prop: b.dataset.prop };
         if (emo3()) ev.v = rollV(ev.prop, l);
+        cdStart(ev);
         play(ev);
         host.send(ev);
       }));
@@ -462,12 +508,13 @@
       layer.appendChild(p);
       pop = p; popFor = btn;
       tailTo(p, btn);
+      cdPaint(p, true);
       p.querySelectorAll('.gz-sp-lines button').forEach((b) => b.addEventListener('click', () => {
         if (!host.canSend()) { closePop(); return; }
-        if (cooling()) { nudge(b); return; }
-        lastSend = Date.now();
+        if (blocked(true)) { nudge(b); return; }
         closePop();
         const ev = { kind: 'chat', from: 0, text: b.textContent };
+        cdStart(ev);
         play(ev);
         host.send(ev);
       }));
@@ -492,10 +539,10 @@
       placePop(p, btn, 'below');
       const say = (text, el) => {
         if (!host.canSend()) { closePop(); return; }
-        if (cooling()) { nudge(el); return; }
-        lastSend = Date.now();
+        if (blocked(true)) { nudge(el); return; }
         closePop();
         const ev = { kind: 'chat', from: 0, text };
+        cdStart(ev);
         play(ev);
         host.send(ev);
       };
@@ -1408,6 +1455,7 @@
 
     function clear() {
       gen++;
+      cdUntil = Math.min(cdUntil, lastSend + CD_MIN);   // 桌面清了，动画也没了，不用再等它
       closePop();
       bubbles.clear();
       layer.querySelectorAll('.gz-sp-flyer, .gz-sp-dot, .gz-sp-bubble').forEach((n) => { n.getAnimations().forEach((a) => a.cancel()); n.remove(); });

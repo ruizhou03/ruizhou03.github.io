@@ -1064,6 +1064,18 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-social-pop.is-b .gz-sp-props button { border-radius: 12px; }
 .gz-social-pop.is-b .gz-sp-props button:active { transform: scale(0.92); }
 @keyframes gz-sp-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+/* 互动冷却（2026-12-22 用户选定上线，?gzcd=0 回旧）：我扔的动画没播完，面板里看得见还要等多久（--cd 0→1 由 gongzhu-social.js cdPaint 推着走） */
+.is-cd .gz-sp-ic { position: relative; }
+.is-cd .gz-sp-props button, .is-cd .gz-sp-lines button { cursor: default; }
+.gz-social-pop.is-cd .gz-sp-props button:hover, .gz-social-pop.is-cd .gz-sp-props button:active { background: none; transform: none; }
+.is-cd .gz-sp-ic > svg { filter: grayscale(1); opacity: 0.32; }
+.is-cd .gz-sp-lb { opacity: 0.5; }
+.gz-sp-ic > svg, .gz-sp-lb { transition: opacity 0.18s; }
+.gz-cd-top { position: absolute; inset: 0; -webkit-mask: conic-gradient(#000 calc(var(--cd) * 360deg), transparent 0); mask: conic-gradient(#000 calc(var(--cd) * 360deg), transparent 0); }
+.is-cd-ok .gz-cd-top { display: none; }
+.is-cd-ok .gz-sp-ic { animation: gz-cd-ok 0.32s ease-out; }
+@keyframes gz-cd-ok { 40% { transform: scale(1.14); } }
+.is-cd .gz-sp-lines { -webkit-mask: linear-gradient(90deg, #000 calc(var(--cd) * 100%), rgba(0, 0, 0, 0.32) 0); mask: linear-gradient(90deg, #000 calc(var(--cd) * 100%), rgba(0, 0, 0, 0.32) 0); }
 .gz-sp-pigface svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .gzp .gzp-la rect, .gzp .gzp-lb rect { transform-box: fill-box; transform-origin: 50% 15%; }
 .gz-sp-flyer.is-trot .gzp-la rect { animation: gzp-leg 0.2s ease-in-out infinite alternate; }
