@@ -36,10 +36,15 @@
     no_game: '这一盘已经结束了',
     need_two_humans: '至少要 2 个人才能开，叫个朋友来',
     kick_mid_round: '这一局打完才能请人离开，先托管吧',
+    room_capacity: '现在开的房间太多了，过一会儿再来',
   };
+  /* 没送到 / 没回音（net）、服务器出错正在重启（5xx）才算网络问题（2026-12-22 边界排查）：以前不认识的拒绝、
+   * 画界面时自己的代码出错，也一律说成「网络」，玩家照着去查网络、查不出来 */
+  const isNet = (err) => !err || !!err.net || (err.status >= 500 && err.error !== 'room_capacity');
   function message(err) {
-    if (!err) return '网络出了点问题，再试一次';
-    return ERRORS[err.error] || (err.status === 429 ? '操作太快了，歇一下再试' : '网络出了点问题，再试一次');
+    if (err && ERRORS[err.error]) return ERRORS[err.error];
+    if (err && err.status === 429) return '操作太快了，歇一下再试';
+    return isNet(err) ? '网络出了点问题，再试一次' : '操作未成功，请稍后再试';
   }
 
   /* 网络快慢（2026-11-22 照百变小咪）：量动作请求和 ping 一来一回要多久（长轮询会挂着等，不算），
@@ -62,7 +67,7 @@
   let tkOk = false, tkAsked = false;
   /* 超时（timeoutMs）：以前动作请求没有时限，线路卡住时一直挂着、点了没反应也不报错。到点就丢掉，按「网络出了点问题」报出来。
    * 长轮询不设（它本来就要挂着等，卡没卡由牌桌那边的对时判断） */
-  async function request(method, action, { code, token, body, query, signal, timed, timeoutMs } = {}) {
+  async function request(method, action, { code, token, body, query, signal, timed, timeoutMs, keep } = {}) {
     if (token && !tkOk && !tkAsked) { tkAsked = true; await ping(); }   // 刷新页面直接接回房间时还没问过：先问一次
     const r = rtt();
     const inUrl = !!(token && tkOk);
@@ -84,8 +89,14 @@
         headers,
         body: method === 'POST' ? JSON.stringify(Object.assign({ code }, body || {})) : undefined,
         signal,
+        keepalive: !!(keep && (inUrl || !token)),   // 关页面也接着发完；带 Authorization 头的要先预检，有的浏览器不让，就照旧
       });
       try { json = await res.json(); } catch (_) { /* 空响应 */ }
+    } catch (e) {   // fetch 自己抛的：断网 / 到点丢掉的。标上 net，和服务器的拒绝、画界面的代码出错分开
+      const x = e && typeof e === 'object' ? e : new Error(String(e));
+      try { x.net = true; } catch (_) { /* ignore */ }
+      if (x.net) throw x;
+      throw Object.assign(new Error('network'), { net: true });
     } finally { clearTimeout(timer); }
     if (timed && res.ok) noteRtt(performance.now() - t0);
     if (!res.ok) {
@@ -118,8 +129,56 @@
 
   function readSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; } }
   function writeSession(s) {
+    if (s) dropLeaves(s.code);
     try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch (_) { /* 无痕模式：刷新后就接不回了 */ }
   }
+  // 只忘掉自己那个房间（2026-12-22 边界排查）：两个标签页各在一个房间时，先开的那页退出，不能把后开那页记着的房间也清掉
+  function clearSession(token) {
+    const s = readSession();
+    if (!token || !s || s.token === token) writeSession(null);
+  }
+
+  /* 「离开」一定要送到（2026-12-22 边界排查）：以前只发一次、没送到就算了，座位一直占着，桌上的人干等一分半。
+   * 现在先记在本机再发，没送到隔一会儿再发；页面关了 / 一直没网，联网时、下次打开时接着补。
+   * 又进了同一个房间就作废——凭旧的 token 补发会把刚坐回去的自己踢走 */
+  const LEAVES_KEY = 'gongzhu.leaves.v1', LEAVE_TTL = 24 * 3600 * 1000;
+  let leavesMem = [];   // 无痕模式存不了：至少这一页开着时还会重发
+  const leaving = new Set();   // 正在发 / 等着重发的 token
+  function readLeaves() {
+    let a = leavesMem;
+    try { a = JSON.parse(localStorage.getItem(LEAVES_KEY) || '[]'); } catch (_) { /* ignore */ }
+    return (Array.isArray(a) ? a : []).filter((x) => x && x.code && x.token && Date.now() - x.at < LEAVE_TTL);
+  }
+  function writeLeaves(a) {
+    leavesMem = a;
+    try { if (a.length) localStorage.setItem(LEAVES_KEY, JSON.stringify(a)); else localStorage.removeItem(LEAVES_KEY); } catch (_) { /* ignore */ }
+  }
+  function dropLeaves(code) {
+    const all = readLeaves(), mine = all.filter((x) => x.code === code);
+    if (mine.length) writeLeaves(all.filter((x) => x.code !== code));
+    return mine;
+  }
+  function leave(code, token) {
+    if (!code || !token) return;
+    writeLeaves(readLeaves().filter((x) => x.token !== token).concat({ code, token, at: Date.now() }));
+    sendLeave(code, token);
+  }
+  async function sendLeave(code, token) {
+    if (leaving.has(token)) return;
+    leaving.add(token);
+    const wanted = () => readLeaves().some((x) => x.token === token);   // 每次发之前重看：别的标签页可能已经又进了这个房间
+    for (let i = 0; i < 20 && wanted(); i++) {
+      try { await request('POST', 'leave', { code, token, body: {}, timeoutMs: 12000, keep: true }); } catch (e) {
+        if (isNet(e) || e.status === 429) { await new Promise((r) => setTimeout(r, Math.min(20000, 800 * 2 ** i))); continue; }
+      }
+      writeLeaves(readLeaves().filter((x) => x.token !== token));   // 送到了，或者房间 / 凭证早就没了
+    }
+    leaving.delete(token);
+  }
+  // but：这个房间先别补（正要进去的那个）
+  function flushLeaves(but) { readLeaves().forEach((x) => { if (x.code !== but) sendLeave(x.code, x.token); }); }
+  window.addEventListener('online', () => flushLeaves());
+  flushLeaves(new URLSearchParams(location.search).get('room'));
 
   function deviceId() {
     if (window.GamesShell && GamesShell.Identity && GamesShell.Identity.getDeviceId) return GamesShell.Identity.getDeviceId();
@@ -152,11 +211,15 @@
   }
 
   window.GongzhuNet = {
-    BASE, message, readSession, writeSession, deviceId, inviteUrl,
+    BASE, message, isNet, readSession, writeSession, clearSession, deviceId, inviteUrl, leave,
     // 建房 / 进房要过数据库、可能还赶上服务器冷启动：给 20 秒；牌桌上的动作只在内存里走：12 秒
     create: (nick, config) => request('POST', 'create', { body: Object.assign(mine(), { nick, deviceId: deviceId(), config }), timeoutMs: 20000 }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
-    join: (code, nick, mode) => request('POST', 'join', { body: Object.assign(mine(), { code, nick, deviceId: deviceId(), mode: mode || 'play' }), timeoutMs: 20000 }),
+    join: (code, nick, mode) => {
+      const old = dropLeaves(code);   // 又要进这个房间：没送到的「离开」作废；没进成再放回去接着补
+      return request('POST', 'join', { body: Object.assign(mine(), { code, nick, deviceId: deviceId(), mode: mode || 'play' }), timeoutMs: 20000 })
+        .catch((e) => { old.forEach((x) => leave(x.code, x.token)); throw e; });
+    },
     act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, timeoutMs: 12000 }),
     // 盘终房主直接再来一盘（= 回到房间 + 开始，座位和机器人不变；2026-11-22 新后端才有）。结算页的按钮等版式挑定后再接：onlineAct('again')
     again: (code, token) => request('POST', 'again', { code, token, timed: true, timeoutMs: 12000 }),
@@ -167,6 +230,8 @@
     warm: () => { tkAsked = true; return ping(); },
     // fx：牌桌互动（道具 / 说一句）的序号；带上它，有新互动时长轮询也会立刻回来（回应里 fx / fxSeq，房间没变时不带 state）
     // stall：上一条长轮询卡住、被我丢掉了，卡了多少毫秒（服务器记日志）
+    // 只问一次现在的样子（回房间、主页面那张卡），10 秒没回音算没连上，别一直转圈。peek：只看一眼，别把我算成回到了房间（老服务器不认，照旧）
+    once: (code, token, peek) => request('GET', 'state', { code, token, query: Object.assign({ since: '0' }, peek ? { peek: '1' } : {}), timeoutMs: 10000 }),
     state: (code, token, since, signal, fx, stall) => request('GET', 'state', { code, token, query: Object.assign({ since: String(since || 0) }, fx == null ? {} : { fx: String(fx) }, stall > 0 ? { stall: String(Math.round(stall)) } : {}), signal }),
   };
 })();

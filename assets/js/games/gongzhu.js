@@ -882,8 +882,16 @@
   }
   function tableFits() {
     const t = els.table;
+    /* 量溢出时有两样不算（2026-12-22 边界排查，以前这时量一下就整桌盖上「放不下」）：
+     * 分数正在数、临时放大着的那几个（按原大小量，量完放回去，不让它重新过渡一遍）；顶栏自己横着挤出去的（和牌桌放不放得下无关） */
+    const roll = t.querySelectorAll('.is-rolling'), bar = t.querySelector('.gz-topbar');
+    roll.forEach((x) => { x.style.transition = 'none'; x.style.transform = 'none'; });
+    if (bar) bar.style.overflow = 'hidden';
     // 特效的火花画布铺满整个窗口、比牌桌宽：它在的那一会儿不拿溢出来判断（否则电脑上吃羊时点一下牌，就误弹「窗口太矮」）
-    if (!t.querySelector('.gz-spark-cv') && (t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 2)) return false;
+    const over = !t.querySelector('.gz-spark-cv') && (t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 2);
+    if (bar) bar.style.overflow = '';
+    if (roll.length) { roll.forEach((x) => { x.style.transform = ''; }); void t.offsetWidth; roll.forEach((x) => { x.style.transition = ''; }); }
+    if (over) return false;
     if (window.innerWidth < 300 || window.innerHeight < 260) return false;
     // 中间出牌区至少要竖着放得下两张牌（我和对家的出牌）、横着放得下三张
     const u = parseFloat(getComputedStyle(els.app).getPropertyValue('--u')) || 56;
@@ -893,12 +901,15 @@
   /* 放不下时盖一层提示（不硬挤着显示）；放得下了自动收起。
    * 单机一局正打着：整局停下（机器人、动画、钟都停，同切后台暂停走的 freezeSolo），提示收起后从 playSolo 原样接着打；
    * 联机 / 教程只停我的钟（联机的钟以服务器为准） */
-  let fitFrozen = false;
+  let fitFrozen = false, fitTimer = 0;
   function showFitHint(on) {
     const el = $('gzFit');
     if (!el || el.hidden === !on) return;
     el.hidden = !on;
+    clearInterval(fitTimer);
     if (on) {
+      // 盖着时自己隔一会儿重量一次（2026-12-22 边界排查）：以前只等窗口变化才重量，一时量错就一直盖着、什么都点不了
+      fitTimer = setInterval(() => { if (document.hidden) return; solveSize(); if (el.hidden && match) { renderHand(); refitCaps(); } }, 500);
       const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
       const wide = window.innerWidth > window.innerHeight;
       el.querySelector('.gz-fit-text').textContent = wide
@@ -1894,7 +1905,8 @@
     if (window.GongzhuAudio && window.GongzhuAudio.hush) window.GongzhuAudio.hush();
     fxLayers.forEach((l) => { l._gfx.clear(); if (l !== els.fx) fxLayers.delete(l); });
     els.fx.innerHTML = '';
-    els.app.querySelectorAll('.gz-flyer, .gz-pile, .gz-deal-card, .gz-deal-flip').forEach((x) => x.remove());
+    els.app.querySelectorAll('.gz-flyer, .gz-pile, .gz-deal-card, .gz-deal-flip, .gzw-ghost').forEach((x) => x.remove());
+    els.app.classList.remove('gzw-flying');   // 等人页进牌局那段动画半路被打断（见 lobbyFly）：出牌键那一排别一直藏着
     // 头像咽一下、分牌落进吃牌区这些挂在真元素上的动画：直接停在终点
     els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-caps .gz-mini').forEach((x) => x.getAnimations().forEach((a) => a.cancel())));
     els.center.classList.remove('is-fxing', 'is-review');
@@ -5900,6 +5912,8 @@
     [/^开局没有回音/, 'net', '网络不可用', '请重新点击「开始」'],
     [/^(网络出了点问题|网络不太稳|连不上服务器|房间有点忙)/, 'net', '网络不可用', '请稍后再试'],
     [/^(操作太快了|慢一点)/, 'clock', '操作过于频繁', '请稍后再试'],
+    [/^操作未成功/, 'clock', '操作未成功', '请稍后再试'],
+    [/^现在开的房间太多了/, 'clock', '暂时无法创建房间', '请稍后再试'],
     [/^房间满了/, 'eye', '房间已满', '已进入观战'],
     [/^这一局还在打，先观战/, 'eye', '本局正在进行', '已进入观战'],
     [/^房主请你离开了房间，/, 'clock', '暂时无法入座', '房主刚刚请你离开了房间'],
@@ -6105,7 +6119,7 @@
         $, els, esc, faceHtml, avatarOf, toast, askConfirm, openDialog, closeDialog, snd,
         online: () => online, match: () => match, isHost, playerAt, srv, loc,
         act: (action, body) => onlineAct(action, body),
-        lobbyOp, hostStart, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
+        lobbyOp, hostStart, readyRoom: HOME_B, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
         dlgB: DLG_B, dlgArt,
         pausePig: GZONL && UI_B ? pausePigHtml : null, wirePig: wirePausePig, homeIcon: HOME_IC, playIcon: PLAY_IC, goHome: () => goHomeOnline(),   // 见 GZONL
         scoresTool: GZMENU2 ? GZSC : '', showScores: () => showScores(), scoresIcon: MENU_ICONS.scores,
@@ -6195,8 +6209,8 @@
     online = { code: st.code, token: tok, st: null, mySeat: st.mySeat, watching: false, watchSeat: st.spectator ? st.viewSeat | 0 : 0, viewPending: -1, applied: 0, queue: [], pending: -1, idle: true, inGame: false, readySent: false, skew: 0, stopped: false, joinRules: !!joined, seenCfg: null, sheetBase: null, base: null, ops: [], pumping: false, roundCaps: loadRoundCaps(st.code, tok) };
     NET.writeSession({ code: st.code, token: tok });
     if (GZQUIT) writeLeftRoom(null);   // 进了（或回到了）一个房间：上次退出的那一盘就不再提示
-    if (staleRoom && staleRoom.code !== st.code) NET.act(staleRoom.code, staleRoom.token, 'leave', {}).catch(() => {});
-    staleRoom = null;
+    if (staleRoom && staleRoom.code !== st.code) NET.leave(staleRoom.code, staleRoom.token);
+    staleRoom = null; liveRoom = null;
     try { const u = new URL(location.href); u.searchParams.set('room', st.code); history.replaceState(null, '', u); } catch (_) { /* ignore */ }
     shareCard(st.code);
     els.app.classList.add('is-online');
@@ -6210,17 +6224,17 @@
     if (!my) return;
     stopCountdown();
     if (GZTIP) netCard(false);
-    if (sendLeave) NET.act(my.code, my.token, 'leave', {}).catch(() => {});
+    if (sendLeave) NET.leave(my.code, my.token);
     my.stopped = true;
     online = null;
     if (nextBar) nextBar.hidden = true;   // 两局之间那张房号帖 + 两颗键是挂在牌桌上的：走了就收掉，别带进下一个房间
     if (social) social.clear();
-    NET.writeSession(null);
+    NET.clearSession(my.token);
     try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (_) { /* ignore */ }
     shareCard('');
-    token++;
+    clearScene();   // 2026-12-22 边界排查：发牌 / 收牌动画放到一半走的，显示层和飞着的牌一起清掉，别带进接着打的单机
     stopClock(); closeDialog();
-    busy = false; selected = -1; exposePick = []; ov.trick = null;
+    busy = false; selected = -1; exposePick = [];
     els.app.classList.remove('is-online', 'is-lobby', 'is-watching');
     if (hostPv) hostPv.reset();
     renderWatchUi();
@@ -6232,35 +6246,10 @@
     if (then) then(); else showCover(msg);
   }
 
-  /* 房主点「开始」时房间里只有自己 + 机器人：牌局开始后没人进得来（中途只能补「已离开」的真人座位），这就是单机。
-   * 悄悄换成本机单机打（能暂停、断网也能打），不另外提示；房间随之解散。
-   * 规则、出牌限时、三个机器人的名字 / 头像 / 水平原样带过来。（这一盘会顶掉原来没打完的单机存档） */
-  // 只剩我 + 三个机器人时，换成本机单机要用的这一盘（还没被服务器确认的机器人也算：名字 / 头像在这里补一个）
-  function soloPlan() {
-    const st = online && online.st;
-    if (!st || !isHost() || st.players.some((p) => !p.isAi && p.id !== st.me && !p.left)) return null;
-    const bots = [1, 2, 3].map((l) => playerAt(srv(l)));
-    if (bots.some((p) => !p || !p.isAi)) return null;
-    const A = window.GongzhuAvatars;
-    const used = bots.map((p) => p.nick), faces = bots.map((p) => p.avatar);
-    const pick = (pool, taken) => { const free = pool.filter((x) => !taken.includes(x)); const from = free.length ? free : pool; return from[(Math.random() * from.length) | 0]; };
-    return {
-      rules: R.normalizeRules(st.config.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0,
-      round: null, exposing: [], last: null, over: false, turnSec: st.config.turnSec | 0,
-      bots: bots.map((p) => {
-        const P = A ? tierPool(TIER_LABELS[p.aiLevel] ? p.aiLevel : settings.tier) : null;   // 还没被服务器确认的机器人：按它的档位起名
-        const nick = p.pending && A ? pick(P.nicks, used) : p.nick;
-        const avatar = A && A.byId[p.avatar] && !p.pending ? p.avatar : A ? pick(P.faces, faces) : 'bot-navy';
-        used.push(nick); faces.push(avatar);
-        return { nick, avatar, tier: TIER_LABELS[p.aiLevel] ? p.aiLevel : settings.tier };
-      }),
-    };
-  }
-
   /* ───── 房主点「开始」：3、2、1 ─────
    * 不管机器人有没有被服务器确认，点了就倒数 3 秒——这 3 秒正好给后端把排着的操作和开局做完，画面上一点就有反应。
-   *  · 只有机器人：数完直接在本机按单机开（不等服务器），房间解散
-   *  · 有别人：「开始」排在机器人后面发出去；服务器先开了也先不切画面，数完再进牌局
+   *  · 「开始」排在机器人后面发出去；服务器先开了也先不切画面，数完再进牌局。
+   *    只有自己和机器人时服务器不开（至少两名真人）：2026-12-22 边界排查起不再悄悄把房间换成本机单机——房号散了，发出去的邀请就进不来
    *  · 数完服务器还没开局：写「正在开局…」接着等；开局被拒（比如有人刚走）→ 收起、留在大厅并提示；
    *    15 秒还没回音 → 收起、留在大厅提示网络慢（服务器那边要是其实开了，状态一到会自己进牌局） */
   let countdown = null;   // { t, done: 数完了在等服务器 }
@@ -6289,9 +6278,9 @@
     const num = el.querySelector('b'), note = el.querySelector('p');
     note.textContent = '';
     el.hidden = false;
-    countdown = { t: 0, done: false, sent: false };
-    // 有别人在：开始现在就排进队（机器人确认完立刻发），数字数完时服务器多半已经开好了
-    if (!soloPlan()) { lobbyOp('start'); countdown.sent = true; }
+    countdown = { t: 0, done: false };
+    // 开始现在就排进队（机器人确认完立刻发），数字数完时服务器多半已经开好了
+    lobbyOp('start');
     let n = 3;
     const tick = () => {
       if (online !== my || !countdown) return;
@@ -6303,15 +6292,6 @@
         countdown.t = setTimeout(tick, 1000);
         return;
       }
-      // 数完：只剩机器人 → 本机单机；（倒数时有人进来了就改走联机开局）
-      const plan = countdown.sent ? null : soloPlan();
-      if (plan) {
-        my.ops = [];
-        stopCountdown();
-        leaveOnline(null, true, () => playSolo(plan));
-        return;
-      }
-      if (!countdown.sent) { lobbyOp('start'); countdown.sent = true; }
       if (online.base && online.base.phase !== 'lobby') { stopCountdown(); onState(online.base, true); return; }
       countdown.done = true;
       num.textContent = '';
@@ -6382,7 +6362,7 @@
       } catch (e) {
         if (online !== my) return;
         if (ctl.signal.aborted) continue;   // 是我嫌它卡住、自己丢掉的：马上重发，不算失败
-        if (e.status === 401 || e.status === 404) { leaveOnline('房间已经解散了'); return; }
+        if (roomGone(e)) { leaveOnline('房间已经解散了'); return; }
         fails++;
         if (GZTIP) { if (fails >= 3) netCard(true); } else if (fails === 3) toast('网络不太稳，正在重连…');
         await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
@@ -6403,7 +6383,10 @@
   const STALE = new Set(['not_playing', 'not_expose', 'already_decided', 'nothing_to_expose', 'bad_cards', 'not_your_turn', 'illegal_card', 'paused', 'not_round_end', 'no_vote', 'not_voter',
     'vote_pending', 'nothing_to_change', 'end_fixed_by_rules', 'match_not_over', 'no_game', 'no_ai_there', 'no_player_there', 'not_spectator']);
   // 没送到（断网、服务器正在重启）：隔 0.6 / 1.2 / 2.4 秒自动再发，前后最多 15 秒。出牌 / 明牌只在这一步的时限里重发，免得过了点才送到、算到下一手头上
-  const netErr = (e) => !e.status || (e.status >= 500 && e.error !== 'room_capacity');
+  const netErr = (e) => NET.isNet(e);
+  /* 房间真没了 / 我的凭证不认了：只认服务器明说的这三种（2026-12-22 边界排查）。以前凡是 401 / 404 都算，
+   * 路由器登录页、代理、服务器正在部署时回的 404 也会把人请出房间、把记着的房间忘掉 */
+  const roomGone = (e) => !!e && (e.error === 'room_not_found' || e.error === 'bad_token' || e.error === 'no_token');
   async function actRetry(my, action, body) {
     const t0 = performance.now(), g = my.st && my.st.game;
     const until = (action === 'play' || action === 'expose') && g && g.deadline ? g.deadline : Infinity;
@@ -6433,14 +6416,25 @@
       const auto = action === 'profile' && body && body.nick === undefined && body.avatar === undefined;
       if (!GZTIP) toast(NET.message(e));
       else if (netErr(e)) { if (!auto) netCard(true); }
-      else if (!(auto || e.again || STALE.has(e.error) || e.status === 401 || e.error === 'room_not_found')) toast(NET.message(e));
-      if (GZTIP && (e.status === 401 || e.error === 'room_not_found')) { leaveOnline('房间已经解散了'); return null; }
+      else if (!(auto || e.again || STALE.has(e.error) || roomGone(e))) toast(NET.message(e));
+      if (GZTIP && roomGone(e)) { leaveOnline('房间已经解散了'); return null; }
       if (!GZTIP && (e.status === 401 || e.status === 404)) { leaveOnline(); return null; }
       if (my.pending >= 0) my.pending = -1;
       if (action === 'expose') { my.exposeSent = null; ov.held = []; }   // 没送到：让我重新表态
-      if (my.inGame && my.st && my.st.game) resync();
+      const g = my.inGame && my.st ? my.st.game : null;
+      if (g && settledHere(g)) {   // 正停在两局之间 / 盘终：桌上没有要改回来的，别把看着的那一页关掉重开（2026-12-22 边界排查）
+        my.readySent = !!(g.ready && g.ready[my.mySeat]);
+        const b = els.dialog.querySelector('[data-act="ready"]');
+        if (b && !my.readySent) { b.disabled = false; b.textContent = ROOM2 ? '准备下一局' : '下一局'; }
+        updateSettleWaiting();
+      } else if (g) resync();
       return null;
     }
+  }
+
+  // 桌上已经和服务器一样停在同一局的局终 / 盘终了
+  function settledHere(g) {
+    return !!(match && match.online && !match.lobby && !match.round && online.idle && (g.phase === 'round_end' || g.phase === 'match_end') && match.matchNo === g.matchNo && match.roundNo === g.roundNo);
   }
 
   /* 收到一份房间视图（长轮询或自己动作的回应） */
@@ -6500,10 +6494,12 @@
   /* ?gzwait（2026-12-12 用户：准备好开局时要有动画——头像移过去，再接发牌）：
    *   等人页上记下四家头像的位置和整块大厅（房号牌 / 规则 / 按钮，b 版还有那把牌背）；进了牌桌以后
    *   大厅那块原地淡出缩小，四家头像从大厅里的位置滑回牌桌上的座位（我那个从正下方中间滑到左下角、同时缩回原大小），
-   *   名字 / 分数随后淡入；头像落定再接正常的发牌动画（落牌堆 → 洗牌 → 发牌）。只在这一盘第一局刚开、还没人出牌时放 */
+   *   名字 / 分数随后淡入；头像落定再接正常的发牌动画（落牌堆 → 洗牌 → 发牌）。只在这一盘第一局刚开时放
+   *   2026-12-22 边界排查：「不明牌」的房间一开局就是 playing，这里原来写成了 'play'，第 1 局从来没放过发牌。这时机器人先手的话
+   *   快照里桌上已经有牌，所以改从这一局的「发牌」那条事件放起（见 lobbyFly）；来晚了（服务器估的动画时间已过）就不放，直接按快照画 */
   function lobbySnap(gv) {
-    const v = gv.round;
-    if (gv.roundNo !== 1 || !v || v.trick.length || v.trickNo > 1 || (gv.phase !== 'expose' && gv.phase !== 'play') || reduceMotion()) return null;
+    const v = gv.round, ev0 = gv.log[0];
+    if (gv.roundNo !== 1 || !v || v.trickNo > 1 || (gv.phase !== 'expose' && !(gv.phase === 'playing' && ev0 && ev0.t === 'deal')) || Date.now() + online.skew > gv.animUntil || reduceMotion()) return null;
     const box = $('gzLobby');
     if (!box || box.hidden) return null;
     const pick = (l) => els.seats[l].querySelector('.gz-lobby-seat .gz-avatar');
@@ -6519,6 +6515,8 @@
   function lobbyFly(f) {
     const my = online, tk = token;
     my.idle = false;   // 动画期间来的新事件先排着，动画完按最新快照重画
+    const replay = my.st.game.phase === 'playing';
+    if (replay) { match.round.trick = []; busy = true; stopClock(); }   // 桌上已经出的牌先收起，发完牌再一张张放
     ov.deal = { have: [0, 0, 0, 0], mine: [], skip: false };   // 手牌 / 别家张数先空着，等发牌
     renderAll();
     els.app.classList.add('gzw-flying');
@@ -6541,6 +6539,8 @@
     setTimeout(() => {
       if (online !== my || token !== tk) { els.app.classList.remove('gzw-flying'); return; }
       ov.deal = null;
+      const log = my.st.game && my.st.game.log;
+      if (replay && log && log[0] && log[0].t === 'deal') { my.applied = log[0].n - 1; my.queue = log.slice(); onlineStep(); return; }
       // 明牌键等发完牌、最后按快照重画时再露（resync 已经把它们摆上了，发牌这几秒先藏着）
       dealIntro().then(() => { els.app.classList.remove('gzw-flying'); if (online === my && my.inGame && match && match.online) resync(); });
     }, D + 60);
@@ -6647,7 +6647,8 @@
         match.round = R.createRound([gv.dealt ? gv.dealt.slice() : blank(), blank(), blank(), blank()], loc(ev.leader), ev.mustLead, match.rules);
         match.exposing = []; match.preplay = true;
         selected = -1; exposePick = []; ov.held = []; busy = true; online.readySent = false;
-        if (DEAL_FX && !watching()) { dealIntro().then(() => { if (match && match.online) schedule(step, 120); }); return; }
+        if (DEAL_FX && !watching()) { dealIntro().then(() => { els.app.classList.remove('gzw-flying'); if (match && match.online) schedule(step, 120); }); return; }
+        els.app.classList.remove('gzw-flying');
         renderAll();
         snd('deal');
         schedule(step, 450);
@@ -6699,7 +6700,7 @@
       match.over = true;
       match.losers = (gv.losers || []).map(loc);
       statsNote();
-      if (!els.mask.hidden) showSettlement();
+      showSettlement();   // 2026-12-22 边界排查：以前只在结算页还开着时换成盘终，回了牌桌的人（房主点「结束这一盘」必须先回牌桌）只剩一张空桌
     }
     if (online.pending >= 0) { busy = true; renderHand(); return; }   // 等服务器确认我刚出的牌
     const r = match.round;
@@ -6840,15 +6841,18 @@
   /* ───── 联机 · 结算页 ───── */
 
   function onlineSettleActions() {
+    // 盘终（2026-12-22 边界排查）：不是房主的也给一颗「主页面」——以前那一页只写着等房主，一个能点的键都没有。
+    // 房主：真人不到两个时「再来一盘」开不了（服务器不收），不给，换成「主页面」
     if (online.watching) {
-      return '<span class="gz-wait" data-wait>' + (match.over ? '等房主回到房间…' : waitingText()) + '</span>' +
+      return '<span class="gz-wait" data-wait>' + (match.over ? '等房主回到房间…' : waitingText()) + '</span>' + (match.over ? quitBtn() : '') +
         (online.st.seatOpen ? '<button type="button" class="gz-btn gz-btn-primary" data-act="sit" data-autofocus>坐下</button>' : '');
     }
     if (match.over) {
       // 房主：回到房间（可以改规则、换人）或者直接再来一盘（座位、机器人、规则都不变；离开的座位换成机器人）
-      return isHost() ? '<button type="button" class="gz-btn" data-act="rematch">回到房间</button>' +
+      if (!isHost()) return '<span class="gz-wait" data-wait>等房主回到房间…</span>' + quitBtn();
+      return othersHere() ? '<button type="button" class="gz-btn" data-act="rematch">回到房间</button>' +
         '<button type="button" class="gz-btn gz-btn-primary" data-act="again" data-autofocus>再来一盘</button>'
-        : '<span class="gz-wait" data-wait>等房主回到房间…</span>';
+        : quitBtn() + '<button type="button" class="gz-btn gz-btn-primary" data-act="rematch" data-autofocus>回到房间</button>';
     }
     if (ROOM2) return (GZQUIT ? quitBtn() : '') + '<button type="button" class="gz-btn gz-btn-primary" data-act="ready" data-autofocus' + (online.readySent ? ' disabled' : '') + '>' +
       (online.readySent ? waitingText() : '准备下一局') + '</button>';
@@ -6869,7 +6873,7 @@
       if (act === 'end-match') askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'));
       if (act === 'rematch') onlineAct('rematch');
       if (act === 'again') { b.disabled = true; onlineAct('again').then((res) => { if (!res) b.disabled = false; }); }
-      if (act === 'sit') { b.disabled = true; watchSit(); }
+      if (act === 'sit') { b.disabled = true; watchSit().finally(() => { b.disabled = false; }); }
       if (act === 'quit') { if (GZLEAVE) goHomeOnline(); else askQuitOnline(); }
     }));
   }
@@ -6892,8 +6896,8 @@
   // 主页面「联机」回到退出过的那一盘：一盘还没打完、我的座位还是「已离开」，就按房号进去拿回原座位；否则告诉他打完了
   async function rejoinLeft(lr) {
     let res = null;
-    try { res = await withConn('正在回到房间…', () => NET.state(lr.code, lr.token, 0)); } catch (e) {
-      if (e && (e.status === 401 || e.status === 404)) { writeLeftRoom(null); liveRoom = null; showCover('那一盘已经散了'); }
+    try { res = await withConn('正在回到房间…', () => NET.once(lr.code, lr.token, true)); } catch (e) {
+      if (roomGone(e)) { writeLeftRoom(null); liveRoom = null; showCover('那一盘已经散了'); }
       else showCover('连不上服务器，过一会儿再试');
       return;
     }
@@ -6910,15 +6914,33 @@
     if (!my) return;
     const playing = !!(match && !match.lobby && !my.watching && !match.over && my.inGame);
     const autoOn = playing && !onlineAuto() && canAutoNow();   // 两局之间开不了托管（服务器不收），直接走
-    const go = () => {
-      if (online !== my) return;
-      leaveOnline(null, false, () => {
-        NET.writeSession({ code: my.code, token: my.token, home: true, auto: autoOn, at: Date.now() });
-        liveRoom = NET.readSession();
-        showCover();
-      });
-    };
-    if (autoOn) { statsAuto = true; onlineAct('auto', { on: true }).finally(go); } else go();
+    const g = my.st && my.st.game;
+    const unpause = isHost() && !!(g && g.paused);   // 我是房主、正暂停着：先替大家解开，不然一桌人干等到房主交接
+    if (autoOn) statsAuto = true;
+    leaveOnline(null, false, () => {
+      liveRoom = { code: my.code, token: my.token, home: true, auto: autoOn, at: Date.now() };
+      const s = NET.readSession();
+      if (!s || s.token === my.token) NET.writeSession(liveRoom);   // 别的标签页正在另一个房间：不顶掉它记着的
+      showCover();
+    });
+    homeActs(my, (unpause ? [['pause', { on: false }]] : []).concat(autoOn ? [['auto', { on: true }]] : []));
+  }
+  /* 人已经回到主页面，那边的事接着交代完：没送到隔一会儿再发，前后约一分钟（2026-12-22 边界排查：以前要等送到了才走，
+   * 断网时点「回到主页面」干等十几二十秒）。人又回到这个房间就不发了；回去那一刻正好送到的，替他收回来 */
+  async function homeActs(my, acts) {
+    const back = () => !!online && online.code === my.code;
+    for (const [action, body] of acts) {
+      for (let i = 0; i < 10 && !back(); i++) {
+        try {
+          await NET.act(my.code, my.token, action, body);
+          if (action === 'auto' && back()) onlineAct('auto', { on: false });
+          break;
+        } catch (e) {
+          if (!netErr(e) && e.status !== 429) break;
+          await new Promise((r) => setTimeout(r, Math.min(8000, 600 * 2 ** i)));
+        }
+      }
+    }
   }
   // 离开房间：真走了，回不来
   function askLeaveForGood() {
@@ -6932,16 +6954,16 @@
     if (lr.left) { rejoinLeft(lr); return; }
     const ok = await resumeOnline(lr);
     if (ok) { if (lr.auto && online && online.code === lr.code && (!GZTIP || onlineAuto())) onlineAct('auto', { on: false }); return; }
-    if (NET.readSession()) { showCover('连不上服务器，过一会儿再试'); return; }
+    if (!lr.gone) { showCover('连不上服务器，过一会儿再试'); return; }
     liveRoom = null; showCover('那个房间已经散了');
   }
   // 记着一个房间时要开新房间 / 进别的房间：先问一句，点了「离开」才把那边的座位交出去、再往下走。不用问就直接 then()
+  // 真进了新房间才替他在旧的那边点「离开」（startOnline 里，2026-12-22 边界排查）：以前先离开再进，房号输错、没连上就两头都没了
   function dropHomeRoom(code, then) {
     const lr = liveRoom;
     if (!GZLEAVE || online || !lr || lr.code === code) { then(); return; }
     askConfirm('离开房间 ' + lr.code + '？', '你在那边的座位会交给机器人打完这一盘，之后就回不去了', '离开', () => {
-      if (!lr.left) NET.act(lr.code, lr.token, 'leave', {}).catch(() => {});
-      NET.writeSession(null); writeLeftRoom(null); liveRoom = null;
+      staleRoom = lr.left ? null : lr;
       then();
     });
   }
@@ -6950,7 +6972,7 @@
   function forgetHomeRoom(quiet) {
     const lr = liveRoom;
     if (!lr) return;
-    if (!quiet && !lr.left) NET.act(lr.code, lr.token, 'leave', {}).catch(() => {});
+    if (!quiet && !lr.left) NET.leave(lr.code, lr.token);
     const s = NET.readSession();
     if (s && s.code === lr.code) NET.writeSession(null);
     writeLeftRoom(null); liveRoom = null;
@@ -6977,7 +6999,7 @@
     if (!lr) return null;
     const out = { code: lr.code };
     try {
-      const res = await NET.state(lr.code, lr.token, 0);
+      const res = await NET.once(lr.code, lr.token, true);
       const st = res && res.state;
       if (!st) return out;
       const g = st.game, me = st.players.find((p) => p.id === st.me);
@@ -6991,7 +7013,7 @@
           : g.phase === 'round_end' ? '第 ' + g.roundNo + ' 局打完了'
             : '第 ' + g.roundNo + ' 局打着' + (g.auto && me && g.auto[me.seat] ? ' · 机器人替你出牌' : '');
     } catch (e) {
-      if (e && (e.status === 401 || e.status === 404)) { out.gone = true; }
+      if (roomGone(e)) { out.gone = true; }
     }
     return out;
   }
@@ -7059,7 +7081,7 @@
     if (k === 'qr' || k === 'qrx') { if (k === 'qrx' && !lbQr) return; lbQr = !lbQr; snd('pick'); rcSync(lbFlip, lbQr); }
   }
   function syncNextBar() {
-    const show = settleClosable() && online.inGame && els.mask.hidden && !(online.st && online.st.phase === 'lobby');
+    const show = settleClosable() && online.inGame && els.mask.hidden && !(online.st && (online.st.phase === 'lobby' || (online.st.game && online.st.game.paused)));   // 暂停着（老服务器两局之间也能停）：让开，别压着「继续」
     if (!show) { if (nextBar) nextBar.hidden = true; rcQr = false; return; }
     if (!nextBar) {
       nextBar = document.createElement('div');
@@ -7069,7 +7091,7 @@
         if (!b) return;
         if (b.dataset.nb === 'res') { if (GZFEN) showScores(); else showSettlement(); syncNextBar(); }
         if (b.dataset.nb === 'ready' && !online.readySent) { online.readySent = true; onlineAct('ready'); syncNextBar(); }
-        if (b.dataset.nb === 'sit') { b.disabled = true; watchSit(); }
+        if (b.dataset.nb === 'sit') { b.disabled = true; watchSit().finally(() => { b.disabled = false; }); }   // 没坐成：键要能再点
         if (b.dataset.nb === 'copy') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
         if (b.dataset.nb === 'qr' || b.dataset.nb === 'qrx') rcFlip(b.dataset.nb === 'qrx');
         if (b.dataset.nb === 'rules') editRulesBetween();
@@ -7111,7 +7133,8 @@
     if (b && online.readySent) b.textContent = waitingText();
     // 盘终页：还没换成盘终按钮，或者房主换了人（原房主掉线太久，服务器把房主交给了我 / 别人）就整页重画
     if (match && match.over && els.dialog.querySelector('.gz-res, .gz-fin') &&
-      (!els.dialog.querySelector('[data-act="rematch"], [data-wait]') || !!els.dialog.querySelector('[data-act="rematch"]') !== isHost())) showSettlement();
+      (!els.dialog.querySelector('[data-act="rematch"], [data-wait]') || !!els.dialog.querySelector('[data-act="rematch"]') !== isHost() ||
+        !!els.dialog.querySelector('[data-act="again"]') !== (isHost() && othersHere()))) showSettlement();
   }
 
   /* ───── 联机 · 观战 ─────
@@ -7123,6 +7146,8 @@
     // 观战的人：顶栏写「观战中」；坐着的人：有人观战时写「N 人观战」
     const watchers = online && online.st ? (online.st.spectators || []).filter((x) => x.online).length : 0;
     const text = on ? (online.inGame ? '观战中 · 点头像换视角' : '观战中') : watchers ? watchers + ' 人观战' : '';
+    // 窄屏只留「眼睛 + 数字」/「观战中」（<i> 里的字由样式藏掉，2026-12-22 边界排查）：以前整句写着，把顶栏撑出屏、菜单键都看不见
+    const html = on ? '观战中' + (online.inGame ? '<i> · 点头像换视角</i>' : '') : watchers ? EYE_SVG + watchers + '<i> 人观战</i>' : '';
     let tag = $('gzWatchTag');
     if (!tag && text) {
       tag = document.createElement('span');
@@ -7130,7 +7155,11 @@
       tag.className = 'gz-watch-tag';
       $('gzRoundInfo').after(tag);
     }
-    if (tag) { tag.textContent = text; tag.hidden = !text; }
+    if (tag) {
+      if (tag.dataset.h !== html) { tag.innerHTML = html; tag.dataset.h = html; }
+      tag.setAttribute('aria-label', text);
+      tag.hidden = !text;
+    }
     let sit = $('gzSitBtn');
     if (!sit && on) {
       sit = document.createElement('button');
@@ -7856,8 +7885,8 @@
     await wait(Acct.who, 4000);
     bump(0.5);
     if (sess) {
-      const r = await Promise.race([NET.state(sess.code, sess.token, 0).then((x) => (x && x.state ? x : null), (e) => (e && (e.status === 401 || e.status === 404) ? 'gone' : null)), sleep(4000).then(() => null)]);
-      if (r === 'gone') { NET.writeSession(null); sess = null; }
+      const r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) ? 'gone' : null)), sleep(4000).then(() => null)]);
+      if (r === 'gone') { NET.clearSession(sess.token); sess = null; }
       else if (sess.code === code) {   // 就是我还坐着的那个房间：接回去；「回到主页面」时替我开的托管收回来
         if (!r) { out('连不上服务器，过一会儿再试'); return; }
         await enter(r, sess.token);
@@ -7927,12 +7956,12 @@
   // 刷新 / 重新打开页面：上次的房间还在就接回去
   async function resumeOnline(sess) {
     try {
-      const res = await withConn('正在回到房间…', () => NET.state(sess.code, sess.token, 0));
+      const res = await withConn('正在回到房间…', () => NET.once(sess.code, sess.token));
       startOnline(res.state, sess.token);
       return true;
     } catch (e) {
       // 只有服务器明确说房间没了 / 凭证不认（404 / 401）才忘掉；断网、服务器睡着之类的先留着，下次还能接（同百变小咪）
-      if (e && (e.status === 401 || e.status === 404)) NET.writeSession(null);
+      if (roomGone(e)) { sess.gone = true; NET.clearSession(sess.token); }
       return false;
     }
   }
@@ -8298,7 +8327,7 @@
       const sess = liveRoom;
       resumeOnline(sess).then((ok) => {
         if (ok) return;
-        if (NET.readSession()) { showCover('连不上服务器，过一会儿再试'); return; }
+        if (!sess.gone) { showCover('连不上服务器，过一会儿再试'); return; }
         liveRoom = null; showCover('上次的房间已经没了');
         if (!coverUi || !coverUi.click('online')) coverStep('online');
       });
@@ -8582,7 +8611,7 @@
   window.GZ_JOINING = false;
   if (sess && invite && invite !== sess.code) { staleRoom = sess; NET.writeSession(null); sess = null; }   // 换了个房间的邀请：上一个房间就不回了
   if (sess && invite === sess.code) invite = '';
-  if (sess && homeStale(sess)) { NET.act(sess.code, sess.token, 'leave', {}).catch(() => {}); NET.writeSession(null); sess = null; }   // ?gzswipe=b：回主页面 2 小时以上，不再记着
+  if (sess && homeStale(sess)) { NET.leave(sess.code, sess.token); NET.writeSession(null); sess = null; }   // ?gzswipe=b：回主页面 2 小时以上，不再记着
   if (AUTO) { hideCover(); playSolo(loadSaved()); return; }
   coverOn = true;
   els.app.classList.add('is-cover');
@@ -8601,9 +8630,9 @@
     (document.fonts ? Promise.race([document.fonts.ready, sleep(1500)]) : Promise.resolve()).then(() => bump(got + 0.3)),
     // 上次的房间还在不在（顺带把可能睡着的服务器叫醒，之后建房 / 进房快）；最多等 4 秒。
     // 只有服务器明确回 401 / 404 才算房间没了；连不上 / 等不到都当它还在，封面上留「回到房间」，点的时候再说
-    (sess ? Promise.race([NET.state(sess.code, sess.token, 0).then((res) => (res && res.state ? res : 'unknown'),
-      (e) => (e && (e.status === 401 || e.status === 404) ? 'gone' : 'unknown')), sleep(4000).then(() => 'unknown')]) : Promise.resolve(null))
-      .then((r) => { if (sess && r === 'gone') { NET.writeSession(null); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
+    (sess ? Promise.race([NET.once(sess.code, sess.token, !!(GZLEAVE && sess.home)).then((res) => (res && res.state ? res : 'unknown'),
+      (e) => (roomGone(e) ? 'gone' : 'unknown')), sleep(4000).then(() => 'unknown')]) : Promise.resolve(null))
+      .then((r) => { if (sess && r === 'gone') { NET.clearSession(sess.token); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
     // 邀请链接的房间还在不在：拿一个假 token 问一下，服务器先找房间、找不到回 room_not_found（找到了才验 token，回 401 就说明房间在）。问不到就当它在
     (invite ? Promise.race([NET.state(invite, 'x', 0).then(() => null, (e) => { if (e && e.error === 'room_not_found') inviteGone = true; }), sleep(4000)]) : Promise.resolve()),
   ]).then(async () => {
