@@ -293,6 +293,11 @@
   }
   // 在主页面（没在打牌）。认不出主页面时当作在
   const atHome = () => !document.getElementById('gzCover') || !!cover();
+  /* 点房间链接进来（index.html 的 GZ_JOINING，2026-12-22）：直接进房间，「登录接着玩」「进度回来了」这类弹窗不拦在半路，攒着，回到主页面再弹 */
+  const LINK = !!root.GZ_JOINING;
+  const away = () => LINK && (!!root.GZ_JOINING || !atHome());
+  let homeQ = [];
+  const onHome = (fn) => { if (!homeQ.includes(fn)) homeQ.push(fn); };
   let waitHome = false, syncT = 0, pendReset = false;
   // 游客那份的去向：退出时没送到的「从新游客开始」还欠着，就仍算已并进账号
   const setMig = (v) => ls.set(MIG, pendReset ? '1' : v);
@@ -759,6 +764,7 @@
 
   // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿（2026-12-17 用户定：弹窗一律图在上、字在下）
   function flash(held, tries) {
+    if (away()) { onHome(held ? () => flash(held, tries) : flash); return; }
     let f = held || null;
     if (!f) { try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ } }
     if (!f) return;
@@ -986,6 +992,7 @@
   function askRelogin() {
     relogin = true;
     if (reloginAsked || user()) return;
+    if (away()) { onHome(askRelogin); return; }
     if (document.querySelector('.gzac-m')) { setTimeout(askRelogin, 1500); return; }
     reloginAsked = true;
     const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
@@ -1178,11 +1185,16 @@
   let lastG = -1;
   function onCover() {
     if (!cover()) return;
+    if (homeQ.length && !away()) { const q = homeQ; homeQ = []; setTimeout(() => q.forEach((f) => f()), 500); }
     if (waitHome) { waitHome = false; setTimeout(() => sync(), 0); }   // 打牌时压着的对账：回主页面了再做
     const g = summary(snapshot()).g;
     if (lastG >= 0 && g > lastG) setTimeout(() => { if (!cover()) return; if (g >= 2) askHome(); }, 900);   // 2026-12-17：游客名 + 开局二选一代替「打完 3 盘提醒登录」
     lastG = g;
   }
+
+  // 点房间链接直接入座要等这两件事（gongzhu.js bootDirect）：who = 这台设备是谁认清楚了（票 / 清过存档的接回原设备号），synced = 打开后第一次对账做完了
+  let whoDone, syncedDone;
+  const who = new Promise((r) => { whoDone = r; }), firstSync = new Promise((r) => { syncedDone = r; });
 
   async function boot() {
     // 2026-12-21 第二轮模拟查出：没登录、全站设备号却还是账号 id（a_…，以前退出时没还原）→ owner() 为空，进度一直没备份。
@@ -1197,6 +1209,7 @@
       if (await handIn().catch(() => false)) { HAND = true; handed = true; }
     }
     if (!handed) await recall().catch(() => {});   // 2026-12-18：网页存档被清空 → 按记下的设备号接回服务器上的备份
+    whoDone();
     wrapSetNick();
     ready = true;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist(); }).catch(() => {}); } catch (_) { /* */ }
@@ -1225,10 +1238,13 @@
       else { const n = ls.get(NICK); setTimeout(() => { if (n) ls.set('gs.nick.v1', n); sync(); }, 0); }   // 2026-12-18：不清 meta——登录掉了 sync 会认出这是账号的进度、请他重新登录
       paintCard(); paintGuest();
     });
-    sync().then(keepTicket);
+    const first = sync();
+    first.then(() => { if (!frozen) syncedDone(); });   // frozen = 换了存档、马上要刷新页面
+    first.then(keepTicket);
     setInterval(keepTicket, 60000);
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
-    setTimeout(() => { if (relogin && !user()) askRelogin(); else homeOpened(); }, 1200);
+    const hello = () => { if (away()) { onHome(hello); return; } if (relogin && !user()) askRelogin(); else homeOpened(); };
+    setTimeout(hello, 1200);
     new MutationObserver(() => { mountCard(); paintGid(); paintGuest(); paintOut(); paintEntry(); onCover(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     document.addEventListener('visibilitychange', () => { if (document.hidden && firstDirty) push({ hide: true }); });
     // 网络回来 / 切回页面：打开时没对上账的马上再对
@@ -1250,5 +1266,5 @@
   css.rel = 'stylesheet';
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, askLogin, login, homeGuide };
+  root.GongzhuAcct = { sync, push, askLogin, login, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); } };
 })(window);

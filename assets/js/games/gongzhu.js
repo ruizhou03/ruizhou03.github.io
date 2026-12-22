@@ -7442,12 +7442,94 @@
       js.src = '/assets/js/games/gongzhu-room-pv.js' + v;
       js.onload = () => {
         const ident = window.GamesShell && GamesShell.Identity;
-        if (window.GongzhuRoomPv) roomPv = GongzhuRoomPv.create(GZROOM, { $, els, esc, joinAs, nickLimit, openDialog, closeDialog, cover: $('gzCover'), nick: () => (ident && ident.getNick && ident.getNick()) || '' });
+        if (window.GongzhuRoomPv) roomPv = GongzhuRoomPv.create(GZROOM, { $, els, esc, joinAs, onDecline: dropRoomParam, nickLimit, openDialog, closeDialog, cover: $('gzCover'), nick: () => (ident && ident.getNick && ident.getNick()) || '' });
         done();
       };
       js.onerror = () => done();
       document.head.appendChild(js);
     });
+  }
+
+  // 地址栏里的房号拿掉：没进房间时不能一直挂着，不然在微信里再转发，带出去的还是那个房间
+  function dropRoomParam() { try { const u = new URL(location.href); if (!u.searchParams.has('room')) return; u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (_) { /* ignore */ } }
+
+  /* 点房间链接直接入座（2026-12-22 用户；?gzdirect=0 回旧）。身份 = 这台设备登录着的账号，没登录就是游客。
+   * 跟「入座」同一个接口：坐满了 / 这一局正打着，服务器会让他先观战。名字在房间里撞了就在后面加个数字（只在这个房间里这么叫）。
+   * 回 { res }（进去了）或 { err } */
+  async function joinDirect(code) {
+    const ident = window.GamesShell && GamesShell.Identity;
+    const nick = (ident && ident.getNick && ident.getNick()) || '';
+    let err = null;
+    for (const v of [nick, nick && nick.slice(0, 11) + '2', nick && nick.slice(0, 11) + '3', '']) {
+      try { return { res: await NET.join(code, v, 'play') }; } catch (e) { err = e; if (!v || !(e && (e.error === 'nick_taken_in_room' || e.error === 'bad_nick'))) break; }
+    }
+    return { err };
+  }
+
+  /* 点房间链接进来的启动（也管在房间里刷新）：主页面只当加载画面，跑完直接是房间。慢的几件事同时做：入座、完整字体、账号对账。
+   * 顺序上只有一条不能省：先认出这台设备是谁（GongzhuAcct.who：微信清过存档的会换回原来的设备号），再去入座，不然会多坐一个「游客」 */
+  async function bootDirect(code, sess) {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    // 等一件事，最多 ms 毫秒；账号弹窗开着（「接着玩？」「留哪一份」）就等他点完
+    const wait = async (p, ms) => {
+      let done = !p;
+      if (p) p.then(() => { done = true; }, () => { done = true; });
+      for (const t0 = performance.now(); (!done && performance.now() - t0 < ms) || document.querySelector('.gzac-m');) await sleep(40);
+    };
+    const cover = $('gzCover');
+    coverOn = true;
+    els.app.classList.add('is-cover');
+    coverStep('load');
+    cover.querySelector('.gz-cover-art').innerHTML = ART.pig;
+    const load = cover.querySelector('.gz-cover-load'), bump = (to) => { load.querySelector('i').style.transform = 'scaleX(' + to + ')'; };
+    const note = document.createElement('p');
+    note.className = 'gz-cover-joining';
+    note.textContent = '正在进入房间 ' + code;
+    load.after(note);
+    bump(0.35);
+    const Acct = window.GongzhuAcct || {};
+    const fonts = window.GZ_FONTS_READY ? window.GZ_FONTS_READY() : null;
+    const out = (msg, ask) => {   // 没进去：回主页面；ask = 停在「观战 / 入座」那一页让他自己点
+      window.GZ_JOINING = false;
+      note.remove();
+      liveRoom = sess;
+      if (!ask) dropRoomParam();
+      showCover(msg);
+      if (ask) { if (sess && sess.code !== code) staleRoom = sess; showJoin(code); }
+    };
+    const enter = async (res, tok, joined) => {
+      bump(0.8);
+      await Promise.all([wait(fonts, 4000), wait(Acct.synced, 5000)]);   // 对账要换存档时它会刷新页面，刷新完按网址再进来一次，还是原座位
+      bump(1);
+      await sleep(180);
+      window.GZ_JOINING = false;
+      note.remove();
+      if (Acct.asGuest) Acct.asGuest();   // 没登录 = 游客，之后回主页面不用再选一遍
+      if (sess && sess.code !== code) staleRoom = sess;
+      startOnline(res.state, tok, joined);
+      if (res.fellBack === 'room_full') toast('房间满了，先观战；有空位时可以坐下');
+      else if (res.fellBack === 'wait_round_end') toast('这一局还在打，先观战；打完这一局就能坐下');
+      else if (res.fellBack) toast(NET.message({ error: res.fellBack }));
+    };
+    await wait(Acct.who, 4000);
+    bump(0.5);
+    if (sess) {
+      const r = await Promise.race([NET.state(sess.code, sess.token, 0).then((x) => (x && x.state ? x : null), (e) => (e && (e.status === 401 || e.status === 404) ? 'gone' : null)), sleep(4000).then(() => null)]);
+      if (r === 'gone') { NET.writeSession(null); sess = null; }
+      else if (sess.code === code) {   // 就是我还坐着的那个房间：接回去；「回到主页面」时替我开的托管收回来
+        if (!r) { out('连不上服务器，过一会儿再试'); return; }
+        await enter(r, sess.token);
+        if (sess.auto && online && online.code === code) onlineAct('auto', { on: false });
+        return;
+      } else if (r) {   // 在别的房间里一盘正打着：不替他扔下那边，问一下
+        const st = r.state, me = (st.players || []).find((p) => p.id === st.me);
+        if (st.phase !== 'lobby' && st.game && st.game.phase !== 'match_end' && !st.spectator && me && !me.left) { out('', true); return; }
+      }
+    }
+    const { res, err } = await joinDirect(code);
+    if (res) enter(res, res.token, true);
+    else if (err && err.error === 'room_not_found') out('房间 ' + code + ' 已经散了');
+    else out(NET.message(err), true);
   }
 
   /* 加入房间：来的人脑子里记着的是那 4 位房号，所以房号放最上面、做大；昵称在下面，选填（填过的自动带上） */
@@ -8138,15 +8220,20 @@
    *  · 单机有存档 → 「单机」下面写「接着打第 N 局」，点了接着打
    *  · 上次在联机房间里、房间还在 → 进度条跑完直接接回房间；服务器明确说房间没了（401 / 404）就悄悄忘掉；
    *    连不上 / 问不到 → 「联机」下面写「回到房间 1234」，点了再试
-   *  · 点邀请链接进来 → 进度条跑完弹「加入房间」（房号已填好）；邀请的就是上次那个房间 → 同上「回到房间」
+   *  · 点邀请链接进来 → 直接坐进那个房间，不停在主页面（2026-12-22，joinDirect；?gzdirect=0 回旧 = 进度条跑完弹「观战 / 入座」）；
+   *    邀请的就是上次那个房间 → 接回去；正在另一个房间打着一盘 → 才停在「观战 / 入座」那一页让他自己点
    * 本机自测 ?gzauto=1 不出主菜单，直接打单机 */
   window.GZ_BOOTED = true;   // 页面里那段「代码还没下完」的进度到此交棒（见 index.html）
   const roomParam = (new URLSearchParams(location.search).get('room') || '').trim();
   /* 读到房号就从地址栏拿掉（2026-12-08 用户：分享链接总进同一个房间）：以前点邀请进来、没入座就退回主页，地址栏还挂着 ?room=，
    * 这时在微信里再转发 / 刷新，带出去的还是那个房号。真进了房间 startOnline 会再挂上，离开时 leaveOnline 拿掉 */
-  if (roomParam) { try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (_) { /* ignore */ } }
+  // 直接进房间时先留着、有了结果再拿掉：账号那边可能要刷新一次页面换存档，提前拿掉的话刷新完就不知道要进哪个房间、掉在主页面上（12-22 模拟查出）
+  const DIRECT = !!window.GZ_JOINING;   // index.html 顶上按网址定的
+  if (!DIRECT) dropRoomParam();
   let invite = NET && /^\d{4}$/.test(roomParam) ? roomParam : '';
   let sess = NET && NET.readSession();
+  if (DIRECT && invite && !AUTO) { bootDirect(invite, sess); return; }
+  window.GZ_JOINING = false;
   if (sess && invite && invite !== sess.code) { staleRoom = sess; NET.writeSession(null); sess = null; }   // 换了个房间的邀请：上一个房间就不回了
   if (sess && invite === sess.code) invite = '';
   if (sess && homeStale(sess)) { NET.act(sess.code, sess.token, 'leave', {}).catch(() => {}); NET.writeSession(null); sess = null; }   // ?gzswipe=b：回主页面 2 小时以上，不再记着

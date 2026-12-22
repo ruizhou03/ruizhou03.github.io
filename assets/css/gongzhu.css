@@ -962,6 +962,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* 主菜单加载：拱猪大字下面一条细进度条，跑完换成按钮 */
 .gz-cover-load { width: min(220px, 70%); height: 4px; border-radius: 2px; background: rgba(29, 27, 24, 0.1); overflow: hidden; margin: 18px 0 6px; }
 .gz-cover-load i { display: block; height: 100%; background: var(--gz-seal); transform-origin: 0 50%; transform: scaleX(0.12); transition: transform 0.45s cubic-bezier(.3, .7, .3, 1); }
+.gz-cover-joining { margin: 14px 0 0; font-size: 15px; font-weight: 700; letter-spacing: .04em; color: rgba(29, 27, 24, .62); text-align: center; }
 
 /* 暂停：大字「暂停」，下面两个整宽大按钮 */
 .gz-dialog.is-pause { width: min(300px, 100%); text-align: center; }
