@@ -13,12 +13,17 @@
 (function (root) {
   'use strict';
   const q = location.search;
+  /* 2026-12-22 用户：「新手限时任务」和今日任务「账号」栏正式上线（?gznb=0 关）——这部分默认开（NBON）；
+   * 拱猪号登录 / 设置密码 / 开局键等其余界面还要等服务器接口，仍只在 ?gzid=b 预览里（ID）。没有 ID 时不出「设置密码」那条 */
+  let ID = false;
   try {
-    if (/[?&]gzid=0/.test(q)) { localStorage.removeItem('gzid.pv'); return; }
-    if (/[?&]gzid=b/.test(q)) localStorage.setItem('gzid.pv', 'b');
-    if (localStorage.getItem('gzid.pv') !== 'b') return;
-  } catch (_) { return; }
-  document.documentElement.classList.add('gzid-on');
+    if (/[?&]gzid=0/.test(q)) localStorage.removeItem('gzid.pv');
+    else if (/[?&]gzid=b/.test(q)) localStorage.setItem('gzid.pv', 'b');
+    ID = localStorage.getItem('gzid.pv') === 'b';
+  } catch (_) { /* */ }
+  const NBON = !/[?&]gznb=0/.test(q);
+  if (!ID && !NBON) return;
+  document.documentElement.classList.add(ID ? 'gzid-on' : 'gznb-on');
 
   const ST = 'gzid.pv.st';   // 本机预览状态：{ pw: 设过密码, gift: 领过保护账号礼 }
   const GIFT = 2000, HOME_GIFT = 5000;   // 2026-12-17 用户：设密码 / 绑邮箱很简单，各 +2,000；放桌面以后常回来，+5,000（正式上线时 acct-pv 的桌面礼一起改）
@@ -40,7 +45,7 @@
     for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619) >>> 0;
     return String(1000000 + (h % 9000000));
   }
-  const hasPw = () => !!st().pw;
+  const hasPw = () => ID && !!st().pw;
   const mail = () => { const u = user(); return (u && u.email) || ''; };
   const keyed = () => hasPw() || !!mail();          // 有了任意一把钥匙（密码 / 邮箱）
   const pwGift = () => !st().pwGift && !hasPw();     // 设密码、绑邮箱各发一次
@@ -188,7 +193,10 @@
   /* ── 登录框：顶上「玩家号 / 邮箱」切换 ── */
   let mode = 'in';   // in = 登录（两栏）；bind = 绑定邮箱（只有邮箱）
   function login(tab) { mode = 'in'; openBox(tab || 'id'); }
-  function bindMail() { mode = 'bind'; openBox('mail'); }
+  function bindMail() {
+    if (!ID) { const A = root.GongzhuAcct; if (A && A.login) A.login(); return; }   // 正式版：绑邮箱 = 原来的邮箱 / Google 登录（登录礼即这一条的奖励）
+    mode = 'bind'; openBox('mail');
+  }
   function openBox(tab) {
     const A = root.GongzhuAcct;
     if (A && A.login) A.login(); else if (Auth() && Auth().openLogin) Auth().openLogin();
@@ -282,12 +290,12 @@
   /* 「猪猪推荐」卡（2026-12-17 用户：单独一张卡；要有紧迫感、让人尽快去做）：
    * 标题右边 0 / 3 + 三格进度条；没做的行：朱红小圈图标 + 金色奖励 + 红色「去设置」键（第一条没做的轻轻跳）；做完的行：绿勾灰字 */
   const ITEMS = () => {
-    const a = J(get('gz.acct.v1'), {}), m = mail();
+    const a = J(get('gz.acct.v1'), {}), m = mail(), mDone = !!m || !!user() || !!a.gift;   // 登录过（领过登录礼）= 绑过邮箱：老玩家不重复领
     return [
       { k: 'pw', ic: IC.lock, t: hasPw() ? '密码已设置' : '设置密码', go: '去设置', done: hasPw(), n: pwGift() ? GIFT : 0 },
-      { k: 'mail', ic: IC.mail, t: m ? '邮箱已绑定' : '绑定邮箱', sub: m, go: '去绑定', done: !!m, n: mailGift() ? GIFT : 0 },
+      { k: 'mail', ic: IC.mail, t: mDone ? '邮箱已绑定' : '绑定邮箱', sub: m, go: '去绑定', done: mDone, n: ID ? (mailGift() ? GIFT : 0) : (a.gift ? 0 : GIFT) },
       { k: 'home', ic: IC.home, t: STANDALONE || a.home ? '「拱猪」已添加到桌面' : '添加「拱猪」到手机桌面', go: '去添加', done: STANDALONE || !!a.home, n: HOME_GIFT },
-    ];
+    ].filter((x) => ID || x.k !== 'pw');   // 设置密码等服务器接口上线再出
   };
   function rows() {
     const it = ITEMS(), nd = it.filter((x) => x.done).length;
@@ -306,22 +314,30 @@
   /* ── 新手 3 天（2026-12-17 用户：做成新手任务，3 天自动过期；设密码 / 绑邮箱 / 放桌面分在三天里；过期没做完的这三条回到「猪猪推荐」卡）──
    * 第 1 天 = 第一次打开的那天（自然日），第 3 天晚上 12 点过期。之前几天的任务三天里随时能补；后面的天到了才开（灰着写「明天开启」）。
    * 三天里「猪猪推荐」卡收起，换成这张；全部做完再领一个大礼。预览：开始时间记本机 gzid.pv.nb，?gzid=b,nbd2 / nbd3 / nbend 假装第 2、3 天 / 已过期 */
-  const NB = 'gzid.pv.nb';
-  const NB_DAYS = [
+  // 2026-12-22 上线：进度进存档（gz.nb.v1，跟账号同步、换设备不重复领）。只在领奖 / 弹过期提示时才写——空存档时不写，免得新设备把账号那份顶掉
+  const NB = 'gz.nb.v1';
+  // 上线这天之前就有的老玩家不算新手：没有新手卡、也不弹「已结束」，直接看「账号」栏
+  const LAUNCH = Date.UTC(2026, 11, 22) / 864e5;   // 当地日历 2026-12-22（dayNo 按当地日子数）
+  const NB_DAYS_ALL = [
     [['tut', '学会玩法', 500], ['r1', '打满 1 局', 500], ['pw', '为账号设置密码', GIFT]],
     [['r5', '累计打满 5 局', 1000], ['pig', '吃 1 次猪', 500], ['mail', '为账号绑定邮箱', GIFT]],
     [['r10', '累计打满 10 局', 1000], ['net', '和好友联机', 1000], ['home', '添加「拱猪」到手机桌面', HOME_GIFT]],
   ];
+  const NB_DAYS = NB_DAYS_ALL.map((d) => d.filter(([k]) => ID || k !== 'pw'));
   const NB_ALL = 5000, NB_VIP = 7;   // 九条全做完的大礼：5,000 猪币 + 7 天会员（2026-12-17 用户：没关注小红书 / 公众号、不知道券码的新人，靠这里兜底）
   const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
   function nb() {
     let o = J(get(NB), null);
-    if (!o || !o.d0) { o = { d0: dayNo(Date.now()), got: {} }; set(NB, JSON.stringify(o)); }
+    if (!o || !o.d0) {   // 第 1 天 = 这份存档诞生那天（猪币账本第一笔「新手礼」的时间）；没有存档就是今天
+      const me = J(get('gz.mepv.v1'), null), t0 = me && Array.isArray(me.led) && me.led[0] && me.led[0].t;
+      o = { d0: dayNo(t0 || Date.now()), got: (o && o.got) || {}, exp: o && o.exp };
+    }
     let d = dayNo(Date.now()) - o.d0 + 1;
+    o.newb = ID || o.d0 >= LAUNCH;
     const fake = (q.match(/[?&]gzid=[^&]*nb(d[23]|end)/) || [])[1];
     if (fake) d = fake === 'end' ? 4 : +fake[1];
     if (/[?&]gzid=[^&]*nbfull/.test(q)) { o.got = Object.assign({}, o.got); NB_DAYS.flat().forEach(([k]) => { o.got[k] = 1; }); }   // 预览：九条都领过
-    return Object.assign(o, { day: d, live: d <= 3 });
+    return Object.assign(o, { day: d, live: o.newb && d <= 3 });
   }
   const setNb = (o) => set(NB, JSON.stringify({ d0: o.d0, got: o.got || {}, exp: o.exp || 0 }));
   const NB_FULL = /[?&]gzid=[^&]*nbfull/.test(q);
@@ -392,7 +408,9 @@
     const hero = document.querySelector('.gzmp-hero');
     if (!o.live) { if (nbEl) { nbEl.remove(); nbEl = null; } return false; }
     if (!hero) return true;
-    const anchor = cardEl && cardEl.isConnected ? cardEl : hero;
+    // 排在头卡后面那张账号卡（gongzhu-acct-pv.js）后面：它认「紧跟头卡」，抢同一个位置会两边来回重插
+    const ac = hero.nextElementSibling && hero.nextElementSibling.matches('.gzac-card') ? hero.nextElementSibling : null;
+    const anchor = cardEl && cardEl.isConnected ? cardEl : ac || hero;
     if (!nbEl || !nbEl.isConnected || nbEl.previousElementSibling !== anchor) {
       if (nbEl) nbEl.remove();
       nbEl = document.createElement('div');
@@ -410,6 +428,7 @@
           if (!ready) { chestPop(); return; }
           oo.got = g2; oo.got.all = 1; if (!NB_FULL) setNb(oo);
           const Me = root.GongzhuMePv && root.GongzhuMePv.api;
+          if (Me && Me.pay) Me.pay(NB_ALL, '新手宝箱');   // 真到账（2026-12-22 上线），再弹猪币卡
           if (Me && Me.gotCoins) Me.gotCoins(NB_ALL, '已开启新手宝箱', vipGift);
           if (NB_FULL) { nbFullGot = true; }
           paintNb(); return;
@@ -417,9 +436,11 @@
         const g = e.target.closest('[data-nbget]');
         if (g) {
           const k = g.dataset.nbget, oo = nb(), it = NB_DAYS.flat().find((x) => x[0] === k);
+          if (!it || (oo.got && oo.got[k])) { paintNb(); return; }
           oo.got = oo.got || {}; oo.got[k] = 1; setNb(oo);
           const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-          if (Me && Me.gotCoins) Me.gotCoins(k === 'all' ? NB_ALL : it[2], k === 'all' ? '新手任务全部完成' : '已领取', k === 'all' ? vipGift : undefined);
+          if (Me && Me.pay) Me.pay(it[2], '新手任务 · ' + it[1]);
+          if (Me && Me.gotCoins) Me.gotCoins(it[2], '已领取');
           paintNb(); return;
         }
         if (e.target.closest('[data-nbgo]')) { const c = document.querySelector('.gzmp-x[data-close]'); if (c) c.click(); }   // 去完成 = 回主页面打一局
@@ -510,6 +531,8 @@
   function expPop() {
     const o = nb(), force = !expForced && /[?&]gzid=[^&]*,exp/.test(q);
     if (o.live || (o.exp && !force) || document.querySelector('.gzid-exp')) return;
+    if (!o.newb && !force) return;   // 上线前的老玩家没当过新手，不弹「已结束」
+    if (document.querySelector('.gzmp-mask, .gzac-m')) return;   // 别的弹窗开着：等下次打开「我的」再弹
     if (!document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]')) return;   // 只在打开「我的」时弹（2026-12-17 用户），一进游戏不弹
     const left = ITEMS().filter((x) => !x.done);
     if (!left.length) return;
@@ -569,7 +592,15 @@
     if (user()) { if (b) b.remove(); return; }
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzid-login" data-idlogin>登录已有账号</button>'); }
   }
-  function paint() { paintHero(); paintCard(); paintNb(); if (cardEl) cardEl.hidden = true; paintTk(); paintIn(); setTimeout(expPop, 400); }   // 猪猪推荐卡：三天里是新手卡，过期后挪进今日任务「必做」栏
+  let expT = 0, paintQ = 0;
+  const paintSoon = () => { if (paintQ) return; paintQ = requestAnimationFrame(() => { paintQ = 0; paint(); if (ID) { paintEntry(); watchBox(); } }); };
+  function paint() {
+    if (!ID) {   // 正式版只有新手卡 / 「账号」栏 / 过期提示，且只在「我的」开着时才动（打牌时 DOM 变得很勤，别每次都读存档）
+      if (!document.querySelector('.gzmp-hero')) return;
+      paintNb(); paintTk(); clearTimeout(expT); expT = setTimeout(expPop, 400); return;
+    }
+    paintHero(); paintCard(); paintNb(); if (cardEl) cardEl.hidden = true; paintTk(); paintIn(); setTimeout(expPop, 400);
+  }   // 猪猪推荐卡：三天里是新手卡，过期后挪进今日任务「必做」栏
 
   /* ── 开局：「开始游戏」（= 游客，分到玩家号）/「我有账号」── */
   function paintEntry() {
@@ -588,7 +619,7 @@
   // 点击：复制玩家号、底下登录；游客没钥匙时点名字 / 头像 = 设置密码（原来是去登录）
   root.addEventListener('click', (e) => {
     const t = e.target;
-    if (!t || !t.closest) return;
+    if (!ID || !t || !t.closest) return;
     const cp = t.closest('[data-copy]');
     if (cp) {
       e.preventDefault();
@@ -610,8 +641,8 @@
   }, true);
 
   function boot() {
-    new MutationObserver(() => { paint(); paintEntry(); watchBox(); }).observe(document.body, { childList: true, subtree: true });
-    paint(); paintEntry(); watchBox();
+    new MutationObserver(paintSoon).observe(document.body, { childList: true, subtree: true });
+    paint(); if (ID) { paintEntry(); watchBox(); }
     const A = Auth(); if (A && A.onChange) A.onChange(() => setTimeout(paint, 0));
     const v = (q.match(/[?&]gzid=([^&]*)/) || [])[1] || '';
     const has = (w) => new RegExp('(?:^|,)' + w + '(?:,|$)').test(v);
@@ -622,7 +653,8 @@
     if (ok) setTimeout(() => { const c = document.querySelector('.gzme-chip'); if (c && !document.querySelector('.gzmp-body')) c.click(); setTimeout(() => okCard(ok[1], ok[1] === 'home' ? HOME_GIFT : GIFT), 900); }, 1500);
     // 放桌面礼（gongzhu-acct-pv.js 桌面首开时弹「欢迎回来」）也换成桌面那张图
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-    if (Me && Me.gotCoins && !Me.gotCoins.__gzid) { const f = Me.gotCoins; Me.gotCoins = function (n, t, th, art) { return f.call(this, n, t === '欢迎回来' ? OK.home[1] : t, th, art || (t === '欢迎回来' ? OK.home[0] : undefined)); }; Me.gotCoins.__gzid = 1; }
+    if (Me && Me.gotCoins && !Me.gotCoins.__gzid) { const f = Me.gotCoins; Me.gotCoins = function (n, t, th, art) { const k = t === '欢迎回来' ? 'home' : t === '登录成功' ? 'mail' : ''; const P = root.GongzhuPig, pa = k && P && (k === 'home' ? P.phone() : '');   // 标准猪（?gzpigs=b）有就用它
+      return f.call(this, n, k ? OK[k][1] : t, th, art || (k ? pa || OK[k][0] : undefined)); }; Me.gotCoins.__gzid = 1; }   // 登录礼 = 「为账号绑定邮箱」那条的奖励（2026-12-22 上线）
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   const css = document.createElement('link');
