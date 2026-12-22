@@ -1296,6 +1296,22 @@
     root.addEventListener('online', again);
     document.addEventListener('visibilitychange', again);
     document.addEventListener('visibilitychange', keepTicket);
+    /* 2026-12-22 边界排查：同一个号两台设备轮流玩，切回来的那台手里还是旧的，签个到就跟那边撞上、弹「留哪一份」。
+     * 切回页面时：人停在主页面、什么都没开着、本机改的都存上了、离打开 / 上次问过满 60 秒 → 悄悄问一下服务器，版本真变了才走平常的对账（换上、刷新一次）。
+     * 没问到就算了，不重试、不标「没同步」；条件不满足也不做，等下次切回来 */
+    let askedAt = Date.now();
+    const open1 = () => [...document.querySelectorAll('.gzmp, .gzmp-mask, .gzac-m, .gzsh-cf, .gzsh-rn, .gzc-sheet, .gzmd-up, .gz-dialog-mask, [role="dialog"], [role="alertdialog"], [aria-modal="true"], #sa-overlay.open')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    const idle = () => { const m = meta(); return !document.hidden && !frozen && !choosing && !loggingOut && !getting && !state.busy && !state.err && !firstDirty && !waitHome && m.owner === owner() && !m.reset && calm() && !open1() && hashOf(snapshot()) === m.hash; };
+    const recheck = async (n) => {
+      if (document.hidden || Date.now() - askedAt < 60000) return;
+      if (!idle()) { if (n < 3) setTimeout(() => recheck(n + 1), 2000); return; }   // 切走那一刻发出去的保存可能还没收到回执：等一下
+      askedAt = Date.now();
+      const o = owner();
+      let r; try { r = await api('get'); } catch (_) { return; }
+      const sv = r.status === 200 && r.j.ok && (r.j.owner === 'account') === o.startsWith('a:') && r.j.save;
+      if (sv && sv.data && owner() === o && sv.rev > (meta().rev || 0) && idle()) sync();
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => recheck(0), 800); });
     root.addEventListener('pagehide', () => { if (firstDirty) push({ hide: true }); });
     // 预览：?gzacct=b,ask 进来直接弹登录提醒；,two 模拟「有两份进度」
     const q = (location.search.match(/[?&]gzacct=([^&]*)/) || [])[1] || '';
