@@ -5787,6 +5787,7 @@
     if (kind === 'leave') return confirmArt('离开');
     if (kind === 'end') return confirmArt('结束');
     if (kind === 'reset') return match && match.totals ? resetArt(false, true) : '';
+    if (kind === 'coin') { const ec = mePv && mePv.econ, a = ec && ec.poorArt ? ec.poorArt() : ''; return a && '<div class="gzart" aria-hidden="true">' + a + '</div>'; }   // 2026-12-22 用户：直接用救济粮卡那只扒着空碗的
     const INK = '#1d1b18', ln = 'fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
     const no = (x, y) => '<g transform="translate(' + x + ' ' + y + ')"><circle r="11.5" fill="#b4392c" stroke="#fffdf8" stroke-width="3"/><path d="M-4-4 4 4M4-4-4 4" stroke="#fffdf8" stroke-width="3" stroke-linecap="round"/></g>';
     const bubble = '<path d="M-23-17h46a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7H-5l-12 11 1.500-11H-23a7 7 0 0 1-7-7v-18a7 7 0 0 1 7-7Z" fill="#fffdf8" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
@@ -5798,7 +5799,6 @@
       say: ['awake', bubble],
       mute: ['happy', bubble + no(25, 14)],
       book: ['happy', '<path d="M0-13C-9-21-21-22-31-19V15c10-3 22-2 31 6 9-8 21-9 31-6v-34C21-22 9-21 0-13Z" fill="#fffdf8" stroke="' + INK + '" stroke-width="4.6" stroke-linejoin="round"/><path d="M0-13V21M-23-9q8-1 15 4M-23 1q8-1 15 4M23-9q-8-1-15 4M23 1q-8-1-15 4" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>'],
-      coin: ['sad', '<circle r="25" fill="#e9c66e" stroke="#a9802f" stroke-width="3"/><circle r="18.500" fill="none" stroke="#f7e2a6" stroke-width="2.6"/><ellipse cy="1" rx="12" ry="9" fill="#d6a443" stroke="#a9802f" stroke-width="2.2"/><ellipse cx="-4.4" cy="1" rx="2.3" ry="3.5" fill="#7c5a1c"/><ellipse cx="4.4" cy="1" rx="2.3" ry="3.5" fill="#7c5a1c"/>' + no(21, 18)],
     }[kind] || [];
     if (!mood) return '';
     return '<div class="gz-tip-art is-' + kind + '" aria-hidden="true"><svg viewBox="0 0 204 122"><g transform="translate(12 0)">' + pigHead(++pigSeq + 'tp', mood) + '</g>' +
