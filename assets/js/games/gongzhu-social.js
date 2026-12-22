@@ -8,6 +8,8 @@
 
   // 多语言：百变小咪的页面里有 ZhamaoRules.T（App 换繁体 / 英文用）；拱猪页面没有，原样用简体
   const T = (window.ZhamaoRules && window.ZhamaoRules.T) || ((k, zh, v) => (v ? zh.replace(/\{(\w+)\}/g, (m, x) => (v[x] != null ? String(v[x]) : m)) : zh));
+  // ?gzsheep=b（2026-12-22 用户）：猪 / 羊背上那条竖着的礼物丝带看不出是礼物，去掉（蝴蝶结留着）
+  const NO_RIBBON = new URLSearchParams(location.search).get('gzsheep') === 'b';
   const PROP_KEYS = ['flower', 'coffee', 'water', 'rooster', 'clap', 'pig'];
   const PROP_NAMES = { flower: '献花', coffee: '咖啡', water: '泼水', rooster: '叫醒', clap: '鼓掌', pig: '送猪' };
   const LINES = ['大家好呀', '这把我不当猪', '猪在谁手里？', '手下留情', '快点出吧，猪都睡着了', '好牌！', '又是我吃红桃……', '运气来了挡不住'];
@@ -88,7 +90,7 @@
       stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', '#e993a3', 2.6) +
       '<rect x="17.5" y="45" width="5.5" height="10" rx="2.75" fill="#e993a3"/><rect x="25" y="46" width="5.5" height="10" rx="2.75" fill="#e993a3"/>' +
       '<rect x="33" y="46" width="5.5" height="10" rx="2.75" fill="#e993a3"/><rect x="39.5" y="45" width="5.5" height="10" rx="2.75" fill="#e993a3"/>' +
-      ell(30, 40, 17, 12, '#f4b2bd') + '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>' +
+      ell(30, 40, 17, 12, '#f4b2bd') + (NO_RIBBON ? '' : '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>') +
       pth('M37 21 38.5 11 46 18.5Z', '#e0889a') + pth('M51 20 55 11 57 21Z', '#e0889a') + circ(46, 30, 11.5, '#f4b2bd') +
       ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
       eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + blush(39.5, 33.5) +
@@ -164,7 +166,9 @@
    *   机器人：番茄（原来就画好了）· 拖鞋（新）· 送羊（闹腾：低头顶飞 / 啃一口 / 一群羊从头上踩过去）
    * 送羊正好压在送猪下面。服务器还没放行这几样，所以先只在单机里出 9 个；联机照旧 6 个（SHEEP_ONLINE） */
   const SHEEP_SETS = {
-    b: { human: ['flower', 'coffee', 'water', 'rooster', 'clap', 'pig', 'heart', 'thumb', 'sheep'], bot: ['flower', 'egg', 'water', 'hammer', 'clap', 'pig', 'tomato', 'slipper', 'sheep'] },
+    // 2026-12-22 用户：还是 6 个，真人去掉咖啡换成送羊，猪羊挨着放（机器人那边去掉鼓掌，待用户确认）
+    b: { human: ['flower', 'water', 'rooster', 'clap', 'pig', 'sheep'], bot: ['flower', 'egg', 'water', 'hammer', 'pig', 'sheep'] },
+    b9: { human: ['flower', 'coffee', 'water', 'rooster', 'clap', 'pig', 'heart', 'thumb', 'sheep'], bot: ['flower', 'egg', 'water', 'hammer', 'clap', 'pig', 'tomato', 'slipper', 'sheep'] },
   };
   Object.assign(PROP_NAMES, { sheep: '送羊', thumb: '点赞', slipper: '拖鞋' });
   Object.assign(REPLY, { sheep: ['羊我收下了', '谢谢你的羊'], thumb: ['谢谢夸奖', '你也不错'], slipper: ['拖鞋拍脸？', '鞋还你'] });
@@ -180,7 +184,6 @@
     return '<g class="gzp-tail">' + circ(13.5, 37, 5.3, ED) + circ(13.5, 37, 4.1, W) + '</g>' +
       '<g class="gzp-la">' + leg(18, 45) + leg(33.5, 46) + '</g><g class="gzp-lb">' + leg(25.5, 46) + leg(40, 45) + '</g>' +
       cl(wool, ED, 1.5) + cl(wool, W) + stk('M20 40q3-3 6 0M32.5 44q3-3 6 0M32 35q3-3 6 0', '#ecdccc', 1.6) +
-      '<rect x="25" y="24" width="5.5" height="27.5" rx="1.5" fill="#c9a96e"/>' +
       pth('M27.7 24.5c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27.7, 24.5, 2.6, '#b4392c') +
       '<g class="gzp-head">' + ell(38.6, 27.6, 5.2, 2.6, F, ' transform="rotate(-30 38.6 27.6)"') +
       '<g class="gzs-horn">' + horn(42, 24, -1) + '</g>' +
@@ -221,7 +224,7 @@
   /* ?gzemo3=b（2026-12-17 预览）：同一个道具有几套动画，每次随机播一套（用户：点同一个表情也有惊喜；送猪这种有特殊含义的多做几套）。
    * 几套 = EMO3_N；pigx = 对机器人的狠版送猪。没列的道具只有原来一套。
    * 联机：发起方随机一个 v（0–999），跟着 emote 发给服务器、原样转给各家，大家按 v % 套数 播同一套（服务器替机器人扔回来时自己随机 v） */
-  const EMO3_N = { pig: 3, pigx: 3, hammer: 2, flower: 2, sheep: 3, sheepx: 3 };   // sheep / sheepx：?gzsheep 的送羊（对真人 / 对机器人）
+  const EMO3_N = { pig: 3, pigx: 3, hammer: 2, flower: 2, sheep: 2, sheepx: 3 };   // sheep / sheepx：?gzsheep 的送羊（对真人 / 对机器人）
   // 鸡蛋（2026-12-17 用户：孵小鸡太久、原来那摊像煎熟的蛋）：只留一套，生鸡蛋磕在头顶，蛋清裹着蛋黄往下淌
   const RAW_WHITE = '<svg viewBox="0 0 64 64" width="100%" height="100%" overflow="visible">' +
     '<path d="M6 24C6 8 22 2 32 2s26 6 26 22c0 6-2 10-4 10s-2 10-5 10-2-14-5-14-2 22-6 22-3-20-7-20-2 8-5 8-2-10-6-10-2 16-7 16-2-14-4-14-3-4-3-8Z" fill="#fffdf2" fill-opacity=".9" stroke="#e8dcbc" stroke-width="1.6" stroke-linejoin="round"/>' +
@@ -249,7 +252,7 @@
       '<g filter="url(#gzpO)" transform="translate(32 32) scale(.86) translate(-32 -32)">' +
       '<g class="gzp-tail">' + stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', PD, 2.6) + '</g>' +
       '<g class="gzp-la">' + leg(17.5, 45) + leg(33, 46) + '</g><g class="gzp-lb">' + leg(25, 46) + leg(39.5, 45) + '</g>' +
-      ell(30, 40, 17, 12, PK) + '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>' +
+      ell(30, 40, 17, 12, PK) + (NO_RIBBON ? '' : '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>') +
       pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c') +
       '<g class="gzp-head">' + pth('M37 21 38.5 11 46 18.5Z', PE) + circ(46, 30, 11.5, PK) + '<g class="gzp-ear">' + pth('M51 20 55 11 57 21Z', PE) + '</g>' +
       ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
@@ -278,9 +281,6 @@
       tuft.map(([x, y, r]) => circ(x, y, r + 2.6, CREAM)).join('') + tuft.map(([x, y, r]) => circ(x, y, r + 1.2, ED)).join('') + tuft.map(([x, y, r]) => circ(x, y, r, W)).join('') +
       stk('M24 3q3-3 6 0M35 4q3-3 6 0', '#ecdccc', 1.6) + pth('M32 6.5 34.4 10 32 13.5 29.6 10Z', '#b4392c') + '</svg>';
   })();
-  // 送羊第二套叼来的那张 ♦J（小牌：奶白底、中间一颗红方块、左上一个 J）
-  const CARD_J = '<svg viewBox="0 0 40 56" width="100%" height="100%"><rect x="1.5" y="1.5" width="37" height="53" rx="5" fill="#fffdf6" stroke="#d9c9a8" stroke-width="2"/>' +
-    pth('M20 16 29 28 20 40 11 28Z', '#c8463b') + pth('M20 20 24 28 20 29Z', '#f0a49a') + stk('M10 7h5v9a3 3 0 0 1-6 .5', '#c8463b', 2.2) + pth('M12 21 14.4 24.5 12 28 9.6 24.5Z', '#c8463b') + '</svg>';
 
   const HEART = (c) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 21s-8-5.1-8-11.1A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9C20 15.9 12 21 12 21Z" fill="' + c + '"/></svg>';
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1219,9 +1219,8 @@
     }
     const SHEEP3 = {
       g: [
-        (x) => { x.land = sheepNuzzle; x.extra = 1500; },   // 一：小跑过去，拿脑袋蹭蹭你，高兴地蹦一下
-        (x) => { x.land = sheepCard; x.extra = 1700; },     // 二：背上驮来一张 ♦J（羊），翻过来飞进你的头像
-        (x) => { x.land = sheepHop; x.extra = 2000; },      // 三：三只小羊一只接一只从你头顶跳过去（数羊）
+        (x) => { x.land = sheepNuzzle; x.extra = 1700; },   // 一：小跑过去，闭着眼拿脸蹭你，乐得蹦两下
+        (x) => { x.land = sheepHop; x.extra = 2100; },      // 二：三只小羊一只接一只从你头顶跳过去（数羊）（2026-12-22 用户：驮 ♦J 那套不好看，删了）
       ],
       x: [
         (x) => { x.land = sheepRam; x.extra = 1900; },      // 一：刨两下地、低头冲过去一顶，头像被顶歪、冒金星
@@ -1229,77 +1228,59 @@
         (x) => { x.land = sheepStomp; x.extra = 2300; },    // 三：三只羊排队踩着你的头冲过去
       ],
     };
-    function sheepNuzzle(el, x) {
-      const { c, S, k, av, d, sx, cx, y } = x, D = 3000, P = PF(S, d);
+    function fluff(x0, y0, n, k) {   // 蹭的时候飘起来的几小团羊毛
+      for (let i = 0; i < n; i++) {
+        const s = rnd(6, 10) * k, p = mk('gz-sp-dot'), dx = rnd(-14, 14) * k, sw = rnd(4, 9) * k * (i % 2 ? 1 : -1);
+        p.style.width = p.style.height = s + 'px'; p.style.background = '#fbefe4'; p.style.boxShadow = '0 0 0 1.5px #d9bfae';
+        done(p.animate([0, 0.3, 0.65, 1].map((t, j) => ({ transform: at(x0 + dx * t + (j % 2 ? sw : -sw) * t, y0 - 34 * k * t, s, s, ' scale(' + (0.5 + t * 0.6).toFixed(2) + ')'), opacity: j === 3 ? 0 : 1 })),
+          { duration: rnd(900, 1200), delay: i * 90, easing: 'ease-out', fill: 'both' }), p);
+      }
+    }
+    function sheepNuzzle(el, x) {   // 小跑过去，闭着眼拿脸颊蹭你三下（你也往它那边歪），羊毛飘起来；再原地乐得蹦两下，跑开
+      const { c, S, k, av, d, sx, cx, y } = x, D = 3300, P = PF(S, d);
       const run = (t) => sx + (cx - sx) * t, back = (n) => cx - d * n * k;
+      const rub = (t) => [P(back(-3), y - 3 * k, { t, r: -10, sx: 1.03, sy: 0.97 }), P(back(1), y + 1, { t: t + 0.055, r: 5 })];
       settle(el, [
         P(sx, y, { t: 0, sx: 1.16, sy: 0.82 }), P(sx, y - 7 * k, { t: 0.05, sx: 0.94, sy: 1.08 }), P(sx, y, { t: 0.08 }),
-        P(run(0.33), y - 3 * k, { t: 0.13, r: -3 }), P(run(0.66), y, { t: 0.18 }), P(cx, y, { t: 0.23 }),
-        P(back(-2), y - 2 * k, { t: 0.29, r: -9 }), P(back(1), y + 1, { t: 0.35, r: 6 }),   // 蹭：脑袋往上一抬、往下一蹭
-        P(back(-2), y - 2 * k, { t: 0.41, r: -9 }), P(back(1), y + 1, { t: 0.47, r: 6 }),
-        P(back(-2), y - 2 * k, { t: 0.53, r: -9 }), P(back(3), y, { t: 0.58 }),
-        P(back(4), y - 16 * k, { t: 0.64, r: -6 }), P(back(4), y, { t: 0.7, sx: 1.1, sy: 0.9 }),
-        P(back(8), y, { t: 0.77, turn: 1 }), P(back(34), y - 18 * k, { t: 0.88, turn: 1, r: -10 }),
+        P(run(0.33), y - 3 * k, { t: 0.13, r: -3 }), P(run(0.66), y, { t: 0.18 }), P(cx, y, { t: 0.22 }),
+        ...rub(0.26), ...rub(0.37), ...rub(0.48), P(back(4), y, { t: 0.58 }),
+        P(back(4), y - 15 * k, { t: 0.62, sx: 0.96, sy: 1.06 }), P(back(4), y, { t: 0.66, sx: 1.12, sy: 0.88 }),   // 乐得原地蹦两下
+        P(back(4), y - 15 * k, { t: 0.7, sx: 0.96, sy: 1.06 }), P(back(4), y, { t: 0.74, sx: 1.12, sy: 0.88 }),
+        P(back(8), y, { t: 0.79, turn: 1 }), P(back(34), y - 16 * k, { t: 0.89, turn: 1, r: -10 }),
         P(back(60), y, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }),
       ], { duration: D });
       puff(sx, y + S * 0.36, 0, k);
       later(D * 0.08, () => el.classList.remove('is-fast'));
-      later(D * 0.23, () => el.classList.remove('is-trot'));
-      [0.29, 0.41, 0.53].forEach((t, i) => later(D * t, () => { tilt(av, d, 6, 360); if (i === 1) sheepFace(c, k); }));
-      later(D * 0.58, () => { el.classList.add('is-joy'); hearts(back(4), y - S * 0.45, 3, '#f29aa6', k); });
-      later(D * 0.77, () => { el.classList.add('is-trot'); puff(back(8), y + S * 0.36, -d, k); });
+      later(D * 0.22, () => { el.classList.remove('is-trot'); el.classList.add('is-joy'); });
+      // 头像往羊那边歪着贴过去，随着蹭一下一下晃
+      later(D * 0.25, () => av.animate([{ transform: 'none' }, { transform: 'translateX(' + -3 * d + 'px) rotate(' + -9 * d + 'deg)', offset: 0.15 },
+        { transform: 'translateX(' + -2 * d + 'px) rotate(' + -5 * d + 'deg)', offset: 0.3 }, { transform: 'translateX(' + -3 * d + 'px) rotate(' + -9 * d + 'deg)', offset: 0.45 },
+        { transform: 'translateX(' + -2 * d + 'px) rotate(' + -5 * d + 'deg)', offset: 0.62 }, { transform: 'translateX(' + -3 * d + 'px) rotate(' + -9 * d + 'deg)', offset: 0.8 }, { transform: 'none' }], { duration: D * 0.34, easing: 'ease-in-out' }));
+      [0.27, 0.38, 0.49].forEach((t, i) => later(D * t, () => { fluff(cx + d * S * 0.3, y - S * 0.3, 2, k); if (i === 1) sheepFace(c, k); }));
+      later(D * 0.6, () => hearts(back(4), y - S * 0.45, 3, '#f29aa6', k));
+      later(D * 0.79, () => { el.classList.add('is-trot'); puff(back(8), y + S * 0.36, -d, k); });
     }
-    function sheepCard(el, x) {
-      const { c, S, k, av, d, sx, cx, y } = x, D = 3200, P = PF(S, d);
-      const stop = cx - d * 10 * k, run = (t) => sx + (stop - sx) * t, back = (n) => stop - d * n * k;
-      settle(el, [
-        P(sx, y, { t: 0, sx: 1.16, sy: 0.82 }), P(sx, y, { t: 0.06 }),
-        P(run(0.5), y - 3 * k, { t: 0.13, r: -3 }), P(stop, y, { t: 0.2 }),
-        P(stop, y + 2, { t: 0.25, sx: 1.12, sy: 0.86 }), P(stop, y - 12 * k, { t: 0.3, r: -8 }), P(stop, y, { t: 0.36 }),   // 一拱背，把牌顶上去
-        P(stop, y, { t: 0.56 }), P(stop, y - 14 * k, { t: 0.62, r: -6 }), P(stop, y, { t: 0.68, sx: 1.1, sy: 0.9 }),
-        P(back(4), y, { t: 0.76, turn: 1 }), P(back(32), y - 16 * k, { t: 0.88, turn: 1, r: -10 }), P(back(60), y, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }),
-      ], { duration: D });
-      later(D * 0.06, () => el.classList.remove('is-fast'));
-      later(D * 0.2, () => el.classList.remove('is-trot'));
-      // 牌：一直驮在背上，拱背时弹起来、在空中翻个面，飞进头像
-      const cw = Math.round(S * 0.42), ch = Math.round(cw * 1.4), card = mk('gz-sp-dot', CARD_J);
-      card.style.width = cw + 'px'; card.style.height = ch + 'px'; card.style.borderRadius = '0';
-      const bx = (px) => px - d * S * 0.07, by = y - S * 0.36, Cd = (px, py, o) => Object.assign({ transform: at(px, py, cw, ch, ' rotate(' + ((o.r || 0) * d) + 'deg) scale(' + (o.sx == null ? 1 : o.sx) + ',' + (o.sy || 1) + ')') }, o.o || {});
-      const up = by - S * 0.75;
-      done(card.animate([
-        Cd(bx(sx), by, { r: -70, sx: 0.55, sy: 0.55, o: { opacity: 0, offset: 0 } }), Cd(bx(sx), by, { r: -70, sx: 0.55, sy: 0.55, o: { opacity: 1, offset: 0.04 } }),
-        Cd(bx(run(0.5)), by - 3 * k, { r: -70, sx: 0.55, sy: 0.55, o: { offset: 0.13 } }), Cd(bx(stop), by, { r: -70, sx: 0.55, sy: 0.55, o: { offset: 0.25 } }),
-        Cd(bx(stop), up, { r: -10, sx: 0.08, o: { offset: 0.36 } }), Cd(bx(stop) + d * 6 * k, up - 8 * k, { r: 6, sx: 1.1, sy: 1.1, o: { offset: 0.44 } }),   // 翻面
-        Cd((bx(stop) + c.x) / 2, up - 4 * k, { r: 0, o: { offset: 0.5 } }),
-        Cd(c.x, c.y, { r: 0, sx: 0.35, sy: 0.35, o: { opacity: 1, offset: 0.58, easing: 'ease-in' } }), Cd(c.x, c.y, { sx: 0.2, sy: 0.2, o: { opacity: 0 } }),
-      ], { duration: D, fill: 'both', easing: 'ease-in-out' }), card);
-      later(D * 0.58, () => {
-        jump(av); glow(c, '#e9b949');
-        particles(c.x, c.y - c.r * 0.3, 10, ['#f8d35e', '#fff6d0', '#e39a35', '#c8463b'], { dist: [30, 60], size: [5, 9], grav: 18, dur: 800 }, k);
-        hearts(c.x, c.y - c.r, 2, '#e3625b', k);
-      });
-      later(D * 0.56, () => el.classList.add('is-joy'));
-      later(D * 0.76, () => { el.classList.add('is-trot'); puff(back(4), y + S * 0.36, -d, k); });
-    }
-    function sheepHop(el, x) {   // 三只羊从落地那边排队跑来，一只接一只高高跳过头像，落到另一边接着跑走
-      const { c, S, k, av, d, sx, y } = x, D = 3600;
+    function sheepHop(el, x) {   // 三只羊从落地那边排队跑来，一只接一只收腿跳过你的头顶（你的头跟着往上看），落地冒个小心心，接着跑走
+      const { c, S, k, av, d, sx, y } = x, D = 3800;
       const far = c.x + d * (c.r + S * 0.6), apex = Math.max(S * 0.42, c.y - c.r - S * 0.55);   // 头像贴着屏幕上沿时别跳出屏幕
       const sheep = [{ p: el, s: S }].concat([0, 1].map(() => lamb(x)));
       sheep.forEach((o, i) => {
-        const { p, s } = o, Q = PF(s, d), py = y + (S - s) * 0.3, t0 = 0.2 + i * 0.17, gap = i * (S * 0.62 + 4 * k);
-        const st = sx - d * gap, mid = (sx + far) / 2;
+        const { p, s } = o, Q = PF(s, d), py = y + (S - s) * 0.3, t0 = 0.22 + i * 0.16, gap = i * (S * 0.62 + 4 * k);
+        const st = sx - d * gap, mid = (sx + far) / 2, a = (t) => t0 + t;
         const fr = i ? [Q(st, py, { t: 0, sx: 0.2, sy: 0.2, op: 0 }), Q(st, py, { t: 0.03 + i * 0.04, op: 0 }), Q(st, py - 10 * k, { t: 0.08 + i * 0.04, sx: 1.1, sy: 1.1 }), Q(st, py, { t: 0.12 + i * 0.04 })]
           : [Q(sx, y, { t: 0, sx: 1.16, sy: 0.82 }), Q(sx, y, { t: 0.08 })];
-        if (i) fr.push(Q(sx, py, { t: t0 - 0.02 }));
-        else fr.push(Q(sx, y, { t: t0 - 0.02 }));
-        fr.push(Q(sx, py + 2, { t: t0, sx: 1.12, sy: 0.86 }), Q(mid, apex, { t: t0 + 0.07, r: -16 }), Q(far, py, { t: t0 + 0.14, r: 10, sx: 1.1, sy: 0.9 }),
-          Q(far + d * 24 * k, py - 10 * k, { t: t0 + 0.22, r: -6 }), Q(far + d * 50 * k, py, { t: Math.min(1, t0 + 0.32), sx: 0.8, sy: 0.8, op: 0 }));
-        if (t0 + 0.32 < 1) fr.push(Q(far + d * 50 * k, py, { t: 1, sx: 0.8, sy: 0.8, op: 0 }));
+        fr.push(Q(sx, py, { t: a(-0.03) }), Q(sx, py + 2, { t: a(0), sx: 1.15, sy: 0.84, e: 'ease-out' }),   // 蹲一下
+          Q(sx + (mid - sx) * 0.45, apex + (py - apex) * 0.3, { t: a(0.04), r: -18, sx: 0.94, sy: 1.08 }), Q(mid, apex, { t: a(0.075), r: 0 }),
+          Q(far - (far - mid) * 0.45, apex + (py - apex) * 0.3, { t: a(0.11), r: 16, e: 'ease-in' }), Q(far, py, { t: a(0.14), sx: 1.15, sy: 0.85 }),
+          Q(far, py, { t: a(0.17) }), Q(far + d * 24 * k, py - 9 * k, { t: a(0.24), r: -6 }), Q(far + d * 50 * k, py, { t: Math.min(1, a(0.33)), sx: 0.8, sy: 0.8, op: 0 }));
+        if (a(0.33) < 1) fr.push(Q(far + d * 50 * k, py, { t: 1, sx: 0.8, sy: 0.8, op: 0 }));
         settle(p, fr, { duration: D });
         if (i) later(D * (0.03 + i * 0.04), () => puff(st, py + s * 0.36, 0, k * 0.7));
-        later(D * (t0 + 0.07), () => { av.animate([{ transform: 'none' }, { transform: 'translateY(' + 4 * k + 'px) scale(1.04,.94)', offset: 0.4 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); hearts(mid, apex - s * 0.2, 1, '#f29aa6', k * 0.8); });
-        later(D * (t0 + 0.14), () => { puff(far, py + s * 0.36, d, k * 0.7); p.classList.add('is-joy'); });
-        if (i === 2) later(D * (t0 + 0.1), () => sheepFace(c, k));
+        later(D * a(0), () => { p.classList.remove('is-trot', 'is-fast'); puff(sx, py + s * 0.36, -d, k * 0.6); });   // 起跳：收腿
+        later(D * a(0.03), () => av.animate([{ transform: 'none' }, { transform: 'translateY(' + -3 * k + 'px) rotate(' + -6 * d + 'deg)', offset: 0.35 },
+          { transform: 'translateY(' + -3 * k + 'px) rotate(' + 6 * d + 'deg)', offset: 0.7 }, { transform: 'none' }], { duration: D * 0.13, easing: 'ease-in-out' }));   // 头跟着它从这边看到那边
+        later(D * a(0.14), () => { p.classList.add('is-trot', 'is-joy'); puff(far, py + s * 0.36, d, k * 0.6); hearts(far, py - s * 0.5, 1, '#f29aa6', k * 0.8); });
+        if (i === 2) later(D * a(0.08), () => sheepFace(c, k));
       });
       puff(sx, y + S * 0.36, 0, k);
       later(D * 0.08, () => el.classList.remove('is-fast'));
