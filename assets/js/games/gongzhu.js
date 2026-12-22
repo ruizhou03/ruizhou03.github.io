@@ -556,6 +556,8 @@
     if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, { nick, avatar });
     return { nick, avatar };
   }
+  // 记住我挑的头像（联机里改的也记：下次进房间、单机、「我的」都是它）
+  function keepAvatar(id) { writeJSON(PROFILE_KEY, Object.assign(soloProfile(), { avatar: id })); if (mePv) mePv.refresh(); }
   function soloMe() {
     if (!(MENU_PV.me || GZCOVER) || !window.GongzhuAvatars) return { nick: '我', face: '我' };
     const p = soloProfile();
@@ -6026,6 +6028,20 @@
   }
 
   /* 进入联机：先停掉单机这一盘（存档还在，离开房间时接着打） */
+  const meIn = (st) => st.players.find((p) => p.id === st.me) || (st.spectators || []).find((p) => p.id === st.me);
+  /* 联机里我的头像要和「我的」里的一样（2026-12-22 用户：名字每次都对，头像每次进来都换）。建房 / 进房已经带上了（gongzhu-net.js mine），
+   * 这里兜底：老服务器不认、或回到以前坐过的座位时，服务器上记的还是另一个 → 补报一次；没送到隔几秒再试，最多三次，不打扰玩家 */
+  function syncFace(st) {
+    const my = online, want = soloProfile().avatar, me = meIn(st);
+    if (!want || !me || me.avatar === want) return;
+    my.face = want;
+    const send = (n) => {
+      if (online !== my || my.face !== want) return;
+      NET.act(my.code, my.token, 'profile', { avatar: want }).then((res) => { if (online === my && res && res.state) onState(res.state); },
+        (e) => { if (n < 3 && !(e && e.status >= 400 && e.status < 500 && e.status !== 429)) setTimeout(() => send(n + 1), 2500 * n); });
+    };
+    send(1);
+  }
   function startOnline(st, tok, joined) {
     if (match && !match.online && !match.tutorial) save();
     token++;
@@ -6041,6 +6057,7 @@
     try { const u = new URL(location.href); u.searchParams.set('room', st.code); history.replaceState(null, '', u); } catch (_) { /* ignore */ }
     shareCard(st.code);
     els.app.classList.add('is-online');
+    syncFace(st);
     onState(st);
     pollLoop(online);
   }
@@ -6288,6 +6305,10 @@
     if (!online || !st || st.code !== online.code) return;
     if (online.st && st.version < online.st.version && !again) return;   // 迟到的旧视图
     if (st.spectator && online.viewPending >= 0 && st.viewSeat !== online.viewPending) return;   // 正在换视角：换之前的快照不要了
+    if (online.face) {   // 见 syncFace：服务器还没认我的头像之前，自己屏幕上先按自己的画
+      const mine = meIn(st);
+      if (mine && mine.avatar !== online.face) mine.avatar = online.face; else online.face = '';
+    }
     online.base = st;
     online.st = st.phase === 'lobby' ? withOps(st) : st;
     online.skew = online.pingSkew != null ? online.pingSkew : st.serverNow - Date.now();
@@ -7237,7 +7258,10 @@
         if (!Object.keys(body).length) return true;
         const ident = window.GamesShell && GamesShell.Identity;
         if (body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
-        return !!(await onlineAct('profile', body));
+        if (body.avatar && online) online.face = '';
+        const ok = !!(await onlineAct('profile', body));
+        if (ok && body.avatar) keepAvatar(pick);
+        return ok;
       } });
       return;
     }
@@ -7267,7 +7291,9 @@
           if (!Object.keys(body).length) { closeDialog(); return; }
           const ident = window.GamesShell && GamesShell.Identity;
           if (body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
+          if (body.avatar && online) online.face = '';
           const res = await onlineAct('profile', body);
+          if (res && body.avatar) keepAvatar(pick);
           if (res) closeDialog();
         });
       });
