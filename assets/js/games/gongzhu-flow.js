@@ -15,7 +15,7 @@
 (function (root) {
   'use strict';
   const TIER = { who: 1, got: 2, name: 3, vip: 4, tip: 5 };
-  const DLG = '.gzmp-mask, .gzsh-cf, .gzsh-rn, .gzad, .gzme-low, #gzDialogMask, #sa-overlay, [role="dialog"], [aria-modal="true"]';
+  const DLG = '.gzmp-mask, .gz-notice:not([hidden]), .gzsh-cf, .gzsh-rn, .gzad, .gzme-low, #gzDialogMask, #sa-overlay, [role="dialog"], [aria-modal="true"]';
   const q = [], log = [];
   let timer = 0, seq = 0, holds = 0, quietAt = 0, shown = 0, tips = 0;
   const seen = (e) => { if (!e.getClientRects().length) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none'; };

@@ -300,8 +300,9 @@
   const onHome = (fn) => { if (!homeQ.includes(fn)) homeQ.push(fn); };
   /* ?gzflow=b：自己跳出来的弹窗都交给 gongzhu-flow.js 排队（先后表在那边）；没开时照旧各弹各的 */
   const FL = root.GZFlow;
-  const calm = () => atHome() && !(FL && FL.dialog());   // 要刷新页面的事：别把正开着的弹窗冲掉
+  const calm = () => atHome() && !(FL && (FL.dialog() || FL.waiting().some((x) => /^(got|name|choose)/.test(x))));   // 要刷新页面的事：别把正开着的弹窗冲掉
   let waitHome = false, syncT = 0, pendReset = false;
+  if (FL) setInterval(() => { if (waitHome && calm()) { waitHome = false; sync(); } }, 1200);   // 因为开着弹窗压下的对账 / 补偿：弹窗关了就接着做，不用等下次回主页面
   // 游客那份的去向：退出时没送到的「从新游客开始」还欠着，就仍算已并进账号
   const setMig = (v) => ls.set(MIG, pendReset ? '1' : v);
   function syncLater() { state.err = true; paintCard(); clearTimeout(syncT); syncT = setTimeout(() => sync(), later()); }
@@ -502,6 +503,7 @@
       if (giftNow) { giftNow = false; putFlash({ k: 'gift', n: GIFT }); }
       setTimeout(() => reload(), 300);
     }
+    if (giftNow && FL) { giftNow = false; putFlash({ k: 'gift', n: GIFT }); if (!(Array.isArray(list) && list.length && calm())) setTimeout(flash, 350); }   // 紧接着有补偿要刷新：礼这张刷新后先出，补偿跟在后面
     if (giftNow) { giftNow = false; setTimeout(() => { putFlash({ k: 'gift', n: GIFT }); flash(); }, 350); }
     if (!Array.isArray(list) || !list.length) return;
     if (!calm()) { waitHome = true; return; }   // 到账要刷新页面：别打断正在打的牌
@@ -769,25 +771,33 @@
   function nameGuide() {
     if (!guestNamed()) return;
     const ed = document.querySelector('.gzmp-hero [data-edit]');
-    if (ed) ed.click();
+    if (ed) { ed.click(); return; }
+    // 排队版：在首页登录的也一样引导（原来只有从「我的」里登录才会打开）
+    const chip = FL && document.querySelector('.gzme-chip');
+    if (chip) { chip.click(); setTimeout(() => { const e = document.querySelector('.gzmp-hero [data-edit]'); if (e) e.click(); }, 420); }
   }
 
   // 刷新后要弹的卡记在 sessionStorage。排队版能记好几张（原来只有一格，登录礼和补偿撞上会丢一张）
   function putFlash(f) {
     try {
       const old = FL ? J(sessionStorage.getItem(FLASH), null) : null, l = Array.isArray(old) ? old : old ? [old] : [];
-      sessionStorage.setItem(FLASH, JSON.stringify(FL ? l.filter((x) => x.k !== f.k || f.k === 'grant').concat(f) : f));
+      if (FL) f.id = 'got-' + f.k + (f.k === 'grant' ? '-' + Date.now().toString(36) : '');
+      sessionStorage.setItem(FLASH, JSON.stringify(FL ? l.filter((x) => x.id !== f.id).concat(f) : f));
     } catch (_) { /* */ }
+  }
+  // 排队版：真弹出来了才划掉。排着队时页面又刷新，下次打开接着弹，不会丢
+  function dropFlash(f) {
+    try { const l = [].concat(J(sessionStorage.getItem(FLASH), null) || []).filter((x) => x.id !== f.id); if (l.length) sessionStorage.setItem(FLASH, JSON.stringify(l)); else sessionStorage.removeItem(FLASH); } catch (_) { /* */ }
   }
   // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿（2026-12-17 用户定：弹窗一律图在上、字在下）
   function flash(held, tries) {
     if (away()) { onHome(held ? () => flash(held, tries) : flash); return; }
     let f = held || null;
-    if (!f) { try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ } }
+    if (!f) { try { f = J(sessionStorage.getItem(FLASH), null); if (!FL) sessionStorage.removeItem(FLASH); } catch (_) { /* */ } }
     if (!f) return;
     const ready = (x) => !(root.GongzhuPig && x.k === 'grant' && x.vip) || !!root.GongzhuShopPv;   // 见 flashCard 里的会员卡
     if (FL) {
-      const l = [].concat(f), put = () => l.forEach((x, i) => FL.add({ id: 'got-' + x.k + (x.k === 'grant' ? i : ''), tier: 'got', ord: { restored: 0, gift: 1, home: 2 }[x.k] || (x.k === 'grant' ? 3 : 0), show: () => flashCard(x) }));
+      const l = [].concat(f), put = () => l.forEach((x) => { x.id = x.id || 'got-' + x.k; FL.add({ id: x.id, tier: 'got', ord: { restored: 0, gift: 1, home: 2, grant: 3 }[x.k] || 0, show: () => { dropFlash(x); flashCard(x); } }); });
       if (!l.every(ready)) FL.hold(new Promise((r) => { const t = setInterval(() => { if (l.every(ready)) { clearInterval(t); r(); } }, 100); setTimeout(() => { clearInterval(t); r(); }, 4000); }), 4000);   // 商店代码（会员卡）来了再出，最多等 4 秒
       put();
       return;
