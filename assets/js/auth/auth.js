@@ -214,7 +214,9 @@
     },
 
     verifyEmailCode: async function (email, code) {
-      var r = await post('/auth?action=verify-email-code', { email: email, code: code });
+      // 拱猪号 + 密码的账号（没邮箱）来验证邮箱 = 把邮箱绑到这个号上（2026-12-22；邮箱已是别的账号的，服务器照常登进那个账号）
+      var me = SiteAuth.getUser(), bind = !!(me && me.gzPassword && !me.email && SiteAuth.getToken());
+      var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : { email: email, code: code }, bind);
       return afterAuth(r);
     },
 

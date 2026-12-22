@@ -478,6 +478,7 @@
   function giveGift() {
     const a = J(ls.get(ACCT), {});
     if (a.gift) return;
+    const u = user(); if (u && !u.email) return;   // 2026-12-22：只设了拱猪号 + 密码的账号没绑邮箱，登录礼（= 绑定邮箱那条）等它绑上邮箱再发（gongzhu-id-pv.js）
     const me = J(ls.get('gz.mepv.v1'), null);
     if (!me || typeof me.coins !== 'number') return;
     me.coins += GIFT;

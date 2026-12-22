@@ -23,6 +23,12 @@
   } catch (_) { /* */ }
   const NBON = !/[?&]gznb=0/.test(q);
   if (!ID && !NBON) return;
+  /* 设置密码 / 拱猪号登录（2026-12-22 接上真接口：zircon-urge /api/auth gz-pw-set、gz-pw-login）。
+   * 服务器部署前只在 ?gzid=b 预览里出；部署后把 PW_LIVE 改成 true，「为账号设置密码」那条就对所有人出 */
+  const PW_LIVE = false;
+  const PW = ID || PW_LIVE;
+  const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const AUTH_URL = (LOCAL ? 'http://127.0.0.1:8789' : 'https://zircon-urge.fly.dev') + '/api/auth';
   document.documentElement.classList.add(ID ? 'gzid-on' : 'gznb-on');
 
   const ST = 'gzid.pv.st';   // 本机预览状态：{ pw: 设过密码, gift: 领过保护账号礼 }
@@ -40,15 +46,18 @@
 
   // 玩家号：正式版由服务器随机发（不按顺序）；预览按设备号 / 账号号本机算一个 7 位数
   function pid() {
+    const g = get('gz.gid.v1');   // 真拱猪号（gongzhu-acct-pv.js 向服务器要的，存档里）
+    if (/^[1-9]\d{6}$/.test(g || '')) return g;
     const u = user(), seed = (u && u.accountId) || get('gs.did.v1') || 'x';
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619) >>> 0;
     return String(1000000 + (h % 9000000));
   }
-  const hasPw = () => ID && !!st().pw;
+  const hasPw = () => { const u = user(); return PW && !!(u && u.gzPassword); };   // 服务器记着：这个账号设过拱猪号密码
   const mail = () => { const u = user(); return (u && u.email) || ''; };
   const keyed = () => hasPw() || !!mail();          // 有了任意一把钥匙（密码 / 邮箱）
-  const pwGift = () => !st().pwGift && !hasPw();     // 设密码、绑邮箱各发一次
+  const PWG = 'gz.acct.v1.pw';   // 领过设密码礼（进存档：换设备、重设密码都不再发）
+  const pwGift = () => !get(PWG) && !hasPw();     // 设密码、绑邮箱各发一次
   const mailGift = () => !st().mailGift && !mail();
 
   const COIN = '<svg viewBox="0 0 32 32" class="gzac-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>';
@@ -161,15 +170,26 @@
     const inp = m.querySelector('[data-pw]'), inp2 = m.querySelector('[data-pw2]'), err = m.querySelector('[data-err]');
     setTimeout(() => inp.focus(), 250);
     [inp, inp2].forEach((x) => x.addEventListener('input', () => { err.textContent = ''; inp.classList.remove('is-bad'); inp2.classList.remove('is-bad'); }));
-    const save = () => {
+    const btn = m.querySelector('[data-save]');
+    let busy = false;
+    const save = async () => {
       const v = inp.value, why = pwWhy(v);
       if (why) { err.textContent = why; inp.classList.add('is-bad'); inp.focus(); return; }
       if (inp2.value !== v) { err.textContent = '两次输入的密码不一致'; inp2.classList.add('is-bad'); inp2.focus(); return; }
+      const gid = get('gz.gid.v1') || '';
+      if (!/^[1-9]\d{6}$/.test(gid)) { err.textContent = '网络不可用，请稍后再试'; return; }   // 拱猪号还没从服务器要到
+      if (busy) return;
+      busy = true; btn.disabled = true;
+      const r = await authApi('gz-pw-set', { gid, pw: v, nick: get('gz.nick.v1') || '' });
+      busy = false; btn.disabled = false;
+      if (r.s !== 200 || !r.j.ok) { err.textContent = PW_ERR[r.j.error] || (r.s === 429 ? '尝试次数过多，请稍后再试' : '网络不可用，请稍后再试'); return; }
       const first = pwGift();
-      setSt({ pw: 1, pwGift: 1 });
+      if (first) set(PWG, String(Date.now()));
+      if (r.j.token && Auth() && Auth().useSession) await Auth().useSession(r.j);   // 游客：服务器新开了只有拱猪号 + 密码的账号，进度照「注册新号」整份搬进去
+      else if (r.j.user) setUser(r.j.user);
       close(m); paint();
       const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-      if (first && Me && Me.gotCoins) okCard('pw', GIFT);
+      if (first && Me && Me.pay) { Me.pay(GIFT, '设置密码'); okCard('pw', GIFT); }
       else toast(again ? '密码已修改' : '密码已设置');
     };
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp2.focus(); });
@@ -181,6 +201,34 @@
       else if (e.target.closest('[data-save]')) save();
     });
   }
+
+  const PW_ERR = { pw_short: '密码需至少 6 位', pw_letter: '密码需包含字母', pw_long: '密码最多 64 位', gid_has_account: '这个拱猪号已有账号，请直接登录', gid_taken: '这个拱猪号已有账号，请直接登录', gid_not_yours: '网络不可用，请稍后再试', bad_gid: '网络不可用，请稍后再试' };
+  async function authApi(action, body) {
+    const h = { 'Content-Type': 'application/json' }, A = Auth(), t = A && A.getToken && A.getToken(), d = get('gs.did.v1');
+    if (t) h.Authorization = 'Bearer ' + t;
+    if (d) h['X-Device-Id'] = d;
+    try {
+      const r = await fetch(AUTH_URL + '?action=' + action, { method: 'POST', headers: h, body: JSON.stringify(body) });
+      let j = {}; try { j = await r.json(); } catch (_) { /* */ }
+      return { s: r.status, j: j || {} };
+    } catch (_) { return { s: 0, j: {} }; }
+  }
+  // 服务器回了新的账号资料（同一个账号，没换凭据）：只换本机缓存
+  function setUser(u) { try { const o = J(get('site.auth.user.v1'), {}); set('site.auth.user.v1', JSON.stringify(Object.assign(o, u))); } catch (_) { /* */ } }
+
+  (function watchBind() {
+    const A = Auth();
+    if (!A || !A.onChange) return;
+    let was = user();
+    A.onChange(() => {
+      const u = user(), before = was; was = u;
+      if (!u || !before || u.accountId !== before.accountId || !u.email || before.email) return;
+      const a = J(get('gz.acct.v1'), {}), Me = root.GongzhuMePv && root.GongzhuMePv.api;
+      if (a.gift || !Me || !Me.pay) { paint(); return; }
+      a.gift = Date.now(); set('gz.acct.v1', JSON.stringify(a));
+      Me.pay(GIFT, '绑定邮箱'); paint(); okCard('mail', GIFT);
+    });
+  })();
 
   function toast(t) {
     const el = document.createElement('div');
@@ -194,7 +242,11 @@
   let mode = 'in';   // in = 登录（两栏）；bind = 绑定邮箱（只有邮箱）
   function login(tab) { mode = 'in'; openBox(tab || 'id'); }
   function bindMail() {
-    if (!ID) { const A = root.GongzhuAcct; if (A && A.login) A.login(); return; }   // 正式版：绑邮箱 = 原来的邮箱 / Google 登录（登录礼即这一条的奖励）
+    if (!ID) {
+      const A = root.GongzhuAcct; if (A && A.login) A.login();
+      if (hasPw()) { const t = document.getElementById('sa-title'); if (t) t.textContent = '绑定邮箱'; }   // 拱猪号账号来绑邮箱，不是登录别的号
+      return;
+    }   // 正式版：绑邮箱 = 原来的邮箱 / Google 登录（登录礼即这一条的奖励）
     mode = 'bind'; openBox('mail');
   }
   function openBox(tab) {
@@ -233,8 +285,20 @@
         e.preventDefault();
         if (!/^\d{7}$/.test(id.value)) { err.textContent = '请输入 7 位拱猪号'; id.classList.add('is-bad'); return; }
         if (!pw.value) { err.textContent = '请输入密码'; pw.classList.add('is-bad'); return; }
-        // 预览：服务器还没接口，一律当作不对（正式版：号不存在 / 密码错都报这一句）
-        err.textContent = '拱猪号或密码错误'; id.classList.add('is-bad'); pw.classList.add('is-bad');
+        if (idf.dataset.busy) return;
+        idf.dataset.busy = '1';
+        authApi('gz-pw-login', { gid: id.value, pw: pw.value }).then(async (r) => {
+          delete idf.dataset.busy;
+          if (r.s === 200 && r.j.token && Auth() && Auth().useSession) {
+            const ov = document.getElementById('sa-overlay'); if (ov) ov.classList.remove('open');
+            pw.value = '';
+            await Auth().useSession(r.j);
+            return;
+          }
+          // 号不存在 / 没设过密码 / 密码错都报同一句
+          err.textContent = r.s === 429 ? '尝试次数过多，请 15 分钟后再试' : r.s === 401 ? '拱猪号或密码错误' : '网络不可用，请稍后再试';
+          if (r.s === 401) { id.classList.add('is-bad'); pw.classList.add('is-bad'); }
+        });
       });
     }
     const gw = $('sa-google-wrap');
@@ -290,12 +354,12 @@
   /* 「猪猪推荐」卡（2026-12-17 用户：单独一张卡；要有紧迫感、让人尽快去做）：
    * 标题右边 0 / 3 + 三格进度条；没做的行：朱红小圈图标 + 金色奖励 + 红色「去设置」键（第一条没做的轻轻跳）；做完的行：绿勾灰字 */
   const ITEMS = () => {
-    const a = J(get('gz.acct.v1'), {}), m = mail(), mDone = !!m || !!user() || !!a.gift;   // 登录过（领过登录礼）= 绑过邮箱：老玩家不重复领
+    const a = J(get('gz.acct.v1'), {}), m = mail(), mDone = !!m || !!a.gift;   // 登录过（领过登录礼）= 绑过邮箱：老玩家不重复领
     return [
       { k: 'pw', ic: IC.lock, t: hasPw() ? '密码已设置' : '设置密码', go: '去设置', done: hasPw(), n: pwGift() ? GIFT : 0 },
       { k: 'mail', ic: IC.mail, t: mDone ? '邮箱已绑定' : '绑定邮箱', sub: m, go: '去绑定', done: mDone, n: ID ? (mailGift() ? GIFT : 0) : (a.gift ? 0 : GIFT) },
       { k: 'home', ic: IC.home, t: STANDALONE || a.home ? '「拱猪」已添加到桌面' : '添加「拱猪」到手机桌面', go: '去添加', done: STANDALONE || !!a.home, n: HOME_GIFT },
-    ].filter((x) => ID || x.k !== 'pw');   // 设置密码等服务器接口上线再出
+    ].filter((x) => PW || x.k !== 'pw');   // 设置密码等服务器接口上线再出
   };
   function rows() {
     const it = ITEMS(), nd = it.filter((x) => x.done).length;
@@ -323,7 +387,7 @@
     [['r5', '累计打满 5 局', 1000], ['pig', '吃 1 次猪', 500], ['mail', '为账号绑定邮箱', GIFT]],
     [['r10', '累计打满 10 局', 1000], ['net', '和好友联机', 1000], ['home', '添加「拱猪」到手机桌面', HOME_GIFT]],
   ];
-  const NB_DAYS = NB_DAYS_ALL.map((d) => d.filter(([k]) => ID || k !== 'pw'));
+  const NB_DAYS = NB_DAYS_ALL.map((d) => d.filter(([k]) => PW || k !== 'pw'));
   const NB_ALL = 5000, NB_VIP = 7;   // 九条全做完的大礼：5,000 猪币 + 7 天会员（2026-12-17 用户：没关注小红书 / 公众号、不知道券码的新人，靠这里兜底）
   const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
   function nb() {
