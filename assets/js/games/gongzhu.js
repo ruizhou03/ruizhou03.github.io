@@ -2314,6 +2314,7 @@
   function seatTier(seat) {
     if (seat === 0) return null;
     const b = soloBots();
+    if (b && match.econ) return match.econ.tier;   // 积分场：机器人就是这一场的档位，中途在设置 / 主页单子上点别的场次只管下一盘（2026-12-22 边界排查：以前高手场的赔率能打入门机器人）
     return (b && b[seat - 1] && b[seat - 1].tier) || settings.tier;
   }
   function turnSec() { if (GZTIME && !(match && match.online)) return 0; return match && match.turnSec != null ? match.turnSec | 0 : settings.turnSec | 0; }
@@ -3515,7 +3516,6 @@
     runFinIntro(d, (pigs.length ? 820 + (pigs.length - 1) * 160 + 640 : 900) + 150, sounds);
   }
 
-  // 打完一盘回主页面：这一盘已经结束、不再接着打，换一盘新的（还没开局）垫在主页面后面，主页面上就不会写「接着打」
   // 门票：开盘时记下、发第一局牌时才扣（老存档里没有 feeDue 的早已扣过）
   function payFeeDue() {
     const e = match && match.econ;
@@ -3523,7 +3523,17 @@
     e.feeDue = false;
     mePv.pay(-e.fee, mePv.econ.ROOM_NAME[e.tier] + '场入场 · ' + e.n + ' 局');
   }
-  function leaveFinishedSolo() { token++; setAutopilot(false); newMatch(); save(); showCover(); }
+  // 打完一盘回主页面：桌子收干净就行（存档里这一盘已经 over，主页面不会写「接着打」）。
+  // 以前这里会先摆一盘新的垫着，于是余额不够时弹「已换到入门场」、场次被悄悄改掉，运营数据也多记一次开盘（2026-12-22 边界排查）
+  function leaveFinishedSolo() {
+    setAutopilot(false); stopClock(); clearScene();
+    busy = false; selected = -1; exposePick = []; ov.held = [];
+    match = null;
+    applySoloIdentity();
+    els.hand.innerHTML = '';
+    els.slots.forEach((x) => { x.innerHTML = ''; });
+    showCover();
+  }
 
   /* 每局得分：一行一局（最新的在上面），四列是四家，最底下累计；点某一局展开看那一局各家吃了什么（和结算页同一套小牌）。
    * 单机记在存档里；联机的分来自服务器（刷新也在），各家吃了什么只有自己看着打完的那几局才有 */
@@ -4460,7 +4470,8 @@
   function showSettings() {
     if (match && match.online) { showRoomDialog(); return; }
     // 亮的是三家实际在用的档位（从联机大厅转来的单机局，三家可能各是一档：几档都亮）
-    const inUse = new Set(match && !match.online ? botTiers() : [settings.tier]);
+    const nextOnly = !!(soloBots() && match.econ);   // 积分场：这一盘的场次定死了，这里选的是下一盘的
+    const inUse = new Set(match && !match.online && !nextOnly ? botTiers() : [settings.tier]);
     const seg = Object.keys(TIER_LABELS).map((k) => '<button type="button" data-tier="' + k + '" aria-pressed="' + inUse.has(k) + '">' + TIER_LABELS[k] + '</button>').join('');
     // 这一盘的限时不是 20 秒 / 不限时（从联机大厅带来的 30 秒）：照实多画一格亮着，不然两格都不亮
     const secOpts = GZPOL ? [10, 20, 0] : [20, 0];
@@ -4469,6 +4480,7 @@
     // ?gztime=b：AI 水平照开局单的样子——两道细线夹机器人小图标当标题，下面三张分开的圆角卡（同 .gzc-room）
     const tierB = GZTIME ? '<div class="gzl-sec gzs-sec" role="img" aria-label="AI 水平"><svg viewBox="0 0 24 24" aria-hidden="true">' + SET_IC.bot + '</svg></div>' +
       '<div class="gzc-rooms" role="group" aria-label="AI 水平">' + Object.keys(TIER_LABELS).map((k) => '<button type="button" class="gzc-room" data-tier="' + k + '" aria-pressed="' + inUse.has(k) + '"><b>' + TIER_LABELS[k] + '</b></button>').join('') + '</div>' +
+      (nextOnly ? '<p class="gz-note" data-tier-note hidden>从下一盘起生效</p>' : '') +
       // 手牌大小（2026-12-11 用户：牌局设置里也能调）：同「我的 · 设置」那项（settings.handSize），点了身后的手牌当场变
       (GZCOVER ? '<div class="gzl-sec gzs-sec" role="img" aria-label="手牌大小"><svg viewBox="0 0 24 24" aria-hidden="true">' + SET_IC.hand + '</svg></div>' +
         '<div class="gzc-rooms" role="group" aria-label="手牌大小">' + [['s', '小'], ['m', '中'], ['l', '大']].map(([k, t]) => '<button type="button" class="gzc-room" data-hs="' + k + '" aria-pressed="' + ((HAND_SCALE[settings.handSize] ? settings.handSize : 'm') === k) + '"><b>' + t + '</b></button>').join('') + '</div>' +
@@ -4487,11 +4499,14 @@
       '<div class="gz-actions"><button type="button" class="gz-btn" data-act="restart">重开一盘</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
+        const tierNote = () => { const n = d.querySelector('[data-tier-note]'); if (n) n.hidden = settings.tier === match.econ.tier; };
+        tierNote();
         d.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => {
           const was = botTiers();
           settings.tier = b.dataset.tier;
           writeJSON(SETTINGS_KEY, settings);
-          const bots = soloBots();
+          const bots = nextOnly ? null : soloBots();
+          tierNote();
           if (bots) {
             bots.forEach((x) => { delete x.tier; });   // 房间里带过来的各家档位：在设置里选过就统一成这一档
             // 档位真换了：机器人当场换上这一档的名字和头像（看名字就知道是哪一档，不能挂着高手的名字打入门的牌）
@@ -8313,7 +8328,7 @@
       if (!m) { leaveFinishedSolo(); return; }   // 这一盘已经在别的标签页里打完了
     }
     hideCover();
-    warmAi([settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []));
+    warmAi([m && m.econ ? m.econ.tier : settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []));
     stopClock();
     busy = false; selected = -1; exposePick = []; ov.held = []; exposeWait = null;   // ov.trick 留着：暂停打断的那一轮由 step 重放
     if (!m) { newMatch(); startRound(); return; }
