@@ -3879,7 +3879,7 @@
   // 弹窗里的小全身猪；?gzpigs=b：不带贴纸白边、和大脸一样的明暗，hmm = 疑惑（空排行榜）
   function dlgPig(hmm) {
     const So = window.GongzhuSocial;
-    return (So && (PIGS && So.pigDlg ? So.pigDlg(hmm) : So.PIG_B)) || '';
+    return (So && (PIGS && So.pigDlg ? So.pigDlg(hmm && 'hmm') : So.PIG_B)) || '';
   }
   /* ?gzpop=b：确认框照百变小咪暂停页的比例（300 宽、大圆角），正中一个会动的小猪：
    *   重开 = 小猪在一圈转着的箭头里原地小跑；离开 = 小猪一路小跑出门；结束 = 小猪在终点旗旁边蹦 */

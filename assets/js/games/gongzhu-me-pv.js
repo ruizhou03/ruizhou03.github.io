@@ -754,7 +754,7 @@
       const tkRow = ([k, name, n]) => {
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
-        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? n + vpAdd(n, vpR().tk) : n) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + vpR().tk + '</i>' : '') +
+        return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? n + vpAdd(n, vpR().tk) : n) + '</b>' +   // 每条右边不再标 ×倍率，统一标在「今日任务」标题旁（2026-12-22 用户）
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
       };
@@ -772,7 +772,7 @@
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
         (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
-        '<div class="gzmp-h gzmp-h2">今日任务' + tabs + '</div><div class="gzmp-tks">' + tasks + '</div></div>';
+        '<div class="gzmp-h gzmp-h2">今日任务' + (VIPB() ? '<i class="gzvp-hx gzvp-tkx">会员 ×' + vpR().tk + '</i>' : '') + tabs + '</div><div class="gzmp-tks">' + tasks + '</div></div>';
     }
     // 流水：老到新算每笔之后的余额；入场 → 各局 → 名次奖合成「一盘」
     const GAME_RE = /场入场|场第 \d+ 局|^名次奖$|^当猪$/;
@@ -912,7 +912,7 @@
     const ADT2 = (() => { try { if (/[?&]gzadt=0/.test(location.search)) { localStorage.removeItem('gzadt.pv'); return false; } if (/[?&]gzadt=b/.test(location.search)) localStorage.setItem('gzadt.pv', 'b'); return localStorage.getItem('gzadt.pv') === 'b'; } catch (_) { return false; } })();
     function adtRow(s) {
       const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N;
-      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + ((ADT2 || a > 0) && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + (VIPB() ? '<i class="gzvp-x">×' + vpR().tk + '</i>' : '') + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
+      return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + ((ADT2 || a > 0) && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
         (done ? '<em>已领取</em>' : '<button type="button" class="ad' + (ADT2 ? ' go' : '') + '" data-adt>' + PLAY + (ADT2 ? '观看' : '领取') + '</button>') + '</div>';
     }
     function claimAdt(btn) {
@@ -1612,10 +1612,12 @@
     function makeLoader() {
       const old = cover.querySelector('.gz-cover-load'), bar = old && old.querySelector('i');
       if (!bar) return null;
+      // 预览 ?gzpigs=b：直的进度条 + 游戏里那只猪头（三版 &gzbar=a|b|c，画法在 gongzhu-pig.js runner）
+      const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(new URLSearchParams(location.search).get('gzbar'), A.pigHead) : null;
       const wrap = document.createElement('div');
       wrap.className = 'gzld';
       wrap.innerHTML = '<div class="gzld-t"><svg aria-hidden="true"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + (root.GongzhuPig ? root.GongzhuPig.mini() : MINI_PIG) + '</g></g></svg></div>' +
+        '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + (RUN ? RUN.html : MINI_PIG) + '</g></g></svg></div>' +
         '<div class="gzld-row"><span class="gzld-two">' + ICONS.signal + ICONS.off + '</span><button type="button" class="gzld-retry" aria-label="重试">' + ICONS.retry + '</button></div>';
       old.appendChild(wrap);   // 放在原来那条细条里面：显示 / 隐藏跟着它走（data-cover-step="load"）
       old.classList.add('gzld-host');
@@ -1625,6 +1627,7 @@
       const f2 = (n) => Math.round(n * 10) / 10;
       // 线：微微起伏；k = 0 绷着 → 1 松掉往下垂（线头始终接在小猪脚下）
       function lineD(px, k) {
+        if (RUN) return 'M4 ' + Y + 'H' + f2(px);
         let d = '';
         for (let x = 0; x <= px + 0.01; x += 3) {
           const base = Y + 1.1 * (Math.sin(x / 19) * 0.7 + Math.sin(x / 8 + 1) * 0.3);
@@ -1642,7 +1645,7 @@
       function draw() {
         const W = St.W - 30, px = Math.max(0, Math.min(1, St.p)) * W + 14;
         line.setAttribute('d', lineD(px, Math.max(0, St.k)));
-        pig.setAttribute('transform', 'translate(' + f2(px) + ' ' + f2(Y - 13 + St.k * 5) + ')');
+        pig.setAttribute('transform', 'translate(' + f2(px) + ' ' + f2(RUN ? Y + RUN.y : Y - 13 + St.k * 5) + ')');
       }
       function frame(now) {
         if (!wrap.isConnected || !measure()) { St.on = false; return; }

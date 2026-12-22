@@ -277,7 +277,7 @@
    * 牌桌上扔的留着贴纸白边；弹窗里的（pigDlg）不要白边 */
   const PIGS = (GZSHEEP && window.GongzhuPig) || null;
   const pigFlyer = () => PIGS ? PIG_B.replace(pigParts(), () => PIGS.body(pigParts())) : PIG_B;
-  const pigDlg = (hmm) => PIGS ? '<svg class="gzp" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><g transform="translate(32 32) scale(.92) translate(-32 -32)">' + PIGS.body(pigParts(), hmm) + '</g></svg>' : PIG_B;
+  const pigDlg = (mood) => PIGS ? '<svg class="gzp" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><g transform="translate(32 32) scale(.92) translate(-32 -32)">' + PIGS.body(pigParts(), mood) + '</g></svg>' : PIG_B;
   if (PIGS) Object.defineProperty(ART, 'pig', { enumerable: true, get: () => sticker(PIGS.body(DRAW.pig())) });   // 互动面板上的图标
   // 贴在挨拱那人头像上的猪鼻子 + 猪耳朵（64 格，和头像一样大）；PIG_FACE_R = 跟牌桌坏猪同色的耳朵、鼻子，再冒两只小红角（和送羊冒羊角对应）
   const PIG_FACE_R = (() => {

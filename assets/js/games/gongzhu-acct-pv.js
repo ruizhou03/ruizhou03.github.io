@@ -32,8 +32,8 @@
   // 2026-12-17 用户说上线：默认开；?gzhand=0 回旧（只关这一次打开）
   let HAND = !/[?&]gzhand=0/.test(location.search);
   const AUTH_URL = URL.replace(/\/api\/gzsave$/, '/api/auth');
-  const GIFT = 5000;
-  const HOME_GIFT = 3000;               // 第一次从桌面图标打开
+  const GIFT = 2000;                    // 2026-12-22 用户说上线：登录礼 = 今日任务「账号」栏「为账号绑定邮箱」那条，+2,000（原 5,000）
+  const HOME_GIFT = 5000;               // 第一次从桌面图标打开（2026-12-22 用户说上线：同「账号」栏那条，+5,000，原 3,000）
   const UA = navigator.userAgent;
   const WX = /MicroMessenger/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), AND = /Android/i.test(UA);
   const STANDALONE = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
@@ -780,15 +780,24 @@
     } catch (_) { /* */ }
   }
   // 刷新后弹的卡：拉回进度 / 登录礼 / 补偿（2026-12-17 用户定：弹窗一律图在上、字在下）
-  function flash() {
-    if (away()) { onHome(flash); return; }
-    let f = null;
-    try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ }
+  function flash(held, tries) {
+    if (away()) { onHome(held ? () => flash(held, tries) : flash); return; }
+    let f = held || null;
+    if (!f) { try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ } }
     if (!f) return;
-    if (FL) { [].concat(f).forEach((x, i) => FL.add({ id: 'got-' + x.k + (x.k === 'grant' ? i : ''), tier: 'got', ord: { restored: 0, gift: 1, home: 2 }[x.k] || (x.k === 'grant' ? 3 : 0), show: () => flashCard(x) })); return; }
+    const ready = (x) => !(root.GongzhuPig && x.k === 'grant' && x.vip) || !!root.GongzhuShopPv;   // 见 flashCard 里的会员卡
+    if (FL) {
+      const l = [].concat(f), put = () => l.forEach((x, i) => FL.add({ id: 'got-' + x.k + (x.k === 'grant' ? i : ''), tier: 'got', ord: { restored: 0, gift: 1, home: 2 }[x.k] || (x.k === 'grant' ? 3 : 0), show: () => flashCard(x) }));
+      if (!l.every(ready)) FL.hold(new Promise((r) => { const t = setInterval(() => { if (l.every(ready)) { clearInterval(t); r(); } }, 100); setTimeout(() => { clearInterval(t); r(); }, 4000); }), 4000);   // 商店代码（会员卡）来了再出，最多等 4 秒
+      put();
+      return;
+    }
+    // 预览 ?gzpigs=b：补偿里有会员 → 弹窗要画自己那张真会员卡，商店代码是后加载的，等它一下（最多 4 秒，等不到就用小标识）
+    if (!ready(f) && (tries || 0) < 20) { setTimeout(() => flash(f, (tries || 0) + 1), 200); return; }
     flashCard(f);
   }
   function flashCard(f) {
+    const card = root.GongzhuPig && f.k === 'grant' && f.vip && root.GongzhuShopPv ? root.GongzhuShopPv.card() : '';
     // 2026-12-17 用户：发猪币一律用游戏里兑换成功那张猪币卡（猪抱金币 +N 猪币、收下、金币雨落进余额）
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
     if (Me && Me.gotCoins && (f.k === 'gift' || f.k === 'home')) {
@@ -803,7 +812,8 @@
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
     else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
     else if (f.k === 'grant') html = (P && Me && Me.redeemArt ? Me.redeemArt().replace('gzart-svg', 'gzart-svg gzpg-dlg') : ART) + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
-      (f.n ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip ? (P ? P.vipDays(f.vip) : '<p class="gzac-p">会员 +' + f.vip + ' 天</p>') : '');
+      (card ? P.loot(f.n ? '+' + fmt(f.n) : '', I.coin, '会员 ' + f.vip + ' 天', card) : '') +   // 2026-12-22 用户选 B：猪币、会员卡一格一个；卡上是真的等级、名字、加完以后的到期日
+      (f.n && !card ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip && !card ? (P ? P.vipDays(f.vip) : '<p class="gzac-p">会员 +' + f.vip + ' 天</p>') : '');
     if (!html) return;
     const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) { close(m); if (f.k === 'gift') setTimeout(() => askHome(), 400); } });
