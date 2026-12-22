@@ -2269,7 +2269,7 @@
     el.classList.remove('is-timed', 'is-hurry', 'is-paused');
     void el.offsetWidth;   // 同一座位连着两回合也要从满环重新开始
     el.classList.add('is-timed');
-    if (!els.mask.hidden && !match.online) pauseClock();
+    if ((!els.mask.hidden || panelOn()) && !match.online) pauseClock();
     else runClock();
   }
   function runClock() {
@@ -2292,7 +2292,7 @@
     els.seats[clock.seat].classList.add('is-paused');
   }
   function resumeClock() {
-    if (clock.seat < 0 || !clock.paused) return;
+    if (clock.seat < 0 || !clock.paused || (!(match && match.online) && panelOn())) return;
     clock.paused = false;
     els.seats[clock.seat].classList.remove('is-paused');
     runClock();
@@ -2886,9 +2886,35 @@
     if (!(GZSIZE && d.classList.contains('is-intro'))) d.classList.toggle('is-scroll', body.scrollHeight > body.clientHeight + 1);
     if (GZSIZE && match && d.classList.contains('is-settle')) match.settleH = Math.max(match.settleH || 0, Math.round(d.getBoundingClientRect().height));
     const first = d.querySelector('[data-autofocus]') || d.querySelector('button');
-    if (first) first.focus({ preventScroll: true });
+    if (first && !(d.classList.contains('is-settle') && panelOn())) first.focus({ preventScroll: true });   // 结算页垫在「我的」/ 商店底下弹出来：别抢焦点，免得回车按到「下一局」
+  }
+  /* 「我的」/ 商店 / 战绩 / 勋章这些盖住整页的面板（各自挂在 body 上，不走 openDialog） */
+  function panelOn() { return [...document.querySelectorAll('body > .gzmp, body > .gzmp-mask, body > .gzmd-up, body > .gzs, body > .gzsh-vpop, #sa-overlay.open')].some((x) => !x.hidden && x.getClientRects().length); }
+  // 整页面板开着：单机的钟（明牌 15 秒）停住，关掉再走（2026-12-22 边界排查：以前只有弹窗和菜单才停）
+  new MutationObserver(() => {
+    if (clock.seat < 0 || !match || match.online) return;
+    if (panelOn()) pauseClock();
+    else if (els.mask.hidden && [subMask, noticeEl, menuPanel].every((x) => !x || x.hidden)) resumeClock();
+  }).observe(document.body, { childList: true });
+  /* 结算页和改名 / 规则 / 设置共用这一个弹窗：被它们顶掉以后，关上要回到结算页，不然牌桌上一颗键都没有（2026-12-22 边界排查）。
+   * 联机两局之间另有「准备下一局」那一排键，不用管；盘终没有，一样要回来 */
+  let settleSeen = null;   // 结算页已经弹过的那一局（match.last）：分还在桌上数的时候不提前弹
+  function backToSettle() {
+    if (!els.mask.hidden || coverOn || !match || match.round || !match.last || match.last !== settleSeen || match.tutorial || match.demo || match.lobby || (match.online && !match.over)) return;
+    showSettlement();
+  }
+  // 键盘 Tab 只在开着的弹窗里转，不走到底下的顶栏、手牌上
+  function trapTab(e) {
+    const on = (x) => !!x && !x.hidden;
+    const box = on(noticeEl) ? noticeEl : on(subMask) ? subMask : on(els.mask) && (!panelOn() || els.app.classList.contains('gzmp-over')) ? els.dialog : null;
+    if (!box) return;
+    const fs = [...box.querySelectorAll('button, input, textarea, select, a[href], summary, [tabindex]')].filter((x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length);
+    const i = fs.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? fs.length - 1 : -1) : i < 0 || i === fs.length - 1 ? 0 : -1;
+    if (!fs.length) e.preventDefault();
+    else if (to >= 0) { e.preventDefault(); fs[to].focus(); }
   }
   function closeDialog() {
+    const back = !els.mask.hidden && !els.dialog.classList.contains('is-settle');
     // 输入框还拿着焦点 / 选区就被整个拿掉：微信会把「搜一搜 / 复制」留在屏幕上，先收掉
     const a = document.activeElement;
     if (a && els.dialog.contains(a) && a.blur) a.blur();
@@ -2896,6 +2922,7 @@
     try { if (mePv && mePv.stopFly) mePv.stopFly(els.dialog); } catch (_) {}   // 结算 / 领奖台上还在飞的金币跟着弹窗一起收掉
     closeSub(); els.mask.hidden = true; els.dialog.innerHTML = ''; resumeClock();
     if (ROOM2 && online) syncNextBar();
+    if (back) Promise.resolve().then(backToSettle);   // 等这一下点击做完：接着开局 / 回主页 / 换别的弹窗的就不用回
   }
   function dismissDialog() {
     if (els.mask.hidden) return;
@@ -2905,7 +2932,7 @@
 
   /* 结算：每家一行 = 名字 · 吃牌（同一套小牌陈列） · 本局 · 累计；不写算式文字 */
   function showSettlement() {
-    const last = match.last;
+    const last = settleSeen = match.last;
     if (!match.round) syncHeartsX2();
     const podium = match.over && !match.tutorial && ((GZPV && GZPV !== 'final-c') || (GZEND && mePv));
     /* ?gzlast=b（2026-12-08 用户）：最后一局也先出这一局的结算页（条 + 本局积分），点「看排行榜」再出名次领奖台（名次奖）——两步各算各的 */
@@ -8100,7 +8127,8 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && subMask && !subMask.hidden) { closeSub(); return; }
     if (e.key === 'Escape' && !els.mask.hidden) dismissDialog();
-    if (coverOn || !match) return;
+    if (e.key === 'Tab') trapTab(e);
+    if (coverOn || !match || panelOn()) return;   // 「我的」/ 商店等整页面板盖着时，回车不能把底下选中的牌打出去（2026-12-22 边界排查）
     // 焦点停在按钮 / 输入框上：回车是按那个键（或在框里换行），不能顺带把选中的牌打出去
     const t = e.target, onControl = !!(t && t.closest && t.closest('button, input, textarea, select, a[href], [contenteditable="true"]'));
     if ((e.key === ' ' || e.key === 'Enter') && els.mask.hidden && coachNext && !onControl) { e.preventDefault(); coachAdvance(); return; }
