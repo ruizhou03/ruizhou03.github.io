@@ -196,7 +196,7 @@
     try {
       const reset = !!((opt && opt.reset) || (m.reset && o.startsWith('d:')));   // reset：服务器只认这一种「空号盖有进度的号」（退出账号后从新游客开始）；没送到就一直留着，下次再送
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-      const body = Object.assign(await packed(data), { base: m.rev || 0, id }, (opt && opt.force) || reset ? { force: true } : {}, reset ? { reset: true } : {});
+      const body = Object.assign(await packed(data), { base: m.rev || 0, id }, from && o.startsWith('a:') ? { from: from.d, fromPk: from.pk } : {}, (opt && opt.force) || reset ? { force: true } : {}, reset ? { reset: true } : {});
       if (owner() !== o || meta().owner !== o) { state.busy = false; return; }
       /* 2026-12-22 模拟查出：打完马上关页面，服务器收到了、本机没等到回执 → 下次打开以为别的设备改过，弹「留哪一份」。
        * 发之前先记下这一笔的编号，下次打开看服务器收过没有 */
@@ -205,7 +205,7 @@
       if (owner() !== o || meta().owner !== o || frozen) { state.busy = false; return; }   // 等回执时登录 / 退出了：这份回执跟现在的身份无关
       if (r.status === 200 && r.j.ok) {
         setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at, pk: progKey(data) });
-        state.at = r.j.at; state.err = false; retryN = 0; memoWrite(data);
+        state.at = r.j.at; state.err = false; retryN = 0; if (body.from) from = null; memoWrite(data); setTimeout(keepTicket, 0);
         if (hashOf(snapshot()) === h) firstDirty = 0; else if (!timer) timer = setTimeout(push, 10000);   // 等回执时又改过：接着存
       }
       // 别的设备刚写过：回到打开时那套判断。2026-12-21 模拟查出：本机变成空号、服务器拒收（不许空号盖有进度的）时会 推送→409→再推 一直转——
@@ -297,6 +297,11 @@
   // 游客那份的去向：退出时没送到的「从新游客开始」还欠着，就仍算已并进账号
   const setMig = (v) => ls.set(MIG, pendReset ? '1' : v);
   function syncLater() { state.err = true; paintCard(); clearTimeout(syncT); syncT = setTimeout(() => sync(), later()); }
+  /* 2026-12-22 用户：微信和浏览器用着同一个游客号，微信里注册了、浏览器还是游客 → 两边各玩各的，再登录就「打架」。
+   * 游客并进账号时告诉服务器；还在用这个游客号的那边，打开时请他登录（一天一次），登上后本机没再打过就直接换成账号的，不问 */
+  const MV = 'gzacct.mv';
+  let from = null;   // { d: 游客设备号, pk: 并进去那一刻的进度 }，随下一次保存带上
+  const mergeFrom = (m, pk) => { const d = m.owner && m.owner.startsWith('d:') ? m.owner.slice(2) : ls.get('gs.did.anon.v1') || ''; if (d && !d.startsWith('a_')) from = { d, pk }; };
   // 登录过期 / 换了人时，上一个账号没存上的进度（本机，不进存档）：那个账号再登回来就接上
   const HOLD = 'gzacct.hold';
   const AUTO_WHY = /^(新手礼|登录礼|放到桌面|签到|会员加成|连签补差|救济粮)$/;
@@ -334,6 +339,7 @@
       await push({ force: true, reset: true });
       return grants(r.j.grants);
     }
+    if (!isAcct) { if (r.j.moved) ls.set(MV, r.j.moved.pk || '-'); else ls.del(MV); }
     // 上次发出去、没等到回执的那几笔：服务器收过哪一笔，就从那一笔算起
     if (sv && sv.data && m.owner === o && m.rev !== sv.rev && Array.isArray(m.sent)) {
       const sh = hashOf(sv.data), got = m.sent.filter((x) => (sv.ids || []).includes(x.id) || x.h === sh).pop();
@@ -376,6 +382,7 @@
 
     if (!sv || !sv.data) {                   // 服务器上还没有：本机这份传上去（首次登录 = 游客进度并进账号）
       setMeta({ owner: o, rev: sv ? sv.rev : 0, hash: '' });
+      if (isAcct && !sameOwner && !fresh(local)) mergeFrom(m, progKey(local));
       if (isAcct) { giveGift(); if (!fresh(local) || pendReset) ls.set(MIG, '1'); }   // 游客进度整份搬进新账号（「绑定」）：之后退出账号就从新游客开始
       await push();
       return grants(r.j.grants);
@@ -383,9 +390,13 @@
     /* 2026-12-21 第二轮模拟查出：有真进度的游客登录一个「在别处注册了、一盘没打」的账号（账号那份只有新手礼 / 登录礼），
      * 原来会弹「留哪一份」、一不小心选错就丢了本机的进度。这种账号那份没什么可留的 → 直接把本机进度并进账号，不问；
      * 账号原来那份服务器留快照。登录礼按本机这份算（没领过就领）。2026-12-22：账号里有补偿 / 兑换码 / 勋章的照旧问；账号自己的拱猪号留着 */
+    if (isAcct && !sameOwner && ls.get(MV) && ls.get(MV) === progKey(local)) {   // 这份游客进度早就在账号里了，之后本机没再打过
+      ls.del(MV); ls.set(MIG, '1');
+      return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+    }
     if (isAcct && !sameOwner && summary(local).g > 0 && trivial(sv.data)) {
       setMeta({ owner: o, rev: sv.rev, hash: '' });
-      keepGid(sv.data); giveGift(); ls.set(MIG, '1');
+      mergeFrom(m, progKey(local)); keepGid(sv.data); giveGift(); ls.set(MIG, '1');
       await push({ force: true });
       return grants(r.j.grants);
     }
@@ -394,6 +405,7 @@
       await push();
       return grants(r.j.grants);
     }
+    if (!isAcct && r.j.moved && !fresh(local) && Date.now() - (+ls.get('gzacct.mva') || 0) > 864e5) setTimeout(() => { if (frozen || user()) return; if (!atHome()) waitHome = true; else askRelogin(); }, 900);
     // 2026-12-21 模拟查出：版本号对得上、本机却成了空号（被清 / 写坏），服务器那份有进度 → 不能拿空号去推（服务器会拒、来回转），直接拉回服务器那份
     if (sameOwner && m.rev === sv.rev && !(m.hash && fresh(local) && !fresh(sv.data))) {     // 两边对得上
       synced1 = true;
@@ -688,6 +700,7 @@
         if (!ev.target.closest('[data-go]')) return;
         close(c); choosing = false;
         if (owner() !== o) { sync(); return; }
+        if (m0) mergeFrom(m0, progKey(local));
         ls.set(MIG, '1'); keepGid(sv.data); setMeta({ owner: o, rev: sv.rev, hash: '' }); push({ force: true });
       });
     });
@@ -763,8 +776,9 @@
   }
   // ── 换个浏览器接着玩（?gzhand=b）：票 = 30 分钟、用一次；服务器 /api/auth?action=handoff / handoff-claim ──
   const HX = 'gzx';
-  async function ticket() {
-    const A = Auth(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' };
+  const nickNow = () => (ls.get(NICK) || profNick() || '').slice(0, 12);
+  async function ticket(home) {
+    const A = Auth(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: nickNow(), home: !!home }) };
     let res;
     if (user() && A.authedFetch) res = await A.authedFetch(AUTH_URL + '?action=handoff', opts);
     else { if (!did()) return ''; opts.headers['X-Device-Id'] = did(); res = await fetch(AUTH_URL + '?action=handoff', opts); }
@@ -772,30 +786,65 @@
     return res.ok && j.t ? j.t : '';
   }
   // 'url'：写进地址栏（微信「在浏览器打开」带的是当前地址）；'cookie'：iPhone Safari 加到桌面时 cookie 会带进桌面图标
+  // 2026-12-22：桌面图标那张票 30 天有效（原来 30 分钟，加完桌面隔天才点开就接不上了）；一天换一张就够
+  const HT = 'gzacct.ht';
   async function handOut(where) {
-    const o = owner(), t = await ticket().catch(() => '');
+    const o = owner(), ck = where === 'cookie';
+    if (!o) return;
+    if (ck) { const l = J(ls.get(HT), {}); if (l.o === o && Date.now() - l.at < 864e5 && /(?:^|;\s*)gzx=/.test(document.cookie)) return; }
+    const t = await ticket(ck).catch(() => '');
     if (!t || loggingOut || owner() !== o) return;   // 等票时登录 / 退出了：这张票是旧身份的，不要
-    if (where === 'url') {
+    if (!ck) {
       const u = new root.URL(location.href); u.searchParams.set(HX, t);
       try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
-    } else document.cookie = HX + '=' + t + '; max-age=1800; path=/toolbox/gongzhu/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      urlAt = Date.now(); urlO = o;
+    } else {
+      document.cookie = HX + '=' + t + '; max-age=2592000; path=/toolbox/gongzhu/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      ls.set(HT, JSON.stringify({ o, at: Date.now() }));
+    }
   }
-  // 打开时：链接或 cookie 里有票、这里又没登录 / 是空存档 → 接上那边的账号 / 游客号
+  /* 2026-12-22 用户：微信里已经登录 / 玩过，点「在浏览器打开」再加到桌面，不能变成另一个号。
+   * 原来只有打开过「放到桌面」步骤才带票，玩家自己点右上角「在浏览器打开」就断了 → 微信里只要有进度，地址栏一直带着一张没过期的票 */
+  let urlAt = 0, urlO = '';
+  function keepTicket() {
+    if (!HAND || document.hidden || loggingOut || frozen || choosing) return;
+    const o = owner();
+    if (!o || meta().owner !== o || fresh(snapshot())) return;   // 存档对上了账、有进度才发
+    if (WX) { if (urlO !== o || Date.now() - urlAt > 20 * 60000) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
+  }
+  // 打开时：链接或 cookie 里有票、这里又没登录 → 接上那边的账号 / 游客号
   async function handIn() {
     const u = new root.URL(location.href), fromUrl = u.searchParams.get(HX);
     const ck = (document.cookie.match(/(?:^|;\s*)gzx=([\w-]+)/) || [])[1];
-    const t = fromUrl || ck;
     if (fromUrl) { u.searchParams.delete(HX); try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
-    if (ck) document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';
     // 2026-12-22 模拟查出：带票的链接在微信里被转发，朋友点开会接上你的号 → 票只在「换到浏览器」时认，微信里点开不认
-    if (fromUrl && WX) return false;
-    if (!t || user() || !fresh(snapshot())) return false;
-    let j = null;
-    try { const r = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t }) }); j = r.ok ? await r.json() : null; } catch (_) { /* */ }
-    if (!j || !j.ok) return false;
+    if ((fromUrl && WX) || user()) return false;
+    const empty = fresh(snapshot()), t = fromUrl || (empty && STANDALONE ? ck : '');   // cookie 那张只给空的桌面图标认；Safari 自己认会认回自己、清掉对账记录，一直刷新
+    if (!t) return false;
+    const claim = async (ok) => {
+      const res = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': did() }, body: JSON.stringify({ t, v: 2, ask: !empty, ok: !!ok }) });
+      return { s: res.status, j: await res.json().catch(() => ({})) };
+    };
+    let a = null;
+    try {
+      a = await claim();
+      // 换了网络、或者这里已经有自己的进度：先问一句是不是本人（链接也可能是别人发来的）
+      if (a.s === 409 && a.j.error === 'confirm') a = (await askSame(a.j.n)) ? await claim(true) : null;
+    } catch (_) { return false; }   // 没网：票还在（cookie），下次再接
+    if (t === ck) { document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/'; ls.del(HT); }
+    const j = a && a.s === 200 ? a.j : null;
+    if (!j || !j.ok || j.same) return false;
+    if (j.did && j.did === did()) return false;   // 就是本机自己
     if (j.did) { ls.set('gs.did.v1', j.did); setMeta({}); return true; }   // 游客：用那边的设备号，sync 会把它的备份拉下来
     if (j.token && Auth() && Auth().useSession) { await Auth().useSession(j); return true; }
     return false;
+  }
+  function askSame(n) {
+    return new Promise((res) => {
+      const m = mask(ART + '<b class="gzme-low-t">' + (n ? '接着「' + esc(n) + '」的进度玩？' : '接着原来的进度玩？') + '</b>' +
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-no>不是我</button><button type="button" class="gzmp-btn is-pri" data-yes>接着玩</button></div>', '接着玩');
+      m.addEventListener('click', (e) => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]')) { close(m); res(!!y); } });
+    });
   }
 
   /* ── 拱猪号（2026-12-18 用户：老玩家原地分一个号，存档不动）──
@@ -892,7 +941,7 @@
     const m = mask(ART + '<b class="gzme-low-t">登录接着玩</b>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
     m.dataset.relogin = '1';   // 登上了就自己收掉
-    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) { ls.set('gzacct.mva', String(Date.now())); close(m); } else if (e.target.closest('[data-login]')) { close(m); login(); } });
   }
 
   // 从桌面图标打开：第一次送猪币；iPhone 上是空存档又没登录 → 请他登录接回进度
@@ -1058,6 +1107,7 @@
         return;
       }
       loggingOut = true; frozen = true; clearTimeout(timer); clearTimeout(syncT);
+      ls.del(HT); try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
       document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';   // iPhone Safari 备着的「换浏览器」票：不清掉，刷新后又凭它登回去了
       Object.keys(snapshot()).forEach((k) => ls.del(k));
       ls.del(NICK); ls.del('gzacct.granted');
@@ -1097,7 +1147,6 @@
       if (await handIn().catch(() => false)) { HAND = true; handed = true; }
     }
     if (!handed) await recall().catch(() => {});   // 2026-12-18：网页存档被清空 → 按记下的设备号接回服务器上的备份
-    if (HAND && IOS && !WX && !STANDALONE) handOut('cookie');   // Safari：随时可能被加到桌面，先备好票
     wrapSetNick();
     ready = true;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist(); }).catch(() => {}); } catch (_) { /* */ }
@@ -1122,11 +1171,12 @@
       prev = now;
       if (now.startsWith('a:')) { document.querySelectorAll('.gzac-m[data-relogin]').forEach((x) => x.remove()); setEntry('acct'); paintEntry();
         if (nick) setTimeout(() => { if (user()) ls.set('gs.nick.v1', ls.get(NICK) || nick); }, 0);   // 登录那一下全站昵称被换成账号昵称：马上换回来，不等网络
-        flushed.then(() => sync(wasGuest ? nick || '' : null)).then(() => { if (HAND && IOS && !WX && !STANDALONE) handOut('cookie'); }); }   // 备着的票换成这个账号的
+        flushed.then(() => sync(wasGuest ? nick || '' : null)).then(keepTicket); }   // 备着的票换成这个账号的
       else { const n = ls.get(NICK); setTimeout(() => { if (n) ls.set('gs.nick.v1', n); sync(); }, 0); }   // 2026-12-18：不清 meta——登录掉了 sync 会认出这是账号的进度、请他重新登录
       paintCard(); paintGuest();
     });
-    sync();
+    sync().then(keepTicket);
+    setInterval(keepTicket, 60000);
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
     setTimeout(() => { if (relogin && !user()) askRelogin(); else homeOpened(); }, 1200);
     new MutationObserver(() => { mountCard(); paintGid(); paintGuest(); paintOut(); paintEntry(); onCover(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
@@ -1135,6 +1185,7 @@
     const again = () => { if (!document.hidden && state.err && !state.busy && !getting) { retryN = 0; if (meta().owner === owner() && synced1) push(); else sync(); } };
     root.addEventListener('online', again);
     document.addEventListener('visibilitychange', again);
+    document.addEventListener('visibilitychange', keepTicket);
     root.addEventListener('pagehide', () => { if (firstDirty) push({ hide: true }); });
     // 预览：?gzacct=b,ask 进来直接弹登录提醒；,two 模拟「有两份进度」
     const q = (location.search.match(/[?&]gzacct=([^&]*)/) || [])[1] || '';
