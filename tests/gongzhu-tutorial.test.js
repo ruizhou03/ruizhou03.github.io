@@ -321,23 +321,26 @@ test('teach basic: every line I can play follows the script, one short sentence 
     if (C.isDone(r)) {
       lines++;
       const H = r.history;
-      assert.ok(H[0].plays[0].seat === 0 && H[0].plays[0].card === R.SPADE_TWO && H[0].winner === 3, '第 1 轮：我领 ♠2、上家收');
-      assert.ok(H[1].winner === 3 && !H[1].plays.some((p) => R.isScoring(p.card)), '第 2 轮：上家收、没分');
-      assert.ok(H[2].winner === 0 && has(H[2], R.SHEEP), '第 3 轮：羊归我');
-      assert.ok(H[3].plays[0].seat === 0 && H[3].winner === 1 && has(H[3], R.PIG), '第 4 轮：猪被我拱出来、下家自己收');
-      const mine = H[4].plays.find((p) => p.seat === 0).card;
-      assert.ok(R.suitOf(H[4].plays[0].card) === R.CLUB && R.suitOf(mine) !== R.CLUB && H[4].winner === 3, '第 5 轮：我垫牌、上家收');
-      assert.ok(H[5].winner === 0 && has(H[5], R.DOUBLER), '第 6 轮：变压器归我');
+      assert.ok(H[0].plays[0].seat === 0 && H[0].plays[0].card === R.SPADE_TWO && H[0].winner === 3, '第 1 轮：我出 ♠2、上家吃');
+      assert.ok(H[1].winner === 2, '第 2 轮：对家吃');
+      for (const i of [0, 1]) assert.ok(!H[i].plays.some((p) => R.isScoring(p.card)), '前两轮吃到的牌都没有分');
+      assert.ok(H[2].winner === 1 && has(H[2], R.PIG), '第 3 轮：下家自己吃下猪');
+      const mine = H[3].plays.find((p) => p.seat === 0).card;
+      assert.ok(R.suitOf(H[3].plays[0].card) === R.CLUB && R.suitOf(mine) !== R.CLUB && H[3].winner === 3, '第 4 轮：我垫牌、上家吃');
+      assert.ok(H[4].winner === 0 && has(H[4], R.SHEEP) && has(H[4], R.DOUBLER), '第 5 轮：羊和变压器都归我');
       assert.equal(R.roundScores(r)[0], 200);
       const said = replay(line).map((m) => m.text);
+      // 分数和牌的外号要等真的吃到了才说，不预告（2026-12-22 用户）
+      const at = (w) => said.findIndex((x) => x.includes(w));
+      for (const w of ['猪', '羊', '变压器', '分']) assert.ok(said.slice(1).findIndex((x) => x.includes(w)) + 1 > at('下家吃牌'), '「' + w + '」说早了');
       most = Math.max(most, said.length); longest = Math.max(longest, ...said.map(len));
       assert.equal(new Set(said).size, said.length, '没有重复的话');
       const all = said.join('\n');
       for (const w of ['52 张', '13 张', '「羊」', '「猪」', '「变压器」', '「垫牌」', '「全红」', '「拱猪」']) assert.ok(all.includes(w), '没讲 ' + w);
       return;
     }
-    const s = r.turn, g = s === 0 ? C.guide(r) : -1;
-    for (const c of s !== 0 ? [C.director(r, s)] : g >= 0 ? [g] : R.legalFor(r, 0)) {
+    const s = r.turn;   // 我这边不指定、不拦：每张合法的牌都走一遍
+    for (const c of s !== 0 ? [C.director(r, s)] : R.legalFor(r, 0)) {
       assert.ok(R.legalFor(r, s).includes(c), OUT(s) + '出了不合法的牌');
       const d = R.cloneRound(r);
       R.playCard(d, s, c);
