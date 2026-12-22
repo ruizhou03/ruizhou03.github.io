@@ -376,10 +376,12 @@ body.gz-fullscreen .site-footer { display: none !important; }
 /* 点了不能出的牌：抖一下 */
 .gz-hand .gz-card.nope { animation: gz-nope 0.28s ease-in-out; }
 /* 教程里久不出牌：建议的那张牌「呼吸」——只浮 4px、金边透明度 0.25↔0.7，亮度不变，不抢戏但看得见 */
-.gz-hand .gz-card.is-suggest { animation: gz-breathe 1.8s ease-in-out infinite alternate; z-index: 30 !important; }
+/* 层次不许动（2026-12-22 用户）：手牌永远右边压左边，提示的那张也一样——以前这里写了 z-index: 30，会整张盖住右边那张。
+   右半截金边被右边的牌压住，所以多抬起来一点，靠抬起 + 露出来的金边认出是哪张 */
+.gz-hand .gz-card.is-suggest { animation: gz-breathe 1.8s ease-in-out infinite alternate; }
 @keyframes gz-breathe {
-  from { transform: translateY(0); box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.25), 0 1px 3px rgba(20, 18, 15, 0.16); }
-  to { transform: translateY(-4px); box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.7), 0 0 14px 2px rgba(201, 169, 110, 0.35); }
+  from { transform: translateY(calc(var(--u) * -0.1)); box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.55), 0 1px 3px rgba(20, 18, 15, 0.16); }
+  to { transform: translateY(calc(var(--u) * -0.18)); box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.95), 0 0 14px 2px rgba(201, 169, 110, 0.45); }
 }
 .gz-btn.is-suggest { animation: gz-breathe-btn 1.8s ease-in-out infinite alternate; }
 @keyframes gz-breathe-btn {
@@ -623,6 +625,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-slot .gz-card.in { animation: none; }
   .gz-hand .gz-card.nope, .gz-seat.is-turn.is-hurry .gz-avatar { animation: none; }
   .gz-slot.is-ace::after, .gz-hand .gz-card.is-suggest, .gz-btn.is-suggest { animation: none; }
+  .gz-hand .gz-card.is-suggest { transform: translateY(calc(var(--u) * -0.14)); box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.95); }
 }
 
 /* ───── 联机 ───── */
