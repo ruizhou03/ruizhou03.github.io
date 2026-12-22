@@ -95,6 +95,7 @@
         busy = true; go.disabled = true; watch.disabled = true; err.hidden = true;
         const msg = await A.joinAs(inp.value, nick.value, mode);
         busy = false; go.disabled = false; watch.disabled = false;
+        if (msg === false) return;   // 不是填错的（网络…）：gongzhu.js 已经弹窗说了
         if (msg) { err.textContent = msg; err.hidden = false; (/房号/.test(msg) ? inp : nick).focus(); }
         else if (onClose) onClose(true);
       };

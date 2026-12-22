@@ -346,7 +346,7 @@
       if (!/^\d{4}$/.test(c)) { err.textContent = '房号是 4 位数字'; err.hidden = false; code.focus(); return; }
       joining = true;
       try { await A.joinByCode(c, mode); }
-      catch (e) { err.textContent = e && e.error === 'tutorial' ? '先打完或跳过教程，再开联机' : A.NET.message(e); err.hidden = false; }
+      catch (e) { const msg = e && e.error === 'tutorial' ? '先打完或跳过教程，再开联机' : A.formErr ? A.formErr(e) : A.NET.message(e); err.textContent = msg || ''; err.hidden = !msg; }
       finally { joining = false; }
     }
 

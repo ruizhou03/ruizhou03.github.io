@@ -54,6 +54,33 @@
 @keyframes gz-dl-fly { 0% { transform: translate(-14px, 10px) rotate(-8deg) scale(0.9); opacity: 0; } 18% { opacity: 1; } 60% { transform: translate(0, 0) rotate(-4deg) scale(1); } 100% { transform: translate(6px, -6px) rotate(-2deg) scale(1); } }
 @keyframes gz-dl-wh { 0%, 15% { opacity: 0; transform: translateX(10px); } 45% { opacity: 0.9; transform: translateX(0); } 100% { opacity: 0; transform: translateX(-10px); } }
 @media (prefers-reduced-motion: reduce) { .gz-cf-art.is-rank0 *, .gz-cf-art.is-invite * { animation: none !important; } }
+/* 提示弹窗（2026-12-22，gongzhu.js NOTICES；?gztip=0 回一行文字条）：框和确认框一样，画 = 标准猪头 + 右边一件道具 */
+.gz-notice { z-index: calc(var(--z-dialog) + 3); }
+.gz-notice > .gz-dialog:focus { outline: 0; }
+.gz-tip-art { width: 158px; margin: 4px auto 8px; }
+.gz-tip-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gz-tip-sig path { opacity: 0.22; animation: gz-tip-sig 2.4s ease-in-out infinite; }
+.gz-tip-sig path:nth-child(2) { animation-delay: 0.25s; }
+.gz-tip-sig path:nth-child(3) { animation-delay: 0.5s; }
+.gz-tip-hand { animation: gz-tip-turn 4s linear infinite; }
+.gz-tip-look { animation: gz-tip-look 3.2s ease-in-out infinite; }
+@keyframes gz-tip-sig { 0%, 55%, 100% { opacity: 0.22; } 20% { opacity: 0.8; } }
+@keyframes gz-tip-turn { to { transform: rotate(360deg); } }
+@keyframes gz-tip-look { 0%, 30%, 100% { transform: none; } 45%, 60% { transform: translateX(-7px); } 75%, 90% { transform: translateX(7px); } }
+/* 「正在重新连接」：浮在牌桌正中，不压暗，点得穿（不挡手牌和按钮） */
+.gz-netcard { position: fixed; left: 50%; top: 42%; z-index: calc(var(--z-dialog) + 1); transform: translate(-50%, -50%); width: min(230px, 70vw); pointer-events: none; animation: gz-netcard-in 0.24s ease-out; }
+.gz-netcard[hidden] { display: none; }
+.gz-netcard .gz-dialog.gz-sub.is-cf { width: 100%; padding: 14px 16px 16px; box-sizing: border-box; }
+.gz-netcard .gz-tip-art { width: 128px; margin: 2px auto 6px; }
+.gzx-pop-b .gz-netcard .gz-sub.is-cf h2 { font-size: 17.5px; margin: 0; }
+.gz-netcard-dots { display: flex; justify-content: center; gap: 7px; margin-top: 10px; }
+.gz-netcard-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--gz-ink-mute); opacity: 0.25; animation: gz-netcard-dot 1.5s ease-in-out infinite; }
+.gz-netcard-dots i:nth-child(2) { animation-delay: 0.25s; }
+.gz-netcard-dots i:nth-child(3) { animation-delay: 0.5s; }
+@keyframes gz-netcard-in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.94); } }
+@keyframes gz-netcard-dot { 30% { opacity: 1; } 60%, 100% { opacity: 0.25; } }
+@media (max-height: 460px) { .gz-netcard { top: 36%; } .gz-netcard .gz-tip-art { width: 92px; } }
+@media (prefers-reduced-motion: reduce) { .gz-tip-art *, .gz-netcard, .gz-netcard * { animation: none !important; } }
 /* 输入框跟着圆一点 */
 .gzx-dlg-b .gz-dialog .gz-input { border-radius: 12px; }
 
