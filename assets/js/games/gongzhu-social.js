@@ -273,6 +273,12 @@
       '<g class="gzp-joy">' + stk('M40.2 28.4q2.3-3 4.6 0M48.7 27.4q2.3-3 4.6 0', INK, 1.9) + '</g>' +
       '<g class="gzp-mad">' + stk('M39.2 22.6l6 2.4M54.4 21.2l-5.6 3.2', INK, 2.2) + '</g>' + blush(39.5, 33.5) + '</g>') + '</g></svg>';
   })();
+  /* 猪的形象统一（预览 ?gzpigs=b，gongzhu-pig.js）：同一只猪去掉深粉描边、换明暗和蹄子。渐变 id 不能重复，所以每次现画一只
+   * 牌桌上扔的留着贴纸白边；弹窗里的（pigDlg）不要白边 */
+  const PIGS = (GZSHEEP && window.GongzhuPig) || null;
+  const pigFlyer = () => PIGS ? PIG_B.replace(pigParts(), () => PIGS.body(pigParts())) : PIG_B;
+  const pigDlg = (hmm) => PIGS ? '<svg class="gzp" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><g transform="translate(32 32) scale(.92) translate(-32 -32)">' + PIGS.body(pigParts(), hmm) + '</g></svg>' : PIG_B;
+  if (PIGS) Object.defineProperty(ART, 'pig', { enumerable: true, get: () => sticker(PIGS.body(DRAW.pig())) });   // 互动面板上的图标
   // 贴在挨拱那人头像上的猪鼻子 + 猪耳朵（64 格，和头像一样大）；PIG_FACE_R = 跟牌桌坏猪同色的耳朵、鼻子，再冒两只小红角（和送羊冒羊角对应）
   const PIG_FACE_R = (() => {
     const d = 'M5 17C0 9 0-1 5-3.4 11-6 20-1 23 6 16 8 9 12 5 17Z', h = 'M20 5C14-1 14.5-9.5 21-13.5 20-7 23.5-2 29-.5Z', rim = ' stroke="' + CREAM + '" stroke-width="5" stroke-linejoin="round"';
@@ -648,7 +654,7 @@
       if (pigB) { ctx.S = Math.round(Math.max(46, Math.min(66, c.r * 2 * 1.45))); pigPath(ctx); if (vi) PIG3[ctx.brute ? 'x' : 'g'][vi - 1](ctx); }
       if (ev.prop === 'hammer') S = ctx.S = Math.round(S * (alt && alt.big ? 1.55 : 1.3));
       const end = pigB ? { x: ctx.sx, y: ctx.y } : alt && alt.end ? alt.end(ctx) : (kit && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
-      const el = mk('gz-sp-flyer', pigB ? PIG_B : (PROP_B && FLY_ART[ev.prop]) || PIC[ev.prop]);
+      const el = mk('gz-sp-flyer', pigB ? pigFlyer() : (PROP_B && FLY_ART[ev.prop]) || PIC[ev.prop]);
       if (pigB) { el.classList.add('is-pig', 'is-trot', 'is-fast'); el.style.width = el.style.height = ctx.S + 'px'; return pigFly(ev, el, a, ctx); }
       el.style.width = el.style.height = S + 'px';
       if (reduce()) {   // 减少动画：不飞，直接在落点淡入淡出
@@ -1143,7 +1149,7 @@
       // 两只小猪：跟在后面，到了一前一后蹦一下冒心心，再跟着妈妈跑走
       const s = Math.round(S * 0.56), py = y + (S - s) * 0.3, Q = PF(s, d);
       [0, 1].forEach((i) => {
-        const p = mk('gz-sp-flyer is-pig is-trot', PIG_B);
+        const p = mk('gz-sp-flyer is-pig is-trot', pigFlyer());
         p.style.width = p.style.height = s + 'px';
         const gap = (S * 0.5 + s * 0.75 * i + 6 * k), home = cx - d * gap, start = sx - d * gap, j = i * 0.04;
         settle(p, [
@@ -1488,5 +1494,5 @@
     panel.style.transformOrigin = f(tip) + 'px 0';
   }
 
-  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, FLY_ART, PIG_B, cleanText, TEXT_MAX, sticker, popTail };
+  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, FLY_ART, PIG_B, pigDlg, cleanText, TEXT_MAX, sticker, popTail };
 })();

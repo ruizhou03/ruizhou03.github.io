@@ -48,6 +48,7 @@
   // trickShow：一墩打满停多久；fly：分牌飞进吃牌区；fade：没分的牌就地淡出
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
   const PACE = { aiMin: 400, trickShow: 450, fly: 320, fade: 200, roundEnd: 800 };   // 2026-11-09 整体快约四分之一（一墩约 2.6 秒）
+  const PIGS = window.GongzhuPig || null;   // 猪的形象统一（预览 ?gzpigs=b，gongzhu-pig.js；没开就是 null，一切照旧）
   // 本机调试：?gzauto=1 让「我」也由 AI 代打并加速，用来一口气验到结算 / 一盘结束
   const AUTO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('gzauto') === '1';
   /* 盘终收尾预览（待用户挑）：?gzpv=final-a 领奖台 / final-b 墨园榜单 / final-c 原表加奖章；进页面读一次，不带参数 = 现状 */
@@ -3591,7 +3592,7 @@
     const tt = (match && match.totals) || [0, 0, 0, 0];
     let n0 = watching() ? 0 : tt[0];
     if (!n0) n0 = tt.reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
-    const pig = (window.GongzhuSocial && GongzhuSocial.PIG_B) || '';
+    const pig = dlgPig();
     const INK = '#1d1b18';
     return '<div class="gz-cf-art is-reset' + (done ? ' is-done' : fail ? ' is-fail' : '') + '" aria-hidden="true">' +
       '<svg class="gz-cf-ring" viewBox="0 0 120 120"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
@@ -3870,10 +3871,15 @@
     '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
+  // 弹窗里的小全身猪；?gzpigs=b：不带贴纸白边、和大脸一样的明暗，hmm = 疑惑（空排行榜）
+  function dlgPig(hmm) {
+    const So = window.GongzhuSocial;
+    return (So && (PIGS && So.pigDlg ? So.pigDlg(hmm) : So.PIG_B)) || '';
+  }
   /* ?gzpop=b：确认框照百变小咪暂停页的比例（300 宽、大圆角），正中一个会动的小猪：
    *   重开 = 小猪在一圈转着的箭头里原地小跑；离开 = 小猪一路小跑出门；结束 = 小猪在终点旗旁边蹦 */
   function confirmArt(okLabel) {
-    const pig = (window.GongzhuSocial && GongzhuSocial.PIG_B) || '';
+    const pig = dlgPig();
     if (!pig) return '';
     const kind = okLabel === '重开' ? 'again' : okLabel === '结束' ? 'end' : 'leave';
     const INK = '#1d1b18';
@@ -3904,7 +3910,7 @@
   /* ?gzdlg=b 小弹窗的画（和 confirmArt 同一个框、同一只猪）：
    *   invite = 信封带着链接飞出去、猪在旁边蹦；rank0 = 空领奖台，猪站在第一名的台子上东张西望 */
   function dlgArt(kind) {
-    const pig = (window.GongzhuSocial && GongzhuSocial.PIG_B) || '';
+    const pig = dlgPig(kind === 'rank0');
     const INK = '#1d1b18';
     if (kind === 'invite') {
       return '<div class="gz-cf-art is-invite" aria-hidden="true">' +
@@ -4559,7 +4565,8 @@
    * mood：awake 原版凶相 / sleep 闭眼打盹 / happy 眯眼笑。hat：在脸和角之间插一层（学士帽）。暂停页的打盹猪、学完教程那只戴帽猪都用它（2026-12-09 用户：跟新图标一个质感） */
   function pigHead(n, mood, hat) {
     const line = 'style="stroke:var(--pg-line,#3a2420)"';
-    const eyes = mood === 'awake'
+    const X = PIGS && PIGS.MOOD[mood];   // 得意 / 疑惑（?gzpigs=b，gongzhu-pig.js）
+    const eyes = X ? X.eyes : mood === 'awake'
       ? '<ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.8" fill="#b4392c"/>' +
         '<circle cx="54.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="85.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/>' +
         '<path d="M38 47 61 57M102 47 79 57" ' + line + ' stroke-width="5.5" stroke-linecap="round"/>'
@@ -4570,7 +4577,7 @@
       : mood === 'sleep'
         ? '<path d="M43 61q9 7 18 0M79 61q9 7 18 0" ' + line + ' stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M42 50 58 55M98 50 82 55" ' + line + ' stroke-width="4" stroke-linecap="round" opacity=".55"/>'
         : '<path d="M43 64q9-9 18 0M79 64q9-9 18 0" ' + line + ' stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M41 53q9-6 19-4M99 53q-9-6-19-4" ' + line + ' stroke-width="4.4" fill="none" stroke-linecap="round"/>';
-    const mouth = mood === 'awake'
+    const mouth = X ? X.mouth : mood === 'awake'
       ? '<path d="M50 103q22 10 42-6" ' + line + ' stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" ' + line + ' stroke-width="1.3" stroke-linejoin="round"/>'
       : mood === 'sad'
         ? '<path d="M60 107q10-7 20 0" ' + line + ' stroke-width="3.4" fill="none" stroke-linecap="round"/>'

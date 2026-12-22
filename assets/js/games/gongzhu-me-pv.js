@@ -1615,7 +1615,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'gzld';
       wrap.innerHTML = '<div class="gzld-t"><svg aria-hidden="true"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + MINI_PIG + '</g></g></svg></div>' +
+        '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + (root.GongzhuPig ? root.GongzhuPig.mini() : MINI_PIG) + '</g></g></svg></div>' +
         '<div class="gzld-row"><span class="gzld-two">' + ICONS.signal + ICONS.off + '</span><button type="button" class="gzld-retry" aria-label="重试">' + ICONS.retry + '</button></div>';
       old.appendChild(wrap);   // 放在原来那条细条里面：显示 / 隐藏跟着它走（data-cover-step="load"）
       old.classList.add('gzld-host');
@@ -1833,7 +1833,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed(), gotCoins };
+    const api = { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt };
     root.GongzhuMePv.api = api;
     return api;
   }

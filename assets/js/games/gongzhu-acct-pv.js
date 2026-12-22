@@ -768,13 +768,14 @@
       Me.gotCoins(f.n, f.k === 'gift' ? '登录成功' : '欢迎回来', f.k === 'gift' ? nameGuide : null);
       return;
     }
+    const P = root.GongzhuPig;   // 猪的形象统一（预览 ?gzpigs=b）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
     let html;
-    if (f.k === 'restored') html = ART + '<b class="gzme-low-t">进度回来了</b>' +
+    if (f.k === 'restored') html = (P ? P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' +
       (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
     else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
     else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
-    else if (f.k === 'grant') html = ART + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
+    else if (f.k === 'grant') html = (P && Me && Me.redeemArt ? Me.redeemArt().replace('gzart-svg', 'gzart-svg gzpg-dlg') : ART) + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
       (f.n ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip ? '<p class="gzac-p">会员 +' + f.vip + ' 天</p>' : '');
     if (!html) return;
     const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
@@ -886,7 +887,7 @@
   }
   function askSame(n) {
     return new Promise((res) => {
-      const m = mask(ART + '<b class="gzme-low-t">' + (n ? '接着「' + esc(n) + '」的进度玩？' : '接着原来的进度玩？') + '</b>' +
+      const m = mask((root.GongzhuPig ? loginArt() : ART) + '<b class="gzme-low-t">' + (n ? '接着「' + esc(n) + '」的进度玩？' : '接着原来的进度玩？') + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-no>不是我</button><button type="button" class="gzmp-btn is-pri" data-yes>接着玩</button></div>', '接着玩');
       m.addEventListener('click', (e) => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]')) { close(m); res(!!y); } });
     });

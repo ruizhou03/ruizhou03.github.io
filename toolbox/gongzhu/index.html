@@ -300,6 +300,8 @@ body_class: gz-fullscreen
 <link rel="prefetch" href="/assets/js/games/gongzhu-rim-pv.js?v={{ site.time | date: '%s' }}">
 <link rel="prefetch" href="/assets/js/games/gongzhu-room-pv.js?v={{ site.time | date: '%s' }}">
 <script>window.GZ_BUILD = "{{ site.time | date: '%s' }}"; window.GZ_MIN = {{ site.data.gongzhu_min | jsonify }};</script>
+<!-- 猪的形象统一（预览 ?gzpigs=b，2026-12-22；?gzpigs=0 关）：标准猪都在这一份里，要排在最前面。只记在当前标签页，没开就不加载、各处照旧 -->
+<script>try { if (/[?&]gzpigs=/.test(location.search)) sessionStorage.setItem('gzpigs.pv', /[?&]gzpigs=b/.test(location.search) ? 'b' : ''); if (sessionStorage.getItem('gzpigs.pv') === 'b') document.write('<script src="/assets/js/games/gongzhu-pig.js?v=' + window.GZ_BUILD + '"><\/script>'); } catch (_) { /* 存不了就不开 */ }</script>
 <!-- 存档跟着账号走（2026-12-17 用户说上线：默认开，?gzacct=0 关；用户：玩得好好的不能突然变成新号）：全站登录（auth.js + 登录弹层 auth.html）和存档备份 gongzhu-acct-pv.js。
      ?gzacct=0 时整段不加载（template 里的东西浏览器不跑）；要排在游戏代码前面，昵称得在 gongzhu.js 读之前摆好 -->
 <template id="gz-auth-tpl">{% include auth.html %}</template>
@@ -344,7 +346,7 @@ body_class: gz-fullscreen
 </script>
 <!-- 版本号依赖（2026-12-13）：下面这几份是 gongzhu.js 运行时再加载的，scripts/offline/gen-game-versions.js 只认页面里写明的 src / href，
      不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数 -->
-<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-hub-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"></template>
+<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-hub-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"></template>
 <!-- 主页面入口改版（2026-12-13 用户说上线）：底下文字链换成一排图标，默认加载；?gzhub=0 回旧版，?gzhub=b|c 看另两种。不在上面清单里 -->
 <script>if (!/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->

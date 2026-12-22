@@ -150,6 +150,7 @@
     '<ellipse cx="32" cy="38" rx="20.5" ry="17.5" fill="#d6cfc2"/>' + eyes(33, 8.5, 2.9) +
     '<ellipse cx="32" cy="42" rx="8.5" ry="6" fill="#c2b9aa"/><ellipse cx="28.8" cy="42" rx="1.7" ry="2.5" fill="#6d6559"/><ellipse cx="35.2" cy="42" rx="1.7" ry="2.5" fill="#6d6559"/>' +
     line('M28.5 50q3.5 2.4 7 0', 2.2, '#6d6559')) };
+  if (window.GongzhuPig) GUEST.svg = window.GongzhuPig.guest();   // 预览 ?gzpigs=b：标准猪的小脸，没上色
   const byId = {};
   for (const a of HUMAN.concat(ROBOT, ROBOT_PRO, ROBOT_NEW, [GUEST])) byId[a.id] = a;
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
