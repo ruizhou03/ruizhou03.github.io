@@ -1612,7 +1612,7 @@
     function makeLoader() {
       const old = cover.querySelector('.gz-cover-load'), bar = old && old.querySelector('i');
       if (!bar) return null;
-      // 预览 ?gzpigs=b：直的进度条 + 游戏里那只猪头（画法在 gongzhu-pig.js runner）
+      // 直的进度条 + 游戏里那只猪头（画法在 gongzhu-pig.js runner）
       const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(A.pigHead) : null;
       const wrap = document.createElement('div');
       wrap.className = 'gzld';

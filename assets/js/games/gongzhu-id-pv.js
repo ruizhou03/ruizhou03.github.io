@@ -130,7 +130,7 @@
   function okCard(k, n, then) {
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
     if (Me && Me.gotCoins) {
-      const P = root.GongzhuPig, art = P && (k === 'pw' ? P.lock() : k === 'home' ? P.phone() : '');   // 预览 ?gzpigs=b
+      const P = root.GongzhuPig, art = P && (k === 'pw' ? P.lock() : k === 'home' ? P.phone() : '');   // 标准猪（?gzpigs=0 回旧）
       Me.gotCoins(n, OK[k][1], then, art || OK[k][0]);
     }
   }
@@ -532,7 +532,7 @@
     const o = nb(), force = !expForced && /[?&]gzid=[^&]*,exp/.test(q);
     if (o.live || (o.exp && !force) || document.querySelector('.gzid-exp')) return;
     if (!o.newb && !force) return;   // 上线前的老玩家没当过新手，不弹「已结束」
-    if (document.querySelector('.gzmp-mask, .gzac-m')) return;   // 别的弹窗开着：等下次打开「我的」再弹
+    if (document.querySelector('.gzmp-mask, .gzac-m, .gzsh-cf, #sa-overlay.open')) return;   // 别的弹窗开着：等下次打开「我的」再弹
     if (!document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]')) return;   // 只在打开「我的」时弹（2026-12-17 用户），一进游戏不弹
     const left = ITEMS().filter((x) => !x.done);
     if (!left.length) return;

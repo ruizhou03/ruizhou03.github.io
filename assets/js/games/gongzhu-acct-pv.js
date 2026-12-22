@@ -768,7 +768,7 @@
     let f = held || null;
     if (!f) { try { f = J(sessionStorage.getItem(FLASH), null); sessionStorage.removeItem(FLASH); } catch (_) { /* */ } }
     if (!f) return;
-    // 预览 ?gzpigs=b：补偿里有会员 → 弹窗要画自己那张真会员卡，商店代码是后加载的，等它一下（最多 4 秒，等不到就用小标识）
+    // 补偿里有会员 → 弹窗要画自己那张真会员卡，商店代码是后加载的，等它一下（最多 4 秒，等不到就用小标识）
     const card = root.GongzhuPig && f.k === 'grant' && f.vip ? (root.GongzhuShopPv ? root.GongzhuShopPv.card() : '') : '';
     if (root.GongzhuPig && f.k === 'grant' && f.vip && !card && (tries || 0) < 20) { setTimeout(() => flash(f, (tries || 0) + 1), 200); return; }
     // 2026-12-17 用户：发猪币一律用游戏里兑换成功那张猪币卡（猪抱金币 +N 猪币、收下、金币雨落进余额）
@@ -777,7 +777,7 @@
       Me.gotCoins(f.n, f.k === 'gift' ? '登录成功' : '欢迎回来', f.k === 'gift' ? nameGuide : null);
       return;
     }
-    const P = root.GongzhuPig;   // 猪的形象统一（预览 ?gzpigs=b）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
+    const P = root.GongzhuPig;   // 猪的形象统一（?gzpigs=0 回旧）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
     let html;
     if (f.k === 'restored') html = (P ? P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' +
       (f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
