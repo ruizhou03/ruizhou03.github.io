@@ -346,6 +346,25 @@
       [1.65, 1.98, 2.31].forEach((dt) => { tone(a, d, t + dt, { freq: 150, to: 60, dur: 0.12, gain: 0.18, glide: 0.1 }); nz(a, d, t + dt, { dur: 0.05, gain: 0.1, freq: 900, q: 1 }); });
       tone(a, d, t + 2.5, { freq: 420, to: 640, dur: 0.18, gain: 0.07, type: 'sawtooth', lp: 1500, lpq: 3, vib: [9, 20] });
     },
+    /* ?gzsheep=b（2026-12-22 预览）：送羊、点赞、拖鞋 */
+    // 送羊（对真人）：落地一声软软的「咩」，高兴时再叫一声短的
+    psheep(a, t, d) {
+      [[0.04, 520, 470, 0.36], [1.7, 600, 540, 0.22]].forEach(([dt, f0, f1, dur]) => tone(a, d, t + dt, { freq: f0, to: f1, dur, gain: 0.07, type: 'sawtooth', lp: 1700, lpq: 3, vib: [11, 26], attack: 0.03 }));
+    },
+    // 送羊（对机器人）：粗嗓子「咩——」+ 撞上那一下「咚」
+    psheepx(a, t, d) {
+      tone(a, d, t + 0.04, { freq: 330, to: 290, dur: 0.42, gain: 0.08, type: 'sawtooth', lp: 1200, lpq: 4, vib: [10, 30], attack: 0.03 });
+      tone(a, d, t + 1.12, { freq: 200, to: 55, dur: 0.22, gain: 0.24, glide: 0.18 });
+      nz(a, d, t + 1.12, { dur: 0.12, gain: 0.18, type: 'lowpass', freq: 1200, q: 0.8 });
+    },
+    // 点赞：两下亮亮的「叮」
+    pthumb(a, t, d) { [0.2, 0.56].forEach((dt, i) => [1, 2.5].forEach((m, j) => tone(a, d, t + dt, { freq: (880 + i * 220) * m, dur: j ? 0.12 : 0.22, gain: j ? 0.02 : 0.07, type: j ? 'sine' : 'triangle' }))); },
+    // 拖鞋：「啪」一声脆的
+    pslipper(a, t, d) {
+      nz(a, d, t + 0.1, { dur: 0.08, gain: 0.4, freq: 1600, q: 0.6 });
+      nz(a, d, t + 0.105, { dur: 0.05, gain: 0.15, type: 'highpass', freq: 3200, q: 0.8 });
+      tone(a, d, t + 0.1, { freq: 220, to: 90, dur: 0.1, gain: 0.1 });
+    },
     // 封面「拱猪」字标点一下：鼻子拱的同时「哼哼」两声短的（音高每次随机一点，连点不腻），加一口鼻子喷气
     snort(a, t, d) {
       const k = 0.9 + Math.random() * 0.25;
