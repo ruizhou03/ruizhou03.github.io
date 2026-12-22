@@ -13,6 +13,15 @@
  *     · 有界：超过条数上限按最早插入淘汰(FIFO)；activate 时按 TTL 清过期。
  *     · 不叫「已离线」、不进内容库、随时可被回收——纯粹是弱网 / 秒回退的兜底。
  *
+ *   Layer G「游戏」GAME_CACHE —— 2026-12-22 加（朋友断网打开拱猪，看到的是三周前的版本）。
+ *     游戏页（/toolbox/xxx/）跟文章不一样：天天在改，联机还要新旧一致，所以永远「有网就用最新」，存着的只当断网 / 太慢时的后备：
+ *       · 存进离线书架的游戏页不再 cache-first（以前点过「下载全部」的人有网也一直是那天的版本）；
+ *       · 后备只留最近那一份：同一页带 ?room= / ?from= 打开也算同一页（以前分开存，断网打开原网址会翻出很久以前的）；
+ *       · 后备放了两天以上，愿意多等一会儿网络（10 秒，平时 4 秒）。
+ *     页面里带 id="zircon-assets" 清单的（现在是拱猪）再进一步：
+ *       · 按内容指纹存文件（键是「路径?zh=指纹」，存之前核对过）：换了部署号、内容没变就直接用手机里的，只下真改过的；
+ *       · 页面空闲时发 GAME_SYNC：整套下齐了才换上新的一套，断网打开的永远是「最近一次下齐的完整版本」，不会半新半旧。
+ *
  * ─────────────────────────────────────────────────────────────────────────
  * 曾经踩过的坑（务必守住）：
  *  1. 部署新版本绝不清空用户已有缓存。别再用 v1/v2 命名空间在 activate 全删。
@@ -22,6 +31,7 @@
  * ─────────────────────────────────────────────────────────────────────────
  *
  * 消息接口（postMessage，配 MessageChannel 单次问答）：
+ *   游戏：      GAME_SYNC {url}             把这个游戏站点上现在这一版整套备好 → {ok, v 版本, b 部署号}
  *   保存书架：  SAVE_OFFLINE {url|urls, assets?, excludeAssets?, force?} → 进度 + 完成(带字节数)
  *              REMOVE_OFFLINE {urls[]}      从书架删除这些 URL（页面 + 其独占资源）
  *              IS_SAVED_BATCH {urls[]}      这些 URL 哪些在书架里
@@ -40,6 +50,8 @@ const PAGE_CACHE  = 'ruizhou03-pages';
 const ASSET_CACHE = 'ruizhou03-assets';
 // 离线书架（显式保存，永久）
 const SAVED_CACHE = 'ruizhou03-saved';
+// 游戏：最近一次下齐的整套（见文件头 Layer G）
+const GAME_CACHE = 'ruizhou03-games';
 // Gate 6 修复旧版斗地主的“更新按钮仍命中旧 HTML”闭环。迁移成功后写入
 // SAVED_CACHE 哨兵，只执行一次；不清理或改写其他离线书架内容。
 const DDZ_SAVED_MIGRATION = '/__zircon_migrations__/doudizhu-20260801g8c';
@@ -147,10 +159,10 @@ self.addEventListener('fetch', (event) => {
   try { url = new URL(req.url); } catch { return; }
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(handleFetch(req, url));
+  event.respondWith(handleFetch(req, url, event));
 });
 
-async function handleFetch(req, url) {
+async function handleFetch(req, url, event) {
   // 版本清单：前端判断「有没有新版」的真相来源。已保存页被 cache-first 后
   // 无法自证过期，必须靠这个联网拿到的小文件比对——所以它走 network-only，
   // 离线时才回退到上次缓存（给个能用的近似），从不进书架、从不被 cache-first。
@@ -166,6 +178,9 @@ async function handleFetch(req, url) {
 
   const html = isHTMLRequest(req);
 
+  // ── Layer G：游戏页有网就用最新，存着的只当后备 ──
+  if (html && isGamePath(url.pathname)) return handleGame(req, url, event);
+
   // ── Layer 1：书架命中 → cache-first，秒开、不联网、不偷偷更新 ──
   // 导航带 query（?room=1234 等）时按无 query 的干净 URL 命中书架副本。
   const saved = await caches.open(SAVED_CACHE);
@@ -175,7 +190,221 @@ async function handleFetch(req, url) {
 
   // ── Layer 0：浏览缓存 ──
   if (html) return handleHtmlAmbient(req, url);
-  return handleAssetAmbient(req);
+  const mine = await gameAsset(req, url, event);
+  if (mine) return mine;
+  const res = await handleAssetAmbient(req);
+  return res.status === 504 ? (await gameAssetSaved(url)) || res : res;
+}
+
+/* ───────────────────────── Layer G：游戏 ───────────────────────── */
+const isGamePath = (p) => /^\/toolbox\/[^/]+\/$/.test(p);
+const GAME_META = '/__zircon_game__';          // GAME_META + 页面路径 → 这一套的清单 { v, b, at, m }；GAME_META + '/b/' + 部署号 → 那次部署的清单
+const metaKey = (path) => self.location.origin + GAME_META + path;
+const fileKey = (path, hash) => self.location.origin + path + '?zh=' + hash;
+const FRESH_WAIT = 4000, STALE_WAIT = 10000, STALE_AGE = 2 * 86400000;
+
+function parseGameHtml(text) {
+  const m = text.match(/<script type="application\/json" id="zircon-assets">([\s\S]*?)<\/script>/);
+  if (!m) return null;
+  try { const j = JSON.parse(m[1]); return j && j.b && j.v && j.m && j.m.a ? j : null; } catch (_) { return null; }
+}
+async function readJson(cache, key) {
+  try { const r = await cache.match(key); return r ? await r.json() : null; } catch (_) { return null; }
+}
+const putJson = (cache, key, j) => cache.put(key, new Response(JSON.stringify(j), { headers: { 'content-type': 'application/json' } }));
+
+// 部署号 → 清单。网页一到手就记下来；它引的文件紧跟着就来要，所以文件那边要等一下这里
+const buildMaps = new Map();
+let mapPending = null;
+function rememberBuild(text) {
+  const j = parseGameHtml(text);
+  if (!j) return null;
+  buildMaps.set(String(j.b), j.m);
+  return j;
+}
+async function mapOfBuild(b) {
+  if (buildMaps.has(b)) return buildMaps.get(b);
+  const j = await readJson(await caches.open(GAME_CACHE), metaKey('/b/' + b));
+  if (j) buildMaps.set(b, j);
+  else if (mapPending) await Promise.race([mapPending, new Promise((r) => setTimeout(r, 8000))]);
+  return buildMaps.get(b) || null;
+}
+
+const keepAlive = (event, p) => { try { event.waitUntil(p); } catch (_) { /* 已经答完了：能跑完最好，跑不完下次再来 */ } };
+async function handleGame(req, url, event) {
+  const page = url.origin + url.pathname;
+  const ctrl = new AbortController();
+  const hardStop = setTimeout(() => ctrl.abort(), 20000);
+  let gotMap;
+  mapPending = new Promise((r) => { gotMap = r; });
+  const net = fetch(req, { cache: 'no-cache', signal: ctrl.signal }).then((res) => {
+    if (!res || !res.ok) { gotMap(); return res; }
+    const copy = res.clone();
+    keepAlive(event, copy.text().then(async (text) => {
+      const j = rememberBuild(text);
+      gotMap();
+      if (!/name="zircon-page-version"|http-equiv="refresh"/.test(text)) return;
+      if (j) await putJson(await caches.open(GAME_CACHE), metaKey('/b/' + j.b), j.m);
+      await keepGamePage(page, new Response(text, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', date: res.headers.get('date') || new Date().toUTCString() } }));
+    }).catch(() => {}).then(gotMap));
+    return res;
+  }).catch((e) => { gotMap(); throw e; }).finally(() => clearTimeout(hardStop));
+  net.catch(() => {});
+  const back = await gameFallback(page).catch(() => null);
+
+  if (!back) {
+    try { const res = await net; if (res) return res; } catch (_) { /* 落到下面 */ }
+    return offlinePage();
+  }
+  keepAlive(event, net.catch(() => {}));   // 先吐了后备的话，网络那份照样收完存下，下次就是新的
+  const winner = await Promise.race([
+    net.then((res) => (res && res.status < 500 ? res : null), () => null),
+    new Promise((r) => setTimeout(() => r(null), back.old ? STALE_WAIT : FRESH_WAIT)),
+  ]);
+  if (winner) return winner;
+  gotMap();   // 给的是后备：它引的文件别再等网络那份的清单
+  return back.res;
+}
+
+// 断网 / 太慢时给哪一份：下齐过整套的优先；没有就在浏览缓存和书架里挑最近的（带不带 ? 都算同一页）
+async function gameFallback(page) {
+  const aged = (t) => !t || Date.now() - t > STALE_AGE;
+  const game = await caches.open(GAME_CACHE);
+  const full = await game.match(page);
+  if (full) { const m = await readJson(game, metaKey(new URL(page).pathname)); return { res: full, old: aged(m && m.at) }; }
+  let best = null;
+  for (const name of [PAGE_CACHE, SAVED_CACHE]) {
+    const cache = await caches.open(name);
+    for (const res of await cache.matchAll(page, { ignoreSearch: true })) {
+      const t = Date.parse(res.headers.get('date') || '') || 0;
+      if (!best || t > best.t) best = { res, t };
+    }
+  }
+  return best && { res: best.res, old: aged(best.t) };
+}
+// 浏览缓存里这一页只留最新这一份（以前每种 ?room= / ?from= 各存一份，旧的一直躺着）
+async function keepGamePage(page, res) {
+  const cache = await caches.open(PAGE_CACHE);
+  await cache.delete(page, { ignoreSearch: true });
+  await cache.put(page, res);
+  await trimCache(PAGE_CACHE, MAX_PAGES);
+}
+
+const inBuild = (url) => (/^\d{9,}$/.test(url.searchParams.get('v') || '') && url.pathname.startsWith('/assets/') ? url.searchParams.get('v') : '');
+const typeOf = (res) => ({ headers: { 'content-type': res.headers.get('content-type') || 'application/octet-stream' } });
+async function sha1Hex(buf) {
+  const d = await crypto.subtle.digest('SHA-1', buf);
+  return Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, '0')).join('').slice(0, 12);
+}
+/* 按内容指纹取文件：手机里有一模一样的就用它，没有就下一份、核对过指纹再存。
+ * 不是游戏清单里的文件回 null，照旧走浏览缓存 */
+async function gameAsset(req, url, event) {
+  const b = inBuild(url);
+  // 字体、图标：网址里的 ?v= 就是内容指纹，下齐过的直接用。走浏览缓存的话每次部署后都会在后台把两份大字体（300 多 KB）整个重下
+  if (!b && url.searchParams.has('v') && url.pathname.startsWith('/assets/')) return gameAssetSaved(url);
+  if (!b || !self.crypto || !crypto.subtle) return null;
+  const map = await mapOfBuild(b);
+  const hash = map && (map.a[url.pathname] || (map.o || {})[url.pathname]);
+  if (!hash) return null;
+  const cache = await caches.open(GAME_CACHE);
+  const hit = await cache.match(fileKey(url.pathname, hash));
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res && res.ok && res.type === 'basic') keepAlive(event, storeGameFile(cache, url.pathname, hash, res.clone()).catch(() => {}));
+    if (res) return res;
+  } catch (_) { /* 断网：退回浏览缓存，再不行 504 */ }
+  return null;
+}
+async function storeGameFile(cache, path, hash, res) {
+  const buf = await res.arrayBuffer();
+  if (await sha1Hex(buf) !== hash) return false;   // 清单和文件对不上（刚推上去、清单还没跟上那一两分钟）：不存，免得以后拿错
+  await cache.put(fileKey(path, hash), new Response(buf, typeOf(res)));
+  return true;
+}
+// 自带固定网址的（字体、图标），从最近下齐的那一套里找
+async function gameAssetSaved(url) {
+  try {
+    const cache = await caches.open(GAME_CACHE);
+    for (const k of await cache.keys()) {
+      if (!k.url.startsWith(self.location.origin + GAME_META + '/toolbox/')) continue;
+      const j = await readJson(cache, k);
+      const hash = j && j.m && (j.m.a[url.pathname + url.search] || j.m.a[url.pathname]);
+      const hit = hash && await cache.match(fileKey(url.pathname, hash));
+      if (hit) return hit;
+    }
+  } catch (_) {}
+  return null;
+}
+
+const syncing = new Map();
+function syncGame(path) {
+  if (!syncing.has(path)) syncing.set(path, doSyncGame(path).catch(() => ({ ok: false })).finally(() => syncing.delete(path)));
+  return syncing.get(path);
+}
+async function timedFetch(u, opt, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, Object.assign({ signal: c.signal }, opt)); return { r, buf: r.ok ? await r.arrayBuffer() : null }; } finally { clearTimeout(t); }
+}
+async function doSyncGame(path) {
+  if (!isGamePath(path)) return { ok: false };
+  const origin = self.location.origin, page = origin + path;
+  const cache = await caches.open(GAME_CACHE);
+  const cur = await readJson(cache, metaKey(path));
+  const got = await timedFetch(page, { cache: 'no-cache' }, 30000);
+  if (!got.buf) return { ok: false };
+  const text = new TextDecoder().decode(got.buf);
+  const j = rememberBuild(text);
+  if (!j) return { ok: false };
+  if (cur && +cur.b > +j.b) return { ok: true, v: cur.v, b: cur.b };   // 线路上某个节点还没更新：别往回退
+  if (cur && cur.b === j.b && await cache.match(page)) return { ok: true, v: cur.v, b: cur.b };
+
+  const keys = (await cache.keys()).map((k) => k.url);
+  const todo = Object.entries(j.m.a);
+  for (const [k, h] of Object.entries(j.m.o || {})) if (keys.some((u) => u.startsWith(origin + k.split('?')[0] + '?zh='))) todo.push([k, h]);   // 用到过的才跟着更新
+  let bad = 0, down = 0;
+  const one = async ([k, hash]) => {
+    const [p, q] = k.split('?');
+    if (await cache.match(fileKey(p, hash))) return;
+    const u = origin + p + '?' + (q || (/\.(js|css)$/.test(p) ? 'v=' + j.b : 'zh=' + hash));
+    // 页面刚下过的那份直接拿来用（指纹对得上才算）
+    const have = await (await caches.open(ASSET_CACHE)).match(u);
+    if (have && await storeGameFile(cache, p, hash, have.clone())) return;
+    const f = await timedFetch(u, { cache: 'no-cache' }, 90000);
+    if (!f.buf) { bad++; return; }
+    down += f.buf.byteLength;
+    if (!await storeGameFile(cache, p, hash, new Response(f.buf, typeOf(f.r)))) bad++;
+  };
+  let fail = null;
+  await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length && !fail) { try { await one(todo.shift()); } catch (e) { fail = e; } } }));
+  if (fail || bad) return { ok: false, bad };   // 没下齐：已经下好的留着，下次接着下；断网时仍用上一套
+
+  // 全齐了才换：网页最后放。上一套的文件多留一轮（可能还有开着的旧页面要用）
+  const now = new Date();
+  await cache.put(page, new Response(text, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', date: now.toUTCString() } }));
+  await putJson(cache, metaKey('/b/' + j.b), j.m);
+  await putJson(cache, metaKey(path), { v: j.v, b: j.b, at: +now, m: j.m, prev: cur ? { b: cur.b, m: cur.m } : null });
+  await sweepGames(cache);
+  return { ok: true, v: j.v, b: j.b, down };
+}
+// 只留每个游戏现在这一套和上一套，其余清掉
+async function sweepGames(cache) {
+  const keep = new Set(), files = new Set(), keys = await cache.keys();
+  const top = self.location.origin + GAME_META;
+  for (const k of keys) {
+    if (!k.url.startsWith(top + '/toolbox/')) continue;
+    const j = await readJson(cache, k);
+    if (!j) continue;
+    for (const g of [j, j.prev]) {
+      if (!g || !g.m) continue;
+      keep.add(top + '/b/' + g.b);
+      for (const [p, h] of Object.entries(Object.assign({}, g.m.o, g.m.a))) files.add(fileKey(p.split('?')[0], h));
+    }
+  }
+  for (const k of keys) {
+    const isFile = k.url.includes('?zh='), isBuild = k.url.startsWith(top + '/b/');
+    if ((isFile && !files.has(k.url)) || (isBuild && !keep.has(k.url))) await cache.delete(k);
+  }
 }
 
 // HTML：network-first，写入有界浏览缓存；离线回退缓存。
@@ -220,6 +449,10 @@ async function handleHtmlAmbient(req, url) {
     if (baseCached) return baseCached;
   }
 
+  return offlinePage();
+}
+
+function offlinePage() {
   return new Response(
     '<!doctype html><meta charset="utf-8"><title>离线</title>' +
     '<p style="font-family:serif;text-align:center;margin-top:30vh;color:#666;">' +
@@ -258,7 +491,9 @@ async function handleAssetAmbient(req) {
 /* 同一个文件只换了 ?v= 版本号（2026-12-13，国内打开拱猪每次都很慢）：
  * 页面上 /assets/ 的 ?v= 是整站部署时间，一天推几十次、每次全换号 → 缓存全落空，国内每次都重下几百 KB。
  * 现在：换了号、缓存里没有这个网址时，拿上次存下的那一份（按路径记，附 ETag）问服务器一句 If-None-Match，
- * 内容没变 GitHub 回 304（几十字节），就直接用缓存那份；变了照常整份下。ETag 是 GitHub 按内容给的，不会拿错版本。 */
+ * 内容没变 GitHub 回 304（几十字节），就直接用缓存那份；变了照常整份下。
+ * 2026-12-22 实测：GitHub Pages 的 ETag 是「部署时间 + 文件大小」，每次部署全站都变 → 跨部署从来命中不了，只在同一次部署里有用。
+ * 拱猪已改按内容指纹（上面 Layer G）；百变小咪还走这里，接法见 docs/LESSONS-from-gongzhu.md。 */
 const etagKey = (url) => url.origin + url.pathname + '?sw-etag';
 function etagWorthy(url) { return url.origin === self.location.origin && url.pathname.startsWith('/assets/') && url.searchParams.has('v'); }
 async function rememberEtag(req, res, cache) {
@@ -392,6 +627,16 @@ self.addEventListener('message', async (event) => {
     if (port) { try { port.postMessage(msg); } catch {} }
     else if (event.source) { try { event.source.postMessage(msg); } catch {} }
   };
+
+  if (data.type === 'GAME_SYNC') {
+    let path = '';
+    try { path = new URL(data.url, self.location.origin).pathname; } catch {}
+    const job = syncGame(path);
+    keepAlive(event, job);
+    const r = await job;
+    reply(Object.assign({ type: 'GAME_SYNC_DONE' }, r));
+    return;
+  }
 
   // ─────────── 新接口：离线书架 ───────────
   if (data.type === 'SAVE_OFFLINE') {
