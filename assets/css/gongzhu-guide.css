@@ -93,3 +93,63 @@
 @media (prefers-reduced-motion: reduce) {
   .gz-guide, .gz-guide-card, .gz-guide-glow, .gz-first-pop, .gz-first-card.is-learn { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
 }
+
+/* ───── ?gzteach=b（2026-12-22 用户，预览）：教程一步一句 ─────
+ * 这一段只认 html.gzt-b 或 gzt- 开头的类，不带参数时什么也不影响 */
+/* 桌上已经有牌时讲解让开：up = 上半桌（我的牌在下面），low = 我出牌的位置（别家三张都在） */
+.gz-coach.is-say.is-up { top: auto; bottom: calc(50% + var(--th) * 0.5); transform-origin: 50% 100%; }
+.gz-coach.is-say.is-up, .gz-coach.is-say.is-up.on { transform: translate(-50%, 0) scale(var(--cs, 1)); }
+.gz-coach.is-say.is-low { top: calc(50% + var(--th) * 0.46); transform-origin: 50% 0; }
+.gz-coach.is-say.is-low, .gz-coach.is-say.is-low.on { transform: translate(-50%, 0) scale(var(--cs, 1)); }
+/* 桌心矮、放不下时（gongzhu.js fitCoach）：收掉印章和金线，再不够整段缩小 */
+.gzt-b .gz-coach.is-say:not(.is-up):not(.is-low).on { transform: translate(-50%, -50%) scale(var(--cs, 1)); }
+.gz-coach.is-tight .gz-coach-seal, .gz-coach.is-say.is-tight .gz-coach-text::after { display: none; }
+.gz-coach.is-tight .gz-coach-text { line-height: 1.5; }
+.gz-coach.is-tight .gz-coach-parts:not(:empty) { margin-top: 6px; }
+.gz-coach.is-tight .gz-coach-more { margin-top: 6px; }
+/* 摆一排牌：四张就摆开，一手黑桃那种多的叠着露左上角 */
+.gzt-show { display: flex; justify-content: center; }
+.gzt-show .gz-card.gz-handlike { --q: 52px; width: 52px; height: 75px; border-radius: 5px; flex: none; }
+.gzt-show .gz-card + .gz-card { margin-left: 10px; }
+.gzt-show.is-many .gz-card + .gz-card { margin-left: -16px; box-shadow: -1px 0 3px rgba(20, 18, 15, 0.14); }
+.gzt-cl { display: inline-block; }
+/* 讲这一轮时桌上那四张整个收起（原来留 7% 的影子，正好透在字底下） */
+.gzt-b .gz-center.is-review .gz-slot .gz-card, .gzt-b .gz-center.is-review .gz-slot::after { opacity: 0; }
+.gzt-note { font-size: 14px; line-height: 1.4; margin-top: 2px; color: var(--gz-ink-mute); white-space: nowrap; }
+.gz-exp-cell.is-four .gz-card.gz-handlike { --q: 52px; width: 52px; height: 75px; }
+.gz-exp-cell.is-four { align-self: flex-start; min-width: 62px; }
+.gz-exp-cell.is-four .gz-exp-now { font-size: 22px; }
+.gz-exp-cell.is-four .gz-exp-was { font-size: 15px; }
+/* 「小」「大」在箭头上方两头，箭头自己一行 */
+.gzt-arrow { width: 100%; margin-top: 2px; }
+.gzt-arrow p { display: flex; justify-content: space-between; margin: 0; padding: 0 4px; font-size: 16px; line-height: 1.3; font-weight: 700; color: var(--gz-ink-mute); }
+.gzt-arrow svg { display: block; width: 100%; height: 14px; overflow: visible; }
+/* 「该不该明」：要看整手牌才好判断，别的牌不压暗，只把问的那张点亮 */
+.gz-hand.is-quiz .gz-card.is-illegal { filter: none; }
+/* 顶栏：新手 | 进阶 两格 + 跳过 */
+.gz-table:not(.is-tutorial) .gzt-seg { display: none; }
+.gzt-b .is-tutorial .gz-round-info { display: none; }
+.gzt-seg { display: flex; flex: none; padding: 2px; border-radius: 999px; background: rgba(29, 27, 24, 0.08); }
+.gzt-seg button { border: 0; background: none; padding: 0 11px; height: 28px; border-radius: 999px; font: inherit; font-size: 14px; letter-spacing: 0.06em; color: var(--gz-ink-mute); cursor: pointer; white-space: nowrap; }
+.gzt-seg button[aria-pressed="true"] { background: var(--gz-card, #fffdf8); color: var(--gz-ink); font-weight: 700; box-shadow: 0 1px 3px rgba(29, 27, 24, 0.18); cursor: default; }
+.gzt-seg button:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 1px; }
+.gzt-b .is-tutorial .gz-skip { white-space: nowrap; font-size: 14px; }
+@media (max-width: 375px) { .gzt-seg button { padding: 0 8px; font-size: 13px; } .gzt-b .is-tutorial .gz-skip { padding: 4px 2px; } }
+/* 主页面点「教程」：两张竖牌挑一张 */
+.gz-dialog.is-tutpick { width: min(372px, 92vw); }
+.gz-dialog.is-tutpick .gz-dialog-body { padding: 40px 2px 6px; overflow: visible; }
+.gzt-picks { display: flex; justify-content: center; gap: 14px; }
+.gzt-pick { position: relative; flex: 1 1 0; min-width: 0; max-width: 156px; height: 188px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 6px 18px;
+  border: 0; border-radius: 14px; background: var(--gz-card); color: var(--gz-ink); font: inherit; cursor: pointer;
+  box-shadow: 0 0 0 1.5px rgba(29, 27, 24, 0.16), 0 6px 14px rgba(29, 27, 24, 0.1); transition: transform 0.15s ease; }
+.gzt-pick:active { transform: scale(0.98); }
+@media (hover: hover) { .gzt-pick:hover { transform: translateY(-3px); } }
+.gzt-pick:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 3px; }
+.gzt-pick b { font-size: 18px; letter-spacing: 0.08em; }
+.gzt-pick.is-next { box-shadow: 0 0 0 2px var(--gz-gold), 0 0 18px 2px rgba(201, 169, 110, 0.45), 0 6px 14px rgba(29, 27, 24, 0.1); animation: gz-first-breathe 1.8s ease-in-out infinite alternate; }
+.gzt-fan { position: relative; display: block; width: 100%; height: 104px; }
+.gzt-fan > span { position: absolute; left: 50%; bottom: 0; transform-origin: 50% 130%; transform: translateX(-50%) translateX(calc(var(--i) * 17px)) rotate(calc(var(--i) * 9deg)); }
+.gzt-fan .gz-card { --q: 50px; width: 50px; height: 72px; border-radius: 5px; box-shadow: 0 1px 5px rgba(20, 18, 15, 0.18); }
+.gzt-did { position: absolute; right: 10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: #3a7a42; }
+.gzt-did svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .gzt-pick.is-next { animation: none; } }

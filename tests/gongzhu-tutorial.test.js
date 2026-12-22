@@ -276,3 +276,121 @@ test('advanced tutorial v2: coach talks at every beat and never writes 猪 / 羊
   for (const w of ['猪', '羊', '变压器']) assert.ok(!text.includes(w), '讲解里还写着「' + w + '」');
   assert.ok(text.includes('两倍'));
 });
+
+/* ───── ?gzteach=b（2026-12-22）：一步一句 ───── */
+const len = (x) => x.replace(/\{[^}]+\}/g, '牌').length;
+const OUT = (s) => (s === 0 ? '你' : ['', '下家', '对家', '上家'][s]);
+const C = T.short.c;
+
+test('teach basic: full deck, deals before it starts', () => {
+  assert.equal(new Set(C.HANDS.flat()).size, 52);
+  C.HANDS.forEach((h) => assert.equal(h.length, 13));
+  assert.ok(C.deal);
+});
+
+test('teach basic: every line I can play follows the script, one short sentence a step (exhaustive)', () => {
+  let lines = 0, most = 0, longest = 0;
+  const has = (t, c) => t.plays.some((p) => p.card === c);
+  // 照真的流程走一遍：mid（停下讲）→ hint → 出牌 → before / after
+  function replay(line) {
+    const coach = C.createCoach(), r = C.createRound(), said = [...coach.intro, ...coach.dealt];
+    let k = 0;
+    while (!C.isDone(r)) {
+      const mid = coach.mid(r);
+      if (mid.length) {
+        assert.deepEqual(coach.mid(r), [], '同一段不讲第二遍');
+        // 桌上有牌时讲解要让开
+        for (const m of mid) assert.equal(!!m.at, r.trick.length > 0, m.text);
+        said.push(...mid);
+      }
+      let c;
+      if (r.turn === 0) {
+        const h = coach.hint(r);
+        assert.ok(h, '第 ' + (r.trickNo + 1) + ' 轮轮到我要有提示');
+        said.push({ text: h.text || h });
+        if (h.suggest >= 0) assert.ok(R.legalFor(r, 0).includes(h.suggest), '点亮的那张要能出');
+        c = line[k++];
+      } else c = C.director(r, r.turn);
+      const done = R.playCard(r, r.turn, c);
+      if (done) { const t = coach.afterTrick(done, r); said.push(...t.before, ...t.after); }
+    }
+    said.push(...coach.outro(r));
+    return said;
+  }
+  (function walk(r, line) {
+    if (C.isDone(r)) {
+      lines++;
+      const H = r.history;
+      assert.ok(H[0].plays[0].seat === 0 && H[0].plays[0].card === R.SPADE_TWO && H[0].winner === 3, '第 1 轮：我领 ♠2、上家收');
+      assert.ok(H[1].winner === 3 && !H[1].plays.some((p) => R.isScoring(p.card)), '第 2 轮：上家收、没分');
+      assert.ok(H[2].winner === 0 && has(H[2], R.SHEEP), '第 3 轮：羊归我');
+      assert.ok(H[3].plays[0].seat === 0 && H[3].winner === 1 && has(H[3], R.PIG), '第 4 轮：猪被我拱出来、下家自己收');
+      const mine = H[4].plays.find((p) => p.seat === 0).card;
+      assert.ok(R.suitOf(H[4].plays[0].card) === R.CLUB && R.suitOf(mine) !== R.CLUB && H[4].winner === 3, '第 5 轮：我垫牌、上家收');
+      assert.ok(H[5].winner === 0 && has(H[5], R.DOUBLER), '第 6 轮：变压器归我');
+      assert.equal(R.roundScores(r)[0], 200);
+      const said = replay(line).map((m) => m.text);
+      most = Math.max(most, said.length); longest = Math.max(longest, ...said.map(len));
+      assert.equal(new Set(said).size, said.length, '没有重复的话');
+      const all = said.join('\n');
+      for (const w of ['52 张', '13 张', '「羊」', '「猪」', '「变压器」', '「垫牌」', '「全红」', '「拱猪」']) assert.ok(all.includes(w), '没讲 ' + w);
+      return;
+    }
+    const s = r.turn, g = s === 0 ? C.guide(r) : -1;
+    for (const c of s !== 0 ? [C.director(r, s)] : g >= 0 ? [g] : R.legalFor(r, 0)) {
+      assert.ok(R.legalFor(r, s).includes(c), OUT(s) + '出了不合法的牌');
+      const d = R.cloneRound(r);
+      R.playCard(d, s, c);
+      walk(d, s === 0 ? line.concat(c) : line);
+    }
+  })(C.createRound(), []);
+  assert.ok(lines > 20, '路线太少 ' + lines);
+  assert.ok(longest <= 26, '最长一句 ' + longest + ' 字');
+  console.log('  teach basic: ' + lines + ' 条路线，' + most + ' 步，最长一句 ' + longest + ' 字');
+});
+
+const A4 = T.advanced4;
+test('teach advanced: one short sentence a step, cards drawn instead of 猪 / 羊 / 变压器', () => {
+  const coach = A4.createCoach(), r = A4.createRound();
+  for (const c of A4.MINE) R.expose(r, 0, c);
+  const said = [...coach.intro, { text: coach.pick }, ...coach.afterExpose].map((m) => m.text);
+  while (r.trickNo < A4.SCRIPTED) {
+    const s = r.turn;
+    let c;
+    if (s === 0) {
+      const h = coach.hint(r), g = A4.guide(r);
+      assert.ok(h, '第 ' + (r.trickNo + 1) + ' 轮轮到我要有提示');
+      said.push(h);
+      c = g >= 0 ? g : R.legalFor(r, 0)[0];
+    } else c = A4.director(r, s);
+    const done = R.playCard(r, s, c);
+    if (done) for (const m of coach.afterTrick(done, r).after) said.push(m.text);
+  }
+  A4.QUIZ.forEach((q, i) => {
+    said.push(coach.quizAsk(i));
+    for (const did of [true, false]) {
+      const out = coach.quizSay(i, did);
+      assert.equal(out[0].ok, did === q.yes);
+      assert.equal(out[0].text.startsWith('对！'), did === q.yes);
+      said.push(...out.map((m) => m.text));
+    }
+  });
+  const text = said.join('\n');
+  for (const w of ['猪', '羊', '变压器']) assert.ok(!text.includes(w), '讲解里还写着「' + w + '」');
+  const longest = Math.max(...said.map(len));
+  assert.ok(longest <= 26, '最长一句 ' + longest + ' 字');
+  console.log('  teach advanced: 最长一句 ' + longest + ' 字');
+});
+
+test('teach advanced: the three quiz hands are real deals with exactly one card to decide on', () => {
+  A4.QUIZ.forEach((q, i) => {
+    const r = A4.quizRound(i);
+    assert.equal(new Set(r.hands.flat()).size, 52);
+    r.hands.forEach((h) => assert.equal(h.length, 13));
+    assert.deepEqual(R.EXPOSABLE.filter((c) => r.hands[0].includes(c)), [q.card]);
+    assert.ok(r.hands[r.leader].includes(R.SPADE_TWO));
+    for (const c of q.show) assert.ok(q.hand.includes(c), '举证的牌要在手里');
+    R.expose(r, 0, q.card);
+    assert.equal(r.exposed.length, 1);
+  });
+});
