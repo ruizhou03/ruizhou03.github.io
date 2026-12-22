@@ -805,12 +805,13 @@
   }
   /* 2026-12-22 用户：微信里已经登录 / 玩过，点「在浏览器打开」再加到桌面，不能变成另一个号。
    * 原来只有打开过「放到桌面」步骤才带票，玩家自己点右上角「在浏览器打开」就断了 → 微信里只要有进度，地址栏一直带着一张没过期的票 */
+  const SRV2 = false;   // 等服务器 zircon-urge #32 部署好（换网络先问一句）再打开
   let urlAt = 0, urlO = '';
   function keepTicket() {
     if (!HAND || document.hidden || loggingOut || frozen || choosing) return;
     const o = owner();
     if (!o || meta().owner !== o || fresh(snapshot())) return;   // 存档对上了账、有进度才发
-    if (WX) { if (urlO !== o || Date.now() - urlAt > 20 * 60000) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
+    if (WX) { if (SRV2 && (urlO !== o || Date.now() - urlAt > 20 * 60000)) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
   }
   // 打开时：链接或 cookie 里有票、这里又没登录 → 接上那边的账号 / 游客号
   async function handIn() {
@@ -820,7 +821,7 @@
     // 2026-12-22 模拟查出：带票的链接在微信里被转发，朋友点开会接上你的号 → 票只在「换到浏览器」时认，微信里点开不认
     if ((fromUrl && WX) || user()) return false;
     const empty = fresh(snapshot()), t = fromUrl || (empty && STANDALONE ? ck : '');   // cookie 那张只给空的桌面图标认；Safari 自己认会认回自己、清掉对账记录，一直刷新
-    if (!t) return false;
+    if (!t || (!SRV2 && !empty)) return false;
     const claim = async (ok) => {
       const res = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': did() }, body: JSON.stringify({ t, v: 2, ask: !empty, ok: !!ok }) });
       return { s: res.status, j: await res.json().catch(() => ({})) };
