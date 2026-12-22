@@ -3418,6 +3418,7 @@
         }));
         d.querySelector('[data-act="save"]').addEventListener('click', () => {
           closeDialog();
+          rememberRoomCfg(draft);
           const body = { reset: false };
           if (draft.turnSec !== (g.turnSec | 0)) body.turnSec = draft.turnSec;
           if (draft.rules.end !== g.rules.end || draft.rules.expose !== g.rules.expose) body.rules = GZEXP ? { end: draft.rules.end, expose: !!draft.rules.expose } : { end: draft.rules.end };
@@ -7070,6 +7071,29 @@
   const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : cfg.rules[k]);
   const cfgText = (cfg, k, opts) => { const o = opts.find(([v]) => v === cfgVal(cfg, k)); return o ? o[1] : String(cfgVal(cfg, k)); };
   const cfgKey = (cfg) => JSON.stringify(ROOM_RULE_ROWS.map(([k]) => cfgVal(cfg, k)));
+  /* 记住我上次开房设的规则（2026-12-22 用户）：只记我当房主时自己点「保存 / 修改」的那份（限时 / 终点 / 记牌器 / 明牌），
+   * 进别人的房间不算；下次我开房就照这份开，没设过就照旧用默认。键名 gz. 开头，跟着存档备份 → 登录了换设备也在。?gzrmb=0 关 */
+  const ROOMCFG_KEY = 'gz.roomcfg.v1';
+  const GZRMB = !/[?&]gzrmb=0/.test(location.search);
+  function rememberRoomCfg(draft) {
+    if (!GZRMB) return;
+    const rules = {};
+    ROOM_RULE_ROWS.forEach(([k]) => { if (k !== 'turnSec' && draft.rules[k] !== undefined) rules[k] = draft.rules[k]; });
+    writeJSON(ROOMCFG_KEY, { turnSec: draft.turnSec | 0, rules });
+  }
+  function myRoomCfg() {
+    const base = { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0 };
+    const sv = GZRMB ? readJSON(ROOMCFG_KEY) : null;
+    if (!sv || typeof sv !== 'object') return base;
+    const out = { rules: Object.assign({}, base.rules), turnSec: base.turnSec };
+    if (typeof sv.turnSec === 'number' && SEC_CHOICES.some(([v]) => v === sv.turnSec)) out.turnSec = sv.turnSec;
+    ROOM_RULE_ROWS.forEach(([k, , opts]) => {
+      if (k === 'turnSec' || !sv.rules || !opts.some(([v]) => v === sv.rules[k])) return;
+      if (k === 'expose' && !GZEXP) return;
+      out.rules[k] = sv.rules[k];
+    });
+    return out;
+  }
 
   function showRoomRules(kind, base) {
     const st = online.st;
@@ -7120,6 +7144,7 @@
         }));
         d.querySelector('[data-act="save"]').addEventListener('click', () => {
           closeDialog();
+          rememberRoomCfg(draft);
           const cur = online.st.config;
           const config = {};
           if (draft.turnSec !== (cur.turnSec | 0)) config.turnSec = draft.turnSec;
@@ -7190,7 +7215,7 @@
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     try {
-      const res = await withConn('正在创建房间…', () => NET.create(nick, { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0 }));
+      const res = await withConn('正在创建房间…', () => NET.create(nick, myRoomCfg()));
       startOnline(res.state, res.token);
     } catch (e) { toast(NET.message(e)); }
     finally { creating = false; }
