@@ -13,12 +13,13 @@
   /* 同一个开关下：送猪那只猪照牌桌上的猪（gongzhu.js ART.pig）改长相——头顶一对暗红小角、脑门一颗小黑桃（♠Q）、耳朵从脑后往两边耷拉、
    * 皮肤和鼻子用同一套粉（鼻孔深酒红）。眼睛保持可爱的黑眼珠（给真人的礼物，不要牌桌那双凶红眼）。在画好的猪上换几处零件 */
   function pig2(svg) {
-    const ear = (d) => '<path d="' + d + '" fill="#e48a9c"/>';
+    // 耳朵：小小的圆耳朵贴着脑袋两侧（2026-12-22 用户：原来往两边展得太开、太尖）
+    const ear = (x, y, r) => '<g transform="rotate(' + r + ' ' + x + ' ' + y + ')"><ellipse cx="' + x + '" cy="' + y + '" rx="4.6" ry="3.8" fill="#e48a9c"/><ellipse cx="' + x + '" cy="' + (y + 0.4) + '" rx="2.6" ry="2" fill="#c96a80"/></g>';
     const horns = '<path d="M41.2 21.4c-2.6-3.4-2.6-7.4.2-9.4-.4 3.4.9 6 3.2 7.4Z" fill="#9a2a22"/><path d="M50.8 20.6c2.2-3.6 1.8-7.6-1.2-9.2.6 3.2-.4 6-2.6 7.4Z" fill="#9a2a22"/>' +
       '<path d="M70 26c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 46h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="#231a20" transform="translate(46.4 21.6) scale(.2) translate(-70 -36)"/>';
     return svg.split('#f4b2bd').join('#f2a6b3').split('#ec97a6').join('#e07f93').split('#a94a5e').join('#8e3348')
-      .replace('<path d="M37 21 38.5 11 46 18.5Z" fill="#e0889a"/>', ear('M38.5 28.5Q29.5 29 28 21Q35 18 41 23.5Z'))
-      .replace('<path d="M51 20 55 11 57 21Z" fill="#e0889a"/>', ear('M54 23.5Q61 19 65.5 22.5Q63.5 29.5 56 29Z'))
+      .replace('<path d="M37 21 38.5 11 46 18.5Z" fill="#e0889a"/>', ear(35.8, 23.2, 32))
+      .replace('<path d="M51 20 55 11 57 21Z" fill="#e0889a"/>', ear(56.2, 22.6, -32))
       .replace('<circle cx="46" cy="30" r="11.5" fill="#f2a6b3"/>', '<circle cx="46" cy="30" r="11.5" fill="#f2a6b3"/>' + horns);
   }
   const PROP_KEYS = ['flower', 'coffee', 'water', 'rooster', 'clap', 'pig'];
