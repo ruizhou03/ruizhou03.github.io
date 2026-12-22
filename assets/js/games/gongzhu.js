@@ -328,6 +328,8 @@
   function nameFitSoon() { if (!GZNAME || nameFitQ) return; nameFitQ = requestAnimationFrame(() => { nameFitQ = 0; nameFit(); }); }
   function nameFit() {
     const seat = els.seats[0], band = els.play.parentElement, nm = seat && seat.querySelector('.gz-name');
+    // 两颗键点完正在淡出：让开的位置先别收，不然字还没淡就先跳回正中、看着闪一下（2026-12-22 用户）。淡完「不明牌」藏起来时会再量一次
+    if (!els.noExpose.hidden && els.noExpose.classList.contains('is-away')) return;
     if (band.style.translate) band.style.translate = '';
     if (!nm || !nm.offsetParent) return;
     nm.style.fontSize = ''; nm.style.maxWidth = '';
@@ -1439,9 +1441,21 @@
     if (!exposing && noExpWas && away) {
       els.noExpose.classList.add('is-away');
       clearTimeout(noExpT);
-      noExpT = setTimeout(() => { els.noExpose.hidden = true; els.noExpose.classList.remove('is-away'); }, 220);
+      // 手机卡的时候动画会晚开始：看着真淡没了才撤（撤早了「明牌」会带着残影跳到正中），最多多等半秒
+      const gone = (n) => {
+        if (n && (+getComputedStyle(els.noExpose).opacity > 0.02 || +getComputedStyle(els.play).opacity > 0.02)) { noExpT = setTimeout(gone, 40, n - 1); return; }
+        els.noExpose.hidden = true; els.noExpose.classList.remove('is-away');
+      };
+      noExpT = setTimeout(gone, 220, 12);
     } else if (!(away && els.noExpose.classList.contains('is-away'))) {   // 正在淡出就让它淡完
       clearTimeout(noExpT);
+      if (!away && els.noExpose.classList.contains('is-away') && !els.noExpose.hidden) {
+        // 还没淡完就轮到我了：旧的当场收掉，「出牌」在正中从头淡入，不从让开的位置半透明地跳过来
+        els.play.style.transition = 'none';
+        els.noExpose.hidden = true; els.play.parentElement.style.translate = '';
+        void els.play.offsetWidth;
+        els.play.style.transition = '';
+      }
       els.noExpose.classList.remove('is-away');
       els.noExpose.hidden = !exposing || !!match.tutorial;   // 进阶教程里这一步要明牌
     }
