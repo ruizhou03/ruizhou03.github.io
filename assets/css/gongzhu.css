@@ -170,12 +170,12 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-cap-score.pos { color: var(--gz-good); }
 .gz-cap-score.is-gold { color: #a8843e; text-shadow: 0 0 6px rgba(201, 162, 39, 0.35); }
 .gz-caps .incoming { visibility: hidden; }
-/* 教程讲到吃牌区：先放大再缩回（只用 transform，不挤布局），之后金边呼吸 */
-.gz-caps.is-focus .gz-caps-row { transform-origin: left center; border-radius: 6px;
-  animation: gz-focus-pop 0.5s cubic-bezier(.2, .8, .3, 1.2), gz-focus-glow 1.6s ease-in-out 0.5s infinite alternate; }
-.gz-seat-left .gz-caps.is-focus .gz-caps-row, .gz-seat-right .gz-caps.is-focus .gz-caps-row, .gz-seat-top .gz-caps.is-focus .gz-caps-row { transform-origin: center; }
-@keyframes gz-focus-pop { from { transform: scale(1.45); } to { transform: scale(1); } }
-@keyframes gz-focus-glow { from { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.25); } to { box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.75), 0 0 14px 3px rgba(201, 169, 110, 0.35); } }
+/* 教程讲到吃牌区：等牌落稳、分数数完，整排轻轻鼓一下（gongzhu.js focusCaps，只用 transform，不挤布局），金边淡入以后不动。
+   往屏幕里面鼓：左边的座位靠左、右边的靠右 */
+.gz-caps-row { transition: box-shadow 0.3s ease; transform-origin: left center; }
+.gz-caps.is-focus .gz-caps-row { border-radius: 6px; box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.6), 0 0 12px 2px rgba(201, 169, 110, 0.25); }
+.gz-seat-right .gz-caps-row { transform-origin: right center; }
+.gz-seat-top .gz-caps-row { transform-origin: center; }
 /* 分数在数：放大一点、涨分墨绿 / 扣分朱红，数完回原样（只用 transform，不挤布局） */
 .gz-cap-score, .gz-total { display: inline-block; transition: transform 0.22s cubic-bezier(.2, .8, .3, 1.4), color 0.3s; }
 .gz-cap-score { transform-origin: left center; }

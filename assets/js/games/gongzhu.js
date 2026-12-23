@@ -1750,19 +1750,19 @@
     if (GZTHINK && !away) els.play.classList.toggle('gz-exp-none', askAll && !legal.length);
     if (GZPLAY.exp) expBand(exposing, legal.length > 0 || askAll);
     if (GZBTN) els.play.classList.toggle('is-away', !(myTurn || exposing));
-    if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length && !quizOn(); els.play.hidden = !legal.length && !askAll; return; }
+    if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length && !askAll; return; }
     if (exposing) {
       // 两个键分开：「不明牌」（明过之后叫「好了」）随时能点；「明牌」要先在手牌里点选（再点一下取消）。
       // 2026-12-07 用户：这个键始终只写「明牌」，不带张数、不写「再明」
       els.play.textContent = '明牌';
-      els.play.disabled = !exposePick.length && !quizOn();   // 「该不该明」只问一张：不用先点选，直接按「明牌」也行
+      els.play.disabled = !exposePick.length;
       els.play.hidden = !legal.length && !askAll;   // 手里没有能明的牌（联机也要表个态）：只留「不明牌」（?gzthink=b 留着灰的「明牌」）
       return;
     }
     if (away) { if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length); return; }   // 见上：淡出时保持原样，下次轮到我再换成「出牌」
     els.play.hidden = false;
     els.play.textContent = '出牌';
-    els.play.disabled = !(myTurn && legal.includes(selected >= 0 ? selected : suggestCard));   // 教程里提示着一张、我还没选：直接点「出牌」就出它（见 armIdle）
+    els.play.disabled = !(myTurn && selected >= 0 && legal.includes(selected));
     if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length);
   }
 
@@ -2550,7 +2550,7 @@
 
   function playSelected() {
     if (match.online) { onlinePlaySelected(); return; }
-    if (quizOn()) { quizAnswer(true); return; }
+    if (quizOn()) { if (exposePick.length) quizAnswer(true); return; }   // 和正式明牌一样：先点牌，再点「明牌」
     if (exposingMe()) {
       if (busy || !exposePick.length) return;   // 「明牌」要先选牌；不明走「不明牌」键
       const must = match.tutorial && tut && tut.adv && TADV().MINE;   // 新进阶教程：四张都点上才能明
@@ -2574,7 +2574,6 @@
       return;
     }
     const r = match.round;
-    if (selected < 0 && match.tutorial) selected = suggestCard;
     if (busy || !r || r.turn !== 0 || selected < 0) return;
     if (!myLegal(r).includes(selected)) return;
     busy = true;
@@ -3050,7 +3049,7 @@
   }
   // 一盘打完，顶上始终只写「排行榜」（用户 2026-12-07 定；以前写「X 当了猪」/「这一盘结束」）
   function finalTitle() { return '排行榜'; }
-  // ?gzteach=b 学完那页右边的键（2026-12-22 用户）：对局里进来的「回到对局」= 接着打那一盘；主页面进来的「上桌开打」= 回主页面、单机开局单滑上来，场次和开始都由玩家自己点
+  // ?gzteach=b 学完那页右边的键（2026-12-22 用户）：对局里进来的「回到对局」= 接着打那一盘；主页面进来的「上桌开打」= 回主页面，「单机」键发光引他自己去点（inviteSolo）
   const tutDoneLabel = () => (tutBack() ? '回到对局' : '上桌开打');
   function settleActions() {
     return match.online ? onlineSettleActions()
@@ -5350,7 +5349,7 @@
   let coachNext = null, coachHideTimer = 0;
   /* 教程里久不出牌：呼吸提示一张牌（或已选好时提示「出牌」）。
    * 提示的牌留在原地发金光，不抬起来——抬起来只有一个意思：已经选中（2026-12-22 用户：半抬着以为选好了，一直点「出牌」没反应）。
-   * 提示着的时候直接点「出牌」，出的就是这张 */
+   * 提示了也要自己点：没点之前「出牌」不亮、点不动——教程也在教操作：先点牌，再点「出牌」（2026-12-22 用户） */
   let idleTimer = 0, suggestCard = -1;
   const IDLE_MS = 8000;
 
@@ -5432,22 +5431,28 @@
     }
     seg.querySelectorAll('[data-seg]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.seg === 'adv') === !!match.adv)));
   }
-  /* ?gzteach=b：主页面点「教程」先选哪一套。两张竖着的大牌当按钮：图在上、名字在下；两张一样、不替人推荐（2026-12-22 用户），从头学完的角上打勾 */
+  /* ?gzteach=b：主页面点「教程」先选哪一套。图在上、名字在下；两份一样大、不替人推荐（2026-12-22 用户），从头学完的打勾。
+   * 2026-12-22 用户嫌原来两张白卡太单薄，三版里挑了两本线装书；书面上不要「教」字印章 */
   function pickTutorial() {
-    const go = (adv) => { closeDialog(); hideCover(); tutFromCover = true; startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : ''); };
-    const fin = readJSON(TUT_DONE_KEY) || {}, did = [!!fin.basic, !!fin.adv];
-    const fan = (list, cls) => '<span class="gzt-fan" aria-hidden="true">' + list.map((c, i) => '<span style="--i:' + (i - (list.length - 1) / 2) + '">' + cardHtml(c, cls) + '</span>').join('') + '</span>';
+    const fin = readJSON(TUT_DONE_KEY) || {};
     const four = [R.HEART_ACE, R.DOUBLER, R.SHEEP, R.PIG];   // 两边同样四张、同样摆法，只差明没明（2026-12-22 用户定的顺序：红桃、加倍、羊、猪）
+    const fan = (cls) => '<span class="gzt-fan" aria-hidden="true">' + four.map((c, i) => '<span style="--i:' + (i - 1.5) + '">' + cardHtml(c, cls) + '</span>').join('') + '</span>';
     const tick = '<i class="gzt-did" aria-label="已学完"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg></i>';
-    const one = (i, k, name, art) => '<button type="button" class="gzt-pick" data-pick="' + k + '"' + (i ? '' : ' data-autofocus') + '>' + art + '<b>' + name + '</b>' + (did[i] ? tick : '') + '</button>';
-    openDialog('<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' +
-      '<div class="gzt-picks">' + one(0, 'basic', '新手教程', fan(four, 'gzt-c')) + one(1, 'adv', '明牌教程', fan(four, 'is-exposed')) + '</div>',
+    const sew = '<svg class="gzt-sew" viewBox="0 0 20 236" preserveAspectRatio="none" aria-hidden="true"><path d="M8 0V236M8 22H20M8 28H20M8 86H20M8 150H20M8 208H20M8 214H20"/></svg>';
+    const one = (k, name, art, did) => '<button type="button" class="gzt-pick is-' + k + '" data-pick="' + k + '" aria-label="' + name + '">' +
+      sew + '<b>' + name + '</b>' + (did ? tick : '') + art + '</button>';
+    const html = '<div class="gzt-picks">' + one('basic', '新手教程', fan('gzt-c'), fin.basic) + one('adv', '明牌教程', fan('is-exposed'), fin.adv) + '</div>';
+    openDialog('<h2>选择教程</h2><button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' + html,
     (d) => {
       d.classList.add('is-tutpick', 'gzr2-closable');
-      d.setAttribute('aria-label', '选择教程');
-      d.querySelector('[data-close]').addEventListener('click', () => { d.removeAttribute('aria-label'); closeDialog(); });
-      d.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { d.removeAttribute('aria-label'); go(b.dataset.pick === 'adv'); }));
+      d.querySelector('[data-close]').addEventListener('click', () => closeDialog());
+      d.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+        const adv = b.dataset.pick === 'adv';
+        closeDialog(true); hideCover(); tutFromCover = true; startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : '');
+      }));
     });
+    els.dialog.tabIndex = -1;
+    els.dialog.focus({ preventScroll: true });   // 焦点放在弹窗上，不落在左边那份：否则电脑上它会自己套一圈红框，像是在推荐它（2026-12-22 用户截图）
   }
   /* ?gzteach=b 进阶教程后半：三手牌，自己选明不明（牌面、按钮就是正式明牌那一套），选完马上说对不对、为什么 */
   function quizOn() { return !!(match && match.tutorial && tut && tut.quiz); }
@@ -5551,6 +5556,12 @@
     const btn = $('gzCover').querySelector('[data-cover="solo"]');
     if (!(coverUi && coverUi.click('solo', btn))) playSolo(curSolo());
   }
+  // 学完教程回到主页面：「单机」键一圈圈泛光，引他去点；点了就停。不直接打开开局单——第一次来的人还不知道自己在哪儿（2026-12-22 用户）
+  function inviteSolo() {
+    const btn = $('gzCover').querySelector('[data-cover="solo"]');
+    btn.classList.add('is-invite');
+    btn.addEventListener('click', () => btn.classList.remove('is-invite'), { once: true });
+  }
   function endTutorialB(skipped) {
     clearScene();
     clearTimeout(idleTimer);
@@ -5579,7 +5590,7 @@
     match = back && !back.tutorial ? back : null;   // 主页上那盘没打完的照样留着（主页「单机」上的小黄点）
     showCover();
     if (skipped) return;
-    if (GZTEACH) { openSoloSheet(); return; }   // 结算页已经说过恭喜，不再弹一张「学会了」
+    if (GZTEACH) { inviteSolo(); return; }   // 结算页已经说过恭喜，不再弹一张「学会了」
     openDialog('<div class="gz-cap-art">' + capPig() + '</div><h2>学会了</h2>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>' + HOME_IC + '主页面</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="solo" data-autofocus>' + PLAY_IC + '开一盘</button></div>',
@@ -5714,7 +5725,7 @@
     }).join('') + '</div>';
   }
   // 红桃扣分：2…A 一排，每张下面写扣几分，底下一支从小到大的箭头
-  function heartChart(mul, cls) {   // cls（?gzteach=b）：is-faces 只留 J Q K A 醒目；is-all 负分原地变成 +200
+  function heartChart(mul, cls) {   // cls（?gzteach=b）：is-lit-jqk / is-lit-ace 只留 J Q K / A 醒目；is-all 负分原地变成 +200
     const k = mul > 1 ? mul : 1;   // 明了 ♥A：每张下面先写原来的分（划掉），再写翻倍后的
     const cells = R.RANK_LABELS.map((_, rk) => {
       const c = R.HEART * 13 + rk, v = R.heartValue(c, match.rules);
@@ -5800,7 +5811,7 @@
     // ?gzteach=b：只在标点处换行，不把一个词拆到两行（「反 / 而」）；台词里的 \n 一定换行
     c.querySelector('.gz-coach-text').innerHTML = GZTEACH ? msg.text.match(/[^，。！？：]+[，。！？：]*/g).map((x) => (x[0] === '\n' ? '<br>' : '') + '<span class="gzt-cl">' + textSuits(inlineCards(x.trim())) + '</span>').join('') : textSuits(inlineCards(msg.text));
     const parts = c.querySelector('.gz-coach-parts');
-    parts.innerHTML = msg.ranks ? rankChart() : msg.trick && !msg.table ? trickRow(msg.trick, msg.mark) : msg.heartChart ? heartChart(msg.heartChart, msg.faces ? 'is-faces' : '') : msg.allHearts ? allHeartsRow() : '';
+    parts.innerHTML = msg.ranks ? rankChart() : msg.trick && !msg.table ? trickRow(msg.trick, msg.mark) : msg.heartChart ? heartChart(msg.heartChart, msg.lit ? 'is-lit-' + msg.lit : '') : msg.allHearts ? allHeartsRow() : '';
     // 进阶教程（?gzlearn=b）：明牌的效果——明牌样子的那张牌，下面写现在的分，再下面写不明时的分（划掉）
     if (msg.exp) {
       const el = buildCard(msg.exp.card);
@@ -5832,23 +5843,23 @@
         sum += p.value;
         const cell = document.createElement('span');
         cell.className = 'gz-part';
-        const m = buildCard(p.card);
-        m.classList.add('gz-handlike');
+        const pile = document.createElement('span');   // cards：几张叠成一摞，下面只写一个小计
+        pile.className = 'gz-part-pile';
+        for (const x of p.cards || [p.card]) { const m = buildCard(x); m.classList.add('gz-handlike'); pile.appendChild(m); }
         const v = document.createElement('span');
         v.className = 'gz-num ' + (p.tone || 'neg');
         v.textContent = p.label || signed(p.value);   // label：直接写好的（「×2」），不参加连加
-        cell.append(m, v);
+        cell.append(pile, v);
         parts.appendChild(cell);
       }
       if (msg.sum !== null) {   // null：只有一张牌，牌底下那个数就是答案，不再写「= −11」
         const eq = document.createElement('span');
-        eq.className = 'gz-part-sum gz-num neg';
+        eq.className = 'gz-part-sum gz-num ' + (msg.sum && msg.sum[0] === '+' ? 'pos' : 'neg');
         eq.textContent = '= ' + (msg.sum || signed(sum));
         parts.appendChild(eq);
       }
     }
-    // 讲到吃牌区时把那一家的吃牌区点亮：先放大再缩回，然后金边慢慢呼吸
-    els.seats.forEach((seat, k) => seat.querySelector('.gz-caps').classList.toggle('is-focus', msg.focus === k));
+    focusCaps(msg.focus === undefined ? -1 : msg.focus);
     // 说（等点继续）居中大字；提示（等我出牌）落在我出牌的位置
     coachNext = onNext || null;
     c.classList.toggle('is-say', !!onNext);
@@ -5866,9 +5877,40 @@
     if (GZTEACH) fitCoach(c, msg);
     c.classList.add('on');
   }
+  /* 讲到吃牌区时把那一家的吃牌区点亮：等它自己静下来，再整排轻轻鼓一下、描一圈金边。
+   * 原来话一出来就同时放：牌刚落下、分数正放大着往上数，整排又在一帧里跳到 1.45 倍再缩回来，三样叠在一起，看着一跳一跳的（2026-12-22 用户） */
+  let focusSeat = -1, focusT = 0, focusPop = null;
+  function focusCaps(k) {
+    parkFocusPop();
+    if (k === focusSeat) return;   // 接着讲同一家：不再鼓第二遍
+    clearTimeout(focusT);
+    focusSeat = k;
+    els.seats.forEach((seat) => seat.querySelector('.gz-caps').classList.remove('is-focus'));
+    if (k < 0) return;
+    const caps = els.seats[k].querySelector('.gz-caps'), my = token, t0 = performance.now();
+    const go = () => {
+      if (my !== token || focusSeat !== k) return;
+      const row = caps.querySelector('.gz-caps-row');
+      if (!row) return;
+      const busyRow = row.querySelector('.is-rolling, .incoming') || (row.getAnimations ? row.getAnimations({ subtree: true }) : []).some((a) => a.playState === 'running');
+      if (busyRow && performance.now() - t0 < 2500) { focusT = setTimeout(go, 60); return; }
+      caps.classList.add('is-focus');
+      if (reduceMotion()) return;
+      focusPop = row.animate([{ transform: 'scale(1)', easing: 'cubic-bezier(.3, 0, .3, 1)' }, { transform: 'scale(1.18)', offset: 0.42, easing: 'cubic-bezier(.4, 0, .3, 1)' }, { transform: 'scale(1)' }], { duration: 560 });
+    };
+    go();
+  }
+  // 正鼓着就点了继续：这一下里要量牌的位置（排版、滑动都靠量），先按没放大的样子量，量完从刚才那里接着放
+  function parkFocusPop() {
+    const a = focusPop;
+    if (!a || a.playState !== 'running') return;
+    const at = a.currentTime;
+    a.currentTime = 0;
+    Promise.resolve().then(() => { if (a.playState === 'running') a.currentTime = at; });
+  }
   function hideCoach() {
     coachNext = null;
-    els.seats.forEach((seat) => seat.querySelector('.gz-caps').classList.remove('is-focus'));
+    focusCaps(-1);
     const c = els.coach;
     keepTable(null);
     leadHot(false);
@@ -8187,7 +8229,12 @@
   // 教程讲解时点牌桌任意处继续（顶栏按钮、弹窗照常）
   els.app.addEventListener('click', (e) => {
     if (!coachNext || e.target.closest('.gz-topbar') || !els.mask.hidden) return;
+    const el = e.target.closest('#gzHand .gz-card'), c = el ? Number(el.dataset.card) : -1;
     coachAdvance();
+    // 点的是自己的牌、这句讲完正好轮到我：这一下就把它选上。原来只算「继续」，像点了没反应，要再点一次才抬起来（2026-12-22 用户）
+    if (c < 0 || coachNext || busy || !match.round) return;
+    const now = els.hand.querySelector('[data-card="' + c + '"]');
+    if (now) onCardTap(c, now);
   });
   // 点自己的头像：进入托管（机器人替我打）；托管中再点一下收回。教程、动画预览、大厅里不管
   // 观战：点别家的头像换到他身后看；打牌的人点别家头像 = 弹出道具面板扔过去（见「牌桌互动」）

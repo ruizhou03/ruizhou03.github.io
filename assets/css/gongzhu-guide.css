@@ -107,7 +107,12 @@
 .gz-coach.is-tight .gz-coach-text { line-height: 1.5; }
 .gz-coach.is-tight .gz-coach-parts:not(:empty) { margin-top: 6px; }
 .gz-coach.is-tight .gz-coach-more { margin-top: 6px; }
-.gz-coach.is-say.is-low.is-tight .gz-coach-text { font-size: 19px; }   /* 小手机上「所以这一轮是「草花」轮。」左头会碰到自己的名字 */
+/* 字一样大（2026-12-22 用户）：居中讲的、写在我这边等我出牌的，字号、行距、印章都相同——一大一小对着看很难受 */
+.gzt-b .gz-coach.is-hint .gz-coach-text { font-size: 21px; line-height: 1.75; }
+@media (max-aspect-ratio: 1/1) { .gzt-b .gz-coach.is-hint .gz-coach-text { font-size: 18px; } }   /* 竖屏居中讲的是 18px（gongzhu.css） */
+.gzt-b .gz-coach.is-hint.is-tight .gz-coach-text { line-height: 1.5; }
+.gzt-b .gz-coach.is-hint .gz-coach-seal { width: 26px; height: 26px; font-size: 15px; margin-bottom: 8px; }
+.gzt-b .gz-coach.is-hint .gz-coach-text .gz-card.gz-inline { --q: 32px; width: 32px; height: 46px; }
 /* 摆一排牌：四张就摆开，一手黑桃那种多的叠着露左上角 */
 .gzt-show { display: flex; justify-content: center; }
 .gzt-show .gz-card.gz-handlike { --q: 52px; width: 52px; height: 75px; border-radius: 5px; flex: none; }
@@ -138,10 +143,13 @@
 .gz-coach.is-say.is-hearts.is-tight .gz-coach-text .gz-card.gz-inline { --q: 22px; width: 22px; height: 32px; }
 /* 「−100 ×2 = −200」：和红桃累计扣分同一种摆法 */
 .gz-part .gold { color: #a8843e; }
+.gz-part .pos, .gz-part-sum.pos { color: var(--gz-good); }
+.gz-part-pile { display: inline-flex; }
+.gz-part-pile .gz-card + .gz-card { margin-left: -28px; }
 /* 红桃那几步是同一排牌，位置不动：下面一直留着 +200 的地方。到「全红」时负分从左到右一个个划掉，淡掉以后原地变成金色的 +200，停下来时没有线、没有金框（2026-12-22 用户） */
 .gzt-hearts { position: relative; padding-bottom: 26px; }
-.gzt-hearts.is-faces .gz-hc-cell:nth-child(-n+9) .gz-card { filter: brightness(0.86) grayscale(0.3); }
-.gzt-hearts.is-faces .gz-hc-cell:nth-child(-n+9) .gz-num { opacity: 0.3; }
+.gzt-hearts.is-lit-jqk .gz-hc-cell:is(:nth-child(-n+9), :last-child) .gz-card, .gzt-hearts.is-lit-ace .gz-hc-cell:not(:last-child) .gz-card { filter: brightness(0.86) grayscale(0.3); }
+.gzt-hearts.is-lit-jqk .gz-hc-cell:is(:nth-child(-n+9), :last-child) .gz-num, .gzt-hearts.is-lit-ace .gz-hc-cell:not(:last-child) .gz-num { opacity: 0.3; }
 .gzt-hearts.is-all .gz-num.neg { position: relative; animation: gzt-gone 0.35s ease 1.75s both; }
 .gzt-hearts.is-all .gz-num.neg::after { content: ''; position: absolute; left: 10%; right: 10%; top: 50%; height: 1.5px; border-radius: 1px; background: var(--gz-ink); rotate: -16deg; transform-origin: 0 50%; animation: gzt-strike 0.22s ease-out calc(0.35s + var(--i) * 0.08s) both; }
 .gzt-total { position: absolute; left: 50%; bottom: 0; font-size: 42px; line-height: 1; color: #a8843e; transform: translateX(-50%); animation: gzt-total 0.45s cubic-bezier(.2, .8, .3, 1.3) 1.95s both; }
@@ -165,24 +173,43 @@
 .gzt-b .is-tutorial .gz-skip { white-space: nowrap; font-size: 14px; }
 @media (max-width: 375px) { .gzt-seg button { padding: 0 8px; font-size: 13px; } .gzt-b .is-tutorial .gz-skip { padding: 4px 2px; } }
 @media (max-width: 345px) { .gzt-seg button { padding: 0 5px; font-size: 12px; } .gzt-b .is-tutorial .gz-skip { font-size: 12px; } }   /* 320 宽：顶栏挤出去 3px 就会整页弹「窗口太窄了」 */
-/* 主页面点「教程」：两张竖牌挑一张 */
-.gz-dialog.is-tutpick { width: min(372px, 92vw); }
-.gz-dialog.is-tutpick .gz-dialog-body { padding: 40px 2px 6px; overflow: visible; }
-.gzt-picks { display: flex; justify-content: center; gap: 14px; }
-.gzt-pick { position: relative; flex: 1 1 0; min-width: 0; max-width: 156px; height: 188px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 6px 18px;
-  border: 0; border-radius: 14px; background: var(--gz-card); color: var(--gz-ink); font: inherit; cursor: pointer;
-  box-shadow: 0 0 0 1.5px rgba(29, 27, 24, 0.16), 0 6px 14px rgba(29, 27, 24, 0.1); transition: transform 0.15s ease; }
+/* 主页面点「教程」：两本线装书挑一本（gongzhu.js pickTutorial）。书口露出纸边，右边缝线，左上题签 */
+.gz-dialog.is-tutpick { width: min(404px, 94vw); outline: none; }
+.gz-dialog.is-tutpick > h2 { text-align: center; margin: 0 0 14px; }
+.gz-dialog.is-tutpick .gz-dialog-body { padding: 2px 2px 12px; overflow: visible; }
+.gzt-picks { display: flex; justify-content: center; gap: 22px; padding: 0 10px 8px 4px; }
+.gzt-pick { --fw: min(43px, 10.4vw); position: relative; flex: 1 1 0; min-width: 0; height: 232px; padding: 0; border: 0; border-radius: 3px 5px 5px 3px; font: inherit; cursor: pointer; transition: transform 0.15s ease;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px), var(--bk);
+  box-shadow: 1px 1px 0 #f6efdf, 2px 2px 0 #cfc5ae, 3px 3px 0 #f6efdf, 4px 4px 0 #cfc5ae, 5px 5px 0 #f6efdf, 6px 6px 0 #bdb197, 10px 14px 18px rgba(29, 27, 24, 0.28); }
+.gzt-pick.is-basic { --bk: linear-gradient(100deg, #2b3d56, #3a5272); }
+.gzt-pick.is-adv { --bk: linear-gradient(100deg, #7a2820, #a53d32); }
 .gzt-pick:active { transform: scale(0.98); }
 @media (hover: hover) { .gzt-pick:hover { transform: translateY(-3px); } }
-.gzt-pick:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 3px; }
-.gzt-pick b { font-size: 18px; letter-spacing: 0.08em; }
-.gzt-fan { position: relative; display: block; width: 100%; height: 104px; }
-.gzt-fan > span { position: absolute; left: 50%; bottom: 0; transform-origin: 50% 130%; transform: translateX(-50%) translateX(calc(var(--i) * 17px)) rotate(calc(var(--i) * 9deg)); }
-.gzt-fan .gz-card { --q: 50px; width: 50px; height: 72px; border-radius: 5px; box-shadow: 0 1px 5px rgba(20, 18, 15, 0.18); }
-@media (max-width: 380px) { .gzt-fan > span { transform: translateX(-50%) translateX(calc(var(--i) * 13px)) rotate(calc(var(--i) * 8deg)); } .gzt-fan .gz-card { --q: 42px; width: 42px; height: 60px; } }
-.gzt-did { position: absolute; right: 10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: #3a7a42; }
+.gzt-pick:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 4px; }
+.gzt-sew { position: absolute; right: 0; top: 0; width: 20px; height: 100%; fill: none; stroke: #f3ead4; stroke-width: 1.4; opacity: 0.9; }
+.gzt-pick b { position: absolute; left: 12px; top: 12px; padding: 10px 7px; writing-mode: vertical-rl; font-size: 19px; line-height: 1; letter-spacing: 0.14em; background: #fbf6e8; color: #2a2520; box-shadow: 0 0 0 1px #cbbd9c, 0 1px 3px rgba(0, 0, 0, 0.3); outline: 1px solid #b8a67c; outline-offset: -4px; }
+/* 四张牌：打开时从一叠展开成扇子 */
+.gzt-fan { position: absolute; left: 0; right: 14px; bottom: 16px; height: calc(var(--fw) * 1.8); }
+.gzt-fan > span { position: absolute; left: 50%; bottom: 0; transform-origin: 50% 130%; transform: translateX(-50%) translateX(calc(var(--i) * var(--fw) * 0.32)) rotate(calc(var(--i) * 8deg)); animation: gzt-fan 0.45s cubic-bezier(.2, .8, .3, 1.1) 0.08s backwards; }
+.gzt-fan .gz-card { --q: var(--fw); width: var(--fw); height: calc(var(--fw) * 1.44); border-radius: 5px; box-shadow: 0 2px 7px rgba(20, 14, 10, 0.3); }
+@keyframes gzt-fan { from { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .gzt-fan > span { animation: none; } }
+/* 学完的那本右上角打勾 */
+.gzt-did { position: absolute; right: 34px; top: 16px; width: 22px; height: 22px; border-radius: 50%; background: #3a7a42; }
 .gzt-did svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 /* 学完那页：标题一行放下；两颗键的字在 320 宽的小屏上也不顶到边 */
 .gz-dialog.is-tutend h2 { white-space: nowrap; }
 .gz-dialog.is-tutend .gz-actions .gz-btn { white-space: nowrap; }
 @media (max-width: 350px) { .gzt-b .gz-app .gz-dialog.is-tutend h2, .gzt-b .gz-dialog.is-tutend.is-tutend h2 { font-size: 17.5px; } .gzt-b .gz-dialog.is-tutend.is-tutend .gz-actions .gz-btn.gz-btn { padding-left: 0; padding-right: 0; font-size: 12.5px; letter-spacing: 0; } }
+
+/* 学完教程回到主页面：「单机」键引人去点——金光一圈圈往外散、键跟着轻轻一鼓，隔一会儿有一道光从左到右扫过（gongzhu.js inviteSolo） */
+.gz-cover-btn.is-invite { position: relative; animation: gzt-invite 2.2s ease-in-out infinite !important; }
+.gz-cover-btn.is-invite::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 238, 196, 0.5) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat; animation: gzt-shine 2.2s ease-in-out infinite; }
+@keyframes gzt-invite {   /* 贴着键一直留一圈细金边，外面那圈往外散 */
+  0% { transform: scale(1); box-shadow: 0 0 0 3px rgba(214, 168, 74, 0.6), 0 0 0 3px rgba(214, 168, 74, 0.55); }
+  28% { transform: scale(1.045); }
+  70%, 100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(214, 168, 74, 0.6), 0 0 0 18px rgba(214, 168, 74, 0); }
+}
+@keyframes gzt-shine { 0%, 25% { background-position: 130% 0; } 75%, 100% { background-position: -30% 0; } }
+@media (prefers-reduced-motion: reduce) { .gz-cover-btn.is-invite { animation: none !important; box-shadow: 0 0 0 3px rgba(214, 168, 74, 0.6); } .gz-cover-btn.is-invite::after { display: none; } }
