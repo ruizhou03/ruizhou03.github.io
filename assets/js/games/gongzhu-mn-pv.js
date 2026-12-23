@@ -4,7 +4,7 @@
  *  b 全收进菜单：主页面左上只剩「≡」，余额、任务、会员都在菜单里；有可领的，红数字挂在「≡」上
  * 菜单照牌局里那颗「≡」的墨边气泡（gongzhu-social.js popTail 画尾巴）。菜单里的每一条都转给原来的入口，不另写一套。
  * 「切换账号」放菜单最底下、单独一格（少用、点了会换掉当前进度，不和天天点的挨着），个人档案里不再放。
- *   弹窗 = 账号清单（2026-12-23 用户：原来那张「猪 + 钥匙」像在登录输密码，不像切换）：现在用的打勾，下面是这台设备上登录过的，最后一行「其他账号」；
+ *   弹窗 = 账号清单（2026-12-23 用户：原来那张「猪 + 钥匙」像在登录输密码，不像切换）：现在用的打勾，下面是这台设备上登录过的，最后一行「其他账号」（加号 = 添加，右边不画往右的箭头，2026-12-23 用户）；
  *   点了哪个，登录框就换成「切换账号」+ 那个账号的头像名字，只填密码。真正的存好 / 退出 / 登录仍走 gongzhu-acct-pv.js 原来那套（data-switch）
  * 「我的」拆两页（个人档案 / 每日任务）在 gongzhu-me-pv.js 的 SPLIT */
 (function () {
@@ -170,7 +170,7 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
     const m = document.createElement('div');
     m.className = 'gzmp-mask is-solo gzsw';
     m.innerHTML = '<div class="gzsw-card" role="dialog" aria-label="切换账号"><h2>切换账号</h2><button type="button" class="gzsw-x" data-x aria-label="关闭">' + IC.x + '</button><div class="gzsw-list">' +
-      line(me, true) + others.map((x) => line(x)).join('') + '<button type="button" class="gzsw-row is-add" data-gid=""><i>' + IC.plus + '</i><span><b>其他账号</b></span>' + IC.chev + '</button></div></div>';
+      line(me, true) + others.map((x) => line(x)).join('') + '<button type="button" class="gzsw-row is-add" data-gid=""><i>' + IC.plus + '</i><span><b>其他账号</b></span></button></div></div>';
     document.body.appendChild(m);
     m.addEventListener('click', (e) => {
       if (e.target === m || e.target.closest('[data-x],[data-now]')) { m.remove(); return; }
