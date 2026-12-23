@@ -123,8 +123,8 @@
   const GO = {
     me: () => Me().open('me'),
     task: () => Me().open('task'),
-    medal: () => Me().open('medal'),
-    stat: () => { const S = window.GongzhuStats; if (S && S.open) S.open(); else Me().open('me'); },
+    medal: () => (window.GongzhuRec ? window.GongzhuRec.medal() : Me().open('medal')),   // GongzhuRec = 新版战绩 / 勋章页（gongzhu-rec-pv.js，?gzrec=a|b）
+    stat: () => { if (window.GongzhuRec) { window.GongzhuRec.stat(); return; } const S = window.GongzhuStats; if (S && S.open) S.open(); else Me().open('me'); },
     led: () => Me().ledger && Me().ledger(),
     vc: () => { const S = window.GongzhuShopPv; if (S && S.openVc) S.openVc(); },
     shop: () => hit(q('.gzsh-cv', foot())),
