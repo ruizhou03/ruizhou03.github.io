@@ -1716,7 +1716,7 @@
     }
 
     // 一盘打完的领奖台（gongzhu.js showFinal，?gzend=b）用：读余额、记一笔、飞金币
-    function pay(n, why) { const s = read(); if (RELIEF && n < 0) n = Math.max(n, -Math.max(0, s.coins)); s.coins += n; s.led.push({ t: Date.now(), why, n }); write(s); ledTrk(s, why, n); paintChip(); return s.coins; }
+    function pay(n, why, r) { const s = read(); if (RELIEF && n < 0) n = Math.max(n, -Math.max(0, s.coins)); s.coins += n; s.led.push(r ? { t: Date.now(), why, n, r } : { t: Date.now(), why, n }); write(s); ledTrk(s, why, n); paintChip(); return s.coins; }
     /* 积分不够：一张小卡——大金币、余额 / 门槛的进度条，两个键：去签到（开「我的」）/ 去入门场 */
     function low(tier, toEasy, go) {
       if (RELIEF) { broke({ mode: 'start', tier, go, alt: toEasy }); return; }

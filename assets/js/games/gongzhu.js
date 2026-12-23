@@ -3075,6 +3075,7 @@
     order.forEach((s) => {
       out[s] = ec ? ec.prize(match.econ.tier, match.roundNo, losers.includes(s) ? 4 : rank(s)) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1];
     });
+    out.r = losers.includes(0) ? 4 : rank(0);   // 我的名次：跟着名次奖一起记进流水
     if (ec && !match.demo && match.x2) out[0] *= 2;   // 加倍卡：名次奖 / 当猪也 ×2（只算我自己）
     if (ec && !match.demo) out[0] = ec.half(out[0]);   // 余额不到 1 万：输的减半（只算我自己）
     // ?gzrelief=b：最多输到 0——入账前按余额封底，入账后（回来再看领奖台）照记下的数摆，不能再按已经是 0 的余额算一遍
@@ -3088,12 +3089,12 @@
     const ad = d.querySelector('[data-endad]');
     const fin = match.endPaid || (match.endPaid = { done: false, ad: false, bal: mePv.coins() });
     if (fin.my == null) fin.my = my;   // bal = 余额框里该显示的数（演示不入账，也照样数）
-    const book = (n, why) => { if (match.demo || match.online) return; mePv.pay(n, why); };
+    const book = (n, why) => { if (match.demo || match.online) return; mePv.pay(n, why, pays.r); };   // 0 也记：流水要写得出第三名
     // 余额框最后一律写真实余额（演示不入账才用 fin.bal）：2026-12-10 用户——领奖台数字没跟着加、回主页又对不上
     const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmtN(match.demo || match.online ? fin.bal : mePv.coins()); }); };
     // 名次奖入账后马上存档（连 endPaid 一起）：以前不存，领奖台上切走 / 微信把页面收掉再回来，会把名次奖再发一遍、余额框按旧数演
     if (fin.done || !intro || !my) {
-      if (!fin.done) { fin.done = true; fin.bal += my; if (my) book(my, my < 0 ? '当猪' : '名次奖'); save(); }
+      if (!fin.done) { fin.done = true; fin.bal += my; book(my, my < 0 ? '当猪' : '名次奖'); save(); }
       show();
     } else {
       fin.done = true;
@@ -4103,7 +4104,7 @@
       const losers = R.matchLosers(tot);
       const rank = losers.includes(0) ? 4 : 1 + tot.filter((x) => x > tot[0]).length;
       const p = Math.min(0, ec.floor(ec.half(ec.prize(e.tier, played, rank) * (match.x2 ? 2 : 1))));
-      if (p) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场中途离开 · 名次');
+      if (p) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场中途离开 · 名次', rank);
     }
     match.over = true;
     save();

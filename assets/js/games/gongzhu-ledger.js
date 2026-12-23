@@ -26,6 +26,7 @@
   const SIGN = /^(签到|补签|签到翻倍|连签补差)$/;
   const TASK = /^(打满|打完|吃 1 次|拿 1 次|今日首|和好友联机|看视频|新手任务|新手宝箱)/;
   const SHOP = /^(商店 · |会员 \d+ 天|会员续费|记牌器|加倍卡)/;
+  const SAY = { 看视频: '视频奖励' };   // 账上记的名目 → 流水里写的字（以前的旧账也跟着换）
   function catOf(x) {
     if (GAME.test(x.why)) return 'game';
     if (x.why === '会员加成') return x.k === 'tk' ? 'task' : 'sign';
@@ -35,10 +36,31 @@
     return SHOP.test(x.why) || x.n < 0 ? 'shop' : 'gift';
   }
 
+  /* 一盘的名次。2026-12-23 起入账时记在 r 上（gongzhu.js bindEndPays / quitSettle）；以前的账没记，按「名次奖 ÷ 局数」对当时的奖表推回来：
+   * 每局底数 普通 300/100/0/−100（12-09 前 100/30/−30/−100），高手 ×3，入门只有第一名有；加倍卡 ×2 也落在同一边。推不准就不写 */
+  const RANK = ['', '第一名', '第二名', '第三名', '第四名'], PAY_B = Date.UTC(2026, 11, 9, 1, 33);
+  const PRIZE = /^(名次奖|当猪)$|场中途离开/, EXTRA = /^(名次奖翻倍|当猪少扣)$/;
+  function rankOf(it, later) {
+    const p = it.parts.find((x) => PRIZE.test(x.why));
+    if (p && p.r) return p.r;
+    const easy = /入门/.test(it.name), old = it.t0 < PAY_B, per = p ? p.n / (Math.max(1, it.rounds) * (/高手/.test(it.name) ? 3 : 1)) : 0;
+    if (per > 0) return easy || per > (old ? 65 : 220) ? 1 : 2;
+    if (per < 0) return old && per > -65 ? 3 : 4;
+    // 打完了却没有名次奖那笔 = 第三名（那时 0 不记账）；后面还没开新的一盘（领奖台可能还没看）、输到 0 没得扣的都说不准
+    return later && !old && !easy && it.rounds && it.rounds >= it.plan && it.bal > 0 ? 3 : 0;
+  }
+  // 账上的名目 → 界面上写的字；it = 这笔所在的那一盘
+  function say(x, it) {
+    if (/场入场/.test(x.why)) return '入场券';
+    if (EXTRA.test(x.why)) return '视频奖励';
+    if (PRIZE.test(x.why)) return (it && RANK[it.rank]) || (x.why === '当猪' ? RANK[4] : x.why.replace(/ · 名次$/, ''));
+    return SAY[x.why] || (it && it.cat === 'game' && !it.loose ? x.why.replace(/^.*场(第 \d+ 局).*$/, '$1') : x.why);
+  }
+
   /* 账 → 一条条：入场 → 各局 → 名次奖合成「一盘」；会员加成并进它前面那一笔。每条带 bal = 这条最后一笔之后的余额。
    * 一条算在最后一笔那天（跨零点的一盘算第二天），走势、增减、明细都照这个归，三处永远对得上 */
   function build(s, now) {
-    const led = (s.led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, d: x && x.d, k: x && x.k, i }))
+    const led = (s.led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, d: x && x.d, k: x && x.k, r: x && x.r, i }))
       .sort((a, b) => a.t - b.t || a.i - b.i);
     let bal = s.coins - led.reduce((a, x) => a + x.n, 0), open = null, last = null;
     const items = [], today = dayAt(now);
@@ -49,23 +71,34 @@
       const cat = catOf(x);
       if (cat === 'game') {
         if (/场入场/.test(x.why)) {
-          open = last = make({ cat, name: x.why.replace(/入场.*$/, ''), plan: +((x.why.match(/(\d+) 局/) || [])[1] || 0), rounds: 0 }, x);
+          open = last = make({ cat, name: x.why.replace(/入场.*$/, ''), plan: +((x.why.match(/(\d+) 局/) || [])[1] || 0), rounds: 0, no: 0 }, x);
           return;
         }
-        const it = open || (/^(名次奖翻倍|当猪少扣)$/.test(x.why) ? last : null);
+        // 入门场不收入场券：从它的第一局起算一盘；局数往回走 / 换了场次 = 又开了一盘
+        const rd = x.why.match(/^(.+场)第 (\d+) 局/), no = rd ? +rd[2] : 0;
+        if (rd && (!open || open.name !== rd[1] || no <= open.no)) {
+          open = last = make({ cat, name: rd[1], plan: 0, rounds: 1, no }, x);
+          return;
+        }
+        const it = open || (EXTRA.test(x.why) ? last : null);
         if (it) {
           put(it, x);
-          if (/场第 \d+ 局/.test(x.why)) it.rounds++; else open = null;
+          if (rd) { it.rounds++; it.no = no; } else open = null;
           return;
         }
-        make({ cat, name: x.why, loose: true }, x);
+        make({ cat, name: say(x), loose: true }, x);
         return;
       }
       const p = items[items.length - 1];
       if (x.why === '会员加成' && p && p.cat === cat && !p.vip && x.t - p.t < 500) { const t = p.t; put(p, x); p.t = t; p.vip = x.n; return; }
       const m = x.why.match(/^(商店|勋章|补偿|新手任务) · (.+)$/);
-      make({ cat, name: m ? m[2] : x.why, tag: m ? m[1] : '', d: x.d }, x);
+      make({ cat, name: m ? m[2] : say(x), tag: m ? m[1] : '', d: x.d }, x);
     });
+    for (let i = items.length - 1, later = false; i >= 0; i--) {
+      const it = items[i];
+      if (it.cat !== 'game' || it.loose) continue;
+      it.rank = rankOf(it, later); it.quit = it.parts.some((x) => /场中途离开/.test(x.why)); later = true;
+    }
     items.forEach((it, i) => { it.i = i; it.day = Math.min(today, dayAt(it.t)); it.key = it.t0 + '|' + it.parts[0].why; });
     items.sort((a, b) => b.t - a.t || b.i - a.i);
     return { items, coins: s.coins, today, first: items.reduce((a, it) => Math.min(a, it.day), today) };
@@ -82,17 +115,17 @@
     const out = { label: R[2], net, list, from, pts: [], xt: [], step: from === today, cats: [] };
     CATS.forEach(([k, name]) => {
       const l = list.filter((it) => it.cat === k);
-      if (l.length) out.cats.push({ k, name, c: l.length, n: l.reduce((a, it) => a + it.n, 0) });
+      if (l.length) out.cats.push({ k, name, n: l.reduce((a, it) => a + it.n, 0) });
     });
     let v = base;
     if (out.step) {
       const mid = dayStart(today), ps = [];
-      list.forEach((it) => it.parts.forEach((x) => ps.push(x)));
+      list.forEach((it) => it.parts.forEach((x) => ps.push(Object.assign({ w: (it.cat === 'game' && !it.loose ? it.name + ' ' : '') + say(x, it) }, x))));
       ps.sort((a, c) => a.t - c.t || a.i - c.i);
       const t0 = before || !ps.length ? mid : Math.max(mid, Math.min(ps[0].t, now - 1800000)), T0 = Math.min(t0, now - 60000), len = now - T0;
       const X = (t) => Math.max(0, Math.min(1, (t - T0) / len));
       if (before || !ps.length) out.pts.push({ x: X(mid), v, n: 0, at: hm(mid) });
-      ps.forEach((x) => { v += x.n; out.pts.push({ x: X(x.t), v, n: x.n, at: hm(Math.max(mid, Math.min(now, x.t))) + ' ' + x.why }); });
+      ps.forEach((x) => { v += x.n; out.pts.push({ x: X(x.t), v, n: x.n, at: hm(Math.max(mid, Math.min(now, x.t))) + ' ' + x.w }); });
       out.end = 1;   // 最后一笔之后余额没动：线平着画到现在
       const hrs = len / 3600000, st = [0.25, 0.5, 1, 2, 3, 4, 6].find((h) => hrs / h <= 4) || 6;
       out.xt.push({ x: 0, label: hm(T0), a: 'start' });
@@ -131,15 +164,18 @@
     const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
     const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'dn' : 'ze');
     const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
-    const ic = (p) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+    // 图标一套画法：墨线 1.7、主体填白。对局 = 设置里「手牌大小」那三张扇开的牌（gongzhu.js SET_IC.hand，2026-12-23 用户点名照它）；勋章 = 带绶带的星章
+    const ic = (p) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>', W = ' fill="#fffdf8"';
     const IC = {
-      game: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.6"/><rect x="11" y="5" width="9" height="13" rx="1.6" transform="rotate(8 15.5 11.5)" fill="#2f4a6d" stroke="#1d1b18" stroke-width="1.6"/></svg>',
-      sign: ic('<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 14.5l2 2 4-4"/>'),
-      task: ic('<rect x="5" y="5" width="14" height="15.5" rx="2.5"/><path d="M9 3.5h6v3.4H9zM8.8 13.4l2.3 2.3 4.2-4.6"/>'),
-      medal: ic('<path d="M8.4 3.5l3.6 6.2 3.6-6.2"/><circle cx="12" cy="15" r="5.4"/><path d="M12 12.6l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z" fill="#1d1b18" stroke-width=".6"/>'),
-      gift: ic('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-5-6-2s4 2 6 2c2 0 6 1 6-2s-4-2-6 2"/>'),
-      shop: ic('<path d="M5.5 8.5h13l1 11.5h-15z"/><path d="M8.8 11V7.2a3.2 3.2 0 0 1 6.4 0V11"/>'),
+      game: ic('<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)"' + W + '/><rect x="8" y="5.5" width="8" height="12" rx="1.6"' + W + '/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)"' + W + '/>'),
+      sign: ic('<rect x="4" y="5.5" width="16" height="14" rx="2.5"' + W + '/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 14.5l2 2 4-4"/>'),
+      task: ic('<rect x="5" y="5" width="14" height="15.5" rx="2.5"' + W + '/><path d="M9 3.5h6v3.4H9z"' + W + '/><path d="M8.8 13.4l2.3 2.3 4.2-4.6"/>'),
+      medal: ic('<path d="M8.4 13.6L7 21l5-2.9 5 2.9-1.4-7.4"' + W + '/><circle cx="12" cy="8.9" r="6.2"' + W + '/><path d="M12 6l.8 1.9 2.1.2-1.6 1.4.5 2.1-1.8-1.1-1.8 1.1.5-2.1-1.6-1.4 2.1-.2z" fill="#1d1b18" stroke-width=".7"/>'),
+      gift: ic('<rect x="4" y="9" width="16" height="11" rx="1.5"' + W + '/><path d="M3 9h18M12 9v11M12 9c-2-4-6-5-6-2s4 2 6 2c2 0 6 1 6-2s-4-2-6 2"/>'),
+      shop: ic('<path d="M5.5 8.5h13l1 11.5h-15z"' + W + '/><path d="M8.8 11V7.2a3.2 3.2 0 0 1 6.4 0V11"/>'),
     };
+
+    const FOLD = '<svg class="fd" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.3L6 7.8l3.5-3.5"/></svg>';
 
     /* ───── 走势图 ───── */
     function draw(box, v, full) {
@@ -173,17 +209,25 @@
     }
 
     /* ───── 一条条 ───── */
+    /* 一盘点开（2026-12-23 用户：能折叠；入场券、每一局、最后的名次分量不一样）：名次最重放最上，各局两列小格，入场券最轻 */
+    function gameHtml(it) {
+      const ln = (c, w, n, k) => '<span class="' + c + '"><em>' + w + '</em><b' + (k ? ' class="' + cls(n) + '"' : '') + '>' + sgn(n) + '</b></span>';
+      const of = (re) => it.parts.filter((x) => re.test(x.why)), pz = of(PRIZE), rd = of(/场第 \d+ 局/);
+      const rk = pz.length ? pz.map((x) => ln('rk', esc(say(x, it)), x.n, true)).join('') : it.rank ? ln('rk', RANK[it.rank], 0, true) : '';
+      return '<div class="parts"><div><div class="in">' + rk + of(EXTRA).map((x) => ln('rk', say(x, it), x.n, true)).join('') +
+        (rd.length ? '<div class="rd">' + rd.map((x) => ln('', esc(say(x, it)) + (/代打/.test(x.why) ? '<i>代打</i>' : ''), x.n)).join('') + '</div>' : '') +
+        of(/场入场/).map((x) => ln('fe', say(x, it), x.n)).join('') + '</div></div></div>';
+    }
     function rowHtml(it, o) {
-      const x0 = it.parts[0], sub = [o.day ? (it.day === o.today ? hm(it.t) : it.day === o.today - 1 ? '昨天 ' + hm(it.t) : mdL(it.day)) : hm(it.t)];
-      if (it.cat === 'game' && !it.loose) sub.push(it.plan && it.rounds < it.plan ? it.rounds + ' / ' + it.plan + ' 局' : '打完 ' + it.rounds + ' 局');
+      const sub = [o.day ? (it.day === o.today ? hm(it.t) : it.day === o.today - 1 ? '昨天 ' + hm(it.t) : mdL(it.day)) : hm(it.t)], game = it.cat === 'game' && !it.loose;
+      if (game) sub.push(it.rounds + (it.plan && it.rounds < it.plan ? ' / ' + it.plan : '') + ' 局', it.quit ? '中途离开' : RANK[it.rank]);
       if (typeof it.d === 'number' && it.d !== it.day && it.cat === 'sign') sub.push(mdL(it.d));
       if (it.tag) sub.push(it.tag);
       if (it.vip) sub.push('会员 +' + fmt(it.vip));
-      const open = o.full && it.cat === 'game' && it.parts.length > 1;
-      const parts = open ? '<div class="parts">' + it.parts.map((x) => '<span><em>' + esc(x.why.replace(/^.*场入场.*$/, '入场').replace(/^.*场(第 \d+ 局.*)$/, '$1').replace(/^.*场中途离开/, '中途离开')) + '</em><b>' + sgn(x.n) + '</b></span>').join('') + '</div>' : '';
-      return '<li class="' + (open ? 'g' + (o.open.has(it.key) ? ' open' : '') : '') + (o.fresh && o.fresh(it) ? ' is-new' : '') + '"' + (open ? ' data-lgk="' + esc(it.key) + '" role="button" tabindex="0" aria-expanded="' + o.open.has(it.key) + '"' : '') + '>' +
-        '<span class="ic">' + IC[it.cat] + '</span><span class="nm">' + esc(it.loose ? x0.why : it.name) + '<small>' + esc(sub.join(' · ')) + '</small></span>' +
-        '<span class="am"><b class="' + cls(it.n) + '">' + sgn(it.n) + '</b>' + (o.full ? '<small>余额 ' + fmt(it.bal) + '</small>' : '') + '</span>' + parts + '</li>';
+      const g = o.full && game && it.parts.length > 1, on = g && o.open.has(it.key);
+      return '<li class="' + (g ? 'g' + (on ? ' open' : '') : '') + (o.fresh && o.fresh(it) ? ' is-new' : '') + '"' + (g ? ' data-lgk="' + esc(it.key) + '" role="button" tabindex="0" aria-expanded="' + on + '"' : '') + '>' +
+        '<span class="ic">' + IC[it.cat] + '</span><span class="nm">' + esc(it.name) + (g ? FOLD : '') + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small></span>' +
+        '<span class="am"><b class="' + cls(it.n) + '">' + sgn(it.n) + '</b>' + (o.full ? '<small>余额 ' + fmt(it.bal) + '</small>' : '') + '</span>' + (g ? gameHtml(it) : '') + '</li>';
     }
 
     // 上一次摆出来的样子：新来的 / 变了数的那条亮一下
@@ -301,7 +345,7 @@
       const max = Math.max.apply(null, cur.cats.map((c) => Math.abs(c.n)).concat(1)), cs = $('.gzlg-cats');
       cs.hidden = !cur.cats.length;
       cs.innerHTML = '<div class="gzmp-h">收支</div>' + cur.cats.slice().sort((a, c) => c.n - a.n).map((c) =>
-        '<button type="button" data-lgc="' + c.k + '" data-go="1"><span class="ic">' + IC[c.k] + '</span><span class="nm">' + c.name + '<small>' + c.c + (c.k === 'game' ? ' 盘' : ' 次') + '</small></span>' +
+        '<button type="button" data-lgc="' + c.k + '" data-go="1"><span class="ic">' + IC[c.k] + '</span><span class="nm">' + c.name + '</span>' +
         '<i><u class="' + cls(c.n) + '" style="width:' + (c.n ? Math.max(2, Math.abs(c.n) / max * 100).toFixed(1) : 0) + '%"></u></i><b class="' + cls(c.n) + '">' + sgn(c.n) + '</b></button>').join('');
       paintList(b, freshOf(pageSeen));
       pageSeen = seen(b.items);
