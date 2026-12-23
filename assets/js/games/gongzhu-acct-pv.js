@@ -820,9 +820,9 @@
   }
   // 2026-12-22 用户：是会员的，「进度回来了」里也要把会员身份摆出来（和补偿里同一张真会员卡：等级、名字、到期日）
   const withCard = (x) => (x.k === 'grant' ? !!x.vip : x.k === 'restored' && ((v) => v.vt >= 0 || (ROLL && x.t0 >= 0 && v.vip > 0))(summary(snapshot())));   // 换上之前是会员、现在到期了的也摆（灰卡）
-  /* 「进度回来了」翻数动画（2026-12-22 用户定「直接翻上去」；到期 / 升级 / 变少等用户看过再默认，预览 ?gzroll=a）：先显示换上之前的，再翻到现在的，不单说加了多少。
+  /* 「进度回来了」翻数动画（2026-12-22 用户定「直接翻上去」；同日看过变少 / 到期 / 升级后上线，?gzroll=0 回静态版）：先显示换上之前的，再翻到现在的，不单说加了多少。
    * 余额变少就往下翻，猪币堆跟着变矮，不用红字；会员：天数一起翻，升降级 = 卡翻面，到期 = 卡变灰写「已到期」，新开通 = 灰卡亮起来 */
-  const ROLL = (() => { try { const q = /[?&]gzroll=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzroll.pv', q[1]); return sessionStorage.getItem('gzroll.pv') === 'a'; } catch (_) { return false; } })();
+  const ROLL = (() => { try { const q = /[?&]gzroll=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzroll.pv', q[1]); return sessionStorage.getItem('gzroll.pv') !== '0'; } catch (_) { return true; } })();
   const PILE = [[21, 86, 5], [77, 86, 6], [49, 92, 9]];   // 三摞：中心 x、最底一枚的 y、枚数
   function pile() {
     let h = '';
