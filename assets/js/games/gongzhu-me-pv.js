@@ -527,9 +527,9 @@
      * me = 个人档案（头像名字、战绩、勋章）/ task = 每日任务（新手任务、签到、今日任务）；流水直接开它自己的整页。
      * 卡片都照画，只按 is-v-* 藏掉不归这一页的（样式和菜单本身在 gongzhu-mn-pv.js），别的模块往里插卡片不受影响。*/
     const SPLIT = !/[?&]gzmn=0/.test(location.search), VIEW = 'gzmn.view';   // VIEW：开着哪一页（sessionStorage）——登录完刷新页面后要回到同一页
-    const VIEWS = { me: '个人档案', task: '每日任务' };
+    const VIEWS = { me: '个人档案', task: '每日任务', medal: '勋章' };
     function setView(v) {
-      panel.classList.toggle('is-v-me', v === 'me'); panel.classList.toggle('is-v-task', v !== 'me');
+      Object.keys(VIEWS).forEach((k) => panel.classList.toggle('is-v-' + k, k === v));
       panel.setAttribute('aria-label', VIEWS[v]); panel.querySelector('.gzmp-top h2').textContent = VIEWS[v];
       try { sessionStorage.setItem(VIEW, v); } catch (_) { /* */ }
     }
@@ -1033,7 +1033,7 @@
       panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回主页面">' + ICONS.back + '</button><h2>' + (POL && ME_B ? '主页面' : '我的') + '</h2>' + (POL && ME_B ? '' : who) +
         '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
-      if (SPLIT) { let v0 = v; if (!v0 && performance.now() < 20000) try { v0 = sessionStorage.getItem(VIEW); } catch (_) { /* */ } setView(v0 === 'me' ? 'me' : 'task'); }   // 没说开哪页的（猪币不够去签到、绑完邮箱回来…）都是冲着任务来的
+      if (SPLIT) { let v0 = v; if (!v0 && performance.now() < 20000) try { v0 = sessionStorage.getItem(VIEW); } catch (_) { /* */ } setView(VIEWS[v0] ? v0 : 'task'); }   // 没说开哪页的（猪币不够去签到、绑完邮箱回来…）都是冲着任务来的
       document.body.appendChild(panel);
       if (LG) LG.mount();
       panel.addEventListener('click', onClick);

@@ -173,6 +173,7 @@
   };
   const EMPTY_ART = '<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="30" y="22" width="52" height="74" rx="7" transform="rotate(-10 56 59)" fill="#fffdf8" stroke="#1d1b18" stroke-width="2.4"/><rect x="62" y="16" width="52" height="74" rx="7" transform="rotate(8 88 53)" fill="#2f4a6d" stroke="#1d1b18" stroke-width="2.4"/><rect x="71" y="27" width="34" height="52" rx="3" transform="rotate(8 88 53)" fill="none" stroke="#c9a96e" stroke-width="2"/><circle cx="128" cy="86" r="5" fill="#c9a96e"/><circle cx="140" cy="70" r="3" fill="#b4392c"/><circle cx="22" cy="92" r="3.5" fill="#ebe5d8"/></svg>';
 
+  const MEDALS = () => !!root.GongzhuMedals && !/[?&]gzmn=0/.test(location.search);   // 有了「勋章」页（菜单里单独一格），战绩页底下这套旧徽章就不画了，免得一样东西两套
   function viewA(S) {
     const has = S.games > 0;
     const dmax = Math.max(1, ...S.dist);
@@ -183,13 +184,13 @@
       '<div class="pr">' + ring(S.pigRate, ART().pig, C.seal, 64) + '<span class="n"' + (S.pigRate == null ? ' style="color:' + C.line + '"' : '') + '>' + pct(S.pigRate) + (S.pigRate == null ? '' : '<small>%</small>') + '</span></div></div>';
     if (!has) {
       return hero + '<div class="grid"><div class="card wide"><div class="empty">' + EMPTY_ART + '<span>打完一盘，这里就有了</span></div></div>' +
-        '<div class="card wide"><div class="badges">' + badgesHtml(S) + '</div></div></div>';
+        (MEDALS() ? '' : '<div class="card wide"><div class="badges">' + badgesHtml(S) + '</div></div>') + '</div>';
     }
     const ranks = '<div class="card wide"><div class="h">名次</div><div class="bars">' + S.dist.map((x, i) =>
       '<div class="bar">' + rankIcon(i) + '<span class="t"><i style="width:' + (x / dmax * 100).toFixed(1) + '%;background:' + (i === 3 ? C.seal : RANK_C[i]) + '"></i></span><span class="n">' + x + '</span></div>').join('') + '</div></div>';
     const recs = '<div class="card wide"><div class="h">最近十盘</div><div class="recs">' + S.recent.slice().reverse().map((g) =>
       '<div class="rec' + (g.stop ? ' is-stop' : '') + '"><span class="rk" style="background:' + dotC(g) + '">' + g.rank + '</span></div>').join('') + '</div></div>';
-    return hero + '<div class="grid">' + ranks + recs + '<div class="card wide"><div class="h">徽章</div><div class="badges">' + badgesHtml(S) + '</div></div></div>';
+    return hero + '<div class="grid">' + ranks + recs + (MEDALS() ? '' : '<div class="card wide"><div class="h">徽章</div><div class="badges">' + badgesHtml(S) + '</div></div>') + '</div>';
   }
   function badgesHtml(S, cls) {
     return S.badges.map((b) => '<button type="button" class="gzs-badge ' + (b.got ? 'is-on' : 'is-off') + (cls ? ' ' + cls : '') + '" data-b="' + b.id + '"><span class="ic">' + badgeArt(b.id) + '</span>' + (cls === 'bare' ? '' : '<small>' + b.name + '</small>') + '</button>').join('');
