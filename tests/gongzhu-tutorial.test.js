@@ -359,7 +359,9 @@ test('teach basic: every line I can play follows the script, one short sentence 
       assert.ok(!/花色/.test(said[at('} 最小')]), '讲大小时不提花色（2026-12-22 用户：后面会专门讲）');
       for (const x of [...said, ...free.map((m) => m.text)]) assert.ok(!spelled(x), '点名的牌要画成牌面：' + x);
       for (const x of [...said, ...free.map((m) => m.text)]) assert.ok(!/这一轮是(?!「..」轮)/.test(x), '花色轮要写成「X」轮：' + x);
-      // 自己打的 7 轮：每一轮都说谁最大、谁吃牌；吃到红桃的那步摆出每张牌和它扣的分
+      // 讲过的 6 轮和自己打的 7 轮，每一轮都先点明花色、再说谁最大谁吃牌
+      assert.equal(said.filter((x) => /^这一轮是「..」轮，\n.+的 \{.+\} 最大，.+吃牌。$/.test(x)).length, C.MAX, '每一轮都要先说这一轮是什么花色');
+      // 自己打的 7 轮：吃到红桃的那步摆出每张牌和它扣的分
       assert.equal(free.filter((m) => /^这一轮是「..」轮，\n.+最大，.+吃牌。$/.test(m.text)).length, 7);
       for (const m of free.filter((x) => /吃到了红桃/.test(x.text))) {
         const hs = m.parts.filter((p) => R.isHeart(p.card)), dbl = m.parts.some((p) => p.card === R.DOUBLER);
