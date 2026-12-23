@@ -669,7 +669,7 @@
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzid-login" data-idlogin>登录已有账号</button>'); }
   }
   let expT = 0, paintQ = 0;
-  const paintSoon = () => { if (paintQ) return; paintQ = requestAnimationFrame(() => { paintQ = 0; paint(); if (ID) { paintEntry(); watchBox(); } }); };
+  const paintSoon = () => { if (paintQ) return; paintQ = requestAnimationFrame(() => { paintQ = 0; paint(); if (ID) watchBox(); }); };
   function paint() {
     wrapLogin();
     if (!ID) {   // 正式版只有新手卡 / 「账号」栏 / 过期提示，且只在「我的」开着时才动（打牌时 DOM 变得很勤，别每次都读存档）
@@ -678,20 +678,6 @@
     }
     paintHero(); paintCard(); paintNb(); if (cardEl) cardEl.hidden = true; paintTk(); paintIn(); setTimeout(expPop, 400);
   }   // 猪猪推荐卡：三天里是新手卡，过期后挪进今日任务「必做」栏
-
-  /* ── 开局：「开始游戏」（= 游客，分到玩家号）/「我有账号」── */
-  function paintEntry() {
-    const box = document.querySelector('.gzac-entry');
-    if (!box || box.dataset.gzid) return;
-    box.dataset.gzid = '1';
-    const g = box.querySelector('[data-ent="guest"]'), l = box.querySelector('[data-ent="login"]');
-    if (!g || !l) return;
-    // 2026-12-17 用户：主流玩家一上来只点「开始游戏」，不用想；换设备的少数人点下面一行小字「已有账号登录」
-    g.querySelector('b').textContent = '开始游戏';
-    g.classList.add('is-primary');
-    l.hidden = true; l.style.display = 'none';
-    box.insertAdjacentHTML('beforeend', '<button type="button" class="gzid-has" data-idlogin>已有账号登录</button>');
-  }
 
   // 点击：复制玩家号、底下登录；游客没钥匙时点名字 / 头像 = 设置密码（原来是去登录）
   root.addEventListener('click', (e) => {
@@ -719,7 +705,7 @@
 
   function boot() {
     new MutationObserver(paintSoon).observe(document.body, { childList: true, subtree: true });
-    paint(); if (ID) { paintEntry(); watchBox(); }
+    paint(); if (ID) watchBox();
     const A = Auth(); if (A && A.onChange) A.onChange(() => setTimeout(paint, 0));
     const v = (q.match(/[?&]gzid=([^&]*)/) || [])[1] || '';
     const has = (w) => new RegExp('(?:^|,)' + w + '(?:,|$)').test(v);
