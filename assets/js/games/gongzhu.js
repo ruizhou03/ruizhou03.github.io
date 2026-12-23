@@ -5299,30 +5299,24 @@
     seg.querySelectorAll('[data-seg]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.seg === 'adv') === !!match.adv)));
   }
   /* ?gzteach=b：主页面点「教程」先选哪一套。图在上、名字在下；两份一样大、不替人推荐（2026-12-22 用户），从头学完的打勾。
-   * 2026-12-22 用户嫌原来两张白卡太单薄，重做三版待挑：?gztp=a 两张海报 / b 底部面板（同单机、联机那种）/ c 两本线装书（现默认） */
-  const GZTP = (/^[abc]$/.exec(new URLSearchParams(location.search).get('gztp') || '') || ['c'])[0];
+   * 2026-12-22 用户嫌原来两张白卡太单薄，三版里挑了两本线装书；书面上不要「教」字印章 */
   function pickTutorial() {
     const fin = readJSON(TUT_DONE_KEY) || {};
     const four = [R.HEART_ACE, R.DOUBLER, R.SHEEP, R.PIG];   // 两边同样四张、同样摆法，只差明没明（2026-12-22 用户定的顺序：红桃、加倍、羊、猪）
     const fan = (cls) => '<span class="gzt-fan" aria-hidden="true">' + four.map((c, i) => '<span style="--i:' + (i - 1.5) + '">' + cardHtml(c, cls) + '</span>').join('') + '</span>';
     const tick = '<i class="gzt-did" aria-label="已学完"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg></i>';
     const sew = '<svg class="gzt-sew" viewBox="0 0 20 236" preserveAspectRatio="none" aria-hidden="true"><path d="M8 0V236M8 22H20M8 28H20M8 86H20M8 150H20M8 208H20M8 214H20"/></svg>';
-    const bg = '<span class="gzt-bg" aria-hidden="true">' + [0, 1, 2, 3].map((k) => '<i>' + suitSVG(k) + '</i>').join('') + '</span>';
-    const one = (k, name, sub, art, did) => '<button type="button" class="gzt-pick is-' + k + '" data-pick="' + k + '" aria-label="' + name + '">' +
-      (GZTP === 'c' ? sew + '<b>' + name + '</b>' + (did ? tick : '<i class="gzt-seal" aria-hidden="true">教</i>') + art
-        : GZTP === 'a' ? bg + art + '<b>' + name + '</b><small>' + sub + '</small>' + (did ? tick : '')
-          : '<span class="gzt-pic">' + art + '</span><span class="gzt-tx"><b>' + name + '</b><small>' + sub + '</small></span>' + (did ? tick : '<svg class="gzt-go" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5 7.5 8l-6 6.5"/></svg>')) + '</button>';
-    const html = '<div class="gzt-picks is-' + GZTP + '">' + one('basic', '新手教程', '出牌、吃牌、算分', fan('gzt-c'), fin.basic) + one('adv', '明牌教程', '亮出来，分数翻倍', fan('is-exposed'), fin.adv) + '</div>';
-    const wire = (box, close) => box.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
-      const adv = b.dataset.pick === 'adv';
-      close(true); hideCover(); tutFromCover = true; startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : '');
-    }));
-    if (GZTP === 'b' && coverUi && coverUi.sheet && coverUi.sheet('<h2 class="gzt-pick-h">选择教程</h2>' + html, wire)) return;
+    const one = (k, name, art, did) => '<button type="button" class="gzt-pick is-' + k + '" data-pick="' + k + '" aria-label="' + name + '">' +
+      sew + '<b>' + name + '</b>' + (did ? tick : '') + art + '</button>';
+    const html = '<div class="gzt-picks">' + one('basic', '新手教程', fan('gzt-c'), fin.basic) + one('adv', '明牌教程', fan('is-exposed'), fin.adv) + '</div>';
     openDialog('<h2>选择教程</h2><button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' + html,
     (d) => {
       d.classList.add('is-tutpick', 'gzr2-closable');
       d.querySelector('[data-close]').addEventListener('click', () => closeDialog());
-      wire(d, closeDialog);
+      d.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+        const adv = b.dataset.pick === 'adv';
+        closeDialog(true); hideCover(); tutFromCover = true; startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : '');
+      }));
     });
     els.dialog.tabIndex = -1;
     els.dialog.focus({ preventScroll: true });   // 焦点放在弹窗上，不落在左边那份：否则电脑上它会自己套一圈红框，像是在推荐它（2026-12-22 用户截图）
