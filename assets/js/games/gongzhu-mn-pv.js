@@ -1,6 +1,7 @@
 /* 拱猪主页面菜单键（2026-12-23 用户：放一个菜单键，会员 / 商店 / 教程 / 设置 + 个人档案 / 余额都挪进去，页面更清爽；个人档案里的今日任务、流水也拆出来。
  * 同日用户选「半页滑出」上线：默认加载，?gzmn=0 回旧（底下一排图标 gongzhu-hub-pv.js））
- * 主页面：左上「≡」+ 余额（点开流水）；右上「任务」（红数字 = 有几样可领）「会员」两颗（用户 12-22 从单机 / 联机下面挪上来，中间只剩单机 / 联机）；其余进菜单。
+ * 主页面：左上「≡」+ 余额（点开流水）；右上「任务」（红数字 = 有几样可领）「会员」两颗（用户 12-22 从单机 / 联机下面挪上来，中间只剩单机 / 联机）；菜单里也各有一行：外面是快捷键，菜单是全的，用户 12-23 同意，别的入口不重复）
+ * 菜单（用户 12-23 选定）：头像名字 → 战绩 | 勋章 | 流水三格 → 任务、会员、商店 → 教程、设置、兑换码 → 最底下「切换账号」
  * 菜单 = 从左边滑出的半页抽屉：点右边空白 / 往左推 / 再点左上那颗（开着时是「×」）都收起。每一条都转给原来的入口，不另写一套。
  * 「我的」拆两页（个人档案 / 每日任务）在 gongzhu-me-pv.js 的 SPLIT，这里的样式只管藏掉不归那一页的卡片 */
 (function () {
@@ -15,6 +16,9 @@
     code: sv('<path d="M3.5 9V7.1A1.6 1.6 0 0 1 5.1 5.5h13.8a1.6 1.6 0 0 1 1.6 1.6V9a3 3 0 0 0 0 6v1.9a1.6 1.6 0 0 1-1.6 1.6H5.1a1.6 1.6 0 0 1-1.6-1.6V15a3 3 0 0 0 0-6z"/><path d="M14.5 8.6v1.3M14.5 11.4v1.3M14.5 14.2v1.3"/>'),
     tut: sv('<path d="M4 5.5c2.6-1 5.4-1 8 .6v13c-2.6-1.6-5.4-1.6-8-.6z"/><path d="M20 5.5c-2.6-1-5.4-1-8 .6v13c2.6-1.6 5.4-1.6 8-.6z"/>'),
     set: sv('<path d="M10.19 5.24L10.37 2.74L13.63 2.74L13.81 5.24A7 7 0 0 1 15.5 5.94L17.39 4.3L19.7 6.61L18.06 8.5A7 7 0 0 1 18.76 10.19L21.26 10.37L21.26 13.63L18.76 13.81A7 7 0 0 1 18.06 15.5L19.7 17.39L17.39 19.7L15.5 18.06A7 7 0 0 1 13.81 18.76L13.63 21.26L10.37 21.26L10.19 18.76A7 7 0 0 1 8.5 18.06L6.61 19.7L4.3 17.39L5.94 15.5A7 7 0 0 1 5.24 13.81L2.74 13.63L2.74 10.37L5.24 10.19A7 7 0 0 1 5.94 8.5L4.3 6.61L6.61 4.3L8.5 5.94A7 7 0 0 1 10.19 5.24z"/><circle cx="12" cy="12" r="3"/>'),
+    stat: sv('<path d="M4 20.2h16"/><rect x="5.4" y="11.5" width="3.4" height="8.7" rx=".8"/><rect x="10.3" y="5" width="3.4" height="15.2" rx=".8"/><rect x="15.2" y="8.6" width="3.4" height="11.6" rx=".8"/>'),
+    medal: sv('<path d="M8.6 3.6 6 3.6l3.4 6.2M15.4 3.6H18l-3.4 6.2M8.6 3.6 12 9.4l3.4-5.8"/><circle cx="12" cy="15" r="5.4"/><path d="m12 12.5.8 1.6 1.7.2-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.2z"/>'),
+    led: sv('<path d="M6 3.6h12v16.8l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9.2 8.4h5.6M9.2 12h5.6"/>'),
     x: sv('<path d="M7 7l10 10M17 7 7 17"/>'),
   };
   // 会员标识同 gongzhu-hub-pv.js（换一套渐变 id，免得两处撞）
@@ -67,7 +71,7 @@
 .gzmn button:focus-visible { outline: 2px solid ${INK}; outline-offset: -2px; }
 .gzmn hr { flex: none; border: 0; border-top: 1px solid rgba(29,27,24,.14); margin: 8px 12px; }
 .gzmn .gzmn-me { flex: none; width: auto; max-width: calc(100% - 84px); align-self: center; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 4px 18px 8px; text-align: center; }
-.gzmn-me > i { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; font-style: normal; font-weight: 700; box-sizing: border-box; }
+.gzmn-me > i { flex: none; width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; font-style: normal; font-weight: 700; box-sizing: border-box; }
 .gzmn-me > i svg { width: 100%; height: 100%; display: block; }
 .gzmn-me > span { max-width: 100%; }
 .gzmn-me b { display: block; padding-left: 13px; font-size: 19px; line-height: 1.35; white-space: nowrap; }
@@ -81,15 +85,25 @@
 .gzmn hr.is-end { margin-top: auto; }
 .gzmn-it > svg { width: 25px; height: 25px; display: block; justify-self: center; }
 .gzmn-it b { font-size: 17px; font-weight: 700; letter-spacing: .06em; }
-@media (max-width: 340px), (max-height: 560px) { .gzmn .gzmn-it { min-height: 42px; } }
+.gzmn-it[data-k="vc"] > svg { width: 35px; height: 35px; margin: 0 -5px; }   /* 黑金菱形四边有留白，画大些才和别的图标一样大 */
+.gzmn-tl { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 4px; }
+.gzmn .gzmn-tl button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 0 8px; }
+.gzmn-tl svg { width: 27px; height: 27px; display: block; }
+.gzmn-tl b { font-size: 14px; font-weight: 700; letter-spacing: .06em; padding-left: .06em; }
+.gzmn-it small { font-size: 13px; color: #a57a1f; font-variant-numeric: lining-nums; }
+@media (max-height: 740px) { .gzmn .gzmn-it { min-height: 46px; } }
+@media (max-width: 340px), (max-height: 600px) { .gzmn .gzmn-it { min-height: 40px; } }
+@media (max-height: 600px) { .gzmn-in { padding-top: 14px; } .gzmn-me > i { width: 60px; height: 60px; } .gzmn .gzmn-me { gap: 5px; padding-bottom: 2px; } .gzmn hr, .gzmn-me + hr { margin: 5px 12px; } .gzmn .gzmn-tl button { gap: 3px; padding: 5px 0; } }
 @media (max-height: 520px) { .gzmn-in { padding-top: 10px; padding-bottom: 8px; } .gzmn .gzmn-me { flex-direction: row; padding: 0 0 0 36px; text-align: left; } .gzmn-me > i { width: 50px; height: 50px; } .gzmn-me b { padding-left: 0; } .gzmn hr, .gzmn-me + hr { margin: 4px 12px; } }
 @media (prefers-reduced-motion: reduce) { .gzmn, .gzmn-bg, #gzCover .gz-cover-btns[data-cover-step="main"] { animation: none !important; } .gzmn.is-off, .gzmn-bg.is-off { transition: none; } }
 
-/* 「我的」拆两页（gongzhu-me-pv.js SPLIT）：各留各的卡片；顶栏右边 = 余额（同商店 / 会员中心），「商店」「兑换」两颗都在菜单里了 */
-.gzmp.is-v-me :is(.gzid-nb, .gzmp-sign, .gzlg-card, .gzmp-ledb), .gzmp.is-v-task .gzmp-in > .gzmp-card:not(.gzid-nb, .gzmp-sign), .gzmp:is(.is-v-me, .is-v-task) .gzmp-top .gzmp-redeem { display: none !important; }
+/* 「我的」拆开（gongzhu-me-pv.js SPLIT）：各留各的卡片；顶栏右边 = 余额（同商店 / 会员中心），「商店」「兑换」两颗都在菜单里了 */
+.gzmp.is-v-me :is(.gzid-nb, .gzmp-sign, .gzlg-card, .gzmp-ledb), .gzmp.is-v-task .gzmp-in > .gzmp-card:not(.gzid-nb, .gzmp-sign), .gzmp:is(.is-v-me, .is-v-task, .is-v-medal) .gzmp-top .gzmp-redeem { display: none !important; }
 .gzmp.is-v-me .gzmp-hero .gzmp-bal { display: none; }
-.gzmp:is(.is-v-me, .is-v-task) .gzmp-top .gzmp-mini { left: auto; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); height: 36px; padding: 0 13px 0 8px; opacity: 1; transform: none; }
-.gzmp:is(.is-v-me, .is-v-task) .gzmp-mini.is-pop { animation: gzme-pop .4s ease-out; }
+.gzmp.is-v-medal .gzmp-in > .gzmp-card:not(:has(.gzmp-wall2)) { display: none !important; }
+.gzmp.is-v-medal .gzmp-h { font-size: 0; justify-content: flex-end; }   /* 页名就是「勋章」，卡片上不再写一遍 */
+.gzmp:is(.is-v-me, .is-v-task, .is-v-medal) .gzmp-top .gzmp-mini { left: auto; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); height: 36px; padding: 0 13px 0 8px; opacity: 1; transform: none; }
+.gzmp:is(.is-v-me, .is-v-task, .is-v-medal) .gzmp-mini.is-pop { animation: gzme-pop .4s ease-out; }
 .gzmp.gzlg .gzsh-mpb { display: none !important; }   /* 直接开的流水页：商店模块会往顶栏塞一颗「商店」，菜单里已经有了 */
 .gzmp-mask.is-solo { position: fixed; z-index: 95; font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; }
 .gzmp-mask.is-solo * { box-sizing: border-box; }
@@ -104,11 +118,13 @@
   const vipDays = () => { const t = J('gz.shop.v1').vip; return t > Date.now() ? Math.ceil((t - Date.now()) / 864e5) : 0; };
   const news = () => { const c = q('.gzme-chip .gzme-claim'); return c ? c.textContent : ''; };   // 有几样可领：余额胶囊上原来那个数（me-pv 算的）
   const badge = () => { const n = news(); return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };
-  const PAGE = { me: 1, led: 1, task: 1, vc: 1, shop: 1 };   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面
+  const PAGE = { me: 1, led: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1 };   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面
   const hit = (b) => { if (b) b.click(); };
   const GO = {
     me: () => Me().open('me'),
     task: () => Me().open('task'),
+    medal: () => Me().open('medal'),
+    stat: () => { const S = window.GongzhuStats; if (S && S.open) S.open(); else Me().open('me'); },
     led: () => Me().ledger && Me().ledger(),
     vc: () => { const S = window.GongzhuShopPv; if (S && S.openVc) S.openVc(); },
     shop: () => hit(q('.gzsh-cv', foot())),
@@ -133,12 +149,13 @@
   function openMenu() {
     if (pan) { close(); return; }
     const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1');
-    const SW = window.GongzhuSw, it = (k, ic, t) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>';
+    const SW = window.GongzhuSw, it = (k, ic, t, x) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (x || '') + '</button>', tl = (k, ic, t) => '<button type="button" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>', vd = vipDays();
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + '" data-k="me" aria-label="个人档案"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + '</b>' + (gid ? '<small>拱猪号 ' + esc(gid) + '</small>' : '') + '</span></button><hr>' +
-      '<div class="gzmn-ls">' + it('shop', IC.shop, '商店') + it('code', IC.code, '兑换码') + '<hr>' + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的挨着
-
+      '<div class="gzmn-tl">' + tl('stat', IC.stat, '战绩') + tl('medal', IC.medal, '勋章') + tl('led', IC.led, '流水') + '</div><hr>' +
+      '<div class="gzmn-ls">' + it('task', IC.task, '任务', badge()) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', IC.shop, '商店') + '<hr>' +
+      it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
     const cv = cover(); cv.append(bg, pan);
     // 名字长（窄手机上六个字、长英文名）：缩一点字号，让名字和小箭头都露全
     const nb = pan.querySelector('.gzmn-me b'), r = document.createRange();
