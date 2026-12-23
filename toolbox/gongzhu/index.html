@@ -53,12 +53,12 @@ body_class: gz-fullscreen
   var FAST = new URLSearchParams(location.search).get('gzfast') !== '0';   // 2026-12-13 用户说直接上线；?gzfast=0 回旧（一开始就下完整字体 + 源文件）
   window.GZ_FAST = FAST;
   var F = window.GZ_FONTS = {
-    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=d516b67e1e',
-    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=ec86fa2249',
-    cover400: '/assets/fonts/gongzhu/gz-cover-400.woff2?v=4113b13247',
-    cover700: '/assets/fonts/gongzhu/gz-cover-700.woff2?v=77d1664172'
+    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=a72f532fd9',
+    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=26fc1c0bbc',
+    cover400: '/assets/fonts/gongzhu/gz-cover-400.woff2?v=eb7bfe9b50',
+    cover700: '/assets/fonts/gongzhu/gz-cover-700.woff2?v=7c17edc988'
   };
-  var RANGE = 'U+20,U+2C,U+2E-39,U+B7,U+2026,U+2039,U+4E2D,U+4E86,U+4F1A,U+5165,U+51C6,U+521B,U+5230,U+52A0,U+5355,U+5458,U+5546,U+56DE,U+5728,U+5907,U+5947,U+5B9D,U+5C40,U+5DE7,U+5DF2,U+5E97,U+5EFA,U+5FC3,U+6162,U+6216,U+6218,U+623F,U+624B,U+6253,U+62F1,U+63A5,U+6559,U+6563,U+65B0,U+6709,U+673A,U+684C,U+6B63,U+70B9,U+724C,U+732A,U+767E,U+7740,U+7A0B,U+7A0D,U+7B2C,U+7B49,U+7ECF,U+7EDC,U+7F51,U+7F6E,U+8054,U+89C2,U+8BBE,U+8BF7,U+8F7D,U+8FD4,U+8FD8,U+91CD,U+95F4,U+FF0C';   /*cover-range*/
+  var RANGE = 'U+20,U+2C,U+2E-39,U+B7,U+2026,U+2039,U+4E2D,U+4E86,U+4EFB,U+4F1A,U+5151,U+5165,U+51C6,U+521B,U+5230,U+52A0-52A1,U+5355,U+53F7,U+5458,U+5546,U+56DE,U+5728,U+5907,U+5947,U+5B9D,U+5C40,U+5DE7,U+5DF2,U+5E97,U+5EFA,U+5FC3,U+6162,U+6216,U+6218,U+623F,U+624B,U+6253,U+62F1,U+6362,U+63A5,U+6559,U+6563,U+65B0,U+6709,U+673A,U+684C,U+6B63,U+70B9,U+724C,U+732A,U+767E,U+7740,U+7801,U+7A0B,U+7A0D,U+7B2C,U+7B49,U+7ECF,U+7EDC,U+7F51,U+7F6E,U+8054,U+89C2,U+8BBE,U+8BF7,U+8F7D,U+8FD4,U+8FD8,U+91CD,U+95F4,U+FF0C';   /*cover-range*/
   var face = function (w, url, range) {
     return "@font-face{font-family:'GZ Serif';font-weight:" + w + ";font-style:normal;font-display:block;src:url('" + url + "') format('woff2')" + (range ? ';unicode-range:' + range : '') + '}';
   };
@@ -363,9 +363,9 @@ body_class: gz-fullscreen
 <!-- 版本号依赖（2026-12-13）：下面这几份是 gongzhu.js 运行时再加载的，scripts/offline/gen-game-versions.js 只认页面里写明的 src / href，
      不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数。
      data-used = 断网那一套里可有可无、用到过才存的（普通 / 高手机器人的权重，没有就退回老算法） -->
-<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-hub-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
-<!-- 主页面入口改版（2026-12-13 用户说上线）：底下文字链换成一排图标，默认加载；?gzhub=0 回旧版，?gzhub=b|c 看另两种。不在上面清单里 -->
-<script>if (!/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-mn-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
+<!-- 主页面入口（2026-12-23 用户选定上线）：左上菜单键 + 半页抽屉；?gzmn=0 回旧的一排图标（gongzhu-hub-pv.js，再加 ?gzhub=0 是更早的文字链）。不在上面清单里 -->
+<script>if (!/[?&]gzmn=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-mn-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); else if (!/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
 <script>if (!/[?&]gzrot=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rot-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <script>
