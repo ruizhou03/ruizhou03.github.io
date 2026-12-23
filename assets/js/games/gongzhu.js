@@ -300,9 +300,9 @@
   const GZENDIC = new URLSearchParams(location.search).get('gzendic') !== '0';   // 2026-12-16 用户说上线：默认开，?gzendic=0 回旧（三面都是黑白格旗）
   const GZINF = new URLSearchParams(location.search).get('gzinf') === '0' ? '' : 'a';   // 2026-12-15 落选的 b / c 已删
   /* 2026-12-23 用户：联机房间里点规则小牌弹出来的设置卡片太丑（四格的终点塞在药丸框里，成了两头大圆角的格子表）。
-   * a 选项就是桌上那种规则小牌，点中的那张上色、翘起来，选什么桌上就摆什么；b 一颗颗分开的圆角键，同菜单里的「设置」弹窗。
+   * 选项就是桌上那种规则小牌，点中的那张上色、翘起来，选什么桌上就摆什么（用户 12-23 选定上线）。
    * 等人页改规则 / 两局之间改规则 / 别人看规则 / 「房主修改了规则」四处一起换（rulePick / ruleShow / ruleDiff）。?gzrs=0 回旧 */
-  const GZRS = (() => { const v = new URLSearchParams(location.search).get('gzrs'); return v === '0' ? '' : v === 'b' ? 'b' : 'a'; })();
+  const GZRS = new URLSearchParams(location.search).get('gzrs') !== '0';
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
@@ -4193,15 +4193,15 @@
   }
 
 
-  /* 见 GZRS。改规则：一组一排小牌（b = 一排键），组和组之间是开局单那种细线夹图标；看规则：三张摆开；改了什么：旧牌 → 新牌 */
+  /* 见 GZRS。改规则：一组一排小牌，组和组之间是开局单那种细线夹图标；看规则：三张摆开；改了什么：旧牌 → 新牌 */
   const ruleOne = (k, v) => ruleCardSvg(k, k === 'turnSec' ? { turnSec: v, rules: {} } : { turnSec: 0, rules: { [k]: v } });
   const ruleFace = (k, v, t, cls) => '<span class="gzrs-c' + (cls ? ' ' + cls : '') + '"><i class="gzv-mc is-' + k + '">' + ruleOne(k, v) + '</i><small>' + esc(t) + '</small></span>';
   function rulePick(rows, draft) {
-    return '<div class="gzrs-pick is-' + GZRS + '">' + rows.map(([k, label, opts]) =>
+    return '<div class="gzrs-pick">' + rows.map(([k, label, opts]) =>
       '<div class="gzrs-sec"><div class="gzl-sec" aria-hidden="true"><svg viewBox="0 0 24 24">' + CHIP_IC[k] + '</svg></div>' +
       '<div class="gzrs-row is-n' + opts.length + '" role="group" aria-label="' + label + '">' + opts.map(([v, t], i) =>
         '<button type="button" class="gzrs-o" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' +
-        (GZRS === 'a' ? ruleFace(k, v, t) : t) + '</button>').join('') + '</div></div>').join('') + '</div>';
+        ruleFace(k, v, t) + '</button>').join('') + '</div></div>').join('') + '</div>';
   }
   const ruleShow = (rows, cfg) => '<div class="gzrs-show">' + rows.map(([k, , opts]) => ruleFace(k, cfgVal(cfg, k), cfgText(cfg, k, opts))).join('') + '</div>';
   const ruleDiff = (rows, a, b) => rows.map(([k, , opts]) => '<div class="gzrs-diff">' + ruleFace(k, cfgVal(a, k), cfgText(a, k, opts), 'is-old') +
