@@ -354,7 +354,7 @@ test('teach basic: every line I can play follows the script, one short sentence 
       assert.ok(at('上家吃牌') < at('} 最小'), '先说谁吃牌，再讲大小');
       assert.ok(at('牌面是几，就扣几分') >= 0 && at('牌面是几') < at('集齐'), '先讲红桃怎么扣，再讲全红');
       assert.ok(at('全红') < at('垫牌'), '红桃单独一轮讲完，再讲垫牌（2026-12-22 用户）');
-      assert.ok(at('同样是按牌面扣分') < at('虽然最大，但是只扣 1 分') && at('虽然最大') < at('集齐'), 'J Q K 照牌面扣；A 是特例，单独说（2026-12-22 用户）');
+      assert.ok(at('同样是按牌面扣分') < at('它最大，但是只扣 1 分') && at('它最大') < at('集齐'), 'J Q K 照牌面扣；A 是特例，单独说（2026-12-22 用户）');
       // 红桃那五步是同一排牌、只换字：每句正好两行，位置才不会动
       const row = msgs.filter((m) => m.heartChart || m.allHearts);
       assert.equal(row.length, 5);
@@ -383,6 +383,7 @@ test('teach basic: every line I can play follows the script, one short sentence 
       // 「垫牌」那句是用户给的原话，三行，可以长一点；翻倍那步要摆出算式
       assert.ok(said.some((x) => /不受「草花」轮的花色限制，\n可以出手上的任意一张牌。\n这叫「垫牌」。$/.test(x)));
       assert.ok(msgs.some((m) => m.parts && m.parts.length === 2 && m.parts[0].card === R.PIG && m.parts[1].card === R.DOUBLER && m.sum === '−200'));
+      assert.ok(said.some((x) => x.endsWith('{♠Q} 的 −100 变成了 −200。')), '说 −100 时要画上猪：这是猪的分（2026-12-22 用户）');
       for (const w of ['「猪」', '「羊」']) assert.match(said.find((x) => x.includes('它叫' + w)), /，它叫「.」。$/, '猪、羊只说名字，分数看底下那张牌，不说「要扣分」「能加分」（2026-12-22 用户）');
       const all = said.join('\n');
       for (const w of ['52 张', '13 张', '「羊」', '「猪」', '「变压器」', '「垫牌」', '「全红」', '「拱猪」']) assert.ok(all.includes(w), '没讲 ' + w);

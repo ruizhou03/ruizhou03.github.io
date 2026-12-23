@@ -125,10 +125,10 @@
 .gzt-b .gz-center.is-review.is-table .gz-slot .gz-card { opacity: 1; }
 .gz-slot.gzt-win .gz-card, .gz-slot.gzt-win .gz-card.is-top { box-shadow: 0 0 0 3px var(--gz-gold), 0 0 16px 3px rgba(201, 169, 110, 0.55); }
 .gz-coach.is-say.is-ring .gz-coach-text .gz-card.gz-inline { --q: 28px; width: 28px; height: 40px; }
-/* 讲「这一轮是什么花色」：中间的大花色像呼吸灯一样一明一暗，停在这一步就一直呼吸（2026-12-22 用户）。滚动描边看过不要（太夸张） */
-.gz-lead.on.is-hot { opacity: 0.5; animation: gzt-breathe 1.8s ease-in-out infinite; }
+/* 讲「这一轮是什么花色」：中间的大花色像呼吸灯一样一明一暗，停在这一步就一直呼吸（2026-12-22 用户；同日又说慢了、最浅时太浅：1.8 秒 → 1.2 秒，最浅 0.16 → 0.34）。滚动描边看过不要（太夸张） */
+.gz-lead.on.is-hot { opacity: 0.5; animation: gzt-breathe 1.2s ease-in-out infinite; }
 .gzt-b .gz-center .gz-slot { transition: opacity 0.2s ease, translate 0.25s ease; }
-@keyframes gzt-breathe { 0%, 100% { opacity: 0.16; transform: translate(-50%, -50%) scale(1); } 50% { opacity: 0.62; transform: translate(-50%, -50%) scale(1.06); } }
+@keyframes gzt-breathe { 0%, 100% { opacity: 0.34; transform: translate(-50%, -50%) scale(1); } 50% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .gz-lead.on.is-hot { animation: none; } }
 .gz-slot.gzt-off .gz-card { filter: brightness(0.86) grayscale(0.3); }
 .gzt-note { font-size: 14px; line-height: 1.4; margin-top: 2px; color: var(--gz-ink-mute); white-space: nowrap; }
@@ -145,24 +145,34 @@
 .gz-part .gold { color: #a8843e; }
 .gz-part .pos, .gz-part-sum.pos { color: var(--gz-good); }
 .gz-part-pile { display: inline-flex; }
-.gz-part-pile .gz-card + .gz-card { margin-left: -28px; }
-/* 红桃那几步是同一排牌，位置不动：下面一直留着 +200 的地方。到「全红」时负分从左到右一个个划掉，淡掉以后原地变成金色的 +200，停下来时没有线、没有金框（2026-12-22 用户） */
-.gzt-hearts { position: relative; padding-bottom: 26px; }
+.gz-part-pile .gz-card + .gz-card { margin-left: calc(var(--ps, 14px) - 42px); }   /* 每张露出多少见 gongzhu.js loosenParts */
+/* 红桃那几步是同一排牌，位置不动：下面一直留着 +200 的地方。到「全红」时一条长线从左到右划过所有扣分，线和分数都留着，再在底下写出金色的 +200（2026-12-22 用户） */
+.gzt-hearts { position: relative; padding-bottom: 46px; }
+.is-tight .gzt-hearts { padding-bottom: 38px; }
 .gzt-hearts.is-lit-jqk .gz-hc-cell:is(:nth-child(-n+9), :last-child) .gz-card, .gzt-hearts.is-lit-ace .gz-hc-cell:not(:last-child) .gz-card { filter: brightness(0.86) grayscale(0.3); }
 .gzt-hearts.is-lit-jqk .gz-hc-cell:is(:nth-child(-n+9), :last-child) .gz-num, .gzt-hearts.is-lit-ace .gz-hc-cell:not(:last-child) .gz-num { opacity: 0.3; }
-.gzt-hearts.is-all .gz-num.neg { position: relative; animation: gzt-gone 0.35s ease 1.75s both; }
-.gzt-hearts.is-all .gz-num.neg::after { content: ''; position: absolute; left: 10%; right: 10%; top: 50%; height: 1.5px; border-radius: 1px; background: var(--gz-ink); rotate: -16deg; transform-origin: 0 50%; animation: gzt-strike 0.22s ease-out calc(0.35s + var(--i) * 0.08s) both; }
-.gzt-total { position: absolute; left: 50%; bottom: 0; font-size: 42px; line-height: 1; color: #a8843e; transform: translateX(-50%); animation: gzt-total 0.45s cubic-bezier(.2, .8, .3, 1.3) 1.95s both; }
-@keyframes gzt-gone { to { opacity: 0; } }
-@keyframes gzt-strike { from { transform: scaleX(0); } }
+.gzt-hearts .gz-hc-row { position: relative; }
+.gzt-line { position: absolute; left: -4px; right: calc(var(--rk, 0px) - min(var(--rks, 0px), var(--rk, 0px)) - 4px); bottom: calc(46px + var(--rkn, 13px) * 0.6 - 1px); height: 2px; border-radius: 1px; background: var(--gz-ink); opacity: 0.5; transform-origin: 0 50%; animation: gzt-line 0.9s cubic-bezier(.5, 0, .3, 1) 0.35s both; }
+.is-tight .gzt-line { bottom: calc(38px + var(--rkn, 13px) * 0.6 - 1px); }
+.gzt-total { position: absolute; left: 50%; bottom: 0; font-size: 36px; line-height: 1; color: #a8843e; transform: translateX(-50%); animation: gzt-total 0.45s cubic-bezier(.2, .8, .3, 1.3) 1.3s both; }
+.is-tight .gzt-total { font-size: 32px; }
+@keyframes gzt-line { from { transform: scaleX(0); } }
 @keyframes gzt-total { from { opacity: 0; transform: translateX(-50%) scale(0.6); } }
-@media (prefers-reduced-motion: reduce) { .gzt-hearts.is-all .gz-num.neg, .gzt-hearts.is-all .gz-num.neg::after, .gzt-total { animation-duration: 0.01s; animation-delay: 0s; } }
+@media (prefers-reduced-motion: reduce) { .gzt-line, .gzt-total { animation-duration: 0.01s; animation-delay: 0s; } }
 /* 「小」「大」在箭头上方两头，箭头自己一行 */
 .gzt-arrow { width: 100%; margin-top: 2px; }
 .gzt-arrow p { display: flex; justify-content: space-between; margin: 0; padding: 0 4px; font-size: 16px; line-height: 1.3; font-weight: 700; color: var(--gz-ink-mute); }
 .gzt-arrow svg { display: block; width: 100%; height: 14px; overflow: visible; }
 /* 「该不该明」：要看整手牌才好判断，别的牌不压暗，只把问的那张点亮 */
 .gz-hand.is-quiz .gz-card.is-illegal { filter: none; }
+/* 「上一步」：我的头像上面一颗小键，位置固定（gongzhu.js syncBack）；矮屏、窄屏只留箭头，给讲解让地方 */
+.gz-coach-back { position: absolute; z-index: 6; display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 12px 0 7px; border: 1px solid rgba(29, 27, 24, 0.4); border-radius: 999px; background: var(--gz-paper); color: var(--gz-ink); font: inherit; font-size: 14px; letter-spacing: 0.06em; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.18s ease; }
+.gz-coach-back.on { opacity: 1; pointer-events: auto; }
+.gz-coach-back::before { content: ''; position: absolute; inset: -7px; }   /* 手指好点中 */
+.gz-coach-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gz-coach-back:active { transform: scale(0.95); }
+.gz-coach-back:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 2px; }
+@media (max-height: 660px), (max-width: 345px) { .gz-coach-back { width: 34px; padding: 0; justify-content: center; } .gz-coach-back span { display: none; } }
 /* 顶栏：新手 | 进阶 两格 + 跳过 */
 .gz-table:not(.is-tutorial) .gzt-seg { display: none; }
 .gzt-b .is-tutorial .gz-round-info { display: none; }
