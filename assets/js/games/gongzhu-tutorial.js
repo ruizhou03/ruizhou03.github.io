@@ -669,6 +669,7 @@
    * 顺序（用户看过第一版后定的）：先让人习惯「怎么吃牌」，再讲分数——
    *   花色重要 → 最大的人把四张牌都吃掉 → 从 2 到 A 的大小 → 吃牌的人下一轮先出；
    *   前两轮吃到的牌什么用也没有，后面吃到特别的牌才有分，吃到的那一刻才介绍它是谁、值多少。
+   *   台词里点名的牌一律用 label() 画成牌面，不写「J、Q、K」「A」这种字母数字（2026-12-22 用户）。
    *   我每一步都能出任何合法的牌，不指定、不拦（用户：突然只能出一张会觉得奇怪）；♠2 那张是规矩。
    *   发牌前「一副牌 52 张」→ 真的发一遍牌 →「每人 13 张」
    *   第 1 轮 我出 ♠2 —— 花色、跟牌、大小、吃牌、下一轮谁先出；上家 ♠A 吃
@@ -677,7 +678,7 @@
    *   第 4 轮 下家出草花 —— 对家跟出变压器，下家自己吃下：−100 变 −200。变压器和羊分在两轮讲，一轮只认一张新牌（2026-12-22 用户）
    *   第 5 轮 下家出草花 —— 我没有草花了，垫一张（指着 ♥K，但出哪张都行）；上家吃：红桃扣分（牌面是几就扣几分）、全红
    *   第 6 轮 上家出方块 —— 我的方块最大，对家的羊归我：+100
-   *   第 7 轮起 规则讲完，剩下的牌自己打完：我先出，三家交给机器人（director 返回 −1），只留出牌提示，打完 13 轮走正常结算
+   *   第 7 轮起 规则讲完，剩下的牌自己打完：我先出，三家交给机器人（director 返回 −1），每一轮还是说谁最大、谁吃牌，吃到红桃摆算式，打完 13 轮走正常结算
    *     （2026-12-22 用户：讲完就结束，太短、很奇怪；「13 张牌出完，按吃到的牌算分……」是废话，删）
    * 测试把我能走的每一条路都走一遍。 */
   const C_HANDS = [
@@ -725,22 +726,18 @@
         const p = r.trick[0];
         return [{ text: whoName(p.seat) + '先出了 ' + label(p.card) + '，所以这一轮是「' + ['黑桃', '红桃', '方块', '草花'][suitOf(p.card)] + '」轮。', at: 'low', suit: true }];
       }
-      if (t === 4 && n === 3 && once('discard')) return [{ text: '你没有草花，就可以出任意一张，这叫「垫牌」。', at: 'low', suit: true }];
+      if (t === 4 && n === 3 && once('discard')) return [{ text: '你没有草花，所以不受「草花」轮的花色限制，\n可以出手上的任意一张牌。\n这叫「垫牌」。', at: 'low', suit: true }];
       return [];
     }
     function hint(r) {
       const t = r.trickNo;
       if (t === 0) return S2 + ' 在你手里，点「出牌」。';
-      if (t === 1) return '你有草花，就必须出草花。';
-      if (t === 2) return '选一张黑桃，点「出牌」。';
-      if (t === 3) return '草花只剩一张，就出它。';
       if (t === 4) return { text: '把 ' + label(card('♥K')) + ' 垫出去。', suggest: card('♥K') };
-      if (t === 5) return '选一张方块，点「出牌」。';
-      // 自己打的那几轮：不停下来讲，只在出牌的位置写一句
-      const lead = R.leadSuitOf(r);
-      if (lead < 0) return '由你先出，哪张都可以。';
-      if (of(r.hands[0], lead).length) return '这一轮是「' + SUIT_NAME[lead] + '」轮，出一张' + SUIT_NAME[lead] + '。';
-      return '你没有' + SUIT_NAME[lead] + '，' + (r.hands[0].some(R.isHeart) ? '可以把红桃垫出去。' : '垫一张牌。');
+      // 其余每一轮都说同一句规则，一直到自己打的那几轮：要反复强化才会留下印象；不说「只剩一张，就出它」这种碰巧的理由（2026-12-22 用户）
+      const lead = R.leadSuitOf(r), su = SUIT_NAME[lead];
+      if (lead < 0) return '上一轮是你最大，所以这一轮接着由你先出。';
+      if (of(r.hands[0], lead).length) return '这一轮是「' + su + '」轮，所以你要出' + su + '。';
+      return '这一轮是「' + su + '」轮，你没有' + su + '，可以垫任意一张。';
     }
     function afterTrick(done, r) {
       const before = [], after = [], t = r.trickNo, plays = done.plays, w = done.winner;
@@ -751,18 +748,19 @@
         // 先说吃牌（牌还在桌上），牌被收走以后再摊开讲大小——一上来就讲大小会让人发懵（2026-12-22 用户）
         say('谁的牌最大，谁就把这四张牌吃掉。', -1);
         say('上家的 ' + top + ' 最大，上家吃牌。');
-        after.push({ text: '四种花色都一样：2 最小，A 最大。', ranks: true });
+        after.push({ text: '「拱猪」里的大小顺序是：' + S2 + ' 最小，' + label(card('♠A')) + ' 最大。', ranks: true });
         after.push({ text: next(w) });
       } else if (t === 2) {
         say('这次对家的 ' + top + ' 最大，对家吃牌。');
         after.push({ text: next(w) });
       } else if (t === 3) {
         say('下家的 ' + top + ' 最大，下家吃牌。');
-        after.push({ text: '下家吃到了 ' + PG + '。它叫「猪」，要扣分。', worth: { card: PIG, now: '−100', tone: 'neg' }, focus: 1 });
+        after.push({ text: '下家吃到了 ' + PG + '，它叫「猪」。', worth: { card: PIG, now: '−100', tone: 'neg' }, focus: 1 });
       } else if (t === 4) {
         say('下家的 ' + top + ' 最大，又是下家吃牌。');
         after.push({ text: '下家吃到了 ' + DB + '，它叫「变压器」。', worth: { card: DOUBLER, now: '×2', tone: 'gold', note: '这一局的分翻倍' }, focus: 1 });
-        after.push({ text: '下家的 −100，变成了 −200。', focus: 1 });
+        // 摆出算式：猪 −100 × 变压器 2 = −200，和红桃累计扣分同一种摆法（2026-12-22 用户）
+        after.push({ text: '下家的分翻倍，\n−100 变成了 −200。', parts: [{ card: PIG, label: '−100' }, { card: DOUBLER, label: '×2', tone: 'gold' }], sum: '−200', focus: 1 });
       } else if (t === 5) {
         const h = r.captured[3].some(R.isHeart);   // 我垫的不一定是红桃
         const mine = label(plays.find((p) => p.seat === 0).card);
@@ -770,17 +768,27 @@
         say('你出的 ' + mine + ' 不是草花，不参与比较。', -1);
         say('草花里，上家的 ' + top + ' 最大，上家吃牌。');
         // 下面四步是同一排红桃，位置一动不动，只换字：每句都是两行（2026-12-22 用户：像一个连贯的变化，文字要有起承转合）
-        after.push(Object.assign({ text: (h ? '上家吃到了红桃，红桃也要扣分。' : '还有红桃，吃到也要扣分。') + '\n牌面是几，就扣几分。', heartChart: true }, h ? { focus: 3 } : {}));
-        after.push({ text: 'J、Q、K 扣 11、12、13 分，\nA 只扣 1 分。', heartChart: true, faces: true });
+        after.push(Object.assign({ text: (h ? '上家吃到了红桃。' : '还有红桃，吃到也要扣分。') + '\n牌面是几，就扣几分。', heartChart: true }, h ? { focus: 3 } : {}));
+        after.push({ text: ['♥J', '♥Q', '♥K'].map((x) => label(card(x))).join(' ') + ' 扣 11、12、13 分，\n' + label(R.HEART_ACE) + ' 只扣 1 分。', heartChart: true, faces: true });
         after.push({ text: '但是，如果集齐 13 张红桃，\n局势就会逆转。', heartChart: true });
         after.push({ text: '红桃由负变正，一共 +200。\n这叫「全红」。', allHearts: true });
       } else if (t === 6) {
         say('你的 ' + top + ' 最大，这次你吃牌。');
-        after.push({ text: '你吃到了 ' + SH + '。它叫「羊」，能加分。', worth: { card: SHEEP, now: '+100', tone: 'pos' }, focus: 0 });
+        after.push({ text: '你吃到了 ' + SH + '，它叫「羊」。', worth: { card: SHEEP, now: '+100', tone: 'pos' }, focus: 0 });
         after.push({ text: next(0) });
         after.push({ text: '规则就这些。\n剩下的牌，由你自己打完。' });
-      } else if (w === 0 && plays.some((p) => R.isHeart(p.card)) && once('myheart')) {
-        after.push({ text: '你吃到了红桃，扣 ' + -plays.reduce((n, p) => n + (R.isHeart(p.card) ? R.heartValue(p.card, RULES) : 0), 0) + ' 分。', focus: 0 });
+      } else {
+        // 自己打的那几轮：每一轮都再说一遍谁最大、谁吃牌；吃到红桃就摆出算式（用户：不能默认讲一遍就都记住了，2026-12-22）
+        const who = whoName(w), hs = plays.map((p) => p.card).filter(R.isHeart).sort((a, b) => rankOf(a) - rankOf(b));
+        say('这一轮是「' + SUIT_NAME[suitOf(plays[0].card)] + '」轮，\n' + who + '的 ' + top + ' 最大，' + who + '吃牌。');
+        if (hs.length && r.captured[w].filter(R.isHeart).length === 13) {
+          after.push({ text: who + '集齐了 13 张红桃，\n这就是「全红」。', allHearts: true, focus: w });
+        } else if (hs.length && (w === 0 || once('heart' + w))) {   // 我吃到的每次都算，别家各算一次
+          const v = (c) => -R.heartValue(c, RULES), dbl = r.captured[w].includes(DOUBLER), sum = hs.reduce((n, c) => n + v(c), 0) * (dbl ? 2 : 1);
+          const face = hs.filter((c) => rankOf(c) > 8);   // J Q K A 从牌面上看不出数字，再说一遍
+          after.push({ text: who + '吃到了红桃，牌面是几，就扣几分。' + (dbl ? '\n有「变压器」，再翻倍。' : face.length ? '\n' + face.map((c) => label(c) + ' 是 ' + v(c)).join('，') + '。' : ''),
+            parts: hs.map((c) => ({ card: c, label: '−' + v(c) })).concat(dbl ? [{ card: DOUBLER, label: '×2', tone: 'gold' }] : []), sum: hs.length > 1 || dbl ? '−' + sum : null, focus: w });
+        }
       }
       return { before, after };
     }

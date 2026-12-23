@@ -21,3 +21,13 @@ test('样式表里没有给手牌里的牌写 z-index', () => {
   }
   assert.deepStrictEqual(bad, []);
 });
+
+/* 发牌：发给我的从左到右一张张来，在飞的那张永远在最右边，才不会盖住它右边的牌（2026-12-22 用户：教程里先发方块、最后才补草花，草花 9 还盖住了方块 Q）。
+ * 不能指望这手牌存进来就是排好的——教程的牌是手写的，联机的是服务器给的，所以要在发牌那里自己排 */
+test('发牌时按手牌从左到右的顺序发给我，不看这手牌存的是什么顺序', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  const deal = js.slice(js.indexOf('async function dealIntro()'), js.indexOf('const DEAL_TAP_SKIP'));
+  assert.match(deal, /const mine = R\.sortHand\(r\.hands\[0\]\.slice\(\)\);/);
+  assert.match(deal, /order\.push\(\[s, s \? r\.hands\[s\]\[k\] : mine\[k\]\]\)/);
+  assert.doesNotMatch(deal, /order\.push\(\[s, r\.hands\[s\]\[k\]\]\)/);
+});
