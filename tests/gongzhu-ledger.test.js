@@ -63,6 +63,15 @@ test('名次写全第一到第四：记了 r 照 r，旧账按当时的奖表推
   assert.equal(L.build(acct([[at(5, 9), '当猪', -300]]), NOW).items[0].name, '第四名');
 });
 
+test('今天的图：任意一刻都读得出钟点和那时的余额；7 天以上没有这一项', () => {
+  const b = L.build(acct(GAME), NOW), v = L.view(b, 'd1', NOW), q = (h, m) => (h * 60 + (m || 0)) / (18 * 60 + 40);
+  const rd = (x) => { const r = v.read(x); return [r.at, r.v]; };
+  assert.deepEqual([rd(q(3)), rd(q(8, 2)), rd(q(12, 30)), rd(1), rd(9), rd(-1)], [['3:00', 10800], ['8:02', 11400], ['12:30', 11760], ['18:40', 11760], ['18:40', 11760], ['0:00', 10800]]);
+  assert.equal(L.view(b, 'd7', NOW).read, undefined);
+  const none = L.view(L.build(acct([[at(20, 10), '新手礼', 10300]]), NOW), 'd1', NOW);
+  assert.deepEqual([none.read(0.5).at, none.read(0.5).v], ['9:20', 10300], '今天一笔都没有也跟着走');
+});
+
 test('近 7 天：每天一个点、没动的日子也占一格，横轴写日期', () => {
   const v = L.view(L.build(acct(GAME), NOW), 'd7', NOW);
   assert.deepEqual(v.xt.map((x) => x.label), ['12/20', '12/21', '12/22', '今天']);
