@@ -366,6 +366,7 @@
   }
 
   /* ?gzname=b：牌桌上我这一家的名字别伸进出牌键；明牌阶段「不明牌 / 明牌」两颗键比出牌键宽，往右让开名字 */
+  const BAND_R = 56;   // 竖屏我吃的牌从正中往右 62px 开始排：键的右边缘最多到 56，中间留 6px
   let nameFitQ = 0;
   function nameFitSoon() { if (!GZNAME || nameFitQ) return; nameFitQ = requestAnimationFrame(() => { nameFitQ = 0; nameFit(); }); }
   function nameFit() {
@@ -377,22 +378,30 @@
     nm.style.fontSize = ''; nm.style.maxWidth = '';
     if (nm.dataset.l2) { delete nm.dataset.l2; nm.style.width = ''; }
     delete els.table.dataset.nt;
-    const sr = seat.getBoundingClientRect();
-    const room = (half, gap) => { nm.style.maxWidth = Math.max(40, Math.floor(sr.left + sr.width / 2 - half - gap - nm.getBoundingClientRect().left)) + 'px'; };
-    // 出牌键宽 88、在这一排正中：名字最多写到它左边 8px
-    room(44, 8);
+    const sr = seat.getBoundingClientRect(), left = nm.getBoundingClientRect().left;
+    // 出牌键（半宽 half）在这一排正中、再往右让 dx：名字最多写到它左边 8px
+    const room = (half, dx) => { const w = Math.max(40, Math.floor(sr.left + sr.width / 2 + dx - half - 8 - left)); nm.style.maxWidth = w + 'px'; return w; };
+    let slide = 0;
+    const w0 = room(44, 0);
     if (GZNM6) {
-      shrinkName(nm, 13, nm);
-      /* 缩到 13px 还放不下：出牌键收到 76 宽（仍在正中）、名字两边的空隙各收 3px，把地方让给名字，重新从原大小量起——
-       * 尽量一行写完（2026-12-23 用户：一行最好看）；连 8px 都放不下才折两行 */
-      if (nameOver(nm)) { els.table.dataset.nt = '1'; nm.style.fontSize = ''; room(38, 5); shrinkName(nm, 8, nm); }
+      /* 名字尽量一行写完（2026-12-23 用户：一行最好看，键可以往右让一点）。放不下就：
+       * ① 出牌键往右让，差多少让多少，右边缘最多到正中往右 BAND_R；名字随后最多缩到 12px；
+       * ② 还不够（长英文名）：键再收窄到 76（data-nt），右边缘不动、左边再让出 12；③ 名字接着缩，连 8px 都放不下才折两行。
+       * 让多少只看名字和屏幕宽，跟轮到谁、吃了什么牌都无关——键淡出、再出现都在同一个地方，不会闪回正中。横屏键左边很空，不用让 */
+      if (nameOver(nm) && getComputedStyle(seat).display === 'grid') {
+        const need = nameW(nm);
+        slide = Math.min(BAND_R - 44, Math.ceil(need - w0)); room(44, slide);
+        shrinkName(nm, 12, nm);
+        if (nameOver(nm)) { els.table.dataset.nt = '1'; nm.style.fontSize = ''; slide = Math.min(BAND_R - 38, Math.ceil(need - w0 - 6)); room(38, slide); }
+      }
+      shrinkName(nm, 8, nm);
       if (nameOver(nm)) foldMine(nm);
     } else for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = f + 'px';
     if (!els.noExpose.hidden && !els.noExpose.classList.contains('is-away')) {
       const br = band.getBoundingClientRect(), need = nm.getBoundingClientRect().right + 10 - br.left;
       const dx = Math.min(need, sr.right - 8 - br.right);   // 开打前没人吃牌，右边空着
       if (dx > 0.5) band.style.translate = dx.toFixed(1) + 'px 0';
-    }
+    } else if (slide > 0) band.style.translate = slide + 'px 0';
   }
   if (GZNAME) {
     const mo = new MutationObserver(nameFitSoon);
@@ -421,6 +430,13 @@
     const r = document.createRange();
     r.selectNodeContents(tx);
     return r.getBoundingClientRect().width / (t.getBoundingClientRect().width / bb || 1) > bb - pad + 0.02;
+  }
+  // 名字一行写完（含右边给皇冠留的空）要多宽
+  function nameW(t) {
+    const tx = [...t.childNodes].find((x) => x.nodeType === 3), st = getComputedStyle(t), r = document.createRange();
+    if (!tx) return t.scrollWidth;
+    r.selectNodeContents(tx);
+    return r.getBoundingClientRect().width + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight);
   }
   // n 的字号往下缩（不小于 min），直到 list 里每一段字都放得下
   function shrinkName(n, min, ...list) {
@@ -1701,9 +1717,10 @@
     } else if (!(away && els.noExpose.classList.contains('is-away'))) {   // 正在淡出就让它淡完
       clearTimeout(noExpT);
       if (!away && els.noExpose.classList.contains('is-away') && !els.noExpose.hidden) {
-        // 还没淡完就轮到我了：旧的当场收掉，「出牌」在正中从头淡入，不从让开的位置半透明地跳过来
+        // 还没淡完就轮到我了：旧的当场收掉，「出牌」在它自己的位置（见 nameFit）从头淡入，不从让开的位置半透明地跳过来
         els.play.style.transition = 'none';
         els.noExpose.hidden = true; els.play.parentElement.style.translate = '';
+        if (GZNAME) nameFit();
         void els.play.offsetWidth;
         els.play.style.transition = '';
       }

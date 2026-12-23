@@ -1014,8 +1014,8 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gznm6 .gz-seat-me .gz-lobby-name { max-width: 136px; }
 .gznm6 .gz-seat:not(.gz-seat-me) .gz-name { max-width: min(128px, 30vw); }
 .gznm6 .gz-seat .gz-name[style*="font-size"] { line-height: 17px; }   /* 字缩小了行高不跟着缩，皇冠上下才不会被切 */
-/* 我的名字长、手机又窄：出牌键收窄一点（仍在正中），名字两边空隙收一点，让名字一行写完（gongzhu.js nameFit 量了才加 data-nt） */
-.gznm6 .gz-table[data-nt] .gz-seat-me .gz-who { gap: 5px; }
-.gznm6 .gz-table[data-nt] #gzPlayBtn, .gznm6 .gz-table[data-nt] #gzNoExposeBtn { width: 76px; min-width: 0; padding: 0; }
+/* 我的名字长：名字可以写出自己那一栏、一直写到出牌键左边；键往右让，还不够再收窄一点（gongzhu.js nameFit 量了才加 data-nt） */
+@media (max-aspect-ratio: 1/1) { .gznm6 .gz-seat-me .gz-who { margin-right: -30px; } }
+.gznm6 .gz-table[data-nt] .gz-band .gz-btn { width: 76px; min-width: 0; padding: 0; }
 .gznm6 .gz-seat-me .gz-name[data-l2] { box-sizing: content-box; white-space: normal; word-break: break-all; line-height: 13.5px; padding-bottom: 2px; margin-block: -9px -3px; }   /* 我的名字折两行：多出来的高度往上下借，分数和手牌不动 */
 @media (max-aspect-ratio: 1/1) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }
