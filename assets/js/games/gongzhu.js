@@ -4225,6 +4225,7 @@
     '离开': '<g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g>', '请他离开': '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>',
     '退出': '<g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g>',
     '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
+    '清除': '<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10.2 10.5v5.5M13.8 10.5v5.5"/>',
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
   CONFIRM_IC['新开'] = CONFIRM_IC['重开'];
@@ -4445,13 +4446,13 @@
     save();
   }
 
-  /* 主页面「新开一盘」会丢下没打完的那盘：和「重开一盘」一样，先问，再按中途离开结算
+  /* 主页面「新开一盘」、左滑「清除」（clear）都会丢下没打完的那盘：和「重开一盘」一样，先问，再按中途离开结算
    * （2026-12-23 用户定；以前直接作废，快输的时候这样一点就躲掉了）。
-   * 返回 false = 不是积分场的老存档，照旧由开局单自己点两下确认；then = 结完账接着开新盘 */
-  function quitSolo(m, then) {
+   * 返回 false = 不是积分场的老存档，照旧由开局单自己处理；then = 结完账接着做的（开新盘 / 收掉那张卡） */
+  function quitSolo(m, then, clear) {
     const ec = POP_B && m && m.econ && !m.over && mePv && mePv.econ ? mePv.econ : null;
     if (!ec) return false;
-    askConfirm('新开一盘？', '上一盘按中途离开结算', '新开', () => {
+    askConfirm(clear ? '清除这一盘？' : '新开一盘？', clear ? '按中途离开结算' : '上一盘按中途离开结算', clear ? '清除' : '新开', () => {
       const cur = curSolo();   // 问着的时候，别的标签页可能已经接着打、或者打完了
       clearSolo();
       if (cur && cur.econ && !cur.over) {

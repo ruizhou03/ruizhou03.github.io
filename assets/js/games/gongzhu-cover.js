@@ -289,8 +289,9 @@
       wrap.dataset.gone = '1';
       if (wrap.dataset.kind === 'solo') {
         A.forgetSolo();
-        const st = wrap.closest('.gzc-body') && wrap.closest('.gzc-body').querySelector('.gzc-start b');
-        if (st) st.textContent = '开始';
+        const body = wrap.closest('.gzc-body'), st = body && body.querySelector('.gzc-start b'), rooms = body && body.querySelector('.gzc-rooms');
+        if (st) { st.textContent = '开始'; paintStart(body); }
+        if (rooms) rooms.outerHTML = roomsHtml();   // 刚结完账，余额可能不够原来那一场了
       } else A.forgetHomeRoom();
       dropCard(wrap.querySelector('.gzlv-back'), true);
     }
@@ -299,6 +300,13 @@
       if (!wrap) return;
       let x0 = 0, y0 = 0, base = 0, x = 0, mode = null, pid = null, track = [];
       const openX = -(CLEAR_W + CLEAR_GAP);
+      const back = () => { x = 0; setX(wrap, 0, true); wrap.classList.remove('is-open'); };
+      // 单机没打完的那盘：清除 = 按中途离开结算，先问（2026-12-23 用户定）；问的时候卡片先收回去，点了「清除」再滑走
+      const clear = () => {
+        const m = wrap.dataset.kind === 'solo' && !wrap.dataset.gone && saved();
+        if (m && A.quitSolo && A.quitSolo(m, () => clearRoom(wrap), true)) { back(); return; }
+        clearRoom(wrap);
+      };
       wrap.addEventListener('pointerdown', (e) => {
         if (wrap.dataset.gone || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('.gzlv-clear')) return;
         pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; base = x; mode = null; track = [[performance.now(), e.clientX]];
@@ -325,7 +333,7 @@
         const a = track[0], b = track[track.length - 1];
         const v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]);   // px/ms，负 = 往左
         const w = wrap.clientWidth;
-        if (e.type !== 'pointercancel' && ((v < -0.8 && x < -40) || x < -w * 0.55)) { clearRoom(wrap); return; }
+        if (e.type !== 'pointercancel' && ((v < -0.8 && x < -40) || x < -w * 0.55)) { clear(); return; }
         x = (v > 0.4) ? 0 : (x < openX / 2 ? openX : 0);
         setX(wrap, x, true);
         wrap.classList.toggle('is-open', !!x);
@@ -334,13 +342,13 @@
       wrap.addEventListener('pointercancel', end);
       // 拖完松手、或者「清除」露着时点卡片：只收回，不进房间
       wrap.addEventListener('click', (e) => {
-        if (e.target.closest('.gzlv-clear')) { e.stopPropagation(); clearRoom(wrap); return; }
-        if (wrap.dataset.dragged || x) { e.stopPropagation(); e.preventDefault(); if (!wrap.dataset.dragged) { x = 0; setX(wrap, 0, true); wrap.classList.remove('is-open'); } }
+        if (e.target.closest('.gzlv-clear')) { e.stopPropagation(); clear(); return; }
+        if (wrap.dataset.dragged || x) { e.stopPropagation(); e.preventDefault(); if (!wrap.dataset.dragged) back(); }
       }, true);
       // 露着「清除」时点单子别处：收回
       const bd = wrap.closest('.gzc-body');
       if (bd._gzlvOut) bd.removeEventListener('pointerdown', bd._gzlvOut, true);
-      bd._gzlvOut = (e) => { if (x && !wrap.contains(e.target)) { x = 0; setX(wrap, 0, true); wrap.classList.remove('is-open'); } };
+      bd._gzlvOut = (e) => { if (x && !wrap.contains(e.target)) back(); };
       bd.addEventListener('pointerdown', bd._gzlvOut, true);
     }
     function onlineHtml() {
