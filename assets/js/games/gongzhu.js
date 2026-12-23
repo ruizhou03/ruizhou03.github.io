@@ -4515,10 +4515,6 @@
    *  4 对撞：三张对撞的碎片减三分之一（撞完亮净分飞走的做法用户不要，已拿掉）
    *  5 我自己吃到：坏事（猪、灰色 ×2、净分为负）整桌一抖 + 屏幕边缘泛淡红；好事（羊、全红、金色 ×2）边缘泛淡金 */
   const GZFX = new URLSearchParams(location.search).get('gzfx') !== '0';   // 2026-12-12 用户说上线；?gzfx=0 回旧动画
-  /* 2026-12-23 用户：我自己吃到好事时屏幕四边泛一圈黄光，跟坏事的红光是同一个「四面围上来」的样子，看着像警报、不踏实（坏事的红光照旧）。预览 ?gzlit=a|b|c（不带 = 现状）：
-   *  a 四边不亮，一片柔和的暖光从我这边慢慢升起来、再慢慢落下去；b 不打灯，头像后面一团柔光、两圈光晕荡开，头像和分数上飘起金粉；c 直接拿掉
-   *  a / b 里我的头像也不抖（抖是坏事才有的动作），只鼓一下 */
-  const GZLIT = (/^[abc]$/.exec(new URLSearchParams(location.search).get('gzlit') || '') || [''])[0];
   // 某个座位（头像 / 本局分）中心相对当前特效层正中的位置，换成层自己的坐标（层可能被缩放过）
   function fxTo(el) {
     const L = els.fx.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -4542,7 +4538,7 @@
     const av = seatAvatar(w);
     if (!av) return;
     const g = fxOf(els.fx);
-    if (!(w === 0 && mood === 'good' && (GZLIT === 'a' || GZLIT === 'b'))) g.shake(av, { amp: mood === 'bad' ? 6 : 4, dur: 380 });
+    g.shake(av, { amp: mood === 'bad' ? 6 : 4, dur: 380 });
     av.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }],
       { duration: 420, easing: 'cubic-bezier(.3, .8, .4, 1.2)', composite: 'add' });
     snd('gulp', 0);
@@ -4562,11 +4558,13 @@
       ], { duration: 1300, easing: 'cubic-bezier(.25, .8, .35, 1)', fill: 'forwards' });
       after(() => p.remove(), 1400);
     }
-    if (w === 0 && mood) fxEdge(mood, !sub);   // 没有 sub 的是 ×2：接着分数就要翻
+    if (w === 0 && mood) fxEdge(mood);
   }
-  // 我自己吃到：屏幕边缘泛一圈颜色（坏事淡红 + 整桌一抖，好事淡金）
-  function fxEdge(mood, onScore) {
-    if (mood === 'good' && GZLIT) { fxGood(onScore); return; }
+  // 我自己吃到坏事：屏幕边缘泛一圈淡红 + 整桌一抖。
+  // 好事原来泛一圈淡金，2026-12-23 用户：跟红光一样从四边围上来，像警报、不踏实——拿掉，好事不再打光（?gzlit=0 回旧）
+  const GZLIT = new URLSearchParams(location.search).get('gzlit') !== '0';
+  function fxEdge(mood) {
+    if (mood === 'good' && GZLIT) return;
     const g = fxOf(els.fx);
     const v = document.createElement('div');
     v.className = 'gz-fxedge is-' + mood;
@@ -4574,68 +4572,6 @@
     v.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 1300, easing: 'ease-out', fill: 'forwards' });
     after(() => v.remove(), 1400);
     if (mood === 'bad') g.shake(els.table, { amp: 7, dur: 460, rot: 0.35 });
-  }
-  /* 我自己吃到好事（见 GZLIT）：光和光圈从牌、头像、字的背后透出来，不盖住任何东西；金粉飘在最上面。
-   * 做法：牌桌有自己的底色（商店的桌布），垫不到它里面去 → 在它后面铺一块一模一样的桌布、光画在这块上，这两秒里牌桌自己的底先变透明，放完一起撤 */
-  let litN = 0;
-  function fxGood(onScore) {
-    if (GZLIT === 'c') return;
-    const box = els.table.getBoundingClientRect(), felt = getComputedStyle(litN ? els.app.querySelector('.gz-fxbed') : els.table);   // 上一片光还没放完时牌桌的底是透明的，照上一块铺
-    const bed = document.createElement('div');
-    bed.className = 'gz-fxbed';
-    bed.style.cssText = 'left:' + box.left + 'px;top:' + box.top + 'px;width:' + box.width + 'px;height:' + box.height + 'px;background-color:' + felt.backgroundColor + ';background-image:' + felt.backgroundImage.replace(/"/g, "'");
-    els.app.insertBefore(bed, els.table);
-    litN++; els.table.classList.add('is-lit');
-    // 不走 after：中途清场（暂停 / 重开）也要到点撤掉
-    setTimeout(() => { bed.remove(); if (!--litN) els.table.classList.remove('is-lit'); }, 2300);
-    const under = (cls, frames, opts, at) => {
-      const d = document.createElement('div');
-      d.className = cls;
-      if (at) { d.style.left = (at.x - box.left - 1) + 'px'; d.style.top = (at.y - box.top - 1) + 'px'; }
-      bed.appendChild(d);
-      d.animate(frames, Object.assign({ fill: 'both', easing: 'linear' }, opts));
-    };
-    if (GZLIT === 'a') {
-      under('gz-fxdawn', [
-        { opacity: 0, transform: 'translateY(34%)', easing: 'cubic-bezier(.3, .6, .35, 1)' },
-        { opacity: 1, transform: 'translateY(0)', offset: 0.36, easing: 'ease-in-out' },
-        { opacity: 1, transform: 'translateY(-1%)', offset: 0.5, easing: 'cubic-bezier(.4, 0, .6, 1)' },
-        { opacity: 0, transform: 'translateY(6%)' },
-      ], { duration: 2200 });
-      return;
-    }
-    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
-    const me = mid(seatAvatar(0));
-    under('gz-fxhalo', [
-      { opacity: 0, transform: 'translate(-50%, -50%) scale(0.45)', easing: 'cubic-bezier(.3, .6, .35, 1)' },
-      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.32, easing: 'ease-in-out' },
-      { opacity: 0, transform: 'translate(-50%, -50%) scale(1.12)' },
-    ], { duration: 1700 }, me);
-    [0, 240].forEach((delay) => under('gz-fxripple', [
-      { opacity: 0.85, transform: 'translate(-50%, -50%) scale(1)', easing: 'cubic-bezier(.2, .6, .35, 1)' },
-      { opacity: 0, transform: 'translate(-50%, -50%) scale(2.7)' },
-    ], { duration: 1150, delay }, me));
-    // 金粉：从头像上冒；分数马上要翻倍时（onScore）一半从分数上冒；小星星和小圆点混着，慢慢往上飘、轻轻左右摆
-    const sc = onScore ? seatScore(0) : null, to = sc ? mid(sc) : me;
-    for (let k = 0; k < 18; k++) {
-      const from = k % 2 ? to : me, star = k % 3 !== 2;
-      const sz = star ? 8 + Math.random() * 7 : 3.5 + Math.random() * 2.5;
-      const x = from.x + (Math.random() - 0.5) * (from.w + 22), y = from.y - 6 - Math.random() * 10;
-      const up = 46 + Math.random() * 84, sway = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 9), rot = (Math.random() - 0.5) * 70;
-      const d = document.createElement('div');
-      d.className = 'gz-fxmote' + (star ? ' is-star' : '');
-      d.style.cssText = 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;background:' + ['#d9a83f', '#c9a96e', '#e6bd5c'][k % 3];
-      els.app.appendChild(d);
-      const T = (dx, dy, s, r) => 'translate(-50%, -50%) translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + s + ') rotate(' + r.toFixed(0) + 'deg)';
-      const duration = 1150 + Math.random() * 650, delay = Math.random() * 520;
-      d.animate([
-        { opacity: 0, transform: T(0, 0, 0.3, 0), easing: 'ease-out' },
-        { opacity: 1, transform: T(sway, -up * 0.32, 1, rot * 0.4), offset: 0.26, easing: 'ease-in-out' },
-        { opacity: 0.9, transform: T(-sway * 0.5, -up * 0.72, 0.9, rot * 0.8), offset: 0.64, easing: 'ease-in-out' },
-        { opacity: 0, transform: T(sway * 0.4, -up, 0.4, rot) },
-      ], { duration, delay, fill: 'both', easing: 'linear' });
-      setTimeout(() => d.remove(), duration + delay + 60);
-    }
   }
   // 全红落进头像：吃牌区那排红桃从左到右依次跳一下、亮一下
   function heartRipple(w) {
