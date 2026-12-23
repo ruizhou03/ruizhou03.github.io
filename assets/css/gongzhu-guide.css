@@ -94,8 +94,8 @@
   .gz-guide, .gz-guide-card, .gz-guide-glow, .gz-first-pop, .gz-first-card.is-learn { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
 }
 
-/* ───── ?gzteach=b（2026-12-22 用户，预览）：教程一步一句 ─────
- * 这一段只认 html.gzt-b 或 gzt- 开头的类，不带参数时什么也不影响 */
+/* ───── 教程一步一句（2026-12-22 用户，已默认；?gzteach=0 回旧） ─────
+ * 这一段只认 html.gzt-b 或 gzt- 开头的类，回旧版时什么也不影响 */
 /* 桌上已经有牌时讲解让开：up = 上半桌（我的牌在下面），low = 我出牌的位置（别家三张都在） */
 .gz-coach.is-say.is-up { top: auto; bottom: calc(50% + var(--th) * 0.6); transform-origin: 50% 100%; }
 .gz-coach.is-say.is-up, .gz-coach.is-say.is-up.on { transform: translate(-50%, 0) scale(var(--cs, 1)); }
@@ -127,7 +127,7 @@
 .gz-coach.is-say.is-ring .gz-coach-text .gz-card.gz-inline { --q: 28px; width: 28px; height: 40px; }
 /* 讲「这一轮是什么花色」：中间的大花色像呼吸灯一样一明一暗，停在这一步就一直呼吸（2026-12-22 用户；同日又说慢了、最浅时太浅：1.8 秒 → 1.2 秒，最浅 0.16 → 0.34）。滚动描边看过不要（太夸张） */
 .gz-lead.on.is-hot { opacity: 0.5; animation: gzt-breathe 1.2s ease-in-out infinite; }
-.gzt-b .gz-center .gz-slot { transition: opacity 0.2s ease, translate 0.25s ease; }
+.gzt-b .is-tutorial .gz-center .gz-slot { transition: opacity 0.2s ease, translate 0.25s ease; }   /* 只管教程，正式对局的出牌位照旧 */
 @keyframes gzt-breathe { 0%, 100% { opacity: 0.34; transform: translate(-50%, -50%) scale(1); } 50% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .gz-lead.on.is-hot { animation: none; } }
 .gz-slot.gzt-off .gz-card { filter: brightness(0.86) grayscale(0.3); }

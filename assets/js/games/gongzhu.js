@@ -109,9 +109,9 @@
     }
     return v;
   })();
-  /* ?gzteach=b（2026-12-22 用户，预览）：两套教程重做成一步一句——新手教程先发一遍牌再开打、牌打到一半停下来讲花色；
+  /* 2026-12-22 用户（原预览 ?gzteach=b）：两套教程重做成一步一句——新手教程先发一遍牌再开打、牌打到一半停下来讲花色；
    * 进阶教程（明牌）后面加三手牌自己选明不明；主页面点「教程」先选哪一套；教程里顶栏能直接换另一套。剧本在 gongzhu-tutorial.js short.c / advanced4 */
-  const GZTEACH = new URLSearchParams(location.search).get('gzteach') === 'b';
+  const GZTEACH = new URLSearchParams(location.search).get('gzteach') !== '0';   // 2026-12-22 用户同意上线；?gzteach=0 回旧教程
   if (GZTEACH) document.documentElement.classList.add('gzt-b');
   /* 封面和「我的」预览（2026-12-07 UI 升级第一步，待用户挑）：?gzcover=b —— 封面淡色剪影背景、猪入场 + 眨眼、左上头像和积分胶囊，
    * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
