@@ -107,6 +107,7 @@
 .gz-coach.is-tight .gz-coach-text { line-height: 1.5; }
 .gz-coach.is-tight .gz-coach-parts:not(:empty) { margin-top: 6px; }
 .gz-coach.is-tight .gz-coach-more { margin-top: 6px; }
+.gz-coach.is-say.is-low.is-tight .gz-coach-text { font-size: 19px; }   /* 小手机上「所以这一轮是「草花」轮。」左头会碰到自己的名字 */
 /* 摆一排牌：四张就摆开，一手黑桃那种多的叠着露左上角 */
 .gzt-show { display: flex; justify-content: center; }
 .gzt-show .gz-card.gz-handlike { --q: 52px; width: 52px; height: 75px; border-radius: 5px; flex: none; }
@@ -119,24 +120,25 @@
 .gzt-b .gz-center.is-review.is-table .gz-slot .gz-card { opacity: 1; }
 .gz-slot.gzt-win .gz-card, .gz-slot.gzt-win .gz-card.is-top { box-shadow: 0 0 0 3px var(--gz-gold), 0 0 16px 3px rgba(201, 169, 110, 0.55); }
 .gz-coach.is-say.is-ring .gz-coach-text .gz-card.gz-inline { --q: 28px; width: 28px; height: 40px; }
-/* 讲「这一轮是什么花色」：中间的大花色蹦一下、变深，外面隔开一点有一圈金色虚线一直滚 */
-.gz-lead .gzt-run, .gz-lead .gzt-gap { position: absolute; left: 0; top: 0; fill: none; stroke-linejoin: round; opacity: 0; transition: opacity 0.25s; }
-.gz-lead .gzt-run { stroke: #b8924c; stroke-width: 11px; stroke-dasharray: 10 6; }
-.gz-lead .gzt-gap { stroke: var(--gz-paper); stroke-width: 6px; }
-.gz-lead .gzt-run path, .gz-lead .gzt-gap path { vector-effect: non-scaling-stroke; }
-.gz-lead.on.is-hot { opacity: 0.92; transform: translate(-50%, -50%) scale(1.12); animation: gzt-pop 0.6s ease-out; }
-.gz-lead.is-hot .gzt-run, .gz-lead.is-hot .gzt-gap { opacity: 1; }
-.gz-lead.is-hot .gzt-run { animation: gzt-run 0.8s linear infinite; }
+/* 讲「这一轮是什么花色」：中间的大花色变深一些、轻轻浮一下就停住。描边、一直动的效果用户看过不要（2026-12-22：太夸张） */
+.gz-lead.on.is-hot { opacity: 0.5; animation: gzt-pop 0.7s ease-in-out; }
 .gzt-b .gz-center .gz-slot { transition: opacity 0.2s ease, translate 0.25s ease; }
-@keyframes gzt-pop { 0% { transform: translate(-50%, -50%) scale(1); } 45% { transform: translate(-50%, -50%) scale(1.32); } 100% { transform: translate(-50%, -50%) scale(1.12); } }
-@keyframes gzt-run { to { stroke-dashoffset: -16; } }
-@media (prefers-reduced-motion: reduce) { .gz-lead.on.is-hot, .gz-lead.is-hot .gzt-run { animation: none; } }
+@keyframes gzt-pop { 50% { transform: translate(-50%, -50%) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .gz-lead.on.is-hot { animation: none; } }
 .gz-slot.gzt-off .gz-card { filter: brightness(0.86) grayscale(0.3); }
 .gzt-note { font-size: 14px; line-height: 1.4; margin-top: 2px; color: var(--gz-ink-mute); white-space: nowrap; }
 .gz-exp-cell.is-four .gz-card.gz-handlike { --q: 52px; width: 52px; height: 75px; }
 .gz-exp-cell.is-four { align-self: flex-start; min-width: 62px; }
 .gz-exp-cell.is-four .gz-exp-now { font-size: 22px; }
 .gz-exp-cell.is-four .gz-exp-was { font-size: 15px; }
+/* 红桃那几步是同一排牌，位置不动：下面一直留着 +200 的地方，到「全红」时负分原地淡掉、换成 +200（2026-12-22 用户：不要划线、不要金框） */
+.gzt-hearts { position: relative; padding-bottom: 26px; }
+.gzt-hearts.is-faces .gz-hc-cell:nth-child(-n+9) .gz-card { filter: brightness(0.86) grayscale(0.3); }
+.gzt-hearts.is-faces .gz-hc-cell:nth-child(-n+9) .gz-num { opacity: 0.3; }
+.gzt-hearts.is-all .gz-num.neg { animation: gzt-gone 0.3s ease 0.2s both; }
+.gzt-total { position: absolute; left: 50%; bottom: 0; font-size: 42px; line-height: 1; color: var(--gz-good); transform: translateX(-50%); animation: gzt-total 0.4s cubic-bezier(.2, .8, .3, 1.3) 0.4s both; }
+@keyframes gzt-gone { to { opacity: 0; } }
+@keyframes gzt-total { from { opacity: 0; transform: translateX(-50%) scale(0.6); } }
 /* 「小」「大」在箭头上方两头，箭头自己一行 */
 .gzt-arrow { width: 100%; margin-top: 2px; }
 .gzt-arrow p { display: flex; justify-content: space-between; margin: 0; padding: 0 4px; font-size: 16px; line-height: 1.3; font-weight: 700; color: var(--gz-ink-mute); }
