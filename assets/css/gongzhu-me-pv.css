@@ -998,7 +998,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gznm6 .gzsc-head:has(.is-2) .gzsc-nm:not(.is-2) { line-height: 2.5; }
 /* 领奖台上我的名次：柱子整根、第四名整行染成豆沙红（2026-12-23 用户：大红太鲜艳；先照常放完再慢慢染，动画见 gongzhu.js dyeMine）。
  * 底图比格子长一倍半：一头实色、一头透明、中间渐变，挪位置就是慢慢染上去 */
-.gznm6 .gzp-podium, .gznm6 .gzp-rest { --mine: #a5574c; }
+.gznm6 .gzp-podium, .gznm6 .gzp-rest { --mine: #b86a60; }
 .gzp-dye { position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: linear-gradient(to top, var(--mine) 40%, transparent 60%) 0 100% / 100% 250% no-repeat; }
 .gznm6 .gzp-pod.is-me .gzp-blk { position: relative; overflow: hidden; }
 .gznm6 .gzp-pod.is-me .gzp-blk > :not(.gzp-dye) { position: relative; z-index: 1; }
@@ -1006,7 +1006,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gznm6 .gzp-rest li.is-me { position: relative; background: none; box-shadow: none; }
 .gznm6 .gzp-rest li.is-me > :not(.gzp-dye) { position: relative; z-index: 1; }
 .gznm6 .gzp-rest li.is-me > .gz-fin-av { box-shadow: 0 0 0 3px var(--mine); }
-.gzp-rest .gzp-dye { background: linear-gradient(to right, rgba(165, 87, 76, .17) 40%, transparent 60%) 0 0 / 250% 100% no-repeat; box-shadow: inset 0 0 0 1.5px var(--mine); }
+.gzp-rest .gzp-dye { background: linear-gradient(to right, rgba(184, 106, 96, .18) 40%, transparent 60%) 0 0 / 250% 100% no-repeat; box-shadow: inset 0 0 0 1.5px var(--mine); }
 /* 等人页：名字收在自己那一格里，皇冠挪进右内边距（同牌桌） */
 .gznm6 .gz-lobby-name.gzvn-b { display: inline-block; position: relative; padding-right: 18px; box-sizing: border-box; }
 .gznm6 .gz-lobby-name.gzvn-b > .gzvn-cr { position: absolute; right: 0; top: 50%; translate: 0 -50%; }

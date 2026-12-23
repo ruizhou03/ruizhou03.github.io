@@ -3140,19 +3140,18 @@
     return at + 400;   // 落地的时刻
   }
   /* 放入场：anims 已在 d 里建好（带 delay）；ms 后收尾；sounds = [[时刻, 名字, 参数]] 用定时器排，跳过时一起取消 */
-  /* 见 GZNM6：领奖台放完以后，把我那根柱子从下往上、第四名那一行从左往右，慢慢染成我的颜色；头像的圈同时长出来。
-   * 要赶在第一名那圈金光之前建好：两段动画都管头像的 boxShadow，后建的先生效 */
-  const DYE_MS = 1400;
-  function dyeMine(d, at) {
+  /* 见 GZNM6：台子和人一站好（第四名那一行 1260 落定），就把我那根柱子从下往上、第四名那一行从左往右染成我的颜色，颜色爬到顶头像的圈再长出来。
+   * 不等猪币（1700 起飞）：用户嫌等猪币走完才上色太慢，要半秒以内就开始。圈从 2000 起，正好接在第一名那圈金光散完之后（两段动画都管头像的 boxShadow） */
+  function dyeMine(d) {
     const el = d.querySelector('.gzp-dye');
     if (!el) return;
     const row = !!el.closest('li'), av = el.closest('.is-me').querySelector('.gz-fin-av');
-    const t = { duration: DYE_MS, delay: at, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'backwards' };
+    const t = (delay, duration, easing) => ({ delay, duration, easing, fill: 'backwards' });
     // 首尾都写全：安卓微信的老内核不认只写一头的关键帧
-    el.animate(row ? [{ backgroundPosition: '100% 0', boxShadow: 'inset 0 0 0 1.5px rgba(165, 87, 76, 0)' }, { backgroundPosition: '0 0', boxShadow: 'inset 0 0 0 1.5px rgba(165, 87, 76, 1)' }]
-      : [{ backgroundPosition: '0 0' }, { backgroundPosition: '0 100%' }], t);
+    el.animate(row ? [{ backgroundPosition: '100% 0', boxShadow: 'inset 0 0 0 1.5px rgba(184, 106, 96, 0)' }, { backgroundPosition: '0 0', boxShadow: 'inset 0 0 0 1.5px rgba(184, 106, 96, 1)' }]
+      : [{ backgroundPosition: '0 0' }, { backgroundPosition: '0 100%' }], t(1500, 1000, 'cubic-bezier(.4,.1,.4,1)'));
     av.animate(row ? [{ boxShadow: '0 0 0 2px var(--gz-ink-faint)' }, { boxShadow: '0 0 0 3px var(--mine)' }]
-      : [{ boxShadow: '0 0 0 3px var(--pc), 0 0 0 3px var(--pc)' }, { boxShadow: '0 0 0 3px var(--pc), 0 0 0 6px var(--mine)' }], t);
+      : [{ boxShadow: '0 0 0 3px var(--pc), 0 0 0 3px var(--pc)' }, { boxShadow: '0 0 0 3px var(--pc), 0 0 0 6px var(--mine)' }], row ? t(1500, 600, 'ease-out') : t(2000, 600, 'ease-out'));
   }
   function runFinIntro(d, ms, sounds) {
     const foot = d.querySelector('.gz-dialog-foot');
@@ -3480,16 +3479,14 @@
       settleBox(d, true);
       if (pod) bindEndPays(d, pays, me, intro);
       // ?gzmdr=b（2026-12-14 预览）：这一盘新拿到的勋章，等领奖台的金币放完再一枚枚整页弹（gongzhu-me-pv.js mdRun）
-      if (intro && mePv && mePv.medals && !match.demo && !match.tutorial) setTimeout(() => { if (d.isConnected) mePv.medals(); }, GZNM6 && pod ? 4300 : pays && me >= 0 && pays[me] ? 3300 : 1700);   // 4300：等我那根柱子染完（最晚 4 秒）再弹
+      if (intro && mePv && mePv.medals && !match.demo && !match.tutorial) setTimeout(() => { if (d.isConnected) mePv.medals(); }, pays && me >= 0 && pays[me] ? 3300 : GZNM6 && pod ? 2800 : 1700);   // 2800：等我那根柱子染完（2600）再弹
       if (ROLL) d.classList.add('is-final-b3', 'tone-' + (GZPV.slice(8, 9) || '0'), 'seal-at-' + (SEAL_AT || '0'));
       bindSettle(d);
       if (!intro) return;
       const sounds = [];
       let end = 0;
       if (pod) {
-        // 等台子、人、猪都落定；有名次奖的再等猪币数完（bindEndPays 1700 起、数 700）；我是第一名就等那圈金光散完（2000）
-        const pigN = d.querySelectorAll('.gz-fin-pig').length;
-        dyeMine(d, pays && me >= 0 && pays[me] ? 2600 : Math.max(d.querySelector('.gzp-pod.is-p1.is-me') ? 2000 : 0, 1350 + (pigN ? 640 + (pigN - 1) * 160 : 0)));
+        dyeMine(d);
         // 照百变小咪：台子三、二、一依次从底下长出来，人随后落到台上，第一名冒一圈金光；台下的人淡入，猪最后落下
         ['.is-p3', '.is-p2', '.is-p1'].forEach((sel, j) => {
           const p = d.querySelector('.gzp-pod' + sel);
