@@ -272,6 +272,10 @@
   // 2026-12-16 用户报：吃牌区空着（或吃到前分数不会变）时吃到变压器，动画放完要干等一下才收牌。
   // 根因：变压器特效固定多留 800ms「等分数翻倍滚完」，可没有分可翻时也照等。现在只在分数真的要翻时才多等（?gzdbl=0 回旧）
   const GZDBL = new URLSearchParams(location.search).get('gzdbl') !== '0';
+  /* 2026-12-23 用户：变压器不管好事坏事都是上扬的「叮——叮」，分变低时听着不对。用户从两版里挑定、已默认（?gzdsnd=0 回旧）：
+   * ×2 亮相那声一律中性，分数当场翻倍那声才分好坏。好坏只看吃到的人这一轮前后的本局分：高了上扬、低了下沉、没变中性
+   * （光看吃之前的正负不行：同一轮的红桃、全红会让分反转） */
+  const GZDSND = new URLSearchParams(location.search).get('gzdsnd') !== '0';
   // 2026-12-15 玩家反馈：牌桌上名字旁的累计分正数是灰的（只有负数上了红），看不出是正分。现在正数写绿色（默认，?gzgreen=0 回旧的灰）
   const GZGREEN = new URLSearchParams(location.search).get('gzgreen') !== '0';
   if (!GZGREEN) document.documentElement.classList.add('gz-nogreen');   // 旧版：数分时按涨跌闪色
@@ -1726,7 +1730,7 @@
     if (away) { if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length); return; }   // 见上：淡出时保持原样，下次轮到我再换成「出牌」
     els.play.hidden = false;
     els.play.textContent = '出牌';
-    els.play.disabled = !(myTurn && selected >= 0 && legal.includes(selected));
+    els.play.disabled = !(myTurn && legal.includes(selected >= 0 ? selected : suggestCard));   // 教程里提示着一张、我还没选：直接点「出牌」就出它（见 armIdle）
     if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length);
   }
 
@@ -2538,6 +2542,7 @@
       return;
     }
     const r = match.round;
+    if (selected < 0 && match.tutorial) selected = suggestCard;
     if (busy || !r || r.turn !== 0 || selected < 0) return;
     if (!myLegal(r).includes(selected)) return;
     busy = true;
@@ -4810,24 +4815,23 @@
     if (slamNow) list.push({ kind: 'slam', word: '大满贯', sub: signed(sc.total) });
     else if (hadAll) list.push({ kind: 'allhearts', word: '全红', sub: signed(sc.heartScore) });
     if (!slamNow) {
+      const prior = r.captured[w].filter((c) => !cs.includes(c));
+      const d = sc.total - R.scoreCaptured(prior, R.scoreCtx(r)).total;   // 吃到的人这一轮前后的本局分之差
       // 变压器的颜色看吃到它的人现在的分：正分金色（翻倍是好事）、负分灰色（雪上加霜）、0 分藏青
       const dbl = { word: '×' + (R.scoreCtx(r).exposed.includes(R.DOUBLER) ? 4 : 2), tone: sc.total > 0 ? 'gold' : sc.total < 0 ? 'ash' : 'navy' };
       // 见 GZDBL：吃牌区里原来就有牌、而且这一轮之后分数会变，×2 落进头像后分数才会当场翻；否则不用多等
-      const prior = r.captured[w].filter((c) => !cs.includes(c));
-      const dblRolls = !GZDBL || (prior.length > 0 && R.scoreCaptured(prior, R.scoreCtx(r)).total !== sc.total);
+      const dblRolls = !GZDBL || (prior.length > 0 && d !== 0);
       const specials = [R.SHEEP, R.PIG, R.DOUBLER].filter((c) => cs.includes(c));
       if (specials.length >= 2) {
         // 猪 / 羊 / 变压器有两张以上同一轮被吃：不各放各的，改成对撞（见 playClash）；三张一起是三角对撞，烟花更大
         const base = specials.length === 3 ? 3500 : FX_DUR.clash;
-        // ?gzfx=b：撞完亮出这一轮的净分（吃到的人这一轮前后的本局分之差）
-        const before = R.scoreCaptured(r.captured[w].filter((c) => !cs.includes(c)), R.scoreCtx(r)).total;
-        const d = sc.total - before;
+        // ?gzfx=b：撞完亮出这一轮的净分（d）
         list.push({ kind: 'clash', cards: specials, base, dur: base,
           pigSub: signed(sc.pigScore), sheepSub: signed(sc.sheepScore), dbl, net: d ? signed(d) : '±0', netSign: Math.sign(d) });
       } else {
         if (cs.includes(R.PIG)) list.push({ kind: 'pig', card: R.PIG, sub: signed(sc.pigScore) });
         if (cs.includes(R.SHEEP)) list.push({ kind: 'sheep', card: R.SHEEP, sub: signed(sc.sheepScore) });
-        if (cs.includes(R.DOUBLER)) list.push({ kind: 'doubler', card: R.DOUBLER, word: dbl.word, sub: '', tone: dbl.tone, to: sc.total,
+        if (cs.includes(R.DOUBLER)) list.push({ kind: 'doubler', card: R.DOUBLER, word: dbl.word, sub: '', tone: dbl.tone, turn: Math.sign(d), to: sc.total,
           dur: GZFX ? FX_DUR.doubler + (dblRolls ? 800 : 0) : undefined });   // ?gzfx=b：等分数翻倍滚完再收牌（滚的时候量吃牌区会量歪）
       }
     }
@@ -5080,7 +5084,7 @@
 
     const hit = Math.round(dur * 0.44);
     // 声音：各自亮相时叫一声（羊咩、猪哼、×2 叮）→ 蓄力冲锋的风声 → 撞上「轰」
-    fx.cards.forEach((c, i) => snd(c === R.SHEEP ? 'sheep' : c === R.PIG ? 'pig' : 'doubler', 60 + i * 140));
+    fx.cards.forEach((c, i) => snd(c === R.SHEEP ? 'sheep' : c === R.PIG ? 'pig' : dblSound(0), 60 + i * 140));
     snd('charge', dur * 0.33, dur * 0.11);
     snd('boom', hit, three);
     const glyphs = fx.cards.map((c) => (c === R.SHEEP ? '♦' : c === R.PIG ? '♠' : '♣'));
@@ -5159,7 +5163,7 @@
     els.fx.appendChild(item);
     bakeIn(item);
     // 声音跟着动作：猪抖身子时哼两声再刨地、羊一出场就咩、变压器落定时叮、全红大红心跳时怦怦、金冠落下时奏一串
-    ({ pig: () => snd('pig', 250), sheep: () => snd('sheep', 120), doubler: () => snd('doubler', 180),
+    ({ pig: () => snd('pig', 250), sheep: () => snd('sheep', 120), doubler: () => snd(dblSound(0), 180),
       allhearts: () => snd('heartbeat', GZFX ? dur * 0.06 : dur * 0.33), slam: () => snd('slam', dur * 0.13) })[fx.kind]();
 
     // 最后一段：缩成牌那么大、飞进吃牌区；落地瞬间淡掉，换成真牌翻出来
@@ -5244,10 +5248,13 @@
     after(() => item.remove(), dur);
   }
 
+  // 变压器这一声用哪个音效：turn = 吃到的人这一轮分数高了（正）/ 低了（负）/ 没变或还没揭晓（0），见 GZDSND
+  const dblSound = (turn) => (!GZDSND || turn > 0 ? 'doubler' : turn < 0 ? 'doublerBad' : 'doublerFlat');
+
   // ?gzfx=b：×2 飞进头像后，本局分一鼓、当场翻倍滚过去（2026-12-12 用户：不要盖章和小印子）；还没分就只落在头像上
   function dblStamp(w, score, fx) {
     if (!score) return;
-    snd('doubler', 0);
+    snd(dblSound(fx.turn), 0);
     score.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.3, .8, .4, 1.2)', composite: 'add' });
     if (fx.to != null && +score.dataset.v !== fx.to) {
       snd(fx.to > +score.dataset.v ? 'up' : 'down', 120);
@@ -5309,7 +5316,10 @@
 
   let tut = null;   // { coach, saved: 教程前的那一盘（教完放回去）, firstRun }
   let coachNext = null, coachHideTimer = 0;
-  let idleTimer = 0, suggestCard = -1;   // 教程里久不出牌：呼吸提示一张牌（或已选好时提示「出牌」）
+  /* 教程里久不出牌：呼吸提示一张牌（或已选好时提示「出牌」）。
+   * 提示的牌留在原地发金光，不抬起来——抬起来只有一个意思：已经选中（2026-12-22 用户：半抬着以为选好了，一直点「出牌」没反应）。
+   * 提示着的时候直接点「出牌」，出的就是这张 */
+  let idleTimer = 0, suggestCard = -1;
   const IDLE_MS = 8000;
 
   function armIdle() {
@@ -5321,7 +5331,7 @@
       const r = match.round;
       if (my !== token || !r || busy || r.turn !== 0 || coachNext || quizOn()) return;
       if (selected >= 0) { els.play.classList.add('is-suggest'); return; }
-      suggestCard = tut && tut.want >= 0 && myLegal(r).includes(tut.want) ? tut.want : AI.countingPolicy(r, 0);
+      suggestCard = AI.countingPolicy(r, 0);
       renderHand();
     }, IDLE_MS);
   }
@@ -5344,7 +5354,7 @@
     stopClock();
     setAutopilot(false);
     hideExposeTip();
-    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, want: -1, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
+    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
     match = { tutorial: true, adv, rules: M.RULES, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: 0, round: M.createRound(), exposing: adv ? [0] : [], last: null, over: false };
     exposePick = []; ov.held = [];
     exposeWait = adv ? { bots: Promise.resolve(M.EXPOSE) } : null;
@@ -5600,10 +5610,8 @@
       busy = false;
       renderHand();
       const h = tut.coach.hint(r);
-      if (h) showCoach({ text: h.text || h, suit: r.trick.length > 0 }, null);
+      if (h) showCoach({ text: h, suit: r.trick.length > 0 }, null);
       armIdle();
-      tut.want = h && h.suggest >= 0 ? h.suggest : -1;   // 指着一张牌说的：马上点亮它，不等久不出牌
-      if (tut.want >= 0) { suggestCard = tut.want; renderHand(); }
       return;
     }
     busy = true;
