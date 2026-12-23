@@ -366,7 +366,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-card .q-bl { display: none; }
 .gz-hand .gz-card .q-bl, .gz-card.gz-handlike .q-bl { display: flex; }
 .gz-hand .gz-card .q-tr, .gz-card.gz-handlike .q-tr { display: none; }
-/* 教程里展示的牌（gz-handlike）跟手牌同一套版式，只按 --q 缩放 */
+/* 教程、弹窗里叠着摆的牌（gz-handlike）跟手牌同一套版式，只按 --q 缩放；单张和并排的用上面那套（花色在右上） */
 .gz-hand .gz-card .bigsuit, .gz-card.gz-handlike .bigsuit {
   right: calc(var(--q) * var(--gz-brH));
   bottom: calc(var(--q) * var(--gz-bbH));
@@ -520,7 +520,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 }
 .gz-coach-parts { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px; --m: 40px; --mh: 56px; }
 .gz-coach-parts:not(:empty) { margin-top: 12px; }
-.gz-part .gz-card.gz-handlike { --q: 42px; width: 42px; height: 60px; }
+.gz-part .gz-card { --q: 42px; width: 42px; height: 60px; }
 .gz-part { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; font-size: 17px; }
 .gz-part .neg, .gz-part-sum.neg { color: var(--gz-seal); }
 .gz-part-sum { font-size: 26px; align-self: center; margin-left: 4px; }
@@ -1527,7 +1527,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-coach-text .gz-fx-list { display: table; margin: 8px auto 0; text-align: left; }
 .gz-coach-text .gz-fx-list > span { display: block; margin: 6px 0; }
 .gz-exp-cell { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
-.gz-exp-cell .gz-card.gz-handlike { --q: 64px; width: 64px; height: 92px; border-radius: 5px; margin-bottom: 6px; }
+.gz-exp-cell .gz-card { --q: 64px; width: 64px; height: 92px; border-radius: 5px; margin-bottom: 6px; }
 .gz-exp-now { font-size: 30px; line-height: 1.1; font-weight: 700; }
 .gz-exp-now.pos { color: #3a7a42; } .gz-exp-now.neg { color: var(--gz-seal); } .gz-exp-now.gold { color: #a8843e; }
 .gz-exp-was { font-size: 18px; line-height: 1.1; color: var(--gz-ink-mute); text-decoration: line-through; }

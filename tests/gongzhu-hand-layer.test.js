@@ -57,3 +57,23 @@ test('教程点亮吃牌区要等牌落稳、分数数完，从原大小慢慢�
   assert.match(body, /\.is-rolling, \.incoming/);
   assert.match(body, /row\.animate\(\[\{ transform: 'scale\(1\)'/);
 });
+
+/* 花色写哪儿（2026-12-22 用户）：单张、并排不叠的牌在右上，和打到桌上的牌一样；叠着的只露左边一条，写在左边点数下面，和手牌一样（手牌只剩一张也一样） */
+test('教程、规则里单张和并排的牌花色在右上，只有叠着的才用手牌版式', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  assert.match(js, /function cardHtml\(c, cls, stacked\) \{[\s\S]{0,120}classList\.toggle\('gz-handlike', !!stacked\)/);
+  assert.doesNotMatch(js, /classList\.add\('gz-handlike'/);
+  assert.match(js, /\.gz-rank-card'\)\.forEach\(\(el\) => el\.classList\.toggle\('gz-handlike', step < u\)\)/);
+  const css = fs.readFileSync(path.join(DIR, 'gongzhu.css'), 'utf8');
+  assert.match(css, /\.gz-hand \.gz-card \.q-tr, \.gz-card\.gz-handlike \.q-tr \{ display: none; \}/);
+});
+
+/* 新的一局刚露面时，上一局（或页面刚打开时）的「出牌 / 明牌」会先亮一下再淡掉（2026-12-22 用户） */
+test('换了一局、换了一桌：上一副「出牌 / 明牌」当场收起，不走淡出', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  assert.match(js, /function renderHand\(\) \{\s*const r = match\.round;\s*bandFor\(r\);/);
+  const at = js.indexOf('function bandFor('), body = js.slice(at, js.indexOf('function renderHand()'));
+  assert.match(body, /if \(key === bandOf\) return;[\s\S]*transition = 'none';[\s\S]*noExpose\.hidden = true;[\s\S]*offsetWidth;[\s\S]*transition = '';/);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'toolbox', 'gongzhu', 'index.html'), 'utf8');
+  assert.match(html, /class="[^"]*\bis-away\b[^"]*" id="gzPlayBtn"/);
+});
