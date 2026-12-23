@@ -131,7 +131,7 @@
     const pod = d.querySelector('.gzp-podium');
     let y = pod.offsetHeight;   // 台子脚下离弹窗顶多远（入场时弹窗在缩放，不能量屏幕上的位置）
     for (let e = pod; e && e !== d; e = e.offsetParent) y += e.offsetTop;
-    d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" style="height:' + (y + 12) + 'px" aria-hidden="true"><div class="sky"><i class="sun"></i>' + cloud('8%', '22%', 44, 0) + cloud('76%', '34%', 40, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg></div>');
+    d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" style="height:' + (y + 12) + 'px" aria-hidden="true"><div class="sky"><i class="sun"></i>' + cloud('8%', '22%', 44, 0) + cloud('84%', '22%', 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg></div>');
   }
   root.GongzhuDay = { scene, walk, ic, bar, chest, shop, club, podium };
 
