@@ -170,6 +170,7 @@
     const fmt = api.fmt, esc = api.esc;
     const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
     const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'dn' : 'ze');
+    const RG = () => root.GongzhuRidge;   // 整页一体的布景，?gzone=b 才加载
     const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
     // 图标一套画法：墨线 1.7、主体填白。对局 = 设置里「手牌大小」那三张扇开的牌（gongzhu.js SET_IC.hand，2026-12-23 用户点名照它）；勋章 = 带绶带的星章
     const ic = (p) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>', W = ' fill="#fffdf8"';
@@ -189,7 +190,12 @@
     function draw(box, v, full) {
       const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight);
       if (!W || !H || !v.pts.length) return null;
-      const ys = ticks(v.pts.map((p) => p.v), full ? 3 : 2), lab = ys.map(fmt), gl = Math.max.apply(null, lab.map((s) => s.length)) * 6.7 + 9, pr = 7, pt = 8, pb = 20;
+      const ys = ticks(v.pts.map((p) => p.v), full ? 3 : 2), lab = ys.map(fmt);
+      if (full && RG()) {   // 整页一体：这条线就是山脊，小猪站在上面（gongzhu-ridge-pv.js）
+        return RG().draw(box, { pts: v.pts.map((p) => [p.x, p.v]), lo: ys[0], hi: ys[ys.length - 1], lines: ys.map((y, i) => [y, lab[i]]), xt: v.xt, step: v.step, tail: v.end,
+          dot: (i) => (!v.step && v.pts.length <= 12 && !v.pts[i].lead && i < v.pts.length - 1 ? '#c08a2c' : ''), who: (root.GongzhuSocial || {}).PIG_B });
+      }
+      const gl = Math.max.apply(null, lab.map((s) => s.length)) * 6.7 + 9, pr = 7, pt = 8, pb = 20;
       const X = (x) => gl + x * (W - gl - pr), Y = (y) => pt + (1 - (y - ys[0]) / (ys[ys.length - 1] - ys[0])) * (H - pt - pb);
       const P = v.pts.map((p) => [X(p.x), Y(p.v)]), f = (n) => n.toFixed(1), end = P[P.length - 1];
       let d = 'M' + f(P[0][0]) + ' ' + f(P[0][1]);
@@ -300,14 +306,14 @@
       const b = build(api.read(), Date.now());
       range = b.first === b.today ? 'd1' : 'd7'; cat = 'all'; show = 30; opened = new Set(); pageSeen = null; balNow = null;
       page = document.createElement('section');
-      page.className = 'gzmp is-b is-pol gzlg';
+      const one = RG(), bal = '<div class="gzlg-bal">' + api.COIN + '<b></b></div><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>';
+      page.className = 'gzmp is-b is-pol gzlg' + (one ? ' is-one' : '');
       page.setAttribute('role', 'dialog');
       page.setAttribute('aria-label', '流水');
       page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-lgx aria-label="返回">' + api.back + '</button><h2>流水</h2>' +
         '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + RANGES.map((r) => '<button type="button" role="tab" data-lgr="' + r[0] + '">' + r[1] + '</button>').join('') + '</span></div>' +
-        '<div class="gzmp-body"><div class="gzmp-in"><div class="gzmp-card"><div class="gzlg-bal">' + api.COIN + '<b></b></div><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>' +
-        '<div class="gzlg-ch is-full" data-lgch tabindex="0" role="img"></div></div>' +
-        '<div class="gzmp-card gzlg-cats"></div><div class="gzmp-card gzlg-list"></div></div></div>';
+        '<div class="gzmp-body"><div class="gzmp-in">' + (one ? one.scene('led', bal, 'data-lgch tabindex="0" role="img"') + '<div class="gzon-w"><div class="gzlg-cats"></div><div class="gzlg-list"></div></div>'
+          : '<div class="gzmp-card">' + bal + '<div class="gzlg-ch is-full" data-lgch tabindex="0" role="img"></div></div><div class="gzmp-card gzlg-cats"></div><div class="gzmp-card gzlg-list"></div>') + '</div></div>';
       document.body.appendChild(page);
       page.addEventListener('click', click);
       page.addEventListener('keydown', key);
@@ -315,7 +321,7 @@
       paint();
       if (root.ResizeObserver) { pro = new root.ResizeObserver(() => { if (page && cur) geo = draw($('[data-lgch]'), cur, true); }); pro.observe($('[data-lgch]')); }
       if (document.hidden || /[?&]still=1/.test(location.search) || reduce()) { page.style.transition = 'none'; page.classList.add('is-on'); }
-      else requestAnimationFrame(() => requestAnimationFrame(() => page && page.classList.add('is-on')));
+      else { requestAnimationFrame(() => requestAnimationFrame(() => page && page.classList.add('is-on'))); if (geo && geo.walk) geo.walk(); }
     }
     function close() {
       if (!page) return;
@@ -347,14 +353,14 @@
       const now = Date.now(), b = build(api.read(), now), ch = $('[data-lgch]');
       cur = view(b, range, now); cur.coins = b.coins; cur.now = now;
       page.querySelectorAll('[data-lgr]').forEach((x) => { const on = x.dataset.lgr === range; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+      head(null);   // 先写字再画：整页一体时山脊要让开上面这几行字的高度
       geo = draw(ch, cur, true);
       ch.setAttribute('aria-label', cur.label + '余额变化，' + sgn(cur.net));
       ch.classList.remove('is-at'); at = -1;
-      head(null);
       // 收支：各类加起来 = 上面那个增减
       const max = Math.max.apply(null, cur.cats.map((c) => Math.abs(c.n)).concat(1)), cs = $('.gzlg-cats');
       cs.hidden = !cur.cats.length;
-      cs.innerHTML = '<div class="gzmp-h">收支</div>' + cur.cats.slice().sort((a, c) => c.n - a.n).map((c) =>
+      cs.innerHTML = (RG() ? RG().h2('收支') : '<div class="gzmp-h">收支</div>') + cur.cats.slice().sort((a, c) => c.n - a.n).map((c) =>
         '<button type="button" data-lgc="' + c.k + '" data-go="1"><span class="ic">' + IC[c.k] + '</span><span class="nm">' + c.name + '</span>' +
         '<i><u class="' + cls(c.n) + '" style="width:' + (c.n ? Math.max(2, Math.abs(c.n) / max * 100).toFixed(1) : 0) + '%"></u></i><b class="' + cls(c.n) + '">' + sgn(c.n) + '</b></button>').join('');
       paintList(b, freshOf(pageSeen));
@@ -364,7 +370,7 @@
       if (cat !== 'all' && !cur.cats.some((c) => c.k === cat)) cat = 'all';
       const list = cur.list.filter((it) => cat === 'all' || it.cat === cat), sum = new Map();
       list.forEach((it) => sum.set(it.day, (sum.get(it.day) || 0) + it.n));
-      let h = '<div class="gzlg-lf">' + [['all', '全部']].concat(cur.cats.map((c) => [c.k, c.name])).map(([k, t]) => '<button type="button" data-lgc="' + k + '"' + (k === cat ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>', d = null;
+      let h = (RG() ? RG().h2('明细') : '') + '<div class="gzlg-lf">' + [['all', '全部']].concat(cur.cats.map((c) => [c.k, c.name])).map(([k, t]) => '<button type="button" data-lgc="' + k + '"' + (k === cat ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>', d = null;
       list.slice(0, show).forEach((it) => {
         if (it.day !== d) {
           if (d != null) h += '</ul>';
@@ -400,8 +406,9 @@
     function mark(i, r) {   // i = 第几个点（−1 = 收起）；r = 两点之间的某一刻（view.read）
       const ch = $('[data-lgch]');
       at = i;
-      if (i < 0 || !geo) { ch.classList.remove('is-at'); if (cur) head(null); return; }
+      if (i < 0 || !geo) { ch.classList.remove('is-at'); if (geo && geo.put) geo.put(); if (cur) head(null); return; }
       const p = r ? [geo.X(r.x), geo.Y(r.v)] : geo.P[i];
+      if (geo.put) { geo.put(p); head(r || cur.pts[i]); return; }
       ch.classList.add('is-at');
       ch.querySelector('.cx').setAttribute('d', 'M' + p[0].toFixed(1) + ' ' + geo.pt + 'V' + (geo.H - geo.pb));
       const c = ch.querySelector('.cd'); c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]);

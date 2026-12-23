@@ -415,6 +415,8 @@ body_class: gz-fullscreen
 <script>if (!/[?&]gzmn=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-day-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 战绩页 / 勋章页新版（2026-12-23 用户选定上线）：gongzhu-mn-pv.js 菜单里那两格打开的就是它；?gzrec=0 不加载 = 回旧 -->
 <script>if (!/[?&]gz(rec|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rec-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 战绩页 / 流水页的一体式布景（预览 ?gzone=b）：山脊就是走势图；不加载时两页是一张张卡片 -->
+<script>if (/[?&]gzone=b/.test(location.search) && !/[?&]gz(rec|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-ridge-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 切换账号（2026-12-22 用户点头上线）：在这台设备上登录过的点一下就换、不输密码（换号本身在 gongzhu-acct-pv.js 的 swapTo）；?gzsw=0 不加载 = 菜单里没有这一行、登录回个人档案 -->
 <script>if (!/[?&]gz(sw|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-sw-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
