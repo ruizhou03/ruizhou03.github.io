@@ -1,7 +1,7 @@
 {
  "/toolbox/gongzhu/": {
   "a": {
-   "/assets/css/gongzhu-acct-pv.css": "4b58bbcd1495",
+   "/assets/css/gongzhu-acct-pv.css": "54d25e7eeff6",
    "/assets/css/gongzhu-back-pv.css": "949a7e7ba278",
    "/assets/css/gongzhu-cover.css": "d5ee69384e32",
    "/assets/css/gongzhu-dlg.css": "aca31abba23f",
@@ -26,7 +26,7 @@
    "/assets/icons/zircon-ui.svg": "c39c01ab5b3a",
    "/assets/js/auth/auth.js": "58f3a3fc7a4d",
    "/assets/js/games-shell/game-fresh.js": "d12b584c9237",
-   "/assets/js/games/gongzhu-acct-pv.js": "9db9c77c421c",
+   "/assets/js/games/gongzhu-acct-pv.js": "a46006b1b14a",
    "/assets/js/games/gongzhu-ai-worker.js": "228fdf1d7490",
    "/assets/js/games/gongzhu-ai.js": "1798ff5f6f55",
    "/assets/js/games/gongzhu-flow.js": "92ba5dcec0d1",
