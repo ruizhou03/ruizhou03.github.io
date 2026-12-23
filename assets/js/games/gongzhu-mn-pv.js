@@ -81,6 +81,7 @@
 .gzmn-me + hr { margin-top: 12px; }
 .gzmn-ls { flex: 1 0 auto; display: flex; flex-direction: column; }
 .gzmn .gzmn-it { flex: none; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 15px; min-height: 54px; padding: 0 12px; }
+.gzmn hr.is-end { margin-top: auto; }
 .gzmn-it > svg { width: 25px; height: 25px; display: block; justify-self: center; }
 .gzmn-it b { font-size: 17px; font-weight: 700; letter-spacing: .06em; }
 .gzmn-it[data-k="vc"] > svg { width: 35px; height: 35px; margin: 0 -5px; }   /* 黑金菱形四边有留白，画大些才和别的图标一样大 */
@@ -129,6 +130,7 @@
     code: () => Me().redeem(),
     tut: () => hit(q('[data-cover="tutorial"]', foot())),
     set: () => hit([...foot().querySelectorAll('.gz-cover-link')].find((b) => b.textContent.trim() === '设置')),
+    sw: () => window.GongzhuSw.open(),   // gongzhu-sw-pv.js
   };
 
   const nickNow = () => ls('gs.nick.v1') || J('gz.profile.v1').nick || '我';
@@ -146,13 +148,13 @@
   function openMenu() {
     if (pan) { close(); return; }
     const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1');
-    const it = (k, ic, t, x) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (x || '') + '</button>', tl = (k, ic, t) => '<button type="button" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>', vd = vipDays(), TILE = !/[?&]gzmt=b/.test(location.search);
+    const SW = window.GongzhuSw, it = (k, ic, t, x) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (x || '') + '</button>', tl = (k, ic, t) => '<button type="button" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>', vd = vipDays(), TILE = !/[?&]gzmt=b/.test(location.search);
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + '" data-k="me" aria-label="个人档案"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + '</b>' + (gid ? '<small>拱猪号 ' + esc(gid) + '</small>' : '') + '</span></button><hr>' +
       (TILE ? '<div class="gzmn-tl">' + tl('stat', IC.stat, '战绩') + tl('medal', IC.medal, '勋章') + tl('led', IC.led, '流水') + '</div><hr>' : '') +
       '<div class="gzmn-ls">' + it('task', IC.task, '任务', badge()) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', IC.shop, '商店') + '<hr>' +
-      (TILE ? '' : it('stat', IC.stat, '战绩') + it('medal', IC.medal, '勋章') + it('led', IC.led, '流水') + '<hr>') + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, '兑换码') + '</div></div>';
+      (TILE ? '' : it('stat', IC.stat, '战绩') + it('medal', IC.medal, '勋章') + it('led', IC.led, '流水') + '<hr>') + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
     const cv = cover(); cv.append(bg, pan);
     // 名字长（窄手机上六个字、长英文名）：缩一点字号，让名字和小箭头都露全
     const nb = pan.querySelector('.gzmn-me b'), r = document.createRange();
