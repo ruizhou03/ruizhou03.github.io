@@ -939,6 +939,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzlg-ul .rk + .rd { margin-top: 7px; padding-top: 6px; border-top: 1px solid #e3dac8; }
 .gzlg-ul .in .fe { font-size: 12px; color: #8a8172; }
 .gzlg-ul .in .fe b { font-size: 12px; font-weight: 400; }
+.gzlg-ul .in .tm b { font-family: 'GZ Serif', 'Noto Serif SC', serif; }
 .gzlg-ul .rd + .fe { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #e3dac8; }
 @media (prefers-reduced-motion: reduce) { .gzlg-ul .fd, .gzlg-ul .parts { transition: none; } }
 .gzlg-ul li.is-new { animation: gzlg-new 1.8s ease-out; }

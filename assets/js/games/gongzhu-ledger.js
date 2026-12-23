@@ -21,6 +21,9 @@
   const wk = (d) => '周' + '日一二三四五六'[partsOf(d)[3]];
   const hm = (t) => { const x = new Date(t); return x.getHours() + ':' + String(x.getMinutes()).padStart(2, '0'); };
 
+  // 开始 – 结束；跨了天两头都带日期
+  const spanL = (a, b) => { const x = dayAt(a), y = dayAt(b), p = (d, t) => (x === y ? '' : mdS(d) + ' ') + hm(t); return p(x, a) + ' – ' + p(y, b); };
+
   const CATS = [['game', '对局'], ['sign', '签到'], ['task', '任务'], ['medal', '勋章'], ['gift', '礼包'], ['shop', '商店']];
   const GAME = /场入场|场第 \d+ 局|场中途离开|^名次奖|^当猪/;
   const SIGN = /^(签到|补签|签到翻倍|连签补差)$/;
@@ -216,7 +219,7 @@
       const rk = pz.length ? pz.map((x) => ln('rk', esc(say(x, it)), x.n, true)).join('') : it.rank ? ln('rk', RANK[it.rank], 0, true) : '';
       return '<div class="parts"><div><div class="in">' + rk + of(EXTRA).map((x) => ln('rk', say(x, it), x.n, true)).join('') +
         (rd.length ? '<div class="rd">' + rd.map((x) => ln('', esc(say(x, it)) + (/代打/.test(x.why) ? '<i>代打</i>' : ''), x.n)).join('') + '</div>' : '') +
-        of(/场入场/).map((x) => ln('fe', say(x, it), x.n)).join('') + '</div></div></div>';
+        of(/场入场/).map((x) => ln('fe', say(x, it), x.n) + '<span class="fe tm"><em>时间</em><b>' + spanL(x.t, it.t) + '</b></span>').join('') + '</div></div></div>';
     }
     function rowHtml(it, o) {
       const sub = [o.day ? (it.day === o.today ? hm(it.t) : it.day === o.today - 1 ? '昨天 ' + hm(it.t) : mdL(it.day)) : hm(it.t)], game = it.cat === 'game' && !it.loose;
