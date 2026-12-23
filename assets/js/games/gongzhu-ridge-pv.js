@@ -3,7 +3,7 @@
  *   流水：山脊 = 余额（金色），小猪站在「现在」；按住往回划，小猪跟着走，左上角换成那天的余额
  *   战绩：山脊 = 最近 20 盘一路走来（前两名往上走、后两名往下走，点的颜色是名次），我的头像立在最近一盘
  * 只管画：数和说明还在 gongzhu-ledger.js（draw / mark）、gongzhu-rec-pv.js（stat）。天空、云、树用 gongzhu-day-pv.js 的（.gzdy 和 GongzhuDay.kit）。
- * 预览 ?gzone=b 才加载；不加载时两页照旧是一张张卡片 */
+ * 2026-12-23 用户看图选定上线；?gzone=0 不加载，两页回到一张张卡片 */
 (function (root) {
   'use strict';
   const f = (n) => (Math.round(n * 10) / 10).toString(), reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };

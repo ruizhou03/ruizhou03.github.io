@@ -170,7 +170,7 @@
     const fmt = api.fmt, esc = api.esc;
     const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
     const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'dn' : 'ze');
-    const RG = () => root.GongzhuRidge;   // 整页一体的布景，?gzone=b 才加载
+    const RG = () => root.GongzhuRidge;   // 整页一体的布景（?gzone=0 不加载 = 卡片）
     const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
     // 图标一套画法：墨线 1.7、主体填白。对局 = 设置里「手牌大小」那三张扇开的牌（gongzhu.js SET_IC.hand，2026-12-23 用户点名照它）；勋章 = 带绶带的星章
     const ic = (p) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>', W = ' fill="#fffdf8"';
