@@ -178,12 +178,6 @@ html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; t
 .gzac-bal .gzpg-loot > div > b { display: grid; justify-items: center; gap: 9px; }
 .gzac-bal .gzpg-loot em { font-style: normal; font-size: 20px; line-height: 20px; color: #a9802f; }
 .gzac-bal .gzpg-loot em.is-q { font: 500 15px/20px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #7a7266; }
-/* 预览 ?gzswitch=b：切换账号（档案里灰色小字、设置里一行） */
-.gzac-idr .gzac-sw { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -16px -7px -12px 0; padding: 0; border: 0; background: none; color: #1d1b18; cursor: pointer; }
-.gzac-sw svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.gzac-sw:active svg { transform: rotate(40deg); transition: transform .15s; }
-.gzac-swr { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; cursor: pointer; }
-.gzac-swr .gzac-chev { width: 18px; height: 18px; fill: none; stroke: #8a8275; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* 「进度回来了」翻数动画：一堆猪币 + 大数字 */
 .gzac-roll { width: 100%; }
 .gzac-roll .gzpg-loot > div { align-content: start; gap: 12px; }
