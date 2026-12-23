@@ -150,7 +150,7 @@
 .gzmp.is-v-task .gzid-nb .gzid-cd { letter-spacing: 0; color: #b4392c; }
 .gzmp.is-v-task .gzid-nbrow .gzac-t :is(b, small) { grid-column: 2 / 4; padding-left: 4px; margin: 0; } .gzmp.is-v-task .gzid-nbrow .gzac-t b { font-size: 16px; } .gzmp.is-v-task .gzid-nbrow .gzac-t b small { padding: 0; }
 .gzmp.is-v-task .gzid-nbrow .gzac-rw { font-size: 15px; }
-.gzmp.is-v-task .gzid-nbbig { margin: 6px 0 4px; }
+.gzmp.is-v-task .gzid-nbbig { margin: 4px 0; } .gzmp.is-v-task .gzid-nbbig:not(.is-ready) { padding: 6px 0; background: none; } .gzmp.is-v-task .gzid-nbbig .gzac-t b { font-size: 16px; } .gzmp.is-v-task .gzid-nbbig .gzid-nbbar { background: #ece4d5; }
 .gzmp.is-v-task.tk-a .gzmp-tk, .gzmp.is-v-task .gzid-nbrow { min-height: 62px; box-sizing: border-box; padding: 7px 0; border: 0; gap: 10px; }
 .gzmp.is-v-task .gzmp-tk .nm, .gzmp.is-v-task .gzid-nbrow .gzac-t { flex: 1; display: grid; grid-template-columns: 48px auto 1fr; align-items: center; justify-items: start; gap: 5px 0; min-width: 0; }
 .gzmp.is-v-task .ti { display: grid; place-items: center; grid-row: 1 / 3; width: 44px; height: 44px; }
