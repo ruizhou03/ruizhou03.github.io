@@ -3475,16 +3475,16 @@
       settleBox(d, true);
       if (pod) bindEndPays(d, pays, me, intro);
       // ?gzmdr=b（2026-12-14 预览）：这一盘新拿到的勋章，等领奖台的金币放完再一枚枚整页弹（gongzhu-me-pv.js mdRun）
-      if (intro && mePv && mePv.medals && !match.demo && !match.tutorial) setTimeout(() => { if (d.isConnected) mePv.medals(); }, (pays && me >= 0 && pays[me] ? 3300 : 1700) + (GZNM6 && pod ? DYE_MS : 0));   // 等我那根柱子染完再弹
+      if (intro && mePv && mePv.medals && !match.demo && !match.tutorial) setTimeout(() => { if (d.isConnected) mePv.medals(); }, GZNM6 && pod ? 4300 : pays && me >= 0 && pays[me] ? 3300 : 1700);   // 4300：等我那根柱子染完（最晚 4 秒）再弹
       if (ROLL) d.classList.add('is-final-b3', 'tone-' + (GZPV.slice(8, 9) || '0'), 'seal-at-' + (SEAL_AT || '0'));
       bindSettle(d);
       if (!intro) return;
       const sounds = [];
       let end = 0;
       if (pod) {
-        // 等台子、人、猪都落定；有名次奖的再等猪币数完（bindEndPays 1700 起、数 700）
+        // 等台子、人、猪都落定；有名次奖的再等猪币数完（bindEndPays 1700 起、数 700）；我是第一名就等那圈金光散完（2000）
         const pigN = d.querySelectorAll('.gz-fin-pig').length;
-        dyeMine(d, pays && me >= 0 && pays[me] ? 2600 : 1350 + (pigN ? 640 + (pigN - 1) * 160 : 0));
+        dyeMine(d, pays && me >= 0 && pays[me] ? 2600 : Math.max(d.querySelector('.gzp-pod.is-p1.is-me') ? 2000 : 0, 1350 + (pigN ? 640 + (pigN - 1) * 160 : 0)));
         // 照百变小咪：台子三、二、一依次从底下长出来，人随后落到台上，第一名冒一圈金光；台下的人淡入，猪最后落下
         ['.is-p3', '.is-p2', '.is-p1'].forEach((sel, j) => {
           const p = d.querySelector('.gzp-pod' + sel);
