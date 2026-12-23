@@ -638,17 +638,20 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-tag.is-host { border-color: var(--gz-gold); color: #8a6d36; background: rgba(201, 169, 110, 0.14); }
 
 /* 观战：顶栏一枚「观战中」小签；出牌 / 明牌键换成「坐下」（有空位才出现）；下面那家的手牌只画牌背 */
-.gz-watch-tag {
-  padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 18px; white-space: nowrap;
+.gz-watch-tag { display: flex; flex-wrap: wrap; height: 20px; min-width: 0; overflow: hidden; }
+.gz-watch-tag b {
+  flex: none; padding: 0 8px; border-radius: 10px; font-size: 12px; font-weight: 400; line-height: 18px; white-space: nowrap;
   border: 1px solid var(--gz-ink-mute); color: var(--gz-ink-mute); background: var(--gz-paper);
-  min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+/* 剩的地方放不下整枚小签时，它折到第二行、整枚不露面（头像旁还有「眼睛 + 数字」），不留半截 */
+.gz-watch-tag::before { content: ''; width: 0; height: 20px; }
 .gz-watch-tag[hidden] { display: none; }
 .gz-watch-tag i { font-style: normal; }
 .gz-watch-tag svg { display: none; width: 14px; height: 14px; margin-right: 3px; vertical-align: -2.5px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* 窄屏：小签只留「眼睛 + 数字」/「观战中」，顶栏放得下（右边那排键永远不让位） */
 @media (max-width: 480px) {
-  .gz-watch-tag { padding: 1px 6px; }
+  .gz-watch-tag { margin-left: -4px; }
+  .gz-watch-tag b { padding: 0 5px; }
   .gz-watch-tag i { display: none; }
   .gz-watch-tag svg { display: inline; }
 }

@@ -6546,15 +6546,20 @@
 
   /* 桌上放得比服务器慢太多（断线、切后台回来）：不再一张张补，直接按快照画到现在（2026-12-22 边界排查：以前补放十几秒到半分钟，
    * 轮到我了还点不动牌，钟走完就被代打）。估法和服务器一样：每条事件大概放多久，全放完比它估的（animUntil）晚 4 秒以上、
-   * 而且攒了一墩多，才算；服务器一口气打完的（大家都托管）本来就排好了时间，照常慢慢放 */
+   * 而且攒了一墩多，才算；服务器一口气打完的（大家都托管）本来就排好了时间，照常慢慢放。
+   * 刚从后台回来的 5 秒里不看时间，攒了一墩多就跳 */
   const STEP_MS = { deal: 4300, expose: 1800, play: 500, trick: 1050 };   // = zircon-urge lib/gongzhu-room.js 的 ANIM
   function farBehind(gv) {
     const q = online.queue;
     if (q.length <= 6 || online.pending >= 0 || !gv.animUntil) return false;
+    if (Date.now() - backAt < 5000) return true;   // 刚从后台回来：攒了一墩多就直接跳
     const now = gv.paused && gv.pausedAt ? gv.pausedAt : Date.now() + online.skew;
     return now + q.reduce((a, e) => a + (STEP_MS[e.t] || 0), 0) - gv.animUntil > 4000;
   }
+  let hidAt = 0, backAt = 0;   // 什么时候切走的 / 离开 3 秒以上后什么时候回来的
   document.addEventListener('visibilitychange', () => {   // 切到后台那段计时器被压慢，攒了一堆：回来先看要不要直接跳到现在
+    if (document.hidden) hidAt = Date.now();
+    else if (hidAt && Date.now() - hidAt > 3000) backAt = Date.now();
     if (!document.hidden && online && online.inGame && online.st && online.st.game && match && match.online && !match.lobby && farBehind(online.st.game)) resync();
   });
 
@@ -7224,7 +7229,7 @@
       $('gzRoundInfo').after(tag);
     }
     if (tag) {
-      if (tag.dataset.h !== html) { tag.innerHTML = html; tag.dataset.h = html; }
+      if (tag.dataset.h !== html) { tag.innerHTML = html && '<b>' + html + '</b>'; tag.dataset.h = html; }
       tag.setAttribute('aria-label', text);
       tag.hidden = !text;
     }
