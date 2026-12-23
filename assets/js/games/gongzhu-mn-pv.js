@@ -77,6 +77,7 @@
 .gzmn-me + hr { margin-top: 12px; }
 .gzmn-ls { flex: 1 0 auto; display: flex; flex-direction: column; }
 .gzmn .gzmn-it { flex: none; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 15px; min-height: 54px; padding: 0 12px; }
+.gzmn hr.is-end { margin-top: auto; }
 .gzmn-it > svg { width: 25px; height: 25px; display: block; justify-self: center; }
 .gzmn-it b { font-size: 17px; font-weight: 700; letter-spacing: .06em; }
 @media (max-width: 340px), (max-height: 560px) { .gzmn .gzmn-it { min-height: 42px; } }
@@ -113,6 +114,7 @@
     code: () => Me().redeem(),
     tut: () => hit(q('[data-cover="tutorial"]', foot())),
     set: () => hit([...foot().querySelectorAll('.gz-cover-link')].find((b) => b.textContent.trim() === '设置')),
+    sw: () => window.GongzhuSw.open(),   // gongzhu-sw-pv.js
   };
 
   const nickNow = () => ls('gs.nick.v1') || J('gz.profile.v1').nick || '我';
@@ -130,11 +132,12 @@
   function openMenu() {
     if (pan) { close(); return; }
     const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1');
-    const it = (k, ic, t) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>';
+    const SW = window.GongzhuSw, it = (k, ic, t) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>';
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + '" data-k="me" aria-label="个人档案"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + '</b>' + (gid ? '<small>拱猪号 ' + esc(gid) + '</small>' : '') + '</span></button><hr>' +
-      '<div class="gzmn-ls">' + it('shop', IC.shop, '商店') + it('code', IC.code, '兑换码') + '<hr>' + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + '</div></div>';
+      '<div class="gzmn-ls">' + it('shop', IC.shop, '商店') + it('code', IC.code, '兑换码') + '<hr>' + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的挨着
+
     const cv = cover(); cv.append(bg, pan);
     btn.setAttribute('aria-expanded', 'true');
     btn.classList.add('is-x'); paint(); drag(pan);
