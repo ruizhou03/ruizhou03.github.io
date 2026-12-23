@@ -1201,6 +1201,20 @@
     if (Math.abs(dx) >= 0.5) row.style.translate = dx.toFixed(1) + 'px 0';
   }
 
+  /* 横屏我这一排是「名字 | 吃牌 | 出牌键」：名字长、屏又小时，变压器 / 猪 / 羊和分数会伸到键底下（2026-12-23 用户：吃牌和按键不许重叠）。
+   * 从第一个会碰到键的开始，整串跳到键右边接着排（红桃扇本来就是这样）。竖屏吃多了是整排另起一行，碰不到 */
+  function hopBand(row) {
+    if (!GZNM6 || getComputedStyle(els.seats[0]).display === 'grid') return;
+    const band = els.play.parentElement.getBoundingClientRect();
+    for (const el of row.children) {
+      if (el.classList.contains('gz-fan')) return;
+      const b = settledRect(el);
+      if (b.right <= band.left - 8) continue;
+      el.style.marginLeft = ((parseFloat(getComputedStyle(el).marginLeft) || 0) + band.right + 12 - b.left).toFixed(1) + 'px';
+      return;
+    }
+  }
+
   function fitFan0(box, row, fan) {
     row.classList.remove('is-wrapped', 'score-down', 'score-below');
     box.classList.remove('is-tall');
@@ -1211,6 +1225,7 @@
     if (mine) {
       els.table.classList.remove('is-me-spill');
       if (fan) fan.style.marginLeft = '';
+      if (GZNM6 && row.querySelector('.gz-cap-score')) row.querySelector('.gz-cap-score').style.marginLeft = '';
     } else if (fan) { fan.style.marginLeft = ''; fan.style.marginRight = ''; }
     const sc0 = row.querySelector('.gz-cap-score');
     if (sc0) sc0.style.marginRight = '';
@@ -1229,7 +1244,7 @@
     const W = box.clientWidth - 10;   // 留出行内边距和小牌的影子
     if (!fan) {
       // 没有红桃，但三张特殊牌 + 本局分一行放不下：窄座位把分挪到第二行；我自己那排（竖屏）整排另起一行
-      if (line1W > W && mine) els.table.classList.add('is-me-spill');
+      if (line1W > W && mine) { els.table.classList.add('is-me-spill'); hopBand(row); }
       else if (rows > 1 && score && line1W > W) row.classList.add('is-wrapped', 'score-down');
       return;
     }
@@ -1250,8 +1265,9 @@
       els.table.classList.add('is-me-spill');
       if (getComputedStyle(els.seats[0]).display === 'grid') avail = fanAvail();   // 竖屏：另起一行，宽度变成整排
       else {
+        hopBand(row);
         const band = els.play.parentElement.getBoundingClientRect();
-        const start = band.right + 12;
+        const start = GZNM6 ? Math.max(band.right + 12, settledRect(fan).left) : band.right + 12;   // 前面的牌也跳过来了，红桃就从它们后面排起
         fan.style.marginLeft = Math.max(0, start - fan.getBoundingClientRect().left) + 'px';
         const score = row.querySelector('.gz-cap-score');
         avail = box.getBoundingClientRect().right - start - (score ? layoutW(score) + gap : 0) - 6;
