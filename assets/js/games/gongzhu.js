@@ -285,8 +285,8 @@
   /* 2026-12-23 用户：领奖台上六个字的名字 + 会员皇冠放不下，要求把所有显示名字的地方按「六个字 + 皇冠」都放得下来做（?gznm6=0 回旧）：
    * 领奖台三个台子一样宽、把整行用满，去掉「我」签（自己已有红圈）；「分数」弹窗里名字放不下就折成均匀的两行；每局明细名字不再折行；
    * 等人页的长名字收在自己那一格里（以前会把整桌顶宽，375 宽的手机误报「窗口太窄」）。
-   * 第二轮（同日用户）：名字一律不出省略号——再宽也只缩字（fitNames）；大写字母比小写宽一半，起名时按一个半字母算（nickW）；
-   *   以前起的超过 6 个字的老名字开页时截到 6 个字（gongzhu-acct-pv.js trimNick）；领奖台上我的头顶插一面「我」字小旗（.gzp-flag）；
+   * 第二轮（同日用户）：名字一律不出省略号——再宽也只缩字（fitNames；牌桌上我这一家见 nameFit）；大写字母比小写宽一半，起名时按一个半字母算（nickW）；
+   *   以前起的超过 6 个字的老名字开页时截到 6 个字（gongzhu-acct-pv.js trimNick）；领奖台先照常放完，再把我那根柱子 / 第四名那一行慢慢染成豆沙红（dyeMine；用户嫌大红太鲜艳）；
    *   点了准备只写「已准备…」、不列名字；「分数」里点开某一局，和每局结算页同一套行（showRoundCard） */
   const GZNM6 = new URLSearchParams(location.search).get('gznm6') !== '0';
   if (GZNM6) document.documentElement.classList.add('gznm6');
@@ -372,11 +372,18 @@
     if (!nm || !nm.offsetParent) return;
     nm.style.fontSize = ''; nm.style.maxWidth = '';
     if (nm.dataset.l2) { delete nm.dataset.l2; nm.style.width = ''; }
-    const sr = seat.getBoundingClientRect(), nl = nm.getBoundingClientRect().left;
+    delete els.table.dataset.nt;
+    const sr = seat.getBoundingClientRect();
+    const room = (half, gap) => { nm.style.maxWidth = Math.max(40, Math.floor(sr.left + sr.width / 2 - half - gap - nm.getBoundingClientRect().left)) + 'px'; };
     // 出牌键宽 88、在这一排正中：名字最多写到它左边 8px
-    nm.style.maxWidth = Math.max(40, Math.floor(sr.left + sr.width / 2 - 44 - 8 - nl)) + 'px';
-    if (GZNM6) { shrinkName(nm, 11, nm); if (nameOver(nm)) foldMine(nm); }
-    else for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = f + 'px';
+    room(44, 8);
+    if (GZNM6) {
+      shrinkName(nm, 13, nm);
+      /* 缩到 13px 还放不下：出牌键收到 76 宽（仍在正中）、名字两边的空隙各收 3px，把地方让给名字，重新从原大小量起——
+       * 尽量一行写完（2026-12-23 用户：一行最好看）；连 8px 都放不下才折两行 */
+      if (nameOver(nm)) { els.table.dataset.nt = '1'; nm.style.fontSize = ''; room(38, 5); shrinkName(nm, 8, nm); }
+      if (nameOver(nm)) foldMine(nm);
+    } else for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = f + 'px';
     if (!els.noExpose.hidden && !els.noExpose.classList.contains('is-away')) {
       const br = band.getBoundingClientRect(), need = nm.getBoundingClientRect().right + 10 - br.left;
       const dx = Math.min(need, sr.right - 8 - br.right);   // 开打前没人吃牌，右边空着
@@ -415,7 +422,7 @@
   function shrinkName(n, min, ...list) {
     for (let f = Math.ceil(parseFloat(getComputedStyle(n).fontSize)) - 0.5; f >= min && list.some(nameOver); f -= 0.5) n.style.fontSize = f + 'px';
   }
-  /* 牌桌上我这一家：左边头像、右边出牌键，窄手机上只有 60px 左右给名字，缩到 11px 还放不下就折成两行（样式不占额外高度，手牌和分数不动）。
+  /* 牌桌上我这一家，最窄的手机配最宽的英文名，一行缩到 8px 还放不下（见 nameFit）：折成两行（样式不占额外高度，手牌和分数不动）。
    * 只改宽度让它自己折，不动里面的字和皇冠；用 data-l2 不用 class——nameFit 就挂在 class 的变化上，改 class 会没完没了地重量 */
   function foldMine(nm) {
     const tx = [...nm.childNodes].find((x) => x.nodeType === 3);
@@ -3128,6 +3135,20 @@
     return at + 400;   // 落地的时刻
   }
   /* 放入场：anims 已在 d 里建好（带 delay）；ms 后收尾；sounds = [[时刻, 名字, 参数]] 用定时器排，跳过时一起取消 */
+  /* 见 GZNM6：领奖台放完以后，把我那根柱子从下往上、第四名那一行从左往右，慢慢染成我的颜色；头像的圈同时长出来。
+   * 要赶在第一名那圈金光之前建好：两段动画都管头像的 boxShadow，后建的先生效 */
+  const DYE_MS = 1400;
+  function dyeMine(d, at) {
+    const el = d.querySelector('.gzp-dye');
+    if (!el) return;
+    const row = !!el.closest('li'), av = el.closest('.is-me').querySelector('.gz-fin-av');
+    const t = { duration: DYE_MS, delay: at, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'backwards' };
+    // 首尾都写全：安卓微信的老内核不认只写一头的关键帧
+    el.animate(row ? [{ backgroundPosition: '100% 0', boxShadow: 'inset 0 0 0 1.5px rgba(165, 87, 76, 0)' }, { backgroundPosition: '0 0', boxShadow: 'inset 0 0 0 1.5px rgba(165, 87, 76, 1)' }]
+      : [{ backgroundPosition: '0 0' }, { backgroundPosition: '0 100%' }], t);
+    av.animate(row ? [{ boxShadow: '0 0 0 2px var(--gz-ink-faint)' }, { boxShadow: '0 0 0 3px var(--mine)' }]
+      : [{ boxShadow: '0 0 0 3px var(--pc), 0 0 0 3px var(--pc)' }, { boxShadow: '0 0 0 3px var(--pc), 0 0 0 6px var(--mine)' }], t);
+  }
   function runFinIntro(d, ms, sounds) {
     const foot = d.querySelector('.gz-dialog-foot');
     if (foot) foot.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: Math.max(0, ms - 260), easing: 'ease-out', fill: 'backwards' });
@@ -3393,18 +3414,19 @@
     if (pod) {
       pays = match.online ? null : endPays(order, rank, losers);   // 朋友联机房不算积分（积分方案初稿）：只排名次
       const tag = (s) => (pays ? '<span class="gzp-pay' + (pays[s] > 0 ? ' is-up' : pays[s] < 0 ? ' is-down' : '') + (s === me ? ' is-me' : '') + '"' + (s === me ? ' data-mypay' : '') + '>' + mePv.COIN + '<i>' + (s === me ? '+0' : signedPay(pays[s])) + '</i></span>' : '');
+      const dye = (s) => (GZNM6 && s === me ? '<i class="gzp-dye" aria-hidden="true"></i>' : '');
       const col = (i) => {
         const s = order[i];
         if (s == null) return '';
         const k = Math.min(3, rank(s));
         return '<div class="gzp-pod is-p' + (i + 1) + (s === me ? ' is-me' : '') + (losers.includes(s) ? ' is-pig' : '') + '" style="--pc:' + END_PC[k - 1] + '" data-seat="' + s + '">' +
-          '<span class="gz-fin-av">' + face(s) + pig(s) + (GZNM6 && s === me ? '<i class="gzp-flag">我</i>' : '') + '</span>' + nm(s) + tot(s) +
-          '<span class="gzp-blk"><span class="gzp-num gz-num">' + k + '</span>' + tag(s) + '</span></div>';
+          '<span class="gz-fin-av">' + face(s) + pig(s) + '</span>' + nm(s) + tot(s) +
+          '<span class="gzp-blk">' + dye(s) + '<span class="gzp-num gz-num">' + k + '</span>' + tag(s) + '</span></div>';
       };
       const rest = order.slice(3);
       body = '<div class="gz-fin gz-fin-p">' + (pays ? '<div class="gzp-bal">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins()) + '</b></div>' : '') +
         '<div class="gzp-podium">' + col(1) + col(0) + col(2) + '</div>' +
-        (rest.length ? '<ol class="gzp-rest">' + rest.map((s) => '<li class="' + (s === me ? 'is-me' : '') + (losers.includes(s) ? ' is-pig' : '') + '" data-seat="' + s + '"><span class="gzp-pos gz-num">' + rank(s) + '</span>' +
+        (rest.length ? '<ol class="gzp-rest">' + rest.map((s) => '<li class="' + (s === me ? 'is-me' : '') + (losers.includes(s) ? ' is-pig' : '') + '" data-seat="' + s + '">' + dye(s) + '<span class="gzp-pos gz-num">' + rank(s) + '</span>' +
           '<span class="gz-fin-av">' + face(s) + pig(s) + '</span>' + nm(s) + tot(s) + tag(s) + '</li>').join('') + '</ol>' : '') +
         (END_ADS && pays && me >= 0 && pays[me] ? '<button type="button" class="gzp-ad" data-endad hidden>' + mePv.PLAY + (pays[me] > 0 ? '×2' : '少扣一半') + '</button>' : '') +
         '</div>';
@@ -3453,13 +3475,16 @@
       settleBox(d, true);
       if (pod) bindEndPays(d, pays, me, intro);
       // ?gzmdr=b（2026-12-14 预览）：这一盘新拿到的勋章，等领奖台的金币放完再一枚枚整页弹（gongzhu-me-pv.js mdRun）
-      if (intro && mePv && mePv.medals && !match.demo && !match.tutorial) setTimeout(() => { if (d.isConnected) mePv.medals(); }, pays && me >= 0 && pays[me] ? 3300 : 1700);
+      if (intro && mePv && mePv.medals && !match.demo && !match.tutorial) setTimeout(() => { if (d.isConnected) mePv.medals(); }, (pays && me >= 0 && pays[me] ? 3300 : 1700) + (GZNM6 && pod ? DYE_MS : 0));   // 等我那根柱子染完再弹
       if (ROLL) d.classList.add('is-final-b3', 'tone-' + (GZPV.slice(8, 9) || '0'), 'seal-at-' + (SEAL_AT || '0'));
       bindSettle(d);
       if (!intro) return;
       const sounds = [];
       let end = 0;
       if (pod) {
+        // 等台子、人、猪都落定；有名次奖的再等猪币数完（bindEndPays 1700 起、数 700）
+        const pigN = d.querySelectorAll('.gz-fin-pig').length;
+        dyeMine(d, pays && me >= 0 && pays[me] ? 2600 : 1350 + (pigN ? 640 + (pigN - 1) * 160 : 0));
         // 照百变小咪：台子三、二、一依次从底下长出来，人随后落到台上，第一名冒一圈金光；台下的人淡入，猪最后落下
         ['.is-p3', '.is-p2', '.is-p1'].forEach((sel, j) => {
           const p = d.querySelector('.gzp-pod' + sel);
