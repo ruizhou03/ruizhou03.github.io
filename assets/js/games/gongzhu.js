@@ -3790,14 +3790,14 @@
   }
   // 打完一盘回主页面：桌子收干净就行（存档里这一盘已经 over，主页面不会写「接着打」）。
   // 以前这里会先摆一盘新的垫着，于是余额不够时弹「已换到入门场」、场次被悄悄改掉，运营数据也多记一次开盘（2026-12-22 边界排查）
-  function leaveFinishedSolo() {
-    setAutopilot(false); stopClock(); clearScene();
+  function leaveFinishedSolo() { clearSolo(); showCover(); }
+  function clearSolo() {
+    busy = true; setAutopilot(false); stopClock(); clearScene();
     busy = false; selected = -1; exposePick = []; ov.held = [];
     match = null;
     applySoloIdentity();
     els.hand.innerHTML = '';
     els.slots.forEach((x) => { x.innerHTML = ''; });
-    showCover();
   }
 
   /* 每局得分：一行一局（最新的在上面），四列是四家，最底下累计；点某一局展开看那一局各家吃了什么（和结算页同一套小牌）。
@@ -4227,6 +4227,7 @@
     '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
+  CONFIRM_IC['新开'] = CONFIRM_IC['重开'];
   // 弹窗里的小全身猪：不带贴纸白边、和大脸一样的明暗，hmm = 疑惑（空排行榜）
   function dlgPig(hmm) {
     const So = window.GongzhuSocial;
@@ -4237,7 +4238,7 @@
   function confirmArt(okLabel) {
     const pig = dlgPig();
     if (!pig) return '';
-    const kind = okLabel === '重开' ? 'again' : okLabel === '结束' ? 'end' : 'leave';
+    const kind = okLabel === '重开' || okLabel === '新开' ? 'again' : okLabel === '结束' ? 'end' : 'leave';
     const INK = '#1d1b18';
     const prop = kind === 'again'
       ? '<svg class="gz-cf-ring" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
@@ -4442,6 +4443,28 @@
     match.over = true;
     match.endPaid = { done: true, ad: false, bal: mePv.coins(), my: 0 };   // 结过了：别被 settleStale 当成「打完没结」再补一次
     save();
+  }
+
+  /* 主页面「新开一盘」会丢下没打完的那盘：和「重开一盘」一样，先问，再按中途离开结算
+   * （2026-12-23 用户定；以前直接作废，快输的时候这样一点就躲掉了）。
+   * 返回 false = 不是积分场的老存档，照旧由开局单自己点两下确认；then = 结完账接着开新盘 */
+  function quitSolo(m, then) {
+    const ec = POP_B && m && m.econ && !m.over && mePv && mePv.econ ? mePv.econ : null;
+    if (!ec) return false;
+    askConfirm('新开一盘？', '上一盘按中途离开结算', '新开', () => {
+      const cur = curSolo();   // 问着的时候，别的标签页可能已经接着打、或者打完了
+      clearSolo();
+      if (cur && cur.econ && !cur.over) {
+        match = cur;
+        if (match.round && R.isRoundOver(match.round)) bookRound();
+        if (!match.over) quitSettle(ec);
+        clearSolo();
+      }
+      if (tut && tut.saved) tut.saved = null;
+      coverNoSolo();
+      then();
+    });
+    return true;
   }
 
   /* ───── 右上角菜单 ─────
@@ -8607,6 +8630,9 @@
     if (soloBots()) soloDropped = match;
     if (tut && tut.saved) tut.saved = null;
     try { localStorage.removeItem(STORE_KEY); } catch (_) { /* ignore */ }
+    coverNoSolo();
+  }
+  function coverNoSolo() {   // 主页面「单机」上的小黄点 / 「接着打」一行撤掉
     const b = $('gzCover') && $('gzCover').querySelector('[data-cover="solo"]');
     if (b) { b.classList.remove('has-dot'); const sm = b.querySelector('small'); if (sm && sm.textContent.startsWith('接着打')) { sm.textContent = ''; sm.hidden = true; } }
   }
@@ -9061,7 +9087,7 @@
       saveSettings: () => writeJSON(SETTINGS_KEY, settings),
       saved: () => (curSolo()),
       resume: (m) => playSolo(m),
-      fresh: playSoloFresh,
+      fresh: playSoloFresh, quitSolo,
       drawBots,
       face: (id) => (window.GongzhuAvatars ? GongzhuAvatars.svg(id) : ''),
       me: soloMe,
