@@ -1,7 +1,7 @@
 {
  "/toolbox/gongzhu/": {
   "a": {
-   "/assets/css/gongzhu-acct-pv.css": "54d25e7eeff6",
+   "/assets/css/gongzhu-acct-pv.css": "9247118681ed",
    "/assets/css/gongzhu-back-pv.css": "949a7e7ba278",
    "/assets/css/gongzhu-cover.css": "d5ee69384e32",
    "/assets/css/gongzhu-dlg.css": "aca31abba23f",
@@ -20,13 +20,13 @@
    "/assets/css/zircon-icons.css": "fd63de4c35de",
    "/assets/fonts/gongzhu/gz-cover-400.woff2?v=4113b13247": "4113b132479f",
    "/assets/fonts/gongzhu/gz-cover-700.woff2?v=77d1664172": "77d1664172ff",
-   "/assets/fonts/gongzhu/gz-serif-400.woff2?v=6888f4f663": "6888f4f66316",
-   "/assets/fonts/gongzhu/gz-serif-700.woff2?v=53234533ba": "53234533ba11",
+   "/assets/fonts/gongzhu/gz-serif-400.woff2?v=0936081a4f": "0936081a4fce",
+   "/assets/fonts/gongzhu/gz-serif-700.woff2?v=146172cf04": "146172cf04f1",
    "/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8": "73242cd6c81a",
    "/assets/icons/zircon-ui.svg": "c39c01ab5b3a",
    "/assets/js/auth/auth.js": "58f3a3fc7a4d",
    "/assets/js/games-shell/game-fresh.js": "d12b584c9237",
-   "/assets/js/games/gongzhu-acct-pv.js": "a46006b1b14a",
+   "/assets/js/games/gongzhu-acct-pv.js": "9f02d6010827",
    "/assets/js/games/gongzhu-ai-worker.js": "228fdf1d7490",
    "/assets/js/games/gongzhu-ai.js": "1798ff5f6f55",
    "/assets/js/games/gongzhu-flow.js": "92ba5dcec0d1",
