@@ -94,17 +94,16 @@
     const one = (keys) => keys.find((k) => set.has(k)) || '';
     return { menu: one(['menu-a', 'menu-b', 'menu-c']), bar: one(['bar-a', 'bar-b']), pause: one(['pause-a', 'pause-b']), me: one(['me-a', 'me-b']) };
   })();
-  /* 新手教程 / 实战引导 / 首次二选一预览（待用户挑；2026-11-22 对照百变小咪审查 D5 + A8）：?gztut=a|b 选剧本，
-   * 可以用逗号接 guide-a|guide-b（实战引导的呈现：桌中放大亮相 / 原位发光加小气泡）、first-a|first-b（第一次点单机的二选一）、
-   * reset（清掉看过的引导和二选一，从头再看一遍）。例：?gztut=b,guide-b,first-a。不带参数 = 现状（旧教程、旧的明牌小提示） */
+  /* 新手教程 / 实战引导预览（待用户挑；2026-11-22 对照百变小咪审查 D5 + A8）：?gztut=a|b 选剧本，
+   * 可以用逗号接 guide-a|guide-b（实战引导的呈现：桌中放大亮相 / 原位发光加小气泡）、
+   * reset（清掉看过的引导，从头再看一遍）。例：?gztut=b,guide-b。不带参数 = 现状（旧教程、旧的明牌小提示） */
   const GZTUT_PV = (() => {
     const toks = (new URLSearchParams(location.search).get('gztut') || '').split(',').map((x) => x.trim()).filter(Boolean);
     if (!toks.length) return null;
-    const v = { script: 'a', guide: 'a', first: 'a', reset: false };
+    const v = { script: 'a', guide: 'a', reset: false };
     for (const t of toks) {
       if (/^[ab]$/.test(t)) v.script = t;
       else if (/^guide-[ab]$/.test(t)) v.guide = t.slice(6);
-      else if (/^first-[ab]$/.test(t)) v.first = t.slice(6);
       else if (t === 'reset') v.reset = true;
     }
     return v;
@@ -192,9 +191,9 @@
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
-  const FIRST_PV_KEY = 'gz.firstask.pv';    // 首次二选一预览：问过了（预览不动 gz.tut.v1）
+  const FIRST_KEY = 'gz.firstask.v1';       // 第一次点「单机」问过要不要学教程了（见 firstAsk）
   let guideSet = null, guideCur = null;
-  if (GZTUT_PV && GZTUT_PV.reset) { try { localStorage.removeItem(GUIDE_KEY); localStorage.removeItem(FIRST_PV_KEY); } catch (_) { /* 无痕 */ } }
+  if (GZTUT_PV && GZTUT_PV.reset) { try { localStorage.removeItem(GUIDE_KEY); } catch (_) { /* 无痕 */ } }
   /* 出牌预览（待用户挑，2026-11-22）：?gzplay=fly-a,one-b,exp-c ——逗号分隔、三组任意组合，不带 = 现状（见「出牌预览」一节）。
    *   fly-a 直线 / b 弧线 / c 弧线 + 落定转正压一下 / d 丙 + 别家翻面   牌怎么到出牌位（另带手牌滑动合拢）
    *   one-a 现状 / b 出牌键亮起等点 / c 隔一拍自动出                     只剩一张能出时（三版都另带：最后一轮自动出、点空白取消、先选好）
@@ -2618,7 +2617,7 @@
     el.classList.remove('nope');
     void el.offsetWidth;
     el.classList.add('nope');
-    if (match.tutorial && !els.coach.hidden) {   // 教程里点错：提示框也跟着闪一下，再看一遍
+    if (match && match.tutorial && !els.coach.hidden) {   // 教程里点错：提示框也跟着闪一下，再看一遍
       els.coach.classList.remove('pulse');
       void els.coach.offsetWidth;
       els.coach.classList.add('pulse');
@@ -5655,17 +5654,19 @@
     }
     syncBack();
   }
+  // 一本线装书的书面：缝线、题签、四张牌（cls = 牌的样子：普通 / 明牌）。外面包 .gzt-pick
+  function tutBook(name, cls) {
+    const four = [R.HEART_ACE, R.DOUBLER, R.SHEEP, R.PIG];   // 两本同样四张、同样摆法，只差明没明（2026-12-22 用户定的顺序：红桃、加倍、羊、猪）
+    return '<svg class="gzt-sew" viewBox="0 0 20 236" preserveAspectRatio="none" aria-hidden="true"><path d="M8 0V236M8 22H20M8 28H20M8 86H20M8 150H20M8 208H20M8 214H20"/></svg><b>' + name + '</b>' +
+      '<span class="gzt-fan" aria-hidden="true">' + four.map((c, i) => '<span style="--i:' + (i - 1.5) + '">' + cardHtml(c, cls, true) + '</span>').join('') + '</span>';
+  }
   /* ?gzteach=b：主页面点「教程」先选哪一套。图在上、名字在下；两份一样大、不替人推荐（2026-12-22 用户），从头学完的打勾。
    * 2026-12-22 用户嫌原来两张白卡太单薄，三版里挑了两本线装书；书面上不要「教」字印章 */
   function pickTutorial() {
     const fin = readJSON(TUT_DONE_KEY) || {};
-    const four = [R.HEART_ACE, R.DOUBLER, R.SHEEP, R.PIG];   // 两边同样四张、同样摆法，只差明没明（2026-12-22 用户定的顺序：红桃、加倍、羊、猪）
-    const fan = (cls) => '<span class="gzt-fan" aria-hidden="true">' + four.map((c, i) => '<span style="--i:' + (i - 1.5) + '">' + cardHtml(c, cls, true) + '</span>').join('') + '</span>';
     const tick = '<i class="gzt-did" aria-label="已学完"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg></i>';
-    const sew = '<svg class="gzt-sew" viewBox="0 0 20 236" preserveAspectRatio="none" aria-hidden="true"><path d="M8 0V236M8 22H20M8 28H20M8 86H20M8 150H20M8 208H20M8 214H20"/></svg>';
-    const one = (k, name, art, did) => '<button type="button" class="gzt-pick is-' + k + '" data-pick="' + k + '" aria-label="' + name + '">' +
-      sew + '<b>' + name + '</b>' + (did ? tick : '') + art + '</button>';
-    const html = '<div class="gzt-picks">' + one('basic', '新手教程', fan('gzt-c'), fin.basic) + one('adv', '明牌教程', fan('is-exposed'), fin.adv) + '</div>';
+    const one = (k, name, cls, did) => '<button type="button" class="gzt-pick is-' + k + '" data-pick="' + k + '" aria-label="' + name + '">' + tutBook(name, cls) + (did ? tick : '') + '</button>';
+    const html = '<div class="gzt-picks">' + one('basic', '新手教程', 'gzt-c', fin.basic) + one('adv', '明牌教程', 'is-exposed', fin.adv) + '</div>';
     openDialog('<h2>选择教程</h2><button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' + html,
     (d) => {
       d.classList.add('is-tutpick', 'gzr2-closable');
@@ -6353,46 +6354,33 @@
   document.addEventListener('keydown', (e) => { if (guideCur && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) guideHide(true); }, true);
   window.addEventListener('resize', () => guidePlace());
 
-  /* ───── 第一次点「单机」：直接开 / 跟我学（预览中，?gztut=…,first-a|first-b） ─────
-   * 甲：弹层，上面封面那只猪，下面两张「牌」当按钮（一叠牌 / 翻开的书，后者发暖金光），不写说明句；
-   * 乙：从「单机」键上方冒出一张小卡，两个圆形图标键，点卡外面收起（这次不算问过）。
-   * 正式上线时只问从没学过教程的人；预览里谁都问（问过一次记在 gz.firstask.pv，?gztut=…,reset 可以再看） */
-  const FIRST_ICONS = {
-    go: '<path d="M7.5 5.5h7.2a1.3 1.3 0 0 1 1.3 1.3v11.9a1.3 1.3 0 0 1-1.3 1.3H7.5a1.3 1.3 0 0 1-1.3-1.3V6.8a1.3 1.3 0 0 1 1.3-1.3Z"/><path d="M16 7.6l1.9.5a1.3 1.3 0 0 1 .9 1.6l-2.8 10.4"/><path d="M11.1 10.3 12.6 12.6 11.1 14.9 9.6 12.6Z"/>',
-    learn: MENU_ICONS.tutorial,
-  };
-  let firstPop = null;
+  /* ───── 第一次点「单机」：先问要不要学教程（2026-12-22 用户同意做，预览 ?gzfirst=b） ─────
+   * 教程入口收在左上角菜单里，第一次来的人在主页面看不到。没学过、也没打过一局的人点「单机」时问一次：
+   * 「学一下」进新手教程；「我会玩」照常打开开局单。问过就不再问；点弹窗外面不关，主键晃一下（同别的二选一弹窗）。
+   * ?gzfirst=b = 谁点都问、每次都问（给用户看）；?gzfirst=n = 按真规则走（自测用） */
+  const GZFIRST = (/^[bn]$/.exec(new URLSearchParams(location.search).get('gzfirst') || '') || [''])[0];
+  // 打过一局就算会玩：战绩里有打完的 / 折叠掉的 / 放弃的盘，或正打着的那盘记了至少一局（格式见 gongzhu-stats.js）
+  function playedAny() {
+    const st = readJSON('gz.stats.v1');
+    if (!st) return false;
+    const live = st.live || {};
+    return !!((st.games && st.games.length) || st.fold || st.abandoned || [live.solo, live.net].some((l) => l && l.r && Object.keys(l.r).length));
+  }
+  function firstTime() {
+    return !readJSON(FIRST_KEY) && !readJSON(TUT_KEY) && !readJSON(ADV_KEY) && !loadSaved() && !(match && !match.tutorial) && !playedAny();
+  }
   function firstAsk(btn) {
-    if (!GZTUT_PV || readJSON(FIRST_PV_KEY)) return false;
-    const go = () => { writeJSON(FIRST_PV_KEY, 1); if (!(coverUi && coverUi.click('solo', btn))) playSolo(curSolo()); };
-    const learn = () => { writeJSON(FIRST_PV_KEY, 1); hideCover(); tutFromCover = true; startTutorial(!readJSON(TUT_KEY)); };
-    const icon = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + FIRST_ICONS[k] + '</svg>';
-    if (GZTUT_PV.first === 'a') {
-      openDialog('<div class="gz-first-art">' + ART.pig + '</div><div class="gz-first-cards">' +
-        '<button type="button" class="gz-first-card" data-first="go"><span class="pic">' + icon('go') + '</span><b>直接开</b></button>' +
-        '<button type="button" class="gz-first-card is-learn" data-first="learn" data-autofocus><span class="pic">' + icon('learn') + '</span><b>跟我学</b></button></div>',
-      (d) => {
-        d.classList.add('is-first');
-        d.querySelector('[data-first="go"]').addEventListener('click', () => { closeDialog(); go(); });
-        d.querySelector('[data-first="learn"]').addEventListener('click', () => { closeDialog(); learn(); });
-      });
-      return true;
-    }
-    if (firstPop) firstPop.remove();
-    const pop = firstPop = document.createElement('div');
-    pop.className = 'gz-first-pop';
-    pop.innerHTML = '<button type="button" data-first="go"><span class="pic">' + icon('go') + '</span><b>直接开</b></button>' +
-      '<button type="button" class="is-learn" data-first="learn"><span class="pic">' + icon('learn') + '</span><b>跟我学</b></button><i class="gz-guide-tail" aria-hidden="true"></i>';
-    els.app.appendChild(pop);
-    const b = btn.getBoundingClientRect();
-    pop.style.left = Math.max(8 + pop.offsetWidth / 2, Math.min(window.innerWidth - 8 - pop.offsetWidth / 2, b.left + b.width / 2)) + 'px';
-    pop.style.top = (b.top - 12) + 'px';
-    const close = () => { pop.remove(); if (firstPop === pop) firstPop = null; document.removeEventListener('pointerdown', outside, true); };
-    const outside = (e) => { if (!pop.contains(e.target)) close(); };
-    setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
-    pop.querySelector('[data-first="go"]').addEventListener('click', () => { close(); go(); });
-    pop.querySelector('[data-first="learn"]').addEventListener('click', () => { close(); learn(); });
-    pop.querySelector('[data-first="learn"]').focus({ preventScroll: true });
+    if (!GZFIRST || (GZFIRST === 'n' && !firstTime())) return false;
+    trk('tut', { k: 'first', a: 'show' });
+    const done = (a) => { trk('tut', { k: 'first', a }); if (GZFIRST !== 'b') writeJSON(FIRST_KEY, 1); closeDialog(); };
+    openDialog('<div class="gzt-first-art" aria-hidden="true"><span class="gzt-pick is-basic">' + tutBook('新手教程', 'gzt-c') + '</span></div><h2>第一次玩「拱猪」？</h2>' +
+      '<div class="gz-actions"><button type="button" class="gz-btn" data-act="play">我会玩</button>' +
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',
+    (d) => {
+      d.classList.add('is-first');
+      d.querySelector('[data-act="play"]').addEventListener('click', () => { done('play'); if (!(coverUi && coverUi.click('solo', btn))) playSolo(curSolo()); });
+      d.querySelector('[data-act="learn"]').addEventListener('click', () => { done('learn'); hideCover(); tutFromCover = true; startTutorial(!readJSON(TUT_KEY)); });
+    });
     return true;
   }
 
@@ -8924,7 +8912,7 @@
     if (!b) return;
     const k = b.dataset.cover;
     trk('cv', { k });
-    if (k === 'solo' && firstAsk(b)) return;   // 预览：第一次点单机问「直接开 / 跟我学」（见 firstAsk）
+    if (k === 'solo' && firstAsk(b)) return;   // 第一次来的人先问要不要学教程（见 firstAsk）
     if (k === 'online' && HOME_B && NET && !liveRoom && !ROOM2) { createRoom(); return; }   // 直接建房进房间
     if (coverUi && coverUi.click(k, b)) return;
     if (k === 'solo') playSolo(curSolo());
