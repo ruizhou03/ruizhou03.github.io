@@ -785,14 +785,14 @@
         big();
         after.push({ text: '下家吃到了 ' + DB + '，它叫「变压器」。', worth: { card: DOUBLER, now: '×2', tone: 'gold', note: '这一局的得分翻倍' }, focus: 1 });
         // 摆出算式：猪 −100 × 变压器 2 = −200，和红桃累计扣分同一种摆法（2026-12-22 用户）
-        after.push({ text: '下家的得分翻倍，\n−100 变成了 −200。', parts: [{ card: PIG, label: '−100' }, { card: DOUBLER, label: '×2', tone: 'gold' }], sum: '−200', focus: 1 });
+        after.push({ text: '下家的得分翻倍，\n' + PG + ' 的 −100 变成了 −200。', parts: [{ card: PIG, label: '−100' }, { card: DOUBLER, label: '×2', tone: 'gold' }], sum: '−200', focus: 1 });
       } else if (t === 5) {
         big();
         // 下面几步是同一排红桃，位置一动不动，只换字：每句都是两行（2026-12-22 用户：像一个连贯的变化，文字要有起承转合）
         after.push({ text: '对家吃到了红桃。\n牌面是几，就扣几分。', heartChart: true, focus: 2 });
         // J Q K 不是特例，只是有人玩牌少、不知道它们就是 11、12、13；真正特殊的只有 A，要单独说（2026-12-22 用户）
         after.push({ text: ['♥J', '♥Q', '♥K'].map((x) => label(card(x))).join(' ') + ' 就是 11、12、13，\n同样是按牌面扣分。', heartChart: true, lit: 'jqk' });
-        after.push({ text: '只有 ' + label(R.HEART_ACE) + ' 特殊：\n它虽然最大，但是只扣 1 分。', heartChart: true, lit: 'ace' });
+        after.push({ text: '只有 ' + label(R.HEART_ACE) + ' 特殊：\n它最大，但是只扣 1 分。', heartChart: true, lit: 'ace' });
         after.push({ text: '但是，如果集齐 13 张红桃，\n局势就会逆转。', heartChart: true });
         after.push({ text: '红桃由负变正，一共 +200。\n这叫「全红」。', allHearts: true });
       } else if (t === 6) {
@@ -874,7 +874,10 @@
       } else if (t === 5 && w === 0) {
         const sc = R.scoreCaptured(r.captured[0], R.scoreCtx(r));
         const base = sc.heartScore + sc.pigScore + sc.sheepScore;
-        after.push({ text: DB + ' 也吃回来了：' + sg(base) + ' × 4 = ' + sg(sc.total) + '。', worth: { card: DOUBLER, now: '×4', was: '×2', tone: 'gold' }, focus: 0 });
+        // 和新手教程讲「变压器」那步同一种说法、同一种算式：分数前面画上它是哪张牌的分（2026-12-22 用户）
+        after.push(base === 200
+          ? { text: DB + ' 也吃回来了，\n' + SH + ' 的 ' + sg(base) + ' 变成了 ' + sg(sc.total) + '。', parts: [{ card: SHEEP, label: sg(base), tone: 'pos' }, { card: DOUBLER, label: '×4', tone: 'gold' }], sum: sg(sc.total), focus: 0 }
+          : { text: DB + ' 也吃回来了：' + sg(base) + ' × 4 = ' + sg(sc.total) + '。', worth: { card: DOUBLER, now: '×4', was: '×2', tone: 'gold' }, focus: 0 });
       } else if (t === 6) {
         after.push({ text: who(w) + '吃到了明的 ' + PG + '：', worth: { card: PIG, now: '−200', was: '−100', tone: 'neg' }, focus: w });
         after.push({ text: '那什么时候该明？三手牌，你来定。' });

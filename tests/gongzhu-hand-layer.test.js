@@ -77,3 +77,20 @@ test('换了一局、换了一桌：上一副「出牌 / 明牌」当场收起�
   const html = fs.readFileSync(path.join(__dirname, '..', 'toolbox', 'gongzhu', 'index.html'), 'utf8');
   assert.match(html, /class="[^"]*\bis-away\b[^"]*" id="gzPlayBtn"/);
 });
+
+/* 教程「上一步」只回看讲解、不退牌局（2026-12-22）：翻看时不能出牌；走回来要把桌上的牌、轮到谁都还原 */
+test('教程「上一步」：翻看时锁住出牌，走回来接着原来停的那一步', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  const back = js.slice(js.indexOf('function coachBack()'), js.indexOf('function showPast()'));
+  assert.match(back, /Object\.assign\(live, tableNow\(\), \{ busy \}\);[\s\S]*busy = true;/);
+  const forth = js.slice(js.indexOf('function coachForth()'), js.indexOf('function syncBack()'));
+  assert.match(forth, /setTable\(l\);\s*busy = l\.busy;/);
+  assert.doesNotMatch(back + forth, /playCard|commit\(/);
+});
+
+/* 12 月初以前的老存档没有机器人名字、没有场次：一局都没打完的，「继续对局」卡上只有自己一个头像、一个 0（2026-12-22 用户以为是学完教程凭空开的一盘） */
+test('空的老存档不再摆出「继续对局」卡', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  const load = js.slice(js.indexOf('  function loadSaved() {'), js.indexOf('  function loadSaved() {') + 1400);
+  assert.match(load, /if \(!m\.bots\) \{[\s\S]*if \(!m\.econ && !m\.last && !\(m\.roundNo > 1\)\)[\s\S]*return null; \}\s*m\.bots = drawBots\(\);/);
+});

@@ -827,9 +827,9 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
   transform: translate(-50%, -50%) scale(0.7); opacity: 0; pointer-events: none;
   transition: opacity 0.3s ease, transform 0.45s cubic-bezier(.2, .8, .3, 1.15);
 }
-.gz-lead.on { opacity: 0.11; transform: translate(-50%, -50%) scale(1); }
+.gz-lead.on { opacity: 0.18; transform: translate(-50%, -50%) scale(1); }
 .gz-lead.red { color: var(--gz-red); }
-.gz-lead.red.on { opacity: 0.13; }
+.gz-lead.red.on { opacity: 0.21; }   /* 2026-12-22 用户：原来 0.11 / 0.13 太浅，稍微加深 */
 .gz-lead:not(.on) { transition: opacity 0.25s ease; }
 .gz-lead .suit-svg { display: block; width: 1em; height: 1em; fill: currentColor; overflow: visible; transform: translateY(var(--ldy, 0)) scale(var(--ls, 1)); }
 .gz-center.is-fxing .gz-lead, .gz-center.is-review .gz-lead { opacity: 0; }

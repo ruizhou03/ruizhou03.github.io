@@ -1670,13 +1670,19 @@
     if (el) el.classList.toggle('is-hot', on && el.classList.contains('on'));
   }
 
+  // 现在桌上摆着的牌（一轮刚打满、还没收走的也算）
+  function tablePlays() {
+    const r = match.round, t = liveTrick();
+    return t ? (t.onTable ? t.done.plays : []) : r ? r.trick : [];
+  }
+
   /* plays 缺省为当前墩；一墩刚打完时 r.trick 已清空，传入完成的那一墩继续展示 */
   function renderTrick(plays, enteringSeat) {
     const r = match.round;
     els.slots.forEach((slot) => { slot.innerHTML = ''; });
     const t = liveTrick();
     const fromOv = !plays && !!t;
-    plays = plays || (t ? (t.onTable ? t.done.plays : []) : r ? r.trick : []);
+    plays = plays || (pastAt >= 0 ? past[pastAt].plays : tablePlays());   // 教程里正往回翻着：重画也画当时桌上的牌
     showLead(plays.length && (!fromOv || t.lead) ? R.suitOf(plays[0].card) : -1);
     setFxing(!!(t && t.fxing));
     if (plays.length < 2) spreadTrick();
@@ -5564,6 +5570,7 @@
 
   let tut = null;   // { coach, saved: 教程前的那一盘（教完放回去）, firstRun }
   let coachNext = null, coachHideTimer = 0;
+  let past = [], pastAt = -1, live = null;   // 教程「上一步」，见 coachBack
   /* 教程里久不出牌：呼吸提示一张牌（或已选好时提示「出牌」）。
    * 提示的牌留在原地发金光，不抬起来——抬起来只有一个意思：已经选中（2026-12-22 用户：半抬着以为选好了，一直点「出牌」没反应）。
    * 提示了也要自己点：没点之前「出牌」不亮、点不动——教程也在教操作：先点牌，再点「出牌」（2026-12-22 用户） */
@@ -5612,6 +5619,7 @@
     els.table.classList.add('is-tutorial');
     syncTutBar();
     hideCoach();
+    past = [];
     tutTrk('start', { fr: !!firstRun, gm: fromGame });
     if (short && short.deal) {   // 先空着桌子说一副牌，再真的发一遍，发完说每人几张
       tut.introDone = true;
@@ -5951,7 +5959,7 @@
       return '<span class="gz-hc-cell">' + cardHtml(c, 'gz-rank-card') + (k > 1 ? '<span class="gz-num gz-hc-old">' + signed(v) + '</span>' : '') +
         '<span class="gz-num neg"' + (GZTEACH ? ' style="--i:' + rk + '"' : '') + '>' + signed(v * k) + '</span></span>';
     }).join('');
-    if (GZTEACH) return '<div class="gz-ranks gzt-hearts ' + (cls || '') + '"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + (cls === 'is-all' ? '<span class="gz-num gzt-total">+200</span>' : '') + '</div>';
+    if (GZTEACH) return '<div class="gz-ranks gzt-hearts ' + (cls || '') + '"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + (cls === 'is-all' ? '<i class="gzt-line" aria-hidden="true"></i><span class="gz-num gzt-total">+200</span>' : '') + '</div>';
     return '<div class="gz-ranks"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + ARROW + '</div>';
   }
   // 全红：13 张红桃、每张下面写扣几分；一道黑线从左往右把负分全部划掉，然后浮出一个大大的 +200
@@ -5982,6 +5990,15 @@
     coach.style.setProperty('--rks', step.toFixed(1) + 'px');
     coach.style.setProperty('--rkn', Math.max(13, Math.min(17, step * 0.5)).toFixed(1) + 'px');
   }
+  /* 算式里叠着的牌、几组牌之间排松一点（2026-12-22 用户：挨得太紧）：每张露出 21px、组间空 18px；一行放不下才一点点收紧，最紧是原来的 14 / 12 */
+  function loosenParts(box) {
+    const oneRow = () => { const a = box.firstElementChild, b = box.lastElementChild; return b.offsetTop < a.offsetTop + a.offsetHeight; };
+    for (const [step, gap] of [[21, 18], [19, 16], [17, 14], [14, 12]]) {
+      box.style.setProperty('--ps', step + 'px');
+      box.style.gap = gap + 'px';
+      if (oneRow()) return;
+    }
+  }
   /* ?gzteach=b：桌上有牌时讲解让开——up 在中间那颗大花色上面，low 在它下面，table 写在四张牌正中间。
    * 矮屏幕（小手机、微信里有上下两条栏）放不下时：先收掉「教」字印和金线，再把对家、我的那两张牌往上下挪开，还不够才整段缩小——不压头像、手牌、桌上的牌和那颗大花色 */
   function fitCoach(c, msg) {
@@ -5991,6 +6008,8 @@
     const lo = Math.max(...[...els.seats[2].querySelectorAll('.gz-avatar, .gz-who, .gz-caps > *')].map((x) => x.getBoundingClientRect().bottom)) - box.top + 6, hi = els.hand.getBoundingClientRect().top - box.top - 8;   // 讲解时没有按钮，最多用到对家名字下沿和手牌上沿
     if (msg.suit) spreadTrick(mid - th * 0.56, mid + th * 0.56, lo, hi);   // 亮着的大花色两头别被牌压住
     if (!c.classList.contains('is-say')) {   // 提示：矮屏两行字会碰到那颗大花色，收掉「教」字印
+      const w = underBack(c, box);   // 矮屏上一长行字会伸到「上一步」底下：收窄一点，让它在标点处折成两行
+      if (w) c.style.width = 2 * w + 'px';
       if (msg.suit && c.offsetTop < mid + th * 0.56) c.classList.add('is-tight');
       return;
     }
@@ -6014,6 +6033,21 @@
       fitRankRows(c, 1);
     }
     if (tooTall(room)) c.style.setProperty('--cs', Math.max(0.55, room / c.offsetHeight).toFixed(3));
+    if (msg.at === 'low') {   // 讲解里折不了行的长句碰到「上一步」：整块缩一点点
+      const cs = parseFloat(c.style.getPropertyValue('--cs')) || 1, w = underBack(c, box, cs);
+      if (w) c.style.setProperty('--cs', (cs * w / Math.max(...[...c.querySelectorAll('.gzt-cl')].map((x) => x.offsetWidth / 2 * cs))).toFixed(3));
+    }
+  }
+  // 有没有哪行字伸到「上一步」底下：有就返回正中到那颗键右边（留 6px）的距离，没有返回 0。字这时可能还在滑过来的路上，要按落稳后的位置算
+  function underBack(c, box, cs = 1) {
+    const b = els.back;
+    if (!b || !b.classList.contains('on')) return 0;
+    const q = b.getBoundingClientRect(), r = c.getBoundingClientRect(), k = cs * c.offsetHeight / r.height, cx = r.left + r.width / 2, top = box.top + c.offsetTop;
+    const hit = [...c.querySelectorAll('.gzt-cl')].some((x) => {
+      const e = x.getBoundingClientRect();
+      return cx + (e.left - cx) * k < q.right + 6 && top + (e.bottom - r.top) * k > q.top && top + (e.top - r.top) * k < q.bottom;
+    });
+    return hit ? cx - q.right - 6 : 0;
   }
   // 把桌上对家（上）、我（下）那两张牌挪开，中间空出 top～bot；够空就不动。返回两张牌之间实际的空当。不带参数 = 归位（下一轮第一张落桌时）
   function spreadTrick(top, bot, lo, hi) {
@@ -6024,13 +6058,18 @@
     b.style.translate = dn ? '0 ' + dn.toFixed(1) + 'px' : '';
     return b.offsetTop + dn - a.offsetTop - th - up;
   }
-  function showCoach(msg, onNext) {
-    if (match && match.tutorial && tut) { tut.s++; tutTrk('step'); }
+  function showCoach(msg, onNext, again) {   // again：上一步翻回来的、翻完回到原处的，不重复记
+    if (match && match.tutorial && tut && !again) {
+      tut.s++; tutTrk('step');
+      live = { msg, next: onNext };
+      if (GZTEACH && onNext) past.push(Object.assign({ msg }, tableNow()));
+    }
     if (TUT_BIG) { els.coach.classList.remove('is-wide'); els.coach.style.removeProperty('--rk'); els.coach.style.removeProperty('--rks'); if (GZTEACH) els.coach.style.removeProperty('width'); }
     const c = els.coach;
     // ?gzteach=b：只在标点处换行，不把一个词拆到两行（「反 / 而」）；台词里的 \n 一定换行
     c.querySelector('.gz-coach-text').innerHTML = GZTEACH ? msg.text.match(/[^，。！？：]+[，。！？：]*/g).map((x) => (x[0] === '\n' ? '<br>' : '') + '<span class="gzt-cl">' + textSuits(inlineCards(x.trim())) + '</span>').join('') : textSuits(inlineCards(msg.text));
     const parts = c.querySelector('.gz-coach-parts');
+    parts.style.gap = '';
     parts.innerHTML = msg.ranks ? rankChart() : msg.trick && !msg.table ? trickRow(msg.trick, msg.mark) : msg.heartChart ? heartChart(msg.heartChart, msg.lit ? 'is-lit-' + msg.lit : '') : msg.allHearts ? allHeartsRow() : '';
     // 进阶教程（?gzlearn=b）：明牌的效果——明牌样子的那张牌，下面写现在的分，再下面写不明时的分（划掉）
     if (msg.exp) {
@@ -6065,7 +6104,7 @@
         const pile = document.createElement('span');   // cards：几张叠成一摞，下面只写一个小计
         pile.className = 'gz-part-pile';
         const cs = p.cards || [p.card];
-        for (const x of cs) { const m = buildCard(x); m.classList.toggle('gz-handlike', cs.length > 1); pile.appendChild(m); }
+        for (const x of cs) { const m = buildCard(x); m.classList.toggle('gz-handlike', cs.length > 1); if (GZTEACH && match.adv && R.EXPOSABLE.includes(x)) m.classList.add('is-exposed'); pile.appendChild(m); }
         const v = document.createElement('span');
         v.className = 'gz-num ' + (p.tone || 'neg');
         v.textContent = p.label || signed(p.value);   // label：直接写好的（「×2」），不参加连加
@@ -6094,7 +6133,8 @@
     clearTimeout(coachHideTimer);
     if (c.hidden) { c.hidden = false; void c.offsetWidth; }
     if (TUT_BIG && (msg.ranks || msg.heartChart || msg.allHearts)) { c.classList.add('is-wide'); fitRankRows(c, msg.ranks ? 4 : 1); }
-    if (GZTEACH) fitCoach(c, msg);
+    if (GZTEACH && msg.parts) loosenParts(parts);
+    if (GZTEACH) { syncBack(); fitCoach(c, msg); }
     c.classList.add('on');
   }
   /* 讲到吃牌区时把那一家的吃牌区点亮：等它自己静下来，再整排轻轻鼓一下、描一圈金边。
@@ -6130,6 +6170,8 @@
   }
   function hideCoach() {
     coachNext = null;
+    live = null; pastAt = -1;
+    if (GZTEACH) syncBack();
     focusCaps(-1);
     const c = els.coach;
     keepTable(null);
@@ -6145,6 +6187,63 @@
     coachNext = null;
     f();
     return true;
+  }
+
+  /* ?gzteach=b：讲解能回上一步（2026-12-22 用户问要不要支持）。只往回翻讲过的话，牌局不退：出过的牌收不回来，正式对局也没有悔牌。
+   * 讲解停着等点、或者停着等我出牌时，我的头像上面有一颗「上一步」。位置固定不动，连着点几下都点得中（跟着字走的话，第二下会落空、变成「点任意处继续」）。
+   * 讲过的每一句连同当时桌上的牌都记在 past 里；翻回去时桌上摆回当时那几张，点任意处一句句走回来，走完接着原来停的那一步 */
+  const tableNow = () => ({ plays: tablePlays().slice(), review: els.center.classList.contains('is-review') });
+  function setTable(t) {
+    els.center.classList.toggle('is-review', t.review);
+    renderTrick(t.plays);
+  }
+  const backTo = () => (!live ? -1 : pastAt >= 0 ? pastAt - 1 : past.length - (live.next ? 2 : 1));
+  function coachBack() {
+    const n = backTo();
+    if (n < 0) return;
+    if (pastAt < 0) {
+      Object.assign(live, tableNow(), { busy });
+      clearTimeout(idleTimer);
+      clearSuggest();
+      busy = true;   // 翻看的时候不能出牌
+      if (!live.busy) renderHand();
+    }
+    pastAt = n;
+    showPast();
+  }
+  function showPast() {
+    setTable(past[pastAt]);
+    showCoach(past[pastAt].msg, coachForth, true);
+  }
+  function coachForth() {
+    const l = live;
+    if (++pastAt < past.length - (l.next ? 1 : 0)) { showPast(); return; }
+    pastAt = -1;
+    setTable(l);
+    busy = l.busy;
+    if (!busy) renderHand();
+    showCoach(l.msg, l.next, true);
+    if (!busy && !quizOn() && !match.exposing.length) armIdle();
+  }
+  function syncBack() {
+    const on = !!(match && match.tutorial) && backTo() >= 0;
+    let b = els.back;
+    if (!b) {
+      if (!on) return;
+      b = els.back = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gz-coach-back';
+      b.setAttribute('aria-label', '上一步');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg><span>上一步</span>';
+      b.addEventListener('click', (e) => { e.stopPropagation(); coachBack(); });
+      els.table.appendChild(b);
+    }
+    b.classList.toggle('on', on);
+    b.disabled = !on;
+    if (!on) return;
+    const t = els.table.getBoundingClientRect(), el = els.seats[0].querySelector('.gz-avatar'), a = el.getBoundingClientRect();
+    b.style.left = ((a.left + a.right - el.offsetWidth) / 2 - t.left - els.table.clientLeft).toFixed(1) + 'px';   // 轮到我时头像会一胀一缩，按原大小算
+    b.style.top = ((a.top + a.bottom - el.offsetHeight) / 2 - t.top - els.table.clientTop - b.offsetHeight - 8).toFixed(1) + 'px';
   }
 
   /* ───── 实战引导（预览中，GZTUT_PV 开着才有；2026-11-22 对照百变小咪审查 D5） ─────
@@ -8581,6 +8680,7 @@
     // 焦点停在按钮 / 输入框上：回车是按那个键（或在框里换行），不能顺带把选中的牌打出去
     const t = e.target, onControl = !!(t && t.closest && t.closest('button, input, textarea, select, a[href], [contenteditable="true"]'));
     if ((e.key === ' ' || e.key === 'Enter') && els.mask.hidden && coachNext && !onControl) { e.preventDefault(); coachAdvance(); return; }
+    if (e.key === 'ArrowLeft' && GZTEACH && els.mask.hidden && !onControl) coachBack();
     if (e.key === 'Enter' && els.mask.hidden && !onControl && (!subMask || subMask.hidden)) playSelected();
   });
   /* 窗口变了：防抖后重算尺寸。牌局里（照百变小咪）只在页面在前台、且宽度真变了（转屏 / 拉窗口，差 40px 以上）时才重算——
@@ -8641,6 +8741,11 @@
     const saved = readJSON(STORE_KEY);
     if (!saved || saved.v !== VERSION || !saved.match || saved.match.over || !saneMatch(saved.match)) return null;
     const m = saved.match;
+    if (!m.bots) {   // 12 月初以前的老存档：没有机器人名字、也没有场次
+      // 一局都没打完的，「继续对局」卡上只有自己一个头像、一个 0，像凭空多出来的一盘（2026-12-22 用户）：当没有，顺手删掉；打过几局的补上三位机器人接着打
+      if (!m.econ && !m.last && !(m.roundNo > 1)) { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* ignore */ } return null; }
+      m.bots = drawBots();
+    }
     m.rules = R.normalizeRules(m.rules);
     if (HL) HL.restore(m); else m.hl = null;
     keptSeeds.add(m.seed);
