@@ -114,6 +114,7 @@
 .gzmp-top { flex: none; position: relative; display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 6px calc(env(safe-area-inset-left, 0px) + 8px); }
 .gzmp-x { width: 44px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: #1d1b18; }
 .gzmp-x svg { width: 28px; height: 28px; }
+.gzmp :is(h1, h2, h3, h4) { font-family: inherit; }   /* 全站标题字体（Cormorant 打头）不进整页：页名、小标题和正文同一套宋体（同 gongzhu.css 的 .gz-app 那条） */
 .gzmp-top h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.12em; }
 .gzmp-mini { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 7px;
   border-radius: 999px; background: #fffdf8; border: 1.5px solid #1d1b18; opacity: 0; transform: translate(-50%, -4px) scale(0.92); transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
