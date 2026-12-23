@@ -323,7 +323,11 @@ test('teach basic: every line I can play follows the script, one short sentence 
         if (c < 0) c = AI.countingPolicy(r, r.turn);
       }
       const done = R.playCard(r, r.turn, c);
-      if (done) { const t = coach.afterTrick(done, r); out.push(...t.before, ...t.after); }
+      if (done) {
+        const t = coach.afterTrick(done, r);
+        for (const m of t.after) if (m.parts) { m.cap = r.captured[m.focus].filter(R.isScoring); m.net = R.roundScores(r)[m.focus]; }   // 这一刻头像旁边摆的牌和总分
+        out.push(...t.before, ...t.after);
+      }
     }
     assert.equal(r.history.length, 13, '整局打完');
     assert.deepEqual(coach.outro(r), []);
@@ -338,9 +342,10 @@ test('teach basic: every line I can play follows the script, one short sentence 
       for (const i of [0, 1]) assert.ok(!H[i].plays.some((p) => R.isScoring(p.card)), '前两轮吃到的牌都没有分');
       assert.ok(H[2].winner === 1 && has(H[2], R.PIG), '第 3 轮：下家自己吃下猪');
       assert.ok(H[3].winner === 1 && has(H[3], R.DOUBLER) && H[3].plays.filter((p) => R.isScoring(p.card)).length === 1, '第 4 轮：下家吃到变压器');
-      const mine = H[4].plays.find((p) => p.seat === 0).card;
-      assert.ok(R.suitOf(H[4].plays[0].card) === R.CLUB && R.suitOf(mine) !== R.CLUB && H[4].winner === 3, '第 5 轮：我垫牌、上家吃');
-      assert.ok(H[5].winner === 0 && has(H[5], R.SHEEP) && H[5].plays.filter((p) => R.isScoring(p.card)).length === 1, '第 6 轮：羊归我，这一轮没有别的分牌');
+      assert.ok(H[4].plays.every((p) => R.isHeart(p.card)) && has(H[4], R.HEART_ACE) && H[4].winner === 2, '第 5 轮：四张都是红桃，对家的 ♥A 吃');
+      const mine = H[5].plays.find((p) => p.seat === 0).card;
+      assert.ok(R.suitOf(H[5].plays[0].card) === R.CLUB && H[5].plays.every((p) => p.seat === 0 || R.suitOf(p.card) === R.CLUB) && R.suitOf(mine) !== R.CLUB && H[5].winner === 3, '第 6 轮：只有我垫牌、上家吃');
+      assert.ok(H[6].winner === 0 && has(H[6], R.SHEEP) && H[6].plays.filter((p) => R.isScoring(p.card)).length === 1, '第 7 轮：羊归我，这一轮没有别的分牌');
       const sc = R.roundScores(r);
       assert.equal(sc[0], 100); assert.equal(sc[1], -200);
       const { said: msgs, free } = replay(line), said = msgs.map((m) => m.text);
@@ -348,28 +353,32 @@ test('teach basic: every line I can play follows the script, one short sentence 
       const at = (w) => said.findIndex((x) => x.includes(w));
       assert.ok(at('上家吃牌') < at('} 最小'), '先说谁吃牌，再讲大小');
       assert.ok(at('牌面是几，就扣几分') >= 0 && at('牌面是几') < at('集齐'), '先讲红桃怎么扣，再讲全红');
-      // 红桃那四步是同一排牌、只换字：每句正好两行，位置才不会动
+      assert.ok(at('全红') < at('垫牌'), '红桃单独一轮讲完，再讲垫牌（2026-12-22 用户）');
+      assert.ok(at('同样是按牌面扣分') < at('虽然最大，但是只扣 1 分') && at('虽然最大') < at('集齐'), 'J Q K 照牌面扣；A 是特例，单独说（2026-12-22 用户）');
+      // 红桃那五步是同一排牌、只换字：每句正好两行，位置才不会动
       const row = msgs.filter((m) => m.heartChart || m.allHearts);
-      assert.equal(row.length, 4);
+      assert.equal(row.length, 5);
       for (const m of row) assert.equal(m.text.split('\n').length, 2, m.text);
       for (const w of ['猪', '羊', '变压器', '分']) assert.ok(said.slice(1).findIndex((x) => x.replace(/「拱猪」/g, '').includes(w)) + 1 > at('下家吃牌'), '「' + w + '」说早了');
-      most = Math.max(most, said.length); longest = Math.max(longest, ...said.filter((x) => !x.includes('「垫牌」')).map(len), ...free.filter((m) => !m.parts).map((m) => len(m.text)));   // 摆算式的那步要写明每张是几，可以长一点
+      most = Math.max(most, said.length); longest = Math.max(longest, ...msgs.filter((m) => !m.parts && !m.text.includes('「垫牌」')).map((m) => len(m.text)), ...free.filter((m) => !m.parts).map((m) => len(m.text)));   // 摆算式的那步要写明每张是几，可以长一点
       const talk = msgs.filter((m) => !m.hint).map((m) => m.text);
       assert.equal(new Set(talk).size, talk.length, '停下来讲的话没有重复的');
       assert.ok(!/花色/.test(said[at('} 最小')]), '讲大小时不提花色（2026-12-22 用户：后面会专门讲）');
       for (const x of [...said, ...free.map((m) => m.text)]) assert.ok(!spelled(x), '点名的牌要画成牌面：' + x);
       for (const x of [...said, ...free.map((m) => m.text)]) assert.ok(!/这一轮是(?!「..」轮)/.test(x), '花色轮要写成「X」轮：' + x);
-      // 讲过的 6 轮和自己打的 7 轮，每一轮都先点明花色、再说谁最大谁吃牌
+      // 讲过的 7 轮和自己打的 6 轮，每一轮都先点明花色、再说谁最大谁吃牌
       assert.equal(said.filter((x) => /^这一轮是「..」轮，\n.+的 \{.+\} 最大，.+吃牌。$/.test(x)).length, C.MAX, '每一轮都要先说这一轮是什么花色');
-      // 自己打的 7 轮：吃到红桃的那步摆出每张牌和它扣的分
-      assert.equal(free.filter((m) => /^这一轮是「..」轮，\n.+最大，.+吃牌。$/.test(m.text)).length, 7);
-      for (const m of free.filter((x) => /吃到了红桃/.test(x.text))) {
-        const hs = m.parts.filter((p) => R.isHeart(p.card)), dbl = m.parts.some((p) => p.card === R.DOUBLER);
-        const total = hs.reduce((n, p) => n + -Number(p.label.replace('−', '')), 0);
-        assert.equal(total, hs.reduce((n, p) => n + R.heartValue(p.card, C.RULES), 0));
-        if (m.parts.length > 1) assert.equal(-Number(m.sum.replace('−', '')), total * (dbl ? 2 : 1));
-        else assert.equal(m.sum, null);
-        if (m.focus === 1) assert.ok(dbl, '下家有变压器，算式里要翻倍');
+      assert.equal(free.filter((m) => /^这一轮是「..」轮，\n.+最大，.+吃牌。$/.test(m.text)).length, 6);
+      // 吃到红桃的那步摆出算式：结果就是这家到现在的总分，之前吃到的猪、羊、红桃都算在里面（2026-12-22 用户）
+      const num = (x) => (x[0] === '−' ? -1 : 1) * Number(x.replace(/[−+]/, ''));
+      for (const m of [...msgs, ...free].filter((x) => /吃到了红桃/.test(x.text) && x.parts)) {
+        const cs = m.parts.flatMap((p) => p.cards || [p.card]), dbl = cs.includes(R.DOUBLER);
+        const total = m.parts.filter((p) => p.card !== R.DOUBLER).reduce((n, p) => n + num(p.label), 0);
+        assert.equal(total, cs.reduce((n, c) => n + (R.isHeart(c) ? R.heartValue(c, C.RULES) : c === R.PIG ? -100 : c === R.SHEEP ? 100 : 0), 0));
+        assert.deepEqual([...cs].sort((x, y) => x - y), [...m.cap].sort((x, y) => x - y), '算式里要有这家吃到的每一张分牌');
+        assert.equal(total * (dbl ? 2 : 1), m.net, '算式的结果要和头像旁边的总分一样');
+        assert.equal(m.sum && num(m.sum), m.parts.length > 1 ? m.net : null);
+        if (m.focus === 1) assert.ok(dbl && cs.includes(R.PIG), '下家有猪和变压器，算式里都要有');
       }
       // 「垫牌」那句是用户给的原话，三行，可以长一点；翻倍那步要摆出算式
       assert.ok(said.some((x) => /不受「草花」轮的花色限制，\n可以出手上的任意一张牌。\n这叫「垫牌」。$/.test(x)));
