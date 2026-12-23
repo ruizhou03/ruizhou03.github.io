@@ -193,6 +193,19 @@
       });
       for (let i = 0; i < 6; i++) tone(a, d, t + 0.25 + i * 0.05, { freq: 2600 + Math.random() * 1800, dur: 0.15, gain: 0.025 });
     },
+    // 变压器 · 中性：同样两下「叮、叮」，两下一样高，不往上也不往下（见 gongzhu.js GZDSND）
+    doublerFlat(a, t, d) {
+      [0, 0.13].forEach((dt, j) => {
+        [1, 2.76].forEach((k, i) => tone(a, d, t + dt, { freq: 1397 * k, dur: 0.6 - i * 0.25, gain: [0.145, 0.035][i] * (j ? 0.85 : 1), type: i ? 'sine' : 'triangle' }));
+      });
+    },
+    // 变压器 · 坏事：「叮——咚」往下掉，第二下更沉、尾音再往下坠，底下垫一声低低的「嗡」
+    doublerBad(a, t, d) {
+      [[1319, 1319, 0, 0.5], [880, 784, 0.15, 0.95]].forEach(([f, to, dt, dur]) => {
+        [1, 2.76].forEach((k, i) => tone(a, d, t + dt, { freq: f * k, to: to * k, dur: dur * (i ? 0.45 : 1), gain: i ? 0.022 : 0.15, type: i ? 'sine' : 'triangle', lp: 3600 }));
+      });
+      tone(a, d, t + 0.15, { freq: 262, to: 131, dur: 0.6, gain: 0.15, glide: 0.5, type: 'triangle' });
+    },
     // 一枚金币落进余额：短短一声「叮」（金属泛音，每枚音高略不同）
     coin(a, t, d) {
       const f = 2350 + Math.random() * 500;

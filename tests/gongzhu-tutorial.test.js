@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const R = require('../assets/js/games/gongzhu-rules.js');
 const T = require('../assets/js/games/gongzhu-tutorial.js');
+const AI = require('../assets/js/games/gongzhu-ai.js');
 
 /* 剧本检查：每墩打完立刻核对 */
 function trickProblem(done, tn) {
@@ -278,7 +279,9 @@ test('advanced tutorial v2: coach talks at every beat and never writes 猪 / 羊
 });
 
 /* ───── ?gzteach=b（2026-12-22）：一步一句 ───── */
-const len = (x) => x.replace(/\{[^}]+\}/g, '牌').length;
+const len = (x) => x.replace(/\{[^}]+\}/g, '牌').replace(/[0-9A-Z]+/g, '1').replace(/\s/g, '').length;   // 一个数字 / 字母算一个字，换行和空格不算
+// 点名的牌一律画成牌面（{♥J}），不直接写字母数字（2026-12-22 用户）
+const spelled = (x) => /[JQKA♠♥♦♣]|(^|[^0-9+−×÷])([2-9]|10) ?(最|叫)/.test(x.replace(/\{[^}]+\}/g, ''));
 const OUT = (s) => (s === 0 ? '你' : ['', '下家', '对家', '上家'][s]);
 const C = T.short.c;
 
@@ -291,50 +294,96 @@ test('teach basic: full deck, deals before it starts', () => {
 test('teach basic: every line I can play follows the script, one short sentence a step (exhaustive)', () => {
   let lines = 0, most = 0, longest = 0;
   const has = (t, c) => t.plays.some((p) => p.card === c);
-  // 照真的流程走一遍：mid（停下讲）→ hint → 出牌 → before / after
+  // 照真的流程走一遍：mid（停下讲）→ hint → 出牌 → before / after。前几轮我照 line 出，剧本讲完以后四家都交给机器人，打满 13 轮
   function replay(line) {
-    const coach = C.createCoach(), r = C.createRound(), said = [...coach.intro, ...coach.dealt];
+    const coach = C.createCoach(), r = C.createRound(), said = [...coach.intro, ...coach.dealt], free = [];
     let k = 0;
     while (!C.isDone(r)) {
+      const script = r.trickNo < C.MAX, out = script ? said : free;
       const mid = coach.mid(r);
       if (mid.length) {
         assert.deepEqual(coach.mid(r), [], '同一段不讲第二遍');
         // 桌上有牌时讲解要让开
         for (const m of mid) assert.equal(!!m.at, r.trick.length > 0, m.text);
-        said.push(...mid);
+        out.push(...mid);
       }
       let c;
       if (r.turn === 0) {
         const h = coach.hint(r);
         assert.ok(h, '第 ' + (r.trickNo + 1) + ' 轮轮到我要有提示');
-        said.push({ text: h.text || h });
-        if (h.suggest >= 0) assert.ok(R.legalFor(r, 0).includes(h.suggest), '点亮的那张要能出');
-        c = line[k++];
-      } else c = C.director(r, r.turn);
+        out.push({ text: h, hint: true });
+        // 跟牌的提示每一轮都是同一句规则，反复强化（2026-12-22 用户）
+        if (r.trick.length && r.trickNo) assert.match(h, /^这一轮是「..」轮，(所以你要出..。|你没有..，可以垫任意一张。)$/);
+        if (!r.trick.length && r.trickNo) assert.equal(h, '上一轮是你最大，所以这一轮接着由你先出。');
+        assert.equal(typeof h, 'string', '只说规则，不指着某一张牌叫他出（2026-12-22 用户）');
+        c = script ? line[k++] : AI.countingPolicy(r, 0);
+      } else {
+        c = C.director(r, r.turn);
+        assert.equal(c < 0, !script, '剧本里的牌都写好了，讲完才交给机器人');
+        if (c < 0) c = AI.countingPolicy(r, r.turn);
+      }
       const done = R.playCard(r, r.turn, c);
-      if (done) { const t = coach.afterTrick(done, r); said.push(...t.before, ...t.after); }
+      if (done) {
+        const t = coach.afterTrick(done, r);
+        for (const m of t.after) if (m.parts) { m.cap = r.captured[m.focus].filter(R.isScoring); m.net = R.roundScores(r)[m.focus]; }   // 这一刻头像旁边摆的牌和总分
+        out.push(...t.before, ...t.after);
+      }
     }
-    said.push(...coach.outro(r));
-    return said;
+    assert.equal(r.history.length, 13, '整局打完');
+    assert.deepEqual(coach.outro(r), []);
+    return { said, free };
   }
   (function walk(r, line) {
-    if (C.isDone(r)) {
+    if (r.trickNo >= C.MAX) {
       lines++;
       const H = r.history;
       assert.ok(H[0].plays[0].seat === 0 && H[0].plays[0].card === R.SPADE_TWO && H[0].winner === 3, '第 1 轮：我出 ♠2、上家吃');
       assert.ok(H[1].winner === 2, '第 2 轮：对家吃');
       for (const i of [0, 1]) assert.ok(!H[i].plays.some((p) => R.isScoring(p.card)), '前两轮吃到的牌都没有分');
       assert.ok(H[2].winner === 1 && has(H[2], R.PIG), '第 3 轮：下家自己吃下猪');
-      const mine = H[3].plays.find((p) => p.seat === 0).card;
-      assert.ok(R.suitOf(H[3].plays[0].card) === R.CLUB && R.suitOf(mine) !== R.CLUB && H[3].winner === 3, '第 4 轮：我垫牌、上家吃');
-      assert.ok(H[4].winner === 0 && has(H[4], R.SHEEP) && has(H[4], R.DOUBLER), '第 5 轮：羊和变压器都归我');
-      assert.equal(R.roundScores(r)[0], 200);
-      const said = replay(line).map((m) => m.text);
+      assert.ok(H[3].winner === 1 && has(H[3], R.DOUBLER) && H[3].plays.filter((p) => R.isScoring(p.card)).length === 1, '第 4 轮：下家吃到变压器');
+      assert.ok(H[4].plays.every((p) => R.isHeart(p.card)) && has(H[4], R.HEART_ACE) && H[4].winner === 2, '第 5 轮：四张都是红桃，对家的 ♥A 吃');
+      const mine = H[5].plays.find((p) => p.seat === 0).card;
+      assert.ok(R.suitOf(H[5].plays[0].card) === R.CLUB && H[5].plays.every((p) => p.seat === 0 || R.suitOf(p.card) === R.CLUB) && R.suitOf(mine) !== R.CLUB && H[5].winner === 3, '第 6 轮：只有我垫牌、上家吃');
+      assert.ok(H[6].winner === 0 && has(H[6], R.SHEEP) && H[6].plays.filter((p) => R.isScoring(p.card)).length === 1, '第 7 轮：羊归我，这一轮没有别的分牌');
+      const sc = R.roundScores(r);
+      assert.equal(sc[0], 100); assert.equal(sc[1], -200);
+      const { said: msgs, free } = replay(line), said = msgs.map((m) => m.text);
       // 分数和牌的外号要等真的吃到了才说，不预告（2026-12-22 用户）
       const at = (w) => said.findIndex((x) => x.includes(w));
-      for (const w of ['猪', '羊', '变压器', '分']) assert.ok(said.slice(1).findIndex((x) => x.includes(w)) + 1 > at('下家吃牌'), '「' + w + '」说早了');
-      most = Math.max(most, said.length); longest = Math.max(longest, ...said.map(len));
-      assert.equal(new Set(said).size, said.length, '没有重复的话');
+      assert.ok(at('上家吃牌') < at('} 最小'), '先说谁吃牌，再讲大小');
+      assert.ok(at('牌面是几，就扣几分') >= 0 && at('牌面是几') < at('集齐'), '先讲红桃怎么扣，再讲全红');
+      assert.ok(at('全红') < at('垫牌'), '红桃单独一轮讲完，再讲垫牌（2026-12-22 用户）');
+      assert.ok(at('同样是按牌面扣分') < at('虽然最大，但是只扣 1 分') && at('虽然最大') < at('集齐'), 'J Q K 照牌面扣；A 是特例，单独说（2026-12-22 用户）');
+      // 红桃那五步是同一排牌、只换字：每句正好两行，位置才不会动
+      const row = msgs.filter((m) => m.heartChart || m.allHearts);
+      assert.equal(row.length, 5);
+      for (const m of row) assert.equal(m.text.split('\n').length, 2, m.text);
+      for (const w of ['猪', '羊', '变压器', '分']) assert.ok(said.slice(1).findIndex((x) => x.replace(/「拱猪」/g, '').includes(w)) + 1 > at('下家吃牌'), '「' + w + '」说早了');
+      most = Math.max(most, said.length); longest = Math.max(longest, ...msgs.filter((m) => !m.parts && !m.text.includes('「垫牌」')).map((m) => len(m.text)), ...free.filter((m) => !m.parts).map((m) => len(m.text)));   // 摆算式的那步要写明每张是几，可以长一点
+      const talk = msgs.filter((m) => !m.hint).map((m) => m.text);
+      assert.equal(new Set(talk).size, talk.length, '停下来讲的话没有重复的');
+      assert.ok(!/花色/.test(said[at('} 最小')]), '讲大小时不提花色（2026-12-22 用户：后面会专门讲）');
+      for (const x of [...said, ...free.map((m) => m.text)]) assert.ok(!spelled(x), '点名的牌要画成牌面：' + x);
+      for (const x of [...said, ...free.map((m) => m.text)]) assert.ok(!/这一轮是(?!「..」轮)/.test(x), '花色轮要写成「X」轮：' + x);
+      // 讲过的 7 轮和自己打的 6 轮，每一轮都先点明花色、再说谁最大谁吃牌
+      assert.equal(said.filter((x) => /^这一轮是「..」轮，\n.+的 \{.+\} 最大，.+吃牌。$/.test(x)).length, C.MAX, '每一轮都要先说这一轮是什么花色');
+      assert.equal(free.filter((m) => /^这一轮是「..」轮，\n.+最大，.+吃牌。$/.test(m.text)).length, 6);
+      // 吃到红桃的那步摆出算式：结果就是这家到现在的总分，之前吃到的猪、羊、红桃都算在里面（2026-12-22 用户）
+      const num = (x) => (x[0] === '−' ? -1 : 1) * Number(x.replace(/[−+]/, ''));
+      for (const m of [...msgs, ...free].filter((x) => /吃到了红桃/.test(x.text) && x.parts)) {
+        const cs = m.parts.flatMap((p) => p.cards || [p.card]), dbl = cs.includes(R.DOUBLER);
+        const total = m.parts.filter((p) => p.card !== R.DOUBLER).reduce((n, p) => n + num(p.label), 0);
+        assert.equal(total, cs.reduce((n, c) => n + (R.isHeart(c) ? R.heartValue(c, C.RULES) : c === R.PIG ? -100 : c === R.SHEEP ? 100 : 0), 0));
+        assert.deepEqual([...cs].sort((x, y) => x - y), [...m.cap].sort((x, y) => x - y), '算式里要有这家吃到的每一张分牌');
+        assert.equal(total * (dbl ? 2 : 1), m.net, '算式的结果要和头像旁边的总分一样');
+        assert.equal(m.sum && num(m.sum), m.parts.length > 1 ? m.net : null);
+        if (m.focus === 1) assert.ok(dbl && cs.includes(R.PIG), '下家有猪和变压器，算式里都要有');
+      }
+      // 「垫牌」那句是用户给的原话，三行，可以长一点；翻倍那步要摆出算式
+      assert.ok(said.some((x) => /不受「草花」轮的花色限制，\n可以出手上的任意一张牌。\n这叫「垫牌」。$/.test(x)));
+      assert.ok(msgs.some((m) => m.parts && m.parts.length === 2 && m.parts[0].card === R.PIG && m.parts[1].card === R.DOUBLER && m.sum === '−200'));
+      for (const w of ['「猪」', '「羊」']) assert.match(said.find((x) => x.includes('它叫' + w)), /，它叫「.」。$/, '猪、羊只说名字，分数看底下那张牌，不说「要扣分」「能加分」（2026-12-22 用户）');
       const all = said.join('\n');
       for (const w of ['52 张', '13 张', '「羊」', '「猪」', '「变压器」', '「垫牌」', '「全红」', '「拱猪」']) assert.ok(all.includes(w), '没讲 ' + w);
       return;
@@ -378,6 +427,7 @@ test('teach advanced: one short sentence a step, cards drawn instead of 猪 / �
       said.push(...out.map((m) => m.text));
     }
   });
+  for (const x of said) assert.ok(!spelled(x), '点名的牌要画成牌面：' + x);
   const text = said.join('\n');
   for (const w of ['猪', '羊', '变压器']) assert.ok(!text.includes(w), '讲解里还写着「' + w + '」');
   const longest = Math.max(...said.map(len));

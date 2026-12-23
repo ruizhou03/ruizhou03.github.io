@@ -280,6 +280,12 @@ urge 主数据使用 Upstash Redis；评论与页面阅读量使用 Waline Postg
 
 版本号策略：游戏用代码 hash（`_data/game_versions.json`），文章用 `updated | date`。`offline-versions.json` 是产出物，由 `scripts/offline/` 下的脚本生成。用户侧内容库在 `/account/offline/`。
 
+**游戏页另有一层（2026-12-22，`sw.js` 文件头 Layer G）**：有网永远用最新，存着的只当断网 / 太慢时的后备，书架里的游戏页也不再 cache-first。页面里放了 `id="zircon-assets"` 清单的（现在是拱猪）：
+- `_data/game_assets.json`（同一个脚本生成）记每个文件的内容指纹，`sw.js` 按指纹存文件，换了部署号、内容没变就不重下；整套下齐了才换上新的一套，断网打开的永远是最近一次下齐的完整版本。
+- `assets/js/games-shell/game-fresh.js`：开着的页面自己发现新版、后台下好，只在主页面停着时刷新换上（`?gzfresh=0` 关）。
+- 改了游戏文件要跑 `node scripts/offline/gen-game-versions.js`；忘了的话 `gongzhu-min.yml` 会在推上 main 后补跑。
+- GitHub Pages 的 ETag 是「部署时间 + 文件大小」，每次部署全站都变，不能拿来判断文件有没有改。
+
 单个工具能装成独立 APP：靠工具页 front-matter 覆盖 manifest 字段，一份代码自动同步。
 
 **SW 没法本地正常测**，靠 `sw-selftest.js`。本地开发有 localhost 守卫，别删。
@@ -346,7 +352,7 @@ LaunchAgent plist 模板在 `scripts/io.github.zirconeey.*.plist.template`（标
 | 改了 `_layouts` 后线上构建失败 | GitHub Pages build status。本地 Jekyll 4 与 Pages 3.10 有差异，`where_exp` 不支持复合表达式 |
 | 新文章不显示也不报错 | `date` 是不是写成了未来日期 |
 | 后端全线 500 | Upstash `get` 自动 parse 陷阱，检查 `typeof` 守卫 |
-| SW 缓存不更新 | 版本号有没有变，看 `offline-versions.json` |
+| SW 缓存不更新 | 版本号有没有变，看 `offline-versions.json`；拱猪在控制台看 `GZ_FRESH.state()` |
 | 文内 JS 挂了 | `_notes` 里嵌 script 禁写 `{{` / `{%`，JS 用单引号 + 反引号模板避开 `fix_quotes` |
 
 ### 改动前必查

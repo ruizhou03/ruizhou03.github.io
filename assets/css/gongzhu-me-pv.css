@@ -889,3 +889,142 @@ body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) > :not(.gz-notic
 /* 「今日任务」会员倍率标在标题旁（2026-12-22 用户）；切到「账号」栏收起——那几条不乘倍率 */
 .gzmp-h2 .gzvp-hx.gzvp-tkx { margin: 0 auto 0 8px; }
 .gzmp-sign:has(.gzmp-tktabs [data-tktab="k"].on) .gzvp-tkx { visibility: hidden; }
+
+/* ───── 猪币流水新版（2026-12-23，gongzhu-ledger.js；?gzled=0 回旧）：「我的」里的摘要卡 + 整页 ───── */
+.gzlg-card { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzlg-hd { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.gzlg-sub { display: flex; align-items: baseline; gap: 8px; min-height: 20px; margin-top: 6px; font-size: 13px; line-height: 20px; color: #6a6358; }
+.gzlg-sub span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gzlg-sub b { flex: none; font: 700 16px/20px 'GZ Num', Georgia, serif; }
+.gzlg-card .up, .gzlg .up { color: #3d6b4f; } .gzlg-card .dn, .gzlg .dn { color: #b4392c; } .gzlg-card .ze, .gzlg .ze { color: #8a8172; }
+/* 走势：横轴是时间（写日期 / 钟点），纵轴是余额 */
+.gzlg-ch { height: 112px; margin-top: 8px; }
+.gzlg-ch.is-full { height: 188px; margin-top: 10px; outline: none; touch-action: pan-y; cursor: crosshair; }
+.gzlg-ch.is-full:focus-visible { box-shadow: 0 0 0 2px #1d1b18; border-radius: 6px; }
+.gzlg-ch svg { display: block; overflow: visible; }
+.gzlg-ch .gd { stroke: #ebe5d8; stroke-width: 1; fill: none; shape-rendering: crispEdges; }
+.gzlg-ch .ln { stroke: #1d1b18; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.gzlg-ch .pt { fill: #1d1b18; }
+.gzlg-ch .ed { fill: #b4392c; }
+.gzlg-ch text { font: 700 11px 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; fill: #8a8172; font-variant-numeric: lining-nums tabular-nums; }
+.gzlg-ch .yl { text-anchor: end; }
+.gzlg-ch .cx, .gzlg-ch .cd { opacity: 0; }
+.gzlg-ch .cx { stroke: #8a8172; stroke-width: 1; fill: none; }
+.gzlg-ch .cd { fill: #1d1b18; stroke: #fffdf8; stroke-width: 2; }
+.gzlg-ch.is-at .cx, .gzlg-ch.is-at .cd { opacity: 1; }
+.gzlg-ch.is-at .ed { opacity: 0.35; }
+/* 一条条 */
+.gzlg-ul { list-style: none; margin: 0; padding: 0; }
+.gzlg-card .gzlg-ul { margin-top: 8px; border-top: 1px solid #ebe5d8; }
+.gzlg-ul li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 9px 0; font-size: 14px; }
+.gzlg-ul li + li { border-top: 1px solid #ebe5d8; }
+.gzlg-card .gzlg-ul li:last-child, .gzlg-list .gzlg-ul:last-child li:last-child { padding-bottom: 0; }
+.gzlg .ic, .gzlg-card .ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #f3eee3; }
+.gzlg .ic svg, .gzlg-card .ic svg { width: 20px; height: 20px; }
+.gzlg-ul .nm { line-height: 1.3; overflow-wrap: anywhere; }
+.gzlg-ul small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.3; color: #8a8172; }
+.gzlg-ul .am { text-align: right; white-space: nowrap; }
+.gzlg-ul .am b { font: 700 16px/1.3 'GZ Num', Georgia, serif; }
+.gzlg-ul li.g { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzlg-ul .fd { width: 12px; height: 12px; margin-left: 5px; vertical-align: -1px; fill: none; stroke: #8a8172; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.22s; }
+.gzlg-ul li.open .fd { transform: rotate(180deg); }
+.gzlg-ul .parts { grid-column: 2 / -1; display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.24s ease, visibility 0.24s; }
+.gzlg-ul li.open .parts { grid-template-rows: 1fr; visibility: visible; }
+.gzlg-ul .parts > div { min-height: 0; overflow: hidden; }
+.gzlg-ul .in { margin-top: 8px; padding: 9px 12px; border-radius: 10px; background: #f8f4ea; }
+.gzlg-ul .in span { display: flex; justify-content: space-between; align-items: baseline; }
+.gzlg-ul .in em, .gzlg-ul .in i { font-style: normal; }
+.gzlg-ul .in b { font: 700 13px/1.75 'GZ Num', Georgia, serif; }
+.gzlg-ul .in .rk { font-size: 15px; font-weight: 700; color: #1d1b18; }
+.gzlg-ul .in .rk b { font-size: 17px; line-height: 1.4; }
+.gzlg-ul .rd { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); column-gap: 24px; font-size: 13px; line-height: 1.75; color: #4d473e; }
+.gzlg-ul .rd i { margin-left: 4px; font-size: 11px; color: #8a8172; }
+.gzlg-ul .rk + .rd { margin-top: 7px; padding-top: 6px; border-top: 1px solid #e3dac8; }
+.gzlg-ul .in .fe { font-size: 12px; color: #8a8172; }
+.gzlg-ul .in .fe b { font-size: 12px; font-weight: 400; }
+.gzlg-ul .in .tm b { font-family: 'GZ Serif', 'Noto Serif SC', serif; }
+.gzlg-ul .rd + .fe { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #e3dac8; }
+@media (prefers-reduced-motion: reduce) { .gzlg-ul .fd, .gzlg-ul .parts { transition: none; } }
+.gzlg-ul li.is-new { animation: gzlg-new 1.8s ease-out; }
+@keyframes gzlg-new { 0%, 35% { background: #f8ecc8; box-shadow: 0 0 0 6px #f8ecc8; border-radius: 4px; } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .gzlg-ul li.is-new { animation: none; } }
+/* 整页 */
+.gzlg-rg { margin-left: auto; flex: none; }
+.gzlg-rg button { padding: 7px 11px; white-space: nowrap; }
+@media (max-width: 350px) { .gzlg-rg button { padding: 7px 8px; } }
+.gzlg-bal { display: flex; align-items: center; gap: 7px; }
+.gzlg-bal .gzme-coin { width: 26px; height: 26px; }
+.gzlg-bal b { font: 700 30px/1.1 'GZ Num', Georgia, serif; }
+.gzsh-vip.gzvbal-a .gzlg-bal b { color: #a57a1f; }
+.gzlg-cats[hidden] { display: none; }
+.gzlg-cats button { display: grid; grid-template-columns: 30px 3em minmax(0, 1fr) 80px; column-gap: 10px; align-items: center; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzlg-cats button:last-child { padding-bottom: 0; }
+.gzlg-cats button:active { opacity: 0.6; }
+.gzlg-cats .nm { white-space: nowrap; }
+.gzlg-cats i { display: block; height: 8px; }
+.gzlg-cats u { display: block; height: 8px; border-radius: 0 4px 4px 0; text-decoration: none; }
+.gzlg-cats u.up { background: #3d6b4f; } .gzlg-cats u.dn { background: #b4392c; }
+.gzlg-cats b { text-align: right; white-space: nowrap; font: 700 16px/1.3 'GZ Num', Georgia, serif; }
+.gzlg-list { scroll-margin-top: 4px; }
+.gzlg-lf { display: flex; gap: 6px; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+.gzlg-lf::-webkit-scrollbar { display: none; }
+.gzlg-lf button { flex: none; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #d9cfbd; background: #f3eee3; color: #6a6358; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.gzlg-lf button.on { border-color: #1d1b18; background: #1d1b18; color: #f3eee3; }
+.gzlg-day { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-bottom: 5px; font-size: 14px; font-weight: 700; border-bottom: 1.5px solid #1d1b18; }
+.gzlg-day small { margin-left: 6px; font-size: 12px; font-weight: 400; color: #8a8172; }
+.gzlg-day b { font: 700 14px 'GZ Num', Georgia, serif; }
+
+/* ───── 六个字的名字 + 会员皇冠处处放得下（2026-12-23，?gznm6=0 回旧；见 gongzhu.js GZNM6 / fitNames）───── */
+/* 领奖台：三个台子一样宽、把整行用满（谁都可能拿第一，名字长的也可能在第二、第三）；皇冠不缩，省略号只吃名字 */
+.gznm6 .gzp-podium { gap: 6px; padding: 0; }
+.gznm6 .gzp-pod { flex: 1 1 0; max-width: 118px; }
+.gznm6 .gz-fin-p .gz-fin-nm { gap: 3px; }
+.gznm6 .gzp-pod .gz-fin-nm { max-width: calc(100% + 6px); margin-inline: -3px; }   /* 三个人的名字高低错开，各往台子两边多借 3px：375 宽的手机上六个字也不用缩 */
+.gznm6 .gz-fin-nt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gznm6 .gzp-rest li { gap: 8px; padding: 6px 6px 6px 4px; }
+.gznm6 .gzp-rest .gzp-pos { width: 16px; flex: none; }
+.gznm6 .gzp-rest .gzp-pay { min-width: 0; }
+@media (max-width: 350px) {   /* 最窄的手机：第四名那行头像、分数、猪币收小一点，把宽度让给名字 */
+  .gznm6 .gzp-rest li { gap: 5px; }
+  .gznm6 .gzp-rest .gz-fin-av { width: 34px; height: 34px; }
+  .gznm6 .gzp-rest .gz-fin-tot { font-size: 13px; }
+  .gznm6 .gzp-rest .gzp-pay { font-size: 12px; }
+  .gznm6 .gzp-rest .gzp-pay .gzme-coin { width: 14px; height: 14px; }
+}
+/* 每局结算：缩字时格子别跟着变窄（原来按 em） */
+.gznm6 .gzb-nm { max-width: 138px; }
+/* 「分数」：放不下的名字折成两行，四家的分仍在同一条线上 */
+.gznm6 .gzsc-head { align-items: stretch; }
+.gznm6 .gzsc-big { margin-top: auto; padding-top: 4px; }
+.gznm6 .gzsc-nm { line-height: 1.25; }
+.gznm6 .gzsc-nm.is-2 > span { display: block; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.gznm6 .gzsc-head:has(.is-2) .gzsc-nm:not(.is-2) { line-height: 2.5; }
+/* 领奖台上我的名次：柱子整根、第四名整行染成豆沙红（2026-12-23 用户：大红太鲜艳；先照常放完再慢慢染，动画见 gongzhu.js dyeMine）。
+ * 底图比格子长一倍半：一头实色、一头透明、中间渐变，挪位置就是慢慢染上去 */
+.gznm6 .gzp-podium, .gznm6 .gzp-rest { --mine: #b86a60; }
+.gzp-dye { position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: linear-gradient(to top, var(--mine) 40%, transparent 60%) 0 100% / 100% 250% no-repeat; }
+.gznm6 .gzp-pod.is-me .gzp-blk { position: relative; overflow: hidden; }
+.gznm6 .gzp-pod.is-me .gzp-blk > :not(.gzp-dye) { position: relative; z-index: 1; }
+.gznm6 .gzp-pod.is-me .gz-fin-av { box-shadow: 0 0 0 3px var(--pc), 0 0 0 6px var(--mine); }
+.gznm6 .gzp-rest li.is-me { position: relative; background: none; box-shadow: none; }
+.gznm6 .gzp-rest li.is-me > :not(.gzp-dye) { position: relative; z-index: 1; }
+.gznm6 .gzp-rest li.is-me > .gz-fin-av { box-shadow: 0 0 0 3px var(--mine); }
+.gzp-rest .gzp-dye { background: linear-gradient(to right, rgba(184, 106, 96, .18) 40%, transparent 60%) 0 0 / 250% 100% no-repeat; box-shadow: inset 0 0 0 1.5px var(--mine); }
+/* 等人页：名字收在自己那一格里，皇冠挪进右内边距（同牌桌） */
+.gznm6 .gz-lobby-name.gzvn-b { display: inline-block; position: relative; padding-right: 18px; box-sizing: border-box; }
+.gznm6 .gz-lobby-name.gzvn-b > .gzvn-cr { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+.gznm6 .gz-seat:not(.gz-seat-me) .gz-lobby-name { max-width: min(128px, 30vw); }
+.gznm6 .gz-seat-me .gz-lobby-name { max-width: 136px; }
+.gznm6 .gz-seat:not(.gz-seat-me) .gz-name { max-width: min(128px, 30vw); }
+.gznm6 .gz-seat .gz-name[style*="font-size"] { line-height: 17px; }   /* 字缩小了行高不跟着缩，皇冠上下才不会被切 */
+/* 平板 / 电脑横屏：我吃的牌一挤，整排另起一行、排在头像下面（以前猪羊留在左边、红桃跳到出牌键右边，被键隔成两截）；见 gongzhu.js meRowBelow */
+@media (min-aspect-ratio: 1/1) and (min-height: 481px) {
+  .gznm6 .is-me-spill .gz-seat-me { flex-wrap: wrap; row-gap: 4px; }
+  .gznm6 .is-me-spill .gz-seat-me .gz-caps { flex: 0 0 100%; }
+  .gznm6 .is-me-spill .gz-band { align-self: start; margin-top: 4px; }
+}
+/* 我的名字长：名字可以写出自己那一栏、一直写到出牌键左边；键往右让，还不够再收窄一点（gongzhu.js nameFit 量了才加 data-nt） */
+@media (max-aspect-ratio: 1/1) { .gznm6 .gz-seat-me .gz-who { margin-right: -30px; } }
+.gznm6 .gz-table[data-nt] .gz-band .gz-btn { width: 76px; min-width: 0; padding: 0; }
+.gznm6 .gz-seat-me .gz-name[data-l2] { box-sizing: content-box; white-space: normal; word-break: break-all; line-height: 13.5px; padding-bottom: 2px; margin-block: -9px -3px; }   /* 我的名字折两行：多出来的高度往上下借，分数和手牌不动 */
+@media (max-aspect-ratio: 1/1) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }

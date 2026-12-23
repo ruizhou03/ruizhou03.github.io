@@ -170,12 +170,12 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-cap-score.pos { color: var(--gz-good); }
 .gz-cap-score.is-gold { color: #a8843e; text-shadow: 0 0 6px rgba(201, 162, 39, 0.35); }
 .gz-caps .incoming { visibility: hidden; }
-/* 教程讲到吃牌区：先放大再缩回（只用 transform，不挤布局），之后金边呼吸 */
-.gz-caps.is-focus .gz-caps-row { transform-origin: left center; border-radius: 6px;
-  animation: gz-focus-pop 0.5s cubic-bezier(.2, .8, .3, 1.2), gz-focus-glow 1.6s ease-in-out 0.5s infinite alternate; }
-.gz-seat-left .gz-caps.is-focus .gz-caps-row, .gz-seat-right .gz-caps.is-focus .gz-caps-row, .gz-seat-top .gz-caps.is-focus .gz-caps-row { transform-origin: center; }
-@keyframes gz-focus-pop { from { transform: scale(1.45); } to { transform: scale(1); } }
-@keyframes gz-focus-glow { from { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.25); } to { box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.75), 0 0 14px 3px rgba(201, 169, 110, 0.35); } }
+/* 教程讲到吃牌区：等牌落稳、分数数完，整排轻轻鼓一下（gongzhu.js focusCaps，只用 transform，不挤布局），金边淡入以后不动。
+   往屏幕里面鼓：左边的座位靠左、右边的靠右 */
+.gz-caps-row { transition: box-shadow 0.3s ease; transform-origin: left center; }
+.gz-caps.is-focus .gz-caps-row { border-radius: 6px; box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.6), 0 0 12px 2px rgba(201, 169, 110, 0.25); }
+.gz-seat-right .gz-caps-row { transform-origin: right center; }
+.gz-seat-top .gz-caps-row { transform-origin: center; }
 /* 分数在数：放大一点、涨分墨绿 / 扣分朱红，数完回原样（只用 transform，不挤布局） */
 .gz-cap-score, .gz-total { display: inline-block; transition: transform 0.22s cubic-bezier(.2, .8, .3, 1.4), color 0.3s; }
 .gz-cap-score { transform-origin: left center; }
@@ -375,13 +375,13 @@ body.gz-fullscreen .site-footer { display: none !important; }
 }
 /* 点了不能出的牌：抖一下 */
 .gz-hand .gz-card.nope { animation: gz-nope 0.28s ease-in-out; }
-/* 教程里久不出牌：建议的那张牌「呼吸」——只浮 4px、金边透明度 0.25↔0.7，亮度不变，不抢戏但看得见 */
+/* 教程里久不出牌：建议的那张牌留在原地「呼吸」——金光一明一暗、轻轻上下晃 2–3px。不抬起来：抬起来 = 已经选中（2026-12-22 用户） */
 /* 层次不许动（2026-12-22 用户）：手牌永远右边压左边，提示的那张也一样——以前这里写了 z-index: 30，会整张盖住右边那张。
-   右半截金边被右边的牌压住，所以多抬起来一点，靠抬起 + 露出来的金边认出是哪张 */
+   右半截金边被右边的牌压住，所以牌面里侧也透一圈金光，靠它认出是哪张 */
 .gz-hand .gz-card.is-suggest { animation: gz-breathe 1.8s ease-in-out infinite alternate; }
 @keyframes gz-breathe {
-  from { transform: translateY(calc(var(--u) * -0.1)); box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.55), 0 1px 3px rgba(20, 18, 15, 0.16); }
-  to { transform: translateY(calc(var(--u) * -0.18)); box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.95), 0 0 14px 2px rgba(201, 169, 110, 0.45); }
+  from { transform: translateY(0); box-shadow: 0 0 0 1px rgba(201, 169, 110, 0.35), 0 1px 3px rgba(20, 18, 15, 0.16), inset 0 0 6px 1px rgba(201, 169, 110, 0.15); }
+  to { transform: translateY(calc(var(--u) * -0.05)); box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.95), 0 0 14px 2px rgba(201, 169, 110, 0.5), inset 0 0 16px 4px rgba(201, 169, 110, 0.55); }
 }
 .gz-btn.is-suggest { animation: gz-breathe-btn 1.8s ease-in-out infinite alternate; }
 @keyframes gz-breathe-btn {
@@ -625,7 +625,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-slot .gz-card.in { animation: none; }
   .gz-hand .gz-card.nope, .gz-seat.is-turn.is-hurry .gz-avatar { animation: none; }
   .gz-slot.is-ace::after, .gz-hand .gz-card.is-suggest, .gz-btn.is-suggest { animation: none; }
-  .gz-hand .gz-card.is-suggest { transform: translateY(calc(var(--u) * -0.14)); box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.95); }
+  .gz-hand .gz-card.is-suggest { box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.95), inset 0 0 16px 4px rgba(201, 169, 110, 0.55); }
 }
 
 /* ───── 联机 ───── */

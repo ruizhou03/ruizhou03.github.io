@@ -49,6 +49,9 @@
    * b 在 a 上再把金币挪到格子正中、数字放金币下面（窄屏 1500 不再挤边） */
   // 2026-12-12 用户选 b，设为默认；?gzsq=0 回原来的定高格，?gzsq=a 看排法照旧的正方格
   const SQ = QS.get('gzsq') === '0' ? '' : ' sq sq-b';   // 2026-12-15 落选的 a 已删
+  /* 流水改版（2026-12-23 用户：横轴要说清、能点进去细看、随时是最新的）：摘要卡 + 整页都在 gongzhu-ledger.js；?gzled=0 回折叠的旧流水 */
+  const LEDV = QS.get('gzled') !== '0' && !!root.GongzhuLedger;
+  let onWrite = null;   // 账一写就叫流水重画（install 里接上）
   const RELIEF = QS.get('gzrelief') !== '0';   // 2026-12-12 用户说上线：余额不够 / 输光时的救济粮卡（见 broke）设为默认；?gzrelief=0 回旧
   const CAL = LADDER ? 'b' : null;   // 2026-12-15 ?gzcal=a（28 格往右填）已删
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
@@ -176,7 +179,7 @@
     return s;
   }
   // 写完读回来对一下，没写进去返回 false（手机存满时 setItem 会失败；以前照样演「签到成功」，2026-12-22 边界排查）
-  function write(s) { const t = JSON.stringify(s); try { localStorage.setItem(KEY, t); return localStorage.getItem(KEY) === t; } catch (_) { return false; } }
+  function write(s) { const t = JSON.stringify(s); let ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (_) { /* 无痕 / 存满 */ } if (onWrite) onWrite(); return ok; }
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
   const trk = (name, p) => { try { if (root.GongzhuTrack) root.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };
   const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: s.coins });
@@ -516,6 +519,16 @@
 
     /* ───── 「我的」：照猫咪档案自己画一层面板 ───── */
     let panel = null, io = null;
+    /* 主页面入口收进菜单键，个人档案里的今日任务、流水也拆出来（2026-12-23 用户选定上线，?gzmn=0 回旧）：这一整页分成两页——
+     * me = 个人档案（头像名字、战绩、勋章）/ task = 每日任务（新手任务、签到、今日任务）；流水直接开它自己的整页。
+     * 卡片都照画，只按 is-v-* 藏掉不归这一页的（样式和菜单本身在 gongzhu-mn-pv.js），别的模块往里插卡片不受影响。*/
+    const SPLIT = !/[?&]gzmn=0/.test(location.search), VIEW = 'gzmn.view';   // VIEW：开着哪一页（sessionStorage）——登录完刷新页面后要回到同一页
+    const VIEWS = { me: '个人档案', task: '每日任务' };
+    function setView(v) {
+      panel.classList.toggle('is-v-me', v === 'me'); panel.classList.toggle('is-v-task', v !== 'me');
+      panel.setAttribute('aria-label', VIEWS[v]); panel.querySelector('.gzmp-top h2').textContent = VIEWS[v];
+      try { sessionStorage.setItem(VIEW, v); } catch (_) { /* */ }
+    }
     const RING_TIERS = [['easy', '入门', '#c9a96e'], ['normal', '普通', '#2f4a6d'], ['hard', '高手', '#b4392c'], ['net', '联机', '#3d6b4f']];
     // 头名率环（拱猪的「胜率」= 一盘拿第一的比例）
     function ring(frac, color) {
@@ -859,7 +872,22 @@
       return '<div class="gzmp-lf">' + chip('all', '全部') + chip('game', '对局') + chip('perk', '福利') + '</div>' + out +
         (list.length > ledShow ? '<button type="button" class="gzmp-lmore" data-lmore>更多</button>' : '');
     }
+    /* 流水新版：每次 write() 之后（同一拍里写几笔只画一次）重画摘要卡和整页，不管钱是从哪儿进出的——
+     * 以前只有签到 / 任务 / 兑换自己记得叫 relLed，在档案里买东西、发勋章、绑邮箱这些都不刷新 */
+    const LG = LEDV ? root.GongzhuLedger.create({
+      read, COIN, fmt, esc, back: ICONS.back, chev: ICONS.chev, panel: () => panel, external: () => refresh(),
+      raw: () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } },
+      // 不是自己飞金币的进出（绑邮箱发的、别的模块扣的）：余额数字也要跟上。金币在飞、弹窗开着、在商店里时先不动，免得抢了动画
+      settle: () => {
+        if (!panel || flights.size || document.querySelector('.gzme-rain, .gzmp-mask, .gzsh-shop')) return;
+        const v = fmt(read().coins);
+        panel.querySelectorAll('[data-coins]').forEach((n) => { if (n.textContent !== v) n.textContent = v; });
+      },
+    }) : null;
+    let ledDue = false;
+    if (LG) onWrite = () => { if (ledDue || !panel) return; ledDue = true; Promise.resolve().then(() => { ledDue = false; if (panel) LG.sync(); }); };
     function ledB(s) {
+      if (LG) return LG.card();
       if (!s.led.length) return '';
       return '<details class="gzmp-card gzmp-ledb"' + (ledOpen ? ' open' : '') + '><summary><span>流水</span><span class="sp">' + sparkB(ledItemsB(s).bals) + '</span>' + ICONS.chev + '</summary><div data-led>' + ledListB(s) + '</div></details>';
     }
@@ -985,7 +1013,7 @@
       if (ME_B) return '<div class="gzmp-in">' + heroB(p, s, sm) + signB(s, sm) + wallB(sm) + ledB(s) + '</div>';
       return '<div class="gzmp-in">' + heroHtml(p, s, sm) + signHtml(s) + wallHtml(sm) + recHtml(sm) + ledHtml(s) + '</div>';
     }
-    function open() {
+    function open(v) {
       trk('me');
       if (panel) panel.remove();
       panel = document.createElement('section');
@@ -1001,7 +1029,9 @@
       panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回主页面">' + ICONS.back + '</button><h2>' + (POL && ME_B ? '主页面' : '我的') + '</h2>' + (POL && ME_B ? '' : who) +
         '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
+      if (SPLIT) { let v0 = v; if (!v0 && performance.now() < 20000) try { v0 = sessionStorage.getItem(VIEW); } catch (_) { /* */ } setView(v0 === 'me' ? 'me' : 'task'); }   // 没说开哪页的（猪币不够去签到、绑完邮箱回来…）都是冲着任务来的
       document.body.appendChild(panel);
+      if (LG) LG.mount();
       panel.addEventListener('click', onClick);
       panel.querySelector('.gzmp-body').addEventListener('scroll', hidePop, { passive: true });
       watchBal();
@@ -1012,6 +1042,8 @@
       if (!panel) return;
       const p = panel; panel = null;
       held = 0; heldRun++;
+      if (SPLIT) try { sessionStorage.removeItem(VIEW); } catch (_) { /* */ }
+      if (LG) LG.close();
       if (io) { io.disconnect(); io = null; }
       hidePop();
       if (CLAIM) paintChip();   // 签了到 / 领了任务：出来时记号跟着撤
@@ -1044,7 +1076,8 @@
     function onClick(e) {
       const t = e.target;
       if (t.closest('[data-close]')) { close(); return; }
-      if (t.closest('[data-edit]')) { A.editProfile(); watchEdit(); return; }
+      if (LG && t.closest('[data-lgopen]')) { LG.open(); return; }
+      if (t.closest('[data-edit]')) { if (SPLIT) setView('me'); A.editProfile(); watchEdit(); return; }
       if (ME_B) {
         const sr = t.closest('[data-ser]');
         if (sr) { medalCard(sr.dataset.ser); return; }
@@ -1118,7 +1151,8 @@
         '<input class="gzmp-in2" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入兑换码" aria-label="兑换码">' +
         '<p class="gzmp-rn" hidden></p>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>取消</button><button type="button" class="gzmp-btn is-pri" data-ok>兑换</button></div></div>';
-      panel.appendChild(m);
+      (panel || document.body).appendChild(m);
+      if (!panel) m.classList.add('is-solo');   // ?gzmn：从菜单里直接兑换，底下没有「我的」
       const inp = m.querySelector('input'), card = m.querySelector('.gzmp-rc'), note = m.querySelector('.gzmp-rn'), ok = m.querySelector('[data-ok]');
       if (prefill) inp.value = normCode(prefill);
       setTimeout(() => inp.focus(), 50);
@@ -1267,8 +1301,8 @@
     /* 兑换码的金币雨：从卡片中心的大金币处散开，每枚走一条不同的弧线（二次贝塞尔，控制点往上甩、左右随机），
      * 落点 = 「我的」第一格余额前面那枚金币图标的正中心；每落一枚：余额弹一下、「叮」一声、数字滚到对应比例 */
     function rain(r0, a, b) {
-      relLed(); paintChip();
-      const bal = panel && panel.querySelector('[data-bal]');
+      relLed(); if (panel) paintChip();   // 没开「我的」（?gzmn 从菜单里兑换）：余额就在主页面上看着，等金币落进去再滚
+      const bal = SPLIT ? (panel ? panel.querySelector('.gzmp-mini') : chip) : panel && panel.querySelector('[data-bal]');
       const nums = () => document.querySelectorAll('[data-coins]');
       const done = () => { nums().forEach((x) => { x.textContent = fmt(b); }); paintChip(); };
       if (!bal || reduce()) { done(); return; }
@@ -1306,6 +1340,7 @@
     }
     // 流水跟着记一笔（折叠着也换掉里面的列表）
     function relLed() {
+      if (LG) return;   // 新版流水跟着 write() 自己重画
       const old = panel && panel.querySelector(ME_B ? '.gzmp-ledb' : '.gzmp-led');
       if (!old) return;
       const was = old.open, box = document.createElement('div');
@@ -1644,6 +1679,7 @@
       if (panel && panel.isConnected) {
         const b = panel.querySelector('.gzmp-body'), y = b.scrollTop;
         b.innerHTML = bodyHtml(); b.scrollTop = y;
+        if (LG) LG.mount();
         watchBal();
       }
     }
@@ -1736,7 +1772,7 @@
     }
 
     // 一盘打完的领奖台（gongzhu.js showFinal，?gzend=b）用：读余额、记一笔、飞金币
-    function pay(n, why) { const s = read(); if (RELIEF && n < 0) n = Math.max(n, -Math.max(0, s.coins)); s.coins += n; s.led.push({ t: Date.now(), why, n }); if (!write(s)) return false; ledTrk(s, why, n); paintChip(); return s.coins; }
+    function pay(n, why, r) { const s = read(); if (RELIEF && n < 0) n = Math.max(n, -Math.max(0, s.coins)); s.coins += n; s.led.push(r ? { t: Date.now(), why, n, r } : { t: Date.now(), why, n }); if (!write(s)) return false; ledTrk(s, why, n); paintChip(); return s.coins; }
     /* 积分不够：一张小卡——大金币、余额 / 门槛的进度条，两个键：去签到（开「我的」）/ 去入门场 */
     function low(tier, toEasy, go) {
       if (RELIEF) { broke({ mode: 'start', tier, go, alt: toEasy }); return; }
@@ -1881,7 +1917,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt };
+    const api = { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, ledger: LG ? () => LG.open() : null };
     root.GongzhuMePv.api = api;
     return api;
   }

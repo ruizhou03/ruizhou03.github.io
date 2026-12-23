@@ -450,16 +450,40 @@
       if (kind === 'online') { bindOnline(body); A.NET.warm(); fillBack(body); bindSwipe(body); }
       if (kind === 'solo') { paintStart(body); bindSwipe(body); }
       mask.hidden = false;
-      sheet.style.transform = '';
+      unpin();
       if (!reduce()) { mask.classList.remove('is-in'); void mask.offsetWidth; mask.classList.add('is-in'); }
     }
+    // 收起：一路滑出屏幕底边（横屏往右），遮罩同时淡掉。样子在 gongzhu-cover.css .is-out，OUT_MS 比那边的 0.34 秒略长
+    const OUT_MS = 380;
     function closeSheet(now) {
       if (!mask || mask.hidden) return;
+      if (!now && !reduce() && mask.classList.contains('is-out')) return;   // 正在收
       const gen = ++sheetGen;
       if (now || reduce()) { mask.hidden = true; return; }
+      pin();
       mask.classList.remove('is-in');
       mask.classList.add('is-out');
-      setTimeout(() => { if (gen === sheetGen) { mask.hidden = true; mask.classList.remove('is-out'); sheet.style.transform = ''; } }, 230);
+      setTimeout(() => { if (gen === sheetGen) { mask.hidden = true; mask.classList.remove('is-out'); unpin(); } }, OUT_MS);
+    }
+    // 收起前把此刻的样子钉住，接着往下走才不跳：升到一半 / 拖到一半的位置、遮罩深浅；
+    // 手机键盘还开着时，单子垫在键盘上面，键盘一收垫高就没了、单子会猛地掉一截——把垫高的那截换成单子自己的下边距
+    function pin() {
+      const ms = getComputedStyle(mask), ss = getComputedStyle(sheet), h = sheet.offsetHeight;
+      const kb = parseFloat(ms.paddingBottom) || 0, pb = parseFloat(ss.paddingBottom) || 0, tf = ss.transform, op = ms.opacity;
+      if (tf !== 'none') sheet.style.transform = tf;
+      if (op !== '1') mask.style.opacity = op;
+      if (kb > 0) {
+        mask.style.paddingBottom = '0px';
+        sheet.style.maxHeight = 'none';
+        sheet.style.height = h + kb + 'px';
+        sheet.style.paddingBottom = pb + kb + 'px';
+      }
+      const a = document.activeElement;
+      if (a && a !== sheet && sheet.contains(a)) a.blur();   // 键盘跟着一起收
+    }
+    function unpin() {
+      mask.style.opacity = mask.style.paddingBottom = '';
+      sheet.style.transform = sheet.style.maxHeight = sheet.style.height = sheet.style.paddingBottom = '';
     }
     // 往下拖设置单：跟手，拖过 80px（或甩得快）就收起；横屏抽屉不拖
     function dragToClose(sh) {

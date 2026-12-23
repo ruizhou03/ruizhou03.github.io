@@ -21,3 +21,39 @@ test('样式表里没有给手牌里的牌写 z-index', () => {
   }
   assert.deepStrictEqual(bad, []);
 });
+
+/* 发牌：发给我的从左到右一张张来，在飞的那张永远在最右边，才不会盖住它右边的牌（2026-12-22 用户：教程里先发方块、最后才补草花，草花 9 还盖住了方块 Q）。
+ * 不能指望这手牌存进来就是排好的——教程的牌是手写的，联机的是服务器给的，所以要在发牌那里自己排 */
+test('发牌时按手牌从左到右的顺序发给我，不看这手牌存的是什么顺序', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  const deal = js.slice(js.indexOf('async function dealIntro()'), js.indexOf('const DEAL_TAP_SKIP'));
+  assert.match(deal, /const mine = R\.sortHand\(r\.hands\[0\]\.slice\(\)\);/);
+  assert.match(deal, /order\.push\(\[s, s \? r\.hands\[s\]\[k\] : mine\[k\]\]\)/);
+  assert.doesNotMatch(deal, /order\.push\(\[s, r\.hands\[s\]\[k\]\]\)/);
+});
+
+/* 抬起来只有一个意思：已经选中。教程里提示的那张留在原地发金光（2026-12-22 用户：它半抬着，以为选好了，一直点「出牌」没反应） */
+test('教程里提示的牌不抬起来；没点它之前「出牌」不亮、点不动', () => {
+  const css = fs.readFileSync(path.join(DIR, 'gongzhu.css'), 'utf8');
+  const frames = css.slice(css.indexOf('@keyframes gz-breathe {'), css.indexOf('.gz-btn.is-suggest'));
+  const lifts = [...frames.matchAll(/translateY\(calc\(var\(--u\) \* (-?[\d.]+)\)\)/g)].map((m) => Math.abs(+m[1]));
+  assert.ok(lifts.length && Math.max(...lifts) <= 0.06, '只能在原地轻轻晃：' + lifts);
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  assert.match(js, /els\.play\.disabled = !\(myTurn && selected >= 0 && legal\.includes\(selected\)\);/);
+  assert.doesNotMatch(js, /selected = suggestCard/);
+});
+
+test('讲解时点到自己的牌：讲完正好轮到我，这一下就把它选上，不用再点一次', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  const at = js.indexOf("e.target.closest('#gzHand .gz-card'), c = el ?"), body = js.slice(at, at + 700);
+  assert.ok(at > 0);
+  assert.match(body, /coachAdvance\(\);[\s\S]*if \(c < 0 \|\| coachNext \|\| busy \|\| !match\.round\) return;[\s\S]*onCardTap\(c, now\)/);
+});
+
+test('教程点亮吃牌区要等牌落稳、分数数完，从原大小慢慢鼓起来', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  const at = js.indexOf('function focusCaps('), body = js.slice(at, js.indexOf('function parkFocusPop('));
+  assert.ok(at > 0);
+  assert.match(body, /\.is-rolling, \.incoming/);
+  assert.match(body, /row\.animate\(\[\{ transform: 'scale\(1\)'/);
+});

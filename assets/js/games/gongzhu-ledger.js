@@ -1,0 +1,444 @@
+/* 拱猪 · 猪币流水（window.GongzhuLedger，2026-12-23 用户：图没说清横轴是什么、要能点进去细看、要实时）
+ *
+ *  · 横轴一律是时间，不是笔数：近 7 天 / 近 30 天 / 全部 = 每天一个点（那天收盘时的余额，没动的日子照样占一格）；
+ *    今天 = 从 0:00 到现在的真实钟点，动一笔拐一下。横轴写日期 / 钟点，纵轴写余额。
+ *    左边起点是这段时间开始前的余额，所以线的起落 = 上面写的那个增减。
+ *  · 「我的」里是一张摘要卡（近 7 天增减 + 走势 + 最近三笔），点开是整页：时间段、走势（按住看某天）、收支分类、每天每笔（带当时余额）。
+ *  · 实时：me-pv 每次写账都会叫 sync()；别处直接改存档的（账号补偿、另一个标签页、换设备同步）靠 storage 事件 + 每秒对一次兜底；
+ *    过了零点「今天」也会跟着换。新来的那笔底色亮一下。
+ *
+ * 数据还是 gz.mepv.v1 的 led（{t 时间, why 原因, n 增减, d? 签到算哪天, k? 会员加成归签到 sg / 任务 tk}），这里只读不写。
+ * build / view / ticks 是纯函数，tests/gongzhu-ledger.test.js 会跑。?gzled=0 回旧版折叠流水 */
+(function (root) {
+  'use strict';
+
+  const DAY = 86400000;
+  const dayAt = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY);
+  const partsOf = (d) => { const u = new Date(d * DAY); return [u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCDay()]; };
+  const dayStart = (d) => { const p = partsOf(d); return new Date(p[0], p[1], p[2]).getTime(); };   // 当地零点
+  const mdS = (d) => { const p = partsOf(d); return (p[1] + 1) + '/' + p[2]; };
+  const mdL = (d) => { const p = partsOf(d); return (p[1] + 1) + '月' + p[2] + '日'; };
+  const wk = (d) => '周' + '日一二三四五六'[partsOf(d)[3]];
+  const hm = (t) => { const x = new Date(t); return x.getHours() + ':' + String(x.getMinutes()).padStart(2, '0'); };
+
+  // 开始 – 结束；跨了天两头都带日期
+  const spanL = (a, b) => { const x = dayAt(a), y = dayAt(b), p = (d, t) => (x === y ? '' : mdS(d) + ' ') + hm(t); return p(x, a) + ' – ' + p(y, b); };
+
+  const CATS = [['game', '对局'], ['sign', '签到'], ['task', '任务'], ['medal', '勋章'], ['gift', '礼包'], ['shop', '商店']];
+  const GAME = /场入场|场第 \d+ 局|场中途离开|^名次奖|^当猪/;
+  const SIGN = /^(签到|补签|签到翻倍|连签补差)$/;
+  const TASK = /^(打满|打完|吃 1 次|拿 1 次|今日首|和好友联机|看视频|新手任务|新手宝箱)/;
+  const SHOP = /^(商店 · |会员 \d+ 天|会员续费|记牌器|加倍卡)/;
+  const SAY = { 看视频: '视频奖励' };   // 账上记的名目 → 流水里写的字（以前的旧账也跟着换）
+  function catOf(x) {
+    if (GAME.test(x.why)) return 'game';
+    if (x.why === '会员加成') return x.k === 'tk' ? 'task' : 'sign';
+    if (SIGN.test(x.why)) return 'sign';
+    if (/^勋章/.test(x.why)) return 'medal';
+    if (TASK.test(x.why)) return 'task';
+    return SHOP.test(x.why) || x.n < 0 ? 'shop' : 'gift';
+  }
+
+  /* 一盘的名次。2026-12-23 起入账时记在 r 上（gongzhu.js bindEndPays / quitSettle）；以前的账没记，按「名次奖 ÷ 局数」对当时的奖表推回来：
+   * 每局底数 普通 300/100/0/−100（12-09 前 100/30/−30/−100），高手 ×3，入门只有第一名有；加倍卡 ×2 也落在同一边。推不准就不写 */
+  const RANK = ['', '第一名', '第二名', '第三名', '第四名'], PAY_B = Date.UTC(2026, 11, 9, 1, 33);
+  const PRIZE = /^(名次奖|当猪)$|场中途离开/, EXTRA = /^(名次奖翻倍|当猪少扣)$/;
+  function rankOf(it, later) {
+    const p = it.parts.find((x) => PRIZE.test(x.why));
+    if (p && p.r) return p.r;
+    const easy = /入门/.test(it.name), old = it.t0 < PAY_B, per = p ? p.n / (Math.max(1, it.rounds) * (/高手/.test(it.name) ? 3 : 1)) : 0;
+    if (per > 0) return easy || per > (old ? 65 : 220) ? 1 : 2;
+    if (per < 0) return old && per > -65 ? 3 : 4;
+    // 打完了却没有名次奖那笔 = 第三名（那时 0 不记账）；后面还没开新的一盘（领奖台可能还没看）、输到 0 没得扣的都说不准
+    return later && !old && !easy && it.rounds && it.rounds >= it.plan && it.bal > 0 ? 3 : 0;
+  }
+  // 账上的名目 → 界面上写的字；it = 这笔所在的那一盘
+  function say(x, it) {
+    if (/场入场/.test(x.why)) return '入场券';
+    if (EXTRA.test(x.why)) return '视频奖励';
+    if (PRIZE.test(x.why)) return (it && RANK[it.rank]) || (x.why === '当猪' ? RANK[4] : x.why.replace(/ · 名次$/, ''));
+    return SAY[x.why] || (it && it.cat === 'game' && !it.loose ? x.why.replace(/^.*场(第 \d+ 局).*$/, '$1') : x.why);
+  }
+
+  /* 账 → 一条条：入场 → 各局 → 名次奖合成「一盘」；会员加成并进它前面那一笔。每条带 bal = 这条最后一笔之后的余额。
+   * 一条算在最后一笔那天（跨零点的一盘算第二天），走势、增减、明细都照这个归，三处永远对得上 */
+  function build(s, now) {
+    const led = (s.led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, d: x && x.d, k: x && x.k, r: x && x.r, i }))
+      .sort((a, b) => a.t - b.t || a.i - b.i);
+    let bal = s.coins - led.reduce((a, x) => a + x.n, 0), open = null, last = null;
+    const items = [], today = dayAt(now);
+    const put = (it, x) => { it.parts.push(x); it.n += x.n; it.t = x.t; it.bal = bal; };
+    const make = (o, x) => { const it = Object.assign({ parts: [], n: 0, t0: x.t }, o); put(it, x); items.push(it); return it; };
+    led.forEach((x) => {
+      bal += x.n;
+      const cat = catOf(x);
+      if (cat === 'game') {
+        if (/场入场/.test(x.why)) {
+          open = last = make({ cat, name: x.why.replace(/入场.*$/, ''), plan: +((x.why.match(/(\d+) 局/) || [])[1] || 0), rounds: 0, no: 0 }, x);
+          return;
+        }
+        // 入门场不收入场券：从它的第一局起算一盘；局数往回走 / 换了场次 = 又开了一盘
+        const rd = x.why.match(/^(.+场)第 (\d+) 局/), no = rd ? +rd[2] : 0;
+        if (rd && (!open || open.name !== rd[1] || no <= open.no)) {
+          open = last = make({ cat, name: rd[1], plan: 0, rounds: 1, no }, x);
+          return;
+        }
+        const it = open || (EXTRA.test(x.why) ? last : null);
+        if (it) {
+          put(it, x);
+          if (rd) { it.rounds++; it.no = no; } else open = null;
+          return;
+        }
+        make({ cat, name: say(x), loose: true }, x);
+        return;
+      }
+      const p = items[items.length - 1];
+      if (x.why === '会员加成' && p && p.cat === cat && !p.vip && x.t - p.t < 500) { const t = p.t; put(p, x); p.t = t; p.vip = x.n; return; }
+      const m = x.why.match(/^(商店|勋章|补偿|新手任务) · (.+)$/);
+      make({ cat, name: m ? m[2] : say(x), tag: m ? m[1] : '', d: x.d }, x);
+    });
+    for (let i = items.length - 1, later = false; i >= 0; i--) {
+      const it = items[i];
+      if (it.cat !== 'game' || it.loose) continue;
+      it.rank = rankOf(it, later); it.quit = it.parts.some((x) => /场中途离开/.test(x.why)); later = true;
+    }
+    items.forEach((it, i) => { it.i = i; it.day = Math.min(today, dayAt(it.t)); it.key = it.t0 + '|' + it.parts[0].why; });
+    items.sort((a, b) => b.t - a.t || b.i - a.i);
+    return { items, coins: s.coins, today, first: items.reduce((a, it) => Math.min(a, it.day), today) };
+  }
+
+  const RANGES = [['d1', '今天', '今天', 1], ['d7', '7 天', '近 7 天', 7], ['d30', '30 天', '近 30 天', 30], ['all', '全部', '全部', 0]];
+
+  // 某段时间：{ label, net, list, cats, pts:[{x 0–1, v 余额, n 增减, at 说明}], step 是否台阶线, xt:[{x, label}] }
+  function view(b, range, now) {
+    const R = RANGES.find((r) => r[0] === range) || RANGES[1], today = b.today;
+    const from = Math.max(b.first, R[3] ? today - R[3] + 1 : b.first);
+    const list = b.items.filter((it) => it.day >= from), net = list.reduce((a, it) => a + it.n, 0);
+    const base = b.coins - net, before = list.length < b.items.length;   // before = 这段之前就有账 → 左边从那时的余额画起
+    const out = { label: R[2], net, list, from, pts: [], xt: [], step: from === today, cats: [] };
+    CATS.forEach(([k, name]) => {
+      const l = list.filter((it) => it.cat === k);
+      if (l.length) out.cats.push({ k, name, n: l.reduce((a, it) => a + it.n, 0) });
+    });
+    let v = base;
+    if (out.step) {
+      const mid = dayStart(today), ps = [];
+      list.forEach((it) => it.parts.forEach((x) => ps.push(Object.assign({ w: (it.cat === 'game' && !it.loose ? it.name + ' ' : '') + say(x, it) }, x))));
+      ps.sort((a, c) => a.t - c.t || a.i - c.i);
+      const t0 = before || !ps.length ? mid : Math.max(mid, Math.min(ps[0].t, now - 1800000)), T0 = Math.min(t0, now - 60000), len = now - T0;
+      const X = (t) => Math.max(0, Math.min(1, (t - T0) / len));
+      if (before || !ps.length) out.pts.push({ x: X(mid), v, n: 0, at: hm(mid), lead: true });
+      ps.forEach((x) => { v += x.n; out.pts.push({ x: X(x.t), v, n: x.n, at: hm(Math.max(mid, Math.min(now, x.t))) + ' ' + x.w }); });
+      // 图上任意一刻：那时的钟点和余额（2026-12-23 用户：看当天时指标要跟着箭头走，不能只停在有变化的点上）
+      out.read = (q) => {
+        const x = Math.max(out.pts[0].x, Math.min(1, q));
+        let i = 0;
+        while (i < out.pts.length - 1 && out.pts[i + 1].x <= x) i++;
+        return { i, x, v: out.pts[i].v, n: 0, at: hm(T0 + x * len), lead: true };
+      };
+      out.end = 1;   // 最后一笔之后余额没动：线平着画到现在
+      const hrs = len / 3600000, st = [0.25, 0.5, 1, 2, 3, 4, 6].find((h) => hrs / h <= 4) || 6;
+      out.xt.push({ x: 0, label: hm(T0), a: 'start' });
+      for (let t = mid; t < now; t += st * 3600000) { const x = X(t); if (t > T0 && x > 0.14 && x < 0.86) out.xt.push({ x, label: hm(t) }); }
+      out.xt.push({ x: 1, label: '现在', a: 'end' });
+      return out;
+    }
+    const days = today - from + 1, every = Math.ceil(days / 100), sum = new Map();   // 超过 100 天：几天并成一个点
+    list.forEach((it) => sum.set(it.day, (sum.get(it.day) || 0) + it.n));
+    if (before) out.pts.push({ x: 0, v, n: 0, at: mdL(from - 1), lead: true });
+    let acc = 0, d0 = from;
+    for (let d = from; d <= today; d++) {
+      const n = sum.get(d) || 0; v += n; acc += n;
+      if ((today - d) % every) continue;
+      out.pts.push({ x: (d - from + 0.5) / days, v, n: acc, at: d0 === d ? (d === today ? '今天' : mdL(d) + ' ' + wk(d)) : mdL(d0) + '–' + mdL(d) });
+      acc = 0; d0 = d + 1;
+    }
+    const gap = days <= 7 ? 1 : Math.ceil(days / 5);
+    for (let d = today; d >= from; d -= gap) out.xt.unshift({ x: (d - from + 0.5) / days, label: d === today ? '今天' : mdS(d) });
+    return out;
+  }
+
+  // 纵轴：几条整数线（want = 大概分几格）
+  function ticks(vals, want) {
+    let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (hi - lo < 200) { const m = (hi + lo) / 2, p = Math.max(200, Math.abs(m) * 0.04); lo = lo >= 0 ? Math.max(0, m - p) : m - p; hi = m + p; }
+    const raw = (hi - lo) / (want || 2), k = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map((q) => q * k).find((q) => q >= raw) || 10 * k;
+    const y0 = Math.floor(lo / st) * st, y1 = Math.ceil(hi / st) * st, out = [];
+    for (let y = y0; y <= y1 + st / 2; y += st) out.push(y);
+    return out;
+  }
+
+  /* api = { read, COIN, fmt, esc, back, chev, raw() 存档原文, panel() 「我的」, external() 账被别处改了, settle() 余额数字对齐 } */
+  function create(api) {
+    const fmt = api.fmt, esc = api.esc;
+    const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
+    const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'dn' : 'ze');
+    const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+    // 图标一套画法：墨线 1.7、主体填白。对局 = 设置里「手牌大小」那三张扇开的牌（gongzhu.js SET_IC.hand，2026-12-23 用户点名照它）；勋章 = 带绶带的星章
+    const ic = (p) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>', W = ' fill="#fffdf8"';
+    const IC = {
+      game: ic('<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)"' + W + '/><rect x="8" y="5.5" width="8" height="12" rx="1.6"' + W + '/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)"' + W + '/>'),
+      sign: ic('<rect x="4" y="5.5" width="16" height="14" rx="2.5"' + W + '/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 14.5l2 2 4-4"/>'),
+      task: ic('<rect x="5" y="5" width="14" height="15.5" rx="2.5"' + W + '/><path d="M9 3.5h6v3.4H9z"' + W + '/><path d="M8.8 13.4l2.3 2.3 4.2-4.6"/>'),
+      medal: ic('<path d="M8.4 13.6L7 21l5-2.9 5 2.9-1.4-7.4"' + W + '/><circle cx="12" cy="8.9" r="6.2"' + W + '/><path d="M12 6l.8 1.9 2.1.2-1.6 1.4.5 2.1-1.8-1.1-1.8 1.1.5-2.1-1.6-1.4 2.1-.2z" fill="#1d1b18" stroke-width=".7"/>'),
+      gift: ic('<rect x="4" y="9" width="16" height="11" rx="1.5"' + W + '/><path d="M3 9h18M12 9v11M12 9c-2-4-6-5-6-2s4 2 6 2c2 0 6 1 6-2s-4-2-6 2"/>'),
+      shop: ic('<path d="M5.5 8.5h13l1 11.5h-15z"' + W + '/><path d="M8.8 11V7.2a3.2 3.2 0 0 1 6.4 0V11"/>'),
+    };
+
+    const FOLD = '<svg class="fd" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.3L6 7.8l3.5-3.5"/></svg>';
+
+    /* ───── 走势图 ───── */
+    function draw(box, v, full) {
+      const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight);
+      if (!W || !H || !v.pts.length) return null;
+      const ys = ticks(v.pts.map((p) => p.v), full ? 3 : 2), lab = ys.map(fmt), gl = Math.max.apply(null, lab.map((s) => s.length)) * 6.7 + 9, pr = 7, pt = 8, pb = 20;
+      const X = (x) => gl + x * (W - gl - pr), Y = (y) => pt + (1 - (y - ys[0]) / (ys[ys.length - 1] - ys[0])) * (H - pt - pb);
+      const P = v.pts.map((p) => [X(p.x), Y(p.v)]), f = (n) => n.toFixed(1), end = P[P.length - 1];
+      let d = 'M' + f(P[0][0]) + ' ' + f(P[0][1]);
+      for (let i = 1; i < P.length; i++) d += (v.step ? 'H' + f(P[i][0]) + 'V' + f(P[i][1]) : 'L' + f(P[i][0]) + ' ' + f(P[i][1]));
+      const ex = v.end ? X(1) : end[0];
+      if (v.end) d += 'H' + f(ex);
+      // 横轴的字挤着了就隔一个 / 隔两个写（320 宽的手机放不下七个日期），间隔一律相等，「今天 / 现在」总在
+      const place = (k) => {
+        const l = v.xt.filter((_, i) => (v.xt.length - 1 - i) % k === 0).map((t) => {
+          const x = X(t.x), w = t.label.length * (/[^\d/:]/.test(t.label) ? 11.5 : 6.6), a = t.a || (x + w / 2 > W ? 'end' : 'middle');
+          return { a, x: a === 'end' ? W : x, w, l: a === 'end' ? W - w : a === 'start' ? x : x - w / 2, s: t.label };
+        });
+        return l.every((t, i) => !i || l[i - 1].l + l[i - 1].w + 4 <= t.l) ? l : null;
+      };
+      let k = 1, xl = null;
+      while (!(xl = place(k))) k++;
+      const svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
+        ys.map((y, i) => '<path class="gd" d="M' + f(gl) + ' ' + f(Y(y)) + 'H' + W + '"/><text class="yl" x="' + f(gl - 7) + '" y="' + f(Y(y) + 3.8) + '">' + lab[i] + '</text>').join('') +
+        xl.map((t) => '<text class="xl" text-anchor="' + t.a + '" x="' + f(t.x) + '" y="' + (H - 4) + '">' + t.s + '</text>').join('') +
+        '<path class="ln" d="' + d + '"/>' +
+        (!v.step && v.pts.length <= 12 ? P.slice(0, -1).map((p, i) => (v.pts[i].lead ? '' : '<circle class="pt" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="2.6"/>')).join('') : '') +
+        (full ? '<path class="cx" d=""/>' : '') + '<circle class="ed" cx="' + f(ex) + '" cy="' + f(end[1]) + '" r="4.5"/>' + (full ? '<circle class="cd" r="4.5"/>' : '') + '</svg>';
+      if (box.__svg !== svg) { box.innerHTML = svg; box.__svg = svg; }
+      return { P, H, pt, pb, X, Y, q: (px) => (px - gl) / (W - gl - pr) };
+    }
+
+    /* ───── 一条条 ───── */
+    /* 一盘点开（2026-12-23 用户：能折叠；入场券、每一局、最后的名次分量不一样）：名次最重放最上，各局两列小格，入场券最轻 */
+    function gameHtml(it) {
+      const ln = (c, w, n, k) => '<span class="' + c + '"><em>' + w + '</em><b' + (k ? ' class="' + cls(n) + '"' : '') + '>' + sgn(n) + '</b></span>';
+      const of = (re) => it.parts.filter((x) => re.test(x.why)), pz = of(PRIZE), rd = of(/场第 \d+ 局/);
+      const rk = pz.length ? pz.map((x) => ln('rk', esc(say(x, it)), x.n, true)).join('') : it.rank ? ln('rk', RANK[it.rank], 0, true) : '';
+      return '<div class="parts"><div><div class="in">' + rk + of(EXTRA).map((x) => ln('rk', say(x, it), x.n, true)).join('') +
+        (rd.length ? '<div class="rd">' + rd.map((x) => ln('', esc(say(x, it)) + (/代打/.test(x.why) ? '<i>代打</i>' : ''), x.n)).join('') + '</div>' : '') +
+        of(/场入场/).map((x) => ln('fe', say(x, it), x.n) + '<span class="fe tm"><em>时间</em><b>' + spanL(x.t, it.t) + '</b></span>').join('') + '</div></div></div>';
+    }
+    function rowHtml(it, o) {
+      const sub = [o.day ? (it.day === o.today ? hm(it.t) : it.day === o.today - 1 ? '昨天 ' + hm(it.t) : mdL(it.day)) : hm(it.t)], game = it.cat === 'game' && !it.loose;
+      if (game) sub.push(it.rounds + (it.plan && it.rounds < it.plan ? ' / ' + it.plan : '') + ' 局', it.quit ? '中途离开' : RANK[it.rank]);
+      if (typeof it.d === 'number' && it.d !== it.day && it.cat === 'sign') sub.push(mdL(it.d));
+      if (it.tag) sub.push(it.tag);
+      if (it.vip) sub.push('会员 +' + fmt(it.vip));
+      const g = o.full && game && it.parts.length > 1, on = g && o.open.has(it.key);
+      return '<li class="' + (g ? 'g' + (on ? ' open' : '') : '') + (o.fresh && o.fresh(it) ? ' is-new' : '') + '"' + (g ? ' data-lgk="' + esc(it.key) + '" role="button" tabindex="0" aria-expanded="' + on + '"' : '') + '>' +
+        '<span class="ic">' + IC[it.cat] + '</span><span class="nm">' + esc(it.name) + (g ? FOLD : '') + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small></span>' +
+        '<span class="am"><b class="' + cls(it.n) + '">' + sgn(it.n) + '</b>' + (o.full ? '<small>余额 ' + fmt(it.bal) + '</small>' : '') + '</span>' + (g ? gameHtml(it) : '') + '</li>';
+    }
+
+    // 上一次摆出来的样子：新来的 / 变了数的那条亮一下
+    const seen = (items) => new Map(items.map((it) => [it.key, it.n]));
+    const freshOf = (old) => (old ? (it) => old.get(it.key) !== it.n : null);
+
+    /* ───── 「我的」里的摘要卡 ───── */
+    const cardRange = (b) => (b.first === b.today ? 'd1' : 'd7');
+    let cardSeen = null;
+    function card() {
+      const now = Date.now(), b = build(api.read(), now);
+      if (!b.items.length) return '';
+      const v = view(b, cardRange(b), now), fresh = freshOf(cardSeen);
+      cardSeen = seen(b.items);
+      return '<div class="gzmp-card gzlg-card" data-lgopen><button type="button" class="gzlg-hd" aria-label="流水">流水' + api.chev + '</button>' +
+        '<div class="gzlg-sub"><span>' + v.label + '</span><b class="' + cls(v.net) + '">' + sgn(v.net) + '</b></div>' +
+        '<div class="gzlg-ch" data-lgch></div><ul class="gzlg-ul">' + b.items.slice(0, 3).map((it) => rowHtml(it, { day: true, today: b.today, fresh })).join('') + '</ul></div>';
+    }
+    function paintCard() {
+      const p = api.panel(), box = p && p.querySelector('.gzlg-card [data-lgch]');
+      if (!box) return;
+      const now = Date.now(), b = build(api.read(), now);
+      draw(box, view(b, cardRange(b), now), false);
+    }
+    // 「我的」每次重摆完叫一下：画图、开始盯着账
+    let ro = null, timer = 0, raw = null, day = 0;
+    function mount() {
+      paintCard();
+      const p = api.panel(), box = p && p.querySelector('.gzlg-card [data-lgch]');
+      if (ro) ro.disconnect();
+      if (box && root.ResizeObserver) { ro = new root.ResizeObserver(() => paintCard()); ro.observe(box); }
+      raw = api.raw(); day = dayAt(Date.now());
+      if (!timer) timer = setInterval(check, 1000);
+    }
+    function sync() {
+      const p = api.panel(), old = p && p.querySelector('.gzlg-card');
+      raw = api.raw(); day = dayAt(Date.now());
+      if (old) {
+        const t = document.createElement('div'); t.innerHTML = card();
+        if (t.firstElementChild) { old.replaceWith(t.firstElementChild); mount(); }
+      }
+      if (page) paint();
+    }
+    // 兜底：账被别处改了（不经过 me-pv 的 write），或者过了零点
+    function check() {
+      if (!api.panel()) { clearInterval(timer); timer = 0; return; }
+      if (!document.hidden) api.settle();
+      if (page && cur.step && at < 0 && !document.hidden && Date.now() - cur.now > 60000) paint();   // 今天的图右端是「现在」：开着不动也一分钟往前走一次
+      if (document.hidden || (api.raw() === raw && dayAt(Date.now()) === day)) return;
+      raw = api.raw(); day = dayAt(Date.now());
+      api.external();
+      if (page) paint();
+    }
+    root.addEventListener('storage', () => { if (timer) check(); });
+    document.addEventListener('visibilitychange', () => { if (timer) check(); });
+
+    /* ───── 整页 ───── */
+    let page = null, range = '', cat = 'all', show = 30, opened = new Set(), pageSeen = null, cur = null, geo = null, pro = null, balNow = null, rollId = 0;
+    const $ = (q) => page.querySelector(q);
+    function open() {
+      if (page) return;
+      const b = build(api.read(), Date.now());
+      range = b.first === b.today ? 'd1' : 'd7'; cat = 'all'; show = 30; opened = new Set(); pageSeen = null; balNow = null;
+      page = document.createElement('section');
+      page.className = 'gzmp is-b is-pol gzlg';
+      page.setAttribute('role', 'dialog');
+      page.setAttribute('aria-label', '流水');
+      page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-lgx aria-label="返回">' + api.back + '</button><h2>流水</h2>' +
+        '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + RANGES.map((r) => '<button type="button" role="tab" data-lgr="' + r[0] + '">' + r[1] + '</button>').join('') + '</span></div>' +
+        '<div class="gzmp-body"><div class="gzmp-in"><div class="gzmp-card"><div class="gzlg-bal">' + api.COIN + '<b></b></div><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>' +
+        '<div class="gzlg-ch is-full" data-lgch tabindex="0" role="img"></div></div>' +
+        '<div class="gzmp-card gzlg-cats"></div><div class="gzmp-card gzlg-list"></div></div></div>';
+      document.body.appendChild(page);
+      page.addEventListener('click', click);
+      page.addEventListener('keydown', key);
+      bindScrub($('[data-lgch]'));
+      paint();
+      if (root.ResizeObserver) { pro = new root.ResizeObserver(() => { if (page && cur) geo = draw($('[data-lgch]'), cur, true); }); pro.observe($('[data-lgch]')); }
+      if (document.hidden || /[?&]still=1/.test(location.search) || reduce()) { page.style.transition = 'none'; page.classList.add('is-on'); }
+      else requestAnimationFrame(() => requestAnimationFrame(() => page && page.classList.add('is-on')));
+    }
+    function close() {
+      if (!page) return;
+      const p = page; page = null; cur = geo = null;
+      if (pro) { pro.disconnect(); pro = null; }
+      cancelAnimationFrame(rollId);
+      p.classList.remove('is-on');
+      setTimeout(() => p.remove(), 340);
+    }
+    // 上面三行字：平时 = 现在的余额 + 这段时间的增减；按住图上某一点 = 那天收盘的余额 + 那天的增减
+    function head(p) {
+      const s = $('.gzlg-sub'), b = $('.gzlg-bal b');
+      s.firstChild.textContent = p ? p.at : cur.label;
+      s.lastChild.textContent = p && p.lead ? '' : sgn(p ? p.n : cur.net);
+      s.lastChild.className = cls(p ? p.n : cur.net);
+      cancelAnimationFrame(rollId);
+      if (p) { b.textContent = fmt(p.v); return; }
+      const to = cur.coins, from = balNow;
+      balNow = to;
+      if (from == null || from === to || reduce()) { b.textContent = fmt(to); return; }
+      const t0 = performance.now(), tick = (t) => {   // 开着页面时变了：数字滚过去
+        const k = Math.max(0, Math.min(1, (t - t0) / 500));
+        b.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) rollId = requestAnimationFrame(tick);
+      };
+      rollId = requestAnimationFrame(tick);
+    }
+    function paint() {
+      const now = Date.now(), b = build(api.read(), now), ch = $('[data-lgch]');
+      cur = view(b, range, now); cur.coins = b.coins; cur.now = now;
+      page.querySelectorAll('[data-lgr]').forEach((x) => { const on = x.dataset.lgr === range; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+      geo = draw(ch, cur, true);
+      ch.setAttribute('aria-label', cur.label + '余额变化，' + sgn(cur.net));
+      ch.classList.remove('is-at'); at = -1;
+      head(null);
+      // 收支：各类加起来 = 上面那个增减
+      const max = Math.max.apply(null, cur.cats.map((c) => Math.abs(c.n)).concat(1)), cs = $('.gzlg-cats');
+      cs.hidden = !cur.cats.length;
+      cs.innerHTML = '<div class="gzmp-h">收支</div>' + cur.cats.slice().sort((a, c) => c.n - a.n).map((c) =>
+        '<button type="button" data-lgc="' + c.k + '" data-go="1"><span class="ic">' + IC[c.k] + '</span><span class="nm">' + c.name + '</span>' +
+        '<i><u class="' + cls(c.n) + '" style="width:' + (c.n ? Math.max(2, Math.abs(c.n) / max * 100).toFixed(1) : 0) + '%"></u></i><b class="' + cls(c.n) + '">' + sgn(c.n) + '</b></button>').join('');
+      paintList(b, freshOf(pageSeen));
+      pageSeen = seen(b.items);
+    }
+    function paintList(b, fresh) {
+      if (cat !== 'all' && !cur.cats.some((c) => c.k === cat)) cat = 'all';
+      const list = cur.list.filter((it) => cat === 'all' || it.cat === cat), sum = new Map();
+      list.forEach((it) => sum.set(it.day, (sum.get(it.day) || 0) + it.n));
+      let h = '<div class="gzlg-lf">' + [['all', '全部']].concat(cur.cats.map((c) => [c.k, c.name])).map(([k, t]) => '<button type="button" data-lgc="' + k + '"' + (k === cat ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>', d = null;
+      list.slice(0, show).forEach((it) => {
+        if (it.day !== d) {
+          if (d != null) h += '</ul>';
+          d = it.day;
+          h += '<div class="gzlg-day"><span>' + (d === b.today ? '今天' : d === b.today - 1 ? '昨天' : mdL(d)) + '<small>' + wk(d) + '</small></span><b class="' + cls(sum.get(d)) + '">' + sgn(sum.get(d)) + '</b></div><ul class="gzlg-ul">';
+        }
+        h += rowHtml(it, { full: true, today: b.today, open: opened, fresh });
+      });
+      h += d != null ? '</ul>' : '<div class="gzmp-lempty">还没有流水</div>';
+      if (list.length > show) h += '<button type="button" class="gzmp-lmore" data-lgm>更多</button>';
+      const box = $('.gzlg-list'), lf = box.querySelector('.gzlg-lf'), sx = lf ? lf.scrollLeft : 0;
+      box.innerHTML = h;
+      box.querySelector('.gzlg-lf').scrollLeft = sx;
+    }
+    const again = () => paintList(build(api.read(), Date.now()), null);
+    function click(e) {
+      const t = e.target, q = (s) => t.closest(s);
+      if (q('[data-lgx]')) { close(); return; }
+      const r = q('[data-lgr]');
+      if (r) { range = r.dataset.lgr; show = 30; pageSeen = null; paint(); return; }
+      const c = q('[data-lgc]');
+      if (c) {
+        cat = c.dataset.lgc; show = 30; again();
+        const on = $('.gzlg-lf .on'), lf = $('.gzlg-lf');
+        if (c.dataset.go) { lf.scrollLeft = on.offsetLeft - 40; $('.gzlg-list').scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' }); }
+        return;
+      }
+      if (q('[data-lgm]')) { show += 30; again(); return; }
+      const g = q('[data-lgk]');
+      if (g) { const k = g.dataset.lgk, on = !opened.has(k); if (on) opened.add(k); else opened.delete(k); g.classList.toggle('open', on); g.setAttribute('aria-expanded', on); }
+    }
+    let at = -1;
+    function mark(i, r) {   // i = 第几个点（−1 = 收起）；r = 两点之间的某一刻（view.read）
+      const ch = $('[data-lgch]');
+      at = i;
+      if (i < 0 || !geo) { ch.classList.remove('is-at'); if (cur) head(null); return; }
+      const p = r ? [geo.X(r.x), geo.Y(r.v)] : geo.P[i];
+      ch.classList.add('is-at');
+      ch.querySelector('.cx').setAttribute('d', 'M' + p[0].toFixed(1) + ' ' + geo.pt + 'V' + (geo.H - geo.pb));
+      const c = ch.querySelector('.cd'); c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]);
+      head(r || cur.pts[i]);
+    }
+    function key(e) {
+      const g = e.target.closest('[data-lgk]');
+      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.click(); return; }
+      if (e.key === 'Escape') { close(); return; }
+      if (!e.target.closest('[data-lgch]') || !cur || !/^Arrow(Left|Right)$/.test(e.key)) return;
+      e.preventDefault();
+      const n = cur.pts.length;
+      mark(at < 0 ? n - 1 : Math.max(0, Math.min(n - 1, at + (e.key === 'ArrowLeft' ? -1 : 1))));
+    }
+    // 按住 / 滑过走势：今天的图竖线跟着手走，挨到某一笔才吸上去、写出是哪一笔；7 天以上吸到最近那天。松手回到现在。上下划照样滚页面（touch-action: pan-y）
+    function bindScrub(ch) {
+      const go = (e) => {
+        if (!geo) return;
+        const x = e.clientX - ch.getBoundingClientRect().left;
+        let k = 0;
+        geo.P.forEach((p, i) => { if (Math.abs(p[0] - x) <= Math.abs(geo.P[k][0] - x)) k = i; });
+        if (cur.read && Math.abs(geo.P[k][0] - x) > (e.pointerType === 'mouse' ? 4 : 7)) { const r = cur.read(geo.q(x)); mark(r.i, r); return; }
+        mark(k);
+      };
+      const off = () => { if (page) mark(-1); };
+      ch.addEventListener('pointerdown', go);
+      ch.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) go(e); });
+      ['pointerleave', 'pointercancel', 'blur'].forEach((n) => ch.addEventListener(n, off));
+      ch.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') off(); });
+    }
+
+    return { card, mount, sync, open, close };
+  }
+
+  const lib = { create, build, view, ticks, catOf };
+  root.GongzhuLedger = lib;
+  if (typeof module !== 'undefined' && module.exports) module.exports = lib;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -166,10 +166,40 @@ html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; t
 @keyframes gzac-key { 0%, 24%, 100% { transform: none; } 6%, 18% { transform: rotate(-13deg); } 12% { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .gzac-key-k { animation: none; } }
 
-/* 预览 ?gzstart=b：主页面「单机 / 联机」下面一行小字 */
-.gzac-has { display: block; margin: 2px auto 0; padding: 10px 18px; border: 0; background: none; color: #6a6358; cursor: pointer;
-  font: 500 14.5px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .06em; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c9bfae; }
-.gzac-has[hidden] { display: none; }
+/* 「我的」头卡：拱猪号一行，没登录时右端一颗「登录」 */
+.gzac-idr { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+.gzac-idr .gzac-in { flex: none; width: auto; min-width: 0; height: 30px; margin: -8px 0 -6px; padding: 0 13px; font-size: 14px; white-space: nowrap; }
+.gzmp-hero.is-guest .gzmp-nick > svg { display: none; }
+@media (max-width: 345px) { .gzac-idr:has(.gzac-in) .gzac-gid i { display: none; } .gzac-idr .gzac-in { padding: 0 9px; } }
 /* 「进度回来了」带会员卡：左格是余额（黑字；金字只给「得到」） */
 .gzac-bal { width: 100%; }
-.gzac-bal .gzpg-loot > div:not(.is-card) b { color: #1d1b18; }
+.gzac-bal .gzpg-loot > div > b { color: #1d1b18; }
+/* 第二行：比换上之前多了多少（金色）；没多就写余额 / 剩几天（灰） */
+.gzac-bal .gzpg-loot > div > b { display: grid; justify-items: center; gap: 9px; }
+.gzac-bal .gzpg-loot em { font-style: normal; font-size: 20px; line-height: 20px; color: #a9802f; }
+.gzac-bal .gzpg-loot em.is-q { font: 500 15px/20px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #7a7266; }
+/* 预览 ?gzswitch=b：切换账号（档案里灰色小字、设置里一行） */
+.gzac-idr .gzac-sw { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -16px -7px -12px 0; padding: 0; border: 0; background: none; color: #1d1b18; cursor: pointer; }
+.gzac-sw svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gzac-sw:active svg { transform: rotate(40deg); transition: transform .15s; }
+.gzac-swr { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; cursor: pointer; }
+.gzac-swr .gzac-chev { width: 18px; height: 18px; fill: none; stroke: #8a8275; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 「进度回来了」翻数动画：一堆猪币 + 大数字 */
+.gzac-roll { width: 100%; }
+.gzac-roll .gzpg-loot > div { align-content: start; gap: 12px; }
+.gzac-roll .gzpg-loot i > .gzac-pile { width: 98px; height: 104px; overflow: visible; }
+.gzac-rn { position: relative; display: grid; place-items: center; width: 100%; height: 50px; }
+.gzac-rn.is-2 { align-content: center; gap: 9px; }
+.gzac-roll .gzpg-loot > .is-coin { padding-left: 3px; padding-right: 3px; }
+.gzac-num { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.gzac-roll .gzac-num .gzac-coin { width: 19px; height: 19px; flex: none; }
+.gzac-roll .gzac-rn b { color: #1d1b18; font-size: 20px; text-align: center; }
+.gzac-roll.is-solo .gzac-num { gap: 7px; }
+.gzac-roll.is-solo .gzac-num .gzac-coin { width: 26px; height: 26px; }
+.gzac-roll.is-solo .gzac-rn b { font-size: 27px; }
+.gzac-roll .gzac-rn.is-2 b { font-size: 18px; }
+.gzac-roll.is-long:not(.is-solo) .gzac-num b { font-size: 16.5px; }
+.gzac-roll.is-long:not(.is-solo) .gzac-num .gzac-coin { width: 16px; height: 16px; }
+.gzac-rn small { font: 500 15px/20px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #6a6358; }
+.gzac-roll [data-cd] .gzvc-card { transition: filter .45s; }
+.gzac-roll [data-cd].is-dim .gzvc-card { filter: grayscale(1) opacity(.5); }
