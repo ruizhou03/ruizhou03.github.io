@@ -1,6 +1,6 @@
 /* 拱猪「切换账号」的界面（2026-12-22 上线，?gzsw=0 不加载）。真正换号（存好、拉存档、换会话）在 gongzhu-acct-pv.js 的 swapTo，这里只管画。
  * 菜单最底下单独一行（gongzhu-mn-pv.js 看到 window.GongzhuSw 才画）→ 点开是账号清单：
- *   现在用的打勾；这台设备上登录过的，点一下就换，不输密码（用户 12-22）；登录过期了的右边画箭头 = 还要再登录一次；
+ *   现在用的打勾；这台设备上登录过的，点一下就换，不输密码（用户 12-22）；登录过期了的点了再登录一次；两种右边都画箭头（用户 12-22：要统一）；
  *   最后一行「其他账号」（加号，右边不画箭头，用户 12-22）→ 登录框。登录着的时候，登录成功才整个换过去，中途关掉还是原来的账号。
  *   「管理」：把某个账号从清单里移除（公用的设备）。 */
 (function () {
@@ -78,7 +78,7 @@
   function rows(ed) {
     const l = A().list();
     return l.map((x, i) => '<button type="button" class="gzsw-row' + (x.now ? ' is-now' : '') + '" data-o="' + esc(x.o) + '"' + (x.now ? ' aria-current="true"' : '') + '><i>' + face(x.av) + '</i><span><b>' + esc(x.nick || '拱猪玩家') + '</b>' + (x.gid ? '<small>拱猪号 ' + esc(x.gid) + '</small>' : '') + '</span>' +
-      (x.now ? '<em>' + IC.ok + '</em>' : ed ? '<strong class="gzsw-rm">移除</strong>' : x.ready ? '' : IC.chev) + '</button>').join('') +
+      (x.now ? '<em>' + IC.ok + '</em>' : ed ? '<strong class="gzsw-rm">移除</strong>' : IC.chev) + '</button>').join('') +
       '<button type="button" class="gzsw-row is-add" data-o=""><i>' + IC.plus + '</i><span><b>其他账号</b></span></button>';
   }
   function open(ed) {
