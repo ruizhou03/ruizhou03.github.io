@@ -271,7 +271,8 @@
       if (playing && !m.online && d.pre && d.pre === roundKey(m) && !ctrOn(m)) { d.pre = ''; if (!charge(m)) save(); }
       // 2026-12-13 用户：明牌 / 不明牌那一段还没人出牌，记牌器先不出（还会被明牌键挡住）；明牌键收下去再出
       const exposing = !!(playing && ((m.exposing && m.exposing.length) || m.preplay));
-      if (!playing || exposing || !(roomCtr || (!m.online && ctrOn(m)))) { if (box) { box.remove(); box = null; roomyTable(); } lastSig = ''; return; }
+      if (!playing || exposing || !(roomCtr || (!m.online && ctrOn(m)))) { dropGrid(center); if (box) { box.remove(); box = null; roomyTable(); } lastSig = ''; return; }
+      if (CTRV) return paintGrid(m, center);
       const sig = [m.round.played.join(''), m.round.hands[0].length, innerWidth, innerHeight].join('|');
       if (box && box.isConnected && sig === lastSig) return;
       lastSig = sig;
@@ -305,6 +306,72 @@
       }
       place();
       tail();
+    }
+    /* ?gzctr=a|b|c（2026-12-23 用户：对局里的记牌器太丑，好好重新设计）：不要气泡、不要「正」钮，直接画在四家出的牌围着的那块空地上——
+     * 量过各种手机，那里最少也有 206×114，永远空着，什么牌都不挡。每张牌的格子整局固定：还在别人手里的是实色，出过的 / 我手里的淡下去。
+     *  a 印在桌面上：只有数字；轮到哪门，那一排亮、别的退后（桌心原来的大花色让给它）
+     *  b 小牌墙：每张还在的牌是一枚小白牌，出掉就从墙上掉下来，留个浅坑
+     *  c 跟着花色走：只摊开这一轮的花色（我领出时 = 我挑中的那张的花色），字最大；别的三门只写还剩几张，点一下也能看 */
+    let CTRV = (/[?&]gzctr=([abc])/.exec(location.search) || [])[1] || '';
+    let grid = null, gridSig = '', focus = 0, pin = -1;
+    function dropGrid(center) { if (grid) { grid.remove(); grid = null; gridSig = ''; } if (center) center.classList.remove('gzct-on', 'gzct-other'); }
+    const ART3 = {
+      [PIG]: () => (window.GongzhuPig ? '<svg viewBox="0 0 140 122">' + GongzhuPig.small('awake') + '</svg>' : api.pig('awake')),
+      [SHEEP]: () => (window.GongzhuSocial ? GongzhuSocial.SHEEP_HEAD || '' : ''),
+      [DBL]: () => '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="1.7"/><text x="12" y="16.6" text-anchor="middle" font-size="12.5" font-weight="700" font-family="GZ Num, Georgia, serif" fill="currentColor">×2</text></svg>',
+    };
+    function gridHtml() {
+      const cell = (c) => '<b data-c="' + c + '"' + (ART3[c] ? ' class="is-art"' : c % 13 === 8 ? ' class="is-ten"' : '') + '>' + (ART3[c] ? ART3[c]() : api.rank(c % 13)) + '</b>';
+      const rows = [0, 1, 3, 2].map((s) => '<div class="gzct-r' + (RED(s) ? ' is-red' : '') + '" data-s="' + s + '"><i>' + api.suit(s) + '</i>' + RANK.map((_, k) => cell(s * 13 + k)).join('') + '</div>').join('');
+      if (CTRV !== 'c') return rows;
+      return '<div class="gzct-line"></div><div class="gzct-tabs">' + [0, 1, 3, 2].map((s) => '<button type="button" class="' + (RED(s) ? 'is-red' : '') + '" data-t="' + s + '"><i>' + api.suit(s) + '</i><em></em></button>').join('') + '</div>';
+    }
+    // 四张出的牌围着的空地：左右家牌之间 × 对家牌下沿到我牌上沿
+    function hole(center) {
+      const q = (n) => center.querySelector('.gz-slot-' + n).getBoundingClientRect(), c = center.getBoundingClientRect();
+      const a = q(3), b = q(1), t = q(2), d2 = q(0);
+      return { x: (a.right + b.left) / 2 - c.left, y: (t.bottom + d2.top) / 2 - c.top, w: b.left - a.right, h: d2.top - t.bottom };
+    }
+    function paintGrid(m, center) {
+      const mine = new Set(m.round.hands[0]), out = (c) => !m.round.played[c] && !mine.has(c);
+      const o = hole(center), k = roundKey(m) + '|' + [o.x, o.y, o.w, o.h].map(Math.round).join();
+      if (!grid || !grid.isConnected) { dropGrid(center); grid = document.createElement('div'); grid.className = 'gzct is-' + CTRV; grid.setAttribute('aria-label', '记牌器'); center.insertBefore(grid, center.querySelector('.gz-slot')); center.classList.add('gzct-on', 'gzct-' + CTRV); gridSig = ''; }
+      if (gridSig !== k) {
+        gridSig = k;
+        const cw = Math.min(26, (o.w - 14) / (CTRV === 'b' ? 14.1 : 14.2)), rh = Math.min(cw * (CTRV === 'b' ? 1.75 : 1.62), (o.h - 8) / 4);
+        grid.style.cssText = 'left:' + o.x.toFixed(1) + 'px;top:' + o.y.toFixed(1) + 'px;--cw:' + cw.toFixed(2) + 'px;--rh:' + rh.toFixed(2) + 'px;--ow:' + (o.w - 14).toFixed(0) + 'px;--oh:' + (o.h - 8).toFixed(0) + 'px;--fs:' + Math.max(21, Math.min(34, o.w / 9.6, (o.h - 40) / 3)).toFixed(1) + 'px';
+        grid.innerHTML = gridHtml();
+        grid.querySelectorAll('[data-c]').forEach((el) => el.classList.toggle('is-gone', !out(+el.dataset.c)));
+        if (CTRV === 'c') grid.querySelectorAll('[data-t]').forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); pin = +el.dataset.t; paintGrid(nowM, center); }));
+      }
+      if (CTRV === 'c') return paintLine(m, center, out);
+      grid.querySelectorAll('[data-c]:not(.is-gone)').forEach((el) => { if (!out(+el.dataset.c)) el.classList.add('is-gone', 'is-going'); });
+    }
+    let nowM = null, trickKey = '';
+    // c 版：看哪门 = 点过的 > 我挑中那张的花色 > 这一轮的花色 > 上一次看的
+    function paintLine(m, center, out) {
+      nowM = m;
+      const le = center.querySelector('.gz-lead.on'), lead = le ? +le.dataset.suit : -1, sel = api.picked ? api.picked() : null;
+      const tk = m.round.trickNo + ':' + lead + ':' + sel; if (tk !== trickKey) { trickKey = tk; pin = -1; }
+      const f = pin >= 0 ? pin : sel != null && sel >= 0 ? Math.floor(sel / 13) : lead >= 0 ? lead : focus;
+      focus = f;
+      grid.classList.toggle('is-other', lead >= 0 && lead !== f);   // 看的不是这一轮的花色：桌心那个大花色先收起来，免得以为是它
+      center.classList.toggle('gzct-other', lead >= 0 && lead !== f);
+      [0, 1, 2, 3].forEach((s) => { const el = grid.querySelector('[data-t="' + s + '"]'); let n = 0; for (let i = 0; i < 13; i++) if (out(s * 13 + i)) n++; const e = el.querySelector('em'); if (e.textContent !== String(n)) e.textContent = n; el.classList.toggle('is-on', s === f); el.classList.toggle('is-none', !n); });
+      const ln = grid.querySelector('.gzct-line'), cs = []; for (let i = 0; i < 13; i++) if (out(f * 13 + i)) cs.push(f * 13 + i);
+      const sg = f + ':' + cs.join(); if (ln.dataset.k === sg) return;
+      const same = ln.dataset.k && ln.dataset.k.split(':')[0] === String(f), was = new Map();
+      ln.dataset.k = sg;
+      if (same) ln.querySelectorAll('[data-n]').forEach((el) => { const r = el.getBoundingClientRect(); was.set(+el.dataset.n, [r.left, r.top, el]); });
+      const wrap = cs.length > 7, per = wrap ? Math.ceil(cs.length / 2) : 7;
+      const html = (a) => '<div>' + a.map((c) => '<b data-n="' + c + '"' + (ART3[c] ? ' class="is-art"' : '') + '>' + (ART3[c] ? ART3[c]() : api.rank(c % 13)) + '</b>').join('') + '</div>';
+      ln.className = 'gzct-line' + (RED(f) ? ' is-red' : '') + (wrap ? ' is-two' : '');
+      const old = ln.getBoundingClientRect(), gone = [...was].filter(([c]) => !cs.includes(c));
+      ln.innerHTML = cs.length ? html(cs.slice(0, per)) + (wrap ? html(cs.slice(per)) : '') : '';
+      if (!ln.animate) return;
+      if (!same) { ln.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); return; }
+      ln.querySelectorAll('[data-n]').forEach((el) => { const w = was.get(+el.dataset.n); if (!w) return; const r = el.getBoundingClientRect(); if (Math.abs(w[0] - r.left) + Math.abs(w[1] - r.top) > 0.5) el.animate([{ transform: 'translate(' + (w[0] - r.left) + 'px,' + (w[1] - r.top) + 'px)' }, { transform: 'none' }], { duration: 320, delay: 160, fill: 'backwards', easing: 'cubic-bezier(.3,.7,.3,1)' }); });
+      gone.forEach(([, w]) => { const g = w[2]; delete g.dataset.n; g.style.cssText = 'position:absolute;left:' + (w[0] - old.left) + 'px;top:' + (w[1] - old.top) + 'px'; ln.appendChild(g); g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).onfinish = () => g.remove(); });
     }
     /* 第十版（2026-12-13 用户：打开时最好什么牌都不挡）：开着记牌器时，桌心那四张出的牌整体缩到 85%、挪到桌心右边那块摆成紧凑的菱形，
      * 左边空出来整条给记牌器气泡（从「正」往上开）。收起时出牌位滑回原位。只有右边连紧凑菱形都摆不下时，才退回「浮在桌面上」的老办法。
@@ -1059,7 +1126,7 @@
       };
       setTimeout(tick, 1500);
     }
-    root.__gzShop = { openShop, openVc, d, save, applyLooks, match: api.match, vpop };
+    root.__gzShop = { openShop, openVc, d, save, applyLooks, match: api.match, vpop, setCtr: (v) => { dropGrid(document.getElementById('gzCenter')); CTRV = v; if (box) { box.remove(); box = null; } lastSig = ''; tick(); } };
     /* 兑换码送会员（2026-12-13 用户：兑换页也能兑会员）：同买会员一样往后叠天数、计入累计会员天数（资历档位），但不记 vpay（白送的不算花钱）。
      * 返回新到期时间和兑换后所在档，给「我的」兑换成功弹窗画卡 */
     grantNow = (days) => {

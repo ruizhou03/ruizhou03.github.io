@@ -534,3 +534,66 @@
 .gzvn-t1 .gzvn-cr svg { fill: #2c2a26; }
 .gzvn-t2 .gzvn-cr { border-color: #c99a3a; background: linear-gradient(135deg, #2a231a, #0d0b08); }
 .gzvn-t2 .gzvn-cr svg { fill: #f1d38a; }
+
+/* ═══ 记牌器新设计 ?gzctr=a|b|c（2026-12-23）：画在四张出的牌围着的空地上，见 gongzhu-shop-pv.js paintGrid ═══ */
+.gzct { position: absolute; transform: translate(-50%, -50%); pointer-events: none; color: var(--gz-black); transition: opacity 0.25s ease; }
+.gz-center.is-fxing .gzct, .gz-center.is-review .gzct { opacity: 0; }
+.gz-center.gzct-a .gz-lead.on, .gz-center.gzct-b .gz-lead.on, .gz-center.gzct-other .gz-lead.on { opacity: 0; }
+.gz-center.gzct-c:not(.gzct-other) .gz-lead.on { opacity: 0.13; }
+.gzct .is-red { color: var(--gz-red); }
+.gzct i { display: grid; place-items: center; font-style: normal; line-height: 0; }
+.gzct i .suit-svg { fill: currentColor; height: 1em; width: 1em; overflow: visible; transform: translateY(var(--dy, 0)) scale(var(--sc, 1)); }
+/* 四种花色字形墨量差很多，拉到看起来一样大（同 gongzhu.js LEAD_FIT） */
+.gzct [data-s="0"], .gzct [data-t="0"] { --sc: 1.3; --dy: 0.068em; }
+.gzct [data-s="1"], .gzct [data-t="1"] { --sc: 0.78; --dy: 0.04em; }
+.gzct [data-s="2"], .gzct [data-t="2"] { --sc: 0.88; }
+.gzct [data-s="3"], .gzct [data-t="3"] { --sc: 1.2; --dy: 0.072em; }
+.gzct b { display: grid; place-items: center; width: var(--cw); line-height: 0; font-weight: 400; }
+.gzct b .rank-svg { height: 1em; fill: currentColor; overflow: visible; display: block; }
+.gzct b.is-art svg { display: block; overflow: visible; }
+.gzct-r { display: flex; align-items: center; height: var(--rh); transition: opacity 0.3s ease; }
+/* 这一轮打哪门，那一排照常、别的退后（a、b） */
+.gz-center:has(.gz-lead.on) .gzct-r { opacity: 0.5; }
+.gz-lead.on[data-suit="0"] ~ .gzct .gzct-r[data-s="0"], .gz-lead.on[data-suit="1"] ~ .gzct .gzct-r[data-s="1"],
+.gz-lead.on[data-suit="2"] ~ .gzct .gzct-r[data-s="2"], .gz-lead.on[data-suit="3"] ~ .gzct .gzct-r[data-s="3"] { opacity: 1; }
+
+/* a 印在桌面上 */
+.gzct.is-a i { width: calc(var(--cw) * 1.2); font-size: calc(var(--cw) * 0.8); }
+.gzct.is-a b { position: relative; font-size: calc(var(--cw) * 1.08); height: var(--rh); }
+.gzct.is-a b.is-ten { font-size: calc(var(--cw) * 0.94); }
+.gzct.is-a b > * { transition: opacity 0.45s ease; }
+.gzct.is-a b.is-art svg { width: calc(var(--cw) * 1.1); height: calc(var(--cw) * 1.1); }
+.gzct.is-a b.is-gone > * { opacity: 0; }
+.gzct.is-a b::after { content: ''; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; background: var(--gz-ink); opacity: 0; transition: opacity 0.4s ease 0.2s; }
+.gzct.is-a b.is-gone::after { opacity: 0.16; }
+.gzct.is-a b.is-going > * { animation: gzct-go 0.6s ease-out; }
+@keyframes gzct-go { 0% { opacity: 1; transform: none; } 35% { opacity: 1; transform: scale(1.5); } 100% { opacity: 0; transform: scale(1.2); } }
+
+/* b 小牌墙 */
+.gzct.is-b i { width: calc(var(--cw) * 1.1); font-size: calc(var(--cw) * 0.8); }
+.gzct.is-b b { position: relative; width: calc(var(--cw) - 1.6px); margin-right: 1.6px; height: calc(var(--rh) - 4px); border-radius: 2.5px; font-size: calc(var(--cw) * 0.84); }
+.gzct.is-b b.is-ten { font-size: calc(var(--cw) * 0.74); }
+.gzct.is-b b::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--gz-card); box-shadow: 0 0 0 0.6px rgba(29, 27, 24, 0.26), 0 1.5px 2.5px rgba(20, 18, 15, 0.18); transition: opacity 0.3s ease; }
+.gzct.is-b b[data-c="10"]::before { background: #f9dde1; } .gzct.is-b b[data-c="35"]::before { background: #f6e6bf; } .gzct.is-b b[data-c="47"]::before { background: #dfe6f0; }
+.gzct.is-b b[data-c="47"] { color: #34496f; }
+.gzct.is-b b.is-art svg { width: calc(var(--cw) * 0.88); height: calc(var(--cw) * 0.88); }
+.gzct.is-b b.is-gone::before, .gzct.is-b b.is-gone > * { opacity: 0; }
+.gzct.is-b b.is-going, .gzct.is-b b.is-going::before, .gzct.is-b b.is-going > * { animation: gzct-lift 0.45s ease-in; }
+@keyframes gzct-lift { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+
+/* c 跟着花色走：数字压在桌心那个大花色上，底下四门各剩几张 */
+.gzct.is-c { width: var(--ow); height: var(--oh); }
+/* 最小的手机上那块地矮：往上让，别碰到底下那行 */
+.gzct-line { position: absolute; left: 0; right: 0; top: min(50%, calc(100% - 27px - var(--fs) * 0.66)); transform: translateY(-50%); }
+.gzct-line.is-two { top: min(50%, calc(100% - 26px - var(--fs) * 1.24)); }
+.gzct-line div { display: flex; justify-content: center; }
+.gzct-line b { width: calc(var(--fs) * 1.24); height: calc(var(--fs) * 1.24); font-size: var(--fs); }
+.gzct-line b .rank-svg { transform: translateY(-0.09em); }
+.gzct-line b.is-art svg { width: calc(var(--fs) * 1.08); height: calc(var(--fs) * 1.08); }
+.gzct-tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; display: flex; justify-content: center; pointer-events: auto; --ts: max(15px, calc(var(--fs) * 0.62)); }
+.gzct-tabs button { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; width: calc(var(--ts) * 3.35); border: 0; background: none; padding: 0; font: inherit; color: var(--gz-black); opacity: 0.4; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.25s ease, transform 0.25s ease; }
+.gzct-tabs button::after { content: ''; position: absolute; inset: -8px 0; }
+.gzct-tabs button i { width: 1em; font-size: calc(var(--ts) * 0.82); }
+.gzct-tabs button em { font: 700 var(--ts)/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.gzct-tabs button.is-on { opacity: 1; transform: scale(1.16); }
+.gzct-tabs button.is-none:not(.is-on) { opacity: 0.18; }
