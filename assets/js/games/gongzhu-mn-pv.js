@@ -3,7 +3,9 @@
  *  a 余额留外面：左上「≡」+ 余额（点开流水），单机 / 联机下面留「任务」「会员」两颗，其余进菜单
  *  b 全收进菜单：主页面左上只剩「≡」，余额、任务、会员都在菜单里；有可领的，红数字挂在「≡」上
  * 菜单照牌局里那颗「≡」的墨边气泡（gongzhu-social.js popTail 画尾巴）。菜单里的每一条都转给原来的入口，不另写一套。
- * 「切换账号」= 带 data-switch 的键，由 gongzhu-acct-pv.js 接（先确认、存好退出，再开登录框；没登录直接开登录框）。
+ * 「切换账号」放菜单最底下、单独一格（少用、点了会换掉当前进度，不和天天点的挨着），个人档案里不再放。
+ *   弹窗 = 账号清单（2026-12-23 用户：原来那张「猪 + 钥匙」像在登录输密码，不像切换）：现在用的打勾，下面是这台设备上登录过的，最后一行「其他账号」；
+ *   点了哪个，登录框就换成「切换账号」+ 那个账号的头像名字，只填密码。真正的存好 / 退出 / 登录仍走 gongzhu-acct-pv.js 原来那套（data-switch）
  * 「我的」拆两页（个人档案 / 每日任务）在 gongzhu-me-pv.js 的 SPLIT */
 (function () {
   'use strict';
@@ -18,9 +20,12 @@
     code: sv('<path d="M3.5 9V7.1A1.6 1.6 0 0 1 5.1 5.5h13.8a1.6 1.6 0 0 1 1.6 1.6V9a3 3 0 0 0 0 6v1.9a1.6 1.6 0 0 1-1.6 1.6H5.1a1.6 1.6 0 0 1-1.6-1.6V15a3 3 0 0 0 0-6z"/><path d="M14.5 8.6v1.3M14.5 11.4v1.3M14.5 14.2v1.3"/>'),
     tut: sv('<path d="M4 5.5c2.6-1 5.4-1 8 .6v13c-2.6-1.6-5.4-1.6-8-.6z"/><path d="M20 5.5c-2.6-1-5.4-1-8 .6v13c2.6-1.6 5.4-1.6 8-.6z"/>'),
     set: sv('<path d="M10.19 5.24L10.37 2.74L13.63 2.74L13.81 5.24A7 7 0 0 1 15.5 5.94L17.39 4.3L19.7 6.61L18.06 8.5A7 7 0 0 1 18.76 10.19L21.26 10.37L21.26 13.63L18.76 13.81A7 7 0 0 1 18.06 15.5L19.7 17.39L17.39 19.7L15.5 18.06A7 7 0 0 1 13.81 18.76L13.63 21.26L10.37 21.26L10.19 18.76A7 7 0 0 1 8.5 18.06L6.61 19.7L4.3 17.39L5.94 15.5A7 7 0 0 1 5.24 13.81L2.74 13.63L2.74 10.37L5.24 10.19A7 7 0 0 1 5.94 8.5L4.3 6.61L6.61 4.3L8.5 5.94A7 7 0 0 1 10.19 5.24z"/><circle cx="12" cy="12" r="3"/>'),
-    // 切换账号：一个人 + 一来一回两支箭头
-    swap: sv('<circle cx="9" cy="7.8" r="3.5"/><path d="M2.8 19.2c.5-3.7 2.9-5.6 6.2-5.6 1 0 1.9.2 2.7.5"/><path d="M14 14.6h7.2l-2.2-2.2M21.2 18.6H14l2.2 2.2"/>'),
+    // 切换账号：只画一来一回两支箭头（旁边有字；2026-12-23 用户嫌「小人 + 转圈箭头」丑）
+    swap: sv('<path d="M4.5 7.8h15M15.9 4.2l3.6 3.6-3.6 3.6"/><path d="M19.5 16.2h-15M8.1 12.6l-3.6 3.6 3.6 3.6"/>'),
     chev: sv('<path d="m9.5 6 6 6-6 6"/>'),
+    x: sv('<path d="M7 7l10 10M17 7 7 17"/>'),
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 12.5 3.8 3.8 7.4-8.3"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>',
   };
   // 会员标识同 gongzhu-hub-pv.js（换一套渐变 id，免得两处撞）
   const g = (id, a, b, c) => '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".5" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></linearGradient>';
@@ -94,6 +99,33 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
 .gzmp.gzlg .gzsh-mpb { display: none !important; }   /* 直接开的流水页：商店模块会往顶栏塞一颗「商店」，菜单里已经有了 */
 .gzmp-mask.is-solo { position: fixed; z-index: 95; font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; }
 .gzmp-mask.is-solo * { box-sizing: border-box; }
+/* 切换账号：账号清单 */
+.gzsw .gzsw-card { position: relative; width: min(320px, 100%); padding: 22px 14px 14px; border-radius: 18px; border: 1.5px solid ${INK}; box-shadow: 0 3px 0 ${INK}; background: #fffdf8; color: ${INK}; animation: gz-sp-pop .22s cubic-bezier(.3,.8,.4,1); }
+.gzsw h2 { margin: 0 0 14px; font-size: 19px; font-weight: 700; letter-spacing: .08em; text-align: center; }
+.gzsw-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1.5px solid ${INK}; background: #fffdf8; color: ${INK}; display: grid; place-items: center; cursor: pointer; }
+.gzsw-x::before { content: ''; position: absolute; inset: -8px; }
+.gzsw-x svg { width: 20px; height: 20px; }
+.gzsw-row { appearance: none; border: 1.5px solid transparent; background: none; font: inherit; color: inherit; text-align: left; width: 100%; display: grid; grid-template-columns: 46px 1fr 24px; align-items: center; gap: 12px; padding: 8px 12px 8px 10px; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzsw-row + .gzsw-row { margin-top: 4px; }
+.gzsw-row:active { background: #ebe5d8; }
+.gzsw-row.is-now { border-color: ${INK}; background: #f7f1e4; cursor: default; }
+.gzsw-row > i { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; font-style: normal; font-weight: 700; }
+.gzsw-row > i svg { width: 100%; height: 100%; display: block; }
+.gzsw-row.is-add > i { border-style: dashed; border-color: rgba(29,27,24,.45); background: none; color: rgba(29,27,24,.7); }
+.gzsw-row.is-add > i svg { width: 24px; height: 24px; }
+.gzsw-row b { display: block; font-size: 16px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gzsw-row small { display: block; font-size: 12px; line-height: 1.4; color: rgba(29,27,24,.55); font-variant-numeric: lining-nums; }
+.gzsw-row > em { width: 24px; height: 24px; border-radius: 50%; background: ${INK}; color: #fffdf8; display: grid; place-items: center; }
+.gzsw-row > em svg { width: 17px; height: 17px; }
+.gzsw-row > svg { width: 18px; height: 18px; color: rgba(29,27,24,.4); justify-self: center; }
+.gzsw-list { max-height: calc(100vh - 150px); overflow-y: auto; }
+/* 登录框：换到某个认识的账号时，拱猪号那栏换成头像 + 名字，只剩密码 */
+.gzsw-to { display: flex; flex-direction: column; align-items: center; margin: -4px 0 14px; color: ${INK}; font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; }
+.gzsw-to i { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; box-sizing: border-box; font-style: normal; }
+.gzsw-to i svg { width: 100%; height: 100%; display: block; }
+.gzsw-to b { margin-top: 8px; font-size: 18px; line-height: 1.35; }
+.gzsw-to small { font-size: 12.5px; color: rgba(29,27,24,.55); font-variant-numeric: lining-nums; }
+#sa-overlay.gzsw-known .gzid-sw, #sa-overlay.gzsw-known .gzid-form > .sa-field:first-child { display: none !important; }
 `;
   document.head.appendChild(css);
 
@@ -115,8 +147,67 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
     code: () => Me().redeem(),
     tut: () => q('[data-cover="tutorial"]', foot()).click(),
     set: () => [...foot().querySelectorAll('.gz-cover-link')].find((b) => b.textContent.trim() === '设置').click(),
-    sw: () => {},   // data-switch：gongzhu-acct-pv.js 接
+    sw: () => openSwitch(),
   };
+
+  /* ── 切换账号 ── */
+  const RECENT = 'gzmn.accts', TO = 'gzmn.sw';   // 这台设备上登录过的（只记号 / 名字 / 头像，没有密码和登录凭证；键名不以 gz. 开头，不进账号存档）/ 正要换去哪个
+  const user = () => J('site.auth.user.v1').accountId || '';
+  const nickNow = () => ls('gs.nick.v1') || J('gz.profile.v1').nick || '我';
+  const face = (id) => { const A = window.GongzhuAvatars; return (id && A && A.svg && A.svg(id)) || '我'; };
+  const who = () => ({ gid: ls('gz.gid.v1'), nick: nickNow(), av: J('gz.profile.v1').avatar || '' });
+  const recent = () => { try { const l = JSON.parse(ls(RECENT) || '[]'); return Array.isArray(l) ? l.filter((x) => x && x.gid) : []; } catch (_) { return []; } };
+  function remember() {
+    const me = who();
+    if (!user() || !me.gid) return;
+    const v = JSON.stringify([me].concat(recent().filter((x) => x.gid !== me.gid)).slice(0, 4));
+    if (v !== ls(RECENT)) try { localStorage.setItem(RECENT, v); } catch (_) { /* */ }
+  }
+  function openSwitch() {
+    remember();
+    const me = who(), others = recent().filter((x) => x.gid !== me.gid);
+    const line = (x, now) => '<button type="button" class="gzsw-row' + (now ? ' is-now' : '') + '"' + (now ? ' data-now aria-current="true"' : ' data-gid="' + esc(x.gid) + '"') + '><i>' + face(x.av) + '</i><span><b>' + esc(x.nick) + '</b>' + (x.gid ? '<small>拱猪号 ' + esc(x.gid) + '</small>' : '') + '</span>' + (now ? '<em>' + IC.ok + '</em>' : IC.chev) + '</button>';
+    const m = document.createElement('div');
+    m.className = 'gzmp-mask is-solo gzsw';
+    m.innerHTML = '<div class="gzsw-card" role="dialog" aria-label="切换账号"><h2>切换账号</h2><button type="button" class="gzsw-x" data-x aria-label="关闭">' + IC.x + '</button><div class="gzsw-list">' +
+      line(me, true) + others.map((x) => line(x)).join('') + '<button type="button" class="gzsw-row is-add" data-gid=""><i>' + IC.plus + '</i><span><b>其他账号</b></span>' + IC.chev + '</button></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', (e) => {
+      if (e.target === m || e.target.closest('[data-x],[data-now]')) { m.remove(); return; }
+      const b = e.target.closest('[data-gid]');
+      if (b) { m.remove(); switchTo(others.find((x) => x.gid === b.dataset.gid) || {}); }
+    });
+  }
+  function switchTo(x) {
+    try { sessionStorage.setItem(TO, JSON.stringify({ gid: x.gid, nick: x.nick, av: x.av, t: Date.now() })); } catch (_) { /* */ }
+    if (!user()) { const G = window.GongzhuId, A = window.GongzhuAcct; if (G && G.login) G.login('id'); else if (A && A.login) A.login(); dress(); return; }
+    // 登录着的：走 gongzhu-acct-pv.js 原来那套（等存好 → 退出 → 刷新 → 开登录框）。清单里已经选过了，它那张确认卡当场替玩家点掉
+    const t = document.createElement('i'); t.setAttribute('data-switch', ''); t.hidden = true;
+    document.body.appendChild(t); t.click(); t.remove();
+    const go = [...document.querySelectorAll('.gzac-m [data-go]')].pop(); if (go) go.click();
+  }
+  // 登录框换上「切换账号」的样子；框一关就还原（同一个框别处也用）
+  function dress() {
+    let x = null, n = 0;
+    try { x = JSON.parse(sessionStorage.getItem(TO)); } catch (_) { /* */ }
+    if (!x) return;
+    if (user() || !(Date.now() - x.t < 60000)) { try { sessionStorage.removeItem(TO); } catch (_) { /* */ } return; }   // 没换成（断网没存上）/ 早先留下的：不算数
+    const iv = setInterval(() => {
+      const ov = q('#sa-overlay'), t = q('#sa-title'), f = ov && q('.gzid-form', ov);
+      if (!ov || !ov.classList.contains('open') || !f) { if (++n > 200) clearInterval(iv); return; }
+      clearInterval(iv);
+      try { sessionStorage.removeItem(TO); } catch (_) { /* */ }
+      const id = q('#gzid-in-id', f), pw = q('#gzid-in-pw', f), sb = q('.sa-submit', f), plain = () => { ov.classList.remove('gzsw-known'); const h = q('.gzsw-to', ov); if (h) h.remove(); };
+      t.textContent = '切换账号'; sb.textContent = '切换';
+      if (x.gid) {
+        t.insertAdjacentHTML('afterend', '<div class="gzsw-to"><i>' + face(x.av) + '</i><b>' + esc(x.nick) + '</b><small>拱猪号 ' + esc(x.gid) + '</small></div>');
+        ov.classList.add('gzsw-known'); id.value = x.gid; setTimeout(() => pw.focus(), 90);
+        f.addEventListener('click', (e) => { if (e.target.closest('[data-forgot]')) plain(); });   // 忘了密码 → 邮箱那栏：两栏都放出来
+      }
+      const mo = new MutationObserver(() => { if (ov.classList.contains('open')) return; mo.disconnect(); plain(); id.value = ''; sb.textContent = '登录'; });
+      mo.observe(ov, { attributes: true, attributeFilter: ['class'] });
+    }, 60);
+  }
 
   let btn = null, pan = null, bg = null, row = null;
   function close(slow) {
@@ -131,15 +222,15 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
   function openMenu() {
     if (pan) { close(); return; }
     const av = q('.gzme-chip .gzme-av'), vd = vipDays(), gid = ls('gz.gid.v1');
-    const nick = ls('gs.nick.v1') || J('gz.profile.v1').nick || '我';
-    const it = (k, ic, t, more, cls) => '<button type="button" class="gzmn-it' + (cls ? ' ' + cls : '') + '" data-k="' + k + '"' + (k === 'sw' ? ' data-switch' : '') + '>' + ic + '<b>' + t + '</b>' + (more || '') + '</button>';
+    const nick = nickNow();
+    const it = (k, ic, t, more, cls) => '<button type="button" class="gzmn-it' + (cls ? ' ' + cls : '') + '" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (more || '') + '</button>';
     const coins = Me().coins ? Me().coins() : 0;
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><button type="button" class="gzmn-me' + (vd ? ' is-vip' : '') + '" data-k="me" aria-label="个人档案"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nick) + '</b>' + (gid ? '<small>拱猪号 ' + esc(gid) + '</small>' : '') + '</span>' + IC.chev + '</button>' +
       (V === 'b' ? it('led', Me().COIN || '', '<span data-coins>' + coins.toLocaleString('en-US') + '</span>', '', 'is-bal') : '') + '<hr><div class="gzmn-ls">' +
       (V === 'b' ? it('task', IC.task, '每日任务', badge()) + it('vc', vipIc('m'), '会员', vd ? '<small>剩 ' + vd + ' 天</small>' : '', 'is-vc') : '') +
-      it('shop', IC.shop, '商店') + it('code', IC.code, '兑换码') + '<hr>' + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('sw', IC.swap, '切换账号') + '</div></div>';
+      it('shop', IC.shop, '商店') + it('code', IC.code, '兑换码') + '<hr>' + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + '<hr>' + it('sw', IC.swap, '切换账号') + '</div></div>';
     const cv = cover(); cv.append(bg, pan);
     btn.setAttribute('aria-expanded', 'true');
     const S = window.GongzhuSocial;
@@ -178,6 +269,6 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
   }
   let busy = false;
   const tick = () => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; paint(); }); };
-  const go = () => { tick(); new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); };
+  const go = () => { tick(); remember(); dress(); new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
