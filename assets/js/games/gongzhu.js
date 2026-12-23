@@ -282,6 +282,12 @@
   // 12-16 用户说上线，已默认（?gzname=0 回旧）
   const GZNAME = new URLSearchParams(location.search).get('gzname') !== '0';
   if (GZNAME) document.documentElement.classList.add('gzname-b');
+  /* 2026-12-23 用户：领奖台上六个字的名字 + 会员皇冠放不下，要求把所有显示名字的地方按「六个字 + 皇冠」都放得下来做（?gznm6=0 回旧）：
+   * 领奖台三个台子一样宽、把整行用满，去掉「我」签（自己已有红圈）；「分数」弹窗里名字放不下就折成均匀的两行；每局明细名字不再折行；
+   * 「等某某…」键上放不下就写「等 N 人…」；等人页的长名字收在自己那一格里（以前会把整桌顶宽，375 宽的手机误报「窗口太窄」）。
+   * 比六个汉字还宽的名字（老名字、全大写字母）：先缩字、再省略号，皇冠始终露全——见 fitNames */
+  const GZNM6 = new URLSearchParams(location.search).get('gznm6') !== '0';
+  if (GZNM6) document.documentElement.classList.add('gznm6');
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
   // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
   // 12-14 用户选 a，已默认（?gzinf=0 回旧的旗杆 + 虚线箭头）
@@ -365,7 +371,7 @@
     const sr = seat.getBoundingClientRect(), nl = nm.getBoundingClientRect().left;
     // 出牌键宽 88、在这一排正中：名字最多写到它左边 8px
     nm.style.maxWidth = Math.max(40, Math.floor(sr.left + sr.width / 2 - 44 - 8 - nl)) + 'px';
-    for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = f + 'px';
+    for (let f = 13; f >= 11 && (GZNM6 ? nameOver(nm) : nm.scrollWidth > nm.clientWidth + 0.5); f--) nm.style.fontSize = f + 'px';
     if (!els.noExpose.hidden && !els.noExpose.classList.contains('is-away')) {
       const br = band.getBoundingClientRect(), need = nm.getBoundingClientRect().right + 10 - br.left;
       const dx = Math.min(need, sr.right - 8 - br.right);   // 开打前没人吃牌，右边空着
@@ -378,6 +384,50 @@
     mo.observe(els.seats[0], opt);
     mo.observe(els.play.parentElement, opt);
     addEventListener('resize', nameFitSoon);
+  }
+
+  /* 见 GZNM6：弹窗 / 上面三家 / 等人页里的名字，放不下时一档档缩小（最小 11px），还放不下才省略号（样式里已设）。
+   * 弹窗和座位的内容会反复重建、会员皇冠又是随后补上的，所以盯着结构变化，在画到屏幕之前量好；同一个名字、同样宽的格子不重复量 */
+  const NAME_FIT = '.gz-fin-nm, .gzb-nm, .gzv-nm, .gz-res-name, .gz-seat:not(.gz-seat-me) .gz-name, .gz-lobby-name';
+  // 名字对半折：按显示宽度在正中间断开，左右一样长（不靠浏览器的 text-wrap: balance，老 iPhone 没有）
+  function halfName(v) {
+    const ch = [...v], all = nickW(v);
+    let i = 0, w = 0;
+    while (i < ch.length - 1 && w + nickW(ch[i]) / 2 < all / 2) { w += nickW(ch[i]); i++; }
+    return [ch.slice(0, i).join(''), ch.slice(i).join('')];
+  }
+  /* 名字放不放得下：只差零点几像素浏览器也会出省略号，scrollWidth 取了整看不出来 → 拿文字的真实宽度跟格子的真实宽度比
+   * （格子正放着缩放动画时两边一起缩，除回去；皇冠是绝对定位 / 单独一格，只量文字那一段） */
+  function nameOver(t) {
+    const tx = [...t.childNodes].find((x) => x.nodeType === 3), st = getComputedStyle(t), w = parseFloat(st.width);
+    if (!tx || !w) return t.scrollWidth > t.clientWidth;
+    const pad = parseFloat(st.paddingLeft) + parseFloat(st.paddingRight), bb = st.boxSizing === 'border-box' ? w : w + pad;
+    const r = document.createRange();
+    r.selectNodeContents(tx);
+    return r.getBoundingClientRect().width / (t.getBoundingClientRect().width / bb || 1) > bb - pad + 0.02;
+  }
+  function fitNames(root) {
+    root.querySelectorAll('.gzsc-nm:not(.is-2)').forEach((n) => {
+      if (!n.clientWidth || !nameOver(n)) return;
+      const [a, b] = halfName(n.textContent);
+      n.innerHTML = '<span>' + esc(a) + '</span><span>' + esc(b) + '</span>';
+      n.classList.add('is-2');
+    });
+    root.querySelectorAll(NAME_FIT).forEach((n) => {
+      const box = n.parentElement.clientWidth;
+      const key = [n.textContent, n.childElementCount, box, innerWidth, document.fonts ? document.fonts.size : 0].join('|');   // 字体数：完整字体后台下好换上后字宽会变，要重量
+      if (!box || n.dataset.fit === key) return;
+      n.style.fontSize = '';
+      const t = n.querySelector(':scope > .gz-fin-nt, :scope > .gzb-nt') || n;
+      for (let f = Math.ceil(parseFloat(getComputedStyle(n).fontSize)) - 1; f >= 11 && nameOver(t); f--) n.style.fontSize = f + 'px';
+      n.dataset.fit = key;
+    });
+  }
+  if (GZNM6) {
+    const roots = [els.dialog, ...els.seats].filter(Boolean);
+    const mo = new MutationObserver(() => roots.forEach(fitNames));
+    roots.forEach((r) => mo.observe(r, { childList: true, subtree: true }));
+    addEventListener('resize', () => roots.forEach(fitNames));
   }
 
   /* ───── 声音（见 gongzhu-audio.js）：没加载上就静悄悄地打 ───── */
@@ -3296,7 +3346,7 @@
     const { t, losers, me, order, rank, tally } = finalData();
     const intro = !match.finShown;   // 联机里等房主时会重画，只有第一次放入场
     const face = (s) => '<span class="gz-fin-face">' + faceHtml(AVATARS[s]) + '</span>';
-    const nm = (s) => '<b class="gz-fin-nm">' + esc(NAMES[s]) + (s === me && NAMES[s] !== '我' ? '<i class="gz-fin-me">我</i>' : '') + '</b>';
+    const nm = (s) => (GZNM6 && GZEND && mePv && !GZPV) ? '<b class="gz-fin-nm"><span class="gz-fin-nt">' + esc(NAMES[s]) + '</span></b>' : '<b class="gz-fin-nm">' + esc(NAMES[s]) + (s === me && NAMES[s] !== '我' ? '<i class="gz-fin-me">我</i>' : '') + '</b>';
     const tot = (s) => '<span class="gz-fin-tot gz-num' + (t[s] < 0 ? ' neg' : t[s] > 0 ? ' pos' : '') + '">' + signed(t[s]) + '</span>';
     const pig = (s) => (losers.includes(s) ? pigOn() : '');
     let body;
@@ -6899,6 +6949,8 @@
     const g = online.st.game;
     if (!g || !g.ready) return '等其他人…';
     const names = [0, 1, 2, 3].filter((s) => !g.ready[s]).map((s) => (playerAt(s) || { nick: '' }).nick).filter(Boolean);
+    // 见 GZNM6：键上最多放得下一个六字名字，再多就只说几个人（两个「天枢、天玑」这样的短名字还照写）
+    if (GZNM6 && nickW(names.join('、')) > NICK_W) return '等 ' + names.length + ' 人…';
     return names.length ? '等' + names.join('、') + '…' : '马上开始…';
   }
   function bindOnlineSettle(d) {

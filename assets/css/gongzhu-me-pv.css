@@ -886,3 +886,33 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 /* 「今日任务」会员倍率标在标题旁（2026-12-22 用户）；切到「账号」栏收起——那几条不乘倍率 */
 .gzmp-h2 .gzvp-hx.gzvp-tkx { margin: 0 auto 0 8px; }
 .gzmp-sign:has(.gzmp-tktabs [data-tktab="k"].on) .gzvp-tkx { visibility: hidden; }
+
+/* ───── 六个字的名字 + 会员皇冠处处放得下（2026-12-23，?gznm6=0 回旧；见 gongzhu.js GZNM6 / fitNames）───── */
+/* 领奖台：三个台子一样宽、把整行用满（谁都可能拿第一，名字长的也可能在第二、第三）；皇冠不缩，省略号只吃名字 */
+.gznm6 .gzp-podium { gap: 6px; padding: 0; }
+.gznm6 .gzp-pod { flex: 1 1 0; max-width: 118px; }
+.gznm6 .gz-fin-p .gz-fin-nm { gap: 3px; }
+.gznm6 .gzp-pod .gz-fin-nm { max-width: calc(100% + 6px); margin-inline: -3px; }   /* 三个人的名字高低错开，各往台子两边多借 3px：375 宽的手机上六个字也不用缩 */
+.gznm6 .gz-fin-nt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gznm6 .gzp-rest li { gap: 8px; padding: 6px 6px 6px 4px; }
+.gznm6 .gzp-rest .gzp-pos { width: 16px; flex: none; }
+.gznm6 .gzp-rest .gzp-pay { min-width: 0; }
+/* 每局结算：缩字时格子别跟着变窄（原来按 em） */
+.gznm6 .gzb-nm { max-width: 138px; }
+/* 「分数」：放不下的名字折成两行，四家的分仍在同一条线上 */
+.gznm6 .gzsc-head { align-items: stretch; }
+.gznm6 .gzsc-big { margin-top: auto; padding-top: 4px; }
+.gznm6 .gzsc-nm { line-height: 1.25; }
+.gznm6 .gzsc-nm.is-2 > span { display: block; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.gznm6 .gzsc-head:has(.is-2) .gzsc-nm:not(.is-2) { line-height: 2.5; }
+/* 每局明细：名字一行写完，分数靠到最右 */
+.gznm6 .gz-res-row.is-3col { grid-template-columns: 6.4em minmax(0, 1fr) 56px; }
+.gznm6 .gz-res-row.is-3col .gz-res-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 440px) { .gznm6 .gz-res-row.is-3col { grid-template-columns: minmax(0, 1fr) 56px; } }
+/* 等人页：名字收在自己那一格里，皇冠挪进右内边距（同牌桌） */
+.gznm6 .gz-lobby-name.gzvn-b { display: inline-block; position: relative; padding-right: 18px; box-sizing: border-box; }
+.gznm6 .gz-lobby-name.gzvn-b > .gzvn-cr { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+.gznm6 .gz-seat:not(.gz-seat-me) .gz-lobby-name { max-width: min(128px, 30vw); }
+.gznm6 .gz-seat-me .gz-lobby-name { max-width: 136px; }
+.gznm6 .gz-seat:not(.gz-seat-me) .gz-name { max-width: min(128px, 30vw); }
+@media (max-aspect-ratio: 1/1) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }
