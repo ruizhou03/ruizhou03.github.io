@@ -5327,7 +5327,13 @@
       tut.quiz.i++;
       if (tut.quiz.i < TADV().QUIZ.length) { quizAsk(); return; }
       tutTrk('done');
-      endTutorial();
+      // 明牌教程没有结算页，在这里道一句恭喜（戴学士帽的猪）；那颗键和新手教程学完那页一样
+      openDialog('<div class="gz-cap-art">' + capPig() + '</div><h2>恭喜你！学会了明牌。</h2>' +
+        '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + tutDoneLabel() + '</button></div>',
+      (d) => {
+        d.classList.add('is-tut-done', 'is-tutend');
+        d.querySelector('[data-act="tut-done"]').addEventListener('click', () => { closeDialog(); endTutorial(); });
+      });
     }), 450);
   }
   // 教程漏斗：a = start / step（每段讲解）/ skip / quit / done / leave（教程里切走或关掉页面），s = 讲到第几段，tr = 第几墩
