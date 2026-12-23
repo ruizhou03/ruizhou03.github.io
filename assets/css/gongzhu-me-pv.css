@@ -887,6 +887,77 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzmp-h2 .gzvp-hx.gzvp-tkx { margin: 0 auto 0 8px; }
 .gzmp-sign:has(.gzmp-tktabs [data-tktab="k"].on) .gzvp-tkx { visibility: hidden; }
 
+/* ───── 猪币流水新版（2026-12-23，gongzhu-ledger.js；?gzled=0 回旧）：「我的」里的摘要卡 + 整页 ───── */
+.gzlg-card { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzlg-hd { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.gzlg-sub { display: flex; align-items: baseline; gap: 8px; min-height: 20px; margin-top: 6px; font-size: 13px; line-height: 20px; color: #6a6358; }
+.gzlg-sub span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gzlg-sub b { flex: none; font: 700 16px/20px 'GZ Num', Georgia, serif; }
+.gzlg-card .up, .gzlg .up { color: #3d6b4f; } .gzlg-card .dn, .gzlg .dn { color: #b4392c; } .gzlg-card .ze, .gzlg .ze { color: #8a8172; }
+/* 走势：横轴是时间（写日期 / 钟点），纵轴是余额 */
+.gzlg-ch { height: 112px; margin-top: 8px; }
+.gzlg-ch.is-full { height: 188px; margin-top: 10px; outline: none; touch-action: pan-y; cursor: crosshair; }
+.gzlg-ch.is-full:focus-visible { box-shadow: 0 0 0 2px #1d1b18; border-radius: 6px; }
+.gzlg-ch svg { display: block; overflow: visible; }
+.gzlg-ch .gd { stroke: #ebe5d8; stroke-width: 1; fill: none; shape-rendering: crispEdges; }
+.gzlg-ch .ln { stroke: #1d1b18; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.gzlg-ch .pt { fill: #1d1b18; }
+.gzlg-ch .ed { fill: #b4392c; }
+.gzlg-ch text { font: 700 11px 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; fill: #8a8172; font-variant-numeric: lining-nums tabular-nums; }
+.gzlg-ch .yl { text-anchor: end; }
+.gzlg-ch .cx, .gzlg-ch .cd { opacity: 0; }
+.gzlg-ch .cx { stroke: #8a8172; stroke-width: 1; fill: none; }
+.gzlg-ch .cd { fill: #1d1b18; stroke: #fffdf8; stroke-width: 2; }
+.gzlg-ch.is-at .cx, .gzlg-ch.is-at .cd { opacity: 1; }
+.gzlg-ch.is-at .ed { opacity: 0.35; }
+/* 一条条 */
+.gzlg-ul { list-style: none; margin: 0; padding: 0; }
+.gzlg-card .gzlg-ul { margin-top: 8px; border-top: 1px solid #ebe5d8; }
+.gzlg-ul li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 9px 0; font-size: 14px; }
+.gzlg-ul li + li { border-top: 1px solid #ebe5d8; }
+.gzlg-card .gzlg-ul li:last-child, .gzlg-list .gzlg-ul:last-child li:last-child { padding-bottom: 0; }
+.gzlg .ic, .gzlg-card .ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #f3eee3; }
+.gzlg .ic svg, .gzlg-card .ic svg { width: 18px; height: 18px; }
+.gzlg-ul .nm { line-height: 1.3; overflow-wrap: anywhere; }
+.gzlg-ul small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.3; color: #8a8172; }
+.gzlg-ul .am { text-align: right; white-space: nowrap; }
+.gzlg-ul .am b { font: 700 16px/1.3 'GZ Num', Georgia, serif; }
+.gzlg-ul li.g { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzlg-ul .parts { grid-column: 2 / -1; display: none; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #f8f4ea; font-size: 13px; line-height: 1.75; color: #6a6358; }
+.gzlg-ul li.open .parts { display: block; }
+.gzlg-ul .parts span { display: flex; justify-content: space-between; }
+.gzlg-ul .parts em { font-style: normal; }
+.gzlg-ul .parts b { font: 700 13px/1.75 'GZ Num', Georgia, serif; }
+.gzlg-ul li.is-new { animation: gzlg-new 1.8s ease-out; }
+@keyframes gzlg-new { 0%, 35% { background: #f8ecc8; box-shadow: 0 0 0 6px #f8ecc8; border-radius: 4px; } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .gzlg-ul li.is-new { animation: none; } }
+/* 整页 */
+.gzlg-rg { margin-left: auto; flex: none; }
+.gzlg-rg button { padding: 7px 11px; white-space: nowrap; }
+@media (max-width: 350px) { .gzlg-rg button { padding: 7px 8px; } }
+.gzlg-bal { display: flex; align-items: center; gap: 7px; }
+.gzlg-bal .gzme-coin { width: 26px; height: 26px; }
+.gzlg-bal b { font: 700 30px/1.1 'GZ Num', Georgia, serif; }
+.gzsh-vip.gzvbal-a .gzlg-bal b { color: #a57a1f; }
+.gzlg-cats[hidden] { display: none; }
+.gzlg-cats button { display: grid; grid-template-columns: 30px 5.6em minmax(0, 1fr) 80px; column-gap: 10px; align-items: center; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzlg-cats button:last-child { padding-bottom: 0; }
+.gzlg-cats button:active { opacity: 0.6; }
+.gzlg-cats .nm { white-space: nowrap; }
+.gzlg-cats .nm small { margin-left: 6px; font-size: 12px; color: #8a8172; }
+.gzlg-cats i { display: block; height: 8px; }
+.gzlg-cats u { display: block; height: 8px; border-radius: 0 4px 4px 0; text-decoration: none; }
+.gzlg-cats u.up { background: #3d6b4f; } .gzlg-cats u.dn { background: #b4392c; }
+.gzlg-cats b { text-align: right; white-space: nowrap; font: 700 16px/1.3 'GZ Num', Georgia, serif; }
+.gzlg-list { scroll-margin-top: 4px; }
+.gzlg-lf { display: flex; gap: 6px; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+.gzlg-lf::-webkit-scrollbar { display: none; }
+.gzlg-lf button { flex: none; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #d9cfbd; background: #f3eee3; color: #6a6358; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.gzlg-lf button.on { border-color: #1d1b18; background: #1d1b18; color: #f3eee3; }
+.gzlg-day { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-bottom: 5px; font-size: 14px; font-weight: 700; border-bottom: 1.5px solid #1d1b18; }
+.gzlg-day small { margin-left: 6px; font-size: 12px; font-weight: 400; color: #8a8172; }
+.gzlg-day b { font: 700 14px 'GZ Num', Georgia, serif; }
+
 /* ───── 六个字的名字 + 会员皇冠处处放得下（2026-12-23，?gznm6=0 回旧；见 gongzhu.js GZNM6 / fitNames）───── */
 /* 领奖台：三个台子一样宽、把整行用满（谁都可能拿第一，名字长的也可能在第二、第三）；皇冠不缩，省略号只吃名字 */
 .gznm6 .gzp-podium { gap: 6px; padding: 0; }
