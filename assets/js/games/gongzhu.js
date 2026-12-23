@@ -4694,8 +4694,11 @@
     }
     if (w === 0 && mood) fxEdge(mood);
   }
-  // 我自己吃到：屏幕边缘泛一圈颜色（坏事淡红 + 整桌一抖，好事淡金）
+  // 我自己吃到坏事：屏幕边缘泛一圈淡红 + 整桌一抖。
+  // 好事原来泛一圈淡金，2026-12-23 用户：跟红光一样从四边围上来，像警报、不踏实——拿掉，好事不再打光（?gzlit=0 回旧）
+  const GZLIT = new URLSearchParams(location.search).get('gzlit') !== '0';
   function fxEdge(mood) {
+    if (mood === 'good' && GZLIT) return;
     const g = fxOf(els.fx);
     const v = document.createElement('div');
     v.className = 'gz-fxedge is-' + mood;
