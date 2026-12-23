@@ -2793,7 +2793,10 @@
     const sv = readJSON(STORE_KEY), m = sv && sv.v === VERSION ? sv.match : null, keep = match;
     if (!m || !m.over || !m.econ || m.endPaid || !Array.isArray(m.totals)) return;
     match = m;
-    try { bookEnd(); if (match.endPaid) save(); } finally { match = keep; }
+    try {
+      const { order, rank, losers } = finalData();
+      if (endPays(order, rank, losers)[0] > 0) { bookEnd(); save(); }   // 只补该得的：隔了好些天才打开的，不突然扣一笔
+    } finally { match = keep; }
   }
 
   function finishRound() {
