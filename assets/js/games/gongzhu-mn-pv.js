@@ -167,8 +167,8 @@
     me: () => { const G = window.GongzhuId, A = window.GongzhuAcct; if (!guest()) Me().edit(); else if (G && G.login) G.login('id'); else if (A) A.login(); },
     sign: () => Me().open('sign'),
     task: () => Me().open('task'),
-    medal: () => Me().open('medal'),
-    stat: () => { const S = window.GongzhuStats; if (S && S.open) S.open(); },
+    medal: () => (window.GongzhuRec ? window.GongzhuRec.medal() : Me().open('medal')),   // GongzhuRec = 新版战绩 / 勋章页（gongzhu-rec-pv.js，?gzrec=0 不加载）
+    stat: () => { if (window.GongzhuRec) { window.GongzhuRec.stat(); return; } const S = window.GongzhuStats; if (S && S.open) S.open(); },
     led: () => Me().ledger && Me().ledger(),
     vc: () => { const S = window.GongzhuShopPv; if (S && S.openVc) S.openVc(); },
     shop: () => hit(q('.gzsh-cv', foot())),

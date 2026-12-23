@@ -4685,7 +4685,7 @@
     else if (k === 'rules') showRules();
     else if (k === 'advtut') startTutorial(false, 'adv');
     else if (k === 'tutswitch') switchTut(!match.adv);
-    else if (k === 'stats') { if (statsOk()) window.GongzhuStats.open(); }
+    else if (k === 'stats') { if (window.GongzhuRec) window.GongzhuRec.stat(); else if (statsOk()) window.GongzhuStats.open(); }
     else if (k === 'feedback') { if (feedbackOk()) window.GongzhuFeedback.open(); }
     else if (k === 'chat') { if (social && socialOk()) social.openChat($('gzMenuBtn')); }
     else if (k === 'create') createRoom();
@@ -9180,6 +9180,7 @@
       pigHead: (mood) => pigHead(++pigSeq + 'ad', mood),   // 「广告位招租」小窗里那只猪（?gzad=b）
     }) : null;
     window.GZ_NOTICE = notice;   // 别的模块要弹提示也走这里（同一个样子、会排队）
+    window.GZ_CARD = (c) => buildCard(c).outerHTML;   // 战绩页（gongzhu-rec-pv.js）借牌面画小牌
     window.GZ_PIG = (mood) => pigHead(++pigSeq + 'ac', mood);   // 账号弹窗（gongzhu-acct-pv.js）借同一只猪头
   } catch (_) { mePv = null; }
   const stale = () => { try { settleStale(); } catch (_) { /* 补不上不影响打开 */ } };
