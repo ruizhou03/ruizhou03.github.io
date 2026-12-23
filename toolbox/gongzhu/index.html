@@ -17,6 +17,8 @@ minimal_app_shell: true
 body_class: gz-fullscreen
 ---
 
+<!-- 底色一开始就是米色（2026-12-23 逐帧查出）：下面的 gongzhu.css 还没下来时，露的是全站底色（手机开着深色模式就是黑的），再花 0.3 秒渐变成米色 -->
+<style>body.gz-fullscreen { background: #f3eee3; transition: none; }</style>
 <!-- 这一页一律不许缩放（照百变小咪）：手机上双击 / 双指会把牌桌放大、捏歪。视口写死 1 倍，双指捏合的手势直接拦掉；
      双击放大靠 CSS 的 touch-action（gongzhu.css 顶上），不拦点击，连点按钮照样每下都算 -->
 <script>
@@ -193,11 +195,19 @@ body_class: gz-fullscreen
 
   <!-- 主菜单：一打开就是它（脚本还没跑完也先露出来），进度条跑完才出「单机」「联机」（见 gongzhu.js「封面 · 暂停」）。
        盖住牌桌，弹窗（建房 / 加入）仍在它上面 -->
-  <div class="gz-cover" id="gzCover">
+  <!-- 第一眼就是正式画面（2026-12-23 用户：一进来先闪一版样式、位置都不一样的「拱猪」和进度条）：以前这里写的是改版前的旧封面（普通宋体标题 + 细条，居中），
+       要等几百 KB 代码下完，gongzhu-cover.js / gongzhu-me-pv.js 才把它换成现在的字标、猪头进度条、背景剪影，网慢时旧的能停好几秒。
+       现在字标、进度条、剪影和外层结构（gzc-head / gzc-side）直接写在页面里，代码来了接着用、不重画。
+       画法以 gongzhu-me-pv.js 的 WORDMARK / BG_PIG2 / BG_SHEEP 和 gongzhu-pig.js runner 为准：改了那边，这里要跟着换（不换也不会错，代码会照新的重画，只是又会闪一下，控制台有提醒） -->
+  <div class="gz-cover gzc gzme gzme-wm" id="gzCover">
+    <div class="gzme-bg" aria-hidden="true"><svg viewBox="0 0 150 112" class="gzme-s1 is-v2" aria-hidden="true"><g fill="currentColor"><ellipse cx="68" cy="58" rx="46" ry="35"/><circle cx="106" cy="50" r="27"/><rect x="122" y="40" width="19" height="24" rx="8"/><path d="M93 31Q96 5 117 16Q113 29 106 32Z"/><rect x="34" y="78" width="13" height="24" rx="5.5"/><rect x="53" y="82" width="13" height="22" rx="5.5"/><rect x="80" y="80" width="13" height="24" rx="5.5"/><rect x="97" y="74" width="13" height="26" rx="5.5"/></g><path d="M24 50c-9 0-13-8-9-13s12-1 9 5c-2 3.5-8 2.5-7.5-1.5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M98 27Q101 13 112 18Q109 25 104 28Z" fill="var(--gz-paper,#f3eee3)" opacity=".55"/><path d="M103 46q5.5-6 11 0" fill="none" stroke="var(--gz-paper,#f3eee3)" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="129" cy="52" rx="2.2" ry="4" fill="var(--gz-paper,#f3eee3)"/><ellipse cx="135.5" cy="52" rx="2.2" ry="4" fill="var(--gz-paper,#f3eee3)"/><path d="M114 66q6 4.5 12-.5" fill="none" stroke="var(--gz-paper,#f3eee3)" stroke-width="2.8" stroke-linecap="round"/><path d="M62 45C59.3 47.25 52.1 51.75 52.1 56.7C52.1 61.65 58.85 63.18 62 58.5C65.15 63.18 71.9 61.65 71.9 56.7C71.9 51.75 64.7 47.25 62 45ZM62 55.8L58.58 64.08H65.42Z" fill="var(--gz-paper,#f3eee3)"/></svg><svg viewBox="0 0 120 106" class="gzme-s2" aria-hidden="true"><g fill="currentColor"><circle cx="34" cy="42" r="16"/><circle cx="52" cy="28" r="17"/><circle cx="72" cy="28" r="17"/><circle cx="88" cy="43" r="16"/><circle cx="93" cy="63" r="15"/><circle cx="78" cy="80" r="16"/><circle cx="42" cy="80" r="16"/><circle cx="27" cy="63" r="15"/><circle cx="60" cy="86" r="15"/><circle cx="60" cy="52" r="30"/></g><g fill="none" stroke="var(--gz-paper,#f3eee3)" stroke-width="1.6" opacity=".7"><circle cx="34" cy="42" r="10" stroke-dasharray="9 7"/><circle cx="72" cy="28" r="11" stroke-dasharray="9 7"/><circle cx="93" cy="63" r="9" stroke-dasharray="9 7"/><circle cx="42" cy="80" r="10" stroke-dasharray="9 7"/></g><ellipse cx="31" cy="55" rx="13" ry="7" transform="rotate(-24 31 55)" fill="var(--gz-paper,#f3eee3)"/><ellipse cx="89" cy="55" rx="13" ry="7" transform="rotate(24 89 55)" fill="var(--gz-paper,#f3eee3)"/><ellipse cx="31" cy="55" rx="10" ry="4.6" transform="rotate(-24 31 55)" fill="currentColor"/><ellipse cx="89" cy="55" rx="10" ry="4.6" transform="rotate(24 89 55)" fill="currentColor"/><ellipse cx="60" cy="61" rx="22" ry="27" fill="var(--gz-paper,#f3eee3)"/><ellipse cx="60" cy="61" rx="19" ry="24" fill="currentColor"/><g fill="currentColor" stroke="var(--gz-paper,#f3eee3)" stroke-width="2.4"><circle cx="50" cy="37" r="9"/><circle cx="70" cy="37" r="9"/><circle cx="60" cy="31" r="10"/></g><path d="M60 25 66 33 60 41 54 33Z" fill="var(--gz-paper,#f3eee3)"/><circle cx="52" cy="59" r="5" fill="var(--gz-paper,#f3eee3)"/><circle cx="68" cy="59" r="5" fill="var(--gz-paper,#f3eee3)"/><circle cx="53" cy="60" r="2.4" fill="currentColor"/><circle cx="69" cy="60" r="2.4" fill="currentColor"/><path d="M55 75Q60 80 65 75" stroke="var(--gz-paper,#f3eee3)" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
     <div class="gz-cover-inner">
+      <div class="gzc-head">
       <div class="gz-cover-art" aria-hidden="true"></div>
-      <h1 class="gz-cover-title">拱猪</h1>
-      <div class="gz-cover-load" data-cover-step="load" role="progressbar" aria-label="加载中"><i></i></div>
+      <h1 class="gz-cover-title" aria-label="拱猪"><span class="gzwm-ch"><svg viewBox="0 0 1000 1000" overflow="visible" aria-hidden="true"><g transform="translate(0 880) scale(1 -1)" fill="currentColor"><path d="M374 583H829L879 666Q879 666 888 657Q898 648 912 633Q926 618 941 602Q956 585 967 571Q966 563 959 559Q952 555 941 555H382Z"/><path d="M336 276H839L893 366Q893 366 903 356Q913 346 928 330Q944 314 960 296Q976 279 988 263Q984 247 961 247H344Z"/><path d="M480 839 629 825Q628 815 620 808Q612 800 593 796V266H480Z"/><path d="M710 839 861 825Q860 814 852 806Q844 799 824 796V266H710Z"/><path d="M33 613H280L333 697Q333 697 343 688Q353 678 368 663Q382 648 398 632Q414 615 426 601Q423 585 400 585H41Z"/><path d="M168 849 315 835Q314 824 306 816Q297 809 278 807V47Q278 9 269 -19Q260 -47 230 -64Q201 -80 139 -86Q138 -59 134 -40Q129 -20 118 -6Q108 6 91 15Q74 24 41 30V44Q41 44 55 43Q69 42 88 41Q107 40 124 39Q142 38 148 38Q160 38 164 42Q168 46 168 55Z"/><path d="M18 357Q44 362 86 372Q129 382 184 396Q239 410 300 427Q361 444 423 462L426 451Q374 415 290 363Q207 311 90 248Q87 238 80 230Q73 223 64 220Z"/></g><g class="gzwm-suit" style="--d:0s"><path d="M470 928C431.6 896 329.2 832 329.2 761.6C329.2 691.2 425.2 669.44 470 736C514.8 669.44 610.8 691.2 610.8 761.6C610.8 832 508.4 896 470 928Z" fill="#c8463a" transform="rotate(-12 470 800)"/></g><g class="gzwm-suit" style="--d:.35s"><path d="M828 670C792 700 696 760 696 826C696 892 786 912.4 828 850C870 912.4 960 892 960 826C960 760 864 700 828 670ZM828 814L782.4 924.4H873.6Z" fill="currentColor" transform="rotate(10 828 790)"/></g></svg></span><span class="gzwm-ch"><svg viewBox="0 0 1000 1000" overflow="visible" aria-hidden="true"><g transform="translate(0 880) scale(1 -1)" fill="currentColor"><path d="M359 694H655L710 769Q710 769 728 755Q745 741 769 720Q793 700 811 681Q807 665 784 665H367Z"/><path d="M327 521H815L873 598Q873 598 884 590Q894 581 910 567Q927 553 944 538Q962 522 977 509Q973 493 949 493H335Z"/><path d="M521 847 666 834Q665 824 658 818Q650 811 633 808V500H521Z"/><path d="M832 827 965 759Q961 751 952 748Q943 744 924 747Q868 655 781 560Q694 465 578 382Q463 298 321 241L312 253Q403 305 482 374Q562 443 629 520Q696 597 748 675Q799 753 832 827Z"/><path d="M41 807 52 816Q137 771 191 715Q245 659 275 595Q305 531 318 460Q330 389 333 312Q335 244 330 178Q326 111 312 55Q298 -1 270 -39Q250 -66 216 -78Q182 -90 132 -90Q132 -26 113 -5Q103 5 85 16Q67 26 39 32V46Q39 46 60 44Q80 43 106 41Q133 39 151 39Q174 39 184 54Q198 74 206 114Q214 154 217 206Q220 257 220 313Q220 411 206 497Q193 583 155 660Q117 737 41 807Z"/><path d="M251 849 384 773Q380 766 372 762Q363 759 346 762Q311 717 263 666Q215 616 156 570Q97 523 29 487L20 498Q70 547 115 608Q160 670 195 734Q230 797 251 849Z"/></g><path class="gzwm-tail" d="M226 396C150 414 40 440 40 540C40 640 196 640 196 548C196 476 100 474 92 560C86 628 62 670 26 702" fill="none" stroke="currentColor" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/><g class="gzwm-snout"><rect x="468" y="486" width="440" height="462" rx="190" fill="#f2a9b5" stroke="currentColor" stroke-width="60"/><ellipse cx="614" cy="717" rx="42" ry="84" fill="currentColor"/><ellipse cx="762" cy="717" rx="42" ry="84" fill="currentColor"/></g></svg></span></h1>
+      <div class="gz-cover-load gzld-host" data-cover-step="load" role="progressbar" aria-label="加载中"><i></i><div class="gzld"><div class="gzld-t"><svg aria-hidden="true" viewBox="0 -6 250 50"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="7" stroke-linecap="round" d="M4 30H246"/><path class="l" fill="none" stroke="#b4392c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M4 30H22.8"/><g class="p" transform="translate(22.8 26.5)"><g class="gzld-pig"><g class="gzld-hop"><g class="gzld-head"><g class="gzld-open"><g transform="scale(0.33) translate(-70 -117)"><defs><radialGradient id="gzhSld1" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fbc6cf"/><stop offset=".7" stop-color="#f2a6b3"/><stop offset="1" stop-color="#e48a9c"/></radialGradient><radialGradient id="gzhNld1" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#f7aab7"/><stop offset="1" stop-color="#e07f93"/></radialGradient><linearGradient id="gzhHld1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d0453a"/><stop offset="1" stop-color="#7a1e1a"/></linearGradient></defs><path d="M23 56Q4 40 12 24Q30 18 42 34Z" fill="#e48a9c"/><path d="M25 51Q10 40 16 28Q29 24 38 35Z" fill="#c96a80"/><path d="M117 56Q136 40 128 24Q110 18 98 34Z" fill="#e48a9c"/><path d="M115 51Q130 40 124 28Q111 24 102 35Z" fill="#c96a80"/><ellipse cx="70" cy="70" rx="53" ry="47" fill="url(#gzhSld1)"/><path d="M46 34C39 22 40 11 49 6c-2 10 2 18 9 22Z" fill="url(#gzhHld1)"/><path d="M94 34c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="url(#gzhHld1)"/><ellipse cx="40" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".5"/><ellipse cx="100" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".5"/><ellipse cx="52" cy="62" rx="9" ry="5.5" fill="#fff"/><ellipse cx="88" cy="62" rx="9" ry="5.5" fill="#fff"/><circle cx="54.5" cy="63" r="3.8" fill="#b4392c"/><circle cx="85.5" cy="63" r="3.8" fill="#b4392c"/><circle cx="54.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="85.5" cy="63" r="1.5" fill="#3a0d0d"/><circle cx="55.8" cy="61.5" r="1.1" fill="#fff"/><circle cx="86.8" cy="61.5" r="1.1" fill="#fff"/><path d="M38 47 61 57M102 47 79 57" style="stroke:var(--pg-line,#3a2420)" stroke-width="5.5" stroke-linecap="round"/><path d="M70 26c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 46h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="#231a20"/><ellipse cx="70" cy="84" rx="21" ry="14" fill="url(#gzhNld1)"/><ellipse cx="64" cy="77.5" rx="7" ry="2.4" fill="#fff" opacity=".4"/><ellipse cx="62" cy="84" rx="3.4" ry="5.2" fill="#8e3348"/><ellipse cx="78" cy="84" rx="3.4" ry="5.2" fill="#8e3348"/><path d="M50 103q22 10 42-6" style="stroke:var(--pg-line,#3a2420)" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="m80 103 4 8 3-11Z" fill="#fffaf3" style="stroke:var(--pg-line,#3a2420)" stroke-width="1.3" stroke-linejoin="round"/></g></g><g class="gzld-shut"><g transform="scale(0.33) translate(-70 -117)"><defs><radialGradient id="gzhSld2" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fbc6cf"/><stop offset=".7" stop-color="#f2a6b3"/><stop offset="1" stop-color="#e48a9c"/></radialGradient><radialGradient id="gzhNld2" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#f7aab7"/><stop offset="1" stop-color="#e07f93"/></radialGradient><linearGradient id="gzhHld2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d0453a"/><stop offset="1" stop-color="#7a1e1a"/></linearGradient></defs><path d="M23 56Q4 40 12 24Q30 18 42 34Z" fill="#e48a9c"/><path d="M25 51Q10 40 16 28Q29 24 38 35Z" fill="#c96a80"/><path d="M117 56Q136 40 128 24Q110 18 98 34Z" fill="#e48a9c"/><path d="M115 51Q130 40 124 28Q111 24 102 35Z" fill="#c96a80"/><ellipse cx="70" cy="70" rx="53" ry="47" fill="url(#gzhSld2)"/><path d="M46 34C39 22 40 11 49 6c-2 10 2 18 9 22Z" fill="url(#gzhHld2)"/><path d="M94 34c7-12 6-23-3-28 2 10-2 18-9 22Z" fill="url(#gzhHld2)"/><ellipse cx="40" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".5"/><ellipse cx="100" cy="84" rx="9" ry="5.5" fill="#e98698" opacity=".5"/><path d="M43 61q9 7 18 0M79 61q9 7 18 0" style="stroke:var(--pg-line,#3a2420)" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M42 50 58 55M98 50 82 55" style="stroke:var(--pg-line,#3a2420)" stroke-width="4" stroke-linecap="round" opacity=".55"/><path d="M70 26c5 5 10 8.5 10 13 0 3.4-3.2 5.2-6 3.8-1-.5-1.8-1.3-2.4-2.4L73 46h-6l1.4-5.6c-.6 1.1-1.4 1.9-2.4 2.4-2.8 1.4-6-.4-6-3.8 0-4.5 5-8 10-13Z" fill="#231a20"/><ellipse cx="70" cy="84" rx="21" ry="14" fill="url(#gzhNld2)"/><ellipse cx="64" cy="77.5" rx="7" ry="2.4" fill="#fff" opacity=".4"/><ellipse cx="62" cy="84" rx="3.4" ry="5.2" fill="#8e3348"/><ellipse cx="78" cy="84" rx="3.4" ry="5.2" fill="#8e3348"/><path d="M63 104q7 4 14 0" style="stroke:var(--pg-line,#3a2420)" stroke-width="3.2" fill="none" stroke-linecap="round"/></g></g></g></g><g class="gzld-z"><path transform="translate(19 -38)" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g></g></g></svg></div><div class="gzld-row"><span class="gzld-two"><svg viewBox="0 0 24 24" class="gzme-ic gzme-sig" aria-hidden="true"><path class="s3" d="M3 9.6a13 13 0 0 1 18 0"/><path class="s2" d="M6.3 13.2a8.3 8.3 0 0 1 11.4 0"/><path class="s1" d="M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/></svg><svg viewBox="0 0 24 24" class="gzme-ic" aria-hidden="true"><path d="M3 9.6a13 13 0 0 1 4.5-3M11 5.4a13 13 0 0 1 10 4.2M6.3 13.2a8.3 8.3 0 0 1 3.7-2M15 11.6a8.3 8.3 0 0 1 2.7 1.6M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/><path d="M4.5 3.5l15 17"/></svg></span><button type="button" class="gzld-retry" aria-label="重试"><svg viewBox="0 0 24 24" class="gzme-ic" aria-hidden="true"><path d="M18.6 9.2A7.2 7.2 0 1 0 19 14"/><path d="M19.4 4.6v4.8h-4.8"/></svg></button></div></div></div>
+      </div>
+      <div class="gzc-side">
       <div class="gz-cover-btns" data-cover-step="main" hidden>
         <button type="button" class="gz-cover-btn is-primary" data-cover="solo"><b>单机</b><small></small></button>
         <button type="button" class="gz-cover-btn" data-cover="online"><b>联机</b><small>创建 / 加入房间</small></button>
@@ -211,8 +221,47 @@ body_class: gz-fullscreen
         <button type="button" class="gz-cover-link" data-cover="tutorial">新手教程</button>
         <button type="button" class="gz-cover-link" data-cover="exit" hidden>返回百宝奇巧</button>
       </div>
+      </div>
     </div>
   </div>
+  <script>
+  // 第一帧就要对的两样：封面往下挪的那一档（gzh-b，gongzhu.js 也会加）；猪头进度条按这块屏的实际宽度画，代码来之前由它往前走（gongzhu-me-pv.js makeLoader 接手时叫 stop）
+  (function () {
+    var q = location.search, cover = document.getElementById('gzCover'), host = cover.querySelector('.gz-cover-load');
+    if (!/[?&]gzhome=0/.test(q)) document.documentElement.classList.add('gzh-b');
+    if (/[?&]gzcover=0/.test(q)) {   // 回改版前的封面：换回普通字 + 细条
+      cover.classList.remove('gzme', 'gzme-wm');
+      cover.querySelector('.gzme-bg').remove();
+      cover.querySelector('.gz-cover-title').textContent = '拱猪';
+      host.classList.remove('gzld-host');
+      host.querySelector('.gzld').remove();
+      return;
+    }
+    var svg = host.querySelector('.gzld-t svg'), line = svg.querySelector('.l'), pig = svg.querySelector('.p');
+    var W = 0, p = 0.04, to = 0.04, last = 0, on = false, off = false;
+    var draw = function () {
+      var w = svg.parentNode.clientWidth;
+      if (!w) return;
+      if (w !== W) { W = w; svg.setAttribute('viewBox', '0 -6 ' + w + ' 50'); svg.querySelector('.r').setAttribute('d', 'M4 30H' + (w - 4)); }
+      var x = Math.round((p * (W - 30) + 14) * 10) / 10;
+      line.setAttribute('d', 'M4 30H' + x);
+      pig.setAttribute('transform', 'translate(' + x + ' 26.5)');
+    };
+    var step = function (now) {
+      if (off) return;
+      p += (to - p) * Math.min(1, Math.min(50, now - (last || now)) / 200);
+      last = now;
+      on = Math.abs(to - p) > 0.001;
+      draw();
+      if (on) requestAnimationFrame(step);
+    };
+    draw();
+    window.GZ_LD = {
+      go: function (v) { to = v; if (!on && !off) { on = true; last = 0; requestAnimationFrame(step); } },
+      stop: function () { off = true; return p; }
+    };
+  })();
+  </script>
 
   <div class="gz-dialog-mask" id="gzDialogMask" hidden>
     <div class="gz-dialog" id="gzDialog" role="dialog" aria-modal="true"></div>
@@ -227,11 +276,6 @@ body_class: gz-fullscreen
   var bar = document.querySelector('.gz-cover-load i'), host = document.querySelector('.gz-cover-load');
   if (!bar || !host) return;
   var n = 0, t0 = Date.now(), note = null;
-  // 进度条一直轻轻呼吸：哪怕网太慢、几秒没往前挪，也看得出页面还活着
-  var css = document.createElement('style');
-  css.textContent = '.gz-cover-load.gz-pre i{animation:gzPre 1.1s ease-in-out infinite alternate}@keyframes gzPre{from{opacity:1}to{opacity:.4}}';
-  document.head.appendChild(css);
-  host.classList.add('gz-pre');
   var booted = function () { return !!window.GZ_BOOTED; };
   /* ?gzfast=1：主菜单出来了，后台下完整字体；下好了才加进页面（先加进去会让主菜单上的字在下载期间变成空白）。
    * 2026-12-13 用户：牌桌上要看到的就是自带字体的样子 → 完整字体没好之前点进牌桌（单机 / 教程 / 建房进房 / 我的 / 商店…），
@@ -282,10 +326,11 @@ body_class: gz-fullscreen
     var sec = (Date.now() - t0) / 1000;
     var p = 0.04 + 0.2 * (1 - Math.exp(-(n + sec * 0.15) / 7));   // 只往前走、越走越慢，永远不到 24%
     bar.style.transform = 'scaleX(' + p.toFixed(3) + ')';
+    if (window.GZ_LD) window.GZ_LD.go(p);   // 看得见的那条（猪头一直在蹦，网再慢也看得出页面活着）
   };
   document.addEventListener('load', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) { n++; set(); } }, true);
   var iv = setInterval(function () {
-    if (booted()) { clearInterval(iv); host.classList.remove('gz-pre'); if (note) note.remove(); afterMenu(); return; }
+    if (booted()) { clearInterval(iv); if (note) note.remove(); afterMenu(); return; }
     set();
     var sec = (Date.now() - t0) / 1000;
     if (sec > 8 && !note) {

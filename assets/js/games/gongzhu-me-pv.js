@@ -308,6 +308,17 @@
     '<ellipse cx="0" cy="4.2" rx="5.4" ry="3.6" fill="#ea8f9f"/><ellipse cx="-1.9" cy="4.2" rx="1" ry="1.5" fill="#a94a5e"/><ellipse cx="1.9" cy="4.2" rx="1" ry="1.5" fill="#a94a5e"/></g></g>' +
     '<g class="gzld-z"><path d="M10 -16h5l-5 6h5M17 -26h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>';
 
+  /* 首屏（index.html）里已经写好的字标 / 剪影 / 进度条和这里的画法是不是同一份（渐变 id 不算）：一样就接着用，不重画，画面不闪、动画不重播 */
+  const plain = (h) => h.replace(/gzh([SNH])\w+/g, 'gzh$1');
+  const sameArt = (el, now, what) => {   // now：一段 html，或者已经画好的元素（svg 里头的一截单独拿出来解析会走样，只能拿元素比）
+    if (!el || !el.firstElementChild) return false;
+    let t = now;
+    if (typeof now === 'string') { t = document.createElement('div'); t.innerHTML = now; }
+    const ok = plain(el.innerHTML) === plain(t.innerHTML);
+    if (!ok && location.hostname === 'localhost') console.warn('拱猪首屏的「' + what + '」和代码里的画法不一致，打开时会闪一下：把 toolbox/gongzhu/index.html 里那份换成新的');
+    return ok;
+  };
+
   function install(A) {
     const cover = A.cover;
     const esc = A.esc || ((x) => String(x));
@@ -316,12 +327,13 @@
     cover.classList.add('gzme');
 
     /* ── 背景 ── */
-    const bg = document.createElement('div');
+    const bg = cover.querySelector('.gzme-bg') || document.createElement('div');
     bg.className = 'gzme-bg';
     bg.setAttribute('aria-hidden', 'true');
     const WM = new URLSearchParams(location.search).get('gztitle') !== '0';   // 2026-12-07 用户同意上线，?gztitle=0 回旧标题和坏猪剪影
-    bg.innerHTML = (WM ? BG_PIG2 : BG_PIG) + BG_SHEEP;
-    cover.prepend(bg);
+    const bgHtml = (WM ? BG_PIG2 : BG_PIG) + BG_SHEEP;
+    if (!sameArt(bg, bgHtml, '背景剪影')) bg.innerHTML = bgHtml;
+    if (!bg.isConnected) cover.prepend(bg);
 
     /* ── 封面上的猪：眼皮、鼻子分组（眨眼、拱鼻子用），落下来弹一下 ── */
     const art = cover.querySelector('.gz-cover-art');
@@ -357,11 +369,12 @@
       art.classList.add(tick % 3 === 0 ? 'is-snort' : 'is-blink');
     }, 2600);
     art.addEventListener('click', () => { art.classList.remove('is-snort'); void art.offsetWidth; art.classList.add('is-snort'); });
+    cover.classList.toggle('gzme-wm', WM);
+    if (!WM) cover.querySelector('.gz-cover-title').textContent = '拱猪';
     if (WM) {
       const h = cover.querySelector('.gz-cover-title');
-      cover.classList.add('gzme-wm');
       h.setAttribute('aria-label', '拱猪');
-      h.innerHTML = WORDMARK;
+      if (!sameArt(h, WORDMARK, '拱猪字标')) h.innerHTML = WORDMARK;
       let n = 0;
       const snort = () => { h.classList.remove('is-snort'); void h.offsetWidth; h.classList.add('is-snort'); };
       setInterval(() => { if (!cover.hidden && !document.hidden && ++n % 2) snort(); }, 2600);
@@ -1700,15 +1713,18 @@
       if (!bar) return null;
       // 直的进度条 + 游戏里那只猪头（画法在 gongzhu-pig.js runner）
       const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(A.pigHead) : null;
-      const wrap = document.createElement('div');
+      let wrap = document.createElement('div');
       wrap.className = 'gzld';
       wrap.innerHTML = '<div class="gzld-t"><svg aria-hidden="true"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="2" stroke-linecap="round"/>' +
         '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + (RUN ? RUN.html : MINI_PIG) + '</g></g></svg></div>' +
         '<div class="gzld-row"><span class="gzld-two">' + ICONS.signal + ICONS.off + '</span><button type="button" class="gzld-retry" aria-label="重试">' + ICONS.retry + '</button></div>';
-      old.appendChild(wrap);   // 放在原来那条细条里面：显示 / 隐藏跟着它走（data-cover-step="load"）
+      // 首屏已经画着同一条：接着用，从它走到的地方往前走；不是同一只猪（?gzpigs=0）才换成新画的
+      const first = old.querySelector('.gzld'), at = window.GZ_LD ? window.GZ_LD.stop() : 0.12;
+      if (first && sameArt(first.querySelector('.gzld-pig'), wrap.querySelector('.gzld-pig'), '进度条的猪')) wrap = first;
+      else { if (first) first.remove(); old.appendChild(wrap); }   // 放在原来那条细条里面：显示 / 隐藏跟着它走（data-cover-step="load"）
       old.classList.add('gzld-host');
       const svg = wrap.querySelector('svg'), rail = wrap.querySelector('.r'), line = wrap.querySelector('.l'), pig = wrap.querySelector('.p');
-      const St = { p: 0.12, pT: 0.12, k: 0, kT: 0, kV: 0, W: 0, t: 0, on: false };
+      const St = { p: at, pT: at, k: 0, kT: 0, kV: 0, W: 0, t: 0, on: false };
       const Y = 30;
       const f2 = (n) => Math.round(n * 10) / 10;
       // 线：微微起伏；k = 0 绷着 → 1 松掉往下垂（线头始终接在小猪脚下）

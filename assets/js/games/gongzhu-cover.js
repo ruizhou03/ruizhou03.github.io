@@ -25,15 +25,19 @@
     if (CENTER) { document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); } }
 
     // 版式：插画 + 标题 + 进度条收进左（上）一块，按钮那些收进右（下）一块——竖屏上下、横屏左右
-    const head = document.createElement('div');
-    head.className = 'gzc-head';
-    const side = document.createElement('div');
-    side.className = 'gzc-side';
-    [...inner.children].forEach((x) => {
-      (x.matches('.gz-cover-art, .gz-cover-title, .gz-cover-load') ? head : side).appendChild(x);
-    });
-    inner.appendChild(head);
-    inner.appendChild(side);
+    // 2026-12-23 起页面里直接写好了这两块（index.html 首屏）：有就用现成的，别再搬——搬动会让标题落下来的动画重播一遍
+    let head = inner.querySelector('.gzc-head'), side = inner.querySelector('.gzc-side');
+    if (!head || !side) {
+      head = document.createElement('div');
+      head.className = 'gzc-head';
+      side = document.createElement('div');
+      side.className = 'gzc-side';
+      [...inner.children].forEach((x) => {
+        (x.matches('.gz-cover-art, .gz-cover-title, .gz-cover-load') ? head : side).appendChild(x);
+      });
+      inner.appendChild(head);
+      inner.appendChild(side);
+    }
 
     /* ───── 选项 ───── */
     // ?gzpol=b（2026-12-08 用户）：限时改成 10 秒 / 20 秒 / 不限时（同百变小咪）
