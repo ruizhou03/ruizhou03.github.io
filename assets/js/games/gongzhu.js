@@ -1669,8 +1669,28 @@
   const HAND_SCALE = { s: 0.88, m: 1, l: 1.15 };
   const handScale = () => (GZCOVER && HAND_SCALE[settings.handSize]) || 1;
   let noExpT = 0;
+  /* 「出牌 / 明牌 / 不明牌」跟着这一局走：换了一局、换了一桌（进出教程、新开一盘、进房间），上一副样子当场收起，不走淡出。
+   * 原来只是照平常那样淡掉，于是新的一局刚露面时，上一局（或页面刚打开时）留下的键会先亮一下再消失（2026-12-22 用户） */
+  let bandOf;
+  function bandFor(r) {
+    const key = !r ? null : match.online ? 'o' + (online && online.st ? online.st.code : '') + ':' + match.roundNo : r;
+    if (key === bandOf) return;
+    bandOf = key;
+    if (!GZBTN) return;
+    clearTimeout(noExpT);
+    els.play.style.transition = 'none';
+    els.play.classList.add('is-away');
+    els.play.classList.remove('gz-exp-none', 'is-suggest');
+    els.play.hidden = false; els.play.disabled = true; els.play.textContent = '出牌';
+    els.noExpose.classList.remove('is-away');
+    els.noExpose.hidden = true;
+    if (GZPLAY.exp) expBand(false, false);
+    void els.play.offsetWidth;
+    els.play.style.transition = '';
+  }
   function renderHand() {
     const r = match.round;
+    bandFor(r);
     let was = (GZPLAY.fly || GZSLIDE) && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
     els.hand.innerHTML = '';
     if (!r) { els.play.disabled = true; if (GZBTN) els.play.classList.add('is-away'); return; }
@@ -5436,7 +5456,7 @@
   function pickTutorial() {
     const fin = readJSON(TUT_DONE_KEY) || {};
     const four = [R.HEART_ACE, R.DOUBLER, R.SHEEP, R.PIG];   // 两边同样四张、同样摆法，只差明没明（2026-12-22 用户定的顺序：红桃、加倍、羊、猪）
-    const fan = (cls) => '<span class="gzt-fan" aria-hidden="true">' + four.map((c, i) => '<span style="--i:' + (i - 1.5) + '">' + cardHtml(c, cls) + '</span>').join('') + '</span>';
+    const fan = (cls) => '<span class="gzt-fan" aria-hidden="true">' + four.map((c, i) => '<span style="--i:' + (i - 1.5) + '">' + cardHtml(c, cls, true) + '</span>').join('') + '</span>';
     const tick = '<i class="gzt-did" aria-label="已学完"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg></i>';
     const sew = '<svg class="gzt-sew" viewBox="0 0 20 236" preserveAspectRatio="none" aria-hidden="true"><path d="M8 0V236M8 22H20M8 28H20M8 86H20M8 150H20M8 208H20M8 214H20"/></svg>';
     const one = (k, name, art, did) => '<button type="button" class="gzt-pick is-' + k + '" data-pick="' + k + '" aria-label="' + name + '">' +
@@ -5683,9 +5703,11 @@
 
   // 讲解里的 {♠Q} 画成嵌在字里的真牌面（跟手牌完全同一套版式，只是缩小）
   const SUIT_OF_CHAR = { '♠': 0, '♥': 1, '♦': 2, '♣': 3 };
-  function cardHtml(c, cls) {
+  // 单张、并排不叠的牌：花色在右上（和打到桌上的牌一样）；叠着的（stacked）只露左边一条，花色写在左边点数下面（和手牌一样）。2026-12-22 用户
+  function cardHtml(c, cls, stacked) {
     const el = buildCard(c);
-    el.classList.add('gz-handlike', cls);
+    el.classList.add(cls);
+    el.classList.toggle('gz-handlike', !!stacked);
     return el.outerHTML;
   }
   function inlineCards(text) {
@@ -5758,6 +5780,7 @@
     let u, step;
     if (13 * cap + 12 * GAP <= W) { u = cap; step = u + GAP; }
     else { u = Math.max(22, Math.min(cap, W / 7)); step = Math.min(u + GAP, (W - u) / 12); }
+    box.querySelectorAll('.gz-rank-card').forEach((el) => el.classList.toggle('gz-handlike', step < u));   // 叠起来了才用手牌那种版式
     coach.style.setProperty('--rk', u.toFixed(1) + 'px');
     coach.style.setProperty('--rks', step.toFixed(1) + 'px');
     coach.style.setProperty('--rkn', Math.max(13, Math.min(17, step * 0.5)).toFixed(1) + 'px');
@@ -5815,7 +5838,7 @@
     // 进阶教程（?gzlearn=b）：明牌的效果——明牌样子的那张牌，下面写现在的分，再下面写不明时的分（划掉）
     if (msg.exp) {
       const el = buildCard(msg.exp.card);
-      el.classList.add('gz-handlike', 'is-exposed');
+      el.classList.add('is-exposed');
       const cell = document.createElement('span');
       cell.className = 'gz-exp-cell';
       cell.innerHTML = el.outerHTML + '<span class="gz-num gz-exp-now ' + (msg.exp.tone || '') + '">' + msg.exp.now + '</span><span class="gz-num gz-exp-was">' + msg.exp.was + '</span>';
@@ -5824,12 +5847,11 @@
     if (msg.show) {   // ?gzteach=b：摆一排牌（mark 那张画成明牌样子）
       const row = document.createElement('div');
       row.className = 'gzt-show' + (msg.show.length > 5 ? ' is-many' : '');
-      row.innerHTML = msg.show.map((x) => cardHtml(x, x === msg.mark ? 'is-exposed' : 'gzt-sc')).join('');
+      row.innerHTML = msg.show.map((x) => cardHtml(x, x === msg.mark ? 'is-exposed' : 'gzt-sc', msg.show.length > 5)).join('');
       parts.appendChild(row);
     }
     for (const w of msg.worths || (msg.worth ? [msg.worth] : [])) {   // 一张牌 + 值多少分（划掉的是不明时的）；进阶教程里画成明牌样子
       const el = buildCard(w.card);
-      el.classList.add('gz-handlike');
       if (match.adv) el.classList.add('is-exposed');
       const cell = document.createElement('span');
       cell.className = 'gz-exp-cell' + (msg.worths ? ' is-four' : '');
@@ -5845,7 +5867,8 @@
         cell.className = 'gz-part';
         const pile = document.createElement('span');   // cards：几张叠成一摞，下面只写一个小计
         pile.className = 'gz-part-pile';
-        for (const x of p.cards || [p.card]) { const m = buildCard(x); m.classList.add('gz-handlike'); pile.appendChild(m); }
+        const cs = p.cards || [p.card];
+        for (const x of cs) { const m = buildCard(x); m.classList.toggle('gz-handlike', cs.length > 1); pile.appendChild(m); }
         const v = document.createElement('span');
         v.className = 'gz-num ' + (p.tone || 'neg');
         v.textContent = p.label || signed(p.value);   // label：直接写好的（「×2」），不参加连加
@@ -6388,7 +6411,7 @@
     document.head.appendChild(css);
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-shop-pv.js' + v;
-    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online, cardHtml,
+    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online, cardHtml: (c, cls) => cardHtml(c, cls, true),
       // ?gzvn2（2026-12-14）：联机里每家报的会员档位（服务器 players[].vt，老服务器没有就 -1）、报自己的档位
       vtAt: (l) => { try { const p = online && online.st ? playerAt(srv(l)) : null; return p && !p.isAi && !p.left && Number.isInteger(p.vt) ? p.vt : -1; } catch (_) { return -1; } },
       myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
@@ -7426,6 +7449,7 @@
     els.hand.innerHTML = '';
     els.slots.forEach((x) => { x.innerHTML = ''; });
     showLead(-1);   // 2026-12-12 用户：等人页房号下面不要那颗淡红桃（上一盘 / 单机最后一轮留下的出牌花色）
+    bandFor(null);
     els.play.disabled = true;
     els.roundNo.textContent = '房间 ' + st.code;
     const host = isHost();
@@ -8403,7 +8427,7 @@
     expAskDue = false;
     writeJSON(EXP_ASK_KEY, 1);
     trk('tut', { k: 'ask', a: 'show' });   // 用服务器认得的事件名（expask 不在放行名单里，一直被丢掉）
-    const fan = R.EXPOSABLE.map((c, i) => '<span class="gz-expask-c" style="--i:' + (i - 1.5) + '">' + cardHtml(c, 'is-exposed') + '</span>').join('');
+    const fan = R.EXPOSABLE.map((c, i) => '<span class="gz-expask-c" style="--i:' + (i - 1.5) + '">' + cardHtml(c, 'is-exposed', true) + '</span>').join('');
     openDialog('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div><h2>试试明牌？</h2>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>以后再说</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',   // 2026-12-16 用户：不要博士帽
