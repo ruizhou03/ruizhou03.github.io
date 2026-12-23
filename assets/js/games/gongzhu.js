@@ -3101,7 +3101,7 @@
     body.scrollTop = 0;
     // ?gzsize=b：领奖台入场时人从上面落下来，会被误判成要滚动（底下多一道线、放完又收掉，框跳 7px）——放完 runFinIntro 会再判一次
     if (!(GZSIZE && d.classList.contains('is-intro'))) d.classList.toggle('is-scroll', body.scrollHeight > body.clientHeight + 1);
-    if (GZSIZE && match && d.classList.contains('is-settle')) match.settleH = Math.max(match.settleH || 0, Math.round(d.getBoundingClientRect().height));
+    if (GZSIZE && match && d.classList.contains('is-settle') && !(GZFIT && d.classList.contains('is-final'))) match.settleH = Math.max(GZFIT ? 0 : match.settleH || 0, Math.round(d.getBoundingClientRect().height));
     const first = d.querySelector('[data-autofocus]') || d.querySelector('button');
     if (first && !(d.classList.contains('is-settle') && panelOn())) first.focus({ preventScroll: true });   // 结算页垫在「我的」/ 商店底下弹出来：别抢焦点，免得回车按到「下一局」
   }
@@ -3203,7 +3203,7 @@
         d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => rowCaps(row, last));
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
         econRoundAnim(d, last);
-        if (lastStep) d.querySelector('[data-act="to-final"]').addEventListener('click', () => { match.finStep = last.roundNo; showFinal(); });
+        if (lastStep) d.querySelector('[data-act="to-final"]').addEventListener('click', () => { match.finStep = last.roundNo; if (GZFIT) match.settleH = Math.round(d.getBoundingClientRect().height); showFinal(); });   // 以点下去那一刻的真实高度起步（会员小皇冠是弹出后才补上的，窄屏会多挤出一行）
         else bindSettle(d);
         if (canClose) { d.classList.add('gzr2-closable'); d.querySelector('.gzr2-x').addEventListener('click', () => { closeDialog(); syncNextBar(); }); }
         if (GZTUT_PV && (!match.tutorial || (tut && tut.short)) && !match.online && !match.demo && !AUTO && !guideSeen('settle')) {
@@ -3525,9 +3525,19 @@
    * 高度只涨不缩——这一盘里出过的结算框最高多高，后面的结算框和领奖台就至少这么高（内容在中间那段居中），切换不跳 */
   const GZSIZE = new URLSearchParams(location.search).get('gzsize') !== '0';   // 2026-12-11 用户说上线；?gzsize=0 回旧版
   if (GZSIZE) document.documentElement.classList.add('gzx-size-b');
+  /* ?gzfit（2026-12-23 用户：单局结算页标题下面、按钮上面空了一大块）：根因是上面的「只涨不缩」——前几局有人吃牌多、一行放不下换成两行，
+   * 或者多了「下一局 · 记牌器」那一行，框就高了，后面的局跟着撑到一样高，多出来的全成了空白。
+   * 现在每局按自己的内容定高（两局之间隔着整整一局牌，看不出高矮变化）；唯一当面切换的「最后一局 → 领奖台」从结算页的高度顺滑过渡过去 */
+  const GZFIT = GZSIZE && new URLSearchParams(location.search).get('gzfit') !== '0';   // ?gzfit=0 回旧（只涨不缩）
   function settleBox(d, fin) {
     if (!GZSIZE || !match) return;
     d.classList.add('is-settle');
+    if (GZFIT) {
+      if (!fin) return;
+      const h0 = match.settleH, h1 = match.settleH = Math.round(d.getBoundingClientRect().height);   // 记成领奖台自己的高度：联机等房主时重画，不再从头收一遍
+      if (h0 && Math.abs(h0 - h1) > 2 && !reduceMotion()) d.animate([{ height: 'min(' + h0 + 'px, 100%)' }, { height: h1 + 'px' }], { duration: 360, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      return;
+    }
     if (!match.settleH) return;
     const from = 'min(' + match.settleH + 'px, 100%)';
     if (!fin || !GZFINH) { d.style.minHeight = from; return; }
