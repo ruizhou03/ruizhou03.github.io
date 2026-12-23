@@ -113,8 +113,6 @@
    * 进阶教程（明牌）后面加三手牌自己选明不明；主页面点「教程」先选哪一套；教程里顶栏能直接换另一套。剧本在 gongzhu-tutorial.js short.c / advanced4 */
   const GZTEACH = new URLSearchParams(location.search).get('gzteach') === 'b';
   if (GZTEACH) document.documentElement.classList.add('gzt-b');
-  // 教程顶栏「上一步 / 跳过」三种样子，等用户挑（?gzteach=b&gzbar=a|b|c）：a 灰底胶囊、b 描边胶囊、c 圆钮（默认）。挑定后删掉另外两种
-  const GZBAR = ['a', 'b'].includes(new URLSearchParams(location.search).get('gzbar')) ? new URLSearchParams(location.search).get('gzbar') : 'c';
   /* 封面和「我的」预览（2026-12-07 UI 升级第一步，待用户挑）：?gzcover=b —— 封面淡色剪影背景、猪入场 + 眨眼、左上头像和积分胶囊，
    * 点开是「我的」（头像名字、积分、签到、原战绩）。积分和签到都是假数据，只存本机预览用的 key。画法全在 gongzhu-me-pv.js / .css；不带参数 = 现状 */
   const GZCOVER = new URLSearchParams(location.search).get('gzcover') === '0' ? '' : 'b';
@@ -5644,23 +5642,16 @@
     tutTrk('switch');
     startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : '');
   }
-  /* ?gzteach=b：顶栏左边「上一步」「跳过」。原来这里是「新手 | 明牌」切换、「上一步」在我的头像上面，2026-12-22 用户嫌丑，改放这里；换教程走菜单 */
+  /* ?gzteach=b：顶栏左边「上一步」「跳过教程」，灰字下划线、不加任何框和底色（2026-12-22 用户看了描边 / 纯文字 / 灰底胶囊 / 圆钮后定的）；换教程走菜单 */
   function syncTutBar() {
     if (!GZTEACH) return;
     if (!els.back) {
-      const sk = $('gzSkipTut'), nav = document.createElement('div'), b = els.back = document.createElement('button');
-      const ic = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
-      nav.className = 'gzt-nav is-' + GZBAR;
+      const b = els.back = document.createElement('button');
       b.type = 'button';
       b.id = 'gzTutBack'; b.className = 'gzt-back';
-      b.innerHTML = GZBAR === 'c' ? ic('<path d="M19 12H5.5M11.5 5.8 5.3 12l6.2 6.2"/>') : ic('<path d="M14.5 6l-6 6 6 6"/>') + '上一步';
-      b.setAttribute('aria-label', '上一步');
+      b.textContent = '上一步';
       b.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail) b.blur(); coachBack(); });   // 点完不留焦点：空格 / 回车接着往下讲，不是又退一步
-      sk.innerHTML = GZBAR === 'c' ? ic(MENU_ICONS.skip) : '跳过';
-      sk.setAttribute('aria-label', '跳过教程');
-      if (GZBAR === 'c') { b.title = '上一步'; sk.title = '跳过教程'; }
-      sk.before(nav);
-      nav.append(b, sk);
+      $('gzSkipTut').before(b);
     }
     syncBack();
   }
