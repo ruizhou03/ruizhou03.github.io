@@ -53,8 +53,8 @@ body_class: gz-fullscreen
   var FAST = new URLSearchParams(location.search).get('gzfast') !== '0';   // 2026-12-13 用户说直接上线；?gzfast=0 回旧（一开始就下完整字体 + 源文件）
   window.GZ_FAST = FAST;
   var F = window.GZ_FONTS = {
-    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=0936081a4f',
-    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=146172cf04',
+    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=d476b794dc',
+    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=9b4493d4ba',
     cover400: '/assets/fonts/gongzhu/gz-cover-400.woff2?v=4113b13247',
     cover700: '/assets/fonts/gongzhu/gz-cover-700.woff2?v=77d1664172'
   };
@@ -366,6 +366,8 @@ body_class: gz-fullscreen
 <template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-hub-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
 <!-- 主页面入口改版（2026-12-13 用户说上线）：底下文字链换成一排图标，默认加载；?gzhub=0 回旧版，?gzhub=b|c 看另两种。不在上面清单里 -->
 <script>if (!/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 预览（2026-12-23）：主页面入口收进菜单键，?gzmn=a 余额 / 任务 / 会员留外面，?gzmn=b 全收进菜单；不带参数不加载 -->
+<script>if (/[?&]gzmn=[ab]\b/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-mn-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
 <script>if (!/[?&]gzrot=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rot-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <script>

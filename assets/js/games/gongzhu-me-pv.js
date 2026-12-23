@@ -504,6 +504,15 @@
 
     /* ───── 「我的」：照猫咪档案自己画一层面板 ───── */
     let panel = null, io = null;
+    /* 预览 ?gzmn=a|b（2026-12-23 用户：主页面入口收进菜单键，个人档案里的今日任务、流水也拆出来）：这一整页分成两页——
+     * me = 个人档案（头像名字、战绩、勋章）/ task = 每日任务（新手任务、签到、今日任务）；流水直接开它自己的整页。
+     * 卡片都照画，只按 is-v-* 藏掉不归这一页的（样式和菜单本身在 gongzhu-mn-pv.js），别的模块往里插卡片不受影响。不带参数照旧一整页 */
+    const SPLIT = /[?&]gzmn=[ab]\b/.test(location.search);
+    const VIEWS = { me: '个人档案', task: '每日任务' };
+    function setView(v) {
+      panel.classList.toggle('is-v-me', v === 'me'); panel.classList.toggle('is-v-task', v !== 'me');
+      panel.setAttribute('aria-label', VIEWS[v]); panel.querySelector('.gzmp-top h2').textContent = VIEWS[v];
+    }
     const RING_TIERS = [['easy', '入门', '#c9a96e'], ['normal', '普通', '#2f4a6d'], ['hard', '高手', '#b4392c'], ['net', '联机', '#3d6b4f']];
     // 头名率环（拱猪的「胜率」= 一盘拿第一的比例）
     function ring(frac, color) {
@@ -974,7 +983,7 @@
       if (ME_B) return '<div class="gzmp-in">' + heroB(p, s, sm) + signB(s, sm) + wallB(sm) + ledB(s) + '</div>';
       return '<div class="gzmp-in">' + heroHtml(p, s, sm) + signHtml(s) + wallHtml(sm) + recHtml(sm) + ledHtml(s) + '</div>';
     }
-    function open() {
+    function open(v) {
       trk('me');
       if (panel) panel.remove();
       panel = document.createElement('section');
@@ -990,6 +999,7 @@
       panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回主页面">' + ICONS.back + '</button><h2>' + (POL && ME_B ? '主页面' : '我的') + '</h2>' + (POL && ME_B ? '' : who) +
         '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
+      if (SPLIT) setView(v === 'me' ? 'me' : 'task');   // 没说开哪页的（猪币不够去签到、绑完邮箱回来…）都是冲着任务来的
       document.body.appendChild(panel);
       if (LG) LG.mount();
       panel.addEventListener('click', onClick);
@@ -1035,7 +1045,7 @@
       const t = e.target;
       if (t.closest('[data-close]')) { close(); return; }
       if (LG && t.closest('[data-lgopen]')) { LG.open(); return; }
-      if (t.closest('[data-edit]')) { A.editProfile(); watchEdit(); return; }
+      if (t.closest('[data-edit]')) { if (SPLIT) setView('me'); A.editProfile(); watchEdit(); return; }
       if (ME_B) {
         const sr = t.closest('[data-ser]');
         if (sr) { medalCard(sr.dataset.ser); return; }
@@ -1109,7 +1119,8 @@
         '<input class="gzmp-in2" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入兑换码" aria-label="兑换码">' +
         '<p class="gzmp-rn" hidden></p>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>取消</button><button type="button" class="gzmp-btn is-pri" data-ok>兑换</button></div></div>';
-      panel.appendChild(m);
+      (panel || document.body).appendChild(m);
+      if (!panel) m.classList.add('is-solo');   // ?gzmn：从菜单里直接兑换，底下没有「我的」
       const inp = m.querySelector('input'), card = m.querySelector('.gzmp-rc'), note = m.querySelector('.gzmp-rn'), ok = m.querySelector('[data-ok]');
       if (prefill) inp.value = normCode(prefill);
       setTimeout(() => inp.focus(), 50);
@@ -1256,8 +1267,8 @@
     /* 兑换码的金币雨：从卡片中心的大金币处散开，每枚走一条不同的弧线（二次贝塞尔，控制点往上甩、左右随机），
      * 落点 = 「我的」第一格余额前面那枚金币图标的正中心；每落一枚：余额弹一下、「叮」一声、数字滚到对应比例 */
     function rain(r0, a, b) {
-      relLed(); paintChip();
-      const bal = panel && panel.querySelector('[data-bal]');
+      relLed(); if (panel) paintChip();   // 没开「我的」（?gzmn 从菜单里兑换）：余额就在主页面上看着，等金币落进去再滚
+      const bal = SPLIT ? (panel ? panel.querySelector('.gzmp-mini') : chip) : panel && panel.querySelector('[data-bal]');
       const nums = () => document.querySelectorAll('[data-coins]');
       const done = () => { nums().forEach((x) => { x.textContent = fmt(b); }); paintChip(); };
       if (!bal || reduce()) { done(); return; }
@@ -1859,7 +1870,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt };
+    const api = { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, ledger: LG ? () => LG.open() : null };
     root.GongzhuMePv.api = api;
     return api;
   }
