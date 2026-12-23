@@ -165,24 +165,21 @@
 .gzt-arrow svg { display: block; width: 100%; height: 14px; overflow: visible; }
 /* 「该不该明」：要看整手牌才好判断，别的牌不压暗，只把问的那张点亮 */
 .gz-hand.is-quiz .gz-card.is-illegal { filter: none; }
-/* 「上一步」：我的头像上面一颗小键，位置固定（gongzhu.js syncBack）；矮屏、窄屏只留箭头，给讲解让地方 */
-.gz-coach-back { position: absolute; z-index: 6; display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 12px 0 7px; border: 1px solid rgba(29, 27, 24, 0.4); border-radius: 999px; background: var(--gz-paper); color: var(--gz-ink); font: inherit; font-size: 14px; letter-spacing: 0.06em; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.18s ease; }
-.gz-coach-back.on { opacity: 1; pointer-events: auto; }
-.gz-coach-back::before { content: ''; position: absolute; inset: -7px; }   /* 手指好点中 */
-.gz-coach-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.gz-coach-back:active { transform: scale(0.95); }
-.gz-coach-back:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 2px; }
-@media (max-height: 660px), (max-width: 345px) { .gz-coach-back { width: 34px; padding: 0; justify-content: center; } .gz-coach-back span { display: none; } }
-/* 顶栏：新手 | 进阶 两格 + 跳过 */
-.gz-table:not(.is-tutorial) .gzt-seg { display: none; }
+/* 顶栏：上一步 | 跳过 */
+.gz-table:not(.is-tutorial) .gzt-back { display: none; }
 .gzt-b .is-tutorial .gz-round-info { display: none; }
-.gzt-seg { display: flex; flex: none; padding: 2px; border-radius: 999px; background: rgba(29, 27, 24, 0.08); }
-.gzt-seg button { border: 0; background: none; padding: 0 11px; height: 28px; border-radius: 999px; font: inherit; font-size: 14px; letter-spacing: 0.06em; color: var(--gz-ink-mute); cursor: pointer; white-space: nowrap; }
-.gzt-seg button[aria-pressed="true"] { background: var(--gz-card, #fffdf8); color: var(--gz-ink); font-weight: 700; box-shadow: 0 1px 3px rgba(29, 27, 24, 0.18); cursor: default; }
-.gzt-seg button:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 1px; }
-.gzt-b .is-tutorial .gz-skip { white-space: nowrap; font-size: 14px; }
-@media (max-width: 375px) { .gzt-seg button { padding: 0 8px; font-size: 13px; } .gzt-b .is-tutorial .gz-skip { padding: 4px 2px; } }
-@media (max-width: 345px) { .gzt-seg button { padding: 0 5px; font-size: 12px; } .gzt-b .is-tutorial .gz-skip { font-size: 12px; } }   /* 320 宽：顶栏挤出去 3px 就会整页弹「窗口太窄了」 */
+.gzt-b .is-tutorial .gz-topleft { gap: 0; }
+.gzt-back, .gzt-b .is-tutorial .gz-skip { position: relative; flex: none; display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 15px; letter-spacing: 0.06em; text-decoration: none; white-space: nowrap; cursor: pointer; transition: opacity 0.2s ease; }
+.gzt-back { padding-left: 6px; color: var(--gz-ink); }
+.gzt-back::after { content: ''; position: absolute; right: 0; top: 13px; bottom: 13px; width: 1px; background: rgba(29, 27, 24, 0.24); }   /* 中间一道细线，不画框、不垫底色 */
+.gzt-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.16s ease; }
+.gzt-back:disabled { color: rgba(29, 27, 24, 0.3); cursor: default; }
+.gzt-back:not(:disabled):active, .gzt-b .is-tutorial .gz-skip:active { opacity: 0.55; }
+.gzt-back:not(:disabled):active svg { translate: -2px 0; }
+@media (hover: hover) { .gzt-back:not(:disabled):hover svg { translate: -2px 0; } .gzt-b .is-tutorial .gz-skip:hover { color: var(--gz-ink); } }
+.gzt-back:focus-visible, .gzt-b .is-tutorial .gz-skip:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: -4px; border-radius: 8px; }
+@media (max-width: 375px) { .gzt-back, .gzt-b .is-tutorial .gz-skip { font-size: 14px; padding: 0 10px; } .gzt-back { padding-left: 3px; } }
+@media (max-width: 345px) { .gzt-back, .gzt-b .is-tutorial .gz-skip { font-size: 13px; padding: 0 7px; letter-spacing: 0.02em; } .gzt-back { padding-left: 0; } .gzt-back svg { width: 15px; } }   /* 320 宽：顶栏挤出去 3px 就会整页弹「窗口太窄了」 */
 /* 主页面点「教程」：两本线装书挑一本（gongzhu.js pickTutorial）。书口露出纸边，右边缝线，左上题签 */
 .gz-dialog.is-tutpick { width: min(404px, 94vw); outline: none; }
 .gz-dialog.is-tutpick > h2 { text-align: center; margin: 0 0 14px; }

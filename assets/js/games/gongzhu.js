@@ -4748,7 +4748,7 @@
       k === 'line' ? '<hr>' : k === 'head' ? '<div class="gz-menu-head">' + esc(t) + '</div>'
         : k === 'grp' ? '<div class="gz-menu-grp" role="presentation">' + esc(t) + '</div>'
         : '<button type="button" role="menuitem" data-menu="' + k + '">' +
-          '<svg class="gz-menu-ic" viewBox="0 0 24 24" aria-hidden="true">' + (MENU_ICONS[k] || '') + '</svg>' +
+          '<svg class="gz-menu-ic" viewBox="0 0 24 24" aria-hidden="true">' + (MENU_ICONS[k === 'tutswitch' ? 'tutorial' : k] || '') + '</svg>' +
           '<b>' + esc(t) + '</b></button>').join('') + (POP_B ? '</div>' : '');   // 气泡版：尾巴伸在框外，滚动挪到里面这层，免得尾巴被裁掉
     if (MENU_PV.menu) pvWrapGroups(menuPanel);
     menuPanel.hidden = false;
@@ -5570,7 +5570,7 @@
 
   let tut = null;   // { coach, saved: 教程前的那一盘（教完放回去）, firstRun }
   let coachNext = null, coachHideTimer = 0;
-  let past = [], pastAt = -1, live = null;   // 教程「上一步」，见 coachBack
+  let past = [], pastAt = -1, live = null, backSoon = false;   // 教程「上一步」，见 coachBack
   /* 教程里久不出牌：呼吸提示一张牌（或已选好时提示「出牌」）。
    * 提示的牌留在原地发金光，不抬起来——抬起来只有一个意思：已经选中（2026-12-22 用户：半抬着以为选好了，一直点「出牌」没反应）。
    * 提示了也要自己点：没点之前「出牌」不亮、点不动——教程也在教操作：先点牌，再点「出牌」（2026-12-22 用户） */
@@ -5617,9 +5617,9 @@
     selected = -1;
     busy = true;
     els.table.classList.add('is-tutorial');
+    past = []; backSoon = false;
     syncTutBar();
     hideCoach();
-    past = [];
     tutTrk('start', { fr: !!firstRun, gm: fromGame });
     if (short && short.deal) {   // 先空着桌子说一副牌，再真的发一遍，发完说每人几张
       tut.introDone = true;
@@ -5636,25 +5636,26 @@
     renderAll();
     schedule(step, 500);
   }
-  /* ?gzteach=b：顶栏「新手 | 明牌」两格，点另一格直接换过去（从头开始）；对局里进来的，换过去以后学完照样回那一盘 */
+  // 换成另一套教程（菜单里的「新手教程 / 明牌教程」），从头开始；对局里进来的，换过去以后学完照样回那一盘
   function switchTut(adv) {
     if (!match || !match.tutorial || !!match.adv === !!adv) return;
     tutTrk('switch');
     startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : '');
   }
+  /* ?gzteach=b：顶栏左边「上一步 | 跳过」。原来这里是「新手 | 明牌」切换、「上一步」在我的头像上面，2026-12-22 用户嫌丑，改放这里；换教程走菜单 */
   function syncTutBar() {
     if (!GZTEACH) return;
-    let seg = $('gzTutSeg');
-    if (!seg) {
-      seg = document.createElement('div');
-      seg.id = 'gzTutSeg'; seg.className = 'gzt-seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '教程');
-      seg.innerHTML = '<button type="button" data-seg="basic" aria-label="新手教程">新手</button><button type="button" data-seg="adv" aria-label="明牌教程">明牌</button>';
-      seg.addEventListener('click', (e) => { const b = e.target.closest('[data-seg]'); if (b) switchTut(b.dataset.seg === 'adv'); });
-      $('gzSkipTut').before(seg);
+    if (!els.back) {
+      const b = els.back = document.createElement('button');
+      b.type = 'button';
+      b.id = 'gzTutBack'; b.className = 'gzt-back';
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>上一步';
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail) b.blur(); coachBack(); });   // 点完不留焦点：空格 / 回车接着往下讲，不是又退一步
+      $('gzSkipTut').before(b);
       $('gzSkipTut').textContent = '跳过';
       $('gzSkipTut').setAttribute('aria-label', '跳过教程');
     }
-    seg.querySelectorAll('[data-seg]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.seg === 'adv') === !!match.adv)));
+    syncBack();
   }
   /* ?gzteach=b：主页面点「教程」先选哪一套。图在上、名字在下；两份一样大、不替人推荐（2026-12-22 用户），从头学完的打勾。
    * 2026-12-22 用户嫌原来两张白卡太单薄，三版里挑了两本线装书；书面上不要「教」字印章 */
@@ -6008,8 +6009,6 @@
     const lo = Math.max(...[...els.seats[2].querySelectorAll('.gz-avatar, .gz-who, .gz-caps > *')].map((x) => x.getBoundingClientRect().bottom)) - box.top + 6, hi = els.hand.getBoundingClientRect().top - box.top - 8;   // 讲解时没有按钮，最多用到对家名字下沿和手牌上沿
     if (msg.suit) spreadTrick(mid - th * 0.56, mid + th * 0.56, lo, hi);   // 亮着的大花色两头别被牌压住
     if (!c.classList.contains('is-say')) {   // 提示：矮屏两行字会碰到那颗大花色，收掉「教」字印
-      const w = underBack(c, box);   // 矮屏上一长行字会伸到「上一步」底下：收窄一点，让它在标点处折成两行
-      if (w) c.style.width = 2 * w + 'px';
       if (msg.suit && c.offsetTop < mid + th * 0.56) c.classList.add('is-tight');
       return;
     }
@@ -6033,21 +6032,6 @@
       fitRankRows(c, 1);
     }
     if (tooTall(room)) c.style.setProperty('--cs', Math.max(0.55, room / c.offsetHeight).toFixed(3));
-    if (msg.at === 'low') {   // 讲解里折不了行的长句碰到「上一步」：整块缩一点点
-      const cs = parseFloat(c.style.getPropertyValue('--cs')) || 1, w = underBack(c, box, cs);
-      if (w) c.style.setProperty('--cs', (cs * w / Math.max(...[...c.querySelectorAll('.gzt-cl')].map((x) => x.offsetWidth / 2 * cs))).toFixed(3));
-    }
-  }
-  // 有没有哪行字伸到「上一步」底下：有就返回正中到那颗键右边（留 6px）的距离，没有返回 0。字这时可能还在滑过来的路上，要按落稳后的位置算
-  function underBack(c, box, cs = 1) {
-    const b = els.back;
-    if (!b || !b.classList.contains('on')) return 0;
-    const q = b.getBoundingClientRect(), r = c.getBoundingClientRect(), k = cs * c.offsetHeight / r.height, cx = r.left + r.width / 2, top = box.top + c.offsetTop;
-    const hit = [...c.querySelectorAll('.gzt-cl')].some((x) => {
-      const e = x.getBoundingClientRect();
-      return cx + (e.left - cx) * k < q.right + 6 && top + (e.bottom - r.top) * k > q.top && top + (e.top - r.top) * k < q.bottom;
-    });
-    return hit ? cx - q.right - 6 : 0;
   }
   // 把桌上对家（上）、我（下）那两张牌挪开，中间空出 top～bot；够空就不动。返回两张牌之间实际的空当。不带参数 = 归位（下一轮第一张落桌时）
   function spreadTrick(top, bot, lo, hi) {
@@ -6136,6 +6120,7 @@
     if (GZTEACH && msg.parts) loosenParts(parts);
     if (GZTEACH) { syncBack(); fitCoach(c, msg); }
     c.classList.add('on');
+    if (backSoon && !again) { backSoon = false; Promise.resolve().then(coachBack); }   // 等这一步停稳（轮到谁、能不能出都定好）再退
   }
   /* 讲到吃牌区时把那一家的吃牌区点亮：等它自己静下来，再整排轻轻鼓一下、描一圈金边。
    * 原来话一出来就同时放：牌刚落下、分数正放大着往上数，整排又在一帧里跳到 1.45 倍再缩回来，三样叠在一起，看着一跳一跳的（2026-12-22 用户） */
@@ -6190,7 +6175,7 @@
   }
 
   /* ?gzteach=b：讲解能回上一步（2026-12-22 用户问要不要支持）。只往回翻讲过的话，牌局不退：出过的牌收不回来，正式对局也没有悔牌。
-   * 讲解停着等点、或者停着等我出牌时，我的头像上面有一颗「上一步」。位置固定不动，连着点几下都点得中（跟着字走的话，第二下会落空、变成「点任意处继续」）。
+   * 「上一步」固定在顶栏左边（syncTutBar），连着点几下都点得中（跟着字走的话，第二下会落空、变成「点任意处继续」）。
    * 讲过的每一句连同当时桌上的牌都记在 past 里；翻回去时桌上摆回当时那几张，点任意处一句句走回来，走完接着原来停的那一步 */
   const tableNow = () => ({ plays: tablePlays().slice(), review: els.center.classList.contains('is-review') });
   function setTable(t) {
@@ -6199,6 +6184,7 @@
   }
   const backTo = () => (!live ? -1 : pastAt >= 0 ? pastAt - 1 : past.length - (live.next ? 2 : 1));
   function coachBack() {
+    if (!live) { backSoon = past.length > 0; return; }
     const n = backTo();
     if (n < 0) return;
     if (pastAt < 0) {
@@ -6225,25 +6211,9 @@
     showCoach(l.msg, l.next, true);
     if (!busy && !quizOn() && !match.exposing.length) armIdle();
   }
+  // 退得动才亮。牌正在走的那一会儿也照样亮着（不然每出一墩灰一下），点了记着，等下一次停下来再退
   function syncBack() {
-    const on = !!(match && match.tutorial) && backTo() >= 0;
-    let b = els.back;
-    if (!b) {
-      if (!on) return;
-      b = els.back = document.createElement('button');
-      b.type = 'button';
-      b.className = 'gz-coach-back';
-      b.setAttribute('aria-label', '上一步');
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg><span>上一步</span>';
-      b.addEventListener('click', (e) => { e.stopPropagation(); coachBack(); });
-      els.table.appendChild(b);
-    }
-    b.classList.toggle('on', on);
-    b.disabled = !on;
-    if (!on) return;
-    const t = els.table.getBoundingClientRect(), el = els.seats[0].querySelector('.gz-avatar'), a = el.getBoundingClientRect();
-    b.style.left = ((a.left + a.right - el.offsetWidth) / 2 - t.left - els.table.clientLeft).toFixed(1) + 'px';   // 轮到我时头像会一胀一缩，按原大小算
-    b.style.top = ((a.top + a.bottom - el.offsetHeight) / 2 - t.top - els.table.clientTop - b.offsetHeight - 8).toFixed(1) + 'px';
+    if (els.back) els.back.disabled = !(live ? backTo() >= 0 : past.length);
   }
 
   /* ───── 实战引导（预览中，GZTUT_PV 开着才有；2026-11-22 对照百变小咪审查 D5） ─────

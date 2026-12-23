@@ -86,6 +86,9 @@ test('教程「上一步」：翻看时锁住出牌，走回来接着原来停�
   const forth = js.slice(js.indexOf('function coachForth()'), js.indexOf('function syncBack()'));
   assert.match(forth, /setTable\(l\);\s*busy = l\.busy;/);
   assert.doesNotMatch(back + forth, /playCard|commit\(/);
+  // 牌正在走时点了要记着，等下一次停下来再退：那时轮到谁还没定，当场退会把「不能出牌」记错
+  assert.match(back, /if \(!live\) \{ backSoon = past\.length > 0; return; \}/);
+  assert.match(js, /if \(backSoon && !again\) \{ backSoon = false; Promise\.resolve\(\)\.then\(coachBack\); \}/);
 });
 
 /* 12 月初以前的老存档没有机器人名字、没有场次：一局都没打完的，「继续对局」卡上只有自己一个头像、一个 0（2026-12-22 用户以为是学完教程凭空开的一盘） */
