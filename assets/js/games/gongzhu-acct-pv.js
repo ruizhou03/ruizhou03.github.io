@@ -1113,16 +1113,16 @@
 
   /* 开局二选一（2026-12-17 用户）：没登录、这台设备还没选过 → 进度条跑完，「单机 / 联机」那排先换成「登录 / 游客进入」。
    * 选过一次（gz.acct.v1.entry）就不再问；登录了也不问 */
-  /* 预览 ?gzstart=b（2026-12-22 用户：推广阶段新人别一进来就要做选择）：不问，直接是游客（自带拱猪号），主页面就能开玩；
+  /* 2026-12-22 用户说上线（?gzstart=0 回「注册 / 游客」二选一，只管当前标签页）：推广阶段新人别一进来就要做选择：不问，直接是游客（自带拱猪号），主页面就能开玩；
    * 「单机 / 联机」下面留一行小字「已有账号登录」，没登录、没打满 3 盘时都在，老手换设备找得到 */
-  const START = (() => { try { const q = /[?&]gzstart=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzstart.pv', q[1]); return sessionStorage.getItem('gzstart.pv') === 'b'; } catch (_) { return false; } })();
+  const START = (() => { try { const q = /[?&]gzstart=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzstart.pv', q[1]); return sessionStorage.getItem('gzstart.pv') !== '0'; } catch (_) { return !/[?&]gzstart=0/.test(location.search); } })();
   let hasEl = null;
   function paintHas() {
     const main = START && document.querySelector('#gzCover .gz-cover-btns[data-cover-step="main"]');
     if (!main) return;
     if (!hasEl) {
       hasEl = document.createElement('button');
-      hasEl.type = 'button'; hasEl.className = 'gzac-has'; hasEl.textContent = '已有账号登录';
+      hasEl.type = 'button'; hasEl.className = 'gzac-has'; hasEl.dataset.ent = 'login'; hasEl.textContent = '已有账号登录';   // data-ent：gongzhu-track.js 靠它记「从开局点的登录」
       hasEl.addEventListener('click', () => { const G = root.GongzhuId; if (G && G.login) G.login('id'); else login(); });
       main.after(hasEl);
     }
