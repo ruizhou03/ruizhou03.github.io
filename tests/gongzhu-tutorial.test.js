@@ -311,11 +311,11 @@ test('teach basic: every line I can play follows the script, one short sentence 
       if (r.turn === 0) {
         const h = coach.hint(r);
         assert.ok(h, '第 ' + (r.trickNo + 1) + ' 轮轮到我要有提示');
-        out.push({ text: h.text || h, hint: true });
+        out.push({ text: h, hint: true });
         // 跟牌的提示每一轮都是同一句规则，反复强化（2026-12-22 用户）
-        if (r.trick.length && r.trickNo !== 4) assert.match(h.text || h, /^这一轮是「..」轮，(所以你要出..。|你没有..，可以垫任意一张。)$/);
-        if (!r.trick.length && r.trickNo) assert.equal(h.text || h, '上一轮是你最大，所以这一轮接着由你先出。');
-        if (h.suggest >= 0) assert.ok(R.legalFor(r, 0).includes(h.suggest), '点亮的那张要能出');
+        if (r.trick.length && r.trickNo) assert.match(h, /^这一轮是「..」轮，(所以你要出..。|你没有..，可以垫任意一张。)$/);
+        if (!r.trick.length && r.trickNo) assert.equal(h, '上一轮是你最大，所以这一轮接着由你先出。');
+        assert.equal(typeof h, 'string', '只说规则，不指着某一张牌叫他出（2026-12-22 用户）');
         c = script ? line[k++] : AI.countingPolicy(r, 0);
       } else {
         c = C.director(r, r.turn);
