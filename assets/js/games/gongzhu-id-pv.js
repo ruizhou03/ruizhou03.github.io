@@ -722,8 +722,8 @@
     if (ok) setTimeout(() => { const c = document.querySelector('.gzme-chip'); if (c && !document.querySelector('.gzmp-body')) c.click(); setTimeout(() => okCard(ok[1], ok[1] === 'home' ? HOME_GIFT : GIFT), 900); }, 1500);
     // 放桌面礼（gongzhu-acct-pv.js 桌面首开时弹「欢迎回来」）也换成桌面那张图
     const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-    if (Me && Me.gotCoins && !Me.gotCoins.__gzid) { const f = Me.gotCoins; Me.gotCoins = function (n, t, th, art) { const k = t === '欢迎回来' ? 'home' : t === '登录成功' ? 'mail' : ''; const P = root.GongzhuPig, pa = k && P && (k === 'home' ? P.phone() : '');   // 标准猪（?gzpigs=b）有就用它
-      return f.call(this, n, k ? OK[k][1] : t, th, art || (k ? pa || OK[k][0] : undefined)); }; Me.gotCoins.__gzid = 1; }   // 登录礼 = 「为账号绑定邮箱」那条的奖励（2026-12-22 上线）
+    if (Me && Me.gotCoins && !Me.gotCoins.__gzid) { const f = Me.gotCoins; Me.gotCoins = function (n, t, th, art, shut) { const k = t === '欢迎回来' ? 'home' : t === '登录成功' ? 'mail' : ''; const P = root.GongzhuPig, pa = k && P && (k === 'home' ? P.phone() : '');   // 标准猪（?gzpigs=b）有就用它
+      return f.call(this, n, k ? OK[k][1] : t, th, art || (k ? pa || OK[k][0] : undefined), shut); }; Me.gotCoins.__gzid = 1; }   // 登录礼 = 「为账号绑定邮箱」那条的奖励（2026-12-22 上线）
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   const css = document.createElement('link');
