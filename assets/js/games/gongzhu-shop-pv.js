@@ -649,10 +649,10 @@
     let vipJust = false;
     function perksHtml() {
       const perk = (ic, a, b) => '<li><span class="gzsh-pic">' + ic + '</span><b>' + a + '</b><small>' + b + '</small></li>';
-      if (!GZVP) return '<ul class="gzsh-perks">' + perk(PERK_IC.ctr, '记牌器', '每天 ' + ctrCap() + ' 局免费') + perk(PERK_IC.x2, '加倍卡', '每天 ' + x2Cap() + ' 张') + perk(PERK_IC.mk, '补签', '每天 ' + mkCap() + ' 次') + perk(PERK_IC.gold, '金色名字', '会员头像框') + '</ul>';
+      if (!GZVP) return '<ul class="gzsh-perks">' + perk(PERK_IC.ctr, '记牌器', '每天 ' + ctrCap() + ' 局免费') + perk(PERK_IC.x2, '加倍卡', '每天 ' + x2Cap() + ' 张') + perk(PERK_IC.mk, '补签免广告', '每天 ' + mkCap() + ' 次') + perk(PERK_IC.gold, '金色名字', '会员头像框') + '</ul>';
       return '<ul class="gzsh-perks">' + perk(PERK_IC.sg, '签到', '奖励 ×' + rate().sg) + perk(PERK_IC.tk, '每日任务', '奖励 ×' + rate().tk) +
         perk(PERK_IC.ctr, '记牌器', '每天 ' + ctrCap() + ' 局免费') + perk(PERK_IC.x2, '加倍卡', '每天 ' + x2Cap() + ' 张') +
-        perk(PERK_IC.mk, '补签', '每天 ' + mkCap() + ' 次') + perk(PERK_IC.lk, '外观 ' + offTxt(rate().off), '专属牌背 / 桌布 / 框') + '</ul>';
+        perk(PERK_IC.mk, '补签免广告', '每天 ' + mkCap() + ' 次') + perk(PERK_IC.lk, '外观 ' + offTxt(rate().off), '专属牌背 / 桌布 / 框') + '</ul>';
     }
     function vipHtml() {
       const on = vipOn(), left = on ? Math.ceil((d.vip - Date.now()) / 864e5) : 0;
@@ -715,7 +715,7 @@
       const m = document.createElement('div'); m.className = 'gzsh-rn';
       // 2026-12-13 用户：只列真有差别的待遇（卡面、名字签不算），底下不写说明
       const rows = [['记牌器', VT_CTR.map((n) => '每天 ' + n + ' 局')], ['加倍卡', VT_X2.map((n) => '每天 ' + n + ' 张')], ['商店', VT_RATE.map((r) => offTxt(r.off))],
-        ['签到', VT_RATE.map((r) => '×' + r.sg)], ['每日任务', VT_RATE.map((r) => '×' + r.tk)], ['补签', VT_MK.map((n) => '每天 ' + n + ' 次')]];
+        ['签到', VT_RATE.map((r) => '×' + r.sg)], ['每日任务', VT_RATE.map((r) => '×' + r.tk)], ['补签免广告', VT_MK.map((n) => '每天 ' + n + ' 次')]];
       const tr = vipOn() ? vtier() : -1;   // 非会员不标「现在这档」
       m.innerHTML = '<div class="gzsh-rnb gzvt-sheet" role="dialog" aria-label="各卡待遇"><button type="button" class="gzvt-x" data-k="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h3>各卡待遇</h3><div class="gzvt-tbl">' +
         '<span></span>' + VT.map(([dd, nm], i) => '<span class="gzvt-th' + (i === tr ? ' is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></span>').join('') +
@@ -798,7 +798,7 @@
       const lg = d.vlog && d.vlog.m === monthKey() ? d.vlog : { ctr: 0, ctrS: 0, x2: 0, x2S: 0, mk: 0, rn: 0, rnS: 0 };
       const saved = ['ctrS', 'x2S', 'rnS', 'sgS', 'tkS', 'dcS'].reduce((a, k) => a + (lg[k] || 0), 0), mon = new Date().getMonth() + 1;
       const ic = (svg) => '<i class="gzvc-ic">' + svg + '</i>';
-      const row = (svg, a, b, v) => '<li>' + ic(svg) + '<span><b>' + a + '</b><small>' + b + '</small></span><em>' + v + '</em></li>';
+      const row = (svg, a, b, v) => '<li>' + ic(svg) + '<span><b>' + a + '</b>' + (b ? '<small>' + b + '</small>' : '') + '</span><em>' + v + '</em></li>';
       const ctrUsed = d.vipCtr && d.vipCtr.d === t ? d.vipCtr.n : 0, x2Cap_ = x2Cap(), x2Left = Math.max(0, x2Cap_ - x2N()), cap = ctrCap(), ctrLeft = Math.max(0, cap - ctrUsed);
       const me = api.me(), mkLeft = me && me.mkLeft ? Math.min(mkCap(), me.mkLeft()) : mkCap();
       const vd = vdays(), tr = vtier();
@@ -810,7 +810,7 @@
       // 2026-12-13 用户：这个月没从哪一项省到钱，那一行就不出现（不写「+0」）
       const rows = (lg.ctr ? row(PERK_IC.ctr, '记牌器', '免费用了 ' + lg.ctr + ' 局', '+' + fmt(lg.ctrS)) : '') +
         (lg.x2 ? row(PERK_IC.x2, '加倍卡', '免费用了 ' + lg.x2 + ' 张', '+' + fmt(lg.x2S)) : '') +
-        (lg.mk ? row(PERK_IC.mk, '补签', '免看视频 ' + lg.mk + ' 次', '免广告') : '') +
+        (lg.mk ? row(PERK_IC.mk, '补签免广告', '', lg.mk + ' 次') : '') +
         (GZVP && lg.sgS ? row(PERK_IC.sg, '签到加成', '×' + rate().sg, '+' + fmt(lg.sgS)) : '') +
         (GZVP && lg.tkS ? row(PERK_IC.tk, '任务加成', '×' + rate().tk, '+' + fmt(lg.tkS)) : '') +
         (GZVP && lg.dcS ? row(PERK_IC.lk, '外观折扣', '买了 ' + lg.dc + ' 件', '+' + fmt(lg.dcS)) : '') +
@@ -825,7 +825,7 @@
         (GZVP ? tile(PERK_IC.sg, '签到', '奖励', '×' + rate().sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + rate().tk, 100) : '') +
         tile(PERK_IC.ctr, '记牌器', GZVP ? '今天' : '免费还剩', ctrLeft ? ctrLeft + '<i> / ' + cap + ' 局</i>' : '已用完', Math.round(ctrLeft / cap * 100)) +
         tile(PERK_IC.x2, '加倍卡', '今天', x2Left ? x2Left + '<i> / ' + x2Cap_ + ' 张</i>' : '已用完', Math.round(x2Left / x2Cap_ * 100)) +
-        tile(PERK_IC.mk, '补签', '今天', mkLeft ? mkLeft + '<i> / ' + mkCap() + ' 次</i>' : '已用完', Math.round(mkLeft / mkCap() * 100)) +
+        tile(PERK_IC.mk, '补签免广告', '今天', mkLeft ? mkLeft + '<i> / ' + mkCap() + ' 次</i>' : '已用完', Math.round(mkLeft / mkCap() * 100)) +
         (GZVP ? tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(rate().off).replace(' 折', '<i> 折</i>'), 100) : '') + '</div></section>';
       const lk = (cat, pv, nm) => { const use = d.use[cat] === 'vip'; return '<button type="button" class="gzvc-lk" data-vl="' + cat + '">' + pv + '<b>' + nm + '</b><small' + (use ? ' class="is-use">使用中' : '>去换上') + '</small></button>'; };
       const looks = '<section class="gzvc-sec"><h3><span>会员专属外观</span></h3><div class="gzvc-looks">' +
@@ -869,7 +869,7 @@
       const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + '开通后可享受会员权益' + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
         tile(PERK_IC.ctr, '记牌器', '每日免费', c0 + '<i> 局</i>', 100) + tile(PERK_IC.x2, '加倍卡', '每日免费', x0 + '<i> 张</i>', 100) +
-        tile(PERK_IC.mk, '补签', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
+        tile(PERK_IC.mk, '补签免广告', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
       const lk = (cat, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + LOCK + '会员专享</small></button>';
       const looks = '<section class="gzvc-sec"><h3><span>会员专属外观</span></h3><div class="gzvc-looks">' +
         lk('back', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +

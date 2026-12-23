@@ -541,8 +541,9 @@
     let b = tabs.querySelector('[data-tktab="k"]'), pane = tabs.closest('.gzmp-sign').querySelector('[data-tkpane="k"]');
     if (nb().live || !left) { if (b) b.remove(); if (pane) pane.remove(); return; }
     const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到手机桌面' };
-    const rowsH = it.map((x) => '<div class="gzmp-tk"><span class="nm">' + NM[x.k] + (x.done || !x.n ? '' : '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(x.n) + '</b>') + '</span>' +
-      (x.done ? '<em>已完成</em>' : '<button type="button" class="go" data-' + x.k + 'row>' + x.go + '</button>') + '</div>').join('');
+    const RW = { pw: GIFT, mail: GIFT, home: HOME_GIFT };   // 做完了也标着奖励是多少（2026-12-23 用户）
+    const rowsH = it.map((x) => { const n = x.done ? RW[x.k] : x.n; return '<div class="gzmp-tk"><span class="nm">' + NM[x.k] + (n ? '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(n) + '</b>' : '') + '</span>' +
+      (x.done ? '<em>已完成</em>' : '<button type="button" class="go" data-' + x.k + 'row>' + x.go + '</button>') + '</div>'; }).join('');
     if (!b) {
       tabs.insertAdjacentHTML('beforeend', '<button type="button" role="tab" data-tktab="k" class="gzid-dot">账号</button>');
       b = tabs.lastElementChild;
