@@ -413,10 +413,11 @@
 .gzvt-note { margin: 0 0 14px; text-align: center; font-size: 12px; color: #8a8174; }
 .gzvt-sheet .gzsh-rn-k [data-k="no"] { flex: 1; }
 .gzvt-sheet h3, .gzvt-sheet .gzvt-th > b { color: #1d1b18; background: none; -webkit-text-fill-color: currentColor; }
-.gzvt-sheet .gzvt-tbl { grid-template-columns: 78px repeat(3, 1fr); }
+.gzvt-sheet .gzvt-tbl { grid-template-columns: 88px repeat(3, minmax(0, 1fr)); }
 .gzvt-sheet .gzvt-k { white-space: nowrap; }
-.gzvt-sheet .gzvt-mini { width: 84px; height: 52px; }
-.gzvt-sheet .gzvt-mini > .gzvc-card { transform: scale(0.28); }
+.gzvt-sheet .gzvt-mini { width: 76px; height: 47px; }
+.gzvt-sheet .gzvt-mini > .gzvc-card { transform: scale(0.2533); }
+@media (max-width: 350px) { .gzvt-sheet .gzvt-mini { width: 62px; height: 38px; } .gzvt-sheet .gzvt-mini > .gzvc-card { transform: scale(0.2067); } }
 /* 2026-12-14 用户：待遇弹窗右上角加 ×（点外面照样关） */
 .gzvt-sheet { position: relative; }
 .gzvt-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(29, 27, 24, 0.06); color: #5a5348; cursor: pointer; -webkit-tap-highlight-color: transparent; }
