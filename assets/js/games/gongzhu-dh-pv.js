@@ -1,0 +1,209 @@
+/* 拱猪 · 兑换中心（window.GongzhuDh，2026-12-23 用户：兑换码从一张小弹窗做成一整页，最上面兑换、下面兑换历史；没兑换过就不出历史。样子照签到 / 任务的整页一体）
+ *  · 天上挂着一张兑换券：左半张填码，右边红的那截就是「兑换」，兑成了那截撕下来
+ *  · 坡上是兑换亭，小猪坐在窗口里：平时坏笑、码不对时疑惑、兑成了笑开
+ *  · 没有历史 = 布景铺满整屏，一条小路通到亭子；有了历史，单子占多高布景就让多少，最少收到半屏（layout），所以只兑过一两个时底下也不会空一大片
+ * 只管这一页的样子和点按：认码、发奖、历史从哪来都在 gongzhu-me-pv.js（api.code 的 use / log / vip），兑换成功的两张弹窗也还是那边的。
+ * 输入框放最上面：手机键盘升起来也挡不着。?gzdh=0 不加载 = 回到原来的小弹窗 */
+(function (root) {
+  'use strict';
+  const Me = () => root.GongzhuMePv.api;
+  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+  const still = () => document.hidden || /[?&]still=1/.test(location.search) || reduce();
+  const f = (n) => Math.round(n * 10) / 10;
+  const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  const INK = '#1d1b18', RED = '#b4392c', CREAM = '#fffdf8', GOLD = '#e3c27a';
+
+  /* ───── 画 ───── */
+  const coin = (x, y, d) => Me().COIN.replace(/class="[^"]*"/, 'x="' + x + '" y="' + y + '" width="' + d + '" height="' + d + '"');
+  const nose = (x, y, k, a, b) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><ellipse rx="10" ry="7.4" fill="' + a + '"/><ellipse cx="-3.5" rx="1.9" ry="3" fill="' + b + '"/><ellipse cx="3.5" rx="1.9" ry="3" fill="' + b + '"/></g>';
+  const pig = (m) => (root.GongzhuPig ? root.GongzhuPig.head(m) : root.GZ_PIG ? root.GZ_PIG(m === 'hmm' ? 'sad' : m) : '');
+  // 兑换亭：红白棚子、「兑换」招牌、柜台上一摞猪币和一张会员卡（能兑到的就是这两样）
+  function booth() {
+    const st = (w) => 'stroke="' + INK + '" stroke-width="' + (w || 2.6) + '" stroke-linejoin="round" stroke-linecap="round"';
+    const N = 7, T = [34, 206], B = [14, 226], tx = (i) => f(T[0] + (T[1] - T[0]) * i / N), bx = (i) => f(B[0] + (B[1] - B[0]) * i / N), r = (B[1] - B[0]) / N / 2;
+    let aw = '';
+    for (let i = 0; i < N; i++) aw += '<path d="M' + tx(i) + ' 24H' + tx(i + 1) + 'L' + bx(i + 1) + ' 58a' + f(r) + ' ' + f(r) + ' 0 0 1-' + f(2 * r) + ' 0Z" fill="' + (i % 2 ? CREAM : RED) + '" ' + st(2.2) + '/>';
+    const hoof = (x) => '<g transform="translate(' + x + ' 157)"><ellipse rx="12" ry="8.4" fill="#ee9cad"/><path d="M-12 1a12 8.4 0 0 0 24 0Z" fill="#c96a80"/><path d="M0 1v7.400" stroke="#a9546a" stroke-width="1.5" stroke-linecap="round"/></g>';
+    return '<svg class="bt" viewBox="0 -22 240 240" aria-hidden="true"><ellipse cx="120" cy="212" rx="112" ry="7" fill="' + INK + '" opacity=".1"/>' +
+      '<rect x="32" y="50" width="176" height="106" fill="#f0d9bd"/><path d="M32 50h176v26q-88 14-176 0Z" fill="#8a5a3a" opacity=".2"/>' +
+      '<g class="pg" transform="translate(120 64) scale(.84) translate(-70 0)">' + ['awake', 'hmm', 'happy'].map((m) => '<g class="m-' + m + '">' + pig(m) + '</g>').join('') + '</g>' +
+      '<rect x="27" y="44" width="11" height="116" fill="#c98a55" ' + st() + '/><rect x="202" y="44" width="11" height="116" fill="#c98a55" ' + st() + '/>' +
+      '<path d="M30 164h180v44a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4Z" fill="' + CREAM + '" ' + st() + '/><path d="M31.500 165.500h177v8h-177Z" fill="#e6d3b4"/>' +
+      '<g transform="translate(120 192)"><path d="M-30-13h60v8a5 5 0 0 0 0 10v8h-60v-8a5 5 0 0 0 0-10Z" fill="' + RED + '" ' + st(2.2) + '/><path d="M14-10v20" stroke="#f3d9c9" stroke-width="1.8" stroke-dasharray="3 3"/>' + nose(-7, 0, .92, '#f3d9c9', RED) + '</g>' +
+      coin(46.5, 119, 20) + coin(38.5, 136, 20) + coin(55, 136, 20) +
+      '<g transform="translate(192 143) rotate(8)"><rect x="-17" y="-11" width="34" height="23" rx="3.6" fill="#211c17" stroke="#e3c27a" stroke-width="1.8"/>' + nose(0, .6, .66, '#e6c983', '#211c17') + '</g>' +
+      '<rect x="18" y="154" width="204" height="12" rx="4" fill="' + GOLD + '" ' + st() + '/>' + hoof(88) + hoof(152) +
+      aw + '<path d="M32 24h176" ' + st(3.4) + '/>' +
+      '<path d="M84 24v-6M156 24v-6" ' + st(4) + '/><rect x="70" y="-17" width="100" height="36" rx="9" fill="' + INK + '"/><rect x="74.500" y="-12.500" width="91" height="27" rx="5.500" fill="none" stroke="#e3c27a" stroke-width="1.300"/><text x="122" y="8" text-anchor="middle" class="sg">兑换</text></svg>';
+  }
+  // 小路：从亭子脚下弯下来，越近越宽
+  function road() {
+    const W = 390, H = 300, L = [], R = [];
+    for (let i = 0; i <= 40; i++) { const t = i / 40, e = t * t * (3 - 2 * t), c = W / 2 + 62 * Math.sin(t * 5.200) * (.25 + .75 * e) - 20 * e, w = 24 + 20 * t + 52 * t * t; L.push(f(c - w) + ' ' + f(t * H)); R.unshift(f(c + w) + ' ' + f(t * H)); }
+    return '<svg class="rd" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="M' + L.concat(R).join('L') + 'Z"/></svg>';
+  }
+  function scene() {
+    const K = (root.GongzhuDay && root.GongzhuDay.kit) || null, cl = K ? K.cloud : () => '', far = (u) => 46 + 17 * Math.sin(u * 6.200 + 2.500) + 6 * Math.sin(u * 13 + 1), mid = (u) => 74 + 13 * Math.sin(u * 5.400 - .6);
+    const hill = (g, c) => { let d = ''; for (let i = 0; i <= 50; i++) d += (i ? 'L' : 'M') + i * 2 + ' ' + f(g(i / 50)); return '<svg class="hl" viewBox="0 0 100 130" preserveAspectRatio="none"><path d="' + d + 'V131H0Z" fill="' + c + '"/></svg>'; };
+    const tr = (u, k, w) => (K ? K.tree(u, far, k, w, '#ead2c4') : ''), tf = (l, t, w) => (K ? K.tuft(l, t, w) : '');
+    return '<div class="sky" aria-hidden="true"><i class="sun"></i>' + cl('8%', '118px', 46, 0) + cl('78%', '146px', 54, -9) + cl('60%', '104px', 30, -16) + '</div>' +
+      '<div class="hs" aria-hidden="true">' + hill(far, '#efdccf') + tr(.1, 's', 28) + tr(.9, 'h', 28) + tr(.26, 'c', 24) + hill(mid, '#ead2c4') + '</div>' +
+      '<div class="gd" aria-hidden="true"><svg class="dm" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M-2 42C25 10 75 10 102 42V61H-2Z" fill="#fffdf8"/><path class="r" d="M-2 42C25 10 75 10 102 42"/></svg><i class="fl"></i><div class="rw">' + road() + tf(.14, 44, 22) + tf(.83, 42, 20) + tf(.8, 128, 26) + tf(.1, 176, 24) + tf(.88, 252, 22) + '<span class="sh">' + ((root.GongzhuSocial || {}).SHEEP_B || '') + '</span></div></div>' + booth();
+  }
+  // 兑换过的券：右边那截已经撕掉；猪币 = 红券，会员 = 黑金券
+  function stub(v) {
+    const a = v ? '#211c17' : RED, b = v ? '#e6c983' : '#f8e3d6';
+    return '<svg class="tk" viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(-9 22 22)"><path d="M4 11.500h30l3 3.500-3 3.500 3 3.500-3 3.500 3 3.500-3 3.500H4v-6.800a3.800 3.800 0 0 0 0-7.600Z" fill="' + a + '" stroke="' + INK + '" stroke-width="1.700" stroke-linejoin="round"/>' + nose(19.500, 22, .86, b, a) + '</g></svg>';
+  }
+
+  /* ───── 历史 ───── */
+  const day = (t) => { const d = new Date(t); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
+  function when(t) {
+    const d = new Date(t), k = day(Date.now()) - day(t), hm = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    return (k === 0 ? '今天' : k === 1 ? '昨天' : (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '年') + (d.getMonth() + 1) + '月' + d.getDate() + '日') + ' ' + hm;
+  }
+  const vipIc = () => (root.GongzhuPig ? root.GongzhuPig.vip() : '');
+  const row = (r) => '<li><i>' + stub(!!r.v) + '</i><span><b>' + esc(r.c) + '</b>' + (r.t ? '<small>' + when(r.t) + '</small>' : '') + '</span><em>' + (r.v ? vipIc() + '+' + r.v + ' 天' : Me().COIN + '+' + fmt(r.n)) + '</em></li>';
+
+  /* ───── 整页 ───── */
+  let page = null, keyH = null, ro = null, busy = false, moodT = 0;
+  const $ = (q) => page && page.querySelector(q);
+  function mood(m, back) {
+    clearTimeout(moodT);
+    const s = $('.gzdy'); if (!s) return;
+    s.dataset.m = m;
+    if (back) moodT = setTimeout(() => mood('awake'), back);
+  }
+  const say = (t) => { const m = $('.gzdh-msg'); if (m) m.textContent = t || ''; };
+  /* 布景多高：整页减掉历史那段，最少半屏；坡和亭子跟着缩放。go = 从现在的样子滑过去 */
+  let lw = 0, vh = 0;
+  function layout(go) {
+    if (!page) return;
+    const sc = $('.gzdy'), body = $('.gzmp-body'), ls = $('.gzdh-ls'), W = body.clientWidth;
+    if (!W) return;
+    if (document.activeElement !== $('.gzdh-in input') || W !== lw) { vh = body.clientHeight; lw = W; }   // 正在输入：键盘把屏幕顶矮了，画面别跟着缩
+    const low = vh < 560, min = low ? 292 : Math.min(396, vh * .48), H = Math.round(Math.max(min, vh - (ls.hidden ? 0 : ls.offsetHeight))), t = Math.min(1, (H - min) / 330);
+    const gd = Math.round(60 + t * (.41 * H - 60)), bw = Math.round(Math.max(140, Math.min(H - gd - 116, Math.max(190, vh * .35), 310, W * .74)));
+    sc.classList.toggle('is-go', !!go && !still());
+    sc.style.height = H + 'px'; sc.style.setProperty('--gd', gd + 'px'); sc.style.setProperty('--bw', bw + 'px');
+    sc.classList.toggle('no-rd', gd < 130); sc.classList.toggle('no-sh', gd < 250);
+  }
+  // 历史重画；fresh = 刚兑完：最新那条滑进来，布景让出地方
+  function paint(fresh) {
+    if (!page) return;
+    const log = Me().code.log(), ls = $('.gzdh-ls');
+    ls.hidden = !log.length;
+    ls.innerHTML = log.length ? '<h3>兑换历史</h3><ul>' + log.map(row).join('') + '</ul>' : '';
+    page.classList.toggle('has-log', !!log.length);
+    if (fresh && log.length) ls.querySelector('li').classList.add('is-new');
+    layout(fresh);
+  }
+  async function submit() {
+    if (busy || !page) return;
+    const p = page, inp = $('.gzdh-in input'), tk = $('.gzdh-tk');
+    busy = true;
+    const r = await Me().code.use(inp.value);
+    if (page !== p) { busy = false; return; }
+    if (r.err) {
+      busy = false;
+      say(r.err); mood('hmm', 2200);
+      tk.classList.remove('is-shake'); void tk.offsetWidth; tk.classList.add('is-shake');
+      if (!inp.value.trim()) inp.focus();
+      return;
+    }
+    say(''); inp.blur(); mood('happy'); tk.classList.add('is-torn');
+    const shut = () => { busy = false; if (page !== p) return; inp.value = ''; tk.classList.remove('is-torn'); mood('happy', 1800); paint(true); };
+    setTimeout(() => { if (r.vip) Me().code.vip(r, shut); else Me().gotCoins(r.n, '兑换成功', null, null, shut); }, still() ? 0 : 460);
+  }
+  function open(prefill) {
+    if (page) close();
+    page = document.createElement('section');
+    page.className = 'gzmp is-b is-pol gzdh';
+    page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', '兑换中心');
+    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>兑换中心</h2><span class="gzsh-bal">' + Me().COIN + '<b data-coins>' + fmt(Me().coins()) + '</b></span></div>' +
+      '<div class="gzmp-body"><div class="gzdy" data-m="awake">' + scene() +
+      '<form class="gzdh-tk"><label class="gzdh-in"><input maxlength="24" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="输入兑换码" aria-label="兑换码"></label><button type="submit" class="gzdh-go"><span>兑换</span></button></form><p class="gzdh-msg" role="status"></p></div>' +
+      '<div class="gzdh-ls" hidden></div></div>';
+    document.body.appendChild(page);
+    const inp = $('.gzdh-in input');
+    if (prefill) inp.value = String(prefill).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
+    paint();
+    if (root.ResizeObserver) { ro = new root.ResizeObserver(() => layout()); ro.observe($('.gzmp-body')); }
+    inp.addEventListener('blur', () => setTimeout(layout, 350));
+    page.querySelector('[data-x]').addEventListener('click', close);
+    page.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+    inp.addEventListener('input', () => say(''));
+    keyH = (e) => { if (e.key === 'Escape' && page && !page.querySelector('.gzmp-mask')) close(); };
+    document.addEventListener('keydown', keyH);
+    if (still()) { page.style.transition = 'none'; page.classList.add('is-on'); }
+    else requestAnimationFrame(() => requestAnimationFrame(() => page && page.classList.add('is-on')));
+  }
+  function close() {
+    if (!page) return;
+    const p = page; page = null; busy = false;
+    clearTimeout(moodT); document.removeEventListener('keydown', keyH); if (ro) { ro.disconnect(); ro = null; }
+    p.classList.remove('is-on');
+    setTimeout(() => p.remove(), 340);
+  }
+
+  const css = document.createElement('style');
+  // 券的两半：四角圆，撕口那边上下各缺一个小半圆；外面一层墨线、里面一层底色
+  const cut = (x, r) => { const g = (y) => 'radial-gradient(circle at ' + x + ' ' + y + ', transparent ' + r + 'px, #000 ' + (r + .6) + 'px)', m = g('0') + ' 0 0 / 100% 51% no-repeat, ' + g('100%') + ' 0 100% / 100% 51% no-repeat'; return '-webkit-mask: ' + m + '; mask: ' + m + ';'; };
+  css.textContent = `
+.gzmp.gzdh { background: #f8ebe0; }
+.gzdh .gzsh-mpb { display: none !important; }   /* 商店模块会往顶栏塞一颗「商店」 */
+.gzdh .gzsh-bal.is-pop { animation: gzme-pop .4s ease-out; }
+.gzdh .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
+/* 布景：高矮、坡高 --gd、亭子宽 --bw 都由 layout 定 */
+.gzdh .gzdy { --gd: 300px; --bw: 260px; --go: 0s; flex: none; min-height: 0; height: 60vh; transition: height var(--go) cubic-bezier(.4, 0, .2, 1); } .gzdh .gzdy.is-go { --go: .55s; }
+.gzdh .gzdy > * { position: absolute; }
+.gzdh .sun { right: 9%; top: 84px; }
+.gzdh .hs { left: 0; right: 0; bottom: calc(var(--gd) - 34px); height: 130px; transition: bottom var(--go) cubic-bezier(.4, 0, .2, 1); } .gzdh .hs > * { position: absolute; } .gzdh .hs .hl { inset: 0; width: 100%; height: 100%; }
+.gzdh .gd { left: 0; right: 0; bottom: 0; height: var(--gd); transition: height var(--go) cubic-bezier(.4, 0, .2, 1); } .gzdh .gd > * { position: absolute; }
+.gzdh .gd .dm { left: 0; top: 0; width: 100%; height: 60px; overflow: visible; } .gzdh .gd .dm .r { fill: none; stroke: #dccbb2; stroke-width: 5; vector-effect: non-scaling-stroke; }
+.gzdh .gd .fl { left: 0; right: 0; top: 59px; bottom: 0; background: #fffdf8; }
+.gzdh .rw { inset: 0; overflow: hidden; } .gzdh .rw > * { position: absolute; } .gzdh.has-log .rw { -webkit-mask: linear-gradient(#000 calc(100% - 90px), transparent); mask: linear-gradient(#000 calc(100% - 90px), transparent); } .gzdh.has-log .no-rd .rw { -webkit-mask: none; mask: none; }
+.gzdh .rd { left: 50%; top: 20px; width: min(100%, 460px); height: max(300px, calc(var(--gd) - 20px)); transform: translateX(-50%); transition: opacity .3s; } .gzdh .rd path { fill: #f3e7d2; } .gzdh .no-rd .rd { opacity: 0; }
+.gzdh .sh { left: 50%; top: calc(var(--gd) * .4); width: 74px; height: 74px; margin-left: -34px; transition: opacity .3s; } .gzdh .sh svg { display: block; width: 100%; height: 100%; } .gzdh .no-sh .sh { opacity: 0; }
+.gzdh .bt { left: 50%; bottom: calc(var(--gd) - 30px); width: var(--bw); height: var(--bw); margin-left: calc(var(--bw) / -2); overflow: visible; transition: bottom var(--go) cubic-bezier(.4, 0, .2, 1), width var(--go) cubic-bezier(.4, 0, .2, 1), height var(--go) cubic-bezier(.4, 0, .2, 1), margin var(--go) cubic-bezier(.4, 0, .2, 1); }
+.gzdh .bt .sg { font: 700 19px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: 4px; fill: #f6e2a6; }
+.gzdh .bt .pg > g { display: none; } .gzdh [data-m="awake"] .m-awake, .gzdh [data-m="hmm"] .m-hmm, .gzdh [data-m="happy"] .m-happy { display: inline !important; }
+.gzdh .bt .pg > g { animation: gzdhBob 2.8s ease-in-out infinite alternate; } @keyframes gzdhBob { from { transform: translateY(1.5px); } to { transform: translateY(-2.5px); } }
+.gzdh [data-m="happy"] .bt .pg > g { animation: gzdhJoy .3s ease-in-out infinite alternate; } @keyframes gzdhJoy { from { transform: translateY(2px); } to { transform: translateY(-5px); } }
+/* 兑换券 */
+.gzdh-tk { --s: 96px; z-index: 3; left: 50%; top: 14px; width: min(calc(100% - 40px), 440px); height: 62px; margin: 0; display: flex; transform: translateX(-50%); filter: drop-shadow(0 3px 0 ${INK}); }
+.gzdh-in, .gzdh-go { position: relative; height: 100%; border: 0; margin: 0; padding: 0; background: ${INK}; }
+.gzdh-in { flex: 1; min-width: 0; border-radius: 16px 0 0 16px; ${cut('100%', 7)} }
+.gzdh-go { flex: none; width: var(--s); border-radius: 0 16px 16px 0; color: #fff; font: 700 18px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .12em; cursor: pointer; -webkit-tap-highlight-color: transparent; transform-origin: 0 100%; ${cut('0', 7)} }
+.gzdh-in::before, .gzdh-go::before { content: ''; position: absolute; inset: 1.6px 0 1.6px 1.6px; border-radius: 14.4px 0 0 14.4px; background: ${CREAM}; ${cut('100%', 7)} }
+.gzdh-go::before { inset: 1.6px 1.6px 1.6px 0; border-radius: 0 14.4px 14.4px 0; background: ${RED}; ${cut('0', 7)} }
+.gzdh-go:active::before { background: #9c2f24; }
+.gzdh-tk.is-torn .gzdh-in::before { right: 1.6px; }
+.gzdh-go::after { content: ''; position: absolute; left: -1px; top: 11px; bottom: 11px; border-left: 2px dashed rgba(255, 253, 248, .75); }
+.gzdh-go span { position: relative; padding-left: .12em; }
+.gzdh-in input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 0 14px 0 20px; border: 0; outline: none; background: none; color: ${INK}; -webkit-user-select: text; user-select: text; text-transform: uppercase;
+  font: 700 20px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: .06em; caret-color: ${RED}; }
+.gzdh-in input::placeholder { font: 400 17px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .08em; color: #a0967f; opacity: 1; }
+.gzdh-msg { z-index: 3; left: 0; right: 0; top: 90px; margin: 0; text-align: center; font-size: 14.5px; font-weight: 700; line-height: 1.2; color: ${RED}; }
+.gzdh-tk.is-shake { animation: gzdhShake .36s ease-in-out; } @keyframes gzdhShake { 20%, 60% { transform: translateX(calc(-50% - 7px)); } 40%, 80% { transform: translateX(calc(-50% + 7px)); } }
+.gzdh-tk.is-torn .gzdh-go { animation: gzdhTear .46s cubic-bezier(.4, 0, .7, 1) forwards; pointer-events: none; } @keyframes gzdhTear { 30% { transform: rotate(9deg) translate(3px, 0); opacity: 1; } 100% { transform: rotate(38deg) translate(26px, 76px); opacity: 0; } }
+/* 兑换历史 */
+.gzdh-ls { box-sizing: border-box; flex: none; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 36px); }
+.gzdh-ls h3 { display: flex; align-items: center; gap: 16px; margin: 0; padding: 14px 0 6px; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .3em; color: #6a6358; white-space: nowrap; }
+.gzdh-ls h3::before, .gzdh-ls h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzdh-ls h3::before { margin-right: .3em; }
+.gzdh-ls ul { list-style: none; margin: 0; padding: 0; }
+.gzdh-ls li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 68px; } .gzdh-ls li + li { border-top: 1px solid #f0e9dc; }
+.gzdh-ls li i, .gzdh-ls li .tk { display: block; width: 44px; height: 44px; }
+.gzdh-ls li span b { display: block; overflow: hidden; text-overflow: ellipsis; font: 700 16.5px/1.25 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: .04em; white-space: nowrap; }
+.gzdh-ls li small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.2; color: #8a8172; }
+.gzdh-ls li em { display: inline-flex; align-items: center; gap: 5px; font: 700 18px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
+.gzdh-ls li em .gzme-coin { width: 19px; height: 19px; } .gzdh-ls li em .gzpg-vip { width: 24px; height: 24px; }
+.gzdh-ls li.is-new { animation: gzdhNew .5s .12s cubic-bezier(.2, .8, .3, 1) both; } @keyframes gzdhNew { from { opacity: 0; transform: translateY(-16px); } }
+@media (max-width: 350px) { .gzdh-tk { --s: 80px; } .gzdh-in input { padding-left: 15px; font-size: 18px; } .gzdh-in input::placeholder { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .gzdh .bt .pg > g, .gzdh-ls li.is-new { animation: none !important; } }
+`;
+  document.head.appendChild(css);
+  root.GongzhuDh = { open, close, page: () => page };
+})(window);

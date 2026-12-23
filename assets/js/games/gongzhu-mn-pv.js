@@ -1,7 +1,7 @@
 /* 拱猪主页面菜单键（2026-12-23 用户：放一个菜单键，会员 / 商店 / 教程 / 设置 + 个人档案 / 余额都挪进去，页面更清爽；个人档案里的今日任务、流水也拆出来。
  * 同日用户选「半页滑出」上线：默认加载，?gzmn=0 回旧（底下一排图标 gongzhu-hub-pv.js））
  * 主页面：左上「≡」+ 余额（点开流水）；右上「签到」「任务」（红数字 = 有几样可领；用户 12-23 要求两样分开）「会员」三颗（用户 12-22 从单机 / 联机下面挪上来，中间只剩单机 / 联机）；菜单里也各有一行：外面是快捷键，菜单是全的，用户 12-23 同意，别的入口不重复）
- * 菜单（用户 12-23 选定）：头像名字（点了改名字头像，拱猪号点了复制；个人档案那页去掉了）→ 战绩 | 勋章 | 流水三格 → 签到、任务、会员、商店 → 教程、设置、兑换码 → 最底下「切换账号」
+ * 菜单（用户 12-23 选定）：头像名字（点了改名字头像，拱猪号点了复制；个人档案那页去掉了）→ 战绩 | 勋章 | 流水三格 → 签到、任务、会员、商店 → 教程、设置、兑换中心 → 最底下「切换账号」
  * 菜单 = 从左边滑出的半页抽屉：点右边空白 / 往左推 / 再点左上那颗（开着时是「×」）都收起。每一条都转给原来的入口，不另写一套。
  * 「我的」拆成签到 / 任务 / 勋章几页在 gongzhu-me-pv.js 的 SPLIT，这里的样式只管藏掉不归那一页的卡片 */
 (function () {
@@ -140,7 +140,7 @@
   const ls = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const vipDays = () => { const t = J('gz.shop.v1').vip; return t > Date.now() ? Math.ceil((t - Date.now()) / 864e5) : 0; };
   const badge = (k) => { const f = Me().news, n = f ? f()[k] : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 有几样可领（me-pv news 算的）：sign 签到 / task 任务
-  const PAGE = { led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1 };   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面
+  const PAGE = { led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 };   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面
   const hit = (b) => { if (b) b.click(); };
   const GO = {
     me: () => { const G = window.GongzhuId, A = window.GongzhuAcct; if (!guest()) Me().edit(); else if (G && G.login) G.login('id'); else if (A) A.login(); },
@@ -151,7 +151,7 @@
     led: () => Me().ledger && Me().ledger(),
     vc: () => { const S = window.GongzhuShopPv; if (S && S.openVc) S.openVc(); },
     shop: () => hit(q('.gzsh-cv', foot())),
-    code: () => Me().redeem(),
+    code: () => Me().redeem(),   // 兑换中心那一页（gongzhu-dh-pv.js）
     tut: () => hit(q('[data-cover="tutorial"]', foot())),
     set: () => hit([...foot().querySelectorAll('.gz-cover-link')].find((b) => b.textContent.trim() === '设置')),
     sw: () => window.GongzhuSw.open(),   // gongzhu-sw-pv.js
@@ -190,7 +190,7 @@
     pan.innerHTML = '<div class="gzmn-in"><div class="gzmn-hd">' + headHtml() + '</div><hr>' +
       '<div class="gzmn-tl">' + tl('stat', IC.stat, '战绩') + tl('medal', IC.medal, '勋章') + tl('led', IC.led, '流水') + '</div><hr>' +
       '<div class="gzmn-ls">' + it('sign', IC.sign, '签到', badge('sign')) + it('task', IC.task, '任务', badge('task')) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', IC.shop, '商店') + '<hr>' +
-      it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
+      it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, window.GongzhuDh ? '兑换中心' : '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
     const cv = cover(); cv.append(bg, pan);
     head = pan.querySelector('.gzmn-hd'); headSig = headHtml(); fitName(head);
     btn.setAttribute('aria-expanded', 'true');
