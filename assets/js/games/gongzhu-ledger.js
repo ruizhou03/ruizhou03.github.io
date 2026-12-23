@@ -127,8 +127,15 @@
       ps.sort((a, c) => a.t - c.t || a.i - c.i);
       const t0 = before || !ps.length ? mid : Math.max(mid, Math.min(ps[0].t, now - 1800000)), T0 = Math.min(t0, now - 60000), len = now - T0;
       const X = (t) => Math.max(0, Math.min(1, (t - T0) / len));
-      if (before || !ps.length) out.pts.push({ x: X(mid), v, n: 0, at: hm(mid) });
+      if (before || !ps.length) out.pts.push({ x: X(mid), v, n: 0, at: hm(mid), lead: true });
       ps.forEach((x) => { v += x.n; out.pts.push({ x: X(x.t), v, n: x.n, at: hm(Math.max(mid, Math.min(now, x.t))) + ' ' + x.w }); });
+      // 图上任意一刻：那时的钟点和余额（2026-12-23 用户：看当天时指标要跟着箭头走，不能只停在有变化的点上）
+      out.read = (q) => {
+        const x = Math.max(out.pts[0].x, Math.min(1, q));
+        let i = 0;
+        while (i < out.pts.length - 1 && out.pts[i + 1].x <= x) i++;
+        return { i, x, v: out.pts[i].v, n: 0, at: hm(T0 + x * len), lead: true };
+      };
       out.end = 1;   // 最后一笔之后余额没动：线平着画到现在
       const hrs = len / 3600000, st = [0.25, 0.5, 1, 2, 3, 4, 6].find((h) => hrs / h <= 4) || 6;
       out.xt.push({ x: 0, label: hm(T0), a: 'start' });
@@ -208,7 +215,7 @@
         (!v.step && v.pts.length <= 12 ? P.slice(0, -1).map((p, i) => (v.pts[i].lead ? '' : '<circle class="pt" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="2.6"/>')).join('') : '') +
         (full ? '<path class="cx" d=""/>' : '') + '<circle class="ed" cx="' + f(ex) + '" cy="' + f(end[1]) + '" r="4.5"/>' + (full ? '<circle class="cd" r="4.5"/>' : '') + '</svg>';
       if (box.__svg !== svg) { box.innerHTML = svg; box.__svg = svg; }
-      return { P, H, pt, pb };
+      return { P, H, pt, pb, X, Y, q: (px) => (px - gl) / (W - gl - pr) };
     }
 
     /* ───── 一条条 ───── */
@@ -278,6 +285,7 @@
     function check() {
       if (!api.panel()) { clearInterval(timer); timer = 0; return; }
       if (!document.hidden) api.settle();
+      if (page && cur.step && at < 0 && !document.hidden && Date.now() - cur.now > 60000) paint();   // 今天的图右端是「现在」：开着不动也一分钟往前走一次
       if (document.hidden || (api.raw() === raw && dayAt(Date.now()) === day)) return;
       raw = api.raw(); day = dayAt(Date.now());
       api.external();
@@ -339,10 +347,11 @@
     }
     function paint() {
       const now = Date.now(), b = build(api.read(), now), ch = $('[data-lgch]');
-      cur = view(b, range, now); cur.coins = b.coins;
+      cur = view(b, range, now); cur.coins = b.coins; cur.now = now;
       page.querySelectorAll('[data-lgr]').forEach((x) => { const on = x.dataset.lgr === range; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
       geo = draw(ch, cur, true);
       ch.setAttribute('aria-label', cur.label + '余额变化，' + sgn(cur.net));
+      ch.classList.remove('is-at'); at = -1;
       head(null);
       // 收支：各类加起来 = 上面那个增减
       const max = Math.max.apply(null, cur.cats.map((c) => Math.abs(c.n)).concat(1)), cs = $('.gzlg-cats');
@@ -390,15 +399,15 @@
       if (g) { const k = g.dataset.lgk, on = !opened.has(k); if (on) opened.add(k); else opened.delete(k); g.classList.toggle('open', on); g.setAttribute('aria-expanded', on); }
     }
     let at = -1;
-    function mark(i) {
+    function mark(i, r) {   // i = 第几个点（−1 = 收起）；r = 两点之间的某一刻（view.read）
       const ch = $('[data-lgch]');
       at = i;
       if (i < 0 || !geo) { ch.classList.remove('is-at'); if (cur) head(null); return; }
-      const p = geo.P[i];
+      const p = r ? [geo.X(r.x), geo.Y(r.v)] : geo.P[i];
       ch.classList.add('is-at');
       ch.querySelector('.cx').setAttribute('d', 'M' + p[0].toFixed(1) + ' ' + geo.pt + 'V' + (geo.H - geo.pb));
       const c = ch.querySelector('.cd'); c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]);
-      head(cur.pts[i]);
+      head(r || cur.pts[i]);
     }
     function key(e) {
       const g = e.target.closest('[data-lgk]');
@@ -409,14 +418,15 @@
       const n = cur.pts.length;
       mark(at < 0 ? n - 1 : Math.max(0, Math.min(n - 1, at + (e.key === 'ArrowLeft' ? -1 : 1))));
     }
-    // 按住 / 滑过走势：竖线吸到最近那天；松手回到现在。上下划照样滚页面（touch-action: pan-y）
+    // 按住 / 滑过走势：今天的图竖线跟着手走，挨到某一笔才吸上去、写出是哪一笔；7 天以上吸到最近那天。松手回到现在。上下划照样滚页面（touch-action: pan-y）
     function bindScrub(ch) {
       const go = (e) => {
         if (!geo) return;
         const x = e.clientX - ch.getBoundingClientRect().left;
         let k = 0;
         geo.P.forEach((p, i) => { if (Math.abs(p[0] - x) <= Math.abs(geo.P[k][0] - x)) k = i; });
-        if (k !== at || !ch.classList.contains('is-at')) mark(k);
+        if (cur.read && Math.abs(geo.P[k][0] - x) > (e.pointerType === 'mouse' ? 4 : 7)) { const r = cur.read(geo.q(x)); mark(r.i, r); return; }
+        mark(k);
       };
       const off = () => { if (page) mark(-1); };
       ch.addEventListener('pointerdown', go);

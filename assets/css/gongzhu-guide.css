@@ -120,10 +120,10 @@
 .gzt-b .gz-center.is-review.is-table .gz-slot .gz-card { opacity: 1; }
 .gz-slot.gzt-win .gz-card, .gz-slot.gzt-win .gz-card.is-top { box-shadow: 0 0 0 3px var(--gz-gold), 0 0 16px 3px rgba(201, 169, 110, 0.55); }
 .gz-coach.is-say.is-ring .gz-coach-text .gz-card.gz-inline { --q: 28px; width: 28px; height: 40px; }
-/* 讲「这一轮是什么花色」：中间的大花色变深一些、轻轻浮一下就停住。描边、一直动的效果用户看过不要（2026-12-22：太夸张） */
-.gz-lead.on.is-hot { opacity: 0.5; animation: gzt-pop 0.7s ease-in-out; }
+/* 讲「这一轮是什么花色」：中间的大花色像呼吸灯一样一明一暗，停在这一步就一直呼吸（2026-12-22 用户）。滚动描边看过不要（太夸张） */
+.gz-lead.on.is-hot { opacity: 0.5; animation: gzt-breathe 1.8s ease-in-out infinite; }
 .gzt-b .gz-center .gz-slot { transition: opacity 0.2s ease, translate 0.25s ease; }
-@keyframes gzt-pop { 50% { transform: translate(-50%, -50%) scale(1.08); } }
+@keyframes gzt-breathe { 0%, 100% { opacity: 0.16; transform: translate(-50%, -50%) scale(1); } 50% { opacity: 0.62; transform: translate(-50%, -50%) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .gz-lead.on.is-hot { animation: none; } }
 .gz-slot.gzt-off .gz-card { filter: brightness(0.86) grayscale(0.3); }
 .gzt-note { font-size: 14px; line-height: 1.4; margin-top: 2px; color: var(--gz-ink-mute); white-space: nowrap; }
@@ -179,6 +179,7 @@
 .gzt-fan { position: relative; display: block; width: 100%; height: 104px; }
 .gzt-fan > span { position: absolute; left: 50%; bottom: 0; transform-origin: 50% 130%; transform: translateX(-50%) translateX(calc(var(--i) * 17px)) rotate(calc(var(--i) * 9deg)); }
 .gzt-fan .gz-card { --q: 50px; width: 50px; height: 72px; border-radius: 5px; box-shadow: 0 1px 5px rgba(20, 18, 15, 0.18); }
+@media (max-width: 380px) { .gzt-fan > span { transform: translateX(-50%) translateX(calc(var(--i) * 13px)) rotate(calc(var(--i) * 8deg)); } .gzt-fan .gz-card { --q: 42px; width: 42px; height: 60px; } }
 .gzt-did { position: absolute; right: 10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: #3a7a42; }
 .gzt-did svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 /* 学完那页：标题一行放下；两颗键的字在 320 宽的小屏上也不顶到边 */
