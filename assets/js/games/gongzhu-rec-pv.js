@@ -333,8 +333,8 @@
       M().svg(x.sid, t.got ? i + 1 : 0) + '<b>' + t.name + '</b><small>' + (now && x.goal > 1 ? cnt(x) : t.how) + '</small></button>';
   }).join('') + '</div>').join('') + '</div>';
 
-  // 整页一体（gongzhu-ridge-pv.js）：最高的三枚立在三个山头上，离得最近的下一枚、全部勋章直接摆在地上。预览 ?gzmed=b
-  const ONE_M = () => !!root.GongzhuRidge && /[?&]gzmed=b/.test(location.search);
+  // 整页一体（gongzhu-ridge-pv.js）：最高的三枚立在三个山头上，离得最近的下一枚、全部勋章直接摆在地上（2026-12-23 用户选定上线）。?gzmed=0 回卡片
+  const ONE_M = () => !!root.GongzhuRidge && !/[?&]gzmed=0/.test(location.search);
   function onePage(ss, dt) {
     const got = ss.reduce((a, x) => a + x.tier, 0), top = top3(ss, dt), nx = near(ss), n = [3, 2, 1].map((t) => [t, ss.filter((x) => x.tier >= t).length]);
     const one = (x) => ({ btn: '<button type="button" data-ser="' + x.sid + '"', art: M().svg(x.sid, x.tier), name: x.tiers[Math.max(0, x.tier - 1)].name, off: !x.tier });
