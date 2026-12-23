@@ -6354,11 +6354,11 @@
   document.addEventListener('keydown', (e) => { if (guideCur && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) guideHide(true); }, true);
   window.addEventListener('resize', () => guidePlace());
 
-  /* ───── 第一次点「单机」：先问要不要学教程（2026-12-22 用户同意做，预览 ?gzfirst=b） ─────
+  /* ───── 第一次点「单机」：先问要不要学教程（2026-12-23 用户看过预览同意上线） ─────
    * 教程入口收在左上角菜单里，第一次来的人在主页面看不到。没学过、也没打过一局的人点「单机」时问一次：
    * 「学一下」进新手教程；「我会玩」照常打开开局单。问过就不再问；点弹窗外面不关，主键晃一下（同别的二选一弹窗）。
-   * ?gzfirst=b = 谁点都问、每次都问（给用户看）；?gzfirst=n = 按真规则走（自测用） */
-  const GZFIRST = (/^[bn]$/.exec(new URLSearchParams(location.search).get('gzfirst') || '') || [''])[0];
+   * ?gzfirst=0 = 不问；?gzfirst=b = 谁点都问、每次都问（看样子用） */
+  const GZFIRST = new URLSearchParams(location.search).get('gzfirst');
   // 打过一局就算会玩：战绩里有打完的 / 折叠掉的 / 放弃的盘，或正打着的那盘记了至少一局（格式见 gongzhu-stats.js）
   function playedAny() {
     const st = readJSON('gz.stats.v1');
@@ -6370,7 +6370,7 @@
     return !readJSON(FIRST_KEY) && !readJSON(TUT_KEY) && !readJSON(ADV_KEY) && !loadSaved() && !(match && !match.tutorial) && !playedAny();
   }
   function firstAsk(btn) {
-    if (!GZFIRST || (GZFIRST === 'n' && !firstTime())) return false;
+    if (GZFIRST === '0' || (GZFIRST !== 'b' && !firstTime())) return false;
     trk('tut', { k: 'first', a: 'show' });
     const done = (a) => { trk('tut', { k: 'first', a }); if (GZFIRST !== 'b') writeJSON(FIRST_KEY, 1); closeDialog(); };
     openDialog('<div class="gzt-first-art" aria-hidden="true"><span class="gzt-pick is-basic">' + tutBook('新手教程', 'gzt-c') + '</span></div><h2>第一次玩「拱猪」？</h2>' +
