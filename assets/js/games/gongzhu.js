@@ -4685,7 +4685,7 @@
     else if (k === 'rules') showRules();
     else if (k === 'advtut') startTutorial(false, 'adv');
     else if (k === 'tutswitch') switchTut(!match.adv);
-    else if (k === 'stats') { if (mePv) mePv.open(); else if (statsOk()) window.GongzhuStats.open(); }
+    else if (k === 'stats') { if (statsOk()) window.GongzhuStats.open(); }
     else if (k === 'feedback') { if (feedbackOk()) window.GongzhuFeedback.open(); }
     else if (k === 'chat') { if (social && socialOk()) social.openChat($('gzMenuBtn')); }
     else if (k === 'create') createRoom();
@@ -9175,6 +9175,7 @@
       handW: () => els.hand.clientWidth || 0,   // 手牌区实际宽度（设置里手牌参照按它摆）
       handChanged: () => { if (match && match.round) { solveSize(); renderHand(); } },
       sheet: (html, bind) => (coverUi && coverUi.sheet ? coverUi.sheet(html, bind) : false),
+      dialog: (html, bind) => openDialog(html, (d) => { d.querySelector('[data-close]').addEventListener('click', closeDialog); bind(d.querySelector('.gz-dialog-body')); }),   // 听点击挂在这次新建的正文上：弹窗壳子一直是同一个，挂它会越挂越多
       tutorial: () => { const b = $('gzCover').querySelector('[data-cover="tutorial"]'); if (b) b.click(); },
       pigHead: (mood) => pigHead(++pigSeq + 'ad', mood),   // 「广告位招租」小窗里那只猪（?gzad=b）
     }) : null;

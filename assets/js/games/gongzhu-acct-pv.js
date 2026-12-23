@@ -800,7 +800,8 @@
   function guestNamed() { const pf = J(ls.get('gz.profile.v1'), {}); return !!user() && (pf.avatar === 'guest' || /^游客\d{6}$/.test(ls.get(NICK) || '')); }
   function nameGuide() {
     if (!guestNamed()) return;
-    const ed = document.querySelector('.gzmp-hero [data-edit]');
+    const ed = document.querySelector('.gzmp-hero [data-edit]'), Me = root.GongzhuMePv && root.GongzhuMePv.api;
+    if (Me && Me.edit) { Me.edit(); return; }   // 2026-12-23 个人档案那页去掉了：改名弹窗直接开
     if (ed) { ed.click(); return; }
     // 排队版：在首页登录的也一样引导（原来只有从「我的」里登录才会打开）
     const chip = FL && document.querySelector('.gzme-chip');
@@ -1303,7 +1304,7 @@
     const body = document.querySelector('.gzmp-body');
     if (!body) return;
     const b = body.querySelector('.gzac-logout');
-    if (!user()) { if (b) b.remove(); return; }
+    if (!user() || root.GongzhuSw) { if (b) b.remove(); return; }   // 2026-12-23：退出账号挪到「切换账号」弹窗最底下（gongzhu-sw-pv.js）
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzac-logout" data-logout>退出账号</button>'); }
   }
   function askOut() {

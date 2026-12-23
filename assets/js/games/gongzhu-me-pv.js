@@ -425,14 +425,16 @@
      * 主页上的小黄点已经是「有一盘可以接着打」（单机 / 联机），所以：a 也用小黄点（照百变小咪）/ b 小红点 / c 红底数字（几样可领）。
      * 余额没同步上（以后接服务器钱包）照百变小咪用小云标，形状不同，不和这里撞 */
     const CLAIM = QS.get('gzclaim') === '0' ? '' : 'c';   // 2026-12-08 用户选丙，设为默认；?gzclaim=0 关，a / b 仍可看
-    function claimable() {
+    // 有几样能领：sign = 今天还没签到，task = 达成了没领的今日任务（主页面「签到」「任务」两处各挂各的数）
+    function news() {
       let ts;
-      try { ts = taskState(summary()); } catch (_) { return 0; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
+      try { ts = taskState(summary()); } catch (_) { return { sign: 0, task: 0 }; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
       const s = read(), t = today();
-      let n = signedOn(s, t) ? 0 : 1;
+      let n = 0;
       tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
-      return n;
+      return { sign: signedOn(s, t) ? 0 : 1, task: n };
     }
+    const claimable = () => { const n = news(); return n.sign + n.task; };
     function paintChip() {
       if (RELIEF) { try { root.dispatchEvent(new Event('gz-coins')); } catch (_) { /* */ } }   // 余额可能变了：结算页的「下一局」重新看够不够
       const p = A.profile(), n = CLAIM ? claimable() : 0;
@@ -509,7 +511,13 @@
           (POL ? '<div class="gzme-pvbox is-ref" data-pv>' + sizeRef(now) + '</div>' : '<div class="gzme-pvbox" data-pv>' + sizePv(now) + '</div>') + '</div></div>' +
         (pr ? '<div class="gzc-row"><span class="gzc-k">' + ICONS.sound.replace('class="gzme-ic"', 'class="gzc-ic" role="img" aria-label="声音"') + '</span><div class="gzc-v gzme-sws">' +
           sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</div></div>' : '');
-      A.sheet(html, (body) => {
+      // 2026-12-23 用户：设置挪进左侧菜单后，再从底下升一张单子很怪 → 悬浮弹窗，样子和牌局里那个「设置」一致
+      const sec = (ic, t) => '<div class="gzl-sec gzs-sec" role="img" aria-label="' + t + '">' + ic.replace('class="gzme-ic"', '') + '</div>';
+      const dlg = '<h2>设置</h2>' + sec(ICONS.hand, '手牌大小') + '<div class="gzc-rooms" role="group" aria-label="手牌大小">' + SIZE_OPTS.map(([v, t]) => '<button type="button" class="gzc-room" data-hs="' + v + '" aria-pressed="' + (v === now) + '"><b>' + t + '</b></button>').join('') + '</div>' +
+        '<div class="gzme-pvbox is-ref gzs-ref" data-pv>' + sizeRef(now) + '</div>' + (pr ? sec(ICONS.sound, '声音') + '<div class="gzme-sws">' + sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</div>' : '') +
+        '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>';
+      const up = SPLIT && POL && A.dialog ? (f) => A.dialog(dlg, f) : (f) => A.sheet(html, f);
+      up((body) => {
         body.addEventListener('click', (e) => {
           const b = e.target.closest('[data-hs]');
           if (b) {
@@ -536,11 +544,12 @@
 
     /* ───── 「我的」：照猫咪档案自己画一层面板 ───── */
     let panel = null, io = null;
-    /* 主页面入口收进菜单键，个人档案里的今日任务、流水也拆出来（2026-12-23 用户选定上线，?gzmn=0 回旧）：这一整页分成两页——
-     * me = 个人档案（头像名字、战绩、勋章）/ task = 每日任务（新手任务、签到、今日任务）；流水直接开它自己的整页。
+    /* 主页面入口收进菜单键，原来「我的」这一整页拆开（2026-12-23 用户选定上线，?gzmn=0 回旧）：
+     * sign = 签到（月历）/ task = 任务（新手任务、今日任务）/ medal = 勋章；流水、战绩各有自己的整页。
+     * 2026-12-23 用户：签到和任务分成两个；个人档案那页去掉——改名字头像、复制拱猪号在菜单头像那里，退出账号在「切换账号」里。
      * 卡片都照画，只按 is-v-* 藏掉不归这一页的（样式和菜单本身在 gongzhu-mn-pv.js），别的模块往里插卡片不受影响。*/
     const SPLIT = !/[?&]gzmn=0/.test(location.search), VIEW = 'gzmn.view';   // VIEW：开着哪一页（sessionStorage）——登录完刷新页面后要回到同一页
-    const VIEWS = { me: '个人档案', task: '每日任务', medal: '勋章' };
+    const VIEWS = { sign: '签到', task: '任务', medal: '勋章' };
     function setView(v) {
       Object.keys(VIEWS).forEach((k) => panel.classList.toggle('is-v-' + k, k === v));
       panel.setAttribute('aria-label', VIEWS[v]); panel.querySelector('.gzmp-top h2').textContent = VIEWS[v];
@@ -750,8 +759,20 @@
       play3: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-12 8.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.4"/><rect x="11" y="5" width="9" height="13" rx="1.6" transform="rotate(12 15.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.4"/><rect x="7.5" y="4" width="9" height="13" rx="1.6" fill="#2f4a6d" stroke="#1d1b18" stroke-width="1.4"/></svg>',
     };
     const TK_AD = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.5"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="#b4392c"/></svg>';
+    /* 签到单独一页（SPLIT）时的头和主键：今天是第 N 天 + 离「逢 7 大奖」还差几步（小猪站在已签到的那格打盹，签了醒来走一步）；月历底下一颗签到键，签完换成看视频翻倍 / 已签到 */
+    function signTop(s, t, done) {
+      const base = Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7, at = s.streak - base;
+      return '<div class="gzsg-top"><div class="gzsg-t"><span>第<b>' + (done ? s.streak : s.streak + 1) + '</b>天</span>' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '</div>' +
+        '<div class="gzsg-w" style="--at:' + at + '" aria-hidden="true"><span class="ln"><i></i></span>' + SIGN.map((_, i) => '<em class="' + (i < at ? 'on' : '') + '"></em>').join('') +
+        '<span class="pig"><svg viewBox="0 0 140 122">' + (A.pigHead ? A.pigHead(done ? 'happy' : 'sleep') : '') + '</svg></span><span class="end">' + COIN + '+' + fmt(vpShow(signAmt(base + 7))) + '</span></div></div>';
+    }
+    function signBtn(s, t, done) {
+      if (!done) return '<button type="button" class="gzmp-btn is-pri gzsg-go" data-sign>签到<i>' + COIN + '+' + fmt(vpShow(signAmt(s.streak + 1))) + '</i></button>';
+      if (AD && s.adDay !== t && !x2Days(s).has(t)) return '<button type="button" class="gzmp-btn gzsg-go is-ad" data-ad>' + PLAY + '奖励翻倍</button>';
+      return '<div class="gzsg-go is-done">' + CHECK + '今日已签到</div>';
+    }
     function signB(s, sm) {
-      const t = today(), done = signedOn(s, t);
+      const t = today(), done = signedOn(s, t), PG = SPLIT && SIGNC;
       // 七格显示「这一周」：连签过了 7 天，格子换成第 8–14 天，依此类推（原版 streak 不会超过 7，base 恒为 0）
       const base = Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7;
       const cells = SIGN.map((n0, i) => {
@@ -819,8 +840,8 @@
         tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + (AD && g === 'n' ? adtRow(s) : '') + '</div>').join('');
       }
       const adBtn = AD && SIGNC && done && s.adDay !== t && !x2Days(s).has(t) ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看视频再领一份">' + PLAY + '×2</button>' : '';
-      return '<div class="gzmp-card gzmp-sign"><div class="gzmp-h">签到' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
-        '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' +
+      return '<div class="gzmp-card gzmp-sign">' + (PG ? signTop(s, t, done) : '') + '<div class="gzmp-h' + (PG ? ' gzsg-h' : '') + '">签到' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
+        '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' + (PG ? signBtn(s, t, done) : '') +
         (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
         '<div class="gzmp-h gzmp-h2">今日任务' + (VIPB() ? '<i class="gzvp-hx gzvp-tkx">会员 ×' + vpR().tk + '</i>' : '') + tabs + '</div><div class="gzmp-tks">' + tasks + '</div></div>';
@@ -1030,6 +1051,7 @@
       if (ME_B) return '<div class="gzmp-in">' + heroB(p, s, sm) + signB(s, sm) + wallB(sm) + ledB(s) + '</div>';
       return '<div class="gzmp-in">' + heroHtml(p, s, sm) + signHtml(s) + wallHtml(sm) + recHtml(sm) + ledHtml(s) + '</div>';
     }
+    const edit = () => { A.editProfile(); if (panel) watchEdit(); };   // 名字和头像：菜单里点头像，或登录后引导改名（gongzhu-acct-pv.js）
     function open(v) {
       trk('me');
       if (panel) panel.remove();
@@ -1094,7 +1116,7 @@
       const t = e.target;
       if (t.closest('[data-close]')) { close(); return; }
       if (LG && t.closest('[data-lgopen]')) { LG.open(); return; }
-      if (t.closest('[data-edit]')) { if (SPLIT) setView('me'); A.editProfile(); watchEdit(); return; }
+      if (t.closest('[data-edit]')) { A.editProfile(); watchEdit(); return; }
       if (ME_B) {
         const sr = t.closest('[data-ser]');
         if (sr) { medalCard(sr.dataset.ser); return; }
@@ -1115,7 +1137,7 @@
       if (bd) { if (pop && pop.dataset.for === bd.dataset.b) hidePop(); else showPop(bd, bd.dataset.b); return; }
       hidePop();
       const d = t.closest('[data-sign]');
-      if (d) { sign(d); return; }
+      if (d) { sign(d.closest('.gzmp-act') ? d : calCell(today()) || d); return; }   // 月历底下那颗「签到」键 = 点今天那格
       const mk = t.closest('[data-mk]');
       if (mk) { makeUp(mk, +mk.dataset.mk); return; }
       if (t.closest('[data-ad]')) { adDouble(t.closest('[data-ad]')); return; }
@@ -1370,7 +1392,11 @@
     function redrawSign(d, a, b) {
       const old = panel.querySelector('.gzmp-sign'); if (!old) return;
       const box = document.createElement('div'); box.innerHTML = signB(read(), summary());
-      const nw = box.firstElementChild; old.replaceWith(nw);
+      const nw = box.firstElementChild, w = nw.querySelector('.gzsg-w'), w0 = old.querySelector('.gzsg-w'); old.replaceWith(nw);
+      if (w && w0 && !reduce()) {   // 小猪走一格
+        const a1 = w.style.getPropertyValue('--at'), a0 = w0.style.getPropertyValue('--at');
+        if (+a1 > +a0) { w.style.setProperty('--at', a0); void w.offsetWidth; w.classList.add('is-walk'); w.style.setProperty('--at', a1); }
+      }
       const cell = calCell(d);
       if (cell) { cell.classList.add('is-stamp'); flyCoins(cell, balTarget(), a, b); }
       relLed();
@@ -1813,7 +1839,7 @@
       m.addEventListener('click', (e) => {
         e.stopPropagation();
         if (e.target === m) { m.remove(); return; }
-        if (e.target.closest('[data-sign]')) { m.remove(); open(); return; }
+        if (e.target.closest('[data-sign]')) { m.remove(); open('sign'); return; }
         if (e.target.closest('[data-easy]')) { m.remove(); if (toEasy) toEasy(); }
       });
     }
@@ -1894,7 +1920,7 @@
         if (k === 'x') { close(); if (o.cancel) o.cancel(); return; }
         if (k === 'go') { if (read().coins < need) { tried = true; b.classList.add('is-off'); shake(b); return; } close(); if (o.go) o.go(); return; }
         if (k === 'alt') { close(); if (o.alt) o.alt(altK); return; }
-        if (k === 'sign' || k === 'task') { close(); open(); return; }
+        if (k === 'sign' || k === 'task') { close(); open(k); return; }
         if (k === 'relief') {
           if (AD && reliefInfo(read()).ad && !b.dataset.seen) { rewarded('relief').then((ok) => { if (ok && b.isConnected) { b.dataset.seen = '1'; b.click(); } }); return; }
           const from = read().coins, amt = claimRelief();
@@ -1940,7 +1966,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, ledger: LG ? () => LG.open() : null };
+    const api = { open, edit, news, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, ledger: LG ? () => LG.open() : null };
     root.GongzhuMePv.api = api;
     return api;
   }

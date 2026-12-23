@@ -2,7 +2,7 @@
  * 菜单最底下单独一行（gongzhu-mn-pv.js 看到 window.GongzhuSw 才画）→ 点开是账号清单：
  *   现在用的打勾；这台设备上登录过的，点一下就换，不输密码（用户 12-22）；登录过期了的点了再登录一次；两种右边都画箭头（用户 12-22：要统一）；
  *   最后一行「其他账号」（加号，右边不画箭头，用户 12-22）→ 登录框。登录着的时候，登录成功才整个换过去，中途关掉还是原来的账号。
- *   「管理」：把某个账号从清单里移除（公用的设备）。 */
+ *   「管理」：把某个账号从清单里移除（公用的设备）。最底下「退出账号」：登录着才有（用户 12-23 去掉个人档案后从那里挪来）。 */
 (function () {
   'use strict';
   const A = () => window.GongzhuAcct && window.GongzhuAcct.sw;
@@ -15,7 +15,6 @@
   };
   const css = document.createElement('style');
   css.textContent = `
-.gzmp.is-v-me .gzmp-hero .gzac-in { display: none !important; }   /* 换号、登录都在菜单里 */
 /* 切换账号：账号清单 */
 .gzsw .gzsw-card { position: relative; width: min(320px, 100%); padding: 22px 14px 14px; border-radius: 18px; border: 1.5px solid ${INK}; box-shadow: 0 3px 0 ${INK}; background: #fffdf8; color: ${INK}; animation: gz-sp-pop .22s cubic-bezier(.3,.8,.4,1); }
 .gzsw h2 { margin: 0 0 14px; font-size: 19px; font-weight: 700; letter-spacing: .08em; text-align: center; }
@@ -36,6 +35,8 @@
 .gzsw-row > em svg { width: 17px; height: 17px; }
 .gzsw-row > svg { width: 18px; height: 18px; color: rgba(29,27,24,.4); justify-self: center; }
 .gzsw-list { max-height: calc(100vh - 150px); overflow-y: auto; }
+.gzsw-out { display: block; margin: 10px auto 0; padding: 8px 18px; border: 0; background: none; font: inherit; font-size: 14px; color: rgba(29,27,24,.55); cursor: pointer; }   /* 登录着才有 */
+.gzsw.is-ed .gzsw-out, .gzsw.is-busy .gzsw-out { opacity: .4; pointer-events: none; }
 /* 登录框：换到某个认识的账号时，拱猪号那栏换成头像 + 名字，只剩密码 */
 .gzsw-to { display: flex; flex-direction: column; align-items: center; margin: -4px 0 14px; color: ${INK}; font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; }
 .gzsw-to i { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; box-sizing: border-box; font-style: normal; }
@@ -85,11 +86,11 @@
     shut();
     const more = A().list().length > 1; ed = !!ed && more;
     const m = box = layer('<div class="gzsw-card" role="dialog" aria-label="切换账号"><h2>切换账号</h2>' + (more ? '<button type="button" class="gzsw-ed" data-ed>' + (ed ? '完成' : '管理') + '</button>' : '') +
-      '<button type="button" class="gzsw-x" data-x aria-label="关闭">' + IC.x + '</button><div class="gzsw-list">' + rows(ed) + '</div></div>', 'gzsw' + (ed ? ' is-ed' : ''));
+      '<button type="button" class="gzsw-x" data-x aria-label="关闭">' + IC.x + '</button><div class="gzsw-list">' + rows(ed) + '</div>' + (window.SiteAuth && window.SiteAuth.isLoggedIn() ? '<button type="button" class="gzsw-out" data-logout>退出账号</button>' : '') + '</div>', 'gzsw' + (ed ? ' is-ed' : ''));
     if (open.quiet) { q('.gzsw-card', m).style.animation = 'none'; open.quiet = false; }
     m.addEventListener('click', (e) => {
       if (m.classList.contains('is-busy')) return;
-      if (e.target === m || e.target.closest('[data-x]')) { shut(); return; }
+      if (e.target === m || e.target.closest('[data-x], [data-logout]')) { shut(); return; }   // 退出账号：确认弹窗由 gongzhu-acct-pv.js 认 data-logout 来开
       if (e.target.closest('[data-ed]')) { open.quiet = true; open(!ed); return; }
       const b = e.target.closest('[data-o]'); if (!b) return;
       const x = A().list().find((y) => y.o === b.dataset.o);
