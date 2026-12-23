@@ -131,14 +131,24 @@
 .gz-exp-cell.is-four { align-self: flex-start; min-width: 62px; }
 .gz-exp-cell.is-four .gz-exp-now { font-size: 22px; }
 .gz-exp-cell.is-four .gz-exp-was { font-size: 15px; }
-/* 红桃那几步是同一排牌，位置不动：下面一直留着 +200 的地方，到「全红」时负分原地淡掉、换成 +200（2026-12-22 用户：不要划线、不要金框） */
+/* 红桃那几步字里嵌的牌：不把行撑高（底下那排牌才不会挪），四步行距一样松，上下两行的牌不叠 */
+.gz-coach.is-say.is-hearts .gz-coach-text { line-height: 2.05; }
+.gz-coach.is-say.is-hearts .gz-coach-text .gz-card.gz-inline { --q: 25px; width: 25px; height: 36px; margin: -8px 1px; }
+.gz-coach.is-say.is-hearts.is-tight .gz-coach-text { line-height: 1.75; }
+.gz-coach.is-say.is-hearts.is-tight .gz-coach-text .gz-card.gz-inline { --q: 22px; width: 22px; height: 32px; }
+/* 「−100 ×2 = −200」：和红桃累计扣分同一种摆法 */
+.gz-part .gold { color: #a8843e; }
+/* 红桃那几步是同一排牌，位置不动：下面一直留着 +200 的地方。到「全红」时负分从左到右一个个划掉，淡掉以后原地变成金色的 +200，停下来时没有线、没有金框（2026-12-22 用户） */
 .gzt-hearts { position: relative; padding-bottom: 26px; }
 .gzt-hearts.is-faces .gz-hc-cell:nth-child(-n+9) .gz-card { filter: brightness(0.86) grayscale(0.3); }
 .gzt-hearts.is-faces .gz-hc-cell:nth-child(-n+9) .gz-num { opacity: 0.3; }
-.gzt-hearts.is-all .gz-num.neg { animation: gzt-gone 0.3s ease 0.2s both; }
-.gzt-total { position: absolute; left: 50%; bottom: 0; font-size: 42px; line-height: 1; color: var(--gz-good); transform: translateX(-50%); animation: gzt-total 0.4s cubic-bezier(.2, .8, .3, 1.3) 0.4s both; }
+.gzt-hearts.is-all .gz-num.neg { position: relative; animation: gzt-gone 0.35s ease 1.75s both; }
+.gzt-hearts.is-all .gz-num.neg::after { content: ''; position: absolute; left: 10%; right: 10%; top: 50%; height: 1.5px; border-radius: 1px; background: var(--gz-ink); rotate: -16deg; transform-origin: 0 50%; animation: gzt-strike 0.22s ease-out calc(0.35s + var(--i) * 0.08s) both; }
+.gzt-total { position: absolute; left: 50%; bottom: 0; font-size: 42px; line-height: 1; color: #a8843e; transform: translateX(-50%); animation: gzt-total 0.45s cubic-bezier(.2, .8, .3, 1.3) 1.95s both; }
 @keyframes gzt-gone { to { opacity: 0; } }
+@keyframes gzt-strike { from { transform: scaleX(0); } }
 @keyframes gzt-total { from { opacity: 0; transform: translateX(-50%) scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { .gzt-hearts.is-all .gz-num.neg, .gzt-hearts.is-all .gz-num.neg::after, .gzt-total { animation-duration: 0.01s; animation-delay: 0s; } }
 /* 「小」「大」在箭头上方两头，箭头自己一行 */
 .gzt-arrow { width: 100%; margin-top: 2px; }
 .gzt-arrow p { display: flex; justify-content: space-between; margin: 0; padding: 0 4px; font-size: 16px; line-height: 1.3; font-weight: 700; color: var(--gz-ink-mute); }
@@ -154,6 +164,7 @@
 .gzt-seg button:focus-visible { outline: 2px solid var(--gz-seal); outline-offset: 1px; }
 .gzt-b .is-tutorial .gz-skip { white-space: nowrap; font-size: 14px; }
 @media (max-width: 375px) { .gzt-seg button { padding: 0 8px; font-size: 13px; } .gzt-b .is-tutorial .gz-skip { padding: 4px 2px; } }
+@media (max-width: 345px) { .gzt-seg button { padding: 0 5px; font-size: 12px; } .gzt-b .is-tutorial .gz-skip { font-size: 12px; } }   /* 320 宽：顶栏挤出去 3px 就会整页弹「窗口太窄了」 */
 /* 主页面点「教程」：两张竖牌挑一张 */
 .gz-dialog.is-tutpick { width: min(372px, 92vw); }
 .gz-dialog.is-tutpick .gz-dialog-body { padding: 40px 2px 6px; overflow: visible; }
@@ -170,3 +181,7 @@
 .gzt-fan .gz-card { --q: 50px; width: 50px; height: 72px; border-radius: 5px; box-shadow: 0 1px 5px rgba(20, 18, 15, 0.18); }
 .gzt-did { position: absolute; right: 10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: #3a7a42; }
 .gzt-did svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+/* 学完那页：标题一行放下；两颗键的字在 320 宽的小屏上也不顶到边 */
+.gz-dialog.is-tutend h2 { white-space: nowrap; }
+.gz-dialog.is-tutend .gz-actions .gz-btn { white-space: nowrap; }
+@media (max-width: 350px) { .gzt-b .gz-app .gz-dialog.is-tutend h2, .gzt-b .gz-dialog.is-tutend.is-tutend h2 { font-size: 17.5px; } .gzt-b .gz-dialog.is-tutend.is-tutend .gz-actions .gz-btn.gz-btn { padding-left: 0; padding-right: 0; font-size: 12.5px; letter-spacing: 0; } }
