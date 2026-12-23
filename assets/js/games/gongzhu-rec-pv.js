@@ -95,7 +95,7 @@
   function shell(title, extra, cl) {
     if (page) page.remove();
     page = document.createElement('section');
-    page.className = 'gzmp is-b is-pol gzrc ' + cl + (cl === 'gzrc-s' && root.GongzhuRidge ? ' is-one' : '');
+    page.className = 'gzmp is-b is-pol gzrc ' + cl + ((cl === 'gzrc-s' ? root.GongzhuRidge : ONE_M()) ? ' is-one' : '');
     page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', title);
     page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>' + title + '</h2>' + (extra || '') + '</div><div class="gzmp-body"><div class="gzmp-in"></div></div>';
     document.body.appendChild(page);
@@ -279,13 +279,15 @@
     try { store = S().data(); } catch (_) { return; }
     const has = { s: store.games.some((g) => g.m === 's'), n: store.games.some((g) => g.m === 'n') };
     const tabs = has.s && has.n ? '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + [['all', '全部'], ['solo', '单机'], ['net', '联机']].map((x) => '<button type="button" role="tab" data-m="' + x[0] + '">' + x[1] + '</button>').join('') + '</span>' : '';
-    const box = shell('战绩', tabs, 'gzrc-s'), body = box.parentNode;
+    const box = shell('战绩', root.GongzhuRidge ? '' : tabs, 'gzrc-s'), body = box.parentNode;
     let mode = 'all', show = 10, open = new Set(), d = null, first = true;
     const paint = () => {
       d = calc(store, mode, S());
-      page.querySelectorAll('[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      const mark = () => page.querySelectorAll('[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      mark();
       if (root.GongzhuRidge) {
-        box.innerHTML = oneTop(d) + '<div class="gzon-w">' + '<div>' + podium(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + bestCard(d) + '</div>' + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
+        box.innerHTML = oneTop(d) + (tabs ? '<div class="gzon-rg">' + tabs + '</div>' : '') + '<div class="gzon-w">' + '<div>' + podium(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + bestCard(d) + '</div>' + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
+        mark();
         const go = bindTrend(box.querySelector('[data-tr]'), d.trend);
         if (first && go && !still()) go();
         first = false;
@@ -312,9 +314,14 @@
   const bar = (x) => '<i class="gzrc-pg"><u style="width:' + Math.max(x.k ? 4 : 0, x.k * 100).toFixed(1) + '%"></u></i>', cnt = (x) => fmt(Math.min(x.prog, x.goal)) + ' / ' + fmt(x.goal);
   const metal = (t) => { const c = M().METAL[t]; return '<i style="background:radial-gradient(circle at 35% 30%,' + c[0] + ',' + c[1] + ' 58%,' + c[2] + ')"></i>'; };
 
-  function shelf(ss, dt) {
-    const got = ss.reduce((a, x) => a + x.tier, 0), top = ss.filter((x) => x.tier).sort((a, b) => b.tier - a.tier || dt[b.sid][b.tier - 1] - dt[a.sid][a.tier - 1]).slice(0, 3), nx = near(ss);
+  // 摆在最上面的三枚：档高的在前，同档新拿到的在前；不够三枚拿没得到的补
+  function top3(ss, dt) {
+    const top = ss.filter((x) => x.tier).sort((a, b) => b.tier - a.tier || dt[b.sid][b.tier - 1] - dt[a.sid][a.tier - 1]).slice(0, 3);
     while (top.length < 3) { const x = ss.find((y) => !top.includes(y) && !y.tier) || ss[top.length]; top.push(x); }
+    return top;
+  }
+  function shelf(ss, dt) {
+    const got = ss.reduce((a, x) => a + x.tier, 0), top = top3(ss, dt), nx = near(ss);
     const one = (x, c) => '<button type="button" class="' + c + (x.tier ? '' : ' off') + '" data-ser="' + x.sid + '"><span>' + M().svg(x.sid, x.tier) + '</span><b>' + x.tiers[Math.max(0, x.tier - 1)].name + '</b></button>';
     const n = [3, 2, 1].map((t) => [t, ss.filter((x) => x.tier >= t).length]);
     return '<div class="gzrc-shelf"><div class="hd"><b>' + got + '<small> / ' + M().total + '</small></b><span>' + n.map(([t, k]) => metal(t) + '<b>' + k + '</b>').join('') + '</span></div>' +
@@ -328,11 +335,21 @@
       M().svg(x.sid, t.got ? i + 1 : 0) + '<b>' + t.name + '</b><small>' + (now && x.goal > 1 ? cnt(x) : t.how) + '</small></button>';
   }).join('') + '</div>').join('') + '</div>';
 
+  // 整页一体（gongzhu-ridge-pv.js）：最高的三枚立在三个山头上，离得最近的下一枚、全部勋章直接摆在地上（2026-12-23 用户选定上线）。?gzmed=0 回卡片
+  const ONE_M = () => !!root.GongzhuRidge && !/[?&]gzmed=0/.test(location.search);
+  function onePage(ss, dt) {
+    const got = ss.reduce((a, x) => a + x.tier, 0), top = top3(ss, dt), nx = near(ss), n = [3, 2, 1].map((t) => [t, ss.filter((x) => x.tier >= t).length]);
+    const one = (x) => ({ btn: '<button type="button" data-ser="' + x.sid + '"', art: M().svg(x.sid, x.tier), name: x.tiers[Math.max(0, x.tier - 1)].name, off: !x.tier });
+    return root.GongzhuRidge.peaks('<p><b>' + got + '</b><em>/ ' + M().total + '</em></p><div class="mt">' + n.map(([t, k]) => metal(t) + '<b>' + k + '</b>').join('') + '</div>', [top[1], top[0], top[2]].map(one)) + '<div class="gzon-w">' +
+      (nx ? root.GongzhuRidge.h2('下一个') + '<button type="button" class="gzon-nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0) + '<span><b>' + nx.tiers[nx.tier].name + '</b><small>' + nx.tiers[nx.tier].how + '</small><span class="pg">' + bar(nx) + '<small>' + cnt(nx) + '</small></span></span>' + rw(nx.tier) + '</button>' : '') +
+      root.GongzhuRidge.h2('全部勋章') + rowsHtml(ss).replace('gzmp-card ', '') + '</div>';
+  }
   function medal() {
     let ss, dt;
     try { ss = M().state(S().summary()); dt = dates(S().data(), S(), M()); } catch (_) { return; }
     const box = shell('勋章', '', 'gzrc-m');
-    box.innerHTML = shelf(ss, dt) + rowsHtml(ss);
+    box.innerHTML = ONE_M() ? onePage(ss, dt) : shelf(ss, dt) + rowsHtml(ss);
+    if (ONE_M() && !still()) box.firstChild.classList.add('is-in');
     page.addEventListener('click', (e) => {
       const b = e.target.closest('.gzmp-body [data-ser]');
       if (b) { const x = ss.find((y) => y.sid === b.dataset.ser); big(x, dt[x.sid], b.dataset.t == null ? Math.max(0, x.tier - 1) : +b.dataset.t); }
