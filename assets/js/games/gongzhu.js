@@ -6022,6 +6022,7 @@
     noticeEl.innerHTML = '<div class="gz-dialog gz-sub is-cf' + (n.self ? ' is-note' : '') + '" role="alertdialog" aria-modal="true" tabindex="-1">' + noticeArt(n.kind) + '<h2>' + esc(n.title) + '</h2>' +
       (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-ok>知道了</button></div>') + '</div>';
     noticeEl.hidden = false;
+    if (document.querySelector('.gzmp')) els.app.classList.add('gzmp-over');   // 「我的」整页盖在牌桌外壳上面：照改名弹窗那样把外壳临时抬上来，不然弹窗被压在底下看不见（2026-12-23）
     if (els.mask.hidden) pauseClock();
     clearTimeout(notice.t);
     if (n.self) notice.t = setTimeout(closeNotice, 1800);
@@ -6031,6 +6032,7 @@
     if (!noticeEl || noticeEl.hidden) return;
     clearTimeout(notice.t);
     noticeEl.hidden = true; noticeEl.innerHTML = '';
+    if (els.mask.hidden) els.app.classList.remove('gzmp-over');
     if (els.mask.hidden && (!subMask || subMask.hidden)) resumeClock();
     pumpNotice();
   }

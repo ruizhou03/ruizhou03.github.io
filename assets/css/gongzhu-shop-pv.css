@@ -332,7 +332,7 @@
 .gzvc-t .gzvc-ic svg { width: 18px; height: 18px; }
 .gzvc-t b { font-size: 14px; color: #f6e8c4; }
 .gzvc-t small { font-size: 11px; color: rgba(241, 230, 204, 0.5); }
-.gzvc-t em { font: 700 20px/1.1 'GZ Num', Georgia, serif; font-style: normal; color: #f1dca0; font-variant-numeric: lining-nums; }
+.gzvc-t em { font: 700 20px/1.1 'GZ Num', 'GZ Serif', Georgia, serif; font-style: normal; color: #f1dca0; font-variant-numeric: lining-nums; }
 .gzvc-t em i { font-family: inherit; font-size: 11px; font-style: normal; color: rgba(241, 230, 204, 0.55); font-weight: 400; }
 .gzvc-bar { align-self: stretch; height: 3px; margin-top: 6px; border-radius: 2px; background: rgba(230, 201, 131, 0.15); overflow: hidden; }
 .gzvc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c9a24a, #f3dc9b); }
