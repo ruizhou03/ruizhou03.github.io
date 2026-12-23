@@ -142,16 +142,15 @@
    * 现在先记在本机再发，没送到隔一会儿再发；页面关了 / 一直没网，联网时、下次打开时接着补。
    * 又进了同一个房间就作废——凭旧的 token 补发会把刚坐回去的自己踢走 */
   const LEAVES_KEY = 'gongzhu.leaves.v1', LEAVE_TTL = 24 * 3600 * 1000;
-  let leavesMem = [];   // 无痕模式存不了：至少这一页开着时还会重发
+  let leavesMem = null;   // 无痕模式存不了：至少这一页开着时还会重发
   const leaving = new Set();   // 正在发 / 等着重发的 token
   function readLeaves() {
     let a = leavesMem;
-    try { a = JSON.parse(localStorage.getItem(LEAVES_KEY) || '[]'); } catch (_) { /* ignore */ }
+    if (!a) try { a = JSON.parse(localStorage.getItem(LEAVES_KEY) || '[]'); } catch (_) { /* ignore */ }
     return (Array.isArray(a) ? a : []).filter((x) => x && x.code && x.token && Date.now() - x.at < LEAVE_TTL);
   }
   function writeLeaves(a) {
-    leavesMem = a;
-    try { if (a.length) localStorage.setItem(LEAVES_KEY, JSON.stringify(a)); else localStorage.removeItem(LEAVES_KEY); } catch (_) { /* ignore */ }
+    try { if (a.length) localStorage.setItem(LEAVES_KEY, JSON.stringify(a)); else localStorage.removeItem(LEAVES_KEY); leavesMem = null; } catch (_) { leavesMem = a; }
   }
   function dropLeaves(code) {
     const all = readLeaves(), mine = all.filter((x) => x.code === code);

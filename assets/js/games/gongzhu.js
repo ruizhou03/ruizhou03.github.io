@@ -481,6 +481,7 @@
   let timeouts = 0;       // 连续超时次数，我自己出一张就清零
 
   function newMatch() {
+    try { settleStale(); } catch (_) { /* 补不上不影响开局 */ }   // 对账还没回来就开新盘：先补，别被新盘盖掉
     // 规则在开盘时定下，中途改设置从下一盘起生效
     // ?gzhome=b：玩法变体拿掉了——只认终点，其余一律标准（以前改过的变体不再带进来）
     match = { rules: R.normalizeRules(HOME_B ? { end: settings.rules.end } : settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
@@ -3938,13 +3939,13 @@
     if (els.dialog.querySelector('[data-sheet="rules"]')) closeDialog();
     const rows = VOTE_ROWS().filter(([k]) => online.ruleHi.keys.includes(k)).map(([k, label, opts]) =>
       '<div class="gzl-chg-row"><svg class="gzl-chg-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '">' + CHIP_IC[k] + '</svg><s>' + esc(cfgText(rc.from, k, opts)) + '</s><i class="gzl-arrow" aria-hidden="true">→</i><b>' + esc(cfgText(rc.to, k, opts)) + '</b></div>').join('');
-    const canLeave = !online.watching;
+    const canLeave = !online.watching, back = dlgIs('is-settle');
     openDialog('<h2>房主修改了规则</h2><div class="gz-rulelist gzl-chg" data-sheet="rules" data-kind="changed">' + rows + '</div>' +
       '<div class="gz-actions">' + (canLeave ? '<button type="button" class="gz-btn" data-act="leave">离开房间</button>' : '') +
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf');
-        d.querySelector('[data-close]').addEventListener('click', closeDialog);
+        d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); if (back && online && online.st.game && online.st.game.phase === 'round_end' && match && match.last && !match.round) showSettlement(); });
         const lv = d.querySelector('[data-act="leave"]');
         if (lv) lv.addEventListener('click', () => { closeDialog(); askLeaveForGood(); });
       });
@@ -4234,7 +4235,7 @@
   function restartMatch() {
     const ec = POP_B && match && !match.online && !match.tutorial && !match.demo && match.econ && !match.over && mePv && mePv.econ ? mePv.econ : null;
     askConfirm(ec ? '重开一盘？' : '放弃这一盘，从 0 分重新开始？', ec ? '这一盘按中途离开结算' : '', '重开', () => {
-      stopClock(); closeDialog(); clearScene(); busy = false; setAutopilot(false); if (social) social.clear();
+      stopClock(); closeDialog(); clearScene(); busy = true; setAutopilot(false); busy = false; if (social) social.clear();
       // 问着的时候牌可能已经打完了（2026-12-22 边界排查）：13 墩打完、只是动画没放完的这一局照常入账；整盘打完的名次奖也已照常发过，不再按中途离开算
       if (match.round && !match.tutorial && R.isRoundOver(match.round)) bookRound();
       if (ec && !match.over) quitSettle(ec);
@@ -6638,7 +6639,7 @@
       if (onFail) onFail(e);
       /* 重发的那次才说「这一步已经过去了」：第一次多半已经送到，后面的事件照常会来，不用整桌重画（2026-12-22 边界排查：以前会把正放着的动画掐掉）。
        * 出牌怕万一真没收：等 2.5 秒那条出牌还没来，再按快照重画 */
-      if (e.again && e.error !== 'paused' && STALE.has(e.error)) {
+      if ((e.again || action === 'auto' || action === 'ready') && e.error !== 'paused' && STALE.has(e.error)) {
         const c = my.pending;
         if (c >= 0) setTimeout(() => { if (online === my && my.pending === c && my.st && my.st.game) resync(); }, 2500);
         return null;
@@ -7090,7 +7091,7 @@
     // 盘终（2026-12-22 边界排查）：不是房主的也给一颗「主页面」——以前那一页只写着等房主，一个能点的键都没有。
     // 房主：真人不到两个时「再来一盘」开不了（服务器不收），不给，换成「主页面」
     if (online.watching) {
-      return '<span class="gz-wait" data-wait>' + (match.over ? '等房主回到房间…' : waitingText()) + '</span>' + (match.over ? quitBtn() : '') +
+      return '<span class="gz-wait' + (match.over && online.st.seatOpen ? ' is-line' : '') + '" data-wait>' + (match.over ? '等房主回到房间…' : waitingText()) + '</span>' + (match.over ? quitBtn() : '') +
         (online.st.seatOpen ? '<button type="button" class="gz-btn gz-btn-primary" data-act="sit" data-autofocus>坐下</button>' : '');
     }
     if (match.over) {
@@ -7931,9 +7932,9 @@
       });
   }
 
-  function editRoomRules() {
+  function editRoomRules(keep) {
     const st = online.st;
-    const draft = { turnSec: st.config.turnSec | 0, rules: Object.assign({}, st.config.rules) };
+    const draft = keep && keep.rules ? keep : { turnSec: st.config.turnSec | 0, rules: Object.assign({}, st.config.rules) };
     const others = st.players.some((p) => !p.isAi && p.id !== st.me && !p.left);
     // ?gzhome=b（2026-12-07 用户）：叫「房间规则」；每组上面不写字，正中一个图标（限时 = 闹钟、终点 = 旗子）两边细线，同开局单；底下不写提示
     const secHead = (k, label) => (HOME_B && CHIP_IC[k] ? '<div class="gzl-sec" role="img" aria-label="' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg></div>' : '<div class="gz-field-label">' + label + '</div>');
@@ -7963,7 +7964,7 @@
           if (Object.keys(rules).length) config.rules = rules;
           if (!Object.keys(config).length) { redrawLobby(); return; }
           my.cfgBusy = true;
-          onlineAct('config', { config }).finally(() => { my.cfgBusy = false; if (online === my) redrawLobby(); });
+          onlineAct('config', { config }).then((r) => { my.cfgBusy = false; if (online !== my) return; if (!r && my.st.phase === 'lobby' && els.mask.hidden) editRoomRules(draft); else redrawLobby(); });
         });
       });
   }
@@ -8791,8 +8792,8 @@
     warmAi([settings.tier]);
     stopClock();
     clearScene();
+    busy = true; setAutopilot(false);   // 先收托管再放开：收的时候别把旧局的明牌接着跑起来
     busy = false; selected = -1; exposePick = []; ov.held = []; exposeWait = null;
-    setAutopilot(false);
     if (social) social.clear();
     newMatch();
     if (bots && bots.length === 3) { match.bots = bots; applySoloIdentity(); }
@@ -8846,7 +8847,9 @@
     window.GZ_NOTICE = notice;   // 别的模块要弹提示也走这里（同一个样子、会排队）
     window.GZ_PIG = (mood) => pigHead(++pigSeq + 'ac', mood);   // 账号弹窗（gongzhu-acct-pv.js）借同一只猪头
   } catch (_) { mePv = null; }
-  try { settleStale(); } catch (_) { /* 补不上不影响打开 */ }
+  const stale = () => { try { settleStale(); } catch (_) { /* 补不上不影响打开 */ } };
+  const syncd = window.GongzhuAcct && window.GongzhuAcct.synced;   // 等第一次对账做完再补，免得两台设备各补一次、误弹「留哪一份进度」
+  if (syncd && syncd.then) syncd.then(stale, stale); else stale();
 
   buildSeats();
   solveSize();

@@ -740,6 +740,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-err { color: var(--gz-seal) !important; }
 .gz-dialog .gz-actions-start { justify-content: flex-start; margin: 0 0 12px; }
 .gz-wait { font-size: 14px; color: var(--gz-ink-mute); align-self: center; }
+.gz-actions .gz-wait.is-line { flex: 1 0 100%; text-align: center; }   /* 旁边有两颗键：这句自己占一行，键不挤 */
 
 .gz-toast {
   position: fixed; left: 50%; bottom: 18%; z-index: calc(var(--z-dialog) + 1); transform: translate(-50%, 8px);
