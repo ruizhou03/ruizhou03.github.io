@@ -145,7 +145,7 @@
     // 2026-12-13 用户（别小气）：签到 / 任务各档一样 ×1.5 / ×1.2；商店 95 / 9 / 85 折（黑金我选 85，不到 8 折）；加倍卡每天 1 / 2 / 3 张
     const VT_X2 = [1, 2, 3];
     const x2Cap = () => (GZVT ? VT_X2[vtier()] : 1);
-    const VT_MK = [2, 2, 2];   // 会员每天能补签几天（不看视频）；普通玩家看视频每天补 1 天（2026-12-23 用户：会员原来写不限次，太多了）
+    const VT_MK = [1, 1, 1];   // 每天能补签几天：三档会员和普通玩家一样都是 1 天，会员只是免广告（2026-12-23 用户定；之前写过不限次、2 天）
     const mkCap = () => (GZVT ? VT_MK[vtier()] : VT_MK[0]);
     mkCapNow = mkCap;
     const x2N = () => { const t = new Date().toDateString(), v = d.vipX2; return !v ? 0 : typeof v === 'string' ? (v === t ? 1 : 0) : v.d === t ? v.n : 0; };
@@ -1050,6 +1050,6 @@
   let vipNow = () => false;
   let noteNow = () => {};
   let rateNow = () => ({ sg: 1.2, tk: 1.2, off: 0.9 });
-  let mkCapNow = () => 2;
+  let mkCapNow = () => 1;
   root.GongzhuShopPv = { create, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), grant: (n) => (grantNow ? grantNow(n) : null), start: (m) => { if (startNow) startNow(m); }, card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
 })(window);
