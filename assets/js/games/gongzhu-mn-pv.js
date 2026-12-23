@@ -136,6 +136,11 @@
     pan.innerHTML = '<div class="gzmn-in"><button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + '" data-k="me" aria-label="个人档案"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + '</b>' + (gid ? '<small>拱猪号 ' + esc(gid) + '</small>' : '') + '</span></button><hr>' +
       '<div class="gzmn-ls">' + it('shop', IC.shop, '商店') + it('code', IC.code, '兑换码') + '<hr>' + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + '</div></div>';
     const cv = cover(); cv.append(bg, pan);
+    // 名字长（窄手机上六个字、长英文名）：缩一点字号，让名字和小箭头都露全
+    const nb = pan.querySelector('.gzmn-me b'), r = document.createRange();
+    r.selectNodeContents(nb.firstChild);
+    const over = () => r.getBoundingClientRect().width + parseFloat(getComputedStyle(nb).paddingLeft) + 13 > nb.getBoundingClientRect().width + 1;   // 13 = 小箭头和它左边的空
+    for (let f = 18.5; f >= 10 && over(); f -= .5) nb.style.fontSize = f + 'px';
     btn.setAttribute('aria-expanded', 'true');
     btn.classList.add('is-x'); paint(); drag(pan);
     bg.addEventListener('click', () => close());
