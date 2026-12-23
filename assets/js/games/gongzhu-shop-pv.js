@@ -674,7 +674,7 @@
 '</section>';
     }
     /* 整页一体（2026-12-23 用户：商店、会员中心往签到 / 任务页的风格靠）：上面一幕布景（gongzhu-day-pv.js shop），坡上摆的就是正在看的那件；
-     * 底下白地上一条会员、三个分类、一层层货架，没有卡片；选了别的，屏幕底才出「购买 / 使用」。?gzmn=0（不加载 gongzhu-day-pv.js）还是旧的两张卡 */
+     * 底下白地上一条会员、三个分类、一排排外观，没有卡片；选了别的，屏幕底才出「购买 / 使用」。?gzmn=0（不加载 gongzhu-day-pv.js）还是旧的两张卡 */
     const DAY = () => (window.GongzhuDay && window.GongzhuDay.shop ? window.GongzhuDay : null);
     function dayHtml(D) {
       const cur = Object.assign({}, d.use, pick ? { [tab]: pick } : {}), id = pick || d.use[tab], it = CAT[tab].find((x) => x[0] === id) || CAT[tab][0], on = vipOn(), poor = 30000 - bal();
