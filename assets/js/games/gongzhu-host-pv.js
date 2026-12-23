@@ -66,7 +66,7 @@
       const g = gv(), auto = !!(g && g.auto[p.seat]);
       const lb = (ic, t, on) => '<span class="gzh-act' + (on ? ' is-on' : '') + '" title="' + t + '">' + ic + (withText ? '<small>' + t + '</small>' : '') + '</span>';
       return [
-        { label: lb(auto ? IC.unauto : IC.auto, auto ? '取消托管' : '托管', auto), on: () => toggleAuto(p) },
+        ...(auto || midRound() ? [{ label: lb(auto ? IC.unauto : IC.auto, auto ? '取消托管' : '托管', auto), on: () => toggleAuto(p) }] : []),   // 两局之间开不了托管（服务器不收），不给这颗（2026-12-22 边界排查）
         { label: lb(p.muted ? IC.unmute : IC.mute, p.muted ? '解除禁言' : '禁言', p.muted), on: () => toggleMute(p) },
         ...(R2 && midRound() ? [] : [{ label: lb(IC.kick, '请离'), on: () => askKick(p) }]),
       ];
@@ -122,7 +122,8 @@
     /* ───── 暂停 ───── */
     function canPause() {
       const o = A.online(), g = gv();
-      return !!(o && o.inGame && !o.watching && A.isHost() && supports() && g.phase !== 'match_end');
+      // 2026-12-22 边界排查：两局之间（包括桌上还在放最后一墩）本来就在等大家点准备，不给暂停；以前真停了，「继续」被房号帖压着点不到
+      return !!(o && o.inGame && !o.watching && A.isHost() && supports() && (g.paused ? g.phase !== 'match_end' : midRound()));
     }
     function pauseCard(h, host) {
       const av = (cls) => h ? '<span class="gz-avatar ' + cls + '"><span class="gz-av-face">' + A.faceHtml(A.avatarOf(h)) + '</span></span>' : '';
@@ -174,9 +175,9 @@
               const r = veil.querySelector('[data-resume]');
               if (r) r.addEventListener('click', togglePause);
               if (CARD === 'pig') A.wirePig(veil);
-              // 房主回主页面：先替大家解开暂停（机器人替他打），不然一桌人干等到房主交接
+              // 房主回主页面：替大家解开暂停在 goHomeOnline 里做（走菜单 / 字标回去也一样）
               const hm = veil.querySelector('[data-home]');
-              if (hm) hm.addEventListener('click', () => { hm.disabled = true; Promise.resolve(A.act('pause', { on: false })).finally(A.goHome); });
+              if (hm) hm.addEventListener('click', () => A.goHome());
             }
           }
         }
@@ -325,7 +326,7 @@
       // 座位是满的就和「开始」一样，不另出；出的时候顶替（这时本来就点不了的）「开始」的位置
       let again = box.querySelector('[data-gzh="again"]');
       const empty = [0, 1, 2, 3].some((seat) => !s.players.some((p) => p.seat === seat));
-      const show = has && empty && A.isHost() && !A.online().watching;
+      const show = has && empty && A.isHost() && !A.online().watching && s.players.filter((p) => !p.isAi && !p.left).length >= 2;   // 真人不到两个开不了，不给
       const start = box.querySelector('[data-lb="start"]');
       if (show) start.hidden = true;
       if (show && !again) {
@@ -347,7 +348,8 @@
       for (const b of bots) best = Math.max(best, A.tierOrder.indexOf(b.aiLevel));
       const level = A.tierOrder[best < 0 ? 1 : best];
       for (let seat = 0; seat < 4; seat++) if (!s.players.some((p) => p.seat === seat)) A.lobbyOp('add_ai', { seat, level });
-      A.hostStart();
+      // 2026-12-22 边界排查：有「准备」的房间里，这颗只等于补满空座 + 我准备好了，照旧等大家都准备才开（以前谁都没准备就直接开了）
+      if (A.readyRoom) { const me = s.players.find((p) => p.id === s.me); if (me && !me.ready) A.act('ready', { on: true }); } else A.hostStart();
     }
 
     function onState(s) {

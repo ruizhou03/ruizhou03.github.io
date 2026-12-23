@@ -769,6 +769,9 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 /* 档案页里改名字和头像：弹窗叠在档案页（z 80）上面，不再藏档案页露出主页封面（2026-12-13 用户） */
 .gz-app.gzmp-over { z-index: 90; background: transparent; }
 .gz-app.gzmp-over > :not(.gz-dialog-mask) { visibility: hidden; }
+/* 「我的」、商店开着时弹的提示（window.GZ_NOTICE）：同上，只把提示那一层抬到面板上面（2026-12-22 边界排查，以前压在底下看不见） */
+body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) { z-index: 100; background: transparent; }
+body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) > :not(.gz-notice) { visibility: hidden; }
 /* 上滑冒出余额小胶囊时，「商店」「兑换」收成只剩图标的圆钮，给中间的胶囊让位（2026-12-13 用户：胶囊压住商店键） */
 /* 收放和胶囊淡入淡出同步（0.25s）：字号、间距、内边距一起渐变，按钮宽度跟着平滑缩到 36px 圆（18 图标 + 7.5×2 + 边框 3） */
 /* 2026-12-13 用户：展开回来那下卡顿 → 不再动字号（字从 0 长大每帧都要重排、字形一跳一跳），改成字号不变、按钮最大宽度收放 + 字淡入淡出，
@@ -970,3 +973,58 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzlg-day { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-bottom: 5px; font-size: 14px; font-weight: 700; border-bottom: 1.5px solid #1d1b18; }
 .gzlg-day small { margin-left: 6px; font-size: 12px; font-weight: 400; color: #8a8172; }
 .gzlg-day b { font: 700 14px 'GZ Num', Georgia, serif; }
+
+/* ───── 六个字的名字 + 会员皇冠处处放得下（2026-12-23，?gznm6=0 回旧；见 gongzhu.js GZNM6 / fitNames）───── */
+/* 领奖台：三个台子一样宽、把整行用满（谁都可能拿第一，名字长的也可能在第二、第三）；皇冠不缩，省略号只吃名字 */
+.gznm6 .gzp-podium { gap: 6px; padding: 0; }
+.gznm6 .gzp-pod { flex: 1 1 0; max-width: 118px; }
+.gznm6 .gz-fin-p .gz-fin-nm { gap: 3px; }
+.gznm6 .gzp-pod .gz-fin-nm { max-width: calc(100% + 6px); margin-inline: -3px; }   /* 三个人的名字高低错开，各往台子两边多借 3px：375 宽的手机上六个字也不用缩 */
+.gznm6 .gz-fin-nt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gznm6 .gzp-rest li { gap: 8px; padding: 6px 6px 6px 4px; }
+.gznm6 .gzp-rest .gzp-pos { width: 16px; flex: none; }
+.gznm6 .gzp-rest .gzp-pay { min-width: 0; }
+@media (max-width: 350px) {   /* 最窄的手机：第四名那行头像、分数、猪币收小一点，把宽度让给名字 */
+  .gznm6 .gzp-rest li { gap: 5px; }
+  .gznm6 .gzp-rest .gz-fin-av { width: 34px; height: 34px; }
+  .gznm6 .gzp-rest .gz-fin-tot { font-size: 13px; }
+  .gznm6 .gzp-rest .gzp-pay { font-size: 12px; }
+  .gznm6 .gzp-rest .gzp-pay .gzme-coin { width: 14px; height: 14px; }
+}
+/* 每局结算：缩字时格子别跟着变窄（原来按 em） */
+.gznm6 .gzb-nm { max-width: 138px; }
+/* 「分数」：放不下的名字折成两行，四家的分仍在同一条线上 */
+.gznm6 .gzsc-head { align-items: stretch; }
+.gznm6 .gzsc-big { margin-top: auto; padding-top: 4px; }
+.gznm6 .gzsc-nm { line-height: 1.25; }
+.gznm6 .gzsc-nm.is-2 > span { display: block; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.gznm6 .gzsc-head:has(.is-2) .gzsc-nm:not(.is-2) { line-height: 2.5; }
+/* 领奖台上我的名次：柱子整根、第四名整行染成豆沙红（2026-12-23 用户：大红太鲜艳；先照常放完再慢慢染，动画见 gongzhu.js dyeMine）。
+ * 底图比格子长一倍半：一头实色、一头透明、中间渐变，挪位置就是慢慢染上去 */
+.gznm6 .gzp-podium, .gznm6 .gzp-rest { --mine: #b86a60; }
+.gzp-dye { position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: linear-gradient(to top, var(--mine) 40%, transparent 60%) 0 100% / 100% 250% no-repeat; }
+.gznm6 .gzp-pod.is-me .gzp-blk { position: relative; overflow: hidden; }
+.gznm6 .gzp-pod.is-me .gzp-blk > :not(.gzp-dye) { position: relative; z-index: 1; }
+.gznm6 .gzp-pod.is-me .gz-fin-av { box-shadow: 0 0 0 3px var(--pc), 0 0 0 6px var(--mine); }
+.gznm6 .gzp-rest li.is-me { position: relative; background: none; box-shadow: none; }
+.gznm6 .gzp-rest li.is-me > :not(.gzp-dye) { position: relative; z-index: 1; }
+.gznm6 .gzp-rest li.is-me > .gz-fin-av { box-shadow: 0 0 0 3px var(--mine); }
+.gzp-rest .gzp-dye { background: linear-gradient(to right, rgba(184, 106, 96, .18) 40%, transparent 60%) 0 0 / 250% 100% no-repeat; box-shadow: inset 0 0 0 1.5px var(--mine); }
+/* 等人页：名字收在自己那一格里，皇冠挪进右内边距（同牌桌） */
+.gznm6 .gz-lobby-name.gzvn-b { display: inline-block; position: relative; padding-right: 18px; box-sizing: border-box; }
+.gznm6 .gz-lobby-name.gzvn-b > .gzvn-cr { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+.gznm6 .gz-seat:not(.gz-seat-me) .gz-lobby-name { max-width: min(128px, 30vw); }
+.gznm6 .gz-seat-me .gz-lobby-name { max-width: 136px; }
+.gznm6 .gz-seat:not(.gz-seat-me) .gz-name { max-width: min(128px, 30vw); }
+.gznm6 .gz-seat .gz-name[style*="font-size"] { line-height: 17px; }   /* 字缩小了行高不跟着缩，皇冠上下才不会被切 */
+/* 平板 / 电脑横屏：我吃的牌一挤，整排另起一行、排在头像下面（以前猪羊留在左边、红桃跳到出牌键右边，被键隔成两截）；见 gongzhu.js meRowBelow */
+@media (min-aspect-ratio: 1/1) and (min-height: 481px) {
+  .gznm6 .is-me-spill .gz-seat-me { flex-wrap: wrap; row-gap: 4px; }
+  .gznm6 .is-me-spill .gz-seat-me .gz-caps { flex: 0 0 100%; }
+  .gznm6 .is-me-spill .gz-band { align-self: start; margin-top: 4px; }
+}
+/* 我的名字长：名字可以写出自己那一栏、一直写到出牌键左边；键往右让，还不够再收窄一点（gongzhu.js nameFit 量了才加 data-nt） */
+@media (max-aspect-ratio: 1/1) { .gznm6 .gz-seat-me .gz-who { margin-right: -30px; } }
+.gznm6 .gz-table[data-nt] .gz-band .gz-btn { width: 76px; min-width: 0; padding: 0; }
+.gznm6 .gz-seat-me .gz-name[data-l2] { box-sizing: content-box; white-space: normal; word-break: break-all; line-height: 13.5px; padding-bottom: 2px; margin-block: -9px -3px; }   /* 我的名字折两行：多出来的高度往上下借，分数和手牌不动 */
+@media (max-aspect-ratio: 1/1) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }

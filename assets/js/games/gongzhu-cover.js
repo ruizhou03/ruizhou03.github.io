@@ -188,12 +188,15 @@
     function doResume() {
       const m = A.saved();
       if (!m) return;
-      if (tierTouched && m.bots) { const fresh = A.drawBots(S.tier); if (fresh) m.bots = fresh; }   // 刚改过档位：接着打的这一盘也换成这一档的三位（同局内「设置」）
+      // 积分场的盘场次、对手都在开局时定死了：单子上点过别的场次只管新开的那一盘（2026-12-22 边界排查）
+      if (tierTouched && m.bots && !m.econ) { const fresh = A.drawBots(S.tier); if (fresh) m.bots = fresh; tierTouched = false; }   // 刚改过档位：接着打的这一盘也换成这一档的三位（同局内「设置」）
       A.resume(m);
     }
     // 有存档时「新开一盘」要点两下：第一下变成「确定新开？」，3 秒内再点才开（一盘拱猪很长，别一碰就没了）
     function armNew(btn) {
-      if (!saved() || btn.classList.contains('is-armed')) return true;
+      if (!saved()) return true;
+      if (btn.classList.contains('is-armed')) return Date.now() - btn._armAt > 400;   // 手快连点两下不算确认：字刚换成「确定新开？」还没看见（2026-12-22 边界排查）
+      btn._armAt = Date.now();
       btn.classList.add('is-armed');
       const b = btn.querySelector('b'), sm = btn.querySelector('small');
       const old = [b.textContent, sm ? sm.textContent : ''];
@@ -208,8 +211,23 @@
         E().low(S.tier, (k) => pickRoom(k || 'easy'), () => doNew(btn)); return;
       }   // ?gzrelief=b：救济粮领够了「开始」= 再点一次开始
       if (E() && S.botTiers) { delete S.botTiers; pend = null; }   // 积分场：三家都是这一场的档位
+      const m = saved();
+      // 没打完的那盘先按中途离开结算，再替玩家点一次「开始」：结完余额可能不够这一场了要重新判；
+      // 加倍卡 / 记牌器是在点「开始」那一下记的，问着的工夫已经作废。隔两帧 = 等商店把那一排开关补进重画的单子
+      if (m && A.quitSolo && A.quitSolo(m, () => {
+        const nb = redrawSolo(btn);
+        requestAnimationFrame(() => requestAnimationFrame(() => nb.click()));
+      })) return;
       if (!armNew(btn)) return;
       A.fresh(botsForStart());
+    }
+
+    // 上一盘结掉了：单子上「继续对局」那张卡撤掉，返回重画后的「开始」键
+    function redrawSolo(btn) {
+      const body = btn.closest('.gzc-body');
+      if (!body) return btn;
+      body.innerHTML = soloHtml(); paintStart(body); bindSwipe(body);
+      return body.querySelector('[data-cv="new"]') || btn;
     }
 
     /* ───── 联机：创建 / 房号 / 加入 / 观战 同一层 ───── */
@@ -271,8 +289,9 @@
       wrap.dataset.gone = '1';
       if (wrap.dataset.kind === 'solo') {
         A.forgetSolo();
-        const st = wrap.closest('.gzc-body') && wrap.closest('.gzc-body').querySelector('.gzc-start b');
-        if (st) st.textContent = '开始';
+        const body = wrap.closest('.gzc-body'), st = body && body.querySelector('.gzc-start b'), rooms = body && body.querySelector('.gzc-rooms');
+        if (st) { st.textContent = '开始'; paintStart(body); }
+        if (rooms) rooms.outerHTML = roomsHtml();   // 刚结完账，余额可能不够原来那一场了
       } else A.forgetHomeRoom();
       dropCard(wrap.querySelector('.gzlv-back'), true);
     }
@@ -281,6 +300,13 @@
       if (!wrap) return;
       let x0 = 0, y0 = 0, base = 0, x = 0, mode = null, pid = null, track = [];
       const openX = -(CLEAR_W + CLEAR_GAP);
+      const back = () => { x = 0; setX(wrap, 0, true); wrap.classList.remove('is-open'); };
+      // 单机没打完的那盘：清除 = 按中途离开结算，先问（2026-12-23 用户定）；问的时候卡片先收回去，点了「清除」再滑走
+      const clear = () => {
+        const m = wrap.dataset.kind === 'solo' && !wrap.dataset.gone && saved();
+        if (m && A.quitSolo && A.quitSolo(m, () => clearRoom(wrap), true)) { back(); return; }
+        clearRoom(wrap);
+      };
       wrap.addEventListener('pointerdown', (e) => {
         if (wrap.dataset.gone || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('.gzlv-clear')) return;
         pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; base = x; mode = null; track = [[performance.now(), e.clientX]];
@@ -307,7 +333,7 @@
         const a = track[0], b = track[track.length - 1];
         const v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]);   // px/ms，负 = 往左
         const w = wrap.clientWidth;
-        if (e.type !== 'pointercancel' && ((v < -0.8 && x < -40) || x < -w * 0.55)) { clearRoom(wrap); return; }
+        if (e.type !== 'pointercancel' && ((v < -0.8 && x < -40) || x < -w * 0.55)) { clear(); return; }
         x = (v > 0.4) ? 0 : (x < openX / 2 ? openX : 0);
         setX(wrap, x, true);
         wrap.classList.toggle('is-open', !!x);
@@ -316,13 +342,13 @@
       wrap.addEventListener('pointercancel', end);
       // 拖完松手、或者「清除」露着时点卡片：只收回，不进房间
       wrap.addEventListener('click', (e) => {
-        if (e.target.closest('.gzlv-clear')) { e.stopPropagation(); clearRoom(wrap); return; }
-        if (wrap.dataset.dragged || x) { e.stopPropagation(); e.preventDefault(); if (!wrap.dataset.dragged) { x = 0; setX(wrap, 0, true); wrap.classList.remove('is-open'); } }
+        if (e.target.closest('.gzlv-clear')) { e.stopPropagation(); clear(); return; }
+        if (wrap.dataset.dragged || x) { e.stopPropagation(); e.preventDefault(); if (!wrap.dataset.dragged) back(); }
       }, true);
       // 露着「清除」时点单子别处：收回
       const bd = wrap.closest('.gzc-body');
       if (bd._gzlvOut) bd.removeEventListener('pointerdown', bd._gzlvOut, true);
-      bd._gzlvOut = (e) => { if (x && !wrap.contains(e.target)) { x = 0; setX(wrap, 0, true); wrap.classList.remove('is-open'); } };
+      bd._gzlvOut = (e) => { if (x && !wrap.contains(e.target)) back(); };
       bd.addEventListener('pointerdown', bd._gzlvOut, true);
     }
     function onlineHtml() {

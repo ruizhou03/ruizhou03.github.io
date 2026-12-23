@@ -84,8 +84,16 @@
   /* 2026-12-18 查出：系统随机起的名字（豆包 / 桂花 / 橙子…）只记在 gz.profile.v1、没有 gz.nick.v1 → 登录时被账号名（邮箱前缀）
    * 或新设备的「游客xxxxxx」顶掉。所以档案里的名字排在账号名 / 游客名前面 */
   const profNick = (d) => J(d ? d['gz.profile.v1'] : ls.get('gz.profile.v1'), {}).nick || '';
+  /* 2026-12-23 用户：名字上限 6 个字（汉字算 1 个、字母数字算半个），12-16 定上限以前起的超长老名字截到前 6 个字，不清空重起。
+   * 只看长度，不碰上限以内的名字；「我的」/ 牌桌读的 gz.profile.v1 一起改 */
+  function trimNick(v) {
+    let out = '', n = 0;
+    for (const ch of v) { n += ch.codePointAt(0) > 0x2e7f ? 2 : 1; if (n > 12) return out.trim() || v; out += ch; }
+    return v;
+  }
   (function keepNick() {
-    const mine = ls.get(NICK) || profNick();
+    const old = ls.get(NICK) || profNick(), mine = !/[?&]gznm6=0/.test(location.search) ? trimNick(old) : old;
+    if (mine !== old) { const pf = J(ls.get('gz.profile.v1'), {}); if (pf.nick) { pf.nick = mine; ls.set('gz.profile.v1', JSON.stringify(pf)); } }
     if (mine) { ls.set(NICK, mine); ls.set('gs.nick.v1', mine); return; }
     const cur = user() ? ls.get('gs.nick.anon.v1') : ls.get('gs.nick.v1');   // 登录状态下 gs.nick.v1 是账号昵称，原来的在 anon 备份里
     if (cur) { ls.set(NICK, cur); ls.set('gs.nick.v1', cur); }
@@ -1525,6 +1533,22 @@
     root.addEventListener('online', again);
     document.addEventListener('visibilitychange', again);
     document.addEventListener('visibilitychange', keepTicket);
+    /* 2026-12-22 边界排查：同一个号两台设备轮流玩，切回来的那台手里还是旧的，签个到就跟那边撞上、弹「留哪一份」。
+     * 切回页面时：人停在主页面、什么都没开着、本机改的都存上了、离打开 / 上次问过满 60 秒 → 悄悄问一下服务器，版本真变了才走平常的对账（换上、刷新一次）。
+     * 没问到就算了，不重试、不标「没同步」；条件不满足也不做，等下次切回来 */
+    let askedAt = Date.now();
+    const open1 = () => [...document.querySelectorAll('.gzmp, .gzmp-mask, .gzac-m, .gzsh-cf, .gzsh-rn, .gzc-sheet, .gzmd-up, .gz-dialog-mask, [role="dialog"], [role="alertdialog"], [aria-modal="true"], #sa-overlay.open')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    const idle = () => { const m = meta(); return !document.hidden && !frozen && !choosing && !loggingOut && !getting && !state.busy && !state.err && !firstDirty && !waitHome && m.owner === owner() && !m.reset && calm() && !open1() && hashOf(snapshot()) === m.hash; };
+    const recheck = async (n) => {
+      if (document.hidden || Date.now() - askedAt < 60000) return;
+      if (!idle()) { if (n < 3) setTimeout(() => recheck(n + 1), 2000); return; }   // 切走那一刻发出去的保存可能还没收到回执：等一下
+      askedAt = Date.now();
+      const o = owner();
+      let r; try { r = await api('get'); } catch (_) { return; }
+      const sv = r.status === 200 && r.j.ok && (r.j.owner === 'account') === o.startsWith('a:') && r.j.save;
+      if (sv && sv.data && owner() === o && sv.rev > (meta().rev || 0) && idle()) sync();
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => recheck(0), 800); });
     root.addEventListener('pagehide', () => { if (firstDirty) push({ hide: true }); });
     // 预览：?gzacct=b,ask 进来直接弹登录提醒；,two 模拟「有两份进度」
     const q = (location.search.match(/[?&]gzacct=([^&]*)/) || [])[1] || '';

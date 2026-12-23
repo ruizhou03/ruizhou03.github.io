@@ -502,10 +502,15 @@
           const oo = nb(), st2 = nbState(oo), g2 = oo.got || {};
           const ready = NB_DAYS.flat().every(([k]) => g2[k] || (['pw', 'mail', 'home'].includes(k) && st2[k][0])) && !g2.all;
           if (!ready) { chestPop(); return; }
+          /* 2026-12-22 边界排查：猪币和 7 天会员点下去当场一起发，两张卡只管展示。以前会员等关掉猪币卡才发，没关就刷新，会员没了、宝箱却记成领过。
+           * 商店还没加载好就先不开箱；有一样没存进去就都退回点之前的样子 */
+          const Me = root.GongzhuMePv && root.GongzhuMePv.api, Sp = root.GongzhuShopPv;
+          if (!Me || !Me.pay || !Sp || !Sp.grant) return;
+          const was = !!(Sp.vip && Sp.vip()), keep = [NB, 'gz.mepv.v1'].map((x) => [x, get(x)]);
           oo.got = g2; oo.got.all = 1; if (!NB_FULL) setNb(oo);
-          const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-          if (Me && Me.pay) Me.pay(NB_ALL, '新手宝箱');   // 真到账（2026-12-22 上线），再弹猪币卡
-          if (Me && Me.gotCoins) Me.gotCoins(NB_ALL, '已开启新手宝箱', vipGift);
+          const v = (NB_FULL || (nb().got || {}).all) && Me.pay(NB_ALL, '新手宝箱') !== false ? Sp.grant(NB_VIP) : null;
+          if (!v || !v.ok) { keep.forEach(([x, y]) => { if (y != null) set(x, y); else try { localStorage.removeItem(x); } catch (_) { /* */ } }); notSaved(); if (Me.refresh) Me.refresh(); paintNb(); return; }
+          if (Me.gotCoins) Me.gotCoins(NB_ALL, '已开启新手宝箱', () => vipCard(v, was));
           if (NB_FULL) { nbFullGot = true; }
           paintNb(); return;
         }
@@ -513,9 +518,9 @@
         if (g) {
           const k = g.dataset.nbget, oo = nb(), it = NB_DAYS.flat().find((x) => x[0] === k);
           if (!it || (oo.got && oo.got[k])) { paintNb(); return; }
-          oo.got = oo.got || {}; oo.got[k] = 1; setNb(oo);
           const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-          if (Me && Me.pay) Me.pay(it[2], '新手任务 · ' + it[1]);
+          oo.got = oo.got || {}; oo.got[k] = 1; setNb(oo);
+          if (Me && Me.pay && (!(nb().got || {})[k] || Me.pay(it[2], '新手任务 · ' + it[1]) === false)) { delete oo.got[k]; setNb(oo); notSaved(); paintNb(); return; }   // 手机存满、没存进去：不演「已领取」，还能再领
           if (Me && Me.gotCoins) Me.gotCoins(it[2], '已领取');
           paintNb(); return;
         }
@@ -582,12 +587,10 @@
       if (e.target === m || e.target.closest('[data-x]')) close(m);
     });
   }
-  root.__gzidVipGift = () => vipGift();   // 截图用（本机存档，控制台本来就能改）
-  function vipGift() {
+  root.__gzidVipGift = () => { const Sp = root.GongzhuShopPv; if (Sp && Sp.grant) { const was = Sp.vip(), g = Sp.grant(NB_VIP); if (g) vipCard(g, was); } };   // 截图用（本机存档，控制台本来就能改）
+  const notSaved = () => { if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' }); };
+  function vipCard(g, was) {   // 会员已经发好了，这张只是告诉他
     const Sp = root.GongzhuShopPv;
-    if (!Sp || !Sp.grant) return;
-    const was = !!(Sp.vip && Sp.vip()), g = Sp.grant(NB_VIP);
-    if (!g) return;
     const t = new Date(g.until), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
     const m = mask('<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + (was ? '拱猪会员' : '会员体验卡') + ' · ' + NB_VIP + ' 天</b>' +
       '<p class="gzrd-until">有效期至 <b>' + ymd + '</b></p><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>', '会员');

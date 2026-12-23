@@ -77,10 +77,10 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-topbar { grid-area: bar; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .gz-round-info {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
-  border: 0; background: none; padding: 4px 6px; color: inherit; font: inherit; cursor: pointer; border-radius: 8px;
+  border: 0; background: none; padding: 4px 6px; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; flex: none;
 }
 .gz-round-no { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; }
-.gz-tools { display: flex; gap: 8px; }
+.gz-tools { display: flex; flex: none; gap: 8px; }
 .gz-tool {
   width: 40px; height: 40px; border-radius: 50%;
   border: 1px solid var(--gz-ink); background: var(--gz-paper); color: var(--gz-ink);
@@ -366,7 +366,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-card .q-bl { display: none; }
 .gz-hand .gz-card .q-bl, .gz-card.gz-handlike .q-bl { display: flex; }
 .gz-hand .gz-card .q-tr, .gz-card.gz-handlike .q-tr { display: none; }
-/* 教程里展示的牌（gz-handlike）跟手牌同一套版式，只按 --q 缩放 */
+/* 教程、弹窗里叠着摆的牌（gz-handlike）跟手牌同一套版式，只按 --q 缩放；单张和并排的用上面那套（花色在右上） */
 .gz-hand .gz-card .bigsuit, .gz-card.gz-handlike .bigsuit {
   right: calc(var(--q) * var(--gz-brH));
   bottom: calc(var(--q) * var(--gz-bbH));
@@ -478,7 +478,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 /* ───── 新手教程：讲解浮在牌桌中央（绝对定位，不占布局）。两种姿态：
  *   说（is-say）：一墩收完、桌面空了，居中大字，点任意处 / 空格继续；
  *   提示（is-hint）：轮到我出牌，落在我出牌的位置（slot-0 那块此时是空的），出了牌就收。 */
-.gz-topleft { display: flex; align-items: center; gap: 6px; }
+.gz-topleft { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .gz-skip {
   visibility: hidden; border: 0; background: none; padding: 4px 6px; font: inherit; font-size: 13px;
   color: var(--gz-ink-mute); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
@@ -520,7 +520,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 }
 .gz-coach-parts { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px; --m: 40px; --mh: 56px; }
 .gz-coach-parts:not(:empty) { margin-top: 12px; }
-.gz-part .gz-card.gz-handlike { --q: 42px; width: 42px; height: 60px; }
+.gz-part .gz-card { --q: 42px; width: 42px; height: 60px; }
 .gz-part { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; font-size: 17px; }
 .gz-part .neg, .gz-part-sum.neg { color: var(--gz-seal); }
 .gz-part-sum { font-size: 26px; align-self: center; margin-left: 4px; }
@@ -638,11 +638,23 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-tag.is-host { border-color: var(--gz-gold); color: #8a6d36; background: rgba(201, 169, 110, 0.14); }
 
 /* 观战：顶栏一枚「观战中」小签；出牌 / 明牌键换成「坐下」（有空位才出现）；下面那家的手牌只画牌背 */
-.gz-watch-tag {
-  padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 18px; white-space: nowrap;
+.gz-watch-tag { display: flex; flex-wrap: wrap; height: 20px; min-width: 0; overflow: hidden; }
+.gz-watch-tag b {
+  flex: none; padding: 0 8px; border-radius: 10px; font-size: 12px; font-weight: 400; line-height: 18px; white-space: nowrap;
   border: 1px solid var(--gz-ink-mute); color: var(--gz-ink-mute); background: var(--gz-paper);
 }
+/* 剩的地方放不下整枚小签时，它折到第二行、整枚不露面（头像旁还有「眼睛 + 数字」），不留半截 */
+.gz-watch-tag::before { content: ''; width: 0; height: 20px; }
 .gz-watch-tag[hidden] { display: none; }
+.gz-watch-tag i { font-style: normal; }
+.gz-watch-tag svg { display: none; width: 14px; height: 14px; margin-right: 3px; vertical-align: -2.5px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* 窄屏：小签只留「眼睛 + 数字」/「观战中」，顶栏放得下（右边那排键永远不让位） */
+@media (max-width: 480px) {
+  .gz-watch-tag { margin-left: -4px; }
+  .gz-watch-tag b { padding: 0 5px; }
+  .gz-watch-tag i { display: none; }
+  .gz-watch-tag svg { display: inline; }
+}
 .is-watching #gzPlayBtn, .is-watching #gzNoExposeBtn { display: none; }
 #gzSitBtn[hidden] { display: none; }
 /* 头像旁「眼睛 + 数字」：有几个观战的人站在这一家身后看（头像右上角；托管的小机器人在右下角） */
@@ -728,6 +740,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-err { color: var(--gz-seal) !important; }
 .gz-dialog .gz-actions-start { justify-content: flex-start; margin: 0 0 12px; }
 .gz-wait { font-size: 14px; color: var(--gz-ink-mute); align-self: center; }
+.gz-actions .gz-wait.is-line { flex: 1 0 100%; text-align: center; }   /* 旁边有两颗键：这句自己占一行，键不挤 */
+.gz-note[data-tier-note] { text-align: center; }   /* 设置里换了场次：「从下一盘起生效」 */
 
 .gz-toast {
   position: fixed; left: 50%; bottom: 18%; z-index: calc(var(--z-dialog) + 1); transform: translate(-50%, 8px);
@@ -1513,7 +1527,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-coach-text .gz-fx-list { display: table; margin: 8px auto 0; text-align: left; }
 .gz-coach-text .gz-fx-list > span { display: block; margin: 6px 0; }
 .gz-exp-cell { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
-.gz-exp-cell .gz-card.gz-handlike { --q: 64px; width: 64px; height: 92px; border-radius: 5px; margin-bottom: 6px; }
+.gz-exp-cell .gz-card { --q: 64px; width: 64px; height: 92px; border-radius: 5px; margin-bottom: 6px; }
 .gz-exp-now { font-size: 30px; line-height: 1.1; font-weight: 700; }
 .gz-exp-now.pos { color: #3a7a42; } .gz-exp-now.neg { color: var(--gz-seal); } .gz-exp-now.gold { color: #a8843e; }
 .gz-exp-was { font-size: 18px; line-height: 1.1; color: var(--gz-ink-mute); text-decoration: line-through; }
