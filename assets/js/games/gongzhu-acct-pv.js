@@ -84,8 +84,16 @@
   /* 2026-12-18 查出：系统随机起的名字（豆包 / 桂花 / 橙子…）只记在 gz.profile.v1、没有 gz.nick.v1 → 登录时被账号名（邮箱前缀）
    * 或新设备的「游客xxxxxx」顶掉。所以档案里的名字排在账号名 / 游客名前面 */
   const profNick = (d) => J(d ? d['gz.profile.v1'] : ls.get('gz.profile.v1'), {}).nick || '';
+  /* 2026-12-23 用户：名字上限 6 个字（汉字算 1 个、字母数字算半个），12-16 定上限以前起的超长老名字截到前 6 个字，不清空重起。
+   * 只看长度，不碰上限以内的名字；「我的」/ 牌桌读的 gz.profile.v1 一起改 */
+  function trimNick(v) {
+    let out = '', n = 0;
+    for (const ch of v) { n += ch.codePointAt(0) > 0x2e7f ? 2 : 1; if (n > 12) return out.trim() || v; out += ch; }
+    return v;
+  }
   (function keepNick() {
-    const mine = ls.get(NICK) || profNick();
+    const old = ls.get(NICK) || profNick(), mine = !/[?&]gznm6=0/.test(location.search) ? trimNick(old) : old;
+    if (mine !== old) { const pf = J(ls.get('gz.profile.v1'), {}); if (pf.nick) { pf.nick = mine; ls.set('gz.profile.v1', JSON.stringify(pf)); } }
     if (mine) { ls.set(NICK, mine); ls.set('gs.nick.v1', mine); return; }
     const cur = user() ? ls.get('gs.nick.anon.v1') : ls.get('gs.nick.v1');   // 登录状态下 gs.nick.v1 是账号昵称，原来的在 anon 备份里
     if (cur) { ls.set(NICK, cur); ls.set('gs.nick.v1', cur); }

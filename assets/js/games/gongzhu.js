@@ -284,8 +284,10 @@
   if (GZNAME) document.documentElement.classList.add('gzname-b');
   /* 2026-12-23 用户：领奖台上六个字的名字 + 会员皇冠放不下，要求把所有显示名字的地方按「六个字 + 皇冠」都放得下来做（?gznm6=0 回旧）：
    * 领奖台三个台子一样宽、把整行用满，去掉「我」签（自己已有红圈）；「分数」弹窗里名字放不下就折成均匀的两行；每局明细名字不再折行；
-   * 「等某某…」键上放不下就写「等 N 人…」；等人页的长名字收在自己那一格里（以前会把整桌顶宽，375 宽的手机误报「窗口太窄」）。
-   * 比六个汉字还宽的名字（老名字、全大写字母）：先缩字、再省略号，皇冠始终露全——见 fitNames */
+   * 等人页的长名字收在自己那一格里（以前会把整桌顶宽，375 宽的手机误报「窗口太窄」）。
+   * 第二轮（同日用户）：名字一律不出省略号——再宽也只缩字（fitNames）；大写字母比小写宽一半，起名时按一个半字母算（nickW）；
+   *   以前起的超过 6 个字的老名字开页时截到 6 个字（gongzhu-acct-pv.js trimNick）；领奖台上我的头顶插一面「我」字小旗（.gzp-flag）；
+   *   点了准备只写「已准备…」、不列名字；「分数」里点开某一局，和每局结算页同一套行（showRoundCard） */
   const GZNM6 = new URLSearchParams(location.search).get('gznm6') !== '0';
   if (GZNM6) document.documentElement.classList.add('gznm6');
   // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
@@ -326,9 +328,10 @@
     slots: [0, 1, 2, 3].map((s) => document.querySelector('.gz-slot-' + s)),
   };
 
-  /* ?gzname=b：名字长度（见 GZNAME）。显示宽度：汉字 / 全角 / 表情算 2，字母数字算 1，最多 12 */
+  /* ?gzname=b：名字长度（见 GZNAME）。显示宽度：汉字 / 全角 / 表情算 2，字母数字算 1，最多 12；
+   * 见 GZNM6：大写字母算 1.5，M、W 和一个汉字一样宽、算 2 */
   const NICK_W = 12;
-  const nickW = (v) => [...v].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? 2 : 1), 0);
+  const nickW = (v) => [...v].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f || (GZNM6 && /[MW]/.test(ch)) ? 2 : GZNM6 && /[A-Z]/.test(ch) ? 1.5 : 1), 0);
   // 不合格回要显示的那句话，合格回 ''；orig = 原来的名字（老名字超了也照样能存，只是改头像时别卡住）
   function nickErr(v, label, orig) {
     label = label || '名字';
@@ -368,10 +371,12 @@
     if (band.style.translate) band.style.translate = '';
     if (!nm || !nm.offsetParent) return;
     nm.style.fontSize = ''; nm.style.maxWidth = '';
+    if (nm.dataset.l2) { delete nm.dataset.l2; nm.style.width = ''; }
     const sr = seat.getBoundingClientRect(), nl = nm.getBoundingClientRect().left;
     // 出牌键宽 88、在这一排正中：名字最多写到它左边 8px
     nm.style.maxWidth = Math.max(40, Math.floor(sr.left + sr.width / 2 - 44 - 8 - nl)) + 'px';
-    for (let f = 13; f >= 11 && (GZNM6 ? nameOver(nm) : nm.scrollWidth > nm.clientWidth + 0.5); f--) nm.style.fontSize = f + 'px';
+    if (GZNM6) { shrinkName(nm, 11, nm); if (nameOver(nm)) foldMine(nm); }
+    else for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = f + 'px';
     if (!els.noExpose.hidden && !els.noExpose.classList.contains('is-away')) {
       const br = band.getBoundingClientRect(), need = nm.getBoundingClientRect().right + 10 - br.left;
       const dx = Math.min(need, sr.right - 8 - br.right);   // 开打前没人吃牌，右边空着
@@ -386,7 +391,7 @@
     addEventListener('resize', nameFitSoon);
   }
 
-  /* 见 GZNM6：弹窗 / 上面三家 / 等人页里的名字，放不下时一档档缩小（最小 11px），还放不下才省略号（样式里已设）。
+  /* 见 GZNM6：弹窗 / 上面三家 / 等人页里的名字，放不下就半像素半像素地缩小，直到放得下（到 7px 为止，正常起得出来的名字用不到这么小）。
    * 弹窗和座位的内容会反复重建、会员皇冠又是随后补上的，所以盯着结构变化，在画到屏幕之前量好；同一个名字、同样宽的格子不重复量 */
   const NAME_FIT = '.gz-fin-nm, .gzb-nm, .gzv-nm, .gz-res-name, .gz-seat:not(.gz-seat-me) .gz-name, .gz-lobby-name';
   // 名字对半折：按显示宽度在正中间断开，左右一样长（不靠浏览器的 text-wrap: balance，老 iPhone 没有）
@@ -406,12 +411,34 @@
     r.selectNodeContents(tx);
     return r.getBoundingClientRect().width / (t.getBoundingClientRect().width / bb || 1) > bb - pad + 0.02;
   }
+  // n 的字号往下缩（不小于 min），直到 list 里每一段字都放得下
+  function shrinkName(n, min, ...list) {
+    for (let f = Math.ceil(parseFloat(getComputedStyle(n).fontSize)) - 0.5; f >= min && list.some(nameOver); f -= 0.5) n.style.fontSize = f + 'px';
+  }
+  /* 牌桌上我这一家：左边头像、右边出牌键，窄手机上只有 60px 左右给名字，缩到 11px 还放不下就折成两行（样式不占额外高度，手牌和分数不动）。
+   * 只改宽度让它自己折，不动里面的字和皇冠；用 data-l2 不用 class——nameFit 就挂在 class 的变化上，改 class 会没完没了地重量 */
+  function foldMine(nm) {
+    const tx = [...nm.childNodes].find((x) => x.nodeType === 3);
+    if (!tx) return;
+    const cut = halfName(tx.data)[0].length, max = parseFloat(nm.style.maxWidth), r = document.createRange();
+    const w = (a, b) => { r.setStart(tx, a); r.setEnd(tx, b); return r.getBoundingClientRect().width; };
+    const st = getComputedStyle(nm), pad = parseFloat(st.paddingLeft) + parseFloat(st.paddingRight);
+    for (let f = 12; f >= 7; f -= 0.5) {
+      nm.style.fontSize = f + 'px';
+      const need = Math.ceil(Math.max(w(0, cut), w(cut, tx.data.length)) + 0.5);
+      if (need + pad > max && f > 7) continue;
+      nm.style.width = need + 'px';
+      nm.dataset.l2 = '1';
+      return;
+    }
+  }
   function fitNames(root) {
     root.querySelectorAll('.gzsc-nm:not(.is-2)').forEach((n) => {
       if (!n.clientWidth || !nameOver(n)) return;
       const [a, b] = halfName(n.textContent);
       n.innerHTML = '<span>' + esc(a) + '</span><span>' + esc(b) + '</span>';
       n.classList.add('is-2');
+      shrinkName(n, 7, ...n.children);
     });
     root.querySelectorAll(NAME_FIT).forEach((n) => {
       const box = n.parentElement.clientWidth;
@@ -419,14 +446,14 @@
       if (!box || n.dataset.fit === key) return;
       n.style.fontSize = '';
       const t = n.querySelector(':scope > .gz-fin-nt, :scope > .gzb-nt') || n;
-      for (let f = Math.ceil(parseFloat(getComputedStyle(n).fontSize)) - 1; f >= 11 && nameOver(t); f--) n.style.fontSize = f + 'px';
+      shrinkName(n, 7, t);
       n.dataset.fit = key;
     });
   }
   if (GZNM6) {
     const roots = [els.dialog, ...els.seats].filter(Boolean);
     const mo = new MutationObserver(() => roots.forEach(fitNames));
-    roots.forEach((r) => mo.observe(r, { childList: true, subtree: true }));
+    roots.forEach((r) => mo.observe(r, { childList: true, subtree: true, characterData: true }));
     addEventListener('resize', () => roots.forEach(fitNames));
   }
 
@@ -2907,6 +2934,19 @@
     if (close) close.click();
   }
 
+  // 结算页 / 某一局明细的一行：画这家这一局吃的牌；挤得看不清、或压到名字，就换成吃牌单独一行
+  function rowCaps(row, h) {
+    const box = row.querySelector('.gz-res-caps'), cap = h.captured[+row.dataset.seat];
+    row.dataset.dbl = dblTone(cap, h.ctx);
+    const draw = () => {
+      renderCaps(box, cap, null, h.ctx);
+      const sc = box.querySelector('.gz-cap-score');
+      if (sc) sc.remove();
+    };
+    draw();
+    if (fanSqueezed(box)) { row.classList.add('is-stack'); draw(); }
+    if (GZNAME && !row.classList.contains('is-stack') && capsHitName(row)) { row.classList.add('is-stack'); draw(); }   // 见 GZNAME
+  }
   /* 结算：每家一行 = 名字 · 吃牌（同一套小牌陈列） · 本局 · 累计；不写算式文字 */
   function showSettlement() {
     const last = match.last;
@@ -2946,18 +2986,7 @@
         // 下一行还放不下就把红桃扇再挪到第三行；放得下的人照旧一行，不硬撑开
         settleBox(d);
         if (GZRES) growBars(d);
-        d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => {
-          const box = row.querySelector('.gz-res-caps');
-          row.dataset.dbl = dblTone(last.captured[+row.dataset.seat], last.ctx);
-          const draw = () => {
-            renderCaps(box, last.captured[+row.dataset.seat], null, last.ctx);
-            const sc = box.querySelector('.gz-cap-score');
-            if (sc) sc.remove();
-          };
-          draw();
-          if (fanSqueezed(box)) { row.classList.add('is-stack'); draw(); }
-          if (GZNAME && !row.classList.contains('is-stack') && capsHitName(row)) { row.classList.add('is-stack'); draw(); }   // 见 GZNAME
-        });
+        d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => rowCaps(row, last));
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
         econRoundAnim(d, last);
         if (lastStep) d.querySelector('[data-act="to-final"]').addEventListener('click', () => { match.finStep = last.roundNo; showFinal(); });
@@ -3198,8 +3227,8 @@
     }, 350);
   }
   /* ?gzres=b 每局结算的条形版：刻度 = 这桌最大的 |累计|（至少 300）再留一成余量；以 0 为中线；刻度够得着 −1000 时画一道虚线（到这儿就是猪，只在「到 −1000 结束」时画） */
-  function resBars(order, last, losers, meRow) {
-    const t = match.totals, prev = t.map((x, s) => x - last.scores[s]);
+  function resBars(order, last, losers, meRow, tot) {
+    const t = tot || match.totals, prev = t.map((x, s) => x - last.scores[s]);
     const end = match.rules.end, lose = end === 'lose1000' || end === 'pm1000';
     const S = barScale(t, prev, lose);
     const S0 = GZSCALE ? prevBarScale(prev, last) : S;   // 上一局结算页用的刻度：不一样就先演一遍换刻度（growBars）
@@ -3360,7 +3389,7 @@
         if (s == null) return '';
         const k = Math.min(3, rank(s));
         return '<div class="gzp-pod is-p' + (i + 1) + (s === me ? ' is-me' : '') + (losers.includes(s) ? ' is-pig' : '') + '" style="--pc:' + END_PC[k - 1] + '" data-seat="' + s + '">' +
-          '<span class="gz-fin-av">' + face(s) + pig(s) + '</span>' + nm(s) + tot(s) +
+          '<span class="gz-fin-av">' + face(s) + pig(s) + (GZNM6 && s === me ? '<i class="gzp-flag">我</i>' : '') + '</span>' + nm(s) + tot(s) +
           '<span class="gzp-blk"><span class="gzp-num gz-num">' + k + '</span>' + tag(s) + '</span></div>';
       };
       const rest = order.slice(3);
@@ -3905,7 +3934,8 @@
 
 
   /* 某一局的明细：叠在「每局得分」上面的小窗（不展开在表格里，展开多了一大串很乱）。
-   * 和结算页同一套行：名字 · 吃牌 · 本局；挤得看不清的那家换成两行 */
+   * 和结算页同一套行：名字 · 吃牌 · 本局；挤得看不清的那家换成两行。
+   * 见 GZNM6：结算页 2026-12-07 换成头像 + 条形时漏了这里（12-23 用户），现在就是那一局的结算页：条和累计按打完那一局时算 */
   let subMask = null;
   function editableEl(n) { return !!(n && n.closest && n.closest('input, textarea')); }
   function nodeEl(n) { return n && n.nodeType === 1 ? n : n && n.parentElement; }
@@ -4033,18 +4063,17 @@
     subBox();
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     const box = subMask.firstChild;
-    box.innerHTML = textSuits('<h2>第 ' + h.roundNo + ' 局</h2><div class="gz-res">' +
+    const full = GZNM6 && GZRES;
+    // 打完那一局时的累计 = 现在的累计 − 后面几局
+    const t = match.totals.map((x, s) => roundHistory().reduce((n, r) => (r.scores && r.roundNo > h.roundNo ? n - r.scores[s] : n), x));
+    const order = [0].concat([1, 2, 3].sort((a, b) => t[b] - t[a] || a - b));
+    box.innerHTML = textSuits('<h2>第 ' + h.roundNo + ' 局</h2>' + (full ? resBars(order, h, [], (s) => s === 0 && !watching(), t) : '<div class="gz-res">' +
       [0, 1, 2, 3].map((s) => '<div class="gz-res-row is-3col" data-seat="' + s + '"><span class="gz-res-name">' + esc(NAMES[s]) + '</span>' +
-        '<span class="gz-res-caps gz-caps"></span><span class="gz-res-n gz-num ' + cls(h.scores[s]) + '">' + signed(h.scores[s]) + '</span></div>').join('') +
-      '</div><div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-sub-close>好</button></div>');
+        '<span class="gz-res-caps gz-caps"></span><span class="gz-res-n gz-num ' + cls(h.scores[s]) + '">' + signed(h.scores[s]) + '</span></div>').join('') + '</div>') +
+      '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-sub-close>好</button></div>');
     subMask.hidden = false;
-    box.querySelectorAll('.gz-res-row').forEach((row) => {
-      const seat = +row.dataset.seat, caps = row.querySelector('.gz-res-caps');
-      row.dataset.dbl = dblTone(h.captured[seat], h.ctx);
-      const draw = () => { renderCaps(caps, h.captured[seat], null, h.ctx); const sc = caps.querySelector('.gz-cap-score'); if (sc) sc.remove(); };
-      draw();
-      if (fanSqueezed(caps)) { row.classList.add('is-stack'); draw(); }
-    });
+    if (full) fitNames(box);
+    box.querySelectorAll('.gz-res-row, .gzb-row').forEach((row) => rowCaps(row, h));
     box.querySelector('[data-sub-close]').focus({ preventScroll: true });
   }
 
@@ -6949,8 +6978,8 @@
     const g = online.st.game;
     if (!g || !g.ready) return '等其他人…';
     const names = [0, 1, 2, 3].filter((s) => !g.ready[s]).map((s) => (playerAt(s) || { nick: '' }).nick).filter(Boolean);
-    // 见 GZNM6：键上最多放得下一个六字名字，再多就只说几个人（两个「天枢、天玑」这样的短名字还照写）
-    if (GZNM6 && nickW(names.join('、')) > NICK_W) return '等 ' + names.length + ' 人…';
+    // 见 GZNM6：不列等谁（名字一多就超出按钮）；省略号就是在等其他人。观战的没有准备这回事
+    if (GZNM6 && names.length) return online.watching ? '等大家准备…' : '已准备…';
     return names.length ? '等' + names.join('、') + '…' : '马上开始…';
   }
   function bindOnlineSettle(d) {

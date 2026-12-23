@@ -968,6 +968,13 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gznm6 .gzp-rest li { gap: 8px; padding: 6px 6px 6px 4px; }
 .gznm6 .gzp-rest .gzp-pos { width: 16px; flex: none; }
 .gznm6 .gzp-rest .gzp-pay { min-width: 0; }
+@media (max-width: 350px) {   /* 最窄的手机：第四名那行头像、分数、猪币收小一点，把宽度让给名字 */
+  .gznm6 .gzp-rest li { gap: 5px; }
+  .gznm6 .gzp-rest .gz-fin-av { width: 34px; height: 34px; }
+  .gznm6 .gzp-rest .gz-fin-tot { font-size: 13px; }
+  .gznm6 .gzp-rest .gzp-pay { font-size: 12px; }
+  .gznm6 .gzp-rest .gzp-pay .gzme-coin { width: 14px; height: 14px; }
+}
 /* 每局结算：缩字时格子别跟着变窄（原来按 em） */
 .gznm6 .gzb-nm { max-width: 138px; }
 /* 「分数」：放不下的名字折成两行，四家的分仍在同一条线上 */
@@ -976,14 +983,17 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gznm6 .gzsc-nm { line-height: 1.25; }
 .gznm6 .gzsc-nm.is-2 > span { display: block; text-align: center; overflow: hidden; text-overflow: ellipsis; }
 .gznm6 .gzsc-head:has(.is-2) .gzsc-nm:not(.is-2) { line-height: 2.5; }
-/* 每局明细：名字一行写完，分数靠到最右 */
-.gznm6 .gz-res-row.is-3col { grid-template-columns: 6.4em minmax(0, 1fr) 56px; }
-.gznm6 .gz-res-row.is-3col .gz-res-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 440px) { .gznm6 .gz-res-row.is-3col { grid-template-columns: minmax(0, 1fr) 56px; } }
+/* 领奖台上我的头顶一面「我」字小旗（第四名已有红框，不插）；猪骑在头上时插到猪上面 */
+.gzp-flag { position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 0; z-index: 3; padding: 0 11px; border-radius: 99px; background: var(--gz-seal); color: var(--gz-seal-ink); font-style: normal; font-weight: 700; font-size: 15px; line-height: 22px; }
+.gzp-flag::after { content: ''; position: absolute; left: 50%; top: 100%; translate: -50% -1px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--gz-seal); }
+.gzp-pod.is-pig .gzp-flag { bottom: calc(100% + 24px); }
+.gznm6 .gzp-podium:has(.is-p1.is-me) { margin-top: 6px; }
 /* 等人页：名字收在自己那一格里，皇冠挪进右内边距（同牌桌） */
 .gznm6 .gz-lobby-name.gzvn-b { display: inline-block; position: relative; padding-right: 18px; box-sizing: border-box; }
 .gznm6 .gz-lobby-name.gzvn-b > .gzvn-cr { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
 .gznm6 .gz-seat:not(.gz-seat-me) .gz-lobby-name { max-width: min(128px, 30vw); }
 .gznm6 .gz-seat-me .gz-lobby-name { max-width: 136px; }
 .gznm6 .gz-seat:not(.gz-seat-me) .gz-name { max-width: min(128px, 30vw); }
+.gznm6 .gz-seat .gz-name[style*="font-size"] { line-height: 17px; }   /* 字缩小了行高不跟着缩，皇冠上下才不会被切 */
+.gznm6 .gz-seat-me .gz-name[data-l2] { box-sizing: content-box; white-space: normal; word-break: break-all; line-height: 13.5px; padding-bottom: 2px; margin-block: -9px -3px; }   /* 我的名字折两行：多出来的高度往上下借，分数和手牌不动 */
 @media (max-aspect-ratio: 1/1) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }
