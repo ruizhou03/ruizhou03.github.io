@@ -1,5 +1,5 @@
 /* 拱猪 · 战绩页 / 勋章页新版（window.GongzhuRec，2026-12-23 用户：战绩要更详细、更精美；勋章页太空旷。流水页不动，照它的样子做）
- * 预览 ?gzrec=a|b：战绩两版一样；勋章 a = 一行一个系列、铜银金三枚全摆出来，b = 两列大勋章。不带参数照旧（gongzhu-stats-ui.js / 「我的」里的勋章墙）
+ * 同日用户看图选定上线（勋章选了「一行三枚」，另一版两列大图已删）；?gzrec=0 回旧（gongzhu-stats-ui.js / 「我的」里的勋章墙）
  *
  * 战绩（右上切 全部 / 单机 / 联机）：
  *   名次环（四种名次各占多少）+ 盘 · 局 · 平均名次 · 前两名（不放平均得分：红桃和猪都是负分，谁平均下来都是负的，看不出好坏） → 最近 20 盘走势（横轴是盘，写日期；按住看那一盘）→ 每局吃到猪 / 羊 / 变压器 / 一分不吃（竖线 = 四家平均 25%，
@@ -67,7 +67,6 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = lib; return; }
 
   /* ───── 公共 ───── */
-  const V = (/[?&]gzrec=([ab])/.exec(location.search) || [])[1] || 'a';
   const S = () => root.GongzhuStats, M = () => root.GongzhuMedals, ART = () => (S().art ? S().art() : {}), AV = () => root.GongzhuAvatars;
   const COIN = () => ((root.GongzhuMePv && root.GongzhuMePv.api) || {}).COIN || '';
   const DAY = 864e5, dayAt = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / DAY);
@@ -281,21 +280,18 @@
       '<div class="tri">' + one(top[1], 'l') + one(top[0], 'c') + one(top[2], 'r') + '</div>' +
       (nx ? '<button type="button" class="nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0) + '<span><b>下一个<em>' + nx.tiers[nx.tier].name + '</em></b><small>' + nx.tiers[nx.tier].how + '</small>' + bar(nx) + '</span><span class="e">' + rw(nx.tier) + '<small>' + cnt(nx) + '</small></span></button>' : '') + '</div>';
   }
-  // a：一行一个系列，铜 → 银 → 金连成一条，走到哪儿线就亮到哪儿
-  const rowsA = (ss) => '<div class="gzmp-card gzrc-la">' + ss.map((x) => '<div class="s">' + x.tiers.map((t, i) => {
+  // 一行一个系列，铜 → 银 → 金连成一条，走到哪儿线就亮到哪儿
+  const rowsHtml = (ss) => '<div class="gzmp-card gzrc-la">' + ss.map((x) => '<div class="s">' + x.tiers.map((t, i) => {
     const now = i === x.tier;
     return '<button type="button" class="' + (t.got ? 'got' : now ? 'now' : 'off') + '" data-ser="' + x.sid + '" data-t="' + i + '">' + (i ? '<i class="ln"><u style="width:' + (t.got ? 100 : now ? Math.round(x.k * 100) : 0) + '%"></u></i>' : '') +
       M().svg(x.sid, t.got ? i + 1 : 0) + '<b>' + t.name + '</b><small>' + (now && x.goal > 1 ? cnt(x) : t.how) + '</small></button>';
   }).join('') + '</div>').join('') + '</div>';
-  // b：两列大勋章，现在这一档 + 底下三颗小点（铜银金到了哪档）+ 朝下一档的进度
-  const rowsB = (ss) => '<div class="gzrc-lb">' + ss.map((x) => '<button type="button" class="gzmp-card' + (x.tier ? '' : ' off') + '" data-ser="' + x.sid + '">' + M().svg(x.sid, x.tier) + '<b>' + x.tiers[Math.max(0, x.tier - 1)].name + '</b>' +
-    '<span class="pp">' + [1, 2, 3].map((t) => (t <= x.tier ? metal(t) : '<i></i>')).join('') + '</span>' + (x.tier < 3 && x.goal > 1 ? bar(x) + '<small>' + cnt(x) + '</small>' : '<small>' + x.tiers[Math.min(2, x.tier)].how + '</small>') + '</button>').join('') + '</div>';
 
   function medal() {
     let ss, dt;
     try { ss = M().state(S().summary()); dt = dates(S().data(), S(), M()); } catch (_) { return; }
     const box = shell('勋章', '', 'gzrc-m');
-    box.innerHTML = shelf(ss, dt) + (V === 'b' ? rowsB(ss) : rowsA(ss));
+    box.innerHTML = shelf(ss, dt) + rowsHtml(ss);
     page.addEventListener('click', (e) => {
       const b = e.target.closest('.gzmp-body [data-ser]');
       if (b) { const x = ss.find((y) => y.sid === b.dataset.ser); big(x, dt[x.sid], b.dataset.t == null ? Math.max(0, x.tier - 1) : +b.dataset.t); }
@@ -323,7 +319,7 @@
   const css = document.createElement('style');
   css.textContent = `
 .gzmp.gzrc .gzsh-mpb { display: none !important; }   /* 商店模块会往顶栏塞一颗「商店」，菜单里已经有了（同流水页） */
-.gzrc-rk svg, .gzrc-dn svg, .gzrc-fc svg, .gzrc-best svg, .gzrc-shelf svg, .gzrc-la svg, .gzrc-lb svg, .gzrc-bg svg, .gzrc-empty svg { display: block; }
+.gzrc-rk svg, .gzrc-dn svg, .gzrc-fc svg, .gzrc-best svg, .gzrc-shelf svg, .gzrc-la svg, .gzrc-bg svg, .gzrc-empty svg { display: block; }
 .gzrc .up { color: #3d6b4f; } .gzrc .dn { color: #b4392c; } .gzrc .ze { color: #6a6358; }
 .gzrc .gzmp-h small { font-size: 12px; }
 .gzrc-rk { flex: none; display: grid; place-items: center; width: 26px; }
@@ -403,19 +399,15 @@
 @media (max-width: 350px) { .gzrc-shelf .nx { grid-template-columns: 38px minmax(0,1fr) auto; column-gap: 9px; padding: 9px 10px; } .gzrc-shelf .nx > svg { width: 38px; height: 38px; } .gzrc-shelf .nx b { font-size: 0; } .gzrc-shelf .nx b em { margin: 0; } .gzrc-shelf .nx small { white-space: nowrap; font-size: 11.5px; } .gzrc-shelf .gzrc-rw { font-size: 13px; } }
 .gzrc-rw { display: inline-flex; align-items: center; gap: 4px; font: 700 14px/1 'GZ Num', Georgia, serif; font-style: normal; color: #a9802f; } .gzrc-rw .gzme-coin { width: 16px; height: 16px; } .gzrc-shelf .gzrc-rw { color: #f0d68c; }
 .gzrc-pg { display: block; height: 7px; border-radius: 4px; background: #ebe5d8; overflow: hidden; } .gzrc-pg u { display: block; height: 100%; border-radius: 4px; background: #c9962f; }
-/* 勋章 a：一行一个系列 */
+/* 勋章：一行一个系列 */
 .gzrc-la { padding: 4px 8px; } .gzrc-la .s { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 14px 0 13px; } .gzrc-la .s + .s { border-top: 1px solid #ebe5d8; }
 .gzrc-la button { position: relative; appearance: none; border: 0; background: none; padding: 0; color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gzrc-la svg { position: relative; width: 68px; height: 68px; } .gzrc-la button:active svg, .gzrc-lb button:active svg { transform: scale(.95); }
+.gzrc-la svg { position: relative; width: 68px; height: 68px; } .gzrc-la button:active svg { transform: scale(.95); }
 .gzrc-la b { margin-top: 7px; font-size: 13.5px; line-height: 1.2; white-space: nowrap; } .gzrc-la small { margin-top: 3px; padding: 0 3px; font-size: 11.5px; line-height: 1.3; color: #8a8172; text-align: center; text-wrap: balance; }
 .gzrc-la .off b { color: #a69c8a; font-weight: 400; } .gzrc-la .off small { color: #b3a893; } .gzrc-la .now b { font-weight: 400; } .gzrc-la .now small { color: #a9802f; font-family: 'GZ Num','GZ Serif','Noto Serif SC',Georgia,serif; }
 .gzrc-la .ln { position: absolute; top: 32px; right: calc(50% + 38px); width: calc(100% - 76px); height: 4px; border-radius: 2px; background: #ebe5d8; overflow: hidden; } .gzrc-la .ln u { display: block; height: 100%; background: #c9962f; }
-/* 勋章 b：两列大勋章 */
-.gzrc-lb { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; } .gzrc-lb button { display: flex; flex-direction: column; align-items: center; padding: 16px 14px 14px; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gzrc-lb svg { width: 92px; height: 92px; filter: drop-shadow(0 4px 4px rgba(29,27,24,.18)); } .gzrc-lb b { margin-top: 10px; font-size: 16px; line-height: 1.2; letter-spacing: .05em; } .gzrc-lb .off b { color: #8a8172; } .gzrc-lb .off svg { filter: none; }
-.gzrc-lb .pp { display: flex; gap: 7px; margin: 8px 0 10px; } .gzrc-lb .pp i { width: 11px; height: 11px; border-radius: 50%; background: #ebe5d8; } .gzrc-lb .gzrc-pg { width: 100%; } .gzrc-lb small { margin-top: 7px; font: 700 12.5px/1.2 'GZ Num','GZ Serif','Noto Serif SC',Georgia,serif; color: #8a8172; }
-@media (min-width: 380px) { .gzrc-la small, .gzrc-lb small { word-break: keep-all; } }   /* 折行只在标点 / 空格处折，不把「三局」拆开 */
-@media (min-width: 700px) { .gzrc-la { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; padding: 4px 16px; } .gzrc-la .s:nth-child(2) { border-top: 0; } .gzrc-lb { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+@media (min-width: 380px) { .gzrc-la small { word-break: keep-all; } }   /* 折行只在标点 / 空格处折，不把「三局」拆开 */
+@media (min-width: 700px) { .gzrc-la { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; padding: 4px 16px; } .gzrc-la .s:nth-child(2) { border-top: 0; } }
 /* 勋章大图 */
 .gzrc-bg { position: relative; width: min(312px, 100%); padding: 26px 18px 16px; border: 1.5px solid #1d1b18; border-radius: 22px; box-shadow: 0 3px 0 #1d1b18; background: #fffdf8; color: #1d1b18; text-align: center; overflow: hidden; }
 .gzrc-bg .art { position: relative; display: grid; place-items: center; height: 152px; } .gzrc-bg .art span { position: relative; display: block; width: 148px; height: 148px; } .gzrc-bg.is-got .art span { filter: drop-shadow(0 8px 8px rgba(29,27,24,.28)); }
