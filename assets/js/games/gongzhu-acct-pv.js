@@ -827,9 +827,11 @@
       return;
     }
     const P = root.GongzhuPig;   // 猪的形象统一（?gzpigs=0 回旧）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
+    const vs = summary(snapshot());
     let html;
     if (f.k === 'restored') html = (P ? P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' +
-      (card ? '<div class="gzac-bal' + (f.up || f.upv ? ' is-up' : '') + '">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '') : '', I.coin, (['会员', '铂金会员', '黑金会员'][summary(snapshot()).vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : ''), card) + '</div>'
+      // 2026-12-22 用户：只多了一样时另一格下面不能空着 → 两格都固定两行：多了写金色 +N，没多就写「余额」/「剩 N 天」（灰）
+      (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '<em class="is-q">余额</em>') : '', I.coin, (['会员', '铂金会员', '黑金会员'][vs.vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : '<em class="is-q">剩 ' + Math.ceil((vs.vip - Date.now()) / 864e5) + ' 天</em>'), card) + '</div>'
         : f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' + (f.up ? '<b class="gzad-amt' + AMT + '+' + fmt(f.up) + '</b>' : '') : '');
     else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';

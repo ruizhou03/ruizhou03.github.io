@@ -174,7 +174,7 @@ html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; t
 /* 「进度回来了」带会员卡：左格是余额（黑字；金字只给「得到」） */
 .gzac-bal { width: 100%; }
 .gzac-bal .gzpg-loot > div > b { color: #1d1b18; }
-/* 比换上之前多了多少：金色一行，两格对齐 */
-.gzac-bal.is-up .gzpg-loot > div { align-content: start; }
+/* 第二行：比换上之前多了多少（金色）；没多就写余额 / 剩几天（灰） */
 .gzac-bal .gzpg-loot > div > b { display: grid; justify-items: center; gap: 9px; }
-.gzac-bal .gzpg-loot em { font-style: normal; font-size: 20px; color: #a9802f; }
+.gzac-bal .gzpg-loot em { font-style: normal; font-size: 20px; line-height: 20px; color: #a9802f; }
+.gzac-bal .gzpg-loot em.is-q { font: 500 15px/20px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #7a7266; }
