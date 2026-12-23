@@ -1014,6 +1014,12 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gznm6 .gz-seat-me .gz-lobby-name { max-width: 136px; }
 .gznm6 .gz-seat:not(.gz-seat-me) .gz-name { max-width: min(128px, 30vw); }
 .gznm6 .gz-seat .gz-name[style*="font-size"] { line-height: 17px; }   /* 字缩小了行高不跟着缩，皇冠上下才不会被切 */
+/* 平板 / 电脑横屏：我吃的牌一挤，整排另起一行、排在头像下面（以前猪羊留在左边、红桃跳到出牌键右边，被键隔成两截）；见 gongzhu.js meRowBelow */
+@media (min-aspect-ratio: 1/1) and (min-height: 481px) {
+  .gznm6 .is-me-spill .gz-seat-me { flex-wrap: wrap; row-gap: 4px; }
+  .gznm6 .is-me-spill .gz-seat-me .gz-caps { flex: 0 0 100%; }
+  .gznm6 .is-me-spill .gz-band { align-self: start; margin-top: 4px; }
+}
 /* 我的名字长：名字可以写出自己那一栏、一直写到出牌键左边；键往右让，还不够再收窄一点（gongzhu.js nameFit 量了才加 data-nt） */
 @media (max-aspect-ratio: 1/1) { .gznm6 .gz-seat-me .gz-who { margin-right: -30px; } }
 .gznm6 .gz-table[data-nt] .gz-band .gz-btn { width: 76px; min-width: 0; padding: 0; }

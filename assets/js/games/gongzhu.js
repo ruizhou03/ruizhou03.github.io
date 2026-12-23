@@ -1201,18 +1201,17 @@
     if (Math.abs(dx) >= 0.5) row.style.translate = dx.toFixed(1) + 'px 0';
   }
 
-  /* 横屏我这一排是「名字 | 吃牌 | 出牌键」：名字长、屏又小时，变压器 / 猪 / 羊和分数会伸到键底下（2026-12-23 用户：吃牌和按键不许重叠）。
-   * 从第一个会碰到键的开始，整串跳到键右边接着排（红桃扇本来就是这样）。竖屏吃多了是整排另起一行，碰不到 */
+  /* 我吃的牌一挤（is-me-spill），整排一起挪、不许被出牌键隔成两截（2026-12-23 用户）：竖屏、平板和电脑另起一行，排在头像下面；
+   * 矮窗口（高 480 以内）下面没地方，整排跳到出牌键右边。返回 true = 另起了一行 */
+  function meRowBelow() {
+    const st = getComputedStyle(els.seats[0]);
+    return st.display === 'grid' || (GZNM6 && st.flexWrap === 'wrap');
+  }
   function hopBand(row) {
-    if (!GZNM6 || getComputedStyle(els.seats[0]).display === 'grid') return;
-    const band = els.play.parentElement.getBoundingClientRect();
-    for (const el of row.children) {
-      if (el.classList.contains('gz-fan')) return;
-      const b = settledRect(el);
-      if (b.right <= band.left - 8) continue;
-      el.style.marginLeft = ((parseFloat(getComputedStyle(el).marginLeft) || 0) + band.right + 12 - b.left).toFixed(1) + 'px';
-      return;
-    }
+    const el = row.children[0];
+    if (!GZNM6 || meRowBelow() || el.classList.contains('gz-fan')) return;   // 只有红桃：fitFan0 自己会把红桃扇放到键右边
+    const b = settledRect(el);
+    el.style.marginLeft = ((parseFloat(getComputedStyle(el).marginLeft) || 0) + els.play.parentElement.getBoundingClientRect().right + 12 - b.left).toFixed(1) + 'px';
   }
 
   function fitFan0(box, row, fan) {
@@ -1263,7 +1262,7 @@
     let avail = fanAvail();
     if (mine && tight(avail)) {
       els.table.classList.add('is-me-spill');
-      if (getComputedStyle(els.seats[0]).display === 'grid') avail = fanAvail();   // 竖屏：另起一行，宽度变成整排
+      if (meRowBelow()) avail = fanAvail();   // 另起一行，宽度变成整排
       else {
         hopBand(row);
         const band = els.play.parentElement.getBoundingClientRect();
