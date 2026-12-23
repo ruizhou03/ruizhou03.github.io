@@ -1565,6 +1565,16 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-fxedge { position: fixed; inset: 0; z-index: 39; pointer-events: none; opacity: 0; }
 .gz-fxedge.is-bad { box-shadow: inset 0 0 70px 18px rgba(196, 58, 44, 0.42); }
 .gz-fxedge.is-good { box-shadow: inset 0 0 70px 18px rgba(214, 170, 80, 0.45); }
+/* 好事的灯光新样子（?gzlit=a|b，见 gongzhu.js GZLIT / fxGood）：光都画在牌桌背后那块一样的桌布（.gz-fxbed）上，只有金粉在最上面 */
+.gz-fxbed { position: fixed; border: 1px solid transparent; border-radius: 2px; overflow: hidden; pointer-events: none; }
+.gz-table.is-lit { background: transparent !important; }
+.gz-fxdawn { position: absolute; left: 0; right: 0; bottom: 0; height: 58%; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 78% 100% at 50% 100%, rgba(255, 214, 132, 0.62), rgba(255, 224, 160, 0.34) 42%, rgba(255, 234, 190, 0) 74%); }
+.gz-fxhalo { position: absolute; width: 190px; height: 190px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 208, 116, 0.62), rgba(255, 220, 150, 0.3) 42%, rgba(255, 232, 186, 0) 70%); }
+.gz-fxripple { position: absolute; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #d9b062; pointer-events: none; opacity: 0; }
+.gz-fxmote { position: fixed; z-index: 40; border-radius: 50%; pointer-events: none; opacity: 0; }
+.gz-fxmote.is-star { border-radius: 0; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
 
 /* gztab（2026-12-14 用户说上线，默认；?gztab=0 回旧）：平板 / 电脑横屏（不含手机横屏那种矮屏）——左右两家的头像和各自出牌区上下居中对齐。
  * 原来头像 + 吃牌区整组在座位里居中，头像被下面定高的吃牌区顶得偏上；这里在上面垫一块和吃牌区一样高的空，头像就正好落在中线上，吃牌区照旧在头像下方 */
