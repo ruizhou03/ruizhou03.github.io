@@ -42,8 +42,8 @@
       body + lock + '</svg>';
   }
   /* o = { kind: 'sign' | 'task', at: 走了几步, n: 一共几步, joy: 高兴（今天签了 / 有领过）, head: 左上角那段 html, end: 终点上的字,
-   *       box: 任务宝箱 [{ i: 第几步, amt: 写的数, st: '' | 'ready' 能开 | 'got' 开过 }]，i = n 的那只在山顶 } */
-  const boxHtml = (b, top) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : '') + '" data-tkz="' + b.i + '" aria-label="任务宝箱 ' + b.amt + '">' + (b.st === 'got' ? '' : '<b>' + b.amt + '</b>') + chest(top, b.st === 'got' ? 'empty' : '') + '</button>';
+   *       box: 任务宝箱 [{ i: 第几步, heat: 跳得多欢 1–3, st: '' | 'ready' 能开 | 'got' 开过 }]，i = n 的那只在山顶 } */
+  const boxHtml = (b, top) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-tkz="' + b.i + '" aria-label="任务宝箱">' + chest(top, b.st === 'got' ? 'empty' : '') + '</button>';
   function scene(o) {
     const S = root.GongzhuSocial || {}, sg = o.kind === 'sign', u = Math.min(1, o.at / o.n), A = '#efdccf', B = '#ead2c4';
     let dots = '';
@@ -140,12 +140,12 @@
 .gzdy .end svg { display: block; width: 66px; overflow: visible; }
 .gzdy .end b { font: 700 16px/1.2 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
 .gzdy .bx { display: grid; justify-items: center; gap: 3px; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gzdy .bx b { font: 700 15px/1.2 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
-.gzdy .bx.is-top b { font-size: 17px; }
 .gzdy .bx svg { width: 44px; transform-origin: 50% 100%; } .gzdy .bx.is-top svg { width: 64px; } .gzdy.is-task .end { transform: translate(-33%, calc(-100% + 7px)); }
-.gzdy .way { display: grid; justify-items: center; transform: translate(-50%, 17px); } .gzdy .way .bx b { position: absolute; left: calc(100% + 7px); bottom: 9px; }
+.gzdy .way { display: grid; justify-items: center; transform: translate(-50%, 17px); }
 .gzdy .way::before { content: ''; position: absolute; left: 50%; top: -11px; height: 11px; border-left: 2.5px dotted #cdb99b; margin-left: -1px; }
 .gzdy .bx.is-got { opacity: .75; }
+/* 旁边不写奖励，点开才看到；离它越近跳得越勤（照新手宝箱，2026-12-23 用户） */
+.gzdy .bx.is-h1 svg { animation: gzdyBox 4.2s ease-in-out infinite; } .gzdy .bx.is-h2 svg { animation: gzdyBox 2.8s ease-in-out infinite; } .gzdy .bx.is-h3 svg { animation: gzdyBox 1.9s ease-in-out infinite; }
 .gzdy .bx.is-ready svg { animation: gzdyBox 1s ease-in-out infinite; }
 @keyframes gzdyBox { 0%, 45%, 100% { transform: none; } 10% { transform: scale(1.06, .92); } 22% { transform: translateY(-9px) rotate(-5deg); } 32% { transform: translateY(-3px) rotate(4deg); } }
 .gzdy .who { left: calc(var(--u) * 100%); top: var(--y); width: var(--pg); height: var(--pg); margin: calc(var(--pg) * -.815) 0 0 calc(var(--pg) * -.5); }
@@ -161,9 +161,9 @@
 .gztz-peek .gzmp-ra { grid-template-columns: 1fr; }
 /* 签到：月历直接摆在地上，格子跟着屏幕高低长；主键在最底 */
 .gzmp.is-v-sign .gzmp-act.is-rw.sq { flex: none; box-sizing: border-box; width: 100%; max-width: 520px; margin: 2px auto 0; padding: 0 20px; gap: 6px; --ch: clamp(44px, 7.7vh, 72px); }
-/* 一格里日期占上面三分之二，猪币 + 数排成底下一行（2026-12-23 用户：奖励别占那么多地方）；没奖励的日子日期也在同一高度，一行看过去是齐的 */
-.gzmp.is-v-sign .gzmp-act.is-rw.sq > :is(i:not(.pad), button) { display: grid; grid-template-rows: 2fr 1fr; place-items: center; gap: 0; aspect-ratio: auto; height: var(--ch); padding: 3px 0 5px; border-radius: 13px; }
-.gzmp.is-v-sign .gzmp-act.is-rw.sq u { position: static; align-self: center; font-size: min(calc(var(--ch) * .4), 7vw); line-height: 1; opacity: 1; }
+/* 一格里日期占上面三分之二，猪币 + 数排成底下一行（2026-12-23 用户：奖励别占那么多地方；日期第一版太大太靠上，缩小、往下挪了）；没奖励的日子日期也在同一高度，一行看过去是齐的 */
+.gzmp.is-v-sign .gzmp-act.is-rw.sq > :is(i:not(.pad), button) { display: grid; grid-template-rows: 1fr 12px; place-items: center; gap: 0; aspect-ratio: auto; height: var(--ch); padding: calc(var(--ch) * .13) 0 calc(var(--ch) * .11); border-radius: 13px; }
+.gzmp.is-v-sign .gzmp-act.is-rw.sq u { position: static; align-self: center; font-size: clamp(16px, calc(var(--ch) * .32), 22px); line-height: 1; opacity: 1; }
 .gzmp.is-v-sign .gzmp-act.is-rw.sq > * > :is(b, s) { align-self: center; margin: 0; gap: 2px; font-size: min(11.5px, 2.95vw); line-height: 1; }
 .gzmp.is-v-sign .gzmp-act.is-rw.sq > * > b .gzme-coin { width: min(11px, 2.8vw); height: min(11px, 2.8vw); }
 .gzmp.is-v-sign .gzmp-act.is-rw.sq > :is(i, button) { overflow: visible; }

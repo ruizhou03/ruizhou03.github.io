@@ -778,7 +778,7 @@
       const adN = AD && s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
       const sum = s.led.filter((x) => dayAt(x.t) === t && (x.why === '看视频' || (x.why === '会员加成' && x.k === 'tk') || /^任务宝箱/.test(x.why) || rows.some((r) => r[1] === x.why))).reduce((a, x) => a + x.n, 0);
       return D.scene({ kind: 'task', at: got.length, n: rows.length, joy: got.length > 0, head: '<p>今日<b>' + got.length + '</b><em>/ ' + rows.length + '</em></p><div>' + (sum || adN ? '<span class="got">已领取 ' + COIN + '+' + fmt(sum) + '</span>' : '') + hx(vpR().tk) + '</div>',
-        box: tkzSt(s).map((z) => ({ i: z.m, amt: '+' + fmt(vpTk(z.c)), st: z.st })) });
+        box: tkzSt(s).map((z) => ({ i: z.m, heat: Math.max(1, Math.min(3, Math.ceil(got.length / z.m * 3))), st: z.st })) });
     }
     // 两只任务宝箱今天各是什么样：'' 还没走到 / ready 能开 / got 开过
     function tkzSt(s) {
