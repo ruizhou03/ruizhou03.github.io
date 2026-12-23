@@ -299,6 +299,10 @@
   // ?gzendic=b（2026-12-16 用户，预览）：终点小牌的旗面按终点变——到 −1000 = 红色向下箭头、到 ±1000 = 上下双箭头、打满 10 局 = 「10」、不设终点 = ∞（原样）
   const GZENDIC = new URLSearchParams(location.search).get('gzendic') !== '0';   // 2026-12-16 用户说上线：默认开，?gzendic=0 回旧（三面都是黑白格旗）
   const GZINF = new URLSearchParams(location.search).get('gzinf') === '0' ? '' : 'a';   // 2026-12-15 落选的 b / c 已删
+  /* 2026-12-23 用户：联机房间里点规则小牌弹出来的设置卡片太丑（四格的终点塞在药丸框里，成了两头大圆角的格子表）。
+   * a 选项就是桌上那种规则小牌，点中的那张上色、翘起来，选什么桌上就摆什么；b 一颗颗分开的圆角键，同菜单里的「设置」弹窗。
+   * 等人页改规则 / 两局之间改规则 / 别人看规则 / 「房主修改了规则」四处一起换（rulePick / ruleShow / ruleDiff）。?gzrs=0 回旧 */
+  const GZRS = (() => { const v = new URLSearchParams(location.search).get('gzrs'); return v === '0' ? '' : v === 'b' ? 'b' : 'a'; })();
   let slideW = 0, slideU = 0;
   if (AUTO) Object.assign(PACE, { aiMin: 30, trickShow: 120, fly: 200, fade: 120, roundEnd: 60 });
   const SETTLE_HOLD = AUTO ? 60 : 1700;   // 累计分在桌上数完（最长约 0.9 秒）后再停一会儿，才弹结算页
@@ -3912,12 +3916,12 @@
     const ends = (v) => R.isMatchOver(g.totals, Object.assign({}, g.rules, { end: v }), g.roundNo);
     const secHead = (k, label) => (CHIP_IC[k] ? '<div class="gzl-sec" role="img" aria-label="' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg></div>' : '<div class="gz-field-label">' + label + '</div>');
     openDialog('<h2>房间规则</h2>' +
-      VOTE_ROWS().map(([k, label, opts]) => secHead(k, label) + '<div class="gz-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
-        opts.map(([v, t], i) => '<button type="button" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' + t + '</button>').join('') + '</div>').join('') +
+      (GZRS ? rulePick(VOTE_ROWS(), draft) : VOTE_ROWS().map(([k, label, opts]) => secHead(k, label) + '<div class="gz-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
+        opts.map(([v, t], i) => '<button type="button" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' + t + '</button>').join('') + '</div>').join('')) +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" disabled>修改</button></div>',
       (d) => {
-        d.classList.add('gzv-dlg', 'is-cf');
+        d.classList.add('gzv-dlg', GZRS ? 'gzrs-dlg' : 'is-cf');
         const paint = () => {
           d.querySelectorAll('[data-rk]').forEach((b) => {
             const k = b.dataset.rk, v = ROOM_RULE_ROWS.find((x) => x[0] === k)[2][+b.dataset.ri][0];
@@ -4114,14 +4118,15 @@
     if (g.ready && online.mySeat >= 0 && !g.ready[online.mySeat]) online.readySent = false;   // 改规则清掉了我的准备
     if (isHost() || Date.now() - (rc.at || 0) > 60000) return;
     if (els.dialog.querySelector('[data-sheet="rules"]')) closeDialog();
-    const rows = VOTE_ROWS().filter(([k]) => online.ruleHi.keys.includes(k)).map(([k, label, opts]) =>
+    const chg = VOTE_ROWS().filter(([k]) => online.ruleHi.keys.includes(k));
+    const rows = GZRS ? ruleDiff(chg, rc.from, rc.to) : chg.map(([k, label, opts]) =>
       '<div class="gzl-chg-row"><svg class="gzl-chg-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '">' + CHIP_IC[k] + '</svg><s>' + esc(cfgText(rc.from, k, opts)) + '</s><i class="gzl-arrow" aria-hidden="true">→</i><b>' + esc(cfgText(rc.to, k, opts)) + '</b></div>').join('');
     const canLeave = !online.watching, back = dlgIs('is-settle');
-    openDialog('<h2>房主修改了规则</h2><div class="gz-rulelist gzl-chg" data-sheet="rules" data-kind="changed">' + rows + '</div>' +
+    openDialog('<h2>房主修改了规则</h2><div class="' + (GZRS ? 'gzrs-list' : 'gz-rulelist gzl-chg') + '" data-sheet="rules" data-kind="changed">' + rows + '</div>' +
       '<div class="gz-actions">' + (canLeave ? '<button type="button" class="gz-btn" data-act="leave">离开房间</button>' : '') +
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button></div>',
       (d) => {
-        d.classList.add('gzv-dlg', 'is-cf');
+        d.classList.add('gzv-dlg', ...(GZRS ? ['gzrs-dlg', 'is-see'] : ['is-cf']));
         d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); if (back && online && online.st.game && online.st.game.phase === 'round_end' && match && match.last && !match.round) showSettlement(); });
         const lv = d.querySelector('[data-act="leave"]');
         if (lv) lv.addEventListener('click', () => { closeDialog(); askLeaveForGood(); });
@@ -4187,6 +4192,20 @@
     return '<svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true">' + s + '</svg>';
   }
 
+
+  /* 见 GZRS。改规则：一组一排小牌（b = 一排键），组和组之间是开局单那种细线夹图标；看规则：三张摆开；改了什么：旧牌 → 新牌 */
+  const ruleOne = (k, v) => ruleCardSvg(k, k === 'turnSec' ? { turnSec: v, rules: {} } : { turnSec: 0, rules: { [k]: v } });
+  const ruleFace = (k, v, t, cls) => '<span class="gzrs-c' + (cls ? ' ' + cls : '') + '"><i class="gzv-mc is-' + k + '">' + ruleOne(k, v) + '</i><small>' + esc(t) + '</small></span>';
+  function rulePick(rows, draft) {
+    return '<div class="gzrs-pick is-' + GZRS + '">' + rows.map(([k, label, opts]) =>
+      '<div class="gzrs-sec"><div class="gzl-sec" aria-hidden="true"><svg viewBox="0 0 24 24">' + CHIP_IC[k] + '</svg></div>' +
+      '<div class="gzrs-row is-n' + opts.length + '" role="group" aria-label="' + label + '">' + opts.map(([v, t], i) =>
+        '<button type="button" class="gzrs-o" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' +
+        (GZRS === 'a' ? ruleFace(k, v, t) : t) + '</button>').join('') + '</div></div>').join('') + '</div>';
+  }
+  const ruleShow = (rows, cfg) => '<div class="gzrs-show">' + rows.map(([k, , opts]) => ruleFace(k, cfgVal(cfg, k), cfgText(cfg, k, opts))).join('') + '</div>';
+  const ruleDiff = (rows, a, b) => rows.map(([k, , opts]) => '<div class="gzrs-diff">' + ruleFace(k, cfgVal(a, k), cfgText(a, k, opts), 'is-old') +
+    '<i class="gzl-arrow" aria-label="改成">→</i>' + ruleFace(k, cfgVal(b, k), cfgText(b, k, opts)) + '</div>').join('');
 
   /* 某一局的明细：叠在「每局得分」上面的小窗（不展开在表格里，展开多了一大串很乱）。
    * 和结算页同一套行：名字 · 吃牌 · 本局；挤得看不清的那家换成两行。
@@ -8239,11 +8258,14 @@
     }).join('');
     const title = kind === 'changed' ? '房主改了规则' : '房间 ' + st.code + ' 的规则';
     const asking = kind === 'join' || kind === 'changed';
-    openDialog('<h2>' + (HOME_B && kind !== 'changed' ? '房间规则' : title) + '</h2><div class="gz-rulelist' + (HOME_B ? ' gzl-chg' : '') + '" data-sheet="rules" data-kind="' + kind + '">' + (HOME_B ? rowsB() : rows) + '</div>' +
+    const rsB = GZRS && HOME_B, diff = kind === 'changed' && base;
+    openDialog('<h2>' + (HOME_B && kind !== 'changed' ? '房间规则' : rsB ? '房主修改了规则' : title) + '</h2><div class="' + (rsB ? 'gzrs-list' : 'gz-rulelist' + (HOME_B ? ' gzl-chg' : '')) + '" data-sheet="rules" data-kind="' + kind + '">' +
+      (rsB ? (diff ? ruleDiff(ROOM_RULE_ROWS.filter(([k]) => cfgVal(base, k) !== cfgVal(cfg, k)), base, cfg) : ruleShow(ROOM_RULE_ROWS, cfg)) : HOME_B ? rowsB() : rows) + '</div>' +
       (st.phase === 'lobby' && !HOME_B ? '<p class="gz-note">只有房主可以改规则</p>' : '') +
-      '<div class="gz-actions">' + (asking ? '<button type="button" class="gz-btn" data-act="leave">退出房间</button>' : '') +
-      '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + (kind === 'join' ? '继续' : '好') + '</button></div>',
+      '<div class="gz-actions">' + (asking ? '<button type="button" class="gz-btn" data-act="leave">' + (rsB ? '离开房间' : '退出房间') + '</button>' : '') +
+      '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + (kind === 'join' ? '继续' : rsB && asking ? '知道了' : '好') + '</button></div>',
       (d) => {
+        if (rsB) d.classList.add('gzrs-dlg', 'is-see');
         d.querySelector('[data-close]').addEventListener('click', () => { online.sheetBase = null; closeDialog(); });
         const lv = d.querySelector('[data-act="leave"]');
         if (lv) lv.addEventListener('click', () => leaveOnline(null, true));
@@ -8257,12 +8279,13 @@
     // ?gzhome=b（2026-12-07 用户）：叫「房间规则」；每组上面不写字，正中一个图标（限时 = 闹钟、终点 = 旗子）两边细线，同开局单；底下不写提示
     const secHead = (k, label) => (HOME_B && CHIP_IC[k] ? '<div class="gzl-sec" role="img" aria-label="' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg></div>' : '<div class="gz-field-label">' + label + '</div>');
     openDialog('<h2>' + (HOME_B ? '房间规则' : '自定义规则') + '</h2>' +
-      ROOM_RULE_ROWS.map(([k, label, opts]) => secHead(k, label) + '<div class="gz-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
-        opts.map(([v, t], i) => '<button type="button" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' + t + '</button>').join('') + '</div>').join('') +
+      (GZRS && HOME_B ? rulePick(ROOM_RULE_ROWS, draft) : ROOM_RULE_ROWS.map(([k, label, opts]) => secHead(k, label) + '<div class="gz-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
+        opts.map(([v, t], i) => '<button type="button" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' + t + '</button>').join('') + '</div>').join('')) +
       (others && !HOME_B ? '<p class="gz-note">保存后，房间里的其他人会看到改了哪几条</p>' : '') +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" data-autofocus>保存</button></div>',
       (d) => {
+        if (GZRS && HOME_B) d.classList.add('gzrs-dlg');
         d.classList.add('gz-edit-rules');   // 开着（或正在保存）时先不自动开局，见 lobbyReady；关掉再看一次大家是不是都准备好了
         d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); redrawLobby(); });
         d.querySelectorAll('[data-rk]').forEach((b) => b.addEventListener('click', () => {
