@@ -1517,14 +1517,10 @@
     el.classList.add('on');
   }
 
-  /* ?gzteach=b（2026-12-22 用户）：教程讲到「这一轮是什么花色」、等我跟牌时，中间的大花色蹦一下、变深，外面一圈描边一直滚 */
+  // ?gzteach=b（2026-12-22 用户）：教程讲到「这一轮是什么花色」、等我跟牌时，中间的大花色变深一些
   function leadHot(on) {
     const el = els.center.querySelector('.gz-lead');
-    if (!el) return;
-    on = on && el.classList.contains('on');
-    // 三层：底下一圈粗金虚线，上面盖一圈底色，再上面是花色本身——露出来的就是隔开一点的一圈细描边
-    if (on && !el.querySelector('.gzt-run')) el.insertAdjacentHTML('afterbegin', ['gzt-run', 'gzt-gap'].map((k) => suitSVG(+el.dataset.suit).replace('class="suit-svg"', 'class="suit-svg ' + k + '"')).join(''));
-    el.classList.toggle('is-hot', on);
+    if (el) el.classList.toggle('is-hot', on && el.classList.contains('on'));
   }
 
   /* plays 缺省为当前墩；一墩刚打完时 r.trick 已清空，传入完成的那一墩继续展示 */
@@ -5389,7 +5385,7 @@
     suggestCard = -1;
     els.play.classList.remove('is-suggest');
     if (tut && tut.adv) writeJSON(ADV_KEY, 1); else finishBasicTutorial();
-    if (GZTEACH && tut && !skipped) tutDone(tut.adv);
+    if (GZTEACH && tut && (!skipped || (tut.short && match && match.round && match.round.trickNo >= tut.short.MAX))) tutDone(tut.adv);   // 规则讲完、自己打的时候跳过，也算学过
     if (GZEXP && tut && tut.adv && !skipped && !settings.expose) { settings.expose = true; writeJSON(SETTINGS_KEY, settings); }   // ?gzexp=b：学完明牌教程 → 开局单上的明牌替他打开
     els.table.classList.remove('is-tutorial');
     hideCoach();
@@ -5482,7 +5478,8 @@
     busy = true;
     renderHand();
     const seat = r.turn;
-    schedule(() => commit(seat, (tut.adv ? TADV() : tut.short || T).director(r, seat)), pace().aiMin);
+    const pick = (tut.adv ? TADV() : tut.short || T).director(r, seat);
+    schedule(() => commit(seat, pick >= 0 ? pick : AI.countingPolicy(r, seat)), pace().aiMin);   // −1 = 剧本讲完了，剩下的牌照平常打
   }
 
   // 压短的剧本收尾：剩下的牌不演了，按已经吃到的牌算这一局，出和原来一样的「学会了」结算（去向不变）
@@ -5546,17 +5543,19 @@
     }).join('') + '</div>';
   }
   // 红桃扣分：2…A 一排，每张下面写扣几分，底下一支从小到大的箭头
-  function heartChart(mul) {
+  function heartChart(mul, cls) {   // cls（?gzteach=b）：is-faces 只留 J Q K A 醒目；is-all 负分原地变成 +200
     const k = mul > 1 ? mul : 1;   // 明了 ♥A：每张下面先写原来的分（划掉），再写翻倍后的
     const cells = R.RANK_LABELS.map((_, rk) => {
       const c = R.HEART * 13 + rk, v = R.heartValue(c, match.rules);
       return '<span class="gz-hc-cell">' + cardHtml(c, 'gz-rank-card') + (k > 1 ? '<span class="gz-num gz-hc-old">' + signed(v) + '</span>' : '') +
         '<span class="gz-num neg">' + signed(v * k) + '</span></span>';
     }).join('');
-    return '<div class="gz-ranks"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + (GZTEACH ? '' : ARROW) + '</div>';
+    if (GZTEACH) return '<div class="gz-ranks gzt-hearts ' + (cls || '') + '"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + (cls === 'is-all' ? '<span class="gz-num gzt-total">+200</span>' : '') + '</div>';
+    return '<div class="gz-ranks"><div class="gz-rank-row gz-hc-row">' + cells + '</div>' + ARROW + '</div>';
   }
   // 全红：13 张红桃、每张下面写扣几分；一道黑线从左往右把负分全部划掉，然后浮出一个大大的 +200
   function allHeartsRow() {
+    if (GZTEACH) return heartChart(1, 'is-all');
     const cells = R.RANK_LABELS.map((_, rk) => {
       const c = R.HEART * 13 + rk;
       return '<span class="gz-hc-cell">' + cardHtml(c, 'gz-rank-card') + '<span class="gz-num neg">' + signed(R.heartValue(c, match.rules)) + '</span></span>';
@@ -5627,10 +5626,10 @@
     if (match && match.tutorial && tut) { tut.s++; tutTrk('step'); }
     if (TUT_BIG) { els.coach.classList.remove('is-wide'); els.coach.style.removeProperty('--rk'); els.coach.style.removeProperty('--rks'); if (GZTEACH) els.coach.style.removeProperty('width'); }
     const c = els.coach;
-    // ?gzteach=b：只在标点处换行，不把一个词拆到两行（「反 / 而」）
-    c.querySelector('.gz-coach-text').innerHTML = GZTEACH ? msg.text.match(/[^，。！？：]+[，。！？：]*/g).map((x) => '<span class="gzt-cl">' + textSuits(inlineCards(x)) + '</span>').join('') : textSuits(inlineCards(msg.text));
+    // ?gzteach=b：只在标点处换行，不把一个词拆到两行（「反 / 而」）；台词里的 \n 一定换行
+    c.querySelector('.gz-coach-text').innerHTML = GZTEACH ? msg.text.match(/[^，。！？：]+[，。！？：]*/g).map((x) => (x[0] === '\n' ? '<br>' : '') + '<span class="gzt-cl">' + textSuits(inlineCards(x.trim())) + '</span>').join('') : textSuits(inlineCards(msg.text));
     const parts = c.querySelector('.gz-coach-parts');
-    parts.innerHTML = msg.ranks ? rankChart() : msg.trick && !msg.table ? trickRow(msg.trick, msg.mark) : msg.heartChart ? heartChart(msg.heartChart) : msg.allHearts ? allHeartsRow() : '';
+    parts.innerHTML = msg.ranks ? rankChart() : msg.trick && !msg.table ? trickRow(msg.trick, msg.mark) : msg.heartChart ? heartChart(msg.heartChart, msg.faces ? 'is-faces' : '') : msg.allHearts ? allHeartsRow() : '';
     // 进阶教程（?gzlearn=b）：明牌的效果——明牌样子的那张牌，下面写现在的分，再下面写不明时的分（划掉）
     if (msg.exp) {
       const el = buildCard(msg.exp.card);

@@ -79,11 +79,16 @@
 .gzc-x::after { content: ''; position: absolute; left: 11px; top: 13px; width: 10px; height: 10px; border: solid var(--gz-ink-mute); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .gzc-mask.is-in { animation: gzc-fade 0.22s ease-out; }
 .gzc-mask.is-in .gzc-sheet { animation: gzc-up 0.34s cubic-bezier(.2, .8, .25, 1); }
-.gzc-mask.is-out { animation: gzc-fade 0.2s ease-in reverse forwards; pointer-events: none; }
-.gzc-mask.is-out .gzc-sheet { animation: gzc-up 0.22s cubic-bezier(.4, 0, .8, .4) reverse forwards; }
+/* 收起（2026-12-23 用户：点空白处是瞬间没的，要顺滑往下收）。原先拿升起那段倒着放：动画名没变，浏览器当成同一段早就播完的，直接跳到最后一帧。
+   所以收起要用自己的动画名；只写 to，从此刻的位置接着走（手指拖到一半松手、刚升到一半就点掉都不跳）。时长和 gongzhu-cover.js OUT_MS 对着 */
+.gzc-mask.is-out { animation: gzc-undim 0.34s ease-out forwards; pointer-events: none; overflow: hidden; }
+.gzc-mask.is-out .gzc-sheet { animation: gzc-down 0.34s cubic-bezier(.35, .15, .3, 1) forwards; }
 @keyframes gzc-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes gzc-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes gzc-left { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes gzc-undim { to { background-color: rgba(29, 27, 24, 0); } }
+@keyframes gzc-down { to { transform: translateY(calc(100% + 40px)); } }
+@keyframes gzc-right { to { transform: translateX(calc(100% + 40px)); } }
 
 /* ───── 横屏（矮）：左边插画标题、右边按钮；设置单变右侧抽屉 ───── */
 @media (orientation: landscape) and (max-height: 540px) {
@@ -113,7 +118,7 @@
   .gzc-grab { display: none; }
   .gzc-x { display: block; top: 50%; left: 6px; transform: translateY(-50%); }
   .gzc-mask.is-in .gzc-sheet { animation-name: gzc-left; }
-  .gzc-mask.is-out .gzc-sheet { animation-name: gzc-left; }
+  .gzc-mask.is-out .gzc-sheet { animation-name: gzc-right; }
   .gzc-bot { flex-direction: row; justify-content: center; gap: 4px; padding: 0; }
   .gzc-bot .gzc-av { width: 28px; height: 28px; }
   .gzc-bots { gap: 2px; }

@@ -49,6 +49,9 @@
    * b 在 a 上再把金币挪到格子正中、数字放金币下面（窄屏 1500 不再挤边） */
   // 2026-12-12 用户选 b，设为默认；?gzsq=0 回原来的定高格，?gzsq=a 看排法照旧的正方格
   const SQ = QS.get('gzsq') === '0' ? '' : ' sq sq-b';   // 2026-12-15 落选的 a 已删
+  /* 流水改版（2026-12-23 用户：横轴要说清、能点进去细看、随时是最新的）：摘要卡 + 整页都在 gongzhu-ledger.js；?gzled=0 回折叠的旧流水 */
+  const LEDV = QS.get('gzled') !== '0' && !!root.GongzhuLedger;
+  let onWrite = null;   // 账一写就叫流水重画（install 里接上）
   const RELIEF = QS.get('gzrelief') !== '0';   // 2026-12-12 用户说上线：余额不够 / 输光时的救济粮卡（见 broke）设为默认；?gzrelief=0 回旧
   const CAL = LADDER ? 'b' : null;   // 2026-12-15 ?gzcal=a（28 格往右填）已删
   if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
@@ -165,7 +168,7 @@
     }
     return s;
   }
-  function write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕 */ } }
+  function write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕 */ } if (onWrite) onWrite(); }
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
   const trk = (name, p) => { try { if (root.GongzhuTrack) root.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };
   const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: s.coins });
@@ -838,7 +841,22 @@
       return '<div class="gzmp-lf">' + chip('all', '全部') + chip('game', '对局') + chip('perk', '福利') + '</div>' + out +
         (list.length > ledShow ? '<button type="button" class="gzmp-lmore" data-lmore>更多</button>' : '');
     }
+    /* 流水新版：每次 write() 之后（同一拍里写几笔只画一次）重画摘要卡和整页，不管钱是从哪儿进出的——
+     * 以前只有签到 / 任务 / 兑换自己记得叫 relLed，在档案里买东西、发勋章、绑邮箱这些都不刷新 */
+    const LG = LEDV ? root.GongzhuLedger.create({
+      read, COIN, fmt, esc, back: ICONS.back, chev: ICONS.chev, panel: () => panel, external: () => refresh(),
+      raw: () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } },
+      // 不是自己飞金币的进出（绑邮箱发的、别的模块扣的）：余额数字也要跟上。金币在飞、弹窗开着、在商店里时先不动，免得抢了动画
+      settle: () => {
+        if (!panel || flights.size || document.querySelector('.gzme-rain, .gzmp-mask, .gzsh-shop')) return;
+        const v = fmt(read().coins);
+        panel.querySelectorAll('[data-coins]').forEach((n) => { if (n.textContent !== v) n.textContent = v; });
+      },
+    }) : null;
+    let ledDue = false;
+    if (LG) onWrite = () => { if (ledDue || !panel) return; ledDue = true; Promise.resolve().then(() => { ledDue = false; if (panel) LG.sync(); }); };
     function ledB(s) {
+      if (LG) return LG.card();
       if (!s.led.length) return '';
       return '<details class="gzmp-card gzmp-ledb"' + (ledOpen ? ' open' : '') + '><summary><span>流水</span><span class="sp">' + sparkB(ledItemsB(s).bals) + '</span>' + ICONS.chev + '</summary><div data-led>' + ledListB(s) + '</div></details>';
     }
@@ -973,6 +991,7 @@
         '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
       document.body.appendChild(panel);
+      if (LG) LG.mount();
       panel.addEventListener('click', onClick);
       panel.querySelector('.gzmp-body').addEventListener('scroll', hidePop, { passive: true });
       watchBal();
@@ -982,6 +1001,7 @@
     function close() {
       if (!panel) return;
       const p = panel; panel = null;
+      if (LG) LG.close();
       if (io) { io.disconnect(); io = null; }
       hidePop();
       if (CLAIM) paintChip();   // 签了到 / 领了任务：出来时记号跟着撤
@@ -1014,6 +1034,7 @@
     function onClick(e) {
       const t = e.target;
       if (t.closest('[data-close]')) { close(); return; }
+      if (LG && t.closest('[data-lgopen]')) { LG.open(); return; }
       if (t.closest('[data-edit]')) { A.editProfile(); watchEdit(); return; }
       if (ME_B) {
         const sr = t.closest('[data-ser]');
@@ -1274,6 +1295,7 @@
     }
     // 流水跟着记一笔（折叠着也换掉里面的列表）
     function relLed() {
+      if (LG) return;   // 新版流水跟着 write() 自己重画
       const old = panel && panel.querySelector(ME_B ? '.gzmp-ledb' : '.gzmp-led');
       if (!old) return;
       const was = old.open, box = document.createElement('div');
@@ -1601,6 +1623,7 @@
       if (panel && panel.isConnected) {
         const b = panel.querySelector('.gzmp-body'), y = b.scrollTop;
         b.innerHTML = bodyHtml(); b.scrollTop = y;
+        if (LG) LG.mount();
         watchBal();
       }
     }
