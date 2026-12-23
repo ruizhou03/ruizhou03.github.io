@@ -95,7 +95,7 @@
   function shell(title, extra, cl) {
     if (page) page.remove();
     page = document.createElement('section');
-    page.className = 'gzmp is-b is-pol gzrc ' + cl;
+    page.className = 'gzmp is-b is-pol gzrc ' + cl + (cl === 'gzrc-s' && root.GongzhuRidge ? ' is-one' : '');
     page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', title);
     page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>' + title + '</h2>' + (extra || '') + '</div><div class="gzmp-body"><div class="gzmp-in"></div></div>';
     document.body.appendChild(page);
@@ -129,12 +129,16 @@
   const stack = (dist) => '<i class="gzrc-st">' + dist.map((x, i) => (x ? '<u style="flex:' + x + ';background:' + RC[i] + '"></u>' : '')).join('') + '</i>';
   const fix1 = (x) => (x == null ? '—' : x.toFixed(1));
 
+  // 一段的外壳：卡片；整页一体时没有框，标题夹在细线中间
+  const sec = (cl, title, note, body) => (root.GongzhuRidge ? '<div class="' + cl + '">' + root.GongzhuRidge.h2(title) + body + '</div>' : '<div class="gzmp-card ' + cl + '"><div class="gzmp-h">' + title + note + '</div>' + body + '</div>');
+  function numsHtml(d) {
+    const nums = [[fmt(d.games), '盘'], [fmt(d.rounds), '局'], [fix1(d.avgRank), '平均名次'], [d.top2 == null ? '—' : Math.round(d.top2 * 100) + '<i>%</i>', '前两名']];
+    return '<div class="gzrc-nums">' + nums.map(([v, k]) => '<span><b>' + v + '</b><small>' + k + '</small></span>').join('') + '</div>';
+  }
   function heroHtml(d) {
     const n = d.ranked;
-    const nums = [[fmt(d.games), '盘'], [fmt(d.rounds), '局'], [fix1(d.avgRank), '平均名次'], [d.top2 == null ? '—' : Math.round(d.top2 * 100) + '<i>%</i>', '前两名']];
     return '<div class="gzmp-card gzrc-hero">' + (n ? '<div class="gzrc-top">' + donut(d.dist, n) + '<ul>' + d.dist.map((x, i) =>
-      '<li>' + rankIc(i) + '<span>' + RANK[i] + '</span><b>' + x + '</b><small>' + Math.round(x / n * 100) + '%</small></li>').join('') + '</ul></div>' : '') +
-      '<div class="gzrc-nums">' + nums.map(([v, k]) => '<span><b>' + v + '</b><small>' + k + '</small></span>').join('') + '</div></div>';
+      '<li>' + rankIc(i) + '<span>' + RANK[i] + '</span><b>' + x + '</b><small>' + Math.round(x / n * 100) + '%</small></li>').join('') + '</ul></div>' : '') + numsHtml(d) + '</div>';
   }
 
   // 走势：横轴是一盘一盘，底下写日期（同一天只写一次）；纵轴第一到第四
@@ -161,36 +165,66 @@
     const l = d.trend, avg = l.reduce((a, g) => a + g.rank, 0) / l.length;
     return '<div class="gzmp-card gzrc-tr"><div class="gzmp-h">最近 ' + l.length + ' 盘</div><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div><div class="gzlg-ch" data-tr tabindex="0" role="img" aria-label="最近 ' + l.length + ' 盘名次，平均 ' + fix1(avg) + '"></div></div>';
   }
+  // 整页一体（gongzhu-ridge-pv.js）：山脊 = 最近 20 盘一路走来，拿第一 / 第二往上走、第三 / 第四往下走（每盘走 2.5 − 名次），点的颜色 = 名次；我的头像立在最近一盘。
+  // 不照名次直接画（第一在顶、第四在底）：二十盘来回跳，画出来是一排锯齿，不像山
+  function trendX(l) {
+    const n = l.length, at = (i) => (n < 2 ? 0.5 : i / (n - 1)), days = l.map((g) => dayAt(g.t)), today = dayAt(Date.now()), out = [];
+    days.forEach((d, i) => { if (!i || d !== days[i - 1]) out.push({ x: at(i), label: d === today ? '今天' : md(l[i].t) }); });
+    return out;
+  }
+  function ridge(box, l) {
+    const n = l.length;
+    if (!n) return root.GongzhuRidge.draw(box, { pts: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i / 7, Math.sin(i / 7 * 1.5) + 0.05 * Math.sin(i * 1.7)]), lo: -0.15, hi: 1, lines: [], xt: [], at: 0, dot: (i) => (i ? '#e6d9c4' : ''), who: '<i>' + myFace() + '</i>' });   // 还没打过：头像站在山脚，前面是一条还没走的路
+    let v = 0;
+    const V = l.map((g) => (v += 2.5 - g.rank)), hi = Math.max.apply(null, V), lo = Math.min.apply(null, V), k = Math.max(0, 9 - (hi - lo)) / 2;   // 起伏不大时别硬拉满，免得一盘就是一座悬崖
+    return root.GongzhuRidge.draw(box, { pts: V.map((y, i) => [n < 2 ? 0.5 : i / (n - 1), y]), lo: lo - k * 0.4, hi: hi + k * 1.6, lines: [], xt: trendX(l), dot: (i) => RC[l[i].rank - 1], who: '<i>' + myFace() + '</i>' });
+  }
+  const myFace = () => { let id = ''; try { id = JSON.parse(localStorage.getItem('gz.profile.v1')).avatar; } catch (_) { /* 没存过 */ } const A = AV(); return A ? A.svg(id) || A.svg('guest') || '' : ''; };
+  const oneTop = (d) => root.GongzhuRidge.scene('rec', '<p class="gzrc-big">' + (d.ranked ? '拿第一<b>' + Math.round(d.dist[0] / d.ranked * 100) + '</b><small>%</small>' : '<b>' + d.games + '</b>盘') + '</p><div class="gzlg-sub" aria-live="polite"><span>' + (d.ranked ? '' : '打完一盘，这里就有了') + '</span><b></b></div>',
+    'data-tr tabindex="0" role="img" aria-label="最近 ' + d.trend.length + ' 盘名次"');
+  // 名次：四块奖牌各拿了几次，底下一条是各占多少
+  function podium(d) {
+    const n = d.ranked;
+    return root.GongzhuRidge.h2('名次') + '<div class="gzon-pd">' + d.dist.map((x, i) => '<div' + (x ? '' : ' class="off"') + '>' + rankIc(i) + '<b>' + x + '</b><small>' + RANK[i] + (n ? ' ' + Math.round(x / n * 100) + '%' : '') + '</small></div>').join('') + '</div>' + stack(d.dist);
+  }
   function bindTrend(box, l) {
-    const card = box.closest('.gzrc-tr'), sub = card.querySelector('.gzlg-sub'), avg = l.reduce((a, g) => a + g.rank, 0) / l.length;
-    let P = [], at = -1;
+    const card = box.closest('.gzrc-tr, .gzdy'), sub = card.querySelector('.gzlg-sub'), avg = l.reduce((a, g) => a + g.rank, 0) / l.length;
+    let P = [], at = -1, geo = null;
+    const RG = root.GongzhuRidge, big = card.querySelector('.gzrc-big'), top = big && big.innerHTML;
     const mark = (i) => {
       at = i; box.classList.toggle('is-at', i >= 0);
       box.querySelectorAll('.pt').forEach((c, k) => c.classList.toggle('on', k === i));
       const g = l[i], b = sub.lastChild;
+      if (big) {   // 整页一体：左上角换成那一盘的名次，头像站过去
+        big.innerHTML = g ? '第<b>' + g.rank + '</b>名' : top; geo.put(g ? P[i] : null);
+        sub.firstChild.textContent = g ? (dayAt(g.t) === dayAt(Date.now()) ? '今天' : mdL(g.t)) + ' ' + hm(g.t) + ' · ' + placeOf(g) : '最近 ' + l.length + ' 盘 · 平均名次 ' + fix1(avg);
+        b.textContent = g ? sgn(g.tot[0]) : ''; b.className = g ? cls(g.tot[0]) : '';
+        return;
+      }
       sub.firstChild.textContent = g ? (dayAt(g.t) === dayAt(Date.now()) ? '今天' : mdL(g.t)) + ' ' + hm(g.t) + ' · ' + placeOf(g) + ' · ' + RANK[g.rank - 1] : '平均名次 ' + fix1(avg);
       b.textContent = g ? sgn(g.tot[0]) : ''; b.className = g ? cls(g.tot[0]) : '';
       if (g) box.querySelector('.cx').setAttribute('d', 'M' + P[i][0].toFixed(1) + ' 4V' + (box.clientHeight - 22));
     };
-    const paint = () => { if (!box.clientWidth) return; const o = trendSvg(l, Math.round(box.clientWidth), Math.round(box.clientHeight)); P = o.P; box.innerHTML = o.svg; mark(-1); };
+    const paint = () => { if (!box.clientWidth) return; if (RG) { geo = ridge(box, l); P = geo.P; if (l.length) mark(-1); return; } const o = trendSvg(l, Math.round(box.clientWidth), Math.round(box.clientHeight)); P = o.P; box.innerHTML = o.svg; mark(-1); };
     paint();
-    if (root.ResizeObserver) { let w = box.clientWidth; const ro = new root.ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } if (box.clientWidth !== w) { w = box.clientWidth; paint(); } }); ro.observe(box); }
+    if (!l.length) return null;
+    if (root.ResizeObserver) { let w = box.clientWidth + '/' + box.clientHeight; const ro = new root.ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } const z = box.clientWidth + '/' + box.clientHeight; if (z !== w) { w = z; paint(); } }); ro.observe(box); }
     const go = (e) => { const x = e.clientX - box.getBoundingClientRect().left; let k = 0; P.forEach((p, i) => { if (Math.abs(p[0] - x) < Math.abs(P[k][0] - x)) k = i; }); mark(k); };
     box.addEventListener('pointerdown', go);
     box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) go(e); });
     ['pointerleave', 'pointercancel', 'blur'].forEach((n) => box.addEventListener(n, () => mark(-1)));
     box.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') mark(-1); });
     box.addEventListener('keydown', (e) => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); mark(at < 0 ? l.length - 1 : Math.max(0, Math.min(l.length - 1, at + (e.key === 'ArrowLeft' ? -1 : 1)))); });
+    return geo && geo.walk;
   }
 
   // 每局：三张特别的牌各归一家，四家平均就是四分之一（竖线）；猪少是好事、羊多是好事，好的绿、不好的红；变压器不分好坏
   function eatCard(d) {
     const R = root.GongzhuRules, max = Math.max(0.4, d.pig, d.sheep, d.dbl, d.zero || 0);
-    const row = (ic, name, v, tone, avg) => '<div class="gzrc-bar">' + ic + '<span>' + name + '</span><i><u class="' + tone + '" style="width:' + (v / max * 100).toFixed(1) + '%"></u>' + (avg ? '<em style="left:' + (25 / max).toFixed(1) + '%"></em>' : '') + '</i><b>' + Math.round(v * 100) + '<small>%</small></b></div>';
+    const row = (ic, name, v, tone, avg) => '<div class="gzrc-bar">' + ic + '<span>' + name + '</span><i><u class="' + tone + '" style="width:' + (v / max * 100).toFixed(1) + '%"></u>' + (avg ? '<em style="left:' + (25 / max).toFixed(1) + '%">' + (avg === 1 && root.GongzhuRidge ? '<i>四家平均</i>' : '') + '</em>' : '') + '</i><b>' + Math.round(v * 100) + '<small>%</small></b></div>';
     const tone = (v, up) => (Math.abs(v - 0.25) < 0.02 ? '' : v > 0.25 === up ? 'up' : 'dn');   // 差不到两个点就当持平
-    return '<div class="gzmp-card gzrc-eat"><div class="gzmp-h">每局<small class="lg"><i></i>四家平均</small></div>' +
-      row(card(R.PIG), '吃到猪', d.pig, tone(d.pig, false), true) + row(card(R.SHEEP), '吃到羊', d.sheep, tone(d.sheep, true), true) + row(card(R.DOUBLER), '变压器', d.dbl, '', true) +
-      (d.zero == null ? '' : row(card(R.HEART_ACE).replace('gzrc-cd', 'gzrc-cd is-no'), '一分不吃', d.zero, '', false)) + '</div>';
+    return sec('gzrc-eat', '每局', '<small class="lg"><i></i>四家平均</small>', row(card(R.PIG), '吃到猪', d.pig, tone(d.pig, false), 1) + row(card(R.SHEEP), '吃到羊', d.sheep, tone(d.sheep, true), true) + row(card(R.DOUBLER), '变压器', d.dbl, '', true) +
+      (d.zero == null ? '' : row(card(R.HEART_ACE).replace('gzrc-cd', 'gzrc-cd is-no'), '一分不吃', d.zero, '', false)));
   }
 
   const faceOf = (k) => {
@@ -199,8 +233,8 @@
     const l = k === 'net' ? [A.HUMAN[1], A.HUMAN[4]] : k === 'mix' ? [F('easy'), F('hard')] : [F(k)];
     return '<span class="gzrc-fc' + (l.length > 1 ? ' is-2' : '') + '">' + l.map(im).join('') + '</span>';
   };
-  const tierCard = (d) => '<div class="gzmp-card gzrc-op"><div class="gzmp-h">对手<small>平均名次</small></div>' + d.tiers.map((T) =>
-    '<div class="gzrc-t">' + faceOf(T.k) + '<span>' + T.name + '<small>' + T.n + ' 盘</small></span>' + stack(T.dist) + '<b>' + fix1(T.avg) + '</b></div>').join('') + '</div>';
+  const tierCard = (d) => sec('gzrc-op', '对手', '<small>平均名次</small>', d.tiers.map((T) =>
+    '<div class="gzrc-t">' + faceOf(T.k) + '<span>' + T.name + '<small>' + T.n + ' 盘</small></span>' + stack(T.dist) + '<b>' + fix1(T.avg) + '</b></div>').join(''));
 
   function bestCard(d) {
     const A = ART(), b = d.best, svg = (p) => '<svg viewBox="0 0 48 48" aria-hidden="true">' + p + '</svg>';
@@ -211,9 +245,9 @@
     const four = svg([['♠', 15, 15, '#1d1b18'], ['h', 33, 15, '#b4392c'], ['d', 15, 33, '#b4392c'], ['c', 33, 33, '#1d1b18']].map(([k, x, y, c]) => '<g transform="translate(' + x + ' ' + y + ') scale(.8)" fill="' + c + '">' + (k === 'h' ? '<path d="M0 9.500C-7 4-9-.5-9-3.700A4.700 4.700 0 0 1 0-5.500 4.700 4.700 0 0 1 9-3.700C9-.5 7 4 0 9.500Z"/>'
       : k === 'd' ? '<path d="M0-10 7.800 0 0 10-7.800 0Z"/>' : k === 'c' ? '<circle cy="-4.800" r="4.400"/><circle cx="-4.800" cy="1.800" r="4.400"/><circle cx="4.800" cy="1.800" r="4.400"/><path d="M-3 9.500C-.8 6-.8 3-.8 0H.8C.8 3 .8 6 3 9.500Z"/>'
         : '<path d="M0-10C5-4.500 9-2 9 2.300 9 5.500 5.200 7 2 4.600 2.300 7 2.800 8.500 4 10H-4C-2.800 8.500-2.300 7-2 4.600-5.200 7-9 5.500-9 2.300-9-2-5-4.500 0-10Z"/>') + '</g>').join(''));
-    return '<div class="gzmp-card gzrc-best"><div class="gzmp-h">最好成绩</div><div class="g">' +
+    return sec('gzrc-best', '最好成绩', '', '<div class="g">' +
       it(A.crown || '', b.hi ? sgn(b.hi.n) : '—', '最高得分', !b.hi) + it(cup, b.win, '连续第一', !b.win) + it(noPig, b.safe, '连续不当猪', !b.safe) +
-      it(shield, b.clean, '整盘没吃猪', !b.clean) + it(A.heart || '', b.ah, '全红', !b.ah) + it(four, b.gs, '大满贯', !b.gs) + '</div></div>';
+      it(shield, b.clean, '整盘没吃猪', !b.clean) + it(A.heart || '', b.ah, '全红', !b.ah) + it(four, b.gs, '大满贯', !b.gs) + '</div>');
   }
 
   const SEAT = ['我', '下家', '对家', '上家'];
@@ -230,7 +264,7 @@
   function listHtml(d, show, open) {
     const today = dayAt(Date.now()), cnt = new Map();
     d.list.forEach((g) => { const k = dayAt(g.t); cnt.set(k, (cnt.get(k) || 0) + 1); });
-    let h = '<div class="gzmp-h">对局</div>', day = null;
+    let h = root.GongzhuRidge ? root.GongzhuRidge.h2('对局') : '<div class="gzmp-h">对局</div>', day = null;
     d.list.slice(0, show).forEach((g) => {
       const k = dayAt(g.t);
       if (k !== day) { if (day != null) h += '</ul>'; day = k; h += '<div class="gzlg-day"><span>' + (k === today ? '今天' : k === today - 1 ? '昨天' : mdL(g.t)) + '<small>周' + '日一二三四五六'[new Date(g.t).getDay()] + '</small></span><small>' + cnt.get(k) + ' 盘</small></div><ul class="gzlg-ul">'; }
@@ -246,10 +280,17 @@
     const has = { s: store.games.some((g) => g.m === 's'), n: store.games.some((g) => g.m === 'n') };
     const tabs = has.s && has.n ? '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + [['all', '全部'], ['solo', '单机'], ['net', '联机']].map((x) => '<button type="button" role="tab" data-m="' + x[0] + '">' + x[1] + '</button>').join('') + '</span>' : '';
     const box = shell('战绩', tabs, 'gzrc-s'), body = box.parentNode;
-    let mode = 'all', show = 10, open = new Set(), d = null;
+    let mode = 'all', show = 10, open = new Set(), d = null, first = true;
     const paint = () => {
       d = calc(store, mode, S());
       page.querySelectorAll('[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      if (root.GongzhuRidge) {
+        box.innerHTML = oneTop(d) + '<div class="gzon-w">' + '<div>' + podium(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + bestCard(d) + '</div>' + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
+        const go = bindTrend(box.querySelector('[data-tr]'), d.trend);
+        if (first && go && !still()) go();
+        first = false;
+        return;
+      }
       if (!d.games) { box.innerHTML = EMPTY(); return; }
       box.innerHTML = heroHtml(d) + (d.trend.length ? trendCard(d) : '') + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + (d.ranked ? bestCard(d) : '') + '<div class="gzmp-card gzrc-ls">' + listHtml(d, show, open) + '</div>';
       const t = box.querySelector('[data-tr]');

@@ -126,6 +126,7 @@
   const bar = (v, m) => '<span class="br"><i style="width:' + Math.round(Math.min(1, v / m) * 100) + '%"></i></span><small class="pg">' + Math.min(v, m) + ' / ' + m + '</small>';
   root.GongzhuDay = { scene, walk, ic, bar, chest, shop, club };
 
+  root.GongzhuDay.kit = { cloud, tree, tuft };   // 战绩页 / 流水页的山脊走势图也用这几样（gongzhu-ridge-pv.js）
   const css = document.createElement('style');
   css.textContent = `
 /* ── 整页：没有卡片，天 → 山脊 → 白地铺到底 ── */
