@@ -574,7 +574,7 @@
 .gzct.is-b b { position: relative; width: calc(var(--cw) - 1.6px); margin-right: 1.6px; height: calc(var(--rh) - 4px); border-radius: 2.5px; font-size: calc(var(--cw) * 0.84); }
 .gzct.is-b b.is-ten { font-size: calc(var(--cw) * 0.74); }
 .gzct.is-b b::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--gz-card); box-shadow: 0 0 0 0.6px rgba(29, 27, 24, 0.26), 0 1.5px 2.5px rgba(20, 18, 15, 0.18); transition: opacity 0.3s ease; }
-.gzct.is-b b[data-c="10"]::before { background: #f9dde1; } .gzct.is-b b[data-c="35"]::before { background: #f6e6bf; } .gzct.is-b b[data-c="47"]::before { background: #dfe6f0; }
+.gzct.is-b b:is([data-c="10"], [data-g="10"])::before { background: #f9dde1; } .gzct.is-b b:is([data-c="35"], [data-g="35"])::before { background: #f6e6bf; } .gzct.is-b b:is([data-c="47"], [data-g="47"])::before { background: #dfe6f0; }
 .gzct.is-b b[data-c="47"] { color: #34496f; }
 .gzct.is-b b.is-art svg { width: calc(var(--cw) * 0.88); height: calc(var(--cw) * 0.88); }
 .gzct.is-b b.is-gone::before, .gzct.is-b b.is-gone > * { opacity: 0; }
@@ -597,3 +597,25 @@
 .gzct-tabs button em { font: 700 var(--ts)/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
 .gzct-tabs button.is-on { opacity: 1; transform: scale(1.16); }
 .gzct-tabs button.is-none:not(.is-on) { opacity: 0.18; }
+
+/* 乙版怎么和桌心大花色共处（2026-12-23 用户问）：d 大花色垫在牌墙底下；e 牌墙搬到左右下角两块；f 大花色让位，亮起那排的花色放大 */
+.gzct.is-d { z-index: 0; }
+.gzct.is-d .gzct-r, .gz-center:has(.gz-lead.on) .gzct.is-d .gzct-r { opacity: 1; }
+.gz-center:has(.gz-lead.on) .gzct.is-d .gzct-r > i, .gz-center:has(.gz-lead.on) .gzct.is-d .gzct-r b > * { opacity: 0.5; }
+.gz-center:has(.gz-lead.on) .gzct.is-d .gzct-r b::before { opacity: 0.72; }
+.gz-center:has(.gz-lead.on) .gzct.is-d .gzct-r b.is-gone::before, .gz-center:has(.gz-lead.on) .gzct.is-d .gzct-r b.is-gone > * { opacity: 0; }
+.gz-lead.on[data-suit="0"] ~ .gzct.is-d .gzct-r[data-s="0"] > i, .gz-lead.on[data-suit="1"] ~ .gzct.is-d .gzct-r[data-s="1"] > i, .gz-lead.on[data-suit="2"] ~ .gzct.is-d .gzct-r[data-s="2"] > i, .gz-lead.on[data-suit="3"] ~ .gzct.is-d .gzct-r[data-s="3"] > i,
+.gz-lead.on[data-suit="0"] ~ .gzct.is-d .gzct-r[data-s="0"] b:not(.is-gone)::before, .gz-lead.on[data-suit="1"] ~ .gzct.is-d .gzct-r[data-s="1"] b:not(.is-gone)::before, .gz-lead.on[data-suit="2"] ~ .gzct.is-d .gzct-r[data-s="2"] b:not(.is-gone)::before, .gz-lead.on[data-suit="3"] ~ .gzct.is-d .gzct-r[data-s="3"] b:not(.is-gone)::before,
+.gz-lead.on[data-suit="0"] ~ .gzct.is-d .gzct-r[data-s="0"] b:not(.is-gone) > *, .gz-lead.on[data-suit="1"] ~ .gzct.is-d .gzct-r[data-s="1"] b:not(.is-gone) > *, .gz-lead.on[data-suit="2"] ~ .gzct.is-d .gzct-r[data-s="2"] b:not(.is-gone) > *, .gz-lead.on[data-suit="3"] ~ .gzct.is-d .gzct-r[data-s="3"] b:not(.is-gone) > * { opacity: 1; }
+.gzct.is-e { transform: none; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; row-gap: calc(var(--rh) * 0.24); }
+.gzct.is-e .gzct-r { position: relative; display: grid; grid-template-columns: calc(var(--cw) * 0.95) repeat(7, var(--cw)); grid-auto-rows: var(--rh); height: calc(var(--rh) * 2); align-content: start; width: max-content; }
+.gzct.is-e .gzct-r > i { grid-area: 1 / 1 / 3 / 2; width: auto; font-size: calc(var(--cw) * 0.74); height: var(--rh); align-self: start; }
+.gzct.is-e .gzct-r b { height: calc(var(--rh) - 3px); font-size: calc(var(--cw) * 0.8); }
+.gzct.is-e .gzct-r b.is-ten { font-size: calc(var(--cw) * 0.72); }
+.gzct.is-e .gzct-r b.is-gone { display: none; }   /* 出掉的收走，后面的往前靠：剩的牌永远是整整齐齐一摞 */
+.gzct.is-e .gzct-r[data-s="0"], .gzct.is-e .gzct-r[data-s="1"] { grid-column: 1; }
+.gzct.is-e .gzct-r[data-s="3"], .gzct.is-e .gzct-r[data-s="2"] { grid-column: 2; justify-self: end; }
+.gzct.is-e .gzct-r[data-s="0"], .gzct.is-e .gzct-r[data-s="3"] { grid-row: 1; } .gzct.is-e .gzct-r[data-s="1"], .gzct.is-e .gzct-r[data-s="2"] { grid-row: 2; }
+.gz-center.gzct-f .gz-lead.on { opacity: 0; }
+.gzct.is-f .gzct-r > i .suit-svg { transition: transform 0.35s cubic-bezier(.2, .8, .3, 1.15); transform-origin: 60% 50%; }
+.gz-lead.on[data-suit="0"] ~ .gzct.is-f .gzct-r[data-s="0"] .suit-svg, .gz-lead.on[data-suit="1"] ~ .gzct.is-f .gzct-r[data-s="1"] .suit-svg, .gz-lead.on[data-suit="2"] ~ .gzct.is-f .gzct-r[data-s="2"] .suit-svg, .gz-lead.on[data-suit="3"] ~ .gzct.is-f .gzct-r[data-s="3"] .suit-svg { transform: translateY(var(--dy, 0)) scale(calc(var(--sc, 1) * 1.7)); }

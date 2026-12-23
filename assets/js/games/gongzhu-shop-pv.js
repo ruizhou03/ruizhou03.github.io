@@ -312,9 +312,9 @@
      *  a 印在桌面上：只有数字；轮到哪门，那一排亮、别的退后（桌心原来的大花色让给它）
      *  b 小牌墙：每张还在的牌是一枚小白牌，出掉就从墙上掉下来，留个浅坑
      *  c 跟着花色走：只摊开这一轮的花色（我领出时 = 我挑中的那张的花色），字最大；别的三门只写还剩几张，点一下也能看 */
-    let CTRV = (/[?&]gzctr=([abc])/.exec(location.search) || [])[1] || '';
+    let CTRV = (/[?&]gzctr=([a-f])/.exec(location.search) || [])[1] || '';
     let grid = null, gridSig = '', focus = 0, pin = -1;
-    function dropGrid(center) { if (grid) { grid.remove(); grid = null; gridSig = ''; } if (center) center.classList.remove('gzct-on', 'gzct-other'); }
+    function dropGrid(center) { if (grid) { grid.remove(); grid = null; gridSig = ''; } if (center) [...center.classList].forEach((c) => { if (/^gzct-/.test(c)) center.classList.remove(c); }); }
     const ART3 = {
       [PIG]: () => (window.GongzhuPig ? '<svg viewBox="0 0 140 122">' + GongzhuPig.small('awake') + '</svg>' : api.pig('awake')),
       [SHEEP]: () => (window.GongzhuSocial ? GongzhuSocial.SHEEP_HEAD || '' : ''),
@@ -335,17 +335,39 @@
     function paintGrid(m, center) {
       const mine = new Set(m.round.hands[0]), out = (c) => !m.round.played[c] && !mine.has(c);
       const o = hole(center), k = roundKey(m) + '|' + [o.x, o.y, o.w, o.h].map(Math.round).join();
-      if (!grid || !grid.isConnected) { dropGrid(center); grid = document.createElement('div'); grid.className = 'gzct is-' + CTRV; grid.setAttribute('aria-label', '记牌器'); center.insertBefore(grid, center.querySelector('.gz-slot')); center.classList.add('gzct-on', 'gzct-' + CTRV); gridSig = ''; }
+      if (!grid || !grid.isConnected) { dropGrid(center); grid = document.createElement('div'); grid.className = 'gzct is-' + (/[def]/.test(CTRV) ? 'b is-' : '') + CTRV; grid.setAttribute('aria-label', '记牌器'); center.insertBefore(grid, center.querySelector('.gz-slot')); center.classList.add('gzct-on', 'gzct-' + CTRV); gridSig = ''; }
       if (gridSig !== k) {
         gridSig = k;
-        const cw = Math.min(26, (o.w - 14) / (CTRV === 'b' ? 14.1 : 14.2)), rh = Math.min(cw * (CTRV === 'b' ? 1.75 : 1.62), (o.h - 8) / 4);
+        const cw = Math.min(26, (o.w - 14) / (/[bdf]/.test(CTRV) ? 14.1 : 14.2)), rh = Math.min(cw * (/[bdf]/.test(CTRV) ? 1.75 : 1.62), (o.h - 8) / 4);
         grid.style.cssText = 'left:' + o.x.toFixed(1) + 'px;top:' + o.y.toFixed(1) + 'px;--cw:' + cw.toFixed(2) + 'px;--rh:' + rh.toFixed(2) + 'px;--ow:' + (o.w - 14).toFixed(0) + 'px;--oh:' + (o.h - 8).toFixed(0) + 'px;--fs:' + Math.max(21, Math.min(34, o.w / 9.6, (o.h - 40) / 3)).toFixed(1) + 'px';
+        if (CTRV === 'e') {
+          // 左家牌下面、右家牌下面两块空角：每门两行（2–8 / 9–A），格子固定；桌心一点不动
+          const q = (n) => center.querySelector('.gz-slot-' + n).getBoundingClientRect(), c = center.getBoundingClientRect(), s0 = q(0), s3 = q(3);
+          const w = s0.left - s3.left - 10, hh = c.bottom - s3.bottom - 10, cw2 = Math.min(26, w / 7.95), rh2 = Math.min(cw2 * 1.42, hh / 4.24);
+          grid.style.cssText = 'left:' + (s3.left - c.left).toFixed(1) + 'px;right:' + (s3.left - c.left).toFixed(1) + 'px;top:' + (s3.bottom - c.top + 8 + Math.max(0, (hh - rh2 * 4.24) * 0.3)).toFixed(1) + 'px;--cw:' + cw2.toFixed(2) + 'px;--rh:' + rh2.toFixed(2) + 'px';
+        }
         grid.innerHTML = gridHtml();
         grid.querySelectorAll('[data-c]').forEach((el) => el.classList.toggle('is-gone', !out(+el.dataset.c)));
         if (CTRV === 'c') grid.querySelectorAll('[data-t]').forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); pin = +el.dataset.t; paintGrid(nowM, center); }));
       }
       if (CTRV === 'c') return paintLine(m, center, out);
+      if (CTRV === 'e') return packRows(out);
       grid.querySelectorAll('[data-c]:not(.is-gone)').forEach((el) => { if (!out(+el.dataset.c)) el.classList.add('is-gone', 'is-going'); });
+    }
+    // e 版：出掉的那张往上一飘淡出，同一门后面的牌顺势靠拢
+    function packRows(out) {
+      grid.querySelectorAll('.gzct-r').forEach((row) => {
+        const live = [...row.querySelectorAll('[data-c]:not(.is-gone)')], bye = live.filter((el) => !out(+el.dataset.c));
+        if (!bye.length) return;
+        const r0 = row.getBoundingClientRect(), at = new Map(live.map((el) => [el, el.getBoundingClientRect()]));
+        bye.forEach((el) => {
+          const r = at.get(el), g = el.cloneNode(true); el.classList.add('is-gone');
+          if (!g.animate) return;
+          g.removeAttribute('data-c'); g.dataset.g = el.dataset.c; g.style.cssText = 'position:absolute;left:' + (r.left - r0.left) + 'px;top:' + (r.top - r0.top) + 'px'; row.appendChild(g);
+          g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).onfinish = () => g.remove();
+        });
+        live.forEach((el) => { if (el.classList.contains('is-gone') || !el.animate) return; const a = at.get(el), b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) + Math.abs(dy) > 0.5) el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 300, delay: 140, fill: 'backwards', easing: 'cubic-bezier(.3,.7,.3,1)' }); });
+      });
     }
     let nowM = null, trickKey = '';
     // c 版：看哪门 = 点过的 > 我挑中那张的花色 > 这一轮的花色 > 上一次看的
