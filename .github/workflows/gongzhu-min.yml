@@ -5,6 +5,8 @@ name: Gongzhu min bundle
 # 任何人往 main 推了拱猪的源文件，这里照 toolbox/gongzhu/index.html 的清单重新生成压缩版；有变化就以
 # 「github-actions」身份提交回 main，并请 Pages 重新构建。压缩版没跟上之前，页面里清单对不上会自动退回源文件；
 # 清单没变、只改了内容的那一两分钟里线上跑的还是上一版压缩码。
+# 2026-12-22 起顺带补跑 scripts/offline/gen-game-versions.js（版本号 _data/game_versions.json + 文件指纹 _data/game_assets.json）：
+# 开着的页面靠版本号发现有新版、sw.js 靠指纹判断哪些文件没变不用重下，所以这两份必须跟文件对得上；谁忘了跑这里补上。
 # 手动跑：Actions → Gongzhu min bundle → Run workflow；本机：node scripts/build-gongzhu-min.mjs
 
 on:
@@ -12,11 +14,21 @@ on:
     branches: [main]
     paths:
       - 'assets/js/games/gongzhu*.js'
+      - 'assets/js/games/zhamao*.js'
       - 'assets/js/games/games-fx.js'
-      - 'assets/js/games-shell/identity.js'
-      - 'assets/js/games-shell/qrcode.js'
+      - 'assets/js/games-shell/**'
+      - 'assets/js/auth/auth.js'
+      - 'assets/js/offline/offline.js'
+      - 'assets/js/zircon-icons.js'
+      - 'assets/css/**'
+      - 'assets/fonts/**'
       - 'toolbox/gongzhu/index.html'
+      - 'toolbox/puffcat/**'
+      - '_layouts/default.html'
+      - '_data/game_versions.json'
+      - '_data/game_assets.json'
       - 'scripts/build-gongzhu-min.mjs'
+      - 'scripts/offline/gen-game-versions.js'
       - '.github/workflows/gongzhu-min.yml'
   workflow_dispatch:
 
@@ -48,11 +60,13 @@ jobs:
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
             node scripts/build-gongzhu-min.mjs
-            if git diff --quiet -- assets/js/games/min/gongzhu.min.js _data/gongzhu_min.json; then
-              echo "压缩版已是最新"; exit 0
+            node scripts/offline/gen-game-versions.js
+            FILES="assets/js/games/min/gongzhu.min.js _data/gongzhu_min.json _data/game_versions.json _data/game_assets.json"
+            if git diff --quiet -- $FILES; then
+              echo "压缩版、版本号已是最新"; exit 0
             fi
-            git add assets/js/games/min/gongzhu.min.js _data/gongzhu_min.json
-            git commit -q -m "拱猪压缩版：跟上源码自动重新生成（GitHub Actions）"
+            git add $FILES
+            git commit -q -m "拱猪压缩版 / 版本号：跟上源码自动重新生成（GitHub Actions）"
             if git push -q origin HEAD:main; then
               gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null 2>&1 || echo "（请求 Pages 重建没成功，等下一次推送自然构建）"
               exit 0

@@ -360,8 +360,9 @@ body_class: gz-fullscreen
 })();
 </script>
 <!-- 版本号依赖（2026-12-13）：下面这几份是 gongzhu.js 运行时再加载的，scripts/offline/gen-game-versions.js 只认页面里写明的 src / href，
-     不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数 -->
-<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-hub-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
+     不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数。
+     data-used = 断网那一套里可有可无、用到过才存的（普通 / 高手机器人的权重，没有就退回老算法） -->
+<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-hub-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
 <!-- 主页面入口改版（2026-12-13 用户说上线）：底下文字链换成一排图标，默认加载；?gzhub=0 回旧版，?gzhub=b|c 看另两种。不在上面清单里 -->
 <script>if (!/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
@@ -373,3 +374,8 @@ if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
   document.write([].map.call(document.querySelectorAll('script[type="text/gz-src"]'), function (x) { return '<script src="' + x.getAttribute('src').split('?')[0] + '?v=' + window.GZ_BUILD + '"><\/script>'; }).join(''));
 }
 </script>
+<!-- 自动用上新版（2026-12-22 用户：朋友手机上还是二三十天前的样子；?gzfresh=0 关，只管当前标签页）：开着的页面自己发现有新版，后台下好，
+     只在主页面停着时换上，打牌中绝不刷新。做法见 game-fresh.js；下面这份清单（每个文件的内容指纹，scripts/offline/gen-game-versions.js 生成）
+     给 sw.js 用：没改过的文件不重下、整套存齐断网能玩 -->
+<script type="application/json" id="zircon-assets">{"b":"{{ site.time | date: '%s' }}","v":{{ site.data.game_versions[page.url] | jsonify }},"m":{{ site.data.game_assets[page.url] | jsonify }}}</script>
+<script src="/assets/js/games-shell/game-fresh.js?v={{ site.time | date: '%s' }}" defer></script>
