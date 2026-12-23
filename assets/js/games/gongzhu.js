@@ -1709,6 +1709,7 @@
 
   function startRound() {
     payFeeDue();
+    if (!match.roundNo && soloBots() && window.GongzhuShopPv && GongzhuShopPv.start) GongzhuShopPv.start(match);   // 加倍卡 / 记牌器：真开局才扣，match.x2 跟着下面的 save 一起存（2026-12-22 边界排查）
     match.roundNo++;
     const rng = R.makeRng((match.seed + match.roundNo * 7919) >>> 0);
     const hands = R.deal(rng);
