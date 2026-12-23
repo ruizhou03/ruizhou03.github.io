@@ -133,6 +133,10 @@
     ['pig', '吃 1 次猪', 200, 'p'], ['sheep', '吃 1 次羊', 200, 'p'], ['dbl', '吃 1 次变压器', 200, 'p'], ['ah', '拿 1 次全红', 1000, 'p'], ['gs', '拿 1 次大满贯', 2000, 'p'],
   ];
   // 第 4 项 = 分栏（2026-12-11 用户：十条一溜太长）：n 对局（打多少）/ p 成就（打得怎样）。今日任务标题右边两颗切换键，记住上次看的那栏
+  /* 任务宝箱（2026-12-23 用户：任务画成一条路了，全做完也该有特殊奖励，和签到的大奖对上）：[今天领完几条, 猪币, 会员天数]
+   * 山顶 = 9 条全领完；全红、大满贯靠运气，每天打 10 局的人两三个月才凑得齐一次，所以第 6 条（打满 10 局大多能到）半路再放一只小的 */
+  const TKZ = [[6, 1000, 0], [9, 5000, 3]];
+  const tkzWhy = (m) => '任务宝箱 · ' + (m === 9 ? '全部完成' : '完成 ' + m + ' 项');
   const TK_TABS = [['n', '对局'], ['p', '成就']];   // 2026-12-11 用户定名；打满 10 局、和好友联机 +1000（用户：10 局要比 3 局高一个台阶，联机等于帮忙推广）
   let tkTab = '';
   const DAY = 86400000;
@@ -428,9 +432,10 @@
     // 有几样能领：sign = 今天还没签到，task = 达成了没领的今日任务（主页面「签到」「任务」两处各挂各的数）
     function news() {
       let ts;
-      try { ts = taskState(summary()); } catch (_) { return { sign: 0, task: 0 }; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
+      let bx = 0;
+      try { ts = taskState(summary()); bx = tkzSt(read()).filter((z) => z.st === 'ready').length; } catch (_) { return { sign: 0, task: 0 }; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
       const s = read(), t = today();
-      let n = 0;
+      let n = bx;
       tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
       return { sign: signedOn(s, t) ? 0 : 1, task: n };
     }
@@ -771,8 +776,48 @@
       const D = DAYP(); if (!D || !TASK) return '';
       const s = read(), t = today(), rows = tasksToday(), got = rows.filter((x) => s.tasks && s.tasks[x[0]] === t);
       const adN = AD && s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
-      const sum = s.led.filter((x) => dayAt(x.t) === t && (x.why === '看视频' || (x.why === '会员加成' && x.k === 'tk') || rows.some((r) => r[1] === x.why))).reduce((a, x) => a + x.n, 0);
-      return D.scene({ kind: 'task', at: got.length, n: rows.length, joy: got.length > 0, head: '<p>今日<b>' + got.length + '</b><em>/ ' + rows.length + '</em></p><div>' + (sum || adN ? '<span class="got">已领取 ' + COIN + '+' + fmt(sum) + '</span>' : '') + hx(vpR().tk) + '</div>' });
+      const sum = s.led.filter((x) => dayAt(x.t) === t && (x.why === '看视频' || (x.why === '会员加成' && x.k === 'tk') || /^任务宝箱/.test(x.why) || rows.some((r) => r[1] === x.why))).reduce((a, x) => a + x.n, 0);
+      return D.scene({ kind: 'task', at: got.length, n: rows.length, joy: got.length > 0, head: '<p>今日<b>' + got.length + '</b><em>/ ' + rows.length + '</em></p><div>' + (sum || adN ? '<span class="got">已领取 ' + COIN + '+' + fmt(sum) + '</span>' : '') + hx(vpR().tk) + '</div>',
+        box: tkzSt(s).map((z) => ({ i: z.m, amt: '+' + fmt(vpTk(z.c)), st: z.st })) });
+    }
+    // 两只任务宝箱今天各是什么样：'' 还没走到 / ready 能开 / got 开过
+    function tkzSt(s) {
+      if (!DAYP() || !TASK) return [];
+      const t = today(), n = tasksToday().filter((x) => s.tasks && s.tasks[x[0]] === t).length, g = s.tkz && s.tkz.d === t ? s.tkz.got : {};
+      return TKZ.map(([m, c, v]) => ({ m, c, v, st: g[m] ? 'got' : n >= m ? 'ready' : '' }));
+    }
+    // 开宝箱：猪币和会员当场一起发，两张卡只管展示（会员没发成就整个退回去，还能再开）
+    function tkzOpen(m) {
+      const s = read(), z = tkzSt(s).find((x) => x.m === m), Sp = root.GongzhuShopPv, t = today();
+      if (!z || z.st === 'got') return;
+      if (!z.st) { tkzPeek(z); return; }
+      const was0 = localStorage.getItem(KEY), was = VIP(), vb = VIPB() ? vpAdd(z.c, vpR().tk) : 0;
+      if (z.v && !(Sp && Sp.grant)) return;
+      if (!s.tkz || s.tkz.d !== t) s.tkz = { d: t, got: {} };
+      s.tkz.got[m] = 1; s.coins += z.c;
+      s.led.push({ t: Date.now(), why: tkzWhy(m), n: z.c });
+      if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'tk' }); }
+      if (!keep(s)) return;
+      const v = z.v ? Sp.grant(z.v) : null;
+      if (z.v && !(v && v.ok)) { try { localStorage.setItem(KEY, was0); } catch (_) { /* */ } full(); refresh(); return; }
+      if (vb) vpNote('tk', vb);
+      ledTrk(s, tkzWhy(m), z.c); if (vb) ledTrk(s, '会员加成', vb);
+      taskTopSync(); relLed();
+      gotCoins(z.c + vb, z.v ? '完成今日全部任务' : '完成 ' + m + ' 项任务', v ? () => { const I = root.GongzhuId; if (I && I.vipCard) I.vipCard(v, was, z.v); } : null, tkzArt(!!z.v));
+    }
+    const tkzArt = (top) => '<div class="gztz-art">' + DAYP().chest(top, 1) + '<svg class="st" viewBox="0 0 200 150" aria-hidden="true">' + artStar(16, 46, 9, 0) + artStar(184, 34, 8, 1) + artStar(190, 96, 5, 2) + artStar(10, 104, 5, 3) + '</svg></div>';
+    // 还没走到：点一下看里面有什么
+    function tkzPeek(z) {
+      const Sp = root.GongzhuShopPv, el = document.createElement('div'), amt = '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(vpTk(z.c)) + '</b>';
+      el.className = 'gzmp-mask gzrd gztz-peek';
+      el.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="任务宝箱"><div class="gzart gzrd-art"><div class="gztz-art is-shut">' + DAYP().chest(!!z.v, 0) + '</div></div><b class="gzme-low-t">' + (z.v ? '完成今日全部任务' : '完成 ' + z.m + ' 项任务') + '</b>' +
+        (z.v ? '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(vpTk(z.c)) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (Sp && Sp.card ? Sp.card(0) : '') + '</span></i><b>会员 ' + z.v + ' 天</b></div></div>' : amt) +
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>知道了</button></div></div>';
+      const cf = el.querySelector('.gzid-loot-vc .gzvc-cf b');
+      if (cf) { const t = new Date(Date.now() + z.v * 864e5); cf.textContent = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0'); }
+      panel.appendChild(el);
+      el.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === el || e.target.closest('[data-x]')) el.remove(); });
     }
     // 领了一条：头上的数当场换，小羊往前走
     function taskTopSync() {
@@ -783,7 +828,7 @@
     }
     function signBtn(s, t, done) {
       if (!done) return '<button type="button" class="gzmp-btn is-pri gzsg-go" data-sign>签到<i>' + COIN + '+' + fmt(vpShow(signAmt(s.streak + 1))) + '</i></button>';
-      if (AD && s.adDay !== t && !x2Days(s).has(t)) return '<button type="button" class="gzmp-btn gzsg-go is-ad" data-ad>' + PLAY + '奖励翻倍</button>';
+      if (AD && s.adDay !== t && !x2Days(s).has(t)) return '<button type="button" class="gzmp-btn gzsg-go is-ad" data-ad>' + PLAY + '看广告领双倍签到奖励</button>'   /* 用字 2026-12-23 用户定 */;
       return '<div class="gzsg-go is-done">' + CHECK + '今日已签到</div>';
     }
     function signB(s, sm) {
@@ -1064,6 +1109,8 @@
       const pr = rowEl.querySelector('.pr'); if (pr) pr.remove();
       flyCoins(em, balTarget(), s.coins - row[2] - vb, s.coins);
       relLed();
+      const z = tkzSt(s).find((x) => x.st === 'ready');
+      if (z) setTimeout(() => { if (panel && panel.isConnected && !panel.querySelector('.gzmp-mask')) tkzOpen(z.m); }, 1300);   // 小羊走到宝箱跟前就打开；这会儿关了页面 / 开着别的弹窗就先不开，宝箱留在那儿跳，点它再开
       if (TASK) { const pane = rowEl.closest('[data-tkpane]'); if (pane) { tkTab = pane.dataset.tkpane; tkTabSync(rowEl.closest('.gzmp-sign')); } }
     }
 
@@ -1148,6 +1195,8 @@
         if (lg) { lg.classList.toggle('open'); return; }
         const tk = t.closest('[data-task]');
         if (tk) { claimTask(tk); return; }
+        const tz = t.closest('[data-tkz]');
+        if (tz) { tkzOpen(+tz.dataset.tkz); return; }
         const at = t.closest('[data-adt]');
         if (at) { claimAdt(at); return; }
         const tb = t.closest('[data-tktab]');
@@ -1973,7 +2022,7 @@
       const s = read(), now = dayAt(Date.now()), led = s.led || [];
       if (!led.length) return [];
       const first = Math.min.apply(null, led.map((x) => dayAt(x.t)));
-      const span = Math.max(1, Math.min(n || 14, now - first + 1)), tkN = new Set(TASKS.concat(TASKS_B).map((x) => x[1]));
+      const span = Math.max(1, Math.min(n || 14, now - first + 1)), tkN = new Set(TASKS.concat(TASKS_B).map((x) => x[1]).concat(TKZ.map((z) => tkzWhy(z[0]))));
       const days = Array.from({ length: span }, () => ({ sg: 0, tk: 0, r: 0, shop: 0 }));
       led.forEach((x) => {
         const i = now - dayAt(x.t); if (i < 0 || i >= span) return; const o = days[i];
