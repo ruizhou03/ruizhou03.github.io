@@ -187,7 +187,7 @@
    *   只改规则时，按现在累计分一改就会结束这一盘的终点选项置灰（比如有人已经 −1000，不能改成「有人到 −1000」）；勾了清零就不受限 */
   // 2026-12-11 用户说上线：已设默认（改规则房主直接改、分数清零要大家同意，服务器 zircon-urge#15）；?gzvote=0 回旧版
   const GZVOTE = new URLSearchParams(location.search).get('gzvote') !== '0';
-  const GZONL = new URLSearchParams(location.search).get('gzonl') !== '0';   // 联机暂停弹窗 + 两局之间的「记牌器」小牌，说明见 VOTE_ROWS 上面
+  const GZONL = new URLSearchParams(location.search).get('gzonl') !== '0';   // 联机暂停弹窗，说明见 VOTE_ROWS 上面
   const GZEND = new URLSearchParams(location.search).get('gzend') !== '0';   // 2026-12-07 用户同意上线；?gzend=0 回原来的分数表
   const END_ADS = false;   // 领奖台下「×2 / 少扣一半」看视频入口：用户 2026-12-07 说先不放
   const GUIDE_KEY = 'gz.guide.v1';          // 实战引导看过哪几样（预览中，见 guideShow）
@@ -309,7 +309,7 @@
    * 「牌从小到大」「红桃每张扣几分」「全红」那几排牌按可用宽度尽量放大，放不下就像手牌一样叠着露出左上角。不带参数 = 现状 */
   const GZLEARN = new URLSearchParams(location.search).get('gzlearn') !== '0';   // 2026-12-09 用户同意上线；?gzlearn=0 回旧教程
   // ?gzlearn=b 的进阶教程换新剧本：四张能明的牌都在我手里（gongzhu-tutorial.js advanced2）
-  /* ?gzexp=b（2026-12-16 用户，预览）：明牌改成一条能开关的规则（像「±1000 提前结束」、联机像「记牌器」）。
+  /* ?gzexp=b（2026-12-16 用户，预览）：明牌改成一条能开关的规则（像「±1000 提前结束」）。
    * 新来的人学完新手教程默认不明牌；打完一局回到主页面问一次要不要试明牌，点「学一下」进明牌教程，学完自动打开。
    * 已经玩过的老设备（存过设置 / 学过明牌教程）默认照旧开着。?gzexp=b,new 每次打开都当新人看（关掉明牌、重新问） */
   const GZEXP_Q = new URLSearchParams(location.search).get('gzexp') || '';
@@ -1851,7 +1851,6 @@
 
   function startRound() {
     payFeeDue();
-    if (!match.roundNo && soloBots() && window.GongzhuShopPv && GongzhuShopPv.start) GongzhuShopPv.start(match);   // 加倍卡 / 记牌器：真开局才扣，match.x2 跟着下面的 save 一起存（2026-12-22 边界排查）
     match.roundNo++;
     const rng = R.makeRng((match.seed + match.roundNo * 7919) >>> 0);
     const hands = R.deal(rng);
@@ -2967,7 +2966,7 @@
       const e = match.econ;
       match.over = match.roundNo >= (e.n || 6) || (e.early && match.totals.some((x) => Math.abs(x) >= 1000));
       const fresh = firstPay(match.roundNo);   // 别的标签页已经记过这一局：不再记
-      const p = !fresh ? 0 : mePv.econ.floor(mePv.econ.half(mePv.econ.roundPay(e.tier, scores) * (match.x2 ? 2 : 1)));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0；加倍卡（商店，match.x2）×2
+      const p = !fresh ? 0 : mePv.econ.floor(mePv.econ.half(mePv.econ.roundPay(e.tier, scores) * (match.x2 ? 2 : 1)));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0；match.x2 = 12-23 拿掉加倍卡之前付过的那一盘，照样 ×2 算完
       match.econ.bal0 = mePv.coins();
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
@@ -3385,7 +3384,7 @@
       out[s] = ec ? ec.prize(match.econ.tier, match.roundNo, losers.includes(s) ? 4 : rank(s)) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1];
     });
     out.r = losers.includes(0) ? 4 : rank(0);   // 我的名次：跟着名次奖一起记进流水
-    if (ec && !match.demo && match.x2) out[0] *= 2;   // 加倍卡：名次奖 / 当猪也 ×2（只算我自己）
+    if (ec && !match.demo && match.x2) out[0] *= 2;   // 付过加倍卡还没打完的那一盘（见 bookRound）：名次奖 / 当猪也 ×2（只算我自己）
     if (ec && !match.demo) out[0] = ec.half(out[0]);   // 余额不到 1 万：输的减半（只算我自己）
     // ?gzrelief=b：最多输到 0——入账前按余额封底，入账后（回来再看领奖台）照记下的数摆，不能再按已经是 0 的余额算一遍
     if (ec && !match.demo && ec.relief) out[0] = ec.floor(out[0]);
@@ -3526,7 +3525,7 @@
   const GZSIZE = new URLSearchParams(location.search).get('gzsize') !== '0';   // 2026-12-11 用户说上线；?gzsize=0 回旧版
   if (GZSIZE) document.documentElement.classList.add('gzx-size-b');
   /* ?gzfit（2026-12-23 用户：单局结算页标题下面、按钮上面空了一大块）：根因是上面的「只涨不缩」——前几局有人吃牌多、一行放不下换成两行，
-   * 或者多了「下一局 · 记牌器」那一行，框就高了，后面的局跟着撑到一样高，多出来的全成了空白。
+   * 框就高了，后面的局跟着撑到一样高，多出来的全成了空白。
    * 现在每局按自己的内容定高（两局之间隔着整整一局牌，看不出高矮变化）；唯一当面切换的「最后一局 → 领奖台」从结算页的高度顺滑过渡过去 */
   const GZFIT = GZSIZE && new URLSearchParams(location.search).get('gzfit') !== '0';   // ?gzfit=0 回旧（只涨不缩）
   function settleBox(d, fin) {
@@ -3891,8 +3890,8 @@
     const g = online && online.st && online.st.game;
     return voteOk() && isHost() && !online.watching && settleClosable() && g.phase === 'round_end' && !g.vote && !g.paused;
   }
-  /* 2026-12-22 用户说上线（?gzonl=0 回旧）联机两处：① 房主暂停时的样子换成和单机一样的弹窗（打盹的猪，见 gongzhu-host-pv.js pauseCard）——
-   *   12-07 换新弹窗时只换了单机，联机还是 11-23 那版；② 两局之间那排规则小牌补上「记牌器」（只给看，仍只在大厅改） */
+  /* 2026-12-22 用户说上线（?gzonl=0 回旧）联机：房主暂停时的样子换成和单机一样的弹窗（打盹的猪，见 gongzhu-host-pv.js pauseCard）——
+   *   12-07 换新弹窗时只换了单机，联机还是 11-23 那版 */
   const VOTE_ROWS = () => ROOM_RULE_ROWS.filter(([k]) => k === 'turnSec' || k === 'end' || k === 'expose');   // ?gzexp=b：明牌也能两局之间改
   // 一条提议说成几行字：清零 / 终点 A → B / 限时 A → B
   function voteLines(v, g) {
@@ -4130,7 +4129,6 @@
   }
   /* 两局之间牌桌正中：房号牌（四角小花色，底下「复制邀请链接」）+ 牌下面两枚规则签（限时 · 终点，写全「不设终点」），
    * 刚改过的那枚红底白字；房主的签点得动（改规则） */
-  const COUNTER_SHORT = [[false, '无记牌器'], [true, '记牌器']];   // 小牌底下的短说法，同大厅 lobbyCards
   function rulesTagsHtml() {
     if (!voteOk()) return '';
     const g = online.st.game;
@@ -4138,7 +4136,7 @@
     const cfg = { turnSec: g.turnSec | 0, rules: g.rules };
     const can = canPropose();
     const card = (k, label, opts) => '<span class="gzv-rc' + (hi.includes(k) ? ' is-new' : '') + '"><i class="gzv-mc is-' + k + '">' + ruleCardSvg(k, cfg) + (hi.includes(k) ? '<b class="gzv-seal">新</b>' : '') + '</i><small>' + esc(cfgText(cfg, k, opts)) + '</small></span>';
-    const rows = !GZONL ? VOTE_ROWS() : ROOM_RULE_ROWS.map((r) => (r[0] === 'counter' ? ['counter', '记牌器', COUNTER_SHORT] : r)).filter(([k]) => k === 'counter' || VOTE_ROWS().some((r) => r[0] === k));
+    const rows = VOTE_ROWS();
     const inner = rows.map(([k, label, opts]) => card(k, label, opts)).join('');
     const aria = rows.map(([k, label, opts]) => label + '：' + cfgText(cfg, k, opts)).join('，');
     return can ? '<button type="button" class="gzv-rules is-host" data-nb="rules" aria-label="改规则（' + esc(aria) + '）">' + inner + '</button>'
@@ -4157,14 +4155,8 @@
         const a = (t <= 10 ? 120 : t <= 20 ? 240 : 300) * Math.PI / 180, r = 21, x = 50 + r * Math.sin(a), y = 56 - r * Math.cos(a);
         s += '<path d="M50 56V' + (56 - r) + 'A' + r + ' ' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Z" fill="' + RED + '" opacity=".85"/><circle cx="50" cy="56" r="4" fill="' + INK + '"/>';
       }
-    } else if (k === 'counter') {
-      // 记牌器：一张记分小卡写「正」；不用 = 「正」灰掉、斜一道红杠
-      const on = !!cfg.rules.counter, ink = on ? INK : '#b9b1a4';
-      s = '<rect x="24" y="12" width="52" height="76" rx="8" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="5"/>' +
-        '<path d="M36 30h28M50 30v40M50 48h12M40 47v23M34 70h32" fill="none" stroke="' + ink + '" stroke-width="6" stroke-linecap="round"/>' +
-        (on ? '' : '<path d="M28 84 72 16" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');
     } else if (k === 'expose') {
-      // 明牌（2026-12-16 用户：照记牌器，一眼分得清）：一张牌上一只眼睛；不明牌 = 整张灰掉、斜一道红杠
+      // 明牌（2026-12-16 用户：一眼分得清）：一张牌上一只眼睛；不明牌 = 整张灰掉、斜一道红杠
       const on = !!cfg.rules.expose, ink = on ? INK : '#b9b1a4';
       s = '<rect x="24" y="12" width="52" height="76" rx="8" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="5"/>' +
         '<path d="M32 50s8-14 18-14 18 14 18 14-8 14-18 14-18-14-18-14Z" fill="none" stroke="' + ink + '" stroke-width="5.5" stroke-linejoin="round"/>' +
@@ -4407,8 +4399,6 @@
     ['doublerAlone', '单吃变压器', [[0, '不加分'], [50, '+50']]],
     ['expose', '明牌', [[true, '可以明牌'], [false, '不明牌']]],
     ['end', '一盘结束', [['lose1000', '有人到 −1000'], ['pm1000', '有人到 ±1000'], ['rounds10', '打满 10 局'], ['none', '不设终点']]],
-    // 2026-12-13 用户：联机记牌器是房间规则（不花猪币、全桌一样）；只在大厅改，改了大家重新准备 = 全桌同意；单机仍是道具
-    ['counter', '记牌器', [[false, '不用记牌器'], [true, '启用记牌器']]],
   ];
 
   function restartMatch() {
@@ -6666,8 +6656,8 @@
     document.head.appendChild(js);
   }
 
-  /* 商店 / 记牌器 / 加倍卡 / 会员 —— 2026-12-12 起预览，12-13 用户说上线：默认加载，?gzshop=0 不加载。方案文档见项目记忆 gongzhu-shop。
-   * 只在预览里：买东西不扣真松露（只记在本机预览账 gz.shop.pv），牌局结算不翻倍 */
+  /* 商店 / 会员 —— 2026-12-12 起预览，12-13 用户说上线：默认加载，?gzshop=0 不加载。方案文档见项目记忆 gongzhu-shop。
+   * 记牌器 / 加倍卡 12-23 用户决定拿掉，见 gongzhu-shop-pv.js 开头 */
   const GZSHOP = new URLSearchParams(location.search).get('gzshop') !== '0';   // 2026-12-13 用户说上线：默认开，?gzshop=0 关
   // 2026-12-14 用户说上线：默认 c（自己第一行、其余按累计）；?gzrank=b 回 12-13 的四家按名次排，?gzrank=0 回更早的「我第一行、其余按这一局」
   const GZRANK = new URLSearchParams(location.search).get('gzrank') === '0' ? false : new URLSearchParams(location.search).get('gzrank') === 'b' ? true : 'c';   // 每局结算页按真实名次排（见 showRound 的 order）；12-13 上线，?gzrank=0 回「我永远第一行」
@@ -6681,7 +6671,7 @@
     document.head.appendChild(css);
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-shop-pv.js' + v;
-    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online, cardHtml: (c, cls) => cardHtml(c, cls, true),
+    js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online,
       // ?gzvn2（2026-12-14）：联机里每家报的会员档位（服务器 players[].vt，老服务器没有就 -1）、报自己的档位
       vtAt: (l) => { try { const p = online && online.st ? playerAt(srv(l)) : null; return p && !p.isAi && !p.left && Number.isInteger(p.vt) ? p.vt : -1; } catch (_) { return -1; } },
       myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
@@ -7840,7 +7830,6 @@
     end: '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
     rules: '<rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)"/><rect x="10" y="5.5" width="9" height="13" rx="1.6"/><path d="M14.5 10.2c.9-1.2 2.6-.4 2 .9l-2 2.2-2-2.2c-.6-1.3 1.1-2.1 2-.9Z" fill="currentColor" stroke="none"/>',
     pen: '<path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/>',
-    counter: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.6 7.2h6.8M12 7.2v9.6M12 11.6h3M9.2 11v5.8M8 16.8h8"/>',
     expose: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',   // ?gzexp=b 明牌：一张牌上一只眼睛
   };
   const END_SHORT = { lose1000: '−1000', pm1000: '±1000', rounds10: '10 局', none: '不设' };
@@ -7879,11 +7868,11 @@
     if (GZEXP) { lobbyCards(box, st, host); return; }
     const cfg = st.config, r = R.normalizeRules(cfg.rules), d0 = R.normalizeRules({});
     const ts = cfg.turnSec | 0;
-    const nVar = RULE_UI.filter(([k]) => k !== 'end' && k !== 'counter' && r[k] !== d0[k]).length;
+    const nVar = RULE_UI.filter(([k]) => k !== 'end' && r[k] !== d0[k]).length;
     const ic = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg>';
     const chip = (k, v) => '<span class="gzl-chip">' + ic(k) + '<b>' + v + '</b></span>';
     // 2026-12-07 用户：第三张「标准 / 变体」看不懂、玩法变体也拿掉了——只留限时、终点
-    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + chip('counter', r.counter ? '记牌器' : '无记牌器') + (GZEXP ? chip('expose', r.expose ? '明牌' : '不明牌') : '') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
+    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + (GZEXP ? chip('expose', r.expose ? '明牌' : '不明牌') : '') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
       (host ? '<i class="gzl-pen">' + ic('pen') + '</i>' : '');
     let el = box.querySelector('.gzl-rules');
     if (!el) {
@@ -7896,11 +7885,10 @@
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 
-  /* 2026-12-16 用户：大厅的规则也用两局之间那种歪放的小牌（限时 · 终点 · 记牌器 · 明牌），不要白底方块和小笔；房主点整排改规则 */
+  /* 2026-12-16 用户：大厅的规则也用两局之间那种歪放的小牌（限时 · 终点 · 明牌），不要白底方块和小笔；房主点整排改规则 */
   function lobbyCards(box, st, host) {
     const cfg = { turnSec: st.config.turnSec | 0, rules: R.normalizeRules(st.config.rules) };
-    const SHORT = { counter: (v) => (v ? '记牌器' : '无记牌器') };
-    const items = ROOM_RULE_ROWS.map(([k, label, opts]) => [k, label, SHORT[k] ? SHORT[k](cfgVal(cfg, k)) : cfgText(cfg, k, opts)]);
+    const items = ROOM_RULE_ROWS.map(([k, label, opts]) => [k, label, cfgText(cfg, k, opts)]);
     const html = items.map(([k, , t]) => '<span class="gzv-rc"><i class="gzv-mc is-' + k + '">' + ruleCardSvg(k, cfg) + '</i><small>' + esc(t) + '</small></span>').join('');
     let el = box.querySelector('.gzl-rules');
     if (!el) {
@@ -8206,12 +8194,12 @@
    * 其他人 / 开局后 = 只读清单。kind：view 自己点开 · join 刚进房间 · changed 房主改了规则（改过的几行标出来）。
    * 不搞全体同意：不同意就在这一页「退出房间」。 */
   // ?gzhome=b（2026-12-07 用户：玩法变体拿掉）：房间规则只剩限时和终点，其余按标准
-  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end' || k === 'counter') : RULE_UI)
-    .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '不明牌']]]] : []);   // ?gzexp=b：明牌像记牌器一样是房间规则，房主改
+  const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI)
+    .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '不明牌']]]] : []);   // ?gzexp=b：明牌也是房间规则，房主改
   const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : cfg.rules[k]);
   const cfgText = (cfg, k, opts) => { const o = opts.find(([v]) => v === cfgVal(cfg, k)); return o ? o[1] : String(cfgVal(cfg, k)); };
   const cfgKey = (cfg) => JSON.stringify(ROOM_RULE_ROWS.map(([k]) => cfgVal(cfg, k)));
-  /* 记住我上次开房设的规则（2026-12-22 用户）：只记我当房主时自己点「保存 / 修改」的那份（限时 / 终点 / 记牌器 / 明牌），
+  /* 记住我上次开房设的规则（2026-12-22 用户）：只记我当房主时自己点「保存 / 修改」的那份（限时 / 终点 / 明牌），
    * 进别人的房间不算；下次我开房就照这份开，没设过就照旧用默认。键名 gz. 开头，跟着存档备份 → 登录了换设备也在。?gzrmb=0 关 */
   const ROOMCFG_KEY = 'gz.roomcfg.v1';
   const GZRMB = !/[?&]gzrmb=0/.test(location.search);

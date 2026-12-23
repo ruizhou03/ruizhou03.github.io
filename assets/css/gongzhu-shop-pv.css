@@ -1,71 +1,12 @@
-/* 拱猪 · 商店 / 记牌器 / 加倍卡 / 会员 —— 预览样式（2026-12-12，?gzshop=b，见 gongzhu-shop-pv.js） */
+/* 拱猪 · 商店 / 会员的样式（2026-12-12，见 gongzhu-shop-pv.js） */
 
-/* ── 我那栏：×2 小印 + 记牌器小图标 ── */
+/* ── 我那栏：×2 小印（只剩拿掉加倍卡之前付过、还没打完的那一盘会出现） ── */
 #gzSeat0 .gz-who { position: relative; }
 .gzsh-trow { display: inline-flex; align-items: center; gap: 5px; }
 .gzsh-x2 { display: inline-flex; align-items: center; height: 16px; padding: 0 4px; border-radius: 4px; background: #b4392c; color: #fffdf8; font: 700 11px/1 'GZ Num', Georgia, serif; letter-spacing: 0.02em; font-variant-numeric: lining-nums; }
-/* 点了图标弹的小气泡：这一局 · 价 · 使用 */
-.gzsh-pop { position: fixed; z-index: 200; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 14px; box-shadow: 0 3px 0 #1d1b18; font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #1d1b18; white-space: nowrap; }
-.gzsh-pop::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: #fffdf8; border-right: 1.5px solid #1d1b18; border-bottom: 1.5px solid #1d1b18; transform: rotate(45deg); }
-.gzsh-pop-t { font-size: 15px; font-weight: 700; }
-.gzsh-go { height: 32px; padding: 0 14px; border-radius: 16px; border: 1.5px solid #1d1b18; background: #b4392c; color: #fffdf8; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
 .gzsh-price { display: inline-flex; align-items: center; gap: 3px; }
 .gzsh-price svg { width: 16px; height: 16px; }
 .gzsh-price b { font: 700 15px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
-.gzsh-free { display: inline-flex; align-items: center; gap: 3px; color: #8a6a2a; font-weight: 700; font-size: 13px; }
-.gzsh-free svg { width: 15px; height: 15px; }
-
-/* 记牌器（第七版）：桌心左下角一个「正」字圆钮；点开 = 墨边对话气泡（同菜单 / 说一句），尾巴尖指着钮；里面四排真牌缩小版 */
-.gzsh-ctr { position: absolute; z-index: 6; width: 36px; height: 36px; }
-.gzsh-ctr.is-open.is-over { z-index: 40; }
-.gzsh-btn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1.5px solid var(--gz-ink, #1d1b18); background: #fffdf8; cursor: pointer; color: var(--gz-ink, #1d1b18); -webkit-tap-highlight-color: transparent; }
-.gzsh-btn svg { width: 21px; height: 21px; }
-.gzsh-ctr.is-open .gzsh-btn { box-shadow: 0 0 0 3px rgba(180, 57, 44, 0.18); border-color: #b4392c; }
-.gzsh-pan { display: none; position: absolute; box-sizing: border-box; bottom: calc(100% + 15px); padding: 11px 11px 11px; background: #fffdf8; border: 2.2px solid var(--gz-ink, #1d1b18); border-radius: 18px; box-shadow: 0 10px 22px rgba(29, 27, 24, 0.16); cursor: pointer; animation: gz-sp-pop 0.22s cubic-bezier(.3, 1.5, .55, 1); }
-.gzsh-ctr.is-open .gzsh-pan { display: block; }
-.gzsh-ctr.is-measure .gzsh-pan { display: block; visibility: hidden; animation: none; }
-.gzsh-cards { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.gzsh-row { display: flex; height: 81px; }
-.gzsh-row .gz-card { width: 56px; height: 81px; --q: 56px; }
-.gzsh-row .gz-card + .gz-card { margin-left: -34px; }
-.gzsh-empty { display: grid; place-items: center; width: 56px; height: 81px; border-radius: 5px; border: 2px dashed rgba(29, 27, 24, 0.2); box-sizing: border-box; font-style: normal; font-size: 30px; color: rgba(29, 27, 24, 0.25); }
-.gzsh-cost { position: fixed; z-index: 210; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 3px; pointer-events: none; animation: gzsh-up 1.2s ease-out forwards; }
-.gzsh-cost svg { width: 16px; height: 16px; }
-.gzsh-cost b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #b4392c; }
-@keyframes gzsh-up { 0% { opacity: 0; transform: translate(-50%, -60%); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%); } }
-
-/* 道具小卡（开局单 / 结算页同一种，照百变小咪开局道具） */
-.gzsh-items { display: flex; justify-content: center; gap: 30px; }
-.gzsh-it { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 74px; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gzsh-mc { display: grid; place-items: center; width: 38px; aspect-ratio: 100 / 130; box-sizing: border-box; border-radius: 7px; background: var(--bg); border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(29, 27, 24, 0.24); font-style: normal; color: #1d1b18; transition: box-shadow .2s, transform .2s; }
-.gzsh-mc svg { width: 78%; height: auto; display: block; }
-.gzsh-it small { font-size: 12.5px; color: #6a6358; white-space: nowrap; }
-.gzsh-it .pr { align-self: stretch; border-top: 1px solid rgba(29, 27, 24, 0.13); padding-top: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: #6a6358; white-space: nowrap; }
-.gzsh-it .pr svg { width: 14px; height: 14px; }
-.gzsh-it .pr b { font: 700 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
-.gzsh-it .pr small { font-size: 10.5px; margin-left: 1px; }
-.gzsh-it[aria-pressed="true"] .gzsh-mc { box-shadow: 0 0 0 2px #b4392c, 0 2px 5px rgba(29, 27, 24, 0.25); transform: translateY(-2px); }
-.gzsh-it[aria-pressed="true"] small { color: #1d1b18; font-weight: 700; }
-.gzsh-it[aria-pressed="true"] .pr { color: #b4392c; border-top-color: rgba(180, 57, 44, 0.35); }
-.gzsh-it[aria-pressed="true"] .pr small { color: #b4392c; font-weight: 400; }
-/* 猪币不够：整张灰掉（选中是红圈，没选是原色，灰只表示「买不起」，不冲突） */
-.gzsh-it.is-short { cursor: default; opacity: 0.38; filter: grayscale(1); }
-.gzsh-it[hidden] { display: none; }
-
-/* 结算页：「下一局」+ 记牌器小卡（同一张小卡，字放右边，省高度） */
-.gzsh-pre { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 16px 0 14px; }
-.gzsh-it.is-row { flex-direction: row; width: auto; gap: 10px; }
-.gzsh-it.is-row .gzsh-mc { width: 32px; }
-.gzsh-it.is-row .gzsh-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.gzsh-it.is-row .pr { border-top: 0; padding-top: 0; justify-content: flex-start; }
-.gzsh-pl { font-size: 13px; color: #6a6358; letter-spacing: 0.06em; }
-
-/* ── 开局单：道具一行 ── */
-.gzsh-k svg { width: 22px; height: 22px; }
-.gzsh-add { display: inline-flex; align-items: center; margin-left: 10px; }
-.gzsh-add .gzc-tk { margin-right: 3px; }
-.gzsh-gap { display: inline-block; width: 8px; }
-.gzsh-add small { font-size: 11px; }
 
 /* ── 会员：名字金色 ── */
 .gzsh-vip #gzSeat0 .gz-name { color: #a57a1f; }
@@ -142,15 +83,6 @@
 .gzsh-cfk { display: flex; gap: 10px; }
 .gzsh-cfk button { flex: 1; height: 42px; border-radius: 21px; border: 1.5px solid #1d1b18; background: #fffdf8; font: inherit; font-size: 15px; font-weight: 700; color: #1d1b18; cursor: pointer; }
 .gzsh-cfk button.is-p { background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; }
-.gzsh-add svg { margin: 0 3px 0 4px; }
-
-/* 第十版：记牌器开着时，桌心四张出的牌缩到 85%、挪到右边摆紧凑菱形（左边让给气泡）；--gzsh-cx / --tu / --th 由 JS 量好写在 #gzCenter 上 */
-.gzsh-roomy .gz-slot-0, .gzsh-roomy .gz-slot-2 { left: var(--gzsh-cx); }
-.gzsh-roomy .gz-slot-3 { left: calc(var(--gzsh-cx) - var(--tu) * 1.5 - 8px); margin-left: 0; }
-.gzsh-roomy .gz-slot-1 { right: calc(100% - var(--gzsh-cx) - var(--tu) * 1.5 - 8px); }
-.gzsh-roomy .gz-lead { left: var(--gzsh-cx); }
-.gzsh-slide .gz-slot { transition: left .32s ease, right .32s ease, top .32s ease, bottom .32s ease, width .32s ease, height .32s ease, margin .32s ease, opacity .2s ease; }
-.gzsh-slide .gz-lead { transition: left .32s ease, opacity .3s ease, transform .45s cubic-bezier(.2, .8, .3, 1.15); }
 
 /* 头像框上牌桌：套在我的头像外面 */
 .gzsh-sframe { position: absolute; inset: -9px; pointer-events: none; }

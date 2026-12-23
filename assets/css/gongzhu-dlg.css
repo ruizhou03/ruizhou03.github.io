@@ -212,8 +212,7 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 /* 记分牌加宽，四位数也离内圈金线有空（2026-12-11 用户） */
 .gzv-board { left: 43px; width: 74px; }
 .gzv-board .gzv-b-a.is-l5 { font-size: 16px; } .gzv-board .gzv-b-a.is-l6 { font-size: 13px; }
-/* 2026-12-16：明牌 / 记牌器规则小牌（两局之间、大厅同一套）；大厅那排照两局之间的样子 */
+/* 2026-12-16：明牌规则小牌（两局之间、大厅同一套）；大厅那排照两局之间的样子 */
 .gzv-mc.is-expose { background: #f6e3de; transform: rotate(-1.5deg); }
-.gzv-mc.is-counter { background: #e4eee2; transform: rotate(1.5deg) translateY(1px); }
 .gzl-rules.gzl-cards { gap: 18px; margin: 18px auto 6px; }
 .gzl-rules.gzl-cards:not(.is-host) { cursor: default; }

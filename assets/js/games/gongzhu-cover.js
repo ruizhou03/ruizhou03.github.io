@@ -216,8 +216,7 @@
       }   // ?gzrelief=b：救济粮领够了「开始」= 再点一次开始
       if (E() && S.botTiers) { delete S.botTiers; pend = null; }   // 积分场：三家都是这一场的档位
       const m = saved();
-      // 没打完的那盘先按中途离开结算，再替玩家点一次「开始」：结完余额可能不够这一场了要重新判；
-      // 加倍卡 / 记牌器是在点「开始」那一下记的，问着的工夫已经作废。隔两帧 = 等商店把那一排开关补进重画的单子
+      // 没打完的那盘先按中途离开结算，再替玩家点一次「开始」：结完余额可能不够这一场了要重新判。隔两帧 = 等重画的单子落稳
       if (m && A.quitSolo && A.quitSolo(m, () => {
         const nb = redrawSolo(btn);
         requestAnimationFrame(() => requestAnimationFrame(() => nb.click()));
