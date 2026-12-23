@@ -1,6 +1,7 @@
 /* 拱猪主页面菜单键（2026-12-23 用户：放一个菜单键，会员 / 商店 / 教程 / 设置 + 个人档案 / 余额都挪进去，页面更清爽；个人档案里的今日任务、流水也拆出来。
  * 同日用户选「半页滑出」上线：默认加载，?gzmn=0 回旧（底下一排图标 gongzhu-hub-pv.js））
- * 主页面：左上「≡」+ 余额（点开流水）；右上「任务」（红数字 = 有几样可领）「会员」两颗（用户 12-22 从单机 / 联机下面挪上来，中间只剩单机 / 联机）；菜单里是全部入口，任务、会员也各有一行（用户 12-22：外面是快捷键，菜单里同步）。
+ * 主页面：左上「≡」+ 余额（点开流水）；右上「任务」（红数字 = 有几样可领）「会员」两颗（用户 12-22 从单机 / 联机下面挪上来，中间只剩单机 / 联机）；菜单里也各有一行：外面是快捷键，菜单是全的，用户 12-23 同意，别的入口不重复）
+ * 菜单（用户 12-23 选定）：头像名字 → 战绩 | 勋章 | 流水三格 → 任务、会员、商店 → 教程、设置、兑换码 → 最底下「切换账号」
  * 菜单 = 从左边滑出的半页抽屉：点右边空白 / 往左推 / 再点左上那颗（开着时是「×」）都收起。每一条都转给原来的入口，不另写一套。
  * 「我的」拆两页（个人档案 / 每日任务）在 gongzhu-me-pv.js 的 SPLIT，这里的样式只管藏掉不归那一页的卡片 */
 (function () {
@@ -148,13 +149,13 @@
   function openMenu() {
     if (pan) { close(); return; }
     const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1');
-    const SW = window.GongzhuSw, it = (k, ic, t, x) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (x || '') + '</button>', tl = (k, ic, t) => '<button type="button" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>', vd = vipDays(), TILE = !/[?&]gzmt=b/.test(location.search);
+    const SW = window.GongzhuSw, it = (k, ic, t, x) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (x || '') + '</button>', tl = (k, ic, t) => '<button type="button" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>', vd = vipDays();
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + '" data-k="me" aria-label="个人档案"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + '</b>' + (gid ? '<small>拱猪号 ' + esc(gid) + '</small>' : '') + '</span></button><hr>' +
-      (TILE ? '<div class="gzmn-tl">' + tl('stat', IC.stat, '战绩') + tl('medal', IC.medal, '勋章') + tl('led', IC.led, '流水') + '</div><hr>' : '') +
+      '<div class="gzmn-tl">' + tl('stat', IC.stat, '战绩') + tl('medal', IC.medal, '勋章') + tl('led', IC.led, '流水') + '</div><hr>' +
       '<div class="gzmn-ls">' + it('task', IC.task, '任务', badge()) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', IC.shop, '商店') + '<hr>' +
-      (TILE ? '' : it('stat', IC.stat, '战绩') + it('medal', IC.medal, '勋章') + it('led', IC.led, '流水') + '<hr>') + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
+      it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
     const cv = cover(); cv.append(bg, pan);
     // 名字长（窄手机上六个字、长英文名）：缩一点字号，让名字和小箭头都露全
     const nb = pan.querySelector('.gzmn-me b'), r = document.createRange();
