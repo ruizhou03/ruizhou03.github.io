@@ -8722,6 +8722,7 @@
   // 主菜单：标题一个字一个字落下来（只在进来那一次）；回主菜单时玩法牌、按钮依次浮上来
   function coverIntro(title) {
     if (fx.reduce()) return;
+    if (title && els.cover.classList.contains('zm-intro')) return;   // 首屏写在页面里：字落下来、插画浮上来由 CSS 从第一帧就播了（zhamao.css .zm-intro），这里再播会重来一遍
     const h = els.cover.querySelector('.zm-cover-title');
     if (!h.querySelector('span')) h.innerHTML = Array.from(h.textContent).map((ch) => '<span>' + ch + '</span>').join('');
     if (title) h.querySelectorAll('span').forEach((sp, i) => sp.animate([{ transform: 'translateY(-26px) rotate(-8deg)', opacity: 0 }, { transform: 'translateY(4px) rotate(2deg)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: 120 + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
@@ -8730,6 +8731,7 @@
   }
   // 进度条跑完：插画往上淡走，标题从正中滑到顶上（FLIP），玩法牌、单机 / 联机一个个浮上来
   async function coverReveal() {
+    els.cover.classList.remove('zm-intro');   // 开场动画早播完了；摘掉免得以后回到加载态（等档案）时再播一遍
     const art = els.cover.querySelector('.zm-cover-art'), h = els.cover.querySelector('.zm-cover-title');
     if (!fx.reduce()) await art.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-18px) scale(.92)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
     const r0 = h.getBoundingClientRect();
@@ -8811,13 +8813,23 @@
     return '<path class="tg-tail" d="M300 560C360 720 520 860 760 905C860 924 930 900 948 836C966 770 916 724 866 742C826 756 828 806 862 812" fill="none" stroke="' + INKC + '" stroke-width="86" stroke-linecap="round" stroke-linejoin="round"/>' +
       tgStar(492, 112, 118, '#e9b949', 0) + tgStar(205, 400, 92, '#e0566e', 0.9) + tgStar(805, 392, 86, '#2f8a83', 1.7);
   }
+  /* 首屏写死在 index.html 里的那份（插画 / 艺术字）：和代码画出来的一样就接着用、不重画（重画会让 CSS 动画重播、字和插画闪一下）；
+   * 不一样（改了画法、页面没跟着换）就照代码的重画，本机控制台提醒去更新 index.html（__zmDebug.coverMarkup() 给新的两段） */
+  const norm = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.innerHTML; };
+  function keepOrDraw(el, html, what) {
+    const want = norm(html);
+    if (el.innerHTML === want) return;
+    if (el.childElementCount && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) console.warn('[zhamao] index.html prerendered cover ' + what + ' differs from code, redrawn; update index.html via __zmDebug.coverMarkup()');
+    el.innerHTML = html;
+  }
+  const coverTitleHtml = () => glyphSvg('百', [0], baiSleepyCat()) + glyphSvg('变', [0, 5, 6, 8], bianStarsTail()) + glyphSvg('小', [2], wandStroke()) + glyphSvg('咪', [3, 4, 5], catGlyph(226, 450, 205));
   function coverTitle() {
     const h = els.cover.querySelector('.zm-cover-title');
     // 艺术字是按简体「百变小咪」四个字画的：繁体 / 英文界面不套，直接写语言包里的名字（标题样式见 zhamao.css .zm-cover-title）
-    if (LANG !== 'zh-Hans') { const nm = T('game.name', '百变小咪'); h.textContent = nm; const g0 = els.table && els.table.querySelector('.zm-title'); if (g0) g0.textContent = nm; return; }
+    if (LANG !== 'zh-Hans') { const nm = T('game.name', '百变小咪'); h.classList.remove('is-glyph'); h.removeAttribute('aria-label'); h.textContent = nm; const g0 = els.table && els.table.querySelector('.zm-title'); if (g0) g0.textContent = nm; return; }
     h.classList.add('is-glyph');
     h.setAttribute('aria-label', '百变小咪');
-    h.innerHTML = glyphSvg('百', [0], baiSleepyCat()) + glyphSvg('变', [0, 5, 6, 8], bianStarsTail()) + glyphSvg('小', [2], wandStroke()) + glyphSvg('咪', [3, 4, 5], catGlyph(226, 450, 205));
+    keepOrDraw(h, coverTitleHtml(), 'title');
     // 游戏里左上角的招牌也用同一套艺术字（2026-11-18 用户），小一号、不动
     const g = els.table && els.table.querySelector('.zm-title');
     if (g) { g.classList.add('is-glyph'); g.setAttribute('aria-label', '百变小咪'); g.innerHTML = h.innerHTML; }
@@ -11515,7 +11527,7 @@
   const editable = (t) => t && t.closest && t.closest('input, textarea, [contenteditable="true"]');
   els.app.addEventListener('selectstart', (e) => { if (!editable(e.target)) e.preventDefault(); });
   els.app.addEventListener('contextmenu', (e) => { if (!editable(e.target)) e.preventDefault(); });
-  $('zmCoverArt').innerHTML = ART.hero();
+  keepOrDraw($('zmCoverArt'), ART.hero(), 'art');
   // 彩蛋：鼠标经过（或点一下）封面上的炸弹猫，它就炸两下毛、掉几根毛（平时每隔几秒自己也会抖一下，见 CSS）
   (function heroEgg() {
     const g = $('zmCoverArt').querySelector('.hero-boom');
@@ -11915,7 +11927,7 @@
     (plays[name] || plays.draw)();
   }
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).has('zmdemo')) {
-    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, netVeil, netWait, netOops, netCard, toast, connecting, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
+    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, coverMarkup: () => ({ art: norm(ART.hero()), title: norm(coverTitleHtml()) }), renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, netVeil, netWait, netOops, netCard, toast, connecting, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
   }
   /* 「这步不对」反馈（zhamao-feedback.js）：打开时像暂停一样停住（不弹暂停页），关掉接着打 */
   function fbHold() {
