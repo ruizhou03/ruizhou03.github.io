@@ -1517,7 +1517,7 @@
     el.classList.add('on');
   }
 
-  // ?gzteach=b（2026-12-22 用户）：教程讲到「这一轮是什么花色」、等我跟牌时，中间的大花色变深一些
+  // ?gzteach=b（2026-12-22 用户）：教程讲到「这一轮是什么花色」、等我跟牌时，中间的大花色一明一暗地呼吸
   function leadHot(on) {
     const el = els.center.querySelector('.gz-lead');
     if (el) el.classList.toggle('is-hot', on && el.classList.contains('on'));
@@ -2888,7 +2888,7 @@
       '<span class="gz-res-n gz-num ' + cls(last.scores[s]) + '">' + signed(last.scores[s]) + '</span>' +
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
     if (match.tutorial) tutTrk('done');
-    const title = match.tutorial ? (GZTEACH ? '恭喜你！学会了' + (match.adv ? '明牌' : '基本玩法') + '。' : match.adv ? '明牌教程完成' : '恭喜，学会了基本玩法') : over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
+    const title = match.tutorial ? (GZTEACH ? '恭喜你！' + (match.adv ? '学完了「明牌教程」' : '成功入门「拱猪」') : match.adv ? '明牌教程完成' : '恭喜，学会了基本玩法') : over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
     const table = GZRES ? resBars(order, last, losers, meRow) :
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
     const canClose = !lastStep && settleClosable();
@@ -2932,7 +2932,7 @@
   function settleActions() {
     return match.online ? onlineSettleActions()
       : match.tutorial && match.adv ? '<button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + (GZTEACH ? tutDoneLabel() : GZLEARN ? '学完了' : '开始对局') + '</button>'
-      : match.tutorial ? '<button type="button" class="gz-btn" data-act="tut-adv">' + (GZTEACH ? '继续《明牌教程》' : '明牌教程') + '</button>' +
+      : match.tutorial ? '<button type="button" class="gz-btn" data-act="tut-adv">' + (GZTEACH ? '继续「明牌教程」' : '明牌教程') + '</button>' +
         '<button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + (GZTEACH ? tutDoneLabel() : GZLEARN ? '学完了' : '开始第一盘') + '</button>'
       : match.over ? '<button type="button" class="gz-btn" data-act="home">回到主页面</button><button type="button" class="gz-btn gz-btn-primary" data-act="again" data-autofocus>再来一盘</button>'
       : (GZQUIT && !match.demo ? quitBtn() : '') + '<button type="button" class="gz-btn gz-btn-primary" data-act="next" data-autofocus>下一局</button>';
@@ -5291,10 +5291,11 @@
     const go = (adv) => { closeDialog(); hideCover(); tutFromCover = true; startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : ''); };
     const fin = readJSON(TUT_DONE_KEY) || {}, did = [!!fin.basic, !!fin.adv];
     const fan = (list, cls) => '<span class="gzt-fan" aria-hidden="true">' + list.map((c, i) => '<span style="--i:' + (i - (list.length - 1) / 2) + '">' + cardHtml(c, cls) + '</span>').join('') + '</span>';
+    const four = [R.HEART_ACE, R.DOUBLER, R.SHEEP, R.PIG];   // 两边同样四张、同样摆法，只差明没明（2026-12-22 用户定的顺序：红桃、加倍、羊、猪）
     const tick = '<i class="gzt-did" aria-label="已学完"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg></i>';
     const one = (i, k, name, art) => '<button type="button" class="gzt-pick" data-pick="' + k + '"' + (i ? '' : ' data-autofocus') + '>' + art + '<b>' + name + '</b>' + (did[i] ? tick : '') + '</button>';
     openDialog('<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' +
-      '<div class="gzt-picks">' + one(0, 'basic', '新手教程', fan([R.SPADE_TWO, 25, 49], 'gzt-c')) + one(1, 'adv', '明牌教程', fan(R.EXPOSABLE, 'is-exposed')) + '</div>',
+      '<div class="gzt-picks">' + one(0, 'basic', '新手教程', fan(four, 'gzt-c')) + one(1, 'adv', '明牌教程', fan(four, 'is-exposed')) + '</div>',
     (d) => {
       d.classList.add('is-tutpick', 'gzr2-closable');
       d.setAttribute('aria-label', '选择教程');
@@ -5328,7 +5329,7 @@
       if (tut.quiz.i < TADV().QUIZ.length) { quizAsk(); return; }
       tutTrk('done');
       // 明牌教程没有结算页，在这里道一句恭喜（戴学士帽的猪）；那颗键和新手教程学完那页一样
-      openDialog('<div class="gz-cap-art">' + capPig() + '</div><h2>恭喜你！学会了明牌。</h2>' +
+      openDialog('<div class="gz-cap-art">' + capPig() + '</div><h2>恭喜你！学完了「明牌教程」</h2>' +
         '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + tutDoneLabel() + '</button></div>',
       (d) => {
         d.classList.add('is-tut-done', 'is-tutend');
