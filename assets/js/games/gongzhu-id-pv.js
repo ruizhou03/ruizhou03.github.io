@@ -263,7 +263,7 @@
     const A = root.GongzhuAcct;
     if (!PW || !A || !A.login || A.login.__gzid) return;
     const f = A.login;
-    A.login = function () { const r = f.apply(this, arguments); if (!opening) { mode = 'in'; setTimeout(() => tuneBox('mail', true), 0); } return r; };
+    A.login = function () { const r = f.apply(this, arguments); if (!opening) { mode = 'in'; setTimeout(() => tuneBox('mail'), 0); } return r; };
     A.login.__gzid = 1;
   }
   function tuneBox(tab, keepTitle) {
