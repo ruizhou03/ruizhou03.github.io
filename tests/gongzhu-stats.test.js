@@ -248,3 +248,67 @@ test('联机补记上一局（catchup）：只补正记着的那一盘', () => {
   S.note(s, snap('n:1:2:y', 1, { mode: 'net', catchup: true }), 1003);
   assert.equal(s.live.net.id, 'n:1:1:x');
 });
+
+/* ───── 单机牌局的记账 / 存档 / 后台线程（2026-12-22 边界排查）─────
+ * 这几个函数写在 gongzhu.js 的大闭包里、只靠传进去的几样东西：按名字把源码抠出来单独跑 */
+const SRC = require('fs').readFileSync(require('path').join(__dirname, '..', 'assets/js/games/gongzhu.js'), 'utf8');
+const pick = (re) => { const m = SRC.match(re); assert.ok(m, '源码里找不到 ' + re); return m[0]; };
+
+test('同一盘同一局、同一盘的名次奖只记一次（两个标签页共用一份依据）；只留最近 40 盘', () => {
+  const box = {};
+  const page = () => new Function('box', `
+    let match = null; const PAID_KEY = 'k';
+    const readJSON = (k) => (box[k] ? JSON.parse(box[k]) : null), writeJSON = (k, v) => { box[k] = JSON.stringify(v); return true; };
+    ${pick(/ {2}function firstPay\(part\) \{[\s\S]*?\n {2}\}/)}
+    return (seed, part) => { match = { seed }; return firstPay(part); };`)(box);
+  const a = page(), b = page();
+  assert.equal(a(7, 1), true);
+  assert.equal(b(7, 1), false);
+  assert.equal(b(7, 2), true);
+  assert.equal(a(7, 'e'), true);
+  assert.equal(b(7, 'e'), false);
+  assert.equal(b(8, 1), true);
+  const now = Date.now;
+  try { let t = now(); Date.now = () => ++t; for (let i = 100; i < 160; i++) a(i, 1); } finally { Date.now = now; }
+  assert.equal(Object.keys(JSON.parse(box.k)).length, 40);
+  assert.equal(b(159, 1), false);
+});
+
+test('手里这盘比存档旧（别的标签页打到更后面 / 换了新盘）才算过时；没存成过的不比', () => {
+  const box = {};
+  const at = pick(/ {2}const soloAt = .*\n/), fn = pick(/ {2}function soloStale\(m\) \{[\s\S]*?\n {2}\}/);
+  const make = new Function('box', 'keptSeeds', `const STORE_KEY = 'm', VERSION = 1, readJSON = (k) => box[k] || null;${at}${fn}
+    return soloStale;`);
+  const m = (seed, roundNo, trickNo, over) => ({ seed, roundNo, over: !!over, last: roundNo > 1 ? {} : null, round: trickNo == null ? null : { trickNo, trick: [] } });
+  const stale = make(box, new Set([1]));
+  assert.equal(stale(m(1, 2, 3)), false);          // 没有存档
+  const put = (x) => { box.m = { v: 1, match: x }; };
+  put(m(1, 2, 3)); assert.equal(stale(m(1, 2, 3)), false);
+  put(m(1, 2, 1)); assert.equal(stale(m(1, 2, 3)), false);
+  put(m(1, 2, 5)); assert.equal(stale(m(1, 2, 3)), true);
+  put(m(1, 3, 0)); assert.equal(stale(m(1, 2, null)), true);
+  put(m(1, 3, null, true)); assert.equal(stale(m(1, 3, 12)), true);
+  put(m(2, 1, 0)); assert.equal(stale(m(1, 3, 12)), true);
+  assert.equal(stale(m(9, 1, 0)), false);          // 这一页没存成过第 9 盘：存档是别的，不能信
+});
+
+test('后台线程不回话：到点改用本机算法、迟到的结果丢掉、它回话以后接着用', async () => {
+  const body = pick(/ {2}let aiHeard = 0, aiStuck = false;\n {2}function askWorker[\s\S]*?\n {2}\}/);
+  const { ask, reply, stuck } = new Function('AI_WAIT', `let reqId = 0; const pending = new Map(); ${body}
+    return { ask: askWorker, stuck: () => aiStuck, reply: (d) => { aiHeard = performance.now(); aiStuck = false; const p = pending.get(d.id); if (p) { pending.delete(d.id); p(d); } } };`)(40);
+  const sent = [], w = { postMessage: (x) => sent.push(x) };
+  const go = () => ask(w, { k: 1 }, (d) => 'worker ' + d.card, () => 'local');
+  let p = go();
+  reply({ id: sent[0].id, card: 5 });
+  assert.equal(await p, 'worker 5');
+  p = go();
+  assert.equal(await p, 'local');                  // 没回：到点用本机的
+  assert.equal(stuck(), true);
+  assert.equal(await go(), 'local');               // 卡着的时候不再排队等
+  assert.equal(sent.length, 2);
+  reply({ id: sent[1].id, card: 6 });              // 迟到的：不报错、不改结果，只说明它活了
+  assert.equal(stuck(), false);
+  p = go();
+  reply({ id: sent[2].id, card: 7 });
+  assert.equal(await p, 'worker 7');
+});
