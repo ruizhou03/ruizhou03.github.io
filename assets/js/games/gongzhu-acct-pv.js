@@ -138,6 +138,14 @@
     if (st.live) Object.values(st.live).forEach((x) => { if (x && x.at > la) la = x.at; });
     return { la, c: typeof me.coins === 'number' ? me.coins : 0, g, sk: me.streak || 0, vip: sh.vip || 0, vt: on ? (vd >= 180 ? 2 : vd >= 90 ? 1 : 0) : -1, nick: data[NICK] || pf.nick || '' };
   }
+  /* 2026-12-23 用户：「进度回来了」写明比换上之前多了多少猪币、多了几天会员（少了的、没变的不写）。
+   * 本机还没有账本时，屏幕上显示的是新手的 START_COINS，按这个数比 */
+  const START_COINS = 10000;
+  function gained(was, now) {
+    const t = Date.now(), up = now.c - (was.la || was.c ? was.c : START_COINS);
+    const days = now.vip > t ? (was.vip > t ? Math.round((now.vip - was.vip) / 864e5) : Math.ceil((now.vip - t) / 864e5)) : 0;
+    return { up: Math.max(0, up), upv: Math.max(0, days) };
+  }
   // 本机是不是刚冒出来的新号（被清空了 / 第一次来）：没有账本，或者只有新手礼、一盘没打
   function fresh(data) {
     if (summary(data).g > 0) return false;   // 2026-12-18：经济系统上线前的老玩家没有猪币账本，但有战绩——不算新号
@@ -280,6 +288,7 @@
       state.err = true; return;
     }
     if (nk) { ls.set('gs.nick.v1', nk); ls.set(NICK, nk); }
+    if (flash && flash.k === 'restored') Object.assign(flash, gained(summary(keep), summary(want)));
     if (m) setMeta(m);
     frozen = true;
     if (flash) putFlash(flash);
@@ -820,7 +829,8 @@
     const P = root.GongzhuPig;   // 猪的形象统一（?gzpigs=0 回旧）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
     let html;
     if (f.k === 'restored') html = (P ? P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' +
-      (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) : '', I.coin, ['会员', '铂金会员', '黑金会员'][summary(snapshot()).vt] || '会员', card) + '</div>' : f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' : '');
+      (card ? '<div class="gzac-bal' + (f.up || f.upv ? ' is-up' : '') + '">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '') : '', I.coin, (['会员', '铂金会员', '黑金会员'][summary(snapshot()).vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : ''), card) + '</div>'
+        : f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' + (f.up ? '<b class="gzad-amt' + AMT + '+' + fmt(f.up) + '</b>' : '') : '');
     else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
     else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
@@ -965,10 +975,12 @@
     if (!hero || hero.querySelector('.gzid-line')) return;   // 拱猪号预览（?gzid=b）自己画了就不重复
     const info = hero.querySelector('.info'), bal = hero.querySelector('.gzmp-bal'), v = ls.get(GID) || '';
     if (!info || !bal) return;
-    let el = info.querySelector('.gzac-gid');
+    let row = info.querySelector('.gzac-idr');   // 左边拱猪号，右边「登录」（paintGuest）
+    if (!row) { row = document.createElement('div'); row.className = 'gzac-idr'; bal.before(row); }
+    const el = row.querySelector('.gzac-gid');
     if (el && el.dataset.v === v) return;
     if (el) el.remove();
-    if (v) bal.insertAdjacentHTML('beforebegin', '<button type="button" class="gzac-gid" data-gcopy data-v="' + v + '">拱猪号 ' + v + '<i>' + COPY + '</i></button>');
+    if (v) row.insertAdjacentHTML('afterbegin', '<button type="button" class="gzac-gid" data-gcopy data-v="' + v + '">拱猪号 ' + v + '<i>' + COPY + '</i></button>');
   }
   document.addEventListener('click', (e) => {
     const cp = e.target.closest && e.target.closest('[data-gcopy]');
@@ -1114,21 +1126,8 @@
   /* 开局二选一（2026-12-17 用户）：没登录、这台设备还没选过 → 进度条跑完，「单机 / 联机」那排先换成「登录 / 游客进入」。
    * 选过一次（gz.acct.v1.entry）就不再问；登录了也不问 */
   /* 2026-12-22 用户说上线（?gzstart=0 回「注册 / 游客」二选一，只管当前标签页）：推广阶段新人别一进来就要做选择：不问，直接是游客（自带拱猪号），主页面就能开玩；
-   * 「单机 / 联机」下面留一行小字「已有账号登录」，没登录、没打满 3 盘时都在，老手换设备找得到 */
+   * 2026-12-22 用户嫌「已有账号登录」小字放主页面不好看 → 登录挪进「我的」头卡，跟在拱猪号那一行右端（paintGuest），名字长、有会员签和勋章也不会撞上 */
   const START = (() => { try { const q = /[?&]gzstart=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzstart.pv', q[1]); return sessionStorage.getItem('gzstart.pv') !== '0'; } catch (_) { return !/[?&]gzstart=0/.test(location.search); } })();
-  let hasEl = null;
-  function paintHas() {
-    const main = START && document.querySelector('#gzCover .gz-cover-btns[data-cover-step="main"]');
-    if (!main) return;
-    if (!hasEl) {
-      hasEl = document.createElement('button');
-      hasEl.type = 'button'; hasEl.className = 'gzac-has'; hasEl.dataset.ent = 'login'; hasEl.textContent = '已有账号登录';   // data-ent：gongzhu-track.js 靠它记「从开局点的登录」
-      hasEl.addEventListener('click', () => { const G = root.GongzhuId; if (G && G.login) G.login('id'); else login(); });
-      main.after(hasEl);
-    }
-    const hide = main.hidden || !!user() || summary(snapshot()).g >= 3;
-    if (hasEl.hidden !== hide) hasEl.hidden = hide;
-  }
   let entryEl = null;
   function entryOn() {
     if (user() || J(ls.get(ACCT), {}).entry) return false;
@@ -1142,7 +1141,6 @@
     const c = document.getElementById('gzCover');
     if (!c) return;
     const on = entryOn();
-    paintHas();
     if (c.classList.contains('gzac-choose') !== on) { c.classList.toggle('gzac-choose', on); document.documentElement.classList.toggle('gzac-choosing', on); }   // 2026-12-17 用户：这一步不露左上头像 / 猪币、底下图标   // 只在变了才动 DOM（MutationObserver 会自己再叫回来）
     const main = c.querySelector('.gz-cover-btns[data-cover-step="main"]');
     if (!main) return;
@@ -1169,11 +1167,19 @@
     if (!hero) return;
     const nk = hero.querySelector('.gzmp-nick');
     const tag = hero.querySelector('.gzac-tag');
+    if (START) {   // 没登录的都有一颗「登录」；名字本来就叫「游客xxxxxx」，不再挂「游客」小签
+      const lk = hero.querySelector('.gzac-in'), row = hero.querySelector('.gzac-idr');
+      if (user()) { if (lk) lk.remove(); } else if (!lk && row) row.insertAdjacentHTML('beforeend', '<button type="button" class="gzmp-btn gzac-in" data-signin>登录</button>');
+      if (tag) tag.remove();
+      hero.classList.toggle('is-guest', !user() && isGuestName());   // 游客点名字 = 去登录，不画改名的小笔
+      return;
+    }
     if (user() || !isGuestName()) { if (tag) tag.remove(); return; }   // 2026-12-18：只有默认「游客xxxxxx」才挂小签；老玩家有自己的名字，不当游客
     if (nk && !tag) nk.insertAdjacentHTML('beforeend', '<i class="gzac-tag" data-gtag>游客</i>');   // 放进名字那颗键里（换掉改名的小笔）
   }
   function isGuestName() { return /^游客\d{6}$/.test(ls.get(NICK) || ls.get('gs.nick.v1') || profNick()); }
   document.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('.gzac-in')) { const G = root.GongzhuId; if (G && G.login) G.login('id'); else login(); return; }
     if (user() || !isGuestName()) return;   // 老玩家照常改名字头像
     const t = e.target.closest && e.target.closest('.gzmp-hero [data-edit], .gzmp-hero [data-gtag]');
     if (!t) return;
