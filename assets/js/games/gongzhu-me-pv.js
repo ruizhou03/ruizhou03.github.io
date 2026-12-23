@@ -759,12 +759,27 @@
       play3: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-12 8.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.4"/><rect x="11" y="5" width="9" height="13" rx="1.6" transform="rotate(12 15.5 11.5)" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.4"/><rect x="7.5" y="4" width="9" height="13" rx="1.6" fill="#2f4a6d" stroke="#1d1b18" stroke-width="1.4"/></svg>',
     };
     const TK_AD = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.5"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="#b4392c"/></svg>';
-    /* 签到单独一页（SPLIT）时的头和主键：今天是第 N 天 + 离「逢 7 大奖」还差几步（小猪站在已签到的那格打盹，签了醒来走一步）；月历底下一颗签到键，签完换成看视频翻倍 / 已签到 */
+    /* 签到 / 任务各自一整页（SPLIT）的头：布景、走路都在 gongzhu-day-pv.js，这里只给数。
+     * 签到 = 今天是第 N 天 + 离「逢 7 大奖」还差几步（小猪站在已签到的那一步，签了往前走一步）；任务 = 今天领了几条（小羊走几步）+ 一共领了多少 */
+    const DAYP = () => (SPLIT && SIGNC ? root.GongzhuDay : null);
+    const hx = (r) => (VIPB() ? '<i class="gzvp-hx">会员 ×' + r + '</i>' : '');
     function signTop(s, t, done) {
-      const base = Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7, at = s.streak - base;
-      return '<div class="gzsg-top"><div class="gzsg-t"><span>第<b>' + (done ? s.streak : s.streak + 1) + '</b>天</span>' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '</div>' +
-        '<div class="gzsg-w" style="--at:' + at + '" aria-hidden="true"><span class="ln"><i></i></span>' + SIGN.map((_, i) => '<em class="' + (i < at ? 'on' : '') + '"></em>').join('') +
-        '<span class="pig"><svg viewBox="0 0 140 122">' + (A.pigHead ? A.pigHead(done ? 'happy' : 'sleep') : '') + '</svg></span><span class="end">' + COIN + '+' + fmt(vpShow(signAmt(base + 7))) + '</span></div></div>';
+      const base = Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7, D = DAYP();
+      return D ? D.scene({ kind: 'sign', at: s.streak - base, n: 7, joy: done, head: '<p>第<b>' + (done ? s.streak : s.streak + 1) + '</b>天</p>' + hx(vpR().sg), end: '+' + fmt(vpShow(signAmt(base + 7))) }) : '';
+    }
+    function taskTop() {
+      const D = DAYP(); if (!D || !TASK) return '';
+      const s = read(), t = today(), rows = tasksToday(), got = rows.filter((x) => s.tasks && s.tasks[x[0]] === t);
+      const adN = AD && s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
+      const sum = s.led.filter((x) => dayAt(x.t) === t && (x.why === '看视频' || (x.why === '会员加成' && x.k === 'tk') || rows.some((r) => r[1] === x.why))).reduce((a, x) => a + x.n, 0);
+      return D.scene({ kind: 'task', at: got.length, n: rows.length, joy: got.length > 0, head: '<p>今日<b>' + got.length + '</b><em>/ ' + rows.length + '</em></p><div>' + (sum || adN ? '<span class="got">已领取 ' + COIN + '+' + fmt(sum) + '</span>' : '') + hx(vpR().tk) + '</div>' });
+    }
+    // 领了一条：头上的数当场换，小羊往前走
+    function taskTopSync() {
+      const old = panel && panel.querySelector('.gzdy.is-task'); if (!old) return;
+      const box = document.createElement('div'); box.innerHTML = taskTop();
+      const nw = box.firstElementChild; old.replaceWith(nw);
+      if (!reduce()) DAYP().walk(nw, +old.dataset.at);
     }
     function signBtn(s, t, done) {
       if (!done) return '<button type="button" class="gzmp-btn is-pri gzsg-go" data-sign>签到<i>' + COIN + '+' + fmt(vpShow(signAmt(s.streak + 1))) + '</i></button>';
@@ -824,8 +839,10 @@
       }
       const ts = taskState(sm), rows = tasksToday();
       const tkRow = ([k, name, n]) => {
-        const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need;
+        const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need, D = PG && DAYP();
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
+        if (D) return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm">' + D.ic(k) + '<span class="t">' + name + '</span><b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + fmt(vpTk(n)) + '</b>' + (need > 1 && !got ? '<span class="pr">' + D.bar(have, need) + '</span>' : '') + '</span>' +
+          (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
         return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? n + vpAdd(n, vpR().tk) : n) + '</b>' +   // 每条右边不再标 ×倍率，统一标在「今日任务」标题旁（2026-12-22 用户）
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
@@ -1000,8 +1017,11 @@
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
     // ?gzadt=b（2026-12-17 用户）：没看完一直写（a/3），按钮写「观看」
     const ADT2 = (() => { try { if (/[?&]gzadt=0/.test(location.search)) { localStorage.removeItem('gzadt.pv'); return false; } if (/[?&]gzadt=b/.test(location.search)) localStorage.setItem('gzadt.pv', 'b'); return localStorage.getItem('gzadt.pv') === 'b'; } catch (_) { return false; } })();
+    const vpTk = (n) => (VIPB() ? n + vpAdd(n, vpR().tk) : n);
     function adtRow(s) {
-      const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N;
+      const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N, D = DAYP();
+      if (D) return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm">' + D.ic('ad') + '<span class="t">看视频领猪币</span><b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + fmt(vpTk(ADT_AMT)) + '</b>' + (done ? '' : '<span class="pr">' + D.bar(a, ADT_N) + '</span>') + '</span>' +
+        (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + '领取</button>') + '</div>';
       return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>看视频领猪币' + ((ADT2 || a > 0) && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
         (done ? '<em>已领取</em>' : '<button type="button" class="ad' + (ADT2 ? ' go' : '') + '" data-adt>' + PLAY + (ADT2 ? '观看' : '领取') + '</button>') + '</div>';
     }
@@ -1020,7 +1040,7 @@
         ledTrk(s, '看视频', ADT_AMT); if (vb) ledTrk(s, '会员加成', vb);
         const old = btn.closest('.gzmp-tk'); if (!old) return;
         const box = document.createElement('div'); box.innerHTML = adtRow(s);
-        const nw = box.firstElementChild; old.replaceWith(nw);
+        const nw = box.firstElementChild; old.replaceWith(nw); taskTopSync();
         flyCoins(nw.querySelector('button, em'), balTarget(), s.coins - ADT_AMT - vb, s.coins);
         relLed();
       });
@@ -1040,7 +1060,8 @@
       ledTrk(s, row[1], row[2]); if (vb) ledTrk(s, '会员加成', vb);
       const rowEl = btn.closest('.gzmp-tk');
       rowEl.classList.remove('is-ready'); rowEl.classList.add('is-got');
-      const em = document.createElement('em'); em.textContent = '已领取'; btn.replaceWith(em);
+      const em = document.createElement('em'); em.textContent = '已领取'; btn.replaceWith(em); taskTopSync();
+      const pr = rowEl.querySelector('.pr'); if (pr) pr.remove();
       flyCoins(em, balTarget(), s.coins - row[2] - vb, s.coins);
       relLed();
       if (TASK) { const pane = rowEl.closest('[data-tkpane]'); if (pane) { tkTab = pane.dataset.tkpane; tkTabSync(rowEl.closest('.gzmp-sign')); } }
@@ -1048,7 +1069,7 @@
 
     function bodyHtml() {
       const p = A.profile(), s = read(), sm = summary();
-      if (ME_B) return '<div class="gzmp-in">' + heroB(p, s, sm) + signB(s, sm) + wallB(sm) + ledB(s) + '</div>';
+      if (ME_B) return '<div class="gzmp-in">' + taskTop() + heroB(p, s, sm) + signB(s, sm) + wallB(sm) + ledB(s) + '</div>';
       return '<div class="gzmp-in">' + heroHtml(p, s, sm) + signHtml(s) + wallHtml(sm) + recHtml(sm) + ledHtml(s) + '</div>';
     }
     const edit = () => { A.editProfile(); if (panel) watchEdit(); };   // 名字和头像：菜单里点头像，或登录后引导改名（gongzhu-acct-pv.js）
@@ -1392,11 +1413,8 @@
     function redrawSign(d, a, b) {
       const old = panel.querySelector('.gzmp-sign'); if (!old) return;
       const box = document.createElement('div'); box.innerHTML = signB(read(), summary());
-      const nw = box.firstElementChild, w = nw.querySelector('.gzsg-w'), w0 = old.querySelector('.gzsg-w'); old.replaceWith(nw);
-      if (w && w0 && !reduce()) {   // 小猪走一格
-        const a1 = w.style.getPropertyValue('--at'), a0 = w0.style.getPropertyValue('--at');
-        if (+a1 > +a0) { w.style.setProperty('--at', a0); void w.offsetWidth; w.classList.add('is-walk'); w.style.setProperty('--at', a1); }
-      }
+      const nw = box.firstElementChild, w = nw.querySelector('.gzdy'), w0 = old.querySelector('.gzdy'); old.replaceWith(nw);
+      if (w && w0 && !reduce()) DAYP().walk(w, +w0.dataset.at);   // 小猪往前走一步
       const cell = calCell(d);
       if (cell) { cell.classList.add('is-stamp'); flyCoins(cell, balTarget(), a, b); }
       relLed();

@@ -117,31 +117,10 @@
 /* 「我的」拆开（gongzhu-me-pv.js SPLIT）：各留各的卡片；顶栏右边 = 余额（同商店 / 会员中心），「商店」「兑换」两颗都在菜单里了 */
 .gzmp.is-v-task .gzmp-in > .gzmp-card:not(.gzid-nb, .gzmp-sign), .gzmp.is-v-sign .gzmp-in > .gzmp-card:not(.gzmp-sign), .gzmp.is-v-medal .gzmp-in > .gzmp-card:not(:has(.gzmp-wall2)), .gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-top .gzmp-redeem { display: none !important; }
 .gzmp.is-v-sign .gzmp-sign > :is(.gzsg-h, .gzmp-h2, .gzmp-tks), .gzmp.is-v-task .gzmp-sign > :not(.gzmp-h2, .gzmp-tks) { display: none !important; }
-.gzmp.is-v-task .gzmp-sign > .gzmp-h2 { margin-top: 0; padding-top: 0; border-top: 0; }
 .gzmp.is-v-medal .gzmp-h { font-size: 0; justify-content: flex-end; }   /* 页名就是「勋章」，卡片上不再写一遍 */
 .gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-top .gzmp-mini { left: auto; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); height: 36px; padding: 0 13px 0 8px; opacity: 1; transform: none; }
 .gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-mini.is-pop { animation: gzme-pop .4s ease-out; }
-/* 签到页：第 N 天 + 小猪走向逢 7 大奖 → 月历 → 一颗主键 */
-.gzmp.is-v-sign .gzmp-sign { padding: 20px 16px 20px; }
-.gzsg-t { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 700; }
-.gzsg-t b { margin: 0 7px; font: 700 42px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; vertical-align: -5px; }
-.gzsg-t .gzvp-hx { margin: 0; }
-.gzsg-w { --at: 0; position: relative; height: 24px; max-width: 340px; margin: 46px 62px 6px 26px; display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; }
-@media (min-width: 560px) { .gzsg-w { margin-left: auto; margin-right: auto; } }
-.gzsg-w .ln { position: absolute; left: 0; right: 0; top: 9.500px; height: 5px; border-radius: 3px; background: #e6dfd0; overflow: hidden; }
-.gzsg-w .ln i { position: absolute; inset: 0 auto 0 0; width: calc(var(--at) / 7 * 100%); background: #b4392c; border-radius: 3px; }
-.gzsg-w em { position: relative; justify-self: end; width: 11px; height: 11px; margin-right: -5.500px; box-sizing: border-box; border-radius: 50%; background: #fffdf8; border: 2px solid #d9cfbd; }
-.gzsg-w em.on { background: #b4392c; border-color: #b4392c; }
-.gzsg-w em:nth-of-type(7) { visibility: hidden; }
-.gzsg-w .pig { position: absolute; left: calc(var(--at) / 7 * 100%); bottom: 9px; width: 46px; margin-left: -23px; }
-.gzsg-w .pig svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gzsg-w.is-walk .pig { transition: left .7s cubic-bezier(.4,0,.3,1); animation: gzsgHop .35s ease-in-out 2; }
-.gzsg-w.is-walk .ln i { transition: width .7s cubic-bezier(.4,0,.3,1); }
-@keyframes gzsgHop { 50% { transform: translateY(-7px); } }
-.gzsg-w .end { position: absolute; left: calc(100% - 15px); top: -3px; display: grid; justify-items: center; gap: 3px; width: 30px; font: 700 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
-.gzsg-w .end .gzme-coin { width: 30px; height: 30px; }
-.gzmp.is-v-sign .gzmp-act { margin-top: 26px; }
-.gzmp.is-v-sign .gzmp-act.is-rw.sq { gap: 6px; }
+/* 签到页底下的主键（整页布景、月历、任务条的样子在 gongzhu-day-pv.js） */
 .gzsg-go { display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; width: 100%; max-width: 440px; height: 48px; margin: 20px auto 0; font-size: 17px; font-weight: 700; letter-spacing: .06em; }
 .gzsg-go i { display: inline-flex; align-items: center; gap: 4px; font: 700 16px 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: 0; }
 .gzsg-go .gzme-coin { width: 19px; height: 19px; }

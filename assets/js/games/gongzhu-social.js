@@ -1494,5 +1494,7 @@
     panel.style.transformOrigin = f(tip) + 'px 0';
   }
 
-  window.GongzhuSocial = { create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, FLY_ART, PIG_B, pigDlg, cleanText, TEXT_MAX, sticker, popTail };
+  // 羊头（任务页的小图）：只截头那一块，不要羊角 / 笑眼 / 皱眉
+  const SHEEP_HEAD = '<svg viewBox="33 13 28 31" aria-hidden="true">' + (sheepParts().match(/<g class="gzp-head">.*$/) || [''])[0].replace(/<g class="gzs-horn">.*?<\/g>/g, '').replace(/<g class="gzp-(joy|mad)">.*?<\/g>/g, '') + '</svg>';
+  window.GongzhuSocial = { SHEEP_B, SHEEP_HEAD, create, PROP_KEYS, PROP_NAMES, LINES, REPLY, ART, FLY_ART, PIG_B, pigDlg, cleanText, TEXT_MAX, sticker, popTail };
 })();

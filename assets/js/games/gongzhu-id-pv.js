@@ -440,7 +440,7 @@
     const all = NB_DAYS.flat(), nDone = all.filter(([k]) => got[k] || (['pw', 'mail', 'home'].includes(k) && st[k][0])).length;
     // 倒计时：到第 3 天晚上 12 点（今天还剩几小时 + 后面还有几天）
     const nw = new Date(), hh = Math.max(1, 24 - nw.getHours() - (nw.getMinutes() ? 1 : 0)), dd = 3 - o.day;
-    const cd = '剩 ' + (dd > 0 ? dd + ' 天 ' : '') + hh + ' 小时';
+    const cd = '剩余 ' + (dd > 0 ? dd + ' 天 ' : '') + hh + ' 小时';
     if (!nbTab) nbTab = Math.min(o.day, 3);
     const tabs = '<div class="gzid-nbtabs">' + NB_DAYS.map((_, i) => {
       const lock = i + 1 > o.day, can = !lock && NB_DAYS[i].some(([k]) => !got[k] && st[k][0] >= st[k][1] && !['pw', 'mail', 'home'].includes(k));
@@ -453,7 +453,7 @@
       const lkb = (t) => '<button type="button" class="gzid-go is-ghost is-lkd" disabled>' + t + '</button>';   // 没到的天：按钮照样放出来、盖灰（2026-12-17 用户）
       const btn = lockedDay ? lkb(acct ? NB_GO[k] : '去完成') : done ? '<em class="gzid-go is-got">' + (acct ? '已完成' : '已领取') + '</em>' : ready ? '<button type="button" class="gzid-go is-claim" data-nbget="' + k + '">领取</button>'
         : acct ? '<button type="button" class="gzid-go is-ghost" data-' + k + 'row>' + NB_GO[k] + '</button>' : '<button type="button" class="gzid-go is-ghost" data-nbgo="' + k + '">去完成</button>';
-      return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t"><b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
+      return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t">' + dayIc(k) + '<b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
     };
     const body = NB_DAYS[nbTab - 1].map(row).join('');   // 没到的天：标签上有锁、任务灰着，不再写「明天开启」（2026-12-17 用户）
     const bigReady = nDone === all.length && !got.all && !nbFullGot, bigDone = !!got.all || nbFullGot;
@@ -534,6 +534,7 @@
 
   /* 新手 3 天过期后（2026-12-17 用户）：设密码 / 绑邮箱 / 放桌面挪进「今日任务」第三栏「必做」常驻，没做完的栏名带红点；三条都做完这一栏就收掉 */
   let tkSel = false;
+  const dayIc = (n) => (root.GongzhuDay ? root.GongzhuDay.ic(n) : '');   // 任务页每条前面的图；?gzmn=0 的旧合页没有
   function paintTk() {
     const tabs = document.querySelector('.gzmp-sign .gzmp-tktabs');
     if (!tabs) return;
@@ -542,7 +543,7 @@
     if (nb().live || !left) { if (b) b.remove(); if (pane) pane.remove(); return; }
     const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到手机桌面' };
     const RW = { pw: GIFT, mail: GIFT, home: HOME_GIFT };   // 做完了也标着奖励是多少（2026-12-23 用户）
-    const rowsH = it.map((x) => { const n = x.done ? RW[x.k] : x.n; return '<div class="gzmp-tk"><span class="nm">' + NM[x.k] + (n ? '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(n) + '</b>' : '') + '</span>' +
+    const rowsH = it.map((x) => { const n = x.done ? RW[x.k] : x.n; return '<div class="gzmp-tk"><span class="nm">' + dayIc(x.k) + '<span class="t">' + NM[x.k] + '</span>' + (n ? '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(n) + '</b>' : '') + '</span>' +
       (x.done ? '<em>已完成</em>' : '<button type="button" class="go" data-' + x.k + 'row>' + x.go + '</button>') + '</div>'; }).join('');
     if (!b) {
       tabs.insertAdjacentHTML('beforeend', '<button type="button" role="tab" data-tktab="k" class="gzid-dot">账号</button>');
@@ -618,7 +619,7 @@
     if (!left.length) return;
     o.exp = 1; setNb(o); expForced = true;
     const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到手机桌面' };
-    const m = mask(ART_EXP + '<b class="gzme-low-t">新手限时任务已结束</b><p class="gzid-exp-p">以下任务已移入「今日任务 · 账号」<br>完成仍可领取奖励</p>' +
+    const m = mask(ART_EXP + '<b class="gzme-low-t">新手限时任务已结束</b><p class="gzid-exp-p">以下任务已移入「任务 · 账号」<br>完成仍可领取奖励</p>' +
       '<div class="gzid-exp-list">' + left.map((x) => '<div><i class="gzid-ic">' + x.ic + '</i><b>' + NM[x.k] + '</b>' + (x.n ? '<i class="gzac-rw">' + COIN + '+' + fmt(x.n) + '</i>' : '') + '</div>').join('') + '</div>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>知道了</button><button type="button" class="gzmp-btn is-pri" data-go>去完成</button></div>', '新手限时任务已结束');
     m.classList.add('gzid-exp');
@@ -630,7 +631,8 @@
   function guide() {
     const b = document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]');
     if (!b) return;
-    b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const bv = b.getClientRects().length ? b : document.querySelector('.gzmp-sign [data-tkpane="k"]') || b;   // 任务页不分栏、全铺开：直接滑到「账号」那段
+    bv.scrollIntoView({ block: 'center', behavior: 'smooth' });
     setTimeout(() => {
       b.click();
       b.classList.remove('gzid-hl'); void b.offsetWidth; b.classList.add('gzid-hl');
