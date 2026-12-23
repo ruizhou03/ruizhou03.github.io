@@ -838,18 +838,18 @@
   }
   function rollHtml(f, vs, card) {
     const n = fmt(f.c || 0), left = Math.ceil((vs.vip - Date.now()) / 864e5);
-    return '<div class="gzac-roll' + (n.length > 7 ? ' is-long' : '') + '"><div class="gzpg-loot"><div class="is-coin"><i>' + pile() + '</i><div class="gzac-rn"><b data-n>' + n + '</b>' + (f.up ? '<em data-up>+' + fmt(f.up) + '</em>' : '') + '</div></div>' +
+    return '<div class="gzac-roll' + (n.length > 7 ? ' is-long' : '') + (card ? '' : ' is-solo') + '"><div class="gzpg-loot"><div class="is-coin"><i>' + pile() + '</i><div class="gzac-rn"><span class="gzac-num" data-num>' + I.coin + '<b data-n>' + n + '</b></span>' + (f.up ? '<em data-up>' + I.coin + '+' + fmt(f.up) + '</em>' : '') + '</div></div>' +
       (card ? '<div class="is-card"><i><span>' + card + '</span></i><div class="gzac-rn is-2"><b>' + (['会员', '铂金会员', '黑金会员'][vs.vt] || '会员') + '</b><small data-d="' + left + '">剩余 ' + left + ' 天</small>' + (f.upv ? '<em data-upv>+' + f.upv + ' 天</em>' : '') + '</div></div>' : '') + '</div></div>';
   }
   function rollRun(m, f) {
-    const $ = (q) => m.querySelector(q), num = $('[data-n]'), up = $('[data-up]'), day = $('[data-d]'), upv = $('[data-upv]'), b = ROLL === 'b';
+    const $ = (q) => m.querySelector(q), num = $('[data-n]'), box = $('[data-num]'), up = $('[data-up]'), day = $('[data-d]'), upv = $('[data-upv]'), b = ROLL === 'b';
     if (!num || !(f.up || f.upv)) return;
     const c1 = f.c || 0, c0 = c1 - (f.up || 0), d1 = day ? +day.dataset.d : 0, d0 = Math.max(0, d1 - (f.upv || 0));
     const chips = () => document.querySelectorAll('.gzme-chip [data-coins]');
     const coins = f.up ? Array.from(m.querySelectorAll('.gzac-pile [data-c]')).filter((g) => +g.dataset.c >= 2).sort((x, y) => x.dataset.c - y.dataset.c) : [];   // 每摞留两枚底，其余随着数字落下来
     const k = (t, a, d) => Math.max(0, Math.min(1, (t - a) / d)), out = (x) => 1 - Math.pow(1 - x, 3), back = (x) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
     const T = b ? { pop: 700, fly: 1750, roll: 1950, end: 3300 } : { pop: 0, fly: 0, roll: 800, end: 2150 }, LEN = 1000;
-    num.style.minWidth = num.offsetWidth + 'px';
+    const nw = num.offsetWidth + 'px';   // 翻的时候宽度不变，数字不抖
     const plus = (el, t) => {   // 金色 +N：跳出来、停一下、往上并进数字
       if (!el) return;
       const p = k(t, T.pop, 300), q = k(t, T.fly, 320);
@@ -861,7 +861,8 @@
       if (f.up) {
         const s = fmt(x < 1 ? Math.round((c0 + (c1 - c0) * e) / 10) * 10 : c1), sit = b ? k(t, T.pop - 200, 260) - k(t, T.fly + 60, 300) : 0;   // b：+N 出来时数字先让到上面一行
         num.textContent = x ? s : fmt(c0);
-        num.style.transform = 'translateY(' + (-12 * sit).toFixed(1) + 'px) scale(' + (1 - 0.18 * sit + 0.12 * hit).toFixed(3) + ')';
+        num.style.minWidth = x ? nw : '';
+        box.style.transform = 'translateY(' + (-12 * sit).toFixed(1) + 'px) scale(' + (1 - 0.18 * sit + 0.12 * hit).toFixed(3) + ')';
         chips().forEach((c) => { c.textContent = num.textContent; });
         coins.forEach((g, i) => { const y = k(t, T.roll + (i / coins.length) * (LEN - 180), 180); g.style.opacity = y ? 1 : 0; g.style.transform = 'translateY(' + (-26 * (1 - y * y)).toFixed(1) + 'px)'; });
         plus(up, t);

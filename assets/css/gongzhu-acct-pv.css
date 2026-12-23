@@ -190,8 +190,19 @@ html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; t
 .gzac-roll .gzpg-loot i > .gzac-pile { width: 98px; height: 104px; overflow: visible; }
 .gzac-rn { position: relative; display: grid; place-items: center; width: 100%; height: 50px; }
 .gzac-rn.is-2 { align-content: center; gap: 9px; }
-.gzac-roll .gzac-rn b { color: #1d1b18; font-size: 25px; }
+.gzac-roll .gzpg-loot > .is-coin { padding-left: 3px; padding-right: 3px; }
+.gzac-num { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.gzac-roll .gzac-num .gzac-coin { width: 19px; height: 19px; flex: none; }
+.gzac-roll .gzac-rn b { color: #1d1b18; font-size: 20px; text-align: center; }
+.gzac-roll.is-solo .gzac-num { gap: 7px; }
+.gzac-roll.is-solo .gzac-num .gzac-coin { width: 26px; height: 26px; }
+.gzac-roll.is-solo .gzac-rn b { font-size: 27px; }
 .gzac-roll .gzac-rn.is-2 b { font-size: 18px; }
-.gzac-roll.is-long .gzac-rn:not(.is-2) b { font-size: 20px; }
+.gzac-roll.is-long:not(.is-solo) .gzac-num b { font-size: 16.5px; }
+.gzac-roll.is-long:not(.is-solo) .gzac-num .gzac-coin { width: 16px; height: 16px; }
 .gzac-rn small { font: 500 15px/20px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #6a6358; }
 .gzac-rn em { position: absolute; left: 50%; bottom: 1px; font: 700 20px/20px 'GZ Num', 'GZ Serif', Georgia, serif; font-variant-numeric: lining-nums; color: #a9802f; white-space: nowrap; opacity: 0; }
+.gzac-rn em .gzac-coin { width: 16px; height: 16px; margin-right: 4px; vertical-align: -2px; }
+.gzac-roll:not(.is-solo) .is-coin em { font-size: 17.5px; }
+.gzac-roll.is-long:not(.is-solo) .is-coin em { font-size: 14.5px; }
+.gzac-roll.is-long:not(.is-solo) .is-coin em .gzac-coin { width: 13px; height: 13px; margin-right: 3px; }
