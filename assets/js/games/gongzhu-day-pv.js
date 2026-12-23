@@ -128,10 +128,15 @@
   function podium(d) {
     const A = '#efdccf', B = '#ead2c4', gd = Array.from({ length: 41 }, (_, i) => (i ? 'L' : 'M') + P(i * 2.5) + ' ' + P(22 - 16 * Math.sin(Math.PI * i / 40))).join('');
     d.classList.add('has-pod');
-    const pod = d.querySelector('.gzp-podium');
-    let y = pod.offsetHeight;   // 台子脚下离弹窗顶多远（入场时弹窗在缩放，不能量屏幕上的位置）
-    for (let e = pod; e && e !== d; e = e.offsetParent) y += e.offsetTop;
-    d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" style="height:' + (y + 12) + 'px" aria-hidden="true"><div class="sky"><i class="sun"></i>' + cloud('8%', '22%', 44, 0) + cloud('84%', '22%', 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg></div>');
+    d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" aria-hidden="true"><div class="sky"><i class="sun"></i>' + cloud('8%', '22%', 44, 0) + cloud('84%', '22%', 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg></div>');
+    const sky = d.firstElementChild, pod = d.querySelector('.gzp-podium');
+    const fit = () => {   // 地面跟着台子脚下走：从结算页接过来时弹窗正在从高收到矮，台子会跟着往上挪，只量一次会对不上
+      let y = pod.offsetHeight;
+      for (let e = pod; e && e !== d; e = e.offsetParent) y += e.offsetTop;
+      sky.style.height = (y + 12) + 'px';
+    };
+    fit();
+    if (root.ResizeObserver) { const ro = new root.ResizeObserver(() => (sky.isConnected ? fit() : ro.disconnect())); ro.observe(d); }
   }
   root.GongzhuDay = { scene, walk, ic, bar, chest, shop, club, podium };
 
