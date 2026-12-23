@@ -173,6 +173,7 @@
     if (!r.ok || !r.data.token) {
       return { ok: false, error: (r.data && r.data.error) || 'auth_failed', status: r.status };
     }
+    if (SiteAuth.takeover) return SiteAuth.takeover(r.data);   // 拱猪「切换账号 → 其他账号」：现在的账号先不动，登录成功了由那边整个换过去
     setSession(r.data.token, r.data.user, r.data.refreshToken || '');
     // 认领是 best-effort，不该挡在登录关键路径上：fire-and-forget，让弹窗能立刻关。
     // 必须在 adopt 之前发起——post() 同步读取匿名 gs.did.v1 作 X-Device-Id（在首个 await 前），
@@ -197,6 +198,27 @@
     // 换个浏览器接着玩（拱猪：/auth?action=handoff-claim 回的会话）：跟登录成功一样存会话、切身份
     useSession: function (data) { return afterAuth({ ok: true, status: 200, data: data || {} }); },
 
+    /* 拱猪「切换账号」（2026-12-22）：这台设备上登录过几个账号，点一下换过去。
+     * idle：等正在路上的换票回来（不然它回来时会把旧账号的会话写回去）。
+     * swapSession：直接换成 data 那个会话；data 为空 = 换回本机的游客号 did。不走 afterAuth——不认领设备号，别把上一个账号 / 游客的历史并过去；
+     * 也不通知 onChange，调用方写完存档马上刷新页面 */
+    takeover: null,
+    idle: function () { return refreshPromise ? refreshPromise.catch(function () {}) : Promise.resolve(); },
+    swapSession: function (data, did) {
+      lsDel('site.auth.checkin.v1');   // 每日签到按日期去重，换了人要各签各的
+      if (data) {
+        DEVICE_KEYS.forEach(function (m) { if (lsGet(m.bak) === null && /^a_/.test(lsGet(m.key) || '')) lsSet(m.bak, ''); });   // 别把上一个账号的号当成游客号备份下来
+        lsSet(K_TOKEN, data.token);
+        if (data.refreshToken) lsSet(K_REFRESH, data.refreshToken); else lsDel(K_REFRESH);
+        lsSet(K_USER, JSON.stringify(data.user));
+        adoptAccountIdentity(data.user);
+      } else {
+        lsDel(K_TOKEN); lsDel(K_REFRESH); lsDel(K_USER);
+        restoreAnonIdentity();
+        if (did) lsSet('gs.did.v1', did);
+      }
+    },
+
     onChange: function (cb) {
       if (typeof cb === 'function') {
         listeners.push(cb);
@@ -215,7 +237,7 @@
 
     verifyEmailCode: async function (email, code) {
       // 拱猪号 + 密码的账号（没邮箱）来验证邮箱 = 把邮箱绑到这个号上（2026-12-22；邮箱已是别的账号的，服务器照常登进那个账号）
-      var me = SiteAuth.getUser(), bind = !!(me && me.gzPassword && !me.email && SiteAuth.getToken());
+      var me = SiteAuth.getUser(), bind = !SiteAuth.takeover && !!(me && me.gzPassword && !me.email && SiteAuth.getToken());
       var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : { email: email, code: code }, bind);
       return afterAuth(r);
     },
