@@ -178,3 +178,8 @@ html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; t
 .gzac-bal .gzpg-loot > div > b { display: grid; justify-items: center; gap: 9px; }
 .gzac-bal .gzpg-loot em { font-style: normal; font-size: 20px; line-height: 20px; color: #a9802f; }
 .gzac-bal .gzpg-loot em.is-q { font: 500 15px/20px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #7a7266; }
+/* 预览 ?gzswitch=b：切换账号（档案里灰色小字、设置里一行） */
+.gzac-idr .gzac-sw { flex: none; margin: -8px -8px -6px 0; padding: 8px; border: 0; background: none; color: #6a6358; font: 500 13.5px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; cursor: pointer; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #c9bfae; }
+.gzac-swr { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; cursor: pointer; }
+.gzac-swr .gzac-chev { width: 18px; height: 18px; fill: none; stroke: #8a8275; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 345px) { .gzac-idr:has(.gzac-sw) .gzac-gid i { display: none; } .gzac-idr:has(.gzac-sw) .gzac-gid { font-size: 12.5px; white-space: nowrap; } .gzac-idr .gzac-sw { font-size: 12px; } }

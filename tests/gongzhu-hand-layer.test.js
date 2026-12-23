@@ -31,3 +31,14 @@ test('发牌时按手牌从左到右的顺序发给我，不看这手牌存的�
   assert.match(deal, /order\.push\(\[s, s \? r\.hands\[s\]\[k\] : mine\[k\]\]\)/);
   assert.doesNotMatch(deal, /order\.push\(\[s, r\.hands\[s\]\[k\]\]\)/);
 });
+
+/* 抬起来只有一个意思：已经选中。教程里提示的那张留在原地发金光（2026-12-22 用户：它半抬着，以为选好了，一直点「出牌」没反应） */
+test('教程里提示的牌不抬起来；提示着的时候点「出牌」就出它', () => {
+  const css = fs.readFileSync(path.join(DIR, 'gongzhu.css'), 'utf8');
+  const frames = css.slice(css.indexOf('@keyframes gz-breathe {'), css.indexOf('.gz-btn.is-suggest'));
+  const lifts = [...frames.matchAll(/translateY\(calc\(var\(--u\) \* (-?[\d.]+)\)\)/g)].map((m) => Math.abs(+m[1]));
+  assert.ok(lifts.length && Math.max(...lifts) <= 0.06, '只能在原地轻轻晃：' + lifts);
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
+  assert.match(js, /els\.play\.disabled = !\(myTurn && legal\.includes\(selected >= 0 \? selected : suggestCard\)\);/);
+  assert.match(js, /if \(selected < 0 && match\.tutorial\) selected = suggestCard;/);
+});

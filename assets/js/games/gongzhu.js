@@ -1646,7 +1646,7 @@
     if (away) { if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length); return; }   // 见上：淡出时保持原样，下次轮到我再换成「出牌」
     els.play.hidden = false;
     els.play.textContent = '出牌';
-    els.play.disabled = !(myTurn && selected >= 0 && legal.includes(selected));
+    els.play.disabled = !(myTurn && legal.includes(selected >= 0 ? selected : suggestCard));   // 教程里提示着一张、我还没选：直接点「出牌」就出它（见 armIdle）
     if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length);
   }
 
@@ -2458,6 +2458,7 @@
       return;
     }
     const r = match.round;
+    if (selected < 0 && match.tutorial) selected = suggestCard;
     if (busy || !r || r.turn !== 0 || selected < 0) return;
     if (!myLegal(r).includes(selected)) return;
     busy = true;
@@ -5278,7 +5279,10 @@
 
   let tut = null;   // { coach, saved: 教程前的那一盘（教完放回去）, firstRun }
   let coachNext = null, coachHideTimer = 0;
-  let idleTimer = 0, suggestCard = -1;   // 教程里久不出牌：呼吸提示一张牌（或已选好时提示「出牌」）
+  /* 教程里久不出牌：呼吸提示一张牌（或已选好时提示「出牌」）。
+   * 提示的牌留在原地发金光，不抬起来——抬起来只有一个意思：已经选中（2026-12-22 用户：半抬着以为选好了，一直点「出牌」没反应）。
+   * 提示着的时候直接点「出牌」，出的就是这张 */
+  let idleTimer = 0, suggestCard = -1;
   const IDLE_MS = 8000;
 
   function armIdle() {
@@ -5290,7 +5294,7 @@
       const r = match.round;
       if (my !== token || !r || busy || r.turn !== 0 || coachNext || quizOn()) return;
       if (selected >= 0) { els.play.classList.add('is-suggest'); return; }
-      suggestCard = tut && tut.want >= 0 && myLegal(r).includes(tut.want) ? tut.want : AI.countingPolicy(r, 0);
+      suggestCard = AI.countingPolicy(r, 0);
       renderHand();
     }, IDLE_MS);
   }
@@ -5313,7 +5317,7 @@
     stopClock();
     setAutopilot(false);
     hideExposeTip();
-    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, want: -1, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
+    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
     match = { tutorial: true, adv, rules: M.RULES, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: 0, round: M.createRound(), exposing: adv ? [0] : [], last: null, over: false };
     exposePick = []; ov.held = [];
     exposeWait = adv ? { bots: Promise.resolve(M.EXPOSE) } : null;
@@ -5569,10 +5573,8 @@
       busy = false;
       renderHand();
       const h = tut.coach.hint(r);
-      if (h) showCoach({ text: h.text || h, suit: r.trick.length > 0 }, null);
+      if (h) showCoach({ text: h, suit: r.trick.length > 0 }, null);
       armIdle();
-      tut.want = h && h.suggest >= 0 ? h.suggest : -1;   // 指着一张牌说的：马上点亮它，不等久不出牌
-      if (tut.want >= 0) { suggestCard = tut.want; renderHand(); }
       return;
     }
     busy = true;
