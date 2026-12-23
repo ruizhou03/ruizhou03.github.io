@@ -667,37 +667,42 @@
   /* ───── 新手教程 · 一步一句（?gzteach=b 预览，2026-12-22 用户）─────
    * 用户要的：无微不至、一步步带着走，每一步只有一个意思、一句话，多余的字不要。
    * 顺序（用户看过第一版后定的）：先让人习惯「怎么吃牌」，再讲分数——
-   *   花色重要 → 同一门花色比大小 → 最大的人把四张牌都吃掉 → 吃牌的人下一轮先出；
+   *   花色重要 → 最大的人把四张牌都吃掉 → 从 2 到 A 的大小 → 吃牌的人下一轮先出；
    *   前两轮吃到的牌什么用也没有，后面吃到特别的牌才有分，吃到的那一刻才介绍它是谁、值多少。
    *   我每一步都能出任何合法的牌，不指定、不拦（用户：突然只能出一张会觉得奇怪）；♠2 那张是规矩。
    *   发牌前「一副牌 52 张」→ 真的发一遍牌 →「每人 13 张」
    *   第 1 轮 我出 ♠2 —— 花色、跟牌、大小、吃牌、下一轮谁先出；上家 ♠A 吃
    *   第 2 轮 上家出草花 —— 同样的事再来一遍，这次对家 ♣A 吃，先出的人跟着换
-   *   第 3 轮 对家出黑桃 —— 下家的黑桃只剩猪，自己吃下 −100：认识「猪」和「拱猪」
-   *   第 4 轮 下家出草花 —— 我没有草花了，垫一张（指着 ♥K，但出哪张都行）；上家吃：红桃扣分、全红
-   *   第 5 轮 上家出方块 —— 我的方块最大，对家的羊、下家垫的变压器都归我：+100 变 +200
+   *   第 3 轮 对家出黑桃 —— 下家的黑桃只剩猪，自己吃下 −100：认识「猪」（为什么叫「拱猪」不讲：这时基本规则还没吃透，听不懂「逼出来」，2026-12-22 用户）
+   *   第 4 轮 下家出草花 —— 对家跟出变压器，下家自己吃下：−100 变 −200。变压器和羊分在两轮讲，一轮只认一张新牌（2026-12-22 用户）
+   *   第 5 轮 下家出草花 —— 我没有草花了，垫一张（指着 ♥K，但出哪张都行）；上家吃：红桃扣分（牌面是几就扣几分）、全红
+   *   第 6 轮 上家出方块 —— 我的方块最大，对家的羊归我：+100
+   *   第 7 轮起 规则讲完，剩下的牌自己打完：我先出，三家交给机器人（director 返回 −1），只留出牌提示，打完 13 轮走正常结算
+   *     （2026-12-22 用户：讲完就结束，太短、很奇怪；「13 张牌出完，按吃到的牌算分……」是废话，删）
    * 测试把我能走的每一条路都走一遍。 */
   const C_HANDS = [
-    cards('♠2 ♠7 ♠9 ♥4 ♥5 ♥6 ♥9 ♥10 ♥K ♦Q ♦K ♦A ♣9'),
-    cards('♠5 ♠Q ♥2 ♥7 ♥8 ♥J ♥Q ♣3 ♣4 ♣5 ♣6 ♣7 ♣10'),
-    cards('♠3 ♠4 ♠6 ♠8 ♠J ♠K ♦3 ♦5 ♦7 ♦J ♣2 ♣8 ♣A'),
-    cards('♠10 ♠A ♥3 ♥A ♦2 ♦4 ♦6 ♦8 ♦9 ♦10 ♣J ♣Q ♣K'),
+    cards('♠2 ♠7 ♠9 ♥3 ♥5 ♥6 ♥9 ♥K ♦Q ♦K ♦A ♣6 ♣9'),
+    cards('♠5 ♠Q ♥7 ♥Q ♥A ♦3 ♦8 ♦10 ♣2 ♣3 ♣4 ♣7 ♣K'),
+    cards('♠3 ♠4 ♠6 ♠8 ♠J ♠K ♥4 ♥8 ♥J ♦J ♣8 ♣10 ♣A'),
+    cards('♠10 ♠A ♥2 ♥10 ♦2 ♦4 ♦5 ♦6 ♦7 ♦9 ♣5 ♣J ♣Q'),
   ];
-  const C_MAX = 5;
   const C_PLAN = [   // 三家每一轮出什么（1 下家 / 2 对家 / 3 上家）
     { 1: '♠5', 2: '♠3', 3: '♠A' },
     { 3: '♣J', 1: '♣3', 2: '♣A' },
     { 2: '♠8', 3: '♠10', 1: '♠Q' },
-    { 1: '♣4', 2: '♣8', 3: '♣K' },
-    { 3: '♦2', 1: '♣10', 2: '♦J' },
+    { 1: '♣K', 2: '♣10', 3: '♣5' },
+    { 1: '♣4', 2: '♣8', 3: '♣Q' },
+    { 3: '♦2', 1: '♦3', 2: '♦J' },
   ];
+  const C_MAX = C_PLAN.length;   // 讲到第几轮
   function cRound() { return R.createRound(C_HANDS, 0, R.SPADE_TWO, RULES); }
   function cDirector(r, s) {
-    const legal = R.legalFor(r, s), plan = C_PLAN[r.trickNo];
-    const c = plan && plan[s] ? card(plan[s]) : -1;
+    const plan = C_PLAN[r.trickNo];
+    if (!plan) return -1;   // 剧本讲完了：交给机器人（gongzhu.js tutStep）
+    const legal = R.legalFor(r, s), c = plan[s] ? card(plan[s]) : -1;
     return legal.includes(c) ? c : lo(legal);
   }
-  function cDone(r) { return !r.trick.length && r.trickNo >= C_MAX; }
+  const cDone = (r) => R.isRoundOver(r);
   function createCCoach() {
     const PG = label(PIG), SH = label(SHEEP), DB = label(DOUBLER), S2 = label(R.SPADE_TWO);
     const seen = new Set();
@@ -707,20 +712,20 @@
     // 牌打到一半停下来讲（等点继续）。at：桌上已经有牌，讲解避开它们（up 上半桌 / low 我出牌的位置）；suit：桌子中间那颗大花色亮起来
     function mid(r) {
       const t = r.trickNo, n = r.trick.length;
-      if (t === 0 && !n && once('start')) return [{ text: '游戏开始。由持有 ' + S2 + ' 的人先出，第一张必须出 ' + S2 + '。' }];
+      if (t === 0 && !n && once('start')) return [{ text: '游戏开始。\n由持有 ' + S2 + ' 的人先出，第一张必须出 ' + S2 + '。' }];
       if (t === 0 && n === 1 && once('suit0')) {
         return [
           { text: '每一轮的花色，由第一个人出的牌决定。', at: 'up' },
-          { text: '你先出了 ' + S2 + '，所以这一轮是黑桃。', at: 'up', suit: true },
+          { text: '你先出了 ' + S2 + '，所以这一轮是「黑桃」轮。', at: 'up', suit: true },
           { text: '其他人手里有黑桃，就必须出黑桃。', at: 'up', suit: true },
         ];
       }
       // 后面每一轮都像第一轮那样：第一张刚落桌就停下，说谁先出了什么、所以是什么花色（用户：这里要慢一点）
-      if (n === 1 && once('suit' + t)) {
+      if (n === 1 && t < C_MAX && once('suit' + t)) {
         const p = r.trick[0];
-        return [{ text: whoName(p.seat) + '先出了 ' + label(p.card) + '，所以这一轮是' + ['黑桃', '红桃', '方块', '草花'][suitOf(p.card)] + '。', at: 'low', suit: true }];
+        return [{ text: whoName(p.seat) + '先出了 ' + label(p.card) + '，所以这一轮是「' + ['黑桃', '红桃', '方块', '草花'][suitOf(p.card)] + '」轮。', at: 'low', suit: true }];
       }
-      if (t === 3 && n === 3 && once('discard')) return [{ text: '你没有草花，就可以出任意一张，这叫「垫牌」。', at: 'low', suit: true }];
+      if (t === 4 && n === 3 && once('discard')) return [{ text: '你没有草花，就可以出任意一张，这叫「垫牌」。', at: 'low', suit: true }];
       return [];
     }
     function hint(r) {
@@ -728,39 +733,58 @@
       if (t === 0) return S2 + ' 在你手里，点「出牌」。';
       if (t === 1) return '你有草花，就必须出草花。';
       if (t === 2) return '选一张黑桃，点「出牌」。';
-      if (t === 3) return { text: '把 ' + label(card('♥K')) + ' 垫出去。', suggest: card('♥K') };
-      if (t === 4) return '选一张方块，点「出牌」。';
-      return null;
+      if (t === 3) return '草花只剩一张，就出它。';
+      if (t === 4) return { text: '把 ' + label(card('♥K')) + ' 垫出去。', suggest: card('♥K') };
+      if (t === 5) return '选一张方块，点「出牌」。';
+      // 自己打的那几轮：不停下来讲，只在出牌的位置写一句
+      const lead = R.leadSuitOf(r);
+      if (lead < 0) return '由你先出，哪张都可以。';
+      if (of(r.hands[0], lead).length) return '这一轮是「' + SUIT_NAME[lead] + '」轮，出一张' + SUIT_NAME[lead] + '。';
+      return '你没有' + SUIT_NAME[lead] + '，' + (r.hands[0].some(R.isHeart) ? '可以把红桃垫出去。' : '垫一张牌。');
     }
     function afterTrick(done, r) {
       const before = [], after = [], t = r.trickNo, plays = done.plays, w = done.winner;
       const top = label(plays.find((p) => p.seat === w).card);
-      const say = (text) => before.push({ text, trick: { plays, winner: w }, table: true });   // 四张牌留在桌上讲
+      const say = (text, win = w) => before.push({ text, trick: { plays, winner: win }, table: true });   // 四张牌留在桌上讲；win = -1：先不点出谁最大
+      const next = (s) => { const he = s === 0 ? '你' : '他'; return whoName(s) + '的牌最大，' + he + '吃了牌，\n所以下一轮由' + he + '先出。'; };   // 三件事连起来说：最大 = 吃牌 = 下一轮先出（2026-12-22 用户）
       if (t === 1) {
-        before.push({ text: '同一门花色比大小：2 最小，A 最大。', ranks: true });
-        say('上家的 ' + top + ' 最大，他把这四张牌都吃掉。');
-        after.push({ text: '吃牌的人，下一轮先出。' });
+        // 先说吃牌（牌还在桌上），牌被收走以后再摊开讲大小——一上来就讲大小会让人发懵（2026-12-22 用户）
+        say('谁的牌最大，谁就把这四张牌吃掉。', -1);
+        say('上家的 ' + top + ' 最大，上家吃牌。');
+        after.push({ text: '四种花色都一样：2 最小，A 最大。', ranks: true });
+        after.push({ text: next(w) });
       } else if (t === 2) {
         say('这次对家的 ' + top + ' 最大，对家吃牌。');
-        after.push({ text: '所以下一轮，换对家先出。' });
+        after.push({ text: next(w) });
       } else if (t === 3) {
         say('下家的 ' + top + ' 最大，下家吃牌。');
         after.push({ text: '下家吃到了 ' + PG + '。它叫「猪」，要扣分。', worth: { card: PIG, now: '−100', tone: 'neg' }, focus: 1 });
-        after.push({ text: '他的黑桃只剩猪，被逼了出来，这就叫「拱猪」。', focus: 1 });
       } else if (t === 4) {
-        const h = r.captured[3].some(R.isHeart);   // 我垫的不一定是红桃
-        say('垫的牌不比大小。上家的 ' + top + ' 最大，上家吃牌。');
-        after.push(Object.assign({ text: h ? '上家吃到了红桃。红桃也扣分：' : '还有红桃，吃到也扣分：', heartChart: true }, h ? { focus: 3 } : {}));
-        after.push({ text: '13 张红桃全吃到，反而 +200，叫「全红」。', allHearts: true });
+        say('下家的 ' + top + ' 最大，又是下家吃牌。');
+        after.push({ text: '下家吃到了 ' + DB + '，它叫「变压器」。', worth: { card: DOUBLER, now: '×2', tone: 'gold', note: '这一局的分翻倍' }, focus: 1 });
+        after.push({ text: '下家的 −100，变成了 −200。', focus: 1 });
       } else if (t === 5) {
+        const h = r.captured[3].some(R.isHeart);   // 我垫的不一定是红桃
+        const mine = label(plays.find((p) => p.seat === 0).card);
+        say('这一轮是「草花」轮，只在草花里比大小。', -1);
+        say('你出的 ' + mine + ' 不是草花，不参与比较。', -1);
+        say('草花里，上家的 ' + top + ' 最大，上家吃牌。');
+        // 下面四步是同一排红桃，位置一动不动，只换字：每句都是两行（2026-12-22 用户：像一个连贯的变化，文字要有起承转合）
+        after.push(Object.assign({ text: (h ? '上家吃到了红桃，红桃也要扣分。' : '还有红桃，吃到也要扣分。') + '\n牌面是几，就扣几分。', heartChart: true }, h ? { focus: 3 } : {}));
+        after.push({ text: 'J、Q、K 扣 11、12、13 分，\nA 只扣 1 分。', heartChart: true, faces: true });
+        after.push({ text: '但是，如果集齐 13 张红桃，\n局势就会逆转。', heartChart: true });
+        after.push({ text: '红桃由负变正，一共 +200。\n这叫「全红」。', allHearts: true });
+      } else if (t === 6) {
         say('你的 ' + top + ' 最大，这次你吃牌。');
-        after.push({ text: '你吃到了 ' + SH + '。它叫「羊」，能加分。', worth: { card: SHEEP, now: '+100', tone: 'pos' } });
-        after.push({ text: '你还吃到了 ' + DB + '，它叫「变压器」。', worth: { card: DOUBLER, now: '×2', tone: 'gold', note: '这一局的分翻倍' } });
-        after.push({ text: '你的 +100，变成了 +200。', focus: 0 });
+        after.push({ text: '你吃到了 ' + SH + '。它叫「羊」，能加分。', worth: { card: SHEEP, now: '+100', tone: 'pos' }, focus: 0 });
+        after.push({ text: next(0) });
+        after.push({ text: '规则就这些。\n剩下的牌，由你自己打完。' });
+      } else if (w === 0 && plays.some((p) => R.isHeart(p.card)) && once('myheart')) {
+        after.push({ text: '你吃到了红桃，扣 ' + -plays.reduce((n, p) => n + (R.isHeart(p.card) ? R.heartValue(p.card, RULES) : 0), 0) + ' 分。', focus: 0 });
       }
       return { before, after };
     }
-    function outro() { return [{ text: '13 张牌出完，按吃到的牌算分，分越高越好。' }]; }
+    const outro = () => [];   // 13 轮真的打完了，直接出结算
     return { intro, dealt, mid, hint, afterTrick, outro };
   }
 
@@ -801,12 +825,12 @@
     ];
     function hint(r) {
       const lead = R.leadSuitOf(r), t = r.trickNo;
-      if (t === 0 && lead === SPADE) return '黑桃第一次出现，' + PG + ' 不能出，出 ' + label(card('♠4')) + '。';
-      if (t === 1 && lead === HEART) return '红桃第一次出现，' + HA + ' 也不能出，出别的红桃。';
-      if (t === 2 && lead === CLUB) return '草花第一次出现，' + DB + ' 也不能出。';
+      if (t === 0 && lead === SPADE) return '第一次打「黑桃」轮，' + PG + ' 不能出，出 ' + label(card('♠4')) + '。';
+      if (t === 1 && lead === HEART) return '第一次打「红桃」轮，' + HA + ' 也不能出，出别的红桃。';
+      if (t === 2 && lead === CLUB) return '第一次打「草花」轮，' + DB + ' 也不能出。';
       if (t === 3 && lead === DIAMOND) return '方块你只有 ' + SH + ' 一张。只剩它时例外，可以出。';
-      if (t === 4) return '草花出现过了，' + DB + ' 现在能出了。';
-      if (t === 5) return '黑桃也出现过了，把 ' + PG + ' 打出去。';
+      if (t === 4) return '「草花」轮打过了，' + DB + ' 现在能出了。';
+      if (t === 5) return '「黑桃」轮也打过了，把 ' + PG + ' 打出去。';
       return null;
     }
     function afterTrick(done, r) {
