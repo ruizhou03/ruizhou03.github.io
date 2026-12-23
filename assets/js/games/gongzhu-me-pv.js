@@ -504,10 +504,10 @@
 
     /* ───── 「我的」：照猫咪档案自己画一层面板 ───── */
     let panel = null, io = null;
-    /* 预览 ?gzmn=a|b（2026-12-23 用户：主页面入口收进菜单键，个人档案里的今日任务、流水也拆出来）：这一整页分成两页——
+    /* 预览 ?gzmn=a|b|c（2026-12-23 用户：主页面入口收进菜单键，个人档案里的今日任务、流水也拆出来）：这一整页分成两页——
      * me = 个人档案（头像名字、战绩、勋章）/ task = 每日任务（新手任务、签到、今日任务）；流水直接开它自己的整页。
      * 卡片都照画，只按 is-v-* 藏掉不归这一页的（样式和菜单本身在 gongzhu-mn-pv.js），别的模块往里插卡片不受影响。不带参数照旧一整页 */
-    const SPLIT = /[?&]gzmn=[ab]\b/.test(location.search);
+    const SPLIT = /[?&]gzmn=[abc]\b/.test(location.search);
     const VIEWS = { me: '个人档案', task: '每日任务' };
     function setView(v) {
       panel.classList.toggle('is-v-me', v === 'me'); panel.classList.toggle('is-v-task', v !== 'me');

@@ -2,6 +2,7 @@
  * 页面更清爽；个人档案里的今日任务、流水也拆出来）。只有带 ?gzmn= 时 index.html 才加载这个文件，线上默认不变。
  *  a 余额留外面：左上「≡」+ 余额（点开流水），单机 / 联机下面留「任务」「会员」两颗，其余进菜单
  *  b 全收进菜单：主页面左上只剩「≡」，余额、任务、会员都在菜单里；有可领的，红数字挂在「≡」上
+ *  c = a，但菜单不是气泡，是从左边滑出来的半页抽屉（2026-12-23 用户：点三条横线，原以为会出半个页面）；点右边空白 / 往左推 / 再点左上那颗都收起
  * 菜单照牌局里那颗「≡」的墨边气泡（gongzhu-social.js popTail 画尾巴）。菜单里的每一条都转给原来的入口，不另写一套。
  * 「切换账号」放菜单最底下、单独一格（少用、点了会换掉当前进度，不和天天点的挨着），个人档案里不再放。
  *   弹窗 = 账号清单（2026-12-23 用户：原来那张「猪 + 钥匙」像在登录输密码，不像切换）：现在用的打勾，下面是这台设备上登录过的，最后一行「其他账号」（加号 = 添加，右边不画往右的箭头，2026-12-23 用户）；
@@ -9,8 +10,9 @@
  * 「我的」拆两页（个人档案 / 每日任务）在 gongzhu-me-pv.js 的 SPLIT */
 (function () {
   'use strict';
-  const V = (/[?&]gzmn=([ab])\b/.exec(location.search) || [])[1];
-  if (!V) return;
+  const VQ = (/[?&]gzmn=([abc])\b/.exec(location.search) || [])[1];
+  if (!VQ) return;
+  const DR = VQ === 'c', V = DR ? 'a' : VQ;   // DR 抽屉
   const INK = '#1d1b18';
   const sv = (p) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   const IC = {
@@ -86,8 +88,30 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
 .gzsh-vip .gzmn-it.is-bal b { color: #a57a1f; }
 .gzmn-it small { font-size: 12.5px; color: #a57a1f; font-variant-numeric: lining-nums; }
 @keyframes gzmnBg { from { opacity: 0; } }
-@media (max-width: 340px), (max-height: 560px) { .gzmn-it { min-height: 42px; } }
-@media (max-height: 520px) and (orientation: landscape) { .gzmn { width: 392px; } .gzmn-ls { columns: 2; column-gap: 8px; } .gzmn-ls hr { display: none; } .gzmn-ls button { break-inside: avoid; } .gzmn hr { margin: 3px 10px; } }
+/* c：左边滑出的抽屉。左上那颗留在原处、变成「×」；头像居中，「切换账号」沉到最底下 */
+.gzmn-btn.is-x { z-index: 6; }
+.gzmn.is-dr { left: 0; top: 0; bottom: 0; width: min(76%, 312px); max-width: none; padding: 0; border-width: 0 2.2px 0 0; border-radius: 0 24px 24px 0; box-shadow: 10px 0 30px rgba(29,27,24,.16); touch-action: pan-y; animation: gzmnDr .28s cubic-bezier(.22,.8,.3,1) both; }
+.gzmn.is-dr .gzmn-in { height: 100%; max-height: none; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 26px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 14px); }
+.gzmn.is-dr .gzmn-me { width: auto; align-self: center; display: flex; flex-direction: column; gap: 9px; padding: 4px 18px 8px; text-align: center; max-width: calc(100% - 84px); }
+.gzmn.is-dr .gzmn-me > i { width: 76px; height: 76px; }
+.gzmn.is-dr .gzmn-me > span { max-width: 100%; }
+.gzmn.is-dr .gzmn-me b { font-size: 19px; }
+.gzmn.is-dr .gzmn-me small { font-size: 12.5px; }
+.gzmn.is-dr .gzmn-me > svg { display: none; }
+.gzmn.is-dr .gzmn-me b { padding-left: 13px; }
+.gzmn.is-dr .gzmn-me b::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 7px; border: solid rgba(29,27,24,.42); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
+.gzmn.is-dr hr { margin: 8px 12px; }
+.gzmn.is-dr .gzmn-me + hr { margin-top: 12px; }
+.gzmn.is-dr .gzmn-ls { flex: 1 0 auto; display: flex; flex-direction: column; }
+.gzmn.is-dr .gzmn-ls hr:last-of-type { margin-top: auto; }
+.gzmn.is-dr .gzmn-it { min-height: 54px; gap: 15px; }
+.gzmn.is-dr .gzmn-it b { font-size: 17px; }
+.gzmn.is-dr .gzmn-it > svg { width: 25px; height: 25px; }
+.gzmn.is-dr.is-off { transition: transform .22s cubic-bezier(.4,0,.8,.5); opacity: 1; transform: translateX(-104%); }
+@keyframes gzmnDr { from { transform: translateX(-104%); } }
+@media (max-width: 340px), (max-height: 560px) { .gzmn-it, .gzmn.is-dr .gzmn-it { min-height: 42px; } }
+@media (max-height: 520px) and (orientation: landscape) { .gzmn:not(.is-dr) { width: 392px; } .gzmn:not(.is-dr) .gzmn-ls { columns: 2; column-gap: 8px; } .gzmn:not(.is-dr) .gzmn-ls hr { display: none; } .gzmn-ls button { break-inside: avoid; } .gzmn hr { margin: 3px 10px; } }
+@media (max-height: 520px) { .gzmn.is-dr .gzmn-in { padding-top: 10px; padding-bottom: 8px; } .gzmn.is-dr .gzmn-me { flex-direction: row; padding: 0 0 0 36px; text-align: left; } .gzmn.is-dr .gzmn-me > i { width: 50px; height: 50px; } .gzmn.is-dr .gzmn-me b { padding-left: 0; } .gzmn.is-dr hr, .gzmn.is-dr .gzmn-me + hr { margin: 4px 12px; } }
 @media (prefers-reduced-motion: reduce) { .gzmn, .gzmn-bg, .gzmn-row { animation: none; } .gzmn.is-off, .gzmn-bg.is-off { transition: none; } }
 
 /* 「我的」拆两页（gongzhu-me-pv.js SPLIT）：各留各的卡片；顶栏右边 = 余额（同商店 / 会员中心），「商店」「兑换」两颗都在菜单里了 */
@@ -213,10 +237,10 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
   function close(slow) {
     if (!pan) return;
     const p = pan, b = bg; pan = bg = null;
-    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-expanded', 'false'); if (DR) { btn.classList.remove('is-x'); paint(); }
     setTimeout(() => {
       p.classList.add('is-off'); b.classList.add('is-off');
-      setTimeout(() => { p.remove(); b.remove(); }, 180);
+      setTimeout(() => { p.remove(); b.remove(); }, DR ? 230 : 180);
     }, slow ? 330 : 0);
   }
   function openMenu() {
@@ -226,15 +250,15 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
     const it = (k, ic, t, more, cls) => '<button type="button" class="gzmn-it' + (cls ? ' ' + cls : '') + '" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (more || '') + '</button>';
     const coins = Me().coins ? Me().coins() : 0;
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
-    pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
+    pan = document.createElement('div'); pan.className = DR ? 'gzmn is-dr' : 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><button type="button" class="gzmn-me' + (vd ? ' is-vip' : '') + '" data-k="me" aria-label="个人档案"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nick) + '</b>' + (gid ? '<small>拱猪号 ' + esc(gid) + '</small>' : '') + '</span>' + IC.chev + '</button>' +
       (V === 'b' ? it('led', Me().COIN || '', '<span data-coins>' + coins.toLocaleString('en-US') + '</span>', '', 'is-bal') : '') + '<hr><div class="gzmn-ls">' +
-      (V === 'b' ? it('task', IC.task, '每日任务', badge()) + it('vc', vipIc('m'), '会员', vd ? '<small>剩 ' + vd + ' 天</small>' : '', 'is-vc') : '') +
+      (V === 'b' ? it('task', IC.task, '每日任务', badge()) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '', 'is-vc') : '') +
       it('shop', IC.shop, '商店') + it('code', IC.code, '兑换码') + '<hr>' + it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + '<hr>' + it('sw', IC.swap, '切换账号') + '</div></div>';
     const cv = cover(); cv.append(bg, pan);
     btn.setAttribute('aria-expanded', 'true');
     const S = window.GongzhuSocial;
-    if (S && S.popTail) S.popTail(pan, btn.offsetLeft + btn.offsetWidth / 2 - pan.offsetLeft);
+    if (DR) { btn.classList.add('is-x'); paint(); drag(pan); } else if (S && S.popTail) S.popTail(pan, btn.offsetLeft + btn.offsetWidth / 2 - pan.offsetLeft);
     bg.addEventListener('click', () => close());
     pan.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; close(PAGE[k]); GO[k](); });
     pan.addEventListener('keydown', (e) => {
@@ -243,6 +267,25 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
       if (d) { e.preventDefault(); bs[(i + d + bs.length) % bs.length].focus(); }
     });
     pan.querySelector('button').focus({ preventScroll: true });
+  }
+
+  // 抽屉跟着手指往左推；推过四分之一、或甩得快就收起，不然弹回去
+  function drag(p) {
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, on = 0;   // on：0 还没定 / 1 横推 / -1 是在上下滑
+    p.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; on = 0; }, { passive: true });
+    p.addEventListener('touchmove', (e) => {
+      const t = e.touches[0], ax = t.clientX - x0, ay = t.clientY - y0;
+      if (!on && Math.hypot(ax, ay) > 8) { on = Math.abs(ax) > Math.abs(ay) ? 1 : -1; if (on > 0) { p.style.animation = 'none'; p.style.transition = 'none'; } }
+      if (on > 0) { dx = Math.min(0, ax); p.style.transform = 'translateX(' + dx + 'px)'; }
+    }, { passive: true });
+    const end = () => {
+      if (on <= 0) return;
+      const out = -dx > p.offsetWidth / 4 || (dx < -24 && -dx / (Date.now() - t0) > .5);
+      p.style.transition = 'transform .2s ease-out'; p.style.transform = out ? 'translateX(-104%)' : '';
+      on = 0;
+      if (out && pan === p) close();
+    };
+    p.addEventListener('touchend', end); p.addEventListener('touchcancel', end);
   }
 
   function paint() {
@@ -255,8 +298,8 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
       // a：余额点开就是流水；别的模块用代码点它（绑完邮箱回来…）照旧开「我的」
       chip.addEventListener('click', (e) => { if (!e.isTrusted || !Me().ledger) return; e.stopImmediatePropagation(); Me().ledger(); }, true);
     }
-    const n = badge(), sig = V + n;
-    if (btn.dataset.sig !== sig) { btn.dataset.sig = sig; btn.innerHTML = IC.menu + (V === 'b' ? n : ''); btn.setAttribute('aria-label', V === 'b' && n ? '菜单（有 ' + news() + ' 样可领取）' : '菜单'); }
+    const n = badge(), op = DR && !!pan, sig = V + n + op;
+    if (btn.dataset.sig !== sig) { btn.dataset.sig = sig; btn.innerHTML = op ? IC.x : IC.menu + (V === 'b' ? n : ''); btn.setAttribute('aria-label', op ? '关闭菜单' : V === 'b' && n ? '菜单（有 ' + news() + ' 样可领取）' : '菜单'); }
     if (V === 'a') {
       if (chip.getAttribute('aria-label') !== '猪币流水') chip.setAttribute('aria-label', '猪币流水');
       if (!row) {
@@ -264,7 +307,7 @@ ${V === 'a' ? `#gzCover .gzme-chip { left: calc(env(safe-area-inset-left, 0px) +
         f.parentNode.insertBefore(row, f);
         row.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) GO[b.dataset.k](); });
       }
-      if (row.dataset.sig !== sig) { row.dataset.sig = sig; row.innerHTML = '<button type="button" data-k="task"><i>' + IC.task + n + '</i><span>任务</span></button><button type="button" data-k="vc"><i>' + vipIc('r') + '</i><span>会员</span></button>'; }
+      if (row.dataset.sig !== V + n) { row.dataset.sig = V + n; row.innerHTML = '<button type="button" data-k="task"><i>' + IC.task + n + '</i><span>任务</span></button><button type="button" data-k="vc"><i>' + vipIc('r') + '</i><span>会员</span></button>'; }
     }
   }
   let busy = false;
