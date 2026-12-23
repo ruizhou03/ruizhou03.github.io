@@ -118,7 +118,13 @@
 .gzmp.is-v-task .gzmp-in > .gzmp-card:not(.gzid-nb, .gzmp-sign), .gzmp.is-v-sign .gzmp-in > .gzmp-card:not(.gzmp-sign), .gzmp.is-v-medal .gzmp-in > .gzmp-card:not(:has(.gzmp-wall2)), .gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-top .gzmp-redeem { display: none !important; }
 .gzmp.is-v-sign .gzmp-sign > :is(.gzsg-h, .gzmp-h2, .gzmp-tks), .gzmp.is-v-task .gzmp-sign > :not(.gzmp-h2, .gzmp-tks) { display: none !important; }
 .gzmp.is-v-medal .gzmp-h { font-size: 0; justify-content: flex-end; }   /* 页名就是「勋章」，卡片上不再写一遍 */
-.gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-top .gzmp-mini { left: auto; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); height: 36px; padding: 0 13px 0 8px; opacity: 1; transform: none; }
+/* 整页顶栏（签到、任务、商店、会员中心、战绩、勋章、流水都是这一条）：左上只有返回箭头，页名在正中间，右边是余额。
+ * 2026-12-23 用户：「‹ 签到」挨在一起，容易读成「返回签到」（以前的「‹ 主页面」就是那个意思）。右边太宽时页名自己往左让，不会叠上 */
+.gzmp.is-b .gzmp-top { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; padding-right: calc(env(safe-area-inset-right, 0px) + 8px); }
+.gzmp.is-b .gzmp-top > * { grid-row: 1; min-width: max-content; } .gzmp.is-b .gzmp-top > .gzmp-x { grid-column: 1; justify-self: start; min-width: 0; }
+.gzmp.is-b .gzmp-top > h2 { grid-column: 2; margin-right: -.1em; white-space: nowrap; } .gzmp.is-b.gzvc .gzmp-top > h2 { margin-right: -.24em; }
+.gzmp.is-b .gzmp-top > :is(.gzsh-bal, .gzmp-mini, .gzmp-tktabs) { grid-column: 3; justify-self: end; margin: 0 6px 0 0; } .gzmp.is-b .gzmp-top > .gzsh-vbadge { display: none; }
+.gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-top .gzmp-mini { position: relative; left: auto; right: auto; top: auto; height: 36px; padding: 0 13px 0 8px; opacity: 1; transform: none; }
 .gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-mini.is-pop { animation: gzme-pop .4s ease-out; }
 /* 签到页底下的主键（整页布景、月历、任务条的样子在 gongzhu-day-pv.js） */
 .gzsg-go { display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; width: 100%; max-width: 440px; height: 48px; margin: 20px auto 0; font-size: 17px; font-weight: 700; letter-spacing: .06em; }

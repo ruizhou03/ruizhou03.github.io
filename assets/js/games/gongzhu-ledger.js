@@ -306,13 +306,13 @@
       const b = build(api.read(), Date.now());
       range = b.first === b.today ? 'd1' : 'd7'; cat = 'all'; show = 30; opened = new Set(); pageSeen = null; balNow = null;
       page = document.createElement('section');
-      const one = RG(), bal = '<div class="gzlg-bal">' + api.COIN + '<b></b></div><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>';
+      const one = RG(), tabs = '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + RANGES.map((r) => '<button type="button" role="tab" data-lgr="' + r[0] + '">' + r[1] + '</button>').join('') + '</span>';   // 一体式：放在走势图底下（顶栏正中间是页名）
+      const bal = '<div class="gzlg-bal">' + api.COIN + '<b></b></div><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>';
       page.className = 'gzmp is-b is-pol gzlg' + (one ? ' is-one' : '');
       page.setAttribute('role', 'dialog');
       page.setAttribute('aria-label', '流水');
-      page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-lgx aria-label="返回">' + api.back + '</button><h2>流水</h2>' +
-        '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + RANGES.map((r) => '<button type="button" role="tab" data-lgr="' + r[0] + '">' + r[1] + '</button>').join('') + '</span></div>' +
-        '<div class="gzmp-body"><div class="gzmp-in">' + (one ? one.scene('led', bal, 'data-lgch tabindex="0" role="img"') + '<div class="gzon-w"><div class="gzlg-cats"></div><div class="gzlg-list"></div></div>'
+      page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-lgx aria-label="返回">' + api.back + '</button><h2>流水</h2>' + (one ? '' : tabs) + '</div>' +
+        '<div class="gzmp-body"><div class="gzmp-in">' + (one ? one.scene('led', bal, 'data-lgch tabindex="0" role="img"') + '<div class="gzon-rg">' + tabs + '</div><div class="gzon-w"><div class="gzlg-cats"></div><div class="gzlg-list"></div></div>'
           : '<div class="gzmp-card">' + bal + '<div class="gzlg-ch is-full" data-lgch tabindex="0" role="img"></div></div><div class="gzmp-card gzlg-cats"></div><div class="gzmp-card gzlg-list"></div>') + '</div></div>';
       document.body.appendChild(page);
       page.addEventListener('click', click);

@@ -3675,6 +3675,7 @@
     openDialog('<h2 class="gz-sr">' + finalTitle(losers) + '</h2>' + body + '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
       d.classList.add('is-final', 'is-' + (pod ? 'final-p' : GZPV));
       settleBox(d, true);
+      if (pod && window.GongzhuDay && window.GongzhuDay.podium) window.GongzhuDay.podium(d);
       if (pod) bindEndPays(d, pays, me, intro);
       // ?gzmdr=b（2026-12-14 预览）：这一盘新拿到的勋章，等领奖台的金币放完再一枚枚整页弹（gongzhu-me-pv.js mdRun）
       if (intro && mePv && mePv.medals && !match.demo && !match.tutorial) {

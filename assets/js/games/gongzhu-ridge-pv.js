@@ -116,6 +116,7 @@
 .gzmp.is-one { background: #f8ebe0; }
 .gzmp.is-one .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
 .gzmp.is-one .gzmp-in { flex: 1 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; max-width: none; background: #fffdf8; }
+.gzon-rg { display: flex; justify-content: center; padding: 10px 20px 0; } .gzon-rg .gzlg-rg { margin: 0; } .gzon-rg .gzlg-rg button { padding: 8px 15px; }
 .gzon-w { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 40px); }
 .gzon-h { display: flex; align-items: center; gap: 16px; padding: 22px 0 12px; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .3em; color: #6a6358; white-space: nowrap; }
 .gzon-h::before, .gzon-h::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzon-h::before { margin-right: .3em; }

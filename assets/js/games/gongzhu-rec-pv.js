@@ -279,13 +279,15 @@
     try { store = S().data(); } catch (_) { return; }
     const has = { s: store.games.some((g) => g.m === 's'), n: store.games.some((g) => g.m === 'n') };
     const tabs = has.s && has.n ? '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + [['all', '全部'], ['solo', '单机'], ['net', '联机']].map((x) => '<button type="button" role="tab" data-m="' + x[0] + '">' + x[1] + '</button>').join('') + '</span>' : '';
-    const box = shell('战绩', tabs, 'gzrc-s'), body = box.parentNode;
+    const box = shell('战绩', root.GongzhuRidge ? '' : tabs, 'gzrc-s'), body = box.parentNode;
     let mode = 'all', show = 10, open = new Set(), d = null, first = true;
     const paint = () => {
       d = calc(store, mode, S());
-      page.querySelectorAll('[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      const mark = () => page.querySelectorAll('[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      mark();
       if (root.GongzhuRidge) {
-        box.innerHTML = oneTop(d) + '<div class="gzon-w">' + '<div>' + podium(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + bestCard(d) + '</div>' + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
+        box.innerHTML = oneTop(d) + (tabs ? '<div class="gzon-rg">' + tabs + '</div>' : '') + '<div class="gzon-w">' + '<div>' + podium(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + bestCard(d) + '</div>' + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
+        mark();
         const go = bindTrend(box.querySelector('[data-tr]'), d.trend);
         if (first && go && !still()) go();
         first = false;
