@@ -113,12 +113,13 @@ button.gzv-rules { cursor: pointer; }
 .gzv-mc { position: relative; display: grid; place-items: center; width: 38px; aspect-ratio: 100 / 130; box-sizing: border-box; border-radius: 7px; border: 1.5px solid #fff;
   box-shadow: 0 1px 3px rgba(29, 27, 24, 0.24); font-style: normal; }
 .gzv-mc svg { width: 92%; height: auto; display: block; }
-.gzv-mc.is-turnSec { background: #e3ecf5; transform: rotate(-2.5deg); }
-.gzv-mc.is-end { background: #f3e6cf; transform: rotate(2deg) translateY(-1px); }
+/* 规则小牌一律端正摆（2026-12-24 用户：图标不要歪歪扭扭，点没点中都一样）*/
+.gzv-mc.is-turnSec { background: #e3ecf5; }
+.gzv-mc.is-end { background: #f3e6cf; }
 button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7); }
 .gzv-seal { position: absolute; right: -9px; top: -8px; width: 20px; height: 20px; border-radius: 50%; background: #b4392c; color: #fffdf8; font-size: 11px; font-weight: 700;
-  display: grid; place-items: center; box-shadow: 0 0 0 1.5px #fffdf8, 0 1px 2px rgba(29, 27, 24, 0.3); transform: rotate(12deg); animation: gzv-seal-in 0.45s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes gzv-seal-in { from { transform: rotate(12deg) scale(1.8); opacity: 0; } to { transform: rotate(12deg); opacity: 1; } }
+  display: grid; place-items: center; box-shadow: 0 0 0 1.5px #fffdf8, 0 1px 2px rgba(29, 27, 24, 0.3); animation: gzv-seal-in 0.45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes gzv-seal-in { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* 分数清零的画：转圈的箭头围着一块记分牌，−158 翻成 0；猪在右下蹦。清零了 = 只剩 0、猪笑 */
 .is-reset .gz-cf-ring { animation-duration: 2.2s; }
@@ -213,18 +214,18 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzv-board { left: 43px; width: 74px; }
 .gzv-board .gzv-b-a.is-l5 { font-size: 16px; } .gzv-board .gzv-b-a.is-l6 { font-size: 13px; }
 /* 2026-12-16：明牌规则小牌（两局之间、大厅同一套）；大厅那排照两局之间的样子 */
-.gzv-mc.is-expose { background: #f6e3de; transform: rotate(-1.5deg); }
+.gzv-mc.is-expose { background: #f6e3de; }
 .gzl-rules.gzl-cards { gap: 18px; margin: 18px auto 6px; }
 .gzl-rules.gzl-cards:not(.is-host) { cursor: default; }
 
 /* ───── 联机房间的规则卡片（2026-12-23，gongzhu.js GZRS；?gzrs=0 回旧）─────
  * 等人页改规则 / 两局之间改规则 / 别人看规则 / 「房主修改了规则」同一套。
- * 选项 = 桌上那种规则小牌。没选的白底平放，点中的上色、翘起来（和桌上摆的一模一样），下面的字变朱红；点不了的整张淡掉 */
+ * 选项 = 桌上那种规则小牌。没选的白底，点中的上色、描朱红边，下面的字变朱红；都端正摆、同一排一样高，点没点中位置不动（2026-12-24 用户）；点不了的整张淡掉 */
 .gzx-dlg-b .gz-dialog.gzrs-dlg { width: min(372px, 100%); text-align: center; }
 .gzx-dlg-b .gz-dialog.gzrs-dlg.is-see { width: min(320px, 100%); }
 .gzx-dlg-b .gz-dialog.gzrs-dlg > h2 { margin-bottom: 4px; }
 .gzrs-pick .gzl-sec { margin: 12px 0 12px; }
-.gzrs-row { display: grid; grid-template-columns: 1.12fr 1.12fr 0.9fr 0.86fr; justify-items: center; }   /* 头两张底下的字长，格子给宽一点 */
+.gzrs-row { display: grid; grid-template-columns: 1.12fr 1.12fr 0.9fr 0.86fr; justify-items: center; align-items: start; }   /* 头两张底下的字长，格子给宽一点；字折成两行时牌也都从上沿对齐 */
 .gzrs-row.is-n3 { grid-template-columns: repeat(3, minmax(0, 25%)); justify-content: center; }
 .gzrs-row.is-n2 { grid-template-columns: repeat(2, minmax(0, 25%)); justify-content: center; }
 .gzrs-c { display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -233,12 +234,9 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzrs-pick .gzrs-o { width: 100%; padding: 6px 0 2px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzrs-pick .gzrs-o .gzv-mc { transition: transform 0.28s cubic-bezier(.3, 1.5, .5, 1), background 0.18s, box-shadow 0.18s; }
 .gzrs-pick .gzrs-o .gzrs-c small { transition: color 0.18s; }
-.gzrs-pick .gzrs-o[aria-pressed="false"] .gzv-mc { background: #fff; transform: none; box-shadow: 0 0 0 1px rgba(29, 27, 24, 0.13); }
+.gzrs-pick .gzrs-o[aria-pressed="false"] .gzv-mc { background: #fff; box-shadow: 0 0 0 1px rgba(29, 27, 24, 0.13); }
 .gzrs-pick .gzrs-o[aria-pressed="false"] svg { opacity: 0.62; }
-.gzrs-pick .gzrs-o[aria-pressed="true"] .gzv-mc { box-shadow: 0 0 0 2px var(--gz-seal, #b4392c), 0 7px 14px rgba(29, 27, 24, 0.2); }
-.gzrs-pick .gzrs-o[aria-pressed="true"] .gzv-mc.is-turnSec { transform: translateY(-5px) rotate(-3deg); }
-.gzrs-pick .gzrs-o[aria-pressed="true"] .gzv-mc.is-end { transform: translateY(-5px) rotate(2.5deg); }
-.gzrs-pick .gzrs-o[aria-pressed="true"] .gzv-mc.is-expose { transform: translateY(-5px) rotate(-2deg); }
+.gzrs-pick .gzrs-o[aria-pressed="true"] .gzv-mc { box-shadow: 0 0 0 2px var(--gz-seal, #b4392c), 0 4px 10px rgba(29, 27, 24, 0.18); }
 .gzrs-pick .gzrs-o[aria-pressed="true"] small { color: var(--gz-seal, #b4392c); font-weight: 700; }
 .gzrs-pick .gzrs-o:active:not(:disabled) .gzv-mc { transform: scale(0.95); }
 .gzrs-pick .gzrs-o:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -251,7 +249,7 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzrs-diff + .gzrs-diff { border-top: 1px solid rgba(29, 27, 24, 0.12); }
 .gzrs-diff .gzv-mc { width: 58px; border-radius: 10px; }
 .gzrs-diff .gzl-arrow { font-style: normal; font-size: 20px; color: var(--gz-seal); font-weight: 700; }
-.gzrs-diff .is-old .gzv-mc { background: #f1eee7; border-color: #f1eee7; transform: none; box-shadow: none; }
+.gzrs-diff .is-old .gzv-mc { background: #f1eee7; border-color: #f1eee7; box-shadow: none; }
 .gzrs-diff .is-old svg { opacity: 0.4; filter: grayscale(1); }
 .gzrs-diff .is-old small { color: var(--gz-ink-mute, #6b645b); }
 .gzrs-diff > :last-child small { font-weight: 700; }
