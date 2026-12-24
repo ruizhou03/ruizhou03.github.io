@@ -74,7 +74,19 @@
   /* 商店（2026-12-23 用户：照签到 / 任务的一体式来）：同一片天和山，最前面那座山坡铺着桌布，牌扇（或头像框）立在坡上，背后是太阳。
    * 换牌背 / 桌布 / 头像框，这一幕当场跟着换。o = { kind: 'back' | 'felt' | 'frame', cloth: 桌布的 css, head: 左上角那段, art: 立在坡上的东西 } */
   const TB = 138, tbY = (x) => 44 - 34 * Math.sin(Math.PI * x);
+  /* o.lay（?gzsl=b，2026-12-24）：上半页大图。桌布是整块的（.fl），平时露出坡下面那一截，看桌布时往上铺满；坡线用百分比，clip-path 两头点数一样才能过渡。o.full = 「全屏预览」键 */
+  function shopLay(o) {
+    const A = '#efdccf', B = '#ead2c4', xs = Array.from({ length: 25 }, (_, i) => i / 24), y = (x) => 53 - 8 * Math.sin(Math.PI * x), d = (dy) => xs.map((x, i) => (i ? 'L' : 'M') + P(x * 100) + ' ' + P(y(x) + dy)).join('');
+    const clip = (f) => 'polygon(' + xs.map((x) => P(x * 100) + '% ' + P(f(x)) + '%').join(',') + ',100% 100%,0 100%)';
+    return '<div class="gzdy is-shop is-lay is-' + o.kind + '" style="--ridge:' + clip(y) + ';--all:' + clip(() => 0) + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('10%', '30%', 44, 0) + cloud('84%', '26%', 52, -9) + '</div><div class="hd">' + o.head + '</div>' +
+      '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
+      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
+      '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/><path class="e1" d="' + d(2.200) + '"/></svg>' +
+      '<svg class="ft" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11C25 25 60 1 100 15V31H0Z" fill="#fffdf8"/></svg>' +
+      '<div class="art">' + o.art + '</div>' + o.full + '</div>';
+  }
   function shop(o) {
+    if (o.lay) return shopLay(o);
     const A = '#efdccf', B = '#ead2c4', xs = Array.from({ length: 41 }, (_, i) => i / 40), d = (dy) => xs.map((x, i) => (i ? 'L' : 'M') + P(x * 100) + ' ' + P(tbY(x) + dy)).join('');
     const front = 'M0 ' + (TB - 20) + 'C25 ' + (TB - 6) + ' 60 ' + (TB - 30) + ' 100 ' + (TB - 16) + 'V' + (TB + 1) + 'H0Z';
     return '<div class="gzdy is-shop is-' + o.kind + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('10%', '46%', 44, 0) + cloud('80%', '20%', 52, -9) + cloud('66%', '52%', 30, -16) + '</div><div class="hd">' + o.head + '</div>' +
@@ -342,6 +354,36 @@
 /* 选了别的才出来的主键：贴着屏幕底 */
 .gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; } .gzsh-shop.is-day .gzsh-dock.is-still .gzsh-act { animation: none; }
 @keyframes gzdyDock { from { transform: translateY(18px); opacity: 0; } }
+/* 新布局（?gzsl=b，2026-12-24 用户：桌布要整张看）：上半页大图固定，顶栏浮在上面；下面只有外观那几排自己滚，主键贴底 */
+.gzsh-shop.is-lay { --top: calc(env(safe-area-inset-top, 0px) + 56px); --ax: max(-92px, 84px - 50vw); --ay: 0px; --sh: calc(var(--top) + clamp(180px, 62vh - 185px, 440px)); --k: 1; }
+.gzmp.gzsh-shop.is-lay .gzmp-top { position: absolute; left: 0; right: 0; top: 0; z-index: 6; }
+.gzmp.gzsh-shop.is-lay .gzmp-body { position: absolute; inset: 0; overflow: hidden; background: #fffdf8; } .gzmp.gzsh-shop.is-lay .gzmp-in { flex: 1 1 0; min-height: 0; position: relative; }
+.gzsh-shop.is-lay .gzsh-looks { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } .gzsh-shop.is-lay .gzsh-tabrow { flex: none; }
+.gzsh-shop.is-lay .gzsh-grid { flex: 1 1 0; min-height: 0; align-content: start; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
+.gzsh-shop.is-lay .gzsh-dock { position: absolute; left: 0; right: 0; } .gzsh-shop.is-lay .gzsh-end { display: none; }
+.gzdy.is-lay { min-height: 0; height: var(--sh); } .gzdy.is-lay .hd { top: calc(var(--top) + 6px); }
+.gzdy.is-lay .sun { top: auto; bottom: 40%; } .gzdy.is-lay .sp { bottom: 42%; }
+.gzdy.is-lay :is(.fl, .rg) { position: absolute; inset: 0; width: 100%; height: 100%; } .gzdy.is-lay .fl { clip-path: var(--ridge); transition: clip-path .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt { cursor: pointer; } .gzdy.is-lay.is-felt .fl { clip-path: var(--all); }
+.gzdy.is-lay .fl.is-in { animation: gzdyArt .3s ease-out; } .gzdy.is-lay .rg { transition: opacity .2s; } .gzdy.is-lay.is-felt .rg { opacity: 0; } .gzdy.is-lay .rg path { fill: none; vector-effect: non-scaling-stroke; } .gzdy.is-lay .rg .e0 { stroke: #cdb99b; stroke-width: 3; } .gzdy.is-lay .rg .e1 { stroke: #b9a27e; stroke-width: 1.4; stroke-dasharray: 5 5; opacity: .7; }
+.gzdy.is-lay .ft { position: absolute; left: 0; bottom: 0; width: 100%; height: 30px; }
+.gzdy.is-lay .art { bottom: 29%; transform: scale(var(--k)); left: 50%; } .gzdy.is-lay .art .gzsh-bk { width: 96px; height: 134px; left: -48px; top: -134px; border-radius: 9px; } .gzdy.is-lay .art .f1 { transform: translateX(-55px) rotate(-14deg); } .gzdy.is-lay .art .f2 { transform: translateY(-9px); } .gzdy.is-lay .art .f3 { transform: translateX(55px) rotate(14deg); }
+/* 看桌布时三张牌收成一张、挪到左边（大小不变），把桌布上的图案让出来 */
+.gzdy.is-lay .art .gzsh-bk { transition: transform .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt .art .gzsh-bk { transform: translate(var(--ax), var(--ay)) rotate(-9deg); }
+.gzdy.is-lay .art .gzsh-av { width: 156px; height: 156px; left: -78px; bottom: -10px; }
+.gzsh-fk { position: absolute; z-index: 3; right: max(14px, calc(50% - 300px)); top: calc(var(--top) + 6px); display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 10px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 16px; background: #fffdf8; color: #1d1b18; font: 700 13px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .04em; cursor: pointer; animation: gzdyArt .3s ease-out; } .gzsh-fk svg { width: 15px; height: 15px; }
+.gzsh-shop.is-lay .gzsh-g-felt { --it: 88px; } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt { width: 60px; height: 88px; margin: 0 0 7px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt::after { content: none; }
+@media (max-height: 760px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .8; --ax: -168px; --ay: 33px; } .gzdy.is-shop.is-lay .art { left: 60%; transform: scale(var(--k)); } }
+@media (max-height: 600px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .66; --ax: -178px; --ay: 52px; } .gzdy.is-shop.is-lay .art { left: 62%; } }
+.gzsh-shop.is-lay :is(.gzsh-cf, .gzsh-rn) { z-index: 9; }   /* 确认框、续费窗要盖住浮着的顶栏和全屏预览 */
+/* 全屏预览：背景位置照牌桌（--fp / --fs，横屏 --fpl / --fsl），中间一墩牌 */
+.gzsh-full { --gz-card: #fffdf8; --gz-black: #1d1b18; --gz-red: #b4392c; position: absolute; inset: 0; z-index: 7; opacity: 0; transition: opacity .24s; } .gzsh-full.is-on { opacity: 1; }
+.gzsh-full.is-art { background-repeat: no-repeat; background-position: var(--fp); background-size: var(--fs); } @media (orientation: landscape) { .gzsh-full.is-art { background-position: var(--fpl); background-size: var(--fsl); } }
+.gzsh-fx { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 8px); width: 44px; height: 44px; padding: 10px; border: 0; background: none; color: #1d1b18; cursor: pointer; } .gzsh-fx svg { display: block; width: 24px; height: 24px; }
+.gzsh-full h3 { position: absolute; left: 60px; right: 60px; top: calc(env(safe-area-inset-top, 0px) + 8px); margin: 0; font-size: 21px; line-height: 44px; font-weight: 700; letter-spacing: .1em; text-align: center; }
+.gzsh-ft { position: absolute; left: 50%; top: 47%; width: 0; height: 0; } .gzsh-ft > svg { position: absolute; left: -31px; top: -33px; width: 62px; height: 62px; fill: rgba(29, 27, 24, .18); }
+.gzsh-ft > span { position: absolute; left: -29px; top: -42px; } .gzsh-ft .gz-card.gzsh-fc { --q: 58px; display: block; width: 58px; height: 83px; margin: 0; }
+.gzsh-ft .c1 { transform: translateY(-112px); } .gzsh-ft .c4 { transform: translateY(112px); } .gzsh-ft .c2 { transform: translateX(max(-37vw, -170px)); } .gzsh-ft .c3 { transform: translateX(min(37vw, 170px)); }
+.gzsh-fd { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); } .gzsh-shop .gzsh-fd .gzsh-act { display: flex; max-width: 480px; height: 50px; margin: 0 auto; }
 .gzsh-shop.is-day .gzsh-end { height: calc(env(safe-area-inset-bottom, 0px) + 20px); }
 @media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-vipc { gap: 6px; padding-left: 14px; padding-right: 14px; } .gzsh-shop.is-day .gzsh-vipc .gzsh-act { min-width: 68px; padding: 0 12px; } .gzsh-shop.is-day .gzsh-mcx { width: 78px; height: 48px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-4deg) scale(.78); } }
 @media (min-width: 700px) { .gzsh-shop.is-day .gzsh-grid { grid-template-columns: repeat(5, 1fr); } }
