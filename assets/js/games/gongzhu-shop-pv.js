@@ -56,7 +56,7 @@
     lilac: { bg: '#e7e3ee' },
     ink: { bg: '#ecebe6', pat: 'radial-gradient(ellipse at 15% 85%, rgba(29,27,24,.10), transparent 45%), radial-gradient(ellipse at 90% 10%, rgba(29,27,24,.07), transparent 40%)' },
     /* 有图案的桌布（2026-12-24 用户：纯色的不值 1 万）：sky 底色渐变，art 一层一张图 [文件, 竖屏位置, 竖屏大小, 横屏位置, 横屏大小]；
-     * tile / strip = 商店小格子 / 坡上那条，mini / scene = 新布局的小格子 / 上半页大图里怎么摆 [第几层, 位置, 大小]。第几层也可以直接写文件名（只给小格子用的图）：
+     * tile / strip = 商店小格子 / 坡上那条，mini / scene = 新布局的小格子 / 上半页大图里怎么摆，buy = 购买弹窗里怎么摆 [第几层, 位置, 大小]。第几层也可以直接写文件名（只给小格子用的图）：
      * 会员中心的千里江山就是单画的一张近景（2026-12-24 用户：缩小后核心元素没呈现出来），山铺满、红日完整、金线加粗
      * 用户定的规矩：图案任何时候都不能碰到牌桌中间表示花色的那一块；主图一律靠右下，左下留给自己的名字 */
     vip: { bg: '#f1e4c6', sky: 'linear-gradient(180deg, #f6eedb 0%, #f1e4c6 62%, #e9d8b0 100%)', art: [
@@ -64,17 +64,17 @@
     tile: [['jiangshan-tile', '50% 80%', 'cover']], strip: [[0, '100% 100%', 'auto 128px']], scene: [[0, 'right bottom', 'auto 52%'], [1, '56% 32%', '84px']], mini: [[0, '100% 100%', 'auto 58%'], [1, '10% 18%', '28px']] },
     qing: { bg: '#fcebe0', sky: 'linear-gradient(180deg, #fdf5ec 0%, #fcebe0 50%, #f9dfd2 100%)', art: [
       ['qing-hills', 'right bottom', 'auto 38%', 'right bottom', '100% auto'], ['qing-sun', '86% 30%', '130px', '70% 26%', '140px'], ['qing-clouds', '0 34%', '100% auto', '4% 22%', '34% auto']],
-    tile: [[0, '86% 100%', 'auto 74%'], [1, '14% 8%', '34px']], strip: [[0, '100% 100%', 'max(100%, 400px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.42) auto'], [1, '90% 36%', '104px'], [2, '0 44%', 'min(100%, 460px) auto']], mini: [[0, '97% 100%', 'auto 56%'], [1, '82% 12%', '26px']] },
+    tile: [[0, '86% 100%', 'auto 74%'], [1, '14% 8%', '34px']], strip: [[0, '100% 100%', 'max(100%, 400px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.42) auto'], [1, '90% 36%', '104px'], [2, '0 44%', 'min(100%, 460px) auto']], buy: [[0, '100% calc(100% - 4px)', '150% auto'], [1, '40% 14%', '104px'], [2, '0 12%', '100% auto']], mini: [[0, '97% 100%', 'auto 56%'], [1, '82% 12%', '26px']] },
     pond: { bg: '#d8e9e3', sky: 'linear-gradient(180deg, #eaf3ee 0%, #d8e9e3 55%, #bcd9d1 100%)', art: [
       ['pond-lotus', 'right bottom', 'auto 36%', 'right bottom', 'auto min(47%, 400px)'], ['pond-pads', 'left 30%', '128px', 'left 22%', '168px']],
-    tile: [[0, '60% 30%', 'auto 118%']], strip: [[0, '100% 60%', 'auto 170px']], scene: [[0, 'right bottom', 'auto 64%']], mini: [[0, '78% 100%', 'auto 66%']] },
+    tile: [[0, '60% 30%', 'auto 118%']], strip: [[0, '100% 60%', 'auto 170px']], scene: [[0, 'right bottom', 'auto 64%']], buy: [[0, 'right calc(100% - 6px)', 'auto 100%'], [1, 'left 22%', '92px']], mini: [[0, '78% 100%', 'auto 66%']] },
     snow: { bg: '#e3ebf1', sky: 'linear-gradient(180deg, #eef3f6 0%, #e3ebf1 60%, #d5e2ea 100%)', art: [
       ['snow-pines', 'right bottom', 'auto 30%', 'right bottom', 'auto min(46%, 350px)'], ['snow-steps', 'right 74%', '32% auto', '0 0', '0 0'], ['snow-steps-wide', '0 0', '0 0', '80% 58%', 'auto 58%'],
       ['snow-flakes', '0 0', '100% auto', '0 12%', '38% auto'], ['snow-flakes2', '0 100%', '100% auto', '96% 20%', '38% auto']],
-    tile: [[0, '100% 100%', 'auto 92%'], [1, '10% 0', 'auto 150%']], strip: [[0, '100% 100%', 'auto 136px'], [2, '14% 0', 'auto 220px']], scene: [[0, 'right bottom', 'auto 62%'], [1, '42% 140%', 'auto 76%'], [3, '0 0', 'min(100%, 460px) auto'], [4, '100% 12%', 'min(100%, 460px) auto']], mini: [[0, '100% 100%', 'auto 64%'], [1, '14% 0', 'auto 150%']] },
+    tile: [[0, '100% 100%', 'auto 92%'], [1, '10% 0', 'auto 150%']], strip: [[0, '100% 100%', 'auto 136px'], [2, '14% 0', 'auto 220px']], scene: [[0, 'right bottom', 'auto 62%'], [1, '42% 140%', 'auto 76%'], [3, '0 0', 'min(100%, 460px) auto'], [4, '100% 12%', 'min(100%, 460px) auto']], buy: [[0, 'right calc(100% - 8px)', 'auto 96%'], [1, '16% 150%', 'auto 96%'], [3, '0 0', '100% auto'], [4, '100% 12%', '100% auto']], mini: [[0, '100% 100%', 'auto 64%'], [1, '14% 0', 'auto 150%']] },
     wheat: { bg: '#fbefd0', sky: 'linear-gradient(180deg, #fdf7e7 0%, #fbefd0 55%, #f8e4b4 100%)', art: [
       ['wheat-field', 'right bottom', 'auto 37%', 'right bottom', '100% auto'], ['wheat-sun', '88% 28%', '128px', '76% 17%', '170px'], ['wheat-birds', '9% 31%', '96px', '24% 24%', '124px']],
-    tile: [[0, '94% 0', 'auto 118%'], [1, '-4px -4px', '36px']], strip: [[0, '100% 40%', 'max(100%, 446px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.5) auto'], [1, '86% 34%', '96px'], [2, '52% 26%', '78px']], mini: [[0, '91% 100%', 'auto 70%'], [1, '80% 10%', '30px']] },
+    tile: [[0, '94% 0', 'auto 118%'], [1, '-4px -4px', '36px']], strip: [[0, '100% 40%', 'max(100%, 446px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.5) auto'], [1, '86% 34%', '96px'], [2, '52% 26%', '78px']], buy: [[0, 'right bottom', '160% auto'], [1, '40% 24%', '104px'], [2, '10% 20%', '84px']], mini: [[0, '91% 100%', 'auto 70%'], [1, '80% 10%', '30px']] },
   };
   const feltUrl = (f) => '/assets/images/gongzhu/felt/' + f + '.svg?v=3';   // 改了图要把 v 加 1
   /* 商店新布局（2026-12-24 用户：牌背看得清，桌布要全屏看才看得出美感；同日点头上线）：上半页固定不动，看桌布时整块桌布铺满上半页、还能「全屏预览」，
@@ -629,17 +629,18 @@
       M.poor({ why, need, back: relook, leave: () => { const a = [shop, vc]; shop = vc = null; a.forEach((x) => { if (x) { x.classList.remove('is-on'); setTimeout(() => x.remove(), 320); } }); } });
       return true;
     }
-    /* 购买确认弹窗新样式（2026-12-24 用户：「这种购买的弹窗也希望好好设计样式」；预览 ?gzbuy=b）：上半截是一幕景，要买的东西立在坡上、高出弹窗上沿，
-     * 坡下面是名字、价钱、两颗键。桌布 = 整幕就是那块布；牌背 / 头像框 / 互动 = 站在自己正在用的桌布上（宣纸没图案，用商店那片天和山）；会员 = 黑金底、金卡。
-     * 会员有折扣时原价划掉、旁边标几折。look = { cat, id, nm, was: 原价 }，会员类只给 nm、sm */
-    const BUY_B = /[?&]gzbuy=b/.test(location.search);
+    /* 购买 / 开通会员的确认弹窗（2026-12-24 用户：「这种购买的弹窗也希望好好设计样式」，同日上线）：上半截是一幕景，要买的东西立在坡上、高出弹窗上沿，
+     * 坡下面是名字、价钱、两颗键。桌布 = 整幕就是那幅画、不摆牌（用户：此时的卖点是桌布），构图见 FELT 的 buy；牌背 / 头像框 / 互动 = 站在自己正在用的桌布上（宣纸没图案，用商店那片天和山）；会员 = 黑金底、金卡。
+     * 互动是静态贴纸：点开之前坡上刚演过一遍，价钱旁边不再循环播。会员有折扣时原价划掉、旁边标几折。look = { cat, id, nm, was: 原价 }，不给就是开通会员 30 天 */
     function buyArt({ cat, id }) {
-      const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art), three = (b) => '<div class="gzsh-fan">' + backHtml(b, 'f1') + backHtml(b, 'f2') + backHtml(b, 'f3') + '</div>';
+      const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
       const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
-      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? three(using('back')) : cat === 'back' ? three(id) : cat === 'emo' ? emoIc(id) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
-      return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
+      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'emo' ? emoIc(id) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
+      return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, cat === 'felt' && FELT[cloth].buy ? 'buy' : 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
     }
-    function buyCard(p, ok, host, yes, look) {
+    function confirmBuy(p, ok, look, host) {
+      const yes = look ? '' : '开通';
+      look = look || { nm: '开通会员', sm: '30 天' };
       const m = document.createElement('div'), off = look.was > p, lack = p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
       m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
         '<p class="gzcb-pr">' + (off ? '<s>' + fmt(look.was) + '</s>' : '') + priceHtml(p) + (off ? '<em>' + offTxt(rate().off) + '</em>' : '') + '</p>' +
@@ -651,13 +652,6 @@
       });
       (host || shop).appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
-    }
-    function confirmBuy(title, p, ok, host, yes, look) {   // yes：会员类（开通）用金键、写「开通」
-      if (BUY_B) { buyCard(p, ok, host, yes, look || { nm: '开通会员', sm: '30 天' }); return; }
-      const m = document.createElement('div'); m.className = 'gzsh-cf';
-      m.innerHTML = '<div class="gzsh-cfb' + (yes ? ' is-vip' : '') + '">' + (yes ? '<div class="gzsh-cfart" aria-hidden="true">' + bigCard(vtier()) + '</div>' : '') + '<p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (p > bal() ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
-      m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
-      (host || shop).appendChild(m);
     }
     // 真的买下一件：c = 给他看的价。成了返回买之前的余额；会员到期折扣没了 / 另一个标签页刚买过 / 没存进去都不扣，返回 null
     function buyLook(cat, id, c) {
@@ -918,7 +912,7 @@
             if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; }   // 另一个标签页刚开通过：不再收一次首月价
             vc.__fly = 1; paintVc(true); payFx(b0, vc.querySelector('.gzvc-card'), vc);
           };
-          if (GZVN) confirmBuy('开通会员 30 天', 30000, go, vc, '开通'); else go();
+          if (GZVN) confirmBuy(30000, go, null, vc); else go();
         }
       });
       paintVc();
@@ -954,16 +948,16 @@
         if (!a) return;
         if (a.dataset.act === 'close') { demoStop(); shop.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
         if (a.dataset.act === 'use') { closeFull(); d.use[tab] = pick || d.use[tab]; pick = null; save(); applyLooks(); paintShop(); return; }
-        if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', c, () => {
+        if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(c, () => {
           closeFull();
           const b0 = buyLook(tab, id, c); if (b0 == null) return;
-          pick = tab === 'emo' ? id : null; applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act') || shop.querySelector('.gzsh-tile.is-sel')); }, null, '', { cat: tab, id, nm: it[1] + TAB_NAME[tab], was: it[2] }); return; }
+          pick = tab === 'emo' ? id : null; applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act') || shop.querySelector('.gzsh-tile.is-sel')); }, { cat: tab, id, nm: it[1] + TAB_NAME[tab], was: it[2] }); return; }
         if (a.dataset.act === 'renew') { openRenew(); return; }
         if (a.dataset.act === 'adx') { closeAd(); return; }
         if (a.dataset.act === 'govip') { closeFull(); if (DAY()) openVc(); else goVip(); return; }   // 那一条可能关掉了，直接去会员中心开通
         if (a.dataset.act === 'vc') { openVc(); return; }
         if (a.dataset.act === 'lack') { const it = CAT[tab].find((x) => x[0] === pick); if (it) poor(it[1], costOf(it[2])); return; }
-        if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy('开通会员 30 天', 30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; } shop.__fly = 1; vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard, .gzsh-mcx')); }, null, '开通'); }
+        if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy(30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; } shop.__fly = 1; vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard, .gzsh-mcx')); }); }
       });
       paintShop();
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));
