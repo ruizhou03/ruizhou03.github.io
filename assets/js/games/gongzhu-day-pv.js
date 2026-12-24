@@ -240,7 +240,10 @@
 .gzmp.is-v-task .gzmp-tks { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 20px; }
 .gzmp.is-v-task .gzmp-tkpane, .gzmp.is-v-task .gzmp-tkpane[hidden] { display: block; }
 .gzmp.is-v-task .gzmp-tkpane::before { display: block; margin: 0; padding: 16px 0 6px; font-size: 14px; font-weight: 700; letter-spacing: .3em; text-indent: .3em; text-align: center; color: #6a6358; background: linear-gradient(90deg, #ded3c0 calc(50% - 2.5em), transparent 0 calc(50% + 2.5em), #ded3c0 0) 0 calc(50% + 5px) / 100% 1px no-repeat; }
-.gzmp.is-v-task .gzmp-tkpane[data-tkpane="n"]::before { content: '对局'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="p"]::before { content: '成就'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="k"]::before { content: '账号'; }
+.gzmp.is-v-task .gzmp-tkpane[data-tkpane="n"]::before { content: '对局'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="p"]::before { content: '成就'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="k"]::before { content: '账号'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="a"]::before { content: '福利'; }
+/* 页底「看广告领猪币」（?gzadp=c）：和签到页那颗同一个样子，跟着屏幕底 */
+.gzmp:not(.is-v-task) .gztk-dock { display: none; } .gztk-dock { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; }
+.gzmp.is-v-task .gzmp-sign:has(> .gztk-dock) { padding-bottom: 0; } .gztk-dock .gzsg-go { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 480px; height: 50px; margin: 0 auto; font-size: 17px; white-space: nowrap; pointer-events: auto; } @media (max-width: 350px) { .gztk-dock .gzsg-go { font-size: 15px; } } .gztk-dock.is-got { position: static; } .gztk-dock em { font-style: normal; } .gztk-dock .gzsg-go small { margin-left: 4px; font: 700 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #8a8273; }
 /* 新手限时任务（前 3 天）：同一片白地上的第一段 */
 .gzmp.is-v-task .gzmp-card.gzid-nb { flex: none; box-sizing: border-box; max-width: 600px; margin: 0 auto; padding: 0 20px; gap: 6px; border: 0; border-radius: 0; box-shadow: none; background: none; }
 .gzmp.is-v-task .gzid-nb .gzid-h { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0; padding: 16px 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .06em; color: #1d1b18; white-space: nowrap; }
@@ -379,7 +382,8 @@
 .gzmp.gzvc.vg-c .gzdy .sp .post em { background: #241d16; border-color: #a9853f; } .gzmp.gzvc.vg-c .gzdy .sp .post:is(.is-past, .is-cur) em { background: #f0cf86; border-color: #f0cf86; box-shadow: inset 0 0 0 2px #241d16; } .gzmp.gzvc.vg-c .gzdy .post .nm b { color: #f6e8c4; } .gzmp.gzvc.vg-c .gzdy .post .nm small { color: rgba(246, 232, 196, .65); }
 .gzmp.gzvc.is-day.vg-c .gzvc-lvl { background: #241d16; color: rgba(246, 232, 196, .75); } .gzmp.gzvc.is-day.vg-c .gzvc-perkbtn { color: #e6c983; } .gzmp.gzvc.is-day.vg-c .gzvc-gold { margin-top: 0; padding-top: 18px; } .gzmp.gzvc.vg-c .gzvc-gold .eg.is-t { display: none; }
 @media (max-width: 350px) { .gzvc-gold { padding-left: 14px; padding-right: 14px; } .gzvg-4 b { font-size: 19px; } .gzvg-4 li:nth-child(3) b { font-size: 15px; } .gzvg-n b { font-size: 23px; } .gzvc-gold h3 { gap: 10px; font-size: 15px; letter-spacing: .08em; } }
-@media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; } }
+@media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
+  .gzmp.is-v-task .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 2; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } }
 @media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
   document.head.appendChild(css);
