@@ -1,27 +1,28 @@
 /* 拱猪 · 商店里卖的互动（2026-12-24 用户：互动能不能有花猪币买的、会员才有的）—— 预览 ?gzemx=b，不带参数不加载，一切照旧
  *
  * 原来免费的那些（献花、泼水、鸡蛋、锤子、送猪、送羊……）一样都不动。新增六样：
- *   猪币买断：奶茶、蛋糕、阵雨、烟花；会员专属：锦鲤、舞狮。
+ *   猪币买断：奶茶、捏脸、飞碟、烟花；会员专属：锦鲤、招财猫。
  * 每样两套，照送猪 / 送羊的规矩：对真人友好，对机器人闹腾——
- *   奶茶  真人喝奶茶            | 奶茶反过来把机器人吸扁
- *   蛋糕  点蜡烛、吹灭、撒彩纸  | 整个糊脸上
- *   阵雨  下一会儿就出彩虹      | 越来越黑，一道雷劈成爆炸头
- *   烟花  头顶放三朵，最后一朵是猪鼻子 | 绑在火箭上送上天，打着小伞飘回来
- *   锦鲤  从头顶跃过龙门        | 拿尾巴左右开弓拍脸
- *   舞狮  摇头摆尾、吐一口彩带，戴上小狮子帽 | 一口吞了嚼两下再吐出来
+ *   奶茶    真人喝奶茶              | 奶茶反过来把机器人吸扁
+ *   捏脸    捏着两边轻轻拉一拉      | 拉到直哆嗦，松手弹回来转两圈
+ *   飞碟    吸到半空兜一圈再放回来  | 吸进去乱晃一阵，扔下来长了猪耳朵猪鼻子
+ *   烟花    头顶放三朵，最后一朵是猪头 | 绑在火箭上送上天，打着小伞飘回来
+ *   锦鲤    从头顶跃过龙门          | 拿尾巴左右开弓拍脸
+ *   招财猫  招一下手掉一拨元宝      | 把机器人的元宝一只只招走，最后扔回来一只砸头上
+ * 12-24 用户看过第一版：蛋糕（像生日限定）、阵雨（太复杂）、舞狮（不好）去掉，换成捏脸、飞碟、招财猫；烟花重做。别再提回来。
  * 本文件只管画和动画：gongzhu-social.js 把 create(h) 要来（h = 它那些小零件），扔的时候叫 play()。
  * 目录和价钱在 gongzhu-shop-pv.js 的 CAT.emo。改了动画时长要跟着改 CD_LEN（从扔出去到画面干净，毫秒） */
 (function (root) {
   'use strict';
-  const KEYS = ['tea', 'cake', 'rain', 'fire', 'koi', 'lion'];
-  const NAMES = { tea: '奶茶', cake: '蛋糕', rain: '阵雨', fire: '烟花', koi: '锦鲤', lion: '舞狮' };
+  const KEYS = ['tea', 'pinch', 'ufo', 'fire', 'koi', 'cat'];
+  const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', cat: '招财猫' };
   const REPLY = {
-    tea: ['谢谢你的奶茶', '我被喝了？'], cake: ['好甜', '奶油糊我一脸'], rain: ['雨停了', '我短路了'],
-    fire: ['好看！', '我飞起来了'], koi: ['沾沾好运', '别拿鱼打我'], lion: ['热闹热闹', '吐出来！'],
+    tea: ['谢谢你的奶茶', '我被喝了？'], pinch: ['脸都捏圆了', '快松手！'], ufo: ['再带我飞一圈', '刚才发生了什么'],
+    fire: ['好看！', '我飞起来了'], koi: ['沾沾好运', '别拿鱼打我'], cat: ['恭喜发财', '把钱还给我'],
   };
   const CD_LEN = {   // 2026-12-24 实测，几个座位、屏幕大小都一样
-    tea: [4850], teax: [4350], cake: [4600], cakex: [4050], rain: [4750], rainx: [4850],
-    fire: [4400], firex: [5600], koi: [4350], koix: [5600], lion: [4950], lionx: [5600],
+    tea: [4850], teax: [4350], pinch: [4400], pinchx: [4250], ufo: [5050], ufox: [5200],
+    fire: [4250], firex: [5600], koi: [4350], koix: [5600], cat: [4400], catx: [5400],
   };
 
   /* ───── 画（64 格，扁平贴纸，和现有道具同一套画法）───── */
@@ -50,32 +51,6 @@
       (o && o.straw === 0 ? '' : stk('M36.6 19.4 38.4 12.8', '#c93f38', 5.4) + stk('M37.2 17.4 38.4 12.8', '#e8736a', 1.6)) +
       eye(26, 36, 2.3) + eye(38, 36, 2.3) + (mad ? stk('M22.8 31.8l5 1.8M41.2 31.8l-5 1.8', INK, 1.9) : blush(22.8, 40.6) + blush(41.2, 40.6)) + snout(32, 41, 1);
   }
-  // 蛋糕：粉奶油滴边、三颗草莓、一根蜡烛（火苗单独一层，吹灭时藏掉）
-  const berry = (x, y, s) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + pth('M0 6C-4.6 3-5.2-1.6-2.6-3.2-1-4 1-4 2.6-3.2 5.2-1.6 4.6 3 0 6Z', '#dc4238') + pth('M-3.2-3.4 0-5.2 3.2-3.4 1.4-2.2 0-1-1.4-2.2Z', '#6fae5c') + circ(-1.5, 0, 0.5, '#fbd9a0') + circ(1.6, 0.4, 0.5, '#fbd9a0') + circ(0, 2.8, 0.5, '#fbd9a0') + '</g>';
-  const flame = () => g('gzx-flame', pth('M32 1.8c3.4 4 4 6 4 7.4a4 4 0 0 1-8 0c0-1.4.6-3.4 4-7.4Z', '#f5a623') + pth('M32 5.6c1.7 2 1.9 3 1.9 3.8a1.9 1.9 0 0 1-3.8 0c0-.8.2-1.8 1.9-3.8Z', '#fff0b0'));
-  function cake(o) {
-    const cd = !(o && o.candle === 0);
-    return ell(32, 56.4, 24, 4, '#d9cbb6') + ell(32, 55.4, 24, 3.6, '#efe5d3') +
-      rect(12, 33, 40, 22, 5, '#f3cd97') + rect(12, 43, 40, 3.6, 0, '#fff4df') +
-      pth('M12 38v-3.5C12 29.5 20 27 32 27s20 2.5 20 7.5V38c0 2.6-3.6 2.6-3.6 0 0-1.8-3-1.8-3 0v2.8c0 2.6-3.8 2.6-3.8 0V38.5c0-1.8-3-1.8-3 0 0 2.4-3.6 2.4-3.6 0 0-1.8-3-1.8-3 0v4c0 2.6-3.8 2.6-3.8 0v-4c0-1.8-3-1.8-3 0 0 2.4-3.6 2.4-3.6 0 0-1.8-3-1.8-3 0C15.6 40.6 12 40.6 12 38Z', '#f49fb4') +
-      ell(32, 31, 15.5, 2.6, '#f9bccb') +
-      (cd ? rect(30, 10.6, 4, 19, 1.4, '#7fb7dc') + stk('M30.4 16l3.2-2M30.4 21.4l3.2-2M30.4 26.8l3.2-2', '#fff', 1.5) + flame() : '') +
-      berry(20, 26, 1) + berry(44, 26, 1) + (cd ? '' : berry(32, 24.5, 1.15)) +
-      eye(26, 48.4, 1.9) + eye(38, 48.4, 1.9) + stk('M30 50.4q2 1.9 4 0', INK, 1.7);
-  }
-  // 云：白云（真人）/ 乌云（机器人）
-  const CLOUD = 'M16.5 44C8.5 44 5 38.5 5.6 33.5 6.2 28.5 10.5 26 14.5 26.4 14.5 17.5 21 12.5 28.5 12.5c6 0 10.5 3.4 12.5 8 5.5-1.8 11.5 1 12.5 7.2 4.5 1.2 6.5 5 5.6 9C58 41.5 54 44 49.5 44Z';
-  function cloud(o) {
-    const dk = o && o.dark, a = dk ? '#6d7484' : '#e3ebf2', b = dk ? '#565c6b' : '#c9d6e2', hi = dk ? '#838a99' : '#fff';
-    return pth(CLOUD, a) + pth('M16.5 44C8.5 44 5 38.5 5.6 33.5 8 38 14 39.5 20 38.5c4 3 12 3 16 .5 6 2.5 14 1.5 22.5-3.5C58.6 41 54 44 49.5 44Z', b) + stk('M19.5 23c1.5-3 4-4.6 7-5', hi, 2.6) +
-      eye(26, 31, 2.4) + eye(40, 31, 2.4) + (dk ? stk('M22.4 26.4l5.4 2M43.6 26.4l-5.4 2', INK, 2) + stk('M30.6 37q2.4-1.6 4.8 0', INK, 1.9) : blush(22, 35.4) + blush(44, 35.4) + stk('M30.6 35.4q2.4 2.2 4.8 0', INK, 1.9));
-  }
-  const DROP = (x, y, s) => '<path transform="translate(' + x + ' ' + y + ') scale(' + s + ')" d="M0-5C-3-1-3.4.6-3.4 2a3.4 3.4 0 0 0 6.8 0C3.4.6 3-1 0-5Z" fill="#5fa9dc"/>';
-  const BOLT = '<path d="M20 0 5 27h9L8 50 29 19H18L27 0Z" fill="#ffcf3f" stroke="#e79a1d" stroke-width="2" stroke-linejoin="round"/>';
-  const RB = ['#e4564c', '#f2a13c', '#f7d24f', '#74b86a', '#5b9fd6'];
-  const bow = (cx, cy, r, w) => RB.map((c, i) => stk('M' + N(cx - r + i * w) + ' ' + cy + 'A' + N(r - i * w) + ' ' + N(r - i * w) + ' 0 0 1 ' + N(cx + r - i * w) + ' ' + cy, c, w + 0.4, ' stroke-linecap="butt"')).join('');
-  const rainIcon = () => '<g transform="translate(1.5 7)">' + bow(34, 33, 25, 3) + '</g><g transform="translate(-1 14) scale(.84)">' + cloud() + '</g>' + DROP(17, 57, 0.9) + DROP(27, 59, 0.9) + DROP(37, 57, 0.9);
-  const stormIcon = () => '<g transform="translate(20 34) scale(.56)">' + BOLT + '</g><g transform="translate(4 1) scale(.88)">' + cloud({ dark: 1 }) + '</g>';
   // 烟花：红纸筒、金箍、尖帽子，竖着的（飞的时候按方向转）
   function rocket() {
     return stk('M32 50V62', '#c79a5b', 3) + pth('M22.6 44 16 53.5l6.6-1.2Z', '#f0b43a') + pth('M41.4 44 48 53.5l-6.6-1.2Z', '#f0b43a') +
@@ -96,40 +71,43 @@
       g('gzx-fin', pth('M40 41c-1 6-5.5 10-11 10.5 0-5 2.5-9.5 6-11.5Z', Gd)) +
       eye(51, 30.5, 2.5) + ell(47.6, 36.6, 2.8, 1.7, '#f0907f', ' opacity=".7"') + stk('M57.6 36.4q-2 1.4-3.8.6M58.5 37.5q.5 4-2.5 6', '#b9512f', 1.6);
   }
-  // 舞狮：狮头正脸（上半脸和下巴分开，张嘴时下巴往下走）
-  const LR = '#d9402f', LG = '#f3b93f', LW = '#fff4de', LD = '#a32a20';
-  const fur = (pts, r, c) => pts.map(([x, y]) => circ(x, y, r, c)).join('');
-  const ring = (cx, cy, rx, ry, n, a0, a1) => Array.from({ length: n }, (_, i) => { const a = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
-  function lionHead(o) {
-    const open = o && o.open ? o.open : 0;   // 张多大（格）
-    const jaw = '<g class="gzx-jaw"' + (open ? ' transform="translate(0 ' + open + ')"' : '') + '>' + fur(ring(32, 46, 13.5, 8, 7, 165, 15), 4.2, LW) + pth('M19 43h26c0 8-5 13-13 13s-13-5-13-13Z', LR) + pth('M22.5 43h19c0 5-3.5 8.5-9.5 8.5S22.5 48 22.5 43Z', '#f08a80') + '</g>';
-    const ear = (m) => '<g class="gzx-ear' + (m < 0 ? ' r' : '') + '"><g transform="translate(32 0) scale(' + m + ' 1)">' + fur([[-24, 16.5], [-27, 21], [-21, 13.5]], 3.4, LW) + ell(-23.4, 19, 4.2, 5.6, LR, ' transform="rotate(-38 -23.4 19)"') + ell(-23, 19.4, 2.1, 3.2, '#f7a59b', ' transform="rotate(-38 -23 19.4)"') + '</g></g>';
-    const eyeL = (x) => ell(x, 26.5, 6.4, 6.8, LW) + ell(x, 27, 4.7, 5.2, '#fff', ' stroke="' + INK + '" stroke-width="1.1"') + circ(x + (x < 32 ? 0.8 : -0.8), 27.6, 2.7, INK) + circ(x + (x < 32 ? 0 : -1.6), 26.6, 0.95, '#fff');
-    return ear(1) + ear(-1) + '<path d="M19.5 40h25v' + N(6 + open) + 'h-25Z" fill="#7c1b18"/>' + jaw +
-      fur(ring(32, 27, 21, 18, 13, 172, 368), 4.6, LW) +
-      pth('M11.5 30C11.5 16 20 8.5 32 8.5S52.5 16 52.5 30c0 7-4 12.5-9 13.5H20.5c-5-1-9-6.5-9-13.5Z', LR) +
-      stk('M20 14.6q3 3.4 6.5 3.4M44 14.6q-3 3.4-6.5 3.4', LG, 2) +
-      circ(32, 14, 5, LG) + circ(32, 14, 3.1, '#dff1f6') + stk('M30.6 13.2l1.6-1.4', '#fff', 1.2) + circ(23.6, 11.4, 2.5, '#5aa4a0') + circ(40.4, 11.4, 2.5, '#5aa4a0') +
-      eyeL(22.6) + eyeL(41.4) + g('gzx-lid', ell(22.6, 26.6, 6, 6.4, LR) + ell(41.4, 26.6, 6, 6.4, LR) + stk('M17.6 28.5q5 3.6 10 0M36.4 28.5q5 3.6 10 0', INK, 1.7)) +
-      fur([[17, 19.5], [20.6, 18], [24.4, 18.6], [27.4, 20.4]], 2.5, LW) + fur([[47, 19.5], [43.4, 18], [39.6, 18.6], [36.6, 20.4]], 2.5, LW) +
-      g('gzx-teeth', rect(24.5, 40.6, 4, 4.6, 1.2, '#fff') + rect(35.5, 40.6, 4, 4.6, 1.2, '#fff')) +
-      fur(ring(32, 38.5, 14, 4.6, 8, 175, 5), 3.5, LW) + ell(32, 34.6, 7.4, 5, LG) + ell(32, 33.4, 5.4, 2.4, '#fbd982') + ell(29.2, 36, 1.5, 1.2, LD) + ell(34.8, 36, 1.5, 1.2, LD);
+  // 捏脸：两只手（指尖朝左的这只，另一边镜像）；图标 = 一张被两边捏住拉宽的小猪脸
+  const GLOVE = '#fcd2a8', GLINE = '#b9794a';
+  const hand = () => { const ln = ' stroke="' + GLINE + '" stroke-width="1.7" stroke-linejoin="round"';
+    return circ(23.6, 8.6, 5.4, GLOVE, ln) + circ(30.8, 8.8, 5.2, GLOVE, ln) + rect(34.6, 8.4, 9.6, 21.4, 3.4, '#c93f38', ' stroke="#9d2c26" stroke-width="1.5"') + rect(38.4, 9.2, 2.4, 19.8, 0, '#f3b93f') +
+      pth('M35.4 9.4C28 7.2 16.4 8.4 8.8 12.6 5.2 14.8 5.4 18.8 8.6 19.2 11 19.4 13 17.6 15.6 16.6 18.8 15.4 21.6 16 22.6 18.8 21 22 18.2 22.8 15.2 22.4 12.6 22 10.6 21 8.6 21.6 5.4 22.8 5.8 26.6 9 28 16.4 31.4 28 32.4 35.4 29.4Z', GLOVE, ln) + stk('M29.8 13.4q2.6 1.4 2.6 4.4', GLINE, 1.5); };
+  const SKIN = '#f7b9c4', SLINE = '#c47a8b';
+  const pinchIcon = () => {
+    const line = ' stroke="' + SLINE + '" stroke-width="1.8" stroke-linejoin="round"', h = (m) => '<g transform="translate(32 0) scale(' + m + ' 1) translate(16.8 26.6) scale(.5)">' + hand() + '</g>';
+    return '<g transform="translate(32 33) scale(.88) translate(-32 -32)">' + pth('M17 23C13.5 17.5 13.6 11.6 16.4 9.4c4.6-.4 9 2.4 11 6.6Z', '#ef9fb0', line) + pth('M47 23c3.5-5.5 3.4-11.4.6-13.6-4.6-.4-9 2.4-11 6.6Z', '#ef9fb0', line) +
+      pth('M32 13C43 13 50.4 20 51.4 29 54 32.6 57.4 34.6 60.4 35.4 60 40 55.4 42.6 50.4 42.4 47.4 49 40.4 53 32 53S16.6 49 13.6 42.4C8.6 42.6 4 40 3.6 35.4 6.6 34.6 10 32.6 12.6 29 13.6 20 21 13 32 13Z', SKIN, line) +
+      stk('M20.6 28.4l5.4 2-5.4 2.4M43.4 28.4l-5.4 2 5.4 2.4', INK, 2.2) + ell(32, 39, 7, 5.2, '#ef9fb0', line) + ell(29.6, 39, 1.3, 2, '#a94a5e') + ell(34.4, 39, 1.3, 2, '#a94a5e') + ell(17.6, 38, 3.2, 2, '#ee7f92') + ell(46.4, 38, 3.2, 2, '#ee7f92') + h(1) + h(-1) + '</g>';
+  };
+  // 飞碟：玻璃罩里坐着一只小猪
+  const ufo = (o) => {
+    const mad = o && o.mad, top = mad ? '#8a86b8' : '#86a9c9', low = mad ? '#5c5788' : '#557a9e';
+    return pth('M17 29C17 15.6 23.4 8 32 8s15 7.6 15 21Z', '#cfeaf2', ' stroke="#8dbccb" stroke-width="1.6"') + '<g transform="translate(4.2 1.2) scale(.87)">' + pth('M24.6 16.4C22.8 13.4 23.6 10.6 25.4 10.2 27.8 10.4 29.4 12 30 13.6Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.2"') + pth('M39.4 16.4c1.8-3 1-5.8-.8-6.2-2.4.2-4 1.8-4.6 3.4Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.2"') +
+      circ(32, 22, 9.4, SKIN, ' stroke="' + SLINE + '" stroke-width="1.3"') + eye(28, 20.4, 1.7) + eye(36, 20.4, 1.7) + (mad ? stk('M25.4 16.8l4 1.6M38.6 16.8l-4 1.6', INK, 1.5) : '') + ell(32, 25, 4, 2.9, '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1"') + ell(30.6, 25, 0.8, 1.2, '#a94a5e') + ell(33.4, 25, 0.8, 1.2, '#a94a5e') + '</g>' + stk('M21.4 22c.2-4 1.6-7 3-8.6', '#fff', 1.8) +
+      ell(32, 39.6, 12, 4.4, '#f7d24f', ' stroke="#d9a02c" stroke-width="1.3"') + ell(32, 33.6, 28, 8.4, low) + pth('M4 32.6C5.4 28.4 17 25.4 32 25.4s26.6 3 28 7.2c-3 2.6-14 4.6-28 4.6S7 35.2 4 32.6Z', top) + stk('M11 30.4c4-1.7 9-2.6 14-2.9', '#fff', 1.6, ' opacity=".7"') +
+      g('gzx-lamp', [[9.6, 35], [20.4, 37.8], [32, 38.6], [43.6, 37.8], [54.4, 35]].map(([x, y], i) => circ(x, y, 2.3, i % 2 ? '#f0857a' : '#ffe48a')).join(''));
+  };
+  const ufoIcon = () => pth('M24 36 12 61.6H52L40 36Z', '#ffe48a') + pth('M27.6 40 21.6 61.6H42.4L36.4 40Z', '#fff3c0') + '<g transform="translate(0 -3)">' + ufo() + '</g>';
+  // 元宝、招财猫（右手抬着，单独一组好招）
+  const GL = '#b57a1c', gl = ' stroke="' + GL + '" stroke-width="1.6" stroke-linejoin="round"';
+  const ingot = () => ell(16, 9, 6.8, 5.4, '#ffdf7a', gl) + pth('M2 7.4C5 6 8.6 10.6 16 10.6S27 6 30 7.4C29.4 15.6 24 19.4 16 19.4S2.6 15.6 2 7.4Z', '#f6bd3a', gl) + stk('M7 13.4c1.6 2 4.2 3 6.6 3.2', '#fff0b8', 1.8);
+  function cat(o) {
+    const sly = o && o.sly, Y = '#f9cd55', arm = 'M45.6 45C53 41.4 55.4 33 53.6 24';
+    return pth('M14.6 58.6C10.6 46.6 17 36 32 36s21.4 10.6 17.4 22.6Z', Y, gl) + pth('M22.4 58C20.4 49 24.6 43.6 32 43.6S43.6 49 41.6 58Z', '#fdeab4') + ell(20.4, 58.2, 7.4, 3.8, Y, gl) + ell(43.6, 58.2, 7.4, 3.8, Y, gl) +
+      g('gzx-paw', stk(arm, GL, 11.4) + stk(arm, Y, 8.4) + ell(53.2, 20, 6.8, 7, Y, gl) + ell(53, 21.8, 3, 2.3, '#f0918a') + circ(49.8, 18, 1.2, '#f0918a') + circ(53, 16.6, 1.2, '#f0918a') + circ(56.2, 18, 1.2, '#f0918a')) +
+      pth('M15.4 19.6C13.6 13 13.8 7 15.2 4 19.4 4.8 24.4 7.8 27 11.2Z', Y, gl) + pth('M44.6 19.6C46.4 13 46.2 7 44.8 4 40.6 4.8 35.6 7.8 33 11.2Z', Y, gl) + pth('M17.4 13.6c-.4-2.6-.4-4.6 0-6 2 .6 4 1.8 5.4 3Z', '#f0918a') + pth('M42.6 13.6c.4-2.6.4-4.6 0-6-2 .6-4 1.8-5.4 3Z', '#f0918a') +
+      ell(30, 23.6, 17.4, 14.6, Y, gl) + ell(30, 29.4, 8.4, 5.8, '#fdeab4') +
+      (sly ? stk('M18.4 22.8q3.6-2.8 7.2-.4M34.4 22.4q3.6-2.4 7.2.4', INK, 2.2) + circ(23, 24.2, 1.6, INK) + circ(37, 24.2, 1.6, INK) : stk('M18.8 24.2q3.2-4.4 6.4 0M34.8 24.2q3.2-4.4 6.4 0', INK, 2.3)) +
+      ell(30, 26.8, 1.9, 1.4, '#e8776f') + stk('M30 28.4c0 2.6-4 3-4.6.6M30 28.4c0 2.6 4 3 4.6.6', INK, 1.6) + stk('M11.4 25.4l5 .8M11.8 30l4.8-.8M48.6 25.4l-5 .8M48.2 30l-4.8-.8', GL, 1.4) + ell(19.4, 29, 2.8, 1.8, '#f0918a') + ell(40.6, 29, 2.8, 1.8, '#f0918a') +
+      stk('M17.6 37.4C24 41.4 37 41.4 43.4 37.4', '#c93f38', 4.2) + circ(30.6, 42, 3.4, '#ffe48a', gl) + stk('M28.8 42.4h3.6', GL, 1.3) +
+      '<g transform="translate(19.4 46.4) scale(.72)">' + ingot() + '</g>' + ell(20.6, 50.6, 4.2, 3.6, Y, gl) + ell(41, 50.6, 4.2, 3.6, Y, gl);
   }
-  const noLid = (h) => h.replace(/<g class="gzx-lid">.*?<\/g>/, '');
-  // 整只舞狮（96×64 格，头在右）：披被子、绒边、金鳞，前后两个人的腿
-  function lionBody() {
-    const leg = (x, y) => '<rect x="' + x + '" y="' + y + '" width="7" height="13" rx="3.4" fill="' + LG + '"/>';
-    const cuff = [[10, 48], [15, 50], [20, 49], [25, 50.6], [30, 49.5], [35, 51], [40, 50], [45, 51], [50, 50], [55, 50.5]];
-    const scale = (x, y) => stk('M' + (x - 3.6) + ' ' + y + 'q3.6 4 7.2 0', LG, 1.7);
-    return g('gzx-ltail', stk('M9 30C3 28 2 21 6 17', LR, 4.4) + fur([[6, 15], [9.6, 14], [4.4, 11.6], [8.4, 10.4]], 3.1, LW)) +
-      '<g class="gzp-lb">' + leg(20, 47) + leg(50, 48) + '</g><g class="gzp-la">' + leg(11, 47) + leg(41, 48) + '</g>' +
-      pth('M7 47C5 35 8 26 17 23 26 20 32 26 42 25 52 24 62 20 68 26V44C66 51 60 51.6 50 52 30 53 16 51 7 47Z', LR) +
-      stk('M8.5 34C14 26 20 24.5 26 25.5 34 27 44 28 60 24', LG, 2.2) +
-      [[17, 32], [27, 33], [37, 34], [22, 38], [32, 40], [42, 40], [15, 42], [48, 34]].map(([x, y]) => scale(x, y)).join('') + fur(cuff, 3.5, LW);
-  }
-  const lionIcon = () => '<g transform="translate(0 3)">' + noLid(lionHead()) + '</g>';
-  const DRAW = { tea: () => tea(), cake: () => cake(), rain: rainIcon, fire: fireIcon, koi: () => '<g transform="rotate(-24 32 32)">' + koi() + '</g>', lion: lionIcon };
-  const DRAWX = { rain: stormIcon };   // 机器人面板里换个样子的：乌云打雷
+  const DRAW = { tea: () => tea(), pinch: pinchIcon, ufo: ufoIcon, fire: fireIcon, koi: () => '<g transform="rotate(-24 32 32)">' + koi() + '</g>', cat: () => '<g transform="translate(-1 0)">' + cat() + '</g>' };
+  const DRAWX = {};   // 机器人面板里想换个样子的放这里（kind → 画法），现在没有
 
   /* ───── 动画里才用的图 ───── */
   // 会动的那只外面套一圈奶白描边（同送猪：腿、嘴在动，「整幅再画一遍」的描边跟不上）
@@ -139,29 +117,8 @@
       '<feOffset in="d" dy="1.6" result="sd"/><feFlood flood-color="#5a4632" flood-opacity=".2"/><feComposite in2="sd" operator="in" result="s"/>' +
       '<feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g class="' + (cls || '') + '" filter="url(#' + id + ')">' + body + '</g></svg>'; };
   const raw = (body, vb) => '<svg viewBox="' + (vb || '0 0 64 64') + '" width="100%" height="100%" overflow="visible" aria-hidden="true">' + body + '</svg>';
-  const LION_VB = '-2 -8 106 72';
-  const lionAll = () => spr(lionBody() + '<g transform="translate(44 -6) scale(.86)"><g class="gzx-lhead">' + lionHead() + '</g></g>', LION_VB);
-  // 生日尖帽
-  const HAT = raw(pth('M8 45 24 5 40 45Z', '#e8637c', ' stroke="' + CREAM + '" stroke-width="5" stroke-linejoin="round" paint-order="stroke"') + pth('M20.6 13.6 31.5 23.7 34.8 32 17 22.6Z', '#f9d15c') + pth('M12.6 33.5 37.6 39 40 45H27L11 37.5Z', '#6fb3dc') + ell(24, 45, 16, 3.6, '#fff4df') + circ(24, 5.4, 4.8, '#f9d15c') + circ(22.6, 4, 1.4, '#fff0b0'), '0 0 48 50');
-  // 小狮子帽：狮头的上半截，绒边压在额头上
-  const LIONCAP = (() => {
-    const ear = (m) => '<g transform="translate(40 0) scale(' + m + ' 1)">' + fur([[-27, 13], [-31, 18], [-23, 10]], 4, LW) + ell(-27, 17, 5, 6.4, LR, ' transform="rotate(-38 -27 17)"') + ell(-26.6, 17.6, 2.5, 3.8, '#f7a59b', ' transform="rotate(-38 -26.6 17.6)"') + '</g>';
-    const e = (x) => ell(x, 27, 5.4, 5.6, LW) + ell(x, 27, 4, 4.3, '#fff', ' stroke="' + INK + '" stroke-width="1"') + circ(x + (x < 40 ? 0.7 : -0.7), 27.4, 2.3, INK) + circ(x + (x < 40 ? 0 : -1.4), 26.6, 0.8, '#fff');
-    const body = ear(1) + ear(-1) + fur(ring(40, 34, 28, 27, 11, 190, 350), 4.4, LW) + pth('M12 40C12 18 23 7 40 7s28 11 28 33Z', LR) + stk('M22 17q5 4 10 4M58 17q-5 4-10 4', LG, 2.4) +
-      circ(40, 14.5, 5.6, LG) + circ(40, 14.5, 3.4, '#dff1f6') + circ(29.6, 10.6, 2.8, '#5aa4a0') + circ(50.4, 10.6, 2.8, '#5aa4a0') + e(29) + e(51) + ell(40, 32.4, 5, 3.2, LG) + ell(38, 33, 1, 0.9, LD) + ell(42, 33, 1, 0.9, LD) +
-      fur([[11, 40], [17, 42], [23, 40.6], [29, 42], [35, 40.6], [41, 42], [47, 40.6], [53, 42], [59, 40.6], [65, 42], [69.5, 40]], 4.6, LW);
-    return spr(body, '0 0 80 48');
-  })();
-  // 糊了一脸奶油：只露两只眼睛（gzx-eyes 会眨）；盘子正面
-  const CREAMFACE = raw(pth('M9 34C2 30 3 18 11 17 11 7 24 1 32 5 41-1 54 6 54 17 63 20 63 32 55 36 58 46 49 55 41 51 39 60 26 60 24 52 14 56 5 46 9 34Z', '#f49fb4') + pth('M14 34C8 31 9 21 16 21 16 12 26 7 33 11 41 6 50 12 49 20 57 23 56 32 50 34 52 43 45 49 39 46 36 53 28 53 26 47 18 50 11 43 14 34Z', '#fff7ea') +
-    stk('M20 24q4-5 9-4M37 43q5 1 8-3M18 38q2 4 6 4', '#f0dcc0', 2) + '<g class="gzx-eyes">' + circ(24.5, 31, 4.6, '#fff') + circ(40.5, 31, 4.6, '#fff') + circ(25, 31.4, 2.6, INK) + circ(40, 31.4, 2.6, INK) + '</g>');
-  const PLATE = raw(circ(32, 32, 29.5, '#8fb6c9') + circ(32, 32, 27, '#fffaf0') + circ(32, 32, 24.4, '#b9d6e2') + circ(32, 32, 23, '#fffaf0') + circ(32, 32, 15.6, '#e6dccb') + circ(32, 32, 14.2, '#f8f0e2'));
-  const BERRY = raw('<g transform="translate(12 12) scale(1.9)">' + berry(0, 0, 1) + '</g>', '0 0 24 24');
-  // 电得只剩骨架 / 熏黑的脸 / 爆炸头
-  const XRAY = raw(circ(32, 32, 31.5, '#20242f') + stk('M32 13V8M24 47v6M32 48v7M40 47v6', '#eaf6ff', 2.6) + circ(32, 7, 2.6, '#eaf6ff') + '<rect x="15" y="14" width="34" height="30" rx="9" fill="none" stroke="#eaf6ff" stroke-width="3"/>' +
-    stk('M21 23l6 6M27 23l-6 6M37 23l6 6M43 23l-6 6', '#eaf6ff', 2.6) + stk('M22 37h20M26 34.6v5M32 34.6v5M38 34.6v5', '#eaf6ff', 2.2));
+  // 熏黑的脸 / 小伞
   const SOOT = raw(circ(32, 32, 31.6, '#2e2925', ' opacity=".84"') + pth('M8 24q8 5 15 0M42 48q7 4 13-2', 'none', ' stroke="#4a433c" stroke-width="3" stroke-linecap="round"') + '<g class="gzx-eyes">' + circ(23, 30, 6, '#fff') + circ(41, 30, 6, '#fff') + circ(24, 30.6, 2.7, INK) + circ(40, 30.6, 2.7, INK) + '</g>' + ell(32, 44, 3, 3.6, '#120f0d'));
-  const AFRO = raw(fur(ring(40, 36, 28, 24, 11, 178, 362), 9.4, CREAM) + fur(ring(40, 36, 28, 24, 11, 178, 362), 7.6, '#2b2622') + ell(40, 32, 28, 22, '#2b2622') + stk('M22 24q3-5 7-3M36 14q4-3 7 1M52 24q5-2 6 3M30 32q3-4 7-2M45 34q4-3 7 0', '#4d453e', 2.4), '0 0 80 48');
   const UMB = raw(stk('M32 26V60a4 4 0 0 1-8 0', '#8a5a34', 3) + pth('M4 30C5 13 17 4 32 4s27 9 28 26c-4-4-10-4-14 0-4-4-10-4-14 0-4-4-10-4-14 0-4-4-10-4-14 0Z', '#e0534a', ' stroke="' + CREAM + '" stroke-width="3" stroke-linejoin="round" paint-order="stroke"') + pth('M18 30C18 16 24 7 32 4c8 3 14 12 14 26-4-4-10-4-14 0-4-4-10-4-14 0Z', '#fff4df') + circ(32, 3.6, 2.2, '#8a5a34'), '0 0 64 66');
   // 龙门：两根红柱、两层青瓦檐，匾上是猪鼻子（不写字）
   const GATE = (() => {
@@ -171,11 +128,9 @@
       rect(10, 36, 100, 7, 1.5, '#d9402f') + rect(10, 38.4, 100, 2, 0, '#f3b93f') + rect(26, 20, 5, 16, 0, '#c93f38') + rect(89, 20, 5, 16, 0, '#c93f38') + roof(24, 58, 10) + roof(5, 40, 10) + rect(45, 15.5, 30, 19, 2.6, '#f3b93f') + rect(47.4, 17.8, 25.2, 14.4, 1.6, '#8f241d') + snout(60, 25, 1.35), '0 0 120 106');
   })();
   const WAVE = '<svg viewBox="0 0 80 26" width="100%" height="100%" overflow="visible" aria-hidden="true">' + ell(40, 14, 38, 10, CREAM) + ell(40, 14, 35.5, 8, '#8fcbea') + ell(40, 13, 26, 4.8, '#b9e0f3') + stk('M18 14q4-3 8 0t8 0M44 16q4-3 8 0t8 0', '#fff', 1.8) + '</svg>';
-  const SUN = raw(Array.from({ length: 10 }, (_, i) => '<rect x="30" y="1" width="4" height="9" rx="2" fill="#f7b733" transform="rotate(' + i * 36 + ' 32 32)"/>').join('') + circ(32, 32, 17, '#fbd054') + eye(26.6, 31, 2) + eye(37.4, 31, 2) + blush(23.6, 35.6) + blush(40.4, 35.6) + stk('M29.4 35.4q2.6 2.4 5.2 0', INK, 1.8));
   const koiGold = () => koi().replace(/#e2502f/g, '#e8981f').replace(/#fff6ea/g, '#ffe28a').replace(/#ecc9a6/g, '#e9b13c').replace(/#f3b23c/g, '#fbc94f');
 
-  const STYLE = '.gz-sp-flyer .gzx-lid{display:none}.gz-sp-flyer.is-blink .gzx-lid{display:inline}.gzx-flame{transform-box:fill-box;transform-origin:50% 100%;animation:gzxFl .22s ease-in-out infinite alternate}@keyframes gzxFl{from{transform:scale(.92,1.08) skewX(-5deg)}to{transform:scale(1.08,.94) skewX(6deg)}}' +
-    '.gzx-lhead{transform-box:fill-box;transform-origin:42% 78%}.gzx-ltail{transform-box:fill-box;transform-origin:70% 100%;animation:gzp-wag .22s ease-in-out infinite alternate}.gzx-lhead .gzx-ear{transform-box:fill-box;transform-origin:100% 70%;animation:gzxEar .18s ease-in-out infinite alternate}.gzx-lhead .gzx-ear.r{transform-origin:0 70%;animation-direction:alternate-reverse}@keyframes gzxEar{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}' +
+  const STYLE = '.gzx-paw{transform-box:view-box;transform-origin:46px 45px}@keyframes gzxEar{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}' +
     '.gzx .gzx-tail{transform-box:fill-box;transform-origin:100% 50%;animation:gzxTail .13s ease-in-out infinite alternate}@keyframes gzxTail{from{transform:scaleX(.72) skewY(-8deg)}to{transform:scaleX(1.05) skewY(8deg)}}.gzx .gzx-fin{transform-box:fill-box;transform-origin:70% 0;animation:gzxEar .16s ease-in-out infinite alternate}' +
     '.gzx-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:gzxBl 1.1s infinite}@keyframes gzxBl{0%,30%,44%,58%,100%{transform:none}37%,51%{transform:scaleY(.08)}}';
 
@@ -214,13 +169,6 @@
     const box = (html, w, hh, cls) => { const e = mk(cls || 'gz-sp-dot', html); e.style.width = N(w) + 'px'; e.style.height = N(hh) + 'px'; e.style.borderRadius = '0'; return e; };
     const kf = (transform, t, o) => Object.assign({ transform, offset: t, opacity: 1, easing: 'ease-in-out' }, o);   // 缓动写在每一段上：写在整条上会把后面的时刻全拉偏
     const part = (el, q, frames, opt) => { const n = el.querySelector(q); return n ? n.animate(frames.map((f) => Object.assign({ easing: 'ease-in-out' }, f)), Object.assign({ fill: 'forwards' }, opt)) : null; };
-    // 往头像上戴 / 贴一样东西：弹出来、停住、淡掉。ang 歪多少度
-    function wear(html, w, hh, x, y, ms, ang, from) {
-      const e = box(html, w, hh), R = ang ? ' rotate(' + ang + 'deg)' : '', f = from == null ? -10 : from;
-      done(e.animate([kf(at(x, y + f, w, hh, R + ' scale(.3)'), 0, { opacity: 0 }), kf(at(x, y, w, hh, R + ' scale(1.16)'), 160 / ms), kf(at(x, y, w, hh, R + ' scale(.95)'), 260 / ms), kf(at(x, y, w, hh, R), 340 / ms),
-        kf(at(x, y, w, hh, R), 1 - 220 / ms), kf(at(x, y - 3, w, hh, R + ' scale(.92)'), 1, { opacity: 0 })], { duration: ms, fill: 'both' }), e);
-      return e;
-    }
     // 从我这边抛过去（640 毫秒，和别的道具一样），落地后叫 then(el)
     const FLY = 640;
     function toss(html, a, end, w, hh, o, then) {
@@ -232,6 +180,7 @@
       el.animate(fr, { duration: FLY, easing: 'cubic-bezier(.35,.1,.45,1)', fill: 'forwards' }).finished.then(() => then(el), () => el.remove());
       return el;
     }
+    const layerUnder = (e, ref) => { if (ref.parentNode) ref.parentNode.insertBefore(e, ref); };
     // 该站头像哪一边：左边放得下就左边（右上角是剩牌数角标），贴着屏幕边才换右边。d = 1 左边、-1 右边
     const side = (c, w) => (c.x - c.r - w < 4 ? -1 : 1);
     // 头像自己的动作：一条时间轴排到底，中间不断
@@ -282,9 +231,9 @@
       });
       h.sfx('ptea', FLY);
     }
-    function cheeks(c) {   // 喝得脸红扑扑
-      const w = c.r * 2, e = box(raw(ell(16, 42, 6.4, 4, '#f2788a', ' opacity=".75"') + ell(48, 42, 6.4, 4, '#f2788a', ' opacity=".75"')), w, w);
-      done(e.animate([{ transform: at(c.x, c.y, w, w), opacity: 0 }, { transform: at(c.x, c.y, w, w), opacity: 1, offset: 0.2 }, { transform: at(c.x, c.y, w, w), opacity: 1, offset: 0.75 }, { transform: at(c.x, c.y, w, w), opacity: 0 }], { duration: 1000, fill: 'both' }), e);
+    function cheeks(c, ms, st) {   // 脸红扑扑（st = 脸正被拉宽多少，跟着放）
+      const w = c.r * 2, e = box(raw(ell(16, 42, 6.4, 4, '#f2788a', ' opacity=".75"') + ell(48, 42, 6.4, 4, '#f2788a', ' opacity=".75"')), w, w), T = (s) => at(c.x, c.y, w, w, s ? ' scale(' + s[0] + ',' + s[1] + ')' : ''), D = ms || 1000;
+      done(e.animate([{ transform: T(st), opacity: 0 }, { transform: T(st), opacity: 1, offset: 0.2 }, { transform: T(st), opacity: 1, offset: st ? 0.5 : 0.6 }, { transform: T(), opacity: 1, offset: st ? 0.56 : 0.7 }, { transform: T(), opacity: 1, offset: 0.8 }, { transform: T(), opacity: 0 }], { duration: D, fill: 'both' }), e);
     }
     function teaX(x) {   // 奶茶反过来喝机器人：吸一口瘪一圈，杯子越来越满，最后「啵」地弹回来
       const { c, k, av, a } = x, P = teaAt(x), W = P.W, D = 3700, T = [0.17, 0.31, 0.45], OIL = '#9db9cf';
@@ -311,86 +260,6 @@
       h.sfx('pteax', FLY);
     }
 
-    /* 二、蛋糕 */
-    function cakeIn(x) {   // 端到旁边，戴上尖帽子晃两下，凑过去鼓足气吹灭蜡烛，彩纸撒下来
-      const { c, k, av, a } = x, W = Math.max(38, c.r * 2 * 1.3), d = side(c, W * 0.95), E = { x: c.x - d * (c.r + W * 0.4), y: c.y + c.r * 0.42 }, D = 3800;
-      const lean = (m, s, r) => 'translate(' + N(-d * m * c.r) + 'px,0) rotate(' + N(-d * r) + 'deg) scale(' + s + ')';
-      toss(spr(cake()), a, E, W, W, { r0: 14 * d, r1: 0 }, (el) => {
-        const f = (y, sx, sy) => at(E.x, E.y + y, W, W, ' scale(' + sx + ',' + sy + ')');
-        settle(el, [kf(f(2, 1.16, 0.82), 0), kf(f(-4 * k, 0.95, 1.06), 0.05), kf(f(0, 1, 1), 0.09), kf(f(0, 1, 1), 0.7), kf(f(-8 * k, 0.97, 1.05), 0.75), kf(f(0, 1.05, 0.94), 0.8), kf(f(0, 1, 1), 0.84), kf(f(0, 1, 1), 0.92), kf(f(4 * k, 0.8, 0.8), 1, { opacity: 0 })], { duration: D });
-        puff(E.x, E.y + W * 0.4, 0, k * 0.8);
-        // 尖帽子跟着头像一起动：同一条时间轴，绕头像中心转
-        const P = [[0], [0.1, 'scale(1.06,.95)'], [0.14], [0.2, 'rotate(-8deg)'], [0.27, 'rotate(8deg)'], [0.34, 'rotate(-8deg)'], [0.4], [0.46, lean(-0.18, 1.12, -8)], [0.5, lean(-0.2, 1.14, -10), 'ease-in'], [0.53, lean(0.3, 0.97, 14)], [0.61, lean(0.26, 0.98, 12)], [0.66],
-          [0.71, 'translateY(-10px) scale(1.05)'], [0.76, 'translateY(1px) scale(1.03,.97)'], [0.8], [1]];
-        pose(av, P, D);
-        const hw = c.r * 1.06, hh = hw * 50 / 48, hat = box(HAT, hw, hh);
-        hat.style.transformOrigin = '0 0';
-        done(hat.animate(P.map(([t, tr]) => ({ offset: t, easing: 'ease-in-out', opacity: t < 0.1 ? 0 : 1, transform: 'translate(' + N(c.x) + 'px,' + N(c.y) + 'px) ' + (tr || '') + ' translate(' + N(-c.r * 0.42) + 'px,' + N(-c.r * 1.12 - (t < 0.1 ? 14 * k : 0)) + 'px) rotate(-20deg) translate(' + N(-hw / 2) + 'px,' + N(-hh / 2) + 'px)' }))
-          .map((q, i, all) => (i === all.length - 1 ? Object.assign(q, { opacity: 0 }) : q)), { duration: D, fill: 'both' }), hat);
-        later(D * 0.525, () => {   // 呼——
-          const fl = el.querySelector('.gzx-flame'); if (fl) { fl.style.animation = 'none'; fl.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(' + -8 * d + 'px) scale(1.5,.5) skewX(' + 30 * d + 'deg)', opacity: 1, offset: 0.5 }, { transform: 'translateX(' + -12 * d + 'px) scale(.1)', opacity: 0 }], { duration: 220, fill: 'forwards' }); }
-          const x0 = c.x - d * c.r * 0.75, x1 = E.x + d * 2 * k, yy = E.y - W * 0.3;
-          for (let i = 0; i < 3; i++) { const w = 15 * k, e = box(BREATH, w, w * 0.5), dy = (i - 1) * 5 * k, fb = (px, s) => at(px, yy + dy, w, w * 0.5, ' scale(' + -d * s + ',' + s + ')'); done(e.animate([{ transform: fb(x0, 0.4), opacity: 0 }, { transform: fb((x0 + x1) / 2, 1), opacity: 1, offset: 0.45 }, { transform: fb(x1 - d * 8 * k, 1.1), opacity: 0 }], { duration: 340, delay: i * 40, easing: 'ease-out', fill: 'both' }), e); }
-          later(200, () => steam(E.x, E.y - W * 0.4, k * 0.7));
-        });
-        later(D * 0.64, () => {
-          const cols = ['#e8637c', '#f9d15c', '#6fb3dc', '#7cc08a', '#b48ad0'], mx = c.x - d * c.r * 0.9;
-          [-1, 1].forEach((m) => particles(mx + m * (c.r + W * 0.55), c.y + c.r * 0.9, 13, cols, { shape: 'petal', spread: m < 0 ? [-88, -34] : [-146, -92], dist: [38, 84], size: [5, 9], grav: 50, dur: 1300 }, k));
-        });
-      });
-      h.sfx('pcake', FLY);
-    }
-    const BREATH = raw(stk('M2 6q10-5 20 0t20 0 18-2', '#a9cfe2', 5), '0 0 62 12');
-    function cakeX(x) {   // 整个糊在脸上：盘子慢慢滑下来，只剩两只眼睛眨巴，再把奶油甩干净
-      const { c, k, av, a } = x, W = Math.max(38, c.r * 2 * 1.25), E = { x: c.x, y: c.y }, D = 3400, R = c.r * 2 * 1.24, pw = c.r * 2 * 1.16;
-      toss(spr(cake({ candle: 0 })), a, E, W, W, { r0: 0, r1: 360, lift: 60 }, (el) => {
-        el.remove();
-        burst(c.x, c.y, 66 * k); squash(av, 1);
-        particles(c.x, c.y, 16, ['#fff7ea', '#f49fb4', '#f3cd97', '#fff7ea', '#dc4238'], { dist: [30, 66], size: [6, 11], grav: 40, dur: 850 }, k);
-        const cr = box(CREAMFACE, R, R), fc = (y, sx, sy, r) => at(c.x, c.y + y, R, R, ' rotate(' + (r || 0) + 'deg) scale(' + sx + ',' + sy + ')'), W3 = [0.6, 0.64, 0.68, 0.72, 0.76];
-        done(cr.animate([kf(fc(0, 1.3, 0.8), 0), kf(fc(0, 0.96, 1.05), 0.05), kf(fc(0, 1, 1), 0.09), kf(fc(3 * k, 1, 1.05), 0.56), ...W3.map((t, i) => kf(fc(3 * k, 1 - i * 0.1, 1.05 - i * 0.1, i % 2 ? 9 : -9), t, { opacity: 1 - i * 0.12 })), kf(fc(6 * k, 0.4, 0.4), 0.84, { opacity: 0 }), kf(fc(6 * k, 0.4, 0.4), 1, { opacity: 0 })], { duration: D, fill: 'both' }), cr);
-        const pl = box(PLATE, pw, pw), fp = (y, r, sy) => at(c.x + r * 0.12 * k, c.y + y, pw, pw, ' rotate(' + r + 'deg) scale(1,' + (sy || 1) + ')');
-        done(pl.animate([kf(fp(0, 0, 0.86), 0), kf(fp(0, 0), 0.05), kf(fp(1, 2), 0.17), kf(fp(c.r * 0.35, 6), 0.26, { easing: 'ease-in' }), kf(fp(c.r * 2.4 + 24 * k, 46), 0.4, { opacity: 0 }), kf(fp(c.r * 2.4 + 24 * k, 46), 1, { opacity: 0 })], { duration: D, fill: 'both' }), pl);
-        const bw = c.r * 0.86, b = box(BERRY, bw, bw), fb = (y, r, s) => at(c.x - c.r * 0.16, c.y - c.r * 1.12 + y, bw, bw, ' rotate(' + r + 'deg) scale(' + (s || 1) + ')');
-        done(b.animate([kf(fb(-34 * k, -160, 0.8), 0, { opacity: 0 }), kf(fb(-34 * k, -160, 0.8), 0.24, { opacity: 0 }), kf(fb(-30 * k, -120), 0.27, { easing: 'ease-in' }), kf(fb(0, 0, 1.12), 0.36), kf(fb(-3 * k, 0), 0.4), kf(fb(0, 0), 0.43), kf(fb(0, 0), 0.6), kf(fb(-10 * k, 60), 0.66), kf(fb(c.r * 2.6, 300), 0.82, { opacity: 0 }), kf(fb(c.r * 2.6, 300), 1, { opacity: 0 })], { duration: D, fill: 'both' }), b);
-        later(D * 0.36, () => squash(av, 0.3));
-        [0.3, 0.44].forEach((t, i) => later(D * t, () => drips(c.x + (i ? 6 : -4) * k, c.y + c.r * 0.8, i ? '#f49fb4' : '#fff3df', k)));
-        later(D * 0.59, () => { pose(av, [[0], [0.12, 'rotate(-14deg)'], [0.3, 'rotate(14deg)'], [0.48, 'rotate(-14deg)'], [0.66, 'rotate(12deg)'], [0.84, 'rotate(-6deg)'], [1]], D * 0.26); });
-        [0.62, 0.69, 0.76].forEach((t) => later(D * t, () => particles(c.x, c.y, 7, ['#fff7ea', '#f49fb4', '#fff7ea'], { dist: [28, 58], size: [5, 9], grav: 30, dur: 650 }, k)));
-      });
-      h.sfx('pcakex', FLY);
-    }
-
-    /* 三、阵雨 */
-    // 罩着头像的大东西（彩虹、龙门）贴着屏幕边会被切掉：往里挪，最多挪 max，头像还在里头
-    const inset = (x, half, max) => x + Math.max(-max, Math.min(max, Math.max(0, half + 3 - x) - Math.max(0, x + half + 3 - innerWidth)));
-    const cloudAt = (x, s) => { const { c } = x, W = Math.max(42, c.r * 2 * s); return { W, x: c.x, y: Math.max(W * 0.4 + 2, c.y - c.r - W * 0.3) }; };
-    function rainDrops(x, y, w, n, ms, len, k, y1) {
-      for (let i = 0; i < n; i++) {
-        const s = 5 * k, e = mk('gz-sp-dot'), x0 = x + rnd(-0.5, 0.5) * w; e.style.width = N(s * 0.62) + 'px'; e.style.height = N(s * len) + 'px'; e.style.background = '#7cbbe4'; e.style.borderRadius = '99px';
-        done(e.animate([{ transform: at(x0, y, s, s * len), opacity: 0 }, { transform: at(x0 - 1, y + 5, s, s * len), opacity: 1, offset: 0.15 }, { transform: at(x0 - 3 * k, y1 - 4, s, s * len), opacity: 1, offset: 0.9 }, { transform: at(x0 - 3 * k, y1, s, s * len, ' scale(1.4,.3)'), opacity: 0 }], { duration: rnd(420, 520), delay: ms * i / n, easing: 'ease-in', fill: 'both' }), e);
-      }
-    }
-    function rainIn(x) {   // 下一小会儿，云挪开笑起来，太阳探头，彩虹从这头长到那头
-      const { c, k, av, a } = x, P = cloudAt(x, 1.42), W = P.W, D = 4100, R = c.r * 2.42, by = c.y + c.r * 0.42, rx = inset(c.x, R, c.r * 0.32), m = c.x < R + 4 ? -1 : 1, fx = rx - m * R * 0.9;
-      toss(spr(cloud()), a, P, W, W, { r0: 0, r1: 0 }, (el) => {
-        const f = (px, py, s, r) => at(px, py, W, W, ' rotate(' + (r || 0) + 'deg) scale(' + s + ')');
-        settle(el, [kf(f(P.x, P.y, 1.12), 0), kf(f(P.x, P.y, 1), 0.05), kf(f(P.x - 2 * k, P.y, 1), 0.12), kf(f(P.x + 2 * k, P.y + 1, 1), 0.2), kf(f(P.x - 2 * k, P.y, 1), 0.28), kf(f(P.x, P.y, 1), 0.34), kf(f(fx, by, 0.66), 0.5), kf(f(fx, by - 2 * k, 0.66, -4), 0.62), kf(f(fx, by, 0.66, 4), 0.74), kf(f(fx, by, 0.66), 0.88), kf(f(fx, by, 0.5), 1, { opacity: 0 })], { duration: D });
-        rainDrops(P.x, P.y + W * 0.2, W * 0.66, 26, D * 0.28, 2, k, c.y + c.r * 0.9);
-        pose(av, [[0], [0.06, 'translateY(2px) scale(1.02,.96)'], [0.32, 'translateY(2px) scale(1.02,.96)'], [0.4], [0.56], [0.62, 'translateY(-10px) scale(1.06)'], [0.67, 'translateY(1px) scale(1.04,.96)'], [0.72, 'translateY(-6px) scale(1.03)'], [0.77], [1]], D);
-        later(D * 0.38, () => {   // 彩虹：整道弧一起从左画到右，两头各踩一小朵云
-          const w = 2 * R, sw = R * 0.072, e = box('<svg viewBox="0 0 ' + N(w) + ' ' + N(R) + '" width="100%" height="100%" overflow="visible"><g fill="none">' + [[CREAM, sw * (RB.length + 1.4), (RB.length - 1) / 2]].concat(RB.map((cl, i) => [cl, sw + 0.5, i])).map(([cl, ww, i]) => { const q = R - sw * (i + 0.8); return '<path pathLength="100" d="M' + N(R - q) + ' ' + N(R) + 'A' + N(q) + ' ' + N(q) + ' 0 0 1 ' + N(R + q) + ' ' + N(R) + '" stroke="' + cl + '" stroke-width="' + N(ww) + '"/>'; }).join('') + '</g></svg>', w, R);
-          done(e.animate([{ transform: at(rx, by - R / 2, w, R), opacity: 1 }, { transform: at(rx, by - R / 2, w, R), opacity: 1, offset: 0.86 }, { transform: at(rx, by - R / 2, w, R), opacity: 0 }], { duration: D * 0.58, fill: 'both' }), e);
-          e.querySelectorAll('path').forEach((n, i) => { n.style.strokeDasharray = '100 200'; n.animate([{ strokeDashoffset: 100 * m }, { strokeDashoffset: 0 }], { duration: 620, delay: i ? i * 26 : 0, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }); });
-          layerUnder(e, el);
-          const sw2 = c.r * 1.3, sx = rx + m * R * 0.9, sun = box(SUN, sw2, sw2), g2 = (y, s, r) => at(sx, y, sw2, sw2, ' rotate(' + r + 'deg) scale(' + s + ')');
-          done(sun.animate([kf(g2(by + 6 * k, 0.2, -60), 0, { opacity: 0 }), kf(g2(by + 6 * k, 0.2, -60), 0.24, { opacity: 0 }), kf(g2(by - 2 * k, 1.12, 8), 0.36), kf(g2(by, 1, 0), 0.42), kf(g2(by, 1, 10), 0.62), kf(g2(by, 1, -6), 0.8), kf(g2(by, 0.6, 0), 1, { opacity: 0 })], { duration: D * 0.58, fill: 'both' }), sun);
-        });
-        later(D * 0.57, () => { twinkle(c, 6, k, R); });
-      });
-      h.sfx('prain', FLY);
-    }
-    const layerUnder = (e, ref) => { if (ref.parentNode) ref.parentNode.insertBefore(e, ref); };
     const SPARK = raw(pth('M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12C8 11 11 8 12 0Z', '#f8cf5a'), '0 0 24 24');
     function twinkle(c, n, k, R) {   // 四角小星，一颗一颗亮一下
       for (let i = 0; i < n; i++) {
@@ -398,70 +267,189 @@
         done(e.animate([{ transform: at(px, py, s, s, ' scale(.1)'), opacity: 0 }, { transform: at(px, py, s, s, ' scale(1.1) rotate(20deg)'), opacity: 1, offset: 0.4 }, { transform: at(px, py, s, s, ' scale(.1) rotate(45deg)'), opacity: 0 }], { duration: 620, delay: i * 110, fill: 'both' }), e);
       }
     }
-    function sootFace(c, k, ms, noHair) {   // 熏黑的脸 + 爆炸头，抖一抖黑灰掉光
-      const w = c.r * 2.04, e = box(SOOT, w, w);
-      done(e.animate([{ transform: at(c.x, c.y, w, w), opacity: 1 }, { transform: at(c.x, c.y, w, w), opacity: 1, offset: 0.86 }, { transform: at(c.x, c.y, w, w), opacity: 0 }], { duration: ms, fill: 'both' }), e);
-      if (!noHair) wear(AFRO, c.r * 2.5, c.r * 1.5, c.x, c.y - c.r * 0.92, ms, 0, 8);
+    // 罩着头像的大东西（龙门）贴着屏幕边会被切掉：往里挪，最多挪 max，头像还在里头
+    const inset = (x, half, max) => x + Math.max(-max, Math.min(max, Math.max(0, half + 3 - x) - Math.max(0, x + half + 3 - innerWidth)));
+    // 跟着头像一起动的贴片（猪耳朵之类）：frames 和 pose 用同一份，(dx,dy) = 离头像中心多远，t0–t9 之间看得见
+    function stick(html, w, hh, dx, dy, frames, D, t0, t9) {
+      const e = box(html, w, hh); e.style.transformOrigin = '0 0';
+      const T = (tr) => 'translate(' + N(CX.x) + 'px,' + N(CX.y) + 'px) ' + (tr || '') + ' translate(' + N(dx - w / 2) + 'px,' + N(dy - hh / 2) + 'px)', CX = stick.c;
+      done(e.animate(frames.map(([t, tr, ease]) => ({ offset: t, transform: T(tr), easing: ease || 'ease-in-out' })), { duration: D, fill: 'both' }), e);
+      e.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, t0 - 0.001) }, { opacity: 1, offset: t0 }, { opacity: 1, offset: t9 }, { opacity: 0, offset: Math.min(1, t9 + 0.001) }, { opacity: 0, offset: 1 }], { duration: D, fill: 'both' });
+      return e;
     }
-    function rainX(x) {   // 乌云越涨越大，连劈两下：先看见骨架，再剩一个冒烟的爆炸头
-      const { c, k, av, a } = x, P = cloudAt(x, 1.62), W = P.W, D = 3900, hit = [0.2, 0.36], by = P.y + W * 0.18;
-      toss(spr(cloud({ dark: 1 })), a, P, W, W, { r0: 0, r1: 0 }, (el) => {
-        const f = (dx, dy, s) => at(P.x + dx, P.y + dy, W, W, ' scale(' + s + ')');
-        settle(el, [kf(f(0, 0, 0.9), 0), kf(f(-2, 0, 1), 0.05), kf(f(2, 0, 1.06), 0.09), kf(f(-2, 0, 1.1), 0.13), kf(f(0, -3 * k, 1.16), 0.18), kf(f(0, 4 * k, 1.04), 0.2), kf(f(0, 0, 1.08), 0.25), kf(f(-2, 0, 1.12), 0.29), kf(f(0, -4 * k, 1.22), 0.34), kf(f(0, 5 * k, 1.04), 0.36), kf(f(0, 0, 1.08), 0.42),
-          kf(f(0, 0, 1.08), 0.52), kf(f(0, -4 * k, 1.08), 0.56), kf(f(0, 0, 1.08), 0.6), kf(f(0, -4 * k, 1.08), 0.64), kf(f(0, 0, 1.08), 0.68), kf(f(x.d2 * 30 * k, -12 * k, 0.8), 0.86, { opacity: 0 }), kf(f(x.d2 * 30 * k, -12 * k, 0.8), 1, { opacity: 0 })], { duration: D });
-        rainDrops(P.x, by, W * 0.7, 20, D * 0.4, 2.6, k, c.y + c.r * 0.9);
-        hit.forEach((t, i) => later(D * t, () => {
-          const bh = Math.max(c.y + c.r * (i ? 0.5 : 0.25) - by, 30 * k), bw = bh * (i ? 0.72 : 0.58), bx = c.x + (i ? 0 : -c.r * 0.2), b = box('<svg viewBox="4 -1 26 52" width="100%" height="100%" overflow="visible">' + BOLT + '</svg>', bw, bh);
-          done(b.animate([{ transform: at(bx, by + bh / 2, bw, bh, ' scale(1,.2)'), opacity: 1 }, { transform: at(bx, by + bh / 2, bw, bh, ' scale(1.15,1.05)'), opacity: 1, offset: 0.2 }, { transform: at(bx, by + bh / 2, bw, bh), opacity: 0.3, offset: 0.38 }, { transform: at(bx, by + bh / 2, bw, bh, ' scale(1.1)'), opacity: 1, offset: 0.5 }, { transform: at(bx, by + bh / 2, bw, bh), opacity: 0 }], { duration: 420, fill: 'both' }), b);
-          burst(c.x, c.y - c.r * 0.4, (i ? 66 : 50) * k);
-          const w = c.r * 2.06, xr = box(XRAY, w, w), S1 = (o, op) => ({ transform: at(c.x + (o % 2 ? 2 : -2), c.y, w, w), opacity: op, offset: o / 8, easing: 'steps(1, end)' });
-          done(xr.animate([S1(0, 1), S1(1, 0), S1(2, 1), S1(3, 0), S1(4, 1), S1(5, 0), S1(6, 1), S1(7, 0), S1(8, 0)], { duration: i ? 560 : 420, fill: 'both' }), xr);
-          shake(av, 5, i ? 9 : 6);
-        }));
-        later(D * 0.36 + 520, () => { sootFace(c, k, D * 0.42); steam(c.x, c.y - c.r * 1.3, k); later(500, () => steam(c.x, c.y - c.r * 1.3, k * 0.9)); });
-        later(D * 0.36 + 520 + D * 0.33, () => { shake(av, 6, 7); particles(c.x, c.y, 12, ['#2b2622', '#5a524a', '#8a8177'], { dist: [24, 50], size: [4, 7], grav: 30, dur: 700 }, k); });
+
+    /* 二、捏脸 */
+    // 两只手各捏一边。F = [时刻, 横拉, 竖压, 转几度, 手离脸多远（0 = 捏着）, 缓动]，头像和手用同一份，永远捏在脸上
+    function pinchRun(x, D, F, gone, then) {
+      const { c, av, a } = x, H = Math.max(28, c.r * 1.86), hh = H * 36 / 45, top = Math.max(...F.map((f) => f[1])), need = Math.max(0, c.r * 0.9 * top + H * 0.8 - c.x), over = Math.max(0, c.x + c.r * 0.9 * top + H * 0.8 - innerWidth), sh = (s) => (need - over) * Math.max(0, s - 1) / (top - 1 || 1);
+      const pos = (m, s, sy, r, gap) => { const q = r * Math.PI / 180, ox = m * c.r * 0.76 * s, oy = c.r * 0.26 * sy, tx = c.x + sh(s) + ox * Math.cos(q) - oy * Math.sin(q), ty = c.y + ox * Math.sin(q) + oy * Math.cos(q); return { x: tx + m * (H * 0.35 + gap * c.r), y: ty }; };
+      let got = 0;
+      [1, -1].forEach((m) => {
+        const p0 = pos(m, F[0][1], F[0][2], F[0][3], F[0][4]);
+        toss(spr(hand(), '0 0 45 36'), a, p0, H, hh, { r0: 50 * m, r1: 0, lift: m > 0 ? 90 : 66, flip: m < 0 }, (el) => {
+          settle(el, F.map(([t, s, sy, r, gap, e]) => { const p = pos(m, s, sy, r, gap); return kf(at(p.x, p.y, H, hh, ' rotate(' + N(r + m * gap * 16) + 'deg) scale(' + m + ',1)'), t, { opacity: t >= gone ? 0 : 1, easing: e || 'ease-in-out' }); }), { duration: D });
+          if (got++) return;
+          pose(av, F.map(([t, s, sy, r, , e]) => [t, 'translateX(' + N(sh(s)) + 'px) rotate(' + r + 'deg) scale(' + s + ',' + sy + ')', e]), D);
+          then();
+        });
       });
-      h.sfx('prainx', FLY);
+    }
+    function pinchIn(x) {   // 捏住两边轻轻往外拉两下，左右晃一晃，松手，脸「啵」地弹回来，红扑扑的
+      const { c, k } = x, D = 3100;
+      pinchRun(x, D, [[0, 1, 1, 0, 0.55], [0.07, 1, 1, 0, 0], [0.11, 0.95, 1.03, 0, 0], [0.19, 1.26, 0.9, 0, 0], [0.26, 1.08, 0.97, 0, 0], [0.35, 1.42, 0.83, 0, 0], [0.41, 1.4, 0.84, -9, 0], [0.48, 1.4, 0.84, 9, 0], [0.55, 1.4, 0.84, -8, 0], [0.61, 1.44, 0.82, 0, 0, 'ease-in'],
+        [0.64, 0.86, 1.13, 0, 0.7], [0.685, 1.13, 0.91, 0, 0.55], [0.73, 0.95, 1.04, 0, 0.6], [0.77, 1, 1, 0, 0.7], [0.8, 1, 1, 0, 0.9], [1, 1, 1, 0, 0.9]], 0.8, () => {
+        later(D * 0.34, () => cheeks(c, 1700, [1.35, 0.86]));
+        later(D * 0.66, () => hearts(c.x, c.y - c.r * 0.9, 3, '#f2788a', k));
+      });
+      h.sfx('ppinch', FLY);
+    }
+    function pinchX(x) {   // 越拉越宽，拉到直哆嗦，一松手像皮筋一样弹回来，转了两圈，眼冒金星
+      const { c, k } = x, D = 3500, jit = Array.from({ length: 9 }, (_, i) => [0.33 + i * 0.022, 2 + (i % 2) * 0.12 + i * 0.012, 0.66, i % 2 ? 2.5 : -2.5, 0, 'linear']);
+      pinchRun(x, D, [[0, 1, 1, 0, 0.55], [0.06, 1, 1, 0, 0], [0.13, 1.4, 0.84, 0, 0], [0.18, 1.26, 0.9, 0, 0], [0.29, 2, 0.67, 0, 0], ...jit, [0.55, 2.3, 0.58, 0, 0, 'ease-in'],
+        [0.575, 0.52, 1.36, 60, 1, 'linear'], [0.615, 1.5, 0.7, 250, 1.3, 'linear'], [0.655, 0.72, 1.2, 420, 1.1, 'linear'], [0.7, 1.2, 0.88, 570, 1.2, 'ease-out'], [0.75, 0.94, 1.05, 690, 1.4, 'ease-out'], [0.8, 1, 1, 720, 1.6], [1, 1, 1, 720, 1.6]], 0.7, () => {
+        later(D * 0.57, () => { burst(c.x, c.y, 62 * k); particles(c.x, c.y, 9, ['#f8d35e', '#fff6d0', '#f0a94a'], { dist: [34, 60], size: [5, 8], grav: 18, dur: 640 }, k); });
+        later(D * 0.77, () => { cheeks(c, 900); dizzy(c, k, 800); });
+      });
+      h.sfx('ppinchx', FLY);
+    }
+
+    /* 三、飞碟 */
+    const LAMP = (el) => part(el, '.gzx-lamp', [0, 1, 2, 3, 4, 5].map((i) => ({ offset: i / 5, opacity: i % 2 ? 0.35 : 1, easing: 'steps(1, end)' })), { duration: 620, iterations: 9 });
+    function ufoAt(x) {
+      const { c } = x, W = Math.max(52, c.r * 3.4), H = W * 42 / 64, y = Math.max(H / 2 + 3, c.y - c.r * 2.15 - H / 2), low = y + H * 0.4;
+      return { W, H, y, low, lift: Math.max(4, Math.min(c.r * 0.95, c.y - c.r - low - 2)) };
+    }
+    // 光柱：上窄下宽，一圈圈光往上走。list = [时刻, 横移, 开多大]
+    function beam(x, P, list, D) {
+      const { c } = x, y0 = P.low, y1 = c.y + c.r * 1.12, bh = y1 - y0, bw = c.r * 2.9, id = 'gzxB' + (++uid);
+      const e = box('<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" overflow="visible"><defs><clipPath id="' + id + '"><path d="M36 0H64L100 100H0Z"/></clipPath></defs><g clip-path="url(#' + id + ')"><rect width="100" height="100" fill="#ffc933" opacity=".27"/><path d="M44 0H56L74 100H26Z" fill="#fff3b0" opacity=".22"/>' +
+        '<g class="gzx-rise">' + [0, 1, 2, 3, 4, 5, 6].map((i) => '<rect y="' + i * 30 + '" width="100" height="6" fill="#ffd85e" opacity=".5"/>').join('') + '</g></g></svg>', bw, bh);
+      e.style.transformOrigin = '50% 0';
+      done(e.animate(list.map(([t, dx, s]) => ({ offset: t, easing: 'ease-in-out', opacity: s ? 1 : 0, transform: at(c.x + dx, y0 + bh / 2, bw, bh, ' scale(' + (s ? s : 0.2) + ',' + (s ? 1 : 0.1) + ')') })), { duration: D, fill: 'both' }), e);
+      part(e, '.gzx-rise', [{ transform: 'translateY(0)', easing: 'linear' }, { transform: 'translateY(-90px)' }], { duration: 900, iterations: 6 });
+      return e;
+    }
+    function ufoIn(x) {   // 光柱罩下来，把你吸到半空，左右兜一圈风，再稳稳放回来，点点头飞走
+      const { c, k, av, a } = x, P = ufoAt(x), { W, H, y } = P, D = 4000, R = Math.min(42, c.r * 1.7), lo = Math.min(0, Math.max(-R, W / 2 + 2 - c.x)), hi = Math.max(0, Math.min(R, innerWidth - W / 2 - 2 - c.x)), s1 = -lo > hi ? lo : hi, s2 = -lo > hi ? hi : lo;
+      toss(spr(ufo(), '0 4 64 42'), a, { x: c.x, y }, W, H, { r0: 24, r1: 0, lift: 30 }, (el) => {
+        LAMP(el);
+        const f = (dx, dy, r, s) => at(c.x + dx, y + dy, W, H, ' rotate(' + (r || 0) + 'deg) scale(' + (s == null ? 1 : s) + ')'), off = c.x > innerWidth / 2 ? -1 : 1, tilt = s1 > 0 ? 1 : -1;
+        settle(el, [kf(f(0, 0, 0, 1.08), 0), kf(f(0, 2 * k), 0.05), kf(f(0, 0), 0.1), kf(f(0, 0), 0.22), kf(f(s1 * 0.55, -1, 9 * tilt), 0.29), kf(f(s1, 0, 0), 0.36), kf(f((s1 + s2) / 2, -1, -10 * tilt), 0.44), kf(f(s2, 0, 0), 0.52), kf(f(s2 * 0.4, -1, 7 * tilt), 0.58), kf(f(0, 0), 0.63), kf(f(0, 0), 0.76),
+          kf(f(0, 3 * k, 8), 0.8), kf(f(0, 0, -6), 0.84), kf(f(-4 * off, 1, -10 * off), 0.88, { easing: 'ease-in' }), kf(f(off * 90 * k, -y - H, 16 * off, 0.55), 1)], { duration: D });
+        const b = beam(x, P, [[0, 0, 0], [0.05, 0, 0], [0.09, 0, 1], [0.22, 0, 1], [0.29, s1 * 0.55, 1], [0.36, s1, 1], [0.44, (s1 + s2) / 2, 1], [0.52, s2, 1], [0.58, s2 * 0.4, 1], [0.63, 0, 1], [0.74, 0, 1], [0.78, 0, 0], [1, 0, 0]], D);
+        layerUnder(b, el);
+        const up = -P.lift, p = (dx, dy, r, s) => 'translate(' + N(dx) + 'px,' + N(dy) + 'px) rotate(' + r + 'deg) scale(' + (s || 1) + ')';
+        pose(av, [[0], [0.09], [0.12, 'translateY(1px) scale(1.05,.94)'], [0.22, p(0, up, 0)], [0.29, p(s1 * 0.4, up, -12 * tilt)], [0.37, p(s1, up, 6 * tilt)], [0.45, p((s1 + s2) / 2, up, 13 * tilt)], [0.53, p(s2, up, -6 * tilt)], [0.59, p(s2 * 0.4, up, -9 * tilt)], [0.64, p(0, up, 0)], [0.73, 'translateY(0) scale(1.06,.93)'], [0.77, 'translateY(-3px) scale(.98,1.03)'], [0.81], [1]], D);
+        later(D * 0.24, () => twinkle({ x: c.x, y: c.y + up }, 5, k, c.r * 1.25)); later(D * 0.44, () => twinkle({ x: c.x + s2 * 0.6, y: c.y + up }, 4, k, c.r * 1.25));
+        later(D * 0.73, () => { puff(c.x, c.y + c.r, 0, k * 0.8); hearts(c.x, c.y - c.r * 0.9, 2, '#f2788a', k); });
+      });
+      h.sfx('pufo', FLY);
+    }
+    const PIGMASK = raw(pth('M17 24C9 18 8 6 11.6 2.6 20 2.2 28.6 8 31 15Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="2" stroke-linejoin="round"') + pth('M63 24c8-6 9-18 5.4-21.4C60 2.2 51.4 8 49 15Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="2" stroke-linejoin="round"') +
+      ell(40, 53, 14.6, 10.6, '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="2"') + ell(35, 53, 2.7, 4.2, '#a94a5e') + ell(45, 53, 2.7, 4.2, '#a94a5e'), '0 0 80 80');
+    function ufoX(x) {   // 整个吸进去，飞碟里一阵乱晃，扔下来的时候多了猪耳朵和猪鼻子，甩掉才算完
+      const { c, k, av, a } = x, P = ufoAt(x), { W, H, y } = P, D = 4500, belly = P.low - c.y;
+      toss(spr(ufo({ mad: 1 }), '0 4 64 42'), a, { x: c.x, y }, W, H, { r0: 24, r1: 0, lift: 30 }, (el) => {
+        LAMP(el);
+        const f = (dx, dy, r, sx, sy) => at(c.x + dx, y + dy, W, H, ' rotate(' + (r || 0) + 'deg) scale(' + (sx || 1) + ',' + (sy || 1) + ')'), off = c.x > innerWidth / 2 ? -1 : 1;
+        const shk = Array.from({ length: 10 }, (_, i) => kf(f((i % 2 ? 5 : -5) * k, (i % 3 - 1) * 2 * k, i % 2 ? 9 : -9, i % 2 ? 1.08 : 0.96, i % 2 ? 0.94 : 1.06), 0.3 + i * 0.02, { easing: 'linear' }));
+        settle(el, [kf(f(0, 0, 0, 1.08), 0), kf(f(0, 0), 0.06), kf(f(0, 0), 0.225), kf(f(0, 2 * k, 0, 1.14, 0.84), 0.245), kf(f(0, -2 * k, 0, 0.94, 1.1), 0.27), ...shk, kf(f(0, 0), 0.51), kf(f(0, -3 * k, 0, 0.9, 1.14), 0.535), kf(f(0, 3 * k, 0, 1.14, 0.84), 0.555), kf(f(0, 0), 0.6), kf(f(0, 0, -7), 0.65), kf(f(-4 * off, 1, -10 * off), 0.69, { easing: 'ease-in' }), kf(f(off * 90 * k, -y - H, 16 * off, 0.55, 0.55), 0.8), kf(f(off * 90 * k, -y - H, 16 * off, 0.55, 0.55), 1)], { duration: D });
+        layerUnder(beam(x, P, [[0, 0, 0], [0.04, 0, 0], [0.07, 0, 1], [0.21, 0, 1], [0.24, 0, 0], [1, 0, 0]], D), el);
+        const p = (dy, r, sx, sy) => 'translateY(' + N(dy) + 'px) rotate(' + r + 'deg) scale(' + sx + ',' + (sy || sx) + ')';
+        const F = [[0], [0.06], [0.09, 'translateY(1px) scale(1.06,.92)'], [0.13, p(-P.lift * 0.4, -14, 1), 'ease-in'], [0.18, p(belly * 0.55, 200, 0.62), 'linear'], [0.225, p(belly, 420, 0.12), 'steps(1, end)'], [0.55, p(belly, 160, 0.2), 'cubic-bezier(.5,0,.9,.6)'],
+          [0.605, p(3 * k, 360, 1.24, 0.7)], [0.635, p(-7 * k, 360, 0.93, 1.1)], [0.665, p(1, 360, 1.05, 0.95)], [0.69, p(0, 360, 1)], [0.83, p(0, 360, 1)], [0.845, p(0, 346, 1)], [0.86, p(0, 374, 1)], [0.875, p(0, 346, 1)], [0.89, p(0, 374, 1)], [0.905, p(0, 354, 1)], [0.92, p(0, 360, 1)], [1, p(0, 360, 1)]];
+        pose(av, F, D);
+        av.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.224 }, { opacity: 0, offset: 0.226 }, { opacity: 0, offset: 0.549 }, { opacity: 1, offset: 0.551 }, { opacity: 1, offset: 1 }], { duration: D });
+        stick.c = c; const mw = c.r * 2.5; stick(PIGMASK, mw, mw, 0, -c.r * 0.22, F, D, 0.55, 0.868);
+        [0.3, 0.37, 0.44].forEach((t, i) => later(D * t, () => particles(c.x + (i - 1) * 8 * k, y, 5, ['#f8d35e', '#f0857a', '#cfeaf2'], { dist: [30, 50], size: [5, 8], grav: 10, dur: 460 }, k)));
+        later(D * 0.6, () => { puff(c.x - c.r * 0.5, c.y + c.r, -1, k); puff(c.x + c.r * 0.5, c.y + c.r, 1, k); });
+        later(D * 0.868, () => particles(c.x, c.y - c.r * 0.2, 12, ['#f7b9c4', '#ef9fb0', '#fff'], { dist: [26, 48], size: [5, 9], grav: 20, dur: 560 }, k));
+      });
+      h.sfx('pufox', FLY);
     }
 
     /* 四、烟花 */
-    function bloom(x, y, R, cols, k) {   // 一朵：一圈光条从中间冲出去、越缩越短，梢上剩一圈火星往下坠
-      const n = 12, w = R * 2.2, rays = [], tips = [];
-      for (let i = 0; i < n; i++) {
-        const an = (i + 0.5) / n * Math.PI * 2, q = i % 2 ? 33 : 44, col = cols[i % cols.length], X = (v) => N(50 + Math.cos(an) * v), Y = (v) => N(50 + Math.sin(an) * v);
-        rays.push(['M' + X(5) + ' ' + Y(5) + 'L' + X(q) + ' ' + Y(q), col]);
-        tips.push('<circle cx="' + X(q + 4) + '" cy="' + Y(q + 4) + '" r="' + (i % 2 ? 2.6 : 3.4) + '" fill="' + col + '" stroke="' + CREAM + '" stroke-width="2" paint-order="stroke"/>');
-      }
-      const ray = (d, col, sw) => '<path pathLength="100" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round"/>';
-      const e = box('<svg viewBox="0 0 100 100" width="100%" height="100%" overflow="visible"><g class="rays">' + rays.map(([d]) => ray(d, CREAM, 8.4)).join('') + rays.map(([d, col]) => ray(d, col, 5)).join('') + '</g><g class="tips">' + tips.join('') + '</g></svg>', w, w);
-      done(e.animate([{ transform: at(x, y, w, w, ' scale(.12)'), opacity: 1, easing: 'cubic-bezier(.1,.8,.3,1)' }, { transform: at(x, y, w, w), opacity: 1, offset: 0.36 }, { transform: at(x, y + 2 * k, w, w, ' scale(1.04)'), opacity: 1, offset: 0.7, easing: 'ease-in' }, { transform: at(x, y + 12 * k, w, w, ' scale(1.05)'), opacity: 0 }], { duration: 1150, fill: 'both' }), e);
-      e.querySelectorAll('.rays path').forEach((q) => q.animate([{ strokeDasharray: '96 300', strokeDashoffset: 0 }, { strokeDasharray: '60 300', strokeDashoffset: -36, offset: 0.36 }, { strokeDasharray: '1 300', strokeDashoffset: -98, offset: 0.7 }, { strokeDasharray: '0 300', strokeDashoffset: -100 }], { duration: 1150, fill: 'both' }));
-      e.querySelectorAll('.rays path').forEach((q) => q.animate([{ opacity: 1 }, { opacity: 1, offset: 0.66 }, { opacity: 0, offset: 0.72 }, { opacity: 0 }], { duration: 1150, fill: 'both' }));
-      e.querySelectorAll('.tips circle').forEach((q, i) => q.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: i % 3 ? 1 : 0.35, offset: 0.52 }, { opacity: 1, offset: 0.66 }, { opacity: 1 }], { duration: 1150, fill: 'both' }));
+    /* 2026-12-24 用户：原来炸开的样子「比较机械」。改成一颗颗火星自己飞：方向按球面撒（投到平面上，中间密、边上疏，和真烟花一样），
+     * 有快有慢、越飞越慢、往下坠，拖着由粗到细的尾巴，最后各闪各的、各灭各的。都画在一块画布上，时间跟着元素动画走（录屏好对帧） */
+    function sky(L, T, w, hh, ms, draw) {
+      const dpr = Math.min(3, root.devicePixelRatio || 1), e = box('<canvas width="' + Math.ceil(w * dpr) + '" height="' + Math.ceil(hh * dpr) + '" style="width:100%;height:100%;display:block"></canvas>', w, hh), q = e.firstChild.getContext('2d');
+      e.style.transform = 'translate(' + N(L) + 'px,' + N(T) + 'px)'; e.style.background = 'none';
+      const an = e.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, fill: 'both' }); done(an, e);
+      q.lineCap = q.lineJoin = 'round';
+      const tick = () => { if (!e.isConnected) return; q.setTransform(dpr, 0, 0, dpr, -L * dpr, -T * dpr); q.clearRect(L, T, w, hh); draw(q, (+an.currentTime || 0) / 1000); requestAnimationFrame(tick); };
+      tick();
     }
-    function pigBloom(c, k) {   // 压轴那朵：火星停在半空拼成一只猪头，把头像框在里头（大耳朵、猪鼻子）
-      const dots = [], put = (x, y, r0, col) => dots.push('<circle cx="' + N(x) + '" cy="' + N(y) + '" r="' + r0 + '" fill="' + col + '" stroke="' + CREAM + '" stroke-width="2.6" paint-order="stroke"/>');
-      for (let i = 0; i < 22; i++) { const an = (i + 0.5) / 22 * Math.PI * 2; put(60 + Math.cos(an) * 40, 66 + Math.sin(an) * 39, 3.3, i % 2 ? '#ee6f8c' : '#f79db0'); }
-      [-1, 1].forEach((m) => [[17, -40], [19.5, -51], [28, -58], [38, -57], [43, -48], [42, -37], [37, -27]].forEach(([u, v]) => put(60 + m * u, 66 + v, 3.3, '#f2a63a')));
-      const w = c.r * 2 * 1.9, y0 = c.y - w * 0.05, e = box('<svg viewBox="0 0 120 120" width="100%" height="100%" overflow="visible">' + dots.join('') + '<g class="nose" stroke="' + CREAM + '" stroke-width="3" paint-order="stroke">' + ell(60, 83, 13, 9, '#ee6f8c') + '</g>' + ell(55.4, 83, 2.3, 3.7, '#a93a55') + ell(64.6, 83, 2.3, 3.7, '#a93a55') + '</svg>', w, w);
-      const f = (dy, s) => at(c.x, y0 + dy, w, w, ' scale(' + s + ')');
-      done(e.animate([{ transform: f(0, 0.1), opacity: 1, easing: 'cubic-bezier(.1,.8,.3,1)' }, { transform: f(0, 1.07), opacity: 1, offset: 0.16, easing: 'ease-in-out' }, { transform: f(0, 1), opacity: 1, offset: 0.24 }, { transform: f(0, 1), opacity: 1, offset: 0.8, easing: 'ease-in' }, { transform: f(12 * k, 1.04), opacity: 0 }], { duration: 2100, fill: 'both' }), e);
-      e.querySelectorAll('circle').forEach((q, i) => q.animate([{ opacity: 1 }, { opacity: 1, offset: 0.24 }, { opacity: 0.3, offset: 0.34 + (i % 5) * 0.03 }, { opacity: 1, offset: 0.5 + (i % 3) * 0.03 }, { opacity: 0.35, offset: 0.66 + (i % 4) * 0.02 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }], { duration: 2100, fill: 'both' }));
+    const seg = (q, pts, w, col, grow) => { q.strokeStyle = col; const n = pts.length - 1; for (let i = 0; i < n; i++) { q.lineWidth = Math.max(0.4, w * (0.25 + 0.75 * (i + 1) / n)) + grow; q.beginPath(); q.moveTo(pts[i][0], pts[i][1]); q.lineTo(pts[i + 1][0], pts[i + 1][1]); q.stroke(); } q.fillStyle = col; q.beginPath(); q.arc(pts[n][0], pts[n][1], (w + grow) / 2, 0, 7); q.fill(); };
+    const star4 = (q, x, y, r, col) => { q.fillStyle = col; q.beginPath(); for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, m = i % 2 ? r * 0.32 : r; q[i ? 'lineTo' : 'moveTo'](x + Math.cos(an) * m, y + Math.sin(an) * m); } q.closePath(); q.fill(); };
+    /* 一朵。t0 几秒时炸、R 炸多大；o：n 几颗、cols [刚炸开, 中段, 快灭]、drop 坠多狠、tail 尾巴多长（秒）、life 多久、w 多粗、star 灭之前闪小星 */
+    function shell(t0, x, y, R, k, o) {
+      const K = 4.2, off = rnd(0, 6), P = Array.from({ length: o.n }, (_, i) => {
+        const z = 1 - 2 * (i + 0.5) / o.n, s = Math.max(0.16, Math.sqrt(1 - z * z)), an = off + i * 2.39996 + rnd(-0.3, 0.3), v = R * K * s * rnd(0.84, 1.1);
+        return { vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.96, life: o.life * rnd(0.68, 1.08), ph: rnd(0, 6), fq: rnd(26, 40), w: o.w * k * rnd(0.75, 1.15), col: o.cols[1][i % o.cols[1].length] };
+      });
+      const pos = (p, t) => { const u = (1 - Math.exp(-K * t)) / K; return [x + p.vx * u, y + p.vy * u + o.drop * R * (t - u)]; };
+      const rise = 0.24, bx = x + rnd(-10, 10) * k, by = y + R * 1.25;
+      return (q, T) => {
+        const t = T - t0;
+        if (t < 0 && t > -rise && o.rise !== 0) {   // 先有一点火星窜上去
+          const g0 = (v) => { const u = Math.max(0, Math.min(1, v)), m = 1 - (1 - u) * (1 - u); return [bx + (x - bx) * m + Math.sin(u * 14) * 1.2 * k, by + (y - by) * m]; }, u = 1 + t / rise, pts = [0.34, 0.24, 0.14, 0.06, 0].map((d) => g0(u - d));
+          seg(q, pts, 2.6 * k, CREAM, 2); seg(q, pts, 2.6 * k, '#f0a02c', 0); return;
+        }
+        if (t < 0 || t > o.life * 1.1 + 0.2) return;
+        if (t < 0.11) star4(q, x, y, R * (0.2 + t * 4), '#fff3b8');
+        const list = [];
+        P.forEach((p) => {
+          const f = t / p.life; if (f >= 1.12) return;
+          if (f >= 1) { if (o.star) star4(q, ...pos(p, p.life), p.w * 2.1 * (1.12 - f) / 0.12, o.cols[2]); return; }
+          if (f > 0.62 && Math.sin(t * p.fq + p.ph) < -0.25) return;   // 快灭的时候一闪一闪
+          const w = p.w * (f < 0.5 ? 1 : 1 - (f - 0.5) * 1.1), tl = o.tail * (f < 0.5 ? 1 : 1 - (f - 0.5) * 1.2), pts = [1, 0.72, 0.46, 0.22, 0].map((d) => pos(p, Math.max(0, t - tl * d)));
+          list.push([pts, w, f < 0.1 ? o.cols[0] : f < 0.66 ? p.col : o.cols[2]]);
+        });
+        list.forEach(([pts, w]) => seg(q, pts, w, CREAM, 2.2)); list.forEach(([pts, w, col]) => seg(q, pts, w, col, 0));
+      };
     }
+    /* 压轴那朵：火星从中间冲出去，正好停成一只猪头（大耳朵、猪鼻子）框住头像，亮一会儿，再一起往下坠、灭掉 */
+    function pigShell(t0, c, k) {
+      const S = c.r * 2 * 1.9 / 120, X = (u) => c.x + (u - 60) * S, Y = (v) => c.y - 6 * S + (v - 60) * S, G = [], put = (u, v, col, w) => G.push({ x: X(u + rnd(-0.9, 0.9)), y: Y(v + rnd(-0.9, 0.9)), col, w: w * k * rnd(0.8, 1.15), dl: rnd(0, 0.07), ph: rnd(0, 6), fq: rnd(9, 15), end: rnd(1.42, 1.8), dr: rnd(0.7, 1.2) });
+      const pink = ['#e8557a', '#f07f9b', '#e8557a', '#f4a3b6'], gold = ['#f0a02c', '#e88a1e'], x0 = c.x, y0 = c.y - c.r * 0.2;
+      for (let i = 0; i < 40; i++) { const an = i / 40 * Math.PI * 2; put(60 + Math.cos(an) * 41, 66 + Math.sin(an) * 40, pink[i % 4], 3.5); }
+      [-1, 1].forEach((m) => [[15, -42], [16.5, -48], [20, -54], [25.5, -58], [32, -59], [38.5, -57], [43, -52], [44.5, -45.5], [43.5, -38.5], [40, -32]].forEach(([u, v], i) => put(60 + m * u, 66 + v, gold[i % 2], 3.5)));
+      for (let i = 0; i < 16; i++) { const an = i / 16 * Math.PI * 2; put(60 + Math.cos(an) * 14, 84 + Math.sin(an) * 9.6, '#e8557a', 3.1); }
+      [54.6, 65.4].forEach((u) => [81.4, 84, 86.6].forEach((v) => put(u, v, '#b8385a', 3.3)));
+      const pos = (p, t) => {
+        const f = Math.max(0, Math.min(1, (t - p.dl) / 0.42)), e = 1 - Math.pow(1 - f, 3.4), s = 1 + 0.07 * Math.sin(Math.min(1, f) * Math.PI), d = Math.max(0, t - 1.12);
+        return [x0 + (p.x - x0) * e * s, y0 + (p.y - y0) * e * s + p.dr * c.r * 2.6 * d * d];
+      };
+      return (q, T) => {
+        const t = T - t0; if (t < 0 || t > 1.85) return;
+        if (t < 0.12) star4(q, x0, y0, c.r * (0.5 + t * 9), '#fff3b8');
+        const list = [];
+        G.forEach((p) => {
+          if (t > p.end || (t > 1.2 && Math.sin(t * 34 + p.ph) < -0.2)) return;
+          const tl = t < 0.5 ? 0.13 : t > 1.12 ? 0.09 : 0.001, w = p.w * (t > 1.12 ? Math.max(0.35, 1 - (t - 1.12) * 1.1) : t < 0.5 ? 1 : 1 + 0.28 * Math.sin(t * p.fq + p.ph)), pts = [1, 0.6, 0.28, 0].map((d) => pos(p, Math.max(0, t - tl * d)));
+          list.push([pts, w, t < 0.12 ? '#f7c33c' : p.col]);
+        });
+        list.forEach(([pts, w]) => seg(q, pts, w, CREAM, 2.4)); list.forEach(([pts, w, col]) => seg(q, pts, w, col, 0));
+      };
+    }
+    // 三种花：金菊（长尾巴往下垂）、粉牡丹（圆圆一团，颜色两层）、青柳（稀、坠得远、灭之前闪小星）
+    const MUM = { n: 44, cols: ['#fff0b0', ['#eda11d', '#f3b52f', '#e88a1e'], '#d9731c'], drop: 0.62, tail: 0.17, life: 1.25, w: 2.7 };
+    const PEONY = { n: 40, cols: ['#ffe9c4', ['#e8456e', '#f0708f', '#e8456e', '#f7b23c'], '#c93a63'], drop: 0.46, tail: 0.075, life: 1.05, w: 3.2 };
+    const WILLOW = { n: 30, cols: ['#fff3c4', ['#1f8f88', '#2f9fc0', '#3aa98f'], '#237f9c'], drop: 0.78, tail: 0.2, life: 1.35, w: 2.6, star: 1 };
     function trail(p0, p1, ms, k) {   // 升空拖的火星
       for (let i = 0; i < 9; i++) later(ms * i / 9, () => { const t = i / 9, x = p0.x + (p1.x - p0.x) * t, y = p0.y + (p1.y - p0.y) * t; particles(x, y, 2, ['#f8d35e', '#f5a623'], { dist: [2, 10], size: [3, 5], grav: 12, dur: 420 }, k); });
     }
     function fireIn(x) {
-      const { c, k, av, a } = x, R = c.r * 1.75, W = Math.max(30, c.r * 2 * 0.95), top = (y) => Math.max(R * 0.92 + 4, y);
-      const p1 = { x: c.x, y: top(c.y - c.r * 1.5) }, an = Math.atan2(p1.y - a.y, p1.x - a.x) * 180 / Math.PI + 90, el = box(spr(rocket()), W, W, 'gz-sp-flyer');
+      const { c, k, av, a } = x, R = c.r * 2.45, W = Math.max(30, c.r * 2 * 0.95), top = (y, r) => Math.max(r * 0.86 + 4, y);
+      const p1 = { x: c.x, y: top(c.y - c.r * 1.5, R) }, an = Math.atan2(p1.y - a.y, p1.x - a.x) * 180 / Math.PI + 90, el = box(spr(rocket()), W, W, 'gz-sp-flyer');
       trail(a, p1, FLY, k);
       el.animate([{ transform: at(a.x, a.y, W, W, ' rotate(' + N(an) + 'deg) scale(.6)') }, { transform: at(p1.x, p1.y, W, W, ' rotate(' + N(an) + 'deg) scale(.9)') }], { duration: FLY, easing: 'cubic-bezier(.5,0,.8,.7)', fill: 'forwards' }).finished.then(() => {
         el.remove();
-        bloom(p1.x, p1.y, R, ['#f0a91e', '#f7cf4f'], k);
-        pose(av, [[0], [0.03, 'translateY(2px) scale(1.04,.95)'], [0.08], [0.14, 'rotate(-7deg)'], [0.26, 'rotate(-7deg)'], [0.32, 'rotate(7deg)'], [0.42, 'rotate(6deg)'], [0.47], [0.5, 'scale(1.1)'], [0.56], [0.68, 'translateY(-6px) scale(1.04)'], [0.73, 'translateY(1px) scale(1.03,.97)'], [0.77], [1]], 3500);
-        later(480, () => bloom(c.x - c.r * 1.8, top(c.y - c.r * 0.5), R * 0.86, ['#e8557a', '#f79db0'], k));
-        later(900, () => bloom(c.x + c.r * 1.8, top(c.y - c.r * 0.65), R * 0.86, ['#2f9e95', '#6cb9e0'], k));
-        later(1650, () => pigBloom(c, k));
+        const r2 = R * 0.8, r3 = R * 0.9, m = c.x < innerWidth / 2 ? 1 : -1, lx = Math.max(r2 * 0.75, Math.min(innerWidth - r2 * 0.75, c.x - m * c.r * 2.3));   // 贴着屏幕边那朵往里、往上挪
+        const show = [shell(0, p1.x, p1.y, R, k, Object.assign({ rise: 0 }, MUM)), shell(0.48, lx, top(c.y - c.r * (lx !== c.x - m * c.r * 2.3 ? 2.6 : 0.5), r2), r2, k, PEONY), shell(0.9, c.x + m * c.r * 2, top(c.y - c.r * 1.1, r3), r3, k, WILLOW), pigShell(1.65, c, k)];
+        const hw = c.r * 2.3 + R * 1.4, T = Math.max(-40, c.y - c.r * 1.5 - R * 1.5);
+        sky(c.x - hw, T, hw * 2, c.y + c.r * 4 - T, 3560, (q, t) => show.forEach((f) => f(q, t)));
+        pose(av, [[0], [0.03, 'translateY(2px) scale(1.04,.95)'], [0.08], [0.14, 'rotate(' + -7 * m + 'deg)'], [0.26, 'rotate(' + -7 * m + 'deg)'], [0.32, 'rotate(' + 7 * m + 'deg)'], [0.42, 'rotate(' + 6 * m + 'deg)'], [0.47], [0.5, 'scale(1.1)'], [0.56], [0.68, 'translateY(-6px) scale(1.04)'], [0.73, 'translateY(1px) scale(1.03,.97)'], [0.77], [1]], 3500);
       }, () => el.remove());
       h.sfx('pfire', FLY);
     }
@@ -492,7 +480,7 @@
         ride(UMB, uw, uw * 66 / 64, uw * 0.06, -c.r * 0.7 - uw * 0.34, 0.38, 0.86);
         ride(SOOT, c.r * 2.04, c.r * 2.04, 0, 0, 0.38, 0.95);
         later(D * t1, () => { for (let i = 0; i < 4; i++) later(i * 60, () => puff(E.x, E.y + W * 0.5, 0, k * 1.3)); });
-        later(D * 0.32, () => { const R = c.r * 2; bloom(c.x, Math.max(R * 0.8, Math.min(c.y - c.r, R * 1.05)), R, ['#f0a91e', '#e8557a', '#4a97cf'], k); });
+        later(D * 0.32, () => { const R = c.r * 2.2, y = Math.max(R * 0.8, Math.min(c.y - c.r, R * 1.05)), f = shell(0, c.x, y, R, k, Object.assign({}, MUM, { rise: 0, cols: ['#fff0b0', ['#eda11d', '#e8456e', '#2f8fc0'], '#d9731c'] })); sky(c.x - R * 1.6, y - R * 1.6, R * 3.2, R * 4, 1500, f); });
         later(D * land, () => { squash(av, 0.8); puff(c.x, c.y + c.r, 0, k); steam(c.x, c.y - c.r, k); });
         later(D * 0.94, () => particles(c.x, c.y, 8, ['#2b2622', '#5a524a', '#8a8177'], { dist: [22, 44], size: [4, 6], grav: 26, dur: 520 }, k));
       });
@@ -577,73 +565,65 @@
       done(e.animate([{ transform: f(1.4), opacity: 0 }, { transform: f(1), opacity: 1, offset: 0.12 }, { transform: f(1), opacity: 0.9, offset: 0.7 }, { transform: f(1), opacity: 0 }], { duration: 1500, fill: 'both' }), e);
     }
 
-    /* 六、舞狮（跑法照送猪：落在头像边上，再小跑过去） */
-    const LW2 = (r) => Math.max(66, r * 2 * 2.05);
-    // 整只狮子的摆法：px,py = 身子中心；o.t 时刻、o.r 抬头低头、o.turn 掉头、o.sx / sy 压扁拉长、o.s 整体放大、o.op 透明
-    const LP = (W, H, d) => (px, py, o) => ({ offset: o.t, opacity: o.op == null ? 1 : o.op, easing: o.e || 'ease-in-out', transform: at(px, py, W, H, ' rotate(' + N((o.r || 0) * d) + 'deg) scale(' + N((o.sx || 1) * (o.s || 1) * d * (o.turn ? -1 : 1)) + ',' + N((o.sy || 1) * (o.s || 1)) + ')') });
-    const jaw = (el, ms, list) => part(el, '.gzx-jaw', list.map(([t, v]) => ({ offset: t, transform: 'translateY(' + v + 'px)' })), { duration: ms });
-    const headSway = (el, ms, list) => part(el, '.gzx-lhead', list.map(([t, r, y]) => ({ offset: t, transform: 'translateY(' + (y || 0) + 'px) rotate(' + r + 'deg)' })), { duration: ms });
-    const blink = (el, ts, D) => ts.forEach((t) => { later(D * t, () => el.classList.add('is-blink')); later(D * t + 130, () => el.classList.remove('is-blink')); });
-    function lionPath(x) {
-      const { c } = x, W = LW2(c.r), H = W * 72 / 106, d = side(c, W * 0.95);
-      return { W, H, d, sx: c.x - d * (c.r + W * 0.62), cx: c.x - d * (c.r + W * 0.44), y: c.y + c.r * 0.1 };
+    /* 六、招财猫 */
+    const INGOT = spr(ingot(), '0 0 32 22');
+    function catAt(x) {
+      const { c, k } = x, W = Math.max(46, c.r * 2 * 1.56), d = side(c, W * 0.86);
+      return { W, d, x: c.x - d * (c.r + W * 0.4), y: c.y + c.r * 0.28 + k };
     }
-    function ribbons(x, y, d, k) {   // 狮子嘴里吐出来的彩带，卷着飞出去
-      const cols = ['#d9402f', '#f3b93f', '#5aa4a0', '#f58ba0', '#f3b93f'];
-      for (let i = 0; i < 7; i++) {
-        const w = rnd(20, 28) * k, hh = w * 0.42, e = box('<svg viewBox="0 0 60 24" width="100%" height="100%" overflow="visible">' + stk('M3 12q6-12 12 0t12 0 12 0 12 0', CREAM, 8) + stk('M3 12q6-12 12 0t12 0 12 0 12 0', cols[i % 5], 5) + '</svg>', w, hh), an = rnd(-78, 12) * Math.PI / 180, q = rnd(34, 74) * k, ex = x + d * Math.cos(an) * q, ey = y + Math.sin(an) * q, r = rnd(-30, 30);
-        done(e.animate([{ transform: at(x, y, w, hh, ' scale(' + 0.2 * d + ',.3)'), opacity: 0 }, { transform: at(x + (ex - x) * 0.7, y + (ey - y) * 0.8, w, hh, ' scale(' + d + ',1) rotate(' + N(r) + 'deg)'), opacity: 1, offset: 0.3 }, { transform: at(ex, ey, w, hh, ' scale(' + d + ',.7) rotate(' + N(r + 14) + 'deg)'), opacity: 1, offset: 0.55 }, { transform: at(ex + d * 4, ey + 34 * k, w, hh, ' scale(' + d + ',1) rotate(' + N(r - 24) + 'deg)'), opacity: 0 }], { duration: rnd(1100, 1400), delay: i * 22, easing: 'ease-out', fill: 'both' }), e);
-      }
+    const wave = (el, D, ts) => part(el, '.gzx-paw', [{ offset: 0, transform: 'rotate(0deg)' }, ...ts.flatMap((t) => [{ offset: t - 0.03, transform: 'rotate(-10deg)' }, { offset: t + 0.02, transform: 'rotate(34deg)' }, { offset: t + 0.07, transform: 'rotate(-6deg)' }]), { offset: 1, transform: 'rotate(0deg)' }], { duration: D });
+    function hop(p0, p1, w, ms, top, stay, fade) {   // 一只元宝：抛物线跳过去，落稳了待着，最后跳一下没了
+      const hh = w * 22 / 32, e = box(INGOT, w, hh), all = ms + stay + 260, h0 = Math.sqrt(Math.max(1, p0.y - top)), h1 = Math.sqrt(Math.max(1, p1.y - top)), m = h0 / (h0 + h1), fr = [];
+      for (let i = 0; i <= 12; i++) { const f = i / 12; fr.push({ offset: f * ms / all, easing: 'linear', opacity: 1, transform: at(p0.x + (p1.x - p0.x) * f, i === 12 ? p1.y : top + Math.pow(h0 * (f - m) / m, 2), w, hh, ' rotate(' + N((1 - f) * (p1.x > p0.x ? -200 : 200) + (p1.r || 0)) + 'deg)') }); }
+      const st = (y, s, t, o) => ({ offset: t, easing: 'ease-in-out', opacity: o == null ? 1 : o, transform: at(p1.x, p1.y + y, w, hh, ' rotate(' + (p1.r || 0) + 'deg) scale(' + s + ')') });
+      if (stay) fr.push(st(1, '1.12,.84', (ms + 60) / all), st(0, '1', (ms + 130) / all), st(0, '1', (ms + stay) / all), st(-5, '1.05', (ms + stay + 90) / all));
+      fr.push(st(fade || -2, stay ? '.5' : '.7', 1, 0));
+      done(e.animate(fr, { duration: all, fill: 'both' }), e);
     }
-    function lionIn(x) {   // 摇头摆尾、眨眨眼、立起来两下，张嘴吐一口彩带，再给你戴一顶小狮子帽
-      const { c, k, av, a } = x, Q = lionPath(x), { W, H, d, sx, cx, y } = Q, D = 4300, P = LP(W, H, d);
-      toss(lionAll(), a, { x: sx, y }, W, H, { r0: -26 * d, r1: 0, flip: d < 0, cls: ' is-trot is-fast' }, (el) => {
-        const back = (n) => cx - d * n * k;
-        settle(el, [P(sx, y, { t: 0, sx: 1.14, sy: 0.84 }), P(sx, y - 6 * k, { t: 0.04, sx: 0.95, sy: 1.06 }), P(sx, y, { t: 0.07 }), P((sx + cx) / 2, y - 3 * k, { t: 0.1, r: -3 }), P(cx, y, { t: 0.13 }),
-          P(cx, y + 2, { t: 0.18, sy: 0.93 }), P(cx, y, { t: 0.22 }), P(cx, y + 2, { t: 0.26, sy: 0.93 }), P(cx, y, { t: 0.3 }), P(cx, y + 2, { t: 0.33, sy: 0.9, sx: 1.05 }),
-          P(back(3), y - 13 * k, { t: 0.39, r: -20 }), P(cx, y, { t: 0.44, sy: 0.9, sx: 1.06 }), P(back(3), y - 17 * k, { t: 0.5, r: -24 }), P(cx, y, { t: 0.55, sy: 0.88, sx: 1.07 }), P(back(3), y, { t: 0.58, r: 6 }),
-          P(cx, y - 2, { t: 0.61, r: -8 }), P(cx, y - 2, { t: 0.7, r: -6 }), P(cx, y, { t: 0.74 }), P(cx, y + 2, { t: 0.78, sy: 0.92 }), P(cx, y, { t: 0.81 }), P(back(6), y, { t: 0.85, turn: 1 }), P(back(16), y - 6 * k, { t: 0.9, turn: 1 }), P(back(24), y, { t: 0.95, turn: 1 }), P(back(32), y - 5 * k, { t: 1, turn: 1, s: 0.8, op: 0 })], { duration: D });
-        puff(sx, y + H * 0.42, 0, k);
-        later(D * 0.13, () => el.classList.remove('is-trot', 'is-fast'));
-        headSway(el, D, [[0, 0], [0.15, 0], [0.18, -13, 2], [0.22, 12, -1], [0.26, -13, 2], [0.3, 12, -1], [0.34, 0, 0], [0.39, -6, 0], [0.44, 5, 2], [0.5, -6, 0], [0.55, 5, 2], [0.61, -8, -1], [0.7, -5, 0], [0.75, 8, 2], [0.8, 0, 0], [1, 0, 0]]);
-        jaw(el, D, [[0, 0], [0.17, 0], [0.19, 5], [0.22, 0], [0.24, 5], [0.27, 0], [0.38, 0], [0.4, 6], [0.44, 0], [0.49, 0], [0.51, 6], [0.55, 0], [0.585, 0], [0.61, 11], [0.7, 11], [0.74, 0], [1, 0]]);
-        blink(el, [0.3, 0.345, 0.74, 0.78], D);
-        [0.44, 0.55].forEach((t) => later(D * t, () => puff(cx, y + H * 0.42, 0, k)));
-        pose(av, [[0], [0.18, 'rotate(6deg)'], [0.26, 'rotate(-6deg)'], [0.33], [0.39, 'translateY(-4px)'], [0.44, 'translateY(1px) scale(1.04,.96)'], [0.5, 'translateY(-5px)'], [0.55, 'translateY(1px) scale(1.04,.96)'], [0.6], [0.63, 'translateX(' + 4 * d + 'px) rotate(' + 8 * d + 'deg)'], [0.68], [0.76, 'rotate(-6deg)'], [0.82, 'rotate(6deg)'], [0.87], [1]], D);
-        later(D * 0.605, () => { const mx = cx + d * W * 0.2, my = y; ribbons(mx, my, d, k); particles(mx, my, 14, ['#f3b93f', '#d9402f', '#5aa4a0', '#fbd982'], { shape: 'petal', spread: d > 0 ? [-80, 20] : [160, 260], dist: [40, 84], size: [5, 8], grav: 34, dur: 1100 }, k); });
-        later(D * 0.665, () => { const w = c.r * 2.3, hh = w * 0.6; wear(LIONCAP, w, hh, c.x, c.y - c.r * 0.98, D * 0.335, 0, -16); glow(c, '#f3b93f'); });
-        later(D * 0.83, () => { el.classList.add('is-trot'); puff(back(6), y + H * 0.42, -d, k); });
+    function catIn(x) {   // 招一下手，天上掉一拨元宝，越掉越多，最后你坐在元宝堆上发光
+      const { c, k, av, a } = x, P = catAt(x), W = P.W, D = 3700, T = [0.13, 0.27, 0.41], iw = c.r * 0.98;
+      const SLOT = [[[0, 1.02, 0]], [[-0.72, 0.9, -12], [0.72, 0.9, 12]], [[-0.36, 0.72, 6], [0.38, 0.72, -6], [-1.2, 1.06, -4], [1.2, 1.06, 6]]];
+      toss(spr(cat()), a, P, W, W, { r0: -20 * P.d, r1: 0, flip: P.d < 0 }, (el) => {
+        const f = (y, sx, sy) => at(P.x, P.y + y, W, W, ' scale(' + sx * P.d + ',' + sy + ')');
+        settle(el, [kf(f(2, 1.14, 0.84), 0), kf(f(-3 * k, 0.95, 1.06), 0.04), kf(f(0, 1, 1), 0.08), ...T.flatMap((t) => [kf(f(0, 1, 1), t - 0.03), kf(f(1, 1.05, 0.95), t + 0.02), kf(f(0, 1, 1), t + 0.07)]),
+          kf(f(0, 1, 1), 0.6), kf(f(-9 * k, 0.96, 1.05), 0.65), kf(f(0, 1.07, 0.93), 0.7), kf(f(0, 1, 1), 0.74), kf(f(0, 1, 1), 0.92), kf(f(5 * k, 0.75, 0.75), 1, { opacity: 0 })], { duration: D });
+        puff(P.x, P.y + W * 0.44, 0, k * 0.8); wave(el, D, T);
+        T.forEach((t, i) => SLOT[i].forEach(([u, v, r], j) => later(D * (t + 0.03) + j * 60, () => {
+          const p1 = { x: c.x + u * c.r, y: c.y + v * c.r, r }, y0 = Math.max(-20, c.y - c.r * 4.2);
+          hop({ x: c.x + (u * 0.5 + rnd(-0.3, 0.3)) * c.r, y: y0 }, p1, iw, 330, y0 - 2, D * (0.9 - t - 0.03) - 330 - j * 60, -4);
+          later(330, () => particles(p1.x, p1.y, 2, ['#f8d35e', '#fff0b8'], { spread: [200, 340], dist: [8, 18], size: [3, 5], grav: 12, dur: 380 }, k));
+        })));
+        const hit = T.map((t) => t + 0.03 + 330 / D);
+        pose(av, [[0], ...hit.flatMap((t, i) => [[t], [t + 0.02, 'translateY(' + (1 + i) + 'px) scale(1.05,.94)'], [t + 0.055, 'translateY(' + -(2 + i * 1.5) + 'px) scale(.98,1.03)'], [t + 0.09]]), [0.66], [0.71, 'translateY(-7px) scale(1.07)'], [0.76, 'translateY(1px) scale(1.04,.96)'], [0.8], [1]], D);
+        later(D * 0.63, () => { glow(c, '#f8c84a'); twinkle(c, 6, k, c.r * 1.55); });
       });
-      h.sfx('plion', FLY);
+      h.sfx('pcat', FLY);
     }
-    function lionX(x) {   // 低头刨地，扑上去一口吞了，嚼三下，愣一下，「噗」地吐出来
-      const { c, k, av, a } = x, Q = lionPath(x), { W, H, d, sx, cx, y } = Q, D = 4300, P = LP(W, H, d), G = 1.52;
-      // 狮头中心在整只里的位置（62% 宽、33% 高附近）：放大 s 倍、让狮头正好罩住头像时，身子中心在哪
-      const at0 = (s, dx, dy) => [c.x - d * 0.2 * W * s + d * (dx || 0), c.y + 0.13 * H * s + (dy || 0)], B = (s, o, dx, dy) => { const [px, py] = at0(s, dx, dy); return P(px, py, Object.assign({ s }, o)); };
-      toss(lionAll(), a, { x: sx, y }, W, H, { r0: -26 * d, r1: 0, flip: d < 0, cls: ' is-trot is-fast' }, (el) => {
-        const back = (n) => cx - d * n * k, chew = [0.36, 0.43, 0.5];
-        settle(el, [P(sx, y, { t: 0, sx: 1.14, sy: 0.84 }), P(sx, y - 6 * k, { t: 0.04, sx: 0.95, sy: 1.06 }), P(sx, y, { t: 0.07 }), P(sx - d * 5 * k, y + 2, { t: 0.13, r: 7, sy: 0.9 }), P(sx - d * 2 * k, y + 2, { t: 0.16, r: 7, sy: 0.92 }), P(sx - d * 8 * k, y + 2, { t: 0.2, r: 9, sy: 0.88, e: 'ease-in' }),
-          B(1.2, { t: 0.25, r: -14 }, -c.r * 0.5, -c.r * 0.9), B(G * 1.06, { t: 0.285, sy: 0.92 }), B(G, { t: 0.32 }), ...chew.flatMap((t) => [B(G, { t, sy: 0.93, sx: 1.04 }, 0, 2 * k), B(G, { t: t + 0.035, sy: 1.02 })]),
-          B(G, { t: 0.56 }), B(G, { t: 0.62, sx: 1.05, sy: 0.95 }), B(G * 0.96, { t: 0.65, sx: 1.08, sy: 0.9, r: 6 }), P(back(12), y - 4 * k, { t: 0.695, r: -12, s: 1.08 }), P(back(14), y, { t: 0.74, sy: 0.92 }), P(back(14), y, { t: 0.78 }),
-          P(back(16), y, { t: 0.83, turn: 1 }), P(back(22), y - 6 * k, { t: 0.89, turn: 1 }), P(back(28), y, { t: 0.95, turn: 1 }), P(back(34), y - 5 * k, { t: 1, turn: 1, s: 0.8, op: 0 })], { duration: D });
-        puff(sx, y + H * 0.42, 0, k);
-        later(D * 0.06, () => el.classList.remove('is-trot', 'is-fast'));
-        [0.13, 0.17].forEach((t) => later(D * t, () => puff(sx - d * W * 0.3, y + H * 0.42, -d, k * 0.8)));
-        jaw(el, D, [[0, 0], [0.19, 0], [0.24, 15], [0.275, 15], [0.29, 0], ...chew.flatMap((t) => [[t - 0.03, 6], [t + 0.005, 0]]), [0.62, 0], [0.665, 0], [0.685, 14], [0.73, 10], [0.77, 0], [1, 0]]);
-        headSway(el, D, [[0, 0], [0.32, 0], ...chew.flatMap((t, i) => [[t - 0.03, i % 2 ? -5 : 5], [t + 0.005, 0]]), [0.55, 0], [1, 0]]);
-        blink(el, [0.555, 0.6, 0.79], D);
-        // 头像：被吞的时候缩在狮嘴后头（狮头盖着看不见），吐出来转一圈
-        pose(av, [[0], [0.26], [0.29, 'scale(.5)'], [0.665, 'scale(.5)', 'ease-out'], [0.7, 'translate(' + 14 * d + 'px,-8px) scale(1.12) rotate(' + 190 * d + 'deg)'], [0.75, 'translateY(1px) scale(1.12,.86) rotate(' + 360 * d + 'deg)'], [0.79, 'scale(.96,1.05) rotate(' + 360 * d + 'deg)'], [0.83, 'rotate(' + 360 * d + 'deg)'], [1, 'rotate(' + 360 * d + 'deg)']], D);
-        chew.forEach((t) => later(D * t, () => particles(c.x + d * c.r * 0.2, c.y + c.r * 0.7, 5, ['#9aa7b4', '#c5ced6', '#f3b93f'], { spread: [20, 160], dist: [18, 40], size: [4, 7], grav: 34, dur: 560 }, k)));
-        later(D * 0.28, () => burst(c.x, c.y, 60 * k));
-        later(D * 0.675, () => { particles(c.x, c.y, 9, ['#cfeaf8', '#a9d8f2', '#fff'], { shape: 'drop', dist: [26, 54], size: [5, 9], grav: 38, dur: 700 }, k); });
-        later(D * 0.77, () => { dizzy(c, k, 1000); drips(c.x, c.y + c.r - 4, '#a9d8f2', k); });
-        later(D * 0.8, () => { el.classList.add('is-trot'); puff(back(16), y + H * 0.42, -d, k); });
+    function catX(x) {   // 招一下手，机器人身上就飞走一只元宝：一圈圈瘦下去、脸都灰了。最后猫扔回来一只，正好砸在头上
+      const { c, k, av, a } = x, P = catAt(x), W = P.W, D = 4300, T = [0.11, 0.21, 0.31, 0.41], iw = c.r * 0.98, foot = P.y + W * 0.42;
+      const SLOT = [[-0.1, 0, 0], [-0.4, -0.02, -8], [0.2, -0.01, 8], [-0.22, -0.13, 4]], back = 0.55;
+      toss(spr(cat({ sly: 1 })), a, P, W, W, { r0: -20 * P.d, r1: 0, flip: P.d < 0 }, (el) => {
+        const f = (y, sx, sy, r) => at(P.x, P.y + y, W, W, ' rotate(' + (r || 0) * P.d + 'deg) scale(' + sx * P.d + ',' + sy + ')');
+        settle(el, [kf(f(2, 1.14, 0.84), 0), kf(f(0, 1, 1), 0.06), ...T.flatMap((t, i) => [kf(f(0, 1 + i * 0.03, 1 + i * 0.03), t - 0.03), kf(f(1, 1.06 + i * 0.03, 0.96 + i * 0.03), t + 0.02)]), kf(f(0, 1.1, 1.1), 0.48),
+          kf(f(0, 1.1, 1.1, -8), 0.5), kf(f(0, 1.1, 1.1, -10), back - 0.03, { easing: 'ease-in' }), kf(f(0, 1.1, 1.1, 14), back), kf(f(0, 1.1, 1.1), back + 0.05), kf(f(-8 * k, 1.08, 1.14), 0.72), kf(f(0, 1.16, 1.04), 0.76), kf(f(0, 1.1, 1.1), 0.8), kf(f(0, 1.1, 1.1), 0.92), kf(f(5 * k, 0.8, 0.8), 1, { opacity: 0 })], { duration: D });
+        puff(P.x, P.y + W * 0.44, 0, k * 0.8); wave(el, D, T.concat(back));
+        T.forEach((t, i) => later(D * (t + 0.01), () => {
+          const [u, v, r] = SLOT[i]; hop({ x: c.x, y: c.y - c.r * 0.3 }, { x: P.x + P.d * u * W, y: foot + v * W, r }, iw, 420, Math.max(6, c.y - c.r * 2.5), D * (0.91 - t) - 420, -4);
+          particles(c.x, c.y - c.r * 0.4, 4, ['#f8d35e', '#fff0b8'], { spread: [220, 320], dist: [12, 26], size: [4, 6], grav: 14, dur: 420 }, k);
+        }));
+        const S = [[1, 1, 0], [0.93, 0.97, 0.3], [0.86, 0.94, 0.55], [0.78, 0.91, 0.8], [0.7, 0.88, 1]], G = (i, sx, sy, g0) => ({ transform: 'translateY(' + N((1 - S[i][1]) * c.r) + 'px) scale(' + N(S[i][0] * (sx || 1)) + ',' + N(S[i][1] * (sy || 1)) + ')', filter: 'grayscale(' + (g0 == null ? S[i][2] : g0) + ')' });
+        const land = back + 360 / D, fr = [Object.assign(G(0), { offset: 0 })];
+        T.forEach((t, i) => fr.push(Object.assign(G(i), { offset: t }), Object.assign(G(i, 1.1, 0.9), { offset: t + 0.02 }), Object.assign(G(i + 1, 0.94, 1.08), { offset: t + 0.05 }), Object.assign(G(i + 1), { offset: t + 0.08 })));
+        fr.push(Object.assign(G(4), { offset: land }), Object.assign(G(0, 1.2, 0.7, 1), { offset: land + 0.02 }), Object.assign(G(0, 0.93, 1.08, 0.4), { offset: land + 0.07 }), Object.assign(G(0, 1.04, 0.97), { offset: land + 0.11 }), Object.assign(G(0), { offset: land + 0.14 }), Object.assign(G(0), { offset: 1 }));
+        av.animate(fr.map((q) => Object.assign({ easing: 'ease-in-out' }, q)), { duration: D });
+        later(D * 0.46, () => drips(c.x, c.y - c.r * 0.6, '#a9d8f2', k * 0.8));
+        later(D * back, () => { const head = { x: c.x, y: c.y - c.r * 0.72 }; hop({ x: P.x + P.d * W * 0.36, y: P.y - W * 0.3 }, head, iw * 1.15, 360, Math.max(8, c.y - c.r * 2.6), 0, -16);
+          later(360, () => { burst(head.x, head.y, 44 * k); bump(c, k); particles(head.x, head.y, 7, ['#f8d35e', '#fff0b8', '#f0a94a'], { dist: [22, 42], size: [4, 7], grav: 18, dur: 560 }, k); }); });
       });
-      h.sfx('plionx', FLY);
+      h.sfx('pcatx', FLY);
     }
 
-    const RUN = { tea: teaIn, teax: teaX, cake: cakeIn, cakex: cakeX, rain: rainIn, rainx: rainX, fire: fireIn, firex: fireX, koi: koiIn, koix: koiX, lion: lionIn, lionx: lionX };
+    const RUN = { tea: teaIn, teax: teaX, pinch: pinchIn, pinchx: pinchX, ufo: ufoIn, ufox: ufoX, fire: fireIn, firex: fireX, koi: koiIn, koix: koiX, cat: catIn, catx: catX };
     /* a = 谁扔的头像中心、c = 挨的人的头像 { x, y, r }、av = 他的头像元素、bot = 是不是机器人。返回动画多长（给机器人的回应往后排） */
     function play(prop, o) {
       const c = o.c, kind = prop + (o.bot ? 'x' : ''), max = o.big || 1.1;
@@ -653,5 +633,5 @@
     return { play };
   }
 
-  root.GongzhuEmoX = { KEYS, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { tea, cake, cloud, rocket, koi, koiGold, lionHead, lionBody, BOLT, bow, HAT, LIONCAP, CREAMFACE, PLATE, BERRY, XRAY, SOOT, AFRO, UMB, GATE, WAVE, SUN } };
+  root.GongzhuEmoX = { KEYS, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { tea, hand, ufo, cat, ingot, rocket, koi, koiGold, SOOT, UMB, GATE, WAVE } };
 })(window);
