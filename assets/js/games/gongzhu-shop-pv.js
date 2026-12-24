@@ -589,9 +589,9 @@
     }
     /* 猪币不够（2026-12-24 用户）：键写「余额不足」、灰，点了弹「猪币不够了」，列出怎么赚（gongzhu-me-pv.js poor）；
      * 去签到 / 任务那一页是盖上来的，返回还在这里、余额跟着变；要去打牌就把这几页都收掉 */
-    const LACK = '余额不足', WAYS = /[?&]gzways=b/.test(location.search);   // ?gzways=b：弹窗先给用户看，点头了改成默认；没有弹窗时确认框 / 续费窗的键是灰的「余额不足」
+    const LACK = '余额不足';
     function poor(why, need) {
-      const M = api.me(); if (!WAYS || !M || !M.poor || bal() >= need) return false;
+      const M = api.me(); if (!M || !M.poor || bal() >= need) return false;
       if (vc) vc.style.zIndex = '';
       M.poor({ why, need, back: relook, leave: () => { const a = [shop, vc]; shop = vc = null; a.forEach((x) => { if (x) { x.classList.remove('is-on'); setTimeout(() => x.remove(), 320); } }); } });
       return true;
