@@ -394,8 +394,9 @@
   const NB = 'gz.nb.v1';
   // 上线这天之前就有的老玩家不算新手：没有新手卡、也不弹「已结束」，直接看「账号」栏
   const LAUNCH = Date.UTC(2026, 11, 22) / 864e5;   // 当地日历 2026-12-22（dayNo 按当地日子数）
+  const R1 = /[?&]gzwk=b/.test(q) ? 3 : 1;   // ?gzwk=b（2026-12-24 预览）：任务最少从 3 局起，新手第 1 天这条跟着改；键仍是 r1，领过的不会再领
   const NB_DAYS_ALL = [
-    [['tut', '学会玩法', 500], ['r1', '打满 1 局', 500], ['pw', '为账号设置密码', GIFT]],
+    [['tut', '学会玩法', 500], ['r1', '打满 ' + R1 + ' 局', 500], ['pw', '为账号设置密码', GIFT]],
     [['r5', '累计打满 5 局', 1000], ['pig', '吃 1 次猪', 500], ['mail', '为账号绑定邮箱', GIFT]],
     [['r10', '累计打满 10 局', 1000], ['net', '和好友联机', 1000], ['home', '添加「拱猪」到手机桌面', HOME_GIFT]],
   ];
@@ -426,7 +427,7 @@
     const rounds = Math.max(rx.length, gm.reduce((a, x) => a + (x.seen | 0), 0));
     const a = J(get('gz.acct.v1'), {});
     const r = {
-      tut: [get('gz.tut.v1') ? 1 : 0, 1], r1: [Math.min(1, rounds), 1], r5: [Math.min(5, rounds), 5], r10: [Math.min(10, rounds), 10],
+      tut: [get('gz.tut.v1') ? 1 : 0, 1], r1: [Math.min(R1, rounds), R1], r5: [Math.min(5, rounds), 5], r10: [Math.min(10, rounds), 10],
       pig: [rx.some((x) => x.pig > 0) || gm.some((x) => x.eatPig > 0) ? 1 : 0, 1], net: [rx.some((x) => x.fr > 0) || gm.some((x) => x.fr > 0) ? 1 : 0, 1],
       pw: [hasPw() ? 1 : 0, 1], mail: [mail() ? 1 : 0, 1], home: [STANDALONE || a.home ? 1 : 0, 1],
     };
@@ -453,7 +454,7 @@
       const lkb = (t) => '<button type="button" class="gzid-go is-ghost is-lkd" disabled>' + t + '</button>';   // 没到的天：按钮照样放出来、盖灰（2026-12-17 用户）
       const btn = lockedDay ? lkb(acct ? NB_GO[k] : '去完成') : done ? '<em class="gzid-go is-got">' + (acct ? '已完成' : '已领取') + '</em>' : ready ? '<button type="button" class="gzid-go is-claim" data-nbget="' + k + '">领取</button>'
         : acct ? '<button type="button" class="gzid-go is-ghost" data-' + k + 'row>' + NB_GO[k] + '</button>' : '<button type="button" class="gzid-go is-ghost" data-nbgo="' + k + '">去完成</button>';
-      return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t">' + dayIc(k) + '<b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
+      return '<div class="gzid-nbrow' + (done ? ' is-done' : '') + '"><span class="gzac-t">' + dayIc(k === 'r1' ? 'r' + R1 : k) + '<b>' + nm + prog + '</b><small><i class="gzac-rw">' + COIN + '+' + fmt(n) + '</i></small></span>' + btn + '</div>';
     };
     const body = NB_DAYS[nbTab - 1].map(row).join('');   // 没到的天：标签上有锁、任务灰着，不再写「明天开启」（2026-12-17 用户）
     const bigReady = nDone === all.length && !got.all && !nbFullGot, bigDone = !!got.all || nbFullGot;

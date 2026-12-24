@@ -109,7 +109,7 @@
   const vpShow = (n) => (VIPB() ? n + vpAdd(n, vpR().sg) : n);   // 今天没签 / 往后的格：会员看到的就是加成后的数
   const AD = QS.get('gzad') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzad=0 回旧（不放广告入口、老补签）
   const ADS = AD;   // 签到翻倍入口（2026-12-07 用户：先不放；2026-12-12 起 ?gzad=b 预览打开）
-  const ADT_N = 3, ADT_AMT = 500;   // 「看视频领猪币」每天几次、每次多少
+  const ADT_N = 3;   // 「看视频领猪币」每天几次、每次多少
   /* ?gzart=b（2026-12-12 预览，用户：签到成功、救济粮卡也画张图，像暂停页那样生动，别只放一枚金币）：
    * 签到成功 = 猪笑眯眯抱着一枚大金币（金币上下蹦、星星闪）；救济粮卡 = 猪扒着空碗发愁（掉眼泪），领到以后碗里冒出一堆金币、猪笑起来 */
   const GZRD = QS.get('gzrd') !== '0';   // 2026-12-13 用户说上线：兑换成功弹窗（猪币 / 会员两款，见 redeem 里 wonCoin / wonVip）默认开，?gzrd=0 回旧的金币卡
@@ -122,10 +122,12 @@
   /* ?gzwk=b（2026-12-24 预览，用户：路尽头写 +1,800，像是连签七天额外得 1,800，其实只是第七天当天的数）：
    *  · 签到：逢 7 那天照常领平常的数，另外开一只宝箱（和任务宝箱同一套：旁边不写奖励，走到了自己打开，没到点一下看里面有什么）
    *  · 任务：去掉「打满 1 局」，最少从 3 局起；9 条变 8 条，两只宝箱跟着改成领完 5 条 / 8 条（打满 1 局本来就是顺带的，难易和原来的 6 / 9 一样）
-   * 数都是占位（宝箱 700 = 原来 1,500 − 800，一周的总数不变），等用户定；定下之前不默认打开 */
+   * 数是线程「重新平衡猪币奖励机制」12-24 的建议（签到 / 宝箱 / 任务 / 看视频），等用户定；定下之前不默认打开 */
   const WK = QS.get('gzwk') === 'b' && ECON && AD && SIGNC && !/[?&]gzmn=0/.test(location.search);
-  const SGZ = [700, 0];   // 签到宝箱：[猪币, 会员天数]
-  const SIGN = ECON ? [300, 300, 500, 500, 800, 800, WK ? 800 : 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
+  const vipEnd = () => { try { return JSON.parse(localStorage.getItem('gz.shop.v1')).vip || 0; } catch (_) { return 0; } };   // 会员到哪一刻：宝箱只送 1 天，月历里到期以后的日子不能还写加成后的数
+  const SGZ = [1000, 1];   // 签到宝箱：[猪币, 会员天数]
+  const ADT_AMT = WK ? 200 : 500;   // 「看视频领猪币」每次多少
+  const SIGN = WK ? [300, 300, 400, 400, 500, 500, 500] : ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
   // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
   const signAmt = (k) => !LADDER ? (SIGN[k - 1] || SIGN[0]) : k <= 7 ? SIGN[k - 1] : (k % 7 === 0 ? SIGN[6] : SIGN[4]);
   const TASKS = ECON ? [['firstwin', '今日首胜', 500], ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300]] : [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];
@@ -139,11 +141,12 @@
     ['pig', '吃 1 次猪', 200, 'p'], ['sheep', '吃 1 次羊', 200, 'p'], ['dbl', '吃 1 次变压器', 200, 'p'], ['ah', '拿 1 次全红', 1000, 'p'], ['gs', '拿 1 次大满贯', 2000, 'p'],
   ];
   // 第 4 项 = 分栏（2026-12-11 用户：十条一溜太长）：n 对局（打多少）/ p 成就（打得怎样）。今日任务标题右边两颗切换键，记住上次看的那栏
-  const TASKS_D = WK ? TASKS_B.filter((x) => x[0] !== 'r1') : TASKS_B;   // 今天列出来的；认旧账的名字仍用 TASKS_B
+  const WKN = { r10: 500, pig: 100, sheep: 100, dbl: 100, ah: 500, gs: 1000 };
+  const TASKS_D = WK ? TASKS_B.filter((x) => x[0] !== 'r1').map((x) => [x[0], x[1], WKN[x[0]] || x[2], x[3]]) : TASKS_B;   // 今天列出来的；认旧账的名字仍用 TASKS_B
   /* 任务宝箱（2026-12-23 用户：任务画成一条路了，全做完也该有特殊奖励，和签到的大奖对上）：[编号, 猪币, 会员天数, 今天领完几条]
    * 编号 = 存档 s.tkz.got 里的键，条数以后再变也别改编号，不然当天开过的又能再开一次
    * 山顶 = 9 条全领完；全红、大满贯靠运气，每天打 10 局的人两三个月才凑得齐一次，所以第 6 条（打满 10 局大多能到）半路再放一只小的 */
-  const TKZ = [[6, 1000, 0, WK ? 5 : 6], [9, 5000, 3, TASKS_D.length]];
+  const TKZ = [[6, WK ? 500 : 1000, 0, WK ? 5 : 6], [9, 5000, 3, TASKS_D.length]];
   const tkzWhy = (m) => '任务宝箱 · ' + (m === TASKS_D.length ? '全部完成' : '完成 ' + m + ' 项');
   const TK_TABS = [['n', '对局'], ['p', '成就']];   // 2026-12-11 用户定名；打满 10 局、和好友联机 +1000（用户：10 局要比 3 局高一个台阶，联机等于帮忙推广）
   let tkTab = '';
@@ -824,7 +827,7 @@
       s.led.push({ t: Date.now(), why: tkzWhy(m), n: z.c });
       if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'tk' }); }
       if (!keep(s)) return;
-      const v = z.v ? Sp.grant(z.v) : null;
+      const v = z.v ? Sp.grant(z.v, WK ? 2 : 0) : null;
       if (z.v && !(v && v.ok)) { try { localStorage.setItem(KEY, was0); } catch (_) { /* */ } full(); refresh(); return; }
       if (vb) vpNote('tk', vb);
       ledTrk(s, tkzWhy(m), z.c); if (vb) ledTrk(s, '会员加成', vb);
@@ -846,7 +849,7 @@
       s.coins += c; s.led.push({ t: Date.now(), why: '签到宝箱', n: c });
       if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'sg' }); }   // 不带 d：不算进日历那格的数
       if (!keep(s)) return;
-      const g = v ? Sp.grant(v) : null;
+      const g = v ? Sp.grant(v, 1) : null;
       if (v && !(g && g.ok)) { try { localStorage.setItem(KEY, was0); } catch (_) { /* */ } full(); refresh(); return; }
       if (vb) vpNote('sg', vb);
       ledTrk(s, '签到宝箱', c); if (vb) ledTrk(s, '会员加成', vb);
@@ -864,7 +867,7 @@
         (z.v ? '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(n) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (Sp && Sp.card ? Sp.card(0) : '') + '</span></i><b>会员 ' + z.v + ' 天</b></div></div>' : amt) +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>知道了</button></div></div>';
       const cf = el.querySelector('.gzid-loot-vc .gzvc-cf b');
-      if (cf) { const t = new Date(Date.now() + z.v * 864e5); cf.textContent = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0'); }
+      if (cf) { const t = new Date(Math.max(Date.now(), WK ? vipEnd() : 0) + z.v * 864e5); cf.textContent = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0'); }
       panel.appendChild(el);
       el.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
       el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === el || e.target.closest('[data-x]')) el.remove(); });
@@ -920,7 +923,7 @@
           if (set.has(d)) { const n = (AD ? paid.get(d) || 0 : signAmt(m.get(d))) + (vpp ? vpp.get(d) || 0 : 0), x2 = AD && dbl.has(d); return '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + '<span class="v">' + n + '</span></b>' + (x2 ? '<sup class="x2">×2</sup>' : '') + wkBx(d) + '</i>'; }
           // 今天没签：不写「签到」两个字，只靠红框 + 淡红底提示能点（2026-12-11 用户）
           if (d === t) { const n = vpShow(signAmt(base)); const bx = wkBx(d, base); return '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b>' + bx + '</button>'; }
-          if (d > t) { const n = vpShow(signAmt(base + d - t)), bx = wkBx(d, base + d - t); return '<i class="fu' + (n >= 1500 || bx ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b>' + bx + '</i>'; }
+          if (d > t) { const n0 = signAmt(base + d - t), n = WK && dayAt(vipEnd()) < d ? n0 : vpShow(n0), bx = wkBx(d, base + d - t); return '<i class="fu' + (n >= 1500 || bx ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b>' + bx + '</i>'; }
           if (d >= t - (mkUsed ? 6 : 7) && d >= first) return '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk || VIP() ? '补签' : PLAY + '补签') + '</s></button>';
           return '<i class="miss">' + dt + '</i>';
         }
