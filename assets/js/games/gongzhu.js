@@ -883,7 +883,7 @@
     el.innerHTML = '<span class="q q-tl">' + rankSVG(rank) + '</span><span class="q q-tr">' + sv + '</span>' +
       '<span class="q q-bl">' + sv + '</span><span class="bigsuit">' + sv + '</span>';
     // 特色牌面：猪 / 羊画成动画里那只，变压器写「×2」（颜色跟着持有人这一局的分数走）；角上的 Q♠ / J♦ / 10♣ 不变。
-    // 明出来（.is-exposed）：猪淡红底、羊淡金底，变压器写 ×4——见 gongzhu.css「明牌牌面」。
+    // 明出来（.is-exposed）：换底色（猪泥土色、羊麦黄、变压器青绿），变压器写 ×4——见 gongzhu.css「明牌牌面」。
     // 默认就是画的（教程里也一样）；设置里可以换回普通牌面
     if (c === R.PIG || c === R.SHEEP || c === R.DOUBLER) {
       el.classList.add('has-art');
@@ -2712,10 +2712,6 @@
   // 小弹窗再收成 300 宽（is-cf）。空位加机器人改成三张机器人头像一点就加，排行榜空着时画一个空领奖台，邀请链接复制好了弹一张小卡（gongzhu-dlg.css）
   const DLG_B = new URLSearchParams(location.search).get('gzdlg') !== '0';
   if (DLG_B) document.documentElement.classList.add('gzx-dlg-b');
-  // 明出来的变压器换底色（2026-12-07 预览）：原来的灰底和选中、不能出的置灰太像。?gzbx=a 薄荷绿 / b 青玉绿 / c 淡紫；d 金箔边 / e 金色斜纹 / f 朱红腰封 ×4 / g 朱红「明」印；h 墨金 / i 紫铜 / j 金币，默认不变
-  // 2026-12-07 用户定 e（金色斜纹）为默认上线；?gzbx=0 回原来的灰底，其它字母仍可预览
-  const GZBX = new URLSearchParams(location.search).get('gzbx') || 'e';
-  if (/^[a-j]$/.test(GZBX || '')) document.documentElement.classList.add('gzx-bx-' + GZBX);
   if (GZPLAY.fly) els.app.classList.add('gzx-fly-' + GZPLAY.fly);
 
   function playFrom(seat, card) {

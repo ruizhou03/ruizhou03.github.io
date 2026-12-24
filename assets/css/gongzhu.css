@@ -857,40 +857,12 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 
 /* ───── 明牌牌面：明出来的牌（以及明牌环节里点选、已点「明牌」还在等别家的牌）一眼认得出 ─────
  * 整张牌换底色（手牌叠着放只露左边一截，角标 / 章会被盖住，底色不会）：
- *   猪淡藏青底（用户挑「乙1」：原先的淡红底和明 ♥A 后的红桃太像）、羊淡金底；形象不变。
- *   变压器灰底、写 ×4；♥A 淡红底、换成写着 ×2 的大红心，明了它这一局所有红桃垫更淡的红底。 */
-.gz-card.is-exposed[data-card="10"] { background: linear-gradient(160deg, #dfe7f3, #b5c5dd); border-color: rgba(61, 88, 120, 0.7); }
-.gz-card.is-exposed[data-card="35"] { background: linear-gradient(160deg, #fbf1d2, #f0d99a); border-color: rgba(169, 130, 58, 0.75); }
-/* 变压器：灰底（用户定）；♥A：淡红底（同猪，红桃翻倍是坏事），而且明了 ♥A 这一局所有红桃都垫一层更淡的红底（用户挑「乙」） */
-.gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #f1efeb, #d9d5cd); border-color: rgba(110, 104, 95, 0.5); }
-/* 预览 ?gzbx=（gongzhu.js GZBX）：明出来的变压器换掉灰底——灰底和选中、因跟花色不能出的置灰牌太像 */
-.gzx-bx-a .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #e8f4e4, #c2e0b8); border-color: rgba(58, 122, 66, 0.65); }
-.gzx-bx-b .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #def3ee, #aedbcf); border-color: rgba(32, 112, 98, 0.65); }
-.gzx-bx-c .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #eee8f6, #cfc2e6); border-color: rgba(98, 78, 140, 0.6); }
-/* 第二轮（用户：纯绿色底诡异，换个设计）：牌底保持白纸，不靠整片底色 */
-/* d 金箔：金色双线边框（外实线 + 内细线），点数也描金 */
-.gzx-bx-d .gz-card.is-exposed[data-card="47"] { border: 2px solid #c19a4b; box-shadow: inset 0 0 0 2px #fffdf7, inset 0 0 0 3px rgba(193, 154, 75, 0.7), 0 1px 4px rgba(150, 110, 40, 0.35); background: linear-gradient(160deg, #fffdf6, #f8f0dc); }
-.gzx-bx-d .gz-card.is-exposed[data-card="47"] .q-tl, .gzx-bx-d .gz-card.is-exposed[data-card="47"] .q-tr, .gzx-bx-d .gz-card.is-exposed[data-card="47"] .q-bl { color: #a8843e; fill: #a8843e; }
-/* e 电流纹：变压器嘛——白底上细细的金色斜纹，像通了电 */
-.gzx-bx-e .gz-card.is-exposed[data-card="47"] { background: repeating-linear-gradient(135deg, #fffdf7 0 calc(var(--q) * 0.07), #f3e3b8 calc(var(--q) * 0.07) calc(var(--q) * 0.1)); border-color: rgba(169, 130, 58, 0.8); }
-/* f 朱红腰封：牌底边一条朱红带子写「×4」，手牌叠着也露得出来 */
-.gzx-bx-f .gz-card.is-exposed[data-card="47"]::before { content: '×4'; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--q) * 0.2);
-  background: var(--gz-seal); color: #fbefe4; font-size: calc(var(--q) * 0.15); line-height: calc(var(--q) * 0.2); font-weight: 700; padding-left: calc(var(--q) * 0.08); letter-spacing: 0.02em; z-index: 2; }
-/* g 盖章：左边露出来的那一截盖一枚朱红小方印「明」，和牌桌上其它印章一个味道 */
-.gzx-bx-g .gz-card.is-exposed[data-card="47"]::before { content: '明'; position: absolute; left: calc(var(--q) * 0.07); top: calc(var(--q) * 0.62); width: calc(var(--q) * 0.36); height: calc(var(--q) * 0.36);
-  border: calc(var(--q) * 0.025) solid var(--gz-seal); border-radius: calc(var(--q) * 0.05); color: var(--gz-seal); background: rgba(251, 239, 228, 0.92);
-  font-size: calc(var(--q) * 0.25); line-height: calc(var(--q) * 0.32); text-align: center; font-weight: 700; rotate: -8deg; z-index: 2; box-sizing: border-box; }
-/* 另一组（同日，另一路）：h 墨金——整张反成墨色、金字金环；i 紫铜——变压器的铜线圈色；
- * j 金币——白底，牌边金色双框 + 左边一条金边（手牌叠着也露得出），中间换成实心金币写 ×4 */
-.gzx-bx-h .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #3b352d, #1f1c18); border-color: rgba(201, 169, 110, 0.85); color: #e3c47f; }
-.gzx-bx-h .gz-card.is-exposed[data-card="47"] .gz-dbl { color: #e3c47f; }
-.gzx-bx-i .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #f7e6d7, #e2b18f); border-color: rgba(150, 82, 44, 0.7); }
-.gzx-bx-i .gz-card.is-exposed[data-card="47"] .gz-dbl { color: #9a4f2a; }
-.gzx-bx-j .gz-card.is-exposed[data-card="47"] { background: var(--gz-card); border-color: #b8924a; box-shadow: inset calc(var(--q) * 0.06) 0 0 #c9a96e, inset 0 0 0 2px #fffdf8, inset 0 0 0 3px #c9a96e, 0 1px 3px rgba(20, 18, 15, 0.16); }
-.gzx-bx-j .gz-card.is-exposed[data-card="47"] .gz-dbl { color: #b8924a; }
-.gzx-bx-j .gz-card.is-exposed[data-card="47"] .gz-dbl circle:first-child { fill: currentColor; }
-.gzx-bx-j .gz-card.is-exposed[data-card="47"] .gz-dbl circle + circle { stroke: #fffdf8; opacity: 0.9; }
-.gzx-bx-j .gz-card.is-exposed[data-card="47"] .gz-dbl .x4 { fill: #fffdf8; }
+ * 2026-12-24 用户：猪、羊的底色显廉价，草花不要斜线，四种花色按红桃的规律来——都是左上浅、右下深（160°），
+ * 深浅落差照 ♥A，只换颜色：猪泥土色（用户不要紫色系，要中性）、羊麦黄、变压器青绿（跟三叶草同一家）、♥A 淡红。形象不变，变压器写 ×4、♥A 换成写着 ×2 的大红心。
+ * 别用灰底：和选中、因跟花色不能出的置灰牌太像。明了 ♥A 这一局，其它红桃垫更淡一层的红底（用户挑「乙」）。 */
+.gz-card.is-exposed[data-card="10"] { background: linear-gradient(160deg, #ebe0d2, #d0baa0); border-color: rgba(112, 82, 48, 0.5); }
+.gz-card.is-exposed[data-card="35"] { background: linear-gradient(160deg, #fbefd4, #f0d9a0); border-color: rgba(160, 124, 40, 0.55); }
+.gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #e0eee3, #bdd9c2); border-color: rgba(51, 100, 70, 0.5); }
 .gz-app.is-hx2 .gz-card.is-heart { background: linear-gradient(160deg, #fdf1ed, #f7ddd5); border-color: rgba(180, 57, 44, 0.32); }
 .gz-card.is-exposed[data-card="25"], .gz-app.is-hx2 .gz-card.is-exposed[data-card="25"] { background: linear-gradient(160deg, #fbe4de, #f2c4b9); border-color: rgba(180, 57, 44, 0.5); }
 .gz-dbl .x4 { display: none; }
