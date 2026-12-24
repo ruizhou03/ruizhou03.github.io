@@ -17,7 +17,7 @@
   css.textContent = `
 /* 切换账号：账号清单 */
 .gzsw .gzsw-card { position: relative; width: min(320px, 100%); padding: 22px 14px 14px; border-radius: 18px; border: 1.5px solid ${INK}; box-shadow: 0 3px 0 ${INK}; background: #fffdf8; color: ${INK}; animation: gz-sp-pop .22s cubic-bezier(.3,.8,.4,1); }
-.gzsw h2 { margin: 0 0 14px; font-size: 19px; font-weight: 700; letter-spacing: .08em; text-align: center; }
+.gzsw h2 { margin: 0 0 14px; font-family: inherit; color: inherit; font-size: 19px; font-weight: 700; letter-spacing: .08em; text-align: center; }
 .gzsw-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1.5px solid ${INK}; background: #fffdf8; color: ${INK}; display: grid; place-items: center; cursor: pointer; }
 .gzsw-x::before { content: ''; position: absolute; inset: -8px; }
 .gzsw-x svg { width: 20px; height: 20px; }
