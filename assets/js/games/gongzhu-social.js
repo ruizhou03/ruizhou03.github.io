@@ -200,7 +200,7 @@
   Object.assign(PROP_NAMES, { sheep: '送羊' });
   /* 商店里卖的 / 会员专属的互动（gongzhu-emx.js，?gzemx=0 关掉；没加载就当没有这回事）。画和动画都在那个文件里，这里只负责面板和什么时候扔 */
   const EMX = window.GongzhuEmoX || null;
-  const EMX_ONLINE = false;   // 联机要等服务器放行这几样才能打开（不认识的道具服务器会丢掉，别人看不到）
+  const EMX_ONLINE = true;   // 服务器 12-24 放行（zircon-urge#42）；改回 false = 联机不出「珍藏」页
   if (EMX) {
     Object.assign(PROP_NAMES, EMX.NAMES); Object.assign(REPLY, EMX.REPLY); Object.assign(CD_LEN, EMX.CD_LEN);
     EMX.KEYS.forEach((k) => { ART[k] = sticker(EMX.DRAW[k]()); if (EMX.DRAWX[k]) ART[k + 'x'] = sticker(EMX.DRAWX[k]()); });
