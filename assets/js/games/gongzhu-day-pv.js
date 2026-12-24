@@ -168,7 +168,7 @@
     IC.sheep = () => (A().sheep ? A().sheep.replace('viewBox="0 0 120 106"', 'viewBox="1 -7 118 118"') : old.sheep());
     IC.dbl = () => (A().text ? svg('<g fill="' + INK + '"><circle cx="22" cy="12.2" r="9.2"/><circle cx="11.7" cy="25" r="9.2"/><circle cx="32.3" cy="25" r="9.2"/><path d="M14 16h16v14H14Z"/><path d="M22 24c.4 8 2 12.300 6.600 15.300H15.400C20 36.300 21.600 32 22 24Z"/></g>' +
       '<circle cx="22" cy="21.500" r="12.300" fill="#fff6dc" stroke="' + INK + '" stroke-width="1.4"/><circle cx="22" cy="21.500" r="10.700" fill="none" stroke="#d6a443" stroke-width="2"/>' + A().text('×2', 21.8, 26.6, 14, 'fill="' + INK + '" stroke="' + INK + '" stroke-width="50"')) : old.dbl());
-    /* ?gzx2=a|b（2026-12-24 预览）：变压器有了自己的角色，牌桌上和这里是同一个（gongzhu.js DBL） */
+    /* ?gzx2=c（2026-12-24 预览）：变压器 = 牌桌上那株三叶草（gongzhu.js DBL） */
     const dbl0 = IC.dbl;
     IC.dbl = () => A().dbl || dbl0();
     IC.ah = () => svg('<g transform="translate(2.500 4) scale(.39)"><path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="' + RED + '" stroke="' + INK + '" stroke-width="4.600" stroke-linejoin="round"/><path d="M21 17c-5 2-8.500 6.500-9 12" stroke="#e8857a" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/><text class="qh" x="50" y="53" text-anchor="middle">全红</text></g>');
