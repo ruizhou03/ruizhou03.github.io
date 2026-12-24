@@ -87,7 +87,7 @@
 .gzs-x svg{width:28px;height:28px}
 .gzs-x:active svg{transform:scale(.92)}
 .gzs-top h2{margin:0;font-size:21px;font-weight:700;letter-spacing:.12em}
-.gzs-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 28px)}
+.gzs-body{flex:1;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 28px)}
 .gzs-medal{width:22px;height:27px;flex:none}
 .gzs-pigi{display:inline-block;width:24px;flex:none}
 .gzs-pigi svg,.gzs-art svg{width:100%;height:auto}

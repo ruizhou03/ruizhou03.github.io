@@ -329,10 +329,11 @@
       (nx ? '<button type="button" class="nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0) + '<span><b>下一个<em>' + nx.tiers[nx.tier].name + '</em></b><small>' + nx.tiers[nx.tier].how + '</small>' + bar(nx) + '</span><span class="e">' + rw(nx.tier) + '<small>' + cnt(nx) + '</small></span></button>' : '') + '</div>';
   }
   // 一行一个系列，铜 → 银 → 金连成一条，走到哪儿线就亮到哪儿
+  const brk = (t) => t.replace(/[，、）]/g, '$&<wbr>').replace(/（/g, '<wbr>（');   // 苹果的内核配上 keep-all 在「、」「）」处也不折行，「一局红桃、猪、羊、变压器全收」会顶出屏幕：自己标出能折的地方
   const rowsHtml = (ss) => '<div class="gzmp-card gzrc-la">' + ss.map((x) => '<div class="s">' + x.tiers.map((t, i) => {
     const now = i === x.tier;
     return '<button type="button" class="' + (t.got ? 'got' : now ? 'now' : 'off') + '" data-ser="' + x.sid + '" data-t="' + i + '">' + (i ? '<i class="ln"><u style="width:' + (t.got ? 100 : now ? Math.round(x.k * 100) : 0) + '%"></u></i>' : '') +
-      M().svg(x.sid, t.got ? i + 1 : 0) + '<b>' + t.name + '</b><small>' + (now && x.goal > 1 ? cnt(x) : t.how) + '</small></button>';
+      M().svg(x.sid, t.got ? i + 1 : 0) + '<b>' + t.name + '</b><small>' + (now && x.goal > 1 ? cnt(x) : brk(t.how)) + '</small></button>';
   }).join('') + '</div>').join('') + '</div>';
 
   // 整页一体（gongzhu-ridge-pv.js）：最高的三枚立在三个山头上，离得最近的下一枚、全部勋章直接摆在地上（2026-12-23 用户选定上线）。?gzmed=0 回卡片

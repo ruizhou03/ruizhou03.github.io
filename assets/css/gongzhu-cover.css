@@ -70,7 +70,7 @@
 /* ───── 设置单 ───── */
 .gzc-mask { position: absolute; inset: 0; z-index: 5; background: rgba(29, 27, 24, 0.3); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .gzc-mask[hidden] { display: none !important; }
-.gzc-sheet { position: relative; width: 100%; max-width: 460px; max-height: 92%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+.gzc-sheet { position: relative; width: 100%; max-width: 460px; max-height: 92%; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   background: var(--gz-paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgba(29, 27, 24, 0.16);
   padding: 22px 22px calc(18px + env(safe-area-inset-bottom)); touch-action: pan-y; }
 .gzc-body { display: flex; flex-direction: column; gap: 14px; }
