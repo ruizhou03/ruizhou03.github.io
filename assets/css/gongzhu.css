@@ -793,9 +793,15 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-dbl { color: #b8924a; }
 [data-dbl="ash"] .gz-dbl { color: #7b756b; }
 [data-dbl="navy"] .gz-dbl { color: #3d5878; }
-/* 变压器的三叶草（gongzhu.js DBL）：吃到它的人这一局是负分，叶子枯黄 */
-.gz-dbl.is-c { overflow: visible; }   /* 叶子弹开那一下比画框大 */
-[data-dbl="ash"] .gz-dbl.is-c { --cl: #aaa164; --cd: #61572f; --cm: #d8d09b; --cs: #b7ad70; }
+/* 变压器的三叶草（gongzhu.js DBL）：拿着 / 吃到它的人这一局是负分，叶子枯黄，明牌的底色也从青绿变成枯草黄（2026-12-24 用户）。
+ * 颜色挂在离它最近的 [data-dbl] 上（座位、手牌、出牌位、结算页一行，或者飞着的那张自己）；没有就是绿的 */
+[data-dbl] { --dbl-l: initial; --dbl-d: initial; --dbl-m: initial; --dbl-s: initial; --dbl-b1: initial; --dbl-b2: initial; --dbl-bd: initial; }
+[data-dbl="ash"] { --dbl-l: #aaa164; --dbl-d: #61572f; --dbl-m: #d8d09b; --dbl-s: #b7ad70; --dbl-b1: #ebeacf; --dbl-b2: #d1cfa2; --dbl-bd: rgba(97, 87, 47, 0.5); }
+.gz-dbl.is-c { overflow: visible;   /* 叶子弹开那一下比画框大 */
+  --cl: var(--dbl-l, #5f9d63); --cd: var(--dbl-d, #33593a); --cm: var(--dbl-m, #a9d39c); --cs: var(--dbl-s, #6aa66c); }
+/* 枯 / 绿切换时铺上去的新底色：一块软边的圆从草心放大，把它露出来（gongzhu.js dblTurn） */
+.gz-dblwash { position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: radial-gradient(circle closest-side, #000 70%, transparent) no-repeat; mask: radial-gradient(circle closest-side, #000 70%, transparent) no-repeat; }
 /* 规则里点名的牌：和教程一样的小牌，跟着文字走 */
 .gz-rules .gz-card.gz-inline {
   --q: 26px; width: 26px; height: 37px; display: inline-block; vertical-align: middle; position: relative; top: -2px;
@@ -862,7 +868,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
  * 别用灰底：和选中、因跟花色不能出的置灰牌太像。明了 ♥A 这一局，其它红桃垫更淡一层的红底（用户挑「乙」）。 */
 .gz-card.is-exposed[data-card="10"] { background: linear-gradient(160deg, #ebe0d2, #d0baa0); border-color: rgba(112, 82, 48, 0.5); }
 .gz-card.is-exposed[data-card="35"] { background: linear-gradient(160deg, #fbefd4, #f0d9a0); border-color: rgba(160, 124, 40, 0.55); }
-.gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #e0eee3, #bdd9c2); border-color: rgba(51, 100, 70, 0.5); }
+.gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, var(--dbl-b1, #e0eee3), var(--dbl-b2, #bdd9c2)); border-color: var(--dbl-bd, rgba(51, 100, 70, 0.5)); }   /* 枯了变枯草黄，见 [data-dbl="ash"] */
 .gz-app.is-hx2 .gz-card.is-heart { background: linear-gradient(160deg, #fdf1ed, #f7ddd5); border-color: rgba(180, 57, 44, 0.32); }
 .gz-card.is-exposed[data-card="25"], .gz-app.is-hx2 .gz-card.is-exposed[data-card="25"] { background: linear-gradient(160deg, #fbe4de, #f2c4b9); border-color: rgba(180, 57, 44, 0.5); }
 .gz-dbl .x4 { display: none; }
