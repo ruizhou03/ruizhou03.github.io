@@ -800,8 +800,11 @@
     root.__gzShop = { openShop, openVc, d, save, applyLooks, match: api.match, vpop };
     /* 兑换码送会员（2026-12-13 用户：兑换页也能兑会员）：同买会员一样往后叠天数、计入累计会员天数（资历档位），但不记 vpay（白送的不算花钱）。
      * 返回新到期时间和兑换后所在档，给「我的」兑换成功弹窗画卡 */
-    grantNow = (days) => {
-      const ok = deal(0, '', () => { vtick(); if (!vipOn()) d.vsince = Date.now(); d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5; }, true);   // 没存进去 ok = false，由叫的那边说
+    /* quiet（宝箱送的短会员，2026-12-24）：1 = 「会员剩余 N 天」「会员已到期」都不弹（签到宝箱每周送 1 天，不能每周来一遍）；2 = 只是不弹「剩余」（刚送 3 天就提醒快到期）。
+     * 本来就是会员的只是到期日往后挪：提醒过的跟着挪、不重弹，没提醒过的照常提醒 */
+    grantNow = (days, quiet) => {
+      const ok = deal(0, '', () => { const was = vipOn(), old = d.vip; vtick(); if (!was) d.vsince = Date.now(); d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5;
+        if (quiet) ['vwarnSeen', 'vwarnLate', 'vexpSeen'].forEach((k) => { if (was ? d[k] === old : k === 'vwarnSeen' || (k === 'vexpSeen' && quiet === 1)) d[k] = d.vip; }); }, true);   // 没存进去 ok = false，由叫的那边说
       vipWas = vipSt(); applyLooks();
       if (vc) paintVc();
       return { until: d.vip, tier: vtier(), ok };
@@ -817,5 +820,5 @@
   let noteNow = () => {};
   let rateNow = () => ({ sg: 1.2, tk: 1.2, off: 0.9 });
   let mkCapNow = () => 1;
-  root.GongzhuShopPv = { create, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), grant: (n) => (grantNow ? grantNow(n) : null), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
+  root.GongzhuShopPv = { create, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
 })(window);
