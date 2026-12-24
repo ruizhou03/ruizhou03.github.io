@@ -206,6 +206,7 @@
 
     // ── 外观套到牌桌上 ──
     const isVip = (cat, id) => (CAT[cat].find((x) => x[0] === id) || [])[2] < 0;   // 会员专属款（价 -1）
+    let trying = null;
     function applyLooks() {
       const h = document.documentElement;
       [...h.classList].filter((c) => /^gzk-/.test(c)).forEach((c) => h.classList.remove(c));
@@ -215,7 +216,8 @@
       if (BACK_ART.includes(bk)) new Image().src = '/assets/images/gongzhu/back/' + bk + '.svg?v=6';   // 先下好，发牌时图就在
       const t = document.getElementById('gzTable'), ft = isVip('felt', d.use.felt) && !vipOn() ? 'paper' : d.use.felt, art = (FELT[ft] || FELT.paper).art;
       h.dataset.gzft = ft;   // 结算页、领奖台的布景跟着桌布走（gongzhu-day-pv.js settle / podium）
-      if (t) { t.style.cssText += ';' + feltCss(ft); t.classList.toggle('is-art', !!art); t.classList.toggle('is-qing', ft === 'qing'); }
+      const tf = trying || ft;   // 全屏预览正在牌桌上试铺的那块（见 openFull）
+      if (t) { t.style.cssText += ';' + feltCss(tf); t.classList.toggle('is-art', !!(FELT[tf] || FELT.paper).art); t.classList.toggle('is-qing', tf === 'qing'); }
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
       h.classList.toggle('gzsh-vip', vipOn());
       h.classList.toggle('gzsh-vt1', vipOn() && vtier() === 1); h.classList.toggle('gzsh-vt2', vipOn() && vtier() === 2);
@@ -590,12 +592,31 @@
       shop.classList.toggle('is-vip', vipOn());
       shop.querySelector('.gzmp-body').scrollTop = y;
     }
-    /* 全屏预览（2026-12-24 用户：桌布要全屏看）：照牌桌的样子摆（同日又说要有自己的手牌和对家）：三家对手、我的头像和手牌、中间一墩牌；购买 / 使用放右上角，不挡图案和手牌 */
+    /* 全屏预览（2026-12-24 用户：桌布要全屏看；同日晚些时候：要真实展现对局的状态）：把桌布真铺到牌桌上，商店淡掉，底下就是真牌桌自己在打（gongzhu.js showTable）；
+     * 开不了真牌桌的时候（牌局里 / 房间里从会员中心点过来的）照旧画一张静止的：三家对手、我的头像和手牌、中间一墩牌。
+     * 顶上一条和别的整页一样：返回箭头、桌布名居中（名字挨着箭头会读成「返回千里江山」）、购买 / 使用在右边 */
     const FULL_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    let full = null;
-    function closeFull() { if (!full) return; const f = full; full = null; f.classList.remove('is-on'); setTimeout(() => f.remove(), 260); }
+    let full = null, liveT = 0;
+    const under = [];   // 商店底下还垫着的整页（会员中心…）：牌桌露出来时先藏着
+    function endLive() {
+      clearTimeout(liveT);
+      if (!trying) return;
+      trying = null;
+      if (shop) shop.classList.remove('is-live');
+      document.documentElement.classList.remove('gzsh-live');
+      under.splice(0).forEach((x) => { x.style.visibility = ''; });
+      api.live.stop();
+      applyLooks();
+    }
+    function closeFull() {
+      if (!full) return;
+      const f = full; full = null; f.classList.remove('is-on');
+      setTimeout(() => f.remove(), 260);
+      if (trying) { shop.classList.remove('is-live'); liveT = setTimeout(endLive, 300); }   // 商店淡回来盖住了，再收牌桌
+    }
     function openFull() {
       if (full) full.remove();
+      endLive();
       const id = pick || using('felt'), it = CAT.felt.find((x) => x[0] === id), f = full = document.createElement('div');
       // 牌：♠ 0、♥ 1、♦ 2、♣ 3，每门 2…A 是 0…12。手牌同门叠 0.6 张、换门 0.82 张（和牌桌一样）
       const card = (su, r, hand) => (api.card ? api.card(su * 13 + r, 'gzsh-fc', hand) : ''), HAND = [[0, 3], [0, 6], [0, 12], [1, 1], [1, 5], [1, 10], [3, 2], [3, 12], [2, 4], [2, 8]];
@@ -603,8 +624,18 @@
       const club = (/class="bigsuit">(.*?)<\/span>/.exec(card(3, 0)) || [])[1] || '', A = window.GongzhuAvatars, bot = (n, k) => '<div class="s s' + n + '"><span class="gzsh-face">' + (A ? A.svg(A.ROBOT[k % A.ROBOT.length].id) : '') + '</span><em>10</em><b>' + (A ? A.BOT_NICKS[k] : '') + '</b></div>';
       const key = id === using('felt') ? '' : has('felt', id) ? '<button type="button" class="gzsh-act" data-act="use">使用</button>' : it[2] < 0 ? '<button type="button" class="gzsh-act is-gold" data-act="govip">开通会员</button>' :
         bal() < costOf(it[2]) ? '<button type="button" class="gzsh-act is-dim" data-act="lack">' + LACK + '</button>' : '<button type="button" class="gzsh-act is-buy" data-act="buy">购买' + priceHtml(costOf(it[2])) + '</button>';
+      const top = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="unfull" aria-label="返回">' + BACK_SVG + '</button><h2>' + it[1] + '</h2><div class="gzsh-fd">' + key + '</div></div>';
+      if (api.live && api.live.start()) {
+        trying = id; applyLooks();
+        document.querySelectorAll('body > .gzmp').forEach((x) => { if (x !== shop) { x.style.visibility = 'hidden'; under.push(x); } });
+        f.className = 'gzsh-full'; f.innerHTML = top;
+        document.documentElement.classList.add('gzsh-live');
+        shop.appendChild(f);
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (full === f) { shop.classList.add('is-live'); f.classList.add('is-on'); } }));
+        return;
+      }
       f.className = 'gzsh-full' + (FELT[id].art ? ' is-art' : '') + (id === 'qing' ? ' is-qing' : ''); f.style.cssText = feltCss(id);
-      f.innerHTML = '<button type="button" class="gzsh-fx" data-act="unfull" aria-label="返回">' + BACK_SVG + '</button><h3>' + it[1] + '</h3><div class="gzsh-fd">' + key + '</div><div class="gzsh-ft" aria-hidden="true">' + bot(3, 0) + bot(2, 3) + bot(1, 5) +
+      f.innerHTML = top + '<div class="gzsh-ft" aria-hidden="true">' + bot(3, 0) + bot(2, 3) + bot(1, 5) +
         '<div class="s s0"><span class="gzsh-face">' + myFace() + '</span><b>' + myName() + '</b></div><i class="ld">' + club + '</i>' + [[7, 2], [4, 3], [11, 1], [9, 0]].map(([r, n]) => '<span class="c c' + n + '">' + card(3, r) + '</span>').join('') +
         HAND.map(([su, r], i) => '<span class="h" style="--x:' + (at[i] - (x + 1) / 2).toFixed(2) + '">' + card(su, r, true) + '</span>').join('') + '</div>';
       shop.appendChild(f);
@@ -616,7 +647,7 @@
     function poor(why, need) {
       const M = api.me(); if (!M || !M.poor || bal() >= need) return false;
       if (vc) vc.style.zIndex = '';
-      M.poor({ why, need, back: relook, leave: () => { const a = [shop, vc]; shop = vc = null; a.forEach((x) => { if (x) { x.classList.remove('is-on'); setTimeout(() => x.remove(), 320); } }); } });
+      M.poor({ why, need, back: relook, leave: () => { endLive(); const a = [shop, vc]; shop = vc = null; a.forEach((x) => { if (x) { x.classList.remove('is-on'); setTimeout(() => x.remove(), 320); } }); } });
       return true;
     }
     function confirmBuy(title, p, ok, host, yes) {   // yes：会员类（开通）用金键、写「开通」
@@ -891,6 +922,7 @@
     }
     function openShop() {
       if (!Object.keys(backImg).length) grabBacks();
+      endLive();
       if (shop) shop.remove();
       demoStop(); pick = pick0(); full = null; adOff = false; adBuy = '';
       shop = document.createElement('div');

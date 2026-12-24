@@ -489,7 +489,8 @@
   }
 
   /* ───── 声音（见 gongzhu-audio.js）：没加载上就静悄悄地打 ───── */
-  const snd = (name, delay, arg) => { if (window.GongzhuAudio) window.GongzhuAudio.sfx(name, delay, arg); };
+  let showing = null;   // 桌布全屏预览正开着（见 showTable）：原来那一盘先收在这里
+  const snd = (name, delay, arg) => { if (window.GongzhuAudio && !showing) window.GongzhuAudio.sfx(name, delay, arg); };
   let social = null;   // 牌桌互动（扔道具 / 说一句，见 gongzhu-social.js 和下面「牌桌互动」）
   // 轮到我：同一手只响一次（联机里一份快照会反复触发 onlineIdle）
   let turnDing = '';
@@ -2234,18 +2235,18 @@
     // 一轮结束的流程被暂停打断：四张牌摆回桌上，停一下，从头重放特效和收牌
     const rt = liveTrick();
     if (rt && rt.replay) { rt.replay = false; busy = true; renderAll(); schedule(settleTrick, pace().trickShow); return; }
-    if (R.isRoundOver(r)) { schedule(finishRound, pace().roundEnd); return; }
+    if (R.isRoundOver(r)) { schedule(showing ? showNext : finishRound, pace().roundEnd); return; }
     if (match.tutorial) { tutStep(); return; }
     guideCheck();
     if (match.exposing.length) { exposeStep(); return; }
     renderSeats();
-    if (r.turn === 0 && !AUTO && !autopilot) { busy = false; renderHand(); startClock(0, onMyTimeout); dingMyTurn(); return; }
+    if (r.turn === 0 && !AUTO && !autopilot) { busy = false; renderHand(); if (showing) { showMine(); return; } startClock(0, onMyTimeout); dingMyTurn(); return; }
     busy = true;
     renderHand();
     const started = performance.now();
     const seat = r.turn;
     if (seat !== 0) startClock(seat, null);
-    chooseAi(r, seat, seat === 0 ? takeoverTier(botTiers()) : seatTier(seat)).then(guard((card) => {
+    (showing ? Promise.resolve(chooseLocal(r, seat, 'normal')) : chooseAi(r, seat, seat === 0 ? takeoverTier(botTiers()) : seatTier(seat))).then(guard((card) => {
       const wait = Math.max(0, pace().aiMin - (performance.now() - started));
       schedule(() => commit(seat, card, seat === 0), wait);   // 轮到我还走到这里 = 托管替我出
     }));
@@ -3025,6 +3026,64 @@
       });
     }, 120);
     fresh();
+  }
+
+  /* 桌布全屏预览里的真牌桌（2026-12-24 用户：预览要「真实展现对局的状态」）：商店点「全屏预览」，就在这张牌桌上现场发一局、四家自己打，
+   * 发牌、出牌、吃猪、翻分走的都是正式那套代码；不出声、不存档、不记战绩。一打开停在打了五墩的样子（各家都吃了点牌、桌上正摆着牌），打完接着发下一局。
+   * 只在主页面上开得了；牌局里、房间里从会员中心点过来的返回 false，商店那边改画一张静止的。showStop 把原来那一盘原样放回去 */
+  function showTable() {
+    if (showing || !coverOn || online || tut || countdown || (match && match.online) || !window.GongzhuAvatars || !$('gzFit').hidden) return false;
+    const rules = R.normalizeRules({ end: 'none' }), some = (r) => r.captured.filter((c) => c.length).length;
+    let round = null;
+    for (let k = 0; k < 30; k++) {
+      const hands = R.deal(R.makeRng((Math.random() * 2 ** 31) | 0)), st = R.roundStart(rules, hands, true, -1);
+      const r = R.createRound(hands, st.leader, st.mustLead, rules);
+      while (r.trickNo < 5 || r.trick.length < 2) R.playCard(r, r.turn, chooseLocal(r, r.turn, 'normal'));
+      if (!round || (r.captured[0].length && some(r) > some(round))) round = r;
+      if (round.captured[0].length && some(round) >= 3) break;
+    }
+    const me = soloMe(), bots = drawBots();
+    const was = { match, trick: ov.trick, held: ov.held, exposeWait, exposePick, selected, busy, autopilot };
+    clearScene(); stopClock();
+    showing = was;
+    match = { demo: 'show', rules, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round, exposing: [], last: null, over: false };
+    exposeWait = null; exposePick = []; ov.held = []; selected = -1; busy = true; autopilot = false;
+    NAMES = [me.nick].concat(bots.map((x) => x.nick));
+    AVATARS = [me.face].concat(bots.map((x) => 'svg:' + x.avatar));
+    buildSeats();
+    renderAll();
+    schedule(step, 900);
+    return true;
+  }
+  // 轮到「我」：和真打一样，先抬起一张、停一下再出
+  function showMine() {
+    schedule(() => {
+      const r = match.round;
+      if (busy || r.turn !== 0) return;
+      const c = chooseLocal(r, 0, 'normal');
+      if (selected !== c) { selected = c; renderHand(); }
+      schedule(playSelected, 460);
+    }, 460);
+  }
+  // 一局打完：各家累计分照真的数一遍，再洗牌发下一局
+  function showNext() {
+    const sc = R.roundScores(match.round);
+    for (let s = 0; s < 4; s++) match.totals[s] += sc[s];
+    match.pigTaker = match.round.pigTaker;
+    settleOnTable(startRound);
+  }
+  function showStop() {
+    if (!showing) return;
+    const was = showing;
+    clearScene(); stopClock();
+    showing = null;
+    match = was.match; exposeWait = was.exposeWait; exposePick = was.exposePick; selected = was.selected; busy = was.busy; autopilot = was.autopilot;
+    ov.trick = was.trick; ov.held = was.held;
+    applySoloIdentity();
+    els.hand.innerHTML = '';
+    els.slots.forEach((x) => { x.innerHTML = ''; });
+    els.table.classList.remove('is-me-spill');
+    showLead(-1);
   }
 
   /* 2026-12-22 边界排查：同一盘可能在两个标签页里都打到（或打完以后又从旧页面接着打），每局结算和名次奖以前会各记一遍。
@@ -5271,7 +5330,7 @@
     const w = done.winner;
     if (rimPv && list.length) rimPv.fx(list, w);
     if (!list.length) return 0;
-    if (window.GongzhuAudio) window.GongzhuAudio.duck(list.reduce((m, fx, k) => Math.max(m, k * FX_GAP + (fx.dur || FX_DUR[fx.kind])), 0));
+    if (window.GongzhuAudio && !showing) window.GongzhuAudio.duck(list.reduce((m, fx, k) => Math.max(m, k * FX_GAP + (fx.dur || FX_DUR[fx.kind])), 0));
     let end = 0;
     list.forEach((fx, k) => {
       schedule(() => playFx(fx, w), k * FX_GAP);
@@ -6884,7 +6943,7 @@
       // ?gzvn2（2026-12-14）：联机里每家报的会员档位（服务器 players[].vt，老服务器没有就 -1）、报自己的档位
       vtAt: (l) => { try { const p = online && online.st ? playerAt(srv(l)) : null; return p && !p.isAi && !p.left && Number.isInteger(p.vt) ? p.vt : -1; } catch (_) { return -1; } },
       myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
-      act: (a, b) => onlineAct(a, b), card: cardHtml, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
+      act: (a, b) => onlineAct(a, b), live: { start: showTable, stop: showStop }, card: cardHtml, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
     document.head.appendChild(js);
   }
 
