@@ -121,7 +121,6 @@
      * 累计：d.vacc（毫秒）+ d.vlast（上次结算到哪），vtick() 把 [vlast, 现在] 与会员期重叠的部分加进去；改 d.vip 之前一定先 vtick() */
     const GZVT = !/[?&]gzvt=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvt=0 回旧
     const VT = [[0, '金卡'], [90, '铂金卡'], [180, '黑金卡']];
-    { const g = /[?&]gztg=([abc])/.exec(location.search); if (g) document.documentElement.classList.add('gztg-' + g[1]); }   // 卡上等级名的三版预览（样子在 css）
     function vtick() {
       const now = Date.now();
       if (d.vlast == null) { d.vlast = d.vsince || now; d.vacc = 0; }

@@ -334,7 +334,7 @@
 .gzdy .post .nm { left: -44px; top: 17px; width: 88px; display: grid; justify-items: center; gap: 4px; } .gzdy .post .nm b { font-size: 14px; line-height: 1; } .gzdy .post .nm small { font-size: 11.5px; line-height: 1; color: #6a6358; white-space: nowrap; }
 .gzdy .post.is-hi .mc { animation: gzdyBox 1s ease-in-out 2; }
 .gzdy .cd .gzvc-buy small { white-space: nowrap; }
-@media (max-width: 350px) { .gzdy .cd .gzvc-card { padding: 14px 18px 13px; } .gzdy .cd .gzvc-ch .gzsh-mc-em { width: 28px; height: 28px; } .gzdy .cd .gzvc-ch b { font-size: 18px; } .gzdy .cd .gzvc-cf b { font-size: 17px; letter-spacing: .02em; } }
+@media (max-width: 350px) { .gzdy .cd .gzvc-card { padding: 14px 18px 13px; } .gzdy .cd .gzvc-ch .gzsh-mc-em { width: 28px; height: 28px; } .gzdy .cd .gzvc-ch :is(b, small) { font-size: 18px; } .gzdy .cd .gzvc-ch b { letter-spacing: .18em; } .gzdy .cd .gzvc-cf b { font-size: 17px; letter-spacing: .02em; } }
 .gzmp.gzvc.is-day .gzvc-lvl { display: flex; align-items: center; justify-content: center; gap: 6px 16px; flex-wrap: wrap; margin: 0; padding: 0 20px 4px; font-size: 13px; color: #6a6358; } .gzmp.gzvc.is-day .gzvc-lvl .gzvc-perkbtn { margin: 0; padding: 6px 0; }
 .gzmp.gzvc.is-day .gzvc-sec { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 14px 20px 0; border-radius: 0; background: none; box-shadow: none; }
 .gzmp.gzvc.is-day .gzvc-sec h3 { gap: 10px; margin: 0 0 8px; font-size: 14px; letter-spacing: .1em; white-space: nowrap; } .gzmp.gzvc.is-day .gzvc-sec h3::before, .gzmp.gzvc.is-day .gzvc-sec h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzmp.gzvc.is-day .gzvc-sec h3 small { margin: 0; }
