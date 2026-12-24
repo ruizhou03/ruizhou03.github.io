@@ -79,12 +79,13 @@
 
   const css = document.createElement('style');
   css.textContent = `
+/* 一律写 .gzmp.gzst：<html> 上也有个 gzst（gongzhu-day-pv.js 结算页布景的开关），只写 .gzst 会管到整个游戏的标题和整页（2026-12-24） */
 .gzmp.gzst { background: #f8ebe0; --gz-card: #fffdf8; --gz-ink: #1d1b18; --gz-red: #a8322a; --gz-black: #1f1c18; --gz-seal: #b4392c; --gz-gold: #c9a96e; }   /* 牌面和书用的颜色：牌桌里是 .gz-app 给的，整页挂在外面要自己带上 */
-.gzst .gzsh-mpb { display: none !important; }   /* 商店模块会往顶栏塞一颗「商店」 */
-.gzst .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
-.gzst .gzmp-body > * { flex: none; }
+.gzmp.gzst .gzsh-mpb { display: none !important; }   /* 商店模块会往顶栏塞一颗「商店」 */
+.gzmp.gzst .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
+.gzmp.gzst .gzmp-body > * { flex: none; }
 /* 设置：天和坡占掉别的剩下的高，但不会矮过一张大牌加坡 */
-.gzst .gzdy.is-set { flex: 3 0 auto; min-height: calc(var(--ch) + 148px); max-height: calc(var(--ch) + 250px); } .gzst .gzdy.is-set { background: linear-gradient(#f8ebe0, #f6e2d5 calc(100% - 18px), #fffdf8 calc(100% - 18px)); }
+.gzmp.gzst .gzdy.is-set { flex: 3 0 auto; min-height: calc(var(--ch) + 148px); max-height: calc(var(--ch) + 250px); } .gzmp.gzst .gzdy.is-set { background: linear-gradient(#f8ebe0, #f6e2d5 calc(100% - 18px), #fffdf8 calc(100% - 18px)); }
 .gzdy.is-set .sun { left: 30%; right: auto; top: 22%; }
 .gzdy.is-set .sp { bottom: 16px; } .gzdy.is-set .sp > * { inset: 0; } .gzdy.is-set .bk > * { position: absolute; }
 .gzdy .sz { position: absolute; display: grid; justify-items: center; margin: 0; padding: 0 9px 4px; border: 0; background: none; color: #6a6358; font: inherit; cursor: pointer; transform: translate(-50%, calc(-16px - var(--c))); -webkit-tap-highlight-color: transparent; }
@@ -101,9 +102,9 @@
 .gzst-hand { padding: 6px 0 4px; background: #fffdf8; overflow: hidden; } .gzst-hand .gzme-ref-hand { margin: 0; } .gzst-hand .gzme-pvh { transform-origin: 50% 100%; }
 .gzst-ls { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 12px 20px 0; }
 /* 两段的标题一个样：细线夹着小字、居中（「手牌大小」原来是左上角一行大字，比页名还大，2026-12-24 用户说奇怪） */
-.gzst h3 { display: flex; align-items: center; gap: 16px; margin: 0; padding: 6px 0; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .3em; color: #6a6358; white-space: nowrap; }
-.gzst h3::before, .gzst h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzst h3::before { margin-right: .3em; }
-.gzst .gzdy h3 { position: absolute; z-index: 2; left: max(20px, calc(50% - 280px)); right: max(20px, calc(50% - 280px)); top: 2px; } .gzst .gzdy h3::before, .gzst .gzdy h3::after { background: #dcc6b6; }
+.gzmp.gzst h3 { display: flex; align-items: center; gap: 16px; margin: 0; padding: 6px 0; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .3em; color: #6a6358; white-space: nowrap; }
+.gzmp.gzst h3::before, .gzmp.gzst h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzmp.gzst h3::before { margin-right: .3em; }
+.gzmp.gzst .gzdy h3 { position: absolute; z-index: 2; left: max(20px, calc(50% - 280px)); right: max(20px, calc(50% - 280px)); top: 2px; } .gzmp.gzst .gzdy h3::before, .gzmp.gzst .gzdy h3::after { background: #dcc6b6; }
 .gzst-ls ul { list-style: none; margin: 0; padding: 0; }
 .gzst-ls li { display: flex; align-items: center; gap: 12px; min-height: 64px; } .gzst-ls li + li { border-top: 1px solid #f0e9dc; }
 .gzst-ls li > i { flex: none; width: 44px; height: 44px; } .gzst-ls li > i svg { display: block; width: 100%; height: 100%; }
@@ -111,10 +112,10 @@
 .gzst-ls [role="switch"] { position: relative; flex: none; width: 56px; height: 32px; margin: 0; padding: 0; box-sizing: border-box; border-radius: 16px; border: 0; box-shadow: inset 0 0 0 1.6px #1d1b18; background: #ebe5d8; cursor: pointer; transition: background .2s; -webkit-tap-highlight-color: transparent; }
 .gzst-ls [role="switch"] i { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf8; box-shadow: inset 0 0 0 1.6px #1d1b18; transition: transform .2s; }   /* 描边用内阴影：写成 border 会被浏览器取整变细，圆钮就偏上（2026-12-24 用户看出来的） */
 .gzst-ls [role="switch"][aria-checked="true"] { background: #b4392c; } .gzst-ls [role="switch"][aria-checked="true"] i { transform: translateX(24px); }
-.gzst .gzst-end { flex: 1 0 auto; position: relative; display: block; min-height: calc(env(safe-area-inset-bottom, 0px) + 20px); overflow: hidden; background: #fffdf8; } .gzst-end > * { position: absolute; }
+.gzmp.gzst .gzst-end { flex: 1 0 auto; position: relative; display: block; min-height: calc(env(safe-area-inset-bottom, 0px) + 20px); overflow: hidden; background: #fffdf8; } .gzst-end > * { position: absolute; }
 .gzst-end .sh { left: 58%; top: calc(50% - 40px); width: 76px; height: clamp(0px, calc((100% - 104px) * 999), 76px); } .gzst-end .sh svg { display: block; width: 100%; height: 100%; }   /* 底下剩得多才有这只羊 */
 /* 教程：--bw = 一本书多宽，--gd = 坡有多高 */
-.gzst .gzdy.is-tut { --bw: min(calc((100vw - 84px) / 2), 29vh, 230px); --gd: 43%; flex: 1 0 auto; min-height: calc(var(--bw) * 1.42 + 150px); }
+.gzmp.gzst .gzdy.is-tut { --bw: min(calc((100vw - 84px) / 2), 29vh, 230px); --gd: 43%; flex: 1 0 auto; min-height: calc(var(--bw) * 1.42 + 150px); }
 .gzdy.is-tut > * { position: absolute; }
 .gzdy.is-tut .sun { left: 50%; right: auto; top: 5%; width: 236px; height: 236px; margin-left: -118px; }
 .gzdy.is-tut .sp { left: 0; right: 0; bottom: calc(var(--gd) - 26px); }
