@@ -664,10 +664,33 @@
     /* 购买 / 开通会员的确认弹窗（2026-12-24 用户：「这种购买的弹窗也希望好好设计样式」，同日上线）：上半截是一幕景，要买的东西立在坡上、高出弹窗上沿，
      * 坡下面是名字、价钱、两颗键。桌布 = 整幕就是那幅画、不摆牌（用户：此时的卖点是桌布），构图见 FELT 的 buy；牌背 / 头像框 / 互动 = 站在自己正在用的桌布上（宣纸没图案，用商店那片天和山）；会员 = 黑金底、金卡。
      * 互动是静态贴纸：点开之前坡上刚演过一遍，价钱旁边不再循环播。会员有折扣时原价划掉、旁边标几折。look = { cat, id, nm, was: 原价 }，不给就是开通会员 30 天 */
+    /* 两个预览（2026-12-24 用户）：?gzbl=b 互动弹窗里一直演动画；?gzdc=a|b|c 打折的三种样子 */
+    const BUY_L = /[?&]gzbl=b/.test(location.search) && !matchMedia('(prefers-reduced-motion: reduce)').matches, BUY_DC = (/[?&]gzdc=([abc])/.exec(location.search) || [])[1] || '';
+    let loop = null, loopFx = null, loopM = null, loopT = 0;
+    function buyLoopStop() { clearTimeout(loopT); if (loop) loop.clear(); loopM = null; }
+    function buyLoop(m, id) {
+      demoStop(); buyLoopStop(); loopM = m;
+      if (!loop) {
+        loopFx = document.createElement('div'); loopFx.className = 'gzsh-dfx';
+        loop = root.GongzhuSocial.create({ root: loopFx, big: 1.7, name: () => '', canSend: () => false, send() {}, isBot: (l) => l === 2, isAi: (l) => l === 2, autoBots: () => false,
+          avatar: (l) => loopM && loopM.querySelector(l ? '.gzcb-dav' : '.gzcb-from'), sfx() {}, reduce: () => false });   // 没声音：一遍遍响会吵
+      }
+      m.appendChild(loopFx);
+      const bot = emoWho === 'bot', len = (EMX.CD_LEN[id + (bot ? 'x' : '')] || EMX.CD_LEN[id])[0] + 500;
+      const run = () => { if (loopM !== m || !m.isConnected) return; loop.play({ kind: 'prop', from: 0, to: bot ? 2 : 1, prop: id }); loopT = setTimeout(run, len); };
+      loopT = setTimeout(run, 460);   // 弹窗站稳了再演
+    }
+    function buyPrice(p, was) {
+      const o = offTxt(rate().off), pr = priceHtml(p);
+      if (BUY_DC === 'a') return '<div class="gzcb-dc is-a">' + pr + '<p><b>会员 ' + o + '</b><s>' + fmt(was) + '</s></p></div>';
+      if (BUY_DC === 'b') return '<div class="gzcb-dc is-b">' + pr + '<p><b>会员 ' + o + '</b><span>省 ' + fmt(was - p) + '</span></p></div>';
+      if (BUY_DC === 'c') return '<div class="gzcb-dc is-c"><span class="l">' + pr + '<s>' + fmt(was) + '</s></span><b class="r">会员 ' + o + '</b></div>';
+      return '<p class="gzcb-pr"><s>' + fmt(was) + '</s>' + pr + '<em>' + o + '</em></p>';
+    }
     function buyArt({ cat, id }) {
       const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
       const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
-      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'emo' ? emoIc(id) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
+      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'emo' ? (BUY_L ? '<span class="gzcb-dav"><span class="gzsh-face">' + (emoWho === 'bot' && window.GongzhuAvatars ? window.GongzhuAvatars.svg(window.GongzhuAvatars.ROBOT[0].id) : myFace()) + '</span></span><i class="gzcb-from"></i>' : emoIc(id)) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
       return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, cat === 'felt' && FELT[cloth].buy ? 'buy' : 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
     }
     function confirmBuy(p, ok, look, host) {
@@ -675,15 +698,16 @@
       look = look || { nm: '开通会员', sm: '30 天' };
       const m = document.createElement('div'), off = look.was > p, lack = p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
       m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
-        '<p class="gzcb-pr">' + (off ? '<s>' + fmt(look.was) + '</s>' : '') + priceHtml(p) + (off ? '<em>' + offTxt(rate().off) + '</em>' : '') + '</p>' +
+        (off ? buyPrice(p, look.was) : '<p class="gzcb-pr">' + priceHtml(p) + '</p>') +
         '<div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (lack ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
       m.addEventListener('click', (e) => {
         const k = e.target.closest('[data-k]'); if (m.classList.contains('is-out') || (e.target !== m && !k)) return;
-        m.classList.add('is-out'); setTimeout(() => m.remove(), 220);
+        m.classList.add('is-out'); if (BUY_L) buyLoopStop(); setTimeout(() => m.remove(), 220);
         if (k && k.dataset.k === 'yes') ok();
       });
       (host || shop).appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
+      if (BUY_L && look.cat === 'emo') buyLoop(m, look.id);
     }
     // 真的买下一件：c = 给他看的价。成了返回买之前的余额；会员到期折扣没了 / 另一个标签页刚买过 / 没存进去都不扣，返回 null
     function buyLook(cat, id, c) {
