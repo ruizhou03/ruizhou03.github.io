@@ -83,6 +83,7 @@
 .gzsh-cfk { display: flex; gap: 10px; }
 .gzsh-cfk button { flex: 1; height: 42px; border-radius: 21px; border: 1.5px solid #1d1b18; background: #fffdf8; font: inherit; font-size: 15px; font-weight: 700; color: #1d1b18; cursor: pointer; }
 .gzsh-cfk button.is-p { background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; }
+.gzsh-cfk button:disabled { opacity: 0.45; box-shadow: none !important; cursor: default; }
 
 /* 头像框上牌桌：套在我的头像外面 */
 .gzsh-sframe { position: absolute; inset: -9px; pointer-events: none; }
