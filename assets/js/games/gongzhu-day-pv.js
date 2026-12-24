@@ -43,23 +43,28 @@
   }
   /* o = { kind: 'sign' | 'task', at: 走了几步, n: 一共几步, joy: 高兴（今天签了 / 有领过）, head: 左上角那段 html, end: 终点上的字,
    *       box: 宝箱 [{ i: 第几步, heat: 跳得多欢 1–3, st: '' | 'ready' 能开 | 'got' 开过, k: 'sgz' = 签到的 }]，i = n 的那只在山顶；past = 山顶那只放在最后一步再过去一点：最后一步自己也有圆点，走到了站在箱子边上不挡着；签到不给 box 就还是一堆猪币 + end } */
+  /* ?gzbx=b（2026-12-24 预览，用户：两个宝箱和圆点、终点的位置关系要理顺；同一天设置页三张牌压住圆圈也被挑过）：
+   * 每只宝箱都放在自己那个圆点的正下方，一小截虚线连着，那个圆点大一圈、描金；路到最后一个圆点就停，那里就是终点。
+   * 猪 / 羊只在山脊上面走、脚踩在圆点上沿，宝箱只在山脊下面，走到哪都不会互相挡，圆点个个露全 */
+  const BX = /[?&]gzbx=b/.test(root.location.search);
   const boxHtml = (b, top) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-' + (b.k || 'tkz') + '="' + b.i + '" aria-label="宝箱">' + chest(top, b.st === 'got' ? 'empty' : '') + '</button>';
   function scene(o) {
     const S = root.GongzhuSocial || {}, sg = o.kind === 'sign', u = Math.min(1, o.at / o.n), A = '#efdccf', B = '#ead2c4';
+    const hang = BX && !!o.box, bxAt = (i) => hang && o.box.some((b) => b.i === i);
     let dots = '';
-    for (let i = 1; i < o.n + (o.past ? 1 : 0); i++) dots += '<em class="' + (i <= o.at ? 'on' : '') + '" style="left:' + P(i / o.n * 100) + '%;top:' + P(yy(i / o.n)) + 'px"></em>';
-    const bx = o.box || [], ways = bx.filter((b) => b.i < o.n), top = bx.find((b) => b.i === o.n);
-    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
+    for (let i = 1; i < o.n + (o.past || hang ? 1 : 0); i++) dots += '<em class="' + (i <= o.at ? 'on' : '') + (bxAt(i) ? ' is-bx' : '') + '" style="left:' + P(i / o.n * 100) + '%;top:' + P(yy(i / o.n)) + 'px"></em>';
+    const bx = o.box || [], ways = bx.filter((b) => hang || b.i < o.n), top = !hang && bx.find((b) => b.i === o.n);
+    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (hang ? ' is-hang' + (!o.at ? ' is-at0' : bxAt(o.at) ? ' is-atbx' : '') : o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
       '<div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('58%', '16%', 58, 0) + cloud('82%', '40%', 40, -9) + cloud('30%', '52%', 34, -16) + '</div>' +
       '<div class="hd">' + o.head + '</div>' +
-      '<div class="sp"' + (sg && !top ? ' aria-hidden="true"' : '') + '><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
+      '<div class="sp"' + (sg && !bx.length ? ' aria-hidden="true"' : '') + '><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
       (sg ? tree(0.3, far, 's', 26, B) + tree(0.72, far, 'c', 30, B) + tree(-0.6, far, 'c', 28, B) + tree(1.5, far, 's', 30, B) : tree(0.36, far, 'c', 28, B) + tree(0.62, far, 'h', 24, B) + tree(-0.55, far, 'h', 26, B) + tree(1.45, far, 'c', 30, B)) +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
+      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + (hang ? line(yy, -3, 1, 120) : line(yy, -3, 4, 200)) + '"/></svg>' +
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
-      dots + tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18) +
-      '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>' +
-      ways.map((b) => '<span class="way" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b) + '</span>').join('') +
+      dots + (hang ? tuft(0.17, 104, 20) + tuft(0.4, 98, 22) + tuft(0.82, 82, 20) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
+      (hang ? '' : '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>') +
+      ways.map((b) => '<span class="way" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b, b.i === o.n) + '</span>').join('') +
       '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span></div></div>';
   }
   /* 商店（2026-12-23 用户：照签到 / 任务的一体式来）：同一片天和山，最前面那座山坡铺着桌布，牌扇（或头像框）立在坡上，背后是太阳。
@@ -185,6 +190,11 @@
 .gzdy.is-past .sp { right: max(94px, calc(50% - 280px)); } .gzdy.is-past .end { left: calc(100% + 26px); transform: translate(0, calc(-100% + 7px)); }
 .gzdy .way { display: grid; justify-items: center; transform: translate(-50%, 17px); }
 .gzdy .way::before { content: ''; position: absolute; left: 50%; top: -11px; height: 11px; border-left: 2.5px dotted #cdb99b; margin-left: -1px; }
+.gzdy.is-hang .sp em.is-bx { width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid #c99a3a; background: #fbe6ae; } .gzdy.is-hang .sp em.is-bx.on { border-color: #b4392c; background: #b4392c; box-shadow: inset 0 0 0 2px #fbe6ae; }
+.gzdy.is-hang .way { transform: translate(-50%, 22px); } .gzdy.is-hang .way::before { top: -12px; height: 10px; border-left-color: #c99a3a; }
+.gzdy.is-hang .bx svg { width: 42px; } .gzdy.is-hang .bx.is-top svg { width: 58px; }
+.gzdy.is-hang .who { margin-top: calc(var(--pg) * -.815 - 10px); } .gzdy.is-hang.is-atbx .who { margin-top: calc(var(--pg) * -.815 - 13px); } .gzdy.is-hang.is-at0 .who { margin-top: calc(var(--pg) * -.815 - 3px); } .gzdy.is-hang.is-at0 .r1 { display: none; }
+@media (max-width: 374px) { .gzdy.is-hang .way { transform: translate(-50%, 24px); } .gzdy.is-hang .way::before { top: -13px; height: 11px; } .gzdy.is-hang .bx svg { width: 38px; } .gzdy.is-hang .bx.is-top svg { width: 50px; } }   /* 小屏圆点挨得近，箱子小一点，跳起来也碰不到旁边的圆点 */
 .gzdy .bx.is-got { opacity: .75; }
 /* 旁边不写奖励，点开才看到；离它越近跳得越勤（照新手宝箱，2026-12-23 用户） */
 .gzdy .bx.is-h1 svg { animation: gzdyBox 4.2s ease-in-out infinite; } .gzdy .bx.is-h2 svg { animation: gzdyBox 2.8s ease-in-out infinite; } .gzdy .bx.is-h3 svg { animation: gzdyBox 1.9s ease-in-out infinite; }
