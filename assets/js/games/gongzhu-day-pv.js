@@ -450,7 +450,7 @@
 .gzmp.gzvc.is-day .gzvc-lookw { padding: 18px 0 0; max-width: none; } .gzmp.gzvc.is-day .gzvc-lookw h3 { box-sizing: border-box; max-width: 600px; margin-left: auto; margin-right: auto; padding: 0 20px; }
 .gzmp.gzvc.is-day .gzvc-looks { gap: 0; padding: 12px max(10px, calc(50% - 300px)) 0; background: none; }
 .gzmp.gzvc.is-day .gzvc-lk { gap: 7px; padding: 0 2px 6px; background: none; box-shadow: none; border-radius: 0; } .gzmp.gzvc.is-day .gzvc-pv { display: flex; align-items: center; height: 74px; margin-bottom: 4px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-bk.tile { width: 50px; height: 70px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-felt { position: relative; width: 66px; height: 66px; border-radius: 14px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-fav { width: 68px; height: 68px; }
-.gzmp.gzvc.is-day .gzvc-lk b { font-size: 14px; line-height: 1; } .gzmp.gzvc.is-day .gzvc-lk small { font-size: 12px; }
+.gzmp.gzvc.is-day .gzvc-lk b { font-size: clamp(11px, 3.3vw, 14px); line-height: 1; white-space: nowrap; } .gzmp.gzvc.is-day .gzvc-lk small { font-size: 12px; }
 .gzmp.gzvc.is-day .gzvc-foot { box-sizing: border-box; width: 100%; max-width: 520px; margin: auto auto 0; padding: 26px 20px 0; }
 .gzmp.gzvc.is-day .gzmp-top { color: #1d1b18; } .gzmp.is-b.is-pol.gzvc.is-day .gzmp-top h2 { background: none; color: #1d1b18; -webkit-text-fill-color: currentColor; }
 .gzmp.gzvc.is-day .gzmp-x { color: #1d1b18; } .gzmp.gzvc.is-day .gzsh-bal { background: #fffdf8; border-color: #1d1b18; color: #a57a1f; }
