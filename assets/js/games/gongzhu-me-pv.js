@@ -119,11 +119,11 @@
    * 上线前就拿到的不补发（第一次进来时记进 s.mdp，2026-12-14 用户：不开放补领）；勋章小卡拿到的档照样写含义、不打勾 */
   const MDR = QS.get('gzmdr') !== '0';   // 2026-12-14 用户说上线：默认开，?gzmdr=0 关
   const ART = QS.get('gzart') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzart=0 回一枚金币
-  /* ?gzwk=b（2026-12-24 预览，用户：路尽头写 +1,800，像是连签七天额外得 1,800，其实只是第七天当天的数）：
+  /* 2026-12-24 用户说上线：默认开，?gzwk=0 回旧（用户：路尽头写 +1,800，像是连签七天额外得 1,800，其实只是第七天当天的数）：
    *  · 签到：逢 7 那天照常领平常的数，另外开一只宝箱（和任务宝箱同一套：旁边不写奖励，走到了自己打开，没到点一下看里面有什么）
    *  · 任务：去掉「打满 1 局」，最少从 3 局起；9 条变 8 条，两只宝箱跟着改成领完 5 条 / 8 条（打满 1 局本来就是顺带的，难易和原来的 6 / 9 一样）
    * 数：2026-12-24 用户定「收到五六成」（签到 / 宝箱 / 任务 / 看视频；勋章在 gongzhu-medals.js，新手任务和新手宝箱在 gongzhu-id-pv.js） */
-  const WK = QS.get('gzwk') === 'b' && ECON && AD && SIGNC && !/[?&]gzmn=0/.test(location.search);
+  const WK = QS.get('gzwk') !== '0' && ECON && AD && SIGNC && !/[?&]gzmn=0/.test(location.search);
   const vipEnd = () => { try { return JSON.parse(localStorage.getItem('gz.shop.v1')).vip || 0; } catch (_) { return 0; } };   // 会员到哪一刻：宝箱只送 1 天，月历里到期以后的日子不能还写加成后的数
   const SGZ = [1000, 1];   // 签到宝箱：[猪币, 会员天数]
   const ADT_AMT = WK ? 200 : 500;   // 「看视频领猪币」每次多少
@@ -173,7 +173,7 @@
     return m;
   }
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY);
-  /* 签到宝箱（?gzwk=b）：连签数走到 7 的倍数那天有一只。开过的记在 s.sgz（哪几天的）；改版前逢 7 当天直接拿了 1,500 的日子也算开过
+  /* 签到宝箱（?gzwk=0 关）：连签数走到 7 的倍数那天有一只。开过的记在 s.sgz（哪几天的）；改版前逢 7 当天直接拿了 1,500 的日子也算开过
    *（那时漏一天、4 天就能再拿一次，挨得太近的只算一次，免得老玩家头一只等太久）。
    * 走到第 k 天，往回数 k 天里最多给过 k / 7 只：断一天只退 3 天，不拦的话故意漏一天就能多开；补签把连签数推上去、照算该有的那几只 */
   function wkGot(s) {
@@ -2131,7 +2131,7 @@
       const first = Math.min.apply(null, led.map((x) => dayAt(x.t)));
       const span = Math.max(1, Math.min(n || 14, now - first + 1)), tkN = new Set(TASKS.concat(TASKS_B).map((x) => x[1]));
       const days = Array.from({ length: span }, () => ({ sg: 0, tk: 0, r: 0, shop: 0 }));
-      // 奖励收紧（?gzwk=b）以前那几天的流水是旧数，估以后一个月要按现在的数算（只往小折，不往大）
+      // 奖励收紧（12-24）以前那几天的流水是旧数，估以后一个月要按现在的数算（只往小折，不往大）
       const sm = WK ? streakMap(signedDays(s), now) : null, tkP = WK ? new Map(TASKS_D.map((x) => [x[1], x[2]])) : null;
       const pr = (x) => !WK ? x.n : Math.min(x.n, SIGN_WHY.test(x.why) ? signAmt(sm.get(dOf(x)) || 1) - (x.why === '连签补差' ? SIGN[0] : 0) : tkN.has(x.why) ? tkP.get(x.why) || 0 : /完成 \d/.test(x.why) ? TKZ[0][1] : x.n);
       led.forEach((x) => {
