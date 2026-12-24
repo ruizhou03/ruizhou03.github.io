@@ -56,24 +56,25 @@
     lilac: { bg: '#e7e3ee' },
     ink: { bg: '#ecebe6', pat: 'radial-gradient(ellipse at 15% 85%, rgba(29,27,24,.10), transparent 45%), radial-gradient(ellipse at 90% 10%, rgba(29,27,24,.07), transparent 40%)' },
     /* 有图案的桌布（2026-12-24 用户：纯色的不值 1 万）：sky 底色渐变，art 一层一张图 [文件, 竖屏位置, 竖屏大小, 横屏位置, 横屏大小]；
-     * tile / strip = 商店小格子 / 坡上那条，mini / scene = 新布局的小格子 / 上半页大图里怎么摆 [第几层, 位置, 大小]。
+     * tile / strip = 商店小格子 / 坡上那条，mini / scene = 新布局的小格子 / 上半页大图里怎么摆，buy = 购买弹窗里怎么摆 [第几层, 位置, 大小]。第几层也可以直接写文件名（只给小格子用的图）：
+     * 会员中心的千里江山就是单画的一张近景（2026-12-24 用户：缩小后核心元素没呈现出来），山铺满、红日完整、金线加粗
      * 用户定的规矩：图案任何时候都不能碰到牌桌中间表示花色的那一块；主图一律靠右下，左下留给自己的名字 */
     vip: { bg: '#f1e4c6', sky: 'linear-gradient(180deg, #f6eedb 0%, #f1e4c6 62%, #e9d8b0 100%)', art: [
       ['jiangshan-hills', 'right bottom', 'auto 37%', 'right bottom', 'max(64%, 540px) auto'], ['jiangshan-cloud', '7% 28%', '112px', '24% 27%', '136px'], ['jiangshan-cloud', '91% 36%', '74px', '72% 21%', '92px']],
-    tile: [[0, '86% 100%', 'auto 76%'], [1, '12% 18%', '30px']], strip: [[0, '100% 100%', 'auto 128px']], scene: [[0, 'right bottom', 'auto 52%'], [1, '56% 32%', '84px']], mini: [[0, '100% 100%', 'auto 58%'], [1, '10% 18%', '28px']] },
+    tile: [['jiangshan-tile', '50% 80%', 'cover']], strip: [[0, '100% 100%', 'auto 128px']], scene: [[0, 'right bottom', 'auto 52%'], [1, '56% 32%', '84px']], mini: [[0, '100% 100%', 'auto 58%'], [1, '10% 18%', '28px']] },
     qing: { bg: '#fcebe0', sky: 'linear-gradient(180deg, #fdf5ec 0%, #fcebe0 50%, #f9dfd2 100%)', art: [
       ['qing-hills', 'right bottom', 'auto 38%', 'right bottom', '100% auto'], ['qing-sun', '86% 30%', '130px', '70% 26%', '140px'], ['qing-clouds', '0 34%', '100% auto', '4% 22%', '34% auto']],
-    tile: [[0, '86% 100%', 'auto 74%'], [1, '14% 8%', '34px']], strip: [[0, '100% 100%', 'max(100%, 400px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.42) auto'], [1, '90% 36%', '104px'], [2, '0 44%', 'min(100%, 460px) auto']], mini: [[0, '97% 100%', 'auto 56%'], [1, '82% 12%', '26px']] },
+    tile: [[0, '86% 100%', 'auto 74%'], [1, '14% 8%', '34px']], strip: [[0, '100% 100%', 'max(100%, 400px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.42) auto'], [1, '90% 36%', '104px'], [2, '0 44%', 'min(100%, 460px) auto']], buy: [[0, '100% calc(100% - 4px)', '150% auto'], [1, '40% 14%', '104px'], [2, '0 12%', '100% auto']], mini: [[0, '97% 100%', 'auto 56%'], [1, '82% 12%', '26px']] },
     pond: { bg: '#d8e9e3', sky: 'linear-gradient(180deg, #eaf3ee 0%, #d8e9e3 55%, #bcd9d1 100%)', art: [
       ['pond-lotus', 'right bottom', 'auto 36%', 'right bottom', 'auto min(47%, 400px)'], ['pond-pads', 'left 30%', '128px', 'left 22%', '168px']],
-    tile: [[0, '60% 30%', 'auto 118%']], strip: [[0, '100% 60%', 'auto 170px']], scene: [[0, 'right bottom', 'auto 64%']], mini: [[0, '78% 100%', 'auto 66%']] },
+    tile: [[0, '60% 30%', 'auto 118%']], strip: [[0, '100% 60%', 'auto 170px']], scene: [[0, 'right bottom', 'auto 64%']], buy: [[0, 'right calc(100% - 6px)', 'auto 100%'], [1, 'left 22%', '92px']], mini: [[0, '78% 100%', 'auto 66%']] },
     snow: { bg: '#e3ebf1', sky: 'linear-gradient(180deg, #eef3f6 0%, #e3ebf1 60%, #d5e2ea 100%)', art: [
       ['snow-pines', 'right bottom', 'auto 30%', 'right bottom', 'auto min(46%, 350px)'], ['snow-steps', 'right 74%', '32% auto', '0 0', '0 0'], ['snow-steps-wide', '0 0', '0 0', '80% 58%', 'auto 58%'],
       ['snow-flakes', '0 0', '100% auto', '0 12%', '38% auto'], ['snow-flakes2', '0 100%', '100% auto', '96% 20%', '38% auto']],
-    tile: [[0, '100% 100%', 'auto 92%'], [1, '10% 0', 'auto 150%']], strip: [[0, '100% 100%', 'auto 136px'], [2, '14% 0', 'auto 220px']], scene: [[0, 'right bottom', 'auto 62%'], [1, '42% 140%', 'auto 76%'], [3, '0 0', 'min(100%, 460px) auto'], [4, '100% 12%', 'min(100%, 460px) auto']], mini: [[0, '100% 100%', 'auto 64%'], [1, '14% 0', 'auto 150%']] },
+    tile: [[0, '100% 100%', 'auto 92%'], [1, '10% 0', 'auto 150%']], strip: [[0, '100% 100%', 'auto 136px'], [2, '14% 0', 'auto 220px']], scene: [[0, 'right bottom', 'auto 62%'], [1, '42% 140%', 'auto 76%'], [3, '0 0', 'min(100%, 460px) auto'], [4, '100% 12%', 'min(100%, 460px) auto']], buy: [[0, 'right calc(100% - 8px)', 'auto 96%'], [1, '16% 150%', 'auto 96%'], [3, '0 0', '100% auto'], [4, '100% 12%', '100% auto']], mini: [[0, '100% 100%', 'auto 64%'], [1, '14% 0', 'auto 150%']] },
     wheat: { bg: '#fbefd0', sky: 'linear-gradient(180deg, #fdf7e7 0%, #fbefd0 55%, #f8e4b4 100%)', art: [
       ['wheat-field', 'right bottom', 'auto 37%', 'right bottom', '100% auto'], ['wheat-sun', '88% 28%', '128px', '76% 17%', '170px'], ['wheat-birds', '9% 31%', '96px', '24% 24%', '124px']],
-    tile: [[0, '94% 0', 'auto 118%'], [1, '-4px -4px', '36px']], strip: [[0, '100% 40%', 'max(100%, 446px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.5) auto'], [1, '86% 34%', '96px'], [2, '52% 26%', '78px']], mini: [[0, '91% 100%', 'auto 70%'], [1, '80% 10%', '30px']] },
+    tile: [[0, '94% 0', 'auto 118%'], [1, '-4px -4px', '36px']], strip: [[0, '100% 40%', 'max(100%, 446px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.5) auto'], [1, '86% 34%', '96px'], [2, '52% 26%', '78px']], buy: [[0, 'right bottom', '160% auto'], [1, '40% 24%', '104px'], [2, '10% 20%', '84px']], mini: [[0, '91% 100%', 'auto 70%'], [1, '80% 10%', '30px']] },
   };
   const feltUrl = (f) => '/assets/images/gongzhu/felt/' + f + '.svg?v=3';   // 改了图要把 v 加 1
   /* 商店新布局（2026-12-24 用户：牌背看得清，桌布要全屏看才看得出美感；同日点头上线）：上半页固定不动，看桌布时整块桌布铺满上半页、还能「全屏预览」，
@@ -86,7 +87,7 @@
   const feltCss = (id, at) => {
     const f = FELT[id] || FELT.paper, base = 'background-color:' + f.bg + ';background-image:';
     if (!f.art) return base + (f.pat || 'none');
-    const ls = at ? f[at] : f.art.map((a, i) => [i]), img = ls.map(([i]) => 'url(' + feltUrl(f.art[i][0]) + ')').join() + ',' + f.sky;
+    const ls = at ? f[at] : f.art.map((a, i) => [i]), img = ls.map(([i]) => 'url(' + feltUrl(f.art[i] ? f.art[i][0] : i) + ')').join() + ',' + f.sky;
     if (at) return base + img + ';background-repeat:no-repeat;background-position:' + ls.map((l) => l[1]).join() + ',0 0;background-size:' + ls.map((l) => l[2]).join() + ',100% 100%';
     const col = (k, z) => f.art.map((a) => a[k]).join() + ',' + z;
     return base + img + ';--fp:' + col(1, '0 0') + ';--fs:' + col(2, '100% 100%') + ';--fpl:' + col(3, '0 0') + ';--fsl:' + col(4, '100% 100%');
@@ -189,9 +190,11 @@
     /* 会员账本（会员中心「本月为你省下」）：按月记，签到 / 任务 / 外观折扣记多得或少付的，补签只记次数（省的是看视频），续费记比原价少付的；
      * 12-23 以前当月用过的免费记牌器 / 加倍卡（ctr / x2，按原价算）还在里面，照旧列出来 */
     const monthKey = () => { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1); };
-    function note(kind, saved) {
+    function note(kind, saved, item) {   // item = 买外观时 { w 名字, a 原价 }：收益明细要写得出是哪一件（账上只有折后价）
       pull();
       const k = monthKey();
+      if (item) d.vdt = (d.vdt || []).concat({ t: Date.now(), w: item.w, a: item.a, n: saved });
+      if (d.vlog && d.vlog.m !== k) d.vold = (d.vold || []).concat(d.vlog);   // 换月：上个月的合计留着，收益明细的「累计」要用
       if (!d.vlog || d.vlog.m !== k) d.vlog = { m: k, mk: 0, rn: 0, rnS: 0, bn: 0, bnS: 0, dc: 0, dcS: 0 };
       d.vlog[kind] = (d.vlog[kind] || 0) + 1;
       if (!(kind + 'S' in d.vlog) && /^(sg|tk|dc)$/.test(kind)) d.vlog[kind + 'S'] = 0;
@@ -206,6 +209,7 @@
 
     // ── 外观套到牌桌上 ──
     const isVip = (cat, id) => (CAT[cat].find((x) => x[0] === id) || [])[2] < 0;   // 会员专属款（价 -1）
+    let trying = null;
     function applyLooks() {
       const h = document.documentElement;
       [...h.classList].filter((c) => /^gzk-/.test(c)).forEach((c) => h.classList.remove(c));
@@ -215,7 +219,8 @@
       if (BACK_ART.includes(bk)) new Image().src = '/assets/images/gongzhu/back/' + bk + '.svg?v=6';   // 先下好，发牌时图就在
       const t = document.getElementById('gzTable'), ft = isVip('felt', d.use.felt) && !vipOn() ? 'paper' : d.use.felt, art = (FELT[ft] || FELT.paper).art;
       h.dataset.gzft = ft;   // 结算页、领奖台的布景跟着桌布走（gongzhu-day-pv.js settle / podium）
-      if (t) { t.style.cssText += ';' + feltCss(ft); t.classList.toggle('is-art', !!art); t.classList.toggle('is-qing', ft === 'qing'); }
+      const tf = trying || ft;   // 全屏预览正在牌桌上试铺的那块（见 openFull）
+      if (t) { t.style.cssText += ';' + feltCss(tf); t.classList.toggle('is-art', !!(FELT[tf] || FELT.paper).art); t.classList.toggle('is-qing', tf === 'qing'); }
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
       h.classList.toggle('gzsh-vip', vipOn());
       h.classList.toggle('gzsh-vt1', vipOn() && vtier() === 1); h.classList.toggle('gzsh-vt2', vipOn() && vtier() === 2);
@@ -599,21 +604,49 @@
       shop.classList.toggle('is-vip', vipOn());
       shop.querySelector('.gzmp-body').scrollTop = y;
     }
-    /* 全屏预览（2026-12-24 用户：桌布要全屏看）：照牌桌的样子摆（同日又说要有自己的手牌和对家）：三家对手、我的头像和手牌、中间一墩牌；购买 / 使用放右上角，不挡图案和手牌 */
+    /* 全屏预览（2026-12-24 用户：桌布要全屏看；同日晚些时候：要真实展现对局的状态）：把桌布真铺到牌桌上，商店淡掉，底下就是真牌桌自己在打（gongzhu.js showTable）；
+     * 开不了真牌桌的时候（牌局里 / 房间里从会员中心点过来的）照旧画一张静止的：三家对手、我的头像和手牌、中间一墩牌。
+     * 顶上一条和别的整页一样：返回箭头、桌布名居中（名字挨着箭头会读成「返回千里江山」）。
+     * 这里只看不买：购买 / 使用 / 开通会员的键都不放（12-24 用户：不破坏预览的整体氛围），返回商店底下就有 */
     const FULL_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    let full = null;
-    function closeFull() { if (!full) return; const f = full; full = null; f.classList.remove('is-on'); setTimeout(() => f.remove(), 260); }
+    let full = null, liveT = 0;
+    const under = [];   // 商店底下还垫着的整页（会员中心…）：牌桌露出来时先藏着
+    function endLive() {
+      clearTimeout(liveT);
+      if (!trying) return;
+      trying = null;
+      if (shop) shop.classList.remove('is-live');
+      document.documentElement.classList.remove('gzsh-live');
+      under.splice(0).forEach((x) => { x.style.visibility = ''; });
+      api.live.stop();
+      applyLooks();
+    }
+    function closeFull() {
+      if (!full) return;
+      const f = full; full = null; f.classList.remove('is-on');
+      setTimeout(() => f.remove(), 260);
+      if (trying) { shop.classList.remove('is-live'); liveT = setTimeout(endLive, 300); }   // 商店淡回来盖住了，再收牌桌
+    }
     function openFull() {
       if (full) full.remove();
+      endLive();
       const id = pick || using('felt'), it = CAT.felt.find((x) => x[0] === id), f = full = document.createElement('div');
       // 牌：♠ 0、♥ 1、♦ 2、♣ 3，每门 2…A 是 0…12。手牌同门叠 0.6 张、换门 0.82 张（和牌桌一样）
       const card = (su, r, hand) => (api.card ? api.card(su * 13 + r, 'gzsh-fc', hand) : ''), HAND = [[0, 3], [0, 6], [0, 12], [1, 1], [1, 5], [1, 10], [3, 2], [3, 12], [2, 4], [2, 8]];
       let x = 0; const at = HAND.map(([su], i) => (x += i ? (su === HAND[i - 1][0] ? 0.6 : 0.82) : 0));
       const club = (/class="bigsuit">(.*?)<\/span>/.exec(card(3, 0)) || [])[1] || '', A = window.GongzhuAvatars, bot = (n, k) => '<div class="s s' + n + '"><span class="gzsh-face">' + (A ? A.svg(A.ROBOT[k % A.ROBOT.length].id) : '') + '</span><em>10</em><b>' + (A ? A.BOT_NICKS[k] : '') + '</b></div>';
-      const key = id === using('felt') ? '' : has('felt', id) ? '<button type="button" class="gzsh-act" data-act="use">使用</button>' : it[2] < 0 ? '<button type="button" class="gzsh-act is-gold" data-act="govip">开通会员</button>' :
-        bal() < costOf(it[2]) ? '<button type="button" class="gzsh-act is-dim" data-act="lack">' + LACK + '</button>' : '<button type="button" class="gzsh-act is-buy" data-act="buy">购买' + priceHtml(costOf(it[2])) + '</button>';
+      const top = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="unfull" aria-label="返回">' + BACK_SVG + '</button><h2>' + it[1] + '</h2></div>';
+      if (api.live && api.live.start()) {
+        trying = id; applyLooks();
+        document.querySelectorAll('body > .gzmp').forEach((x) => { if (x !== shop) { x.style.visibility = 'hidden'; under.push(x); } });
+        f.className = 'gzsh-full'; f.innerHTML = top;
+        document.documentElement.classList.add('gzsh-live');
+        shop.appendChild(f);
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (full === f) { shop.classList.add('is-live'); f.classList.add('is-on'); } }));
+        return;
+      }
       f.className = 'gzsh-full' + (FELT[id].art ? ' is-art' : '') + (id === 'qing' ? ' is-qing' : ''); f.style.cssText = feltCss(id);
-      f.innerHTML = '<button type="button" class="gzsh-fx" data-act="unfull" aria-label="返回">' + BACK_SVG + '</button><h3>' + it[1] + '</h3><div class="gzsh-fd">' + key + '</div><div class="gzsh-ft" aria-hidden="true">' + bot(3, 0) + bot(2, 3) + bot(1, 5) +
+      f.innerHTML = top + '<div class="gzsh-ft" aria-hidden="true">' + bot(3, 0) + bot(2, 3) + bot(1, 5) +
         '<div class="s s0"><span class="gzsh-face">' + myFace() + '</span><b>' + myName() + '</b></div><i class="ld">' + club + '</i>' + [[7, 2], [4, 3], [11, 1], [9, 0]].map(([r, n]) => '<span class="c c' + n + '">' + card(3, r) + '</span>').join('') +
         HAND.map(([su, r], i) => '<span class="h" style="--x:' + (at[i] - (x + 1) / 2).toFixed(2) + '">' + card(su, r, true) + '</span>').join('') + '</div>';
       shop.appendChild(f);
@@ -625,20 +658,21 @@
     function poor(why, need) {
       const M = api.me(); if (!M || !M.poor || bal() >= need) return false;
       if (vc) vc.style.zIndex = '';
-      M.poor({ why, need, back: relook, leave: () => { const a = [shop, vc]; shop = vc = null; a.forEach((x) => { if (x) { x.classList.remove('is-on'); setTimeout(() => x.remove(), 320); } }); } });
+      M.poor({ why, need, back: relook, leave: () => { endLive(); const a = [shop, vc]; shop = vc = null; a.forEach((x) => { if (x) { x.classList.remove('is-on'); setTimeout(() => x.remove(), 320); } }); } });
       return true;
     }
-    /* 购买确认弹窗新样式（2026-12-24 用户：「这种购买的弹窗也希望好好设计样式」；预览 ?gzbuy=b）：上半截是一幕景，要买的东西立在坡上、高出弹窗上沿，
-     * 坡下面是名字、价钱、两颗键。桌布 = 整幕就是那块布；牌背 / 头像框 / 互动 = 站在自己正在用的桌布上（宣纸没图案，用商店那片天和山）；会员 = 黑金底、金卡。
-     * 会员有折扣时原价划掉、旁边标几折。look = { cat, id, nm, was: 原价 }，会员类只给 nm、sm */
-    const BUY_B = /[?&]gzbuy=b/.test(location.search);
+    /* 购买 / 开通会员的确认弹窗（2026-12-24 用户：「这种购买的弹窗也希望好好设计样式」，同日上线）：上半截是一幕景，要买的东西立在坡上、高出弹窗上沿，
+     * 坡下面是名字、价钱、两颗键。桌布 = 整幕就是那幅画、不摆牌（用户：此时的卖点是桌布），构图见 FELT 的 buy；牌背 / 头像框 / 互动 = 站在自己正在用的桌布上（宣纸没图案，用商店那片天和山）；会员 = 黑金底、金卡。
+     * 互动是静态贴纸：点开之前坡上刚演过一遍，价钱旁边不再循环播。会员有折扣时原价划掉、旁边标几折。look = { cat, id, nm, was: 原价 }，不给就是开通会员 30 天 */
     function buyArt({ cat, id }) {
-      const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art), three = (b) => '<div class="gzsh-fan">' + backHtml(b, 'f1') + backHtml(b, 'f2') + backHtml(b, 'f3') + '</div>';
+      const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
       const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
-      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? three(using('back')) : cat === 'back' ? three(id) : cat === 'emo' ? emoIc(id) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
-      return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
+      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'emo' ? emoIc(id) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
+      return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, cat === 'felt' && FELT[cloth].buy ? 'buy' : 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
     }
-    function buyCard(p, ok, host, yes, look) {
+    function confirmBuy(p, ok, look, host) {
+      const yes = look ? '' : '开通';
+      look = look || { nm: '开通会员', sm: '30 天' };
       const m = document.createElement('div'), off = look.was > p, lack = p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
       m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
         '<p class="gzcb-pr">' + (off ? '<s>' + fmt(look.was) + '</s>' : '') + priceHtml(p) + (off ? '<em>' + offTxt(rate().off) + '</em>' : '') + '</p>' +
@@ -651,17 +685,10 @@
       (host || shop).appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
     }
-    function confirmBuy(title, p, ok, host, yes, look) {   // yes：会员类（开通）用金键、写「开通」
-      if (BUY_B) { buyCard(p, ok, host, yes, look || { nm: '开通会员', sm: '30 天' }); return; }
-      const m = document.createElement('div'); m.className = 'gzsh-cf';
-      m.innerHTML = '<div class="gzsh-cfb' + (yes ? ' is-vip' : '') + '">' + (yes ? '<div class="gzsh-cfart" aria-hidden="true">' + bigCard(vtier()) + '</div>' : '') + '<p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (p > bal() ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
-      m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
-      (host || shop).appendChild(m);
-    }
     // 真的买下一件：c = 给他看的价。成了返回买之前的余额；会员到期折扣没了 / 另一个标签页刚买过 / 没存进去都不扣，返回 null
     function buyLook(cat, id, c) {
       const it = CAT[cat].find((x) => x[0] === id), b0 = bal(); pull();
-      if (d.own[cat].includes(id) || costOf(it[2]) !== c || !deal(c, '商店 · ' + it[1], () => { d.own[cat].push(id); if (cat !== 'emo') d.use[cat] = id; if (c < it[2]) note('dc', it[2] - c); })) { relook(); return null; }
+      if (d.own[cat].includes(id) || costOf(it[2]) !== c || !deal(c, '商店 · ' + it[1], () => { d.own[cat].push(id); if (cat !== 'emo') d.use[cat] = id; if (c < it[2]) note('dc', it[2] - c, { w: it[1], a: it[2] }); })) { relook(); return null; }
       return b0;
     }
     // 扣猪币（2026-12-13 用户：开会员没有扣钱的动画）：余额旁冒「−30,000」，金币从余额飞到买的东西上，余额往下数（同「我的」里领钱那套 flyCoins）
@@ -672,7 +699,8 @@
       balEl.appendChild(fl); setTimeout(() => fl.remove(), 1400);
       if (me && me.fly && to) me.fly(to, balEl, b0, b1, true);
       else balEl.querySelector('b').textContent = fmt(b1);
-      setTimeout(() => { if (!root.isConnected) return; root.__fly = 0; root.querySelector('.gzsh-bal b').textContent = fmt(bal()); }, 1300);
+      const k = root.__fk = (root.__fk || 0) + 1;   // 紧接着又买一件：前一次的收尾不算，由最后一次来写余额，不然还没数完就先跳到底又弹回来
+      setTimeout(() => { if (!root.isConnected || root.__fk !== k) return; root.__fly = 0; root.querySelector('.gzsh-bal b').textContent = fmt(bal()); }, 1300);
     }
     /* 续费窗（2026-12-13 用户：这是门面，要好看）：顶上一张小会员卡（同商店那张），下面写到期日「现在 → 续完」，
      * 三档价签横排：1 个月 28,888 / 2 个月每月 26,666 / 3 个月每月 19,999（单次最多 3 个月），每档写总价、标「省多少」（比开通价 30,000 / 月）；
@@ -774,11 +802,151 @@
         cell(PERK_IC.mk, '免广告', '补签') + cell(BAG.replace('currentColor', '#1d1b18'), offTxt(r.off).replace(' 折', '<small>折</small>'), '商店') + '</ul>' + (save || '') + '</div>';
     };
     const goldSave = (lg, saved) => {   // 一分没得到就整段不出；明细一行字，只列得到猪币的
+      const g = gainOf();
+      if (g) return !g.tot ? '' : '<h3><span>通过会员权益获得</span></h3><div class="gzvg-big" data-vc="gain" style="--n:' + fmt(g.tot).length + '"><b data-to="' + g.tot + '">' + fmt(g.tot) + '</b>' +
+        (g.mon && g.mon < g.tot ? '<p>本月 <em>+' + fmt(g.mon) + '</em></p>' : '') + hoard(g.tot) + '</div>' + GAIN_GO;
       const tot = d.vtot || 0, it = [['签到', lg.sgS], ['任务', lg.tkS], ['商店', lg.dcS], ['续费', lg.rnS], ['记牌器', lg.ctrS], ['加倍卡', lg.x2S]].filter((x) => x[1]);
       if (!saved && !tot) return '';
       return '<h3><span>通过会员权益获得</span></h3><div class="gzvg-n"><p>' + '<small>本月</small><b>' + coin() + fmt(saved) + '</b></p>' + (tot > saved ? '<p><small>累计</small><b>' + coin() + fmt(tot) + '</b></p>' : '') + '</div>' +
         (it.length > 1 ? '<p class="gzvg-it">' + it.map((x) => '<span>' + x[0] + ' <b>+' + fmt(x[1]) + '</b></span>').join('') + '</p>' : '');
     };
+    /* ═════ 收益明细（2026-12-24 用户：通过会员权益获得的只显示猪币，放一个查看明细的入口；预览 ?gzgain=b） ═════
+     * 会员中心同一套：白天的天和山，山脊以下黑金。山脊 = 会员多给的猪币一天天攒起来（只升不降），小猪站在今天，按住往回划看那天多得多少；
+     * 下面「来源」各占多少，「明细」一天一组：签到、任务各并成一条（几笔的能点开），外观折扣、续费一笔一条，名目写「签到加成」这样。
+     * 数从 GongzhuLedger.gains 来，会员中心那两个大数也是它算的，三处永远对得上 */
+    const GAIN = /[?&]gzgain=b/.test(location.search);
+    const gainOf = () => {
+      const L = window.GongzhuLedger, M = api.me();
+      if (!GAIN || !DAY() || !window.GongzhuRidge || !L || !L.gains || !M || !M.led) return null;
+      return L.gains(M.led(), d, Date.now(), (w) => Object.keys(CAT).map((c) => (CAT[c].find((x) => x[1] === w) || [])[2]).filter((p) => p > 0));
+    };
+    /* 金山：一枚枚猪币堆出来的（用户 2026-12-24：这一块要更有冲击力）。攒得越多堆得越高：不到 1,000 一小堆、不到 5,000 半堆、再往上满堆。
+     * 每枚 = 侧面厚度 + 正面 + 猪鼻，越靠下越暗；位置用固定的伪随机，每次画出来都一样 */
+    function hoard(n) {
+      const K = n < 1000 ? 0 : n < 5000 ? 1 : 2, rows = [4, 6, 8][K], half = [84, 128, 172][K], W = 390, base = 150, L = [];
+      let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let r = 0; r < rows; r++) {   // r = 0 是山顶（最靠后），一排排往前盖
+        const q = (r + 0.6) / rows, w = half * Math.pow(q, 0.8), y = base - (rows - 1 - r) * 13.5, m = r ? Math.max(2, Math.round(w * 2 / 25)) : 1;   // 山尖只有一枚
+       
+        for (let i = 0; i < m; i++) L.push([W / 2 + (m > 1 ? (i / (m - 1) * 2 - 1) * w : 0) + (rnd() - 0.5) * 9, y + (rnd() - 0.5) * 6, 0.42 + rnd() * 0.24, (rnd() - 0.5) * 34 + (m > 1 ? (i / (m - 1) * 2 - 1) * 14 : 0), q, (rows - 1 - r) * 65 + Math.round(rnd() * 70)]);
+      }
+      const one = ([x, y, k, a, q, dl]) => { const R = 17, t = 5, s = q < 0.45 ? 0 : q < 0.8 ? 1 : 2, f = ['#f7d983', '#eec568', '#dfb153'][s], e = ['#c08f35', '#ad7d2b', '#946823'][s];
+        return '<g class="c" style="animation-delay:' + dl + 'ms"><g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + a.toFixed(0) + ')"><path d="M-' + R + ' 0V' + t + 'A' + R + ' ' + (R * k).toFixed(1) + ' 0 0 0 ' + R + ' ' + t + 'V0Z" fill="' + e + '" stroke="#5f4214" stroke-width="1"/><g transform="scale(1 ' + k.toFixed(2) + ')"><circle r="' + R + '" fill="' + f + '" stroke="#5f4214" stroke-width="1.2"/><circle r="12.6" fill="none" stroke="' + e + '" stroke-width="1.3"/><ellipse rx="7" ry="5.2" fill="' + e + '"/><circle cx="-2.5" r="1.5" fill="#5f4214"/><circle cx="2.5" r="1.5" fill="#5f4214"/></g></g></g>'; };
+      const top = base - (rows - 1) * 13.5;
+      return '<svg class="gzvg-hd" viewBox="0 ' + (top - 26).toFixed(0) + ' ' + W + ' ' + (base + 22 - top + 26).toFixed(0) + '" aria-hidden="true">' + L.map(one).join('') + '</svg>';
+    }
+    /* 滑到这一块时：猪币从底下一排排落成一堆，数字跟着滚上去。每次打开会员中心只放一次；不支持 / 关了动画的手机直接是堆好的样子 */
+    function playGain() {
+      const el = vc.querySelector('.gzvg-big'), b = el && el.querySelector('b'), v = vc;
+      if (!el || v.__gp || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      el.classList.add('is-wait'); b.textContent = '0';
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((x) => x.isIntersecting)) return;
+        io.disconnect(); v.__gp = 1; el.classList.replace('is-wait', 'is-go');
+        const to = +b.dataset.to, t0 = performance.now(), D = 950;
+        const f = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / D)); b.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1 && b.isConnected) requestAnimationFrame(f); };
+        requestAnimationFrame(f); setTimeout(() => { b.textContent = fmt(to); }, D + 150);
+      }, { root: v.querySelector('.gzmp-body'), threshold: 0.35 });
+      io.observe(el);
+    }
+    const GAIN_GO = '<button type="button" class="gzvc-perkbtn gzvg-go" data-vc="gain">查看明细<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+    const CROWN_L = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 16.5 3.8 7.6l4.6 3.6L12 5l3.6 6.2 4.6-3.6L19 16.5Z"/><path d="M6.5 19.8h11" stroke="#b4392c" stroke-width="1.9"/></svg>';
+    const GK = { sg: ['签到加成', PERK_IC.sg], tk: ['任务加成', PERK_IC.tk], dc: ['外观折扣', BAG.replace('currentColor', '#1d1b18')], rn: ['续费优惠', CROWN_L], ctr: ['记牌器', PERK_IC.ctr], x2: ['加倍卡', PERK_IC.x2], old: ['以前', CROWN_L] };
+    const FOLD = '<svg class="fd" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.3 2.5L7.8 6l-3.5 3.5"/></svg>';
+    let gn = null;
+    function openGain() {
+      const g = gainOf(), R = window.GongzhuRidge, T = window.GongzhuLedger.day;
+      if (gn || !g || !g.tot) return;
+      const two = g.tot > g.mon && g.mon > 0, add = (n) => '+' + fmt(n), dayW = (q) => (q === g.today ? '今天' : q === g.today - 1 ? '昨天' : T.md(q));
+      let all = true, show = 30, geo = null, cur = null, opened = new Set();
+      const p = gn = document.createElement('section'), $ = (q) => p.querySelector(q);
+      p.className = 'gzmp is-b is-pol gzlg is-one gzgn'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', '收益明细');
+      p.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-gn="x" aria-label="返回">' + BACK_SVG + '</button><h2>收益明细</h2></div><div class="gzmp-body"><div class="gzmp-in">' +
+        R.scene('gain', '<div class="gzlg-bal">' + coin() + '<b></b></div><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>', 'data-gnch tabindex="0" role="img"') +
+        (two ? '<div class="gzon-rg"><span class="gzmp-tktabs gzlg-rg" role="tablist"><button type="button" role="tab" data-gn="all">累计</button><button type="button" role="tab" data-gn="mon">本月</button></span></div>' : '') +
+        '<div class="gzon-w"><div class="gzgn-src"></div><div class="gzgn-ls"></div></div></div></div>';
+      p.style.zIndex = getComputedStyle(vc).zIndex;   // 从会员提醒弹窗进来的会员中心层级更高，跟着它才盖得住
+      document.body.appendChild(p);
+      const ch = $('[data-gnch]'), who = ((window.GongzhuSocial || {}).PIG_B || '').replace(/gzpO/g, 'gzpOn');
+      const head = (q) => {
+        $('.gzlg-bal b').textContent = fmt(q ? q.v : cur.n);
+        const s = $('.gzlg-sub'); s.firstChild.textContent = q ? q.at : all ? '累计' : '本月'; s.lastChild.textContent = q && q.n ? add(q.n) : '';
+      };
+      const plot = () => { geo = R.draw(ch, { pts: cur.pts.map((q) => [q.x, q.v]), lo: 0, hi: cur.ys[cur.ys.length - 1], lines: cur.ys.slice(1).map((y) => [y, fmt(y)]), xt: cur.xt, dot: (i) => (cur.pts.length <= 32 && cur.pts[i].n && i < cur.pts.length - 1 ? '#f7e2ab' : ''), dotR: 3.6, who }); };
+      // 山脊：第一笔的前一天（只有没日子的那几条）起，一天一个点往上加；太长就几天并一个点
+      function curve(list) {
+        const by = new Map(), dated = list.filter((x) => x.day != null); dated.forEach((x) => by.set(x.day, (by.get(x.day) || 0) + x.n));
+        const n = list.reduce((a, x) => a + x.n, 0), from = Math.min(g.today, ...by.keys()), len = g.today - from + 1, ev = Math.ceil(len / 100);
+        let v = n - dated.reduce((a, x) => a + x.n, 0), acc = 0;
+        const pts = [{ x: 0, v, n: 0, at: T.md(from - 1) }], xt = [];
+        for (let q = from; q <= g.today; q++) {
+          const m = by.get(q) || 0; v += m; acc += m;
+          if ((g.today - q) % ev) continue;
+          pts.push({ x: (q - from + 1) / len, v, n: acc, at: dayW(q) + (q < g.today - 1 ? ' ' + T.wk(q) : '') }); acc = 0;
+        }
+        for (let q = g.today, gap = len <= 6 ? 1 : Math.ceil(len / 5); q >= from; q -= gap) xt.unshift({ x: (q - from + 1) / len, label: q === g.today ? '今天' : T.s(q) });
+        const raw = n / 2.4, k = Math.pow(10, Math.floor(Math.log10(raw))), st = Math.max(10, [1, 2, 2.5, 5, 10].map((q) => q * k).find((q) => q >= raw)), ys = [];
+        for (let y = 0; ; y += st) { ys.push(y); if (y >= n) break; }
+        return { n, pts, xt, ys };
+      }
+      const li = (k, nm, sub, n, parts, key) => { const f = parts && parts.length > 1, on = f && opened.has(key); return '<li class="' + (f ? 'g' + (on ? ' open' : '') : '') + '"' + (f ? ' data-gnk="' + key + '" role="button" tabindex="0" aria-expanded="' + on + '"' : '') + '><i class="gzvc-ic">' + GK[k][1] + '</i><span class="nm">' + nm + (f ? FOLD : '') + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="am"><b class="up">' + add(n) + '</b></span>' +
+        (f ? '<div class="parts"><div><div class="in">' + parts.map((x) => '<span><em>' + x.w + '</em><b>' + add(x.n) + '</b></span>').join('') + '</div></div></div>' : '') + '</li>'; };
+      function list(items) {
+        const rows = [], at = new Map();   // 签到、任务一天并一条
+        items.forEach((x) => {
+          const key = x.day + x.k, o = x.day != null && (x.k === 'sg' || x.k === 'tk') && at.get(key);
+          if (o) { o.n += x.n; o.parts.unshift(x); return; }
+          const r = Object.assign({}, x, { parts: [x], key }); rows.push(r); at.set(key, r);
+        });
+        const sum = new Map(); rows.forEach((r) => sum.set(r.day, (sum.get(r.day) || 0) + r.n));
+        let h = R.h2('明细'), q;
+        rows.slice(0, show).forEach((r) => {
+          if (r.day !== q) { h += (q === undefined ? '' : '</ul>') + '<div class="gzlg-day"><span>' + (r.day == null ? '其他' : dayW(r.day) + '<small>' + T.wk(r.day) + '</small>') + '</span><b>' + add(sum.get(r.day)) + '</b></div><ul class="gzlg-ul">'; q = r.day; }
+          // 名目一律写「签到加成」这样，底下小字只写是哪一件 / 哪个任务，不写「原来 → 实际」（2026-12-24 用户：多余）
+          const w = r.w === '签到' ? '' : r.k === 'rn' ? r.w.replace('续费 ', '') : r.w || (r.c && /^(ctr|x2)$/.test(r.k) ? '免费用了 ' + r.c + (r.k === 'ctr' ? ' 局' : ' 张') : '');
+          h += li(r.k, GK[r.k][0], r.parts.length > 1 ? '' : w, r.n, r.parts, r.key);
+        });
+        return h + '</ul>' + (rows.length > show ? '<button type="button" class="gzmp-lmore" data-gn="more">更多</button>' : '');
+      }
+      function paint(keep) {
+        const items = g.items.filter((x) => all || x.m === g.m), by = {};
+        items.forEach((x) => { by[x.k] = (by[x.k] || 0) + x.n; });
+        const ks = Object.keys(by).sort((a, b) => by[b] - by[a]), max = Math.max(...ks.map((k) => by[k]));
+        $('.gzgn-ls').innerHTML = list(items);
+        if (keep) return;
+        cur = curve(items); head(); plot();
+        ch.setAttribute('aria-label', (all ? '累计' : '本月') + '通过会员权益获得 ' + fmt(cur.n));
+        p.querySelectorAll('[role="tab"]').forEach((b) => { const on = (b.dataset.gn === 'all') === all; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+        $('.gzgn-src').innerHTML = R.h2('来源') + ks.map((k) => '<div class="r"><i class="gzvc-ic">' + GK[k][1] + '</i><span>' + GK[k][0] + '</span><i class="br"><u style="width:' + Math.max(2, by[k] / max * 100).toFixed(1) + '%"></u></i><b>' + add(by[k]) + '</b></div>').join('');
+      }
+      const ro = window.ResizeObserver ? new ResizeObserver(() => { if (gn === p) plot(); }) : null;
+      const close = () => { if (gn !== p) return; gn = null; if (ro) ro.disconnect(); document.removeEventListener('keydown', esc, true); p.classList.remove('is-on'); setTimeout(() => p.remove(), 340); };
+      const esc = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
+      let at = -1;
+      const mark = (i) => { at = i; geo.put(i < 0 ? null : geo.P[i]); head(i < 0 ? null : cur.pts[i]); };
+      const near = (e) => { const x = e.clientX - ch.getBoundingClientRect().left; let k = 0; geo.P.forEach((q, i) => { if (Math.abs(q[0] - x) <= Math.abs(geo.P[k][0] - x)) k = i; }); mark(k); };
+      ch.addEventListener('pointerdown', near);
+      ch.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) near(e); });
+      ['pointerleave', 'pointercancel', 'blur'].forEach((n) => ch.addEventListener(n, () => mark(-1)));
+      ch.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') mark(-1); });
+      p.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-gn]'), f = e.target.closest('[data-gnk]'), k = b && b.dataset.gn;
+        if (f) { const on = !opened.has(f.dataset.gnk); opened[on ? 'add' : 'delete'](f.dataset.gnk); f.classList.toggle('open', on); f.setAttribute('aria-expanded', on); }
+        if (k === 'x') close();
+        if (k === 'mon' || k === 'all') { all = k === 'all'; show = 30; paint(); }
+        if (k === 'more') { show += 30; paint(true); }
+      });
+      p.addEventListener('keydown', (e) => {
+        const f = e.target.closest('[data-gnk]'), n = cur.pts.length;
+        if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); f.click(); }
+        if (e.target === ch && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); mark(at < 0 ? n - 1 : Math.max(0, Math.min(n - 1, at + (e.key === 'ArrowLeft' ? -1 : 1)))); }
+      });
+      document.addEventListener('keydown', esc, true);
+      paint();
+      if (ro) ro.observe(ch);
+      requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('is-on')));
+      geo.walk();
+    }
     let vc = null;
     // 会员专属的两样互动，排在外观后面（六格两排）
     const emoLk = (lk) => (EMX && LAY && DAY() ? CAT.emo.filter((x) => x[2] < 0).map(([id, nm]) => lk('emo', id, '<i class="gzvc-pv">' + emoIc(id) + '</i>', nm + '互动')).join('') : '');
@@ -864,7 +1032,8 @@
       const est = Math.round(perDay * 30 / 100) * 100, estR = est / 30000;
       const pastR = ever && d.vtot ? d.vtot / vpaid() : 0;
       const usePast = pastR >= estR, roi = Math.max(pastR, estR);
-      const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经通过会员权益获得' : '按你最近的玩法，开通后每月可多获得') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span></div>' : '';
+      const g = usePast ? gainOf() : null;   // 曾经是会员的，这里也能点进去看明细
+      const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经通过会员权益获得' : '按你最近的玩法，开通后每月可多获得') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(g ? g.tot : usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span>' + (g ? GAIN_GO : '') + '</div>' : '';
       const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + '开通后可享受会员权益' + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
         tile(PERK_IC.mk, '补签免广告', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
@@ -890,6 +1059,7 @@
       if (just) body.querySelector('.gzvc-card').classList.add('is-just');
       if (!vc.__fly) vc.querySelector('.gzsh-bal b').textContent = fmt(bal());
       vc.querySelector('.gzmp-body').scrollTop = y;
+      if (GAIN) playGain();
     }
     function openVc() {
       if (!Object.keys(backImg).length) grabBacks();
@@ -908,6 +1078,7 @@
         if (!a) return;
         if (a.dataset.vc === 'close') { vc.classList.remove('is-on'); if (shop && !shop.__fly) paintShop(); const v = vc; setTimeout(() => { v.remove(); if (vc === v) vc = null; }, 320); return; }
         if (a.dataset.vc === 'tiers') { openTiers(vc); return; }
+        if (a.dataset.vc === 'gain') { openGain(); return; }
         if (a.dataset.vc === 'lack') { poor('开通会员', 30000); return; }
         if (a.dataset.vc === 'renew') { openRenew(vc, (b0) => { vc.__fly = 1; paintVc(true); payFx(b0, vc.querySelector('.gzvc-card'), vc); }); return; }
         if (a.dataset.vc === 'open') {
@@ -916,7 +1087,7 @@
             if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; }   // 另一个标签页刚开通过：不再收一次首月价
             vc.__fly = 1; paintVc(true); payFx(b0, vc.querySelector('.gzvc-card'), vc);
           };
-          if (GZVN) confirmBuy('开通会员 30 天', 30000, go, vc, '开通'); else go();
+          if (GZVN) confirmBuy(30000, go, null, vc); else go();
         }
       });
       paintVc();
@@ -924,6 +1095,7 @@
     }
     function openShop() {
       if (!Object.keys(backImg).length) grabBacks();
+      endLive();
       if (shop) shop.remove();
       demoStop(); pick = pick0(); full = null; adOff = false; adBuy = '';
       shop = document.createElement('div');
@@ -951,17 +1123,16 @@
         }
         if (!a) return;
         if (a.dataset.act === 'close') { demoStop(); shop.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
-        if (a.dataset.act === 'use') { closeFull(); d.use[tab] = pick || d.use[tab]; pick = null; save(); applyLooks(); paintShop(); return; }
-        if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', c, () => {
-          closeFull();
+        if (a.dataset.act === 'use') { d.use[tab] = pick || d.use[tab]; pick = null; save(); applyLooks(); paintShop(); return; }
+        if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(c, () => {
           const b0 = buyLook(tab, id, c); if (b0 == null) return;
-          pick = tab === 'emo' ? id : null; applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act') || shop.querySelector('.gzsh-tile.is-sel')); }, null, '', { cat: tab, id, nm: it[1] + TAB_NAME[tab], was: it[2] }); return; }
+          pick = tab === 'emo' ? id : null; applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act') || shop.querySelector('.gzsh-tile.is-sel')); }, { cat: tab, id, nm: it[1] + TAB_NAME[tab], was: it[2] }); return; }
         if (a.dataset.act === 'renew') { openRenew(); return; }
         if (a.dataset.act === 'adx') { closeAd(); return; }
-        if (a.dataset.act === 'govip') { closeFull(); if (DAY()) openVc(); else goVip(); return; }   // 那一条可能关掉了，直接去会员中心开通
+        if (a.dataset.act === 'govip') { if (DAY()) openVc(); else goVip(); return; }   // 那一条可能关掉了，直接去会员中心开通
         if (a.dataset.act === 'vc') { openVc(); return; }
         if (a.dataset.act === 'lack') { const it = CAT[tab].find((x) => x[0] === pick); if (it) poor(it[1], costOf(it[2])); return; }
-        if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy('开通会员 30 天', 30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; } shop.__fly = 1; vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard, .gzsh-mcx')); }, null, '开通'); }
+        if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy(30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; } shop.__fly = 1; vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard, .gzsh-mcx')); }); }
       });
       paintShop();
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));

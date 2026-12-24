@@ -489,7 +489,8 @@
   }
 
   /* ───── 声音（见 gongzhu-audio.js）：没加载上就静悄悄地打 ───── */
-  const snd = (name, delay, arg) => { if (window.GongzhuAudio) window.GongzhuAudio.sfx(name, delay, arg); };
+  let showing = null;   // 桌布全屏预览正开着（见 showTable）：原来那一盘先收在这里
+  const snd = (name, delay, arg) => { if (window.GongzhuAudio && !showing) window.GongzhuAudio.sfx(name, delay, arg); };
   let social = null;   // 牌桌互动（扔道具 / 说一句，见 gongzhu-social.js 和下面「牌桌互动」）
   // 轮到我：同一手只响一次（联机里一份快照会反复触发 onlineIdle）
   let turnDing = '';
@@ -1970,7 +1971,8 @@
     payFeeDue();
     match.roundNo++;
     const rng = R.makeRng((match.seed + match.roundNo * 7919) >>> 0);
-    const hands = R.deal(rng);
+    let hands = R.deal(rng);
+    if (showing) ({ hands, plays: showing.plays } = showPick(match.rules, false, match.pigTaker));
     const st = R.roundStart(match.rules, hands, match.roundNo === 1, match.pigTaker);
     match.round = R.createRound(hands, st.leader, st.mustLead, match.rules);
     if (HL && soloBots() && !AUTO) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
@@ -2234,18 +2236,18 @@
     // 一轮结束的流程被暂停打断：四张牌摆回桌上，停一下，从头重放特效和收牌
     const rt = liveTrick();
     if (rt && rt.replay) { rt.replay = false; busy = true; renderAll(); schedule(settleTrick, pace().trickShow); return; }
-    if (R.isRoundOver(r)) { schedule(finishRound, pace().roundEnd); return; }
+    if (R.isRoundOver(r)) { schedule(showing ? showNext : finishRound, pace().roundEnd); return; }
     if (match.tutorial) { tutStep(); return; }
     guideCheck();
     if (match.exposing.length) { exposeStep(); return; }
     renderSeats();
-    if (r.turn === 0 && !AUTO && !autopilot) { busy = false; renderHand(); startClock(0, onMyTimeout); dingMyTurn(); return; }
+    if (r.turn === 0 && !AUTO && !autopilot) { busy = false; renderHand(); if (showing) { showMine(); return; } startClock(0, onMyTimeout); dingMyTurn(); return; }
     busy = true;
     renderHand();
     const started = performance.now();
     const seat = r.turn;
     if (seat !== 0) startClock(seat, null);
-    chooseAi(r, seat, seat === 0 ? takeoverTier(botTiers()) : seatTier(seat)).then(guard((card) => {
+    (showing ? Promise.resolve(showCard(r)) : chooseAi(r, seat, seat === 0 ? takeoverTier(botTiers()) : seatTier(seat))).then(guard((card) => {
       const wait = Math.max(0, pace().aiMin - (performance.now() - started));
       schedule(() => commit(seat, card, seat === 0), wait);   // 轮到我还走到这里 = 托管替我出
     }));
@@ -3027,6 +3029,79 @@
     fresh();
   }
 
+  /* 桌布全屏预览里的真牌桌（2026-12-24 用户：预览要「真实展现对局的状态」）：商店点「全屏预览」，就在这张牌桌上现场发一局、四家自己打，
+   * 发牌、出牌、吃猪、翻分走的都是正式那套代码；不出声、不存档、不记战绩。牌是现场随机发的，只挑我这边顺的（见 showPick）；
+   * 一打开停在我吃到羊的前一墩（桌上正摆着牌），打完接着发下一局。
+   * 只在主页面上开得了；牌局里、房间里从会员中心点过来的返回 false，商店那边改画一张静止的。showStop 把原来那一盘原样放回去 */
+  function showTable() {
+    if (showing || !coverOn || online || tut || countdown || (match && match.online) || !window.GongzhuAvatars || !$('gzFit').hidden) return false;
+    const rules = R.normalizeRules({ end: 'none' }), x = showPick(rules, true, -1), st = R.roundStart(rules, x.hands, true, -1);
+    const round = R.createRound(x.hands, st.leader, st.mustLead, rules);
+    for (let i = 0; i < Math.max(0, x.at - 1) * 4 + 2; i++) R.playCard(round, round.turn, x.plays[i]);
+    const me = soloMe(), bots = drawBots();
+    const was = { plays: x.plays, match, trick: ov.trick, held: ov.held, exposeWait, exposePick, selected, busy, autopilot };
+    clearScene(); stopClock();
+    showing = was;
+    match = { demo: 'show', rules, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round, exposing: [], last: null, over: false };
+    exposeWait = null; exposePick = []; ov.held = []; selected = -1; busy = true; autopilot = false;
+    NAMES = [me.nick].concat(bots.map((x) => x.nick));
+    AVATARS = [me.face].concat(bots.map((x) => 'svg:' + x.avatar));
+    buildSeats();
+    renderAll();
+    schedule(step, 900);
+    return true;
+  }
+  /* 挑一副我这边顺的牌（2026-12-24 用户：「in favor of myself」，自己吃羊、吃不到猪、吃不到红桃，看的人情绪更高）：
+   * 现场随机发，四家在心里先打完一遍，不合意就重发（一遍约 0.1 毫秒，平均二三十遍），中意的那遍的出牌顺序记下来，牌桌上照着打。
+   * 第一局四个座位谁吃了羊就让谁当我；后面的局先手定死了（上局吃猪的），只看我这一家。
+   * 返回 { hands, plays: 52 张出牌顺序, at: 羊在第几墩 } */
+  function showPick(rules, first, pigTaker) {
+    const t0 = performance.now();
+    let best = null, most = -1;
+    for (let n = 0; n < 500 && most < 15 && (n < 60 || performance.now() - t0 < 90); n++) {
+      const hands = R.deal(R.makeRng((Math.random() * 2 ** 31) | 0)), st = R.roundStart(rules, hands, first, pigTaker);
+      const r = R.createRound(hands, st.leader, st.mustLead, rules), plays = [];
+      while (!R.isRoundOver(r)) { const c = chooseLocal(r, r.turn, 'normal'); plays.push(c); R.playCard(r, r.turn, c); }
+      const when = (card) => r.history.findIndex((h) => h.plays.some((p) => p.card === card)), at = when(R.SHEEP);
+      const me = first ? r.captured.findIndex((c) => c.includes(R.SHEEP)) : 0, got = r.captured[me];
+      const ok = (got.includes(R.SHEEP) ? 8 : 0) + (got.includes(R.PIG) ? 0 : 4) + (got.some(R.isHeart) ? 0 : 2) +
+        (!first || (at >= 4 && at <= 8 && when(R.PIG) > at) ? 1 : 0);   // 第一局：羊别太早（桌上太空），猪留到后面让别人吃
+      if (ok > most) { most = ok; best = { hands: hands.map((_, s) => hands[(s + me) % 4]), plays, at }; }
+    }
+    return best;
+  }
+  const showCard = (r) => showing.plays[r.trickNo * 4 + r.trick.length];
+  // 轮到「我」：和真打一样，先抬起一张、停一下再出
+  function showMine() {
+    schedule(() => {
+      const r = match.round;
+      if (busy || r.turn !== 0) return;
+      const c = showCard(r);
+      if (selected !== c) { selected = c; renderHand(); }
+      schedule(playSelected, 460);
+    }, 460);
+  }
+  // 一局打完：各家累计分照真的数一遍，再洗牌发下一局
+  function showNext() {
+    const sc = R.roundScores(match.round);
+    for (let s = 0; s < 4; s++) match.totals[s] += sc[s];
+    match.pigTaker = match.round.pigTaker;
+    settleOnTable(startRound);
+  }
+  function showStop() {
+    if (!showing) return;
+    const was = showing;
+    clearScene(); stopClock();
+    showing = null;
+    match = was.match; exposeWait = was.exposeWait; exposePick = was.exposePick; selected = was.selected; busy = was.busy; autopilot = was.autopilot;
+    ov.trick = was.trick; ov.held = was.held;
+    applySoloIdentity();
+    els.hand.innerHTML = '';
+    els.slots.forEach((x) => { x.innerHTML = ''; });
+    els.table.classList.remove('is-me-spill');
+    showLead(-1);
+  }
+
   /* 2026-12-22 边界排查：同一盘可能在两个标签页里都打到（或打完以后又从旧页面接着打），每局结算和名次奖以前会各记一遍。
    * 记过账的写进几个页面共用的一份本机记录（盘 seed → 局号 / 'e' = 名次奖），记过就不再记；只留最近 40 盘 */
   const PAID_KEY = 'gz.paid.v1';
@@ -3546,7 +3621,7 @@
     const unreal = !!(match.demo || match.online);   // 先记下：金币飞完时可能已经回主页面、没有 match 了
     const book = (n, why) => { if (unreal) return; mePv.pay(n, why, pays.r); };   // 0 也记：流水要写得出第三名
     // 余额框最后一律写真实余额（演示不入账才用 fin.bal）：2026-12-10 用户——领奖台数字没跟着加、回主页又对不上
-    const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmtN(unreal ? fin.bal : mePv.coins()); }); };
+    const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) mePv.setCoins(unreal ? fin.bal : mePv.coins()); };
     // 名次奖入账后马上存档（连 endPaid 一起）：以前不存，领奖台上切走 / 微信把页面收掉再回来，会把名次奖再发一遍、余额框按旧数演
     // 正常打完的盘在 bookEnd 就入过账了；这里只剩演示（不真入账）
     if (!fin.done) { fin.done = true; fin.bal += my; book(my, my < 0 ? '当猪' : '名次奖'); save(); }
@@ -5271,7 +5346,7 @@
     const w = done.winner;
     if (rimPv && list.length) rimPv.fx(list, w);
     if (!list.length) return 0;
-    if (window.GongzhuAudio) window.GongzhuAudio.duck(list.reduce((m, fx, k) => Math.max(m, k * FX_GAP + (fx.dur || FX_DUR[fx.kind])), 0));
+    if (window.GongzhuAudio && !showing) window.GongzhuAudio.duck(list.reduce((m, fx, k) => Math.max(m, k * FX_GAP + (fx.dur || FX_DUR[fx.kind])), 0));
     let end = 0;
     list.forEach((fx, k) => {
       schedule(() => playFx(fx, w), k * FX_GAP);
@@ -6884,7 +6959,7 @@
       // ?gzvn2（2026-12-14）：联机里每家报的会员档位（服务器 players[].vt，老服务器没有就 -1）、报自己的档位
       vtAt: (l) => { try { const p = online && online.st ? playerAt(srv(l)) : null; return p && !p.isAi && !p.left && Number.isInteger(p.vt) ? p.vt : -1; } catch (_) { return -1; } },
       myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
-      act: (a, b) => onlineAct(a, b), card: cardHtml, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
+      act: (a, b) => onlineAct(a, b), live: { start: showTable, stop: showStop }, card: cardHtml, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
     document.head.appendChild(js);
   }
 
@@ -7687,7 +7762,7 @@
     const my = online;
     if (!my) return;
     const keep = !alone && match && match.online && !match.lobby && !my.watching && !match.over;
-    leaveOnline(null, true, () => { writeLeftRoom(keep ? { code: my.code, token: my.token, at: Date.now() } : null); showCover(); });
+    leaveOnline(null, true, () => { writeLeftRoom(keep ? { code: my.code, token: my.token, at: Date.now(), seats: seatsOf(my.st) } : null); showCover(); });
   }
   // 主页面「联机」回到退出过的那一盘：一盘还没打完、我的座位还是「已离开」，就按房号进去拿回原座位；否则告诉他打完了
   async function rejoinLeft(lr) {
@@ -7715,6 +7790,7 @@
     if (autoOn) netAuto.add(autoKey(my.code, g.matchNo, g.roundNo));
     leaveOnline(null, false, () => {
       liveRoom = { code: my.code, token: my.token, home: true, auto: autoOn, at: Date.now() };
+      if (my.st) keepSeats(liveRoom, my.st);   // 四家头像、分数手上就有，直接留给「回到房间」卡
       const s = NET.readSession();
       if (!s || s.token === my.token) NET.writeSession(liveRoom);   // 别的标签页正在另一个房间：不顶掉它记着的
       showCover();
@@ -7789,30 +7865,52 @@
     dropHomeRoom(c, () => joinByCode(c, m).catch((e) => toast(NET.message(e))));
     return Promise.resolve();
   }
-  // 封面「联机」单子顶上那张「回到房间」卡要显示的：房号、四家头像和累计分、这会儿是什么情况
-  async function homeRoomInfo() {
-    const lr = liveRoom;
-    if (!lr) return null;
-    const out = { code: lr.code };
-    try {
-      const res = await NET.once(lr.code, lr.token, true);
-      const st = res && res.state;
-      if (!st) return out;
-      const g = st.game, me = st.players.find((p) => p.id === st.me);
-      const seat0 = me ? me.seat : 0;
-      out.players = [0, 1, 2, 3].map((k) => {
-        const p = st.players.find((x) => x.seat === (seat0 + k) % 4);
-        return p ? { face: avatarOf(p), me: k === 0, total: g && g.totals ? g.totals[p.seat] : null } : null;
-      });
-      out.text = st.phase === 'lobby' ? '还没开局'
-        : !g ? '' : g.phase === 'match_end' ? '这一盘打完了'
-          : g.phase === 'round_end' ? '第 ' + g.roundNo + ' 局打完了'
-            : '第 ' + g.roundNo + ' 局打着' + (g.auto && me && g.auto[me.seat] ? ' · 机器人替你出牌' : '');
-    } catch (e) {
-      if (roomGone(e)) { out.gone = true; }
-    }
-    return out;
+  /* 封面「联机」单子顶上那张「回到房间」卡要显示的：四家头像和累计分。
+   * 2026-12-24 用户：点开单子先空一下才出头像，而且每次点开都重来。以前是点开了才去问服务器、问到的也不留。
+   * 现在记在这个房间的记录里（liveRoom.seats，跟着 session / leftRoom 存本机，房间忘掉时一起没）：回主页面那一刻手上就有，直接留下；
+   * 主页面一露出来、从后台切回来时先问好；点开单子立刻画记着的，同时再问一次，有变的那一格才换 */
+  let homeAsk = { token: '', at: 0, run: null };   // 上一次问的：哪个房间、什么时候问到的、还没回来的那一问
+  function seatsOf(st) {
+    if (!st || !st.players) return null;
+    const g = st.game, me = st.players.find((p) => p.id === st.me);
+    const seat0 = me ? me.seat : 0;
+    return [0, 1, 2, 3].map((k) => {
+      const p = st.players.find((x) => x.seat === (seat0 + k) % 4);
+      return p ? { face: avatarOf(p), me: k === 0, total: g && g.totals ? g.totals[p.seat] : null } : null;
+    });
   }
+  function keepSeats(lr, st) {
+    const seats = seatsOf(st);
+    homeAsk = { token: lr.token, at: Date.now(), run: null };
+    if (JSON.stringify(seats) === JSON.stringify(lr.seats)) return;
+    lr.seats = seats;
+    const rec = lr.left ? readLeftRoom() : NET.readSession();
+    if (!rec || rec.token !== lr.token) return;   // 这会儿记着的已经是别的房间
+    rec.seats = seats;
+    if (lr.left) writeLeftRoom(rec); else NET.writeSession(rec);
+  }
+  // 回 { players } 或 { gone: true }（房间没了）；问不到就是上次记着的。同一时间只问一条，5 秒内问过的不重问
+  function homeRoomInfo() {
+    const lr = liveRoom;
+    if (!lr) return Promise.resolve(null);
+    if (homeAsk.token === lr.token) {
+      if (homeAsk.run) return homeAsk.run;
+      if (Date.now() - homeAsk.at < 5000) return Promise.resolve({ players: lr.seats });
+    }
+    const ask = homeAsk = { token: lr.token, at: 0, run: null };
+    ask.run = NET.once(lr.code, lr.token, true).then((res) => {
+      if (res && res.state) keepSeats(lr, res.state);
+      return { players: lr.seats };
+    }, (e) => (roomGone(e) ? { gone: true } : { players: lr.seats })).finally(() => { ask.run = null; });
+    return ask.run;
+  }
+  // 还没点开「联机」就先问好；房间已经散了就趁早忘掉，不用等点开了卡片再收走
+  function peekHome() {
+    const lr = liveRoom;
+    if (!lr || !GZLEAVE) return;
+    homeRoomInfo().then((info) => { if (info && info.gone && GZSWIPE && liveRoom === lr) forgetHomeRoom(true); });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && coverOn) peekHome(); });
 
   /* 两局之间（2026-12-08 用户定，?gzroom2=0 回旧版）：每局结算页只留两件事——右上角 ×（或点结算页外面）关掉回牌桌、右下「准备下一局」。
    * 关掉后牌桌正中一张房号名帖，下面两颗键：「结算」重新打开这一页、「准备下一局」（观战的人：有空位时「坐下」）。
@@ -8986,6 +9084,7 @@
     el.hidden = false;
     els.app.classList.add('is-cover');
     if (coverUi) coverUi.show();
+    peekHome();
     if (msg) toast(msg);
     if (GZEXP && expAskDue) { if (window.GZFlow) window.GZFlow.add({ id: 'expose', tier: 'tip', when: () => expAskDue && coverOn, show: askExpose }); else setTimeout(askExpose, 500); }
   }
@@ -9479,6 +9578,7 @@
     bump(1);
     await sleep(220);
     liveRoom = sess;
+    if (sess && roomNow) keepSeats(sess, roomNow.state);   // 刚问到的四家头像、分数留给「回到房间」卡
     // 房间确实还在：直接接回去，不用再点「回到房间」（封面垫在底下，接回去就收起）
     if (sess && roomNow && !(GZLEAVE && sess.home)) { showCover(); startOnline(roomNow.state, sess.token); return; }   // ?gzleave=b：自己点「回到主页面」走的，不硬拉回去
     showCover();

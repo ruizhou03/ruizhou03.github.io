@@ -45,7 +45,7 @@
   }
 
   /* 画。box = 铺满整个布景的那层（.rd），左上角那几行字是它旁边的 .hd。
-   * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后）,
+   * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', dotR: 点多大（不写照点数定）, who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后）,
    *   tall 站着的那位连同空隙有多高、tw 左上角那几行字最宽多少（写了就保证站在哪都不碰到字） }
    * 回：{ P 各点的像素位置, X, Y, q 像素 → 横 0–1, put([x, y]) 站到那儿、put() 沿着山脊走回平时站的地方, walk() 从头走到尾, stop() 停下（要重画了） } */
   function draw(box, o) {
@@ -79,7 +79,7 @@
       '<path class="ex" d="' + L + '"/><path class="ex" d="M' + f(xe) + ' ' + f(last[1]) + R + '"/><path class="ln" d="M' + f(a[0]) + ' ' + f(a[1]) + C.s + '"/>' +
       o.lines.map((l) => '<text class="yl' + (sky(Y(l[0]), x0) ? ' is-sky' : '') + '" x="' + x0 + '" y="' + f(Y(l[0]) + 4) + '">' + l[1] + '</text>').join('') +
       xLabels(o.xt, X, W - x0 + 8, gl).map((t) => '<text class="xl" text-anchor="' + t.a + '" x="' + f(t.x) + '" y="' + (H - 17) + '">' + t.s + '</text>').join('') +
-      P.map((p, i) => { const c = o.dot ? o.dot(i) : ''; return c ? '<circle class="pt" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + (P.length > 14 ? 4.6 : 5.4) + '" style="--c:' + c + '"/>' : ''; }).join('') + '</svg>' +
+      P.map((p, i) => { const c = o.dot ? o.dot(i) : ''; return c ? '<circle class="pt" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + (o.dotR || (P.length > 14 ? 4.6 : 5.4)) + '" style="--c:' + c + '"/>' : ''; }).join('') + '</svg>' +
       tuft(gl + (xr - gl) * 0.2, 20) + tuft(gl + (xr - gl) * 0.55, 24) + tuft(gl + (xr - gl) * 0.86, 18) + '<span class="who">' + (o.who || '') + '</span>';
     const who = box.lastChild, ln = box.querySelector('.ln');
     const home = o.at != null ? P[o.at] : [xe, last[1]];
@@ -182,7 +182,7 @@
 .gzlg.is-one .gzlg-sub { margin: 0; font-size: 14px; } .gzlg.is-one .gzlg-sub b { font-size: 17px; }
 .gzlg.is-one .ic { width: 34px; height: 34px; border-radius: 0; background: none; } .gzlg.is-one .ic svg { width: 32px; height: 32px; stroke-width: 1.5; }
 .gzlg.is-one .gzlg-cats .gzon-h { padding-bottom: 6px; } .gzlg.is-one .gzlg-cats button { grid-template-columns: 34px 3em minmax(0, 1fr) 84px; column-gap: 12px; min-height: 48px; padding: 0; font-size: 16px; font-weight: 700; }
-.gzlg.is-one .gzlg-cats :is(i, u) { height: 10px; } .gzlg.is-one .gzlg-cats i { border-radius: 5px; background: #ece4d5; overflow: hidden; } .gzlg.is-one .gzlg-cats u { border-radius: 5px; } .gzlg.is-one .gzlg-cats b { font-size: 17px; }
+.gzlg.is-one .gzlg-cats :is(i, u) { height: 10px; } .gzlg.is-one .gzlg-cats i { border-radius: 5px; background: #ece4d5; } .gzlg.is-one .gzlg-cats u { border-radius: 5px; } .gzlg.is-one .gzlg-cats .two u.up { border-radius: 0 5px 5px 0; } .gzlg.is-one .gzlg-cats .two u.dn { border-radius: 5px 0 0 5px; } .gzlg.is-one .gzlg-cats b { font-size: 17px; }
 /* 类目：没选中的也是一颗墨线圆角键（2026-12-24 用户：太素，看不出是按钮），选中的涂黑，和上面时间段那条一个画法。七颗在 375 宽以上一行放得下，再窄就左右滑 */
 .gzlg.is-one .gzlg-lf { margin: 0 -20px; padding: 0 20px; gap: 6px; } .gzlg.is-one .gzlg-lf button { box-sizing: border-box; flex: 0 1 56px; min-width: 42px; height: 36px; padding: 0; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; font-size: 14px; white-space: nowrap; -webkit-tap-highlight-color: transparent; } .gzlg.is-one .gzlg-lf button:active { background: #ece4d5; } .gzlg.is-one .gzlg-lf button.on { background: #1d1b18; color: #fffdf8; }
 /* 一天一天的单子（两页一样） */

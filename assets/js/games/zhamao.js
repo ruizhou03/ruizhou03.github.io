@@ -9044,32 +9044,37 @@
     document.addEventListener('pointerdown', (e) => { if (x && !wrap.contains(e.target)) setX(0, true); }, true);
   }
   /* ?zmswipe=b「回到房间」卡（2026-12-15 用户：照拱猪 gzlv-back）：左边朱红房号签，右边「回到房间」+ 房里的人（我描红圈），最右一截朱红尖角；整张能点、能左滑清除。
-   * 头像问一次服务器（同一个房间 15 秒内不重问）；房间没了就把卡收掉 */
-  let roomInfo = null;
+   * 头像（2026-12-24 用户，照拱猪）：以前网页打开后第一次点开先是四个空圈，等服务器回了才有。现在跟房间记录一起存在本机
+   * （sess.seats，回主页面那一刻手上就有），先画记着的，再问一次服务器（同一个房间 15 秒内不重问），有变才换；房间没了就把卡收掉 */
+  let roomAsk = { token: '', at: 0 }, cardFaces = '';   // 上一次问的是哪个房间、什么时候；卡上这会儿画着的头像
+  // 要画的那几样：头像、名字头一个字、是不是我（我排第一个）
+  function seatsOf(st) {
+    return (st && st.players || []).filter((p) => !p.left && Number.isInteger(p.seat)).sort((a, b) => (b.id === st.me) - (a.id === st.me) || a.seat - b.seat)
+      .map((p) => ({ a: p.avatar || '', n: (p.nick || '?').slice(0, 1), me: p.id === st.me }));
+  }
   function roomCard(rb, sess) {
     rb.classList.add('zm-room-card');
-    const faces = (st) => {
-      const ps = (st && st.players || []).filter((p) => !p.left && Number.isInteger(p.seat)).sort((a, b) => (b.id === st.me) - (a.id === st.me) || a.seat - b.seat);
-      if (!ps.length) return '<i class="zm-rc-av is-empty"></i>'.repeat(4);
-      const show = ps.slice(0, 6);
-      return show.map((p) => '<i class="zm-rc-av' + (p.id === st.me ? ' is-me' : '') + '">' + (p.avatar && AV && AV.byId[p.avatar] ? AV.byId[p.avatar].svg : '<span>' + esc((p.nick || '?').slice(0, 1)) + '</span>') + '</i>').join('') + (ps.length > 6 ? '<i class="zm-rc-more">+' + (ps.length - 6) + '</i>' : '');
+    const faces = (ps) => {
+      if (!ps || !ps.length) return '<i class="zm-rc-av is-empty"></i>'.repeat(4);
+      return ps.slice(0, 6).map((p) => '<i class="zm-rc-av' + (p.me ? ' is-me' : '') + '">' + (p.a && AV && AV.byId[p.a] ? AV.byId[p.a].svg : '<span>' + esc(p.n) + '</span>') + '</i>').join('') + (ps.length > 6 ? '<i class="zm-rc-more">+' + (ps.length - 6) + '</i>' : '');
     };
-    const paint = (st) => {
-      rb.innerHTML = '<span class="zm-rc-tag"><small>' + T('ui.room.code', '房间') + '</small><b>' + esc(sess.code) + '</b></span>' +
-        '<span class="zm-rc-mid"><b>' + T('ui.room.back', '回到房间') + '</b><span class="zm-rc-faces">' + faces(st) + '</span></span>' +
-        '<i class="zm-rc-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>';
-      rb.setAttribute('aria-label', T('ui.room.backTo', '回到房间 {code}', { code: sess.code }));
-    };
-    const cached = roomInfo && roomInfo.code === sess.code ? roomInfo : null;
-    paint(cached && cached.st);
-    if (cached && Date.now() - cached.at < 15000) return;
-    roomInfo = { code: sess.code, at: Date.now(), st: cached && cached.st };
+    cardFaces = faces(online && online.token === sess.token ? seatsOf(online.st) : sess.seats);   // 断线时从牌桌上点「主页面」：人还算在房间里，手上那份最新
+    rb.innerHTML = '<span class="zm-rc-tag"><small>' + T('ui.room.code', '房间') + '</small><b>' + esc(sess.code) + '</b></span>' +
+      '<span class="zm-rc-mid"><b>' + T('ui.room.back', '回到房间') + '</b><span class="zm-rc-faces">' + cardFaces + '</span></span>' +
+      '<i class="zm-rc-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>';
+    rb.setAttribute('aria-label', T('ui.room.backTo', '回到房间 {code}', { code: sess.code }));
+    if (roomAsk.token === sess.token && Date.now() - roomAsk.at < 15000) return;
+    const ask = roomAsk = { token: sess.token, at: Date.now() };
     NET.state(sess.code, sess.token, 0).then((r) => {
-      if (!r || !r.state || !roomInfo || roomInfo.code !== sess.code) return;
-      roomInfo.st = r.state;
       const cur = NET.readSession();
-      if (cur && cur.code === sess.code && rb.isConnected) paint(r.state);
-    }, (e) => { if (e && (e.error === 'room_not_found' || e.status === 404)) { NET.writeSession(null); refreshCover(); } });
+      if (!r || !r.state || !cur || cur.token !== sess.token) return;
+      const seats = seatsOf(r.state), h = faces(seats), box = rb.querySelector('.zm-rc-faces');
+      NET.keepSeats(sess.token, seats);
+      if (box && h !== cardFaces) { box.innerHTML = h; cardFaces = h; }
+    }, (e) => {
+      ask.at = 0;   // 没问到：下次点开再问
+      if (e && (e.error === 'room_not_found' || e.status === 404)) { NET.writeSession(null); refreshCover(); }
+    });
   }
   function clearRoomCard() {
     const sess = NET && NET.readSession();
@@ -10622,7 +10627,8 @@
     netVeil(false);
     online = null;
     if (o.poll) o.poll.abort = true;
-    if (NET) NET.writeSession({ code: o.code, token: o.token, home: 1 });
+    if (NET) NET.writeSession({ code: o.code, token: o.token, home: 1, seats: seatsOf(o.st) });   // 四家头像手上就有，留给「回到房间」卡
+    roomAsk = { token: o.token, at: Date.now() };
     try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ }
     game = null;
     els.app.classList.remove('is-spectator');

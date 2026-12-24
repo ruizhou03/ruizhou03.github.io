@@ -111,14 +111,23 @@
   ];
 
   /* 百变小咪的机器猫按档分开（2026-11-13 用户定稿）：每档一套名字、一套头像色系，对局里不再挂「高手 / 普通 / 入门」小签。
-   * 高手 = 深色机身 + 金眼睛金天线球（北斗星名）；普通 = 上面这四个（希腊字母）；入门 = 马卡龙浅色 + 圆圆大眼睛腮红（零一…零九）。
+   * 高手 = 宝石色机身 + 屏幕脸 + 星星天线（北斗星名，2026-12-24 重画）；普通 = 上面这四个（希腊字母）；入门 = 马卡龙浅色 + 圆圆大眼睛腮红（零一…零九）。
    * 只是往后加，拱猪照旧用 ROBOT / BOT_NICKS */
-  const GOLD = '#e7c46a';
+  /* 高手（2026-12-24 用户：原来的深色机身配暗金有点丑，入门 / 普通好看；两版里挑了浅底版）：底色照普通档那样浅，
+   * 机身宝石色、深色屏幕脸、金色发光的五官，天线顶一颗五角星（名字都是星星）；脑袋大小、眼睛嘴的位置和另外两档一样（互动动画按这个位置贴） */
+  const STAR = '#f5c34b', GLOW = '#ffd873';
+  const TOPSTAR = '<path d="' + Array.from({ length: 10 }, (_, i) => { const t = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 2.55 : 4.9; return (i ? 'L' : 'M') + (32 + Math.cos(t) * r).toFixed(2) + ' ' + (8.6 + Math.sin(t) * r).toFixed(2); }).join('') + 'Z" fill="' + STAR + '" stroke="' + STAR + '" stroke-width="1.6" stroke-linejoin="round"/>';
+  const pro = (bg, head, screen, face) => tile(bg, line('M32 10v7', 3.2) + TOPSTAR +
+    '<rect x="8" y="27" width="6" height="10" rx="2.4" fill="' + STAR + '"/><rect x="50" y="27" width="6" height="10" rx="2.4" fill="' + STAR + '"/>' +
+    '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + head + '"/><rect x="17.2" y="20.6" width="29.6" height="23.4" rx="7.4" fill="' + screen + '"/>' + face);
+  const lamp = (x) => '<circle cx="' + x + '" cy="29.6" r="4.3" fill="' + GLOW + '"/>', grin = line('M27.4 37.8q4.6 3.2 9.2 0', 2.7, GLOW);
+  const starEye = (x) => '<path d="M' + x + ' 24q1 4.6 5.6 5.6q-4.6 1-5.6 5.6q-1-4.6-5.6-5.6q4.6-1 5.6-5.6Z" fill="' + GLOW + '"/>';
   const ROBOT_PRO = [
-    { id: 'bot-pro-ink', name: '墨金机器人', svg: robot('#efe0b6', '#2b2723', '<rect x="19" y="26" width="26" height="8" rx="4" fill="' + GOLD + '"/><path d="M26 41h12" stroke="' + GOLD + '" stroke-width="3" stroke-linecap="round"/>', GOLD) },
-    { id: 'bot-pro-navy', name: '深蓝金机器人', svg: robot('#e9dcc0', '#24385a', '<circle cx="25" cy="30" r="4.2" fill="' + GOLD + '"/><circle cx="39" cy="30" r="4.2" fill="' + GOLD + '"/><path d="M25 40q7 3.5 14 0" stroke="' + GOLD + '" stroke-width="3" fill="none" stroke-linecap="round"/>', GOLD) },
-    { id: 'bot-pro-wine', name: '酒红金机器人', svg: robot('#f1dfc4', '#6e2a28', '<path d="M20 30h9M35 30h9" stroke="' + GOLD + '" stroke-width="3.6" stroke-linecap="round"/><rect x="25" y="39" width="14" height="3.5" rx="1.75" fill="' + GOLD + '"/>', GOLD) },
-    { id: 'bot-pro-teal', name: '墨绿金机器人', svg: robot('#e6e2c6', '#1f4f4b', '<rect x="21" y="26" width="8" height="8" rx="2" fill="' + GOLD + '"/><rect x="35" y="26" width="8" height="8" rx="2" fill="' + GOLD + '"/><path d="M26 41q6 3 12 0" stroke="' + GOLD + '" stroke-width="3" fill="none" stroke-linecap="round"/>', GOLD) },
+    { id: 'bot-pro-ink', name: '墨星机器人', svg: pro('#fbeec3', '#4a4358', '#241f38', starEye(25) + starEye(39) + grin) },
+    { id: 'bot-pro-navy', name: '深蓝星机器人', svg: pro('#d9e6f8', '#3566b0', '#162a4c', lamp(25) + lamp(39) + grin) },
+    { id: 'bot-pro-wine', name: '酒红星机器人', svg: pro('#fadfdc', '#c2405a', '#451421',
+      '<path d="M20.6 27.2 29.6 29.2A4.5 4.5 0 0 1 20.6 28.6ZM43.4 27.2 34.4 29.2A4.5 4.5 0 0 0 43.4 28.6Z" fill="' + GLOW + '" stroke="' + GLOW + '" stroke-width="1.8" stroke-linejoin="round"/>' + line('M28 39q4.6 1.4 8.2-1.8', 2.7, GLOW)) },
+    { id: 'bot-pro-teal', name: '墨绿星机器人', svg: pro('#d8efe2', '#23907a', '#0e3a34', lamp(25) + line('M35 30.6q4-4.4 8 0', 3.1, GLOW) + grin) },
   ];
   const bigEye = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4.6" fill="' + INK + '"/><circle cx="' + (x - 1.5) + '" cy="' + (y - 1.7) + '" r="1.7" fill="#fff"/>';
   const babyFace = bigEye(25, 30) + bigEye(39, 30) + '<ellipse cx="20" cy="38" rx="3" ry="1.8" fill="#f2a0a0" opacity=".75"/><ellipse cx="44" cy="38" rx="3" ry="1.8" fill="#f2a0a0" opacity=".75"/>' +

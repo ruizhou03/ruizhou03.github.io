@@ -40,13 +40,14 @@
   let uid = 0;
 
   // 奶茶：透明杯、珍珠、红吸管，杯身上一张小猪脸。liq = 奶茶那一层（喝的时候往下降），水面以下才有珍珠
-  const CUP = 'M17.4 23h29.2l-3.3 31.6a3.6 3.6 0 0 1-3.6 3.2H24.3a3.6 3.6 0 0 1-3.6-3.2Z';
+  // 吸管一直插到杯底（12-24 用户：杯子是透明的，杯里没有吸管，奶茶怎么吸上来的？）：奶茶是半透的，泡着的那截隔着奶茶看得见，喝下去就露出来。inX = 杯里那截在高 y 处的 x，和杯盖外面那截在一条线上；d = 吸管歪向哪边
+  const CUP = 'M17.4 23h29.2l-3.3 31.6a3.6 3.6 0 0 1-3.6 3.2H24.3a3.6 3.6 0 0 1-3.6-3.2Z', PEARLS = [[24.6, 54], [30, 54.6], [35.6, 54.4], [40.2, 53.4], [27.4, 49.6], [33, 50], [38.4, 49.4]], TIP = 54.6, inX = (d, y) => 32 + d * (4.6 - 0.2727 * (y - 19.4));
   function tea(o) {
-    const id = 'gzxT' + (++uid), mad = o && o.mad, col = (o && o.col) || '#d8a06c';
-    const pearl = [[24.6, 54], [30, 54.6], [35.6, 54.4], [40.2, 53.4], [27.4, 49.6], [33, 50], [38.4, 49.4]].map(([x, y]) => circ(x, y, 2.5, '#4b2a1e') + circ(x - 0.8, y - 0.9, 0.6, '#8a5a44')).join('');
+    const id = 'gzxT' + (++uid), mad = o && o.mad, d = (o && o.d) || 1, line = 'M' + inX(d, 20).toFixed(2) + ' 20L' + inX(d, TIP).toFixed(2) + ' ' + TIP, dip = (c, w) => pth(line, 'none', ' stroke="' + c + '" stroke-width="' + w + '"');
+    const pearl = PEARLS.map(([x, y]) => g('gzx-p', circ(x, y, 2.5, '#4b2a1e') + circ(x - 0.8, y - 0.9, 0.6, '#8a5a44'))).join('');
     return '<defs><clipPath id="' + id + '"><path d="' + CUP + '"/></clipPath></defs>' +
       (o && o.straw === 0 ? '' : g('gzx-straw', stk('M35.4 24 40.6 4.6', '#c93f38', 5.4) + stk('M35.4 24 40.6 4.6', '#e8736a', 1.6))) +
-      pth(CUP, '#fbeeda') + '<g clip-path="url(#' + id + ')">' + g('gzx-liq', rect(14, 28, 36, 34, 0, col) + pth('M14 28.5q9 3 18 0t18 0v-3H14Z', '#fbeeda')) + g('gzx-pearl', pearl) + '</g>' +
+      pth(CUP, '#fbeeda') + '<g clip-path="url(#' + id + ')">' + dip('#c93f38', 5.4) + dip('#e8736a', 1.6) + g('gzx-liq', pth('M14 28.5q9 3 18 0t18 0V62H14Z', '#c97f3d', ' opacity=".7"')) + pearl + '</g>' +
       pth('M15.6 20.6C16.4 14.6 23 11.6 32 11.6s15.6 3 16.4 9Z', '#f0dfc6') + stk('M20.4 18.4c1.2-2.6 4-4 7.2-4.5', '#fffaf0', 1.8) + rect(13.6, 19.6, 36.8, 5, 2.5, '#c93f38') + stk('M22 28.6l-1.1 0 1.9 20', '#fff', 1.8, ' opacity=".75"') +
       (o && o.straw === 0 ? '' : stk('M36.6 19.4 38.4 12.8', '#c93f38', 5.4) + stk('M37.2 17.4 38.4 12.8', '#e8736a', 1.6)) +
       eye(26, 36, 2.3) + eye(38, 36, 2.3) + (mad ? stk('M22.8 31.8l5 1.8M41.2 31.8l-5 1.8', INK, 1.9) : blush(22.8, 40.6) + blush(41.2, 40.6)) + snout(32, 41, 1);
@@ -201,12 +202,12 @@
      * 画在杯子那张图里，跟着杯子动；弯多少都由四个控制点定，u = 0 直直插着、1 弯到嘴边，中间一路连过去。坐标是杯子的 64 格 */
     const SW = 5.4, strawD = (p) => 'M' + p[0].map(N).join(' ') + 'C' + p.slice(1).map((q) => q.map(N).join(' ')).join(' '), strawAt = (d) => { const a = [32 + d * 4.6, 19.4], b = [32 + d * 8.8, 4]; return [0, 1 / 3, 2 / 3, 1].map((t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); };
     const strawPic = (d) => { const p = ' class="gzx-st" d="' + strawD(strawAt(d)) + '" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="'; return ['<path' + p + CREAM + '" stroke-width="' + (SW + 4.4) + '"/>', '<path' + p + '#c93f38" stroke-width="' + SW + '"/><path' + p + '#e8736a" stroke-width="1.6"/>']; };
-    function pearls(pt, n, s, dur, back, col) {   // 珍珠顺着吸管一颗颗过去
+    function pearls(pt, n, s, dur, gap) {   // 珍珠顺着吸管一颗颗过去
       for (let i = 0; i < n; i++) {
         const p = mk('gz-sp-dot'), f = [];
-        p.style.width = p.style.height = N(s) + 'px'; p.style.background = col || '#4b2a1e'; p.style.boxShadow = 'inset ' + N(s * 0.18) + 'px ' + N(s * 0.18) + 'px 0 rgba(255,255,255,.28)';
-        for (let j = 0; j <= 8; j++) { const t = back ? 1 - j / 8 : j / 8, q = pt(t); f.push({ transform: at(q.x, q.y, s, s), opacity: j === 0 || j === 8 ? 0 : 1 }); }
-        done(p.animate(f, { duration: dur, delay: i * dur * 0.34, easing: 'linear', fill: 'both' }), p);
+        p.style.width = p.style.height = N(s) + 'px'; p.style.background = '#4b2a1e'; p.style.boxShadow = 'inset ' + N(s * 0.18) + 'px ' + N(s * 0.18) + 'px 0 rgba(255,255,255,.28)';
+        for (let j = 0; j <= 8; j++) { const t = j / 8, q = pt(t); f.push({ transform: at(q.x, q.y, s, s), opacity: j === 0 || j === 8 ? 0 : 1 }); }
+        done(p.animate(f, { duration: dur, delay: i * gap, easing: 'linear', fill: 'both' }), p);
       }
     }
     function teaAt(x) {
@@ -214,23 +215,28 @@
       return { W, d, x: c.x - d * (c.r + W * (x.bot ? 0.46 : 0.3)), y: c.y + c.r * (x.bot ? 0.42 : 0.78) + 2 * k };
     }
     function teaIn(x) {
-      const { c, k, av, a } = x, P = teaAt(x), W = P.W, D = 3500, sipT = [0.14, 0.31, 0.48], pic = strawPic(P.d);
-      toss(spr(tea({ straw: 0 }), '', '', pic[0], pic[1]), a, P, W, W, { r0: -20 * P.d, r1: 0 }, (el) => {
+      const { c, k, av, a } = x, P = teaAt(x), W = P.W, D = 3500, sipT = [0.125, 0.295, 0.465], pic = strawPic(P.d);
+      toss(spr(tea({ straw: 0, d: P.d }), '', '', pic[0], pic[1]), a, P, W, W, { r0: -20 * P.d, r1: 0 }, (el) => {
         const f = (y, sx, sy, r) => at(P.x, P.y + y, W, W, ' rotate(' + (r || 0) + 'deg) scale(' + sx + ',' + sy + ')');
         const run = settle(el, [kf(f(0, 1, 1), 0), kf(f(2, 1.14, 0.84), 0.014), kf(f(-3 * k, 0.95, 1.06), 0.048), kf(f(0, 1, 1), 0.08), ...sipT.flatMap((t) => [kf(f(0, 1, 1), t), kf(f(1, 0.95, 1.03), t + 0.06), kf(f(0, 1, 1), t + 0.12)]),
-          kf(f(0, 1, 1), 0.68), kf(f(0, 1.1, 0.88), 0.71), kf(f(-12 * k, 0.96, 1.06, -8 * P.d), 0.76), kf(f(0, 1.08, 0.92), 0.81), kf(f(0, 1, 1), 0.85), kf(f(0, 1, 1), 0.93), kf(f(6 * k, 0.7, 0.7), 1, { opacity: 0 })], { duration: D });
+          kf(f(0, 1, 1), 0.7), kf(f(0, 1.1, 0.88), 0.725), kf(f(-12 * k, 0.96, 1.06, -8 * P.d), 0.767), kf(f(0, 1.08, 0.92), 0.81), kf(f(0, 1, 1), 0.85), kf(f(0, 1, 1), 0.93), kf(f(6 * k, 0.7, 0.7), 1, { opacity: 0 })], { duration: D });
         puff(P.x, P.y + W * 0.42, 0, k * 0.8);
         // 直的 → 往上抽长、弯过去、够到嘴边；喝完原路收回来
         const u0 = (v, o) => (v - o) / W * 64 + 32, m = [u0(c.f.x(c.f.ox) - P.d * c.r * 0.1, P.x), u0(c.f.y(c.f.my), P.y)], A = strawAt(P.d), top = Math.min(-2, m[1] - 14), B = [A[0], [A[0][0] + (m[0] - A[0][0]) * 0.08, top], [A[0][0] + (m[0] - A[0][0]) * 0.72, top], m];
         const seg3 = (u) => A.map((p, i) => [p[0] + (B[i][0] - p[0]) * u, p[1] + (B[i][1] - p[1]) * u - (i === 3 ? 15 : i === 2 ? 5 : 0) * Math.sin(Math.PI * u)]), ez = (t, a0, b0) => { const q = Math.max(0, Math.min(1, (t - a0) / (b0 - a0))); return q * q * (3 - 2 * q); };
         const st = el.querySelectorAll('.gzx-st'); let was = 0;
-        const bend = () => { if (!el.isConnected) return; const t = (+run.currentTime || 0) / D, u = ez(t, 0.045, 0.135) - ez(t, 0.625, 0.7); if (u !== was) { const p = strawD(seg3(was = u)); st.forEach((n) => n.setAttribute('d', p)); } requestAnimationFrame(bend); };
+        const bend = () => { if (!el.isConnected) return; const t = (+run.currentTime || 0) / D, u = ez(t, 0.045, 0.135) - ez(t, 0.645, 0.71); if (u !== was) { const p = strawD(seg3(was = u)); st.forEach((n) => n.setAttribute('d', p)); } requestAnimationFrame(bend); };
         bend();
         const pt = (t) => { const v = 1 - t, q = (i) => v * v * v * B[0][i] + 3 * v * v * t * B[1][i] + 3 * v * t * t * B[2][i] + t * t * t * B[3][i]; return { x: P.x + (q(0) - 32) / 64 * W, y: P.y + (q(1) - 32) / 64 * W }; };
-        part(el, '.gzx-liq', [0, sipT[0], sipT[0] + 0.12, sipT[1], sipT[1] + 0.12, sipT[2], sipT[2] + 0.12, 1].map((t, i) => ({ offset: t, transform: 'translateY(' + [0, 0, 9, 9, 18, 18, 29, 29][i] + 'px)' })), { duration: D });
-        part(el, '.gzx-pearl', [{ offset: 0, opacity: 1 }, { offset: 0.52, opacity: 1 }, { offset: 0.6, opacity: 0 }, { offset: 1, opacity: 0 }], { duration: D });
-        pose(av, [[0], [sipT[0]], ...sipT.flatMap((t, i) => [[t + 0.05, 'scale(.93,1.05)'], [t + 0.11, 'scale(' + (1.07 + i * 0.03) + ',.95)'], [t + 0.15]]), [0.72], [0.77, 'translateY(-9px) scale(1.05)'], [0.82, 'translateY(1px) scale(1.04,.96)'], [0.86], [1]], D);
-        sipT.forEach((t, i) => later(D * t, () => pearls(pt, 2 + i, W * 0.076, 300)));
+        part(el, '.gzx-liq', [0, sipT[0], sipT[0] + 0.12, sipT[1], sipT[1] + 0.12, sipT[2], sipT[2] + 0.12, 1].map((t, i) => ({ offset: t, transform: 'translateY(' + [0, 0, 9, 9, 18, 18, 31, 31][i] + 'px)' })), { duration: D });
+        // 杯里的珍珠就是吸上去的那几颗：滚到吸管口 → 顺着杯里那截升到盖子底下 → 从盖子外面那截接着走。每口 2、2、3 颗，上面一层先走
+        const ROLL = 90, UP = 130, OUT = 230, GAP = 80, tipX = inX(P.d, TIP), order = PEARLS.map(([px, py], i) => [i, Math.abs(px - tipX) + (py > 52 ? 99 : 0)]).sort((p, q) => p[1] - q[1]), cup = el.querySelectorAll('.gzx-p');
+        order.forEach(([n], i) => {
+          const sip = i < 2 ? 0 : i < 4 ? 1 : 2, [px, py] = PEARLS[n], mv = (x1, y1) => 'translate(' + N(x1 - px) + 'px,' + N(y1 - py) + 'px)', all = ROLL + UP;
+          cup[n].animate([{ transform: 'none', easing: 'ease-in' }, { transform: mv(tipX, TIP - 1), offset: ROLL / all, easing: 'linear' }, { transform: mv(inX(P.d, 21.6), 21.6), opacity: 1, offset: 0.999 }, { transform: mv(inX(P.d, 21.6), 21.6), opacity: 0 }], { duration: all, delay: D * sipT[sip] + (i - sip * 2) * GAP, fill: 'forwards' });
+        });
+        pose(av, [[0], [sipT[0]], ...sipT.flatMap((t, i) => [[t + 0.06, 'scale(.93,1.05)'], [t + 0.135, 'scale(' + (1.07 + i * 0.03) + ',.95)'], [t + 0.168]]), [0.72], [0.77, 'translateY(-9px) scale(1.05)'], [0.82, 'translateY(1px) scale(1.04,.96)'], [0.86], [1]], D);
+        sipT.forEach((t, i) => later(D * t + ROLL + UP, () => pearls(pt, i === 2 ? 3 : 2, W * 0.078, OUT, GAP)));
         later(D * 0.84, () => cheeks(c));
         later(D * 0.72, () => { hearts(c.x, c.y - c.r * 0.9, 3, '#f2788a', k); });
       });
@@ -482,8 +488,7 @@
       toss(spr(TUBE, '0 0 64 78'), a, E, W, H, { r0: -200, r1: 0 }, (el) => {
         const f = (y, sx, sy, o) => [at(E.x, E.y + y, W, H, ' translateY(' + N(H / 2) + 'px) scale(' + sx + ',' + sy + ') translateY(' + N(-H / 2) + 'px)'), o];
         const K = (t, y, sx, sy, o, e) => kf(f(y, sx, sy)[0], t, { opacity: o == null ? 1 : o, easing: e || 'ease-in-out' });
-        const kfs = [K(0, 0, 1, 1), K(0.01, 0, 1.08, 0.9), K(0.028, 0, 0.98, 1.03), K(0.045, 0, 1, 1), K(0.06, 1, 1.1, 0.88), K(0.085, 0, 0.98, 1.03), K(0.105, 0, 1, 1), ...Array.from({ length: 10 }, (_, i) => K(0.2 + i * 0.011, i % 2 ? 0.6 : 0, i % 2 ? 1.02 : 0.99, 1)), K(0.325, 0, 1.05, 0.95), K(boom - 0.004, 0, 1.24, 0.74, 1, 'ease-out'), K(boom + 0.014, 0, 0.84, 1.24), K(boom + 0.04, 0, 1.08, 0.93), K(boom + 0.065, 0, 1, 1), K(land - 0.004, 0, 1, 1), K(land + 0.014, 0, 1.2, 0.78), K(land + 0.04, 0, 0.94, 1.07), K(land + 0.065, 0, 1, 1), K(0.93, 0, 1, 1), K(0.98, 4 * k, 0.8, 0.8, 0), K(1, 4 * k, 0.8, 0.8, 0)];
-        settle(el, kfs, { duration: D });
+        settle(el, [K(0, 0, 1, 1), K(0.01, 0, 1.08, 0.9), K(0.028, 0, 0.98, 1.03), K(0.045, 0, 1, 1), K(0.06, 1, 1.1, 0.88), K(0.085, 0, 0.98, 1.03), K(0.105, 0, 1, 1), ...Array.from({ length: 10 }, (_, i) => K(0.2 + i * 0.011, i % 2 ? 0.6 : 0, i % 2 ? 1.02 : 0.99, 1)), K(0.325, 0, 1.05, 0.95), K(boom - 0.004, 0, 1.24, 0.74, 1, 'ease-out'), K(boom + 0.014, 0, 0.84, 1.24), K(boom + 0.04, 0, 1.08, 0.93), K(boom + 0.065, 0, 1, 1), K(land - 0.004, 0, 1, 1), K(land + 0.014, 0, 1.2, 0.78), K(land + 0.04, 0, 0.94, 1.07), K(land + 0.065, 0, 1, 1), K(1, 0, 1, 1)], { duration: D });
         // 引线：从筒边翘出来，火星一路烧进去
         const fx = E.x - d * W * 0.39, fy = E.y + H * 0.24, FU = (u) => { const m = 1 - u, x1 = fx - d * r * 0.5, y1 = fy + r * 0.05, x2 = fx - d * r * 0.55, y2 = fy - r * 0.75, x3 = fx - d * r * 1.05, y3 = fy - r * 0.8; return [m * m * m * fx + 3 * m * m * u * x1 + 3 * m * u * u * x2 + u * u * u * x3, m * m * m * fy + 3 * m * m * u * y1 + 3 * m * u * u * y2 + u * u * u * y3]; };
         sky(E.x - W, E.y - W, W * 2, W * 2, D * (boom + 0.01), (q, sec) => {
@@ -495,13 +500,14 @@
         const y = (t, v, s, ro, e) => [t, 'translateY(' + N(v) + 'px) rotate(' + (ro || 0) + 'deg) scale(' + (s || '1') + ')', e];
         const F = [y(0, -r * 1.9, 0, 0, 'cubic-bezier(.5,0,.9,.6)'), y(0.06, sink + 3, '.8'), y(0.08, sink + 5, '.84,.74'), y(0.105, sink, '.8'), y(0.15, sink, '.8'), y(0.18, peek, '.82', -8 * d), y(0.215, peek, '.82', -8 * d), y(0.235, peek + r * 0.04, '.82', 9 * d), y(0.27, peek + r * 0.04, '.82', 9 * d), y(0.29, RIM + r * 0.7, '.82,.78'), y(0.33, RIM + r * 0.74, '.8'), y(boom - 0.004, RIM + r * 0.95, '.84,.68', 0, 'ease-in'), y(top, -UP, '.86,1.2', 0, 'linear'),
           y(fall, -UP, 0, 0, 'cubic-bezier(.5,0,.9,.7)'), y(land, RIM + r * 0.66, '.8', 360, 'ease-out'), y(land + 0.015, RIM + r * 0.8, '.84,.7', 360), y(land + 0.045, RIM + r * 0.45, '.79,.84', 360), y(land + 0.075, peek + r * 0.06, '.82', 360), y(0.87, peek + r * 0.06, '.82', 360), y(0.88, peek + r * 0.06, '.82', 348), y(0.892, peek + r * 0.06, '.82', 372), y(0.904, peek + r * 0.06, '.82', 348), y(0.916, peek + r * 0.06, '.82', 372), y(0.93, peek + r * 0.1, '.84', 360), y(0.975, 0, 0, 360), y(1, 0, 0, 360)];
-        // 从后往前：整个筒 → 头像的替身 → 熏黑的脸 → 前半边筒
-        const tw = twin(av, c), front = box(raw(TUBE_F, '0 0 64 78'), W, H);
-        done(tw.e.animate(F.map(([t, tr, e]) => ({ offset: t, transform: at(c.x, c.y, r * 2, r * 2, ' ' + tr), easing: e || 'ease-in-out' })), { duration: D, fill: 'both' }), tw.e);
+        // 从后往前：整个筒 → 头像的替身 → 熏黑的脸 → 前半边筒，全装在 el 一个框里，筒一缩一弹大家一起动。别拆成几块各排各的动画：苹果内核里会差出一两帧，前后两半当场错开
+        const ox = E.x - W / 2, oy = E.y - H / 2, into = (e) => { e.style.position = 'absolute'; e.style.left = e.style.top = '0'; el.appendChild(e); return e; }, tw = twin(av, c), front = into(box(raw(TUBE_F, '0 0 64 78'), W, H));
+        el.insertBefore(into(tw.e), front); stick.c = { x: c.x - ox, y: c.y - oy };
+        done(tw.e.animate(F.map(([t, tr, e]) => ({ offset: t, transform: at(c.x - ox, c.y - oy, r * 2, r * 2, ' ' + tr), easing: e || 'ease-in-out' })), { duration: D, fill: 'both' }), tw.e);
         if (tw.badge) tw.badge.animate([{ opacity: 1 }, { opacity: 0, offset: 0.03 }, { opacity: 0, offset: 0.93 }, { opacity: 1, offset: 0.98 }, { opacity: 1 }], { duration: D, fill: 'both' });   // 剩几张牌的小角标比筒口宽，先收起来
-        tied(tw.e, pose(av, F, D), av.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D }));
-        stick.c = c; layerUnder(stick(SOOT, r * 2.04, r * 2.04, 0, 0, F, D, fall - 0.02, 0.9, 0.03), front);
-        done(front.animate(kfs, { duration: D, fill: 'both' }), front);
+        el.insertBefore(into(stick(SOOT, r * 2.04, r * 2.04, 0, 0, F, D, fall - 0.02, 0.9, 0.03)), front);
+        [el.firstElementChild, front].forEach((e) => e.animate([{ opacity: 1 }, { opacity: 1, offset: 0.93 }, { opacity: 0, offset: 0.98 }, { opacity: 0 }], { duration: D, fill: 'both' }));
+        tied(el, av.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D }));
         later(D * boom, () => { for (let i = 0; i < 3; i++) later(i * 50, () => { puff(E.x - r * 0.4, E.y - H * 0.42, -1, k * 1.4); puff(E.x + r * 0.4, E.y - H * 0.42, 1, k * 1.4); }); particles(E.x, E.y - H * 0.4, 12, ['#f0a91e', '#e8652e', '#ffd35c'], { spread: [235, 305], dist: [40, 90], size: [4, 8], grav: 20, dur: 460 }, k); });
         later(D * (top - 0.012), () => {
           const R = r * 2.3, cy = Math.max(r * 1.8 + 4, c.y - r * 1.9), g0 = shell(0, c.x, cy, R * 1.12, k, Object.assign({}, MUM, { rise: 0, n: 26, life: 0.8, drop: 0.3 })), g1 = botShell(0.06, { x: c.x, y: cy, r }, k);
