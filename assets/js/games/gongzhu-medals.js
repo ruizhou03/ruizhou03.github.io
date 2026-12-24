@@ -1,6 +1,6 @@
 /* 拱猪 · 勋章（2026-12-08 用户：「我的」里片猪不沾 / 战胜高手是椭圆里拼两样东西，难看；照百变小咪重画、名字一律四个字）
  * 2026-12-24 用户：金银铜勋章本身不够好看——原来三档都是一个圆，只有细细一圈金属色不同，小了就分不出。重画成三种外形，越高越隆重：
- *   铜 = 厚边圆章；银 = 连珠 + 月桂抱到半腰；金 = 月桂抱满，顶上一颗星、底下一只朱红结
+ *   铜 = 素圈；银 = 多一圈连珠；金 = 连珠 + 月桂抱到半腰。同日用户：第一稿（金章满圈月桂 + 星 + 红结、银章带月桂）「好看但有点浮夸」，收成现在这样，别再往上加装饰
  * 全部扁平画法：金属三个色（亮 / 中 / 暗）切面，图案沿中线一明一暗，描边用同金属的深色，不用黑边。没拿到的是米色素胚，外形照那一档的来。
  * 图案和系列是拱猪自己的。进度全从本机战绩（GongzhuStats.summary）算，不碰规则。 */
 (function (root) {
@@ -56,9 +56,9 @@
   const TAU = Math.PI * 2, xy = (r, a) => (50 + Math.cos(a) * r).toFixed(2) + ' ' + (50 + Math.sin(a) * r).toFixed(2), C = (r, f, x) => '<circle cx="50" cy="50" r="' + r + '" fill="' + f + '"' + (x || '') + '/>', SK = (c, w) => ' stroke="' + c + '" stroke-width="' + w + '"';
   // 金属盘上的反光：左上、右下两道扇形亮面，对着的两道暗面
   const wedge = (r, a, b, f, o) => P('M50 50L' + xy(r, a) + 'A' + r + ' ' + r + ' 0 0 1 ' + xy(r, b) + 'Z', f, ' opacity="' + o + '"');
-  const shine = (r, c) => wedge(r, -2.75, -1.75, c.l, 0.95) + wedge(r, -1.6, -1.42, c.l, 0.8) + wedge(r, 0.35, 1.25, c.l, 0.55) + wedge(r, -0.9, 0, c.d, 0.45) + wedge(r, 1.7, 2.7, c.d, 0.55);
+  const shine = (r, c, o) => wedge(r, -2.8, -1.7, c.l, o) + wedge(r, 0.35, 1.3, c.l, o * 0.6);
   const beads = (n, r, w, f) => { let s = ''; for (let i = 0; i < n; i++) { const a = i * TAU / n - Math.PI / 2; s += '<circle cx="' + (50 + Math.cos(a) * r).toFixed(2) + '" cy="' + (50 + Math.sin(a) * r).toFixed(2) + '" r="' + w + '" fill="' + f + '"/>'; } return s; };
-  // 一枝月桂：从底下往上抱，叶子一片挨一片，每片一明一暗。sd = 1 右 / −1 左；n 对叶子（银 4 对抱到半腰，金 7 对抱到顶），q = 枝子离圆心多远
+  // 一枝月桂：从底下往上抱，叶子一片挨一片，每片一明一暗。sd = 1 右 / −1 左；n 对叶子（4 对抱到半腰），q = 枝子离圆心多远
   function laurel(sd, c, n, q) {
     const end = 0.3 + (n - 0.4) * 0.335;
     let s = '<path d="M' + xy(q, Math.PI / 2 - sd * 0.12) + 'A' + q + ' ' + q + ' 0 0 ' + (sd > 0 ? 0 : 1) + ' ' + xy(q, Math.PI / 2 - sd * end) + '" fill="none"' + SK(c.k, 1.6) + '/>';
@@ -74,7 +74,7 @@
   // opts.of = 没拿到时照哪一档的外形；opts.prog = 外圈画进度（0–1）
   function svg(series, tier, opts) {
     const o = opts || {}, id = 'gzmd' + (++uid), t = tier | 0, of = t || o.of || 1, c = TONE[t], E = t ? ENAMEL[series] || ENAMEL.games : [c.m, c.m];
-    const r = of === 3 ? 28.5 : of === 2 ? 31.6 : 34.5;   // 盘面半径
+    const r = of === 3 ? 31.6 : of === 2 ? 34.5 : 36.5;   // 盘面半径
     let s = '<svg viewBox="0 0 100 100" class="gzmd t' + t + '" aria-hidden="true"><defs><radialGradient id="' + id + 'e" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="' + E[0] + '"/><stop offset="1" stop-color="' + E[1] + '"/></radialGradient>' +
       '<clipPath id="' + id + 'c"><circle cx="50" cy="50" r="' + r + '"/></clipPath><clipPath id="' + id + 'r"><rect x="50" y="0" width="50" height="100"/></clipPath></defs>';
     if (o.prog != null) {
@@ -82,20 +82,21 @@
       s += C(48.6, 'none', SK('rgba(29,27,24,.1)', 2.2));
       if (k > 0) s += C(48.6, 'none', SK(METAL[Math.min(3, t + 1)][1], 2.2) + ' stroke-linecap="round" stroke-dasharray="' + (L * k).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 50 50)"');
     }
-    const line = t ? 1.6 : 1.1, groove = t ? c.k : c.d;
-    if (of === 1) s += C(45, c.m, SK(c.k, line)) + (t ? wedge(44.2, -2.75, -1.75, c.l, 0.9) + wedge(44.2, -1.6, -1.42, c.l, 0.75) + wedge(44.2, 0.35, 1.25, c.l, 0.45) : '') + beads(4, 40.6, 1.5, groove) + C(36.3, groove);
-    else if (of === 2) s += '<g transform="translate(0 -1.5)">' + laurel(1, c, 4, 42) + laurel(-1, c, 4, 42) + C(40.5, c.m, SK(c.k, line)) + (t ? shine(39.7, c) : '') + C(36.2, groove) + beads(32, 33.8, 1.4, c.l) + '<circle cx="50" cy="92" r="3.6" fill="' + c.l + '"' + SK(c.k, 1.2) + '/></g>';
-    else s += laurel(1, c, 7, 41) + laurel(-1, c, 7, 41) + C(37, c.m, SK(c.k, line)) + (t ? shine(36.2, c) : '') + C(32.8, groove) + beads(30, 30.6, 1.3, c.l) + '<g transform="translate(50 11.5) scale(1.45)">' + P(STAR, c.l, SK(c.k, 1) + ' stroke-linejoin="round"') + P('M0-6 1.8-2.2 5.9-1.8 2.8 1 3.7 5.1 0 3Z', c.m) + '</g>';
-    const up = of === 2 ? ' transform="translate(0 -1.5)"' : '';
+    const line = t ? 1.5 : 1.1;
+    const up = of === 3 ? ' transform="translate(0 -2)"' : '', R1 = [0, 45, 45, 41][of];
+    if (of === 3) s += '<g' + up + '>' + laurel(1, c, 4, 42) + laurel(-1, c, 4, 42) + '</g>';
+    s += '<g' + up + '>' + C(R1, c.m, SK(c.k, line)) + (t ? shine(R1 - 0.8, c, 0.8) : '');
+    if (of === 1) s += C(38, c.d);
+    else s += C(r + 4.8, c.d) + beads(of === 3 ? 34 : 36, r + 2.5, 1.15, c.l);
+    if (of === 3) s += '<circle cx="50" cy="92" r="3.2" fill="' + c.l + '"' + SK(c.k, 1.2) + '/>';
+    s += '</g>';
     s += '<g' + up + '>' + C(r, 'url(#' + id + 'e)') + '<g clip-path="url(#' + id + 'c)">';
     if (t) {
-      if (t === 3) { let y = ''; for (let i = 0; i < 32; i += 2) y += 'M50 50L' + xy(40, i * TAU / 32) + 'L' + xy(40, (i + 1) * TAU / 32) + 'Z'; s += P(y, '#fff', ' opacity=".07"'); }
       s += P('M' + (50 - r) + ' ' + (50 + r) + 'V' + (50 - r) + 'H' + (50 + r) + 'A' + r * 1.5 + ' ' + r * 1.5 + ' 0 0 0 ' + (50 - r) + ' ' + (50 + r) + 'Z', '#fff', ' opacity=".1"');
     }
     s += '</g>';
-    const g = GLYPH[series] || GLYPH.games, R = ' clip-path="url(#' + id + 'r)"', sh = t ? '#120f0c' : '#fffdf8', k = (r / 34.5 * 0.9).toFixed(3);
+    const g = GLYPH[series] || GLYPH.games, R = ' clip-path="url(#' + id + 'r)"', sh = t ? '#120f0c' : '#fffdf8', k = (r / 34.5 * 0.86).toFixed(3);
     s += '<g transform="translate(50 50) scale(' + k + ') translate(-50 -50)"><g transform="translate(0 ' + (t ? 2.2 : 1.5) + ')" opacity="' + (t ? .35 : .8) + '">' + g({ l: sh, m: sh, d: sh }, sh, '') + '</g>' + g(t ? c : { l: '#d2c6b1', m: '#c9bca6', d: '#beb099' }, t ? E[1] : c.m, R) + '</g></g>';
-    if (of === 3) s += '<g' + SK(t ? '#5a1711' : c.k, 1.1) + ' stroke-linejoin="round">' + P('M46.5 90 38 98.5l6.3-.3 1.9 1.3 5-8.5ZM53.5 90 62 98.5l-6.3-.3-1.9 1.3-5-8.5Z', t ? '#9c2e23' : c.d) + P('M50 89.5c-5-5.5-11.5-5.3-11.5 0s6.5 5.5 11.5 0ZM50 89.5c5-5.5 11.5-5.3 11.5 0s-6.5 5.5-11.5 0Z', t ? '#cf4a3b' : c.m) + '<circle cx="50" cy="89.5" r="3" fill="' + (t ? '#e8695a' : c.l) + '"/></g>';
     return s + '</svg>';
   }
 
