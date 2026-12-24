@@ -27,7 +27,8 @@
   const TASK = /^(打满|打完|吃 1 次|拿 1 次|今日首|和好友联机|看视频|新手任务|新手宝箱|任务宝箱)/;
   // 「记牌器」「加倍卡」12-23 起不再卖，以前的账照旧归商店，别删
   const SHOP = /^(商店 · |会员 \d+ 天|会员续费|记牌器|加倍卡)/;
-  const SAY = { 看视频: '视频奖励' };   // 账上记的名目 → 流水里写的字（以前的旧账也跟着换）
+  const ADW = root.location && /[?&]gzadp=b/.test(root.location.search) ? '广告奖励' : '视频奖励';
+  const SAY = { 看视频: ADW };   // 账上记的名目 → 流水里写的字（以前的旧账也跟着换）
   function catOf(x) {
     if (GAME.test(x.why)) return 'game';
     if (x.why === '会员加成') return x.k === 'tk' ? 'task' : 'sign';
@@ -53,7 +54,7 @@
   // 账上的名目 → 界面上写的字；it = 这笔所在的那一盘
   function say(x, it) {
     if (/场入场/.test(x.why)) return '入场券';
-    if (EXTRA.test(x.why)) return '视频奖励';
+    if (EXTRA.test(x.why)) return ADW;
     if (PRIZE.test(x.why)) return (it && RANK[it.rank]) || (x.why === '当猪' ? RANK[4] : x.why.replace(/ · 名次$/, ''));
     return SAY[x.why] || (it && it.cat === 'game' && !it.loose ? x.why.replace(/^.*场(第 \d+ 局).*$/, '$1') : x.why);
   }
@@ -206,7 +207,7 @@
       const ys = ticks(L.map((p) => p.v), full ? 3 : 2), lab = ys.map(fmt);
       if (full && RG()) {   // 整页一体：这条线就是山脊，小猪站在上面（gongzhu-ridge-pv.js）
         const g = RG().draw(box, { pts: L.map((p) => [p.x, p.v]), lo: ys[0], hi: ys[ys.length - 1], lines: ys.map((y, i) => [y, lab[i]]), xt: v.xt, step: v.step, tail: v.end,
-          dot: (i) => (!v.step && v.pts.length <= 12 && !v.pts[i].lead && i < v.pts.length - 1 ? '#c08a2c' : ''), who: (root.GongzhuSocial || {}).PIG_B });
+          dot: (i) => (!v.step && v.pts.length <= 12 && !v.pts[i].lead && i < v.pts.length - 1 ? '#c08a2c' : ''), who: ((root.GongzhuSocial || {}).PIG_B || '').replace(/gzpO/g, 'gzpOl') });   // 白边滤镜换个自己的名字：底下任务页里藏着的那只猪同名，会借到它的、白边变成黑边
         return g && v.step ? Object.assign({}, g, { on, P: v.pts.map((p) => [g.X(p.x), g.Y(on(p.x))]) }) : g;
       }
       const gl = Math.max.apply(null, lab.map((s) => s.length)) * 6.7 + 9, pr = 7, pt = 8, pb = 20;
@@ -313,11 +314,34 @@
     document.addEventListener('visibilitychange', () => { if (timer) check(); });
 
     /* ───── 整页 ───── */
+    /* 各页右上角的余额胶囊（签到、任务、商店、会员中心、兑换中心，一局 / 一盘的结算；都标了 data-ledgo）点开就是流水（用户 2026-12-24）。
+     * 流水盖在那一页上面、那一页原样留着，返回自然回到原处；再返回照那一页自己的来路走（菜单 / 主页面，见 gongzhu-mn-pv.js 的 ret） */
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('[data-ledgo]');
+      if (!b) return;
+      e.stopPropagation();   // 底下那一页别再当成点了空白
+      open(b);
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      const b = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-ledgo]');
+      if (b) { e.preventDefault(); e.stopPropagation(); open(b); return; }
+      if (e.key !== 'Escape' || !page || e.target.closest('.gz-notice, .gzmd-up')) return;
+      e.stopImmediatePropagation(); close();   // 只收流水，底下那一页 / 结算页不跟着一起关
+    }, true);
+    /* 最后一局的结算页：名次奖已经在账上，但要留到领奖台才揭晓（gongzhu.js endHeld，余额框也先不算它）→ 从那里点进来先不列这一笔 */
+    let hold = 0;
+    const acct = () => {
+      const s = api.read(), i = hold ? s.led.map((x) => x.r && x.n === hold).lastIndexOf(true) : -1;
+      return i < 0 ? s : Object.assign({}, s, { coins: s.coins - hold, led: s.led.filter((x, k) => k !== i) });
+    };
     let page = null, range = '', cat = 'all', show = 30, opened = new Set(), pageSeen = null, cur = null, geo = null, pro = null, balNow = null, rollId = 0;
     const $ = (q) => page.querySelector(q);
-    function open() {
+    function open(from) {
       if (page) return;
-      const b = build(api.read(), Date.now());
+      const under = from && from.closest && from.closest('.gzmp');
+      hold = (from && from.dataset && +from.dataset.hold) || 0;
+      if (api.stopFly) api.stopFly();   // 刚领的金币还在往胶囊里飞：先收掉，别飘在流水上面
+      const b = build(acct(), Date.now());
       range = b.first === b.today ? 'd1' : 'd7'; cat = 'all'; show = 30; opened = new Set(); pageSeen = null; balNow = null;
       page = document.createElement('section');
       const one = RG(), tabs = '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + RANGES.map((r) => '<button type="button" role="tab" data-lgr="' + r[0] + '">' + r[1] + '</button>').join('') + '</span>';   // 一体式：放在走势图底下（顶栏正中间是页名）
@@ -328,6 +352,7 @@
       page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-lgx aria-label="返回">' + api.back + '</button><h2>流水</h2>' + (one ? '' : tabs) + '</div>' +
         '<div class="gzmp-body"><div class="gzmp-in">' + (one ? one.scene('led', bal, 'data-lgch tabindex="0" role="img"') + '<div class="gzon-rg">' + tabs + '</div><div class="gzon-w"><div class="gzlg-cats"></div><div class="gzlg-list"></div></div>'
           : '<div class="gzmp-card">' + bal + '<div class="gzlg-ch is-full" data-lgch tabindex="0" role="img"></div></div><div class="gzmp-card gzlg-cats"></div><div class="gzmp-card gzlg-list"></div>') + '</div></div>';
+      if (under) page.style.zIndex = getComputedStyle(under).zIndex;   // 商店、会员中心比别的页高一层：跟它同一层、排在后面，才盖得住
       document.body.appendChild(page);
       page.addEventListener('click', click);
       page.addEventListener('keydown', key);
@@ -364,7 +389,7 @@
       rollId = requestAnimationFrame(tick);
     }
     function paint() {
-      const now = Date.now(), b = build(api.read(), now), ch = $('[data-lgch]');
+      const now = Date.now(), b = build(acct(), now), ch = $('[data-lgch]');
       cur = view(b, range, now); cur.coins = b.coins; cur.now = now;
       page.querySelectorAll('[data-lgr]').forEach((x) => { const on = x.dataset.lgr === range; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
       head(null);   // 先写字再画：整页一体时山脊要让开上面这几行字的高度
@@ -399,7 +424,7 @@
       box.innerHTML = h;
       box.querySelector('.gzlg-lf').scrollLeft = sx;
     }
-    const again = () => paintList(build(api.read(), Date.now()), null);
+    const again = () => paintList(build(acct(), Date.now()), null);
     function click(e) {
       const t = e.target, q = (s) => t.closest(s);
       if (q('[data-lgx]')) { close(); return; }
@@ -431,7 +456,6 @@
     function key(e) {
       const g = e.target.closest('[data-lgk]');
       if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.click(); return; }
-      if (e.key === 'Escape') { close(); return; }
       if (!e.target.closest('[data-lgch]') || !cur || !/^Arrow(Left|Right)$/.test(e.key)) return;
       e.preventDefault();
       const n = cur.pts.length;

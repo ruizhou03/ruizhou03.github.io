@@ -3441,7 +3441,7 @@
     if (p == null || !mePv) return '';
     const first = e.anim === last.roundNo;
     return '<div class="gze-strip"><span class="gzp-pay is-me' + (p > 0 ? ' is-up' : p < 0 ? ' is-down' : '') + '" data-rpay>' + mePv.COIN + '<i>' + (first ? '+0' : signedPay(p)) + '</i></span>' +
-      '<span class="gzp-bal gze-bal">' + mePv.COIN + '<b data-coins>' + fmtN(first ? e.bal0 : mePv.coins() - endHeld()) + '</b></span></div>';
+      '<span class="gzp-bal gze-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水" data-hold="' + endHeld() + '">' + mePv.COIN + '<b data-coins>' + fmtN(first ? e.bal0 : mePv.coins() - endHeld()) + '</b></span></div>';
   }
   function econRoundAnim(d, last) {
     const e = match.econ, tag = d.querySelector('[data-rpay]');
@@ -3639,7 +3639,7 @@
           '<span class="gzp-blk">' + dye(s) + '<span class="gzp-num gz-num">' + k + '</span>' + tag(s) + '</span></div>';
       };
       const rest = order.slice(3);
-      body = '<div class="gz-fin gz-fin-p">' + (pays ? '<div class="gzp-bal">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins() - endHeld()) + '</b></div>' : '') +
+      body = '<div class="gz-fin gz-fin-p">' + (pays ? '<div class="gzp-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins() - endHeld()) + '</b></div>' : '') +
         '<div class="gzp-podium">' + col(1) + col(0) + col(2) + '</div>' +
         (rest.length ? '<ol class="gzp-rest">' + rest.map((s) => '<li class="' + (s === me ? 'is-me' : '') + (losers.includes(s) ? ' is-pig' : '') + '" data-seat="' + s + '">' + dye(s) + '<span class="gzp-pos gz-num">' + rank(s) + '</span>' +
           '<span class="gz-fin-av">' + face(s) + pig(s) + '</span>' + nm(s) + tot(s) + tag(s) + '</li>').join('') + '</ol>' : '') +
