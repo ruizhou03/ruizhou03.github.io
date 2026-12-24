@@ -210,7 +210,7 @@
       // 会员专属外观：会员到期了自动换回默认（不删，续上会员又回来）
       const bk = isVip('back', d.use.back) && !vipOn() ? 'o' : d.use.back;
       h.classList.add('gzk-' + bk);
-      if (BACK_ART.includes(bk)) new Image().src = '/assets/images/gongzhu/back/' + bk + '.svg?v=4';   // 先下好，发牌时图就在
+      if (BACK_ART.includes(bk)) new Image().src = '/assets/images/gongzhu/back/' + bk + '.svg?v=5';   // 先下好，发牌时图就在
       const t = document.getElementById('gzTable'), ft = isVip('felt', d.use.felt) && !vipOn() ? 'paper' : d.use.felt, art = (FELT[ft] || FELT.paper).art;
       if (t) { t.style.cssText += ';' + feltCss(ft); t.classList.toggle('is-art', !!art); t.classList.toggle('is-qing', ft === 'qing'); }
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
