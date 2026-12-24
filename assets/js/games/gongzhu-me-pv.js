@@ -1137,15 +1137,15 @@
     function adtRow(s) {
       const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N, D = DAYP();
       if (D) return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm">' + D.ic('ad') + '<span class="t">' + ADT_NM + '</span><b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + fmt(vpTk(ADT_AMT)) + '</b>' + (done ? '' : '<span class="pr">' + D.bar(a, ADT_N) + '</span>') + '</span>' +
-        (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + '领取</button>') + '</div>';
+        (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + (ADP ? '看广告' : '领取') + '</button>') + '</div>';   // 2026-12-24 用户：▶ 后面写「看广告」，不写「领取」
       return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>' + ADT_NM + ((ADT2 || a > 0) && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
         (done ? '<em>已领取</em>' : '<button type="button" class="ad' + (ADT2 ? ' go' : '') + '" data-adt>' + PLAY + (ADT2 ? '观看' : '领取') + '</button>') + '</div>';
     }
     function rlRow(s) {
       const D = DAYP(); if (!D || !RELIEF) return '';
       const r = reliefInfo(s), can = r.need && r.left > 0;
-      return '<div class="gzmp-tk gzmp-rl' + (r.left ? '' : ' is-got') + '"><span class="nm">' + D.ic('rl') + '<span class="t">救济粮</span><b>' + COIN + '+' + fmt(r.amt) + '</b>' + (r.need || !r.left ? '' : '<span class="pr"><small class="pg">低于 ' + fmt(RL_UNDER) + ' 可领</small></span>') + '</span>' +
-        (can ? '<button type="button" class="' + (r.ad ? 'ad' : '') + '" data-rlget>' + (r.ad ? PLAY : '') + '领取</button>' : '<em>' + (r.left ? '领取' : '已领取') + '</em>') + '</div>';
+      return '<div class="gzmp-tk gzmp-rl' + (r.left ? '' : ' is-got') + '"><span class="nm">' + D.ic('rl') + '<span class="t">救济粮' + (r.left ? '<small>低于 ' + fmt(RL_UNDER) + ' 可领</small>' : '') + '</span><b>' + COIN + '+' + fmt(r.amt) + '</b>' + (r.left ? '<span class="pr">' + D.bar(3 - r.left, 3) + '</span>' : '') + '</span>' +   // 2026-12-24 用户：也写进度；条件放名字后面
+        (can ? '<button type="button" class="' + (r.ad ? 'ad' : '') + '" data-rlget>' + (r.ad ? PLAY + '看广告' : '领取') + '</button>' : '<em>' + (r.left ? '领取' : '已领取') + '</em>') + '</div>';
     }
     // 余额变了（领任务、花钱）：救济粮够不够格跟着变
     function rlSync(s) { const old = panel && panel.querySelector('.gzmp-rl'); if (!old) return null; const box = document.createElement('div'); box.innerHTML = rlRow(s || read()); const nw = box.firstElementChild; if (!nw) return null; old.replaceWith(nw); return nw; }
@@ -2095,7 +2095,7 @@
         const s = read(), r = reliefInfo(s), ok = s.coins >= need;
         altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
         const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '猪币不够了' : '猪币输光了';
-        const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' && r.ad ? ' class="ad2"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + '领取' : '领取') : '前往') + '</button>') + '</p>';
+        const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' && r.ad ? ' class="ad2"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + (ADP ? '看广告' : '领取') : '领取') : '前往') + '</button>') + '</p>';
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
           (news().task > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
