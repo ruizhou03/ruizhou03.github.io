@@ -198,6 +198,13 @@
    * 联机要服务器放行 sheep 才能用，部署之前联机还是旧的 6 个（SHEEP_ONLINE） */
   const SHEEP_SET = { human: ['flower', 'water', 'rooster', 'clap', 'pig', 'sheep'], bot: ['flower', 'egg', 'water', 'hammer', 'pig', 'sheep'] };
   Object.assign(PROP_NAMES, { sheep: '送羊' });
+  /* 商店里卖的 / 会员专属的互动（gongzhu-emx.js，?gzemx=0 关掉；没加载就当没有这回事）。画和动画都在那个文件里，这里只负责面板和什么时候扔 */
+  const EMX = window.GongzhuEmoX || null;
+  const EMX_ONLINE = false;   // 联机要等服务器放行这几样才能打开（不认识的道具服务器会丢掉，别人看不到）
+  if (EMX) {
+    Object.assign(PROP_NAMES, EMX.NAMES); Object.assign(REPLY, EMX.REPLY); Object.assign(CD_LEN, EMX.CD_LEN);
+    EMX.KEYS.forEach((k) => { ART[k] = sticker(EMX.DRAW[k]()); if (EMX.DRAWX[k]) ART[k + 'x'] = sticker(EMX.DRAWX[k]()); });
+  }
   Object.assign(REPLY, { sheep: ['羊我收下了', '谢谢你的羊'] });
   // 羊（64 格，脸朝右，和送猪那只同样的摆法）：一团奶白羊毛、深棕脸、头顶一撮卷毛、额头一颗小红方块（♦J），背上系着礼物丝带
   // 零件带上送猪那只的 class（gzp-la / gzp-lb 腿、gzp-tail 尾巴、gzp-ear、gzp-eye、gzp-joy、gzp-mad），跑、摇尾巴、眨眼都复用同一套 CSS；gzs-horn = 狠版的弯羊角
@@ -356,7 +363,13 @@
     const EMO3 = !kit && new URLSearchParams(location.search).get('gzemo3') !== '0';   // 2026-12-17 用户同意上线，设为默认；?gzemo3=0 回旧版
     const EMO3_ONLINE = true;   // 2026-12-17 服务器 zircon-urge#22 已部署：联机也用多套
     const emo3 = () => EMO3 && (EMO3_ONLINE || !!(host.autoBots && host.autoBots()));
-    const kindOf = (prop, to) => ((prop === 'pig' || prop === 'sheep') && EMO_B && emo2() && aiSeat(to) ? prop + 'x' : prop);
+    const emx = kit ? null : EMX, isEmx = (prop) => !!emx && emx.KEYS.includes(prop);
+    let emxAct = null, emxPage = 0;   // 动画等用到的时候再建；面板停在哪一页
+    const picOf = (k, bot) => (bot && isEmx(k) && PIC[k + 'x']) || PIC[k];
+    // 珍藏那一页要商店在（价钱、有没有、是不是会员都问 gongzhu-shop-pv.js）；联机等服务器放行
+    const emxGear = () => (emx && window.__gzShop && window.__gzShop.emo && (EMX_ONLINE || (host.autoBots && host.autoBots())) ? window.__gzShop.emo : null);
+    const pagesHtml = () => '<div class="gz-sp-pages" role="tablist">' + [T('social.pgFree', '常用'), T('social.pgMine', '珍藏')].map((t, i) => '<button type="button" role="tab" data-pg="' + i + '" aria-selected="' + (i === emxPage) + '">' + t + '</button>').join('') + '</div>';
+    const kindOf = (prop, to) => (isEmx(prop) ? (aiSeat(to) ? prop + 'x' : prop) : (prop === 'pig' || prop === 'sheep') && EMO_B && emo2() && aiSeat(to) ? prop + 'x' : prop);
     const lastV = {};
     function rollV(prop, to) {   // 发起方掷一个 v；同一个道具尽量别连着两次同一套
       const kind = kindOf(prop, to), n = EMO3_N[kind] || 1;
@@ -471,8 +484,10 @@
       p.setAttribute('aria-label', T('social.throwTo', '扔给 {who}', { who: host.name(l) }));
       const mutable = host.mutable && host.mutable(l), muted = mutable && host.muted(l);
       const extra = (host.extra && host.extra(l)) || [];
+      const G = emxGear(), bot = aiSeat(l);
+      const cell = (k) => '<button type="button" data-prop="' + k + '"' + (G && isEmx(k) && !G.has(k) ? ' data-lock' : '') + '><span class="gz-sp-ic">' + picOf(k, bot) + '</span><span class="gz-sp-lb">' + NAMES[k] + '</span>' + (G && isEmx(k) && !G.has(k) ? G.badge(k) : '') + '</button>';
       p.innerHTML = (EMO_B ? '' : '<div class="gz-sp-title"></div>') + '<div class="gz-sp-props">' +
-        keysFor(l).map((k) => '<button type="button" data-prop="' + k + '"><span class="gz-sp-ic">' + PIC[k] + '</span><span class="gz-sp-lb">' + NAMES[k] + '</span></button>').join('') + '</div>' +
+        keysFor(l).map(cell).join('') + '</div>' + (G ? pagesHtml() : '') +
         (mutable ? '<div class="gz-sp-foot"><span>' + (muted ? T('social.muted', '已屏蔽他的互动') : T('social.muteAsk', '不想看他的互动')) + '</span><button type="button" data-mute>' + (muted ? T('social.unmute', '取消屏蔽') : T('social.mute', '屏蔽他')) + '</button></div>' : '') +
         // 可选：游戏自己往弹窗底下加一排按钮（百变小咪：房主的托管 / 禁言 / 请离）；没给 extra 的游戏（拱猪）照旧
         (extra.length ? '<div class="gz-sp-foot gz-sp-extra"><span>' + (host.extraTitle ? host.extraTitle(l) : '') + '</span><span class="gz-sp-extra-btns">' + extra.map((x, i) => '<button type="button" data-extra="' + i + '">' + x.label + '</button>').join('') + '</span></div>' : '');
@@ -481,8 +496,8 @@
       pop = p; popFor = av;
       if (EMO_B) placeBubble(p, av);
       else placePop(p, av, host.popSide ? host.popSide(l) : l === 2 ? 'below' : l === 3 ? 'right' : l === 1 ? 'left' : 'above');
-      cdPaint(p);
-      p.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
+      const bind = () => p.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
+        if ('lock' in b.dataset) { sell(b.dataset.prop); return; }   // 还没有的：就在这个气泡里买，买完接着扔
         if (!host.canSend()) { closePop(); return; }
         if (blocked()) { nudge(b); return; }
         closePop();
@@ -492,6 +507,32 @@
         play(ev);
         host.send(ev);
       }));
+      // 两页：常用 = 原来免费的六样，珍藏 = 商店里卖的 / 会员专属的；记住上次停在哪一页
+      const box = p.querySelector('.gz-sp-props');
+      function page(n, fresh) {
+        emxPage = n;
+        cancelAnimationFrame(cdRaf); p.classList.remove('is-cd', 'is-cd-ok', 'is-sell');
+        const old = p.querySelector('.gz-sp-sell'); if (old) old.remove();
+        box.innerHTML = (n ? emx.SETS[bot ? 'bot' : 'me'] : keysFor(l)).map(cell).join('');   // 珍藏也分对真人、对机器人两套
+        p.querySelectorAll('[data-pg]').forEach((b) => b.setAttribute('aria-selected', String(+b.dataset.pg === n)));
+        bind(); cdPaint(p);
+        const nb = fresh && box.querySelector('[data-prop="' + fresh + '"]'); if (nb) nb.classList.add('is-new');
+      }
+      function sell(k) {
+        const s = document.createElement('div'); s.className = 'gz-sp-sell';
+        s.innerHTML = '<span class="gz-sp-ic">' + picOf(k, bot) + '</span><b>' + NAMES[k] + '</b>' + G.priceHtml(k) +
+          '<div><button type="button" data-k="no">' + T('social.later', '再想想') + '</button>' + G.keyHtml(k) + '</div>';
+        s.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
+          if (b.dataset.k === 'vip') { closePop(); G.openVc(); return; }
+          page(1, b.dataset.k === 'buy' && G.buy(k) ? (host.sfx('coin'), k) : '');
+        });
+        p.appendChild(s); p.classList.add('is-sell');
+      }
+      if (G) {
+        p.querySelectorAll('[data-pg]').forEach((b) => b.addEventListener('click', () => { if (+b.dataset.pg !== emxPage || p.querySelector('.gz-sp-sell')) page(+b.dataset.pg); }));
+        page(emxPage);
+      } else { bind(); cdPaint(p); }
       const mb = p.querySelector('[data-mute]');
       if (mb) mb.addEventListener('click', () => { host.setMuted(l, !muted); closePop(); });
       p.querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', () => { closePop(); extra[+b.dataset.extra].on(); }));
@@ -566,7 +607,7 @@
         if (prefs.hide) return;
         if (host.muted && host.muted(ev.from)) return;   // 屏蔽了他：他扔的、说的都不画
       }
-      const delay = Math.max(0, Math.min(4000, (opts && opts.delay) || 0));
+      const delay = Math.max(0, Math.min(7000, (opts && opts.delay) || 0));
       if (delay) { later(delay, () => play(ev, Object.assign({}, opts, { delay: 0 }))); return; }
       if (ev.kind === 'chat') { const t = cleanText(ev.text); if (t) bubble(ev.from, t); return; }
       if (ev.kind === 'prop' && PIC[ev.prop] && ev.to !== ev.from) throwProp(ev);
@@ -638,6 +679,13 @@
       const a = center(fromEl), av = toEl, c = center(av);
       let S = Math.round(Math.max(36, Math.min(52, c.r * 2 * 1.15)));
       const k = Math.max(0.75, Math.min(1.1, c.r / 26));     // 头像越小，溅得越近
+      if (isEmx(ev.prop) && !reduce()) {
+        emxAct = emxAct || emx.create({ mk, at, done, later, rnd, particles, hearts, shake, tint, glow, steam, drips, settle, burst, squash, dizzy, bump, puff, sfx: host.sfx });
+        host.sfx('whoosh');
+        const extra = emxAct.play(ev.prop, { a, c, av, bot: !!aiSeat(ev.to), big: host.big });
+        later(640, () => afterLand(ev, extra));
+        return;
+      }
       const pigB = EMO_B && ev.prop === 'pig';
       const ctx = { c, S, k, av, top: roomy(c, S), brute: !!(emo2() && pigB && aiSeat(ev.to)) };
       if (EMO_B && ev.prop === 'sheep') {   // 送羊，和送猪一样飞到头像旁落地再跑过去
@@ -771,7 +819,7 @@
       const r = Math.random();
       if (r < 0.5) later(1100 + extra, () => play({ kind: 'chat', from: ev.to, text: pick(REPLIES[ev.prop]) }));
       else if (r < 0.72) later(1300 + extra, () => {
-        const back = { kind: 'prop', from: ev.to, to: 0, prop: Math.random() < 0.5 && keysFor(0).includes(ev.prop) ? ev.prop : pick(keysFor(0)) };
+        const back = { kind: 'prop', from: ev.to, to: 0, prop: Math.random() < 0.5 && (isEmx(ev.prop) ? emx.SETS.me : keysFor(0)).includes(ev.prop) ? ev.prop : pick(keysFor(0)) };
         if (emo3()) back.v = rollV(back.prop, 0);
         play(back);
       });
@@ -781,7 +829,7 @@
     function roomy(c, S) { return c.y - c.r - S * 0.95 > 0; }
     function landPoint(k, x) {
       const { c, S } = x;
-      if (k === 'coffee' || k === 'water' || k === 'rooster' || k === 'clap') return x.top ? { x: c.x, y: c.y - c.r - S * 0.44 } : { x: c.x + c.r + S * 0.6, y: c.y - 8 };
+      if (k === 'coffee' || k === 'water' || k === 'rooster' || k === 'clap' || isEmx(k)) return x.top ? { x: c.x, y: c.y - c.r - S * 0.44 } : { x: c.x + c.r + S * 0.6, y: c.y - 8 };
       if (k === 'pig') return { x: c.x, y: c.y - S * 0.6 };
       if (k === 'heart') return x.top ? { x: c.x, y: c.y - c.r - S * 0.44 } : { x: c.x + c.r + S * 0.6, y: c.y - 8 };
       if (k === 'egg' || k === 'tomato') return { x: c.x, y: c.y - c.r * 0.45 };

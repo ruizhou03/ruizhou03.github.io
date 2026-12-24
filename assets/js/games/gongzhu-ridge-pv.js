@@ -44,7 +44,7 @@
   }
 
   /* 画。box = 铺满整个布景的那层（.rd），左上角那几行字是它旁边的 .hd。
-   * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', who: 站着的那位, at 平时站在第几个点（不写 = 最后） }
+   * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后） }
    * 回：{ P 各点的像素位置, X, Y, q 像素 → 横 0–1, put([x, y]) 站到那儿、put() 回到最后, walk() 从头走到尾 } */
   function draw(box, o) {
     const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight), hd = box.parentNode.querySelector('.hd');
@@ -53,7 +53,7 @@
     const key = JSON.stringify([W, H, hd.offsetHeight, o.pts, o.lines, o.xt, o.pts.map((_, i) => (o.dot ? o.dot(i) : '')), o.who]);
     if (box.__key === key) { if (box.classList.contains('is-at')) box.__geo.put(); return box.__geo; }
     const pad = Math.max(0, (W - (W < 900 ? 600 : 980)) / 2), x0 = pad + 20, gl = x0 + Math.max.apply(null, o.lines.map((l) => l[1].length * (/[^\d,−-]/.test(l[1]) ? 12.5 : 6.7)).concat(0)) + 16, xr = W - pad - 42;
-    const pt = hd.offsetTop + hd.offsetHeight + 34, pb = H - 50, flat = o.hi === o.lo;
+    const pt = hd.offsetTop + hd.offsetHeight + 34, pb = H - (o.foot || 50), flat = o.hi === o.lo;
     const X = (x) => gl + x * (xr - gl), Y = (v) => (flat ? (pt + pb) / 2 : pt + (o.hi - v) / (o.hi - o.lo) * (pb - pt));
     const P = o.pts.map((p) => [X(p[0]), Y(p[1])]), last = P[P.length - 1], xe = o.tail ? X(1) : last[0], C = o.step ? steps(P, xe) : smooth(P);
     const a = P[0], L = 'M-12 ' + f(a[1] + 7) + 'C' + [a[0] * 0.45, a[1] + 7, a[0] * 0.6, a[1], a[0], a[1]].map(f).join(' '), R = 'C' + [xe + (W - xe) * 0.4, last[1], xe + (W - xe) * 0.5, last[1] + 5, W + 12, last[1] + 5].map(f).join(' ');
