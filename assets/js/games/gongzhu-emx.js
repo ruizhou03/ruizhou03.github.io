@@ -1,28 +1,28 @@
 /* 拱猪 · 商店里卖的互动（2026-12-24 用户：互动能不能有花猪币买的、会员才有的）—— 预览 ?gzemx=b，不带参数不加载，一切照旧
  *
  * 原来免费的那些（献花、泼水、鸡蛋、锤子、送猪、送羊……）一样都不动。新增六样：
- *   猪币买断：奶茶、捏脸、飞碟、烟花；会员专属：锦鲤、招财猫。
+ *   猪币买断：奶茶、捏脸、飞碟、烟花；会员专属：锦鲤、加冕。
  * 每样两套，照送猪 / 送羊的规矩：对真人友好，对机器人闹腾——
  *   奶茶    真人喝奶茶              | 奶茶反过来把机器人吸扁
  *   捏脸    捏着两边轻轻拉一拉      | 拉到直哆嗦，松手弹回来转两圈
- *   飞碟    吸到半空兜一圈再放回来  | 吸进去乱晃一阵，扔下来长了猪耳朵猪鼻子
+ *   飞碟    小猪开着来偷心：光柱把一颗心从头像里吸走（= 喜欢你） | 整个吸进去乱晃一阵，扔下来长了猪耳朵猪鼻子（= 你是猪）
  *   烟花    头顶放三朵，最后一朵是猪头 | 绑在火箭上送上天，打着小伞飘回来
  *   锦鲤    从头顶跃过龙门          | 拿尾巴左右开弓拍脸
- *   招财猫  招一下手掉一拨元宝      | 把机器人的元宝一只只招走，最后扔回来一只砸头上
- * 12-24 用户看过第一版：蛋糕（像生日限定）、阵雨（太复杂）、舞狮（不好）去掉，换成捏脸、飞碟、招财猫；烟花重做。别再提回来。
+ *   加冕    戴皇冠、披红袍，左右点点头（= 你最厉害） | 正得意，皇冠「砰」地变成小丑帽，外加红鼻子（= 小丑）
+ * 12-24 用户看过第一版：蛋糕（像生日限定）、阵雨（太复杂）、舞狮（不好）去掉，烟花重做。第二版：捏脸「特别好」、烟花「挺好」；招财猫要换 → 加冕；飞碟效果好但「不能表达具体的情绪或含义」→ 改成偷心。去掉的别再提回来。以后加新的，先想清楚它要说的是哪句话。
  * 本文件只管画和动画：gongzhu-social.js 把 create(h) 要来（h = 它那些小零件），扔的时候叫 play()。
  * 目录和价钱在 gongzhu-shop-pv.js 的 CAT.emo。改了动画时长要跟着改 CD_LEN（从扔出去到画面干净，毫秒） */
 (function (root) {
   'use strict';
-  const KEYS = ['tea', 'pinch', 'ufo', 'fire', 'koi', 'cat'];
-  const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', cat: '招财猫' };
+  const KEYS = ['tea', 'pinch', 'ufo', 'fire', 'koi', 'crown'];
+  const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', crown: '加冕' };
   const REPLY = {
-    tea: ['谢谢你的奶茶', '我被喝了？'], pinch: ['脸都捏圆了', '快松手！'], ufo: ['再带我飞一圈', '刚才发生了什么'],
-    fire: ['好看！', '我飞起来了'], koi: ['沾沾好运', '别拿鱼打我'], cat: ['恭喜发财', '把钱还给我'],
+    tea: ['谢谢你的奶茶', '我被喝了？'], pinch: ['脸都捏圆了', '快松手！'], ufo: ['心被你偷走了', '刚才发生了什么'],
+    fire: ['好看！', '我飞起来了'], koi: ['沾沾好运', '别拿鱼打我'], crown: ['过奖了', '我才不是小丑'],
   };
   const CD_LEN = {   // 2026-12-24 实测，几个座位、屏幕大小都一样
-    tea: [4850], teax: [4350], pinch: [4400], pinchx: [4250], ufo: [5050], ufox: [5200],
-    fire: [4250], firex: [5600], koi: [4350], koix: [5600], cat: [4400], catx: [5400],
+    tea: [4850], teax: [4350], pinch: [4400], pinchx: [4250], ufo: [5200], ufox: [5200],
+    fire: [4250], firex: [5600], koi: [4350], koix: [5600], crown: [4400], crownx: [5450],
   };
 
   /* ───── 画（64 格，扁平贴纸，和现有道具同一套画法）───── */
@@ -83,30 +83,33 @@
       pth('M32 13C43 13 50.4 20 51.4 29 54 32.6 57.4 34.6 60.4 35.4 60 40 55.4 42.6 50.4 42.4 47.4 49 40.4 53 32 53S16.6 49 13.6 42.4C8.6 42.6 4 40 3.6 35.4 6.6 34.6 10 32.6 12.6 29 13.6 20 21 13 32 13Z', SKIN, line) +
       stk('M20.6 28.4l5.4 2-5.4 2.4M43.4 28.4l-5.4 2 5.4 2.4', INK, 2.2) + ell(32, 39, 7, 5.2, '#ef9fb0', line) + ell(29.6, 39, 1.3, 2, '#a94a5e') + ell(34.4, 39, 1.3, 2, '#a94a5e') + ell(17.6, 38, 3.2, 2, '#ee7f92') + ell(46.4, 38, 3.2, 2, '#ee7f92') + h(1) + h(-1) + '</g>';
   };
+  // 心：飞碟偷走的那颗
+  const HEART = pth('M16 28C6 21 1.6 15.6 1.6 9.6 1.6 4.8 5 1.6 9.2 1.6 12.2 1.6 14.8 3.2 16 6 17.2 3.2 19.8 1.6 22.8 1.6 27 1.6 30.4 4.8 30.4 9.6 30.4 15.6 26 21 16 28Z', '#e8455f', ' stroke="#b5304a" stroke-width="1.6" stroke-linejoin="round"') + stk('M6.4 9.6C6.6 7.6 7.8 6.4 9.6 6.2', '#ffc2cc', 2.2);
   // 飞碟：玻璃罩里坐着一只小猪
   const ufo = (o) => {
     const mad = o && o.mad, top = mad ? '#8a86b8' : '#86a9c9', low = mad ? '#5c5788' : '#557a9e';
     return pth('M17 29C17 15.6 23.4 8 32 8s15 7.6 15 21Z', '#cfeaf2', ' stroke="#8dbccb" stroke-width="1.6"') + '<g transform="translate(4.2 1.2) scale(.87)">' + pth('M24.6 16.4C22.8 13.4 23.6 10.6 25.4 10.2 27.8 10.4 29.4 12 30 13.6Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.2"') + pth('M39.4 16.4c1.8-3 1-5.8-.8-6.2-2.4.2-4 1.8-4.6 3.4Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.2"') +
-      circ(32, 22, 9.4, SKIN, ' stroke="' + SLINE + '" stroke-width="1.3"') + eye(28, 20.4, 1.7) + eye(36, 20.4, 1.7) + (mad ? stk('M25.4 16.8l4 1.6M38.6 16.8l-4 1.6', INK, 1.5) : '') + ell(32, 25, 4, 2.9, '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1"') + ell(30.6, 25, 0.8, 1.2, '#a94a5e') + ell(33.4, 25, 0.8, 1.2, '#a94a5e') + '</g>' + stk('M21.4 22c.2-4 1.6-7 3-8.6', '#fff', 1.8) +
+      circ(32, 22, 9.4, SKIN, ' stroke="' + SLINE + '" stroke-width="1.3"') + (o && o.love ? g('gzx-e0', eye(28, 20.4, 1.7) + eye(36, 20.4, 1.7)) + g('gzx-e1', [27.4, 36.6].map((x) => '<g transform="translate(' + (x - 3.5) + ' 17) scale(.22)">' + HEART + '</g>').join('') + ell(24.6, 25, 1.9, 1.3, '#ee7f92') + ell(39.4, 25, 1.9, 1.3, '#ee7f92'), ' opacity="0"') : eye(28, 20.4, 1.7) + eye(36, 20.4, 1.7)) + (mad ? stk('M25.4 16.8l4 1.6M38.6 16.8l-4 1.6', INK, 1.5) : '') + ell(32, 25, 4, 2.9, '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1"') + ell(30.6, 25, 0.8, 1.2, '#a94a5e') + ell(33.4, 25, 0.8, 1.2, '#a94a5e') + '</g>' + stk('M21.4 22c.2-4 1.6-7 3-8.6', '#fff', 1.8) +
       ell(32, 39.6, 12, 4.4, '#f7d24f', ' stroke="#d9a02c" stroke-width="1.3"') + ell(32, 33.6, 28, 8.4, low) + pth('M4 32.6C5.4 28.4 17 25.4 32 25.4s26.6 3 28 7.2c-3 2.6-14 4.6-28 4.6S7 35.2 4 32.6Z', top) + stk('M11 30.4c4-1.7 9-2.6 14-2.9', '#fff', 1.6, ' opacity=".7"') +
       g('gzx-lamp', [[9.6, 35], [20.4, 37.8], [32, 38.6], [43.6, 37.8], [54.4, 35]].map(([x, y], i) => circ(x, y, 2.3, i % 2 ? '#f0857a' : '#ffe48a')).join(''));
   };
-  const ufoIcon = () => pth('M24 36 12 61.6H52L40 36Z', '#ffe48a') + pth('M27.6 40 21.6 61.6H42.4L36.4 40Z', '#fff3c0') + '<g transform="translate(0 -3)">' + ufo() + '</g>';
-  // 元宝、招财猫（右手抬着，单独一组好招）
-  const GL = '#b57a1c', gl = ' stroke="' + GL + '" stroke-width="1.6" stroke-linejoin="round"';
-  const ingot = () => ell(16, 9, 6.8, 5.4, '#ffdf7a', gl) + pth('M2 7.4C5 6 8.6 10.6 16 10.6S27 6 30 7.4C29.4 15.6 24 19.4 16 19.4S2.6 15.6 2 7.4Z', '#f6bd3a', gl) + stk('M7 13.4c1.6 2 4.2 3 6.6 3.2', '#fff0b8', 1.8);
-  function cat(o) {
-    const sly = o && o.sly, Y = '#f9cd55', arm = 'M45.6 45C53 41.4 55.4 33 53.6 24';
-    return pth('M14.6 58.6C10.6 46.6 17 36 32 36s21.4 10.6 17.4 22.6Z', Y, gl) + pth('M22.4 58C20.4 49 24.6 43.6 32 43.6S43.6 49 41.6 58Z', '#fdeab4') + ell(20.4, 58.2, 7.4, 3.8, Y, gl) + ell(43.6, 58.2, 7.4, 3.8, Y, gl) +
-      g('gzx-paw', stk(arm, GL, 11.4) + stk(arm, Y, 8.4) + ell(53.2, 20, 6.8, 7, Y, gl) + ell(53, 21.8, 3, 2.3, '#f0918a') + circ(49.8, 18, 1.2, '#f0918a') + circ(53, 16.6, 1.2, '#f0918a') + circ(56.2, 18, 1.2, '#f0918a')) +
-      pth('M15.4 19.6C13.6 13 13.8 7 15.2 4 19.4 4.8 24.4 7.8 27 11.2Z', Y, gl) + pth('M44.6 19.6C46.4 13 46.2 7 44.8 4 40.6 4.8 35.6 7.8 33 11.2Z', Y, gl) + pth('M17.4 13.6c-.4-2.6-.4-4.6 0-6 2 .6 4 1.8 5.4 3Z', '#f0918a') + pth('M42.6 13.6c.4-2.6.4-4.6 0-6-2 .6-4 1.8-5.4 3Z', '#f0918a') +
-      ell(30, 23.6, 17.4, 14.6, Y, gl) + ell(30, 29.4, 8.4, 5.8, '#fdeab4') +
-      (sly ? stk('M18.4 22.8q3.6-2.8 7.2-.4M34.4 22.4q3.6-2.4 7.2.4', INK, 2.2) + circ(23, 24.2, 1.6, INK) + circ(37, 24.2, 1.6, INK) : stk('M18.8 24.2q3.2-4.4 6.4 0M34.8 24.2q3.2-4.4 6.4 0', INK, 2.3)) +
-      ell(30, 26.8, 1.9, 1.4, '#e8776f') + stk('M30 28.4c0 2.6-4 3-4.6.6M30 28.4c0 2.6 4 3 4.6.6', INK, 1.6) + stk('M11.4 25.4l5 .8M11.8 30l4.8-.8M48.6 25.4l-5 .8M48.2 30l-4.8-.8', GL, 1.4) + ell(19.4, 29, 2.8, 1.8, '#f0918a') + ell(40.6, 29, 2.8, 1.8, '#f0918a') +
-      stk('M17.6 37.4C24 41.4 37 41.4 43.4 37.4', '#c93f38', 4.2) + circ(30.6, 42, 3.4, '#ffe48a', gl) + stk('M28.8 42.4h3.6', GL, 1.3) +
-      '<g transform="translate(19.4 46.4) scale(.72)">' + ingot() + '</g>' + ell(20.6, 50.6, 4.2, 3.6, Y, gl) + ell(41, 50.6, 4.2, 3.6, Y, gl);
-  }
-  const DRAW = { tea: () => tea(), pinch: pinchIcon, ufo: ufoIcon, fire: fireIcon, koi: () => '<g transform="rotate(-24 32 32)">' + koi() + '</g>', cat: () => '<g transform="translate(-1 0)">' + cat() + '</g>' };
+  const ufoIcon = () => pth('M24 36 12 61.6H52L40 36Z', '#ffe48a') + pth('M27.6 40 21.6 61.6H42.4L36.4 40Z', '#fff3c0') + '<g transform="translate(0 -5)">' + ufo() + '</g><g transform="translate(22.4 40.6) scale(.6)">' + HEART + '</g>';
+  // 加冕：皇冠、貂毛领红袍；对机器人变成小丑帽、花边领、红鼻子
+  const GL = '#b57a1c', gl = ' stroke="' + GL + '" stroke-width="1.8" stroke-linejoin="round"';
+  const crown = () => pth('M12 38C11 22 18 13 32 13S53 22 52 38Z', '#c93f38', ' stroke="#9d2c26" stroke-width="1.6"') +
+    pth('M10 40 4.6 15.6C10 20.6 14.6 24.4 19.4 25.4 24.4 21.6 28.6 14.4 32 7.4 35.4 14.4 39.6 21.6 44.6 25.4 49.4 24.4 54 20.6 59.4 15.6L54 40Q32 47 10 40Z', '#f6bd3a', gl) + stk('M14.6 35.4 12 26M32 17.4 29.4 23', '#fff0b8', 2.2) +
+    circ(4.8, 13.6, 3.8, '#ffdf7a', gl) + circ(32, 5.6, 4.2, '#ffdf7a', gl) + circ(59.2, 13.6, 3.8, '#ffdf7a', gl) +
+    pth('M9 38.4Q32 45.6 55 38.4L54 47.4Q32 54.6 10 47.4Z', '#ffd35c', gl) + ell(32, 47, 4.6, 3.4, '#d9402f', ' stroke="#9d2c26" stroke-width="1.3"') + ell(19.4, 45.4, 2.7, 2.5, '#3f8fa3') + ell(44.6, 45.4, 2.7, 2.5, '#3f8fa3');
+  const CROWN_VB = '0 0 64 53', crownIcon = () => '<g transform="translate(0 5.4)">' + crown() + '</g>';
+  const ROBE = pth('M20 13C11 18 6.4 28 5 46Q48 57 91 46C89.6 28 85 18 76 13Q48 50 20 13Z', '#c93f38', ' stroke="#9d2c26" stroke-width="1.8" stroke-linejoin="round"') + stk('M18 27Q14.6 36 14 47.4M78 27Q81.4 36 82 47.4M48 40V50.4', '#9d2c26', 1.8) +
+    pth('M22 5C12 11 12 22 19 28.4 28 36.4 38 40 48 40S68 36.4 77 28.4C84 22 84 11 74 5 68 18 58 24.6 48 24.6S28 18 22 5Z', '#fffaf0', ' stroke="#cdb994" stroke-width="1.8" stroke-linejoin="round"') +
+    [[19.6, 18, 24], [28, 28.4, -36], [38, 33.4, -16], [58, 33.4, 16], [68, 28.4, 36], [76.4, 18, -24]].map(([x, y, r]) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' + pth('M0-3.4C1.6-1.2 1.8 1 1.6 3.2H-1.6C-1.8 1-1.6-1.2 0-3.4Z', INK) + '</g>').join('') + circ(48, 34.4, 4.8, '#ffd35c', gl) + circ(48, 34.4, 2, '#d9402f');
+  const bell = (x, y) => g('gzx-bell', circ(x, y, 4.4, '#ffd35c', gl) + stk('M' + (x - 2.2) + ' ' + (y + 0.8) + 'h4.4', GL, 1.4));
+  const JESTER = pth('M20 46C22 30 19 17 8 14 0 12-5 18-3 27 2 23.6 5.6 26.4 7.6 32 9 37 10.6 42 13 47Z', '#d9483f', ' stroke="#9d2c26" stroke-width="1.8" stroke-linejoin="round"') + pth('M52 46C50 30 53 17 64 14 72 12 77 18 75 27 70 23.6 66.4 26.4 64.4 32 63 37 61.4 42 59 47Z', '#3f8f9a', ' stroke="#2b6a73" stroke-width="1.8" stroke-linejoin="round"') +
+    pth('M15 47C17 30 24 10 36 1 48 10 55 30 57 47Z', '#f6bd3a', gl) + pth('M36 1C48 10 55 30 57 47H36Z', '#3f8f9a') + pth('M36 1C24 10 17 30 15 47H36Z', '#d9483f') + stk('M15 47C17 30 24 10 36 1 48 10 55 30 57 47', '#7b2f3a', 1.8) +
+    bell(-3, 28) + bell(75, 28) + bell(36, 1) + pth('M11 43.6Q36 51 61 43.6L60 51.6Q36 59 12 51.6Z', '#fffaf0', ' stroke="#cdb994" stroke-width="1.8" stroke-linejoin="round"') + [20, 30.6, 41.4, 52].map((x, i) => circ(x, 49.6 + [0, 1.3, 1.3, 0][i], 1.9, i % 2 ? '#3f8f9a' : '#d9483f')).join('');
+  const RUFF = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => { const an = (12 + i * 19.5) * Math.PI / 180, x = 48 + Math.cos(an) * 39, y = -2 + Math.sin(an) * 37; return circ(x, y, 9.4, ['#d9483f', '#ffd35c', '#3f8f9a'][i % 3], ' stroke="#7a5a3a" stroke-width="1.4"'); }).join('') + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const an = (21.75 + i * 19.5) * Math.PI / 180; return circ(48 + Math.cos(an) * 33, -2 + Math.sin(an) * 31.4, 7, '#fffaf0', ' stroke="#cdb994" stroke-width="1.4"'); }).join('');
+  const DRAW = { tea: () => tea(), pinch: pinchIcon, ufo: ufoIcon, fire: fireIcon, koi: () => '<g transform="rotate(-24 32 32)">' + koi() + '</g>', crown: crownIcon };
   const DRAWX = {};   // 机器人面板里想换个样子的放这里（kind → 画法），现在没有
 
   /* ───── 动画里才用的图 ───── */
@@ -130,7 +133,7 @@
   const WAVE = '<svg viewBox="0 0 80 26" width="100%" height="100%" overflow="visible" aria-hidden="true">' + ell(40, 14, 38, 10, CREAM) + ell(40, 14, 35.5, 8, '#8fcbea') + ell(40, 13, 26, 4.8, '#b9e0f3') + stk('M18 14q4-3 8 0t8 0M44 16q4-3 8 0t8 0', '#fff', 1.8) + '</svg>';
   const koiGold = () => koi().replace(/#e2502f/g, '#e8981f').replace(/#fff6ea/g, '#ffe28a').replace(/#ecc9a6/g, '#e9b13c').replace(/#f3b23c/g, '#fbc94f');
 
-  const STYLE = '.gzx-paw{transform-box:view-box;transform-origin:46px 45px}@keyframes gzxEar{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}' +
+  const STYLE = '.gzx-bell{transform-box:fill-box;transform-origin:50% -40%;animation:gzxBell .16s ease-in-out infinite alternate}@keyframes gzxBell{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}@keyframes gzxEar{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}' +
     '.gzx .gzx-tail{transform-box:fill-box;transform-origin:100% 50%;animation:gzxTail .13s ease-in-out infinite alternate}@keyframes gzxTail{from{transform:scaleX(.72) skewY(-8deg)}to{transform:scaleX(1.05) skewY(8deg)}}.gzx .gzx-fin{transform-box:fill-box;transform-origin:70% 0;animation:gzxEar .16s ease-in-out infinite alternate}' +
     '.gzx-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:gzxBl 1.1s infinite}@keyframes gzxBl{0%,30%,44%,58%,100%{transform:none}37%,51%{transform:scaleY(.08)}}';
 
@@ -270,11 +273,11 @@
     // 罩着头像的大东西（龙门）贴着屏幕边会被切掉：往里挪，最多挪 max，头像还在里头
     const inset = (x, half, max) => x + Math.max(-max, Math.min(max, Math.max(0, half + 3 - x) - Math.max(0, x + half + 3 - innerWidth)));
     // 跟着头像一起动的贴片（猪耳朵之类）：frames 和 pose 用同一份，(dx,dy) = 离头像中心多远，t0–t9 之间看得见
-    function stick(html, w, hh, dx, dy, frames, D, t0, t9) {
+    function stick(html, w, hh, dx, dy, frames, D, t0, t9, out) {   // out = 走的时候淡多久
       const e = box(html, w, hh); e.style.transformOrigin = '0 0';
       const T = (tr) => 'translate(' + N(CX.x) + 'px,' + N(CX.y) + 'px) ' + (tr || '') + ' translate(' + N(dx - w / 2) + 'px,' + N(dy - hh / 2) + 'px)', CX = stick.c;
       done(e.animate(frames.map(([t, tr, ease]) => ({ offset: t, transform: T(tr), easing: ease || 'ease-in-out' })), { duration: D, fill: 'both' }), e);
-      e.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, t0 - 0.001) }, { opacity: 1, offset: t0 }, { opacity: 1, offset: t9 }, { opacity: 0, offset: Math.min(1, t9 + 0.001) }, { opacity: 0, offset: 1 }], { duration: D, fill: 'both' });
+      e.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, t0 - 0.001) }, { opacity: 1, offset: t0 }, { opacity: 1, offset: t9 }, { opacity: 0, offset: Math.min(1, t9 + (out || 0.001)) }, { opacity: 0, offset: 1 }], { duration: D, fill: 'both' });
       return e;
     }
 
@@ -329,19 +332,27 @@
       part(e, '.gzx-rise', [{ transform: 'translateY(0)', easing: 'linear' }, { transform: 'translateY(-90px)' }], { duration: 900, iterations: 6 });
       return e;
     }
-    function ufoIn(x) {   // 光柱罩下来，把你吸到半空，左右兜一圈风，再稳稳放回来，点点头飞走
-      const { c, k, av, a } = x, P = ufoAt(x), { W, H, y } = P, D = 4000, R = Math.min(42, c.r * 1.7), lo = Math.min(0, Math.max(-R, W / 2 + 2 - c.x)), hi = Math.max(0, Math.min(R, innerWidth - W / 2 - 2 - c.x)), s1 = -lo > hi ? lo : hi, s2 = -lo > hi ? hi : lo;
-      toss(spr(ufo(), '0 4 64 42'), a, { x: c.x, y }, W, H, { r0: 24, r1: 0, lift: 30 }, (el) => {
+    function ufoIn(x) {   // 小猪来偷心：光柱把你托到半空，心「扑通扑通」跳出来，被吸进飞碟；小猪两眼冒心，乐颠颠飞走，留你一个人脸红
+      const { c, k, av, a } = x, P = ufoAt(x), { W, H, y } = P, D = 4100, up = -P.lift, hw = c.r * 1.16, hh = hw * 30 / 32;
+      toss(spr(ufo({ love: 1 }), '0 4 64 42'), a, { x: c.x, y }, W, H, { r0: 24, r1: 0, lift: 30 }, (el) => {
         LAMP(el);
-        const f = (dx, dy, r, s) => at(c.x + dx, y + dy, W, H, ' rotate(' + (r || 0) + 'deg) scale(' + (s == null ? 1 : s) + ')'), off = c.x > innerWidth / 2 ? -1 : 1, tilt = s1 > 0 ? 1 : -1;
-        settle(el, [kf(f(0, 0, 0, 1.08), 0), kf(f(0, 2 * k), 0.05), kf(f(0, 0), 0.1), kf(f(0, 0), 0.22), kf(f(s1 * 0.55, -1, 9 * tilt), 0.29), kf(f(s1, 0, 0), 0.36), kf(f((s1 + s2) / 2, -1, -10 * tilt), 0.44), kf(f(s2, 0, 0), 0.52), kf(f(s2 * 0.4, -1, 7 * tilt), 0.58), kf(f(0, 0), 0.63), kf(f(0, 0), 0.76),
-          kf(f(0, 3 * k, 8), 0.8), kf(f(0, 0, -6), 0.84), kf(f(-4 * off, 1, -10 * off), 0.88, { easing: 'ease-in' }), kf(f(off * 90 * k, -y - H, 16 * off, 0.55), 1)], { duration: D });
-        const b = beam(x, P, [[0, 0, 0], [0.05, 0, 0], [0.09, 0, 1], [0.22, 0, 1], [0.29, s1 * 0.55, 1], [0.36, s1, 1], [0.44, (s1 + s2) / 2, 1], [0.52, s2, 1], [0.58, s2 * 0.4, 1], [0.63, 0, 1], [0.74, 0, 1], [0.78, 0, 0], [1, 0, 0]], D);
-        layerUnder(b, el);
-        const up = -P.lift, p = (dx, dy, r, s) => 'translate(' + N(dx) + 'px,' + N(dy) + 'px) rotate(' + r + 'deg) scale(' + (s || 1) + ')';
-        pose(av, [[0], [0.09], [0.12, 'translateY(1px) scale(1.05,.94)'], [0.22, p(0, up, 0)], [0.29, p(s1 * 0.4, up, -12 * tilt)], [0.37, p(s1, up, 6 * tilt)], [0.45, p((s1 + s2) / 2, up, 13 * tilt)], [0.53, p(s2, up, -6 * tilt)], [0.59, p(s2 * 0.4, up, -9 * tilt)], [0.64, p(0, up, 0)], [0.73, 'translateY(0) scale(1.06,.93)'], [0.77, 'translateY(-3px) scale(.98,1.03)'], [0.81], [1]], D);
-        later(D * 0.24, () => twinkle({ x: c.x, y: c.y + up }, 5, k, c.r * 1.25)); later(D * 0.44, () => twinkle({ x: c.x + s2 * 0.6, y: c.y + up }, 4, k, c.r * 1.25));
-        later(D * 0.73, () => { puff(c.x, c.y + c.r, 0, k * 0.8); hearts(c.x, c.y - c.r * 0.9, 2, '#f2788a', k); });
+        const f = (dx, dy, r, sx, sy) => at(c.x + dx, y + dy, W, H, ' rotate(' + (r || 0) + 'deg) scale(' + (sx || 1) + ',' + (sy || sx || 1) + ')'), off = c.x > innerWidth / 2 ? -1 : 1;
+        settle(el, [kf(f(0, 0, 0, 1.08), 0), kf(f(0, 2 * k), 0.05), kf(f(0, 0), 0.1), kf(f(0, 0), 0.52), kf(f(0, 2 * k, 0, 1.13, 0.86), 0.545), kf(f(0, -3 * k, 0, 0.95, 1.08), 0.575), kf(f(0, 0), 0.605),
+          kf(f(0, -7 * k, -9), 0.65), kf(f(0, 0, 0, 1.05, 0.95), 0.69), kf(f(0, -7 * k, 9), 0.73), kf(f(0, 0, 0, 1.05, 0.95), 0.77), kf(f(0, 0), 0.8), kf(f(-4 * off, 1, -10 * off), 0.84, { easing: 'ease-in' }), kf(f(off * 90 * k, -y - H, 16 * off, 0.55), 0.96), kf(f(off * 90 * k, -y - H, 16 * off, 0.55), 1)], { duration: D });
+        [['.gzx-e0', 1, 0], ['.gzx-e1', 0, 1]].forEach(([q, o0, o1]) => part(el, q, [{ offset: 0, opacity: o0, easing: 'steps(1, end)' }, { offset: 0.55, opacity: o1 }, { offset: 1, opacity: o1 }], { duration: D }));
+        layerUnder(beam(x, P, [[0, 0, 0], [0.05, 0, 0], [0.09, 0, 1], [0.6, 0, 1], [0.64, 0, 0], [1, 0, 0]], D), el);
+        const p = (dy, r, sx, sy) => 'translateY(' + N(dy) + 'px) rotate(' + (r || 0) + 'deg) scale(' + (sx || 1) + ',' + (sy || sx || 1) + ')';
+        pose(av, [[0], [0.09], [0.115, 'translateY(1px) scale(1.05,.94)'], [0.2, p(up, -5)], [0.225, p(up, -3, 1.1)], [0.25, p(up, 0, 0.98)], [0.275, p(up, 3, 1.13)], [0.3, p(up, 5, 0.98)], [0.325, p(up, 0, 1.2, 1.1)], [0.35, p(up + 2, 0, 0.92, 0.95)], [0.38, p(up, 4)], [0.46, p(up, -4)], [0.54, p(up, 2)], [0.6, p(up, 0)], [0.645, p(0, 0, 1.08, 0.9)], [0.685, p(-3, 0, 0.97, 1.04)], [0.72], [1]], D);
+        const e = box(spr(HEART, '0 0 32 30'), hw, hh), y0 = c.y + up, y1 = P.low - H * 0.12, T = (t, dx, yy, s, r, o) => ({ offset: t, easing: 'ease-in-out', opacity: o == null ? 1 : o, transform: at(c.x + dx, yy, hw, hh, ' rotate(' + (r || 0) + 'deg) scale(' + s + ')') });
+        layerUnder(e, el);
+        done(e.animate([T(0, 0, y0, 0.2, 0, 0), T(0.318, 0, y0, 0.2, 0, 0), T(0.322, 0, y0, 0.3), T(0.35, 0, y0 - 2, 1.3), T(0.375, 0, y0, 0.95), T(0.4, 0, y0, 1.12), T(0.425, 0, y0, 1), T(0.46, 2 * k, y0 + (y1 - y0) * 0.35, 0.96, 10), T(0.5, -2 * k, y0 + (y1 - y0) * 0.72, 0.8, -8), T(0.535, 0, y1, 0.42), T(0.54, 0, y1, 0.3, 0, 0), T(1, 0, y1, 0.3, 0, 0)], { duration: D, fill: 'both' }), e);
+        later(D * 0.33, () => particles(c.x, y0, 7, ['#f2788a', '#e8455f', '#ffc2cc'], { dist: [22, 40], size: [4, 7], grav: 8, dur: 480 }, k));
+        [0.65, 0.73].forEach((t, i) => later(D * t, () => hearts(c.x + (i ? 1 : -1) * W * 0.3, y, 2, '#e8455f', k)));
+        later(D * 0.655, () => { puff(c.x, c.y + c.r, 0, k * 0.8); cheeks(c, 1300); });
+[0.86, 0.885, 0.91, 0.93].forEach((t, i) => later(D * t, () => {   // 飞走时屁股后头留一串小心
+          const q = [0.06, 0.2, 0.42, 0.66][i], w = c.r * (0.62 - i * 0.05), d = box(spr(HEART, '0 0 32 30'), w, w), px = c.x + off * 90 * k * q - off * 6 * k, py = y - (y + H) * q + H * 0.3;
+          done(d.animate([{ transform: at(px, py, w, w, ' scale(.3)'), opacity: 0 }, { transform: at(px, py - 3, w, w, ' scale(1.1)'), opacity: 1, offset: 0.3 }, { transform: at(px, py - 9, w, w, ' scale(.8)'), opacity: 0 }], { duration: 700, fill: 'both', easing: 'ease-out' }), d);
+        }));
       });
       h.sfx('pufo', FLY);
     }
@@ -565,65 +576,52 @@
       done(e.animate([{ transform: f(1.4), opacity: 0 }, { transform: f(1), opacity: 1, offset: 0.12 }, { transform: f(1), opacity: 0.9, offset: 0.7 }, { transform: f(1), opacity: 0 }], { duration: 1500, fill: 'both' }), e);
     }
 
-    /* 六、招财猫 */
-    const INGOT = spr(ingot(), '0 0 32 22');
-    function catAt(x) {
-      const { c, k } = x, W = Math.max(46, c.r * 2 * 1.56), d = side(c, W * 0.86);
-      return { W, d, x: c.x - d * (c.r + W * 0.4), y: c.y + c.r * 0.28 + k };
-    }
-    const wave = (el, D, ts) => part(el, '.gzx-paw', [{ offset: 0, transform: 'rotate(0deg)' }, ...ts.flatMap((t) => [{ offset: t - 0.03, transform: 'rotate(-10deg)' }, { offset: t + 0.02, transform: 'rotate(34deg)' }, { offset: t + 0.07, transform: 'rotate(-6deg)' }]), { offset: 1, transform: 'rotate(0deg)' }], { duration: D });
-    function hop(p0, p1, w, ms, top, stay, fade) {   // 一只元宝：抛物线跳过去，落稳了待着，最后跳一下没了
-      const hh = w * 22 / 32, e = box(INGOT, w, hh), all = ms + stay + 260, h0 = Math.sqrt(Math.max(1, p0.y - top)), h1 = Math.sqrt(Math.max(1, p1.y - top)), m = h0 / (h0 + h1), fr = [];
-      for (let i = 0; i <= 12; i++) { const f = i / 12; fr.push({ offset: f * ms / all, easing: 'linear', opacity: 1, transform: at(p0.x + (p1.x - p0.x) * f, i === 12 ? p1.y : top + Math.pow(h0 * (f - m) / m, 2), w, hh, ' rotate(' + N((1 - f) * (p1.x > p0.x ? -200 : 200) + (p1.r || 0)) + 'deg)') }); }
-      const st = (y, s, t, o) => ({ offset: t, easing: 'ease-in-out', opacity: o == null ? 1 : o, transform: at(p1.x, p1.y + y, w, hh, ' rotate(' + (p1.r || 0) + 'deg) scale(' + s + ')') });
-      if (stay) fr.push(st(1, '1.12,.84', (ms + 60) / all), st(0, '1', (ms + 130) / all), st(0, '1', (ms + stay) / all), st(-5, '1.05', (ms + stay + 90) / all));
-      fr.push(st(fade || -2, stay ? '.5' : '.7', 1, 0));
-      done(e.animate(fr, { duration: all, fill: 'both' }), e);
-    }
-    function catIn(x) {   // 招一下手，天上掉一拨元宝，越掉越多，最后你坐在元宝堆上发光
-      const { c, k, av, a } = x, P = catAt(x), W = P.W, D = 3700, T = [0.13, 0.27, 0.41], iw = c.r * 0.98;
-      const SLOT = [[[0, 1.02, 0]], [[-0.72, 0.9, -12], [0.72, 0.9, 12]], [[-0.36, 0.72, 6], [0.38, 0.72, -6], [-1.2, 1.06, -4], [1.2, 1.06, 6]]];
-      toss(spr(cat()), a, P, W, W, { r0: -20 * P.d, r1: 0, flip: P.d < 0 }, (el) => {
-        const f = (y, sx, sy) => at(P.x, P.y + y, W, W, ' scale(' + sx * P.d + ',' + sy + ')');
-        settle(el, [kf(f(2, 1.14, 0.84), 0), kf(f(-3 * k, 0.95, 1.06), 0.04), kf(f(0, 1, 1), 0.08), ...T.flatMap((t) => [kf(f(0, 1, 1), t - 0.03), kf(f(1, 1.05, 0.95), t + 0.02), kf(f(0, 1, 1), t + 0.07)]),
-          kf(f(0, 1, 1), 0.6), kf(f(-9 * k, 0.96, 1.05), 0.65), kf(f(0, 1.07, 0.93), 0.7), kf(f(0, 1, 1), 0.74), kf(f(0, 1, 1), 0.92), kf(f(5 * k, 0.75, 0.75), 1, { opacity: 0 })], { duration: D });
-        puff(P.x, P.y + W * 0.44, 0, k * 0.8); wave(el, D, T);
-        T.forEach((t, i) => SLOT[i].forEach(([u, v, r], j) => later(D * (t + 0.03) + j * 60, () => {
-          const p1 = { x: c.x + u * c.r, y: c.y + v * c.r, r }, y0 = Math.max(-20, c.y - c.r * 4.2);
-          hop({ x: c.x + (u * 0.5 + rnd(-0.3, 0.3)) * c.r, y: y0 }, p1, iw, 330, y0 - 2, D * (0.9 - t - 0.03) - 330 - j * 60, -4);
-          later(330, () => particles(p1.x, p1.y, 2, ['#f8d35e', '#fff0b8'], { spread: [200, 340], dist: [8, 18], size: [3, 5], grav: 12, dur: 380 }, k));
-        })));
-        const hit = T.map((t) => t + 0.03 + 330 / D);
-        pose(av, [[0], ...hit.flatMap((t, i) => [[t], [t + 0.02, 'translateY(' + (1 + i) + 'px) scale(1.05,.94)'], [t + 0.055, 'translateY(' + -(2 + i * 1.5) + 'px) scale(.98,1.03)'], [t + 0.09]]), [0.66], [0.71, 'translateY(-7px) scale(1.07)'], [0.76, 'translateY(1px) scale(1.04,.96)'], [0.8], [1]], D);
-        later(D * 0.63, () => { glow(c, '#f8c84a'); twinkle(c, 6, k, c.r * 1.55); });
+    /* 六、加冕 */
+    const CROWN = spr(crown(), CROWN_VB), TILT = -7;
+    // 皇冠飞过来，停在头顶上，落下去戴好；从 land 起跟着头像走（F = 头像自己的动作）
+    function crownOn(x, D, F, land, t9, then) {
+      const { c, av, a, k } = x, w = Math.max(30, c.r * 1.62), hh = w * 53 / 64, dx = -c.r * 0.1, dy = -c.r * 0.62 - hh * 0.3, top = Math.max(hh / 2 + 6, c.y + dy - c.r * 1.25);
+      const wrap = '<div style="width:100%;height:100%;transform:rotate(' + TILT + 'deg)">' + CROWN + '</div>';
+      toss(wrap, a, { x: c.x + dx, y: top }, w, hh, { r0: -340, r1: 0, lift: 70 }, (el) => {
+        const f = (yy, r, s) => at(c.x + dx, yy, w, hh, ' rotate(' + (r || 0) + 'deg) scale(' + (s || 1) + ')');
+        settle(el, [kf(f(top, 0, 1.06), 0), kf(f(top - 3 * k, 5, 1.12), land * 0.55, { easing: 'cubic-bezier(.6,0,.9,.5)' }), kf(f(c.y + dy), land), kf(f(c.y + dy), land + 0.001, { opacity: 0 }), kf(f(c.y + dy), 1, { opacity: 0 })], { duration: D });
+        stick.c = c; pose(av, F, D); stick(wrap, w, hh, dx, dy, F, D, land, t9, 0.05);
+        later(D * land, () => { puff(c.x - c.r * 0.5, c.y + c.r, -1, k * 0.8); puff(c.x + c.r * 0.5, c.y + c.r, 1, k * 0.8); });
+        then();
       });
-      h.sfx('pcat', FLY);
     }
-    function catX(x) {   // 招一下手，机器人身上就飞走一只元宝：一圈圈瘦下去、脸都灰了。最后猫扔回来一只，正好砸在头上
-      const { c, k, av, a } = x, P = catAt(x), W = P.W, D = 4300, T = [0.11, 0.21, 0.31, 0.41], iw = c.r * 0.98, foot = P.y + W * 0.42;
-      const SLOT = [[-0.1, 0, 0], [-0.4, -0.02, -8], [0.2, -0.01, 8], [-0.22, -0.13, 4]], back = 0.55;
-      toss(spr(cat({ sly: 1 })), a, P, W, W, { r0: -20 * P.d, r1: 0, flip: P.d < 0 }, (el) => {
-        const f = (y, sx, sy, r) => at(P.x, P.y + y, W, W, ' rotate(' + (r || 0) * P.d + 'deg) scale(' + sx * P.d + ',' + sy + ')');
-        settle(el, [kf(f(2, 1.14, 0.84), 0), kf(f(0, 1, 1), 0.06), ...T.flatMap((t, i) => [kf(f(0, 1 + i * 0.03, 1 + i * 0.03), t - 0.03), kf(f(1, 1.06 + i * 0.03, 0.96 + i * 0.03), t + 0.02)]), kf(f(0, 1.1, 1.1), 0.48),
-          kf(f(0, 1.1, 1.1, -8), 0.5), kf(f(0, 1.1, 1.1, -10), back - 0.03, { easing: 'ease-in' }), kf(f(0, 1.1, 1.1, 14), back), kf(f(0, 1.1, 1.1), back + 0.05), kf(f(-8 * k, 1.08, 1.14), 0.72), kf(f(0, 1.16, 1.04), 0.76), kf(f(0, 1.1, 1.1), 0.8), kf(f(0, 1.1, 1.1), 0.92), kf(f(5 * k, 0.8, 0.8), 1, { opacity: 0 })], { duration: D });
-        puff(P.x, P.y + W * 0.44, 0, k * 0.8); wave(el, D, T.concat(back));
-        T.forEach((t, i) => later(D * (t + 0.01), () => {
-          const [u, v, r] = SLOT[i]; hop({ x: c.x, y: c.y - c.r * 0.3 }, { x: P.x + P.d * u * W, y: foot + v * W, r }, iw, 420, Math.max(6, c.y - c.r * 2.5), D * (0.91 - t) - 420, -4);
-          particles(c.x, c.y - c.r * 0.4, 4, ['#f8d35e', '#fff0b8'], { spread: [220, 320], dist: [12, 26], size: [4, 6], grav: 14, dur: 420 }, k);
-        }));
-        const S = [[1, 1, 0], [0.93, 0.97, 0.3], [0.86, 0.94, 0.55], [0.78, 0.91, 0.8], [0.7, 0.88, 1]], G = (i, sx, sy, g0) => ({ transform: 'translateY(' + N((1 - S[i][1]) * c.r) + 'px) scale(' + N(S[i][0] * (sx || 1)) + ',' + N(S[i][1] * (sy || 1)) + ')', filter: 'grayscale(' + (g0 == null ? S[i][2] : g0) + ')' });
-        const land = back + 360 / D, fr = [Object.assign(G(0), { offset: 0 })];
-        T.forEach((t, i) => fr.push(Object.assign(G(i), { offset: t }), Object.assign(G(i, 1.1, 0.9), { offset: t + 0.02 }), Object.assign(G(i + 1, 0.94, 1.08), { offset: t + 0.05 }), Object.assign(G(i + 1), { offset: t + 0.08 })));
-        fr.push(Object.assign(G(4), { offset: land }), Object.assign(G(0, 1.2, 0.7, 1), { offset: land + 0.02 }), Object.assign(G(0, 0.93, 1.08, 0.4), { offset: land + 0.07 }), Object.assign(G(0, 1.04, 0.97), { offset: land + 0.11 }), Object.assign(G(0), { offset: land + 0.14 }), Object.assign(G(0), { offset: 1 }));
-        av.animate(fr.map((q) => Object.assign({ easing: 'ease-in-out' }, q)), { duration: D });
-        later(D * 0.46, () => drips(c.x, c.y - c.r * 0.6, '#a9d8f2', k * 0.8));
-        later(D * back, () => { const head = { x: c.x, y: c.y - c.r * 0.72 }; hop({ x: P.x + P.d * W * 0.36, y: P.y - W * 0.3 }, head, iw * 1.15, 360, Math.max(8, c.y - c.r * 2.6), 0, -16);
-          later(360, () => { burst(head.x, head.y, 44 * k); bump(c, k); particles(head.x, head.y, 7, ['#f8d35e', '#fff0b8', '#f0a94a'], { dist: [22, 42], size: [4, 7], grav: 18, dur: 560 }, k); }); });
+    // 肩上披的（红袍 / 花边领）：从脖子底下「唰」地展开
+    function wear(x, svg, u, F, D, t0, t9) {
+      const { c } = x, s = c.r / 32 * u, e = stick(svg, 96 * s, 52 * s, 0, 28 * s, F, D, t0, t9, 0.05), i = e.firstElementChild; i.style.transformOrigin = '50% 0';
+      i.animate([{ transform: 'scale(.3,.15)' }, { transform: 'scale(1.1,1.16)', offset: 0.45 }, { transform: 'scale(.97,.95)', offset: 0.72 }, { transform: 'none' }], { duration: 420, delay: D * t0, easing: 'ease-out', fill: 'backwards' });
+    }
+    function crownIn(x) {   // 皇冠落到头上，红袍一披，挺起胸，左右点点头
+      const { c, k } = x, D = 3700, big = 'translateY(-3px) scale(1.09)', nod = (r) => 'translateY(-4px) rotate(' + r + 'deg) scale(1.09)';
+      const F = [[0], [0.15], [0.175, 'translateY(3px) scale(1.12,.84)'], [0.21, 'translateY(-4px) scale(.96,1.07)'], [0.245], [0.28], [0.32, 'translateY(2px) scale(1.04,.94)'], [0.37, 'translateY(-6px) scale(1.16)'], [0.42, big], [0.47, big], [0.54, nod(-10)], [0.59, nod(-10)], [0.67, nod(10)], [0.72, nod(10)], [0.78, big], [0.88, big], [0.94], [1]];
+      crownOn(x, D, F, 0.15, 0.89, () => {
+        wear(x, spr(ROBE, '0 0 96 52'), 0.9, F, D, 0.28, 0.89);
+        later(D * 0.36, () => { particles(c.x, c.y - c.r * 0.6, 12, ['#f6bd3a', '#ffdf7a', '#d9402f'], { spread: [200, 340], dist: [34, 62], size: [4, 7], grav: 40, dur: 900 }, k); });
       });
-      h.sfx('pcatx', FLY);
+      h.sfx('pcrown', FLY);
+    }
+    function crownX(x) {   // 刚挺起胸得意，「砰」：皇冠变小丑帽、红袍变花边领、多了个红鼻子，甩半天才甩掉
+      const { c, k } = x, D = 4700, POP = 0.4, OFF = 0.86, big = 'translateY(-4px) rotate(-7deg) scale(1.12)';
+      const F = [[0], [0.12], [0.14, 'translateY(3px) scale(1.12,.84)'], [0.17, 'translateY(-4px) scale(.96,1.07)'], [0.2], [0.23, 'translateY(2px) scale(1.04,.94)'], [0.27, 'translateY(-6px) scale(1.18)'], [0.31, big], [0.385, big, 'ease-in'], [POP, 'scale(1.3,.7)'], [0.43, 'translateY(-9px) scale(.88,1.18)'], [0.46, 'translateY(1px) scale(1.07,.93)'], [0.49], [0.6],
+        [0.63, 'rotate(-15deg)'], [0.67, 'rotate(15deg)'], [0.71, 'rotate(-15deg)'], [0.75, 'rotate(15deg)'], [0.785, 'rotate(-9deg)'], [0.81], [0.835, 'translateY(2px) scale(1.12,.86)'], [OFF, 'translateY(-6px) scale(.95,1.08)'], [0.89, 'translateY(1px) scale(1.04,.96)'], [0.92], [1]];
+      crownOn(x, D, F, 0.12, POP - 0.002, () => {
+        wear(x, spr(ROBE, '0 0 96 52'), 0.9, F, D, 0.21, POP - 0.002);
+        const w = c.r * 1.86, hh = w * 60 / 82, j = stick(spr(JESTER, '-5 -5 82 65'), w, hh, 0, -c.r * 0.62 - hh * 0.32, F, D, POP, OFF).firstElementChild; j.style.transformOrigin = '50% 100%';
+        j.animate([{ transform: 'scale(.7,.2)' }, { transform: 'scale(.86,1.35)', offset: 0.3 }, { transform: 'scale(1.12,.84)', offset: 0.55 }, { transform: 'scale(.96,1.06)', offset: 0.78 }, { transform: 'none' }], { duration: 520, delay: D * POP, easing: 'ease-out', fill: 'backwards' });
+        wear(x, spr(RUFF, '0 0 96 52'), 0.92, F, D, POP, OFF);
+        stick(raw(circ(16, 16, 14, '#e0483c', ' stroke="#9d2c26" stroke-width="2.4"') + stk('M9 13.4C10 10.4 12 9 14.4 8.6', '#ffb3a8', 3), '0 0 32 32'), c.r * 0.56, c.r * 0.56, 0, c.r * 0.26, F, D, POP, OFF);
+        later(D * (POP - 0.005), () => { burst(c.x, c.y - c.r * 0.5, 62 * k); particles(c.x, c.y - c.r * 0.6, 14, ['#d9483f', '#ffd35c', '#3f8f9a'], { dist: [34, 62], size: [5, 8], grav: 26, dur: 700 }, k); });
+        later(D * 0.52, () => drips(c.x, c.y - c.r * 0.5, '#a9d8f2', k * 0.8));
+        later(D * OFF, () => particles(c.x, c.y, 16, ['#d9483f', '#ffd35c', '#3f8f9a', '#fffaf0'], { dist: [30, 58], size: [5, 9], grav: 26, dur: 620 }, k));
+      });
+      h.sfx('pcrownx', FLY);
     }
 
-    const RUN = { tea: teaIn, teax: teaX, pinch: pinchIn, pinchx: pinchX, ufo: ufoIn, ufox: ufoX, fire: fireIn, firex: fireX, koi: koiIn, koix: koiX, cat: catIn, catx: catX };
+    const RUN = { tea: teaIn, teax: teaX, pinch: pinchIn, pinchx: pinchX, ufo: ufoIn, ufox: ufoX, fire: fireIn, firex: fireX, koi: koiIn, koix: koiX, crown: crownIn, crownx: crownX };
     /* a = 谁扔的头像中心、c = 挨的人的头像 { x, y, r }、av = 他的头像元素、bot = 是不是机器人。返回动画多长（给机器人的回应往后排） */
     function play(prop, o) {
       const c = o.c, kind = prop + (o.bot ? 'x' : ''), max = o.big || 1.1;
@@ -633,5 +631,5 @@
     return { play };
   }
 
-  root.GongzhuEmoX = { KEYS, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { tea, hand, ufo, cat, ingot, rocket, koi, koiGold, SOOT, UMB, GATE, WAVE } };
+  root.GongzhuEmoX = { KEYS, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { tea, hand, ufo, crown, ROBE, JESTER, RUFF, HEART, rocket, koi, koiGold, SOOT, UMB, GATE, WAVE } };
 })(window);
