@@ -2974,12 +2974,14 @@
   // 这一局入账：累计分、猪币、战绩一起记好并存档（画面由 finishRound 接着演）
   function bookRound() {
     const r = match.round;
+    const subs = GZREV && match.hl ? match.hl.plays.filter((p) => p[3] && p[0] === 0).map((p) => p[1]) : [];   // 托管 / 超时替我出的牌：复盘不算到我头上
     if (HL && match.hl) HL.finish(match, r);
     const scores = R.roundScores(r);
     for (let s = 0; s < 4; s++) match.totals[s] += scores[s];
     match.pigTaker = r.pigTaker;
     if (GZEXP && !match.online && !match.demo && !match.tutorial && !match.rules.expose) expAskDue = true;   // 打完一局不明牌的：回主页面时问一次要不要试明牌
     match.last = { roundNo: match.roundNo, captured: r.captured.map((c) => c.slice()), scores, ctx: R.scoreCtx(r), myEx: r.exposed.some((e) => e[1] === 0) };
+    if (GZREV) match.last.rv = revOf(r, subs);
     match.history = (match.history || []).concat([match.last]);   // 每局得分：这一盘每一局的分和各家吃了什么
     match.round = null;
     match.over = R.isMatchOver(match.totals, match.rules, match.roundNo);
@@ -3159,6 +3161,7 @@
     clearSelection();
     try { if (mePv && mePv.stopFly) mePv.stopFly(els.dialog); } catch (_) {}   // 结算 / 领奖台上还在飞的金币跟着弹窗一起收掉
     closeSub(); els.mask.hidden = true; els.dialog.innerHTML = ''; resumeClock();
+    if (window.GongzhuReview) window.GongzhuReview.close();   // 复盘开着时下一局开始了（联机）/ 换了别的：跟着收
     if (ROOM2 && online) syncNextBar();
     if (back) Promise.resolve().then(backToSettle);   // 等这一下点击做完：接着开局 / 回主页 / 换别的弹窗的就不用回
   }
@@ -3183,6 +3186,20 @@
     draw();
     if (fanSqueezed(box)) { row.classList.add('is-stack'); draw(); }
     if (GZNAME && !row.classList.contains('is-stack') && capsHitName(row)) { row.classList.add('is-stack'); draw(); }   // 见 GZNAME
+  }
+  /* ?gzrev=b 预览（2026-12-24 用户：不做实时提示，改成打完复盘，所有人免费）：每局结算页「下一局」左边、「分数」里某一局的明细底下各一颗「复盘」，
+   * 点开一整页（gongzhu-review.js），看这一局最可惜的几手。一局打完就能从出牌记录还原四家的牌，不用另外问服务器 */
+  const GZREV = new URLSearchParams(location.search).get('gzrev') === 'b';
+  function revOf(r, subs) {
+    const plays = [].concat(...r.history.map((h) => h.plays.map((p) => [p.seat, p.card])));
+    if (r.history.length !== 13 || plays.length !== 52 || plays.some((p) => !(p[1] >= 0 && p[1] < 52))) return null;   // 中途进房、没看全的：不给
+    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
+  }
+  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && !match.tutorial && !match.demo && !watching());
+  const REV_BTN = '<button type="button" class="gz-btn" data-rev><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>复盘</button>';
+  function openReview(h, next) {
+    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map(faceHtml), names: NAMES.slice(), next,
+      B: { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) } });
   }
   /* 结算：每家一行 = 名字 · 吃牌（同一套小牌陈列） · 本局 · 累计；不写算式文字 */
   function showSettlement() {
@@ -3219,6 +3236,12 @@
       (match.tutorial && match.adv && !GZLEARN ? '<p class="gz-tut-tip">' + inlineCards(TADV().TIP) + '</p>' : '') +   // ?gzlearn=b：进阶教程完成页不加说明（用户 2026-12-09）
       '<div class="gz-actions">' + (lastStep ? '<button type="button" class="gz-btn gz-btn-primary" data-act="to-final" data-autofocus>查看排行榜</button>' : settleActions()) + '</div>',
       (d) => {
+        const go = d.querySelector('.gz-dialog-foot .gz-btn-primary');
+        if (canRev(last) && go && (lastStep || !match.over)) {
+          go.insertAdjacentHTML('beforebegin', REV_BTN);
+          go.parentNode.classList.add('has-rev');
+          d.querySelector('[data-rev]').addEventListener('click', () => openReview(last, { label: go.disabled ? '返回' : go.textContent, go: () => { if (go.isConnected && !go.disabled) go.click(); } }));
+        }
         // 默认一行：名字 · 吃牌 · 本局 · 累计。谁的牌在这一行里挤得看不清，谁就换成「名字和分数一行、吃牌放下一行」，
         // 下一行还放不下就把红桃扇再挪到第三行；放得下的人照旧一行，不硬撑开
         settleBox(d);
@@ -3846,7 +3869,7 @@
    * 单机记在存档里；联机的分来自服务器（刷新也在），各家吃了什么只有自己看着打完的那几局才有 */
   function keepRoundCaps(matchNo, last) {
     if (!online || !last || !last.captured) return;
-    online.roundCaps[matchNo + ':' + last.roundNo] = { captured: last.captured, ctx: last.ctx };
+    online.roundCaps[matchNo + ':' + last.roundNo] = Object.assign({ captured: last.captured, ctx: last.ctx }, last.rv && { rv: last.rv });
     // 跟着联机会话存一份：刷新页面后，之前看着打完的那几局还能点开。只留这一盘的（换了一盘就丢掉上一盘的）
     const keep = {};
     Object.keys(online.roundCaps).forEach((k) => { if (k.split(':')[0] === String(matchNo)) keep[k] = online.roundCaps[k]; });
@@ -4374,8 +4397,9 @@
     box.innerHTML = textSuits('<h2>第 ' + h.roundNo + ' 局</h2>' + (full ? resBars(order, h, [], (s) => s === 0 && !watching(), t) : '<div class="gz-res">' +
       [0, 1, 2, 3].map((s) => '<div class="gz-res-row is-3col" data-seat="' + s + '"><span class="gz-res-name">' + esc(NAMES[s]) + '</span>' +
         '<span class="gz-res-caps gz-caps"></span><span class="gz-res-n gz-num ' + cls(h.scores[s]) + '">' + signed(h.scores[s]) + '</span></div>').join('') + '</div>') +
-      '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-sub-close>好</button></div>');
+      '<div class="gz-actions">' + (canRev(h) ? REV_BTN : '') + '<button type="button" class="gz-btn gz-btn-primary" data-sub-close>好</button></div>');
     subMask.hidden = false;
+    if (canRev(h)) box.querySelector('[data-rev]').addEventListener('click', () => openReview(h, { label: '好', go: () => {} }));
     dyeNames();
     if (full) fitNames(box);
     box.querySelectorAll('.gz-res-row, .gzb-row').forEach((row) => rowCaps(row, h));
@@ -5999,7 +6023,7 @@
   // 单张、并排不叠的牌：花色在右上（和打到桌上的牌一样）；叠着的（stacked）只露左边一条，花色写在左边点数下面（和手牌一样）。2026-12-22 用户
   function cardHtml(c, cls, stacked) {
     const el = buildCard(c);
-    el.classList.add(cls);
+    el.classList.add(...[].concat(cls));
     el.classList.toggle('gz-handlike', !!stacked);
     return el.outerHTML;
   }
@@ -7327,6 +7351,7 @@
         const gv = online.st.game;
         match.totals = rot(ev.totals);
         match.last = { roundNo: ev.roundNo, captured: r.captured.map((c) => c.slice()), scores: rot(ev.scores), ctx: R.scoreCtx(r), myEx: r.exposed.some((e) => e[1] === 0) };
+        if (GZREV && !online.watching) match.last.rv = revOf(r, []);
         keepRoundCaps(gv.matchNo, match.last);
         match.round = null;
         match.over = gv.phase === 'match_end' && gv.roundNo === ev.roundNo;
