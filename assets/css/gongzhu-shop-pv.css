@@ -290,7 +290,30 @@
 .gzsh-price.is-off b { color: #a9802f; }
 .gzsh-tile .gzsh-price.is-off { flex-wrap: wrap; justify-content: center; row-gap: 1px; }
 .gzsh-tile .gzsh-price.is-off s { flex-basis: 100%; margin: 0; text-align: center; font: 400 10.5px/1.1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
-/* ?gzvt=b 会员资历：金卡（原样）/ 铂金卡 is-t1 / 黑金卡 is-t2 —— 只变外观 */
+/* 会员三档卡：金卡 / 铂金卡 is-t1 / 黑金卡 is-t2 —— 只变外观。
+ * 金卡 2026-12-24 用户挑的：真的是金色（原来和黑金卡一样是黑底，分不开）；会员中心、商店那条、续费窗、各种弹窗里的金卡都是这一张 */
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) { color: #4a3208; background: linear-gradient(112deg, rgba(255, 255, 255, 0) 32%, rgba(255, 252, 236, 0.6) 46%, rgba(255, 255, 255, 0) 58%), linear-gradient(158deg, #f8e6b2 0%, #e6c06a 46%, #f0d38a 70%, #cf9f42 100%);
+  box-shadow: 0 0 0 1px rgba(150, 106, 28, 0.55), 0 12px 26px rgba(90, 60, 14, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off)::before { border-color: rgba(122, 84, 16, 0.45); }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzsh-mc-bg { fill: rgba(122, 84, 16, 0.09); }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-ch b { background: none; color: #3b2808; -webkit-text-fill-color: currentColor; }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzsh-mc-em { color: #5d3f0a; }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-ch small { color: #5d3f0a; border-color: rgba(93, 63, 10, 0.5); }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) :is(.gzvc-holder small, .gzvc-cf small, .gzvc-left, .gzvc-pl-t small) { color: #75541a; }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) :is(.gzvc-holder b, .gzvc-cf b) { color: #2f2006; }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-pl-b { background: #1d1813; border-color: #1d1813; color: #f3dc9b; box-shadow: 0 2px 0 #6d4c10; }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-pl-b:disabled { background: rgba(59, 40, 8, 0.14); border-color: rgba(93, 63, 10, 0.3); color: #5d3f0a; box-shadow: none; }
+.gzsh-rn-card:not(.is-t1, .is-t2) { color: #5d3f0a; background: linear-gradient(112deg, rgba(255, 255, 255, 0) 40%, rgba(255, 252, 236, 0.55) 52%, rgba(255, 255, 255, 0) 62%), linear-gradient(158deg, #f8e6b2 0%, #e6c06a 46%, #f0d38a 70%, #cf9f42 100%); }
+.gzsh-rn-card:not(.is-t1, .is-t2)::before { border-color: rgba(122, 84, 16, 0.45); }
+.gzsh-rn-card.is-t1 { color: #2c2a26; background: linear-gradient(160deg, #f1efe9 0%, #cfcbc2 48%, #e4e1da 70%, #b4afa4 100%); }
+.gzsh-rn-card.is-t1::before { border-color: rgba(169, 128, 47, 0.55); }
+.gzsh-rn-card:not(.is-t2) > b { background: none; color: #3b2808; -webkit-text-fill-color: currentColor; }
+.gzsh-rn-card:not(.is-t2) .gzsh-mc-em { color: #5d3f0a; }
+.gzsh-rn-card:not(.is-t2) .gzsh-rn-dt :is(small, i) { color: #75541a; }
+.gzsh-rn-card:not(.is-t2) .gzsh-rn-dt em { color: rgba(47, 32, 6, 0.62); }
+.gzsh-rn-card:not(.is-t2) .gzsh-rn-dt .is-new em { color: #2f2006; }
+.gzsh-rn-card.is-t1 :is(b, .gzsh-rn-dt em) { color: #1d1b18; }
+.gzsh-rn-card.is-t1 .gzsh-rn-dt :is(small, i) { color: rgba(44, 42, 38, 0.7); }
 .gzsh-mcard.is-t1, .gzvc-card.is-t1 { color: #2c2a26; background: linear-gradient(118deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.55) 46%, rgba(255, 255, 255, 0) 60%), linear-gradient(160deg, #f1efe9 0%, #cfcbc2 48%, #e4e1da 70%, #b4afa4 100%);
   box-shadow: 0 0 0 1px rgba(120, 114, 102, 0.55), 0 12px 26px rgba(29, 27, 24, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
 .gzsh-mcard.is-t1::before, .gzvc-card.is-t1::before { border-color: rgba(169, 128, 47, 0.55); }
@@ -377,8 +400,14 @@
 .gzvc-was { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(230, 201, 131, 0.16); border: 1px solid rgba(230, 201, 131, 0.5); font-size: 10.5px; letter-spacing: 0.1em; color: #e6c983; }
 .gzvc-rbar.is-pause i { background: repeating-linear-gradient(135deg, rgba(200, 192, 176, 0.55) 0 4px, rgba(200, 192, 176, 0.3) 4px 8px); }
 .gzvc-was-sec .gzvc-sub { margin-bottom: 0; }
-.gzvc-card.is-exp { background: radial-gradient(120% 100% at 90% 0%, #3a3732 0%, #1f1d1a 55%, #151412 100%); }
-.gzvc-card.is-exp > :not(.gzvc-cf), .gzvc-card.is-exp .gzvc-cf > span:not(.gzvc-buy) { filter: saturate(0.3) brightness(0.85); }
+/* 过期：褪了色的卡（黑灰的会被当成黑金卡） */
+.gzvc .gzvc-in .gzvc-card.is-exp { color: #6a6252; background: linear-gradient(158deg, #efe9dd 0%, #d6cebd 46%, #e3dccd 70%, #c2b9a6 100%); box-shadow: 0 12px 22px rgba(90, 80, 60, 0.26), 0 0 0 1.5px #b9ae98; }
+.gzvc-card.is-exp::before { border-color: rgba(90, 80, 60, 0.32); }
+.gzvc-card.is-exp .gzsh-mc-bg { fill: rgba(70, 60, 40, 0.06); }
+.gzvc-card.is-exp .gzvc-ch b { background: none; color: #5a5344; -webkit-text-fill-color: currentColor; }
+.gzvc-card.is-exp :is(.gzsh-mc-em, .gzvc-ch small) { color: #6a6252; border-color: rgba(90, 80, 60, 0.45); }
+.gzvc-card.is-exp :is(.gzvc-holder small, .gzvc-cf small, .gzvc-pl-t small) { color: #7a7160; }
+.gzvc-card.is-exp :is(.gzvc-holder b, .gzvc-cf b) { color: #3d382d; }
 /* 非会员：价钱 + 开通键放在卡右下角（2026-12-13 用户嫌卡下托板层次怪） */
 .gzvc-buy { display: flex; flex-direction: column !important; align-items: flex-end; gap: 7px !important; }
 .gzvc-cf .gzvc-pl-t { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; color: #e6c983; }
@@ -387,6 +416,7 @@
 .gzvc-cf .gzvc-pl-t b { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #f1dca0; letter-spacing: 0.02em; }
 .gzvc-pl-b { flex: none; min-width: 88px; height: 34px; padding: 0 16px; border-radius: 17px; border: 1px solid #8a6a2a; background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; font: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; box-shadow: 0 2px 0 #8a6a2a; cursor: pointer; }
 .gzvc-pl-b:disabled { letter-spacing: 0.04em; background: rgba(230, 201, 131, 0.18); border-color: rgba(230, 201, 131, 0.3); color: rgba(241, 220, 160, 0.6); box-shadow: none; cursor: default; }
+.gzvc-card.is-exp .gzvc-pl-b:disabled { background: rgba(70, 60, 40, 0.12); border-color: rgba(90, 80, 60, 0.3); color: #6a6252; }
 /* 非会员：卡 + 开通托板一体 */
 .gzvc-hero { margin-bottom: 16px; }
 .gzvc-hero .gzvc-card { position: relative; z-index: 1; margin-bottom: 0; }
@@ -413,6 +443,7 @@
 /* 2026-12-13 用户：扫光不只黑金卡，所有会员卡平时都有（小卡、过期 / 没开的不扫） */
 .gzvc-card::after, .gzsh-mcard::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 236, 180, 0.2) 50%, transparent 62%); background-size: 260% 100%; animation: gzvt-sheen 6s ease-in-out infinite; }
 .gzvc-card.is-t1::after, .gzsh-mcard.is-t1::after { background-image: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%); }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off)::after { background-image: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.6) 50%, transparent 62%); }
 .gzvt-mini > .gzvc-card::after, .gzvc-card.is-exp::after, .gzvc-card.is-off::after { content: none; }
 @media (prefers-reduced-motion: reduce) { .gzvc-card::after, .gzsh-mcard::after { animation: none; } }
 

@@ -503,7 +503,7 @@
       const paint = () => {
         const [n, p] = RENEW[sel], ok = n * p <= bal(), to = Math.max(Date.now(), d.vip || 0) + n * 30 * 864e5;
         m.innerHTML = '<div class="gzsh-rnb" role="dialog" aria-label="续费会员"><h3>续费会员</h3>' +
-          '<div class="gzsh-rn-card"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b>' +
+          '<div class="gzsh-rn-card is-t' + vtier() + '"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b>' +
           '<div class="gzsh-rn-dt"><span><small>' + (vipOn() ? '现在到期' : '已于') + '</small><em>' + ymd(d.vip) + '</em></span><i aria-hidden="true">→</i><span class="is-new"><small>续费后</small><em>' + ymd(to) + '</em></span></div></div>' +
           '<div class="gzsh-rn-opts" role="radiogroup">' + RENEW.map(([k, q], i) => {
             const tot = k * q, save = k * 30000 - tot, poor = tot > bal();
@@ -605,7 +605,7 @@
      * 没开过 = 卡面压暗 +「未开通」章、有效期写「开通后至 今天 + 30 天」；过期 = 「已过期」章、写哪天到期、资历续上接着累计。
      * 下面一句讲值不值（一个月 30,000，每天用满按原价约拿回多少），四格写开通后有什么（金卡那档），资历三张卡，专属外观挂「会员专享」（点了去商店试看），
      * 最底下金键「开通会员 30 天」，不够就灰、写还差多少（商店不救济）。开通成功就地切成会员版 */
-    // 整页一体：夜里的山，卡悬在天上，山脊 = 会员等级（st：on 会员 / pause 过期 / none 没开过）
+    // 整页一体：和签到同一片天和山，卡悬在天上，山脊 = 会员等级（st：on 会员 / pause 过期 / none 没开过）
     function clubHtml(D, card, st) {
       const vd = st === 'none' ? 0 : vdays(), tr = st === 'none' ? -1 : vtier(), nx = VT[tr + 1], mx = VT[2][0];
       const more = '<button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';

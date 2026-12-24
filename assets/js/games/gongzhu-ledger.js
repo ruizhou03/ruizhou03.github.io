@@ -156,13 +156,23 @@
     return out;
   }
 
-  // 纵轴：几条整数线（want = 大概分几格）
+  /* 纵轴：几条整数线（want = 大概分几格）。四个时间段同一条规矩（2026-12-24 用户：范围太窄，小波动看着像大起大落）：
+   * 上下至少差 5,000，余额过 5 万的至少差余额的一成；真实起落比这更大才跟着放大。撑开时数据居中，不画到 0 以下 */
   function ticks(vals, want) {
     let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-    if (hi - lo < 200) { const m = (hi + lo) / 2, p = Math.max(200, Math.abs(m) * 0.04); lo = lo >= 0 ? Math.max(0, m - p) : m - p; hi = m + p; }
+    const span = Math.max(5000, Math.abs(hi) * 0.1);
+    if (hi - lo < span) { const m = (hi + lo) / 2; lo = lo >= 0 ? Math.max(0, m - span / 2) : m - span / 2; hi = lo + span; }
     const raw = (hi - lo) / (want || 2), k = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map((q) => q * k).find((q) => q >= raw) || 10 * k;
     const y0 = Math.floor(lo / st) * st, y1 = Math.ceil(hi / st) * st, out = [];
     for (let y = y0; y <= y1 + st / 2; y += st) out.push(y);
+    return out;
+  }
+
+  /* 今天的台阶线：挨得太近的几笔（不到 gap，横轴 0–1）并成一级，停在最后那笔之后的余额上。不然打完一盘输了、紧接着领任务，
+   * 一下一上两道竖线叠在一起，看着像悬空的线头。只管线怎么画，每一笔照样按得到、读得出 */
+  function thin(pts, gap) {
+    const out = [];
+    pts.forEach((p, i) => { const q = out[out.length - 1]; if (i > 1 && p.x - q.x < gap) q.v = p.v; else out.push({ x: p.x, v: p.v }); });
     return out;
   }
 
@@ -191,14 +201,17 @@
     function draw(box, v, full) {
       const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight);
       if (!W || !H || !v.pts.length) return null;
-      const ys = ticks(v.pts.map((p) => p.v), full ? 3 : 2), lab = ys.map(fmt);
+      const L = v.step ? thin(v.pts, 12 / Math.max(120, Math.min(W, W < 900 ? 600 : 980) - 125)) : v.pts;   // 12 像素（125 = 左边纵轴的字 + 右边留空）
+      const on = (x) => { let y = L[0].v; L.forEach((p) => { if (p.x <= x) y = p.v; }); return y; };   // 线上这一处的高度：按住时小猪站在线上，不跟着并掉的那几笔跳
+      const ys = ticks(L.map((p) => p.v), full ? 3 : 2), lab = ys.map(fmt);
       if (full && RG()) {   // 整页一体：这条线就是山脊，小猪站在上面（gongzhu-ridge-pv.js）
-        return RG().draw(box, { pts: v.pts.map((p) => [p.x, p.v]), lo: ys[0], hi: ys[ys.length - 1], lines: ys.map((y, i) => [y, lab[i]]), xt: v.xt, step: v.step, tail: v.end,
+        const g = RG().draw(box, { pts: L.map((p) => [p.x, p.v]), lo: ys[0], hi: ys[ys.length - 1], lines: ys.map((y, i) => [y, lab[i]]), xt: v.xt, step: v.step, tail: v.end,
           dot: (i) => (!v.step && v.pts.length <= 12 && !v.pts[i].lead && i < v.pts.length - 1 ? '#c08a2c' : ''), who: (root.GongzhuSocial || {}).PIG_B });
+        return g && v.step ? Object.assign({}, g, { on, P: v.pts.map((p) => [g.X(p.x), g.Y(on(p.x))]) }) : g;
       }
       const gl = Math.max.apply(null, lab.map((s) => s.length)) * 6.7 + 9, pr = 7, pt = 8, pb = 20;
       const X = (x) => gl + x * (W - gl - pr), Y = (y) => pt + (1 - (y - ys[0]) / (ys[ys.length - 1] - ys[0])) * (H - pt - pb);
-      const P = v.pts.map((p) => [X(p.x), Y(p.v)]), f = (n) => n.toFixed(1), end = P[P.length - 1];
+      const P = L.map((p) => [X(p.x), Y(p.v)]), f = (n) => n.toFixed(1), end = P[P.length - 1];
       let d = 'M' + f(P[0][0]) + ' ' + f(P[0][1]);
       for (let i = 1; i < P.length; i++) d += (v.step ? 'H' + f(P[i][0]) + 'V' + f(P[i][1]) : 'L' + f(P[i][0]) + ' ' + f(P[i][1]));
       const ex = v.end ? X(1) : end[0];
@@ -220,7 +233,7 @@
         (!v.step && v.pts.length <= 12 ? P.slice(0, -1).map((p, i) => (v.pts[i].lead ? '' : '<circle class="pt" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="2.6"/>')).join('') : '') +
         (full ? '<path class="cx" d=""/>' : '') + '<circle class="ed" cx="' + f(ex) + '" cy="' + f(end[1]) + '" r="4.5"/>' + (full ? '<circle class="cd" r="4.5"/>' : '') + '</svg>';
       if (box.__svg !== svg) { box.innerHTML = svg; box.__svg = svg; }
-      return { P, H, pt, pb, X, Y, q: (px) => (px - gl) / (W - gl - pr) };
+      return { P: v.step ? v.pts.map((p) => [X(p.x), Y(on(p.x))]) : P, on, H, pt, pb, X, Y, q: (px) => (px - gl) / (W - gl - pr) };
     }
 
     /* ───── 一条条 ───── */
@@ -408,7 +421,7 @@
       const ch = $('[data-lgch]');
       at = i;
       if (i < 0 || !geo) { ch.classList.remove('is-at'); if (geo && geo.put) geo.put(); if (cur) head(null); return; }
-      const p = r ? [geo.X(r.x), geo.Y(r.v)] : geo.P[i];
+      const p = r ? [geo.X(r.x), geo.Y(geo.on(r.x))] : geo.P[i];
       if (geo.put) { geo.put(p); head(r || cur.pts[i]); return; }
       ch.classList.add('is-at');
       ch.querySelector('.cx').setAttribute('d', 'M' + p[0].toFixed(1) + ' ' + geo.pt + 'V' + (geo.H - geo.pb));
@@ -444,7 +457,7 @@
     return { card, mount, sync, open, close };
   }
 
-  const lib = { create, build, view, ticks, catOf };
+  const lib = { create, build, view, ticks, thin, catOf };
   root.GongzhuLedger = lib;
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 })(typeof window !== 'undefined' ? window : globalThis);
