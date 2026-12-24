@@ -52,7 +52,7 @@
     const top = '<div class="gzdy is-set" style="--ch:' + f(Z.u('l') * 1.44) + 'px"><div class="sky" aria-hidden="true"><i class="sun"></i>' + k.cloud('46%', '20%', 50, 0) + k.cloud('8%', '40%', 38, -9) + k.cloud('86%', '9%', 34, -16) + '</div><h3>手牌大小</h3>' +
       '<div class="sp"><i class="bk" aria-hidden="true">' + layer(k.far, A) + k.tree(.28, k.far, 'c', 28, B) + k.tree(.7, k.far, 'h', 28, B) + k.tree(-.5, k.far, 's', 28, B) + k.tree(1.5, k.far, 's', 28, B) + layer(k.mid, B) +
       '<svg class="hl" viewBox="0 0 100 ' + k.H + '" preserveAspectRatio="none">' + k.hill(k.yy, CREAM) + '<path class="r0" d="' + k.line(k.yy, -3, 4, 200) + '"/></svg>' + k.tuft(.27, 100, 20) + k.tuft(.69, 86, 22) + '</i>' +
-      '<div role="group" aria-label="手牌大小">' + SIZES.map(([v, t, u]) => '<button type="button" class="sz" data-hs="' + v + '" aria-pressed="' + (v === now) + '" aria-label="' + t + '" style="left:' + f(u * 100) + '%;top:' + f(k.yy(u)) + 'px;--c:' + f(Z.u(v) * 1.44) + 'px">' + card(v) + '<i class="pole"></i><em></em><b>' + t + '</b></button>').join('') + '</div></div></div>';
+      '<div role="group" aria-label="手牌大小">' + SIZES.map(([v, t, u]) => '<button type="button" class="sz" data-hs="' + v + '" aria-pressed="' + (v === now) + '" aria-label="' + t + '" style="left:' + f(u * 100) + '%;top:' + f(k.yy(u)) + 'px;--c:' + f(Z.u(v) * 1.44) + 'px">' + card(v) + '<i class="szp"></i><em></em><b>' + t + '</b></button>').join('') + '</div></div></div>';
     const p = shell('is-set', '设置', top + '<div class="gzst-hand" data-pv="hand" aria-hidden="true">' + Z.hand(now) + '</div>' +
       (pr ? '<div class="gzst-ls"><h3>声音</h3><ul>' + sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</ul></div>' : '') + '<i class="gzst-end" aria-hidden="true">' + k.tuft(.14, 22, 22) + k.tuft(.88, 34, 24) + k.tuft(.32, 96, 24) + '<span class="sh">' + ((root.GongzhuSocial || {}).SHEEP_B || '') + '</span></i>');
     Z.bind(p.querySelector('.gzmp-body'));
@@ -90,12 +90,12 @@
 .gzdy.is-set .sp { bottom: 16px; } .gzdy.is-set .sp > * { inset: 0; } .gzdy.is-set .bk > * { position: absolute; }
 .gzdy .sz { position: absolute; display: grid; justify-items: center; margin: 0; padding: 0 9px 4px; border: 0; background: none; color: #6a6358; font: inherit; cursor: pointer; transform: translate(-50%, calc(-16px - var(--c))); -webkit-tap-highlight-color: transparent; }
 .gzdy .sz .gz-card { transform-origin: 50% 100%; box-shadow: 0 3px 8px rgba(20, 18, 15, .2); transition: transform .24s cubic-bezier(.3, 1.4, .5, 1), box-shadow .2s; }
-.gzdy .sz .pole { width: 3px; height: 16px; background: #cdb99b; transition: background .2s; }   /* 牌立在杆上，和会员中心的路牌一个样：2026-12-24 用户说牌压着圆圈，位置关系怪 */
+.gzdy .sz .szp { width: 3px; height: 16px; background: #cdb99b; transition: background .2s; }   /* 牌立在杆上，和会员中心的路牌一个样：2026-12-24 用户说牌压着圆圈，位置关系怪。别叫 .pole：会员中心挂卡的旗杆叫这个（gongzhu-day-pv.js），撞名后这根会飞到天上 */
 .gzdy.is-set .sz em { position: relative; margin: -6.5px 0 0; transition: background .2s, border-color .2s; }
 .gzdy .sz b { margin-top: 7px; padding: 0 .1em 0 .2em; font-size: 17px; line-height: 1.2; letter-spacing: .1em; }
 .gzdy .sz[aria-pressed="true"] { color: #b4392c; z-index: 1; }
 .gzdy .sz[aria-pressed="true"] .gz-card { box-shadow: 0 0 0 2.5px #b4392c, 0 5px 12px rgba(20, 18, 15, .28); }
-.gzdy .sz[aria-pressed="true"] .pole { background: #b4392c; }
+.gzdy .sz[aria-pressed="true"] .szp { background: #b4392c; }
 .gzdy.is-set .sz[aria-pressed="true"] em { border-color: #b4392c; background: #b4392c; box-shadow: inset 0 0 0 1.5px #fffdf8; }
 .gzdy .sz:active .gz-card { transform: scale(.96); }
 .gzdy .sz:focus-visible { outline: 2px solid #1d1b18; outline-offset: 2px; border-radius: 10px; }
@@ -129,7 +129,7 @@
 .gzdy.is-tut .gzt-pick { --fw: calc(var(--bw) * .26); flex: none; width: var(--bw); height: calc(var(--bw) * 1.42); }
 .gzdy.is-tut .gzt-pick b { left: 7.5%; top: 5.2%; padding: .55em .38em; font-size: calc(var(--bw) * .118); }
 .gzdy.is-tut .gzt-did { right: 17%; top: 5.6%; width: calc(var(--bw) * .15); height: calc(var(--bw) * .15); }
-@media (prefers-reduced-motion: reduce) { .gzdy .sz :is(.gz-card, .pole, em) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gzdy .sz :is(.gz-card, .szp, em) { transition: none; } }
 `;
   document.head.appendChild(css);
   root.GongzhuSet = { set, tut, close, page: () => page };
