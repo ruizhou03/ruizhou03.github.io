@@ -177,6 +177,42 @@
     return out;
   }
 
+  /* 会员权益多给的猪币，一笔一笔（会员中心「查看明细」，2026-12-24）。
+   * 签到、任务 = 账上的「会员加成」；续费 = 比每月 30,000 少付的；外观折扣 = 买的时候记在 d.vdt 上的，12-24 以前买的没记，按三档折扣推回原价，
+   * 和当时记下的合计（d.vlog.dcS）对得上才用。账上找不到出处的（免费记牌器 / 加倍卡、推不出的折扣）按月合计补一条，没有日子。
+   * led = 账，d = 商店存档 gz.shop.v1，priceOf(外观名) = [现价…]。每条 { k, w 名目, n 多得, a 原来, b 实际（a − n 或 a + n）, t, day, m 年-月 }；mon / tot = 本月 / 一共 */
+  const KEYM = (t) => { const x = new Date(t); return x.getFullYear() + '-' + (x.getMonth() + 1); };
+  function gains(led, d, now, priceOf) {
+    const L = (led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, k: x && x.k, i })).sort((a, b) => a.t - b.t || a.i - b.i);
+    const logs = (d.vold || []).concat(d.vlog || []).filter((x) => x && x.m), kept = d.vdt || [], items = [], guess = [];
+    const add = (l, k, w, n, a, b, t) => l.push({ k, w, n, a, b, t, day: dayAt(t), m: KEYM(t) });
+    L.forEach((x, i) => {
+      let m;
+      if (x.why === '会员加成') {
+        const p = L[i - 1], q = p && p.why !== '会员加成' && x.t - p.t < 500 ? p : null, k = x.k === 'tk' || (!x.k && q && catOf(q) === 'task') ? 'tk' : 'sg';
+        add(items, k, q ? say(q) : k === 'tk' ? '任务' : '签到', x.n, q ? q.n : 0, q ? q.n + x.n : 0, x.t);
+      } else if ((m = x.why.match(/^会员续费 (\d+) 个月$/)) && m[1] * 30000 + x.n > 0) add(items, 'rn', '续费 ' + m[1] + ' 个月', m[1] * 30000 + x.n, m[1] * 30000, -x.n, x.t);
+      else if ((m = x.why.match(/^商店 · (.+)$/)) && x.n < 0 && !kept.some((o) => o.w === m[1] && Math.abs(o.t - x.t) < 5000)) {
+        const fit = (p) => [0.95, 0.9, 0.85].some((r) => Math.round(p * r) === -x.n), a = ((priceOf && priceOf(m[1])) || []).concat([0.95, 0.9, 0.85].map((r) => Math.round(-x.n / r / 100) * 100)).find(fit);
+        if (a) add(guess, 'dc', m[1], a + x.n, a, -x.n, x.t);
+      }
+    });
+    kept.forEach((o) => add(items, 'dc', o.w, o.n, o.a, o.a - o.n, o.t));
+    const sum = (l, k) => l.reduce((a, x) => a + (!k || x.k === k ? x.n : 0), 0), want = (k) => logs.reduce((a, o) => a + (o[k + 'S'] || 0), 0);
+    if (guess.length && sum(guess) === want('dc') - sum(items, 'dc')) items.push(...guess);
+    ['sg', 'tk', 'dc', 'rn', 'ctr', 'x2'].forEach((k) => {
+      const n = want(k) - sum(items, k), o = logs.filter((x) => x[k + 'S']);
+      if (n <= 0) return;
+      if (items.some((x) => x.k === k)) items.push({ k, n, day: null, m: o[o.length - 1].m });
+      else o.forEach((x) => items.push({ k, n: x[k + 'S'], c: x[k], day: null, m: x.m }));
+    });
+    const rest = (d.vtot || 0) - sum(items);
+    if (rest > 0) items.push({ k: 'old', n: rest, day: null, m: '' });
+    items.sort((a, b) => (b.day != null) - (a.day != null) || (b.t || 0) - (a.t || 0));
+    const m = KEYM(now);
+    return { items, m, mon: sum(items.filter((x) => x.m === m)), tot: sum(items), today: dayAt(now) };
+  }
+
   /* api = { read, COIN, fmt, esc, back, chev, raw() 存档原文, panel() 「我的」, external() 账被别处改了, settle() 余额数字对齐 } */
   function create(api) {
     const fmt = api.fmt, esc = api.esc;
@@ -397,11 +433,12 @@
       ch.setAttribute('aria-label', cur.label + '余额变化，' + sgn(cur.net));
       ch.classList.remove('is-at'); at = -1;
       // 收支：各类加起来 = 上面那个增减
-      const max = Math.max.apply(null, cur.cats.map((c) => Math.abs(c.n)).concat(1)), cs = $('.gzlg-cats');
+      // 有支出时同每局结算的分数条：0 在正中一道墨线，收入往右、支出往左，两边一个刻度；全是收入时 0 就在最左（2026-12-24 用户：都朝一个方向，正负就模糊了）
+      const max = Math.max.apply(null, cur.cats.map((c) => Math.abs(c.n)).concat(1)), cs = $('.gzlg-cats'), two = cur.cats.some((c) => c.n < 0);
       cs.hidden = !cur.cats.length;
       cs.innerHTML = (RG() ? RG().h2('收支') : '<div class="gzmp-h">收支</div>') + cur.cats.slice().sort((a, c) => c.n - a.n).map((c) =>
         '<button type="button" data-lgc="' + c.k + '" data-go="1"><span class="ic">' + IC[c.k] + '</span><span class="nm">' + c.name + '</span>' +
-        '<i><u class="' + cls(c.n) + '" style="width:' + (c.n ? Math.max(2, Math.abs(c.n) / max * 100).toFixed(1) : 0) + '%"></u></i><b class="' + cls(c.n) + '">' + sgn(c.n) + '</b></button>').join('');
+        '<i' + (two ? ' class="two"' : '') + '>' + (c.n ? '<u class="' + cls(c.n) + '" style="width:' + (Math.abs(c.n) / max * (two ? 50 : 100)).toFixed(1) + '%"></u>' : '') + '</i><b class="' + cls(c.n) + '">' + sgn(c.n) + '</b></button>').join('');
       paintList(b, freshOf(pageSeen));
       pageSeen = seen(b.items);
     }
@@ -481,7 +518,7 @@
     return { card, mount, sync, open, close };
   }
 
-  const lib = { create, build, view, ticks, thin, catOf };
+  const lib = { create, build, view, ticks, thin, catOf, gains, day: { md: mdL, s: mdS, wk } };
   root.GongzhuLedger = lib;
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 })(typeof window !== 'undefined' ? window : globalThis);

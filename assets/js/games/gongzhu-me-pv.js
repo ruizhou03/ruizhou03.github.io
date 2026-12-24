@@ -761,7 +761,7 @@
           if (closed || Date.now() - t0 < 600) return;
           closed = true;
           mdPay(o);   // 不等飞完就点走：照样入账
-          const out = () => { m.remove(); resolve(); };
+          const out = () => { stopFly(m); m.remove(); resolve(); };   // 金币还在飞就点走：收掉，下一枚勋章从真实的余额接着数
           if (reduce()) out(); else m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).onfinish = out;
         };
         m.addEventListener('click', (e) => { e.stopPropagation(); end(); });
@@ -1250,6 +1250,7 @@
       const p = panel, o = over; panel = over = null;
       if (o) { if (go === 'go') o.leave(); else o.back(); }
       held = 0; heldRun++;
+      stopFly(p);   // 金币还在飞就返回：收掉，主页面的余额直接是真数，不再退回去数
       if (SPLIT) try { sessionStorage.removeItem(VIEW); } catch (_) { /* */ }
       if (LG) LG.close();
       if (io) { io.disconnect(); io = null; }
@@ -1530,9 +1531,9 @@
      * 关掉时金币雨落进余额（钱要已经记进账本）；then = 雨落完以后接着做的事 */
     function gotCoins(n, title, then, art, shut) {   // shut：弹窗一关就叫；art：换一张插画（2026-12-17 用户：设密码 / 绑邮箱 / 放桌面各有自己的成功图；里面放一个 .gzrd-big 当金币雨起点）
       const to = read().coins;
-      document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(to - n); });   // 余额先显示到账前的数，金币雨落完再滚上去
+      setCoins(to - n);   // 余额先显示到账前的数，金币雨落完再滚上去
       const m = document.createElement('div');
-      m.className = 'gzmp-mask gzrd gzrd-coin';
+      m.className = 'gzmp-mask gzrd gzrd-coin'; m.dataset.n = n;
       m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><div class="gzart gzrd-art">' + (art || redeemArt()) + '</div><b class="gzme-low-t">' + esc(title) + '</b>' +   // 图在上、字在下（2026-12-17 用户定）；数额那行 = 猪币图标 +N，不写「猪币」（2026-12-17 用户）
         '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div></div>';
@@ -1556,13 +1557,13 @@
     function rain(r0, a, b) {
       relLed(); if (panel) paintChip();   // 没开「我的」（?gzmn 从菜单里兑换）：余额就在主页面上看着，等金币落进去再滚
       const dh = DH(), bal = dh ? dh.querySelector('.gzsh-bal') : SPLIT ? (panel ? panel.querySelector('.gzmp-mini') : chip) : panel && panel.querySelector('[data-bal]');
-      const nums = () => document.querySelectorAll('[data-coins]');
-      const done = () => { nums().forEach((x) => { x.textContent = fmt(b); }); paintChip(); };
+      const ro = {}, done = () => { rolls.delete(ro); setCoins(b); paintChip(); };
       if (!bal || reduce()) { done(); return; }
       const ic = bal.querySelector('.gzme-coin') || bal, r1 = ic.getBoundingClientRect();
       const x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
       const N = 12, Au = root.GongzhuAudio, SZ = 26;
       let landed = 0;
+      rollAdd(ro, a, b);
       for (let i = 0; i < N; i++) {
         const f = document.createElement('i');
         f.className = 'gzme-rain';
@@ -1585,7 +1586,7 @@
           f.remove(); landed++;
           if (Au) Au.sfx('coin');
           const k = landed / N;
-          nums().forEach((x) => { x.textContent = fmt(a + Math.round((b - a) * k / 100) * 100); });
+          rollAt(ro, b === a ? k : Math.min(1, Math.round((b - a) * k / 100) * 100 / (b - a)));
           bal.classList.remove('is-pop'); void bal.offsetWidth; bal.classList.add('is-pop');
           if (landed === N) { done(); setTimeout(() => bal.classList.remove('is-pop'), 400); }
         };
@@ -1669,7 +1670,7 @@
         const a = shown(); held -= o.n + o.v;
         const cell = calCell(o.e);
         if (cell) { rollNum(cell, o.a, o.b); flyCoins(cell, balTarget(), a, shown()); }
-        else document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(shown()); });
+        else setCoins(shown());
       }, 1150 + i * 750));
       sgzAuto(1500 + owe.length * 750);   // 补上这天正好签满一圈
       return true;
@@ -1780,15 +1781,29 @@
     // 几枚金币从格子飞到积分上，数字跟着往上数
     // 正在飞的金币：弹窗一关就整批收掉（2026-12-11 用户：结算页点得快，金币还停在牌桌中间飞）
     const flights = new Set();
+    /* 余额上的数只有一本账（2026-12-24 用户：连着点「领取」余额先跳到后面的数，又退回来重数）：每一批金币只报自己演到几成（cur 0–1），
+     * 显示 = 最后该停的数 rollTo − 各批还没演到的部分，几批叠着飞也接得上、只朝一个方向走。原来每批各写各的「从 a 数到 b」，互相盖 */
+    const rolls = new Set();
+    let rollTo = 0;
+    function setCoins(v) {   // 最后该停在 v；没有金币在飞就直接写 v
+      rollTo = v;
+      let x = v; rolls.forEach((o) => { x -= o.d * (1 - o.cur); });
+      const t = fmt(Math.round(x));
+      document.querySelectorAll('[data-coins]').forEach((n) => { if (n.textContent !== t) n.textContent = t; });
+    }
+    const rollAdd = (o, a, b) => { o.d = b - a; o.cur = 0; rolls.add(o); setCoins(b); };
+    const rollAt = (o, k) => { if (!rolls.has(o)) return; o.cur = k; if (k >= 1) rolls.delete(o); setCoins(rollTo); };
+    // 真实余额里先扣掉「弹窗还开着、点了收下才飞」的那笔（gotCoins）：前一批金币落完对齐余额时，别把它提前写上去
+    const settled = () => [...document.querySelectorAll('.gzrd-coin')].reduce((v, m) => v - (+m.dataset.n || 0), shown());
     function stopFly(root) {
+      let hit = false;
       flights.forEach((fl) => {
         if (root && !fl.src.some((e) => root.contains(e))) return;
-        flights.delete(fl);
-        fl.stop = true;
+        flights.delete(fl); rolls.delete(fl);
+        fl.stop = hit = true;
         fl.els.forEach((f) => f.remove());
-        const real = shown();
-        document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(real); });
       });
+      if (hit) setCoins(flights.size ? rollTo : settled());
     }
     function flyCoins(from, to, a, b, out) {
       if (out) { const x = from; from = to; to = x; }   // 扣分：金币从余额飞出去
@@ -1797,6 +1812,7 @@
       if (document.querySelector('.gzlg.is-on')) { stopFly(); return; }   // 结算页上金币还没起飞就点开了流水：不飞了，数字直接到位
       if ((COIN_B || COIN_C) && !reduce()) { flyCoinsB(fl, from, to, a, b, out, COIN_C); return; }
       const r0 = from.getBoundingClientRect(), r1 = to.getBoundingClientRect();
+      rollAdd(fl, a, b);
       for (let i = 0; i < 5 && !reduce(); i++) {
         const f = document.createElement('i');
         f.className = 'gzme-fly';
@@ -1814,13 +1830,12 @@
       const step = (t) => {
         if (fl.stop) return;
         const k = Math.max(0, Math.min(1, (t - t0) / dur));
-        document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(a + (b - a) * k); });
+        rollAt(fl, k);
         if (k < 1) requestAnimationFrame(step);
         else {
           flights.delete(fl);
           // 数完以后所有余额数字对齐真实余额（2026-12-10：领奖台 / 主页余额和账上对不上）
-          const real = shown();
-          if (real !== b) document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmt(real); });
+          if (!flights.size) setCoins(settled());
           const tg = out ? from : to; tg.classList.add('is-pop'); setTimeout(() => tg.classList.remove('is-pop'), 400);
         }
       };
@@ -1840,15 +1855,14 @@
       const ex = x1 - x0, ey = y1 - y0, L = Math.hypot(ex, ey) || 1, nx = -ey / L, ny = ex / L;   // 法向：弧线往两边鼓
       const amt = Math.abs(b - a), N = calm ? 5 : amt >= 5000 ? 8 : amt >= 1000 ? 7 : amt >= 200 ? 6 : 5, SZ = 22;
       const tg = out ? from : to;
-      const nums = () => document.querySelectorAll('[data-coins]');
       let cur = 0, want = 0, raf = 0, landed = 0;
+      rollAdd(fl, a, b);   // 前几批还没数完：接着它们的数往下数
       // 数字：每到一枚把目标推高一截，显示值追着目标走（先快后慢），不会一格一格跳
       const roll = () => {
         if (fl.stop) return;
         cur += (want - cur) * 0.22;
         if (Math.abs(want - cur) < 0.002) cur = want;
-        const v = a + (b - a) * cur;
-        nums().forEach((n) => { n.textContent = fmt(cur >= 1 ? b : Math.round(v)); });
+        rollAt(fl, cur);
         raf = cur < want ? requestAnimationFrame(roll) : 0;
       };
       const bump = () => {
@@ -1858,10 +1872,9 @@
         if (landed === N) {
           setTimeout(() => {
             if (fl.stop) return;
-            flights.delete(fl);
+            flights.delete(fl); rollAt(fl, 1);
             tg.classList.remove('is-pop');
-            const real = shown();
-            if (real !== b && !flights.size) nums().forEach((n) => { n.textContent = fmt(real); });
+            if (!flights.size) setCoins(settled());
           }, 420);
           if (!out) {   // 最后一枚落下：落点闪一圈光
             const g = document.createElement('i'); g.className = 'gzme-glint';
@@ -1879,7 +1892,6 @@
          * 缩小落进去；其余（每落一枚余额弹一下、数字滚一截、最后闪光）同 b。 */
         const io = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
         const lift = Math.min(36, 10 + L * 0.08);
-        nums().forEach((n) => { n.textContent = fmt(a); });   // 从起始余额开始数（不跟着上一批没数完的数）
         for (let i = 0; i < N; i++) {
           const f = document.createElement('i');
           f.className = 'gzme-flyb';
@@ -2212,7 +2224,8 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, poor, edit, news, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    const api = { open, poor, edit, news, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    api.led = () => read().led || [];   // 会员中心「收益明细」从账上一笔笔找（gongzhu-shop-pv.js）
     root.GongzhuMePv.api = api;
     return api;
   }
