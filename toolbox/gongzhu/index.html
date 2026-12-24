@@ -55,8 +55,8 @@ body_class: gz-fullscreen
   var FAST = new URLSearchParams(location.search).get('gzfast') !== '0';   // 2026-12-13 用户说直接上线；?gzfast=0 回旧（一开始就下完整字体 + 源文件）
   window.GZ_FAST = FAST;
   var F = window.GZ_FONTS = {
-    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=5763f701b9',
-    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=77fb7a0e97',
+    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=682c972c5b',
+    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=3cef5c6d64',
     cover400: '/assets/fonts/gongzhu/gz-cover-400.woff2?v=c35e68cfe2',
     cover700: '/assets/fonts/gongzhu/gz-cover-700.woff2?v=8f8c1a2441'
   };
@@ -385,6 +385,9 @@ body_class: gz-fullscreen
 <script type="text/gz-src" src="/assets/js/games/gongzhu-track.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-tutorial.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-audio.js?v={{ site.time | date: '%s' }}"></script>
+<!-- 商店里卖的互动（gongzhu-emx.js）预览 ?gzemx=b：关了标签页就回原样；不带参数不下载。要排在 gongzhu-social.js 前面。
+     type 拆开写：scripts/build-gongzhu-min.mjs 是照页面文字数清单的，连着写会被它算进压缩版 -->
+<script>(function () { var on = /[?&]gzemx=b/.test(location.search); try { if (/[?&]gzemx=/.test(location.search)) sessionStorage.setItem('gzemx.pv', on ? 'b' : ''); on = sessionStorage.getItem('gzemx.pv') === 'b'; } catch (_) { /* 存不了就只看网址 */ } if (on) document.write('<script type="text/gz-' + 'src" src="/assets/js/games/gongzhu-emx.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-social.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-cover.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-stats.js?v={{ site.time | date: '%s' }}"></script>
@@ -410,7 +413,7 @@ body_class: gz-fullscreen
 <!-- 版本号依赖（2026-12-13）：下面这几份是 gongzhu.js 运行时再加载的，scripts/offline/gen-game-versions.js 只认页面里写明的 src / href，
      不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数。
      data-used = 断网那一套里可有可无、用到过才存的（普通 / 高手机器人的权重，没有就退回老算法） -->
-<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-mn-pv.js"><link href="/assets/js/games/gongzhu-rec-pv.js"><link href="/assets/js/games/gongzhu-ridge-pv.js"><link href="/assets/js/games/gongzhu-dh-pv.js"><link href="/assets/js/games/gongzhu-set-pv.js"><link href="/assets/js/games/gongzhu-sw-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
+<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-emx.js"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-mn-pv.js"><link href="/assets/js/games/gongzhu-rec-pv.js"><link href="/assets/js/games/gongzhu-ridge-pv.js"><link href="/assets/js/games/gongzhu-dh-pv.js"><link href="/assets/js/games/gongzhu-set-pv.js"><link href="/assets/js/games/gongzhu-sw-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
 <!-- 主页面入口（2026-12-23 用户选定上线）：左上菜单键 + 半页抽屉；?gzmn=0 回旧的一排图标（gongzhu-hub-pv.js，再加 ?gzhub=0 是更早的文字链）。不在上面清单里 -->
 <script>if (!/[?&]gzmn=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-mn-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); else if (!/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 签到页 / 任务页的整页布景（2026-12-23）：gongzhu-me-pv.js 画这两页时用它 -->
