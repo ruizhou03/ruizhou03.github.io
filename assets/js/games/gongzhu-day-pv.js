@@ -316,6 +316,7 @@
 .gzmp.is-v-task .gzmp-tk.is-got .ti, .gzmp.is-v-task .gzid-nbrow.is-done .ti { opacity: .45; filter: grayscale(.6); }
 .gzmp.is-v-task .gzmp-tk.is-got .nm b { color: #b5a98f; } .gzmp.is-v-task .gzmp-tk.is-got .gzme-coin { opacity: .5; }
 @media (max-width: 340px) { .gzmp.is-v-task .gzmp-tk .br { display: none; } }
+@media (max-width: 350px) { .gzmp.is-v-task .gzmp-tk .wd { display: none; } }
 /* ── 商店 ── */
 .gzmp.gzsh-shop.is-day { background: #f8ebe0; }
 .gzmp.gzsh-shop.is-day .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
