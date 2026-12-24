@@ -122,7 +122,7 @@
   /* ?gzwk=b（2026-12-24 预览，用户：路尽头写 +1,800，像是连签七天额外得 1,800，其实只是第七天当天的数）：
    *  · 签到：逢 7 那天照常领平常的数，另外开一只宝箱（和任务宝箱同一套：旁边不写奖励，走到了自己打开，没到点一下看里面有什么）
    *  · 任务：去掉「打满 1 局」，最少从 3 局起；9 条变 8 条，两只宝箱跟着改成领完 5 条 / 8 条（打满 1 局本来就是顺带的，难易和原来的 6 / 9 一样）
-   * 数是线程「重新平衡猪币奖励机制」12-24 的建议（签到 / 宝箱 / 任务 / 看视频），等用户定；定下之前不默认打开 */
+   * 数：2026-12-24 用户定「收到五六成」（签到 / 宝箱 / 任务 / 看视频；勋章在 gongzhu-medals.js，新手任务和新手宝箱在 gongzhu-id-pv.js） */
   const WK = QS.get('gzwk') === 'b' && ECON && AD && SIGNC && !/[?&]gzmn=0/.test(location.search);
   const vipEnd = () => { try { return JSON.parse(localStorage.getItem('gz.shop.v1')).vip || 0; } catch (_) { return 0; } };   // 会员到哪一刻：宝箱只送 1 天，月历里到期以后的日子不能还写加成后的数
   const SGZ = [1000, 1];   // 签到宝箱：[猪币, 会员天数]
@@ -2122,9 +2122,12 @@
       const first = Math.min.apply(null, led.map((x) => dayAt(x.t)));
       const span = Math.max(1, Math.min(n || 14, now - first + 1)), tkN = new Set(TASKS.concat(TASKS_B).map((x) => x[1]));
       const days = Array.from({ length: span }, () => ({ sg: 0, tk: 0, r: 0, shop: 0 }));
+      // 奖励收紧（?gzwk=b）以前那几天的流水是旧数，估以后一个月要按现在的数算（只往小折，不往大）
+      const sm = WK ? streakMap(signedDays(s), now) : null, tkP = WK ? new Map(TASKS_D.map((x) => [x[1], x[2]])) : null;
+      const pr = (x) => !WK ? x.n : Math.min(x.n, SIGN_WHY.test(x.why) ? signAmt(sm.get(dOf(x)) || 1) - (x.why === '连签补差' ? SIGN[0] : 0) : tkN.has(x.why) ? tkP.get(x.why) || 0 : /完成 \d/.test(x.why) ? TKZ[0][1] : x.n);
       led.forEach((x) => {
         const i = now - dayAt(x.t); if (i < 0 || i >= span) return; const o = days[i];
-        if (SIGN_WHY.test(x.why) || x.why === '签到宝箱') o.sg += x.n; else if (tkN.has(x.why) || /^任务宝箱/.test(x.why)) o.tk += x.n;
+        if (SIGN_WHY.test(x.why) || x.why === '签到宝箱') o.sg += pr(x); else if (tkN.has(x.why) || /^任务宝箱/.test(x.why)) o.tk += pr(x);
         else if (/场第 \d+ 局/.test(x.why)) o.r++; else if (/^商店 · /.test(x.why) && x.n < 0) o.shop -= x.n;
       });
       return days;

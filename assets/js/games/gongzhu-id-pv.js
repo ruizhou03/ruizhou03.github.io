@@ -394,21 +394,23 @@
   const NB = 'gz.nb.v1';
   // 上线这天之前就有的老玩家不算新手：没有新手卡、也不弹「已结束」，直接看「账号」栏
   const LAUNCH = Date.UTC(2026, 11, 22) / 864e5;   // 当地日历 2026-12-22（dayNo 按当地日子数）
-  const R1 = /[?&]gzwk=b/.test(q) ? 3 : 1;   // ?gzwk=b（2026-12-24 预览）：任务最少从 3 局起，新手第 1 天这条跟着改；键仍是 r1，领过的不会再领
+  const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
+  // 第 1 天 = 这份存档诞生那天（猪币账本第一笔「新手礼」的时间）；没有存档就是今天
+  const nbD0 = (o) => { if (o && o.d0) return o.d0; const me = J(get('gz.mepv.v1'), null), t0 = me && Array.isArray(me.led) && me.led[0] && me.led[0].t; return dayNo(t0 || Date.now()); };
+  /* ?gzwk=b（2026-12-24 用户定）：任务最少从 3 局起，新手第 1 天「打满 1 局」也改成 3 局（键仍是 r1，领过的不会再领）；新手宝箱 5,000 → 2,000。
+   * 已经在做新手任务的人（WKD0 那天及以前开始的）照旧数做完，免得打满了 1 局没领、或点开看过 5,000 的人被改掉 */
+  const WKD0 = Date.UTC(2026, 11, 24) / 864e5, NBW = /[?&]gzwk=b/.test(q);   // 上线时：|| nbD0(J(get(NB), null)) > WKD0
+  const R1 = NBW ? 3 : 1;
   const NB_DAYS_ALL = [
     [['tut', '学会玩法', 500], ['r1', '打满 ' + R1 + ' 局', 500], ['pw', '为账号设置密码', GIFT]],
     [['r5', '累计打满 5 局', 1000], ['pig', '吃 1 次猪', 500], ['mail', '为账号绑定邮箱', GIFT]],
     [['r10', '累计打满 10 局', 1000], ['net', '和好友联机', 1000], ['home', '添加「拱猪」到手机桌面', HOME_GIFT]],
   ];
   const NB_DAYS = NB_DAYS_ALL.map((d) => d.filter(([k]) => PW || k !== 'pw'));
-  const NB_ALL = 5000, NB_VIP = 7;   // 九条全做完的大礼：5,000 猪币 + 7 天会员（2026-12-17 用户：没关注小红书 / 公众号、不知道券码的新人，靠这里兜底）
-  const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
+  const NB_ALL = NBW ? 2000 : 5000, NB_VIP = 7;   // 九条全做完的大礼：猪币 + 7 天会员（2026-12-17 用户：没关注小红书 / 公众号、不知道券码的新人，靠这里兜底）
   function nb() {
     let o = J(get(NB), null);
-    if (!o || !o.d0) {   // 第 1 天 = 这份存档诞生那天（猪币账本第一笔「新手礼」的时间）；没有存档就是今天
-      const me = J(get('gz.mepv.v1'), null), t0 = me && Array.isArray(me.led) && me.led[0] && me.led[0].t;
-      o = { d0: dayNo(t0 || Date.now()), got: (o && o.got) || {}, exp: o && o.exp };
-    }
+    if (!o || !o.d0) o = { d0: nbD0(o), got: (o && o.got) || {}, exp: o && o.exp };
     let d = dayNo(Date.now()) - o.d0 + 1;
     o.newb = ID || o.d0 >= LAUNCH;
     const fake = (q.match(/[?&]gzid=[^&]*nb(d[23]|end)/) || [])[1];
