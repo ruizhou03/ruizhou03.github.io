@@ -34,7 +34,7 @@
 .gzsw-row > em { width: 24px; height: 24px; border-radius: 50%; background: ${INK}; color: #fffdf8; display: grid; place-items: center; }
 .gzsw-row > em svg { width: 17px; height: 17px; }
 .gzsw-row > svg { width: 18px; height: 18px; color: rgba(29,27,24,.4); justify-self: center; }
-.gzsw-list { max-height: calc(100vh - 150px); overflow-y: auto; }
+.gzsw-list { max-height: calc(100vh - 150px); overflow-x: hidden; overflow-y: auto; }
 .gzsw-out { display: block; margin: 10px auto 0; padding: 8px 18px; border: 0; background: none; font: inherit; font-size: 14px; color: rgba(29,27,24,.55); cursor: pointer; }   /* 登录着才有 */
 .gzsw.is-ed .gzsw-out, .gzsw.is-busy .gzsw-out { opacity: .4; pointer-events: none; }
 /* 登录框：换到某个认识的账号时，拱猪号那栏换成头像 + 名字，只剩密码 */

@@ -128,7 +128,8 @@
   color: #1d1b18; font-family: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
 .gzmp-redeem .gzme-ic { width: 18px; height: 18px; }
 .gzmp-redeem:active { transform: translateY(2px); box-shadow: none; }
-.gzmp-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 28px); }
+/* 整页都只许上下滑：只写 overflow-y 的话，内容哪怕宽出屏幕 1px，iPhone 上手指一推整页就左右滑开（2026-12-24 用户截图，勋章页） */
+.gzmp-body { flex: 1; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 28px); }
 .gzmp-in { max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
 .gzmp-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 18px; padding: 14px; box-shadow: 0 3px 0 #1d1b18; }
 .gzmp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; font-size: 15px; font-weight: 700; }

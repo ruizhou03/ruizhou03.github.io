@@ -3,6 +3,7 @@
  * 主页面：左上「≡」+ 余额（点开流水）；右上「签到」「任务」（红数字 = 有几样可领；用户 12-23 要求两样分开）「会员」三颗（用户 12-22 从单机 / 联机下面挪上来，中间只剩单机 / 联机）；菜单里也各有一行：外面是快捷键，菜单是全的，用户 12-23 同意，别的入口不重复）
  * 菜单（用户 12-23 选定）：头像名字（点了改名字头像，拱猪号点了复制；个人档案那页去掉了）→ 战绩 | 勋章 | 流水三格 → 签到、任务、会员、商店 → 教程、设置、兑换中心 → 最底下「切换账号」
  * 菜单 = 从左边滑出的半页抽屉：点右边空白 / 往左推 / 再点左上那颗（开着时是「×」）都收起。每一条都转给原来的入口，不另写一套。
+ * 从菜单点进去的，返回 / 关掉以后菜单还开着（用户 2026-12-24，见 setRet）；从右上角、余额点进去的，返回还是主页面。
  * 「我的」拆成签到 / 任务 / 勋章几页在 gongzhu-me-pv.js 的 SPLIT，这里的样式只管藏掉不归那一页的卡片 */
 (function () {
   'use strict';
@@ -72,9 +73,11 @@
 .gzmn { position: absolute; z-index: 5; left: 0; top: 0; bottom: 0; width: min(76%, 312px); box-sizing: border-box; background: #fffdf8; color: ${INK}; border: solid ${INK}; border-width: 0 2.2px 0 0; border-radius: 0 24px 24px 0;
   box-shadow: 10px 0 30px rgba(29,27,24,.16); touch-action: pan-y; animation: gzmnDr .28s cubic-bezier(.22,.8,.3,1) both; }
 @keyframes gzmnDr { from { transform: translateX(-104%); } }
+.gzmn:focus { outline: none; }
+.gzmn.is-now, .gzmn-bg.is-now { animation: none; }   /* 从整页返回：菜单原样摆在底下，不再滑一次 */
 .gzmn.is-off { transition: transform .22s cubic-bezier(.4,0,.8,.5); transform: translateX(-104%); pointer-events: none; }
 .gzmn-bg.is-off { transition: opacity .2s; opacity: 0; pointer-events: none; }
-.gzmn-in { height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
+.gzmn-in { height: 100%; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
   padding: calc(env(safe-area-inset-top, 0px) + 26px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 14px); }
 .gzmn button { appearance: none; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; box-sizing: border-box; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 .gzmn button:active { background: #ebe5d8; }
@@ -146,7 +149,7 @@
   const ls = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const vipDays = () => { const t = J('gz.shop.v1').vip; return t > Date.now() ? Math.ceil((t - Date.now()) / 864e5) : 0; };
   const badge = (k) => { const f = Me().news, n = f ? f()[k] : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 有几样可领（me-pv news 算的）：sign 签到 / task 任务
-  const PAGE = { led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 };   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面
+  const PAGE = { led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 };   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面。其余（设置、教程、切换账号、改名字头像）是弹窗，叠在菜单上面，菜单不动
   const hit = (b) => { if (b) b.click(); };
   const GO = {
     me: () => { const G = window.GongzhuId, A = window.GongzhuAcct; if (!guest()) Me().edit(); else if (G && G.login) G.login('id'); else if (A) A.login(); },
@@ -178,7 +181,27 @@
     for (let f = 18.5; f >= 10 && over(); f -= .5) nb.style.fontSize = f + 'px';
   }
 
-  let btn = null, pan = null, bg = null, row = null, head = null, headSig = '', fitSig = '';
+  let btn = null, pan = null, bg = null, row = null, head = null, headSig = '', fitSig = '', top0 = 0;
+  /* 从菜单进的整页，点返回要看见菜单还开着（用户 2026-12-24）。整页开着时菜单不能真留在底下：它也算弹窗，登录成功那类排队的弹窗（gongzhu-flow.js）会一直等它。
+   * 所以照旧撤掉、只记一笔 ret；玩家点「‹」/ Esc、一页都不剩了，就把菜单原样摆回去，那一页从它上面滑走。
+   * 不是点返回关掉的（「去完成」= 回主页面打一局）、或者又在主页面上点了别的，这一笔作废。存 sessionStorage：在那一页里登录会刷新页面，刷完再返回也还是菜单 */
+  const RET = 'gzmn.ret';
+  let ret = false; try { ret = !!sessionStorage.getItem(RET); } catch (_) { /* */ }
+  const setRet = (on) => { ret = on; try { if (on) sessionStorage.setItem(RET, '1'); else sessionStorage.removeItem(RET); } catch (_) { /* */ } };
+  const paged = () => [...document.querySelectorAll('.gzmp.is-on')].some((e) => e.getClientRects().length);
+  function backTo() {
+    if (!ret || paged()) return;   // 会员中心叠在商店上这种：还剩一页，等它也返回
+    setRet(false);
+    const cv = cover();
+    if (cv && !cv.hidden && !pan) openMenu(true);
+  }
+  document.addEventListener('click', (e) => {
+    if (!ret || !e.isTrusted) return;
+    if (e.target.closest('#gzCover')) { setRet(false); return; }
+    if (e.target.closest('.gzmp-x')) setTimeout(backTo, 0);   // 等那一页自己先关
+    else setTimeout(() => { if (ret && !paged()) setRet(false); }, 450);
+  }, true);
+  document.addEventListener('keydown', (e) => { if (ret && e.key === 'Escape') setTimeout(backTo, 0); }, true);
   function close(slow) {
     if (!pan) return;
     const p = pan, b = bg; pan = bg = null;
@@ -188,7 +211,7 @@
       setTimeout(() => { p.remove(); b.remove(); }, 230);
     }, slow ? 330 : 0);
   }
-  function openMenu() {
+  function openMenu(now) {   // now：从整页返回，直接摆好、不滑
     if (pan) { close(); return; }
     const SW = window.GongzhuSw, it = (k, ic, t, x) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (x || '') + '</button>', tl = (k, ic, t) => '<button type="button" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>', vd = vipDays();
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
@@ -197,18 +220,28 @@
       '<div class="gzmn-tl">' + tl('stat', IC.stat, '战绩') + tl('medal', IC.medal, '勋章') + tl('led', IC.led, '流水') + '</div><hr>' +
       '<div class="gzmn-ls">' + it('sign', IC.sign, '签到', badge('sign')) + it('task', IC.task, '任务', badge('task')) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', IC.shop, '商店') + '<hr>' +
       it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, window.GongzhuDh ? '兑换中心' : '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
+    if (now) { bg.classList.add('is-now'); pan.classList.add('is-now'); }
     const cv = cover(); cv.append(bg, pan);
+    if (now) pan.firstChild.scrollTop = top0;   // 矮手机上菜单要滑：回到刚才那儿
     head = pan.querySelector('.gzmn-hd'); headSig = headHtml(); fitName(head);
     btn.setAttribute('aria-expanded', 'true');
     btn.classList.add('is-x'); paint(); drag(pan);
     bg.addEventListener('click', () => close());
-    pan.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (k !== 'me' || guest()) close(PAGE[k]); GO[k](); });   // 改名字头像：弹窗叠在菜单上面，改完就在头像那里看见
+    pan.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (PAGE[k]) { top0 = pan.firstChild.scrollTop; setRet(true); close(true); } GO[k](); });
     pan.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { close(); btn.focus(); return; }
       const bs = [...pan.querySelectorAll('button')], i = bs.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
       if (d) { e.preventDefault(); bs[(i + d + bs.length) % bs.length].focus(); }
     });
-    pan.querySelector('button').focus({ preventScroll: true });
+    if (now) { pan.tabIndex = -1; pan.focus({ preventScroll: true }); } else pan.querySelector('button').focus({ preventScroll: true });
+  }
+  // 菜单留在弹窗底下时：选了教程就上牌桌了（封面收起），菜单跟着撤；登上了账号也撤，把主页面让给「登录成功」那几张
+  function drop() { if (!pan) return; const p = pan, b = bg; pan = bg = null; btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('is-x'); p.remove(); b.remove(); paint(); }
+  function watchLeave(cv) {
+    new MutationObserver(() => { if (cv.hidden) drop(); }).observe(cv, { attributes: true, attributeFilter: ['hidden'] });
+    const A = window.SiteAuth, on = () => !!(A && A.isLoggedIn());
+    let was = on();
+    if (A && A.onChange) A.onChange(() => { const n = on(); if (n && !was) close(); was = n; });
   }
 
   // 抽屉跟着手指往左推；推过四分之一、或甩得快就收起，不然弹回去
@@ -236,7 +269,8 @@
     if (!btn) {
       btn = document.createElement('button'); btn.type = 'button'; btn.className = 'gzmn-btn'; btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
       cv.appendChild(btn);
-      btn.addEventListener('click', openMenu);
+      btn.addEventListener('click', () => openMenu());
+      watchLeave(cv);
       // 余额点开就是流水；别的模块用代码点它（绑完邮箱回来…）照旧开「我的」
       chip.addEventListener('click', (e) => { if (!e.isTrusted || !Me().ledger) return; e.stopImmediatePropagation(); Me().ledger(); }, true);
     }
