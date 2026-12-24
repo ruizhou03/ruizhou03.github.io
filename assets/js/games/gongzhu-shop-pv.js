@@ -619,7 +619,31 @@
       M.poor({ why, need, back: relook, leave: () => { const a = [shop, vc]; shop = vc = null; a.forEach((x) => { if (x) { x.classList.remove('is-on'); setTimeout(() => x.remove(), 320); } }); } });
       return true;
     }
-    function confirmBuy(title, p, ok, host, yes) {   // yes：会员类（开通）用金键、写「开通」
+    /* 购买确认弹窗新样式（2026-12-24 用户：「这种购买的弹窗也希望好好设计样式」；预览 ?gzbuy=b）：上半截是一幕景，要买的东西立在坡上、高出弹窗上沿，
+     * 坡下面是名字、价钱、两颗键。桌布 = 整幕就是那块布；牌背 / 头像框 / 互动 = 站在自己正在用的桌布上（宣纸没图案，用商店那片天和山）；会员 = 黑金底、金卡。
+     * 会员有折扣时原价划掉、旁边标几折。look = { cat, id, nm, was: 原价 }，会员类只给 nm、sm */
+    const BUY_B = /[?&]gzbuy=b/.test(location.search);
+    function buyArt({ cat, id }) {
+      const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art), three = (b) => '<div class="gzsh-fan">' + backHtml(b, 'f1') + backHtml(b, 'f2') + backHtml(b, 'f3') + '</div>';
+      const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
+      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? three(using('back')) : cat === 'back' ? three(id) : cat === 'emo' ? emoIc(id) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
+      return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
+    }
+    function buyCard(p, ok, host, yes, look) {
+      const m = document.createElement('div'), off = look.was > p, lack = p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
+      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
+        '<p class="gzcb-pr">' + (off ? '<s>' + fmt(look.was) + '</s>' : '') + priceHtml(p) + (off ? '<em>' + offTxt(rate().off) + '</em>' : '') + '</p>' +
+        '<div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (lack ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
+      m.addEventListener('click', (e) => {
+        const k = e.target.closest('[data-k]'); if (m.classList.contains('is-out') || (e.target !== m && !k)) return;
+        m.classList.add('is-out'); setTimeout(() => m.remove(), 220);
+        if (k && k.dataset.k === 'yes') ok();
+      });
+      (host || shop).appendChild(m);
+      requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
+    }
+    function confirmBuy(title, p, ok, host, yes, look) {   // yes：会员类（开通）用金键、写「开通」
+      if (BUY_B) { buyCard(p, ok, host, yes, look || { nm: '开通会员', sm: '30 天' }); return; }
       const m = document.createElement('div'); m.className = 'gzsh-cf';
       m.innerHTML = '<div class="gzsh-cfb' + (yes ? ' is-vip' : '') + '">' + (yes ? '<div class="gzsh-cfart" aria-hidden="true">' + bigCard(vtier()) + '</div>' : '') + '<p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (p > bal() ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
@@ -922,7 +946,7 @@
         if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(TAB_NAME[tab] + '「' + it[1] + '」', c, () => {
           closeFull();
           const b0 = buyLook(tab, id, c); if (b0 == null) return;
-          pick = tab === 'emo' ? id : null; applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act') || shop.querySelector('.gzsh-tile.is-sel')); }); return; }
+          pick = tab === 'emo' ? id : null; applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act') || shop.querySelector('.gzsh-tile.is-sel')); }, null, '', { cat: tab, id, nm: it[1] + TAB_NAME[tab], was: it[2] }); return; }
         if (a.dataset.act === 'renew') { openRenew(); return; }
         if (a.dataset.act === 'adx') { closeAd(); return; }
         if (a.dataset.act === 'govip') { closeFull(); if (DAY()) openVc(); else goVip(); return; }   // 那一条可能关掉了，直接去会员中心开通
