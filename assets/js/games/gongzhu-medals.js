@@ -1,7 +1,7 @@
 /* 拱猪 · 勋章（2026-12-08 用户：「我的」里片猪不沾 / 战胜高手是椭圆里拼两样东西，难看；照百变小咪重画、名字一律四个字）
- * 2026-12-24 用户：金银铜勋章本身不够好看——原来三档都是一个圆，只有细细一圈金属色不同，小了就分不出。重画成三种外形，越高越隆重：
- *   铜 = 素圈；银 = 多一圈连珠；金 = 连珠 + 月桂抱到半腰。同日用户：第一稿（金章满圈月桂 + 星 + 红结、银章带月桂）「好看但有点浮夸」，收成现在这样，别再往上加装饰
- * 全部扁平画法：金属三个色（亮 / 中 / 暗）切面，图案沿中线一明一暗，描边用同金属的深色，不用黑边。没拿到的是米色素胚，外形照那一档的来。
+ * 2026-12-24 用户：金银铜勋章本身不够好看，重画。头两稿给银、金加了连珠、月桂、星和红结，用户说「好看但有点浮夸」「主要是边缘上的」，
+ *   收成现在这样：三档都是干净的圆边，只差金属颜色，银和金在盘面外多一圈细亮线。别再往边上加东西。
+ * 全部扁平画法：金属三个色（亮 / 中 / 暗）切面，图案沿中线一明一暗，描边用同金属的深色，不用黑边。没拿到的是米色素胚。
  * 图案和系列是拱猪自己的。进度全从本机战绩（GongzhuStats.summary）算，不碰规则。 */
 (function (root) {
   'use strict';
@@ -15,7 +15,7 @@
     0: { l: '#f3ecdf', m: '#e6dccb', d: '#d3c7b2', k: '#b9ad98' },
     1: { l: '#f6c69a', m: '#d58d56', d: '#a65f33', k: '#6a3517' },
     2: { l: '#ffffff', m: '#d4dbe3', d: '#97a3b1', k: '#525d6a' },
-    3: { l: '#ffeba6', m: '#f2c14a', d: '#c08a1f', k: '#74500f' },
+    3: { l: '#f9e2a0', m: '#e3b551', d: '#b98a34', k: '#7a5820' },
   };
   const ENAMEL = {
     games: ['#a15db0', '#4b2155'],   // 盘数：紫
@@ -54,27 +54,12 @@
   };
   let uid = 0;
   const TAU = Math.PI * 2, xy = (r, a) => (50 + Math.cos(a) * r).toFixed(2) + ' ' + (50 + Math.sin(a) * r).toFixed(2), C = (r, f, x) => '<circle cx="50" cy="50" r="' + r + '" fill="' + f + '"' + (x || '') + '/>', SK = (c, w) => ' stroke="' + c + '" stroke-width="' + w + '"';
-  // 金属盘上的反光：左上、右下两道扇形亮面，对着的两道暗面
+  // 金属盘上的反光：左上、右下两道扇形亮面
   const wedge = (r, a, b, f, o) => P('M50 50L' + xy(r, a) + 'A' + r + ' ' + r + ' 0 0 1 ' + xy(r, b) + 'Z', f, ' opacity="' + o + '"');
   const shine = (r, c, o) => wedge(r, -2.8, -1.7, c.l, o) + wedge(r, 0.35, 1.3, c.l, o * 0.6);
-  const beads = (n, r, w, f) => { let s = ''; for (let i = 0; i < n; i++) { const a = i * TAU / n - Math.PI / 2; s += '<circle cx="' + (50 + Math.cos(a) * r).toFixed(2) + '" cy="' + (50 + Math.sin(a) * r).toFixed(2) + '" r="' + w + '" fill="' + f + '"/>'; } return s; };
-  // 一枝月桂：从底下往上抱，叶子一片挨一片，每片一明一暗。sd = 1 右 / −1 左；n 对叶子（4 对抱到半腰），q = 枝子离圆心多远
-  function laurel(sd, c, n, q) {
-    const end = 0.3 + (n - 0.4) * 0.335;
-    let s = '<path d="M' + xy(q, Math.PI / 2 - sd * 0.12) + 'A' + q + ' ' + q + ' 0 0 ' + (sd > 0 ? 0 : 1) + ' ' + xy(q, Math.PI / 2 - sd * end) + '" fill="none"' + SK(c.k, 1.6) + '/>';
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI / 2 - sd * (0.3 + i * 0.335), k = 1.06 - i * 0.385 / n, x = (50 + Math.cos(a) * q).toFixed(1), y = (50 + Math.sin(a) * q).toFixed(1), dir = a * 180 / Math.PI + (sd > 0 ? 0 : 180);
-      [-34, 34].forEach((o, j) => {
-        const inn = (j === 0) === (sd > 0);   // 朝里的那片小一点，不压盘面
-        s += '<g transform="translate(' + x + ' ' + y + ') rotate(' + (dir + o).toFixed(0) + ') scale(' + (k * (inn ? 0.78 : 1)).toFixed(2) + ')"><path d="M0 1C-4.3-2.5-4.3-8.5 0-13.5 4.3-8.5 4.3-2.5 0 1Z" fill="' + (inn ? c.m : c.l) + '"' + SK(c.k, 1) + '/><path d="M0 1C4.3-2.5 4.3-8.5 0-13.5Z" fill="' + c.d + '" opacity=".7"/></g>';
-      });
-    }
-    return s;
-  }
-  // opts.of = 没拿到时照哪一档的外形；opts.prog = 外圈画进度（0–1）
+  // opts.prog = 外圈画进度（0–1）
   function svg(series, tier, opts) {
-    const o = opts || {}, id = 'gzmd' + (++uid), t = tier | 0, of = t || o.of || 1, c = TONE[t], E = t ? ENAMEL[series] || ENAMEL.games : [c.m, c.m];
-    const r = of === 3 ? 31.6 : of === 2 ? 34.5 : 36.5;   // 盘面半径
+    const o = opts || {}, id = 'gzmd' + (++uid), t = tier | 0, r = 36.5, c = TONE[t], E = t ? ENAMEL[series] || ENAMEL.games : [c.m, c.m];
     let s = '<svg viewBox="0 0 100 100" class="gzmd t' + t + '" aria-hidden="true"><defs><radialGradient id="' + id + 'e" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="' + E[0] + '"/><stop offset="1" stop-color="' + E[1] + '"/></radialGradient>' +
       '<clipPath id="' + id + 'c"><circle cx="50" cy="50" r="' + r + '"/></clipPath><clipPath id="' + id + 'r"><rect x="50" y="0" width="50" height="100"/></clipPath></defs>';
     if (o.prog != null) {
@@ -82,21 +67,14 @@
       s += C(48.6, 'none', SK('rgba(29,27,24,.1)', 2.2));
       if (k > 0) s += C(48.6, 'none', SK(METAL[Math.min(3, t + 1)][1], 2.2) + ' stroke-linecap="round" stroke-dasharray="' + (L * k).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 50 50)"');
     }
-    const line = t ? 1.5 : 1.1;
-    const up = of === 3 ? ' transform="translate(0 -2)"' : '', R1 = [0, 45, 45, 41][of];
-    if (of === 3) s += '<g' + up + '>' + laurel(1, c, 4, 42) + laurel(-1, c, 4, 42) + '</g>';
-    s += '<g' + up + '>' + C(R1, c.m, SK(c.k, line)) + (t ? shine(R1 - 0.8, c, 0.8) : '');
-    if (of === 1) s += C(38, c.d);
-    else s += C(r + 4.8, c.d) + beads(of === 3 ? 34 : 36, r + 2.5, 1.15, c.l);
-    if (of === 3) s += '<circle cx="50" cy="92" r="3.2" fill="' + c.l + '"' + SK(c.k, 1.2) + '/>';
-    s += '</g>';
-    s += '<g' + up + '>' + C(r, 'url(#' + id + 'e)') + '<g clip-path="url(#' + id + 'c)">';
+    s += C(45, c.m, SK(c.k, t ? 1.5 : 1.1)) + (t ? shine(44.2, c, t === 3 ? 0.55 : 0.8) : '') + (t > 1 ? C(r + 4, c.d) + C(r + 2.9, c.l) : '') + C(r + 1.4, c.d);
+    s += C(r, 'url(#' + id + 'e)') + '<g clip-path="url(#' + id + 'c)">';
     if (t) {
       s += P('M' + (50 - r) + ' ' + (50 + r) + 'V' + (50 - r) + 'H' + (50 + r) + 'A' + r * 1.5 + ' ' + r * 1.5 + ' 0 0 0 ' + (50 - r) + ' ' + (50 + r) + 'Z', '#fff', ' opacity=".1"');
     }
     s += '</g>';
-    const g = GLYPH[series] || GLYPH.games, R = ' clip-path="url(#' + id + 'r)"', sh = t ? '#120f0c' : '#fffdf8', k = (r / 34.5 * 0.86).toFixed(3);
-    s += '<g transform="translate(50 50) scale(' + k + ') translate(-50 -50)"><g transform="translate(0 ' + (t ? 2.2 : 1.5) + ')" opacity="' + (t ? .35 : .8) + '">' + g({ l: sh, m: sh, d: sh }, sh, '') + '</g>' + g(t ? c : { l: '#d2c6b1', m: '#c9bca6', d: '#beb099' }, t ? E[1] : c.m, R) + '</g></g>';
+    const g = GLYPH[series] || GLYPH.games, R = ' clip-path="url(#' + id + 'r)"', sh = t ? '#120f0c' : '#fffdf8';
+    s += '<g transform="translate(50 50) scale(.91) translate(-50 -50)"><g transform="translate(0 ' + (t ? 2.2 : 1.5) + ')" opacity="' + (t ? .35 : .8) + '">' + g({ l: sh, m: sh, d: sh }, sh, '') + '</g>' + g(t ? c : { l: '#d2c6b1', m: '#c9bca6', d: '#beb099' }, t ? E[1] : c.m, R) + '</g>';
     return s + '</svg>';
   }
 

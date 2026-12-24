@@ -326,14 +326,14 @@
     const n = [3, 2, 1].map((t) => [t, ss.filter((x) => x.tier >= t).length]);
     return '<div class="gzrc-shelf"><div class="hd"><b>' + got + '<small> / ' + M().total + '</small></b><span>' + n.map(([t, k]) => metal(t) + '<b>' + k + '</b>').join('') + '</span></div>' +
       '<div class="tri">' + one(top[1], 'l') + one(top[0], 'c') + one(top[2], 'r') + '</div>' +
-      (nx ? '<button type="button" class="nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0, { of: nx.tier + 1 }) + '<span><b>下一个<em>' + nx.tiers[nx.tier].name + '</em></b><small>' + nx.tiers[nx.tier].how + '</small>' + bar(nx) + '</span><span class="e">' + rw(nx.tier) + '<small>' + cnt(nx) + '</small></span></button>' : '') + '</div>';
+      (nx ? '<button type="button" class="nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0) + '<span><b>下一个<em>' + nx.tiers[nx.tier].name + '</em></b><small>' + nx.tiers[nx.tier].how + '</small>' + bar(nx) + '</span><span class="e">' + rw(nx.tier) + '<small>' + cnt(nx) + '</small></span></button>' : '') + '</div>';
   }
   // 一行一个系列，铜 → 银 → 金连成一条，走到哪儿线就亮到哪儿
   const brk = (t) => t.replace(/[，、）]/g, '$&<wbr>').replace(/（/g, '<wbr>（');   // 苹果的内核配上 keep-all 在「、」「）」处也不折行，「一局红桃、猪、羊、变压器全收」会顶出屏幕：自己标出能折的地方
   const rowsHtml = (ss) => '<div class="gzmp-card gzrc-la">' + ss.map((x) => '<div class="s">' + x.tiers.map((t, i) => {
     const now = i === x.tier;
     return '<button type="button" class="' + (t.got ? 'got' : now ? 'now' : 'off') + '" data-ser="' + x.sid + '" data-t="' + i + '">' + (i ? '<i class="ln"><u style="width:' + (t.got ? 100 : now ? Math.round(x.k * 100) : 0) + '%"></u></i>' : '') +
-      M().svg(x.sid, t.got ? i + 1 : 0, { of: i + 1 }) + '<b>' + t.name + '</b><small>' + (now && x.goal > 1 ? cnt(x) : brk(t.how)) + '</small></button>';
+      M().svg(x.sid, t.got ? i + 1 : 0) + '<b>' + t.name + '</b><small>' + (now && x.goal > 1 ? cnt(x) : brk(t.how)) + '</small></button>';
   }).join('') + '</div>').join('') + '</div>';
 
   // 整页一体（gongzhu-ridge-pv.js）：最高的三枚立在三个山头上，离得最近的下一枚、全部勋章直接摆在地上（2026-12-23 用户选定上线）。?gzmed=0 回卡片
@@ -347,7 +347,7 @@
     return [3, 2, 1].map((t) => {
       const g = tierGot(ss, dt, t), x = g[0] || far.find((y) => !used.includes(y)), back = (y, c) => (y ? '<u class="' + c + '">' + M().svg(y.sid, t) + '</u>' : '');
       used.push(x);
-      return { btn: '<button type="button" data-tier="' + t + '" data-ser="' + x.sid + '" data-t="' + (t - 1) + '"', art: back(g[1], 'l') + back(g[2], 'r') + '<u>' + M().svg(x.sid, g.length ? t : 0, { of: t }) + '</u>', name: ['', '铜', '银', '金'][t] + '牌<em>' + g.length + '</em>', off: !g.length };
+      return { btn: '<button type="button" data-tier="' + t + '" data-ser="' + x.sid + '" data-t="' + (t - 1) + '"', art: back(g[1], 'l') + back(g[2], 'r') + '<u>' + M().svg(x.sid, g.length ? t : 0) + '</u>', name: ['', '铜', '银', '金'][t] + '牌<em>' + g.length + '</em>', off: !g.length };
     });
   }
   function onePage(ss, dt) {
@@ -355,7 +355,7 @@
     const one = (x) => ({ btn: '<button type="button" data-ser="' + x.sid + '"', art: M().svg(x.sid, x.tier), name: x.tiers[Math.max(0, x.tier - 1)].name, off: !x.tier });
     const mt = MT ? '' : '<div class="mt">' + n.map(([t, k]) => metal(t) + '<b>' + k + '</b>').join('') + '</div>';
     return root.GongzhuRidge.peaks('<p><b>' + got + '</b><em>/ ' + M().total + '</em></p>' + mt, (MT ? hills(ss, dt) : top.map(one)).map((_, i, l) => l[[1, 0, 2][i]]), MT) + '<div class="gzon-w">' +
-      (nx ? root.GongzhuRidge.h2('下一个') + '<button type="button" class="gzon-nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0, { of: nx.tier + 1 }) + '<span><b>' + nx.tiers[nx.tier].name + '</b><small>' + nx.tiers[nx.tier].how + '</small><span class="pg">' + bar(nx) + '<small>' + cnt(nx) + '</small></span></span>' + rw(nx.tier) + '</button>' : '') +
+      (nx ? root.GongzhuRidge.h2('下一个') + '<button type="button" class="gzon-nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0) + '<span><b>' + nx.tiers[nx.tier].name + '</b><small>' + nx.tiers[nx.tier].how + '</small><span class="pg">' + bar(nx) + '<small>' + cnt(nx) + '</small></span></span>' + rw(nx.tier) + '</button>' : '') +
       root.GongzhuRidge.h2('全部勋章') + rowsHtml(ss).replace('gzmp-card ', '') + '</div>';
   }
   function medal() {
@@ -377,9 +377,9 @@
     m.className = 'gzmp-mask gzrc-mk';
     const paint = (first) => {
       const [x, at] = list[on], d = dt[x.sid][at], t = x.tiers[at], c = M().METAL[at + 1];
-      m.innerHTML = '<div class="gzrc-bg' + (t.got ? ' is-got' : '') + '" role="dialog" aria-modal="true" aria-label="' + t.name + '" style="--m:' + c[1] + '"><div class="art"><i></i><span>' + M().svg(x.sid, t.got ? at + 1 : 0, { of: at + 1 }) + '</span></div><h3>' + t.name + '</h3><p>' + t.how + '</p>' +
+      m.innerHTML = '<div class="gzrc-bg' + (t.got ? ' is-got' : '') + '" role="dialog" aria-modal="true" aria-label="' + t.name + '" style="--m:' + c[1] + '"><div class="art"><i></i><span>' + M().svg(x.sid, t.got ? at + 1 : 0) + '</span></div><h3>' + t.name + '</h3><p>' + t.how + '</p>' +
         '<div class="ft">' + (t.got ? (d ? '<small>' + new Date(d).getFullYear() + '年' + mdL(d) + ' 获得</small>' : '<small>已获得</small>') : (at === x.tier && x.goal > 1 ? '<span>' + bar(x) + '<small>' + cnt(x) + '</small></span>' : '') + rw(at)) + '</div>' +
-        (list.length > 1 ? '<div class="ld' + (list.length > 4 ? ' is-many' : '') + '">' + list.map(([y, k], i) => '<button type="button" data-i="' + i + '"' + (i === on ? ' class="on"' : '') + ' aria-label="' + y.tiers[k].name + '">' + M().svg(y.sid, y.tiers[k].got ? k + 1 : 0, { of: k + 1 }) + '</button>').join('') + '</div>' : '') + '</div>';
+        (list.length > 1 ? '<div class="ld' + (list.length > 4 ? ' is-many' : '') + '">' + list.map(([y, k], i) => '<button type="button" data-i="' + i + '"' + (i === on ? ' class="on"' : '') + ' aria-label="' + y.tiers[k].name + '">' + M().svg(y.sid, y.tiers[k].got ? k + 1 : 0) + '</button>').join('') + '</div>' : '') + '</div>';
       if (still()) return;
       const card = m.firstChild, a = card.querySelector('.art span');
       if (first) card.animate([{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
