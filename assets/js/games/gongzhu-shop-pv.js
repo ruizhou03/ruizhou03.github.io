@@ -639,7 +639,8 @@
       balEl.appendChild(fl); setTimeout(() => fl.remove(), 1400);
       if (me && me.fly && to) me.fly(to, balEl, b0, b1, true);
       else balEl.querySelector('b').textContent = fmt(b1);
-      setTimeout(() => { if (!root.isConnected) return; root.__fly = 0; root.querySelector('.gzsh-bal b').textContent = fmt(bal()); }, 1300);
+      const k = root.__fk = (root.__fk || 0) + 1;   // 紧接着又买一件：前一次的收尾不算，由最后一次来写余额，不然还没数完就先跳到底又弹回来
+      setTimeout(() => { if (!root.isConnected || root.__fk !== k) return; root.__fly = 0; root.querySelector('.gzsh-bal b').textContent = fmt(bal()); }, 1300);
     }
     /* 续费窗（2026-12-13 用户：这是门面，要好看）：顶上一张小会员卡（同商店那张），下面写到期日「现在 → 续完」，
      * 三档价签横排：1 个月 28,888 / 2 个月每月 26,666 / 3 个月每月 19,999（单次最多 3 个月），每档写总价、标「省多少」（比开通价 30,000 / 月）；
