@@ -2,10 +2,11 @@
  * 用户：不做实时「提示」，改成打完以后看「哪张牌最可惜」；对所有人免费、不限次。
  * 流程：每局结算页（或「分数」里某一局的明细）点「复盘」→ 从右边滑进来一整页：
  *   · 山脊 = 我这一局的分一路怎么走的，十三个点是十三轮；我的头像先从头走一遍（后台一边走一边算），可惜的那几轮点成红的
+ *     头像旁边写着走到这一轮「本局」是几分，吃到猪 / 羊 / 变压器 / 红桃的那一轮在点底下放个小图（用户 2026-12-24：没写之前看不懂这条线是什么）
  *   · 走完停在第一处可惜的：上面是另外三家那一轮出的牌，下面左边「你出的」、右边「更好的」，中间写差多少分，牌底下写差在哪（吃到猪的机会 81% → 9%）
  *   · 底下是当时的手牌：抬着的是我出的，发金光的是更好的
  *   · 一颗键：「下一处」，看完了变成「下一局」；左上「‹」随时回结算页；点 / 划山脊看任意一轮
- *   · 没有可惜的：小猪和羊一起蹦，写「这一局打得很好」
+ *   · 没有可惜的：下半页是一整片山坡，横幅写「这一局打得很好」，小猪和羊一起蹦；没打错但还是负分：写「牌不好，打得没错」，安静站着
  * 怎么算的在 gongzhu-review-ai.js（自己的后台线程）。只管样子和走法：数据由 gongzhu.js 的 revOf / openReview 给 */
 (function (root) {
   'use strict';
@@ -16,6 +17,47 @@
   const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const TO = '<svg viewBox="0 0 44 16" aria-hidden="true"><path d="M2 8h38M33 2l7 6-7 6" fill="none" stroke="#c9a96e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const STEP = 110;   // 走一轮至少这么久：算得再快，也看得见是从头走过来的
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.600 1.500 12 1.500 7.500 1.500 4.200 4 2 6.900 2 9.100 2 11 3.200 12 5.200 13 3.200 14.900 2 17.100 2 20 2 22.500 4.200 22.500 7.500 22.500 12 19 15.600 12 21Z" fill="#c0392f"/></svg>';
+  /* 没有可惜的那一页（用户 2026-12-24：底下别大片留白）：山脊底下接着画成一整片山坡，一层比一层近、比一层绿，
+   * 一条路从远处绕下来，四种花色的树立在两边，小猪和羊在最近的坡上蹦，头顶拉一条横幅写「这一局打得很好」。
+   * W、H = 山脊以下整块白地的宽高；k = 东西的大小，跟着高矮走 */
+  const TREE = {
+    s: ['M0-62c13 15 28 23 28 38 0 10-9.200 15.600-17.600 12.400-4.400-1.600-7.200-4-10.400-8-3.200 4-6 6.400-10.400 8C-18.800-8.400-28-14-28-24-28-39-13-47 0-62Z', '#5f8263'],
+    c: ['M0-64a15.500 15.500 0 0 1 14 22 15.500 15.500 0 1 1-9 27h-10a15.500 15.500 0 1 1-9-27A15.500 15.500 0 0 1 0-64Z', '#7f9f74'],
+    h: ['M0-8C-22-24-29-35-29-45.500A15 15 0 0 1 0-52 15 15 0 0 1 29-45.500C29-35 22-24 0-8Z', '#cf7463'],
+    d: ['M0-66C6-54 14-45 24-36 14-27 6-18 0-6-6-18-14-27-24-36-14-45-6-54 0-66Z', '#dfae55'],
+  };
+  function joy(W, H, pig, sheep, words, party) {
+    const k = Math.max(0.62, Math.min(1.35, H / 582, Math.max(W, 390) / 390)), cx = W / 2, U = (x) => (x - cx) / k;   // 离正中多远（按 390 宽那一版的尺子）
+    const Y = [0.05, 0.215, 0.5, 0.845].map((v) => v * H);
+    const top = [
+      (x) => Y[0] + k * (17 * Math.sin(U(x) * 0.0125 + 0.7) + 5 * Math.sin(U(x) * 0.031)),
+      (x) => Y[1] + k * (24 * Math.sin(U(x) * 0.0115 + 3.5) + 6 * Math.sin(U(x) * 0.027 + 1)),
+      (x) => Y[2] + k * (-30 * Math.cos(U(x) * 0.0098) + 5 * Math.sin(U(x) * 0.021)),
+      (x) => Y[3] + k * (13 * Math.sin(U(x) * 0.0118 + 2.2)),
+    ];
+    const FILL = ['#eef0dc', '#f4e6bf', '#d9e4c3', '#c3d5aa'], EDGE = ['#e0e4c8', '#ead6a2', '#c5d5a9', '#adc391'];
+    const hill = (i) => { let d = ''; for (let x = -8; x <= W + 8; x += 8) d += (d ? 'L' : 'M') + x + ' ' + f(top[i](x)); return '<path d="' + d + 'V' + (H + 2) + 'H-8Z" fill="' + FILL[i] + '"/><path d="' + d + '" fill="none" stroke="' + EDGE[i] + '" stroke-width="' + f(2.4 * k) + '"/>'; };
+    // 路：每一层各画一段，从这层坡顶出来、被前一层的坡顶盖住；越近越宽
+    const road = (i, x0, w0, x1, w1, bend) => { const a = cx + x0 * k, b = cx + x1 * k, y0 = top[i](a) - 0.5, y1 = Math.min(H, (top[i + 1] ? top[i + 1](b) : H) + 26 * k), m = (y0 + y1) / 2, q = bend * k;
+      return '<path d="M' + [a - w0 * k, y0].map(f).join(' ') + 'C' + [a - w0 * k + q, m, b - w1 * k - q, m, b - w1 * k, y1].map(f).join(' ') + 'H' + f(b + w1 * k) + 'C' + [b + w1 * k - q, m, a + w0 * k + q, m, a + w0 * k, y0].map(f).join(' ') + 'Z" fill="#fff8e6"/>'; };
+    const tree = (i, x, t, z) => { const X = cx + x * k; if (X < -30 || X > W + 30) return ''; const y = top[i](X) + 4 * k; return '<g transform="translate(' + f(X) + ' ' + f(y) + ') scale(' + f(z * k * 100) / 100 + ')"><path d="M0 0v-26" stroke="#a98a66" stroke-width="5.500" stroke-linecap="round"/><path d="' + TREE[t][0] + '" transform="translate(0 -12)" fill="' + TREE[t][1] + '"/></g>'; };
+    const grass = (i, x, dy) => { const X = cx + x * k; if (X < 0 || X > W) return ''; return '<path transform="translate(' + f(X) + ' ' + f(top[i](X) + dy * k) + ') scale(' + f(k * 10) / 10 + ')" d="M-8 0q-1-5-3-7M-3 0q0-7-2-10M2 0q1-6 4-9M7 0q2-4 5-5" fill="none" stroke="' + EDGE[i] + '" stroke-width="2.200" stroke-linecap="round"/>'; };
+    const bloom = (i, x, dy, c) => { const X = cx + x * k; if (X < 0 || X > W) return ''; return '<g transform="translate(' + f(X) + ' ' + f(top[i](X) + dy * k) + ') scale(' + f(k * 10) / 10 + ')"><path d="M0 0v9" stroke="#8fab74" stroke-width="2"/><g fill="' + c + '"><circle cy="-3.600" r="3.200"/><circle cx="3.400" cy="-1.100" r="3.200"/><circle cx="2.100" cy="2.900" r="3.200"/><circle cx="-2.100" cy="2.900" r="3.200"/><circle cx="-3.400" cy="-1.100" r="3.200"/></g><circle r="2" fill="#e9bf5e"/></g>'; };
+    // 横幅：两根杆子之间拉一条，中间微微往下坠
+    const bw = Math.min(156, (W / 2 - 26) / k) * k, by = Y[2] - 104 * k, bh = 38 * k, sag = 15 * k, L = cx - bw, R = cx + bw, pole = (x) => '<path d="M' + f(x) + ' ' + f(by - 12 * k) + 'V' + f(top[2](x) + 6 * k) + '" stroke="#a98a66" stroke-width="' + f(5 * k) + '" stroke-linecap="round"/><circle cx="' + f(x) + '" cy="' + f(by - 15 * k) + '" r="' + f(5.5 * k) + '" fill="#dfae55"/>';
+    const arc = (y) => f(cx) + ' ' + f(y + sag * 2);
+    const banner = '<path d="M' + f(L) + ' ' + f(by) + 'Q' + arc(by) + ' ' + f(R) + ' ' + f(by) + 'V' + f(by + bh) + 'Q' + arc(by + bh) + ' ' + f(L) + ' ' + f(by + bh) + 'Z" fill="#b4392c"/><path d="M' + f(L) + ' ' + f(by + 4 * k) + 'Q' + arc(by + 4 * k) + ' ' + f(R) + ' ' + f(by + 4 * k) + 'M' + f(L) + ' ' + f(by + bh - 4 * k) + 'Q' + arc(by + bh - 4 * k) + ' ' + f(R) + ' ' + f(by + bh - 4 * k) + '" fill="none" stroke="#e9b9a4" stroke-width="' + f(1.2 * k) + '"/>' +
+      '<path id="gzrvArc" d="M' + f(L) + ' ' + f(by + 27.500 * k) + 'Q' + arc(by + 27.500 * k) + ' ' + f(R) + ' ' + f(by + 27.500 * k) + '" fill="none"/><text font-size="' + f(23 * k) + '" fill="#fffdf8"><textPath href="#gzrvArc" startOffset="50%" text-anchor="middle">' + words + '</textPath></text>';
+    const big = 138 * k, foot = Y[2] + 100 * k, who = (x, s, c, z, dy) => '<ellipse class="sh ' + c + '" cx="' + f(cx + x * k) + '" cy="' + f(foot + 3 * k) + '" rx="' + f(42 * k) + '" ry="' + f(6 * k) + '" fill="#b7c99a"/><g transform="translate(' + f(cx + x * k - big * z / 2) + ' ' + f(foot - big * z + dy * k) + ')"><g class="hop ' + c + '">' + s.replace('<svg ', '<svg width="' + f(big * z) + '" height="' + f(big * z) + '" ') + '</g></g>';
+    // 飘下来的彩纸：四种花色
+    const bits = !party ? '' : Array.from({ length: Math.round(W / 24) }, (_, i) => { const z = (n) => { const q = Math.sin(i * 12.9 + n * 78.2) * 43758.5; return q - Math.floor(q); }, t = 'shdc'[i % 4], x = (i + z(1)) / Math.round(W / 24) * W, T = 6 + z(2) * 3.5; return '<g transform="translate(' + f(x) + ' 0)"><g class="bit" style="--h:' + f(H * 0.8) + 'px;--t:' + f(T) + 's;--d:-' + f(z(3) * T) + 's"><path d="' + TREE[t][0] + '" transform="scale(.2)" fill="' + TREE[t][1] + '"/></g></g>'; }).join('');
+    return '<svg class="gzrv-joy' + (party ? ' is-party' : '') + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
+      tree(0, -128, 'c', 0.42) + tree(0, -96, 's', 0.36) + tree(0, 70, 'h', 0.36) + tree(0, 168, 'c', 0.44) + tree(0, 330, 's', 0.44) + tree(0, -320, 'd', 0.42) + tree(0, 470, 'c', 0.44) + tree(0, -480, 'h', 0.42) + hill(0) + road(0, 122, 3, 20, 8, -46) + grass(0, -60, 24) + grass(0, 150, 34) +
+      tree(1, -168, 'd', 0.66) + tree(1, 150, 's', 0.7) + tree(1, 118, 'c', 0.56) + tree(1, 300, 'h', 0.7) + tree(1, -290, 's', 0.7) + tree(1, 440, 'd', 0.66) + tree(1, -430, 'c', 0.7) + hill(1) + road(1, 12, 9, -40, 20, 50) + grass(1, -120, 30) + grass(1, 96, 40) + bloom(1, 130, 24, '#fffdf8') + bloom(1, -150, 44, '#e69b8a') +
+      tree(2, 260, 'c', 1) + tree(2, -270, 'h', 1) + tree(2, 420, 's', 1.05) + tree(2, -410, 'd', 1) + hill(2) + road(2, -30, 15, 34, 42, 96) + bits + pole(L) + pole(R) + banner + grass(2, -164, 40) + grass(2, 158, 56) + bloom(2, -140, 78, '#e69b8a') + bloom(2, 142, 26, '#fffdf8') + bloom(2, 172, 92, '#e69b8a') + bloom(2, -172, 24, '#fffdf8') +
+      who(-72, pig, 'p', 1, 21) + who(76, sheep, 'q', 1.14, 28) + hill(3) + grass(3, -150, 18) + grass(3, 120, 14) + bloom(3, 164, 22, '#fffdf8') + bloom(3, -110, 12, '#fffdf8') + '</svg>';
+  }
   let page = null, cur = null;
 
   /* o = { rv: 这一局的记录（gongzhu.js revOf）, roundNo, faces: [四家头像 html], names, next: { label, go }, B: { card(c, 叠着), R } } */
@@ -33,7 +75,11 @@
       if (s === 0) t.me = t.plays.length;
       t.plays.push([s, c]);
       const d = R.playCard(r, s, c);
-      if (d) { t.win = d.winner; t.pts = R.scoreCaptured(r.captured[0], R.scoreCtx(r)).total; }
+      if (d) {
+        t.win = d.winner;
+        if (d.winner === 0) t.ate = t.plays.map((p) => p[1]);
+        t.pts = R.scoreCaptured(r.captured[0], R.scoreCtx(r)).total;
+      }
     });
     const pts = [0].concat(T.map((t) => t.pts)), lo = Math.min(...pts), hi = Math.max(...pts), mid = (lo + hi) / 2, span = Math.max(hi - lo, 60);
     const marks = [[0, '0']].concat([lo, hi].filter((v) => Math.abs(v) > span * 0.3).map((v) => [v, sg(v)]));   // 山脊的高低是几分：0 和到过的最低 / 最高
@@ -47,7 +93,7 @@
       '<div class="gzrv-st"></div><div class="gzrv-hd"></div><div class="gzrv-ft"><button type="button" class="gz-btn gz-btn-primary" data-go disabled><i></i><i></i><i></i></button></div></div>';
     document.body.appendChild(page);
     const $ = (s) => me.querySelector(s), rd = $('.rd'), go = $('[data-go]');
-    cur = { at: 0, hits: [], done: false, seen: new Set() };
+    cur = { at: 0, far: -1, hits: [], done: false, seen: new Set() };
     const S = cur;
 
     const cd = (c, cls, stack) => card(c, 'gzrv-c ' + (cls || '') + (ex.includes(c) ? ' is-exposed' : ''), stack);
@@ -55,10 +101,29 @@
     let geo = null;
     function ridge() {
       geo = root.GongzhuRidge.draw(rd, {
-        pts: pts.map((v, i) => [i / 13, v]), lo: mid - span / 2, hi: mid + span / 2, lines: marks, xt: [], foot: 28,
-        dot: (i) => (!i ? '' : S.hits.some((h) => h.t === i - 1) ? '#b4392c' : '#d9c8ab'), who: '<i>' + o.faces[0] + '</i>',
+        pts: pts.map((v, i) => [i / 13, v]), lo: mid - span / 2, hi: mid + span / 2, lines: marks, xt: [], foot: 34,
+        dot: (i) => (!i ? '' : S.hits.some((h) => h.t === i - 1) ? '#b4392c' : '#d9c8ab'), who: '<i>' + o.faces[0] + '</i><em class="gzrv-tag"></em>',
       });
-      if (geo) geo.put(geo.P[S.at + 1]);
+      if (!geo) return;
+      if (!rd.querySelector('.gzrv-eat')) rd.lastChild.insertAdjacentHTML('beforebegin', T.map((t, i) => { const p = ate(t); return p ? '<span class="gzrv-eat' + (p === HEART ? ' is-h' : '') + (seen(i) ? ' is-on' : '') + '" data-t="' + i + '" style="left:' + f(geo.P[i + 1][0]) + 'px;top:' + f(geo.P[i + 1][1]) + 'px">' + p + '</span>' : ''; }).join(''));
+      stand();
+    }
+    // 那一轮我吃到了什么（一轮里有好几样就放最要紧的）
+    const A = root.GZ_ART || {};
+    const ate = (t) => { const c = t.ate || []; return c.includes(10) ? (root.GZ_PIG ? '<svg viewBox="0 0 140 128" aria-hidden="true">' + root.GZ_PIG() + '</svg>' : '') : c.includes(35) ? A.sheep || '' : c.includes(47) ? A.dbl || '' : c.some((x) => R.suitOf(x) === 1) ? HEART : ''; };
+    const seen = (i) => S.done || i <= S.far;
+    // 头像站到这一轮，旁边写到这一轮为止本局几分；靠右边就写在左手边
+    function stand() {
+      const p = geo.P[S.at + 1], v = pts[S.at + 1], tag = rd.querySelector('.gzrv-tag');
+      geo.put(p);
+      S.far = Math.max(S.far, S.at);
+      rd.querySelectorAll('.gzrv-eat').forEach((e) => e.classList.toggle('is-on', seen(+e.dataset.t)));
+      tag.innerHTML = '本局 <b class="gz-num ' + tone(v) + '">' + sg(v) + '</b>';
+      // 平时写在右手边；右边放不下、或者右边正好有一道坡会从字底下穿过去，就写左手边
+      const w = tag.offsetWidth + 6, half = rd.querySelector('.who').offsetWidth / 2, mid = p[1] - half * 2;
+      const hit = (a, b) => { for (let x = a; x <= b; x += 4) { const i = geo.P.findIndex((q) => q[0] >= x); if (i > 0) { const [m, n] = [geo.P[i - 1], geo.P[i]], y = m[1] + (n[1] - m[1]) * (x - m[0]) / (n[0] - m[0]); if (Math.abs(y - mid) < 18) return true; } } return false; };
+      const l = p[0] - half - w, r = p[0] + half, W = rd.clientWidth;
+      tag.classList.toggle('is-l', r + w > W - 8 || (l > 8 && hit(r, r + w) && !hit(l, l + w)));
     }
     /* ── 一轮 ── */
     const hitAt = (t) => S.hits.find((h) => h.t === t);
@@ -66,10 +131,10 @@
     const whyHtml = (w, k) => (!w ? '' : '<span class="gzrv-w">' + (w.k === 'red' ? '<b class="gz-num ' + tone(Math.round(w[k])) + '">' + sg(Math.round(w[k])) + '</b>'
       : (NOTE[w.k] ? cd(NOTE[w.k], 'is-s') : '') + '<b class="gz-num">' + Math.round(w[k] * 100) + '%</b>') + '</span>');
     function show(t, slow) {
-      S.at = t;
+      S.at = t; me.classList.remove('is-joy');
       const x = T[t], h = hitAt(t), P = (s) => x.plays.findIndex((p) => p[0] === s), anim = !!h && slow && !still();
       rd.setAttribute('aria-valuenow', t + 1);
-      if (geo) geo.put(geo.P[t + 1]);
+      if (geo) stand();
       // 放的顺序：我之前出的先摆着 → 我那张 → 后面几家一张张落 → 更好的那张
       const dl = (i) => (anim && i > x.me ? 'animation-delay:' + (420 + (i - x.me) * 190) + 'ms' : ''), end = 420 + (4 - x.me) * 190 + 160;
       const other = (s) => { const i = P(s), c = x.plays[i][1]; return '<div class="gzrv-o"><span class="gzrv-who"><i>' + o.faces[s] + '</i><b>' + esc(o.names[s]) + '</b></span><span class="gzrv-p' + (anim && i > x.me ? ' in' : '') + (x.win === s ? ' win' : '') + '" style="' + dl(i) + '">' + cd(c) + '</span><small>' + (i ? '' : '先出') + '</small></div>'; };
@@ -110,10 +175,18 @@
     });
     function good() {
       const s = root.GongzhuSocial || {};
-      S.at = 12; if (geo) geo.put(geo.P[13]);
+      S.at = 12; if (geo) stand();
       $('.gzrv-st').className = 'gzrv-st is-good';
-      $('.gzrv-st').innerHTML = '<div class="gzrv-joy"><i>' + (s.PIG_B || '') + '</i><i>' + (s.SHEEP_B || '') + '</i></div><p>这一局打得很好</p>';
+      me.classList.add('is-joy');
       $('.gzrv-hd').innerHTML = '';
+      const st = $('.gzrv-st');
+      const won = pts[13] >= 0, words = won ? '这一局打得很好' : '牌不好，打得没错';   // 一张都没打错还是输了：别敲锣打鼓，小猪和羊安静站着
+      const pig2 = root.GongzhuPig && root.GongzhuPig.flat && root.GongzhuPig.flat.walk;   // 笑着的整只猪；没有就用互动面板那只
+      const pig = pig2 ? '<svg viewBox="-2 -10 160 138" overflow="visible">' + pig2(won ? 'happy' : 'calm') + '</svg>' : s.PIG_B || '', sheep = (s.SHEEP_B || '').replace(/ filter="[^"]*"/g, '');   // 站在画里，不要贴纸那圈白边
+      const lift = geo ? Math.max(0, rd.clientHeight - Math.max(...geo.P.map((p) => p[1])) - 44) : 0;   // 分一直是平的时候山脊在半腰，山坡往上接，别空一截
+      st.innerHTML = joy(st.clientWidth, st.clientHeight + $('.gzrv-ft').offsetHeight + lift, pig, sheep, words, won);
+      st.firstChild.style.top = -lift + 'px';
+      st.setAttribute('aria-label', words);
       foot();
     }
 
@@ -156,7 +229,7 @@
     };
     document.addEventListener('keydown', S.key, true);
     $('[data-x]').addEventListener('click', close);
-    S.size = () => { ridge(); if (!$('.gzrv-st.is-good')) hand(T[S.at], hitAt(S.at)); };
+    S.size = () => { ridge(); if ($('.gzrv-st.is-good')) good(); else hand(T[S.at], hitAt(S.at)); };
     addEventListener('resize', S.size);
     ridge(); show(0);
     if (geo) geo.put(geo.P[0]);
@@ -196,6 +269,9 @@
 .gzrv .pos { color: #3f7350 !important; } .gzrv .neg { color: #b4392c !important; }
 .gzrv .gzdy.is-ridge .rd .who { width: 38px; height: 52px; margin: -58px 0 0 -19px; transition: left .16s ease-out, top .16s ease-out; }   /* 和战绩页站在走势图上的那个头像一个样 */
 .gzrv .who i { position: relative; z-index: 1; display: block; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 2.5px solid #fffdf8; box-shadow: 0 0 0 1.5px #1d1b18; background: #fffdf8; } .gzrv .who i svg { display: block; width: 100%; height: 100%; } .gzrv .who::after { content: ''; position: absolute; left: 50%; top: 37px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: #1d1b18; }
+/* 头像旁边的「本局 −200」；点底下那一轮吃到的东西 */
+.gzrv .who .gzrv-tag { position: absolute; left: calc(100% + 6px); top: 50%; margin-top: -20px; box-sizing: border-box; height: 26px; padding: 0 10px; border-radius: 13px; background: #fffdf8; box-shadow: 0 0 0 1px #e3d6c0; font: 400 13px/26px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; white-space: nowrap; color: #6a6358; } .gzrv .gzrv-tag.is-l { left: auto; right: calc(100% + 6px); } .gzrv .gzrv-tag b { font-size: 16px; font-variant-numeric: lining-nums; }
+.gzrv-eat { position: absolute; width: 24px; height: 22px; margin: 9px 0 0 -12px; opacity: 0; transform: scale(.3); transition: transform .28s cubic-bezier(.3, 1.6, .5, 1), opacity .16s; } .gzrv-eat.is-on { opacity: 1; transform: none; } .gzrv-eat svg { display: block; width: 100%; height: 100%; overflow: visible; } .gzrv-eat.is-h { width: 18px; margin: 9px 0 0 -9px; } .gzrv .rd .tf { display: none; }
 .gzrv-st { flex: 1 0 auto !important; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px 10px; background: #fffdf8; --c: clamp(38px, 6.9vh, 60px); --m: clamp(46px, 8.2vh, 72px); }
 .gzrv-r { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 420px; }
 .gzrv-o { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
@@ -217,9 +293,13 @@
 .gzrv-ft .gz-btn { width: 100%; max-width: 340px; height: 50px; padding: 0; border-radius: 999px; font-size: 17px; } .gzrv-ft .gz-btn:active { transform: scale(.97); }
 .gzrv-ft .gz-btn:disabled { display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; background: #f1e9db; } .gzrv-ft .gz-btn:disabled i { width: 7px; height: 7px; border-radius: 50%; background: #b9ab93; animation: gzrvDot 1s ease-in-out infinite; } .gzrv-ft .gz-btn i:nth-child(2) { animation-delay: .15s; } .gzrv-ft .gz-btn i:nth-child(3) { animation-delay: .3s; }
 @keyframes gzrvDot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
-.gzrv-st.is-good { justify-content: center; gap: 14px; } .gzrv-st.is-good p { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: .08em; }
-.gzrv-joy { display: flex; gap: 18px; } .gzrv-joy i { display: block; width: 104px; height: 104px; animation: gzrvHop .62s ease-in-out infinite alternate; } .gzrv-joy i + i { animation-delay: -.31s; } .gzrv-joy svg { width: 100%; height: 100%; }
-@keyframes gzrvHop { from { transform: translateY(6px); } to { transform: translateY(-8px); } }
+/* 没有可惜的：整片山坡铺到页底，键浮在最近的那道坡上 */
+.gzrv-st.is-good { display: block; position: relative; padding: 0; } .gzrv.is-joy .gzrv-hd { display: none; } .gzrv.is-joy .gzrv-ft { position: relative; z-index: 1; background: none; }
+.gzrv-joy { position: absolute; left: 0; top: 0; display: block; overflow: visible; pointer-events: none; } .gzrv-joy text { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-weight: 700; letter-spacing: .12em; }
+.gzrv-joy.is-party .hop { animation: gzrvHop .56s cubic-bezier(.3, .1, .5, 1) infinite alternate; } .gzrv-joy .sh { transform-box: fill-box; transform-origin: center; } .gzrv-joy.is-party .sh { animation: gzrvSh .56s cubic-bezier(.3, .1, .5, 1) infinite alternate; } .gzrv-joy.is-party .q { animation-delay: -.56s; }
+.gzrv-joy .bit { animation: gzrvBit var(--t) linear var(--d) infinite; }
+@keyframes gzrvHop { from { transform: none; } to { transform: translateY(-20px); } } @keyframes gzrvSh { to { transform: scale(.72); opacity: .7; } }
+@keyframes gzrvBit { 0% { transform: translate(0, -14px) rotate(-30deg); opacity: 0; } 8% { opacity: .95; } 50% { transform: translate(16px, calc(var(--h) * .5)) rotate(60deg); } 88% { opacity: .95; } 100% { transform: translate(-6px, var(--h)) rotate(170deg); opacity: 0; } }
 .gzrv-p.in { animation: gzrvIn .26s ease-out backwards; } .is-anim .gzrv-m .gzrv-o:first-child .gzrv-p { animation: gzrvUp .3s cubic-bezier(.3, .8, .4, 1) backwards; }
 .is-anim :is(.gzrv-to, .is-good) { animation: gzrvUp .34s cubic-bezier(.3, .8, .4, 1) backwards; } .is-anim .gzrv-o:first-child .gzrv-w { animation: gzrvIn .3s ease-out 1.2s backwards; }
 @keyframes gzrvIn { from { opacity: 0; transform: translateY(-16px); } } @keyframes gzrvUp { from { opacity: 0; transform: translateY(34px); } }
