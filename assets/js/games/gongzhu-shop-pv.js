@@ -812,7 +812,7 @@
     };
     /* ═════ 收益明细（2026-12-24 用户：通过会员权益获得的只显示猪币，放一个查看明细的入口；预览 ?gzgain=b） ═════
      * 会员中心同一套：白天的天和山，山脊以下黑金。山脊 = 会员多给的猪币一天天攒起来（只升不降），小猪站在今天，按住往回划看那天多得多少；
-     * 下面「来源」各占多少，「明细」一天一组：签到、任务各并成一条（几笔的能点开），外观折扣、续费一笔一条，名目写「签到加成」这样。
+     * 下面「来源」各占多少，「明细」一天一组：签到、任务各并成一条（几笔的能点开），商店折扣、续费一笔一条，名目写「签到加成」这样。
      * 数从 GongzhuLedger.gains 来，会员中心那两个大数也是它算的，三处永远对得上 */
     const GAIN = /[?&]gzgain=b/.test(location.search);
     const gainOf = () => {
@@ -851,7 +851,7 @@
     }
     const GAIN_GO = '<button type="button" class="gzvc-perkbtn gzvg-go" data-vc="gain">查看明细<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     const CROWN_L = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 16.5 3.8 7.6l4.6 3.6L12 5l3.6 6.2 4.6-3.6L19 16.5Z"/><path d="M6.5 19.8h11" stroke="#b4392c" stroke-width="1.9"/></svg>';
-    const GK = { sg: ['签到加成', PERK_IC.sg], tk: ['任务加成', PERK_IC.tk], dc: ['外观折扣', BAG.replace('currentColor', '#1d1b18')], rn: ['续费优惠', CROWN_L], ctr: ['记牌器', PERK_IC.ctr], x2: ['加倍卡', PERK_IC.x2], old: ['以前', CROWN_L] };
+    const GK = { sg: ['签到加成', PERK_IC.sg], tk: ['任务加成', PERK_IC.tk], dc: ['商店折扣', BAG.replace('currentColor', '#1d1b18')], rn: ['续费优惠', CROWN_L], ctr: ['记牌器', PERK_IC.ctr], x2: ['加倍卡', PERK_IC.x2], old: ['其他', CROWN_L] };
     const FOLD = '<svg class="fd" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.3 2.5L7.8 6l-3.5 3.5"/></svg>';
     let gn = null;
     function openGain() {
