@@ -165,6 +165,13 @@
   function writeSession(s) {
     try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, s, { t: Date.now() }))); else localStorage.removeItem(SESSION_KEY); } catch (_) { /* 无痕模式：刷新后就接不回了 */ }
   }
+  // 「回到房间」卡上的头像跟着房间记录一起存（2026-12-24）。不动 t：在主页面上看一眼不算还在房间里，半小时照旧从离开那刻算
+  function keepSeats(token, seats) {
+    const s = readSession();
+    if (!s || s.token !== token) return;
+    s.seats = seats;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (_) { /* 无痕 */ }
+  }
 
   function deviceId() {
     if (window.GamesShell && GamesShell.Identity && GamesShell.Identity.getDeviceId) return GamesShell.Identity.getDeviceId();
@@ -191,7 +198,7 @@
   }
 
   window.ZhamaoNet = {
-    BASE, ENABLED, message, readSession, writeSession, deviceId, inviteUrl,
+    BASE, ENABLED, message, readSession, writeSession, keepSeats, deviceId, inviteUrl,
     PV, ensureFresh, takeGo,
     create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), siteToken: siteToken(), config }, limit: JOIN_LIMIT }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战

@@ -473,8 +473,11 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 /* 全屏预览：背景位置照牌桌（--fp / --fs，横屏 --fpl / --fsl），中间一墩牌 */
 .gzsh-full { --gz-card: #fffdf8; --gz-black: #1d1b18; --gz-red: #b4392c; position: absolute; inset: 0; z-index: 7; opacity: 0; transition: opacity .24s; } .gzsh-full.is-on { opacity: 1; }
 .gzsh-full.is-art { background-repeat: no-repeat; background-position: var(--fp); background-size: var(--fs); } @media (orientation: landscape) { .gzsh-full.is-art { background-position: var(--fpl); background-size: var(--fsl); } }
-.gzsh-fx { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 8px); width: 44px; height: 44px; padding: 10px; border: 0; background: none; color: #1d1b18; cursor: pointer; } .gzsh-fx svg { display: block; width: 24px; height: 24px; }
-.gzsh-full h3 { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 50px); top: calc(env(safe-area-inset-top, 0px) + 8px); margin: 0; font-size: 20px; line-height: 44px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+.gzmp.is-b .gzsh-full .gzmp-top { left: max(0px, 50% - 590px); right: max(0px, 50% - 590px); }   /* 1180 = 牌桌最宽 */
+/* 真牌桌在底下自己打（gongzhu.js showTable）：商店的内容淡掉、透出牌桌；主页面和牌桌自己的顶栏先藏着 */
+.gzmp.gzsh-shop { transition: transform .32s cubic-bezier(.3, .8, .3, 1), background-color .28s; } .gzsh-shop > :is(.gzmp-top, .gzmp-body) { transition: opacity .28s; }
+.gzmp.gzsh-shop.is-live { background-color: transparent; } .gzsh-shop.is-live > :is(.gzmp-top, .gzmp-body) { opacity: 0; pointer-events: none; }
+html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
 /* 晴山的小巧思（2026-12-24 用户：牌在图案上面，偶尔让一小簇花叶压住牌的角）：桃树伸出一小枝，压着我出的那张牌右下的空角，点数、花色都不碰。
  * 位置跟着我出牌的那一格算（gongzhu.css 的 .gz-slot-0）；挂在桌心上、不挂在那一格上，放特效时那一格变淡它不跟着淡。只有手机竖屏上树正好长在那张牌旁边 */
 @media (orientation: portrait) and (max-width: 500px) {
@@ -494,7 +497,6 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzsh-ft .s b { font-size: 14px; line-height: 17px; white-space: nowrap; color: #1d1b18; } .gzsh-ft .s em { position: absolute; left: 8px; top: -6px; min-width: 20px; height: 21px; box-sizing: border-box; padding: 0 3px; border-radius: 4px; background: #b4392c; color: #fbf6ec; font: 700 12px/21px 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; text-align: center; }
 .gzsh-ft .s0 { left: 9px; top: auto; bottom: calc(var(--b) + var(--fu) * 1.44 + 39px); width: auto; display: flex; align-items: center; gap: 8px; }
 @media (orientation: landscape) { .gzsh-ft { --ft: var(--fu); --cy: 47%; --dx: min(22vw, 300px); --dy: min(var(--ft) * 1.88, 19vh); } .gzsh-ft .s { transform: translateY(0); } .gzsh-ft .s3 { left: 13.5%; top: 41%; } .gzsh-ft .s1 { left: 86.5%; top: 41%; } .gzsh-ft .s0 { left: 61px; } }
-.gzsh-fd { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 12px); } .gzsh-shop .gzsh-fd .gzsh-act { display: inline-flex; width: auto; min-width: 72px; height: 36px; margin: 0; padding: 0 13px; border-radius: 18px; font-size: 14.5px; gap: 5px; white-space: nowrap; } .gzsh-fd .gzsh-price { font-size: 14px; } .gzsh-fd .gzsh-price svg { width: 16px; height: 16px; }
 .gzsh-shop.is-day .gzsh-end { height: calc(env(safe-area-inset-bottom, 0px) + 20px); }
 @media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-ad { gap: 8px; height: 92px; padding-left: 10px; padding-right: 10px; } .gzsh-shop.is-day .gzsh-ad .gzsh-act { height: 34px; padding: 0 9px; font-size: 13px; } .gzsh-shop.is-day .gzsh-mcx { width: 58px; height: 36px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-5deg) scale(.61); } .gzsh-shop.is-day .gzsh-vt > b { font-size: 15.5px; letter-spacing: .02em; } .gzsh-shop.is-day .gzsh-vt small { font-size: 12.5px; } .gzsh-vt strong { font-size: 15px; } .gzsh-vt strong i { margin-left: 4px; font-size: 32px; } .gzsh-adl { padding: 3px 6px; font-size: 10.5px; } .gzsh-adp { font-size: 10.5px; } .gzsh-adp > span { padding: 0 4px; } }
 @media (min-width: 700px) { .gzsh-shop.is-day .gzsh-grid { grid-template-columns: repeat(5, 1fr); } }
