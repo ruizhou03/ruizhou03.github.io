@@ -26,7 +26,7 @@
   const PILE = '<svg viewBox="0 0 84 62" aria-hidden="true">' + coin(12, 10, 0.86) + coin(44, 9, 0.86) + coin(27, -1, 0.92) + coin(-1, 32, 0.92) + coin(55, 32, 0.92) + coin(26, 30, 1) + '</svg>';
 /* 任务宝箱：top = 山顶那只（红漆金边、黑桃锁），不带 top = 半路那只（木箱）；open = 开着、冒猪币。两只都不和新手宝箱（gongzhu-id-pv.js CHEST）共用，免得认混 */
   let gid = 0;
-  function chest(top, open, part) {
+  function chest(top, open) {
     const I = '#1d1b18', C = top ? { b: '#a93226', l: '#c4473a', d: '#6d1c14', g: '#efcb6b', e: '#a9802f' } : { b: '#b8733d', l: '#d18b4f', d: '#5d3518', g: '#e3c27a', e: '#9a7433' }, id = 'gzdyc' + (++gid);
     const band = (y0, y1) => [27, 93].map((x) => '<path d="M' + (x - 5) + ' ' + y0 + 'h10v' + (y1 - y0) + 'h-10Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('');
     const body = '<path d="M10 56h100v34a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8Z" fill="' + C.b + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M12 76h96" stroke="' + I + '" stroke-width="1.6" opacity=".22"/>' + band(56, 98) +
@@ -36,31 +36,27 @@
     const sh = '<ellipse cx="60" cy="101" rx="52" ry="4.5" fill="' + I + '" opacity=".12"/>';
     if (!open) return '<svg viewBox="0 0 120 106" aria-hidden="true">' + sh + body + '<path d="M10 54V34a20 20 0 0 1 20-20h60a20 20 0 0 1 20 20v20Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/>' +
       [27, 93].map((x) => '<path d="M' + (x - 5) + ' 53V' + (x < 60 ? 16 : 14.6) + 'q5-1.6 10 0V53Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('') + '<path d="M37 20.5h30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M8 49h104v9H8Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6" stroke-linejoin="round"/>' + lock + '</svg>';
-    if (part === 'front') return '<svg viewBox="0 -18 120 124" aria-hidden="true">' + body + lock + '</svg>';
     return '<svg viewBox="0 -18 120 124" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.d + '"/><stop offset="1" stop-color="#2b120b"/></linearGradient></defs>' + sh +
       '<path d="M14 52 6 12A20 20 0 0 1 26-12h68a20 20 0 0 1 20 24l-8 40Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M20 52 14 14A13 13 0 0 1 27-2h66a13 13 0 0 1 13 16l-6 38Z" fill="url(#' + id + ')" stroke="' + I + '" stroke-width="1.8"/>' +
       (open === 'empty' ? '' : '<g>' + coin(16, 22, .82) + coin(76, 22, .82) + coin(32, 8, .9) + coin(60, 9, .9) + coin(28, 30, .86) + coin(64, 30, .86) + '</g><g class="gzrd-big">' + coin(41, 14, 1.18) + '</g>') +
-      (part === 'back' ? '' : body + lock) + '</svg>';
+      body + lock + '</svg>';
   }
   /* o = { kind: 'sign' | 'task', at: 走了几步, n: 一共几步, joy: 高兴（今天签了 / 有领过）, head: 左上角那段 html, end: 终点上的字,
    *       box: 宝箱 [{ i: 第几步, heat: 跳得多欢 1–3, st: '' | 'ready' 能开 | 'got' 开过, k: 'sgz' = 签到的 }]，i = n 的那只在山顶；past = 山顶那只放在最后一步再过去一点：最后一步自己也有圆点，走到了站在箱子边上不挡着；签到不给 box 就还是一堆猪币 + end } */
-  /* ?gzbx=b（2026-12-24 预览，用户：两个宝箱和圆点、终点的位置关系要理顺；同一天设置页三张牌压住圆圈也被挑过）：
-   * 每只宝箱都正对自己那个圆点，一小截虚线连着，那个圆点大一圈、描金；路到最后一个圆点就停，那里就是终点。
-   * 半路的木箱在路下面（猪 / 羊要从上面走过去）；终点的红箱在圆点正上方（用户看图后要的），所以最后一段路留长一点（GAP，占全程的几分之几），
-   * 走完先站在红箱左边，箱子一开就跳进去、坐在里面露出头（用户：做完了羊要走到进度条的头）。?gzbx=c 是另一版：圆点等距，猪 / 羊站在最后一个圆点上，红箱落在它面前的坡顶。猪 / 羊脚踩在圆点上沿，圆点个个露全 */
-  const BXV = (/[?&]gzbx=([a-z])/.exec(root.location.search) || [])[1], BX = !!BXV, BXC = BXV === 'c';
-  const GAP = () => (root.innerWidth >= 600 ? .125 : .2);
-  const stepU = (a, n, g) => a / n * (1 - g), roadU = (a, n, g) => (a <= n - 1 ? stepU(a, n, g) : stepU(n - 1, n, g) + (a - n + 1) * (1 - stepU(n - 1, n, g)));   // 走到第 a 步：猪 / 羊站哪儿、路红到哪儿（g = 0 两个一样）
-  const last = {};   // 上一次画的时候红箱是不是还等着开：开完那一下小猪 / 小羊跳进去，之后重画不再跳
-  const boxHtml = (b, top, part) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-' + (b.k || 'tkz') + '="' + b.i + '" aria-label="宝箱">' + chest(top, b.st === 'got' ? 'empty' : '', part) + '</button>';
+  /* 宝箱和圆点、终点的位置（2026-12-24 用户：两个宝箱和点、终点的关系要理顺，已默认，?gzbx=0 回旧）：
+   * 每只宝箱对一个大一圈、描金的圆点，路到最后一个圆点就停，那里就是终点，走完猪 / 羊正好站在上面。
+   * 半路的木箱挂在自己圆点正下方，一小截虚线连着；终点的红箱落在最后一个圆点再过去的坡顶上、猪 / 羊面前。
+   * 用户否过的：两只都在路下面；红箱在终点圆点正上方、羊停在它前面（像没走到头）；羊跳进红箱。
+   * 猪 / 羊脚踩在圆点上沿，圆点、宝箱、猪羊互相都不压 */
+  const BX = !/[?&]gzbx=0/.test(root.location.search);
+  const boxHtml = (b, top) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-' + (b.k || 'tkz') + '="' + b.i + '" aria-label="宝箱">' + chest(top, b.st === 'got' ? 'empty' : '') + '</button>';
   function scene(o) {
-    const S = root.GongzhuSocial || {}, sg = o.kind === 'sign', A = '#efdccf', B = '#ead2c4';
-    const hang = BX && !!o.box, g = hang && !BXC ? GAP() : 0, at = Math.min(o.n, o.at), inb = hang && !BXC && at === o.n && o.box.some((b) => b.i === o.n && b.st === 'got'), u = inb ? 1 : stepU(at, o.n, g), du = (i) => (i === o.n ? 1 : stepU(i, o.n, g)), bxAt = (i) => hang && o.box.some((b) => b.i === i);
-    const hop = inb && last[o.kind] === 'ready'; if (hang) last[o.kind] = (o.box.find((b) => b.i === o.n) || {}).st;
+    const S = root.GongzhuSocial || {}, sg = o.kind === 'sign', u = Math.min(1, o.at / o.n), A = '#efdccf', B = '#ead2c4';
+    const hang = BX && !!o.box, bxAt = (i) => hang && o.box.some((b) => b.i === i);
     let dots = '';
-    for (let i = 1; i < o.n + (o.past || hang ? 1 : 0); i++) dots += '<em class="' + (i <= o.at ? 'on' : '') + (bxAt(i) ? ' is-bx' : '') + '" style="left:' + P(du(i) * 100) + '%;top:' + P(yy(du(i))) + 'px"></em>';
+    for (let i = 1; i < o.n + (o.past || hang ? 1 : 0); i++) dots += '<em class="' + (i <= o.at ? 'on' : '') + (bxAt(i) ? ' is-bx' : '') + '" style="left:' + P(i / o.n * 100) + '%;top:' + P(yy(i / o.n)) + 'px"></em>';
     const bx = o.box || [], ways = bx.filter((b) => hang || b.i < o.n), top = !hang && bx.find((b) => b.i === o.n);
-    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (hang ? ' is-hang is-' + (BXC ? 'c' : 'b') + (inb ? ' is-in' + (hop ? ' is-hop' : '') : '') + (!o.at ? ' is-at0' : o.at >= o.n ? ' is-atend' : bxAt(o.at) ? ' is-atbx' : '') : o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + (hang ? '" data-g="' + g : '') + '" style="' + (hang ? '--r:' + P(roadU(at, o.n, g) * 1000) / 1000 + ';' : '') + '--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
+    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (hang ? ' is-hang' + (!o.at ? ' is-at0' : bxAt(o.at) ? ' is-atbx' : '') : o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
       '<div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('58%', '16%', 58, 0) + cloud('82%', '40%', 40, -9) + cloud('30%', '52%', 34, -16) + '</div>' +
       '<div class="hd">' + o.head + '</div>' +
       '<div class="sp"' + (sg && !bx.length ? ' aria-hidden="true"' : '') + '><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
@@ -70,8 +66,8 @@
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
       dots + (hang ? tuft(0.14, 106, 20) + tuft(0.36, 100, 22) + tuft(0.74, 84, 20) + tuft(0.96, 92, 24) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
       (hang ? '' : '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>') +
-      ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(du(b.i) * 100) + '%;top:' + P(yy(du(b.i))) + 'px">' + boxHtml(b, b.i === o.n, inb && b.i === o.n ? 'back' : '') + '</span>').join('') +
-      '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span>' + (inb ? '<span class="way is-up is-front" aria-hidden="true" style="left:100%;top:' + P(yy(1)) + 'px"><i class="bx is-top">' + chest(true, 'empty', 'front') + '</i></span>' : '') + '</div></div>';
+      ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b, b.i === o.n) + '</span>').join('') +
+      '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span></div></div>';
   }
   /* 商店（2026-12-23 用户：照签到 / 任务的一体式来）：同一片天和山，最前面那座山坡铺着桌布，牌扇（或头像框）立在坡上，背后是太阳。
    * 换牌背 / 桌布 / 头像框，这一幕当场跟着换。o = { kind: 'back' | 'felt' | 'frame', cloth: 桌布的 css, head: 左上角那段, art: 立在坡上的东西 } */
@@ -100,9 +96,9 @@
   }
   // 新画出来的 el 从 a0 步走到它自己那一步（签到 / 领了一条任务）
   function walk(el, a0) {
-    const n = +el.dataset.n, a1 = +el.dataset.at, g = +el.dataset.g || 0;
+    const n = +el.dataset.n, a1 = +el.dataset.at;
     if (!(a1 > a0)) return;
-    const put = (a) => { const u = stepU(a, n, g); if (g) el.style.setProperty('--r', roadU(a, n, g)); el.style.setProperty('--u', u); el.style.setProperty('--y', P(yy(u)) + 'px'); };
+    const put = (a) => { const u = a / n; el.style.setProperty('--u', u); el.style.setProperty('--y', P(yy(u)) + 'px'); };
     put(a0); void el.offsetWidth; el.classList.add('is-walk');
     let i = 0; const N = Math.max(6, Math.min(30, (a1 - a0) * 6)), step = () => { if (!el.isConnected) return; i++; put(a0 + (a1 - a0) * i / N); if (i < N) setTimeout(step, 110); else setTimeout(() => el.classList.remove('is-walk'), 160); };
     step();
@@ -183,7 +179,7 @@
 .gzdy .hl path { vector-effect: non-scaling-stroke; }
 .gzdy .r0 { fill: none; stroke: #dccbb2; stroke-width: 5; }
 .gzdy .r1 path { fill: none; stroke: #b4392c; stroke-width: 5.5; stroke-linecap: round; }
-.gzdy .r1 { clip-path: inset(-20px calc((1 - var(--r, var(--u))) * 100%) -20px -8px); }
+.gzdy .r1 { clip-path: inset(-20px calc((1 - var(--u)) * 100%) -20px -8px); }
 .gzdy .sp em { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; box-sizing: border-box; border-radius: 50%; background: #fffdf8; border: 2.5px solid #cdb99b; }
 .gzdy .sp em.on { border-color: #b4392c; background: #b4392c; box-shadow: inset 0 0 0 1.5px #fffdf8; }
 .gzdy .tr { transform: translate(-50%, -100%); overflow: visible; }
@@ -197,17 +193,15 @@
 .gzdy .way::before { content: ''; position: absolute; left: 50%; top: -11px; height: 11px; border-left: 2.5px dotted #cdb99b; margin-left: -1px; }
 .gzdy.is-hang .sp em.is-bx { width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid #c99a3a; background: #fbe6ae; } .gzdy.is-hang .sp em.is-bx.on { border-color: #b4392c; background: #b4392c; box-shadow: inset 0 0 0 2px #fbe6ae; }
 .gzdy.is-hang .way { transform: translate(-50%, 22px); } .gzdy.is-hang .way::before { top: -12px; height: 10px; border-left-color: #c99a3a; }
-.gzdy.is-hang .way.is-up { transform: translate(-50%, calc(-100% - 19px)); } .gzdy.is-hang .way.is-up::before { top: auto; bottom: -10px; }
+.gzdy.is-hang .way.is-up { transform: translate(57px, calc(-100% + 6px)); } .gzdy.is-hang .way.is-up::before { display: none; }
 .gzdy.is-hang { min-height: 196px; } .gzdy.is-hang.is-task .sp { bottom: 14px; } .gzdy.is-hang.is-task .sp::before { content: ''; position: absolute; left: -300%; right: -300%; top: calc(100% - 1px); height: 16px; background: #fffdf8; }   /* 木箱挂在路下面，坡底多留一条 */
 .gzdy.is-hang .bx svg { width: 42px; } .gzdy.is-hang .bx.is-top svg { width: 58px; }
-.gzdy.is-hang .who { margin-top: calc(var(--pg) * -.815 - 11.5px); } .gzdy.is-hang.is-atbx .who { margin-top: calc(var(--pg) * -.815 - 14.5px); } .gzdy.is-hang.is-at0 .who, .gzdy.is-hang.is-atend:not(.is-walk) .who { margin-top: calc(var(--pg) * -.815 - 3px); transition: margin-top .15s; } .gzdy.is-hang.is-at0 .r1 { display: none; }
-@media (max-width: 599px) { .gzdy.is-hang { --pg: clamp(56px, 8.5vh, 80px); } .gzdy.is-hang .sp { left: 38px; right: 48px; } .gzdy.is-hang .who { margin-left: calc(var(--pg) * -.5 - 3px); } .gzdy.is-hang.is-at0 .who { margin-left: calc(var(--pg) * -.5 - 5px); } }   /* 手机上圆点挨得近：猪 / 羊小一圈、站在圆点偏后一点，不碰到下一个 */
-@media (max-width: 374px) { .gzdy.is-hang .way:not(.is-up) { transform: translate(-50%, 24px); } .gzdy.is-hang .way:not(.is-up)::before { top: -13px; height: 11px; } .gzdy.is-hang .bx svg { width: 38px; } .gzdy.is-hang .bx.is-top svg { width: 50px; } }   /* 小屏圆点挨得近，箱子小一点，跳起来也碰不到旁边的圆点 */
-.gzdy.is-hang.is-in.is-atend:not(.is-walk) .who { margin-top: calc(var(--pg) * -.815 - 39px); margin-left: calc(var(--pg) * -.5); } .gzdy.is-hang.is-in .who svg { transform: scale(.82); transform-origin: 50% 82%; } .gzdy.is-hop .who { animation: gzdyHop .62s cubic-bezier(.3,.1,.4,1) both; } @keyframes gzdyHop { 0% { transform: translate(-58px, 34px) scale(1.2); } 55% { transform: translate(-16px, -34px) scale(1.12); } 100% { transform: none; } } .gzdy.is-hang .is-front { pointer-events: none; } .gzdy.is-hang .is-front::before { display: none; } .gzdy.is-hang.is-in .is-up .bx { opacity: 1; } .gzdy.is-hang.is-in .bx.is-top svg { width: 66px; }
-.gzdy.is-hang.is-c .sp { right: max(98px, calc(50% - 280px)); } .gzdy.is-hang.is-c .way.is-up { transform: translate(54px, calc(-100% + 6px)); } .gzdy.is-hang.is-c .way.is-up::before { display: none; } .gzdy.is-hang.is-c.is-atend .who { margin-top: calc(var(--pg) * -.815 - 14.5px) !important; }
-@media (min-width: 600px) { .gzdy.is-hang.is-c .way.is-up { transform: translate(62px, calc(-100% + 6px)); } }
-@media (max-width: 374px) { .gzdy.is-hang.is-c .sp { right: 82px; } .gzdy.is-hang.is-c .way.is-up { transform: translate(46px, calc(-100% + 6px)); } .gzdy.is-hang.is-in .bx.is-top svg { width: 58px; } .gzdy.is-hang.is-in .who svg { transform: scale(.86); } }
-@media (prefers-reduced-motion: reduce) { .gzdy.is-hop .who { animation: none; } }
+.gzdy.is-hang .who { margin-top: calc(var(--pg) * -.815 - 11.5px); } .gzdy.is-hang.is-atbx .who { margin-top: calc(var(--pg) * -.815 - 14.5px); } .gzdy.is-hang.is-at0 .who { margin-top: calc(var(--pg) * -.815 - 3px); } .gzdy.is-hang.is-at0 .r1 { display: none; }
+@media (min-width: 600px) { .gzdy.is-hang .sp { right: max(104px, calc(50% - 280px)); } .gzdy.is-hang .way.is-up { transform: translate(62px, calc(-100% + 6px)); } }
+/* 手机上圆点挨得近：猪 / 羊小一圈、站在圆点偏后一点，不碰到下一个；右边给红箱留地方 */
+@media (max-width: 599px) { .gzdy.is-hang { --pg: clamp(56px, 8.5vh, 80px); } .gzdy.is-hang .sp { left: 38px; right: 100px; } .gzdy.is-hang .who { margin-left: calc(var(--pg) * -.5 - 3px); } .gzdy.is-hang.is-at0 .who { margin-left: calc(var(--pg) * -.5 - 5px); } }
+/* 小屏箱子再小一点，跳起来也碰不到旁边的圆点 */
+@media (max-width: 374px) { .gzdy.is-hang .sp { right: 82px; } .gzdy.is-hang .way { transform: translate(-50%, 24px); } .gzdy.is-hang .way::before { top: -13px; height: 11px; } .gzdy.is-hang .way.is-up { transform: translate(46px, calc(-100% + 6px)); } .gzdy.is-hang .bx svg { width: 38px; } .gzdy.is-hang .bx.is-top svg { width: 50px; } }
 .gzdy .bx.is-got { opacity: .75; }
 /* 旁边不写奖励，点开才看到；离它越近跳得越勤（照新手宝箱，2026-12-23 用户） */
 .gzdy .bx.is-h1 svg { animation: gzdyBox 4.2s ease-in-out infinite; } .gzdy .bx.is-h2 svg { animation: gzdyBox 2.8s ease-in-out infinite; } .gzdy .bx.is-h3 svg { animation: gzdyBox 1.9s ease-in-out infinite; }
@@ -246,7 +240,10 @@
 .gzmp.is-v-task .gzmp-tks { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 20px; }
 .gzmp.is-v-task .gzmp-tkpane, .gzmp.is-v-task .gzmp-tkpane[hidden] { display: block; }
 .gzmp.is-v-task .gzmp-tkpane::before { display: block; margin: 0; padding: 16px 0 6px; font-size: 14px; font-weight: 700; letter-spacing: .3em; text-indent: .3em; text-align: center; color: #6a6358; background: linear-gradient(90deg, #ded3c0 calc(50% - 2.5em), transparent 0 calc(50% + 2.5em), #ded3c0 0) 0 calc(50% + 5px) / 100% 1px no-repeat; }
-.gzmp.is-v-task .gzmp-tkpane[data-tkpane="n"]::before { content: '对局'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="p"]::before { content: '成就'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="k"]::before { content: '账号'; }
+.gzmp.is-v-task .gzmp-tkpane[data-tkpane="n"]::before { content: '对局'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="p"]::before { content: '成就'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="k"]::before { content: '账号'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="a"]::before { content: '福利'; }
+/* 页底「看广告领猪币」（?gzadp=c）：和签到页那颗同一个样子，跟着屏幕底 */
+.gzmp:not(.is-v-task) .gztk-dock { display: none; } .gztk-dock { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; }
+.gzmp.is-v-task .gzmp-sign:has(> .gztk-dock) { padding-bottom: 0; } .gztk-dock .gzsg-go { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 480px; height: 50px; margin: 0 auto; font-size: 17px; white-space: nowrap; pointer-events: auto; } @media (max-width: 350px) { .gztk-dock .gzsg-go { font-size: 15px; } } .gztk-dock.is-got { position: static; } .gztk-dock em { font-style: normal; } .gztk-dock .gzsg-go small { margin-left: 4px; font: 700 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #8a8273; }
 /* 新手限时任务（前 3 天）：同一片白地上的第一段 */
 .gzmp.is-v-task .gzmp-card.gzid-nb { flex: none; box-sizing: border-box; max-width: 600px; margin: 0 auto; padding: 0 20px; gap: 6px; border: 0; border-radius: 0; box-shadow: none; background: none; }
 .gzmp.is-v-task .gzid-nb .gzid-h { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0; padding: 16px 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .06em; color: #1d1b18; white-space: nowrap; }
@@ -335,7 +332,7 @@
 .gzdy .post .nm { left: -44px; top: 17px; width: 88px; display: grid; justify-items: center; gap: 4px; } .gzdy .post .nm b { font-size: 14px; line-height: 1; } .gzdy .post .nm small { font-size: 11.5px; line-height: 1; color: #6a6358; white-space: nowrap; }
 .gzdy .post.is-hi .mc { animation: gzdyBox 1s ease-in-out 2; }
 .gzdy .cd .gzvc-buy small { white-space: nowrap; }
-@media (max-width: 350px) { .gzdy .cd .gzvc-card { padding: 14px 18px 13px; } .gzdy .cd .gzvc-ch .gzsh-mc-em { width: 28px; height: 28px; } .gzdy .cd .gzvc-ch b { font-size: 18px; } .gzdy .cd .gzvc-cf b { font-size: 17px; letter-spacing: .02em; } }
+@media (max-width: 350px) { .gzdy .cd .gzvc-card { padding: 14px 18px 13px; } .gzdy .cd .gzvc-ch .gzsh-mc-em { width: 28px; height: 28px; } .gzdy .cd .gzvc-ch :is(b, small) { font-size: 18px; } .gzdy .cd .gzvc-ch b { letter-spacing: .18em; } .gzdy .cd .gzvc-cf b { font-size: 17px; letter-spacing: .02em; } }
 .gzmp.gzvc.is-day .gzvc-lvl { display: flex; align-items: center; justify-content: center; gap: 6px 16px; flex-wrap: wrap; margin: 0; padding: 0 20px 4px; font-size: 13px; color: #6a6358; } .gzmp.gzvc.is-day .gzvc-lvl .gzvc-perkbtn { margin: 0; padding: 6px 0; }
 .gzmp.gzvc.is-day .gzvc-sec { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 14px 20px 0; border-radius: 0; background: none; box-shadow: none; }
 .gzmp.gzvc.is-day .gzvc-sec h3 { gap: 10px; margin: 0 0 8px; font-size: 14px; letter-spacing: .1em; white-space: nowrap; } .gzmp.gzvc.is-day .gzvc-sec h3::before, .gzmp.gzvc.is-day .gzvc-sec h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzmp.gzvc.is-day .gzvc-sec h3 small { margin: 0; }
@@ -361,7 +358,33 @@
 .gzmp.gzvc.is-day .gzvc-big b { background: none; color: #a57a1f; -webkit-text-fill-color: currentColor; }
 .gzmp.gzvc.is-day .gzvc-lk small, .gzmp.gzvc.is-day .gzvc-lock { color: #8a6418 !important; } .gzmp.gzvc.is-day .gzvc-lk small.is-use { color: #b4392c !important; }
 .gzmp.gzvc.is-day .gzvc-roi { border-bottom-color: #ded3c0; } .gzmp.gzvc.is-day .gzvc-roi > small { color: #6a6358; } .gzmp.gzvc.is-day .gzvc-roi-x { background: #fbf0d2; border-color: #dcbf7c; color: #8a6212; } .gzmp.gzvc.is-day .gzvc-roi-x b { color: #8a6212; }
-@media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; } }
+/* 黑金那一幅：会员权益 + 通过会员权益获得（?gzvg=a|b|c 预览） */
+.gzvc-gold { position: relative; margin: 30px 0 34px; padding: 20px max(20px, calc(50% - 280px)) 22px; color: #f6e8c4; background: linear-gradient(#241d16, transparent 60px, transparent calc(100% - 60px), #15110d), repeating-linear-gradient(135deg, rgba(230, 201, 131, .045) 0 1px, transparent 1px 7px), radial-gradient(70% 46% at 50% 42%, rgba(96, 76, 46, .34), transparent), linear-gradient(#241d16, #15110d); }
+.gzvc-gold .eg { position: absolute; left: 0; width: 100%; height: 20px; overflow: visible; } .gzvc-gold .eg.is-t { bottom: calc(100% - 1px); } .gzvc-gold .eg.is-b { top: calc(100% - 1px); }
+.gzvc-gold .eg path { fill: #241d16; vector-effect: non-scaling-stroke; } .gzvc-gold .eg.is-b path { fill: #15110d; } .gzvc-gold .eg path.ln, .gzvc-gold .eg.is-b path.ln { fill: none; stroke: #d6b061; stroke-width: 2.5; }
+.gzvc-gold h3 { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; font-size: 16px; line-height: 1; letter-spacing: .16em; white-space: nowrap; } .gzvc-gold h3 span { margin-right: -.16em; background: linear-gradient(#f8e7b4, #d0a64c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gzvc-gold h3::before, .gzvc-gold h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(230, 201, 131, .6)); } .gzvc-gold h3::after { transform: scaleX(-1); }
+.gzvg-4 { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 -8px; padding: 0; list-style: none; }
+.gzvg-4 li { position: relative; display: grid; justify-items: center; align-content: start; gap: 9px; min-width: 0; } .gzvg-4 li + li::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 4px; width: 1px; background: linear-gradient(transparent, rgba(230, 201, 131, .34), transparent); }
+.gzvg-4 .gzvc-ic { width: 42px; height: 42px; margin: 0 0 3px; box-shadow: 0 0 0 1px #8a6a2a, 0 0 0 3.5px rgba(230, 201, 131, .16); } .gzvg-4 .gzvc-ic svg { width: 25px; height: 25px; }
+.gzvg-4 b { height: 22px; font: 700 22px/22px 'GZ Num', 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-variant-numeric: lining-nums; white-space: nowrap; background: linear-gradient(#fbeec4 10%, #d6b061 80%); -webkit-background-clip: text; background-clip: text; color: transparent; } .gzvg-4 li:nth-child(3) b { font-size: 17px; letter-spacing: .02em; } .gzvg-4 b small { margin-left: 2px; font-size: 14px; }
+.gzvg-4 span { font-size: 13.5px; line-height: 1; letter-spacing: .08em; color: rgba(246, 232, 196, .78); }
+.gzvg-4 + h3 { margin-top: 30px; }
+.gzvg-n { display: flex; justify-content: center; } .gzvg-n p { flex: 1; display: grid; justify-items: center; gap: 10px; margin: 0; } .gzvg-n p + p { border-left: 1px solid rgba(230, 201, 131, .26); }
+.gzvg-n small { font-size: 13px; line-height: 1; letter-spacing: .1em; color: rgba(246, 232, 196, .7); } .gzvg-n b { display: flex; align-items: center; gap: 6px; font: 700 28px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #f3dc9b; } .gzvg-n b svg { width: 24px; height: 24px; }
+.gzvg-it { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 18px 0 0; font-size: 13px; line-height: 1; color: rgba(246, 232, 196, .7); } .gzvg-it b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #e6c983; }
+.gzmp.gzvc.is-day .gzvc-gold .gzvc-roi { margin: 0 0 22px; padding: 0; border: 0; } .gzmp.gzvc.is-day .gzvc-gold .gzvc-roi > small { color: rgba(246, 232, 196, .78); letter-spacing: .08em; } .gzmp.gzvc.is-day .gzvc-gold .gzvc-big b { font-size: 40px; color: #f3dc9b; } .gzmp.gzvc.is-day .gzvc-gold .gzvc-roi-x { background: rgba(230, 201, 131, .12); border-color: rgba(230, 201, 131, .4); color: #e6c983; } .gzmp.gzvc.is-day .gzvc-gold .gzvc-roi-x b { color: #f3dc9b; }
+/* b：一直黑到页底；c：山脊以下全黑 */
+.gzmp.gzvc.is-day:is(.vg-b, .vg-c) .gzvc-gold { margin-bottom: 0; padding-bottom: 6px; background: repeating-linear-gradient(135deg, rgba(230, 201, 131, .045) 0 1px, transparent 1px 7px), linear-gradient(#241d16, #15110d); } .gzmp.gzvc:is(.vg-b, .vg-c) .gzvc-gold .eg.is-b { display: none; }
+.gzmp.gzvc.is-day:is(.vg-b, .vg-c) .gzvc-in { background: #15110d; } .gzmp.gzvc.is-day:is(.vg-b, .vg-c) .gzmp-body { background: linear-gradient(#f8ebe0 45%, #15110d 45%); } .gzmp.gzvc.is-day.vg-b .gzvc-lvl { position: relative; padding-bottom: 34px; background: #fffdf8; } .gzmp.gzvc.is-day.vg-b .gzvc-gold { margin-top: 0; }
+.gzmp.gzvc.is-day:is(.vg-b, .vg-c) .gzvc-lookw h3 { color: #e6c983; } .gzmp.gzvc.is-day:is(.vg-b, .vg-c) .gzvc-lookw h3::before { background: linear-gradient(90deg, transparent, rgba(230, 201, 131, .6)); } .gzmp.gzvc.is-day:is(.vg-b, .vg-c) .gzvc-lookw h3::after { background: linear-gradient(90deg, rgba(230, 201, 131, .6), transparent); }
+.gzmp.gzvc.is-day:is(.vg-b, .vg-c) .gzvc-lk { color: #f6e8c4; } .gzmp.gzvc.is-day:is(.vg-b, .vg-c) .gzvc-lk small { color: #d9bd7c !important; } .gzmp.gzvc.is-day .gzvc-lookw { padding-top: 18px; }
+.gzmp.gzvc.vg-c .gzdy.is-club .gd { background: #241d16; } .gzmp.gzvc.vg-c .gzdy.is-club path:has(+ .r0) { fill: #241d16; } .gzmp.gzvc.vg-c .gzdy.is-club .r0 { stroke: #a9853f; } .gzmp.gzvc.vg-c .gzdy.is-club .r1 path { stroke: #f0cf86; } .gzmp.gzvc.vg-c .gzdy .tf path { stroke: #5b4a2e; }
+.gzmp.gzvc.vg-c .gzdy .sp .post em { background: #241d16; border-color: #a9853f; } .gzmp.gzvc.vg-c .gzdy .sp .post:is(.is-past, .is-cur) em { background: #f0cf86; border-color: #f0cf86; box-shadow: inset 0 0 0 2px #241d16; } .gzmp.gzvc.vg-c .gzdy .post .nm b { color: #f6e8c4; } .gzmp.gzvc.vg-c .gzdy .post .nm small { color: rgba(246, 232, 196, .65); }
+.gzmp.gzvc.is-day.vg-c .gzvc-lvl { background: #241d16; color: rgba(246, 232, 196, .75); } .gzmp.gzvc.is-day.vg-c .gzvc-perkbtn { color: #e6c983; } .gzmp.gzvc.is-day.vg-c .gzvc-gold { margin-top: 0; padding-top: 18px; } .gzmp.gzvc.vg-c .gzvc-gold .eg.is-t { display: none; }
+@media (max-width: 350px) { .gzvc-gold { padding-left: 14px; padding-right: 14px; } .gzvg-4 b { font-size: 19px; } .gzvg-4 li:nth-child(3) b { font-size: 15px; } .gzvg-n b { font-size: 23px; } .gzvc-gold h3 { gap: 10px; font-size: 15px; letter-spacing: .08em; } }
+@media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
+  .gzmp.is-v-task .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 2; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } }
 @media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
   document.head.appendChild(css);
