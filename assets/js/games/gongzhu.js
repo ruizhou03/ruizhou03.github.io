@@ -1971,7 +1971,8 @@
     payFeeDue();
     match.roundNo++;
     const rng = R.makeRng((match.seed + match.roundNo * 7919) >>> 0);
-    const hands = R.deal(rng);
+    let hands = R.deal(rng);
+    if (showing) ({ hands, plays: showing.plays } = showPick(match.rules, false, match.pigTaker));
     const st = R.roundStart(match.rules, hands, match.roundNo === 1, match.pigTaker);
     match.round = R.createRound(hands, st.leader, st.mustLead, match.rules);
     if (HL && soloBots() && !AUTO) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
@@ -2246,7 +2247,7 @@
     const started = performance.now();
     const seat = r.turn;
     if (seat !== 0) startClock(seat, null);
-    (showing ? Promise.resolve(chooseLocal(r, seat, 'normal')) : chooseAi(r, seat, seat === 0 ? takeoverTier(botTiers()) : seatTier(seat))).then(guard((card) => {
+    (showing ? Promise.resolve(showCard(r)) : chooseAi(r, seat, seat === 0 ? takeoverTier(botTiers()) : seatTier(seat))).then(guard((card) => {
       const wait = Math.max(0, pace().aiMin - (performance.now() - started));
       schedule(() => commit(seat, card, seat === 0), wait);   // 轮到我还走到这里 = 托管替我出
     }));
@@ -3029,21 +3030,16 @@
   }
 
   /* 桌布全屏预览里的真牌桌（2026-12-24 用户：预览要「真实展现对局的状态」）：商店点「全屏预览」，就在这张牌桌上现场发一局、四家自己打，
-   * 发牌、出牌、吃猪、翻分走的都是正式那套代码；不出声、不存档、不记战绩。一打开停在打了五墩的样子（各家都吃了点牌、桌上正摆着牌），打完接着发下一局。
+   * 发牌、出牌、吃猪、翻分走的都是正式那套代码；不出声、不存档、不记战绩。牌是现场随机发的，只挑我这边顺的（见 showPick）；
+   * 一打开停在我吃到羊的前一墩（桌上正摆着牌），打完接着发下一局。
    * 只在主页面上开得了；牌局里、房间里从会员中心点过来的返回 false，商店那边改画一张静止的。showStop 把原来那一盘原样放回去 */
   function showTable() {
     if (showing || !coverOn || online || tut || countdown || (match && match.online) || !window.GongzhuAvatars || !$('gzFit').hidden) return false;
-    const rules = R.normalizeRules({ end: 'none' }), some = (r) => r.captured.filter((c) => c.length).length;
-    let round = null;
-    for (let k = 0; k < 30; k++) {
-      const hands = R.deal(R.makeRng((Math.random() * 2 ** 31) | 0)), st = R.roundStart(rules, hands, true, -1);
-      const r = R.createRound(hands, st.leader, st.mustLead, rules);
-      while (r.trickNo < 5 || r.trick.length < 2) R.playCard(r, r.turn, chooseLocal(r, r.turn, 'normal'));
-      if (!round || (r.captured[0].length && some(r) > some(round))) round = r;
-      if (round.captured[0].length && some(round) >= 3) break;
-    }
+    const rules = R.normalizeRules({ end: 'none' }), x = showPick(rules, true, -1), st = R.roundStart(rules, x.hands, true, -1);
+    const round = R.createRound(x.hands, st.leader, st.mustLead, rules);
+    for (let i = 0; i < Math.max(0, x.at - 1) * 4 + 2; i++) R.playCard(round, round.turn, x.plays[i]);
     const me = soloMe(), bots = drawBots();
-    const was = { match, trick: ov.trick, held: ov.held, exposeWait, exposePick, selected, busy, autopilot };
+    const was = { plays: x.plays, match, trick: ov.trick, held: ov.held, exposeWait, exposePick, selected, busy, autopilot };
     clearScene(); stopClock();
     showing = was;
     match = { demo: 'show', rules, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round, exposing: [], last: null, over: false };
@@ -3055,12 +3051,32 @@
     schedule(step, 900);
     return true;
   }
+  /* 挑一副我这边顺的牌（2026-12-24 用户：「in favor of myself」，自己吃羊、吃不到猪、吃不到红桃，看的人情绪更高）：
+   * 现场随机发，四家在心里先打完一遍，不合意就重发（一遍约 0.1 毫秒，平均二三十遍），中意的那遍的出牌顺序记下来，牌桌上照着打。
+   * 第一局四个座位谁吃了羊就让谁当我；后面的局先手定死了（上局吃猪的），只看我这一家。
+   * 返回 { hands, plays: 52 张出牌顺序, at: 羊在第几墩 } */
+  function showPick(rules, first, pigTaker) {
+    const t0 = performance.now();
+    let best = null, most = -1;
+    for (let n = 0; n < 500 && most < 15 && (n < 60 || performance.now() - t0 < 90); n++) {
+      const hands = R.deal(R.makeRng((Math.random() * 2 ** 31) | 0)), st = R.roundStart(rules, hands, first, pigTaker);
+      const r = R.createRound(hands, st.leader, st.mustLead, rules), plays = [];
+      while (!R.isRoundOver(r)) { const c = chooseLocal(r, r.turn, 'normal'); plays.push(c); R.playCard(r, r.turn, c); }
+      const when = (card) => r.history.findIndex((h) => h.plays.some((p) => p.card === card)), at = when(R.SHEEP);
+      const me = first ? r.captured.findIndex((c) => c.includes(R.SHEEP)) : 0, got = r.captured[me];
+      const ok = (got.includes(R.SHEEP) ? 8 : 0) + (got.includes(R.PIG) ? 0 : 4) + (got.some(R.isHeart) ? 0 : 2) +
+        (!first || (at >= 4 && at <= 8 && when(R.PIG) > at) ? 1 : 0);   // 第一局：羊别太早（桌上太空），猪留到后面让别人吃
+      if (ok > most) { most = ok; best = { hands: hands.map((_, s) => hands[(s + me) % 4]), plays, at }; }
+    }
+    return best;
+  }
+  const showCard = (r) => showing.plays[r.trickNo * 4 + r.trick.length];
   // 轮到「我」：和真打一样，先抬起一张、停一下再出
   function showMine() {
     schedule(() => {
       const r = match.round;
       if (busy || r.turn !== 0) return;
-      const c = chooseLocal(r, 0, 'normal');
+      const c = showCard(r);
       if (selected !== c) { selected = c; renderHand(); }
       schedule(playSelected, 460);
     }, 460);
