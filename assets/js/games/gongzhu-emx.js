@@ -482,8 +482,7 @@
       toss(spr(TUBE, '0 0 64 78'), a, E, W, H, { r0: -200, r1: 0 }, (el) => {
         const f = (y, sx, sy, o) => [at(E.x, E.y + y, W, H, ' translateY(' + N(H / 2) + 'px) scale(' + sx + ',' + sy + ') translateY(' + N(-H / 2) + 'px)'), o];
         const K = (t, y, sx, sy, o, e) => kf(f(y, sx, sy)[0], t, { opacity: o == null ? 1 : o, easing: e || 'ease-in-out' });
-        const kfs = [K(0, 0, 1, 1), K(0.01, 0, 1.08, 0.9), K(0.028, 0, 0.98, 1.03), K(0.045, 0, 1, 1), K(0.06, 1, 1.1, 0.88), K(0.085, 0, 0.98, 1.03), K(0.105, 0, 1, 1), ...Array.from({ length: 10 }, (_, i) => K(0.2 + i * 0.011, i % 2 ? 0.6 : 0, i % 2 ? 1.02 : 0.99, 1)), K(0.325, 0, 1.05, 0.95), K(boom - 0.004, 0, 1.24, 0.74, 1, 'ease-out'), K(boom + 0.014, 0, 0.84, 1.24), K(boom + 0.04, 0, 1.08, 0.93), K(boom + 0.065, 0, 1, 1), K(land - 0.004, 0, 1, 1), K(land + 0.014, 0, 1.2, 0.78), K(land + 0.04, 0, 0.94, 1.07), K(land + 0.065, 0, 1, 1), K(0.93, 0, 1, 1), K(0.98, 4 * k, 0.8, 0.8, 0), K(1, 4 * k, 0.8, 0.8, 0)];
-        settle(el, kfs, { duration: D });
+        settle(el, [K(0, 0, 1, 1), K(0.01, 0, 1.08, 0.9), K(0.028, 0, 0.98, 1.03), K(0.045, 0, 1, 1), K(0.06, 1, 1.1, 0.88), K(0.085, 0, 0.98, 1.03), K(0.105, 0, 1, 1), ...Array.from({ length: 10 }, (_, i) => K(0.2 + i * 0.011, i % 2 ? 0.6 : 0, i % 2 ? 1.02 : 0.99, 1)), K(0.325, 0, 1.05, 0.95), K(boom - 0.004, 0, 1.24, 0.74, 1, 'ease-out'), K(boom + 0.014, 0, 0.84, 1.24), K(boom + 0.04, 0, 1.08, 0.93), K(boom + 0.065, 0, 1, 1), K(land - 0.004, 0, 1, 1), K(land + 0.014, 0, 1.2, 0.78), K(land + 0.04, 0, 0.94, 1.07), K(land + 0.065, 0, 1, 1), K(1, 0, 1, 1)], { duration: D });
         // 引线：从筒边翘出来，火星一路烧进去
         const fx = E.x - d * W * 0.39, fy = E.y + H * 0.24, FU = (u) => { const m = 1 - u, x1 = fx - d * r * 0.5, y1 = fy + r * 0.05, x2 = fx - d * r * 0.55, y2 = fy - r * 0.75, x3 = fx - d * r * 1.05, y3 = fy - r * 0.8; return [m * m * m * fx + 3 * m * m * u * x1 + 3 * m * u * u * x2 + u * u * u * x3, m * m * m * fy + 3 * m * m * u * y1 + 3 * m * u * u * y2 + u * u * u * y3]; };
         sky(E.x - W, E.y - W, W * 2, W * 2, D * (boom + 0.01), (q, sec) => {
@@ -495,13 +494,14 @@
         const y = (t, v, s, ro, e) => [t, 'translateY(' + N(v) + 'px) rotate(' + (ro || 0) + 'deg) scale(' + (s || '1') + ')', e];
         const F = [y(0, -r * 1.9, 0, 0, 'cubic-bezier(.5,0,.9,.6)'), y(0.06, sink + 3, '.8'), y(0.08, sink + 5, '.84,.74'), y(0.105, sink, '.8'), y(0.15, sink, '.8'), y(0.18, peek, '.82', -8 * d), y(0.215, peek, '.82', -8 * d), y(0.235, peek + r * 0.04, '.82', 9 * d), y(0.27, peek + r * 0.04, '.82', 9 * d), y(0.29, RIM + r * 0.7, '.82,.78'), y(0.33, RIM + r * 0.74, '.8'), y(boom - 0.004, RIM + r * 0.95, '.84,.68', 0, 'ease-in'), y(top, -UP, '.86,1.2', 0, 'linear'),
           y(fall, -UP, 0, 0, 'cubic-bezier(.5,0,.9,.7)'), y(land, RIM + r * 0.66, '.8', 360, 'ease-out'), y(land + 0.015, RIM + r * 0.8, '.84,.7', 360), y(land + 0.045, RIM + r * 0.45, '.79,.84', 360), y(land + 0.075, peek + r * 0.06, '.82', 360), y(0.87, peek + r * 0.06, '.82', 360), y(0.88, peek + r * 0.06, '.82', 348), y(0.892, peek + r * 0.06, '.82', 372), y(0.904, peek + r * 0.06, '.82', 348), y(0.916, peek + r * 0.06, '.82', 372), y(0.93, peek + r * 0.1, '.84', 360), y(0.975, 0, 0, 360), y(1, 0, 0, 360)];
-        // 从后往前：整个筒 → 头像的替身 → 熏黑的脸 → 前半边筒
-        const tw = twin(av, c), front = box(raw(TUBE_F, '0 0 64 78'), W, H);
-        done(tw.e.animate(F.map(([t, tr, e]) => ({ offset: t, transform: at(c.x, c.y, r * 2, r * 2, ' ' + tr), easing: e || 'ease-in-out' })), { duration: D, fill: 'both' }), tw.e);
+        // 从后往前：整个筒 → 头像的替身 → 熏黑的脸 → 前半边筒，全装在 el 一个框里，筒一缩一弹大家一起动。别拆成几块各排各的动画：苹果内核里会差出一两帧，前后两半当场错开
+        const ox = E.x - W / 2, oy = E.y - H / 2, into = (e) => { e.style.position = 'absolute'; e.style.left = e.style.top = '0'; el.appendChild(e); return e; }, tw = twin(av, c), front = into(box(raw(TUBE_F, '0 0 64 78'), W, H));
+        el.insertBefore(into(tw.e), front); stick.c = { x: c.x - ox, y: c.y - oy };
+        done(tw.e.animate(F.map(([t, tr, e]) => ({ offset: t, transform: at(c.x - ox, c.y - oy, r * 2, r * 2, ' ' + tr), easing: e || 'ease-in-out' })), { duration: D, fill: 'both' }), tw.e);
         if (tw.badge) tw.badge.animate([{ opacity: 1 }, { opacity: 0, offset: 0.03 }, { opacity: 0, offset: 0.93 }, { opacity: 1, offset: 0.98 }, { opacity: 1 }], { duration: D, fill: 'both' });   // 剩几张牌的小角标比筒口宽，先收起来
-        tied(tw.e, pose(av, F, D), av.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D }));
-        stick.c = c; layerUnder(stick(SOOT, r * 2.04, r * 2.04, 0, 0, F, D, fall - 0.02, 0.9, 0.03), front);
-        done(front.animate(kfs, { duration: D, fill: 'both' }), front);
+        el.insertBefore(into(stick(SOOT, r * 2.04, r * 2.04, 0, 0, F, D, fall - 0.02, 0.9, 0.03)), front);
+        [el.firstElementChild, front].forEach((e) => e.animate([{ opacity: 1 }, { opacity: 1, offset: 0.93 }, { opacity: 0, offset: 0.98 }, { opacity: 0 }], { duration: D, fill: 'both' }));
+        tied(el, av.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D }));
         later(D * boom, () => { for (let i = 0; i < 3; i++) later(i * 50, () => { puff(E.x - r * 0.4, E.y - H * 0.42, -1, k * 1.4); puff(E.x + r * 0.4, E.y - H * 0.42, 1, k * 1.4); }); particles(E.x, E.y - H * 0.4, 12, ['#f0a91e', '#e8652e', '#ffd35c'], { spread: [235, 305], dist: [40, 90], size: [4, 8], grav: 20, dur: 460 }, k); });
         later(D * (top - 0.012), () => {
           const R = r * 2.3, cy = Math.max(r * 1.8 + 4, c.y - r * 1.9), g0 = shell(0, c.x, cy, R * 1.12, k, Object.assign({}, MUM, { rise: 0, n: 26, life: 0.8, drop: 0.3 })), g1 = botShell(0.06, { x: c.x, y: cy, r }, k);
