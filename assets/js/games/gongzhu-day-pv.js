@@ -26,7 +26,7 @@
   const PILE = '<svg viewBox="0 0 84 62" aria-hidden="true">' + coin(12, 10, 0.86) + coin(44, 9, 0.86) + coin(27, -1, 0.92) + coin(-1, 32, 0.92) + coin(55, 32, 0.92) + coin(26, 30, 1) + '</svg>';
 /* 任务宝箱：top = 山顶那只（红漆金边、黑桃锁），不带 top = 半路那只（木箱）；open = 开着、冒猪币。两只都不和新手宝箱（gongzhu-id-pv.js CHEST）共用，免得认混 */
   let gid = 0;
-  function chest(top, open) {
+  function chest(top, open, part) {
     const I = '#1d1b18', C = top ? { b: '#a93226', l: '#c4473a', d: '#6d1c14', g: '#efcb6b', e: '#a9802f' } : { b: '#b8733d', l: '#d18b4f', d: '#5d3518', g: '#e3c27a', e: '#9a7433' }, id = 'gzdyc' + (++gid);
     const band = (y0, y1) => [27, 93].map((x) => '<path d="M' + (x - 5) + ' ' + y0 + 'h10v' + (y1 - y0) + 'h-10Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('');
     const body = '<path d="M10 56h100v34a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8Z" fill="' + C.b + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M12 76h96" stroke="' + I + '" stroke-width="1.6" opacity=".22"/>' + band(56, 98) +
@@ -36,28 +36,31 @@
     const sh = '<ellipse cx="60" cy="101" rx="52" ry="4.5" fill="' + I + '" opacity=".12"/>';
     if (!open) return '<svg viewBox="0 0 120 106" aria-hidden="true">' + sh + body + '<path d="M10 54V34a20 20 0 0 1 20-20h60a20 20 0 0 1 20 20v20Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/>' +
       [27, 93].map((x) => '<path d="M' + (x - 5) + ' 53V' + (x < 60 ? 16 : 14.6) + 'q5-1.6 10 0V53Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('') + '<path d="M37 20.5h30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M8 49h104v9H8Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6" stroke-linejoin="round"/>' + lock + '</svg>';
+    if (part === 'front') return '<svg viewBox="0 -18 120 124" aria-hidden="true">' + body + lock + '</svg>';
     return '<svg viewBox="0 -18 120 124" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.d + '"/><stop offset="1" stop-color="#2b120b"/></linearGradient></defs>' + sh +
       '<path d="M14 52 6 12A20 20 0 0 1 26-12h68a20 20 0 0 1 20 24l-8 40Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M20 52 14 14A13 13 0 0 1 27-2h66a13 13 0 0 1 13 16l-6 38Z" fill="url(#' + id + ')" stroke="' + I + '" stroke-width="1.8"/>' +
       (open === 'empty' ? '' : '<g>' + coin(16, 22, .82) + coin(76, 22, .82) + coin(32, 8, .9) + coin(60, 9, .9) + coin(28, 30, .86) + coin(64, 30, .86) + '</g><g class="gzrd-big">' + coin(41, 14, 1.18) + '</g>') +
-      body + lock + '</svg>';
+      (part === 'back' ? '' : body + lock) + '</svg>';
   }
   /* o = { kind: 'sign' | 'task', at: 走了几步, n: 一共几步, joy: 高兴（今天签了 / 有领过）, head: 左上角那段 html, end: 终点上的字,
    *       box: 宝箱 [{ i: 第几步, heat: 跳得多欢 1–3, st: '' | 'ready' 能开 | 'got' 开过, k: 'sgz' = 签到的 }]，i = n 的那只在山顶；past = 山顶那只放在最后一步再过去一点：最后一步自己也有圆点，走到了站在箱子边上不挡着；签到不给 box 就还是一堆猪币 + end } */
   /* ?gzbx=b（2026-12-24 预览，用户：两个宝箱和圆点、终点的位置关系要理顺；同一天设置页三张牌压住圆圈也被挑过）：
    * 每只宝箱都正对自己那个圆点，一小截虚线连着，那个圆点大一圈、描金；路到最后一个圆点就停，那里就是终点。
    * 半路的木箱在路下面（猪 / 羊要从上面走过去）；终点的红箱在圆点正上方（用户看图后要的），所以最后一段路留长一点（GAP，占全程的几分之几），
-   * 猪 / 羊走完站在红箱左边、不挡它，路照样红到终点那个圆点。猪 / 羊脚踩在圆点上沿，圆点个个露全 */
-  const BX = /[?&]gzbx=b/.test(root.location.search);
+   * 走完先站在红箱左边，箱子一开就跳进去、坐在里面露出头（用户：做完了羊要走到进度条的头）。?gzbx=c 是另一版：圆点等距，猪 / 羊站在最后一个圆点上，红箱落在它面前的坡顶。猪 / 羊脚踩在圆点上沿，圆点个个露全 */
+  const BXV = (/[?&]gzbx=([a-z])/.exec(root.location.search) || [])[1], BX = !!BXV, BXC = BXV === 'c';
   const GAP = () => (root.innerWidth >= 600 ? .125 : .2);
   const stepU = (a, n, g) => a / n * (1 - g), roadU = (a, n, g) => (a <= n - 1 ? stepU(a, n, g) : stepU(n - 1, n, g) + (a - n + 1) * (1 - stepU(n - 1, n, g)));   // 走到第 a 步：猪 / 羊站哪儿、路红到哪儿（g = 0 两个一样）
-  const boxHtml = (b, top) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-' + (b.k || 'tkz') + '="' + b.i + '" aria-label="宝箱">' + chest(top, b.st === 'got' ? 'empty' : '') + '</button>';
+  const last = {};   // 上一次画的时候红箱是不是还等着开：开完那一下小猪 / 小羊跳进去，之后重画不再跳
+  const boxHtml = (b, top, part) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-' + (b.k || 'tkz') + '="' + b.i + '" aria-label="宝箱">' + chest(top, b.st === 'got' ? 'empty' : '', part) + '</button>';
   function scene(o) {
     const S = root.GongzhuSocial || {}, sg = o.kind === 'sign', A = '#efdccf', B = '#ead2c4';
-    const hang = BX && !!o.box, g = hang ? GAP() : 0, at = Math.min(o.n, o.at), u = stepU(at, o.n, g), du = (i) => (i === o.n ? 1 : stepU(i, o.n, g)), bxAt = (i) => hang && o.box.some((b) => b.i === i);
+    const hang = BX && !!o.box, g = hang && !BXC ? GAP() : 0, at = Math.min(o.n, o.at), inb = hang && !BXC && at === o.n && o.box.some((b) => b.i === o.n && b.st === 'got'), u = inb ? 1 : stepU(at, o.n, g), du = (i) => (i === o.n ? 1 : stepU(i, o.n, g)), bxAt = (i) => hang && o.box.some((b) => b.i === i);
+    const hop = inb && last[o.kind] === 'ready'; if (hang) last[o.kind] = (o.box.find((b) => b.i === o.n) || {}).st;
     let dots = '';
     for (let i = 1; i < o.n + (o.past || hang ? 1 : 0); i++) dots += '<em class="' + (i <= o.at ? 'on' : '') + (bxAt(i) ? ' is-bx' : '') + '" style="left:' + P(du(i) * 100) + '%;top:' + P(yy(du(i))) + 'px"></em>';
     const bx = o.box || [], ways = bx.filter((b) => hang || b.i < o.n), top = !hang && bx.find((b) => b.i === o.n);
-    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (hang ? ' is-hang' + (!o.at ? ' is-at0' : o.at >= o.n ? ' is-atend' : bxAt(o.at) ? ' is-atbx' : '') : o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + (hang ? '" data-g="' + g : '') + '" style="' + (hang ? '--r:' + P(roadU(at, o.n, g) * 1000) / 1000 + ';' : '') + '--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
+    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (hang ? ' is-hang is-' + (BXC ? 'c' : 'b') + (inb ? ' is-in' + (hop ? ' is-hop' : '') : '') + (!o.at ? ' is-at0' : o.at >= o.n ? ' is-atend' : bxAt(o.at) ? ' is-atbx' : '') : o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + (hang ? '" data-g="' + g : '') + '" style="' + (hang ? '--r:' + P(roadU(at, o.n, g) * 1000) / 1000 + ';' : '') + '--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
       '<div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('58%', '16%', 58, 0) + cloud('82%', '40%', 40, -9) + cloud('30%', '52%', 34, -16) + '</div>' +
       '<div class="hd">' + o.head + '</div>' +
       '<div class="sp"' + (sg && !bx.length ? ' aria-hidden="true"' : '') + '><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
@@ -67,8 +70,8 @@
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
       dots + (hang ? tuft(0.14, 106, 20) + tuft(0.36, 100, 22) + tuft(0.74, 84, 20) + tuft(0.96, 92, 24) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
       (hang ? '' : '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>') +
-      ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(du(b.i) * 100) + '%;top:' + P(yy(du(b.i))) + 'px">' + boxHtml(b, b.i === o.n) + '</span>').join('') +
-      '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span></div></div>';
+      ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(du(b.i) * 100) + '%;top:' + P(yy(du(b.i))) + 'px">' + boxHtml(b, b.i === o.n, inb && b.i === o.n ? 'back' : '') + '</span>').join('') +
+      '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span>' + (inb ? '<span class="way is-up is-front" aria-hidden="true" style="left:100%;top:' + P(yy(1)) + 'px"><i class="bx is-top">' + chest(true, 'empty', 'front') + '</i></span>' : '') + '</div></div>';
   }
   /* 商店（2026-12-23 用户：照签到 / 任务的一体式来）：同一片天和山，最前面那座山坡铺着桌布，牌扇（或头像框）立在坡上，背后是太阳。
    * 换牌背 / 桌布 / 头像框，这一幕当场跟着换。o = { kind: 'back' | 'felt' | 'frame', cloth: 桌布的 css, head: 左上角那段, art: 立在坡上的东西 } */
@@ -201,6 +204,11 @@
 .gzdy.is-hang .who { margin-top: calc(var(--pg) * -.815 - 11.5px); } .gzdy.is-hang.is-atbx .who { margin-top: calc(var(--pg) * -.815 - 14.5px); } .gzdy.is-hang.is-at0 .who, .gzdy.is-hang.is-atend:not(.is-walk) .who { margin-top: calc(var(--pg) * -.815 - 3px); transition: margin-top .15s; } .gzdy.is-hang.is-at0 .r1 { display: none; }
 @media (max-width: 599px) { .gzdy.is-hang { --pg: clamp(56px, 8.5vh, 80px); } .gzdy.is-hang .sp { left: 38px; right: 48px; } .gzdy.is-hang .who { margin-left: calc(var(--pg) * -.5 - 3px); } .gzdy.is-hang.is-at0 .who { margin-left: calc(var(--pg) * -.5 - 5px); } }   /* 手机上圆点挨得近：猪 / 羊小一圈、站在圆点偏后一点，不碰到下一个 */
 @media (max-width: 374px) { .gzdy.is-hang .way:not(.is-up) { transform: translate(-50%, 24px); } .gzdy.is-hang .way:not(.is-up)::before { top: -13px; height: 11px; } .gzdy.is-hang .bx svg { width: 38px; } .gzdy.is-hang .bx.is-top svg { width: 50px; } }   /* 小屏圆点挨得近，箱子小一点，跳起来也碰不到旁边的圆点 */
+.gzdy.is-hang.is-in.is-atend:not(.is-walk) .who { margin-top: calc(var(--pg) * -.815 - 39px); margin-left: calc(var(--pg) * -.5); } .gzdy.is-hang.is-in .who svg { transform: scale(.82); transform-origin: 50% 82%; } .gzdy.is-hop .who { animation: gzdyHop .62s cubic-bezier(.3,.1,.4,1) both; } @keyframes gzdyHop { 0% { transform: translate(-58px, 34px) scale(1.2); } 55% { transform: translate(-16px, -34px) scale(1.12); } 100% { transform: none; } } .gzdy.is-hang .is-front { pointer-events: none; } .gzdy.is-hang .is-front::before { display: none; } .gzdy.is-hang.is-in .is-up .bx { opacity: 1; } .gzdy.is-hang.is-in .bx.is-top svg { width: 66px; }
+.gzdy.is-hang.is-c .sp { right: max(98px, calc(50% - 280px)); } .gzdy.is-hang.is-c .way.is-up { transform: translate(54px, calc(-100% + 6px)); } .gzdy.is-hang.is-c .way.is-up::before { display: none; } .gzdy.is-hang.is-c.is-atend .who { margin-top: calc(var(--pg) * -.815 - 14.5px) !important; }
+@media (min-width: 600px) { .gzdy.is-hang.is-c .way.is-up { transform: translate(62px, calc(-100% + 6px)); } }
+@media (max-width: 374px) { .gzdy.is-hang.is-c .sp { right: 82px; } .gzdy.is-hang.is-c .way.is-up { transform: translate(46px, calc(-100% + 6px)); } .gzdy.is-hang.is-in .bx.is-top svg { width: 58px; } .gzdy.is-hang.is-in .who svg { transform: scale(.86); } }
+@media (prefers-reduced-motion: reduce) { .gzdy.is-hop .who { animation: none; } }
 .gzdy .bx.is-got { opacity: .75; }
 /* 旁边不写奖励，点开才看到；离它越近跳得越勤（照新手宝箱，2026-12-23 用户） */
 .gzdy .bx.is-h1 svg { animation: gzdyBox 4.2s ease-in-out infinite; } .gzdy .bx.is-h2 svg { animation: gzdyBox 2.8s ease-in-out infinite; } .gzdy .bx.is-h3 svg { animation: gzdyBox 1.9s ease-in-out infinite; }
