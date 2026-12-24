@@ -518,7 +518,8 @@
 /* 有图案的桌布（2026-12-24）：每层图的位置大小由 gongzhu-shop-pv.js feltCss 写成变量，横竖屏各一套 */
 #gzTable.is-art { background-repeat: no-repeat; background-position: var(--fp); background-size: var(--fs); }
 @media (orientation: landscape) { #gzTable.is-art { background-position: var(--fpl); background-size: var(--fsl); } }
-/* 手机竖屏：自己吃的牌和分数排在右下，正好压在图案上，分数（红 / 绿字）看不清，垫一块浅底（用阴影撑开，不占位置） */
+/* 手机竖屏：自己吃的牌和分数排在右下，正好压在图案上，红 / 绿字直接写在青山、荷叶上看不清。
+ * 2026-12-24 用户：分数底下垫一块浅底不好看，不要 → 拿掉浅底，只给数字自己勾一圈 1.2px 米白细边（和旁边小牌的白边一路），不占位置 */
 @media (orientation: portrait) and (max-width: 600px) {
-  #gzTable.is-art #gzSeat0 .gz-cap-score:not(:empty) { background: rgba(255, 253, 248, 0.9); box-shadow: 0 0 0 4px rgba(255, 253, 248, 0.9); border-radius: 2px; }
+  #gzTable.is-art #gzSeat0 .gz-cap-score { text-shadow: 1.2px 0 #fffaf0, -1.2px 0 #fffaf0, 0 1.2px #fffaf0, 0 -1.2px #fffaf0, 1.04px 0.6px #fffaf0, 0.6px 1.04px #fffaf0, -0.6px 1.04px #fffaf0, -1.04px 0.6px #fffaf0, -1.04px -0.6px #fffaf0, -0.6px -1.04px #fffaf0, 0.6px -1.04px #fffaf0, 1.04px -0.6px #fffaf0; }
 }
