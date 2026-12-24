@@ -149,10 +149,12 @@
   const ls = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const vipDays = () => { const t = J('gz.shop.v1').vip; return t > Date.now() ? Math.ceil((t - Date.now()) / 864e5) : 0; };
   const badge = (k) => { const f = Me().news, n = f ? f()[k] : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 有几样可领（me-pv news 算的）：sign 签到 / task 任务
-  const PAGE = { led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 }, isPage = (k) => PAGE[k] || ((k === 'set' || k === 'tut') && !!window.GongzhuSet);   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面。其余（切换账号、改名字头像，还有 ?gzset=0 时的设置、教程）是弹窗，叠在菜单上面，菜单不动
+  const nw = () => { const N = window.GongzhuNew; return N && N.on() ? N : null; }, nwN = () => { const n = nw() ? nw().news() : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 新手期才有的「新手」
+  const PAGE = { new: 1, led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 }, isPage = (k) => PAGE[k] || ((k === 'set' || k === 'tut') && !!window.GongzhuSet);   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面。其余（切换账号、改名字头像，还有 ?gzset=0 时的设置、教程）是弹窗，叠在菜单上面，菜单不动
   const hit = (b) => { if (b) b.click(); };
   const GO = {
     me: () => { const G = window.GongzhuId, A = window.GongzhuAcct; if (!guest()) Me().edit(); else if (G && G.login) G.login('id'); else if (A) A.login(); },
+    new: () => window.GongzhuNew.open(),   // 新手五天乐（gongzhu-new-pv.js，预览 ?gznew=b 才有）
     sign: () => Me().open('sign'),
     task: () => Me().open('task'),
     medal: () => (window.GongzhuRec ? window.GongzhuRec.medal() : Me().open('medal')),   // GongzhuRec = 新版战绩 / 勋章页（gongzhu-rec-pv.js，?gzrec=0 不加载）
@@ -218,7 +220,7 @@
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><div class="gzmn-hd">' + headHtml() + '</div><hr>' +
       '<div class="gzmn-tl">' + tl('stat', IC.stat, '战绩') + tl('medal', IC.medal, '勋章') + tl('led', IC.led, '流水') + '</div><hr>' +
-      '<div class="gzmn-ls">' + it('sign', IC.sign, '签到', badge('sign')) + it('task', IC.task, '任务', badge('task')) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', IC.shop, '商店') + '<hr>' +
+      '<div class="gzmn-ls">' + (nw() ? it('new', nw().icon, nw().title, nwN()) : '') + it('sign', IC.sign, '签到', badge('sign')) + it('task', IC.task, '任务', badge('task')) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', IC.shop, '商店') + '<hr>' +
       it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, window.GongzhuDh ? '兑换中心' : '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
     if (now) { bg.classList.add('is-now'); pan.classList.add('is-now'); }
     const cv = cover(); cv.append(bg, pan);
@@ -274,7 +276,7 @@
       // 余额点开就是流水；别的模块用代码点它（绑完邮箱回来…）照旧开「我的」
       chip.addEventListener('click', (e) => { if (!e.isTrusted || !Me().ledger) return; e.stopImmediatePropagation(); Me().ledger(); }, true);
     }
-    const op = pan ? '1' : '0', ns = badge('sign'), nt = badge('task');
+    const op = pan ? '1' : '0', ns = badge('sign'), nt = badge('task'), nn = nw() ? 'n' + nwN() : '';
     if (pan) { const h = headHtml(); if (h !== headSig) { headSig = h; head.innerHTML = h; fitName(head); } }   // 改了名字 / 头像、刚分到拱猪号：菜单头当场换
     if (btn.dataset.op !== op) { btn.dataset.op = op; btn.innerHTML = pan ? IC.x : IC.menu; btn.setAttribute('aria-label', pan ? '关闭菜单' : '菜单'); }
     if (chip.getAttribute('aria-label') !== '猪币流水') chip.setAttribute('aria-label', '猪币流水');
@@ -283,9 +285,9 @@
       cv.appendChild(row);
       row.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) GO[b.dataset.k](); });
     }
-    if (row.dataset.sig !== ns + '|' + nt) {
+    if (row.dataset.sig !== ns + '|' + nt + nn) {
       const bt = (k, ic, t, n) => '<button type="button" data-k="' + k + '"><i>' + ic + (n || '') + '</i><span>' + t + '</span></button>';
-      row.dataset.sig = ns + '|' + nt; row.innerHTML = bt('sign', IC.sign, '签到', ns) + bt('task', IC.task, '任务', nt) + bt('vc', vipIc('r'), '会员');
+      row.dataset.sig = ns + '|' + nt + nn; row.classList.toggle('has-new', !!nn); fitSig = ''; row.innerHTML = (nn ? bt('new', nw().icon, '新手', nwN()) : '') + bt('sign', IC.sign, '签到', ns) + bt('task', IC.task, '任务', nt) + bt('vc', vipIc('r'), '会员');
     }
     const fs = innerWidth + '|' + chip.textContent.length;
     if (fs !== fitSig && chip.offsetWidth) { fitSig = fs; cv.classList.remove('gzmn-tight'); cv.classList.toggle('gzmn-tight', chip.getBoundingClientRect().right + 8 > row.getBoundingClientRect().left); }

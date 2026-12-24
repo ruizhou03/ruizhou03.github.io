@@ -423,6 +423,8 @@ body_class: gz-fullscreen
 <script>if (!/[?&]gz(dh|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-dh-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 设置 / 教程两张整页（2026-12-24 用户要的）：从菜单点进来，照签到、任务的整页一体。用户 2026-12-24 看过点了上线；?gzset=0 不加载 = 回到两张小弹窗 -->
 <script>if (!/[?&]gz(set|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-set-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 新手五天乐（2026-12-24 用户要的，预览，还没上线）：右上角「新手」+ 整页；只在 ?gznew=b 时加载 -->
+<script>if (/[?&]gznew=b/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-new-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 切换账号（2026-12-22 用户点头上线）：在这台设备上登录过的点一下就换、不输密码（换号本身在 gongzhu-acct-pv.js 的 swapTo）；?gzsw=0 不加载 = 菜单里没有这一行、登录回个人档案 -->
 <script>if (!/[?&]gz(sw|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-sw-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->

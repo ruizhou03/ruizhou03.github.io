@@ -484,6 +484,7 @@
   let nbEl = null;
   function paintNb() {
     const o = nb();
+    if (root.GongzhuNew && root.GongzhuNew.on()) o.live = false;   // 预览 ?gznew=b：新手任务都在「新手五天乐」那一页，任务页不再放
     const hero = document.querySelector('.gzmp-hero');
     if (!o.live) { if (nbEl) { nbEl.remove(); nbEl = null; } return false; }
     if (!hero) return true;

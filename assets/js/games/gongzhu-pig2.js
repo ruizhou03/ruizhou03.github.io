@@ -150,6 +150,8 @@
   /* ── 抱着东西的 ── */
   const hug = (front, extra, o) => svg(shadow() + '<g class="gzart-hug">' + sit('happy', Object.assign({ front, hold: HUG }, o)) + '</g>' + (extra == null ? TW() : extra));
   S.sign = (vcoin) => hug(vcoin || coin(66, 105, 68));
+  // 抱着礼物盒（新手五天乐 gongzhu-new-pv.js）
+  S.gift = () => hug('<path d="M99 118C90 97 71 99 73 109c1 7 14 10 26 9Zm2 0c9-21 28-19 26-9-1 7-14 10-26 9Z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="2.200" stroke-linejoin="round"/><path d="M68 128h64v38a6 6 0 0 1-6 6H74a6 6 0 0 1-6-6Z" fill="' + RED + '" stroke="#7a2018" stroke-width="2.400" stroke-linejoin="round"/><rect x="63" y="117" width="74" height="15" rx="4.500" fill="#c9483a" stroke="#7a2018" stroke-width="2.400"/><path d="M93 117h14v55H93Z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="1.800"/>');
   S.redeem = () => hug(g('', coin(66, 105, 68), 'gzrd-big'), [[4, 140, 34], [28, 153, 24], [164, 144, 30], [149, 157, 20]].map((c, i) => '<g class="gzrd-c" style="--i:' + i + '">' + coin(...c) + '</g>').join('') + TW());
   // 进度回来了：抱着自己那一手牌。三张牌同一个牌面，只是转了角度（用户 12-22）
   S.save = (cls) => {
