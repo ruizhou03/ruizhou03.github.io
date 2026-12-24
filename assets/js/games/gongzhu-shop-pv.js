@@ -432,18 +432,20 @@
       const left = (d.vip - Date.now()) / 864e5, run = (d.vip - (d.vsince || d.vip - 30 * 864e5)) / 864e5;
       return left <= AD_LEFT && run > AD_RUN + 0.1 ? 'renew' : '';
     }
-    /* 话术（2026-12-24 用户：第一行「拱猪俱乐部会员」，第二行一句广告语，不写价格——点了开通 / 续费自然看得到；已有会员换一套续费的）：[第一行, 第二行, 按键] */
-    const num = (n) => '<i>' + n + '</i>', adLeft = () => num(Math.ceil((d.vip - Date.now()) / 864e5));
-    const AD_SAY = {
-      open: () => ['拱猪俱乐部会员', d.vip ? '重新加入，福利照旧' : '签到、任务多领' + ' 一两三四五'[Math.round((VT_RATE[0].tk - 1) * 10)] + '成', '开通'],
-      renew: () => ['会员剩余 ' + adLeft() + ' 天', '续费最多省 ' + num(Math.round((1 - RENEW[2][1] / 30000) * 100) + '%'), '续费'],
-      done: () => ['拱猪俱乐部会员', adBuy + '，剩余 ' + adLeft() + ' 天', ''],
-    };
+    /* 上面写什么（2026-12-24 用户）：第一行「拱猪俱乐部会员」，不写价格（点了开通 / 续费自然看得到）；写一句广告语看不出福利 →
+     * 直接摆三格数字：签到、任务多领多少、外观打几折，按他那一档算，过期的人按原来那档。快到期的突出「到期前续费最多省 N%」 */
+    const adLeft = () => '会员剩余 <i>' + Math.ceil((d.vip - Date.now()) / 864e5) + '</i> 天';
+    function adSay(k) {
+      if (k === 'renew') return '<b class="is-s">' + adLeft() + '</b><strong>到期前续费最多省<i>' + Math.round((1 - RENEW[2][1] / 30000) * 100) + '%</i></strong>';
+      if (k === 'done') return '<b>拱猪俱乐部会员</b><small>' + adBuy + '，' + adLeft() + '</small>';
+      const r = rate(), up = (x) => '+' + Math.round((x - 1) * 100) + '%', cell = (t, v) => '<span>' + t + '<i>' + v + '</i></span>';
+      return '<b>拱猪俱乐部会员</b><span class="gzsh-adp">' + cell('签到多领', up(r.sg)) + cell('任务多领', up(r.tk)) + cell('外观优惠', offTxt(r.off).replace(' 折', '<em>折</em>')) + '</span>';
+    }
     function adHtml() {
       const k = adKind(); if (!k) return '';
-      const [a, b, key] = AD_SAY[k]();   // 不写价格了，猪币不够键也照样能点：点开看到价格和还差多少
-      return '<section class="gzsh-vipc gzsh-ad' + (k === 'open' ? '' : ' is-on') + (vipJust ? ' is-just' : '') + '" data-act="vc" role="button" aria-label="会员中心"><span class="gzsh-mcx">' + miniCard(k === 'open' ? 0 : vtier()) + '</span>' +
-        '<span class="gzsh-vt"><b>' + a + '</b><small>' + b + '</small></span>' + (key ? '<button type="button" class="gzsh-act is-gold" data-act="' + (k === 'open' ? 'vip' : 'renew') + '">' + key + '</button>' : '') +
+      // 猪币不够键也照样能点：点开看到价格和还差多少
+      const key = k === 'done' ? '' : '<button type="button" class="gzsh-act is-gold" data-act="' + (k === 'renew' ? 'renew">立即续费' : 'vip">' + (d.vip ? '重新开通' : '立即开通')) + '</button>';
+      return '<section class="gzsh-vipc gzsh-ad' + (k === 'open' ? '' : ' is-on') + (vipJust ? ' is-just' : '') + '" data-act="vc" role="button" aria-label="会员中心"><span class="gzsh-mcx">' + miniCard(vtier()) + '</span><span class="gzsh-vt">' + adSay(k) + '</span>' + key +
         '<button type="button" class="gzsh-adx" data-act="adx" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></section>';
     }
     function closeAd() {
@@ -476,7 +478,7 @@
     }
     function confirmBuy(title, p, ok, host, yes) {   // yes：会员类（开通）用金键、写「开通」
       const m = document.createElement('div'); m.className = 'gzsh-cf';
-      m.innerHTML = '<div class="gzsh-cfb' + (yes ? ' is-vip' : '') + '">' + (yes ? '<div class="gzsh-cfart" aria-hidden="true">' + bigCard(vipOn() ? vtier() : 0) + '</div>' : '') + '<p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (p > bal() ? ' disabled>还差 ' + fmt(p - bal()) : '>' + (yes || '购买')) + '</button></div></div>';
+      m.innerHTML = '<div class="gzsh-cfb' + (yes ? ' is-vip' : '') + '">' + (yes ? '<div class="gzsh-cfart" aria-hidden="true">' + bigCard(vtier()) + '</div>' : '') + '<p class="gzsh-cft">' + title + '</p><p class="gzsh-cfp">' + priceHtml(p) + '</p><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (p > bal() ? ' disabled>还差 ' + fmt(p - bal()) : '>' + (yes || '购买')) + '</button></div></div>';
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || (k && k.dataset.k === 'no')) m.remove(); else if (k) { m.remove(); ok(); } });
       (host || shop).appendChild(m);
     }
