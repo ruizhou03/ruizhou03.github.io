@@ -1129,7 +1129,7 @@
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
     /* 2026-12-24 用户点「上线」，已默认（?gzadp=0 回旧）。用户：「看广告领取猪币」不该混在对局里、改叫「看广告」；单独一条又嫌单调，和「账号」合成一栏）：
      * 任务页第三栏「福利」= 看广告领猪币 + 救济粮 + 账号三条（没做完时，gongzhu-id-pv.js）。都不算在 8 条任务里。
-     * 救济粮就是输光时弹的那份，规则不变（余额不到 3,000，一天 3 次，第一次免费），账号三条做完以后这一栏也不会只剩一条 */
+     * 救济粮就是输光时弹的那份（余额不到 3,000，一天 3 次，第一次免费），这里只看进度、去对局才领得到，账号三条做完以后这一栏也不会只剩一条 */
     const ADP = SPLIT && TASK && !/[?&]gzadp=0/.test(location.search), ADT_NM = ADP ? '看广告领猪币' : '看视频领猪币';
     // ?gzadt=b（2026-12-17 用户）：没看完一直写（a/3），按钮写「观看」
     const ADT2 = (() => { try { if (/[?&]gzadt=0/.test(location.search)) { localStorage.removeItem('gzadt.pv'); return false; } if (/[?&]gzadt=b/.test(location.search)) localStorage.setItem('gzadt.pv', 'b'); return localStorage.getItem('gzadt.pv') === 'b'; } catch (_) { return false; } })();
@@ -1144,22 +1144,11 @@
     function rlRow(s) {
       const D = DAYP(); if (!D || !RELIEF) return '';
       const r = reliefInfo(s), can = r.need && r.left > 0;
-      return '<div class="gzmp-tk gzmp-rl' + (r.left ? '' : ' is-got') + '"><span class="nm">' + D.ic('rl') + '<span class="t">救济粮' + (r.left ? '<small>低于 ' + fmt(RL_UNDER) + ' 可领</small>' : '') + '</span><b>' + COIN + '+' + fmt(r.amt) + '</b>' + (r.left ? '<span class="pr">' + D.bar(3 - r.left, 3) + '</span>' : '') + '</span>' +   // 2026-12-24 用户：也写进度；条件放名字后面
-        (can ? '<button type="button" class="' + (r.ad ? 'ad' : '') + '" data-rlget>' + (r.ad ? PLAY + '看广告' : '领取') + '</button>' : '<em>' + (r.left ? '领取' : '已领取') + '</em>') + '</div>';
+      return '<div class="gzmp-tk gzmp-rl' + (r.left ? '' : ' is-got') + '"><span class="nm">' + D.ic('rl') + '<span class="t">救济粮' + (r.left ? '<small>低于 ' + fmt(RL_UNDER) + ' <i>开局</i>可领</small>' : '') + '</span><b>' + COIN + '+' + fmt(r.amt) + '</b>' + (r.left ? '<span class="pr">' + D.bar(3 - r.left, 3) + '</span>' : '') + '</span>' +   // 2026-12-24 用户：也写进度；条件放名字后面
+        (can ? '<button type="button" class="go" data-go>去对局</button>' : '<em>' + (r.left ? '去对局' : '已领取') + '</em>') + '</div>';   // 2026-12-24 用户定：救济粮只在对局时领（broke 那张卡），这里和商店都不发，免得花光猪币买外观再来补
     }
     // 余额变了（领任务、花钱）：救济粮够不够格跟着变
-    function rlSync(s) { const old = panel && panel.querySelector('.gzmp-rl'); if (!old) return null; const box = document.createElement('div'); box.innerHTML = rlRow(s || read()); const nw = box.firstElementChild; if (!nw) return null; old.replaceWith(nw); return nw; }
-    function claimRl(btn) {
-      const go = () => {
-        const from = read().coins, amt = claimRelief();
-        if (amt < 0) { full(); return; }
-        const s = read(), nw = rlSync(s);
-        if (!amt || !nw) return;
-        flyCoins(nw.querySelector('button, em'), balTarget(), from, s.coins);
-        relLed();
-      };
-      if (btn.classList.contains('ad')) rewarded('relief').then((ok) => { if (ok) go(); }); else go();
-    }
+    function rlSync() { const old = panel && panel.querySelector('.gzmp-rl'); if (old) old.outerHTML = rlRow(read()); }
     function claimAdt(btn) {
       rewarded('task').then((ok) => {
         if (!ok) return;
@@ -1296,8 +1285,6 @@
         if (t.closest('[data-sgz]')) { sgzOpen(); return; }
         const at = t.closest('[data-adt]');
         if (at) { claimAdt(at); return; }
-        const rg = t.closest('[data-rlget]');
-        if (rg) { claimRl(rg); return; }
         const tb = t.closest('[data-tktab]');
         if (tb) { tkTab = tb.dataset.tktab; tkTabSync(tb.closest('.gzmp-sign')); return; }
         if (t.closest('.gzmp-ledb > summary')) { ledOpen = !t.closest('details').open; }
