@@ -966,9 +966,9 @@
         const cur = tkTab || (TK_TABS.find(([g]) => ready(g)) || TK_TABS[0])[0];
         tabs = '<span class="gzmp-tktabs" role="tablist">' + TK_TABS.map(([g, nm]) => { const r = ready(g);
           return '<button type="button" role="tab" data-tktab="' + g + '" aria-selected="' + (g === cur) + '"' + (g === cur ? ' class="on"' : '') + '>' + nm + (r ? '<i>' + r + '</i>' : '') + '</button>'; }).join('') + '</span>';
-        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + (AD && !ADP && g === 'n' ? adtRow(s) : '') + '</div>').join('') + (AD && ADP === 'b' ? '<div class="gzmp-tkpane" data-tkpane="a" hidden>' + adtRow(s) + rlRow(s) + '</div>' : '');
+        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + (AD && !ADP && g === 'n' ? adtRow(s) : '') + '</div>').join('') + (AD && ADP ? '<div class="gzmp-tkpane" data-tkpane="a" hidden>' + adtRow(s) + rlRow(s) + '</div>' : '');
       }
-      const adBtn = AD && SIGNC && done && s.adDay !== t && !x2Days(s).has(t) ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看视频再领一份">' + PLAY + '×2</button>' : '';
+      const adBtn = AD && SIGNC && done && s.adDay !== t && !x2Days(s).has(t) ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看广告再领一份">' + PLAY + '×2</button>' : '';
       return '<div class="gzmp-card gzmp-sign">' + (PG ? signTop(s, t, done) : '') + '<div class="gzmp-h' + (PG ? ' gzsg-h' : '') + '">签到' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' + (PG ? signBtn(s, t, done) : '') +
         (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
@@ -1127,10 +1127,10 @@
       });
     }
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
-    /* ?gzadp=b（2026-12-24 预览，用户：「看广告领取猪币」不该混在对局里、改叫「看广告」；单独一条又嫌单调，和「账号」合成一栏）：
+    /* 2026-12-24 用户点「上线」，已默认（?gzadp=0 回旧）。用户：「看广告领取猪币」不该混在对局里、改叫「看广告」；单独一条又嫌单调，和「账号」合成一栏）：
      * 任务页第三栏「福利」= 看广告领猪币 + 救济粮 + 账号三条（没做完时，gongzhu-id-pv.js）。都不算在 8 条任务里。
      * 救济粮就是输光时弹的那份，规则不变（余额不到 3,000，一天 3 次，第一次免费），账号三条做完以后这一栏也不会只剩一条 */
-    const ADP = (SPLIT && TASK && (/[?&]gzadp=(b)/.exec(location.search) || [])[1]) || '', ADT_NM = ADP ? '看广告领猪币' : '看视频领猪币';
+    const ADP = SPLIT && TASK && !/[?&]gzadp=0/.test(location.search), ADT_NM = ADP ? '看广告领猪币' : '看视频领猪币';
     // ?gzadt=b（2026-12-17 用户）：没看完一直写（a/3），按钮写「观看」
     const ADT2 = (() => { try { if (/[?&]gzadt=0/.test(location.search)) { localStorage.removeItem('gzadt.pv'); return false; } if (/[?&]gzadt=b/.test(location.search)) localStorage.setItem('gzadt.pv', 'b'); return localStorage.getItem('gzadt.pv') === 'b'; } catch (_) { return false; } })();
     const vpTk = (n) => (VIPB() ? n + vpAdd(n, vpR().tk) : n);

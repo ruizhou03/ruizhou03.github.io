@@ -243,7 +243,7 @@
 .gzmp.is-v-task .gzmp-tkpane, .gzmp.is-v-task .gzmp-tkpane[hidden] { display: block; }
 .gzmp.is-v-task .gzmp-tkpane::before { display: block; margin: 0; padding: 16px 0 6px; font-size: 14px; font-weight: 700; letter-spacing: .3em; text-indent: .3em; text-align: center; color: #6a6358; background: linear-gradient(90deg, #ded3c0 calc(50% - 2.5em), transparent 0 calc(50% + 2.5em), #ded3c0 0) 0 calc(50% + 5px) / 100% 1px no-repeat; }
 .gzmp.is-v-task .gzmp-tkpane[data-tkpane="n"]::before { content: '对局'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="p"]::before { content: '成就'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="k"]::before { content: '账号'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="a"]::before { content: '福利'; }
-/* 「福利」（?gzadp=b）：看广告、救济粮在上，账号那三条（gongzhu-id-pv.js paintTk 另插的一栏）接在下面，不再单写「账号」 */
+/* 「福利」（?gzadp=0 回旧）：看广告、救济粮在上，账号那三条（gongzhu-id-pv.js paintTk 另插的一栏）接在下面，不再单写「账号」 */
 .gzmp.is-v-task .gzmp-tkpane[data-tkpane="a"] ~ .gzmp-tkpane[data-tkpane="k"]::before { display: none; } .gzmp.is-v-task .gzmp-rl .t { white-space: nowrap; } .gzmp.is-v-task .gzmp-tk.gzmp-rl .t small { margin-left: 8px; font: inherit; font-size: 13px; font-weight: 600; line-height: 1; color: #8a8273; } .gzmp.is-v-task [data-tkpane="a"] .gzmp-tk .nm b { min-width: 82px; box-sizing: border-box; } .gzmp.is-v-task [data-tkpane="a"] .gzmp-tk .nm .pg { min-width: 28px; } @media (max-width: 340px) { .gzmp.is-v-task .gzmp-tk.gzmp-rl .t small { margin-left: 5px; font-size: 11.5px; } }
 /* 新手限时任务（前 3 天）：同一片白地上的第一段 */
 .gzmp.is-v-task .gzmp-card.gzid-nb { flex: none; box-sizing: border-box; max-width: 600px; margin: 0 auto; padding: 0 20px; gap: 6px; border: 0; border-radius: 0; box-shadow: none; background: none; }
