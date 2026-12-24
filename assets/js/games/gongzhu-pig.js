@@ -4,7 +4,7 @@
  * 全游戏只有一只猪 = 桌面图标 / ♠Q 上坏笑带角那只（gongzhu.js pigNew，它不改）。以后哪里要用猪都从这里拿，只挑表情和道具，不要自己另画。
  *  · 永远在的三样：小红角、圆耳朵、额头黑桃。猪不描边、靠明暗出体积；道具用墨线（#1d1b18）；奶白边只在扔到牌桌上时有
  *  · head(mood)  大脸（140×122 格，不带外层 svg，画法在 gongzhu.js pigHead）：awake 坏笑 / happy 开心 / sad 发愁 / sleep、doze 打盹 / wink 得意 / hmm 疑惑
- *  · small(mood) 小脸：40 像素以下用，轮廓一样、五官加粗；small('calm', GREY) = 游客那只灰的
+ *  · small(mood) 小脸：40 像素以下用，轮廓一样、五官加粗；small('calm') = 游客头像那只
  *  · body(parts, mood) 小全身（送猪那只，零件在 gongzhu-social.js pigParts）：去掉深粉描边，换成和大脸一样的明暗、深色蹄子；mood = 'hmm' 疑惑
  *  · save / lock / phone 三张弹窗头图；vip / vipDays 会员标识；商店「金猪头」牌背（html.gzpg 下覆盖 .gzk-p）
  * 渐变要 id，藏着的 svg 里定义的渐变别处借不到 → 每次取都给一套新 id，别把取出来的字符串存着到处用。
@@ -18,7 +18,6 @@
   const EARS='M23 56Q4 40 12 24Q30 18 42 34ZM117 56Q136 40 128 24Q110 18 98 34Z', EARIN='M25 51Q10 40 16 28Q29 24 38 35ZM115 51Q130 40 124 28Q111 24 102 35Z';
   const HORN='M46 34C39 22 40 11 49 6c-2 10 2 18 9 22ZM94 34c7-12 6-23-3-28 2 10-2 18-9 22Z';
   const PINK={skin:'#f2a6b3',ear:'#e48a9c',earin:'#c96a80',horn:'#a32c25',snout:'#e58799',nose:N,line:L,spade:'#231a20',iris:'#b4392c',white:'#fff',tooth:'#fffaf3'};
-  const GREY={skin:'#d3ccbf',ear:'#bdb4a5',earin:'#a59b8b',horn:'#9b9182',snout:'#bfb6a7',nose:'#6d6559',line:'#5d564b',spade:'#5d564b',iris:'#6d6559',white:'#f7f4ee',tooth:'#f7f4ee'};
   const eyeW=(x,ix,iy)=>'<ellipse cx="'+x+'" cy="62" rx="9" ry="6.4" fill="#fff"/><circle cx="'+ix+'" cy="'+iy+'" r="3.9" fill="#b4392c"/><circle cx="'+ix+'" cy="'+iy+'" r="1.5" fill="#3a0d0d"/><circle cx="'+(ix+1.3)+'" cy="'+(iy-1.5)+'" r="1.1" fill="#fff"/>';
   const ln=(w)=>'style="stroke:'+L+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"';
   const MOOD={
@@ -111,8 +110,8 @@
   // 一次到账好几样：一样一格（同「新手宝箱」弹窗）。card = GongzhuShopPv.card() 那张真会员卡
   const loot=(n,coinSvg,v,card)=>'<div class="gzpg-loot">'+(n?'<div><i>'+coinSvg+'</i><b>'+n+'</b></div>':'')+'<div class="is-card"><i><span>'+card+'</span></i><b>'+v+'</b></div></div>';
 
-  // 游客头像：同一张小脸，没上色
-  const guest=()=>'<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#e7e2d8"/><g transform="translate(6.1 9.5) scale(.37)">'+small('calm',GREY)+'</g></svg>';
+  // 游客头像：同一张小脸，浅蓝底（2026-12-24 用户：原来整只是灰的，看着像离线 / 掉线，影响观感 → 上色）
+  const guest=()=>'<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#dde6f2"/><g transform="translate(6.1 9.5) scale(.37)">'+small('calm')+'</g></svg>';
 
   /* 进入页进度条（2026-12-22 用户：弯弯扭扭的不好看，改成直的；跑的猪要用游戏里那只猪头，不要简化的）。动画 class 沿用 me-pv.css，睁眼 / 闭眼两层叠放
    * 用户选 A：大脸在条上蹦着走
@@ -142,5 +141,5 @@
    document.head.appendChild(st);document.documentElement.classList.add('gzpg');
   })();
 
-  root.GongzhuPig={MOOD,GREY,head,small,mono,body,save,lock,phone,guest,runner,vip,vipDays,loot};
+  root.GongzhuPig={MOOD,head,small,mono,body,save,lock,phone,guest,runner,vip,vipDays,loot};
 })(window);

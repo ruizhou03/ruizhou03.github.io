@@ -4187,6 +4187,8 @@
         ? '<path d="M44 70q14-22 40-30" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/><path d="M76 34l10 5-8 8" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
         : '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
           '<path d="M33 16h11.5v8.5H33ZM56 16h11.5v8.5H56ZM44.5 24.5H56V33H44.5ZM67.5 24.5H79V33H67.5ZM33 33h11.5v8.5H33ZM56 33h11.5v8.5H56ZM44.5 41.5H56V50H44.5ZM67.5 41.5H79V50H67.5Z" fill="' + INK + '"/>';
+      // 旗子偏右画的（旗杆在左）：整面旗挪到牌正中（2026-12-24 用户：图标要正）
+      s = '<g transform="translate(' + (GZENDIC && (e === 'lose1000' || e === 'pm1000') ? -7 : -4) + ' -1)">' + s + '</g>';
     }
     // width / height 写死一个小尺寸：样式表万一没下来，也只是一枚小图标，不会撑成整块（有样式时被 CSS 覆盖）
     return '<svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true">' + s + '</svg>';
@@ -7811,7 +7813,7 @@
           (!p.isAi && !p.online ? '<span class="gz-tag">掉线</span>' : '') + '</button>'
         : HOME_B   // 空位不写字：房主那儿是一个虚线圈里的「+」（点了加机器人），别人那儿只是个空圈
           ? '<button type="button" class="gz-lobby-seat is-empty gzl-empty' + (host || spec ? ' can-add' : '') + '" data-lseat="' + l + '" aria-label="空位">' +
-            '<span class="gz-avatar"><span class="gz-av-face">' + (host || spec ? '+' : '') + '</span></span></button>'
+            '<span class="gz-avatar"><span class="gz-av-face">' + (host || spec ? ADD_IC : '') + '</span></span></button>'
           : '<button type="button" class="gz-lobby-seat is-empty" data-lseat="' + l + '">' +
           '<span class="gz-avatar"><span class="gz-av-face">+</span></span><span class="gz-lobby-name">空位</span></button>';
     }
@@ -7853,6 +7855,8 @@
     pen: '<path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/>',
     expose: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',   // ?gzexp=b 明牌：一张牌上一只眼睛
   };
+  // 空位那颗「+」：画出来的（原来是文字，字体里的加号偏低，不在圈正中）
+  const ADD_IC = '<svg viewBox="0 0 31 31" aria-hidden="true"><path d="M15.5 9v13M9 15.5h13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   const END_SHORT = { lose1000: '−1000', pm1000: '±1000', rounds10: '10 局', none: '不设' };
   /* ?gzhome=b「准备」（2026-12-07 用户，照百变小咪）：人人一颗「准备」（房主也是），准备了头像右上角一枚朱红小勾；
    * 至少 2 个真人、真人全准备了 → 房主这边自动把空位补上机器人、开局（不再写「还差 N 人」）。只有我一个真人时点了准备就等朋友。
@@ -7906,7 +7910,7 @@
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 
-  /* 2026-12-16 用户：大厅的规则也用两局之间那种歪放的小牌（限时 · 终点 · 明牌），不要白底方块和小笔；房主点整排改规则 */
+  /* 2026-12-16 用户：大厅的规则也用两局之间那种小牌（限时 · 终点 · 明牌），不要白底方块和小笔；房主点整排改规则。12-24 用户：端正摆，不要歪 */
   function lobbyCards(box, st, host) {
     const cfg = { turnSec: st.config.turnSec | 0, rules: R.normalizeRules(st.config.rules) };
     const items = ROOM_RULE_ROWS.map(([k, label, opts]) => [k, label, cfgText(cfg, k, opts)]);
@@ -9206,6 +9210,7 @@
     window.GZ_NOTICE = notice;   // 别的模块要弹提示也走这里（同一个样子、会排队）
     window.GZ_CARD = (c) => buildCard(c).outerHTML;   // 战绩页（gongzhu-rec-pv.js）借牌面画小牌
     window.GZ_PIG = (mood) => pigHead(++pigSeq + 'ac', mood);   // 账号弹窗（gongzhu-acct-pv.js）借同一只猪头
+    window.GZ_ART = { sheep: ART.sheep, text: faceText };   // 任务页的小图（gongzhu-day-pv.js）借牌桌上那只羊和 ×2 的字形
   } catch (_) { mePv = null; }
   const stale = () => { try { settleStale(); } catch (_) { /* 补不上不影响打开 */ } };
   const syncd = window.GongzhuAcct && window.GongzhuAcct.synced;   // 等第一次对账做完再补，免得两台设备各补一次、误弹「留哪一份进度」

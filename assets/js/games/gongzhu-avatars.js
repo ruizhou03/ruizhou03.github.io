@@ -144,13 +144,14 @@
   const BOT_NICKS = ['阿尔法', '贝塔', '伽马', '德尔塔', '西格玛', '欧米伽', '零一', '零七', '九号',
     '天枢', '天璇', '开阳', '摇光', '启明', '北辰', '星尘', '极光', '光年', '量子', '银河'];
 
-  /* 游客头像（2026-12-17 用户：游客一律同一个固定头像、不能选）：灰调小猪，不进 HUMAN 让人挑；登录后再自己换 */
-  const GUEST = { id: 'guest', name: '游客', svg: tile('#e7e2d8',
-    ear('M15 29 16 13 28 20Z', '#c9c1b2') + ear('M49 29 48 13 36 20Z', '#c9c1b2') + ear('M18 25 19 17 25 21Z', '#ddd6c9') + ear('M46 25 45 17 39 21Z', '#ddd6c9') +
-    '<ellipse cx="32" cy="38" rx="20.5" ry="17.5" fill="#d6cfc2"/>' + eyes(33, 8.5, 2.9) +
-    '<ellipse cx="32" cy="42" rx="8.5" ry="6" fill="#c2b9aa"/><ellipse cx="28.8" cy="42" rx="1.7" ry="2.5" fill="#6d6559"/><ellipse cx="35.2" cy="42" rx="1.7" ry="2.5" fill="#6d6559"/>' +
-    line('M28.5 50q3.5 2.4 7 0', 2.2, '#6d6559')) };
-  if (window.GongzhuPig) GUEST.svg = window.GongzhuPig.guest();   // 标准猪（?gzpigs=0 回旧）的小脸，没上色
+  /* 游客头像（2026-12-17 用户：游客一律同一个固定头像、不能选）：一只小猪，不进 HUMAN 让人挑；登录后再自己换。
+   * 2026-12-24 用户：原来是灰调的，联机里看着像离线 / 掉线 → 改成粉猪 + 浅蓝底 */
+  const GUEST = { id: 'guest', name: '游客', svg: tile('#dde6f2',
+    ear('M15 29 16 13 28 20Z', '#e48a9c') + ear('M49 29 48 13 36 20Z', '#e48a9c') + ear('M18 25 19 17 25 21Z', '#c96a80') + ear('M46 25 45 17 39 21Z', '#c96a80') +
+    '<ellipse cx="32" cy="38" rx="20.5" ry="17.5" fill="#f2a6b3"/>' + eyes(33, 8.5, 2.9) +
+    '<ellipse cx="32" cy="42" rx="8.5" ry="6" fill="#e58799"/><ellipse cx="28.8" cy="42" rx="1.7" ry="2.5" fill="#8e3348"/><ellipse cx="35.2" cy="42" rx="1.7" ry="2.5" fill="#8e3348"/>' +
+    line('M28.5 50q3.5 2.4 7 0', 2.2, '#8e3348')) };
+  if (window.GongzhuPig) GUEST.svg = window.GongzhuPig.guest();   // 标准猪（?gzpigs=0 回旧）的小脸
   const byId = {};
   for (const a of HUMAN.concat(ROBOT, ROBOT_PRO, ROBOT_NEW, [GUEST])) byId[a.id] = a;
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
