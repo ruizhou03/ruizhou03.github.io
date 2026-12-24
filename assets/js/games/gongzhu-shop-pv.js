@@ -67,7 +67,7 @@
       ['wheat-field', 'right bottom', 'auto 37%', 'right bottom', '100% auto'], ['wheat-sun', '88% 28%', '128px', '76% 17%', '170px'], ['wheat-birds', '9% 31%', '96px', '24% 24%', '124px']],
     tile: [[0, '94% 0', 'auto 118%'], [1, '-4px -4px', '36px']], strip: [[0, '100% 40%', 'max(100%, 446px) auto']] },
   };
-  /* 2026-12-24：荷塘用户点头先上线；其余新外观（墨金新版、千里江山、晴山、雪地、麦田、月亮猪鼻、黑桃猪）等用户定，?gzskin=b 看（当前标签页记住，?gzskin=0 关）。
+  /* 2026-12-24：荷塘、月亮猪鼻用户点头先上线；其余新外观（墨金新版、千里江山、晴山、雪地、麦田、黑桃猪）等用户定，?gzskin=b 看（当前标签页记住，?gzskin=0 关）。
    * 定了就删掉这一段和 css 里的 .gzskin-b */
   const SKIN = (() => {
     const q = /[?&]gzskin=(\w+)/.exec(location.search);
@@ -75,7 +75,7 @@
   })();
   if (SKIN) document.documentElement.classList.add('gzskin-b');
   else {
-    OFF.back.push('moon', 'spade'); OFF.felt.push('vip', 'qing', 'snow', 'wheat');
+    OFF.back.push('spade'); OFF.felt.push('vip', 'qing', 'snow', 'wheat');
     CAT.felt.find((x) => x[0] === 'vip')[1] = '香槟';
     FELT.vip = { bg: '#f1e8d3', pat: 'repeating-linear-gradient(45deg, rgba(184,147,63,.09) 0 1px, transparent 1px 26px), repeating-linear-gradient(-45deg, rgba(184,147,63,.09) 0 1px, transparent 1px 26px)' };
   }
