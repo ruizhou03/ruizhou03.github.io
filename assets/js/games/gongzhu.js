@@ -3196,7 +3196,7 @@
     return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
   }
   const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && !match.tutorial && !match.demo && !watching());
-  const REV_BTN = '<button type="button" class="gz-btn" data-rev><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="10.3" cy="10" rx="7.8" ry="6.8"/><path d="M16 15.2l5 5"/><g fill="currentColor" stroke="none"><ellipse cx="7.8" cy="10" rx="1.25" ry="2.1"/><ellipse cx="12.8" cy="10" rx="1.25" ry="2.1"/></g></svg>复盘</button>';
+  const REV_BTN = '<button type="button" class="gz-btn" data-rev><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><ellipse cx="12.2" cy="13" rx="4.9" ry="3.7" stroke-width="1.6"/><g fill="currentColor" stroke="none"><ellipse cx="10.5" cy="13" rx=".85" ry="1.4"/><ellipse cx="13.9" cy="13" rx=".85" ry="1.4"/></g></svg>复盘</button>';
   function openReview(h, next) {
     window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map(faceHtml), names: NAMES.slice(), next,
       B: { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) } });
