@@ -141,7 +141,7 @@
   }
   root.GongzhuDay = { scene, walk, ic, bar, chest, shop, club, podium };
 
-  root.GongzhuDay.kit = { cloud, tree, tuft };   // 战绩页 / 流水页的山脊走势图也用这几样（gongzhu-ridge-pv.js）
+  root.GongzhuDay.kit = { cloud, tree, tuft, hill, line, far, mid, yy, H };   // 战绩页 / 流水页的山脊走势图（gongzhu-ridge-pv.js）、设置页 / 教程页（gongzhu-set-pv.js）也用这几样
   const css = document.createElement('style');
   css.textContent = `
 /* ── 整页：没有卡片，天 → 山脊 → 白地铺到底 ── */

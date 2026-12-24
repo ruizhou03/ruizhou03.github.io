@@ -5682,19 +5682,21 @@
   }
   /* ?gzteach=b：主页面点「教程」先选哪一套。图在上、名字在下；两份一样大、不替人推荐（2026-12-22 用户），从头学完的打勾。
    * 2026-12-22 用户嫌原来两张白卡太单薄，三版里挑了两本线装书；书面上不要「教」字印章 */
-  function pickTutorial() {
+  function tutPicks() {
     const fin = readJSON(TUT_DONE_KEY) || {};
     const tick = '<i class="gzt-did" aria-label="已学完"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg></i>';
     const one = (k, name, cls, did) => '<button type="button" class="gzt-pick is-' + k + '" data-pick="' + k + '" aria-label="' + name + '">' + tutBook(name, cls) + (did ? tick : '') + '</button>';
-    const html = '<div class="gzt-picks">' + one('basic', '新手教程', 'gzt-c', fin.basic) + one('adv', '明牌教程', 'is-exposed', fin.adv) + '</div>';
+    return '<div class="gzt-picks">' + one('basic', '新手教程', 'gzt-c', fin.basic) + one('adv', '明牌教程', 'is-exposed', fin.adv) + '</div>';
+  }
+  const tutGo = (k) => { hideCover(); tutFromCover = true; startTutorial(k !== 'adv' && !readJSON(TUT_KEY), k === 'adv' ? 'adv' : ''); };
+  function pickTutorial() {
+    if (window.GongzhuSet) { window.GongzhuSet.tut({ books: tutPicks(), go: tutGo }); return; }   // 2026-12-24 用户：点「教程」进整页（gongzhu-set-pv.js），两本书立在山坡上；没加载它（?gzset=0）才弹窗
+    const html = tutPicks();
     openDialog('<h2>选择教程</h2><button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' + html,
     (d) => {
       d.classList.add('is-tutpick', 'gzr2-closable');
       d.querySelector('[data-close]').addEventListener('click', () => closeDialog());
-      d.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
-        const adv = b.dataset.pick === 'adv';
-        closeDialog(true); hideCover(); tutFromCover = true; startTutorial(!adv && !readJSON(TUT_KEY), adv ? 'adv' : '');
-      }));
+      d.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { closeDialog(true); tutGo(b.dataset.pick); }));
     });
     els.dialog.tabIndex = -1;
     els.dialog.focus({ preventScroll: true });   // 焦点放在弹窗上，不落在左边那份：否则电脑上它会自己套一圈红框，像是在推荐它（2026-12-22 用户截图）

@@ -149,7 +149,7 @@
   const ls = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const vipDays = () => { const t = J('gz.shop.v1').vip; return t > Date.now() ? Math.ceil((t - Date.now()) / 864e5) : 0; };
   const badge = (k) => { const f = Me().news, n = f ? f()[k] : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 有几样可领（me-pv news 算的）：sign 签到 / task 任务
-  const PAGE = { led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 };   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面。其余（设置、教程、切换账号、改名字头像）是弹窗，叠在菜单上面，菜单不动
+  const PAGE = { led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 }, isPage = (k) => PAGE[k] || ((k === 'set' || k === 'tut') && !!window.GongzhuSet);   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面。其余（切换账号、改名字头像，还有 ?gzset=0 时的设置、教程）是弹窗，叠在菜单上面，菜单不动
   const hit = (b) => { if (b) b.click(); };
   const GO = {
     me: () => { const G = window.GongzhuId, A = window.GongzhuAcct; if (!guest()) Me().edit(); else if (G && G.login) G.login('id'); else if (A) A.login(); },
@@ -227,7 +227,7 @@
     btn.setAttribute('aria-expanded', 'true');
     btn.classList.add('is-x'); paint(); drag(pan);
     bg.addEventListener('click', () => close());
-    pan.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (PAGE[k]) { top0 = pan.firstChild.scrollTop; setRet(true); close(true); } GO[k](); });
+    pan.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (isPage(k)) { top0 = pan.firstChild.scrollTop; setRet(true); close(true); } GO[k](); });
     pan.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { close(); btn.focus(); return; }
       const bs = [...pan.querySelectorAll('button')], i = bs.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;

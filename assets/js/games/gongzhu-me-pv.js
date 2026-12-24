@@ -505,16 +505,22 @@
      * 上排 = 左边一张「桌上」的牌（牌桌上的牌不随这项变，当尺子）+ 右边小中大三个虚线框叠着、当前这档放真牌；
      * 下排 = 一手 13 张，按这块屏幕真打时的宽度和叠法摆（同 gongzhu.js renderHand），比设置框宽的部分两边淡出 */
     const REF_HAND = [1, 6, 10, 12, 15, 20, 24, 30, 35, 39, 47, 49, 51];
+    const refU = (k) => (parseFloat(getComputedStyle(cover).getPropertyValue('--u')) || 50) * ((k && A.HAND_SCALE && A.HAND_SCALE[k]) || 1);   // 这块屏幕上一张牌多宽：不带 k = 桌上的牌，带 k = 小 / 中 / 大档的手牌
+    const refCard = (c, css) => A.cardHtml(c).replace('style="', 'style="' + css);
     function sizeRef(k) {
-      const base = parseFloat(getComputedStyle(cover).getPropertyValue('--u')) || 50;
-      const hu = (x) => base * ((A.HAND_SCALE && A.HAND_SCALE[x]) || 1);
+      const base = refU(), hu = refU, card = refCard;
       const u = hu(k), big = hu('l'), f = (x) => x.toFixed(1) + 'px';
-      const card = (c, css) => A.cardHtml(c).replace('style="', 'style="' + css);
       const ruler = '<div class="gzme-rul" style="width:' + f(big) + ';height:' + f(big * 1.44) + '">' +
         // 只画比当前这档大的虚线框（2026-12-08 用户：小框的虚线压在大牌上难看；选小了看得到大框在哪）
         ['l', 'm', 's'].filter((x) => hu(x) > u).map((x) => '<i style="width:' + f(hu(x)) + ';height:' + f(hu(x) * 1.44) + '"></i>').join('') +
         card(REF_HAND[3], 'position:absolute;left:0;bottom:0;width:' + f(u) + ';height:' + f(u * 1.44) + ';--q:' + f(u) + ';') + '</div>';
       const table = '<div class="gzme-tbl" style="width:' + f(base) + ';height:' + f(base * 1.44) + '">' + card(23, 'position:absolute;inset:0;width:100%;height:100%;--q:' + f(base) + ';') + '</div>';
+      return '<div class="gzme-ref"><div class="gzme-ref-top" style="height:' + f(big * 1.44 + 20) + '">' +
+        '<figure>' + table + '<figcaption>桌上</figcaption></figure><figure>' + ruler + '<figcaption>手牌</figcaption></figure></div>' + sizeHand(k) + '</div>';
+    }
+    // 一手 13 张（弹窗里的下排；「设置」整页也摆这一手，gongzhu-set-pv.js）
+    function sizeHand(k) {
+      const u = refU(k), big = refU('l'), f = (x) => x.toFixed(1) + 'px', card = refCard;
       const hand = REF_HAND.slice();
       if (root.GongzhuRules) root.GongzhuRules.sortHand(hand);
       const W = (A.handW && A.handW()) || Math.max(280, innerWidth - 12), suit = (c) => (c / 13) | 0;
@@ -529,12 +535,12 @@
         return h;
       }).join('');
       const hw = x - step + u;
-      return '<div class="gzme-ref"><div class="gzme-ref-top" style="height:' + f(big * 1.44 + 20) + '">' +
-        '<figure>' + table + '<figcaption>桌上</figcaption></figure><figure>' + ruler + '<figcaption>手牌</figcaption></figure></div>' +
-        '<div class="gzme-ref-hand" style="height:' + f(big * 1.44 + 4) + '"><div class="gzme-pvh" style="--hu:' + f(u) + ';width:' + f(hw) + '">' + cards + '</div></div></div>';
+      return '<div class="gzme-ref-hand" style="height:' + f(big * 1.44 + 4) + '"><div class="gzme-pvh" style="--hu:' + f(u) + ';width:' + f(hw) + '">' + cards + '</div></div>';
     }
+    const sizeNow = () => (S.handSize && A.HAND_SCALE[S.handSize] ? S.handSize : 'm');
     function openSettings() {
-      const now = S.handSize && A.HAND_SCALE[S.handSize] ? S.handSize : 'm';
+      if (root.GongzhuSet) { root.GongzhuSet.set(); return; }   // 2026-12-24 用户：设置也做成从右边滑进来的整页（gongzhu-set-pv.js）；没加载它（?gzset=0）才弹窗
+      const now = sizeNow();
       const Au = root.GongzhuAudio, pr = Au ? Au.prefs() : null;
       const sw = (k, label, on) => '<div class="gzme-sw"><span>' + label + '</span><button type="button" role="switch" data-snd="' + k + '" aria-checked="' + !!on + '" aria-label="' + label + '"><i></i></button></div>';
       const html = '<h2 class="gzme-sh">设置</h2>' +
@@ -549,28 +555,31 @@
         '<div class="gzme-pvbox is-ref gzs-ref" data-pv>' + sizeRef(now) + '</div>' + (pr ? sec(ICONS.sound, '声音') + '<div class="gzme-sws">' + sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</div>' : '') +
         '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>';
       const up = SPLIT && POL && A.dialog ? (f) => A.dialog(dlg, f) : (f) => A.sheet(html, f);
-      up((body) => {
-        body.addEventListener('click', (e) => {
-          const b = e.target.closest('[data-hs]');
-          if (b) {
-            S.handSize = b.dataset.hs; A.saveSettings();
-            body.querySelectorAll('[data-hs]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-            const pv = body.querySelector('[data-pv]'), sel = POL ? '.gzme-pvh .gz-card' : '.gz-card', old = pv.querySelector(sel), w0 = old ? old.offsetWidth : 0;
-            pv.innerHTML = POL ? sizeRef(b.dataset.hs) : sizePv(b.dataset.hs);
-            const c1 = pv.querySelector(sel), w1 = c1 ? c1.offsetWidth : 0;
-            // 新尺寸从旧尺寸长过去（参照版：桌上那张不动，只动手牌和尺子里那张）
-            const grow = POL ? pv.querySelectorAll('.gzme-pvh, .gzme-rul > .gz-card') : [pv.querySelector('.gzme-pvh')];
-            if (w0 && w1 && !reduce()) grow.forEach((el) => el.animate && el.animate([{ transform: 'scale(' + (w0 / w1).toFixed(3) + ')' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)' }));
-            A.handChanged();
-            return;
-          }
-          const s = e.target.closest('[data-snd]');
-          if (s && Au) {
-            const on = s.getAttribute('aria-checked') !== 'true';
-            s.setAttribute('aria-checked', String(on));
-            Au.set(s.dataset.snd, on);
-          }
-        });
+      up(bindSettings);
+    }
+    // 三档手牌大小 [data-hs]、两个开关 [data-snd]：弹窗和整页共用。[data-pv] = 跟着变的预览（值写 hand 的只摆那一手牌）
+    function bindSettings(body) {
+      const Au = root.GongzhuAudio;
+      body.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-hs]');
+        if (b) {
+          S.handSize = b.dataset.hs; A.saveSettings();
+          body.querySelectorAll('[data-hs]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          const pv = body.querySelector('[data-pv]'), sel = POL ? '.gzme-pvh .gz-card' : '.gz-card', old = pv.querySelector(sel), w0 = old ? old.offsetWidth : 0;
+          pv.innerHTML = pv.dataset.pv === 'hand' ? sizeHand(b.dataset.hs) : POL ? sizeRef(b.dataset.hs) : sizePv(b.dataset.hs);
+          const c1 = pv.querySelector(sel), w1 = c1 ? c1.offsetWidth : 0;
+          // 新尺寸从旧尺寸长过去（参照版：桌上那张不动，只动手牌和尺子里那张）
+          const grow = POL ? pv.querySelectorAll('.gzme-pvh, .gzme-rul > .gz-card') : [pv.querySelector('.gzme-pvh')];
+          if (w0 && w1 && !reduce()) grow.forEach((el) => el.animate && el.animate([{ transform: 'scale(' + (w0 / w1).toFixed(3) + ')' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)' }));
+          A.handChanged();
+          return;
+        }
+        const s = e.target.closest('[data-snd]');
+        if (s && Au) {
+          const on = s.getAttribute('aria-checked') !== 'true';
+          s.setAttribute('aria-checked', String(on));
+          Au.set(s.dataset.snd, on);
+        }
       });
     }
 
@@ -2134,7 +2143,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, edit, news, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    const api = { open, edit, news, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
     root.GongzhuMePv.api = api;
     return api;
   }
