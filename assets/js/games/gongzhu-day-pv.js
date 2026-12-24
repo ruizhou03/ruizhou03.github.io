@@ -163,6 +163,7 @@
     IC.r1 = () => fan(1, 0, { o: 40, y: 22, k: 1.05, w: 1.7 });
     IC.r3 = () => fan(3, 16, { o: 44, y: 21.5, k: 0.96, w: 1.7 });
     IC.r5 = () => fan(5, 11, { o: 42, y: 20.5, k: 0.86, w: 1.6 });
+    IC.r7 = () => fan(7, 8.2, { o: 42, y: 20.5, k: 0.82, w: 1.4 });
     IC.r10 = () => fan(10, 5.8, { o: 42, y: 20.5, k: 0.78, w: 1.2 });
     const A = () => root.GZ_ART || {}, old = { sheep: IC.sheep, dbl: IC.dbl };
     IC.sheep = () => (A().sheep ? A().sheep.replace('viewBox="0 0 120 106"', 'viewBox="1 -7 118 118"') : old.sheep());
