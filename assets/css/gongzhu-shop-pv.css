@@ -77,9 +77,6 @@
 .gzsh-cf { position: absolute; inset: 0; z-index: 5; background: rgba(29, 27, 24, 0.35); display: grid; place-items: center; }
 .gzsh-cfb { width: min(300px, 84vw); background: #fffdf8; border: 1.5px solid #1d1b18; border-radius: 18px; box-shadow: 0 4px 0 #1d1b18; padding: 20px 16px 16px; text-align: center; }
 .gzsh-cft { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
-.gzsh-cfp { margin: 0 0 16px; }
-.gzsh-cfp .gzsh-price svg { width: 22px; height: 22px; }
-.gzsh-cfp .gzsh-price b { font-size: 22px; }
 .gzsh-cfk { display: flex; gap: 10px; }
 .gzsh-cfk button { flex: 1; height: 42px; border-radius: 21px; border: 1.5px solid #1d1b18; background: #fffdf8; font: inherit; font-size: 15px; font-weight: 700; color: #1d1b18; cursor: pointer; }
 .gzsh-cfk button.is-p { background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; }
@@ -394,7 +391,6 @@
 .gzvc-lock svg { width: 11px; height: 11px; }
 .gzvc-foot .gzsh-act:disabled .gzsh-price { opacity: 0.9; }
 .gzvc .gzsh-cf .gzsh-cft { color: #1d1b18; }
-.gzvc .gzsh-cf .gzsh-cfp b { color: #a9802f; background: none; -webkit-text-fill-color: currentColor; }
 /* 会员类确认（开通）：金键；会员中心里的弹窗标题别继承墨底金字 */
 .gzsh-cfk button.is-p.is-g { background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 2px 0 #8a6a2a; }
 .gzvc .gzsh-rnb h3 { color: #1d1b18; background: none; -webkit-text-fill-color: currentColor; }
@@ -544,7 +540,7 @@
 .gzgn .gzlg-ul .fd { stroke: #e6c983; } .gzgn .gzlg-ul .in { font-size: 14px; color: rgba(246, 232, 196, .8); } .gzgn .gzlg-ul .in span { padding: 3px 0; } .gzgn .gzlg-ul .in b { font-size: 14px; color: #e6c983; font-variant-numeric: lining-nums; }
 .gzgn .gzmp-lmore { color: #e6c983; }
 
-/* 购买确认弹窗新样式（2026-12-24，预览 ?gzbuy=b）：上半截一幕景，要买的东西立在坡上、高出弹窗上沿；字和键在坡下面 */
+/* 购买 / 开通会员确认弹窗（2026-12-24 上线）：上半截一幕景，要买的东西立在坡上、高出弹窗上沿；字和键在坡下面 */
 .gzcb { background: rgba(29, 27, 24, 0); transition: background .22s; }
 .gzcb.is-on { background: rgba(29, 27, 24, .5); }
 .gzcb.is-out { background: rgba(29, 27, 24, 0); pointer-events: none; }
@@ -564,14 +560,8 @@
 .gzcb .gzsh-fan .f2 { transform: translateY(-36px); }
 .gzcb .gzsh-fan .f3 { transform: translate(50px, -14px) rotate(13deg); }
 .gzcb:not(.is-on) .gzsh-fan .gzsh-bk { transform: translateY(-20px); }
-/* 桌布：整幕就是它，牌只在左边露小小一扇，不挡画 */
+/* 桌布：整幕就是它，景高一些，不摆牌 */
 .gzcb.is-felt .gzcb-sc { --sh: 214px; height: 214px; }
-.gzcb.is-felt .gzcb-it { height: 128px; }
-.gzcb.is-felt .gzsh-fan { left: 23.5%; }
-.gzcb.is-felt .gzsh-fan .gzsh-bk { width: 56px; height: 78px; left: -28px; border-radius: 5px; }
-.gzcb.is-felt .gzsh-fan .f1 { transform: translate(-20px, 0) rotate(-12deg); }
-.gzcb.is-felt .gzsh-fan .f2 { transform: translateY(-5px); }
-.gzcb.is-felt .gzsh-fan .f3 { transform: translate(20px, 0) rotate(12deg); }
 .gzcb .gzsh-av { width: 162px; height: 162px; margin-bottom: 18px; filter: drop-shadow(0 5px 8px rgba(20, 18, 15, .2)); }
 .gzcb .gzsh-av .gzsh-face { inset: 15px; background: #fffdf8; }
 .gzcb .gzsh-emo { width: 168px; height: 168px; margin-bottom: 10px; }
@@ -593,5 +583,5 @@
 .gzcb-pr em { padding: 3px 7px; border-radius: 7px; background: linear-gradient(180deg, #f2dc9f, #dcb458); font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.2; color: #4a3408; white-space: nowrap; }
 .gzcb .gzsh-cfk button { height: 46px; border-radius: 23px; font-size: 16px; }
 .gzcb .gzsh-cfk [data-k="no"] { flex: 0 0 38%; }
-@media (max-width: 359px) { .gzcb .gzcb-it > .gzsh-fan { transform: scale(.88); transform-origin: 0 0; } .gzcb.is-felt .gzsh-fan { left: 25%; } }   /* 最窄的屏牌扇小一圈，不碰弹窗两边 */
+@media (max-width: 359px) { .gzcb .gzcb-it > .gzsh-fan { transform: scale(.88); transform-origin: 0 0; } }   /* 最窄的屏牌扇小一圈，不碰弹窗两边 */
 @media (prefers-reduced-motion: reduce) { .gzcb, .gzcb .gzsh-cfb, .gzcb .gzsh-fan .gzsh-bk, .gzcb-it > * { transition: none !important; animation: none !important; } }
