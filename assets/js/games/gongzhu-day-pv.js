@@ -74,11 +74,11 @@
   /* 商店（2026-12-23 用户：照签到 / 任务的一体式来）：同一片天和山，最前面那座山坡铺着桌布，牌扇（或头像框）立在坡上，背后是太阳。
    * 换牌背 / 桌布 / 头像框，这一幕当场跟着换。o = { kind: 'back' | 'felt' | 'frame', cloth: 桌布的 css, head: 左上角那段, art: 立在坡上的东西 } */
   const TB = 138, tbY = (x) => 44 - 34 * Math.sin(Math.PI * x);
-  /* o.lay（?gzsl=b，2026-12-24）：上半页大图。桌布是整块的（.fl），平时露出坡下面那一截，看桌布时往上铺满；坡线用百分比，clip-path 两头点数一样才能过渡。o.full = 「全屏预览」键 */
+  /* o.lay（商店新布局，2026-12-24，?gzsl=0 回旧；天上不放太阳：上面被屏幕切、下面被山挡，看着是个椭圆，用户叫拿掉）：上半页大图。桌布是整块的（.fl），平时露出坡下面那一截，看桌布时往上铺满；坡线用百分比，clip-path 两头点数一样才能过渡。o.full = 「全屏预览」键 */
   function shopLay(o) {
     const A = '#efdccf', B = '#ead2c4', xs = Array.from({ length: 25 }, (_, i) => i / 24), y = (x) => 53 - 8 * Math.sin(Math.PI * x), d = (dy) => xs.map((x, i) => (i ? 'L' : 'M') + P(x * 100) + ' ' + P(y(x) + dy)).join('');
     const clip = (f) => 'polygon(' + xs.map((x) => P(x * 100) + '% ' + P(f(x)) + '%').join(',') + ',100% 100%,0 100%)';
-    return '<div class="gzdy is-shop is-lay is-' + o.kind + '" style="--ridge:' + clip(y) + ';--all:' + clip(() => 0) + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('10%', '30%', 44, 0) + cloud('84%', '26%', 52, -9) + '</div><div class="hd">' + o.head + '</div>' +
+    return '<div class="gzdy is-shop is-lay is-' + o.kind + '" style="--ridge:' + clip(y) + ';--all:' + clip(() => 0) + '"><div class="sky" aria-hidden="true">' + cloud('10%', '30%', 44, 0) + cloud('84%', '26%', 52, -9) + '</div><div class="hd">' + o.head + '</div>' +
       '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
       '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/></svg>' +
@@ -377,7 +377,7 @@
 /* 选了别的才出来的主键：贴着屏幕底 */
 .gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; } .gzsh-shop.is-day .gzsh-dock.is-still .gzsh-act { animation: none; }
 @keyframes gzdyDock { from { transform: translateY(18px); opacity: 0; } }
-/* 新布局（?gzsl=b，2026-12-24 用户：桌布要整张看）：上半页大图固定，顶栏浮在上面；下面只有外观那几排自己滚，主键贴底 */
+/* 新布局（?gzsl=0 回旧，2026-12-24 用户：桌布要整张看）：上半页大图固定，顶栏浮在上面；下面只有外观那几排自己滚，主键贴底 */
 .gzsh-shop.is-lay { --top: calc(env(safe-area-inset-top, 0px) + 56px); --ax: max(-92px, 84px - 50vw); --ay: 0px; --sh: calc(var(--top) + clamp(180px, 62vh - 185px, 440px)); --k: 1; }
 .gzmp.gzsh-shop.is-lay .gzmp-top { position: absolute; left: 0; right: 0; top: 0; z-index: 6; }
 .gzmp.gzsh-shop.is-lay .gzmp-body { position: absolute; inset: 0; overflow: hidden; background: #fffdf8; } .gzmp.gzsh-shop.is-lay .gzmp-in { flex: 1 1 0; min-height: 0; position: relative; }
@@ -385,7 +385,7 @@
 .gzsh-shop.is-lay .gzsh-grid { flex: 1 1 0; min-height: 0; align-content: start; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
 .gzsh-shop.is-lay .gzsh-dock { position: absolute; left: 0; right: 0; } .gzsh-shop.is-lay .gzsh-end { display: none; }
 .gzdy.is-lay { min-height: 0; height: var(--sh); } .gzdy.is-lay .hd { top: calc(var(--top) + 6px); }
-.gzdy.is-lay .sun { top: auto; bottom: 40%; } .gzdy.is-lay .sp { bottom: 42%; }
+.gzdy.is-lay .sp { bottom: 42%; }
 .gzdy.is-lay :is(.fl, .rg) { position: absolute; inset: 0; width: 100%; height: 100%; } .gzdy.is-lay .fl { clip-path: var(--ridge); transition: clip-path .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt { cursor: pointer; } .gzdy.is-lay.is-felt .fl { clip-path: var(--all); }
 .gzdy.is-lay .fl.is-in { animation: gzdyArt .3s ease-out; } .gzdy.is-lay .rg { transition: opacity .2s; } .gzdy.is-lay.is-felt .rg { opacity: 0; } .gzdy.is-lay .rg path { fill: none; vector-effect: non-scaling-stroke; } .gzdy.is-lay .rg .e0 { stroke: #cdb99b; stroke-width: 3; }
 .gzdy.is-lay .ft { position: absolute; left: 0; bottom: 0; width: 100%; height: 30px; }
