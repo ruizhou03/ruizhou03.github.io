@@ -177,7 +177,7 @@
   const ic = (k) => '<i class="ti">' + (IC[k] ? IC[k]() : '') + '</i>';
   const bar = (v, m) => '<span class="br"><i style="width:' + Math.round(Math.min(1, v / m) * 100) + '%"></i></span><small class="pg">' + Math.min(v, m) + ' / ' + m + '</small>';
   /* 一盘打完的领奖台：台子立在同一座山坡上，前三名背后是太阳；山脚以下还是弹窗的白底 */
-  // 天、太阳、两朵云、远近两道山、最前面的白坡；.bd = 桌布那幅画（?gzst=b）
+  // 天、太阳、两朵云、远近两道山、最前面的白坡；.bd = 桌布那幅画
   function backdrop(x1, y1, x2, y2) {
     const A = '#efdccf', B = '#ead2c4', gd = Array.from({ length: 41 }, (_, i) => (i ? 'L' : 'M') + P(i * 2.5) + ' ' + P(22 - 16 * Math.sin(Math.PI * i / 40))).join('');
     return '<div class="sky"><i class="sun"></i>' + cloud(x1, y1, 44, 0) + cloud(x2, y2, 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><i class="bd"></i><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg>';
@@ -194,11 +194,11 @@
     fit();
     if (root.ResizeObserver) { const ro = new root.ResizeObserver(() => (sky.isConnected ? fit() : ro.disconnect())); ro.observe(d); }
   }
-  /* ?gzst=b（2026-12-24 用户：每局结算页也照排行榜加点缀，两页都跟着正在用的桌布走；预览）
+  /* 每局结算页也照排行榜加点缀，两页都跟着正在用的桌布走（2026-12-24 用户点「两页都上线」，已默认；?gzst=0 回旧）
    * 每局结算页：标题、本局得失、余额摆在天上一行，底下一条布景（和领奖台同一片山坡），山脚以下是四家的分。
    * 布景画在 assets/images/gongzhu/set/：<桌布>.svg = 结算页那条，<桌布>-pod.svg = 领奖台贴底那幅，<桌布>-lead.svg = 领奖台左边那样主角；
    * 改了图把 ?v= 加 1（样式里和下面 pre() 两处）。宣纸和没有画的桌布用原来那片山坡 */
-  const ST = (() => { const q = /[?&]gzst=(\w+)/.exec(root.location.search); try { if (q) root.sessionStorage.setItem('gzst.pv', q[1]); return root.sessionStorage.getItem('gzst.pv') === 'b'; } catch (_) { return !!q && q[1] === 'b'; } })();
+  const ST = (() => { const q = /[?&]gzst=(\w+)/.exec(root.location.search); try { if (q) root.sessionStorage.setItem('gzst.pv', q[1]); return root.sessionStorage.getItem('gzst.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; } })();
   if (ST) document.documentElement.classList.add('gzst');
   function settle(d) {
     const h = d.querySelector(':scope > h2'), st = d.querySelector('.gze-strip');
@@ -366,7 +366,7 @@
 .gzdy.is-pod .sun { left: 50%; right: auto; top: auto; bottom: 96px; width: 270px; height: 270px; margin-left: -135px; } .gzdy.is-pod .sp { bottom: 16px; }
 .gzdy.is-pod .gr { position: absolute; left: 0; bottom: 0; width: 100%; height: 40px; } .gzdy.is-pod .gr path { fill: #fffdf8; } .gzdy.is-pod .gr .e { fill: none; stroke: #cdb99b; stroke-width: 3; vector-effect: non-scaling-stroke; }
 .gzdy:is(.is-pod, .is-rd) .bd { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: no-repeat 50% 100% / 100% auto; }
-/* ?gzst=b：每局结算页的布景 + 两页跟着桌布走 */
+/* 每局结算页的布景 + 两页跟着桌布走（?gzst=0 回旧） */
 .gz-dialog.has-rd { isolation: isolate; position: relative; padding-top: 18px; --bw: min(440px, 100vw - 32px); --bh: calc(var(--bw) * .22); }
 .gz-dialog.has-rd > h2 { box-sizing: content-box; height: 30px; margin: 0; padding: 0 0 calc(var(--bh) + 6px); line-height: 30px; text-align: center; }
 .gz-dialog.has-rd > .gze-strip { position: absolute; left: 20px; right: 20px; top: 18px; height: 30px; margin: 0; padding: 0; }

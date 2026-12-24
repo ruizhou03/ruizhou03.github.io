@@ -3227,7 +3227,7 @@
         // 下一行还放不下就把红桃扇再挪到第三行；放得下的人照旧一行，不硬撑开
         settleBox(d);
         if (GZTEACH && match.tutorial) d.classList.add('is-tutend');
-        if (window.GongzhuDay && window.GongzhuDay.settle) window.GongzhuDay.settle(d);   // ?gzst=b：顶上的布景，跟着桌布走
+        if (window.GongzhuDay && window.GongzhuDay.settle) window.GongzhuDay.settle(d);   // 顶上的布景，跟着桌布走（?gzst=0 回旧）
         if (GZRES) growBars(d);
         dyeNames();   // 先摆好皇冠再排吃牌：以前量的时候还没有皇冠，窄屏上六字会员名那一行的吃牌会被顶到分数上
         d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => rowCaps(row, last));
