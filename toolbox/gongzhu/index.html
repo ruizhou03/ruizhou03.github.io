@@ -360,6 +360,8 @@ body_class: gz-fullscreen
 <script>window.GZ_BUILD = "{{ site.time | date: '%s' }}"; window.GZ_MIN = {{ site.data.gongzhu_min | jsonify }};</script>
 <!-- 猪的形象统一 + 直进度条（2026-12-22 用户说整套上线：默认加载，?gzpigs=0 回旧，只管当前标签页）：标准猪都在这一份里，要排在最前面；没加载到时各处自动用旧图 -->
 <script>(function () { var off = /[?&]gzpigs=0/.test(location.search); try { if (/[?&]gzpigs=/.test(location.search)) sessionStorage.setItem('gzpigs.pv', off ? '0' : ''); off = sessionStorage.getItem('gzpigs.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-pig.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
+<!-- 弹窗里的猪重画（2026-12-24 用户：很多弹窗的猪变丑了，重画后逐张审）：预览 ?gzpp=b，只管当前标签页；不带参数不加载，线上照旧 -->
+<script>(function () { var on = /[?&]gzpp=b/.test(location.search); try { if (/[?&]gzpp=/.test(location.search)) sessionStorage.setItem('gzpp.pv', on ? 'b' : ''); on = sessionStorage.getItem('gzpp.pv') === 'b'; } catch (_) { /* 存不了就只看网址 */ } if (on) document.write('<script src="/assets/js/games/gongzhu-pig2.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
 <!-- 弹窗排队（2026-12-22 用户说上线：默认加载，?gzflow=0 回旧，只管当前标签页）：自己跳出来的弹窗统一排先后，要排在账号脚本前面；没加载到时各处照旧 -->
 <script>(function () { var off = /[?&]gzflow=0/.test(location.search); try { if (/[?&]gzflow=/.test(location.search)) sessionStorage.setItem('gzflow.pv', off ? '0' : ''); off = sessionStorage.getItem('gzflow.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-flow.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
 <!-- 存档跟着账号走（2026-12-17 用户说上线：默认开，?gzacct=0 关；用户：玩得好好的不能突然变成新号）：全站登录（auth.js + 登录弹层 auth.html）和存档备份 gongzhu-acct-pv.js。

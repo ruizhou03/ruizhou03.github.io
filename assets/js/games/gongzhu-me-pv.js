@@ -94,6 +94,7 @@
    *  · 任务：不翻倍；多一条「看视频领松露」，每天 3 次、每次 +500（数是我定的）
    *  · 补签：每天最多补 1 天；普通玩家看视频补，会员免广告（2026-12-23 用户：三档会员也都是每天 1 天）。先发那一天按接上的连签算的数；
    *    再把后面已签的日子因为连签接上多出来的部分（连签补差）一格一格发：格里的数翻上去、金币从格子飞进余额。日历每格写的 = 那天实际拿到的 */
+  const pig2 = () => window.GongzhuPig && GongzhuPig.scene;   // 弹窗里的猪重画（gongzhu-pig2.js，预览 ?gzpp=b）
   const VIP = () => !!(window.GongzhuShopPv && GongzhuShopPv.vip && GongzhuShopPv.vip());   // 商店会员（拱猪商店上线 2026-12-13）
   /* ?gzvp=b（2026-12-13 预览，用户：会员每天有特定福利、签到 / 任务乘系数）：会员签到 ×1.5、每日任务 ×1.2，
    * 多出来的另记一笔「会员加成」（不进签到那几笔，免得补签补差 / 领双倍跟着变）；看视频领的不加。对局输赢不加 */
@@ -1091,6 +1092,7 @@
      * 接口照微信激励视频：rewarded(slot) → Promise<看完没有>；以后接真广告只换这里。
      * 画面照暂停页那只猪的路数：猪趴在招租牌后面，牌子轻轻晃、猪探头一起一伏、旁边小星星闪；点猪它瞪你一眼 */
     function adArt() {
+      if (pig2()) return pig2().ad();
       const head = (mood) => (A.pigHead ? A.pigHead(mood) : '');
       const star = (x, y, r, i) => '<path class="gzad-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e9c66e"/>';
       const hoof = (x) => '<g transform="translate(' + x + ' 109)"><ellipse cx="0" cy="0" rx="11" ry="8" fill="#ee9cad"/><path d="M-11 1a11 8 0 0 0 22 0Z" fill="#c96a80"/><path d="M0 1v7" stroke="#a9546a" stroke-width="1.4" stroke-linecap="round"/></g>';
@@ -1508,6 +1510,7 @@
     }
     // 兑换成功插画：笑眯眯的猪抱一枚大金币，脚边散着几枚小金币、闪星（2026-12-13 用户嫌背后的兑换券丑，去掉）
     function redeemArt() {
+      if (pig2()) return pig2().redeem();
       return '<svg class="gzart-svg" viewBox="0 0 200 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="70" ry="6" fill="#1d1b18" opacity=".1"/>' +
         '<g class="gzad-head">' + artHead('happy') + '</g>' +
         '<g class="gzart-hug"><g class="gzrd-big">' + coinAt(58, 90, 84) + '</g>' + artHoof(62, 124) + artHoof(138, 124) + '</g>' +
@@ -1691,6 +1694,7 @@
       '<path d="M7.6 11.5a10 10 0 0 1 6-5.6" fill="none" stroke="#fff6dc" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></svg>';
     // 签到成功：笑眯眯的猪抱着一枚大金币
     function signArt(vip) {
+      if (pig2()) return pig2().sign(vip ? vcoinAt(66, 105, 68) : '');
       return '<svg class="gzart-svg" viewBox="0 0 200 186" aria-hidden="true"><ellipse cx="100" cy="178" rx="62" ry="6" fill="#1d1b18" opacity=".1"/>' +
         '<g class="gzad-head">' + artHead('happy') + '</g>' +
         '<g class="gzart-hug">' + (vip ? vcoinAt(58, 90, 84) : coinAt(58, 90, 84)) + artHoof(62, 124) + artHoof(138, 124) + '</g>' +
@@ -1701,6 +1705,7 @@
      * drop = 刚领到那一下：金币从上面一枚枚落进碗里（图层：猪 → 碗口 → 前蹄 → 金币 → 碗身前半，金币落进去就被碗身挡住下半截），落完猪才笑起来 */
     const PILE = [[60, 106, 26], [114, 106, 26], [87, 102, 27], [72, 111, 24], [103, 111, 24]];
     function reliefArt(full, drop) {
+      if (pig2()) return pig2().relief(full, drop);
       const coins = full ? PILE.map(([x, y, w], i) => '<g' + (drop ? ' class="gzart-drop" style="--i:' + i + '"' : '') + '>' + coinAt(x, y, w) + '</g>').join('') : '';
       const sad = '<g class="gzart-sigh' + (drop ? ' gzart-was' : '') + '">' + artHead('sad') + '</g><path class="gzart-tear' + (drop ? ' gzart-was' : '') + '" d="M74 64q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>';
       const happy = '<g class="gzad-head' + (drop ? ' gzart-now' : '') + '">' + artHead('happy') + '</g>';

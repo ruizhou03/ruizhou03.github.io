@@ -50,6 +50,7 @@
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
   const PACE = { aiMin: 400, trickShow: 450, fly: 320, fade: 200, roundEnd: 800 };   // 2026-11-09 整体快约四分之一（一墩约 2.6 秒）
   const PIGS = window.GongzhuPig || null;   // 猪的形象统一（gongzhu-pig.js；?gzpigs=0 没加载就是 null，用旧图）
+  const PIG2 = (PIGS && PIGS.scene) || null;   // 弹窗里的猪重画（gongzhu-pig2.js，预览 ?gzpp=b；没加载就是 null，用原来的画）
   // 本机调试：?gzauto=1 让「我」也由 AI 代打并加速，用来一口气验到结算 / 一盘结束
   const AUTO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('gzauto') === '1';
   /* 盘终收尾预览（待用户挑）：?gzpv=final-a 领奖台 / final-b 墨园榜单 / final-c 原表加奖章；进页面读一次，不带参数 = 现状 */
@@ -3960,13 +3961,15 @@
     const tt = (match && match.totals) || [0, 0, 0, 0];
     let n0 = watching() ? 0 : tt[0];
     if (!n0) n0 = tt.reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
+    const board = '<div class="gzv-board"><span class="gzv-b-a gz-num is-l' + Math.min(6, signed(n0).length) + (n0 > 0 ? ' pos' : '') + '">' + signed(n0) + '</span><span class="gzv-b-b gz-num">0</span></div>';
+    if (PIG2) return PIG2.reset(board, done, fail);
     const pig = dlgPig();
     const INK = '#1d1b18';
     return '<div class="gz-cf-art is-reset' + (done ? ' is-done' : fail ? ' is-fail' : '') + '" aria-hidden="true">' +
       '<svg class="gz-cf-ring" viewBox="0 0 120 120"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
       '<path d="M60 12A48 48 0 0 1 106.6 48.4"/><path d="M60 108A48 48 0 0 1 13.4 71.6"/></g>' +
       '<path d="M114.8 48.4L109.9 63.7L99.1 51.7Z" fill="' + INK + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M5.2 71.6L10.1 56.3L20.9 68.3Z" fill="' + INK + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/></svg>' +
-      '<div class="gzv-board"><span class="gzv-b-a gz-num is-l' + Math.min(6, signed(n0).length) + (n0 > 0 ? ' pos' : '') + '">' + signed(n0) + '</span><span class="gzv-b-b gz-num">0</span></div>' +
+      board +
       (pig ? '<div class="gz-cf-pig">' + pig + '</div>' : '') + '</div>';
   }
   const RESET_Q = '<span class="gzv-q">「</span>分数清零<span class="gzv-q">」</span>';
@@ -4268,6 +4271,7 @@
     const pig = dlgPig();
     if (!pig) return '';
     const kind = okLabel === '重开' || okLabel === '新开' ? 'again' : okLabel === '结束' ? 'end' : 'leave';
+    if (PIG2) return PIG2[kind]();
     const INK = '#1d1b18';
     const prop = kind === 'again'
       ? '<svg class="gz-cf-ring" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round">' +
@@ -4296,6 +4300,7 @@
   /* ?gzdlg=b 小弹窗的画（和 confirmArt 同一个框、同一只猪）：
    *   invite = 信封带着链接飞出去、猪在旁边蹦；rank0 = 空领奖台，猪站在第一名的台子上东张西望 */
   function dlgArt(kind) {
+    if (PIG2) return PIG2[kind === 'invite' ? 'invite' : 'rank0']();
     const pig = dlgPig(kind === 'rank0');
     const INK = '#1d1b18';
     if (kind === 'invite') {
@@ -5784,6 +5789,7 @@
    *   主页进的：回主页。学完的弹一句「开一盘试试」——点了只是打开单机的开局设置单，场次 / 局数 / 门票由他自己定；跳过的直接回主页，不弹 */
   /* 学完教程：一只笑眯眯的猪戴学士帽，帽穗摆、身边金星闪（照暂停页那只打盹猪的画法） */
   function capPig() {
+    if (PIG2) return PIG2.cap();
     const n = ++pigSeq;
     const star = (x, y, r, i) => '<path class="gz-cap-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#d6b06a"/>';
     // 学士帽压在脑门上、两只角从帽檐两边顶出来；帽穗挂在右边会晃
@@ -6489,6 +6495,7 @@
     if (kind === 'end') return confirmArt('结束');
     if (kind === 'reset') return match && match.totals ? resetArt(false, true) : '';
     if (kind === 'coin') { const ec = mePv && mePv.econ, a = ec && ec.poorArt ? ec.poorArt() : ''; return a && '<div class="gzart" aria-hidden="true">' + a + '</div>'; }   // 2026-12-22 用户：直接用救济粮卡那只扒着空碗的
+    if (PIG2) return PIG2.tip(kind);
     const INK = '#1d1b18', ln = 'fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
     const no = (x, y) => '<g transform="translate(' + x + ' ' + y + ')"><circle r="11.5" fill="#b4392c" stroke="#fffdf8" stroke-width="3"/><path d="M-4-4 4 4M4-4-4 4" stroke="#fffdf8" stroke-width="3" stroke-linecap="round"/></g>';
     const bubble = '<path d="M-23-17h46a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7H-5l-12 11 1.500-11H-23a7 7 0 0 1-7-7v-18a7 7 0 0 1 7-7Z" fill="#fffdf8" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
@@ -8858,7 +8865,7 @@
       '<g class="gz-nap-z" transform="translate(132 50)">' + [0, 1, 2].map((k) => '<g style="--i:' + k + '">' + z + '</g>').join('') + '</g></svg>';
   }
   // 暂停弹窗里那只猪：单机、联机同一只；点一下醒过来，一会儿又睡回去
-  function pausePigHtml() { return '<button type="button" class="gz-pause-pig" aria-label="暂停中，点一下逗逗猪">' + (GZNAP ? napPigB() : napPig()) + '</button>'; }
+  function pausePigHtml() { return '<button type="button" class="gz-pause-pig" aria-label="暂停中，点一下逗逗猪">' + (PIG2 ? PIG2.nap() : GZNAP ? napPigB() : napPig()) + '</button>'; }
   function wirePausePig(d) {
     const pig = d.querySelector('.gz-pause-pig');
     let back = 0;
