@@ -191,7 +191,7 @@ button.gzid-chest { padding: 0; border: 0; background: none; cursor: pointer; }
 .gzid-loot > div > i { font-style: normal; display: grid; place-items: center; height: 40px; }
 .gzid-loot-c svg, .gzid-loot-c .gzac-coin { width: 38px; height: 38px; }
 .gzid-loot-v > svg { width: 58px; height: 38px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
-.gzid-loot > div > b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #8a6a2a; letter-spacing: .02em; }
+.gzid-loot > div > b { font: 700 16px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; color: #8a6a2a; letter-spacing: .02em; }
 .gzme-low.gzid-chestm .gzmp-ra { grid-template-columns: 1fr; }
 .gzid-chestm .gzmp-ra .gzmp-btn { flex: 1; max-width: none; }
 /* 卡上的字照会员中心（宋体），别被上面金额的数字字体带跑（2026-12-17 用户） */
