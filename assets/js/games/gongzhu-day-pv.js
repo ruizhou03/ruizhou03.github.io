@@ -81,7 +81,7 @@
     return '<div class="gzdy is-shop is-lay is-' + o.kind + '" style="--ridge:' + clip(y) + ';--all:' + clip(() => 0) + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('10%', '30%', 44, 0) + cloud('84%', '26%', 52, -9) + '</div><div class="hd">' + o.head + '</div>' +
       '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
-      '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/><path class="e1" d="' + d(2.200) + '"/></svg>' +
+      '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/></svg>' +
       '<svg class="ft" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11C25 25 60 1 100 15V31H0Z" fill="#fffdf8"/></svg>' +
       '<div class="art">' + o.art + '</div>' + o.full + '</div>';
   }
@@ -92,7 +92,7 @@
     return '<div class="gzdy is-shop is-' + o.kind + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('10%', '46%', 44, 0) + cloud('80%', '20%', 52, -9) + cloud('66%', '52%', 30, -16) + '</div><div class="hd">' + o.head + '</div>' +
       '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
-      '<div class="tb" aria-hidden="true"><i class="ct" style="' + o.cloth + ';clip-path:polygon(' + xs.map((x) => P(x * 100) + '% ' + P(tbY(x)) + 'px').join(',') + ',100% 100%,0 100%)"></i><svg viewBox="0 0 100 ' + TB + '" preserveAspectRatio="none"><path class="e0" d="' + d(0) + '"/><path class="e1" d="' + d(8) + '"/><path d="' + front + '" fill="#fffdf8"/></svg></div>' +
+      '<div class="tb" aria-hidden="true"><i class="ct" style="' + o.cloth + ';clip-path:polygon(' + xs.map((x) => P(x * 100) + '% ' + P(tbY(x)) + 'px').join(',') + ',100% 100%,0 100%)"></i><svg viewBox="0 0 100 ' + TB + '" preserveAspectRatio="none"><path class="e0" d="' + d(0) + '"/><path d="' + front + '" fill="#fffdf8"/></svg></div>' +
       '<div class="art">' + o.art + '</div></div>';
   }
   /* 会员中心：和签到 / 任务 / 商店同一片天和山，会员卡悬在天上，后面是太阳和一圈金光（卡边上别加星星闪光，2026-12-24 用户说不好看）；山脊那条线就是会员等级（0 / 90 / 180 天三块路牌，小猪走到今天）
@@ -334,7 +334,7 @@
 .gzdy.is-shop .sp { bottom: 74px; }
 .gzdy .tb { position: absolute; left: 0; right: 0; bottom: 0; height: ${TB}px; }
 .gzdy .tb .ct { position: absolute; inset: 0; } .gzdy .tb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.gzdy .tb path { vector-effect: non-scaling-stroke; } .gzdy .tb .e0 { fill: none; stroke: #cdb99b; stroke-width: 3; } .gzdy .tb .e1 { fill: none; stroke: #b9a27e; stroke-width: 1.4; stroke-dasharray: 5 5; opacity: .7; }
+.gzdy .tb path { vector-effect: non-scaling-stroke; } .gzdy .tb .e0 { fill: none; stroke: #cdb99b; stroke-width: 3; }
 .gzdy .art { position: absolute; left: 50%; bottom: 46px; width: 0; height: 0; }
 .gzdy .art .gzsh-fan { left: 0; top: 0; margin: 0; }
 .gzdy .art .gzsh-bk { width: 80px; height: 112px; left: -40px; top: -112px; border-radius: 8px; box-shadow: 0 4px 12px rgba(20, 18, 15, .28); }
@@ -375,7 +375,7 @@
 .gzsh-shop.is-day .gzsh-grid { --it: 72px; grid-template-columns: repeat(4, 1fr); gap: 24px 0; padding: 20px max(10px, calc(50% - 330px)) 12px; background: none; }
 .gzsh-shop.is-day .gzsh-tile { justify-content: flex-start; gap: 5px; padding: 0 2px; border: 0; background: none; border-radius: 0; }
 .gzsh-shop.is-day .gzsh-tile > i { flex: none; position: relative; margin-bottom: 7px; transition: transform .18s; }
-.gzsh-shop.is-day .gzsh-tile .gzsh-bk.tile { width: 50px; height: 70px; margin-top: calc(var(--it) - 70px); } .gzsh-shop.is-day .gzsh-tile .gzsh-felt { width: 66px; height: 66px; margin: calc((var(--it) - 66px) / 2) 0 calc(7px + (var(--it) - 66px) / 2); border-radius: 14px; } .gzsh-shop.is-day .gzsh-tile .gzsh-felt::after { content: ''; position: absolute; inset: 5px; border: 1.4px dashed rgba(138, 112, 72, .42); border-radius: 10px; pointer-events: none; } .gzsh-shop.is-day .gzsh-tile .gzsh-fav { width: 68px; height: 68px; margin-top: calc(var(--it) - 68px); }
+.gzsh-shop.is-day .gzsh-tile .gzsh-bk.tile { width: 50px; height: 70px; margin-top: calc(var(--it) - 70px); } .gzsh-shop.is-day .gzsh-tile .gzsh-felt { width: 66px; height: 66px; margin: calc((var(--it) - 66px) / 2) 0 calc(7px + (var(--it) - 66px) / 2); border-radius: 14px; } .gzsh-shop.is-day .gzsh-tile .gzsh-fav { width: 68px; height: 68px; margin-top: calc(var(--it) - 68px); }
 .gzsh-shop.is-day .gzsh-tile.is-sel { padding: 0 2px; border: 0; } .gzsh-shop.is-day .gzsh-tile.is-sel > i { transform: translateY(-3px) scale(1.06); filter: drop-shadow(0 0 7px #f0c98a) drop-shadow(0 6px 3px rgba(29, 27, 24, .16)); }
 .gzsh-shop.is-day .gzsh-tile .gzsh-tn { font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; } .gzsh-shop.is-day .gzsh-tile.is-sel .gzsh-tn { color: #b4392c; }
 .gzsh-shop.is-day .gzsh-tile :is(.gzsh-tag, .gzsh-price) { margin: 0; line-height: 1.1; } .gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-vip { padding: 1px 5px; font-size: 11px; }
@@ -395,26 +395,42 @@
 .gzdy.is-lay { min-height: 0; height: var(--sh); } .gzdy.is-lay .hd { top: calc(var(--top) + 6px); }
 .gzdy.is-lay .sun { top: auto; bottom: 40%; } .gzdy.is-lay .sp { bottom: 42%; }
 .gzdy.is-lay :is(.fl, .rg) { position: absolute; inset: 0; width: 100%; height: 100%; } .gzdy.is-lay .fl { clip-path: var(--ridge); transition: clip-path .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt { cursor: pointer; } .gzdy.is-lay.is-felt .fl { clip-path: var(--all); }
-.gzdy.is-lay .fl.is-in { animation: gzdyArt .3s ease-out; } .gzdy.is-lay .rg { transition: opacity .2s; } .gzdy.is-lay.is-felt .rg { opacity: 0; } .gzdy.is-lay .rg path { fill: none; vector-effect: non-scaling-stroke; } .gzdy.is-lay .rg .e0 { stroke: #cdb99b; stroke-width: 3; } .gzdy.is-lay .rg .e1 { stroke: #b9a27e; stroke-width: 1.4; stroke-dasharray: 5 5; opacity: .7; }
+.gzdy.is-lay .fl.is-in { animation: gzdyArt .3s ease-out; } .gzdy.is-lay .rg { transition: opacity .2s; } .gzdy.is-lay.is-felt .rg { opacity: 0; } .gzdy.is-lay .rg path { fill: none; vector-effect: non-scaling-stroke; } .gzdy.is-lay .rg .e0 { stroke: #cdb99b; stroke-width: 3; }
 .gzdy.is-lay .ft { position: absolute; left: 0; bottom: 0; width: 100%; height: 30px; }
 .gzdy.is-lay .art { bottom: 29%; transform: scale(var(--k)); left: 50%; } .gzdy.is-lay .art .gzsh-bk { width: 96px; height: 134px; left: -48px; top: -134px; border-radius: 9px; } .gzdy.is-lay .art .f1 { transform: translateX(-55px) rotate(-14deg); } .gzdy.is-lay .art .f2 { transform: translateY(-9px); } .gzdy.is-lay .art .f3 { transform: translateX(55px) rotate(14deg); }
 /* 看桌布时三张牌收成一张、挪到左边（大小不变），把桌布上的图案让出来 */
 .gzdy.is-lay .art .gzsh-bk { transition: transform .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt .art .gzsh-bk { transform: translate(var(--ax), var(--ay)) rotate(-9deg); }
 .gzdy.is-lay .art .gzsh-av { width: 156px; height: 156px; left: -78px; bottom: -10px; }
 .gzsh-fk { position: absolute; z-index: 3; right: max(14px, calc(50% - 300px)); top: calc(var(--top) + 6px); display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 10px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 16px; background: #fffdf8; color: #1d1b18; font: 700 13px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .04em; cursor: pointer; animation: gzdyArt .3s ease-out; } .gzsh-fk svg { width: 15px; height: 15px; }
-.gzsh-shop.is-lay .gzsh-g-felt { --it: 88px; } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt { width: 60px; height: 88px; margin: 0 0 7px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt::after { content: none; }
+.gzsh-shop.is-lay .gzsh-g-felt { --it: 88px; } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt { width: 60px; height: 88px; margin: 0 0 7px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); }
 @media (max-height: 760px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .8; --ax: -168px; --ay: 33px; } .gzdy.is-shop.is-lay .art { left: 60%; transform: scale(var(--k)); } }
-@media (max-height: 600px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .66; --ax: -178px; --ay: 52px; } .gzdy.is-shop.is-lay .art { left: 62%; } }
+@media (max-height: 600px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .66; --ax: -178px; --ay: 52px; } .gzdy.is-shop.is-lay .art { left: 66%; } .gzdy.is-shop.is-lay .hd p { font-size: 22px; letter-spacing: 0; } }
 .gzsh-shop.is-lay :is(.gzsh-cf, .gzsh-rn) { z-index: 9; }   /* 确认框、续费窗要盖住浮着的顶栏和全屏预览 */
 /* 全屏预览：背景位置照牌桌（--fp / --fs，横屏 --fpl / --fsl），中间一墩牌 */
 .gzsh-full { --gz-card: #fffdf8; --gz-black: #1d1b18; --gz-red: #b4392c; position: absolute; inset: 0; z-index: 7; opacity: 0; transition: opacity .24s; } .gzsh-full.is-on { opacity: 1; }
 .gzsh-full.is-art { background-repeat: no-repeat; background-position: var(--fp); background-size: var(--fs); } @media (orientation: landscape) { .gzsh-full.is-art { background-position: var(--fpl); background-size: var(--fsl); } }
 .gzsh-fx { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 8px); width: 44px; height: 44px; padding: 10px; border: 0; background: none; color: #1d1b18; cursor: pointer; } .gzsh-fx svg { display: block; width: 24px; height: 24px; }
-.gzsh-full h3 { position: absolute; left: 60px; right: 60px; top: calc(env(safe-area-inset-top, 0px) + 8px); margin: 0; font-size: 21px; line-height: 44px; font-weight: 700; letter-spacing: .1em; text-align: center; }
-.gzsh-ft { position: absolute; left: 50%; top: 47%; width: 0; height: 0; } .gzsh-ft > svg { position: absolute; left: -31px; top: -33px; width: 62px; height: 62px; fill: rgba(29, 27, 24, .18); }
-.gzsh-ft > span { position: absolute; left: -29px; top: -42px; } .gzsh-ft .gz-card.gzsh-fc { --q: 58px; display: block; width: 58px; height: 83px; margin: 0; }
-.gzsh-ft .c1 { transform: translateY(-112px); } .gzsh-ft .c4 { transform: translateY(112px); } .gzsh-ft .c2 { transform: translateX(max(-37vw, -170px)); } .gzsh-ft .c3 { transform: translateX(min(37vw, 170px)); }
-.gzsh-fd { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); } .gzsh-shop .gzsh-fd .gzsh-act { display: flex; max-width: 480px; height: 50px; margin: 0 auto; }
+.gzsh-full h3 { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 50px); top: calc(env(safe-area-inset-top, 0px) + 8px); margin: 0; font-size: 20px; line-height: 44px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+/* 晴山的小巧思（2026-12-24 用户：牌在图案上面，偶尔让一小簇花叶压住牌的角）：桃树伸出一小枝，压着我出的那张牌右下的空角，点数、花色都不碰。
+ * 位置跟着我出牌的那一格算（gongzhu.css 的 .gz-slot-0）；挂在桌心上、不挂在那一格上，放特效时那一格变淡它不跟着淡。只有手机竖屏上树正好长在那张牌旁边 */
+@media (orientation: portrait) and (max-width: 500px) {
+  #gzTable.is-qing .gz-center::after, .gzsh-full.is-qing .c0::after { content: ''; position: absolute; z-index: calc(var(--z-fx, 1) + 1); width: 7.1vh; height: 5.27vh; background: url(/assets/images/gongzhu/felt/qing-sprig.svg?v=1) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+  #gzTable.is-qing .gz-center::after { left: calc(50% + var(--tu) / 2 - 1.72vh); bottom: calc(max(2%, 50% - var(--th) * 1.9) - 3.67vh); translate: 0 var(--gzr-dv, 0px); }
+  .is-tutorial #gzTable.is-qing .gz-center::after, #gzTable.is-tutorial.is-qing .gz-center::after { content: none; }   /* 教程里桌心要放讲解的字 */
+  .gzsh-full.is-qing .c0::after { left: calc(100% - 1.72vh); top: calc(100% - 1.6vh); }
+}
+/* 尺寸照牌桌量的：手牌宽 --fu（390 屏 49px，最大 78px），桌上的牌大两成，对手头像 34px 在顶栏下面，我在手牌左上 */
+.gzsh-ft { --fu: min(78px, (100vw - 22px) / 7.5); --ft: calc(var(--fu) * 1.2); --cy: 54%; --dx: min(36.3vw, 298px); --dy: min(var(--ft) * 2, 17vh - 10px); --b: env(safe-area-inset-bottom, 0px); position: absolute; inset: 0; pointer-events: none; }
+.gzsh-ft .gz-card.gzsh-fc { --q: var(--w); display: block; width: var(--w); height: calc(var(--w) * 1.44); margin: 0; }
+.gzsh-ft .c { --w: var(--ft); position: absolute; left: calc(50% - var(--w) / 2); top: calc(var(--cy) - var(--w) * .72); } .gzsh-ft .c0 { transform: translateY(var(--dy)); } .gzsh-ft .c2 { transform: translateY(calc(var(--dy) * -1)); } .gzsh-ft .c1 { transform: translateX(var(--dx)); } .gzsh-ft .c3 { transform: translateX(calc(var(--dx) * -1)); }
+.gzsh-ft .h { --w: var(--fu); position: absolute; left: calc(50% + var(--fu) * var(--x)); bottom: calc(var(--b) + 13px); }
+.gzsh-ft .ld { position: absolute; left: 0; right: 0; top: calc(var(--cy) - var(--fu)); height: calc(var(--fu) * 2); display: grid; place-items: center; color: #1d1b18; opacity: .18; } .gzsh-ft .ld svg { display: block; width: auto !important; height: calc(var(--fu) * 1.62); fill: currentColor; overflow: visible; }
+.gzsh-ft .s { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 66px); width: 0; display: grid; justify-items: center; justify-content: center; gap: 6px; } .gzsh-ft .s3 { left: 18.2%; } .gzsh-ft .s2 { left: 50%; } .gzsh-ft .s1 { left: 81.8%; }
+.gzsh-ft .s .gzsh-face { position: static; display: block; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: #fffdf8; box-shadow: 0 0 0 1px rgba(29, 27, 24, .45); } .gzsh-ft .s .gzsh-face svg { display: block; width: 100%; height: 100%; }
+.gzsh-ft .s b { font-size: 14px; line-height: 17px; white-space: nowrap; color: #1d1b18; } .gzsh-ft .s em { position: absolute; left: 8px; top: -6px; min-width: 20px; height: 21px; box-sizing: border-box; padding: 0 3px; border-radius: 4px; background: #b4392c; color: #fbf6ec; font: 700 12px/21px 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; text-align: center; }
+.gzsh-ft .s0 { left: 9px; top: auto; bottom: calc(var(--b) + var(--fu) * 1.44 + 39px); width: auto; display: flex; align-items: center; gap: 8px; }
+@media (orientation: landscape) { .gzsh-ft { --ft: var(--fu); --cy: 47%; --dx: min(22vw, 300px); --dy: min(var(--ft) * 1.88, 19vh); } .gzsh-ft .s { transform: translateY(0); } .gzsh-ft .s3 { left: 13.5%; top: 41%; } .gzsh-ft .s1 { left: 86.5%; top: 41%; } .gzsh-ft .s0 { left: 61px; } }
+.gzsh-fd { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 12px); } .gzsh-shop .gzsh-fd .gzsh-act { display: inline-flex; width: auto; min-width: 72px; height: 36px; margin: 0; padding: 0 13px; border-radius: 18px; font-size: 14.5px; gap: 5px; white-space: nowrap; } .gzsh-fd .gzsh-price { font-size: 14px; } .gzsh-fd .gzsh-price svg { width: 16px; height: 16px; }
 .gzsh-shop.is-day .gzsh-end { height: calc(env(safe-area-inset-bottom, 0px) + 20px); }
 @media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-ad { gap: 8px; height: 92px; padding-left: 10px; padding-right: 10px; } .gzsh-shop.is-day .gzsh-ad .gzsh-act { height: 34px; padding: 0 9px; font-size: 13px; } .gzsh-shop.is-day .gzsh-mcx { width: 58px; height: 36px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-5deg) scale(.61); } .gzsh-shop.is-day .gzsh-vt > b { font-size: 15.5px; letter-spacing: .02em; } .gzsh-shop.is-day .gzsh-vt small { font-size: 12.5px; } .gzsh-vt strong { font-size: 15px; } .gzsh-vt strong i { margin-left: 4px; font-size: 32px; } .gzsh-adl { padding: 3px 6px; font-size: 10.5px; } .gzsh-adp { font-size: 10.5px; } .gzsh-adp > span { padding: 0 4px; } }
 @media (min-width: 700px) { .gzsh-shop.is-day .gzsh-grid { grid-template-columns: repeat(5, 1fr); } }
@@ -441,7 +457,7 @@
 .gzmp.gzvc.is-day .gzvc-sec h3 { gap: 10px; margin: 0 0 8px; font-size: 14px; letter-spacing: .1em; white-space: nowrap; } .gzmp.gzvc.is-day .gzvc-sec h3::before, .gzmp.gzvc.is-day .gzvc-sec h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(230, 201, 131, .6)); } .gzmp.gzvc.is-day .gzvc-sec h3::after { transform: scaleX(-1); }
 .gzmp.gzvc.is-day .gzvc-lookw { padding: 18px 0 0; max-width: none; } .gzmp.gzvc.is-day .gzvc-lookw h3 { box-sizing: border-box; max-width: 600px; margin-left: auto; margin-right: auto; padding: 0 20px; }
 .gzmp.gzvc.is-day .gzvc-looks { gap: 0; padding: 12px max(10px, calc(50% - 300px)) 0; background: none; }
-.gzmp.gzvc.is-day .gzvc-lk { gap: 7px; padding: 0 2px 6px; background: none; box-shadow: none; border-radius: 0; } .gzmp.gzvc.is-day .gzvc-pv { display: flex; align-items: center; height: 74px; margin-bottom: 4px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-bk.tile { width: 50px; height: 70px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-felt { position: relative; width: 66px; height: 66px; border-radius: 14px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-felt::after { content: ''; position: absolute; inset: 5px; border: 1.4px dashed rgba(138, 112, 72, .42); border-radius: 10px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-fav { width: 68px; height: 68px; }
+.gzmp.gzvc.is-day .gzvc-lk { gap: 7px; padding: 0 2px 6px; background: none; box-shadow: none; border-radius: 0; } .gzmp.gzvc.is-day .gzvc-pv { display: flex; align-items: center; height: 74px; margin-bottom: 4px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-bk.tile { width: 50px; height: 70px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-felt { position: relative; width: 66px; height: 66px; border-radius: 14px; } .gzmp.gzvc.is-day .gzvc-pv .gzsh-fav { width: 68px; height: 68px; }
 .gzmp.gzvc.is-day .gzvc-lk b { font-size: 14px; line-height: 1; } .gzmp.gzvc.is-day .gzvc-lk small { font-size: 12px; }
 .gzmp.gzvc.is-day .gzvc-foot { box-sizing: border-box; width: 100%; max-width: 520px; margin: auto auto 0; padding: 26px 20px 0; }
 .gzmp.gzvc.is-day .gzmp-top { color: #1d1b18; } .gzmp.is-b.is-pol.gzvc.is-day .gzmp-top h2 { background: none; color: #1d1b18; -webkit-text-fill-color: currentColor; }

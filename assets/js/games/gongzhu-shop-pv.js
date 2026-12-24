@@ -33,12 +33,13 @@
   // ── 目录 ── 会员专属款（价 -1）排第二、紧跟默认款（2026-12-14 用户）
   // 价格 2026-12-24 重定（奖励收紧到五六成以后，原来 10,000–30,000 的都太贵）：只换底色的牌背一个价，纯色桌布最便宜，猪鼻头像框 12,000
   const CAT = {
-    back: [['o', '酒红猪鼻', 0], ['vip', '墨金', -1], ['q', '墨绿', 6000], ['r', '藏青', 6000], ['s', '炭黑', 6000], ['t', '豆沙', 6000], ['v', '酒紫', 6000], ['n', '金猪鼻', 12000], ['moon', '月亮猪鼻', 15000], ['p', '金猪头', 50000], ['g', '朱红金猪', 80000]],
+    back: [['o', '酒红猪鼻', 0], ['vip', '墨金', -1], ['shan', '千里江山', -1], ['qing', '晴山', 10000], ['pond', '荷塘', 10000], ['snow', '雪地', 10000], ['wheat', '麦田', 10000], ['moon', '月亮猪鼻', 15000], ['q', '墨绿', 6000], ['r', '藏青', 6000], ['s', '炭黑', 6000], ['t', '豆沙', 6000], ['v', '酒紫', 6000], ['n', '金猪鼻', 12000], ['p', '金猪头', 50000], ['g', '朱红金猪', 80000]],
     felt: [['paper', '宣纸', 0], ['vip', '千里江山', -1], ['celadon', '青瓷', 4000], ['apricot', '杏黄', 4000], ['bamboo', '竹影', 20000], ['lilac', '雪青', 20000], ['ink', '水墨', 8000], ['qing', '晴山', 10000], ['pond', '荷塘', 10000], ['snow', '雪地', 10000], ['wheat', '麦田', 10000]],
     frame: [['none', '无', 0], ['vip', '会员金框', -1], ['gold', '金线', 20000], ['snout', '猪鼻', 12000], ['suits', '花色', 30000]],
   };
   /* 下架的（2026-12-24 用户精简；金猪鼻牌背 n 同日晚些时候也下架，用户说丑）：不再出售，商店里看不到；买过的人照旧看得到、照旧能用，猪币不白花 */
   const OFF = { back: ['p', 'g', 'n'], felt: ['bamboo', 'lilac'], frame: ['gold', 'suits'] };
+  const BACK_ART = ['shan', 'qing', 'pond', 'snow', 'wheat'];   // 画在 assets/images/gongzhu/back/ 里的牌背（样式在 gongzhu-back-pv.css 末尾，改了图两处 ?v= 都要加 1）
   const TAB_NAME = { back: '牌背', felt: '桌布', frame: '头像框' };
   const FELT = {
     paper: { bg: '#f3eee3' },
@@ -67,19 +68,22 @@
       ['wheat-field', 'right bottom', 'auto 37%', 'right bottom', '100% auto'], ['wheat-sun', '88% 28%', '128px', '76% 17%', '170px'], ['wheat-birds', '9% 31%', '96px', '24% 24%', '124px']],
     tile: [[0, '94% 0', 'auto 118%'], [1, '-4px -4px', '36px']], strip: [[0, '100% 40%', 'max(100%, 446px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.5) auto'], [1, '86% 34%', '96px'], [2, '52% 26%', '78px']], mini: [[0, '91% 100%', 'auto 70%'], [1, '80% 10%', '30px']] },
   };
-  /* 2026-12-24：荷塘、月亮猪鼻用户点头先上线；其余新外观（墨金新版、千里江山、晴山、雪地、麦田）等用户定，?gzskin=b 看（当前标签页记住，?gzskin=0 关）。
+  /* 2026-12-24：荷塘、月亮猪鼻用户点头先上线；其余新外观（墨金新版、千里江山、晴山、雪地、麦田桌布，照五款桌布画的牌背）和纯色桌布下架等用户定，?gzskin=b 看（当前标签页记住，?gzskin=0 关）。
    * 定了就删掉这一段和 css 里的 .gzskin-b */
   const SKIN = (() => {
     const q = /[?&]gzskin=(\w+)/.exec(location.search);
     try { if (q) sessionStorage.setItem('gzskin.pv', q[1]); return sessionStorage.getItem('gzskin.pv') === 'b'; } catch (_) { return !!q && q[1] === 'b'; }
   })();
-  if (SKIN) document.documentElement.classList.add('gzskin-b');
-  else {
+  if (SKIN) {
+    document.documentElement.classList.add('gzskin-b');
+    OFF.felt.push('celadon', 'apricot', 'ink');   // 2026-12-24 用户：纯色桌布除了默认的都拿掉（买过的人照旧能用）
+  } else {
+    OFF.back.push('shan', 'qing', 'pond', 'snow', 'wheat');
     OFF.felt.push('vip', 'qing', 'snow', 'wheat');
     CAT.felt.find((x) => x[0] === 'vip')[1] = '香槟';
     FELT.vip = { bg: '#f1e8d3', pat: 'repeating-linear-gradient(45deg, rgba(184,147,63,.09) 0 1px, transparent 1px 26px), repeating-linear-gradient(-45deg, rgba(184,147,63,.09) 0 1px, transparent 1px 26px)' };
   }
-  const feltUrl = (f) => '/assets/images/gongzhu/felt/' + f + '.svg?v=2';   // 改了图要把 v 加 1
+  const feltUrl = (f) => '/assets/images/gongzhu/felt/' + f + '.svg?v=3';   // 改了图要把 v 加 1
   /* ?gzsl=b 商店新布局（2026-12-24 用户：牌背看得清，桌布要全屏看才看得出美感）：上半页固定不动，看桌布时整块桌布铺满上半页、还能「全屏预览」，
    * 下面只有外观那几排自己滚；?gzsl=0 关（当前标签页记住） */
   const LAY = (() => {
@@ -208,13 +212,16 @@
     if (GZVT) { vtick(); save(); }
 
     // ── 外观套到牌桌上 ──
+    const isVip = (cat, id) => (CAT[cat].find((x) => x[0] === id) || [])[2] < 0;   // 会员专属款（价 -1）
     function applyLooks() {
       const h = document.documentElement;
       [...h.classList].filter((c) => /^gzk-/.test(c)).forEach((c) => h.classList.remove(c));
       // 会员专属外观：会员到期了自动换回默认（不删，续上会员又回来）
-      h.classList.add('gzk-' + (d.use.back === 'vip' && !vipOn() ? 'o' : d.use.back));
-      const t = document.getElementById('gzTable'), ft = d.use.felt === 'vip' && !vipOn() ? 'paper' : d.use.felt, art = (FELT[ft] || FELT.paper).art;
-      if (t) { t.style.cssText += ';' + feltCss(ft); t.classList.toggle('is-art', !!art); }
+      const bk = isVip('back', d.use.back) && !vipOn() ? 'o' : d.use.back;
+      h.classList.add('gzk-' + bk);
+      if (BACK_ART.includes(bk)) new Image().src = '/assets/images/gongzhu/back/' + bk + '.svg?v=1';   // 先下好，发牌时图就在
+      const t = document.getElementById('gzTable'), ft = isVip('felt', d.use.felt) && !vipOn() ? 'paper' : d.use.felt, art = (FELT[ft] || FELT.paper).art;
+      if (t) { t.style.cssText += ';' + feltCss(ft); t.classList.toggle('is-art', !!art); t.classList.toggle('is-qing', ft === 'qing'); }
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
       h.classList.toggle('gzsh-vip', vipOn());
       h.classList.toggle('gzsh-vt1', vipOn() && vtier() === 1); h.classList.toggle('gzsh-vt2', vipOn() && vtier() === 2);
@@ -391,8 +398,8 @@
     addEntries();
 
     // ═════ 商店 ═════
-    const has = (cat, id) => d.own[cat].includes(id) || (id === 'vip' && vipOn());
-    const using = (cat) => (d.use[cat] === 'vip' && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
+    const has = (cat, id) => d.own[cat].includes(id) || (isVip(cat, id) && vipOn());
+    const using = (cat) => (isVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
     const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || (p < 0 ? using(cat) === id : d.own[cat].includes(id)))
       .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : 0));
     const rankFelt = ([id, , p]) => (p <= 0 ? 0 : FELT[id].art ? 1 : 2);   // 新布局：默认、会员之后先排有图案的，再排纯色的
@@ -560,18 +567,23 @@
       shop.classList.toggle('is-vip', vipOn());
       shop.querySelector('.gzmp-body').scrollTop = y;
     }
-    /* 全屏预览（2026-12-24 用户：桌布要全屏看）：和牌桌一样的摆法，中间一墩牌，底下就是购买 / 使用 */
+    /* 全屏预览（2026-12-24 用户：桌布要全屏看）：照牌桌的样子摆（同日又说要有自己的手牌和对家）：三家对手、我的头像和手牌、中间一墩牌；购买 / 使用放右上角，不挡图案和手牌 */
     const FULL_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     let full = null;
     function closeFull() { if (!full) return; const f = full; full = null; f.classList.remove('is-on'); setTimeout(() => f.remove(), 260); }
     function openFull() {
       if (full) full.remove();
       const id = pick || using('felt'), it = CAT.felt.find((x) => x[0] === id), f = full = document.createElement('div');
-      const card = (r, k) => (api.card ? '<span class="c' + k + '">' + api.card(39 + r, 'gzsh-fc') + '</span>' : '');
-      f.className = 'gzsh-full' + (FELT[id].art ? ' is-art' : ''); f.style.cssText = feltCss(id);
-      f.innerHTML = '<button type="button" class="gzsh-fx" data-act="unfull" aria-label="返回">' + BACK_SVG + '</button><h3>' + it[1] + '</h3>' +
-        '<div class="gzsh-ft" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 8a20 20 0 0 1 17.500 29.700A20 20 0 1 1 55 69.500Q56 84 63 92H37Q44 84 45 69.500A20 20 0 1 1 32.500 37.700 20 20 0 0 1 50 8Z"/></svg>' + card(7, 1) + card(4, 2) + card(11, 3) + card(9, 4) + '</div>' +
-        (id === using('felt') ? '' : '<div class="gzsh-fd">' + actHtml() + '</div>');
+      // 牌：♠ 0、♥ 1、♦ 2、♣ 3，每门 2…A 是 0…12。手牌同门叠 0.6 张、换门 0.82 张（和牌桌一样）
+      const card = (su, r, hand) => (api.card ? api.card(su * 13 + r, 'gzsh-fc', hand) : ''), HAND = [[0, 3], [0, 6], [0, 12], [1, 1], [1, 5], [1, 10], [3, 2], [3, 12], [2, 4], [2, 8]];
+      let x = 0; const at = HAND.map(([su], i) => (x += i ? (su === HAND[i - 1][0] ? 0.6 : 0.82) : 0));
+      const club = (/class="bigsuit">(.*?)<\/span>/.exec(card(3, 0)) || [])[1] || '', A = window.GongzhuAvatars, bot = (n, k) => '<div class="s s' + n + '"><span class="gzsh-face">' + (A ? A.svg(A.ROBOT[k % A.ROBOT.length].id) : '') + '</span><em>10</em><b>' + (A ? A.BOT_NICKS[k] : '') + '</b></div>';
+      const key = id === using('felt') ? '' : has('felt', id) ? '<button type="button" class="gzsh-act" data-act="use">使用</button>' : it[2] < 0 ? '<button type="button" class="gzsh-act is-gold" data-act="govip">开通会员</button>' :
+        bal() < costOf(it[2]) ? '<button type="button" class="gzsh-act is-dim" data-act="lack">' + LACK + '</button>' : '<button type="button" class="gzsh-act is-buy" data-act="buy">购买' + priceHtml(costOf(it[2])) + '</button>';
+      f.className = 'gzsh-full' + (FELT[id].art ? ' is-art' : '') + (id === 'qing' ? ' is-qing' : ''); f.style.cssText = feltCss(id);
+      f.innerHTML = '<button type="button" class="gzsh-fx" data-act="unfull" aria-label="返回">' + BACK_SVG + '</button><h3>' + it[1] + '</h3><div class="gzsh-fd">' + key + '</div><div class="gzsh-ft" aria-hidden="true">' + bot(3, 0) + bot(2, 3) + bot(1, 5) +
+        '<div class="s s0"><span class="gzsh-face">' + myFace() + '</span><b>' + myName() + '</b></div><i class="ld">' + club + '</i>' + [[7, 2], [4, 3], [11, 1], [9, 0]].map(([r, n]) => '<span class="c c' + n + '">' + card(3, r) + '</span>').join('') +
+        HAND.map(([su, r], i) => '<span class="h" style="--x:' + (at[i] - (x + 1) / 2).toFixed(2) + '">' + card(su, r, true) + '</span>').join('') + '</div>';
       shop.appendChild(f);
       requestAnimationFrame(() => requestAnimationFrame(() => f.classList.add('is-on')));
     }
@@ -879,7 +891,7 @@
         if (a.dataset.act === 'adx') { closeAd(); return; }
         if (a.dataset.act === 'govip') { closeFull(); if (DAY()) openVc(); else goVip(); return; }   // 那一条可能关掉了，直接去会员中心开通
         if (a.dataset.act === 'vc') { openVc(); return; }
-        if (a.dataset.act === 'lack') { const it = CAT[tab].find((x) => x[0] === pick); if (it) poor('「' + it[1] + '」', costOf(it[2])); return; }
+        if (a.dataset.act === 'lack') { const it = CAT[tab].find((x) => x[0] === pick); if (it) poor(it[1], costOf(it[2])); return; }
         if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy('开通会员 30 天', 30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; } shop.__fly = 1; vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard, .gzsh-mcx')); }, null, '开通'); }
       });
       paintShop();
