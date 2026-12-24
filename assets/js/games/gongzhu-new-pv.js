@@ -486,7 +486,8 @@
 .gznw-bk.a { transform: rotate(-16deg); } .gznw-bk.c { transform: rotate(16deg); } .gznw-bk.b { transform: none; }
 .gznw-fan { position: relative; display: block; width: 100%; height: 100%; }
 .gznw-m .gzid-loot .gzid-loot-vc > * { transform: translate(-50%, -50%) scale(.6) !important; }
-.gznw-hi .gzmp-rc { padding: 0 18px 18px; gap: 6px; background: ${HILL}; }
+/* 选择器写重一点：正式网站上 gongzhu-me-pv.css 排在这段后面，同样重就被它的留白盖掉；全站样式又把盒子改成 border-box，宽度写死成连边一起算 */
+.gznw-m.gznw-hi .gzmp-rc { box-sizing: border-box; width: min(346px, 100%); padding: 0 18px 18px; background: ${HILL}; }
 .gznw-po { position: relative; width: calc(100% + 36px); margin: 0 -18px; } .gznw-po .bg { position: absolute; inset: 0 0 10px; border-radius: 16.5px 16.5px 0 0; background: #f3c65b; } .gznw-po svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
 .gznw-po text { font: 700 46px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; text-anchor: middle; }
 .gznw-po :is(.pg, .ht, .bxf, .gf, .fl, .cf, .bn, .ch, .p2-al, .p2-ar) { transform-box: fill-box; transform-origin: 50% 50%; } .gznw-po :is(.bxf, .pg) { transform-origin: 50% 100%; } .gznw-po .p2-al { transform-origin: 100% 100%; } .gznw-po .p2-ar { transform-origin: 0 100%; }
