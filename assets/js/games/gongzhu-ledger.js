@@ -207,7 +207,7 @@
       const ys = ticks(L.map((p) => p.v), full ? 3 : 2), lab = ys.map(fmt);
       if (full && RG()) {   // 整页一体：这条线就是山脊，小猪站在上面（gongzhu-ridge-pv.js）
         const g = RG().draw(box, { pts: L.map((p) => [p.x, p.v]), lo: ys[0], hi: ys[ys.length - 1], lines: ys.map((y, i) => [y, lab[i]]), xt: v.xt, step: v.step, tail: v.end,
-          dot: (i) => (!v.step && v.pts.length <= 12 && !v.pts[i].lead && i < v.pts.length - 1 ? '#c08a2c' : ''), who: (root.GongzhuSocial || {}).PIG_B });
+          dot: (i) => (!v.step && v.pts.length <= 12 && !v.pts[i].lead && i < v.pts.length - 1 ? '#c08a2c' : ''), who: ((root.GongzhuSocial || {}).PIG_B || '').replace(/gzpO/g, 'gzpOl') });   // 白边滤镜换个自己的名字：底下任务页里藏着的那只猪同名，会借到它的、白边变成黑边
         return g && v.step ? Object.assign({}, g, { on, P: v.pts.map((p) => [g.X(p.x), g.Y(on(p.x))]) }) : g;
       }
       const gl = Math.max.apply(null, lab.map((s) => s.length)) * 6.7 + 9, pr = 7, pt = 8, pb = 20;
