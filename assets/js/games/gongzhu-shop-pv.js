@@ -542,6 +542,8 @@
       const g1 = body.querySelector('.gzsh-grid'); if (LAY && g1 && g1 !== g0 && g1.className === was) g1.scrollTop = y0;   // 新布局：外观那几排自己滚，重画后停在原处
     }
     function patchScene(o, n) {
+      const box = o.querySelector('.arts'), a = box.lastElementChild, b = n.querySelector('.art'), swap = a.innerHTML !== b.innerHTML, same = a.firstElementChild.className === b.firstElementChild.className;
+      if (swap && same) { swapArt(box, b); void b.offsetWidth; }   // 都是牌扇：先照现在的摆法叠上去，再改分类，收拢 / 摊开时新旧两份一起动
       o.className = n.className;
       o.querySelector('.hd').innerHTML = n.querySelector('.hd').innerHTML;
       if (LAY) {   // 桌布整块换：新的淡着盖上来；切到「桌布」时坡上那块布往上铺满（clip-path 过渡，样子在 gongzhu-day-pv.js）
@@ -549,11 +551,18 @@
         if (c.style.backgroundImage !== m.style.backgroundImage || c.style.backgroundColor !== m.style.backgroundColor) { m.classList.add('is-in'); c.after(m); setTimeout(() => c.remove(), 460); }
         if (k && !k1) k.remove(); else if (!k && k1) o.appendChild(k1);
       } else o.querySelector('.ct').style.cssText = n.querySelector('.ct').style.cssText;
-      const a = [...o.querySelectorAll('.art')].pop(), b = n.querySelector('.art');
-      if (a.innerHTML === b.innerHTML) return;
-      if (a.firstElementChild.className !== b.firstElementChild.className) a.classList.add('is-out');
-      b.classList.add('is-in'); a.after(b);
-      setTimeout(() => a.remove(), 240);
+      if (swap && !same) swapArt(box, b);
+    }
+    /* 2026-12-24 用户：换牌背的动画快结束时有一下不连续。原来新牌淡进来时旧牌一直实着垫在底下，两份阴影越叠越深，最后抽走旧牌，阴影一下子浅回去；
+     * 手机忙的时候计时器还会赶在淡完之前就把旧牌抽走。现在旧的淡掉多少新的就补多少（相加混合，.arts.is-x），一路加起来都是一份；淡完了才抽。
+     * 连着点：半路上的几份从这会儿的深浅一起淡掉，加起来还是一份。浏览器不认相加混合就照旧垫着 */
+    const PLUS = !!(window.CSS && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter'));
+    function swapArt(box, b) {
+      const olds = [...box.children], w = olds.map((x) => getComputedStyle(x).opacity), T = { duration: 240, easing: 'ease-out', fill: 'forwards' };
+      box.appendChild(b); box.classList.toggle('is-x', PLUS);
+      if (PLUS) olds.forEach((x, i) => { x.getAnimations().forEach((k) => k.cancel()); x.animate([{ opacity: w[i] }, { opacity: 0 }], T); });
+      const k = b.animate([{ opacity: 0 }, { opacity: 1 }], T);
+      k.onfinish = () => { olds.forEach((x) => x.remove()); if (b === box.lastElementChild) box.classList.remove('is-x'); k.cancel(); };
     }
     /* 互动那一栏的演示：坡上站着一个头像，点哪样演哪样，点头像重演；底下「对真人 / 对机器人」换一套，下面的架子跟着换。
      * 用的就是牌桌那套（gongzhu-social.js 再开一个，挂在商店页上），所以看到的和牌桌上一模一样 */
