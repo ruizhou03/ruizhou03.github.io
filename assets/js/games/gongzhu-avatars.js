@@ -111,14 +111,26 @@
   ];
 
   /* 百变小咪的机器猫按档分开（2026-11-13 用户定稿）：每档一套名字、一套头像色系，对局里不再挂「高手 / 普通 / 入门」小签。
-   * 高手 = 深色机身 + 金眼睛金天线球（北斗星名）；普通 = 上面这四个（希腊字母）；入门 = 马卡龙浅色 + 圆圆大眼睛腮红（零一…零九）。
+   * 高手 = 夜空底 + 屏幕脸 + 星星天线（北斗星名，2026-12-24 重画）；普通 = 上面这四个（希腊字母）；入门 = 马卡龙浅色 + 圆圆大眼睛腮红（零一…零九）。
    * 只是往后加，拱猪照旧用 ROBOT / BOT_NICKS */
-  const GOLD = '#e7c46a';
+  /* 高手（2026-12-24 用户：原来的深色机身配暗金有点丑，入门 / 普通好看）：名字都是星星，就画成夜空里的机器人——
+   * 奶白机身、深色屏幕脸、金色发光的五官，天线顶一颗五角星；脑袋大小、眼睛嘴的位置和另外两档一样（互动动画按这个位置贴） */
+  const STAR = '#f5c34b', GLOW = '#ffd873', SHELL = '#fff6e4';
+  const glint = (x, y, r, c) => '<path d="M' + x + ' ' + (y - r) + 'q' + [r * 0.18, r * 0.82, r, r, 'q', -r * 0.82, r * 0.18, -r, r, 'q', -r * 0.18, -r * 0.82, -r, -r, 'q', r * 0.82, -r * 0.18, r, -r].map((v) => (v === 'q' ? v : +v.toFixed(2))).join(' ') + 'Z" fill="' + c + '"/>';
+  const SKY = glint(9.6, 18.6, 3.2, '#f3d791') + glint(53.4, 15.4, 2.8, '#f3d791') + glint(50.6, 53.2, 2.4, '#f3d791') +
+    '<path d="M13.4 50.6h0" stroke="#f3d791" stroke-width="2.6" stroke-linecap="round"/><path d="M19.6 10.6h0" stroke="#f3d791" stroke-width="2.4" stroke-linecap="round"/><path d="M58 24.5h0" stroke="#f3d791" stroke-width="2" stroke-linecap="round"/>';
+  const TOPSTAR = '<path d="' + Array.from({ length: 10 }, (_, i) => { const t = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 2.55 : 4.9; return (i ? 'L' : 'M') + (32 + Math.cos(t) * r).toFixed(2) + ' ' + (8.6 + Math.sin(t) * r).toFixed(2); }).join('') + 'Z" fill="' + STAR + '" stroke="' + STAR + '" stroke-width="1.6" stroke-linejoin="round"/>';
+  const pro = (bg, ear, screen, face) => tile(bg, SKY + line('M32 10v7', 3.2, SHELL) + TOPSTAR +
+    '<rect x="8" y="27" width="6" height="10" rx="2.4" fill="' + ear + '"/><rect x="50" y="27" width="6" height="10" rx="2.4" fill="' + ear + '"/>' +
+    '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + SHELL + '"/><rect x="17.2" y="20.6" width="29.6" height="23.4" rx="7.4" fill="' + screen + '"/>' + face)
+    .replace('"/>', '" transform="translate(-.64 -.64) scale(1.02)"/>');   // 底色圆放大一点点：深底贴着头像框，不放大会露一圈浅边（百变小咪组队照样能换这个圆的颜色）
+  const lamp = (x) => '<circle cx="' + x + '" cy="29.6" r="4.3" fill="' + GLOW + '"/>', grin = line('M27.4 37.8q4.6 3.2 9.2 0', 2.7, GLOW);
   const ROBOT_PRO = [
-    { id: 'bot-pro-ink', name: '墨金机器人', svg: robot('#efe0b6', '#2b2723', '<rect x="19" y="26" width="26" height="8" rx="4" fill="' + GOLD + '"/><path d="M26 41h12" stroke="' + GOLD + '" stroke-width="3" stroke-linecap="round"/>', GOLD) },
-    { id: 'bot-pro-navy', name: '深蓝金机器人', svg: robot('#e9dcc0', '#24385a', '<circle cx="25" cy="30" r="4.2" fill="' + GOLD + '"/><circle cx="39" cy="30" r="4.2" fill="' + GOLD + '"/><path d="M25 40q7 3.5 14 0" stroke="' + GOLD + '" stroke-width="3" fill="none" stroke-linecap="round"/>', GOLD) },
-    { id: 'bot-pro-wine', name: '酒红金机器人', svg: robot('#f1dfc4', '#6e2a28', '<path d="M20 30h9M35 30h9" stroke="' + GOLD + '" stroke-width="3.6" stroke-linecap="round"/><rect x="25" y="39" width="14" height="3.5" rx="1.75" fill="' + GOLD + '"/>', GOLD) },
-    { id: 'bot-pro-teal', name: '墨绿金机器人', svg: robot('#e6e2c6', '#1f4f4b', '<rect x="21" y="26" width="8" height="8" rx="2" fill="' + GOLD + '"/><rect x="35" y="26" width="8" height="8" rx="2" fill="' + GOLD + '"/><path d="M26 41q6 3 12 0" stroke="' + GOLD + '" stroke-width="3" fill="none" stroke-linecap="round"/>', GOLD) },
+    { id: 'bot-pro-ink', name: '墨星机器人', svg: pro('#40385c', '#f0b83c', '#241f38', glint(25, 29.6, 5.6, GLOW) + glint(39, 29.6, 5.6, GLOW) + grin) },
+    { id: 'bot-pro-navy', name: '深蓝星机器人', svg: pro('#2c4f86', '#86baee', '#162a4c', lamp(25) + lamp(39) + grin) },
+    { id: 'bot-pro-wine', name: '酒红星机器人', svg: pro('#983750', '#f496a0', '#451421',
+      '<path d="M20.6 27.2 29.6 29.2A4.5 4.5 0 0 1 20.6 28.6ZM43.4 27.2 34.4 29.2A4.5 4.5 0 0 0 43.4 28.6Z" fill="' + GLOW + '" stroke="' + GLOW + '" stroke-width="1.8" stroke-linejoin="round"/>' + line('M28 39q4.6 1.4 8.2-1.8', 2.7, GLOW)) },
+    { id: 'bot-pro-teal', name: '墨绿星机器人', svg: pro('#1f7265', '#7ad3b6', '#0e3a34', lamp(25) + line('M35 30.6q4-4.4 8 0', 3.1, GLOW) + grin) },
   ];
   const bigEye = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4.6" fill="' + INK + '"/><circle cx="' + (x - 1.5) + '" cy="' + (y - 1.7) + '" r="1.7" fill="#fff"/>';
   const babyFace = bigEye(25, 30) + bigEye(39, 30) + '<ellipse cx="20" cy="38" rx="3" ry="1.8" fill="#f2a0a0" opacity=".75"/><ellipse cx="44" cy="38" rx="3" ry="1.8" fill="#f2a0a0" opacity=".75"/>' +
