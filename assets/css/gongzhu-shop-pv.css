@@ -222,7 +222,7 @@
 .gzvc .gzmp-body { background: transparent; }
 .gzvc-in { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
 /* 大会员卡 */
-.gzvc-card { position: relative; overflow: hidden; aspect-ratio: 1.62; padding: 18px 20px 16px; border-radius: 18px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; color: #e6c983;
+.gzvc-card { position: relative; text-align: left; overflow: hidden; aspect-ratio: 1.62; padding: 18px 20px 16px; border-radius: 18px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; color: #e6c983;
   background: radial-gradient(120% 100% at 90% 0%, #4a3f33 0%, #231e19 55%, #171310 100%);
   box-shadow: 0 0 0 1px rgba(230, 201, 131, 0.35), 0 18px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 200, 0.12); }
 .gzvc-card::before { content: ''; position: absolute; inset: 7px; border: 1px solid rgba(230, 201, 131, 0.4); border-radius: 13px; pointer-events: none; }
@@ -360,8 +360,8 @@
 .gzvt-tbl > span { padding: 9px 4px; text-align: center; font-size: 13px; border-top: 1px solid rgba(138, 106, 42, 0.14); }
 .gzvt-tbl > span:nth-child(-n+4) { border-top: 0; }
 .gzvt-th { display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 14px !important; }
-.gzvt-th b { font-size: 14px; }
-.gzvt-th small { font-size: 11px; color: #8a8174; }
+.gzvt-th > b { font-size: 14px; }
+.gzvt-th > small { font-size: 11px; color: #8a8174; }
 .gzvt-th.is-cur, .gzvt-v.is-cur { background: rgba(233, 196, 106, 0.16); }
 .gzvt-k { text-align: left !important; padding-left: 12px !important; color: #6a6358; }
 .gzvt-v { color: #3a352d; }
@@ -498,3 +498,17 @@
 .gzvn-t1 .gzvn-cr svg { fill: #2c2a26; }
 .gzvn-t2 .gzvn-cr { border-color: #c99a3a; background: linear-gradient(135deg, #2a231a, #0d0b08); }
 .gzvn-t2 .gzvn-cr svg { fill: #f1d38a; }
+
+/* ═════ 会员卡上的等级名：没有框，字刻在卡上，底下三颗方块 = 第几档 ═════
+ * 2026-12-24 用户挑的；字要和左边「拱猪俱乐部」一样大、一样高，方块挂在字下面、不许把字顶上去 */
+.gzvc-ch :is(b, small) { white-space: nowrap; } .gzvt-mini .gzvc-ch b { letter-spacing: 0.18em; }
+.gzvc-ch small { position: relative; margin-right: -0.12em; padding: 0; border: 0; border-radius: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.12em; }
+.gzvc-ch small::after { content: ''; position: absolute; right: 0.12em; top: calc(50% + 0.5em + 7px); width: 50px; height: 11px; -webkit-mask: var(--pp) 0 0 / 100% 100%; mask: var(--pp) 0 0 / 100% 100%; --pp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 41 9'%3E%3Cpath d='M4.5 0 8 4.5 4.5 9 1 4.5ZM20.5 0 24 4.5 20.5 9 17 4.5ZM36.5 0 40 4.5 36.5 9 33 4.5Z'/%3E%3C/svg%3E"); }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-ch small { color: #6a470c; text-shadow: 0 1px 0 rgba(255, 252, 236, 0.75); }
+.gzvc-card.is-t1 .gzvc-ch small { color: #4c4a45; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85); }
+.gzvc-card.is-t2 .gzvc-ch small { background: linear-gradient(180deg, #fff1c4, #e2b65a 60%, #b7862c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gzvc-card.is-exp .gzvc-ch small { color: #6a6252; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-ch small::after { background: linear-gradient(90deg, #6a470c 31%, rgba(106, 71, 12, 0.24) 0); }
+.gzvc-card.is-t1 .gzvc-ch small::after { background: linear-gradient(90deg, #4c4a45 67%, rgba(76, 74, 69, 0.24) 0); }
+.gzvc-card.is-t2 .gzvc-ch small::after { background: linear-gradient(180deg, #fff1c4, #c9973a); }
+.gzvc-card.is-exp .gzvc-ch small::after { content: none; }
