@@ -34,7 +34,7 @@
     const lock = top ? '<circle cx="60" cy="63" r="13" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6"/><path transform="translate(60 63) scale(.86)" d="' + SPADE + '" fill="' + I + '"/>'
       : '<rect x="49" y="50" width="22" height="25" rx="5.5" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6"/><path d="M60 59v7" stroke="' + I + '" stroke-width="3.6" stroke-linecap="round"/>';
     const sh = '<ellipse cx="60" cy="101" rx="52" ry="4.5" fill="' + I + '" opacity=".12"/>';
-    // rope：吊在圆点底下（?gzti=b）。svg 的上沿 = 圆点的正中，两股绳从圆点下沿拉到箱子的两条箍上，晃的时候整个绕着圆点转，绳子不会断开
+    // rope：吊在圆点底下（?gzti=0 回旧）。svg 的上沿 = 圆点的正中，两股绳从圆点下沿拉到箱子的两条箍上，晃的时候整个绕着圆点转，绳子不会断开
     const tie = (y, y1) => '<path d="M60 ' + y + 'L27 ' + y1 + 'M60 ' + y + 'L93 ' + y1 + '" fill="none" stroke="#a9802f" stroke-width="4.6" stroke-linecap="round"/>';
     if (!open) return '<svg viewBox="' + (rope ? '0 -30 120 136' : '0 0 120 106') + '" aria-hidden="true">' + (rope ? tie(-9, 15) : sh) + body + '<path d="M10 54V34a20 20 0 0 1 20-20h60a20 20 0 0 1 20 20v20Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/>' +
       [27, 93].map((x) => '<path d="M' + (x - 5) + ' 53V' + (x < 60 ? 16 : 14.6) + 'q5-1.6 10 0V53Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('') + '<path d="M37 20.5h30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M8 49h104v9H8Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6" stroke-linejoin="round"/>' + lock + '</svg>';
@@ -132,11 +132,11 @@
     mail: () => svg('<rect x="6" y="11" width="32" height="23" rx="4" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/>' + ln('<path d="m8 13.5 14 11 14-11"/>') + '<circle cx="35" cy="12" r="4.5" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.5"/>'),
     home: () => svg('<rect x="11" y="4" width="22" height="36" rx="5" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/><rect x="15" y="9.5" width="6" height="6" rx="1.6" fill="#e3d9c6"/><rect x="23" y="9.5" width="6" height="6" rx="1.6" fill="#e3d9c6"/><rect x="15" y="18" width="14" height="14" rx="4" fill="#f2a6b3" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="22" cy="25" rx="4" ry="3" fill="#e58799"/><ellipse cx="20.7" cy="25" rx=".7" ry="1.2" fill="#8e3348"/><ellipse cx="23.3" cy="25" rx=".7" ry="1.2" fill="#8e3348"/>'),
   };
-  /* ?gzti=b（2026-12-24 预览，用户：任务页的图不好看、不统一）：
+  /* 2026-12-24 用户点「上线」，已默认（?gzti=0 回旧）。用户：任务页的图不好看、不统一：
    *  · 打满 N 局 = 手里拿着 N 张牌（同一副牌背，3 张 / 10 张），不再一条画花色、一条画牌背
    *  · 羊 = 牌桌上吃到羊时那一整只（♦J），大小照旁边的猪；变压器 = 草花上压一枚 ×2（♣10）；全红 = 吃到全红时那颗大红心
    *  四条成就正好 ♠ ♦ ♣ ♥ 各一样 */
-  const TI = /[?&]gzti=b/.test(root.location.search);
+  const TI = !/[?&]gzti=0/.test(root.location.search);
   if (TI) {
     const CR = '#f3d9c9', bk = (w, face) => '<rect x="-10" y="-14" width="20" height="28" rx="3.4" fill="' + RED + '" stroke="' + INK + '" stroke-width="' + w + '"/><rect x="-7.3" y="-11.3" width="14.6" height="22.6" rx="1.7" fill="none" stroke="' + CR + '" stroke-width="1.1"/>' +
       (face ? '<ellipse rx="4.6" ry="3.5" fill="' + CR + '"/><ellipse cx="-1.6" rx=".85" ry="1.4" fill="' + RED + '"/><ellipse cx="1.6" rx=".85" ry="1.4" fill="' + RED + '"/>' : '');
