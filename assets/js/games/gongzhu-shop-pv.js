@@ -56,11 +56,12 @@
     lilac: { bg: '#e7e3ee' },
     ink: { bg: '#ecebe6', pat: 'radial-gradient(ellipse at 15% 85%, rgba(29,27,24,.10), transparent 45%), radial-gradient(ellipse at 90% 10%, rgba(29,27,24,.07), transparent 40%)' },
     /* 有图案的桌布（2026-12-24 用户：纯色的不值 1 万）：sky 底色渐变，art 一层一张图 [文件, 竖屏位置, 竖屏大小, 横屏位置, 横屏大小]；
-     * tile / strip = 商店小格子 / 坡上那条，mini / scene = 新布局的小格子 / 上半页大图里怎么摆 [第几层, 位置, 大小]。
+     * tile / strip = 商店小格子 / 坡上那条，mini / scene = 新布局的小格子 / 上半页大图里怎么摆 [第几层, 位置, 大小]。第几层也可以直接写文件名（只给小格子用的图）：
+     * 会员中心的千里江山就是单画的一张近景（2026-12-24 用户：缩小后核心元素没呈现出来），山铺满、红日完整、金线加粗
      * 用户定的规矩：图案任何时候都不能碰到牌桌中间表示花色的那一块；主图一律靠右下，左下留给自己的名字 */
     vip: { bg: '#f1e4c6', sky: 'linear-gradient(180deg, #f6eedb 0%, #f1e4c6 62%, #e9d8b0 100%)', art: [
       ['jiangshan-hills', 'right bottom', 'auto 37%', 'right bottom', 'max(64%, 540px) auto'], ['jiangshan-cloud', '7% 28%', '112px', '24% 27%', '136px'], ['jiangshan-cloud', '91% 36%', '74px', '72% 21%', '92px']],
-    tile: [[0, '86% 100%', 'auto 76%'], [1, '12% 18%', '30px']], strip: [[0, '100% 100%', 'auto 128px']], scene: [[0, 'right bottom', 'auto 52%'], [1, '56% 32%', '84px']], mini: [[0, '100% 100%', 'auto 58%'], [1, '10% 18%', '28px']] },
+    tile: [['jiangshan-tile', '50% 80%', 'cover']], strip: [[0, '100% 100%', 'auto 128px']], scene: [[0, 'right bottom', 'auto 52%'], [1, '56% 32%', '84px']], mini: [[0, '100% 100%', 'auto 58%'], [1, '10% 18%', '28px']] },
     qing: { bg: '#fcebe0', sky: 'linear-gradient(180deg, #fdf5ec 0%, #fcebe0 50%, #f9dfd2 100%)', art: [
       ['qing-hills', 'right bottom', 'auto 38%', 'right bottom', '100% auto'], ['qing-sun', '86% 30%', '130px', '70% 26%', '140px'], ['qing-clouds', '0 34%', '100% auto', '4% 22%', '34% auto']],
     tile: [[0, '86% 100%', 'auto 74%'], [1, '14% 8%', '34px']], strip: [[0, '100% 100%', 'max(100%, 400px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.42) auto'], [1, '90% 36%', '104px'], [2, '0 44%', 'min(100%, 460px) auto']], mini: [[0, '97% 100%', 'auto 56%'], [1, '82% 12%', '26px']] },
@@ -86,7 +87,7 @@
   const feltCss = (id, at) => {
     const f = FELT[id] || FELT.paper, base = 'background-color:' + f.bg + ';background-image:';
     if (!f.art) return base + (f.pat || 'none');
-    const ls = at ? f[at] : f.art.map((a, i) => [i]), img = ls.map(([i]) => 'url(' + feltUrl(f.art[i][0]) + ')').join() + ',' + f.sky;
+    const ls = at ? f[at] : f.art.map((a, i) => [i]), img = ls.map(([i]) => 'url(' + feltUrl(f.art[i] ? f.art[i][0] : i) + ')').join() + ',' + f.sky;
     if (at) return base + img + ';background-repeat:no-repeat;background-position:' + ls.map((l) => l[1]).join() + ',0 0;background-size:' + ls.map((l) => l[2]).join() + ',100% 100%';
     const col = (k, z) => f.art.map((a) => a[k]).join() + ',' + z;
     return base + img + ';--fp:' + col(1, '0 0') + ';--fs:' + col(2, '100% 100%') + ';--fpl:' + col(3, '0 0') + ';--fsl:' + col(4, '100% 100%');
