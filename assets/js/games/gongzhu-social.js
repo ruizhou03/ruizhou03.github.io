@@ -200,7 +200,7 @@
   Object.assign(PROP_NAMES, { sheep: '送羊' });
   /* 商店里卖的 / 会员专属的互动（gongzhu-emx.js，预览 ?gzemx=b；没加载就当没有这回事）。画和动画都在那个文件里，这里只负责面板和什么时候扔 */
   const EMX = window.GongzhuEmoX || null;
-  const EMX_ONLINE = false;   // 联机要等服务器放行这六样才能打开（不认识的道具服务器会丢掉，别人看不到）
+  const EMX_ONLINE = false;   // 联机要等服务器放行这几样才能打开（不认识的道具服务器会丢掉，别人看不到）
   if (EMX) {
     Object.assign(PROP_NAMES, EMX.NAMES); Object.assign(REPLY, EMX.REPLY); Object.assign(CD_LEN, EMX.CD_LEN);
     EMX.KEYS.forEach((k) => { ART[k] = sticker(EMX.DRAW[k]()); if (EMX.DRAWX[k]) ART[k + 'x'] = sticker(EMX.DRAWX[k]()); });
@@ -513,7 +513,7 @@
         emxPage = n;
         cancelAnimationFrame(cdRaf); p.classList.remove('is-cd', 'is-cd-ok', 'is-sell');
         const old = p.querySelector('.gz-sp-sell'); if (old) old.remove();
-        box.innerHTML = (n ? emx.KEYS : keysFor(l)).map(cell).join('');
+        box.innerHTML = (n ? emx.SETS[bot ? 'bot' : 'me'] : keysFor(l)).map(cell).join('');   // 珍藏也分对真人、对机器人两套
         p.querySelectorAll('[data-pg]').forEach((b) => b.setAttribute('aria-selected', String(+b.dataset.pg === n)));
         bind(); cdPaint(p);
         const nb = fresh && box.querySelector('[data-prop="' + fresh + '"]'); if (nb) nb.classList.add('is-new');

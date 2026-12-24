@@ -109,9 +109,11 @@
     nz(a, d, t, { dur: 0.24, gain, type: 'lowpass', freq: 2600, to: 600, q: 0.8 });
     tone(a, d, t + 0.02, { freq: 380, to: 820, dur: 0.08, gain: gain * 0.5, glide: 0.06 });
   }
-  function horn(a, d, t, full) {   // 小号：哒哒哒——（full：最后一声拉长，带和声）
-    (full ? [[0, 67, 0.1], [0.13, 67, 0.1], [0.26, 67, 0.1], [0.4, 72, 0.62], [0.4, 76, 0.62], [0.4, 79, 0.62]] : [[0, 67, 0.1], [0.13, 67, 0.1], [0.26, 67, 0.1], [0.4, 72, 0.24]]).forEach(([dt, m, dur], i) =>
-      tone(a, d, t + dt, { freq: midi(m), dur, gain: i > 3 ? 0.045 : 0.085, type: 'sawtooth', lp: 2200, lpq: 1.2, attack: 0.018, hold: dur * 0.6 }));
+  function knock(a, d, t, gain, f) {   // 木头「嗒」一声（滑板轮子、箱子）
+    tone(a, d, t, { freq: f || 420, to: (f || 420) * 0.55, dur: 0.07, gain, type: 'triangle', glide: 0.05 }); nz(a, d, t, { dur: 0.04, gain: gain * 0.8, freq: 2200, q: 1 });
+  }
+  function meow(a, d, t, gain, f) {
+    tone(a, d, t, { freq: f * 0.72, to: f * 1.22, dur: 0.17, gain: gain * 0.8, type: 'sawtooth', lp: 1700, lpq: 5, glide: 0.13, attack: 0.03, hold: 0.09 }); tone(a, d, t + 0.13, { freq: f * 1.2, to: f * 0.74, dur: 0.3, gain, type: 'sawtooth', lp: 1500, lpq: 5, glide: 0.26, attack: 0.03, hold: 0.1 });
   }
   function boing(a, d, t, gain) {   // 皮筋弹回来，越弹越小
     [0, 0.13, 0.25, 0.36].forEach((dt, i) => tone(a, d, t + dt, { freq: 170 + i * 14, to: 340 - i * 26, dur: 0.13, gain: gain / (1 + i * 0.7), type: 'triangle', glide: 0.07, lp: 1500 }));
@@ -396,14 +398,6 @@
       [0.49, 1.08, 1.68].forEach((dt, i) => slurp(a, d, t + dt, 0.26, 700 + i * 120, 1500 + i * 200));
       [84, 88].forEach((m, i) => pluck(a, d, t + 2.6 + i * 0.1, midi(m), 0.05, 0.8));
     },
-    // 奶茶反过来吸：越吸越低，撑不住「嘭」地弹回来
-    pteax(a, t, d) {
-      nz(a, d, t + 0.46, { dur: 0.05, gain: 0.2, freq: 1600, q: 1 });
-      [0.63, 1.15, 1.66].forEach((dt, i) => { slurp(a, d, t + dt, 0.3, 900 - i * 180, 1500 - i * 250); tone(a, d, t + dt, { freq: 300 - i * 50, to: 190 - i * 40, dur: 0.3, gain: 0.05, type: 'square', lp: 900 }); });
-      tone(a, d, t + 2.38, { freq: 120, to: 420, dur: 0.12, gain: 0.2, glide: 0.09 });
-      nz(a, d, t + 2.38, { dur: 0.12, gain: 0.2, type: 'lowpass', freq: 1500, q: 0.8 });
-      [88, 91, 95].forEach((m, i) => pluck(a, d, t + 2.65 + i * 0.09, midi(m), 0.04, 0.7));
-    },
     // 捏脸：橡皮一样「吱——吱——」拉两下，松手「啵」
     ppinch(a, t, d) {
       [[0.34, 0.26], [0.82, 0.28]].forEach(([dt, du], i) => tone(a, d, t + dt, { freq: 260 + i * 40, to: 520 + i * 120, dur: du, gain: 0.07, type: 'triangle', glide: du, vib: [22, 14], lp: 1800 }));
@@ -451,17 +445,6 @@
       });
       [2.05, 2.24].forEach((dt) => tone(a, d, t + dt, { freq: 190, to: 130, dur: 0.12, gain: 0.11, type: 'sawtooth', lp: 650, lpq: 4 }));
     },
-    // 绑火箭：引线滋滋、「咻——嘭」、滑着哨音飘回来、落地「噗」
-    pfirex(a, t, d) {
-      nz(a, d, t + 0.18, { dur: 0.5, gain: 0.07, type: 'highpass', freq: 3800, q: 0.7, attack: 0.05 });
-      nz(a, d, t + 0.66, { dur: 0.6, gain: 0.2, freq: 500, to: 2600, q: 0.9, attack: 0.05 });
-      tone(a, d, t + 0.68, { freq: 500, to: 2200, dur: 0.52, gain: 0.05, glide: 0.5 });
-      tone(a, d, t + 1.25, { freq: 160, to: 45, dur: 0.3, gain: 0.26, glide: 0.24 });
-      nz(a, d, t + 1.25, { dur: 0.4, gain: 0.2, type: 'lowpass', freq: 1800, to: 250, q: 0.6 });
-      for (let j = 0; j < 8; j++) nz(a, d, t + 1.45 + j * 0.06 + Math.random() * 0.03, { dur: 0.025, gain: 0.05, type: 'highpass', freq: 3600, q: 0.8 });
-      tone(a, d, t + 1.75, { freq: 1300, to: 620, dur: 1.4, gain: 0.028, glide: 1.3, vib: [3, 60] });
-      tone(a, d, t + 3.2, { freq: 180, to: 70, dur: 0.14, gain: 0.14 });
-    },
     // 锦鲤：两次出水，跃过龙门「叮」一声变金，金粉落下
     pkoi(a, t, d) {
       [[0, 0.12], [0.37, 0.09], [1, 0.12], [1.3, 0.12], [2.14, 0.14]].forEach(([dt, g]) => plop(a, d, t + dt, g));
@@ -469,34 +452,62 @@
       [79, 84, 88, 91].forEach((m, i) => pluck(a, d, t + 1.68 + i * 0.05, midi(m), 0.06, 1.3));
       [96, 93, 98, 91, 95].forEach((m, i) => pluck(a, d, t + 2.3 + i * 0.12, midi(m), 0.03, 0.7));
     },
-    // 锦鲤拍脸：三下「啪」，最后一下重，头上冒星星
-    pkoix(a, t, d) {
-      [[0, 0.12], [0.36, 0.1], [3.2, 0.12]].forEach(([dt, g]) => plop(a, d, t + dt, g));
-      [0.87, 1.64, 2.42].forEach((dt, i) => {
-        nz(a, d, t + dt, { dur: 0.08, gain: 0.32 + i * 0.04, freq: 1300 - i * 200, q: 0.7 });
-        nz(a, d, t + dt + 0.01, { dur: 0.18, gain: 0.12, type: 'lowpass', freq: 1200, to: 400, q: 2 });
-        if (i === 2) tone(a, d, t + dt, { freq: 190, to: 55, dur: 0.2, gain: 0.22, glide: 0.16 });
-      });
-      [88, 91, 95].forEach((m, i) => pluck(a, d, t + 2.98 + i * 0.09, midi(m), 0.04, 0.7));
+    // 机器人塞进礼花筒：引线滋滋、「嘭」、天上炸开、哨音掉下来「咚」，咳两口黑烟
+    pfirex(a, t, d) {
+      knock(a, d, t, 0.14, 240); tone(a, d, t + 0.26, { freq: 260, to: 110, dur: 0.14, gain: 0.16, glide: 0.1 });
+      nz(a, d, t + 0.61, { dur: 1.06, gain: 0.05, type: 'highpass', freq: 3800, q: 0.7, attack: 0.05 }); for (let i = 0; i < 10; i++) nz(a, d, t + 0.64 + i * 0.1 + Math.random() * 0.04, { dur: 0.03, gain: 0.05, type: 'highpass', freq: 4600, q: 0.8 });
+      tone(a, d, t + 1.74, { freq: 150, to: 42, dur: 0.34, gain: 0.28, glide: 0.26 }); nz(a, d, t + 1.74, { dur: 0.3, gain: 0.2, type: 'lowpass', freq: 1500, to: 260, q: 0.6 }); tone(a, d, t + 1.76, { freq: 500, to: 1900, dur: 0.24, gain: 0.05, glide: 0.22 });
+      tone(a, d, t + 2.0, { freq: 170, to: 55, dur: 0.24, gain: 0.18, glide: 0.2 }); nz(a, d, t + 2.0, { dur: 0.3, gain: 0.14, type: 'lowpass', freq: 1800, to: 300, q: 0.6 });
+      for (let i = 0; i < 9; i++) nz(a, d, t + 2.2 + i * 0.06 + Math.random() * 0.03, { dur: 0.025, gain: 0.05, type: 'highpass', freq: 3600, q: 0.8 });
+      [88, 91, 95].forEach((m, i) => pluck(a, d, t + 2.34 + i * 0.09, midi(m), 0.04, 0.9));
+      tone(a, d, t + 3.2, { freq: 1500, to: 420, dur: 0.4, gain: 0.035, glide: 0.38 }); tone(a, d, t + 3.6, { freq: 190, to: 60, dur: 0.18, gain: 0.22, glide: 0.14 }); knock(a, d, t + 3.6, 0.1, 260);
+      [3.78, 3.94].forEach((dt) => nz(a, d, t + dt, { dur: 0.1, gain: 0.08, freq: 700, q: 1.4, attack: 0.02 }));
     },
-    // 加冕：皇冠落到头上「咚叮」，红袍一披，小号「哒哒哒——哒」
-    pcrown(a, t, d) {
-      nz(a, d, t + 0.36, { dur: 0.2, gain: 0.06, freq: 1800, to: 700, q: 1.2, attack: 0.05 });
-      tone(a, d, t + 0.55, { freq: 200, to: 90, dur: 0.13, gain: 0.18, glide: 0.1 }); clink(a, d, t + 0.56, 0.1, 1);
-      nz(a, d, t + 1.02, { dur: 0.3, gain: 0.1, freq: 500, to: 1500, q: 1, attack: 0.06 });
-      horn(a, d, t + 1.34, 1);
-      [84, 88, 91, 96].forEach((m, i) => pluck(a, d, t + 1.86 + i * 0.07, midi(m), 0.045, 1.3));
+    // 滑板：上板、墨镜滑下来「叮」、轮子骨碌碌、翻板「嗒——嗒」落地，底下一小段贝斯
+    pskate(a, t, d) {
+      knock(a, d, t, 0.1, 380); knock(a, d, t + 0.5, 0.15, 340);
+      tone(a, d, t + 0.72, { freq: 1300, to: 620, dur: 0.4, gain: 0.03, glide: 0.38 }); pluck(a, d, t + 1.14, midi(91), 0.06, 0.9);
+      nz(a, d, t + 1.2, { dur: 0.82, gain: 0.07, type: 'lowpass', freq: 420, to: 700, q: 2, attack: 0.15 });
+      [[1.22, 43], [1.46, 43], [1.58, 46], [1.82, 48], [2.72, 43], [2.96, 46], [3.08, 48], [3.3, 50]].forEach(([dt, m]) => tone(a, d, t + dt, { freq: midi(m), dur: 0.15, gain: 0.13, type: 'triangle', lp: 900, hold: 0.06 }));
+      knock(a, d, t + 2.03, 0.2, 460); nz(a, d, t + 2.08, { dur: 0.5, gain: 0.07, freq: 700, to: 2200, q: 1.3, attack: 0.18 }); [2.2, 2.34, 2.48].forEach((dt) => nz(a, d, t + dt, { dur: 0.06, gain: 0.05, freq: 1500, q: 1.6, attack: 0.02 }));
+      knock(a, d, t + 2.65, 0.22, 330); knock(a, d, t + 2.71, 0.12, 400); nz(a, d, t + 2.72, { dur: 0.5, gain: 0.06, type: 'lowpass', freq: 650, to: 380, q: 2, attack: 0.04 });
+      [91, 96].forEach((m, i) => pluck(a, d, t + 3.32 + i * 0.07, midi(m), 0.05, 1));
     },
-    // 机器人：小号刚起个头，「砰」，帽子弹出来，铃铛乱响，喇叭「哇——哇——」往下掉
-    pcrownx(a, t, d) {
-      nz(a, d, t + 0.36, { dur: 0.2, gain: 0.06, freq: 1800, to: 700, q: 1.2, attack: 0.05 });
-      tone(a, d, t + 0.56, { freq: 200, to: 90, dur: 0.13, gain: 0.18, glide: 0.1 }); clink(a, d, t + 0.57, 0.1, 1);
-      nz(a, d, t + 0.96, { dur: 0.26, gain: 0.1, freq: 500, to: 1500, q: 1, attack: 0.06 });
-      horn(a, d, t + 1.2, 0);
-      tone(a, d, t + 1.87, { freq: 260, to: 70, dur: 0.16, gain: 0.26, glide: 0.12 }); nz(a, d, t + 1.87, { dur: 0.1, gain: 0.24, freq: 1500, q: 0.7 }); boing(a, d, t + 1.93, 0.1);
-      [[2.36, 294], [2.66, 277], [2.96, 262]].forEach(([dt, f0], i) => tone(a, d, t + dt, { freq: f0, to: f0 * (i === 2 ? 0.8 : 0.96), dur: i === 2 ? 0.62 : 0.26, gain: 0.085, type: 'sawtooth', lp: 900, lpq: 3, glide: 0.5, attack: 0.03, vib: i === 2 ? [6, 9] : undefined }));
-      for (let i = 0; i < 9; i++) pluck(a, d, t + 2.94 + i * 0.09, midi(100 + (i * 5) % 7), 0.022, 0.25);
-      plop(a, d, t + 4.04, 0.14); nz(a, d, t + 4.04, { dur: 0.08, gain: 0.12, freq: 1400, q: 0.8 });
+    // 翻车：脚底一滑「咻」，整个拍在地上，滑板掉下来再「梆」一下
+    pskatex(a, t, d) {
+      knock(a, d, t, 0.1, 380); knock(a, d, t + 0.5, 0.15, 340);
+      tone(a, d, t + 0.74, { freq: 1300, to: 620, dur: 0.4, gain: 0.03, glide: 0.38 }); pluck(a, d, t + 1.16, midi(91), 0.05, 0.8);
+      nz(a, d, t + 1.24, { dur: 0.55, gain: 0.07, type: 'lowpass', freq: 420, to: 760, q: 2, attack: 0.12 });
+      tone(a, d, t + 1.8, { freq: 420, to: 1650, dur: 0.44, gain: 0.07, glide: 0.4 }); knock(a, d, t + 1.8, 0.16, 460);
+      tone(a, d, t + 2.3, { freq: 170, to: 50, dur: 0.26, gain: 0.28, glide: 0.2 }); nz(a, d, t + 2.3, { dur: 0.12, gain: 0.24, freq: 900, q: 0.7 });
+      tone(a, d, t + 2.5, { freq: 1200, to: 640, dur: 0.38, gain: 0.03, glide: 0.36, vib: [9, 40] }); knock(a, d, t + 2.9, 0.26, 620); knock(a, d, t + 3.02, 0.08, 500);
+      [84, 88, 91, 88].forEach((m, i) => pluck(a, d, t + 3.12 + i * 0.12, midi(m), 0.035, 0.6));
+    },
+    // 猫爪摸头：箱子落地、「喵」、软软拍三下，呼噜呼噜
+    ppaw(a, t, d) {
+      knock(a, d, t, 0.13, 200); nz(a, d, t + 0.28, { dur: 0.1, gain: 0.06, freq: 1200, q: 1, attack: 0.02 }); meow(a, d, t + 0.4, 0.075, 620);
+      [1.16, 1.48, 1.8].forEach((dt) => { nz(a, d, t + dt, { dur: 0.09, gain: 0.14, type: 'lowpass', freq: 900, to: 300, q: 0.8 }); tone(a, d, t + dt, { freq: 210, to: 130, dur: 0.09, gain: 0.12, glide: 0.07 }); });
+      for (let i = 0; i < 18; i++) tone(a, d, t + 2.05 + i * 0.045, { freq: 74 + (i % 9), dur: 0.036, gain: 0.07, type: 'triangle', lp: 420 });
+      [84, 88, 91].forEach((m, i) => pluck(a, d, t + 2.2 + i * 0.1, midi(m), 0.045, 1)); knock(a, d, t + 3.4, 0.08, 220);
+    },
+    // 猫把机器人推下桌：蹭一下、再蹭一下、停住……「啪」，哨音掉下去，底下哐当；爬回来，猫早躲好了
+    ppawx(a, t, d) {
+      knock(a, d, t, 0.13, 200); nz(a, d, t + 0.28, { dur: 0.1, gain: 0.06, freq: 1200, q: 1, attack: 0.02 });
+      [1.18, 1.68].forEach((dt) => { nz(a, d, t + dt, { dur: 0.2, gain: 0.13, freq: 420, to: 620, q: 2.4, attack: 0.04 }); tone(a, d, t + dt, { freq: 190, to: 240, dur: 0.18, gain: 0.05, type: 'sawtooth', lp: 700, attack: 0.03 }); });
+      [1.98, 2.14, 2.3].forEach((dt, i) => tone(a, d, t + dt, { freq: 520 + (i % 2) * 90, to: 470 + (i % 2) * 90, dur: 0.09, gain: 0.035, type: 'triangle' }));
+      nz(a, d, t + 2.46, { dur: 0.09, gain: 0.24, freq: 1300, q: 0.8 }); tone(a, d, t + 2.56, { freq: 1500, to: 380, dur: 0.38, gain: 0.05, glide: 0.36 });
+      [[2.95, 0.2, 320], [3.03, 0.14, 520], [3.1, 0.1, 410]].forEach(([dt, g, f]) => { knock(a, d, t + dt, g, f); clink(a, d, t + dt, g * 0.22, 1); });
+      meow(a, d, t + 3.0, 0.05, 480); tone(a, d, t + 3.3, { freq: 300, to: 900, dur: 0.4, gain: 0.05, glide: 0.36 }); tone(a, d, t + 3.87, { freq: 180, to: 70, dur: 0.15, gain: 0.2, glide: 0.12 }); boing(a, d, t + 3.9, 0.08); knock(a, d, t + 3.94, 0.09, 220);
+    },
+    // 拔电源：拽两下、「啪」拔出来，嗡——地停机；插回去滋啦一声，开机音
+    pplugx(a, t, d) {
+      knock(a, d, t, 0.1, 460); nz(a, d, t + 0.14, { dur: 0.04, gain: 0.12, freq: 2600, q: 1.4 });
+      [1.0, 1.28, 1.5].forEach((dt, i) => tone(a, d, t + dt, { freq: 210 + i * 30, to: 300 + i * 40, dur: 0.12, gain: 0.05, type: 'sawtooth', lp: 800, attack: 0.02 }));
+      plop(a, d, t + 1.59, 0.16); nz(a, d, t + 1.59, { dur: 0.09, gain: 0.16, type: 'highpass', freq: 3000, q: 0.8 }); tone(a, d, t + 1.64, { freq: 760, to: 52, dur: 0.75, gain: 0.1, type: 'sawtooth', lp: 1200, glide: 0.7 });
+      [2.08, 2.28, 2.47].forEach((dt) => nz(a, d, t + dt, { dur: 0.14, gain: 0.05, freq: 700, to: 1300, q: 1.5, attack: 0.05 }));
+      nz(a, d, t + 2.9, { dur: 0.05, gain: 0.16, freq: 2400, q: 1.2 }); knock(a, d, t + 2.9, 0.12, 480); tone(a, d, t + 2.94, { freq: 300, to: 1200, dur: 0.24, gain: 0.03, type: 'sawtooth', lp: 2400, glide: 0.22 });
+      tone(a, d, t + 3.2, { freq: 118, dur: 0.42, gain: 0.13, type: 'sawtooth', lp: 1500, vib: [38, 46], hold: 0.32 }); for (let i = 0; i < 6; i++) nz(a, d, t + 3.2 + i * 0.065, { dur: 0.045, gain: 0.12, type: 'highpass', freq: 2800, q: 0.8 });
+      [72, 79, 84, 88].forEach((m, i) => pluck(a, d, t + 3.68 + i * 0.09, midi(m), 0.06, 1));
     },
     // 封面「拱猪」字标点一下：鼻子拱的同时「哼哼」两声短的（音高每次随机一点，连点不腻），加一口鼻子喷气
     snort(a, t, d) {

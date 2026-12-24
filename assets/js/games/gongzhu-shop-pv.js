@@ -45,7 +45,7 @@
    * 买断；没有「使用」这回事，有了就在牌桌上的互动面板里随时能扔。只在新布局里卖（上半页大图 = 当场演一遍） */
   const EMX = root.GongzhuEmoX || null;
   if (EMX) {
-    CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', 8000], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['crown', '加冕', -1]];
+    CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', 8000], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', -1], ['plug', '拔电源', 5000], ['paw', '猫爪', 7000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
     OFF.emo = []; TAB_NAME.emo = '互动';
   }
   const FELT = {
@@ -396,11 +396,13 @@
     const has = (cat, id) => d.own[cat].includes(id) || (isVip(cat, id) && vipOn());
     const using = (cat) => (isVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
     const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || (p < 0 ? using(cat) === id : d.own[cat].includes(id)))
-      .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : 0));
+      .filter(([id]) => cat !== 'emo' || EMX.SETS[emoWho].includes(id))
+      .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : cat === 'emo' ? EMX.SETS[emoWho].indexOf(a[0]) - EMX.SETS[emoWho].indexOf(b[0]) : 0));
     const rankFelt = ([id, , p]) => (p <= 0 ? 0 : FELT[id].art ? 1 : 2);   // 新布局：默认、会员之后先排有图案的，再排纯色的
     let shop = null, tab = 'back', pick = null;
     const tabs = () => Object.keys(TAB_NAME).filter((k) => k !== 'emo' || (LAY && DAY()));
-    const pick0 = () => (tab === 'emo' ? CAT.emo[0][0] : null);   // 互动没有「使用中」的那件，进来先看第一样
+    let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
+    const pick0 = () => (tab === 'emo' ? EMX.SETS[emoWho][0] : null);   // 互动没有「使用中」的那件，进来先看第一样
     const emoIc = (id) => '<i class="gzsh-emo">' + root.GongzhuSocial.sticker(EMX.DRAW[id]()) + '</i>';
     function myFace() {
       const a = document.querySelector('.gzmp-av svg') || document.querySelector('.gzme-chip svg') || document.querySelector('#gzSeat0 .gz-av-face svg');
@@ -553,7 +555,7 @@
       b.classList.add('is-in'); a.after(b);
       setTimeout(() => a.remove(), 240);
     }
-    /* 互动那一栏的演示：坡上站着一个头像，点一样就先对真人演一遍、再对机器人演一遍；点头像重演，点底下两个字只看那一种。
+    /* 互动那一栏的演示：坡上站着一个头像，点哪样演哪样，点头像重演；底下「对真人 / 对机器人」换一套，下面的架子跟着换。
      * 用的就是牌桌那套（gongzhu-social.js 再开一个，挂在商店页上），所以看到的和牌桌上一模一样 */
     let demo = null, demoFx = null, demoT = 0;
     const duoHtml = () => { const A = window.GongzhuAvatars; return '<div class="gzsh-duo"><span class="gzsh-dav"><span class="gzsh-face me">' + myFace() + '</span><span class="gzsh-face bot">' + (A ? A.svg(A.ROBOT[0].id) : '') + '</span></span><span class="gzsh-dwho"><button type="button" data-who="me">对真人</button><button type="button" data-who="bot">对机器人</button></span></div>'; };
@@ -562,7 +564,7 @@
       if (demo) demo.clear();
       const av = shop && shop.querySelector('.gzsh-dav'); if (av) av.getAnimations().forEach((a) => a.cancel());
     }
-    function demoPlay(who, then) {
+    function demoRun() {
       demoStop();
       if (!shop || tab !== 'emo' || shop.__fly) return;
       const id = pick || pick0(), S = root.GongzhuSocial, Au = window.GongzhuAudio;
@@ -573,13 +575,9 @@
           sfx: (n, ms) => { if (Au) Au.sfx(n, ms); }, reduce: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
       }
       if (demoFx.parentNode !== shop) shop.appendChild(demoFx);
-      shop.dataset.who = who;
-      demoT = setTimeout(() => {
-        demo.play({ kind: 'prop', from: 0, to: who === 'bot' ? 2 : 1, prop: id });
-        if (then) demoT = setTimeout(then, EMX.CD_LEN[id + (who === 'bot' ? 'x' : '')][0] + 250);
-      }, 260);   // 等坡上的头像淡进来、站稳
+      const who = shop.dataset.who = emoWho;
+      demoT = setTimeout(() => demo.play({ kind: 'prop', from: 0, to: who === 'bot' ? 2 : 1, prop: id }), 260);   // 等坡上的头像淡进来、站稳
     }
-    const demoRun = () => demoPlay('me', () => demoPlay('bot'));
     function paintShop() {
       if (!shop) return;
       const body = shop.querySelector('.gzsh-in'), y = shop.querySelector('.gzmp-body').scrollTop, D = DAY();
@@ -870,7 +868,7 @@
       vc.addEventListener('click', (e) => {
         const a = e.target.closest('[data-vc]'), l = e.target.closest('[data-vl]');
         if (l) {
-          openShop(); tab = l.dataset.vl; pick = l.dataset.id; paintShop(); if (tab === 'emo') { clearTimeout(demoT); demoT = setTimeout(demoRun, 360); }
+          openShop(); tab = l.dataset.vl; pick = l.dataset.id; if (tab === 'emo' && !EMX.SETS[emoWho].includes(pick)) emoWho = emoWho === 'me' ? 'bot' : 'me'; paintShop(); if (tab === 'emo') { clearTimeout(demoT); demoT = setTimeout(demoRun, 360); }
           if (!DAY()) setTimeout(() => { const g = shop && shop.querySelector('.gzsh-looks'); if (g) shop.querySelector('.gzmp-body').scrollTo({ top: g.offsetTop - 70, behavior: 'smooth' }); }, 80);
           return;
         }
@@ -904,7 +902,11 @@
         if (a && a.dataset.act === 'full') { openFull(); return; }
         if (a && a.dataset.act === 'unfull') { closeFull(); return; }
         const who = tab === 'emo' && (e.target.closest('[data-who]') || (e.target.closest('.gzsh-dav') && { dataset: shop.dataset }));
-        if (who && who !== shop) { demoPlay(who.dataset.who || 'me'); return; }
+        if (who && who !== shop) {
+          const w = who.dataset.who || emoWho;
+          if (w !== emoWho) { emoWho = shop.dataset.who = w; if (!EMX.SETS[w].includes(pick)) pick = pick0(); paintShop(); }
+          demoRun(); return;
+        }
         if (t) { if (tab === t.dataset.tab && tab === 'emo') return; demoStop(); tab = t.dataset.tab; pick = pick0(); paintShop(); if (tab === 'emo') demoRun(); return; }
         if (tl) {
           const id = tl.dataset.id;
