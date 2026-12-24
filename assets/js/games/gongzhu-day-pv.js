@@ -293,12 +293,31 @@
 .gzdy.is-pod { position: absolute; left: 0; right: 0; top: 0; min-height: 0; padding: 0; z-index: 0; overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); } .gz-dialog.is-scroll .is-pod { display: none; }
 .gzdy.is-pod .sun { left: 50%; right: auto; top: auto; bottom: 96px; width: 270px; height: 270px; margin-left: -135px; } .gzdy.is-pod .sp { bottom: 16px; }
 .gzdy.is-pod .gr { position: absolute; left: 0; bottom: 0; width: 100%; height: 40px; } .gzdy.is-pod .gr path { fill: #fffdf8; } .gzdy.is-pod .gr .e { fill: none; stroke: #cdb99b; stroke-width: 3; vector-effect: non-scaling-stroke; }
-/* 会员那一条：直接摆在地上 */
-.gzsh-shop.is-day .gzsh-vipc { flex: none; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 20px 14px; border: 0; border-radius: 0; box-shadow: none; background: none; cursor: pointer; }
-.gzsh-shop.is-day .gzsh-mcx { flex: none; width: 90px; height: 55px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { margin: 0; transform: rotate(-4deg) scale(.94); transform-origin: 0 50%; filter: drop-shadow(0 3px 5px rgba(29, 27, 24, .28)); }
-.gzsh-shop.is-day .gzsh-vt { flex: 1; min-width: 0; display: grid; gap: 6px; justify-items: start; } .gzsh-shop.is-day .gzsh-vt > b { font-size: 16px; letter-spacing: .06em; white-space: nowrap; }
-.gzsh-shop.is-day .gzsh-vt small { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #6a6358; white-space: nowrap; } .gzsh-shop.is-day .gzsh-vt small > b { font: 700 15px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #1d1b18; } .gzsh-shop.is-day .gzsh-vt .gzsh-price svg { width: 16px; height: 16px; }
-.gzsh-shop.is-day .gzsh-vipc .gzsh-act { flex: none; width: auto; min-width: 84px; height: 38px; margin: 0; padding: 0 16px; font-size: 15px; border-radius: 19px; }
+/* 会员那一条 = 一条广告（2026-12-24 用户：能关、底色和下面的外观分开）。关的时候自己收起来，底下的跟着平滑往上 */
+.gzsh-shop.is-day .gzsh-ad { flex: none; position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: calc(100% - 28px); max-width: 612px; height: 84px; margin: 6px auto 10px; padding: 0 40px 0 14px; border: 0; border-radius: 16px; cursor: pointer; }
+.gzsh-shop.is-day .gzsh-ad::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.gzsh-ad > * { position: relative; }
+.gzsh-shop.is-day .gzsh-ad.is-bye { overflow: hidden; height: 0 !important; margin-top: 0; margin-bottom: 0; opacity: 0; transition: height .28s ease, margin .28s ease, opacity .18s ease; pointer-events: none; }
+.gzsh-shop.is-day .gzsh-mcx { flex: none; width: 92px; height: 57px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { margin: 0; transform: rotate(-5deg); filter: drop-shadow(0 4px 6px rgba(29, 27, 24, .38)); }
+.gzsh-shop.is-day .gzsh-vt { flex: 1; min-width: 0; display: grid; gap: 7px; justify-items: start; } .gzsh-shop.is-day .gzsh-vt > b { font-size: 16px; letter-spacing: .06em; white-space: nowrap; }
+.gzsh-shop.is-day .gzsh-vt small { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; } .gzsh-shop.is-day .gzsh-vt small b { font: 700 15px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; } .gzsh-shop.is-day .gzsh-vt .gzsh-price { color: inherit; } .gzsh-shop.is-day .gzsh-vt .gzsh-price svg { width: 16px; height: 16px; }
+.gzsh-shop.is-day .gzsh-ad .gzsh-act { flex: none; width: auto; min-width: 74px; height: 36px; margin: 0; padding: 0 14px; font-size: 15px; border-radius: 18px; }
+.gzsh-adx { position: absolute !important; top: 0; right: 0; width: 40px; height: 100%; padding: 9px 9px 0 0; border: 0; background: none; color: inherit; cursor: pointer; display: flex; justify-content: flex-end; align-items: flex-start; } .gzsh-adx svg { width: 18px; height: 18px; opacity: .72; }
+.gzsh-ad.is-just .gzsh-mcx { animation: gzsh-lift .9s .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+@media (max-width: 385px) { .gzsh-shop.is-day .gzsh-ad { gap: 8px; padding-left: 12px; padding-right: 36px; } .gzsh-shop.is-day .gzsh-ad .gzsh-act { min-width: 66px; padding: 0 12px; } .gzsh-shop.is-day .gzsh-mcx { width: 78px; height: 49px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-5deg) scale(.82); transform-origin: 0 40%; } }
+/*A*/
+.ad-a .gzsh-ad { background: linear-gradient(100deg, #f9e3a8, #f2c777 60%, #eab45c); color: #3b2408; box-shadow: inset 0 0 0 1.5px #d19a37; }
+.ad-a .gzsh-ad::before { background: repeating-conic-gradient(from 0deg at 62px 50%, rgba(255, 250, 226, .55) 0 9deg, transparent 9deg 20deg); -webkit-mask: linear-gradient(90deg, #000, transparent 72%); mask: linear-gradient(90deg, #000, transparent 72%); }
+.ad-a .gzsh-ad .gzsh-act.is-gold { background: #1d1b18; color: #f6dc9c; border-color: #1d1b18; box-shadow: 0 3px 0 rgba(90, 58, 10, .55); }
+.ad-a .gzsh-ad .gzsh-act.is-dim { background: rgba(255, 250, 236, .55); border-color: rgba(120, 84, 26, .35); color: rgba(59, 36, 8, .5); }
+/*B*/
+.ad-b .gzsh-ad { background: linear-gradient(100deg, #b4392c, #8d271e 70%, #7a1f18); color: #fdeccb; box-shadow: inset 0 0 0 1.5px rgba(240, 201, 138, .75); }
+.ad-b .gzsh-ad::before { background: repeating-conic-gradient(from 0deg at 62px 50%, rgba(255, 214, 140, .2) 0 9deg, transparent 9deg 20deg); -webkit-mask: linear-gradient(90deg, #000, transparent 72%); mask: linear-gradient(90deg, #000, transparent 72%); }
+.ad-b .gzsh-ad .gzsh-act.is-dim { background: rgba(255, 236, 203, .16); border-color: rgba(253, 236, 203, .35); color: rgba(253, 236, 203, .6); }
+/*C*/
+.ad-c .gzsh-ad { background: linear-gradient(100deg, #37302a, #211d19 65%, #171411); color: #f3dfae; box-shadow: inset 0 0 0 1.5px #c49a45; }
+.ad-c .gzsh-ad::before { background: repeating-conic-gradient(from 0deg at 62px 50%, rgba(240, 205, 130, .16) 0 9deg, transparent 9deg 20deg); -webkit-mask: linear-gradient(90deg, #000, transparent 72%); mask: linear-gradient(90deg, #000, transparent 72%); }
+.ad-c .gzsh-ad .gzsh-act.is-dim { background: rgba(243, 223, 174, .12); border-color: rgba(243, 223, 174, .3); color: rgba(243, 223, 174, .55); }
 /* 外观：图、名字、价钱直接排在白地上。原来每排下面有一条木板当货架，用户 2026-12-23 说看不懂是干什么的，去掉了，别再加 */
 .gzsh-shop.is-day .gzsh-looks { flex: 1 0 auto; border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; }
 .gzsh-shop.is-day .gzsh-tabrow { margin: 0; border-bottom: 1px solid #ded3c0; } .gzsh-shop.is-day .gzsh-tabs { display: flex; gap: 34px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; }
@@ -317,7 +336,7 @@
 .gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; }
 @keyframes gzdyDock { from { transform: translateY(18px); opacity: 0; } }
 .gzsh-shop.is-day .gzsh-end { height: calc(env(safe-area-inset-bottom, 0px) + 20px); }
-@media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-vipc { gap: 6px; padding-left: 14px; padding-right: 14px; } .gzsh-shop.is-day .gzsh-vipc .gzsh-act { min-width: 68px; padding: 0 12px; } .gzsh-shop.is-day .gzsh-mcx { width: 78px; height: 48px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-4deg) scale(.78); } }
+@media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-ad { gap: 8px; width: calc(100% - 16px); padding-left: 10px; padding-right: 30px; } .gzsh-shop.is-day .gzsh-ad .gzsh-act { min-width: 58px; padding: 0 10px; letter-spacing: .04em; } .gzsh-shop.is-day .gzsh-mcx { width: 72px; height: 45px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-5deg) scale(.76); transform-origin: 0 40%; } .gzsh-shop.is-day .gzsh-vt > b { font-size: 15px; letter-spacing: .02em; } .gzsh-shop.is-day .gzsh-vt small { gap: 3px; font-size: 12px; } .gzsh-adx { width: 32px; padding: 7px 6px 0 0; } }
 @media (min-width: 700px) { .gzsh-shop.is-day .gzsh-grid { grid-template-columns: repeat(5, 1fr); } }
 /* ── 会员中心：白天，镀一层金 ── */
 .gzmp.gzvc.is-day { background: #f8ebe0; color: #1d1b18; } .gzmp.gzvc.is-day .gzmp-top { border-bottom: 0; }
