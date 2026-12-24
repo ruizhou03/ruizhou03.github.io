@@ -953,6 +953,11 @@ body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) > :not(.gz-notic
 .gzlg-rg { margin-left: auto; flex: none; }
 .gzlg-rg button { padding: 7px 11px; white-space: nowrap; }
 @media (max-width: 350px) { .gzlg-rg button { padding: 7px 8px; } }
+/* 各页右上角的余额胶囊：点开流水。按下去一点；点按范围往外多撑一圈 */
+[data-ledgo] { cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+[data-ledgo]::before { content: ''; position: absolute; inset: -8px -6px; border-radius: 999px; }
+[data-ledgo]:active { filter: brightness(.92); }
+.gze-strip .gze-bal[data-ledgo] { position: relative; top: 0; right: 0; }
 .gzlg-bal { display: flex; align-items: center; gap: 7px; }
 .gzlg-bal .gzme-coin { width: 26px; height: 26px; }
 .gzlg-bal b { font: 700 30px/1.1 'GZ Num', Georgia, serif; }

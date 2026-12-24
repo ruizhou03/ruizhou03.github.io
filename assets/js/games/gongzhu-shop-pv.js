@@ -684,7 +684,7 @@
       if (vc) vc.remove();
       vc = document.createElement('div');
       vc.className = 'gzmp is-b is-pol gzsh-shop gzvc';
-      vc.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-vc="close" aria-label="返回">' + BACK_SVG + '</button><h2>会员中心</h2><span class="gzsh-bal">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzvc-in"></div></div>';
+      vc.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-vc="close" aria-label="返回">' + BACK_SVG + '</button><h2>会员中心</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzvc-in"></div></div>';
       document.body.appendChild(vc);
       vc.addEventListener('click', (e) => {
         const a = e.target.closest('[data-vc]'), l = e.target.closest('[data-vl]');
@@ -715,7 +715,7 @@
       pick = null;
       shop = document.createElement('div');
       shop.className = 'gzmp is-b is-pol gzsh-shop';
-      shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
+      shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
       document.body.appendChild(shop);
       shop.addEventListener('click', (e) => {
         const a = e.target.closest('[data-act]'), t = e.target.closest('[data-tab]'), tl = e.target.closest('.gzsh-tile');
@@ -783,7 +783,7 @@
         // 2026-12-13 用户：去会员中心不能硬切 → 弹窗缩着淡出（220ms）的同时会员中心从右边滑进来（320ms，在弹窗底下），滑停了再做下一步：
         // 续费 = 升起续费窗 / 开通确认；前往查看 = 平滑滚到「会员等级」、新到的那张卡亮一下（变化在那三张卡和「各卡待遇」里，「会员权益」只写现在的数）
         if (!k || k.dataset.k === 'no') { m.classList.add('is-out'); setTimeout(() => m.remove(), 240); return; }
-        m.classList.add('is-leave'); setTimeout(() => m.remove(), 800);   // 底色留着、只收弹窗本身，会员中心从右边滑过来盖住它
+        m.classList.add('is-leave'); setTimeout(() => { m.remove(); if (vc) vc.style.zIndex = ''; }, 800);   // 底色留着、只收弹窗本身，会员中心从右边滑过来盖住它；弹窗撤了再放回平常那一层（不然在会员中心里点外观，商店开在它底下、看着像没反应）
         const go = k.dataset.k;
         setTimeout(() => {
           openVc(); if (vc) vc.style.zIndex = '96';   // 压在弹窗的暗底上面滑进来，不露出底下主页面

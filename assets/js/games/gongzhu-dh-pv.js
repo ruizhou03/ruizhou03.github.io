@@ -122,7 +122,7 @@
     page = document.createElement('section');
     page.className = 'gzmp is-b is-pol gzdh';
     page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', '兑换中心');
-    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>兑换中心</h2><span class="gzsh-bal">' + Me().COIN + '<b data-coins>' + fmt(Me().coins()) + '</b></span></div>' +
+    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>兑换中心</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + Me().COIN + '<b data-coins>' + fmt(Me().coins()) + '</b></span></div>' +
       '<div class="gzmp-body"><div class="gzdy" data-m="awake">' + scene() +
       '<form class="gzdh-tk"><label class="gzdh-in"><input maxlength="24" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="输入兑换码" aria-label="兑换码"></label><button type="submit" class="gzdh-go"><span>兑换</span></button></form><p class="gzdh-msg" role="status"></p></div>' +
       '<div class="gzdh-ls" hidden></div></div>';

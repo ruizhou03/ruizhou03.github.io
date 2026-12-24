@@ -590,6 +590,7 @@
      * 2026-12-23 用户：签到和任务分成两个；个人档案那页去掉——改名字头像、复制拱猪号在菜单头像那里，退出账号在「切换账号」里。
      * 卡片都照画，只按 is-v-* 藏掉不归这一页的（样式和菜单本身在 gongzhu-mn-pv.js），别的模块往里插卡片不受影响。*/
     const SPLIT = !/[?&]gzmn=0/.test(location.search), VIEW = 'gzmn.view';   // VIEW：开着哪一页（sessionStorage）——登录完刷新页面后要回到同一页
+    const LED_AT = ' data-ledgo role="button" tabindex="0" aria-label="猪币流水"';   // 余额胶囊：点开流水（gongzhu-ledger.js 认 data-ledgo）
     const VIEWS = { sign: '签到', task: '任务', medal: '勋章' };
     function setView(v) {
       Object.keys(VIEWS).forEach((k) => panel.classList.toggle('is-v-' + k, k === v));
@@ -1040,7 +1041,7 @@
     /* 流水新版：每次 write() 之后（同一拍里写几笔只画一次）重画摘要卡和整页，不管钱是从哪儿进出的——
      * 以前只有签到 / 任务 / 兑换自己记得叫 relLed，在档案里买东西、发勋章、绑邮箱这些都不刷新 */
     const LG = LEDV ? root.GongzhuLedger.create({
-      read, COIN, fmt, esc, back: ICONS.back, chev: ICONS.chev, panel: () => panel, external: () => refresh(),
+      stopFly: () => stopFly(), read, COIN, fmt, esc, back: ICONS.back, chev: ICONS.chev, panel: () => panel, external: () => refresh(),
       raw: () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } },
       // 不是自己飞金币的进出（绑邮箱发的、别的模块扣的）：余额数字也要跟上。金币在飞、弹窗开着、在商店里时先不动，免得抢了动画
       settle: () => {
@@ -1199,7 +1200,7 @@
       const who = ME_B ? (TOP_MENU ? '<span class="gzmp-who is-menu" aria-hidden="true">主页面</span>' : '<span class="gzmp-who" aria-hidden="true"><i>' + (pf.avatar ? A.face(pf.avatar) : '我') + '</i><span>' + esc(pf.nick) + '</span></span>') : '';
       // ?gzpol=b：顶栏一进来就是「主菜单」（返回键旁边，点返回 = 回主菜单），上滑也不换
       panel.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-close aria-label="返回主页面">' + ICONS.back + '</button><h2>' + (POL && ME_B ? '主页面' : '我的') + '</h2>' + (POL && ME_B ? '' : who) +
-        '<span class="gzmp-mini" aria-hidden="true">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
+        '<span class="gzmp-mini"' + (SPLIT ? LED_AT : ' aria-hidden="true"') + '>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
       if (SPLIT) { let v0 = v; if (!v0 && performance.now() < 20000) try { v0 = sessionStorage.getItem(VIEW); } catch (_) { /* */ } setView(VIEWS[v0] ? v0 : 'task'); }   // 没说开哪页的（猪币不够去签到、绑完邮箱回来…）都是冲着任务来的
       document.body.appendChild(panel);
@@ -1754,6 +1755,7 @@
       if (out) { const x = from; from = to; to = x; }   // 扣分：金币从余额飞出去
       const fl = { src: [from, to], els: [], stop: false };
       flights.add(fl);
+      if (document.querySelector('.gzlg.is-on')) { stopFly(); return; }   // 结算页上金币还没起飞就点开了流水：不飞了，数字直接到位
       if ((COIN_B || COIN_C) && !reduce()) { flyCoinsB(fl, from, to, a, b, out, COIN_C); return; }
       const r0 = from.getBoundingClientRect(), r1 = to.getBoundingClientRect();
       for (let i = 0; i < 5 && !reduce(); i++) {
