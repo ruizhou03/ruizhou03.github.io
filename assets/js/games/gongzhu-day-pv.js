@@ -85,14 +85,13 @@
       '<div class="tb" aria-hidden="true"><i class="ct" style="' + o.cloth + ';clip-path:polygon(' + xs.map((x) => P(x * 100) + '% ' + P(tbY(x)) + 'px').join(',') + ',100% 100%,0 100%)"></i><svg viewBox="0 0 100 ' + TB + '" preserveAspectRatio="none"><path class="e0" d="' + d(0) + '"/><path class="e1" d="' + d(8) + '"/><path d="' + front + '" fill="#fffdf8"/></svg></div>' +
       '<div class="art">' + o.art + '</div></div>';
   }
-  /* 会员中心：和签到 / 任务 / 商店同一片天和山，会员卡悬在天上，后面是太阳和一圈金光；山脊那条线就是会员等级（0 / 90 / 180 天三块路牌，小猪走到今天）
+  /* 会员中心：和签到 / 任务 / 商店同一片天和山，会员卡悬在天上，后面是太阳和一圈金光（卡边上别加星星闪光，2026-12-24 用户说不好看）；山脊那条线就是会员等级（0 / 90 / 180 天三块路牌，小猪走到今天）
    * （原来是同一幅画的夜里，2026-12-24 用户说太暗、和别的页不是一个氛围，挑了白天这版；金卡也从黑的换成了真金色，样子在 gongzhu-shop-pv.css）
    * o = { card, u: 走到哪（0–1）, st: '' | 'pause' 过期 | 'none' 没开过, posts: [{ u, card, nm, sub, st }] } */
-  const glint = (x, y, w, d) => '<svg class="gl" viewBox="0 0 20 20" style="left:' + x + ';top:' + y + ';width:' + w + 'px;--d:' + d + 's"><path d="M10 0c.9 6 3.1 8.6 10 10-6.9 1.4-9.1 4-10 10-.9-6-3.1-8.6-10-10 6.9-1.4 9.1-4 10-10Z"/></svg>';
   function club(o) {
     const S = root.GongzhuSocial || {}, A = '#efdccf', B = '#ead2c4', y = yy(o.u);
     return '<div class="gzdy is-club' + (o.st ? ' is-' + o.st : '') + '" style="--u:' + P(o.u * 1000) / 1000 + ';--y:' + P(y) + 'px"><div class="sky" aria-hidden="true"><i class="ry"></i><i class="sun"></i>' + cloud('23%', '56%', 40, 0) + cloud('62%', '61%', 36, -9) + '</div>' +
-      '<div class="cd">' + o.card + glint('-7px', '20%', 17, 0) + glint('calc(100% - 13px)', '-6px', 20, -1.3) + glint('calc(100% - 4px)', '64%', 12, -2.4) + '</div><i class="gd" aria-hidden="true"></i><div class="sp gzvc-rank">' +
+      '<div class="cd">' + o.card + '</div><i class="gd" aria-hidden="true"></i><div class="sp gzvc-rank">' +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.3, far, 'c', 28, B) + tree(0.74, far, 's', 26, B) + tree(-0.5, far, 'h', 26, B) + tree(1.5, far, 'c', 28, B) +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' + tuft(0.28, 92, 20) + tuft(0.74, 74, 22) +
@@ -354,7 +353,6 @@
 .gzdy.is-club .sky { -webkit-mask: linear-gradient(transparent, #000 90px); mask: linear-gradient(transparent, #000 90px); }
 .gzdy.is-club .ry { left: 50%; top: 128px; width: 900px; height: 900px; margin: -450px 0 0 -450px; background: repeating-conic-gradient(from 4deg, rgba(255, 240, 206, .8) 0 7deg, transparent 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 58%); mask: radial-gradient(circle, #000 18%, transparent 58%); }
 .gzdy.is-club .sun { left: 50%; right: auto; top: 128px; width: 560px; height: 560px; margin: -280px 0 0 -280px; background: radial-gradient(circle, rgba(251, 220, 170, .95) 0 34%, rgba(252, 226, 184, .6) 48%, transparent 70%); }
-.gzdy .gl { position: absolute; z-index: 3; overflow: visible; fill: #fffaf0; stroke: #c99a3a; stroke-width: 1.4; stroke-linejoin: round; animation: gzdyGlint 3.6s ease-in-out var(--d) infinite; } @keyframes gzdyGlint { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(.55) rotate(20deg); opacity: .6; } }
 .gzmp.gzvc.is-day .gzvc-perkbtn { color: #8a6212; font-weight: 700; }
 .gzmp.gzvc.is-day .gzvc-sec h3 { color: #8a6212; } .gzmp.gzvc.is-day .gzvc-sec h3 small { color: #8a8273; }
 .gzmp.gzvc.is-day .gzvc-t b, .gzmp.gzvc.is-day .gzvc-rows b, .gzmp.gzvc.is-day .gzvc-lk { color: #1d1b18; } .gzmp.gzvc.is-day :is(.gzvc-t small, .gzvc-t em i, .gzvc-rows small, .gzvc-sub, .gzvc-none) { color: #7a7264; }
@@ -363,7 +361,7 @@
 .gzmp.gzvc.is-day .gzvc-lk small, .gzmp.gzvc.is-day .gzvc-lock { color: #8a6418 !important; } .gzmp.gzvc.is-day .gzvc-lk small.is-use { color: #b4392c !important; }
 .gzmp.gzvc.is-day .gzvc-roi { border-bottom-color: #ded3c0; } .gzmp.gzvc.is-day .gzvc-roi > small { color: #6a6358; } .gzmp.gzvc.is-day .gzvc-roi-x { background: #fbf0d2; border-color: #dcbf7c; color: #8a6212; } .gzmp.gzvc.is-day .gzvc-roi-x b { color: #8a6212; }
 @media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; } }
-@media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .gl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
   document.head.appendChild(css);
 })(window);
