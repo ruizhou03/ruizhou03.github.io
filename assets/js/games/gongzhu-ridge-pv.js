@@ -174,7 +174,7 @@
 .gzlg.is-one .gzlg-sub { margin: 0; font-size: 14px; } .gzlg.is-one .gzlg-sub b { font-size: 17px; }
 .gzlg.is-one .ic { width: 34px; height: 34px; border-radius: 0; background: none; } .gzlg.is-one .ic svg { width: 32px; height: 32px; stroke-width: 1.5; }
 .gzlg.is-one .gzlg-cats .gzon-h { padding-bottom: 6px; } .gzlg.is-one .gzlg-cats button { grid-template-columns: 34px 3em minmax(0, 1fr) 84px; column-gap: 12px; min-height: 48px; padding: 0; font-size: 16px; font-weight: 700; }
-.gzlg.is-one .gzlg-cats :is(i, u) { height: 10px; } .gzlg.is-one .gzlg-cats i { border-radius: 5px; background: #ece4d5; overflow: hidden; } .gzlg.is-one .gzlg-cats u { border-radius: 5px; } .gzlg.is-one .gzlg-cats b { font-size: 17px; }
+.gzlg.is-one .gzlg-cats :is(i, u) { height: 10px; } .gzlg.is-one .gzlg-cats i { border-radius: 5px; background: #ece4d5; } .gzlg.is-one .gzlg-cats u { border-radius: 5px; } .gzlg.is-one .gzlg-cats .two u.up { border-radius: 0 5px 5px 0; } .gzlg.is-one .gzlg-cats .two u.dn { border-radius: 5px 0 0 5px; } .gzlg.is-one .gzlg-cats b { font-size: 17px; }
 /* 类目：没选中的也是一颗墨线圆角键（2026-12-24 用户：太素，看不出是按钮），选中的涂黑，和上面时间段那条一个画法。七颗在 375 宽以上一行放得下，再窄就左右滑 */
 .gzlg.is-one .gzlg-lf { margin: 0 -20px; padding: 0 20px; gap: 6px; } .gzlg.is-one .gzlg-lf button { box-sizing: border-box; flex: 0 1 56px; min-width: 42px; height: 36px; padding: 0; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; font-size: 14px; white-space: nowrap; -webkit-tap-highlight-color: transparent; } .gzlg.is-one .gzlg-lf button:active { background: #ece4d5; } .gzlg.is-one .gzlg-lf button.on { background: #1d1b18; color: #fffdf8; }
 /* 一天一天的单子（两页一样） */

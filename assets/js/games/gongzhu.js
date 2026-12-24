@@ -3605,7 +3605,7 @@
     const unreal = !!(match.demo || match.online);   // 先记下：金币飞完时可能已经回主页面、没有 match 了
     const book = (n, why) => { if (unreal) return; mePv.pay(n, why, pays.r); };   // 0 也记：流水要写得出第三名
     // 余额框最后一律写真实余额（演示不入账才用 fin.bal）：2026-12-10 用户——领奖台数字没跟着加、回主页又对不上
-    const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) document.querySelectorAll('[data-coins]').forEach((n) => { n.textContent = fmtN(unreal ? fin.bal : mePv.coins()); }); };
+    const show = () => { if (tagEl) tagEl.querySelector('i').textContent = signedPay(fin.ad ? (my > 0 ? my * 2 : my - Math.round(my / 2)) : my); if (ad && !fin.ad) ad.hidden = false; if (bal) mePv.setCoins(unreal ? fin.bal : mePv.coins()); };
     // 名次奖入账后马上存档（连 endPaid 一起）：以前不存，领奖台上切走 / 微信把页面收掉再回来，会把名次奖再发一遍、余额框按旧数演
     // 正常打完的盘在 bookEnd 就入过账了；这里只剩演示（不真入账）
     if (!fin.done) { fin.done = true; fin.bal += my; book(my, my < 0 ? '当猪' : '名次奖'); save(); }
@@ -7746,7 +7746,7 @@
     const my = online;
     if (!my) return;
     const keep = !alone && match && match.online && !match.lobby && !my.watching && !match.over;
-    leaveOnline(null, true, () => { writeLeftRoom(keep ? { code: my.code, token: my.token, at: Date.now() } : null); showCover(); });
+    leaveOnline(null, true, () => { writeLeftRoom(keep ? { code: my.code, token: my.token, at: Date.now(), seats: seatsOf(my.st) } : null); showCover(); });
   }
   // 主页面「联机」回到退出过的那一盘：一盘还没打完、我的座位还是「已离开」，就按房号进去拿回原座位；否则告诉他打完了
   async function rejoinLeft(lr) {
@@ -7774,6 +7774,7 @@
     if (autoOn) netAuto.add(autoKey(my.code, g.matchNo, g.roundNo));
     leaveOnline(null, false, () => {
       liveRoom = { code: my.code, token: my.token, home: true, auto: autoOn, at: Date.now() };
+      if (my.st) keepSeats(liveRoom, my.st);   // 四家头像、分数手上就有，直接留给「回到房间」卡
       const s = NET.readSession();
       if (!s || s.token === my.token) NET.writeSession(liveRoom);   // 别的标签页正在另一个房间：不顶掉它记着的
       showCover();
@@ -7848,30 +7849,52 @@
     dropHomeRoom(c, () => joinByCode(c, m).catch((e) => toast(NET.message(e))));
     return Promise.resolve();
   }
-  // 封面「联机」单子顶上那张「回到房间」卡要显示的：房号、四家头像和累计分、这会儿是什么情况
-  async function homeRoomInfo() {
-    const lr = liveRoom;
-    if (!lr) return null;
-    const out = { code: lr.code };
-    try {
-      const res = await NET.once(lr.code, lr.token, true);
-      const st = res && res.state;
-      if (!st) return out;
-      const g = st.game, me = st.players.find((p) => p.id === st.me);
-      const seat0 = me ? me.seat : 0;
-      out.players = [0, 1, 2, 3].map((k) => {
-        const p = st.players.find((x) => x.seat === (seat0 + k) % 4);
-        return p ? { face: avatarOf(p), me: k === 0, total: g && g.totals ? g.totals[p.seat] : null } : null;
-      });
-      out.text = st.phase === 'lobby' ? '还没开局'
-        : !g ? '' : g.phase === 'match_end' ? '这一盘打完了'
-          : g.phase === 'round_end' ? '第 ' + g.roundNo + ' 局打完了'
-            : '第 ' + g.roundNo + ' 局打着' + (g.auto && me && g.auto[me.seat] ? ' · 机器人替你出牌' : '');
-    } catch (e) {
-      if (roomGone(e)) { out.gone = true; }
-    }
-    return out;
+  /* 封面「联机」单子顶上那张「回到房间」卡要显示的：四家头像和累计分。
+   * 2026-12-24 用户：点开单子先空一下才出头像，而且每次点开都重来。以前是点开了才去问服务器、问到的也不留。
+   * 现在记在这个房间的记录里（liveRoom.seats，跟着 session / leftRoom 存本机，房间忘掉时一起没）：回主页面那一刻手上就有，直接留下；
+   * 主页面一露出来、从后台切回来时先问好；点开单子立刻画记着的，同时再问一次，有变的那一格才换 */
+  let homeAsk = { token: '', at: 0, run: null };   // 上一次问的：哪个房间、什么时候问到的、还没回来的那一问
+  function seatsOf(st) {
+    if (!st || !st.players) return null;
+    const g = st.game, me = st.players.find((p) => p.id === st.me);
+    const seat0 = me ? me.seat : 0;
+    return [0, 1, 2, 3].map((k) => {
+      const p = st.players.find((x) => x.seat === (seat0 + k) % 4);
+      return p ? { face: avatarOf(p), me: k === 0, total: g && g.totals ? g.totals[p.seat] : null } : null;
+    });
   }
+  function keepSeats(lr, st) {
+    const seats = seatsOf(st);
+    homeAsk = { token: lr.token, at: Date.now(), run: null };
+    if (JSON.stringify(seats) === JSON.stringify(lr.seats)) return;
+    lr.seats = seats;
+    const rec = lr.left ? readLeftRoom() : NET.readSession();
+    if (!rec || rec.token !== lr.token) return;   // 这会儿记着的已经是别的房间
+    rec.seats = seats;
+    if (lr.left) writeLeftRoom(rec); else NET.writeSession(rec);
+  }
+  // 回 { players } 或 { gone: true }（房间没了）；问不到就是上次记着的。同一时间只问一条，5 秒内问过的不重问
+  function homeRoomInfo() {
+    const lr = liveRoom;
+    if (!lr) return Promise.resolve(null);
+    if (homeAsk.token === lr.token) {
+      if (homeAsk.run) return homeAsk.run;
+      if (Date.now() - homeAsk.at < 5000) return Promise.resolve({ players: lr.seats });
+    }
+    const ask = homeAsk = { token: lr.token, at: 0, run: null };
+    ask.run = NET.once(lr.code, lr.token, true).then((res) => {
+      if (res && res.state) keepSeats(lr, res.state);
+      return { players: lr.seats };
+    }, (e) => (roomGone(e) ? { gone: true } : { players: lr.seats })).finally(() => { ask.run = null; });
+    return ask.run;
+  }
+  // 还没点开「联机」就先问好；房间已经散了就趁早忘掉，不用等点开了卡片再收走
+  function peekHome() {
+    const lr = liveRoom;
+    if (!lr || !GZLEAVE) return;
+    homeRoomInfo().then((info) => { if (info && info.gone && GZSWIPE && liveRoom === lr) forgetHomeRoom(true); });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && coverOn) peekHome(); });
 
   /* 两局之间（2026-12-08 用户定，?gzroom2=0 回旧版）：每局结算页只留两件事——右上角 ×（或点结算页外面）关掉回牌桌、右下「准备下一局」。
    * 关掉后牌桌正中一张房号名帖，下面两颗键：「结算」重新打开这一页、「准备下一局」（观战的人：有空位时「坐下」）。
@@ -9045,6 +9068,7 @@
     el.hidden = false;
     els.app.classList.add('is-cover');
     if (coverUi) coverUi.show();
+    peekHome();
     if (msg) toast(msg);
     if (GZEXP && expAskDue) { if (window.GZFlow) window.GZFlow.add({ id: 'expose', tier: 'tip', when: () => expAskDue && coverOn, show: askExpose }); else setTimeout(askExpose, 500); }
   }
@@ -9538,6 +9562,7 @@
     bump(1);
     await sleep(220);
     liveRoom = sess;
+    if (sess && roomNow) keepSeats(sess, roomNow.state);   // 刚问到的四家头像、分数留给「回到房间」卡
     // 房间确实还在：直接接回去，不用再点「回到房间」（封面垫在底下，接回去就收起）
     if (sess && roomNow && !(GZLEAVE && sess.home)) { showCover(); startOnline(roomNow.state, sess.token); return; }   // ?gzleave=b：自己点「回到主页面」走的，不硬拉回去
     showCover();
