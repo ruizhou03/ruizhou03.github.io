@@ -3279,15 +3279,16 @@
     if (fanSqueezed(box)) { row.classList.add('is-stack'); draw(); }
     if (GZNAME && !row.classList.contains('is-stack') && capsHitName(row)) { row.classList.add('is-stack'); draw(); }   // 见 GZNAME
   }
-  /* ?gzrev=b 预览（2026-12-24 用户：不做实时提示，改成打完复盘，所有人免费）：每局结算页「下一局」左边、「分数」里某一局的明细底下各一颗「复盘」，
+  /* 打完复盘（2026-12-24 用户：不做实时提示，改成打完复盘，所有人免费；同天点了上线，?gzrev=0 回到没有这颗键）：每局结算页「下一局」左边、「分数」里某一局的明细底下各一颗「复盘」，
    * 点开一整页（gongzhu-review.js），看这一局最可惜的几手。一局打完就能从出牌记录还原四家的牌，不用另外问服务器 */
-  const GZREV = new URLSearchParams(location.search).get('gzrev') === 'b';
-  function revOf(r, subs) {
+  const GZREV = new URLSearchParams(location.search).get('gzrev') !== '0';
+  function revOf(r, subs) { try { return revLog(r, subs); } catch (_) { return null; } }   // 记不全就不给复盘，别耽误结算
+  function revLog(r, subs) {
     const plays = [].concat(...r.history.map((h) => h.plays.map((p) => [p.seat, p.card])));
     if (r.history.length !== 13 || plays.length !== 52 || plays.some((p) => !(p[1] >= 0 && p[1] < 52))) return null;   // 中途进房、没看全的：不给
     return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
   }
-  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && !match.tutorial && !match.demo && !watching());
+  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.tutorial && !match.demo && !watching());
   const REV_BTN = '<button type="button" class="gz-btn" data-rev><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><ellipse cx="12.2" cy="13" rx="4.9" ry="3.7" stroke-width="1.6"/><g fill="currentColor" stroke="none"><ellipse cx="10.5" cy="13" rx=".85" ry="1.4"/><ellipse cx="13.9" cy="13" rx=".85" ry="1.4"/></g></svg>复盘</button>';
   function openReview(h, next) {
     window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map(faceHtml), names: NAMES.slice(), next,
@@ -7408,6 +7409,7 @@
     safely(() => {
       const r = match.round;
       if (ev.t === 'deal') {
+        match.revSubs = [];
         closeDialog();
         const gv = online.st.game;
         const blank = () => new Array(13).fill(HIDDEN);
@@ -7435,7 +7437,7 @@
         match.preplay = false;   // 没人明牌时服务器不发 expose 事件，第一张牌就是开打
         const l = loc(ev.seat);
         if (l === 0 && online.pending === ev.card) { online.pending = -1; schedule(step, 0); return; }   // 我刚出的，已经先播过了
-        if (l === 0) { online.pending = -1; selected = -1; }
+        if (l === 0) { online.pending = -1; selected = -1; (match.revSubs = match.revSubs || []).push(ev.card); }   // 不是我点的 = 托管 / 超时服务器替我出的：复盘不算到我头上
         ensureCard(r, l, ev.card);
         schedule(safely(() => commit(l, ev.card)), l === 0 && !online.watching ? 0 : seatIsBot(l) ? pace().aiMin : 160);
         return;
@@ -7444,7 +7446,7 @@
         const gv = online.st.game;
         match.totals = rot(ev.totals);
         match.last = { roundNo: ev.roundNo, captured: r.captured.map((c) => c.slice()), scores: rot(ev.scores), ctx: R.scoreCtx(r), myEx: r.exposed.some((e) => e[1] === 0) };
-        if (GZREV && !online.watching) match.last.rv = revOf(r, []);
+        if (GZREV && !online.watching) match.last.rv = revOf(r, match.revSubs || []);
         keepRoundCaps(gv.matchNo, match.last);
         match.round = null;
         match.over = gv.phase === 'match_end' && gv.roundNo === ev.roundNo;
