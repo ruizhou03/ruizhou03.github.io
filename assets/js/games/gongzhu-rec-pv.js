@@ -338,10 +338,24 @@
 
   // 整页一体（gongzhu-ridge-pv.js）：最高的三枚立在三个山头上，离得最近的下一枚、全部勋章直接摆在地上（2026-12-23 用户选定上线）。?gzmed=0 回卡片
   const ONE_M = () => !!root.GongzhuRidge && !/[?&]gzmed=0/.test(location.search);
+  // 山坡上三样东西看不懂、右上角三颗小球太简陋（2026-12-24 用户）。预览 ?gzmt=a：三个山头 = 银 / 金 / 铜，各堆着拿到的那几枚，下面写枚数，右上角不要了；
+  // ?gzmt=b：还是最高的三枚，名字底下写怎么拿到的，右上角换成三枚带绶带的小奖牌
+  const MT = (/[?&]gzmt=([ab])/.exec(location.search) || [])[1] || '';
+  // 某一档拿到的都有谁：最高就停在这一档的在前，新拿到的在前
+  const tierGot = (ss, dt, t) => ss.filter((x) => x.tier >= t).sort((a, b) => (b.tier === t) - (a.tier === t) || dt[b.sid][t - 1] - dt[a.sid][t - 1]);
+  function hills(ss, dt) {
+    const used = [], far = ss.slice().sort((a, b) => b.tier - a.tier || b.k - a.k);   // 一枚都没有的山头：立一枚没得到的（离得近的先），三个山头不重样
+    return [3, 2, 1].map((t) => {
+      const g = tierGot(ss, dt, t), x = g[0] || far.find((y) => !used.includes(y)), back = (y, c) => (y ? '<u class="' + c + '">' + M().svg(y.sid, t) + '</u>' : '');
+      used.push(x);
+      return { btn: '<button type="button" data-tier="' + t + '" data-ser="' + x.sid + '" data-t="' + (t - 1) + '"', art: back(g[1], 'l') + back(g[2], 'r') + '<u>' + M().svg(x.sid, g.length ? t : 0) + '</u>', name: ['', '铜', '银', '金'][t] + '牌<em>' + g.length + '</em>', off: !g.length };
+    });
+  }
   function onePage(ss, dt) {
     const got = ss.reduce((a, x) => a + x.tier, 0), top = top3(ss, dt), nx = near(ss), n = [3, 2, 1].map((t) => [t, ss.filter((x) => x.tier >= t).length]);
-    const one = (x) => ({ btn: '<button type="button" data-ser="' + x.sid + '"', art: M().svg(x.sid, x.tier), name: x.tiers[Math.max(0, x.tier - 1)].name, off: !x.tier });
-    return root.GongzhuRidge.peaks('<p><b>' + got + '</b><em>/ ' + M().total + '</em></p><div class="mt">' + n.map(([t, k]) => metal(t) + '<b>' + k + '</b>').join('') + '</div>', [top[1], top[0], top[2]].map(one)) + '<div class="gzon-w">' +
+    const one = (x) => { const y = x.tiers[Math.max(0, x.tier - 1)]; return { btn: '<button type="button" data-ser="' + x.sid + '"', art: M().svg(x.sid, x.tier), name: y.name + (MT === 'b' ? '<small>' + brk(y.how) + '</small>' : ''), off: !x.tier }; };
+    const mt = MT === 'a' ? '' : '<div class="mt' + (MT ? ' is-mini' : '') + '">' + n.map(([t, k]) => (MT ? M().mini(t) : metal(t)) + '<b>' + k + '</b>').join('') + '</div>';
+    return root.GongzhuRidge.peaks('<p><b>' + got + '</b><em>/ ' + M().total + '</em></p>' + mt, (MT === 'a' ? hills(ss, dt) : top.map(one)).map((_, i, l) => l[[1, 0, 2][i]]), MT) + '<div class="gzon-w">' +
       (nx ? root.GongzhuRidge.h2('下一个') + '<button type="button" class="gzon-nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0) + '<span><b>' + nx.tiers[nx.tier].name + '</b><small>' + nx.tiers[nx.tier].how + '</small><span class="pg">' + bar(nx) + '<small>' + cnt(nx) + '</small></span></span>' + rw(nx.tier) + '</button>' : '') +
       root.GongzhuRidge.h2('全部勋章') + rowsHtml(ss).replace('gzmp-card ', '') + '</div>';
   }
@@ -353,25 +367,27 @@
     if (ONE_M() && !still()) box.firstChild.classList.add('is-in');
     page.addEventListener('click', (e) => {
       const b = e.target.closest('.gzmp-body [data-ser]');
-      if (b) { const x = ss.find((y) => y.sid === b.dataset.ser); big(x, dt[x.sid], b.dataset.t == null ? Math.max(0, x.tier - 1) : +b.dataset.t); }
+      if (!b) return;
+      const x = ss.find((y) => y.sid === b.dataset.ser), at = b.dataset.t == null ? Math.max(0, x.tier - 1) : +b.dataset.t, g = b.dataset.tier ? tierGot(ss, dt, +b.dataset.tier) : [];
+      if (g.length) big(g.map((y) => [y, at]), dt, 0); else big([0, 1, 2].map((i) => [x, i]), dt, at);
     });
   }
-  // 点一枚：大图 → 名字 → 怎么拿 → 哪天拿到 / 还差多少；底下铜银金三枚点着换
-  function big(x, dt, at) {
+  // 点一枚：大图 → 名字 → 怎么拿 → 哪天拿到 / 还差多少；底下一排点着换：点一枚 = 这个系列的铜银金，点山头（?gzmt=a）= 这一档拿到的每一枚。list = [[系列, 第几档]]
+  function big(list, dt, on) {
     const m = document.createElement('div');
     m.className = 'gzmp-mask gzrc-mk';
     const paint = (first) => {
-      const t = x.tiers[at], c = M().METAL[at + 1];
+      const [x, at] = list[on], d = dt[x.sid][at], t = x.tiers[at], c = M().METAL[at + 1];
       m.innerHTML = '<div class="gzrc-bg' + (t.got ? ' is-got' : '') + '" role="dialog" aria-modal="true" aria-label="' + t.name + '" style="--m:' + c[1] + '"><div class="art"><i></i><span>' + M().svg(x.sid, t.got ? at + 1 : 0) + '</span></div><h3>' + t.name + '</h3><p>' + t.how + '</p>' +
-        '<div class="ft">' + (t.got ? (dt[at] ? '<small>' + new Date(dt[at]).getFullYear() + '年' + mdL(dt[at]) + ' 获得</small>' : '<small>已获得</small>') : (at === x.tier && x.goal > 1 ? '<span>' + bar(x) + '<small>' + cnt(x) + '</small></span>' : '') + rw(at)) + '</div>' +
-        '<div class="ld">' + x.tiers.map((y, i) => '<button type="button" data-i="' + i + '"' + (i === at ? ' class="on"' : '') + ' aria-label="' + y.name + '">' + M().svg(x.sid, y.got ? i + 1 : 0) + '</button>').join('') + '</div></div>';
+        '<div class="ft">' + (t.got ? (d ? '<small>' + new Date(d).getFullYear() + '年' + mdL(d) + ' 获得</small>' : '<small>已获得</small>') : (at === x.tier && x.goal > 1 ? '<span>' + bar(x) + '<small>' + cnt(x) + '</small></span>' : '') + rw(at)) + '</div>' +
+        (list.length > 1 ? '<div class="ld' + (list.length > 4 ? ' is-many' : '') + '">' + list.map(([y, k], i) => '<button type="button" data-i="' + i + '"' + (i === on ? ' class="on"' : '') + ' aria-label="' + y.tiers[k].name + '">' + M().svg(y.sid, y.tiers[k].got ? k + 1 : 0) + '</button>').join('') + '</div>' : '') + '</div>';
       if (still()) return;
       const card = m.firstChild, a = card.querySelector('.art span');
       if (first) card.animate([{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
       a.animate([{ transform: 'perspective(500px) rotateY(' + (first ? -200 : -90) + 'deg)' }, { transform: 'perspective(500px) rotateY(0)' }], { duration: first ? 720 : 360, easing: 'cubic-bezier(.2,.8,.3,1)' });
     };
     paint(true);
-    m.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-i]'); if (b) { at = +b.dataset.i; paint(); } else m.remove(); });
+    m.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-i]'); if (b) { on = +b.dataset.i; paint(); } else m.remove(); });
     page.appendChild(m);
   }
 
@@ -473,7 +489,7 @@
 .gzrc-bg.is-got .art > i { position: absolute; left: 50%; top: 50%; width: 330px; height: 330px; margin: -165px; border-radius: 50%; background: repeating-conic-gradient(var(--m) 0 8deg, transparent 8deg 22.5deg); opacity: .3; -webkit-mask: radial-gradient(circle, #000 34%, transparent 70%); mask: radial-gradient(circle, #000 34%, transparent 70%); }
 .gzrc-bg h3 { position: relative; margin: 14px 0 5px; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; color: #1d1b18; } .gzrc-bg p { position: relative; margin: 0; font-size: 14px; line-height: 1.4; color: #6a6358; }
 .gzrc-bg .ft { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; min-height: 72px; } .gzrc-bg .ft > span { display: flex; align-items: center; gap: 10px; } .gzrc-bg .ft small { font: 400 13px/1 'GZ Num','GZ Serif','Noto Serif SC',Georgia,serif; color: #8a8172; } .gzrc-bg .ft .gzrc-pg { width: 130px; } .gzrc-bg .ft .gzrc-rw { font-size: 17px; } .gzrc-bg .ft .gzme-coin { width: 19px; height: 19px; }
-.gzrc-bg .ld { display: flex; justify-content: center; gap: 12px; padding-top: 12px; border-top: 1px solid #ebe5d8; } .gzrc-bg .ld button { appearance: none; padding: 4px; border: 1.5px solid transparent; border-radius: 50%; background: none; cursor: pointer; } .gzrc-bg .ld .on { border-color: #1d1b18; } .gzrc-bg .ld svg { width: 46px; height: 46px; }
+.gzrc-bg .ld { display: flex; justify-content: center; gap: 12px; padding-top: 12px; border-top: 1px solid #ebe5d8; } .gzrc-bg .ld button { appearance: none; padding: 4px; border: 1.5px solid transparent; border-radius: 50%; background: none; cursor: pointer; } .gzrc-bg .ld .on { border-color: #1d1b18; } .gzrc-bg .ld svg { width: 46px; height: 46px; } .gzrc-bg .ld.is-many { gap: 2px; } .gzrc-bg .ld.is-many button { flex: 0 1 48px; min-width: 0; padding: 3px; } .gzrc-bg .ld.is-many svg { width: 100%; height: auto; }
 @media (max-height: 480px) { .gzrc-bg { padding: 14px 18px 10px; } .gzrc-bg .art { height: 100px; } .gzrc-bg .art span { width: 98px; height: 98px; } .gzrc-bg h3 { margin-top: 8px; font-size: 19px; } .gzrc-bg .ft { min-height: 62px; } .gzrc-bg .ld { padding-top: 8px; } .gzrc-bg .ld svg { width: 36px; height: 36px; } }
 `;
   document.head.appendChild(css);

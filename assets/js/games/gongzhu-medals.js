@@ -89,6 +89,16 @@
     return s + '</svg>';
   }
 
+  // 金 / 银 / 铜的小图（勋章页顶上的枚数用）：红绶带吊一枚，盘面压一只猪鼻子；金的带月桂，和大勋章同一套金属色
+  function mini(tier) {
+    const id = 'gzmn' + (++uid), M = METAL[tier], leaf = (sd) => [0, 1, 2].map((i) => { const a = Math.PI / 2 + sd * (0.35 + i * 0.42), x = 20 + Math.cos(a) * 14.2, y = 31 + Math.sin(a) * 14.2; return '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="1.7" ry="3.5" transform="rotate(' + (a * 180 / Math.PI + (sd > 0 ? 140 : 40)).toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>'; }).join('');
+    return '<svg viewBox="0 0 40 48" class="gzmd-mini" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + M[0] + '"/><stop offset=".5" stop-color="' + M[1] + '"/><stop offset=".72" stop-color="' + M[0] + '"/><stop offset="1" stop-color="' + M[2] + '"/></linearGradient></defs>' +
+      '<g stroke="#1d1b18" stroke-width="1.3" stroke-linejoin="round"><path d="M8 2h9.5l7 17h-9.5Z" fill="#8f2a20"/><path d="M32 2h-9.5l-7 17h9.5Z" fill="#c9493a"/></g><path d="M27.3 2.7h1.9l-6.7 15.6h-1.9Z" fill="#f4dcae"/>' +
+      '<circle cx="20" cy="31" r="14.4" fill="url(#' + id + ')" stroke="#1d1b18" stroke-width="1.4"/><circle cx="20" cy="31" r="10.8" fill="' + M[1] + '" stroke="' + M[2] + '" stroke-opacity=".75" stroke-width="1.1"/>' +
+      '<ellipse cx="20" cy="31" rx="6.6" ry="5" fill="' + M[0] + '" stroke="' + M[2] + '" stroke-width="1"/><ellipse cx="17.6" cy="31" rx="1.2" ry="1.9" fill="' + M[2] + '"/><ellipse cx="22.4" cy="31" rx="1.2" ry="1.9" fill="' + M[2] + '"/>' +
+      (tier === 3 ? '<g fill="' + M[0] + '" stroke="#5b3b06" stroke-width=".8">' + leaf(1) + leaf(-1) + '</g>' : '') + '</svg>';
+  }
+
   /* 系列 × 铜银金：[系列, 系列名, 取数(summary) → 当前值, [[名字, 怎么拿, 门槛] ×3]]
    * 老徽章（初登场 / 头名 / 全红 / 大满贯 / 五连不当猪 / 片猪不沾 / 胜高手 / 十盘）都并进这几个系列的铜档 */
   const tierFirst = (sm, k) => { const t = sm.tiers.find((x) => x.key === k); return t ? t.dist[0] : 0; };
@@ -120,5 +130,5 @@
   // ?gzmdr=b（2026-12-14 预览，用户：收集勋章要有猪币奖励）：铜 / 银 / 金每枚给多少（整百；会员不加成）
   // 2026-12-24 用户定收到五六成（?gzwk=0 回旧）：500 / 2,000 / 5,000；以前发过的不追回、不补发
   const REWARD = /[?&]gzwk=0/.test((root.location || {}).search || '') ? [1000, 3000, 10000] : [500, 2000, 5000];
-  root.GongzhuMedals = { svg, state, SERIES, METAL, REWARD, total: SERIES.length * 3 };
+  root.GongzhuMedals = { svg, mini, state, SERIES, METAL, REWARD, total: SERIES.length * 3 };
 })(typeof window !== 'undefined' ? window : globalThis);
