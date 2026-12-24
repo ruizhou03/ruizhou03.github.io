@@ -1,17 +1,22 @@
-/* 拱猪 · 新手五天乐（window.GongzhuNew，2026-12-24 用户：右上角加一个「新手」，把新手任务、限时任务、新手签到礼收在一起，让新人头几天天天想回来）
- * 【预览，还没上线】只在 ?gznew=b 时加载，全是假数据：不发猪币、不发外观、不写存档，关掉页面就没了。
- *   ?gznew=b 第 1 天；b2 … b5 第几天；be 第 2 天就把第 3、4 天的任务提前做完；bf 五只礼盒都开了、能开宝箱；加 ,clean 不出底下那排「预览」键（截图用）
- * 规则（2026-12-24 用户看图定的方向，细节我定）：
+/* 拱猪 · 新手五天乐（window.GongzhuNew，2026-12-24 用户：右上角加一个「新手」，把新手任务、限时任务、新手签到礼收在一起，让新人头几天天天想回来；同日看过五版预览后说「可以上线」）
+ * 谁看得到：上线以后才有的新号（GongzhuStats.newborn，看猪币账本第一笔的时间），从那天起 7 天。老玩家看不到；上线时正在做三天版（gongzhu-id-pv.js）的照旧做完。
+ * ?gznew=0 关（新号回到三天版）。
+ * ?gznew=b 预览，老玩家也能看，全是假数据：不发猪币、不发外观、不写存档。b2 … b5 第几天；be 第 2 天就把第 3、4 天的任务提前做完；bf 五只礼盒都开了、能开宝箱；加 ,clean 不出底下那排「预览」键（截图用）
+ * 规则（用户看图定的方向，细节我定）：
  *   · 5 天，每天 3 项任务、一只礼盒。做完当天 3 项 + 真到了那天，那天的礼盒才能开；7 天内有效，漏两天也来得及。15 项都是自己打牌就能做完的
  *   · 任务一开始就都在记进度，可以提前做完。提前做完的：任务键写「待解锁」、礼盒小跳着等，到了那天自动变成能领、能开
- *   · 五只礼盒都开了，坡顶的新手宝箱能开。设密码、绑邮箱、放桌面、和好友联机放在「更多奖励」，不卡礼盒
+ *   · 15 项任务全做完、到了第 5 天，坡顶的新手宝箱能开（不看礼盒开没开）。设密码、绑邮箱、放桌面、和好友联机放在「更多奖励」，不卡礼盒；前三样的奖励照原来的流程自动发（gongzhu-id-pv.js / gongzhu-acct-pv.js），这里只显示做没做
+ *   · 7 天过了：做完没领的还能领（图标留着，领完就收），没做完的不再算；账号三条回到任务页「福利」那边
  *   · 礼盒的样子跟着进度走：0 / 3 不动 → 1 / 3 偶尔晃 → 2 / 3 轻跳一下 → 提前做完、还没到那天 = 轻跳两下 → 能开 = 跳两下、一道柔光扫过盒面、旁边闪几颗小星。用户 12-24：背后的光芒、光环「过于廉价」，蹦太高「太夸张」，要「比较收敛的光影」；没到那天不要光、也不要画锁。页面上没有「打开」的大按钮、也不写明天能领什么
- *   · 自己跳的弹窗只有一张「新手五天乐，福利多又多」：第 1 天打完牌第一次回到主页面、第 2 天起每天第一次打开
+ *   · 自己跳的弹窗只有一张宣传画「新手五天乐」：第 1 天打完牌（或学完教程）第一次回到主页面、第 2 天起每天第一次打开；那天已经自己点进来过就不弹
+ * 存档 gz.nw.v1（跟账号走）= { d0 第几天从哪天数, got 领过的任务, open 开过的礼盒, felt 挑的桌布, box 开过宝箱, emo 互动过, hi 哪天弹过, end 到期那一刻的进度 }，做了事才写。
+ *   局数、羊、变压器、第一、得分为正、真人局 = gz.stats.v1 的 cum（gongzhu-stats.js 每局结束时加）；教程 = gz.tutdone.v1；账号三样问 GongzhuId.acct()
  * 样子照签到 / 任务的整页一体：天、山坡上的路。每个圆点上一只礼盒，点开才看到里面是什么；新手宝箱在坡顶 */
 (function (root) {
   'use strict';
   const Q = (/[?&]gznew=([\w,]+)/.exec(root.location.search) || [])[1] || '';
-  if (!/^b/.test(Q)) return;
+  if (Q === '0') return;
+  const PV = /^b/.test(Q);   // 预览：假数据
   const CLEAN = /,clean/.test(Q);
   const INK = '#1d1b18', RED = '#b4392c', GOLD = '#e9c66e', GOLD_D = '#a9802f', CREAM = '#fffdf8';
   const Me = () => (root.GongzhuMePv && root.GongzhuMePv.api) || null, Day = () => root.GongzhuDay, Shop = () => root.GongzhuShopPv || {};
@@ -36,9 +41,11 @@
   const MORE = [['net', '和好友联机 1 局', 1000, 1, 'net'], ['pw', '为账号设置密码', 2000, 1, 'pw'], ['mail', '为账号绑定邮箱', 2000, 1, 'mail'], ['home', '添加「拱猪」到<span class="wd">手机</span>桌面', 5000, 1, 'home']];
   const GO_T = { tut: '去学习', adv: '去学习', pw: '去设置', mail: '去绑定', home: '去添加' };
 
-  /* ───── 预览用的假进度 ───── */
+  const ACCT = { pw: 1, mail: 1, home: 1 };   // 奖励由各自的流程自动发，这里没有「领取」
+
+  /* ───── 进度 ───── */
+  // S：d 第几天、v 做到多少（r 局数 / sh 羊 / db 变压器 / fi 第一，其余 1 = 做到了）、open 开过的礼盒、got 领过的任务、over 7 天过了
   let S = null;
-  // r 打了几局、sh 吃到几次羊、db 几次变压器、fi 几局第一，其余 1 = 做到了；open 开过的礼盒
   const DEMO = {
     1: { d: 1, r: 2, sh: 1 },
     2: { d: 2, r: 6, sh: 1, fi: 1, tut: 1, emo: 1 },
@@ -50,13 +57,57 @@
   };
   function reset(w) {
     const v = DEMO[w], n = w === 'f' ? 5 : v.d - 1;   // 前几天的礼盒开过、任务领过
-    S = { w: String(w), d: v.d, v, open: {}, felt: n > 1 ? 'pond' : '', got: {}, box: 0, tab: v.d, add: 0 };
+    S = { w: String(w), d: v.d, v, open: {}, felt: n > 1 ? 'pond' : '', got: {}, box: 0, tab: v.d };
     for (let i = 0; i < n; i++) { S.open[i] = 1; TASKS[i].forEach(([k]) => { S.got[k] = 1; }); }
     MORE.forEach(([k]) => { if (v[k]) S.got[k] = 1; });
   }
-  reset((/^b([1-5ef])/.exec(Q) || [0, 1])[1]);
+  const KEY = 'gz.nw.v1', COINS = 'gz.mepv.v1';
+  const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5), today = () => dayNo(Date.now());
+  const raw = (k) => { try { return root.localStorage.getItem(k); } catch (_) { return null; } };
+  const memo = {};   // 主页面一有动静就会来问红数字：存档没变就不重新解析
+  const read = (k) => { const s = raw(k), c = memo[k]; if (c && c.s === s) return c.v; let v = null; try { v = JSON.parse(s); } catch (_) { /* 坏了当没有 */ } memo[k] = { s, v }; return v; };
+  const put = (k, s) => { try { if (s == null) root.localStorage.removeItem(k); else root.localStorage.setItem(k, s); } catch (_) { /* 满了 / 无痕 */ } return raw(k) === s; };
+  // 这个号归不归「新手五天乐」管。老玩家在这一页里不会变成新手，问过一次就记住
+  let old = false;
+  function mine() {
+    if (PV) return true;
+    if (old) return false;
+    const St = root.GongzhuStats, nb = read('gz.nb.v1');
+    if (!St || !St.newborn || !(St.newborn(read(COINS), read('gz.stats.v1')))) { old = true; return false; }
+    return !(nb && nb.got && Object.keys(nb.got).length);   // 三天版里领过奖的：照三天版做完
+  }
+  function load() {
+    if (PV) return S;
+    const o = read(KEY) || {}, me = read(COINS), c = (read('gz.stats.v1') || {}).cum || {}, tu = read('gz.tutdone.v1') || {};
+    const d0 = o.d0 || dayNo((me && me.led && me.led[0] && me.led[0].t) || Date.now()), d = Math.max(1, today() - d0 + 1), over = d > WIN;
+    let v = { r: c.r | 0, sh: c.sh | 0, db: c.db | 0, fi: c.fi | 0, pos: c.ps ? 1 : 0, net: c.fr ? 1 : 0, tut: tu.basic ? 1 : 0, adv: tu.adv ? 1 : 0, emo: o.emo ? 1 : 0 };
+    if (over) { if (!o.end) save((x) => { x.end = v; }); else v = Object.assign({}, o.end); }   // 到期那一刻做到哪就是哪
+    Object.assign(v, (root.GongzhuId && root.GongzhuId.acct ? root.GongzhuId.acct() : {}));
+    S = { d, d0, v, over, open: o.open || {}, felt: o.felt || '', got: o.got || {}, box: o.box ? 1 : 0, hi: o.hi || 0, tab: S ? S.tab : Math.min(d, N) };
+    return S;
+  }
+  function save(f) {
+    const o = JSON.parse(JSON.stringify(read(KEY) || {}));
+    if (!o.d0) { const me = read(COINS); o.d0 = dayNo((me && me.led && me.led[0] && me.led[0].t) || Date.now()); }
+    f(o);
+    return put(KEY, JSON.stringify(o));
+  }
+  /* 领东西：先记「领过」再发，中间断了也不会重复领；有一样没存进去就整份退回点之前的样子（商店那边自己会退） */
+  function deal(mark, give) {
+    if (PV) { mark(S); return true; }
+    const was = [KEY, COINS].map((k) => [k, raw(k)]);
+    if (save((o) => { o.got = o.got || {}; o.open = o.open || {}; mark(o); }) && give()) { load(); return true; }
+    was.forEach(([k, s]) => put(k, s));
+    if (Me().refresh) Me().refresh();
+    load(); paint();
+    if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' });
+    return false;
+  }
+  if (PV) reset((/^b([1-5ef])/.exec(Q) || [0, 1])[1]);
+  const pay = (n, why) => Me().pay(n, why) !== false;
+  const mark = (k) => { if (PV || !mine() || load().over || S.v[k]) return; save((o) => { o[k] = 1; }); };   // 打牌时做到的（点别家头像互动）
   const val = ([k, , , m]) => { const v = S.v, a = /^(r|sh|db|fi)\d/.exec(k); return Math.min(m, (a ? v[a[1]] : v[k]) || 0); };
-  const isGot = (t) => !!S.got[t[0]], done = (t) => isGot(t) || val(t) >= t[3];
+  const done = (t) => !!S.got[t[0]] || val(t) >= t[3], isGot = (t) => (ACCT[t[0]] ? done(t) : !!S.got[t[0]]);
   const can = (t, i) => !isGot(t) && done(t) && (i == null || i < S.d);   // 能领：做完了、也到那天了（更多奖励不看天）
   const nDone = (i) => TASKS[i].filter(done).length;
   // 礼盒：got 开过 / ready 能开 / hold 提前做完、等那一天 / p0 p1 p2 做了几项
@@ -64,8 +115,13 @@
   const at = () => { let i = 0; while (S.open[i]) i++; return i; };   // 小猪走到第几个圆点：前面的礼盒都开过
   // 坡顶宝箱看的是任务，不看礼盒开没开：15 条全做完、到了第 5 天就能领（用户 12-24：重心放在「完成全部新手任务」）
   const allDone = () => TASKS.flat().every(done), boxReady = () => !S.box && S.d >= N && allDone();
-  const news = () => TASKS.reduce((n, ts, i) => n + (bst(i) === 'ready' ? 1 : 0) + ts.filter((t) => can(t, i)).length, 0) + MORE.filter((t) => can(t)).length + (boxReady() ? 1 : 0);
-  const felt = () => LOOK.find((x) => x[0] === S.felt) || LOOK[1];
+  const news = () => (load(), TASKS.reduce((n, ts, i) => n + (bst(i) === 'ready' ? 1 : 0) + ts.filter((t) => can(t, i)).length, 0) + MORE.filter((t) => can(t)).length + (boxReady() ? 1 : 0));
+  const live = () => mine() && !load().over;            // 还在 7 天里
+  const on = () => mine() && (!load().over || news() > 0);   // 右上角出不出：到期了还有做完没领的，图标留着
+  // 挑的桌布；第 5 天送同款牌背，那款已经在商店买过就换一款没有的
+  const nameOf = (id) => (LOOK.find((x) => x[0] === id) || LOOK[1])[1];
+  const owned = (cat, id) => !PV && !!Shop().own && Shop().own(cat, id);
+  const backId = () => (S.felt && !owned('back', S.felt) ? S.felt : (LOOK.find(([x]) => !owned('back', x)) || [S.felt || LOOK[1][0]])[0]);
 
   /* ───── 画 ───── */
   const coin = (x, y, d) => Me().COIN.replace(/class="[^"]*"/, 'x="' + x + '" y="' + y + '" width="' + d + '" height="' + d + '"');
@@ -92,7 +148,7 @@
   // 坡顶宝箱能开时也是同一道光、同样几颗星
   const shine = (h) => h.replace(/<\/svg>$/, clip('<path d="M11.5 53V34A18.5 18.5 0 0 1 30 15.5h60A18.5 18.5 0 0 1 108.5 34V53H110.5V57H108.5V90A6.5 6.5 0 0 1 102 96.5H18A6.5 6.5 0 0 1 11.5 90V57H9.5V53Z"/>', 'M20 8H40L14 102H-6ZM47 8H54L28 102H21Z') + star(116, 8, 12, 1) + star(2, 16, 9, 2) + star(121, 44, 7.5, 3) + '</svg>');
   function inside(i) {   // 盒子里冒出来的东西；.gzrd-big = 金币雨从这枚猪币飞出去
-    const g = GIFT[i], id = felt()[0];
+    const g = GIFT[i], id = backId();
     if (g.k === 'coin') return svg(coin(4, 38, 50) + coin(110, 38, 50) + '<g class="gzrd-big">' + coin(42, 6, 80) + '</g>', '0 0 164 92');
     if (g.k === 'vip') return vipCard();
     if (g.k === 'felt') return '<div class="four">' + LOOK.map(([x], n) => '<i style="--n:' + n + ';' + feltBg(x, 'mini') + '"></i>').join('') + '</div>';
@@ -127,30 +183,34 @@
     const lf = WIN - S.d, hh = Math.max(1, 24 - new Date().getHours());
     return '<div class="gzdy is-new' + (a ? '' : ' is-at0') + (a === N ? ' is-all is-joy' : '') + '" style="--u:' + u + ';--y:' + P1(yy(u)) + 'px">' +
       '<div class="sky" aria-hidden="true"><i class="sun"></i>' + K.cloud('46%', '10%', 56, 0) + K.cloud('84%', '6%', 40, -9) + K.cloud('26%', '43%', 34, -16) + '</div>' +
-      '<div class="hd"><p>第 <b>' + S.d + '</b> 天</p><div class="lf">剩余 ' + (lf > 0 ? lf + ' 天 ' : '') + hh + ' 小时</div></div>' +
+      '<div class="hd">' + (S.over ? '<p>已结束</p><div class="lf">请领取剩余奖励</div>' : '<p>第 <b>' + S.d + '</b> 天</p><div class="lf">剩余 ' + (lf > 0 ? lf + ' 天 ' : '') + hh + ' 小时</div>') + '</div>' +
       '<div class="sp">' + hl(K.hill(far, A)) + K.tree(0.3, far, 'h', 26, B) + K.tree(0.7, far, 's', 28, B) + K.tree(-0.6, far, 'c', 28, B) + K.tree(1.5, far, 'h', 30, B) + hl(K.hill(mid, B)) +
       hl(K.hill(yy, CREAM) + '<path class="r0" d="' + K.line(yy, -3, 1, 120) + '"/>') + hl('<path d="' + K.line(yy, 0, 1, 60) + '"/>', 'r1') + pts +
       '<span class="who">' + ((root.GongzhuSocial || {}).PIG_B || '') + '</span></div></div>';
   }
-  const giftName = (i) => { const g = GIFT[i]; return g.k === 'coin' ? '<span class="gznw-amt">' + Me().COIN + '+' + fmt(g.n) + '</span>' : g.k === 'vip' ? '会员 ' + g.n + ' 天' : g.k === 'felt' ? '自选桌布' : S.felt ? felt()[1] + '牌背' : '同款牌背'; };
+  const giftName = (i) => { const g = GIFT[i]; return g.k === 'coin' ? '<span class="gznw-amt">' + Me().COIN + '+' + fmt(g.n) + '</span>' : g.k === 'vip' ? '会员 ' + g.n + ' 天' : g.k === 'felt' ? '自选桌布' : S.felt ? nameOf(backId()) + '牌背' : '同款牌背'; };
   /* 任务键：去完成（各自跳到对的地方）→ 领取 → 已领取；提前做完、还没到那天 = 待解锁，到了那天自动变成「领取」 */
   function rowHtml(t, i) {
     const [k, nm, n, m, ic] = t, got = isGot(t), v = val(t);
-    const btn = got ? '<em>已领取</em>' : can(t, i) ? '<button type="button" class="go is-c" data-get="' + k + '">领取</button>' : done(t) ? '<em class="is-wait">待解锁</em>' : '<button type="button" class="go" data-todo="' + k + '">' + (GO_T[k] || '去完成') + '</button>';
+    const btn = got ? '<em>' + (ACCT[k] ? '已完成' : '已领取') + '</em>' : can(t, i) ? '<button type="button" class="go is-c" data-get="' + k + '">领取</button>' : done(t) ? '<em class="is-wait">待解锁</em>' : S.over ? '<em>已结束</em>' : '<button type="button" class="go" data-todo="' + k + '">' + (GO_T[k] || '去完成') + '</button>';
     return '<div class="gznw-tk' + (got ? ' is-got' : '') + '" data-k="' + k + '">' + taskIc(ic) + '<span class="t">' + nm + '</span><span class="s"><b>' + Me().COIN + '+' + fmt(n) + '</b>' + (m > 1 && !got ? '<span class="pr">' + Day().bar(v, m) + '</span>' : '') + '</span>' + btn + '</div>';
   }
   function tasksHtml() {
-    const tb = S.tab;
+    const tb = S.tab, more = S.over ? MORE.filter((t) => !ACCT[t[0]] && done(t)) : MORE;   // 到期后账号三条在任务页「福利」里，这里不再放
     return '<h3>新手任务</h3><div class="gznw-tabs" role="tablist">' + TASKS.map((ts, i) => '<button type="button" role="tab" aria-selected="' + (tb === i + 1) + '" data-tab="' + (i + 1) + '" class="' + (tb === i + 1 ? 'on' : '') + (i >= S.d ? ' is-lk' : '') + '">第 ' + (i + 1) + ' 天' + (ts.some((t) => can(t, i)) ? '<i></i>' : '') + '</button>').join('') + '</div>' +
-      '<div class="gznw-ls">' + TASKS[tb - 1].map((t) => rowHtml(t, tb - 1)).join('') + '</div><h3>更多奖励</h3><div class="gznw-ls">' + MORE.map((t) => rowHtml(t)).join('') + '</div>';
+      '<div class="gznw-ls">' + TASKS[tb - 1].map((t) => rowHtml(t, tb - 1)).join('') + '</div>' + (more.length ? '<h3>更多奖励</h3><div class="gznw-ls">' + more.map((t) => rowHtml(t)).join('') + '</div>' : '');
   }
 
   /* ───── 整页 ───── */
   const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-  let page = null;
+  let page = null, sig = '', iv = 0;
+  // 页面开着时进度变了（设好密码回来、过了零点、别的标签页领过）：没有弹窗挡着就重画
+  const sigNow = () => JSON.stringify([S.d, S.over, S.v, S.open, S.got, S.box]);
+  const watch = () => { if (!page || document.hidden || lifting || document.querySelector('.gzmp-mask')) return; load(); if (sigNow() !== sig) paint(); };
   const $ = (q) => page && page.querySelector(q);
   function paint(from) {   // from：小猪从第几格走过来
     if (!page) return;
+    load(); sig = sigNow();
     $('.gznw-sc').innerHTML = scene(); $('.gznw-ts').innerHTML = tasksHtml();
     if (from != null && !reduce()) walk($('.gzdy'), from);
     dot();
@@ -165,26 +225,27 @@
   const dot = () => root.dispatchEvent(new Event('resize'));   // 右上角那排重画一遍红数字（gongzhu-mn-pv.js 听 resize）
   function open() {
     if (page || !Me() || !Day()) return;
-    S.tab = S.d;
+    load(); S.tab = Math.min(S.d, N); seen();
     page = document.createElement('section');
     page.className = 'gzmp is-b is-pol gznw'; page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', '新手五天乐');
-    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>新手五天乐</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + Me().COIN + '<b data-coins>' + fmt(Me().coins() + S.add) + '</b></span></div>' +
+    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>新手五天乐</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + Me().COIN + '<b data-coins>' + fmt(Me().coins()) + '</b></span></div>' +
       '<div class="gzmp-body"><div class="gznw-sc"></div><div class="gznw-ts"></div></div>';
     document.body.appendChild(page);
     paint();
     page.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
+    clearInterval(iv); iv = setInterval(watch, 1000);
     if (reduce()) { page.style.transition = 'none'; page.classList.add('is-on'); } else requestAnimationFrame(() => requestAnimationFrame(() => page && page.classList.add('is-on')));
   }
   // 任务领取：和任务页一样，金币从「已领取」飞进右上角余额，不弹窗
   function fly(t) {
-    const a = Me().coins() + S.add, em = $('.gznw-tk[data-k="' + t[0] + '"] em');
-    S.add += t[2]; Me().fly(em, $('.gzsh-bal'), a, a + t[2]);
+    const b = Me().coins() + (PV ? t[2] : 0);
+    Me().fly($('.gznw-tk[data-k="' + t[0] + '"] em'), $('.gzsh-bal'), b - t[2], b);
   }
   const onKey = (e) => { if (e.key === 'Escape' && page && !document.querySelector('.gzmp-mask')) close(); };
   function close() {
     if (!page) return;
-    const p = page; page = null;
+    const p = page; page = null; clearInterval(iv); dot();
     document.removeEventListener('keydown', onKey);
     p.classList.remove('is-on'); setTimeout(() => p.remove(), 340);
   }
@@ -193,11 +254,17 @@
     if (q('[data-x]')) { close(); return; }
     if (q('[data-todo]')) { goDo(q('[data-todo]').dataset.todo); return; }
     if (tb) { S.tab = +tb.dataset.tab; $('.gznw-ts').innerHTML = tasksHtml(); return; }
-    if (gt) { const t = TASKS.flat().concat(MORE).find((x) => x[0] === gt.dataset.get); S.got[t[0]] = 1; paint(); fly(t); return; }
+    if (gt) {
+      const t = TASKS.flat().concat(MORE).find((x) => x[0] === gt.dataset.get), i = TASKS.findIndex((x) => x.includes(t));
+      load();
+      if (!can(t, i < 0 ? null : i)) { paint(); return; }   // 别的标签页领过了
+      if (deal((o) => { o.got[t[0]] = 1; }, () => pay(t[2], '新手任务 · ' + t[1]))) { paint(); fly(t); }
+      return;
+    }
     if (gf) {   // 点礼盒：下面的任务跟着切到那天；能开就领，不能开就先看看里面是什么
       const i = +gf.dataset.gift - 1;
       if (S.tab !== i + 1) { S.tab = i + 1; $('.gznw-ts').innerHTML = tasksHtml(); }
-      lift(i, () => (bst(i) === 'ready' ? take(i) : peek(i))); return;
+      lift(i, () => (load(), bst(i) === 'ready' ? take(i) : peek(i))); return;
     }
     if (q('[data-box]')) openBox();
   }
@@ -219,7 +286,7 @@
       if (!c) { left = true; return; }
       if (!left) return;
       clearInterval(iv);
-      if (fin()) S.v = Object.assign({}, S.v, { [k]: 1 });
+      if (PV && fin()) S.v = Object.assign({}, S.v, { [k]: 1 });
       open();
     }, 400);
   }
@@ -253,49 +320,64 @@
   const off = (t) => '<div class="gzmp-ra is-1"><button type="button" class="gzmp-btn gznw-off" disabled>' + t + '</button></div>';
   function peek(i) {
     const st = bst(i);
-    const m = mask(openArt(i) + '<b class="gzme-low-t">第 ' + (i + 1) + ' 天 · ' + giftName(i) + '</b>' + off(st === 'hold' ? '第 ' + (i + 1) + ' 天即可领取' : '完成第 ' + (i + 1) + ' 天全部任务即可领取') + X, '礼物');
+    const m = mask(openArt(i) + '<b class="gzme-low-t">第 ' + (i + 1) + ' 天 · ' + giftName(i) + '</b>' + off(S.over ? '已结束' : st === 'hold' ? '第 ' + (i + 1) + ' 天即可领取' : '完成第 ' + (i + 1) + ' 天全部任务即可领取') + X, '礼物');
     if (GIFT[i].k === 'vip') until(m, GIFT[i].n);
   }
-  // 会员卡上的有效期：今天起 n 天
+  // 会员卡上的有效期：今天起 n 天（本来就是会员的往后接）；已经发了的直接给 grant 的结果
   function until(m, n) {
-    const t = new Date(Date.now() + n * 864e5), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
+    const t = new Date(typeof n === 'object' ? n.until : Math.max(Date.now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
     m.querySelectorAll('.gzvc-cf b, .gzrd-until b').forEach((b) => { b.textContent = ymd; });
   }
-  function took(i) { const a = at(); S.open[i] = 1; paint(a); }
+  // 开第 i 只礼盒：记下、发东西、小猪往前走。没发成返回 false
+  function took(i, give, felt) { const a = at(); if (!deal((o) => { o.open[i] = 1; if (felt) o.felt = felt; }, give)) return false; paint(a); return true; }
   function take(i) {
     const g = GIFT[i];
-    if (g.k === 'coin') { took(i); pay(g.n, '第 ' + (i + 1) + ' 天礼物', openArt(i)); return; }
-    if (g.k === 'felt') { pick(i); return; }
+    if (g.k === 'coin') { const art = openArt(i); if (took(i, () => pay(g.n, '新手礼物 · 第 ' + (i + 1) + ' 天'))) Me().gotCoins(g.n, '第 ' + (i + 1) + ' 天礼物', null, art); return; }
+    if (g.k === 'felt' || (g.k === 'back' && !S.felt)) { pick(i); return; }   // 第 5 天的礼盒先开、桌布还没挑过：牌背也自己挑
     if (g.k === 'vip') {
-      took(i); sfx();
-      const m = mask(openArt(i) + '<b class="gzme-low-t">会员体验卡 · ' + g.n + ' 天</b><p class="gzrd-until">有效期至 <b></b></p>' + btns(btn('关闭', 'data-no'), btn('查看会员权益', 'data-vc', true)), '会员', 'gzrd gznw-v');
-      until(m, g.n);
+      let v = null;
+      const art = openArt(i);
+      if (!took(i, () => { v = Shop().grant ? Shop().grant(g.n, 2) : null; return !!(v && v.ok); })) return;   // 2 = 刚送 3 天，不弹「会员剩余」
+      sfx();
+      const m = mask(art + '<b class="gzme-low-t">会员体验卡 · ' + g.n + ' 天</b><p class="gzrd-until">有效期至 <b></b></p>' + btns(btn('关闭', 'data-no'), btn('查看会员权益', 'data-vc', true)), '会员', 'gzrd gznw-v');
+      until(m, v || g.n);
       m.addEventListener('click', (e) => { if (e.target.closest('[data-vc]')) { m.remove(); if (Shop().openVc) Shop().openVc(); } });
       return;
     }
-    const id = felt()[0]; sfx();
-    const m = mask(clothArt(id, true) + '<b class="gzme-low-t">' + felt()[1] + '牌背</b><p>和桌布同款</p>' + btns(btn('换上', 'data-ok', true)), '牌背');
+    const id = backId();
+    if (!took(i, () => Shop().give('back', id))) return;
+    sfx();
+    const m = mask(clothArt(id, true) + '<b class="gzme-low-t">' + nameOf(id) + '牌背</b>' + (id === S.felt ? '<p>和桌布同款</p>' : '') + btns(btn('换上', 'data-ok', true)), '牌背');
     m.addEventListener('click', (e) => { if (e.target.closest('[data-ok]')) m.remove(); });
-    took(i);
   }
-  // 第 2 天：四张桌布挑一张，上面大图跟着换
+  // 第 2 天：四张桌布挑一张，上面大图跟着换。已经在商店买过的灰着，不能再挑
   function pick(i) {
-    let id = S.felt || 'qing';
-    const m = mask('<div class="gznw-pv"></div><b class="gzme-low-t">挑一张桌布</b><div class="gznw-pk" role="radiogroup">' + LOOK.map(([x, nm]) => '<button type="button" role="radio" data-id="' + x + '"><i style="' + feltBg(x, 'mini') + '"></i><span>' + nm + '</span></button>').join('') + '</div><p class="gznw-nx"><i></i>第 5 天送同款牌背</p>' + btns(btn('领取并换上', 'data-ok', true)), '挑一张桌布', 'gznw-pick');
-    const show = () => { m.querySelector('.gznw-pv').innerHTML = clothArt(id); m.querySelector('.gznw-nx i').style.backgroundImage = 'url(' + backImg(id) + ')'; m.querySelectorAll('[data-id]').forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); };
+    const cat = GIFT[i].k === 'back' ? 'back' : 'felt', T = cat === 'back' ? '挑一款牌背' : '挑一张桌布', no = LOOK.map(([x]) => x).filter((x) => owned(cat, x)), all = no.length === LOOK.length;
+    let id = LOOK.map(([x]) => x).find((x) => all || !no.includes(x));
+    const m = mask('<div class="gznw-pv"></div><b class="gzme-low-t">' + T + '</b><div class="gznw-pk" role="radiogroup">' + LOOK.map(([x, nm]) => '<button type="button" role="radio" data-id="' + x + '"' + (!all && no.includes(x) ? ' disabled' : '') + '><i style="' + (cat === 'back' ? 'background:center / cover no-repeat url(' + backImg(x) + ')' : feltBg(x, 'mini')) + '"></i><span>' + (!all && no.includes(x) ? '已有' : nm) + '</span></button>').join('') + '</div>' +
+      (cat === 'felt' && !S.open[4] ? '<p class="gznw-nx"><i></i>第 5 天送同款牌背</p>' : '') + btns(btn('领取并换上', 'data-ok', true)), T, 'gznw-pick' + (cat === 'back' ? ' is-back' : ''));
+    const show = () => { m.querySelector('.gznw-pv').innerHTML = clothArt(id, cat === 'back'); const nx = m.querySelector('.gznw-nx i'); if (nx) nx.style.backgroundImage = 'url(' + backImg(id) + ')'; m.querySelectorAll('[data-id]').forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); };
     show();
     m.addEventListener('click', (e) => {
       const b = e.target.closest('[data-id]');
       if (b) { id = b.dataset.id; show(); return; }
-      if (e.target.closest('[data-ok]')) { S.felt = id; m.remove(); sfx(); took(i); }
+      if (e.target.closest('[data-ok]')) { m.remove(); if (took(i, () => Shop().give(cat, id), cat === 'felt' ? id : '')) sfx(); }
     });
   }
   const loot = () => '<div class="gzid-loot"><div><i class="gzid-loot-c">' + Me().COIN + '</i><b>+' + fmt(BOX[0]) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (Shop().card ? Shop().card(0) : '') + '</span></i><b>会员 ' + BOX[1] + ' 天</b></div></div>';
   function openBox() {
     const rd = boxReady();
-    const m = mask('<div class="gzid-chestbig' + (rd ? ' is-ready' : '') + '">' + Day().chest(true, S.box ? 'empty' : '') + '</div><b class="gzme-low-t">新手宝箱</b>' + loot() + (rd ? btns(btn('领取', 'data-ok', true)) : off(S.box ? '已领取' : allDone() ? '第 ' + N + ' 天即可领取' : '完成全部新手任务即可领取') + X), '新手宝箱', 'gzid-chestm');
+    const m = mask('<div class="gzid-chestbig' + (rd ? ' is-ready' : '') + '">' + Day().chest(true, S.box ? 'empty' : '') + '</div><b class="gzme-low-t">新手宝箱</b>' + loot() + (rd ? btns(btn('领取', 'data-ok', true)) : off(S.box ? '已领取' : S.over ? '已结束' : allDone() ? '第 ' + N + ' 天即可领取' : '完成全部新手任务即可领取') + X), '新手宝箱', 'gzid-chestm');
     until(m, BOX[1]);
-    m.addEventListener('click', (e) => { if (e.target.closest('[data-ok]')) { m.remove(); S.box = 1; paint(); pay(BOX[0], '已开启新手宝箱', Day().chest(true, 'open')); } });
+    m.addEventListener('click', (e) => { 
+      if (!e.target.closest('[data-ok]')) return;
+      m.remove(); load();
+      if (!boxReady()) { paint(); return; }
+      let v = null;
+      const was = !!(Shop().vip && Shop().vip());
+      if (!deal((o) => { o.box = 1; }, () => pay(BOX[0], '新手宝箱') && !!(v = Shop().grant ? Shop().grant(BOX[1]) : null) && v.ok)) return;
+      paint(); Me().gotCoins(BOX[0], '已开启新手宝箱', () => { if (v && root.GongzhuId) root.GongzhuId.vipCard(v, was, BOX[1]); }, Day().chest(true, 'open'));
+    });
   }
   // 自己跳出来的只有这一张：第 1 天打完牌回来、之后每天第一次打开都是它。用户 12-24：写成广告语，不按天定制、不要说明文字
   const HEART = 'M0 9C-8 3-9.5-1-9.5-4A4.9 4.9 0 0 1 0-5.6 4.9 4.9 0 0 1 9.5-4C9.5-1 8 3 0 9Z', SPADE = 'M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.2L2.7 7.4h-5.4L-1.5 2.3c-.5 1-1.3 1.75-2.2 2.2C-6.3 5.7-9.2 4.1-9.2 1c0-4.2 4.6-7.4 9.2-12Z';
@@ -310,29 +392,37 @@
   const pic = (u, w, h, r) => { const id = 'gznwp' + (++gid); return '<clipPath id="' + id + '"><rect x="' + -w / 2 + '" y="' + -h / 2 + '" width="' + w + '" height="' + h + '" rx="' + r + '"/></clipPath><image href="' + u + '" x="' + -w / 2 + '" y="' + -h / 2 + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"/><rect x="' + -w / 2 + '" y="' + -h / 2 + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="none" stroke="' + INK + '" stroke-width="2"/>'; };
   const GCARD = '<rect x="-33" y="-21" width="66" height="42" rx="6" fill="#edcd78" stroke="' + INK + '" stroke-width="2"/><path d="M-32 6 6-20H20L-32 16Z" fill="#fff" opacity=".35"/><rect x="-29" y="-17" width="58" height="34" rx="3.5" fill="none" stroke="#a9802f" stroke-width="1"/>' + nose(0, 0, .95, '#c08f35', '#6d4d14');
   const FELT_T = '<clipPath id="gznwft"><rect x="-26" y="-26" width="52" height="52" rx="10"/></clipPath><g clip-path="url(#gznwft)"><path d="M-26-26h52v52h-52Z" fill="#fcebe0"/><image href="/assets/images/gongzhu/felt/qing-sun.svg?v=3" x="-8" y="-25" width="30" height="30"/><image href="/assets/images/gongzhu/felt/qing-hills.svg?v=3" x="-52" y="-4" width="79" height="30"/></g><rect x="-26" y="-26" width="52" height="52" rx="10" fill="none" stroke="' + INK + '" stroke-width="2"/>';
-  const RIB = '#dc9a2c';   // 底色是明黄，缎带用深一点的金，不然像透的
+  const HILL = '#fff1cb', RIB = '#dc9a2c';   // 底色是明黄，缎带用深一点的金，不然像透的
   const HAT = '<g transform="translate(97 21) rotate(17)"><g class="ht"><g transform="scale(1.5) translate(-24 -20)" stroke="' + INK + '" stroke-width="1.7" stroke-linejoin="round">' + LID.split(GOLD).join(RIB) + '</g></g></g>';
   // 横幅：两头折到后面、伸出弹窗外一点；五个大字
   const BANNER = '<g stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"><path d="M-10 214H26V255H-10l11-20.5Z" fill="#8f2a20"/><path d="M318 214H282V255h36l-11-20.5Z" fill="#8f2a20"/><path d="M9 246 26 255V243Z" fill="#5f1a13"/><path d="M299 246 282 255V243Z" fill="#5f1a13"/><path d="M9 196Q154 182 299 196V246Q154 232 9 246Z" fill="' + RED + '"/></g>';
   const TT = [...'新手五天乐'].map((c, i) => { const x = 50 + i * 52, y = 235.5 - (4 - (i - 2) * (i - 2)) * 1.7; return '<g class="ch" style="--i:' + i + '"><text x="' + x + '" y="' + (y + 2.5) + '" fill="#5f1a13">' + c + '</text><text x="' + x + '" y="' + y + '" fill="' + CREAM + '">' + c + '</text></g>'; }).join('');
+  /* 下半段：横幅底下就是这一页的那道坡——五天五只礼盒排在路上，坡顶一只宝箱；坡一直铺到弹窗底，按钮在坡上（用户 12-24：原来只有一块白底，太素） */
+  const ry = (x) => 322 - x * .034 - Math.sin(x / 308 * Math.PI) * 4;
+  const line = (a, b, f) => { let h = ''; for (let x = a; x <= b; x += 11) h += (h ? 'L' : 'M') + x + ' ' + P1(f(x)); return h; };
+  const WAY = [24, 69, 114, 159, 204, 263];
+  const road = () => '<path d="' + line(0, 308, (x) => 298 - Math.sin(x / 308 * Math.PI * 1.5 + .5) * 9) + 'V330H0Z" fill="#edb54a"/><path d="' + line(0, 308, ry) + 'V340H0Z" fill="' + HILL + '"/><path d="' + line(24, 266, ry) + '" fill="none" stroke="' + RED + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 7.4"/>' +
+    WAY.map((x, i) => { const y = P1(ry(x)), top = i === 5; return '<circle cx="' + x + '" cy="' + y + '" r="' + (top ? 5.5 : 4.5) + '" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="1.8"/><g class="wy" style="--i:' + i + '"><g class="wh">' +
+      (top ? Day().chest(true).replace('<svg', '<svg x="' + (x - 29) + '" y="' + P1(y - 51) + '" width="58" height="48.4"') : '<g transform="translate(' + (x - 16.5) + ' ' + P1(y - 38) + ') scale(.69)" stroke="' + INK + '" stroke-width="2.3" stroke-linejoin="round">' + GBOX.replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>') + '</g></g>'; }).join('');
   const poster = () => {
     const P = (root.GongzhuPig || {}).scene || {};
-    return '<div class="gznw-po" aria-hidden="true"><i class="bg"></i><svg viewBox="0 0 308 262"><defs><clipPath id="gznwrim"><path d="M-60-80H368V145H-60Z"/></clipPath></defs>' + paper() +
+    return '<div class="gznw-po" aria-hidden="true"><i class="bg"></i><svg viewBox="0 0 308 334"><defs><clipPath id="gznwrim"><path d="M-60-80H368V145H-60Z"/></clipPath></defs>' + paper() +
       '<path d="M96 139l10-15h96l10 15Z" fill="#6d1f18" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
       '<g clip-path="url(#gznwrim)"><g class="pg"><g transform="translate(64 -8) scale(.9)">' + (P.yay ? P.yay(HAT) : '') + '</g></g></g>' +
       '<g class="bxf" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"><path d="M96 138h116v62H96Z" fill="' + RED + '"/><path d="M141 138h26v62h-26Z" fill="' + RIB + '"/></g>' +
       toss(44, 74, 0, FELT_T) + toss(42, 136, 2, GCARD) + toss(265, 82, 1, pic(backImg('pond'), 42, 58, 5)) + toss(246, 146, 3, coin(-19, -19, 38)) + toss(282, 132, 4, coin(-14, -14, 28)) +
-      '<g class="bn">' + BANNER + TT + '</g></svg></div>';
+      road() + '<g class="bn">' + BANNER + TT + '</g></svg></div>';
   };
   function hello() {
-    const m = mask(poster() + '<p class="gznw-sb">福利多又多</p>' + btns(btn('去看看', 'data-ok', true)), '新手五天乐，福利多又多', 'gznw-hi');
+    const m = mask(poster() + btns(btn('去看看', 'data-ok', true)), '新手五天乐', 'gznw-hi');
     m.addEventListener('click', (e) => { if (e.target.closest('[data-ok]')) { m.remove(); open(); } });
   }
-  // 预览：余额只在这一页里假装涨，存档一分不动
-  function pay(n, title, art) { S.add += n; Me().gotCoins(n, title, null, art); }
-  const askHello = (now) => { if (now || !root.GZFlow) hello(); else root.GZFlow.add({ id: 'gznew', tier: 'got', when: () => true, show: hello }); };
+  /* 自己弹的那张：第 1 天打完牌 / 学完教程回到主页面，第 2 天起每天第一次打开。那天自己点进来过、宝箱都开了就不弹。在哪一刻出由 GZFlow 排（tier vip = 只在主页面本身） */
+  const seen = () => { if (!PV && mine() && load().hi !== today()) save((o) => { o.hi = today(); }); };
+  const due = () => (PV ? !page : !page && live() && !S.box && S.hi !== today() && (S.d > 1 || S.v.r > 0 || S.v.tut > 0));
+  const ask = () => { if (due() && root.GZFlow) root.GZFlow.add({ id: 'gznew', tier: 'vip', when: due, show: () => { seen(); hello(); } }); };
 
-  /* ───── 预览键：跳到第几天（上线时整段删掉） ───── */
+  /* ───── 预览键（只在 ?gznew=b）：跳到第几天 ───── */
   function pvBar() {
     if (CLEAN) return;
     const b = document.createElement('div'); b.className = 'gznw-bar';
@@ -344,7 +434,7 @@
       const w = x.dataset.d;
       reset(w); draw(); dot();
       if (w === 'e' || w === 'f') { if (page) paint(); else open(); return; }
-      close(); setTimeout(() => hello(), 380);
+      close(); setTimeout(hello, 380);
     });
   }
 
@@ -396,8 +486,8 @@
 .gznw-bk.a { transform: rotate(-16deg); } .gznw-bk.c { transform: rotate(16deg); } .gznw-bk.b { transform: none; }
 .gznw-fan { position: relative; display: block; width: 100%; height: 100%; }
 .gznw-m .gzid-loot .gzid-loot-vc > * { transform: translate(-50%, -50%) scale(.6) !important; }
-.gznw-hi .gzmp-rc { padding: 0 18px 16px; }
-.gznw-po { position: relative; width: calc(100% + 36px); margin: 0 -18px; } .gznw-po .bg { position: absolute; inset: 0 0 38px; border-radius: 16.5px 16.5px 0 0; background: #f3c65b; } .gznw-po svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
+.gznw-hi .gzmp-rc { padding: 0 18px 18px; gap: 6px; background: ${HILL}; }
+.gznw-po { position: relative; width: calc(100% + 36px); margin: 0 -18px; } .gznw-po .bg { position: absolute; inset: 0 0 10px; border-radius: 16.5px 16.5px 0 0; background: #f3c65b; } .gznw-po svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
 .gznw-po text { font: 700 46px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; text-anchor: middle; }
 .gznw-po :is(.pg, .ht, .bxf, .gf, .fl, .cf, .bn, .ch, .p2-al, .p2-ar) { transform-box: fill-box; transform-origin: 50% 50%; } .gznw-po :is(.bxf, .pg) { transform-origin: 50% 100%; } .gznw-po .p2-al { transform-origin: 100% 100%; } .gznw-po .p2-ar { transform-origin: 0 100%; }
 /* 出场：盒子抖两下 → 小猪顶着盒盖蹦出来、礼物和彩纸跟着撒开 → 横幅拉开、五个字挨个落下。之后只轻轻动 */
@@ -410,8 +500,9 @@
 .gznw-po .cf { animation: gznwCf 1.25s calc(.48s + var(--i) * .009s) both, gznwFl 3.4s ease-in-out calc(1.9s + var(--i) * .11s) infinite; } @keyframes gznwCf { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3) rotate(-160deg); animation-timing-function: cubic-bezier(.1, .75, .4, 1); } 8% { opacity: 1; } 50% { transform: translate(calc(var(--dx) * -.06), -26px) rotate(40deg); animation-timing-function: cubic-bezier(.5, 0, .7, 1); } 100% { opacity: 1; transform: none; } }
 .gznw-po .bn { animation: gznwBn .5s cubic-bezier(.3, 1.5, .5, 1) .72s both; } @keyframes gznwBn { 0% { opacity: 0; transform: scale(.3, .7); } 12%, 100% { opacity: 1; } }
 .gznw-po .ch { animation: gznwCh .5s calc(1s + var(--i) * .09s) both, gznwChW 4.2s ease-in-out calc(3s + var(--i) * .1s) infinite; } @keyframes gznwCh { 0% { opacity: 0; transform: translateY(-34px) scale(1.7); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 45% { opacity: 1; transform: scale(1.12, .84); } 72% { transform: translateY(-4px) scale(.97, 1.05); } 100% { opacity: 1; transform: none; } } @keyframes gznwChW { 0%, 12%, 100% { transform: none; } 6% { transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .gznw-po svg *, .gznw-hi .gznw-sb { animation: none !important; } }
-.gznw-hi .gznw-sb { margin: -4px 0 2px; font-size: 18px; font-weight: 700; letter-spacing: .22em; text-indent: .22em; color: ${INK}; animation: gznwSb .4s ease-out 1.5s both; } @keyframes gznwSb { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .gznw-po svg * { animation: none !important; } }
+.gznw-po .wy { transform-box: fill-box; transform-origin: 50% 100%; animation: gznwWy .5s calc(1.35s + var(--i) * .09s) both; } @keyframes gznwWy { 0% { opacity: 0; transform: translateY(6px) scale(.3); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 50% { opacity: 1; transform: translateY(-9px) scale(1.06, 1.04); animation-timing-function: cubic-bezier(.5, 0, .8, .6); } 78% { transform: scale(1.06, .92); } 100% { opacity: 1; transform: none; } }
+.gznw-po .wh { transform-box: fill-box; transform-origin: 50% 100%; animation: gznwWh 4.2s calc(2.9s + var(--i) * .14s) infinite; } @keyframes gznwWh { 0%, 16%, 100% { transform: none; animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 6% { transform: translateY(-4px) rotate(-2deg); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 12% { transform: scale(1.03, .96); } }
 .gznw-vc { position: relative; display: block; font-style: normal; width: 100%; height: 100%; } .gznw-vc .gzvt-mini.gzvt-big { position: absolute; left: 50%; top: 50%; width: 300px; height: 185px; margin: -92.5px 0 0 -150px; filter: none; animation: none; transform: rotate(-8deg) scale(.128); }
 .gznw-vc .gzvt-mini.gzvt-big > .gzvc-card { transform: none; } .gznw-vc .gzvc-card::after { content: none !important; }
 .gznw-amt { display: inline-flex; align-items: center; gap: 5px; vertical-align: -2px; font: 700 1.15em/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; } .gznw-amt .gzme-coin { width: 1.15em; height: 1.15em; }
@@ -441,7 +532,7 @@
 .gznw-tbl { --sh: 150px; position: relative; width: 100%; height: 150px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px rgba(29, 27, 24, .8); overflow: hidden; }
 .gznw-pv { width: 100%; } .gznw-tbl .gznw-fan { position: absolute; left: 27%; top: 50%; width: 0; height: 0; } .gznw-tbl .gznw-bk { width: 58px; height: 81px; left: 0; top: 0; margin: -42px 0 0 -29px; border-radius: 6px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .5), 0 3px 8px rgba(20, 18, 15, .2); }
 .gznw-pk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; } .gznw-pk button { display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #6a6358; font: 700 14px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gznw-pk i { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(29, 27, 24, .25); } .gznw-pk .on { color: ${RED}; } .gznw-pk .on i { box-shadow: 0 0 0 2px ${CREAM}, 0 0 0 4.5px ${RED}; }
+.gznw-pk i { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(29, 27, 24, .25); } .gznw-pk :disabled { opacity: .45; cursor: default; } .gznw-pick.is-back .gznw-pk { padding: 0 12px; gap: 16px; box-sizing: border-box; } .gznw-pick.is-back .gznw-pk i { aspect-ratio: 5 / 7; border-radius: 7px; } .gznw-pk .on { color: ${RED}; } .gznw-pk .on i { box-shadow: 0 0 0 2px ${CREAM}, 0 0 0 4.5px ${RED}; }
 .gznw-bk > svg { display: block; width: 100%; height: 100%; border-radius: inherit; }
 .gznw-nx { display: flex; align-items: center; gap: 8px; } .gznw-nx i { width: 19px; height: 27px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .6); background: center / 100% 100% no-repeat; }
 .gznw-m .gzmp-rc { position: relative; }
@@ -461,8 +552,16 @@
 .gz-app:not(.is-cover) ~ .gznw-bar { display: none; } .gznw:has(~ .gznw-bar) .gznw-ts, .gznw-bar ~ .gznw .gznw-ts { padding-bottom: 60px; }
 `;
   document.head.appendChild(css);
-  // add：预览里假装领到的猪币；pv：只给测试脚本用
-  root.GongzhuNew = { on: () => true, news, open, page: () => page, add: () => S.add, pv: (w) => { if (w) { reset(w); paint(); } else { const i = at(); if (i < N) { TASKS[i].forEach((t) => { S.got[t[0]] = 1; }); if (!S.felt && i) S.felt = 'pond'; took(i); } } }, icon: ICON, title: '新手五天乐', hello: () => hello() };
-  const go = () => { pvBar(); if (/[2-5]/.test(S.w)) askHello(); };
+  // mine 这个号归这里管 / live 还在 7 天里 / on 右上角出不出（gongzhu-mn-pv.js）；mark 打牌时做到的；pv 只给测试脚本用（预览里换天、把当前这天做完）
+  root.GongzhuNew = { mine, live, on, news, mark, open, page: () => page, icon: ICON, title: '新手五天乐', hello };
+  if (PV) root.GongzhuNew.pv = (w) => { if (w) { reset(w); paint(); } else { const i = at(); if (i < N) { TASKS[i].forEach((t) => { S.got[t[0]] = 1; }); if (!S.felt && i) S.felt = 'pond'; took(i, null); } } };
+  const go = () => {
+    if (PV) { pvBar(); if (/[2-5]/.test(S.w)) ask(); return; }
+    if (!mine()) return;
+    ask(); dot();
+    const c = document.getElementById('gzCover');   // 打完牌回到主页面、隔天切回来：再看一次该不该弹
+    if (c) new MutationObserver(() => { if (!c.hidden) ask(); }).observe(c, { attributes: true, attributeFilter: ['hidden'] });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); });
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })(window);

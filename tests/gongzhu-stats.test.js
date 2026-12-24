@@ -314,3 +314,28 @@ test('后台线程不回话：到点改用本机算法、迟到的结果丢掉�
   reply({ id: sent[2].id, card: 7 });
   assert.equal(await p, 'worker 7');
 });
+
+test('累计数 cum（新手五天乐用）：每局只加一次；第一可以并列；第一次记时从 rx 接上；真人局不算托管', () => {
+  const s = S.empty();
+  S.note(s, snap('s:1', 1, { mine: [R.SHEEP], scores: [100, 0, 0, -50] }), 1000);
+  S.note(s, snap('s:1', 1, { mine: [R.SHEEP], scores: [100, 0, 0, -50] }), 1001);   // 重放
+  S.note(s, snap('s:1', 2, { mine: [R.DOUBLER], scores: [50, 50, 0, -100] }), 1002);
+  S.note(s, snap('s:1', 3, { mine: [R.PIG], scores: [-100, 0, 0, 0] }), 1003);
+  assert.deepEqual(s.cum, { r: 3, sh: 1, db: 1, fi: 2, ps: 2, fr: 0 });
+  S.note(s, snap('n:1', 1, { mode: 'net', friends: 1, scores: [0, 0, 0, 0] }), 1004);
+  S.note(s, snap('n:1', 2, { mode: 'net', friends: 1, auto: true, scores: [-1, 0, 0, 0] }), 1005);
+  assert.equal(s.cum.fr, 1);
+  delete s.cum;                                     // 上线前打过几局、还没有 cum 的存档
+  S.note(s, snap('s:2', 1, { scores: [-10, 0, 0, 0] }), 1006);
+  assert.deepEqual(s.cum, { r: 6, sh: 1, db: 1, fi: 0, ps: 0, fr: 1 });
+});
+
+test('newborn：只有上线以后才有的新号算；老玩家怎么都不算', () => {
+  const T = S.NEW_AT, led = (t) => ({ coins: 1, led: [{ t, why: '新手礼', n: 1 }] });
+  assert.equal(S.newborn(null, null), true);
+  assert.equal(S.newborn(led(T + 1), S.empty()), true);
+  assert.equal(S.newborn(led(T - 1), S.empty()), false);
+  assert.equal(S.newborn(led(T + 1), { games: [{ t: T - 5 }] }), false);   // 账本后来才有的老玩家
+  assert.equal(S.newborn(led(T + 1), { games: [], fold: { games: 3 } }), false);
+  assert.equal(S.newborn({ coins: 5, led: [] }, null), false);
+});

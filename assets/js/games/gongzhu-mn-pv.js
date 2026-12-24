@@ -154,7 +154,7 @@
   const hit = (b) => { if (b) b.click(); };
   const GO = {
     me: () => { const G = window.GongzhuId, A = window.GongzhuAcct; if (!guest()) Me().edit(); else if (G && G.login) G.login('id'); else if (A) A.login(); },
-    new: () => window.GongzhuNew.open(),   // 新手五天乐（gongzhu-new-pv.js，预览 ?gznew=b 才有）
+    new: () => window.GongzhuNew.open(),   // 新手五天乐（gongzhu-new-pv.js，新号头 7 天才有）
     sign: () => Me().open('sign'),
     task: () => Me().open('task'),
     medal: () => (window.GongzhuRec ? window.GongzhuRec.medal() : Me().open('medal')),   // GongzhuRec = 新版战绩 / 勋章页（gongzhu-rec-pv.js，?gzrec=0 不加载）

@@ -976,17 +976,20 @@
       if (vc) paintVc();
       return { until: d.vip, tier: vtier(), ok };
     };
+    // 新手五天乐送的桌布 / 牌背（2026-12-24）：记成已有、当场换上；没存进去返回 false，由叫的那边说
+    giveNow = (cat, id) => { const ok = deal(0, '', () => { if (!d.own[cat].includes(id)) d.own[cat].push(id); d.use[cat] = id; }, true); applyLooks(); return ok; };
+    ownNow = (cat, id) => { pull(); return d.own[cat].includes(id); };
     cardNow = (i) => bigCard(i == null ? (vipOn() ? vtier() : 0) : i);   // 不给档位 = 自己现在这档（名字、到期日本来就是真的）
     vcOpen = openVc;
     everNow = () => !!(d.vip || d.vsince);
   }
 
-  let grantNow = null, cardNow = () => '', vcOpen = () => {}, everNow = () => false;
+  let grantNow = null, giveNow = null, ownNow = () => false, cardNow = () => '', vcOpen = () => {}, everNow = () => false;
 
   let vipNow = () => false;
   let noteNow = () => {};
   let rateNow = () => ({ sg: 1.2, tk: 1.2, off: 0.9 });
   let mkCapNow = () => 1;
   let namesNow = () => {};
-  root.GongzhuShopPv = { create, felt: feltCss, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), names: () => namesNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
+  root.GongzhuShopPv = { create, felt: feltCss, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), names: () => namesNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), give: (cat, id) => (giveNow ? giveNow(cat, id) : false), own: (cat, id) => ownNow(cat, id), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
 })(window);

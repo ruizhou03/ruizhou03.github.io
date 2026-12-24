@@ -481,10 +481,11 @@
     '<g transform="rotate(-6 17 11)"><rect x="2" y="2.5" width="30" height="18" rx="3" fill="url(#gzidvc)" stroke="#c99a3a" stroke-width="1.2"/>' +
     '<circle cx="8" cy="8" r="3" fill="none" stroke="#e9c66e" stroke-width="1"/><circle cx="7" cy="8" r=".7" fill="#e9c66e"/><circle cx="9" cy="8" r=".7" fill="#e9c66e"/>' +
     '<path d="M13 8h12M6 15h20" stroke="#e9c66e" stroke-width="1.2" stroke-linecap="round" opacity=".75"/><path d="M6 17.6h9" stroke="#e9c66e" stroke-width="1" stroke-linecap="round" opacity=".45"/></g></svg>';
+  const N5 = () => root.GongzhuNew;   // 新手五天乐（gongzhu-new-pv.js）：mine = 这个号归它管（三天版不出）；live = 还在 7 天里（账号三条在它的「更多奖励」里）
   let nbEl = null;
   function paintNb() {
     const o = nb();
-    if (root.GongzhuNew && root.GongzhuNew.on()) o.live = false;   // 预览 ?gznew=b：新手任务都在「新手五天乐」那一页，任务页不再放
+    if (N5() && N5().mine()) o.live = false;   // 「新手五天乐」上线以后的新号：新手任务都在那一页，任务页不再放
     const hero = document.querySelector('.gzmp-hero');
     if (!o.live) { if (nbEl) { nbEl.remove(); nbEl = null; } return false; }
     if (!hero) return true;
@@ -544,7 +545,7 @@
     if (!tabs) return;
     const it = ITEMS(), left = it.filter((x) => !x.done).length;
     let b = tabs.querySelector('[data-tktab="k"]'), pane = tabs.closest('.gzmp-sign').querySelector('[data-tkpane="k"]');
-    if (nb().live || !left) { if (b) b.remove(); if (pane) pane.remove(); return; }
+    if (N5() && N5().mine() ? N5().live() || !left : nb().live || !left) { if (b) b.remove(); if (pane) pane.remove(); return; }
     const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到<span class="wd">手机</span>桌面' };   // 最窄的手机上「手机」两个字收起来，不然伸到按键底下
     const RW = { pw: GIFT, mail: GIFT, home: HOME_GIFT };   // 做完了也标着奖励是多少（2026-12-23 用户）
     const rowsH = it.map((x) => { const n = x.done ? RW[x.k] : x.n; return '<div class="gzmp-tk"><span class="nm">' + dayIc(x.k) + '<span class="t">' + NM[x.k] + '</span>' + (n ? '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(n) + '</b>' : '') + '</span>' +
@@ -615,17 +616,18 @@
   let expForced = false;
   function expPop() {
     const o = nb(), force = !expForced && /[?&]gzid=[^&]*,exp/.test(q);
-    if (o.live || (o.exp && !force) || document.querySelector('.gzid-exp')) return;
+    if (o.live || (N5() && N5().live()) || (o.exp && !force) || document.querySelector('.gzid-exp')) return;
     if (!o.newb && !force) return;   // 上线前的老玩家没当过新手，不弹「已结束」
     if (document.querySelector('.gzmp-mask, .gzac-m, .gzsh-cf, #sa-overlay.open')) return;   // 别的弹窗开着：等下次打开「我的」再弹
     if (!document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]')) return;   // 只在打开「我的」时弹（2026-12-17 用户），一进游戏不弹
     const left = ITEMS().filter((x) => !x.done);
     if (!left.length) return;
     o.exp = 1; setNb(o); expForced = true;
+    const END = N5() && N5().mine() ? '新手五天乐已结束' : '新手限时任务已结束';
     const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到手机桌面' };
-    const m = mask(ART_EXP + '<b class="gzme-low-t">新手限时任务已结束</b><p class="gzid-exp-p">以下任务已移入「任务 · ' + (document.querySelector('.gzmp-sign [data-tkpane="a"]') ? '福利' : '账号') + '」<br>完成仍可领取奖励</p>' +
+    const m = mask(ART_EXP + '<b class="gzme-low-t">' + END + '</b><p class="gzid-exp-p">以下任务已移入「任务 · ' + (document.querySelector('.gzmp-sign [data-tkpane="a"]') ? '福利' : '账号') + '」<br>完成仍可领取奖励</p>' +
       '<div class="gzid-exp-list">' + left.map((x) => '<div><i class="gzid-ic">' + x.ic + '</i><b>' + NM[x.k] + '</b>' + (x.n ? '<i class="gzac-rw">' + COIN + '+' + fmt(x.n) + '</i>' : '') + '</div>').join('') + '</div>' +
-      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>知道了</button><button type="button" class="gzmp-btn is-pri" data-go>去完成</button></div>', '新手限时任务已结束');
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>知道了</button><button type="button" class="gzmp-btn is-pri" data-go>去完成</button></div>', END);
     m.classList.add('gzid-exp');
     // 点「知道了」或「去完成」都一样（2026-12-17 用户）：关窗 → 页面自己滑到今日任务、「账号」栏居中 → 切到「账号」、栏名亮一圈 → 三条的「去…」键闪两下
     m.addEventListener('click', (e) => {
@@ -734,5 +736,5 @@
   css.rel = 'stylesheet';
   css.href = '/assets/css/gongzhu-id-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuId = { pid, pwDialog, login, bindMail, vipCard };
+  root.GongzhuId = { pid, pwDialog, login, bindMail, vipCard, acct: () => { const o = {}; ITEMS().forEach((x) => { o[x.k] = x.done ? 1 : 0; }); return o; } };
 })(window);

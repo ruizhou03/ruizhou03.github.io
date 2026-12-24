@@ -14,6 +14,7 @@
  *   games: [Game]          // 最早的在前，最多 CAP（500）条；更早的折叠进 fold
  *   fold: Agg | null       // 折叠掉的老盘的汇总（就是汇总器 step() 的中间状态，所以名次 / 连续不当猪 / 徽章都接得上）
  *   abandoned: n           // 中途放弃的盘数
+ *   cum: { r, sh, db, fi, ps, fr }  // 从头累计的局数：打了 / 收到羊 / 吃到变压器 / 单局第一（并列也算）/ 单局得分为正 / 有别的真人一起（2026-12-24 起记，给「新手五天乐」用；rx 只留 96 小时，不够）
  *   live: { solo: Live|null, net: Live|null }
  *   done: { id: 落成时间 } // 最近落成过的盘（去重用，只留 24 小时 / 60 条） }
  * Live = { id, t0, at, r: { 局号: Round } }
@@ -122,6 +123,10 @@
       // （2026-12-22 边界排查：新手限时任务看前 3 天的累计，留 48 小时第 3 天进度会倒退；每日任务照旧自己按当天过滤）
       if (fresh) {
         const x = live.r[k];
+        const c = store.cum || (store.cum = (store.rx || []).reduce((a, y) => ({ r: a.r + 1, sh: a.sh + (y.sh ? 1 : 0), db: a.db + (y.dbl ? 1 : 0), fi: 0, ps: 0, fr: a.fr + (y.fr ? 1 : 0) }), { r: 0, sh: 0, db: 0, fi: 0, ps: 0, fr: 0 }));
+        c.r++; c.sh += x.sh ? 1 : 0; c.db += x.dbl ? 1 : 0; c.fr += x.fr ? 1 : 0;
+        if (Array.isArray(L.scores) && L.scores.every((v) => v <= L.scores[0])) c.fi++;
+        if (x.s > 0) c.ps++;
         store.rx = (store.rx || []).filter((y) => now - y.t < 96 * 3600e3);
         store.rx.push({ t: now, m: slot === 'net' ? 'n' : 's', pig: x.pig, sh: x.sh, dbl: x.dbl, ah: x.ah, gs: x.gs, fr: x.fr });
       }
@@ -300,6 +305,14 @@
   }
 
   /* ───── 浏览器部分：localStorage 读写、给 gongzhu.js 的 note、open() ───── */
+  /* 「新手五天乐」上线（2026-12-24）以后才有的新号：看猪币账本第一笔是哪天的；还没有账本就看有没有打过牌。老玩家一律 false。
+   * 用在 gongzhu-new-pv.js（右上角出不出「新手」）和 gongzhu.js（没改过设置的新号默认打入门机器人） */
+  const NEW_AT = Date.UTC(2026, 11, 24, 23, 0);
+  function newborn(me, st) {
+    if (st && (st.fold || (Array.isArray(st.games) && st.games.some((g) => g && g.t < NEW_AT)))) return false;
+    const t0 = me && Array.isArray(me.led) && me.led[0] && me.led[0].t;
+    return t0 ? t0 >= NEW_AT : !(me && typeof me.coins === 'number');
+  }
   function browser(root) {
     if (typeof root.localStorage === 'undefined' && typeof root.document === 'undefined') return {};
     const qs = new URLSearchParams(root.location ? root.location.search : '');
@@ -312,6 +325,7 @@
     }
     const B = {
       KEY,
+      newborn() { const J = (k) => { try { return JSON.parse(root.localStorage.getItem(k) || 'null'); } catch (_) { return null; } }; return newborn(J('gz.mepv.v1'), J(KEY)); },
       variant: PV,
       picked: true,   // 2026-11-23 用户挑定甲（档案卡）
       note(snap) { const s = read(); note(s, snap); write(s); },
@@ -335,5 +349,5 @@
     return B;
   }
 
-  return { VER, CAP, BADGES, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, tierKey, demoStore, browser };
+  return { VER, CAP, BADGES, NEW_AT, newborn, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, tierKey, demoStore, browser };
 });

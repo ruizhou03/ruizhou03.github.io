@@ -1423,7 +1423,6 @@
       });
     }
     // 弹窗挂在哪：正开着的那一页（兑换中心 / 签到 / 任务），都没开就挂在最外面
-    const pvAdd = () => (root.GongzhuNew ? root.GongzhuNew.add() : 0);   // 预览 ?gznew=b 里假装领到的猪币，只加在显示上，不进存档（没加载时恒为 0）
     const DH = () => (root.GongzhuNew && root.GongzhuNew.page()) || (root.GongzhuDh && root.GongzhuDh.page());   // 新手五天乐 / 兑换中心：领到猪币的弹窗开在这张整页里，金币飞进它右上角的余额
     const host = () => DH() || (panel && panel.isConnected ? panel : document.body);
     function redeem(prefill) {
@@ -1527,7 +1526,7 @@
     /* 别处发猪币也用兑换成功那张卡（2026-12-17 用户：登录成功照猪币的样式）：猪抱金币 + 标题 + 「+N 猪币」+「收下」，
      * 关掉时金币雨落进余额（钱要已经记进账本）；then = 雨落完以后接着做的事 */
     function gotCoins(n, title, then, art, shut) {   // shut：弹窗一关就叫；art：换一张插画（2026-12-17 用户：设密码 / 绑邮箱 / 放桌面各有自己的成功图；里面放一个 .gzrd-big 当金币雨起点）
-      const to = read().coins + pvAdd();
+      const to = read().coins;
       document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(to - n); });   // 余额先显示到账前的数，金币雨落完再滚上去
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzrd gzrd-coin';
@@ -1634,7 +1633,7 @@
     /* 2026-12-22 边界排查：两步的钱当场一起入账，定时器只管演——以前每格到点才发，补完半秒内返回主页面，差额就没了。
      * held = 已经入账、动画还没演到的那部分：余额先按没到账的显示，一格一格放出来；关页 / 重画就直接是真数 */
     let held = 0, heldRun = 0;
-    const shown = () => read().coins - held + pvAdd();
+    const shown = () => read().coins - held;
     function makeUpAd(d, day) {   // day = 点下去那天（看视频看过了零点，还算那天的一次）
       const s = read(), t = today(), set = signedDays(s), vip = VIP();
       if (set.has(d) || !mkLeftN(s, day)) return;

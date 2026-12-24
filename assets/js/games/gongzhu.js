@@ -561,7 +561,9 @@
   function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (_) { return false; /* 无痕模式等：不存也能玩 */ } }
 
   // ?gztut= 预览（2026-12-10）：第一次来的设备默认入门场（数据：新人直接进普通场交门票，没打完第一局就走）
-  const settings = Object.assign({ tier: GZTUT_PV && !readJSON(SETTINGS_KEY) ? 'easy' : 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
+  // 2026-12-24 跟「新手五天乐」一起上线：那以后才有的新号，没自己改过档位的一律默认入门（以前只有从教程进来的才是入门，直接点「我会玩」的默认普通，一上来就老输）
+  const NEWBORN = !!(window.GongzhuStats && GongzhuStats.newborn && GongzhuStats.newborn());
+  const settings = Object.assign({ tier: NEWBORN || (GZTUT_PV && !readJSON(SETTINGS_KEY)) ? 'easy' : 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
   // 玩法变体不开放（2026-12-07 用户定，只打基础玩法）：以前存过的变体一律作废，只留「终点」——单机开局、开联机房间都按基础玩法
   settings.rules = R.normalizeRules(HOME_B ? { end: (settings.rules || {}).end } : settings.rules);
   if (GZEXP && (GZEXP_NEW || typeof settings.expose !== 'boolean')) settings.expose = !GZEXP_NEW && !!(readJSON(ADV_KEY) || readJSON(SETTINGS_KEY));
@@ -6772,6 +6774,7 @@
         return true;
       },
       send(ev) {
+        if (ev.kind === 'prop' && window.GongzhuNew) window.GongzhuNew.mark('emo');   // 新手任务「点别家头像互动 1 次」
         if (!match || !match.online || !online) return;
         const body = ev.kind === 'prop' ? { to: srv(ev.to), prop: ev.prop } : { text: ev.text };
         if (ev.kind === 'prop' && Number.isInteger(ev.v)) body.v = ev.v;   // ?gzemo3：这次播第几套（大家按同一个 v 播）
