@@ -985,8 +985,10 @@ body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) > :not(.gz-notic
 .gzlg-cats button:last-child { padding-bottom: 0; }
 .gzlg-cats button:active { opacity: 0.6; }
 .gzlg-cats .nm { white-space: nowrap; }
-.gzlg-cats i { display: block; height: 8px; }
-.gzlg-cats u { display: block; height: 8px; border-radius: 0 4px 4px 0; text-decoration: none; }
+.gzlg-cats i { position: relative; display: block; height: 8px; }
+.gzlg-cats u { position: absolute; top: 0; left: 0; min-width: 6px; height: 8px; border-radius: 0 4px 4px 0; text-decoration: none; }
+.gzlg-cats .two u.up { left: 50%; } .gzlg-cats .two u.dn { left: auto; right: 50%; border-radius: 4px 0 0 4px; }
+.gzlg-cats .two::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: #1d1b18; }   /* 0 */
 .gzlg-cats u.up { background: #3d6b4f; } .gzlg-cats u.dn { background: #b4392c; }
 .gzlg-cats b { text-align: right; white-space: nowrap; font: 700 16px/1.3 'GZ Num', Georgia, serif; }
 .gzlg-list { scroll-margin-top: 4px; }
