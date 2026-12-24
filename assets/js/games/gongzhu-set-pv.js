@@ -49,7 +49,7 @@
   function set() {
     const k = K(), Z = Me().size, now = Z.now(), Au = root.GongzhuAudio, pr = Au ? Au.prefs() : null;
     const card = (x) => { const u = Z.u(x); return Z.card(12, 'position:relative;display:block;width:' + f(u) + 'px;height:' + f(u * 1.44) + 'px;--q:' + f(u) + 'px;'); };
-    const top = '<div class="gzdy is-set" style="--ch:' + f(Z.u('l') * 1.44) + 'px"><div class="sky" aria-hidden="true"><i class="sun"></i>' + k.cloud('46%', '20%', 50, 0) + k.cloud('8%', '40%', 38, -9) + k.cloud('86%', '9%', 34, -16) + '</div><div class="hd"><p>手牌大小</p></div>' +
+    const top = '<div class="gzdy is-set" style="--ch:' + f(Z.u('l') * 1.44) + 'px"><div class="sky" aria-hidden="true"><i class="sun"></i>' + k.cloud('46%', '20%', 50, 0) + k.cloud('8%', '40%', 38, -9) + k.cloud('86%', '9%', 34, -16) + '</div><h3>手牌大小</h3>' +
       '<div class="sp"><i class="bk" aria-hidden="true">' + layer(k.far, A) + k.tree(.28, k.far, 'c', 28, B) + k.tree(.7, k.far, 'h', 28, B) + k.tree(-.5, k.far, 's', 28, B) + k.tree(1.5, k.far, 's', 28, B) + layer(k.mid, B) +
       '<svg class="hl" viewBox="0 0 100 ' + k.H + '" preserveAspectRatio="none">' + k.hill(k.yy, CREAM) + '<path class="r0" d="' + k.line(k.yy, -3, 4, 200) + '"/></svg>' + k.tuft(.27, 100, 20) + k.tuft(.69, 86, 22) + '</i>' +
       '<div role="group" aria-label="手牌大小">' + SIZES.map(([v, t, u]) => '<button type="button" class="sz" data-hs="' + v + '" aria-pressed="' + (v === now) + '" aria-label="' + t + '" style="left:' + f(u * 100) + '%;top:' + f(k.yy(u)) + 'px;--c:' + f(Z.u(v) * 1.44) + 'px">' + card(v) + '<i class="pole"></i><em></em><b>' + t + '</b></button>').join('') + '</div></div></div>';
@@ -84,9 +84,8 @@
 .gzst .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
 .gzst .gzmp-body > * { flex: none; }
 /* 设置：天和坡占掉别的剩下的高，但不会矮过一张大牌加坡 */
-.gzst .gzdy.is-set { flex: 3 0 auto; min-height: calc(var(--ch) + 148px); max-height: calc(var(--ch) + 284px); } .gzst .gzdy.is-set { background: linear-gradient(#f8ebe0, #f6e2d5 calc(100% - 18px), #fffdf8 calc(100% - 18px)); }
+.gzst .gzdy.is-set { flex: 3 0 auto; min-height: calc(var(--ch) + 148px); max-height: calc(var(--ch) + 250px); } .gzst .gzdy.is-set { background: linear-gradient(#f8ebe0, #f6e2d5 calc(100% - 18px), #fffdf8 calc(100% - 18px)); }
 .gzdy.is-set .sun { left: 30%; right: auto; top: 22%; }
-.gzdy.is-set .hd p { font-size: 25px; letter-spacing: .04em; }
 .gzdy.is-set .sp { bottom: 16px; } .gzdy.is-set .sp > * { inset: 0; } .gzdy.is-set .bk > * { position: absolute; }
 .gzdy .sz { position: absolute; display: grid; justify-items: center; margin: 0; padding: 0 9px 4px; border: 0; background: none; color: #6a6358; font: inherit; cursor: pointer; transform: translate(-50%, calc(-16px - var(--c))); -webkit-tap-highlight-color: transparent; }
 .gzdy .sz .gz-card { transform-origin: 50% 100%; box-shadow: 0 3px 8px rgba(20, 18, 15, .2); transition: transform .24s cubic-bezier(.3, 1.4, .5, 1), box-shadow .2s; }
@@ -101,14 +100,16 @@
 .gzdy .sz:focus-visible { outline: 2px solid #1d1b18; outline-offset: 2px; border-radius: 10px; }
 .gzst-hand { padding: 6px 0 4px; background: #fffdf8; overflow: hidden; } .gzst-hand .gzme-ref-hand { margin: 0; } .gzst-hand .gzme-pvh { transform-origin: 50% 100%; }
 .gzst-ls { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 12px 20px 0; }
-.gzst-ls h3 { display: flex; align-items: center; gap: 16px; margin: 0; padding: 6px 0; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .3em; color: #6a6358; white-space: nowrap; }
-.gzst-ls h3::before, .gzst-ls h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzst-ls h3::before { margin-right: .3em; }
+/* 两段的标题一个样：细线夹着小字、居中（「手牌大小」原来是左上角一行大字，比页名还大，2026-12-24 用户说奇怪） */
+.gzst h3 { display: flex; align-items: center; gap: 16px; margin: 0; padding: 6px 0; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .3em; color: #6a6358; white-space: nowrap; }
+.gzst h3::before, .gzst h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzst h3::before { margin-right: .3em; }
+.gzst .gzdy h3 { position: absolute; z-index: 2; left: max(20px, calc(50% - 280px)); right: max(20px, calc(50% - 280px)); top: 2px; } .gzst .gzdy h3::before, .gzst .gzdy h3::after { background: #dcc6b6; }
 .gzst-ls ul { list-style: none; margin: 0; padding: 0; }
 .gzst-ls li { display: flex; align-items: center; gap: 12px; min-height: 64px; } .gzst-ls li + li { border-top: 1px solid #f0e9dc; }
 .gzst-ls li > i { flex: none; width: 44px; height: 44px; } .gzst-ls li > i svg { display: block; width: 100%; height: 100%; }
 .gzst-ls li > b { flex: 1; font-size: 17px; letter-spacing: .04em; }
-.gzst-ls [role="switch"] { position: relative; flex: none; width: 56px; height: 32px; margin: 0; padding: 0; box-sizing: border-box; border-radius: 16px; border: 1.6px solid #1d1b18; background: #ebe5d8; cursor: pointer; transition: background .2s; -webkit-tap-highlight-color: transparent; }
-.gzst-ls [role="switch"] i { position: absolute; left: 2.4px; top: 2.4px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; background: #fffdf8; border: 1.6px solid #1d1b18; transition: transform .2s; }
+.gzst-ls [role="switch"] { position: relative; flex: none; width: 56px; height: 32px; margin: 0; padding: 0; box-sizing: border-box; border-radius: 16px; border: 0; box-shadow: inset 0 0 0 1.6px #1d1b18; background: #ebe5d8; cursor: pointer; transition: background .2s; -webkit-tap-highlight-color: transparent; }
+.gzst-ls [role="switch"] i { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf8; box-shadow: inset 0 0 0 1.6px #1d1b18; transition: transform .2s; }   /* 描边用内阴影：写成 border 会被浏览器取整变细，圆钮就偏上（2026-12-24 用户看出来的） */
 .gzst-ls [role="switch"][aria-checked="true"] { background: #b4392c; } .gzst-ls [role="switch"][aria-checked="true"] i { transform: translateX(24px); }
 .gzst .gzst-end { flex: 1 0 auto; position: relative; display: block; min-height: calc(env(safe-area-inset-bottom, 0px) + 20px); overflow: hidden; background: #fffdf8; } .gzst-end > * { position: absolute; }
 .gzst-end .sh { left: 58%; top: calc(50% - 40px); width: 76px; height: clamp(0px, calc((100% - 104px) * 999), 76px); } .gzst-end .sh svg { display: block; width: 100%; height: 100%; }   /* 底下剩得多才有这只羊 */

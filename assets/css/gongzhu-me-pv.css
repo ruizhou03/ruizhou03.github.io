@@ -96,7 +96,7 @@
 .gzme-sws { gap: 2px; }
 .gzme-sw { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-size: 15px; }
 .gzme-sw button { position: relative; width: 48px; height: 28px; padding: 0; border-radius: 14px; border: 1.5px solid var(--gz-ink); background: var(--gz-wash, #ebe5d8); cursor: pointer; transition: background 0.2s; }
-.gzme-sw button i { position: absolute; left: 2px; top: 2px; width: 21px; height: 21px; border-radius: 50%; background: #fffdf8; border: 1.5px solid var(--gz-ink); box-sizing: border-box; transition: transform 0.2s; }
+.gzme-sw button i { position: absolute; left: 2px; top: 50%; margin-top: -10.5px; width: 21px; height: 21px; border-radius: 50%; background: #fffdf8; border: 1.5px solid var(--gz-ink); box-sizing: border-box; transition: transform 0.2s; }
 .gzme-sw button[aria-checked="true"] { background: var(--gz-seal, #b4392c); }
 .gzme-sw button[aria-checked="true"] i { transform: translateX(20px); }
 
