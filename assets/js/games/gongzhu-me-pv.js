@@ -733,7 +733,7 @@
         const cols = ['#e9c66e', '#b4392c', '#3f7a52', '#2f4a6d', '#fffdf8', '#e58e46'];
         let cf = '';
         for (let i = 0; i < 28; i++) { const a2 = (i * 137.5) * Math.PI / 180, dd = 110 + ((i * 53) % 110); cf += '<i class="cf" style="background:' + cols[i % 6] + ';--x:' + Math.round(Math.cos(a2) * dd) + 'px;--y:' + Math.round(Math.sin(a2) * dd * 0.9 + 40) + 'px;--r:' + ((i * 97) % 540) + 'deg;animation-delay:' + (180 + (i % 5) * 30) + 'ms"></i>'; }
-        const steps = '<div class="steps">' + [1, 2, 3].map((t) => '<span class="' + (t < o.tier ? 'had' : t === o.tier ? 'cur' : '') + '">' + MD().svg(o.sid, t <= o.tier ? t : 0) + '</span>').join('') + '</div>';
+        const steps = '<div class="steps">' + [1, 2, 3].map((t) => '<span class="' + (t < o.tier ? 'had' : t === o.tier ? 'cur' : '') + '">' + MD().svg(o.sid, t <= o.tier ? t : 0, { of: t }) + '</span>').join('') + '</div>';
         m.innerHTML = cf + '<div class="bal">' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></div>' +
           '<div class="kick">' + (o.tier > 1 ? '勋章升级' : '解锁勋章') + '</div>' + steps +
           '<div class="art"><div class="rays"></div>' + MD().svg(o.sid, o.tier) + '</div>' +
@@ -1065,7 +1065,7 @@
       const cur = x.tier ? x.tiers[x.tier - 1] : null, nx = x.tier < 3 ? x.tiers[x.tier] : null;
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzmp-bm';
-      const lad = x.tiers.map((t, i) => '<div class="' + (t.got ? 'got' : i === x.tier ? 'now' : '') + '">' + MD().svg(x.sid, t.got ? i + 1 : 0) + '<span>' + esc(t.name) + '</span><i>' + (t.got && !MDR ? CHECK : esc(t.how)) + '</i>' + (MDR && MD().REWARD ? '<em class="gzmd-rw">' + COIN + '+' + fmt(MD().REWARD[i]) + '</em>' : '') + '</div>').join('');
+      const lad = x.tiers.map((t, i) => '<div class="' + (t.got ? 'got' : i === x.tier ? 'now' : '') + '">' + MD().svg(x.sid, t.got ? i + 1 : 0, { of: i + 1 }) + '<span>' + esc(t.name) + '</span><i>' + (t.got && !MDR ? CHECK : esc(t.how)) + '</i>' + (MDR && MD().REWARD ? '<em class="gzmd-rw">' + COIN + '+' + fmt(MD().REWARD[i]) + '</em>' : '') + '</div>').join('');
       m.innerHTML = '<div class="gzmp-bcard" role="dialog" aria-label="' + esc((cur || x.tiers[0]).name) + '"><div class="big">' + medalOf(x, true) + '</div><h3>' + esc((cur || x.tiers[0]).name) + '</h3>' +
         '<div class="how">' + esc((cur || nx).how) + '</div><div class="lad">' + lad + '</div>' +
         (nx && x.goal > 1 ? '<div class="pg"><i style="width:' + Math.round(x.k * 100) + '%"></i></div><div class="pn">' + fmt(Math.min(x.prog, x.goal)) + ' / ' + fmt(x.goal) + '</div>' : '') + '</div>';
