@@ -177,10 +177,14 @@
   const ic = (k) => '<i class="ti">' + (IC[k] ? IC[k]() : '') + '</i>';
   const bar = (v, m) => '<span class="br"><i style="width:' + Math.round(Math.min(1, v / m) * 100) + '%"></i></span><small class="pg">' + Math.min(v, m) + ' / ' + m + '</small>';
   /* 一盘打完的领奖台：台子立在同一座山坡上，前三名背后是太阳；山脚以下还是弹窗的白底 */
-  function podium(d) {
+  // 天、太阳、两朵云、远近两道山、最前面的白坡；.bd = 桌布那幅画
+  function backdrop(x1, y1, x2, y2) {
     const A = '#efdccf', B = '#ead2c4', gd = Array.from({ length: 41 }, (_, i) => (i ? 'L' : 'M') + P(i * 2.5) + ' ' + P(22 - 16 * Math.sin(Math.PI * i / 40))).join('');
+    return '<div class="sky"><i class="sun"></i>' + cloud(x1, y1, 44, 0) + cloud(x2, y2, 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><i class="bd"></i><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg>';
+  }
+  function podium(d) {
     d.classList.add('has-pod');
-    d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" aria-hidden="true"><div class="sky"><i class="sun"></i>' + cloud('8%', '22%', 44, 0) + cloud('84%', '22%', 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg></div>');
+    d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" aria-hidden="true">' + backdrop('8%', '22%', '84%', '22%') + '</div>');
     const sky = d.firstElementChild, pod = d.querySelector('.gzp-podium');
     const fit = () => {   // 地面跟着台子脚下走：从结算页接过来时弹窗正在从高收到矮，台子会跟着往上挪，只量一次会对不上
       let y = pod.offsetHeight;
@@ -190,7 +194,27 @@
     fit();
     if (root.ResizeObserver) { const ro = new root.ResizeObserver(() => (sky.isConnected ? fit() : ro.disconnect())); ro.observe(d); }
   }
-  root.GongzhuDay = { scene, walk, ic, bar, chest, shop, club, podium };
+  /* 每局结算页也照排行榜加点缀，两页都跟着正在用的桌布走（2026-12-24 用户点「两页都上线」，已默认；?gzst=0 回旧）
+   * 每局结算页：标题、本局得失、余额摆在天上一行，底下一条布景（和领奖台同一片山坡），山脚以下是四家的分。
+   * 布景画在 assets/images/gongzhu/set/：<桌布>.svg = 结算页那条，<桌布>-pod.svg = 领奖台贴底那幅，<桌布>-lead.svg = 领奖台左边那样主角；
+   * 改了图把 ?v= 加 1（样式里和下面 pre() 两处）。宣纸和没有画的桌布用原来那片山坡 */
+  const ST = (() => { const q = /[?&]gzst=(\w+)/.exec(root.location.search); try { if (q) root.sessionStorage.setItem('gzst.pv', q[1]); return root.sessionStorage.getItem('gzst.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; } })();
+  if (ST) document.documentElement.classList.add('gzst');
+  function settle(d) {
+    const h = d.querySelector(':scope > h2'), st = d.querySelector('.gze-strip');
+    if (!ST || !h || !d.querySelector('.gzb')) return;
+    d.classList.add('has-rd');
+    h.insertAdjacentHTML('beforebegin', '<div class="gzdy is-rd" aria-hidden="true">' + backdrop('17%', '47%', '74%', '52%') + '</div>');
+    if (st) h.after(st);
+  }
+  // 正在用哪款桌布记在 <html data-gzft>（gongzhu-shop-pv.js applyLooks 写，比这份文件先跑）：布景的图先下好，弹窗出来时就在
+  const ST_ART = { vip: ['vip', 'vip-pod'], qing: ['qing', 'qing-pod', 'qing-lead'], pond: ['pond', 'pond-pod', 'pond-lead'], snow: ['snow', 'snow-pod'], wheat: ['wheat', 'wheat-pod', 'wheat-lead'] };
+  if (ST) {
+    const de = document.documentElement; let was = '';
+    const pre = () => { if (de.dataset.gzft === was) return; was = de.dataset.gzft; (ST_ART[was] || []).forEach((f) => { new Image().src = '/assets/images/gongzhu/set/' + f + '.svg?v=1'; }); };
+    pre(); new MutationObserver(pre).observe(de, { attributes: true, attributeFilter: ['data-gzft'] });
+  }
+  root.GongzhuDay = { scene, walk, ic, bar, chest, shop, club, podium, settle };
 
   root.GongzhuDay.kit = { cloud, tree, tuft, hill, line, far, mid, yy, H };   // 战绩页 / 流水页的山脊走势图（gongzhu-ridge-pv.js）、设置页 / 教程页（gongzhu-set-pv.js）也用这几样
   const css = document.createElement('style');
@@ -341,6 +365,32 @@
 .gzdy.is-pod { position: absolute; left: 0; right: 0; top: 0; min-height: 0; padding: 0; z-index: 0; overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); } .gz-dialog.is-scroll .is-pod { display: none; }
 .gzdy.is-pod .sun { left: 50%; right: auto; top: auto; bottom: 96px; width: 270px; height: 270px; margin-left: -135px; } .gzdy.is-pod .sp { bottom: 16px; }
 .gzdy.is-pod .gr { position: absolute; left: 0; bottom: 0; width: 100%; height: 40px; } .gzdy.is-pod .gr path { fill: #fffdf8; } .gzdy.is-pod .gr .e { fill: none; stroke: #cdb99b; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.gzdy:is(.is-pod, .is-rd) .bd { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: no-repeat 50% 100% / 100% auto; }
+/* 每局结算页的布景 + 两页跟着桌布走（?gzst=0 回旧） */
+.gz-dialog.has-rd { isolation: isolate; position: relative; padding-top: 18px; --bw: min(440px, 100vw - 32px); --bh: calc(var(--bw) * .22); }
+.gz-dialog.has-rd > h2 { box-sizing: content-box; height: 30px; margin: 0; padding: 0 0 calc(var(--bh) + 6px); line-height: 30px; text-align: center; }
+.gz-dialog.has-rd > .gze-strip { position: absolute; left: 20px; right: 20px; top: 18px; height: 30px; margin: 0; padding: 0; }
+@media (max-height: 700px) { .gz-dialog.has-rd { --bh: calc(var(--bw) * .16); } .gzdy.is-rd .bd { background-position: 50% calc(100% + 14px); } }   /* 矮屏：和以前一样高，不挤底下四家的分 */
+@media (max-width: 374px) { .gz-dialog.has-rd > h2 { font-size: 18px; } .has-rd > .gze-strip .gze-bal { font-size: 14px; } }
+@media (max-width: 350px) { .gz-dialog.has-rd > h2 { font-size: 16px; } .has-rd > .gze-strip .gzp-pay { font-size: 15px; } .has-rd > .gze-strip .gze-bal { font-size: 13px; padding-right: 8px; } .has-rd > .gze-strip .gze-bal .gzme-coin { width: 19px; height: 19px; } }
+.gzdy.is-rd { position: absolute; left: 0; right: 0; top: 0; height: calc(48px + var(--bh)); min-height: 0; padding: 0; z-index: -1; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); }
+.gzdy.is-rd .sun { left: 50%; right: auto; top: -62px; width: 190px; height: 190px; margin-left: -95px; }
+.gzdy.is-rd .sp { bottom: -34px; }
+.gzdy:is(.is-rd, .is-pod) .gr { position: absolute; left: 0; bottom: 0; width: 100%; } .gzdy.is-rd .gr { height: 22px; }
+.gzdy.is-rd .gr path { fill: #fffdf8; } .gzdy.is-rd .gr .e { fill: none; stroke: #cdb99b; stroke-width: 3; vector-effect: non-scaling-stroke; }
+html.gzst[data-gzft='vip'] .gzdy:is(.is-pod, .is-rd) { background: linear-gradient(#f6eedb 0%, #f1e4c6 75%, #ecdcb6); } html.gzst[data-gzft='vip'] .gzdy:is(.is-pod, .is-rd) .bd { display: block; background-image: url(/assets/images/gongzhu/set/vip.svg?v=1); } html.gzst[data-gzft='vip'] .gzdy.is-pod .bd { background-image: url(/assets/images/gongzhu/felt/jiangshan-cloud.svg?v=3), url(/assets/images/gongzhu/felt/jiangshan-cloud.svg?v=3), url(/assets/images/gongzhu/set/vip-pod.svg?v=1); background-position: 22px 26px, calc(100% - 26px) 88px, 50% 100%; background-size: 82px auto, 58px auto, 100% auto; } html.gzst[data-gzft='vip'] .gzdy:is(.is-pod, .is-rd) .sp { display: none; } html.gzst[data-gzft='vip'] .gzdy:is(.is-pod, .is-rd) .gr .e { stroke: #c79a3e; }
+html.gzst[data-gzft='qing'] .gzdy:is(.is-pod, .is-rd) { background: linear-gradient(#fdf5ec 0%, #fcebe0 60%, #f9dfd2); } html.gzst[data-gzft='qing'] .gzdy:is(.is-pod, .is-rd) .bd { display: block; background-image: url(/assets/images/gongzhu/set/qing.svg?v=1); } html.gzst[data-gzft='qing'] .gzdy.is-pod .bd { background-image: url(/assets/images/gongzhu/set/qing-lead.svg?v=1), url(/assets/images/gongzhu/set/qing-pod.svg?v=1); background-position: 0 100%, 50% 100%; background-size: auto 100%, 100% auto; } html.gzst[data-gzft='qing'] .gzdy:is(.is-pod, .is-rd) .sp { display: none; } html.gzst[data-gzft='qing'] .gzdy:is(.is-pod, .is-rd) .gr .e { stroke: #a9b980; }
+html.gzst[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) { background: linear-gradient(#eaf3ee 0%, #d8e9e3 55%, #bcd9d1); } html.gzst[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) .bd { display: block; background-image: url(/assets/images/gongzhu/set/pond.svg?v=1); } html.gzst[data-gzft='pond'] .gzdy.is-pod .bd { background-image: url(/assets/images/gongzhu/set/pond-lead.svg?v=1), url(/assets/images/gongzhu/set/pond-pod.svg?v=1); background-position: 0 100%, 50% 100%; background-size: auto 100%, 100% auto; } html.gzst[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) .sp { display: none; } html.gzst[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) .gr .e { stroke: #8fbcab; }
+html.gzst[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) { background: linear-gradient(#eef3f6 0%, #e3ebf1 70%, #dbe6ee); } html.gzst[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .bd { display: block; background-image: url(/assets/images/gongzhu/set/snow.svg?v=1); } html.gzst[data-gzft='snow'] .gzdy.is-pod .bd { background-image: url(/assets/images/gongzhu/felt/snow-flakes2.svg?v=3), url(/assets/images/gongzhu/set/snow-pod.svg?v=1); background-position: 0 0, 50% 100%; background-size: 100% auto, 100% auto; } html.gzst[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .sp { display: none; } html.gzst[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .gr .e { stroke: #b5cad7; }
+html.gzst[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) { background: linear-gradient(#fdf7e7 0%, #fbefd0 60%, #f8e4b4); } html.gzst[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) .bd { display: block; background-image: url(/assets/images/gongzhu/set/wheat.svg?v=1); } html.gzst[data-gzft='wheat'] .gzdy.is-pod .bd { background-image: url(/assets/images/gongzhu/set/wheat-lead.svg?v=1), url(/assets/images/gongzhu/felt/wheat-birds.svg?v=3), url(/assets/images/gongzhu/set/wheat-pod.svg?v=1); background-position: 0 100%, 27% 16px, 50% 100%; background-size: auto 100%, 54px auto, 100% auto; } html.gzst[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) .sp { display: none; } html.gzst[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) .gr .e { stroke: #d3a651; }
+.gzdy.is-pod .bd { bottom: 0; }
+html.gzst[data-gzft='vip'] .gzdy:is(.is-pod, .is-rd) .sun { background: radial-gradient(circle, #f2dba6 0 40%, rgba(242, 219, 166, .5) 41% 58%, rgba(242, 219, 166, .22) 59% 72%, transparent 73%); } html.gzst[data-gzft='vip'] .gzdy:is(.is-pod, .is-rd) .cl { display: none; }
+html.gzst[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) .sun { background: radial-gradient(circle, rgba(255, 255, 255, .62) 0 40%, rgba(255, 255, 255, .34) 41% 58%, rgba(255, 255, 255, .16) 59% 72%, transparent 73%); } html.gzst[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) .cl { display: none; }
+html.gzst[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .sun { background: radial-gradient(circle, #fdf3dc 0 40%, rgba(253, 243, 220, .55) 41% 58%, rgba(253, 243, 220, .28) 59% 72%, transparent 73%); } html.gzst[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .cl { display: none; }
+html.gzst[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) .sun { background: radial-gradient(circle, #fbe0a0 0 40%, rgba(251, 224, 160, .5) 41% 58%, rgba(251, 224, 160, .22) 59% 72%, transparent 73%); } html.gzst[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) .cl { display: none; }
+html.gzst[data-gzft='qing'] .gzdy.is-rd .cl, html.gzst[data-gzft='qing'] .gzdy.is-pod .cl:first-of-type { display: none; }
+html.gzst:is([data-gzft='vip'], [data-gzft='qing'], [data-gzft='pond'], [data-gzft='snow'], [data-gzft='wheat']) :is(.gzp-pod :is(.gz-fin-nm, .gz-fin-tot), .gze-strip .gzp-pay) { text-shadow: 0 0 3px var(--hz), 0 0 3px var(--hz), 0 0 5px var(--hz); }
+html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4; } html[data-gzft='pond'] { --hz: #e0eee9; } html[data-gzft='snow'] { --hz: #eaf0f5; } html[data-gzft='wheat'] { --hz: #fcf2d8; } 
 /* 会员那一条 = 一条广告（2026-12-24 用户：能关、底色和下面的外观分开；三种底色里选了黑金；要左右贴边、占满整整一条，四周不露底色，所以往上盖住布景最前面那道白坡、和桌布直接相接）。关的时候自己收起来，底下的跟着平滑往上 */
 .gzsh-shop.is-day .gzsh-ad { flex: none; position: relative; display: flex; align-items: center; gap: 12px; z-index: 1; box-sizing: border-box; width: 100%; max-width: none; height: 100px; margin: -30px 0 4px; padding: 0 max(16px, calc(50% - 300px)) 0 max(18px, calc(50% - 300px)); border: 0; border-radius: 0; cursor: pointer; }
 .gzsh-shop.is-day .gzsh-ad::before { content: ''; position: absolute; inset: 0; pointer-events: none; }
