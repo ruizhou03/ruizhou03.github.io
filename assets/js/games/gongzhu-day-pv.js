@@ -153,7 +153,7 @@
   };
   /* 2026-12-24 用户点「上线」，已默认（?gzti=0 回旧）。用户：任务页的图不好看、不统一：
    *  · 打满 N 局 = 手里拿着 N 张牌（同一副牌背，3 张 / 10 张），不再一条画花色、一条画牌背
-   *  · 羊 = 牌桌上吃到羊时那一整只（♦J），大小照旁边的猪；变压器 = 草花上压一枚 ×2（♣10）；全红 = 吃到全红时那颗大红心
+   *  · 羊 = 牌桌上吃到羊时那一整只（♦J），大小照旁边的猪；变压器 = 牌桌上那株三叶草（♣10）；全红 = 吃到全红时那颗大红心
    *  四条成就正好 ♠ ♦ ♣ ♥ 各一样 */
   const TI = !/[?&]gzti=0/.test(root.location.search);
   if (TI) {
@@ -168,7 +168,7 @@
     IC.sheep = () => (A().sheep ? A().sheep.replace('viewBox="0 0 120 106"', 'viewBox="1 -7 118 118"') : old.sheep());
     IC.dbl = () => (A().text ? svg('<g fill="' + INK + '"><circle cx="22" cy="12.2" r="9.2"/><circle cx="11.7" cy="25" r="9.2"/><circle cx="32.3" cy="25" r="9.2"/><path d="M14 16h16v14H14Z"/><path d="M22 24c.4 8 2 12.300 6.600 15.300H15.400C20 36.300 21.600 32 22 24Z"/></g>' +
       '<circle cx="22" cy="21.500" r="12.300" fill="#fff6dc" stroke="' + INK + '" stroke-width="1.4"/><circle cx="22" cy="21.500" r="10.700" fill="none" stroke="#d6a443" stroke-width="2"/>' + A().text('×2', 21.8, 26.6, 14, 'fill="' + INK + '" stroke="' + INK + '" stroke-width="50"')) : old.dbl());
-    /* ?gzx2=c（2026-12-24 预览）：变压器 = 牌桌上那株三叶草（gongzhu.js DBL） */
+    /* 变压器 = 牌桌上那株三叶草（gongzhu.js DBL；2026-12-24 上线，?gzx2=0 回到黑草花 + 圆章） */
     const dbl0 = IC.dbl;
     IC.dbl = () => A().dbl || dbl0();
     IC.ah = () => svg('<g transform="translate(2.500 4) scale(.39)"><path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="' + RED + '" stroke="' + INK + '" stroke-width="4.600" stroke-linejoin="round"/><path d="M21 17c-5 2-8.500 6.500-9 12" stroke="#e8857a" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/><text class="qh" x="50" y="53" text-anchor="middle">全红</text></g>');

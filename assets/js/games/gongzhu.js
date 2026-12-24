@@ -905,11 +905,11 @@
     '<path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="#b4392c"/>' +
     '<path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="none" stroke="#e9c97a" stroke-width="3" transform="translate(9 7.5) scale(.82)"/>' +
     faceText('×2', 50, 55, 34, 'fill="#fbefe4"') + '</svg>';
-  /* ?gzx2=c（2026-12-24 预览，不带参数照旧）。用户：猪、羊、全红在任务页用的就是牌桌上那个样子，而且都看得出花色，
+  /* 变压器 = 三叶草（2026-12-24 用户点「上线」，已默认；?gzx2=0 回到圆环 ×2）。用户：猪、羊、全红在任务页用的就是牌桌上那个样子，而且都看得出花色，
    * 只有变压器是光秃秃一个 ×2。试过三轮，选定：一株真的三叶草，× 和 2 是左右两片叶子上长出来的花纹。
    * 牌面、吃到时的动画、对撞、任务页小图同一个；明出来（×4）长成四叶草。
    * 颜色跟着吃到它的人这一局的分走：正分 / 零分是绿的，负分叶子枯黄（[data-dbl="ash"]，见 gongzhu.css） */
-  const X2 = /[?&]gzx2=c/.test(location.search);
+  const X2 = !/[?&]gzx2=0/.test(location.search);
   const DBL = X2 ? (() => {
     const leaf = (x, y, rot, k, vein) => '<g class="lf" style="transform-origin:' + x + 'px ' + y + 'px"><g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ') scale(' + k + ')">' +
       '<path d="M0 0C-9-6-25-14-25-29c0-9 7-15 14.5-15C-5-44-1-41 0-37c1-4 5-7 10.5-7C18-44 25-38 25-29 25-14 9-6 0 0Z" style="fill:var(--cl,#5f9d63);stroke:var(--cd,#33593a)" stroke-width="3" stroke-linejoin="round"/>' +
@@ -929,7 +929,7 @@
   const DOUBLER_FACE = DBL ? dblSvg('<g class="x2">' + DBL.three + '</g><g class="x4">' + DBL.four + '</g>') : '<svg class="gz-dbl" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" fill="none" stroke="currentColor" stroke-width="5"/>' +
     '<circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>' +
     faceText('×2', 50, 64, 40, 'class="x2" fill="currentColor"') + faceText('×4', 50, 64, 40, 'class="x4" fill="currentColor"') + '</svg>';   // 明出来的变压器显示 ×4（CSS 切换）
-  // 变压器的颜色：持有人这一局（不算变压器）的分数为正金色、为负灰色、零分藏蓝——和 ×2 动画同一套
+  // 变压器的颜色：持有人这一局（不算变压器）的分数为正 gold、为负 ash、零分 navy——和 ×2 动画同一套（三叶草只有 ash 枯黄，旧圆环是金 / 灰 / 藏蓝）
   function dblTone(cards, ctx) {
     const v = R.scoreCaptured(cards.filter((x) => x !== R.DOUBLER), ctx).total;
     return v > 0 ? 'gold' : v < 0 ? 'ash' : 'navy';
@@ -4904,7 +4904,7 @@
 
   /* ───── 特殊事件动画（牌桌中央，绝对定位、不占布局） ─────
    * 猪：粉色小猪头弹出、左右扭两下，然后朝吃猪的人跑过去；羊：卷毛小羊蹦两下再跑过去；
-   * 变压器：圆环里一个 ×2（颜色随分数正负）+ 金星；全红：三处红心烟花接连炸开，再浮出「全红」；
+   * 变压器：一株三叶草长开，× 和 2 长在叶子上（负分枯黄；明出来的长成四叶草写 ×4）；全红：三处红心烟花接连炸开，再浮出「全红」；
    * 大满贯：金冠落下 + 金色烟花。领出花色的 A 一出：那张牌旁边盖一个小「照单全收」。 */
 
   const FX_DRIFT = [[0, 90], [120, 0], [0, -90], [-120, 0]];   // 朝各座位跑的方向（我 / 下 / 对 / 上）
@@ -5076,7 +5076,7 @@
         '<ellipse cx="46" cy="70" rx="4.5" ry="2.8" fill="#d9786c" opacity=".7"/><ellipse cx="74" cy="70" rx="4.5" ry="2.8" fill="#d9786c" opacity=".7"/>' +
         '<path d="M55 75Q60 80 65 75" stroke="#d9b9a6" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
     })(),
-    dbl: DBL ? dblSvg(DBL.three) : '', dbl4: DBL ? dblSvg(DBL.four) : '',   // 变压器：三叶草 / 明出来的四叶草（?gzx2=c）
+    dbl: DBL ? dblSvg(DBL.three) : '', dbl4: DBL ? dblSvg(DBL.four) : '',   // 变压器：三叶草 / 明出来的四叶草
     heart: '<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="#b4392c"/>' +
       '<path d="M22 18c-6 2-10 8-10 14" stroke="#e8857a" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/></svg>',
     // 金冠：渐变金、五个尖、珍珠；正中一颗红方块，冠箍上红桃居中、草花左、黑桃右
