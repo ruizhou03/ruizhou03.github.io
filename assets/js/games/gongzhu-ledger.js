@@ -27,7 +27,8 @@
   const TASK = /^(打满|打完|吃 1 次|拿 1 次|今日首|和好友联机|看视频|新手任务|新手宝箱|任务宝箱)/;
   // 「记牌器」「加倍卡」12-23 起不再卖，以前的账照旧归商店，别删
   const SHOP = /^(商店 · |会员 \d+ 天|会员续费|记牌器|加倍卡)/;
-  const SAY = { 看视频: '视频奖励' };   // 账上记的名目 → 流水里写的字（以前的旧账也跟着换）
+  const ADW = root.location && /[?&]gzadp=[bc]/.test(root.location.search) ? '广告奖励' : '视频奖励';
+  const SAY = { 看视频: ADW };   // 账上记的名目 → 流水里写的字（以前的旧账也跟着换）
   function catOf(x) {
     if (GAME.test(x.why)) return 'game';
     if (x.why === '会员加成') return x.k === 'tk' ? 'task' : 'sign';
@@ -53,7 +54,7 @@
   // 账上的名目 → 界面上写的字；it = 这笔所在的那一盘
   function say(x, it) {
     if (/场入场/.test(x.why)) return '入场券';
-    if (EXTRA.test(x.why)) return '视频奖励';
+    if (EXTRA.test(x.why)) return ADW;
     if (PRIZE.test(x.why)) return (it && RANK[it.rank]) || (x.why === '当猪' ? RANK[4] : x.why.replace(/ · 名次$/, ''));
     return SAY[x.why] || (it && it.cat === 'game' && !it.loose ? x.why.replace(/^.*场(第 \d+ 局).*$/, '$1') : x.why);
   }
