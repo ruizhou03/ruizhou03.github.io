@@ -2225,6 +2225,7 @@
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
     const api = { open, poor, edit, news, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    api.led = () => read().led || [];   // 会员中心「收益明细」从账上一笔笔找（gongzhu-shop-pv.js）
     root.GongzhuMePv.api = api;
     return api;
   }

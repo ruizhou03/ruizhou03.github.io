@@ -523,6 +523,26 @@
 @media (orientation: portrait) and (max-width: 600px) {
   #gzTable.is-art #gzSeat0 .gz-cap-score { text-shadow: 1.2px 0 #fffaf0, -1.2px 0 #fffaf0, 0 1.2px #fffaf0, 0 -1.2px #fffaf0, 1.04px 0.6px #fffaf0, 0.6px 1.04px #fffaf0, -0.6px 1.04px #fffaf0, -1.04px 0.6px #fffaf0, -1.04px -0.6px #fffaf0, -0.6px -1.04px #fffaf0, 0.6px -1.04px #fffaf0, 1.04px -0.6px #fffaf0; }
 }
+/* 收益明细（会员中心「查看明细」，预览 ?gzgain=b）：排法用流水页那套（gongzhu-ridge-pv.js 的 .is-one），山脊以下换成会员中心的黑金 */
+.gzvg-n[data-vc] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzvc-gold .gzvg-go { margin: 14px auto 0; font-weight: 700; }
+.gzmp.gzgn.is-one .gzmp-body { background: linear-gradient(#f8ebe0 45%, #15110d 45%); }
+.gzmp.gzgn.is-one .gzmp-in { color: #f6e8c4; background: linear-gradient(#241d16 340px, #15110d 760px); }
+.gzdy.is-ridge.is-gain .rd path[fill="#fffdf8"] { fill: #241d16; }
+.gzdy.is-ridge.is-gain .ex { stroke: #a9853f; } .gzdy.is-ridge.is-gain .ln { stroke: #e2b655; } .gzdy.is-ridge.is-gain .pt { stroke: #241d16; } .gzdy.is-ridge.is-gain .tf path { stroke: #5b4a2e; } .gzdy.is-ridge.is-gain .gd { stroke: rgba(160, 122, 66, .2); }
+.gzdy.is-ridge.is-gain .yl { fill: rgba(246, 232, 196, .62); stroke: #241d16; } .gzdy.is-ridge.is-gain .yl.is-sky { fill: #8f7b62; stroke: #f7e6db; } .gzdy.is-ridge.is-gain .xl { fill: rgba(246, 232, 196, .68); }
+.gzgn .hd { color: #1d1b18; } .gzgn .hd .gzlg-bal b { font-variant-numeric: lining-nums; color: #a57a1f; } .gzgn .hd .gzlg-sub b { color: #a57a1f; }
+.gzgn .gzlg-rg { background: none; box-shadow: inset 0 0 0 1.4px #a9853f; } .gzgn .gzlg-rg button { color: #e6c983; } .gzgn .gzlg-rg button.on { background: linear-gradient(#f0d592, #c9a24a); color: #2a1e0e; }
+.gzgn .gzon-h { font-size: 15px; letter-spacing: .24em; color: #e6c983; } .gzgn .gzon-h::before { background: linear-gradient(90deg, transparent, rgba(230, 201, 131, .6)); margin-right: .24em; } .gzgn .gzon-h::after { background: linear-gradient(270deg, transparent, rgba(230, 201, 131, .6)); }
+.gzmp.gzgn.is-one .gzon-h + .gzlg-day { margin-top: 0; }
+.gzgn .gzvc-ic { width: 34px; height: 34px; } .gzgn .gzvc-ic svg { width: 21px; height: 21px; }
+.gzgn-src .r { display: grid; grid-template-columns: 34px 3.2em minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 50px; font-size: 16px; font-weight: 700; }
+.gzgn-src .br { display: block; height: 8px; border-radius: 4px; background: rgba(230, 201, 131, .14); overflow: hidden; } .gzgn-src u { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #b98d3a, #f0cf86); }
+.gzgn-src b { min-width: 66px; text-align: right; font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #f0d592; }
+.gzmp.gzgn.is-one .gzlg-day { border-color: rgba(230, 201, 131, .28); } .gzmp.gzgn.is-one .gzlg-day b { color: #e6c983; font-variant-numeric: lining-nums; } .gzmp.gzgn.is-one .gzlg-day small { color: rgba(246, 232, 196, .6); }
+.gzmp.gzgn.is-one .gzlg-ul li + li { border-color: rgba(230, 201, 131, .13); } .gzmp.gzgn.is-one .gzlg-ul small { color: rgba(246, 232, 196, .62); font-variant-numeric: lining-nums; } .gzmp.gzgn.is-one .gzlg-ul .am b { color: #f0d592; font-variant-numeric: lining-nums; }
+.gzgn .gzlg-ul .fd { stroke: #e6c983; } .gzgn .gzlg-ul .in { font-size: 14px; color: rgba(246, 232, 196, .8); } .gzgn .gzlg-ul .in span { padding: 3px 0; } .gzgn .gzlg-ul .in b { font-size: 14px; color: #e6c983; font-variant-numeric: lining-nums; }
+.gzgn .gzmp-lmore { color: #e6c983; }
 
 /* 购买确认弹窗新样式（2026-12-24，预览 ?gzbuy=b）：上半截一幕景，要买的东西立在坡上、高出弹窗上沿；字和键在坡下面 */
 .gzcb { background: rgba(29, 27, 24, 0); transition: background .22s; }

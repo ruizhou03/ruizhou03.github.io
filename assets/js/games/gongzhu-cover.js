@@ -235,14 +235,19 @@
 
     /* ───── 联机：创建 / 房号 / 加入 / 观战 同一层 ───── */
     /* ?gzleave=b（2026-12-10 用户）：记着一个房间（点过「回到主页面」）时，单子最上面一张「回到房间」帖子——
-     * 左边是房间里那张名帖缩小版（房号），右边「回到房间」+ 四家头像和累计分（用户不要说明小字）（问到服务器才填），整张都能点 */
+     * 左边是房间里那张名帖缩小版（房号），右边「回到房间」+ 四家头像和累计分（用户不要说明小字），整张都能点。
+     * 头像和分先画记着的那份（lr.seats，见 gongzhu.js homeRoomInfo），问到新的再换有变的那几格 */
+    const seatHtml = (p) => !p ? '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'
+      : '<span class="gzlv-pl"><i class="gzlv-av' + (p.me ? ' is-me' : '') + '">' + (p.face.startsWith('svg:') ? A.face(p.face.slice(4)) : esc(p.face)) + '</i>' +
+        (p.total != null ? '<b class="' + (p.total < 0 ? 'neg' : p.total > 0 ? 'pos' : '') + '">' + fmt(p.total) + '</b>' : '') + '</span>';
+    const seatsHtml = () => ((A.liveRoom() || {}).seats || [null, null, null, null]).map(seatHtml);
     function backHtml() {
       const lr = A.leaveB && A.liveRoom();
       if (!lr) return '';
       const card = '<button type="button" class="gzlv-back" data-cv="backroom">' +
         '<span class="gzlv-tag"><small>房间</small><b>' + esc(lr.code) + '</b></span>' +
         '<span class="gzlv-mid"><b>回到房间</b>' + (GZGO === 'd' ? '' : '<i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + 'M9.5 6l6 6-6 6' + '"/></svg></i>') +
-        '<span class="gzlv-faces">' + '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'.repeat(4) + '</span></span>' +
+        '<span class="gzlv-faces">' + seatsHtml().join('') + '</span></span>' +
         (GZGO === 'd' ? '<i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>' : '') + '</button>' +
         '<div class="gzc-or gzlv-or"><span>或</span></div>';
       // ?gzswipe=b：卡片下面垫一颗「清除」，左滑露出来
@@ -252,14 +257,14 @@
     async function fillBack(body) {
       const card = body.querySelector('.gzlv-back');
       if (!card || !A.homeRoomInfo) return;
+      const was = seatsHtml();   // 卡上这会儿画着的
       const info = await A.homeRoomInfo();
       if (!info || !card.isConnected) return;
       if (info.gone && A.swipeB) { A.forgetHomeRoom(true); dropCard(card, false); return; }   // ?gzswipe=b：房间没了就不留卡
       if (info.gone) { card.classList.add('is-gone'); return; }   // 房间散了：卡片变灰、点不动（2026-12-10 用户：不要说明小字）
       if (info.players) {
-        card.querySelector('.gzlv-faces').innerHTML = info.players.map((p) => !p ? '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'
-          : '<span class="gzlv-pl"><i class="gzlv-av' + (p.me ? ' is-me' : '') + '">' + (p.face.startsWith('svg:') ? A.face(p.face.slice(4)) : esc(p.face)) + '</i>' +
-            (p.total != null ? '<b class="' + (p.total < 0 ? 'neg' : p.total > 0 ? 'pos' : '') + '">' + fmt(p.total) + '</b>' : '') + '</span>').join('');
+        const now = info.players.map(seatHtml), box = card.querySelector('.gzlv-faces');
+        now.forEach((h, i) => { if (h !== was[i]) box.children[i].outerHTML = h; });
       }
     }
     /* ───── ?gzswipe=b：「回到房间」卡左滑清除（照苹果通知）─────

@@ -138,3 +138,32 @@ test('今天的线：几乎同时的一扣一加并成一级，不留悬空的�
   assert.equal(v.pts.length, 6, '每一笔还在，照样按得到');
   assert.equal(l[l.length - 1].v, s.coins);
 });
+
+/* 会员中心「收益明细」：每一笔加起来 = 会员账本记下的合计 */
+const GAME_V = GAME.map(([t, why, n, x]) => Object.assign({ t, why, n }, x)).concat({ t: at(22, 9), why: '会员续费 2 个月', n: -49998 });
+const K = (o) => Object.assign({ m: '2026-12', sgS: 0, tkS: 0, dcS: 0, rnS: 0 }, o);
+test('收益明细：会员加成找得到是哪一笔的、写得出原来多少；续费按每月 30,000 比', () => {
+  const g = L.gains(GAME_V, { vlog: K({ sgS: 100, tkS: 60, rnS: 10002 }), vtot: 10162 }, NOW);
+  assert.deepEqual(g.items.map((x) => [x.k, x.w, x.n, x.a, x.b]), [['tk', '打满 3 局', 60, 300, 360], ['sg', '签到', 100, 500, 600], ['rn', '续费 2 个月', 10002, 60000, 49998]]);
+  assert.deepEqual([g.mon, g.tot], [10162, 10162]);
+});
+
+test('收益明细：买外观的折扣，记过的照记的写；以前买的推回原价，和当时合计对不上就只写一条合计', () => {
+  const led = [{ t: at(20, 9), why: '商店 · 晴山', n: -9500 }, { t: at(21, 9), why: '商店 · 青瓷', n: -4000 }], price = (w) => ({ 晴山: [10000], 青瓷: [4000] })[w];
+  let g = L.gains(led, { vlog: K({ dcS: 500 }), vtot: 500 }, NOW, price);
+  assert.deepEqual(g.items.map((x) => [x.w, x.n, x.a, x.b]), [['晴山', 500, 10000, 9500]]);
+  g = L.gains(led, { vlog: K({ dcS: 800 }), vtot: 800 }, NOW, price);
+  assert.deepEqual(g.items.map((x) => [x.k, x.n, x.day]), [['dc', 800, null]]);
+  g = L.gains(led, {}, NOW, price);
+  assert.equal(g.tot, 0);   // 不是会员时买的原价，不能猜成打了折
+  g = L.gains(led, { vdt: [{ t: at(20, 9, 0, 1), w: '晴山', a: 10000, n: 500 }], vlog: K({ dcS: 500 }), vtot: 500 }, NOW, price);
+  assert.deepEqual(g.items.map((x) => [x.w, x.n]), [['晴山', 500]]);
+});
+
+test('收益明细：账上没有的（免费记牌器）按月补一条没日子的；换了月，本月和累计分开', () => {
+  const d = { vold: [K({ sgS: 100, ctr: 3, ctrS: 900 })], vlog: K({ m: '2027-1', sgS: 40 }), vtot: 1040 };
+  const jan = new Date(2027, 0, 5, 9).getTime(), led = [{ t: at(30, 9), why: '签到', n: 500 }, { t: at(30, 9) + 1, why: '会员加成', n: 100, k: 'sg' }, { t: jan, why: '签到', n: 200 }, { t: jan + 1, why: '会员加成', n: 40, k: 'sg' }];
+  const g = L.gains(led, d, jan + 5000);
+  assert.deepEqual([g.mon, g.tot], [40, 1040]);
+  assert.deepEqual(g.items.map((x) => [x.k, x.n, x.m]), [['sg', 40, '2027-1'], ['sg', 100, '2026-12'], ['ctr', 900, '2026-12']]);
+});
