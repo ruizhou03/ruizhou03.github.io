@@ -7,6 +7,7 @@
 (function (root) {
   'use strict';
   const f = (n) => (Math.round(n * 10) / 10).toString(), reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+  const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(2 - 2 * k, 2) / 2);
   const NUM = "'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif";
 
   // 过每个点的光滑曲线（单调三次：不会冲出数据的最高最低），两头放平
@@ -45,13 +46,14 @@
 
   /* 画。box = 铺满整个布景的那层（.rd），左上角那几行字是它旁边的 .hd。
    * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后） }
-   * 回：{ P 各点的像素位置, X, Y, q 像素 → 横 0–1, put([x, y]) 站到那儿、put() 回到最后, walk() 从头走到尾 } */
+   * 回：{ P 各点的像素位置, X, Y, q 像素 → 横 0–1, put([x, y]) 站到那儿、put() 沿着山脊走回平时站的地方, walk() 从头走到尾, stop() 停下（要重画了） } */
   function draw(box, o) {
     const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight), hd = box.parentNode.querySelector('.hd');
     if (!W || !H) return null;
     // 大小和数都没变就不重画（刚打开时尺寸监听会马上再叫一次，重画会把正在走的那位拽到终点）
     const key = JSON.stringify([W, H, hd.offsetHeight, o.pts, o.lines, o.xt, o.pts.map((_, i) => (o.dot ? o.dot(i) : '')), o.who]);
     if (box.__key === key) { if (box.classList.contains('is-at')) box.__geo.put(); return box.__geo; }
+    if (box.__geo) box.__geo.stop();
     const pad = Math.max(0, (W - (W < 900 ? 600 : 980)) / 2), x0 = pad + 20, gl = x0 + Math.max.apply(null, o.lines.map((l) => l[1].length * (/[^\d,−-]/.test(l[1]) ? 12.5 : 6.7)).concat(0)) + 16, xr = W - pad - 42;
     const pt = hd.offsetTop + hd.offsetHeight + 34, pb = H - (o.foot || 50), flat = o.hi === o.lo;
     const X = (x) => gl + x * (xr - gl), Y = (v) => (flat ? (pt + pb) / 2 : pt + (o.hi - v) / (o.hi - o.lo) * (pb - pt));
@@ -72,21 +74,39 @@
       P.map((p, i) => { const c = o.dot ? o.dot(i) : ''; return c ? '<circle class="pt" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + (P.length > 14 ? 4.6 : 5.4) + '" style="--c:' + c + '"/>' : ''; }).join('') + '</svg>' +
       tuft(gl + (xr - gl) * 0.2, 20) + tuft(gl + (xr - gl) * 0.55, 24) + tuft(gl + (xr - gl) * 0.86, 18) + '<span class="who">' + (o.who || '') + '</span>';
     const who = box.lastChild, ln = box.querySelector('.ln');
-    let raf = 0;
-    const at = (x, y) => { who.style.left = f(x) + 'px'; who.style.top = f(y) + 'px'; };
-    const put = (p) => { cancelAnimationFrame(raf); ln.style.clipPath = ''; box.classList.remove('is-walk'); box.classList.toggle('is-at', !!p); if (p) at(p[0], p[1]); else if (o.at != null) at(P[o.at][0], P[o.at][1]); else at(xe, last[1]); };
+    const home = o.at != null ? P[o.at] : [xe, last[1]];
+    let raf = 0, pos = null;   // pos = 这会儿站在哪
+    const at = (x, y) => { pos = [x, y]; who.style.left = f(x) + 'px'; who.style.top = f(y) + 'px'; };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; ln.style.clipPath = ''; box.classList.remove('is-walk'); };
+    const put = (p) => {
+      box.classList.toggle('is-at', !!p);
+      if (p) { stop(); at(p[0], p[1]); return; }
+      if (raf) return;   // 已经在往回走了（手指抬起会连着来两次）
+      if (!pos || reduce() || document.hidden || Math.hypot(pos[0] - home[0], pos[1] - home[1]) < 1) { stop(); at(home[0], home[1]); return; }
+      back();
+    };
+    // 松手：沿着山脊走回去，不抄直线（2026-12-24 用户）。按线的长短走，陡坡上不会一下子窜过去；越远走得越久，最多 0.85 秒
+    const back = () => {
+      const all = ln.getTotalLength(), len = (x) => { let lo = 0, hi = all; while (hi - lo > 0.5) { const m = (lo + hi) / 2; if (ln.getPointAtLength(m).x <= x + 0.1) lo = m; else hi = m; } return lo; };
+      const s0 = len(pos[0]), s1 = len(home[0]), p0 = ln.getPointAtLength(s0), dx = pos[0] - p0.x, dy = pos[1] - p0.y;   // dx / dy：台阶转角磨圆了，起步差的那一两像素边走边补上
+      const t0 = performance.now(), T = Math.min(850, 240 + Math.abs(s1 - s0) * 1.5), tick = (t) => {
+        const k = Math.min(1, Math.max(0, (t - t0) / T)), e = ease(k), q = ln.getPointAtLength(s0 + (s1 - s0) * e);
+        if (k < 1 && box.isConnected) { at(q.x + dx * (1 - e), q.y + dy * (1 - e)); raf = requestAnimationFrame(tick); } else { stop(); at(home[0], home[1]); }
+      };
+      box.classList.add('is-walk'); raf = requestAnimationFrame(tick);
+    };
     put();
     // 刚打开：从这段的开头一路走到现在
     const walk = () => {
       if (reduce() || document.hidden || xe - a[0] < 20) return;
       const t0 = performance.now(), T = 1100, tick = (t) => {
-        const k = Math.min(1, Math.max(0, (t - t0) / T)), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(2 - 2 * k, 2) / 2, x = a[0] + (xe - a[0]) * e;
+        const k = Math.min(1, Math.max(0, (t - t0) / T)), e = ease(k), x = a[0] + (xe - a[0]) * e;
         at(x, C.y(x)); ln.style.clipPath = 'inset(-20px ' + f(100 * (1 - e)) + '% -20px -10px)';
-        if (k < 1 && box.isConnected) raf = requestAnimationFrame(tick); else put();
+        if (k < 1 && box.isConnected) raf = requestAnimationFrame(tick); else { stop(); put(); }
       };
-      cancelAnimationFrame(raf); box.classList.add('is-walk'); raf = requestAnimationFrame(tick);
+      stop(); box.classList.add('is-walk'); raf = requestAnimationFrame(tick);
     };
-    box.__key = key; box.__geo = { P, X, Y, q: (px) => (px - gl) / (xr - gl), put, walk };
+    box.__key = key; box.__geo = { P, X, Y, q: (px) => (px - gl) / (xr - gl), put, walk, stop };
     return box.__geo;
   }
   // 横轴的字挤着了就隔一个 / 隔两个写，间隔相等，最后一个总在（同 gongzhu-ledger.js）
@@ -146,8 +166,7 @@
 .gzdy.is-ridge text { font: 700 11px ${NUM}; font-variant-numeric: lining-nums tabular-nums; }
 .gzdy.is-ridge .yl { fill: #9a8a76; stroke: #fffdf8; stroke-width: 4; stroke-linejoin: round; paint-order: stroke; } .gzdy.is-ridge .yl.is-sky { stroke: #f7e6db; }
 .gzdy.is-ridge .xl { fill: #8a8172; }
-.gzdy.is-ridge .who { position: absolute; width: 56px; height: 56px; margin: -46px 0 0 -28px; pointer-events: none; transition: left .28s cubic-bezier(.3, .8, .4, 1), top .28s cubic-bezier(.3, .8, .4, 1); }
-.gzdy.is-ridge :is(.is-at, .is-walk) .who { transition: none; }
+.gzdy.is-ridge .who { position: absolute; width: 56px; height: 56px; margin: -46px 0 0 -28px; pointer-events: none; }
 .gzdy.is-ridge .is-walk .gzp-la rect { animation: gzp-leg .15s ease-in-out infinite alternate; } .gzdy.is-ridge .is-walk .gzp-lb rect { animation: gzp-leg .15s ease-in-out infinite alternate-reverse; }
 @media (max-height: 600px) { .gzdy.is-ridge { height: 236px; } }
 /* 流水 */
@@ -197,7 +216,6 @@
 @media (prefers-reduced-motion: reduce) { .gzdy.is-md.is-in .md span { animation: none; } }
 @media (max-width: 350px) { .gzdy.is-md .md:not(.c) { --w: 70px; } .gzon-nx { column-gap: 10px; } .gzon-h { letter-spacing: .2em; } .gzlg.is-one .gzlg-cats button { grid-template-columns: 32px 2.6em minmax(0, 1fr) 70px; column-gap: 8px; } .gzrc.is-one .gzrc-bar { grid-template-columns: 32px 4.2em minmax(0, 1fr) 42px; column-gap: 9px; font-size: 15px; } .gzon-pd small { font-size: 11.5px; } .gzrc.is-one .gzrc-nums b { font-size: 21px; } }
 @media (min-width: 900px) { .gzon-w { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; max-width: 980px; } .gzdy.is-ridge .hd { left: max(22px, calc(50% - 468px)); } .gzdy.is-md .hd { right: max(22px, calc(50% - 468px)); } }
-@media (prefers-reduced-motion: reduce) { .gzdy.is-ridge .who { transition: none; } }
 `;
   document.head.appendChild(css);
 })(typeof window !== 'undefined' ? window : globalThis);
