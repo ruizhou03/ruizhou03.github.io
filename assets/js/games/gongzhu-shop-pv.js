@@ -37,8 +37,8 @@
     felt: [['paper', '宣纸', 0], ['vip', '千里江山', -1], ['celadon', '青瓷', 4000], ['apricot', '杏黄', 4000], ['bamboo', '竹影', 20000], ['lilac', '雪青', 20000], ['ink', '水墨', 8000], ['qing', '晴山', 10000], ['pond', '荷塘', 10000], ['snow', '雪地', 10000], ['wheat', '麦田', 10000]],
     frame: [['none', '无', 0], ['vip', '会员金框', -1], ['gold', '金线', 20000], ['snout', '猪鼻', 12000], ['suits', '花色', 30000]],
   };
-  /* 下架的（2026-12-24 用户精简；金猪鼻牌背 n 同日晚些时候也下架，用户说丑；纯色桌布除默认的宣纸外也都拿掉）：不再出售，商店里看不到；买过的人照旧看得到、照旧能用，猪币不白花 */
-  const OFF = { back: ['p', 'g', 'n'], felt: ['bamboo', 'lilac', 'celadon', 'apricot', 'ink'], frame: ['gold', 'suits'] };
+  /* 下架的（2026-12-24 用户精简；金猪鼻牌背 n 同日晚些时候也下架，用户说丑；纯色桌布除默认的宣纸外也都拿掉；同日用户再撤下五款换底色的牌背：豆沙 t 留着底稿，以后可能给女生用，墨绿 / 藏青 / 炭黑 / 酒紫不再要，样式只为买过的人留着）：不再出售，商店里看不到；买过的人照旧看得到、照旧能用，猪币不白花 */
+  const OFF = { back: ['p', 'g', 'n', 'q', 'r', 's', 't', 'v'], felt: ['bamboo', 'lilac', 'celadon', 'apricot', 'ink'], frame: ['gold', 'suits'] };
   const BACK_ART = ['shan', 'qing', 'pond', 'snow', 'wheat'];   // 画在 assets/images/gongzhu/back/ 里的牌背（样式在 gongzhu-back-pv.css 末尾，改了图两处 ?v= 都要加 1）
   const TAB_NAME = { back: '牌背', felt: '桌布', frame: '头像框' };
   const FELT = {
