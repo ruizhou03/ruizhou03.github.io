@@ -3172,6 +3172,9 @@
     if (close) close.click();
   }
 
+  /* 会员名字的颜色和小皇冠（gongzhu-shop-pv.js markVn）：弹窗里的名字一写进去就上好，再量名字、排吃牌。
+   * 2026-12-24 用户：点开某一局的详细信息，会员色和皇冠晚一拍才出来——那个小窗不在它盯着的地方，要等 250ms 一次的巡查，吃牌还会被皇冠顶得往右一跳 */
+  const dyeNames = () => { if (window.GongzhuShopPv && GongzhuShopPv.names) GongzhuShopPv.names(); };
   // 结算页 / 某一局明细的一行：画这家这一局吃的牌；挤得看不清、或压到名字，就换成吃牌单独一行
   function rowCaps(row, h) {
     const box = row.querySelector('.gz-res-caps'), cap = h.captured[+row.dataset.seat];
@@ -3225,6 +3228,7 @@
         settleBox(d);
         if (GZTEACH && match.tutorial) d.classList.add('is-tutend');
         if (GZRES) growBars(d);
+        dyeNames();   // 先摆好皇冠再排吃牌：以前量的时候还没有皇冠，窄屏上六字会员名那一行的吃牌会被顶到分数上
         d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => rowCaps(row, last));
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
         econRoundAnim(d, last);
@@ -4375,6 +4379,7 @@
         '<span class="gz-res-caps gz-caps"></span><span class="gz-res-n gz-num ' + cls(h.scores[s]) + '">' + signed(h.scores[s]) + '</span></div>').join('') + '</div>') +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-sub-close>好</button></div>');
     subMask.hidden = false;
+    dyeNames();
     if (full) fitNames(box);
     box.querySelectorAll('.gz-res-row, .gzb-row').forEach((row) => rowCaps(row, h));
     box.querySelector('[data-sub-close]').focus({ preventScroll: true });
