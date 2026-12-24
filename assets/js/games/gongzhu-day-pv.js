@@ -34,7 +34,7 @@
     const lock = top ? '<circle cx="60" cy="63" r="13" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6"/><path transform="translate(60 63) scale(.86)" d="' + SPADE + '" fill="' + I + '"/>'
       : '<rect x="49" y="50" width="22" height="25" rx="5.5" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6"/><path d="M60 59v7" stroke="' + I + '" stroke-width="3.6" stroke-linecap="round"/>';
     const sh = '<ellipse cx="60" cy="101" rx="52" ry="4.5" fill="' + I + '" opacity=".12"/>';
-    // rope：吊在圆点底下（?gzti=b）。svg 的上沿 = 圆点的正中，两股绳从圆点下沿拉到箱子的两条箍上，晃的时候整个绕着圆点转，绳子不会断开
+    // rope：吊在圆点底下（?gzti=0 回旧）。svg 的上沿 = 圆点的正中，两股绳从圆点下沿拉到箱子的两条箍上，晃的时候整个绕着圆点转，绳子不会断开
     const tie = (y, y1) => '<path d="M60 ' + y + 'L27 ' + y1 + 'M60 ' + y + 'L93 ' + y1 + '" fill="none" stroke="#a9802f" stroke-width="4.6" stroke-linecap="round"/>';
     if (!open) return '<svg viewBox="' + (rope ? '0 -30 120 136' : '0 0 120 106') + '" aria-hidden="true">' + (rope ? tie(-9, 15) : sh) + body + '<path d="M10 54V34a20 20 0 0 1 20-20h60a20 20 0 0 1 20 20v20Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/>' +
       [27, 93].map((x) => '<path d="M' + (x - 5) + ' 53V' + (x < 60 ? 16 : 14.6) + 'q5-1.6 10 0V53Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('') + '<path d="M37 20.5h30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M8 49h104v9H8Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6" stroke-linejoin="round"/>' + lock + '</svg>';
@@ -144,11 +144,11 @@
     mail: () => svg('<rect x="6" y="11" width="32" height="23" rx="4" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/>' + ln('<path d="m8 13.5 14 11 14-11"/>') + '<circle cx="35" cy="12" r="4.5" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.5"/>'),
     home: () => svg('<rect x="11" y="4" width="22" height="36" rx="5" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/><rect x="15" y="9.5" width="6" height="6" rx="1.6" fill="#e3d9c6"/><rect x="23" y="9.5" width="6" height="6" rx="1.6" fill="#e3d9c6"/><rect x="15" y="18" width="14" height="14" rx="4" fill="#f2a6b3" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="22" cy="25" rx="4" ry="3" fill="#e58799"/><ellipse cx="20.7" cy="25" rx=".7" ry="1.2" fill="#8e3348"/><ellipse cx="23.3" cy="25" rx=".7" ry="1.2" fill="#8e3348"/>'),
   };
-  /* ?gzti=b（2026-12-24 预览，用户：任务页的图不好看、不统一）：
+  /* 2026-12-24 用户点「上线」，已默认（?gzti=0 回旧）。用户：任务页的图不好看、不统一：
    *  · 打满 N 局 = 手里拿着 N 张牌（同一副牌背，3 张 / 10 张），不再一条画花色、一条画牌背
    *  · 羊 = 牌桌上吃到羊时那一整只（♦J），大小照旁边的猪；变压器 = 草花上压一枚 ×2（♣10）；全红 = 吃到全红时那颗大红心
    *  四条成就正好 ♠ ♦ ♣ ♥ 各一样 */
-  const TI = /[?&]gzti=b/.test(root.location.search);
+  const TI = !/[?&]gzti=0/.test(root.location.search);
   if (TI) {
     const CR = '#f3d9c9', bk = (w, face) => '<rect x="-10" y="-14" width="20" height="28" rx="3.4" fill="' + RED + '" stroke="' + INK + '" stroke-width="' + w + '"/><rect x="-7.3" y="-11.3" width="14.6" height="22.6" rx="1.7" fill="none" stroke="' + CR + '" stroke-width="1.1"/>' +
       (face ? '<ellipse rx="4.6" ry="3.5" fill="' + CR + '"/><ellipse cx="-1.6" rx=".85" ry="1.4" fill="' + RED + '"/><ellipse cx="1.6" rx=".85" ry="1.4" fill="' + RED + '"/>' : '');
@@ -330,12 +330,24 @@
 .gzdy.is-pod { position: absolute; left: 0; right: 0; top: 0; min-height: 0; padding: 0; z-index: 0; overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); } .gz-dialog.is-scroll .is-pod { display: none; }
 .gzdy.is-pod .sun { left: 50%; right: auto; top: auto; bottom: 96px; width: 270px; height: 270px; margin-left: -135px; } .gzdy.is-pod .sp { bottom: 16px; }
 .gzdy.is-pod .gr { position: absolute; left: 0; bottom: 0; width: 100%; height: 40px; } .gzdy.is-pod .gr path { fill: #fffdf8; } .gzdy.is-pod .gr .e { fill: none; stroke: #cdb99b; stroke-width: 3; vector-effect: non-scaling-stroke; }
-/* 会员那一条：直接摆在地上 */
-.gzsh-shop.is-day .gzsh-vipc { flex: none; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 20px 14px; border: 0; border-radius: 0; box-shadow: none; background: none; cursor: pointer; }
-.gzsh-shop.is-day .gzsh-mcx { flex: none; width: 90px; height: 55px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { margin: 0; transform: rotate(-4deg) scale(.94); transform-origin: 0 50%; filter: drop-shadow(0 3px 5px rgba(29, 27, 24, .28)); }
-.gzsh-shop.is-day .gzsh-vt { flex: 1; min-width: 0; display: grid; gap: 6px; justify-items: start; } .gzsh-shop.is-day .gzsh-vt > b { font-size: 16px; letter-spacing: .06em; white-space: nowrap; }
-.gzsh-shop.is-day .gzsh-vt small { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #6a6358; white-space: nowrap; } .gzsh-shop.is-day .gzsh-vt small > b { font: 700 15px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #1d1b18; } .gzsh-shop.is-day .gzsh-vt .gzsh-price svg { width: 16px; height: 16px; }
-.gzsh-shop.is-day .gzsh-vipc .gzsh-act { flex: none; width: auto; min-width: 84px; height: 38px; margin: 0; padding: 0 16px; font-size: 15px; border-radius: 19px; }
+/* 会员那一条 = 一条广告（2026-12-24 用户：能关、底色和下面的外观分开；三种底色里选了黑金；要左右贴边、占满整整一条，四周不露底色，所以往上盖住布景最前面那道白坡、和桌布直接相接）。关的时候自己收起来，底下的跟着平滑往上 */
+.gzsh-shop.is-day .gzsh-ad { flex: none; position: relative; display: flex; align-items: center; gap: 12px; z-index: 1; box-sizing: border-box; width: 100%; max-width: none; height: 100px; margin: -30px 0 4px; padding: 0 max(16px, calc(50% - 300px)) 0 max(18px, calc(50% - 300px)); border: 0; border-radius: 0; cursor: pointer; }
+.gzsh-shop.is-day .gzsh-ad::before { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.gzsh-ad > * { position: relative; }
+.gzsh-shop.is-day .gzsh-ad.is-bye { overflow: hidden; height: 0 !important; margin-top: 0; margin-bottom: 0; opacity: 0; transition: height .28s ease, margin .28s ease, opacity .18s ease; pointer-events: none; }
+.gzsh-shop.is-day .gzsh-mcx { flex: none; width: 80px; height: 50px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { margin: 0; transform: rotate(-5deg) scale(.84); transform-origin: 0 40%; filter: drop-shadow(0 4px 6px rgba(29, 27, 24, .38)); }
+.gzsh-shop.is-day .gzsh-vt { flex: 1; min-width: 0; display: grid; gap: 9px; justify-items: start; } .gzsh-shop.is-day .gzsh-vt > b { font-size: 17px; line-height: 1; letter-spacing: .04em; white-space: nowrap; }
+.gzsh-shop.is-day .gzsh-vt small { font-size: 13px; line-height: 1; color: #cdb98a; white-space: nowrap; } .gzsh-vt i { font: 700 1.12em/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #f2c96c; }
+.gzsh-ad.is-renew .gzsh-vt { gap: 5px; } .gzsh-ad.is-renew .gzvc-cf { visibility: hidden; } .gzsh-vt strong { display: flex; align-items: baseline; font-size: 17px; line-height: 1; letter-spacing: .04em; color: #ffe9b8; white-space: nowrap; } .gzsh-vt strong i { margin-left: 5px; font-size: 38px; line-height: .95; letter-spacing: -.01em; background: linear-gradient(#ffe9a8 12%, #f7bf45 78%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.gzsh-adl { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); padding: 4px 8px; border-radius: 10px; background: #b4392c; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); color: #fff4e2; font-size: 11.5px; font-weight: 700; font-style: normal; line-height: 1; white-space: nowrap; } .gzsh-adl i { font: 700 1.12em/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: inherit; }
+.gzsh-adp { display: flex; font-size: 11px; line-height: 1; color: #cdb98a; white-space: nowrap; } .gzsh-adp > span { display: grid; gap: 5px; justify-items: center; padding: 0 6px; } .gzsh-adp > span:first-child { padding-left: 0; } .gzsh-adp > span:last-child { padding-right: 0; } .gzsh-adp > span + span { border-left: 1px solid rgba(240, 205, 130, .28); }
+.gzsh-shop.is-day .gzsh-adp i { font-size: 16px; color: #ffcf5e; } .gzsh-adp em { margin-left: 1px; font: 700 12px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; }
+.gzsh-shop.is-day .gzsh-ad .gzsh-act { flex: none; width: auto; height: 36px; margin: 14px 0 0; padding: 0 13px; font-size: 14.5px; letter-spacing: .02em; border-radius: 18px; }
+.gzsh-adx { position: absolute !important; top: 0; right: 0; width: 48px; height: 36px; padding: 8px 10px 0 0; border: 0; background: none; color: inherit; cursor: pointer; display: flex; justify-content: flex-end; align-items: flex-start; } .gzsh-adx svg { width: 18px; height: 18px; opacity: .72; }
+.gzsh-ad.is-just .gzsh-mcx { animation: gzsh-lift .9s .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+@media (max-width: 385px) { .gzsh-shop.is-day .gzsh-ad { gap: 10px; padding-left: 14px; padding-right: 12px; } .gzsh-shop.is-day .gzsh-ad .gzsh-act { padding: 0 11px; font-size: 14px; } .gzsh-shop.is-day .gzsh-mcx { width: 72px; height: 45px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-5deg) scale(.76); } .gzsh-vt strong { font-size: 16px; } .gzsh-vt strong i { font-size: 35px; } .gzsh-adp { font-size: 10.5px; } .gzsh-adp > span { padding: 0 4.5px; } }
+.gzsh-shop.is-day .gzsh-ad { background: linear-gradient(100deg, #37302a, #211d19 65%, #171411); color: #f3dfae; box-shadow: inset 0 1.5px #c49a45, inset 0 -1.5px #c49a45; }
+.gzsh-shop.is-day .gzsh-ad::before { background: repeating-conic-gradient(from 0deg at max(58px, calc(50% - 260px)) 50%, rgba(240, 205, 130, .16) 0 9deg, transparent 9deg 20deg); -webkit-mask: radial-gradient(circle at max(58px, calc(50% - 260px)) 50%, #000 40px, transparent 260px); mask: radial-gradient(circle at max(58px, calc(50% - 260px)) 50%, #000 40px, transparent 260px); }
 /* 外观：图、名字、价钱直接排在白地上。原来每排下面有一条木板当货架，用户 2026-12-23 说看不懂是干什么的，去掉了，别再加 */
 .gzsh-shop.is-day .gzsh-looks { flex: 1 0 auto; border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; }
 .gzsh-shop.is-day .gzsh-tabrow { margin: 0; border-bottom: 1px solid #ded3c0; } .gzsh-shop.is-day .gzsh-tabs { display: flex; gap: 34px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; }
@@ -385,7 +397,7 @@
 .gzsh-ft .c1 { transform: translateY(-112px); } .gzsh-ft .c4 { transform: translateY(112px); } .gzsh-ft .c2 { transform: translateX(max(-37vw, -170px)); } .gzsh-ft .c3 { transform: translateX(min(37vw, 170px)); }
 .gzsh-fd { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); } .gzsh-shop .gzsh-fd .gzsh-act { display: flex; max-width: 480px; height: 50px; margin: 0 auto; }
 .gzsh-shop.is-day .gzsh-end { height: calc(env(safe-area-inset-bottom, 0px) + 20px); }
-@media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-vipc { gap: 6px; padding-left: 14px; padding-right: 14px; } .gzsh-shop.is-day .gzsh-vipc .gzsh-act { min-width: 68px; padding: 0 12px; } .gzsh-shop.is-day .gzsh-mcx { width: 78px; height: 48px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-4deg) scale(.78); } }
+@media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-ad { gap: 8px; height: 92px; padding-left: 10px; padding-right: 10px; } .gzsh-shop.is-day .gzsh-ad .gzsh-act { height: 34px; padding: 0 9px; font-size: 13px; } .gzsh-shop.is-day .gzsh-mcx { width: 58px; height: 36px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-5deg) scale(.61); } .gzsh-shop.is-day .gzsh-vt > b { font-size: 15.5px; letter-spacing: .02em; } .gzsh-shop.is-day .gzsh-vt small { font-size: 12.5px; } .gzsh-vt strong { font-size: 15px; } .gzsh-vt strong i { margin-left: 4px; font-size: 32px; } .gzsh-adl { padding: 3px 6px; font-size: 10.5px; } .gzsh-adp { font-size: 10.5px; } .gzsh-adp > span { padding: 0 4px; } }
 @media (min-width: 700px) { .gzsh-shop.is-day .gzsh-grid { grid-template-columns: repeat(5, 1fr); } }
 /* ── 会员中心：白天，镀一层金 ── */
 .gzmp.gzvc.is-day { background: #f8ebe0; color: #1d1b18; } .gzmp.gzvc.is-day .gzmp-top { border-bottom: 0; }
