@@ -298,9 +298,34 @@
     m.addEventListener('click', (e) => { if (e.target.closest('[data-ok]')) { m.remove(); S.box = 1; paint(); pay(BOX[0], '已开启新手宝箱', Day().chest(true, 'open')); } });
   }
   // 自己跳出来的只有这一张：第 1 天打完牌回来、之后每天第一次打开都是它。用户 12-24：写成广告语，不按天定制、不要说明文字
-  const pig = () => (root.GongzhuPig && root.GongzhuPig.scene && root.GongzhuPig.scene.gift ? '<div class="gzart">' + root.GongzhuPig.scene.gift() + '</div>' : '<div class="gzart">' + GBOX + '</div>');
+  const HEART = 'M0 9C-8 3-9.5-1-9.5-4A4.9 4.9 0 0 1 0-5.6 4.9 4.9 0 0 1 9.5-4C9.5-1 8 3 0 9Z', SPADE = 'M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.2L2.7 7.4h-5.4L-1.5 2.3c-.5 1-1.3 1.75-2.2 2.2C-6.3 5.7-9.2 4.1-9.2 1c0-4.2 4.6-7.4 9.2-12Z';
+  // 彩纸：[x, y, 转多少度, 样子, 颜色]。都是从盒口（154,134）撒出来的，落在这些地方
+  const PAPER = [[20, 22, 20, 'r', 0], [66, 12, -30, 'w', 1], [205, -14, -18, 'r', 0], [246, 18, 34, 'w', 0], [294, 26, -12, 's', 2], [6, 60, 40, 'w', 3], [84, 52, -24, 'r', 1], [230, 56, 28, 'r', 3], [301, 76, 60, 'r', 1],
+    [86, 106, 15, 'd', 3], [-13, 104, -20, 'h', 0], [222, 116, -40, 'w', 1], [321, 118, 10, 'h', 3], [78, 166, 50, 'r', 0], [18, 176, 24, 'r', 1], [292, 172, 36, 'w', 3], [44, 34, 0, 'd', 2], [270, 40, 0, 'd', 3], [34, -14, -20, 'w', 0], [96, -10, 30, 'r', 3], [276, -12, 24, 'h', 0]];
+  const PC = [RED, CREAM, INK, '#ef8d9f'];
+  const paper = () => PAPER.map(([x, y, r, k, c], i) => '<g class="cf" style="--dx:' + (154 - x) + 'px;--dy:' + (134 - y) + 'px;--i:' + (i * 7 % 20) + '"><g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' +
+    ({ r: '<rect x="-4.5" y="-2.8" width="9" height="5.6" rx="1" fill="' + PC[c] + '"/>', w: '<path d="M-9 0q3-6 6 0t6 0 6 0" fill="none" stroke="' + PC[c] + '" stroke-width="3" stroke-linecap="round"/>', h: '<path transform="scale(.72)" d="' + HEART + '" fill="' + PC[c] + '"/>', s: '<path transform="scale(.66)" d="' + SPADE + '" fill="' + PC[c] + '"/>', d: '<circle r="2.8" fill="' + PC[c] + '"/>' })[k] + '</g></g>').join('');
+  // 飞出来的五样礼物，都摆正
+  const toss = (x, y, i, h) => '<g class="gf" style="--dx:' + (154 - x) + 'px;--dy:' + (134 - y) + 'px;--i:' + i + '"><g class="fl" style="--i:' + i + '"><g transform="translate(' + x + ' ' + y + ')">' + h + '</g></g></g>';
+  const pic = (u, w, h, r) => { const id = 'gznwp' + (++gid); return '<clipPath id="' + id + '"><rect x="' + -w / 2 + '" y="' + -h / 2 + '" width="' + w + '" height="' + h + '" rx="' + r + '"/></clipPath><image href="' + u + '" x="' + -w / 2 + '" y="' + -h / 2 + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"/><rect x="' + -w / 2 + '" y="' + -h / 2 + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="none" stroke="' + INK + '" stroke-width="2"/>'; };
+  const GCARD = '<rect x="-33" y="-21" width="66" height="42" rx="6" fill="#edcd78" stroke="' + INK + '" stroke-width="2"/><path d="M-32 6 6-20H20L-32 16Z" fill="#fff" opacity=".35"/><rect x="-29" y="-17" width="58" height="34" rx="3.5" fill="none" stroke="#a9802f" stroke-width="1"/>' + nose(0, 0, .95, '#c08f35', '#6d4d14');
+  const FELT_T = '<clipPath id="gznwft"><rect x="-26" y="-26" width="52" height="52" rx="10"/></clipPath><g clip-path="url(#gznwft)"><path d="M-26-26h52v52h-52Z" fill="#fcebe0"/><image href="/assets/images/gongzhu/felt/qing-sun.svg?v=3" x="-8" y="-25" width="30" height="30"/><image href="/assets/images/gongzhu/felt/qing-hills.svg?v=3" x="-52" y="-4" width="79" height="30"/></g><rect x="-26" y="-26" width="52" height="52" rx="10" fill="none" stroke="' + INK + '" stroke-width="2"/>';
+  const RIB = '#dc9a2c';   // 底色是明黄，缎带用深一点的金，不然像透的
+  const HAT = '<g transform="translate(97 21) rotate(17)"><g class="ht"><g transform="scale(1.5) translate(-24 -20)" stroke="' + INK + '" stroke-width="1.7" stroke-linejoin="round">' + LID.split(GOLD).join(RIB) + '</g></g></g>';
+  // 横幅：两头折到后面、伸出弹窗外一点；五个大字
+  const BANNER = '<g stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"><path d="M-10 214H26V255H-10l11-20.5Z" fill="#8f2a20"/><path d="M318 214H282V255h36l-11-20.5Z" fill="#8f2a20"/><path d="M9 246 26 255V243Z" fill="#5f1a13"/><path d="M299 246 282 255V243Z" fill="#5f1a13"/><path d="M9 196Q154 182 299 196V246Q154 232 9 246Z" fill="' + RED + '"/></g>';
+  const TT = [...'新手五天乐'].map((c, i) => { const x = 50 + i * 52, y = 235.5 - (4 - (i - 2) * (i - 2)) * 1.7; return '<g class="ch" style="--i:' + i + '"><text x="' + x + '" y="' + (y + 2.5) + '" fill="#5f1a13">' + c + '</text><text x="' + x + '" y="' + y + '" fill="' + CREAM + '">' + c + '</text></g>'; }).join('');
+  const poster = () => {
+    const P = (root.GongzhuPig || {}).scene || {};
+    return '<div class="gznw-po" aria-hidden="true"><i class="bg"></i><svg viewBox="0 0 308 262"><defs><clipPath id="gznwrim"><path d="M-60-80H368V145H-60Z"/></clipPath></defs>' + paper() +
+      '<path d="M96 139l10-15h96l10 15Z" fill="#6d1f18" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<g clip-path="url(#gznwrim)"><g class="pg"><g transform="translate(64 -8) scale(.9)">' + (P.yay ? P.yay(HAT) : '') + '</g></g></g>' +
+      '<g class="bxf" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"><path d="M96 138h116v62H96Z" fill="' + RED + '"/><path d="M141 138h26v62h-26Z" fill="' + RIB + '"/></g>' +
+      toss(44, 74, 0, FELT_T) + toss(42, 136, 2, GCARD) + toss(265, 82, 1, pic(backImg('pond'), 42, 58, 5)) + toss(246, 146, 3, coin(-19, -19, 38)) + toss(282, 132, 4, coin(-14, -14, 28)) +
+      '<g class="bn">' + BANNER + TT + '</g></svg></div>';
+  };
   function hello() {
-    const m = mask(pig() + '<b class="gzme-low-t gznw-ad">新手五天乐<br>福利多又多</b>' + btns(btn('去看看', 'data-ok', true)), '新手五天乐，福利多又多', 'gznw-hi');
+    const m = mask(poster() + '<p class="gznw-sb">福利多又多</p>' + btns(btn('去看看', 'data-ok', true)), '新手五天乐，福利多又多', 'gznw-hi');
     m.addEventListener('click', (e) => { if (e.target.closest('[data-ok]')) { m.remove(); open(); } });
   }
   // 预览：余额只在这一页里假装涨，存档一分不动
@@ -371,7 +396,22 @@
 .gznw-bk.a { transform: rotate(-16deg); } .gznw-bk.c { transform: rotate(16deg); } .gznw-bk.b { transform: none; }
 .gznw-fan { position: relative; display: block; width: 100%; height: 100%; }
 .gznw-m .gzid-loot .gzid-loot-vc > * { transform: translate(-50%, -50%) scale(.6) !important; }
-.gznw-ad.gznw-ad { font-size: 25px; line-height: 1.38; letter-spacing: .06em; }
+.gznw-hi .gzmp-rc { padding: 0 18px 16px; }
+.gznw-po { position: relative; width: calc(100% + 36px); margin: 0 -18px; } .gznw-po .bg { position: absolute; inset: 0 0 38px; border-radius: 16.5px 16.5px 0 0; background: #f3c65b; } .gznw-po svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
+.gznw-po text { font: 700 46px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; text-anchor: middle; }
+.gznw-po :is(.pg, .ht, .bxf, .gf, .fl, .cf, .bn, .ch, .p2-al, .p2-ar) { transform-box: fill-box; transform-origin: 50% 50%; } .gznw-po :is(.bxf, .pg) { transform-origin: 50% 100%; } .gznw-po .p2-al { transform-origin: 100% 100%; } .gznw-po .p2-ar { transform-origin: 0 100%; }
+/* 出场：盒子抖两下 → 小猪顶着盒盖蹦出来、礼物和彩纸跟着撒开 → 横幅拉开、五个字挨个落下。之后只轻轻动 */
+.gznw-po .pg { animation: gznwPg 1.15s both, gznwBob 2.2s ease-in-out 1.6s infinite; } @keyframes gznwPg { 0% { transform: translateY(122px); } 9% { transform: translateY(119px) rotate(-3deg); } 18% { transform: translateY(119px) rotate(3deg); } 27% { transform: translateY(119px) rotate(-2deg); } 37% { transform: translateY(127px); animation-timing-function: cubic-bezier(.15, .7, .4, 1); } 60% { transform: translateY(-20px) scale(.97, 1.05); animation-timing-function: ease-in-out; } 77% { transform: translateY(5px) scale(1.03, .97); animation-timing-function: ease-in-out; } 90% { transform: translateY(-3px); } 100% { transform: none; } } @keyframes gznwBob { 50% { transform: translateY(-5px); } }
+.gznw-po .ht { animation: gznwHt 1.15s both; } @keyframes gznwHt { 0%, 38% { transform: translate(-33.2px, -5.1px) rotate(-17deg) scale(2.5); animation-timing-function: cubic-bezier(.3, .6, .4, 1); } 60%, 100% { transform: none; } }
+.gznw-po .bxf { animation: gznwBxf 1.15s both; } @keyframes gznwBxf { 0%, 27% { transform: none; } 37% { transform: scale(1.03, .93); } 52% { transform: scale(.98, 1.05); } 68%, 100% { transform: none; } }
+.gznw-po .p2-al { animation: gznwArm .9s ease-in-out 1.2s infinite alternate; } .gznw-po .p2-ar { animation: gznwArm .9s ease-in-out 1.2s infinite alternate-reverse; } @keyframes gznwArm { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.gznw-po .gf { animation: gznwGf .8s calc(.5s + var(--i) * .06s) both; } @keyframes gznwGf { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 12% { opacity: 1; } 58% { transform: translate(calc(var(--dx) * -.08), -20px) scale(1.08); animation-timing-function: ease-in-out; } 82% { transform: translateY(4px) scale(.98); } 100% { opacity: 1; transform: none; } }
+.gznw-po .fl { animation: gznwFl 2.6s ease-in-out calc(1.7s + var(--i) * .3s) infinite; } @keyframes gznwFl { 50% { transform: translateY(-5px); } }
+.gznw-po .cf { animation: gznwCf 1.25s calc(.48s + var(--i) * .009s) both, gznwFl 3.4s ease-in-out calc(1.9s + var(--i) * .11s) infinite; } @keyframes gznwCf { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3) rotate(-160deg); animation-timing-function: cubic-bezier(.1, .75, .4, 1); } 8% { opacity: 1; } 50% { transform: translate(calc(var(--dx) * -.06), -26px) rotate(40deg); animation-timing-function: cubic-bezier(.5, 0, .7, 1); } 100% { opacity: 1; transform: none; } }
+.gznw-po .bn { animation: gznwBn .5s cubic-bezier(.3, 1.5, .5, 1) .72s both; } @keyframes gznwBn { 0% { opacity: 0; transform: scale(.3, .7); } 12%, 100% { opacity: 1; } }
+.gznw-po .ch { animation: gznwCh .5s calc(1s + var(--i) * .09s) both, gznwChW 4.2s ease-in-out calc(3s + var(--i) * .1s) infinite; } @keyframes gznwCh { 0% { opacity: 0; transform: translateY(-34px) scale(1.7); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 45% { opacity: 1; transform: scale(1.12, .84); } 72% { transform: translateY(-4px) scale(.97, 1.05); } 100% { opacity: 1; transform: none; } } @keyframes gznwChW { 0%, 12%, 100% { transform: none; } 6% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .gznw-po svg *, .gznw-hi .gznw-sb { animation: none !important; } }
+.gznw-hi .gznw-sb { margin: -4px 0 2px; font-size: 18px; font-weight: 700; letter-spacing: .22em; text-indent: .22em; color: ${INK}; animation: gznwSb .4s ease-out 1.5s both; } @keyframes gznwSb { from { opacity: 0; transform: translateY(6px); } }
 .gznw-vc { position: relative; display: block; font-style: normal; width: 100%; height: 100%; } .gznw-vc .gzvt-mini.gzvt-big { position: absolute; left: 50%; top: 50%; width: 300px; height: 185px; margin: -92.5px 0 0 -150px; filter: none; animation: none; transform: rotate(-8deg) scale(.128); }
 .gznw-vc .gzvt-mini.gzvt-big > .gzvc-card { transform: none; } .gznw-vc .gzvc-card::after { content: none !important; }
 .gznw-amt { display: inline-flex; align-items: center; gap: 5px; vertical-align: -2px; font: 700 1.15em/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; } .gznw-amt .gzme-coin { width: 1.15em; height: 1.15em; }
