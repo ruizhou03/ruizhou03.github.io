@@ -679,13 +679,16 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-lobby-seat {
   display: inline-flex; flex-direction: column; align-items: center; gap: 6px;
   border: 0; background: none; padding: 6px 8px; font: inherit; color: inherit; cursor: pointer; border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
 }
 .gz-seat-me .gz-lobby-seat { flex-direction: row; }
 /* 我那一格横排（头像 · 名字 · 房主签）：在大厅里占满我那一整行，免得被挤在第一列里、两个字的名字也被截成「汤…」 */
 .is-lobby .gz-seat-me .gz-lobby-seat { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
 .gz-seat-me .gz-lobby-name { flex-shrink: 0; }
 .gz-lobby-seat:disabled { cursor: default; }
-.gz-lobby-seat:not(:disabled):hover { background: rgba(29, 27, 24, 0.05); }
+/* 点中 / 指着时只有头像那个圆变深（2026-12-24 用户：原来整颗按钮铺一层灰，头像圈外多出一块方角的影子）。空位的圆是透明的，铺底色；有人的压暗一点 */
+.gz-lobby-seat:not(:disabled):hover .gz-avatar { filter: brightness(0.94); }
+.gz-lobby-seat.is-empty:not(:disabled):hover .gz-avatar { background: rgba(29, 27, 24, 0.09); filter: none; }
 .gz-lobby-seat .gz-avatar.is-bot { border-style: double; border-width: 3px; }
 .gz-lobby-seat.is-empty .gz-avatar { border-style: dashed; color: var(--gz-ink-mute); font-size: 24px; }
 .gz-lobby-name { font-size: 15px; font-weight: 600; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

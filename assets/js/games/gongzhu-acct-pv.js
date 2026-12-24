@@ -104,7 +104,7 @@
     if (user() || ls.get(NICK) || ls.get('gs.nick.v1') || J(ls.get('gz.profile.v1'), {}).nick || !fresh(snapshot())) return;   // 2026-12-18：本机有进度就绝不改名
     const n = guestNick(did() || String(Math.random()));
     ls.set(NICK, n); ls.set('gs.nick.v1', n);
-    ls.set('gz.profile.v1', JSON.stringify({ nick: n, avatar: 'guest' }));   // 游客统一灰小猪头像（gongzhu-avatars.js GUEST）
+    ls.set('gz.profile.v1', JSON.stringify({ nick: n, avatar: 'guest' }));   // 游客统一小猪头像（gongzhu-avatars.js GUEST）
     const a = J(ls.get(ACCT), {}); a.gname = n; ls.set(ACCT, JSON.stringify(a));
   })();
   function wrapSetNick() {

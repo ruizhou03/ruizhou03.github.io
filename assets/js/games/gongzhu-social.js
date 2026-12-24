@@ -1101,10 +1101,25 @@
     // 和 pigLand 一样的帧写法：平移 + 旋转 + 缩放（d = 朝向，turn = 掉头），sz = 这只猪多大
     const PF = (sz, d) => (px, py, o) => ({ transform: at(px, py, sz, sz, ' rotate(' + ((o.r || 0) * d).toFixed(1) + 'deg) scale(' + ((o.sx || 1) * d * (o.turn ? -1 : 1)).toFixed(3) + ',' + (o.sy || 1) + ')'), opacity: o.op == null ? 1 : o.op, offset: o.t, easing: o.e || 'ease-in-out' });
     const feetY = (c, S) => c.y - c.r + 3 - S * 0.3;   // 猪站在头像顶上时，猪的中心在哪
-    function hopOff(x, P, t0) {   // 从头顶跳下来、掉头跑开（接在帧表最后）
-      const { c, S, k, d, gy } = x, xs = c.x - d * (c.r + S * 0.5);
-      return [P(xs, gy, { t: t0 + (1 - t0) * 0.35, sx: 1.12, sy: 0.88 }), P(xs - d * 6 * k, gy, { t: t0 + (1 - t0) * 0.45, turn: 1 }),
-        P(xs - d * 34 * k, gy - 16 * k, { t: t0 + (1 - t0) * 0.72, turn: 1, r: -10 }), P(xs - d * 62 * k, gy, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 })];
+    /* 一跳 = 一条抛物线（2026-12-24 用户：羊跳过别人时轨迹诡异）：横着匀速、竖着按重力加减速，切成一小段一小段给浏览器。
+     * 别再只写「起跳 / 最高点 / 落地」几个关键帧：帧与帧之间是直线，每帧还各自缓停一次，看着就是折线、在半空一顿一顿。
+     * (x0,y0) 跳到 (x1,y1)，最高到 top，占 t0–t1；o.r = 抬头 / 低头最多几度，o.turn = 掉了头往回跳，o.fade = 边跳边淡出 */
+    function leap(P, x0, y0, x1, y1, top, t0, t1, o) {
+      const h0 = Math.sqrt(Math.max(1, y0 - top)), h1 = Math.sqrt(Math.max(1, y1 - top)), m = h0 / (h0 + h1), N = o.n || 16, out = [];
+      for (let i = 0; i <= N; i++) {
+        const f = i / N, g = f < m ? f / m / 2 : 0.5 + (f - m) / (1 - m) / 2, w = Math.sin(2 * Math.PI * g), up = Math.sin(Math.PI * f), z = o.fade ? 1 - 0.2 * f : 1;
+        out.push(P(x0 + (x1 - x0) * f, i === N ? y1 : top + Math.pow(h0 * (f - m) / m, 2), { t: Math.min(1, t0 + (t1 - t0) * f), turn: o.turn, r: (o.turn ? 1 : -1) * (o.r || 0) * w,
+          sx: z * (1 - 0.05 * up), sy: z * (1 + 0.05 * up), op: o.fade ? 1 - f : 1, e: 'linear' }));
+      }
+      return out;
+    }
+    // 一蹦一蹦跑开：两小跳，第二跳边跳边淡出
+    const scamper = (P, x0, x1, y, lift, t0, t1, turn) => [0, 1].reduce((fr, i) => fr.concat(leap(P, x0 + (x1 - x0) * i / 2, y, x0 + (x1 - x0) * (i + 1) / 2, y, y - lift,
+      t0 + (t1 - t0) * i / 2, t0 + (t1 - t0) * (i + 1) / 2, { r: 7, turn, fade: i, n: 8 })), []);
+    function hopOff(x, P, y0, lift, t0, t1) {   // 从头顶掉个头，朝外跳下来，跑开（接在帧表最后）；t0 起跳、t1 落地
+      const { c, S, k, d, gy, sx } = x, xs = c.x - d * (c.r + S * 0.5);
+      return [P(sx, y0, { t: t0 - 0.01, turn: 1, sx: 1.08, sy: 0.9 })].concat(leap(P, sx, y0, xs, gy, y0 - lift, t0, t1, { r: 14, turn: 1 }),
+        P(xs, gy, { t: t1 + 0.015, turn: 1, sx: 1.12, sy: 0.88 }), scamper(P, xs, xs - d * 62 * k, gy, 9 * k, t1 + 0.04, 1, 1));
     }
     const PIG3 = {
       g: [
@@ -1122,15 +1137,14 @@
         P(sx, y, { t: 0, sx: 1.22, sy: 0.78 }), P(sx, y - 5 * k, { t: 0.05, sx: 0.95, sy: 1.06 }), P(sx, y, { t: 0.09 }),
         P(sx, y, { t: 0.14, r: -12 }), P(sx, y, { t: 0.2, r: 12 }), P(sx, y, { t: 0.26, r: -12 }), P(sx, y, { t: 0.32, r: 12 }), P(sx, y, { t: 0.38, r: -10 }), P(sx, y, { t: 0.44, r: 8 }),
         P(sx, y, { t: 0.5 }), P(sx, y - 14 * k, { t: 0.56, r: -4 }), P(sx, y, { t: 0.61, sx: 1.12, sy: 0.88 }),
-        P((sx + c.x - x.d * (c.r + S * 0.5)) / 2, y - 22 * k, { t: 0.68, r: -12 }),
-      ].concat(hopOff(x, P, 0.68)), { duration: D });
+      ].concat(hopOff(x, P, y, 22 * k, 0.66, 0.79)), { duration: D });
       el.classList.remove('is-fast', 'is-trot');
       squash(av, 0.6); puff(sx, y + S * 0.34, 0, k * 0.8);
       later(D * 0.12, () => el.classList.add('is-joy'));
       [0.14, 0.26, 0.38].forEach((t) => later(D * t, () => squash(av, 0.25)));
       later(D * 0.3, () => { pigFace(c, k); hearts(sx, y - S * 0.4, 3, '#f29aa6', k); });
       later(D * 0.61, () => squash(av, 0.5));
-      later(D * 0.72, () => { el.classList.add('is-trot'); puff(c.x - x.d * (c.r + S * 0.5), x.gy + S * 0.36, -x.d, k); });
+      later(D * 0.79, () => { el.classList.add('is-trot'); puff(c.x - x.d * (c.r + S * 0.5), x.gy + S * 0.36, -x.d, k); });
     }
     function pigTrain(el, x) {
       const { c, S, k, av, d, sx, cx, y } = x, D = 3300, P = PF(S, d);
@@ -1170,8 +1184,7 @@
         P(sx, y, { t: 0 }), P(sx, y - 8 * k, { t: 0.08, r: -6 }), P(sx, y - 4 * k, { t: 0.14, r: 4 }), P(sx, y - 14 * k, { t: 0.2, sx: 0.92, sy: 1.1, e: 'ease-in' }),   // 在头顶上空晃一晃、蓄力
         P(sx, hy, { t: 0.28, sx: 1.3, sy: 0.68 }),   // 屁股砸下来
         P(sx, hy - 3, { t: 0.33, sx: 1.08, sy: 0.92 }), P(sx, hy, { t: 0.4, r: -8 }), P(sx, hy, { t: 0.46, r: 8 }), P(sx, hy, { t: 0.52 }),
-        P(sx, hy - 26 * k, { t: 0.6, r: -10 }),
-      ].concat(hopOff(x, P, 0.6)), { duration: D });
+      ].concat(hopOff(x, P, hy, 26 * k, 0.6, 0.74)), { duration: D });
       later(D * 0.28, () => {
         burst(c.x, c.y - c.r * 0.6, 54 * k);
         av.animate([{ transform: 'none' }, { transform: 'translateY(' + 6 * k + 'px) scale(1.34,.56)', offset: 0.12 }, { transform: 'translateY(' + 5 * k + 'px) scale(1.3,.62)', offset: 0.55 },
@@ -1180,7 +1193,7 @@
       });
       later(D * 0.4, () => { pigFace(c, k); dizzy(c, k, 1700); });
       later(D * 0.6, () => { el.classList.remove('is-mad'); el.classList.add('is-joy'); });
-      later(D * 0.72, () => { el.classList.add('is-trot'); puff(c.x - x.d * (c.r + S * 0.5), gy + S * 0.36, -x.d, k); });
+      later(D * 0.74, () => { el.classList.add('is-trot'); puff(c.x - x.d * (c.r + S * 0.5), gy + S * 0.36, -x.d, k); });
     }
     function pigRam(el, x) {
       const { c, S, k, av, d, sx, cx, y } = x, D = 3500, P = PF(S, d);
@@ -1282,7 +1295,7 @@
       x: [
         (x) => { x.land = sheepRam; x.extra = 1900; },      // 一：刨两下地、低头冲过去一顶，头像被顶歪、冒金星
         (x) => { x.land = sheepChomp; x.extra = 1900; },    // 二：凑过去啃头像，啃得渣渣乱飞
-        (x) => { x.land = sheepStomp; x.extra = 2300; },    // 三：三只羊排队踩着你的头冲过去
+        (x) => { x.sx = x.c.x - x.d * (x.c.r + x.S * 0.55 + 26 * x.k); x.land = sheepStomp; x.extra = 2300; },    // 三：三只羊排队踩着你的头冲过去
       ],
     };
     function fluff(x0, y0, n, k) {   // 蹭的时候飘起来的几小团羊毛
@@ -1303,8 +1316,7 @@
         ...rub(0.26), ...rub(0.37), ...rub(0.48), P(back(4), y, { t: 0.58 }),
         P(back(4), y - 15 * k, { t: 0.62, sx: 0.96, sy: 1.06 }), P(back(4), y, { t: 0.66, sx: 1.12, sy: 0.88 }),   // 乐得原地蹦两下
         P(back(4), y - 15 * k, { t: 0.7, sx: 0.96, sy: 1.06 }), P(back(4), y, { t: 0.74, sx: 1.12, sy: 0.88 }),
-        P(back(8), y, { t: 0.79, turn: 1 }), P(back(34), y - 16 * k, { t: 0.89, turn: 1, r: -10 }),
-        P(back(60), y, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }),
+        P(back(8), y, { t: 0.79, turn: 1 }), ...scamper(P, back(8), back(60), y, 9 * k, 0.8, 1, 1),
       ], { duration: D });
       puff(sx, y + S * 0.36, 0, k);
       later(D * 0.08, () => el.classList.remove('is-fast'));
@@ -1317,27 +1329,30 @@
       later(D * 0.6, () => hearts(back(4), y - S * 0.45, 3, '#f29aa6', k));
       later(D * 0.79, () => { el.classList.add('is-trot'); puff(back(8), y + S * 0.36, -d, k); });
     }
+    /* 三只羊排队起跳（跳过头顶、踩头而过共用）：第一只就是飞过来落地那只，后面的在它身后冒出来，前一只跳了才往前挪一格——
+     * 同时最多两只在排，不会一路排到邻座头像上。T = 第 i 只起跳的时刻，up = 起跳点（离头像近、和落地点左右对称，最高点正好在头顶上） */
+    function lineUp(Q, x, i, T, py, up) {
+      const { S, k, d, sx } = x, st = sx - d * S * 0.55;
+      return (i ? [Q(st, py, { t: 0, sx: 0.2, sy: 0.2, op: 0 }), Q(st, py, { t: T - 0.29, sx: 0.2, sy: 0.2, op: 0 }), Q(st, py - 10 * k, { t: T - 0.24, sx: 1.1, sy: 1.1 }), Q(st, py, { t: T - 0.2 }), Q(st, py, { t: T - 0.16 }), Q(sx, py, { t: T - 0.09 })]
+        : [Q(sx, py, { t: 0, sx: 1.16, sy: 0.82 }), Q(sx, py, { t: 0.08 })])
+        .concat(Q(sx, py + 1, { t: T - 0.05, sx: 1.12, sy: 0.88, e: 'ease-in' }), Q(up, py, { t: T, sx: 1.04, sy: 0.96, e: 'linear' }));   // 蹲一下，助跑到起跳点
+    }
     function sheepHop(el, x) {   // 三只羊从落地那边排队跑来，一只接一只收腿跳过你的头顶（你的头跟着往上看），落地冒个小心心，接着跑走
       const { c, S, k, av, d, sx, y } = x, D = 3800;
-      const far = c.x + d * (c.r + S * 0.6), apex = Math.max(S * 0.42, c.y - c.r - S * 0.55);   // 头像贴着屏幕上沿时别跳出屏幕
+      const off = d * (c.r + S * 0.72), far = c.x + off, apex = Math.max(S * 0.42, c.y - c.r - S * 0.55);   // 头像贴着屏幕上沿时别跳出屏幕
       const sheep = [{ p: el, s: S }].concat([0, 1].map(() => lamb(x)));
       sheep.forEach((o, i) => {
-        const { p, s } = o, Q = PF(s, d), py = y + (S - s) * 0.3, t0 = 0.22 + i * 0.16, gap = i * (S * 0.62 + 4 * k);
-        const st = sx - d * gap, mid = (sx + far) / 2, a = (t) => t0 + t;
-        const fr = i ? [Q(st, py, { t: 0, sx: 0.2, sy: 0.2, op: 0 }), Q(st, py, { t: 0.03 + i * 0.04, op: 0 }), Q(st, py - 10 * k, { t: 0.08 + i * 0.04, sx: 1.1, sy: 1.1 }), Q(st, py, { t: 0.12 + i * 0.04 })]
-          : [Q(sx, y, { t: 0, sx: 1.16, sy: 0.82 }), Q(sx, y, { t: 0.08 })];
-        fr.push(Q(sx, py, { t: a(-0.03) }), Q(sx, py + 2, { t: a(0), sx: 1.15, sy: 0.84, e: 'ease-out' }),   // 蹲一下
-          Q(sx + (mid - sx) * 0.45, apex + (py - apex) * 0.3, { t: a(0.04), r: -18, sx: 0.94, sy: 1.08 }), Q(mid, apex, { t: a(0.075), r: 0 }),
-          Q(far - (far - mid) * 0.45, apex + (py - apex) * 0.3, { t: a(0.11), r: 16, e: 'ease-in' }), Q(far, py, { t: a(0.14), sx: 1.15, sy: 0.85 }),
-          Q(far, py, { t: a(0.17) }), Q(far + d * 24 * k, py - 9 * k, { t: a(0.24), r: -6 }), Q(far + d * 50 * k, py, { t: Math.min(1, a(0.33)), sx: 0.8, sy: 0.8, op: 0 }));
-        if (a(0.33) < 1) fr.push(Q(far + d * 50 * k, py, { t: 1, sx: 0.8, sy: 0.8, op: 0 }));
+        const { p, s } = o, Q = PF(s, d), py = y + (S - s) * 0.3, T = 0.22 + i * 0.16, L = T + 0.14, end = far + d * 50 * k;
+        const fr = lineUp(Q, x, i, T, py, c.x - off).concat(leap(Q, c.x - off, py, far, py, apex, T, L, { r: 16 }),
+          Q(far + d * 2 * k, py, { t: L + 0.015, sx: 1.14, sy: 0.86 }), scamper(Q, far + d * 5 * k, end, py, 8 * k, L + 0.035, L + 0.19));
+        if (L + 0.19 < 1) fr.push(Q(end, py, { t: 1, sx: 0.8, sy: 0.8, op: 0 }));
         settle(p, fr, { duration: D });
-        if (i) later(D * (0.03 + i * 0.04), () => puff(st, py + s * 0.36, 0, k * 0.7));
-        later(D * a(0), () => { p.classList.remove('is-trot', 'is-fast'); puff(sx, py + s * 0.36, -d, k * 0.6); });   // 起跳：收腿
-        later(D * a(0.03), () => av.animate([{ transform: 'none' }, { transform: 'translateY(' + -3 * k + 'px) rotate(' + -6 * d + 'deg)', offset: 0.35 },
+        if (i) later(D * (T - 0.29), () => puff(sx - d * S * 0.55, py + s * 0.36, 0, k * 0.7));
+        later(D * T, () => { p.classList.remove('is-trot', 'is-fast'); puff(c.x - off, py + s * 0.36, -d, k * 0.6); });   // 起跳：收腿
+        later(D * (T + 0.03), () => av.animate([{ transform: 'none' }, { transform: 'translateY(' + -3 * k + 'px) rotate(' + -6 * d + 'deg)', offset: 0.35 },
           { transform: 'translateY(' + -3 * k + 'px) rotate(' + 6 * d + 'deg)', offset: 0.7 }, { transform: 'none' }], { duration: D * 0.13, easing: 'ease-in-out' }));   // 头跟着它从这边看到那边
-        later(D * a(0.14), () => { p.classList.add('is-trot', 'is-joy'); puff(far, py + s * 0.36, d, k * 0.6); hearts(far, py - s * 0.5, 1, '#f29aa6', k * 0.8); });
-        if (i === 2) later(D * a(0.08), () => sheepFace(c, k));
+        later(D * L, () => { p.classList.add('is-trot', 'is-joy'); puff(far, py + s * 0.36, d, k * 0.6); hearts(far, py - s * 0.5, 1, '#f29aa6', k * 0.8); });
+        if (i === 2) later(D * (T + 0.08), () => sheepFace(c, k));
       });
       puff(sx, y + S * 0.36, 0, k);
       later(D * 0.08, () => el.classList.remove('is-fast'));
@@ -1349,9 +1364,8 @@
         P(sx, y, { t: 0, sx: 1.2, sy: 0.8 }), P(sx, y - 5 * k, { t: 0.05, sx: 0.95, sy: 1.06 }), P(sx, y, { t: 0.09 }),
         P(sx, y + 2, { t: 0.16, sx: 1.12, sy: 0.8 }),   // 趴下，团成一团
         sway(0.24, -10), sway(0.34, 10), sway(0.44, -10), sway(0.54, 8), sway(0.6, 0),
-        P(sx, y - 3 * k, { t: 0.65, sx: 0.9, sy: 1.12, r: -6 }), P(sx, y, { t: 0.69 }),   // 伸个懒腰
-        P((sx + c.x - x.d * (c.r + S * 0.5)) / 2, y - 20 * k, { t: 0.74, r: -12 }),
-      ].concat(hopOff(x, P, 0.74)), { duration: D });
+        P(sx, y - 3 * k, { t: 0.65, sx: 0.9, sy: 1.12, r: -6 }), P(sx, y, { t: 0.68 }),   // 伸个懒腰
+      ].concat(hopOff(x, P, y, 20 * k, 0.72, 0.83)), { duration: D });
       el.classList.remove('is-fast', 'is-trot');
       squash(av, 0.4); puff(sx, y + S * 0.34, 0, k * 0.8);
       later(D * 0.16, () => { el.classList.add('is-joy'); sheepFace(c, k); });
@@ -1359,7 +1373,7 @@
       later(D * 0.18, () => av.animate([{ transform: 'none' }, { transform: 'rotate(-7deg)', offset: 0.17 }, { transform: 'rotate(7deg)', offset: 0.42 }, { transform: 'rotate(-7deg)', offset: 0.67 }, { transform: 'rotate(5deg)', offset: 0.88 }, { transform: 'none' }], { duration: D * 0.42, easing: 'ease-in-out' }));
       [0.24, 0.44].forEach((t) => later(D * t, () => { hearts(sx, y - S * 0.4, 2, '#f29aa6', k); fluff(sx, y - S * 0.2, 2, k); }));
       later(D * 0.65, () => el.classList.remove('is-joy'));
-      later(D * 0.78, () => { el.classList.add('is-trot', 'is-joy'); puff(c.x - x.d * (c.r + S * 0.5), x.gy + S * 0.36, -x.d, k); });
+      later(D * 0.83, () => { el.classList.add('is-trot', 'is-joy'); puff(c.x - x.d * (c.r + S * 0.5), x.gy + S * 0.36, -x.d, k); });
     }
     function sheepRam(el, x) {
       const { c, S, k, av, d, sx, cx, y } = x, D = 3300, P = PF(S, d);
@@ -1372,7 +1386,7 @@
         P(hit, y, { t: 0.34, r: 18, sx: 1.14, sy: 0.88 }),   // 冲！拿角顶
         P(back(18), y - 16 * k, { t: 0.41, r: -10 }), P(back(20), y, { t: 0.46, sx: 1.1, sy: 0.9 }),
         P(back(20), y, { t: 0.52, r: -8 }), P(back(20), y, { t: 0.57, r: 8 }), P(back(20), y, { t: 0.62 }),   // 得意地甩甩头
-        P(back(24), y, { t: 0.7, turn: 1 }), P(back(52), y - 16 * k, { t: 0.84, turn: 1, r: -10 }), P(back(82), y, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }),
+        P(back(24), y, { t: 0.7, turn: 1 }), ...scamper(P, back(24), back(82), y, 9 * k, 0.74, 1, 1),
       ], { duration: D });
       puff(sx, y + S * 0.36, 0, k);
       later(D * 0.05, () => el.classList.remove('is-trot', 'is-fast'));
@@ -1397,7 +1411,7 @@
       const T = [0.26, 0.33, 0.4, 0.47];
       T.forEach((t) => fr.push(P(bite, y - 2 * k, { t, r: 10, sx: 1.06, sy: 0.94, e: 'ease-in' }), P(back(2), y - 3 * k, { t: t + 0.035, r: -12 })));
       fr.push(P(back(4), y, { t: 0.54 }), P(back(4), y - 1, { t: 0.58, sx: 1.04, sy: 0.96 }), P(back(4), y, { t: 0.62 }), P(back(4), y - 1, { t: 0.66, sx: 1.04, sy: 0.96 }),   // 嚼嚼
-        P(back(8), y, { t: 0.72, turn: 1 }), P(back(36), y - 16 * k, { t: 0.85, turn: 1, r: -10 }), P(back(64), y, { t: 1, turn: 1, sx: 0.8, sy: 0.8, op: 0 }));
+        P(back(8), y, { t: 0.72, turn: 1 }), ...scamper(P, back(8), back(64), y, 9 * k, 0.75, 1, 1));
       settle(el, fr, { duration: D });
       puff(sx, y + S * 0.36, 0, k);
       later(D * 0.05, () => el.classList.remove('is-fast'));
@@ -1413,24 +1427,24 @@
     }
     function sheepStomp(el, x) {   // 三只羊排队冲过来，一只接一只跳上头顶踩一脚、再从另一边跳下去跑走
       const { c, S, k, av, d, sx, y } = x, D = 3800;
-      const far = c.x + d * (c.r + S * 0.55);
+      const off = d * (c.r + S * 0.55), far = c.x + off;
       const sheep = [{ p: el, s: S }].concat([0, 1].map(() => lamb(x, ' is-ram is-mad')));
       el.classList.add('is-mad');
       sheep.forEach((o, i) => {
-        const { p, s } = o, Q = PF(s, d), py = y + (S - s) * 0.3, top = feetY(c, s), t0 = 0.18 + i * 0.17, gap = i * (S * 0.62 + 4 * k), st = sx - d * gap;
-        const fr = i ? [Q(st, py, { t: 0, sx: 0.2, sy: 0.2, op: 0 }), Q(st, py, { t: 0.03 + i * 0.04, op: 0 }), Q(st, py - 10 * k, { t: 0.08 + i * 0.04, sx: 1.1, sy: 1.1 }), Q(st, py, { t: 0.12 + i * 0.04 }), Q(sx, py, { t: t0 - 0.02 })]
-          : [Q(sx, y, { t: 0, sx: 1.16, sy: 0.82 }), Q(sx, y, { t: 0.08 }), Q(sx, y, { t: t0 - 0.02 })];
-        fr.push(Q(sx, py + 2, { t: t0, sx: 1.12, sy: 0.86, e: 'ease-in' }), Q((sx + c.x) / 2, top - 26 * k, { t: t0 + 0.05, r: -12 }), Q(c.x, top, { t: t0 + 0.09, sx: 1.2, sy: 0.8, e: 'ease-in' }),   // 跳上头顶，踩！
-          Q(c.x, top, { t: t0 + 0.11 }), Q((c.x + far) / 2, top - 22 * k, { t: t0 + 0.15, r: 10 }), Q(far, py, { t: t0 + 0.2, sx: 1.1, sy: 0.9 }),
-          Q(far + d * 26 * k, py - 10 * k, { t: t0 + 0.27, r: -6 }), Q(far + d * 54 * k, py, { t: t0 + 0.36, sx: 0.8, sy: 0.8, op: 0 }));
-        if (t0 + 0.36 < 1) fr.push(Q(far + d * 54 * k, py, { t: 1, sx: 0.8, sy: 0.8, op: 0 }));
+        const { p, s } = o, Q = PF(s, d), py = y + (S - s) * 0.3, top = feetY(c, s), T = 0.18 + i * 0.17, H = T + 0.1, L = H + 0.11, end = far + d * 54 * k;
+        const peak = (n) => Math.min(top - 5 * k, Math.max(s * 0.42, top - n * k));   // 头像贴着屏幕上沿时别跳出屏幕
+        const fr = lineUp(Q, x, i, T, py, c.x - off).concat(leap(Q, c.x - off, py, c.x, top, peak(24), T, H - 0.01, { r: 14 }),
+          Q(c.x, top + 3 * k, { t: H, sx: 1.2, sy: 0.78 }),   // 踩！
+          leap(Q, c.x, top, far, py, peak(18), H + 0.015, L, { r: 14 }),
+          Q(far + d * 2 * k, py, { t: L + 0.015, sx: 1.12, sy: 0.88 }), scamper(Q, far + d * 5 * k, end, py, 8 * k, L + 0.035, L + 0.18));
+        if (L + 0.18 < 1) fr.push(Q(end, py, { t: 1, sx: 0.8, sy: 0.8, op: 0 }));
         settle(p, fr, { duration: D });
-        if (i) later(D * (0.03 + i * 0.04), () => puff(st, py + s * 0.36, 0, k * 0.7));
-        later(D * (t0 + 0.09), () => {
+        if (i) later(D * (T - 0.29), () => puff(sx - d * S * 0.55, py + s * 0.36, 0, k * 0.7));
+        later(D * H, () => {
           squash(av, i === 2 ? 1 : 0.7); puff(c.x, c.y - c.r + 2, 0, k * 0.8);
           if (i === 2) { sheepFace(c, k); dizzy(c, k, 1600); }
         });
-        later(D * (t0 + 0.2), () => { puff(far, py + s * 0.36, d, k * 0.7); p.classList.remove('is-mad'); p.classList.add('is-joy'); });
+        later(D * L, () => { puff(far, py + s * 0.36, d, k * 0.7); p.classList.remove('is-mad'); p.classList.add('is-joy'); });
       });
       puff(sx, y + S * 0.36, 0, k);
       later(D * 0.08, () => el.classList.remove('is-fast'));
