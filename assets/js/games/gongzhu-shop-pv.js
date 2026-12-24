@@ -550,14 +550,11 @@
      * 「会员专属外观」三款（点了去商店那一栏），底下金色「续费会员」。会员过期了：卡变灰写「已过期」，底下「重新开通」 */
     const GZVC = !/[?&]gzvc=0/.test(location.search), GZVN = !/[?&]gzvn=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvn=0 回旧
     const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/></svg>';   // 2026-12-13 用户说上线：默认开，?gzvc=0 回旧
-    /* 会员权益 + 通过会员获得：黑底金字一整幅、精简版（2026-12-24 用户：这两块贴近原先黑底会员中心，更高贵，也精简一些）。预览 ?gzvg=a|b|c：
-     * a 只有这一幅是黑金；b 从这里一直黑到页底；c 山脊以下全是黑金的地。样子在 gongzhu-day-pv.js */
-    const GZVG = (/[?&]gzvg=([abc])/.exec(location.search) || [])[1] || '';
-    const EDGE = (k) => '<svg class="eg is-' + k + '" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">' + (k === 't' ? '<path d="M0 14C22 2 46 1 64 7S90 15 100 9V21H0Z"/><path class="ln" d="M0 14C22 2 46 1 64 7S90 15 100 9"/>' : '<path d="M0 9C16 16 34 15 50 9S82 3 100 12V-1H0Z"/><path class="ln" d="M0 9C16 16 34 15 50 9S82 3 100 12"/>') + '</svg>';
+    /* 会员权益 + 通过会员获得：黑底金字、精简版（2026-12-24 用户：这两块贴近原先黑底会员中心，更高贵，也精简一些；山脊以下整片黑金是用户挑的）。样子在 gongzhu-day-pv.js */
     const goldBand = (h3, r, top, save) => {
       const cell = (svg, v, nm) => '<li><i class="gzvc-ic">' + svg + '</i><b>' + v + '</b><span>' + nm + '</span></li>';
-      return '<div class="gzvc-gold">' + EDGE('t') + top + '<h3><span>' + h3 + '</span></h3><ul class="gzvg-4">' + cell(PERK_IC.sg, '×' + r.sg, '签到') + cell(PERK_IC.tk, '×' + r.tk, '任务') +
-        cell(PERK_IC.mk, '免广告', '补签') + cell(BAG.replace('currentColor', '#1d1b18'), offTxt(r.off).replace(' 折', '<small>折</small>'), '商店') + '</ul>' + (save || '') + EDGE('b') + '</div>';
+      return '<div class="gzvc-gold">' + top + '<h3><span>' + h3 + '</span></h3><ul class="gzvg-4">' + cell(PERK_IC.sg, '×' + r.sg, '签到') + cell(PERK_IC.tk, '×' + r.tk, '任务') +
+        cell(PERK_IC.mk, '免广告', '补签') + cell(BAG.replace('currentColor', '#1d1b18'), offTxt(r.off).replace(' 折', '<small>折</small>'), '商店') + '</ul>' + (save || '') + '</div>';
     };
     const goldSave = (lg, saved) => {   // 一分没得到就整段不出；明细一行字，只列得到猪币的
       const tot = d.vtot || 0, it = [['签到', lg.sgS], ['任务', lg.tkS], ['商店', lg.dcS], ['续费', lg.rnS], ['记牌器', lg.ctrS], ['加倍卡', lg.x2S]].filter((x) => x[1]);
@@ -613,8 +610,7 @@
         '<div class="gzvc-rbar"><i style="width:' + pct + '%"></i></div><p class="gzvc-sub">' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] + (on ? '' : '（续上会员接着累计）') : '已是最高一档') + '</p><button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></section>';
       const D = GZVT && GZVN && GZVP ? DAY() : null;
       if (GZVN && !on) return vnHtml(card, rank, tile, D);
-      if (D && GZVG) return clubHtml(D, card, 'on') + goldBand('会员权益', rate(), '', goldSave(lg, saved)) + looks.replace('gzvc-sec', 'gzvc-sec gzvc-lookw') + foot;
-      if (D) return clubHtml(D, card, 'on') + today + save + looks.replace('gzvc-sec', 'gzvc-sec gzvc-lookw') + foot;
+      if (D) return clubHtml(D, card, 'on') + goldBand('会员权益', rate(), '', goldSave(lg, saved)) + looks.replace('gzvc-sec', 'gzvc-sec gzvc-lookw') + foot;
       return card + (on ? today + save : '') + rank + looks + foot;   // 2026-12-13 用户让重排：卡 → 会员权益 → 本月获得 → 等级 → 外观 → 续费
     }
     /* ?gzvn=b 非会员的会员中心（2026-12-13 用户：会员入口对所有人开放，非会员进来要有自己的页面和引导）：
@@ -665,15 +661,13 @@
       const pct = nx ? Math.min(100, Math.round((vd - VT[tr][0]) / (nx[0] - VT[tr][0]) * 100)) : 100;
       const rankN = !GZVT ? '' : '<section class="gzvc-sec gzvc-rank"><h3><span>会员等级</span>' + (ever ? '<small>累计 ' + vd + ' 天</small>' : '') + '</h3>' + steps +
         (ever ? '<div class="gzvc-rbar is-pause"><i style="width:' + pct + '%"></i></div>' : '') + more + '</section>';   // 用户：不要说明字
-      if (D && GZVG) return clubHtml(D, cardB, ever ? 'pause' : 'none') + goldBand('开通后可享受会员权益', r0, was) + looks.replace('gzvc-sec', 'gzvc-sec gzvc-lookw');
-      if (D) return clubHtml(D, cardB, ever ? 'pause' : 'none') + perks + looks.replace('gzvc-sec', 'gzvc-sec gzvc-lookw');
+      if (D) return clubHtml(D, cardB, ever ? 'pause' : 'none') + goldBand('开通后可享受会员权益', r0, was) + looks.replace('gzvc-sec', 'gzvc-sec gzvc-lookw');
       return '<div class="gzvc-hero">' + cardB + '</div>' + perks + rankN + looks + '<div class="gzvc-endpad"></div>';
     }
     function paintVc(just) {
       if (!vc) return;
       const body = vc.querySelector('.gzvc-in'), y = vc.querySelector('.gzmp-body').scrollTop;
       vc.classList.toggle('is-day', !!(GZVT && GZVN && GZVP && DAY()));
-      if (GZVG) vc.classList.add('vg-' + GZVG);
       body.innerHTML = vcHtml();
       if (just) body.querySelector('.gzvc-card').classList.add('is-just');
       if (!vc.__fly) vc.querySelector('.gzsh-bal b').textContent = fmt(bal());
