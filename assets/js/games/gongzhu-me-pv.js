@@ -864,7 +864,8 @@
       if (v && !(g && g.ok)) { try { localStorage.setItem(KEY, was0); } catch (_) { /* */ } full(); refresh(); return; }
       if (vb) vpNote('sg', vb);
       ledTrk(s, '签到宝箱', c); if (vb) ledTrk(s, '会员加成', vb);
-      const old = panel.querySelector('.gzmp-sign'), nb = document.createElement('div'); nb.innerHTML = signB(s, summary()); old.replaceWith(nb.firstElementChild);
+      const old = panel.querySelector('.gzmp-sign'), nb = document.createElement('div'), w0 = old.querySelector('.gzdy'), a0 = w0 && DAYP().pos(w0); nb.innerHTML = signB(s, summary()); old.replaceWith(nb.firstElementChild);
+      if (w0 && !reduce()) DAYP().walk(panel.querySelector('.gzmp-sign .gzdy'), a0);   // 小猪还没走到就点开了箱子：接着走完
       relLed();
       gotCoins(c + vb, top + k + ' 天', () => { if (g && root.GongzhuId && root.GongzhuId.vipCard) root.GongzhuId.vipCard(g, was, v); sgzAuto(g ? 4000 : 300); }, tkzArt(1));
     }
@@ -887,9 +888,7 @@
     function taskTopSync() {
       rlSync();
       const old = panel && panel.querySelector('.gzdy.is-task'); if (!old) return;
-      const box = document.createElement('div'); box.innerHTML = taskTop();
-      const nw = box.firstElementChild; old.replaceWith(nw);
-      if (!reduce()) DAYP().walk(nw, +old.dataset.at);
+      DAYP().step(old, taskTop(), reduce());
     }
     function signBtn(s, t, done) {
       if (!done) return '<button type="button" class="gzmp-btn is-pri gzsg-go" data-sign>签到<i>' + COIN + '+' + fmt(vpShow(signAmt(s.streak + 1))) + '</i></button>';
@@ -1202,7 +1201,11 @@
       flyCoins(em, balTarget(), s.coins - row[2] - vb, s.coins);
       relLed();
       const z = tkzSt(s).find((x) => x.st === 'ready');
-      if (z) setTimeout(() => { if (panel && panel.isConnected && !panel.querySelector('.gzmp-mask')) tkzOpen(z.m); }, 1300);   // 小羊走到宝箱跟前就打开；这会儿关了页面 / 开着别的弹窗就先不开，宝箱留在那儿跳，点它再开
+      const open = () => {
+        const w = panel && panel.isConnected && !panel.querySelector('.gzmp-mask') && panel.querySelector('.gzdy.is-task');
+        if (w) { if (w.classList.contains('is-walk') && DAYP().pos(w) < z.m - 0.05) setTimeout(open, 200); else tkzOpen(z.m); }
+      };
+      if (z) setTimeout(open, 1300);   // 小羊走到宝箱跟前就打开（连着领了几条、还在路上就等它走到）；这会儿关了页面 / 开着别的弹窗就先不开，宝箱留在那儿跳，点它再开
       if (TASK) { const pane = rowEl.closest('[data-tkpane]'); if (pane) { tkTab = pane.dataset.tkpane; tkTabSync(rowEl.closest('.gzmp-sign')); } }
     }
 
@@ -1603,8 +1606,8 @@
     function redrawSign(d, a, b) {
       const old = panel.querySelector('.gzmp-sign'); if (!old) return;
       const box = document.createElement('div'); box.innerHTML = signB(read(), summary());
-      const nw = box.firstElementChild, w = nw.querySelector('.gzdy'), w0 = old.querySelector('.gzdy'); old.replaceWith(nw);
-      if (w && w0 && !reduce()) DAYP().walk(w, +w0.dataset.at);   // 小猪往前走一步
+      const nw = box.firstElementChild, w = nw.querySelector('.gzdy'), w0 = old.querySelector('.gzdy'), a0 = w0 && DAYP().pos(w0); old.replaceWith(nw);
+      if (w && w0 && !reduce()) DAYP().walk(w, a0);   // 小猪从它这会儿站的地方往前走
       const cell = calCell(d);
       if (cell) { cell.classList.add('is-stamp'); flyCoins(cell, balTarget(), a, b); }
       relLed();

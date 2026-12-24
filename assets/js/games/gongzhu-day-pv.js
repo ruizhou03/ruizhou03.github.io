@@ -83,7 +83,7 @@
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
       '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/></svg>' +
       '<svg class="ft" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11C25 25 60 1 100 15V31H0Z" fill="#fffdf8"/></svg>' +
-      '<div class="art">' + o.art + '</div>' + o.full + '</div>';
+      '<div class="arts"><div class="art">' + o.art + '</div></div>' + o.full + '</div>';
   }
   function shop(o) {
     if (o.lay) return shopLay(o);
@@ -93,7 +93,7 @@
       '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
       '<div class="tb" aria-hidden="true"><i class="ct" style="' + o.cloth + ';clip-path:polygon(' + xs.map((x) => P(x * 100) + '% ' + P(tbY(x)) + 'px').join(',') + ',100% 100%,0 100%)"></i><svg viewBox="0 0 100 ' + TB + '" preserveAspectRatio="none"><path class="e0" d="' + d(0) + '"/><path d="' + front + '" fill="#fffdf8"/></svg></div>' +
-      '<div class="art">' + o.art + '</div></div>';
+      '<div class="arts"><div class="art">' + o.art + '</div></div></div>';
   }
   /* 会员中心：和签到 / 任务 / 商店同一片天和山，会员卡悬在天上，后面是太阳和一圈金光（卡边上别加星星闪光，2026-12-24 用户说不好看）；山脊那条线就是会员等级（0 / 90 / 180 天三块路牌，小猪走到今天）
    * （原来是同一幅画的夜里，2026-12-24 用户说太暗、和别的页不是一个氛围，挑了白天这版；金卡也从黑的换成了真金色，样子在 gongzhu-shop-pv.css。
@@ -116,14 +116,33 @@
       o.posts.map((p) => '<span class="post' + (p.st ? ' is-' + p.st : '') + '" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><span class="mc">' + p.card + '<svg class="rg" viewBox="0 0 68 24"><circle cx="13.5" cy="17.3" r="1.6"/><circle cx="54.5" cy="17.3" r="1.6"/><path d="M13.5 .8A2.3 8.25 0 0 0 13.5 17.3M54.5 .8A2.3 8.25 0 0 0 54.5 17.3"/></svg></span><em></em><span class="nm"><b>' + p.nm + '</b><small>' + p.sub + '</small></span></span>').join('') +
       (on ? '' : '<em class="me" style="left:' + P(u * 100) + '%;top:' + P(y) + 'px"></em>') + '<span class="who">' + (S.PIG_B || '') + '</span></div></div>';
   }
-  // 新画出来的 el 从 a0 步走到它自己那一步（签到 / 领了一条任务）
+  // 从 a0 步走到 el 自己那一步（签到 / 领了一条任务）。每一拍都现看 data-at：走着的时候又往前加了几步就接着走，落得远了跑快一点追上
   function walk(el, a0) {
-    const n = +el.dataset.n, a1 = +el.dataset.at;
-    if (!(a1 > a0)) return;
-    const put = (a) => { const u = a / n; el.style.setProperty('--u', u); el.style.setProperty('--y', P(yy(u)) + 'px'); };
-    put(a0); void el.offsetWidth; el.classList.add('is-walk');
-    let i = 0; const N = Math.max(6, Math.min(30, (a1 - a0) * 6)), step = () => { if (!el.isConnected) return; i++; put(a0 + (a1 - a0) * i / N); if (i < N) setTimeout(step, 110); else setTimeout(() => el.classList.remove('is-walk'), 160); };
-    step();
+    const n = +el.dataset.n, put = (a) => { const u = a / n; el.style.setProperty('--u', u); el.style.setProperty('--y', P(yy(u)) + 'px'); };
+    if (el._wk || !(el.dataset.at - a0 > 0.02)) return;
+    let a = a0;
+    const step = () => {
+      if (!el.isConnected) return;
+      const to = +el.dataset.at, d = to - a, v = Math.max(1 / 6, d / 12);
+      if (!(d > 0)) { el._wk = 0; el.classList.remove('is-walk'); return; }
+      a = d <= v + 1e-6 ? to : a + v; put(a); setTimeout(step, a === to ? 160 : 110);
+    };
+    el._wk = 1; put(a0); void el.offsetWidth; el.classList.add('is-walk'); step();
+  }
+  // 这一刻看着走到第几步（走在半路是小数）；没显示着就按它自己那一步算
+  const pos = (el) => { const w = el.querySelector('.who'), px = (e, k) => parseFloat(getComputedStyle(e)[k]), a = w ? px(w, 'left') / px(w.parentNode, 'width') * el.dataset.n : NaN; return a >= 0 && a < 1 / 0 ? a : +el.dataset.at; };
+  /* 又领了一条：在原来那一幕上改数、改圆点和宝箱，羊从它这会儿站的地方接着走（still = 不走，直接到）。
+   * 2026-12-24 用户：连着点「领取」羊会闪现。原来每领一条整幕换新的，新的从「上一条该走到的那一步」起步，羊还在半路就被挪过去了，云和木箱也跟着从头动 */
+  function step(el, html, still) {
+    const box = document.createElement('div'); box.innerHTML = html;
+    const nw = box.firstElementChild, A = (x, q) => [...x.querySelectorAll(q)], em = [A(el, '.sp > em'), A(nw, '.sp > em')], bx = [A(el, '.way .bx'), A(nw, '.way .bx')], at = +nw.dataset.at;
+    if (still || at < +el.dataset.at || el.dataset.n !== nw.dataset.n || em[0].length !== em[1].length || bx[0].length !== bx[1].length) { el.replaceWith(nw); return; }
+    const a0 = pos(el), go = el._wk || at - a0 > 0.02;
+    el.className = nw.className + (go ? ' is-walk' : ''); el.dataset.at = at;
+    el.querySelector('.hd').innerHTML = nw.querySelector('.hd').innerHTML;
+    em[0].forEach((x, i) => { x.className = em[1][i].className; });
+    bx[0].forEach((x, i) => { const y = bx[1][i]; if (x.classList.contains('is-got') !== y.classList.contains('is-got')) x.replaceWith(y); else x.className = y.className; });
+    if (go) walk(el, a0);
   }
 
   /* 任务前面的图：44 格，画的都是牌桌上见过的东西 */
@@ -215,7 +234,7 @@
     const pre = () => { if (de.dataset.gzft === was) return; was = de.dataset.gzft; (ST_ART[was] || []).forEach((f) => { new Image().src = '/assets/images/gongzhu/set/' + f + '.svg?v=1'; }); };
     pre(); new MutationObserver(pre).observe(de, { attributes: true, attributeFilter: ['data-gzft'] });
   }
-  root.GongzhuDay = { scene, walk, ic, bar, chest, shop, club, podium, settle };
+  root.GongzhuDay = { scene, walk, pos, step, ic, bar, chest, shop, club, podium, settle };
 
   root.GongzhuDay.kit = { cloud, tree, tuft, hill, line, far, mid, yy, H };   // 战绩页 / 流水页的山脊走势图（gongzhu-ridge-pv.js）、设置页 / 教程页（gongzhu-set-pv.js）也用这几样
   const css = document.createElement('style');
@@ -285,7 +304,7 @@
 @keyframes gzdyBox { 0%, 45%, 100% { transform: none; } 10% { transform: scale(1.06, .92); } 22% { transform: translateY(-9px) rotate(-5deg); } 32% { transform: translateY(-3px) rotate(4deg); } }
 .gzdy .who { left: calc(var(--u) * 100%); top: var(--y); width: var(--pg); height: var(--pg); margin: calc(var(--pg) * -.815) 0 0 calc(var(--pg) * -.5); }
 .gzdy .who svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.gzdy.is-walk .who { transition: left .11s linear, top .11s linear; } .gzdy.is-walk .r1 { transition: clip-path .11s linear; }
+.gzdy.is-walk .who { transition: left .11s linear, top .11s linear, margin .3s ease-out; } .gzdy.is-walk .r1 { transition: clip-path .11s linear; }
 .gzdy.is-walk .gzp-la rect { animation: gzp-leg .15s ease-in-out infinite alternate; } .gzdy.is-walk .gzp-lb rect { animation: gzp-leg .15s ease-in-out infinite alternate-reverse; }
 .gzdy.is-walk .who svg { animation: gzdyBob .22s ease-in-out infinite alternate; } @keyframes gzdyBob { to { transform: translateY(-3px); } }
 .gzdy.is-joy .gzp-joy { display: inline; } .gzdy.is-joy .gzp-eye { display: none; }
@@ -352,11 +371,13 @@
 .gzdy .tb { position: absolute; left: 0; right: 0; bottom: 0; height: ${TB}px; }
 .gzdy .tb .ct { position: absolute; inset: 0; } .gzdy .tb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gzdy .tb path { vector-effect: non-scaling-stroke; } .gzdy .tb .e0 { fill: none; stroke: #cdb99b; stroke-width: 3; }
-.gzdy .art { position: absolute; left: 50%; bottom: 46px; width: 0; height: 0; }
+/* 牌扇 / 头像框换来换去时新旧两份叠在 .arts 里（shop-pv swapArt）：旧的淡掉多少新的就补多少，相加起来阴影和边不变；.art 一直自成一层，动画收尾时不会重画 */
+.gzdy .arts { position: absolute; inset: 0; isolation: isolate; pointer-events: none; } .gzdy .arts.is-x > .art { mix-blend-mode: plus-lighter; }
+.gzdy .art { position: absolute; left: 50%; bottom: 46px; width: 0; height: 0; pointer-events: auto; will-change: opacity; }
 .gzdy .art .gzsh-fan { left: 0; top: 0; margin: 0; }
 .gzdy .art .gzsh-bk { width: 80px; height: 112px; left: -40px; top: -112px; border-radius: 8px; box-shadow: 0 4px 12px rgba(20, 18, 15, .28); }
 .gzdy .art .f1 { transform: translateX(-46px) rotate(-14deg); } .gzdy .art .f2 { transform: translateY(-8px); } .gzdy .art .f3 { transform: translateX(46px) rotate(14deg); }
-.gzdy.is-shop .ct { transition: background-color .25s; } .gzdy .art.is-in { animation: gzdyArt .22s ease-out; } .gzdy .art.is-out { opacity: 0; transition: opacity .16s; } @keyframes gzdyArt { from { opacity: 0; } }
+.gzdy.is-shop .ct { transition: background-color .25s; } @keyframes gzdyArt { from { opacity: 0; } }
 .gzdy .art .gzsh-av { position: absolute; width: 132px; height: 132px; left: -66px; bottom: -14px; } .gzdy .art .gzsh-face { inset: 12px; background: #fffdf8; }
 .gzdy.is-shop .hd { gap: 7px; } .gzdy.is-shop .hd p { font-size: 27px; letter-spacing: .04em; }
 .gzdy.is-shop .hd .gzsh-tag { font-size: 14px; }
