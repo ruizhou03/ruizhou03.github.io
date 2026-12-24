@@ -592,7 +592,9 @@
     '<path d="M-17-11l-5-8 9 3M17-11l5-8-9 3" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/></g></svg>';
 
   /* 登录弹窗的图（2026-12-22 用户：云朵打勾像云同步，不像登录）：头像框里的小猪 + 一把钥匙 */
+  const pig2 = () => root.GongzhuPig && root.GongzhuPig.scene;   // 弹窗里的猪重画（gongzhu-pig2.js，?gzpp=0 回旧）
   function loginArt() {
+    if (pig2()) return pig2().login();
     const H = root.GZ_PIG;
     if (!H) return ART;
     return '<div class="gzac-key" aria-hidden="true"><svg viewBox="0 0 150 118"><circle cx="70" cy="58" r="52" fill="#f6ead2" stroke="#1d1b18" stroke-width="3.4"/>' +
@@ -603,6 +605,7 @@
 
   /* 断网弹窗的图（2026-12-22 用户：这张也要有图）：游戏里那只发愁猪 + 一格格亮不起来的信号、红叉 */
   function netArt() {
+    if (pig2()) return pig2().tip('net');
     const H = root.GZ_PIG;
     if (!H) return '';
     return '<div class="gzac-net" aria-hidden="true"><svg viewBox="0 0 190 122"><g transform="translate(14 0)">' + H('sad') + '</g>' +
@@ -617,6 +620,7 @@
   function byePig() {
     const H = root.GZ_PIG;
     if (!H) return '';
+    if (pig2()) return '<button type="button" class="gzac-bye gzac-bye-a" aria-label="小猪">' + pig2().bye() + '</button>';
     const n = 'ac' + (++pigN);
     const leg = (x, sh) => '<g transform="translate(' + x + ' 0)"><path d="M-8 128v20a8 7 0 0 0 16 0v-20Z" fill="' + (sh ? '#e48a9c' : '#ee9cad') + '"/>' +
       '<path d="M-8 144a8 7 0 0 0 16 0v-1h-16Z" fill="#c96a80"/><path d="M0 145v6" stroke="#a9546a" stroke-width="1.3" stroke-linecap="round"/></g>';

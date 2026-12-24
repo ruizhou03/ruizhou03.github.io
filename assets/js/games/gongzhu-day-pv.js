@@ -168,18 +168,9 @@
     IC.sheep = () => (A().sheep ? A().sheep.replace('viewBox="0 0 120 106"', 'viewBox="1 -7 118 118"') : old.sheep());
     IC.dbl = () => (A().text ? svg('<g fill="' + INK + '"><circle cx="22" cy="12.2" r="9.2"/><circle cx="11.7" cy="25" r="9.2"/><circle cx="32.3" cy="25" r="9.2"/><path d="M14 16h16v14H14Z"/><path d="M22 24c.4 8 2 12.300 6.600 15.300H15.400C20 36.300 21.600 32 22 24Z"/></g>' +
       '<circle cx="22" cy="21.500" r="12.300" fill="#fff6dc" stroke="' + INK + '" stroke-width="1.4"/><circle cx="22" cy="21.500" r="10.700" fill="none" stroke="#d6a443" stroke-width="2"/>' + A().text('×2', 21.8, 26.6, 14, 'fill="' + INK + '" stroke="' + INK + '" stroke-width="50"')) : old.dbl());
-    /* ?gzx2=a|b|c（2026-12-24 预览，用户：吃变压器的图案不好看，再优化）：a 绿草花写 ×2（和全红那颗红心一个路数）、b 草花小脸挂 ×2 牌、c 金色大字 ×2。选定后删掉另外两种 */
-    const X2 = (/[?&]gzx2=([abc])/.exec(root.location.search) || [])[1];
-    if (X2) {
-      const D2 = 'M-13.5-3.2l7 7.4M-6.500-3.200l-7 7.400M-1-4.300a5.300 5.300 0 0 1 10.400 1.500C9.400 1 4.500 3.500-.8 8.300H10.200', pen = (c, w) => '<path d="' + D2 + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
-      const x2 = (x, y, k, h) => '<g transform="translate(' + P(x + 1.8 * k) + ' ' + P(y - 0.5 * k) + ') scale(' + k + ')">' + h + '</g>';
-      const C3 = [[22, 13], [12.6, 25], [31.4, 25]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="9.300"/>').join(''), stem = '<path d="M22 24c.3 6-.6 11-4.200 15.200h7.600C23.300 36 22.600 31 22 24Z"/>';
-      const club = '<g fill="' + INK + '" stroke="' + INK + '" stroke-width="3.600" stroke-linejoin="round">' + C3 + stem + '</g><g fill="#38704a">' + stem + '</g><g fill="#4f9063">' + C3 + '<path d="M15 17h14v12H15Z"/></g><g fill="none" stroke="#cfe8cf" stroke-width="1.900" stroke-linecap="round" opacity=".8"><path d="M17 10.500a6 6 0 0 1 3.500-3.300"/><path d="M7 23.500a6 6 0 0 1 2.700-4"/></g>';
-      const spark = (x, y, k) => '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M0-5C.6-1.400 1.400-.6 5 0 1.400.6.6 1.400 0 5-.6 1.400-1.400.6-5 0-1.400-.6-.6-1.400 0-5Z" fill="#e9c66e"/>';
-      IC.dbl = { a: () => svg(club + x2(22, 22.8, 0.94, pen('#fffaf0', 3.5))),
-        b: () => svg(club + '<g transform="translate(22 20.500)"><g fill="#fff"><circle cx="-4.500" r="2.900"/><circle cx="4.500" r="2.900"/></g><g fill="' + INK + '"><circle cx="-4" cy=".5" r="1.600"/><circle cx="5" cy=".5" r="1.600"/></g><g fill="#e58799" opacity=".9"><ellipse cx="-8.500" cy="4.200" rx="2.400" ry="1.500"/><ellipse cx="8.500" cy="4.200" rx="2.400" ry="1.500"/></g><path d="M-2.300 4.200Q0 6.500 2.300 4.200" fill="none" stroke="' + INK + '" stroke-width="1.500" stroke-linecap="round"/></g><circle cx="34" cy="34.500" r="8.800" fill="#e9c66e" stroke="' + INK + '" stroke-width="1.600"/>' + x2(34, 34.8, 0.48, pen('#5d4312', 4))),
-        c: () => svg(spark(38.5, 7.5, 0.8) + spark(6, 36, 0.62) + x2(21.3, 22.5, 1.32, pen(INK, 7.2) + pen('#e9c66e', 4.4)) + '<g opacity=".75">' + x2(21, 21.9, 1.32, pen('#fff3c9', 1.1)) + '</g>') }[X2];
-    }
+    /* ?gzx2=a|b（2026-12-24 预览）：变压器有了自己的角色，牌桌上和这里是同一个（gongzhu.js DBL） */
+    const dbl0 = IC.dbl;
+    IC.dbl = () => A().dbl || dbl0();
     IC.ah = () => svg('<g transform="translate(2.500 4) scale(.39)"><path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="' + RED + '" stroke="' + INK + '" stroke-width="4.600" stroke-linejoin="round"/><path d="M21 17c-5 2-8.500 6.500-9 12" stroke="#e8857a" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/><text class="qh" x="50" y="53" text-anchor="middle">全红</text></g>');
   }
   IC.net = IC.net1; IC.home1 = IC.home;
@@ -325,6 +316,7 @@
 .gzmp.is-v-task .gzmp-tk.is-got .ti, .gzmp.is-v-task .gzid-nbrow.is-done .ti { opacity: .45; filter: grayscale(.6); }
 .gzmp.is-v-task .gzmp-tk.is-got .nm b { color: #b5a98f; } .gzmp.is-v-task .gzmp-tk.is-got .gzme-coin { opacity: .5; }
 @media (max-width: 340px) { .gzmp.is-v-task .gzmp-tk .br { display: none; } }
+@media (max-width: 350px) { .gzmp.is-v-task .gzmp-tk .wd { display: none; } }
 /* ── 商店 ── */
 .gzmp.gzsh-shop.is-day { background: #f8ebe0; }
 .gzmp.gzsh-shop.is-day .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
