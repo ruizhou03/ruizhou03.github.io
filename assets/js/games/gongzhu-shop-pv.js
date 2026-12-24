@@ -68,7 +68,7 @@
       ['wheat-field', 'right bottom', 'auto 37%', 'right bottom', '100% auto'], ['wheat-sun', '88% 28%', '128px', '76% 17%', '170px'], ['wheat-birds', '9% 31%', '96px', '24% 24%', '124px']],
     tile: [[0, '94% 0', 'auto 118%'], [1, '-4px -4px', '36px']], strip: [[0, '100% 40%', 'max(100%, 446px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.5) auto'], [1, '86% 34%', '96px'], [2, '52% 26%', '78px']], mini: [[0, '91% 100%', 'auto 70%'], [1, '80% 10%', '30px']] },
   };
-  const feltUrl = (f) => '/assets/images/gongzhu/felt/' + f + '.svg?v=4';   // 改了图要把 v 加 1
+  const feltUrl = (f) => '/assets/images/gongzhu/felt/' + f + '.svg?v=3';   // 改了图要把 v 加 1
   /* 商店新布局（2026-12-24 用户：牌背看得清，桌布要全屏看才看得出美感；同日点头上线）：上半页固定不动，看桌布时整块桌布铺满上半页、还能「全屏预览」，
    * 下面只有外观那几排自己滚；?gzsl=0 回旧布局（当前标签页记住） */
   const LAY = (() => {

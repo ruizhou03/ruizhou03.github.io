@@ -62,7 +62,8 @@
   // 礼盒：got 开过 / ready 能开 / hold 提前做完、等那一天 / p0 p1 p2 做了几项
   const bst = (i) => (S.open[i] ? 'got' : nDone(i) < 3 ? 'p' + nDone(i) : i < S.d ? 'ready' : 'hold');
   const at = () => { let i = 0; while (S.open[i]) i++; return i; };   // 小猪走到第几个圆点：前面的礼盒都开过
-  const boxReady = () => !S.box && at() === N;
+  // 坡顶宝箱看的是任务，不看礼盒开没开：15 条全做完、到了第 5 天就能领（用户 12-24：重心放在「完成全部新手任务」）
+  const allDone = () => TASKS.flat().every(done), boxReady = () => !S.box && S.d >= N && allDone();
   const news = () => TASKS.reduce((n, ts, i) => n + (bst(i) === 'ready' ? 1 : 0) + ts.filter((t) => can(t, i)).length, 0) + MORE.filter((t) => can(t)).length + (boxReady() ? 1 : 0);
   const felt = () => LOOK.find((x) => x[0] === S.felt) || LOOK[1];
 
@@ -292,7 +293,7 @@
   const loot = () => '<div class="gzid-loot"><div><i class="gzid-loot-c">' + Me().COIN + '</i><b>+' + fmt(BOX[0]) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (Shop().card ? Shop().card(0) : '') + '</span></i><b>会员 ' + BOX[1] + ' 天</b></div></div>';
   function openBox() {
     const rd = boxReady();
-    const m = mask('<div class="gzid-chestbig' + (rd ? ' is-ready' : '') + '">' + Day().chest(true, S.box ? 'empty' : '') + '</div><b class="gzme-low-t">新手宝箱</b>' + loot() + (rd ? btns(btn('领取', 'data-ok', true)) : off(S.box ? '已领取' : '打开全部礼物即可领取') + X), '新手宝箱', 'gzid-chestm');
+    const m = mask('<div class="gzid-chestbig' + (rd ? ' is-ready' : '') + '">' + Day().chest(true, S.box ? 'empty' : '') + '</div><b class="gzme-low-t">新手宝箱</b>' + loot() + (rd ? btns(btn('领取', 'data-ok', true)) : off(S.box ? '已领取' : allDone() ? '第 ' + N + ' 天即可领取' : '完成全部新手任务即可领取') + X), '新手宝箱', 'gzid-chestm');
     until(m, BOX[1]);
     m.addEventListener('click', (e) => { if (e.target.closest('[data-ok]')) { m.remove(); S.box = 1; paint(); pay(BOX[0], '已开启新手宝箱', Day().chest(true, 'open')); } });
   }
