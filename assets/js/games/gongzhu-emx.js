@@ -1,27 +1,28 @@
-/* 拱猪 · 商店里卖的互动（2026-12-24 用户：互动能不能有花猪币买的、会员才有的）—— 预览 ?gzemx=b，不带参数不加载，一切照旧
+/* 拱猪 · 商店里卖的互动（2026-12-24 用户：互动能不能有花猪币买的、会员才有的）—— 12-24 用户点头上线，?gzemx=0 整个关掉（面板和商店回原样，只管当前标签页）。要排在 gongzhu-social.js 前面
  *
  * 原来免费的那些（献花、泼水、鸡蛋、锤子、送猪、送羊……）一样都不动。对真人、对机器人是两套（SETS），有几样两边都有，买一次两边都能用：
  *   对真人（每样都有一句明确的话）
  *     奶茶（请你喝）  捏脸（好可爱）  飞碟（小猪来偷心 = 喜欢你）  烟花（庆祝，最后一朵是猪头）  锦鲤（好运，跃过龙门）  滑板（戴墨镜耍个翻板 = 太酷了）
  *   对机器人（闹腾）
- *     拔电源（黑屏再插回去）  捏脸（拉到直哆嗦弹回来）  猫爪（纸箱里伸出来把它推下桌）  飞碟（抓进去变成猪）  烟花（塞进礼花筒打上天）  滑板（摔个四脚朝天 = 翻车）
- *   猫爪对真人那套（摸摸头 = 乖，不难过）是给会员那格备的另一个候选。
- * 12-24 用户否掉的，别再提回来：蛋糕（像生日限定）、阵雨（太复杂）、舞狮（不好）、招财猫、加冕（太土）；对机器人的奶茶（不好看）、锦鲤（不好）、绑火箭打伞飘回来的烟花。
+ *     拔电源（黑屏再插回去）  捏脸（拉到直哆嗦弹回来）  飞碟（抓进去变成猪）  烟花（塞进礼花筒打上天）  滑板（摔个四脚朝天 = 翻车）
+ * 12-24 用户否掉的，别再提回来：蛋糕（像生日限定）、阵雨（太复杂）、舞狮（不好）、招财猫、加冕（太土）、猫爪（真人摸头、推机器人下桌两套都不好）；对机器人的奶茶（不好看）、锦鲤（不好）、绑火箭打伞飘回来的烟花。
  * 口味：先想清楚这一样在说哪句话；一样东西一个动作，直接和头像互动；别带节日味、别金光闪闪。
  * 本文件只管画和动画：gongzhu-social.js 把 create(h) 要来（h = 它那些小零件），扔的时候叫 play()。
  * 目录和价钱在 gongzhu-shop-pv.js 的 CAT.emo。改了动画时长要跟着改 CD_LEN（从扔出去到画面干净，毫秒） */
 (function (root) {
   'use strict';
-  const SETS = { me: ['tea', 'pinch', 'ufo', 'fire', 'koi', 'skate'], bot: ['plug', 'pinch', 'paw', 'ufo', 'fire', 'skate'] };
+  let off = /[?&]gzemx=0/.test(root.location.search);
+  try { if (/[?&]gzemx=/.test(root.location.search)) sessionStorage.setItem('gzemx.pv', off ? '0' : ''); off = sessionStorage.getItem('gzemx.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ }
+  if (off) return;
+  const SETS = { me: ['tea', 'pinch', 'skate', 'fire', 'koi', 'ufo'], bot: ['plug', 'pinch', 'skate', 'fire', 'ufo'] };   // 便宜的在前，会员专属的放最后（价钱在 gongzhu-shop-pv.js）
   const KEYS = [...new Set(SETS.me.concat(SETS.bot))];
-  const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', skate: '滑板', paw: '猫爪', plug: '拔电源' };
-  const REPLY = {   // [对真人的回话, 机器人的回话]
-    tea: ['谢谢你的奶茶', ''], pinch: ['脸都捏圆了', '快松手！'], ufo: ['心被你偷走了', '刚才发生了什么'], fire: ['好看！', '我的脸在天上'],
-    koi: ['沾沾好运', ''], skate: ['我也觉得', '这次不算'], paw: ['好舒服', '是猫先动的手'], plug: ['', '我刚才断电了？'],
+  const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', skate: '滑板', plug: '拔电源' };
+  const REPLY = {   // 机器人挨了以后的回话；联机由服务器回，同一张表在 zircon-urge api/gongzhu.js 的 FX_REPLY
+    tea: ['谢谢你的奶茶'], pinch: ['快松手！'], skate: ['这次不算'], fire: ['我的脸在天上'], koi: ['沾沾好运'], ufo: ['刚才发生了什么'], plug: ['我刚才断电了？'],
   };
-  const CD_LEN = {   // 2026-12-24 实测，几个座位、屏幕大小都一样
+  const CD_LEN = {   // 2026-12-24 实测，几个座位、屏幕大小都一样；对机器人的那几个改了，服务器的 FX_BOT_WAIT 也要跟着改
     tea: [4850], pinch: [4400], pinchx: [4250], ufo: [5200], ufox: [5200], fire: [4250], firex: [5450], koi: [4350],
-    skate: [4600], skatex: [5200], paw: [4700], pawx: [5400], plugx: [5000],
+    skate: [4600], skatex: [5200], plugx: [5000],
   };
 
   /* ───── 画（64 格，扁平贴纸，和现有道具同一套画法）───── */
@@ -101,30 +102,14 @@
   const SHADES = pth('M2 4.4H62L61 9.6C60.6 18 56 23 48.4 23 40.4 23 36.6 18 35.4 11.4 34.6 8.8 29.4 8.8 28.6 11.4 27.4 18 23.6 23 15.6 23 8 23 3.4 18 3 9.6Z', INK, ' stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"') +
     pth('M7.4 9H26C25.4 15.6 21.6 19.4 15.8 19.4 10 19.4 7.4 15 7.4 9Z', '#3b4a5a') + pth('M38 9H56.6C56.6 15 54 19.4 48.2 19.4 42.4 19.4 38.6 15.6 38 9Z', '#3b4a5a') + g('gzx-gl', stk('M12.6 16.6 18.6 10.4M17.4 17.4 22.4 12.2M43.6 16.6 49.6 10.4M48.4 17.4 53.4 12.2', '#dfeaf2', 2.2));
   const skateIcon = () => '<g transform="translate(9.4 9) scale(.7)">' + SHADES + '</g><g transform="translate(33 43) rotate(-14) scale(.74) translate(-40 -12)">' + board() + '</g>';
-  // 纸箱里的奶牛猫、猫爪
-  const BX = '#dba970', BXL = '#93622f', bxl = ' stroke="' + BXL + '" stroke-width="1.7" stroke-linejoin="round"', CL = '#5d554c';
-  function boxCat(o) {   // 箱子后半边 + 猫头（箱子前脸另画一层，爪子从中间伸出来）
-    const id = 'gzxC' + (++uid), sly = o && o.sly, e = (x) => circ(x, 24.4, 4, '#f7d75a') + (sly ? pth('M' + (x - 4.6) + ' 19.6H' + (x + 4.6) + 'V23.8H' + (x - 4.6) + 'Z', '#2b2724') + ell(x + 0.6, 25.8, 1.7, 2.2, '#171412') : ell(x, 24.6, 2.1, 3, '#171412') + circ(x - 0.9, 23.2, 0.9, '#fff'));
-    return pth('M12.6 38 15.4 32H48.6L51.4 38Z', '#8a5a2b', bxl) + pth('M12.4 37.6 2.4 40 5.6 33.4 15.4 32Z', '#e9c08c', bxl) + pth('M51.6 37.6 61.6 40 58.4 33.4 48.6 32Z', '#e9c08c', bxl) +
-      '<clipPath id="' + id + 'b"><path d="M-10-20H74V38H-10Z"/></clipPath><g clip-path="url(#' + id + 'b)">' + g('gzx-cat', '<g transform="translate(-5 0)"><clipPath id="' + id + '"><ellipse cx="32" cy="26.4" rx="16.4" ry="13.4"/></clipPath>' +
-        rect(20, 30, 24, 24, 9, '#fffaf1', ' stroke="' + CL + '" stroke-width="1.6"') + pth('M17.4 21 15.8 6.2C15.8 4.4 17.4 4 18.6 5.2L28.4 14.4Z', '#2b2724', ' stroke="#2b2724" stroke-width="1.6" stroke-linejoin="round"') + pth('M46.6 21 48.2 6.2C48.2 4.4 46.6 4 45.4 5.2L35.6 14.4Z', '#2b2724', ' stroke="#2b2724" stroke-width="1.6" stroke-linejoin="round"') + pth('M19 15.4 18.4 9.2 23 13.6Z', '#f0a3a8') + pth('M45 15.4 45.6 9.2 41 13.6Z', '#f0a3a8') +
-        ell(32, 26.4, 16.4, 13.4, '#fffaf1') + '<g clip-path="url(#' + id + ')">' + ell(20.4, 19.4, 10.4, 11, '#2b2724') + ell(43.6, 19.4, 10.4, 11, '#2b2724') + '</g>' + ell(32, 26.4, 16.4, 13.4, 'none', ' stroke="' + CL + '" stroke-width="1.6"') +
-        g('gzx-e0', e(23.4) + e(40.6)) + g('gzx-e1', stk('M19.6 26q3.8-4.6 7.6 0M36.8 26q3.8-4.6 7.6 0', '#f7d75a', 2.2), ' opacity="0"') +
-        pth('M30 29.4H34L32 31.6Z', '#ee8f96', ' stroke="#ee8f96" stroke-width="1.2" stroke-linejoin="round"') + stk('M32 32c0 2.4-3.8 2.8-4.4.8M32 32c0 2.4 3.8 2.8 4.4.8', INK, 1.5) + ell(22.6, 32.6, 2.8, 1.7, '#f5b0b0') + ell(41.4, 32.6, 2.8, 1.7, '#f5b0b0') + stk('M12.4 29.6l5.4.8M13 33.6l5-.8M51.6 29.6l-5.4.8M51 33.6l-5-.8', CL, 1.1) + '</g>') + '</g>';
-  }
-  const BOXF = pth('M11 37.6H53L51.4 60.4H12.6Z', BX, bxl) + pth('M11 37.6H53L55.4 44H8.6Z', '#e9c08c', bxl) + rect(28, 44.6, 8, 6, 0, '#f3dcb6') + ell(32, 54.4, 4.4, 3, 'none', ' stroke="' + BXL + '" stroke-width="1.5"') + ell(30.5, 54.4, 0.8, 1.2, BXL) + ell(33.5, 54.4, 0.8, 1.2, BXL);
-  const BOXSHUT = pth('M10.6 38 13.4 33.4H50.6L53.4 38Z', '#e9c08c', bxl) + stk('M13 35.8H51', BXL, 1.2);
-  // 爪子正面：粉肉垫朝外（图标、按在脸上那一下）
-  const pawFace = () => circ(32, 30, 19, '#fffaf1', ' stroke="' + CL + '" stroke-width="2"') + [[17.6, 17.6, 7.6], [27, 11.4, 7.8], [37, 11.4, 7.8], [46.4, 17.6, 7.6]].map(([x, y, r]) => circ(x, y, r, '#fffaf1', ' stroke="' + CL + '" stroke-width="2"')).join('') + circ(32, 30, 17.6, '#fffaf1') +
-    [[18.4, 19, 3.7, 4.5, -24], [27.4, 13.4, 3.8, 4.7, -8], [36.6, 13.4, 3.8, 4.7, 8], [45.6, 19, 3.7, 4.5, 24]].map(([x, y, a, b, r]) => ell(x, y, a, b, '#f59aa5', ' transform="rotate(' + r + ' ' + x + ' ' + y + ')"')).join('') + pth('M32 23.4C37 23.4 39.4 27.4 42.4 30.6 45.6 34.2 43 39.6 38.4 39.4 35.8 39.2 34.4 38 32 38S28.2 39.2 25.6 39.4C21 39.6 18.4 34.2 21.6 30.6 24.6 27.4 27 23.4 32 23.4Z', '#f59aa5');
-  const pawIcon = () => '<g transform="translate(2.6 0) rotate(10 32 34)">' + pth('M21 42V62H43V42Z', '#2b2724', ' stroke="#2b2724" stroke-width="2" stroke-linejoin="round"') + '<g transform="translate(0 1)">' + pawFace() + '</g></g>';
+  const CL = '#5d554c';
   // 拔电源：插线板、插头
   const STRIP = rect(2, 6, 44, 17, 5, '#fffaf1', ' stroke="' + CL + '" stroke-width="1.8"') + circ(38, 14.6, 3, '#e8604c') + rect(8, 9.6, 20, 9.6, 3, '#e6dccb') + rect(12.4, 11.6, 3, 5.4, 1, CL) + rect(20.6, 11.6, 3, 5.4, 1, CL);
   const PLUG = rect(5.4, 22, 3, 9, 1, '#b9b2a6', ' stroke="' + CL + '" stroke-width="1"') + rect(13.6, 22, 3, 9, 1, '#b9b2a6', ' stroke="' + CL + '" stroke-width="1"') + pth('M8.4 2.4H13.6V7H8.4Z', '#22313f') + pth('M5.4 6.4H16.6Q20 6.8 20 10.4V20Q20 23.6 16.6 23.6H5.4Q2 23.6 2 20V10.4Q2 6.8 5.4 6.4Z', '#3b4f63', ' stroke="#22313f" stroke-width="1.6"') + stk('M6.4 11.4V17', '#8fa6bb', 2);
   const plugIcon = () => '<g transform="translate(6 38) scale(1.06)">' + STRIP + '</g>' + stk('M31 11.6C31 1.6 45 3 50 8.6S56 24 60 26', '#22313f', 4.4) + '<g transform="translate(16.6 9) scale(1.02)">' + PLUG + '</g>' + pth('M42 27.4 50 24.6 47.4 31 53.4 32.4 43 41.6 45.4 34.4 40.2 33.2Z', '#ffd35c', gl);
   // 礼花筒（前脸）
   const TUBE = pth('M5 9Q32 18.6 59 9L54.6 56Q32 63.6 9.4 56Z', '#d9402f', ' stroke="#9d2c26" stroke-width="1.8" stroke-linejoin="round"') + pth('M8.6 46.4Q32 54.4 55.4 46.4L54.6 56Q32 63.6 9.4 56Z', '#ffd35c', gl) + pth('M3.4 6.4Q32 16 60.6 6.4L59.6 15.4Q32 24.6 4.4 15.4Z', '#ffd35c', gl) + pth('M32 25.6 34.8 31.4 41.2 32.2 36.6 36.6 37.7 42.9 32 39.8 26.3 42.9 27.4 36.6 22.8 32.2 29.2 31.4Z', '#fff4df');
-  const DRAW = { tea: () => tea(), pinch: pinchIcon, ufo: ufoIcon, fire: fireIcon, koi: () => '<g transform="rotate(-24 32 32)">' + koi() + '</g>', skate: skateIcon, paw: pawIcon, plug: plugIcon };
+  const DRAW = { tea: () => tea(), pinch: pinchIcon, ufo: ufoIcon, fire: fireIcon, koi: () => '<g transform="rotate(-24 32 32)">' + koi() + '</g>', skate: skateIcon, plug: plugIcon };
   const DRAWX = {};   // 机器人面板里想换个样子的放这里（kind → 画法），现在没有
 
   /* ───── 动画里才用的图 ───── */
@@ -591,61 +576,7 @@
       h.sfx('pskatex', FLY);
     }
 
-    /* 七、猫爪：纸箱里住着一只奶牛猫 */
-    function catBox(x, D, sly, up, down, then) {   // up / down = 猫冒头、缩回去的时刻
-      const { c, k, a } = x, W = Math.max(50, c.r * 3.3), d = side(c, W * 0.86), P = { W, d, x: c.x - d * (c.r + W * 0.42), y: c.y + c.r * 0.22 };
-      toss(spr(BOXSHUT + BOXF), a, P, W, W, { r0: -20 * d, r1: 0, flip: d < 0 }, (el) => {
-        el.innerHTML = spr(boxCat({ sly }) + BOXF);
-        const f = (y, sx, sy) => at(P.x, P.y + y, W, W, ' scale(' + sx * d + ',' + sy + ')'), F = [kf(f(2, 1.14, 0.84), 0), kf(f(-3 * k, 0.95, 1.06), 0.03), kf(f(0, 1, 1), 0.055), kf(f(0, 1, 1), up), kf(f(1, 1.07, 0.94), up + 0.02), kf(f(0, 1, 1), up + 0.05), kf(f(0, 1, 1), down), kf(f(1, 1.07, 0.92), down + 0.03), kf(f(0, 1, 1), down + 0.06), kf(f(0, 1, 1), 0.95), kf(f(5 * k, 0.75, 0.75), 1, { opacity: 0 })];
-        const front = box(raw(BOXF), W, W); settle(el, F, { duration: D }); done(front.animate(F, { duration: D, fill: 'both' }), front);
-        puff(P.x, P.y + W * 0.44, 0, k * 0.8);
-        const hide = 'translateY(36px)';
-        part(el, '.gzx-cat', [{ offset: 0, transform: hide }, { offset: up, transform: hide }, { offset: up + 0.035, transform: 'translateY(-3px)' }, { offset: up + 0.06, transform: 'none' }, { offset: down, transform: 'none' }, { offset: down + 0.035, transform: hide }, { offset: 1, transform: hide }], { duration: D });
-        const smile = (t0, t1) => [['.gzx-e0', 1, 0], ['.gzx-e1', 0, 1]].forEach(([q, o0, o1]) => part(el, q, [{ offset: 0, opacity: o0, easing: 'steps(1, end)' }, { offset: t0, opacity: o1, easing: 'steps(1, end)' }, { offset: t1, opacity: o0 }, { offset: 1, opacity: o0 }], { duration: D }));
-        then({ P, el, front, smile });
-      });
-      return P;
-    }
-    // 从箱子里伸出来的胳膊：黑毛白手套。终点 (tx,ty)，frames = [时刻, 转几度, 伸多长, 缓动]，0 度、1 倍 = 刚好碰到
-    function armOut(x, q, tx, ty, arc, frames, D) {
-      const { c } = x, { P, front } = q, px = P.x + P.d * P.W * 0.225, py = P.y + P.W * 0.16, X = (tx - px) * P.d, Y = ty - py, w = c.r * 0.5, id = 'M0 0C' + N(X * 0.02) + ' ' + N(Y * 0.7 - arc) + ' ' + N(X * 0.62) + ' ' + N(Y - arc) + ' ' + N(X - w * 0.3) + ' ' + N(Y - w * 0.3);
-      const e = box(spr('<path d="' + id + '" fill="none" stroke="#2b2724" stroke-width="' + N(w) + '" stroke-linecap="round"/>' + '<g transform="translate(' + N(X) + ' ' + N(Y) + ') rotate(' + 62 + ') scale(' + N(c.r / 17) + ')">' + rect(-9, -6.6, 17, 13.2, 6.4, '#fffaf1', ' stroke="' + CL + '" stroke-width="1.3"') + stk('M3.4-2.2H7.4M3.4 2.2H7.4', CL, 1.2) + '</g>', '0 0 1 1'), 1, 1);
-      e.style.transformOrigin = '0 0'; e.style.overflow = 'visible'; layerUnder(e, front);
-      done(e.animate(frames.map(([t, r, s, ez]) => ({ offset: t, easing: ez || 'ease-in-out', opacity: s ? 1 : 0, transform: 'translate(' + N(px) + 'px,' + N(py) + 'px) scale(' + P.d + ',1) rotate(' + r + 'deg) scale(' + (s ? s : 0.1) + ')' })), { duration: D, fill: 'both' }), e);
-      return { X };
-    }
-    function pawIn(x) {   // 猫从箱子里冒出来，伸爪子在头上轻轻拍三下，再揉一揉
-      const { c, k, av } = x, D = 4000, T = [0.29, 0.37, 0.45], d = side(c, Math.max(50, c.r * 3.3) * 0.86);
-      catBox(x, D, 0, 0.07, 0.82, (q) => {
-        q.smile(0.48, 0.8);
-        armOut(x, q, c.x - d * c.r * 0.1, c.y - c.r * 0.92, c.r * 1.5, [[0, -30, 0], [0.17, -30, 0], [0.175, -30, 0.15], [0.22, -16, 1.06], [0.25, -14, 1], ...T.flatMap((t) => [[t - 0.035, -15, 1, 'ease-in'], [t, 3, 1], [t + 0.02, 1, 1]]), [0.52, 2, 1], [0.56, 4, 1.05], [0.6, 2, 0.95], [0.64, 4, 1.05], [0.68, 2, 0.95], [0.71, 0, 1], [0.745, -16, 1.02], [0.785, -26, 0.35], [0.79, -30, 0], [1, -30, 0]], D);
-        pose(av, [[0], ...T.flatMap((t) => [[t - 0.012], [t + 0.012, 'translateY(3px) scale(1.09,.86)'], [t + 0.045, 'translateY(-1px) scale(.98,1.03)']]), [0.52, 'translateY(1px) scale(1.04,.94)'], [0.56, 'translateY(1px) rotate(' + 9 * d + 'deg) scale(1.04,.94)'], [0.6, 'translateY(1px) rotate(' + -7 * d + 'deg) scale(1.04,.94)'], [0.64, 'translateY(1px) rotate(' + 9 * d + 'deg) scale(1.04,.94)'], [0.68, 'translateY(1px) rotate(' + -7 * d + 'deg) scale(1.04,.94)'], [0.72], [0.77, 'translateY(-5px) scale(1.05)'], [0.81, 'translateY(1px) scale(1.03,.97)'], [0.84], [1]], D);
-        later(D * 0.47, () => cheeks(c, 1500)); later(D * 0.55, () => hearts(c.x + d * c.r * 0.6, c.y - c.r * 0.7, 3, '#f2788a', k));
-      });
-      h.sfx('ppaw', FLY);
-    }
-    function pawX(x) {   // 猫一脸坏样，爪子一点一点把机器人往边上推，停下来看你一眼，再一推，掉下去了。爬回来的时候猫已经躲好了
-      const { c, k, av } = x, D = 4700, r = c.r, d = side(c, Math.max(50, r * 3.3) * 0.86), room = Math.max(0.5, Math.min(1.05, (d > 0 ? innerWidth - c.x - r - 2 : c.x - r - 2) / r)), s1 = room * 0.45, s2 = room, fall = r * 4.2;
-      catBox(x, D, 1, 0.06, 0.8, (q) => {
-        q.smile(0.59, 0.78);
-        // 直着伸的胳膊：黑毛一截（只拉长）+ 白手套，[时刻, 手套比「刚好碰到」多伸多远（几个半径）, 高低]；负得多 = 还缩在箱子里
-        const px = q.P.x + d * q.P.W * 0.2, py = c.y + r * 0.86, w = r * 0.5, gw = r * 1.06, gh = r * 0.86, IN = -(c.x - d * r * 1.4 - px) * d / r;
-        const G = [[0, IN, 0.7, 0], [0.149, IN, 0.7, 0], [0.15, IN, 0.7, 1], [0.2, -0.16, 0.02, 1], [0.235, -0.04, 0, 1], [0.255, 0, 0, 1], [0.29, s1, 0, 1], [0.335, s1 * 0.75, -0.05, 1], [0.36, s1, 0, 1], [0.4, s2, 0.02, 1], [0.43, s2 * 0.62, -0.1, 1], [0.505, s2 * 0.5, -0.16, 1], [0.535, s2 + 0.3, 0.05, 1], [0.56, s2 * 0.4, 0, 1], [0.6, IN, 0.7, 1], [0.601, IN, 0.7, 0], [1, IN, 0.7, 0]];
-        const sl = box('', 100, w), gl0 = box(spr(rect(1, 1, 34, 26, 12.6, '#fffaf1', ' stroke="' + CL + '" stroke-width="2"') + stk('M25.6 9.4H33M25.6 18.6H33', CL, 2), '0 0 36 28'), gw, gh), end = (s, v) => ({ x: c.x + d * r * (s - 1.4), y: c.y + r * (0.1 + v) });
-        sl.style.background = '#2b2724'; sl.style.boxShadow = '0 0 0 ' + N(Math.max(1.5, r * 0.08)) + 'px ' + CREAM; sl.style.transformOrigin = '0 50%'; layerUnder(sl, q.front); layerUnder(gl0, q.front);
-        [sl, gl0].forEach((e, i) => done(e.animate(G.map(([t, s, v, o]) => { const m = end(s, v), an = Math.atan2(m.y - py, m.x - px); return { offset: t, opacity: o, easing: 'ease-in-out', transform: i ? at(m.x, m.y, gw, gh, ' rotate(' + N(an * 180 / Math.PI) + 'deg)') : 'translate(' + N(px) + 'px,' + N(py - w / 2) + 'px) rotate(' + N(an * 180 / Math.PI) + 'deg) scaleX(' + N(Math.max(0.01, Math.hypot(m.x - px, m.y - py) / 100)) + ')' }; }), { duration: D, fill: 'both' }), e));
-        const p = (sx, y, rot, w, hh) => 'translate(' + N(sx * r * d) + 'px,' + N(y) + 'px) rotate(' + N(rot * d) + 'deg) scale(' + (w || 1) + ',' + (hh || w || 1) + ')';
-        const back = Array.from({ length: 9 }, (_, i) => { const u = i / 8, h0 = Math.sqrt(fall + r * 1.6), h1 = Math.sqrt(r * 1.6), m = h0 / (h0 + h1), y = -r * 1.6 + Math.pow(h0 * (u - m) / m, 2) * (u < m ? 1 : Math.pow(h1 / h0 * m / (1 - m), 2)); return [0.7 + 0.11 * u, p((s2 + 0.7) * (1 - u), y, 360 * u), 'linear']; });
-        pose(av, [[0], [0.24], [0.25, p(0, 0, 2, 0.95, 1.03)], [0.29, p(s1, 0, 9)], [0.31, p(s1, 0, 3)], [0.33, p(s1, 0, 5)], [0.355, p(s1, 0, 4)], [0.4, p(s2, 1, 18)], [0.425, p(s2, 1, 27)], [0.455, p(s2, 1, 13)], [0.485, p(s2, 1, 25)], [0.515, p(s2, 1, 16)], [0.535, p(s2 + 0.25, 1, 34), 'linear'], [0.56, p(s2 + 0.45, fall * 0.12, 90), 'linear'], [0.59, p(s2 + 0.6, fall * 0.46, 170), 'linear'], [0.62, p(s2 + 0.7, fall, 260), 'linear'], [0.699, p(s2 + 0.7, fall, 0), 'linear'], ...back, [0.83, p(0, 2, 360, 1.2, 0.76)], [0.86, p(0, -4 * k, 360, 0.94, 1.08)], [0.89, p(0, 0, 360)], [1, p(0, 0, 360)]], D);
-        av.animate([[0, 1], [0.585, 1], [0.618, 0], [0.7, 0], [0.73, 1], [1, 1]].map(([t, o]) => ({ offset: t, opacity: o })), { duration: D });
-        later(D * 0.2, () => particles(c.x - d * r, c.y, 2, ['#d8cdb9'], { spread: [160, 200], dist: [6, 12], size: [3, 4], grav: 4, dur: 260 }, k));
-        later(D * 0.625, () => { const bx = c.x + d * (s2 + 0.7) * r, by = c.y + fall; puff(bx - 6, by, -1, k); puff(bx + 6, by, 1, k); });
-        later(D * 0.825, () => { puff(c.x, c.y + r, 0, k); dizzy(c, k, 750); });
-      });
-      h.sfx('ppawx', FLY);
-    }
-
-    /* 八、拔电源（只给机器人）：一把拽掉插头，机器人当场黑屏；拿着插头晃两下，再插回去，「滋」地活过来 */
+    /* 七、拔电源（只给机器人）：一把拽掉插头，机器人当场黑屏；拿着插头晃两下，再插回去，「滋」地活过来 */
     const mixer = (K) => (t) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const A = K[i], B = K[i + 1], u = Math.max(0, Math.min(1, (t - A[0]) / (B[0] - A[0] || 1))), e = u * u * (3 - 2 * u); return A.slice(1).map((v, j) => v + (B[j + 1] - v) * e); };
     function plugX(x) {
       const { c, k, av, a } = x, D = 4300, r = c.r, d = c.x - r * 5.2 < 2 && innerWidth > c.x * 2 ? -1 : 1, sw = Math.max(34, r * 2.05), sh = sw * 26 / 48, S = { x: c.x - d * r * 2.3, y: c.y + r * 0.9 }, pw = sw * 22 / 48, ph = pw * 32 / 22, hw = Math.max(26, r * 1.6), hh = hw * 36 / 45;
@@ -684,15 +615,16 @@
       h.sfx('pplugx', FLY);
     }
 
-    const RUN = { tea: teaIn, pinch: pinchIn, pinchx: pinchX, ufo: ufoIn, ufox: ufoX, fire: fireIn, firex: fireX, koi: koiIn, skate: skateIn, skatex: skateX, paw: pawIn, pawx: pawX, plugx: plugX };
-    /* a = 谁扔的头像中心、c = 挨的人的头像 { x, y, r }、av = 他的头像元素、bot = 是不是机器人。返回动画多长（给机器人的回应往后排） */
+    const RUN = { tea: teaIn, pinch: pinchIn, pinchx: pinchX, ufo: ufoIn, ufox: ufoX, fire: fireIn, firex: fireX, koi: koiIn, skate: skateIn, skatex: skateX, plugx: plugX };
+    /* 只有一套的（奶茶、锦鲤、拔电源）：联机里人刚走、座位换成机器人那一下可能对不上，有哪套演哪套。
+     * a = 谁扔的头像中心、c = 挨的人的头像 { x, y, r }、av = 他的头像元素、bot = 是不是机器人。返回动画多长（给机器人的回应往后排） */
     function play(prop, o) {
-      const c = o.c, kind = prop + (o.bot ? 'x' : ''), max = o.big || 1.1;
+      const c = o.c, k0 = prop + (o.bot ? 'x' : ''), kind = RUN[k0] ? k0 : RUN[prop] ? prop : prop + 'x', max = o.big || 1.1;
       RUN[kind]({ a: o.a, c, av: o.av, bot: o.bot, k: Math.max(0.75, Math.min(max, c.r / 26)), d2: c.x > innerWidth / 2 ? -1 : 1 });
       return Math.max(0, CD_LEN[kind][0] - FLY - 1000);   // 机器人等自己这一出演完了再回话
     }
     return { play };
   }
 
-  root.GongzhuEmoX = { KEYS, SETS, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { hand, ufo, board, SHADES, boxCat, BOXF, BOXSHUT, STRIP, PLUG, TUBE, HEART, SOOT } };
+  root.GongzhuEmoX = { KEYS, SETS, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { hand, ufo, board, SHADES, STRIP, PLUG, TUBE, HEART, SOOT } };
 })(window);

@@ -198,7 +198,7 @@
    * 联机要服务器放行 sheep 才能用，部署之前联机还是旧的 6 个（SHEEP_ONLINE） */
   const SHEEP_SET = { human: ['flower', 'water', 'rooster', 'clap', 'pig', 'sheep'], bot: ['flower', 'egg', 'water', 'hammer', 'pig', 'sheep'] };
   Object.assign(PROP_NAMES, { sheep: '送羊' });
-  /* 商店里卖的 / 会员专属的互动（gongzhu-emx.js，预览 ?gzemx=b；没加载就当没有这回事）。画和动画都在那个文件里，这里只负责面板和什么时候扔 */
+  /* 商店里卖的 / 会员专属的互动（gongzhu-emx.js，?gzemx=0 关掉；没加载就当没有这回事）。画和动画都在那个文件里，这里只负责面板和什么时候扔 */
   const EMX = window.GongzhuEmoX || null;
   const EMX_ONLINE = false;   // 联机要等服务器放行这几样才能打开（不认识的道具服务器会丢掉，别人看不到）
   if (EMX) {
@@ -507,7 +507,7 @@
         play(ev);
         host.send(ev);
       }));
-      // 两页（?gzemx=b）：常用 = 原来免费的六样，珍藏 = 商店里卖的 / 会员专属的；记住上次停在哪一页
+      // 两页：常用 = 原来免费的六样，珍藏 = 商店里卖的 / 会员专属的；记住上次停在哪一页
       const box = p.querySelector('.gz-sp-props');
       function page(n, fresh) {
         emxPage = n;
@@ -607,7 +607,7 @@
         if (prefs.hide) return;
         if (host.muted && host.muted(ev.from)) return;   // 屏蔽了他：他扔的、说的都不画
       }
-      const delay = Math.max(0, Math.min(4000, (opts && opts.delay) || 0));
+      const delay = Math.max(0, Math.min(7000, (opts && opts.delay) || 0));
       if (delay) { later(delay, () => play(ev, Object.assign({}, opts, { delay: 0 }))); return; }
       if (ev.kind === 'chat') { const t = cleanText(ev.text); if (t) bubble(ev.from, t); return; }
       if (ev.kind === 'prop' && PIC[ev.prop] && ev.to !== ev.from) throwProp(ev);
@@ -819,7 +819,7 @@
       const r = Math.random();
       if (r < 0.5) later(1100 + extra, () => play({ kind: 'chat', from: ev.to, text: pick(REPLIES[ev.prop]) }));
       else if (r < 0.72) later(1300 + extra, () => {
-        const back = { kind: 'prop', from: ev.to, to: 0, prop: Math.random() < 0.5 && (isEmx(ev.prop) || keysFor(0).includes(ev.prop)) ? ev.prop : pick(keysFor(0)) };
+        const back = { kind: 'prop', from: ev.to, to: 0, prop: Math.random() < 0.5 && (isEmx(ev.prop) ? emx.SETS.me : keysFor(0)).includes(ev.prop) ? ev.prop : pick(keysFor(0)) };
         if (emo3()) back.v = rollV(back.prop, 0);
         play(back);
       });

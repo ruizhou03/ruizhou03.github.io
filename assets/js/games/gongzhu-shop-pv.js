@@ -41,11 +41,11 @@
   const OFF = { back: ['p', 'g', 'n', 'q', 'r', 's', 't', 'v'], felt: ['bamboo', 'lilac', 'celadon', 'apricot', 'ink'], frame: ['gold', 'suits'] };
   const BACK_ART = ['shan', 'qing', 'pond', 'snow', 'wheat'];   // 画在 assets/images/gongzhu/back/ 里的牌背（样式在 gongzhu-back-pv.css 末尾，改了图两处 ?v= 都要加 1）
   const TAB_NAME = { back: '牌背', felt: '桌布', frame: '头像框' };
-  /* 互动（?gzemx=b 预览，2026-12-24 用户：互动能不能有花猪币买的、会员才有的）：图和动画在 gongzhu-emx.js，没加载就没有这一栏。
+  /* 互动（12-24 上线，?gzemx=0 关掉，2026-12-24 用户：互动能不能有花猪币买的、会员才有的）：图和动画在 gongzhu-emx.js，没加载就没有这一栏。
    * 买断；没有「使用」这回事，有了就在牌桌上的互动面板里随时能扔。只在新布局里卖（上半页大图 = 当场演一遍） */
   const EMX = root.GongzhuEmoX || null;
   if (EMX) {
-    CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', 8000], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', -1], ['plug', '拔电源', 5000], ['paw', '猫爪', 7000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
+    CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', -1], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', 8000], ['plug', '拔电源', 5000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
     OFF.emo = []; TAB_NAME.emo = '互动';
   }
   const FELT = {
