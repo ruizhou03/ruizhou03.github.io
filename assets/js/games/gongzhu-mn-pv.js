@@ -119,7 +119,7 @@
 
 /* 「我的」拆开（gongzhu-me-pv.js SPLIT）：各留各的卡片；顶栏右边 = 余额（同商店 / 会员中心），「商店」「兑换」两颗都在菜单里了 */
 .gzmp.is-v-task .gzmp-in > .gzmp-card:not(.gzid-nb, .gzmp-sign), .gzmp.is-v-sign .gzmp-in > .gzmp-card:not(.gzmp-sign), .gzmp.is-v-medal .gzmp-in > .gzmp-card:not(:has(.gzmp-wall2)), .gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-top .gzmp-redeem { display: none !important; }
-.gzmp.is-v-sign .gzmp-sign > :is(.gzsg-h, .gzmp-h2, .gzmp-tks), .gzmp.is-v-task .gzmp-sign > :not(.gzmp-h2, .gzmp-tks) { display: none !important; }
+.gzmp.is-v-sign .gzmp-sign > :is(.gzsg-h, .gzmp-h2, .gzmp-tks), .gzmp.is-v-task .gzmp-sign > :not(.gzmp-h2, .gzmp-tks, .gztk-dock) { display: none !important; }
 .gzmp.is-v-medal .gzmp-h { font-size: 0; justify-content: flex-end; }   /* 页名就是「勋章」，卡片上不再写一遍 */
 /* 整页顶栏（签到、任务、商店、会员中心、战绩、勋章、流水都是这一条）：左上只有返回箭头，页名在正中间，右边是余额。
  * 2026-12-23 用户：「‹ 签到」挨在一起，容易读成「返回签到」（以前的「‹ 主页面」就是那个意思）。右边太宽时页名自己往左让，不会叠上 */

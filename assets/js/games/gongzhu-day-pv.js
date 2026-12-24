@@ -241,7 +241,10 @@
 .gzmp.is-v-task .gzmp-tks { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 20px; }
 .gzmp.is-v-task .gzmp-tkpane, .gzmp.is-v-task .gzmp-tkpane[hidden] { display: block; }
 .gzmp.is-v-task .gzmp-tkpane::before { display: block; margin: 0; padding: 16px 0 6px; font-size: 14px; font-weight: 700; letter-spacing: .3em; text-indent: .3em; text-align: center; color: #6a6358; background: linear-gradient(90deg, #ded3c0 calc(50% - 2.5em), transparent 0 calc(50% + 2.5em), #ded3c0 0) 0 calc(50% + 5px) / 100% 1px no-repeat; }
-.gzmp.is-v-task .gzmp-tkpane[data-tkpane="n"]::before { content: '对局'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="p"]::before { content: '成就'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="k"]::before { content: '账号'; }
+.gzmp.is-v-task .gzmp-tkpane[data-tkpane="n"]::before { content: '对局'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="p"]::before { content: '成就'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="k"]::before { content: '账号'; } .gzmp.is-v-task .gzmp-tkpane[data-tkpane="a"]::before { content: '福利'; }
+/* 页底「看广告领猪币」（?gzadp=c）：和签到页那颗同一个样子，跟着屏幕底 */
+.gzmp:not(.is-v-task) .gztk-dock { display: none; } .gztk-dock { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; }
+.gzmp.is-v-task .gzmp-sign:has(> .gztk-dock) { padding-bottom: 0; } .gztk-dock .gzsg-go { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 480px; height: 50px; margin: 0 auto; font-size: 17px; white-space: nowrap; pointer-events: auto; } @media (max-width: 350px) { .gztk-dock .gzsg-go { font-size: 15px; } } .gztk-dock.is-got { position: static; } .gztk-dock em { font-style: normal; } .gztk-dock .gzsg-go small { margin-left: 4px; font: 700 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #8a8273; }
 /* 新手限时任务（前 3 天）：同一片白地上的第一段 */
 .gzmp.is-v-task .gzmp-card.gzid-nb { flex: none; box-sizing: border-box; max-width: 600px; margin: 0 auto; padding: 0 20px; gap: 6px; border: 0; border-radius: 0; box-shadow: none; background: none; }
 .gzmp.is-v-task .gzid-nb .gzid-h { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0; padding: 16px 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .06em; color: #1d1b18; white-space: nowrap; }
@@ -278,11 +281,11 @@
 .gzdy .art .gzsh-fan { left: 0; top: 0; margin: 0; }
 .gzdy .art .gzsh-bk { width: 80px; height: 112px; left: -40px; top: -112px; border-radius: 8px; box-shadow: 0 4px 12px rgba(20, 18, 15, .28); }
 .gzdy .art .f1 { transform: translateX(-46px) rotate(-14deg); } .gzdy .art .f2 { transform: translateY(-8px); } .gzdy .art .f3 { transform: translateX(46px) rotate(14deg); }
-.gzdy.is-felt .art { bottom: 60px; transform: scale(.8); }
+.gzdy.is-shop .ct { transition: background-color .25s; } .gzdy .art.is-in { animation: gzdyArt .22s ease-out; } .gzdy .art.is-out { opacity: 0; transition: opacity .16s; } @keyframes gzdyArt { from { opacity: 0; } }
 .gzdy .art .gzsh-av { position: absolute; width: 132px; height: 132px; left: -66px; bottom: -14px; } .gzdy .art .gzsh-face { inset: 12px; background: #fffdf8; }
 .gzdy.is-shop .hd { gap: 7px; } .gzdy.is-shop .hd p { font-size: 27px; letter-spacing: .04em; }
 .gzdy.is-shop .hd .gzsh-tag { font-size: 14px; }
-@media (max-height: 760px) and (max-width: 600px) { .gzdy.is-shop .art { left: 57%; transform: scale(.84); } .gzdy.is-shop.is-felt .art { transform: scale(.72); } .gzdy.is-shop.is-frame .art { transform: scale(.9); } }
+@media (max-height: 760px) and (max-width: 600px) { .gzdy.is-shop .art { left: 57%; transform: scale(.84); } .gzdy.is-shop .art .gzsh-av { width: 142px; height: 142px; left: -71px; } }   /* 三个分类里同一样东西大小、位置都一样，切来切去不跳 */
 @media (max-width: 350px) { .gzdy.is-shop .art { left: 60%; } }
 .gz-dialog.has-pod { position: relative; } .gz-dialog.has-pod > :not(.is-pod) { position: relative; z-index: 1; } .gz-dialog.has-pod .gzp-podium { border-bottom-color: transparent; }
 .gzdy.is-pod { position: absolute; left: 0; right: 0; top: 0; min-height: 0; padding: 0; z-index: 0; overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); } .gz-dialog.is-scroll .is-pod { display: none; }
@@ -307,9 +310,10 @@
 .gzsh-shop.is-day .gzsh-tile .gzsh-tn { font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; } .gzsh-shop.is-day .gzsh-tile.is-sel .gzsh-tn { color: #b4392c; }
 .gzsh-shop.is-day .gzsh-tile :is(.gzsh-tag, .gzsh-price) { margin: 0; line-height: 1.1; } .gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-vip { padding: 1px 5px; font-size: 11px; }
 .gzsh-shop.is-day .gzsh-tile.is-vipx::after { content: none; }
+.gzsh-usek { display: inline-flex; margin-top: 2px; align-items: center; justify-content: center; height: 21px; padding: 0 12px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 11px; background: #fffdf8; font-size: 12px; font-weight: 700; letter-spacing: .08em; line-height: 1; }
 .gzsh-shop.is-day .gzsh-tile.is-short { opacity: 1; filter: none; } .gzsh-shop.is-day .gzsh-tile.is-short > i { opacity: .42; filter: grayscale(.8); } .gzsh-shop.is-day .gzsh-tile.is-short > span { opacity: .5; }
 /* 选了别的才出来的主键：贴着屏幕底 */
-.gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; }
+.gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; } .gzsh-shop.is-day .gzsh-dock.is-still .gzsh-act { animation: none; }
 @keyframes gzdyDock { from { transform: translateY(18px); opacity: 0; } }
 .gzsh-shop.is-day .gzsh-end { height: calc(env(safe-area-inset-bottom, 0px) + 20px); }
 @media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-vipc { gap: 6px; padding-left: 14px; padding-right: 14px; } .gzsh-shop.is-day .gzsh-vipc .gzsh-act { min-width: 68px; padding: 0 12px; } .gzsh-shop.is-day .gzsh-mcx { width: 78px; height: 48px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-4deg) scale(.78); } }
@@ -359,7 +363,8 @@
 .gzvg-it { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 18px 0 0; font-size: 13px; line-height: 1; color: rgba(246, 232, 196, .7); } .gzvg-it b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #e6c983; }
 .gzvc-gold .gzvc-roi { margin: 0 0 22px; padding: 0; border: 0; } .gzvc-gold .gzvc-roi > small { letter-spacing: .08em; } .gzvc-gold .gzvc-big b { font-size: 40px; }
 @media (max-width: 350px) { .gzvc-gold { padding-left: 14px; padding-right: 14px; } .gzvg-4 b { font-size: 19px; } .gzvg-4 li:nth-child(3) b { font-size: 15px; } .gzvg-n b { font-size: 23px; } .gzvc-gold h3 { gap: 10px; font-size: 15px; letter-spacing: .08em; } }
-@media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; } }
+@media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
+  .gzmp.is-v-task .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 2; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } }
 @media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
   document.head.appendChild(css);
