@@ -283,11 +283,11 @@
 .gzdy .art .gzsh-fan { left: 0; top: 0; margin: 0; }
 .gzdy .art .gzsh-bk { width: 80px; height: 112px; left: -40px; top: -112px; border-radius: 8px; box-shadow: 0 4px 12px rgba(20, 18, 15, .28); }
 .gzdy .art .f1 { transform: translateX(-46px) rotate(-14deg); } .gzdy .art .f2 { transform: translateY(-8px); } .gzdy .art .f3 { transform: translateX(46px) rotate(14deg); }
-.gzdy.is-felt .art { bottom: 60px; transform: scale(.8); }
+.gzdy.is-shop .ct { transition: background-color .25s; } .gzdy .art.is-in { animation: gzdyArt .22s ease-out; } .gzdy .art.is-out { opacity: 0; transition: opacity .16s; } @keyframes gzdyArt { from { opacity: 0; } }
 .gzdy .art .gzsh-av { position: absolute; width: 132px; height: 132px; left: -66px; bottom: -14px; } .gzdy .art .gzsh-face { inset: 12px; background: #fffdf8; }
 .gzdy.is-shop .hd { gap: 7px; } .gzdy.is-shop .hd p { font-size: 27px; letter-spacing: .04em; }
 .gzdy.is-shop .hd .gzsh-tag { font-size: 14px; }
-@media (max-height: 760px) and (max-width: 600px) { .gzdy.is-shop .art { left: 57%; transform: scale(.84); } .gzdy.is-shop.is-felt .art { transform: scale(.72); } .gzdy.is-shop.is-frame .art { transform: scale(.9); } }
+@media (max-height: 760px) and (max-width: 600px) { .gzdy.is-shop .art { left: 57%; transform: scale(.84); } .gzdy.is-shop .art .gzsh-av { width: 142px; height: 142px; left: -71px; } }   /* 三个分类里同一样东西大小、位置都一样，切来切去不跳 */
 @media (max-width: 350px) { .gzdy.is-shop .art { left: 60%; } }
 .gz-dialog.has-pod { position: relative; } .gz-dialog.has-pod > :not(.is-pod) { position: relative; z-index: 1; } .gz-dialog.has-pod .gzp-podium { border-bottom-color: transparent; }
 .gzdy.is-pod { position: absolute; left: 0; right: 0; top: 0; min-height: 0; padding: 0; z-index: 0; overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); } .gz-dialog.is-scroll .is-pod { display: none; }
@@ -312,9 +312,11 @@
 .gzsh-shop.is-day .gzsh-tile .gzsh-tn { font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; } .gzsh-shop.is-day .gzsh-tile.is-sel .gzsh-tn { color: #b4392c; }
 .gzsh-shop.is-day .gzsh-tile :is(.gzsh-tag, .gzsh-price) { margin: 0; line-height: 1.1; } .gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-vip { padding: 1px 5px; font-size: 11px; }
 .gzsh-shop.is-day .gzsh-tile.is-vipx::after { content: none; }
+.gzsh-ok { position: absolute; right: -7px; top: -7px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; display: grid; place-items: center; } .gzsh-ok svg { width: 14px; height: 14px; } .gzsh-fav .gzsh-ok { right: -1px; top: -1px; }
+.gzsh-usek { display: inline-flex; margin-top: 2px; align-items: center; justify-content: center; height: 21px; padding: 0 12px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 11px; background: #fffdf8; font-size: 12px; font-weight: 700; letter-spacing: .08em; line-height: 1; }
 .gzsh-shop.is-day .gzsh-tile.is-short { opacity: 1; filter: none; } .gzsh-shop.is-day .gzsh-tile.is-short > i { opacity: .42; filter: grayscale(.8); } .gzsh-shop.is-day .gzsh-tile.is-short > span { opacity: .5; }
 /* 选了别的才出来的主键：贴着屏幕底 */
-.gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; }
+.gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; } .gzsh-shop.is-day .gzsh-dock.is-still .gzsh-act { animation: none; }
 @keyframes gzdyDock { from { transform: translateY(18px); opacity: 0; } }
 .gzsh-shop.is-day .gzsh-end { height: calc(env(safe-area-inset-bottom, 0px) + 20px); }
 @media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-vipc { gap: 6px; padding-left: 14px; padding-right: 14px; } .gzsh-shop.is-day .gzsh-vipc .gzsh-act { min-width: 68px; padding: 0 12px; } .gzsh-shop.is-day .gzsh-mcx { width: 78px; height: 48px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-4deg) scale(.78); } }
