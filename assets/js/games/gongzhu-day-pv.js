@@ -42,23 +42,23 @@
       body + lock + '</svg>';
   }
   /* o = { kind: 'sign' | 'task', at: 走了几步, n: 一共几步, joy: 高兴（今天签了 / 有领过）, head: 左上角那段 html, end: 终点上的字,
-   *       box: 任务宝箱 [{ i: 第几步, heat: 跳得多欢 1–3, st: '' | 'ready' 能开 | 'got' 开过 }]，i = n 的那只在山顶 } */
-  const boxHtml = (b, top) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-tkz="' + b.i + '" aria-label="任务宝箱">' + chest(top, b.st === 'got' ? 'empty' : '') + '</button>';
+   *       box: 宝箱 [{ i: 第几步, heat: 跳得多欢 1–3, st: '' | 'ready' 能开 | 'got' 开过, k: 'sgz' = 签到的 }]，i = n 的那只在山顶；past = 山顶那只放在最后一步再过去一点：最后一步自己也有圆点，走到了站在箱子边上不挡着；签到不给 box 就还是一堆猪币 + end } */
+  const boxHtml = (b, top) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-' + (b.k || 'tkz') + '="' + b.i + '" aria-label="宝箱">' + chest(top, b.st === 'got' ? 'empty' : '') + '</button>';
   function scene(o) {
     const S = root.GongzhuSocial || {}, sg = o.kind === 'sign', u = Math.min(1, o.at / o.n), A = '#efdccf', B = '#ead2c4';
     let dots = '';
-    for (let i = 1; i < o.n; i++) dots += '<em class="' + (i <= o.at ? 'on' : '') + '" style="left:' + P(i / o.n * 100) + '%;top:' + P(yy(i / o.n)) + 'px"></em>';
+    for (let i = 1; i < o.n + (o.past ? 1 : 0); i++) dots += '<em class="' + (i <= o.at ? 'on' : '') + '" style="left:' + P(i / o.n * 100) + '%;top:' + P(yy(i / o.n)) + 'px"></em>';
     const bx = o.box || [], ways = bx.filter((b) => b.i < o.n), top = bx.find((b) => b.i === o.n);
-    return '<div class="gzdy is-' + o.kind + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
+    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
       '<div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('58%', '16%', 58, 0) + cloud('82%', '40%', 40, -9) + cloud('30%', '52%', 34, -16) + '</div>' +
       '<div class="hd">' + o.head + '</div>' +
-      '<div class="sp"' + (sg ? ' aria-hidden="true"' : '') + '><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
+      '<div class="sp"' + (sg && !top ? ' aria-hidden="true"' : '') + '><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
       (sg ? tree(0.3, far, 's', 26, B) + tree(0.72, far, 'c', 30, B) + tree(-0.6, far, 'c', 28, B) + tree(1.5, far, 's', 30, B) : tree(0.36, far, 'c', 28, B) + tree(0.62, far, 'h', 24, B) + tree(-0.55, far, 'h', 26, B) + tree(1.45, far, 'c', 30, B)) +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
       dots + tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18) +
-      '<span class="end" style="top:' + P(yy(1)) + 'px">' + (sg ? '<b>' + o.end + '</b>' + PILE : top ? boxHtml(top, true) : '') + '</span>' +
+      '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>' +
       ways.map((b) => '<span class="way" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b) + '</span>').join('') +
       '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span></div></div>';
   }
@@ -180,7 +180,8 @@
 .gzdy .end svg { display: block; width: 66px; overflow: visible; }
 .gzdy .end b { font: 700 16px/1.2 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
 .gzdy .bx { display: grid; justify-items: center; gap: 3px; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gzdy .bx svg { width: 44px; transform-origin: 50% 100%; } .gzdy .bx.is-top svg { width: 64px; } .gzdy.is-task .end { transform: translate(-33%, calc(-100% + 7px)); }
+.gzdy .bx svg { width: 44px; transform-origin: 50% 100%; } .gzdy .bx.is-top svg { width: 64px; } .gzdy.has-bx .end { transform: translate(-33%, calc(-100% + 7px)); }
+.gzdy.is-past .sp { right: max(94px, calc(50% - 280px)); } .gzdy.is-past .end { left: calc(100% + 26px); transform: translate(0, calc(-100% + 7px)); }
 .gzdy .way { display: grid; justify-items: center; transform: translate(-50%, 17px); }
 .gzdy .way::before { content: ''; position: absolute; left: 50%; top: -11px; height: 11px; border-left: 2.5px dotted #cdb99b; margin-left: -1px; }
 .gzdy .bx.is-got { opacity: .75; }
@@ -199,6 +200,8 @@
 .gztz-art .st { position: absolute; left: 50%; top: 50%; width: 200px; transform: translate(-50%, -54%); overflow: visible; pointer-events: none; }
 @keyframes gztzPop { 0% { transform: scale(1.12, .74); } 55% { transform: scale(.95, 1.08); } 100% { transform: none; } }
 .gztz-peek .gzmp-ra { grid-template-columns: 1fr; }
+/* 月历格子角上的小宝箱（那天能开一只）：×2 在右上，它在左上 */
+.gzmp-act.is-rw .bxs { position: absolute; left: -6px; top: -7px; width: min(21px, 5.2vw); pointer-events: none; } .gzmp-act.is-rw .bxs svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 0 #fffdf8) drop-shadow(0 1px 1px rgba(29, 27, 24, .25)); }
 /* 签到：月历直接摆在地上，格子跟着屏幕高低长；主键在最底 */
 .gzmp.is-v-sign .gzmp-act.is-rw.sq { flex: none; box-sizing: border-box; width: 100%; max-width: 520px; margin: 2px auto 0; padding: 0 20px; gap: 6px; --ch: clamp(44px, 7.7vh, 72px); }
 /* 一格里日期占上面三分之二，猪币 + 数排成底下一行（2026-12-23 用户：奖励别占那么多地方；日期第一版太大太靠上，缩小、往下挪了）；没奖励的日子日期也在同一高度，一行看过去是齐的 */

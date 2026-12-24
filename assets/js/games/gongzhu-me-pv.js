@@ -119,7 +119,13 @@
    * 上线前就拿到的不补发（第一次进来时记进 s.mdp，2026-12-14 用户：不开放补领）；勋章小卡拿到的档照样写含义、不打勾 */
   const MDR = QS.get('gzmdr') !== '0';   // 2026-12-14 用户说上线：默认开，?gzmdr=0 关
   const ART = QS.get('gzart') !== '0';   // 2026-12-12 用户说上线：设为默认，?gzart=0 回一枚金币
-  const SIGN = ECON ? [300, 300, 500, 500, 800, 800, 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
+  /* ?gzwk=b（2026-12-24 预览，用户：路尽头写 +1,800，像是连签七天额外得 1,800，其实只是第七天当天的数）：
+   *  · 签到：逢 7 那天照常领平常的数，另外开一只宝箱（和任务宝箱同一套：旁边不写奖励，走到了自己打开，没到点一下看里面有什么）
+   *  · 任务：去掉「打满 1 局」，最少从 3 局起；9 条变 8 条，两只宝箱跟着改成领完 5 条 / 8 条（打满 1 局本来就是顺带的，难易和原来的 6 / 9 一样）
+   * 数都是占位（宝箱 700 = 原来 1,500 − 800，一周的总数不变），等用户定；定下之前不默认打开 */
+  const WK = QS.get('gzwk') === 'b' && ECON && AD && SIGNC && !/[?&]gzmn=0/.test(location.search);
+  const SGZ = [700, 0];   // 签到宝箱：[猪币, 会员天数]
+  const SIGN = ECON ? [300, 300, 500, 500, 800, 800, WK ? 800 : 1500] : [10, 10, 20, 20, 30, 30, 80];   // 七天签到（积分场照定稿方案）
   // 第 k 天（从 1 数）的签到奖励：原版就是 SIGN 七格一轮；?gzsign=b 头 7 天照 SIGN 爬坡，第 8 天起每天 800、逢 7 的倍数再给 1500
   const signAmt = (k) => !LADDER ? (SIGN[k - 1] || SIGN[0]) : k <= 7 ? SIGN[k - 1] : (k % 7 === 0 ? SIGN[6] : SIGN[4]);
   const TASKS = ECON ? [['firstwin', '今日首胜', 500], ['play1', '打完 1 盘', 200], ['play3', '打完 3 盘', 300]] : [['firstwin', '今日首个头名', 100], ['play1', '打完一盘', 50]];
@@ -133,10 +139,12 @@
     ['pig', '吃 1 次猪', 200, 'p'], ['sheep', '吃 1 次羊', 200, 'p'], ['dbl', '吃 1 次变压器', 200, 'p'], ['ah', '拿 1 次全红', 1000, 'p'], ['gs', '拿 1 次大满贯', 2000, 'p'],
   ];
   // 第 4 项 = 分栏（2026-12-11 用户：十条一溜太长）：n 对局（打多少）/ p 成就（打得怎样）。今日任务标题右边两颗切换键，记住上次看的那栏
-  /* 任务宝箱（2026-12-23 用户：任务画成一条路了，全做完也该有特殊奖励，和签到的大奖对上）：[今天领完几条, 猪币, 会员天数]
+  const TASKS_D = WK ? TASKS_B.filter((x) => x[0] !== 'r1') : TASKS_B;   // 今天列出来的；认旧账的名字仍用 TASKS_B
+  /* 任务宝箱（2026-12-23 用户：任务画成一条路了，全做完也该有特殊奖励，和签到的大奖对上）：[编号, 猪币, 会员天数, 今天领完几条]
+   * 编号 = 存档 s.tkz.got 里的键，条数以后再变也别改编号，不然当天开过的又能再开一次
    * 山顶 = 9 条全领完；全红、大满贯靠运气，每天打 10 局的人两三个月才凑得齐一次，所以第 6 条（打满 10 局大多能到）半路再放一只小的 */
-  const TKZ = [[6, 1000, 0], [9, 5000, 3]];
-  const tkzWhy = (m) => '任务宝箱 · ' + (m === 9 ? '全部完成' : '完成 ' + m + ' 项');
+  const TKZ = [[6, 1000, 0, WK ? 5 : 6], [9, 5000, 3, TASKS_D.length]];
+  const tkzWhy = (m) => '任务宝箱 · ' + (m === TASKS_D.length ? '全部完成' : '完成 ' + m + ' 项');
   const TK_TABS = [['n', '对局'], ['p', '成就']];   // 2026-12-11 用户定名；打满 10 局、和好友联机 +1000（用户：10 局要比 3 局高一个台阶，联机等于帮忙推广）
   let tkTab = '';
   const DAY = 86400000;
@@ -162,6 +170,22 @@
     return m;
   }
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY);
+  /* 签到宝箱（?gzwk=b）：连签数走到 7 的倍数那天有一只。开过的记在 s.sgz（哪几天的）；改版前逢 7 当天直接拿了 1,500 的日子也算开过
+   *（那时漏一天、4 天就能再拿一次，挨得太近的只算一次，免得老玩家头一只等太久）。
+   * 走到第 k 天，往回数 k 天里最多给过 k / 7 只：断一天只退 3 天，不拦的话故意漏一天就能多开；补签把连签数推上去、照算该有的那几只 */
+  function wkGot(s) {
+    const x2 = x2Days(s), g = (s.sgz || []).slice(); let last = Infinity;
+    [...paidOn(s)].filter(([d, n]) => n / (x2.has(d) ? 2 : 1) >= 1500).map((x) => x[0]).sort((a, b) => b - a).forEach((d) => { if (last - d >= 7) { g.push(d); last = d; } });
+    return g;
+  }
+  const wkHas = (got, d, k) => k > 0 && k % 7 === 0 && !got.includes(d) && got.filter((g) => g > d - k).length < k / 7;   // d 这天连签数是 k，有没有宝箱
+  // 签满了还没开的那只是哪天的（没有 = 0）：关得快、过了零点没来得及开的，两周内再进来还能开
+  function wkDue(s) {
+    if (!WK) return 0;
+    const t = today(), set = signedDays(s), m = streakMap(set, t), got = wkGot(s);
+    for (let d = t - 14; d <= t; d++) if (set.has(d) && wkHas(got, d, m.get(d))) return d;
+    return 0;
+  }
   function read() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 无痕 */ }
@@ -437,7 +461,7 @@
       const s = read(), t = today();
       let n = bx;
       tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
-      return { sign: signedOn(s, t) ? 0 : 1, task: n };
+      return { sign: signedOn(s, t) && !wkDue(s) ? 0 : 1, task: n };
     }
     const claimable = () => { const n = news(); return n.sign + n.task; };
     function paintChip() {
@@ -756,7 +780,7 @@
       };
     }
     // 今天要显示的任务：原来三条 +（?gztask=b）新加的三条
-    function tasksToday() { return TASK ? TASKS_B : TASKS; }
+    function tasksToday() { return TASK ? TASKS_D : TASKS; }
     // 任务前的小图标（?gztk=c 用）：首胜 = 奖杯，打完 1 盘 = 一张牌，打完 3 盘 = 三张牌
     const TK_IC = {
       firstwin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4c0 3.4-2.2 5.6-5 5.6S7 11.4 7 8Z" fill="#c9a96e" stroke="#1d1b18" stroke-width="1.5"/><path d="M7 6H4.5c0 2.6 1.3 4 3.4 4.3M17 6h2.5c0 2.6-1.3 4-3.4 4.3" fill="none" stroke="#1d1b18" stroke-width="1.5"/><path d="M12 13.6V17M8.5 20h7" stroke="#1d1b18" stroke-width="1.6" stroke-linecap="round"/></svg>',
@@ -769,22 +793,24 @@
     const DAYP = () => (SPLIT && SIGNC ? root.GongzhuDay : null);
     const hx = (r) => (VIPB() ? '<i class="gzvp-hx">会员 ×' + r + '</i>' : '');
     function signTop(s, t, done) {
-      const base = Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7, D = DAYP();
-      return D ? D.scene({ kind: 'sign', at: s.streak - base, n: 7, joy: done, head: '<p>第<b>' + (done ? s.streak : s.streak + 1) + '</b>天</p>' + hx(vpR().sg), end: '+' + fmt(vpShow(signAmt(base + 7))) }) : '';
+      const base = Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7, D = DAYP(), at = s.streak - base;
+      // 路尽头那只：能开 / 这一圈的刚开过 / 还没走到（照今天起每天签推算走到的日子）
+      const box = WK ? [{ i: 7, k: 'sgz', heat: Math.max(1, Math.ceil(at / 7 * 3)), st: wkDue(s) ? 'ready' : wkHas(wkGot(s), t + 7 - at - (done ? 0 : 1), base + 7) ? '' : 'got' }] : null;
+      return D ? D.scene({ kind: 'sign', box, past: WK, at, n: 7, joy: done, head: '<p>第<b>' + (done ? s.streak : s.streak + 1) + '</b>天</p>' + hx(vpR().sg), end: '+' + fmt(vpShow(signAmt(base + 7))) }) : '';
     }
     function taskTop() {
       const D = DAYP(); if (!D || !TASK) return '';
       const s = read(), t = today(), rows = tasksToday(), got = rows.filter((x) => s.tasks && s.tasks[x[0]] === t);
       const adN = AD && s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
-      const sum = s.led.filter((x) => dayAt(x.t) === t && (x.why === '看视频' || (x.why === '会员加成' && x.k === 'tk') || /^任务宝箱/.test(x.why) || rows.some((r) => r[1] === x.why))).reduce((a, x) => a + x.n, 0);
-      return D.scene({ kind: 'task', at: got.length, n: rows.length, joy: got.length > 0, head: '<p>今日<b>' + got.length + '</b><em>/ ' + rows.length + '</em></p><div>' + (sum || adN ? '<span class="got">已领取 ' + COIN + '+' + fmt(sum) + '</span>' : '') + hx(vpR().tk) + '</div>',
+      const sum = s.led.filter((x) => dayAt(x.t) === t && (x.why === '看视频' || (x.why === '会员加成' && x.k === 'tk') || /^任务宝箱/.test(x.why) || TASKS_B.some((r) => r[1] === x.why))).reduce((a, x) => a + x.n, 0);
+      return D.scene({ kind: 'task', past: WK, at: got.length, n: rows.length, joy: got.length > 0, head: '<p>今日<b>' + got.length + '</b><em>/ ' + rows.length + '</em></p><div>' + (sum || adN ? '<span class="got">已领取 ' + COIN + '+' + fmt(sum) + '</span>' : '') + hx(vpR().tk) + '</div>',
         box: tkzSt(s).map((z) => ({ i: z.m, heat: Math.max(1, Math.min(3, Math.ceil(got.length / z.m * 3))), st: z.st })) });
     }
     // 两只任务宝箱今天各是什么样：'' 还没走到 / ready 能开 / got 开过
     function tkzSt(s) {
       if (!DAYP() || !TASK) return [];
       const t = today(), n = tasksToday().filter((x) => s.tasks && s.tasks[x[0]] === t).length, g = s.tkz && s.tkz.d === t ? s.tkz.got : {};
-      return TKZ.map(([m, c, v]) => ({ m, c, v, st: g[m] ? 'got' : n >= m ? 'ready' : '' }));
+      return TKZ.map(([id, c, v, m]) => ({ id, m, c, v, st: g[id] ? 'got' : n >= m ? 'ready' : '' }));
     }
     // 开宝箱：猪币和会员当场一起发，两张卡只管展示（会员没发成就整个退回去，还能再开）
     function tkzOpen(m) {
@@ -794,7 +820,7 @@
       const was0 = localStorage.getItem(KEY), was = VIP(), vb = VIPB() ? vpAdd(z.c, vpR().tk) : 0;
       if (z.v && !(Sp && Sp.grant)) return;
       if (!s.tkz || s.tkz.d !== t) s.tkz = { d: t, got: {} };
-      s.tkz.got[m] = 1; s.coins += z.c;
+      s.tkz.got[z.id] = 1; s.coins += z.c;
       s.led.push({ t: Date.now(), why: tkzWhy(m), n: z.c });
       if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'tk' }); }
       if (!keep(s)) return;
@@ -806,12 +832,36 @@
       gotCoins(z.c + vb, z.v ? '完成今日全部任务' : '完成 ' + m + ' 项任务', v ? () => { const I = root.GongzhuId; if (I && I.vipCard) I.vipCard(v, was, z.v); } : null, tkzArt(!!z.v));
     }
     const tkzArt = (top) => '<div class="gztz-art">' + DAYP().chest(top, 1) + '<svg class="st" viewBox="0 0 200 150" aria-hidden="true">' + artStar(16, 46, 9, 0) + artStar(184, 34, 8, 1) + artStar(190, 96, 5, 2) + artStar(10, 104, 5, 3) + '</svg></div>';
+    // 签到宝箱：开（猪币 / 会员当场一起发，卡只管展示）；没走到就先看里面有什么
+    function sgzOpen() {
+      const s = read(), d = wkDue(s), Sp = root.GongzhuShopPv, [c, v] = SGZ, top = '签到第 ';
+      if (!d) {
+        const bx = panel.querySelector('[data-sgz]'), done = signedOn(s, today());
+        if (!bx.classList.contains('is-got')) tkzPeek({ v, c, art: 1, n: vpShow(c), t: top + (Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7 + 7) + ' 天' });
+        return;
+      }
+      if (v && !(Sp && Sp.grant)) return;
+      const was0 = localStorage.getItem(KEY), was = VIP(), vb = VIPB() ? vpAdd(c, vpR().sg) : 0, k = streakMap(signedDays(s), d).get(d);
+      s.sgz = (s.sgz || []).concat(d);
+      s.coins += c; s.led.push({ t: Date.now(), why: '签到宝箱', n: c });
+      if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'sg' }); }   // 不带 d：不算进日历那格的数
+      if (!keep(s)) return;
+      const g = v ? Sp.grant(v) : null;
+      if (v && !(g && g.ok)) { try { localStorage.setItem(KEY, was0); } catch (_) { /* */ } full(); refresh(); return; }
+      if (vb) vpNote('sg', vb);
+      ledTrk(s, '签到宝箱', c); if (vb) ledTrk(s, '会员加成', vb);
+      const old = panel.querySelector('.gzmp-sign'), nb = document.createElement('div'); nb.innerHTML = signB(s, summary()); old.replaceWith(nb.firstElementChild);
+      relLed();
+      gotCoins(c + vb, top + k + ' 天', () => { if (g && root.GongzhuId && root.GongzhuId.vipCard) root.GongzhuId.vipCard(g, was, v); sgzAuto(g ? 4000 : 300); }, tkzArt(1));
+    }
+    // 走到宝箱跟前自己打开；关了页面 / 开着别的弹窗就先不开，宝箱留在那儿跳，点它或下次进来再开
+    function sgzAuto(ms) { if (WK) setTimeout(() => { if (panel && panel.isConnected && panel.classList.contains('is-v-sign') && !panel.querySelector('.gzmp-mask') && wkDue(read())) sgzOpen(); }, ms); }
     // 还没走到：点一下看里面有什么
     function tkzPeek(z) {
-      const Sp = root.GongzhuShopPv, el = document.createElement('div'), amt = '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(vpTk(z.c)) + '</b>';
+      const Sp = root.GongzhuShopPv, el = document.createElement('div'), n = z.n || vpTk(z.c), amt = '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>';
       el.className = 'gzmp-mask gzrd gztz-peek';
-      el.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="任务宝箱"><div class="gzart gzrd-art"><div class="gztz-art is-shut">' + DAYP().chest(!!z.v, 0) + '</div></div><b class="gzme-low-t">' + (z.v ? '完成今日全部任务' : '完成 ' + z.m + ' 项任务') + '</b>' +
-        (z.v ? '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(vpTk(z.c)) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (Sp && Sp.card ? Sp.card(0) : '') + '</span></i><b>会员 ' + z.v + ' 天</b></div></div>' : amt) +
+      el.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="宝箱"><div class="gzart gzrd-art"><div class="gztz-art is-shut">' + DAYP().chest(!!(z.v || z.art), 0) + '</div></div><b class="gzme-low-t">' + (z.t || (z.v ? '完成今日全部任务' : '完成 ' + z.m + ' 项任务')) + '</b>' +
+        (z.v ? '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(n) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (Sp && Sp.card ? Sp.card(0) : '') + '</span></i><b>会员 ' + z.v + ' 天</b></div></div>' : amt) +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>知道了</button></div></div>';
       const cf = el.querySelector('.gzid-loot-vc .gzvc-cf b');
       if (cf) { const t = new Date(Date.now() + z.v * 864e5); cf.textContent = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0'); }
@@ -853,6 +903,9 @@
         const lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7, base = done ? s.streak : s.streak + 1;
         actCls += ' is-cal is-rw' + SQ + (VIPB() ? ' is-vip' : '');
         const vpp = VIPB() ? vpPaid(s) : null;
+        // 宝箱在哪天：开过的 / 能开的 / 往后照每天签推算的，格子角上贴一只小的
+        const wg = WK ? wkGot(s) : null, wd = WK ? wkDue(s) : 0, own = new Set(s.sgz || []);
+        const wkBx = (d, k) => { if (!WK) return ''; const st = own.has(d) ? 'empty' : d === wd || (d >= t && !set.has(d) && wkHas(wg, d, k)) ? 0 : null; return st === null ? '' : '<span class="bxs">' + DAYP().chest(1, st) + '</span>'; };
         act = '<b class="mo">' + (nd.getMonth() + 1) + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
         // 上个月末还在可补那 7 天里的，画在 1 号前面的空格里（以前月初没地方补，2026-12-22 边界排查）；漏签的日子连空格都够不着（1 号是周一……）就多画一行
         const lo = Math.max(first, t - 7), mkd = new Set(s.led.filter((x) => x.why === '补签').map(dOf));
@@ -864,10 +917,10 @@
         }
         function dayCell(d) {
           const dt = '<u>' + new Date(d * DAY).getUTCDate() + '</u>';
-          if (set.has(d)) { const n = (AD ? paid.get(d) || 0 : signAmt(m.get(d))) + (vpp ? vpp.get(d) || 0 : 0), x2 = AD && dbl.has(d); return '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + '<span class="v">' + n + '</span></b>' + (x2 ? '<sup class="x2">×2</sup>' : '') + '</i>'; }
+          if (set.has(d)) { const n = (AD ? paid.get(d) || 0 : signAmt(m.get(d))) + (vpp ? vpp.get(d) || 0 : 0), x2 = AD && dbl.has(d); return '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + '<span class="v">' + n + '</span></b>' + (x2 ? '<sup class="x2">×2</sup>' : '') + wkBx(d) + '</i>'; }
           // 今天没签：不写「签到」两个字，只靠红框 + 淡红底提示能点（2026-12-11 用户）
-          if (d === t) { const n = vpShow(signAmt(base)); return '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b></button>'; }
-          if (d > t) { const n = vpShow(signAmt(base + d - t)); return '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; }
+          if (d === t) { const n = vpShow(signAmt(base)); const bx = wkBx(d, base); return '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b>' + bx + '</button>'; }
+          if (d > t) { const n = vpShow(signAmt(base + d - t)), bx = wkBx(d, base + d - t); return '<i class="fu' + (n >= 1500 || bx ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b>' + bx + '</i>'; }
           if (d >= t - (mkUsed ? 6 : 7) && d >= first) return '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk || VIP() ? '补签' : PLAY + '补签') + '</s></button>';
           return '<i class="miss">' + dt + '</i>';
         }
@@ -1138,6 +1191,7 @@
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
       if (SPLIT) { let v0 = v; if (!v0 && performance.now() < 20000) try { v0 = sessionStorage.getItem(VIEW); } catch (_) { /* */ } setView(VIEWS[v0] ? v0 : 'task'); }   // 没说开哪页的（猪币不够去签到、绑完邮箱回来…）都是冲着任务来的
       document.body.appendChild(panel);
+      sgzAuto(900);
       if (LG) LG.mount();
       panel.addEventListener('click', onClick);
       panel.querySelector('.gzmp-body').addEventListener('scroll', hidePop, { passive: true });
@@ -1197,6 +1251,7 @@
         if (tk) { claimTask(tk); return; }
         const tz = t.closest('[data-tkz]');
         if (tz) { tkzOpen(+tz.dataset.tkz); return; }
+        if (t.closest('[data-sgz]')) { sgzOpen(); return; }
         const at = t.closest('[data-adt]');
         if (at) { claimAdt(at); return; }
         const tb = t.closest('[data-tktab]');
@@ -1566,6 +1621,7 @@
         if (cell) { rollNum(cell, o.a, o.b); flyCoins(cell, balTarget(), a, shown()); }
         else document.querySelectorAll('[data-coins]').forEach((x) => { x.textContent = fmt(shown()); });
       }, 1150 + i * 750));
+      sgzAuto(1500 + owe.length * 750);   // 补上这天正好签满一圈
       return true;
     }
     // 月历里某一天那一格（没画出来就没有）
@@ -1627,8 +1683,8 @@
       m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
       m.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; }
-        if (e.target.closest('[data-y]')) { m.remove(); if (today() !== day) { refresh(); return; } rewarded('sign').then((ok) => { if (ok) adDouble(null, day); }); }   // 开着过了零点才点：昨天的不能翻了，重画成今天
+        if (e.target === m || e.target.closest('[data-x]')) { m.remove(); sgzAuto(250); return; }
+        if (e.target.closest('[data-y]')) { m.remove(); if (today() !== day) { refresh(); return; } rewarded('sign').then((ok) => { if (ok) adDouble(null, day); sgzAuto(ok ? 1500 : 250); }); }   // 开着过了零点才点：昨天的不能翻了，重画成今天
       });
     }
     function sign(cell) {
@@ -2002,7 +2058,7 @@
         const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' && r.ad ? ' class="ad2"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + '领取' : '领取') : '前往') + '</button>') + '</p>';
         const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
-          (claimable() - (signedToday(s) ? 0 : 1) > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
+          (news().task > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
         m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '">' + (ART ? '<div class="gzart">' + reliefArt(got || ok) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') +
           '<b class="gzme-low-t">' + title + '</b>' +
           '<div class="gzrl-pills"><span class="gzrl-pill' + (ok && s.coins > 0 ? '' : ' is-low') + '">' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></span>' +
@@ -2061,11 +2117,11 @@
       const s = read(), now = dayAt(Date.now()), led = s.led || [];
       if (!led.length) return [];
       const first = Math.min.apply(null, led.map((x) => dayAt(x.t)));
-      const span = Math.max(1, Math.min(n || 14, now - first + 1)), tkN = new Set(TASKS.concat(TASKS_B).map((x) => x[1]).concat(TKZ.map((z) => tkzWhy(z[0]))));
+      const span = Math.max(1, Math.min(n || 14, now - first + 1)), tkN = new Set(TASKS.concat(TASKS_B).map((x) => x[1]));
       const days = Array.from({ length: span }, () => ({ sg: 0, tk: 0, r: 0, shop: 0 }));
       led.forEach((x) => {
         const i = now - dayAt(x.t); if (i < 0 || i >= span) return; const o = days[i];
-        if (SIGN_WHY.test(x.why)) o.sg += x.n; else if (tkN.has(x.why)) o.tk += x.n;
+        if (SIGN_WHY.test(x.why) || x.why === '签到宝箱') o.sg += x.n; else if (tkN.has(x.why) || /^任务宝箱/.test(x.why)) o.tk += x.n;
         else if (/场第 \d+ 局/.test(x.why)) o.r++; else if (/^商店 · /.test(x.why) && x.n < 0) o.shop -= x.n;
       });
       return days;
