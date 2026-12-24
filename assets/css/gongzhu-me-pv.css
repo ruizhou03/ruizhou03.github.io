@@ -745,6 +745,22 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 /* 救济粮看视频领（2026-12-12 用户）：还是红键，只在「领取」前多一个 ▶ */
 .gzrl-tasks button.ad2 { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
 .gzrl-tasks button.ad2 .gzme-play { width: 12px; height: 12px; }
+/* 商店、会员中心的「猪币不够了」（2026-12-24 用户：告诉他怎么赚）：名字下面写今天还能得多少 */
+.gzrl-ways .gzrl-tasks p { min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
+.gzrl-ways .gzrl-tasks span { display: grid; gap: 5px; line-height: 1; }
+.gzrl-ways .gzrl-tasks small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; line-height: 1; color: #8a8275; }
+.gzrl-ways .gzrl-tasks small b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a87a1e; }
+.gzrl-ways .gzrl-tasks small .gzme-coin { width: 15px; height: 15px; }
+.gzrl-ways .gzrl-pill { font-family: 'GZ Num', 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; white-space: nowrap; }
+.gzrl-ways .gzrl-pills { gap: 8px; }
+.gzrl-ways .gzart { width: 132px; }
+@media (max-width: 350px) { .gzrl-ways .gzrl-pill { font-size: 15px; padding-right: 10px; } .gzrl-ways .gzrl-pill.is-need { font-size: 14px; padding-left: 10px; } .gzrl-ways .gzrl-pills { gap: 6px; } }
+@media (max-height: 640px) { .gzrl-ways .gzmp-rc { gap: 10px; padding: 14px 18px 10px; } .gzrl-ways .gzart { width: 84px; } .gzrl-ways .gzrl-tasks p { min-height: 46px; padding-top: 4px; padding-bottom: 4px; } }
+/* 手机横过来：图和余额放左边，怎么赚放右边 */
+@media (max-height: 480px) and (min-width: 560px) {
+  .gzrl-ways .gzmp-rc { width: min(560px, 100%); grid-template-columns: 200px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 20px; align-items: center; }
+  .gzrl-ways .gzart { width: 110px; align-self: end; } .gzrl-ways .gzrl-pills { flex-wrap: wrap; } .gzrl-ways .gzrl-pills > i { display: none; }
+  .gzrl-ways .gzrl-tasks { grid-column: 2; grid-row: 1 / span 4; } .gzrl-ways .gzrl-acts { grid-column: 1; align-self: start; } }
 /* 挂在 body 上的弹窗（救济粮卡、积分不够卡、广告位招租）在牌桌 / 「我的」外面，字体继承不到 → 自己写上自带字体（2026-12-12 用户：有的字没用上） */
 .gzme-low, .gzad, .gzme-low button, .gzad button { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
 /* ?gzart=b（2026-12-12 预览）签到成功 / 救济粮卡的插画（照暂停页打盹猪的路数） */

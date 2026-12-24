@@ -1212,8 +1212,11 @@
       return '<div class="gzmp-in">' + heroHtml(p, s, sm) + signHtml(s) + wallHtml(sm) + recHtml(sm) + ledHtml(s) + '</div>';
     }
     const edit = () => { A.editProfile(); if (panel) watchEdit(); };   // 名字和头像：菜单里点头像，或登录后引导改名（gongzhu-acct-pv.js）
-    function open(v) {
+    // 从商店 / 会员中心的「猪币不够了」过来（poor）：盖在那一页上面，点返回回到那一页（over.back）；「去完成」是回主页面打牌，底下那页一起收掉（over.leave）
+    let over = null;
+    function open(v, o) {
       trk('me');
+      over = o || (panel ? over : null);
       if (panel) panel.remove();
       panel = document.createElement('section');
       // ?gztk=a|b|c（2026-12-08 预览）：任务和签到之间改实线，任务之间 a 浅色细实线 / b 浅底圆角条 / c 小图标打头不画线
@@ -1229,6 +1232,7 @@
         '<span class="gzmp-mini"' + (SPLIT ? LED_AT : ' aria-hidden="true"') + '>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
       if (SPLIT) { let v0 = v; if (!v0 && performance.now() < 20000) try { v0 = sessionStorage.getItem(VIEW); } catch (_) { /* */ } setView(VIEWS[v0] ? v0 : 'task'); }   // 没说开哪页的（猪币不够去签到、绑完邮箱回来…）都是冲着任务来的
+      if (over) panel.style.zIndex = 91;   // 商店、会员中心在 90 层，飞的猪币在 92 层
       document.body.appendChild(panel);
       sgzAuto(900);
       if (LG) LG.mount();
@@ -1238,9 +1242,10 @@
       if (document.hidden || /[?&]still=1/.test(location.search) || reduce()) { panel.style.transition = 'none'; panel.classList.add('is-on'); }
       else requestAnimationFrame(() => requestAnimationFrame(() => panel && panel.classList.add('is-on')));
     }
-    function close() {
+    function close(go) {
       if (!panel) return;
-      const p = panel; panel = null;
+      const p = panel, o = over; panel = over = null;
+      if (o) { if (go === 'go') o.leave(); else o.back(); }
       held = 0; heldRun++;
       if (SPLIT) try { sessionStorage.removeItem(VIEW); } catch (_) { /* */ }
       if (LG) LG.close();
@@ -1307,7 +1312,7 @@
       const mk = t.closest('[data-mk]');
       if (mk) { makeUp(mk, +mk.dataset.mk); return; }
       if (t.closest('[data-ad]')) { adDouble(t.closest('[data-ad]')); return; }
-      if (t.closest('[data-go]')) { close(); return; }
+      if (t.closest('[data-go]')) { close('go'); return; }
       if (t.closest('[data-stats]')) { const st = A.stats(); if (st) st.open(); return; }
       if (t.closest('[data-redeem]')) { redeem(); return; }
     }
@@ -2088,6 +2093,21 @@
     // 还能怎么补：'relief' 救济粮能领 / 'sign' 今天还没签到 / '' 没办法了
     function way() { const s = read(), r = reliefInfo(s); return r.need && r.left ? 'relief' : !signedToday(s) ? 'sign' : ''; }
     function shake(el) { if (!el) return; el.classList.remove('gzrl-shake'); void el.offsetWidth; el.classList.add('gzrl-shake'); setTimeout(() => el.classList.remove('gzrl-shake'), 420); }
+    // 卡上当场领救济粮（broke、poor 共用）：要看广告的先看，猪币落进碗里、飞进余额，过一会儿整张重画
+    function relIn(m, b, o) {
+      if (AD && reliefInfo(read()).ad && !b.dataset.seen) { rewarded('relief').then((ok) => { if (ok && b.isConnected) { b.dataset.seen = '1'; b.click(); } }); return; }
+      const from = read().coins, amt = claimRelief();
+      if (amt < 0) { o.close(); full(); return; }
+      if (!amt) { o.draw(); return; }
+      o.got();
+      const art = ART && m.querySelector('.gzart'); if (art) art.innerHTML = reliefArt(true, true);   // 金币落进碗里（之后 draw 画静止的满碗）
+      const host = b.parentNode;
+      b.replaceWith(Object.assign(document.createElement('em'), { textContent: '已领取' }));
+      const pill = m.querySelector('.gzrl-pill');
+      flyCoins(host, pill, from, from + amt);
+      document.querySelectorAll('.gzme-fly, .gzme-flyb, .gzme-glint').forEach((f) => { f.style.zIndex = 130; });   // 金币平时在 92 层，这张卡在 120：要飞在卡上面
+      setTimeout(() => { if (m.isConnected) o.draw(); }, 1400);
+    }
     /* o = { mode: 'start' | 'mid', tier, go（开始 / 下一局）, alt(k)（去够得着的最高一场 k）, cancel } */
     function broke(o) {
       const m = document.createElement('div');
@@ -2128,20 +2148,38 @@
         if (k === 'go') { if (read().coins < need) { tried = true; b.classList.add('is-off'); shake(b); return; } close(); if (o.go) o.go(); return; }
         if (k === 'alt') { close(); if (o.alt) o.alt(altK); return; }
         if (k === 'sign' || k === 'task') { close(); open(k); return; }
-        if (k === 'relief') {
-          if (AD && reliefInfo(read()).ad && !b.dataset.seen) { rewarded('relief').then((ok) => { if (ok && b.isConnected) { b.dataset.seen = '1'; b.click(); } }); return; }
-          const from = read().coins, amt = claimRelief();
-          if (amt < 0) { close(); full(); return; }
-          if (!amt) { draw(); return; }
-          got = true;
-          const art = ART && m.querySelector('.gzart'); if (art) art.innerHTML = reliefArt(true, true);   // 金币落进碗里（之后 draw 画静止的满碗）
-          const host = b.parentNode;
-          b.replaceWith(Object.assign(document.createElement('em'), { textContent: '已领取' }));
-          const pill = m.querySelector('.gzrl-pill');
-          flyCoins(host, pill, from, from + amt);
-          document.querySelectorAll('.gzme-fly, .gzme-flyb, .gzme-glint').forEach((f) => { f.style.zIndex = 130; });   // 金币平时在 92 层，这张卡在 120：要飞在卡上面
-          setTimeout(() => { if (m.isConnected) draw(); }, 1400);
-        }
+        if (k === 'relief') relIn(m, b, { close, draw, got: () => { got = true; } });
+      });
+    }
+    /* 商店 / 会员中心猪币不够（2026-12-24 用户：键上别写「还差多少」，写「余额不足」；再弹窗告诉他怎么赚，「授人以渔」）。
+     * 和开局不够的 broke 同一张卡：现在有多少 / 要多少，下面写清今天还能得多少，点「前往」就到那一页；今天做完的写「已完成」。
+     * 用户第二轮：看广告本来就在任务页里，并进「每日任务」不单列；不写「第一名」（拿不拿得到没法保证），只给一颗「去对局」。救济粮（够格才有）当场领，不用再跑一趟任务页。
+     * o = { why, need, back（返回那一页时）, leave（回主页面打牌时） } */
+    function poor(o) {
+      const m = document.createElement('div');
+      let got = false, first = true;
+      m.className = 'gzmp-mask gzme-low gzrl gzrl-ways';
+      document.body.appendChild(m);
+      const close = () => { stopFly(m); m.remove(); paintChip(); if (got) o.back(); };
+      const row = (name, n, act, key, most) => '<p><span>' + name + (n ? '<small>' + (most ? '最多' : '') + COIN + '<b>+' + fmt(n) + '</b></small>' : '') + '</span>' + (n ? '<button type="button" data-w="' + act + '">' + key + '</button>' : '<em>已完成</em>') + '</p>';
+      function draw() {
+        const s = read(), t = today(), r = reliefInfo(s), a = s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
+        const tk = tasksToday().reduce((n, x) => n + (s.tasks && s.tasks[x[0]] === t ? 0 : vpTk(x[2])), 0) + tkzSt(s).reduce((n, z) => n + (z.st === 'got' ? 0 : z.c), 0) + (AD ? vpTk(ADT_AMT) * Math.max(0, ADT_N - a) : 0);
+        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="猪币不够了">' + (ART ? '<div class="gzart">' + reliefArt(got) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') +
+          '<b class="gzme-low-t">猪币不够了</b>' +
+          '<div class="gzrl-pills"><span class="gzrl-pill is-low">' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></span><i>/</i><span class="gzrl-pill is-need">' + o.why + ' ' + fmt(o.need) + '</span></div>' +
+          '<div class="gzrl-tasks">' + (r.need && r.left ? row('救济粮', r.amt, 'relief', r.ad ? PLAY + '看广告' : '领取') : '') + row('每日签到', signedToday(s) ? 0 : vpShow(signAmt(s.streak + 1)), 'sign', '前往') + row('每日任务', tk, 'task', '前往', 1) + '</div>' +
+          '<div class="gzrl-acts"><button type="button" class="gzmp-btn is-pri" data-w="play">去对局</button><button type="button" class="gzrl-x">取消</button></div></div>';
+        if (first) { first = false; m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' }); }
+      }
+      draw();
+      m.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const b = e.target.closest('[data-w]'), k = b && b.dataset.w;
+        if (k === 'relief') { relIn(m, b, { close, draw, got: () => { got = true; } }); return; }
+        if (!k && e.target !== m && !e.target.closest('.gzrl-x')) return;
+        close();
+        if (k === 'play') o.leave(); else if (k) open(k, o);
       });
     }
     // 状态快照（打开页面时、离开页面时各拍一张）：松露、连签、今天签没签、任务达成没领 / 已领、打完几盘、教程学没学
@@ -2176,7 +2214,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, edit, news, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    const api = { open, poor, edit, news, refresh, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
     root.GongzhuMePv.api = api;
     return api;
   }

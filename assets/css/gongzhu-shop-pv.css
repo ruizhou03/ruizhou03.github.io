@@ -83,6 +83,7 @@
 .gzsh-cfk { display: flex; gap: 10px; }
 .gzsh-cfk button { flex: 1; height: 42px; border-radius: 21px; border: 1.5px solid #1d1b18; background: #fffdf8; font: inherit; font-size: 15px; font-weight: 700; color: #1d1b18; cursor: pointer; }
 .gzsh-cfk button.is-p { background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; }
+.gzsh-cfk button:disabled { opacity: 0.45; box-shadow: none !important; cursor: default; }
 
 /* 头像框上牌桌：套在我的头像外面 */
 .gzsh-sframe { position: absolute; inset: -9px; pointer-events: none; }
@@ -119,7 +120,8 @@
 @keyframes gzsh-sheen { to { transform: translateX(110%); } }
 /* 余额旁冒出扣掉的数 */
 .gzsh-bal { position: relative; }
-.gzsh-paid { position: absolute; right: calc(100% + 8px); top: 10px; font: 700 15px/1 'GZ Num', Georgia, serif; color: #b4392c; white-space: nowrap; pointer-events: none; animation: gzsh-paid 1.3s ease-out both; }
+.gzsh-paid { position: absolute; right: 12px; top: calc(100% + 9px); z-index: 2; font: 700 15px/1 'GZ Num', Georgia, serif; color: #b4392c; white-space: nowrap; pointer-events: none; animation: gzsh-paid 1.3s ease-out both; }
+.gzsh-shop .gzmp-top { position: relative; z-index: 2; }   /* 「−30,000」飘在余额下面：右边放不下两样，以前往左飘会压住居中的页名 */
 @keyframes gzsh-paid { 0% { opacity: 0; transform: translateX(16px); } 15% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
 .gzsh-bal.is-pop { animation: gzsh-balpop 0.35s ease-out; }
 @keyframes gzsh-balpop { 50% { transform: scale(1.08); } }
@@ -172,6 +174,7 @@
 .gzsh-rn-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 9px; background: #b4392c; color: #fffdf8; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; white-space: nowrap; }
 .gzsh-rn-k { display: flex; gap: 10px; }
 .gzsh-rn-k button { height: 48px; border-radius: 24px; border: 1.5px solid #1d1b18; background: #fffdf8; font: inherit; font-size: 16px; font-weight: 700; color: #1d1b18; cursor: pointer; }
+.gzsh-rn-k button.is-p.is-lack { background: #ebe5d8; border-color: #cfc6b6; color: #8a8276; box-shadow: none; }
 .gzsh-rn-k [data-k="no"] { flex: 0 0 34%; }
 .gzsh-rn-k .is-p { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 3px 0 #8a6a2a; letter-spacing: 0.06em; }
 .gzsh-rn-k .is-p .gzsh-price { letter-spacing: 0; }
@@ -311,7 +314,7 @@
 .gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) :is(.gzvc-holder small, .gzvc-cf small, .gzvc-left, .gzvc-pl-t small) { color: #75541a; }
 .gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) :is(.gzvc-holder b, .gzvc-cf b) { color: #2f2006; }
 .gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-pl-b { background: #1d1813; border-color: #1d1813; color: #f3dc9b; box-shadow: 0 2px 0 #6d4c10; }
-.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-pl-b:disabled { background: rgba(59, 40, 8, 0.14); border-color: rgba(93, 63, 10, 0.3); color: #5d3f0a; box-shadow: none; }
+.gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) .gzvc-pl-b.is-lack { background: rgba(59, 40, 8, 0.14); border-color: rgba(93, 63, 10, 0.3); color: #5d3f0a; box-shadow: none; }
 .gzsh-rn-card:not(.is-t1, .is-t2) { color: #5d3f0a; background: linear-gradient(112deg, rgba(255, 255, 255, 0) 40%, rgba(255, 252, 236, 0.55) 52%, rgba(255, 255, 255, 0) 62%), linear-gradient(158deg, #f8e6b2 0%, #e6c06a 46%, #f0d38a 70%, #cf9f42 100%); }
 .gzsh-rn-card:not(.is-t1, .is-t2)::before { border-color: rgba(122, 84, 16, 0.45); }
 .gzsh-rn-card.is-t1 { color: #2c2a26; background: linear-gradient(160deg, #f1efe9 0%, #cfcbc2 48%, #e4e1da 70%, #b4afa4 100%); }
@@ -424,8 +427,8 @@
 .gzvc-cf .gzvc-pl-t svg { width: 16px; height: 16px; }
 .gzvc-cf .gzvc-pl-t b { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #f1dca0; letter-spacing: 0.02em; }
 .gzvc-pl-b { flex: none; min-width: 88px; height: 34px; padding: 0 16px; border-radius: 17px; border: 1px solid #8a6a2a; background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; font: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; box-shadow: 0 2px 0 #8a6a2a; cursor: pointer; }
-.gzvc-pl-b:disabled { letter-spacing: 0.04em; background: rgba(230, 201, 131, 0.18); border-color: rgba(230, 201, 131, 0.3); color: rgba(241, 220, 160, 0.6); box-shadow: none; cursor: default; }
-.gzvc-card.is-exp .gzvc-pl-b:disabled { background: rgba(70, 60, 40, 0.12); border-color: rgba(90, 80, 60, 0.3); color: #6a6252; }
+.gzvc-pl-b.is-lack { letter-spacing: 0.04em; background: rgba(230, 201, 131, 0.18); border-color: rgba(230, 201, 131, 0.3); color: rgba(241, 220, 160, 0.6); box-shadow: none; }
+.gzvc-card.is-exp .gzvc-pl-b.is-lack { background: rgba(70, 60, 40, 0.12); border-color: rgba(90, 80, 60, 0.3); color: #6a6252; }
 /* 非会员：卡 + 开通托板一体 */
 .gzvc-hero { margin-bottom: 16px; }
 .gzvc-hero .gzvc-card { position: relative; z-index: 1; margin-bottom: 0; }
