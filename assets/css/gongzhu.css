@@ -858,11 +858,11 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* ───── 明牌牌面：明出来的牌（以及明牌环节里点选、已点「明牌」还在等别家的牌）一眼认得出 ─────
  * 整张牌换底色（手牌叠着放只露左边一截，角标 / 章会被盖住，底色不会）：
  * 2026-12-24 用户：猪、羊的底色显廉价，草花不要斜线，四种花色按红桃的规律来——都是左上浅、右下深（160°），
- * 深浅落差照 ♥A，只换颜色：猪藕紫、羊杏金、变压器嫩草绿（跟三叶草同一家）、♥A 淡红。形象不变，变压器写 ×4、♥A 换成写着 ×2 的大红心。
+ * 深浅落差照 ♥A，只换颜色：猪天青、羊麦黄、变压器青绿（跟三叶草同一家）、♥A 淡红。形象不变，变压器写 ×4、♥A 换成写着 ×2 的大红心。
  * 别用灰底：和选中、因跟花色不能出的置灰牌太像。明了 ♥A 这一局，其它红桃垫更淡一层的红底（用户挑「乙」）。 */
-.gz-card.is-exposed[data-card="10"] { background: linear-gradient(160deg, #f0e6f3, #dbc7e2); border-color: rgba(112, 74, 128, 0.5); }
-.gz-card.is-exposed[data-card="35"] { background: linear-gradient(160deg, #fcecd4, #f3d4a2); border-color: rgba(176, 120, 40, 0.55); }
-.gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #e6f0db, #c8dbb2); border-color: rgba(70, 112, 58, 0.5); }
+.gz-card.is-exposed[data-card="10"] { background: linear-gradient(160deg, #dcedf5, #b3d7e7); border-color: rgba(44, 98, 124, 0.5); }
+.gz-card.is-exposed[data-card="35"] { background: linear-gradient(160deg, #fbefd4, #f0d9a0); border-color: rgba(160, 124, 40, 0.55); }
+.gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, #e0eee3, #bdd9c2); border-color: rgba(51, 100, 70, 0.5); }
 .gz-app.is-hx2 .gz-card.is-heart { background: linear-gradient(160deg, #fdf1ed, #f7ddd5); border-color: rgba(180, 57, 44, 0.32); }
 .gz-card.is-exposed[data-card="25"], .gz-app.is-hx2 .gz-card.is-exposed[data-card="25"] { background: linear-gradient(160deg, #fbe4de, #f2c4b9); border-color: rgba(180, 57, 44, 0.5); }
 .gz-dbl .x4 { display: none; }
