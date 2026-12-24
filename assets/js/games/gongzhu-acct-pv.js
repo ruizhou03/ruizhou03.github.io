@@ -592,7 +592,7 @@
     '<path d="M-17-11l-5-8 9 3M17-11l5-8-9 3" fill="#f4b8b0" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/></g></svg>';
 
   /* 登录弹窗的图（2026-12-22 用户：云朵打勾像云同步，不像登录）：头像框里的小猪 + 一把钥匙 */
-  const pig2 = () => root.GongzhuPig && root.GongzhuPig.scene;   // 弹窗里的猪重画（gongzhu-pig2.js，预览 ?gzpp=b）
+  const pig2 = () => root.GongzhuPig && root.GongzhuPig.scene;   // 弹窗里的猪重画（gongzhu-pig2.js，?gzpp=0 回旧）
   function loginArt() {
     if (pig2()) return pig2().login();
     const H = root.GZ_PIG;

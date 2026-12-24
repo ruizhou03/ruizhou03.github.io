@@ -93,7 +93,7 @@
    const id='pgp'+(++seq),ic=(x,y,c)=>'<rect x="'+x+'" y="'+y+'" width="24" height="24" rx="6.5" fill="'+c+'"/>',row=(y,a,b)=>ic(64,y,a)+ic(88,y,b)+ic(112,y,a),box='x="78" y="52" width="44" height="44"';
    return art('gzid-ok-home','<rect x="52" y="6" width="96" height="172" rx="18" fill="#fffdf8" stroke="'+K+'" stroke-width="2.6"/><rect x="60" y="20" width="80" height="146" rx="8" fill="#f2ebdc"/><rect x="86" y="11" width="28" height="5" rx="2.5" fill="'+K+'"/>'+
     row(24,'#d9cfbd','#e3d9c6')+row(112,'#d9cfbd','#e3d9c6')+'<rect x="64" y="142" width="72" height="18" rx="8" fill="#e3d9c6"/>'+
-    '<g class="gzid-app"><clipPath id="'+id+'"><rect '+box+' rx="12"/></clipPath><image href="/assets/icons/gongzhu-icon-192.png?v=5" '+box+' clip-path="url(#'+id+')"/><rect '+box+' rx="12" fill="none" stroke="'+K+'" stroke-width="2"/></g><text x="100" y="107" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+K+'" class="gzid-applabel">拱猪</text>'+
+    '<g class="gzid-app"><clipPath id="'+id+'"><rect '+box+' rx="12"/></clipPath><image href="/assets/icons/gongzhu-icon-192.png?v=6" '+box+' clip-path="url(#'+id+')"/><rect '+box+' rx="12" fill="none" stroke="'+K+'" stroke-width="2"/></g><text x="100" y="107" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+K+'" class="gzid-applabel">拱猪</text>'+
     coin(150,112,32,1)+coin(166,140,22)+star(36,60,9)+star(164,40,7)+star(30,130,6));
   }
 

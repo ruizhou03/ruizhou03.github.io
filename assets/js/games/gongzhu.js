@@ -50,7 +50,7 @@
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
   const PACE = { aiMin: 400, trickShow: 450, fly: 320, fade: 200, roundEnd: 800 };   // 2026-11-09 整体快约四分之一（一墩约 2.6 秒）
   const PIGS = window.GongzhuPig || null;   // 猪的形象统一（gongzhu-pig.js；?gzpigs=0 没加载就是 null，用旧图）
-  const PIG2 = (PIGS && PIGS.scene) || null;   // 扁平猪（gongzhu-pig2.js，预览 ?gzpp=b；没加载就是 null，用原来的画）
+  const PIG2 = (PIGS && PIGS.scene) || null;   // 扁平猪（gongzhu-pig2.js，?gzpp=0 回旧；没加载就是 null，用原来的画）
   // 本机调试：?gzauto=1 让「我」也由 AI 代打并加速，用来一口气验到结算 / 一盘结束
   const AUTO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('gzauto') === '1';
   /* 盘终收尾预览（待用户挑）：?gzpv=final-a 领奖台 / final-b 墨园榜单 / final-c 原表加奖章；进页面读一次，不带参数 = 现状 */
