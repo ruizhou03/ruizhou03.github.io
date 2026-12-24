@@ -879,7 +879,7 @@
         if (a.dataset.act === 'adx') { closeAd(); return; }
         if (a.dataset.act === 'govip') { closeFull(); if (DAY()) openVc(); else goVip(); return; }   // 那一条可能关掉了，直接去会员中心开通
         if (a.dataset.act === 'vc') { openVc(); return; }
-        if (a.dataset.act === 'lack') { const it = CAT[tab].find((x) => x[0] === pick); if (it) poor('「' + it[1] + '」', costOf(it[2])); return; }
+        if (a.dataset.act === 'lack') { const it = CAT[tab].find((x) => x[0] === pick); if (it) poor(it[1], costOf(it[2])); return; }
         if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy('开通会员 30 天', 30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; } shop.__fly = 1; vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard, .gzsh-mcx')); }, null, '开通'); }
       });
       paintShop();
