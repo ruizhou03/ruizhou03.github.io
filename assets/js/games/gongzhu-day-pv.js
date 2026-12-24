@@ -83,7 +83,7 @@
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
       '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/></svg>' +
       '<svg class="ft" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11C25 25 60 1 100 15V31H0Z" fill="#fffdf8"/></svg>' +
-      '<div class="art">' + o.art + '</div>' + o.full + '</div>';
+      '<div class="arts"><div class="art">' + o.art + '</div></div>' + o.full + '</div>';
   }
   function shop(o) {
     if (o.lay) return shopLay(o);
@@ -93,7 +93,7 @@
       '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
       '<div class="tb" aria-hidden="true"><i class="ct" style="' + o.cloth + ';clip-path:polygon(' + xs.map((x) => P(x * 100) + '% ' + P(tbY(x)) + 'px').join(',') + ',100% 100%,0 100%)"></i><svg viewBox="0 0 100 ' + TB + '" preserveAspectRatio="none"><path class="e0" d="' + d(0) + '"/><path d="' + front + '" fill="#fffdf8"/></svg></div>' +
-      '<div class="art">' + o.art + '</div></div>';
+      '<div class="arts"><div class="art">' + o.art + '</div></div></div>';
   }
   /* 会员中心：和签到 / 任务 / 商店同一片天和山，会员卡悬在天上，后面是太阳和一圈金光（卡边上别加星星闪光，2026-12-24 用户说不好看）；山脊那条线就是会员等级（0 / 90 / 180 天三块路牌，小猪走到今天）
    * （原来是同一幅画的夜里，2026-12-24 用户说太暗、和别的页不是一个氛围，挑了白天这版；金卡也从黑的换成了真金色，样子在 gongzhu-shop-pv.css。
@@ -371,11 +371,13 @@
 .gzdy .tb { position: absolute; left: 0; right: 0; bottom: 0; height: ${TB}px; }
 .gzdy .tb .ct { position: absolute; inset: 0; } .gzdy .tb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gzdy .tb path { vector-effect: non-scaling-stroke; } .gzdy .tb .e0 { fill: none; stroke: #cdb99b; stroke-width: 3; }
-.gzdy .art { position: absolute; left: 50%; bottom: 46px; width: 0; height: 0; }
+/* 牌扇 / 头像框换来换去时新旧两份叠在 .arts 里（shop-pv swapArt）：旧的淡掉多少新的就补多少，相加起来阴影和边不变；.art 一直自成一层，动画收尾时不会重画 */
+.gzdy .arts { position: absolute; inset: 0; isolation: isolate; pointer-events: none; } .gzdy .arts.is-x > .art { mix-blend-mode: plus-lighter; }
+.gzdy .art { position: absolute; left: 50%; bottom: 46px; width: 0; height: 0; pointer-events: auto; will-change: opacity; }
 .gzdy .art .gzsh-fan { left: 0; top: 0; margin: 0; }
 .gzdy .art .gzsh-bk { width: 80px; height: 112px; left: -40px; top: -112px; border-radius: 8px; box-shadow: 0 4px 12px rgba(20, 18, 15, .28); }
 .gzdy .art .f1 { transform: translateX(-46px) rotate(-14deg); } .gzdy .art .f2 { transform: translateY(-8px); } .gzdy .art .f3 { transform: translateX(46px) rotate(14deg); }
-.gzdy.is-shop .ct { transition: background-color .25s; } .gzdy .art.is-in { animation: gzdyArt .22s ease-out; } .gzdy .art.is-out { opacity: 0; transition: opacity .16s; } @keyframes gzdyArt { from { opacity: 0; } }
+.gzdy.is-shop .ct { transition: background-color .25s; } @keyframes gzdyArt { from { opacity: 0; } }
 .gzdy .art .gzsh-av { position: absolute; width: 132px; height: 132px; left: -66px; bottom: -14px; } .gzdy .art .gzsh-face { inset: 12px; background: #fffdf8; }
 .gzdy.is-shop .hd { gap: 7px; } .gzdy.is-shop .hd p { font-size: 27px; letter-spacing: .04em; }
 .gzdy.is-shop .hd .gzsh-tag { font-size: 14px; }
