@@ -120,3 +120,21 @@ test('纵轴是整数线、盖得住数据、不会低于 0', () => {
     y.forEach((n) => assert.equal(n, Math.round(n)));
   }
 });
+
+test('纵轴不会太窄：至少差 5,000，余额过 5 万的至少差一成；真实起落更大才放大', () => {
+  const H = (vals) => { const y = L.ticks(vals, 3), h = y[y.length - 1] - y[0]; return [h, (Math.max(...vals) - Math.min(...vals)) / h]; };
+  for (const vals of [[120420, 122340], [3000, 3870], [0, 300], [800], [21000, 22400], [499000, 501000]]) {
+    const [h, k] = H(vals), hi = Math.max(...vals);
+    assert.ok(h >= Math.max(5000, hi * 0.1), JSON.stringify([vals, h]));
+    assert.ok(k <= 0.4, '小波动不占满：' + JSON.stringify([vals, k]));
+  }
+  for (const vals of [[0, 122260], [10000, 30000], [2000, 9000]]) assert.ok(H(vals)[1] >= 0.55, '大起落照样看得清：' + JSON.stringify(vals));
+});
+
+test('今天的线：几乎同时的一扣一加并成一级，不留悬空的竖线；头一个点不并，终点还是现在的余额', () => {
+  const s = acct([[at(20, 10), '新手礼', 10000], [at(23, 0, 1), '救济粮', 500], [at(23, 9), '签到', 960], [at(23, 16, 17), '普通场第 1 局', -1400], [at(23, 16, 19), '打满 1 局', 240], [at(23, 16, 19, 5), '打满 3 局', 1080]]);
+  const v = L.view(L.build(s, NOW), 'd1', NOW), l = L.thin(v.pts, 0.04);
+  assert.deepEqual(l.map((p) => p.v), [10000, 10500, 11460, 11380]);
+  assert.equal(v.pts.length, 6, '每一笔还在，照样按得到');
+  assert.equal(l[l.length - 1].v, s.coins);
+});
