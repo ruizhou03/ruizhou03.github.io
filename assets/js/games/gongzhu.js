@@ -6705,7 +6705,7 @@
       // ?gzvn2（2026-12-14）：联机里每家报的会员档位（服务器 players[].vt，老服务器没有就 -1）、报自己的档位
       vtAt: (l) => { try { const p = online && online.st ? playerAt(srv(l)) : null; return p && !p.isAi && !p.left && Number.isInteger(p.vt) ? p.vt : -1; } catch (_) { return -1; } },
       myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
-      act: (a, b) => onlineAct(a, b), pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
+      act: (a, b) => onlineAct(a, b), card: cardHtml, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
     document.head.appendChild(js);
   }
 

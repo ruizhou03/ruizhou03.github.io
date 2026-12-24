@@ -2093,7 +2093,7 @@
     // 还能怎么补：'relief' 救济粮能领 / 'sign' 今天还没签到 / '' 没办法了
     function way() { const s = read(), r = reliefInfo(s); return r.need && r.left ? 'relief' : !signedToday(s) ? 'sign' : ''; }
     function shake(el) { if (!el) return; el.classList.remove('gzrl-shake'); void el.offsetWidth; el.classList.add('gzrl-shake'); setTimeout(() => el.classList.remove('gzrl-shake'), 420); }
-    // 卡上当场领救济粮（broke、poor 共用）：要看广告的先看，猪币落进碗里、飞进余额，过一会儿整张重画
+    // 卡上当场领救济粮（broke）：要看广告的先看，猪币落进碗里、飞进余额，过一会儿整张重画
     function relIn(m, b, o) {
       if (AD && reliefInfo(read()).ad && !b.dataset.seen) { rewarded('relief').then((ok) => { if (ok && b.isConnected) { b.dataset.seen = '1'; b.click(); } }); return; }
       const from = read().coins, amt = claimRelief();
@@ -2153,32 +2153,27 @@
     }
     /* 商店 / 会员中心猪币不够（2026-12-24 用户：键上别写「还差多少」，写「余额不足」；再弹窗告诉他怎么赚，「授人以渔」）。
      * 和开局不够的 broke 同一张卡：现在有多少 / 要多少，下面写清今天还能得多少，点「前往」就到那一页；今天做完的写「已完成」。
-     * 用户第二轮：看广告本来就在任务页里，并进「每日任务」不单列；不写「第一名」（拿不拿得到没法保证），只给一颗「去对局」。救济粮（够格才有）当场领，不用再跑一趟任务页。
+     * 用户第二轮：看广告本来就在任务页里，并进「每日任务」不单列；不写「第一名」（拿不拿得到没法保证），只给一颗「去对局」。
+     * 这里不发救济粮：它是给输光了接着打牌用的，商店不救济（2026-12-13 用户定，12-24 又提醒过）。
      * o = { why, need, back（返回那一页时）, leave（回主页面打牌时） } */
     function poor(o) {
+      const s = read(), t = today(), a = s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
+      const tk = tasksToday().reduce((n, x) => n + (s.tasks && s.tasks[x[0]] === t ? 0 : vpTk(x[2])), 0) + tkzSt(s).reduce((n, z) => n + (z.st === 'got' ? 0 : z.c), 0) + (AD ? vpTk(ADT_AMT) * Math.max(0, ADT_N - a) : 0);
+      const row = (name, n, act, most) => '<p><span>' + name + (n ? '<small>' + (most ? '最多' : '') + COIN + '<b>+' + fmt(n) + '</b></small>' : '') + '</span>' + (n ? '<button type="button" data-w="' + act + '">前往</button>' : '<em>已完成</em>') + '</p>';
       const m = document.createElement('div');
-      let got = false, first = true;
       m.className = 'gzmp-mask gzme-low gzrl gzrl-ways';
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="猪币不够了">' + (ART ? '<div class="gzart">' + reliefArt() + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') +
+        '<b class="gzme-low-t">猪币不够了</b>' +
+        '<div class="gzrl-pills"><span class="gzrl-pill is-low">' + COIN + '<b>' + fmt(s.coins) + '</b></span><i>/</i><span class="gzrl-pill is-need">' + o.why + ' ' + fmt(o.need) + '</span></div>' +
+        '<div class="gzrl-tasks">' + row('每日签到', signedToday(s) ? 0 : vpShow(signAmt(s.streak + 1)), 'sign') + row('每日任务', tk, 'task', 1) + '</div>' +
+        '<div class="gzrl-acts"><button type="button" class="gzmp-btn is-pri" data-w="play">去对局</button><button type="button" class="gzrl-x">取消</button></div></div>';
       document.body.appendChild(m);
-      const close = () => { stopFly(m); m.remove(); paintChip(); if (got) o.back(); };
-      const row = (name, n, act, key, most) => '<p><span>' + name + (n ? '<small>' + (most ? '最多' : '') + COIN + '<b>+' + fmt(n) + '</b></small>' : '') + '</span>' + (n ? '<button type="button" data-w="' + act + '">' + key + '</button>' : '<em>已完成</em>') + '</p>';
-      function draw() {
-        const s = read(), t = today(), r = reliefInfo(s), a = s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
-        const tk = tasksToday().reduce((n, x) => n + (s.tasks && s.tasks[x[0]] === t ? 0 : vpTk(x[2])), 0) + tkzSt(s).reduce((n, z) => n + (z.st === 'got' ? 0 : z.c), 0) + (AD ? vpTk(ADT_AMT) * Math.max(0, ADT_N - a) : 0);
-        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="猪币不够了">' + (ART ? '<div class="gzart">' + reliefArt(got) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') +
-          '<b class="gzme-low-t">猪币不够了</b>' +
-          '<div class="gzrl-pills"><span class="gzrl-pill is-low">' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></span><i>/</i><span class="gzrl-pill is-need">' + o.why + ' ' + fmt(o.need) + '</span></div>' +
-          '<div class="gzrl-tasks">' + (r.need && r.left ? row('救济粮', r.amt, 'relief', r.ad ? PLAY + '看广告' : '领取') : '') + row('每日签到', signedToday(s) ? 0 : vpShow(signAmt(s.streak + 1)), 'sign', '前往') + row('每日任务', tk, 'task', '前往', 1) + '</div>' +
-          '<div class="gzrl-acts"><button type="button" class="gzmp-btn is-pri" data-w="play">去对局</button><button type="button" class="gzrl-x">取消</button></div></div>';
-        if (first) { first = false; m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' }); }
-      }
-      draw();
+      m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
       m.addEventListener('click', (e) => {
         e.stopPropagation();
-        const b = e.target.closest('[data-w]'), k = b && b.dataset.w;
-        if (k === 'relief') { relIn(m, b, { close, draw, got: () => { got = true; } }); return; }
+        const k = (e.target.closest('[data-w]') || { dataset: {} }).dataset.w;
         if (!k && e.target !== m && !e.target.closest('.gzrl-x')) return;
-        close();
+        m.remove();
         if (k === 'play') o.leave(); else if (k) open(k, o);
       });
     }

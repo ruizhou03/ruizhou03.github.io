@@ -74,7 +74,19 @@
   /* 商店（2026-12-23 用户：照签到 / 任务的一体式来）：同一片天和山，最前面那座山坡铺着桌布，牌扇（或头像框）立在坡上，背后是太阳。
    * 换牌背 / 桌布 / 头像框，这一幕当场跟着换。o = { kind: 'back' | 'felt' | 'frame', cloth: 桌布的 css, head: 左上角那段, art: 立在坡上的东西 } */
   const TB = 138, tbY = (x) => 44 - 34 * Math.sin(Math.PI * x);
+  /* o.lay（?gzsl=b，2026-12-24）：上半页大图。桌布是整块的（.fl），平时露出坡下面那一截，看桌布时往上铺满；坡线用百分比，clip-path 两头点数一样才能过渡。o.full = 「全屏预览」键 */
+  function shopLay(o) {
+    const A = '#efdccf', B = '#ead2c4', xs = Array.from({ length: 25 }, (_, i) => i / 24), y = (x) => 53 - 8 * Math.sin(Math.PI * x), d = (dy) => xs.map((x, i) => (i ? 'L' : 'M') + P(x * 100) + ' ' + P(y(x) + dy)).join('');
+    const clip = (f) => 'polygon(' + xs.map((x) => P(x * 100) + '% ' + P(f(x)) + '%').join(',') + ',100% 100%,0 100%)';
+    return '<div class="gzdy is-shop is-lay is-' + o.kind + '" style="--ridge:' + clip(y) + ';--all:' + clip(() => 0) + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('10%', '30%', 44, 0) + cloud('84%', '26%', 52, -9) + '</div><div class="hd">' + o.head + '</div>' +
+      '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
+      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
+      '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/><path class="e1" d="' + d(2.200) + '"/></svg>' +
+      '<svg class="ft" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11C25 25 60 1 100 15V31H0Z" fill="#fffdf8"/></svg>' +
+      '<div class="art">' + o.art + '</div>' + o.full + '</div>';
+  }
   function shop(o) {
+    if (o.lay) return shopLay(o);
     const A = '#efdccf', B = '#ead2c4', xs = Array.from({ length: 41 }, (_, i) => i / 40), d = (dy) => xs.map((x, i) => (i ? 'L' : 'M') + P(x * 100) + ' ' + P(tbY(x) + dy)).join('');
     const front = 'M0 ' + (TB - 20) + 'C25 ' + (TB - 6) + ' 60 ' + (TB - 30) + ' 100 ' + (TB - 16) + 'V' + (TB + 1) + 'H0Z';
     return '<div class="gzdy is-shop is-' + o.kind + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('10%', '46%', 44, 0) + cloud('80%', '20%', 52, -9) + cloud('66%', '52%', 30, -16) + '</div><div class="hd">' + o.head + '</div>' +
@@ -88,14 +100,21 @@
    * 同一天又定：天和卡是白天，山脊以下整片黑金——会员权益这些要贴近原先黑底会员中心，更高贵）
    * o = { card, u: 走到哪（0–1）, st: '' | 'pause' 过期 | 'none' 没开过, posts: [{ u, card, nm, sub, st }] } */
   function club(o) {
-    const S = root.GongzhuSocial || {}, A = '#efdccf', B = '#ead2c4', y = yy(o.u);
-    return '<div class="gzdy is-club' + (o.st ? ' is-' + o.st : '') + '" style="--u:' + P(o.u * 1000) / 1000 + ';--y:' + P(y) + 'px"><div class="sky" aria-hidden="true"><i class="ry"></i><i class="sun"></i>' + cloud('23%', '56%', 40, 0) + cloud('62%', '61%', 36, -9) + '</div>' +
+    const S = root.GongzhuSocial || {}, A = '#efdccf', B = '#ead2c4', w = Math.min(560, Math.max(200, root.innerWidth - 102));
+    /* 小猪、圆点、路牌的位置（2026-12-24 用户：小猪和底下圆点的关系没处理好，同签到 / 任务页那条规矩）：猪脚踩在圆点上沿，圆点整个露着；
+     * 走在两块牌子中间时脚下也有自己的小圆点。离哪块牌子不到 22px（圆点会叠、猪蹄会踩到牌子那颗）：刚过的算还站在那一点上，快到的停在它前面，没到就不站上去。
+     * 牌子的杆插在圆点左边、藏在山脊后面，卡片像旗子一样挂在圆点上方，猪站在底下不压杆也不碰卡 */
+    let u = o.u;
+    const at = o.posts.filter((p) => p.u <= u + 1e-6).pop(), nx = o.posts.find((p) => p.u > u + 1e-6);
+    if ((u - at.u) * w < 22) u = at.u; else if (nx && (nx.u - u) * w < 22) u = nx.u - 22 / w;
+    const on = u === at.u, y = yy(u);
+    return '<div class="gzdy is-club' + (o.st ? ' is-' + o.st : '') + (on ? ' is-atp' : '') + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(y) + 'px"><div class="sky" aria-hidden="true"><i class="ry"></i><i class="sun"></i>' + cloud('23%', '56%', 40, 0) + cloud('62%', '61%', 36, -9) + '</div>' +
       '<div class="cd">' + o.card + '</div><i class="gd" aria-hidden="true"></i><div class="sp gzvc-rank">' +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.3, far, 'c', 28, B) + tree(0.74, far, 's', 26, B) + tree(-0.5, far, 'h', 26, B) + tree(1.5, far, 'c', 28, B) +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#241d16') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
+      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' + o.posts.map((p) => '<i class="pole" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"></i>').join('') + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#241d16') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' + tuft(0.28, 92, 20) + tuft(0.74, 74, 22) +
-      o.posts.map((p) => '<span class="post' + (p.st ? ' is-' + p.st : '') + '" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><i class="pole"></i><span class="mc">' + p.card + '</span><em></em><span class="nm"><b>' + p.nm + '</b><small>' + p.sub + '</small></span></span>').join('') +
-      '<span class="who">' + (S.PIG_B || '') + '</span></div></div>';
+      o.posts.map((p) => '<span class="post' + (p.st ? ' is-' + p.st : '') + '" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><span class="mc">' + p.card + '</span><em></em><span class="nm"><b>' + p.nm + '</b><small>' + p.sub + '</small></span></span>').join('') +
+      (on ? '' : '<em class="me" style="left:' + P(u * 100) + '%;top:' + P(y) + 'px"></em>') + '<span class="who">' + (S.PIG_B || '') + '</span></div></div>';
   }
   // 新画出来的 el 从 a0 步走到它自己那一步（签到 / 领了一条任务）
   function walk(el, a0) {
@@ -354,6 +373,36 @@
 /* 选了别的才出来的主键：贴着屏幕底 */
 .gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; } .gzsh-shop.is-day .gzsh-dock.is-still .gzsh-act { animation: none; }
 @keyframes gzdyDock { from { transform: translateY(18px); opacity: 0; } }
+/* 新布局（?gzsl=b，2026-12-24 用户：桌布要整张看）：上半页大图固定，顶栏浮在上面；下面只有外观那几排自己滚，主键贴底 */
+.gzsh-shop.is-lay { --top: calc(env(safe-area-inset-top, 0px) + 56px); --ax: max(-92px, 84px - 50vw); --ay: 0px; --sh: calc(var(--top) + clamp(180px, 62vh - 185px, 440px)); --k: 1; }
+.gzmp.gzsh-shop.is-lay .gzmp-top { position: absolute; left: 0; right: 0; top: 0; z-index: 6; }
+.gzmp.gzsh-shop.is-lay .gzmp-body { position: absolute; inset: 0; overflow: hidden; background: #fffdf8; } .gzmp.gzsh-shop.is-lay .gzmp-in { flex: 1 1 0; min-height: 0; position: relative; }
+.gzsh-shop.is-lay .gzsh-looks { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } .gzsh-shop.is-lay .gzsh-tabrow { flex: none; }
+.gzsh-shop.is-lay .gzsh-grid { flex: 1 1 0; min-height: 0; align-content: start; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
+.gzsh-shop.is-lay .gzsh-dock { position: absolute; left: 0; right: 0; } .gzsh-shop.is-lay .gzsh-end { display: none; }
+.gzdy.is-lay { min-height: 0; height: var(--sh); } .gzdy.is-lay .hd { top: calc(var(--top) + 6px); }
+.gzdy.is-lay .sun { top: auto; bottom: 40%; } .gzdy.is-lay .sp { bottom: 42%; }
+.gzdy.is-lay :is(.fl, .rg) { position: absolute; inset: 0; width: 100%; height: 100%; } .gzdy.is-lay .fl { clip-path: var(--ridge); transition: clip-path .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt { cursor: pointer; } .gzdy.is-lay.is-felt .fl { clip-path: var(--all); }
+.gzdy.is-lay .fl.is-in { animation: gzdyArt .3s ease-out; } .gzdy.is-lay .rg { transition: opacity .2s; } .gzdy.is-lay.is-felt .rg { opacity: 0; } .gzdy.is-lay .rg path { fill: none; vector-effect: non-scaling-stroke; } .gzdy.is-lay .rg .e0 { stroke: #cdb99b; stroke-width: 3; } .gzdy.is-lay .rg .e1 { stroke: #b9a27e; stroke-width: 1.4; stroke-dasharray: 5 5; opacity: .7; }
+.gzdy.is-lay .ft { position: absolute; left: 0; bottom: 0; width: 100%; height: 30px; }
+.gzdy.is-lay .art { bottom: 29%; transform: scale(var(--k)); left: 50%; } .gzdy.is-lay .art .gzsh-bk { width: 96px; height: 134px; left: -48px; top: -134px; border-radius: 9px; } .gzdy.is-lay .art .f1 { transform: translateX(-55px) rotate(-14deg); } .gzdy.is-lay .art .f2 { transform: translateY(-9px); } .gzdy.is-lay .art .f3 { transform: translateX(55px) rotate(14deg); }
+/* 看桌布时三张牌收成一张、挪到左边（大小不变），把桌布上的图案让出来 */
+.gzdy.is-lay .art .gzsh-bk { transition: transform .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt .art .gzsh-bk { transform: translate(var(--ax), var(--ay)) rotate(-9deg); }
+.gzdy.is-lay .art .gzsh-av { width: 156px; height: 156px; left: -78px; bottom: -10px; }
+.gzsh-fk { position: absolute; z-index: 3; right: max(14px, calc(50% - 300px)); top: calc(var(--top) + 6px); display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 10px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 16px; background: #fffdf8; color: #1d1b18; font: 700 13px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .04em; cursor: pointer; animation: gzdyArt .3s ease-out; } .gzsh-fk svg { width: 15px; height: 15px; }
+.gzsh-shop.is-lay .gzsh-g-felt { --it: 88px; } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt { width: 60px; height: 88px; margin: 0 0 7px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt::after { content: none; }
+@media (max-height: 760px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .8; --ax: -168px; --ay: 33px; } .gzdy.is-shop.is-lay .art { left: 60%; transform: scale(var(--k)); } }
+@media (max-height: 600px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .66; --ax: -178px; --ay: 52px; } .gzdy.is-shop.is-lay .art { left: 62%; } }
+.gzsh-shop.is-lay :is(.gzsh-cf, .gzsh-rn) { z-index: 9; }   /* 确认框、续费窗要盖住浮着的顶栏和全屏预览 */
+/* 全屏预览：背景位置照牌桌（--fp / --fs，横屏 --fpl / --fsl），中间一墩牌 */
+.gzsh-full { --gz-card: #fffdf8; --gz-black: #1d1b18; --gz-red: #b4392c; position: absolute; inset: 0; z-index: 7; opacity: 0; transition: opacity .24s; } .gzsh-full.is-on { opacity: 1; }
+.gzsh-full.is-art { background-repeat: no-repeat; background-position: var(--fp); background-size: var(--fs); } @media (orientation: landscape) { .gzsh-full.is-art { background-position: var(--fpl); background-size: var(--fsl); } }
+.gzsh-fx { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 8px); width: 44px; height: 44px; padding: 10px; border: 0; background: none; color: #1d1b18; cursor: pointer; } .gzsh-fx svg { display: block; width: 24px; height: 24px; }
+.gzsh-full h3 { position: absolute; left: 60px; right: 60px; top: calc(env(safe-area-inset-top, 0px) + 8px); margin: 0; font-size: 21px; line-height: 44px; font-weight: 700; letter-spacing: .1em; text-align: center; }
+.gzsh-ft { position: absolute; left: 50%; top: 47%; width: 0; height: 0; } .gzsh-ft > svg { position: absolute; left: -31px; top: -33px; width: 62px; height: 62px; fill: rgba(29, 27, 24, .18); }
+.gzsh-ft > span { position: absolute; left: -29px; top: -42px; } .gzsh-ft .gz-card.gzsh-fc { --q: 58px; display: block; width: 58px; height: 83px; margin: 0; }
+.gzsh-ft .c1 { transform: translateY(-112px); } .gzsh-ft .c4 { transform: translateY(112px); } .gzsh-ft .c2 { transform: translateX(max(-37vw, -170px)); } .gzsh-ft .c3 { transform: translateX(min(37vw, 170px)); }
+.gzsh-fd { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); } .gzsh-shop .gzsh-fd .gzsh-act { display: flex; max-width: 480px; height: 50px; margin: 0 auto; }
 .gzsh-shop.is-day .gzsh-end { height: calc(env(safe-area-inset-bottom, 0px) + 20px); }
 @media (max-width: 350px) { .gzsh-shop.is-day .gzsh-grid { padding-left: 4px; padding-right: 4px; } .gzsh-shop.is-day .gzsh-tile .gzsh-price b { font-size: 12px; } .gzsh-shop.is-day .gzsh-ad { gap: 8px; height: 92px; padding-left: 10px; padding-right: 10px; } .gzsh-shop.is-day .gzsh-ad .gzsh-act { height: 34px; padding: 0 9px; font-size: 13px; } .gzsh-shop.is-day .gzsh-mcx { width: 58px; height: 36px; } .gzsh-shop.is-day .gzsh-mcx .gzvt-mini { transform: rotate(-5deg) scale(.61); } .gzsh-shop.is-day .gzsh-vt > b { font-size: 15.5px; letter-spacing: .02em; } .gzsh-shop.is-day .gzsh-vt small { font-size: 12.5px; } .gzsh-vt strong { font-size: 15px; } .gzsh-vt strong i { margin-left: 4px; font-size: 32px; } .gzsh-adl { padding: 3px 6px; font-size: 10.5px; } .gzsh-adp { font-size: 10.5px; } .gzsh-adp > span { padding: 0 4px; } }
 @media (min-width: 700px) { .gzsh-shop.is-day .gzsh-grid { grid-template-columns: repeat(5, 1fr); } }
@@ -361,13 +410,15 @@
 .gzmp.gzvc.is-day { background: #f8ebe0; color: #1d1b18; } .gzmp.gzvc.is-day .gzmp-top { border-bottom: 0; }
 .gzmp.gzvc.is-day .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #15110d 45%); }
 .gzmp.gzvc.is-day .gzvc-in { flex: 1 0 auto; gap: 0; width: 100%; max-width: none; padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px); background: #15110d; }
-.gzdy.is-club { flex: none; min-height: 0; padding: 8px 20px 240px; background: linear-gradient(#f8ebe0, #f8e7d8 46%, #f8dfc4 82%); --pg: 58px; }
+.gzdy.is-club { flex: none; min-height: 0; padding: 8px 20px 248px; background: linear-gradient(#f8ebe0, #f8e7d8 46%, #f8dfc4 82%); --pg: 58px; }
 .gzdy .cd { position: relative; z-index: 2; max-width: 400px; margin: 0 auto; } .gzdy .cd .gzvc-card { box-shadow: 0 14px 26px rgba(122, 82, 20, .34), 0 0 0 1.5px #d9b35c; }
 .gzdy.is-club .gd { position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: #241d16; } .gzdy.is-club .sp { bottom: 35px; }
 .gzdy.is-club .r0 { stroke: #a9853f; } .gzdy.is-club .r1 path { stroke: #f0cf86; } .gzdy.is-club .tf path { stroke: #5b4a2e; } .gzdy.is-club.is-none .r1 { display: none; }
-.gzdy .post { width: 0; height: 0; } .gzdy .post > * { position: absolute; } .gzdy .sp .post em { left: 0; top: 0; background: #241d16; border-color: #a9853f; } .gzdy .sp .post:is(.is-past, .is-cur) em { background: #f0cf86; border-color: #f0cf86; box-shadow: inset 0 0 0 2px #241d16; }
-.gzdy .post .pole { left: -1.5px; bottom: 2px; width: 3px; height: 62px; border-radius: 2px; background: linear-gradient(90deg, #d8ae55, #a9802f); }
-.gzdy .post .mc { left: -34px; bottom: 60px; width: 68px; height: 42px; } .gzdy .post .mc .gzvt-mini { margin: 0; transform: scale(.708); transform-origin: 0 0; border-radius: 9px; box-shadow: 0 4px 8px rgba(122, 82, 20, .3); }
+.gzdy .post { width: 0; height: 0; } .gzdy .post > * { position: absolute; } .gzdy .sp .post em { left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid #c99a3a; background: #241d16; } .gzdy .sp .post:is(.is-past, .is-cur) em { background: #f0cf86; border-color: #f0cf86; box-shadow: inset 0 0 0 2px #241d16; }
+.gzdy .sp em.me { background: #f0cf86; border-color: #f0cf86; box-shadow: inset 0 0 0 1.5px #241d16; }
+.gzdy.is-club .who { margin-top: calc(var(--pg) * -.815 - 8px); } .gzdy.is-club.is-atp .who { margin-top: calc(var(--pg) * -.815 - 10.5px); }
+.gzdy .sp .pole { position: absolute; width: 3px; height: 134px; margin: -114px 0 0 -38px; border-radius: 2px; background: linear-gradient(90deg, #d8ae55, #a9802f); }
+.gzdy .post .mc { left: -34px; bottom: 69px; width: 68px; height: 42px; } .gzdy .post .mc .gzvt-mini { margin: 0; transform: scale(.708); transform-origin: 0 0; border-radius: 9px; box-shadow: 0 4px 8px rgba(122, 82, 20, .3); }
 .gzdy .post.is-cur .mc .gzvt-mini { box-shadow: 0 0 0 2.5px #fff6dc, 0 0 0 4px #c99a3a, 0 5px 12px rgba(122, 82, 20, .4); }
 .gzdy .post .nm { left: -44px; top: 17px; width: 88px; display: grid; justify-items: center; gap: 4px; } .gzdy .post .nm b { font-size: 14px; line-height: 1; color: #f6e8c4; } .gzdy .post .nm small { font-size: 11.5px; line-height: 1; color: rgba(246, 232, 196, .65); white-space: nowrap; }
 .gzdy .post.is-hi .mc { animation: gzdyBox 1s ease-in-out 2; }
