@@ -45,7 +45,8 @@
   }
 
   /* 画。box = 铺满整个布景的那层（.rd），左上角那几行字是它旁边的 .hd。
-   * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后） }
+   * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后）,
+   *   tall 站着的那位连同空隙有多高、tw 左上角那几行字最宽多少（写了就保证站在哪都不碰到字） }
    * 回：{ P 各点的像素位置, X, Y, q 像素 → 横 0–1, put([x, y]) 站到那儿、put() 沿着山脊走回平时站的地方, walk() 从头走到尾, stop() 停下（要重画了） } */
   function draw(box, o) {
     const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight), hd = box.parentNode.querySelector('.hd');
@@ -55,8 +56,15 @@
     if (box.__key === key) { if (box.classList.contains('is-at')) box.__geo.put(); return box.__geo; }
     if (box.__geo) box.__geo.stop();
     const pad = Math.max(0, (W - (W < 900 ? 600 : 980)) / 2), x0 = pad + 20, gl = x0 + Math.max.apply(null, o.lines.map((l) => l[1].length * (/[^\d,−-]/.test(l[1]) ? 12.5 : 6.7)).concat(0)) + 16, xr = W - pad - 42;
-    const pt = hd.offsetTop + hd.offsetHeight + 34, pb = H - (o.foot || 50), flat = o.hi === o.lo;
-    const X = (x) => gl + x * (xr - gl), Y = (v) => (flat ? (pt + pb) / 2 : pt + (o.hi - v) / (o.hi - o.lo) * (pb - pt));
+    const top = hd.offsetTop + hd.offsetHeight, pb = H - (o.foot || 50), flat = o.hi === o.lo;
+    const X = (x) => gl + x * (xr - gl);
+    let pt = top + 34;
+    // 字底下的山头要矮一点，站上去的头像才不挡字；字右边的不用让，照旧顶到最高（2026-12-24 用户截图：头像盖住了日期）
+    if (o.tall && !flat) {
+      const xt = hd.offsetLeft + o.tw + 26, need = top + o.tall;
+      o.pts.forEach((p, i) => { const r = (o.hi - p[1]) / (o.hi - o.lo); if (X(o.pts[Math.max(0, i - 1)][0]) < xt && pt + r * (pb - pt) < need) pt = (need - r * pb) / (1 - r); });
+    }
+    const Y = (v) => (flat ? (pt + pb) / 2 : pt + (o.hi - v) / (o.hi - o.lo) * (pb - pt));
     const P = o.pts.map((p) => [X(p[0]), Y(p[1])]), last = P[P.length - 1], xe = o.tail ? X(1) : last[0], C = o.step ? steps(P, xe) : smooth(P);
     const a = P[0], L = 'M-12 ' + f(a[1] + 7) + 'C' + [a[0] * 0.45, a[1] + 7, a[0] * 0.6, a[1], a[0], a[1]].map(f).join(' '), R = 'C' + [xe + (W - xe) * 0.4, last[1], xe + (W - xe) * 0.5, last[1] + 5, W + 12, last[1] + 5].map(f).join(' ');
     // 远处两层山：只是布景，压得很淡，不和山脊抢
