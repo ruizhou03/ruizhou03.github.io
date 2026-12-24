@@ -50,7 +50,7 @@
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
   const PACE = { aiMin: 400, trickShow: 450, fly: 320, fade: 200, roundEnd: 800 };   // 2026-11-09 整体快约四分之一（一墩约 2.6 秒）
   const PIGS = window.GongzhuPig || null;   // 猪的形象统一（gongzhu-pig.js；?gzpigs=0 没加载就是 null，用旧图）
-  const PIG2 = (PIGS && PIGS.scene) || null;   // 弹窗里的猪重画（gongzhu-pig2.js，预览 ?gzpp=b；没加载就是 null，用原来的画）
+  const PIG2 = (PIGS && PIGS.scene) || null;   // 扁平猪（gongzhu-pig2.js，预览 ?gzpp=b；没加载就是 null，用原来的画）
   // 本机调试：?gzauto=1 让「我」也由 AI 代打并加速，用来一口气验到结算 / 一盘结束
   const AUTO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('gzauto') === '1';
   /* 盘终收尾预览（待用户挑）：?gzpv=final-a 领奖台 / final-b 墨园榜单 / final-c 原表加奖章；进页面读一次，不带参数 = 现状 */
@@ -4992,6 +4992,7 @@
   /* 坏猪的头（和 pigNew 同一套新质感：耳朵从脑后长出、脸 / 鼻子渐变、角在头顶、眼睛高光），换表情用（140×122 格，不带外层 svg）。
    * mood：awake 原版凶相 / sleep 闭眼打盹 / happy 眯眼笑。hat：在脸和角之间插一层（学士帽）。暂停页的打盹猪、学完教程那只戴帽猪都用它（2026-12-09 用户：跟新图标一个质感） */
   function pigHead(n, mood, hat) {
+    if (PIG2) return PIGS.flat.head(mood, hat);
     const line = 'style="stroke:var(--pg-line,#3a2420)"';
     const X = PIGS && PIGS.MOOD[mood];   // 得意 / 疑惑（gongzhu-pig.js）
     const eyes = X ? X.eyes : mood === 'awake'
@@ -5028,7 +5029,7 @@
     // 坏猪：小恶魔角、倒竖眉、红瞳、斜嘴獠牙（2026-12-08 用户定：表情不动，耳朵从脑后长出来、脸上加明暗、鼻子 / 眼睛加高光；?gzpig=0 回旧画法）
     // 封面动画（gongzhu-me-pv.js dressPig）靠 ellipse[cx=70][cy=84] 找鼻子、path[d^="M38 47"] 找眉毛，这两处的写法别改
     // 渐变要 id：同一页上会同时有好几只猪（有的藏着，藏着的 svg 里定义的渐变别处借不到），所以每次取都给一套新 id
-    get pig() { return GZPIG ? pigNew(++pigSeq) : this._pigOld; },
+    get pig() { return PIG2 ? PIGS.flat.table() : GZPIG ? pigNew(++pigSeq) : this._pigOld; },
     _pigOld: '<svg viewBox="0 0 140 122" aria-hidden="true">' +
       '<path d="M44 28C37 16 38 5 47 0c-2 10 2 18 9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/><path d="M96 28c7-12 6-23-3-28 2 10-2 18-9 22Z" style="fill:var(--pg-horn,#7a1e1a)"/>' +
       '<path d="M22 44 28 12 52 32Z" style="fill:var(--pg-ear,#e0889a)"/><path d="M118 44 112 12 88 32Z" style="fill:var(--pg-ear,#e0889a)"/>' +
