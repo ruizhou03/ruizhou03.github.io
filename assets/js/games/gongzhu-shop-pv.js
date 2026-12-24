@@ -68,12 +68,6 @@
       ['wheat-field', 'right bottom', 'auto 37%', 'right bottom', '100% auto'], ['wheat-sun', '88% 28%', '128px', '76% 17%', '170px'], ['wheat-birds', '9% 31%', '96px', '24% 24%', '124px']],
     tile: [[0, '94% 0', 'auto 118%'], [1, '-4px -4px', '36px']], strip: [[0, '100% 40%', 'max(100%, 446px) auto']], scene: [[0, 'right bottom', 'max(100%, var(--sh) * 1.5) auto'], [1, '86% 34%', '96px'], [2, '52% 26%', '78px']], mini: [[0, '91% 100%', 'auto 70%'], [1, '80% 10%', '30px']] },
   };
-  /* 照五款桌布画的牌背还在预览（2026-12-24 用户：先上桌布和新布局）：?gzskin=b 看（当前标签页记住，?gzskin=0 关）。用户点头就删掉这一段 */
-  const SKIN = (() => {
-    const q = /[?&]gzskin=(\w+)/.exec(location.search);
-    try { if (q) sessionStorage.setItem('gzskin.pv', q[1]); return sessionStorage.getItem('gzskin.pv') === 'b'; } catch (_) { return !!q && q[1] === 'b'; }
-  })();
-  if (!SKIN) OFF.back.push(...BACK_ART);
   const feltUrl = (f) => '/assets/images/gongzhu/felt/' + f + '.svg?v=3';   // 改了图要把 v 加 1
   /* 商店新布局（2026-12-24 用户：牌背看得清，桌布要全屏看才看得出美感；同日点头上线）：上半页固定不动，看桌布时整块桌布铺满上半页、还能「全屏预览」，
    * 下面只有外观那几排自己滚；?gzsl=0 回旧布局（当前标签页记住） */
@@ -210,7 +204,7 @@
       // 会员专属外观：会员到期了自动换回默认（不删，续上会员又回来）
       const bk = isVip('back', d.use.back) && !vipOn() ? 'o' : d.use.back;
       h.classList.add('gzk-' + bk);
-      if (BACK_ART.includes(bk)) new Image().src = '/assets/images/gongzhu/back/' + bk + '.svg?v=5';   // 先下好，发牌时图就在
+      if (BACK_ART.includes(bk)) new Image().src = '/assets/images/gongzhu/back/' + bk + '.svg?v=6';   // 先下好，发牌时图就在
       const t = document.getElementById('gzTable'), ft = isVip('felt', d.use.felt) && !vipOn() ? 'paper' : d.use.felt, art = (FELT[ft] || FELT.paper).art;
       if (t) { t.style.cssText += ';' + feltCss(ft); t.classList.toggle('is-art', !!art); t.classList.toggle('is-qing', ft === 'qing'); }
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
