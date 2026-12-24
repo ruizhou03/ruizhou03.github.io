@@ -747,10 +747,11 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzrl-tasks button.ad2 .gzme-play { width: 12px; height: 12px; }
 /* 商店、会员中心的「猪币不够了」（2026-12-24 用户：告诉他怎么赚）：名字下面写今天还能得多少 */
 .gzrl-ways .gzrl-tasks p { min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
-.gzrl-ways .gzrl-tasks span { display: grid; gap: 5px; line-height: 1; }
-.gzrl-ways .gzrl-tasks small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; line-height: 1; color: #8a8275; }
-.gzrl-ways .gzrl-tasks small b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a87a1e; }
-.gzrl-ways .gzrl-tasks small .gzme-coin { width: 15px; height: 15px; }
+.gzrl-tasks span { display: grid; gap: 5px; line-height: 1; }
+.gzrl-tasks small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; line-height: 1; color: #8a8275; }
+.gzrl-tasks small b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a87a1e; }
+.gzrl-tasks small .gzme-coin { width: 15px; height: 15px; }
+.gzrl-tasks small i { margin-left: 7px; font: 600 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzrl-ways .gzrl-pill { font-family: 'GZ Num', 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; white-space: nowrap; }
 .gzrl-ways .gzrl-pills { gap: 8px; }
 .gzrl-ways .gzart { width: 132px; }

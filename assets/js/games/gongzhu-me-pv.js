@@ -2059,24 +2059,23 @@
     const half = (n) => (n < 0 && read().coins < 10000 ? -H(-n / 2) : n);
     /* ?gzrelief=b（2026-12-12 预览，用户：一盘打到一半松露不够了、开局不够时都没有提示）——照百变小咪「小鱼干不够了」：
      *  · 松露最低输到 0，不倒欠：一局 / 名次 / 中途离开要扣的比余额多，只扣到 0（floor）
-     *  · 救济粮：余额不到 3,000（够不着普通场）可以领；第一次 +5,000，之后每天 2 次、每次 +3,000（领完正好够回普通场）
+     *  · 救济粮：余额不到 3,000（够不着普通场）可以领，每次 +1,000，一天 3 次：从 0 领满三次刚好够回普通场
+     *    （2026-12-24 用户定，原来每次 3,000：只补最基本的开局，不能领了去商店买东西）
      *  · 三处弹同一张卡（broke）：开局点了够不着的场 / 打完一盘点「再来一盘」不够这一场（以前悄悄换到入门场）/ 一盘中途输到 0。
      *    卡上：余额（/ 这一场的门槛）+ 一张任务单「领救济粮 · 每日签到」；领够了主键变「开始」，中途的主键一直是「下一局」 */
     const floor = (n) => (RELIEF && n < 0 ? Math.max(n, -Math.max(0, read().coins)) : n);
-    const RL_FIRST = 5000, RL_EACH = 3000, RL_DAY = 2, RL_UNDER = ROOMS.normal.min;
+    const RL_EACH = 1000, RL_DAY = 3, RL_UNDER = ROOMS.normal.min;
     function reliefInfo(s) {
       const rl = s.rl || {}, used = rl.d === today() ? rl.n | 0 : 0, first = !rl.f;
-      // ?gzad=b：一天 3 次 = 第一次免费 + 两次看视频（这辈子第一次那份是 5,000，也算当天的免费那次）
-      // 2026-12-12 用户：救济粮一律 3,000（不再第一次 5,000）
-      if (AD) return { first, amt: RL_EACH, left: Math.max(0, 3 - used), ad: used >= 1, need: s.coins < RL_UNDER };
-      return { first, amt: first ? RL_FIRST : RL_EACH, left: first ? 1 : Math.max(0, RL_DAY - used), need: s.coins < RL_UNDER };
+      return { first, amt: RL_EACH, left: Math.max(0, RL_DAY - used), ad: AD && used >= 1, need: s.coins < RL_UNDER };   // 每天第一次免费，后两次看广告
     }
     function claimRelief() {
       const s = read(), r = reliefInfo(s);
       if (!r.need || !r.left) return 0;
       const rl = s.rl || (s.rl = {});
       if (r.first) rl.f = 1;
-      if (AD || !r.first) { if (rl.d !== today()) { rl.d = today(); rl.n = 0; } rl.n = (rl.n | 0) + 1; }
+      if (rl.d !== today()) { rl.d = today(); rl.n = 0; }
+      rl.n = (rl.n | 0) + 1;
       s.coins += r.amt; s.led.push({ t: Date.now(), why: '救济粮', n: r.amt });
       if (!write(s)) return -1;
       ledTrk(s, '救济粮', r.amt); paintChip();
@@ -2121,10 +2120,11 @@
         altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
         const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '猪币不够了' : '猪币输光了';
         const row = (name, done, act) => '<p><span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' && r.ad ? ' class="ad2"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + (ADP ? '看广告' : '领取') : '领取') : '前往') + '</button>') + '</p>';
-        const rows = (r.need || got ? row('领救济粮', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
+        // 2026-12-24 救济粮一次只发 1,000，领一次常常还不够：写上每次多少、今天领到第几次；没够之前猪还是发愁的
+        const rows = (r.need || got ? row('领救济粮' + (r.need && r.left ? '<small>' + COIN + '<b>+' + fmt(r.amt) + '</b><i>' + (RL_DAY - r.left) + ' / ' + RL_DAY + '</i></small>' : ''), !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
           (news().task > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
-        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '">' + (ART ? '<div class="gzart">' + reliefArt(got || ok) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') +
+        m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + title + '">' + (ART ? '<div class="gzart">' + reliefArt(ok) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') +
           '<b class="gzme-low-t">' + title + '</b>' +
           '<div class="gzrl-pills"><span class="gzrl-pill' + (ok && s.coins > 0 ? '' : ' is-low') + '">' + COIN + '<b data-coins>' + fmt(s.coins) + '</b></span>' +
           (need ? '<i>/</i><span class="gzrl-pill is-need">' + (o.mode === 'mid' ? '下一局 ' : ROOM_NAME[o.tier] + '场 ') + fmt(need) + '</span>' : '') + '</div>' +
