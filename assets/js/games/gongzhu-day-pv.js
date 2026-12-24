@@ -226,9 +226,10 @@
 /* 小屏箱子再小一点，跳起来也碰不到旁边的圆点 */
 @media (max-width: 374px) { .gzdy.is-hang .sp { right: 82px; } .gzdy.is-hang .way { transform: translate(-50%, 24px); } .gzdy.is-hang .way::before { top: -13px; height: 11px; } .gzdy.is-hang .way.is-up { transform: translate(46px, calc(-100% + 6px)); } .gzdy.is-hang .bx svg { width: 38px; } .gzdy.is-hang .bx.is-top svg { width: 50px; } }
 .gzdy.is-rope .way:not(.is-up) { transform: translate(-50%, 0); } .gzdy.is-rope .way:not(.is-up)::before { display: none; } .gzdy.is-rope .way:not(.is-up) .bx svg { width: 52px; transform-origin: 50% 0; animation-name: gzdySwing; }
-@keyframes gzdySwing { 0%, 52%, 100% { transform: none; } 9% { transform: rotate(6deg); } 20% { transform: rotate(-5deg); } 31% { transform: rotate(3deg); } 42% { transform: rotate(-1.5deg); } }
-@keyframes gzdySwing2 { 0%, 52%, 100% { transform: none; } 9% { transform: rotate(-3deg); } 20% { transform: rotate(2deg); } 31% { transform: rotate(-1.5deg); } 42% { transform: rotate(.5deg); } }
-@media (max-width: 340px) { .gzdy.is-rope .way:not(.is-up) .bx svg { animation-name: gzdySwing2; } }   /* 最窄的屏圆点挤，晃小一点才不碰到旁边那颗 */
+.gzdy.is-rope .way:not(.is-up) .bx.is-h2 svg { animation-duration: 3.4s; } .gzdy.is-rope .way:not(.is-up) .bx.is-h3 svg { animation-duration: 2.7s; } .gzdy.is-rope .way:not(.is-up) .bx.is-ready svg { animation: gzdySwingR 1.2s ease-in-out infinite; }
+@keyframes gzdySwing { 0%, 52%, 100% { transform: none; } 9% { transform: rotate(calc(var(--sw, 1) * 6deg)); } 20% { transform: rotate(calc(var(--sw, 1) * -5deg)); } 31% { transform: rotate(calc(var(--sw, 1) * 3deg)); } 42% { transform: rotate(calc(var(--sw, 1) * -1.5deg)); } }
+@keyframes gzdySwingR { 0%, 100% { transform: rotate(calc(var(--sw, 1) * -6deg)); } 50% { transform: rotate(calc(var(--sw, 1) * 6deg)); } }
+@media (max-width: 340px) { .gzdy.is-rope { --sw: .4; } }   /* 最窄的屏圆点挤，晃小一点才不碰到旁边那颗 */
 .gzmp .ti .qh { font: 700 32px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; fill: #fffaf0; letter-spacing: 1px; }
 .gzdy .bx.is-got { opacity: .75; }
 /* 旁边不写奖励，点开才看到；离它越近跳得越勤（照新手宝箱，2026-12-23 用户） */
