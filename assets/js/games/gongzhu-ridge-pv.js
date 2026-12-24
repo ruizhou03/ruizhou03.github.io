@@ -45,7 +45,7 @@
   }
 
   /* 画。box = 铺满整个布景的那层（.rd），左上角那几行字是它旁边的 .hd。
-   * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后） }
+   * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', dotR: 点多大（不写照点数定）, who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后） }
    * 回：{ P 各点的像素位置, X, Y, q 像素 → 横 0–1, put([x, y]) 站到那儿、put() 沿着山脊走回平时站的地方, walk() 从头走到尾, stop() 停下（要重画了） } */
   function draw(box, o) {
     const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight), hd = box.parentNode.querySelector('.hd');
@@ -71,7 +71,7 @@
       '<path class="ex" d="' + L + '"/><path class="ex" d="M' + f(xe) + ' ' + f(last[1]) + R + '"/><path class="ln" d="M' + f(a[0]) + ' ' + f(a[1]) + C.s + '"/>' +
       o.lines.map((l) => '<text class="yl' + (sky(Y(l[0]), x0) ? ' is-sky' : '') + '" x="' + x0 + '" y="' + f(Y(l[0]) + 4) + '">' + l[1] + '</text>').join('') +
       xLabels(o.xt, X, W - x0 + 8, gl).map((t) => '<text class="xl" text-anchor="' + t.a + '" x="' + f(t.x) + '" y="' + (H - 17) + '">' + t.s + '</text>').join('') +
-      P.map((p, i) => { const c = o.dot ? o.dot(i) : ''; return c ? '<circle class="pt" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + (P.length > 14 ? 4.6 : 5.4) + '" style="--c:' + c + '"/>' : ''; }).join('') + '</svg>' +
+      P.map((p, i) => { const c = o.dot ? o.dot(i) : ''; return c ? '<circle class="pt" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + (o.dotR || (P.length > 14 ? 4.6 : 5.4)) + '" style="--c:' + c + '"/>' : ''; }).join('') + '</svg>' +
       tuft(gl + (xr - gl) * 0.2, 20) + tuft(gl + (xr - gl) * 0.55, 24) + tuft(gl + (xr - gl) * 0.86, 18) + '<span class="who">' + (o.who || '') + '</span>';
     const who = box.lastChild, ln = box.querySelector('.ln');
     const home = o.at != null ? P[o.at] : [xe, last[1]];
