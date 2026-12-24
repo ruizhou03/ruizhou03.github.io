@@ -884,6 +884,7 @@
     }
     // 领了一条：头上的数当场换，小羊往前走
     function taskTopSync() {
+      rlSync();
       const old = panel && panel.querySelector('.gzdy.is-task'); if (!old) return;
       const box = document.createElement('div'); box.innerHTML = taskTop();
       const nw = box.firstElementChild; old.replaceWith(nw);
@@ -965,14 +966,14 @@
         const cur = tkTab || (TK_TABS.find(([g]) => ready(g)) || TK_TABS[0])[0];
         tabs = '<span class="gzmp-tktabs" role="tablist">' + TK_TABS.map(([g, nm]) => { const r = ready(g);
           return '<button type="button" role="tab" data-tktab="' + g + '" aria-selected="' + (g === cur) + '"' + (g === cur ? ' class="on"' : '') + '>' + nm + (r ? '<i>' + r + '</i>' : '') + '</button>'; }).join('') + '</span>';
-        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + (AD && !ADP && g === 'n' ? adtRow(s) : '') + '</div>').join('') + (AD && ADP === 'b' ? '<div class="gzmp-tkpane" data-tkpane="a" hidden>' + adtRow(s) + '</div>' : '');
+        tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + (AD && !ADP && g === 'n' ? adtRow(s) : '') + '</div>').join('') + (AD && ADP === 'b' ? '<div class="gzmp-tkpane" data-tkpane="a" hidden>' + adtRow(s) + rlRow(s) + '</div>' : '');
       }
       const adBtn = AD && SIGNC && done && s.adDay !== t && !x2Days(s).has(t) ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看视频再领一份">' + PLAY + '×2</button>' : '';
       return '<div class="gzmp-card gzmp-sign">' + (PG ? signTop(s, t, done) : '') + '<div class="gzmp-h' + (PG ? ' gzsg-h' : '') + '">签到' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' + (PG ? signBtn(s, t, done) : '') +
         (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
-        '<div class="gzmp-h gzmp-h2">今日任务' + (VIPB() ? '<i class="gzvp-hx gzvp-tkx">会员 ×' + vpR().tk + '</i>' : '') + tabs + '</div><div class="gzmp-tks">' + tasks + '</div>' + (AD && ADP === 'c' ? adtRow(s) : '') + '</div>';
+        '<div class="gzmp-h gzmp-h2">今日任务' + (VIPB() ? '<i class="gzvp-hx gzvp-tkx">会员 ×' + vpR().tk + '</i>' : '') + tabs + '</div><div class="gzmp-tks">' + tasks + '</div>' + '</div>';
     }
     // 流水：老到新算每笔之后的余额；入场 → 各局 → 名次奖合成「一盘」
     const GAME_RE = /场入场|场第 \d+ 局|^名次奖$|^当猪$/;
@@ -1126,19 +1127,38 @@
       });
     }
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
-    /* ?gzadp=b|c（2026-12-24 预览，用户：「看广告领取猪币」放在对局里值得商榷，单开一栏或放别处；并改叫「看广告」）：它不算在 8 条任务里。
-     * b = 自己一栏「福利」，排在成就后面；c = 页底一颗按钮，和签到页「看广告领双倍签到奖励」同一个位置、同一个样子 */
-    const ADP = (SPLIT && TASK && (/[?&]gzadp=([bc])/.exec(location.search) || [])[1]) || '', ADT_NM = ADP ? '看广告领猪币' : '看视频领猪币';
+    /* ?gzadp=b（2026-12-24 预览，用户：「看广告领取猪币」不该混在对局里、改叫「看广告」；单独一条又嫌单调，和「账号」合成一栏）：
+     * 任务页第三栏「福利」= 看广告领猪币 + 救济粮 + 账号三条（没做完时，gongzhu-id-pv.js）。都不算在 8 条任务里。
+     * 救济粮就是输光时弹的那份，规则不变（余额不到 3,000，一天 3 次，第一次免费），账号三条做完以后这一栏也不会只剩一条 */
+    const ADP = (SPLIT && TASK && (/[?&]gzadp=(b)/.exec(location.search) || [])[1]) || '', ADT_NM = ADP ? '看广告领猪币' : '看视频领猪币';
     // ?gzadt=b（2026-12-17 用户）：没看完一直写（a/3），按钮写「观看」
     const ADT2 = (() => { try { if (/[?&]gzadt=0/.test(location.search)) { localStorage.removeItem('gzadt.pv'); return false; } if (/[?&]gzadt=b/.test(location.search)) localStorage.setItem('gzadt.pv', 'b'); return localStorage.getItem('gzadt.pv') === 'b'; } catch (_) { return false; } })();
     const vpTk = (n) => (VIPB() ? n + vpAdd(n, vpR().tk) : n);
     function adtRow(s) {
       const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N, D = DAYP();
-      if (D && ADP === 'c') return '<div class="gzmp-adt gztk-dock' + (done ? ' is-got' : '') + '">' + (done ? '<em class="gzsg-go is-done">' + CHECK + '今日已领完</em>' : '<button type="button" class="gzmp-btn gzsg-go is-ad" data-adt>' + PLAY + ADT_NM + '<i>' + COIN + '+' + fmt(vpTk(ADT_AMT)) + '</i><small>' + a + ' / ' + ADT_N + '</small></button>') + '</div>';
       if (D) return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm">' + D.ic('ad') + '<span class="t">' + ADT_NM + '</span><b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + fmt(vpTk(ADT_AMT)) + '</b>' + (done ? '' : '<span class="pr">' + D.bar(a, ADT_N) + '</span>') + '</span>' +
         (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + '领取</button>') + '</div>';
       return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>' + ADT_NM + ((ADT2 || a > 0) && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
         (done ? '<em>已领取</em>' : '<button type="button" class="ad' + (ADT2 ? ' go' : '') + '" data-adt>' + PLAY + (ADT2 ? '观看' : '领取') + '</button>') + '</div>';
+    }
+    function rlRow(s) {
+      const D = DAYP(); if (!D || !RELIEF) return '';
+      const r = reliefInfo(s), can = r.need && r.left > 0;
+      return '<div class="gzmp-tk gzmp-rl' + (r.left ? '' : ' is-got') + '"><span class="nm">' + D.ic('rl') + '<span class="t">救济粮</span><b>' + COIN + '+' + fmt(r.amt) + '</b>' + (r.need || !r.left ? '' : '<span class="pr"><small class="pg">低于 ' + fmt(RL_UNDER) + ' 可领</small></span>') + '</span>' +
+        (can ? '<button type="button" class="' + (r.ad ? 'ad' : '') + '" data-rlget>' + (r.ad ? PLAY : '') + '领取</button>' : '<em>' + (r.left ? '领取' : '已领取') + '</em>') + '</div>';
+    }
+    // 余额变了（领任务、花钱）：救济粮够不够格跟着变
+    function rlSync(s) { const old = panel && panel.querySelector('.gzmp-rl'); if (!old) return null; const box = document.createElement('div'); box.innerHTML = rlRow(s || read()); const nw = box.firstElementChild; if (!nw) return null; old.replaceWith(nw); return nw; }
+    function claimRl(btn) {
+      const go = () => {
+        const from = read().coins, amt = claimRelief();
+        if (amt < 0) { full(); return; }
+        const s = read(), nw = rlSync(s);
+        if (!amt || !nw) return;
+        flyCoins(nw.querySelector('button, em'), balTarget(), from, s.coins);
+        relLed();
+      };
+      if (btn.classList.contains('ad')) rewarded('relief').then((ok) => { if (ok) go(); }); else go();
     }
     function claimAdt(btn) {
       rewarded('task').then((ok) => {
@@ -1271,6 +1291,8 @@
         if (t.closest('[data-sgz]')) { sgzOpen(); return; }
         const at = t.closest('[data-adt]');
         if (at) { claimAdt(at); return; }
+        const rg = t.closest('[data-rlget]');
+        if (rg) { claimRl(rg); return; }
         const tb = t.closest('[data-tktab]');
         if (tb) { tkTab = tb.dataset.tktab; tkTabSync(tb.closest('.gzmp-sign')); return; }
         if (t.closest('.gzmp-ledb > summary')) { ledOpen = !t.closest('details').open; }

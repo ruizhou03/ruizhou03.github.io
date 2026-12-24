@@ -622,7 +622,7 @@
     if (!left.length) return;
     o.exp = 1; setNb(o); expForced = true;
     const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到手机桌面' };
-    const m = mask(ART_EXP + '<b class="gzme-low-t">新手限时任务已结束</b><p class="gzid-exp-p">以下任务已移入「任务 · 账号」<br>完成仍可领取奖励</p>' +
+    const m = mask(ART_EXP + '<b class="gzme-low-t">新手限时任务已结束</b><p class="gzid-exp-p">以下任务已移入「任务 · ' + (document.querySelector('.gzmp-sign [data-tkpane="a"]') ? '福利' : '账号') + '」<br>完成仍可领取奖励</p>' +
       '<div class="gzid-exp-list">' + left.map((x) => '<div><i class="gzid-ic">' + x.ic + '</i><b>' + NM[x.k] + '</b>' + (x.n ? '<i class="gzac-rw">' + COIN + '+' + fmt(x.n) + '</i>' : '') + '</div>').join('') + '</div>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>知道了</button><button type="button" class="gzmp-btn is-pri" data-go>去完成</button></div>', '新手限时任务已结束');
     m.classList.add('gzid-exp');
