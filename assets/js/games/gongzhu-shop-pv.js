@@ -51,8 +51,8 @@
      * tile / strip = 商店小格子 / 坡上那条桌布里怎么摆 [第几层, 位置, 大小]。
      * 用户定的规矩：图案任何时候都不能碰到牌桌中间表示花色的那一块；主图一律靠右下，左下留给自己的名字 */
     vip: { bg: '#f1e4c6', sky: 'linear-gradient(180deg, #f6eedb 0%, #f1e4c6 62%, #e9d8b0 100%)', art: [
-      ['jiangshan-hills', 'right bottom', 'auto 37%', 'right bottom', 'max(64%, 540px) auto'], ['jiangshan-sun', '88% 32%', '74px', '66% 30%', '78px'], ['jiangshan-cloud', '7% 31%', '112px', '24% 27%', '136px']],
-    tile: [[0, '86% 100%', 'auto 76%'], [1, '12% 14%', '26px']], strip: [[0, '100% 100%', 'auto 128px']] },
+      ['jiangshan-hills', 'right bottom', 'auto 37%', 'right bottom', 'max(64%, 540px) auto'], ['jiangshan-cloud', '7% 28%', '112px', '24% 27%', '136px'], ['jiangshan-cloud', '91% 36%', '74px', '72% 21%', '92px']],
+    tile: [[0, '86% 100%', 'auto 76%'], [1, '12% 18%', '30px']], strip: [[0, '100% 100%', 'auto 128px']] },
     qing: { bg: '#fbe9de', sky: 'linear-gradient(180deg, #fdf4ea 0%, #fbe9de 50%, #f8ddd0 100%)', art: [
       ['qing-hills', 'right bottom', 'auto 36%', 'center bottom -38px', '100% auto'], ['qing-sun', '86% 30%', '130px', '70% 26%', '140px'], ['qing-clouds', '0 34%', '100% auto', '4% 22%', '34% auto']],
     tile: [[0, '86% 100%', 'auto 74%'], [1, '14% 8%', '34px']], strip: [[0, '100% 100%', 'max(100%, 400px) auto']] },
