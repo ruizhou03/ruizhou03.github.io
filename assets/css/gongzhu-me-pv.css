@@ -409,8 +409,7 @@ body:has(> .gzmd-up) .gzme-fly, body:has(> .gzmd-up) .gzme-flyb, body:has(> .gzm
 .gzb-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .gzb-av { flex: none; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--gz-wash); font-size: 13px; font-weight: 700; color: var(--gz-ink-mute); box-shadow: 0 0 0 1.5px var(--gz-ink-faint); }
 .gzb-av svg { width: 100%; height: 100%; display: block; }
-.gzb-nm { flex: none; max-width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; display: inline-flex; align-items: center; }
-.gzb-row.is-me .gzb-nm { font-weight: 700; }
+.gzb-nm { flex: none; max-width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; }   /* 2026-12-24 用户：四家名字一样粗（同牌桌、领奖台）；以前只有自己加粗，看着像两种字体。哪行是我靠底色 */
 .gzb-top .gz-res-caps { flex: 1; min-width: 0; }
 .gzb-d { flex: none; min-width: 3.2em; text-align: right; font-size: 18px; }
 .gzb-d, .gzb-tot { color: var(--gz-ink-mute); }   /* 2026-12-16 0 分灰（正绿负红见下） */
