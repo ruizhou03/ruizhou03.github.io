@@ -103,7 +103,7 @@
     const S = root.GongzhuSocial || {}, A = '#efdccf', B = '#ead2c4', w = Math.min(560, Math.max(200, root.innerWidth - 102));
     /* 小猪、圆点、路牌的位置（2026-12-24 用户：小猪和底下圆点的关系没处理好，同签到 / 任务页那条规矩）：猪脚踩在圆点上沿，圆点整个露着；
      * 走在两块牌子中间时脚下也有自己的小圆点。离哪块牌子不到 22px（圆点会叠、猪蹄会踩到牌子那颗）：刚过的算还站在那一点上，快到的停在它前面，没到就不站上去。
-     * 牌子的杆插在圆点左边、藏在山脊后面，顶上弯出一根横臂，卡片用两个小环挂在横臂底下（原来贴着杆、留一条缝，2026-12-24 用户说融合得不好），猪站在底下不压杆也不碰卡 */
+     * 牌子的杆插在圆点左边、藏在山脊后面，顶上弯出一根横臂，卡片用两个小环挂在横臂底下：环的前半圈（.rg）压在臂和卡前面、穿进卡上的小孔，后半圈（.bk）藏在臂和卡后面（原来贴着杆、留一条缝，2026-12-24 用户说融合得不好），猪站在底下不压杆也不碰卡 */
     let u = o.u;
     const at = o.posts.filter((p) => p.u <= u + 1e-6).pop(), nx = o.posts.find((p) => p.u > u + 1e-6);
     if ((u - at.u) * w < 22) u = at.u; else if (nx && (nx.u - u) * w < 22) u = nx.u - 22 / w;
@@ -111,9 +111,9 @@
     return '<div class="gzdy is-club' + (o.st ? ' is-' + o.st : '') + (on ? ' is-atp' : '') + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(y) + 'px"><div class="sky" aria-hidden="true"><i class="ry"></i><i class="sun"></i>' + cloud('23%', '56%', 40, 0) + cloud('62%', '61%', 36, -9) + '</div>' +
       '<div class="cd">' + o.card + '</div><i class="gd" aria-hidden="true"></i><div class="sp gzvc-rank">' +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.3, far, 'c', 28, B) + tree(0.74, far, 's', 26, B) + tree(-0.5, far, 'h', 26, B) + tree(1.5, far, 'c', 28, B) +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' + o.posts.map((p) => '<svg class="pole" viewBox="0 0 76 142" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><path d="M4 142V13Q4 4 13 4H72"/><path class="hi" d="M3.300 142V13Q3.300 3.300 13 3.300H72"/></svg>').join('') + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#241d16') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
+      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' + o.posts.map((p) => '<svg class="pole" viewBox="0 0 76 142" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><path class="bk" d="M24.5 .8A2.3 8.25 0 0 1 24.5 17.3M65.5 .8A2.3 8.25 0 0 1 65.5 17.3"/><path d="M4 142V13Q4 4 13 4H72"/><path class="hi" d="M3.300 142V13Q3.300 3.300 13 3.300H72"/></svg>').join('') + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#241d16') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' + tuft(0.28, 92, 20) + tuft(0.74, 74, 22) +
-      o.posts.map((p) => '<span class="post' + (p.st ? ' is-' + p.st : '') + '" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><span class="mc">' + p.card + '</span><em></em><span class="nm"><b>' + p.nm + '</b><small>' + p.sub + '</small></span></span>').join('') +
+      o.posts.map((p) => '<span class="post' + (p.st ? ' is-' + p.st : '') + '" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><span class="mc">' + p.card + '<svg class="rg" viewBox="0 0 68 24"><circle cx="13.5" cy="17.3" r="1.6"/><circle cx="54.5" cy="17.3" r="1.6"/><path d="M13.5 .8A2.3 8.25 0 0 0 13.5 17.3M54.5 .8A2.3 8.25 0 0 0 54.5 17.3"/></svg></span><em></em><span class="nm"><b>' + p.nm + '</b><small>' + p.sub + '</small></span></span>').join('') +
       (on ? '' : '<em class="me" style="left:' + P(u * 100) + '%;top:' + P(y) + 'px"></em>') + '<span class="who">' + (S.PIG_B || '') + '</span></div></div>';
   }
   // 新画出来的 el 从 a0 步走到它自己那一步（签到 / 领了一条任务）
@@ -437,8 +437,8 @@
 .gzdy .post { width: 0; height: 0; } .gzdy .post > * { position: absolute; } .gzdy .sp .post em { left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid #c99a3a; background: #241d16; } .gzdy .sp .post:is(.is-past, .is-cur) em { background: #f0cf86; border-color: #f0cf86; box-shadow: inset 0 0 0 2px #241d16; }
 .gzdy .sp em.me { background: #f0cf86; border-color: #f0cf86; box-shadow: inset 0 0 0 1.5px #241d16; }
 .gzdy.is-club .who { margin-top: calc(var(--pg) * -.815 - 8px); } .gzdy.is-club.is-atp .who { margin-top: calc(var(--pg) * -.815 - 10.5px); }
-.gzdy .sp .pole { position: absolute; width: 76px; height: 142px; margin: -122px 0 0 -42px; fill: none; stroke: #b98d3a; stroke-width: 3.6; stroke-linecap: round; } .gzdy .sp .pole .hi { stroke: #f0d592; stroke-width: 1.1; }
-.gzdy .post .mc { left: -31px; bottom: 65px; width: 68px; height: 42px; } .gzdy .post .mc::before, .gzdy .post .mc::after { content: ''; position: absolute; z-index: 1; top: -12.5px; width: 4.5px; height: 13px; border: 1.6px solid #a67b2c; border-radius: 4px; } .gzdy .post .mc::before { left: 11px; } .gzdy .post .mc::after { right: 11px; } .gzdy .post .mc .gzvt-mini { margin: 0; transform: scale(.708); transform-origin: 0 0; border-radius: 9px; box-shadow: 0 4px 8px rgba(122, 82, 20, .3); }
+.gzdy .sp .pole { position: absolute; width: 76px; height: 142px; margin: -122px 0 0 -42px; fill: none; stroke: #b98d3a; stroke-width: 3.6; stroke-linecap: round; } .gzdy .sp .pole .hi { stroke: #f0d592; stroke-width: 1.1; } .gzdy .sp .pole .bk { stroke: #94702c; stroke-width: 1.4; }
+.gzdy .post .mc { left: -31px; bottom: 65px; width: 68px; height: 42px; } .gzdy .post .mc .rg { position: absolute; z-index: 1; left: 0; top: -15px; width: 68px; height: 24px; fill: none; stroke: #c99a3a; stroke-width: 1.5; stroke-linecap: round; } .gzdy .post .mc .rg circle { fill: #2a1e0e; stroke: #d9b45c; stroke-width: .7; } .gzdy .post .mc .gzvt-mini { margin: 0; transform: scale(.708); transform-origin: 0 0; border-radius: 9px; box-shadow: 0 4px 8px rgba(122, 82, 20, .3); }
 .gzdy .post.is-cur .mc .gzvt-mini { box-shadow: 0 0 0 2.5px #fff6dc, 0 0 0 4px #c99a3a, 0 5px 12px rgba(122, 82, 20, .4); }
 .gzdy .post .nm { left: -44px; top: 17px; width: 88px; display: grid; justify-items: center; gap: 4px; } .gzdy .post .nm b { font-size: 14px; line-height: 1; color: #f6e8c4; } .gzdy .post .nm small { font-size: 11.5px; line-height: 1; color: rgba(246, 232, 196, .65); white-space: nowrap; }
 .gzdy .post.is-hi .mc { animation: gzdyBox 1s ease-in-out 2; }
