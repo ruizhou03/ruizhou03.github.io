@@ -7491,7 +7491,26 @@
       if (l > 0) { if (auto) el.setAttribute('aria-label', NAMES[l] + '（托管中）'); else el.removeAttribute('aria-label'); }
       if (hostPv) hostPv.badge(l, el, p);
     }
+    renderReadyMarks();
     if (rimPv) rimPv.sync();
+  }
+  /* 两局之间：点了准备的人，头像右上角挂一枚小勾，和开局前等人页是同一枚（2026-12-24 用户报：自己已经准备了，头像上没有标识）。
+   * 自己点了马上挂，不等服务器回话；机器人不挂（等人页也不挂）；桌上还在放最后几墩时先不挂，发下一局牌时摘掉。?gzrdy=0 回旧 */
+  const GZRDY = new URLSearchParams(location.search).get('gzrdy') !== '0';
+  function renderReadyMarks() {
+    if (!GZRDY || !online || !online.inGame || !online.st) return;
+    const g = online.st.game;
+    const between = !!(g && g.phase === 'round_end' && match && match.online && !match.round && !match.over);
+    for (let l = 0; l < 4; l++) {
+      const p = playerAt(srv(l)), av = els.seats[l].querySelector('.gz-avatar');
+      if (!av) continue;
+      const on = between && !!p && !p.isAi && !p.left && (!!(g.ready && g.ready[p.seat]) || (l === 0 && !online.watching && !!online.readySent));
+      let m = av.querySelector('.gzl-rdy');
+      if (!on) { if (m) m.remove(); continue; }
+      if (!m) { av.insertAdjacentHTML('beforeend', '<i class="gzl-rdy" role="img" aria-label="已准备">' + RDY_IC + '</i>'); m = av.lastElementChild; }
+      const eb = av.querySelector('.gz-eyes');
+      m.classList.toggle('is-low', !!(eb && !eb.hidden));   // 右上角已经有「眼睛 + 数字」（有人观战）：小勾让到右下角
+    }
   }
 
   /* ───── 联机 · 结算页 ───── */
@@ -7527,7 +7546,7 @@
   function bindOnlineSettle(d) {
     d.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
       const act = b.dataset.act;
-      if (act === 'ready') { online.readySent = true; b.disabled = true; b.textContent = waitingText(); onlineAct('ready'); }
+      if (act === 'ready') { online.readySent = true; b.disabled = true; b.textContent = waitingText(); renderReadyMarks(); onlineAct('ready'); }
       if (act === 'end-match') askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'));
       if (act === 'rematch') onlineAct('rematch');
       if (act === 'again') { b.disabled = true; onlineAct('again').then((res) => { if (!res) b.disabled = false; }); }
@@ -7739,6 +7758,7 @@
     if (k === 'qr' || k === 'qrx') { if (k === 'qrx' && !lbQr) return; lbQr = !lbQr; snd('pick'); rcSync(lbFlip, lbQr); }
   }
   function syncNextBar() {
+    renderReadyMarks();
     const show = settleClosable() && online.idle && online.inGame && els.mask.hidden && !(online.st && (online.st.phase === 'lobby' || (online.st.game && online.st.game.paused)));   // 暂停着（老服务器两局之间也能停）：让开，别压着「继续」
     if (!show) { if (nextBar) nextBar.hidden = true; rcQr = false; return; }
     if (!nextBar) {
