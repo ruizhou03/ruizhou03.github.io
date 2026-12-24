@@ -350,8 +350,6 @@
     const has = (cat, id) => d.own[cat].includes(id) || (id === 'vip' && vipOn());
     const using = (cat) => (d.use[cat] === 'vip' && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
     const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || (p < 0 ? using(cat) === id : d.own[cat].includes(id)));
-    const OWN = (/[?&]gzown=([ab])/.exec(location.search) || [])[1] || 'a';
-    const OKSVG = '<em class="gzsh-ok" role="img" aria-label="已拥有"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.5 3.8 3.8 7.2-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></em>';
     let shop = null, tab = 'back', pick = null;
     function myFace() {
       const a = document.querySelector('.gzmp-av svg') || document.querySelector('.gzme-chip svg') || document.querySelector('#gzSeat0 .gz-av-face svg');
@@ -376,11 +374,11 @@
     function tileHtml(cat, [id, nm, p]) {
       const own = has(cat, id), use = using(cat) === id, sel = (pick || using(tab)) === id;
       const pv = cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id) + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
-      // 2026-12-24 用户：灰字「已拥有」像不能点 → 不写字，角上打个小勾，点一下直接换上
-      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? (OWN === 'b' ? '<span class="gzsh-usek">使用</span>' : '') : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? '<span class="gzsh-price is-off"><s>' + fmt(p) + '</s>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span>' : priceHtml(p);
+      // 2026-12-24 用户：灰字「已拥有」像不能点 → 价钱的位置写「使用」（看图选的，没选角上打勾），点一下直接换上
+      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-usek">使用</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? '<span class="gzsh-price is-off"><s>' + fmt(p) + '</s>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span>' : priceHtml(p);
       // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）
       const poor = !own && p >= 0 && costOf(p) > bal();
-      return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (p < 0 ? ' is-vipx' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + (own && !use && OWN === 'a' ? pv.replace(/<\/i>$/, OKSVG + '</i>') : pv) + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
+      return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (p < 0 ? ' is-vipx' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
     }
     function actHtml() {
       const id = pick || using(tab), it = CAT[tab].find((x) => x[0] === id);

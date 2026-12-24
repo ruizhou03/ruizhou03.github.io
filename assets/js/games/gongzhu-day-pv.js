@@ -312,7 +312,6 @@
 .gzsh-shop.is-day .gzsh-tile .gzsh-tn { font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; } .gzsh-shop.is-day .gzsh-tile.is-sel .gzsh-tn { color: #b4392c; }
 .gzsh-shop.is-day .gzsh-tile :is(.gzsh-tag, .gzsh-price) { margin: 0; line-height: 1.1; } .gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-vip { padding: 1px 5px; font-size: 11px; }
 .gzsh-shop.is-day .gzsh-tile.is-vipx::after { content: none; }
-.gzsh-ok { position: absolute; right: -7px; top: -7px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; display: grid; place-items: center; } .gzsh-ok svg { width: 14px; height: 14px; } .gzsh-fav .gzsh-ok { right: -1px; top: -1px; }
 .gzsh-usek { display: inline-flex; margin-top: 2px; align-items: center; justify-content: center; height: 21px; padding: 0 12px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 11px; background: #fffdf8; font-size: 12px; font-weight: 700; letter-spacing: .08em; line-height: 1; }
 .gzsh-shop.is-day .gzsh-tile.is-short { opacity: 1; filter: none; } .gzsh-shop.is-day .gzsh-tile.is-short > i { opacity: .42; filter: grayscale(.8); } .gzsh-shop.is-day .gzsh-tile.is-short > span { opacity: .5; }
 /* 选了别的才出来的主键：贴着屏幕底 */
