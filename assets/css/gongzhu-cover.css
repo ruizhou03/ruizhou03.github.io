@@ -164,6 +164,9 @@
 .gzh-b .gz-lobby-seat { position: relative; }
 .gzl-rdy { position: absolute; top: -6px; right: -7px; width: 19px; height: 19px; border-radius: 50%; background: var(--gz-seal); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--gz-paper, #f3eee3); animation: gzl-pop .3s cubic-bezier(.3, .7, .4, 1.5); z-index: 2; }
 .gzl-rdy svg { width: 13px; height: 13px; display: block; }
+/* 两局之间牌桌上的头像也挂同一枚（gongzhu.js renderReadyMarks）：我的名字紧挨在头像右边，往里收一点不压字；有人观战时让到右下角 */
+.gz-seat-me .gz-who > .gz-avatar > .gzl-rdy { right: -4px; top: -7px; }
+.gz-who > .gz-avatar > .gzl-rdy.is-low { top: auto; bottom: -5px; }
 @keyframes gzl-pop { from { transform: scale(0); } to { transform: scale(1); } }
 .gzh-b .gz-lobby-links .gz-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .gzh-b .gz-lobby-links .gz-btn[hidden] { display: none; }

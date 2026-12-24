@@ -793,10 +793,9 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-dbl { color: #b8924a; }
 [data-dbl="ash"] .gz-dbl { color: #7b756b; }
 [data-dbl="navy"] .gz-dbl { color: #3d5878; }
-/* 变压器的三叶草（gongzhu.js DBL）：吃到它的人这一局是负分，叶子枯黄；特效里 ×4 的两份叠在同一处 */
+/* 变压器的三叶草（gongzhu.js DBL）：吃到它的人这一局是负分，叶子枯黄 */
 .gz-dbl.is-c { overflow: visible; }   /* 叶子弹开那一下比画框大 */
 [data-dbl="ash"] .gz-dbl.is-c { --cl: #aaa164; --cd: #61572f; --cm: #d8d09b; --cs: #b7ad70; }
-.kind-doubler .gz-fxart + .gz-fxart { position: absolute; left: 0; top: 0; }
 /* 规则里点名的牌：和教程一样的小牌，跟着文字走 */
 .gz-rules .gz-card.gz-inline {
   --q: 26px; width: 26px; height: 37px; display: inline-block; vertical-align: middle; position: relative; top: -2px;
