@@ -550,7 +550,6 @@
      * 「会员专属外观」三款（点了去商店那一栏），底下金色「续费会员」。会员过期了：卡变灰写「已过期」，底下「重新开通」 */
     const GZVC = !/[?&]gzvc=0/.test(location.search), GZVN = !/[?&]gzvn=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvn=0 回旧
     const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/></svg>';   // 2026-12-13 用户说上线：默认开，?gzvc=0 回旧
-    const GZVD = (/[?&]gzvd=([abc])/.exec(location.search) || [])[1] || '';   // 白天的会员中心预览（样子在 gongzhu-day-pv.js club）
     let vc = null;
     function vcHtml() {
       const on = vipOn(), now = Date.now();
@@ -606,11 +605,11 @@
      * 没开过 = 卡面压暗 +「未开通」章、有效期写「开通后至 今天 + 30 天」；过期 = 「已过期」章、写哪天到期、资历续上接着累计。
      * 下面一句讲值不值（一个月 30,000，每天用满按原价约拿回多少），四格写开通后有什么（金卡那档），资历三张卡，专属外观挂「会员专享」（点了去商店试看），
      * 最底下金键「开通会员 30 天」，不够就灰、写还差多少（商店不救济）。开通成功就地切成会员版 */
-    // 整页一体：夜里的山，卡悬在天上，山脊 = 会员等级（st：on 会员 / pause 过期 / none 没开过）
+    // 整页一体：和签到同一片天和山，卡悬在天上，山脊 = 会员等级（st：on 会员 / pause 过期 / none 没开过）
     function clubHtml(D, card, st) {
       const vd = st === 'none' ? 0 : vdays(), tr = st === 'none' ? -1 : vtier(), nx = VT[tr + 1], mx = VT[2][0];
       const more = '<button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-      return D.club({ lit: GZVD, card, u: Math.min(1, vd / mx), st: st === 'on' ? '' : st, posts: VT.map(([dd, nm], i) => ({ u: dd / mx, card: miniCard(i), nm, sub: dd ? '满 ' + dd + ' 天' : '开通即得', st: i < tr ? 'past' : i === tr ? 'cur' : '' })) }) +
+      return D.club({ card, u: Math.min(1, vd / mx), st: st === 'on' ? '' : st, posts: VT.map(([dd, nm], i) => ({ u: dd / mx, card: miniCard(i), nm, sub: dd ? '满 ' + dd + ' 天' : '开通即得', st: i < tr ? 'past' : i === tr ? 'cur' : '' })) }) +
         '<div class="gzvc-lvl">' + (st === 'on' ? '<span>' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] : '已是最高一档') + '</span>' : st === 'pause' ? '<span>累计 ' + vd + ' 天</span>' : '') + more + '</div>';
     }
     function vnHtml(card, rank, tile, D) {
@@ -657,7 +656,6 @@
       if (!vc) return;
       const body = vc.querySelector('.gzvc-in'), y = vc.querySelector('.gzmp-body').scrollTop;
       vc.classList.toggle('is-day', !!(GZVT && GZVN && GZVP && DAY()));
-      if (GZVD) { vc.classList.toggle('is-lit', vc.classList.contains('is-day')); vc.dataset.vd = GZVD; }
       body.innerHTML = vcHtml();
       if (just) body.querySelector('.gzvc-card').classList.add('is-just');
       if (!vc.__fly) vc.querySelector('.gzsh-bal b').textContent = fmt(bal());
