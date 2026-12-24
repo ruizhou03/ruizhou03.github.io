@@ -4909,7 +4909,7 @@
 
   const FX_DRIFT = [[0, 90], [120, 0], [0, -90], [-120, 0]];   // 朝各座位跑的方向（我 / 下 / 对 / 上）
   const FX_GAP = 600;
-  const FX_DUR = { pig: 1900, sheep: 1900, doubler: X2 ? 2000 : 1700, doubler4: 2500, allhearts: 2700, slam: 2600, clash: 2900 };
+  const FX_DUR = { pig: 1900, sheep: 1900, doubler: X2 ? 2000 : 1700, allhearts: 2700, slam: 2600, clash: 2900 };
   /* ?gzfx=b（2026-12-12 预览，用户要五条一起看再评）：猪 / 羊 / ×2 / 全红 / 对撞的整体搭配
    *  1 特效演完不在桌心淡掉，缩小飞进吃到的人的头像：头像一抖，分数在头像旁边跳出来
    *  2 变压器：×2 也飞进头像，随后本局分一鼓、当场翻倍滚过去（不盖章）
@@ -5135,7 +5135,7 @@
         if (cs.includes(R.PIG)) list.push({ kind: 'pig', card: R.PIG, sub: signed(sc.pigScore) });
         if (cs.includes(R.SHEEP)) list.push({ kind: 'sheep', card: R.SHEEP, sub: signed(sc.sheepScore) });
         if (cs.includes(R.DOUBLER)) list.push({ kind: 'doubler', card: R.DOUBLER, word: dbl.word, sub: '', tone: dbl.tone, turn: Math.sign(d), to: sc.total,
-          dur: GZFX ? FX_DUR[DBL && dbl.word === '×4' ? 'doubler4' : 'doubler'] + (dblRolls ? 800 : 0) : undefined });   // ?gzfx=b：等分数翻倍滚完再收牌（滚的时候量吃牌区会量歪）
+          dur: GZFX ? FX_DUR.doubler + (dblRolls ? 800 : 0) : undefined });   // ?gzfx=b：等分数翻倍滚完再收牌（滚的时候量吃牌区会量歪）
       }
     }
     // 全红和猪 / 羊 / ×2 同一轮：接力——全红整段放完，再放猪 / 羊 / ×2（或对撞），两段不叠（用户从四版里挑定「甲」）
@@ -5353,7 +5353,7 @@
         const tone = DOUBLER_TONE[fx.dbl.tone || 'gold'];
         el.className = 'gz-fxitem kind-doubler is-duel';
         el.innerHTML = '<div class="gz-fxcoin" style="--tone:' + tone.ring + ';color:' + tone.ink + '"><span>' + fx.dbl.word + '</span></div>';
-        if (DBL) dressDbl(el, fx.dbl.tone, [fx.dbl.word === '×4' ? 'dbl4' : 'dbl']);
+        if (DBL) dressDbl(el, fx.dbl.tone, fx.dbl.word === '×4' ? 'dbl4' : 'dbl');
       } else {
         const pig = c === R.PIG;
         el.className = 'gz-fxitem kind-' + (pig ? 'pig' : 'sheep') + ' is-duel';
@@ -5453,36 +5453,31 @@
     // ?gzfx=b：撞上那一下，要是我自己吃到——净分为负整桌一抖 + 边缘淡红，为正边缘淡金（2026-12-12 用户：撞完不再亮净分飞走）
     if (GZFX && w === 0 && fx.netSign) schedule(() => fxEdge(fx.netSign < 0 ? 'bad' : 'good'), hit);
   }
-  // 变压器的三叶草（见 DBL）：装上这几份插画；枯黄还是绿由 CSS 按 data-dbl 定
-  function dressDbl(el, tone, arts) {
+  // 变压器的三叶草（见 DBL）：装上三叶或四叶那份插画；枯黄还是绿由 CSS 按 data-dbl 定
+  function dressDbl(el, tone, art) {
     el.dataset.dbl = tone || 'gold';
-    el.innerHTML = arts.map((k) => '<div class="gz-fxart" data-art="' + k + '">' + ART[k] + '</div>').join('');
+    el.innerHTML = '<div class="gz-fxart" data-art="' + art + '">' + ART[art] + '</div>';
   }
-  /* 吃到变压器：茎先冒出来，三片叶子一片片展开，× 和 2 从叶子上长出来；
-   * 明出来的再「嘭」一下长出第四片，2 变成 4。时刻都是毫秒，返回最后一次长完的时刻 */
-  const DBL_T = { stem: 40, leaf: 130, step: 130, ch: 560, four: 1080 };
+  /* 吃到变压器：茎先冒出来，叶子从左到右一片片展开（三叶 / 四叶），× 和 2（4）从叶子上长出来。
+   * 明出来的一开始就是四叶草、只出现 ×4：先 ×2 再换成 ×4 用户看着像 bug（2026-12-24），别再这么做。时刻都是毫秒，两种一样长 */
+  const DBL_T = { stem: 40, leaf: 130, last: 390, ch: 560 };
   function dblGrow(item) {
-    const [a3, a4] = item.querySelectorAll('.gz-fxart'), T = DBL_T;
+    const T = DBL_T, lf = item.querySelectorAll('.lf'), four = lf.length === 4;
     const pop = (el, delay, from, dur) => el.animate([{ transform: from, opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'scale(1.14) rotate(0deg)', offset: 0.6 }, { transform: 'scale(1) rotate(0deg)', opacity: 1 }],
       { duration: dur, delay, easing: 'cubic-bezier(.3, .7, .4, 1)', fill: 'backwards' });
-    pop(a3.querySelector('.st'), T.stem, 'scale(0)', 260);
-    const lf = a3.querySelectorAll('.lf');
-    [0, 2, 1].forEach((k, i) => { pop(lf[k], T.leaf + i * T.step, 'scale(0) rotate(' + [70, 0, -70][i] + 'deg)', 340); snd('tuck', T.leaf + i * T.step + 60); });   // 左、上、右
-    a3.querySelectorAll('.ch').forEach((c, i) => pop(c, T.ch + i * 90, 'scale(0)', 300));
-    const bake = a3.querySelector('.gz-bake');   // 垫底的影子是整株的：叶子长齐了再露出来
-    if (bake) bake.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: T.leaf + T.step * 2 + 200, fill: 'backwards' });
-    if (!a4) return T.ch;
-    a3.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, delay: T.four, fill: 'forwards' });   // 当场换，不要半透明地叠在一起
-    a4.animate([{ transform: 'scale(.86)', opacity: 0 }, { transform: 'scale(.87)', opacity: 1, offset: 0.001 }, { transform: 'scale(1.16)', offset: 0.5 }, { transform: 'scale(1)', opacity: 1 }],
-      { duration: 380, delay: T.four, easing: 'cubic-bezier(.3, .7, .4, 1)', fill: 'backwards' });
-    return T.four;
+    pop(item.querySelector('.st'), T.stem, 'scale(0)', 260);
+    const step = (T.last - T.leaf) / (lf.length - 1), turn = four ? [70, 35, -35, -70] : [70, 0, -70];
+    (four ? [0, 2, 3, 1] : [0, 2, 1]).forEach((k, i) => { pop(lf[k], T.leaf + i * step, 'scale(0) rotate(' + turn[i] + 'deg)', 340); snd('tuck', T.leaf + i * step + 60); });
+    item.querySelectorAll('.ch').forEach((c, i) => pop(c, T.ch + i * 90, 'scale(0)', 300));
+    const bake = item.querySelector('.gz-bake');   // 垫底的影子是整株的：叶子长齐了再露出来
+    if (bake) bake.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: T.last + 200, fill: 'backwards' });
   }
   function playFx(fx, w) {
     if (fx.kind === 'clash') { playClash(fx, w); return; }
     if (fx.kind === 'combo') { playCombo(fx, w); return; }
     const [dx, dy] = FX_DRIFT[w];
-    const dblC = DBL && fx.kind === 'doubler', four = fx.word === '×4';
-    const dur = FX_DUR[dblC && four ? 'doubler4' : fx.kind];
+    const dblC = DBL && fx.kind === 'doubler';
+    const dur = FX_DUR[fx.kind];
     const item = document.createElement('div');
     item.className = 'gz-fxitem kind-' + fx.kind;
     const art = fx.kind === 'pig' || fx.kind === 'sheep' ? ART[fx.kind] : fx.kind === 'slam' ? ART.crown : '';
@@ -5492,7 +5487,7 @@
       (fx.kind === 'doubler' ? '<div class="gz-fxcoin" style="--tone:' + tone.ring + ';color:' + tone.ink + '"><span>' + fx.word + '</span></div>' : '') +
       (fx.kind === 'slam' ? '<div class="gz-fxword">大满贯</div>' : '') +
       (fx.sub ? '<div class="gz-fxscore ' + (fx.sub[0] === '−' ? 'neg' : 'pos') + '">' + fx.sub + '</div>' : '');
-    if (dblC) dressDbl(item, fx.tone, four ? ['dbl', 'dbl4'] : ['dbl']);
+    if (dblC) dressDbl(item, fx.tone, fx.word === '×4' ? 'dbl4' : 'dbl');
     els.fx.appendChild(item);
     bakeIn(item);
     // 声音跟着动作：猪抖身子时哼两声再刨地、羊一出场就咩、变压器落定时叮、全红大红心跳时怦怦、金冠落下时奏一串
@@ -5520,9 +5515,8 @@
         { transform: FT(0, 0, 1), opacity: 1, offset: 0.66 }, ...LAND
       ];
     } else if (dblC) {
-      const t = dblGrow(item);
+      dblGrow(item);
       bloom(['♣'], dblSparks(fx.tone), DBL_T.ch, 170, [16, 72]);
-      if (four) { bloom(['♣'], dblSparks(fx.tone), t, 200, [16, 80]); snd(dblSound(0), t); }
       const o = (ms) => ms / dur;
       frames = [
         { transform: FT(0, 0, 1), opacity: 1 }, { transform: FT(0, 0, 1), offset: o(DBL_T.ch) }, { transform: FT(0, 0, 1.1), offset: o(DBL_T.ch + 150) }, { transform: FT(0, 0, 1), offset: o(DBL_T.ch + 300) },
