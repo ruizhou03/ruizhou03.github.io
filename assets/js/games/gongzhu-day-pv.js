@@ -394,5 +394,7 @@
   .gzmp.is-v-task .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 3; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] ~ [data-tkpane="k"] { grid-column: 1; grid-row: 3; } }
 @media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
+  // 每条之间本来就没有横线（2026-12-23 定稿）：线上 gongzhu-me-pv.css 比这段后到，它那条 border-top 同样高、会盖过来，这里写高一级
+  if (TI) css.textContent += '.gzmp.is-v-task.tk-a .gzmp-tkpane > .gzmp-tk { border: 0; }';
   document.head.appendChild(css);
 })(window);
