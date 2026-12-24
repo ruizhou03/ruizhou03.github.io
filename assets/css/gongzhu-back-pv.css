@@ -150,13 +150,13 @@
 .gzk-moon .gz-pfly-back { box-shadow: none; }
 .gzk-moon .gz-hand .gz-card.gz-card-back { box-shadow: 0 1px 3px rgba(20, 18, 15, 0.18); }
 
-/* 五款桌布同题的牌背（2026-12-24 用户：从这些好看的桌布出发设计牌背）：正中都是画里本来就圆的东西，长着猪鼻孔。
+/* 五款桌布同题的牌背（2026-12-24 用户：从这些好看的桌布出发设计牌背）：正中都是画里本来就圆的东西，长着猪鼻孔；用户要简约、远看认得出，别往里加细节。
  * 图在 assets/images/gongzhu/back/，由项目文件 gongzhu-skin/src/cb.js 画；改了图，这里和 gongzhu-shop-pv.js applyLooks 里的 ?v= 都要加 1 */
-.gzk-shan { --gzbk: url(/assets/images/gongzhu/back/shan.svg?v=1) center / 100% 100% no-repeat, #123f4d; }   /* 千里江山（会员）：山后的红日 */
-.gzk-qing { --gzbk: url(/assets/images/gongzhu/back/qing.svg?v=1) center / 100% 100% no-repeat, #b9606a; }   /* 晴山：春日和一枝桃花 */
-.gzk-pond { --gzbk: url(/assets/images/gongzhu/back/pond.svg?v=1) center / 100% 100% no-repeat, #154a42; }   /* 荷塘：荷花的莲蓬 */
-.gzk-snow { --gzbk: url(/assets/images/gongzhu/back/snow.svg?v=1) center / 100% 100% no-repeat, #2f4d6d; }   /* 雪地：小猪一头栽进雪里的鼻印 */
-.gzk-wheat { --gzbk: url(/assets/images/gongzhu/back/wheat.svg?v=1) center / 100% 100% no-repeat, #96591a; }   /* 麦田：草垛卷 */
+.gzk-shan { --gzbk: url(/assets/images/gongzhu/back/shan.svg?v=2) center / 100% 100% no-repeat, #123f4d; }   /* 千里江山（会员）：两座山后的红日 */
+.gzk-qing { --gzbk: url(/assets/images/gongzhu/back/qing.svg?v=2) center / 100% 100% no-repeat, #b9606a; }   /* 晴山：春日和三朵桃花 */
+.gzk-pond { --gzbk: url(/assets/images/gongzhu/back/pond.svg?v=2) center / 100% 100% no-repeat, #154a42; }   /* 荷塘：一朵荷花，花心的莲蓬 */
+.gzk-snow { --gzbk: url(/assets/images/gongzhu/back/snow.svg?v=2) center / 100% 100% no-repeat, #2f4d6d; }   /* 雪地：雪人的脑袋 */
+.gzk-wheat { --gzbk: url(/assets/images/gongzhu/back/wheat.svg?v=2) center / 100% 100% no-repeat, #96591a; }   /* 麦田：草垛卷 */
 .gzk-shan .gz-deal-card, .gzk-shan .gz-pile-top, .gzk-shan .gz-pfly-back, .gzk-shan .gz-hand .gz-card.gz-card-back, .gzk-shan .gz-back,
 .gzk-qing .gz-deal-card, .gzk-qing .gz-pile-top, .gzk-qing .gz-pfly-back, .gzk-qing .gz-hand .gz-card.gz-card-back, .gzk-qing .gz-back,
 .gzk-pond .gz-deal-card, .gzk-pond .gz-pile-top, .gzk-pond .gz-pfly-back, .gzk-pond .gz-hand .gz-card.gz-card-back, .gzk-pond .gz-back,
