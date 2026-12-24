@@ -397,11 +397,12 @@
       ch.setAttribute('aria-label', cur.label + '余额变化，' + sgn(cur.net));
       ch.classList.remove('is-at'); at = -1;
       // 收支：各类加起来 = 上面那个增减
-      const max = Math.max.apply(null, cur.cats.map((c) => Math.abs(c.n)).concat(1)), cs = $('.gzlg-cats');
+      // 有支出时同每局结算的分数条：0 在正中一道墨线，收入往右、支出往左，两边一个刻度；全是收入时 0 就在最左（2026-12-24 用户：都朝一个方向，正负就模糊了）
+      const max = Math.max.apply(null, cur.cats.map((c) => Math.abs(c.n)).concat(1)), cs = $('.gzlg-cats'), two = cur.cats.some((c) => c.n < 0);
       cs.hidden = !cur.cats.length;
       cs.innerHTML = (RG() ? RG().h2('收支') : '<div class="gzmp-h">收支</div>') + cur.cats.slice().sort((a, c) => c.n - a.n).map((c) =>
         '<button type="button" data-lgc="' + c.k + '" data-go="1"><span class="ic">' + IC[c.k] + '</span><span class="nm">' + c.name + '</span>' +
-        '<i><u class="' + cls(c.n) + '" style="width:' + (c.n ? Math.max(2, Math.abs(c.n) / max * 100).toFixed(1) : 0) + '%"></u></i><b class="' + cls(c.n) + '">' + sgn(c.n) + '</b></button>').join('');
+        '<i' + (two ? ' class="two"' : '') + '>' + (c.n ? '<u class="' + cls(c.n) + '" style="width:' + (Math.abs(c.n) / max * (two ? 50 : 100)).toFixed(1) + '%"></u>' : '') + '</i><b class="' + cls(c.n) + '">' + sgn(c.n) + '</b></button>').join('');
       paintList(b, freshOf(pageSeen));
       pageSeen = seen(b.items);
     }
