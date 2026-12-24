@@ -904,7 +904,44 @@
     '<path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="#b4392c"/>' +
     '<path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="none" stroke="#e9c97a" stroke-width="3" transform="translate(9 7.5) scale(.82)"/>' +
     faceText('×2', 50, 55, 34, 'fill="#fbefe4"') + '</svg>';
-  const DOUBLER_FACE = '<svg class="gz-dbl" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" fill="none" stroke="currentColor" stroke-width="5"/>' +
+  /* ?gzx2=a|b（2026-12-24 预览，不带参数照旧）。用户：猪、羊、全红在任务页用的就是牌桌上那个样子，而且都看得出花色，
+   * 只有变压器是光秃秃一个 ×2——给它一个带 ♣ 的角色，牌面、吃到时的动画、对撞、任务页小图都用这一个。
+   *  a 草花：整只就是一朵 ♣，上瓣是脸、下两瓣是身子，肚皮上写 ×2 / ×4
+   *  b 小变压器：两根通电的瓷瓶，额头一朵小 ♣（和猪额头 ♠、羊额头 ♦ 一样），胸前写 ×2 / ×4
+   * 数字颜色和表情跟着吃到它的人这一局的分走：正分金色、笑，负分灰色、发愁，零分藏蓝、抿嘴（[data-dbl]，见 gongzhu.css）；明出来写 ×4 */
+  const X2 = (/[?&]gzx2=([ab])/.exec(location.search) || [])[1];
+  const DBL = X2 ? (() => {
+    const eye = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="6.3" fill="#fff"/><circle cx="' + (x + 1.2) + '" cy="' + (y + 0.8) + '" r="3.4" fill="#1d1b18"/>';
+    const face = (y, d, my, ln) => {
+      const st = '" stroke="' + ln + '" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+      return eye(60 - d, y) + eye(60 + d, y) +
+        '<path class="m-gold" d="M53.5 ' + my + 'Q60 ' + (my + 8) + ' 66.5 ' + my + 'Z" fill="#7c2f2a" stroke="' + ln + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path class="m-ash" display="none" d="M54 ' + (my + 5.5) + 'q6-7 12 0M' + (54 - d) + ' ' + (y - 6.5) + 'l9-4.5M' + (66 + d) + ' ' + (y - 6.5) + 'l-9-4.5' + st +
+        '<path class="m-navy" display="none" d="M54.5 ' + (my + 1.5) + 'q5.5 5 11 0' + st;
+    };
+    const cheek = (y, d) => '<g fill="#e79a8c" opacity=".85"><ellipse cx="' + (60 - d) + '" cy="' + y + '" rx="4.4" ry="2.7"/><ellipse cx="' + (60 + d) + '" cy="' + y + '" rx="4.4" ry="2.7"/></g>';
+    // 数字按字形的实际外框居中：4 是老式数字、往下拖一截，×4 写小一点才不出肚皮
+    const num = (cy, k) => [['×2', k, 0.294], ['×4', k * 0.88, 0.214]].map(([t, z, d], i) => faceText(t, +(60 - z * 0.036).toFixed(1), (cy + z * d).toFixed(1), z, 'class="' + (i ? 'x4' : 'x2') + '" fill="currentColor" stroke="currentColor" stroke-width="60"')).join('');
+    const shine = (d, c) => '<path d="' + d + '" stroke="' + c + '" stroke-width="4.6" stroke-linecap="round" fill="none"/>';
+    if (X2 === 'a') {
+      // 和羊毛一样：先描一圈外轮廓再整块填色
+      const lobes = [[60, 41, 28], [31, 79, 27], [89, 79, 27], [60, 70, 24]].map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"/>').join('');
+      const stem = '<path d="M51 94c0 9-3 14-10 21h38c-7-7-10-12-10-21Z"/>';
+      return { box: '0 0 120 118', ic: '-6 -2.5 132 132', sparks: ['#4f9063', '#66a673', '#3c6347', '#8bbd8e'],
+        art: '<g fill="#3c6347" stroke="#3c6347" stroke-width="5" stroke-linejoin="round">' + lobes + stem + '</g><g fill="#43774f">' + stem + '</g><g fill="#66a673">' + lobes + '</g>' +
+          shine('M39 35a21 21 0 0 1 9-11M10 74a20 20 0 0 1 8-11', '#b4dbae') + '<ellipse cx="60" cy="86" rx="37" ry="17.5" fill="#fff8e8"/>' + num(86, 37) + face(41, 10.5, 52, '#27462f') + cheek(51.5, 18.5) };
+    }
+    const bolt = '<path d="M44 12l11 6-2-8 14 6-2-8 11 5" fill="none" stroke-linecap="round" stroke-linejoin="round" ';
+    return { box: '0 0 120 112', ic: '-1 -4.5 122 122', sparks: ['#1f1c18', '#c9a03f', '#8a5f28', '#ecc56b'],
+      art: '<path d="M33 34V18M87 34V18" stroke="#8a5f28" stroke-width="13"/><path d="M33 34V18M87 34V18" stroke="#fbefe4" stroke-width="7.5"/>' +
+        '<g fill="#d0453a" stroke="#8a5f28" stroke-width="3"><circle cx="33" cy="12" r="8.5"/><circle cx="87" cy="12" r="8.5"/></g>' + bolt + 'stroke="#8a5f28" stroke-width="7"/>' + bolt + 'stroke="#f3c64f" stroke-width="3.4"/>' +
+        '<rect x="11" y="31" width="98" height="76" rx="24" fill="#ecc56b" stroke="#8a5f28" stroke-width="4"/>' + shine('M20 52a16 16 0 0 1 10-12', '#fbe9b8') +
+        '<rect x="24" y="74" width="72" height="27" rx="12" fill="#fff8e8"/>' + num(87.5, 33) +
+        '<g transform="translate(60 42.5) scale(.92)" fill="#1f1c18"><circle cy="-5.5" r="5"/><circle cx="-5.6" cy="2" r="5"/><circle cx="5.6" cy="2" r="5"/><path d="M-3-3h6v6h-6ZM0 1c0 5-1 7-3.5 9.5h7C1 8 0 6 0 1Z"/></g>' +
+        face(56, 18, 62, '#5b3b14') + cheek(66, 31) };
+  })() : null;
+  const dblSvg = (box) => '<svg class="gz-dbl is-c" viewBox="' + box + '" aria-hidden="true">' + DBL.art + '</svg>';
+  const DOUBLER_FACE = DBL ? dblSvg(DBL.box) : '<svg class="gz-dbl" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" fill="none" stroke="currentColor" stroke-width="5"/>' +
     '<circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>' +
     faceText('×2', 50, 64, 40, 'class="x2" fill="currentColor"') + faceText('×4', 50, 64, 40, 'class="x4" fill="currentColor"') + '</svg>';   // 明出来的变压器显示 ×4（CSS 切换）
   // 变压器的颜色：持有人这一局（不算变压器）的分数为正金色、为负灰色、零分藏蓝——和 ×2 动画同一套
@@ -4883,7 +4920,7 @@
 
   const FX_DRIFT = [[0, 90], [120, 0], [0, -90], [-120, 0]];   // 朝各座位跑的方向（我 / 下 / 对 / 上）
   const FX_GAP = 600;
-  const FX_DUR = { pig: 1900, sheep: 1900, doubler: 1700, allhearts: 2700, slam: 2600, clash: 2900 };
+  const FX_DUR = { pig: 1900, sheep: 1900, doubler: X2 ? 2000 : 1700, allhearts: 2700, slam: 2600, clash: 2900 };
   /* ?gzfx=b（2026-12-12 预览，用户要五条一起看再评）：猪 / 羊 / ×2 / 全红 / 对撞的整体搭配
    *  1 特效演完不在桌心淡掉，缩小飞进吃到的人的头像：头像一抖，分数在头像旁边跳出来
    *  2 变压器：×2 也飞进头像，随后本局分一鼓、当场翻倍滚过去（不盖章）
@@ -5049,6 +5086,7 @@
         '<ellipse cx="46" cy="70" rx="4.5" ry="2.8" fill="#d9786c" opacity=".7"/><ellipse cx="74" cy="70" rx="4.5" ry="2.8" fill="#d9786c" opacity=".7"/>' +
         '<path d="M55 75Q60 80 65 75" stroke="#d9b9a6" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
     })(),
+    dbl: DBL ? DOUBLER_FACE : '',   // 变压器的角色（?gzx2=a|b）
     heart: '<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="#b4392c"/>' +
       '<path d="M22 18c-6 2-10 8-10 14" stroke="#e8857a" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/></svg>',
     // 金冠：渐变金、五个尖、珍珠；正中一颗红方块，冠箍上红桃居中、草花左、黑桃右
@@ -5196,6 +5234,7 @@
     crown: [[0, 6, 12, 'rgba(169, 130, 58, 0.4)']],
     heart: [[0, 6, 10, 'rgba(180, 57, 44, 0.3)']],
   };
+  if (DBL) BAKE.dbl = BAKE.sheep;
   const artImg = {};
   function loadArt() {
     for (const k of Object.keys(BAKE)) {
@@ -5265,10 +5304,11 @@
   }
   // 一个特效元素里的插画 / 大红心：量出它摆出来的大小，垫上影子
   function bakeIn(el) {
-    const art = el.querySelector('.gz-fxart, .gz-fxheart');
-    if (!art) return;
+    el.querySelectorAll('.gz-fxart, .gz-fxheart').forEach((art) => bakeArt(el, art));   // 变压器一变二 / 一变四时有好几份
+  }
+  function bakeArt(el, art) {
     const svg = art.querySelector('svg');
-    const k = art.classList.contains('gz-fxheart') ? 'heart' : el.classList.contains('kind-pig') ? 'pig' : el.classList.contains('kind-sheep') ? 'sheep' : el.classList.contains('kind-slam') ? 'crown' : '';
+    const k = art.classList.contains('gz-fxheart') ? 'heart' : el.classList.contains('kind-pig') ? 'pig' : el.classList.contains('kind-sheep') ? 'sheep' : el.classList.contains('kind-slam') ? 'crown' : el.classList.contains('kind-doubler') ? 'dbl' : '';
     const img = artImg[k];
     if (!k || !svg || !img || !img.complete || !img.naturalWidth) return;
     const vb = svg.viewBox.baseVal, w = parseFloat(getComputedStyle(svg).width), h = w * vb.height / vb.width;
@@ -5323,6 +5363,7 @@
         const tone = DOUBLER_TONE[fx.dbl.tone || 'gold'];
         el.className = 'gz-fxitem kind-doubler is-duel';
         el.innerHTML = '<div class="gz-fxcoin" style="--tone:' + tone.ring + ';color:' + tone.ink + '"><span>' + fx.dbl.word + '</span></div>';
+        if (DBL) dressDbl(el, fx.dbl, 1);
       } else {
         const pig = c === R.PIG;
         el.className = 'gz-fxitem kind-' + (pig ? 'pig' : 'sheep') + ' is-duel';
@@ -5363,7 +5404,8 @@
     snd('charge', dur * 0.33, dur * 0.11);
     snd('boom', hit, three);
     const glyphs = fx.cards.map((c) => (c === R.SHEEP ? '♦' : c === R.PIG ? '♠' : '♣'));
-    const tint = (g) => (g === '♣' ? DOUBLER_TONE[fx.dbl.tone || 'gold'].ink : SUIT_TINT(g));
+    const clubInk = DBL ? DBL.sparks[0] : DOUBLER_TONE[fx.dbl.tone || 'gold'].ink;
+    const tint = (g) => (g === '♣' ? clubInk : SUIT_TINT(g));
     // 撞上：白光 + 参与者的花色四溅
     burst(0, -18, N(three ? 56 : 44), glyphs, tint, hit, three ? 220 : 190, { glow: 'gold', spin: true, size: [16, three ? 80 : 72] });
     // 一团烟：一圈圈灰白的云团鼓起来、往上飘散（引擎的 smoke，参数是拱猪原来那一组）
@@ -5378,7 +5420,7 @@
       const suit = c === R.SHEEP ? 2 : c === R.PIG ? 0 : 3;
       const g = document.createElement('div');
       g.className = 'gz-giant';
-      g.style.color = c === R.DOUBLER ? DOUBLER_TONE[fx.dbl.tone || 'gold'].ink : suit === 2 ? '#b4392c' : '#1f1c18';
+      g.style.color = c === R.DOUBLER ? clubInk : suit === 2 ? '#b4392c' : '#1f1c18';
       g.style.fontSize = (three ? 200 : 260) + 'px';
       g.innerHTML = suitSVG(suit);
       bakeGiant(g, suit, three ? 200 : 260);
@@ -5421,6 +5463,29 @@
     // ?gzfx=b：撞上那一下，要是我自己吃到——净分为负整桌一抖 + 边缘淡红，为正边缘淡金（2026-12-12 用户：撞完不再亮净分飞走）
     if (GZFX && w === 0 && fx.netSign) schedule(() => fxEdge(fx.netSign < 0 ? 'bad' : 'good'), hit);
   }
+  // 变压器的角色（见 DBL）：装 n 份插画；数字写 ×2 还是 ×4、数字颜色和表情都由 CSS 按 is-x4 / data-dbl 切
+  function dressDbl(el, d, n) {
+    el.dataset.dbl = d.tone || 'gold';
+    el.classList.toggle('is-x4', d.word === '×4');
+    el.innerHTML = ('<div class="gz-fxart">' + ART.dbl + '</div>').repeat(n);
+  }
+  // 吃到变压器：当场一变二（明出来的 ×4 再变成四个），再合回一个飞进头像
+  function dblSplit(item, dur) {
+    const arts = [...item.querySelectorAll('.gz-fxart')], four = arts.length === 4, a = four ? 0.28 : 0.3;
+    const at = (x, y, k) => 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
+    arts.forEach((el, i) => {
+      const sx = i % 2 ? 1 : -1, sy = i < 2 ? -1 : 1, late = i > 1;   // 后两份藏在前两份底下，第二次分开才露面
+      const two = at(sx * (four ? 78 : 86), 0, four ? 0.7 : 0.8), end = four ? at(sx * 74, sy * 62, 0.62) : two;
+      const show = i ? 0 : 1;
+      animate(el, [
+        { transform: at(0, 0, 1), opacity: show }, { transform: at(0, 0, 1), opacity: show, offset: a }, { transform: at(0, 0, 0.94), opacity: late ? 0 : 1, offset: a + 0.02 },
+        { transform: two, opacity: late ? 0 : 1, offset: a + 0.1 },
+        ...(four ? [{ transform: two, opacity: 1, offset: a + 0.13 }, { transform: end, opacity: 1, offset: a + 0.23 }] : []),
+        { transform: end, opacity: 1, offset: 0.58 }, { transform: at(0, 0, 0.96), opacity: 1, offset: 0.66 },
+        { transform: at(0, 0, 1), opacity: show, offset: 0.67 }, { transform: at(0, 0, 1), opacity: show }
+      ], { duration: dur, fill: 'forwards' });
+    });
+  }
   function playFx(fx, w) {
     if (fx.kind === 'clash') { playClash(fx, w); return; }
     if (fx.kind === 'combo') { playCombo(fx, w); return; }
@@ -5435,6 +5500,8 @@
       (fx.kind === 'doubler' ? '<div class="gz-fxcoin" style="--tone:' + tone.ring + ';color:' + tone.ink + '"><span>' + fx.word + '</span></div>' : '') +
       (fx.kind === 'slam' ? '<div class="gz-fxword">大满贯</div>' : '') +
       (fx.sub ? '<div class="gz-fxscore ' + (fx.sub[0] === '−' ? 'neg' : 'pos') + '">' + fx.sub + '</div>' : '');
+    const dblC = DBL && fx.kind === 'doubler';
+    if (dblC) dressDbl(item, fx, fx.word === '×4' ? 4 : 2);
     els.fx.appendChild(item);
     bakeIn(item);
     // 声音跟着动作：猪抖身子时哼两声再刨地、羊一出场就咩、变压器落定时叮、全红大红心跳时怦怦、金冠落下时奏一串
@@ -5460,6 +5527,14 @@
         { transform: FT(0, 0, 0.2), opacity: 0 }, { transform: FT(0, 0, 1.12), opacity: 1, offset: 0.16 }, { transform: FT(0, 0, 1), offset: 0.26 },
         { transform: FT(0, -22, 1), offset: 0.36 }, { transform: FT(0, 0, 1), offset: 0.46 }, { transform: FT(0, -13, 1), offset: 0.54 },
         { transform: FT(0, 0, 1), opacity: 1, offset: 0.66 }, ...LAND
+      ];
+    } else if (dblC) {
+      // 和猪、羊一样跳出来 → 一变二（×4 再变四）、分开那一下草花四散 → 合回一个、鼓一下
+      dblSplit(item, dur);
+      bloom(['♣'], DBL.sparks, dur * 0.3, 180, [16, 76]);
+      frames = [
+        { transform: FT(0, 0, 0.2), opacity: 0 }, { transform: FT(0, 0, 1.15), opacity: 1, offset: 0.15 }, { transform: FT(0, 0, 1), offset: 0.24 },
+        { transform: FT(0, 0, 1), offset: 0.65 }, { transform: FT(0, 0, 1.14), offset: 0.7 }, { transform: FT(0, 0, 1), opacity: 1, offset: 0.76 }, ...LAND
       ];
     } else if (fx.kind === 'doubler') {
       frames = [
@@ -9210,7 +9285,7 @@
     window.GZ_NOTICE = notice;   // 别的模块要弹提示也走这里（同一个样子、会排队）
     window.GZ_CARD = (c) => buildCard(c).outerHTML;   // 战绩页（gongzhu-rec-pv.js）借牌面画小牌
     window.GZ_PIG = (mood) => pigHead(++pigSeq + 'ac', mood);   // 账号弹窗（gongzhu-acct-pv.js）借同一只猪头
-    window.GZ_ART = { sheep: ART.sheep, text: faceText };   // 任务页的小图（gongzhu-day-pv.js）借牌桌上那只羊和 ×2 的字形
+    window.GZ_ART = { sheep: ART.sheep, text: faceText, dbl: DBL ? dblSvg(DBL.ic) : '' };   // 任务页的小图（gongzhu-day-pv.js）借牌桌上那只羊和 ×2 的字形
   } catch (_) { mePv = null; }
   const stale = () => { try { settleStale(); } catch (_) { /* 补不上不影响打开 */ } };
   const syncd = window.GongzhuAcct && window.GongzhuAcct.synced;   // 等第一次对账做完再补，免得两台设备各补一次、误弹「留哪一份进度」

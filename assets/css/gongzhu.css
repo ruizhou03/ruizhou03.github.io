@@ -791,8 +791,15 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* 羊本身重心偏下：所有地方都往上提一点 */
 .gz-card[data-card="35"] .gz-face svg { translate: 0 -7%; }
 .gz-dbl { color: #b8924a; }
+.gz-dbl.is-c { color: #a87a24; }   /* 排在下面两条前面，灰 / 蓝才盖得过它 */
 [data-dbl="ash"] .gz-dbl { color: #7b756b; }
 [data-dbl="navy"] .gz-dbl { color: #3d5878; }
+/* 变压器的角色（?gzx2=a|b）：表情跟着数字颜色一起换；特效里的几份叠在同一处，由 JS 分开 */
+[data-dbl="ash"] .gz-dbl .m-gold, [data-dbl="navy"] .gz-dbl .m-gold { display: none; }
+[data-dbl="ash"] .gz-dbl .m-ash, [data-dbl="navy"] .gz-dbl .m-navy { display: inline; }
+.is-x4 .gz-dbl .x2 { display: none; }
+.is-x4 .gz-dbl .x4 { display: inline; }
+.kind-doubler .gz-fxart + .gz-fxart { position: absolute; left: 0; top: 0; }
 /* 规则里点名的牌：和教程一样的小牌，跟着文字走 */
 .gz-rules .gz-card.gz-inline {
   --q: 26px; width: 26px; height: 37px; display: inline-block; vertical-align: middle; position: relative; top: -2px;
