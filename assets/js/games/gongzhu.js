@@ -931,8 +931,91 @@
     faceText('×2', 50, 64, 40, 'class="x2" fill="currentColor"') + faceText('×4', 50, 64, 40, 'class="x4" fill="currentColor"') + '</svg>';   // 明出来的变压器显示 ×4（CSS 切换）
   // 变压器的颜色：持有人这一局（不算变压器）的分数为正 gold、为负 ash、零分 navy——和 ×2 动画同一套（三叶草只有 ash 枯黄，旧圆环是金 / 灰 / 藏蓝）
   function dblTone(cards, ctx) {
-    const v = R.scoreCaptured(cards.filter((x) => x !== R.DOUBLER), ctx).total;
-    return v > 0 ? 'gold' : v < 0 ? 'ash' : 'navy';
+    return toneOf(R.scoreCaptured(cards.filter((x) => x !== R.DOUBLER), ctx).total);
+  }
+
+  /* 三叶草枯 / 绿的切换（2026-12-24 用户：枯了底色也要跟着变，越过临界值时要有过程；手牌里、亮在头像边、桌上、吃牌区都一样）。
+   * 临界 = 座位那行「本局分」显示的数：数到负的那一刻这家的 ♣10 枯下去，回到 0 或正分就返青（rollNumber 每跳一下来报一次）。
+   * 正被吃走的那张例外：大动画一上来就是结果，它跟着按最后的分转（tableDbl），收进吃牌区也是；自己带着 data-dbl，分数落定才摘掉。 */
+  const DBL_TURN = 1000;
+  const dblTurns = [null, null, null, null];   // 每家正在演的：{ ash, t0 }——手牌每次重画都是新元素，从演到的地方接着演
+  const toneOf = (v) => (v > 0 ? 'gold' : v < 0 ? 'ash' : 'navy');
+  function dblCardOf(s) {
+    for (const box of [els.hand, els.seats[s], els.slots[s]]) {
+      const c = box === els.hand && s !== 0 ? null : box.querySelector('.gz-card[data-card="' + R.DOUBLER + '"]:not([data-dbl])');
+      if (c) return c;
+    }
+    return null;
+  }
+  function seatDbl(s, v, still) {
+    const seat = els.seats[s], tone = toneOf(v), old = seat.dataset.dbl;
+    if (old === tone) return;
+    [seat, els.slots[s]].concat(s === 0 ? [els.hand] : []).forEach((x) => { x.dataset.dbl = tone; });
+    const ash = tone === 'ash';
+    if (!old || (old === 'ash') === ash) return;
+    dblTurns[s] = still || !DBL || reduceMotion() ? null : { ash, t0: performance.now() };
+    dblResume(s);
+  }
+  function dblResume(s) {
+    const t = dblTurns[s];
+    if (!t) return;
+    const at = performance.now() - t.t0;
+    if (at >= DBL_TURN) { dblTurns[s] = null; return; }
+    const c = dblCardOf(s);
+    if (c) dblTurn(c, t.ash, at);
+  }
+  // 桌上被吃走的 ♣10：趁特效还在演（四张牌暗着）转成赢家那边的样子，不然牌亮回来又变回出牌人的颜色
+  function tableDbl(done) {
+    const p = done.plays.find((x) => x.card === R.DOUBLER), slot = p && els.slots[p.seat], c = slot && slot.querySelector('.gz-card');
+    if (!c || !DBL) return;
+    const r = match.round, tone = toneOf(R.scoreCaptured(r.captured[done.winner], R.scoreCtx(r)).total), was = slot.dataset.dbl;
+    c.dataset.dbl = tone;
+    if ((was === 'ash') !== (tone === 'ash')) dblTurn(c, tone === 'ash', 0);
+  }
+  /* 演一遍：叶子一片接一片变色——枯是耷拉着缩一下，返青是缩一下再弹开；底色从草心往外洇开。at = 已经演了多少毫秒 */
+  function dblTurn(card, ash, at) {
+    const g = card.querySelector('.gz-dbl ' + (card.classList.contains('is-exposed') ? '.x4' : '.x2'));
+    if (!g || !card.animate) return;
+    if (card._dblOff) card._dblOff();
+    const paths = [...g.querySelectorAll('path')];
+    const look = () => { const c = getComputedStyle(card); return { bg: c.backgroundImage, bd: c.borderTopColor, p: paths.map((x) => { const k = getComputedStyle(x); return { fill: k.fill, stroke: k.stroke }; }) }; };
+    const own = card.dataset.dbl;
+    card.dataset.dbl = ash ? 'navy' : 'ash';
+    const a = look();
+    if (own) card.dataset.dbl = own; else delete card.dataset.dbl;
+    const b = look();
+    const runs = [], run = (el, frames, o) => { const x = el.animate(frames, Object.assign({ fill: 'backwards', easing: 'ease-in-out' }, o)); x.currentTime = at; runs.push(x); return x; };
+    card._dblOff = () => { card._dblOff = null; runs.forEach((x) => { x.onfinish = null; x.cancel(); }); };   // 没演完又要翻回去：先收掉这一遍
+    // 叶子按从左到右排：三叶 0 2 1、四叶 0 2 3 1（和 dblGrow 同一个顺序）；两片下叶上的字（× 和倍数）跟着自己那片动
+    const lf = [...g.querySelectorAll('.lf')], ch = [...g.querySelectorAll('.ch')], four = lf.length === 4;
+    const order = four ? [0, 2, 3, 1] : [0, 2, 1], STEP = four ? 80 : 110;
+    const wait = new Map([[g.querySelector('.st'), ash ? 300 : 0]]);
+    order.forEach((k, i) => {
+      const delay = (ash ? 0 : 90) + i * STEP, turn = (i < lf.length / 2 ? -1 : 1) * (!four && k === 2 ? 0.6 : 1);
+      wait.set(lf[k], delay);
+      const move = ash
+        ? [{ transform: 'none' }, { transform: 'rotate(' + turn * 11 + 'deg) scale(.84)', offset: 0.5 }, { transform: 'none' }]
+        : [{ transform: 'none' }, { transform: 'scale(.8)', offset: 0.28 }, { transform: 'scale(1.13)', offset: 0.66 }, { transform: 'none' }];
+      run(lf[k], move, { duration: 620, delay });
+      if (ch[k]) run(ch[k], move.map((m) => Object.assign({}, m, { transform: m.transform.replace(/rotate\([^)]*\) /, '') })), { duration: 620, delay });
+    });
+    paths.forEach((x, i) => {
+      if (a.p[i].fill === b.p[i].fill && a.p[i].stroke === b.p[i].stroke) return;
+      run(x, [a.p[i], b.p[i]], { duration: 460, delay: (wait.get(x.closest('.lf, .st')) || 0) + 60 });
+    });
+    if (a.bg === b.bg || a.bg === 'none') return;   // 没明出来的是白纸底，只有叶子变
+    // 底色：牌先留着原来的底，新底色铺在上面，用一块软边的圆从草心放大露出来
+    const wash = document.createElement('i');
+    wash.className = 'gz-dblwash';
+    wash.style.backgroundImage = b.bg;
+    const w = card.clientWidth, h = card.clientHeight, cx = w / 2, cy = h * 0.64, D = Math.hypot(cx, cy) * 2 / 0.7;
+    const at2 = (d) => { const size = d + 'px ' + d + 'px', pos = (cx - d / 2) + 'px ' + (cy - d / 2) + 'px'; return { maskSize: size, webkitMaskSize: size, maskPosition: pos, webkitMaskPosition: pos }; };
+    const clear = () => { wash.remove(); card.style.backgroundImage = ''; }, stop = card._dblOff;
+    card._dblOff = () => { stop(); clear(); };
+    card.style.backgroundImage = a.bg;
+    card.prepend(wash);
+    run(wash, [at2(D * 0.12), at2(D)], { duration: 760, delay: 160, fill: 'both', easing: 'cubic-bezier(.4, .1, .4, 1)' }).onfinish = clear;
+    run(card, [{ borderColor: a.bd }, { borderColor: b.bd }], { duration: 420, delay: 340 });
   }
 
   /* 明出来的牌（见 gongzhu.css「明牌牌面」） */
@@ -1116,7 +1199,7 @@
       if (!el) {
         el = buildCard(c);
         el.classList.add('gz-mini');
-        if (hidden.has(c)) el.classList.add('incoming');
+        if (hidden.has(c)) { el.classList.add('incoming'); if (c === R.DOUBLER) el.dataset.dbl = toneOf(sc.total); }   // 见 seatDbl：刚吃进来的按最后的分上色
       }
       el.classList.toggle('is-exposed', ctx.exposed.includes(c));
       old.delete(c);
@@ -1536,7 +1619,9 @@
       el.classList.toggle('neg', n < 0);
       el.classList.toggle('pos', n > 0 && (el.classList.contains('gz-cap-score') || (GZGREEN && el.classList.contains('gz-total'))));
     };
+    const seat = el.classList.contains('gz-cap-score') ? els.seats.findIndex((x) => x && x.contains(el)) : -1;   // 三叶草跟着显示的数枯 / 绿，见 seatDbl
     const settle = () => {
+      if (seat >= 0) { seatDbl(seat, n, prev === undefined); els.seats[seat].querySelectorAll('.gz-caps .gz-card[data-dbl]').forEach((x) => { delete x.dataset.dbl; }); }
       el.textContent = signed(n);
       if (el._lockW && el.dataset.next === undefined) holdScoreW(el, 0);   // 见 GZSTEADY ①（又有牌在飞：位子已经按下一个分留好，别撤）
       sign();
@@ -1552,8 +1637,9 @@
     el._roll = setInterval(() => {
       const t = Math.min(1, (performance.now() - t0) / dur);
       if (t >= 1) { clearInterval(el._roll); settle(); return; }
-      const e = 1 - Math.pow(1 - t, 3);
-      el.textContent = signed(Math.round(from + (n - from) * e));
+      const e = 1 - Math.pow(1 - t, 3), v = Math.round(from + (n - from) * e);
+      el.textContent = signed(v);
+      if (seat >= 0) seatDbl(seat, v);
     }, 30);
   }
 
@@ -1615,12 +1701,13 @@
         }
       }
     }
-    const tone = r ? dblTone(r.captured[s], R.scoreCtx(r)) : 'navy';
-    el.dataset.dbl = tone;
-    els.slots[s].dataset.dbl = tone;
-    if (s === 0) els.hand.dataset.dbl = tone;
     const caps = r ? r.captured[s].filter((c) => !heldCap(c)) : [];
+    const had = !!el.querySelector('.gz-cap-score');
     renderCaps(el.querySelector('.gz-caps'), caps, incoming, null, slide);
+    // 三叶草枯 / 绿看显示着的本局分（见 seatDbl）：没吃过牌算 0；分还在翻、牌还在飞的由 rollNumber 报
+    const sc = el.querySelector('.gz-cap-score');
+    if (!sc || !el.dataset.dbl) seatDbl(s, 0, true);
+    if (sc && sc.dataset.next === undefined && !sc.classList.contains('is-rolling')) seatDbl(s, +sc.dataset.v || 0, !had);
     el.classList.toggle('is-turn', turnSeat() === s);
   }
 
@@ -1795,6 +1882,7 @@
       x += step;
     });
     syncHeartsX2();
+    dblResume(0);
     if (was) flipHand(was);
     // 出牌键乙：明牌一结束两颗键一起原地淡出——先把「不明牌」藏掉的话，「明牌」会先跳到正中再淡掉，看着闪一下
     const away = !!GZBTN && !(myTurn || exposing);
@@ -1867,6 +1955,7 @@
       x += step;
     });
     syncHeartsX2();
+    dblResume(0);
     els.noExpose.hidden = true;
     els.play.disabled = true;
   }
@@ -2342,12 +2431,13 @@
     const sweepMs = reduce ? 1 : Math.round(pace().fly * 1.6);
     const flyers = [];
     plays.forEach((p) => {
-      const slot = els.slots[p.seat];
-      if (!slot.querySelector('.gz-card')) return;
+      const slot = els.slots[p.seat], on = slot.querySelector('.gz-card');
+      if (!on) return;
       const a = slot.getBoundingClientRect();
       const fl = buildCard(p.card);
       fl.classList.add('gz-flyer');
       if (isExposedCard(p.card)) fl.classList.add('is-exposed');
+      if (p.card === R.DOUBLER) fl.dataset.dbl = on.dataset.dbl || slot.dataset.dbl || 'navy';   // 飞着的替身不在座位里，枯 / 绿自己带着
       fl.style.cssText += ';left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px;--q:' + a.width + 'px';
       els.app.appendChild(fl);
       flyers.push({ fl, a });
@@ -2397,6 +2487,7 @@
         const fl = buildCard(c);
         fl.classList.add('gz-flyer', 'gz-mini');
         if (target.classList.contains('is-exposed')) fl.classList.add('is-exposed');
+        if (c === R.DOUBLER) fl.dataset.dbl = target.dataset.dbl || seatEl.dataset.dbl || 'navy';
         fl.style.cssText += ';left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px;--q:' + b.width + 'px';
         els.app.appendChild(fl);
         const fx = ar.left + ar.width / 2 - b.left - b.width / 2, fy = ar.top + ar.height / 2 - b.top - b.height / 2;
@@ -2735,6 +2826,7 @@
     const fl = buildCard(card);
     fl.classList.add('gz-flyer', 'gz-pfly');
     if (target.classList.contains('is-exposed')) fl.classList.add('is-exposed');
+    if (card === R.DOUBLER) fl.dataset.dbl = slot.dataset.dbl || 'navy';
     fl.style.cssText += ';left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px;--q:' + b.width + 'px';
     let bk = null;
     if (back) { bk = document.createElement('span'); bk.className = 'gz-pfly-back'; fl.appendChild(bk); }
@@ -5182,6 +5274,7 @@
       schedule(() => playFx(fx, w), k * FX_GAP);
       end = Math.max(end, k * FX_GAP + (fx.dur || FX_DUR[fx.kind]));
     });
+    schedule(() => tableDbl(done), Math.max(0, end - 150 - DBL_TURN));   // 赶在桌上的牌亮回来（end − 150）之前转完
     return end;
   }
 
