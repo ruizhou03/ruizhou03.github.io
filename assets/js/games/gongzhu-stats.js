@@ -307,7 +307,7 @@
   /* ───── 浏览器部分：localStorage 读写、给 gongzhu.js 的 note、open() ───── */
   /* 「新手五天乐」上线（2026-12-24）以后才有的新号：看猪币账本第一笔是哪天的；还没有账本就看有没有打过牌。老玩家一律 false。
    * 用在 gongzhu-new-pv.js（右上角出不出「新手」）和 gongzhu.js（没改过设置的新号默认打入门机器人） */
-  const NEW_AT = Date.UTC(2026, 11, 24, 23, 0);
+  const NEW_AT = Date.UTC(2026, 11, 24, 22, 36);
   function newborn(me, st) {
     if (st && (st.fold || (Array.isArray(st.games) && st.games.some((g) => g && g.t < NEW_AT)))) return false;
     const t0 = me && Array.isArray(me.led) && me.led[0] && me.led[0].t;
