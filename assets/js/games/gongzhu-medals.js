@@ -118,7 +118,7 @@
     });
   }
   // ?gzmdr=b（2026-12-14 预览，用户：收集勋章要有猪币奖励）：铜 / 银 / 金每枚给多少（整百；会员不加成）
-  // ?gzwk=b（2026-12-24 用户定收到五六成）：500 / 2,000 / 5,000；以前发过的不追回、不补发
-  const REWARD = /[?&]gzwk=b/.test((root.location || {}).search || '') ? [500, 2000, 5000] : [1000, 3000, 10000];
+  // 2026-12-24 用户定收到五六成（?gzwk=0 回旧）：500 / 2,000 / 5,000；以前发过的不追回、不补发
+  const REWARD = /[?&]gzwk=0/.test((root.location || {}).search || '') ? [1000, 3000, 10000] : [500, 2000, 5000];
   root.GongzhuMedals = { svg, state, SERIES, METAL, REWARD, total: SERIES.length * 3 };
 })(typeof window !== 'undefined' ? window : globalThis);
