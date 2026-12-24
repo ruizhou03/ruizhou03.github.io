@@ -503,7 +503,7 @@
       const paint = () => {
         const [n, p] = RENEW[sel], ok = n * p <= bal(), to = Math.max(Date.now(), d.vip || 0) + n * 30 * 864e5;
         m.innerHTML = '<div class="gzsh-rnb" role="dialog" aria-label="续费会员"><h3>续费会员</h3>' +
-          '<div class="gzsh-rn-card"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b>' +
+          '<div class="gzsh-rn-card is-t' + vtier() + '"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b>' +
           '<div class="gzsh-rn-dt"><span><small>' + (vipOn() ? '现在到期' : '已于') + '</small><em>' + ymd(d.vip) + '</em></span><i aria-hidden="true">→</i><span class="is-new"><small>续费后</small><em>' + ymd(to) + '</em></span></div></div>' +
           '<div class="gzsh-rn-opts" role="radiogroup">' + RENEW.map(([k, q], i) => {
             const tot = k * q, save = k * 30000 - tot, poor = tot > bal();
@@ -550,6 +550,7 @@
      * 「会员专属外观」三款（点了去商店那一栏），底下金色「续费会员」。会员过期了：卡变灰写「已过期」，底下「重新开通」 */
     const GZVC = !/[?&]gzvc=0/.test(location.search), GZVN = !/[?&]gzvn=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvn=0 回旧
     const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/></svg>';   // 2026-12-13 用户说上线：默认开，?gzvc=0 回旧
+    const GZVD = (/[?&]gzvd=([abc])/.exec(location.search) || [])[1] || '';   // 白天的会员中心预览（样子在 gongzhu-day-pv.js club）
     let vc = null;
     function vcHtml() {
       const on = vipOn(), now = Date.now();
@@ -609,7 +610,7 @@
     function clubHtml(D, card, st) {
       const vd = st === 'none' ? 0 : vdays(), tr = st === 'none' ? -1 : vtier(), nx = VT[tr + 1], mx = VT[2][0];
       const more = '<button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-      return D.club({ card, u: Math.min(1, vd / mx), st: st === 'on' ? '' : st, posts: VT.map(([dd, nm], i) => ({ u: dd / mx, card: miniCard(i), nm, sub: dd ? '满 ' + dd + ' 天' : '开通即得', st: i < tr ? 'past' : i === tr ? 'cur' : '' })) }) +
+      return D.club({ lit: GZVD, card, u: Math.min(1, vd / mx), st: st === 'on' ? '' : st, posts: VT.map(([dd, nm], i) => ({ u: dd / mx, card: miniCard(i), nm, sub: dd ? '满 ' + dd + ' 天' : '开通即得', st: i < tr ? 'past' : i === tr ? 'cur' : '' })) }) +
         '<div class="gzvc-lvl">' + (st === 'on' ? '<span>' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] : '已是最高一档') + '</span>' : st === 'pause' ? '<span>累计 ' + vd + ' 天</span>' : '') + more + '</div>';
     }
     function vnHtml(card, rank, tile, D) {
@@ -656,6 +657,7 @@
       if (!vc) return;
       const body = vc.querySelector('.gzvc-in'), y = vc.querySelector('.gzmp-body').scrollTop;
       vc.classList.toggle('is-day', !!(GZVT && GZVN && GZVP && DAY()));
+      if (GZVD) { vc.classList.toggle('is-lit', vc.classList.contains('is-day')); vc.dataset.vd = GZVD; }
       body.innerHTML = vcHtml();
       if (just) body.querySelector('.gzvc-card').classList.add('is-just');
       if (!vc.__fly) vc.querySelector('.gzsh-bal b').textContent = fmt(bal());
