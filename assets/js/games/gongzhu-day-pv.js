@@ -2,7 +2,7 @@
  * 两页一个样子：上面是天，中间一条起伏的山脊就是进度条，山脊以下的白地一直铺到屏幕最底，内容直接摆在地上，没有卡片边框。
  *   签到：小猪沿山脊走，七步一个大奖（第 7 步是一堆猪币）
  *   任务：小羊沿山脊走，今天领完一条走一步；路上有宝箱（2026-12-23 用户：全做完也要有特殊奖励，和签到对上）：半路一只木箱、山顶一只红漆箱，
- *         走到了自己打开，没走到点一下看里面有什么。底下按 对局 / 成就 / 账号 一路排下来，不分栏切换
+ *         走到了点它打开（2026-12-25 用户：不自己开），没走到点一下看里面有什么。箱子怎么画、怎么动都在 gongzhu-chest.js。底下按 对局 / 成就 / 账号 一路排下来，不分栏切换
  * 只管画：数和按键都在 gongzhu-me-pv.js（signTop / taskTop / tkRow）、gongzhu-id-pv.js（新手任务、账号那三条）。?gzmn=0 的旧合页不用它 */
 (function (root) {
   'use strict';
@@ -24,34 +24,16 @@
   const coin = (x, y, s) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.8"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></g>';
   const SPADE = 'M0-9.5c3.6 4.4 8.8 6.6 8.8 11 0 3.2-3 4.8-5.6 3.6-.8-.4-1.5-1-2-1.8l1.3 5.7h-5l1.3-5.7c-.5.8-1.2 1.4-2 1.8-2.6 1.2-5.6-.4-5.6-3.6 0-4.4 5.2-6.6 8.8-11Z';
   const PILE = '<svg viewBox="0 0 84 62" aria-hidden="true">' + coin(12, 10, 0.86) + coin(44, 9, 0.86) + coin(27, -1, 0.92) + coin(-1, 32, 0.92) + coin(55, 32, 0.92) + coin(26, 30, 1) + '</svg>';
-/* 任务宝箱：top = 山顶那只（红漆金边、黑桃锁），不带 top = 半路那只（木箱）；open = 开着、冒猪币。两只都不和新手宝箱（gongzhu-id-pv.js CHEST）共用，免得认混 */
-  let gid = 0;
-  function chest(top, open, rope) {
-    const I = '#1d1b18', C = top ? { b: '#a93226', l: '#c4473a', d: '#6d1c14', g: '#efcb6b', e: '#a9802f' } : { b: '#b8733d', l: '#d18b4f', d: '#5d3518', g: '#e3c27a', e: '#9a7433' }, id = 'gzdyc' + (++gid);
-    const band = (y0, y1) => [27, 93].map((x) => '<path d="M' + (x - 5) + ' ' + y0 + 'h10v' + (y1 - y0) + 'h-10Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('');
-    const body = '<path d="M10 56h100v34a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8Z" fill="' + C.b + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M12 76h96" stroke="' + I + '" stroke-width="1.6" opacity=".22"/>' + band(56, 98) +
-      '<path d="M8 52h104v9H8Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6" stroke-linejoin="round"/>';
-    const lock = top ? '<circle cx="60" cy="63" r="13" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6"/><path transform="translate(60 63) scale(.86)" d="' + SPADE + '" fill="' + I + '"/>'
-      : '<rect x="49" y="50" width="22" height="25" rx="5.5" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6"/><path d="M60 59v7" stroke="' + I + '" stroke-width="3.6" stroke-linecap="round"/>';
-    const sh = '<ellipse cx="60" cy="101" rx="52" ry="4.5" fill="' + I + '" opacity=".12"/>';
-    // rope：吊在圆点底下（?gzti=0 回旧）。svg 的上沿 = 圆点的正中，两股绳从圆点下沿拉到箱子的两条箍上，晃的时候整个绕着圆点转，绳子不会断开
-    const tie = (y, y1) => '<path d="M60 ' + y + 'L27 ' + y1 + 'M60 ' + y + 'L93 ' + y1 + '" fill="none" stroke="#a9802f" stroke-width="4.6" stroke-linecap="round"/>';
-    if (!open) return '<svg viewBox="' + (rope ? '0 -30 120 136' : '0 0 120 106') + '" aria-hidden="true">' + (rope ? tie(-9, 15) : sh) + body + '<path d="M10 54V34a20 20 0 0 1 20-20h60a20 20 0 0 1 20 20v20Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/>' +
-      [27, 93].map((x) => '<path d="M' + (x - 5) + ' 53V' + (x < 60 ? 16 : 14.6) + 'q5-1.6 10 0V53Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('') + '<path d="M37 20.5h30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M8 49h104v9H8Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6" stroke-linejoin="round"/>' + lock + '</svg>';
-    return '<svg viewBox="' + (rope ? '0 -48 120 154' : '0 -18 120 124') + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.d + '"/><stop offset="1" stop-color="#2b120b"/></linearGradient></defs>' + (rope ? tie(-27, -6) : sh) +
-      '<path d="M14 52 6 12A20 20 0 0 1 26-12h68a20 20 0 0 1 20 24l-8 40Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M20 52 14 14A13 13 0 0 1 27-2h66a13 13 0 0 1 13 16l-6 38Z" fill="url(#' + id + ')" stroke="' + I + '" stroke-width="1.8"/>' +
-      (open === 'empty' ? '' : '<g>' + coin(16, 22, .82) + coin(76, 22, .82) + coin(32, 8, .9) + coin(60, 9, .9) + coin(28, 30, .86) + coin(64, 30, .86) + '</g><g class="gzrd-big">' + coin(41, 14, 1.18) + '</g>') +
-      body + lock + '</svg>';
-  }
   /* o = { kind: 'sign' | 'task', at: 走了几步, n: 一共几步, joy: 高兴（今天签了 / 有领过）, head: 左上角那段 html, end: 终点上的字,
-   *       box: 宝箱 [{ i: 第几步, heat: 跳得多欢 1–3, st: '' | 'ready' 能开 | 'got' 开过, k: 'sgz' = 签到的 }]，i = n 的那只在山顶；past = 山顶那只放在最后一步再过去一点：最后一步自己也有圆点，走到了站在箱子边上不挡着；签到不给 box 就还是一堆猪币 + end } */
+   *       box: 宝箱 [{ i: 第几步, can: 能开, got: 开过, k: 'sgz' = 签到的 }]，怎么动由 at / i 和 can / got 定（gongzhu-chest.js），i = n 的那只在山顶；past = 山顶那只放在最后一步再过去一点：最后一步自己也有圆点，走到了站在箱子边上不挡着；签到不给 box 就还是一堆猪币 + end } */
   /* 宝箱和圆点、终点的位置（2026-12-24 用户：两个宝箱和点、终点的关系要理顺，已默认，?gzbx=0 回旧）：
    * 每只宝箱对一个大一圈、描金的圆点，路到最后一个圆点就停，那里就是终点，走完猪 / 羊正好站在上面。
    * 半路的木箱挂在自己圆点正下方，一小截虚线连着；终点的红箱落在最后一个圆点再过去的坡顶上、猪 / 羊面前。
    * 用户否过的：两只都在路下面；红箱在终点圆点正上方、羊停在它前面（像没走到头）；羊跳进红箱。
    * 猪 / 羊脚踩在圆点上沿，圆点、宝箱、猪羊互相都不压 */
   const BX = !/[?&]gzbx=0/.test(root.location.search);
-  const boxHtml = (b, top, rope) => '<button type="button" class="bx' + (top ? ' is-top' : '') + (b.st ? ' is-' + b.st : ' is-h' + b.heat) + '" data-' + (b.k || 'tkz') + '="' + b.i + '" aria-label="宝箱">' + chest(top, b.st === 'got' ? 'empty' : '', rope) + '</button>';
+  const CH = root.GZChest;
+  const boxHtml = (b, n, top, rope) => CH.btn({ red: top, rope, n, m: b.i, can: b.can, got: b.got, cls: 'bx' + (top ? ' is-top' : ''), attr: 'data-' + (b.k || 'tkz') + '="' + b.i + '"' });
   function scene(o) {
     const S = root.GongzhuSocial || {}, sg = o.kind === 'sign', u = Math.min(1, o.at / o.n), A = '#efdccf', B = '#ead2c4';
     const hang = BX && !!o.box, bxAt = (i) => hang && o.box.some((b) => b.i === i);
@@ -67,8 +49,8 @@
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + (hang ? line(yy, -3, 1, 120) : line(yy, -3, 4, 200)) + '"/></svg>' +
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
       dots + (hang ? tuft(0.14, 106, 20) + tuft(0.36, 100, 22) + tuft(TI ? 0.82 : 0.74, 84, 20) + tuft(0.96, 92, 24) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
-      (hang ? '' : '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>') +
-      ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b, b.i === o.n, TI && hang && b.i !== o.n) + '</span>').join('') +
+      (hang ? '' : '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, o.at, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>') +
+      ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b, o.at, b.i === o.n, TI && hang && b.i !== o.n) + '</span>').join('') +
       '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span></div></div>';
   }
   /* 商店（2026-12-23 用户：照签到 / 任务的一体式来）：同一片天和山，最前面那座山坡铺着桌布，牌扇（或头像框）立在坡上，背后是太阳。
@@ -141,7 +123,7 @@
     el.className = nw.className + (go ? ' is-walk' : ''); el.dataset.at = at;
     el.querySelector('.hd').innerHTML = nw.querySelector('.hd').innerHTML;
     em[0].forEach((x, i) => { x.className = em[1][i].className; });
-    bx[0].forEach((x, i) => { const y = bx[1][i]; if (x.classList.contains('is-got') !== y.classList.contains('is-got')) x.replaceWith(y); else x.className = y.className; });
+    bx[0].forEach((x, i) => CH.swap(x, bx[1][i]));
     if (go) walk(el, a0);
   }
 
@@ -239,7 +221,7 @@
     const pre = () => { if (de.dataset.gzft === was) return; was = de.dataset.gzft; (ST_ART[was] || []).concat(GD ? (ST_ART[was] ? was : 'paper') + '-front' : []).forEach((f) => { new Image().src = '/assets/images/gongzhu/set/' + f + '.svg?v=1'; }); };
     pre(); new MutationObserver(pre).observe(de, { attributes: true, attributeFilter: ['data-gzft'] });
   }
-  root.GongzhuDay = { scene, walk, pos, step, ic, bar, chest, shop, club, podium, settle };
+  root.GongzhuDay = { scene, walk, pos, step, ic, bar, shop, club, podium, settle };
 
   root.GongzhuDay.kit = { cloud, tree, tuft, hill, line, far, mid, yy, H };   // 战绩页 / 流水页的山脊走势图（gongzhu-ridge-pv.js）、设置页 / 教程页（gongzhu-set-pv.js）也用这几样
   const css = document.createElement('style');
@@ -281,7 +263,7 @@
 .gzdy .end svg { display: block; width: 66px; overflow: visible; }
 .gzdy .end b { font: 700 16px/1.2 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
 .gzdy .bx { display: grid; justify-items: center; gap: 3px; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gzdy .bx svg { width: 44px; transform-origin: 50% 100%; } .gzdy .bx.is-top svg { width: 64px; } .gzdy.has-bx .end { transform: translate(-33%, calc(-100% + 7px)); }
+.gzdy .bx svg { width: 44px; } .gzdy .bx.is-top svg { width: 64px; } .gzdy.has-bx .end { transform: translate(-33%, calc(-100% + 7px)); }
 .gzdy.is-past .sp { right: max(94px, calc(50% - 280px)); } .gzdy.is-past .end { left: calc(100% + 26px); transform: translate(0, calc(-100% + 7px)); }
 .gzdy .way { display: grid; justify-items: center; transform: translate(-50%, 17px); }
 .gzdy .way::before { content: ''; position: absolute; left: 50%; top: -11px; height: 11px; border-left: 2.5px dotted #cdb99b; margin-left: -1px; }
@@ -296,27 +278,14 @@
 @media (max-width: 599px) { .gzdy.is-hang { --pg: clamp(56px, 8.5vh, 80px); } .gzdy.is-hang .sp { left: 38px; right: 100px; } .gzdy.is-hang .who { margin-left: calc(var(--pg) * -.5 - 3px); } .gzdy.is-hang.is-at0 .who { margin-left: calc(var(--pg) * -.5 - 5px); } }
 /* 小屏箱子再小一点，跳起来也碰不到旁边的圆点 */
 @media (max-width: 374px) { .gzdy.is-hang .sp { right: 82px; } .gzdy.is-hang .way { transform: translate(-50%, 24px); } .gzdy.is-hang .way::before { top: -13px; height: 11px; } .gzdy.is-hang .way.is-up { transform: translate(46px, calc(-100% + 6px)); } .gzdy.is-hang .bx svg { width: 38px; } .gzdy.is-hang .bx.is-top svg { width: 50px; } }
-.gzdy.is-rope .way:not(.is-up) { transform: translate(-50%, 0); } .gzdy.is-rope .way:not(.is-up)::before { display: none; } .gzdy.is-rope .way:not(.is-up) .bx svg { width: 52px; transform-origin: 50% 0; animation-name: gzdySwing; }
-.gzdy.is-rope .way:not(.is-up) .bx.is-h2 svg { animation-duration: 3.4s; } .gzdy.is-rope .way:not(.is-up) .bx.is-h3 svg { animation-duration: 2.7s; } .gzdy.is-rope .way:not(.is-up) .bx.is-ready svg { animation: gzdySwingR 1.2s ease-in-out infinite; }
-@keyframes gzdySwing { 0%, 52%, 100% { transform: none; } 9% { transform: rotate(calc(var(--sw, 1) * 6deg)); } 20% { transform: rotate(calc(var(--sw, 1) * -5deg)); } 31% { transform: rotate(calc(var(--sw, 1) * 3deg)); } 42% { transform: rotate(calc(var(--sw, 1) * -1.5deg)); } }
-@keyframes gzdySwingR { 0%, 100% { transform: rotate(calc(var(--sw, 1) * -6deg)); } 50% { transform: rotate(calc(var(--sw, 1) * 6deg)); } }
+.gzdy.is-rope .way:not(.is-up) { transform: translate(-50%, 0); } .gzdy.is-rope .way:not(.is-up)::before { display: none; } .gzdy.is-rope .way:not(.is-up) .bx svg { width: 52px; }
 @media (max-width: 340px) { .gzdy.is-rope { --sw: .4; } }   /* 最窄的屏圆点挤，晃小一点才不碰到旁边那颗 */
-.gzdy .bx.is-got { opacity: .75; }
-/* 旁边不写奖励，点开才看到；离它越近跳得越勤（照新手宝箱，2026-12-23 用户） */
-.gzdy .bx.is-h1 svg { animation: gzdyBox 4.2s ease-in-out infinite; } .gzdy .bx.is-h2 svg { animation: gzdyBox 2.8s ease-in-out infinite; } .gzdy .bx.is-h3 svg { animation: gzdyBox 1.9s ease-in-out infinite; }
-.gzdy .bx.is-ready svg { animation: gzdyBox 1s ease-in-out infinite; }
-@keyframes gzdyBox { 0%, 45%, 100% { transform: none; } 10% { transform: scale(1.06, .92); } 22% { transform: translateY(-9px) rotate(-5deg); } 32% { transform: translateY(-3px) rotate(4deg); } }
 .gzdy .who { left: calc(var(--u) * 100%); top: var(--y); width: var(--pg); height: var(--pg); margin: calc(var(--pg) * -.815) 0 0 calc(var(--pg) * -.5); }
 .gzdy .who svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .gzdy.is-walk .who { transition: left .11s linear, top .11s linear, margin .3s ease-out; } .gzdy.is-walk .r1 { transition: clip-path .11s linear; }
 .gzdy.is-walk .gzp-la rect { animation: gzp-leg .15s ease-in-out infinite alternate; } .gzdy.is-walk .gzp-lb rect { animation: gzp-leg .15s ease-in-out infinite alternate-reverse; }
 .gzdy.is-walk .who svg { animation: gzdyBob .22s ease-in-out infinite alternate; } @keyframes gzdyBob { to { transform: translateY(-3px); } }
 .gzdy.is-joy .gzp-joy { display: inline; } .gzdy.is-joy .gzp-eye { display: none; }
-.gztz-art { position: relative; width: 150px; margin: 0 auto; } .gztz-art > svg:first-child { display: block; width: 100%; overflow: visible; transform-origin: 50% 100%; animation: gztzPop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
-.gztz-art.is-shut { width: 128px; } .gztz-art.is-shut > svg:first-child { animation: none; }
-.gztz-art .st { position: absolute; left: 50%; top: 50%; width: 200px; transform: translate(-50%, -54%); overflow: visible; pointer-events: none; }
-@keyframes gztzPop { 0% { transform: scale(1.12, .74); } 55% { transform: scale(.95, 1.08); } 100% { transform: none; } }
-.gztz-peek .gzmp-ra { grid-template-columns: 1fr; }
 /* 签到：月历直接摆在地上，格子跟着屏幕高低长；主键在最底 */
 .gzmp.is-v-sign .gzmp-act.is-rw.sq { flex: none; box-sizing: border-box; width: 100%; max-width: 520px; margin: 2px auto 0; padding: 0 20px; gap: 6px; --ch: clamp(44px, 7.7vh, 72px); }
 /* 一格里日期占上面三分之二，猪币 + 数排成底下一行（2026-12-23 用户：奖励别占那么多地方；日期第一版太大太靠上，缩小、往下挪了）；没奖励的日子日期也在同一高度，一行看过去是齐的 */
@@ -367,7 +336,7 @@
 .gzmp.is-v-task.is-tks .gzmp-tk .t { transition: color .2s; } .gzmp.is-v-task.is-tks .gzmp-tk .ti { transition: opacity .2s; }
 /* 顶上切换分类 */
 .gzmp.is-v-task.is-tks .gzmp-tkpane[hidden] { display: none; } .gzmp.is-v-task.is-tks .gzmp-tkpane::before { display: none; }
-.gztk-bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 14px 20px 8px; background: #fffdf8; }
+.gztk-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 14px 20px 8px; background: #fffdf8; }
 .gztk-bar::before, .gztk-bar::after { content: ''; flex: 1; height: 1px; background: #ded3c0; }
 .gztk-bar .gzmp-tktabs button { padding: 8px 20px; font-size: 15px; } .gztk-bar .gzmp-tktabs [data-tktab="k"] { display: none; }
 .gztk-bar .gzmp-tktabs button i { top: -8px; right: 2px; }
@@ -539,7 +508,7 @@ html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
 .gzdy .post .mc { left: -31px; bottom: 65px; width: 68px; height: 42px; } .gzdy .post .mc .rg { position: absolute; z-index: 1; left: 0; top: -15px; width: 68px; height: 24px; fill: none; stroke: #c99a3a; stroke-width: 1.5; stroke-linecap: round; } .gzdy .post .mc .rg circle { fill: #2a1e0e; stroke: #d9b45c; stroke-width: .7; } .gzdy .post .mc .gzvt-mini { margin: 0; transform: scale(.708); transform-origin: 0 0; border-radius: 9px; box-shadow: 0 4px 8px rgba(122, 82, 20, .3); }
 .gzdy .post.is-cur .mc .gzvt-mini { box-shadow: 0 0 0 2.5px #fff6dc, 0 0 0 4px #c99a3a, 0 5px 12px rgba(122, 82, 20, .4); }
 .gzdy .post .nm { left: -44px; top: 17px; width: 88px; display: grid; justify-items: center; gap: 4px; } .gzdy .post .nm b { font-size: 14px; line-height: 1; color: #f6e8c4; } .gzdy .post .nm small { font-size: 11.5px; line-height: 1; color: rgba(246, 232, 196, .65); white-space: nowrap; }
-.gzdy .post.is-hi .mc { animation: gzdyBox 1s ease-in-out 2; }
+.gzdy .post.is-hi .mc { animation: gzdyBox 1s ease-in-out 2; } @keyframes gzdyBox { 0%, 45%, 100% { transform: none; } 10% { transform: scale(1.06, .92); } 22% { transform: translateY(-9px) rotate(-5deg); } 32% { transform: translateY(-3px) rotate(4deg); } }
 .gzdy .cd .gzvc-buy small { white-space: nowrap; }
 @media (max-width: 350px) { .gzdy .cd .gzvc-card { padding: 14px 18px 13px; } .gzdy .cd .gzvc-ch .gzsh-mc-em { width: 28px; height: 28px; } .gzdy .cd .gzvc-ch :is(b, small) { font-size: 18px; } .gzdy .cd .gzvc-ch b { letter-spacing: .18em; } .gzdy .cd .gzvc-cf b { font-size: 17px; letter-spacing: .02em; } }
 .gzmp.gzvc.is-day .gzvc-lvl { display: flex; align-items: center; justify-content: center; gap: 6px 16px; flex-wrap: wrap; margin: 0; padding: 0 20px 4px; font-size: 13px; color: rgba(246, 232, 196, .75); background: #241d16; } .gzmp.gzvc.is-day .gzvc-lvl .gzvc-perkbtn { margin: 0; padding: 6px 0; }
@@ -573,7 +542,7 @@ html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
 @media (max-width: 350px) { .gzvc-gold { padding-left: 14px; padding-right: 14px; } .gzvg-4 b { font-size: 19px; } .gzvg-4 li:nth-child(3) b { font-size: 15px; } .gzvg-n b { font-size: 23px; } .gzvc-gold h3 { gap: 10px; font-size: 15px; letter-spacing: .08em; } }
 @media (min-width: 900px) { .gzmp.is-v-task:not(.is-tks) .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
   .gzmp.is-v-task:not(.is-tks) .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 3; } .gzmp.is-v-task:not(.is-tks) .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } .gzmp.is-v-task:not(.is-tks) .gzmp-tks > [data-tkpane="a"] ~ [data-tkpane="k"] { grid-column: 1; grid-row: 3; } }
-@media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
   // 每条之间本来就没有横线（2026-12-23 定稿）：线上 gongzhu-me-pv.css 比这段后到，它那条 border-top 同样高、会盖过来，这里写高一级
   if (TI) css.textContent += '.gzmp.is-v-task.tk-a .gzmp-tkpane > .gzmp-tk { border: 0; }';

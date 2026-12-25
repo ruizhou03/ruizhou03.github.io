@@ -7,7 +7,7 @@
  *   · 任务一开始就都在记进度，可以提前做完。提前做完的：任务键写「待解锁」、礼盒小跳着等，到了那天自动变成能领、能开
  *   · 15 项任务全做完、到了第 5 天，坡顶的新手宝箱能开（不看礼盒开没开）。设密码、绑邮箱、放桌面、和好友联机放在「更多奖励」，不卡礼盒；前三样的奖励照原来的流程自动发（gongzhu-id-pv.js / gongzhu-acct-pv.js），这里只显示做没做
  *   · 7 天过了：做完没领的还能领（图标留着，领完就收），没做完的不再算；账号三条回到任务页「福利」那边
- *   · 礼盒的样子跟着进度走：0 / 3 不动 → 1 / 3 偶尔晃 → 2 / 3 轻跳一下 → 提前做完、还没到那天 = 轻跳两下 → 能开 = 跳两下、一道柔光扫过盒面、旁边闪几颗小星。用户 12-24：背后的光芒、光环「过于廉价」，蹦太高「太夸张」，要「比较收敛的光影」；没到那天不要光、也不要画锁。页面上没有「打开」的大按钮、也不写明天能领什么
+ *   · 礼盒、宝箱怎么动只看做了几项和能不能领，和签到、任务的宝箱同一套（gongzhu-chest.js）；够条件了也要点了才开。用户 12-24：背后的光芒、光环「过于廉价」，蹦太高「太夸张」，要「比较收敛的光影」；没到那天不要光、也不要画锁。页面上没有「打开」的大按钮、也不写明天能领什么
  *   · 自己跳的弹窗只有一张宣传画「新手五天乐」：第 1 天打完牌（或学完教程）第一次回到主页面、第 2 天起每天第一次打开；那天已经自己点进来过就不弹
  * 存档 gz.nw.v1（跟账号走）= { d0 第几天从哪天数, got 领过的任务, open 开过的礼盒, felt 挑的桌布, box 开过宝箱, emo 互动过, hi 哪天弹过, end 到期那一刻的进度 }，做了事才写。
  *   局数、羊、变压器、第一、得分为正、真人局 = gz.stats.v1 的 cum（gongzhu-stats.js 每局结束时加）；教程 = gz.tutdone.v1；账号三样问 GongzhuId.acct()
@@ -110,8 +110,8 @@
   const done = (t) => !!S.got[t[0]] || val(t) >= t[3], isGot = (t) => (ACCT[t[0]] ? done(t) : !!S.got[t[0]]);
   const can = (t, i) => !isGot(t) && done(t) && (i == null || i < S.d);   // 能领：做完了、也到那天了（更多奖励不看天）
   const nDone = (i) => TASKS[i].filter(done).length;
-  // 礼盒：got 开过 / ready 能开 / hold 提前做完、等那一天 / p0 p1 p2 做了几项
-  const bst = (i) => (S.open[i] ? 'got' : nDone(i) < 3 ? 'p' + nDone(i) : i < S.d ? 'ready' : 'hold');
+  // 礼盒这会儿的样子（gongzhu-chest.js of）：got 开过 / ready 能开 / s3 提前做完、等那一天 / s0 s1 s2 做了几项
+  const CH = root.GZChest, bof = (i) => CH.of(nDone(i), 3, nDone(i) === 3 && i < S.d, S.open[i]), bst = (i) => bof(i).st;
   const at = () => { let i = 0; while (S.open[i]) i++; return i; };   // 小猪走到第几个圆点：前面的礼盒都开过
   // 坡顶宝箱看的是任务，不看礼盒开没开：15 条全做完、到了第 5 天就能领（用户 12-24：重心放在「完成全部新手任务」）
   const allDone = () => TASKS.flat().every(done), boxReady = () => !S.box && S.d >= N && allDone();
@@ -137,14 +137,10 @@
   // 盒身一直伸到盖子底下：盖子颠起来的时候只露出更多盒身，不会有空隙
   // 能开的那只（on）多两样：一道斜斜的柔光扫过盒面（盒身、盖子各裁各的，不会漏到外面），扫完旁边闪三颗小星
   let gid = 0;
-  const clip = (d, w) => { const id = 'gznwc' + (++gid); return '<clipPath id="' + id + '">' + d + '</clipPath><g clip-path="url(#' + id + ')" stroke="none"><g class="sw"><path d="' + w + '" fill="#fff" opacity=".42"/></g></g>'; };
-  const star = (x, y, k, n) => '<path class="st s' + n + '" d="M' + x + ' ' + (y - k) + 'Q' + x + ' ' + y + ' ' + (x + k) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + k) + 'Q' + x + ' ' + y + ' ' + (x - k) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - k) + 'Z" fill="#e2a63a" stroke="none"/>';
   const GLINT = 'M9 10H17L5 50H-3ZM20 10H23L11 50H8Z';
-  const gbox = (on) => '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"><g class="gb"><path d="M5.5 15.5h37v27a3.5 3.5 0 0 1-3.5 3.5H9a3.5 3.5 0 0 1-3.5-3.5Z" fill="' + RED + '"/><path d="M19.5 15.5h9V46h-9Z" fill="' + GOLD + '"/>' + (on ? clip('<rect x="6.5" y="16.5" width="35" height="28.5" rx="2.5"/>', GLINT) : '') + '</g>' +
-    (on ? LID.replace(/<\/g>$/, clip('<rect x="3.5" y="14" width="41" height="7.5" rx="1.6"/>', GLINT) + '</g>') : LID) + '</g>' + (on ? star(49, 5, 6, 1) + star(-2, 9, 4.6, 2) + star(52, 27, 3.8, 3) : '') + '</svg>';
+  const gbox = (on) => '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"><g class="gb"><path d="M5.5 15.5h37v27a3.5 3.5 0 0 1-3.5 3.5H9a3.5 3.5 0 0 1-3.5-3.5Z" fill="' + RED + '"/><path d="M19.5 15.5h9V46h-9Z" fill="' + GOLD + '"/>' + (on ? CH.sweep('<rect x="6.5" y="16.5" width="35" height="28.5" rx="2.5"/>', GLINT) : '') + '</g>' +
+    (on ? LID.replace(/<\/g>$/, CH.sweep('<rect x="3.5" y="14" width="41" height="7.5" rx="1.6"/>', GLINT) + '</g>') : LID) + '</g>' + (on ? CH.stars([[49, 5, 6], [-2, 9, 4.6], [52, 27, 3.8]]) : '') + '</svg>';
   const GBOX = gbox(false);
-  // 坡顶宝箱能开时也是同一道光、同样几颗星
-  const shine = (h) => h.replace(/<\/svg>$/, clip('<path d="M11.5 53V34A18.5 18.5 0 0 1 30 15.5h60A18.5 18.5 0 0 1 108.5 34V53H110.5V57H108.5V90A6.5 6.5 0 0 1 102 96.5H18A6.5 6.5 0 0 1 11.5 90V57H9.5V53Z"/>', 'M20 8H40L14 102H-6ZM47 8H54L28 102H21Z') + star(116, 8, 12, 1) + star(2, 16, 9, 2) + star(121, 44, 7.5, 3) + '</svg>');
   function inside(i) {   // 盒子里冒出来的东西；.gzrd-big = 金币雨从这枚猪币飞出去
     const g = GIFT[i], id = backId();
     if (g.k === 'coin') return svg(coin(4, 38, 50) + coin(110, 38, 50) + '<g class="gzrd-big">' + coin(42, 6, 80) + '</g>', '0 0 164 92');
@@ -171,12 +167,12 @@
     const hl = (h, c) => '<svg class="hl' + (c ? ' ' + c : '') + '" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + h + '</svg>';
     let pts = '';
     for (let i = 1; i <= N; i++) {
-      const st = bst(i - 1), x = 'left:' + P1(i / N * 100) + '%;top:' + P1(yy(i / N)) + 'px', ls = i === N ? ' is-last' : '';
+      const b = bof(i - 1), st = b.st, x = 'left:' + P1(i / N * 100) + '%;top:' + P1(yy(i / N)) + 'px', ls = i === N ? ' is-last' : '';
       pts += '<em class="' + (st === 'got' ? 'on' : '') + (i === N ? ' is-end' : '') + '" style="' + x + '"></em>' +
-        (st === 'got' ? '' : '<button type="button" class="pin is-' + st + ls + '" data-gift="' + i + '" style="' + x + '" aria-label="第 ' + i + ' 天礼物">' + gbox(st === 'ready') + '</button>');
+        (st === 'got' ? '' : '<button type="button" class="pin gzch is-' + st + ls + '" data-gift="' + i + '" style="--t:' + b.t + 's;' + x + '" aria-label="第 ' + i + ' 天礼物">' + gbox(st === 'ready') + '</button>');
     }
     const rd = boxReady(), n = TASKS.flat().filter(done).length;
-    pts += '<span class="top" style="top:' + P1(yy(1)) + 'px"><button type="button" class="bx is-top is-' + (S.box ? 'got' : rd ? 'ready' : n < 5 ? 'p0' : n < 10 ? 'h1' : 'h2') + '" data-box aria-label="新手宝箱">' + (rd ? shine(Day().chest(true)) : Day().chest(true, S.box ? 'empty' : '')) + '</button></span>';
+    pts += '<span class="top" style="top:' + P1(yy(1)) + 'px">' + CH.btn({ red: 1, n, m: TASKS.flat().length, can: rd, got: S.box, cls: 'bx is-top', attr: 'data-box', label: '新手宝箱' }) + '</span>';
     const lf = WIN - S.d, hh = Math.max(1, 24 - new Date().getHours());
     return '<div class="gzdy is-new' + (a ? '' : ' is-at0') + (a === N ? ' is-all is-joy' : '') + '" style="--u:' + u + ';--y:' + P1(yy(u)) + 'px">' +
       '<div class="sky" aria-hidden="true"><i class="sun"></i>' + K.cloud('46%', '10%', 56, 0) + K.cloud('84%', '6%', 40, -9) + K.cloud('26%', '43%', 34, -16) + '</div>' +
@@ -317,7 +313,7 @@
   const off = (t) => '<div class="gzmp-ra is-1"><button type="button" class="gzmp-btn gznw-off" disabled>' + t + '</button></div>';
   function peek(i) {
     const st = bst(i);
-    const m = mask(openArt(i) + '<b class="gzme-low-t">第 ' + (i + 1) + ' 天 · ' + giftName(i) + '</b>' + off(S.over ? '已结束' : st === 'hold' ? '第 ' + (i + 1) + ' 天即可领取' : '完成第 ' + (i + 1) + ' 天全部任务即可领取') + X, '礼物');
+    const m = mask(openArt(i) + '<b class="gzme-low-t">第 ' + (i + 1) + ' 天 · ' + giftName(i) + '</b>' + off(S.over ? '已结束' : st === 's3' ? '第 ' + (i + 1) + ' 天即可领取' : '完成第 ' + (i + 1) + ' 天全部任务即可领取') + X, '礼物');
     if (GIFT[i].k === 'vip') until(m, GIFT[i].n);
   }
   // 会员卡上的有效期：今天起 n 天（本来就是会员的往后接）；已经发了的直接给 grant 的结果
@@ -362,19 +358,20 @@
     });
   }
   const loot = () => '<div class="gzid-loot"><div><i class="gzid-loot-c">' + Me().COIN + '</i><b>+' + fmt(BOX[0]) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (Shop().card ? Shop().card(0) : '') + '</span></i><b>会员 ' + BOX[1] + ' 天</b></div></div>';
+  // 坡顶宝箱：能开 = 点一下箱子掀开、当场发；还不能 = 看里面有什么
   function openBox() {
-    const rd = boxReady();
-    const m = mask('<div class="gzid-chestbig' + (rd ? ' is-ready' : '') + '">' + Day().chest(true, S.box ? 'empty' : '') + '</div><b class="gzme-low-t">新手宝箱</b>' + loot() + (rd ? btns(btn('领取', 'data-ok', true)) : off(S.box ? '已领取' : S.over ? '已结束' : allDone() ? '第 ' + N + ' 天即可领取' : '完成全部新手任务即可领取') + X), '新手宝箱', 'gzid-chestm');
+    if (lifting) return;
+    if (boxReady()) { lifting = 1; CH.open($('[data-box]'), 'coin', () => { lifting = 0; if (page) takeBox(); }); return; }
+    const m = mask('<div class="gzid-chestbig">' + CH.art(1, S.box ? 'empty' : '') + '</div><b class="gzme-low-t">新手宝箱</b>' + loot() + off(S.box ? '已领取' : S.over ? '已结束' : allDone() ? '第 ' + N + ' 天即可领取' : '完成全部新手任务即可领取') + X, '新手宝箱', 'gzid-chestm');
     until(m, BOX[1]);
-    m.addEventListener('click', (e) => { 
-      if (!e.target.closest('[data-ok]')) return;
-      m.remove(); load();
-      if (!boxReady()) { paint(); return; }
-      let v = null;
-      const was = !!(Shop().vip && Shop().vip());
-      if (!deal((o) => { o.box = 1; }, () => pay(BOX[0], '新手宝箱') && !!(v = Shop().grant ? Shop().grant(BOX[1]) : null) && v.ok)) return;
-      paint(); Me().gotCoins(BOX[0], '已开启新手宝箱', () => { if (v && root.GongzhuId) root.GongzhuId.vipCard(v, was, BOX[1]); }, Day().chest(true, 'open'));
-    });
+  }
+  function takeBox() {
+    load();
+    if (!boxReady()) { paint(); return; }
+    let v = null;
+    const was = !!(Shop().vip && Shop().vip());
+    if (!deal((o) => { o.box = 1; }, () => pay(BOX[0], '新手宝箱') && !!(v = Shop().grant ? Shop().grant(BOX[1]) : null) && v.ok)) return;
+    paint(); Me().gotCoins(BOX[0], '已开启新手宝箱', () => { if (v && root.GongzhuId) root.GongzhuId.vipCard(v, was, BOX[1]); }, CH.big(1, 'coin'));
   }
   // 自己跳出来的只有这一张：第 1 天打完牌回来、之后每天第一次打开都是它。用户 12-24：写成广告语，不按天定制、不要说明文字
   const HEART = 'M0 9C-8 3-9.5-1-9.5-4A4.9 4.9 0 0 1 0-5.6 4.9 4.9 0 0 1 9.5-4C9.5-1 8 3 0 9Z', SPADE = 'M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.2L2.7 7.4h-5.4L-1.5 2.3c-.5 1-1.3 1.75-2.2 2.2C-6.3 5.7-9.2 4.1-9.2 1c0-4.2 4.6-7.4 9.2-12Z';
@@ -400,7 +397,7 @@
   const WAY = [24, 69, 114, 159, 204, 263];
   const road = () => '<path d="' + line(0, 308, (x) => 298 - Math.sin(x / 308 * Math.PI * 1.5 + .5) * 9) + 'V330H0Z" fill="#edb54a"/><path d="' + line(0, 308, ry) + 'V340H0Z" fill="' + HILL + '"/><path d="' + line(24, 266, ry) + '" fill="none" stroke="' + RED + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 7.4"/>' +
     WAY.map((x, i) => { const y = P1(ry(x)), top = i === 5; return '<circle cx="' + x + '" cy="' + y + '" r="' + (top ? 5.5 : 4.5) + '" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="1.8"/><g class="wy" style="--i:' + i + '"><g class="wh">' +
-      (top ? Day().chest(true).replace('<svg', '<svg x="' + (x - 29) + '" y="' + P1(y - 51) + '" width="58" height="48.4"') : '<g transform="translate(' + (x - 16.5) + ' ' + P1(y - 38) + ') scale(.69)" stroke="' + INK + '" stroke-width="2.3" stroke-linejoin="round">' + GBOX.replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>') + '</g></g>'; }).join('');
+      (top ? CH.art(1).replace('<svg', '<svg x="' + (x - 29) + '" y="' + P1(y - 51) + '" width="58" height="48.4"') : '<g transform="translate(' + (x - 16.5) + ' ' + P1(y - 38) + ') scale(.69)" stroke="' + INK + '" stroke-width="2.3" stroke-linejoin="round">' + GBOX.replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>') + '</g></g>'; }).join('');
   const poster = () => {
     const P = (root.GongzhuPig || {}).scene || {};
     return '<div class="gznw-po" aria-hidden="true"><i class="bg"></i><svg viewBox="0 0 308 334"><defs><clipPath id="gznwrim"><path d="M-60-80H368V145H-60Z"/></clipPath></defs>' + paper() +
@@ -452,24 +449,13 @@
 .gzdy.is-new .sp em.is-end.on { border-color: ${RED}; background: ${RED}; box-shadow: inset 0 0 0 2px #fbe6ae; }
 .gzdy.is-new .who { margin-top: calc(var(--pg) * -.815 - 12px); } .gzdy.is-new.is-at0 .who { margin-top: calc(var(--pg) * -.815 - 3px); } .gzdy.is-new.is-at0 .r1 { display: none; }
 .gzdy.is-new.is-all .who { margin-top: calc(var(--pg) * -.815 - 14px); }
-/* 礼盒：蹲在自己的圆点上沿、圆点整个露着。动静跟着任务进度走：p0 不动、p1 偶尔晃、p2 轻跳一下、hold 轻跳两下、ready 跳两下再闪一道柔光和几颗小星；点一下盖子掀开 */
+/* 礼盒：蹲在自己的圆点上沿、圆点整个露着；怎么动在 gongzhu-chest.js（.gzch），点一下盖子掀开 */
 .gzdy .pin { width: var(--pin); height: var(--pin); margin: calc(var(--pin) * -.96 - 8px) 0 0 calc(var(--pin) / -2); padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; } .gzdy .pin.is-last { margin-top: calc(var(--pin) * -.96 - 9.5px); }
 .gzdy .pin::after { content: ''; position: absolute; inset: -10px -6px -22px; }   /* 点得到的地方大一圈，连圆点一起 */
-.pin > svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 96%; }
+.pin > svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 96%; } .pin { --w0: -26px; --w1: 48px; --lid: -2px; }
 .pin .gl { transform-box: fill-box; transform-origin: 0 100%; transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); } .pin.is-open .gl { transform: translate(-3px, -12px) rotate(-26deg); animation: none; }
-.pin > svg { --h: calc(var(--pin) * .08); --r: 2deg; } .pin.is-hold > svg { --h: calc(var(--pin) * .1); --r: 2.5deg; } .pin.is-ready > svg { --h: calc(var(--pin) * .22); --r: 4deg; }
-.pin.is-p1:not(.is-open) > svg { animation: gznwSway 3.8s ease-in-out infinite; }
-.pin.is-p2:not(.is-open) > svg { animation: gznwHop 2.8s infinite; } .pin:is(.is-hold, .is-ready):not(.is-open) > svg { animation: gznwHop2 2.8s infinite; } .pin.is-ready:not(.is-open) .gl { animation: gznwLid 2.8s infinite; }
-@keyframes gznwSway { 0%, 62%, 100% { transform: none; } 70% { transform: rotate(-4deg); } 78% { transform: rotate(3.5deg); } 86% { transform: rotate(-2.5deg); } 93% { transform: rotate(1.5deg); } }
-@keyframes gznwHop { 0%, 24%, 100% { transform: translateY(0) rotate(0) scale(1, 1); animation-timing-function: ease-in; } 5% { transform: translateY(0) rotate(0) scale(1.04, .95); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 12% { transform: translateY(calc(var(--h) * -1)) rotate(calc(var(--r) * -1)) scale(1, 1); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 19% { transform: translateY(0) rotate(0) scale(1.03, .97); animation-timing-function: ease-out; } }
-@keyframes gznwHop2 { 0%, 41%, 100% { transform: translateY(0) rotate(0) scale(1, 1); animation-timing-function: ease-in; } 4% { transform: translateY(0) rotate(0) scale(1.05, .94); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 12% { transform: translateY(calc(var(--h) * -1)) rotate(calc(var(--r) * -1)) scale(1, 1); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 20% { transform: translateY(0) rotate(0) scale(1.05, .94); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 28% { transform: translateY(calc(var(--h) * -.7)) rotate(var(--r)) scale(1, 1); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 35% { transform: translateY(0) rotate(0) scale(1.03, .97); animation-timing-function: ease-out; } }
-@keyframes gznwLid { 0%, 5%, 21%, 36%, 100% { transform: translateY(0); } 15% { transform: translateY(-2px); } 30% { transform: translateY(-1.4px); } }
-/* 收敛的光影：一道柔光斜着扫过去（跳完才扫），接着三颗小星先后亮一下 */
-.gznw .sw { transform: translateX(-26px); animation: gznwSw 2.8s ease-in-out infinite; } .gznw .bx .sw { transform: translateX(-62px); animation-name: gznwSwB; } @keyframes gznwSw { 0%, 42% { transform: translateX(-26px); } 66%, 100% { transform: translateX(48px); } } @keyframes gznwSwB { 0%, 42% { transform: translateX(-62px); } 68%, 100% { transform: translateX(120px); } }
-.gznw .st { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); animation: gznwSt 2.8s ease-in-out infinite; } .gznw .st.s2 { animation-delay: .22s; } .gznw .st.s3 { animation-delay: .4s; } @keyframes gznwSt { 0%, 50%, 78%, 100% { transform: scale(0) rotate(-20deg); } 62% { transform: scale(1) rotate(0); } 68% { transform: scale(.8) rotate(6deg); } }
 /* 坡顶的新手宝箱 */
-.gzdy .top { left: 100%; display: grid; justify-items: center; width: 58px; transform: translate(var(--tx), calc(-100% + 4px)); } .gzdy.is-new .bx.is-top svg { display: block; width: 58px; overflow: visible; --h: 3px; --r: 1.5deg; }
-.gzdy.is-new .bx.is-top.is-h1 svg { animation: gznwSway 4.4s ease-in-out infinite; } .gzdy.is-new .bx.is-top.is-h2 svg { animation: gznwHop 3s infinite; } .gzdy.is-new .bx.is-top.is-ready svg { --h: 8px; --r: 3deg; animation: gznwHop2 2.8s infinite; }
+.gzdy .top { left: 100%; display: grid; justify-items: center; width: 58px; transform: translate(var(--tx), calc(-100% + 4px)); } .gzdy.is-new .bx.is-top svg { display: block; width: 58px; overflow: visible; }
 /* 弹窗里打开的礼盒 */
 .gznw-ob { position: relative; width: 240px; height: 192px; margin: 2px auto -2px; } .gznw-ob > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .gznw-ob .in { position: absolute; inset: 0; animation: gznwUp .5s cubic-bezier(.3, 1.25, .5, 1) .06s both; } @keyframes gznwUp { from { opacity: 0; transform: translateY(74px) scale(.4); } }
@@ -543,7 +529,7 @@
 @media (max-width: 340px) { .gznw-tk .br { display: none; } }
 @media (max-height: 700px) { .gzdy.is-new .hd p b { font-size: 42px; } .gznw-tk { min-height: 56px; padding: 5px 0; } .gznw-ts h3 { padding: 10px 0 8px; } }
 @media (min-width: 700px) { .gzdy.is-new { --pg: 72px; --pin: 54px; --tx: 42px; } .gzdy.is-new .sp { right: max(120px, calc(50% - 180px)); } .gzdy.is-new .bx.is-top svg, .gzdy .top { width: 70px; } }
-@media (prefers-reduced-motion: reduce) { .gznw .pin *, .gznw .bx svg, .gznw .bx *, .gznw-tk .go.is-c, .gznw-ob * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gznw .pin *, .gznw-tk .go.is-c, .gznw-ob * { animation: none !important; } }
 /* 预览键 */
 .gznw-bar { position: fixed; z-index: 9999; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; background: rgba(29, 27, 24, .86); color: #e9dfcb; font: 12px/1 sans-serif; white-space: nowrap; }
 .gznw-bar button { padding: 6px 7px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; } .gznw-bar button.on { background: ${GOLD}; color: ${INK}; }

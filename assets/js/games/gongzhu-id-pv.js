@@ -460,22 +460,11 @@
     };
     const body = NB_DAYS[nbTab - 1].map(row).join('');   // 没到的天：标签上有锁、任务灰着，不再写「明天开启」（2026-12-17 用户）
     const bigReady = nDone === all.length && !got.all && !nbFullGot, bigDone = !!got.all || nbFullGot;
-    // 宝箱越到后面跳得越明显（2026-12-17 用户）：按「做了多少」和「到了第几天」取大的，分 4 档；能领时跳得最欢
-    const heat = bigDone ? 0 : bigReady ? 4 : Math.min(3, Math.round(Math.max(nDone / all.length, (Math.min(o.day, 3) - 1) / 2) * 3));
-    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '"><button type="button" class="gzid-chest gzid-heat' + heat + '" data-chest aria-label="新手宝箱">' + CHEST + '</button><span class="gzac-t"><b>' + (bigReady ? '恭喜完成全部新手任务' : '完成全部新手任务解锁') + '</b><span class="gzid-nbbw"><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span><small>' + nDone + ' / ' + all.length + '</small></span></span>' +
+    // 宝箱怎么动、怎么画：和签到、任务的宝箱同一套（gongzhu-chest.js），看做完几条、能不能领
+    const big = '<div class="gzid-nbbig' + (bigReady ? ' is-ready' : '') + (bigDone ? ' is-done' : '') + '">' + root.GZChest.btn({ n: nDone, m: all.length, can: bigReady, got: bigDone, cls: 'gzid-chest', attr: 'data-chest', label: '新手宝箱' }) + '<span class="gzac-t"><b>' + (bigReady ? '恭喜完成全部新手任务' : '完成全部新手任务解锁') + '</b><span class="gzid-nbbw"><span class="gzid-nbbar"><i style="width:' + Math.round(nDone / all.length * 100) + '%"></i></span><small>' + nDone + ' / ' + all.length + '</small></span></span>' +
       (bigDone ? '<em class="gzid-go is-got">已领取</em>' : '') + '</div>';   // 九条做完：不放「领取」键，点宝箱开（2026-12-17 用户）   // 宝箱里有什么不写在这一条上，点宝箱看（2026-12-17 用户）
     return '<div class="gzmp-h gzid-h">新手限时任务<small class="gzid-cd">' + cd + '</small></div>' + tabs + '<div class="gzid-nbbody' + (lockedDay ? ' is-lk' : '') + '">' + body + '</div>' + big;
   }
-  // 宝箱（2026-12-17 用户：原来那个像门 → 改成扁宽的箱子：圆角箱盖 + 箱身、两道金箍、正中锁扣，盖缝里透一点金光）
-  const CHEST = '<svg viewBox="0 0 60 46" aria-hidden="true">' +
-    '<ellipse cx="30" cy="43" rx="24" ry="2.6" fill="#1d1b18" opacity=".12"/>' +
-    '<path d="M5 22h50v15a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z" fill="#b8733d" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/>' +
-    '<path d="M5 22v-7a9 9 0 0 1 9-9h32a9 9 0 0 1 9 9v7Z" fill="#d18b4f" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/>' +
-    '<path d="M7 21.6h46" stroke="#f3d27a" stroke-width="1.6" opacity=".9"/>' +
-    '<path d="M15 6.6V41M45 6.6V41" stroke="#e9c66e" stroke-width="4.2"/><path d="M15 6.6V41M45 6.6V41" stroke="#1d1b18" stroke-width="4.2" opacity=".18" stroke-dasharray="0 6 1 6"/>' +
-    '<path d="M13 6.6V41M17 6.6V41M43 6.6V41M47 6.6V41" stroke="#1d1b18" stroke-width="1.2"/>' +
-    '<rect x="24.5" y="17" width="11" height="12" rx="3" fill="#e9c66e" stroke="#1d1b18" stroke-width="2"/><path d="M30 21.5v3.5" stroke="#1d1b18" stroke-width="2" stroke-linecap="round"/>' +
-    '<path d="M10 11.5q3-3.5 7-4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".45" fill="none"/></svg>';
   // 宝箱奖励里的小会员卡（2026-12-17 用户：画一张卡 + 「7 天」更形象）：黑底金边、左上猪鼻徽、金色细纹
   const VCARD = '<svg viewBox="0 0 34 22" aria-hidden="true"><defs><linearGradient id="gzidvc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a322a"/><stop offset="1" stop-color="#14110e"/></linearGradient></defs>' +
     '<g transform="rotate(-6 17 11)"><rect x="2" y="2.5" width="30" height="18" rx="3" fill="url(#gzidvc)" stroke="#c99a3a" stroke-width="1.2"/>' +
@@ -507,17 +496,7 @@
           const oo = nb(), st2 = nbState(oo), g2 = oo.got || {};
           const ready = NB_DAYS.flat().every(([k]) => g2[k] || (['pw', 'mail', 'home'].includes(k) && st2[k][0])) && !g2.all;
           if (!ready) { chestPop(); return; }
-          /* 2026-12-22 边界排查：猪币和 7 天会员点下去当场一起发，两张卡只管展示。以前会员等关掉猪币卡才发，没关就刷新，会员没了、宝箱却记成领过。
-           * 商店还没加载好就先不开箱；有一样没存进去就都退回点之前的样子 */
-          const Me = root.GongzhuMePv && root.GongzhuMePv.api, Sp = root.GongzhuShopPv;
-          if (!Me || !Me.pay || !Sp || !Sp.grant) return;
-          const was = !!(Sp.vip && Sp.vip()), keep = [NB, 'gz.mepv.v1'].map((x) => [x, get(x)]);
-          oo.got = g2; oo.got.all = 1; if (!NB_FULL) setNb(oo);
-          const v = (NB_FULL || (nb().got || {}).all) && Me.pay(NB_ALL, '新手宝箱') !== false ? Sp.grant(NB_VIP) : null;
-          if (!v || !v.ok) { keep.forEach(([x, y]) => { if (y != null) set(x, y); else try { localStorage.removeItem(x); } catch (_) { /* */ } }); notSaved(); if (Me.refresh) Me.refresh(); paintNb(); return; }
-          if (Me.gotCoins) Me.gotCoins(NB_ALL, '已开启新手宝箱', () => vipCard(v, was));
-          if (NB_FULL) { nbFullGot = true; }
-          paintNb(); return;
+          root.GZChest.open(nbEl.querySelector('[data-chest]'), 'coin', openNb); return;
         }
         const g = e.target.closest('[data-nbget]');
         if (g) {
@@ -578,19 +557,33 @@
   }, true);
 
   // 宝箱第二份：7 天会员（猪币卡关掉后接着弹会员卡，样子同兑换会员码）
-  /* 点宝箱：看里面有什么（2026-12-17 用户：奖励不写在任务条上，点了才看到）；能领时下面就是「领取」 */
+  // 能领时点宝箱，箱子掀开以后（gongzhu-chest.js open）
+  function openNb() {
+    if (!nbEl) return;
+    nbEl.dataset.h = '';   // 箱子刚演完开箱：不管发没发成，都要重画
+    /* 2026-12-22 边界排查：猪币和 7 天会员当场一起发，两张卡只管展示。以前会员等关掉猪币卡才发，没关就刷新，会员没了、宝箱却记成领过。
+     * 商店还没加载好就先不开箱；有一样没存进去就都退回点之前的样子 */
+    const Me = root.GongzhuMePv && root.GongzhuMePv.api, Sp = root.GongzhuShopPv, o = nb();
+    o.got = o.got || {};
+    if (!Me || !Me.pay || !Sp || !Sp.grant || o.got.all) { paintNb(); return; }
+    const was = !!(Sp.vip && Sp.vip()), keep = [NB, 'gz.mepv.v1'].map((x) => [x, get(x)]);
+    o.got.all = 1; if (!NB_FULL) setNb(o);
+    const v = (NB_FULL || (nb().got || {}).all) && Me.pay(NB_ALL, '新手宝箱') !== false ? Sp.grant(NB_VIP) : null;
+    if (!v || !v.ok) { keep.forEach(([x, y]) => { if (y != null) set(x, y); else try { localStorage.removeItem(x); } catch (_) { /* */ } }); notSaved(); if (Me.refresh) Me.refresh(); paintNb(); return; }
+    if (Me.gotCoins) Me.gotCoins(NB_ALL, '已开启新手宝箱', () => vipCard(v, was), root.GZChest.big(0, 'coin'));
+    if (NB_FULL) nbFullGot = true;
+    paintNb();
+  }
+  /* 还不能领时点宝箱：看里面有什么（2026-12-17 用户：奖励不写在任务条上，点了才看到） */
   function chestPop() {
-    const o = nb(), st = nbState(o), got = o.got || {};
-    const all = NB_DAYS.flat(), nDone = all.filter(([k]) => got[k] || (['pw', 'mail', 'home'].includes(k) && st[k][0])).length;
-    const ready = nDone === all.length && !got.all, done = !!got.all;
-    const m = mask('<div class="gzid-chestbig' + (ready ? ' is-ready' : '') + '">' + CHEST + '</div><b class="gzme-low-t">新手宝箱</b>' +
+    const done = !!(nb().got || {}).all;
+    const m = mask('<div class="gzid-chestbig">' + root.GZChest.art(0, done ? 'empty' : '') + '</div><b class="gzme-low-t">新手宝箱</b>' +
       '<div class="gzid-loot"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(NB_ALL) + '</b></div><div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (root.GongzhuShopPv && root.GongzhuShopPv.card ? root.GongzhuShopPv.card(0) : VCARD) + '</span></i><b>会员 ' + NB_VIP + ' 天</b></div></div>' +
-      '<div class="gzmp-ra">' + (ready ? '<button type="button" class="gzmp-btn is-pri" data-get>领取</button>' : '<button type="button" class="gzmp-btn' + (done ? '' : ' is-pri') + '" data-x>' + (done ? '已领取' : '知道了') + '</button>') + '</div>', '新手宝箱');
+      '<div class="gzmp-ra">' + '<button type="button" class="gzmp-btn' + (done ? '' : ' is-pri') + '" data-x>' + (done ? '已领取' : '知道了') + '</button>' + '</div>', '新手宝箱');
     m.classList.add('gzid-chestm');
     const cf = m.querySelector('.gzid-loot-vc .gzvc-cf b');   // 卡上的有效期写成「今天 + 7 天」，跟领到后一致
     if (cf) { const t = new Date(Date.now() + NB_VIP * 864e5); cf.textContent = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0'); }
     m.addEventListener('click', (e) => {
-      if (e.target.closest('[data-get]')) { close(m); const b = nbEl && nbEl.querySelector('[data-nbget="all"]'); if (b) b.click(); return; }
       if (e.target === m || e.target.closest('[data-x]')) close(m);
     });
   }
