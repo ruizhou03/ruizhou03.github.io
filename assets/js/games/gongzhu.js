@@ -392,7 +392,7 @@
   function nameFit() {
     const seat = els.seats[0], band = els.play.parentElement, nm = seat && seat.querySelector('.gz-name');
     // 两颗键点完正在淡出：让开的位置先别收，不然字还没淡就先跳回正中、看着闪一下（2026-12-22 用户）。淡完「不明牌」藏起来时会再量一次
-    if (!els.noExpose.hidden && els.noExpose.classList.contains('is-rl-away')) return;
+    if (!els.noExpose.hidden && els.noExpose.classList.contains('is-away')) return;
     if (band.style.translate) band.style.translate = '';
     if (!nm || !nm.offsetParent) return;
     nm.style.fontSize = ''; nm.style.maxWidth = '';
@@ -417,7 +417,7 @@
       shrinkName(nm, 8, nm);
       if (nameOver(nm)) foldMine(nm);
     } else for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = f + 'px';
-    if (!els.noExpose.hidden && !els.noExpose.classList.contains('is-rl-away')) {
+    if (!els.noExpose.hidden && !els.noExpose.classList.contains('is-away')) {
       const br = band.getBoundingClientRect(), need = nm.getBoundingClientRect().right + 10 - br.left;
       const dx = Math.min(need, sr.right - 8 - br.right);   // 开打前没人吃牌，右边空着
       if (dx > 0.5) band.style.translate = dx.toFixed(1) + 'px 0';
@@ -1948,10 +1948,10 @@
     if (!GZBTN) return;
     clearTimeout(noExpT);
     els.play.style.transition = 'none';
-    els.play.classList.add('is-rl-away');
+    els.play.classList.add('is-away');
     els.play.classList.remove('gz-exp-none', 'is-suggest');
     els.play.hidden = false; els.play.disabled = true; els.play.textContent = '出牌';
-    els.noExpose.classList.remove('is-rl-away');
+    els.noExpose.classList.remove('is-away');
     els.noExpose.hidden = true;
     if (GZPLAY.exp) expBand(false, false);
     void els.play.offsetWidth;
@@ -1982,7 +1982,7 @@
     handOf = r;
     let was = !keep && (GZPLAY.fly || GZSLIDE) && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
     if (!keep) els.hand.innerHTML = '';
-    if (!r) { els.play.disabled = true; if (GZBTN) els.play.classList.add('is-rl-away'); return; }
+    if (!r) { els.play.disabled = true; if (GZBTN) els.play.classList.add('is-away'); return; }
     if (watching()) { renderWatchHand(r); return; }
     const hold = ov.deal && DEAL_B ? ov.deal : null;   // 发牌预览 b：整手牌的位置先留好，没到手的先藏着
     const hand = ov.deal && !hold ? r.hands[0].filter((c) => ov.deal.mine.includes(c)) : r.hands[0].slice();
@@ -2053,19 +2053,19 @@
     if (was) flipHand(was);
     // 出牌键乙：明牌一结束两颗键一起原地淡出——先把「不明牌」藏掉的话，「明牌」会先跳到正中再淡掉，看着闪一下
     const away = !!GZBTN && !(myTurn || exposing);
-    const noExpWas = !els.noExpose.hidden && !els.noExpose.classList.contains('is-rl-away');
+    const noExpWas = !els.noExpose.hidden && !els.noExpose.classList.contains('is-away');
     if (!exposing && noExpWas && away) {
-      els.noExpose.classList.add('is-rl-away');
+      els.noExpose.classList.add('is-away');
       clearTimeout(noExpT);
       // 手机卡的时候动画会晚开始：看着真淡没了才撤（撤早了「明牌」会带着残影跳到正中），最多多等半秒
       const gone = (n) => {
         if (n && (+getComputedStyle(els.noExpose).opacity > 0.02 || +getComputedStyle(els.play).opacity > 0.02)) { noExpT = setTimeout(gone, 40, n - 1); return; }
-        els.noExpose.hidden = true; els.noExpose.classList.remove('is-rl-away');
+        els.noExpose.hidden = true; els.noExpose.classList.remove('is-away');
       };
       noExpT = setTimeout(gone, 220, 12);
-    } else if (!(away && els.noExpose.classList.contains('is-rl-away'))) {   // 正在淡出就让它淡完
+    } else if (!(away && els.noExpose.classList.contains('is-away'))) {   // 正在淡出就让它淡完
       clearTimeout(noExpT);
-      if (!away && els.noExpose.classList.contains('is-rl-away') && !els.noExpose.hidden) {
+      if (!away && els.noExpose.classList.contains('is-away') && !els.noExpose.hidden) {
         // 还没淡完就轮到我了：旧的当场收掉，「出牌」在它自己的位置（见 nameFit）从头淡入，不从让开的位置半透明地跳过来
         els.play.style.transition = 'none';
         els.noExpose.hidden = true; els.play.parentElement.style.translate = '';
@@ -2073,7 +2073,7 @@
         void els.play.offsetWidth;
         els.play.style.transition = '';
       }
-      els.noExpose.classList.remove('is-rl-away');
+      els.noExpose.classList.remove('is-away');
       els.noExpose.hidden = !exposing || (!!match.tutorial && !quizOn());   // 进阶教程里这一步要明牌（「该不该明」那三题两颗键都要）
     }
     const more = exposing && ov.held.length > 0;   // 已经明了几张、还能追加：「不明牌」变「好了」
@@ -2083,7 +2083,7 @@
     // 出牌键乙：不轮到我时淡出。淡出那 0.18 秒里字和样子都别动——否则明牌一结束，「明牌」当场变成「出牌」再淡掉，看着像闪了一下「出牌」
     if (GZTHINK && !away) els.play.classList.toggle('gz-exp-none', askAll && !legal.length);
     if (GZPLAY.exp) expBand(exposing, legal.length > 0 || askAll);
-    if (GZBTN) els.play.classList.toggle('is-rl-away', !(myTurn || exposing));
+    if (GZBTN) els.play.classList.toggle('is-away', !(myTurn || exposing));
     if (exposing && GZPLAY.exp) { els.play.textContent = '明牌'; els.play.disabled = !exposePick.length; els.play.hidden = !legal.length && !askAll; return; }
     if (exposing) {
       // 两个键分开：「不明牌」（明过之后叫「好了」）随时能点；「明牌」要先在手牌里点选（再点一下取消）。
