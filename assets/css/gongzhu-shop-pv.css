@@ -291,7 +291,7 @@
 .gzsh-off :is(s, b) { font: 700 13.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzsh-off s { color: #978e80; text-decoration-thickness: 1px; }
 .gzsh-off b { color: #b4392c; }
-/* 购买键里划掉的原价：也带一枚猪币，淡一些，和小格里的原价一个样 */
+/* 购买键、购买弹窗里划掉的原价：也带一枚猪币，淡一些，和小格里的原价一个样 */
 .gzsh-was { display: inline-flex; align-items: center; gap: 4px; line-height: 1; }
 .gzsh-was svg { width: 14px; height: 14px; flex: none; display: block; opacity: .55; filter: grayscale(.45); }
 .gzsh-was s { position: relative; top: 1px; }   /* 这个字号的数字会偏高一点，和猪币对齐 */
@@ -624,11 +624,11 @@
 .gzcb-from { position: absolute; left: -20px; bottom: -10px; width: 40px; height: 40px; }
 /* 会员打折：价钱和「会员 95 折」一条金色横条 */
 .gzcb-dc { position: relative; display: flex; height: 50px; margin: 12px 0 20px; border-radius: 14px; overflow: hidden; background: #fbf1d6; box-shadow: inset 0 0 0 1.2px #dcbf7a; }
-.gzcb-dc .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding-left: 6px; }
-.gzcb-dc .l .gzsh-price { gap: 7px; }
-.gzcb-dc s { font: 400 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #9a9184; text-decoration-thickness: 1px; }
-.gzcb-dc .l .gzsh-price b { font-size: 23px; } .gzcb-dc .l .gzsh-price svg { width: 22px; height: 22px; }
-.gzcb-dc .r { display: grid; place-items: center; padding: 0 14px 0 24px; font-size: 14px; color: #4a3408; background: linear-gradient(180deg, #f0d48c, #d6aa4b); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
-@media (max-width: 359px) { .gzcb-dc .l { gap: 5px; padding-left: 2px; } .gzcb-dc .l .gzsh-price { gap: 4px; } .gzcb-dc .l .gzsh-price b { font-size: 18px; } .gzcb-dc .l .gzsh-price svg { width: 18px; height: 18px; } .gzcb-dc s { font-size: 12px; } .gzcb-dc .r { padding: 0 11px 0 20px; font-size: 12.5px; } }
+.gzcb-dc .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding-left: 7px; }
+.gzcb-dc .l .gzsh-price { gap: 4px; } .gzcb-dc .gzsh-was { gap: 3px; } .gzcb-dc .gzsh-was svg { width: 13px; height: 13px; }
+.gzcb-dc s { font: 400 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #9a9184; text-decoration-thickness: 1px; }
+.gzcb-dc .l .gzsh-price b { font-size: 19px; } .gzcb-dc .l .gzsh-price svg { width: 19px; height: 19px; }
+.gzcb-dc .r { display: grid; place-items: center; padding: 0 11px 0 21px; font-size: 13px; color: #4a3408; background: linear-gradient(180deg, #f0d48c, #d6aa4b); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+@media (max-width: 379px) { .gzcb-dc .l { gap: 6px; padding-left: 5px; } .gzcb-dc .l .gzsh-price { gap: 3px; } .gzcb-dc .l .gzsh-price b { font-size: 16px; } .gzcb-dc .l .gzsh-price svg { width: 16px; height: 16px; } .gzcb-dc .gzsh-was svg { width: 12px; height: 12px; } .gzcb-dc s { font-size: 12px; } .gzcb-dc .r { padding: 0 9px 0 19px; font-size: 12px; } }
 @media (max-width: 359px) { .gzcb .gzcb-it > .gzsh-fan { transform: scale(.88); transform-origin: 0 0; } }   /* 最窄的屏牌扇小一圈，不碰弹窗两边 */
 @media (prefers-reduced-motion: reduce) { .gzcb, .gzcb .gzsh-cfb, .gzcb .gzsh-fan .gzsh-bk, .gzcb .is-cards .gz-card, .gzcb-it > * { transition: none !important; animation: none !important; } }

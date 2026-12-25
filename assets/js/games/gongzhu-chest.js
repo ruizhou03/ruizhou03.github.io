@@ -96,11 +96,14 @@
 
   // 猪币弹出去那一下：箱子先往下一压（KICK 毫秒压到底），再弹起来，猪币就在弹起来的时候飞出去。吊着的木箱是往下一坠、再荡回来
   const KICK = 105;
+  // 一压一弹。签到、任务那些没有箱子的，压的是那枚猪币图标（gongzhu-me-pv.js gainPts），节奏一样
+  function push(x, K) {
+    x.animate((K || ['none', 'scale(1.12, .78)', 'scale(.93, 1.15)', 'scale(1.03, .97)', 'none']).map((transform, i) => ({ transform, offset: [0, 0.27, 0.46, 0.74, 1][i], easing: i ? 'ease-in-out' : 'cubic-bezier(.3, 0, .6, 1)' })), { duration: KICK / 0.3 });
+  }
   function kick(b) {
     const g = b && b.querySelector('svg'), rope = b && b.classList.contains('is-rope'), x = rope ? g.querySelector('.chm') : g;
     if (!x || !x.animate || reduce()) return;
-    const K = rope ? ['none', 'translateY(9px)', 'translateY(-6px)', 'translateY(2px)', 'none'] : ['none', 'scale(1.12, .78)', 'scale(.93, 1.15)', 'scale(1.03, .97)', 'none'];
-    x.animate(K.map((transform, i) => ({ transform, offset: [0, 0.27, 0.46, 0.74, 1][i], easing: i ? 'ease-in-out' : 'cubic-bezier(.3, 0, .6, 1)' })), { duration: KICK / 0.3 });
+    push(x, rope && ['none', 'translateY(9px)', 'translateY(-6px)', 'translateY(2px)', 'none']);
   }
 
   // 同一颗箱子换状态：x 在页面上，y 是新画的那颗。跳在半空就先落地（0.16 秒）再换
@@ -128,7 +131,7 @@
   // 弹窗里「会员 N 天」那一行，和「猪币 +N」同一种写法
   const days = (n) => '<b class="gzrd-amt gzrd-amt-c gztz-vip">' + root.GZIC.vip() + '会员 ' + n + ' 天</b>';
 
-  root.GZChest = { of, btn, art, open, loot, kick, KICK, swap, big, days, sweep, coin };
+  root.GZChest = { of, btn, art, open, loot, push, kick, KICK, swap, big, days, sweep, coin };
 
   const css = document.createElement('style');
   css.textContent = `
