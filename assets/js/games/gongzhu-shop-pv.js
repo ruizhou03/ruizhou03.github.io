@@ -916,7 +916,7 @@
         return '<span class="ca">' + fmt(parts.reduce((q, x) => q + x.a, 0)) + (r.size === 1 ? '<i>×' + [...r][0] + '</i>' : '') + '</span>';
       };
       const li = (k, nm, sub, n, parts, key) => { const f = parts && parts.length > 1, on = f && opened.has(key); return '<li class="' + (f ? 'g' + (on ? ' open' : '') : '') + '"' + (f ? ' data-gnk="' + key + '" role="button" tabindex="0" aria-expanded="' + on + '"' : '') + '><i class="gzvc-ic">' + GK[k][1] + '</i><span class="nm">' + nm + (f ? FOLD : '') + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="am">' + calc(parts) + '<b class="up">' + add(n) + '</b></span>' +
-        (f ? '<div class="parts"><div><div class="in">' + parts.map((x) => '<span><em>' + x.w + '</em>' + calc([x]) + '<b>' + add(x.n) + '</b></span>').join('') + '</div></div></div>' : '') + '</li>'; };
+        (f ? '<div class="parts"><div><div class="in">' + parts.map((x) => '<span><em>' + x.w.replace(/^任务宝箱.*/, '任务宝箱') + '</em>' + calc([x]) + '<b>' + add(x.n) + '</b></span>').join('') + '</div></div></div>' : '') + '</li>'; };
       function list(items) {
         const rows = [], at = new Map();   // 签到、任务一天并一条
         items.forEach((x) => {
