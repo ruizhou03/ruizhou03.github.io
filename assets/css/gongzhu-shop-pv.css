@@ -577,7 +577,7 @@
 .gzcb .gzsh-fan .f2 { transform: translateY(-36px); }
 .gzcb .gzsh-fan .f3 { transform: translate(50px, -14px) rotate(13deg); }
 .gzcb:not(.is-on) .gzsh-fan .gzsh-bk { transform: translateY(-20px); }
-.gzcb .is-cards { --q: 76px; } .gzcb .is-cards .gz-card { bottom: 30px; transition: transform .5s .1s cubic-bezier(.3, 1.3, .5, 1); } .gzcb:not(.is-on) .is-cards .gz-card { transform: none; }
+.gzcb .is-cards { --q: 68px; } .gzcb .is-cards .gz-card { bottom: 30px; transition: transform .5s .1s cubic-bezier(.3, 1.3, .5, 1); } .gzcb:not(.is-on) .is-cards .gz-card { transform: none; }
 /* 桌布：整幕就是它，景高一些，不摆牌 */
 .gzcb.is-felt .gzcb-sc { --sh: 214px; height: 214px; }
 .gzcb .gzsh-av { width: 162px; height: 162px; margin-bottom: 18px; filter: drop-shadow(0 5px 8px rgba(20, 18, 15, .2)); }
