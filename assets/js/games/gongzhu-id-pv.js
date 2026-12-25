@@ -593,7 +593,7 @@
   function vipCard(g, was, days, box) {
     const Sp = root.GongzhuShopPv;
     const t = new Date(g.until), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
-    const m = mask(box ? '<div class="gzart gzrd-art">' + root.GZChest.big(box.red, 'card', ymd) + '</div><b class="gzme-low-t">' + esc(box.title) + '</b>' + root.GZChest.days(days || NB_VIP) + '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>收下</button></div>'
+    const m = mask(box ? '<div class="gzart gzrd-art">' + root.GZChest.big(box.red, 'card', Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + esc(box.title) + '</b>' + root.GZChest.days(days || NB_VIP) + '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>收下</button></div>'
       : '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + (was ? '拱猪会员' : '会员体验卡') + ' · ' + (days || NB_VIP) + ' 天</b>' +
       '<p class="gzrd-until">有效期至 <b>' + ymd + '</b></p><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>', '会员');
     m.classList.add('gzrd', ...(box ? ['gzrd-coin', 'gztz-got'] : ['gzrd-vip']));

@@ -31,21 +31,19 @@
   const sweep = (clip, w) => { const id = 'gzchc' + (++gid); return '<clipPath id="' + id + '">' + clip + '</clipPath><g clip-path="url(#' + id + ')" stroke="none"><g class="chw"><path d="' + w + '" fill="#fff" opacity=".42"/></g></g>'; };
   const star = (x, y, r, cls, c) => '<path class="' + cls + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="' + c + '" stroke="none"/>';
 
-  /* 箱子里立着的会员卡（2026-12-25 用户：开出会员的不好看，要和开出猪币的一样好看）：照真会员卡的样子画成和箱子一样的平涂描边，卡底插在箱口里；till = 到期日，弹窗里才写 */
-  const vipc = (till) => {
-    const g = 'gzchg' + (++gid), c = 'gzchr' + gid, T = 'font-weight="700" fill="#5a3f0d"';
-    return '<g transform="translate(17 0) scale(.86)"><defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc92"/><stop offset=".5" stop-color="#eac56a"/><stop offset="1" stop-color="#d3a445"/></linearGradient><clipPath id="' + c + '"><rect width="100" height="63" rx="7"/></clipPath></defs>' +
-      '<rect width="100" height="63" rx="7" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')" fill="#fff" opacity=".28"><path d="M58-4H78L42 67H22Z"/><path d="M84-4H89L53 67H48Z"/></g>' +
-      '<rect width="100" height="63" rx="7" fill="none" stroke="' + INK + '" stroke-width="3"/><rect x="4.5" y="4.5" width="91" height="54" rx="4" fill="none" stroke="#a9802f" stroke-width="1.1"/>' +
+  /* 路上那只开箱时冒出来的会员卡：个头太小，只画个样子（字画成横线），颜色跟着自己那一档走。弹窗里的大箱子放的是真会员卡，见 big() */
+  const vipc = () => {
+    const S = root.GongzhuShopPv, t = / is-t([12])/.exec((S && S.card && S.card()) || ''), g = 'gzchg' + (++gid), c = 'gzchr' + gid;
+    const K = [['#f6dc92', '#eac56a', '#d3a445', '#a9802f', '#8a6120'], ['#f1efe9', '#d6d2c9', '#b4afa4', '#a9802f', '#5b564b'], ['#3a332b', '#1c1815', '#0f0d0b', '#a9802f', '#d9b765']][t ? +t[1] : 0];
+    return '<g transform="translate(17 0) scale(.86)"><defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + K[0] + '"/><stop offset=".5" stop-color="' + K[1] + '"/><stop offset="1" stop-color="' + K[2] + '"/></linearGradient><clipPath id="' + c + '"><rect width="100" height="63" rx="7"/></clipPath></defs>' +
+      '<rect width="100" height="63" rx="7" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')" fill="#fff" opacity="' + (t && t[1] === '2' ? .1 : .28) + '"><path d="M58-4H78L42 67H22Z"/><path d="M84-4H89L53 67H48Z"/></g>' +
+      '<rect width="100" height="63" rx="7" fill="none" stroke="' + INK + '" stroke-width="3"/><rect x="4.5" y="4.5" width="91" height="54" rx="4" fill="none" stroke="' + K[3] + '" stroke-width="1.1"/>' +
       '<g transform="translate(18.5 19)"><circle r="9.6" fill="#f7e2a6" stroke="#a9802f" stroke-width="1.2"/><ellipse rx="6" ry="4.5" fill="#c08f35"/><ellipse cx="-2.2" rx="1.2" ry="1.9" fill="#6d4d14"/><ellipse cx="2.2" rx="1.2" ry="1.9" fill="#6d4d14"/></g>' +
-      // 字只在弹窗的大箱子上写（宽度钉死，换了字体也不挤到花色）；路上那只太小，画成一道横线
-      (till ? '<text x="32" y="22.6" textLength="53" font-size="9.8" ' + T + ' font-family="\'GZ Serif\', \'Noto Serif SC\', \'Songti SC\', serif">拱猪俱乐部</text><text x="10.5" y="50" textLength="51" font-size="8.6" ' + T + ' font-family="\'GZ Num\', Georgia, serif">' + till + '</text>'
-        : '<path d="M34 19h46M11 47h34" stroke="#8a6120" stroke-width="5" stroke-linecap="round" opacity=".75"/>') +
-      '<g fill="#8a6120">' + [SPADE, 'M0 8.4C-6.8 3-8.6-.6-8.6-3.4A4.4 4.4 0 0 1 0-5a4.4 4.4 0 0 1 8.6 1.6C8.6-.6 6.8 3 0 8.4Z', 'M0-9.4 7 0 0 9.4-7 0Z'].map((d, i) => '<path transform="translate(' + (71.5 + i * 8.6) + ' 47) scale(.36)" d="' + d + '"/>').join('') + '</g></g>';
+      '<path d="M34 19h46M11 34h22M11 48h34" stroke="' + K[4] + '" stroke-width="5" stroke-linecap="round" opacity=".75"/></g>';
   };
   /* 画：red = 红漆金边、黑桃锁，不然是木箱；open = '' 关着 | 'coin' 开着冒猪币 | 'card' 开着立一张会员卡 | 'empty' 开着空的；rope = 吊在绳子上；light = 带那道光（能领时）；
-   * mv = 开箱那一段用的：关着的盖子和掀开的盖子都画上，谁露出来由动画管 */
-  function art(red, open, rope, light, mv, till) {
+   * mv = 开箱那一段用的：关着的盖子和掀开的盖子都画上，谁露出来由动画管；part = 开着的空箱分两层画：'back' 影子 + 盖子、'front' 箱身，中间好夹东西 */
+  function art(red, open, rope, light, mv, part) {
     if (open && !/^(card|empty)$/.test(open)) open = 'coin';
     const I = INK, C = red ? { b: '#a93226', l: '#c4473a', d: '#6d1c14', g: '#efcb6b' } : { b: '#b8733d', l: '#d18b4f', d: '#5d3518', g: '#e3c27a' }, id = 'gzchd' + (++gid);
     const band = (y0, y1) => [27, 93].map((x) => '<path d="M' + (x - 5) + ' ' + y0 + 'h10v' + (y1 - y0) + 'h-10Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('');
@@ -63,10 +61,10 @@
     if (!open) return '<svg viewBox="' + (rope ? '0 -30 120 136' : '0 0 120 106') + '" aria-hidden="true">' + (rope ? tie(-9, 15) : sh) + body + lid + lock +
       (light ? sweep('<path d="M11.5 53V34A18.5 18.5 0 0 1 30 15.5h60A18.5 18.5 0 0 1 108.5 34V53H110.5V57H108.5V90A6.5 6.5 0 0 1 102 96.5H18A6.5 6.5 0 0 1 11.5 90V57H9.5V53Z"/>', 'M20 8H40L14 102H-6ZM47 8H54L28 102H21Z') : '') + '</svg>';
     const inside = open === 'coin' ? coin(16, 22, 0.82) + coin(76, 22, 0.82) + coin(32, 8, 0.9) + coin(60, 9, 0.9) + coin(28, 30, 0.86) + coin(64, 30, 0.86) + '<g class="gzrd-big">' + coin(41, 14, 1.18) + '</g>'
-      : open === 'card' ? vipc(till) : '';
-    return '<svg viewBox="' + (rope ? '0 -48 120 154' : '0 -18 120 124') + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.d + '"/><stop offset="1" stop-color="#2b120b"/></linearGradient></defs>' + (rope ? tie(-27, -6) : sh) + '<g class="chm">' +
-      hinge('cho', 54, '<path d="M14 52 6 12A20 20 0 0 1 26-12h68a20 20 0 0 1 20 24l-8 40Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M20 52 14 14A13 13 0 0 1 27-2h66a13 13 0 0 1 13 16l-6 38Z" fill="url(#' + id + ')" stroke="' + I + '" stroke-width="1.8"/>') +
-      (inside ? '<g class="chc">' + inside + '</g>' : '') + body + (mv ? lid : '') + lock + '</g></svg>';
+      : open === 'card' ? vipc() : '';
+    return '<svg viewBox="' + (rope ? '0 -48 120 154' : '0 -18 120 124') + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.d + '"/><stop offset="1" stop-color="#2b120b"/></linearGradient></defs>' + (part === 'front' ? '' : rope ? tie(-27, -6) : sh) + '<g class="chm">' +
+      (part === 'front' ? '' : hinge('cho', 54, '<path d="M14 52 6 12A20 20 0 0 1 26-12h68a20 20 0 0 1 20 24l-8 40Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M20 52 14 14A13 13 0 0 1 27-2h66a13 13 0 0 1 13 16l-6 38Z" fill="url(#' + id + ')" stroke="' + I + '" stroke-width="1.8"/>')) +
+      (inside ? '<g class="chc">' + inside + '</g>' : '') + (part === 'back' ? '' : body + (mv ? lid : '') + lock) + '</g></svg>';
   }
 
   // o = { red, rope, n, m, can, got, attr: 'data-xx="…"', cls, label }
@@ -96,8 +94,11 @@
     g.animate([{ transform: tf }, { transform: 'none' }], { duration: 160, easing: 'ease-out' }).onfinish = end;
   }
 
-  // 弹窗里的大箱子：what 空 = 关着的（还没到，先看看里面有什么），不然是开着的、旁边几颗星；till = 会员卡上写的到期日
-  const big = (red, what, till) => '<div class="gztz-art' + (what ? '' : ' is-shut') + '">' + art(red, what, 0, 0, 0, till) + (what ? '<svg class="tw" viewBox="0 0 200 150" aria-hidden="true">' + [[16, 46, 9], [184, 34, 8], [190, 96, 5], [10, 104, 5]].map(([x, y, r], i) => star(x, y, r, 'gzad-star', '#e9c66e').replace('<path', '<path style="--i:' + i + '"')).join('') + '</svg>' : '') + '</div>';
+  // 弹窗里的大箱子：what 空 = 关着的（还没到，先看看里面有什么），不然是开着的、旁边几颗星（会员卡旁边不加，2026-12-24 用户说不好看）。
+  // 'card' = 开出会员：立在箱口里的是玩家自己那张真会员卡（2026-12-25 用户：「希望这里用真实的卡」），card = GongzhuShopPv.card(哪档)；盖子、卡、箱身三层叠着，箱子也大一号，卡上的字才看得清
+  const TW = '<svg class="tw" viewBox="0 0 200 150" aria-hidden="true">' + [[16, 46, 9], [184, 34, 8], [190, 96, 5], [10, 104, 5]].map(([x, y, r], i) => star(x, y, r, 'gzad-star', '#e9c66e').replace('<path', '<path style="--i:' + i + '"')).join('') + '</svg>';
+  const big = (red, what, card) => '<div class="gztz-art' + (what ? '' : ' is-shut') + (card ? ' is-card' : '') + '">' +
+    (card ? '<div class="cb">' + art(red, 'empty', 0, 0, 0, 'back') + '<span class="cv">' + card + '</span>' + art(red, 'empty', 0, 0, 0, 'front') + '</div>' : art(red, what)) + (what && !card ? TW : '') + '</div>';
 
   // 弹窗里「会员 N 天」那一行，和「猪币 +N」同一种写法
   const days = (n) => '<b class="gzrd-amt gzrd-amt-c gztz-vip">' + root.GZIC.vip() + '会员 ' + n + ' 天</b>';
@@ -135,6 +136,9 @@
 @media (prefers-reduced-motion: reduce) { .gzch > svg, .gzch svg * { animation: none !important; } }
 /* 弹窗里的大箱子 */
 .gztz-art { position: relative; width: 150px; margin: 0 auto; } .gztz-art > svg:first-child { display: block; width: 100%; overflow: visible; transform-origin: 50% 100%; animation: gztzPop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.gztz-art.is-card { width: 186px; } .gztz-art .cb { position: relative; aspect-ratio: 120 / 124; transform-origin: 50% 100%; animation: gztzPop .5s cubic-bezier(.3, 1.5, .5, 1) both; } .gztz-art .cb > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+/* 真会员卡本来是 300 宽、歪着飘的：这里缩到 131 宽、摆正、不飘，描一圈墨边和箱子一样粗 */
+.gztz-art .cv { position: absolute; left: 27.5px; top: 26px; width: 131px; height: 81px; border-radius: 8px; box-shadow: 0 0 0 2.5px #1d1b18; } .gztz-art .cv .gzvt-mini.gzvt-big { width: 100%; height: 100%; margin: 0; transform: none; filter: none; animation: none; } .gztz-art .cv .gzvt-mini.gzvt-big > .gzvc-card { transform: scale(.4367); }
 .gztz-art.is-shut { width: 128px; } .gztz-art.is-shut > svg:first-child { animation: none; }
 .gztz-art .tw { position: absolute; left: 50%; top: 50%; width: 200px; transform: translate(-50%, -54%); overflow: visible; pointer-events: none; }
 @keyframes gztzPop { 0% { transform: scale(1.12, .74); } 55% { transform: scale(.95, 1.08); } 100% { transform: none; } }
