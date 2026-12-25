@@ -135,11 +135,11 @@
   /* 礼盒：.gl 盖子（带蝴蝶结）、.gb 盒身。路上的点一下盖子掀开，弹窗里是打开的大盒子，东西从里面冒出来 */
   const LID = '<g class="gl"><path d="M23 12.5C18 1.5 7.5 3 8.7 8.8c.7 3.8 8 4.7 14.3 3.7Zm2 0C30 1.5 40.5 3 39.3 8.8c-.7 3.8-8 4.7-14.3 3.7Z" fill="' + GOLD + '"/><rect x="2.5" y="13" width="43" height="9.5" rx="2.6" fill="#c9483a"/><path d="M19.5 13h9v9.5h-9Z" fill="' + GOLD + '"/></g>';
   // 盒身一直伸到盖子底下：盖子颠起来的时候只露出更多盒身，不会有空隙
-  // 能开的那只（on）多两样：一道斜斜的柔光扫过盒面（盒身、盖子各裁各的，不会漏到外面），扫完旁边闪三颗小星
+  // 能开的那只（on）多一道斜斜的柔光扫过盒面（盒身、盖子各裁各的，不会漏到外面）；旁边别加星星，2026-12-25 用户说多余
   let gid = 0;
   const GLINT = 'M9 10H17L5 50H-3ZM20 10H23L11 50H8Z';
   const gbox = (on) => '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"><g class="gb"><path d="M5.5 15.5h37v27a3.5 3.5 0 0 1-3.5 3.5H9a3.5 3.5 0 0 1-3.5-3.5Z" fill="' + RED + '"/><path d="M19.5 15.5h9V46h-9Z" fill="' + GOLD + '"/>' + (on ? CH.sweep('<rect x="6.5" y="16.5" width="35" height="28.5" rx="2.5"/>', GLINT) : '') + '</g>' +
-    (on ? LID.replace(/<\/g>$/, CH.sweep('<rect x="3.5" y="14" width="41" height="7.5" rx="1.6"/>', GLINT) + '</g>') : LID) + '</g>' + (on ? CH.stars([[49, 5, 6], [-2, 9, 4.6], [52, 27, 3.8]]) : '') + '</svg>';
+    (on ? LID.replace(/<\/g>$/, CH.sweep('<rect x="3.5" y="14" width="41" height="7.5" rx="1.6"/>', GLINT) + '</g>') : LID) + '</g></svg>';
   const GBOX = gbox(false);
   function inside(i) {   // 盒子里冒出来的东西；.gzrd-big = 金币雨从这枚猪币飞出去
     const g = GIFT[i], id = backId();

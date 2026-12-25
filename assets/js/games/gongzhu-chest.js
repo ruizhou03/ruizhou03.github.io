@@ -6,17 +6,17 @@
  *      s1    不到一半          隔一会儿轻轻晃两下
  *      s2    过半              轻跳一下
  *      s3    做完了、还没到能领的时候（新手礼盒等第二天）  轻跳两下
- *      ready 能领              跳两下、盖子跟着颠，一道柔光扫过去，旁边先后亮三颗小星，一直等到点它
+ *      ready 能领              跳两下、盖子跟着颠，一道柔光扫过去，一直等到点它
  *      got   领过了            空箱、不动、淡一点
  *    越接近做完，一轮越短（--t：4.6 秒 → 2.8 秒）。吊在绳子上的木箱同样分档，只是把跳换成绕着圆点晃。
- *    样子照用户 2026-12-24 给新手礼盒定的：动静要收敛，蹦太高「太夸张」，背后的光芒、光环「过于廉价」，都别加
- * 2. btn({...})：一颗能点的箱子；art()：只要图；light()：给别的盒子（新手礼盒）加同一道光和星
+ *    样子照用户 2026-12-24 给新手礼盒定的：动静要收敛，蹦太高「太夸张」，背后的光芒、光环「过于廉价」，旁边闪的小星「多余」（2026-12-25），都别加
+ * 2. btn({...})：一颗能点的箱子；art()：只要图；sweep()：给别的盒子（新手礼盒）加同一道光
  * 3. open(btn, 装的什么, then)：点了以后的开箱：箱子往下一沉 → 盖子掀开、东西冒出来 → then 里发奖、出弹窗。先演后发，中途关掉页面 = 没开，箱子还在
  * 4. swap(旧, 新)：进度变了换状态，正跳在半空的先落地再换，不闪
  * 加新的进度奖励：btn({ red, n, m, can, got, attr: 'data-xx' }) 放上去，点的时候 can 就 open()，不 can 就给看里面有什么 */
 (function (root) {
   'use strict';
-  const INK = '#1d1b18', STAR = '#e2a63a';
+  const INK = '#1d1b18';
   const reduce = () => { try { return root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const coin = (x, y, s) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.8"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></g>';
   const SPADE = 'M0-9.5c3.6 4.4 8.8 6.6 8.8 11 0 3.2-3 4.8-5.6 3.6-.8-.4-1.5-1-2-1.8l1.3 5.7h-5l1.3-5.7c-.5.8-1.2 1.4-2 1.8-2.6 1.2-5.6-.4-5.6-3.6 0-4.4 5.2-6.6 8.8-11Z';
@@ -26,13 +26,12 @@
     return { st: got ? 'got' : can ? 'ready' : p >= 1 ? 's3' : p >= 0.5 ? 's2' : p > 0 ? 's1' : 's0', t: can || p >= 1 ? 2.8 : Math.round((4.6 - 2 * p) * 10) / 10 };
   }
 
-  /* 能领时的光影：clip = 光只照在这块形状里，w = 光带的两道斜条，stars = [[x, y, 多大]…]。返回 { sw 光, st 星 } */
+  /* 能领时的光影：clip = 光只照在这块形状里，w = 光带的两道斜条 */
   let gid = 0;
   const sweep = (clip, w) => { const id = 'gzchc' + (++gid); return '<clipPath id="' + id + '">' + clip + '</clipPath><g clip-path="url(#' + id + ')" stroke="none"><g class="chw"><path d="' + w + '" fill="#fff" opacity=".42"/></g></g>'; };
-  const star = (x, y, r, cls, c) => '<path class="' + cls + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="' + (c || STAR) + '" stroke="none"/>';
-  const stars = (l) => l.map(([x, y, r], i) => star(x, y, r, 'chs s' + (i + 1))).join('');
+  const star = (x, y, r, cls, c) => '<path class="' + cls + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="' + c + '" stroke="none"/>';
 
-  /* 画：red = 红漆金边、黑桃锁，不然是木箱；open = '' 关着 | 'coin' 开着冒猪币 | 'card' 开着立一张会员卡 | 'empty' 开着空的；rope = 吊在绳子上；light = 带光和星（能领时）；
+  /* 画：red = 红漆金边、黑桃锁，不然是木箱；open = '' 关着 | 'coin' 开着冒猪币 | 'card' 开着立一张会员卡 | 'empty' 开着空的；rope = 吊在绳子上；light = 带那道光（能领时）；
    * mv = 开箱那一段用的：关着的盖子和掀开的盖子都画上，谁露出来由动画管 */
   function art(red, open, rope, light, mv) {
     if (open && !/^(card|empty)$/.test(open)) open = 'coin';
@@ -50,7 +49,7 @@
     const lid = hinge('chl', 56, '<path d="M10 54V34a20 20 0 0 1 20-20h60a20 20 0 0 1 20 20v20Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/>' +
       [27, 93].map((x) => '<path d="M' + (x - 5) + ' 53V' + (x < 60 ? 16 : 14.6) + 'q5-1.6 10 0V53Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2"/>').join('') + '<path d="M37 20.5h30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M8 49h104v9H8Z" fill="' + C.g + '" stroke="' + I + '" stroke-width="2.6" stroke-linejoin="round"/>');
     if (!open) return '<svg viewBox="' + (rope ? '0 -30 120 136' : '0 0 120 106') + '" aria-hidden="true">' + (rope ? tie(-9, 15) : sh) + body + lid + lock +
-      (light ? sweep('<path d="M11.5 53V34A18.5 18.5 0 0 1 30 15.5h60A18.5 18.5 0 0 1 108.5 34V53H110.5V57H108.5V90A6.5 6.5 0 0 1 102 96.5H18A6.5 6.5 0 0 1 11.5 90V57H9.5V53Z"/>', 'M20 8H40L14 102H-6ZM47 8H54L28 102H21Z') + stars([[116, 8, 12], [2, 16, 9], [121, 44, 7.5]]) : '') + '</svg>';
+      (light ? sweep('<path d="M11.5 53V34A18.5 18.5 0 0 1 30 15.5h60A18.5 18.5 0 0 1 108.5 34V53H110.5V57H108.5V90A6.5 6.5 0 0 1 102 96.5H18A6.5 6.5 0 0 1 11.5 90V57H9.5V53Z"/>', 'M20 8H40L14 102H-6ZM47 8H54L28 102H21Z') : '') + '</svg>';
     const inside = open === 'coin' ? coin(16, 22, 0.82) + coin(76, 22, 0.82) + coin(32, 8, 0.9) + coin(60, 9, 0.9) + coin(28, 30, 0.86) + coin(64, 30, 0.86) + '<g class="gzrd-big">' + coin(41, 14, 1.18) + '</g>'
       : open === 'card' ? '<rect x="24" y="2" width="72" height="47" rx="6" fill="#edcd78" stroke="' + I + '" stroke-width="2.6"/><path d="M25.5 34 62 3.5H78L25.5 47Z" fill="#fff" opacity=".35"/><rect x="28.5" y="6.5" width="63" height="38" rx="3.5" fill="none" stroke="#a9802f" stroke-width="1.2"/><g transform="translate(60 25.5)"><ellipse rx="11" ry="8.2" fill="#c08f35"/><ellipse cx="-3.9" rx="2.1" ry="3.3" fill="#6d4d14"/><ellipse cx="3.9" rx="2.1" ry="3.3" fill="#6d4d14"/></g>' : '';
     return '<svg viewBox="' + (rope ? '0 -48 120 154' : '0 -18 120 124') + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.d + '"/><stop offset="1" stop-color="#2b120b"/></linearGradient></defs>' + (rope ? tie(-27, -6) : sh) + '<g class="chm">' +
@@ -88,7 +87,7 @@
   // 弹窗里的大箱子：shut = 关着的（还没到，先看看里面有什么），不然是开着的、旁边几颗星
   const big = (red, what) => '<div class="gztz-art' + (what ? '' : ' is-shut') + '">' + art(red, what) + (what ? '<svg class="tw" viewBox="0 0 200 150" aria-hidden="true">' + [[16, 46, 9], [184, 34, 8], [190, 96, 5], [10, 104, 5]].map(([x, y, r], i) => star(x, y, r, 'gzad-star', '#e9c66e').replace('<path', '<path style="--i:' + i + '"')).join('') + '</svg>' : '') + '</div>';
 
-  root.GZChest = { of, btn, art, open, swap, big, sweep, stars, coin };
+  root.GZChest = { of, btn, art, open, swap, big, sweep, coin };
 
   const css = document.createElement('style');
   css.textContent = `
@@ -108,9 +107,8 @@
 .gzch.is-rope:is(.is-s1, .is-s2) > svg { animation-name: gzchSwing; animation-timing-function: ease-in-out; } .gzch.is-rope:is(.is-s3, .is-ready) > svg { animation-name: gzchSwing2; animation-timing-function: ease-in-out; }
 @keyframes gzchSwing { 0%, 52%, 100% { transform: rotate(0); } 9% { transform: rotate(calc(var(--sw, 1) * var(--a))); } 20% { transform: rotate(calc(var(--sw, 1) * var(--a) * -.83)); } 31% { transform: rotate(calc(var(--sw, 1) * var(--a) * .5)); } 42% { transform: rotate(calc(var(--sw, 1) * var(--a) * -.25)); } }
 @keyframes gzchSwing2 { 0%, 62%, 100% { transform: rotate(0); } 7% { transform: rotate(calc(var(--sw, 1) * var(--a))); } 17% { transform: rotate(calc(var(--sw, 1) * var(--a) * -1)); } 27% { transform: rotate(calc(var(--sw, 1) * var(--a) * .85)); } 37% { transform: rotate(calc(var(--sw, 1) * var(--a) * -.6)); } 46% { transform: rotate(calc(var(--sw, 1) * var(--a) * .35)); } 54% { transform: rotate(calc(var(--sw, 1) * var(--a) * -.15)); } }
-/* 收敛的光影：跳完才扫一道斜斜的柔光，接着三颗小星先后亮一下 */
+/* 收敛的光影：跳完才扫一道斜斜的柔光 */
 .gzch .chw { transform: translateX(var(--w0, -62px)); animation: gzchSw var(--t, 2.8s) ease-in-out infinite; } @keyframes gzchSw { 0%, 42% { transform: translateX(var(--w0, -62px)); } 68%, 100% { transform: translateX(var(--w1, 120px)); } }
-.gzch .chs { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); animation: gzchSt var(--t, 2.8s) ease-in-out infinite; } .gzch .chs.s2 { animation-delay: .22s; } .gzch .chs.s3 { animation-delay: .4s; } @keyframes gzchSt { 0%, 50%, 78%, 100% { transform: scale(0) rotate(-20deg); } 62% { transform: scale(1) rotate(0); } 68% { transform: scale(.8) rotate(6deg); } }
 /* 开箱（${LONG} 毫秒）：往下一沉 → 盖子翻过去 → 里面的东西冒上来 */
 .gzch.is-opening { pointer-events: none; } .gzch.is-opening > svg { animation: gzchOp ${LONG}ms both; } .gzch.is-opening.is-rope > svg { animation: none; }
 .gzch.is-opening .chl { animation: gzchCl ${LONG}ms both; } .gzch.is-opening .cho { animation: gzchOl ${LONG}ms both; } .gzch.is-opening .chc { animation: gzchCo ${LONG}ms both; } .gzch.is-opening.is-rope .chm { animation: gzchMv ${LONG}ms both; }
