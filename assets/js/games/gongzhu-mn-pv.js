@@ -84,6 +84,7 @@
 .gzmn-gid i { display: grid; place-items: center; width: 14px; height: 14px; }
 .gzmn-gid svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gzmn .gzmn-gid.is-ok { color: #3f7a52; }
+.gzmn .gzmn-re { flex: none; align-self: center; width: auto; margin-top: 5px; padding: 0 16px; font-size: 14px; font-weight: 700; line-height: 30px; border-radius: 16px; border: 1.4px solid #b4392c; color: #b4392c; }   /* 登录掉了才有 */
 .gzmn-me.is-vip > i { border-color: #c9962f; box-shadow: 0 0 0 1.5px #fffdf8, 0 0 0 2.8px #d9b45c; }
 .gzmn-me.is-vip b { color: #a57a1f; }
 .gzmn-hd { flex: none; display: flex; flex-direction: column; }
@@ -102,7 +103,7 @@
 @media (max-height: 740px) { .gzmn .gzmn-it { min-height: 46px; } }
 @media (max-width: 340px), (max-height: 600px) { .gzmn .gzmn-it { min-height: 40px; } }
 @media (max-height: 600px) { .gzmn-in { padding-top: 14px; } .gzmn-me > i { width: 60px; height: 60px; } .gzmn .gzmn-me { gap: 5px; } .gzmn hr, .gzmn-hd + hr { margin: 5px 12px; } .gzmn .gzmn-tl button { gap: 3px; padding: 5px 0; } }
-@media (max-height: 520px) { .gzmn-in { padding-top: 10px; padding-bottom: 8px; } .gzmn-hd { flex-direction: row; align-items: center; justify-content: center; padding-left: 36px; } .gzmn .gzmn-me { flex-direction: row; padding: 0; max-width: 62%; text-align: left; } .gzmn-me > i { width: 46px; height: 46px; } .gzmn .gzmn-me b { padding-left: 0; } .gzmn .gzmn-gid { margin: 0; padding: 3px 4px 3px 8px; } .gzmn hr, .gzmn-hd + hr { margin: 4px 12px; } }
+@media (max-height: 520px) { .gzmn-in { padding-top: 10px; padding-bottom: 8px; } .gzmn-hd { flex-direction: row; align-items: center; justify-content: center; padding-left: 36px; } .gzmn .gzmn-me { flex-direction: row; padding: 0; max-width: 62%; text-align: left; } .gzmn-me > i { width: 46px; height: 46px; } .gzmn .gzmn-me b { padding-left: 0; } .gzmn .gzmn-gid { margin: 0; padding: 3px 4px 3px 8px; } .gzmn-hd:has(.gzmn-re) { flex-wrap: wrap; } .gzmn hr, .gzmn-hd + hr { margin: 4px 12px; } }
 @media (prefers-reduced-motion: reduce) { .gzmn, .gzmn-bg, #gzCover .gz-cover-btns[data-cover-step="main"] { animation: none !important; } .gzmn.is-off, .gzmn-bg.is-off { transition: none; } }
 
 /* 「我的」拆开（gongzhu-me-pv.js SPLIT）：各留各的卡片；顶栏右边 = 余额（同商店 / 会员中心），「商店」「兑换」两颗都在菜单里了 */
@@ -154,14 +155,16 @@
     tut: () => hit(q('[data-cover="tutorial"]', foot())),
     set: () => hit([...foot().querySelectorAll('.gz-cover-link')].find((b) => b.textContent.trim() === '设置')),
     sw: () => window.GongzhuSw.open(),   // gongzhu-sw-pv.js
+    re: () => (window.GongzhuSw || { again: window.GongzhuAcct.login }).again(),
   };
 
   const nickNow = () => ls('gs.nick.v1') || J('gz.profile.v1').nick || '我';
   const guest = () => !(window.SiteAuth && window.SiteAuth.isLoggedIn()) && /^游客\d{6}$/.test(nickNow());   // 默认名的游客：登录了才能改名字头像
   const headHtml = () => {
-    const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1');
+    const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1'), A = window.GongzhuAcct;
     return '<button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + (guest() ? ' is-guest' : '') + '" data-k="me" aria-label="' + (guest() ? '登录' : '改名字和头像') + '"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + G.svg('pen') + '</b></span></button>' +
-      (gid ? '<button type="button" class="gzmn-gid" data-gcopy data-v="' + esc(gid) + '" aria-label="复制拱猪号">拱猪号 ' + esc(gid) + '<i>' + IC.copy + '</i></button>' : '');   // 点了复制：gongzhu-acct-pv.js 认 data-gcopy
+      (gid ? '<button type="button" class="gzmn-gid" data-gcopy data-v="' + esc(gid) + '" aria-label="复制拱猪号">拱猪号 ' + esc(gid) + '<i>' + IC.copy + '</i></button>' : '') +   // 点了复制：gongzhu-acct-pv.js 认 data-gcopy
+      (A && A.lapsed && A.lapsed() ? '<button type="button" class="gzmn-re" data-k="re">重新登录</button>' : '');   // 登录掉了、进度还在：不弹窗，放这里（用户 2026-12-25）
   };
   // 名字长（窄手机上六个字、长英文名）：缩一点字号，让名字和小笔都露全
   function fitName(hd) {

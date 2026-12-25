@@ -124,12 +124,13 @@
   }
 
   /* 登录框（x = 清单里登录过期的那个；null = 其他账号）。登录着、或者选定了是谁：登上了整个换过去，现在的进度留在原来的账号里；
-   * 游客点「其他账号」就是平常的登录：手上的进度照旧跟着进账号 / 问留哪一份 */
-  function signIn(x) {
-    const G = window.GongzhuId, S = window.GongzhuAcct, on = !!(window.SiteAuth && window.SiteAuth.isLoggedIn()), swap = on || !!x;
+   * 游客点「其他账号」就是平常的登录：手上的进度照旧跟着进账号 / 问留哪一份。
+   * again = 菜单里的「重新登录」：登录掉了、还是同一个账号，走平常的登录，本机这份接着用 */
+  function signIn(x, again) {
+    const G = window.GongzhuId, S = window.GongzhuAcct, on = !!(window.SiteAuth && window.SiteAuth.isLoggedIn()), swap = !again && (on || !!x);
     if (G && G.login) G.login('id'); else S.login();
-    if (!swap) return;
-    A().login({
+    if (!swap && !again) return;
+    if (swap) A().login({
       start: (o, u) => { const ov = q('#sa-overlay'); if (ov) ov.classList.remove('open'); open(); const b = [...box.querySelectorAll('[data-o]')].find((y) => y.dataset.o === o) || q('.is-add', box); spin(b); },
       end: (r) => end(r === 'same' ? 'same' : r, x),
     });
@@ -140,7 +141,7 @@
       clearInterval(iv);
       const id = q('#gzid-in-id', f), pw = q('#gzid-in-pw', f), sb = q('.sa-submit', f), mail = q('#sa-email'), tab = (k) => { const b = q('.gzid-sw [data-t="' + k + '"]', ov); if (b) b.click(); };
       const plain = () => { ov.classList.remove('gzsw-known'); const h = q('.gzsw-to', ov); if (h) h.remove(); };
-      t.textContent = '切换账号'; sb.textContent = '切换';
+      t.textContent = again ? '重新登录' : '切换账号'; if (!again) sb.textContent = '切换';
       if (x) {
         t.insertAdjacentHTML('afterend', '<div class="gzsw-to"><i>' + face(x.av) + '</i><b>' + esc(x.nick) + '</b>' + (x.gid ? '<small>拱猪号 ' + esc(x.gid) + '</small>' : '') + '</div>');
         ov.classList.add('gzsw-known');
@@ -164,6 +165,6 @@
     };
     if (window.GZFlow) window.GZFlow.add({ id: 'swok', tier: 'who', ord: -1, show }); else setTimeout(show, 1200);
   }
-  window.GongzhuSw = { open: () => open() };
+  window.GongzhuSw = { open: () => open(), again: () => { const x = window.GongzhuAcct.lapsed(); signIn(x && x.o ? x : null, true); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', done); else done();
 })();
