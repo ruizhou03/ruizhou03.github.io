@@ -643,21 +643,6 @@
     const take = (arr) => arr.splice((Math.random() * arr.length) | 0, 1)[0];
     return [1, 2, 3].map(() => ({ nick: take(names), avatar: take(faces) }));
   }
-  // 局中换了 AI 水平：三家按新档位重新起名、换头像，就地改座位上的名字和头像（不重建座位，手里的牌和吃牌不动）
-  function renameSoloBots() {
-    const bots = soloBots(), fresh = drawBots(settings.tier);
-    if (!bots || !fresh) return;
-    bots.splice(0, bots.length, ...fresh);
-    NAMES = [soloMe().nick].concat(bots.map((x) => x.nick));
-    AVATARS = [soloMe().face].concat(bots.map((x) => 'svg:' + x.avatar));
-    els.seats.forEach((el, s) => {
-      if (!s) return;
-      const n = el.querySelector('.gz-name'), f = el.querySelector('.gz-av-face');
-      if (n) n.textContent = NAMES[s];
-      if (f) { f.dataset.v = AVATARS[s]; f.innerHTML = faceHtml(AVATARS[s]); }
-      el.setAttribute('aria-label', NAMES[s]);
-    });
-  }
   function soloBots() { return match && !match.online && !match.tutorial && !match.demo && match.bots ? match.bots : null; }
   function applySoloIdentity() {
     const b = soloBots();
@@ -2709,7 +2694,7 @@
   function seatTier(seat) {
     if (seat === 0) return null;
     const b = soloBots();
-    if (b && match.econ) return match.econ.tier;   // 积分场：机器人就是这一场的档位，中途在设置 / 主页单子上点别的场次只管下一盘（2026-12-22 边界排查：以前高手场的赔率能打入门机器人）
+    if (b && match.econ) return match.econ.tier;   // 积分场：机器人就是这一场的档位，中途在主页单子上点别的场次只管下一盘（2026-12-22 边界排查：以前高手场的赔率能打入门机器人）
     return (b && b[seat - 1] && b[seat - 1].tier) || settings.tier;
   }
   function turnSec() { if (GZTIME && !(match && match.online)) return 0; return match && match.turnSec != null ? match.turnSec | 0 : settings.turnSec | 0; }
@@ -5193,27 +5178,19 @@
     if (first) first.focus();
   }
 
-  const SET_IC = { bot: G.bot, hand: G.hand };
+  // 机器人难度不在这里调（2026-12-25 用户）：一盘的场次开盘就定死了，在这里选也只管下一盘；要换难度，回主页面点「单机」在开局单上选
   function showSettings() {
     if (match && match.online) { showRoomDialog(); return; }
-    // 亮的是三家实际在用的档位（从联机大厅转来的单机局，三家可能各是一档：几档都亮）
-    const nextOnly = !!(soloBots() && match.econ);   // 积分场：这一盘的场次定死了，这里选的是下一盘的
-    const inUse = new Set(match && !match.online && !nextOnly ? botTiers() : [settings.tier]);
-    const seg = Object.keys(TIER_LABELS).map((k) => '<button type="button" data-tier="' + k + '" aria-pressed="' + inUse.has(k) + '">' + TIER_LABELS[k] + '</button>').join('');
     // 这一盘的限时不是 20 秒 / 不限时（从联机大厅带来的 30 秒）：照实多画一格亮着，不然两格都不亮
     const secOpts = GZPOL ? [10, 20, 0] : [20, 0];
     if (!secOpts.includes(turnSec())) secOpts.splice(1, 0, turnSec());
     const secs = secOpts.map((k) => '<button type="button" data-sec="' + k + '" aria-pressed="' + (turnSec() === k) + '">' + (TURN_SEC_OPTS[k] || k + ' 秒') + '</button>').join('');
-    // ?gztime=b：AI 水平照开局单的样子——两道细线夹机器人小图标当标题，下面三张分开的圆角卡（同 .gzc-room）
-    const tierB = GZTIME ? '<div class="gzl-sec gzs-sec" role="img" aria-label="AI 水平"><svg viewBox="0 0 24 24" aria-hidden="true">' + SET_IC.bot + '</svg></div>' +
-      '<div class="gzc-rooms" role="group" aria-label="AI 水平">' + Object.keys(TIER_LABELS).map((k) => '<button type="button" class="gzc-room" data-tier="' + k + '" aria-pressed="' + inUse.has(k) + '"><b>' + TIER_LABELS[k] + '</b></button>').join('') + '</div>' +
-      (nextOnly ? '<p class="gz-note" data-tier-note hidden>从下一盘起生效</p>' : '') +
-      // 手牌大小（2026-12-11 用户：牌局设置里也能调）：同「我的 · 设置」那项（settings.handSize），点了身后的手牌当场变
-      (GZCOVER ? '<div class="gzl-sec gzs-sec" role="img" aria-label="手牌大小"><svg viewBox="0 0 24 24" aria-hidden="true">' + SET_IC.hand + '</svg></div>' +
+    // 手牌大小（2026-12-11 用户：牌局设置里也能调）：同「我的 · 设置」那项（settings.handSize），点了身后的手牌当场变
+    const handB = GZTIME && GZCOVER ? '<div class="gzl-sec gzs-sec" role="img" aria-label="手牌大小"><svg viewBox="0 0 24 24" aria-hidden="true">' + G.hand + '</svg></div>' +
         '<div class="gzc-rooms" role="group" aria-label="手牌大小">' + [['s', '小'], ['m', '中'], ['l', '大']].map(([k, t]) => '<button type="button" class="gzc-room" data-hs="' + k + '" aria-pressed="' + ((HAND_SCALE[settings.handSize] ? settings.handSize : 'm') === k) + '"><b>' + t + '</b></button>').join('') + '</div>' +
-        (mePv && mePv.sizeRef ? '<div class="gzme-pvbox is-ref gzs-ref" data-pv>' + mePv.sizeRef(HAND_SCALE[settings.handSize] ? settings.handSize : 'm') + '</div>' : '') : '') : '';
+        (mePv && mePv.sizeRef ? '<div class="gzme-pvbox is-ref gzs-ref" data-pv>' + mePv.sizeRef(HAND_SCALE[settings.handSize] ? settings.handSize : 'm') + '</div>' : '') : '';
     openDialog(
-      '<h2>设置</h2>' + (GZTIME ? tierB : '<div class="gz-field-label">AI 水平</div><div class="gz-seg" role="group">' + seg + '</div>') +
+      '<h2>设置</h2>' + handB +
       (GZTIME ? '' : '<div class="gz-field-label">出牌限时</div><div class="gz-seg" role="group">' + secs + '</div>') +
       // 玩法变体：2026-12-07 用户定不开放（只打基础玩法，开局本来就只带「终点」），?gzhome=b（默认）下设置里也不再摆出来
       (HOME_B ? '' :
@@ -5226,22 +5203,6 @@
       '<div class="gz-actions"><button type="button" class="gz-btn" data-act="restart">重开一盘</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
-        const tierNote = () => { const n = d.querySelector('[data-tier-note]'); if (n) n.hidden = settings.tier === match.econ.tier; };
-        tierNote();
-        d.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => {
-          const was = botTiers();
-          settings.tier = b.dataset.tier;
-          writeJSON(SETTINGS_KEY, settings);
-          const bots = nextOnly ? null : soloBots();
-          tierNote();
-          if (bots) {
-            bots.forEach((x) => { delete x.tier; });   // 房间里带过来的各家档位：在设置里选过就统一成这一档
-            // 档位真换了：机器人当场换上这一档的名字和头像（看名字就知道是哪一档，不能挂着高手的名字打入门的牌）
-            if (was.some((t) => t !== settings.tier)) renameSoloBots();
-            save();
-          }
-          d.querySelectorAll('[data-tier]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        }));
         d.querySelectorAll('[data-hs]').forEach((b) => b.addEventListener('click', () => {
           settings.handSize = b.dataset.hs;
           writeJSON(SETTINGS_KEY, settings);
