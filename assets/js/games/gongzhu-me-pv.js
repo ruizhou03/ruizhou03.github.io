@@ -862,7 +862,7 @@
       const z = tkzSt(read()).find((x) => x.m === m);
       if (!z || z.st === 'got') return;
       if (!z.st) { tkzPeek(z); return; }
-      chOpen('[data-tkz="' + m + '"]', z.v ? 'card' : 'coin', () => tkzOpen(m));
+      chOpen('[data-tkz="' + m + '"]', z.c ? 'coin' : 'card', () => tkzOpen(m));
     }
     function tkzOpen(m) {
       const s = read(), z = tkzSt(s).find((x) => x.m === m), Sp = root.GongzhuShopPv, t = today();
@@ -877,30 +877,34 @@
       if (z.v && !(v && v.ok)) { try { localStorage.setItem(KEY, was0); } catch (_) { /* */ } full(); refresh(); return; }
       if (vb) vpNote('tk', vb);
       ledTrk(s, tkzWhy(m), z.c); if (vb) ledTrk(s, '会员加成', vb);
-      taskTopSync(); relLed();
+      relLed();
       const card = v ? () => { const I = root.GongzhuId; if (I && I.vipCard) I.vipCard(v, was, z.v, { red: 1, title: '完成全部今日任务' }); } : null;
-      if (z.c) gotCoins(z.c + vb, '完成 ' + m + ' 项任务', card, GZChest.big(!!z.v, 'coin')); else if (card) card();
+      const bx = panel.querySelector('[data-tkz="' + m + '"]');
+      if (z.c && bx) chestCoins(bx, null, z.c + vb, taskTopSync, card); else { taskTopSync(); if (card) card(); }
     }
     // 签到宝箱
     function sgzTap() {
       const s = read(), bx = panel.querySelector('[data-sgz]'), done = signedOn(s, today());
+      if (bx._op) return;
       if (wkDue(s)) { chOpen('[data-sgz]', 'coin', sgzOpen); return; }
       if (!bx.classList.contains('is-got')) tkzPeek({ c: SGZ, red: 1, n: vpShow(SGZ), t: '签到第 ' + (Math.floor(Math.max(0, done ? s.streak - 1 : s.streak) / 7) * 7 + 7) + ' 天' });
     }
     function sgzOpen() {
       const s = read(), d = wkDue(s);
       if (!d) { refresh(); return; }
-      const vb = VIPB() ? vpAdd(SGZ, vpR().sg) : 0, k = streakMap(signedDays(s), d).get(d);
+      const vb = VIPB() ? vpAdd(SGZ, vpR().sg) : 0;
       s.sgz = (s.sgz || []).concat(d);
       s.coins += SGZ; s.led.push({ t: Date.now(), why: '签到宝箱', n: SGZ });
       if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'sg' }); }   // 不带 d：不算进日历那格的数
       if (!keep(s)) { refresh(); return; }
       if (vb) vpNote('sg', vb);
       ledTrk(s, '签到宝箱', SGZ); if (vb) ledTrk(s, '会员加成', vb);
-      const old = panel.querySelector('.gzmp-sign'), nb = document.createElement('div'), w0 = old.querySelector('.gzdy'), a0 = w0 && DAYP().pos(w0); nb.innerHTML = signB(s, summary()); old.replaceWith(nb.firstElementChild);
-      if (w0 && !reduce()) DAYP().walk(panel.querySelector('.gzmp-sign .gzdy'), a0);   // 小猪还没走到就点开了箱子：接着走完
       relLed();
-      gotCoins(SGZ + vb, '签到第 ' + k + ' 天', null, GZChest.big(1, 'coin'));
+      // 这一页只有箱子变了：猪币飞走以后单换箱子，小猪没走完的路照走
+      chestCoins(panel.querySelector('[data-sgz]'), null, SGZ + vb, () => {
+        const x = panel && panel.querySelector('[data-sgz]'), nb = document.createElement('div'), s1 = read();
+        if (x) { nb.innerHTML = signTop(s1, today(), signedOn(s1, today())); GZChest.swap(x, nb.querySelector('[data-sgz]')); }
+      });
     }
     // 还没走到：点一下看里面有什么
     function tkzPeek(z) {
@@ -1607,6 +1611,18 @@
         setTimeout(() => { m.remove(); if (shut) shut(); rain(r0, to - n, to); if (then) setTimeout(then, reduce() ? 100 : 1600); }, 160);
       });
     }
+    /* 宝箱开出猪币（2026-12-25 用户：打开以后里面的金币显现出来、往余额跑，余额跟着加上去，不要点「收下」才结算）：
+     * 钱已经记进账本；箱子里看得见的那几枚停一拍，一枚接一枚升起来飞进余额。不出弹窗。
+     * bx = 刚演完开箱的那只；to = 飞到哪（不给就是「我的」那几页的余额）；left = 金币都离开箱子了，换成空箱；then = 都落进余额以后接着做的事（弹会员卡） */
+    const POUR = [160, 75];   // 停多久再飞、两枚之间隔多久
+    function chestCoins(bx, to, n, left, then) {
+      const b = settled(), pts = reduce() ? [] : GZChest.loot(bx), T = pts.length ? POUR[0] + (pts.length - 1) * POUR[1] : 0;
+      if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem');
+      bx._op = 1;   // 飞完之前别处重画，不动这只（GZChest.swap）
+      flyCoins(bx, to || balTarget(), b - n, b, false, pts.length ? pts : null);
+      setTimeout(() => { bx._op = 0; left(); }, T ? T + 240 : 0);
+      if (then) setTimeout(then, T + 1420);
+    }
     /* 兑换码的金币雨：从卡片中心的大金币处散开，每枚走一条不同的弧线（二次贝塞尔，控制点往上甩、左右随机），
      * 落点 = 「我的」第一格余额前面那枚金币图标的正中心；每落一枚：余额弹一下、「叮」一声、数字滚到对应比例 */
     function rain(r0, a, b) {
@@ -1859,12 +1875,12 @@
       });
       if (hit) setCoins(flights.size ? rollTo : settled());
     }
-    function flyCoins(from, to, a, b, out) {
+    function flyCoins(from, to, a, b, out, pts) {   // pts：从宝箱里飞出来，每枚各有各的起点（GZChest.loot）
       if (out) { const x = from; from = to; to = x; }   // 扣分：金币从余额飞出去
       const fl = { src: [from, to], els: [], stop: false };
       flights.add(fl);
       if (document.querySelector('.gzlg.is-on')) { stopFly(); return; }   // 结算页上金币还没起飞就点开了流水：不飞了，数字直接到位
-      if ((COIN_B || COIN_C) && !reduce()) { flyCoinsB(fl, from, to, a, b, out, COIN_C); return; }
+      if ((COIN_B || COIN_C) && !reduce()) { flyCoinsB(fl, from, to, a, b, out, COIN_C, pts); return; }
       const r0 = from.getBoundingClientRect(), r1 = to.getBoundingClientRect();
       rollAdd(fl, a, b);
       for (let i = 0; i < 5 && !reduce(); i++) {
@@ -1901,13 +1917,13 @@
      * 2 枚数随金额 5–8 枚，起飞时间、飞行时长、大小各自略有差别；飞的时候像硬币翻面（横向一缩一放）；
      * 3 落点 = 余额里那枚金币图标的正中心，到了缩小淡进去；每落一枚：余额轻弹一下、数字往上滚一截，最后一枚落下闪一圈光。
      * 扣钱（out）反过来：每飞走一枚往下数一截。 */
-    function flyCoinsB(fl, from, to, a, b, out, calm) {
+    function flyCoinsB(fl, from, to, a, b, out, calm, pts) {
       const ic = (el) => (el.querySelector && el.querySelector('.gzme-coin')) || el;
       // 起点：源头里那枚金币图标的正中心（旧版用整个按钮 / 格子 / 结算条的中心，常常落在字上或图标旁边）
       const r0 = (calm ? ic(from) : from).getBoundingClientRect(), r1 = ic(to).getBoundingClientRect();
       const x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
       const ex = x1 - x0, ey = y1 - y0, L = Math.hypot(ex, ey) || 1, nx = -ey / L, ny = ex / L;   // 法向：弧线往两边鼓
-      const amt = Math.abs(b - a), N = calm ? 5 : amt >= 5000 ? 8 : amt >= 1000 ? 7 : amt >= 200 ? 6 : 5, SZ = 22;
+      const amt = Math.abs(b - a), N = pts ? pts.length : calm ? 5 : amt >= 5000 ? 8 : amt >= 1000 ? 7 : amt >= 200 ? 6 : 5, SZ = 22;
       const tg = out ? from : to;
       let cur = 0, want = 0, raf = 0, landed = 0;
       rollAdd(fl, a, b);   // 前几批还没数完：接着它们的数往下数
@@ -1921,6 +1937,7 @@
       };
       const bump = () => {
         landed++; want = landed / N;
+        if (pts && root.GongzhuAudio) root.GongzhuAudio.sfx('coin');
         if (!raf) raf = requestAnimationFrame(roll);
         tg.classList.remove('is-pop'); void tg.offsetWidth; tg.classList.add('is-pop');
         if (landed === N) {
@@ -1938,6 +1955,30 @@
         }
       };
       const ease = (u) => u * u * (2.2 - 1.2 * u);   // 先慢后快、末了略收：被吸过去
+      if (pts) {
+        /* 从宝箱里飞出来：画在箱子里的那枚原地换成会飞的（一样大、一样的位置，看不出换），先往上升出箱口、长到平常大小，
+         * 再沿浅弧飞进余额。箱子里的那枚同时藏起来，箱子就一枚枚空下去 */
+        const mx = pts.reduce((v, p) => v + p.x, 0) / N, top = Math.min(...pts.map((p) => p.y)), A = 0.3, P = (v) => v.toFixed(1);
+        pts.forEach((p, i) => {
+          const f = document.createElement('i'), dx = x1 - p.x, dy = y1 - p.y, D = Math.hypot(dx, dy) || 1, s0 = p.d / SZ, delay = POUR[0] + i * POUR[1];
+          f.className = 'gzme-flyb'; f.innerHTML = '<span>' + COIN + '</span>';
+          f.style.left = (p.x - SZ / 2) + 'px'; f.style.top = (p.y - SZ / 2) + 'px'; f.style.opacity = 0;
+          document.body.appendChild(f); fl.els.push(f);
+          const sx = (p.x - mx) * 0.8, sy = top - 24 - p.y + (p.y - top) * 0.4, j = (i % 2 ? 1 : -1) * (2 + 2 * Math.random());
+          const cx = (sx + dx) / 2 - dy / D * j, cy = (sy + dy) / 2 + dx / D * j - Math.min(30, 8 + D * 0.06), K = [];
+          for (let k = 0; k <= 5; k++) {
+            const e = 1 - Math.pow(1 - k / 5, 3), s = s0 + (1.1 - s0) * e, low = (p.y + sy * e + SZ * s / 2 - p.rim) / s;   // low：还有多少在箱口下面，那截照旧被箱身挡着
+            K.push({ transform: 'translate(' + P(sx * e) + 'px,' + P(sy * e) + 'px) scale(' + s.toFixed(3) + ')', clipPath: 'inset(-4px -4px ' + P(low > 0 ? low : -4) + 'px)', opacity: 1, offset: A * k / 5 });
+          }
+          for (let k = 1; k <= 12; k++) {
+            const u = ease(k / 12), w = 1 - u;   // 到了就是到了，余额马上跟着加（收得太慢的话，金币停在图标上、数字还没动）
+            K.push({ transform: 'translate(' + P(w * w * sx + 2 * u * w * cx + u * u * dx) + 'px,' + P(w * w * sy + 2 * u * w * cy + u * u * dy) + 'px) scale(' + (1.1 - 0.4 * u * u).toFixed(3) + ')', opacity: k === 12 ? 0.2 : 1, offset: A + (1 - A) * k / 12 });
+          }
+          p.el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, delay, fill: 'forwards' });
+          f.animate(K, { duration: 820 + Math.min(180, D * 0.25), delay, easing: 'linear', fill: 'forwards' }).onfinish = () => { f.remove(); if (!fl.stop) bump(); };
+        });
+        return;
+      }
       if (calm) {
         /* ?gzcoin=c（用户 2026-12-15：b 太发散；原来的毛病是金币不是从金币上出来的，签到 / 领取都像从下面一点冒出来）。
          * 查实：旧版 ① 起点是整块元素的中心，不是金币图标；② 缓动 cubic-bezier(.5,-0.3,…) 的负值让金币先往反方向甩一下——
@@ -2278,7 +2319,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, chestCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
     api.led = () => read().led || [];   // 会员中心「收益明细」从账上一笔笔找（gongzhu-shop-pv.js）
     root.GongzhuMePv.api = api;
     return api;
