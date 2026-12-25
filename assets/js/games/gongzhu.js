@@ -517,47 +517,7 @@
     const a = btn.getBoundingClientRect();
     if (window.GongzhuSocial && GongzhuSocial.popTail) GongzhuSocial.popTail(panel, a.left + a.width / 2 - panel.offsetLeft);
   }
-  /* 声音按钮：点开一个小面板，音效 / 背景音乐各一个开关（记在本机） */
-  const SOUND_TRACKS = [['sfx', '音效'], ['music', '背景音乐']];
-  let soundPanel = null;
-  function refreshSoundBtn() {
-    const A = window.GongzhuAudio, btn = $('gzSoundBtn');
-    if (!btn) return;
-    if (!A) { btn.hidden = true; return; }
-    const p = A.prefs(), off = !p.sfx && !p.music;
-    btn.classList.toggle('is-off', off);
-    btn.setAttribute('aria-label', '声音' + (off ? '（已关）' : ''));
-    btn.setAttribute('aria-expanded', soundPanel && !soundPanel.hidden ? 'true' : 'false');
-  }
-  function toggleSoundPanel(e) {
-    const A = window.GongzhuAudio;
-    if (!A) return;
-    if (e) e.stopPropagation();
-    if (!soundPanel) {
-      soundPanel = document.createElement('div');
-      soundPanel.className = 'gz-sound-panel';
-      soundPanel.setAttribute('role', 'group');
-      soundPanel.setAttribute('aria-label', '声音');
-      soundPanel.hidden = true;
-      soundPanel.innerHTML = SOUND_TRACKS.map(([k, t]) => '<label class="gz-sound-row"><input type="checkbox" data-track="' + k + '"><span>' + t + '</span></label>').join('');
-      soundPanel.addEventListener('change', (ev) => { const k = ev.target.dataset.track; if (k) { A.set(k, ev.target.checked); refreshSoundBtn(); } });
-      soundPanel.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { soundPanel.hidden = true; refreshSoundBtn(); $('gzSoundBtn').focus(); } });
-      document.addEventListener('click', (ev) => {
-        if (!soundPanel.hidden && !ev.target.closest('.gz-sound-panel, #gzSoundBtn')) { soundPanel.hidden = true; refreshSoundBtn(); }
-      });
-      els.app.appendChild(soundPanel);
-    }
-    soundPanel.hidden = !soundPanel.hidden;
-    if (!soundPanel.hidden) {
-      const p = A.prefs();
-      soundPanel.querySelectorAll('input').forEach((box) => { box.checked = !!p[box.dataset.track]; });
-      const r = $('gzSoundBtn').getBoundingClientRect();
-      soundPanel.style.top = Math.round(r.bottom + 8) + 'px';
-      soundPanel.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - 168, r.left + r.width / 2 - 80))) + 'px';
-      if (POP_B) { soundPanel.style.top = Math.round(r.bottom + 12) + 'px'; popTail(soundPanel, $('gzSoundBtn')); }
-    }
-    refreshSoundBtn();
-  }
+  const SOUND_TRACKS = [['sfx', '音效'], ['music', '背景音乐']];   // 开关在「设置」里（记在本机）；顶栏的声音键 2026-12-25 拿掉了
 
   function faceHtml(v) {
     const s = String(v || '');
@@ -642,21 +602,6 @@
     const P = tierPool(tier || settings.tier), names = P.nicks.slice(), faces = P.faces.slice();
     const take = (arr) => arr.splice((Math.random() * arr.length) | 0, 1)[0];
     return [1, 2, 3].map(() => ({ nick: take(names), avatar: take(faces) }));
-  }
-  // 局中换了 AI 水平：三家按新档位重新起名、换头像，就地改座位上的名字和头像（不重建座位，手里的牌和吃牌不动）
-  function renameSoloBots() {
-    const bots = soloBots(), fresh = drawBots(settings.tier);
-    if (!bots || !fresh) return;
-    bots.splice(0, bots.length, ...fresh);
-    NAMES = [soloMe().nick].concat(bots.map((x) => x.nick));
-    AVATARS = [soloMe().face].concat(bots.map((x) => 'svg:' + x.avatar));
-    els.seats.forEach((el, s) => {
-      if (!s) return;
-      const n = el.querySelector('.gz-name'), f = el.querySelector('.gz-av-face');
-      if (n) n.textContent = NAMES[s];
-      if (f) { f.dataset.v = AVATARS[s]; f.innerHTML = faceHtml(AVATARS[s]); }
-      el.setAttribute('aria-label', NAMES[s]);
-    });
   }
   function soloBots() { return match && !match.online && !match.tutorial && !match.demo && match.bots ? match.bots : null; }
   function applySoloIdentity() {
@@ -798,14 +743,11 @@
         });
       });
   }
-  /* 顶栏预览（?gzmenu=bar-a|bar-b）：甲 单机只留 暂停 · 声音 · 菜单（规则、说一句进菜单；联机 说一句 · 声音 · 菜单）；
-   * 乙 单机 暂停 · 声音 · 规则 · 菜单（只把说一句收进菜单）。联机两版都把说一句留在顶栏 */
-  const rulesInMenu = () => MENU_PV.bar === 'bar-a';
+  /* 顶栏只有 暂停（单机）· 说一句 · 菜单：声音在「设置」里、规则在菜单里（2026-12-25 用户定）。?gzmenu=bar-a|bar-b 预览：单机的「说一句」也收进菜单 */
   const chatInMenu = () => !!MENU_PV.bar && !(match && match.online);
   function syncBarPv() {
     if (MENU_PV.me) els.app.classList.add('gzm-' + MENU_PV.me);
     if (!MENU_PV.bar) return;
-    $('gzRulesBtn').hidden = rulesInMenu();
     els.app.classList.add('gzm-' + MENU_PV.bar);
   }
   syncBarPv();   // 一进页面就定下顶栏（直接进联机房间时不经过单机那条路）
@@ -1195,7 +1137,6 @@
       el.classList.toggle('to-portrait', wide);
       if (match && !AUTO && !coverOn && soloBots() && match.round && els.mask.hidden) {
         closeMenu();
-        if (soundPanel) soundPanel.hidden = true;
         freezeSolo();
         fitFrozen = true;
       } else if (match) pauseClock();
@@ -2709,7 +2650,7 @@
   function seatTier(seat) {
     if (seat === 0) return null;
     const b = soloBots();
-    if (b && match.econ) return match.econ.tier;   // 积分场：机器人就是这一场的档位，中途在设置 / 主页单子上点别的场次只管下一盘（2026-12-22 边界排查：以前高手场的赔率能打入门机器人）
+    if (b && match.econ) return match.econ.tier;   // 积分场：机器人就是这一场的档位，中途在主页单子上点别的场次只管下一盘（2026-12-22 边界排查：以前高手场的赔率能打入门机器人）
     return (b && b[seat - 1] && b[seat - 1].tier) || settings.tier;
   }
   function turnSec() { if (GZTIME && !(match && match.online)) return 0; return match && match.turnSec != null ? match.turnSec | 0 : settings.turnSec | 0; }
@@ -3655,6 +3596,7 @@
       if (e.currentTarget.dataset.act === 'next' && soloBots() && soloStale(match)) { closeDialog(); playSolo(match); return; }   // 别的标签页已经打到后面去了：接那边的
       // ?gzrelief=b：「再来一盘」松露不够这一场——以前悄悄换到够得着的场，现在弹救济粮卡（领够了「开始」/ 去够得着的场 / 取消留在领奖台）
       const ec = mePv && mePv.econ;
+      if (e.currentTarget.dataset.act === 'again') keepTier();
       // 2026-12-12 用户：点了这一页的「下一局」也变灰，等卡上领够了两颗一起变红；卡上的「下一局」直接开下一局
       if (e.currentTarget.dataset.act === 'next' && soloShort()) {
         const nb = e.currentTarget;
@@ -4843,6 +4785,12 @@
     ['end', '一盘结束', [['lose1000', '有人到 −1000'], ['pm1000', '有人到 ±1000'], ['rounds10', '打满 10 局'], ['none', '不设终点']]],
   ];
 
+  // 「再来一盘」「重开一盘」沿用这一盘的难度：开局单上点过别的难度、却又点「继续对局」的，不会打完莫名其妙换了场、门票也跟着变（2026-12-25）
+  function keepTier() {
+    if (!soloBots() || !match.econ || settings.tier === match.econ.tier) return;
+    settings.tier = match.econ.tier; delete settings.botTiers;
+    writeJSON(SETTINGS_KEY, settings);
+  }
   function restartMatch() {
     const ec = POP_B && match && !match.online && !match.tutorial && !match.demo && match.econ && !match.over && mePv && mePv.econ ? mePv.econ : null;
     askConfirm(ec ? '重开一盘？' : '放弃这一盘，从 0 分重新开始？', ec ? '这一盘按中途离开结算' : '', '重开', () => {
@@ -4850,6 +4798,7 @@
       // 问着的时候牌可能已经打完了（2026-12-22 边界排查）：13 墩打完、只是动画没放完的这一局照常入账；整盘打完的名次奖也已照常发过，不再按中途离开算
       if (match.round && !match.tutorial && R.isRoundOver(match.round)) bookRound();
       if (ec && !match.over) quitSettle(ec);
+      keepTier();
       // 结算完余额不够这一场了：和开局一样弹救济粮卡，不悄悄换场
       if (ec && ec.relief && ec.locked(settings.tier)) {
         leaveFinishedSolo();
@@ -5001,14 +4950,13 @@
         ...exit,
       ];
     }
-    // ?gzpop=b：牌局里不放创建 / 加入房间（打着牌去开房怪）；重开一盘挪到线下面、和回到主页面放一起；新手教程挪进问号（规则页）
+    // ?gzpop=b：牌局里不放创建 / 加入房间（打着牌去开房怪）；重开一盘挪到线下面、和回到主页面放一起；新手教程挪进规则页
     if (POP_B) {
       return [
         ['history', '每局得分'],
-        ...moved,
         ...(MENU_PV.me ? [['profile', '名字 / 头像']] : []),
         ...(statsOk() ? [['stats', '战绩']] : []),
-        ['settings', '设置'],
+        ...moved,
         ['line'],
         ['restart', '重开一盘'],
         ['cover', '回到主页面'],
@@ -5018,11 +4966,10 @@
     return [
       ['history', '每局得分'],
       ['restart', '重开一盘'],
-      ...moved,
       ...(NET ? [['create', '创建房间'], ['join', '加入房间']] : []),
       ...(MENU_PV.me ? [['profile', '名字 / 头像']] : []),
       ...(statsOk() ? [['stats', '战绩']] : []),
-      ['settings', '设置'],
+      ...moved,
       ['tutorial', '新手教程'],
       ['line'],
       ['cover', '回到主页面'],
@@ -5030,11 +4977,12 @@
     ];
   }
   const roomRulesLabel = () => (isHost() && match && match.lobby && !HOME_B ? '自定义规则' : '房间规则');
-  // 顶栏预览把「说一句」「规则」收进了菜单（见 syncBarPv）：菜单里补上这两条
+  // 顶栏收进来的几样：规则、设置（声音在里面）单机 / 联机 / 教程的菜单都有
   function movedTools() {
     return [
       ...(chatInMenu() && social && socialOk() ? [['chat', '说一句']] : []),
-      ...(rulesInMenu() ? [['rules', '规则']] : []),
+      ['rules', '规则'],   // 用户 2026-12-25 定：就叫「规则」
+      ['settings', '设置'],
     ];
   }
   /* 菜单预览（?gzmenu=menu-a|b|c）：
@@ -5046,11 +4994,11 @@
   function pvMenuGroups() {
     const exit = FROM_SITE ? [['exit', '返回百宝奇巧']] : [];
     const chat = chatInMenu() && social && socialOk() ? [['chat', '说一句']] : [];
-    const rules = rulesInMenu() ? [['rules', '规则']] : [];
+    const rules = [['rules', '规则']];
     const fb = feedbackOk() ? [['feedback', '这步不对']] : [];
     const stats = statsOk() ? [['stats', '战绩']] : [];
     if (match && match.tutorial) {
-      return [['教程', [...(GZTEACH ? [['tutswitch', match.adv ? '新手教程' : '明牌教程']] : []), ['skip', '跳过教程']]], ['帮助', rules], ['离开', [['cover', '回到主页面'], ...exit]]];
+      return [['教程', [...(GZTEACH ? [['tutswitch', match.adv ? '新手教程' : '明牌教程']] : []), ['skip', '跳过教程']]], ['帮助', [...rules, ['settings', '设置']]], ['离开', [['cover', '回到主页面'], ...exit]]];
     }
     if (match && match.online && online) {
       return [
@@ -5065,6 +5013,7 @@
           ['profile', '名字 / 头像'],
           ...(!online.watching && !ROOM2 ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
           ...stats,
+          ['settings', '设置'],
         ]],
         ['帮助', rules],
         ['离开', [...(GZLEAVE ? [['roomhome', '回到主页面']] : []), ['leave', '离开房间'], ...exit]],
@@ -5173,7 +5122,6 @@
       els.app.appendChild(menuPanel);
     }
     if (!menuPanel.hidden) { closeMenu(); return; }
-    if (soundPanel) soundPanel.hidden = true;
     menuPanel.innerHTML = (POP_B ? '<div class="gz-menu-in">' : '') + menuItems().map(([k, t]) =>
       k === 'line' ? '<hr>' : k === 'head' ? '<div class="gz-menu-head">' + esc(t) + '</div>'
         : k === 'grp' ? '<div class="gz-menu-grp" role="presentation">' + esc(t) + '</div>'
@@ -5193,27 +5141,22 @@
     if (first) first.focus();
   }
 
-  const SET_IC = { bot: G.bot, hand: G.hand };
+  // 机器人难度不在这里调（2026-12-25 用户）：一盘的场次开盘就定死了，在这里选也只管下一盘；要换难度，回主页面点「单机」在开局单上选
   function showSettings() {
-    if (match && match.online) { showRoomDialog(); return; }
-    // 亮的是三家实际在用的档位（从联机大厅转来的单机局，三家可能各是一档：几档都亮）
-    const nextOnly = !!(soloBots() && match.econ);   // 积分场：这一盘的场次定死了，这里选的是下一盘的
-    const inUse = new Set(match && !match.online && !nextOnly ? botTiers() : [settings.tier]);
-    const seg = Object.keys(TIER_LABELS).map((k) => '<button type="button" data-tier="' + k + '" aria-pressed="' + inUse.has(k) + '">' + TIER_LABELS[k] + '</button>').join('');
     // 这一盘的限时不是 20 秒 / 不限时（从联机大厅带来的 30 秒）：照实多画一格亮着，不然两格都不亮
     const secOpts = GZPOL ? [10, 20, 0] : [20, 0];
     if (!secOpts.includes(turnSec())) secOpts.splice(1, 0, turnSec());
     const secs = secOpts.map((k) => '<button type="button" data-sec="' + k + '" aria-pressed="' + (turnSec() === k) + '">' + (TURN_SEC_OPTS[k] || k + ' 秒') + '</button>').join('');
-    // ?gztime=b：AI 水平照开局单的样子——两道细线夹机器人小图标当标题，下面三张分开的圆角卡（同 .gzc-room）
-    const tierB = GZTIME ? '<div class="gzl-sec gzs-sec" role="img" aria-label="AI 水平"><svg viewBox="0 0 24 24" aria-hidden="true">' + SET_IC.bot + '</svg></div>' +
-      '<div class="gzc-rooms" role="group" aria-label="AI 水平">' + Object.keys(TIER_LABELS).map((k) => '<button type="button" class="gzc-room" data-tier="' + k + '" aria-pressed="' + inUse.has(k) + '"><b>' + TIER_LABELS[k] + '</b></button>').join('') + '</div>' +
-      (nextOnly ? '<p class="gz-note" data-tier-note hidden>从下一盘起生效</p>' : '') +
-      // 手牌大小（2026-12-11 用户：牌局设置里也能调）：同「我的 · 设置」那项（settings.handSize），点了身后的手牌当场变
-      (GZCOVER ? '<div class="gzl-sec gzs-sec" role="img" aria-label="手牌大小"><svg viewBox="0 0 24 24" aria-hidden="true">' + SET_IC.hand + '</svg></div>' +
+    // 手牌大小（2026-12-11 用户：牌局设置里也能调）：同「我的 · 设置」那项（settings.handSize），点了身后的手牌当场变
+    const handB = GZTIME && GZCOVER ? '<div class="gzl-sec gzs-sec" role="img" aria-label="手牌大小"><svg viewBox="0 0 24 24" aria-hidden="true">' + G.hand + '</svg></div>' +
         '<div class="gzc-rooms" role="group" aria-label="手牌大小">' + [['s', '小'], ['m', '中'], ['l', '大']].map(([k, t]) => '<button type="button" class="gzc-room" data-hs="' + k + '" aria-pressed="' + ((HAND_SCALE[settings.handSize] ? settings.handSize : 'm') === k) + '"><b>' + t + '</b></button>').join('') + '</div>' +
-        (mePv && mePv.sizeRef ? '<div class="gzme-pvbox is-ref gzs-ref" data-pv>' + mePv.sizeRef(HAND_SCALE[settings.handSize] ? settings.handSize : 'm') + '</div>' : '') : '') : '';
+        (mePv && mePv.sizeRef ? '<div class="gzme-pvbox is-ref gzs-ref" data-pv>' + mePv.sizeRef(HAND_SCALE[settings.handSize] ? settings.handSize : 'm') + '</div>' : '') : '';
+    // 声音（2026-12-25 用户定，合进来）：和主页面「设置」一样两个开关。顶栏的声音键随后拿掉了，联机、教程的菜单里也都有「设置」
+    const Au = GZTIME ? window.GongzhuAudio : null, pr = Au ? Au.prefs() : null;
+    const sndB = pr ? '<div class="gzl-sec gzs-sec" role="img" aria-label="声音"><svg viewBox="0 0 24 24" aria-hidden="true">' + G.sound + '</svg></div><div class="gzme-sws">' +
+      SOUND_TRACKS.map(([k, t]) => '<div class="gzme-sw"><span>' + t + '</span><button type="button" role="switch" data-snd="' + k + '" aria-checked="' + !!pr[k] + '" aria-label="' + t + '"><i></i></button></div>').join('') + '</div>' : '';
     openDialog(
-      '<h2>设置</h2>' + (GZTIME ? tierB : '<div class="gz-field-label">AI 水平</div><div class="gz-seg" role="group">' + seg + '</div>') +
+      '<h2>设置</h2>' + handB + sndB +
       (GZTIME ? '' : '<div class="gz-field-label">出牌限时</div><div class="gz-seg" role="group">' + secs + '</div>') +
       // 玩法变体：2026-12-07 用户定不开放（只打基础玩法，开局本来就只带「终点」），?gzhome=b（默认）下设置里也不再摆出来
       (HOME_B ? '' :
@@ -5223,25 +5166,9 @@
         opts.map(([v, t]) => '<button type="button" data-rule="' + k + '" data-val="' + v + '" aria-pressed="' + (settings.rules[k] === v) + '">' + t + '</button>').join('') +
         '</div>').join('') +
       '<p class="gz-note" data-rule-note hidden>规则改动从下一盘起生效。</p></details>') +
-      '<div class="gz-actions"><button type="button" class="gz-btn" data-act="restart">重开一盘</button>' +
+      '<div class="gz-actions">' + (soloBots() ? '<button type="button" class="gz-btn" data-act="restart">重开一盘</button>' : '') +
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
-        const tierNote = () => { const n = d.querySelector('[data-tier-note]'); if (n) n.hidden = settings.tier === match.econ.tier; };
-        tierNote();
-        d.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => {
-          const was = botTiers();
-          settings.tier = b.dataset.tier;
-          writeJSON(SETTINGS_KEY, settings);
-          const bots = nextOnly ? null : soloBots();
-          tierNote();
-          if (bots) {
-            bots.forEach((x) => { delete x.tier; });   // 房间里带过来的各家档位：在设置里选过就统一成这一档
-            // 档位真换了：机器人当场换上这一档的名字和头像（看名字就知道是哪一档，不能挂着高手的名字打入门的牌）
-            if (was.some((t) => t !== settings.tier)) renameSoloBots();
-            save();
-          }
-          d.querySelectorAll('[data-tier]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        }));
         d.querySelectorAll('[data-hs]').forEach((b) => b.addEventListener('click', () => {
           settings.handSize = b.dataset.hs;
           writeJSON(SETTINGS_KEY, settings);
@@ -5256,6 +5183,11 @@
           }
           if (match && match.round) { solveSize(); renderHand(); }
         }));
+        d.querySelectorAll('[data-snd]').forEach((b) => b.addEventListener('click', () => {
+          const on = b.getAttribute('aria-checked') !== 'true';
+          b.setAttribute('aria-checked', String(on));
+          Au.set(b.dataset.snd, on);
+        }));
         d.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => {
           settings.turnSec = +b.dataset.sec;
           writeJSON(SETTINGS_KEY, settings);
@@ -5268,7 +5200,8 @@
           if (!d.querySelector('[data-rule-note]')) return;
           const differs = JSON.stringify(settings.rules) !== JSON.stringify(match.rules);
           d.querySelector('[data-rule-note]').hidden = !differs;
-          d.querySelector('[data-act="restart"]').classList.toggle('gz-btn-primary', differs);
+          const rb = d.querySelector('[data-act="restart"]');
+          if (rb) rb.classList.toggle('gz-btn-primary', differs);
         };
         d.querySelectorAll('[data-rule]').forEach((b) => b.addEventListener('click', () => {
           const k = b.dataset.rule;
@@ -5280,7 +5213,8 @@
         }));
         syncNote();
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
-        d.querySelector('[data-act="restart"]').addEventListener('click', restartMatch);
+        const again = d.querySelector('[data-act="restart"]');
+        if (again) again.addEventListener('click', restartMatch);
       });
   }
 
@@ -8750,24 +8684,6 @@
     if (ok) ok0(); else showCopyBox('复制下面这段发给朋友', text);
   }
 
-  /* 房间设置：邀请、离开房间（规则在右上角菜单「自定义规则 / 房间规则」） */
-  function showRoomDialog() {
-    const st = online.st;
-    openDialog('<h2>房间 ' + st.code + '</h2>' +
-      '<div class="gz-actions gz-actions-start"><button type="button" class="gz-btn" data-act="copy-link">复制邀请链接</button></div>' +
-      '<div class="gz-actions"><button type="button" class="gz-btn" data-act="leave">离开房间</button>' +
-      '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
-      (d) => {
-        if (DLG_B) d.classList.add('is-cf');
-        d.querySelector('[data-close]').addEventListener('click', closeDialog);
-        d.querySelector('[data-act="copy-link"]').addEventListener('click', () => copyText(NET.inviteUrl(st.code), '邀请链接已复制'));
-        d.querySelector('[data-act="leave"]').addEventListener('click', () => {
-          const inGame = st.phase !== 'lobby' && !online.watching;
-          askConfirm('离开房间？', inGame ? '你的座位会交给机器人接着打' : '', '离开', () => leaveOnline(null, true));
-        });
-      });
-  }
-
   /* 房间规则：大厅里不再摆规则，全收在这一页。
    * 房主（大厅里）= 编辑，攒好一次「保存」才发出去（其他人只收到一次通知）；
    * 其他人 / 开局后 = 只读清单。kind：view 自己点开 · join 刚进房间 · changed 房主改了规则（改过的几行标出来）。
@@ -9150,9 +9066,6 @@
       othersExposeHint();
     } else { busy = true; timeouts = 0; match.exMe = true; if (HL) HL.expose(match, 'me'); applyExpose(0, ov.held.slice()); }   // 「好了」：按已经明了的算
   });
-  $('gzRulesBtn').addEventListener('click', showRules);
-  $('gzSoundBtn').addEventListener('click', toggleSoundPanel);
-  refreshSoundBtn();
   $('gzRoundInfo').addEventListener('click', () => { if (match && !match.tutorial && !match.lobby && !match.demo) { if (GZFEN && match.online) showScores(); else showHistory(); } });
   if (GZFEN) $('gzRoundInfo').insertAdjacentHTML('beforeend', '<svg class="gz-round-fen" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.scores + '</svg>');
   $('gzSkipTut').addEventListener('click', () => { if (match.tutorial) endTutorial(true); });
@@ -9308,7 +9221,6 @@
     setTimeout(() => { if (coverOn) warmAi([settings.tier]); }, 1500);   // 主菜单停着时：上次选的档位先下好
     coverOn = true;
     closeDialog(); closeMenu(); hideCoach();
-    if (soundPanel) soundPanel.hidden = true;
     const art = el.querySelector('.gz-cover-art');
     if (!art.innerHTML) art.innerHTML = ART.pig;
     const m = curSolo();
@@ -9471,7 +9383,6 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden || AUTO || coverOn || !soloBots() || !match.round || !els.mask.hidden) return;
     closeMenu();
-    if (soundPanel) soundPanel.hidden = true;   // 声音面板层级比弹窗高，不收会压在暂停页上
     freezeSolo();
     showPause();
   });
@@ -9487,7 +9398,6 @@
   $('gzPauseBtn').addEventListener('click', () => {
     if (coverOn || !soloBots() || !match.round || !els.mask.hidden) return;
     closeMenu();
-    if (soundPanel) soundPanel.hidden = true;
     freezeSolo();
     showPause();
   });
