@@ -639,12 +639,14 @@
       '</svg></button>';
   }
 
-  function mask(html, label) {
+  function mask(html, label, sky, o) {
     const m = document.createElement('div');
     m.className = 'gzmp-mask gzme-low gzac-m';
     m.innerHTML = '<div class="gzmp-rc gzac-rc" role="dialog" aria-label="' + esc(label) + '">' + html + '</div>';
     document.body.appendChild(m);
-    m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+    // 有图的套上公用的样子（一幕景 + 猪高出上沿，gongzhu-pop.js）；没图的照旧弹一下
+    const rc = m.querySelector('.gzmp-rc');
+    if (!(sky && root.GZPop && root.GZPop.dress(rc, sky, o))) rc.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
     return m;
   }
   const close = (m) => { if (m && m.parentNode) m.remove(); };
@@ -740,7 +742,7 @@
     // 2026-12-17 用户：说明别多，普通玩家看不懂后果——没领过礼：标题就是「登录领奖励」+ 大数字；领过了：一句「登录后换手机也不丢」
     const m = mask(loginArt() + (a.gift ? '<b class="gzme-low-t">登录保存进度</b><p class="gzac-p">登录后换手机也不丢</p>'
       : '<b class="gzme-low-t">登录领奖励</b><b class="gzad-amt' + AMT + '+' + fmt(GIFT) + '</b>') +
-      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录');
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录', 'day');
     m.addEventListener('click', (e) => {
       if (e.target === m || e.target.closest('[data-later]')) close(m);
       else if (e.target.closest('[data-login]')) { close(m); login(); }
@@ -848,28 +850,15 @@
   // 2026-12-22 用户：是会员的，「进度回来了」里也要把会员身份摆出来（和补偿里同一张真会员卡：等级、名字、到期日）
   const withCard = (x) => (x.k === 'grant' ? !!x.vip : x.k === 'restored' && ((v) => v.vt >= 0 || (ROLL && x.t0 >= 0 && v.vip > 0))(summary(snapshot())));   // 换上之前是会员、现在到期了的也摆（灰卡）
   /* 「进度回来了」翻数动画（2026-12-22 用户定「直接翻上去」；同日看过变少 / 到期 / 升级后上线，?gzroll=0 回静态版）：先显示换上之前的，再翻到现在的，不单说加了多少。
-   * 余额变少就往下翻，猪币堆跟着变矮，不用红字；会员：天数一起翻，升降级 = 卡翻面，到期 = 卡变灰写「已到期」，新开通 = 灰卡亮起来 */
+   * 余额变少就往下翻，不用红字；会员：天数一起翻，升降级 = 卡翻面，到期 = 卡变灰写「已到期」，新开通 = 灰卡亮起来 */
   const ROLL = (() => { try { const q = /[?&]gzroll=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzroll.pv', q[1]); return sessionStorage.getItem('gzroll.pv') !== '0'; } catch (_) { return true; } })();
-  const PILE = [[21, 86, 5], [77, 86, 6], [49, 92, 9]];   // 三摞：中心 x、最底一枚的 y、枚数
-  function pile() {
-    let h = '';
-    PILE.forEach(([x, y, n]) => {
-      for (let i = 0; i < n; i++) {
-        const cy = y - i * 7.5;
-        h += '<g data-c="' + ((i + 0.5) / n).toFixed(2) + '"><path d="M' + (x - 17) + ' ' + (cy - 7) + 'v7a17 6.5 0 0 0 34 0v-7z" fill="#d6a443" stroke="#a9802f" stroke-width="1.3"/>' +
-          '<ellipse cx="' + x + '" cy="' + (cy - 7) + '" rx="17" ry="6.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.3"/><ellipse cx="' + x + '" cy="' + (cy - 7) + '" rx="11.5" ry="3.9" fill="none" stroke="#f7e2a6" stroke-width="1.2"/>' +
-          '<ellipse cx="' + (x - 3) + '" cy="' + (cy - 7) + '" rx="1.3" ry="1.6" fill="#8a6418"/><ellipse cx="' + (x + 3) + '" cy="' + (cy - 7) + '" rx="1.3" ry="1.6" fill="#8a6418"/></g>';
-      }
-    });
-    return '<svg viewBox="0 0 98 104" class="gzac-pile" aria-hidden="true">' + h + '</svg>';
-  }
   const TIER = ['会员', '铂金会员', '黑金会员'], daysTo = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
   const ymd = (t) => root.GZAll.till(t);
   const cardOf = (tier, till, over) => root.GongzhuShopPv.card(Math.max(0, tier)).replace(/<small>有效期至<\/small><b>[^<]+/, '<small>' + (over ? '到期于' : '有效期至') + '</small><b>' + ymd(till)).replace(over ? /<\/b><small>[^<]*/ : /$^/, '</b><small>已过期');   // 到期的卡：右上角写「已过期」，同会员中心
+  // 一行余额、一行会员，不垫灰底、不画猪币堆（2026-12-25 用户：太高，「弹窗里再嵌套一个大块的阴影区域」不好看）；会员卡让猪抱着
   function rollHtml(f, vs, card) {
-    const n = fmt(f.c || 0);
-    return '<div class="gzac-roll' + (n.length > 7 || fmt(f.c0 || 0).length > 7 ? ' is-long' : '') + (card ? '' : ' is-solo') + '"><div class="gzpg-loot"><div class="is-coin"><i>' + pile() + '</i><div class="gzac-rn"><span class="gzac-num" data-num>' + I.coin + '<b data-n>' + n + '</b></span></div></div>' +
-      (card ? '<div class="is-card"><i data-cd></i><div class="gzac-rn is-2"><b data-tn></b><small data-d></small></div></div>' : '') + '</div></div>';
+    return '<div class="gzac-roll"><span class="gzac-num" data-num>' + I.coin + '<b data-n>' + fmt(f.c || 0) + '</b></span>' +
+      (card ? '<span class="gzac-vl">' + (root.GZIC ? root.GZIC.vip() : '') + '<b data-tn></b><small data-d></small></span>' : '') + '</div>';
   }
   function rollRun(m, f, vs) {
     const $ = (q) => m.querySelector(q), num = $('[data-n]'), box = $('[data-num]'), cd = $('[data-cd]'), tn = $('[data-tn]'), day = $('[data-d]');
@@ -877,9 +866,6 @@
     const c1 = f.c || 0, c0 = f.c0 == null || c1 > 5e14 || f.c0 > 5e14 ? c1 : f.c0, dc = c1 - c0, T = 800, LEN = 1000, END = 2150;
     const k = (t, a, d) => Math.max(0, Math.min(1, (t - a) / d)), out = (x) => 1 - Math.pow(1 - x, 3);
     const chips = () => document.querySelectorAll('.gzme-chip [data-coins]');
-    // 猪币堆：多的那头是满的，少的那头按比例留几枚（至少每摞一枚）
-    const gs = Array.from(m.querySelectorAll('.gzac-pile [data-c]')).sort((x, y) => x.dataset.c - y.dataset.c);
-    const low = dc ? Math.max(3, Math.min(gs.length - 2, Math.round(gs.length * Math.min(c0, c1) / Math.max(c0, c1)))) : gs.length, mv = gs.slice(low);
     // 会员：on0 / on1 = 换上之前 / 现在是不是会员
     const on1 = vs.vt >= 0, on0 = f.t0 == null ? on1 : f.t0 >= 0, t1 = on1 ? vs.vt : Math.max(0, f.t0), t0 = on0 ? (f.t0 == null ? t1 : f.t0) : t1;
     const v1 = vs.vip, v0 = f.v0 == null ? v1 : f.v0, d1 = daysTo(v1), d0 = on0 ? daysTo(v0) : 0, flip = !!cd && t0 !== t1, same = on0 === on1 && !flip && d0 === d1;
@@ -901,10 +887,6 @@
       num.style.minWidth = x > 0 && x < 1 ? nw : '';
       box.style.transform = dc > 0 ? 'scale(' + (1 + 0.12 * Math.sin(Math.PI * k(t, T, 420))).toFixed(3) + ')' : '';
       if (dc) chips().forEach((c) => { c.textContent = num.textContent; });
-      mv.forEach((g, i) => {   // 变多：一枚枚落下来；变少：从最上面一枚枚拿走
-        const q = (dc > 0 ? i : mv.length - 1 - i) / mv.length, y = k(t, T + q * (LEN - 180), 180), z = dc > 0 ? y : 1 - y;
-        g.style.opacity = z; g.style.transform = 'translateY(' + (-26 * (1 - z * z)).toFixed(1) + 'px)';
-      });
       if (!cd) return;
       const h = k(t, T, 460);
       side(h >= 0.5 ? 1 : 0);
@@ -928,21 +910,21 @@
     }
     const P = root.GongzhuPig;   // 猪的形象统一（?gzpigs=0 回旧）：进度回来了 = 猪抱自己的牌，补偿 = 猪抱金币
     const vs = summary(snapshot());
+    const hug = (c) => (card && P && P.scene && P.scene.member ? P.scene.member(c) : '');   // 是会员：猪抱着自己那张卡
     let html;
-    if (f.k === 'restored') html = (P ? P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' + (ROLL && P && f.c != null ? rollHtml(f, vs, card) :
+    if (f.k === 'restored') html = (P ? (ROLL && hug('')) || P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' + (ROLL && P && f.c != null ? rollHtml(f, vs, card) :
       // 2026-12-22 用户：只多了一样时另一格下面不能空着 → 两格都固定两行：多了写金色 +N，没多就写「余额」/「剩余 N 天」（灰）
       (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '<em class="is-q">余额</em>') : '', I.coin, (['会员', '铂金会员', '黑金会员'][vs.vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : '<em class="is-q">' + (ever(vs.vip) ? '永久' : '剩余 ' + Math.ceil((vs.vip - Date.now()) / 864e5) + ' 天') + '</em>'), card) + '</div>'
         : f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' + (f.up ? '<b class="gzad-amt' + AMT + '+' + fmt(f.up) + '</b>' : '') : ''));
     else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
     else if (f.k === 'home') html = ART + '<b class="gzme-low-t">欢迎回来</b><b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
-    else if (f.k === 'grant') html = (P && Me && Me.redeemArt ? Me.redeemArt().replace('gzart-svg', 'gzart-svg gzpg-dlg') : ART) + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
-      (card ? P.loot(f.n ? '+' + fmt(f.n) : '', I.coin, '会员 ' + f.vip + ' 天', card) : '') +   // 2026-12-22 用户选 B：猪币、会员卡一格一个；卡上是真的等级、名字、加完以后的到期日
-      (f.n && !card ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip && !card ? (P ? P.vipDays(f.vip) : '<p class="gzac-p">会员 +' + f.vip + ' 天</p>') : '');
+    else if (f.k === 'grant') html = (hug(card) || (P && Me && Me.redeemArt ? Me.redeemArt().replace('gzart-svg', 'gzart-svg gzpg-dlg') : ART)) + '<b class="gzme-low-t">' + esc(f.why || '补偿到账') + '</b>' +
+      (f.n ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip ? (P ? P.vipDays(f.vip) : '<p class="gzac-p">会员 +' + f.vip + ' 天</p>') : '');
     if (!html) return;
-    const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
+    const m = mask(html + root.GZPop.X, '提示', 'sun');
     if (ROLL && P && f.k === 'restored') rollRun(m, f, vs);
-    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) { close(m); if (f.k === 'gift') setTimeout(() => askHome(), 400); } });
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-x]')) { close(m); if (f.k === 'gift') setTimeout(() => askHome(), 400); } });
   }
 
   // ── 放到桌面：按微信 / iPhone / 安卓给图文步骤；安卓 Chrome 能直接弹「安装」──
@@ -1052,7 +1034,7 @@
     return new Promise((res0) => {
       const off = FL ? FL.hold(null, 6e5) : null, res = (v) => { if (off) off(); res0(v); };
       const m = mask((root.GongzhuPig ? loginArt() : ART) + '<b class="gzme-low-t">' + (n ? '接着「' + esc(n) + '」的进度玩？' : '接着原来的进度玩？') + '</b>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-no>不是我</button><button type="button" class="gzmp-btn is-pri" data-yes>接着玩</button></div>', '接着玩');
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-no>不是我</button><button type="button" class="gzmp-btn is-pri" data-yes>接着玩</button></div>', '接着玩', 'day');
       m.addEventListener('click', (e) => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]')) { close(m); res(!!y); } });
     });
   }
@@ -1164,7 +1146,7 @@
     if (document.querySelector('.gzac-m')) { setTimeout(askRelogin, 1500); return; }
     reloginAsked = true;
     const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
-      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩', 'day');
     m.dataset.relogin = '1';   // 登上了就自己收掉
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); root.GongzhuAcct.login(); } });   // 走外层那个：带「拱猪号 / 邮箱」两栏
   }
@@ -1176,7 +1158,7 @@
     if (IOS && !user() && fresh(local)) {
       if (FL && !turn) { FL.add({ id: 'login', tier: 'who', ord: 1, when: () => !user() && fresh(snapshot()) && !frozen, show: () => homeOpened(1) }); return true; }
       const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩', 'day');
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); root.GongzhuAcct.login(); } });   // 走外层那个：带「拱猪号 / 邮箱」两栏
       return true;
     }
@@ -1328,7 +1310,7 @@
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzac-logout" data-logout>退出账号</button>'); }
   }
   function askOut() {
-    const m = mask(byePig() + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
+    const m = mask(byePig() + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号', 'dim', { w: 300, sh: 136 });
     m.addEventListener('click', async (e) => {
       const pig = e.target.closest('.gzac-bye');
       if (pig) { pig.classList.add('is-awake'); clearTimeout(pig.t); pig.t = setTimeout(() => pig.classList.remove('is-awake'), 1600); return; }
@@ -1344,7 +1326,7 @@
       if (!saved) {
         if (!user()) { sync(); return; }          // 登录刚好失效：照「登录过期」走
         if (choosing) return;                     // 有两份进度要先选
-        const w = mask(netArt() + '<b class="gzme-low-t">网络不可用</b><p class="gzac-p">请稍后再退出账号</p><div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>知道了</button></div>', '网络不可用');
+        const w = mask(netArt() + '<b class="gzme-low-t">网络不可用</b><p class="gzac-p">请稍后再退出账号</p><div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>知道了</button></div>', '网络不可用', 'dim');
         w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-ok]')) close(w); });
         return;
       }

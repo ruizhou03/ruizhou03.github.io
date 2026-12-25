@@ -3,9 +3,10 @@
  *  · 设置：山脊上立着小 / 中 / 大三张牌，就是这块屏幕上真打时的大小，点哪张用哪张，坡下那手牌当场跟着变；底下是音效、背景音乐两个开关
  *  · 教程：那两本线装书（用户定稿的样子）立在坡上，一条路从小猪脚下分成两股，各通一本；点哪本学哪套
  * 只管样子：改设置、预览的那手牌在 gongzhu-me-pv.js（api.size），两本书和开教程在 gongzhu.js（tutPicks / tutGo）。
- * 牌局里的「设置」、第一次点单机问「学一下」还是弹窗，不归这里。?gzset=0 不加载 = 回到原来的两张弹窗 */
+ * 牌局里的「设置」、第一次点单机问要不要学教程还是弹窗，不归这里。?gzset=0 不加载 = 回到原来的两张弹窗 */
 (function (root) {
   'use strict';
+  const VER = '1.0.0';   // 给玩家看的版本号，写在设置页最底下。发新版才改，步骤见 docs/gongzhu-changelog.md
   const Me = () => root.GongzhuMePv.api, K = () => root.GongzhuDay.kit;
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const still = () => document.hidden || /[?&]still=1/.test(location.search) || reduce();
@@ -63,7 +64,7 @@
     const p = shell('is-set', '设置', top + '<div class="gzst-hand" data-pv="hand" aria-hidden="true">' + Z.hand(now) + '</div>' +
       (pr ? '<div class="gzst-ls"><h3>声音</h3><ul>' + sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</ul></div>' : '') +
       (Lv ? '<div class="gzst-ls"><h3>画面</h3><ul>' + sw('live', '桌布动效', Lv.on(), 'data-live') + '</ul></div>' : '') +
-      (Id && Id.hasPw && Id.hasPw() ? '<div class="gzst-ls"><h3>账号</h3><ul>' + goRow('pw', '修改密码') + '</ul></div>' : '') + '<i class="gzst-end" aria-hidden="true">' + k.tuft(.14, 22, 22) + k.tuft(.88, 34, 24) + k.tuft(.32, 96, 24) + '<span class="sh">' + ((root.GongzhuSocial || {}).SHEEP_B || '') + '</span></i>');
+      (Id && Id.hasPw && Id.hasPw() ? '<div class="gzst-ls"><h3>账号</h3><ul>' + goRow('pw', '修改密码') + '</ul></div>' : '') + '<i class="gzst-end" aria-hidden="true">' + k.tuft(.14, 22, 22) + k.tuft(.88, 34, 24) + k.tuft(.32, 96, 24) + '<span class="sh">' + ((root.GongzhuSocial || {}).SHEEP_B || '') + '</span></i><p class="gzst-ver">版本 ' + VER + '</p>');
     Z.bind(p.querySelector('.gzmp-body'));
     const go = p.querySelector('[data-go="pw"]');
     if (go) go.addEventListener('click', () => Id.pwDialog());
@@ -95,7 +96,7 @@
 /* 一律写 .gzmp.gzst：<html> 上也有个 gzst（gongzhu-day-pv.js 结算页布景的开关），只写 .gzst 会管到整个游戏的标题和整页（2026-12-24） */
 .gzmp.gzst { background: #f8ebe0; --gz-card: #fffdf8; --gz-ink: #1d1b18; --gz-red: #a8322a; --gz-black: #1f1c18; --gz-seal: #b4392c; --gz-gold: #c9a96e; }   /* 牌面和书用的颜色：牌桌里是 .gz-app 给的，整页挂在外面要自己带上 */
 .gzmp.gzst .gzsh-mpb { display: none !important; }   /* 商店模块会往顶栏塞一颗「商店」 */
-.gzmp.gzst .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
+.gzmp.gzst .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%) local; }   /* local：底色跟着内容一起滚。不写的话小屏往下滑，「声音」那行会垫上一条粉底 */
 .gzmp.gzst .gzmp-body > * { flex: none; }
 /* 设置：天和坡占掉别的剩下的高，但不会矮过一张大牌加坡 */
 .gzmp.gzst .gzdy.is-set { flex: 3 0 auto; min-height: calc(var(--ch) + 148px); max-height: calc(var(--ch) + 250px); } .gzmp.gzst .gzdy.is-set { background: linear-gradient(#f8ebe0, #f6e2d5 calc(100% - 18px), #fffdf8 calc(100% - 18px)); }
@@ -126,8 +127,9 @@
 .gzst-ls [role="switch"] { position: relative; flex: none; width: 56px; height: 32px; margin: 0; padding: 0; box-sizing: border-box; border-radius: 16px; border: 0; box-shadow: inset 0 0 0 1.6px #1d1b18; background: #ebe5d8; cursor: pointer; transition: background .2s; -webkit-tap-highlight-color: transparent; }
 .gzst-ls [role="switch"] i { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf8; box-shadow: inset 0 0 0 1.6px #1d1b18; transition: transform .2s; }   /* 描边用内阴影：写成 border 会被浏览器取整变细，圆钮就偏上（2026-12-24 用户看出来的） */
 .gzst-ls [role="switch"][aria-checked="true"] { background: #b4392c; } .gzst-ls [role="switch"][aria-checked="true"] i { transform: translateX(24px); }
-.gzmp.gzst .gzst-end { flex: 1 0 auto; position: relative; display: block; min-height: calc(env(safe-area-inset-bottom, 0px) + 20px); overflow: hidden; background: #fffdf8; } .gzst-end > * { position: absolute; }
-.gzst-end .sh { left: 58%; top: calc(50% - 40px); width: 76px; height: clamp(0px, calc((100% - 104px) * 999), 76px); } .gzst-end .sh svg { display: block; width: 100%; height: 100%; }   /* 底下剩得多才有这只羊 */
+.gzmp.gzst .gzst-end { flex: 1 0 auto; position: relative; display: block; min-height: 8px; overflow: hidden; background: #fffdf8; } .gzst-end > * { position: absolute; }
+.gzst-end .sh { left: 58%; top: calc(50% - 40px); width: 76px; height: clamp(0px, calc((100% - 88px) * 999), 76px); } .gzst-end .sh svg { display: block; width: 100%; height: 100%; }   /* 底下剩得多才有这只羊 */
+.gzmp.gzst .gzst-ver { margin: 0; padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 14px); background: #fffdf8; color: #7d7567; font-size: 13px; line-height: 1.4; letter-spacing: .06em; text-align: center; font-variant-numeric: lining-nums; }
 /* 教程：--bw = 一本书多宽，--gd = 坡有多高 */
 .gzmp.gzst .gzdy.is-tut { --bw: min(calc((100vw - 84px) / 2), 29vh, 230px); --gd: 43%; flex: 1 0 auto; min-height: calc(var(--bw) * 1.42 + 150px); }
 .gzdy.is-tut > * { position: absolute; }
