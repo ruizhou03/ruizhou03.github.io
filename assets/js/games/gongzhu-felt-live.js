@@ -1,4 +1,4 @@
-/* 拱猪：会动的桌布（2026-12-25 用户：五套桌布加一点微微的动态）。预览 ?gzlive=b（当前标签页记住，?gzlive=0 关），没说上线之前线上不动。
+/* 拱猪：会动的桌布（2026-12-25 用户：五套桌布加一点微微的动态）。同日用户说上线：默认开，玩家在 设置 →「桌布动效」里能关；?gzlive=0 整个不跑（当前标签页记住）。
  *   荷塘 = 蜻蜓从荷叶上飞起来点几下水、到花苞尖上歇一会儿再飞回去，点到的地方水纹绽开再慢慢消失；麦田 = 微风从左往右吹过麦子、燕子缓缓盘旋；雪地 = 稀稀地飘雪；
  *   晴山 = 飘几片桃花瓣、天上的云慢慢飘；千里江山 = 云慢慢飘，有一朵从山后面、红日前面过。
  *   （同日用户看第一版：麦田 / 雪地 / 晴山做得很好；荷塘掉下来的水滴「很诡异」→ 拿掉；千里江山加的那道水不好看 → 拿掉，动态都放在云上。别再加回来）
@@ -16,8 +16,8 @@
 (function (root) {
   'use strict';
   const Q = /[?&]gzlive=(\w+)/.exec(location.search);
-  let on = false;
-  try { if (Q) sessionStorage.setItem('gzlive.pv', Q[1]); on = sessionStorage.getItem('gzlive.pv') === 'b'; } catch (_) { on = !!Q && Q[1] === 'b'; }
+  let on = true;
+  try { if (Q) sessionStorage.setItem('gzlive.pv', Q[1]); on = sessionStorage.getItem('gzlive.pv') !== '0'; } catch (_) { on = !Q || Q[1] !== '0'; }
   if (!on || !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   // 玩家自己的开关（设置 → 画面 →「桌布动效」，2026-12-25 用户要的）：没动过 = 开，关掉记 '0'，只记在这台设备上
