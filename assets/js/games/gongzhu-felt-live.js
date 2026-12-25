@@ -105,9 +105,9 @@
     const way = [[pad[0], pad[1], 'rest', 0, 38]].concat(L ? [[W * 0.2, H * 0.3, 'dip', 0.72], [W * 0.27, H * 0.63, 'hop'], [W * 0.36, H * 0.74, 'dip', 0.95], [W * 0.66, H * 0.76, 'dip', 0.9], [bud[0], bud[1], 'rest', 0, -24], [W * 0.8, H * 0.53, 'dip', 0.8], [W * 0.6, H * 0.68, 'hop'], [W * 0.25, H * 0.58, 'hop']]
       : [[W * 0.27, H * 0.365, 'dip', 0.7], [Math.min(W * 0.29, c.x - c.r - 42), c.y, 'hop'], [W * 0.2, dn(0.06), 'dip', 0.95], [W * 0.4, dn(0.31), 'dip', 0.8], [bud[0], bud[1], 'rest', 0, -24], [W * 0.68, dn(0.06), 'dip', 0.66], [W * 0.36, dn(0.2), 'hop'], [W * 0.235, c.y + c.r * 1.5, 'hop']]);
     way.push(way[0].slice());
-    // 一段一段排时间。每一样（走到哪 p、往外鼓多少 b、飞多高 a、头朝哪 r、是不是在飞 w）各记几个关键点 [第几秒, 值, 到下一点的快慢]
-    const near = (a, b) => a + ((b - a + 540) % 360 + 360) % 360 - 180, EZ = 'cubic-bezier(.5,0,.5,1)', OUT = 'cubic-bezier(.6,0,.6,.85)', IN = 'cubic-bezier(.4,.15,.4,1)', dips = [];
-    const ch = { p: [[0, pad]], b: [[0, [0, 0]]], a: [[0, 0]], r: [[0, way[0][4]]], w: [[0, 0]] };
+    // 一段一段排时间。每一样（走到哪 p、往外鼓多少 b、飞多高 a、头朝哪 r、是不是在飞 w、身子看上去多长 s）各记几个关键点 [第几秒, 值, 到下一点的快慢]
+    const near = (a, b) => a + ((b - a + 540) % 360 + 360) % 360 - 180, EZ = 'cubic-bezier(.5,0,.5,1)', OUT = 'cubic-bezier(.6,0,.6,.85)', IN = 'cubic-bezier(.4,.15,.4,1)', DIP = 0.62, dips = [];
+    const ch = { p: [[0, pad]], b: [[0, [0, 0]]], a: [[0, 0]], r: [[0, way[0][4]]], w: [[0, 0]], s: [[0, 1]] };
     let t = rest * 0.55, r = way[0][4];
     const to = (k, v, d, e, at) => { const c = ch[k], l = c[c.length - 1], t0 = at == null ? t : at; if (t0 > l[0]) c.push([t0, l[1], e]); else l[2] = e; c.push([t0 + d, v]); };
     way.slice(1).forEach((g, i) => {
@@ -117,8 +117,8 @@
       to('r', h0, 0.55, EZ); t += 0.55;   // 转身
       to('p', [x, y], d, EZ); to('b', [-dy / n * bend, dx / n * bend], d / 2, OUT); to('b', [0, 0], d / 2, IN, t + d / 2); to('r', h1, d, EZ); t += d; r = h1;
       if (what === 'dip') {   // 点水：悬一下，落到水面尾巴一沾，再起来
-        t += 0.4; const tail = 26 * 0.62 * k, q = r * Math.PI / 180; dips.push([t + 0.5, x - Math.sin(q) * tail, y + Math.cos(q) * tail, size]);
-        to('a', 0, 0.5, EZ); t += 0.5; to('a', 1, 0.6, EZ); t += 0.6;
+        t += 0.4; const tail = 26 * 0.62 * k * DIP, q = r * Math.PI / 180; dips.push([t + 0.5, x - Math.sin(q) * tail, y + Math.cos(q) * tail, size]);
+        to('s', DIP, 0.4, EZ); to('a', 0, 0.5, EZ); t += 0.68; to('a', 1, 0.55, EZ); to('s', 1, 0.45, EZ); t += 0.3;   // 尾巴往下弯着去点水（从上面看身子短一截），沾着水停一小下，水纹从尾巴尖上出来了再起来
       } else if (what === 'rest') {
         r = near(h1, head); to('r', r, 0.7, EZ); t += 0.7; to('a', 0, 0.8, EZ); t += 0.8; to('w', 0, 0.04); t += i < way.length - 2 ? rest : rest * 0.45;
       } else t += 0.25;
@@ -153,13 +153,15 @@
         const fl = this.fl = flight(art), Q = 0.46, SP = 17 * fl.S;
         // 水纹照原画的味道：细细的白线，远的一侧和近的一侧亮、左右两头淡下去（不描成一样重的整圈，也不加暗边）。
         // 三圈一圈接一圈出来，用一样的快慢往外走（所以圈和圈隔得一样宽），越往外越淡；SP = 每秒走几像素
-        const ring = (r, k) => { const c = r * Q, a = k * Math.PI / 180, x = r * Math.cos(a), y = r * Math.sin(a); return data(svg(r2(r * 2), r2(c * 2), '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="' + r2(r - x) + '" y1="' + r2(c - y) + '" x2="' + r2(r + x) + '" y2="' + r2(c + y) + '">' + [[0, 0.5], [0.08, 0.6], [0.32, 1], [0.68, 1], [0.92, 0.6], [1, 0.5]].map(([o, v]) => '<stop offset="' + o + '" stop-color="#fff" stop-opacity="' + v + '"/>').join('') + '</linearGradient></defs><ellipse cx="' + r2(r) + '" cy="' + r2(c) + '" rx="' + r2(r - 1.5) + '" ry="' + r2(c - 1.5) + '" fill="none" stroke="url(#g)" stroke-width="1.8"/>')); };
-        fl.dips.forEach(([t, x, y, s], n) => [1, 0.84, 0.66].forEach((z, j) => {
-          const r = fl.R * s * z, d = r / SP, t0 = t + j * 0.5, l = [[t0 - 0.02, { sx: 0.1, sy: 0.1, o: 0 }]];
-          const e = put(par, { left: x - r, top: y - r * Q, width: r * 2, height: r * 2 * Q }, ring(r, [-9, 7, -4][j] * (n % 2 ? -1 : 1)), 'on');
-          [[0.11, 0.9], [1, 0]].forEach(([u, o]) => { const g = 0.1 + 0.9 * u; l.push([t0 + d * u, { sx: g, sy: g, o: o * [0.8, 0.9, 1][j] }]); });
-          burst(e, fl.T, l);
-        }));
+        const ring = (r, k, sw = 1.8) => { const c = r * Q, a = k * Math.PI / 180, x = r * Math.cos(a), y = r * Math.sin(a); return data(svg(r2(r * 2), r2(c * 2), '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="' + r2(r - x) + '" y1="' + r2(c - y) + '" x2="' + r2(r + x) + '" y2="' + r2(c + y) + '">' + [[0, 0.5], [0.08, 0.6], [0.32, 1], [0.68, 1], [0.92, 0.6], [1, 0.5]].map(([o, v]) => '<stop offset="' + o + '" stop-color="#fff" stop-opacity="' + v + '"/>').join('') + '</linearGradient></defs><ellipse cx="' + r2(r) + '" cy="' + r2(c) + '" rx="' + r2(r - 1.5) + '" ry="' + r2(c - 1.5) + '" fill="none" stroke="url(#g)" stroke-width="' + sw + '"/>')); };
+        // 大圈的图缩得很小时线细得看不见，等看得见时蜻蜓已经起来了，就像水纹和点水的地方错开了（2026-12-25 用户看出来的）。
+        // 所以每次点水再加一圈小的（线画粗些）：尾巴尖一沾水就从那一点冒出来，长到大圈看得清时淡掉
+        const r0 = 2.4 * fl.S, r1 = 15 * fl.S;
+        const wavelet = (x, y, r, t0, pic, o) => { const e = put(par, { left: x - r, top: y - r * Q, width: r * 2, height: r * 2 * Q }, pic, 'on'), g = (u) => ({ sx: (r0 + (r - r0) * u) / r, sy: (r0 + (r - r0) * u) / r, o: o * (1 - u) }); burst(e, fl.T, [[t0 - 0.02, Object.assign(g(0), { o: 0 })], [t0 + 0.03, g(0)], [t0 + r / SP, g(1)]]); };
+        fl.dips.forEach(([t, x, y, s], n) => {
+          [1, 0.84, 0.66].forEach((z, j) => { const r = fl.R * s * z; wavelet(x, y, r, t + j * 0.5, ring(r, [-9, 7, -4][j] * (n % 2 ? -1 : 1)), [0.8, 0.9, 1][j]); });
+          wavelet(x, y, r1, t, ring(r1, 0, 3), 1);
+        });
       },
       over(par) {
         const fl = this.fl, k = fl.k * 0.62, w = 60 * k, h = 46 * k, T = fl.T, pos = { left: -w / 2, top: -16 * k, width: w, height: h };   // 图里 (30, 16) 那一点 = 翅根，绕着它转
@@ -168,9 +170,10 @@
         // 一层管一件事：走 → 往外鼓 →（影子、身子分开）离水多高 → 头朝哪
         const go = shell(par), bow = shell(go), nest = (f) => { const a = shell(bow), b = shell(a); fl.run(a, 'a', f); fl.run(b, 'r', (r) => ({ r })); return b; };
         fl.run(go, 'p', ([x, y]) => ({ x, y })); fl.run(bow, 'b', ([x, y]) => ({ x, y }));
-        put(nest((a) => ({ x: 1 + 6 * a, y: 2 + 9 * a, o: 0.2 - 0.09 * a })), pos, g('<g fill="#2f6b5f">' + WING + '<path d="M0-8V26" stroke="#2f6b5f" stroke-width="3" stroke-linecap="round"/></g>'));
+        const bend = (e) => fl.run(e, 's', (sy) => ({ sy }));
+        bend(put(nest((a) => ({ x: 1 + 6 * a, y: 2 + 9 * a, o: 0.2 - 0.09 * a })), Object.assign({}, pos, org), g('<g fill="#2f6b5f">' + WING + '<path d="M0-8V26" stroke="#2f6b5f" stroke-width="3" stroke-linecap="round"/></g>')));
         const fly = nest((a) => ({ y: -up * a, sx: 1 + 0.24 * a, sy: 1 + 0.24 * a })), wing = () => put(fly, Object.assign({}, pos, org), g('<g fill="#fff" fill-opacity=".76" stroke="#8fb9ad" stroke-width=".6">' + WING + '</g>'));
-        put(fly, pos, g(BODY));
+        bend(put(fly, Object.assign({}, pos, org), g(BODY)));
         // 两副翅膀轮着露面：飞着的一直快快地扇（顶上看下去 = 一收一展），歇着的平摊、偶尔轻轻压一下
         const flap = wing(), still = wing();
         play(flap, 0.1, [{ transform: tf({ sx: 1, sy: 1 }) }, { transform: tf({ sx: 0.74, sy: 1 }) }], 0, true); keys(still, 3.1, [[0, { sx: 1, sy: 1 }, SINE], [0.08, { sx: 0.8, sy: 1 }, SINE], [0.16, { sx: 1, sy: 1 }], [1, { sx: 1, sy: 1 }]]);
