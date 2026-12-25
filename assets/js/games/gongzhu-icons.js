@@ -10,15 +10,15 @@
   'use strict';
 
   const RED = '#b4392c', INK = '#1d1b18';
-  const CAL = '<rect x="4" y="5.4" width="16" height="14.8" rx="2.6"/><path d="M4 10h16M8.4 3.4v3.8M15.6 3.4v3.8"/>';
+  const CAL = '<rect x="3.2" y="5" width="17.6" height="15.6" rx="4.8"/><path d="M3.3 9.7h17.4M8.2 3v3.7M15.8 3v3.7"/>';
   const BOARD = '<rect x="3.2" y="4.6" width="17.6" height="12.8" rx="2.2"/><path d="M12 4.6v12.8M8 17.4l-1.3 3M16 17.4l1.3 3"/>';
   const BOT = '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13h.01M14.7 13h.01"/><path d="M3 12.5v3M21 12.5v3"/>';
   const DOOR = '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>';
   const SPIN = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
   const p = {
     // 主页面 / 菜单
-    sign: CAL + '<ellipse cx="12" cy="15" rx="3.7" ry="2.7"/><path d="M10.9 14.8v.4M13.1 14.8v.4"/>',   // 日历 + 猪鼻子：和「任务」那块打勾的板子一眼分得开
-    makeup: CAL + '<path d="M12 12.4v5.6M9.2 15.2h5.6" stroke="' + RED + '" stroke-width="1.9"/>',   // 补签：同一本日历 + 红加号
+    sign: CAL + '<g fill="currentColor" stroke="none"><ellipse cx="9.4" cy="15.1" rx="1.6" ry="2.45"/><ellipse cx="14.6" cy="15.1" rx="1.6" ry="2.45"/></g>',   // 日历自己就是猪鼻子，里面只有两个大鼻孔、不再套圈（和「复盘」一个画法，2026-12-25 用户）
+    makeup: CAL + '<path d="M12 12.4v5.4M9.3 15.1h5.4" stroke="' + RED + '" stroke-width="1.9"/>',   // 补签：同一本日历 + 红加号
     task: '<rect x="5" y="4.8" width="14" height="15.7" rx="2.4"/><path d="M9 4.8V4a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 15 4v.8a1.2 1.2 0 0 1-1.2 1.2h-3.6A1.2 1.2 0 0 1 9 4.8z"/><path d="m8.8 13.4 2.3 2.3 4.3-4.7"/>',
     shop: '<path d="M5 8h14l-1.2 11.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M9 10V6.8a3 3 0 0 1 6 0V10"/>',
     code: '<path d="M3.5 9V7.1A1.6 1.6 0 0 1 5.1 5.5h13.8a1.6 1.6 0 0 1 1.6 1.6V9a3 3 0 0 0 0 6v1.9a1.6 1.6 0 0 1-1.6 1.6H5.1a1.6 1.6 0 0 1-1.6-1.6V15a3 3 0 0 0 0-6z"/><path d="M14.5 8.6v1.3M14.5 11.4v1.3M14.5 14.2v1.3"/>',
@@ -47,8 +47,8 @@
   };
   const wrap = (box, g, h, cl) => '<svg viewBox="' + box + '"' + (cl ? ' class="' + cl + '"' : '') + ' aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + g + '" stroke-linecap="round" stroke-linejoin="round">' + h + '</svg>';
   const svg = (k, cl) => wrap('0 0 24 24', 1.7, p[k] || '', cl);
-  const ink = (k) => svg(k).replace('currentColor', INK);
-  const big = (k) => wrap('0 0 44 44', 1.24, '<g transform="translate(4 4) scale(1.5)">' + p[k] + '</g>').replace('currentColor', INK);
+  const ink = (k) => svg(k).replace(/currentColor/g, INK);
+  const big = (k) => wrap('0 0 44 44', 1.24, '<g transform="translate(4 4) scale(1.5)">' + p[k] + '</g>').replace(/currentColor/g, INK);
 
   // 渐变要有各自的 id：同一页会同时画好几颗，头一颗藏起来时，借它颜色的那几颗就没色了
   let seq = 0;
@@ -65,20 +65,16 @@
   // 名字旁边那颗小的只画猪鼻：菱形和三档颜色在 gongzhu-shop-pv.css 的 .gzvn-cr
   const vipTag = () => art('0 0 30 30', '<ellipse class="n" cx="15" cy="15" rx="7.4" ry="5.6"/><ellipse class="h" cx="12.3" cy="15" rx="1.5" ry="2.4"/><ellipse class="h" cx="17.7" cy="15" rx="1.5" ry="2.4"/>');
 
-  // 大满贯：渐变金、五个尖、珍珠；正中一颗红方块，冠箍上红桃居中、草花左、黑桃右
+  // 大满贯：扁平的金冠（2026-12-25 用户：猪扁平化以后，原来那顶带渐变高光的皇冠也照着改）。画法同猪、羊：整个外形先描一圈，再整块填色，不要渐变 / 高光
+  // 冠身亮、冠箍深，分界要一眼看得出（用户看图后要求拉开）。四种花色都在冠上 = 红桃、猪、羊、变压器全吃齐：正中红方块，冠箍上草花、红桃、黑桃
   function crown() {
-    const n = ++seq, g = 'gzicC' + n, b = 'gzicB' + n;
-    const pearl = (x, y, r, w) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fffaf0" stroke="#a9823a" stroke-width="' + w + '"/>';
-    return art('0 0 160 124', '<defs>' + lg(g, 0, [[0, '#f6e2a4'], [.55, '#d9b062'], [1, '#a9823a']]) + lg(b, 0, [[0, '#e8c97c'], [1, '#9c7731']]) + '</defs>' +
-      '<path d="M20 94 11 36 47 64 80 16 113 64 149 36 140 94Z" fill="url(#' + g + ')" stroke="#8a6526" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<path d="M26 88 20 50 47 70 80 30 113 70 140 50 134 88Z" fill="none" stroke="#fff4d2" stroke-width="1.5" opacity=".55" stroke-linejoin="round"/>' +
-      '<path d="M80 36 90 52 80 68 70 52Z" fill="#b4392c" stroke="#7a1e1a" stroke-width="1.5"/><path d="M80 40 85 50 80 52Z" fill="#f0a49a" opacity=".8"/>' +
-      pearl(11, 33, 6.5, 2) + pearl(80, 12, 7.5, 2) + pearl(149, 33, 6.5, 2) + pearl(47, 61, 3.5, 1.5) + pearl(113, 61, 3.5, 1.5) +
-      '<rect x="16" y="92" width="128" height="22" rx="5" fill="url(#' + b + ')" stroke="#8a6526" stroke-width="2.5"/><path d="M22 97H138" stroke="#fff4d2" stroke-width="1.5" opacity=".6"/>' +
-      '<path d="M80 111c-6-4.6-10-8-10-12 0-2.8 2.2-5 4.8-5 2.2 0 4 1.3 5.2 3.2 1.2-1.9 3-3.2 5.2-3.2 2.6 0 4.8 2.2 4.8 5 0 4-4 7.4-10 12Z" fill="#b4392c" stroke="#7a1e1a" stroke-width="1.2"/>' +
-      '<g fill="#1f1c18"><circle cx="50" cy="99" r="3.3"/><circle cx="46.4" cy="104" r="3.3"/><circle cx="53.6" cy="104" r="3.3"/><path d="M50 102.5 52.6 110h-5.2Z"/></g>' +
-      '<path d="M110 95c3.6 3.6 7.2 6 7.2 9.4 0 2.5-2.3 3.8-4.3 2.8-.7-.4-1.3-1-1.7-1.7L112.2 110h-4.4l1-4.5c-.4.7-1 1.3-1.7 1.7-2 1-4.3-.3-4.3-2.8 0-3.4 3.6-5.8 7.2-9.4Z" fill="#1f1c18"/>' +
-      '<g fill="#fffaf0"><circle cx="34" cy="103" r="2.6"/><circle cx="65" cy="103" r="2.6"/><circle cx="95" cy="103" r="2.6"/><circle cx="126" cy="103" r="2.6"/></g>');
+    const PEAKS = '<path d="M25 98 13.5 44Q12.5 37.5 18 41.5L42.5 60.5Q48 64.5 52 59L75.5 26Q80 20 84.5 26L108 59Q112 64.5 117.5 60.5L142 41.5Q147.5 37.5 146.5 44L135 98Z"/>';
+    const PEARLS = '<circle cx="13" cy="35" r="8.5"/><circle cx="80" cy="16.5" r="10"/><circle cx="147" cy="35" r="8.5"/>', BAND = '<rect x="16" y="87" width="128" height="30" rx="10"/>';
+    return art('0 0 160 124', '<g fill="#a97a2e" stroke="#a97a2e" stroke-width="6.4" stroke-linejoin="round">' + PEAKS + PEARLS + BAND + '</g>' +
+      '<g fill="#f3d480">' + PEAKS + '</g><g fill="#fff6e2">' + PEARLS + '</g><g fill="#cf9636">' + BAND + '</g>' +
+      '<g fill="' + RED + '"><path d="M80 40 93.3 57.5 80 75 66.7 57.5Z"/><path transform="translate(80 102.7) scale(1.15)" d="M0 9C-8 3-9.5-1-9.5-4A4.9 4.9 0 0 1 0-5.6 4.9 4.9 0 0 1 9.5-4C9.5-1 8 3 0 9Z"/></g>' +
+      '<g fill="#2a1f24"><g transform="translate(46 101.6) scale(1.08)"><circle cy="-5.2" r="4.5"/><circle cx="-5" cy="1.4" r="4.5"/><circle cx="5" cy="1.4" r="4.5"/><circle r="2.6"/><path d="M0-2 2.8 8h-5.6Z"/></g>' +
+      '<path transform="translate(114 103.7) scale(1.08)" d="M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.2L2.7 7.4h-5.4L-1.5 2.3c-.5 1-1.3 1.75-2.2 2.2C-6.3 5.7-9.2 4.1-9.2 1c0-4.2 4.6-7.4 9.2-12Z"/></g>');
   }
 
   // 全红：吃到全红时那颗写着字的大红心

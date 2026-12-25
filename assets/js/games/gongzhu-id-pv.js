@@ -543,12 +543,12 @@
   function paintTk() {
     const tabs = document.querySelector('.gzmp-sign .gzmp-tktabs');
     if (!tabs) return;
-    const it = ITEMS(), left = it.filter((x) => !x.done).length;
+    const it = ITEMS(), left = it.filter((x) => !x.done).length, TKS = !!tabs.closest('.gzmp.is-tks');   // 按钮切换分类的任务页（?gztks=0 才没有）：三条直接放进「福利」那栏里一起排
     let b = tabs.querySelector('[data-tktab="k"]'), pane = tabs.closest('.gzmp-sign').querySelector('[data-tkpane="k"]');
     if (N5() && N5().mine() ? N5().live() || !left : nb().live || !left) { if (b) b.remove(); if (pane) pane.remove(); return; }
     const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到<span class="wd">手机</span>桌面' };   // 最窄的手机上「手机」两个字收起来，不然伸到按键底下
     const RW = { pw: GIFT, mail: GIFT, home: HOME_GIFT };   // 做完了也标着奖励是多少（2026-12-23 用户）
-    const rowsH = it.map((x) => { const n = x.done ? RW[x.k] : x.n; return '<div class="gzmp-tk"><span class="nm">' + dayIc(x.k) + '<span class="t">' + NM[x.k] + '</span>' + (n ? '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(n) + '</b>' : '') + '</span>' +
+    const rowsH = it.map((x) => { const n = x.done ? RW[x.k] : x.n; return '<div class="gzmp-tk' + (TKS && x.done ? ' is-got' : '') + '"' + (TKS ? root.GongzhuMePv.api.tkOrd(x.k, x.done ? 3 : 1) : '') + '><span class="nm">' + dayIc(x.k) + '<span class="t">' + NM[x.k] + '</span>' + (n ? '<b>' + COIN.replace('gzac-coin', 'gzme-coin') + '+' + fmt(n) + '</b>' : '') + '</span>' +
       (x.done ? '<em>已完成</em>' : '<button type="button" class="go" data-' + x.k + 'row>' + x.go + '</button>') + '</div>'; }).join('');
     if (!b) {
       tabs.insertAdjacentHTML('beforeend', '<button type="button" role="tab" data-tktab="k" class="gzid-dot">账号</button>');
@@ -556,10 +556,10 @@
     }
     const panes = tabs.closest('.gzmp-sign').querySelectorAll('[data-tkpane]');
     if (!pane) {
-      const last = panes[panes.length - 1];
-      last.insertAdjacentHTML('afterend', '<div class="gzmp-tkpane" data-tkpane="k" hidden></div>');
-      pane = last.nextElementSibling;
-      if (tkSel) {   // 我的「必做」开着时卡片被重画了：接着显示它
+      const last = panes[panes.length - 1], into = TKS && last.dataset.tkpane === 'a';
+      last.insertAdjacentHTML(into ? 'beforeend' : 'afterend', '<div class="gzmp-tkpane" data-tkpane="k"' + (into && !last.hidden ? '' : ' hidden') + '></div>');
+      pane = into ? last.lastElementChild : last.nextElementSibling;
+      if (tkSel && !into) {   // 我的「必做」开着时卡片被重画了：接着显示它
         tabs.querySelectorAll('[data-tktab]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
         tabs.closest('.gzmp-sign').querySelectorAll('[data-tkpane]').forEach((x) => { x.hidden = x !== pane; });
       }
@@ -637,7 +637,8 @@
   function guide() {
     const b = document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]');
     if (!b) return;
-    const bv = b.getClientRects().length ? b : document.querySelector('.gzmp-sign [data-tkpane="k"]') || b;   // 任务页不分栏、全铺开：直接滑到「账号」那段
+    if (b.closest('.gztk-bar')) b.click();   // 先切到「福利」，才有地方可滑
+    const bv = b.getClientRects().length ? b : document.querySelector('.gzmp-sign [data-tkpane="k"] button.go') || b;   // 任务页不分栏、全铺开：直接滑到「账号」那段
     bv.scrollIntoView({ block: 'center', behavior: 'smooth' });
     setTimeout(() => {
       b.click();

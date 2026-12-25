@@ -553,7 +553,11 @@
     }
     function patchScene(o, n) {
       const box = o.querySelector('.arts'), a = box.lastElementChild, b = n.querySelector('.art'), swap = a.innerHTML !== b.innerHTML, same = a.firstElementChild.className === b.firstElementChild.className;
-      if (swap && same) { swapArt(box, b); void b.offsetWidth; }   // 都是牌扇：先照现在的摆法叠上去，再改分类，收拢 / 摊开时新旧两份一起动
+      if (same) {   // 都是牌扇：先照现在的摆法叠上去，再改分类，收拢 / 摊开时新旧两份一起动；已经让位给头像的那份（__bye）不跟
+        const to = b.className;
+        if (swap) { b.className = a.className; swapArt(box, b); void b.offsetWidth; }
+        for (const x of box.children) if (!x.__bye) x.className = to;
+      }
       o.className = n.className;
       o.querySelector('.hd').innerHTML = n.querySelector('.hd').innerHTML;
       if (LAY) {   // 桌布整块换：新的淡着盖上来；切到「桌布」时坡上那块布往上铺满（clip-path 过渡，样子在 gongzhu-day-pv.js）
@@ -561,17 +565,21 @@
         if (c.style.backgroundImage !== m.style.backgroundImage || c.style.backgroundColor !== m.style.backgroundColor) { m.classList.add('is-in'); c.after(m); setTimeout(() => c.remove(), 460); }
         if (k && !k1) k.remove(); else if (!k && k1) o.appendChild(k1);
       } else o.querySelector('.ct').style.cssText = n.querySelector('.ct').style.cssText;
-      if (swap && !same) swapArt(box, b);
+      if (swap && !same) { for (const x of box.children) x.__bye = 1; swapArt(box, b, LAY && (a.matches('.is-felt') || b.matches('.is-felt'))); }
     }
     /* 2026-12-24 用户：换牌背的动画快结束时有一下不连续。原来新牌淡进来时旧牌一直实着垫在底下，两份阴影越叠越深，最后抽走旧牌，阴影一下子浅回去；
      * 手机忙的时候计时器还会赶在淡完之前就把旧牌抽走。现在旧的淡掉多少新的就补多少（相加混合，.arts.is-x），一路加起来都是一份；淡完了才抽。
-     * 连着点：半路上的几份从这会儿的深浅一起淡掉，加起来还是一份。浏览器不认相加混合就照旧垫着 */
+     * 连着点：半路上的几份从这会儿的深浅一起淡掉，加起来还是一份。浏览器不认相加混合就照旧垫着。
+     * ride = 桌布和头像框 / 互动之间切（2026-12-25 用户：桌布切到头像框，一张牌莫名其妙摊成三张，要更自然）：那张牌一直是一张，桌布往下收它就跟着滑下去淡掉，
+     * 头像从坡上长起来；切回桌布倒着来，头像缩回坡上，牌跟着桌布升上来 */
     const PLUS = !!(window.CSS && CSS.supports && CSS.supports('mix-blend-mode', 'plus-lighter'));
-    function swapArt(box, b) {
-      const olds = [...box.children], w = olds.map((x) => getComputedStyle(x).opacity), T = { duration: 240, easing: 'ease-out', fill: 'forwards' };
+    function swapArt(box, b, ride) {
+      const olds = [...box.children], was = olds.map((x) => { const c = getComputedStyle(x); return { opacity: c.opacity, translate: c.translate, scale: c.scale }; });
+      const T = { duration: 240, easing: 'ease-out', fill: 'forwards' }, still = { translate: 'none', scale: '1' };
+      const off = (x) => (!ride || matchMedia('(prefers-reduced-motion: reduce)').matches ? still : x.matches('.is-felt') ? { translate: '0 64px', scale: '1' } : { translate: 'none', scale: '.8' });
       box.appendChild(b); box.classList.toggle('is-x', PLUS);
-      if (PLUS) olds.forEach((x, i) => { x.getAnimations().forEach((k) => k.cancel()); x.animate([{ opacity: w[i] }, { opacity: 0 }], T); });
-      const k = b.animate([{ opacity: 0 }, { opacity: 1 }], T);
+      if (PLUS || ride) olds.forEach((x, i) => { x.getAnimations().forEach((k) => k.cancel()); x.__to = x.__to || off(x); x.animate([was[i], Object.assign({ opacity: 0 }, x.__to)], T); });
+      const k = b.animate([Object.assign({ opacity: 0 }, off(b)), Object.assign({ opacity: 1 }, still)], ride ? Object.assign({}, T, { duration: 320, easing: 'cubic-bezier(.3, .7, .3, 1)' }) : T);
       k.onfinish = () => { olds.forEach((x) => x.remove()); if (b === box.lastElementChild) box.classList.remove('is-x'); k.cancel(); };
     }
     /* 互动那一栏的演示：坡上站着一个头像，点哪样演哪样，点头像重演；底下「对真人 / 对机器人」换一套，下面的架子跟着换。
@@ -583,7 +591,7 @@
       if (demo) demo.clear();
       const av = shop && shop.querySelector('.gzsh-dav'); if (av) av.getAnimations().forEach((a) => a.cancel());
     }
-    function demoRun() {
+    function demoRun(wait) {
       demoStop();
       if (!shop || tab !== 'emo' || shop.__fly) return;
       const id = pick || pick0(), S = root.GongzhuSocial, Au = window.GongzhuAudio;
@@ -595,7 +603,7 @@
       }
       if (demoFx.parentNode !== shop) shop.appendChild(demoFx);
       const who = shop.dataset.who = emoWho;
-      demoT = setTimeout(() => demo.play({ kind: 'prop', from: 0, to: who === 'bot' ? 2 : 1, prop: id }), 260);   // 等坡上的头像淡进来、站稳
+      demoT = setTimeout(() => demo.play({ kind: 'prop', from: 0, to: who === 'bot' ? 2 : 1, prop: id }), wait || 260);   // 等坡上的头像淡进来、站稳
     }
     function paintShop() {
       if (!shop) return;
@@ -1235,7 +1243,7 @@
           if (w !== emoWho) { emoWho = shop.dataset.who = w; if (!EMX.SETS[w].includes(pick)) pick = pick0(); paintShop(); }
           demoRun(); return;
         }
-        if (t) { if (tab === t.dataset.tab && tab === 'emo') return; demoStop(); tab = t.dataset.tab; pick = pick0(); paintShop(); if (tab === 'emo') demoRun(); return; }
+        if (t) { if (tab === t.dataset.tab && tab === 'emo') return; demoStop(); tab = t.dataset.tab; pick = pick0(); paintShop(); if (tab === 'emo') demoRun(340); return; }
         if (tl) {
           const id = tl.dataset.id;
           if (tab === 'emo') { pick = id; paintShop(); demoRun(); return; }

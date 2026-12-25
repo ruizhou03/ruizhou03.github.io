@@ -83,7 +83,7 @@
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
       '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/></svg>' +
       '<svg class="ft" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11C25 25 60 1 100 15V31H0Z" fill="#fffdf8"/></svg>' +
-      '<div class="arts"><div class="art">' + o.art + '</div></div>' + o.full + '</div>';
+      '<div class="arts"><div class="art is-' + o.kind + '">' + o.art + '</div></div>' + o.full + '</div>';
   }
   function shop(o) {
     if (o.lay) return shopLay(o);
@@ -317,8 +317,6 @@
 .gztz-art .st { position: absolute; left: 50%; top: 50%; width: 200px; transform: translate(-50%, -54%); overflow: visible; pointer-events: none; }
 @keyframes gztzPop { 0% { transform: scale(1.12, .74); } 55% { transform: scale(.95, 1.08); } 100% { transform: none; } }
 .gztz-peek .gzmp-ra { grid-template-columns: 1fr; }
-/* 月历格子角上的小宝箱（那天能开一只）：×2 在右上，它在左上 */
-.gzmp-act.is-rw .bxs { position: absolute; left: -6px; top: -7px; width: min(21px, 5.2vw); pointer-events: none; } .gzmp-act.is-rw .bxs svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 0 #fffdf8) drop-shadow(0 1px 1px rgba(29, 27, 24, .25)); }
 /* 签到：月历直接摆在地上，格子跟着屏幕高低长；主键在最底 */
 .gzmp.is-v-sign .gzmp-act.is-rw.sq { flex: none; box-sizing: border-box; width: 100%; max-width: 520px; margin: 2px auto 0; padding: 0 20px; gap: 6px; --ch: clamp(44px, 7.7vh, 72px); }
 /* 一格里日期占上面三分之二，猪币 + 数排成底下一行（2026-12-23 用户：奖励别占那么多地方；日期第一版太大太靠上，缩小、往下挪了）；没奖励的日子日期也在同一高度，一行看过去是齐的 */
@@ -364,6 +362,18 @@
 .gzmp.is-v-task .gzmp-tk.is-got .ti, .gzmp.is-v-task .gzid-nbrow.is-done .ti { opacity: .45; filter: grayscale(.6); }
 .gzmp.is-v-task .gzmp-tk.is-got .nm b { color: #b5a98f; } .gzmp.is-v-task .gzmp-tk.is-got .gzme-coin { opacity: .5; }
 @media (max-width: 340px) { .gzmp.is-v-task .gzmp-tk .br { display: none; } }
+/* 每类里排先后（?gztks=0 回旧，次序由 gongzhu-me-pv.js 的 tkOrd 写在每条的 order 上）；账号三条（k）放在福利（a）里面，外框不算、三条直接和福利一起排 */
+.gzmp.is-v-task.is-tks .gzmp-tkpane { display: flex; flex-direction: column; } .gzmp.is-v-task.is-tks .gzmp-tkpane .gzmp-tkpane { display: contents; } .gzmp.is-v-task.is-tks .gzmp-tkpane .gzmp-tkpane::before { display: none; }
+.gzmp.is-v-task.is-tks .gzmp-tk .t { transition: color .2s; } .gzmp.is-v-task.is-tks .gzmp-tk .ti { transition: opacity .2s; }
+/* 顶上切换分类 */
+.gzmp.is-v-task.is-tks .gzmp-tkpane[hidden] { display: none; } .gzmp.is-v-task.is-tks .gzmp-tkpane::before { display: none; }
+.gztk-bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 14px 20px 8px; background: #fffdf8; }
+.gztk-bar::before, .gztk-bar::after { content: ''; flex: 1; height: 1px; background: #ded3c0; }
+.gztk-bar .gzmp-tktabs button { padding: 8px 20px; font-size: 15px; } .gztk-bar .gzmp-tktabs [data-tktab="k"] { display: none; }
+.gztk-bar .gzmp-tktabs button i { top: -8px; right: 2px; }
+/* 一次只看一类，省出来的地方给上面那一幕和每条之间；底下按最多的那栏（5 条）留高，切换时页面不跳 */
+.gzmp.is-v-task.is-tks { --tkh: clamp(62px, 8.4vh, 74px); } .gzmp.is-v-task.is-tks .gzmp-tk { min-height: var(--tkh); } .gzmp.is-v-task.is-tks .gzmp-tks { min-height: calc(var(--tkh) * 5); }
+.gzmp.is-tks .gzdy.is-hang.is-task { height: clamp(209px, 33vh, 300px); }
 @media (max-width: 350px) { .gzmp.is-v-task .gzmp-tk .wd { display: none; } }
 /* ── 商店 ── */
 .gzmp.gzsh-shop.is-day { background: #f8ebe0; }
@@ -473,11 +483,12 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzdy.is-lay { min-height: 0; height: var(--sh); } .gzdy.is-lay .hd { top: calc(var(--top) + 6px); }
 .gzdy.is-lay .sp { bottom: 42%; }
 .gzdy.is-lay :is(.fl, .rg) { position: absolute; inset: 0; width: 100%; height: 100%; } .gzdy.is-lay .fl { clip-path: var(--ridge); transition: clip-path .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt { cursor: pointer; } .gzdy.is-lay.is-felt .fl { clip-path: var(--all); }
-.gzdy.is-lay .fl.is-in { animation: gzdyArt .3s ease-out; } .gzdy.is-lay .rg { transition: opacity .2s; } .gzdy.is-lay.is-felt .rg { opacity: 0; } .gzdy.is-lay .rg path { fill: none; vector-effect: non-scaling-stroke; } .gzdy.is-lay .rg .e0 { stroke: #cdb99b; stroke-width: 3; }
+.gzdy.is-lay .fl.is-in { animation: gzdyArt .3s ease-out; } .gzdy.is-lay .rg { transition: opacity .18s .2s; } .gzdy.is-lay.is-felt .rg { opacity: 0; transition: opacity .1s; } .gzdy.is-lay .rg path { fill: none; vector-effect: non-scaling-stroke; } .gzdy.is-lay .rg .e0 { stroke: #cdb99b; stroke-width: 3; }
 .gzdy.is-lay .ft { position: absolute; left: 0; bottom: 0; width: 100%; height: 30px; }
 .gzdy.is-lay .art { bottom: 29%; transform: scale(var(--k)); left: 50%; } .gzdy.is-lay .art .gzsh-bk { width: 96px; height: 134px; left: -48px; top: -134px; border-radius: 9px; } .gzdy.is-lay .art .f1 { transform: translateX(-55px) rotate(-14deg); } .gzdy.is-lay .art .f2 { transform: translateY(-9px); } .gzdy.is-lay .art .f3 { transform: translateX(55px) rotate(14deg); }
-/* 看桌布时三张牌收成一张、挪到左边（大小不变），把桌布上的图案让出来 */
-.gzdy.is-lay .art .gzsh-bk { transition: transform .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt .art .gzsh-bk { transform: translate(var(--ax), var(--ay)) rotate(-9deg); }
+/* 坡线（.rg）等桌布快收到坡上才淡出来，铺布时先走：不然布还没到，线先横在布中间 */
+/* 看桌布时三张牌收成一张、挪到左边（大小不变），把桌布上的图案让出来。摆法跟着这一份 .art 自己的分类走，别写成跟着整幕走：正要淡掉的旧牌会跟着新分类变样子（桌布 → 头像框时一张摊成三张，2026-12-25 用户） */
+.gzdy.is-lay .art .gzsh-bk { transition: transform .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay .art.is-felt .gzsh-bk { transform: translate(var(--ax), var(--ay)) rotate(-9deg); }
 /* 牌面：坡上不摆牌背，五张牌照手牌那样右压左，摊成一把小扇子（购买弹窗里是同一把，小一号，见 gongzhu-shop-pv.css） */
 .is-cards { --gz-red: #b4392c; --gz-black: #1d1b18; } .is-cards .gz-card { --gz-card: #fffdf8; position: absolute; left: calc(var(--q) / -2); bottom: 0; width: var(--q); height: calc(var(--q) * 1.44); margin: 0; border-radius: calc(var(--q) * .08); box-shadow: 0 3px 9px rgba(20, 18, 15, .24); transform-origin: 50% 210%; transform: translateX(calc(var(--q) * .24 * var(--i))) rotate(calc(9deg * var(--i))); }
 .is-cards .gz-card:nth-child(1) { --i: -2; } .is-cards .gz-card:nth-child(2) { --i: -1; } .is-cards .gz-card:nth-child(3) { --i: 0; } .is-cards .gz-card:nth-child(4) { --i: 1; } .is-cards .gz-card:nth-child(5) { --i: 2; }
@@ -487,8 +498,8 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzsh-shop.is-lay :is(.gzsh-g-felt, .gzsh-g-face) { --it: 88px; } .gzsh-shop.is-lay .gzsh-fc1 { --q: 61px; --gz-red: #b4392c; --gz-black: #1d1b18; width: 61px; height: 88px; } .gzsh-fc1 .gz-card { --gz-card: #fffdf8; display: block; width: 100%; height: 100%; margin: 0; border-radius: 6px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt { width: 60px; height: 88px; margin: 0 0 7px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); }
 @media (max-height: 760px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .8; --ax: -168px; --ay: 33px; } .gzdy.is-shop.is-lay .art { left: 60%; transform: scale(var(--k)); } }
 @media (max-height: 600px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .66; --ax: -178px; --ay: 52px; } .gzdy.is-shop.is-lay .art { left: 66%; } .gzdy.is-shop.is-lay .hd p { font-size: 22px; letter-spacing: 0; } }
-@media (max-height: 760px) and (max-width: 600px) { .gzdy.is-lay.is-face .art .is-cards { --q: 86px; } .gzdy.is-shop.is-lay.is-face .art { left: 57%; bottom: 25%; } }   /* 矮屏：五张牌比三张牌背宽，小一点、往左往下，不碰价钱和「全屏预览」 */
-@media (max-height: 600px) and (max-width: 600px) { .gzdy.is-lay.is-face .art .is-cards { --q: 84px; } .gzdy.is-shop.is-lay.is-face .art { left: 62%; bottom: 17%; } }
+@media (max-height: 760px) and (max-width: 600px) { .gzdy.is-lay .art.is-face .is-cards { --q: 86px; } .gzdy.is-shop.is-lay .art.is-face { left: 57%; bottom: 25%; } }   /* 矮屏：五张牌比三张牌背宽，小一点、往左往下，不碰价钱和「全屏预览」 */
+@media (max-height: 600px) and (max-width: 600px) { .gzdy.is-lay .art.is-face .is-cards { --q: 84px; } .gzdy.is-shop.is-lay .art.is-face { left: 62%; bottom: 17%; } }
 .gzsh-shop.is-lay :is(.gzsh-cf, .gzsh-rn) { z-index: 9; }   /* 确认框、续费窗要盖住浮着的顶栏和全屏预览 */
 /* 全屏预览：背景位置照牌桌（--fp / --fs，横屏 --fpl / --fsl），中间一墩牌 */
 .gzsh-full { --gz-card: #fffdf8; --gz-black: #1d1b18; --gz-red: #b4392c; position: absolute; inset: 0; z-index: 7; opacity: 0; transition: opacity .24s; } .gzsh-full.is-on { opacity: 1; }
@@ -567,8 +578,8 @@ html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
 .gzvg-it { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 18px 0 0; font-size: 13px; line-height: 1; color: rgba(246, 232, 196, .7); } .gzvg-it b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #e6c983; }
 .gzvc-gold .gzvc-roi { margin: 0 0 22px; padding: 0; border: 0; } .gzvc-gold .gzvc-roi > small { letter-spacing: .08em; } .gzvc-gold .gzvc-big b { font-size: 40px; }
 @media (max-width: 350px) { .gzvc-gold { padding-left: 14px; padding-right: 14px; } .gzvg-4 b { font-size: 19px; } .gzvg-4 li:nth-child(3) b { font-size: 15px; } .gzvg-n b { font-size: 23px; } .gzvc-gold h3 { gap: 10px; font-size: 15px; letter-spacing: .08em; } }
-@media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
-  .gzmp.is-v-task .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 3; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] ~ [data-tkpane="k"] { grid-column: 1; grid-row: 3; } }
+@media (min-width: 900px) { .gzmp.is-v-task:not(.is-tks) .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
+  .gzmp.is-v-task:not(.is-tks) .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 3; } .gzmp.is-v-task:not(.is-tks) .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } .gzmp.is-v-task:not(.is-tks) .gzmp-tks > [data-tkpane="a"] ~ [data-tkpane="k"] { grid-column: 1; grid-row: 3; } }
 @media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
   // 每条之间本来就没有横线（2026-12-23 定稿）：线上 gongzhu-me-pv.css 比这段后到，它那条 border-top 同样高、会盖过来，这里写高一级
