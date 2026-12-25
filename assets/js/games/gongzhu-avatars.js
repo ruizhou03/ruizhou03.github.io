@@ -115,10 +115,11 @@
    * 只是往后加，拱猪照旧用 ROBOT / BOT_NICKS */
   /* 高手（2026-12-24 用户：原来的深色机身配暗金有点丑，入门 / 普通好看；两版里挑了浅底版）：底色照普通档那样浅，
    * 机身宝石色、深色屏幕脸、金色发光的五官，天线顶一颗五角星（名字都是星星）；脑袋大小、眼睛嘴的位置和另外两档一样（互动动画按这个位置贴） */
-  const STAR = '#f5c34b', GLOW = '#ffd873';
-  const TOPSTAR = '<path d="' + Array.from({ length: 10 }, (_, i) => { const t = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 2.55 : 4.9; return (i ? 'L' : 'M') + (32 + Math.cos(t) * r).toFixed(2) + ' ' + (8.6 + Math.sin(t) * r).toFixed(2); }).join('') + 'Z" fill="' + STAR + '" stroke="' + STAR + '" stroke-width="1.6" stroke-linejoin="round"/>';
-  const pro = (bg, head, screen, face) => tile(bg, line('M32 10v7', 3.2) + TOPSTAR +
-    '<rect x="8" y="27" width="6" height="10" rx="2.4" fill="' + STAR + '"/><rect x="50" y="27" width="6" height="10" rx="2.4" fill="' + STAR + '"/>' +
+  // 2026-12-24 用户：浅金的耳朵 / 星星贴着浅底，牌桌上（32px）看不出来 → 耳朵和天线杆用屏幕那个深色，星星放大、改深橙
+  const STAR = '#e27a00', GLOW = '#ffd873';
+  const TOPSTAR = '<path d="' + Array.from({ length: 10 }, (_, i) => { const t = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 2.9 : 5.6; return (i ? 'L' : 'M') + (32 + Math.cos(t) * r).toFixed(2) + ' ' + (9 + Math.sin(t) * r).toFixed(2); }).join('') + 'Z" fill="' + STAR + '" stroke="' + STAR + '" stroke-width="1.6" stroke-linejoin="round"/>';
+  const pro = (bg, head, screen, face) => tile(bg, line('M32 10v7', 3.6, screen) + TOPSTAR +
+    '<rect x="8" y="27" width="6" height="10" rx="2.4" fill="' + screen + '"/><rect x="50" y="27" width="6" height="10" rx="2.4" fill="' + screen + '"/>' +
     '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + head + '"/><rect x="17.2" y="20.6" width="29.6" height="23.4" rx="7.4" fill="' + screen + '"/>' + face);
   const lamp = (x) => '<circle cx="' + x + '" cy="29.6" r="4.3" fill="' + GLOW + '"/>', grin = line('M27.4 37.8q4.6 3.2 9.2 0', 2.7, GLOW);
   const starEye = (x) => '<path d="M' + x + ' 24q1 4.6 5.6 5.6q-4.6 1-5.6 5.6q-1-4.6-5.6-5.6q4.6-1 5.6-5.6Z" fill="' + GLOW + '"/>';
