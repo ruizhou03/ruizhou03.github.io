@@ -3640,6 +3640,7 @@
       if (e.currentTarget.dataset.act === 'next' && soloBots() && soloStale(match)) { closeDialog(); playSolo(match); return; }   // 别的标签页已经打到后面去了：接那边的
       // ?gzrelief=b：「再来一盘」松露不够这一场——以前悄悄换到够得着的场，现在弹救济粮卡（领够了「开始」/ 去够得着的场 / 取消留在领奖台）
       const ec = mePv && mePv.econ;
+      if (e.currentTarget.dataset.act === 'again') keepTier();
       // 2026-12-12 用户：点了这一页的「下一局」也变灰，等卡上领够了两颗一起变红；卡上的「下一局」直接开下一局
       if (e.currentTarget.dataset.act === 'next' && soloShort()) {
         const nb = e.currentTarget;
@@ -4828,6 +4829,12 @@
     ['end', '一盘结束', [['lose1000', '有人到 −1000'], ['pm1000', '有人到 ±1000'], ['rounds10', '打满 10 局'], ['none', '不设终点']]],
   ];
 
+  // 「再来一盘」「重开一盘」沿用这一盘的难度：开局单上点过别的难度、却又点「继续对局」的，不会打完莫名其妙换了场、门票也跟着变（2026-12-25）
+  function keepTier() {
+    if (!soloBots() || !match.econ || settings.tier === match.econ.tier) return;
+    settings.tier = match.econ.tier; delete settings.botTiers;
+    writeJSON(SETTINGS_KEY, settings);
+  }
   function restartMatch() {
     const ec = POP_B && match && !match.online && !match.tutorial && !match.demo && match.econ && !match.over && mePv && mePv.econ ? mePv.econ : null;
     askConfirm(ec ? '重开一盘？' : '放弃这一盘，从 0 分重新开始？', ec ? '这一盘按中途离开结算' : '', '重开', () => {
@@ -4835,6 +4842,7 @@
       // 问着的时候牌可能已经打完了（2026-12-22 边界排查）：13 墩打完、只是动画没放完的这一局照常入账；整盘打完的名次奖也已照常发过，不再按中途离开算
       if (match.round && !match.tutorial && R.isRoundOver(match.round)) bookRound();
       if (ec && !match.over) quitSettle(ec);
+      keepTier();
       // 结算完余额不够这一场了：和开局一样弹救济粮卡，不悄悄换场
       if (ec && ec.relief && ec.locked(settings.tier)) {
         leaveFinishedSolo();
