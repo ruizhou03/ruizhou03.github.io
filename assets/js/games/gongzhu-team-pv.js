@@ -37,9 +37,10 @@
 .gztm-sb span.is-us { color: var(--tm); }
 .gztm-sb b { text-align: right; font-size: 14px; line-height: 1.1; color: var(--gz-ink-mute, #6f675b); }
 .gztm-sb b.neg { color: var(--gz-seal, #b4392c); } .gztm-sb b.pos { color: var(--gz-good, #3d7d4f); }
+@media (max-width: 374px) { .gztm-on .gz-round-info { margin-left: -7px; } .gztm-sb { column-gap: 3px; margin-left: -2px; } .gztm-sb b { font-size: 13px; } }
 @media (max-width: 349px) {   /* 320 宽的手机：顶栏放不下，只写「我 / 对」、字小一号，免得压到右边的键 */
-  html .gztm-on .gz-round-no { font-size: 11px; } .gztm-on .gz-round-info { margin-left: -7px; }
-  .gztm-sb { column-gap: 3px; margin-left: -2px; } .gztm-sb b { font-size: 12px; }
+  html .gztm-on .gz-round-no { font-size: 11px; }
+  .gztm-sb b { font-size: 12px; }
   .gztm-sb span { width: 1em; overflow: hidden; }
 }
 /* 每局结算：两组，每组一根两队累计条，下面是组里两个人 */
@@ -56,15 +57,15 @@
 .gztm-side .gzb-av { width: 26px; height: 26px; }
 .gztm-side .gzb-nm { font-size: 14px; }
 .gztm-side .gzb-row .gzb-d { font-size: 15px; }
-/* 盘终：两座台子，各站两个人 */
+/* 盘终：两座台子，各站两个人（选择器多写一层：线上样式表排在这份后面，一样重就会被领奖台原来的大头像盖回去） */
 .gztm-fin .gzp-podium { gap: 10px !important; }
 .gztm-fin .gzp-pod { max-width: 190px !important; flex: 1 1 0 !important; }
 .gztm-duo { align-self: stretch; display: flex; justify-content: center; gap: 2px; }
 .gztm-one { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.gztm-fin .gztm-one .gz-fin-av { width: 50px; height: 50px; }
-.gztm-fin .gztm-one.is-me .gz-fin-av { box-shadow: 0 0 0 3px var(--pc), 0 0 0 5.5px var(--tm); }
-.gztm-fin .gztm-one .gz-fin-nm { max-width: 100%; margin-inline: 0; font-size: 12.5px; }
-.gztm-fin .gztm-one .gz-fin-tot { font-size: 14px; }
+.gztm-fin .gzp-pod .gztm-one .gz-fin-av { width: 50px; height: 50px; }
+.gztm-fin .gzp-pod .gztm-one.is-me .gz-fin-av { box-shadow: 0 0 0 3px var(--pc), 0 0 0 5.5px var(--tm); }
+.gztm-fin .gzp-pod .gztm-one .gz-fin-nm { max-width: 100%; margin-inline: 0; font-size: 12.5px; }
+.gztm-fin .gzp-pod .gztm-one .gz-fin-tot { font-size: 14px; }
 .gztm-fin .gzp-blk { justify-content: flex-start; gap: 8px; }
 .gztm-blk-k { font-size: 15px; letter-spacing: .08em; color: #fffdf8; }
 .gztm-blk-n { font-size: 25px; line-height: 1; color: #fffdf8; }
