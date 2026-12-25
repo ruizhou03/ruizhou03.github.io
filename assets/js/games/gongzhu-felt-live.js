@@ -8,7 +8,8 @@
  *   - 每个零件只动位置 / 转角 / 大小 / 深浅，走浏览器的合成线程，不占打牌那条线程；没有逐帧跑的脚本；
  *   - 用户定的规矩：图案任何时候都不碰牌桌正中表示花色的那一块。飘的东西（雪、花瓣）一律只在两边走，正中那一竖条（见 lane）从头到尾不进去；云、燕子、水纹的位置都在它外面；
  *   - **省电的写法（2026-12-25 在 iPhone 模拟器里量过）：一段动画只写几个关键点、快慢交给曲线。** 第一版每个零件写几十到九百个点，
- *     荷塘在苹果内核里只剩十几帧、耗电翻倍。左右摆、绕圈、翻面这些来回动的，各套一层壳，一层只管一件事、只写两头（见 wave）；
+ *     荷塘在苹果内核里只剩十几帧、耗电翻倍。绕圈、来回摆这些各套一层壳，一层只管一件事、只写两头（见 wave）；
+ *     但壳也别太多（每段动画在合成那边都要花一点电）：雪花、花瓣数量多，一个最多两段；
  *   - 封面、商店这些整页盖着牌桌时、切到别的 App 时停下；系统开了「减弱动态效果」就完全不动（用回原来那张静止的）。
  * 桌布的底色、每张图摆哪儿都照 gongzhu-shop-pv.js 的 FELT（applyLooks 换桌布时叫 GongzhuLive.set），这里只写「哪几张换成会动的」。
  * 拆出来的图在 assets/images/gongzhu/felt/live/，脚本 mk.js（项目文件 gongzhu-live/src/）从原来的画法里拆，画法没有改。 */
@@ -184,9 +185,10 @@
         scatter(Math.round(clamp(W * H / 14000, 16, 46)), 7).forEach(([u, ph, z, q], i) => {   // z = 远近：近的大一点、快一点
           const r = (1.3 + 1.9 * z * z) * S, A = 6 + 10 * q, c = 2 + (i % 2), v = (18 + 15 * z) * S;
           const [x0, lo, hi] = lane(u, r + 3, gap), a = Math.min(A, (hi - lo) / 2 - 2) * 0.85, x = clamp(x0, lo + a, hi - a), sec = (H + 20) / v, o = 0.74 + 0.24 * z, y = (t) => -8 + (H + 16) * t;
-          const f = shell(par), e = put(f, { left: -r, top: -r, width: r * 2, height: r * 2, background: '#fff', 'border-radius': '50%' });
-          keys(f, sec, [[0, { x, y: y(0), o: 0 }], [0.033, { x, y: y(0.033), o }], [0.917, { x, y: y(0.917), o }], [1, { x, y: y(1), o: 0 }]], ph);
-          wave(e, sec / c, { x: -a }, { x: a }, c * ph + ph + 0.25);
+          const e = put(par, { left: -r, top: -r, width: r * 2, height: r * 2, background: '#fff', 'border-radius': '50%' }), n = c * 10;
+          const st = [0.033, 0.917];   // 落和左右荡写在同一段里，一个来回记十个点
+          for (let j = 0; j <= n; j++) st.push(j / n);
+          keys(e, sec, st.sort((g, h) => g - h).map((t) => [t, { x: x + a * Math.sin(2 * Math.PI * (c * t + ph)), y: y(t), o: o * clamp(Math.min(t / 0.033, (1 - t) / 0.083), 0, 1) }]), ph);
         });
       },
     },
@@ -205,18 +207,19 @@
         const gap = midGap(), st = stage(par, at(art, 'qing-hills')[1], 840, 320), k = st.K, sw = 840 * k, sh = 320 * k;
         const pic = [['#fcd3d6', '#e88595'], ['#fde4e3', '#ee9ba8'], ['#f9c2c8', '#e27889']].map(([a, b], i) => data(svg(24, 24, '<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs><path d="' + ['M12 22C5.500 19 2.500 12 5 5.500 6.500 2.500 9.500 1.500 11.800 4.200 14.500 1.500 17.500 2.600 19 5.500 21.500 12 18.500 19 12 22Z', 'M12 22C6.500 20 4 13 6 7 7.500 3 10 2 12 1.800 14 2 16.500 3 18 7 20 13 17.500 20 12 22Z', 'M11 22C5 18.500 3.500 11 7 5 9 2.500 11.500 2.800 13 5 15.500 3.200 18.500 4.500 19.300 7.500 20.500 13.500 17 20 11 22Z'][i] + '" fill="url(#p)"/><path d="M12 19.500V11" stroke="#d56a7d" stroke-opacity=".5" stroke-width=".9" stroke-linecap="round"/>')));
         const S = land() ? 1.18 : 1, leaf = (o, i, z) => { const q = (10.5 + 4 * z) * S; return put(o, { left: -q / 2, top: -q / 2, width: q, height: q }, pic[i % 3]); };
-        // 落花的走法：左右荡，荡到两头慢、过中间快；荡的时候跟着歪，偶尔翻个面。一层壳管一件事：落 → 上下起伏 → 左右荡 → 歪 → 翻面
+        // 落花的走法：左右荡，荡到两头慢、过中间快；荡的时候跟着歪，偶尔翻个面。外面一层管落，里面一段管荡（一个来回记十六个点，看着就是圆的）
         const fall = (i, z, sec, c, x0, x1, y0, y1, A, ph) => {
-          const at = (t) => ({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t }), f = shell(par), b = shell(f), w = shell(b), o = shell(w), l = leaf(o, i, z), q = c * ph + frac(i * 0.37), s = i % 2 ? 1 : -1, r = 40 * s + 67 * i, T = sec / c;
-          keys(f, sec, [[0, 0], [0.07, 0.95], [0.94, 0.95], [1, 0]].map(([t, o]) => [t, Object.assign(at(t), { o })]), ph);
-          wave(b, T / 2, { y: A * 0.22 }, { y: -A * 0.22 }, 2 * q); wave(w, T, { x: -A }, { x: A }, q + 0.25);
-          wave(o, T, { r: r + 46 }, { r: r - 46 }, q); wave(l, T / 2, { sx: 1, sy: 1 }, { sx: 1, sy: 0.32 }, 2 * q);
+          const f = shell(par), q = c * ph + frac(i * 0.37), r = 40 * (i % 2 ? 1 : -1) + 67 * i, k = [];
+          keys(f, sec, [[0, 0], [0.07, 0.95], [0.94, 0.95], [1, 0]].map(([t, o]) => [t, { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, o }]), ph);
+          for (let j = 0; j <= 16; j++) { const a = j / 8 * Math.PI, u = Math.cos(2 * a); k.push([j / 16, { x: A * Math.sin(a), y: 0.22 * A * u, r: r + 46 * Math.cos(a), sy: 0.66 + 0.34 * u }]); }
+          keys(leaf(f, i, z), sec / c, k, q);
         };
         // 从树上落到地上的：荡三个来回正好落地，落地就不动了，躺一会儿再淡掉（end = 第几成落地）
         const land3 = (i, z, sec, x0, x1, y0, y1, A, ph, end) => {
-          const f = shell(par), w = shell(f), o = shell(w), l = leaf(o, i, z), s = i % 2 ? 1 : -1, r = 40 * s + 67 * i, seq = (el, n, g) => { const k = []; for (let j = 0; j <= n; j++) k.push([end * j / n, g(j), SINE]); k.push([1, g(n)]); keys(el, sec, k, ph); };
+          const f = shell(par), s = i % 2 ? 1 : -1, r = 40 * s + 67 * i, at = (j) => ({ x: A * (j % 2 ? 1 : -1) * s, r: r + 40 * (j % 2 ? 1 : -1), sy: j === 6 ? 0.7 : j % 2 ? 0.36 : 1 }), k = [];
           keys(f, sec, [[0, { x: x0, y: y0, o: 0 }], [end * 0.07, { x: x0 + (x1 - x0) * 0.07, y: y0 + (y1 - y0) * 0.07, o: 0.95 }], [end, { x: x1, y: y1, o: 0.9 }], [1, { x: x1, y: y1, o: 0 }]], ph);
-          seq(w, 6, (j) => ({ x: A * (j % 2 ? 1 : -1) * s })); seq(o, 6, (j) => ({ r: r + 40 * (j % 2 ? 1 : -1) })); seq(l, 6, (j) => ({ sx: 1, sy: j === 6 ? 0.7 : j % 2 ? 0.36 : 1 }));
+          for (let j = 0; j <= 6; j++) k.push([end * j / 6, at(j), SINE]);
+          k.push([1, at(6)]); keys(leaf(f, i, z), sec, k, ph);
         };
         scatter(Math.round(clamp(W * H / 46000, 6, 15)), 23).forEach(([u, ph, z, q], i) => {
           const A = 11 + 9 * q, [x, lo, hi] = lane(u, 9, gap), m = A + 7, x0 = clamp(x + 16, lo + m, hi - m), x1 = clamp(x - 16, lo + m, hi - m), y1 = H * (land() ? 0.86 : 0.89);
