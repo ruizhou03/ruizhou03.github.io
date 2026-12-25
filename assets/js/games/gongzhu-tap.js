@@ -8,7 +8,8 @@
 (function () {
   'use strict';
   if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
-  window.GZ_TAPFIX = { saved: 0 };   // saved：这次打开页面补了几下（排查用）
+  // saved：这次打开页面补了几下（排查用）；taken()：按下的那一刻游戏自己已经办了（手牌抬起 / 放下），不变灰、不补点
+  window.GZ_TAPFIX = { saved: 0, taken() { cur = null; unlight(); } };
 
   const MOVE = 10, LONG = 700, WAIT = 90, SHOW = 120, GHOST = 600;
   const KEYS = 'button, [role="button"], [role="tab"], a[href], summary, .gz-hand .gz-card, .can-social .gz-seat .gz-avatar';

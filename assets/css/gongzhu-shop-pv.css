@@ -483,19 +483,23 @@
 .gzsh-vp-big + .gzsh-vp-left { margin-top: -10px; }
 .gzsh-vp-left b { font: 700 16px/1 'GZ Num', Georgia, serif; color: #b4392c; margin: 0 1px; }
 
-/* ── ?gzvn2=a|b 联机会员标志（2026-12-14 预览）：名字按会员档变色；b 再跟一枚小皇冠签 ── */
+/* ── ?gzvn2=a|b 联机会员标志（2026-12-14 预览）：名字按会员档变色；b 再跟一颗小菱形猪鼻 ── */
 .gzvn-on.gzsh-vip #gzSeat0 .gz-name:not(.gzvn) { color: inherit; }
 .gzvn { display: inline-flex; align-items: center; gap: 3px; }
 .gzvn.gzvn-t0 { color: #a57a1f !important; }
 .gzvn.gzvn-t1 { color: #5f6b78 !important; }
 .gzvn.gzvn-t2 { color: #7d5a14 !important; }
 .gzvn-a.gzvn-t2 { padding: 1px 6px; border-radius: 5px; background: linear-gradient(135deg, #2a231a, #0d0b08); color: #f1d38a !important; text-shadow: none; }
-.gzvn-cr { flex: none; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; font-style: normal; border: 1px solid #8a6a2a; background: linear-gradient(135deg, #f6e2a8, #c9a24a); }
-.gzvn-cr svg { width: 11px; height: 11px; fill: #3b2a08; }
-.gzvn-t1 .gzvn-cr { border-color: #8d8a82; background: linear-gradient(135deg, #f7f6f2, #cfcbc2 60%, #e9dcb8); }
-.gzvn-t1 .gzvn-cr svg { fill: #2c2a26; }
-.gzvn-t2 .gzvn-cr { border-color: #c99a3a; background: linear-gradient(135deg, #2a231a, #0d0b08); }
-.gzvn-t2 .gzvn-cr svg { fill: #f1d38a; }
+/* 会员的小菱形猪鼻：占地还是 15×15（名字右边给它留的就是这么多），菱形是转了 45 度的小方块，颜色照会员卡三档；猪鼻见 gongzhu-icons.js vipTag */
+.gzvn-cr { position: relative; flex: none; display: inline-block; width: 15px; height: 15px; font-style: normal; --vb: #8a6a2a; --vn: #3b2a08; --vh: #f3d98f; }
+.gzvn-cr::before { content: ''; position: absolute; inset: 1px; box-sizing: border-box; border: 1px solid var(--vb); border-radius: 3px; background: linear-gradient(90deg, #f6e2a8, #c9a24a); transform: rotate(45deg) scale(.93); }
+.gzvn-cr svg { position: absolute; inset: 0; width: 15px; height: 15px; }
+.gzvn-cr .n { fill: var(--vn); }
+.gzvn-cr .h { fill: var(--vh); }
+.gzvn-t1 .gzvn-cr { --vb: #8d8a82; --vn: #4c4a45; --vh: #f7f5ee; }
+.gzvn-t1 .gzvn-cr::before { background: linear-gradient(90deg, #f7f6f2, #cfcbc2 60%, #e9dcb8); }
+.gzvn-t2 .gzvn-cr { --vb: #c99a3a; --vn: #f1d38a; --vh: #211c17; }
+.gzvn-t2 .gzvn-cr::before { background: linear-gradient(90deg, #2a231a, #0d0b08); }
 
 /* ═════ 会员卡上的等级名：没有框，字刻在卡上，底下三颗方块 = 第几档 ═════
  * 2026-12-24 用户挑的；字要和左边「拱猪俱乐部」一样大、一样高，方块挂在字下面、不许把字顶上去 */
@@ -527,6 +531,8 @@
 .gzvg-big > b { font: 700 min(72px, calc((100vw - 48px) / var(--n) * 1.7))/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -.01em; background: linear-gradient(#fff3cd 12%, #f0cf7f 46%, #c8963a 88%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(74, 48, 10, .9)); }
 .gzvg-big > p { margin: 10px 0 0; font-size: 14px; line-height: 1; letter-spacing: .08em; color: rgba(246, 232, 196, .75); } .gzvg-big > p em { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: 0; color: #f0d592; }
 .gzvg-hd { display: block; width: min(390px, 100vw - 24px); height: auto; margin: 2px 0 0; overflow: visible; }
+.gzvg-hl { --w: min(390px, 100vw - 24px); display: block; width: var(--w); height: auto; margin-top: calc(var(--w) / 390 * var(--up) * -1); }   /* 立体金山（画布）：往上伸到数字背后，猪币从那儿落下来 */
+.gzvg-big > b, .gzvg-big > p { z-index: 1; } .gzvg-big > p:has(+ .gzvg-hl) { transition: opacity .3s; } .gzvg-big.is-wait > p:has(+ .gzvg-hl), .gzvg-big.is-go:not(.is-done) > p:has(+ .gzvg-hl) { opacity: 0; }   /* 「本月」一行等倒完再出来，免得和猪币叠着 */
 .gzvg-big.is-wait .c { opacity: 0; }
 .gzvg-big.is-go .c { animation: gzvg-drop .42s cubic-bezier(.45, .05, .7, 1) backwards; }
 @keyframes gzvg-drop { 0% { opacity: 0; transform: translateY(-64px); } 30% { opacity: 1; } 72% { transform: translateY(0); } 86% { transform: translateY(-4px); } 100% { transform: translateY(0); } }

@@ -233,7 +233,8 @@
   /* 点了没反应（2026-12-25 用户报；默认开，?gztap=0 回旧）：
    *   ① 不轮到我、或这一墩还在收的时候点手牌：先抬起来（再点一下放下），轮到我时能出就留着、不能出就放下，不会替我打出去。见 preSelect
    *   ② 按下去有变化、手机漏掉的那一下补上：gongzhu-tap.js
-   *   ③ 「继续对局」点下去不再卡住：见 digitsW */
+   *   ③ 「继续对局」点下去不再卡住：见 digitsW
+   *   ④ 手指一碰到手牌就抬起 / 放下，不等松手（同日用户：变灰到跳起「有一些延迟」）；打出去仍等松手。见 cardDown */
   const GZTAP = new URLSearchParams(location.search).get('gztap') !== '0';
   /* ?gzsca=b（2026-12-17 用户报，预览）：别家只吃红桃、6–9 张时（自己那一栏放不下「红桃 + 分」、但红桃一行还放得下），
    *   红桃换到第二行、本局分孤零零留在第一行，看着像写在红桃上面。改成分一律写在红桃下面（和 10 张以上时一样） */
@@ -1921,7 +1922,11 @@
       if (isExposedCard(c) || (exposing && exposePick.includes(c)) || ov.held.includes(c)) el.classList.add('is-exposed');
       if (c === suggestCard && myTurn || (exposing && quizOn() && legal.includes(c) && !exposePick.includes(c))) el.classList.add('is-suggest');
       if (exposing ? exposePick.includes(c) : c === selected) { el.classList.add('selected'); el.setAttribute('aria-selected', 'true'); }
-      el.addEventListener('click', () => onCardTap(c, el));
+      el.addEventListener('click', (e) => { if (!e.gzTook) onCardTap(c, el); });
+      if (GZTAP) {
+        el.addEventListener('touchstart', (e) => { if (e.touches.length === 1) cardDown(c, el); }, { passive: true });
+        el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && !e.button) cardDown(c, el); });
+      }
       if (hold && !hold.mine.includes(c)) el.style.visibility = 'hidden';
       els.hand.appendChild(el);
       x += step;
@@ -2750,30 +2755,70 @@
     }
   }
 
+  /* 手指一碰到牌就动手（?gztap=0 回到松手才动）：抬起、放下、点选要明的牌、点了不能出的抖一下——都是能反悔的。
+   * 已经抬着、再点一下就打出去的，仍等松手（滑开手指还能反悔）；收回托管、教程里点一下继续，也照旧等松手。
+   * 这一下已经算过了，松手时浏览器补来的 click 要收掉，不然抬起来的牌会接着被打出去 */
+  let downAt = -1e9, took = false;   // 这一下是什么时候碰到的；已经算过了没有
+  function cardDown(c, el) {
+    downAt = performance.now();
+    took = false;
+    if (!match || !match.round || (match.online && onlineAuto()) || autopilot || (match.tutorial && coachNext)) return;
+    const r = match.round;
+    if (!exposingMe() && !busy && r.turn === 0 && selected === c) return;
+    took = !!onCardTap(c, el);
+    if (took && window.GZ_TAPFIX) window.GZ_TAPFIX.taken();   // 牌自己已经动了，不用再变灰，也不用补点
+  }
+  addEventListener('touchstart', () => { took = false; }, { capture: true, passive: true });
+  addEventListener('pointerdown', () => { took = false; }, true);
+  els.app.addEventListener('click', (e) => {
+    if (!took || !e.isTrusted || !e.detail) return;   // detail 0 = 键盘按的
+    took = false;
+    e.gzTook = true;
+    if (match && match.tutorial) e.stopPropagation();   // 教程：刚才那一下可能已经换到下一句了，别再当成「继续」
+  }, true);
+
+  // 这一下有没有管用（抬起 / 放下 / 点选 / 抖一下）：管用就返回 true，见 cardDown
   function onCardTap(c, el) {
     if (match.online && onlineAuto()) { onlineAct('auto', { on: false }); return; }
     if (autopilot) { setAutopilot(false); return; }
     if (match.tutorial) { suggestCard = -1; armIdle(); }
     if (exposingMe()) {
       if (busy) return;
-      if (!R.EXPOSABLE.includes(c) || ov.held.includes(c)) { shake(el); return; }   // 已经明了的收不回
+      if (!R.EXPOSABLE.includes(c) || ov.held.includes(c)) { shake(el); return true; }   // 已经明了的收不回
       exposePick = exposePick.includes(c) ? exposePick.filter((x) => x !== c) : exposePick.concat([c]);
       snd('pick');
       renderHand();
       renderSeats();   // ♥A 点上 / 取消：桌上所有红桃一起变色
-      return;
+      return true;
     }
     const r = match.round;
-    if (preSelect(c, r)) return;   // 出牌预览（?gzplay=one-*）：别人出牌时先抬起一张
+    if (preSelect(c, r)) return true;   // 出牌预览（?gzplay=one-*）：别人出牌时先抬起一张
     if (busy || !r || R.isRoundOver(r) || r.turn !== 0) return;
-    if (!myLegal(r).includes(c)) { shake(el); return; }
+    if (!myLegal(r).includes(c)) { shake(el); return true; }
     if (selected === c) {
-      if (GZTAP && performance.now() - turnAt < 200) return;   // 刚好在轮到我的那一瞬点第二下：多半是想放下，别当成打出去
+      const at = performance.now() - downAt < 1500 ? downAt : performance.now();   // 按手指碰到的那一刻算，不按松手算
+      if (GZTAP && at - turnAt < 200) return;   // 刚好在轮到我的那一瞬点第二下：多半是想放下，别当成打出去
       playSelected(); return;
     }
     selected = c;
     snd('pick');
-    renderHand();
+    if (!liftInPlace()) renderHand();
+    return true;
+  }
+  // 只是换一张抬着：在原来那排牌上改就行，不用整排重画（慢手机上重画要几十毫秒，手指按着的牌也不会被换掉）
+  function liftInPlace() {
+    const r = match.round;
+    if (!GZTAP || GZPLAY.one || match.tutorial || ov.deal || exposingMe() || suggestCard >= 0) return false;
+    if (wasTurn !== (!match.exposing.length && !R.isRoundOver(r) && r.turn === 0 && !busy)) return false;
+    const row = [...els.hand.querySelectorAll('.gz-card[data-card]')];
+    if (row.length !== r.hands[0].length || !row.every((el) => r.hands[0].includes(+el.dataset.card))) return false;
+    row.forEach((el) => {
+      const on = +el.dataset.card === selected;
+      el.classList.toggle('selected', on);
+      if (on) el.setAttribute('aria-selected', 'true'); else el.removeAttribute('aria-selected');
+    });
+    if (wasTurn) els.play.disabled = selected < 0;
+    return true;
   }
 
   // 不能出：抖一下，亮着的那些就是能出的
@@ -2976,11 +3021,11 @@
     if (!(GZPLAY.one || (GZTAP && !match.demo)) || !r || match.tutorial || ov.deal || R.isRoundOver(r) || match.exposing.length || watching()) return false;
     if (r.turn === 0 && !busy) return false;
     if (autopilot || !r.hands[0].includes(c)) return false;
-    if (GZTAP && selected === c && performance.now() - preAt < 350) return true;   // 急着连点两下：还是抬着，别又放下去
+    if (GZTAP && selected === c && performance.now() - preAt < 260) return true;   // 急着连点两下：还是抬着，别又放下去
     preAt = performance.now();
     selected = selected === c ? -1 : c;
     snd('pick');
-    renderHand();
+    if (!liftInPlace()) renderHand();
     return true;
   }
   // 点牌桌空白处：放下选中的牌（这一手里就不再替我选上）
@@ -3829,7 +3874,7 @@
   }
   function writeLeftRoom(x) { if (x) writeJSON(QUIT_KEY, x); else { try { localStorage.removeItem(QUIT_KEY); } catch (_) { /* 无痕 */ } } }
   // 2026-12-08 用户：退出的箭头朝左（整个出门图标转 180°）——这个游戏里往左 = 回上一级
-  const QUIT_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g></svg>';
+  const QUIT_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + window.GZIC.p.leave + '</svg>';
   const quitBtn = () => (GZLEAVE && match && match.online
     ? '<button type="button" class="gz-btn gz-quit" data-act="quit"><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>主页面</button>'
     : '<button type="button" class="gz-btn gz-quit" data-act="quit">' + QUIT_IC + '退出</button>');
@@ -4516,9 +4561,7 @@
    * 取消 / 点外面 / Esc = 什么也不做、回到原来那一层；确定才做。底下的弹窗（结算、房间设置）原样留着 */
   // 确认框主键的图标（?gzicon=b）：按键上的字挑；没有对应的就打一个勾
   const CONFIRM_IC = {
-    '重开': '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
-    '离开': '<g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g>', '请他离开': '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>',
-    '退出': '<g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g>',
+    '重开': window.GZIC.p.restart, '离开': window.GZIC.p.leave, '退出': window.GZIC.p.leave, '请他离开': window.GZIC.p.kick,
     '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
@@ -4778,39 +4821,31 @@
       return sessionStorage.getItem(K) === '1';
     } catch (_) { return false; }
   })();
-  // 齿轮：8 个齿按角度算出来，免得手抄一长串路径
-  const GEAR = (() => {
-    const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return (12 + r * Math.cos(a)).toFixed(2) + ' ' + (12 + r * Math.sin(a)).toFixed(2); };
-    let d = '';
-    for (let k = 0; k < 8; k++) {
-      const c = k * 45;
-      d += (k ? 'L' : 'M') + pt(c - 16, 6.6) + 'L' + pt(c - 10, 9.4) + 'L' + pt(c + 10, 9.4) + 'L' + pt(c + 16, 6.6);
-    }
-    return '<path d="' + d + 'Z"/><circle cx="12" cy="12" r="2.8"/>';
-  })();
+  // 每个名称的图标都从 gongzhu-icons.js 取（同一个名称在哪里都是同一张），这里只剩牌局里才有的几张
+  const G = window.GZIC.p;
   const MENU_ICONS = {
-    restart: '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
+    restart: G.restart,
     join: '<path d="M10 4.5H17.5A1.5 1.5 0 0 1 19 6v12a1.5 1.5 0 0 1-1.5 1.5H10"/><path d="M4 12h10M10.5 8.5 14 12l-3.5 3.5"/>',
     create: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c.5-3.3 2.6-5.2 5.5-5.2s5 1.9 5.5 5.2"/><circle cx="16.8" cy="9.3" r="2.4"/><path d="M15.8 14.3c2.6-.2 4.4 1.5 4.8 4.4"/>',
-    settings: GEAR,
-    tutorial: '<path d="M12 6.6C10 5 7 4.5 4 5v13.2c3-.5 6 0 8 1.6 2-1.6 5-2.1 8-1.6V5c-3-.5-6 0-8 1.6Z"/><path d="M12 6.6v13.2"/>',
+    settings: G.set,
+    tutorial: G.tut,
     skip: '<path d="M4.5 6.5 11 12l-6.5 5.5Z"/><path d="M12.5 6.5 19 12l-6.5 5.5Z"/>',
     exit: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     room: '<path d="M10.2 13.8a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.1-1.1"/>',
     roomrules: '<path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
-    leave: '<g transform="rotate(180 12 12)"><path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></g>',   // 2026-12-10 用户：所有「退出 / 离开」的箭头一律朝左
-    profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
-    history: '<rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
+    leave: G.leave,
+    profile: G.pen,
+    history: G.score,
     cover: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
-    reset: '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
-    scores: '<path d="M5 20V11h4v9M10 20V5h4v15M15 20v-6h4v6"/>',
+    reset: G.zero,
+    scores: G.score,
     roomhome: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
     reveal: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
     sit: '<path d="M7 4v8h10"/><path d="M7 12v8M17 12v8M7 16h10"/>',
     rules: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.9h.01"/>',
     chat: '<path d="M5.5 5.5h13a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-6.7L7.4 20v-2.9H5.5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z"/><path d="M8.6 11.3h.01M12 11.3h.01M15.4 11.3h.01"/>',
-    advtut: '<path d="M2.5 9.5 12 5l9.5 4.5L12 14Z"/><path d="M6.5 11.5v4c1.5 1.6 3.4 2.4 5.5 2.4s4-.8 5.5-2.4v-4"/><path d="M21.5 9.5v5"/>',
-    stats: '<path d="M5 20V11h4v9M10 20V5h4v15M15 20v-6h4v6"/>',
+    advtut: G.adv,
+    stats: G.stat,
     gzrrank: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
     feedback: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
     endmatch: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
@@ -5054,8 +5089,7 @@
     if (first) first.focus();
   }
 
-  const SET_IC = { bot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13h.01M14.7 13h.01"/><path d="M3 12.5v3M21 12.5v3"/>',
-    hand: '<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)" fill="#fffdf8"/><rect x="8" y="5.5" width="8" height="12" rx="1.6" fill="#fffdf8"/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)" fill="#fffdf8"/>' };
+  const SET_IC = { bot: G.bot, hand: G.hand };
   function showSettings() {
     if (match && match.online) { showRoomDialog(); return; }
     // 亮的是三家实际在用的档位（从联机大厅转来的单机局，三家可能各是一档：几档都亮）
@@ -5323,22 +5357,7 @@
     dbl: DBL ? dblSvg(DBL.three) : '', dbl4: DBL ? dblSvg(DBL.four) : '',   // 变压器：三叶草 / 明出来的四叶草
     heart: '<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="#b4392c"/>' +
       '<path d="M22 18c-6 2-10 8-10 14" stroke="#e8857a" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/></svg>',
-    // 金冠：渐变金、五个尖、珍珠；正中一颗红方块，冠箍上红桃居中、草花左、黑桃右
-    crown: '<svg viewBox="0 0 160 124" aria-hidden="true"><defs>' +
-      '<linearGradient id="gzCrownG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset=".55" stop-color="#d9b062"/><stop offset="1" stop-color="#a9823a"/></linearGradient>' +
-      '<linearGradient id="gzCrownB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c97c"/><stop offset="1" stop-color="#9c7731"/></linearGradient></defs>' +
-      '<path d="M20 94 11 36 47 64 80 16 113 64 149 36 140 94Z" fill="url(#gzCrownG)" stroke="#8a6526" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<path d="M26 88 20 50 47 70 80 30 113 70 140 50 134 88Z" fill="none" stroke="#fff4d2" stroke-width="1.5" opacity=".55" stroke-linejoin="round"/>' +
-      // 正中一颗红方块（最像宝石）
-      '<path d="M80 36 90 52 80 68 70 52Z" fill="#b4392c" stroke="#7a1e1a" stroke-width="1.5"/><path d="M80 40 85 50 80 52Z" fill="#f0a49a" opacity=".8"/>' +
-      '<circle cx="11" cy="33" r="6.5" fill="#fffaf0" stroke="#a9823a" stroke-width="2"/><circle cx="80" cy="12" r="7.5" fill="#fffaf0" stroke="#a9823a" stroke-width="2"/><circle cx="149" cy="33" r="6.5" fill="#fffaf0" stroke="#a9823a" stroke-width="2"/>' +
-      '<circle cx="47" cy="61" r="3.5" fill="#fffaf0" stroke="#a9823a" stroke-width="1.5"/><circle cx="113" cy="61" r="3.5" fill="#fffaf0" stroke="#a9823a" stroke-width="1.5"/>' +
-      '<rect x="16" y="92" width="128" height="22" rx="5" fill="url(#gzCrownB)" stroke="#8a6526" stroke-width="2.5"/><path d="M22 97H138" stroke="#fff4d2" stroke-width="1.5" opacity=".6"/>' +
-      // 冠箍：红桃居中，草花在左，黑桃在右
-      '<path d="M80 111c-6-4.6-10-8-10-12 0-2.8 2.2-5 4.8-5 2.2 0 4 1.3 5.2 3.2 1.2-1.9 3-3.2 5.2-3.2 2.6 0 4.8 2.2 4.8 5 0 4-4 7.4-10 12Z" fill="#b4392c" stroke="#7a1e1a" stroke-width="1.2"/>' +
-      '<g fill="#1f1c18"><circle cx="50" cy="99" r="3.3"/><circle cx="46.4" cy="104" r="3.3"/><circle cx="53.6" cy="104" r="3.3"/><path d="M50 102.5 52.6 110h-5.2Z"/></g>' +
-      '<path d="M110 95c3.6 3.6 7.2 6 7.2 9.4 0 2.5-2.3 3.8-4.3 2.8-.7-.4-1.3-1-1.7-1.7L112.2 110h-4.4l1-4.5c-.4.7-1 1.3-1.7 1.7-2 1-4.3-.3-4.3-2.8 0-3.4 3.6-5.8 7.2-9.4Z" fill="#1f1c18"/>' +
-      '<g fill="#fffaf0"><circle cx="34" cy="103" r="2.6"/><circle cx="65" cy="103" r="2.6"/><circle cx="95" cy="103" r="2.6"/><circle cx="126" cy="103" r="2.6"/></g></svg>',
+    crown: window.GZIC.crown(),   // 大满贯
   };
 
   function markAce(plays, seat, card) {
@@ -8043,7 +8062,7 @@
       els.app.appendChild(nextBar);
     }
     const res = GZFEN
-      ? '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.stats + '</svg>分数</button>'
+      ? '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.scores + '</svg>分数</button>'
       : '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.history + '</svg>结算</button>';
     const main = online.watching
       ? (online.st.seatOpen ? '<button type="button" class="gz-btn gz-btn-primary" data-nb="sit">坐下</button>' : '<span class="gzr2-wait">' + esc(waitingText()) + '</span>')
@@ -8207,7 +8226,7 @@
     turnSec: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',
     end: '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
     rules: '<rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)"/><rect x="10" y="5.5" width="9" height="13" rx="1.6"/><path d="M14.5 10.2c.9-1.2 2.6-.4 2 .9l-2 2.2-2-2.2c-.6-1.3 1.1-2.1 2-.9Z" fill="currentColor" stroke="none"/>',
-    pen: '<path d="M5 19h3.2L18.5 8.7l-3.2-3.2L5 15.8Z"/><path d="M13.6 7.2l3.2 3.2"/>',
+    pen: G.pen,
     expose: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',   // ?gzexp=b 明牌：一张牌上一只眼睛
   };
   // 空位那颗「+」：画出来的（原来是文字，字体里的加号偏低，不在圈正中）
@@ -8217,7 +8236,7 @@
    * 至少 2 个真人、真人全准备了 → 房主这边自动把空位补上机器人、开局（不再写「还差 N 人」）。只有我一个真人时点了准备就等朋友。
    * 离开键配一个出门的图标。准备要服务器记（动作 ready，{ on }），现在的线上服务器还不认——上线前要一起改 */
   const RDY_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 8.4 6.6 11.2 12.4 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const LEAVE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4"/><path d="M14.5 8 19 12l-4.5 4M19 12H9.5"/></g></svg>';
+  const LEAVE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true">' + G.leave + '</svg>';
   function lobbyReady(box, st, host, spec, start) {
     const wait = box.querySelector('.gz-lobby-wait');
     wait.textContent = ''; wait.hidden = true;
@@ -8484,7 +8503,7 @@
    * 点框外 = 关上（藏着的 data-close） */
   const SEAT_IC = {
     sit: '<path d="M7 4.5v9h10"/><path d="M7 13.5 5.5 20M17 13.5l1.5 6.5M7 17h10"/>',
-    swap: '<path d="M4.5 8.5h14l-3.5-3.5M19.5 15.5h-14l3.5 3.5"/>',
+    swap: G.seat,
     remove: '<path d="M5 7h14M10 4.5h4M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7"/>',
     x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   };
@@ -8954,7 +8973,7 @@
   $('gzSoundBtn').addEventListener('click', toggleSoundPanel);
   refreshSoundBtn();
   $('gzRoundInfo').addEventListener('click', () => { if (match && !match.tutorial && !match.lobby && !match.demo) { if (GZFEN && match.online) showScores(); else showHistory(); } });
-  if (GZFEN) $('gzRoundInfo').insertAdjacentHTML('beforeend', '<svg class="gz-round-fen" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.stats + '</svg>');
+  if (GZFEN) $('gzRoundInfo').insertAdjacentHTML('beforeend', '<svg class="gz-round-fen" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.scores + '</svg>');
   $('gzSkipTut').addEventListener('click', () => { if (match.tutorial) endTutorial(true); });
   // 教程讲解时点牌桌任意处继续（顶栏按钮、弹窗照常）
   els.app.addEventListener('click', (e) => {

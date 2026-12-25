@@ -152,20 +152,21 @@
   const svg = (h, v) => '<svg viewBox="' + (v || '0 0 44 44') + '" aria-hidden="true">' + h + '</svg>';
   const heads = (a, b) => { const V = root.GongzhuAvatars, s = (id) => (V && V.svg ? V.svg(id) : ''); return '<span class="hds"><i>' + s(a) + '</i><i>' + s(b) + '</i></span>'; };
   const ln = (h, c) => '<g fill="none" stroke="' + (c || INK) + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + h + '</g>';
+  const G = root.GZIC;   // 别处也用得到的几张从 gongzhu-icons.js 取，别在这里另画
   const IC = {
     r1: () => svg(cd(22, 22, 0, 's', 1.1)),
     r3: () => svg(cd(12.5, 24, -16, 'h', 0.95) + cd(31.5, 24, 16, 'd', 0.95) + cd(22, 21.5, 0, 's', 0.98)),
     r5: () => IC.r3(),
     r10: () => svg([6, 4, 2, 0].map((d) => '<rect x="' + (12 - d / 2) + '" y="' + (8 + d) + '" width="22" height="29" rx="4" fill="' + (d ? '#fffdf8' : RED) + '" stroke="' + INK + '" stroke-width="1.7"/>').join('') + '<rect x="15.5" y="11.5" width="15" height="22" rx="2.2" fill="none" stroke="#f3d9c9" stroke-width="1.2"/><ellipse cx="23" cy="22.5" rx="5" ry="3.8" fill="#f3d9c9"/><ellipse cx="21.3" cy="22.5" rx=".9" ry="1.5" fill="' + RED + '"/><ellipse cx="24.7" cy="22.5" rx=".9" ry="1.5" fill="' + RED + '"/>'),
     net1: () => heads('rabbit', 'fox'),
-    ad: () => svg('<rect x="6" y="9" width="32" height="25" rx="5" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/><path d="M18.5 15.5v12l10-6Z" fill="' + RED + '"/><path d="M15 38h14" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>'),
-    rl: () => svg('<g fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"><circle cx="15.5" cy="17" r="6.6"/><circle cx="28.5" cy="17" r="6.6"/><circle cx="22" cy="12.5" r="7"/></g><ellipse cx="22" cy="12.7" rx="3.2" ry="2.4" fill="#d6a443" stroke="#a9802f" stroke-width="1"/><path d="M5 20h34c0 8.5-4.6 14.5-10.5 16.5h-13C9.6 34.500 5 28.500 5 20Z" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.500 25.500c1 3 2.600 5.200 4.800 6.700" fill="none" stroke="#fffdf8" stroke-width="1.7" stroke-linecap="round" opacity=".55"/>'),   // 救济粮：一碗猪币
+    ad: () => G.ad(),
+    rl: () => G.bowl(),   // 救济粮：一碗猪币
     pig: () => svg(root.GZ_PIG ? root.GZ_PIG('awake') : '', '-4 0 148 126'),
     sheep: () => (root.GongzhuSocial ? root.GongzhuSocial.SHEEP_HEAD || '' : ''),
     dbl: () => svg('<circle cx="22" cy="22" r="15.5" fill="#fffdf8" stroke="#a9802f" stroke-width="1.8"/><circle cx="22" cy="22" r="12" fill="none" stroke="#d6a443" stroke-width="1.6"/><path d="M13.5 18.5l6 7M19.5 18.5l-6 7M24 19.6a3.6 3.6 0 1 1 6.5 2.2L24 26.5h7" fill="none" stroke="#8a6218" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'),
     ah: () => svg([-26, -9, 9, 26].map((r) => '<g transform="rotate(' + r + ' 22 44)">' + cd(22, 19, 0, 'h', 0.86) + '</g>').join('')),
-    gs: () => svg('<path d="M7 15l7 7.5L22 9l8 13.5L37 15l-3 18H10Z" fill="#e9c66e" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.5 29.5h23" stroke="#a9802f" stroke-width="1.6"/><circle cx="7" cy="14" r="2.5" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.4"/><circle cx="37" cy="14" r="2.5" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.4"/><circle cx="22" cy="8.5" r="2.7" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.4"/><path transform="translate(22 24.5) scale(.42)" d="' + SU.s + '" fill="' + INK + '"/>'),
-    tut: () => svg('<path d="M22 13c-4-3.5-9-4-15-3.5v23c6-.5 11 0 15 3.5 4-3.5 9-4 15-3.5v-23c-6-.5-11 0-15 3.5Z" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/><path d="M22 13v23" stroke="' + INK + '" stroke-width="1.8"/><path transform="translate(14.5 22) scale(.5)" d="' + SU.h + '" fill="' + RED + '"/><path transform="translate(29.5 22) scale(.5)" d="' + SU.s + '" fill="' + INK + '"/>'),
+    gs: () => G.crown(),
+    tut: () => G.big('tut'),
     pw: () => svg('<rect x="9" y="19" width="26" height="19" rx="5" fill="#e9c66e" stroke="' + INK + '" stroke-width="1.8"/>' + ln('<path d="M14.5 19v-4.5a7.5 7.5 0 0 1 15 0V19"/>') + '<ellipse cx="22" cy="28.5" rx="6" ry="4.4" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="20" cy="28.5" rx="1" ry="1.7" fill="#7c5a1c"/><ellipse cx="24" cy="28.5" rx="1" ry="1.7" fill="#7c5a1c"/>'),
     mail: () => svg('<rect x="6" y="11" width="32" height="23" rx="4" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/>' + ln('<path d="m8 13.5 14 11 14-11"/>') + '<circle cx="35" cy="12" r="4.5" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.5"/>'),
     home: () => svg('<rect x="11" y="4" width="22" height="36" rx="5" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/><rect x="15" y="9.5" width="6" height="6" rx="1.6" fill="#e3d9c6"/><rect x="23" y="9.5" width="6" height="6" rx="1.6" fill="#e3d9c6"/><rect x="15" y="18" width="14" height="14" rx="4" fill="#f2a6b3" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="22" cy="25" rx="4" ry="3" fill="#e58799"/><ellipse cx="20.7" cy="25" rx=".7" ry="1.2" fill="#8e3348"/><ellipse cx="23.3" cy="25" rx=".7" ry="1.2" fill="#8e3348"/>'),
@@ -191,7 +192,7 @@
     /* 变压器 = 牌桌上那株三叶草（gongzhu.js DBL；2026-12-24 上线，?gzx2=0 回到黑草花 + 圆章） */
     const dbl0 = IC.dbl;
     IC.dbl = () => A().dbl || dbl0();
-    IC.ah = () => svg('<g transform="translate(2.500 4) scale(.39)"><path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="' + RED + '" stroke="' + INK + '" stroke-width="4.600" stroke-linejoin="round"/><path d="M21 17c-5 2-8.500 6.500-9 12" stroke="#e8857a" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/><text class="qh" x="50" y="53" text-anchor="middle">全红</text></g>');
+    IC.ah = () => G.heart();
   }
   IC.net = IC.net1; IC.home1 = IC.home;
   const ic = (k) => '<i class="ti">' + (IC[k] ? IC[k]() : '') + '</i>';
@@ -300,7 +301,6 @@
 @keyframes gzdySwing { 0%, 52%, 100% { transform: none; } 9% { transform: rotate(calc(var(--sw, 1) * 6deg)); } 20% { transform: rotate(calc(var(--sw, 1) * -5deg)); } 31% { transform: rotate(calc(var(--sw, 1) * 3deg)); } 42% { transform: rotate(calc(var(--sw, 1) * -1.5deg)); } }
 @keyframes gzdySwingR { 0%, 100% { transform: rotate(calc(var(--sw, 1) * -6deg)); } 50% { transform: rotate(calc(var(--sw, 1) * 6deg)); } }
 @media (max-width: 340px) { .gzdy.is-rope { --sw: .4; } }   /* 最窄的屏圆点挤，晃小一点才不碰到旁边那颗 */
-.gzmp .ti .qh { font: 700 32px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; fill: #fffaf0; letter-spacing: 1px; }
 .gzdy .bx.is-got { opacity: .75; }
 /* 旁边不写奖励，点开才看到；离它越近跳得越勤（照新手宝箱，2026-12-23 用户） */
 .gzdy .bx.is-h1 svg { animation: gzdyBox 4.2s ease-in-out infinite; } .gzdy .bx.is-h2 svg { animation: gzdyBox 2.8s ease-in-out infinite; } .gzdy .bx.is-h3 svg { animation: gzdyBox 1.9s ease-in-out infinite; }

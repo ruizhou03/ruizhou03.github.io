@@ -12,24 +12,10 @@
   const sv = (p) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   const IC = {
     menu: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5.5 7.5h13M5.5 12h13M5.5 16.5h13"/></svg>',
-    task: sv('<rect x="5" y="4.8" width="14" height="15.7" rx="2.4"/><path d="M9 4.8V4a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 15 4v.8a1.2 1.2 0 0 1-1.2 1.2h-3.6A1.2 1.2 0 0 1 9 4.8z"/><path d="m8.8 13.4 2.3 2.3 4.3-4.7"/>'),
-    sign: sv('<rect x="4" y="5.4" width="16" height="14.8" rx="2.6"/><path d="M4 10h16M8.4 3.4v3.8M15.6 3.4v3.8"/><ellipse cx="12" cy="15" rx="3.7" ry="2.7"/><path d="M10.9 14.8v.4M13.1 14.8v.4"/>'),   // 日历 + 猪鼻子：和「任务」那块打勾的板子一眼分得开
-    pen: sv('<path d="m5 19 .9-3.8L15.8 5.300a1.900 1.900 0 0 1 2.700 0l.2.2a1.900 1.900 0 0 1 0 2.700L8.800 18.100z"/><path d="m14.300 6.800 2.900 2.900"/>'),
     copy: sv('<rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.500 8.500V6.700a2.200 2.200 0 0 0-2.200-2.200H6.700a2.200 2.200 0 0 0-2.200 2.200v6.600a2.200 2.200 0 0 0 2.200 2.200h1.800"/>'),
-    shop: sv('<path d="M5 8h14l-1.2 11.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M9 10V6.8a3 3 0 0 1 6 0V10"/>'),
-    code: sv('<path d="M3.5 9V7.1A1.6 1.6 0 0 1 5.1 5.5h13.8a1.6 1.6 0 0 1 1.6 1.6V9a3 3 0 0 0 0 6v1.9a1.6 1.6 0 0 1-1.6 1.6H5.1a1.6 1.6 0 0 1-1.6-1.6V15a3 3 0 0 0 0-6z"/><path d="M14.5 8.6v1.3M14.5 11.4v1.3M14.5 14.2v1.3"/>'),
-    tut: sv('<path d="M4 5.5c2.6-1 5.4-1 8 .6v13c-2.6-1.6-5.4-1.6-8-.6z"/><path d="M20 5.5c-2.6-1-5.4-1-8 .6v13c2.6-1.6 5.4-1.6 8-.6z"/>'),
-    set: sv('<path d="M10.19 5.24L10.37 2.74L13.63 2.74L13.81 5.24A7 7 0 0 1 15.5 5.94L17.39 4.3L19.7 6.61L18.06 8.5A7 7 0 0 1 18.76 10.19L21.26 10.37L21.26 13.63L18.76 13.81A7 7 0 0 1 18.06 15.5L19.7 17.39L17.39 19.7L15.5 18.06A7 7 0 0 1 13.81 18.76L13.63 21.26L10.37 21.26L10.19 18.76A7 7 0 0 1 8.5 18.06L6.61 19.7L4.3 17.39L5.94 15.5A7 7 0 0 1 5.24 13.81L2.74 13.63L2.74 10.37L5.24 10.19A7 7 0 0 1 5.94 8.5L4.3 6.61L6.61 4.3L8.5 5.94A7 7 0 0 1 10.19 5.24z"/><circle cx="12" cy="12" r="3"/>'),
-    stat: sv('<path d="M4 20.2h16"/><rect x="5.4" y="11.5" width="3.4" height="8.7" rx=".8"/><rect x="10.3" y="5" width="3.4" height="15.2" rx=".8"/><rect x="15.2" y="8.6" width="3.4" height="11.6" rx=".8"/>'),
-    medal: sv('<path d="M8.6 3.6 6 3.6l3.4 6.2M15.4 3.6H18l-3.4 6.2M8.6 3.6 12 9.4l3.4-5.8"/><circle cx="12" cy="15" r="5.4"/><path d="m12 12.5.8 1.6 1.7.2-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.2z"/>'),
-    led: sv('<path d="M6 3.6h12v16.8l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9.2 8.4h5.6M9.2 12h5.6"/>'),
     x: sv('<path d="M7 7l10 10M17 7 7 17"/>'),
   };
-  // 会员标识同 gongzhu-hub-pv.js（换一套渐变 id，免得两处撞）
-  const g = (id, a, b, c) => '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".5" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></linearGradient>';
-  const vipIc = (n) => '<svg viewBox="0 0 40 40" aria-hidden="true"><defs>' + g('gzmnK' + n, '#4a4036', '#211c17', '#0f0d0b') + g('gzmnG' + n, '#f6e2a6', '#d0a245', '#9a7222') + '</defs>' +
-    '<rect x="7" y="7" width="26" height="26" rx="5" transform="rotate(45 20 20)" fill="url(#gzmnK' + n + ')" stroke="url(#gzmnG' + n + ')" stroke-width="2.4"/><ellipse cx="20" cy="20.2" rx="8.2" ry="6" fill="url(#gzmnG' + n + ')"/>' +
-    '<ellipse cx="17.1" cy="20.2" rx="1.6" ry="2.4" fill="#211c17"/><ellipse cx="22.9" cy="20.2" rx="1.6" ry="2.4" fill="#211c17"/></svg>';
+  const G = window.GZIC;   // 每个名称的图标都从 gongzhu-icons.js 取，别在这里另画
 
   const css = document.createElement('style');
   css.textContent = `
@@ -172,7 +158,7 @@
   const guest = () => !(window.SiteAuth && window.SiteAuth.isLoggedIn()) && /^游客\d{6}$/.test(nickNow());   // 默认名的游客：登录了才能改名字头像
   const headHtml = () => {
     const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1');
-    return '<button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + (guest() ? ' is-guest' : '') + '" data-k="me" aria-label="' + (guest() ? '登录' : '改名字和头像') + '"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + IC.pen + '</b></span></button>' +
+    return '<button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + (guest() ? ' is-guest' : '') + '" data-k="me" aria-label="' + (guest() ? '登录' : '改名字和头像') + '"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + G.svg('pen') + '</b></span></button>' +
       (gid ? '<button type="button" class="gzmn-gid" data-gcopy data-v="' + esc(gid) + '" aria-label="复制拱猪号">拱猪号 ' + esc(gid) + '<i>' + IC.copy + '</i></button>' : '');   // 点了复制：gongzhu-acct-pv.js 认 data-gcopy
   };
   // 名字长（窄手机上六个字、长英文名）：缩一点字号，让名字和小笔都露全
@@ -219,9 +205,9 @@
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><div class="gzmn-hd">' + headHtml() + '</div><hr>' +
-      '<div class="gzmn-tl">' + tl('stat', IC.stat, '战绩') + tl('medal', IC.medal, '勋章') + tl('led', IC.led, '流水') + '</div><hr>' +
-      '<div class="gzmn-ls">' + (nw() ? it('new', nw().icon, nw().title, nwN()) : '') + it('sign', IC.sign, '签到', badge('sign')) + it('task', IC.task, '任务', badge('task')) + it('vc', vipIc('m'), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', IC.shop, '商店') + '<hr>' +
-      it('tut', IC.tut, '教程') + it('set', IC.set, '设置') + it('code', IC.code, window.GongzhuDh ? '兑换中心' : '兑换码') + (SW ? '<hr class="is-end">' + it('sw', SW.icon, '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
+      '<div class="gzmn-tl">' + tl('stat', G.svg('stat'), '战绩') + tl('medal', G.svg('medal'), '勋章') + tl('led', G.svg('led'), '流水') + '</div><hr>' +
+      '<div class="gzmn-ls">' + (nw() ? it('new', nw().icon, nw().title, nwN()) : '') + it('sign', G.svg('sign'), '签到', badge('sign')) + it('task', G.svg('task'), '任务', badge('task')) + it('vc', G.vip(), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', G.svg('shop'), '商店') + '<hr>' +
+      it('tut', G.svg('tut'), '教程') + it('set', G.svg('set'), '设置') + it('code', G.svg('code'), window.GongzhuDh ? '兑换中心' : '兑换码') + (SW ? '<hr class="is-end">' + it('sw', G.svg('acct'), '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
     if (now) { bg.classList.add('is-now'); pan.classList.add('is-now'); }
     const cv = cover(); cv.append(bg, pan);
     if (now) pan.firstChild.scrollTop = top0;   // 矮手机上菜单要滑：回到刚才那儿
@@ -287,7 +273,7 @@
     }
     if (row.dataset.sig !== ns + '|' + nt + nn) {
       const bt = (k, ic, t, n) => '<button type="button" data-k="' + k + '"><i>' + ic + (n || '') + '</i><span>' + t + '</span></button>';
-      row.dataset.sig = ns + '|' + nt + nn; row.classList.toggle('has-new', !!nn); fitSig = ''; row.innerHTML = (nn ? bt('new', nw().icon, '新手', nwN()) : '') + bt('sign', IC.sign, '签到', ns) + bt('task', IC.task, '任务', nt) + bt('vc', vipIc('r'), '会员');
+      row.dataset.sig = ns + '|' + nt + nn; row.classList.toggle('has-new', !!nn); fitSig = ''; row.innerHTML = (nn ? bt('new', nw().icon, '新手', nwN()) : '') + bt('sign', G.svg('sign'), '签到', ns) + bt('task', G.svg('task'), '任务', nt) + bt('vc', G.vip(), '会员');
     }
     const fs = innerWidth + '|' + chip.textContent.length;
     if (fs !== fitSig && chip.offsetWidth) { fitSig = fs; cv.classList.remove('gzmn-tight'); cv.classList.toggle('gzmn-tight', chip.getBoundingClientRect().right + 8 > row.getBoundingClientRect().left); }

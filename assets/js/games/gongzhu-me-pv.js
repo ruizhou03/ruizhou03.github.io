@@ -238,21 +238,19 @@
     '<ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>';
   // 积分场的积分叫「松露」（2026-12-07 用户定），图标仍用这枚硬币（用户：松露画得丑，硬币好看）
   // 2026-12-12 用户定：界面上改叫「猪币」（嫌松露太雅、别人不知道是什么）；代码 / 埋点里的「松露」字样照旧
-  const PEN = '<svg viewBox="0 0 24 24" class="gzme-pen" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+  const G = window.GZIC, PEN = G.svg('pen', 'gzme-pen');   // 每个名称的图标都从 gongzhu-icons.js 取
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" class="gzme-play" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
   const IC = (inner) => '<svg viewBox="0 0 24 24" class="gzme-ic" aria-hidden="true">' + inner + '</svg>';
   const ICONS = {
-    // 三张牌扇开：每张涂上牌面底色，后面那张的线不再透过来（2026-12-08 用户：图标图层不对）
-    hand: IC('<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)" fill="#fffdf8"/><rect x="8" y="5.5" width="8" height="12" rx="1.6" fill="#fffdf8"/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)" fill="#fffdf8"/>'),
-    sound: IC('<path d="M4.5 9.5h3.2L12 5.8v12.4l-4.3-3.7H4.5Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
-    // 奖券（2026-12-11 用户：原来太扁、虚线伸出券外）：加高到 14，虚线收在券里
-    ticket: IC('<path d="M3.5 9.5V5h17v4.5a2.5 2.5 0 0 0 0 5V19h-17v-4.5a2.5 2.5 0 0 0 0-5Z"/><path d="M15 7.2v9.6" stroke-dasharray="1.6 2"/>'),
+    hand: IC(G.p.hand),
+    sound: IC(G.p.sound),
+    ticket: IC(G.p.code),
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     retry: IC('<path d="M18.6 9.2A7.2 7.2 0 1 0 19 14"/><path d="M19.4 4.6v4.8h-4.8"/>'),
     signal: '<svg viewBox="0 0 24 24" class="gzme-ic gzme-sig" aria-hidden="true"><path class="s3" d="M3 9.6a13 13 0 0 1 18 0"/><path class="s2" d="M6.3 13.2a8.3 8.3 0 0 1 11.4 0"/><path class="s1" d="M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/></svg>',
     off: IC('<path d="M3 9.6a13 13 0 0 1 4.5-3M11 5.4a13 13 0 0 1 10 4.2M6.3 13.2a8.3 8.3 0 0 1 3.7-2M15 11.6a8.3 8.3 0 0 1 2.7 1.6M9.5 16.7a3.8 3.8 0 0 1 5 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/><path d="M4.5 3.5l15 17"/>'),
-    cal: IC('<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.5l2 2 4-4"/>'),
+    cal: IC(G.p.sign),
     lock: IC('<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'),
     chev: '<svg viewBox="0 0 24 24" class="gzme-chev" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
   };

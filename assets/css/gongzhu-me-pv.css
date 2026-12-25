@@ -109,6 +109,8 @@
   font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
   -webkit-user-select: none; user-select: none; transform: translateX(100%); transition: transform 0.32s cubic-bezier(.3, .8, .3, 1); }
 .gzmp.is-on { transform: none; }
+.gzmp.is-fade { transform: none; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }   /* 从整页往前走、直接上牌桌（选了教程）：原地淡掉，露出牌桌。往右滑走只留给「返回」（2026-12-25 用户） */
+.gzmp.is-fade > .gzmp-top { opacity: 0; transition: opacity 0.09s linear; }   /* 顶栏先让开：不然页名和牌桌的字标、「跳过教程」叠在一起看着花 */
 .gzmp.is-under { visibility: hidden; }
 .gzmp *, .gzmp-pop { box-sizing: border-box; min-width: 0; font-variant-numeric: lining-nums tabular-nums; }
 .gzmp-top { flex: none; position: relative; display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 6px calc(env(safe-area-inset-left, 0px) + 8px); }

@@ -98,12 +98,7 @@
   }
 
   // 会员标识（2026-12-22 用户：会员也要有一个特定的标识）：黑金菱形 + 金猪鼻，配色和猪鼻取自会员卡；猪币是圆的、它是菱形，小到一行字高也分得开
-  function vip(){
-   const n='pgv'+(++seq),lg=(id,a,b,c)=>'<linearGradient id="'+id+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset=".5" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>',hole=(x)=>'<ellipse cx="'+x+'" cy="20.3" rx="1.5" ry="2.3" fill="#211c17"/>';
-   return '<svg viewBox="0 0 40 40" class="gzpg-vip" aria-hidden="true"><defs>'+lg('k','#4a4036','#211c17','#0f0d0b')+lg('g','#f6e2a6','#d0a245','#9a7222')+'</defs>'+
-    '<g transform="rotate(45 20 20)"><rect x="7" y="7" width="26" height="26" rx="5" fill="url(#k'+n+')" stroke="url(#g'+n+')" stroke-width="2.4"/><rect x="10.6" y="10.6" width="18.8" height="18.8" rx="2.4" fill="none" stroke="#e6c983" stroke-width=".9" opacity=".7"/></g>'+
-    '<ellipse cx="20" cy="20.3" rx="8" ry="5.9" fill="url(#g'+n+')"/>'+hole(17.2)+hole(22.8)+'</svg>';
-  }
+  const vip=()=>(window.GZIC?window.GZIC.vip('gzpg-vip'):'');   // 画在 gongzhu-icons.js：和主页面、菜单里的「会员」是同一颗
   // 得到会员：标识 + 金色「会员 +N 天」，和「猪币 +N」上下一对
   const vipDays=(n)=>'<b class="gzpg-vd">'+vip()+'<span>会员</span> +'+n+' <span>天</span></b>';
 

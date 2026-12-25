@@ -10,7 +10,6 @@
   const INK = '#1d1b18';
   const sv = (p, w) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (w || 1.7) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   const IC = {
-    swap: sv('<path d="M4.5 7.8h15M15.9 4.2l3.6 3.6-3.6 3.6"/><path d="M19.5 16.2h-15M8.1 12.6l-3.6 3.6 3.6 3.6"/>'),   // 只画一来一回两支箭头（用户嫌「小人 + 转圈箭头」丑）
     chev: sv('<path d="m9.5 6 6 6-6 6"/>'), x: sv('<path d="M7 7l10 10M17 7 7 17"/>'), ok: sv('<path d="m6.5 12.5 3.8 3.8 7.4-8.3"/>', 2.6), plus: sv('<path d="M12 6v12M6 12h12"/>', 1.9),
   };
   const css = document.createElement('style');
@@ -165,6 +164,6 @@
     };
     if (window.GZFlow) window.GZFlow.add({ id: 'swok', tier: 'who', ord: -1, show }); else setTimeout(show, 1200);
   }
-  window.GongzhuSw = { icon: IC.swap, open: () => open() };
+  window.GongzhuSw = { open: () => open() };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', done); else done();
 })();

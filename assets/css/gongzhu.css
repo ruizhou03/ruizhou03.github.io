@@ -315,7 +315,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-hand .gz-card {
   position: absolute; bottom: 4px;
   width: var(--u); height: var(--h); --q: var(--u);
-  transition: transform 0.14s ease-out, filter 0.14s;
+  transition: transform 0.1s ease-out, filter 0.14s;
   cursor: pointer;
 }
 .gz-hand .gz-card.is-illegal { filter: grayscale(0.25) brightness(0.86); cursor: default; }

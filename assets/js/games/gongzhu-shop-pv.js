@@ -15,18 +15,14 @@
   const CTR_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.2" fill="#fffdf8" stroke="currentColor" stroke-width="1.5"/><g stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"><path d="M8.2 7h7.6M12 7v10.3M12 11.8h3.2M8.8 11.2v6.1M7.6 17.3h8.8"/></g></svg>';
   const X2_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="#fbf6ec" stroke="#b4392c" stroke-width="1.8" transform="rotate(-8 12 12)"/><text x="12" y="16.2" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c" font-family="Georgia,serif" transform="rotate(-8 12 12)">×2</text></svg>';
   const BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const BAG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 8.5h14l-1.2 11a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3" stroke-linecap="round"/></svg>';
-  const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5 3 8l5 4 4-6.5 4 6.5 5-4-1 9.5z" fill="#e3b64a" stroke="#8a6a2a" stroke-width="1.3" stroke-linejoin="round"/><path d="M4.5 19.5h15" stroke="#8a6a2a" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  const G = window.GZIC, BAG = G.svg('shop');   // 每个名称的图标都从 gongzhu-icons.js 取
   const PERK_IC = {
     ctr: CTR_IC.replace('currentColor', '#1d1b18'),
     x2: X2_IC,
-    // 补签：日历 + 红「+」（和签到的日历 + 红勾成对；2026-12-14 用户嫌旧的回转箭头不好看，说上线后默认，?gzic=0 回旧）
-    mk: !/[?&]gzic=0/.test(location.search)
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M12 12.4v5.6M9.2 15.2h5.6" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M15 16.2a3.2 3.2 0 1 1-.9-3.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/><path d="m14.6 11.2-.2 2.3 2.3-.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/></svg>',
-    gold: CROWN,
-    sg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="m9 15 2 2 4-4" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>',
-    tk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4" stroke-linecap="round"/><path d="m8.5 10.5 1.6 1.6 3-3M8.5 16.2h7" stroke="#b4392c" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    mk: G.ink('makeup'),
+    gold: G.vip(),
+    sg: G.ink('sign'),
+    tk: G.ink('task'),
     lk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="2"/><rect x="8.3" y="5.8" width="7.4" height="12.4" rx="1" stroke="#a9802f" stroke-width="1.1"/><ellipse cx="12" cy="12" rx="2.6" ry="1.9" stroke="#b4392c" stroke-width="1.4"/><path d="M11.1 11.6v.8M12.9 11.6v.8" stroke="#b4392c" stroke-width="1.3" stroke-linecap="round"/></svg>',
   };
 
@@ -266,13 +262,12 @@
     /* ?gzvn2=a|b（2026-12-14 预览，用户：联机里会员要不要特殊标志、昵称字体会不会变）。
      * 现网：只有自己屏幕上自己的名字变金（.gzsh-vip #gzSeat0），别人看不到——会员只记在本机，服务器不知道谁是会员。
      *  a 只改名字颜色：金卡金字 / 铂金卡银灰字 / 黑金卡黑底金字小牌
-     *  b 名字颜色同 a，名字后再跟一枚小皇冠签（底色同会员卡：金 / 铂金 / 黑金）
+     *  b 名字颜色同 a，名字后再跟一颗小菱形猪鼻（会员的图标，底色同会员卡：金 / 铂金 / 黑金；2026-12-25 用户：一个名称只对应一个图标，原来的小皇冠换掉）
      * 牌桌四家、每局结算、领奖台的名字都照这个画。别人的档位要服务器在房间里带上（每位玩家多一个 vt：-1 不是会员 / 0 金 / 1 铂金 / 2 黑金），
      * （zircon-urge profile 动作收 vt、players[].vt 发给大家；gongzhu.js 给 api.vtAt / myVt / act）；本机看样子加 &gzvdemo=1：三家机器人假装分别是 金 / 铂金 / 黑金 */
     // 2026-12-14 用户选 a 上线；2026-12-15 用户改定 b（名字颜色 + 小皇冠签）为默认：?gzvn2=a 回只改颜色，?gzvn2=0 回旧（只有自己名字变金）
     const VN2 = /[?&]gzvn2=0/.test(location.search) ? '' : (/[?&]gzvn2=([ab])/.exec(location.search) || [])[1] || 'b';
     const VDEMO = /[?&]gzvdemo=1/.test(location.search);
-    const CROWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12.2 1.8 5.4l3.5 2.7L8 3.4l2.7 4.7 3.5-2.7-.8 6.8Z"/><rect x="2.6" y="12.9" width="10.8" height="1.6" rx=".8"/></svg>';
     function vnTier(m, s) {
       const on = m && m.online && api.online ? api.online() : null;
       if (s === 0 && !(on && on.watching)) return vipOn() ? vtier() : -1;   // 观战时正下方是别人，按他自己的档位画
@@ -299,7 +294,7 @@
         el.dataset.vn = want;
       }
       const cr = el.querySelector(':scope > .gzvn-cr');
-      if (VN2 === 'b' && t >= 0) { if (!cr) el.insertAdjacentHTML('beforeend', '<i class="gzvn-cr" aria-label="' + ['会员', '铂金会员', '黑金会员'][t] + '">' + CROWN + '</i>'); }
+      if (VN2 === 'b' && t >= 0) { if (!cr) el.insertAdjacentHTML('beforeend', '<i class="gzvn-cr" aria-label="' + ['会员', '铂金会员', '黑金会员'][t] + '">' + G.vipTag() + '</i>'); }
       else if (cr) cr.remove();
     }
     function paintVn(m) {
@@ -822,12 +817,12 @@
     const goldBand = (h3, r, top, save) => {
       const cell = (svg, v, nm) => '<li><i class="gzvc-ic">' + svg + '</i><b>' + v + '</b><span>' + nm + '</span></li>';
       return '<div class="gzvc-gold">' + top + '<h3><span>' + h3 + '</span></h3><ul class="gzvg-4">' + cell(PERK_IC.sg, '×' + r.sg, '签到') + cell(PERK_IC.tk, '×' + r.tk, '任务') +
-        cell(PERK_IC.mk, '免广告', '补签') + cell(BAG.replace('currentColor', '#1d1b18'), offTxt(r.off).replace(' 折', '<small>折</small>'), '商店') + '</ul>' + (save || '') + '</div>';
+        cell(PERK_IC.mk, '免广告', '补签') + cell(G.ink('shop'), offTxt(r.off).replace(' 折', '<small>折</small>'), '商店') + '</ul>' + (save || '') + '</div>';
     };
     const goldSave = (lg, saved) => {   // 一分没得到就整段不出；明细一行字，只列得到猪币的
       const g = gainOf();
       if (g) return !g.tot ? '' : '<h3><span>通过会员权益获得</span></h3><div class="gzvg-big" data-vc="gain" style="--n:' + fmt(g.tot).length + '"><b data-to="' + g.tot + '">' + fmt(g.tot) + '</b>' +
-        (g.mon && g.mon < g.tot ? '<p>本月 <em>+' + fmt(g.mon) + '</em></p>' : '') + hoard(g.tot) + '</div>' + GAIN_GO;
+        (g.mon && g.mon < g.tot ? '<p>本月 <em>+' + fmt(g.mon) + '</em></p>' : '') + (HILL ? '<canvas class="gzvg-hl" width="' + HW + '" height="' + hillH(g.tot, hillUp(g.mon && g.mon < g.tot)) + '" data-up="' + hillUp(g.mon && g.mon < g.tot) + '" style="--up:' + hillUp(g.mon && g.mon < g.tot) + '" aria-hidden="true"></canvas>' : hoard(g.tot)) + '</div>' + GAIN_GO;
       const tot = d.vtot || 0, it = [['签到', lg.sgS], ['任务', lg.tkS], ['商店', lg.dcS], ['续费', lg.rnS], ['记牌器', lg.ctrS], ['加倍卡', lg.x2S]].filter((x) => x[1]);
       if (!saved && !tot) return '';
       return '<h3><span>通过会员权益获得</span></h3><div class="gzvg-n"><p>' + '<small>本月</small><b>' + coin() + fmt(saved) + '</b></p>' + (tot > saved ? '<p><small>累计</small><b>' + coin() + fmt(tot) + '</b></p>' : '') + '</div>' +
@@ -858,23 +853,116 @@
       const top = base - (rows - 1) * 13.5;
       return '<svg class="gzvg-hd" viewBox="0 ' + (top - 26).toFixed(0) + ' ' + W + ' ' + (base + 22 - top + 26).toFixed(0) + '" aria-hidden="true">' + L.map(one).join('') + '</svg>';
     }
+    /* 立体的金山（用户 2026-12-24：猪币落下来像「一层」，不像「山」；又定：「一个顶上的出口不断撒下金币，自然在下方堆叠成山的感觉最好」——是「像有个出口」，别真画一个洞；流速要快，「喷涌下来一样的」；12-24 晚点了「上线」，默认开，?gzhill=0 回旧的平铺那堆）。
+     * 真的按立体算：山是一个椭圆底的锥，从斜上方看。第 i 枚停在「当时那么大的山」的坡面上，山的大小跟着倒下来的枚数的立方根长（真沙堆就是这样：先冒尖、后慢慢变大）。
+     * 每一枚：从大数字背后同一处直直掉到当时的山尖 → 顺着坡蹦几下滚到自己的位置。最后越倒越稀。画布往上伸到数字背后，最上面一截渐渐显出来。
+     * 顺着坡面躺（法线定扁多少、朝哪歪），照左上的光定明暗；远的先画、近的后画。画布画，猪币先按朝向画成 96 种小图再贴。
+     * 回 { at(毫秒), end, free() }，at(end) = 堆好的样子 */
+    const HILL = !/[?&]gzhill=0/.test(location.search), HILL_KEEP = /[?&]gzhill=bk/.test(location.search) /* 录动画用：不放掉 */, HW = 390, HSLOT = 12, HGAP = 34, hillUp = (mon) => (mon ? 86 : 62);   // hillUp = 往上伸多少（有「本月」一行就多伸一行）
+    const hillS = (n) => Math.max(0.46, Math.min(1, 0.46 + 0.54 * (Math.log10(Math.max(n, 100)) - 2) / 2.2));   // 100 一小堆，一万六以上满山
+    const HCO = 0.88, HSI = 0.475;   // 镜头抬高约 28 度
+    const hillH = (n, up) => Math.round(up + HGAP + 112 * hillS(n) * HCO + 104 * hillS(n) * HSI + 28);
+    function hill(cv, n) {
+      const S = hillS(n), RX = 160 * S, RZ = 104 * S, HM = 112 * S, R = 16.5, T = 5, UP = +cv.dataset.up, H = hillH(n, UP), CX = HW / 2, cy = H - RZ * HSI - 28, q = Math.min(3, window.devicePixelRatio || 1), PI = Math.PI;
+      let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, jt = (k) => (rnd() - 0.5) * 2 * k;
+      const f = (r) => (r >= 1 ? 0 : 0.62 * (1 - r) + 0.38 * (Math.cos(PI * r) + 1) / 2);
+      // 小图：朝哪边 12 份 × 离山心多远 4 份 × 2 种歪法，最后一排平躺的（山尖、滚出山脚的用）
+      const A = 12, B = 4, C = Math.ceil((R * 2 + T * 2 + 6) * q), at = document.createElement('canvas'), a = at.getContext('2d'), A0 = -20, A1 = 220;
+      at.width = C * A; at.height = C * (B * 2 + 1);
+      const mix = (l, dk) => { const st = [[112, 70, 18], [194, 136, 42], [238, 188, 78], [255, 226, 138]], v = Math.max(0, Math.min(2.999, l * 3)), i = v | 0; return 'rgb(' + st[i].map((c, j) => Math.round((c + (st[i + 1][j] - c) * (v - i)) * (dk || 1))).join() + ')'; };
+      for (let v = 0; v < 3; v++) for (let bi = 0; bi < (v < 2 ? B : 1); bi++) for (let ai = 0; ai < A; ai++) {
+        const th = (A0 + (ai + 0.5) * (A1 - A0) / A) * PI / 180, r = (bi + 0.5) / B, g = v < 2 ? HM * (0.62 + 0.6 * Math.sin(PI * r)) * 0.72 : HM * 0.12;
+        let nx = g * Math.cos(th) / RX + jt(0.26), ny = 1, nz = g * Math.sin(th) / RZ + jt(0.26); const m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m;
+        // 躺在坡上的圆片从斜上方看 = 一个椭圆：短轴朝着法线在画面上的方向，扁多少看法线朝不朝镜头
+        const fv = Math.max(0.36, ny * HSI + nz * HCO), up = ny * HCO - nz * HSI, al = Math.atan2(nx, up), hh = T * Math.max(0.35, Math.hypot(nx, up));
+        const lit = 0.1 + 0.95 * Math.max(0, -0.5 * nx + 0.72 * ny + 0.48 * nz) - 0.1 * Math.max(0, r * Math.cos(th)) - 0.1 * r, side = mix(lit - 0.18, 0.72), line = '#573b10';
+        a.setTransform(q, 0, 0, q, (ai + 0.5) * C, ((v * B + bi) + 0.5) * C); a.rotate(al);
+        a.lineWidth = 1; a.strokeStyle = line; a.fillStyle = side;
+        a.beginPath(); a.moveTo(-R, 0); a.lineTo(-R, hh); a.ellipse(0, hh, R, R * fv, 0, PI, 0, true); a.lineTo(R, 0); a.closePath(); a.fill(); a.stroke();
+        a.scale(1, fv); a.beginPath(); a.arc(0, 0, R, 0, 7); a.fillStyle = mix(lit); a.fill(); a.lineWidth = 1.1; a.stroke();
+        a.lineWidth = 1.3; a.strokeStyle = mix(lit + 0.3); a.beginPath(); a.arc(0, 0, R - 1.5, PI * 1.05, PI * 1.75); a.stroke();
+        a.strokeStyle = side; a.beginPath(); a.arc(0, 0, 12.2, 0, 7); a.stroke();
+        a.rotate(-al + jt(0.45)); a.fillStyle = side; a.beginPath(); a.ellipse(0, 0, 7, 5.3, 0, 0, 7); a.fill();
+        a.fillStyle = line; [-2.6, 2.6].forEach((x) => { a.beginPath(); a.ellipse(x, 0, 1.35, 1.8, 0, 0, 7); a.fill(); });
+      }
+      const N = Math.round(330 * S * S), TT = 420 + 760 * S * S, L = [], G = 0.0032, V = 0.5;
+      for (let i = 0; i < N; i++) {
+        const u = (i + 1) / N, k = Math.max(0.2, Math.cbrt(u)), near = Math.min(i, Math.max(3, Math.round(100 * S * S * k * k)));   // near = 盖满一层大约要几枚：只和这几枚比远近，挑最空的地方停
+        let br = 0, bt = 0, far = -1;
+        for (let j = 0; j < 10; j++) {
+          const r = Math.sqrt(rnd()), th = (rnd() * 216 - 18) * PI / 180, X = RX * k * r * Math.cos(th), Y = -HM * k * f(r) * HCO + RZ * k * r * Math.sin(th) * HSI; let d = 1e9;
+          for (let m = i - near; m < i; m++) { const o = L[m], e = (o.fx - X) ** 2 + ((o.fy - Y) * 1.3) ** 2; if (e < d) d = e; }
+          if (d > far) { far = d; br = r; bt = th; }
+        }
+        if (i > N - 4) { br = [0.2, 0.14, 0.02][i - N + 3]; bt = [3.1, 0.1, 1.5][i - N + 3]; }   // 最后三枚就停在山尖，最后一枚平躺在最上面
+        else if (u > 0.55 && i % 31 === 7) { br = (1.09 + rnd() * 0.06) / k; bt = [24, 64, 118, 155][(i / 31 | 0) % 4] * PI / 180; }   // 几枚滚出山脚
+        const c = { k, r: br, th: bt, co: Math.cos(bt), si: Math.sin(bt), j: Math.cos(bt) * rnd() * 26 + jt(17), w: jt(2.2), ph: rnd(), z: rnd() };
+        c.r0 = Math.min(br, (3 + rnd() * 30) / (RX * k));
+        const P = (r) => ({ X: RX * k * r * c.co, Y: HM * k * f(r), Z: RZ * k * r * c.si });
+        const e = P(br), o = P(c.r0); c.fx = e.X; c.fy = -e.Y * HCO + e.Z * HSI; c.dep = e.Z * HCO + e.Y * HSI;
+        c.lx = CX + o.X; c.ly = cy - o.Y * HCO + o.Z * HSI;
+        const D = Math.max(6, c.ly - HSLOT), dist = Math.hypot(c.fx - o.X, c.fy - (c.ly - cy));
+        c.F = (-V + Math.sqrt(V * V + 2 * G * D)) / G; c.M = 170 + dist * 2.3 + c.z * 90; c.hop = 1 + Math.round(dist / 55); c.am = i > N - 4 ? 6 : 6 + c.z * c.z * 46;   // 砸上去溅起来，有高有低
+       
+        c.t0 = 60 + TT * (u + (u > 0.82 ? 1.1 * (u - 0.82) * (u - 0.82) / 0.18 : 0)) + rnd() * 18;   // 末尾越倒越稀
+        c.s = (Math.min(A - 1, Math.max(0, Math.floor((bt * 180 / PI - A0) / (A1 - A0) * A)))) * C; c.v = (br > 1 || br < 0.05 ? B * 2 : (i % 2) * B + Math.min(B - 1, Math.floor(br * B))) * C;
+        L.push(c);
+      }
+      const end = Math.max(...L.map((c) => c.t0 + c.F + c.M)) + 40, x = cv.getContext('2d'), Q = L.slice();
+      cv.width = Math.round(HW * q); cv.height = Math.round(H * q);
+      return { end, at(ms) {
+        if (!at.width) return;   // 已经放掉小图（动到一半切去别的 App，回来时已收尾）：留着堆好的样子
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+        const got = L.reduce((k, c) => k + (ms >= c.t0 + c.F ? 1 : 0), 0) / N;
+        if (got) {   // 山脚的影子跟着山长大
+          const g = Math.cbrt(got); x.setTransform(q * g * (RX + 30), 0, 0, q * g * (RZ * HSI + 20), CX * q, (cy + 7) * q);
+          const sh = x.createRadialGradient(0, 0, 0.45, 0, 0, 1); sh.addColorStop(0, 'rgba(8, 5, 2, .72)'); sh.addColorStop(1, 'rgba(8, 5, 2, 0)'); x.fillStyle = sh; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill();
+        }
+        // 每枚现在在哪
+        L.forEach((c) => {
+          const t = ms - c.t0; c.on = t > 0; if (!c.on) return;
+          c.ro = 0; c.sy = 1;
+          if (t < c.F) {
+            const u = t / c.F; c.x = CX + c.j + (c.lx - CX - c.j) * u * u; c.y = HSLOT + V * t + G * t * t / 2; c.d = 1e6 + t;
+            c.ro = c.w * (1 - u * 0.5); c.sy = Math.max(0.34, Math.abs(Math.cos(PI * (c.ph + t / 170)))); c.air = 1; return;
+          }
+          c.air = 0;
+          const u = Math.min(1, (t - c.F) / c.M), e = 1 - Math.pow(1 - u, 1.9), r = c.r0 + (c.r - c.r0) * e, X = RX * c.k * r * c.co, Y = HM * c.k * f(r), Z = RZ * c.k * r * c.si;
+          c.x = CX + X; c.y = cy - Y * HCO + Z * HSI; c.d = Z * HCO + Y * HSI;
+          if (u < 1) { c.y -= c.am * (1 - u) * Math.abs(Math.sin(PI * c.hop * u)); c.d += 9 * (1 - u * u); c.ro = c.w * 0.5 * (1 - u) * (1 - u); c.sy = 1 - (1 - Math.max(0.4, Math.abs(Math.cos(PI * c.hop * u)))) * (1 - u); }
+        });
+        Q.sort((p, o) => p.d - o.d);
+        Q.forEach((c) => {
+          if (!c.on) return;
+          const co = Math.cos(c.ro), si = Math.sin(c.ro);
+          x.setTransform(co, si, -si * c.sy, co * c.sy, c.x * q, c.y * q); x.drawImage(at, c.s, c.v, C, C, -C / 2, -C / 2, C, C);
+        });
+        // 数字背后那一截：越往上越淡，像从看不见的地方倒出来
+        x.save(); x.setTransform(q, 0, 0, q, 0, 0); x.beginPath(); x.rect(0, 0, HW, 52); x.clip(); x.globalCompositeOperation = 'destination-in';
+        const fd = x.createLinearGradient(0, 8, 0, 52); fd.addColorStop(0, 'rgba(0, 0, 0, 0)'); fd.addColorStop(1, '#000'); x.fillStyle = fd; x.fillRect(0, 0, HW, 52); x.restore();
+      }, free() { if (!HILL_KEEP) at.width = at.height = 0; } };   // 小图用完就放掉，手机上占好几兆
+    }
     /* 滑到这一块时：猪币从底下一排排落成一堆，数字跟着滚上去。每次打开会员中心只放一次；不支持 / 关了动画的手机直接是堆好的样子 */
     function playGain() {
-      const el = vc.querySelector('.gzvg-big'), b = el && el.querySelector('b'), v = vc;
-      if (!el || v.__gp || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const el = vc.querySelector('.gzvg-big'), b = el && el.querySelector('b'), v = vc, cv = el && el.querySelector('canvas');
+      if (!el) return;
+      const n = +b.dataset.to; let H = null;
+      if (cv && v.__cv && v.__cv.__n === n && v.__gp) { cv.replaceWith(v.__cv); return; }   // 页面重画、数没变：堆好的那张接着用
+      const build = () => { if (!cv || H) return; try { H = cv.__hill = hill(cv, n); cv.__n = n; v.__cv = cv; } catch (_) { H = null; } };   // 画不出来也别耽误数字
+      if (v.__gp || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) { build(); if (H) { H.at(H.end); H.free(); } return; }
       el.classList.add('is-wait'); b.textContent = '0';
+      if (cv) setTimeout(() => { if (cv.isConnected) build(); }, 450);   // 算和画那两百多枚要一会儿，等页面滑进来再做，别卡住打开
       const io = new IntersectionObserver((es) => {
         if (!es.some((x) => x.isIntersecting)) return;
-        io.disconnect(); v.__gp = 1; el.classList.replace('is-wait', 'is-go');
-        const to = +b.dataset.to, t0 = performance.now(), D = 950;
-        const f = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / D)); b.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1 && b.isConnected) requestAnimationFrame(f); };
-        requestAnimationFrame(f); setTimeout(() => { b.textContent = fmt(to); }, D + 150);
+        io.disconnect(); build(); v.__gp = 1; el.classList.replace('is-wait', 'is-go');
+        const to = n, t0 = performance.now(), D = H ? H.end : 950;
+        const f = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / D)); b.textContent = fmt(Math.round(to * (H ? 1 - Math.pow(1 - Math.min(1, k * 1.2), 1.5) : 1 - Math.pow(1 - k, 3)))); if (H) { H.at(k < 1 ? t - t0 : H.end); if (k > 0.72) el.classList.add('is-done'); } if (k < 1 && b.isConnected) requestAnimationFrame(f); };
+        requestAnimationFrame(f); setTimeout(() => { b.textContent = fmt(to); el.classList.add('is-done'); if (H) { H.at(H.end); H.free(); } }, D + 300);
       }, { root: v.querySelector('.gzmp-body'), threshold: 0.35 });
       io.observe(el);
     }
     const GAIN_GO = '<button type="button" class="gzvc-perkbtn gzvg-go" data-vc="gain">查看明细<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-    const CROWN_L = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 16.5 3.8 7.6l4.6 3.6L12 5l3.6 6.2 4.6-3.6L19 16.5Z"/><path d="M6.5 19.8h11" stroke="#b4392c" stroke-width="1.9"/></svg>';
-    const GK = { sg: ['签到加成', PERK_IC.sg], tk: ['任务加成', PERK_IC.tk], dc: ['商店折扣', BAG.replace('currentColor', '#1d1b18')], rn: ['续费优惠', CROWN_L], ctr: ['记牌器', PERK_IC.ctr], x2: ['加倍卡', PERK_IC.x2], old: ['其他', CROWN_L] };
+    const GK = { sg: ['签到加成', PERK_IC.sg], tk: ['任务加成', PERK_IC.tk], dc: ['商店折扣', G.ink('shop')], rn: ['续费优惠', G.vip()], ctr: ['记牌器', PERK_IC.ctr], x2: ['加倍卡', PERK_IC.x2], old: ['其他', G.ink('more')] };
     const FOLD = '<svg class="fd" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.3 2.5L7.8 6l-3.5 3.5"/></svg>';
     let gn = null;
     function openGain() {
@@ -930,7 +1018,7 @@
         rows.slice(0, show).forEach((r) => {
           if (r.day !== q) { h += (q === undefined ? '' : '</ul>') + '<div class="gzlg-day"><span>' + (r.day == null ? '其他' : dayW(r.day) + '<small>' + T.wk(r.day) + '</small>') + '</span><b>' + add(sum.get(r.day)) + '</b></div><ul class="gzlg-ul">'; q = r.day; }
           // 名目一律写「签到加成」这样，右边只算多给的那份。底下小字写是哪一件；签到、任务点开才写是哪几笔、怎么算的，见 calc
-          const w = r.w === '签到' ? '' : r.k === 'rn' ? r.w.replace('续费 ', '') : r.w || (r.c && /^(ctr|x2)$/.test(r.k) ? '免费用了 ' + r.c + (r.k === 'ctr' ? ' 局' : ' 张') : '');
+          const w = r.w === '签到' ? '' : r.k === 'rn' ? (r.w || '').replace('续费 ', '') : r.w || (r.c && /^(ctr|x2)$/.test(r.k) ? '免费用了 ' + r.c + (r.k === 'ctr' ? ' 局' : ' 张') : '');
           h += li(r.k, GK[r.k][0], folds(r.parts) ? '' : w, r.n, r.parts, r.key);
         });
         return h + '</ul>' + (rows.length > show ? '<button type="button" class="gzmp-lmore" data-gn="more">更多</button>' : '');
@@ -1005,7 +1093,7 @@
         (GZVP && lg.sgS ? row(PERK_IC.sg, '签到加成', '×' + rate().sg, '+' + fmt(lg.sgS)) : '') +
         (GZVP && lg.tkS ? row(PERK_IC.tk, '任务加成', '×' + rate().tk, '+' + fmt(lg.tkS)) : '') +
         (GZVP && lg.dcS ? row(PERK_IC.lk, '外观折扣', '买了 ' + lg.dc + ' 件', '+' + fmt(lg.dcS)) : '') +
-        (lg.rn ? row(CROWN, '续费优惠', '续费 ' + lg.rn + ' 次', '+' + fmt(lg.rnS)) : '');
+        (lg.rn ? row(G.vip(), '续费优惠', '续费 ' + lg.rn + ' 次', '+' + fmt(lg.rnS)) : '');
       const save = '<section class="gzvc-sec gzvc-save"><h3><span>本月通过会员权益获得</span><small>' + mon + ' 月</small></h3>' +
         '<div class="gzvc-big">' + coin() + '<b>' + fmt(saved) + '</b></div>' +
         ((d.vtot || 0) > saved ? '<p class="gzvc-sub">成为会员以来共获得 ' + fmt(d.vtot) + ' 猪币</p>' : '') +   // 2026-12-14 用户：第一个月累计 = 本月，不写
@@ -1015,7 +1103,7 @@
       const today = '<section class="gzvc-sec"><h3><span>' + (GZVP ? '会员权益' : '今日权益') + '</span></h3><div class="gzvc-today' + (GZVP ? ' is-6' : '') + '">' +
         (GZVP ? tile(PERK_IC.sg, '签到', '奖励', '×' + rate().sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + rate().tk, 100) : '') +
         tile(PERK_IC.mk, '补签免广告', '今天', mkLeft ? mkLeft + '<i> / ' + mkCap() + ' 次</i>' : '已用完', Math.round(mkLeft / mkCap() * 100)) +
-        (GZVP ? tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(rate().off).replace(' 折', '<i> 折</i>'), 100) : '') + '</div></section>';
+        (GZVP ? tile(G.ink('shop'), '商店', '', offTxt(rate().off).replace(' 折', '<i> 折</i>'), 100) : '') + '</div></section>';
       const lk = (cat, id, pv, nm) => { const use = d.use[cat] === id; return '<button type="button" class="gzvc-lk" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small' + (use ? ' class="is-use">使用中' : cat === 'emo' ? '>去看看' : '>去换上') + '</small></button>'; };
       const looks = looksHtml(lk);
       const foot = '<div class="gzvc-foot"><button type="button" class="gzsh-act is-gold" data-vc="' + (on ? 'renew' : 'open') + '"' + (!on && bal() < 30000 ? ' disabled' : '') + '>' + (on ? '续费会员' : '重新开通' + priceHtml(30000)) + '</button></div>';
@@ -1063,7 +1151,7 @@
       const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经通过会员权益获得' : '按你最近的玩法，开通后每月可多获得') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(g ? g.tot : usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span>' + (g ? GAIN_GO : '') + '</div>' : '';
       const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + '开通后可享受会员权益' + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
-        tile(PERK_IC.mk, '补签免广告', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
+        tile(PERK_IC.mk, '补签免广告', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(G.ink('shop'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
       const lk = (cat, id, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + LOCK + '会员专享</small></button>';
       const looks = looksHtml(lk);
 
