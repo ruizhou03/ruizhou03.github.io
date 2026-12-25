@@ -287,7 +287,7 @@
 .gzvc-t > em { margin-top: auto; }
 .gzvc-none { justify-content: center; padding: 14px 0 !important; color: rgba(246, 232, 196, 0.6); font-size: 13px; }
 /* 小格里名字下面的会员价（2026-12-25）：原价、会员价各一行，都带猪币；猪币一列、数一列对齐 */
-.gzsh-off { display: grid; grid-template-columns: 15px auto; align-items: center; justify-items: start; gap: 4px; margin-top: 4px; line-height: 1; }
+.gzsh-off { display: grid; grid-template-columns: 15px auto; align-items: center; justify-items: start; gap: 3px 4px; margin-top: 3px; line-height: 1; }
 .gzsh-off svg { width: 15px; height: 15px; display: block; }
 .gzsh-off svg:first-child { width: 13px; height: 13px; justify-self: center; opacity: .55; filter: grayscale(.45); }
 .gzsh-off s { font: 400 12.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #978e80; text-decoration-thickness: 1px; }

@@ -429,7 +429,7 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzsh-shop.is-day .gzsh-tabrow { margin: 0; border-bottom: 1px solid #ded3c0; } .gzsh-shop.is-day .gzsh-tabs { display: flex; gap: min(34px, (100vw - 236px) / 4.6); padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; }
 .gzsh-shop.is-day .gzsh-tabs button { position: relative; padding: 10px 4px 12px; border-radius: 0; background: none; font-size: 16px; font-weight: 700; color: #8a8276; box-shadow: none; } .gzsh-shop.is-day .gzsh-tabs button.on { color: #1d1b18; background: none; }
 .gzsh-shop.is-day .gzsh-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3.5px; border-radius: 2px; background: #b4392c; }
-.gzsh-shop.is-day .gzsh-grid { --it: 72px; grid-template-columns: repeat(4, 1fr); gap: 24px 0; padding: 20px max(10px, calc(50% - 330px)) 12px; background: none; }
+.gzsh-shop.is-day .gzsh-grid { --it: 72px; grid-template-columns: repeat(4, 1fr); gap: 16px 0; padding: 16px max(10px, calc(50% - 330px)) 12px; background: none; }
 .gzsh-shop.is-day .gzsh-tile { justify-content: flex-start; gap: 5px; padding: 0 2px; border: 0; background: none; border-radius: 0; }
 .gzsh-shop.is-day .gzsh-tile > i { flex: none; position: relative; margin-bottom: 7px; transition: transform .18s; }
 .gzsh-shop.is-day .gzsh-tile .gzsh-bk.tile { width: 50px; height: 70px; margin-top: calc(var(--it) - 70px); } .gzsh-shop.is-day .gzsh-tile .gzsh-felt { width: 66px; height: 66px; margin: calc((var(--it) - 66px) / 2) 0 calc(7px + (var(--it) - 66px) / 2); border-radius: 14px; } .gzsh-shop.is-day .gzsh-tile .gzsh-fav { width: 68px; height: 68px; margin-top: calc(var(--it) - 68px); }
