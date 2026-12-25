@@ -830,11 +830,11 @@
       return '<h3><span>通过会员权益获得</span></h3><div class="gzvg-n"><p>' + '<small>本月</small><b>' + coin() + fmt(saved) + '</b></p>' + (tot > saved ? '<p><small>累计</small><b>' + coin() + fmt(tot) + '</b></p>' : '') + '</div>' +
         (it.length > 1 ? '<p class="gzvg-it">' + it.map((x) => '<span>' + x[0] + ' <b>+' + fmt(x[1]) + '</b></span>').join('') + '</p>' : '');
     };
-    /* ═════ 收益明细（2026-12-24 用户：通过会员权益获得的只显示猪币，放一个查看明细的入口；预览 ?gzgain=b） ═════
+    /* ═════ 收益明细（2026-12-24 用户：通过会员权益获得的只显示猪币，放一个查看明细的入口；12-24 用户点「上线」，已默认，?gzgain=0 回旧） ═════
      * 会员中心同一套：白天的天和山，山脊以下黑金。山脊 = 会员多给的猪币一天天攒起来（只升不降），小猪站在今天，按住往回划看那天多得多少；
      * 下面「来源」各占多少，「明细」一天一组：签到、任务各并成一条（点开看每一笔），商店折扣、续费一笔一条，名目写「签到加成」这样。
      * 数从 GongzhuLedger.gains 来，会员中心那两个大数也是它算的，三处永远对得上 */
-    const GAIN = /[?&]gzgain=b/.test(location.search);
+    const GAIN = !/[?&]gzgain=0/.test(location.search);
     const gainOf = () => {
       const L = window.GongzhuLedger, M = api.me();
       if (!GAIN || !DAY() || !window.GongzhuRidge || !L || !L.gains || !M || !M.led) return null;

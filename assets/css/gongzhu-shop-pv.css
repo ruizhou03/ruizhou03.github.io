@@ -519,7 +519,7 @@
 @media (orientation: portrait) and (max-width: 600px) {
   #gzTable.is-art #gzSeat0 .gz-cap-score { text-shadow: 1.2px 0 #fffaf0, -1.2px 0 #fffaf0, 0 1.2px #fffaf0, 0 -1.2px #fffaf0, 1.04px 0.6px #fffaf0, 0.6px 1.04px #fffaf0, -0.6px 1.04px #fffaf0, -1.04px 0.6px #fffaf0, -1.04px -0.6px #fffaf0, -0.6px -1.04px #fffaf0, 0.6px -1.04px #fffaf0, 1.04px -0.6px #fffaf0; }
 }
-/* 收益明细（会员中心「查看明细」，预览 ?gzgain=b）：排法用流水页那套（gongzhu-ridge-pv.js 的 .is-one），山脊以下换成会员中心的黑金 */
+/* 收益明细（会员中心「查看明细」，12-24 上线，?gzgain=0 回旧）：排法用流水页那套（gongzhu-ridge-pv.js 的 .is-one），山脊以下换成会员中心的黑金 */
 .gzvc-gold { overflow: hidden; }   /* 金光比屏幕宽，别把页面撑得能左右滑 */
 .gzvg-big { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzvg-big::before { content: ''; position: absolute; z-index: 0; left: 50%; bottom: -34px; width: 460px; height: 250px; margin-left: -230px; background: radial-gradient(closest-side, rgba(233, 178, 74, .42), rgba(233, 178, 74, .16) 55%, transparent); pointer-events: none; }
