@@ -14,8 +14,13 @@ body.gz-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
 body.gz-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html:has(body.gz-fullscreen) { touch-action: pan-x pan-y; }   /* 单独一条：不认 :has 的老内核只丢这一条 */
 /* 手机上点一下，浏览器会自己在被点的东西上盖一块方方的灰底闪一下（2026-12-24 用户：商店里点外观时的灰框）。这个值会往下传，写在 body 上全游戏都不闪；
-   按下去的反应由各处自己的 :active / 选中样子给 */
+   按下去的反应由各处自己的 :active / 选中样子给；没写 :active 的，由下面「按下去」统一给 */
 body.gz-fullscreen { -webkit-tap-highlight-color: transparent; }
+/* 按下去（2026-12-25 用户报「有些按钮点了没反应」）：没写 :active 的键，按下时 gongzhu-tap.js 给它挂 gz-pr——淡一点，松手回原样。
+   不用缩小：键一缩，按在边上的手指抬起时就在键外面了，苹果会把这一下丢掉。手牌叠着放，变淡会透出底下那张，只压暗一点 */
+.gz-pr { opacity: 0.55 !important; }   /* 有的键自己写了 opacity: 1（锁着的高手场），不加会盖不过 */
+.gz-hand .gz-card.gz-pr { opacity: 1 !important; filter: brightness(0.9); }
+.gz-hand .gz-card.is-illegal.gz-pr { filter: grayscale(0.25) brightness(0.78); }
 body.gz-fullscreen .site-shell-nav,
 body.gz-fullscreen footer,
 body.gz-fullscreen .site-footer { display: none !important; }
