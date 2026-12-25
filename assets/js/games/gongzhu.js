@@ -260,6 +260,14 @@
    *   ⑦ 分从牌后面挪到红桃下面（或挪回来）时，字先往反方向蹦半行再滑回来；现在按字的位置滑；
    *   ⑧ 横屏：红桃间距是接着上一次的间距量的，同样的牌会因为之前怎么排过而排成不同样子；现在每次都从头量 */
   const GZSTEADY = new URLSearchParams(location.search).get('gzsteady') !== '0';
+  /* 2026-12-25 用户报、挑定后默认上线（?gzrl=0 回旧）：对家吃了变压器 + 猪（−400）又吃到羊，分数从 −400 滚到 0 的那一秒多，
+   *   数字几乎整个被右边那家的一排红桃盖住，滚完只剩一个「0」才露出来。
+   *   原因：牌一起飞就按翻完的分（「0」很窄）留位置，旧的宽数字还没翻就已经伸进邻座的牌底下，滚动时又放大到 1.32 倍。
+   *   用户：整排往左让会偏得不好看，牌要保持居中 → 牌照旧一步到位、一张都不多动，只让数字自己想办法（只在真的放不下时）：
+   *   数字在原位滚、不放大，浮在最上层，被它压着的几张邻座红桃先淡下去，滚完再恢复。
+   *   右边就是桌边、没有牌可以浮的（右家自己），让到自己的牌下面滚完再回来。差几个像素才碰到的，少放大一点就行，见 rollFit。
+   *   （落选：一律让到牌下面滚；新牌盖掉旧分、新分冒出来） */
+  const GZRL = new URLSearchParams(location.search).get('gzrl') !== '0';
   /* ?gzrst=b（2026-12-17 用户报，预览）：分数清零通过时，房主那边有时只弹一行文字条、没出设计好的「「分数清零」通过」弹窗。
    *   原因：另一位玩家托管 / 已离开（不用表态），或者表态太快，房主还没收到「等大家表态」那一份状态，提议就已经通过了——
    *   手上没有这次提议的底稿，就退回文字条。现在缺底稿时用结果补一份；清零通过对谁都弹这张卡，不再弹文字条 */
@@ -1157,6 +1165,7 @@
    * 新牌（incoming，先隐身占位）两边的牌在飞牌途中让开一个空位，飞来的牌正好落进去，之后不再收紧。 */
   function renderCaps(box, cards, incoming, ctx, slide) {
     if (!cards.length) {
+      if (GZRL) { const x = box.querySelector('.gz-cap-score'); if (x) dropRoller(x); }
       box.innerHTML = '';
       if (GZJUMP && box.parentElement === els.seats[0]) els.table.classList.remove('is-me-spill');   // 见 GZJUMP
       return;
@@ -1235,6 +1244,7 @@
     while (row.children.length > want.length) row.lastChild.remove();
     fitFan(box, row, fan);
     if (flipNow) { capsFlipping.delete(row); flipNow(); }
+    if (GZRL && slide && hidden.size && scoreBefore && score === score0) rollAway(score, scoreBefore, sc.total);   // 见 GZRL
 
     if (!slide) return;
     const dur = pace().fly;
@@ -1606,6 +1616,117 @@
       : [a.left - b.left, a.top - b.top];
   }
 
+  /* ───── 见 GZRL：滚动的数字放不下时，换一个浮着的替身来滚（真的那个留在原位占位、先藏着） ───── */
+  const glyphEm = new Map();   // 每个字多宽（em）：量过就记着，字体下好了再重量
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => glyphEm.clear());
+  // 从 from 滚到 to 的路上，最宽的那个数有多宽
+  function rollW(score, from, to) {
+    const em = (ch) => { let w = glyphEm.get(ch); if (!w) { w = capScoreW(score, ch.repeat(4)) / 4; if (w) glyphEm.set(ch, w); } return w || 0.6; };
+    let w = 0;
+    for (let k = 0; k <= 30; k++) w = Math.max(w, [...signed(Math.round(from + (to - from) * k / 30))].reduce((x, ch) => x + em(ch), 0));
+    return w * (parseFloat(getComputedStyle(score).fontSize) || 16);
+  }
+  // 上下在 top–bottom 之间、别家的牌和分各占哪一段（量落定后的位置）
+  function othersIn(seat, top, bottom) {
+    const out = [];
+    els.seats.forEach((s, i) => {
+      if (i === seat) return;
+      s.querySelectorAll('.gz-caps .gz-mini, .gz-caps .gz-cap-score:not(:empty)').forEach((el) => {
+        const b = settledRect(el);
+        let l = b.left, r = b.right;
+        if (el.classList.contains('gz-cap-score')) { const w = flipRect(el).width; if (el.closest('.score-below')) { l = (l + r - w) / 2; r = l + w; } }
+        if (b.width > 0 && b.bottom > top + 1 && b.top < bottom - 1) out.push({ el, l, r });
+      });
+    });
+    return out;
+  }
+  // 分在它自己的位置上，最多能放大到几倍而不碰到别家 / 桌边（小于 1 = 不放大也放不下）
+  function rollRoom(score, seat, w) {
+    const b = settledRect(score), tb = els.table.getBoundingClientRect(), below = !!score.closest('.score-below');
+    const x = below ? (b.left + b.right) / 2 : b.left;
+    let L = tb.left + 3, Rr = tb.right - 3;
+    for (const o of othersIn(seat, b.top, b.bottom)) { if ((o.l + o.r) / 2 > x) Rr = Math.min(Rr, o.l - 1); else L = Math.max(L, o.r + 1); }
+    return (below ? 2 * Math.min(x - L, Rr - x) : Rr - x) / w;
+  }
+  const seatOfScore = (score) => els.seats.findIndex((x) => x && x.contains(score));
+  // 滚动时放大多少：照旧 1.32，会碰到旁边就少放大一点
+  function rollFit(score, from, to) {
+    const seat = seatOfScore(score), w = seat >= 0 && rollW(score, from, to);
+    score.style.removeProperty('--rs');
+    if (!w) return 1.32;
+    const k = Math.max(1, Math.min(1.32, rollRoom(score, seat, w)));
+    if (k < 1.32) score.style.setProperty('--rs', k.toFixed(3));
+    return k;
+  }
+  function dropRoller(score) {
+    const g = score._rg;
+    if (!g) return;
+    score._rg = null;
+    score.classList.remove('is-rl-away');
+    g.dim.forEach((el) => el.classList.remove('gz-rl-dim'));
+    g.el.remove();
+  }
+  // 牌刚起飞：旧数字在新位置上放不下，就请替身出来。a0 = 起飞前字在哪
+  function rollAway(score, a0, to) {
+    const seat = seatOfScore(score), from = +score.dataset.v;
+    if (score._rg) { a0 = flipRect(score._rg.el); dropRoller(score); }
+    if (seat < 0 || score.dataset.v === '' || from === to || !a0.width || reduceMotion()) return;
+    const w = rollW(score, from, to);
+    if (!w || rollRoom(score, seat, w) >= 1) return;
+    const cell = settledRect(score), below = !!score.closest('.score-below'), tb = els.table.getBoundingClientRect(), dur = pace().fly;
+    const st = getComputedStyle(score), fs = parseFloat(st.fontSize) || 16, W = Math.ceil(w) + 2;
+    // 右边是桌边、没有牌可以浮：让到自己的牌下面
+    const down = !below && cell.left + W > tb.right - 4;
+    const el = document.createElement('span');
+    el.className = 'gz-rollg gz-num' + (down ? ' is-down' : '') + (els.table.classList.contains('is-art') ? ' is-art' : '') + (from < 0 ? ' neg' : from > 0 ? ' pos' : '');
+    el.textContent = signed(from);
+    el.style.fontSize = fs + 'px';
+    const g = score._rg = { el, dim: [], down };
+    let left, top;
+    if (down) {
+      // 自己那几张牌的正下方；我自己那家下面是手牌，改到牌上面
+      const ms = [...score.closest('.gz-caps').querySelectorAll('.gz-mini')].map(settledRect);
+      const cx = (Math.min(...ms.map((b) => b.left)) + Math.max(...ms.map((b) => b.right))) / 2, half = W * 0.66 + 2;
+      top = seat === 0 ? Math.min(...ms.map((b) => b.top)) - fs - 9 : Math.max(...ms.map((b) => b.bottom)) + 9;
+      let L = tb.left + 6, Rr = tb.right - 6;
+      for (const o of othersIn(seat, top - 3, top + fs + 3)) { if ((o.l + o.r) / 2 > cx) Rr = Math.min(Rr, o.l - 4); else L = Math.max(L, o.r + 4); }
+      left = Math.max(L + half, Math.min(Rr - half, cx)) - W / 2;
+    } else {
+      left = below ? (cell.left + cell.right) / 2 - W / 2 : cell.left;
+      top = cell.top + (cell.bottom - cell.top - fs) / 2;
+      if (!below) el.style.textAlign = 'left';
+      g.dim = othersIn(seat, top, top + fs).filter((o) => o.r > left - 2 && o.l < left + W + 2).map((o) => o.el);
+      g.dim.forEach((x) => x.classList.add('gz-rl-dim'));
+    }
+    el.style.cssText += ';left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + W + 'px;height:' + fs + 'px';
+    els.app.appendChild(el);
+    score.classList.add('is-rl-away');
+    const b = flipRect(el), dx = (a0.left + a0.right - b.left - b.right) / 2, dy = (a0.top + a0.bottom - b.top - b.bottom) / 2;
+    el.animate(elbow(dx, dy, 0, 0, 0), { duration: down ? Math.round(dur * 1.25) : dur });
+  }
+  /* 从 (x0, y0) 走到 (x1, y1)，拐个圆弯，别从自己的牌上斜着擦过去：xFirst = 先左右、后上下；不写 = 先上下、后左右 */
+  function elbow(x0, y0, x1, y1, xFirst) {
+    const io = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2), cl = (t) => Math.max(0, Math.min(1, t)), out = [];
+    for (let k = 0; k <= 16; k++) {
+      const t = k / 16, a = io(cl(t / 0.7)), b = io(cl((t - 0.3) / 0.7)), tx = xFirst ? a : b, ty = xFirst ? b : a;
+      out.push({ translate: (x0 + (x1 - x0) * tx).toFixed(1) + 'px ' + (y0 + (y1 - y0) * ty).toFixed(1) + 'px', easing: 'linear' });
+    }
+    return out;
+  }
+  // 滚完：替身回到分自己的位置上，交还给真的那个
+  function rollHome(score) {
+    const g = score._rg;
+    if (!g || g.home) return;
+    if (!score.isConnected || !g.down) { dropRoller(score); return; }
+    g.home = true;
+    const b = flipRect(score), el = g.el, x = parseFloat(el.style.left) + parseFloat(el.style.width) / 2, y = parseFloat(el.style.top) + parseFloat(el.style.height) / 2;
+    el.animate([{ transform: 'scale(1.32)' }, { transform: 'scale(1)' }], { duration: 360, delay: 120, easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' });
+    const an = el.animate(elbow(0, 0, (b.left + b.right) / 2 - x, (b.top + b.bottom) / 2 - y, 1), { duration: 360, delay: 120, fill: 'both' });
+    const end = () => { if (score._rg === g) dropRoller(score); };
+    an.onfinish = end;
+    setTimeout(end, 520);
+  }
+
   /* 分数变化：从旧值一路数到新值（变化越大数得越久，最长约 0.9 秒），数的时候数字放大、涨分闪墨绿扣分闪朱红，数完回原样。
    * 用 setInterval 而不是 rAF：后台页也能数到终点。 */
   function rollNumber(el, n, slow) {
@@ -1628,18 +1749,23 @@
       sign();
       el.classList.toggle('is-gold', el.dataset.gold === '1');
       el.classList.remove('is-rolling', 'up', 'down');
+      if (GZRL && el._rg && el.dataset.next === undefined) { el._rg.el.textContent = el.textContent; rollHome(el); }
     };
     if (prev === undefined || prev === '' || +prev === n || reduceMotion()) { settle(); return; }
     const from = +prev, dur = slow || Math.min(900, 320 + Math.abs(n - from) * 3);
     const t0 = performance.now();
     if (GZSTEADY && (el.classList.contains('gz-cap-score') || el.classList.contains('gz-total'))) lockCapScore(el, signed(n));   // 见 GZSTEADY ①
+    if (GZRL && seat >= 0) { if (el._rg) el.style.setProperty('--rs', 1); else rollFit(el, from, n); }   // 替身没放大：换回真的那个时也不许大一下再缩
     el.classList.add('is-rolling', n > from ? 'up' : 'down');
     if (GZGREEN) sign();
+    const rg = GZRL && el._rg && !el._rg.home ? el._rg.el : null;
+    if (rg) { rg.classList.toggle('neg', n < 0); rg.classList.toggle('pos', n > 0); rg.classList.add('is-on'); }
     el._roll = setInterval(() => {
       const t = Math.min(1, (performance.now() - t0) / dur);
       if (t >= 1) { clearInterval(el._roll); settle(); return; }
       const e = 1 - Math.pow(1 - t, 3), v = Math.round(from + (n - from) * e);
       el.textContent = signed(v);
+      if (rg) rg.textContent = el.textContent;
     }, 30);
   }
 
@@ -2239,6 +2365,7 @@
     fxLayers.forEach((l) => { l._gfx.clear(); if (l !== els.fx) fxLayers.delete(l); });
     els.fx.innerHTML = '';
     els.app.querySelectorAll('.gz-flyer, .gz-pile, .gz-deal-card, .gz-deal-flip, .gzw-ghost').forEach((x) => x.remove());
+    if (GZRL) els.seats.forEach((el) => { const x = el.querySelector('.gz-cap-score'); if (x) dropRoller(x); });
     els.app.classList.remove('gzw-flying');   // 等人页进牌局那段动画半路被打断（见 lobbyFly）：出牌键那一排别一直藏着
     // 头像咽一下、分牌落进吃牌区这些挂在真元素上的动画：直接停在终点
     els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-caps .gz-mini').forEach((x) => x.getAnimations().forEach((a) => a.cancel())));
