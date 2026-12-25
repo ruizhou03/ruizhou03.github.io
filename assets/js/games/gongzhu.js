@@ -233,7 +233,8 @@
   /* 点了没反应（2026-12-25 用户报；默认开，?gztap=0 回旧）：
    *   ① 不轮到我、或这一墩还在收的时候点手牌：先抬起来（再点一下放下），轮到我时能出就留着、不能出就放下，不会替我打出去。见 preSelect
    *   ② 按下去有变化、手机漏掉的那一下补上：gongzhu-tap.js
-   *   ③ 「继续对局」点下去不再卡住：见 digitsW */
+   *   ③ 「继续对局」点下去不再卡住：见 digitsW
+   *   ④ 手指一碰到手牌就抬起 / 放下，不等松手（同日用户：变灰到跳起「有一些延迟」）；打出去仍等松手。见 cardDown */
   const GZTAP = new URLSearchParams(location.search).get('gztap') !== '0';
   /* ?gzsca=b（2026-12-17 用户报，预览）：别家只吃红桃、6–9 张时（自己那一栏放不下「红桃 + 分」、但红桃一行还放得下），
    *   红桃换到第二行、本局分孤零零留在第一行，看着像写在红桃上面。改成分一律写在红桃下面（和 10 张以上时一样） */
@@ -1898,7 +1899,11 @@
       if (isExposedCard(c) || (exposing && exposePick.includes(c)) || ov.held.includes(c)) el.classList.add('is-exposed');
       if (c === suggestCard && myTurn || (exposing && quizOn() && legal.includes(c) && !exposePick.includes(c))) el.classList.add('is-suggest');
       if (exposing ? exposePick.includes(c) : c === selected) { el.classList.add('selected'); el.setAttribute('aria-selected', 'true'); }
-      el.addEventListener('click', () => onCardTap(c, el));
+      el.addEventListener('click', (e) => { if (!e.gzTook) onCardTap(c, el); });
+      if (GZTAP) {
+        el.addEventListener('touchstart', (e) => { if (e.touches.length === 1) cardDown(c, el); }, { passive: true });
+        el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && !e.button) cardDown(c, el); });
+      }
       if (hold && !hold.mine.includes(c)) el.style.visibility = 'hidden';
       els.hand.appendChild(el);
       x += step;
@@ -2727,30 +2732,70 @@
     }
   }
 
+  /* 手指一碰到牌就动手（?gztap=0 回到松手才动）：抬起、放下、点选要明的牌、点了不能出的抖一下——都是能反悔的。
+   * 已经抬着、再点一下就打出去的，仍等松手（滑开手指还能反悔）；收回托管、教程里点一下继续，也照旧等松手。
+   * 这一下已经算过了，松手时浏览器补来的 click 要收掉，不然抬起来的牌会接着被打出去 */
+  let downAt = -1e9, took = false;   // 这一下是什么时候碰到的；已经算过了没有
+  function cardDown(c, el) {
+    downAt = performance.now();
+    took = false;
+    if (!match || !match.round || (match.online && onlineAuto()) || autopilot || (match.tutorial && coachNext)) return;
+    const r = match.round;
+    if (!exposingMe() && !busy && r.turn === 0 && selected === c) return;
+    took = !!onCardTap(c, el);
+    if (took && window.GZ_TAPFIX) window.GZ_TAPFIX.taken();   // 牌自己已经动了，不用再变灰，也不用补点
+  }
+  addEventListener('touchstart', () => { took = false; }, { capture: true, passive: true });
+  addEventListener('pointerdown', () => { took = false; }, true);
+  els.app.addEventListener('click', (e) => {
+    if (!took || !e.isTrusted || !e.detail) return;   // detail 0 = 键盘按的
+    took = false;
+    e.gzTook = true;
+    if (match && match.tutorial) e.stopPropagation();   // 教程：刚才那一下可能已经换到下一句了，别再当成「继续」
+  }, true);
+
+  // 这一下有没有管用（抬起 / 放下 / 点选 / 抖一下）：管用就返回 true，见 cardDown
   function onCardTap(c, el) {
     if (match.online && onlineAuto()) { onlineAct('auto', { on: false }); return; }
     if (autopilot) { setAutopilot(false); return; }
     if (match.tutorial) { suggestCard = -1; armIdle(); }
     if (exposingMe()) {
       if (busy) return;
-      if (!R.EXPOSABLE.includes(c) || ov.held.includes(c)) { shake(el); return; }   // 已经明了的收不回
+      if (!R.EXPOSABLE.includes(c) || ov.held.includes(c)) { shake(el); return true; }   // 已经明了的收不回
       exposePick = exposePick.includes(c) ? exposePick.filter((x) => x !== c) : exposePick.concat([c]);
       snd('pick');
       renderHand();
       renderSeats();   // ♥A 点上 / 取消：桌上所有红桃一起变色
-      return;
+      return true;
     }
     const r = match.round;
-    if (preSelect(c, r)) return;   // 出牌预览（?gzplay=one-*）：别人出牌时先抬起一张
+    if (preSelect(c, r)) return true;   // 出牌预览（?gzplay=one-*）：别人出牌时先抬起一张
     if (busy || !r || R.isRoundOver(r) || r.turn !== 0) return;
-    if (!myLegal(r).includes(c)) { shake(el); return; }
+    if (!myLegal(r).includes(c)) { shake(el); return true; }
     if (selected === c) {
-      if (GZTAP && performance.now() - turnAt < 200) return;   // 刚好在轮到我的那一瞬点第二下：多半是想放下，别当成打出去
+      const at = performance.now() - downAt < 1500 ? downAt : performance.now();   // 按手指碰到的那一刻算，不按松手算
+      if (GZTAP && at - turnAt < 200) return;   // 刚好在轮到我的那一瞬点第二下：多半是想放下，别当成打出去
       playSelected(); return;
     }
     selected = c;
     snd('pick');
-    renderHand();
+    if (!liftInPlace()) renderHand();
+    return true;
+  }
+  // 只是换一张抬着：在原来那排牌上改就行，不用整排重画（慢手机上重画要几十毫秒，手指按着的牌也不会被换掉）
+  function liftInPlace() {
+    const r = match.round;
+    if (!GZTAP || GZPLAY.one || match.tutorial || ov.deal || exposingMe() || suggestCard >= 0) return false;
+    if (wasTurn !== (!match.exposing.length && !R.isRoundOver(r) && r.turn === 0 && !busy)) return false;
+    const row = [...els.hand.querySelectorAll('.gz-card[data-card]')];
+    if (row.length !== r.hands[0].length || !row.every((el) => r.hands[0].includes(+el.dataset.card))) return false;
+    row.forEach((el) => {
+      const on = +el.dataset.card === selected;
+      el.classList.toggle('selected', on);
+      if (on) el.setAttribute('aria-selected', 'true'); else el.removeAttribute('aria-selected');
+    });
+    if (wasTurn) els.play.disabled = selected < 0;
+    return true;
   }
 
   // 不能出：抖一下，亮着的那些就是能出的
@@ -2953,11 +2998,11 @@
     if (!(GZPLAY.one || (GZTAP && !match.demo)) || !r || match.tutorial || ov.deal || R.isRoundOver(r) || match.exposing.length || watching()) return false;
     if (r.turn === 0 && !busy) return false;
     if (autopilot || !r.hands[0].includes(c)) return false;
-    if (GZTAP && selected === c && performance.now() - preAt < 350) return true;   // 急着连点两下：还是抬着，别又放下去
+    if (GZTAP && selected === c && performance.now() - preAt < 260) return true;   // 急着连点两下：还是抬着，别又放下去
     preAt = performance.now();
     selected = selected === c ? -1 : c;
     snd('pick');
-    renderHand();
+    if (!liftInPlace()) renderHand();
     return true;
   }
   // 点牌桌空白处：放下选中的牌（这一手里就不再替我选上）
