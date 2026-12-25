@@ -28,9 +28,8 @@
   const shell = (c, defs, body, cls) => '<span class="gz-skin' + (keeps(c) ? ' is-plain' : '') + (keeps(c) && Math.floor(c / 13) === 2 ? ' is-up' : '') + (cls || '') + '"><svg viewBox="0 0 100 143" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>' + defs + '</defs>' + body + '</svg></span>';
   // 羊：毛、描边的颜色可换
   const flock = (line, wool, h) => h.split(GOLD).join(line).split(WOOL).join(wool);
-  // 整只站着的羊，四条腿踩在地上 / 荷叶上（12-24 用户：荷塘那只像泡在水里、麦田那只被地挡得太多）；sh = 脚下影子的颜色
-  const LEGS = [[54, 126, 1], [82, 125, 1], [45, 129, 0], [73, 129, 0]].map(([x, y, b]) => pth('M' + (x - 3) + ' 108H' + (x + 3) + 'L' + n(x + 2.600) + ' ' + (y - 1) + 'Q' + x + ' ' + (y + 1.500) + ' ' + n(x - 2.600) + ' ' + (y - 1) + 'Z', b ? '#3a2b28' : '#4a3733')).join('');
-  const stand = (line, wool, sh) => '<ellipse cx="60" cy="127.500" rx="30" ry="4.500" fill="' + sh + '" opacity=".28"/>' + at3(4.500, 9, .92, LEGS + flock(line, wool, sheep()));
+  // 卧着的羊：身子整团露出来，不画脚（12-25 用户：露出四条腿像竹竿把羊撑起来，不好看）；sh = 身下影子的颜色
+  const lie = (line, wool, sh) => '<ellipse cx="62" cy="120" rx="35" ry="5" fill="' + sh + '" opacity=".3"/>' + flock(line, wool, sheep());
   const clover = (x) => '<g class="x2">' + x.dbl.three + '</g><g class="x4">' + x.dbl.four + '</g>';
 
   /* ══ 晴山：春天的山和花树 ══ ♠ 蓝天下的白花树、♥ 桃花、♦ 迎春、♣ 绿树；J 枝头小鸟、Q 花树秋千、K 花山和一轮暖日（12-24 用户：♠ 别用紫色，要晴朗的蓝；宝塔和晴山桌布不搭，换掉） */
@@ -87,7 +86,7 @@
     const back = land([[-8, 104], [14, 96], [38, 108], [64, 112], [86, 98], [108, 102]], 'url(#h' + k + ')', Q.m, 1.1);
     if (c === PIG) return shell(c, defs, mt(back) + sub(at3(9, 43, .586, x.pig)) + mt(tree(k, Q, 7.500, 116, .16, 4, 0, 1) + tree(k, Q, 92.500, 115, .16, 7, 0, 1) + land([[-8, 118], [20, 108], [50, 111], [80, 106], [108, 118]], 'url(#e' + k + ')', GLINE, 1.3) + hoof(26, 108, -8) + hoof(74, 106, 8)));
     if (c === CLUB) return shell(c, defs, mt(back + tree(k, Q, 10, 122, .19, 4, 0, 1) + tree(k, Q, 90, 122, .19, 8, 0, 1)) + sub(at3(9, 38.7, .683, clover(x))) + mt(land([[-8, 122], [22, 116], [50, 113], [78, 117], [108, 122]], 'url(#e' + k + ')', GLINE, 1.3)), ' gz-dbl');
-    if (c === SHEEP) return shell(c, defs, mt(back) + mt(land([[-8, 121], [22, 117.500], [50, 120], [80, 116.500], [108, 120]], 'url(#e' + k + ')', GLINE, 1.3)) + sub(stand(Q.ink, '#fffaf0', '#5d7a3c')));
+    if (c === SHEEP) return shell(c, defs, mt(back) + mt(land([[-8, 116], [22, 112.500], [50, 115], [80, 111.500], [108, 115]], 'url(#e' + k + ')', GLINE, 1.3)) + sub(lie(Q.ink, '#fffaf0', '#5d7a3c')));
     if (r <= 8) { let t = '';
       for (const e of [r, r + 1]) t += tree(k, Q, e > r ? 91 : 9, 136 - .3 * e, .145 + .003 * e, e * 5 + su, 0, 1);
       return shell(c, defs, mt(land(roll(r, 13, 19, .72, .85, 3, su * 90 + 5), 'url(#h' + k + ')', Q.l, 1) + t + land(roll(r, 9, 13, .82, .5, 2.4, su * 90 + 40), 'url(#e' + k + ')', GLINE, 1))); }
@@ -140,10 +139,10 @@
   function pond(c, k, x) {
     const su = Math.floor(c / 13), r = c % 13, Q = POND[su];
     if ((c === PIG && !x.pig) || (c === CLUB && !x.dbl)) return '';
-    const defs = g2('w' + k, Q.w) + g2('p' + k, (c === CLUB ? POND[1] : Q).p.slice().reverse()) + g2('e' + k, ['#a6d29a', '#5fa083']) + (r === 11 ? g2('v' + k, ['#fffdf6', '#f6ead6']) + g2('x' + k, Q.koi.slice(0, 2)) : '');
+    const defs = g2('w' + k, Q.w) + g2('p' + k, Q.p.slice().reverse()) + g2('e' + k, ['#a6d29a', '#5fa083']) + (r === 11 ? g2('v' + k, ['#fffdf6', '#f6ead6']) + g2('x' + k, Q.koi.slice(0, 2)) : '');
     if (c === PIG) return shell(c, defs, sub(at3(9, 45, .586, x.pig)) + mt(wave(k, 114, Q) + pad(k, 22, 121, 27, -30, .3) + pad(k, 80, 119, 25, 200, .3) + hoof(26, 113, -8) + hoof(74, 111, 8) + ring(52, 133, 24)));
-    if (c === CLUB) return shell(c, defs, sub(at3(9, 38.7, .683, clover(x))) + mt(wave(k, 111.500, Q) + ring(59, 114.500, 11) + '<ellipse cx="34" cy="129" rx="14" ry="3" fill="' + Q.wl + '" opacity=".4"/>' + lotus(k, POND[1], 34, 129, .5)), ' gz-dbl');   // 三叶草从水里长出来，脚下不垫荷叶（用户：像是只长在荷叶上）；一朵粉荷点缀，白的缩小了和水纹混在一起
-    if (c === SHEEP) return shell(c, defs, mt(wave(k, 111, Q)) + sub(pad(k, 53, 126, 47, 165, .25) + stand('#8a7a5c', '#fffdf6', '#2f7468')) + mt(ring(50, 140, 18)));
+    if (c === CLUB) return shell(c, defs, sub(at3(9, 38.7, .683, clover(x))) + mt(wave(k, 111.500, Q) + ring(59, 114.500, 11)), ' gz-dbl');   // 三叶草从水里长出来，水面上什么都不放（12-25 用户选的，更干净）
+    if (c === SHEEP) return shell(c, defs, mt(wave(k, 111, Q)) + sub(pad(k, 54, 121, 48, 165, .27) + lie('#8a7a5c', '#fffdf6', '#2f7468')) + mt(ring(50, 138.500, 18)));
     const side = (x, u, a) => pad(k, x, 134, 16 + 2 * u, a, .3) + lotus(k, Q, x, 131.500, .44 + .08 * u);   // 一边一朵整的荷花，托着一片叶
     if (r <= 8) return shell(c, defs, mt(wave(k, 129, Q) + side(14, r / 9, r * 77) + side(86, (r + 1) / 9, r * 77 + 77)));
     if (r === 9) return shell(c, defs, mt(wave(k, 119, Q)) + sub(at3(46.500, 97, 1.1, dragonfly(Q), -2)) + mt(pad(k, 74, 131, 24, 200, .3) + stalk('M78 129C80 124 80 121 79 118', 2.200) + budl(k, Q, 79, 118.500, .5, 4) + ring(25, 134, 17)));   // 蜻蜓是主角，小荷让到右下（12-24 用户：荷花和蜻蜓连成一片了）
@@ -293,7 +292,7 @@
     const back = land([[-8, 106], [18, 100], [46, 107], [72, 101], [108, 95]], 'url(#h' + k + ')', Q.fl, 1.1);
     if (c === PIG) return shell(c, defs, mt(back) + sub(at3(9, 43, .586, x.pig)) + mt(ear(k, 9.500, 126, 46, -1.500, .46, 13) + ear(k, 90.500, 125, 46, 1.500, .46, 13) + field(k, [[-8, 118], [20, 108], [50, 111], [80, 106], [108, 117]]) + hoof(26, 108, -8) + hoof(74, 106, 8)));
     if (c === CLUB) return shell(c, defs, mt(back) + sub(at3(9, 38.7, .683, clover(x))) + mt(ear(k, 10, 134, 42, -1.500, .46, 13) + ear(k, 90, 134, 42, 1.500, .46, 13) + field(k, [[-8, 121], [22, 116], [50, 113], [78, 117], [108, 121]])), ' gz-dbl');
-    if (c === SHEEP) return shell(c, defs, mt(back + ear(k, 92, 131, 48, 1.500, .48, 13)) + mt(field(k, [[-8, 121], [22, 117.500], [50, 120], [80, 116.500], [108, 120]])) + sub(stand(STRAW, '#fffaef', '#8a5a1e')));
+    if (c === SHEEP) return shell(c, defs, mt(back + ear(k, 92, 131, 48, 1.500, .48, 13)) + mt(field(k, [[-8, 116], [22, 112.500], [50, 115], [80, 111.500], [108, 115]])) + sub(lie(STRAW, '#fffaef', '#8a5a1e')));
     if (r <= 8) { const E = (i, X) => { const u = i / 9, m = X ? -1 : 1, h = 31 + 8 * u; return ear(k, X + m * 10, 147, h, -m * 1.5, .4 + .07 * u, 13); };
       return shell(c, defs, mt(land(roll(r, 14, 19, .72, .85, 3, su * 90 + 23), 'url(#h' + k + ')', Q.fl, .9) + E(r, 0) + E(r + 1, 100) + field(k, roll(r, 9, 12, .85, .4, 2, su * 90 + 61)))); }
     if (r === 9) return shell(c, defs, mt(back) + sub(at3(50, 124, 1.02, sheaf(k, Q))) + mt(field(k, [[-8, 124], [22, 121], [50, 122], [80, 119], [108, 123]])));
