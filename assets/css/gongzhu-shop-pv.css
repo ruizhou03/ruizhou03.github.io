@@ -115,11 +115,8 @@
 @keyframes gzsh-lift { 40% { transform: translateY(-6px) scale(1.02); } 100% { transform: none; } }
 .gzsh-vipc.is-just .gzsh-mcard::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 240, 190, 0.45) 50%, transparent 65%); transform: translateX(-110%); animation: gzsh-sheen 0.9s 0.9s ease-in-out both; }
 @keyframes gzsh-sheen { to { transform: translateX(110%); } }
-/* 余额旁冒出扣掉的数 */
 .gzsh-bal { position: relative; }
-.gzsh-paid { position: absolute; right: 12px; top: calc(100% + 9px); z-index: 2; font: 700 15px/1 'GZ Num', Georgia, serif; color: #b4392c; white-space: nowrap; pointer-events: none; animation: gzsh-paid 1.3s ease-out both; }
-.gzsh-shop .gzmp-top { position: relative; z-index: 2; }   /* 「−30,000」飘在余额下面：右边放不下两样，以前往左飘会压住居中的页名 */
-@keyframes gzsh-paid { 0% { opacity: 0; transform: translateX(16px); } 15% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
+.gzsh-shop .gzmp-top { position: relative; z-index: 2; }
 .gzsh-bal.is-pop { animation: gzsh-balpop 0.35s ease-out; }
 @keyframes gzsh-balpop { 50% { transform: scale(1.08); } }
 /* 会员小签：金箔小方签（商店顶栏 /「我的」名字后面），不用皇冠 */
@@ -133,7 +130,7 @@
 .gzsh-vip .gzmp-nick { color: #a57a1f; }
 .gzsh-vip .gzmp-av { border-color: #b8933f; box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #c9a24a; }
 .gzsh-vip .gzme-av { box-shadow: 0 0 0 1.5px #fffdf8, 0 0 0 3px #c9a24a; }
-@media (prefers-reduced-motion: reduce) { .gzsh-vipc.is-just .gzsh-mcard, .gzsh-vipc.is-just .gzsh-mcard::after, .gzsh-paid { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gzsh-vipc.is-just .gzsh-mcard, .gzsh-vipc.is-just .gzsh-mcard::after { animation: none !important; } }
 
 /* ── 续费窗（2026-12-13 用户：门面，要好看）：从底下升起的奶白单子，顶上小墨金卡写到期日变化，三档价签 ── */
 .gzsh-rn { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; background: rgba(29, 27, 24, 0); transition: background 0.22s; }
@@ -281,7 +278,6 @@
 .gzvc-foot { padding: 26px 0 calc(22px + env(safe-area-inset-bottom, 0px)); }
 .gzvc-foot .gzsh-act { margin: 0; height: 52px; font-size: 17px; letter-spacing: 0.2em; }
 .gzvc-foot .gzsh-act:disabled { opacity: 0.45; box-shadow: none; }
-.gzvc .gzsh-paid { color: #f3b6a8; }
 /* ?gzvp=b 会员签到 / 任务加成、外观 9 折 */
 .gzvc-today.is-6 { grid-template-columns: 1fr 1fr; }
 .gzvc-t > em { margin-top: auto; }
