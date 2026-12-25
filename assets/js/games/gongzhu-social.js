@@ -372,9 +372,9 @@
     // 合成一套（gongzhu-emx.js 的 ONE / ALL）：一页放完，对谁都是同样这些、同样的位置。联机等服务器放行（ONE_ONLINE）
     const ONE_ONLINE = false;
     const one = () => (emx && emx.ONE && emxGear() && (ONE_ONLINE || (host.autoBots && host.autoBots())) ? emx.ALL : null);
-    const altOf = (prop, to) => (emx && emx.ALT[prop] && emx.ALT[prop][aiSeat(to) ? 1 : 0]) || '';   // 原来只有一边的，另一边的演法在 gongzhu-emx.js
+    const rough = (l, prop) => (one() && !isEmx(prop) ? prop === 'pig' : aiSeat(l));   // 送猪 / 送羊用不用闹腾那版：合成一套以后对谁都一样，送猪用闹腾的、送羊用温和的
     const pagesHtml = () => '<div class="gz-sp-pages" role="tablist">' + [T('social.pgFree', '常用'), T('social.pgMine', '珍藏')].map((t, i) => '<button type="button" role="tab" data-pg="' + i + '" aria-selected="' + (i === emxPage) + '">' + t + '</button>').join('') + '</div>';
-    const kindOf = (prop, to) => altOf(prop, to) || (isEmx(prop) ? (aiSeat(to) ? prop + 'x' : prop) : (prop === 'pig' || prop === 'sheep') && EMO_B && emo2() && aiSeat(to) ? prop + 'x' : prop);
+    const kindOf = (prop, to) => isEmx(prop) ? (aiSeat(to) ? prop + 'x' : prop) : (prop === 'pig' || prop === 'sheep') && EMO_B && emo2() && rough(to, prop) ? prop + 'x' : prop;
     const lastV = {};
     function rollV(prop, to) {   // 发起方掷一个 v；同一个道具尽量别连着两次同一套
       const kind = kindOf(prop, to), n = EMO3_N[kind] || 1;
@@ -408,7 +408,7 @@
     /* ───── 面板 ───── */
     function closePop() { cancelAnimationFrame(cdRaf); if (pop) { pop.remove(); pop = null; popFor = null; } }
     document.addEventListener('pointerdown', (e) => {
-      if (pop && !pop.contains(e.target) && !(popFor && popFor.contains(e.target))) closePop();
+      if (pop && !e.target.closest('.gzcb-tb') && !pop.contains(e.target) && !(popFor && popFor.contains(e.target))) closePop();
     }, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pop) closePop(); });
     window.addEventListener('resize', closePop);
@@ -503,7 +503,7 @@
       if (EMO_B) placeBubble(p, av);
       else placePop(p, av, host.popSide ? host.popSide(l) : l === 2 ? 'below' : l === 3 ? 'right' : l === 1 ? 'left' : 'above');
       const bind = () => p.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
-        if ('lock' in b.dataset) { sell(b.dataset.prop); return; }   // 还没有的：就在这个气泡里买，买完接着扔
+        if ('lock' in b.dataset) { sell(b.dataset.prop); return; }   // 还没有的：弹购买窗，买完接着扔
         if (!host.canSend()) { closePop(); return; }
         if (blocked()) { nudge(b); return; }
         closePop();
@@ -517,26 +517,16 @@
       const box = p.querySelector('.gz-sp-props');
       function page(n, fresh) {
         emxPage = n;
-        cancelAnimationFrame(cdRaf); p.classList.remove('is-cd', 'is-cd-ok', 'is-sell');
-        const old = p.querySelector('.gz-sp-sell'); if (old) old.remove();
+        cancelAnimationFrame(cdRaf); p.classList.remove('is-cd', 'is-cd-ok');
         box.innerHTML = (all || (n ? emx.SETS[bot ? 'bot' : 'me'] : keysFor(l))).map(cell).join('');   // 珍藏也分对真人、对机器人两套
         p.querySelectorAll('[data-pg]').forEach((b) => b.setAttribute('aria-selected', String(+b.dataset.pg === n)));
         bind(); cdPaint(p);
         const nb = fresh && box.querySelector('[data-prop="' + fresh + '"]'); if (nb) nb.classList.add('is-new');
       }
-      function sell(k) {
-        const s = document.createElement('div'); s.className = 'gz-sp-sell';
-        s.innerHTML = '<span class="gz-sp-ic">' + picOf(k, bot) + '</span><b>' + NAMES[k] + '</b>' + G.priceHtml(k) +
-          '<div><button type="button" data-k="no">' + T('social.later', '再想想') + '</button>' + G.keyHtml(k) + '</div>';
-        s.addEventListener('click', (e) => {
-          const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
-          if (b.dataset.k === 'vip') { closePop(); G.openVc(); return; }
-          page(1, b.dataset.k === 'buy' && G.buy(k) ? (host.sfx('coin'), k) : '');
-        });
-        p.appendChild(s); p.classList.add('is-sell');
-      }
+      // 还没有的：弹商店那张购买窗（2026-12-25 用户：参考商店里的效果），面板留在底下；买完回到面板，新的那样跳一下
+      const sell = (k) => G.open(k, { bot, face: (av.querySelector('.gz-av-face svg') || {}).outerHTML, done: (ok) => { if (pop === p) { if (ok === 'vip') closePop(); else if (ok) page(emxPage, k); } } });
       if (G) {
-        p.querySelectorAll('[data-pg]').forEach((b) => b.addEventListener('click', () => { if (+b.dataset.pg !== emxPage || p.querySelector('.gz-sp-sell')) page(+b.dataset.pg); }));
+        p.querySelectorAll('[data-pg]').forEach((b) => b.addEventListener('click', () => { if (+b.dataset.pg !== emxPage) page(+b.dataset.pg); }));
         page(emxPage);
       } else { bind(); cdPaint(p); }
       const mb = p.querySelector('[data-mute]');
@@ -686,17 +676,17 @@
       c.bot = !!av.querySelector('[data-v^="svg:bot-"]');   // 机器人的脸比动物低一点，贴脸上的东西要认
       let S = Math.round(Math.max(36, Math.min(52, c.r * 2 * 1.15)));
       const k = Math.max(0.75, Math.min(1.1, c.r / 26));     // 头像越小，溅得越近
-      if ((isEmx(ev.prop) || altOf(ev.prop, ev.to)) && !reduce()) {
-        emxAct = emxAct || emx.create({ mk, at, done, later, rnd, particles, hearts, shake, tint, glow, steam, drips, settle, burst, squash, dizzy, bump, puff, arcs, sparks, draw: FLY_DRAW, sfx: host.sfx });
+      if (isEmx(ev.prop) && !reduce()) {
+        emxAct = emxAct || emx.create({ mk, at, done, later, rnd, particles, hearts, shake, tint, glow, steam, drips, settle, burst, squash, dizzy, bump, puff, sfx: host.sfx });
         host.sfx('whoosh');
-        const extra = emxAct.play(altOf(ev.prop, ev.to) || ev.prop, { a, c, av, bot: !!aiSeat(ev.to), big: host.big });
+        const extra = emxAct.play(ev.prop, { a, c, av, bot: !!aiSeat(ev.to), big: host.big });
         later(640, () => afterLand(ev, extra));
         return;
       }
       const pigB = EMO_B && ev.prop === 'pig';
-      const ctx = { c, S, k, av, top: roomy(c, S), brute: !!(emo2() && pigB && aiSeat(ev.to)) };
+      const ctx = { c, S, k, av, top: roomy(c, S), brute: !!(emo2() && pigB && rough(ev.to, ev.prop)) };
       if (EMO_B && ev.prop === 'sheep') {   // 送羊，和送猪一样飞到头像旁落地再跑过去
-        ctx.brute = !!aiSeat(ev.to);
+        ctx.brute = !!rough(ev.to, ev.prop);
         ctx.S = Math.round(Math.max(46, Math.min(66, c.r * 2 * 1.45)));
         pigPath(ctx);
         (ctx.brute ? SHEEP3.x : SHEEP3.g)[variantOf(ev, ctx.brute ? 'sheepx' : 'sheep')](ctx);
