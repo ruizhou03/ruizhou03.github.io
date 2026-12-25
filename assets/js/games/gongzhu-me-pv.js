@@ -817,7 +817,7 @@
       const s = read(), t = today(), rows = tasksToday(), got = rows.filter((x) => s.tasks && s.tasks[x[0]] === t);
       const adN = AD && s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
       const sum = s.led.filter((x) => dayAt(x.t) === t && (x.why === '看视频' || (x.why === '会员加成' && x.k === 'tk') || /^任务宝箱/.test(x.why) || TASKS_B.some((r) => r[1] === x.why))).reduce((a, x) => a + x.n, 0);
-      return D.scene({ kind: 'task', past: WK, at: got.length, n: rows.length, joy: got.length > 0, head: '<p>今日<b>' + got.length + '</b><em>/ ' + rows.length + '</em></p><div>' + (sum || adN ? '<span class="got">已领取 ' + COIN + '+' + fmt(sum) + '</span>' : '') + hx(vpR().tk) + '</div>',
+      return D.scene({ kind: 'task', past: WK, at: got.length, n: rows.length, joy: got.length > 0, head: '<p>今日<b>' + got.length + '</b><em>/ ' + rows.length + '</em>' + hx(vpR().tk) + '</p><div>' + (sum || adN ? '<span class="got">已领取 ' + COIN + '+' + fmt(sum) + '</span>' : '') + '</div>',   // 会员那颗小牌跟在数字后面：原来在下一行，羊走到半路会从它底下钻过去（2026-12-24 用户：站着的那位不许挡字）
         box: tkzSt(s).map((z) => ({ i: z.m, heat: Math.max(1, Math.min(3, Math.ceil(got.length / z.m * 3))), st: z.st })) });
     }
     // 两只任务宝箱今天各是什么样：'' 还没走到 / ready 能开 / got 开过

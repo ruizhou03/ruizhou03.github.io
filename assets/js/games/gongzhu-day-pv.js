@@ -258,7 +258,7 @@
 .gzdy .hd p { display: flex; align-items: baseline; gap: 7px; margin: 0; font-size: 18px; font-weight: 700; line-height: 1; }
 .gzdy .hd p b { font: 700 clamp(46px, 8vh, 66px)/.9 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -.02em; }
 .gzdy .hd p em { font: 700 22px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #8a7a68; }
-.gzdy .hd .gzvp-hx { margin: 0; }
+.gzdy .hd .gzvp-hx { margin: 0; } .gzdy .hd p .gzvp-hx { margin-left: 4px; }
 .gzdy .hd .got { display: inline-flex; align-items: center; gap: 5px; font: 700 16px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-variant-numeric: lining-nums; color: #a57a1f; }
 .gzdy .hd .got .gzme-coin { width: 18px; height: 18px; }
 .gzdy .hd div { display: flex; align-items: center; gap: 10px; min-height: 20px; }
@@ -283,7 +283,7 @@
 .gzdy.is-hang .sp em.is-bx { width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid #c99a3a; background: #fbe6ae; } .gzdy.is-hang .sp em.is-bx.on { border-color: #b4392c; background: #b4392c; box-shadow: inset 0 0 0 2px #fbe6ae; }
 .gzdy.is-hang .way { transform: translate(-50%, 22px); } .gzdy.is-hang .way::before { top: -12px; height: 10px; border-left-color: #c99a3a; }
 .gzdy.is-hang .way.is-up { transform: translate(57px, calc(-100% + 6px)); } .gzdy.is-hang .way.is-up::before { display: none; }
-.gzdy.is-hang { min-height: 196px; } .gzdy.is-hang.is-task .sp { bottom: 14px; } .gzdy.is-hang.is-task .sp::before { content: ''; position: absolute; left: -300%; right: -300%; top: calc(100% - 1px); height: 16px; background: #fffdf8; }   /* 木箱挂在路下面，坡底多留一条 */
+.gzdy.is-hang { min-height: 196px; } .gzdy.is-hang.is-task { height: clamp(209px, 20vh + 62px, 236px); } .gzdy.is-hang.is-task .sp { bottom: 14px; } .gzdy.is-hang.is-task .sp::before { content: ''; position: absolute; left: -300%; right: -300%; top: calc(100% - 1px); height: 16px; background: #fffdf8; }   /* 木箱挂在路下面，坡底多留一条 */
 .gzdy.is-hang .bx svg { width: 42px; } .gzdy.is-hang .bx.is-top svg { width: 58px; }
 .gzdy.is-hang .who { margin-top: calc(var(--pg) * -.815 - 11.5px); } .gzdy.is-hang.is-atbx .who { margin-top: calc(var(--pg) * -.815 - 14.5px); } .gzdy.is-hang.is-at0 .who { margin-top: calc(var(--pg) * -.815 - 3px); } .gzdy.is-hang.is-at0 .r1 { display: none; }
 @media (min-width: 600px) { .gzdy.is-hang .sp { right: max(104px, calc(50% - 280px)); } .gzdy.is-hang .way.is-up { transform: translate(62px, calc(-100% + 6px)); } }
