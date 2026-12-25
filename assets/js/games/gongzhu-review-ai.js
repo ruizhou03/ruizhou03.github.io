@@ -5,8 +5,8 @@
  *   2026-12-24 用另一套算法（四家都按网络出牌）复核 52 局里挑出的 77 手：约八成换了确实更好，平均差的分是这里算的八成左右，所以报出去的数乘 REAL。
  * 用的是完整记牌 + 从出牌反推手牌的那套（gongzhu-ai.js hardFull 的参数），不是给人当对手的削弱版高手。
  * 不和出牌用的后台线程共用：正算着点了「下一局」，机器人不用排队等它。
- * 收 { plays: [[座, 牌] × 52], exposed, leader, mustLead, rules, auto: [第几墩是托管替我出的] }
- * 发 { at: 看到第几墩, hit: null | { t, card, best, gain, why } } × 13，最后 { done: true } */
+ * 收 { plays: [[座, 牌] × 52], exposed, leader, mustLead, rules, auto: [第几墩是托管替我出的], exMe: 明不明是不是我自己点的, ex: 要不要看明牌 }
+ * 发（ex 时先来一条 { at: -1, hit: null | { t: -1, own, had, best, gain, eat } }）{ at: 看到第几墩, hit: null | { t, card, best, gain, why } } × 13，最后 { done: true } */
 (function (root) {
   'use strict';
   const WORKER = typeof importScripts === 'function';
@@ -61,11 +61,63 @@
     if (d.gain < MIN || d.gain < SURE * d.se || b.ut - a.ut < MIN) return null;
     return { card, best, gain: d.gain * REAL, why: why(r, a, b, d.gain) };
   }
+  /* 明牌（2026-12-25 用户：复盘也看看当时明得对不对）：四家同时决定，所以只看我自己的 13 张（第一局连谁先出都不知道）。
+   *   手里能明的牌，每种明法（最多 16 种）都放进同一批猜出来的牌里：别家按高手的明法明，出到轮到我，看 v2 网络估我这一局能比别家多几分，取平均。
+   *   2026-12-25 拿 146 手和「四家按网络打到底 160 遍」对过：相关 0.9、斜率约 1，快几百倍。便宜的模拟（compare 用的那套）在这里不准（相关 0.4），别换回去。
+   *   估值对各张牌有一点固定的偏差，EX_FIX 补上（正 = 其实比估的更该明）。没参与定偏差的 56 手里，差 45 分以上的 98% 换了确实更好；四家换成普通档来打也有七成多，平均差的分小一半，所以也乘 REAL。
+   *   差 EX_MIN 分以上才说；几种都差不多好，就挑和我当时只差最少几张的那种。eat = 差的那张牌最后进我自己手里的概率。 */
+  const EX_DEALS = 32, EX_LOOK = 8, EX_MIN = 45, EX_FIX = { [R.HEART_ACE]: 20, [R.PIG]: 20, [R.SHEEP]: -28, [R.DOUBLER]: -15 }, EAT_N = 48;
+  function greedy(net, d) {
+    const l = R.legalFor(d, d.turn);
+    if (l.length < 2) return l[0];
+    const q = AI.v2Q(net, d, d.turn, l);
+    return l[q.reduce((b, v, i) => (v > q[b] ? i : b), 0)];
+  }
+  function dealFor(m, hand, rng) {
+    const rest = [];
+    for (let c = 0; c < 52; c++) if (!hand.includes(c)) rest.push(c);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    const hands = [hand.slice(), rest.slice(0, 13), rest.slice(13, 26), rest.slice(26)];
+    return R.createRound(hands, m.mustLead >= 0 ? hands.findIndex((h) => h.includes(m.mustLead)) : m.leader, m.mustLead, m.rules);
+  }
+  function judgeExpose(m, hand, rng) {
+    const net = AI.v2Net(), own = R.EXPOSABLE.filter((c) => hand.includes(c));
+    if (!net || !own.length || !m.exMe || !m.rules.expose) return null;
+    const had = own.filter((c) => m.exposed.some((e) => e[0] === c)), other = AI.makeV2Exposer(net, 1);
+    const subs = [];
+    for (let k = 0; k < 1 << own.length; k++) subs.push(own.filter((_, i) => k & (1 << i)));
+    const mine = subs.findIndex((x) => x.join() === had.join()), sum = subs.map(() => 0), sq = subs.map(() => 0);
+    const at = (d0, ex, sub) => { const d = R.cloneRound(d0); d.exposed = ex.concat(sub.map((c) => [c, ME])); return d; };
+    const deal = () => { const d = dealFor(m, hand, rng); return [d, [].concat(...[1, 2, 3].map((s) => other(d, s, rng).map((c) => [c, s])))]; };
+    const seen = [];
+    let n = 0;
+    while (n < EX_DEALS) {
+      seen.push(deal());
+      const [d0, ex] = seen[n], v = subs.map((sub) => { const d = at(d0, ex, sub); while (d.turn !== ME) R.playCard(d, d.turn, greedy(net, d)); return Math.max(...AI.v2Q(net, d, ME, R.legalFor(d, ME))) * 100 + sub.reduce((a, c) => a + EX_FIX[c], 0); });
+      v.forEach((x, i) => { const g = x - v[mine]; sum[i] += g; sq[i] += g * g; });
+      if (++n === EX_LOOK && Math.max(...sum) / n < EX_MIN / 2) return null;   // 差得远：不用再算
+    }
+    const g = sum.map((x) => x / n), top = Math.max(...g), far = (x) => own.filter((c) => x.includes(c) !== had.includes(c)).length;
+    if (top < EX_MIN) return null;
+    const i = g.map((x, k) => k).filter((k) => g[k] >= EX_MIN && g[k] >= top * 0.75).sort((a, b) => far(subs[a]) - far(subs[b]) || g[b] - g[a])[0];
+    if (g[i] < SURE * Math.sqrt(Math.max(0, sq[i] / n - g[i] * g[i]) / n)) return null;
+    // 说明用：差的那张（好几张就挑最说明问题的）最后进我自己手里的概率；变压器要看吃到时是赚是亏（s = ±1）。说服不了人的（比如劝别明猪、可自己吃到的概率才三成）就不说
+    const diff = [R.PIG, R.SHEEP, R.HEART_ACE, R.DOUBLER].filter((x) => subs[i].includes(x) !== had.includes(x)), cnt = diff.map(() => 0);
+    for (let k = 0; k < EAT_N; k++) {
+      const [d0, ex] = seen[k] || deal(), d = at(d0, ex, had), all = diff.includes(R.DOUBLER);
+      while (!R.isRoundOver(d) && (all || !diff.every((c) => d.captured.some((x) => x.includes(c))))) R.playCard(d, d.turn, greedy(net, d));
+      diff.forEach((c, j) => { cnt[j] += d.captured[ME].includes(c) && (c !== R.DOUBLER || (R.roundScores(d)[ME] > 0) === subs[i].includes(c)); });
+    }
+    const eat = diff.map((c, j) => ({ c, p: cnt[j] / EAT_N, s: c === R.DOUBLER ? (subs[i].includes(c) ? 1 : -1) : 0 }))
+      .find((x) => { const up = subs[i].includes(x.c), hi = x.p >= 0.4, lo = x.p <= 0.2; return x.c === R.DOUBLER ? x.p >= 0.25 : (x.c === R.SHEEP) === up ? hi : lo; }) || null;
+    return { own, had, best: subs[i], gain: g[i] * REAL, eat };
+  }
   function review(m, post) {
     const hands = [[], [], [], []];
     m.plays.forEach(([s, c]) => hands[s].push(c));
     const r = R.createRound(hands, m.leader, m.mustLead, m.rules), rng = R.makeRng(20261224);
     r.exposed = (m.exposed || []).map((e) => e.slice());
+    if (m.ex) { const h = judgeExpose(m, hands[ME], R.makeRng(20261225)); post({ at: -1, hit: h && Object.assign({ t: -1 }, h) }); }
     m.plays.forEach(([s, c]) => {
       if (s === ME) { const t = r.trickNo, h = (m.auto || []).includes(t) ? null : judge(r, c, rng); post({ at: t, hit: h && Object.assign({ t }, h) }); }
       R.playCard(r, s, c);
@@ -73,5 +125,5 @@
     post({ done: true });
   }
   if (WORKER) root.onmessage = (e) => { try { review(e.data, (x) => root.postMessage(x)); } catch (_) { root.postMessage({ done: true, bad: true }); } };
-  else module.exports = { review, judge, compare };
+  else module.exports = { review, judge, compare, judgeExpose };
 })(typeof self !== 'undefined' ? self : globalThis);
