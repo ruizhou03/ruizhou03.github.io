@@ -3512,13 +3512,13 @@
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
     const canClose = !lastStep && settleClosable();
     openDialog(
-      '<h2>' + title + '</h2>' + (canClose ? '<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' + endMatchBtn('gzr2-end') : '') + econStrip(last) + table +
+      '<h2>' + title + '</h2>' + (canClose ? '<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' : '') + econStrip(last) + table +
       (match.tutorial && match.adv && !GZLEARN ? '<p class="gz-tut-tip">' + inlineCards(TADV().TIP) + '</p>' : '') +   // ?gzlearn=b：进阶教程完成页不加说明（用户 2026-12-09）
       '<div class="gz-actions">' + (lastStep ? '<button type="button" class="gz-btn gz-btn-primary" data-act="to-final" data-autofocus>查看排行榜</button>' : settleActions()) + '</div>',
       (d) => {
         const go = d.querySelector('.gz-dialog-foot .gz-btn-primary');
         if (canRev(last) && go && (lastStep || !match.over)) {
-          go.insertAdjacentHTML('beforebegin', REV_BTN);
+          (d.querySelector('[data-act="end-match"]') || go).insertAdjacentHTML('beforebegin', REV_BTN);
           go.parentNode.classList.add('has-rev');
           d.querySelector('[data-rev]').addEventListener('click', () => openReview(last, match.online && !match.over ? { label: '返回', go: () => {} }   // 联机两局之间：看完回结算页，自己再点准备（2026-12-25 用户报：看完复盘，游戏自己进了下一局——那颗键就是「准备下一局」，和「下一处」在同一个位置）
             : { label: go.textContent, go: () => { if (go.isConnected && !go.disabled) go.click(); } }));
@@ -3529,7 +3529,7 @@
         if (GZTEACH && match.tutorial) d.classList.add('is-tutend');
         if (window.GongzhuDay && window.GongzhuDay.settle) window.GongzhuDay.settle(d);   // 顶上的布景，跟着桌布走（?gzst=0 回旧）
         if (GZRES) growBars(d);
-        renderReadyMarks();
+        renderReadyMarks(); if (online) syncEndMatch();
         dyeNames();   // 先摆好皇冠再排吃牌：以前量的时候还没有皇冠，窄屏上六字会员名那一行的吃牌会被顶到分数上
         d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => rowCaps(row, last));
         if (match.over && GZPV === 'final-c' && !match.tutorial) finalMarks(d, losers);
@@ -4581,7 +4581,7 @@
   // 确认框主键的图标（?gzicon=b）：按键上的字挑；没有对应的就打一个勾
   const CONFIRM_IC = {
     '重开': window.GZIC.p.restart, '离开': window.GZIC.p.leave, '退出': window.GZIC.p.leave, '请他离开': window.GZIC.p.kick,
-    '结束': '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
+    '结束': window.GZIC.p.end,
     '好': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
   CONFIRM_IC['新开'] = CONFIRM_IC['重开'];
@@ -7823,7 +7823,7 @@
         '<button type="button" class="gz-btn gz-btn-primary" data-act="again" data-autofocus' + (someReviewing() ? ' disabled' : '') + '>' + againLabel() + '</button>'
         : quitBtn() + '<button type="button" class="gz-btn gz-btn-primary" data-act="rematch" data-autofocus>回到房间</button>';
     }
-    return (ROOM2 ? '' : endMatchBtn('gz-btn')) + (GZQUIT ? quitBtn() : '') + readyBtn('data-act', ' data-autofocus');
+    return (GZQUIT ? quitBtn() : '') + endMatchBtn('data-act') + readyBtn('data-act', ' data-autofocus');
   }
   /* 准备 ⇄ 取消准备（2026-12-25 用户：点了准备要能换回没准备），结算页和牌桌正中同一颗：没准备 = 红底「准备下一局」，准备了 = 浅底「取消准备」。
    * 视图里有 rev 的服务器才收得回；老服务器照旧灰着写「已准备…」 */
@@ -7869,7 +7869,14 @@
   /* 「不设终点」的房间：房主叫停，按累计分上领奖台。2026-12-25 用户：原来要先关掉结算页、再去菜单里找，直接放在房主的结算页上；
    * 关掉结算页以后牌桌正中也有一颗。确认框开着时先把自己的「准备」收回，不然别人这时点了准备，下一局就开了 */
   const canEndMatch = () => !!(settleClosable() && isHost() && !online.watching && match.rules.end === 'none');
-  const endMatchBtn = (cls, key) => '<button type="button" class="' + cls + '" ' + (key || 'data-act') + '="end-match"' + (canEndMatch() ? '' : ' hidden') + '>结束这一盘</button>';
+  const endMatchBtn = (key) => '<button type="button" class="gz-btn" ' + key + '="end-match"' + (canEndMatch() ? '' : ' hidden') + '><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + window.GZIC.p.end + '</svg>结束这一盘</button>';
+  // 有这颗键时（has-end）：它和「主页面」「复盘」站一排，「准备下一局」自己占一整行；牌桌正中同样排（用户 12-25：单独一颗小圆条挂在角上 / 吊在底下不好看）
+  function syncEndMatch() {
+    const eb = els.dialog.querySelector('[data-act="end-match"]');
+    if (!eb) return;
+    eb.hidden = !canEndMatch();   // 房主换了人 / 改了终点
+    eb.parentNode.classList.toggle('has-end', !eb.hidden);
+  }
   function askEndMatch() {
     if (online.readySent && canUnready()) setReady(false);
     askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'));
@@ -8147,7 +8154,7 @@
       : readyBtn('data-nb');
     // 2026-12-08 用户：正中写「房间」和房号（同房间里那张名帖），两颗键在它下面，不加白底
     const html = GZRC
-      ? rcCardHtml(online.code) + rulesTagsHtml() + '<div class="gzr2-btns">' + res + main + '</div>' + endMatchBtn('gzr2-end', 'data-nb')
+      ? rcCardHtml(online.code) + rulesTagsHtml() + (canEndMatch() ? '<div class="gzr2-btns has-end">' + res + endMatchBtn('data-nb') : '<div class="gzr2-btns">' + res) + main + '</div>'
       : voteOk()
       ? '<div class="gzr2-card gzv-card"><span>房间</span><b>' + esc(online.code) + '</b>' +
         '<button type="button" class="gzv-copy" data-nb="copy" aria-label="复制邀请链接"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">' + MENU_ICONS.room + '</svg></button></div>' +
@@ -8175,8 +8182,7 @@
     }
     const b = els.dialog.querySelector('[data-act="ready"]');
     if (b) { const k = readyLook(); b.disabled = k.off; b.classList.toggle('is-on', k.on); if (b.textContent !== k.text) b.textContent = k.text; }
-    const eb = els.dialog.querySelector('[data-act="end-match"]');
-    if (eb) eb.hidden = !canEndMatch();   // 房主换了人 / 改了终点
+    syncEndMatch();
     const ab = els.dialog.querySelector('[data-act="again"]');
     if (ab && match.over && isHost()) { const t = againLabel(); if (ab.textContent !== t) { ab.textContent = t; ab.disabled = someReviewing(); } }
     // 盘终页：还没换成盘终按钮，或者房主换了人（原房主掉线太久，服务器把房主交给了我 / 别人）就整页重画
@@ -8309,7 +8315,7 @@
   /* ?gzhome=b 房间中间的规则小牌：限时 · 终点 · 玩法（标准 / 改了几条）。房主的那排右下角一支小笔，点了改；客人点了只看 */
   const CHIP_IC = {
     turnSec: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',
-    end: '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
+    end: window.GZIC.p.end,
     rules: '<rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)"/><rect x="10" y="5.5" width="9" height="13" rx="1.6"/><path d="M14.5 10.2c.9-1.2 2.6-.4 2 .9l-2 2.2-2-2.2c-.6-1.3 1.1-2.1 2-.9Z" fill="currentColor" stroke="none"/>',
     pen: G.pen,
     expose: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',   // ?gzexp=b 明牌：一张牌上一只眼睛
