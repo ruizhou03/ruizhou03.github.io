@@ -138,9 +138,9 @@
   function pond(c, k, x) {
     const su = Math.floor(c / 13), r = c % 13, Q = POND[su];
     if ((c === PIG && !x.pig) || (c === CLUB && !x.dbl)) return '';
-    const defs = g2('w' + k, Q.w) + g2('p' + k, Q.p.slice().reverse()) + g2('e' + k, ['#a6d29a', '#5fa083']) + (r === 11 ? g2('v' + k, ['#fffdf6', '#f6ead6']) + g2('x' + k, Q.koi.slice(0, 2)) : '');
+    const defs = g2('w' + k, Q.w) + g2('p' + k, (c === CLUB ? POND[1] : Q).p.slice().reverse()) + g2('e' + k, ['#a6d29a', '#5fa083']) + (r === 11 ? g2('v' + k, ['#fffdf6', '#f6ead6']) + g2('x' + k, Q.koi.slice(0, 2)) : '');
     if (c === PIG) return shell(c, defs, sub(stalk('M20 128C14 104 18 84 25 68', 2.8) + at3(25, 66, 1, pad(k, 0, 0, 30, 60, .5), -14) + at3(9, 45, .586, x.pig)) + mt(wave(k, 114, Q) + pad(k, 22, 121, 27, -30, .3) + pad(k, 80, 119, 25, 200, .3) + hoof(26, 113, -8) + hoof(74, 111, 8) + ring(52, 133, 24)));
-    if (c === CLUB) return shell(c, defs, mt(wave(k, 118, Q)) + sub(at3(9, 38.7, .683, clover(x))) + mt(pad(k, 55, 122, 33, 20, .26) + ring(52, 137, 22)), ' gz-dbl');
+    if (c === CLUB) return shell(c, defs, sub(at3(9, 38.7, .683, clover(x))) + mt(wave(k, 111.500, Q) + ring(59, 114.500, 11) + '<ellipse cx="34" cy="129" rx="14" ry="3" fill="' + Q.wl + '" opacity=".4"/>' + lotus(k, POND[1], 34, 129, .5)), ' gz-dbl');   // 三叶草从水里长出来，脚下不垫荷叶（用户：像是只长在荷叶上）；一朵粉荷点缀，白的缩小了和水纹混在一起
     if (c === SHEEP) return shell(c, defs, mt(wave(k, 112, Q)) + sub(flock('#8a7a5c', '#fffdf6', sheep())) + mt(pad(k, 55, 121, 50, 165, .24) + ring(50, 139, 20)));
     const side = (x, u, a) => pad(k, x, 134, 16 + 2 * u, a, .3) + lotus(k, Q, x, 131.500, .44 + .08 * u);   // 一边一朵整的荷花，托着一片叶
     if (r <= 8) return shell(c, defs, mt(wave(k, 129, Q) + side(14, r / 9, r * 77) + side(86, (r + 1) / 9, r * 77 + 77)));
