@@ -202,10 +202,14 @@
     const A = '#efdccf', B = '#ead2c4', gd = Array.from({ length: 41 }, (_, i) => (i ? 'L' : 'M') + P(i * 2.5) + ' ' + P(22 - 16 * Math.sin(Math.PI * i / 40))).join('');
     return '<div class="sky"><i class="sun"></i>' + cloud(x1, y1, 44, 0) + cloud(x2, y2, 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><i class="bd"></i><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg>';
   }
+  /* 领奖台最前面再加一道坡（2026-12-25 用户：台子底下和第四名之间一刀切，太生硬）：盖住三根台子的脚，坡上是这款桌布的小景，颜色往下化进白地。
+   * 画在 set/<桌布>-front.svg（没有画的桌布用 paper 那张）。用户当天点「六款桌布都上线」，已默认；?gzgd=0 回旧 */
+  const GD = (() => { const q = /[?&]gzgd=(\w+)/.exec(root.location.search); try { if (q) root.sessionStorage.setItem('gzgd.pv', q[1]); return root.sessionStorage.getItem('gzgd.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; } })();
   function podium(d) {
     d.classList.add('has-pod');
     d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" aria-hidden="true">' + backdrop('8%', '22%', '84%', '22%') + '</div>');
     const sky = d.firstElementChild, pod = d.querySelector('.gzp-podium');
+    if (GD) { d.classList.add('has-gd'); pod.insertAdjacentHTML('afterend', '<i class="gzp-front" aria-hidden="true"></i>'); }
     const fit = () => {   // 地面跟着台子脚下走：从结算页接过来时弹窗正在从高收到矮，台子会跟着往上挪，只量一次会对不上
       let y = pod.offsetHeight;
       for (let e = pod; e && e !== d; e = e.offsetParent) y += e.offsetTop;
@@ -231,7 +235,7 @@
   const ST_ART = { vip: ['vip', 'vip-pod'], qing: ['qing', 'qing-pod', 'qing-lead'], pond: ['pond', 'pond-pod', 'pond-lead'], snow: ['snow', 'snow-pod'], wheat: ['wheat', 'wheat-pod', 'wheat-lead'] };
   if (ST) {
     const de = document.documentElement; let was = '';
-    const pre = () => { if (de.dataset.gzft === was) return; was = de.dataset.gzft; (ST_ART[was] || []).forEach((f) => { new Image().src = '/assets/images/gongzhu/set/' + f + '.svg?v=1'; }); };
+    const pre = () => { if (de.dataset.gzft === was) return; was = de.dataset.gzft; (ST_ART[was] || []).concat(GD ? (ST_ART[was] ? was : 'paper') + '-front' : []).forEach((f) => { new Image().src = '/assets/images/gongzhu/set/' + f + '.svg?v=1'; }); };
     pre(); new MutationObserver(pre).observe(de, { attributes: true, attributeFilter: ['data-gzft'] });
   }
   root.GongzhuDay = { scene, walk, pos, step, ic, bar, chest, shop, club, podium, settle };
@@ -406,6 +410,16 @@ html.gzstl[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) { background: linear-grad
 html.gzstl[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) { background: linear-gradient(#eef3f6 0%, #e3ebf1 70%, #dbe6ee); } html.gzstl[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .bd { display: block; background-image: url(/assets/images/gongzhu/set/snow.svg?v=1); } html.gzstl[data-gzft='snow'] .gzdy.is-pod .bd { background-image: url(/assets/images/gongzhu/felt/snow-flakes2.svg?v=3), url(/assets/images/gongzhu/set/snow-pod.svg?v=1); background-position: 0 0, 50% 100%; background-size: 100% auto, 100% auto; } html.gzstl[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .sp { display: none; } html.gzstl[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .gr .e { stroke: #b5cad7; }
 html.gzstl[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) { background: linear-gradient(#fdf7e7 0%, #fbefd0 60%, #f8e4b4); } html.gzstl[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) .bd { display: block; background-image: url(/assets/images/gongzhu/set/wheat.svg?v=1); } html.gzstl[data-gzft='wheat'] .gzdy.is-pod .bd { background-image: url(/assets/images/gongzhu/set/wheat-lead.svg?v=1), url(/assets/images/gongzhu/felt/wheat-birds.svg?v=3), url(/assets/images/gongzhu/set/wheat-pod.svg?v=1); background-position: 0 100%, 27% 16px, 50% 100%; background-size: auto 100%, 54px auto, 100% auto; } html.gzstl[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) .sp { display: none; } html.gzstl[data-gzft='wheat'] .gzdy:is(.is-pod, .is-rd) .gr .e { stroke: #d3a651; }
 .gzdy.is-pod .bd { bottom: 0; }
+/* 台子前面那道坡：图的宽窄跟着弹窗，坡脊始终压在台子脚上 4px；后面那道坡也换成同一片地的颜色 */
+.gz-dialog.has-gd > .gz-dialog-body { margin: 0 -20px; padding: 0 20px; }
+.gzp-front { position: absolute; left: -20px; right: -20px; margin-top: -4px; aspect-ratio: 440 / 92; transform: translateY(-34.8%); pointer-events: none; background: url(/assets/images/gongzhu/set/paper-front.svg?v=1) 0 0 / 100% 100% no-repeat; }
+.has-gd .gzp-rest { position: relative; }
+.has-gd .gzdy.is-pod .gr path:not(.e) { fill: #f6eadb; }
+html.gzstl[data-gzft='vip'] .gzp-front { background-image: url(/assets/images/gongzhu/set/vip-front.svg?v=1); } html.gzstl[data-gzft='vip'] .has-gd .gzdy.is-pod .gr path:not(.e) { fill: #f3e8cd; }
+html.gzstl[data-gzft='qing'] .gzp-front { background-image: url(/assets/images/gongzhu/set/qing-front.svg?v=1); } html.gzstl[data-gzft='qing'] .has-gd .gzdy.is-pod .gr path:not(.e) { fill: #dbe2c2; }
+html.gzstl[data-gzft='pond'] .gzp-front { background-image: url(/assets/images/gongzhu/set/pond-front.svg?v=1); } html.gzstl[data-gzft='pond'] .has-gd .gzdy.is-pod .gr path:not(.e) { fill: #cde4dc; }
+html.gzstl[data-gzft='snow'] .gzp-front { background-image: url(/assets/images/gongzhu/set/snow-front.svg?v=1); } html.gzstl[data-gzft='snow'] .has-gd .gzdy.is-pod .gr path:not(.e) { fill: #f4f8fa; }
+html.gzstl[data-gzft='wheat'] .gzp-front { background-image: url(/assets/images/gongzhu/set/wheat-front.svg?v=1); } html.gzstl[data-gzft='wheat'] .has-gd .gzdy.is-pod .gr path:not(.e) { fill: #f6e0ac; }
 html.gzstl[data-gzft='vip'] .gzdy:is(.is-pod, .is-rd) .sun { background: radial-gradient(circle, #f2dba6 0 40%, rgba(242, 219, 166, .5) 41% 58%, rgba(242, 219, 166, .22) 59% 72%, transparent 73%); } html.gzstl[data-gzft='vip'] .gzdy:is(.is-pod, .is-rd) .cl { display: none; }
 html.gzstl[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) .sun { background: radial-gradient(circle, rgba(255, 255, 255, .62) 0 40%, rgba(255, 255, 255, .34) 41% 58%, rgba(255, 255, 255, .16) 59% 72%, transparent 73%); } html.gzstl[data-gzft='pond'] .gzdy:is(.is-pod, .is-rd) .cl { display: none; }
 html.gzstl[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .sun { background: radial-gradient(circle, #fdf3dc 0 40%, rgba(253, 243, 220, .55) 41% 58%, rgba(253, 243, 220, .28) 59% 72%, transparent 73%); } html.gzstl[data-gzft='snow'] .gzdy:is(.is-pod, .is-rd) .cl { display: none; }
