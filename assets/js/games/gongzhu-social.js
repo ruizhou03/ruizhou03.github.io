@@ -369,9 +369,8 @@
     const picOf = (k, bot) => (bot && isEmx(k) && PIC[k + 'x']) || PIC[k];
     // 珍藏那一页要商店在（价钱、有没有、是不是会员都问 gongzhu-shop-pv.js）；联机等服务器放行
     const emxGear = () => (emx && window.__gzShop && window.__gzShop.emo && (EMX_ONLINE || (host.autoBots && host.autoBots())) ? window.__gzShop.emo : null);
-    // 合成一套（gongzhu-emx.js 的 ONE / ALL）：一页放完，对谁都是同样这些、同样的位置。联机等服务器放行（ONE_ONLINE）
-    const ONE_ONLINE = false;
-    const one = () => (emx && emx.ONE && emxGear() && (ONE_ONLINE || (host.autoBots && host.autoBots())) ? emx.ALL : null);
+    // 合成一套（gongzhu-emx.js 的 ONE / ALL）：一页放完，对谁都是同样这些、同样的位置
+    const one = () => (emx && emx.ONE && emxGear() ? emx.ALL : null);
     const rough = (l, prop) => (one() && !isEmx(prop) ? prop === 'pig' : aiSeat(l));   // 送猪 / 送羊用不用闹腾那版：合成一套以后对谁都一样，送猪用闹腾的、送羊用温和的
     const pagesHtml = () => '<div class="gz-sp-pages" role="tablist">' + [T('social.pgFree', '常用'), T('social.pgMine', '珍藏')].map((t, i) => '<button type="button" role="tab" data-pg="' + i + '" aria-selected="' + (i === emxPage) + '">' + t + '</button>').join('') + '</div>';
     const kindOf = (prop, to) => isEmx(prop) ? (aiSeat(to) ? prop + 'x' : prop) : (prop === 'pig' || prop === 'sheep') && EMO_B && emo2() && rough(to, prop) ? prop + 'x' : prop;

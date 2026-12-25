@@ -438,7 +438,7 @@
     let shop = null, tab = 'back', pick = null;
     const tabs = () => ['back', 'face', 'felt', 'frame', 'emo'].filter((k) => TAB_NAME[k] && ((k !== 'emo' && k !== 'face') || (LAY && DAY())));
     let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
-    const emoSet = () => (EMX.ONE ? EMX.SHELF : EMX.SETS[emoWho]);   // 合成一套（?gzall=b）：一个架子，对谁都是这几样
+    const emoSet = () => (EMX.ONE ? EMX.SHELF : EMX.SETS[emoWho]);   // 合成一套（?gzall=0 回旧）：一个架子，对谁都是这几样
     const pick0 = () => (tab === 'emo' ? emoSet()[0] : null);   // 互动没有「使用中」的那件，进来先看第一样
     const faceHtml = (id, cards, hand) => cards.map((c) => (api.skin ? api.skin.card(c, id, 'gzsh-fc', hand) : '')).join('');
     const COVER = { qing: 23, pond: 23 };   // 小格的封面：默认 ♠K，晴山用桃花树、荷塘用粉荷（和同名桌布上的那棵树、那朵花对得上；12-24 用户：晴山的封面和自己的背景不搭）
@@ -635,7 +635,7 @@
     /* 互动那一栏的演示：坡上站着一个头像，点哪样演哪样，点头像重演；底下「对真人 / 对机器人」换一套，下面的架子跟着换。
      * 用的就是牌桌那套（gongzhu-social.js 再开一个，挂在商店页上），所以看到的和牌桌上一模一样 */
     let demo = null, demoFx = null, demoT = 0, demoT2 = 0;
-    // 合成一套（?gzall=b）：坡上站两个，前面大的先演，演完换后面那个上来再演一遍；点谁谁上来演，不要切换按钮
+    // 合成一套（?gzall=0 回旧）：坡上站两个，前面大的先演，演完换后面那个上来再演一遍；点谁谁上来演，不要切换按钮
     const duoHtml = () => { const A = window.GongzhuAvatars; if (EMX.ONE) return '<div class="gzsh-duo is-one">' + [['me', myFace()], ['bot', A ? A.svg(A.ROBOT[0].id) : '']].map(([w, f]) => '<span class="gzsh-dpos" data-who="' + w + '"><span class="gzsh-dav"><span class="gzsh-face">' + f + '</span></span></span>').join('') + '</div>'; return '<div class="gzsh-duo"><span class="gzsh-dav"><span class="gzsh-face me">' + myFace() + '</span><span class="gzsh-face bot">' + (A ? A.svg(A.ROBOT[0].id) : '') + '</span></span><span class="gzsh-dwho"><button type="button" data-who="me">对真人</button><button type="button" data-who="bot">对机器人</button></span></div>'; };
     function demoStop() {
       clearTimeout(demoT); clearTimeout(demoT2);

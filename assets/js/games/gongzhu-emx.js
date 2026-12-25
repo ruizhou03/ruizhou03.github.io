@@ -20,8 +20,8 @@
    * 免费的 8 样对谁都是同一段动画，用哪一段是用户挨个定的：献花 / 鼓掌 / 叫醒 / 泼水 / 送羊 = 原来对真人那版，鸡蛋 / 锤子 / 送猪 = 原来对机器人那版；
    * 珍藏的四样还是对真人、对机器人各一种演法。
    * 撤下的：拔电源（「给人充电不是很合理」）、锦鲤、滑板（用户：先暂时拿走，「稿子不要先删掉，可能以后会用回来」→ 想放回来：ALL 和 SHELF 里加上 skate，再凑够整排）。
-   * 预览 ?gzall=b：面板一页 4×3 放下 ALL，商店去掉「对真人 / 对机器人」切换。联机要等服务器放行，先只在单机 */
-  const ONE = /[?&]gzall=b/.test(root.location.search);
+   * 面板一页 4×3 放下 ALL，商店去掉「对真人 / 对机器人」切换。默认开，?gzall=0 回旧的两套两页 */
+  const ONE = !/[?&]gzall=0/.test(root.location.search);
   const ALL = ['flower', 'clap', 'rooster', 'water', 'egg', 'hammer', 'pig', 'sheep', 'tea', 'pinch', 'fire', 'ufo'];   // 四个一排、三排满（用户：要排满整排）
   const SHELF = ['tea', 'pinch', 'fire', 'ufo'];   // 商店架子，和面板最后一排一样
   const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', skate: '滑板', plug: '拔电源' };
