@@ -32,6 +32,8 @@
     calm: [DOTS, SMILE],
     happy: ['<path d="M42 68q8-10 16 0M82 68q8-10 16 0" ' + ink(4) + '/>', OPEN],
     sad: [brow('M42 53.500q6-1 11.500-5.500M98 53.500q-6-1-11.500-5.500') + DOTS, '<path d="M62 107q8-6 16 0" ' + ink(3) + '/>'],
+    // 可怜巴巴：眼睛水汪汪的、嘴往下撇（救济粮那只扒着碗的）
+    beg: [brow('M39 53q6.500-1.500 12-6.500M101 53q-6.500-1.500-12-6.500') + [49, 91].map((x) => g('', '<ellipse cx="' + x + '" cy="67" rx="7.600" ry="8.800" fill="' + INK + '"/><circle cx="' + (x - 2.6) + '" cy="63.400" r="2.900" fill="#fff"/><circle cx="' + (x + 2.8) + '" cy="70.600" r="1.500" fill="#fff"/>', 'p2-bl')).join(''), '<path d="M61.500 107.500q8.500-7.500 17 0" ' + ink(3) + '/>'],
     sleep: ['<path d="M42 64q8 8 16 0M82 64q8 8 16 0" ' + ink(4) + '/>', '<path d="M64 103q6 4 12 0" ' + ink(3) + '/>'],
     hmm: [eye(52, 64) + eye(92, 64) + brow('M42 52.500q6-1.500 13 .5M85 47q7-5 13 .5'), '<path d="M61 104.500q4.500-4 9-.8t9-1.200" ' + ink(3) + '/>'],
     talk: [DOTS, '<ellipse cx="70" cy="106" rx="6" ry="6" fill="#8a2f45"/>'],
@@ -171,19 +173,22 @@
     g('translate(164 7)', '<path d="M-5.500 62h11v76h13v10.500h-7v8.500h7v11H-5.500Z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="2.600" stroke-linejoin="round"/><ellipse cy="43" rx="27" ry="23" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="2.800"/><g fill="' + CREAM + '" stroke="' + GOLD_D + '" stroke-width="2.200"><ellipse cx="-8.500" cy="44" rx="4.600" ry="7.400"/><ellipse cx="8.500" cy="44" rx="4.600" ry="7.400"/></g>') +
     g('translate(-20 0)', arm([137, 119, 168, 126, 182, 110])) + star(18, 40, 8, 0) + star(24, 102, 5, 2)));
 
-  /* ── 救济粮：没领 = 扒着空碗发愁掉泪；领到 = 碗里一堆猪币、笑。drop = 刚领到，猪币一枚枚落进碗里。
-   * 图层：猪 → 碗口 → 蹄子（扒在碗的内沿，用户 12-12）→ 猪币 → 碗身前半 ── */
-  const PILE = [[60, 104, 27], [113, 104, 27], [86, 99, 28], [71, 110, 25], [104, 110, 25]];
-  S.relief = (full, drop) => {
-    const hd = (m) => headAt(head(m), 100, 56, .88);
-    const sad = g('', hd('sad') + '<path class="gzart-tear" d="M76 62q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>', 'gzart-sigh' + (drop ? ' gzart-was' : '')), happy = g('', hd('happy'), 'gzad-head' + (drop ? ' gzart-now' : ''));
-    return svg(shadow() +
-      g('translate(0 -7)', sit('', { feet: false, heads: g('translate(0 7)', drop ? sad + happy : full ? happy : sad), arms: '' })) +
-      '<path d="M78 166h44l4 10H74Z" fill="#8e2a20"/><ellipse cx="100" cy="121" rx="63" ry="12" fill="#f6e8cf" stroke="#7a2018" stroke-width="2.600"/><ellipse cx="100" cy="123.500" rx="55" ry="8.500" fill="#e2cfae"/>' + both([67, 105, 40, 116, 75, 121], 15) +
-      (full ? PILE.map(([x, y, w], i) => '<g' + (drop ? ' class="gzart-drop" style="--i:' + i + '"' : '') + '>' + coin(x, y, w) + '</g>').join('') : '') +
+  /* ── 救济粮：下巴搁在碗边、两只小蹄子从碗后面搭过来勾着碗的内壁，水汪汪地看着你（用户 2026-12-25：扁平版胳膊圈在碗里，没有原来那种勾着碗的可怜劲了）。
+   * n = 碗里几枚猪币（不给 = 没领到 0 枚 / 领够了一碗）；had = 刚领之前就有几枚；drop = 刚领到，新的几枚从上面落进来，够了（full）猪才抬起头笑。
+   * 图层：猪 → 碗口 → 蹄子 → 猪币 → 碗身前半 ── */
+  const PILE = [[60, 104, 27], [113, 104, 27], [86, 99, 28], [71, 110, 25], [104, 110, 25]], FILL = [3, 4, 0, 1, 2];   // FILL：先落碗底靠前的，再落后排
+  const paw = g('translate(60 112) rotate(-8)', '<path d="M-10.500 1V-5a10.500 10.500 0 0 1 21 0V5a10.500 8.500 0 0 1-21 0Z" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="' + RIMW + '"/><path d="M-10.500 2q10.500-4.500 21 0V5a10.500 8.500 0 0 1-21 0Z" fill="' + HOOF + '" stroke="' + HOOF + '" stroke-width="' + RIMW + '" stroke-linejoin="round"/><path d="M0 6.500V13" ' + st(2, '#7d3b4e') + '/>');
+  S.relief = (full, drop, n, had) => {
+    n = n == null ? (full ? 5 : 0) : n; had = drop ? had || 0 : n;
+    const hd = (m, y) => headAt(head(m), 100, y, .96), turn = drop && full;   // turn：两张脸对齐叠着，笑脸在上面显出来，整个头往上抬
+    const sad = g(turn ? 'translate(0 -12)' : '', g('', hd('beg', 66) + '<path class="gzart-tear" d="M74 70q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>', 'gzart-sigh')), happy = g('', hd('happy', 54), turn ? 'gzart-bob' : 'gzad-head');
+    return svg((turn ? '<g style="--w:' + f(0.5 + (n - had - 1) * 0.12) + 's">' : '<g>') + shadow() +   // --w：等猪币都落完再笑
+      g('translate(0 -7)', sit('', { feet: false, heads: g('translate(0 7)', turn ? g('', g('', sad, 'gzart-was') + g('', happy, 'gzart-now'), 'gzart-up') : full ? happy : sad), arms: '' })) +
+      '<path d="M78 166h44l4 10H74Z" fill="#8e2a20"/><ellipse cx="100" cy="121" rx="63" ry="12" fill="#f6e8cf" stroke="#7a2018" stroke-width="2.600"/><ellipse cx="100" cy="123.500" rx="55" ry="8.500" fill="#e2cfae"/>' + paw + mir(paw, 200) +
+      PILE.map(([x, y, w], i) => { const k = FILL.indexOf(i); return k >= n ? '' : '<g' + (k >= had ? ' class="gzart-drop" style="--i:' + (k - had) + '"' : '') + '>' + coin(x, y, w) + '</g>'; }).join('') +
       '<path d="M37 121C39 153 62 171 100 171S161 153 163 121C159 129.500 133 133 100 133S41 129.500 37 121Z" fill="' + RED + '" stroke="#7a2018" stroke-width="2.600" stroke-linejoin="round"/>' +
       '<path d="M43 134c14 6 36 8 57 8s43-2 57-8" ' + st(3, '#f3d9a0') + '/>' + g('translate(100 156)', '<ellipse rx="12" ry="8" fill="#f3d9a0"/><g fill="' + RED + '"><ellipse cx="-4.300" rx="2" ry="3.200"/><ellipse cx="4.300" rx="2" ry="3.200"/></g>') +
-      (full ? g('', TW(), drop ? 'gzart-now' : '') : ''));
+      (full ? g('', TW(), turn ? 'gzart-now' : '') : '') + '</g>');
   };
 
   /* ── 广告位招租：趴在牌子后面，点它瞪你一眼（220×210 格） ── */

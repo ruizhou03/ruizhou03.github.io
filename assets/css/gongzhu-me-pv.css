@@ -673,28 +673,55 @@
 .gzmp-tkpane[hidden] { display: none; }
 .gzmp.tk-a .gzmp-tkpane .gzmp-tk:first-child { border-top: 0; }
 
-/* ?gzrelief=b（2026-12-12 预览）：松露不够 / 输光的救济粮卡（gongzhu-me-pv.js broke），照百变小咪「小鱼干不够了」 */
-.gzrl { color: #1d1b18; }
-.gzrl .gzmp-rc { width: min(300px, 100%); grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 22px 20px 16px; }
-.gzrl .gzme-low-t { font-size: 19px; }
-.gzrl-pills { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.gzrl-pills > i { font: 600 18px/1 'GZ Num', Georgia, serif; font-style: normal; color: #8a8275; }
-.gzrl-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px 6px 8px; border-radius: 999px; background: #ebe5d8; font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
-.gzrl-pill b { font: inherit; }
-.gzrl-pill .gzme-coin { width: 20px; height: 20px; }
-.gzrl-pill.is-low b { color: #b4392c; }
-.gzrl-pill.is-need { background: #f0d9cf; padding-left: 12px; font-size: 15px; }
+/* 猪币不够 / 输光的弹窗（gongzhu-me-pv.js broke、poor）。2026-12-25 用户嫌「小气、窄」，重排：宽到两边只留 20px，上面一幕景、猪扒着碗高出弹窗上沿，照商店购买弹窗（.gzcb）的路数 */
+.gzrl { color: #1d1b18; background: rgba(29, 27, 24, .42); }
+.gzrl .gzmp-rc { --sh: 176px; --h1: #ddd3c6; --h2: #d2c6b7; position: relative; box-sizing: border-box; width: min(350px, 100%); grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; border-radius: 24px; }
+.gzrl .gzmp-rc.is-ok { --h1: #f3ddc6; --h2: #eed0b6; }
+.gzrl-sc { position: relative; width: 100%; height: var(--sh); border-radius: 22.5px 22.5px 0 0; overflow: hidden; background: linear-gradient(#fdf0dc, #fbe3cd); }
+.gzrl-sc > * { position: absolute; }
+.gzrl-sc .dim { inset: 0; background: linear-gradient(#e6e4de, #efe7db); transition: opacity .7s; }   /* 还不够：天阴着；够了放晴 */
+.gzrl-sc .sun { left: 50%; top: 26px; width: 210px; height: 210px; margin-left: -105px; border-radius: 50%; background: radial-gradient(circle, #ffe3a3 0 46%, rgba(255, 227, 163, .45) 47% 62%, rgba(255, 227, 163, .2) 63% 100%); opacity: 0; transform: translateY(70px); transition: transform .9s cubic-bezier(.2, .8, .3, 1), opacity .5s; }
+.gzrl .is-ok .dim { opacity: 0; } .gzrl .is-ok .sun { opacity: 1; transform: none; }
+.gzrl-sc .cl { animation: gzrl-cl 26s ease-in-out var(--d) infinite alternate; }
+@keyframes gzrl-cl { to { transform: translateX(16px); } }
+.gzrl-sc .hl { left: 0; bottom: 0; width: 100%; height: 120px; } .gzrl-sc .hl path { transition: fill .7s; }
+.gzrl-sc .rg { left: 0; bottom: -1px; width: 100%; height: 44px; }
+.gzrl-sc .rg .f { fill: #fffdf8; } .gzrl-sc .rg .e { fill: none; stroke: #dccbb2; stroke-width: 4; vector-effect: non-scaling-stroke; }
+.gzrl .gzart { position: absolute; left: 50%; top: calc(var(--sh) - 204px); width: 220px; margin: 0 0 0 -110px; pointer-events: none; }
+.gzrl .gzart > .gzme-coin { display: block; width: 72px; margin: 76px auto 0; }
+.gzrl-bd { width: 100%; box-sizing: border-box; padding: 6px 20px 20px; display: grid; justify-items: center; }
+.gzrl .gzme-low-t { font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: .06em; }
+/* 现在有多少 / 要多少：左边金色按比例涨，右边斜着接一截写这一场要多少（形状同购买弹窗的会员价横条 .gzcb-dc） */
+.gzrl-bar { width: 100%; height: 52px; margin: 12px 0 6px; display: flex; border-radius: 14px; overflow: hidden; position: relative; background: #f3ecdf; }
+.gzrl-bar::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.2px rgba(120, 82, 30, .22); pointer-events: none; }
+.gzrl-bar .l { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding-right: 7px; }
+.gzrl-bar .l > i { position: absolute; left: 0; top: 0; bottom: 0; margin-right: -14px; background: linear-gradient(#f8e3ac, #eecb79); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); transition: width .8s .25s cubic-bezier(.3, .7, .3, 1); }
+.gzrl-pill { position: relative; display: inline-flex; align-items: center; gap: 6px; font: 700 22px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.gzrl-pill b { font: inherit; } .gzrl-pill .gzme-coin { width: 24px; height: 24px; }
+.gzrl-pill b { transition: color .4s; } .gzrl-pill.is-low b { color: #b4392c; } .gzrl .is-ok .gzrl-pill b { color: #1d1b18; }
 .gzrl-pill.is-pop { animation: gzme-pop 0.4s ease-out; }
-.gzrl-tasks { width: 100%; border: 1.5px solid #1d1b18; border-radius: 12px; overflow: hidden; text-align: left; }
-.gzrl-tasks p { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 10px 8px 14px; min-height: 50px; box-sizing: border-box; border-top: 1px solid rgba(29, 27, 24, .12); font-size: 15px; font-weight: 600; }
+.gzrl-bar .r { position: relative; flex: none; display: flex; align-items: center; gap: 5px; margin-left: -14px; padding: 0 16px 0 28px; font-size: 14px; font-weight: 600; white-space: nowrap; color: #6d2b20; background: #f1d5c9; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); transition: background .5s, color .5s; }
+.gzrl-bar .r b { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzrl .is-ok .gzrl-bar .r { color: #4a3408; background: #e2b95c; }
+.gzrl-tasks { width: 100%; text-align: left; }
+.gzrl-tasks p { display: flex; align-items: center; gap: 12px; margin: 0; padding: 7px 0; min-height: 60px; box-sizing: border-box; border-top: 1px solid rgba(29, 27, 24, .1); font-size: 16px; font-weight: 600; }
 .gzrl-tasks p:first-child { border-top: 0; }
-.gzrl-tasks button, .gzrl-tasks em { flex: none; width: 5.6em; padding: 8px 0; white-space: nowrap; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1; font-family: inherit; text-align: center; box-sizing: border-box; }
-.gzrl-tasks button { border: 1.5px solid #1d1b18; background: #b4392c; color: #fffdf8; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzrl-tasks .ic { flex: none; width: 38px; height: 38px; } .gzrl-tasks .ic svg { display: block; width: 100%; height: 100%; }
+.gzrl-tasks p > span { flex: 1; min-width: 0; }
+.gzrl-tasks button, .gzrl-tasks em { flex: none; width: 5.8em; padding: 10px 0; white-space: nowrap; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1; font-family: inherit; text-align: center; box-sizing: border-box; }
+.gzrl-tasks button { border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
+.gzrl-tasks button.is-go { background: #b4392c; color: #fffdf8; }   /* 当场能领的才是红的；「前往」是白的，同任务页 */
 .gzrl-tasks button:active { transform: translateY(2px); box-shadow: none; }
-.gzrl-tasks em { font-style: normal; border: 1.5px solid #cfc6b6; background: #ebe5d8; color: #a69c8a; box-shadow: 0 2px 0 #cfc6b6; }
-.gzrl-acts { width: 100%; display: grid; gap: 4px; }
-.gzrl-acts .gzmp-btn { width: 100%; height: 44px; font-size: 16px; }
-.gzrl-x { border: 0; background: none; padding: 9px; font-size: 15px; font-weight: 600; line-height: 1; font-family: inherit; color: #6a6358; cursor: pointer; }
+.gzrl-tasks em { font-style: normal; border: 1.5px solid #d9cfbd; background: #f0eadd; color: #a69c8a; }
+.gzrl-acts { width: 100%; display: flex; gap: 12px; margin-top: 10px; }
+.gzrl-acts .gzmp-btn { min-width: 0; flex: 0 0 34%; height: 48px; border-radius: 24px; padding: 0; font-size: 16px; font-weight: 700; } .gzrl-acts .gzmp-btn.is-pri { flex: 1; }
+@media (max-width: 359px) { .gzrl-bar .r { padding: 0 11px 0 23px; font-size: 13px; gap: 4px; } .gzrl-bar .r b { font-size: 15px; } .gzrl-pill { font-size: 18px; gap: 4px; } .gzrl-pill .gzme-coin { width: 20px; height: 20px; } .gzrl-bd { padding-left: 16px; padding-right: 16px; } .gzrl-tasks p { gap: 9px; } .gzrl-tasks .ic { width: 34px; height: 34px; } }
+/* 屏矮（老手机、浏览器上下两条栏都在）：景收矮，猪跟着缩 */
+@media (max-height: 640px) { .gzrl .gzmp-rc { --sh: 128px; } .gzrl .gzart { top: calc(var(--sh) - 150px); width: 162px; margin-left: -81px; } .gzrl-sc .hl { height: 90px; } .gzrl-sc .rg { height: 34px; } .gzrl-bar { height: 46px; margin-top: 8px; } .gzrl-tasks p { min-height: 52px; padding: 5px 0; } .gzrl-acts { margin-top: 6px; } .gzrl-bd { padding-bottom: 16px; } }
+/* 又矮又宽（电脑上窗口压扁）：景放左边，字和键放右边 */
+@media (max-height: 480px) and (min-width: 560px) { .gzrl .gzmp-rc { --sh: 100%; width: min(600px, 100%); grid-template-columns: 210px minmax(0, 1fr); } .gzrl-sc { border-radius: 22.5px 0 0 22.5px; min-height: 230px; } .gzrl .gzart { left: 105px; top: auto; bottom: 14px; } .gzrl-bd { padding-top: 16px; } }
+@media (prefers-reduced-motion: reduce) { .gzrl-sc *, .gzrl-bar * { transition: none !important; animation: none !important; } }
+
 /* 第二轮（2026-12-12 用户）：任务行的键不管「领取 / 已领取 / 已领完 / 前往 / 已完成」一样大（定宽，不随字数撑） */
 .gzmp-tk button, .gzmp-tk em { width: 5.6em; min-width: 0; padding-left: 0; padding-right: 0; box-sizing: border-box; white-space: nowrap; }
 /* 不够时灰掉的键（卡上的「下一局」、结算页的「下一局」），点了摇头 */
@@ -707,8 +734,8 @@
 .gzmp-hr { display: inline-flex; align-items: center; gap: 8px; }
 .gzmp-ad.gzmp-ad2 { height: 24px; padding: 0 9px 0 6px; border-radius: 12px; border-color: #1d1b18; background: #f3eee3; color: #1d1b18; font-size: 12.5px; box-shadow: 0 1.5px 0 #1d1b18; }
 .gzmp-ad.gzmp-ad2 .gzme-play { width: 12px; height: 12px; }
-.gzmp-tk button.ad, .gzrl-tasks button.ad { display: inline-flex; align-items: center; justify-content: center; gap: 2px; background: #f3eee3; color: #1d1b18; }
-.gzmp-tk button.ad .gzme-play, .gzrl-tasks button.ad .gzme-play { width: 12px; height: 12px; }
+.gzmp-tk button.ad { display: inline-flex; align-items: center; justify-content: center; gap: 2px; background: #f3eee3; color: #1d1b18; }
+.gzmp-tk button.ad .gzme-play { width: 12px; height: 12px; }
 .gzmp-tk button.ad.go { background: #fffdf8; }   /* ?gzadt=b：「观看」跟「去完成」同底色（2026-12-17 用户） */
 .gzmp-act.is-rw > .mk.off { border-color: #d9cfbd; color: #b9b2a4; cursor: default; }
 .gzmp-act.is-rw > .mk.off.gzrl-shake { animation: gzme-shake 0.36s ease-in-out; }
@@ -742,24 +769,12 @@
 /* 救济粮看视频领（2026-12-12 用户）：还是红键，只在「领取」前多一个 ▶ */
 .gzrl-tasks button.ad2 { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
 .gzrl-tasks button.ad2 .gzme-play { width: 12px; height: 12px; }
-/* 商店、会员中心的「猪币不够了」（2026-12-24 用户：告诉他怎么赚）：名字下面写今天还能得多少 */
-.gzrl-ways .gzrl-tasks p { min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
-.gzrl-tasks span { display: grid; gap: 5px; line-height: 1; }
+/* 名字下面写能得多少 */
+.gzrl-tasks span { display: grid; gap: 6px; line-height: 1; }
 .gzrl-tasks small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; line-height: 1; color: #8a8275; }
 .gzrl-tasks small b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a87a1e; }
 .gzrl-tasks small .gzme-coin { width: 15px; height: 15px; }
 .gzrl-tasks small i { margin-left: 7px; font: 600 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
-.gzrl-ways .gzrl-pill { font-family: 'GZ Num', 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; white-space: nowrap; }
-.gzrl-ways .gzmp-rc { width: min(340px, 100%); }
-.gzrl-ways .gzrl-pills { gap: 8px; }
-.gzrl-ways .gzart { width: 132px; }
-@media (max-width: 350px) { .gzrl-ways .gzrl-pill { font-size: 15px; padding-right: 10px; } .gzrl-ways .gzrl-pill.is-need { font-size: 14px; padding-left: 10px; } .gzrl-ways .gzrl-pills { gap: 6px; } }
-@media (max-height: 640px) { .gzrl-ways .gzmp-rc { gap: 10px; padding: 14px 18px 10px; } .gzrl-ways .gzart { width: 84px; } .gzrl-ways .gzrl-tasks p { min-height: 46px; padding-top: 4px; padding-bottom: 4px; } }
-/* 手机横过来：图和余额放左边，怎么赚放右边 */
-@media (max-height: 480px) and (min-width: 560px) {
-  .gzrl-ways .gzmp-rc { width: min(560px, 100%); grid-template-columns: 200px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 20px; align-items: center; }
-  .gzrl-ways .gzart { width: 110px; align-self: end; } .gzrl-ways .gzrl-pills { flex-wrap: wrap; } .gzrl-ways .gzrl-pills > i { display: none; }
-  .gzrl-ways .gzrl-tasks { grid-column: 2; grid-row: 1 / span 4; } .gzrl-ways .gzrl-acts { grid-column: 1; align-self: start; } }
 /* 挂在 body 上的弹窗（救济粮卡、积分不够卡、广告位招租）在牌桌 / 「我的」外面，字体继承不到 → 自己写上自带字体（2026-12-12 用户：有的字没用上） */
 .gzme-low, .gzad, .gzme-low button, .gzad button { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
 /* ?gzart=b（2026-12-12 预览）签到成功 / 救济粮卡的插画（照暂停页打盹猪的路数） */
@@ -774,11 +789,14 @@
 /* 领到救济粮：金币一枚枚从上面落进碗里（落到底弹一下），落完猪的愁脸换成笑脸、星星出来 */
 .gzart-drop { animation: gzart-drop .5s cubic-bezier(.5,0,.8,.6) both; animation-delay: calc(.1s + var(--i) * .12s); }
 @keyframes gzart-drop { 0% { transform: translateY(-140px); opacity: 0; } 15% { opacity: 1; } 82% { transform: translateY(3px); } 100% { transform: translateY(0); } }
-.gzart-was { animation: gzart-out .2s ease .75s forwards; }
-.gzart-now { opacity: 0; animation: gzart-in .25s ease .75s forwards; }
+.gzart-was { animation: gzart-out 1ms linear calc(var(--w, .75s) + .25s) forwards; }   /* 笑脸全显出来了再抽走底下那张，中间不透；--w = 等猪币落完 */
+.gzart-now { opacity: 0; animation: gzart-in .25s ease var(--w, .75s) forwards; }
+.gzart-bob { animation: gzart-bob 1.4s ease-in-out calc(var(--w, .75s) + .5s) infinite; } @keyframes gzart-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-6px); } }
+.gzart-up { animation: gzart-up .5s cubic-bezier(.3, 1.4, .5, 1) var(--w, .75s) both; }   /* 够了：从趴在碗边抬起头 */
+@keyframes gzart-up { 0% { transform: translateY(12px); } 100% { transform: none; } }
 @keyframes gzart-out { to { opacity: 0; } }
 @keyframes gzart-in { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .gzart-hug, .gzart-sigh, .gzart-tear, .gzart-drop { animation: none; } .gzart-was { opacity: 0; animation: none; } .gzart-now { opacity: 1; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gzart-hug, .gzart-sigh, .gzart-tear, .gzart-drop, .gzart-up, .gzart-bob { animation: none; } .gzart-was { opacity: 0; animation: none; } .gzart-now { opacity: 1; animation: none; } }
 
 /* ?gzhl=a|b（2026-12-12 预览）：每局结算页我那行的底色。a 加分浅绿、扣分红、0 分中性；b 一律淡金（不带输赢的意思） */
 .gzhl-a .gzb-row.is-me.me-up { background: rgba(61, 125, 79, 0.08); box-shadow: inset 0 0 0 1px rgba(61, 125, 79, 0.24); }
