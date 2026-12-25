@@ -18,6 +18,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const TO = '<svg viewBox="0 0 44 16" aria-hidden="true"><path d="M2 8h38M33 2l7 6-7 6" fill="none" stroke="#c9a96e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const FST = (/[?&]gzfst=([ab])/.exec(location.search) || [])[1] || '';
   const STEP = 110;   // 走一轮至少这么久：算得再快，也看得见是从头走过来的
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.600 1.500 12 1.500 7.500 1.500 4.200 4 2 6.900 2 9.100 2 11 3.200 12 5.200 13 3.200 14.900 2 17.100 2 20 2 22.500 4.200 22.500 7.500 22.500 12 19 15.600 12 21Z" fill="#c0392f"/></svg>';
   /* 没有可惜的那一页（用户 2026-12-24：底下别大片留白）：山脊底下接着画成一整片山坡，一层比一层近、比一层绿，
@@ -250,6 +251,7 @@
       const dl = (i) => (anim && i > x.me ? 'animation-delay:' + (420 + (i - x.me) * 190) + 'ms' : ''), end = 420 + (4 - x.me) * 190 + 160;
       const other = (s) => { const i = P(s), c = x.plays[i][1]; return '<div class="gzrv-o"><span class="gzrv-who"><i>' + o.faces[s] + '</i><b>' + esc(o.names[s]) + '</b></span><span class="gzrv-p' + (anim && i > x.me ? ' in' : '') + (x.win === s ? ' win' : '') + '" style="' + dl(i) + '">' + cd(c) + '</span><small>' + (i ? '' : '先出') + '</small></div>'; };
       const mine = x.plays[x.me][1];
+      if (FST) { turnRow(x, h, anim, end); hand(x.hand, [mine], h ? [h.best] : []); foot(); return; }
       $('.gzrv-st').className = 'gzrv-st' + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '');
       $('.gzrv-st').innerHTML = '<h3>第 ' + (t + 1) + ' 轮</h3><div class="gzrv-r">' + other(3) + other(2) + other(1) + '</div>' +
         '<div class="gzrv-m"><div class="gzrv-o"><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '" ' + (anim ? 'style="animation-delay:260ms"' : '') + '>' + cd(mine) + '</span>' + (h ? whyHtml(h.why, 'a') : '') + '</div>' +
@@ -257,6 +259,22 @@
           '<div class="gzrv-o is-good" ' + (anim ? 'style="animation-delay:' + (end + 120) + 'ms"' : '') + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + whyHtml(h.why, 'b') + '</div>' : '') + '</div>';
       hand(x.hand, [mine], h ? [h.best] : []);
       foot();
+    }
+    /* ?gzfst=a|b（2026-12-25 用户：我先出的那一轮，看着像是另外三家先出了方块、我跟的）：另外三家改成按出牌先后从左到右排，不再照牌桌左 / 上 / 右摆。
+     * a：我先出的那一轮，把我那一块提到最上面，另外三家排在底下，写「他们跟的」；我跟牌的轮还是另外三家在上面
+     * b：四家（连我自己）按先后排成一排，头一家写「先出」；可惜的那一轮底下再摆「你出的 → 更好的」 */
+    function turnRow(x, h, anim, end) {
+      const st = $('.gzrv-st'), mine = x.plays[x.me][1], de = (ms) => (anim ? ' style="animation-delay:' + ms + 'ms"' : ''), late = (i) => anim && i > x.me;
+      const slot = (i) => { const [s, c] = x.plays[i]; return '<div class="gzrv-o' + (s ? '' : ' is-me') + '"><span class="gzrv-who"><i>' + o.faces[s] + '</i><b>' + (s ? esc(o.names[s]) : '你') + '</b></span><span class="gzrv-p' + (late(i) ? ' in' : '') + (x.win === s ? ' win' : '') + '"' + (late(i) ? de(420 + (i - x.me) * 190) : '') + '>' + cd(c) + '</span><small>' + (i ? '' : '先出') + '</small></div>'; };
+      const lead = FST === 'a' && !x.me && (S.done || S.user), AR = '<span class="gzrv-ar"></span>';   // 头像一路走过去的时候不对调，免得两块上下跳
+      const here = '<span class="gzrv-me"><i>' + o.faces[0] + '</i><b>你</b></span>';   // a：另外三家那一排里，轮到我的地方放我的头像
+      const them = [0, 1, 2, 3].filter((i) => !lead || i !== x.me).map((i) => (FST === 'a' && i === x.me ? here : slot(i))).join(AR);
+      const cmp = '<div class="gzrv-m"><div class="gzrv-o"' + (FST === 'b' ? de(end) : '') + '><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '"' + (FST === 'a' ? de(260) : '') + '>' + cd(mine) + '</span>' + (h ? whyHtml(h.why, 'a') : '') + '</div>' +
+        (h ? '<div class="gzrv-to"' + de(end) + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.why ? '<small class="wt">' + WHAT[h.why.k] + '</small>' : '') + '</div>' +
+          '<div class="gzrv-o is-good"' + de(end + 120) + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + whyHtml(h.why, 'b') + '</div>' : '') + '</div>';
+      const row = '<div class="gzrv-r">' + them + '</div>';
+      st.className = 'gzrv-st is-f' + FST + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '') + (lead ? ' is-lead' : '');
+      st.innerHTML = '<h3>第 ' + (S.at + 1) + ' 轮</h3>' + (lead ? cmp + '<div class="gzrv-fl"><span class="gzrv-lb">他们跟的</span>' + row + '</div>' : row + (FST === 'a' || h ? cmp : ''));
     }
     // 说明那一行：一句短话，说到牌就摆那张牌、不写字（用户 2026-12-25）。变压器是赚是亏看当时的分，所以前面带上正分 / 负分
     const eatHtml = (e) => '<span>' + (e.s ? (e.s > 0 ? '正' : '负') + '分' : '') + '吃到</span>' + card(e.c, 'gzrv-c is-s' + (had.includes(e.c) ? ' is-exposed' : ''), false) + '<span>的概率</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(e.p * 20) * 5)) + '%</b>';
@@ -417,6 +435,14 @@
 .gzrv-to { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100px; height: calc(var(--m) * 1.44); margin-top: 26px; } .gzrv-to b { font-size: 28px; line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums; } .gzrv-to b i { margin-left: 2px; font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; } .gzrv-to svg { width: 44px; height: 16px; }
 .gzrv-to small { font-size: 13px; line-height: 1; color: #8a7a68; white-space: nowrap; } .gzrv-to .wt { position: absolute; left: 0; right: 0; top: calc(100% + 7px); line-height: 34px; text-align: center; }
 .gzrv-w { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; color: #1d1b18; } .gzrv-w .gz-num { font-size: 20px; font-variant-numeric: lining-nums; } .gzrv-w .gzrv-c { --q: 22px; border-radius: 3px; }
+/* ?gzfst=a|b：按出牌先后从左到右 */
+.gzrv-st:is(.is-fa, .is-fb) .gzrv-r { display: flex; justify-content: center; } .gzrv-st:is(.is-fa, .is-fb) .gzrv-r .gzrv-o { flex: 1 1 0; } .gzrv-ar { flex: none; width: 8px; height: 8px; margin: calc(28px + var(--c) * .72 - 4px) -4px 0; box-sizing: border-box; border: solid #c9a96e; border-width: 2.2px 2.2px 0 0; border-radius: 1px; transform: translateX(-2px) rotate(45deg); }
+.gzrv-me { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 26px; margin: calc(28px + var(--c) * .72 - 22px) clamp(3px, 1.8vw, 9px) 0; font-size: 13px; color: #b4392c; } .gzrv-me i { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; } .gzrv-me svg { display: block; width: 100%; height: 100%; }
+.gzrv-fl { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; } .is-lead .gzrv-r .gzrv-o > small { display: none; }
+.gzrv-st.is-fb .gzrv-who { flex-direction: column; gap: 3px; } .gzrv-st.is-fb .gzrv-who i { width: 26px; height: 26px; } .gzrv-st.is-fb .gzrv-ar { margin-top: calc(53px + var(--c) * .72 - 4px); } .gzrv-st.is-fb .is-me .gzrv-who b { color: #b4392c; }
+.gzrv-st.is-fb:not(.is-hit) { --c: min(clamp(46px, 10vh, 88px), 21vw); } .gzrv-st.is-fb:not(.is-hit) .gzrv-r { margin: auto 0; } .gzrv-st.is-fb.is-anim .gzrv-m .gzrv-o:first-child .gzrv-p { animation: none; } .gzrv-st.is-fb.is-anim .gzrv-m .gzrv-o { animation: gzrvUp .34s cubic-bezier(.3, .8, .4, 1) backwards; }
+@media (max-width: 360px) { .gzrv-st.is-fa .gzrv-who { gap: 3px; font-size: 11px; } .gzrv-st.is-fa .gzrv-who i { width: 15px; height: 15px; } .gzrv-me, .gzrv-me i { width: 22px; } .gzrv-me i { height: 22px; } .gzrv-st.is-fa .gzrv-who { height: 22px; } }
+@media (max-height: 720px) { .gzrv-fl { gap: 2px; } .gzrv-fl .gzrv-lb { font-size: 13px; line-height: 1.2; } }
 /* 明牌那一步：没有另外三家的牌，两边的牌放大；有几张要换就并排摆几张 */
 .gzrv-xg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 3vh, 26px); flex: 1; width: 100%; }
 .gzrv-st.is-ex { --w: 300px; } .gzrv-st.is-ex.is-hit { --w: min(132px, calc(50vw - 58px)); } .gzrv-st.is-ex .gzrv-m { margin: 0; } .gzrv-st.is-ex .gzrv-m .gzrv-o { width: var(--w); } .gzrv-st.is-ex .gzrv-to { width: 92px; height: calc(var(--m) * 1.25 * 1.44); }
