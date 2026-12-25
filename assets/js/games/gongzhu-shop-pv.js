@@ -434,9 +434,9 @@
         (tab === 'frame' ? '<div class="gzsh-me is-solo"><span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span></div>' : '') + '</div>';
     }
     /* 会员打折的价钱（2026-12-25 用户：商店列表里的打折价不好看；第一行的原价也要带上猪币，别只写一个数）：
-     * 两行都是「猪币 + 数」，猪币一列、数一列对齐；原价淡、划掉，会员价红、大一号。单写会员价的金色小牌、小牌底下再写原价，两版用户都说不好看。
+     * 两行都是「猪币 + 数」、一样大，每行各自居中（看图选的）；原价淡、划掉，会员价红。单写会员价的金色小牌、小牌底下再写原价、两行一大一小靠左，用户都说不好看。
      * 底下的购买键（dealHtml）和购买弹窗里的金色横条同一个样子，用户要保留 */
-    const offHtml = (p) => '<span class="gzsh-off">' + coin() + '<s>' + fmt(p) + '</s>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span>';
+    const offHtml = (p) => '<span class="gzsh-off"><span>' + coin() + '<s>' + fmt(p) + '</s></span><span>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span></span>';
     const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + '<s>' + fmt(p) + '</s></span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
     function tileHtml(cat, [id, nm, p]) {
       const own = has(cat, id), use = using(cat) === id, sel = (pick || using(tab)) === id;

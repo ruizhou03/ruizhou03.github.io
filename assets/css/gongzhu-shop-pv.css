@@ -286,11 +286,12 @@
 .gzvc-today.is-6 { grid-template-columns: 1fr 1fr; }
 .gzvc-t > em { margin-top: auto; }
 .gzvc-none { justify-content: center; padding: 14px 0 !important; color: rgba(246, 232, 196, 0.6); font-size: 13px; }
-/* 小格里名字下面的会员价（2026-12-25）：原价、会员价各一行，都带猪币；两行一样大，猪币靠左、数字靠右，左右两边都是齐的（原来一大一小、数字靠左，用户说对齐奇怪） */
-.gzsh-off { display: grid; grid-template-columns: 14px auto; align-items: center; gap: 4px; margin-top: 3px; line-height: 1; }
-.gzsh-off svg { width: 14px; height: 14px; display: block; }
-.gzsh-off svg:first-child { opacity: .55; filter: grayscale(.45); }
-.gzsh-off :is(s, b) { justify-self: end; font: 700 13.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+/* 小格里名字下面的会员价（2026-12-25）：原价、会员价各一行，都带猪币，一样大，每行各自居中（用户看图选的） */
+.gzsh-off { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 3px; line-height: 1; }
+.gzsh-off > span { display: flex; align-items: center; gap: 4px; }
+.gzsh-off svg { width: 14px; height: 14px; flex: none; display: block; }
+.gzsh-off > span:first-child svg { opacity: .55; filter: grayscale(.45); }
+.gzsh-off :is(s, b) { font: 700 13.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzsh-off s { color: #978e80; text-decoration-thickness: 1px; }
 .gzsh-off b { color: #b4392c; }
 /* 会员价的购买键：左边现价 + 划掉的原价，右边一截金色「会员 95 折」，斜着接上，和购买弹窗里那条（.gzcb-dc）一个样 */
