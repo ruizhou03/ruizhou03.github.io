@@ -8,7 +8,7 @@
  *   · 一颗键：「下一处」，看完了变成「下一局」；左上「‹」随时回结算页；点 / 划山脊看任意一轮
  *   · 没有可惜的：下半页是一整片山坡，横幅写一句提气的（SAY），小猪和羊一起蹦；没打错但还是负分：换另外几句，安静站着
  *   · 明牌（2026-12-25 用户，预览 ?gzrevx=b）：我手里有能明的牌、又是我自己点的，山脊起点那里多一个点 = 明牌，先看它再看第 1 轮；
- *     明错 / 漏明得明显才说：左边「你的选择」、右边「更好的」，只摆差的那张，底下写「吃到猪的概率 70%」
+ *     明错 / 漏明得明显才说：左边「你的选择」、右边「更好的」，只摆差的那张，底下写「吃到（那张牌）的概率 70%」
  * 怎么算的在 gongzhu-review-ai.js（自己的后台线程）。只管样子和走法：数据由 gongzhu.js 的 revOf / openReview 给 */
 (function (root) {
   'use strict';
@@ -259,8 +259,8 @@
       hand(x.hand, [mine], h ? [h.best] : []);
       foot();
     }
-    // 说明那一行：一句话、不配小牌（用户 2026-12-25 嫌「最后自己吃到的概率」太长、不好懂）
-    const EAT = (e) => (e.s ? (e.s > 0 ? '正' : '负') + '分翻倍' : '吃到' + { [R.PIG]: '猪', [R.SHEEP]: '羊', [R.HEART_ACE]: '红桃 A ' }[e.c]);
+    // 说明那一行：一句短话，说到牌就摆那张牌、不写字（用户 2026-12-25）。变压器是赚是亏看当时的分，所以前面带上正分 / 负分
+    const eatHtml = (e) => '<span>' + (e.s ? (e.s > 0 ? '正' : '负') + '分' : '') + '吃到</span>' + card(e.c, 'gzrv-c is-s' + (had.includes(e.c) ? ' is-exposed' : ''), false) + '<span>的概率</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(e.p * 20) * 5)) + '%</b>';
     /* ── 明牌那一步 ── 没说的：摆我手里能明的几张，各写明 / 不明；说了的：左右两边只摆该换的那几张 */
     function showEx(slow) {
       const h = hitAt(-1), anim = !!h && slow && !still(), L = h ? own.filter((c) => h.best.includes(c) !== had.includes(c)) : own;
@@ -272,7 +272,7 @@
       $('.gzrv-st').innerHTML = '<h3>明牌</h3><div class="gzrv-xg"><div class="gzrv-m"><div class="gzrv-o"><span class="gzrv-lb">你的选择</span>' + pile(had) + '</div>' +
         (h ? '<div class="gzrv-to"' + de(620) + '><small>平均比别家</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + '</div>' +
           '<div class="gzrv-o is-good"' + de(760) + '><span class="gzrv-lb">更好的</span>' + pile(h.best) + '</div>' : '') + '</div>' +
-        (h && h.eat ? '<div class="gzrv-w gzrv-xe"' + de(1000) + '><span>' + EAT(h.eat) + '的概率</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(h.eat.p * 20) * 5)) + '%</b></div>' : '') + '</div>';
+        (h && h.eat ? '<div class="gzrv-w gzrv-xe"' + de(1000) + '>' + eatHtml(h.eat) + '</div>' : '') + '</div>';
       hand(T[0].hand, h ? L : [], []);
       foot();
     }
@@ -423,7 +423,7 @@
 .gzrv-xs { display: flex; justify-content: center; gap: 8px; --x: min(calc(var(--m) * 1.25), calc((var(--w) - (var(--n) - 1) * 8px) / var(--n))); } .gzrv-xc { display: flex; flex-direction: column; align-items: center; gap: 8px; } .gzrv-xc .gzrv-c.gz-card { --q: var(--x); }
 .gzrv-xc b { font-size: 15px; line-height: 1.2; letter-spacing: .06em; color: #8a7a68; } .gzrv-xc.is-on b { color: #1d1b18; }
 .gzrv.is-hx2 .gzrv-xc:not(.is-on) .gz-card.is-heart { background: #fffdf8; border-color: rgba(29, 27, 24, .28); }   /* 「不明」的 ♥A：白底 */
-.gzrv-st.is-ex .is-good .gzrv-c { box-shadow: 0 0 0 2.5px #d6b25e, 0 0 14px 3px rgba(214, 178, 94, .55); } .gzrv-xe { font-size: 14px; color: #6a6358; } .gzrv-xe .gz-num { color: #1d1b18; }
+.gzrv-st.is-ex .is-good .gzrv-c { box-shadow: 0 0 0 2.5px #d6b25e, 0 0 14px 3px rgba(214, 178, 94, .55); } .gzrv-xe { height: 40px; font-size: 15px; color: #6a6358; } .gzrv-xe .gz-num { margin-left: 3px; color: #1d1b18; } .gzrv-xe .gzrv-c { --q: 27px; }
 .gzrv-hd { position: relative; height: calc(var(--hu, 54px) * 1.44 + var(--hu, 54px) * .3 + 6px); width: auto !important; margin: 0 max(10px, calc(50% - 300px)); background: #fffdf8; }
 .gzrv-h { position: absolute; bottom: 4px; } .gzrv-h .gzrv-c { --q: var(--hu); } .gzrv-h.is-sel { transform: translateY(calc(var(--hu) * -.3)); }
 .gzrv-h.is-tip .gzrv-c { box-shadow: 0 0 0 2.5px #d6b25e, 0 0 12px 3px rgba(214, 178, 94, .6), inset 0 0 14px 3px rgba(214, 178, 94, .5); }
