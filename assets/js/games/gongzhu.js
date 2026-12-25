@@ -4550,7 +4550,7 @@
       els.app.appendChild(subMask);
     }
     closeSub();
-    subMask.firstChild.classList.remove('is-cf', 'is-note');
+    subMask.firstChild.classList.remove('is-cf', 'is-note', 'is-hx2', 'is-hx0');
     // 底下没开弹窗（从菜单直接点的）：问的这会儿钟先停，关掉再走
     if (els.mask.hidden) { pauseClock(); subOnClose = () => { if (els.mask.hidden) resumeClock(); }; }
     return subMask.firstChild;
@@ -4650,6 +4650,7 @@
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
     const box = subMask.firstChild;
     const full = GZNM6 && GZRES;
+    box.classList.add(h.ctx && h.ctx.exposed.includes(R.HEART_ACE) ? 'is-hx2' : 'is-hx0');   // 红桃的淡红底看这一局明没明 ♥A（见 gongzhu.css「明牌牌面」）
     // 打完那一局时的累计 = 现在的累计 − 后面几局
     const t = match.totals.map((x, s) => roundHistory().reduce((n, r) => (r.scores && r.roundNo > h.roundNo ? n - r.scores[s] : n), x));
     const order = [0].concat([1, 2, 3].sort((a, b) => t[b] - t[a] || a - b));
