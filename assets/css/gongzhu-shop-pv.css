@@ -588,31 +588,20 @@
 .gzcb-pr .gzsh-price { gap: 6px; }
 .gzcb-pr .gzsh-price svg { width: 24px; height: 24px; }
 .gzcb-pr .gzsh-price b { font-size: 24px; }
-.gzcb-pr s { font: 400 15px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #9a9184; text-decoration-color: #b4392c; }
-.gzcb-pr em { padding: 3px 7px; border-radius: 7px; background: linear-gradient(180deg, #f2dc9f, #dcb458); font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.2; color: #4a3408; white-space: nowrap; }
 .gzcb .gzsh-cfk button { height: 46px; border-radius: 23px; font-size: 16px; }
 .gzcb .gzsh-cfk [data-k="no"] { flex: 0 0 38%; }
-/* 预览 ?gzbl=b：互动弹窗里站着头像，一直演 */
+/* 互动弹窗里站着头像，买的那个一遍遍演 */
 .gzcb-dav { position: relative; width: 76px; height: 76px; margin-bottom: 18px; border-radius: 50%; }
 .gzcb .gzcb-dav .gzsh-face { inset: 4px; background: #fffdf8; box-shadow: 0 0 0 2.5px #fffdf8, 0 0 0 4px rgba(29, 27, 24, .5), 0 8px 14px rgba(60, 40, 20, .16); }
+.gzcb > .gzsh-dfx { position: absolute; inset: 0; pointer-events: none; }   /* 不占弹窗的格子，不然弹窗会被挤到上半屏 */
 .gzcb-from { position: absolute; left: -20px; bottom: -10px; width: 40px; height: 40px; }
-/* 预览 ?gzdc=a|b|c：打折的样子 */
-.gzcb-dc { margin: 12px 0 20px; }
-.gzcb-dc .gzsh-price { gap: 7px; }
-.gzcb-dc .gzsh-price svg { width: 26px; height: 26px; }
-.gzcb-dc .gzsh-price b { font-size: 27px; }
-.gzcb-dc p { margin: 9px 0 0; }
+/* 会员打折：价钱和「会员 95 折」一条金色横条 */
+.gzcb-dc { position: relative; display: flex; height: 50px; margin: 12px 0 20px; border-radius: 14px; overflow: hidden; background: #fbf1d6; box-shadow: inset 0 0 0 1.2px #dcbf7a; }
+.gzcb-dc .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding-left: 6px; }
+.gzcb-dc .l .gzsh-price { gap: 7px; }
 .gzcb-dc s { font: 400 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #9a9184; text-decoration-thickness: 1px; }
-.gzcb-dc.is-a p { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px; line-height: 1; }
-.gzcb-dc.is-a p b { color: #a57a1f; }
-.gzcb-dc.is-b p { --n: 5px; display: flex; width: max-content; margin: 9px auto 0; align-items: stretch; height: 27px; font-size: 13px; line-height: 27px; color: #4a3408; filter: drop-shadow(0 1px 0 #a9802f); }
-.gzcb-dc.is-b p > * { padding: 0 12px; background: radial-gradient(circle at 0 50%, transparent var(--n), #f3dd9e calc(var(--n) + .5px)) left / 51% 100% no-repeat, linear-gradient(#f3dd9e, #f3dd9e) right / 50% 100% no-repeat; }
-.gzcb-dc.is-b p > b { border-radius: 5px 0 0 5px; border-right: 1.5px dashed rgba(122, 84, 16, .5); }
-.gzcb-dc.is-b p > span { border-radius: 0 5px 5px 0; font-weight: 700; color: #b4392c; background: radial-gradient(circle at 100% 50%, transparent var(--n), #f3dd9e calc(var(--n) + .5px)) right / 51% 100% no-repeat, linear-gradient(#f3dd9e, #f3dd9e) left / 50% 100% no-repeat; }
-.gzcb-dc.is-c { position: relative; display: flex; height: 50px; margin-top: 12px; border-radius: 14px; overflow: hidden; background: #fbf1d6; box-shadow: inset 0 0 0 1.2px #dcbf7a; }
-.gzcb-dc.is-c .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding-left: 6px; }
-.gzcb-dc.is-c .l .gzsh-price b { font-size: 23px; } .gzcb-dc.is-c .l .gzsh-price svg { width: 22px; height: 22px; }
-.gzcb-dc.is-c .r { display: grid; place-items: center; padding: 0 14px 0 24px; font-size: 14px; color: #4a3408; background: linear-gradient(180deg, #f0d48c, #d6aa4b); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
-@media (max-width: 359px) { .gzcb-dc.is-c .l { gap: 5px; padding-left: 2px; } .gzcb-dc.is-c .l .gzsh-price { gap: 4px; } .gzcb-dc.is-c .l .gzsh-price b { font-size: 18px; } .gzcb-dc.is-c .l .gzsh-price svg { width: 18px; height: 18px; } .gzcb-dc.is-c s { font-size: 12px; } .gzcb-dc.is-c .r { padding: 0 11px 0 20px; font-size: 12.5px; } }
+.gzcb-dc .l .gzsh-price b { font-size: 23px; } .gzcb-dc .l .gzsh-price svg { width: 22px; height: 22px; }
+.gzcb-dc .r { display: grid; place-items: center; padding: 0 14px 0 24px; font-size: 14px; color: #4a3408; background: linear-gradient(180deg, #f0d48c, #d6aa4b); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+@media (max-width: 359px) { .gzcb-dc .l { gap: 5px; padding-left: 2px; } .gzcb-dc .l .gzsh-price { gap: 4px; } .gzcb-dc .l .gzsh-price b { font-size: 18px; } .gzcb-dc .l .gzsh-price svg { width: 18px; height: 18px; } .gzcb-dc s { font-size: 12px; } .gzcb-dc .r { padding: 0 11px 0 20px; font-size: 12.5px; } }
 @media (max-width: 359px) { .gzcb .gzcb-it > .gzsh-fan { transform: scale(.88); transform-origin: 0 0; } }   /* 最窄的屏牌扇小一圈，不碰弹窗两边 */
 @media (prefers-reduced-motion: reduce) { .gzcb, .gzcb .gzsh-cfb, .gzcb .gzsh-fan .gzsh-bk, .gzcb-it > * { transition: none !important; animation: none !important; } }
