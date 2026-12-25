@@ -4,6 +4,7 @@
  *   ♠Q ♥A ♣10 ♦J —— 底下是同一卷青绿山，按这个次序挨着放山连得上；猪从山后探头、蹄子搭在山头，红心是山间落日，三叶草长在山头，羊卧在山上、羊毛是一朵祥云；
  *   J 江上一叶舟、Q 山间一座亭、K 主峰飞瀑和落日，每门一种矿物颜料：♠ 石青、♥ 朱砂、♣ 石绿、♦ 赭石；
  *   2–10 和 ♠A ♣A ♦A —— 大花色就是默认牌面那一个（原形原色），这里只画脚下的山，点数越大山越高。
+ * 晴山、荷塘、雪地、麦田四套在 gongzhu-cardskin2.js。
  * 角上的点数和花色一点不动，画也不许挨着花色。坐标：整张牌 100×143。样式（手牌里往下让、明牌换 ×4、枯叶）在 gongzhu.css「牌面」。 */
 (function (root) {
   'use strict';
@@ -157,6 +158,8 @@
   root.GongzhuCardSkin = {
     ON, keeps,
     has: (id) => ON && !!SKINS[id],
+    add: (id, draw) => { SKINS[id] = draw; },   // 别的整副牌面在 gongzhu-cardskin2.js，用 kit 里这些零件
+    kit: { n, grad, curve, mt, sub, hoof, sheep, keeps, HEART_D, GOLD, WOOL, PIG, HEART, SHEEP, CLUB },
     // x = { text: 牌面数字的画法, dbl: 三叶草 { three, four }, pig: 猪头 }，都由 gongzhu.js 给，和默认牌面是同一份画
     face,
   };

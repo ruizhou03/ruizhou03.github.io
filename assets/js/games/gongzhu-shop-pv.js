@@ -46,7 +46,7 @@
   }
   /* 牌面（2026-12-25 用户：整副 52 张都重画了，单独卖，配哪块桌布都行）：画在 gongzhu-cardskin.js，没加载 / ?gzcf=0 就没有这一栏。只在新布局里卖 */
   if (root.GongzhuCardSkin && root.GongzhuCardSkin.ON) {
-    CAT.face = [['std', '经典', 0], ['shan', '千里江山', 15000]];
+    CAT.face = [['std', '经典', 0], ['shan', '千里江山', 15000], ['qing', '晴山', 15000], ['pond', '荷塘', 15000], ['snow', '雪地', 15000], ['wheat', '麦田', 15000]].filter(([id]) => id === 'std' || window.GongzhuCardSkin.has(id));
     OFF.face = []; TAB_NAME.face = '牌面';
   }
   const FELT = {
