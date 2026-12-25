@@ -20,15 +20,15 @@
    "/assets/css/zircon-icons.css": "fd63de4c35de",
    "/assets/fonts/gongzhu/gz-cover-400.woff2?v=c35e68cfe2": "c35e68cfe25a",
    "/assets/fonts/gongzhu/gz-cover-700.woff2?v=8f8c1a2441": "8f8c1a244117",
-   "/assets/fonts/gongzhu/gz-serif-400.woff2?v=d9354c5620": "d9354c56206b",
-   "/assets/fonts/gongzhu/gz-serif-700.woff2?v=fd1a665b66": "fd1a665b661e",
+   "/assets/fonts/gongzhu/gz-serif-400.woff2?v=8269ce27de": "8269ce27de0e",
+   "/assets/fonts/gongzhu/gz-serif-700.woff2?v=495b120813": "495b120813b5",
    "/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8": "73242cd6c81a",
    "/assets/icons/zircon-ui.svg": "c39c01ab5b3a",
    "/assets/js/auth/auth.js": "62636ca225f8",
    "/assets/js/games-shell/game-fresh.js": "d12b584c9237",
    "/assets/js/games/gongzhu-acct-pv.js": "8ec5d7844c76",
-   "/assets/js/games/gongzhu-ai-worker.js": "228fdf1d7490",
-   "/assets/js/games/gongzhu-ai.js": "1798ff5f6f55",
+   "/assets/js/games/gongzhu-ai-worker.js": "db25fb3c60a9",
+   "/assets/js/games/gongzhu-ai.js": "09d197e53771",
    "/assets/js/games/gongzhu-day-pv.js": "ee7bf4db1045",
    "/assets/js/games/gongzhu-dh-pv.js": "bf3b779ec426",
    "/assets/js/games/gongzhu-emx.js": "4e60cb96d1bb",
@@ -50,7 +50,8 @@
    "/assets/js/games/gongzhu-set-pv.js": "391b6fc58911",
    "/assets/js/games/gongzhu-shop-pv.js": "d7bc5b333877",
    "/assets/js/games/gongzhu-sw-pv.js": "7e6e2d02f937",
-   "/assets/js/games/min/gongzhu.min.js": "2d984d8d28bd",
+   "/assets/js/games/gongzhu-team-pv.js": "2f38f51b8714",
+   "/assets/js/games/min/gongzhu.min.js": "991184ca19b4",
    "/assets/js/offline/offline.js": "b9b6e48ca85a",
    "/assets/js/zircon-icons.js": "f856354a7fba"
   },
@@ -63,7 +64,7 @@
    "/assets/js/games/gongzhu-cardskin.js": "35a44591335e",
    "/assets/js/games/gongzhu-cardskin2.js": "759ac15dced2",
    "/assets/js/games/gongzhu-chest.js": "2a539f615b78",
-   "/assets/js/games/gongzhu-cover.js": "6c173779df5c",
+   "/assets/js/games/gongzhu-cover.js": "530f24eeff37",
    "/assets/js/games/gongzhu-dmc.js": "d200a689db6d",
    "/assets/js/games/gongzhu-felt-live.js": "4f05694192d1",
    "/assets/js/games/gongzhu-hlog.js": "822adb829def",
@@ -81,7 +82,7 @@
    "/assets/js/games/gongzhu-track.js": "f80208f185ed",
    "/assets/js/games/gongzhu-tutorial.js": "8d53913b3f5d",
    "/assets/js/games/gongzhu-v2net.js": "5b32ccc45a83",
-   "/assets/js/games/gongzhu.js": "6595ac0838ab"
+   "/assets/js/games/gongzhu.js": "2bfea83d5df2"
   }
  }
 }
