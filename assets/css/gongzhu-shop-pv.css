@@ -541,6 +541,7 @@
 .gzgn .gzon-h { font-size: 15px; letter-spacing: .24em; color: #e6c983; } .gzgn .gzon-h::before { background: linear-gradient(90deg, transparent, rgba(230, 201, 131, .6)); margin-right: .24em; } .gzgn .gzon-h::after { background: linear-gradient(270deg, transparent, rgba(230, 201, 131, .6)); }
 .gzmp.gzgn.is-one .gzon-h + .gzlg-day { margin-top: 0; }
 .gzgn .gzvc-ic { width: 34px; height: 34px; } .gzgn .gzvc-ic svg { width: 21px; height: 21px; }
+.gzgn .gzlg-ul .parts em small { display: inline; margin: 0 0 0 10px; }
 .gzgn-src .r { display: grid; grid-template-columns: 34px 4em minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 50px; font-size: 16px; font-weight: 700; }
 .gzgn-src .br { display: block; height: 8px; border-radius: 4px; background: rgba(230, 201, 131, .14); overflow: hidden; } .gzgn-src u { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #b98d3a, #f0cf86); }
 .gzgn-src b { min-width: 66px; text-align: right; font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #f0d592; }
