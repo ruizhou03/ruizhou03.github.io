@@ -369,8 +369,12 @@
     const picOf = (k, bot) => (bot && isEmx(k) && PIC[k + 'x']) || PIC[k];
     // 珍藏那一页要商店在（价钱、有没有、是不是会员都问 gongzhu-shop-pv.js）；联机等服务器放行
     const emxGear = () => (emx && window.__gzShop && window.__gzShop.emo && (EMX_ONLINE || (host.autoBots && host.autoBots())) ? window.__gzShop.emo : null);
+    // 合成一套（gongzhu-emx.js 的 ONE / ALL）：一页放完，对谁都是同样这些、同样的位置。联机等服务器放行（ONE_ONLINE）
+    const ONE_ONLINE = false;
+    const one = () => (emx && emx.ONE && emxGear() && (ONE_ONLINE || (host.autoBots && host.autoBots())) ? emx.ALL : null);
+    const altOf = (prop, to) => (emx && emx.ALT[prop] && emx.ALT[prop][aiSeat(to) ? 1 : 0]) || '';   // 原来只有一边的，另一边的演法在 gongzhu-emx.js
     const pagesHtml = () => '<div class="gz-sp-pages" role="tablist">' + [T('social.pgFree', '常用'), T('social.pgMine', '珍藏')].map((t, i) => '<button type="button" role="tab" data-pg="' + i + '" aria-selected="' + (i === emxPage) + '">' + t + '</button>').join('') + '</div>';
-    const kindOf = (prop, to) => (isEmx(prop) ? (aiSeat(to) ? prop + 'x' : prop) : (prop === 'pig' || prop === 'sheep') && EMO_B && emo2() && aiSeat(to) ? prop + 'x' : prop);
+    const kindOf = (prop, to) => altOf(prop, to) || (isEmx(prop) ? (aiSeat(to) ? prop + 'x' : prop) : (prop === 'pig' || prop === 'sheep') && EMO_B && emo2() && aiSeat(to) ? prop + 'x' : prop);
     const lastV = {};
     function rollV(prop, to) {   // 发起方掷一个 v；同一个道具尽量别连着两次同一套
       const kind = kindOf(prop, to), n = EMO3_N[kind] || 1;
@@ -480,7 +484,8 @@
       if (pop && popFor === av) { closePop(); return; }
       closePop();
       const p = document.createElement('div');
-      p.className = 'gz-social-pop' + (EMO_B ? ' is-b' : '');
+      const all = one();
+      p.className = 'gz-social-pop' + (EMO_B ? ' is-b' : '') + (all ? ' is-one' : '');
       p.setAttribute('role', 'dialog');
       p.setAttribute('aria-label', T('social.throwTo', '扔给 {who}', { who: host.name(l) }));
       const mutable = host.mutable && host.mutable(l), muted = mutable && host.muted(l);
@@ -488,7 +493,7 @@
       const G = emxGear(), bot = aiSeat(l);
       const cell = (k) => '<button type="button" data-prop="' + k + '"' + (G && isEmx(k) && !G.has(k) ? ' data-lock' : '') + '><span class="gz-sp-ic">' + picOf(k, bot) + '</span><span class="gz-sp-lb">' + NAMES[k] + '</span>' + (G && isEmx(k) && !G.has(k) ? G.badge(k) : '') + '</button>';
       p.innerHTML = (EMO_B ? '' : '<div class="gz-sp-title"></div>') + '<div class="gz-sp-props">' +
-        keysFor(l).map(cell).join('') + '</div>' + (G ? pagesHtml() : '') +
+        (all || keysFor(l)).map(cell).join('') + '</div>' + (G && !all ? pagesHtml() : '') +
         (mutable ? '<div class="gz-sp-foot"><span>' + (muted ? T('social.muted', '已屏蔽他的互动') : T('social.muteAsk', '不想看他的互动')) + '</span><button type="button" data-mute>' + (muted ? T('social.unmute', '取消屏蔽') : T('social.mute', '屏蔽他')) + '</button></div>' : '') +
         // 可选：游戏自己往弹窗底下加一排按钮（百变小咪：房主的托管 / 禁言 / 请离）；没给 extra 的游戏（拱猪）照旧
         (extra.length ? '<div class="gz-sp-foot gz-sp-extra"><span>' + (host.extraTitle ? host.extraTitle(l) : '') + '</span><span class="gz-sp-extra-btns">' + extra.map((x, i) => '<button type="button" data-extra="' + i + '">' + x.label + '</button>').join('') + '</span></div>' : '');
@@ -514,7 +519,7 @@
         emxPage = n;
         cancelAnimationFrame(cdRaf); p.classList.remove('is-cd', 'is-cd-ok', 'is-sell');
         const old = p.querySelector('.gz-sp-sell'); if (old) old.remove();
-        box.innerHTML = (n ? emx.SETS[bot ? 'bot' : 'me'] : keysFor(l)).map(cell).join('');   // 珍藏也分对真人、对机器人两套
+        box.innerHTML = (all || (n ? emx.SETS[bot ? 'bot' : 'me'] : keysFor(l))).map(cell).join('');   // 珍藏也分对真人、对机器人两套
         p.querySelectorAll('[data-pg]').forEach((b) => b.setAttribute('aria-selected', String(+b.dataset.pg === n)));
         bind(); cdPaint(p);
         const nb = fresh && box.querySelector('[data-prop="' + fresh + '"]'); if (nb) nb.classList.add('is-new');
@@ -681,10 +686,10 @@
       c.bot = !!av.querySelector('[data-v^="svg:bot-"]');   // 机器人的脸比动物低一点，贴脸上的东西要认
       let S = Math.round(Math.max(36, Math.min(52, c.r * 2 * 1.15)));
       const k = Math.max(0.75, Math.min(1.1, c.r / 26));     // 头像越小，溅得越近
-      if (isEmx(ev.prop) && !reduce()) {
-        emxAct = emxAct || emx.create({ mk, at, done, later, rnd, particles, hearts, shake, tint, glow, steam, drips, settle, burst, squash, dizzy, bump, puff, sfx: host.sfx });
+      if ((isEmx(ev.prop) || altOf(ev.prop, ev.to)) && !reduce()) {
+        emxAct = emxAct || emx.create({ mk, at, done, later, rnd, particles, hearts, shake, tint, glow, steam, drips, settle, burst, squash, dizzy, bump, puff, arcs, sparks, draw: FLY_DRAW, sfx: host.sfx });
         host.sfx('whoosh');
-        const extra = emxAct.play(ev.prop, { a, c, av, bot: !!aiSeat(ev.to), big: host.big });
+        const extra = emxAct.play(altOf(ev.prop, ev.to) || ev.prop, { a, c, av, bot: !!aiSeat(ev.to), big: host.big });
         later(640, () => afterLand(ev, extra));
         return;
       }
@@ -821,7 +826,7 @@
       const r = Math.random();
       if (r < 0.5) later(1100 + extra, () => play({ kind: 'chat', from: ev.to, text: pick(REPLIES[ev.prop]) }));
       else if (r < 0.72) later(1300 + extra, () => {
-        const back = { kind: 'prop', from: ev.to, to: 0, prop: Math.random() < 0.5 && (isEmx(ev.prop) ? emx.SETS.me : keysFor(0)).includes(ev.prop) ? ev.prop : pick(keysFor(0)) };
+        const back = { kind: 'prop', from: ev.to, to: 0, prop: Math.random() < 0.5 && (one() || (isEmx(ev.prop) ? emx.SETS.me : keysFor(0))).includes(ev.prop) ? ev.prop : pick(keysFor(0)) };
         if (emo3()) back.v = rollV(back.prop, 0);
         play(back);
       });

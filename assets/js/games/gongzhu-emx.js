@@ -16,13 +16,19 @@
   if (off) return;
   const SETS = { me: ['tea', 'pinch', 'skate', 'fire', 'koi', 'ufo'], bot: ['plug', 'pinch', 'skate', 'fire', 'ufo'] };   // 便宜的在前，会员专属的放最后（价钱在 gongzhu-shop-pv.js）
   const KEYS = [...new Set(SETS.me.concat(SETS.bot))];
+  /* 合成一套（2026-12-25 用户：不要分两类；任何一个动作对真人、对机器人都能做，对真人温和一些；位置和顺序对谁都一样）。
+   * 预览 ?gzall=b：面板一页放下 ALL 这 15 样，商店去掉「对真人 / 对机器人」切换。联机要等服务器放行，先只在单机 */
+  const ONE = /[?&]gzall=b/.test(root.location.search);
+  const ALL = ['flower', 'clap', 'rooster', 'water', 'egg', 'hammer', 'pig', 'sheep', 'tea', 'plug', 'pinch', 'skate', 'fire', 'koi', 'ufo'];
+  const SHELF = ['tea', 'plug', 'pinch', 'skate', 'fire', 'koi', 'ufo'];   // 商店架子上的顺序，和面板后七样一样
+  const ALT = { egg: ['eggh', ''], hammer: ['hammerh', ''], rooster: ['', 'roosterx'], clap: ['', 'clapx'] };   // 原来免费的那几样，缺的那半边在这个文件里：[对真人, 对机器人]
   const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', skate: '滑板', plug: '拔电源' };
   const REPLY = {   // 机器人挨了以后的回话；联机由服务器回，同一张表在 zircon-urge api/gongzhu.js 的 FX_REPLY
     tea: ['谢谢你的奶茶'], pinch: ['快松手！'], skate: ['这次不算'], fire: ['我的脸在天上'], koi: ['沾沾好运'], ufo: ['刚才发生了什么'], plug: ['我刚才断电了？'],
   };
   const CD_LEN = {   // 2026-12-24 实测，几个座位、屏幕大小都一样；对机器人的那几个改了，服务器的 FX_BOT_WAIT 也要跟着改
     tea: [4850], pinch: [4400], pinchx: [4250], ufo: [5200], ufox: [5200], fire: [4250], firex: [5450], koi: [4350],
-    skate: [4600], skatex: [5200], plugx: [5000],
+    skate: [4600], skatex: [5200], plugx: [5000], plug: [4700], teax: [4850], koix: [4350], eggh: [3500], hammerh: [2900], roosterx: [3700], clapx: [3500],
   };
 
   /* ───── 画（64 格，扁平贴纸，和现有道具同一套画法）───── */
@@ -151,6 +157,8 @@
 .gz-sp-pages button[aria-selected="true"] { color: #1d1b18; font-weight: 700; }
 .gz-sp-pages button[aria-selected="true"]::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 1px; height: 2.5px; border-radius: 2px; background: #b4392c; }
 .gz-sp-props button { position: relative; }
+.gz-social-pop.is-one .gz-sp-props { grid-template-columns: repeat(5, 53px); gap: 1px; } .gz-social-pop.is-one .gz-sp-props .gz-sp-ic { width: 42px; height: 42px; } .gz-social-pop.is-one .gz-sp-lk { top: 1px; right: 2px; width: 15px; height: 15px; } .gz-social-pop.is-one .gz-sp-lk svg { width: 15px; height: 15px; } .gz-social-pop.is-one .gz-sp-lk.is-vip svg { width: 10px; height: 10px; }
+@media (max-width: 340px) { .gz-social-pop.is-one .gz-sp-props { grid-template-columns: repeat(5, 49px); } }
 .gz-sp-lk { position: absolute; top: 2px; right: 4px; width: 17px; height: 17px; border-radius: 50%; background: #fffdf8; box-shadow: 0 0 0 1.5px #fffdf8; display: grid; place-items: center; }
 .gz-sp-lk svg { width: 17px; height: 17px; display: block; }
 .gz-sp-lk.is-vip { background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; } .gz-sp-lk.is-vip svg { width: 11px; height: 11px; }
@@ -175,7 +183,7 @@
 
   /* ───── 动画 ───── */
   function create(h) {
-    const { mk, at, done, later, rnd, particles, hearts, shake, glow, steam, drips, settle, burst, squash, dizzy, bump, puff } = h;
+    const { mk, at, done, later, rnd, particles, hearts, shake, glow, steam, drips, settle, burst, squash, dizzy, bump, puff, arcs, sparks, draw } = h;
     const box = (html, w, hh, cls) => { const e = mk(cls || 'gz-sp-dot', html); e.style.width = N(w) + 'px'; e.style.height = N(hh) + 'px'; e.style.borderRadius = '0'; return e; };
     const kf = (transform, t, o) => Object.assign({ transform, offset: t, opacity: 1, easing: 'ease-in-out' }, o);   // 缓动写在每一段上：写在整条上会把后面的时刻全拉偏
     const part = (el, q, frames, opt) => { const n = el.querySelector(q); return n ? n.animate(frames.map((f) => Object.assign({ easing: 'ease-in-out' }, f)), Object.assign({ fill: 'forwards' }, opt)) : null; };
@@ -235,10 +243,17 @@
           const sip = i < 2 ? 0 : i < 4 ? 1 : 2, [px, py] = PEARLS[n], mv = (x1, y1) => 'translate(' + N(x1 - px) + 'px,' + N(y1 - py) + 'px)', all = ROLL + UP;
           cup[n].animate([{ transform: 'none', easing: 'ease-in' }, { transform: mv(tipX, TIP - 1), offset: ROLL / all, easing: 'linear' }, { transform: mv(inX(P.d, 21.6), 21.6), opacity: 1, offset: 0.999 }, { transform: mv(inX(P.d, 21.6), 21.6), opacity: 0 }], { duration: all, delay: D * sipT[sip] + (i - sip * 2) * GAP, fill: 'forwards' });
         });
-        pose(av, [[0], [sipT[0]], ...sipT.flatMap((t, i) => [[t + 0.06, 'scale(.93,1.05)'], [t + 0.135, 'scale(' + (1.07 + i * 0.03) + ',.95)'], [t + 0.168]]), [0.72], [0.77, 'translateY(-9px) scale(1.05)'], [0.82, 'translateY(1px) scale(1.04,.96)'], [0.86], [1]], D);
+        pose(av, [[0], [sipT[0]], ...sipT.flatMap((t, i) => [[t + 0.06, 'scale(.93,1.05)'], [t + 0.135, 'scale(' + (1.07 + i * 0.03) + ',.95)'], [t + 0.168]]), ...(x.bot ? [[0.7], [0.77, 'scale(1.16,1.1)', 'ease-in'], [0.795, 'translateX(' + -5 * P.d + 'px) scale(.88,1.08) rotate(' + -7 * P.d + 'deg)'], [0.84, 'scale(1.04,.97)'], [0.88], [1]] : [[0.72], [0.77, 'translateY(-9px) scale(1.05)'], [0.82, 'translateY(1px) scale(1.04,.96)'], [0.86], [1]])], D);
         sipT.forEach((t, i) => later(D * t + ROLL + UP, () => pearls(pt, i === 2 ? 3 : 2, W * 0.078, OUT, GAP)));
-        later(D * 0.84, () => cheeks(c));
-        later(D * 0.72, () => { hearts(c.x, c.y - c.r * 0.9, 3, '#f2788a', k); });
+        if (x.bot) later(D * 0.79, () => {   // 机器人喝完打个嗝，三颗珍珠从嘴里蹦出来
+          const m = { x: c.f.x(c.f.ox), y: c.f.y(c.f.my) }, s = W * 0.09; puff(m.x + P.d * c.r * 0.4, m.y, P.d, k * 1.1);
+          [0, 1, 2].forEach((i) => { const e = mk('gz-sp-dot'), vx = P.d * c.r * (1.5 + i * 0.55), up = c.r * (1.5 - i * 0.42), f = []; e.style.width = e.style.height = N(s) + 'px'; e.style.background = '#4b2a1e'; e.style.boxShadow = 'inset ' + N(s * 0.18) + 'px ' + N(s * 0.18) + 'px 0 rgba(255,255,255,.28)';
+            for (let j = 0; j <= 14; j++) { const t = j / 14; f.push({ transform: at(m.x + vx * t, m.y - 4 * up * t * (1 - t) + c.r * 1.1 * t * t, s, s), opacity: t > 0.86 ? (1 - t) / 0.14 : 1 }); }
+            done(e.animate(f, { duration: 620, delay: i * 90, easing: 'linear', fill: 'both' }), e); });
+        }); else {
+          later(D * 0.84, () => cheeks(c));
+          later(D * 0.72, () => { hearts(c.x, c.y - c.r * 0.9, 3, '#f2788a', k); });
+        }
       });
       h.sfx('ptea', FLY);
     }
@@ -658,7 +673,140 @@
       h.sfx('pplugx', FLY);
     }
 
-    const RUN = { tea: teaIn, pinch: pinchIn, pinchx: pinchX, ufo: ufoIn, ufox: ufoX, fire: fireIn, firex: fireX, koi: koiIn, skate: skateIn, skatex: skateX, plugx: plugX };
+    /* ───── 合成一套时补上的那半边（2026-12-25）───── */
+    /* 锤子（对真人）：同一把锤子，充气的——砸下来是锤子自己瘪一下，「噗」地弹开，头像只跟着晃晃 */
+    const softHammer = () => '<rect x="28.5" y="25" width="7" height="33" rx="3.5" fill="#f0b43a"/>' + stk('M29 47h6M29 51.5h6', '#d0922a', 1.8) + g('gzx-hh', rect(12, 9, 40, 21, 9, '#e0534a') + rect(7.5, 7.4, 10, 24.2, 5, '#f8d35e') + rect(46.5, 7.4, 10, 24.2, 5, '#f8d35e') +
+      stk('M21.5 12.6H42.5M10.6 12.4V19M49.6 12.4V19', '#fff', 2, ' opacity=".6"') + stk('M21 28Q32 30.4 43 28', '#b83a33', 1.5) + eye(27, 19.4, 2.2) + eye(37, 19.4, 2.2) + blush(23.4, 23.4) + blush(40.6, 23.4) + stk('M30 23.6q2 1.8 4 0', INK, 1.8));
+    function hammerIn(x) {
+      const { c, k, av, a } = x, S = c.r * 2.9, D = 2150, d = c.x + c.r + S * 0.75 > innerWidth - 4 ? -1 : 1, L = S * 0.525, hit = -68, th = hit * d * Math.PI / 180, H = { x: c.x + d * c.r * 0.16, y: c.y - c.r * 0.9 };
+      const G = { x: H.x - L * Math.sin(th), y: H.y + L * Math.cos(th) }, E = { x: G.x, y: G.y - S * 0.35 }, F = (t, r, o) => kf(at(E.x, E.y, S, S, ' rotate(' + N(r * d) + 'deg)'), t, o);
+      toss(spr(softHammer()), a, E, S, S, { r0: 360 * d, r1: 0 }, (el) => {
+        el.style.transformOrigin = '50% 85%';
+        settle(el, [F(0, 0), F(0.1, 24), F(0.13, 26, { easing: 'ease-in' }), F(0.2, hit), F(0.232, hit - 9, { easing: 'ease-out' }), F(0.31, -8), F(0.4, 26), F(0.43, 28, { easing: 'ease-in' }), F(0.5, hit), F(0.532, hit - 10, { easing: 'ease-out' }), F(0.61, 4), F(0.68, -14), F(0.74, -4), F(0.79, -8), F(0.9, -8), kf(at(E.x + d * 10 * k, E.y - 16 * k, S, S, ' rotate(' + -2 * d + 'deg) scale(.7)'), 1, { opacity: 0 })], { duration: D });
+        // 锤头：一碰就瘪，弹开时再鼓两下
+        const Q = (t, sx, sy) => ({ offset: t, transform: 'scale(' + sx + ',' + sy + ')', easing: 'ease-in-out' }), hh = el.querySelector('.gzx-hh');
+        hh.style.transformBox = 'fill-box'; hh.style.transformOrigin = '50% 50%';
+        hh.animate([Q(0, 1, 1), Q(0.19, 1.04, 0.98), Q(0.232, 0.56, 1.24), Q(0.28, 1.16, 0.9), Q(0.33, 0.94, 1.05), Q(0.38, 1, 1), Q(0.49, 1.04, 0.98), Q(0.532, 0.5, 1.3), Q(0.58, 1.2, 0.88), Q(0.64, 0.92, 1.07), Q(0.7, 1.05, 0.96), Q(0.76, 1, 1), Q(1, 1, 1)], { duration: D, fill: 'forwards' });
+        [0.205, 0.505].forEach((t, i) => later(D * t, () => {
+          for (const m of [-1, 1]) puff(H.x + m * c.r * 0.5, H.y, m, k * (0.8 + i * 0.25));
+          const q = 1 + i * 0.35;
+          av.animate([{ transform: 'none' }, { transform: 'translateY(' + N(3 * q) + 'px) scale(' + N(1 + 0.08 * q) + ',' + N(1 - 0.11 * q) + ')', offset: 0.18 }, { transform: 'translateY(' + N(-4 * q) + 'px) scale(.96,1.06)', offset: 0.42 }, { transform: 'scale(1.03,.98) rotate(' + -3 * d + 'deg)', offset: 0.64 }, { transform: 'rotate(' + 2 * d + 'deg)', offset: 0.82 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
+        }));
+        later(D * 0.58, () => cheeks(c, 1100));
+      });
+      h.sfx('phammerh', FLY);
+    }
+
+    /* 鸡蛋（对真人）：轻轻落在头顶，晃两下裂开，孵出一只顶着蛋壳的小鸡，啾啾两声蹦走 */
+    const ZIG = 'l4.6 4 4.6-4 4.7 4 4.6-4 4.6 4 4.7-4 4.6 4 4.6-4', GIZ = 'l-4.6 4-4.6-4-4.7 4-4.6-4-4.6 4-4.7-4-4.6 4-4.6-4';
+    const hatchEgg = () => { const dot = (l) => l.map(([x, y]) => ell(x, y, 1.5, 1.2, '#dcc59c')).join('');
+      return g('gzx-in', ell(32, 38, 17.6, 4.4, '#d9c08f')) + g('gzx-ck', circ(32, 38, 15.6, '#f8d35e') + ell(24.5, 31, 2.8, 4.4, '#fde58a', ' transform="rotate(25 24.5 31)"') + eye(26, 38.4, 2.3) + eye(38, 38.4, 2.3) + blush(21.6, 43) + blush(42.4, 43) + pth('M29 41.4h6l-3 4.4Z', '#f08a3a')) +
+        g('gzx-bt', pth('M13.5 36.5' + ZIG + 'C50.5 48 42.5 56 32 56S13.5 48 13.5 36.5Z', '#fbf1dc') + dot([[21, 47], [42.4, 48.6], [33, 52]])) +
+        g('gzx-tp', pth('M50.5 36.5C50.5 24 42.5 7 32 7S13.5 24 13.5 36.5' + ZIG + 'Z', '#fbf1dc') + dot([[40, 20], [44.5, 28], [29, 13]]) + ell(23.6, 24, 2.4, 5, '#fff', ' transform="rotate(20 23.6 24)"')) +
+        g('gzx-wh', stk('M13.5 36.5' + ZIG, '#fbf1dc', 1.6) + '<path class="gzx-cr" d="M13.5 36.5' + ZIG + '" fill="none" stroke="#a8875a" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="50" stroke-dashoffset="50"/>'); };
+    function eggIn(x) {
+      const { c, k, av, a } = x, S = Math.max(40, c.r * 1.72), D = 2750, d = side(c, S), E = { x: c.x, y: c.y - c.r * 0.9 - S * 0.375 }, OPEN = 0.29;
+      toss(spr(hatchEgg()), a, E, S, S, { r0: -200, r1: 0, lift: 60 }, (el) => {
+        el.style.transformOrigin = '50% 87.5%';   // 站在头顶上晃
+        const F = (t, y, r, sx, sy, o) => kf(at(E.x, E.y + y, S, S, ' rotate(' + r + 'deg) scale(' + (sx || 1) + ',' + (sy || 1) + ')'), t, o), off = 0.7, hop = Array.from({ length: 11 }, (_, i) => { const u = i / 10, X = -d * c.r * 2.3 * u, Y = -4 * c.r * 0.95 * u * (1 - u) + c.r * 1.5 * u * u; return kf(at(E.x + X, E.y + Y, S, S, ' rotate(' + N(-d * 16 * u) + 'deg)'), off + 0.3 * u, { opacity: u > 0.75 ? N((1 - u) / 0.25) : 1, easing: 'linear' }); });
+        settle(el, [F(0, 0, 0), F(0.02, 1, 0, 1.12, 0.86), F(0.05, 0, 0, 0.96, 1.05), F(0.08, 0, 0), F(0.12, 0, -11), F(0.17, 0, 10), F(0.215, 0, -8), F(0.25, 0, 6), F(0.275, 0, 0, 1.06, 0.93), F(OPEN + 0.03, 0, 0, 0.95, 1.08), F(0.36, 0, 0), F(0.42, 0, 0), F(0.445, 0, -5, 1.05, 0.94), F(0.475, 0, 0), F(0.53, 0, 0), F(0.555, 0, 5, 1.05, 0.94), F(0.585, 0, 0), F(0.64, 0, 0), F(0.675, 1, 0, 1.12, 0.84), ...hop], { duration: D });
+        const P = (q, fr) => part(el, q, fr.map(([t, y, r, o]) => ({ offset: t, transform: 'translateY(' + y + 'px) rotate(' + (r || 0) + 'deg)', opacity: o == null ? 1 : o })), { duration: D }), tp = el.querySelector('.gzx-tp');
+        tp.style.transformBox = 'fill-box'; tp.style.transformOrigin = '50% 100%';
+        part(el, '.gzx-cr', [[0, 50], [0.1, 50], [0.26, 0], [1, 0]].map(([t, v]) => ({ offset: t, strokeDashoffset: v })), { duration: D });
+        P('.gzx-wh', [[0, 0], [OPEN - 0.004, 0], [OPEN, 0, 0, 0], [1, 0, 0, 0]]);
+        P('.gzx-tp', [[0, 0], [OPEN - 0.004, 0], [OPEN + 0.035, -26, -9], [0.37, -16, 9], [0.4, -18, 7], [0.445, -15, 9], [0.475, -18, 7], [0.555, -15, 5], [0.585, -18, 7], [1, -18, 7]]);
+        P('.gzx-ck', [[0, 0], [OPEN - 0.004, 0], [OPEN + 0.045, -15], [0.37, -11], [0.4, -13], [0.445, -10], [0.475, -13], [0.555, -10], [0.585, -13], [1, -13]]);
+        later(D * OPEN, () => particles(E.x, E.y + S * 0.08, 6, ['#fbf1dc', '#efe4cc'], { shape: 'petal', spread: [200, 340], dist: [16, 32], size: [4, 7], grav: 26, dur: 560 }, k));
+        [0.445, 0.555].forEach((t, i) => later(D * t, () => hearts(E.x + (i ? 0.5 : -0.5) * S, E.y - S * 0.2, 1, '#f2788a', k * 0.85)));
+        pose(av, [[0], [0.02, 'translateY(2px) scale(1.05,.94)'], [0.06, 'scale(.99,1.02)'], [0.09], [0.12, 'rotate(-3deg)'], [0.17, 'rotate(3deg)'], [0.215, 'rotate(-2deg)'], [0.25], [0.64], [0.69, 'translateY(3px) scale(1.07,.92)'], [0.75, 'translateY(-3px) scale(.98,1.03)'], [0.81], [1]], D);
+        later(D * 0.6, () => cheeks(c, 1050));
+      });
+      h.sfx('peggh', FLY);
+    }
+
+    /* 叫醒（对机器人）：公鸡站在头顶打鸣，机器人没反应；低头当当当一通啄，机器人一个激灵弹起来，把鸡也掀飞了 */
+    function roosterX(x) {
+      const { c, k, av, a } = x, S = c.r * 2.05, D = 3000, d = 1, ft = { x: c.x + d * c.r * 0.5, y: c.y - c.r * 0.86 }, E = { x: ft.x, y: ft.y - S * 0.39 }, PK = [0.41, 0.465, 0.52, 0.575, 0.63], UP = 0.665, fl = ' scale(-1,1)';
+      const T = (t, r, dx, dy, o) => kf(at(E.x + (dx || 0), E.y + (dy || 0), S, S, ' rotate(' + N(r) + 'deg)' + fl), t, o);
+      toss(spr(draw.rooster()), a, E, S, S, { r0: 360, r1: 0, flip: true }, (el) => {
+        el.style.transformOrigin = '50% 89%';
+        const fly = Array.from({ length: 11 }, (_, i) => { const u = i / 10; return kf(at(E.x + c.r * 2.6 * u, E.y - 4 * c.r * 1.3 * u * (1 - u) - c.r * 0.6 * u + c.r * 1.3 * u * u, S, S, ' rotate(' + N(-20 + 400 * u) + 'deg)' + fl), UP + 0.23 * u, { opacity: u > 0.75 ? N((1 - u) / 0.25) : 1, easing: 'linear' }); });
+        settle(el, [T(0, 0), kf(at(E.x, E.y, S, S, fl + ' scale(1.14,.84)'), 0.02), kf(at(E.x, E.y, S, S, fl + ' scale(.95,1.06)'), 0.045), T(0.07, 0), T(0.1, 16), T(0.13, 10), T(0.15, 18), T(0.18, 12), T(0.2, 18), T(0.23, 0), T(0.27, -30), T(0.33, -34), T(0.36, -8, 0, 0, { easing: 'ease-in' }),
+          ...PK.flatMap((t, i) => [T(t, -63), T(t + 0.027, i === 4 ? -30 : -22, 0, 0, { easing: 'ease-in' })]), ...fly, T(1, 0, 0, 0, { opacity: 0 })].filter((f, i, l) => i === 0 || f.offset > l[i - 1].offset), { duration: D });
+        [0.1, 0.16].forEach((t) => later(D * t, () => arcs(E.x - S * 0.5, E.y - S * 0.3, -1, '#c9a96e', 1, k)));
+        const hitX = c.x - c.r * 0.72, hitY = c.y - c.r * 0.66;
+        PK.forEach((t, i) => later(D * t, () => { sparks(hitX, hitY, i % 2 ? '#ffd35c' : '#e9b949', k * 0.75); if (i === 4) burst(hitX, hitY, 34 * k); }));
+        pose(av, [[0], [0.02, 'translateY(3px) scale(1.07,.92)'], [0.05, 'scale(.98,1.03)'], [0.08], [0.4], ...PK.flatMap((t, i) => [[t + 0.004, 'translate(' + 3 + 'px,3px) rotate(' + (4 + i) + 'deg) scale(1.08,.9)', 'ease-out'], [t + 0.03, 'rotate(' + (2 + i) + 'deg)', 'ease-in']]).slice(0, -1),
+          [UP, 'translateY(5px) scale(1.24,.72)', 'ease-out'], [UP + 0.03, 'translateY(' + N(-c.r * 0.7) + 'px) scale(.84,1.24)', 'ease-out'], [UP + 0.075, 'translateY(' + N(-c.r * 1.1) + 'px) scale(1.02,1) rotate(180deg)', 'ease-in'], [UP + 0.13, 'translateY(' + N(-c.r * 0.35) + 'px) rotate(360deg)', 'ease-in'], [UP + 0.155, 'translateY(4px) scale(1.24,.74) rotate(360deg)', 'ease-out'], [UP + 0.19, 'translateY(-4px) scale(.94,1.08) rotate(360deg)'], [UP + 0.225, 'scale(1.04,.97) rotate(360deg)'], [UP + 0.25, 'rotate(360deg)'],
+          ...Array.from({ length: 6 }, (_, i) => [0.925 + i * 0.01, 'translateX(' + (i % 2 ? 3 : -3) + 'px) rotate(360deg)', 'linear']), [1, 'rotate(360deg)']], D);
+        later(D * UP, () => { particles(c.x, c.y, 9, ['#ffd35c', '#fff6d0', '#8fd0ee'], { dist: [34, 58], size: [4, 7], grav: 10, dur: 520 }, k); particles(E.x, E.y, 5, ['#f7e3b5', '#3f5f8f', '#c9a96e'], { shape: 'petal', dist: [30, 60], size: [7, 11], grav: 44, dur: 900 }, k); });
+        later(D * (UP + 0.155), () => puff(c.x, c.y + c.r, 0, k));
+        later(D * 0.92, () => steam(c.x, c.y - c.r, k * 0.8));
+      });
+      h.sfx('proosterx', FLY);
+    }
+
+    /* 鼓掌（对机器人）：两只手把机器人夹在中间拍，最后一下拍成一张纸片，晃晃悠悠，「噗」地又鼓回来 */
+    const palm = () => rect(11.6, 45.6, 16, 9.4, 3.4, '#3f5f8f', ' stroke="#2c456b" stroke-width="1.2"') + ell(24.4, 39, 3.6, 6.4, '#f6cda2', ' transform="rotate(-14 24.4 39)" stroke="#d99d6c" stroke-width="1.2"') + rect(13, 18.6, 13, 28.4, 6.4, '#f6cda2', ' stroke="#d99d6c" stroke-width="1.2"') + stk('M17.4 21.4v7.4M21.6 21.4v7.4', '#e2a979', 1.9) + rect(22.4, 35, 3, 9, 1.5, '#f6cda2');
+    function clapX(x) {
+      const { c, k, av, a } = x, HH = c.r * 2.5, HW = HH * 24 / 40, D = 2800, OFF = 0.63;
+      // [时刻, 横着多宽, 竖着多高, 手离得多远（0 = 贴着）, 缓动]
+      const K = [[0, 1, 1, 0.75], [0.05, 1, 1, 0.95, 'ease-in'], [0.11, 0.66, 1.16, 0], [0.13, 0.64, 1.18, 0], [0.2, 1.08, 0.95, 0.85], [0.23, 1, 1, 0.9, 'ease-in'], [0.29, 0.56, 1.22, 0], [0.31, 0.54, 1.24, 0], [0.38, 1.1, 0.94, 0.9], [0.44, 1, 1, 1.35, 'ease-in'], [0.49, 0.2, 1.3, 0], [0.51, 0.24, 1.26, 0], [0.53, 0.18, 1.3, 0], [0.55, 0.23, 1.26, 0], [0.58, 0.2, 1.28, 0], [OFF, 0.22, 1.24, 0.8]];
+      let got = 0;
+      [1, -1].forEach((m) => {   // m = 1 左手、-1 右手
+        const X = (s, gap) => c.x - m * (c.r * s + HW * 0.4 + gap * c.r * 0.8), y = c.y + c.r * 0.22, rot = (gap) => ' rotate(' + N(-m * gap * 13) + 'deg)' + (m < 0 ? ' scale(-1,1)' : '');
+        toss(spr(palm(), '7 16 24 40'), a, { x: X(1, 0.75), y }, HW, HH, { r0: -120 * m, r1: -m * 9.75, lift: m > 0 ? 90 : 66, flip: m < 0 }, (el) => {
+          settle(el, K.map(([t, s, , gap, e]) => kf(at(X(s, gap), y, HW, HH, rot(gap)), t, { easing: e || 'ease-in-out' })).concat([kf(at(X(0.22, 1.9), y - 10 * k, HW, HH, rot(1.9)), 0.72, { opacity: 0 }), kf(at(X(0.22, 1.9), y - 10 * k, HW, HH, rot(1.9)), 1, { opacity: 0 })]), { duration: D });
+          if (got++) return;
+          const sway = [[0.68, 9, -1], [0.73, -13, 2], [0.78, 11, 5], [0.825, -7, 7], [0.855, 0, 7]];
+          pose(av, K.map(([t, s, sy, , e]) => [t, 'scale(' + s + ',' + sy + ')', e]).concat(sway.map(([t, r, y0]) => [t, 'translateY(' + y0 + 'px) rotate(' + r + 'deg) scale(.22,1.2)']), [[0.875, 'scale(.16,1.26)', 'ease-out'], [0.9, 'scale(1.34,.84)'], [0.93, 'scale(.9,1.08)'], [0.96, 'scale(1.05,.97)'], [0.985], [1]]), D);
+        });
+      });
+      [0.11, 0.29, 0.49].forEach((t, i) => later(FLY + D * t, () => { sparks(c.x, c.y - c.r * 1.12, '#e9b949', k); if (i === 2) { sparks(c.x, c.y + c.r * 1.3, '#e9b949', k); burst(c.x, c.y - c.r * 1.1, 38 * k); } }));
+      later(FLY + D * 0.885, () => { puff(c.x - c.r, c.y, -1, k * 1.2); puff(c.x + c.r, c.y, 1, k * 1.2); });
+      h.sfx('pclapx', FLY);
+    }
+
+    /* 电源（对真人）：没电了，蔫蔫的；给你插上，电一格一格充满，精神了，蹦一下 */
+    const BATT = g('gzx-bt', rect(3, 4, 50, 24, 6, '#fffaf1', ' stroke="' + CL + '" stroke-width="2.6"') + rect(54.4, 11, 4.6, 10, 2, CL)) + [0, 1, 2, 3].map((i) => g('gzx-b' + i, rect(7.6 + i * 10.6, 8.4, 8.8, 15.2, 2.4, ['#e8604c', '#f0a93a', '#a9c65a', '#6fae57'][i]))).join('');
+    function plugIn(x) {
+      const { c, k, av, a } = x, D = 3950, r = c.r, d = c.x - r * 5.2 < 2 && innerWidth > c.x * 2 ? -1 : 1, sw = Math.max(34, r * 2.05), sh = sw * 26 / 48, S = { x: c.x - d * r * 2.3, y: c.y + r * 0.9 }, pw = sw * 22 / 48, ph = pw * 32 / 22, hw = Math.max(26, r * 1.6), hh = hw * 36 / 45, sx = S.x - sw * 0.11, in0 = S.y - ph * 0.46 + sh * 0.1, IN = 0.2, FULL = 0.62;
+      const plug = mixer([[0, d * r * 0.1, -r * 1.7, 16 * d], [0.05, d * r * 0.1, -r * 1.7, 16 * d], [0.12, 0, -r * 1.05, 0], [0.16, 0, -r * 1.12, 0], [IN, 0, 0, 0], [0.215, 0, 1.5, 0], [0.235, 0, 0, 0], [1, 0, 0, 0]]);
+      toss(spr(STRIP, '0 2 48 26'), a, S, sw, sh, { r0: -30 * d, r1: 0 }, (el) => {
+        const f = (y, s1, s2) => at(S.x, S.y + y, sw, sh, ' scale(' + s1 + ',' + (s2 || s1) + ')'), out = 0.9;
+        settle(el, [kf(f(0, 1), 0), kf(f(2, 1.12, 0.82), 0.01), kf(f(-2, 0.96, 1.06), 0.034), kf(f(0, 1), 0.052), kf(f(0, 1), IN), kf(f(1.5, 1.08, 0.86), IN + 0.015), kf(f(0, 1), IN + 0.045), kf(f(0, 1), out), kf(f(4 * k, 0.75), 0.97, { opacity: 0 }), kf(f(4 * k, 0.75), 1, { opacity: 0 })], { duration: D });
+        puff(S.x, S.y + sh * 0.5, 0, k * 0.7);
+        const ts = Array.from({ length: 101 }, (_, i) => i / 100), pl = box(spr(PLUG, '0 0 22 32'), pw, ph), pp = (t) => { const [dx, dy, ro] = plug(t); return { x: sx + dx, y: in0 + dy, r: ro }; }, fade = (t) => (t > out ? Math.max(0, 1 - (t - out) * 16) : t < 0.05 ? t / 0.05 : 1);
+        done(pl.animate(ts.map((t) => { const p = pp(t); return { offset: t, easing: 'linear', opacity: fade(t), transform: at(p.x, p.y, pw, ph, ' rotate(' + N(p.r) + 'deg)') }; }), { duration: D, fill: 'both' }), pl);
+        const hd = box(spr(hand(), '0 0 45 36'), hw, hh), gone = mixer([[0, 0, 0], [0.235, 0, 0], [0.32, 1, 0.5], [1, 1, 0.5]]);
+        done(hd.animate(ts.map((t) => { const p = pp(t), [g0, up] = gone(t); return { offset: t, easing: 'linear', opacity: t < 0.05 ? t / 0.05 : t > 0.27 ? Math.max(0, 1 - (t - 0.27) * 22) : 1, transform: at(p.x - d * (hw * 0.44 + g0 * r * 1.3), p.y + ph * 0.02 - up * r * 0.8, hw, hh, ' rotate(' + N(p.r * 0.5) + 'deg) scale(' + -d + ',1)') }; }), { duration: D, fill: 'both' }), hd);
+        // 电线：插头屁股到身边；插上以后一颗颗电往这边跑
+        const L = Math.min(S.x, c.x) - r * 3, T = c.y - r * 3.4;
+        sky(L, T, Math.abs(S.x - c.x) + r * 6, r * 6.6, D, (q, sec) => {
+          const t = sec * 1000 / D, al = fade(t); if (al <= 0) return;
+          const p = pp(t), an = (p.r - 90) * Math.PI / 180, x0 = p.x + Math.cos(an) * ph * 0.44, y0 = p.y + Math.sin(an) * ph * 0.44, x1 = c.x - d * r * 0.86, y1 = c.y + r * 0.62;
+          const P = (u) => { const m = 1 - u, ax = x0 + Math.cos(an) * r * 0.9, ay = y0 + Math.sin(an) * r * 0.9, bx = x1 - d * r * 0.7, by = y1 + r * 0.9; return [m * m * m * x0 + 3 * m * m * u * ax + 3 * m * u * u * bx + u * u * u * x1, m * m * m * y0 + 3 * m * m * u * ay + 3 * m * u * u * by + u * u * u * y1]; };
+          q.globalAlpha = al;
+          [[CREAM, 4.4], ['#22313f', 0]].forEach(([col, add]) => { q.strokeStyle = col; q.lineWidth = Math.max(2.4, r * 0.16) + add; q.beginPath(); for (let i = 0; i <= 24; i++) { const v = P(i / 24); q[i ? 'lineTo' : 'moveTo'](v[0], v[1]); } q.stroke(); });
+          for (let i = 0; i < 5; i++) { const t0 = IN + 0.02 + i * 0.082, u = (t - t0) / 0.085; if (u > 0 && u < 1) { const v = P(u); star4(q, v[0], v[1], r * 0.46, '#ffd35c'); star4(q, v[0], v[1], r * 0.24, '#fffdf0'); } }
+          q.globalAlpha = 1;
+        });
+        // 头顶的电池
+        const bw = r * 1.6, bh = bw * 32 / 62, by = c.y - r - bh * 0.78, bt = box(spr(BATT, '0 0 62 32'), bw, bh), B = (t, y, s1, s2, o) => kf(at(c.x, by + y, bw, bh, ' scale(' + s1 + ',' + s2 + ')'), t, { opacity: o == null ? 1 : o });
+        const tk = [0.305, 0.39, 0.47, 0.55];
+        done(bt.animate([B(0, 4, 0.5, 0.5, 0), B(0.03, 4, 0.5, 0.5, 0), B(0.07, 0, 1.1, 1.1), B(0.1, 0, 1, 1), ...tk.flatMap((t) => [B(t, 0, 1, 1), B(t + 0.02, -1, 1.1, 1.12), B(t + 0.055, 0, 1, 1)]), B(FULL, 0, 1, 1), B(FULL + 0.035, -r * 0.5, 1.08, 1.08), B(FULL + 0.1, 0, 1.06, 0.92), B(FULL + 0.13, 0, 1, 1), B(0.84, 0, 1, 1), B(0.9, -6 * k, 0.9, 0.9, 0), B(1, -6 * k, 0.9, 0.9, 0)], { duration: D, fill: 'both' }), bt);
+        tk.forEach((t, i) => part(bt, '.gzx-b' + i, (i ? [[0, 0], [t - 0.001, 0], [t + 0.012, 1], [1, 1]] : [[0, 1], [0.1, 1], [0.13, 0.15], [0.16, 1], [0.19, 0.15], [0.22, 1], [0.25, 0.15], [t, 0.15], [t + 0.012, 1], [1, 1]]).map(([o, v]) => ({ offset: o, opacity: v })), { duration: D }));
+        const lo = (n) => 'translateY(' + N(4 - n) + 'px) rotate(' + N(-8 * d * (1 - n / 4)) + 'deg) scale(' + N(1.04 - 0.01 * n) + ',' + N(0.92 + 0.02 * n) + ')', jy = -r * 0.62;
+        pose(av, [[0], [0.05, lo(0)], [0.13, 'translateY(5px) rotate(' + -9.5 * d + 'deg) scale(1.05,.9)'], [0.21, lo(0)], [IN + 0.02, lo(0)], ...tk.flatMap((t, i) => [[t, lo(i)], [t + 0.02, 'translateY(-2px) rotate(' + N(-6 * d * (1 - i / 4)) + 'deg) scale(.97,1.05)'], [t + 0.055, lo(i + 1)]]), [FULL, 'translateY(3px) scale(1.08,.9)', 'ease-out'], [FULL + 0.035, 'translateY(' + N(jy) + 'px) scale(.95,1.07)', 'ease-in'], [FULL + 0.07, 'translateY(2px) scale(1.1,.9)', 'ease-out'], [FULL + 0.105, 'translateY(' + N(jy * 0.62) + 'px) scale(.97,1.05)', 'ease-in'], [FULL + 0.14, 'translateY(1px) scale(1.07,.94)'], [FULL + 0.17, 'scale(.98,1.02)'], [FULL + 0.2], [1]], D);
+        const G = (g0, b) => 'grayscale(' + g0 + ') brightness(' + b + ')';
+        av.animate([[0, 0, 1], [0.05, 0.6, 0.88], [IN + 0.05, 0.6, 0.88], ...tk.flatMap((t, i) => [[t, 0.6 - i * 0.15, 0.88 + i * 0.03], [t + 0.02, 0.4 - i * 0.12, 1.04], [t + 0.055, 0.45 - i * 0.15, 0.91 + i * 0.03]]), [1, 0, 1]].map(([t, g0, b]) => ({ offset: t, filter: G(N(Math.max(0, g0)), N(b)), easing: 'linear' })), { duration: D });
+        later(D * IN, () => particles(sx, S.y - sh * 0.4, 5, ['#ffd35c', '#fff6d0'], { spread: [200, 340], dist: [12, 26], size: [3, 5], grav: 12, dur: 380 }, k));
+        later(D * FULL, () => { hearts(c.x, c.y - r * 1.2, 3, '#f2788a', k); cheeks(c, 1250); });
+      });
+      h.sfx('pplug', FLY);
+    }
+
+    const RUN = { tea: teaIn, pinch: pinchIn, pinchx: pinchX, ufo: ufoIn, ufox: ufoX, fire: fireIn, firex: fireX, koi: koiIn, skate: skateIn, skatex: skateX, plugx: plugX, plug: plugIn, eggh: eggIn, hammerh: hammerIn, roosterx: roosterX, clapx: clapX };
     /* 只有一套的（奶茶、锦鲤、拔电源）：联机里人刚走、座位换成机器人那一下可能对不上，有哪套演哪套。
      * a = 谁扔的头像中心、c = 挨的人的头像 { x, y, r }、av = 他的头像元素、bot = 是不是机器人。返回动画多长（给机器人的回应往后排） */
     function faceId(q) {   // 这是哪个头像：牌桌上写在 data-v 里；商店里只有图，拿图去认
@@ -675,5 +823,5 @@
     return { play };
   }
 
-  root.GongzhuEmoX = { KEYS, SETS, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { hand, ufo, board, SHADES, STRIP, PLUG, TUBE, TUBE_F, HEART, SOOT, FACE } };
+  root.GongzhuEmoX = { KEYS, SETS, ONE, ALL, SHELF, ALT, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { hand, ufo, board, SHADES, STRIP, PLUG, TUBE, TUBE_F, HEART, SOOT, FACE } };
 })(window);
