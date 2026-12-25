@@ -824,7 +824,7 @@
     const goldSave = (lg, saved) => {   // 一分没得到就整段不出；明细一行字，只列得到猪币的
       const g = gainOf();
       if (g) return !g.tot ? '' : '<h3><span>通过会员权益获得</span></h3><div class="gzvg-big" data-vc="gain" style="--n:' + fmt(g.tot).length + '"><b data-to="' + g.tot + '">' + fmt(g.tot) + '</b>' +
-        (g.mon && g.mon < g.tot ? '<p>本月 <em>+' + fmt(g.mon) + '</em></p>' : '') + hoard(g.tot) + '</div>' + GAIN_GO;
+        (g.mon && g.mon < g.tot ? '<p>本月 <em>+' + fmt(g.mon) + '</em></p>' : '') + (HILL ? '<canvas class="gzvg-hl" width="' + HW + '" height="' + hillH(g.tot) + '" aria-hidden="true"></canvas>' : hoard(g.tot)) + '</div>' + GAIN_GO;
       const tot = d.vtot || 0, it = [['签到', lg.sgS], ['任务', lg.tkS], ['商店', lg.dcS], ['续费', lg.rnS], ['记牌器', lg.ctrS], ['加倍卡', lg.x2S]].filter((x) => x[1]);
       if (!saved && !tot) return '';
       return '<h3><span>通过会员权益获得</span></h3><div class="gzvg-n"><p>' + '<small>本月</small><b>' + coin() + fmt(saved) + '</b></p>' + (tot > saved ? '<p><small>累计</small><b>' + coin() + fmt(tot) + '</b></p>' : '') + '</div>' +
@@ -855,17 +855,98 @@
       const top = base - (rows - 1) * 13.5;
       return '<svg class="gzvg-hd" viewBox="0 ' + (top - 26).toFixed(0) + ' ' + W + ' ' + (base + 22 - top + 26).toFixed(0) + '" aria-hidden="true">' + L.map(one).join('') + '</svg>';
     }
+    /* 立体的金山（用户 2026-12-24：猪币落下来像「一层」，不像「山」；预览 ?gzhill=b）。上面那版是一排排平铺的，底边一条直线，落的时候也是一横排一横排，所以像一片。
+     * 这版真的按立体算：山是一个椭圆底的锥，从斜上方看；一层套一层（shell）往外裹，所以落的时候先有个小堆、再长成大山，哪一刻看都是山。
+     * 每枚猪币顺着坡面躺（法线 nx/ny/nz），照左上的光定明暗，远的先画、近的后画。两百来枚一起动，用画布画，每枚先画成小图再贴。
+     * 从大数字背后倒下来，数字跟着涨。回 { at(毫秒), end, free() }，at(end) = 堆好的样子 */
+    const HILL = /[?&]gzhill=b/.test(location.search), HILL_KEEP = /[?&]gzhill=bk/.test(location.search) /* 录动画用：不放掉 */, HW = 390, HUP = 104;
+    const hillS = (n) => Math.max(0.46, Math.min(1, 0.46 + 0.54 * (Math.log10(Math.max(n, 100)) - 2) / 2.2));   // 100 一小堆，一万六以上满山
+    const HCO = 0.88, HSI = 0.475;   // 镜头抬高约 28 度
+    const hillH = (n) => Math.round(HUP + 112 * hillS(n) * HCO + 104 * hillS(n) * HSI + 46);
+    function hill(cv, n) {
+      const S = hillS(n), RX = 160 * S, RZ = 104 * S, HM = 112 * S, R = 16.5, T = 5, H = hillH(n), cy = H - RZ * HSI - 28, q = Math.min(3, window.devicePixelRatio || 1);
+      let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, jt = (k) => (rnd() - 0.5) * 2 * k;
+      const L = [], f = (r) => 0.62 * (1 - r) + 0.38 * (Math.cos(Math.PI * Math.min(1, r)) + 1) / 2;
+      const put = (k, r, th, sh) => {   // k = 第几层壳的大小，r = 离山心多远（0–1），th = 朝哪边（90 度 = 正对着看的人）
+        const X = RX * k * r * Math.cos(th), Z = RZ * k * r * Math.sin(th), Y = r > 1 ? 0 : HM * k * f(r), g = r > 1 ? 0 : HM * (0.62 + 0.6 * Math.sin(Math.PI * r)) * 0.72;
+        let nx = g * Math.cos(th) / RX + jt(0.26), ny = 1, nz = g * Math.sin(th) / RZ + jt(0.26); const m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m;
+        return { X, Y, Z, nx, ny, nz, r, k, sh, x: HW / 2 + X, y: cy - Y * HCO + Z * HSI, dep: Z * HCO + Y * HSI };
+      };
+      [0.3, 0.55, 0.78, 1].forEach((k, sh) => {   // 一层层裹上去，每层里挑离别的最远的地方放，免得挤成一团
+        const own = [], m = Math.max(3, Math.round(104 * S * S * k * k));
+        for (let i = 0; i < m; i++) {
+          let best = null, far = -1;
+          for (let j = 0; j < 14; j++) {
+            const c = put(k, i === 0 && !j ? 0.02 : Math.sqrt(rnd()), (rnd() * 210 - 15) * Math.PI / 180, sh);
+            const d = own.reduce((a, o) => Math.min(a, (o.x - c.x) ** 2 + ((o.y - c.y) * 1.3) ** 2), 1e9);
+            if (d > far) { far = d; best = c; }
+            if (!i) break;
+          }
+          own.push(best);
+        }
+        own.sort((a, b) => a.r - b.r + jt(0.5)).forEach((c) => L.push(c));
+      });
+      const N0 = L.length;
+      [[1.1, 22], [1.14, 62], [1.13, 118], [1.09, 157]].forEach(([r, a]) => { const c = put(1, r, a * Math.PI / 180, 3); L.splice(N0 - Math.round(rnd() * 14), 0, c); });   // 滚到山脚外面的几枚
+      const N = L.length, C = R * 2 + T * 2 + 6, col = 16, at = document.createElement('canvas'), a = at.getContext('2d');
+      at.width = Math.ceil(C * q) * col; at.height = Math.ceil(C * q) * Math.ceil(N / col);
+      const mix = (l, dk) => { const st = [[112, 70, 18], [194, 136, 42], [238, 188, 78], [255, 226, 138]], v = Math.max(0, Math.min(2.999, l * 3)), i = v | 0; return 'rgb(' + st[i].map((c, j) => Math.round((c + (st[i + 1][j] - c) * (v - i)) * (dk || 1))).join() + ')'; };
+      L.forEach((c, i) => {
+        // 躺在坡上的圆片从斜上方看 = 一个椭圆：短轴朝着法线在画面上的方向，扁多少看法线朝不朝镜头
+        const fv = Math.max(0.36, c.ny * HSI + c.nz * HCO), up = c.ny * HCO - c.nz * HSI, sl = Math.hypot(c.nx, up), al = Math.atan2(c.nx, up), th = T * Math.max(0.35, sl);
+        const lit = 0.1 + 0.95 * Math.max(0, (-0.5 * c.nx + 0.72 * c.ny + 0.48 * c.nz)) - 0.13 * (3 - c.sh) - 0.1 * Math.max(0, c.X / RX) - 0.12 * Math.min(1, c.r) * c.k, face = mix(lit), side = mix(lit - 0.18, 0.72), line = '#573b10';
+        a.save(); a.scale(q, q); a.translate((i % col + 0.5) * Math.ceil(C * q) / q, (Math.floor(i / col) + 0.5) * Math.ceil(C * q) / q); a.rotate(al);
+        a.lineWidth = 1; a.strokeStyle = line; a.fillStyle = side;
+        a.beginPath(); a.moveTo(-R, 0); a.lineTo(-R, th); a.ellipse(0, th, R, R * fv, 0, Math.PI, 0, true); a.lineTo(R, 0); a.closePath(); a.fill(); a.stroke();
+        a.scale(1, fv); a.beginPath(); a.arc(0, 0, R, 0, 7); a.fillStyle = face; a.fill(); a.lineWidth = 1.1; a.stroke();
+        a.lineWidth = 1.3; a.strokeStyle = mix(lit + 0.3); a.beginPath(); a.arc(0, 0, R - 1.5, Math.PI * 1.05, Math.PI * 1.75); a.stroke();
+        a.strokeStyle = side; a.beginPath(); a.arc(0, 0, 12.2, 0, 7); a.stroke();
+        a.rotate(-al + jt(0.45)); a.fillStyle = side; a.beginPath(); a.ellipse(0, 0, 7, 5.3, 0, 0, 7); a.fill();
+        a.fillStyle = line; [-2.6, 2.6].forEach((x) => { a.beginPath(); a.ellipse(x, 0, 1.35, 1.8, 0, 0, 7); a.fill(); });
+        a.restore();
+        // 怎么落：从数字背后倒下来，越掉越快，翻几个身，落到坡上颠一下、往外滑一点
+        c.i = i; c.t0 = 1150 * Math.pow(i / N, 0.9) + rnd() * 60; c.sx = HW / 2 + c.X * 0.3 + jt(46 * S); c.sy = 26 + rnd() * 34;
+        const G = 0.0025, V = 0.12, D = Math.max(20, c.y - c.sy), out = Math.min(1, c.r) * 7;
+        c.F = (-V + Math.sqrt(V * V + 2 * G * D)) / G; c.G = G; c.V = V; c.lx = c.x - Math.cos(Math.atan2(c.Z, c.X)) * out; c.ly = c.y - out * 0.5; c.w = jt(1.3); c.sp = (1 + Math.round(rnd())) * Math.PI / c.F;
+      });
+      const order = L.slice().sort((x, y) => x.dep - y.dep), end = Math.max(...L.map((c) => c.t0 + c.F)) + 240, x = cv.getContext('2d'), w = Math.ceil(C * q);
+      cv.width = Math.round(HW * q); cv.height = Math.round(H * q);
+      return { end, at(ms) {
+        if (!at.width) return;   // 已经放掉小图（动到一半切去别的 App，回来时已收尾）：留着堆好的样子
+        const got = L.reduce((k, c) => k + (ms >= c.t0 + c.F ? 1 : 0), 0) / N;
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+        if (got) {   // 山脚的影子跟着山长大
+          const g = Math.sqrt(got); x.setTransform(q * g * (RX + 30), 0, 0, q * g * (RZ * HSI + 20), HW / 2 * q, (cy + 7) * q);
+          const sd = x.createRadialGradient(0, 0, 0.45, 0, 0, 1); sd.addColorStop(0, 'rgba(8, 5, 2, .72)'); sd.addColorStop(1, 'rgba(8, 5, 2, 0)'); x.fillStyle = sd; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill();
+        }
+        order.forEach((c) => {
+          const t = ms - c.t0; if (t <= 0) return;
+          let X = c.x, Y = c.y, ro = 0, sy = 1, al = 1;
+          if (t < c.F) { X = c.sx + (c.lx - c.sx) * t / c.F; Y = Math.min(c.ly, c.sy + c.V * t + c.G * t * t / 2); ro = c.w * (1 - t / c.F); sy = Math.max(0.3, Math.abs(Math.cos(c.sp * (c.F - t)))); al = Math.min(1, t / 70); }
+          else if (t < c.F + 220) { const u = (t - c.F) / 220, e = 1 - (1 - u) * (1 - u); X = c.lx + (c.x - c.lx) * e; Y = c.ly + (c.y - c.ly) * e - 5 * Math.sin(Math.PI * Math.min(1, u * 1.5)); }
+          const co = Math.cos(ro), si = Math.sin(ro);
+          x.globalAlpha = al; x.setTransform(co, si, -si * sy, co * sy, X * q, Y * q);
+          x.drawImage(at, (c.i % col) * w, Math.floor(c.i / col) * w, w, w, -w / 2, -w / 2, w, w);
+        });
+        x.globalAlpha = 1;
+      }, free() { if (!HILL_KEEP) at.width = at.height = 0; } };   // 小图用完就放掉，手机上占十几兆
+    }
     /* 滑到这一块时：猪币从底下一排排落成一堆，数字跟着滚上去。每次打开会员中心只放一次；不支持 / 关了动画的手机直接是堆好的样子 */
     function playGain() {
-      const el = vc.querySelector('.gzvg-big'), b = el && el.querySelector('b'), v = vc;
-      if (!el || v.__gp || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const el = vc.querySelector('.gzvg-big'), b = el && el.querySelector('b'), v = vc, cv = el && el.querySelector('canvas');
+      if (!el) return;
+      const n = +b.dataset.to; let H = null;
+      if (cv && v.__cv && v.__cv.__n === n && v.__gp) { cv.replaceWith(v.__cv); return; }   // 页面重画、数没变：堆好的那张接着用
+      const build = () => { if (!cv || H) return; try { H = cv.__hill = hill(cv, n); cv.__n = n; v.__cv = cv; } catch (_) { H = null; } };   // 画不出来也别耽误数字
+      if (v.__gp || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) { build(); if (H) { H.at(H.end); H.free(); } return; }
       el.classList.add('is-wait'); b.textContent = '0';
+      if (cv) setTimeout(() => { if (cv.isConnected) build(); }, 450);   // 算和画那两百多枚要一会儿，等页面滑进来再做，别卡住打开
       const io = new IntersectionObserver((es) => {
         if (!es.some((x) => x.isIntersecting)) return;
-        io.disconnect(); v.__gp = 1; el.classList.replace('is-wait', 'is-go');
-        const to = +b.dataset.to, t0 = performance.now(), D = 950;
-        const f = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / D)); b.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1 && b.isConnected) requestAnimationFrame(f); };
-        requestAnimationFrame(f); setTimeout(() => { b.textContent = fmt(to); }, D + 150);
+        io.disconnect(); build(); v.__gp = 1; el.classList.replace('is-wait', 'is-go');
+        const to = n, t0 = performance.now(), D = H ? H.end - 150 : 950;
+        const f = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / D)); b.textContent = fmt(Math.round(to * (H ? 1 - Math.pow(1 - k, 1.7) : 1 - Math.pow(1 - k, 3)))); if (H) H.at(k < 1 ? t - t0 : H.end); if (k < 1 && b.isConnected) requestAnimationFrame(f); };
+        requestAnimationFrame(f); setTimeout(() => { b.textContent = fmt(to); if (H) { H.at(H.end); H.free(); } }, D + 300);
       }, { root: v.querySelector('.gzmp-body'), threshold: 0.35 });
       io.observe(el);
     }
