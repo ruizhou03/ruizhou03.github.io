@@ -543,7 +543,7 @@
   function paintTk() {
     const tabs = document.querySelector('.gzmp-sign .gzmp-tktabs');
     if (!tabs) return;
-    const it = ITEMS(), left = it.filter((x) => !x.done).length, TKS = !!tabs.closest('.gzmp.is-tks');   // ?gztks：排好序的那版，三条直接放进「福利」那栏里一起排
+    const it = ITEMS(), left = it.filter((x) => !x.done).length, TKS = !!tabs.closest('.gzmp.is-tks');   // 按钮切换分类的任务页（?gztks=0 才没有）：三条直接放进「福利」那栏里一起排
     let b = tabs.querySelector('[data-tktab="k"]'), pane = tabs.closest('.gzmp-sign').querySelector('[data-tkpane="k"]');
     if (N5() && N5().mine() ? N5().live() || !left : nb().live || !left) { if (b) b.remove(); if (pane) pane.remove(); return; }
     const NM = { pw: '为账号设置密码', mail: '为账号绑定邮箱', home: '添加「拱猪」到<span class="wd">手机</span>桌面' };   // 最窄的手机上「手机」两个字收起来，不然伸到按键底下
@@ -564,7 +564,7 @@
         tabs.closest('.gzmp-sign').querySelectorAll('[data-tkpane]').forEach((x) => { x.hidden = x !== pane; });
       }
     }
-    if (pane.dataset.h !== rowsH) { pane.dataset.h = rowsH; pane.innerHTML = rowsH; if (TKS) root.GongzhuMePv.api.tkFold(tabs.closest('.gzmp-sign')); }
+    if (pane.dataset.h !== rowsH) { pane.dataset.h = rowsH; pane.innerHTML = rowsH; }
   }
   root.addEventListener('click', (e) => {
     const t = e.target && e.target.closest && e.target.closest('[data-tktab]');
@@ -637,7 +637,7 @@
   function guide() {
     const b = document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]');
     if (!b) return;
-    if (b.closest('.gztk-bar')) b.click();   // ?gztks=b：先切到「福利」，才有地方可滑
+    if (b.closest('.gztk-bar')) b.click();   // 先切到「福利」，才有地方可滑
     const bv = b.getClientRects().length ? b : document.querySelector('.gzmp-sign [data-tkpane="k"] button.go') || b;   // 任务页不分栏、全铺开：直接滑到「账号」那段
     bv.scrollIntoView({ block: 'center', behavior: 'smooth' });
     setTimeout(() => {
