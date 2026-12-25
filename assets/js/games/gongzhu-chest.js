@@ -12,7 +12,8 @@
  *    样子照用户 2026-12-24 给新手礼盒定的：动静要收敛，蹦太高「太夸张」，背后的光芒、光环「过于廉价」，旁边闪的小星「多余」（2026-12-25），都别加
  * 2. btn({...})：一颗能点的箱子；art()：只要图；sweep()：给别的盒子（新手礼盒）加同一道光
  * 3. open(btn, 装的什么, then)：点了以后的开箱：箱子往下一沉 → 盖子掀开、东西冒出来 → then 里发奖、出弹窗。先演后发，中途关掉页面 = 没开，箱子还在
- * 4. swap(旧, 新)：进度变了换状态，正跳在半空的先落地再换，不闪
+ * 4. 开出猪币：不出弹窗，箱子里那几枚自己飞进余额（gongzhu-me-pv.js chestCoins，2026-12-25 用户）；开出会员：出弹窗，卡和天数要看清楚
+ * 5. swap(旧, 新)：进度变了换状态，正跳在半空的先落地再换，不闪
  * 加新的进度奖励：btn({ red, n, m, can, got, attr: 'data-xx' }) 放上去，点的时候 can 就 open()，不 can 就给看里面有什么 */
 (function (root) {
   'use strict';
@@ -64,7 +65,7 @@
       : open === 'card' ? vipc() : '';
     return '<svg viewBox="' + (rope ? '0 -48 120 154' : '0 -18 120 124') + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.d + '"/><stop offset="1" stop-color="#2b120b"/></linearGradient></defs>' + (part === 'front' ? '' : rope ? tie(-27, -6) : sh) + '<g class="chm">' +
       (part === 'front' ? '' : hinge('cho', 54, '<path d="M14 52 6 12A20 20 0 0 1 26-12h68a20 20 0 0 1 20 24l-8 40Z" fill="' + C.l + '" stroke="' + I + '" stroke-width="3" stroke-linejoin="round"/><path d="M20 52 14 14A13 13 0 0 1 27-2h66a13 13 0 0 1 13 16l-6 38Z" fill="url(#' + id + ')" stroke="' + I + '" stroke-width="1.8"/>')) +
-      (inside ? '<g class="chc">' + inside + '</g>' : '') + (part === 'back' ? '' : body + (mv ? lid : '') + lock) + '</g></svg>';
+      (inside ? '<g class="chc" data-y="51">' + inside + '</g>' : '') + (part === 'back' ? '' : body + (mv ? lid : '') + lock) + '</g></svg>';
   }
 
   // o = { red, rope, n, m, can, got, attr: 'data-xx="…"', cls, label }
@@ -82,13 +83,37 @@
     setTimeout(() => { b._op = 0; then(); }, LONG);
   }
 
+  /* 开着的箱子里看得见的那几枚猪币，从最前面的数起：el = 画在箱子里的那枚，x y = 屏幕上的圆心，d = 整枚多宽，rim = 箱口在屏幕上多高（比它低的部分被箱身挡着，.chc 的 data-y）。
+   * 飞进余额就从这儿一枚枚起飞（gongzhu-me-pv.js chestCoins）。箱子要停稳了再量（开箱演完就是停稳的） */
+  function loot(b) {
+    const g = b && b.querySelector('svg'), v = g && g.viewBox.baseVal, r = g && g.getBoundingClientRect(), k = v && v.width ? r.width / v.width : 0;
+    if (!k) return [];
+    return [...g.querySelectorAll('.chc g[transform]')].reverse().map((el) => {
+      const m = /translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)/.exec(el.getAttribute('transform')), s = +m[3], rim = r.top + (+el.closest('.chc').dataset.y - v.y) * k;
+      return { el, x: r.left + (+m[1] + 16 * s - v.x) * k, y: r.top + (+m[2] + 16 * s - v.y) * k, d: 32 * s * k, rim };
+    });
+  }
+
+  // 猪币弹出去那一下：箱子先往下一压（KICK 毫秒压到底），再弹起来，猪币就在弹起来的时候飞出去。吊着的木箱是往下一坠、再荡回来
+  const KICK = 120;
+  function kick(b) {
+    const g = b && b.querySelector('svg'), rope = b && b.classList.contains('is-rope'), x = rope ? g.querySelector('.chm') : g;
+    if (!x || !x.animate || reduce()) return;
+    const K = rope ? ['none', 'translateY(9px)', 'translateY(-6px)', 'translateY(2px)', 'none'] : ['none', 'scale(1.1, .82)', 'scale(.94, 1.12)', 'scale(1.03, .97)', 'none'];
+    x.animate(K.map((transform, i) => ({ transform, offset: [0, 0.28, 0.5, 0.76, 1][i], easing: i ? 'ease-in-out' : 'cubic-bezier(.3, 0, .6, 1)' })), { duration: KICK / 0.28 });
+  }
+
   // 同一颗箱子换状态：x 在页面上，y 是新画的那颗。跳在半空就先落地（0.16 秒）再换
   function swap(x, y) {
     if (x._op) return;                       // 正在开：开完会整个换
     if (x._nx) { x._nx = y; return; }        // 正在落地：落地后换成最新的
     if (x.dataset.st === y.dataset.st) return;
     const g = x.firstElementChild, tf = g && !x.classList.contains('is-opening') ? root.getComputedStyle(g).transform : 'none';
-    if (!g || !g.animate || tf === 'none' || tf === 'matrix(1, 0, 0, 1, 0, 0)') { x.replaceWith(y); return; }
+    if (!g || !g.animate || tf === 'none' || tf === 'matrix(1, 0, 0, 1, 0, 0)') {
+      x.replaceWith(y);
+      if (x.classList.contains('is-opening') && y.animate && !reduce()) y.animate([{ opacity: 1 }, { opacity: root.getComputedStyle(y).opacity }], { duration: 320, easing: 'ease-out' });   // 刚开完：慢慢淡成领过的空箱
+      return;
+    }
     x._nx = y;
     const end = () => { const z = x._nx; x._nx = null; x.replaceWith(z); };
     g.animate([{ transform: tf }, { transform: 'none' }], { duration: 160, easing: 'ease-out' }).onfinish = end;
@@ -103,7 +128,7 @@
   // 弹窗里「会员 N 天」那一行，和「猪币 +N」同一种写法
   const days = (n) => '<b class="gzrd-amt gzrd-amt-c gztz-vip">' + root.GZIC.vip() + '会员 ' + n + ' 天</b>';
 
-  root.GZChest = { of, btn, art, open, swap, big, days, sweep, coin };
+  root.GZChest = { of, btn, art, open, loot, kick, KICK, swap, big, days, sweep, coin };
 
   const css = document.createElement('style');
   css.textContent = `
