@@ -564,7 +564,7 @@
         tabs.closest('.gzmp-sign').querySelectorAll('[data-tkpane]').forEach((x) => { x.hidden = x !== pane; });
       }
     }
-    if (pane.dataset.h !== rowsH) { pane.dataset.h = rowsH; pane.innerHTML = rowsH; }
+    if (pane.dataset.h !== rowsH) { pane.dataset.h = rowsH; pane.innerHTML = rowsH; if (TKS) root.GongzhuMePv.api.tkFold(tabs.closest('.gzmp-sign')); }
   }
   root.addEventListener('click', (e) => {
     const t = e.target && e.target.closest && e.target.closest('[data-tktab]');
@@ -638,7 +638,7 @@
     const b = document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]');
     if (!b) return;
     if (b.closest('.gztk-bar')) b.click();   // ?gztks=b：先切到「福利」，才有地方可滑
-    const bv = b.getClientRects().length ? b : document.querySelector('.gzmp-sign [data-tkpane="k"] .gzmp-tk') || b;   // 任务页不分栏、全铺开：直接滑到「账号」那段
+    const bv = b.getClientRects().length ? b : document.querySelector('.gzmp-sign [data-tkpane="k"] button.go') || b;   // 任务页不分栏、全铺开：直接滑到「账号」那段
     bv.scrollIntoView({ block: 'center', behavior: 'smooth' });
     setTimeout(() => {
       b.click();

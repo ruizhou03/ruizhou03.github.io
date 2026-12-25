@@ -803,18 +803,25 @@
     /* 签到 / 任务各自一整页（SPLIT）的头：布景、走路都在 gongzhu-day-pv.js，这里只给数。
      * 签到 = 今天是第 N 天 + 离「逢 7 大奖」还差几步（小猪站在已签到的那一步，签了往前走一步）；任务 = 今天领了几条（小羊走几步）+ 一共领了多少 */
     const DAYP = () => (SPLIT && SIGNC ? root.GongzhuDay : null);
-    /* 任务怎么排（2026-12-25 用户，预览 ?gztks=a|b）：每个分类里 可领取 → 没做完 → 现在领不了（救济粮）→ 领过了。
-     * a = 三个分类一路排下来；b = 顶上切换分类，一次只看一类。
+    /* 任务怎么排（2026-12-25 用户，预览 ?gztks=a|b|c）：每个分类里 可领取 → 没做完 → 现在领不了（救济粮）→ 领过了。
+     * a = 三个分类一路排下来；b = 顶上切换分类，一次只看一类；c = 照 a，领过的不留在各类里，收到页底一行「已完成 N」，点开才看。
      * 次序在打开这一页时定下（tkAt.m），刚领完的留在原位变灰，下次打开（b：或切走再切回来）再沉下去，连着领的时候按键不乱跳 */
-    const TKS = SPLIT && SIGNC && TASK ? (/[?&]gztks=([ab])/.exec(location.search) || [])[1] || '' : '';
+    const TKS = SPLIT && SIGNC && TASK ? (/[?&]gztks=([abc])/.exec(location.search) || [])[1] || '' : '';
     const TK_SEQ = ['r1', 'r3', 'r10', 'net1', 'pig', 'sheep', 'dbl', 'ah', 'gs', 'rl', 'ad', 'pw', 'mail', 'home'];
     let tkAt = { d: 0, m: {}, now: {} };   // m = 排位用的那一档，now = 这会儿真正的那一档
-    const tkNo = (k) => tkAt.m[k] * 20 + TK_SEQ.indexOf(k);
+    // c：三类连同「已完成」全在一条线上排（样式里各类的标题是 0 / 200 / 400，「已完成」那行是 890）
+    const tkNo = (k) => { const i = TK_SEQ.indexOf(k), m = tkAt.m[k]; return TKS !== 'c' ? m * 20 + i : m === 3 ? 900 + i : (i < 4 ? 0 : i < 9 ? 200 : 400) + 10 + m * 20 + i; };
     function tkOrd(k, tier) {
       if (!TKS) return '';
       if (tkAt.d !== today()) tkAt = { d: today(), m: {}, now: {} };
       tkAt.now[k] = tier; if (!(k in tkAt.m)) tkAt.m[k] = tier;
-      return ' data-tk="' + k + '" style="order:' + tkNo(k) + '"';
+      return ' data-tk="' + k + '"' + (TKS === 'c' && tkAt.m[k] === 3 ? ' data-fold' : '') + ' style="order:' + tkNo(k) + '"';
+    }
+    // c：收起来几条、哪一类整个收空了（标题跟着收）。账号三条是后插进来的，插完也叫一次（gongzhu-id-pv.js paintTk）
+    function tkFold(card) {
+      const f = TKS === 'c' && card && card.querySelector('.gztk-fold'); if (!f) return;
+      const n = card.querySelectorAll('[data-fold]').length; f.hidden = !n; f.querySelector('b').textContent = n;
+      card.querySelectorAll('.gzmp-tks > [data-tkpane]').forEach((p) => p.classList.toggle('is-none', !p.querySelector('.gzmp-tk:not([data-fold])')));
     }
     const tkCat = (g) => (TKS && g === 'k' ? 'a' : g);   // 账号三条并在「福利」里
     const hx = (r) => (VIPB() ? '<i class="gzvp-hx">会员 ×' + r + '</i>' : '');
@@ -984,6 +991,7 @@
         tasks = TK_TABS.map(([g]) => '<div class="gzmp-tkpane"' + (g === cur ? '' : ' hidden') + ' data-tkpane="' + g + '">' + rows.filter((x) => x[3] === g).map(tkRow).join('') + (AD && !ADP && g === 'n' ? adtRow(s) : '') + '</div>').join('') + (AD && ADP ? '<div class="gzmp-tkpane" data-tkpane="a"' + (cur === 'a' ? '' : ' hidden') + '>' + adtRow(s) + rlRow(s) + '</div>' : '');
       }
       const adBtn = AD && SIGNC && done && s.adDay !== t && !x2Days(s).has(t) ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看广告再领一份">' + PLAY + '×2</button>' : '';
+      if (TKS === 'c') tasks += '<button type="button" class="gztk-fold" data-tkfold aria-expanded="false">已完成<b></b>' + ICONS.chev + '</button>';
       if (TKS === 'b') tabs = '<div class="gztk-bar">' + tabs + '</div>';
       return '<div class="gzmp-card gzmp-sign">' + (PG ? signTop(s, t, done) : '') + '<div class="gzmp-h' + (PG ? ' gzsg-h' : '') + '">签到' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
         '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' + (PG ? signBtn(s, t, done) : '') +
@@ -1264,6 +1272,7 @@
         '<span class="gzmp-mini"' + (SPLIT ? LED_AT : ' aria-hidden="true"') + '>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b></span>' +
         '<button type="button" class="gzmp-redeem" data-redeem>' + ICONS.ticket + '兑换</button></div><div class="gzmp-body">' + bodyHtml() + '</div>';
       if (SPLIT) { let v0 = v; if (!v0 && performance.now() < 20000) try { v0 = sessionStorage.getItem(VIEW); } catch (_) { /* */ } setView(VIEWS[v0] ? v0 : 'task'); }   // 没说开哪页的（猪币不够去签到、绑完邮箱回来…）都是冲着任务来的
+      tkFold(panel);
       if (over) panel.style.zIndex = 91;   // 商店、会员中心在 90 层，飞的猪币在 92 层
       document.body.appendChild(panel);
       sgzAuto(900);
@@ -1334,6 +1343,12 @@
         const rg = t.closest('[data-rlget]');
         if (rg) { claimRl(rg); return; }
         const tb = t.closest('[data-tktab]');
+        const fd = t.closest('[data-tkfold]');
+        if (fd) {
+          const on = fd.parentElement.classList.toggle('is-unfold'); fd.setAttribute('aria-expanded', on);
+          if (on) fd.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' });
+          return;
+        }
         if (tb) { tkPick(tb.dataset.tktab, tb.closest('.gzmp-sign')); return; }
         if (t.closest('.gzmp-ledb > summary')) { ledOpen = !t.closest('details').open; }
       }
@@ -1980,7 +1995,8 @@
       paintChip();
       if (panel && panel.isConnected) {
         const b = panel.querySelector('.gzmp-body'), y = b.scrollTop;
-        b.innerHTML = bodyHtml(); b.scrollTop = y;
+        const un = b.querySelector('.gzmp-tks.is-unfold');
+        b.innerHTML = bodyHtml(); tkFold(b); if (un && TKS === 'c') { const f = b.querySelector('.gztk-fold'); f.parentElement.classList.add('is-unfold'); f.setAttribute('aria-expanded', 'true'); } b.scrollTop = y;
         if (LG) LG.mount();
         watchBal();
       }
@@ -2253,7 +2269,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    const api = { open, poor, edit, news, refresh, tkOrd, tkFold, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
     api.led = () => read().led || [];   // 会员中心「收益明细」从账上一笔笔找（gongzhu-shop-pv.js）
     root.GongzhuMePv.api = api;
     return api;
