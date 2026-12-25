@@ -609,6 +609,10 @@
 .gzcb .gzcb-dav .gzsh-face { inset: 4px; background: #fffdf8; box-shadow: 0 0 0 2.5px #fffdf8, 0 0 0 4px rgba(29, 27, 24, .5), 0 8px 14px rgba(60, 40, 20, .16); }
 .gzcb > .gzsh-dfx { position: absolute; inset: 0; pointer-events: none; }   /* 不占弹窗的格子，不然弹窗会被挤到上半屏 */
 .gzsh-bal.gzcb-bal { position: absolute; margin: 0; box-sizing: border-box; pointer-events: none; }   /* 付钱那一下，余额在暗下去的页面上亮起来 */
+.gzcb-pour { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+:is(.gzsh-cfk, .gzsh-rn-k) button.is-p.gzcb-full { position: absolute; box-sizing: border-box; margin: 0; flex: none; pointer-events: none; background: linear-gradient(180deg, #ffe9a8, #eebf55); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 2px 0 #8a6a2a; }   /* 猪币落进来，购买键从下往上涨成金色 */
+.gzcb-full.is-ok { display: grid; place-items: center; } .gzcb-full.is-ok svg { width: 26px; height: 26px; animation: gzcb-ok .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes gzcb-ok { from { opacity: 0; transform: scale(.4); } }
 .gzcb.is-pay .gzsh-cfk [data-k="no"], .gzsh-rn.is-pay .gzsh-rn-k [data-k="no"] { opacity: .45; transition: opacity .15s; }
 .gzcb-from { position: absolute; left: -20px; bottom: -10px; width: 40px; height: 40px; }
 /* 会员打折：价钱和「会员 95 折」一条金色横条 */
