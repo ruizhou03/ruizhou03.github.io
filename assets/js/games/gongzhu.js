@@ -5249,7 +5249,7 @@
     els.app.appendChild(v);
     v.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 1300, easing: 'ease-out', fill: 'forwards' });
     after(() => v.remove(), 1400);
-    if (mood === 'bad') g.shake(els.table, { amp: 7, dur: 460, rot: 0.35 });
+    if (mood === 'bad') { g.shake(els.table, { amp: 7, dur: 460, rot: 0.35 }); if (window.GongzhuLive) window.GongzhuLive.jolt(els.table); }   // 会动的桌布垫在牌桌后面，要跟着一起抖
   }
   // 全红落进头像：吃牌区那排红桃从左到右依次跳一下、亮一下
   function heartRipple(w) {
