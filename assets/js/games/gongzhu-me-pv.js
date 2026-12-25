@@ -860,7 +860,7 @@
       if (vb) vpNote('tk', vb);
       ledTrk(s, tkzWhy(m), z.c); if (vb) ledTrk(s, '会员加成', vb);
       taskTopSync(); relLed();
-      const card = v ? () => { const I = root.GongzhuId; if (I && I.vipCard) I.vipCard(v, was, z.v); } : null;
+      const card = v ? () => { const I = root.GongzhuId; if (I && I.vipCard) I.vipCard(v, was, z.v, { red: 1, title: '完成今日全部任务' }); } : null;
       if (z.c) gotCoins(z.c + vb, '完成 ' + m + ' 项任务', card, GZChest.big(!!z.v, 'coin')); else if (card) card();
     }
     // 签到宝箱
@@ -886,13 +886,11 @@
     }
     // 还没走到：点一下看里面有什么
     function tkzPeek(z) {
-      const Sp = root.GongzhuShopPv, el = document.createElement('div'), n = z.n || vpTk(z.c), amt = '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>';
+      const el = document.createElement('div');
       el.className = 'gzmp-mask gzrd gztz-peek';
       el.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="宝箱"><div class="gzart gzrd-art">' + GZChest.big(!!(z.v || z.red)) + '</div><b class="gzme-low-t">' + (z.t || (z.v ? '完成今日全部任务' : '完成 ' + z.m + ' 项任务')) + '</b>' +
-        (z.v ? '<div class="gzid-loot' + (z.c ? '"><div><i class="gzid-loot-c">' + COIN + '</i><b>+' + fmt(n) + '</b></div>' : ' is-1">') + '<div><i class="gzid-loot-v"><span class="gzid-loot-vc">' + (Sp && Sp.card ? Sp.card(0) : '') + '</span></i><b>会员 ' + z.v + ' 天</b></div></div>' : amt) +
+        (z.c ? '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(z.n || vpTk(z.c)) + '</b>' : '') + (z.v ? GZChest.days(z.v) : '') +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>知道了</button></div></div>';
-      const cf = el.querySelector('.gzid-loot-vc .gzvc-cf b');
-      if (cf) { const t = new Date(Math.max(Date.now(), WK ? vipEnd() : 0) + z.v * 864e5); cf.textContent = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0'); }
       panel.appendChild(el);
       el.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
       el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === el || e.target.closest('[data-x]')) el.remove(); });

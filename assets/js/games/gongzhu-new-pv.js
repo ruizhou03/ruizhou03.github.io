@@ -371,7 +371,7 @@
     let v = null;
     const was = !!(Shop().vip && Shop().vip());
     if (!deal((o) => { o.box = 1; }, () => pay(BOX[0], '新手宝箱') && !!(v = Shop().grant ? Shop().grant(BOX[1]) : null) && v.ok)) return;
-    paint(); Me().gotCoins(BOX[0], '已开启新手宝箱', () => { if (v && root.GongzhuId) root.GongzhuId.vipCard(v, was, BOX[1]); }, CH.big(1, 'coin'));
+    paint(); Me().gotCoins(BOX[0], '已开启新手宝箱', () => { if (v && root.GongzhuId) root.GongzhuId.vipCard(v, was, BOX[1], { red: 1, title: '已开启新手宝箱' }); }, CH.big(1, 'coin'));
   }
   // 自己跳出来的只有这一张：第 1 天打完牌回来、之后每天第一次打开都是它。用户 12-24：写成广告语，不按天定制、不要说明文字
   const HEART = 'M0 9C-8 3-9.5-1-9.5-4A4.9 4.9 0 0 1 0-5.6 4.9 4.9 0 0 1 9.5-4C9.5-1 8 3 0 9Z', SPADE = 'M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.2L2.7 7.4h-5.4L-1.5 2.3c-.5 1-1.3 1.75-2.2 2.2C-6.3 5.7-9.2 4.1-9.2 1c0-4.2 4.6-7.4 9.2-12Z';
