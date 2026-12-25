@@ -125,10 +125,10 @@
       '<feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' + (under || '') + '<g class="' + (cls || '') + '" filter="url(#' + id + ')">' + body + '</g>' + (over || '') + '</svg>'; };
   const raw = (body, vb) => '<svg viewBox="' + (vb || '0 0 64 64') + '" width="100%" height="100%" overflow="visible" aria-hidden="true">' + body + '</svg>';
   // 熏黑的脸
-  const SOOT = raw(circ(32, 32, 31.6, '#2e2925', ' opacity=".84"') + pth('M8 24q8 5 15 0M42 48q7 4 13-2', 'none', ' stroke="#4a433c" stroke-width="3" stroke-linecap="round"') + '<g class="gzx-eyes">' + circ(23, 30, 6, '#fff') + circ(41, 30, 6, '#fff') + circ(24, 30.6, 2.7, INK) + circ(40, 30.6, 2.7, INK) + '</g>' + ell(32, 44, 3, 3.6, '#120f0d'));
+  const SOOT = raw(circ(32, 32, 31.6, '#2e2925', ' opacity=".84"') + pth('M8 24q8 5 15 0M42 48q7 4 13-2', 'none', ' stroke="#4a433c" stroke-width="3" stroke-linecap="round"') + '<g class="gzx-eyes">' + circ(23, 33.5, 6, '#fff') + circ(41, 33.5, 6, '#fff') + circ(24, 34.1, 2.7, INK) + circ(40, 34.1, 2.7, INK) + '</g>' + ell(32, 47.5, 3, 3.6, '#120f0d'));
   /* 每个头像的脸长在哪（64 格的头像坐标）：[脸正中 x, 眼睛 y, 腮红 y, 腮红离正中多远, 嘴 y, 贴片放多大, 嘴 x（不写就在正中）]。墨镜、腮红、吸管照这个对（12-24 用户：贴在脸上的东西位置要恰到好处）。
-   * 机器人全是同一张脸，不用一个个写；新加头像要在这里补一行 */
-  const FACE = { bot: [32, 30, 38, 12, 41, 1], cat: [32, 36, 42.3, 13.7, 43, 1], dog: [32, 35, 43.6, 13, 43, 1], rabbit: [32, 38.4, 44.8, 12.2, 46, 1], panda: [32, 36, 46, 13.2, 47, 1], fox: [32, 33, 40, 14, 47, 1], bear: [32, 35, 44, 14, 43.5, 1], owl: [32, 34, 43, 11, 43, 1], frog: [32, 24.4, 39, 15.6, 42, 1.1],
+   * 机器人全是同一张脸，不用一个个写（12-25 头像整体往下挪了 3.5 格，FACE.bot、PIGMASK、SOOT 一起挪了，再挪要一起改）；新加头像要在这里补一行 */
+  const FACE = { bot: [32, 33.5, 41.5, 12, 44.5, 1], cat: [32, 36, 42.3, 13.7, 43, 1], dog: [32, 35, 43.6, 13, 43, 1], rabbit: [32, 38.4, 44.8, 12.2, 46, 1], panda: [32, 36, 46, 13.2, 47, 1], fox: [32, 33, 40, 14, 47, 1], bear: [32, 35, 44, 14, 43.5, 1], owl: [32, 34, 43, 11, 43, 1], frog: [32, 24.4, 39, 15.6, 42, 1.1],
     chick: [32, 34, 41, 12.6, 41, 1], cactus: [32, 31, 35.4, 6.4, 36.5, 0.56], sunflower: [32, 28, 31.4, 6.2, 32, 0.52], mushroom: [32, 44, 47.8, 7.6, 49, 0.58], blossom: [32, 31, 37, 9, 38, 0.8], smile: [32, 29, 37, 13.4, 39, 1], wink: [32, 29, 37, 13.4, 40, 1], cool: [32, 29.6, 40, 13.4, 45, 1], cloud: [32, 35, 39.6, 11.8, 41, 0.9], moon: [19.6, 33, 37, 0, 40, 0.62, 27], guest: [32, 33, 40, 13.7, 46.6, 1] };
   // 龙门：两根红柱、两层青瓦檐，匾上是猪鼻子（不写字）
   const GATE = (() => {
@@ -360,8 +360,8 @@
       h.sfx('pufo', FLY);
     }
     // 猪耳朵、猪鼻子：直接照机器人的脸画（同一套 64 格坐标），耳朵长在脑袋两角上，鼻子盖住嘴、露着眼睛（12-24 用户：原来鼻子把整张脸都挡住了、耳朵飘在外头，「希望位置恰到好处」）
-    const PIGMASK = raw([1, -1].map((m) => '<g transform="translate(32 0) scale(' + m + ' 1) translate(-32 0)">' + pth('M13.6 24.6C8.2 19.6 6.6 11 9.4 5 16.2 5.4 22.8 9.8 25.4 16.6Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.7" stroke-linejoin="round"') + pth('M14.8 20.4C11.8 16.6 11 12.4 11.8 9 15.8 9.8 19.6 12.4 21.6 15.8Z', '#d97f93') + '</g>').join('') +
-      ell(32, 40.6, 8.8, 6.2, '#f2a6b6', ' stroke="' + SLINE + '" stroke-width="1.7"') + ell(28.9, 40.6, 1.6, 2.6, '#a94a5e') + ell(35.1, 40.6, 1.6, 2.6, '#a94a5e'));
+    const PIGMASK = raw([1, -1].map((m) => '<g transform="translate(32 3.5) scale(' + m + ' 1) translate(-32 0)">' + pth('M13.6 24.6C8.2 19.6 6.6 11 9.4 5 16.2 5.4 22.8 9.8 25.4 16.6Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.7" stroke-linejoin="round"') + pth('M14.8 20.4C11.8 16.6 11 12.4 11.8 9 15.8 9.8 19.6 12.4 21.6 15.8Z', '#d97f93') + '</g>').join('') +
+      ell(32, 44.1, 8.8, 6.2, '#f2a6b6', ' stroke="' + SLINE + '" stroke-width="1.7"') + ell(28.9, 44.1, 1.6, 2.6, '#a94a5e') + ell(35.1, 44.1, 1.6, 2.6, '#a94a5e'));
     function ufoX(x) {   // 整个吸进去，飞碟里一阵乱晃，扔下来的时候多了猪耳朵和猪鼻子，甩掉才算完
       const { c, k, av, a } = x, P = ufoAt(x), { W, H, y } = P, D = 4500, belly = P.low - c.y;
       toss(spr(ufo({ mad: 1 }), '0 4 64 42'), a, { x: c.x, y }, W, H, { r0: 24, r1: 0, lift: x.big > 1.1 ? -80 : 30 }, (el) => {
@@ -483,7 +483,7 @@
       h.sfx('pfire', FLY);
     }
     function fireX(x) {   // 塞进礼花筒，引线滋滋烧，吓得探头探脑；「嘭」地打上天，炸成一张机器人脸；再掉回筒里，只剩一脸黑
-      const { c, k, av, a } = x, r = c.r, W = Math.max(38, r * 2.4), H = W * 78 / 64, d = side(c, W * 0.3), E = { x: c.x, y: c.y + r * 1.95 - H / 2 }, D = 4700, UP = c.y + r * 3, lit = 0.13, boom = 0.37, top = 0.43, fall = 0.7, land = 0.765, RIM = E.y - H / 2 + W * 12 / 64 - c.y, sink = RIM + r * 0.5, peek = RIM - r * 0.34;   // RIM = 筒口在头像中心下面多少；头像掉进去缩到八成，筒才能做得细高
+      const { c, k, av, a } = x, r = c.r, W = Math.max(38, r * 2.4), H = W * 78 / 64, d = side(c, W * 0.3), E = { x: c.x, y: c.y + r * 1.95 - H / 2 }, D = 4700, UP = c.y + r * 3, lit = 0.13, boom = 0.37, top = 0.43, fall = 0.7, land = 0.765, RIM = E.y - H / 2 + W * 12 / 64 - c.y, sink = RIM + r * 0.5, peek = RIM - r * 0.43;   // RIM = 筒口在头像中心下面多少；头像掉进去缩到八成，筒才能做得细高
       av.animate([{ transform: 'none' }, { transform: 'none', offset: 0.55 }, { transform: 'translateY(2px) scale(1.06,.92)', offset: 0.7 }, { transform: 'translateY(' + N(-r * 1.9) + 'px)', offset: 1 }], { duration: FLY + 20, easing: 'ease-out' });   // 筒飞过来，先往上一蹦，正好掉进去
       toss(spr(TUBE, '0 0 64 78'), a, E, W, H, { r0: -200, r1: 0 }, (el) => {
         const f = (y, sx, sy, o) => [at(E.x, E.y + y, W, H, ' translateY(' + N(H / 2) + 'px) scale(' + sx + ',' + sy + ') translateY(' + N(-H / 2) + 'px)'), o];

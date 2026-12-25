@@ -100,9 +100,12 @@
   ];
 
   // 机器人：圆角方头 + 天线，几种颜色和眼睛，方便同一桌两个机器人分得清
-  const robot = (bg, head, eyesSvg, ball) => tile(bg,
+  /* 2026-12-25 用户：机器人看着偏上。量过三档都一样：头顶只空 4 格、下巴底下空 16 格 → 天线、脑袋、脸整体往下挪（下面照原来的坐标画）；先挪 5 格，用户说偏多了一点，收回到 3.5 格。
+   * 挪了多少要和贴在脸上的互动一致：gongzhu-emx.js 的 FACE.bot / PIGMASK / SOOT、gongzhu-social.js 的 PIG_FACE_BOT */
+  const low = (body) => '<g transform="translate(0 3.5)">' + body + '</g>';
+  const robot = (bg, head, eyesSvg, ball) => tile(bg, low(
     '<path d="M32 8v8" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="8" r="3.6" fill="' + (ball || '#d6483c') + '"/>' +
-    '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + head + '"/><rect x="8" y="27" width="5" height="10" rx="2" fill="' + head + '"/><rect x="51" y="27" width="5" height="10" rx="2" fill="' + head + '"/>' + eyesSvg);
+    '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + head + '"/><rect x="8" y="27" width="5" height="10" rx="2" fill="' + head + '"/><rect x="51" y="27" width="5" height="10" rx="2" fill="' + head + '"/>' + eyesSvg));
   const ROBOT = [
     { id: 'bot-navy', name: '藏蓝机器人', svg: robot('#dde6f2', '#3d5878', '<circle cx="25" cy="30" r="4.5" fill="' + CREAM + '"/><circle cx="39" cy="30" r="4.5" fill="' + CREAM + '"/><rect x="24" y="39" width="16" height="3.5" rx="1.75" fill="' + CREAM + '"/>') },
     { id: 'bot-gold', name: '金色机器人', svg: robot('#f5ecc8', '#c9a14e', '<rect x="19" y="26" width="26" height="8" rx="4" fill="' + INK + '"/><circle cx="26" cy="30" r="2" fill="#7fd0e6"/><circle cx="38" cy="30" r="2" fill="#7fd0e6"/><path d="M26 41q6 4 12 0" stroke="' + INK + '" stroke-width="3" fill="none" stroke-linecap="round"/>') },
@@ -118,9 +121,9 @@
   // 2026-12-24 用户：浅金的耳朵 / 星星贴着浅底，牌桌上（32px）看不出来 → 耳朵和天线杆用屏幕那个深色，星星放大、改深橙
   const STAR = '#e27a00', GLOW = '#ffd873';
   const TOPSTAR = '<path d="' + Array.from({ length: 10 }, (_, i) => { const t = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 2.9 : 5.6; return (i ? 'L' : 'M') + (32 + Math.cos(t) * r).toFixed(2) + ' ' + (9 + Math.sin(t) * r).toFixed(2); }).join('') + 'Z" fill="' + STAR + '" stroke="' + STAR + '" stroke-width="1.6" stroke-linejoin="round"/>';
-  const pro = (bg, head, screen, face) => tile(bg, line('M32 10v7', 3.6, screen) + TOPSTAR +
+  const pro = (bg, head, screen, face) => tile(bg, low(line('M32 10v7', 3.6, screen) + TOPSTAR +
     '<rect x="8" y="27" width="6" height="10" rx="2.4" fill="' + screen + '"/><rect x="50" y="27" width="6" height="10" rx="2.4" fill="' + screen + '"/>' +
-    '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + head + '"/><rect x="17.2" y="20.6" width="29.6" height="23.4" rx="7.4" fill="' + screen + '"/>' + face);
+    '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + head + '"/><rect x="17.2" y="20.6" width="29.6" height="23.4" rx="7.4" fill="' + screen + '"/>' + face));
   const lamp = (x) => '<circle cx="' + x + '" cy="29.6" r="4.3" fill="' + GLOW + '"/>', grin = line('M27.4 37.8q4.6 3.2 9.2 0', 2.7, GLOW);
   const starEye = (x) => '<path d="M' + x + ' 24q1 4.6 5.6 5.6q-4.6 1-5.6 5.6q-1-4.6-5.6-5.6q4.6-1 5.6-5.6Z" fill="' + GLOW + '"/>';
   const ROBOT_PRO = [

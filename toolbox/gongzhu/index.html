@@ -402,6 +402,8 @@ body_class: gz-fullscreen
 <script type="text/gz-src" src="/assets/js/games/gongzhu-cardskin.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-cardskin2.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu.js?v={{ site.time | date: '%s' }}"></script>
+<!-- 主页面的菜单键、右上角签到 / 任务 / 会员：和「单机」「联机」在同一份文件里，要么一起有、要么一起没有（2026-12-25 用户的朋友打开只有余额和单机 / 联机）。?gzmn=0 时它自己不干活 -->
+<script type="text/gz-src" src="/assets/js/games/gongzhu-mn-pv.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-min" src="/assets/js/games/min/gongzhu.min.js?v={{ site.time | date: '%s' }}"></script>
 <script>
 (function () {
@@ -415,12 +417,37 @@ body_class: gz-fullscreen
   document.write(useMin ? tag(min.getAttribute('src').split('?')[0]) : list.map(tag).join(''));
 })();
 </script>
+<script>
+// 压缩版没下来（网断了一下 / 离线保存里没有它）：退回一个个源文件。要紧跟在它后面：下面那些页面一加载就要用到主文件里的图标、宝箱
+if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
+  window.GZ_MIN_USED = false;
+  document.write([].map.call(document.querySelectorAll('script[type="text/gz-src"]'), function (x) { return '<script src="' + x.getAttribute('src').split('?')[0] + '?v=' + window.GZ_BUILD + '"><\/script>'; }).join(''));
+}
+</script>
 <!-- 版本号依赖（2026-12-13）：下面这几份是 gongzhu.js 运行时再加载的，scripts/offline/gen-game-versions.js 只认页面里写明的 src / href，
      不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数。
      data-used = 断网那一套里可有可无、用到过才存的（普通 / 高手机器人的权重，没有就退回老算法） -->
-<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-emx.js"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-mn-pv.js"><link href="/assets/js/games/gongzhu-rec-pv.js"><link href="/assets/js/games/gongzhu-ridge-pv.js"><link href="/assets/js/games/gongzhu-review.js"><link href="/assets/js/games/gongzhu-review-ai.js"><link href="/assets/js/games/gongzhu-dh-pv.js"><link href="/assets/js/games/gongzhu-set-pv.js"><link href="/assets/js/games/gongzhu-new-pv.js"><link href="/assets/js/games/gongzhu-sw-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
-<!-- 主页面入口（2026-12-23 用户选定上线）：左上菜单键 + 半页抽屉；?gzmn=0 回旧的一排图标（gongzhu-hub-pv.js，再加 ?gzhub=0 是更早的文字链）。不在上面清单里 -->
-<script>if (!/[?&]gzmn=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-mn-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); else if (!/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-emx.js"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-rec-pv.js"><link href="/assets/js/games/gongzhu-ridge-pv.js"><link href="/assets/js/games/gongzhu-review.js"><link href="/assets/js/games/gongzhu-review-ai.js"><link href="/assets/js/games/gongzhu-dh-pv.js"><link href="/assets/js/games/gongzhu-set-pv.js"><link href="/assets/js/games/gongzhu-new-pv.js"><link href="/assets/js/games/gongzhu-sw-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
+<!-- 主页面入口：左上菜单键 + 半页抽屉（gongzhu-mn-pv.js，在上面清单里）；?gzmn=0 才加载旧的一排图标（gongzhu-hub-pv.js，再加 ?gzhub=0 是更早的文字链） -->
+<script>if (/[?&]gzmn=0/.test(location.search) && !/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 下面这些一页一份的文件（签到、战绩、设置…）半路断了，浏览器不会自己重试：补一份，最多 3 次，各管各的、不挡别人（2026-12-25，和上面样式表重下一个道理）。
+     主文件不归这里管（它有自己的退路，先后顺序也不能乱） -->
+<script>
+(function () {
+  var tries = {};
+  document.addEventListener('error', function (e) {
+    var t = e.target, u = t && t.tagName === 'SCRIPT' && t.getAttribute('src') || '';
+    if (!/^\/assets\/js\/games\/gongzhu-(?:(?:day|rec|ridge|dh|set|new|sw|rot)-pv|review)\.js/.test(u)) return;
+    var base = u.replace(/&gzr=\d+$/, ''), n = tries[base] = (tries[base] || 0) + 1;
+    if (n > 3) return;
+    setTimeout(function () {
+      var x = document.createElement('script');
+      x.src = base + '&gzr=' + n;
+      document.head.appendChild(x);
+    }, n * 800);
+  }, true);   // 文件出错不冒泡，捕获阶段接得到
+})();
+</script>
 <!-- 签到页 / 任务页的整页布景（2026-12-23）：gongzhu-me-pv.js 画这两页时用它 -->
 <script>if (!/[?&]gzmn=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-day-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 战绩页 / 勋章页新版（2026-12-23 用户选定上线）：gongzhu-mn-pv.js 菜单里那两格打开的就是它；?gzrec=0 不加载 = 回旧 -->
@@ -439,13 +466,6 @@ body_class: gz-fullscreen
 <script>if (!/[?&]gz(sw|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-sw-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
 <script>if (!/[?&]gzrot=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rot-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
-<script>
-// 压缩版没下来（网断了一下 / 离线保存里没有它）：退回一个个源文件
-if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
-  window.GZ_MIN_USED = false;
-  document.write([].map.call(document.querySelectorAll('script[type="text/gz-src"]'), function (x) { return '<script src="' + x.getAttribute('src').split('?')[0] + '?v=' + window.GZ_BUILD + '"><\/script>'; }).join(''));
-}
-</script>
 <!-- 自动用上新版（2026-12-22 用户：朋友手机上还是二三十天前的样子；?gzfresh=0 关，只管当前标签页）：开着的页面自己发现有新版，后台下好，
      只在主页面停着时换上，打牌中绝不刷新。做法见 game-fresh.js；下面这份清单（每个文件的内容指纹，scripts/offline/gen-game-versions.js 生成）
      给 sw.js 用：没改过的文件不重下、整套存齐断网能玩 -->
