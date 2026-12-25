@@ -313,7 +313,15 @@
   <script src="{{ '/assets/js/offline/offline.js' | relative_url }}?v={{ _asset_v }}" defer></script>
 
   <!-- Cloudflare Web Analytics（整站访客/来源/设备统计；外链脚本，不走 SW 缓存）-->
-  <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "707b3caaba08406c9cba84b86f396715"}'></script>
+  <!-- 等整页加载完再去下（2026-12-25）：原来写的 defer 会挡住 DOMContentLoaded，国内连不上这个站外地址时，凡是等它的脚本（拱猪的账号存档、菜单…）全卡着 -->
+  <script>
+  addEventListener('load', function () {
+    var s = document.createElement('script');
+    s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    s.setAttribute('data-cf-beacon', '{"token": "707b3caaba08406c9cba84b86f396715"}');
+    document.body.appendChild(s);
+  });
+  </script>
   <!-- End Cloudflare Web Analytics -->
 
 </body>
