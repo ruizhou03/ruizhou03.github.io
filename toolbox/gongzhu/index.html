@@ -396,6 +396,8 @@ body_class: gz-fullscreen
 <script type="text/gz-src" src="/assets/js/games/gongzhu.js?v={{ site.time | date: '%s' }}"></script>
 <!-- 主页面的菜单键、右上角签到 / 任务 / 会员：和「单机」「联机」在同一份文件里，要么一起有、要么一起没有（2026-12-25 用户的朋友打开只有余额和单机 / 联机）。?gzmn=0 时它自己不干活 -->
 <script type="text/gz-src" src="/assets/js/games/gongzhu-mn-pv.js?v={{ site.time | date: '%s' }}"></script>
+<!-- 会动的桌布（2026-12-25 用户说上线：默认开，设置 →「桌布动效」能关；?gzlive=0 回静止的，只管当前标签页）：换桌布时由商店代码（gongzhu-shop-pv.js，后来才加载）叫它 -->
+<script type="text/gz-src" src="/assets/js/games/gongzhu-felt-live.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-min" src="/assets/js/games/min/gongzhu.min.js?v={{ site.time | date: '%s' }}"></script>
 <script>
 (function () {

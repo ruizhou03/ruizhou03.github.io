@@ -434,6 +434,9 @@
       b.className = 'gzme-brand';
       b.setAttribute('aria-label', '拱猪');
       b.innerHTML = WORDMARK;
+      // 尾巴单独拿出来成一张叠在上面（样子不变）：它一直在摇，留在字的 svg 里头，苹果内核每一帧都要把整页重算一遍，牌桌停着不动也费电（2026-12-25 模拟器里量出来的）
+      const tail = b.querySelector('.gzwm-tail'), own = tail.ownerSVGElement.cloneNode(false);
+      tail.ownerSVGElement.after(own); tail.removeAttribute('class'); own.append(tail); own.setAttribute('class', 'gzwm-tail');
       tl.prepend(b);
       document.documentElement.classList.add('gzme-brand-on');
       if (QS.get('gzlogo') !== '0') document.documentElement.classList.add('gzlogo-b', ...(QS.get('gzlogo2') !== '0' ? ['gzlogo2-b'] : []));   // 2026-12-22 用户同意上线（字标、右上圆钮离角远一点，见 css）；?gzlogo=0 / ?gzlogo2=0 回旧

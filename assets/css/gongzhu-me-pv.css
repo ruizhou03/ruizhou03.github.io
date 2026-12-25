@@ -621,7 +621,8 @@
 /* 牌桌左上的小号「拱猪」字标；局数跟在右边、字小一号 */
 .gzme-brand { flex: none; display: flex; gap: 1px; padding: 0; margin: 0 2px 0 0; border: 0; background: none; color: #1d1b18; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzme-brand .gzwm-ch { width: 30px; height: 30px; animation: none; }
-.gzme-brand .gzwm-tail { animation-duration: 2.4s; }
+.gzme-brand .gzwm-ch { position: relative; }
+.gzme-brand .gzwm-tail { position: absolute; top: 0; left: 0; transform-box: border-box; transform-origin: 22.6% 39.6%; animation-duration: 2.4s; }   /* 单独一张，见 gongzhu-me-pv.js */
 .gzme-brand .gzwm-suit { animation: none; }
 .gzme-brand-on .gz-round-no { font-size: 13px; color: var(--gz-ink-mute, #6f675b); letter-spacing: 0.02em; }
 @media (orientation: landscape) and (max-height: 540px) { .gzme-brand .gzwm-ch { width: 26px; height: 26px; } }

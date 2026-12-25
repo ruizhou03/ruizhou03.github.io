@@ -252,6 +252,7 @@
       h.dataset.gzft = ft;   // 结算页、领奖台的布景跟着桌布走（gongzhu-day-pv.js settle / podium）
       const tf = (trying && trying.felt) || ft;
       if (t) { t.style.cssText += ';' + feltCss(tf); t.classList.toggle('is-art', !!(FELT[tf] || FELT.paper).art); t.classList.toggle('is-qing', tf === 'qing'); }
+      if (root.GongzhuLive) root.GongzhuLive.set(tf, FELT[tf]);   // 会动的桌布（gongzhu-felt-live.js，?gzlive=0 时没有它）
       if (CAT.face && api.skin) api.skin.set((trying && trying.face) || (byVip('face', d.use.face) && !vipOn() ? 'std' : d.use.face));
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
       h.classList.toggle('gzsh-vip', vipOn());
