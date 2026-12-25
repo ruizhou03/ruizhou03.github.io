@@ -243,11 +243,11 @@
     Me().fly($('.gznw-tk[data-k="' + t[0] + '"] em'), $('.gzsh-bal'), b - t[2], b);
   }
   const onKey = (e) => { if (e.key === 'Escape' && page && !document.querySelector('.gzmp-mask')) close(); };
-  function close() {
+  function close(how) {   // how === 'fade'：去学教程，直接上牌桌，原地淡掉；其余往右滑走 = 返回
     if (!page) return;
     const p = page; page = null; clearInterval(iv); dot();
     document.removeEventListener('keydown', onKey);
-    p.classList.remove('is-on'); setTimeout(() => p.remove(), 340);
+    p.classList.remove('is-on'); if (how === 'fade') p.classList.add('is-fade'); setTimeout(() => p.remove(), 340);
   }
   function onClick(e) {
     const q = (s) => e.target.closest(s), tb = q('[data-tab]'), gt = q('[data-get]'), gf = q('[data-gift]');
@@ -275,7 +275,7 @@
     if (k === 'pw') { if (Id.pwDialog) Id.pwDialog(); return; }
     if (k === 'mail') { if (Id.bindMail) Id.bindMail(); return; }
     if (k === 'home') { if (Ac.homeGuide) Ac.homeGuide(); return; }
-    if ((k === 'tut' || k === 'adv') && root.GZ_TUT) { close(); root.GZ_TUT(k === 'adv' ? 'adv' : 'basic'); comeBack(k); return; }
+    if ((k === 'tut' || k === 'adv') && root.GZ_TUT) { close('fade'); root.GZ_TUT(k === 'adv' ? 'adv' : 'basic'); comeBack(k); return; }
     cv(k === 'net' ? 'online' : 'solo');
   }
   function comeBack(k) {   // 教程学完 / 退出，回到主页面以后把这一页再打开；真学完了那一项就能领

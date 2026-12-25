@@ -29,11 +29,13 @@
     else requestAnimationFrame(() => requestAnimationFrame(() => page && page.classList.add('is-on')));
     return page;
   }
-  function close() {
+  // 往右滑走 = 返回上一页；how === 'fade' = 往前走、上了牌桌，原地淡掉（.gzmp.is-fade）
+  function close(how) {
     if (!page) return;
     const p = page; page = null;
     document.removeEventListener('keydown', keyH);
     p.classList.remove('is-on');
+    if (how === 'fade') p.classList.add('is-fade');
     setTimeout(() => p.remove(), 340);
   }
   const layer = (g, c) => '<svg class="hl" viewBox="0 0 100 ' + K().H + '" preserveAspectRatio="none">' + K().hill(g, c) + '</svg>';
@@ -74,7 +76,7 @@
     const p = shell('is-tut', '教程', '<div class="gzdy is-tut"><div class="sky" aria-hidden="true"><i class="sun"></i>' + k.cloud('10%', '7%', 50, 0) + k.cloud('72%', '15%', 56, -9) + k.cloud('40%', '3%', 32, -16) + '</div>' +
       '<div class="sp" aria-hidden="true">' + layer(k.far, A) + k.tree(.02, k.far, 's', 30, B) + k.tree(.5, k.far, 'h', 30, B) + k.tree(.98, k.far, 'c', 30, B) + k.tree(-.5, k.far, 'c', 30, B) + k.tree(1.5, k.far, 's', 30, B) + layer(k.mid, B) + '</div>' +
       '<div class="gd" aria-hidden="true"><svg class="dm" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M-2 42C25 10 75 10 102 42V61H-2Z" fill="' + CREAM + '"/><path class="r" d="M-2 42C25 10 75 10 102 42"/></svg><i class="fl"></i><div class="rw">' + fork() + k.tuft(.06, 96, 22) + k.tuft(.93, 88, 24) + k.tuft(.5, 58, 20) + k.tuft(.16, 210, 26) + k.tuft(.86, 226, 24) + '<span class="who">' + (S.PIG_B || '') + '</span></div></div>' + o.books + '</div>');
-    p.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { if (page !== p) return; o.go(b.dataset.pick); close(); }));   // 先开教程、封面收起，这一页再滑走，底下露出来的就是牌桌
+    p.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { if (page !== p) return; o.go(b.dataset.pick); close('fade'); }));   // 先开教程、封面收起，这一页再原地淡掉，底下露出来的就是牌桌。别往右滑走：那是「返回」的样子，明明是往里走（2026-12-25 用户觉得怪）
   }
 
   const css = document.createElement('style');

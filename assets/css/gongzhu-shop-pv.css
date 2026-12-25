@@ -527,6 +527,8 @@
 .gzvg-big > b { font: 700 min(72px, calc((100vw - 48px) / var(--n) * 1.7))/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -.01em; background: linear-gradient(#fff3cd 12%, #f0cf7f 46%, #c8963a 88%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(74, 48, 10, .9)); }
 .gzvg-big > p { margin: 10px 0 0; font-size: 14px; line-height: 1; letter-spacing: .08em; color: rgba(246, 232, 196, .75); } .gzvg-big > p em { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: 0; color: #f0d592; }
 .gzvg-hd { display: block; width: min(390px, 100vw - 24px); height: auto; margin: 2px 0 0; overflow: visible; }
+.gzvg-hl { --w: min(390px, 100vw - 24px); display: block; width: var(--w); height: auto; margin-top: calc(var(--w) / 390 * var(--up) * -1); }   /* 立体金山（画布）：往上伸到数字背后，猪币从那儿落下来 */
+.gzvg-big > b, .gzvg-big > p { z-index: 1; } .gzvg-big > p:has(+ .gzvg-hl) { transition: opacity .3s; } .gzvg-big.is-wait > p:has(+ .gzvg-hl), .gzvg-big.is-go:not(.is-done) > p:has(+ .gzvg-hl) { opacity: 0; }   /* 「本月」一行等倒完再出来，免得和猪币叠着 */
 .gzvg-big.is-wait .c { opacity: 0; }
 .gzvg-big.is-go .c { animation: gzvg-drop .42s cubic-bezier(.45, .05, .7, 1) backwards; }
 @keyframes gzvg-drop { 0% { opacity: 0; transform: translateY(-64px); } 30% { opacity: 1; } 72% { transform: translateY(0); } 86% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
