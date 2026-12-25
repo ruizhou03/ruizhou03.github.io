@@ -3,7 +3,7 @@
  * 流程：每局结算页（或「分数」里某一局的明细）点「复盘」→ 从右边滑进来一整页：
  *   · 山脊 = 我这一局的分一路怎么走的，十三个点是十三轮；我的头像先从头走一遍（后台一边走一边算），可惜的那几轮点成红的
  *     头像旁边写着走到这一轮「本局」是几分，吃到猪 / 羊 / 变压器 / 红桃的那一轮在点底下放个小图（用户 2026-12-24：没写之前看不懂这条线是什么）
- *   · 走完停在第一处可惜的：上面是另外三家那一轮出的牌，下面左边「你出的」、右边「更好的」，中间写差多少分，牌底下写差在哪（吃到猪的机会 81% → 9%）
+ *   · 走完停在第一处可惜的：上面是另外三家那一轮出的牌，下面左边「你出的」、右边「更好的」，中间写差多少分，牌底下写差在哪（吃到猪的概率 81% → 9%）
  *   · 底下是当时的手牌：抬着的是我出的，发金光的是更好的
  *   · 一颗键：「下一处」，看完了变成「下一局」；左上「‹」随时回结算页；点 / 划山脊看任意一轮
  *   · 没有可惜的：下半页是一整片山坡，横幅写一句提气的（SAY），小猪和羊一起蹦；没打错但还是负分：换另外几句，安静站着
@@ -189,7 +189,7 @@
 
     page = document.createElement('section');
     const me = page;
-    page.className = 'gzmp is-b is-pol gzrv';
+    page.className = 'gzmp is-b is-pol gzrv' + (ex.includes(R.HEART_ACE) ? ' is-hx2' : '');   // 这一局明了 ♥A：红桃都垫淡红底，和牌桌上一样（见 gongzhu.css「明牌牌面」）
     page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', '复盘');
     page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>第 ' + o.roundNo + ' 局复盘</h2></div><div class="gzmp-body">' +
       root.GongzhuRidge.scene('rv', '', 'tabindex="0" role="slider" aria-label="第几轮" aria-valuemin="1" aria-valuemax="13"') +
@@ -230,7 +230,7 @@
     }
     /* ── 一轮 ── */
     const hitAt = (t) => S.hits.find((h) => h.t === t);
-    const NOTE = { pig: 10, sheep: 35, dbl: 47 }, WHAT = { pig: '吃到的机会', sheep: '吃到的机会', dbl: '吃到的机会', all: '全红的机会', red: '红桃平均' };
+    const NOTE = { pig: 10, sheep: 35, dbl: 47 }, WHAT = { pig: '吃到的概率', sheep: '吃到的概率', dbl: '吃到的概率', all: '全红的概率', red: '红桃平均' };
     const whyHtml = (w, k) => (!w ? '' : '<span class="gzrv-w">' + (w.k === 'red' ? '<b class="gz-num ' + tone(Math.round(w[k])) + '">' + sg(Math.round(w[k])) + '</b>'
       : (NOTE[w.k] ? cd(NOTE[w.k], 'is-s') : '') + '<b class="gz-num">' + Math.round(w[k] * 100) + '%</b>') + '</span>');
     function show(t, slow) {
