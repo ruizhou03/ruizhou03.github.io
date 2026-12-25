@@ -5108,7 +5108,7 @@
   function movedTools() {
     return [
       ...(chatInMenu() && social && socialOk() ? [['chat', '说一句']] : []),
-      ['rules', '规则讲解'],   // 等人页菜单里另有一条「房间规则」，别只写「规则」
+      ['rules', '规则'],   // 用户 2026-12-25 定：就叫「规则」
       ['settings', '设置'],
     ];
   }
@@ -5121,7 +5121,7 @@
   function pvMenuGroups() {
     const exit = FROM_SITE ? [['exit', '返回百宝奇巧']] : [];
     const chat = chatInMenu() && social && socialOk() ? [['chat', '说一句']] : [];
-    const rules = [['rules', '规则讲解']];
+    const rules = [['rules', '规则']];
     const fb = feedbackOk() ? [['feedback', '这步不对']] : [];
     const stats = statsOk() ? [['stats', '战绩']] : [];
     if (match && match.tutorial) {
