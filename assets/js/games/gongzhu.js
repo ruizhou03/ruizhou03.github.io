@@ -584,7 +584,7 @@
    * 动画播到哪就放掉哪一项。（原来是 flying / dealing / exposeHeld 三个散落的临时标记）
    *   deal   发牌中：{ have: 每家已经到手几张, mine: 我已经到手的牌, skip }
    *   trick  一轮刚打满、还在桌上放特效 / 收牌：{ match, done, talk, hold: 还没放进吃牌区的分牌, onTable: 四张牌还摆在桌上,
-   *          lead: 桌心还亮着领出花色, fxing: 特效正放着（桌上的牌调暗）, replay: 暂停打断了，继续时从头重放 }
+   *          taken: 已经开始收了（三叶草按收完的分变色，见 takeDbl）, lead: 桌心还亮着领出花色, fxing: 特效正放着（桌上的牌调暗）, replay: 暂停打断了，继续时从头重放 }
    *   held   我已经点了「明牌」、还在等别家决定（或等服务器）的那几张：这期间照样按明牌的样子画 */
   const ov = { deal: null, trick: null, held: [] };
   const landing = new Set();   // 出牌预览（?gzplay=fly-*）：正飞向出牌位的牌，桌上那张先占位不显示（见 flyIn）
@@ -965,8 +965,9 @@
   }
 
   /* 三叶草枯 / 绿的切换（2026-12-24 用户：枯了底色也要跟着变，越过临界值时要有过程；手牌里、亮在头像边、桌上、吃牌区都一样）。
-   * 临界 = 座位那行「本局分」显示的数：数到负的那一刻这家的 ♣10 枯下去，回到 0 或正分就返青（rollNumber 每跳一下来报一次）。
-   * 正被吃走的那张例外：大动画一上来就是结果，它跟着按最后的分转（tableDbl），收进吃牌区也是；自己带着 data-dbl，分数落定才摘掉。 */
+   * 临界 = 这家的本局分：负的枯，0 或正分是绿的。
+   * 什么时候变（2026-12-25 用户）：收这一轮的大动画一开始就变，和动画同时——桌上被吃走的 ♣10、赢家手里 / 吃牌区里那张都是（takeDbl），
+   * 不等牌收进来、分数翻完。桌上被吃走的那张自己带着 data-dbl（按赢家的分），收进吃牌区、分数落定才摘掉。 */
   const DBL_TURN = 1000;
   const dblTurns = [null, null, null, null];   // 每家正在演的：{ ash, t0 }——手牌每次重画都是新元素，从演到的地方接着演
   const toneOf = (v) => (v > 0 ? 'gold' : v < 0 ? 'ash' : 'navy');
@@ -994,13 +995,27 @@
     const c = dblCardOf(s);
     if (c) dblTurn(c, t.ash, at);
   }
-  // 桌上被吃走的 ♣10：趁特效还在演（四张牌暗着）转成赢家那边的样子，不然牌亮回来又变回出牌人的颜色
-  function tableDbl(done) {
-    const p = done.plays.find((x) => x.card === R.DOUBLER), slot = p && els.slots[p.seat], c = slot && slot.querySelector('.gz-card');
-    if (!c || !DBL) return;
-    const r = match.round, tone = toneOf(R.scoreCaptured(r.captured[done.winner], R.scoreCtx(r)).total), was = slot.dataset.dbl;
-    c.dataset.dbl = tone;
-    if ((was === 'ash') !== (tone === 'ash')) dblTurn(c, tone === 'ash', 0);
+  // 这一刻该按哪些牌算这家的枯 / 绿：这一轮还没开始收，桌上的分牌先不算；一开始收（takeDbl）就算进去，比吃牌区和分数早
+  function dblScore(s) {
+    const r = match.round, t = liveTrick();
+    if (!r) return 0;
+    return R.scoreCaptured(t && t.taken ? r.captured[s] : r.captured[s].filter((c) => !heldCap(c)), R.scoreCtx(r)).total;
+  }
+  // 开始收这一轮（特效开头；没有特效就是牌往赢家收的那一下）：桌上被吃走的 ♣10 和赢家自己那张，马上按收完的分变色
+  function takeDbl(done) {
+    const t = liveTrick(), w = done.winner;
+    if (t) t.taken = true;
+    const v = dblScore(w), p = done.plays.find((x) => x.card === R.DOUBLER), slot = p && els.slots[p.seat], c = slot && slot.querySelector('.gz-card');
+    if (c && DBL) {
+      const tone = toneOf(v), was = slot.dataset.dbl;
+      c.dataset.dbl = tone;
+      if ((was === 'ash') !== (tone === 'ash') && !reduceMotion()) {
+        dblTurn(c, tone === 'ash', 0);
+        // 特效一开始桌上的牌都调暗，这张等变完色再暗下去，不然看不见它在变
+        slot._dblLit = slot.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0.28 }], { duration: DBL_TURN * 1.25 });
+      }
+    }
+    seatDbl(w, v);
   }
   /* 演一遍：叶子一片接一片变色——枯是耷拉着缩一下，返青是缩一下再弹开；底色从草心往外洇开。at = 已经演了多少毫秒 */
   function dblTurn(card, ash, at) {
@@ -1661,9 +1676,9 @@
       el.classList.toggle('neg', n < 0);
       el.classList.toggle('pos', n > 0 && (el.classList.contains('gz-cap-score') || (GZGREEN && el.classList.contains('gz-total'))));
     };
-    const seat = el.classList.contains('gz-cap-score') ? els.seats.findIndex((x) => x && x.contains(el)) : -1;   // 三叶草跟着显示的数枯 / 绿，见 seatDbl
+    const seat = el.classList.contains('gz-cap-score') ? els.seats.findIndex((x) => x && x.contains(el)) : -1;
     const settle = () => {
-      if (seat >= 0) { seatDbl(seat, n, prev === undefined); els.seats[seat].querySelectorAll('.gz-caps .gz-card[data-dbl]').forEach((x) => { delete x.dataset.dbl; }); }
+      if (seat >= 0) els.seats[seat].querySelectorAll('.gz-caps .gz-card[data-dbl]').forEach((x) => { delete x.dataset.dbl; });   // 刚吃进来的三叶草：往后跟着座位枯 / 绿，见 seatDbl
       el.textContent = signed(n);
       if (el._lockW && el.dataset.next === undefined) holdScoreW(el, 0);   // 见 GZSTEADY ①（又有牌在飞：位子已经按下一个分留好，别撤）
       sign();
@@ -1681,7 +1696,6 @@
       if (t >= 1) { clearInterval(el._roll); settle(); return; }
       const e = 1 - Math.pow(1 - t, 3), v = Math.round(from + (n - from) * e);
       el.textContent = signed(v);
-      if (seat >= 0) seatDbl(seat, v);
     }, 30);
   }
 
@@ -1746,10 +1760,7 @@
     const caps = r ? r.captured[s].filter((c) => !heldCap(c)) : [];
     const had = !!el.querySelector('.gz-cap-score');
     renderCaps(el.querySelector('.gz-caps'), caps, incoming, null, slide);
-    // 三叶草枯 / 绿看显示着的本局分（见 seatDbl）：没吃过牌算 0；分还在翻、牌还在飞的由 rollNumber 报
-    const sc = el.querySelector('.gz-cap-score');
-    if (!sc || !el.dataset.dbl) seatDbl(s, 0, true);
-    if (sc && sc.dataset.next === undefined && !sc.classList.contains('is-rolling')) seatDbl(s, +sc.dataset.v || 0, !had);
+    seatDbl(s, dblScore(s), !had || !caps.length);   // 三叶草枯 / 绿；新一局、刚进牌桌直接换，不演
     el.classList.toggle('is-turn', turnSeat() === s);
   }
 
@@ -2250,6 +2261,7 @@
     // 头像咽一下、分牌落进吃牌区这些挂在真元素上的动画：直接停在终点
     els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-caps .gz-mini').forEach((x) => x.getAnimations().forEach((a) => a.cancel())));
     els.center.classList.remove('is-fxing', 'is-review'); keepTable(null); spreadTrick();
+    els.slots.forEach((x) => { if (x._dblLit) { x._dblLit.cancel(); x._dblLit = null; } });   // 见 takeDbl
     guideHide(false);
     landing.clear(); one.key = '';   // 出牌预览：在飞的牌、排着的自动出牌一起作废（飞的那张替身是 .gz-flyer，上面已经拿掉）
     els.app.querySelectorAll('.gz-landing').forEach((x) => x.classList.remove('gz-landing'));
@@ -5410,6 +5422,7 @@
 
   function playTrickFx(done, list) {
     const w = done.winner;
+    takeDbl(done);
     if (rimPv && list.length) rimPv.fx(list, w);
     if (!list.length) return 0;
     if (window.GongzhuAudio && !showing) window.GongzhuAudio.duck(list.reduce((m, fx, k) => Math.max(m, k * FX_GAP + (fx.dur || FX_DUR[fx.kind])), 0));
@@ -5418,7 +5431,6 @@
       schedule(() => playFx(fx, w), k * FX_GAP);
       end = Math.max(end, k * FX_GAP + (fx.dur || FX_DUR[fx.kind]));
     });
-    schedule(() => tableDbl(done), Math.max(0, end - 150 - DBL_TURN));   // 赶在桌上的牌亮回来（end − 150）之前转完
     return end;
   }
 
