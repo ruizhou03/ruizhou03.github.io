@@ -325,6 +325,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-hand.my-turn .gz-card.selected:hover { transform: translateY(calc(var(--u) * -0.3)); }
 }
 .gz-hand .gz-card.selected { transform: translateY(calc(var(--u) * -0.3)); }
+.gz-hand .gz-card.is-queued { transform: translateY(calc(var(--u) * -0.46)); }   /* 桌上还在收牌就点了第二下：再往上送一点，一能出就打出去 */
 
 /* ───── 卡面：四象限（迁自掼蛋 / 斗地主，变量前缀换成 --gz-） ───── */
 .gz-card {

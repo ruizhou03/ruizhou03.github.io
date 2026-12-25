@@ -8,8 +8,8 @@
 (function () {
   'use strict';
   if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
-  // saved：这次打开页面补了几下（排查用）；taken()：按下的那一刻游戏自己已经办了（手牌抬起 / 放下），不变灰、不补点
-  window.GZ_TAPFIX = { saved: 0, taken() { cur = null; unlight(); } };
+  // saved：这次打开页面补了几下（排查用）；taken()：这一下游戏自己接手了（手牌），不补点；lit 不给就也不变灰
+  window.GZ_TAPFIX = { saved: 0, taken(lit) { if (cur) cur.mine = true; if (!lit) unlight(); } };
 
   const MOVE = 10, LONG = 700, WAIT = 90, SHOW = 120, GHOST = 600;
   const KEYS = 'button, [role="button"], [role="tab"], a[href], summary, .gz-hand .gz-card, .can-social .gz-seat .gz-avatar';
@@ -107,8 +107,8 @@
     const cancel = () => { done(); c.off = true; if (cur === c) unlight(); };
     const end = (ev) => {
       done();
-      if (cur === c) { if (!c.off && !lit) { clearTimeout(litT); light(key); } release(); }
-      if (c.off || now() - c.at > LONG) return;
+      if (cur === c) { if (!c.off && !lit && !c.mine) { clearTimeout(litT); light(key); } release(); }
+      if (c.off || c.mine || now() - c.at > LONG) return;
       setTimeout(() => { if (cur === c && !c.off && clickAt < c.at && !ev.defaultPrevented && !c.start.defaultPrevented) rescue(c); }, WAIT);
     };
     raw.addEventListener('touchmove', move, { passive: true });

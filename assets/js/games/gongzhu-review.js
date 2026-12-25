@@ -165,7 +165,7 @@
   }
   let page = null, cur = null;
 
-  /* o = { rv: 这一局的记录（gongzhu.js revOf）, roundNo, faces: [四家头像 html], names, next: { label, go }, B: { card(c, 叠着), R } } */
+  /* o = { rv: 这一局的记录（gongzhu.js revOf）, roundNo, faces: [四家头像 html], names, next: { label, go }, closed: 关掉时叫一声, B: { card(c, 叠着), R } } */
   function open(o) {
     close();
     const { R, card } = o.B, m = o.rv, ex = m.exposed.map((e) => e[0]);
@@ -202,7 +202,7 @@
       '<div class="gzrv-st"></div><div class="gzrv-hd"></div><div class="gzrv-ft"><button type="button" class="gz-btn gz-btn-primary" data-go disabled><i></i><i></i><i></i></button></div></div>';
     document.body.appendChild(page);
     const $ = (s) => me.querySelector(s), rd = $('.rd'), go = $('[data-go]');
-    cur = { at: 0, far: -1, hits: [], done: false, seen: new Set() };
+    cur = { at: 0, far: -1, hits: [], done: false, seen: new Set(), closed: o.closed };
     const S = cur;
 
     const cd = (c, cls, stack) => card(c, 'gzrv-c ' + (cls || '') + (ex.includes(c) ? ' is-exposed' : ''), stack);
@@ -385,6 +385,7 @@
     if (s) { if (s.stop) s.stop(); if (s.w) s.w.terminate(); document.removeEventListener('keydown', s.key, true); removeEventListener('resize', s.size); }
     p.classList.remove('is-on');
     setTimeout(() => p.remove(), 340);
+    if (s && s.closed) s.closed();
   }
 
   const css = document.createElement('style');
