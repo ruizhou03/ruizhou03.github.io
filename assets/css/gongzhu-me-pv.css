@@ -679,6 +679,7 @@
 .gzrl .gzps-sc { width: 100%; }
 .gzrl .gzart { position: absolute; left: 50%; top: calc(var(--sh) - 204px); width: 220px; margin: 0 0 0 -110px; pointer-events: none; }   /* 那幕景（.gzps-sc）和别的弹窗共用，样式在 gongzhu-pop.js */
 .gzrl .gzart > .gzme-coin { display: block; width: 72px; margin: 76px auto 0; }
+.gzrl .gzad-star { display: none; }   /* 旁边不撒小星，同其他弹窗 */
 .gzrl-bd { width: 100%; box-sizing: border-box; padding: 6px 20px 20px; display: grid; justify-items: center; }
 .gzrl .gzme-low-t { font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: .06em; }
 /* 现在有多少 / 要多少：左边金色按比例涨，右边斜着接一截写这一场要多少（形状同购买弹窗的会员价横条 .gzcb-dc） */
