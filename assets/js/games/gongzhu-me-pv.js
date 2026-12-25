@@ -190,11 +190,27 @@
     for (let d = t - 14; d <= t; d++) if (set.has(d) && wkHas(got, d, m.get(d))) return d;
     return 0;
   }
+  /* 全解锁（2026-12-25 用户要的特供兑换码）：永久会员（黑金）、商店外观全归他（以后上架的也算）、猪币无穷。
+   * 认的只有一样：账本 s.codes 里有没有 ALL 这枚码的指纹。余额存成 INF（花多少、赚多少，下次读都还是 INF；各处的 fmt 见到这么大的数写 ∞），兑换前的余额留在 s.c0；
+   * 会员到期日 = EVER（gongzhu-shop-pv.js syncAll 每次打开都照这里对一遍，没有就补上、不该有就退回）。
+   * 万一码流出去：换一枚新码、把 ALL 改成新指纹，用旧码解锁的下次打开都变回原来的余额和会员 */
+  const ALL = 'fa38d8ceb80b9575fe1b40fb', INF = 1e15, EVER = Date.UTC(9999, 0, 1);
+  const allOn = (s) => !!s && Array.isArray(s.codes) && s.codes.includes(ALL);
+  const realC = (s) => (allOn(s) ? s.c0 || 0 : s.coins);   // 匿名数据里记兑换前的余额，别让 INF 把大家的平均数带歪
+  root.GZAll = {
+    EVER, isInf: (n) => n > INF / 2,
+    on: () => { try { return allOn(JSON.parse(localStorage.getItem(KEY))); } catch (_) { return false; } },
+    till: (t) => { if (t >= EVER) return '永久'; const x = new Date(t), p = (n) => String(n).padStart(2, '0'); return x.getFullYear() + '.' + p(x.getMonth() + 1) + '.' + p(x.getDate()); },   // 会员到期日怎么写
+    // 换存档时把这枚码从 from 带到 to（都是账本对象），带了返回 true
+    carry: (from, to) => { if (!allOn(from) || !to || allOn(to)) return false; to.codes = (Array.isArray(to.codes) ? to.codes : []).concat(ALL); to.ct = Object.assign({}, to.ct, { [ALL]: (from.ct || {})[ALL] }); return true; },
+  };
   function read() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 无痕 */ }
     if (!s || typeof s.coins !== 'number') { const n0 = ECON ? 10000 : 1000; s = { coins: n0, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: n0 }] }; }   // 新手先送 1000（示意）
     if (!Array.isArray(s.led)) s.led = [];
+    const inf = s.coins > INF / 2;
+    if (allOn(s) !== inf) { if (inf) s.coins = typeof s.c0 === 'number' ? s.c0 : 10000; else { s.c0 = s.coins; s.coins = INF; } try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 存满：下次再改 */ } }   // 码和余额对不上（换了存档 / 码作废）：改对并存下
     // 积分场上线（2026-12-07）：以前的示意账本只送过 1,000，够不着普通场——一次性补到新号的 10,000
     if (ECON && !s.e1) { const fresh = s.led.length === 1 && s.led[0].why === '新手礼'; s.e1 = 1; if (s.coins < 10000) { s.led.push({ t: Date.now(), why: '新手礼', n: 10000 - s.coins }); s.coins = 10000; } write(s); if (fresh) giftTrk(s); }
     /* 签到流水以前没记是哪一天，按时刻现算，换个时区就差一天、连签断掉（现在签的都带 d；2026-12-22 边界排查）。老的照旧现算，
@@ -215,10 +231,10 @@
     return s;
   }
   // 写完读回来对一下，没写进去返回 false（手机存满时 setItem 会失败；以前照样演「签到成功」，2026-12-22 边界排查）
-  function write(s) { const t = JSON.stringify(s); let ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (_) { /* 无痕 / 存满 */ } if (onWrite) onWrite(); return ok; }
+  function write(s) { if (allOn(s)) s.coins = INF; const t = JSON.stringify(s); let ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (_) { /* 无痕 / 存满 */ } if (onWrite) onWrite(); return ok; }
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
   const trk = (name, p) => { try { if (root.GongzhuTrack) root.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };
-  const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: s.coins });
+  const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: realC(s) });
   /* 新手礼只记一次（2026-12-10 用户：同一台设备的新手礼被记了两次）：存不进本机（无痕 / 存储满）时每次读账都像新号，
    * 所以这一页里记过就不再记，换页靠 gz.trk.gift 记着 */
   let giftSent = false;
@@ -228,7 +244,7 @@
     try { if (localStorage.getItem('gz.trk.gift')) return; localStorage.setItem('gz.trk.gift', '1'); } catch (_) { /* */ }
     ledTrk(s, '新手礼', s.coins);
   }
-  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmt = (n) => n > 5e14 ? '∞' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
   /* ───── 图形件 ───── */
@@ -466,9 +482,11 @@
       return { sign: signedOn(s, t) && !wkDue(s) ? 0 : 1, task: n };
     }
     const claimable = () => { const n = news(); return n.sign + n.task; };
+    const infCls = (t) => document.documentElement.classList.toggle('gz-inf', t === '∞');   // 余额写成 ∞ 时字号另调（gongzhu-me-pv.css）
     function paintChip() {
       if (RELIEF) { try { root.dispatchEvent(new Event('gz-coins')); } catch (_) { /* */ } }   // 余额可能变了：结算页的「下一局」重新看够不够
       const p = A.profile(), n = CLAIM ? claimable() : 0;
+      infCls(fmt(read().coins));
       chip.innerHTML = '<i class="gzme-av">' + (p.avatar ? A.face(p.avatar) : '我') + '</i>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b>' +
         (n ? '<i class="gzme-claim is-' + CLAIM + '" aria-hidden="true">' + (CLAIM === 'c' ? n : '') + '</i>' : '');
       chip.setAttribute('aria-label', n ? '我的（有 ' + n + ' 样可领取）' : '我的');
@@ -1372,6 +1390,7 @@
       '0b0a2d4b35b11fedb1fdec78': { n: 10000, until: '2027-03-01T00:00:00+08:00' },   // THROWEGG
       '7f3f417958d89dd0b136a3f5': { n: 10000, until: '2027-03-01T00:00:00+08:00' },   // NEWLOOK
       'ae12c025bfa5c82c6843f6a1': { vip: 30, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },   // THANKS30
+      [ALL]: { all: 1, until: '2099-01-01T00:00:00+08:00' },   // 2026-12-25 用户：特供码，全解锁（见上面 ALL）。明文只有用户有，别写进代码 / 提交说明 / 文档
     };
     const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     async function codeHash(c) {
@@ -1389,14 +1408,25 @@
       // 本机调试码（只在 localhost 认）：TESTVIP30 = 会员 30 天、TESTCOIN = 10,000 猪币，可反复领
       const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
       if (LOCAL && c === 'TESTVIP30') def = { vip: 30, until: '2099-01-01T00:00:00Z', again: 1 };
+      if (LOCAL && c === 'TESTALL') def = CODES[h = ALL];   // 本机试全解锁
       if (LOCAL && c === 'TESTCOIN') def = { n: 10000, until: '2099-01-01T00:00:00Z', again: 1 };
       if (!def) { trk('code', { ok: 0 }); return { err: '兑换码无效' }; }
-      if (Date.now() >= Date.parse(def.until)) { trk('code', { ok: 3, c }); return { err: '该兑换码已过期' }; }
+      const cs = def.all ? 'ALL' : c;   // 特供码的明文不上报、不进存档
+      if (Date.now() >= Date.parse(def.until)) { trk('code', { ok: 3, c: cs }); return { err: '该兑换码已过期' }; }
       if (def.again) h += '.' + Date.now();
       const s = read(), t = Date.now();
       if (!Array.isArray(s.codes)) s.codes = [];
-      if (s.codes.includes(h)) { trk('code', { ok: 2, c }); return { err: '该兑换码已兑换过' }; }
+      if (s.codes.includes(h)) { trk('code', { ok: 2, c: cs }); return { err: '该兑换码已兑换过' }; }
       s.codes.push(h);
+      if (def.all) {
+        const Sp = root.GongzhuShopPv;
+        if (!Sp || !Sp.syncAll || !Sp.syncAll.ready()) return { err: '暂时无法兑换，请稍后再试' };
+        s.ct = Object.assign({}, s.ct, { [h]: { t, c: '特供兑换码', all: 1 } });
+        s.c0 = s.coins; s.coins = INF;
+        if (!write(s)) return { err: '未能保存，手机空间不足' };
+        Sp.syncAll(); trk('code', { ok: 1, c: cs });
+        return { c: '特供兑换码', all: 1 };
+      }
       s.ct = Object.assign({}, s.ct, { [h]: def.vip ? { t, c, v: def.vip } : { t, c, n: def.n } });
       if (def.vip) {   // 会员码：天数叠进商店存档 gz.shop.v1（同买会员），流水不记（不动猪币）
         const Sp = root.GongzhuShopPv, was = !!(Sp && Sp.vip && Sp.vip()), g = Sp && Sp.grant ? Sp.grant(def.vip) : null;
@@ -1424,8 +1454,12 @@
       });
       return out.sort((a, b) => b[0] - a[0]).map((x) => x[1]);
     }
-    const vipWon = (days, g, label) => {
-      const Sp = root.GongzhuShopPv, t = new Date(g.until), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
+    const vipWon = (r) => {
+      const Sp = root.GongzhuShopPv, days = r.vip, g = r.g, label = r.label;
+      if (r.all) return '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card() : '') + '</div><b class="gzme-low-t">兑换成功</b>' +
+        '<div class="gzrd-all"><span><i>' + G.vip() + '</i><b>永久会员</b></span><span><i>' + G.ink('shop') + '</i><b>全部外观</b></span><span><i>' + COIN + '</i><b>无限猪币</b></span></div>' +
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>';
+      const ymd = root.GZAll.till(g.until);
       return '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">兑换成功</b>' +
         '<b class="gzrd-vt">' + (label || '拱猪会员') + ' · ' + days + ' 天</b><p class="gzrd-until">有效期至 <b>' + ymd + '</b></p>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>';
@@ -1434,7 +1468,7 @@
     function gotVip(r, shut) {
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzrd gzrd-vip';
-      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="兑换成功">' + vipWon(r.vip, r.g, r.label) + '</div>';
+      m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="兑换成功">' + vipWon(r) + '</div>';
       host().appendChild(m);
       m.firstChild.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
       if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem');
@@ -1443,6 +1477,7 @@
         const vc = e.target.closest('[data-vc]');
         if (!vc && e.target !== m && !e.target.closest('[data-x]')) return;
         m.remove(); if (shut) shut();
+        if (r.all) { setCoins(read().coins); paintChip(); }   // 余额换成 ∞
         if (vc) root.GongzhuShopPv.openVc();
       });
     }
@@ -1471,7 +1506,7 @@
         const r = await codeUse(inp.value);
         busy = false;
         if (r.err) { no(r.err); if (!normCode(inp.value)) inp.focus(); return; }
-        if (r.vip) wonVip(r); else won(r.n, read().coins, r.c);
+        if (r.vip || r.all) { wonVip(r); if (r.all) { setCoins(read().coins); paintChip(); } } else won(r.n, read().coins, r.c);
       }
       /* 兑换成功（2026-12-10 用户：原来金币直线飞、落点不在余额上，没声音，成功的字有时看不到）：
        * 收起键盘 → 卡片整张换成「大金币 + +10,000 + 兑换成功」并响一串亮音；
@@ -1525,7 +1560,7 @@
       }
       function wonVip(r) {
         try { inp.blur(); } catch (_) { /* */ }
-        pop('gzrd-vip', vipWon(r.vip, r.g, r.label));
+        pop('gzrd-vip', vipWon(r));
       }
       inp.addEventListener('input', () => { if (!note.classList.contains('is-ok')) say(''); ok.disabled = false; });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
@@ -1807,7 +1842,7 @@
     function setCoins(v) {   // 最后该停在 v；没有金币在飞就直接写 v
       rollTo = v;
       let x = v; rolls.forEach((o) => { x -= o.d * (1 - o.cur); });
-      const t = fmt(Math.round(x));
+      const t = fmt(Math.round(x)); infCls(t);
       document.querySelectorAll('[data-coins]').forEach((n) => { if (n.textContent !== t) n.textContent = t; });
     }
     const rollAdd = (o, a, b) => { o.d = b - a; o.cur = 0; rolls.add(o); setCoins(b); };
@@ -2220,7 +2255,7 @@
         tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (s.tasks && s.tasks[k] === t) tc++; else if (have >= need) tr++; });
       } catch (_) { /* */ }
       const ls = (k) => { try { return localStorage.getItem(k) ? 1 : 0; } catch (_) { return 0; } };
-      return { c: s.coins, sk: s.streak, sg: signedOn(s, t), tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
+      return { c: realC(s), sk: s.streak, sg: signedOn(s, t), tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
     const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, floor, relief: RELIEF, poorArt: () => (ART ? reliefArt() : ''), broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
     /* 2026-12-13 会员中心「按你最近的玩法」：最近 14 天（新号按实际天数）每天的 签到所得 / 任务所得 / 打满几局 / 商店外观花了多少，

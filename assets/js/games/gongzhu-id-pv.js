@@ -592,7 +592,7 @@
   // 会员已经发好了，这张只是告诉他。box = { red, title }：从宝箱里开出来的，和开出猪币的那张同一个样子（2026-12-25 用户）
   function vipCard(g, was, days, box) {
     const Sp = root.GongzhuShopPv;
-    const t = new Date(g.until), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
+    const ymd = root.GZAll.till(g.until);
     const m = mask(box ? '<div class="gzart gzrd-art">' + root.GZChest.big(box.red, 'card', Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + esc(box.title) + '</b>' + root.GZChest.days(days || NB_VIP) + '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>收下</button></div>'
       : '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + (was ? '拱猪会员' : '会员体验卡') + ' · ' + (days || NB_VIP) + ' 天</b>' +
       '<p class="gzrd-until">有效期至 <b>' + ymd + '</b></p><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>', '会员');
