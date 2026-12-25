@@ -910,25 +910,23 @@
     }
     return el;
   }
-  /* 牌桌上的牌（手牌、出到桌上的、飞着的、发牌翻开的）：用着的桌布带牌面的话，四张特殊牌换成和它一套的（gongzhu-cardskin.js；
+  /* 牌桌上的牌（手牌、出到桌上的、飞着的、发牌翻开的）：换成正在用的那款牌面（商店「牌面」，画在 gongzhu-cardskin.js；
    * 用哪款记在 <html data-gzcf>，gongzhu-shop-pv.js applyLooks 写）。吃牌区小牌、教程、规则、复盘里直接用 buildCard，一直是默认牌面 */
   const SKIN = window.GongzhuCardSkin || null;
-  function tableCard(c, felt) {
-    const el = buildCard(c), h = SKIN && SKIN.CARDS.includes(c) && !(match && match.tutorial) &&
-      SKIN.face(felt || document.documentElement.dataset.gzcf, c, { text: faceText, dbl: DBL, pig: PIG2 ? PIGS.flat.head('mad') : '' });
+  function tableCard(c, face) {
+    const el = buildCard(c), h = SKIN && !(match && match.tutorial) &&
+      SKIN.face(face || document.documentElement.dataset.gzcf, c, { text: faceText, dbl: DBL, pig: PIG2 ? PIGS.flat.head('mad') : '' });
     if (h) {
       el.classList.add('has-skin');
-      el.querySelectorAll('.bigsuit, .gz-face').forEach((x) => x.remove());
+      el.querySelectorAll(SKIN.keeps(c) ? '.gz-face' : '.bigsuit, .gz-face').forEach((x) => x.remove());   // 数字牌和普通 A 的大花色照旧用原来那个
       el.insertAdjacentHTML('afterbegin', h);
     }
     return el;
   }
-  // 打着牌换了桌布（或全屏预览试铺 / 收掉）：手里和桌上那几张当场换面，元素不动，正在演的动画不受影响
+  // 打着牌换了牌面（或全屏预览试看 / 收掉）：手里和桌上那几张当场换面，元素不动，正在演的动画不受影响
   function reskin() {
     if (SKIN) els.app.querySelectorAll('.gz-hand .gz-card[data-card], .gz-slot .gz-card[data-card]').forEach((el) => {
-      const c = +el.dataset.card;
-      if (!SKIN.CARDS.includes(c)) return;
-      const f = tableCard(c);
+      const f = tableCard(+el.dataset.card);
       el.classList.toggle('has-skin', f.classList.contains('has-skin'));
       el.replaceChildren(...f.childNodes);
     });
@@ -7026,8 +7024,8 @@
       // ?gzvn2（2026-12-14）：联机里每家报的会员档位（服务器 players[].vt，老服务器没有就 -1）、报自己的档位
       vtAt: (l) => { try { const p = online && online.st ? playerAt(srv(l)) : null; return p && !p.isAi && !p.left && Number.isInteger(p.vt) ? p.vt : -1; } catch (_) { return -1; } },
       myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
-      act: (a, b) => onlineAct(a, b), live: { start: showTable, stop: showStop }, card: cardHtml, skin: SKIN && { has: SKIN.has, set: (felt) => { document.documentElement.dataset.gzcf = felt; reskin(); },
-        card: (c, felt, cls, hand) => { const el = tableCard(c, felt); el.classList.add(cls); el.classList.toggle('gz-handlike', !!hand); return el.outerHTML; } }, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
+      act: (a, b) => onlineAct(a, b), live: { start: showTable, stop: showStop }, card: cardHtml, skin: SKIN && SKIN.ON && { set: (id) => { const h = document.documentElement; if (h.dataset.gzcf !== id) { h.dataset.gzcf = id; reskin(); } },
+        card: (c, id, cls, hand) => { const el = tableCard(c, id); el.classList.add(cls); el.classList.toggle('gz-handlike', !!hand); return el.outerHTML; } }, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
     document.head.appendChild(js);
   }
 

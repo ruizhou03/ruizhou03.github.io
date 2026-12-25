@@ -447,7 +447,7 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzsh-shop.is-day .gzsh-ad::before { background: repeating-conic-gradient(from 0deg at max(58px, calc(50% - 260px)) 50%, rgba(240, 205, 130, .16) 0 9deg, transparent 9deg 20deg); -webkit-mask: radial-gradient(circle at max(58px, calc(50% - 260px)) 50%, #000 40px, transparent 260px); mask: radial-gradient(circle at max(58px, calc(50% - 260px)) 50%, #000 40px, transparent 260px); }
 /* 外观：图、名字、价钱直接排在白地上。原来每排下面有一条木板当货架，用户 2026-12-23 说看不懂是干什么的，去掉了，别再加 */
 .gzsh-shop.is-day .gzsh-looks { flex: 1 0 auto; border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; }
-.gzsh-shop.is-day .gzsh-tabrow { margin: 0; border-bottom: 1px solid #ded3c0; } .gzsh-shop.is-day .gzsh-tabs { display: flex; gap: 34px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; }
+.gzsh-shop.is-day .gzsh-tabrow { margin: 0; border-bottom: 1px solid #ded3c0; } .gzsh-shop.is-day .gzsh-tabs { display: flex; gap: min(34px, (100vw - 236px) / 4.6); padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; }
 .gzsh-shop.is-day .gzsh-tabs button { position: relative; padding: 10px 4px 12px; border-radius: 0; background: none; font-size: 16px; font-weight: 700; color: #8a8276; box-shadow: none; } .gzsh-shop.is-day .gzsh-tabs button.on { color: #1d1b18; background: none; }
 .gzsh-shop.is-day .gzsh-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3.5px; border-radius: 2px; background: #b4392c; }
 .gzsh-shop.is-day .gzsh-grid { --it: 72px; grid-template-columns: repeat(4, 1fr); gap: 24px 0; padding: 20px max(10px, calc(50% - 330px)) 12px; background: none; }
@@ -478,15 +478,17 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzdy.is-lay .art { bottom: 29%; transform: scale(var(--k)); left: 50%; } .gzdy.is-lay .art .gzsh-bk { width: 96px; height: 134px; left: -48px; top: -134px; border-radius: 9px; } .gzdy.is-lay .art .f1 { transform: translateX(-55px) rotate(-14deg); } .gzdy.is-lay .art .f2 { transform: translateY(-9px); } .gzdy.is-lay .art .f3 { transform: translateX(55px) rotate(14deg); }
 /* 看桌布时三张牌收成一张、挪到左边（大小不变），把桌布上的图案让出来 */
 .gzdy.is-lay .art .gzsh-bk { transition: transform .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt .art .gzsh-bk { transform: translate(var(--ax), var(--ay)) rotate(-9deg); }
-/* 桌布带牌面的（千里江山）：坡上不摆牌背，四张特殊牌照手牌那样叠一排 */
-.gzdy.is-lay .art .is-cards { --q: 70px; --cx: max(-64px, 131px - 50vw); --gz-red: #b4392c; --gz-black: #1d1b18; }
-.gzdy.is-lay .art .is-cards .gz-card { --gz-card: #fffdf8; position: absolute; top: calc(var(--q) * -1.44); left: calc(var(--cx) + var(--q) * (var(--i) * .66 - 1.49)); width: var(--q); height: calc(var(--q) * 1.44); margin: 0; border-radius: 6px; box-shadow: 0 3px 9px rgba(20, 18, 15, .24); }
-.gzdy .is-cards .gz-card:nth-child(1) { --i: 0; } .gzdy .is-cards .gz-card:nth-child(2) { --i: 1; } .gzdy .is-cards .gz-card:nth-child(3) { --i: 2; } .gzdy .is-cards .gz-card:nth-child(4) { --i: 3; }
+/* 牌面：坡上不摆牌背，五张牌照手牌那样右压左，摊成一把小扇子（购买弹窗里是同一把，小一号，见 gongzhu-shop-pv.css） */
+.is-cards { --gz-red: #b4392c; --gz-black: #1d1b18; } .is-cards .gz-card { --gz-card: #fffdf8; position: absolute; left: calc(var(--q) / -2); bottom: 0; width: var(--q); height: calc(var(--q) * 1.44); margin: 0; border-radius: calc(var(--q) * .08); box-shadow: 0 3px 9px rgba(20, 18, 15, .24); transform-origin: 50% 210%; transform: translateX(calc(var(--q) * .24 * var(--i))) rotate(calc(9deg * var(--i))); }
+.is-cards .gz-card:nth-child(1) { --i: -2; } .is-cards .gz-card:nth-child(2) { --i: -1; } .is-cards .gz-card:nth-child(3) { --i: 0; } .is-cards .gz-card:nth-child(4) { --i: 1; } .is-cards .gz-card:nth-child(5) { --i: 2; }
+.gzdy.is-lay .art .is-cards { --q: 92px; } .gzdy.is-lay.is-face { cursor: pointer; }
 .gzdy.is-lay .art .gzsh-av { width: 156px; height: 156px; left: -78px; bottom: -10px; }
 .gzsh-fk { position: absolute; z-index: 3; right: max(14px, calc(50% - 300px)); top: calc(var(--top) + 6px); display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 10px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 16px; background: #fffdf8; color: #1d1b18; font: 700 13px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .04em; cursor: pointer; animation: gzdyArt .3s ease-out; } .gzsh-fk svg { width: 15px; height: 15px; }
-.gzsh-shop.is-lay .gzsh-g-felt { --it: 88px; } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt { width: 60px; height: 88px; margin: 0 0 7px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); }
+.gzsh-shop.is-lay :is(.gzsh-g-felt, .gzsh-g-face) { --it: 88px; } .gzsh-shop.is-lay .gzsh-fc1 { --q: 61px; --gz-red: #b4392c; --gz-black: #1d1b18; width: 61px; height: 88px; } .gzsh-fc1 .gz-card { --gz-card: #fffdf8; display: block; width: 100%; height: 100%; margin: 0; border-radius: 6px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt { width: 60px; height: 88px; margin: 0 0 7px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); }
 @media (max-height: 760px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .8; --ax: -168px; --ay: 33px; } .gzdy.is-shop.is-lay .art { left: 60%; transform: scale(var(--k)); } }
 @media (max-height: 600px) and (max-width: 600px) { .gzsh-shop.is-lay { --k: .66; --ax: -178px; --ay: 52px; } .gzdy.is-shop.is-lay .art { left: 66%; } .gzdy.is-shop.is-lay .hd p { font-size: 22px; letter-spacing: 0; } }
+@media (max-height: 760px) and (max-width: 600px) { .gzdy.is-lay.is-face .art .is-cards { --q: 86px; } .gzdy.is-shop.is-lay.is-face .art { left: 57%; bottom: 25%; } }   /* 矮屏：五张牌比三张牌背宽，小一点、往左往下，不碰价钱和「全屏预览」 */
+@media (max-height: 600px) and (max-width: 600px) { .gzdy.is-lay.is-face .art .is-cards { --q: 84px; } .gzdy.is-shop.is-lay.is-face .art { left: 62%; bottom: 17%; } }
 .gzsh-shop.is-lay :is(.gzsh-cf, .gzsh-rn) { z-index: 9; }   /* 确认框、续费窗要盖住浮着的顶栏和全屏预览 */
 /* 全屏预览：背景位置照牌桌（--fp / --fs，横屏 --fpl / --fsl），中间一墩牌 */
 .gzsh-full { --gz-card: #fffdf8; --gz-black: #1d1b18; --gz-red: #b4392c; position: absolute; inset: 0; z-index: 7; opacity: 0; transition: opacity .24s; } .gzsh-full.is-on { opacity: 1; }
