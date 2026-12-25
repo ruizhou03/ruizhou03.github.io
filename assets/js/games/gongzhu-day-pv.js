@@ -478,6 +478,10 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzdy.is-lay .art { bottom: 29%; transform: scale(var(--k)); left: 50%; } .gzdy.is-lay .art .gzsh-bk { width: 96px; height: 134px; left: -48px; top: -134px; border-radius: 9px; } .gzdy.is-lay .art .f1 { transform: translateX(-55px) rotate(-14deg); } .gzdy.is-lay .art .f2 { transform: translateY(-9px); } .gzdy.is-lay .art .f3 { transform: translateX(55px) rotate(14deg); }
 /* 看桌布时三张牌收成一张、挪到左边（大小不变），把桌布上的图案让出来 */
 .gzdy.is-lay .art .gzsh-bk { transition: transform .42s cubic-bezier(.3, .7, .3, 1); } .gzdy.is-lay.is-felt .art .gzsh-bk { transform: translate(var(--ax), var(--ay)) rotate(-9deg); }
+/* 桌布带牌面的（千里江山）：坡上不摆牌背，四张特殊牌照手牌那样叠一排 */
+.gzdy.is-lay .art .is-cards { --q: 70px; --cx: max(-64px, 131px - 50vw); --gz-red: #b4392c; --gz-black: #1d1b18; }
+.gzdy.is-lay .art .is-cards .gz-card { --gz-card: #fffdf8; position: absolute; top: calc(var(--q) * -1.44); left: calc(var(--cx) + var(--q) * (var(--i) * .66 - 1.49)); width: var(--q); height: calc(var(--q) * 1.44); margin: 0; border-radius: 6px; box-shadow: 0 3px 9px rgba(20, 18, 15, .24); }
+.gzdy .is-cards .gz-card:nth-child(1) { --i: 0; } .gzdy .is-cards .gz-card:nth-child(2) { --i: 1; } .gzdy .is-cards .gz-card:nth-child(3) { --i: 2; } .gzdy .is-cards .gz-card:nth-child(4) { --i: 3; }
 .gzdy.is-lay .art .gzsh-av { width: 156px; height: 156px; left: -78px; bottom: -10px; }
 .gzsh-fk { position: absolute; z-index: 3; right: max(14px, calc(50% - 300px)); top: calc(var(--top) + 6px); display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 10px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 16px; background: #fffdf8; color: #1d1b18; font: 700 13px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .04em; cursor: pointer; animation: gzdyArt .3s ease-out; } .gzsh-fk svg { width: 15px; height: 15px; }
 .gzsh-shop.is-lay .gzsh-g-felt { --it: 88px; } .gzsh-shop.is-lay .gzsh-tile .gzsh-felt { width: 60px; height: 88px; margin: 0 0 7px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(29, 27, 24, .16), 0 3px 8px rgba(20, 18, 15, .14); }

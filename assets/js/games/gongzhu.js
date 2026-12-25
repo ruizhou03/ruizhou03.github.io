@@ -909,6 +909,29 @@
     }
     return el;
   }
+  /* 牌桌上的牌（手牌、出到桌上的、飞着的、发牌翻开的）：用着的桌布带牌面的话，四张特殊牌换成和它一套的（gongzhu-cardskin.js；
+   * 用哪款记在 <html data-gzcf>，gongzhu-shop-pv.js applyLooks 写）。吃牌区小牌、教程、规则、复盘里直接用 buildCard，一直是默认牌面 */
+  const SKIN = window.GongzhuCardSkin || null;
+  function tableCard(c, felt) {
+    const el = buildCard(c), h = SKIN && SKIN.CARDS.includes(c) && !(match && match.tutorial) &&
+      SKIN.face(felt || document.documentElement.dataset.gzcf, c, { text: faceText, dbl: DBL, pig: PIG2 ? PIGS.flat.head('mad') : '' });
+    if (h) {
+      el.classList.add('has-skin');
+      el.querySelectorAll('.bigsuit, .gz-face').forEach((x) => x.remove());
+      el.insertAdjacentHTML('afterbegin', h);
+    }
+    return el;
+  }
+  // 打着牌换了桌布（或全屏预览试铺 / 收掉）：手里和桌上那几张当场换面，元素不动，正在演的动画不受影响
+  function reskin() {
+    if (SKIN) els.app.querySelectorAll('.gz-hand .gz-card[data-card], .gz-slot .gz-card[data-card]').forEach((el) => {
+      const c = +el.dataset.card;
+      if (!SKIN.CARDS.includes(c)) return;
+      const f = tableCard(c);
+      el.classList.toggle('has-skin', f.classList.contains('has-skin'));
+      el.replaceChildren(...f.childNodes);
+    });
+  }
   const HEART_ACE_FACE = '<svg viewBox="0 0 100 92" aria-hidden="true">' +
     '<path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="#b4392c"/>' +
     '<path d="M50 89C20 67 3 51 3 30 3 15 15 4 29 4c9 0 16 5 21 13 5-8 12-13 21-13 14 0 26 11 26 26 0 21-17 37-47 59Z" fill="none" stroke="#e9c97a" stroke-width="3" transform="translate(9 7.5) scale(.82)"/>' +
@@ -1823,7 +1846,7 @@
     let top = plays[0];
     for (const p of plays) if (R.suitOf(p.card) === lead && R.rankOf(p.card) > R.rankOf(top.card)) top = p;
     plays.forEach((p) => {
-      const card = buildCard(p.card);
+      const card = tableCard(p.card);
       if (isExposedCard(p.card)) card.classList.add('is-exposed');   // 明出来的牌打到桌上也还是明牌的样子（变压器 ×4）
       if (p === top && plays.length > 1) card.classList.add('is-top');
       if (landing.has(p.card)) card.classList.add('gz-landing');   // 出牌预览：还在飞的那张先占位不显示
@@ -1889,7 +1912,7 @@
     if (myTurn && legal.length === 1 && selected < 0 && !(GZPLAY.one && one.noSel === turnKey())) selected = legal[0];
     hand.forEach((c, i) => {
       if (i > 0 && R.suitOf(c) !== R.suitOf(hand[i - 1])) x += gapW;
-      const el = buildCard(c);
+      const el = tableCard(c);
       el.style.left = x.toFixed(1) + 'px';
       el.style.zIndex = String(i + 1);
       el.setAttribute('role', 'option');
@@ -1969,7 +1992,7 @@
     cards.forEach((c, i) => {
       let el;
       if (c === HIDDEN) { el = document.createElement('span'); el.className = 'gz-card gz-card-back'; }
-      else { el = buildCard(c); if (isExposedCard(c)) el.classList.add('is-exposed'); }
+      else { el = tableCard(c); if (isExposedCard(c)) el.classList.add('is-exposed'); }
       el.style.left = x.toFixed(1) + 'px';
       el.style.zIndex = String(i + 1);
       el.setAttribute('aria-hidden', 'true');
@@ -2147,7 +2170,7 @@
         fl.className = 'gz-deal-flip';
         fl.style.cssText = 'left:0;top:0;width:' + u + 'px;height:' + h + 'px';
         fl.innerHTML = '<span class="gz-deal-turn"><span class="gz-deal-card gz-deal-side"></span></span>';
-        const face = buildCard(card);
+        const face = tableCard(card);
         face.classList.add('gz-deal-side', 'gz-deal-front');
         fl.firstChild.appendChild(face);
         els.app.appendChild(fl);
@@ -2457,7 +2480,7 @@
       const slot = els.slots[p.seat], on = slot.querySelector('.gz-card');
       if (!on) return;
       const a = slot.getBoundingClientRect();
-      const fl = buildCard(p.card);
+      const fl = tableCard(p.card);
       fl.classList.add('gz-flyer');
       if (isExposedCard(p.card)) fl.classList.add('is-exposed');
       if (p.card === R.DOUBLER) fl.dataset.dbl = on.dataset.dbl || slot.dataset.dbl || 'navy';   // 飞着的替身不在座位里，枯 / 绿自己带着
@@ -2849,7 +2872,7 @@
     const b = target.getBoundingClientRect(), a = src.r, v = GZPLAY.fly;
     const back = v === 'd' && !src.hand;
     const dur = Math.max(120, Math.min(FLY_MS[v], pace().trickShow - 40));
-    const fl = buildCard(card);
+    const fl = tableCard(card);
     fl.classList.add('gz-flyer', 'gz-pfly');
     if (target.classList.contains('is-exposed')) fl.classList.add('is-exposed');
     if (card === R.DOUBLER) fl.dataset.dbl = slot.dataset.dbl || 'navy';
@@ -6984,7 +7007,8 @@
       // ?gzvn2（2026-12-14）：联机里每家报的会员档位（服务器 players[].vt，老服务器没有就 -1）、报自己的档位
       vtAt: (l) => { try { const p = online && online.st ? playerAt(srv(l)) : null; return p && !p.isAi && !p.left && Number.isInteger(p.vt) ? p.vt : -1; } catch (_) { return -1; } },
       myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
-      act: (a, b) => onlineAct(a, b), live: { start: showTable, stop: showStop }, card: cardHtml, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
+      act: (a, b) => onlineAct(a, b), live: { start: showTable, stop: showStop }, card: cardHtml, skin: SKIN && { has: SKIN.has, set: (felt) => { document.documentElement.dataset.gzcf = felt; reskin(); },
+        card: (c, felt, cls, hand) => { const el = tableCard(c, felt); el.classList.add(cls); el.classList.toggle('gz-handlike', !!hand); return el.outerHTML; } }, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
     document.head.appendChild(js);
   }
 

@@ -221,6 +221,7 @@
       h.dataset.gzft = ft;   // 结算页、领奖台的布景跟着桌布走（gongzhu-day-pv.js settle / podium）
       const tf = trying || ft;   // 全屏预览正在牌桌上试铺的那块（见 openFull）
       if (t) { t.style.cssText += ';' + feltCss(tf); t.classList.toggle('is-art', !!(FELT[tf] || FELT.paper).art); t.classList.toggle('is-qing', tf === 'qing'); }
+      if (api.skin) api.skin.set(tf);   // 四张特殊牌的牌面跟着桌布走（gongzhu-cardskin.js）
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
       h.classList.toggle('gzsh-vip', vipOn());
       h.classList.toggle('gzsh-vt1', vipOn() && vtier() === 1); h.classList.toggle('gzsh-vt2', vipOn() && vtier() === 2);
@@ -523,7 +524,8 @@
     function dayHtml(D) {
       const cur = Object.assign({ back: using('back'), felt: using('felt'), frame: using('frame') }, pick ? { [tab]: pick } : {}), id = pick || using(tab), it = CAT[tab].find((x) => x[0] === id) || CAT[tab][0], on = vipOn();
       const tag = using(tab) === id ? '<span class="gzsh-tag is-use">使用中</span>' : has(tab, id) ? '' : it[2] < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : priceHtml(costOf(it[2]));
-      const art = tab === 'emo' ? duoHtml() : tab === 'frame' ? '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span>' : '<div class="gzsh-fan">' + backHtml(cur.back, 'f1') + backHtml(cur.back, 'f2') + backHtml(cur.back, 'f3') + '</div>';
+      const art = tab === 'emo' ? duoHtml() : tab === 'frame' ? '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span>' : tab === 'felt' && LAY && api.skin && api.skin.has(cur.felt) ? '<div class="gzsh-fan is-cards">' + [10, 25, 47, 35].map((c) => api.skin.card(c, cur.felt, 'gzsh-fc', true)).join('') + '</div>' :   // 桌布带着四张特殊牌的牌面：摆出来给人看
+        '<div class="gzsh-fan">' + backHtml(cur.back, 'f1') + backHtml(cur.back, 'f2') + backHtml(cur.back, 'f3') + '</div>';
       const strip = adHtml();
       return D.shop({ lay: LAY, kind: tab, cloth: feltCss(cur.felt, LAY ? 'scene' : 'strip'), full: tab === 'felt' ? '<button type="button" class="gzsh-fk" data-act="full">' + FULL_IC + '全屏预览</button>' : '', head: '<p>' + it[1] + '</p><div>' + tag + '</div>', art }) + strip +
         '<section class="gzsh-looks"><div class="gzsh-tabrow"><span class="gzmp-tktabs gzsh-tabs" role="tablist">' + tabs().map((k) => '<button type="button" role="tab" aria-selected="' + (k === tab) + '" data-tab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + TAB_NAME[k] + '</button>').join('') + '</span></div>' +
@@ -632,7 +634,8 @@
       endLive();
       const id = pick || using('felt'), it = CAT.felt.find((x) => x[0] === id), f = full = document.createElement('div');
       // 牌：♠ 0、♥ 1、♦ 2、♣ 3，每门 2…A 是 0…12。手牌同门叠 0.6 张、换门 0.82 张（和牌桌一样）
-      const card = (su, r, hand) => (api.card ? api.card(su * 13 + r, 'gzsh-fc', hand) : ''), HAND = [[0, 3], [0, 6], [0, 12], [1, 1], [1, 5], [1, 10], [3, 2], [3, 12], [2, 4], [2, 8]];
+      const sk = api.skin && api.skin.has(id), card = (su, r, hand) => (sk ? api.skin.card(su * 13 + r, id, 'gzsh-fc', hand) : api.card ? api.card(su * 13 + r, 'gzsh-fc', hand) : '');
+      const HAND = sk ? [[0, 3], [0, 6], [0, 10], [1, 1], [1, 5], [1, 12], [3, 2], [3, 8], [2, 4], [2, 9]] : [[0, 3], [0, 6], [0, 12], [1, 1], [1, 5], [1, 10], [3, 2], [3, 12], [2, 4], [2, 8]];   // 桌布带牌面的，手里拿着那四张
       let x = 0; const at = HAND.map(([su], i) => (x += i ? (su === HAND[i - 1][0] ? 0.6 : 0.82) : 0));
       const club = (/class="bigsuit">(.*?)<\/span>/.exec(card(3, 0)) || [])[1] || '', A = window.GongzhuAvatars, bot = (n, k) => '<div class="s s' + n + '"><span class="gzsh-face">' + (A ? A.svg(A.ROBOT[k % A.ROBOT.length].id) : '') + '</span><em>10</em><b>' + (A ? A.BOT_NICKS[k] : '') + '</b></div>';
       const top = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="unfull" aria-label="返回">' + BACK_SVG + '</button><h2>' + it[1] + '</h2></div>';

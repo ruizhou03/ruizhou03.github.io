@@ -905,6 +905,19 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-card.is-exposed .gz-face-ha { display: flex; }
 .gz-card.is-exposed.has-ha .bigsuit { display: none; }
 
+/* 牌面跟着桌布（gongzhu-cardskin.js）：整张牌一幅画，.mt 山、.sub 主角。手牌里花色在左边点数下面，主角往下让开它、山跟着低一点；
+ * 三叶草平时用山的青绿、金边，枯了和默认那株同一套枯草黄（--dbl-*） */
+.gz-skin { position: absolute; inset: 0; pointer-events: none; }
+.gz-skin > svg { display: block; width: 100%; height: 100%; }
+.gz-skin .xx { display: none; }
+.gz-card.is-exposed .gz-skin .xx { display: inline; }
+.gz-skin.gz-dbl { --cl: var(--dbl-l, #3c9179); --cd: var(--dbl-d, #c79a3e); --cm: var(--dbl-m, #e9d9a0); --cs: var(--dbl-s, #3c9179); }
+.gz-skin.gz-dbl .x4 { transform: translateY(-6px); }
+.gz-hand .gz-skin .sub, .gz-handlike .gz-skin .sub { transform: translate(5px, 20px) scale(0.9); }
+.gz-hand .gz-skin .mt, .gz-handlike .gz-skin .mt { transform: translateY(9px); }
+.gz-hand .gz-skin.gz-dbl .sub, .gz-handlike .gz-skin.gz-dbl .sub { transform: translate(10px, 26px) scale(0.85); }   /* 四叶草更宽更高，再让一点，不碰花色 */
+.gz-hand .gz-skin .glow, .gz-handlike .gz-skin .glow { display: none; }
+
 /* 红桃拆成上下两行（窄座位、红桃多、第二行还挤时）：吃牌区临时长高一行 */
 .gz-seat .gz-caps.is-tall { height: calc(var(--mh) * 3 + 16px); }
 .gz-fan.is-split { flex-wrap: wrap; row-gap: 2px; }
