@@ -203,8 +203,8 @@
     return '<div class="sky"><i class="sun"></i>' + cloud(x1, y1, 44, 0) + cloud(x2, y2, 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><i class="bd"></i><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg>';
   }
   /* 领奖台最前面再加一道坡（2026-12-25 用户：台子底下和第四名之间一刀切，太生硬）：盖住三根台子的脚，坡上是这款桌布的小景，颜色往下化进白地。
-   * 画在 set/<桌布>-front.svg（没有画的桌布用 paper 那张）。?gzgd=b 预览，?gzgd=0 关 */
-  const GD = (() => { const q = /[?&]gzgd=(\w+)/.exec(root.location.search); try { if (q) root.sessionStorage.setItem('gzgd.pv', q[1]); return root.sessionStorage.getItem('gzgd.pv') === 'b'; } catch (_) { return !!q && q[1] === 'b'; } })();
+   * 画在 set/<桌布>-front.svg（没有画的桌布用 paper 那张）。用户当天点「六款桌布都上线」，已默认；?gzgd=0 回旧 */
+  const GD = (() => { const q = /[?&]gzgd=(\w+)/.exec(root.location.search); try { if (q) root.sessionStorage.setItem('gzgd.pv', q[1]); return root.sessionStorage.getItem('gzgd.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; } })();
   function podium(d) {
     d.classList.add('has-pod');
     d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" aria-hidden="true">' + backdrop('8%', '22%', '84%', '22%') + '</div>');
