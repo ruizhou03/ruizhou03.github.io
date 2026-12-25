@@ -100,9 +100,9 @@
   ];
 
   // 机器人：圆角方头 + 天线，几种颜色和眼睛，方便同一桌两个机器人分得清
-  /* 2026-12-25 用户：机器人看着偏上。量过三档都一样：头顶只空 4 格、下巴底下空 16 格 → 天线、脑袋、脸整体往下挪 5 格（下面照原来的坐标画），脑袋正中和动物头像一样在 37。
+  /* 2026-12-25 用户：机器人看着偏上。量过三档都一样：头顶只空 4 格、下巴底下空 16 格 → 天线、脑袋、脸整体往下挪（下面照原来的坐标画）；先挪 5 格，用户说偏多了一点，收回到 3.5 格。
    * 挪了多少要和贴在脸上的互动一致：gongzhu-emx.js 的 FACE.bot / PIGMASK / SOOT、gongzhu-social.js 的 PIG_FACE_BOT */
-  const low = (body) => '<g transform="translate(0 5)">' + body + '</g>';
+  const low = (body) => '<g transform="translate(0 3.5)">' + body + '</g>';
   const robot = (bg, head, eyesSvg, ball) => tile(bg, low(
     '<path d="M32 8v8" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="8" r="3.6" fill="' + (ball || '#d6483c') + '"/>' +
     '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + head + '"/><rect x="8" y="27" width="5" height="10" rx="2" fill="' + head + '"/><rect x="51" y="27" width="5" height="10" rx="2" fill="' + head + '"/>' + eyesSvg));

@@ -298,7 +298,7 @@
     '<g stroke="' + CREAM + '" stroke-width="3" stroke-linejoin="round">' + pth('M6 14 9 -3 22 6Z', '#f4b2bd') + pth('M58 14 55 -3 42 6Z', '#f4b2bd') +
     ell(32, 41, 12, 8.6, '#f4b2bd') + '</g>' + pth('M9.5 10.5 11 1.5 18 6.5Z', '#e993a3') + pth('M54.5 10.5 53 1.5 46 6.5Z', '#e993a3') +
     ell(28, 41, 2.3, 3.4, '#a94a5e') + ell(36, 41, 2.3, 3.4, '#a94a5e') + '</svg>';
-  const PIG_FACE_BOT = PIG_FACE.replace(/cy="41"/g, 'cy="46"');   // 机器人的脸 12-25 往下挪了 5 格（gongzhu-avatars.js 的 low），猪鼻子跟着盖住嘴；耳朵长在头像框上，不动
+  const PIG_FACE_BOT = PIG_FACE.replace(/cy="41"/g, 'cy="44.5"');   // 机器人的脸 12-25 往下挪了 3.5 格（gongzhu-avatars.js 的 low），猪鼻子跟着盖住嘴；耳朵长在头像框上，不动
 
   // 会动的羊（跑起来四条腿摆、尾巴摇、眨眼），白边和送猪一样用 SVG 滤镜描
   const SHEEP_B = '<svg class="gzp gzs" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><defs><filter id="gzsO" x="-25%" y="-25%" width="150%" height="150%">' +
