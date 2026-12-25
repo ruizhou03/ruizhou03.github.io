@@ -94,6 +94,15 @@
     });
   }
 
+  // 猪币弹出去那一下：箱子先往下一压（KICK 毫秒压到底），再弹起来，猪币就在弹起来的时候飞出去。吊着的木箱是往下一坠、再荡回来
+  const KICK = 120;
+  function kick(b) {
+    const g = b && b.querySelector('svg'), rope = b && b.classList.contains('is-rope'), x = rope ? g.querySelector('.chm') : g;
+    if (!x || !x.animate || reduce()) return;
+    const K = rope ? ['none', 'translateY(9px)', 'translateY(-6px)', 'translateY(2px)', 'none'] : ['none', 'scale(1.1, .82)', 'scale(.94, 1.12)', 'scale(1.03, .97)', 'none'];
+    x.animate(K.map((transform, i) => ({ transform, offset: [0, 0.28, 0.5, 0.76, 1][i], easing: i ? 'ease-in-out' : 'cubic-bezier(.3, 0, .6, 1)' })), { duration: KICK / 0.28 });
+  }
+
   // 同一颗箱子换状态：x 在页面上，y 是新画的那颗。跳在半空就先落地（0.16 秒）再换
   function swap(x, y) {
     if (x._op) return;                       // 正在开：开完会整个换
@@ -119,7 +128,7 @@
   // 弹窗里「会员 N 天」那一行，和「猪币 +N」同一种写法
   const days = (n) => '<b class="gzrd-amt gzrd-amt-c gztz-vip">' + root.GZIC.vip() + '会员 ' + n + ' 天</b>';
 
-  root.GZChest = { of, btn, art, open, loot, swap, big, days, sweep, coin };
+  root.GZChest = { of, btn, art, open, loot, kick, KICK, swap, big, days, sweep, coin };
 
   const css = document.createElement('style');
   css.textContent = `
