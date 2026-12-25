@@ -410,6 +410,7 @@
     let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
     const pick0 = () => (tab === 'emo' ? EMX.SETS[emoWho][0] : null);   // 互动没有「使用中」的那件，进来先看第一样
     const faceHtml = (id, cards, hand) => cards.map((c) => (api.skin ? api.skin.card(c, id, 'gzsh-fc', hand) : '')).join('');
+    const COVER = { qing: 23, pond: 23 };   // 小格的封面：默认 ♠K，晴山用桃花树、荷塘用粉荷（和同名桌布上的那棵树、那朵花对得上；12-24 用户：晴山的封面和自己的背景不搭）
     const FACE5 = [10, 11, 23, 48, 35];   // 大图里叠着的五张：♠Q 猪、♠K 山、♥Q 亭、♣J 船、♦J 羊
     const emoIc = (id) => '<i class="gzsh-emo">' + root.GongzhuSocial.sticker(EMX.DRAW[id]()) + '</i>';
     function myFace() {
@@ -434,7 +435,7 @@
     }
     function tileHtml(cat, [id, nm, p]) {
       const own = has(cat, id), use = using(cat) === id, sel = (pick || using(tab)) === id;
-      const pv = cat === 'emo' ? emoIc(id) : cat === 'face' ? '<i class="gzsh-fc1">' + faceHtml(id, [11]) + '</i>' : cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id, LAY && DAY() ? 'mini' : 'tile') + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
+      const pv = cat === 'emo' ? emoIc(id) : cat === 'face' ? '<i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i>' : cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id, LAY && DAY() ? 'mini' : 'tile') + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
       // 2026-12-24 用户：灰字「已拥有」像不能点 → 价钱的位置写「使用」（看图选的，没选角上打勾），点一下直接换上
       const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own && cat === 'emo' ? '<span class="gzsh-tag is-own">已解锁</span>' : own ? '<span class="gzsh-usek">使用</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? '<span class="gzsh-price is-off"><s>' + fmt(p) + '</s>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span>' : priceHtml(p);
       // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）

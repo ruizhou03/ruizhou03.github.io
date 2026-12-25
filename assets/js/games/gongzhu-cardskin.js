@@ -61,8 +61,9 @@
       two((s) => '<ellipse cx="' + 6.4 * s + '" cy="-3" rx="4.3" ry="4.6" fill="#fff"/><circle cx="' + n(6.4 * s + .7) + '" cy="-2.2" r="2.4" fill="#1d1b18"/><ellipse cx="' + 10.3 * s + '" cy="5" rx="3.1" ry="2" fill="#d9786c" opacity=".75"/>') +
       '<path d="M-4 9.5Q0 13.5 4 9.5" stroke="#ecd0bd" stroke-width="2" fill="none" stroke-linecap="round"/></g>';
   }
-  const sheep = () => cloud([[43, 105, 11], [47, 90, 11], [57, 78, 12.5], [71, 78, 12], [82, 90, 11.5], [83, 106, 10], [71, 110, 10], [57, 110, 12], [64, 94, 19]], 3.4) +
-    curl(64, 89, 1.05, 1, 1.9) + curl(79, 97, .72, 1, 1.8) + curl(56, 104, .6, 0, 1.7) + sheepHead(36, 85, -4);
+  const sheepBody = (more) => cloud([[43, 105, 11], [47, 90, 11], [57, 78, 12.5], [71, 78, 12], [82, 90, 11.5], [83, 106, 10], [71, 110, 10], [57, 110, 12], [64, 94, 19]].concat(more || []), 3.4) +
+    curl(64, 89, 1.05, 1, 1.9) + curl(79, 97, .72, 1, 1.8) + curl(56, 104, .6, 0, 1.7);
+  const sheep = () => sheepBody() + sheepHead(36, 85, -4);
 
   const DRAW = {
     [PIG]: (k, x) => sub('<g transform="translate(9 43) scale(.586)">' + x.pig + '</g>') + mt(hills(k, 0, 'far') + hills(k, 0, 'mid') + hills(k, 0, 'near') + hoof(24.5, 106.5, -8) + hoof(76.5, 102.5, 8)),
@@ -159,7 +160,7 @@
     ON, keeps,
     has: (id) => ON && !!SKINS[id],
     add: (id, draw) => { SKINS[id] = draw; },   // 别的整副牌面在 gongzhu-cardskin2.js，用 kit 里这些零件
-    kit: { n, grad, curve, mt, sub, hoof, sheep, keeps, HEART_D, GOLD, WOOL, PIG, HEART, SHEEP, CLUB },
+    kit: { n, grad, curve, mt, sub, hoof, sheep, sheepBody, sheepHead, keeps, HEART_D, GOLD, WOOL, PIG, HEART, SHEEP, CLUB },
     // x = { text: 牌面数字的画法, dbl: 三叶草 { three, four }, pig: 猪头 }，都由 gongzhu.js 给，和默认牌面是同一份画
     face,
   };
