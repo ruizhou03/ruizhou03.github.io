@@ -112,7 +112,7 @@
   // 重开：趴在一颗大按钮上往下一按，按钮弹回来、箭头转一圈（2026-12-25 用户先后嫌箭头圈着猪、猪洗牌都不好看）
   S.again = () => {
     const id = 'p2a' + (++seq), dk = '#7a2018', grip = g('translate(2 8)', paw) + g('translate(-2 8)', mir(paw, 200));
-    const turn = '<g ' + st(4.8, CREAM) + '><path d="M10.300-3.700A11 11 0 1 0 11 1.300"/><path d="M11.200-11.200V-3.300H3.300"/></g>';
+    const turn = '<g ' + st(3.9, CREAM) + '><path d="M8.300-6.400A10.500 10.500 0 1 0 7.800 7"/><path d="M8.900-13V-6.400H2.300"/></g>';   // 圆圈右下留一个大缺口：线粗、头是圆的，缺口小了看着像首尾接上（用户 12-25）
     return wrap('again', svg('<defs><clipPath id="' + id + '"><path d="M-40-60H240V168H-40Z"/></clipPath></defs>' + shadow(100, 72) +
       '<g clip-path="url(#' + id + ')">' + g('', sit('', { feet: false, heads: headAt(head('happy'), 100, 56, .92), arms: '' }), 'p2-push') + '</g>' +   // 裁掉底座下面：往下按的时候肚子别从底下露出来
       g('', '<path d="M47 153V141C47 119 70 109 100 109S153 119 153 141V153Z" fill="' + RED + '" stroke="' + dk + '" stroke-width="2.600" stroke-linejoin="round"/><path d="M61 132c4-8 13-13 24-14.500" ' + st(4, '#d9695c') + '/>' + g('translate(100 132)', g('', turn, 'p2-turn')), 'p2-btn') +

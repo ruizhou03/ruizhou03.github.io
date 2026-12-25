@@ -13,7 +13,7 @@
   const CAL = '<rect x="3.2" y="5" width="17.6" height="15.6" rx="4.8"/><path d="M3.3 9.7h17.4M8.2 3v3.7M15.8 3v3.7"/>';
   const BOT = '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13h.01M14.7 13h.01"/><path d="M3 12.5v3M21 12.5v3"/>';
   const DOOR = '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>';
-  const SPIN = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
+  const SPIN = '<path d="M17.75 16.8A7.5 7.5 0 1 1 18.3 7.9"/><path d="M18.8 3.7v4.2h-4.2"/>';
   const p = {
     // 主页面 / 菜单
     sign: CAL + '<g fill="currentColor" stroke="none"><ellipse cx="9.4" cy="15.1" rx="1.6" ry="2.45"/><ellipse cx="14.6" cy="15.1" rx="1.6" ry="2.45"/></g>',   // 日历自己就是猪鼻子，里面只有两个大鼻孔、不再套圈（和「复盘」一个画法，2026-12-25 用户）
