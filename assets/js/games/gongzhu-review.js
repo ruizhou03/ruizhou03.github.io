@@ -8,7 +8,7 @@
  *   · 一颗键：「下一处」，看完了变成「下一局」；左上「‹」随时回结算页；点 / 划山脊看任意一轮
  *   · 没有可惜的：下半页是一整片山坡，横幅写一句提气的（SAY），小猪和羊一起蹦；没打错但还是负分：换另外几句，安静站着
  *   · 明牌（2026-12-25 用户，预览 ?gzrevx=b）：我手里有能明的牌、又是我自己点的，山脊起点那里多一个点 = 明牌，先看它再看第 1 轮；
- *     明错 / 漏明得明显才说：左边「你的选择」、右边「更好的」，只摆差的那张，底下写它最后进我自己手里的概率
+ *     明错 / 漏明得明显才说：左边「你的选择」、右边「更好的」，只摆差的那张，底下写「吃到猪的概率 70%」
  * 怎么算的在 gongzhu-review-ai.js（自己的后台线程）。只管样子和走法：数据由 gongzhu.js 的 revOf / openReview 给 */
 (function (root) {
   'use strict';
@@ -259,6 +259,8 @@
       hand(x.hand, [mine], h ? [h.best] : []);
       foot();
     }
+    // 说明那一行：一句话、不配小牌（用户 2026-12-25 嫌「最后自己吃到的概率」太长、不好懂）
+    const EAT = (e) => (e.s ? (e.s > 0 ? '正' : '负') + '分翻倍' : '吃到' + { [R.PIG]: '猪', [R.SHEEP]: '羊', [R.HEART_ACE]: '红桃 A ' }[e.c]);
     /* ── 明牌那一步 ── 没说的：摆我手里能明的几张，各写明 / 不明；说了的：左右两边只摆该换的那几张 */
     function showEx(slow) {
       const h = hitAt(-1), anim = !!h && slow && !still(), L = h ? own.filter((c) => h.best.includes(c) !== had.includes(c)) : own;
@@ -270,7 +272,7 @@
       $('.gzrv-st').innerHTML = '<h3>明牌</h3><div class="gzrv-xg"><div class="gzrv-m"><div class="gzrv-o"><span class="gzrv-lb">你的选择</span>' + pile(had) + '</div>' +
         (h ? '<div class="gzrv-to"' + de(620) + '><small>平均比别家</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + '</div>' +
           '<div class="gzrv-o is-good"' + de(760) + '><span class="gzrv-lb">更好的</span>' + pile(h.best) + '</div>' : '') + '</div>' +
-        (h && h.eat ? '<div class="gzrv-w gzrv-xe"' + de(1000) + '>' + card(h.eat.c, 'gzrv-c is-s' + (had.includes(h.eat.c) ? ' is-exposed' : ''), false) + '<span>' + (h.eat.s ? '自己吃到、本局又是' + (h.eat.s > 0 ? '正' : '负') + '分的概率' : '最后自己吃到的概率') + '</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(h.eat.p * 20) * 5)) + '%</b></div>' : '') + '</div>';
+        (h && h.eat ? '<div class="gzrv-w gzrv-xe"' + de(1000) + '><span>' + EAT(h.eat) + '的概率</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(h.eat.p * 20) * 5)) + '%</b></div>' : '') + '</div>';
       hand(T[0].hand, h ? L : [], []);
       foot();
     }
