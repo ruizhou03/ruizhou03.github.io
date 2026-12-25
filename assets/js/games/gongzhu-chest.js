@@ -96,7 +96,7 @@
 
   // 猪币弹出去那一下：箱子先往下一压（KICK 毫秒压到底），再弹起来，猪币就在弹起来的时候飞出去。吊着的木箱是往下一坠、再荡回来
   const KICK = 105;
-  // 一压一弹。签到、任务那些没有箱子的，压的是那枚猪币图标（gongzhu-me-pv.js iconPts），节奏一样
+  // 一压一弹。签到、任务那些没有箱子的，压的是那枚猪币图标（gongzhu-me-pv.js gainPts），节奏一样
   function push(x, K) {
     x.animate((K || ['none', 'scale(1.12, .78)', 'scale(.93, 1.15)', 'scale(1.03, .97)', 'none']).map((transform, i) => ({ transform, offset: [0, 0.27, 0.46, 0.74, 1][i], easing: i ? 'ease-in-out' : 'cubic-bezier(.3, 0, .6, 1)' })), { duration: KICK / 0.3 });
   }
