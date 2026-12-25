@@ -32,6 +32,8 @@
     calm: [DOTS, SMILE],
     happy: ['<path d="M42 68q8-10 16 0M82 68q8-10 16 0" ' + ink(4) + '/>', OPEN],
     sad: [brow('M42 53.500q6-1 11.500-5.500M98 53.500q-6-1-11.500-5.500') + DOTS, '<path d="M62 107q8-6 16 0" ' + ink(3) + '/>'],
+    // 可怜巴巴：眼睛水汪汪的、嘴往下撇（救济粮那只扒着碗的）
+    beg: [brow('M39 53q6.500-1.500 12-6.500M101 53q-6.500-1.500-12-6.500') + [49, 91].map((x) => g('', '<ellipse cx="' + x + '" cy="67" rx="7.600" ry="8.800" fill="' + INK + '"/><circle cx="' + (x - 2.6) + '" cy="63.400" r="2.900" fill="#fff"/><circle cx="' + (x + 2.8) + '" cy="70.600" r="1.500" fill="#fff"/>', 'p2-bl')).join(''), '<path d="M61.500 107.500q8.500-7.500 17 0" ' + ink(3) + '/>'],
     sleep: ['<path d="M42 64q8 8 16 0M82 64q8 8 16 0" ' + ink(4) + '/>', '<path d="M64 103q6 4 12 0" ' + ink(3) + '/>'],
     hmm: [eye(52, 64) + eye(92, 64) + brow('M42 52.500q6-1.500 13 .5M85 47q7-5 13 .5'), '<path d="M61 104.500q4.500-4 9-.8t9-1.200" ' + ink(3) + '/>'],
     talk: [DOTS, '<ellipse cx="70" cy="106" rx="6" ry="6" fill="#8a2f45"/>'],
@@ -107,12 +109,19 @@
 
   const S = {};
   /* ── 确认框 ── */
-  // 重开：猪在两道转着的箭头里小跑
-  S.again = () => wrap('again', svg('<g class="p2-spin" ' + st(5.5, RED) + '><path d="M36 46A79 79 0 0 1 158 40"/><path d="M164 140A79 79 0 0 1 42 146"/><path d="M161 22 159 41 140 39M39 164 41 145 60 147"/></g>' + g('translate(43 47) scale(.73)', g('', walk('calm'), 'p2-bob p2-run'))));
+  // 重开：趴在一颗大按钮上往下一按，按钮弹回来、箭头转一圈（2026-12-25 用户先后嫌箭头圈着猪、猪洗牌都不好看）
+  S.again = () => {
+    const id = 'p2a' + (++seq), dk = '#7a2018', grip = g('translate(2 8)', paw) + g('translate(-2 8)', mir(paw, 200));
+    const turn = '<g ' + st(3.9, CREAM) + '><path d="M8.300-6.400A10.500 10.500 0 1 0 7.800 7"/><path d="M8.900-13V-6.400H2.300"/></g>';   // 圆圈右下留一个大缺口：线粗、头是圆的，缺口小了看着像首尾接上（用户 12-25）
+    return wrap('again', svg('<defs><clipPath id="' + id + '"><path d="M-40-60H240V168H-40Z"/></clipPath></defs>' + shadow(100, 72) +
+      '<g clip-path="url(#' + id + ')">' + g('', sit('', { feet: false, heads: headAt(head('happy'), 100, 56, .92), arms: '' }), 'p2-push') + '</g>' +   // 裁掉底座下面：往下按的时候肚子别从底下露出来
+      g('', '<path d="M47 153V141C47 119 70 109 100 109S153 119 153 141V153Z" fill="' + RED + '" stroke="' + dk + '" stroke-width="2.600" stroke-linejoin="round"/><path d="M61 132c4-8 13-13 24-14.500" ' + st(4, '#d9695c') + '/>' + g('translate(100 132)', g('', turn, 'p2-turn')), 'p2-btn') +
+      '<path d="M40 150H160a8 8 0 0 1 8 8v9a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8v-9a8 8 0 0 1 8-8Z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="2.600"/><path d="M41 157H159" ' + st(2.4, '#f7e2a6') + '/>' + g('', grip, 'p2-push')));
+  };
   // 离开：背着小包袱往门里走
   S.leave = () => {
     const sack = '<path d="M104 78 34 20" ' + st(4.4, '#8a5a34') + '/><path d="M34 22c-16 4-24 16-19 27 5 10 24 11 31 1 6-9 1-22-12-28Z" fill="' + RED + '"/><g fill="#f3d9c9"><circle cx="24" cy="40" r="2.400"/><circle cx="36" cy="36" r="2.400"/><circle cx="33" cy="49" r="2.400"/></g><path d="M34 22c-7-1-11-6-9-10 5-1 9 3 9 10Zm0 0c1-7 5-11 10-10 2 5-3 9-10 10Z" fill="#9c2f24"/>';
-    return wrap('leave', svg('<path d="M10 172h180" ' + st(3, '#d8cbb6') + '/>' +
+    return wrap('leave', svg('<path class="p2-gd" d="M10 172h180" ' + st(3, '#d8cbb6') + '/>' +
       '<rect x="122" y="42" width="58" height="130" rx="5" fill="#7a4e2e"/><rect x="128" y="48" width="46" height="124" rx="2" fill="#fbe6ac"/><path d="M174 48 194 38V182L174 172Z" fill="#b98455"/><path d="M178.500 60l10.500-4.500v42l-10.500 1.500ZM178.500 112l10.500.8v44l-10.500-6.300Z" fill="#a06f43"/><circle cx="179" cy="106" r="2.600" fill="#f0c95c"/>' +
       g('', g('translate(-6 81) scale(.78)', g('', walk('calm', sack), 'p2-bob p2-run')), 'p2-go')));
   };
@@ -129,9 +138,35 @@
     return wrap('rank0', svg(step(16, 134, 2, '#b9b2a6') + step(128, 140, 3, '#cf9f77') + step(72, 120, 1, '#e0b554') +
       g('translate(31 5) scale(.69)', sit('hmm')) + g('translate(162 40)', g('', '<path d="M-8-8a8 8 0 1 1 11.500 7.200C.8.500 0 2 0 4.800" ' + st(4.6, RED) + '/><circle cy="12.500" r="3" fill="' + RED + '"/>', 'p2-q'))));
   };
-  /* 分数清零：猪举着记分牌，牌上的数一翻变 0（牌子和数字还是 .gzv-board 那套，夹在两层画中间）；通过 = 笑，没通过 = 发愁 */
-  S.reset = (board, ok, no) => wrap('reset' + (ok ? ' is-done' : no ? ' is-fail' : ''), svg(shadow() + sit(ok ? 'happy' : no ? 'sad' : 'calm', { arms: limbs([60, 118, 34, 124, 43, 142]) })) + board +
-    svg(hands([60, 118, 34, 124, 43, 142]) + (ok || no ? '' : g('translate(158 112)', '<circle r="13" fill="' + RED + '" stroke="' + CREAM + '" stroke-width="3"/><g class="p2-spin2"><path d="M5.800-3.300A6.600 6.600 0 1 0 6.600 1" ' + st(2.6, CREAM) + '/><path d="M7.300-7.500v5.200H2.200" ' + st(2.6, CREAM) + '/></g>')), 'p2-over'));
+  /* 分数清零：猪举着记分牌，拿一块大橡皮来回蹭，蹭到哪、数字才少到哪，擦干净了冒出 0（2026-12-25 用户：「清零」要做得更明显，擦的轨迹要像真的；图标也是橡皮）。
+   * o = { n: 牌上的数, pos: 正分, ok: 通过了, no: 没通过 }。通过 = 只剩 0、猪笑；没通过 = 分数原样、猪发愁。
+   * P = 橡皮头走的折线（斜着蹭，每个来回往左挪一点，数字越长来回越多）。橡皮、胳膊、擦痕都按 P 的拐点走同一张时间表，所以永远对得上；
+   * 擦痕 = 沿着 P 画出来的一道和牌子同色的粗线。用 SVG 自己的动画：胳膊要跟着弯，CSS 做不到（Safari 不认 d 的过渡） */
+  S.reset = (o) => {
+    const H = [60, 118, 34, 124, 43, 142], n = String(o.n), size = n.length > 5 ? 27 : n.length > 4 ? 31 : 36, id = 'p2r' + (++seq);
+    const num = (h, col, z) => '<text x="100" y="' + f(141 + z * .345) + '" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="' + z + '" fill="' + col + '">' + h + '</text>';
+    const was = num(n, o.pos ? '#2f7a4f' : RED, size), zero = num('0', '#1d1b18', 36);
+    const box = '<rect x="41" y="112.500" width="118" height="57" rx="10" ', plate = box + 'fill="' + CREAM + '"/>', edge = box + 'fill="none" stroke="' + L + '" stroke-width="3"/><rect x="46" y="117.500" width="108" height="47" rx="6.500" fill="none" stroke="#dcc79f" stroke-width="1.200"/>';
+    if (o.no) return wrap('reset', svg(shadow() + sit('sad', { arms: limbs(H) }) + plate + was + edge + hands(H)));
+    const run = !o.ok && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const half = Math.max(16, n.length * size * .285), P = [[166, 150], [110 + half, 133]], turns = Math.max(1, Math.round((half * 2 - 8) / 16)), step = (half * 2 - 8) / turns;
+    for (let i = 0; i <= turns; i++) { const x = 86 + half - step * i; P.push([x, 151]); if (i < turns) P.push([x + 8, 133]); }
+    const at = [0, .7, .92]; for (let i = 2; i < P.length; i++) at.push(at[at.length - 1] + .145);   // 等一下 → 抬到数字右边 → 一下一下蹭
+    const done = at[at.length - 1], T = done + 2.4, pos = [P[0], ...P, P[0], P[0]]; at.push(done + .5, T);
+    let all = 0; const len = [0, 0, 0]; for (let i = 2; i < P.length; i++) len.push(all += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const tm = (ts, v, ease) => ' dur="' + f(T) + 's" repeatCount="indefinite" keyTimes="' + ts.map((t) => +(t / T).toFixed(4)).join(';') + '" values="' + v.join(';') + '"' + (ease ? ' calcMode="spline" keySplines="' + ts.slice(1).map(() => '.4 0 .6 1').join(';') + '"' : '') + '/>';
+    const still = o.ok ? 0 : P.length >> 1, p0 = run ? P[0] : P[still], HX = 33, HY = -17;   // 系统关了动画：停在擦到一半
+    const armD = (p) => { const x = p[0] + HX, y = p[1] + HY, k = (x - 70) / 120; return 'M129 106C' + f(143 + 22 * k) + ' ' + f(100 + 6 * k) + ' ' + f(x + 26 - 10 * k) + ' ' + f(y - 16 + 6 * k) + ' ' + f(x) + ' ' + f(y); };
+    const arm2 = (w, c, cap) => '<path d="' + armD(p0) + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"' + (cap ? ' stroke-linecap="round"' : '') + '>' + (run ? '<animate attributeName="d"' + tm(at, pos.map(armD), 1) : '') + '</path>';
+    const D = all + 40, HIDE = f(D + 20), fade = (ts, v) => (run ? '<animate attributeName="opacity"' + tm(ts, v) : '');
+    const trail = '<path d="M' + P.slice(1).map((p) => f(p[0]) + ' ' + p[1]).join('L') + '" fill="none" stroke="' + CREAM + '" stroke-width="32" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="' + f(D) + '" stroke-dashoffset="' + (run ? HIDE : f(D - len[still + 1])) + '">' +
+      (run ? '<animate attributeName="stroke-dashoffset"' + tm([...at.slice(0, -2), T - .32, T - .3, T], [...len.map((l) => (l ? f(D - l) : HIDE)), f(D - all), HIDE, HIDE], 1) : '') + '</path>';
+    const rubber = '<g transform="rotate(-24) translate(26 0)"><path d="M-27-15.500H-10V15.500H-27a5.500 5.500 0 0 1-5.500-5.500V-10a5.500 5.500 0 0 1 5.500-5.500Z" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2.600"/><path d="M-10-15.500H25a4 4 0 0 1 4 4V11.500a4 4 0 0 1-4 4H-10Z" fill="#54789b" stroke="' + L + '" stroke-width="2.600"/><path d="M-3.500-14.200v28.400M3-14.200v28.400" ' + st(3, CREAM) + '/></g>' + hoof(HX, HY, 40, 1.05);
+    return wrap('reset', svg('<defs><clipPath id="' + id + '">' + box + '/></clipPath></defs>' + shadow() + sit('calm', { heads: ' ', arms: limb(H) }) + plate +
+      (o.ok ? zero : '<g clip-path="url(#' + id + ')"><g>' + fade([0, done + .02, done + .04, T - .28, T], [1, 1, 0, 0, 1]) + was + '</g>' + trail + '</g>' + (run ? '<g opacity="0">' + fade([0, done + .12, done + .38, T - .5, T - .28, T], [0, 0, 1, 1, 0, 0]) + zero + '</g>' : '')) + edge + hand(H) +
+      arm2(19.400, LINE) + arm2(15, SKIN, 1) + g('', headAt(head(o.ok ? 'happy' : 'calm'), 100, 63, .88), 'p2-head') +   // 头压在肩膀上，胳膊才像从身上长出来的
+      '<g transform="translate(' + f(p0[0]) + ' ' + p0[1] + ')">' + (run ? '<animateTransform attributeName="transform" type="translate"' + tm(at, pos.map((p) => f(p[0]) + ' ' + p[1]), 1) : '') + rubber + '</g>'));
+  };
 
   /* ── 提示弹窗 ── */
   const tip = {
@@ -160,6 +195,11 @@
     const card = (r, s) => g('rotate(' + r + ' 100 196)', '<rect x="79" y="104" width="42" height="58" rx="6.500" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2.200"/>' + g('translate(100 126)', s));
     return svg(shadow() + '<g class="gzart-hug">' + sit('happy', { front: limbs([60, 121, 36, 142, 74, 160]) + card(-31, '<path transform="scale(1.15)" d="' + HEART + '" fill="' + RED + '"/>') + card(31, '<path d="M0-12.400 9.400 0 0 12.400-9.400 0Z" fill="' + RED + '"/>') + card(0, '<path transform="scale(1.15)" d="' + SPADE + '" fill="#2a1f24"/>'), arms: hoof(76, 163, -38, 1) + hoof(124, 163, 38, 1) }) + '</g>' + check(174, 158, 14) + TW(), cls);
   };
+  // 抱着自己那张真会员卡（card = GongzhuShopPv.card()；data-cd 留给「进度回来了」翻面用）
+  S.member = (card) => {
+    const H = [60, 118, 27, 126, 38, 147];
+    return wrap('member', svg(shadow() + sit('happy', { arms: limbs(H) })) + '<i class="p2-mc" data-cd><span>' + (card || '') + '</span></i>' + svg(hands(H), 'p2-over'));
+  };
   // 设好密码：抱着金锁，锁孔 = 猪鼻子
   S.lock = () => {
     const arch = (c, w) => '<path d="M85 130V121a15 15 0 0 1 30 0v9" ' + st(w, c) + '/>';
@@ -171,19 +211,22 @@
     g('translate(164 7)', '<path d="M-5.500 62h11v76h13v10.500h-7v8.500h7v11H-5.500Z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="2.600" stroke-linejoin="round"/><ellipse cy="43" rx="27" ry="23" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="2.800"/><g fill="' + CREAM + '" stroke="' + GOLD_D + '" stroke-width="2.200"><ellipse cx="-8.500" cy="44" rx="4.600" ry="7.400"/><ellipse cx="8.500" cy="44" rx="4.600" ry="7.400"/></g>') +
     g('translate(-20 0)', arm([137, 119, 168, 126, 182, 110])) + star(18, 40, 8, 0) + star(24, 102, 5, 2)));
 
-  /* ── 救济粮：没领 = 扒着空碗发愁掉泪；领到 = 碗里一堆猪币、笑。drop = 刚领到，猪币一枚枚落进碗里。
-   * 图层：猪 → 碗口 → 蹄子（扒在碗的内沿，用户 12-12）→ 猪币 → 碗身前半 ── */
-  const PILE = [[60, 104, 27], [113, 104, 27], [86, 99, 28], [71, 110, 25], [104, 110, 25]];
-  S.relief = (full, drop) => {
-    const hd = (m) => headAt(head(m), 100, 56, .88);
-    const sad = g('', hd('sad') + '<path class="gzart-tear" d="M76 62q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>', 'gzart-sigh' + (drop ? ' gzart-was' : '')), happy = g('', hd('happy'), 'gzad-head' + (drop ? ' gzart-now' : ''));
-    return svg(shadow() +
-      g('translate(0 -7)', sit('', { feet: false, heads: g('translate(0 7)', drop ? sad + happy : full ? happy : sad), arms: '' })) +
-      '<path d="M78 166h44l4 10H74Z" fill="#8e2a20"/><ellipse cx="100" cy="121" rx="63" ry="12" fill="#f6e8cf" stroke="#7a2018" stroke-width="2.600"/><ellipse cx="100" cy="123.500" rx="55" ry="8.500" fill="#e2cfae"/>' + both([67, 105, 40, 116, 75, 121], 15) +
-      (full ? PILE.map(([x, y, w], i) => '<g' + (drop ? ' class="gzart-drop" style="--i:' + i + '"' : '') + '>' + coin(x, y, w) + '</g>').join('') : '') +
+  /* ── 救济粮：下巴搁在碗边、两只小蹄子从碗后面搭过来勾着碗的内壁，水汪汪地看着你（用户 2026-12-25：扁平版胳膊圈在碗里，没有原来那种勾着碗的可怜劲了）。
+   * n = 碗里几枚猪币（不给 = 没领到 0 枚 / 领够了一碗）；had = 刚领之前就有几枚；drop = 刚领到，新的几枚从上面落进来，够了（full）猪才抬起头笑。
+   * 图层：猪 → 碗口 → 蹄子 → 猪币 → 碗身前半 ── */
+  const PILE = [[60, 104, 27], [113, 104, 27], [86, 99, 28], [71, 110, 25], [104, 110, 25]], FILL = [3, 4, 0, 1, 2];   // FILL：先落碗底靠前的，再落后排
+  const paw = g('translate(60 112) rotate(-8)', '<path d="M-10.500 1V-5a10.500 10.500 0 0 1 21 0V5a10.500 8.500 0 0 1-21 0Z" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="' + RIMW + '"/><path d="M-10.500 2q10.500-4.500 21 0V5a10.500 8.500 0 0 1-21 0Z" fill="' + HOOF + '" stroke="' + HOOF + '" stroke-width="' + RIMW + '" stroke-linejoin="round"/><path d="M0 6.500V13" ' + st(2, '#7d3b4e') + '/>');
+  S.relief = (full, drop, n, had) => {
+    n = n == null ? (full ? 5 : 0) : n; had = drop ? had || 0 : n;
+    const hd = (m, y) => headAt(head(m), 100, y, .96), turn = drop && full;   // turn：两张脸对齐叠着，笑脸在上面显出来，整个头往上抬
+    const sad = g(turn ? 'translate(0 -12)' : '', g('', hd('beg', 66) + '<path class="gzart-tear" d="M74 70q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>', 'gzart-sigh')), happy = g('', hd('happy', 54), turn ? 'gzart-bob' : 'gzad-head');
+    return svg((turn ? '<g style="--w:' + f(0.5 + (n - had - 1) * 0.12) + 's">' : '<g>') + shadow() +   // --w：等猪币都落完再笑
+      g('translate(0 -7)', sit('', { feet: false, heads: g('translate(0 7)', turn ? g('', g('', sad, 'gzart-was') + g('', happy, 'gzart-now'), 'gzart-up') : full ? happy : sad), arms: '' })) +
+      '<path d="M78 166h44l4 10H74Z" fill="#8e2a20"/><ellipse cx="100" cy="121" rx="63" ry="12" fill="#f6e8cf" stroke="#7a2018" stroke-width="2.600"/><ellipse cx="100" cy="123.500" rx="55" ry="8.500" fill="#e2cfae"/>' + paw + mir(paw, 200) +
+      PILE.map(([x, y, w], i) => { const k = FILL.indexOf(i); return k >= n ? '' : '<g' + (k >= had ? ' class="gzart-drop" style="--i:' + (k - had) + '"' : '') + '>' + coin(x, y, w) + '</g>'; }).join('') +
       '<path d="M37 121C39 153 62 171 100 171S161 153 163 121C159 129.500 133 133 100 133S41 129.500 37 121Z" fill="' + RED + '" stroke="#7a2018" stroke-width="2.600" stroke-linejoin="round"/>' +
       '<path d="M43 134c14 6 36 8 57 8s43-2 57-8" ' + st(3, '#f3d9a0') + '/>' + g('translate(100 156)', '<ellipse rx="12" ry="8" fill="#f3d9a0"/><g fill="' + RED + '"><ellipse cx="-4.300" rx="2" ry="3.200"/><ellipse cx="4.300" rx="2" ry="3.200"/></g>') +
-      (full ? g('', TW(), drop ? 'gzart-now' : '') : ''));
+      (full ? g('', TW(), turn ? 'gzart-now' : '') : '') + '</g>');
   };
 
   /* ── 广告位招租：趴在牌子后面，点它瞪你一眼（220×210 格） ── */
@@ -226,9 +269,12 @@
 @keyframes p2-ear { 0%, 60%, 72%, 100% { transform: none; } 64% { transform: rotate(-7deg); } 68% { transform: rotate(3deg); } }
 .p2-art .p2-head { animation: p2-nod 3s ease-in-out infinite; }
 @keyframes p2-nod { 0%, 100% { transform: none; } 50% { transform: translateY(1.6px); } }
-.p2-spin { transform-box: view-box; transform-origin: 100px 93px; animation: p2-spin 5s linear infinite; }
-.p2-spin2 { animation: p2-spin 2.2s linear infinite; }
-@keyframes p2-spin { to { transform: rotate(360deg); } }
+.p2-push, .p2-btn, .p2-turn { transform-box: view-box; animation: p2-push 2.8s cubic-bezier(.4, 0, .3, 1) infinite; }
+.p2-btn { transform-origin: 100px 152px; animation-name: p2-btn; }
+.p2-turn { transform-origin: 0 0; animation-name: p2-turn; }
+@keyframes p2-push { 0%, 40%, 76%, 100% { transform: none; } 48% { transform: translateY(-4px); } 55%, 61% { transform: translateY(9px); } 69% { transform: translateY(-2px); } }
+@keyframes p2-btn { 0%, 49%, 72%, 100% { transform: none; } 55%, 61% { transform: scaleY(.78); } 67% { transform: scaleY(1.04); } }
+@keyframes p2-turn { 0%, 56% { transform: none; } 92%, 100% { transform: rotate(360deg); } }
 .p2-bob { animation: p2-bob .24s ease-in-out infinite alternate; }
 @keyframes p2-bob { from { transform: none; } to { transform: translateY(-3px); } }
 .p2-la, .p2-lb { transform-box: fill-box; transform-origin: 50% 10%; }
@@ -251,14 +297,13 @@
 .p2-tassel { animation: p2-tas 1.8s ease-in-out 1s infinite; }
 @keyframes p2-tas { 0%, 100% { transform: none; } 50% { transform: rotate(-6deg); } }
 .p2-art .p2-over { position: absolute; inset: 0; }
-.p2-art.is-reset .gzv-board { left: 21%; top: 61%; width: 58%; height: 30%; box-sizing: border-box; border: 2.4px solid ${L}; border-radius: 9px; box-shadow: inset 0 0 0 3px #fffdf8, inset 0 0 0 4px rgba(201, 169, 110, .8); }
-.p2-art.is-reset .gzv-board span { font-size: 25px; }
-.p2-art.is-reset .gzv-board .gzv-b-a.is-l5 { font-size: 21px; } .p2-art.is-reset .gzv-board .gzv-b-a.is-l6 { font-size: 18px; }
+.p2-mc { position: absolute; left: 50%; bottom: 4%; width: calc(var(--u, 1) * 130px); height: calc(var(--u, 1) * 80px); margin-left: calc(var(--u, 1) * -65px); font-style: normal; } .p2-mc > span { display: block; height: 100%; }
+.p2-art .p2-mc > span > .gzvt-mini { width: 100%; height: 100%; margin: 0; transform: none; animation: none; filter: drop-shadow(0 2px 3px rgba(29, 27, 24, .25)); } .p2-art .p2-mc > span > .gzvt-mini > .gzvc-card { transform: scale(calc(var(--u, 1) * .4333)); }
 .gz-netcard .p2-art { width: 128px; margin: 0 auto 2px; }
 .gzac-m .p2-art { width: 150px; }
 .gzac-bye svg.p2 { width: 172px; margin-left: -11px; }
 .gzart-svg.gzpg-dlg.p2 { width: 160px; }
-@media (max-height: 460px) { .p2-art, .p2-art.is-tip { width: 112px; } .gz-netcard .p2-art { width: 84px; } .p2-art.is-reset .gzv-board { border-width: 2px; } .p2-art.is-reset .gzv-board span { font-size: 17px; } .p2-art.is-reset .gzv-board .gzv-b-a.is-l5 { font-size: 14px; } .p2-art.is-reset .gzv-board .gzv-b-a.is-l6 { font-size: 12px; } .gzart-svg.gzpg-dlg.p2 { width: 120px; } }
+@media (max-height: 460px) { .p2-art, .p2-art.is-tip { width: 112px; } .gz-netcard .p2-art { width: 84px; } .gzart-svg.gzpg-dlg.p2 { width: 120px; } }
 @media (prefers-reduced-motion: reduce) { .p2-art *, .p2 *, .p2-head { animation: none !important; } }`;
   document.head.appendChild(css);
 

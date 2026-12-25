@@ -163,10 +163,11 @@
 .gz-dialog.is-first h2 { margin: 18px 0 2px; }
 .gzt-first-art { display: flex; justify-content: center; padding: 6px 6px 0 0; }
 .gzt-first-art .gzt-pick { flex: 0 0 156px; height: 218px; --fw: 40px; cursor: default; transform: none; }
-/* 学完那页：标题一行放下；两颗键的字在 320 宽的小屏上也不顶到边 */
+/* 学完那页：标题两行、一大一小（2026-12-25 用户）；两颗键的字在 320 宽的小屏上也不顶到边 */
 .gz-dialog.is-tutend h2 { white-space: nowrap; }
+.gz-dialog.is-tutend h2 small { display: block; margin-top: 4px; font-size: 16px; font-weight: 500; line-height: 1.4; letter-spacing: .04em; color: #6b645b; }
 .gz-dialog.is-tutend .gz-actions .gz-btn { white-space: nowrap; }
-@media (max-width: 350px) { .gzt-b .gz-app .gz-dialog.is-tutend h2, .gzt-b .gz-dialog.is-tutend.is-tutend h2 { font-size: 17.5px; } .gzt-b .gz-dialog.is-tutend.is-tutend .gz-actions .gz-btn.gz-btn { padding-left: 0; padding-right: 0; font-size: 12.5px; letter-spacing: 0; } }
+@media (max-width: 350px) { .gzt-b .gz-dialog.is-tutend.is-tutend .gz-actions .gz-btn.gz-btn { padding-left: 0; padding-right: 0; font-size: 12.5px; letter-spacing: 0; } }
 
 /* 学完教程回到主页面：「单机」键引人去点——金光一圈圈往外散、键跟着轻轻一鼓，隔一会儿有一道光从左到右扫过（gongzhu.js inviteSolo） */
 .gz-cover-btn.is-invite { position: relative; animation: gzt-invite 2.2s ease-in-out infinite !important; }

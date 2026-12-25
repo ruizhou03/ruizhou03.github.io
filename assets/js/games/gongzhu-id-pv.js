@@ -144,12 +144,14 @@
     }
   }
 
-  function mask(html, label) {
+  function mask(html, label, sky, o) {
     const m = document.createElement('div');
     m.className = 'gzmp-mask gzme-low gzac-m gzid-m';
     m.innerHTML = '<div class="gzmp-rc gzac-rc" role="dialog" aria-label="' + esc(label) + '">' + html + '</div>';
     document.body.appendChild(m);
-    m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+    // 有图的套上公用的样子（一幕景 + 猪高出上沿，gongzhu-pop.js）；没图的照旧弹一下
+    const rc = m.querySelector('.gzmp-rc');
+    if (!(sky && root.GZPop && root.GZPop.dress(rc, sky, o))) rc.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
     return m;
   }
   const close = (m) => { if (m && m.parentNode) m.remove(); };
@@ -594,9 +596,9 @@
   function vipCard(g, was, days, box) {
     const Sp = root.GongzhuShopPv;
     const ymd = root.GZAll.till(g.until);
-    const m = mask(box ? '<div class="gzart gzrd-art">' + root.GZChest.big(box.red, 'card', Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + esc(box.title) + '</b>' + root.GZChest.days(days || NB_VIP) + '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>收下</button></div>'
+    const m = mask(box ? '<div class="gzart gzrd-art">' + root.GZChest.big(box.red, 'card', Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + esc(box.title) + '</b>' + root.GZChest.days(days || NB_VIP) + root.GZPop.X
       : '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">' + (was ? '拱猪会员' : '会员体验卡') + ' · ' + (days || NB_VIP) + ' 天</b>' +
-      '<p class="gzrd-until">有效期至 <b>' + ymd + '</b></p><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>', '会员');
+      '<p class="gzrd-until">有效期至 <b>' + ymd + '</b></p>' + root.GZPop.X + '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>', '会员', 'sun');
     m.classList.add('gzrd', ...(box ? ['gzrd-coin', 'gztz-got'] : ['gzrd-vip']));
     const Au = root.GongzhuAudio; if (Au) Au.sfx('redeem');
     m.addEventListener('click', (e) => {
