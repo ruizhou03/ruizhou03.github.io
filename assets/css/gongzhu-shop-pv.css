@@ -271,6 +271,7 @@
 .gzvc-pv .gzsh-bk.tile { width: 40px; height: 56px; }
 .gzvc-pv .gzsh-felt { width: 56px; height: 44px; border-radius: 8px; display: block; }
 .gzvc-pv .gzsh-fav { width: 56px; height: 56px; }
+.gzvc-pv .gzsh-fc1 { --q: 49px; --gz-red: #b4392c; --gz-black: #1d1b18; width: 49px; height: 70px; }
 .gzvc-lk b { font-size: 13px; }
 .gzvc-lk small { font-size: 11px; color: rgba(230, 201, 131, 0.75); letter-spacing: 0.08em; }
 .gzvc-lk small.is-use { color: #f1dca0; font-weight: 700; }
@@ -290,6 +291,8 @@
 .gzsh-off :is(s, b) { font: 700 13.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzsh-off s { color: #978e80; text-decoration-thickness: 1px; }
 .gzsh-off b { color: #b4392c; }
+/* 单卖、会员免费用的那套牌面：价钱底下多一行 */
+.gzsh-mf { font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: .04em; color: #8a6a2a; white-space: nowrap; }
 /* 会员价的购买键：左边现价 + 划掉的原价，右边一截金色「会员 95 折」，斜着接上，和购买弹窗里那条（.gzcb-dc）一个样 */
 .gzsh-act.is-dc { align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
 .gzsh-act.is-dc .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; padding-left: 8px; }
