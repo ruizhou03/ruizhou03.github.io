@@ -877,8 +877,9 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-card.is-exposed[data-card="10"] { background: linear-gradient(160deg, #ebe0d2, #d0baa0); border-color: rgba(112, 82, 48, 0.5); }
 .gz-card.is-exposed[data-card="35"] { background: linear-gradient(160deg, #fbefd4, #f0d9a0); border-color: rgba(160, 124, 40, 0.55); }
 .gz-card.is-exposed[data-card="47"] { background: linear-gradient(160deg, var(--dbl-b1, #e0eee3), var(--dbl-b2, #bdd9c2)); border-color: var(--dbl-bd, rgba(51, 100, 70, 0.5)); }   /* 枯了变枯草黄，见 [data-dbl="ash"] */
-.gz-app.is-hx2 .gz-card.is-heart { background: linear-gradient(160deg, #fdf1ed, #f7ddd5); border-color: rgba(180, 57, 44, 0.32); }
-.gz-card.is-exposed[data-card="25"], .gz-app.is-hx2 .gz-card.is-exposed[data-card="25"] { background: linear-gradient(160deg, #fbe4de, #f2c4b9); border-color: rgba(180, 57, 44, 0.5); }
+.gz-app.is-hx2 .gz-card.is-heart, .gzmp.is-hx2 .gz-card.is-heart, .gz-app .gz-sub.is-hx2 .gz-card.is-heart { background: linear-gradient(160deg, #fdf1ed, #f7ddd5); border-color: rgba(180, 57, 44, 0.32); }
+.gz-card.is-exposed[data-card="25"], .gz-app.is-hx2 .gz-card.is-exposed[data-card="25"], .gzmp.is-hx2 .gz-card.is-exposed[data-card="25"], .gz-app .gz-sub.is-hx2 .gz-card.is-exposed[data-card="25"] { background: linear-gradient(160deg, #fbe4de, #f2c4b9); border-color: rgba(180, 57, 44, 0.5); }
+.gz-app .gz-sub.is-hx0 .gz-card.is-heart { background: var(--gz-card); border-color: rgba(29, 27, 24, 0.28); }   /* 「分数」里点开以前某一局：只看那一局明没明 ♥A，不跟着眼下这局变 */
 .gz-dbl .x4 { display: none; }
 .gz-card.is-exposed .gz-dbl .x2 { display: none; }
 .gz-card.is-exposed .gz-dbl .x4 { display: inline; }
