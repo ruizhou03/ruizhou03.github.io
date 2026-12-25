@@ -10,7 +10,7 @@
   'use strict';
   const KEY = 'gz.shop.v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return null; } };   // null = 存着的读不懂
-  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const fmt = (n) => n > 5e14 ? '∞' : Math.round(n).toLocaleString('en-US');
   // 记牌器 / 加倍卡的图标：只剩会员中心「本月获得」的历史行在用
   const CTR_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.2" fill="#fffdf8" stroke="currentColor" stroke-width="1.5"/><g stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"><path d="M8.2 7h7.6M12 7v10.3M12 11.8h3.2M8.8 11.2v6.1M7.6 17.3h8.8"/></g></svg>';
   const X2_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="#fbf6ec" stroke="#b4392c" stroke-width="1.8" transform="rotate(-8 12 12)"/><text x="12" y="16.2" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c" font-family="Georgia,serif" transform="rotate(-8 12 12)">×2</text></svg>';
@@ -44,9 +44,10 @@
     CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', -1], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', 8000], ['plug', '拔电源', 5000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
     OFF.emo = []; TAB_NAME.emo = '互动';
   }
-  /* 牌面（2026-12-25 用户：整副 52 张都重画了，单独卖，配哪块桌布都行）：画在 gongzhu-cardskin.js，没加载 / ?gzcf=0 就没有这一栏。只在新布局里卖 */
+  /* 牌面（2026-12-25 用户：整副 52 张都重画了，单独卖，配哪块桌布都行）：画在 gongzhu-cardskin.js，没加载 / ?gzcf=0 就没有这一栏。只在新布局里卖。
+   * 千里江山和同名的牌背、桌布一样是会员专属、不单卖（2026-12-25 用户）；上线头半天卖过 15,000，买过的人在 own 里，一直能用 */
   if (root.GongzhuCardSkin && root.GongzhuCardSkin.ON) {
-    CAT.face = [['std', '经典', 0], ['shan', '千里江山', 15000], ['qing', '晴山', 15000], ['pond', '荷塘', 15000], ['snow', '雪地', 15000], ['wheat', '麦田', 15000]].filter(([id]) => id === 'std' || window.GongzhuCardSkin.has(id));
+    CAT.face = [['std', '经典', 0], ['shan', '千里江山', -1], ['qing', '晴山', 15000], ['pond', '荷塘', 15000], ['snow', '雪地', 15000], ['wheat', '麦田', 15000]].filter(([id]) => id === 'std' || window.GongzhuCardSkin.has(id));
     OFF.face = []; TAB_NAME.face = '牌面';
   }
   const FELT = {
@@ -173,10 +174,24 @@
       if (d.vip && d.vlast < d.vip) d.vacc = (d.vacc || 0) + Math.max(0, Math.min(now, d.vip) - d.vlast);
       d.vlast = now;
     }
+    /* 全解锁（特供兑换码，2026-12-25 用户）：认账本里有没有那枚码（gongzhu-me-pv.js GZAll），这里只把会员到期日对上：有 = 永久、黑金档，没有了 = 退回兑换前的到期日。
+     * 外观不往 d.own 里塞，看 all() 就行：以后新上架的自然也有 */
+    const AL = window.GZAll, all = () => d.vip >= AL.EVER;
+    function syncAll() {
+      pull();
+      const on = AL.on();
+      if (on === all()) return;
+      vtick();
+      if (on) { if (!vipOn()) d.vsince = Date.now(); d.vip0 = d.vip || 0; d.vip = AL.EVER; d.vtSeen = 2; }
+      else { d.vip = d.vip0 || 0; delete d.vip0; }
+      save(); vipWas = vipSt(); applyLooks();
+      if (shop && !shop.__fly) paintShop();
+      if (vc && !vc.__fly) paintVc();
+    }
     const vdays = () => { vtick(); return Math.floor((d.vacc || 0) / 864e5) + 1; };
     // 会员一共花了多少猪币（12-13 起记 d.vpay；更早开过的按累计天数每 30 天 30,000 估）
     const vpaid = () => d.vpay || Math.ceil(vdays() / 30) * 30000;
-    const vtier = () => (!GZVT ? 0 : vdays() >= 180 ? 2 : vdays() >= 90 ? 1 : 0);
+    const vtier = () => (!GZVT ? 0 : all() ? 2 : vdays() >= 180 ? 2 : vdays() >= 90 ? 1 : 0);
     // 各档倍数 / 折扣
     const VT_RATE = [{ sg: 1.2, tk: 1.2, off: 0.95 }, { sg: 1.3, tk: 1.3, off: 0.9 }, { sg: 1.5, tk: 1.5, off: 0.85 }];
     // 2026-12-14 用户定：签到、每日任务（含看视频领）都按档 金卡 ×1.2 / 铂金 ×1.3 / 黑金 ×1.5
@@ -210,6 +225,7 @@
 
     // ── 外观套到牌桌上 ──
     const isVip = (cat, id) => (CAT[cat].find((x) => x[0] === id) || [])[2] < 0;   // 会员专属款（价 -1）
+    const byVip = (cat, id) => isVip(cat, id) && !d.own[cat].includes(id);   // 靠会员才能用着的：自己买下过的不算（千里江山牌面单卖过半天）
     let trying = null;   // 全屏预览正在牌桌上试的那款：{ felt } 或 { face }（见 openFull）
     function applyLooks() {
       const h = document.documentElement;
@@ -223,7 +239,7 @@
       const tf = (trying && trying.felt) || ft;
       if (t) { t.style.cssText += ';' + feltCss(tf); t.classList.toggle('is-art', !!(FELT[tf] || FELT.paper).art); t.classList.toggle('is-qing', tf === 'qing'); }
       if (root.GongzhuLive) root.GongzhuLive.set(tf, FELT[tf]);   // 会动的桌布（gongzhu-felt-live.js，预览 ?gzlive=b）
-      if (CAT.face && api.skin) api.skin.set((trying && trying.face) || d.use.face);
+      if (CAT.face && api.skin) api.skin.set((trying && trying.face) || (byVip('face', d.use.face) && !vipOn() ? 'std' : d.use.face));
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
       h.classList.toggle('gzsh-vip', vipOn());
       h.classList.toggle('gzsh-vt1', vipOn() && vtier() === 1); h.classList.toggle('gzsh-vt2', vipOn() && vtier() === 2);
@@ -400,9 +416,9 @@
     addEntries();
 
     // ═════ 商店 ═════
-    const has = (cat, id) => d.own[cat].includes(id) || (isVip(cat, id) && vipOn());
-    const using = (cat) => (isVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
-    const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || (p < 0 ? using(cat) === id : d.own[cat].includes(id)))
+    const has = (cat, id) => all() || d.own[cat].includes(id) || (isVip(cat, id) && vipOn());
+    const using = (cat) => (byVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
+    const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || using(cat) === id || (p >= 0 && d.own[cat].includes(id)))
       .filter(([id]) => cat !== 'emo' || EMX.SETS[emoWho].includes(id))
       .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : cat === 'emo' ? EMX.SETS[emoWho].indexOf(a[0]) - EMX.SETS[emoWho].indexOf(b[0]) : 0));
     const rankFelt = ([id, , p]) => (p <= 0 ? 0 : FELT[id].art ? 1 : 2);   // 新布局：默认、会员之后先排有图案的，再排纯色的
@@ -438,7 +454,8 @@
      * 两行都是「猪币 + 数」、一样大，每行各自居中（看图选的）；原价淡、划掉，会员价红。单写会员价的金色小牌、小牌底下再写原价、两行一大一小靠左，用户都说不好看。
      * 底下的购买键（dealHtml）和购买弹窗里的金色横条同一个样子，用户要保留 */
     const offHtml = (p) => '<span class="gzsh-off"><span>' + coin() + '<s>' + fmt(p) + '</s></span><span>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span></span>';
-    const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + '<s>' + fmt(p) + '</s></span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
+    const wasHtml = (p) => '<span class="gzsh-was">' + coin() + '<s>' + fmt(p) + '</s></span>';   // 划掉的原价也带猪币，和小格里一样
+    const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + wasHtml(p) + '</span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
     function tileHtml(cat, [id, nm, p]) {
       const own = has(cat, id), use = using(cat) === id, sel = (pick || using(tab)) === id;
       const pv = cat === 'emo' ? emoIc(id) : cat === 'face' ? '<i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i>' : cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id, LAY && DAY() ? 'mini' : 'tile') + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
@@ -466,7 +483,7 @@
     const SNOUT_EM = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="20" cy="21" rx="10.5" ry="7.6" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="16.3" cy="21" rx="1.9" ry="2.9" fill="currentColor"/><ellipse cx="23.7" cy="21" rx="1.9" ry="2.9" fill="currentColor"/></svg>';
     const PIPS = '<svg class="gzsh-mc-bg" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       [[38, 30, '♠'], [118, 58, '♥'], [206, 26, '♦'], [288, 66, '♣'], [64, 118, '♦'], [160, 140, '♣'], [250, 132, '♠'], [20, 178, '♥'], [300, 182, '♥']].map(([x, y, c]) => '<text x="' + x + '" y="' + y + '" font-size="30" text-anchor="middle">' + c + '</text>').join('') + '</svg>';
-    const ymd = (t) => { const x = new Date(t); return x.getFullYear() + '.' + String(x.getMonth() + 1).padStart(2, '0') + '.' + String(x.getDate()).padStart(2, '0'); };
+    const ymd = AL.till;
     let vipJust = false;
     function perksHtml() {
       const perk = (ic, a, b) => '<li><span class="gzsh-pic">' + ic + '</span><b>' + a + '</b><small>' + b + '</small></li>';
@@ -482,11 +499,11 @@
       const card = '<div class="gzsh-mcard' + (on ? ' is-on' : '') + (tr ? ' is-t' + tr : '') + '"' + (GZVC ? ' data-act="vc" role="button" aria-label="会员中心"' : '') + '>' + PIPS +
         '<div class="gzsh-mc-h"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b><small>' + (on ? (GZVT ? VT[tr][1] : '生效中') : '30 天') + '</small></div>' +
         '<div class="gzsh-mc-ft"><div class="gzsh-mc-st">' + (on ? '<small>有效期至</small><b>' + ymd(d.vip) + '</b>' : '<small>尚未开通</small><b>—</b>') + '</div>' +
-        (on ? '<span class="gzsh-mc-left">剩余 <b>' + left + '</b> 天</span>' : '<i class="gzsh-mc-chip" aria-hidden="true"></i>') + '</div></div>';
+        (all() ? '' : on ? '<span class="gzsh-mc-left">剩余 <b>' + left + '</b> 天</span>' : '<i class="gzsh-mc-chip" aria-hidden="true"></i>') + '</div></div>';
       // 2026-12-13 用户：开通 / 过期了是「开通 30 天」直接买；会员期间按钮是「续费会员」，点开弹续费窗（1 / 2 / 3 个月，越多越便宜）
       if (on) return '<section class="gzmp-card gzsh-vipc is-on' + (vipJust ? ' is-just' : '') + '">' + card +
         perksHtml() +
-        (bal() < RENEW[0][1] ? '<button type="button" class="gzsh-act is-dim" disabled>续费会员</button>' : '<button type="button" class="gzsh-act is-gold" data-act="renew">续费会员</button>') + (GZVC ? '<button type="button" class="gzsh-vclink" data-act="vc">会员中心<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '') + '</section>';
+        (all() ? '' : bal() < RENEW[0][1] ? '<button type="button" class="gzsh-act is-dim" disabled>续费会员</button>' : '<button type="button" class="gzsh-act is-gold" data-act="renew">续费会员</button>') + (GZVC ? '<button type="button" class="gzsh-vclink" data-act="vc">会员中心<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '') + '</section>';
       const label = '开通 30 天', poor = bal() < 30000;
       return '<section class="gzmp-card gzsh-vipc' + (on ? ' is-on' : '') + (vipJust ? ' is-just' : '') + '">' + card +
         perksHtml() +
@@ -716,13 +733,14 @@
       loopT = setTimeout(run, 460);   // 弹窗站稳了再演
     }
     // 会员打折：价钱和「会员 95 折」拼成一条金色横条（2026-12-24 用户从三种里选的）
-    const buyPrice = (p, was) => '<div class="gzcb-dc"><span class="l">' + priceHtml(p) + '<s>' + fmt(was) + '</s></span><b class="r">会员 ' + offTxt(rate().off) + '</b></div>';
+    const buyPrice = (p, was) => '<div class="gzcb-dc"><span class="l">' + priceHtml(p) + wasHtml(was) + '</span><b class="r">会员 ' + offTxt(rate().off) + '</b></div>';
     function buyArt({ cat, id }) {
       const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
       const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
       const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'face' ? '<div class="gzsh-fan is-cards">' + faceHtml(id, FACE7) + '</div>' : cat === 'emo' ? (canLoop() ? '<span class="gzcb-dav"><span class="gzsh-face">' + (emoWho === 'bot' && window.GongzhuAvatars ? window.GongzhuAvatars.svg(window.GongzhuAvatars.ROBOT[0].id) : myFace()) + '</span></span><i class="gzcb-from"></i>' : emoIc(id)) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
       return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, cat === 'felt' && FELT[cloth].buy ? 'buy' : 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
     }
+    // ok = 真的扣钱：成了返回 { b0, show }（交给 payFx 演），没成返回 null（弹窗直接关）
     function confirmBuy(p, ok, look, host) {
       const yes = look ? '' : '开通';
       look = look || { nm: '开通会员', sm: '30 天' };
@@ -730,10 +748,11 @@
       m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
         (off ? buyPrice(p, look.was) : '<p class="gzcb-pr">' + priceHtml(p) + '</p>') +
         '<div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (lack ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
+      const shut = () => { m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); }, 220); };   // 演到一半的跟着弹窗一起淡掉
       m.addEventListener('click', (e) => {
-        const k = e.target.closest('[data-k]'); if (m.classList.contains('is-out') || (e.target !== m && !k)) return;
-        m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); }, 220);   // 演到一半的跟着弹窗一起淡掉
-        if (k && k.dataset.k === 'yes') ok();
+        const k = e.target.closest('[data-k]'); if (m.matches('.is-out, .is-pay') || (e.target !== m && !k)) return;
+        const r = k && k.dataset.k === 'yes' && ok();
+        if (r) payFx(r, host || shop, m, shut); else shut();
       });
       (host || shop).appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
@@ -745,16 +764,78 @@
       if (d.own[cat].includes(id) || costOf(it[2]) !== c || !deal(c, '商店 · ' + it[1], () => { d.own[cat].push(id); if (cat !== 'emo') d.use[cat] = id; if (c < it[2]) note('dc', it[2] - c, { w: it[1], a: it[2] }); })) { relook(); return null; }
       return b0;
     }
-    // 扣猪币（2026-12-13 用户：开会员没有扣钱的动画）：余额旁冒「−30,000」，金币从余额飞到买的东西上，余额往下数（同「我的」里领钱那套 flyCoins）
-    function payFx(b0, to, root) {
-      root = root || shop;
-      const me = api.me(), balEl = root.querySelector('.gzsh-bal'), b1 = bal();
-      const fl = document.createElement('span'); fl.className = 'gzsh-paid'; fl.textContent = '−' + fmt(b0 - b1);
-      balEl.appendChild(fl); setTimeout(() => fl.remove(), 1400);
-      if (me && me.fly && to) me.fly(to, balEl, b0, b1, true);
-      else balEl.querySelector('b').textContent = fmt(b1);
-      const k = root.__fk = (root.__fk || 0) + 1;   // 紧接着又买一件：前一次的收尾不算，由最后一次来写余额，不然还没数完就先跳到底又弹回来
-      setTimeout(() => { if (!root.isConnected || root.__fk !== k) return; root.__fly = 0; root.querySelector('.gzsh-bal b').textContent = fmt(bal()); }, 1300);
+    /* 扣猪币（2026-12-25 用户：余额底下写「−N」不好看，金币飞到买的东西上也奇怪；要金币涌向购买键，涌完弹窗自己关）。
+     * r = { b0 买之前的余额, show 把页面画成买下以后的样子 }，钱这时已经扣好、存好了，下面只是演。
+     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它流进购买键（pour），键跟着从下往上涨成金色，涨满打个勾，弹窗关上，底下才换成买下以后的样子 */
+    function payFx(r, root, m, shut) {
+      const me = api.me(), yes = m && m.querySelector('[data-k="yes"]');
+      const got = () => { root.__fly = 0; me.setCoins(bal()); if (root.isConnected) r.show(); if (m && m.isConnected) shut(); };
+      if (!yes || matchMedia('(prefers-reduced-motion: reduce)').matches) { got(); return; }
+      root.__fly = 1; m.classList.add('is-pay'); me.setCoins(r.b0);
+      const old = root.querySelector('.gzsh-bal'), o = old.getBoundingClientRect(), q = m.getBoundingClientRect(), pill = old.cloneNode(true), b1 = bal();
+      pill.classList.add('gzcb-bal'); pill.removeAttribute('data-ledgo'); pill.style.left = (o.left - q.left) + 'px'; pill.style.top = (o.top - q.top) + 'px'; pill.style.width = o.width + 'px';
+      m.appendChild(pill); pill.animate([{ opacity: 0 }, { opacity: 1 }], 160);
+      pour(m, pill, yes, (k) => me.setCoins(Math.round(r.b0 + (b1 - r.b0) * k)), got);
+    }
+    /* 一小股猪币从余额流进购买键（2026-12-25 用户：只有一排太单薄；四十多枚一大股又「过于夸张」，所以收在中间；键涨成金色、涨满打勾「是很好的设计」，留着）：
+     * 每枚大小、弧线、翻面的快慢略有不同，合成细细一股，到键前收拢；键按落进去的枚数从下往上涨成金色，每落一枚轻轻动一下。画布画，猪币先画成三种明暗的小图再贴。out(k) = 余额倒出去几成 */
+    function pour(m, pill, yes, out, done) {
+      const q = m.getBoundingClientRect(), a = pill.getBoundingClientRect(), b = yes.getBoundingClientRect(), W = q.width, H = q.height, dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cv = document.createElement('canvas'), x = cv.getContext('2d'), Au = window.GongzhuAudio, PI = Math.PI, R = 13, C = 36, rnd = Math.random, jt = (k) => (rnd() - 0.5) * 2 * k;
+      cv.className = 'gzcb-pour'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); m.appendChild(cv);
+      const full = yes.cloneNode(true); full.classList.remove('gz-pr'); full.classList.add('gzcb-full'); full.removeAttribute('data-k'); full.setAttribute('aria-hidden', 'true'); full.tabIndex = -1;   // gz-pr = 按下变淡
+      full.style.cssText = 'left:' + yes.offsetLeft + 'px;top:' + yes.offsetTop + 'px;width:' + yes.offsetWidth + 'px;height:' + yes.offsetHeight + 'px;clip-path:inset(100% 0 -4px)';
+      yes.after(full);
+      // 小图：正面三种明暗（翻过来的时候亮、暗轮着），同 COIN 那枚
+      const at = document.createElement('canvas'), g = at.getContext('2d'), Z = Math.ceil(C * dpr * 1.5);
+      at.width = Z * 3; at.height = Z;
+      [['#f6dc8d', '#fff0bd', '#e2b356'], ['#e9c66e', '#f7e2a6', '#d6a443'], ['#d3a94c', '#e6c777', '#b98a34']].forEach(([f, l, s], i) => {
+        const e = (cx, rx, ry, fill, w) => { g.beginPath(); g.ellipse(cx, 0, rx, ry, 0, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (w) { g.lineWidth = w; g.stroke(); } };
+        g.setTransform(Z / C, 0, 0, Z / C, (i + 0.5) * Z, Z / 2);
+        g.strokeStyle = '#8f6a24'; e(0, R, R, f, 1.3); g.strokeStyle = l; e(0, 9.8, 9.8, '', 1.3); g.strokeStyle = '#a9802f'; e(0, 6.3, 4.7, s, 1); e(-2.4, 1.2, 1.8, '#7c5a1c'); e(2.4, 1.2, 1.8, '#7c5a1c');
+      });
+      const N = 20, T = 500;   // T = 往外涌多久
+      const ax = a.left - q.left, ay = a.top - q.top + a.height / 2, bx = b.left - q.left + b.width / 2, by = b.top - q.top + b.height / 2;
+      const L = [];
+      for (let i = 0; i < N; i++) {
+        const u = (i + 0.5) / N, t0 = 40 + T * (0.5 + 0.5 * Math.sign(u - 0.5) * Math.pow(Math.abs(2 * u - 1), 1.35)) + jt(10), s = 0.72 + rnd() * 0.26;
+        const X0 = ax + 18 + jt(5), Y0 = ay + jt(4), X3 = bx + jt(b.width * 0.12), Y3 = by + jt(3), dx = X3 - X0, dy = Y3 - Y0, D = Math.hypot(dx, dy) || 1;
+        // 弧往页面中间鼓；每枚鼓多少不一样，合起来是有宽度的一股
+        const side = ax + a.width / 2 > W / 2 ? 1 : -1, nx = -dy / D * side, ny = dx / D * side, bow = Math.min(90, D * 0.16) * (0.45 + 0.75 * rnd()), lane = jt(6);
+        L.push({ t0, s, f: 520 + Math.min(150, D * 0.18) + jt(40), X0, Y0, X3, Y3, x1: X0 + dx * 0.08 + nx * bow * 0.9 + lane, y1: Y0 + dy * 0.12 + ny * bow * 0.9 - 6, x2: X3 - dx * 0.1 + nx * bow * 0.75, y2: Y3 - Math.max(90, Math.abs(dy) * 0.38) + ny * bow * 0.3, ph: rnd() * 2 * PI, w: (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 4), ax: rnd() * PI, aw: jt(1.6) });
+      }
+      const Q = L.slice().sort((c, d) => c.s - d.s), end = Math.max(...L.map((c) => c.t0 + c.f)) + 30;   // 小的在后、大的在前
+      let t0 = 0, was = 0, puff = 0, got = 0, fill = 0, rang = 0, over = false;
+      const fin = () => { if (over) return; over = true; cv.remove(); at.width = 0; done(); };
+      const frame = (now) => {
+        if (over) return;
+        if (!m.isConnected) { fin(); return; }
+        if (!t0) t0 = now;
+        const ms = now - t0; let gone = 0, land = 0;
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+        Q.forEach((c) => {
+          const t = (ms - c.t0) / c.f; if (t <= 0) return; gone++;
+          if (t >= 1) { land++; return; }
+          const u = 0.42 * t + 0.58 * Math.pow(t, 2.3), v = 1 - u, px = v * v * v * c.X0 + 3 * v * v * u * c.x1 + 3 * v * u * u * c.x2 + u * u * u * c.X3, py = v * v * v * c.Y0 + 3 * v * v * u * c.y1 + 3 * v * u * u * c.y2 + u * u * u * c.Y3;
+          const sc = c.s * (0.8 + 0.2 * Math.sin(PI * u)), al = Math.min(1, t / 0.06, (1 - t) / 0.05);
+          const an = c.ph + c.w * t, k = Math.max(0.16, Math.abs(Math.cos(an))), th = 3.4 * Math.abs(Math.sin(an)), ro = c.ax + c.aw * t, co = Math.cos(ro) * sc * dpr, si = Math.sin(ro) * sc * dpr;
+          x.globalAlpha = al * 0.2; x.setTransform(sc * dpr, 0, 0, sc * dpr, px * dpr, (py + 5 * sc) * dpr); x.fillStyle = '#1d1204'; x.beginPath(); x.arc(0, 0, R * (0.55 + 0.45 * k), 0, 7); x.fill();
+          x.globalAlpha = al; x.setTransform(co, si, -si, co, px * dpr, py * dpr);
+          x.fillStyle = '#9a7126'; x.beginPath(); x.ellipse(0, th / 2, R + 0.6, R * k + 0.6, 0, 0, PI); x.lineTo(-R - 0.6, -th / 2); x.lineTo(R + 0.6, -th / 2); x.closePath(); x.fill();   // 币边
+          x.transform(1, 0, 0, k, 0, -th / 2); x.drawImage(at, (Math.cos(an) > 0.75 ? 0 : Math.cos(an) > -0.2 ? 1 : 2) * Z, 0, Z, Z, -C / 2, -C / 2, C, C);
+        });
+        x.globalAlpha = 1;
+        const dt = was ? Math.min(50, now - was) : 16; was = now;
+        out(gone / N);
+        if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coin'); } }
+        fill += (land / N - fill) * Math.min(1, dt / 70); puff *= Math.pow(0.86, dt / 16);
+        full.style.clipPath = 'inset(' + ((1 - fill) * 100).toFixed(1) + '% 0 -4px)';
+        yes.style.transform = full.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
+        if (ms < end) { requestAnimationFrame(frame); return; }
+        out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height);
+        full.classList.add('is-ok'); full.innerHTML = TICK; setTimeout(fin, 380);
+      };
+      requestAnimationFrame(frame); setTimeout(fin, end + 1500);   // 切到后台画面会停：到点照样收尾
     }
     /* 续费窗（2026-12-13 用户：这是门面，要好看）：顶上一张小会员卡（同商店那张），下面写到期日「现在 → 续完」，
      * 三档价签横排：1 个月 28,888 / 2 个月每月 26,666 / 3 个月每月 19,999（单次最多 3 个月），每档写总价、标「省多少」（比开通价 30,000 / 月）；
@@ -777,7 +858,7 @@
       m.innerHTML = '<div class="gzsh-rnb gzvt-sheet" role="dialog" aria-label="各卡待遇"><button type="button" class="gzvt-x" data-k="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h3>各卡待遇</h3><div class="gzvt-tbl">' +
         '<span></span>' + VT.map(([dd, nm], i) => '<span class="gzvt-th' + (i === tr ? ' is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></span>').join('') +
         rows.map(([k, v]) => { const diff = v[0] !== v[1]; return '<span class="gzvt-k">' + k + '</span>' + v.map((x, i) => '<span class="gzvt-v' + (diff ? ' is-diff' : '') + (i === tr ? ' is-cur' : '') + '">' + x + '</span>').join(''); }).join('') +
-        '</div><div class="gzsh-rn-k">' + (vipOn() || bal() >= 30000 ? '<button type="button" data-k="buy" class="is-p is-g">' + (vipOn() ? '续费会员' : '开通会员') + '</button>' : '<button type="button" data-k="lack" class="is-p is-lack">' + LACK + '</button>') + '</div></div>';   // 2026-12-13 用户：看完待遇当场就能续 / 开，不要「知道了」（点空白处照样关）
+        '</div><div class="gzsh-rn-k">' + (all() ? '' : vipOn() || bal() >= 30000 ? '<button type="button" data-k="buy" class="is-p is-g">' + (vipOn() ? '续费会员' : '开通会员') + '</button>' : '<button type="button" data-k="lack" class="is-p is-lack">' + LACK + '</button>') + '</div></div>';   // 2026-12-13 用户：看完待遇当场就能续 / 开，不要「知道了」（点空白处照样关）
       host.appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || k) { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); }
@@ -814,23 +895,22 @@
           '<div class="gzsh-rn-k"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p"' + (ok ? '>续费 ' + priceHtml(n * p) : ' disabled>' + LACK) + '</button></div></div>';
       };
       paint();
+      const shut = () => { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); };
       m.addEventListener('click', (e) => {
         const o = e.target.closest('.gzsh-rn-o'), k = e.target.closest('[data-k]');
-        if (o && !o.disabled) { sel = +o.dataset.i; paint(); return; }
-        if (e.target === m || (k && k.dataset.k === 'no')) { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); return; }
+        if (o && !o.disabled && !m.matches('.is-pay')) { sel = +o.dataset.i; paint(); return; }
+        if ((e.target === m || (k && k.dataset.k === 'no')) && !m.matches('.is-pay')) { shut(); return; }
         if (k && k.dataset.k === 'yes' && !k.disabled) {
+          if (m.matches('.is-out, .is-pay')) return;
           const [n, p] = RENEW[sel], b0 = bal();
-          m.remove();
           pull();
           if (!vipOn()) {   // 这张单子开着的时候到期了：续费价只给在期会员，改走「开通 30 天」（2026-12-22 边界排查）
-            relook();
+            m.remove(); relook();
             const b = host.querySelector('[data-vc="open"], [data-act="vip"]'); if (b && !b.disabled) b.click();
             return;
           }
-          if (!addVip(n * 30, n * p, '会员续费 ' + n + ' 个月', () => note('rn', n * 30000 - n * p))) { relook(); return; }
-          if (done) { done(b0); return; }
-          if (shop) { shop.__fly = 1; vipJust = true; adBuy = '已续费'; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard, .gzsh-mcx')); }
-          if (vc) paintVc();
+          if (!addVip(n * 30, n * p, '会员续费 ' + n + ' 个月', () => note('rn', n * 30000 - n * p))) { m.remove(); relook(); return; }
+          payFx({ b0, show: done || (() => { vipJust = true; adBuy = '已续费'; paintShop(); vipJust = false; if (vc) paintVc(); }) }, host, m, shut);
         }
       });
       host.appendChild(m);
@@ -1101,11 +1181,13 @@
     let vc = null;
     // 会员专属的两样互动，排在外观后面（六格两排）
     const emoLk = (lk) => (EMX && LAY && DAY() ? CAT.emo.filter((x) => x[2] < 0).map(([id, nm]) => lk('emo', id, '<i class="gzvc-pv">' + emoIc(id) + '</i>', nm + '互动')).join('') : '');
-    const looksHtml = (lk) => { const more = emoLk(lk); return '<section class="gzvc-sec"><h3><span>会员专属' + (more ? '' : '外观') + '</span></h3><div class="gzvc-looks' + (more ? ' is-6' : '') + '">' +
+    // 千里江山牌面（2026-12-25 用户）：和同名的牌背、桌布排在一起
+    const faceLk = (lk) => (CAT.face && LAY && DAY() ? CAT.face.filter((x) => x[2] < 0).map(([id, nm]) => lk('face', id, '<i class="gzvc-pv"><i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i></i>', nm + '牌面')).join('') : '');
+    const looksHtml = (lk) => { const more = faceLk(lk) + emoLk(lk); return '<section class="gzvc-sec"><h3><span>会员专属' + (more ? '' : '外观') + '</span></h3><div class="gzvc-looks' + (more ? ' is-6' : '') + '">' +
       lk('back', 'vip', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +
       lk('back', 'shan', '<i class="gzvc-pv">' + backHtml('shan', 'tile') + '</i>', '千里江山牌背') +
-      lk('felt', 'vip', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip', 'tile') + '"></i></i>', '千里江山桌布') +
-      lk('frame', 'vip', '<i class="gzvc-pv"><i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg('vip') + '</i></i>', '会员金框') + more + '</div></section>'; };
+      lk('felt', 'vip', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip', 'tile') + '"></i></i>', '千里江山桌布') + faceLk(lk) +
+      lk('frame', 'vip', '<i class="gzvc-pv"><i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg('vip') + '</i></i>', '会员金框') + emoLk(lk) + '</div></section>'; };
     function vcHtml() {
       const on = vipOn(), now = Date.now();
       const since = d.vsince || (d.vip ? d.vip - 30 * 864e5 : now), day = Math.max(1, Math.floor((now - since) / 864e5) + 1);
@@ -1120,7 +1202,7 @@
       const card = '<div class="gzvc-card' + (on ? '' : ' is-off') + (tr ? ' is-t' + tr : '') + '" data-vc="tiers" role="button" aria-label="各卡待遇">' + PIPS +
         '<div class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b><small>' + (on ? (GZVT ? VT[tr][1] : '第 ' + day + ' 天') : '已过期') + '</small></div>' +
         '<div class="gzvc-holder"><small>持卡人</small><b>' + myName() + '</b></div>' +
-        '<div class="gzvc-cf"><span><small>有效期至</small><b>' + (d.vip ? ymd(d.vip) : '—') + '</b></span>' + (on ? '<span class="gzvc-left">剩余 <b>' + left + '</b> 天</span>' : '') + '</div></div>';
+        '<div class="gzvc-cf"><span><small>有效期至</small><b>' + (d.vip ? ymd(d.vip) : '—') + '</b></span>' + (on && !all() ? '<span class="gzvc-left">剩余 <b>' + left + '</b> 天</span>' : '') + '</div></div>';
       // 2026-12-13 用户：这个月没从哪一项省到钱，那一行就不出现（不写「+0」）
       // 记牌器 / 加倍卡 12-23 已拿掉：这两行只有当月用过的人还看得到，下个月自然没有
       const rows = (lg.ctr ? row(PERK_IC.ctr, '记牌器', '免费用了 ' + lg.ctr + ' 局', '+' + fmt(lg.ctrS)) : '') +
@@ -1142,7 +1224,7 @@
         (GZVP ? tile(G.ink('shop'), '商店', '', offTxt(rate().off).replace(' 折', '<i> 折</i>'), 100) : '') + '</div></section>';
       const lk = (cat, id, pv, nm) => { const use = d.use[cat] === id; return '<button type="button" class="gzvc-lk" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small' + (use ? ' class="is-use">使用中' : cat === 'emo' ? '>去看看' : '>去换上') + '</small></button>'; };
       const looks = looksHtml(lk);
-      const foot = '<div class="gzvc-foot"><button type="button" class="gzsh-act is-gold" data-vc="' + (on ? 'renew' : 'open') + '"' + (!on && bal() < 30000 ? ' disabled' : '') + '>' + (on ? '续费会员' : '重新开通' + priceHtml(30000)) + '</button></div>';
+      const foot = all() ? '<div class="gzvc-endpad"></div>' : '<div class="gzvc-foot"><button type="button" class="gzsh-act is-gold" data-vc="' + (on ? 'renew' : 'open') + '"' + (!on && bal() < 30000 ? ' disabled' : '') + '>' + (on ? '续费会员' : '重新开通' + priceHtml(30000)) + '</button></div>';
       // 会员资历：三档一条线，现在在哪、再多少天升下一档
       const nx = VT[tr + 1], pct = nx ? Math.min(100, Math.round((vd - VT[tr][0]) / (nx[0] - VT[tr][0]) * 100)) : 100;
       const rank = !GZVT ? '' : '<section class="gzvc-sec gzvc-rank"><h3><span>会员等级</span><small>累计 ' + vd + ' 天</small></h3><ol class="gzvc-steps">' +
@@ -1161,7 +1243,7 @@
     function clubHtml(D, card, st) {
       const vd = st === 'none' ? 0 : vdays(), tr = st === 'none' ? -1 : vtier(), nx = VT[tr + 1], mx = VT[2][0];
       const more = '<button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-      return D.club({ card, u: Math.min(1, vd / mx), st: st === 'on' ? '' : st, posts: VT.map(([dd, nm], i) => ({ u: dd / mx, card: miniCard(i), nm, sub: dd ? '满 ' + dd + ' 天' : '开通即得', st: i < tr ? 'past' : i === tr ? 'cur' : '' })) }) +
+      return D.club({ card, u: all() ? 1 : Math.min(1, vd / mx), st: st === 'on' ? '' : st, posts: VT.map(([dd, nm], i) => ({ u: dd / mx, card: miniCard(i), nm, sub: dd ? '满 ' + dd + ' 天' : '开通即得', st: i < tr ? 'past' : i === tr ? 'cur' : '' })) }) +
         '<div class="gzvc-lvl">' + (st === 'on' ? '<span>' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] : '已是最高一档') + '</span>' : st === 'pause' ? '<span>累计 ' + vd + ' 天</span>' : '') + more + '</div>';
     }
     function vnHtml(card, rank, tile, D) {
@@ -1188,7 +1270,7 @@
       const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + '开通后可享受会员权益' + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
         tile(PERK_IC.mk, '补签免广告', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(G.ink('shop'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
-      const lk = (cat, id, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + LOCK + '会员专享</small></button>';
+      const lk = (cat, id, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + (has(cat, id) ? '已解锁' : LOCK + '会员专享') + '</small></button>';
       const looks = looksHtml(lk);
 
       /* 2026-12-13 用户：没开过的，资历只放三张卡（金卡下面已写「开通即得」），不要进度条、不写累计、不提示升档；
@@ -1231,14 +1313,14 @@
         if (a.dataset.vc === 'tiers') { openTiers(vc); return; }
         if (a.dataset.vc === 'gain') { openGain(); return; }
         if (a.dataset.vc === 'lack') { poor('开通会员', 30000); return; }
-        if (a.dataset.vc === 'renew') { openRenew(vc, (b0) => { vc.__fly = 1; paintVc(true); payFx(b0, vc.querySelector('.gzvc-card'), vc); }); return; }
+        if (a.dataset.vc === 'renew') { openRenew(vc, () => paintVc(true)); return; }
         if (a.dataset.vc === 'open') {
           const go = () => {
             const b0 = bal(); pull();
-            if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; }   // 另一个标签页刚开通过：不再收一次首月价
-            vc.__fly = 1; paintVc(true); payFx(b0, vc.querySelector('.gzvc-card'), vc);
+            if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return null; }   // 另一个标签页刚开通过：不再收一次首月价
+            return { b0, show: () => paintVc(true) };
           };
-          if (GZVN) confirmBuy(30000, go, null, vc); else go();
+          if (GZVN) confirmBuy(30000, go, null, vc); else { const r = go(); if (r) payFx(r, vc); }
         }
       });
       paintVc();
@@ -1274,14 +1356,14 @@
         if (a.dataset.act === 'close') { demoStop(); shop.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
         if (a.dataset.act === 'use') { wear(pick || d.use[tab]); return; }
         if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(c, () => {
-          const b0 = buyLook(tab, id, c); if (b0 == null) return;
-          pick = tab === 'emo' ? id : null; applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act') || shop.querySelector('.gzsh-tile.is-sel')); }, { cat: tab, id, nm: it[1] + TAB_NAME[tab], was: it[2] }); return; }
+          const b0 = buyLook(tab, id, c); if (b0 == null) return null;
+          applyLooks(); return { b0, show: () => { pick = tab === 'emo' ? id : null; paintShop(); } }; }, { cat: tab, id, nm: it[1] + TAB_NAME[tab], was: it[2] }); return; }
         if (a.dataset.act === 'renew') { openRenew(); return; }
         if (a.dataset.act === 'adx') { closeAd(); return; }
         if (a.dataset.act === 'govip') { if (DAY()) openVc(); else goVip(); return; }   // 那一条可能关掉了，直接去会员中心开通
         if (a.dataset.act === 'vc') { openVc(); return; }
         if (a.dataset.act === 'lack') { const it = CAT[tab].find((x) => x[0] === pick); if (it) poor(it[1], costOf(it[2])); return; }
-        if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy(30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return; } shop.__fly = 1; vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; payFx(b0, shop.querySelector('.gzsh-mcard, .gzsh-mcx')); }); }
+        if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy(30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return null; } return { b0, show: () => { vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; } }; }); }
       });
       paintShop();
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));
@@ -1389,12 +1471,16 @@
     };
     // 新手五天乐送的桌布 / 牌背（2026-12-24）：记成已有、当场换上；没存进去返回 false，由叫的那边说
     giveNow = (cat, id) => { const ok = deal(0, '', () => { if (!d.own[cat].includes(id)) d.own[cat].push(id); d.use[cat] = id; }, true); applyLooks(); return ok; };
-    ownNow = (cat, id) => { pull(); return d.own[cat].includes(id); };
+    ownNow = (cat, id) => { pull(); return has(cat, id); };
+    syncAllNow = syncAll; syncAll();
     cardNow = (i) => bigCard(i == null ? (vipOn() ? vtier() : 0) : i);   // 不给档位 = 自己现在这档（名字、到期日本来就是真的）
     vcOpen = openVc;
     everNow = () => !!(d.vip || d.vsince);
   }
 
+  let syncAllNow = null;
+  const syncAll = () => { if (syncAllNow) syncAllNow(); };
+  syncAll.ready = () => !!syncAllNow;
   let grantNow = null, giveNow = null, ownNow = () => false, cardNow = () => '', vcOpen = () => {}, everNow = () => false;
 
   let vipNow = () => false;
@@ -1402,5 +1488,5 @@
   let rateNow = () => ({ sg: 1.2, tk: 1.2, off: 0.9 });
   let mkCapNow = () => 1;
   let namesNow = () => {};
-  root.GongzhuShopPv = { create, felt: feltCss, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), names: () => namesNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), give: (cat, id) => (giveNow ? giveNow(cat, id) : false), own: (cat, id) => ownNow(cat, id), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
+  root.GongzhuShopPv = { create, syncAll, felt: feltCss, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), names: () => namesNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), give: (cat, id) => (giveNow ? giveNow(cat, id) : false), own: (cat, id) => ownNow(cat, id), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
 })(window);

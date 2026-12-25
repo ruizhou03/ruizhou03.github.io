@@ -115,11 +115,8 @@
 @keyframes gzsh-lift { 40% { transform: translateY(-6px) scale(1.02); } 100% { transform: none; } }
 .gzsh-vipc.is-just .gzsh-mcard::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 240, 190, 0.45) 50%, transparent 65%); transform: translateX(-110%); animation: gzsh-sheen 0.9s 0.9s ease-in-out both; }
 @keyframes gzsh-sheen { to { transform: translateX(110%); } }
-/* 余额旁冒出扣掉的数 */
 .gzsh-bal { position: relative; }
-.gzsh-paid { position: absolute; right: 12px; top: calc(100% + 9px); z-index: 2; font: 700 15px/1 'GZ Num', Georgia, serif; color: #b4392c; white-space: nowrap; pointer-events: none; animation: gzsh-paid 1.3s ease-out both; }
-.gzsh-shop .gzmp-top { position: relative; z-index: 2; }   /* 「−30,000」飘在余额下面：右边放不下两样，以前往左飘会压住居中的页名 */
-@keyframes gzsh-paid { 0% { opacity: 0; transform: translateX(16px); } 15% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
+.gzsh-shop .gzmp-top { position: relative; z-index: 2; }
 .gzsh-bal.is-pop { animation: gzsh-balpop 0.35s ease-out; }
 @keyframes gzsh-balpop { 50% { transform: scale(1.08); } }
 /* 会员小签：金箔小方签（商店顶栏 /「我的」名字后面），不用皇冠 */
@@ -133,7 +130,7 @@
 .gzsh-vip .gzmp-nick { color: #a57a1f; }
 .gzsh-vip .gzmp-av { border-color: #b8933f; box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #c9a24a; }
 .gzsh-vip .gzme-av { box-shadow: 0 0 0 1.5px #fffdf8, 0 0 0 3px #c9a24a; }
-@media (prefers-reduced-motion: reduce) { .gzsh-vipc.is-just .gzsh-mcard, .gzsh-vipc.is-just .gzsh-mcard::after, .gzsh-paid { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gzsh-vipc.is-just .gzsh-mcard, .gzsh-vipc.is-just .gzsh-mcard::after { animation: none !important; } }
 
 /* ── 续费窗（2026-12-13 用户：门面，要好看）：从底下升起的奶白单子，顶上小墨金卡写到期日变化，三档价签 ── */
 .gzsh-rn { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; background: rgba(29, 27, 24, 0); transition: background 0.22s; }
@@ -274,6 +271,7 @@
 .gzvc-pv .gzsh-bk.tile { width: 40px; height: 56px; }
 .gzvc-pv .gzsh-felt { width: 56px; height: 44px; border-radius: 8px; display: block; }
 .gzvc-pv .gzsh-fav { width: 56px; height: 56px; }
+.gzvc-pv .gzsh-fc1 { --q: 49px; --gz-red: #b4392c; --gz-black: #1d1b18; width: 49px; height: 70px; }
 .gzvc-lk b { font-size: 13px; }
 .gzvc-lk small { font-size: 11px; color: rgba(230, 201, 131, 0.75); letter-spacing: 0.08em; }
 .gzvc-lk small.is-use { color: #f1dca0; font-weight: 700; }
@@ -281,7 +279,6 @@
 .gzvc-foot { padding: 26px 0 calc(22px + env(safe-area-inset-bottom, 0px)); }
 .gzvc-foot .gzsh-act { margin: 0; height: 52px; font-size: 17px; letter-spacing: 0.2em; }
 .gzvc-foot .gzsh-act:disabled { opacity: 0.45; box-shadow: none; }
-.gzvc .gzsh-paid { color: #f3b6a8; }
 /* ?gzvp=b 会员签到 / 任务加成、外观 9 折 */
 .gzvc-today.is-6 { grid-template-columns: 1fr 1fr; }
 .gzvc-t > em { margin-top: auto; }
@@ -294,12 +291,18 @@
 .gzsh-off :is(s, b) { font: 700 13.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzsh-off s { color: #978e80; text-decoration-thickness: 1px; }
 .gzsh-off b { color: #b4392c; }
+/* 购买键、购买弹窗里划掉的原价：也带一枚猪币，淡一些，和小格里的原价一个样 */
+.gzsh-was { display: inline-flex; align-items: center; gap: 4px; line-height: 1; }
+.gzsh-was svg { width: 14px; height: 14px; flex: none; display: block; opacity: .55; filter: grayscale(.45); }
+.gzsh-was s { position: relative; top: 1px; }   /* 这个字号的数字会偏高一点，和猪币对齐 */
+.gzsh-act .gzsh-was svg { opacity: .82; filter: grayscale(.5) brightness(1.12); }   /* 红底上再淡会透成暗红，像另一种东西 */
 /* 会员价的购买键：左边现价 + 划掉的原价，右边一截金色「会员 95 折」，斜着接上，和购买弹窗里那条（.gzcb-dc）一个样 */
 .gzsh-act.is-dc { align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
 .gzsh-act.is-dc .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; padding-left: 8px; }
 .gzsh-act.is-dc s { font: 400 13.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: 0; color: rgba(255, 246, 232, .72); text-decoration-thickness: 1px; }
 .gzsh-act.is-dc .r { display: grid; place-items: center; padding: 0 20px 0 28px; font-size: 14.5px; letter-spacing: .02em; color: #4a3408; background: linear-gradient(180deg, #f0d48c, #d6aa4b); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
-@media (max-width: 350px) { .gzsh-off :is(s, b) { font-size: 12.5px; } .gzsh-act.is-dc .l { gap: 6px; padding-left: 4px; } .gzsh-act.is-dc s { font-size: 12px; } .gzsh-act.is-dc .r { padding: 0 13px 0 22px; font-size: 13px; } }
+@media (max-width: 350px) { .gzsh-off :is(s, b) { font-size: 12.5px; } }
+@media (max-width: 379px) { .gzsh-act.is-dc .l { gap: 6px; padding-left: 8px; font-size: 14.5px; letter-spacing: .02em; } .gzsh-act.is-dc .gzsh-price b { font-size: 14px; } .gzsh-act.is-dc .gzsh-was { gap: 3px; } .gzsh-act.is-dc .gzsh-was svg { width: 12px; height: 12px; } .gzsh-act.is-dc s { font-size: 12px; } .gzsh-act.is-dc .r { padding: 0 12px 0 20px; font-size: 12.5px; } }
 /* 会员三档卡：金卡 / 铂金卡 is-t1 / 黑金卡 is-t2 —— 只变外观。
  * 金卡 2026-12-24 用户挑的：真的是金色（原来和黑金卡一样是黑底，分不开）；会员中心、商店那条、续费窗、各种弹窗里的金卡都是这一张 */
 .gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) { color: #4a3208; background: linear-gradient(112deg, rgba(255, 255, 255, 0) 32%, rgba(255, 252, 236, 0.6) 46%, rgba(255, 255, 255, 0) 58%), linear-gradient(158deg, #f8e6b2 0%, #e6c06a 46%, #f0d38a 70%, #cf9f42 100%);
@@ -528,11 +531,10 @@
 /* 有图案的桌布（2026-12-24）：每层图的位置大小由 gongzhu-shop-pv.js feltCss 写成变量，横竖屏各一套 */
 #gzTable.is-art { background-repeat: no-repeat; background-position: var(--fp); background-size: var(--fs); }
 @media (orientation: landscape) { #gzTable.is-art { background-position: var(--fpl); background-size: var(--fsl); } }
-/* 手机竖屏：自己吃的牌和分数排在右下，正好压在图案上，红 / 绿字直接写在青山、荷叶上看不清。
- * 2026-12-24 用户：分数底下垫一块浅底不好看，不要 → 拿掉浅底，只给数字自己勾一圈 1.2px 米白细边（和旁边小牌的白边一路），不占位置 */
-@media (orientation: portrait) and (max-width: 600px) {
-  #gzTable.is-art #gzSeat0 .gz-cap-score { text-shadow: 1.2px 0 #fffaf0, -1.2px 0 #fffaf0, 0 1.2px #fffaf0, 0 -1.2px #fffaf0, 1.04px 0.6px #fffaf0, 0.6px 1.04px #fffaf0, -0.6px 1.04px #fffaf0, -1.04px 0.6px #fffaf0, -1.04px -0.6px #fffaf0, -0.6px -1.04px #fffaf0, 0.6px -1.04px #fffaf0, 1.04px -0.6px #fffaf0; }
-}
+/* 有图案的桌布上，吃牌区的本局分直接压在青山、荷叶、天色上，红 / 绿字看不清。
+ * 2026-12-24 用户：分数底下垫一块浅底不好看，不要 → 只给数字自己勾一圈米白边，不占位置（当时只勾了手机竖屏我自己那家）。
+ * 2026-12-25 用户：别家的没有边，和背景分不太开，再加强一下 → 四家、各种屏幕一个样：边 1.6px，外面一层和小牌一样的淡影，浅色天空上也看得出边 */
+#gzTable.is-art .gz-cap-score { text-shadow: 1.6px 0 #fffdf8, 1.39px 0.8px #fffdf8, 0.8px 1.39px #fffdf8, 0 1.6px #fffdf8, -0.8px 1.39px #fffdf8, -1.39px 0.8px #fffdf8, -1.6px 0 #fffdf8, -1.39px -0.8px #fffdf8, -0.8px -1.39px #fffdf8, 0 -1.6px #fffdf8, 0.8px -1.39px #fffdf8, 1.39px -0.8px #fffdf8, 0 1px 3px rgba(40, 30, 15, .4); }
 /* 收益明细（会员中心「查看明细」，12-24 上线，?gzgain=0 回旧）：排法用流水页那套（gongzhu-ridge-pv.js 的 .is-one），山脊以下换成会员中心的黑金 */
 .gzvc-gold { overflow: hidden; }   /* 金光比屏幕宽，别把页面撑得能左右滑 */
 .gzvg-big { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -613,14 +615,20 @@
 .gzcb-dav { position: relative; width: 76px; height: 76px; margin-bottom: 18px; border-radius: 50%; }
 .gzcb .gzcb-dav .gzsh-face { inset: 4px; background: #fffdf8; box-shadow: 0 0 0 2.5px #fffdf8, 0 0 0 4px rgba(29, 27, 24, .5), 0 8px 14px rgba(60, 40, 20, .16); }
 .gzcb > .gzsh-dfx { position: absolute; inset: 0; pointer-events: none; }   /* 不占弹窗的格子，不然弹窗会被挤到上半屏 */
+.gzsh-bal.gzcb-bal { position: absolute; margin: 0; box-sizing: border-box; pointer-events: none; }   /* 付钱那一下，余额在暗下去的页面上亮起来 */
+.gzcb-pour { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+:is(.gzsh-cfk, .gzsh-rn-k) button.is-p.gzcb-full { position: absolute; box-sizing: border-box; margin: 0; flex: none; pointer-events: none; background: linear-gradient(180deg, #ffe9a8, #eebf55); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 2px 0 #8a6a2a; }   /* 猪币落进来，购买键从下往上涨成金色，涨满打勾 */
+.gzcb-full.is-ok { display: grid; place-items: center; } .gzcb-full.is-ok svg { width: 26px; height: 26px; animation: gzcb-ok .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes gzcb-ok { from { opacity: 0; transform: scale(.4); } }
+.gzcb.is-pay .gzsh-cfk [data-k="no"], .gzsh-rn.is-pay .gzsh-rn-k [data-k="no"] { opacity: .45; transition: opacity .15s; }
 .gzcb-from { position: absolute; left: -20px; bottom: -10px; width: 40px; height: 40px; }
 /* 会员打折：价钱和「会员 95 折」一条金色横条 */
 .gzcb-dc { position: relative; display: flex; height: 50px; margin: 12px 0 20px; border-radius: 14px; overflow: hidden; background: #fbf1d6; box-shadow: inset 0 0 0 1.2px #dcbf7a; }
-.gzcb-dc .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding-left: 6px; }
-.gzcb-dc .l .gzsh-price { gap: 7px; }
-.gzcb-dc s { font: 400 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #9a9184; text-decoration-thickness: 1px; }
-.gzcb-dc .l .gzsh-price b { font-size: 23px; } .gzcb-dc .l .gzsh-price svg { width: 22px; height: 22px; }
-.gzcb-dc .r { display: grid; place-items: center; padding: 0 14px 0 24px; font-size: 14px; color: #4a3408; background: linear-gradient(180deg, #f0d48c, #d6aa4b); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
-@media (max-width: 359px) { .gzcb-dc .l { gap: 5px; padding-left: 2px; } .gzcb-dc .l .gzsh-price { gap: 4px; } .gzcb-dc .l .gzsh-price b { font-size: 18px; } .gzcb-dc .l .gzsh-price svg { width: 18px; height: 18px; } .gzcb-dc s { font-size: 12px; } .gzcb-dc .r { padding: 0 11px 0 20px; font-size: 12.5px; } }
+.gzcb-dc .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding-left: 7px; }
+.gzcb-dc .l .gzsh-price { gap: 4px; } .gzcb-dc .gzsh-was { gap: 3px; } .gzcb-dc .gzsh-was svg { width: 13px; height: 13px; }
+.gzcb-dc s { font: 400 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #9a9184; text-decoration-thickness: 1px; }
+.gzcb-dc .l .gzsh-price b { font-size: 19px; } .gzcb-dc .l .gzsh-price svg { width: 19px; height: 19px; }
+.gzcb-dc .r { display: grid; place-items: center; padding: 0 11px 0 21px; font-size: 13px; color: #4a3408; background: linear-gradient(180deg, #f0d48c, #d6aa4b); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+@media (max-width: 379px) { .gzcb-dc .l { gap: 6px; padding-left: 5px; } .gzcb-dc .l .gzsh-price { gap: 3px; } .gzcb-dc .l .gzsh-price b { font-size: 16px; } .gzcb-dc .l .gzsh-price svg { width: 16px; height: 16px; } .gzcb-dc .gzsh-was svg { width: 12px; height: 12px; } .gzcb-dc s { font-size: 12px; } .gzcb-dc .r { padding: 0 9px 0 19px; font-size: 12px; } }
 @media (max-width: 359px) { .gzcb .gzcb-it > .gzsh-fan { transform: scale(.88); transform-origin: 0 0; } }   /* 最窄的屏牌扇小一圈，不碰弹窗两边 */
 @media (prefers-reduced-motion: reduce) { .gzcb, .gzcb .gzsh-cfb, .gzcb .gzsh-fan .gzsh-bk, .gzcb .is-cards .gz-card, .gzcb-it > * { transition: none !important; animation: none !important; } }

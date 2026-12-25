@@ -20,7 +20,7 @@
   const CLEAN = /,clean/.test(Q);
   const INK = '#1d1b18', RED = '#b4392c', GOLD = '#e9c66e', GOLD_D = '#a9802f', CREAM = '#fffdf8';
   const Me = () => (root.GongzhuMePv && root.GongzhuMePv.api) || null, Day = () => root.GongzhuDay, Shop = () => root.GongzhuShopPv || {};
-  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmt = (n) => n > 5e14 ? '∞' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const reduce = () => { try { return root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const P1 = (n) => Math.round(n * 10) / 10;
   const N = 5, WIN = 7, BOX = [2000, 7];
@@ -239,6 +239,7 @@
   function close(how) {   // how === 'fade'：去学教程，直接上牌桌，原地淡掉；其余往右滑走 = 返回
     if (!page) return;
     const p = page; page = null; clearInterval(iv); dot();
+    if (Me().stopFly) Me().stopFly(p);   // 金币还在飞就返回：收掉，别飘在主页面上
     document.removeEventListener('keydown', onKey);
     p.classList.remove('is-on'); if (how === 'fade') p.classList.add('is-fade'); setTimeout(() => p.remove(), 340);
   }
@@ -289,6 +290,8 @@
     const p = $('.pin[data-gift="' + (i + 1) + '"]');
     if (lifting || !p) return;
     lifting = 1; p.classList.add('is-open');
+    // 里面是猪币、这就能领：几枚猪币跟着盖子从盒口冒上来（垫在盒身后面）
+    if (GIFT[i].k === 'coin' && bst(i) === 'ready') p.firstElementChild.insertAdjacentHTML('afterbegin', '<g class="chc" data-y="14.5">' + [[11, 1], [23, 1], [5, 6], [29, 6], [17, 7]].map(([x, y]) => CH.coin(x, y, 0.44)).join('') + '</g>');
     setTimeout(() => { lifting = 0; if (p.isConnected) then(); }, reduce() ? 0 : 340);
   }
 
@@ -318,14 +321,21 @@
   }
   // 会员卡上的有效期：今天起 n 天（本来就是会员的往后接）；已经发了的直接给 grant 的结果
   function until(m, n) {
-    const t = new Date(typeof n === 'object' ? n.until : Math.max(Date.now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
+    const t = new Date(typeof n === 'object' ? n.until : Math.max(Date.now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = root.GZAll.till(+t);
     m.querySelectorAll('.gzvc-cf b, .gzrd-until b').forEach((b) => { b.textContent = ymd; });
   }
   // 开第 i 只礼盒：记下、发东西、小猪往前走。没发成返回 false
   function took(i, give, felt) { const a = at(); if (!deal((o) => { o.open[i] = 1; if (felt) o.felt = felt; }, give)) return false; paint(a); return true; }
   function take(i) {
     const g = GIFT[i];
-    if (g.k === 'coin') { const art = openArt(i); if (took(i, () => pay(g.n, '新手礼物 · 第 ' + (i + 1) + ' 天'))) Me().gotCoins(g.n, '第 ' + (i + 1) + ' 天礼物', null, art); return; }
+    if (g.k === 'coin') {   // 猪币：盒子里那几枚直接飞进余额，不出弹窗；飞完空盒子收掉，小猪走过来
+      const p = $('.pin[data-gift="' + (i + 1) + '"]'), a = at();
+      if (!deal((o) => { o.open[i] = 1; }, () => pay(g.n, '新手礼物 · 第 ' + (i + 1) + ' 天'))) return;
+      sig = sigNow(); lifting = 1;
+      const end = () => { lifting = 0; paint(a); };
+      Me().chestCoins(p, $('.gzsh-bal'), g.n, () => { if (reduce() || !p.isConnected) end(); else p.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.7)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = end; });
+      return;
+    }
     if (g.k === 'felt' || (g.k === 'back' && !S.felt)) { pick(i); return; }   // 第 5 天的礼盒先开、桌布还没挑过：牌背也自己挑
     if (g.k === 'vip') {
       let v = null;
@@ -371,7 +381,12 @@
     let v = null;
     const was = !!(Shop().vip && Shop().vip());
     if (!deal((o) => { o.box = 1; }, () => pay(BOX[0], '新手宝箱') && !!(v = Shop().grant ? Shop().grant(BOX[1]) : null) && v.ok)) return;
-    paint(); Me().gotCoins(BOX[0], '已开启新手宝箱', () => { if (v && root.GongzhuId) root.GongzhuId.vipCard(v, was, BOX[1], { red: 1, title: '已开启新手宝箱' }); }, CH.big(1, 'coin'));
+    // 猪币先飞进余额，再出会员卡
+    sig = sigNow(); lifting = 1;
+    Me().chestCoins($('[data-box]'), $('.gzsh-bal'), BOX[0], () => {
+      lifting = 0; if (!page) return;
+      const t = document.createElement('div'); t.innerHTML = scene(); CH.swap($('[data-box]'), t.querySelector('[data-box]')); dot();
+    }, () => { if (v && root.GongzhuId) root.GongzhuId.vipCard(v, was, BOX[1], { red: 1, title: '已开启新手宝箱' }); });
   }
   // 自己跳出来的只有这一张：第 1 天打完牌回来、之后每天第一次打开都是它。用户 12-24：写成广告语，不按天定制、不要说明文字
   const HEART = 'M0 9C-8 3-9.5-1-9.5-4A4.9 4.9 0 0 1 0-5.6 4.9 4.9 0 0 1 9.5-4C9.5-1 8 3 0 9Z', SPADE = 'M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.2L2.7 7.4h-5.4L-1.5 2.3c-.5 1-1.3 1.75-2.2 2.2C-6.3 5.7-9.2 4.1-9.2 1c0-4.2 4.6-7.4 9.2-12Z';
@@ -453,7 +468,7 @@
 .gzdy .pin { width: var(--pin); height: var(--pin); margin: calc(var(--pin) * -.96 - 8px) 0 0 calc(var(--pin) / -2); padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; } .gzdy .pin.is-last { margin-top: calc(var(--pin) * -.96 - 9.5px); }
 .gzdy .pin::after { content: ''; position: absolute; inset: -10px -6px -22px; }   /* 点得到的地方大一圈，连圆点一起 */
 .pin > svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 96%; } .pin { --w0: -26px; --w1: 48px; --lid: -2px; }
-.pin .gl { transform-box: fill-box; transform-origin: 0 100%; transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); } .pin.is-open .gl { transform: translate(-3px, -12px) rotate(-26deg); animation: none; }
+.pin .gl { transform-box: fill-box; transform-origin: 0 100%; transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); } .pin.is-open .gl { transform: translate(-3px, -12px) rotate(-26deg); animation: none; } .pin .chc { animation: gznwCo .34s cubic-bezier(.3, 1.2, .5, 1) both; } @keyframes gznwCo { from { transform: translateY(24px); } }
 /* 坡顶的新手宝箱 */
 .gzdy .top { left: 100%; display: grid; justify-items: center; width: 58px; transform: translate(var(--tx), calc(-100% + 4px)); } .gzdy.is-new .bx.is-top svg { display: block; width: 58px; overflow: visible; }
 /* 弹窗里打开的礼盒 */

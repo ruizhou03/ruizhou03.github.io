@@ -208,7 +208,7 @@
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><div class="gzmn-hd">' + headHtml() + '</div><hr>' +
       '<div class="gzmn-tl">' + tl('stat', G.svg('stat'), '战绩') + tl('medal', G.svg('medal'), '勋章') + tl('led', G.svg('led'), '流水') + '</div><hr>' +
-      '<div class="gzmn-ls">' + (nw() ? it('new', nw().icon, nw().title, nwN()) : '') + it('sign', G.svg('sign'), '签到', badge('sign')) + it('task', G.svg('task'), '任务', badge('task')) + it('vc', G.vip(), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', G.svg('shop'), '商店') + '<hr>' +
+      '<div class="gzmn-ls">' + (nw() ? it('new', nw().icon, nw().title, nwN()) : '') + it('sign', G.svg('sign'), '签到', badge('sign')) + it('task', G.svg('task'), '任务', badge('task')) + it('vc', G.vip(), '会员', vd ? '<small>' + (vd > 36500 ? '永久' : '剩余 ' + vd + ' 天') + '</small>' : '') + it('shop', G.svg('shop'), '商店') + '<hr>' +
       it('tut', G.svg('tut'), '教程') + it('set', G.svg('set'), '设置') + it('code', G.svg('code'), window.GongzhuDh ? '兑换中心' : '兑换码') + (SW ? '<hr class="is-end">' + it('sw', G.svg('acct'), '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
     if (now) { bg.classList.add('is-now'); pan.classList.add('is-now'); }
     const cv = cover(); cv.append(bg, pan);

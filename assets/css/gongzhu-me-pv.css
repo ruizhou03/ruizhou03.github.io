@@ -859,6 +859,15 @@ body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) > :not(.gz-notic
 .gzrd-vt { font-size: 19px; letter-spacing: .06em; background: linear-gradient(180deg, #c99a3a, #7a5612); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .gzrd-until { margin: -2px 0 0; font-size: 13px; color: #8a8275; letter-spacing: .04em; }
 .gzrd-until b { font: 600 13.5px/1 'GZ Num', Georgia, serif; color: #1d1b18; letter-spacing: .06em; }
+/* 特供兑换码：解锁的三样并排 */
+.gzrd-all { display: flex; width: 100%; margin: 4px 0 2px; }
+.gzrd-all > span { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 9px; }
+.gzrd-all > span + span { border-left: 1px solid #ece2d0; }
+.gzrd-all i { display: block; width: 34px; height: 34px; } .gzrd-all i > svg { display: block; width: 100%; height: 100%; margin: 0; }
+.gzrd-all b { font-size: 14.5px; line-height: 1.2; letter-spacing: .04em; white-space: nowrap; }
+@media (max-width: 350px) { .gzrd-vip .gzrd-gold { padding-left: 4px; padding-right: 4px; font-size: 14px; letter-spacing: 0; white-space: nowrap; } }   /* 最窄的手机上「查看会员权益」折成两行 */
+/* 猪币无穷：∞ 比数字细小，放大加粗到和旁边的猪币相称 */
+html.gz-inf :is([data-coins], .gzsh-bal b) { font-size: 1.5em !important; line-height: .667 !important; -webkit-text-stroke: .7px currentColor; }
 .gzmp-btn.gzrd-gold { background: linear-gradient(180deg, #e9c46a, #c9a24a); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 2px 0 #8a6a2a; }
 @media (prefers-reduced-motion: reduce) { .gzrd-c { animation: none; } }
 
