@@ -178,7 +178,8 @@
 .gzsh-shop:not([data-who="bot"]) .gzsh-dpos[data-who="bot"], .gzsh-shop[data-who="bot"] .gzsh-dpos[data-who="me"] { transform: translate(104px, -20px) scale(.62); z-index: 1; }
 .gzsh-shop.is-day.is-lay.is-one .gzsh-g-emo { grid-template-columns: repeat(4, 1fr); --it: 60px; }
 @media (max-width: 600px) { .gzdy.is-shop.is-lay .art.is-emo { left: 50%; } }
-.gzmp.gzvc.gzvc .gzvc-looks.is-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }`;
+.gzmp.gzvc.gzvc .gzvc-looks.is-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }
+.gzmp.gzvc.is-day .gzvc-looks.is-32 .gzvc-lk { flex-basis: 33.33%; }`;
   if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = STYLE + STYLE_UI; document.head.appendChild(st); }
 
   /* ───── 动画 ───── */

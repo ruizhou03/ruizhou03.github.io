@@ -158,6 +158,19 @@
       if (!quiet && window.GZ_NOTICE) window.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' });
       return false;
     }
+    /* 撤下的互动，买过的按原价把猪币退回去（2026-12-25 用户拿走拔电源、滑板；锦鲤是会员专属，没人单买）。
+     * 退过记在 d.rfd，每样只退一次；d.own 里那条留着不删——几个标签页的 own 是取并集，删了还会并回来。
+     * 哪天滑板放回来：退过的要重新买，has() 得先看 d.rfd */
+    const EMO_GONE = { plug: ['拔电源', 5000], skate: ['滑板', 8000] };
+    function emoRefund() {
+      Object.keys(EMO_GONE).forEach((id) => {
+        pull();
+        if (!d.own.emo.includes(id) || (d.rfd && d.rfd[id])) return;
+        d.rfd = Object.assign({}, d.rfd, { [id]: Date.now() });
+        if (save() && api.me().pay(EMO_GONE[id][1], '商店 · 退回' + EMO_GONE[id][0]) !== false) return;
+        d.rfd = Object.assign({}, d.rfd); delete d.rfd[id]; save();   // 没存进去：下次打开再退
+      });
+    }
     const vipOn = () => !!(d.vip && d.vip > Date.now());
     vipNow = vipOn;
     /* ?gzvp=b（2026-12-13 预览，用户：会员每天有特定福利、签到任务乘系数、商店打折）：会员签到 ×1.5、任务 ×1.2（gongzhu-me-pv.js 发），
@@ -1200,11 +1213,11 @@
       geo.walk();
     }
     let vc = null;
-    // 会员专属的两样互动，排在外观后面（六格两排）
+    // 会员专属的互动，排在外观后面
     const emoLk = (lk) => (EMX && LAY && DAY() ? CAT.emo.filter((x) => x[2] < 0).map(([id, nm]) => lk('emo', id, '<i class="gzvc-pv">' + emoIc(id) + '</i>', nm + '互动')).join('') : '');
     // 千里江山牌面（2026-12-25 用户）：和同名的牌背、桌布排在一起
     const faceLk = (lk) => (CAT.face && LAY && DAY() ? CAT.face.filter((x) => x[2] < 0).map(([id, nm]) => lk('face', id, '<i class="gzvc-pv"><i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i></i>', nm + '牌面')).join('') : '');
-    const looksHtml = (lk) => { const more = faceLk(lk) + emoLk(lk); return '<section class="gzvc-sec"><h3><span>会员专属' + (more ? '' : '外观') + '</span></h3><div class="gzvc-looks' + (more ? ' is-6' : '') + '">' +
+    const looksHtml = (lk) => { const more = faceLk(lk) + emoLk(lk); return '<section class="gzvc-sec"><h3><span>会员专属' + (more ? '' : '外观') + '</span></h3><div class="gzvc-looks' + (more ? ' is-6' : '') + (EMX && EMX.ONE ? ' is-32' : '') + '">' +   // is-32：拿走锦鲤后正好六样，三个一排
       lk('back', 'vip', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +
       lk('back', 'shan', '<i class="gzvc-pv">' + backHtml('shan', 'tile') + '</i>', '千里江山牌背') +
       lk('felt', 'vip', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip', 'tile') + '"></i></i>', '千里江山桌布') + faceLk(lk) +
@@ -1499,6 +1512,7 @@
     giveNow = (cat, id) => { const ok = deal(0, '', () => { if (!d.own[cat].includes(id)) d.own[cat].push(id); d.use[cat] = id; }, true); applyLooks(); return ok; };
     ownNow = (cat, id) => { pull(); return has(cat, id); };
     syncAllNow = syncAll; syncAll();
+    if (EMX && EMX.ONE && api.me()) emoRefund();
     cardNow = (i) => bigCard(i == null ? (vipOn() ? vtier() : 0) : i);   // 不给档位 = 自己现在这档（名字、到期日本来就是真的）
     vcOpen = openVc;
     everNow = () => !!(d.vip || d.vsince);
