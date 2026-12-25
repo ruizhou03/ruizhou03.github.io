@@ -167,6 +167,12 @@
 /* 两局之间牌桌上的头像也挂同一枚（gongzhu.js renderReadyMarks）：我的名字紧挨在头像右边，往里收一点不压字；有人观战时让到右下角 */
 .gz-seat-me .gz-who > .gz-avatar > .gzl-rdy { right: -4px; top: -7px; }
 .gz-who > .gz-avatar > .gzl-rdy.is-low { top: auto; bottom: -5px; }
+/* 在看复盘的人（没准备）：同一个角上换成复盘的图标，浅底 */
+.gzl-rdy.is-rev { background: var(--gz-card, #fffdf8); color: var(--gz-ink, #1d1b18); box-shadow: 0 0 0 1.5px var(--gz-ink, #1d1b18); }
+.gzl-rdy.is-rev svg { width: 14px; height: 14px; stroke-width: 2.4; }
+/* 结算页那几行的头像上也挂，小一号 */
+.gzb-avw { position: relative; flex: none; }
+.gzb-avw > .gzl-rdy { top: -5px; right: -6px; width: 16px; height: 16px; } .gzb-avw > .gzl-rdy svg { width: 11px; height: 11px; } .gzb-avw > .gzl-rdy.is-rev svg { width: 12px; height: 12px; }
 @keyframes gzl-pop { from { transform: scale(0); } to { transform: scale(1); } }
 .gzh-b .gz-lobby-links .gz-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .gzh-b .gz-lobby-links .gz-btn[hidden] { display: none; }
