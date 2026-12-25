@@ -730,7 +730,7 @@
       loopT = setTimeout(run, 460);   // 弹窗站稳了再演
     }
     // 会员打折：价钱和「会员 95 折」拼成一条金色横条（2026-12-24 用户从三种里选的）
-    const buyPrice = (p, was) => '<div class="gzcb-dc"><span class="l">' + priceHtml(p) + '<s>' + fmt(was) + '</s></span><b class="r">会员 ' + offTxt(rate().off) + '</b></div>';
+    const buyPrice = (p, was) => '<div class="gzcb-dc"><span class="l">' + priceHtml(p) + wasHtml(was) + '</span><b class="r">会员 ' + offTxt(rate().off) + '</b></div>';
     function buyArt({ cat, id }) {
       const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
       const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
