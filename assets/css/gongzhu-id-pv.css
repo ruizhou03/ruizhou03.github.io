@@ -26,6 +26,7 @@
 .gzid-pw input.is-bad, .gzid-form input.is-bad { border-color: #b4392c !important; background: #fdf3f1 !important; }
 .gzid-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #8a8275; cursor: pointer; }
 .gzid-eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gzid-step { display: grid; justify-items: center; gap: 10px; width: 100%; }
 .gzid-err { min-height: 18px; margin: 6px 2px 4px; text-align: left; font-size: 12.5px; line-height: 18px; color: #b4392c; }
 
 /* 登录框：玩家号 / 邮箱 切换（样式照「今日任务」对局 / 成就那两颗键） */
