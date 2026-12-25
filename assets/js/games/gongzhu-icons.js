@@ -10,15 +10,15 @@
   'use strict';
 
   const RED = '#b4392c', INK = '#1d1b18';
-  const CAL = '<rect x="4" y="5.4" width="16" height="14.8" rx="2.6"/><path d="M4 10h16M8.4 3.4v3.8M15.6 3.4v3.8"/>';
+  const CAL = '<rect x="3.2" y="5" width="17.6" height="15.6" rx="4.8"/><path d="M3.3 9.7h17.4M8.2 3v3.7M15.8 3v3.7"/>';
   const BOARD = '<rect x="3.2" y="4.6" width="17.6" height="12.8" rx="2.2"/><path d="M12 4.6v12.8M8 17.4l-1.3 3M16 17.4l1.3 3"/>';
   const BOT = '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13h.01M14.7 13h.01"/><path d="M3 12.5v3M21 12.5v3"/>';
   const DOOR = '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>';
   const SPIN = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
   const p = {
     // 主页面 / 菜单
-    sign: CAL + '<ellipse cx="12" cy="15" rx="3.7" ry="2.7"/><path d="M10.9 14.8v.4M13.1 14.8v.4"/>',   // 日历 + 猪鼻子：和「任务」那块打勾的板子一眼分得开
-    makeup: CAL + '<path d="M12 12.4v5.6M9.2 15.2h5.6" stroke="' + RED + '" stroke-width="1.9"/>',   // 补签：同一本日历 + 红加号
+    sign: CAL + '<g fill="currentColor" stroke="none"><ellipse cx="9.4" cy="15.1" rx="1.6" ry="2.45"/><ellipse cx="14.6" cy="15.1" rx="1.6" ry="2.45"/></g>',   // 日历自己就是猪鼻子，里面只有两个大鼻孔、不再套圈（和「复盘」一个画法，2026-12-25 用户）
+    makeup: CAL + '<path d="M12 12.4v5.4M9.3 15.1h5.4" stroke="' + RED + '" stroke-width="1.9"/>',   // 补签：同一本日历 + 红加号
     task: '<rect x="5" y="4.8" width="14" height="15.7" rx="2.4"/><path d="M9 4.8V4a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 15 4v.8a1.2 1.2 0 0 1-1.2 1.2h-3.6A1.2 1.2 0 0 1 9 4.8z"/><path d="m8.8 13.4 2.3 2.3 4.3-4.7"/>',
     shop: '<path d="M5 8h14l-1.2 11.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M9 10V6.8a3 3 0 0 1 6 0V10"/>',
     code: '<path d="M3.5 9V7.1A1.6 1.6 0 0 1 5.1 5.5h13.8a1.6 1.6 0 0 1 1.6 1.6V9a3 3 0 0 0 0 6v1.9a1.6 1.6 0 0 1-1.6 1.6H5.1a1.6 1.6 0 0 1-1.6-1.6V15a3 3 0 0 0 0-6z"/><path d="M14.5 8.6v1.3M14.5 11.4v1.3M14.5 14.2v1.3"/>',
@@ -47,8 +47,8 @@
   };
   const wrap = (box, g, h, cl) => '<svg viewBox="' + box + '"' + (cl ? ' class="' + cl + '"' : '') + ' aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + g + '" stroke-linecap="round" stroke-linejoin="round">' + h + '</svg>';
   const svg = (k, cl) => wrap('0 0 24 24', 1.7, p[k] || '', cl);
-  const ink = (k) => svg(k).replace('currentColor', INK);
-  const big = (k) => wrap('0 0 44 44', 1.24, '<g transform="translate(4 4) scale(1.5)">' + p[k] + '</g>').replace('currentColor', INK);
+  const ink = (k) => svg(k).replace(/currentColor/g, INK);
+  const big = (k) => wrap('0 0 44 44', 1.24, '<g transform="translate(4 4) scale(1.5)">' + p[k] + '</g>').replace(/currentColor/g, INK);
 
   // 渐变要有各自的 id：同一页会同时画好几颗，头一颗藏起来时，借它颜色的那几颗就没色了
   let seq = 0;
