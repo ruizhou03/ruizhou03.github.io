@@ -109,8 +109,14 @@
 
   const S = {};
   /* ── 确认框 ── */
-  // 重开：两道转着的箭头围成一个大圈，猪踩在圈里跑（2026-12-25 用户要弹窗都站在坡上：猪原来悬在圈正中，挪到圈底）
-  S.again = () => wrap('again', svg('<g class="p2-spin" ' + st(5.5, RED) + '><path d="M36 46A79 79 0 0 1 158 40"/><path d="M164 140A79 79 0 0 1 42 146"/><path d="M161 22 159 41 140 39M39 164 41 145 60 147"/></g>' + g('translate(33 67) scale(.84)', g('', walk('calm'), 'p2-bob p2-run'))));
+  // 重开：洗牌，牌一张张从左手翻到右手（2026-12-25 用户嫌箭头圈着猪「不好看」）。两头各垫一张不动的，中间那几张每次往右挪一格，首尾正好接上
+  S.again = () => {
+    const N = 8, A = 47, STEP = A * 2 / N, H = [61, 118, 30, 128, 47, 150], w = 27, h = 38;
+    const back = '<rect x="' + -w / 2 + '" y="' + -h / 2 + '" width="' + w + '" height="' + h + '" rx="4" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2"/><rect x="' + (3.4 - w / 2) + '" y="' + (3.4 - h / 2) + '" width="' + (w - 6.8) + '" height="' + (h - 6.8) + '" rx="2" fill="' + RED + '"/><ellipse rx="6.200" ry="4.600" fill="#f3d9a0"/><g fill="' + RED + '"><ellipse cx="-2.300" rx="1.100" ry="1.700"/><ellipse cx="2.300" rx="1.100" ry="1.700"/></g>';
+    const card = (i, cls) => g('rotate(' + f(-A + STEP * i) + ' 100 196)', g('', g('translate(100 128)', back), cls));
+    let cards = card(0); for (let i = 0; i < N; i++) cards += card(i, 'p2-riff');
+    return wrap('again', svg(shadow() + sit('happy', { front: limbs(H) + cards, arms: hands(H) })));
+  };
   // 离开：背着小包袱往门里走
   S.leave = () => {
     const sack = '<path d="M104 78 34 20" ' + st(4.4, '#8a5a34') + '/><path d="M34 22c-16 4-24 16-19 27 5 10 24 11 31 1 6-9 1-22-12-28Z" fill="' + RED + '"/><g fill="#f3d9c9"><circle cx="24" cy="40" r="2.400"/><circle cx="36" cy="36" r="2.400"/><circle cx="33" cy="49" r="2.400"/></g><path d="M34 22c-7-1-11-6-9-10 5-1 9 3 9 10Zm0 0c1-7 5-11 10-10 2 5-3 9-10 10Z" fill="#9c2f24"/>';
@@ -131,9 +137,31 @@
     return wrap('rank0', svg(step(16, 134, 2, '#b9b2a6') + step(128, 140, 3, '#cf9f77') + step(72, 120, 1, '#e0b554') +
       g('translate(31 5) scale(.69)', sit('hmm')) + g('translate(162 40)', g('', '<path d="M-8-8a8 8 0 1 1 11.500 7.200C.8.500 0 2 0 4.800" ' + st(4.6, RED) + '/><circle cy="12.500" r="3" fill="' + RED + '"/>', 'p2-q'))));
   };
-  /* 分数清零：猪举着记分牌，牌上的数一翻变 0（牌子和数字还是 .gzv-board 那套，夹在两层画中间）；通过 = 笑，没通过 = 发愁 */
-  S.reset = (board, ok, no) => wrap('reset' + (ok ? ' is-done' : no ? ' is-fail' : ''), svg(shadow() + sit(ok ? 'happy' : no ? 'sad' : 'calm', { arms: limbs([60, 118, 34, 124, 43, 142]) })) + board +
-    svg(hands([60, 118, 34, 124, 43, 142]) + (ok || no ? '' : g('translate(158 112)', '<circle r="13" fill="' + RED + '" stroke="' + CREAM + '" stroke-width="3"/><g class="p2-spin2"><path d="M5.800-3.300A6.600 6.600 0 1 0 6.600 1" ' + st(2.6, CREAM) + '/><path d="M7.300-7.500v5.200H2.200" ' + st(2.6, CREAM) + '/></g>')), 'p2-over'));
+  /* 分数清零：猪举着记分牌，拿一块大橡皮把分数从右往左擦掉，擦回来露出 0（2026-12-25 用户：「清零」要做得更明显；图标也是橡皮）。
+   * o = { n: 牌上的数, pos: 正分, ok: 通过了, no: 没通过 }。通过 = 只剩 0、猪笑；没通过 = 分数原样、猪发愁。
+   * 橡皮、胳膊、数字的裁边走同一张时间表 RUB（[第几成, 橡皮的 x]），用 SVG 自己的动画：胳膊要跟着弯，CSS 做不到（Safari 不认 d 的过渡） */
+  const RUB = [[0, 180], [.1, 180], [.17, 124], [.21, 142], [.28, 92], [.32, 110], [.4, 60], [.47, 60], [.62, 180], [.95, 180], [1, 180]], RUB_L = 6;   // RUB_L：前几段是往左擦
+  S.reset = (o) => {
+    const H = [60, 118, 34, 124, 43, 142], n = String(o.n), size = n.length > 5 ? 27 : n.length > 4 ? 31 : 36, id = 'p2r' + (++seq);
+    const live = !o.ok && !o.no, run = live && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const num = (h, col, c) => '<text x="100" y="' + f(141 + size * .345) + '" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="' + size + '" fill="' + col + '"' + (c ? ' clip-path="url(#' + id + c + ')"' : '') + '>' + h + '</text>';
+    const was = (c) => num(n, o.pos ? '#2f7a4f' : RED, c), zero = (c) => num('0', '#1d1b18', c);
+    const plate = '<rect x="41" y="112.500" width="118" height="57" rx="10" fill="' + CREAM + '" stroke="' + L + '" stroke-width="3"/><rect x="46" y="117.500" width="108" height="47" rx="6.500" fill="none" stroke="#dcc79f" stroke-width="1.200"/>';
+    if (o.no) return wrap('reset', svg(shadow() + sit('sad', { arms: limbs(H) }) + plate + was() + hands(H)));
+    const x0 = run || o.ok ? RUB[0][1] : 126;   // 系统关了动画：停在擦到一半
+    const armD = (x) => { const k = (x - 60) / 120; return 'M129 106C' + f(141 + 22 * k) + ' ' + f(100 + 6 * k) + ' ' + f(x + 36 - 10 * k) + ' ' + f(108 + 4 * k) + ' ' + f(x + 10) + ' 127'; };
+    const tm = ' dur="4.4s" repeatCount="indefinite" calcMode="spline" keyTimes="' + RUB.map((k) => k[0]).join(';') + '" keySplines="' + RUB.slice(1).map(() => '.45 0 .55 1').join(';') + '" values="';
+    const slide = (xy) => (run ? '<animateTransform attributeName="transform" type="translate"' + tm + RUB.map((k, i) => xy(k[1], i)).join(';') + '"/>' : '');
+    const arm2 = (w, c, cap) => '<path d="' + armD(x0) + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"' + (cap ? ' stroke-linecap="round"' : '') + '>' + (run ? '<animate attributeName="d"' + tm + RUB.map((k) => armD(k[1])).join(';') + '"/>' : '') + '</path>';
+    // 裁边斜着，藏在橡皮底下。旧数：橡皮往回晃的时候不能又长出来，所以只减不增；0：往回擦的时候才跟着露出来
+    let lo = RUB[0][1];
+    const OFF = -100, cutA = RUB.map((k, i) => (i > RUB_L ? OFF : (lo = Math.min(lo, k[1])))), cutB = RUB.map((k, i) => (i <= RUB_L ? OFF : k[1]));
+    const cut = (c, v, still) => '<clipPath id="' + id + c + '"><path d="M-160 95H-46L10 180H-160Z" transform="translate(' + (run ? v[0] : still) + ' 0)">' + slide((x, i) => v[i] + ' 0') + '</path></clipPath>';
+    const rubber = '<g transform="rotate(-42)"><path d="M-27-15.500H-10V15.500H-27a5.500 5.500 0 0 1-5.500-5.500V-10a5.500 5.500 0 0 1 5.500-5.500Z" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2.600"/><path d="M-10-15.500H25a4 4 0 0 1 4 4V11.500a4 4 0 0 1-4 4H-10Z" fill="#54789b" stroke="' + L + '" stroke-width="2.600"/><path d="M-3.500-14.200v28.400M3-14.200v28.400" ' + st(3, CREAM) + '/></g>' + hoof(10, -13, 50, 1.05);
+    return wrap('reset', svg((live ? '<defs>' + cut('a', cutA, x0) + cut('b', cutB, OFF) + '</defs>' : '') + shadow() + sit('calm', { heads: ' ', arms: limb(H) }) + plate + (o.ok ? zero() : was('a') + zero('b')) + hand(H) +
+      arm2(19.400, LINE) + arm2(15, SKIN, 1) + g('', headAt(head(o.ok ? 'happy' : 'calm'), 100, 63, .88), 'p2-head') +   // 头压在肩膀上，胳膊才像从身上长出来的
+      '<g transform="translate(' + x0 + ' 140)">' + slide((x, i) => x + ' ' + (140 + (i > 1 && i < RUB_L ? (i % 2 ? 4 : -4) : 0))) + rubber + '</g>'));
+  };
 
   /* ── 提示弹窗 ── */
   const tip = {
@@ -161,6 +189,11 @@
   S.save = (cls) => {
     const card = (r, s) => g('rotate(' + r + ' 100 196)', '<rect x="79" y="104" width="42" height="58" rx="6.500" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2.200"/>' + g('translate(100 126)', s));
     return svg(shadow() + '<g class="gzart-hug">' + sit('happy', { front: limbs([60, 121, 36, 142, 74, 160]) + card(-31, '<path transform="scale(1.15)" d="' + HEART + '" fill="' + RED + '"/>') + card(31, '<path d="M0-12.400 9.400 0 0 12.400-9.400 0Z" fill="' + RED + '"/>') + card(0, '<path transform="scale(1.15)" d="' + SPADE + '" fill="#2a1f24"/>'), arms: hoof(76, 163, -38, 1) + hoof(124, 163, 38, 1) }) + '</g>' + check(174, 158, 14) + TW(), cls);
+  };
+  // 抱着自己那张真会员卡（card = GongzhuShopPv.card()；data-cd 留给「进度回来了」翻面用）
+  S.member = (card) => {
+    const H = [60, 118, 27, 126, 38, 147];
+    return wrap('member', svg(shadow() + sit('happy', { arms: limbs(H) })) + '<i class="p2-mc" data-cd><span>' + (card || '') + '</span></i>' + svg(hands(H), 'p2-over'));
   };
   // 设好密码：抱着金锁，锁孔 = 猪鼻子
   S.lock = () => {
@@ -231,9 +264,8 @@
 @keyframes p2-ear { 0%, 60%, 72%, 100% { transform: none; } 64% { transform: rotate(-7deg); } 68% { transform: rotate(3deg); } }
 .p2-art .p2-head { animation: p2-nod 3s ease-in-out infinite; }
 @keyframes p2-nod { 0%, 100% { transform: none; } 50% { transform: translateY(1.6px); } }
-.p2-spin { transform-box: view-box; transform-origin: 100px 93px; animation: p2-spin 5s linear infinite; }
-.p2-spin2 { animation: p2-spin 2.2s linear infinite; }
-@keyframes p2-spin { to { transform: rotate(360deg); } }
+.p2-riff { transform-box: view-box; transform-origin: 100px 196px; animation: p2-riff .52s cubic-bezier(.45, 0, .3, 1) infinite; }
+@keyframes p2-riff { to { transform: rotate(11.75deg); } }   /* = S.again 的 STEP */
 .p2-bob { animation: p2-bob .24s ease-in-out infinite alternate; }
 @keyframes p2-bob { from { transform: none; } to { transform: translateY(-3px); } }
 .p2-la, .p2-lb { transform-box: fill-box; transform-origin: 50% 10%; }
@@ -256,14 +288,13 @@
 .p2-tassel { animation: p2-tas 1.8s ease-in-out 1s infinite; }
 @keyframes p2-tas { 0%, 100% { transform: none; } 50% { transform: rotate(-6deg); } }
 .p2-art .p2-over { position: absolute; inset: 0; }
-.p2-art.is-reset .gzv-board { left: 21%; top: 61%; width: 58%; height: 30%; box-sizing: border-box; border: 2.4px solid ${L}; border-radius: 9px; box-shadow: inset 0 0 0 3px #fffdf8, inset 0 0 0 4px rgba(201, 169, 110, .8); }
-.p2-art.is-reset .gzv-board span { font-size: 25px; }
-.p2-art.is-reset .gzv-board .gzv-b-a.is-l5 { font-size: 21px; } .p2-art.is-reset .gzv-board .gzv-b-a.is-l6 { font-size: 18px; }
+.p2-mc { position: absolute; left: 50%; bottom: 4%; width: calc(var(--u, 1) * 130px); height: calc(var(--u, 1) * 80px); margin-left: calc(var(--u, 1) * -65px); font-style: normal; } .p2-mc > span { display: block; height: 100%; }
+.p2-art .p2-mc > span > .gzvt-mini { width: 100%; height: 100%; margin: 0; transform: none; animation: none; filter: drop-shadow(0 2px 3px rgba(29, 27, 24, .25)); } .p2-art .p2-mc > span > .gzvt-mini > .gzvc-card { transform: scale(calc(var(--u, 1) * .4333)); }
 .gz-netcard .p2-art { width: 128px; margin: 0 auto 2px; }
 .gzac-m .p2-art { width: 150px; }
 .gzac-bye svg.p2 { width: 172px; margin-left: -11px; }
 .gzart-svg.gzpg-dlg.p2 { width: 160px; }
-@media (max-height: 460px) { .p2-art, .p2-art.is-tip { width: 112px; } .gz-netcard .p2-art { width: 84px; } .p2-art.is-reset .gzv-board { border-width: 2px; } .p2-art.is-reset .gzv-board span { font-size: 17px; } .p2-art.is-reset .gzv-board .gzv-b-a.is-l5 { font-size: 14px; } .p2-art.is-reset .gzv-board .gzv-b-a.is-l6 { font-size: 12px; } .gzart-svg.gzpg-dlg.p2 { width: 120px; } }
+@media (max-height: 460px) { .p2-art, .p2-art.is-tip { width: 112px; } .gz-netcard .p2-art { width: 84px; } .gzart-svg.gzpg-dlg.p2 { width: 120px; } }
 @media (prefers-reduced-motion: reduce) { .p2-art *, .p2 *, .p2-head { animation: none !important; } }`;
   document.head.appendChild(css);
 

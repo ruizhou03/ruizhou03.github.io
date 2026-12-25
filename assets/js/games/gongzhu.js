@@ -332,7 +332,7 @@
   const GZLEARN = new URLSearchParams(location.search).get('gzlearn') !== '0';   // 2026-12-09 用户同意上线；?gzlearn=0 回旧教程
   // ?gzlearn=b 的进阶教程换新剧本：四张能明的牌都在我手里（gongzhu-tutorial.js advanced2）
   /* ?gzexp=b（2026-12-16 用户，预览）：明牌改成一条能开关的规则（像「±1000 提前结束」）。
-   * 新来的人学完新手教程默认不明牌；打完一局回到主页面问一次要不要试明牌，点「学一下」进明牌教程，学完自动打开。
+   * 新来的人学完新手教程默认不明牌；打完一局回到主页面问一次要不要试明牌，点「学习教程」进明牌教程，学完自动打开。
    * 已经玩过的老设备（存过设置 / 学过明牌教程）默认照旧开着。?gzexp=b,new 每次打开都当新人看（关掉明牌、重新问） */
   const GZEXP_Q = new URLSearchParams(location.search).get('gzexp') || '';
   const GZEXP = GZEXP_Q !== '0', GZEXP_NEW = GZEXP && /new/.test(GZEXP_Q);   // 2026-12-16 用户说上线：默认开，?gzexp=0 回旧
@@ -3665,7 +3665,7 @@
       '<span class="gz-res-n gz-num ' + cls(last.scores[s]) + '">' + signed(last.scores[s]) + '</span>' +
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
     if (match.tutorial) tutTrk('done');
-    const title = match.tutorial ? (GZTEACH ? '恭喜你！' + (match.adv ? '学完了「明牌教程」' : '成功入门「拱猪」') : match.adv ? '明牌教程完成' : '恭喜，学会了基本玩法') : over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
+    const title = match.tutorial ? (GZTEACH ? '恭喜你！<small>' + (match.adv ? '学完了「明牌教程」' : '成功入门「拱猪」') + '</small>' : match.adv ? '明牌教程完成' : '恭喜，学会了基本玩法') : over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
     const table = GZRES ? resBars(order, last, losers, meRow) :
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
     const canClose = !lastStep && settleClosable();
@@ -4448,8 +4448,8 @@
     const tt = (match && match.totals) || [0, 0, 0, 0];
     let n0 = watching() ? 0 : tt[0];
     if (!n0) n0 = tt.reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
+    if (PIG2) return PIG2.reset({ n: signed(n0), pos: n0 > 0, ok: done, no: fail });
     const board = '<div class="gzv-board"><span class="gzv-b-a gz-num is-l' + Math.min(6, signed(n0).length) + (n0 > 0 ? ' pos' : '') + '">' + signed(n0) + '</span><span class="gzv-b-b gz-num">0</span></div>';
-    if (PIG2) return PIG2.reset(board, done, fail);
     const pig = dlgPig();
     const INK = '#1d1b18';
     return '<div class="gz-cf-art is-reset' + (done ? ' is-done' : fail ? ' is-fail' : '') + '" aria-hidden="true">' +
@@ -6888,7 +6888,7 @@
 
   /* ───── 第一次点「单机」：先问要不要学教程（2026-12-23 用户看过预览同意上线） ─────
    * 教程入口收在左上角菜单里，第一次来的人在主页面看不到。没学过、也没打过一局的人点「单机」时问一次：
-   * 「学一下」进新手教程；「我会玩」照常打开开局单。问过就不再问；点弹窗外面不关，主键晃一下（同别的二选一弹窗）。
+   * 「学习教程」进新手教程；「我会玩」照常打开开局单。问过就不再问；点弹窗外面不关，主键晃一下（同别的二选一弹窗）。
    * ?gzfirst=0 = 不问；?gzfirst=b = 谁点都问、每次都问（看样子用） */
   const GZFIRST = new URLSearchParams(location.search).get('gzfirst');
   // 打过一局就算会玩：战绩里有打完的 / 折叠掉的 / 放弃的盘，或正打着的那盘记了至少一局（格式见 gongzhu-stats.js）
@@ -6907,7 +6907,7 @@
     const done = (a) => { trk('tut', { k: 'first', a }); if (GZFIRST !== 'b') writeJSON(FIRST_KEY, 1); closeDialog(); };
     openDialog('<div class="gzt-first-art" aria-hidden="true"><span class="gzt-pick is-basic">' + tutBook('新手教程', 'gzt-c') + '</span></div><h2>第一次玩「拱猪」？</h2>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-act="play">我会玩</button>' +
-      '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学习教程</button></div>',
     (d) => {
       d.classList.add('is-first');
       POP.dress(d, 'day');
@@ -9397,7 +9397,7 @@
     if (GZEXP && expAskDue) { if (window.GZFlow) window.GZFlow.add({ id: 'expose', tier: 'tip', when: () => expAskDue && coverOn, show: askExpose }); else setTimeout(askExpose, 500); }
   }
   /* ?gzexp=b：不明牌打完一局、回到主页面 → 问一次「试试明牌？」（每台设备只问一次）。画：四张能明的牌明出来的样子摊成扇形。
-   * 「学一下」进明牌教程（学完开局单上的明牌自动打开）；「以后再说」就算了，想开自己去开局单上点 */
+   * 「学习教程」进明牌教程（学完开局单上的明牌自动打开）；「以后再说」就算了，想开自己去开局单上点 */
   let expAskDue = false;
   function askExpose() {
     if (!expAskDue || !coverOn || settings.expose || readJSON(EXP_ASK_KEY) || (!GZEXP_NEW && readJSON(ADV_KEY))) return;
@@ -9408,7 +9408,7 @@
     const fan = R.EXPOSABLE.map((c, i) => '<span class="gz-expask-c" style="--i:' + (i - 1.5) + '">' + cardHtml(c, 'is-exposed', true) + '</span>').join('');
     openDialog('<div class="gz-expask-art" aria-hidden="true">' + fan + '</div><h2>试试明牌？</h2>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>以后再说</button>' +
-      '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',   // 2026-12-16 用户：不要博士帽
+      '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学习教程</button></div>',   // 2026-12-16 用户：不要博士帽
     (d) => {
       d.classList.add('is-expask');
       POP.dress(d, 'day');

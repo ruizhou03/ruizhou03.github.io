@@ -5,6 +5,8 @@
  *   天气：day 平常（问一句）/ sun 放晴（好事）/ dim 阴天（没成、不够）/ eve 傍晚（暂停）
  *   w = 图多宽（默认 220，200×186 格的坐猪正好站在坡上）；dy = 图往下挪几像素（脚底留白多的图用）；sh = 景多高（默认 176）；pop: false = 不要弹出来那一下（原地换内容时）
  *   图不是平涂的那套（?gzpp=0）就什么也不做，还是原来的样子。
+ * 只是告诉一声的（领到奖励、进度回来了）不放按键：把 GZPop.X 拼进去，右上角一个叉（data-x）；点空白处也能关（2026-12-25 用户：「只保留右上角的叉叉」）。
+ * 标题太长自动拆成两行、一大一小（见 two）。
  * 只要那幕景（自己排版的，如「猪币不够了」）用 GZPop.scene()，卡片上加 gzps-k 和天气。 */
 (function (root) {
   'use strict';
@@ -20,6 +22,17 @@
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pop = (c) => { if (c.animate) c.animate(calm() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(18px) scale(.94)', opacity: 0 }, { opacity: 1, offset: 0.45 }, { transform: 'none', opacity: 1 }], calm() ? 160 : { duration: 340, easing: 'cubic-bezier(.3, 1.35, .5, 1)' }); };
 
+  const X = '<button type="button" class="gzps-x" data-x aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>';
+  // 标题拆两行：「恭喜你！学完了「明牌教程」」→ 恭喜你！/ 学完了「明牌教程」；「已屏蔽「一二三四五六」」→ 已屏蔽 / 「一二三四五六」（2026-12-25 用户：一行不能有这么多字，分两行，大小有侧重）
+  function two(t) {
+    const m = t && !t.children.length && /^(.+?！)(.+)$|^(已.+?)(「.+」)$/.exec(t.textContent);
+    if (!m) return;
+    const b = document.createElement('small');
+    b.textContent = m[2] || m[4];
+    t.textContent = m[1] || m[3];
+    t.appendChild(b);
+  }
+
   function dress(card, sky, o) {
     o = o || {};
     const art = card && card.querySelector(ART);
@@ -34,9 +47,7 @@
     card.firstChild.after(box);
     card.classList.add('gzps', 'gzps-k', 'is-' + (sky || 'day'));
     if (o.sh) card.style.setProperty('--sk', o.sh / 176); else card.style.removeProperty('--sk');
-    // 标题太长（「恭喜你！学完了「明牌教程」」、六个字的名字）：小两号，仍排一行
-    const t = card.querySelector('h2, .gzme-low-t, .gzv-what');
-    if (t && t.textContent.length > 11) t.classList.add('is-long');
+    two(card.querySelector('h2, .gzme-low-t'));
     if (o.pop !== false) pop(card);
     else if (sky === 'dim' && !calm()) {   // 原地换成阴天（清零没通过）：天慢慢暗下来，不突变
       card.querySelector('.dim').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' });
@@ -85,9 +96,15 @@ ${S} > .gzps-art .p2-gd { display: none; }   /* 站在坡上了，不另画地�
 ${S} .gz-dialog-body { margin: 0; padding: 0; overflow-x: visible; }
 ${S}:not(.is-scroll) .gz-dialog-body { overflow: visible; }
 ${S} :is(h2, .gzme-low-t, .gzv-what) { display: block; margin: 6px 0 0; font-size: 24px; font-weight: 700; line-height: 1.3; letter-spacing: .06em; text-align: center; white-space: normal; text-wrap: balance; }
-${S} :is(h2, .gzme-low-t, .gzv-what).is-long { font-size: 20px; letter-spacing: .02em; }
+${S} :is(h2, .gzme-low-t) > small { display: block; margin-top: 4px; font-size: 16px; font-weight: 500; line-height: 1.4; letter-spacing: .04em; color: #6b645b; }
 ${S} :is(p, .gz-note):not(.gzv-what) { margin: 6px 0 0; font-size: 14.5px; line-height: 1.5; color: #6b645b; text-align: center; }
-${S} :is(.gzrd-amt, .gzad-amt) { margin-top: 10px; font-size: 34px; }
+${S} :is(.gzrd-amt, .gzad-amt) { margin-top: 10px; font-size: 34px; align-items: center; } ${S} .gzpg-vd { margin-top: 12px; }
+.gzps-x { position: absolute; z-index: 3; top: 10px; right: 10px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; box-sizing: border-box; border: 1.5px solid #1d1b18; border-radius: 50%; background: #fffdf8; color: #1d1b18; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzps-x::after { content: ''; position: absolute; inset: -8px; } .gzps-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; } .gzps-x:active { background: #f3ecdf; }
+.gzps-k:has(.gzps-x) .gzps-sc .cl + .cl { margin: 34px 0 0 -8px; }   /* 右边那朵云给叉让开 */
+${S}:has(.gzps-x):not(:has(.gzmp-ra)) { padding-bottom: 26px; }
+/* 领奖励时余额那一块不压暗，看得见猪币落进去：深色底改由这块空洞往外铺（me-pv gotCoins） */
+.gzmp-mask.is-lit { background: none; overflow: hidden; } .gzps-hole { position: absolute; border-radius: 999px; box-shadow: 0 0 0 200vmax rgba(29, 27, 24, .36); pointer-events: none; }
 /* 不是猪的主角：箱子放大一圈；会员卡摆正、和购买弹窗里一样大；教程那本书、四张明牌立在坡上 */
 ${S} { --u: 1; }
 ${S} > .gzps-art .gztz-art { transform: scale(calc(var(--u) * 1.04)); transform-origin: 50% 100%; } ${S} > .gzps-art .gztz-art.is-shut { transform: scale(calc(var(--u) * 1.4)); }
@@ -95,7 +112,7 @@ ${S} > .gzps-art > .gzrd-cardart { width: 240px; height: 148px; margin: 0 0 36px
 ${S} > .gzps-art .gzrd-cardart .gzvt-mini.gzvt-big { width: 240px; height: 148px; margin: 0; transform: none; animation-name: gzcb-float; } ${S} > .gzps-art .gzrd-cardart .gzvt-big > .gzvc-card { transform: scale(.8); }
 ${S} > .gzps-art > .gzt-first-art { width: auto; padding: 0; margin: 0 0 16px; transform: scale(calc(var(--u) * .84)); transform-origin: 50% 100%; }
 ${S} > .gzps-art > .gz-expask-art { width: 220px; height: 128px; margin: 0 0 18px; transform: scale(calc(var(--u) * 1.4)); transform-origin: 50% 100%; }
-${S} :is(.gzpg-loot, .gzac-keep, .gzv-list) { margin-top: 14px; }
+${S} :is(.gzpg-loot, .gzac-keep, .gzv-list, .gzac-roll) { margin-top: 12px; }
 ${S} .gzsc-body { min-height: 0; }
 ${S} .gzpg-loot > div { background: #f3ecdf; }
 ${S} :is(.gz-actions, .gzmp-ra) { display: flex; flex-flow: row nowrap; justify-content: stretch; align-items: stretch; gap: 12px; width: 100%; margin: 20px 0 0; padding: 0; border: 0; }
@@ -104,19 +121,16 @@ ${S} :is(.gz-actions, .gzmp-ra) > :first-child:not(:last-child) { flex: 0 0 36%;
 ${S} .gzmp-ra > .gzrd-gold { background: linear-gradient(180deg, #e9c46a, #c9a24a); border-color: #8a6a2a; color: #3b2a08; box-shadow: 0 2px 0 #8a6a2a; }
 ${S} :is(.gz-actions, .gzmp-ra) > :is(.gz-btn-primary, .is-pri):not(.gzrd-gold) { background: #b4392c; border-color: #b4392c; color: #fbf6ec; box-shadow: 0 2px 0 #7a1e1a; }
 ${S} :is(.gz-actions, .gzmp-ra) > :is(.gz-btn, .gzmp-btn):active { transform: translateY(2px); box-shadow: none; }
-${S} .gzv-board { border-width: 3px; border-radius: 12px; }
-${S} .gzv-board span { font-size: 33px; } ${S} .gzv-board .gzv-b-a.is-l5 { font-size: 28px; } ${S} .gzv-board .gzv-b-a.is-l6 { font-size: 24px; }
-@media (max-width: 359px) { ${S} { padding-left: 16px; padding-right: 16px; } ${S} > .gzps-sc { margin: 0 -16px; } ${S} :is(h2, .gzme-low-t, .gzv-what) { font-size: 21px; letter-spacing: .03em; } ${S} :is(h2, .gzme-low-t, .gzv-what).is-long { font-size: 18px; letter-spacing: 0; } ${S} :is(.gz-actions, .gzmp-ra) > * { font-size: 15px; } ${S} .gzpg-loot { gap: 6px; } ${S} .gzpg-loot > div { padding-left: 2px; padding-right: 2px; } ${S} .gzpg-loot > .is-coin:not(:only-child) > b { font-size: 15px; } }
+@media (max-width: 359px) { ${S} { padding-left: 16px; padding-right: 16px; } ${S} > .gzps-sc { margin: 0 -16px; } ${S} :is(h2, .gzme-low-t, .gzv-what) { font-size: 21px; letter-spacing: .03em; } ${S} :is(.gz-actions, .gzmp-ra) > * { font-size: 15px; } ${S} .gzpg-loot { gap: 6px; } ${S} .gzpg-loot > div { padding-left: 2px; padding-right: 2px; } ${S} .gzpg-loot > .is-coin:not(:only-child) > b { font-size: 15px; } }
 @media (max-height: 640px) {
   .gzps-k { --sh: calc(136px * var(--sk, 1)); --aw: 170px; }
   .gzps-sc .hl { height: 92px; } .gzps-sc .rg { height: 34px; }
   ${S} { --u: .77; }
   ${S} :is(.gz-actions, .gzmp-ra) { margin-top: 14px; } ${S} { padding-bottom: 16px; }
-  ${S} .gzv-board { border-width: 2.4px; } ${S} .gzv-board span { font-size: 25px; } ${S} .gzv-board .gzv-b-a.is-l5 { font-size: 21px; } ${S} .gzv-board .gzv-b-a.is-l6 { font-size: 18px; }
 }
 @media (max-height: 420px) { .gzps-k { --sh: calc(96px * var(--sk, 1)); --aw: 120px; } ${S} { --u: .55; } .gzps-sc .hl { height: 66px; } .gzps-sc .rg { height: 26px; } }
 @media (prefers-reduced-motion: reduce) { .gzps-sc *, .gzps-k.is-sun .sun { animation: none !important; transition: none !important; } }`;
   document.head.appendChild(css);
 
-  root.GZPop = { dress, strip, pop, scene: () => SC };
+  root.GZPop = { dress, strip, pop, X, scene: () => SC };
 })(window);

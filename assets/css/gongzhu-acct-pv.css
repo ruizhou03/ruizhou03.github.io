@@ -178,22 +178,11 @@ html.gzac-noanim .gzmp, html.gzac-noanim .gzmp * { animation: none !important; t
 .gzac-bal .gzpg-loot > div > b { display: grid; justify-items: center; gap: 9px; }
 .gzac-bal .gzpg-loot em { font-style: normal; font-size: 20px; line-height: 20px; color: #a9802f; }
 .gzac-bal .gzpg-loot em.is-q { font: 500 15px/20px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #7a7266; }
-/* 「进度回来了」翻数动画：一堆猪币 + 大数字 */
-.gzac-roll { width: 100%; }
-.gzac-roll .gzpg-loot > div { align-content: start; gap: 12px; }
-.gzac-roll .gzpg-loot i > .gzac-pile { width: 98px; height: 104px; overflow: visible; }
-.gzac-rn { position: relative; display: grid; place-items: center; width: 100%; height: 50px; }
-.gzac-rn.is-2 { align-content: center; gap: 9px; }
-.gzac-roll .gzpg-loot > .is-coin { padding-left: 3px; padding-right: 3px; }
-.gzac-num { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-.gzac-roll .gzac-num .gzac-coin { width: 19px; height: 19px; flex: none; }
-.gzac-roll .gzac-rn b { color: #1d1b18; font-size: 20px; text-align: center; }
-.gzac-roll.is-solo .gzac-num { gap: 7px; }
-.gzac-roll.is-solo .gzac-num .gzac-coin { width: 26px; height: 26px; }
-.gzac-roll.is-solo .gzac-rn b { font-size: 27px; }
-.gzac-roll .gzac-rn.is-2 b { font-size: 18px; }
-.gzac-roll.is-long:not(.is-solo) .gzac-num b { font-size: 16.5px; }
-.gzac-roll.is-long:not(.is-solo) .gzac-num .gzac-coin { width: 16px; height: 16px; }
-.gzac-rn small { font: 500 15px/20px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #6a6358; }
-.gzac-roll [data-cd] .gzvc-card { transition: filter .45s; }
-.gzac-roll [data-cd].is-dim .gzvc-card { filter: grayscale(1) opacity(.5); }
+/* 「进度回来了」翻数动画：余额一行、会员一行 */
+.gzac-roll { width: 100%; display: grid; justify-items: center; gap: 12px; }
+.gzac-num { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.gzac-num .gzac-coin { width: 28px; height: 28px; flex: none; }
+.gzac-num b { font: 700 34px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #1d1b18; text-align: center; }
+.gzac-vl { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; line-height: 1.2; } .gzac-vl svg { width: 22px; height: 22px; flex: none; } .gzac-vl b { font-weight: 700; color: #1d1b18; } .gzac-vl small { font-size: 15px; font-variant-numeric: lining-nums; color: #6a6358; }
+.gzac-m [data-cd] .gzvc-card { transition: filter .45s; }
+.gzac-m [data-cd].is-dim .gzvc-card { filter: grayscale(1) opacity(.5); }

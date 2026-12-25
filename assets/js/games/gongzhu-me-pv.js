@@ -913,7 +913,7 @@
       el.className = 'gzmp-mask gzrd gztz-peek';
       el.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="宝箱"><div class="gzart gzrd-art">' + GZChest.big(!!(z.v || z.red)) + '</div><b class="gzme-low-t">' + (z.t || (z.v ? '完成全部今日任务' : '完成 ' + z.m + ' 项任务')) + '</b>' +
         (z.c ? '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(z.n || vpTk(z.c)) + '</b>' : '') + (z.v ? GZChest.days(z.v) : '') +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>知道了</button></div></div>';
+        root.GZPop.X + '</div>';
       panel.appendChild(el);
       popIn(el.querySelector('.gzmp-rc'), 'day');
       el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === el || e.target.closest('[data-x]')) el.remove(); });
@@ -1467,11 +1467,11 @@
       const Sp = root.GongzhuShopPv, days = r.vip, g = r.g, label = r.label;
       if (r.all) return '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card() : '') + '</div><b class="gzme-low-t">兑换成功</b>' +
         '<div class="gzrd-all"><span><i>' + G.vip() + '</i><b>永久会员</b></span><span><i>' + G.ink('shop') + '</i><b>全部外观</b></span><span><i>' + COIN + '</i><b>无限猪币</b></span></div>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>';
+        root.GZPop.X + '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>';
       const ymd = root.GZAll.till(g.until);
       return '<div class="gzrd-cardart" aria-hidden="true">' + (Sp.card ? Sp.card(g.tier || 0) : '') + '</div><b class="gzme-low-t">兑换成功</b>' +
         '<b class="gzrd-vt">' + (label || '拱猪会员') + ' · ' + days + ' 天</b><p class="gzrd-until">有效期至 <b>' + ymd + '</b></p>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>关闭</button><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>';
+        root.GZPop.X + '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri gzrd-gold" data-vc>查看会员权益</button></div>';
     };
     // 兑到会员的那张弹窗，单独弹（兑换中心用）
     function gotVip(r, shut) {
@@ -1535,8 +1535,8 @@
         }, 1100);
       }
       /* 兑换成功弹窗（2026-12-13 用户：兑猪币 / 兑会员都要一张有样式、有图的成功弹窗）：
-       * 猪币 = 插画（猪抱金币、背后一张撕开的兑换券）+「+10,000 猪币」+ 码，只有「收下」→ 关掉时金币雨落进余额；
-       * 会员 = 插画（斜放的拱猪俱乐部卡，跟兑完后的等级走：金卡 / 铂金卡 / 黑金卡）+ 到期日，「关闭」/「查看会员权益」→ 会员中心 */
+       * 猪币 = 插画（猪抱金币、背后一张撕开的兑换券）+「+10,000 猪币」+ 码，一出来猪币就飞进余额，右上角一个叉；
+       * 会员 = 插画（斜放的拱猪俱乐部卡，跟兑完后的等级走：金卡 / 铂金卡 / 黑金卡）+ 到期日，「查看会员权益」→ 会员中心，右上角一个叉 */
       function pop(cls, html) {
         const Au = root.GongzhuAudio;
         card.classList.remove('is-shake');
@@ -1550,15 +1550,10 @@
       function wonCoin(n, to, c) {
         pop('gzrd-coin', '<div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">兑换成功</b>' +
           (AMT ? '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>' : '<b class="gzrd-amt">+' + fmt(n) + '<small>猪币</small></b>') +
-          '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div>');
-        let gone = false;
-        const take = () => {
-          if (gone) return; gone = true;
-          const body = panel && panel.querySelector('.gzmp-body');
-          if (body && body.scrollTop > 0) body.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' });
-          popCoins(m, card, n, to);
-        };
-        m.__take = take;
+          root.GZPop.X);
+        const body = panel && panel.querySelector('.gzmp-body');
+        if (body && body.scrollTop > 0) body.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' });
+        m.__take = popCoins(m, card, n, to);
       }
       function wonVip(r) {
         try { inp.blur(); } catch (_) { /* */ }
@@ -1568,7 +1563,7 @@
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
       m.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (m.__take) { if (e.target === m || e.target.closest('[data-got]')) m.__take(); return; }
+        if (m.__take) { if (e.target === m || e.target.closest('[data-x]')) m.__take(); return; }
         if (e.target.closest('[data-vc]')) { m.remove(); const Sp = root.GongzhuShopPv; if (Sp && Sp.openVc) Sp.openVc(); return; }
         if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; }
         if (e.target.closest('[data-ok]')) submit();
@@ -1584,27 +1579,21 @@
         '<g class="gzrd-c" style="--i:2">' + coinAt(160, 146, 28) + '</g><g class="gzrd-c" style="--i:3">' + coinAt(146, 158, 20) + '</g>' +
         artStar(22, 98, 7, 0) + artStar(182, 100, 8, 1) + artStar(176, 22, 5, 2) + artStar(20, 30, 5, 3) + '</svg>';
     }
-    /* 别处发猪币也用兑换成功那张卡（2026-12-17 用户：登录成功照猪币的样式）：猪抱金币 + 标题 + 「+N 猪币」+「收下」，
-     * 关掉时金币雨落进余额（钱要已经记进账本）；then = 雨落完以后接着做的事 */
+    /* 别处发猪币也用兑换成功那张卡（2026-12-17 用户：登录成功照猪币的样式）：猪抱金币 + 标题 + 「+N」，右上角一个叉。
+     * 弹窗一出来猪币就自己飞进余额，不用点「收下」（2026-12-25 用户：它只是告诉玩家余额多了）。钱要已经记进账本；then = 弹窗关掉、猪币也都落完以后接着做的事 */
     function gotCoins(n, title, then, art, shut) {   // shut：弹窗一关就叫；art：换一张插画（2026-12-17 用户：设密码 / 绑邮箱 / 放桌面各有自己的成功图；里面放一个 .gzrd-big 当金币雨起点）
       const to = read().coins;
       setCoins(to - n);   // 余额先显示到账前的数，金币雨落完再滚上去
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzrd gzrd-coin'; m.dataset.n = n;
       m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="' + esc(title) + '"><div class="gzart gzrd-art">' + (art || redeemArt()) + '</div><b class="gzme-low-t">' + esc(title) + '</b>' +   // 图在上、字在下（2026-12-17 用户定）；数额那行 = 猪币图标 +N，不写「猪币」（2026-12-17 用户）
-        '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div></div>';
+        '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(n) + '</b>' + root.GZPop.X + '</div>';
       host().appendChild(m);
       const card = m.querySelector('.gzmp-rc');
       popIn(card, 'sun');
       if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem');
-      let gone = false;
-      m.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (gone || !(e.target === m || e.target.closest('[data-got]'))) return;
-        gone = true;
-        popCoins(m, card, n, to, then, shut);
-      });
+      const shutUp = popCoins(m, card, n, to, then, shut);
+      m.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === m || e.target.closest('[data-x]')) shutUp(); });
     }
     /* 宝箱开出猪币（2026-12-25 用户：打开以后里面的金币显现出来、往余额跑，余额跟着加上去，不要点「收下」才结算）：
      * 钱已经记进账本；箱子一压一弹，里面看得见的那几枚弹出来飞进余额。不出弹窗。
@@ -1619,21 +1608,38 @@
       setTimeout(() => { bx._op = 0; left(); }, T ? T + 240 : 0);
       if (then) setTimeout(then, T + 1000);
     }
-    /* 点「收下」（2026-12-25 用户：凡是加猪币的地方，都用开宝箱那种飞法）：插画和宝箱一样一压一弹，猪币从猪抱着的那枚里一枚枚飞出来、落进余额。
-     * 深色底马上退掉，余额才看得清；卡片等猪币都飞走了再收。钱已经记进账本，b = 最后的余额；then = 都落进余额以后接着做的事；shut = 弹窗收走时叫 */
+    /* 领到猪币的弹窗（2026-12-25 用户：凡是加猪币的地方，都用开宝箱那种飞法；弹窗一出来就直接到账，不用点「收下」）：
+     * 卡片弹稳了，插画和宝箱一样一压一弹，猪币从猪抱着的那枚里一枚枚飞出来、落进余额；余额那一块不压暗。卡片留着，点右上角的叉（或空白处）才收。
+     * 钱已经记进账本，b = 最后的余额。返回「关掉」：没飞完就关也行，余额照样数到位；shut = 弹窗收走时叫；then = 收走了、也都落进余额以后接着做的事 */
     function popCoins(m, card, n, b, then, shut) {
-      m.dataset.n = 0;   // 这笔开始演了：settled() 别再扣它
-      relLed(); if (panel) paintChip();
       const dh = DH(), bal = dh ? dh.querySelector('.gzsh-bal') : SPLIT ? (panel ? panel.querySelector('.gzmp-mini') : chip) : panel && panel.querySelector('[data-bal]');
-      const calm = !bal || !bal.getClientRects().length || reduce(), T = calm ? 0 : POUR[0] + (coinsOf(n) - 1) * POUR[1];
-      if (calm) setCoins(b); else flyCoins(card.querySelector('.gzrd-big') || card, bal, b - n, b);
-      const art = card.querySelector('.gzrd-art');
-      if (art && !calm) { art.style.transformOrigin = '50% 100%'; GZChest.push(art, ['none', 'scale(1.05, .91)', 'scale(.97, 1.06)', 'scale(1.01, .99)', 'none']); }
-      m.style.pointerEvents = 'none';
-      m.animate([{ backgroundColor: getComputedStyle(m).backgroundColor }, { backgroundColor: 'rgba(29, 27, 24, 0)' }], { duration: 240, fill: 'forwards' });
-      card.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 200, delay: T, easing: 'ease-in', fill: 'forwards' });
-      setTimeout(() => { m.remove(); if (shut) shut(); }, T + 200);
-      setTimeout(() => { if (!flights.size) paintChip(); if (then) then(); }, calm ? 260 : T + 1000);
+      const calm = !bal || !bal.getClientRects().length || reduce(), WAIT = 420;
+      let done = false, land = 0;   // land：最后一枚落稳是什么时候
+      if (bal && bal.getClientRects().length) {
+        const r = bal.getBoundingClientRect(), q = m.getBoundingClientRect(), h = document.createElement('i');
+        h.className = 'gzps-hole'; h.style.cssText = 'left:' + (r.left - q.left - 3) + 'px;top:' + (r.top - q.top - 3) + 'px;width:' + (r.width + 6) + 'px;height:' + (r.height + 6) + 'px';
+        m.prepend(h); m.classList.add('is-lit');
+      }
+      const pay = (fly) => {
+        if (done) return; done = true;
+        m.dataset.n = 0;   // 这笔开始演了：settled() 别再扣它
+        relLed(); if (panel) paintChip();
+        if (!fly) { setCoins(b); return; }
+        flyCoins(card.querySelector('.gzrd-big') || card, bal, b - n, b);
+        land = performance.now() + POUR[0] + (coinsOf(n) - 1) * POUR[1] + 1000;
+        const art = card.querySelector('.gzrd-art');
+        if (art) { art.style.transformOrigin = '50% 100%'; GZChest.push(art, ['none', 'scale(1.05, .91)', 'scale(.97, 1.06)', 'scale(1.01, .99)', 'none']); }
+      };
+      setTimeout(() => pay(!calm && m.isConnected), WAIT);
+      let gone = false;
+      return () => {
+        if (gone) return; gone = true;
+        pay(false);
+        m.style.pointerEvents = 'none';
+        m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+        setTimeout(() => { m.remove(); if (shut) shut(); }, 180);
+        setTimeout(() => { if (!flights.size) paintChip(); if (then) then(); }, Math.max(200, land - performance.now()));
+      };
     }
     // 流水跟着记一笔（折叠着也换掉里面的列表）
     function relLed() {
@@ -1732,7 +1738,7 @@
       cell.classList.remove('is-stamp'); void cell.offsetWidth; cell.classList.add('is-stamp');
       an.onfinish = () => { v.textContent = b; };
     }
-    // 签到成功小卡（?gzad=b）：好的 / ▶ 领双倍（2026-12-12 用户定字）；关了当天标题旁还有「▶ ×2」
+    // 签到成功小卡（?gzad=b）：▶ 领双倍（2026-12-12 用户定字）+ 右上角的叉；关了当天标题旁还有「▶ ×2」
     const coinAt = (x, y, w, cls) => COIN.replace('<svg viewBox="0 0 32 32" class="gzme-coin"', '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + w + '" viewBox="0 0 32 32"' + (cls ? ' class="' + cls + '"' : ''));
     const artStar = (x, y, r, i) => '<path class="gzad-star" style="--i:' + i + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="#e9c66e"/>';
     const artHoof = (x, y) => '<g transform="translate(' + x + ' ' + y + ')"><ellipse rx="11" ry="8" fill="#ee9cad"/><path d="M-11 1a11 8 0 0 0 22 0Z" fill="#c96a80"/><path d="M0 1v7" stroke="#a9546a" stroke-width="1.4" stroke-linecap="round"/></g>';
@@ -1774,7 +1780,7 @@
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzad-pop';
       m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + (ART ? '<div class="gzart">' + signArt(!!vb) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') + '<b class="gzme-low-t">签到成功</b><b class="gzad-amt' + (vb ? ' is-vip' : '') + (AMT ? ' is-c">' + COIN : '">') + '+' + fmt(add + (vb || 0)) + '</b>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '领双倍</button></div></div>';
+        root.GZPop.X + '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '领双倍</button></div></div>';
       panel.appendChild(m);
       popIn(m.querySelector('.gzmp-rc'), 'sun');
       m.addEventListener('click', (e) => {
@@ -1836,7 +1842,7 @@
     }
     const rollAdd = (o, a, b) => { o.d = b - a; o.cur = 0; rolls.add(o); setCoins(b); };
     const rollAt = (o, k) => { if (!rolls.has(o)) return; o.cur = k; if (k >= 1) rolls.delete(o); setCoins(rollTo); };
-    // 真实余额里先扣掉「弹窗还开着、点了收下才飞」的那笔（gotCoins）：前一批金币落完对齐余额时，别把它提前写上去
+    // 真实余额里先扣掉「弹窗刚出来、猪币还没起飞」的那笔（gotCoins）：前一批金币落完对齐余额时，别把它提前写上去
     const settled = () => [...document.querySelectorAll('.gzrd-coin')].reduce((v, m) => v - (+m.dataset.n || 0), shown());
     function stopFly(root) {
       let hit = false;
