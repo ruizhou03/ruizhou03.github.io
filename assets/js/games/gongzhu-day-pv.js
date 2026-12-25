@@ -364,6 +364,18 @@
 .gzmp.is-v-task .gzmp-tk.is-got .ti, .gzmp.is-v-task .gzid-nbrow.is-done .ti { opacity: .45; filter: grayscale(.6); }
 .gzmp.is-v-task .gzmp-tk.is-got .nm b { color: #b5a98f; } .gzmp.is-v-task .gzmp-tk.is-got .gzme-coin { opacity: .5; }
 @media (max-width: 340px) { .gzmp.is-v-task .gzmp-tk .br { display: none; } }
+/* 每类里排先后（?gztks=a|b，次序由 gongzhu-me-pv.js 的 tkOrd 写在每条的 order 上）；账号三条（k）放在福利（a）里面，外框不算、三条直接和福利一起排 */
+.gzmp.is-v-task.is-tks .gzmp-tkpane, .gzmp.is-v-task.is-tka .gzmp-tkpane[hidden] { display: flex; flex-direction: column; } .gzmp.is-v-task.is-tks .gzmp-tkpane .gzmp-tkpane { display: contents; } .gzmp.is-v-task.is-tks .gzmp-tkpane .gzmp-tkpane::before { display: none; }
+.gzmp.is-v-task.is-tks .gzmp-tk .t { transition: color .2s; } .gzmp.is-v-task.is-tks .gzmp-tk .ti { transition: opacity .2s; }
+/* b：顶上切换分类 */
+.gzmp.is-v-task.is-tkb .gzmp-tkpane[hidden] { display: none; } .gzmp.is-v-task.is-tkb .gzmp-tkpane::before { display: none; }
+.gztk-bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 14px 20px 8px; background: #fffdf8; }
+.gztk-bar::before, .gztk-bar::after { content: ''; flex: 1; height: 1px; background: #ded3c0; }
+.gztk-bar .gzmp-tktabs button { padding: 8px 20px; font-size: 15px; } .gztk-bar .gzmp-tktabs [data-tktab="k"] { display: none; }
+.gztk-bar .gzmp-tktabs button i { top: -8px; right: 2px; }
+/* 一次只看一类，省出来的地方给上面那一幕和每条之间；底下按最多的那栏（5 条）留高，切换时页面不跳 */
+.gzmp.is-v-task.is-tkb { --tkh: clamp(62px, 8.4vh, 74px); } .gzmp.is-v-task.is-tkb .gzmp-tk { min-height: var(--tkh); } .gzmp.is-v-task.is-tkb .gzmp-tks { min-height: calc(var(--tkh) * 5); }
+.gzmp.is-tkb .gzdy.is-hang.is-task { height: clamp(209px, 33vh, 300px); }
 @media (max-width: 350px) { .gzmp.is-v-task .gzmp-tk .wd { display: none; } }
 /* ── 商店 ── */
 .gzmp.gzsh-shop.is-day { background: #f8ebe0; }
@@ -561,8 +573,8 @@ html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
 .gzvg-it { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 18px 0 0; font-size: 13px; line-height: 1; color: rgba(246, 232, 196, .7); } .gzvg-it b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #e6c983; }
 .gzvc-gold .gzvc-roi { margin: 0 0 22px; padding: 0; border: 0; } .gzvc-gold .gzvc-roi > small { letter-spacing: .08em; } .gzvc-gold .gzvc-big b { font-size: 40px; }
 @media (max-width: 350px) { .gzvc-gold { padding-left: 14px; padding-right: 14px; } .gzvg-4 b { font-size: 19px; } .gzvg-4 li:nth-child(3) b { font-size: 15px; } .gzvg-n b { font-size: 23px; } .gzvc-gold h3 { gap: 10px; font-size: 15px; letter-spacing: .08em; } }
-@media (min-width: 900px) { .gzmp.is-v-task .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
-  .gzmp.is-v-task .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 3; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } .gzmp.is-v-task .gzmp-tks > [data-tkpane="a"] ~ [data-tkpane="k"] { grid-column: 1; grid-row: 3; } }
+@media (min-width: 900px) { .gzmp.is-v-task:not(.is-tkb) .gzmp-tks { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
+  .gzmp.is-v-task:not(.is-tkb) .gzmp-tks:has(> [data-tkpane="a"]) > [data-tkpane="p"] { grid-column: 2; grid-row: 1 / span 3; } .gzmp.is-v-task:not(.is-tkb) .gzmp-tks > [data-tkpane="a"] { grid-column: 1; grid-row: 2; } .gzmp.is-v-task:not(.is-tkb) .gzmp-tks > [data-tkpane="a"] ~ [data-tkpane="k"] { grid-column: 1; grid-row: 3; } }
 @media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy .bx svg, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
   // 每条之间本来就没有横线（2026-12-23 定稿）：线上 gongzhu-me-pv.css 比这段后到，它那条 border-top 同样高、会盖过来，这里写高一级
