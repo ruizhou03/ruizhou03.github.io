@@ -163,9 +163,9 @@
   }
   let page = null, cur = null;
 
-  /* o = { rv: 这一局的记录（gongzhu.js revOf）, roundNo, faces: [四家头像 html], names, next: { label, go }, B: { card(c, 叠着), R } } */
+  /* o = { rv: 这一局的记录（gongzhu.js revOf）, roundNo, faces: [四家头像 html], names, next: { label, go, stay: go 会接着开下一局，先别收这一页 }, B: { card(c, 叠着), R } } */
   function open(o) {
-    close();
+    close(true);
     const { R, card } = o.B, m = o.rv, ex = m.exposed.map((e) => e[0]);
     // 重放一遍：每一轮四家出了什么、那时我手里有什么、打完我是几分
     const hands = [[], [], [], []];
@@ -274,7 +274,7 @@
     go.addEventListener('click', () => {
       const n = rest().filter((h) => h.t !== S.at);
       if (n.length) { const h = n.find((q) => q.t > S.at) || n[0]; S.seen.add(h.t); show(h.t, true); return; }
-      const g = o.next.go; close(); g();
+      const g = o.next.go; if (!o.next.stay) close(); g();
     });
     function good() {
       const s = root.GongzhuSocial || {};
@@ -333,7 +333,7 @@
       if (d && t >= 0 && t < 13) { S.user = true; S.seen.add(t); show(t, true); }
     };
     document.addEventListener('keydown', S.key, true);
-    $('[data-x]').addEventListener('click', close);
+    $('[data-x]').addEventListener('click', () => close());
     S.size = () => { ridge(); if ($('.gzrv-st.is-good')) good(); else hand(T[S.at], hitAt(S.at)); };
     addEventListener('resize', S.size);
     ridge(); show(0);
@@ -354,12 +354,12 @@
       return w;
     } catch (_) { return null; }
   }
-  function close() {
+  function close(hold) {   // hold：接着看下一局，旧的一页垫在底下，等新的一页盖住了再撤
     if (!page) return;
     const p = page, s = cur; page = cur = null;
     if (s) { if (s.stop) s.stop(); if (s.w) s.w.terminate(); document.removeEventListener('keydown', s.key, true); removeEventListener('resize', s.size); }
-    p.classList.remove('is-on');
-    setTimeout(() => p.remove(), 340);
+    if (!hold) p.classList.remove('is-on');
+    setTimeout(() => p.remove(), hold ? 420 : 340);
   }
 
   const css = document.createElement('style');
