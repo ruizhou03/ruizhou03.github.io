@@ -5197,8 +5197,12 @@
     const handB = GZTIME && GZCOVER ? '<div class="gzl-sec gzs-sec" role="img" aria-label="手牌大小"><svg viewBox="0 0 24 24" aria-hidden="true">' + G.hand + '</svg></div>' +
         '<div class="gzc-rooms" role="group" aria-label="手牌大小">' + [['s', '小'], ['m', '中'], ['l', '大']].map(([k, t]) => '<button type="button" class="gzc-room" data-hs="' + k + '" aria-pressed="' + ((HAND_SCALE[settings.handSize] ? settings.handSize : 'm') === k) + '"><b>' + t + '</b></button>').join('') + '</div>' +
         (mePv && mePv.sizeRef ? '<div class="gzme-pvbox is-ref gzs-ref" data-pv>' + mePv.sizeRef(HAND_SCALE[settings.handSize] ? settings.handSize : 'm') + '</div>' : '') : '';
+    // 声音（2026-12-25 用户问要不要合进来）：和主页面「设置」一样两个开关；顶栏的小喇叭照留——联机的菜单里没有「设置」，要靠它
+    const Au = GZTIME ? window.GongzhuAudio : null, pr = Au ? Au.prefs() : null;
+    const sndB = pr ? '<div class="gzl-sec gzs-sec" role="img" aria-label="声音"><svg viewBox="0 0 24 24" aria-hidden="true">' + G.sound + '</svg></div><div class="gzme-sws">' +
+      SOUND_TRACKS.map(([k, t]) => '<div class="gzme-sw"><span>' + t + '</span><button type="button" role="switch" data-snd="' + k + '" aria-checked="' + !!pr[k] + '" aria-label="' + t + '"><i></i></button></div>').join('') + '</div>' : '';
     openDialog(
-      '<h2>设置</h2>' + handB +
+      '<h2>设置</h2>' + handB + sndB +
       (GZTIME ? '' : '<div class="gz-field-label">出牌限时</div><div class="gz-seg" role="group">' + secs + '</div>') +
       // 玩法变体：2026-12-07 用户定不开放（只打基础玩法，开局本来就只带「终点」），?gzhome=b（默认）下设置里也不再摆出来
       (HOME_B ? '' :
@@ -5224,6 +5228,12 @@
             if (w0 && w1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) pv.querySelectorAll('.gzme-pvh, .gzme-rul > .gz-card').forEach((el) => el.animate && el.animate([{ transform: 'scale(' + (w0 / w1).toFixed(3) + ')' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)' }));
           }
           if (match && match.round) { solveSize(); renderHand(); }
+        }));
+        d.querySelectorAll('[data-snd]').forEach((b) => b.addEventListener('click', () => {
+          const on = b.getAttribute('aria-checked') !== 'true';
+          b.setAttribute('aria-checked', String(on));
+          Au.set(b.dataset.snd, on);
+          refreshSoundBtn();   // 顶栏的小喇叭跟着变
         }));
         d.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => {
           settings.turnSec = +b.dataset.sec;
