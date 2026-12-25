@@ -286,20 +286,18 @@
 .gzvc-today.is-6 { grid-template-columns: 1fr 1fr; }
 .gzvc-t > em { margin-top: auto; }
 .gzvc-none { justify-content: center; padding: 14px 0 !important; color: rgba(246, 232, 196, 0.6); font-size: 13px; }
-/* 小格里名字下面那一行（2026-12-25）：「使用」是真的小键（按得到的范围往下、往两边放大一圈，不往上盖住名字）；会员价 = 金色小牌，只写现价 */
-.gzsh-usek, .gzsh-off { display: inline-flex; align-items: center; justify-content: center; height: 22px; margin-top: 2px; box-sizing: border-box; border-radius: 11px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
-.gzsh-usek { position: relative; padding: 0 12px; border: 1.4px solid #1d1b18; background: #fffdf8; letter-spacing: .08em; transition: background-color .12s, color .12s; }
-.gzsh-usek::after { content: ''; position: absolute; inset: -3px -10px -10px; }
-.gzsh-usek:active { background: #1d1b18; color: #fffdf8; }
-.gzsh-off { gap: 4px; padding: 0 9px 0 4px; background: #fbf1d6; box-shadow: inset 0 0 0 1.2px #dcbf7a; color: #6b4a0e; }
-.gzsh-off svg { width: 15px; height: 15px; flex: none; }
-.gzsh-off b { font: 700 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+/* 小格里名字下面的会员价（2026-12-25）：原价、会员价各一行，都带猪币；猪币一列、数一列对齐 */
+.gzsh-off { display: grid; grid-template-columns: 15px auto; align-items: center; justify-items: start; gap: 4px; margin-top: 4px; line-height: 1; }
+.gzsh-off svg { width: 15px; height: 15px; display: block; }
+.gzsh-off svg:first-child { width: 13px; height: 13px; justify-self: center; opacity: .55; filter: grayscale(.45); }
+.gzsh-off s { font: 400 12.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #978e80; text-decoration-thickness: 1px; }
+.gzsh-off b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #b4392c; }
 /* 会员价的购买键：左边现价 + 划掉的原价，右边一截金色「会员 95 折」，斜着接上，和购买弹窗里那条（.gzcb-dc）一个样 */
 .gzsh-act.is-dc { align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
 .gzsh-act.is-dc .l { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; padding-left: 8px; }
 .gzsh-act.is-dc s { font: 400 13.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: 0; color: rgba(255, 246, 232, .72); text-decoration-thickness: 1px; }
 .gzsh-act.is-dc .r { display: grid; place-items: center; padding: 0 20px 0 28px; font-size: 14.5px; letter-spacing: .02em; color: #4a3408; background: linear-gradient(180deg, #f0d48c, #d6aa4b); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
-@media (max-width: 350px) { .gzsh-off { gap: 3px; padding: 0 7px 0 3px; } .gzsh-off b { font-size: 12px; } .gzsh-act.is-dc .l { gap: 6px; padding-left: 4px; } .gzsh-act.is-dc s { font-size: 12px; } .gzsh-act.is-dc .r { padding: 0 13px 0 22px; font-size: 13px; } }
+@media (max-width: 350px) { .gzsh-off b { font-size: 13px; } .gzsh-off s { font-size: 12px; } .gzsh-act.is-dc .l { gap: 6px; padding-left: 4px; } .gzsh-act.is-dc s { font-size: 12px; } .gzsh-act.is-dc .r { padding: 0 13px 0 22px; font-size: 13px; } }
 /* 会员三档卡：金卡 / 铂金卡 is-t1 / 黑金卡 is-t2 —— 只变外观。
  * 金卡 2026-12-24 用户挑的：真的是金色（原来和黑金卡一样是黑底，分不开）；会员中心、商店那条、续费窗、各种弹窗里的金卡都是这一张 */
 .gzvc-card:not(.is-t1, .is-t2, .is-exp, .is-off) { color: #4a3208; background: linear-gradient(112deg, rgba(255, 255, 255, 0) 32%, rgba(255, 252, 236, 0.6) 46%, rgba(255, 255, 255, 0) 58%), linear-gradient(158deg, #f8e6b2 0%, #e6c06a 46%, #f0d38a 70%, #cf9f42 100%);

@@ -433,16 +433,17 @@
         // 2026-12-13 用户：不写名字（名字长了会撞牌）；看牌背 / 桌布不放头像，只有看头像框时才放
         (tab === 'frame' ? '<div class="gzsh-me is-solo"><span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span></div>' : '') + '</div>';
     }
-    /* 会员打折的价钱（2026-12-25 用户：商店列表里的打折价不好看。原来是一行小灰字划掉、下面一行金字，八件外观就有八条删除线）：
-     * 小格上只留现价，装在一枚金色小牌里，和「使用」一样高、排成一行；原价和「会员 95 折」点开那件时写在底下的购买键上（dealHtml，和购买弹窗里的金色横条同一个样子） */
-    const offHtml = (p) => '<span class="gzsh-off">' + coin() + '<b>' + fmt(costOf(p)) + '</b></span>';
+    /* 会员打折的价钱（2026-12-25 用户：商店列表里的打折价不好看；第一行的原价也要带上猪币，别只写一个数）：
+     * 两行都是「猪币 + 数」，猪币一列、数一列对齐；原价淡、划掉，会员价红、大一号。单写会员价的金色小牌、小牌底下再写原价，两版用户都说不好看。
+     * 底下的购买键（dealHtml）和购买弹窗里的金色横条同一个样子，用户要保留 */
+    const offHtml = (p) => '<span class="gzsh-off">' + coin() + '<s>' + fmt(p) + '</s>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span>';
     const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + '<s>' + fmt(p) + '</s></span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
     function tileHtml(cat, [id, nm, p]) {
       const own = has(cat, id), use = using(cat) === id, sel = (pick || using(tab)) === id;
       const pv = cat === 'emo' ? emoIc(id) : cat === 'face' ? '<i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i>' : cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id, LAY && DAY() ? 'mini' : 'tile') + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
-      // 2026-12-24 用户：灰字「已拥有」像不能点 → 价钱的位置写「使用」（看图选的，没选角上打勾）。
-      // 2026-12-25 用户：预览和使用要分开 → 点图、点名字只是看，点「使用」这颗小键才换上（底下的大键也是）
-      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own && cat === 'emo' ? '<span class="gzsh-tag is-own">已解锁</span>' : own ? '<span class="gzsh-usek">使用</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? offHtml(p) : priceHtml(p);
+      // 2026-12-25 用户：预览和使用要分开 → 点小格只是看，换上只有底下那颗「使用」（小格上也放一颗「使用」用户说多余）；
+      // 小格上写的都是状态：使用中 / 已解锁（和互动那一栏同一个说法）/ 会员专属 / 价钱
+      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-tag is-own">已解锁</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? offHtml(p) : priceHtml(p);
       // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）
       const poor = cat !== 'emo' && !own && p >= 0 && costOf(p) > bal();   // 互动买不起也能点开看演示，底下的键写「余额不足」
       return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (p < 0 ? ' is-vipx' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
@@ -543,7 +544,7 @@
     function dayHtml(D) {
       const cur = Object.assign({ back: using('back'), felt: using('felt'), frame: using('frame') }, pick ? { [tab]: pick } : {}), id = pick || using(tab), it = CAT[tab].find((x) => x[0] === id) || CAT[tab][0], on = vipOn();
       // 大图上只说一件事：正在用的写「使用中」，点开看看的写「预览中」（2026-12-25 用户：两样没分清）；价钱在小格和底下的键上。互动没有「使用中」，照旧写价钱
-      const tag = tab !== 'emo' ? (using(tab) === id ? '<span class="gzsh-tag is-use">使用中</span>' : '<span class="gzsh-tag is-look">预览中</span>') : has(tab, id) ? '' : it[2] < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(it[2]) < it[2] ? offHtml(it[2]) : priceHtml(it[2]);
+      const tag = tab !== 'emo' ? (using(tab) === id ? '<span class="gzsh-tag is-use">使用中</span>' : '<span class="gzsh-tag is-look">预览中</span>') : has(tab, id) ? '' : it[2] < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : priceHtml(costOf(it[2]));
       const art = tab === 'emo' ? duoHtml() : tab === 'frame' ? '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span>' : tab === 'face' ? '<div class="gzsh-fan is-cards">' + faceHtml(id, FACE5, true) + '</div>' :
         '<div class="gzsh-fan">' + backHtml(cur.back, 'f1') + backHtml(cur.back, 'f2') + backHtml(cur.back, 'f3') + '</div>';
       const strip = adHtml();
@@ -1265,7 +1266,6 @@
         if (tl) {
           const id = tl.dataset.id;
           if (tab === 'emo') { pick = id; paintShop(); demoRun(); return; }
-          if (id !== using(tab) && has(tab, id) && e.target.closest('.gzsh-usek')) { wear(id); return; }
           pick = id === using(tab) ? null : id;   // 点图只是看：坡上换成这件，正在用的不动（2026-12-25 用户；12-24 那版是已有的点一下直接换上）
           paintShop(); return;
         }

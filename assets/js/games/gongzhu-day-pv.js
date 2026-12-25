@@ -437,7 +437,7 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzsh-shop.is-day .gzsh-tile .gzsh-tn { font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; } .gzsh-shop.is-day .gzsh-tile.is-sel .gzsh-tn { color: #b4392c; }
 .gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-vip { padding: 0 7px; font-size: 11px; }
 .gzsh-shop.is-day .gzsh-tile.is-vipx::after { content: none; }
-/* 名字下面那一行（2026-12-25 用户：预览和使用要分开、打折价要好看）：一律一样高。使用 = 描黑边的小键，真能按；使用中 = 淡红底、没有边，是状态不是键；会员价 = 金色小牌（.gzsh-usek / .gzsh-off 的样子在 gongzhu-shop-pv.css） */
+/* 名字下面那一行（2026-12-25 用户：预览和使用要分开、打折价要好看）：一律一样高，都是状态、不是键（换上只有底下那颗「使用」）。使用中 = 淡红底；会员价是两行（.gzsh-off，样子在 gongzhu-shop-pv.css） */
 .gzsh-shop.is-day .gzsh-tile :is(.gzsh-tag, .gzsh-price) { margin-top: 2px; height: 22px; box-sizing: border-box; border-radius: 11px; justify-content: center; font-weight: 700; line-height: 1; white-space: nowrap; }
 .gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-use { padding: 0 9px; background: rgba(180, 57, 44, .1); letter-spacing: .04em; } .gzsh-tag.is-use.is-new { animation: gzshWear .42s cubic-bezier(.3, 1.5, .5, 1); } @keyframes gzshWear { from { transform: scale(.8); background-color: rgba(180, 57, 44, .34); } }
 .gzdy.is-shop .hd .gzsh-tag.is-look { color: #6a6358; font-weight: 700; }
