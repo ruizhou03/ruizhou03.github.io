@@ -7,6 +7,8 @@
  *   · 底下是当时的手牌：抬着的是我出的，发金光的是更好的
  *   · 一颗键：「下一处」，看完了变成「下一局」；左上「‹」随时回结算页；点 / 划山脊看任意一轮
  *   · 没有可惜的：下半页是一整片山坡，横幅写一句提气的（SAY），小猪和羊一起蹦；没打错但还是负分：换另外几句，安静站着
+ *   · 明牌（2026-12-25 用户，预览 ?gzrevx=b）：我手里有能明的牌、又是我自己点的，山脊起点那里多一个点 = 明牌，先看它再看第 1 轮；
+ *     明错 / 漏明得明显才说：左边「你的选择」、右边「更好的」，只摆差的那张，底下写它最后进我自己手里的概率
  * 怎么算的在 gongzhu-review-ai.js（自己的后台线程）。只管样子和走法：数据由 gongzhu.js 的 revOf / openReview 给 */
 (function (root) {
   'use strict';
@@ -16,6 +18,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const TO = '<svg viewBox="0 0 44 16" aria-hidden="true"><path d="M2 8h38M33 2l7 6-7 6" fill="none" stroke="#c9a96e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const GZREVX = /[?&]gzrevx=b/.test(location.search);   // 复盘也看明牌（预览）
   const STEP = 110;   // 走一轮至少这么久：算得再快，也看得见是从头走过来的
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.600 1.500 12 1.500 7.500 1.500 4.200 4 2 6.900 2 9.100 2 11 3.200 12 5.200 13 3.200 14.900 2 17.100 2 20 2 22.500 4.200 22.500 7.500 22.500 12 19 15.600 12 21Z" fill="#c0392f"/></svg>';
   /* 没有可惜的那一页（用户 2026-12-24：底下别大片留白）：山脊底下接着画成一整片山坡，一层比一层近、比一层绿，
@@ -187,12 +190,16 @@
     const pts = [0].concat(T.map((t) => t.pts)), lo = Math.min(...pts), hi = Math.max(...pts), mid = (lo + hi) / 2, span = Math.max(hi - lo, 60);
     const marks = [[0, '0']].concat([lo, hi].filter((v) => Math.abs(v) > span * 0.3).map((v) => [v, sg(v)]));   // 山脊的高低是几分：0 和到过的最低 / 最高
 
+    // 明牌：山脊的起点（S.at = -1）。没开明牌、手里没有能明的、不是我自己点的，就没有这一步
+    const own = R.EXPOSABLE.filter((c) => T[0].hand.includes(c)), had = own.filter((c) => m.exposed.some((e) => e[0] === c));
+    const X = GZREVX && m.rules.expose && m.exMe && own.length > 0, FIRST = X ? -1 : 0;
+
     page = document.createElement('section');
     const me = page;
     page.className = 'gzmp is-b is-pol gzrv' + (ex.includes(R.HEART_ACE) ? ' is-hx2' : '');   // 这一局明了 ♥A：红桃都垫淡红底，和牌桌上一样（见 gongzhu.css「明牌牌面」）
     page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', '复盘');
     page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>第 ' + o.roundNo + ' 局复盘</h2></div><div class="gzmp-body">' +
-      root.GongzhuRidge.scene('rv', '', 'tabindex="0" role="slider" aria-label="第几轮" aria-valuemin="1" aria-valuemax="13"') +
+      root.GongzhuRidge.scene('rv', '', 'tabindex="0" role="slider" aria-label="第几轮" aria-valuemin="' + (X ? 0 : 1) + '" aria-valuemax="13"') +
       '<div class="gzrv-st"></div><div class="gzrv-hd"></div><div class="gzrv-ft"><button type="button" class="gz-btn gz-btn-primary" data-go disabled><i></i><i></i><i></i></button></div></div>';
     document.body.appendChild(page);
     const $ = (s) => me.querySelector(s), rd = $('.rd'), go = $('[data-go]');
@@ -205,7 +212,7 @@
     function ridge() {
       geo = root.GongzhuRidge.draw(rd, {
         pts: pts.map((v, i) => [i / 13, v]), lo: mid - span / 2, hi: mid + span / 2, lines: marks, xt: [], foot: 34,
-        dot: (i) => (!i ? '' : S.hits.some((h) => h.t === i - 1) ? '#b4392c' : '#d9c8ab'), who: '<i>' + o.faces[0] + '</i><em class="gzrv-tag"></em>',
+        dot: (i) => (!i && !X ? '' : S.hits.some((h) => h.t === i - 1) ? '#b4392c' : '#d9c8ab'), who: '<i>' + o.faces[0] + '</i><em class="gzrv-tag"></em>',
       });
       if (!geo) return;
       if (!rd.querySelector('.gzrv-eat')) rd.lastChild.insertAdjacentHTML('beforebegin', T.map((t, i) => { const p = ate(t); return p ? '<span class="gzrv-eat' + (p === HEART ? ' is-h' : '') + (seen(i) ? ' is-on' : '') + '" data-t="' + i + '" style="left:' + f(geo.P[i + 1][0]) + 'px;top:' + f(geo.P[i + 1][1]) + 'px">' + p + '</span>' : ''; }).join(''));
@@ -235,6 +242,8 @@
       : (NOTE[w.k] ? cd(NOTE[w.k], 'is-s') : '') + '<b class="gz-num">' + Math.round(w[k] * 100) + '%</b>') + '</span>');
     function show(t, slow) {
       S.at = t; me.classList.remove('is-joy');
+      me.classList.toggle('is-hx2', (t < 0 ? had : ex).includes(R.HEART_ACE));   // 定明牌的时候还不知道别家会不会明 ♥A
+      if (t < 0) { showEx(slow); return; }
       const x = T[t], h = hitAt(t), P = (s) => x.plays.findIndex((p) => p[0] === s), anim = !!h && slow && !still();
       rd.setAttribute('aria-valuenow', t + 1);
       if (geo) stand();
@@ -247,20 +256,35 @@
         '<div class="gzrv-m"><div class="gzrv-o"><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '" ' + (anim ? 'style="animation-delay:260ms"' : '') + '>' + cd(mine) + '</span>' + (h ? whyHtml(h.why, 'a') : '') + '</div>' +
         (h ? '<div class="gzrv-to" ' + (anim ? 'style="animation-delay:' + end + 'ms"' : '') + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.why ? '<small class="wt">' + WHAT[h.why.k] + '</small>' : '') + '</div>' +
           '<div class="gzrv-o is-good" ' + (anim ? 'style="animation-delay:' + (end + 120) + 'ms"' : '') + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + whyHtml(h.why, 'b') + '</div>' : '') + '</div>';
-      hand(x, h);
+      hand(x.hand, [mine], h ? [h.best] : []);
+      foot();
+    }
+    /* ── 明牌那一步 ── 没说的：摆我手里能明的几张，各写明 / 不明；说了的：左右两边只摆该换的那几张 */
+    function showEx(slow) {
+      const h = hitAt(-1), anim = !!h && slow && !still(), L = h ? own.filter((c) => h.best.includes(c) !== had.includes(c)) : own;
+      rd.setAttribute('aria-valuenow', 0);
+      if (geo) stand();
+      const pile = (on) => '<span class="gzrv-xs" style="--n:' + L.length + '">' + L.map((c) => '<span class="gzrv-xc' + (on.includes(c) ? ' is-on' : '') + '">' + card(c, 'gzrv-c' + (on.includes(c) ? ' is-exposed' : ''), false) + '<b>' + (on.includes(c) ? '明' : '不明') + '</b></span>').join('') + '</span>';
+      const w = (k, html) => '<div class="' + k + '">' + html + '</div>', de = (ms) => (anim ? ' style="animation-delay:' + ms + 'ms"' : '');
+      $('.gzrv-st').className = 'gzrv-st is-ex' + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '');
+      $('.gzrv-st').innerHTML = '<h3>明牌</h3><div class="gzrv-xg"><div class="gzrv-m"><div class="gzrv-o"><span class="gzrv-lb">你的选择</span>' + pile(had) + '</div>' +
+        (h ? '<div class="gzrv-to"' + de(620) + '><small>平均比别家</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + '</div>' +
+          '<div class="gzrv-o is-good"' + de(760) + '><span class="gzrv-lb">更好的</span>' + pile(h.best) + '</div>' : '') + '</div>' +
+        (h && h.eat ? '<div class="gzrv-w gzrv-xe"' + de(1000) + '>' + card(h.eat.c, 'gzrv-c is-s' + (had.includes(h.eat.c) ? ' is-exposed' : ''), false) + '<span>' + (h.eat.s ? '自己吃到、本局又是' + (h.eat.s > 0 ? '正' : '负') + '分的概率' : '最后自己吃到的概率') + '</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(h.eat.p * 20) * 5)) + '%</b></div>' : '') + '</div>';
+      hand(T[0].hand, h ? L : [], []);
       foot();
     }
     const round = (n) => (n >= 100 ? Math.round(n / 10) * 10 : Math.max(5, Math.round(n / 5) * 5));
     // 当时的手牌：排法和牌桌上一样（右边压左边、花色之间空一点）
-    function hand(x, h) {
-      const box = $('.gzrv-hd'), W = box.clientWidth, n = x.hand.length, u = Math.min(58, Math.max(38, Math.min(W / 6.9, innerHeight * 0.074)));
-      const cut = x.hand.map((c, i) => (i && R.suitOf(c) !== R.suitOf(x.hand[i - 1]) ? 1 : 0)), gw = u * 0.22, gaps = cut.reduce((a, b) => a + b, 0) * gw;
+    function hand(cards, sel, tip) {
+      const box = $('.gzrv-hd'), W = box.clientWidth, n = cards.length, u = Math.min(58, Math.max(38, Math.min(W / 6.9, innerHeight * 0.074)));
+      const cut = cards.map((c, i) => (i && R.suitOf(c) !== R.suitOf(cards[i - 1]) ? 1 : 0)), gw = u * 0.22, gaps = cut.reduce((a, b) => a + b, 0) * gw;
       const step = n > 1 ? Math.min(u * 0.62, (W - u - gaps) / (n - 1)) : 0;
       let px = Math.max(0, (W - (u + step * (n - 1) + gaps)) / 2);
       box.style.setProperty('--hu', f(u) + 'px');
-      box.innerHTML = x.hand.map((c, i) => {
+      box.innerHTML = cards.map((c, i) => {
         px += (i ? step : 0) + cut[i] * gw;
-        return '<span class="gzrv-h' + (c === x.plays[x.me][1] ? ' is-sel' : '') + (h && c === h.best ? ' is-tip' : '') + '" style="left:' + f(px) + 'px;z-index:' + (i + 1) + '">' + cd(c, '', true) + '</span>';
+        return '<span class="gzrv-h' + (sel.includes(c) ? ' is-sel' : '') + (tip.includes(c) ? ' is-tip' : '') + '" style="left:' + f(px) + 'px;z-index:' + (i + 1) + '">' + cd(c, '', true) + '</span>';
       }).join('');
     }
     /* ── 底下那颗键 ── */
@@ -297,8 +321,8 @@
 
     /* ── 走一遍、一边算 ── */
     const got = [];   // 第几轮算完了
-    let over = false, bad = false, i = -1, tm = 0;
-    const w = S.w = worker(m, (x) => { if (x.done) { over = true; bad = !!x.bad; } else { got[x.at] = true; if (x.hit) got[x.at] = x.hit; } });
+    let over = false, bad = false, i = FIRST - 1, tm = 0;
+    const w = S.w = worker(X ? Object.assign({ ex: true }, m) : m, (x) => { if (x.done) { over = true; bad = !!x.bad; } else { got[x.at] = true; if (x.hit) got[x.at] = x.hit; } });
     if (!w) { over = bad = true; }
     const tick = () => {
       if (page !== me) return;
@@ -309,17 +333,17 @@
     function finish() {
       // 最多留三处，挑差得最多的，按先后看
       // 同一张牌早该出、连着几轮都没出（比如一直捏着 ♠K）：只说差得最多的那一次
-      const all = got.filter((h) => h && h.best != null).sort((a, b) => b.gain - a.gain);
+      const all = [got[-1]].concat(got).filter((h) => h && h.best != null).sort((a, b) => b.gain - a.gain);
       S.hits = all.filter((h, k) => all.findIndex((q) => q.best === h.best) === k).slice(0, 3).sort((a, b) => a.t - b.t);
       S.done = true; ridge();
       if (S.user) { show(S.at); return; }
-      if (S.hits.length) { S.seen.add(S.hits[0].t); setTimeout(() => page === me && !S.user && show(S.hits[0].t, true), still() ? 0 : 260); } else if (!bad) good(); else show(0);
+      if (S.hits.length) { S.seen.add(S.hits[0].t); setTimeout(() => page === me && !S.user && show(S.hits[0].t, true), still() ? 0 : 260); } else if (!bad) good(); else show(FIRST);
     }
     /* ── 点 / 划山脊 ── */
     const pick = (e) => {
       if (!geo) return;
       const x = e.clientX - rd.getBoundingClientRect().left;
-      let b = 1; geo.P.forEach((p, k) => { if (k && Math.abs(p[0] - x) < Math.abs(geo.P[b][0] - x)) b = k; });
+      let b = FIRST + 1; geo.P.forEach((p, k) => { if (k > FIRST && Math.abs(p[0] - x) < Math.abs(geo.P[b][0] - x)) b = k; });
       S.user = true;
       if (b - 1 === S.at && !$('.gzrv-st.is-good')) return;
       S.seen.add(b - 1); show(b - 1, e.type === 'pointerdown');
@@ -330,13 +354,13 @@
     S.key = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, t = S.at + d;
-      if (d && t >= 0 && t < 13) { S.user = true; S.seen.add(t); show(t, true); }
+      if (d && t >= FIRST && t < 13) { S.user = true; S.seen.add(t); show(t, true); }
     };
     document.addEventListener('keydown', S.key, true);
     $('[data-x]').addEventListener('click', close);
-    S.size = () => { ridge(); if ($('.gzrv-st.is-good')) good(); else hand(T[S.at], hitAt(S.at)); };
+    S.size = () => { ridge(); if ($('.gzrv-st.is-good')) good(); else if (S.at < 0) showEx(); else { const x = T[S.at], h = hitAt(S.at); hand(x.hand, [x.plays[x.me][1]], h ? [h.best] : []); } };
     addEventListener('resize', S.size);
-    ridge(); show(0);
+    ridge(); show(FIRST);
     if (geo) geo.put(geo.P[0]);
     if (still()) { page.style.transition = 'none'; page.classList.add('is-on'); tick(); } else {
       requestAnimationFrame(() => requestAnimationFrame(() => page === me && page.classList.add('is-on')));
@@ -391,6 +415,13 @@
 .gzrv-to { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100px; height: calc(var(--m) * 1.44); margin-top: 26px; } .gzrv-to b { font-size: 28px; line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums; } .gzrv-to b i { margin-left: 2px; font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; } .gzrv-to svg { width: 44px; height: 16px; }
 .gzrv-to small { font-size: 13px; line-height: 1; color: #8a7a68; white-space: nowrap; } .gzrv-to .wt { position: absolute; left: 0; right: 0; top: calc(100% + 7px); line-height: 34px; text-align: center; }
 .gzrv-w { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; color: #1d1b18; } .gzrv-w .gz-num { font-size: 20px; font-variant-numeric: lining-nums; } .gzrv-w .gzrv-c { --q: 22px; border-radius: 3px; }
+/* 明牌那一步：没有另外三家的牌，两边的牌放大；有几张要换就并排摆几张 */
+.gzrv-xg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 3vh, 26px); flex: 1; width: 100%; }
+.gzrv-st.is-ex { --w: 300px; } .gzrv-st.is-ex.is-hit { --w: min(132px, calc(50vw - 58px)); } .gzrv-st.is-ex .gzrv-m { margin: 0; } .gzrv-st.is-ex .gzrv-m .gzrv-o { width: var(--w); } .gzrv-st.is-ex .gzrv-to { width: 92px; height: calc(var(--m) * 1.25 * 1.44); }
+.gzrv-xs { display: flex; justify-content: center; gap: 8px; --x: min(calc(var(--m) * 1.25), calc((var(--w) - (var(--n) - 1) * 8px) / var(--n))); } .gzrv-xc { display: flex; flex-direction: column; align-items: center; gap: 8px; } .gzrv-xc .gzrv-c.gz-card { --q: var(--x); }
+.gzrv-xc b { font-size: 15px; line-height: 1.2; letter-spacing: .06em; color: #8a7a68; } .gzrv-xc.is-on b { color: #1d1b18; }
+.gzrv.is-hx2 .gzrv-xc:not(.is-on) .gz-card.is-heart { background: #fffdf8; border-color: rgba(29, 27, 24, .28); }   /* 「不明」的 ♥A：白底 */
+.gzrv-st.is-ex .is-good .gzrv-c { box-shadow: 0 0 0 2.5px #d6b25e, 0 0 14px 3px rgba(214, 178, 94, .55); } .gzrv-xe { font-size: 14px; color: #6a6358; } .gzrv-xe .gz-num { color: #1d1b18; }
 .gzrv-hd { position: relative; height: calc(var(--hu, 54px) * 1.44 + var(--hu, 54px) * .3 + 6px); width: auto !important; margin: 0 max(10px, calc(50% - 300px)); background: #fffdf8; }
 .gzrv-h { position: absolute; bottom: 4px; } .gzrv-h .gzrv-c { --q: var(--hu); } .gzrv-h.is-sel { transform: translateY(calc(var(--hu) * -.3)); }
 .gzrv-h.is-tip .gzrv-c { box-shadow: 0 0 0 2.5px #d6b25e, 0 0 12px 3px rgba(214, 178, 94, .6), inset 0 0 14px 3px rgba(214, 178, 94, .5); }
@@ -404,8 +435,9 @@
 .gzrv-joy .bit { animation: gzrvBit var(--t) linear var(--d) infinite; }
 @keyframes gzrvBit { 0% { transform: translate(0, -14px) rotate(-30deg); opacity: 0; } 8% { opacity: .95; } 50% { transform: translate(16px, calc(var(--h) * .5)) rotate(60deg); } 88% { opacity: .95; } 100% { transform: translate(-6px, var(--h)) rotate(170deg); opacity: 0; } }
 .gzrv-p.in { animation: gzrvIn .26s ease-out backwards; } .is-anim .gzrv-m .gzrv-o:first-child .gzrv-p { animation: gzrvUp .3s cubic-bezier(.3, .8, .4, 1) backwards; }
-.is-anim :is(.gzrv-to, .is-good) { animation: gzrvUp .34s cubic-bezier(.3, .8, .4, 1) backwards; } .is-anim .gzrv-o:first-child .gzrv-w { animation: gzrvIn .3s ease-out 1.2s backwards; }
+.is-anim :is(.gzrv-to, .is-good, .gzrv-xe) { animation: gzrvUp .34s cubic-bezier(.3, .8, .4, 1) backwards; } .is-anim .gzrv-o:first-child .gzrv-w { animation: gzrvIn .3s ease-out 1.2s backwards; }
 @keyframes gzrvIn { from { opacity: 0; transform: translateY(-16px); } } @keyframes gzrvUp { from { opacity: 0; transform: translateY(34px); } }
+@media (min-width: 700px) { .gzrv-st.is-ex { --w: 420px; } .gzrv-st.is-ex.is-hit { --w: 190px; } .gzrv-st.is-ex .gzrv-to { width: 130px; } }
 @media (min-width: 700px) and (min-height: 880px) { .gzrv-st { justify-content: flex-start; gap: 34px; --c: 76px; --m: 92px; } .gzrv h3, .gzrv-m { margin-bottom: auto; } .gzrv-m .gzrv-o { width: 130px; } .gzrv-m .gzrv-to b { font-size: 34px; } }
 @media (max-height: 720px) {
   .gzrv .gzdy.is-ridge { height: 120px; } .gzrv .gzdy .hd { height: 12px; } .gzrv .gzdy.is-ridge .rd .who { width: 32px; height: 43px; margin: -49px 0 0 -16px; } .gzrv .who i { width: 32px; height: 32px; } .gzrv .who::after { top: 31px; height: 12px; }

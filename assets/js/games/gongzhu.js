@@ -2022,7 +2022,7 @@
     match.round = R.createRound(hands, st.leader, st.mustLead, match.rules);
     if (HL && soloBots() && !AUTO) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
     // 亮牌：手里有可亮牌的人同时决定，最后一起亮出（不再一家一家轮着问——谁头上转倒计时就等于告诉大家他有特殊牌）
-    match.exHeld = null; match.exMine = null;
+    match.exHeld = null; match.exMine = null; match.exMe = false;   // exMe：明不明是我自己点的（托管 / 到点的不算），复盘看明牌要用
     if (GZTHINK) { think.t.forEach(clearTimeout); think.ends = [0, 0, 0, 0]; setThinking([]); }
     match.exposing = match.rules.expose
       ? [0, 1, 2, 3].filter((s) => R.EXPOSABLE.some((c) => hands[s].includes(c)) || (s === 0 && GZTHINK === 'b' && !match.tutorial))   // ?gzthink=b：没牌可明也问我
@@ -2849,7 +2849,7 @@
         must.filter((c) => !exposePick.includes(c)).forEach((c) => { const el = els.hand.querySelector('[data-card="' + c + '"]'); if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); } });
         return;
       }
-      timeouts = 0;
+      timeouts = 0; match.exMe = true;
       const held = ov.held.concat(exposePick.filter((c) => !ov.held.includes(c)));
       exposePick = [];
       if (HL) HL.expose(match, 'me');
@@ -3454,7 +3454,7 @@
   function revLog(r, subs) {
     const plays = [].concat(...r.history.map((h) => h.plays.map((p) => [p.seat, p.card])));
     if (r.history.length !== 13 || plays.length !== 52 || plays.some((p) => !(p[1] >= 0 && p[1] < 52))) return null;   // 中途进房、没看全的：不给
-    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
+    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, exMe: !!match.exMe, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
   }
   const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.tutorial && !match.demo && !watching());
   const REV_BTN = '<button type="button" class="gz-btn" data-rev><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>复盘</button>';
@@ -7313,7 +7313,7 @@
         return null;
       }
       if (my.pending >= 0) my.pending = -1;
-      if (action === 'expose') { my.exposeSent = null; ov.held = []; }   // 没送到：让我重新表态
+      if (action === 'expose') { my.exposeSent = null; ov.held = []; exMine(false); }   // 没送到：让我重新表态
       const g = my.inGame && my.st ? my.st.game : null;
       if (g && settledHere(g)) {   // 正停在两局之间 / 盘终：桌上没有要改回来的，别把看着的那一页关掉重开（2026-12-22 边界排查）
         my.readySent = !!(g.ready && g.ready[my.mySeat]);
@@ -7591,6 +7591,7 @@
         const gv = online.st.game;
         match.totals = rot(ev.totals);
         match.last = { roundNo: ev.roundNo, captured: r.captured.map((c) => c.slice()), scores: rot(ev.scores), ctx: R.scoreCtx(r), myEx: r.exposed.some((e) => e[1] === 0) };
+        match.exMe = exMine(null, { matchNo: gv.matchNo, roundNo: ev.roundNo });
         if (GZREV && !online.watching) match.last.rv = revOf(r, match.revSubs || []);
         keepRoundCaps(gv.matchNo, match.last);
         match.round = null;
@@ -7653,6 +7654,11 @@
     else if (!busy) dingMyTurn();
   }
   function exposeKey(gv) { return gv.matchNo + ':' + gv.roundNo; }
+  // 这一局明不明是不是我自己点的（复盘看明牌要用，见 match.exMe）：联机记在这个标签页里，中途刷新 / 重新同步也不丢。exMine(true / false) 记，exMine() 查
+  function exMine(on, gv) {
+    const k = online.st.code + ':' + exposeKey(gv || online.st.game);
+    try { if (on != null) sessionStorage.setItem('gz.exme.v1', on ? k : ''); return sessionStorage.getItem('gz.exme.v1') === k; } catch (_) { return false; }
+  }
 
   /* 明牌阶段我已经表过态（或没牌可明、没被问），别人还在想：桌子正中写一句「等其他玩家决定明牌」带倒数，
    * 不然桌上什么都不动，看着像卡住了。每半秒自己看一眼，阶段一过（或开始播事件 / 暂停）就自己撤掉。 */
@@ -7694,6 +7700,7 @@
   function onlinePlaySelected() {
     if (exposingMe()) {
       if (busy || !exposePick.length) return;
+      exMine(true);
       const cards = ov.held.concat(exposePick.filter((c) => !ov.held.includes(c)));
       exposePick = [];
       if (canExposeMore(cards)) {   // 还有能明的：先交这几张（带 more，服务器不算我表完），钟接着走
@@ -8961,12 +8968,13 @@
     if (quizOn()) { quizAnswer(false); return; }
     exposePick = [];
     if (match.online) {
+      exMine(true);
       busy = true; match.exposing = [];   // ov.held 留着：已经明了的（「好了」）照样显示到亮出来
       online.exposeSent = exposeKey(online.st.game);
       stopClock(); renderHand();
       onlineAct('expose', { cards: [] });
       othersExposeHint();
-    } else { busy = true; timeouts = 0; if (HL) HL.expose(match, 'me'); applyExpose(0, ov.held.slice()); }   // 「好了」：按已经明了的算
+    } else { busy = true; timeouts = 0; match.exMe = true; if (HL) HL.expose(match, 'me'); applyExpose(0, ov.held.slice()); }   // 「好了」：按已经明了的算
   });
   $('gzRulesBtn').addEventListener('click', showRules);
   $('gzSoundBtn').addEventListener('click', toggleSoundPanel);
