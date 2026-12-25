@@ -762,7 +762,7 @@
     }
     /* 扣猪币（2026-12-25 用户：余额底下写「−N」不好看，金币飞到买的东西上也奇怪；要金币涌向购买键，涌完弹窗自己关）。
      * r = { b0 买之前的余额, show 把页面画成买下以后的样子 }，钱这时已经扣好、存好了，下面只是演。
-     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它流进购买键（pour），流完弹窗关上，底下才换成买下以后的样子 */
+     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它流进购买键（pour），键跟着从下往上涨成金色，涨满弹窗关上，底下才换成买下以后的样子 */
     function payFx(r, root, m, shut) {
       const me = api.me(), yes = m && m.querySelector('[data-k="yes"]');
       const got = () => { root.__fly = 0; me.setCoins(bal()); if (root.isConnected) r.show(); if (m && m.isConnected) shut(); };
@@ -773,12 +773,15 @@
       m.appendChild(pill); pill.animate([{ opacity: 0 }, { opacity: 1 }], 160);
       pour(m, pill, yes, (k) => me.setCoins(Math.round(r.b0 + (b1 - r.b0) * k)), got);
     }
-    /* 一小股猪币从余额流进购买键（2026-12-25 用户：只有一排太单薄；四十多枚一大股、键涨成金色再打勾又「过于夸张」，所以收在中间）：
-     * 每枚大小、弧线、翻面的快慢略有不同，合成细细一股，到键前收拢；每落一枚键轻轻动一下。画布画，猪币先画成三种明暗的小图再贴。out(k) = 余额倒出去几成 */
+    /* 一小股猪币从余额流进购买键（2026-12-25 用户：只有一排太单薄；四十多枚一大股又「过于夸张」，所以收在中间；键涨成金色「是很好的设计」，留着）：
+     * 每枚大小、弧线、翻面的快慢略有不同，合成细细一股，到键前收拢；键按落进去的枚数从下往上涨成金色，每落一枚轻轻动一下。画布画，猪币先画成三种明暗的小图再贴。out(k) = 余额倒出去几成 */
     function pour(m, pill, yes, out, done) {
       const q = m.getBoundingClientRect(), a = pill.getBoundingClientRect(), b = yes.getBoundingClientRect(), W = q.width, H = q.height, dpr = Math.min(2, window.devicePixelRatio || 1);
       const cv = document.createElement('canvas'), x = cv.getContext('2d'), Au = window.GongzhuAudio, PI = Math.PI, R = 13, C = 36, rnd = Math.random, jt = (k) => (rnd() - 0.5) * 2 * k;
       cv.className = 'gzcb-pour'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); m.appendChild(cv);
+      const full = yes.cloneNode(true); full.classList.remove('gz-pr'); full.classList.add('gzcb-full'); full.removeAttribute('data-k'); full.setAttribute('aria-hidden', 'true'); full.tabIndex = -1;   // gz-pr = 按下变淡
+      full.style.cssText = 'left:' + yes.offsetLeft + 'px;top:' + yes.offsetTop + 'px;width:' + yes.offsetWidth + 'px;height:' + yes.offsetHeight + 'px;clip-path:inset(100% 0 -4px)';
+      yes.after(full);
       // 小图：正面三种明暗（翻过来的时候亮、暗轮着），同 COIN 那枚
       const at = document.createElement('canvas'), g = at.getContext('2d'), Z = Math.ceil(C * dpr * 1.5);
       at.width = Z * 3; at.height = Z;
@@ -798,7 +801,7 @@
         L.push({ t0, s, f: 520 + Math.min(150, D * 0.18) + jt(40), X0, Y0, X3, Y3, x1: X0 + dx * 0.08 + nx * bow * 0.9 + lane, y1: Y0 + dy * 0.12 + ny * bow * 0.9 - 6, x2: X3 - dx * 0.1 + nx * bow * 0.75, y2: Y3 - Math.max(90, Math.abs(dy) * 0.38) + ny * bow * 0.3, ph: rnd() * 2 * PI, w: (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 4), ax: rnd() * PI, aw: jt(1.6) });
       }
       const Q = L.slice().sort((c, d) => c.s - d.s), end = Math.max(...L.map((c) => c.t0 + c.f)) + 30;   // 小的在后、大的在前
-      let t0 = 0, was = 0, puff = 0, got = 0, rang = 0, over = false;
+      let t0 = 0, was = 0, puff = 0, got = 0, fill = 0, rang = 0, over = false;
       const fin = () => { if (over) return; over = true; cv.remove(); at.width = 0; done(); };
       const frame = (now) => {
         if (over) return;
@@ -821,10 +824,11 @@
         const dt = was ? Math.min(50, now - was) : 16; was = now;
         out(gone / N);
         if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coin'); } }
-        puff *= Math.pow(0.86, dt / 16);
-        yes.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
+        fill += (land / N - fill) * Math.min(1, dt / 70); puff *= Math.pow(0.86, dt / 16);
+        full.style.clipPath = 'inset(' + ((1 - fill) * 100).toFixed(1) + '% 0 -4px)';
+        yes.style.transform = full.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
         if (ms < end) { requestAnimationFrame(frame); return; }
-        out(1); yes.style.transform = ''; x.clearRect(0, 0, cv.width, cv.height); setTimeout(fin, 80);
+        out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height); setTimeout(fin, 180);
       };
       requestAnimationFrame(frame); setTimeout(fin, end + 1500);   // 切到后台画面会停：到点照样收尾
     }
