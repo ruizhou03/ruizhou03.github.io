@@ -486,11 +486,11 @@
     const tries = o.inferTries || 8;
     const dealer = o.dealer || null;           // (r, seat, rng) → 猜出来的局面；不给就按完整记牌猜
     const rootFilter = o.rootFilter || null;   // (r, seat, legal) → Set | null：根节点只搜这几张（高手档用 v2 网络筛前 2 张）
-    const util = (scores, s) => {
+    const util = o.util || ((scores, s) => {   // o.util：换掉搜索的目标（对家组队用 teamUtil）
       if (alpha === 1) return utility(scores, s, true);
       let x = 0; for (let k = 0; k < 4; k++) if (k !== s) x += scores[k];
       return scores[s] - alpha * x / 3;
-    };
+    });
     function node(parent, card, mover) { return { parent, card, mover, kids: [], n: 0, avail: 0, w: 0 }; }
     return function ismctsPolicy(r, seat, rng) {
       const legal = R.legalFor(r, seat);
@@ -910,6 +910,62 @@
       return c >= 0 ? c : policy(r, seat, rng);
     };
   }
+  /* ───── 对家组队（2026-12-25 预览 ?gzteam=b）：0+2 对 1+3，各算各的分再相加 ─────
+   * 不重新训练，只改两处，都用机器人对打量过（项目文件 gongzhu-team/sim/，两队分差，1 倍标准误）：
+   *   高手：搜索目标换成「我们队 − 他们队」，战术护栏在队友正赢着这一轮时不套 → 每局 +34.3 ± 12.9（600 副）；
+   *   普通：队友正赢着、我又没这门花色时不垫猪，其余照旧听网络 → +15.7 ± 2.0（5000 副），把猪扔给队友从 45% 降到 7%。
+   *         （「队友赢着就只垫没分的大牌」反而 −25.6 ± 4.8，别用）
+   *   入门：照旧只看牌面，也加上「不把猪垫给队友」。
+   * 档位名写成 teamEasy / teamNormal / teamHard，走同一个 policyForTier / exposerForTier。 */
+  const mateOf = (seat) => (seat + 2) % 4;
+  function teamUtil(scores, s) { return (scores[s] + scores[mateOf(s)] - scores[(s + 1) % 4] - scores[(s + 3) % 4]) / 2; }
+  // 队友正赢着这一轮、我没这门：能不垫猪就不垫，返回剩下能出的牌；否则 null
+  function sparePig(r, seat) {
+    const t = trickState(r);
+    if (!t || t.topSeat !== mateOf(seat)) return null;
+    const legal = R.legalFor(r, seat);
+    if (legal.length < 2 || !legal.includes(PIG) || r.hands[seat].some((c) => suitOf(c) === t.lead)) return null;
+    return legal.filter((c) => c !== PIG);
+  }
+  // 出牌策略不认「只准挑这几张」：先把猪从手里拿掉再问它
+  function withoutPig(policy, r, seat, rng) {
+    const d = R.cloneRound(r);
+    d.hands[seat] = d.hands[seat].filter((c) => c !== PIG);
+    return policy(d, seat, rng);
+  }
+  // free：队友赢着时也照策略自己的意思出（高手的搜索已经按两队之差算，不用替它挡）
+  function withMate(policy, free) {
+    return function mated(r, seat, rng) {
+      const t = trickState(r);
+      if (t && t.topSeat === mateOf(seat)) return !free && sparePig(r, seat) ? withoutPig(policy, r, seat, rng) : policy(r, seat, rng);
+      const c = tacticalMove(r, seat);
+      return c >= 0 ? c : policy(r, seat, rng);
+    };
+  }
+  // 只给高手往后模拟用：队友赢着、我没这门时垫最大的没分的牌（我最后一家就送他羊），其余同 counting
+  function mateCounting(r, seat, rng) {
+    const t = trickState(r);
+    if (t && t.topSeat === mateOf(seat) && !r.hands[seat].some((c) => suitOf(c) === t.lead)) {
+      const legal = R.legalFor(r, seat);
+      if (legal.length > 1) {
+        if (t.left === 0 && legal.includes(SHEEP)) return SHEEP;
+        const safe = legal.filter((c) => !R.isScoring(c));
+        if (safe.length) return maxBy(safe, rankOf);
+      }
+    }
+    return countingPolicy(r, seat, rng);
+  }
+  Object.assign(TIERS, {
+    teamEasy: () => (r, seat, rng) => (sparePig(r, seat) ? withoutPig(basicPolicy, r, seat, rng) : basicPolicy(r, seat, rng)),
+    teamNormal: () => {
+      const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
+      return withMate(w ? makeMlp(loadNet(w)) : countingPolicy);
+    },
+    teamHard: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
+      const roll = (r, seat, rng) => (rng() < 0.2 ? randomPolicy(r, seat, rng) : mateCounting(r, seat, rng));
+      return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: roll, util: teamUtil })), true);
+    },
+  });
   const tierCache = {};
   function policyForTier(tier) {
     return tierCache[tier] || (tierCache[tier] = (TIERS[tier] || TIERS.normal)());
@@ -922,6 +978,8 @@
     hardLite: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 30 }); },
     hardFull: () => EXPOSERS.hard(),
   };
+  // 对家组队：明牌照普通档那样按自己的分决定。试过改成按两队之差，没有差别（−5.7 ± 7.1，1600 副）
+  Object.assign(EXPOSERS, { teamEasy: EXPOSERS.easy, teamNormal: EXPOSERS.normal, teamHard: EXPOSERS.normal });
   const exposerCache = {};
   function exposerForTier(tier) {
     return exposerCache[tier] || (exposerCache[tier] = (EXPOSERS[tier] || EXPOSERS.normal)());
@@ -932,7 +990,7 @@
     trickState, unseenOf, marginal, moonThreatOf, determinize, rollout, utility,
     randomPolicy, basicPolicy, countingPolicy, makePimc, makeIsmcts, tacticalMove, withTactics, evidenceWeight,
     FEAT_DIM, baseFeatures, actionFeatures, mlpForward, makeMlp, loadNet,
-    makeMemory, inferredDeal, GEN2, v2Net,
+    teamUtil, makeMemory, inferredDeal, GEN2, v2Net,
     v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer,
   };
 });

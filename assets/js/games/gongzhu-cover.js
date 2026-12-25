@@ -72,6 +72,9 @@
       '终点': '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
       '明牌': '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',
     };
+    // 「对家组队」预览（?gzteam=b，gongzhu-team-pv.js）；没带开关时 A.team 是 null
+    const TM = A.team, team = () => !!(TM && S.team);
+    if (TM) ROW_IC['组队'] = TM.ICON;
     const row = (label, html) => '<div class="gzc-row"><span class="gzc-k">' +
       (ICON_B && ROW_IC[label] ? '<svg class="gzc-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '"><title>' + label + '</title>' + ROW_IC[label] + '</svg>' : label) +
       '</span><div class="gzc-v">' + html + '</div></div>';
@@ -90,9 +93,9 @@
     const botTier = (i) => (S.botTiers && S.botTiers[i]) || S.tier;
     const botTierMixed = () => !!(S.botTiers && S.botTiers.some((t, i) => t && botTier(i) !== S.tier));
     function botsHtml() {
-      return '<div class="gzc-bots">' + pendBots().map((b, i) =>
-        '<button type="button" class="gzc-bot" data-cv="bot" data-i="' + i + '" aria-label="' + esc(b.nick) + '：' + A.TIER_LABELS[botTier(i)] + '">' +
-        '<i class="gzc-av">' + A.face(b.avatar) + '</i><span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span></button>').join('') + '</div>';
+      return '<div class="gzc-bots' + (TM ? ' has-mate' : '') + '">' + pendBots().map((b, i) =>
+        '<button type="button" class="gzc-bot' + (team() && i === 1 ? ' is-mate' : '') + '" data-cv="bot" data-i="' + i + '" aria-label="' + esc(b.nick) + '：' + A.TIER_LABELS[botTier(i)] + '">' +
+        '<i class="gzc-av">' + A.face(b.avatar) + '</i><span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span>' + (team() && i === 1 ? TM.TAG : '') + '</button>').join('') + '</div>';
     }
     function botsForStart() {
       const b = pendBots();
@@ -109,7 +112,7 @@
     function roomsHtml() {
       const ec = E(), I = { lock: ec.lockIc, coin: ec.coin };
       return '<div class="gzc-rooms" role="group" aria-label="场次">' + TIER_OPTS.map(([k, t]) => {
-        const R = ec.ROOMS[k], lock = ec.locked(k);
+        const R = ec.ROOMS[k], lock = !team() && ec.locked(k);   // 组队预览不算猪币，哪一场都能打
         // 2026-12-07 用户：卡上只写场名（不标价）；门槛不够的照样能点选，只是「开始」变灰、写门槛；花多少写在「开始」上
         return '<button type="button" class="gzc-room' + (lock ? ' is-lock' : '') + '" data-room="' + k + '" aria-pressed="' + (S.tier === k) + '"><b>' + t + '</b>' +
           (lock ? '<i class="gzc-room-lk" aria-label="未到门槛">' + (I.lock || '') + '</i>' : '') + '</button>';
@@ -117,6 +120,7 @@
     }
     // 「开始」下面那行小字：入门不写；普通 / 高手写每局金币；没到门槛 → 变灰、写门槛
     function startTag() {
+      if (team()) return { off: false, html: '' };
       const ec = E(), R = ec.ROOMS[S.tier] || ec.ROOMS.normal;
       if (ec.locked(S.tier)) {
         // ?gzrelief=b（2026-12-12 用户）：「开始」照常红色，下面写这一场的门槛；点了弹救济粮卡（变灰了没人会去点，救济粮是福利）
@@ -132,6 +136,7 @@
       if (!btn || !E()) return;
       const t = startTag(), sm = btn.querySelector('small');
       btn.classList.toggle('is-off', t.off);
+      if (TM) btn.classList.toggle('is-team', team());
       btn.classList.toggle('is-short', !!t.short);
       btn.setAttribute('aria-disabled', String(t.off));
       if (sm && !btn.classList.contains('is-armed')) { sm.innerHTML = t.html; sm.classList.add('gzc-cost'); }
@@ -193,7 +198,7 @@
       const m = A.saved();
       if (!m) return;
       // 积分场的盘场次、对手都在开局时定死了：单子上点过别的场次只管新开的那一盘（2026-12-22 边界排查）
-      if (tierTouched && m.bots && !m.econ) { const fresh = A.drawBots(S.tier); if (fresh) m.bots = fresh; tierTouched = false; }   // 刚改过档位：接着打的这一盘也换成这一档的三位
+      if (tierTouched && m.bots && !m.econ && !m.team) { const fresh = A.drawBots(S.tier); if (fresh) m.bots = fresh; tierTouched = false; }   // 刚改过档位：接着打的这一盘也换成这一档的三位
       A.resume(m);
     }
     // 有存档时「新开一盘」要点两下：第一下变成「确定新开？」，3 秒内再点才开（一盘拱猪很长，别一碰就没了）
@@ -211,7 +216,7 @@
       return false;
     }
     function doNew(btn) {
-      if (E() && E().locked(S.tier)) {
+      if (E() && !team() && E().locked(S.tier)) {
         E().low(S.tier, (k) => pickRoom(k || 'easy'), () => doNew(btn)); return;
       }   // ?gzrelief=b：救济粮领够了「开始」= 再点一次开始
       if (E() && S.botTiers) { delete S.botTiers; pend = null; }   // 积分场：三家都是这一场的档位
@@ -379,7 +384,7 @@
     }
 
     /* ───── 单机设置单的内容 ───── */
-    const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
+    const soloRows = () => (TM ? row('组队', TM.seg(S)) : '') + row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
       (A.expB && E() ? row('明牌', expSegHtml()) : '') +
@@ -393,7 +398,7 @@
     const GZRES = (() => { const v = new URLSearchParams(location.search).get('gzres'); return v === '0' ? '' : 'c'; })();   // 2026-12-15 落选的 a / b 已删
     if (GZRES) document.documentElement.classList.add('gzres-' + GZRES);
     const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
-    const ofN = (m) => (m.econ && m.econ.n ? m.econ.n : 0);
+    const ofN = (m) => (m.team ? m.team.n : m.econ && m.econ.n ? m.econ.n : 0);
     function facesOf(m) {
       const me = A.me && A.me();
       return ['<i class="gzc-av is-me">' + (me && me.face.startsWith('svg:') ? A.face(me.face.slice(4)) : '我') + '</i>']
@@ -541,6 +546,15 @@
       if (rm && E()) {
         const k = rm.dataset.room;
         pickRoom(k, rm.closest('.gzc-sheet'));
+        return;
+      }
+      const tm = TM && e.target.closest('[data-team]');
+      if (tm) {   // 换成组队 / 个人：各有各的存档、门票和队友标记，整张单子重画
+        if (S.team === (tm.dataset.team === '1')) return;
+        S.team = tm.dataset.team === '1';
+        A.saveSettings();
+        const body = tm.closest('.gzc-body');
+        body.innerHTML = soloHtml(); paintStart(body); bindSwipe(body);
         return;
       }
       const b = e.target.closest('[data-cv]');

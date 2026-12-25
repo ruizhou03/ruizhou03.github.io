@@ -94,6 +94,6 @@ test('教程「上一步」：翻看时锁住出牌，走回来接着原来停�
 /* 12 月初以前的老存档没有机器人名字、没有场次：一局都没打完的，「继续对局」卡上只有自己一个头像、一个 0（2026-12-22 用户以为是学完教程凭空开的一盘） */
 test('空的老存档不再摆出「继续对局」卡', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'games', 'gongzhu.js'), 'utf8');
-  const load = js.slice(js.indexOf('  function loadSaved() {'), js.indexOf('  function loadSaved() {') + 1400);
+  const load = js.slice(js.indexOf('  function loadSaved('), js.indexOf('  function loadSaved(') + 1400);
   assert.match(load, /if \(!m\.bots\) \{[\s\S]*if \(!m\.econ && !m\.last && !\(m\.roundNo > 1\)\)[\s\S]*return null; \}\s*m\.bots = drawBots\(\);/);
 });

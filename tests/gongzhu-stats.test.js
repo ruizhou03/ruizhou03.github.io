@@ -279,7 +279,7 @@ test('同一盘同一局、同一盘的名次奖只记一次（两个标签页�
 test('手里这盘比存档旧（别的标签页打到更后面 / 换了新盘）才算过时；没存成过的不比', () => {
   const box = {};
   const at = pick(/ {2}const soloAt = .*\n/), fn = pick(/ {2}function soloStale\(m\) \{[\s\S]*?\n {2}\}/);
-  const make = new Function('box', 'keptSeeds', `const STORE_KEY = 'm', VERSION = 1, readJSON = (k) => box[k] || null;${at}${fn}
+  const make = new Function('box', 'keptSeeds', `const keyOf = (team) => (team ? 'tm' : 'm'), VERSION = 1, readJSON = (k) => box[k] || null;${at}${fn}
     return soloStale;`);
   const m = (seed, roundNo, trickNo, over) => ({ seed, roundNo, over: !!over, last: roundNo > 1 ? {} : null, round: trickNo == null ? null : { trickNo, trick: [] } });
   const stale = make(box, new Set([1]));
@@ -292,6 +292,7 @@ test('手里这盘比存档旧（别的标签页打到更后面 / 换了新盘�
   put(m(1, 3, null, true)); assert.equal(stale(m(1, 3, 12)), true);
   put(m(2, 1, 0)); assert.equal(stale(m(1, 3, 12)), true);
   assert.equal(stale(m(9, 1, 0)), false);          // 这一页没存成过第 9 盘：存档是别的，不能信
+  assert.equal(stale(Object.assign(m(1, 3, 12), { team: { n: 3 } })), false);   // 组队（预览）另存一份，不和各打各的那份比
 });
 
 test('后台线程不回话：到点改用本机算法、迟到的结果丢掉、它回话以后接着用', async () => {

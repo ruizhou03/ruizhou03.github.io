@@ -15,6 +15,7 @@
   const ADV_KEY = 'gz.tutadv.v1';        // 学过进阶教程（明牌）
   const EXPOSE_TIP_KEY = 'gz.exposetip.v1';   // 正式对局里第一次碰到明牌的小提示，出过一次就不再出
   const STORE_KEY = 'gz.match.v1';
+  const TM = window.GongzhuTeam || null;   // 「对家组队」预览（?gzteam=b，gongzhu-team-pv.js）：没带开关时是 null，下面凡是 TM / match.team 的地方都不走
   const CAPS_KEY = 'gz.roundcaps.v1';   // 联机「每局得分」里各家吃了什么（见 keepRoundCaps）
   const SETTINGS_KEY = 'gz.settings.v1';
   const VERSION = '20261101d';   // 加了规则开关和亮牌，局面结构变了，旧存档作废
@@ -573,6 +574,13 @@
     // 规则在开盘时定下，中途改设置从下一盘起生效
     // ?gzhome=b：玩法变体拿掉了——只认终点，其余一律标准（以前改过的变体不再带进来）
     match = { rules: R.normalizeRules(HOME_B ? { end: settings.rules.end } : settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
+    // 组队预览：打满局数比两队总分；不算猪币，也不看场次门槛
+    if (teamOn()) {
+      match.team = { n: [1, 3, 6, 9].includes(settings.econN) ? settings.econN : 6, tier: settings.tier };
+      match.rules = R.normalizeRules(Object.assign({}, match.rules, { end: 'none', expose: !!settings.expose }));
+      applySoloIdentity();
+      return;
+    }
     // ?gzecon=b 积分场：这一盘记下场次；余额不够这一场的门槛 → 换到够得着的最高一场（再来一盘时可能发生）
     const ec = mePv && mePv.econ;
     if (ec) {
@@ -622,10 +630,13 @@
     syncBarPv();
     buildSeats();
   }
+  // 组队和各打各的各存各的一份，互不影响；开局单上选着哪种，「继续对局」就是哪种的那一盘
+  const teamOn = () => !!(TM && settings.team);
+  const keyOf = (team) => (team ? TM.KEY : STORE_KEY);
   function save() {
     if (match.tutorial || match.online || match.demo || match === soloDropped) return;   // 左滑清掉的那盘不再存回去（2026-12-22 边界排查：进一次联机它又回来了）
     if (soloStale(match)) return;
-    if (writeJSON(STORE_KEY, { v: VERSION, match })) keptSeeds.add(match.seed);
+    if (writeJSON(keyOf(match.team), { v: VERSION, match })) keptSeeds.add(match.seed);
   }
   /* 同一盘开在两个标签页（2026-12-22 边界排查）：另一页可能已经打到更后面、打完、或换了新的一盘，这一页手里的就旧了——以存档为准，
    * 旧的既不接着打、也不盖回去。只在这一页确实存成过 / 读出过这一盘时才拿存档来比（存不进本机时存档是老的，不能信） */
@@ -633,10 +644,10 @@
   const soloAt = (m) => (m.over ? 1e6 : 0) + (m.roundNo | 0) * 100 + (m.round ? m.round.trickNo * 4 + m.round.trick.length : m.last ? 99 : 0);
   function soloStale(m) {
     if (!keptSeeds.has(m.seed)) return false;
-    const s = readJSON(STORE_KEY), x = s && s.v === VERSION ? s.match : null;
+    const s = readJSON(keyOf(m.team)), x = s && s.v === VERSION ? s.match : null;
     return !!x && (x.seed !== m.seed || soloAt(x) > soloAt(m));
   }
-  const soloNow = (m) => (soloStale(m) ? loadSaved() : m);   // 存档里的已经打完 = null
+  const soloNow = (m) => (soloStale(m) ? loadSaved(!!m.team) : m);   // 存档里的已经打完 = null
   /* 单机身份（预览 ?gzmenu=me-a|me-b）：单机也用联机那套名字和矢量头像，名字和联机共用 GamesShell.Identity，头像记在本机；
    * 没设过就随机起一个（同百变小咪）。不带预览参数时仍是一个「我」字 */
   const PROFILE_KEY = 'gz.profile.v1';
@@ -1874,8 +1885,9 @@
     syncHeartsX2();
     for (let s = 0; s < 4; s++) renderSeat(s);
     if (rimPv) rimPv.sync();
+    if (TM) TM.table({ app: els.app, seats: els.seats, bar: els.roundNo.closest('.gz-topleft'), match: () => match, scores: showScores });
     if (match.online && match.lobby) return;
-    els.roundNo.textContent = match.tutorial ? (match.adv ? '明牌教程' : '新手教程') : '第 ' + match.roundNo + (match.econ && match.econ.n && mePv && mePv.econ ? ' / ' + match.econ.n : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
+    els.roundNo.textContent = match.tutorial ? (match.adv ? '明牌教程' : '新手教程') : '第 ' + match.roundNo + (match.team ? ' / ' + match.team.n : match.econ && match.econ.n && mePv && mePv.econ ? ' / ' + match.econ.n : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
   }
 
   /* 这一轮打什么花色：首家出牌后，桌子正中淡淡浮出一个大花色（压在牌下面），一轮结束放特效 / 收牌前就淡掉，
@@ -2140,7 +2152,7 @@
     if (showing) ({ hands, plays: showing.plays } = showPick(match.rules, false, match.pigTaker));
     const st = R.roundStart(match.rules, hands, match.roundNo === 1, match.pigTaker);
     match.round = R.createRound(hands, st.leader, st.mustLead, match.rules);
-    if (HL && soloBots() && !AUTO) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
+    if (HL && soloBots() && !AUTO && !match.team) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
     // 亮牌：手里有可亮牌的人同时决定，最后一起亮出（不再一家一家轮着问——谁头上转倒计时就等于告诉大家他有特殊牌）
     match.exHeld = null; match.exMine = null; match.exMe = false;   // exMe：明不明是我自己点的（托管 / 到点的不算），复盘看明牌要用
     if (GZTHINK) { think.t.forEach(clearTimeout); think.ends = [0, 0, 0, 0]; setThinking([]); }
@@ -2778,6 +2790,7 @@
   function seatTier(seat) {
     if (seat === 0) return null;
     const b = soloBots();
+    if (b && match.team) return match.team.tier;
     if (b && match.econ) return match.econ.tier;   // 积分场：机器人就是这一场的档位，中途在主页单子上点别的场次只管下一盘（2026-12-22 边界排查：以前高手场的赔率能打入门机器人）
     return (b && b[seat - 1] && b[seat - 1].tier) || settings.tier;
   }
@@ -2826,7 +2839,7 @@
   // catchup：回来时已经打到下一局了，把上一局补记上（只补我确实在打的那一盘；记过的不会重复）
   function statsNote(catchup) {
     const S = window.GongzhuStats;
-    if (!S || !S.note || !match || match.tutorial || match.demo || match.lobby || watching()) return;
+    if (!S || !S.note || !match || match.team || match.tutorial || match.demo || match.lobby || watching()) return;
     const rec = match.online && match.over && online.st.record;
     try {
       S.note({
@@ -3377,7 +3390,7 @@
   /* 名次奖：最后一局结算的同一刻就入账、记进存档（match.endPaid），领奖台只演动画。
    * 以前要等点了「查看排行榜」才发，这时刷新 / 关掉页面，名次奖就没了（垫底的也能躲掉）——2026-12-22 边界排查 */
   function bookEnd() {
-    if (!GZEND || GZPV || !mePv || !match.over || match.endPaid || match.online || match.demo || match.tutorial) return;
+    if (!GZEND || GZPV || !mePv || !match.over || match.team || match.endPaid || match.online || match.demo || match.tutorial) return;
     const { order, rank, losers } = finalData();
     const first = firstPay('e'), pays = first ? endPays(order, rank, losers) : null, my = first ? pays[0] : 0;
     if (first) mePv.pay(my, my < 0 ? '当猪' : '名次奖', pays.r);   // 0 也记：流水要写得出第三名
@@ -3398,7 +3411,7 @@
 
   function finishRound() {
     bookRound();
-    settleOnTable(() => { if (match.over) matchEndSound(); else roundEndSound(match.last.scores[0]); showSettlement(); });
+    settleOnTable(() => { if (match.over) matchEndSound(); else roundEndSound(match.team ? teamLead(match.last.scores) : match.last.scores[0]); showSettlement(); });
   }
   // 这一局入账：累计分、猪币、战绩一起记好并存档（画面由 finishRound 接着演）
   function bookRound() {
@@ -3408,12 +3421,13 @@
     const scores = R.roundScores(r);
     for (let s = 0; s < 4; s++) match.totals[s] += scores[s];
     match.pigTaker = r.pigTaker;
-    if (GZEXP && !match.online && !match.demo && !match.tutorial && !match.rules.expose) expAskDue = true;   // 打完一局不明牌的：回主页面时问一次要不要试明牌
+    if (GZEXP && !match.online && !match.demo && !match.tutorial && !match.team && !match.rules.expose) expAskDue = true;   // 打完一局不明牌的：回主页面时问一次要不要试明牌
     match.last = { roundNo: match.roundNo, captured: r.captured.map((c) => c.slice()), scores, ctx: R.scoreCtx(r), myEx: r.exposed.some((e) => e[1] === 0) };
     if (GZREV) match.last.rv = revOf(r, subs);
     match.history = (match.history || []).concat([match.last]);   // 每局得分：这一盘每一局的分和各家吃了什么
     match.round = null;
     match.over = R.isMatchOver(match.totals, match.rules, match.roundNo);
+    if (match.team) { match.over = match.roundNo >= match.team.n; if (match.over) match.losers = TM.losers(match.totals); }
     // 积分场：一盘固定 8 局；每局打完当场入账（扣入场 + 按分差换积分），结算页上再演一遍金币飞进余额
     if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
       const e = match.econ;
@@ -3445,11 +3459,13 @@
     schedule(then, reduceMotion() ? 300 : SETTLE_HOLD);
   }
 
+  function teamLead(scores) { const [a, b] = TM.sums(scores); return a - b; }   // 我们队比他们队多几分
   function roundEndSound(mine) { snd(mine > 0 ? 'win' : mine < 0 ? 'lose' : 'even'); }
   /* 一盘结束按这一盘的名次放（不看最后一局）：累计分并列最高 = 赢，并列最低 = 输（规则里并列最低都当猪；
    * 「不设终点」被叫停不评猪，垫底也放输），中间两名 = 平；四家同分 = 平。观战没有「我」，放平 */
   function matchOutcome() {
     if (match.online && watching()) return 'even';
+    if (match.team) { const x = teamLead(match.totals); return x > 0 ? 'win' : x < 0 ? 'lose' : 'even'; }
     const t = match.totals, hi = Math.max(...t), lo = Math.min(...t);
     if (hi === lo) return 'even';
     return t[0] === hi ? 'win' : t[0] === lo ? 'lose' : 'even';
@@ -3460,7 +3476,7 @@
 
   // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手
   const HARD_OLD = new URLSearchParams(location.search).get('gzhard') === '0';
-  const aiTier = (t) => (HARD_OLD && t === 'hard' ? 'hardFull' : t);
+  const aiTier = (t) => (match && match.team ? TM.tier(t) : HARD_OLD && t === 'hard' ? 'hardFull' : t);   // 组队：同一档里会配合队友的那种
   let worker = null, workerOk = true, reqId = 0;
   const pending = new Map();
   /* 后台线程卡住（多半是网络文件下到一半不动了）：以前会一直等，机器人永远不出牌（2026-12-22 边界排查）。
@@ -3626,7 +3642,7 @@
     if (r.history.length !== 13 || plays.length !== 52 || plays.some((p) => !(p[1] >= 0 && p[1] < 52))) return null;   // 中途进房、没看全的：不给
     return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, exMe: !!match.exMe, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
   }
-  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.tutorial && !match.demo && !watching());
+  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.tutorial && !match.demo && !match.team && !watching());   // 组队先不给复盘：它按「我自己多得多少」评，会把帮队友的牌说成打错
   const REV_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>';
   const REV_BTN = '<button type="button" class="gz-btn" data-rev>' + REV_IC + '复盘</button>';
   function openReview(h, next) {
@@ -3666,13 +3682,13 @@
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
     if (match.tutorial) tutTrk('done');
     const title = match.tutorial ? (GZTEACH ? '恭喜你！<small>' + (match.adv ? '学完了「明牌教程」' : '成功入门「拱猪」') + '</small>' : match.adv ? '明牌教程完成' : '恭喜，学会了基本玩法') : over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
-    const table = GZRES ? resBars(order, last, losers, meRow) :
+    const table = match.team ? teamBars(last) : GZRES ? resBars(order, last, losers, meRow) :
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
     const canClose = !lastStep && settleClosable();
     openDialog(
       '<h2>' + title + '</h2>' + (canClose ? '<button type="button" class="gzr2-x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' : '') + econStrip(last) + table +
       (match.tutorial && match.adv && !GZLEARN ? '<p class="gz-tut-tip">' + inlineCards(TADV().TIP) + '</p>' : '') +   // ?gzlearn=b：进阶教程完成页不加说明（用户 2026-12-09）
-      '<div class="gz-actions">' + (lastStep ? '<button type="button" class="gz-btn gz-btn-primary" data-act="to-final" data-autofocus>查看排行榜</button>' : settleActions()) + '</div>',
+      '<div class="gz-actions">' + (lastStep ? '<button type="button" class="gz-btn gz-btn-primary" data-act="to-final" data-autofocus>' + (match.team ? '查看结果' : '查看排行榜') + '</button>' : settleActions()) + '</div>',
       (d) => {
         const go = d.querySelector('.gz-dialog-foot .gz-btn-primary');
         if (canRev(last) && go && (lastStep || !match.over)) {
@@ -3948,6 +3964,38 @@
       else bal.querySelector('b').textContent = fmtN(e.bal0);
     }, 350);
   }
+  /* 一根条（2026-12-07 用户：累计和这一局别拆成两根；变短也别用虚线框）：
+   * 实心 = 上一局和这一局都有的那截（颜色看现在的正负：正绿负红）；
+   * 斜纹 = 这一局变了的那截，颜色看这一局是加分（绿斜纹）还是减分（红斜纹）——
+   *   +60 → +100：实心绿 0~60 + 绿斜纹 60~100；+100 → +60：实心绿 0~60 + 红斜纹 60~100（淡一点：已经不算在累计里）；
+   *   −100 → −60：实心红 0~−60 + 绿斜纹 −60~−100（淡）；翻边：没有实心，两边都是这一局的斜纹 */
+  function barSegs(a, b, d, S) {   // a = 上一局的累计，b = 现在的，d = 这一局，S = 刻度（两边各到 ±S）
+    const pct = (v) => 50 + (v / S) * 50;
+    const dir = d > 0 ? 'is-up' : 'is-dn';
+    const parts = [];   // [from, to, 类, 是否最外]
+    const same = a !== 0 && b !== 0 && (a > 0) === (b > 0);
+    if (same) {
+      const k = Math.abs(a) < Math.abs(b) ? a : b, far = Math.abs(a) < Math.abs(b) ? b : a;
+      parts.push([0, k, 'gzb-keep ' + (b > 0 ? 'is-pos' : 'is-neg'), k === far]);
+      if (d !== 0) parts.push([k, far, 'gzb-chg ' + dir + (far === a ? ' is-out' : ''), true]);
+    } else if (d !== 0) {
+      if (a !== 0) parts.push([0, a, 'gzb-chg ' + dir + ' is-out', true]);
+      if (b !== 0) parts.push([0, b, 'gzb-chg ' + dir, true]);
+    } else if (b !== 0) parts.push([0, b, 'gzb-keep ' + (b > 0 ? 'is-pos' : 'is-neg'), true]);
+    /* 每一边的几截装进一个外壳，圆头画在外壳上（2026-12-07 用户：最外那截很短时圆角被压扁成方头，和别人的不统一） */
+    return [-1, 1].map((sg) => {
+      const ps = parts.filter(([f, to]) => (f + to) * sg > 0);
+      const e = Math.max(0, ...ps.map(([f, to]) => Math.max(Math.abs(f), Math.abs(to))));
+      if (!ps.length || Math.abs(pct(e) - pct(0)) < 0.01) return '';
+      const inner = ps.map(([f, to, c]) => {
+        const lo = Math.min(Math.abs(f), Math.abs(to)), hi = Math.max(Math.abs(f), Math.abs(to));
+        const l = sg > 0 ? lo / e * 100 : (e - hi) / e * 100, w = (hi - lo) / e * 100;
+        return w > 0.01 ? '<i class="' + c + (sg < 0 ? ' at-l' : ' at-r') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>' : '';
+      }).join('');
+      const w = Math.abs(pct(e) - pct(0)), at = sg > 0 ? 'left:' + pct(0).toFixed(2) : 'right:' + (100 - pct(0)).toFixed(2);   // 靠 0 那头固定，太短时往外撑到最短宽
+      return '<i class="gzb-side ' + (sg < 0 ? 'at-l' : 'at-r') + '" style="' + at + '%;width:' + w.toFixed(2) + '%">' + inner + '</i>';
+    }).join('');
+  }
   /* ?gzres=b 每局结算的条形版：刻度 = 这桌最大的 |累计|（至少 300）再留一成余量；以 0 为中线；刻度够得着 −1000 时画一道虚线（到这儿就是猪，只在「到 −1000 结束」时画） */
   function resBars(order, last, losers, meRow, tot) {
     const t = tot || match.totals, prev = t.map((x, s) => x - last.scores[s]);
@@ -3956,37 +4004,8 @@
     const S0 = GZSCALE ? prevBarScale(prev, last) : S;   // 上一局结算页用的刻度：不一样就先演一遍换刻度（growBars）
     const pct = (v) => 50 + (v / S) * 50;
     const cls = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
-    /* 一根条（2026-12-07 用户：累计和这一局别拆成两根；变短也别用虚线框）：
-     * 实心 = 上一局和这一局都有的那截（颜色看现在的正负：正绿负红）；
-     * 斜纹 = 这一局变了的那截，颜色看这一局是加分（绿斜纹）还是减分（红斜纹）——
-     *   +60 → +100：实心绿 0~60 + 绿斜纹 60~100；+100 → +60：实心绿 0~60 + 红斜纹 60~100（淡一点：已经不算在累计里）；
-     *   −100 → −60：实心红 0~−60 + 绿斜纹 −60~−100（淡）；翻边：没有实心，两边都是这一局的斜纹 */
     return '<div class="gzb" data-s="' + S + '" data-s0="' + S0 + '">' + order.map((s) => {
-      const a = prev[s], b = t[s], d = last.scores[s];
-      const dir = d > 0 ? 'is-up' : 'is-dn';
-      const parts = [];   // [from, to, 类, 是否最外]
-      const same = a !== 0 && b !== 0 && (a > 0) === (b > 0);
-      if (same) {
-        const k = Math.abs(a) < Math.abs(b) ? a : b, far = Math.abs(a) < Math.abs(b) ? b : a;
-        parts.push([0, k, 'gzb-keep ' + (b > 0 ? 'is-pos' : 'is-neg'), k === far]);
-        if (d !== 0) parts.push([k, far, 'gzb-chg ' + dir + (far === a ? ' is-out' : ''), true]);
-      } else if (d !== 0) {
-        if (a !== 0) parts.push([0, a, 'gzb-chg ' + dir + ' is-out', true]);
-        if (b !== 0) parts.push([0, b, 'gzb-chg ' + dir, true]);
-      } else if (b !== 0) parts.push([0, b, 'gzb-keep ' + (b > 0 ? 'is-pos' : 'is-neg'), true]);
-      /* 每一边的几截装进一个外壳，圆头画在外壳上（2026-12-07 用户：最外那截很短时圆角被压扁成方头，和别人的不统一） */
-      const seg = [-1, 1].map((sg) => {
-        const ps = parts.filter(([f, to]) => (f + to) * sg > 0);
-        const e = Math.max(0, ...ps.map(([f, to]) => Math.max(Math.abs(f), Math.abs(to))));
-        if (!ps.length || Math.abs(pct(e) - pct(0)) < 0.01) return '';
-        const inner = ps.map(([f, to, c]) => {
-          const lo = Math.min(Math.abs(f), Math.abs(to)), hi = Math.max(Math.abs(f), Math.abs(to));
-          const l = sg > 0 ? lo / e * 100 : (e - hi) / e * 100, w = (hi - lo) / e * 100;
-          return w > 0.01 ? '<i class="' + c + (sg < 0 ? ' at-l' : ' at-r') + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>' : '';
-        }).join('');
-        const w = Math.abs(pct(e) - pct(0)), at = sg > 0 ? 'left:' + pct(0).toFixed(2) : 'right:' + (100 - pct(0)).toFixed(2);   // 靠 0 那头固定，太短时往外撑到最短宽
-        return '<i class="gzb-side ' + (sg < 0 ? 'at-l' : 'at-r') + '" style="' + at + '%;width:' + w.toFixed(2) + '%">' + inner + '</i>';
-      }).join('');
+      const a = prev[s], b = t[s], d = last.scores[s], seg = barSegs(a, b, d, S);
       return '<div class="gzb-row' + (meRow(s) ? ' is-me' + (d > 0 ? ' me-up' : d < 0 ? ' me-dn' : '') : '') + (losers.includes(s) ? ' loser' : '') + '" data-seat="' + s + '">' +
         '<div class="gzb-top"><span class="gzb-avw"><span class="gzb-av">' + faceHtml(AVATARS[s]) + '</span></span><span class="gzb-nm">' + (GZNAME ? '<span class="gzb-nt">' + esc(NAMES[s]) + '</span>' : esc(NAMES[s])) + (losers.includes(s) ? '<i class="gzb-pig" role="img" aria-label="当猪">' + ART.pig + '</i>' : '') + '</span>' +
         '<span class="gz-res-caps gz-caps"></span><span class="gzb-d gz-num ' + cls(d) + '">' + signed(d) + '</span></div>' +
@@ -3994,6 +4013,12 @@
         seg + '<i class="gzb-zero" style="left:' + pct(0).toFixed(2) + '%"></i>' +
         '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
     }).join('') + '</div>';
+  }
+  function teamBars(last) {
+    const now = TM.sums(match.totals), prev = now.map((x, i) => x - TM.sums(last.scores)[i]);
+    const h = roundHistory().find((x) => x.roundNo === last.roundNo - 1), pp = h ? prev.map((x, i) => x - TM.sums(h.scores)[i]) : prev;
+    const big = (...a) => Math.max(...[].concat(...a).map(Math.abs));
+    return TM.bars({ last, totals: match.totals, S: scaleFor(big(now, prev)), S0: last.roundNo <= 1 ? 500 : scaleFor(big(prev, pp)), segs: barSegs, face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) });
   }
   // 这一局的斜纹从靠 0 的一头长出来（离开累计的那截：从外头往里缩回去似的淡入）
   /* 刻度（2026-12-07 用户，分两种）：0 永远在正中、两边对称 ±S；条上不标刻度数字，只看长短。
@@ -4103,7 +4128,32 @@
       x.animate([{ clipPath: left ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: base + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     });
   }
+  // 组队打完：两座台子各站一队，赢的高；输的那队两个人头上各落一只猪
+  function showTeamFinal() {
+    const intro = !match.finShown, losers = match.losers || [];
+    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, losers, face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]), pig: pigOn() }) +
+      '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
+      d.classList.add('is-final', 'is-final-p');
+      settleBox(d, true);
+      if (window.GongzhuDay && window.GongzhuDay.podium) window.GongzhuDay.podium(d);
+      dyeNames();
+      bindSettle(d);
+      if (!intro) return;
+      [...d.querySelectorAll('.gzp-pod')].sort((a, b) => a.classList.contains('is-p1') - b.classList.contains('is-p1')).forEach((p, j) => podIn(p, 120 + j * 260));
+      const pigs = d.querySelectorAll('.gz-fin-pig'), sounds = [];
+      pigs.forEach((p, i) => { const land = dropPig(p, 1050 + i * 160); if (!i) sounds.push([land, 'pig']); });
+      runFinIntro(d, (pigs.length ? 1050 + (pigs.length - 1) * 160 + 640 : 1050) + 200, sounds);
+    });
+  }
+  // 一座台子从底下长出来，人随后落到台上，第一名冒一圈金光
+  function podIn(p, at) {
+    p.querySelector('.gzp-blk').animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1.06)', offset: 0.75 }, { transform: 'scaleY(1)' }], { duration: 460, delay: at, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
+    p.querySelectorAll('.gzp-blk > *').forEach((n) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: at + 380, fill: 'backwards' }));
+    p.querySelectorAll('.gz-fin-av, .gz-fin-nm, .gz-fin-tot').forEach((n) => n.animate([{ transform: 'translateY(-36px)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 440, delay: at + 300, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
+    if (p.classList.contains('is-p1')) p.querySelectorAll('.gz-fin-av').forEach((n) => n.animate([{ boxShadow: '0 0 0 3px var(--pc), 0 0 0 0 rgba(233,196,106,.9)' }, { boxShadow: '0 0 0 3px var(--pc), 0 0 0 18px rgba(233,196,106,0)' }], { duration: 800, delay: at + 640, fill: 'backwards' }));
+  }
   function showFinal() {
+    if (match.team) { showTeamFinal(); return; }
     const { t, losers, me, order, rank, tally } = finalData();
     const intro = !match.finShown;   // 联机里等房主时会重画，只有第一次放入场
     const face = (s) => '<span class="gz-fin-face">' + faceHtml(AVATARS[s]) + '</span>';
@@ -4196,10 +4246,7 @@
           const p = d.querySelector('.gzp-pod' + sel);
           if (!p) return;
           const at = 120 + j * 220;
-          p.querySelector('.gzp-blk').animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1.06)', offset: 0.75 }, { transform: 'scaleY(1)' }], { duration: 460, delay: at, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
-          p.querySelectorAll('.gzp-blk > *').forEach((n) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: at + 380, fill: 'backwards' }));
-          p.querySelectorAll('.gz-fin-av, .gz-fin-nm, .gz-fin-tot').forEach((n) => n.animate([{ transform: 'translateY(-36px)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 440, delay: at + 300, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
-          if (sel === '.is-p1') p.querySelector('.gz-fin-av').animate([{ boxShadow: '0 0 0 3px var(--pc), 0 0 0 0 rgba(233,196,106,.9)' }, { boxShadow: '0 0 0 3px var(--pc), 0 0 0 18px rgba(233,196,106,0)' }], { duration: 800, delay: at + 640, fill: 'backwards' });
+          podIn(p, at);
         });
         d.querySelectorAll('.gzp-rest li').forEach((li, i) => li.animate([{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 900 + i * 70, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
         end = 1150;
@@ -4367,7 +4414,7 @@
         (many ? '<div class="gzsc-sep" aria-hidden="true"><span>每局</span></div><div class="gzsc-list">' + list.map((h, i) => '<div class="gzsc-r gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"' + (h.captured ? ' role="button" tabindex="0"' : '') + '><span class="gzsc-k">第 ' + h.roundNo + ' 局' +
           (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</span>' + h.scores.map(cell).join('') + '</div>').join('') + '</div>' : '') + '</div>';
     }
-    openDialog('<h2>分数</h2><div class="gzsc-body">' + body + '</div>' +
+    openDialog('<h2>分数</h2><div class="gzsc-body">' + (match.team && list.length ? TM.line(match.totals) : '') + body + '</div>' +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
         d.classList.add('gzsc-dlg');
@@ -9324,20 +9371,21 @@
   }
   /* 单机「继续对局」卡左滑清除（2026-12-13 用户：照联机「回到房间」卡）：删掉存档；内存里暂停着的那一盘记下来不再认 */
   let soloDropped = null;
-  function curSolo() { return soloBots() && match !== soloDropped ? soloNow(match) : loadSaved(); }
+  const sameMode = () => soloBots() && !!match.team === teamOn();   // 桌上这一盘就是开局单上选着的那种
+  function curSolo() { return sameMode() && match !== soloDropped ? soloNow(match) : loadSaved(teamOn()); }
   function forgetSolo() {
     if (soloEc(curSolo())) endSolo();   // 左滑「清除」：滑开再点、或用力一滑，已经算确认过了，不再弹窗问（2026-12-23 用户）
-    if (soloBots()) soloDropped = match;
+    if (sameMode()) soloDropped = match;
     if (tut && tut.saved) tut.saved = null;
-    try { localStorage.removeItem(STORE_KEY); } catch (_) { /* ignore */ }
+    try { localStorage.removeItem(keyOf(teamOn())); } catch (_) { /* ignore */ }
     coverNoSolo();
   }
   function coverNoSolo() {   // 主页面「单机」上的小黄点 / 「接着打」一行撤掉
     const b = $('gzCover') && $('gzCover').querySelector('[data-cover="solo"]');
     if (b) { b.classList.remove('has-dot'); const sm = b.querySelector('small'); if (sm && sm.textContent.startsWith('接着打')) { sm.textContent = ''; sm.hidden = true; } }
   }
-  function loadSaved() {
-    const saved = readJSON(STORE_KEY);
+  function loadSaved(team = teamOn()) {
+    const saved = readJSON(keyOf(team));
     if (!saved || saved.v !== VERSION || !saved.match || saved.match.over || !saneMatch(saved.match)) return null;
     const m = saved.match;
     if (!m.bots) {   // 12 月初以前的老存档：没有机器人名字、也没有场次
@@ -9804,7 +9852,7 @@
       swipeB: GZSWIPE, forgetHomeRoom, forgetSolo,
       openDialog, closeDialog, toast, coverStep, esc,
       econ: () => (mePv ? mePv.econ : null),
-      expB: GZEXP,
+      expB: GZEXP, team: TM,
     });
   } catch (_) { coverUi = null; }
 

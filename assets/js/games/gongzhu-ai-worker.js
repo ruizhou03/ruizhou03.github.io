@@ -1,11 +1,12 @@
 /* 拱猪 AI 后台线程：搜索类 AI 每步几十毫秒，放这里免得卡住动画。
  * 出牌 { id, round, seat, tier, seed } → { id, card }
- * 亮牌 { id, kind: 'expose', round, seat, tier, seed } → { id, cards } */
+ * 亮牌 { id, kind: 'expose', round, seat, tier, seed } → { id, cards }
+ * tier 除了三档，还有对家组队的 teamEasy / teamNormal / teamHard（见 gongzhu-ai.js） */
 importScripts('/assets/js/games/gongzhu-rules.js' + self.location.search, '/assets/js/games/gongzhu-ai.js' + self.location.search);
 
 let netLoaded = false, v2Loaded = false;
 function loadNets(tier) {
-  if (tier === 'normal' && !netLoaded) {
+  if ((tier === 'normal' || tier === 'teamNormal') && !netLoaded) {
     try { importScripts('/assets/js/games/gongzhu-dmc.js' + self.location.search); } catch (_) { /* 退回 counting */ }
     netLoaded = true;
   }
