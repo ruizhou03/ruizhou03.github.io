@@ -7,7 +7,7 @@
  *   · 底下是当时的手牌：抬着的是我出的，发金光的是更好的
  *   · 一颗键：「下一处」，看完了变成「下一局」；左上「‹」随时回结算页；点 / 划山脊看任意一轮
  *   · 没有可惜的：下半页是一整片山坡，横幅写一句提气的（SAY），小猪和羊一起蹦；没打错但还是负分：换另外几句，安静站着
- *   · 明牌（2026-12-25 用户，预览 ?gzrevx=b）：我手里有能明的牌、又是我自己点的，山脊起点那里多一个点 = 明牌，先看它再看第 1 轮；
+ *   · 明牌（2026-12-25 用户定，已上线）：我手里有能明的牌、又是我自己点的，山脊起点那里多一个点 = 明牌，先看它再看第 1 轮；
  *     明错 / 漏明得明显才说：左边「你的选择」、右边「更好的」，只摆差的那张，底下写「吃到（那张牌）的概率 70%」
  * 怎么算的在 gongzhu-review-ai.js（自己的后台线程）。只管样子和走法：数据由 gongzhu.js 的 revOf / openReview 给 */
 (function (root) {
@@ -18,7 +18,6 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const TO = '<svg viewBox="0 0 44 16" aria-hidden="true"><path d="M2 8h38M33 2l7 6-7 6" fill="none" stroke="#c9a96e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const GZREVX = /[?&]gzrevx=b/.test(location.search);   // 复盘也看明牌（预览）
   const STEP = 110;   // 走一轮至少这么久：算得再快，也看得见是从头走过来的
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.600 1.500 12 1.500 7.500 1.500 4.200 4 2 6.900 2 9.100 2 11 3.200 12 5.200 13 3.200 14.900 2 17.100 2 20 2 22.500 4.200 22.500 7.500 22.500 12 19 15.600 12 21Z" fill="#c0392f"/></svg>';
   /* 没有可惜的那一页（用户 2026-12-24：底下别大片留白）：山脊底下接着画成一整片山坡，一层比一层近、比一层绿，
@@ -192,7 +191,7 @@
 
     // 明牌：山脊的起点（S.at = -1）。没开明牌、手里没有能明的、不是我自己点的，就没有这一步
     const own = R.EXPOSABLE.filter((c) => T[0].hand.includes(c)), had = own.filter((c) => m.exposed.some((e) => e[0] === c));
-    const X = GZREVX && m.rules.expose && m.exMe && own.length > 0, FIRST = X ? -1 : 0;
+    const X = m.rules.expose && m.exMe && own.length > 0, FIRST = X ? -1 : 0;
 
     page = document.createElement('section');
     const me = page;
