@@ -46,7 +46,7 @@
     del: (k) => { try { rawDel.call(localStorage, k); } catch (_) { /* */ } },
   };
   const J = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
-  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmt = (n) => n > 5e14 ? '∞' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ── 改动侦测：拦 localStorage 写入（只看要备份的键）──
@@ -130,6 +130,7 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
     return (h >>> 0).toString(36) + ':' + s.length;
   }
+  function ever(t) { return !!root.GZAll && t >= root.GZAll.EVER; }   // 永久会员（特供兑换码，gongzhu-me-pv.js GZAll）；写成 function：上面 BOOT_PK 一加载就会用到 summary
   function summary(data) {
     const me = J(data['gz.mepv.v1'], {}), st = J(data['gz.stats.v1'], {}), sh = J(data['gz.shop.v1'], {}), pf = J(data['gz.profile.v1'], {});
     const g = (Array.isArray(st.games) ? st.games.length : 0) + ((st.fold && st.fold.games) || 0);
@@ -142,7 +143,7 @@
     (Array.isArray(me.led) ? me.led : []).forEach((x) => { if (x && x.t > la) la = x.t; });
     (Array.isArray(st.games) ? st.games : []).forEach((x) => { if (x && x.t > la) la = x.t; });
     if (st.live) Object.values(st.live).forEach((x) => { if (x && x.at > la) la = x.at; });
-    return { la, c: typeof me.coins === 'number' ? me.coins : 0, g, sk: me.streak || 0, vip: sh.vip || 0, vt: on ? (vd >= 180 ? 2 : vd >= 90 ? 1 : 0) : -1, nick: data[NICK] || pf.nick || '' };
+    return { la, c: typeof me.coins === 'number' ? me.coins : 0, g, sk: me.streak || 0, vip: sh.vip || 0, vt: on ? (vd >= 180 || ever(sh.vip) ? 2 : vd >= 90 ? 1 : 0) : -1, nick: data[NICK] || pf.nick || '' };
   }
   /* 2026-12-23 用户：「进度回来了」写明比换上之前多了多少猪币、多了几天会员（少了的、没变的不写）。
    * 本机还没有账本时，屏幕上显示的是新手的 START_COINS，按这个数比 */
@@ -150,13 +151,14 @@
   function gained(was, now) {
     const t = Date.now(), c0 = was.la || was.c ? was.c : START_COINS, up = now.c - c0;
     const days = now.vip > t ? (was.vip > t ? Math.round((now.vip - was.vip) / 864e5) : Math.ceil((now.vip - t) / 864e5)) : 0;
-    return { up: Math.max(0, up), upv: Math.max(0, days), c0, v0: was.vip || 0, t0: was.vt };   // c0 / v0 / t0 = 换上之前的余额、会员到期日、会员档（-1 = 不是会员），翻数动画用
+    return { up: now.c > 5e14 ? 0 : Math.max(0, up), upv: ever(now.vip) ? 0 : Math.max(0, days), c0, v0: was.vip || 0, t0: was.vt };   // c0 / v0 / t0 = 换上之前的余额、会员到期日、会员档（-1 = 不是会员），翻数动画用
   }
   // 本机是不是刚冒出来的新号（被清空了 / 第一次来）：没有账本，或者只有新手礼、一盘没打
   function fresh(data) {
     if (summary(data).g > 0) return false;   // 2026-12-18：经济系统上线前的老玩家没有猪币账本，但有战绩——不算新号
     const me = J(data['gz.mepv.v1'], null);
     if (!me || typeof me.coins !== 'number') return true;
+    if (me.coins > 5e14) return false;   // 兑过特供码的，一盘没打也不是空号
     const led = Array.isArray(me.led) ? me.led : [];
     return led.every((x) => x && x.why === '新手礼');
   }
@@ -484,6 +486,8 @@
       pf.nick = an; if (a.avatar && (!pf.avatar || pf.avatar === 'guest')) pf.avatar = a.avatar;
       ls.set('gz.profile.v1', JSON.stringify(pf)); ls.set(NICK, an); ls.set('gs.nick.v1', an); ch = true;
     }
+    const mj = J(ls.get('gz.mepv.v1'), null);   // 账号兑过特供码：码也跟着账号，不然会员是永久的、猪币和外观却没了
+    if (root.GZAll && root.GZAll.carry(J(d['gz.mepv.v1'], null), mj)) { ls.set('gz.mepv.v1', JSON.stringify(mj)); ch = true; }
     const v = J(d['gz.shop.v1'], {}), sh = J(ls.get('gz.shop.v1'), {});
     if (v.vip > Date.now() && v.vip > (sh.vip || 0) && !(same && (v.vpay || 0) > (sh.vpay || 0))) {
       if (!(sh.vip > Date.now())) ['vsince', 'vlast', 'vacc'].forEach((k) => { if (v[k] != null) sh[k] = v[k]; });
@@ -860,8 +864,8 @@
     return '<svg viewBox="0 0 98 104" class="gzac-pile" aria-hidden="true">' + h + '</svg>';
   }
   const TIER = ['会员', '铂金会员', '黑金会员'], daysTo = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
-  const ymd = (t) => { const x = new Date(t), p = (n) => String(n).padStart(2, '0'); return x.getFullYear() + '.' + p(x.getMonth() + 1) + '.' + p(x.getDate()); };
-  const cardOf = (tier, till, over) => root.GongzhuShopPv.card(Math.max(0, tier)).replace(/<small>有效期至<\/small><b>[\d.]+/, '<small>' + (over ? '到期于' : '有效期至') + '</small><b>' + ymd(till)).replace(over ? /<\/b><small>[^<]*/ : /$^/, '</b><small>已过期');   // 到期的卡：右上角写「已过期」，同会员中心
+  const ymd = (t) => root.GZAll.till(t);
+  const cardOf = (tier, till, over) => root.GongzhuShopPv.card(Math.max(0, tier)).replace(/<small>有效期至<\/small><b>[^<]+/, '<small>' + (over ? '到期于' : '有效期至') + '</small><b>' + ymd(till)).replace(over ? /<\/b><small>[^<]*/ : /$^/, '</b><small>已过期');   // 到期的卡：右上角写「已过期」，同会员中心
   function rollHtml(f, vs, card) {
     const n = fmt(f.c || 0);
     return '<div class="gzac-roll' + (n.length > 7 || fmt(f.c0 || 0).length > 7 ? ' is-long' : '') + (card ? '' : ' is-solo') + '"><div class="gzpg-loot"><div class="is-coin"><i>' + pile() + '</i><div class="gzac-rn"><span class="gzac-num" data-num>' + I.coin + '<b data-n>' + n + '</b></span></div></div>' +
@@ -870,7 +874,7 @@
   function rollRun(m, f, vs) {
     const $ = (q) => m.querySelector(q), num = $('[data-n]'), box = $('[data-num]'), cd = $('[data-cd]'), tn = $('[data-tn]'), day = $('[data-d]');
     if (!num) return;
-    const c1 = f.c || 0, c0 = f.c0 == null ? c1 : f.c0, dc = c1 - c0, T = 800, LEN = 1000, END = 2150;
+    const c1 = f.c || 0, c0 = f.c0 == null || c1 > 5e14 || f.c0 > 5e14 ? c1 : f.c0, dc = c1 - c0, T = 800, LEN = 1000, END = 2150;
     const k = (t, a, d) => Math.max(0, Math.min(1, (t - a) / d)), out = (x) => 1 - Math.pow(1 - x, 3);
     const chips = () => document.querySelectorAll('.gzme-chip [data-coins]');
     // 猪币堆：多的那头是满的，少的那头按比例留几枚（至少每摞一枚）
@@ -879,6 +883,7 @@
     // 会员：on0 / on1 = 换上之前 / 现在是不是会员
     const on1 = vs.vt >= 0, on0 = f.t0 == null ? on1 : f.t0 >= 0, t1 = on1 ? vs.vt : Math.max(0, f.t0), t0 = on0 ? (f.t0 == null ? t1 : f.t0) : t1;
     const v1 = vs.vip, v0 = f.v0 == null ? v1 : f.v0, d1 = daysTo(v1), d0 = on0 ? daysTo(v0) : 0, flip = !!cd && t0 !== t1, same = on0 === on1 && !flip && d0 === d1;
+    const left = (v, n) => (ever(v) ? '永久' : '剩余 ' + n + ' 天'), evr = ever(v0) || ever(v1);   // 有一头是永久会员：天数不翻，直接换
     let face = -1;
     function side(b) {   // b = 1 现在这面，0 换上之前那面
       if (!cd || face === b) return;
@@ -888,7 +893,7 @@
       tn.textContent = TIER[b ? t1 : t0];
       cd.classList.toggle('is-dim', !on);
     }
-    if (!dc && same) { side(1); if (day) day.textContent = '剩余 ' + d1 + ' 天'; return; }
+    if (!dc && same) { side(1); if (day) day.textContent = left(v1, d1); return; }
     const nw = [c0, c1].map((v) => { num.textContent = fmt(v); return num.offsetWidth; }).reduce((a, b) => Math.max(a, b)) + 'px';   // 翻的时候宽度不变，数字不抖
     function seek(t) {
       const x = k(t, T, LEN), e = out(x);
@@ -904,8 +909,8 @@
       const h = k(t, T, 460);
       side(h >= 0.5 ? 1 : 0);
       cd.style.transform = flip ? 'perspective(600px) rotateY(' + (h < 0.5 ? h * 180 : (h - 1) * 180).toFixed(1) + 'deg)' : '';
-      const from = on0 ? '剩余 ' + d0 + ' 天' : f.v0 ? '已到期' : '未开通';
-      day.textContent = x <= 0 ? from : !on1 ? (h < 0.5 ? from : '已到期') : '剩余 ' + Math.round(d0 + (d1 - d0) * e) + ' 天';
+      const from = on0 ? left(v0, d0) : f.v0 ? '已到期' : '未开通';
+      day.textContent = x <= 0 ? from : !on1 ? (h < 0.5 ? from : '已到期') : evr ? left(v1, d1) : '剩余 ' + Math.round(d0 + (d1 - d0) * e) + ' 天';
     }
     m.__seek = seek; m.__end = END;
     if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) { seek(END); return; }
@@ -926,7 +931,7 @@
     let html;
     if (f.k === 'restored') html = (P ? P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' + (ROLL && P && f.c != null ? rollHtml(f, vs, card) :
       // 2026-12-22 用户：只多了一样时另一格下面不能空着 → 两格都固定两行：多了写金色 +N，没多就写「余额」/「剩余 N 天」（灰）
-      (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '<em class="is-q">余额</em>') : '', I.coin, (['会员', '铂金会员', '黑金会员'][vs.vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : '<em class="is-q">剩余 ' + Math.ceil((vs.vip - Date.now()) / 864e5) + ' 天</em>'), card) + '</div>'
+      (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '<em class="is-q">余额</em>') : '', I.coin, (['会员', '铂金会员', '黑金会员'][vs.vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : '<em class="is-q">' + (ever(vs.vip) ? '永久' : '剩余 ' + Math.ceil((vs.vip - Date.now()) / 864e5) + ' 天') + '</em>'), card) + '</div>'
         : f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' + (f.up ? '<b class="gzad-amt' + AMT + '+' + fmt(f.up) + '</b>' : '') : ''));
     else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';

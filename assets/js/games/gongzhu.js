@@ -3698,7 +3698,7 @@
    * 名次奖：第一 +300、第二 +120、第三 0、第四 −150；当猪 −300（并列同名次同奖）。单机真打完才入账，演示 / 联机不记 */
   const END_PC = ['#c9a96e', '#a9adb5', '#c98a55'];
   const END_PAY = [300, 120, 0, -150], END_PIG = -300;
-  const fmtN = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmtN = (n) => Math.abs(n) > 5e14 ? '∞' : String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const signedPay = (n) => (n < 0 ? '−' : '+') + fmtN(n);
   function endPays(order, rank, losers) {
     const out = [0, 0, 0, 0];

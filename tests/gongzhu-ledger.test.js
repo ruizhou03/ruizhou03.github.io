@@ -167,3 +167,11 @@ test('收益明细：账上没有的（免费记牌器）按月补一条没日�
   assert.deepEqual([g.mon, g.tot], [40, 1040]);
   assert.deepEqual(g.items.map((x) => [x.k, x.n, x.m]), [['sg', 40, '2027-1'], ['sg', 100, '2026-12'], ['ctr', 900, '2026-12']]);
 });
+
+test('猪币无穷（特供兑换码）：走势从 0 起画这段时间的增减，不拿余额当底', () => {
+  const s = Object.assign(acct(GAME), { coins: 1e15 }), v = L.view(L.build(s, NOW), 'd7', NOW);
+  assert.equal(v.rel, true);
+  assert.equal(v.pts[v.pts.length - 1].v, v.net);
+  assert.ok(v.pts.every((p) => Math.abs(p.v) < 1e6));
+  assert.equal(L.view(L.build(acct(GAME), NOW), 'd7', NOW).rel, false);
+});

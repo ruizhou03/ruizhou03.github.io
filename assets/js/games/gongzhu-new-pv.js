@@ -20,7 +20,7 @@
   const CLEAN = /,clean/.test(Q);
   const INK = '#1d1b18', RED = '#b4392c', GOLD = '#e9c66e', GOLD_D = '#a9802f', CREAM = '#fffdf8';
   const Me = () => (root.GongzhuMePv && root.GongzhuMePv.api) || null, Day = () => root.GongzhuDay, Shop = () => root.GongzhuShopPv || {};
-  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmt = (n) => n > 5e14 ? '∞' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const reduce = () => { try { return root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const P1 = (n) => Math.round(n * 10) / 10;
   const N = 5, WIN = 7, BOX = [2000, 7];
@@ -318,7 +318,7 @@
   }
   // 会员卡上的有效期：今天起 n 天（本来就是会员的往后接）；已经发了的直接给 grant 的结果
   function until(m, n) {
-    const t = new Date(typeof n === 'object' ? n.until : Math.max(Date.now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
+    const t = new Date(typeof n === 'object' ? n.until : Math.max(Date.now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = root.GZAll.till(+t);
     m.querySelectorAll('.gzvc-cf b, .gzrd-until b').forEach((b) => { b.textContent = ymd; });
   }
   // 开第 i 只礼盒：记下、发东西、小猪往前走。没发成返回 false

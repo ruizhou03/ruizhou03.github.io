@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const Me = () => root.GongzhuMePv.api;
-  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmt = (n) => n > 5e14 ? '∞' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const still = () => document.hidden || /[?&]still=1/.test(location.search) || reduce();
@@ -65,7 +65,7 @@
     return (k === 0 ? '今天' : k === 1 ? '昨天' : (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '年') + (d.getMonth() + 1) + '月' + d.getDate() + '日') + ' ' + hm;
   }
   const vipIc = () => (root.GongzhuPig ? root.GongzhuPig.vip() : '');
-  const row = (r) => '<li><i>' + stub(!!r.v) + '</i><span><b>' + esc(r.c) + '</b>' + (r.t ? '<small>' + when(r.t) + '</small>' : '') + '</span><em>' + (r.v ? vipIc() + '+' + r.v + ' 天' : Me().COIN + '+' + fmt(r.n)) + '</em></li>';
+  const row = (r) => '<li><i>' + stub(!!(r.v || r.all)) + '</i><span><b>' + esc(r.c) + '</b>' + (r.t ? '<small>' + when(r.t) + '</small>' : '') + '</span><em>' + (r.all ? vipIc() + '全部解锁' : r.v ? vipIc() + '+' + r.v + ' 天' : Me().COIN + '+' + fmt(r.n)) + '</em></li>';
 
   /* ───── 整页 ───── */
   let page = null, keyH = null, ro = null, busy = false, moodT = 0;
@@ -113,9 +113,10 @@
       if (!inp.value.trim()) inp.focus();
       return;
     }
+    if (r.all) inp.value = '';   // 特供码别留在画面上，截图时会带出去
     say(''); inp.blur(); mood('happy'); tk.classList.add('is-torn');
     const shut = () => { busy = false; if (page !== p) return; inp.value = ''; tk.classList.remove('is-torn'); mood('happy', 1800); paint(true); };
-    setTimeout(() => { if (r.vip) Me().code.vip(r, shut); else Me().gotCoins(r.n, '兑换成功', null, null, shut); }, still() ? 0 : 460);
+    setTimeout(() => { if (r.vip || r.all) Me().code.vip(r, shut); else Me().gotCoins(r.n, '兑换成功', null, null, shut); }, still() ? 0 : 460);
   }
   function open(prefill) {
     if (page) close();

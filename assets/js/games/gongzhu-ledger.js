@@ -113,8 +113,8 @@
     const R = RANGES.find((r) => r[0] === range) || RANGES[1], today = b.today;
     const from = Math.max(b.first, R[3] ? today - R[3] + 1 : b.first);
     const list = b.items.filter((it) => it.day >= from), net = list.reduce((a, it) => a + it.n, 0);
-    const base = b.coins - net, before = list.length < b.items.length;   // before = 这段之前就有账 → 左边从那时的余额画起
-    const out = { label: R[2], net, list, from, pts: [], xt: [], step: from === today, cats: [] };
+    const rel = b.coins > 5e14, base = rel ? 0 : b.coins - net, before = list.length < b.items.length;   // before = 这段之前就有账 → 左边从那时的余额画起；rel = 猪币无穷（特供兑换码，gongzhu-me-pv.js GZAll）：没有余额可画，从 0 起画这段时间的增减
+    const out = { label: R[2], rel, net, list, from, pts: [], xt: [], step: from === today, cats: [] };
     CATS.forEach(([k, name]) => {
       const l = list.filter((it) => it.cat === k);
       if (l.length) out.cats.push({ k, name, n: l.reduce((a, it) => a + it.n, 0) });
@@ -234,7 +234,7 @@
       if (!W || !H || !v.pts.length) return null;
       const L = v.step ? thin(v.pts, 12 / Math.max(120, Math.min(W, W < 900 ? 600 : 980) - 125)) : v.pts;   // 12 像素（125 = 左边纵轴的字 + 右边留空）
       const on = (x) => { let y = L[0].v; L.forEach((p) => { if (p.x <= x) y = p.v; }); return y; };   // 线上这一处的高度：按住时小猪站在线上，不跟着并掉的那几笔跳
-      const ys = ticks(L.map((p) => p.v), full ? 3 : 2), lab = ys.map(fmt);
+      const ys = ticks(L.map((p) => p.v), full ? 3 : 2), lab = ys.map(v.rel ? sgn : fmt);
       if (full && RG()) {   // 整页一体：这条线就是山脊，小猪站在上面（gongzhu-ridge-pv.js）
         const g = RG().draw(box, { pts: L.map((p) => [p.x, p.v]), lo: ys[0], hi: ys[ys.length - 1], lines: ys.map((y, i) => [y, lab[i]]), xt: v.xt, step: v.step, tail: v.end,
           dot: (i) => (!v.step && v.pts.length <= 12 && !v.pts[i].lead && i < v.pts.length - 1 ? '#c08a2c' : ''), who: ((root.GongzhuSocial || {}).PIG_B || '').replace(/gzpO/g, 'gzpOl') });   // 白边滤镜换个自己的名字：底下任务页里藏着的那只猪同名，会借到它的、白边变成黑边
@@ -286,7 +286,7 @@
       const g = o.full && game && it.parts.length > 1, on = g && o.open.has(it.key);
       return '<li class="' + (g ? 'g' + (on ? ' open' : '') : '') + (o.fresh && o.fresh(it) ? ' is-new' : '') + '"' + (g ? ' data-lgk="' + esc(it.key) + '" role="button" tabindex="0" aria-expanded="' + on + '"' : '') + '>' +
         '<span class="ic">' + icOf(it) + '</span><span class="nm">' + esc(it.name) + (g ? FOLD : '') + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small></span>' +
-        '<span class="am"><b class="' + cls(it.n) + '">' + sgn(it.n) + '</b>' + (o.full ? '<small>余额 ' + fmt(it.bal) + '</small>' : '') + '</span>' + (g ? gameHtml(it) : '') + '</li>';
+        '<span class="am"><b class="' + cls(it.n) + '">' + sgn(it.n) + '</b>' + (o.full && it.bal < 5e14 ? '<small>余额 ' + fmt(it.bal) + '</small>' : '') + '</span>' + (g ? gameHtml(it) : '') + '</li>';
     }
 
     // 上一次摆出来的样子：新来的 / 变了数的那条亮一下
@@ -407,7 +407,7 @@
       s.lastChild.textContent = p && p.lead ? '' : sgn(p ? p.n : cur.net);
       s.lastChild.className = cls(p ? p.n : cur.net);
       cancelAnimationFrame(rollId);
-      if (p) { b.textContent = fmt(p.v); return; }
+      if (p && !cur.rel) { b.textContent = fmt(p.v); return; }
       const to = cur.coins, from = balNow;
       balNow = to;
       if (from == null || from === to || reduce()) { b.textContent = fmt(to); return; }
