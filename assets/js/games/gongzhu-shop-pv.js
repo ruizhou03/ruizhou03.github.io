@@ -762,7 +762,7 @@
     }
     /* 扣猪币（2026-12-25 用户：余额底下写「−N」不好看，金币飞到买的东西上也奇怪；要金币涌向购买键，涌完弹窗自己关）。
      * r = { b0 买之前的余额, show 把页面画成买下以后的样子 }，钱这时已经扣好、存好了，下面只是演。
-     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它流进购买键（pour），键跟着从下往上涨成金色，涨满弹窗关上，底下才换成买下以后的样子 */
+     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它流进购买键（pour），键跟着从下往上涨成金色，涨满打个勾，弹窗关上，底下才换成买下以后的样子 */
     function payFx(r, root, m, shut) {
       const me = api.me(), yes = m && m.querySelector('[data-k="yes"]');
       const got = () => { root.__fly = 0; me.setCoins(bal()); if (root.isConnected) r.show(); if (m && m.isConnected) shut(); };
@@ -773,7 +773,7 @@
       m.appendChild(pill); pill.animate([{ opacity: 0 }, { opacity: 1 }], 160);
       pour(m, pill, yes, (k) => me.setCoins(Math.round(r.b0 + (b1 - r.b0) * k)), got);
     }
-    /* 一小股猪币从余额流进购买键（2026-12-25 用户：只有一排太单薄；四十多枚一大股又「过于夸张」，所以收在中间；键涨成金色「是很好的设计」，留着）：
+    /* 一小股猪币从余额流进购买键（2026-12-25 用户：只有一排太单薄；四十多枚一大股又「过于夸张」，所以收在中间；键涨成金色、涨满打勾「是很好的设计」，留着）：
      * 每枚大小、弧线、翻面的快慢略有不同，合成细细一股，到键前收拢；键按落进去的枚数从下往上涨成金色，每落一枚轻轻动一下。画布画，猪币先画成三种明暗的小图再贴。out(k) = 余额倒出去几成 */
     function pour(m, pill, yes, out, done) {
       const q = m.getBoundingClientRect(), a = pill.getBoundingClientRect(), b = yes.getBoundingClientRect(), W = q.width, H = q.height, dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -790,7 +790,7 @@
         g.setTransform(Z / C, 0, 0, Z / C, (i + 0.5) * Z, Z / 2);
         g.strokeStyle = '#8f6a24'; e(0, R, R, f, 1.3); g.strokeStyle = l; e(0, 9.8, 9.8, '', 1.3); g.strokeStyle = '#a9802f'; e(0, 6.3, 4.7, s, 1); e(-2.4, 1.2, 1.8, '#7c5a1c'); e(2.4, 1.2, 1.8, '#7c5a1c');
       });
-      const N = +(/[?&]gzpn=(\d+)/.exec(location.search) || [0, 20])[1], T = 180 + N * 16;   // T = 往外涌多久
+      const N = 20, T = 500;   // T = 往外涌多久
       const ax = a.left - q.left, ay = a.top - q.top + a.height / 2, bx = b.left - q.left + b.width / 2, by = b.top - q.top + b.height / 2;
       const L = [];
       for (let i = 0; i < N; i++) {
@@ -828,7 +828,8 @@
         full.style.clipPath = 'inset(' + ((1 - fill) * 100).toFixed(1) + '% 0 -4px)';
         yes.style.transform = full.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
         if (ms < end) { requestAnimationFrame(frame); return; }
-        out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height); setTimeout(fin, 180);
+        out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height);
+        full.classList.add('is-ok'); full.innerHTML = TICK; setTimeout(fin, 380);
       };
       requestAnimationFrame(frame); setTimeout(fin, end + 1500);   // 切到后台画面会停：到点照样收尾
     }
