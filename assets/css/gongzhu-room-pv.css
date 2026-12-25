@@ -62,6 +62,17 @@
 .gz-dialog.gzr2-closable { position: relative; }
 .gz-dialog .gzr2-x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 34px; height: 34px; padding: 0; border: 1px solid rgba(29, 27, 24, 0.16); border-radius: 50%; background: #fffaf2; color: #3a3530; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .gz-dialog .gzr2-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* 房主的「结束这一盘」（只有「不设终点」的房间）：结算页左上角，和右上角的 × 对着；关掉结算页后在牌桌正中两颗键底下 */
+.gzr2-end { height: 34px; margin: 0; padding: 0 13px; border: 1px solid rgba(29, 27, 24, 0.16); border-radius: 999px; background: #fffaf2; color: #3a3530; font: 700 13.5px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; white-space: nowrap; cursor: pointer; }
+.gzr2-end[hidden] { display: none; }
+.gz-dialog .gzr2-end { position: absolute; top: 12px; left: 12px; z-index: 2; }
+@media (max-width: 350px) { .gz-dialog .gzr2-end { padding: 0 9px; font-size: 12.5px; } }   /* 最窄的屏：别挨着「第 11 局」 */
+/* 挂在两颗键底下、不占高度：房号那一叠还在原来的位置；最矮的屏靠右，别压到左下角我的长名字 */
+.gzr2-next .gzr2-end { position: absolute; top: calc(100% + 16px); left: 50%; transform: translateX(-50%); }
+@media (max-width: 360px) and (max-height: 660px) { .gzr2-next .gzr2-end { top: calc(100% + 12px); left: auto; right: 0; transform: none; } }
+/* 准备了：浅底「取消准备」，和等人页那颗「已准备」一个样 */
+.gz-btn.gz-btn-primary.is-on { background: var(--gz-paper, #f3eee3); border-color: var(--gz-seal); color: var(--gz-seal); }
+.gz-btn.gz-btn-primary.is-on:focus-visible { outline-color: rgba(180, 57, 44, 0.3); }
 .gzr2-next { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 22px; white-space: nowrap; }
 .gzr2-next[hidden] { display: none; }
 .gzr2-card {
