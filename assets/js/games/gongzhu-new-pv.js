@@ -522,8 +522,8 @@
 .gznw-m .gzmp-rc { position: relative; }
 .gznw-m .gznw-off.gznw-off { opacity: 1; border-color: #cfc6b4; background: #e6e0d3; color: #7d7566; box-shadow: none; font-size: 15.5px; letter-spacing: .02em; white-space: nowrap; cursor: default; font-variant-numeric: lining-nums; }
 .gznw-x { position: absolute; z-index: 3; right: 10px; top: 10px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; box-sizing: border-box; border: 1.5px solid ${INK}; border-radius: 50%; background: ${CREAM}; color: ${INK}; cursor: pointer; -webkit-tap-highlight-color: transparent; } .gznw-x::after { content: ''; position: absolute; inset: -8px; } .gznw-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; } .gznw-x:active { background: #efe9dc; }
-/* 主页面右上角四颗：最窄的手机收起「会员」（菜单里有） */
-@media (max-width: 350px) { .gzmn-row.has-new [data-k="vc"] { display: none; } }
+/* 主页面右上角四颗：最窄的手机收起最后那颗「会员」/「商店」（菜单里有） */
+@media (max-width: 350px) { .gzmn-row.has-new :is([data-k="vc"], [data-k="shop"]) { display: none; } }
 /* 小屏 */
 @media (max-width: 374px) { .gzdy.is-new { --pg: 48px; --pin: 32px; --tx: 26px; } .gzdy.is-new .sp { left: 32px; right: 88px; } .gzdy.is-new .bx.is-top svg { width: 50px; } .gzdy .top { width: 50px; } .gznw-tabs button { font-size: 12px; } .gznw .wd { display: none; } .gznw-tk .t { font-size: 15px; } }
 @media (max-width: 340px) { .gznw-tk .br { display: none; } }
