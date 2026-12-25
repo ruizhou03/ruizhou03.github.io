@@ -5392,9 +5392,10 @@
       const p = document.createElement('div');
       p.className = 'gz-fxpop ' + (sub[0] === '−' ? 'neg' : sub === '±0' ? 'zero' : 'pos');
       p.textContent = sub;
-      p.style.left = Math.max(30, Math.min(window.innerWidth - 30, r.left + r.width / 2)) + 'px';   // 贴边的座位别让数字出屏
       p.style.top = (r.top - 4) + 'px';
       els.app.appendChild(p);
+      const edge = p.offsetWidth * 0.575 + 6;   // 贴边的座位别让数字出屏：最大时 1.15 倍，按这个数有多宽留（+1600 比 +100 宽）
+      p.style.left = Math.max(edge, Math.min(window.innerWidth - edge, r.left + r.width / 2)) + 'px';
       p.animate([
         { transform: 'translate(-50%, 0) scale(0.4)', opacity: 0 },
         { transform: 'translate(-50%, -16px) scale(1.15)', opacity: 1, offset: 0.18 },
@@ -5542,9 +5543,12 @@
     // 大满贯要吃齐全部 16 张分牌：凑齐的必然是最后一张分牌所在的这一轮——不管这一轮里有没有红桃
     // （原来只认「这轮有红桃」：先吃齐红桃、最后才吃到猪 / 羊 / 变压器时，大满贯和那张牌的动画都不放）
     const slamNow = sc.grandSlam && cs.some(R.isScoring);
+    // 猪 / 羊 / 全红标的数要和本局分真正的变化对得上（2026-12-25 用户）：明牌已经算在 pigScore 等里；这家之前就吃到了变压器的，
+    // 这张牌一进来就是 ×2 / ×4 的，直接标乘完的数。变压器是同一轮一起吃到的不乘——×2 自己在旁边演着
+    const mul = !cs.includes(R.DOUBLER) && sc.doubler ? (R.scoreCtx(r).exposed.includes(R.DOUBLER) ? 4 : 2) : 1;
     // 动画只写效果 / 分数，不写是谁吃的（飘向谁已经说明了）
     if (slamNow) list.push({ kind: 'slam', word: '大满贯', sub: signed(sc.total) });
-    else if (hadAll) list.push({ kind: 'allhearts', word: '全红', sub: signed(sc.heartScore) });
+    else if (hadAll) list.push({ kind: 'allhearts', word: '全红', sub: signed(sc.heartScore * mul) });
     if (!slamNow) {
       const prior = r.captured[w].filter((c) => !cs.includes(c));
       const d = sc.total - R.scoreCaptured(prior, R.scoreCtx(r)).total;   // 吃到的人这一轮前后的本局分之差
@@ -5558,10 +5562,10 @@
         const base = specials.length === 3 ? 3500 : FX_DUR.clash;
         // ?gzfx=b：撞完亮出这一轮的净分（d）
         list.push({ kind: 'clash', cards: specials, base, dur: base,
-          pigSub: signed(sc.pigScore), sheepSub: signed(sc.sheepScore), dbl, net: d ? signed(d) : '±0', netSign: Math.sign(d) });
+          pigSub: signed(sc.pigScore * mul), sheepSub: signed(sc.sheepScore * mul), dbl, net: d ? signed(d) : '±0', netSign: Math.sign(d) });
       } else {
-        if (cs.includes(R.PIG)) list.push({ kind: 'pig', card: R.PIG, sub: signed(sc.pigScore) });
-        if (cs.includes(R.SHEEP)) list.push({ kind: 'sheep', card: R.SHEEP, sub: signed(sc.sheepScore) });
+        if (cs.includes(R.PIG)) list.push({ kind: 'pig', card: R.PIG, sub: signed(sc.pigScore * mul) });
+        if (cs.includes(R.SHEEP)) list.push({ kind: 'sheep', card: R.SHEEP, sub: signed(sc.sheepScore * mul) });
         if (cs.includes(R.DOUBLER)) list.push({ kind: 'doubler', card: R.DOUBLER, word: dbl.word, sub: '', tone: dbl.tone, turn: Math.sign(d), to: sc.total,
           dur: GZFX ? FX_DUR.doubler + (dblRolls ? 800 : 0) : undefined });   // ?gzfx=b：等分数翻倍滚完再收牌（滚的时候量吃牌区会量歪）
       }
