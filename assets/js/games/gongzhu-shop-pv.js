@@ -433,11 +433,16 @@
         // 2026-12-13 用户：不写名字（名字长了会撞牌）；看牌背 / 桌布不放头像，只有看头像框时才放
         (tab === 'frame' ? '<div class="gzsh-me is-solo"><span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span></div>' : '') + '</div>';
     }
+    /* 会员打折的价钱（2026-12-25 用户：商店列表里的打折价不好看。原来是一行小灰字划掉、下面一行金字，八件外观就有八条删除线）：
+     * 小格上只留现价，装在一枚金色小牌里，和「使用」一样高、排成一行；原价和「会员 95 折」点开那件时写在底下的购买键上（dealHtml，和购买弹窗里的金色横条同一个样子） */
+    const offHtml = (p) => '<span class="gzsh-off">' + coin() + '<b>' + fmt(costOf(p)) + '</b></span>';
+    const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + '<s>' + fmt(p) + '</s></span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
     function tileHtml(cat, [id, nm, p]) {
       const own = has(cat, id), use = using(cat) === id, sel = (pick || using(tab)) === id;
       const pv = cat === 'emo' ? emoIc(id) : cat === 'face' ? '<i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i>' : cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id, LAY && DAY() ? 'mini' : 'tile') + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
-      // 2026-12-24 用户：灰字「已拥有」像不能点 → 价钱的位置写「使用」（看图选的，没选角上打勾），点一下直接换上
-      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own && cat === 'emo' ? '<span class="gzsh-tag is-own">已解锁</span>' : own ? '<span class="gzsh-usek">使用</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? '<span class="gzsh-price is-off"><s>' + fmt(p) + '</s>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span>' : priceHtml(p);
+      // 2026-12-24 用户：灰字「已拥有」像不能点 → 价钱的位置写「使用」（看图选的，没选角上打勾）。
+      // 2026-12-25 用户：预览和使用要分开 → 点图、点名字只是看，点「使用」这颗小键才换上（底下的大键也是）
+      const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own && cat === 'emo' ? '<span class="gzsh-tag is-own">已解锁</span>' : own ? '<span class="gzsh-usek">使用</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? offHtml(p) : priceHtml(p);
       // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）
       const poor = cat !== 'emo' && !own && p >= 0 && costOf(p) > bal();   // 互动买不起也能点开看演示，底下的键写「余额不足」
       return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (p < 0 ? ' is-vipx' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
@@ -451,7 +456,7 @@
       if (it[2] < 0) return '<button type="button" class="gzsh-act is-gold" data-act="govip">会员专属 · 开通会员</button>';
       const c = costOf(it[2]);
       if (bal() < c) return '<button type="button" class="gzsh-act is-dim" data-act="lack">' + LACK + '</button>';
-      return '<button type="button" class="gzsh-act is-buy" data-act="buy">' + (c < it[2] ? '会员 ' + offTxt(rate().off) + '购买' : '购买') + priceHtml(c) + '</button>';
+      return '<button type="button" class="gzsh-act is-buy' + (c < it[2] ? ' is-dc" data-act="buy">' + dealHtml(it[2]) : '" data-act="buy">购买' + priceHtml(c)) + '</button>';
     }
     /* 会员卡（2026-12-13 用户第二轮：猪戴冠不好看、顶上那块要重做）：上面一张真的「会员卡」——墨色卡面、金色细边，
      * 左上猪鼻徽记 +「拱猪会员」，底下写状态（未开通 / 有效期至哪天），右下一块金色芯片；卡面极淡的四花色暗纹。
@@ -518,6 +523,17 @@
       return '<section class="gzsh-vipc gzsh-ad' + (k === 'open' ? '' : ' is-on') + (k === 'renew' ? ' is-renew' : '') + (vipJust ? ' is-just' : '') + '" data-act="vc" role="button" aria-label="会员中心"><span class="gzsh-mcx">' + miniCard(vtier()) + (k === 'renew' ? '<em class="gzsh-adl">' + adLeft().replace('会员', '') + '</em>' : '') + '</span><span class="gzsh-vt">' + adSay(k) + '</span>' + key +
         '<button type="button" class="gzsh-adx" data-act="adx" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></section>';
     }
+    // 换上：点「使用」才走到这里。底下那颗键先变成「使用中」停一下再收下去，看得见换上了
+    function wear(id) {
+      const k = shop.querySelector('.gzsh-dock [data-act="use"]'), seen = k && pick === id;
+      d.use[tab] = id; pick = null; save(); applyLooks(); paintShop();
+      const t = shop.querySelector('.gzsh-tile[data-id="' + id + '"] .is-use'); if (t) t.classList.add('is-new');
+      if (!seen || !DAY()) return;
+      const g = document.createElement('div'); g.className = 'gzsh-dock is-done';   // 挂在最后，下一次重画（patchDay）自己会清掉
+      g.innerHTML = '<span class="gzsh-act">' + TICK + '使用中</span>';
+      shop.querySelector('.gzsh-in').appendChild(g);
+      setTimeout(() => g.remove(), 1100);
+    }
     function closeAd() {
       adOff = true;
       const a = shop && shop.querySelector('.gzsh-ad'); if (!a) return;
@@ -526,7 +542,8 @@
     }
     function dayHtml(D) {
       const cur = Object.assign({ back: using('back'), felt: using('felt'), frame: using('frame') }, pick ? { [tab]: pick } : {}), id = pick || using(tab), it = CAT[tab].find((x) => x[0] === id) || CAT[tab][0], on = vipOn();
-      const tag = using(tab) === id ? '<span class="gzsh-tag is-use">使用中</span>' : has(tab, id) ? '' : it[2] < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : priceHtml(costOf(it[2]));
+      // 大图上只说一件事：正在用的写「使用中」，点开看看的写「预览中」（2026-12-25 用户：两样没分清）；价钱在小格和底下的键上。互动没有「使用中」，照旧写价钱
+      const tag = tab !== 'emo' ? (using(tab) === id ? '<span class="gzsh-tag is-use">使用中</span>' : '<span class="gzsh-tag is-look">预览中</span>') : has(tab, id) ? '' : it[2] < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(it[2]) < it[2] ? offHtml(it[2]) : priceHtml(it[2]);
       const art = tab === 'emo' ? duoHtml() : tab === 'frame' ? '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span>' : tab === 'face' ? '<div class="gzsh-fan is-cards">' + faceHtml(id, FACE5, true) + '</div>' :
         '<div class="gzsh-fan">' + backHtml(cur.back, 'f1') + backHtml(cur.back, 'f2') + backHtml(cur.back, 'f3') + '</div>';
       const strip = adHtml();
@@ -621,6 +638,7 @@
      * 开不了真牌桌的时候（牌局里 / 房间里从会员中心点过来的）照旧画一张静止的：三家对手、我的头像和手牌、中间一墩牌。
      * 顶上一条和别的整页一样：返回箭头、桌布名居中（名字挨着箭头会读成「返回千里江山」）。
      * 这里只看不买：购买 / 使用 / 开通会员的键都不放（12-24 用户：不破坏预览的整体氛围），返回商店底下就有 */
+    const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const FULL_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     let full = null, liveT = 0;
     const under = [];   // 商店底下还垫着的整页（会员中心…）：牌桌露出来时先藏着
@@ -1247,14 +1265,13 @@
         if (tl) {
           const id = tl.dataset.id;
           if (tab === 'emo') { pick = id; paintShop(); demoRun(); return; }
-          if (id === using(tab)) pick = null;
-          else if (has(tab, id)) { d.use[tab] = id; pick = null; save(); applyLooks(); }   // 已经有的点一下直接换上（2026-12-24）
-          else pick = id;
+          if (id !== using(tab) && has(tab, id) && e.target.closest('.gzsh-usek')) { wear(id); return; }
+          pick = id === using(tab) ? null : id;   // 点图只是看：坡上换成这件，正在用的不动（2026-12-25 用户；12-24 那版是已有的点一下直接换上）
           paintShop(); return;
         }
         if (!a) return;
         if (a.dataset.act === 'close') { demoStop(); shop.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
-        if (a.dataset.act === 'use') { d.use[tab] = pick || d.use[tab]; pick = null; save(); applyLooks(); paintShop(); return; }
+        if (a.dataset.act === 'use') { wear(pick || d.use[tab]); return; }
         if (a.dataset.act === 'buy') { const id = pick, it = CAT[tab].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(c, () => {
           const b0 = buyLook(tab, id, c); if (b0 == null) return;
           pick = tab === 'emo' ? id : null; applyLooks(); shop.__fly = 1; paintShop(); payFx(b0, shop.querySelector('.gzsh-looks .gzsh-act') || shop.querySelector('.gzsh-tile.is-sel')); }, { cat: tab, id, nm: it[1] + TAB_NAME[tab], was: it[2] }); return; }

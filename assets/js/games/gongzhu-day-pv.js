@@ -435,12 +435,17 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 .gzsh-shop.is-day .gzsh-tile .gzsh-bk.tile { width: 50px; height: 70px; margin-top: calc(var(--it) - 70px); } .gzsh-shop.is-day .gzsh-tile .gzsh-felt { width: 66px; height: 66px; margin: calc((var(--it) - 66px) / 2) 0 calc(7px + (var(--it) - 66px) / 2); border-radius: 14px; } .gzsh-shop.is-day .gzsh-tile .gzsh-fav { width: 68px; height: 68px; margin-top: calc(var(--it) - 68px); }
 .gzsh-shop.is-day .gzsh-tile.is-sel { padding: 0 2px; border: 0; } .gzsh-shop.is-day .gzsh-tile.is-sel > i { transform: translateY(-3px) scale(1.06); filter: drop-shadow(0 0 7px #f0c98a) drop-shadow(0 6px 3px rgba(29, 27, 24, .16)); }
 .gzsh-shop.is-day .gzsh-tile .gzsh-tn { font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; } .gzsh-shop.is-day .gzsh-tile.is-sel .gzsh-tn { color: #b4392c; }
-.gzsh-shop.is-day .gzsh-tile :is(.gzsh-tag, .gzsh-price) { margin: 0; line-height: 1.1; } .gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-vip { padding: 1px 5px; font-size: 11px; }
+.gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-vip { padding: 0 7px; font-size: 11px; }
 .gzsh-shop.is-day .gzsh-tile.is-vipx::after { content: none; }
-.gzsh-usek { display: inline-flex; margin-top: 2px; align-items: center; justify-content: center; height: 21px; padding: 0 12px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 11px; background: #fffdf8; font-size: 12px; font-weight: 700; letter-spacing: .08em; line-height: 1; }
+/* 名字下面那一行（2026-12-25 用户：预览和使用要分开、打折价要好看）：一律一样高。使用 = 描黑边的小键，真能按；使用中 = 淡红底、没有边，是状态不是键；会员价 = 金色小牌（.gzsh-usek / .gzsh-off 的样子在 gongzhu-shop-pv.css） */
+.gzsh-shop.is-day .gzsh-tile :is(.gzsh-tag, .gzsh-price) { margin-top: 2px; height: 22px; box-sizing: border-box; border-radius: 11px; justify-content: center; font-weight: 700; line-height: 1; white-space: nowrap; }
+.gzsh-shop.is-day .gzsh-tile .gzsh-tag.is-use { padding: 0 9px; background: rgba(180, 57, 44, .1); letter-spacing: .04em; } .gzsh-tag.is-use.is-new { animation: gzshWear .42s cubic-bezier(.3, 1.5, .5, 1); } @keyframes gzshWear { from { transform: scale(.8); background-color: rgba(180, 57, 44, .34); } }
+.gzdy.is-shop .hd .gzsh-tag.is-look { color: #6a6358; font-weight: 700; }
 .gzsh-shop.is-day .gzsh-tile.is-short { opacity: 1; filter: none; } .gzsh-shop.is-day .gzsh-tile.is-short > i { opacity: .42; filter: grayscale(.8); } .gzsh-shop.is-day .gzsh-tile.is-short > span { opacity: .5; }
 /* 选了别的才出来的主键：贴着屏幕底 */
 .gzsh-shop.is-day .gzsh-dock { position: sticky; bottom: 0; z-index: 5; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 30%); pointer-events: none; } .gzsh-shop.is-day .gzsh-dock .gzsh-act { max-width: 480px; height: 50px; margin: 0 auto; pointer-events: auto; animation: gzdyDock .22s ease-out; } .gzsh-shop.is-day .gzsh-dock.is-still .gzsh-act { animation: none; }
+/* 换上以后：键变成「使用中」停一下，再沉下去 */
+.gzsh-shop.is-day .gzsh-dock.is-done .gzsh-act { gap: 6px; border-color: #e6c9bd; background: #fbeee6; color: #b4392c; box-shadow: none; pointer-events: none; animation: gzshDone 1.1s ease-in both; } .gzsh-dock.is-done svg { width: 20px; height: 20px; } @keyframes gzshDone { 0%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(18px); } }
 @keyframes gzdyDock { from { transform: translateY(18px); opacity: 0; } }
 /* 新布局（?gzsl=0 回旧，2026-12-24 用户：桌布要整张看）：上半页大图固定，顶栏浮在上面；下面只有外观那几排自己滚，主键贴底 */
 .gzsh-shop.is-lay { --top: calc(env(safe-area-inset-top, 0px) + 56px); --ax: max(-92px, 84px - 50vw); --ay: 0px; --sh: calc(var(--top) + clamp(180px, 62vh - 185px, 440px)); --k: 1; }
