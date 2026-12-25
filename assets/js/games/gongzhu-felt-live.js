@@ -17,6 +17,11 @@
   try { if (Q) sessionStorage.setItem('gzlive.pv', Q[1]); on = sessionStorage.getItem('gzlive.pv') === 'b'; } catch (_) { on = !!Q && Q[1] === 'b'; }
   if (!on || !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+  // 玩家自己的开关（设置 → 画面 →「桌布动效」，2026-12-25 用户要的）：没动过 = 开，关掉记 '0'，只记在这台设备上
+  const KEY = 'gz.live.v1';
+  let off = false, want = null;
+  try { off = localStorage.getItem(KEY) === '0'; } catch (_) { /* */ }
+
   const url = (f) => 'url(/assets/images/gongzhu/felt/' + f + '.svg?v=1)';
   const data = (s) => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
   const svg = (w, h, b) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '">' + b + '</svg>';
@@ -143,12 +148,14 @@
     pond: {
       keep: (f) => 'live/' + f,
       under(par, art) {
-        const fl = this.fl = flight(art), D = 7.6;
-        // 一圈水纹：软边，亮面在里、暗面在外
-        const wave = 'radial-gradient(ellipse closest-side, rgba(255,255,255,0) 74%, rgba(255,255,255,.95) 89%, rgba(255,255,255,.3) 93%, rgba(96,156,143,.42) 96%, rgba(96,156,143,0) 100%)';
-        fl.dips.forEach(([t, x, y, s]) => [1, 0.7, 0.42].forEach((z, j) => {
-          const r = fl.R * s * z, e = put(par, { left: x - r, top: y - r * 0.37, width: r * 2, height: r * 0.74 }, wave, 'on'), t0 = t + j * 0.55, d = D - j * 0.8, l = [[t0 - 0.02, { sx: 0.06, sy: 0.06, o: 0 }]];
-          for (let q = 0; q <= 20; q++) { const u = q / 20, g = 0.06 + 0.94 * (1 - Math.pow(1 - u, 2)); l.push([t0 + d * u, { sx: g, sy: g, o: Math.min(1, 0.3 + u * 8) * Math.pow(1 - u, 1.1) * [0.9, 0.8, 0.7][j] }]); }
+        const fl = this.fl = flight(art), Q = 0.46, SP = 17 * fl.S;
+        // 水纹照原画的味道：细细的白线，远的一侧和近的一侧亮、左右两头淡下去（不描成一样重的整圈，也不加暗边）。
+        // 三圈一圈接一圈出来，用一样的快慢往外走（所以圈和圈隔得一样宽），越往外越淡；SP = 每秒走几像素
+        const ring = (r, k) => { const c = r * Q, a = k * Math.PI / 180, x = r * Math.cos(a), y = r * Math.sin(a); return data(svg(r2(r * 2), r2(c * 2), '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="' + r2(r - x) + '" y1="' + r2(c - y) + '" x2="' + r2(r + x) + '" y2="' + r2(c + y) + '">' + [[0, 0.3], [0.07, 0.42], [0.32, 1], [0.68, 1], [0.93, 0.42], [1, 0.3]].map(([o, v]) => '<stop offset="' + o + '" stop-color="#fff" stop-opacity="' + v + '"/>').join('') + '</linearGradient></defs><ellipse cx="' + r2(r) + '" cy="' + r2(c) + '" rx="' + r2(r - 1.5) + '" ry="' + r2(c - 1.5) + '" fill="none" stroke="url(#g)" stroke-width="1.8"/>')); };
+        fl.dips.forEach(([t, x, y, s], n) => [1, 0.84, 0.66].forEach((z, j) => {
+          const r = fl.R * s * z, d = r / SP, t0 = t + j * 0.5, l = [[t0 - 0.02, { sx: 0.1, sy: 0.1, o: 0 }]];
+          const e = put(par, { left: x - r, top: y - r * Q, width: r * 2, height: r * 2 * Q }, ring(r, [-9, 7, -4][j] * (n % 2 ? -1 : 1)), 'on');
+          for (let q = 0; q <= 12; q++) { const u = q / 12, g = 0.1 + 0.9 * u; l.push([t0 + d * u, { sx: g, sy: g, o: Math.min(1, u * 9) * Math.pow(1 - u, 0.9) * [0.8, 0.9, 1][j] }]); }
           burst(e, fl.T, l);
         }));
       },
@@ -255,6 +262,7 @@
   }
   // 图先下好再换上，免得闪一下空桌布；下不来就还是原来那块静止的
   function set(id, f) {
+    want = [id, f]; if (off) id = '';
     if (cur && cur.id === id) return;
     const me = ++turn, L = LIVE[id];
     if (!L || !f || !f.art) { cur = null; build(); return; }
@@ -277,6 +285,8 @@
 
   root.GongzhuLive = {
     set,
+    on: () => !off,
+    flip(v) { off = !v; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (_) { /* */ } if (want) set(want[0], want[1]); },
     // 「整桌一抖」时桌布跟着抖（gongzhu.js fxEdge）：照抄牌桌刚起的那一下
     jolt(t) { const a = box && t.getAnimations && t.getAnimations().pop(); if (a) box.animate(a.effect.getKeyframes().map((k) => ({ transform: k.transform })), { duration: a.effect.getTiming().duration }); },
     box: () => box, anims: () => anims,   // 测试用
