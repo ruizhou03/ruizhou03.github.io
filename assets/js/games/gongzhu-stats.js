@@ -27,8 +27,7 @@
  *   tot: 四家累计分（[0] 是我）, rank: 我的名次 1..4, pig: 我当猪, stop: 「不设终点」被叫停（不计名次 / 当猪统计）,
  *   n: 这一盘打了几局, seen: 其中有明细的局数（联机中途加入、没看着打的局没有明细）,
  *   ah, gs, eatPig, sheep, dbl: 我全红 / 大满贯 / 吃到猪 / 收到羊 / 吃到变压器的局数, auto: 我托管过的局数,
- *   z, ex: 一分不吃 / 我明过牌的局数（2026-12-11 起）,
- *   rv: 每局的牌谱，战绩页拿它复盘（只有最近 20 盘有，格式见 packRounds；预览 ?gzrevh=b|c，不带就不存） }
+ *   z, ex: 一分不吃 / 我明过牌的局数（2026-12-11 起） }
  *
  * 名次的并列规则（与盘终结算页一致）：按累计分「同分同名次」——名次 = 1 + 累计分严格高于我的人数，
  * 所以并列第一是两个 1、下一位是 3（1、1、3、4）。当猪 = 累计分最低（并列最低都当猪；联机以服务器给的 losers 为准）。
@@ -98,7 +97,6 @@
   /* 一局结束 / 一盘结束都调这个（纯函数式：就地改 store 并返回它）。
    * snap = { mode: 'solo'|'net', id, rules, totals[4], last: { roundNo, captured[4][], scores[4], ctx } | null,
    *          over, losers: 联机服务器给的当猪座位（已转成「我 = 0」）| null, tiers: 单机三家档位 | null, auto: 这一局我托管过,
-   *          rounds: 盘终时这一盘每局的牌谱（见 packRounds）| null, who: 三家的 [名字, 头像],
    *          catchup: 补记上一局（那时我不在）——只补正记着的这一盘, rec: 联机盘终时 { code, no: 房间战绩里这是第几盘 }（见 missed）| null } */
   function note(store, snap, now) {
     now = now || Date.now();
@@ -137,56 +135,6 @@
     return store;
   }
 
-  /* ───── 牌谱：过去的对局也能复盘（2026-12-25 用户要看预览） ─────
-   * 一局压成一小串字：先手座位 + 必须先出的牌（没有写 -）+ 52 张牌按出牌顺序一张一个字母 / 谁明了什么 / 哪几轮是托管替我出的。
-   * 每张牌是谁出的不用记：先手定了，后面每一轮谁赢谁先出，照规则推得回来。一局约 60 个字，20 盘一共十几 KB。
-   * rv = { w: [三家的 [名字, 头像], …], r: [[第几局, 我这局得分, 牌谱（没有写 0）, 第几组名字, 规则（和这一盘的不一样才写）], …] } */
-  const RV_GAMES = 20, RV_ROUNDS = 300;
-  const CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-  function packRound(rv) {
-    const s = rv.leader + (rv.mustLead >= 0 ? CH[rv.mustLead] : '-') + rv.plays.map((p) => CH[p[1]]).join('') + '/' + rv.exposed.map((e) => e[1] + CH[e[0]]).join('') + '/' + rv.auto.map((i) => i.toString(16)).join('');
-    const x = unpackRound(s), J = JSON.stringify;
-    return J([x.plays, x.exposed, x.auto]) === J([rv.plays, rv.exposed, rv.auto]) ? s : 0;   // 还原不出一模一样的就不存
-  }
-  function unpackRound(s) {
-    const [a, ex, au] = s.split('/'), plays = [];
-    let lead = +a[0];
-    for (let i = 0; i < 52; i += 4) {
-      const t = [0, 1, 2, 3].map((k) => ({ seat: (lead + k) % 4, card: CH.indexOf(a[2 + i + k]) }));
-      t.forEach((p) => plays.push([p.seat, p.card]));
-      lead = R.trickWinner(t);
-    }
-    return { plays, exposed: (ex.match(/../g) || []).map((e) => [CH.indexOf(e[1]), +e[0]]), leader: +a[0], mustLead: a[1] === '-' ? -1 : CH.indexOf(a[1]), auto: [...au].map((c) => parseInt(c, 16)) };
-  }
-  // rounds = [{ no, s: 我这局得分, rv: gongzhu.js revOf 给的记录 | null }]，who = 三家现在的 [名字, 头像]（老记录里没写当时是谁时用）
-  function packRounds(rounds, rules, who) {
-    const w = [], J = JSON.stringify;
-    const r = rounds.map((x) => {
-      const p = x.rv ? packRound(x.rv) : 0;
-      if (!p) return [x.no, x.s, 0];
-      const me = J(x.rv.who || who), ru = pickRules(x.rv.rules);
-      let k = w.findIndex((y) => J(y) === me);
-      if (k < 0) k = w.push(x.rv.who || who) - 1;
-      return [x.no, x.s, p, k].concat(J(ru) === J(rules) ? [] : [ru]);
-    });
-    return r.some((x) => x[2]) ? { w, r } : null;
-  }
-  // 战绩页用：这一盘每局 { no, s, rv: 能复盘的才有（和 revOf 给的同一个样子）, who }；没存牌谱的盘回 []
-  function replays(g) {
-    if (!g.rv || !Array.isArray(g.rv.r)) return [];
-    return g.rv.r.map(([no, s, p, k, ru]) => ({ no, s, rv: p ? Object.assign(unpackRound(p), { rules: ru || g.rules }) : null, who: g.rv.w[k] }));
-  }
-  // 只留最近 20 盘的（不设终点的盘可能很长，局数也封个顶）
-  function trimRv(store) {
-    let n = 0, m = 0;
-    for (let i = store.games.length - 1; i >= 0; i--) {
-      const g = store.games[i];
-      if (!g.rv) continue;
-      m += g.rv.r.length;
-      if (++n > RV_GAMES || (n > 1 && m > RV_ROUNDS)) delete g.rv;
-    }
-  }
-
   function finish(store, slot, snap, now) {
     const live = store.live[slot];
     store.live[slot] = null;
@@ -209,16 +157,10 @@
       n, seen: rs.length, ...(snap.econ ? { ec: 1 } : {}),
       ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'), z: sum('z'), ex: sum('ex'), fr: sum('fr'),
     });
-    if (snap.rounds) keepRv(store, store.games[store.games.length - 1], snap.rounds, snap.who);
     store.done[snap.id] = now;
     const ids = Object.keys(store.done).filter((id) => now - store.done[id] < 24 * 3600e3).sort((a, b) => store.done[b] - store.done[a]).slice(0, 60);
     store.done = Object.fromEntries(ids.map((id) => [id, store.done[id]]));
     foldOld(store);
-  }
-  function keepRv(store, g, rounds, who) {
-    let rv = null;
-    try { rv = packRounds(rounds, g.rules, who); } catch (_) { /* 牌谱存不下来不影响战绩 */ }
-    if (rv) { g.rv = rv; trimRv(store); }
   }
   function foldOld(store) {
     if (store.games.length > CAP) {
@@ -376,15 +318,6 @@
     const qs = new URLSearchParams(root.location ? root.location.search : '');
     const PV = qs.get('gzstats') === 'a' ? 'a' : null;   // 直接打开战绩页（&demo=1 用演示数据）；乙丙两版 2026-12-15 已删
     const DEMO = !!PV && qs.get('demo') === '1';
-    const HIST = /^[bc]$/.test(qs.get('gzrevh') || '');   // 过去的对局也能复盘（预览）
-    // 开这个功能之前刚打完的那一盘：单机存档里还留着整盘的出牌，补上
-    function backfill(s) {
-      try {
-        const m = (JSON.parse(root.localStorage.getItem('gz.match.v1') || 'null') || {}).match, t = m && m.over && s.done['s:' + m.seed];
-        const g = t && s.games.find((x) => x.t === t && x.m === 's');
-        if (g && !g.rv && Array.isArray(m.bots)) keepRv(s, g, m.history.map((h) => ({ no: h.roundNo, s: h.scores[0], rv: h.rv && h.rv.auto.length < 13 ? h.rv : null })), m.bots.map((x) => [x.nick, 'svg:' + x.avatar]));
-      } catch (_) { /* 补不上就算了 */ }
-    }
     const read = () => { try { return normalize(JSON.parse(root.localStorage.getItem(KEY) || 'null')); } catch (_) { return empty(); } };
     const write = (s) => { try { root.localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕模式：不记也能玩 */ } };
     function soloId() {
@@ -397,7 +330,7 @@
       picked: true,   // 2026-11-23 用户挑定甲（档案卡）
       note(snap) { const s = read(); note(s, snap); write(s); },
       missed(x) { const s = read(); missed(s, x); write(s); },
-      load() { const s = read(); reconcile(s, soloId()); if (HIST) backfill(s); write(s); return s; },
+      load() { const s = read(); reconcile(s, soloId()); write(s); return s; },
       data() { return DEMO ? demoStore() : B.load(); },
       summary() { return summarize(B.data()); },
       open(opts) {
@@ -416,5 +349,5 @@
     return B;
   }
 
-  return { VER, CAP, BADGES, NEW_AT, newborn, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, tierKey, demoStore, browser, packRounds, replays };
+  return { VER, CAP, BADGES, NEW_AT, newborn, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, tierKey, demoStore, browser };
 });

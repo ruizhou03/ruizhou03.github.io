@@ -4,7 +4,6 @@
  * 战绩（右上切 全部 / 单机 / 联机）：
  *   名次环（四种名次各占多少）+ 盘 · 局 · 平均名次 · 前两名（不放平均得分：红桃和猪都是负分，谁平均下来都是负的，看不出好坏） → 最近 20 盘走势（横轴是盘，写日期；按住看那一盘）→ 每局吃到猪 / 羊 / 变压器 / 一分不吃（竖线 = 四家平均 25%，
  *   每局这三张牌各归一家，所以平均就是四分之一）→ 对手（按档位）→ 最好成绩 → 对局（按天，点开看四家得分和吃到的牌）
- *   预览 ?gzrevh=b|c（2026-12-25）：点开一盘，底下「复盘」列着每一局，点哪局看哪局（最近 20 盘存了牌谱的才有）
  * 勋章：深色陈列台（最高的三枚 + 总数 + 离得最近的下一个）→ 全部 24 枚；点一枚看大图、哪天拿到的、还差多少
  *
  * 数据只读 GongzhuStats（gz.stats.v1）和 GongzhuMedals，不另存东西。勋章哪天拿到的是把战绩从头再数一遍算出来的（dates）。
@@ -254,13 +253,7 @@
     return '<li class="g' + (on ? ' open' : '') + (g.stop ? ' is-stop' : '') + '" data-g="' + g.t + '" role="button" tabindex="0" aria-expanded="' + on + '">' + rankIc(g.rank - 1) +
       '<span class="nm">' + placeOf(g) + FOLD + '<small>' + hm(g.t) + ' · ' + g.n + ' 局 · ' + (g.stop ? '叫停' : RANK[g.rank - 1]) + '</small></span><span class="am"><b class="' + cls(g.tot[0]) + '">' + sgn(g.tot[0]) + '</b></span>' +
       '<div class="parts"><div><div class="in"><div class="sc">' + o.map((s) => '<span' + (s ? '' : ' class="me"') + '><em>' + SEAT[s] + '</em><b class="' + cls(g.tot[s]) + '">' + sgn(g.tot[s]) + '</b></span>').join('') + '</div>' +
-      (eat.length ? '<div class="et">' + eat.join('') + '</div>' : '') + pastHtml(g) + '</div></div></div></li>';
-  }
-  // 复盘：一格一局，写着我那局的分；没存下来的（中途进房、整局托管）淡着、点不了
-  const past = (g) => (root.GZ_PAST && root.GongzhuReview && root.GongzhuRidge ? S().replays(g) : []);
-  function pastHtml(g) {
-    const l = past(g);
-    return !l.length ? '' : '<div class="rv"><p>' + root.GZ_PAST.icon + '复盘</p>' + l.map((x) => '<button type="button" data-rv="' + x.no + '"' + (x.rv ? '' : ' disabled') + '>第 ' + x.no + ' 局<b class="' + cls(x.s) + '">' + sgn(x.s) + '</b>' + FOLD + '</button>').join('') + '</div>';
+      (eat.length ? '<div class="et">' + eat.join('') + '</div>' : '') + '</div></div></div></li>';
   }
   function listHtml(d, show, open) {
     const today = dayAt(Date.now()), cnt = new Map();
@@ -275,7 +268,7 @@
   }
 
   const EMPTY = () => '<div class="gzmp-card gzrc-empty">' + (root.GongzhuPig ? '<svg viewBox="0 0 140 122" aria-hidden="true">' + root.GongzhuPig.head('wink') + '</svg>' : '') + '<span>打完一盘，这里就有了</span></div>';
-  function stat(opt) {   // opt.past：从菜单的「复盘」进来，直接停在对局、点开最近能复盘的一盘
+  function stat() {
     let store;
     try { store = S().data(); } catch (_) { return; }
     const has = { s: store.games.some((g) => g.m === 's'), n: store.games.some((g) => g.m === 'n') };
@@ -304,15 +297,10 @@
       const m = e.target.closest('[data-m]'), g = e.target.closest('[data-g]');
       if (m) { mode = m.dataset.m; show = 10; open.clear(); paint(); body.scrollTop = 0; return; }
       if (e.target.closest('[data-more]')) { show += 20; list(); return; }
-      const rv = e.target.closest('.rv');
-      if (rv) { const b = e.target.closest('[data-rv]'); if (b) root.GZ_PAST.open(past(store.games.find((x) => x.t === +g.dataset.g)), +b.dataset.rv); return; }
       if (g) { const k = +g.dataset.g, on = !open.has(k); if (on) open.add(k); else open.delete(k); g.classList.toggle('open', on); g.setAttribute('aria-expanded', on); }
     });
-    page.addEventListener('keydown', (e) => { if (e.target.closest('.rv')) return; const g = e.target.closest('[data-g]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.click(); } });
-    const go = opt && opt.past && store.games.slice().reverse().find((g) => past(g).some((x) => x.rv));
-    if (go) open.add(go.t);
+    page.addEventListener('keydown', (e) => { const g = e.target.closest('[data-g]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.click(); } });
     paint();
-    if (opt && opt.past) { const l = box.querySelector('.gzrc-ls'); if (l) body.scrollTop = l.getBoundingClientRect().top - body.getBoundingClientRect().top; }
   }
 
   /* ───── 勋章 ───── */
@@ -454,9 +442,6 @@
 .gzrc-ls .gzlg-ul .is-stop > .gzrc-rk { filter: grayscale(1); opacity: .4; } .gzrc-ls .gzlg-ul .is-stop > .am b { color: #8a8172; }
 .gzrc-ls .in .sc { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; font-size: 13.5px; line-height: 1.75; color: #4d473e; } .gzrc-ls .in .sc b { font-size: 14.5px; } .gzrc-ls .in .me em { font-weight: 700; color: #1d1b18; }
 .gzrc-ls .in .et { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; padding-top: 9px; border-top: 1px solid #e3dac8; } .gzrc-ls .in .et > span { justify-content: flex-start; align-items: center; gap: 6px; font: 700 14px/1 'GZ Num','GZ Serif','Noto Serif SC',Georgia,serif; }
-.gzrc-ls .in .rv { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #e3dac8; cursor: auto; } .gzrc-ls .in .rv p { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: #1d1b18; } .gzrc-ls .in .rv p svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.gzrc-ls .in .rv button { display: flex; align-items: center; min-width: 0; height: 40px; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; color: #4d473e; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; } .gzrc-ls .in .rv button:active { opacity: .55; } .gzrc-ls .in .rv button:disabled { opacity: .4; cursor: default; }
-.gzrc-ls .in .rv button b { margin-left: auto; font: 700 14.5px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; } .gzrc-ls .in .rv button .fd { flex: none; transform: none !important; margin-left: 5px; stroke: #a89d8b; } .gzrc-ls .in .rv button:disabled .fd { visibility: hidden; } @media (max-width: 350px) { .gzrc-ls .in .rv { column-gap: 14px; } .gzrc-ls .in .rv button { font-size: 12.5px; } .gzrc-ls .in .rv button b { font-size: 13px; } .gzrc-ls .in .rv button .fd { margin: 0 -3px 0 2px; } }
 .gzrc-ls .in .gzrc-cd { display: block; width: 24px; height: 34px; --q: 24px; } .gzrc-ls .in .gz-card .q { justify-content: center; align-items: center; } .gzrc-ls .in .gz-card :is(.q-bl, .bigsuit) { display: none; }
 .gzrc-empty { display: grid; justify-items: center; gap: 14px; padding: 40px 14px 34px; text-align: center; color: #6a6358; font-size: 15px; } .gzrc-empty svg { width: 116px; height: auto; }
 @media (min-width: 700px) { .gzrc-s .gzmp-in { grid-template-columns: 1fr 1fr; align-items: start; } .gzrc-s .gzmp-in > * { grid-column: 1 / -1; } .gzrc-s .gzmp-in > :is(.gzrc-eat, .gzrc-op, .gzrc-tr, .gzrc-best) { grid-column: auto; align-self: stretch; } .gzrc-tr .gzlg-ch { height: 186px; } .gzrc-best .g > div { padding: 17px 4px 16px; } .gzrc-top { grid-template-columns: 160px minmax(0,1fr); gap: 40px; } }
