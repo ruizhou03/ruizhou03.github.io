@@ -45,12 +45,16 @@
   const IC = {
     sfx: '<g transform="translate(4 4) scale(1.5)" stroke-width="1.27" fill="' + RED + '">' + root.GZIC.p.sound + '</g>',   // 和顶栏「声音」同一只喇叭
     live: '<g transform="translate(4 4) scale(1.5)" stroke-width="1.27" fill="' + RED + '">' + root.GZIC.p.felt + '</g>',
+    pw: '<g transform="translate(4 4) scale(1.5)" stroke-width="1.27" fill="' + RED + '">' + root.GZIC.p.pw.replace('<path d="M12', '<path stroke="' + CREAM + '" d="M12') + '</g>',
     music: '<path d="M16 31V11.500l19-4V27" fill="none"/><path d="M16 11.500l19-4v5.500l-19 4Z" fill="' + INK + '"/><ellipse cx="11.500" cy="31.500" rx="5" ry="4" fill="' + RED + '" transform="rotate(-18 11.500 31.500)"/><ellipse cx="30.500" cy="27.500" rx="5" ry="4" fill="' + RED + '" transform="rotate(-18 30.500 27.500)"/>',
   };
   const sw = (k, t, on, at) => '<li><i><svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="' + INK + '" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">' + IC[k] + '</g></svg></i><b>' + t + '</b>' +
     '<button type="button" role="switch" ' + (at || 'data-snd') + '="' + k + '" aria-checked="' + !!on + '" aria-label="' + t + '"><i></i></button></li>';
+  // 点进去的一行：整行都能点，右边一个箭头
+  const goRow = (k, t) => '<li><button type="button" class="gzst-go" data-go="' + k + '"><i><svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="' + INK + '" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">' + IC[k] + '</g></svg></i><b>' + t + '</b>' +
+    '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>';
   function set() {
-    const k = K(), Z = Me().size, now = Z.now(), Au = root.GongzhuAudio, pr = Au ? Au.prefs() : null, Lv = root.GongzhuLive;
+    const Id = root.GongzhuId, k = K(), Z = Me().size, now = Z.now(), Au = root.GongzhuAudio, pr = Au ? Au.prefs() : null, Lv = root.GongzhuLive;
     const card = (x) => { const u = Z.u(x); return Z.card(12, 'position:relative;display:block;width:' + f(u) + 'px;height:' + f(u * 1.44) + 'px;--q:' + f(u) + 'px;'); };
     const top = '<div class="gzdy is-set" style="--ch:' + f(Z.u('l') * 1.44) + 'px"><div class="sky" aria-hidden="true"><i class="sun"></i>' + k.cloud('46%', '20%', 50, 0) + k.cloud('8%', '40%', 38, -9) + k.cloud('86%', '9%', 34, -16) + '</div><h3>手牌大小</h3>' +
       '<div class="sp"><i class="bk" aria-hidden="true">' + layer(k.far, A) + k.tree(.28, k.far, 'c', 28, B) + k.tree(.7, k.far, 'h', 28, B) + k.tree(-.5, k.far, 's', 28, B) + k.tree(1.5, k.far, 's', 28, B) + layer(k.mid, B) +
@@ -58,8 +62,11 @@
       '<div role="group" aria-label="手牌大小">' + SIZES.map(([v, t, u]) => '<button type="button" class="sz" data-hs="' + v + '" aria-pressed="' + (v === now) + '" aria-label="' + t + '" style="left:' + f(u * 100) + '%;top:' + f(k.yy(u)) + 'px;--c:' + f(Z.u(v) * 1.44) + 'px">' + card(v) + '<i class="szp"></i><em></em><b>' + t + '</b></button>').join('') + '</div></div></div>';
     const p = shell('is-set', '设置', top + '<div class="gzst-hand" data-pv="hand" aria-hidden="true">' + Z.hand(now) + '</div>' +
       (pr ? '<div class="gzst-ls"><h3>声音</h3><ul>' + sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</ul></div>' : '') +
-      (Lv ? '<div class="gzst-ls"><h3>画面</h3><ul>' + sw('live', '桌布动效', Lv.on(), 'data-live') + '</ul></div>' : '') + '<i class="gzst-end" aria-hidden="true">' + k.tuft(.14, 22, 22) + k.tuft(.88, 34, 24) + k.tuft(.32, 96, 24) + '<span class="sh">' + ((root.GongzhuSocial || {}).SHEEP_B || '') + '</span></i>');
+      (Lv ? '<div class="gzst-ls"><h3>画面</h3><ul>' + sw('live', '桌布动效', Lv.on(), 'data-live') + '</ul></div>' : '') +
+      (Id && Id.hasPw && Id.hasPw() ? '<div class="gzst-ls"><h3>账号</h3><ul>' + goRow('pw', '修改密码') + '</ul></div>' : '') + '<i class="gzst-end" aria-hidden="true">' + k.tuft(.14, 22, 22) + k.tuft(.88, 34, 24) + k.tuft(.32, 96, 24) + '<span class="sh">' + ((root.GongzhuSocial || {}).SHEEP_B || '') + '</span></i>');
     Z.bind(p.querySelector('.gzmp-body'));
+    const go = p.querySelector('[data-go="pw"]');
+    if (go) go.addEventListener('click', () => Id.pwDialog());
     const lv = p.querySelector('[data-live]');
     if (lv) lv.addEventListener('click', () => { const v = !Lv.on(); lv.setAttribute('aria-checked', String(v)); Lv.flip(v); });
   }
@@ -106,15 +113,16 @@
 .gzdy .sz:active .gz-card { transform: scale(.96); }
 .gzdy .sz:focus-visible { outline: 2px solid #1d1b18; outline-offset: 2px; border-radius: 10px; }
 .gzst-hand { padding: 6px 0 4px; background: #fffdf8; overflow: hidden; } .gzst-hand .gzme-ref-hand { margin: 0; } .gzst-hand .gzme-pvh { transform-origin: 50% 100%; }
-.gzst-ls { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; padding: 12px 20px 0; }
+.gzst-ls { padding: 12px max(20px, calc(50% - 280px)) 0; background: #fffdf8; }
 /* 两段的标题一个样：细线夹着小字、居中（「手牌大小」原来是左上角一行大字，比页名还大，2026-12-24 用户说奇怪） */
 .gzmp.gzst h3 { display: flex; align-items: center; gap: 16px; margin: 0; padding: 6px 0; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .3em; color: #6a6358; white-space: nowrap; }
 .gzmp.gzst h3::before, .gzmp.gzst h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzmp.gzst h3::before { margin-right: .3em; }
 .gzmp.gzst .gzdy h3 { position: absolute; z-index: 2; left: max(20px, calc(50% - 280px)); right: max(20px, calc(50% - 280px)); top: 2px; } .gzmp.gzst .gzdy h3::before, .gzmp.gzst .gzdy h3::after { background: #dcc6b6; }
 .gzst-ls ul { list-style: none; margin: 0; padding: 0; }
 .gzst-ls li { display: flex; align-items: center; gap: 12px; min-height: 64px; } .gzst-ls li + li { border-top: 1px solid #f0e9dc; }
-.gzst-ls li > i { flex: none; width: 44px; height: 44px; } .gzst-ls li > i svg { display: block; width: 100%; height: 100%; }
-.gzst-ls li > b { flex: 1; font-size: 17px; letter-spacing: .04em; }
+.gzst-go { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 64px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; } .gzst-go .ch { flex: none; width: 20px; height: 20px; color: #a89d8b; }
+.gzst-ls li > i, .gzst-go > i { flex: none; width: 44px; height: 44px; } .gzst-ls li i svg { display: block; width: 100%; height: 100%; }
+.gzst-ls li > b, .gzst-go > b { flex: 1; font-size: 17px; letter-spacing: .04em; }
 .gzst-ls [role="switch"] { position: relative; flex: none; width: 56px; height: 32px; margin: 0; padding: 0; box-sizing: border-box; border-radius: 16px; border: 0; box-shadow: inset 0 0 0 1.6px #1d1b18; background: #ebe5d8; cursor: pointer; transition: background .2s; -webkit-tap-highlight-color: transparent; }
 .gzst-ls [role="switch"] i { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf8; box-shadow: inset 0 0 0 1.6px #1d1b18; transition: transform .2s; }   /* 描边用内阴影：写成 border 会被浏览器取整变细，圆钮就偏上（2026-12-24 用户看出来的） */
 .gzst-ls [role="switch"][aria-checked="true"] { background: #b4392c; } .gzst-ls [role="switch"][aria-checked="true"] i { transform: translateX(24px); }

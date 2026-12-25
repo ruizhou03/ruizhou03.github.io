@@ -157,59 +157,88 @@
   /* 密码规则（2026-12-17 用户：游戏不用太复杂；太简单要说清楚为什么）：至少 6 位、至少 1 个字母。报错直接说缺哪条 */
   const pwWhy = (v) => v.length < 6 ? '密码需至少 6 位' : !/[A-Za-z]/.test(v) ? '密码需包含字母' : '';
 
-  /* ── 设置 / 修改密码：输两遍（2026-12-17 用户） ── */
-  function pwDialog() {
-    const again = hasPw();
+  /* ── 设置 / 修改密码：输两遍（2026-12-17 用户） ──
+   * 修改（入口在「设置」页）：先输原密码，改完其他设备都要重新登录（2026-12-25 用户）。verified = 刚用邮箱验证过，不用输原密码 */
+  function pwDialog(verified) {
+    const again = hasPw(), ask = again && verified !== true;
     const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32" placeholder="' + ph + '" data-' + k + '>' +
       '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>';
     const m = mask(ART + '<b class="gzme-low-t gzid-ttl">' + (again ? '修改密码' : '设置密码') + '</b>' +   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
-      box('pw', '输入新密码', 'new-password') +
+      (ask ? box('old', '输入原密码', 'current-password') + '<div class="gzid-gap"></div>' : '') + box('pw', '输入新密码', 'new-password') +
       '<div class="gzid-gap"></div>' + box('pw2', '确认密码', 'new-password') +
       '<p class="gzid-err" data-err></p>' +
-      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-save>保存</button></div>', again ? '修改密码' : '设置密码');
-    const inp = m.querySelector('[data-pw]'), inp2 = m.querySelector('[data-pw2]'), err = m.querySelector('[data-err]');
-    setTimeout(() => inp.focus(), 250);
-    [inp, inp2].forEach((x) => x.addEventListener('input', () => { err.textContent = ''; inp.classList.remove('is-bad'); inp2.classList.remove('is-bad'); }));
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-save>保存</button></div>' + (ask ? '<button type="button" class="gzid-forgot" data-forgot>忘记密码</button>' : ''), again ? '修改密码' : '设置密码');
+    const inp = m.querySelector('[data-pw]'), inp2 = m.querySelector('[data-pw2]'), err = m.querySelector('[data-err]'), old = m.querySelector('[data-old]');
+    const all = [old, inp, inp2].filter(Boolean);
+    setTimeout(() => all[0].focus(), 250);
+    all.forEach((x) => x.addEventListener('input', () => { err.textContent = ''; all.forEach((y) => y.classList.remove('is-bad')); }));
     const btn = m.querySelector('[data-save]');
     let busy = false;
     const save = async () => {
       const v = inp.value, why = pwWhy(v);
+      if (old && !old.value) { err.textContent = '请输入原密码'; old.classList.add('is-bad'); old.focus(); return; }
       if (why) { err.textContent = why; inp.classList.add('is-bad'); inp.focus(); return; }
       if (inp2.value !== v) { err.textContent = '两次输入的密码不一致'; inp2.classList.add('is-bad'); inp2.focus(); return; }
       const gid = get('gz.gid.v1') || '';
       if (!/^[1-9]\d{6}$/.test(gid)) { err.textContent = '网络不可用，请稍后再试'; return; }   // 拱猪号还没从服务器要到
       if (busy) return;
       busy = true; btn.disabled = true;
-      const r = await authApi('gz-pw-set', { gid, pw: v, nick: get('gz.nick.v1') || '' });
+      const r = await authApi('gz-pw-set', { gid, pw: v, old: old ? old.value : '', nick: get('gz.nick.v1') || '' });
       busy = false; btn.disabled = false;
+      if (r.j.error === 'bad_old' && !old) { close(m); pwDialog(); return; }   // 验证过太久了：改输原密码
+      if (r.j.error === 'bad_old') { old.classList.add('is-bad'); old.focus(); }
       if (r.s !== 200 || !r.j.ok) { err.textContent = PW_ERR[r.j.error] || (r.s === 429 ? '尝试次数过多，请稍后再试' : '网络不可用，请稍后再试'); return; }
       const first = pwGift();
       if (first) set(PWG, String(Date.now()));
       if (r.j.token && Auth() && Auth().useSession) await Auth().useSession(r.j);   // 游客：服务器新开了只有拱猪号 + 密码的账号，进度照「注册新号」整份搬进去
       else if (r.j.user) setUser(r.j.user);
+      if (again) try { localStorage.removeItem('gzacct.ht'); } catch (_) { /* */ }   // 改密码后其他设备都退出登录，以前备给桌面图标的票也作废了：让 gongzhu-acct-pv.js 换一张新的
       close(m); paint();
       const Me = root.GongzhuMePv && root.GongzhuMePv.api;
       if (first && Me && Me.pay) { Me.pay(GIFT, '设置密码'); okCard('pw', GIFT); }
+      else if (again && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'ok', title: '密码已修改', note: '其他设备需要重新登录' });
       else toast(again ? '密码已修改' : '密码已设置');
     };
+    if (old) old.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.focus(); });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp2.focus(); });
     inp2.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
     m.addEventListener('click', (e) => {
       const eye = e.target.closest('[data-eye]');
       if (eye) { const x = eye.parentNode.querySelector('input'), show = x.type === 'password'; x.type = show ? 'text' : 'password'; eye.innerHTML = show ? IC.eyeOff : IC.eye; x.focus(); return; }
       if (e.target === m || e.target.closest('[data-later]')) close(m);
+      else if (e.target.closest('[data-forgot]')) { close(m); pwForgot(); }
       else if (e.target.closest('[data-save]')) save();
     });
   }
+  // 忘记原密码：用绑着的邮箱收验证码，验过了直接设新密码；没绑邮箱的先绑上
+  function pwForgot() {
+    if (!mail()) { bindMail(); return; }
+    const A = Auth(), me = user().accountId, was = A.getRefreshToken();
+    mode = 'reset'; openBox('mail');
+    const ov = document.getElementById('sa-overlay'), em = document.getElementById('sa-email');
+    if (!ov || !em) return;
+    em.value = mail(); em.readOnly = true;
+    const mo = new MutationObserver(() => {
+      if (ov.classList.contains('open')) return;
+      mo.disconnect(); em.readOnly = false;
+      const u = user();
+      if (u && u.accountId === me && A.getRefreshToken() !== was) pwDialog(true);
+    });
+    mo.observe(ov, { attributes: true, attributeFilter: ['class'] });
+  }
 
-  const PW_ERR = { pw_short: '密码需至少 6 位', pw_letter: '密码需包含字母', pw_long: '密码最多 64 位', gid_has_account: '这个拱猪号已有账号，请直接登录', gid_taken: '这个拱猪号已有账号，请直接登录', gid_not_yours: '网络不可用，请稍后再试', bad_gid: '网络不可用，请稍后再试' };
-  async function authApi(action, body) {
+  const PW_ERR = { pw_short: '密码需至少 6 位', pw_letter: '密码需包含字母', pw_long: '密码最多 64 位', gid_has_account: '这个拱猪号已有账号，请直接登录', gid_taken: '这个拱猪号已有账号，请直接登录', gid_not_yours: '网络不可用，请稍后再试', bad_old: '原密码错误', bad_gid: '网络不可用，请稍后再试' };
+  async function authApi(action, body, retried) {
     const h = { 'Content-Type': 'application/json' }, A = Auth(), t = A && A.getToken && A.getToken(), d = get('gs.did.v1');
     if (t) h.Authorization = 'Bearer ' + t;
     if (d) h['X-Device-Id'] = d;
     try {
       const r = await fetch(AUTH_URL + '?action=' + action, { method: 'POST', headers: h, body: JSON.stringify(body) });
       let j = {}; try { j = await r.json(); } catch (_) { /* */ }
+      if (r.status === 401 && j && /^(login_required|session_invalid)$/.test(j.error) && t && !retried) {   // 页面开着超过 15 分钟，手上的凭证过期了：换一张再发
+        await A.refresh();
+        if (A.getToken() && A.getToken() !== t) return authApi(action, body, true);
+      }
       return { s: r.status, j: j || {} };
     } catch (_) { return { s: 0, j: {} }; }
   }
@@ -326,13 +355,13 @@
     const sb = $('sa-submit');
     if (sb && !sb.dataset.gzid) {
       sb.dataset.gzid = '1';
-      new MutationObserver(() => { const t = sb.textContent, want = card.classList.contains('gzid-bind') ? '绑定' : '登录'; if (t === '验证并登录' || ((t === '登录' || t === '绑定') && t !== want)) sb.textContent = want; }).observe(sb, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(() => { const t = sb.textContent, want = card.classList.contains('gzid-bind') ? '绑定' : card.classList.contains('gzid-reset') ? '下一步' : '登录'; if (t === '验证并登录' || ((t === '登录' || t === '绑定' || t === '下一步') && t !== want)) sb.textContent = want; }).observe(sb, { childList: true, characterData: true, subtree: true });
     }
-    sw.hidden = mode === 'bind';
-    if (!keepTitle) title.textContent = mode === 'bind' ? '绑定邮箱' : '登录';
-    card.classList.toggle('gzid-bind', mode === 'bind');
+    sw.hidden = mode !== 'in';
+    if (!keepTitle) title.textContent = mode === 'bind' ? '绑定邮箱' : mode === 'reset' ? '验证邮箱' : '登录';
+    card.classList.toggle('gzid-bind', mode === 'bind'); card.classList.toggle('gzid-reset', mode === 'reset');
     if (gw) gw.classList.toggle('gzid-hide', false);
-    show(mode === 'bind' ? 'mail' : tab);
+    show(mode === 'in' ? tab : 'mail');
   }
   // 登录框关掉后复原（别的地方打开时是原来的样子）
   function watchBox() {
@@ -345,7 +374,7 @@
       if (f) f.hidden = false;
       const er = document.getElementById('sa-error'); if (er) er.hidden = false;
       ['.gzid-sw', '.gzid-form'].forEach((s) => { const x = ov.querySelector(s); if (x) x.remove(); });
-      if (card) card.classList.remove('gzid-isid', 'gzid-bind');
+      if (card) card.classList.remove('gzid-isid', 'gzid-bind', 'gzid-reset');
     }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   }
 
@@ -733,5 +762,5 @@
   css.rel = 'stylesheet';
   css.href = '/assets/css/gongzhu-id-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuId = { pid, pwDialog, login, bindMail, vipCard, acct: () => { const o = {}; ITEMS().forEach((x) => { o[x.k] = x.done ? 1 : 0; }); return o; } };
+  root.GongzhuId = { pid, pwDialog, hasPw, login, bindMail, vipCard, acct: () => { const o = {}; ITEMS().forEach((x) => { o[x.k] = x.done ? 1 : 0; }); return o; } };
 })(window);

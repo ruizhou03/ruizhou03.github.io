@@ -1368,7 +1368,7 @@
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-logout]')) askOut(); });
 
   /* ── 切换账号（2026-12-22 用户：在自己设备上登录过的账号，点一下就换，不再输密码；界面在 gongzhu-sw-pv.js）──
-   * 清单 gzacct.list（只在本机，不进存档）：[{ o: 'a:账号号' | 'd:游客设备号', gid, nick, av, mail, pw, rt, room }]，rt = 换走时留下的登录凭证（服务器那边 30 天不用就失效）。
+   * 清单 gzacct.list（只在本机，不进存档）：[{ o: 'a:账号号' | 'd:游客设备号', gid, nick, av, mail, pw, rt, room }]，rt = 换走时留下的登录凭证（服务器那边一年不用、或那个账号改过密码就失效）。
    * 先后不能乱：①现在这份真的存到服务器上 → ②拿到对方能用的会话（失效了才请他登录）→ ③把对方的存档拉下来 → ④一口气换掉存档 + 会话 + 设备号，刷新。
    * 前三步哪步不成都原地不动，还是原来的账号。 */
   const LIST = 'gzacct.list', SWAP = 'gzacct.swap', ROOM = ['gongzhu.online.v1', 'gongzhu.leftRoom.v1'];
