@@ -1,6 +1,7 @@
 /* 拱猪：会动的桌布（2026-12-25 用户：五套桌布加一点微微的动态）。预览 ?gzlive=b（当前标签页记住，?gzlive=0 关），没说上线之前线上不动。
- *   荷塘 = 水珠落下、一圈圈水纹绽开再慢慢消失；麦田 = 微风从左往右吹过麦子、燕子缓缓盘旋；雪地 = 稀稀地飘雪；
- *   晴山 = 飘几片桃花瓣；千里江山 = 云慢慢飘过去、主峰上一道飞瀑往下流。
+ *   荷塘 = 蜻蜓从荷叶上飞起来点几下水、到花苞尖上歇一会儿再飞回去，点到的地方水纹绽开再慢慢消失；麦田 = 微风从左往右吹过麦子、燕子缓缓盘旋；雪地 = 稀稀地飘雪；
+ *   晴山 = 飘几片桃花瓣、天上的云慢慢飘；千里江山 = 云慢慢飘，有一朵从山后面、红日前面过。
+ *   （同日用户看第一版：麦田 / 雪地 / 晴山做得很好；荷塘掉下来的水滴「很诡异」→ 拿掉；千里江山加的那道水不好看 → 拿掉，动态都放在云上。别再加回来）
  *
  * 做法：牌桌（#gzTable）后面垫一层 .gz-live，和牌桌一样大，画着同一块桌布，会动的零件单独成一小块；牌桌自己的底变透明。
  *   - 垫在后面 = 牌、名字、分数永远在上面；
@@ -43,6 +44,12 @@
     if (fr[fr.length - 1].offset < 1) fr.push(Object.assign({}, fr[fr.length - 1], { offset: 1 }));
     play(el, sec, fr, ph);
   };
+  // 一条走好的时间线：pts = [第几秒, 样子]，中间歇着不动的那些帧省掉
+  const track = (el, sec, pts) => { const k = pts.map(([t, p]) => ({ offset: Math.min(1, t / sec), transform: tf(p), opacity: r3(p.o == null ? 1 : p.o) })), same = (a, b) => a.transform === b.transform && a.opacity === b.opacity; play(el, sec, k.filter((x, i) => !i || i === k.length - 1 || !same(x, k[i - 1]) || !same(x, k[i + 1])), 0); };
+  // 云：从右往左匀着飘，整朵飘出去了再从右边进来；一开始就在原来画的位置上。v = 每秒几像素
+  const drift = (par, bg, c, v) => { const e = put(par, { left: 0, top: c.y, width: c.w, height: c.h }, bg), span = W + c.w + 24; if (c.o) e.style.opacity = c.o; loop(e, span / v, 1, (t) => ({ x: W + 12 - span * t }), frac((W + 12 - c.x) / span)); };
+  // 正中花色那一块：中心和半高（按格子的字号算，还没亮出来时也有）
+  const suit = () => { const c = document.querySelector('#gzTable .gz-center'), s = document.querySelector('.gz-slot'); let x = W / 2, y = H * 0.54; if (c && box) { const a = c.getBoundingClientRect(), b = box.getBoundingClientRect(); x = a.left + a.width / 2 - b.left; y = a.top + a.height / 2 - b.top; } return { x, y, r: ((s && s.offsetWidth) || 60) * 0.72 }; };
   // 正中那一竖条不进去：第 u（0…1）份落在哪一列。gap = 半条宽
   const midGap = () => { const s = document.querySelector('.gz-slot'), w = (s && s.offsetWidth) || 60; return w * 0.62 + 14; };
   const lane = (u, m, gap) => { const L = W / 2 - gap - m, span = L - m, x = u * 2 * span; return x < span ? [m + x, m, L] : [W - L + (x - span), W - L, W - m]; };
@@ -57,7 +64,7 @@
 
   // ── 五块桌布 ──
   /* keep(文件名) → 原来那张图还留着吗：false = 拿掉（换成会动的），字符串 = 换成去掉静止部分的那张；
-   * under = 垫在主图底下（水纹在荷叶底下），over = 主图上面。art = 这块桌布原来几张图 [文件, 竖屏位置, 大小, 横屏位置, 大小] */
+   * under = 垫在主图底下（水纹在荷叶底下、云在山后面），over = 主图上面，also = 另外要先下好的图。art = 这块桌布原来几张图 [文件, 竖屏位置, 大小, 横屏位置, 大小] */
   const WHEAT = { sheet: [400, 486], list: [
     {k:'b',p:[652,188,70,136,157,0],o:[716,322],h:150},
     {k:'b',p:[787,157,55,167,21,0],o:[792,322],h:186},
@@ -77,55 +84,86 @@
   const at = (art, f, i) => { const a = art.filter((x) => x[0] === f)[i || 0]; return land() ? [a[3], a[4]] : [a[1], a[2]]; };
   const posPx = (p, s, w, h) => { const v = (t, box2, me) => (t === 'left' || t === 'top' ? 0 : t === 'right' || t === 'bottom' ? box2 - me : /%$/.test(t) ? (box2 - me) * parseFloat(t) / 100 : parseFloat(t)); const q = p.split(' '); return [v(q[0], W, w), v(q[1], H, h)]; };
 
+  /* 蜻蜓一圈的航线。站点 = [x, y, 干什么, 水纹多大]：rest 歇着（先悬停、转好身再落下）、dip 点水、hop 路过悬停一下。
+   * 高低 a（0 贴着水 / 叶子，1 飞起来）只管画得高一点、大一点、影子离得远一点。航线绕着正中的花色走：上半截走左边，到花色下面才往右拐，拐弯一律往外鼓 */
+  function flight(art) {
+    const L = land(), [pp, ps] = at(art, 'pond-pads'), pw = parseFloat(ps), k = pw / 160, po = posPx(pp, ps, pw, 130 * k);
+    const lh = at(art, 'pond-lotus')[1], hh = lh.split(' ')[1], bh = /^min/.test(hh) ? Math.min(H * 0.47, 400) : H * parseFloat(hh) / 100, bk = bh / 320;
+    const c = suit(), low = c.y + c.r + 46, dn = (f) => low + (H - low) * f;   // low = 花色下面、蜻蜓整只都碰不到它的那条线
+    const S = L ? 1.25 : 1, R = clamp(Math.min(W, H) * 0.155, 46, 84), rest = 6.5, V = (L ? 125 : 82), pad = [po[0] + 76 * k, po[1] + 30 * k], bud = [W - (400 - 349.5) * bk, H - (320 - 47) * bk];
+    const way = [[pad[0], pad[1], 'rest', 0, 38]].concat(L ? [[W * 0.2, H * 0.3, 'dip', 0.72], [W * 0.27, H * 0.63, 'hop'], [W * 0.36, H * 0.74, 'dip', 0.95], [W * 0.66, H * 0.76, 'dip', 0.9], [bud[0], bud[1], 'rest', 0, -24], [W * 0.8, H * 0.53, 'dip', 0.8], [W * 0.6, H * 0.68, 'hop'], [W * 0.25, H * 0.58, 'hop']]
+      : [[W * 0.27, H * 0.365, 'dip', 0.7], [Math.min(W * 0.29, c.x - c.r - 42), c.y, 'hop'], [W * 0.2, dn(0.06), 'dip', 0.95], [W * 0.4, dn(0.31), 'dip', 0.8], [bud[0], bud[1], 'rest', 0, -24], [W * 0.68, dn(0.06), 'dip', 0.66], [W * 0.36, dn(0.2), 'hop'], [W * 0.235, c.y + c.r * 1.5, 'hop']]);
+    way.push(way[0].slice());
+    const E = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (6 * u - 15) + 10); }, near = (a, b) => a + ((b - a + 540) % 360 + 360) % 360 - 180, seg = [], dips = [];
+    const leg = way.slice(1).map((b, i) => { const a = way[i], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy), bend = ((a[0] + b[0] - 2 * c.x) * -dy + (a[1] + b[1] - 2 * c.y) * dx > 0 ? 1 : -1) * n * 0.13; return { a, b, n, at(u) { const e = E(u), w = Math.sin(Math.PI * e) * bend; return [a[0] + dx * e - dy / n * w, a[1] + dy * e + dx / n * w]; } }; });
+    const face = (g, u) => { const p = g.at(Math.max(0, u - 0.02)), q = g.at(Math.min(1, u + 0.02)); return Math.atan2(q[0] - p[0], p[1] - q[1]) * 180 / Math.PI; };
+    leg.forEach((g) => { g.h0 = face(g, 0.3); g.h1 = face(g, 0.7); });
+    // 一段一段排时间：每段 = [起, 止, f(0…1)]；r = 头朝哪儿
+    let t = 0, r = way[0][4]; const add = (d, f) => { seg.push([t, t + d, f]); t += d; };
+    add(rest * 0.55, () => ({ x: pad[0], y: pad[1], a: 0, r: 38 }));
+    leg.forEach((g, i) => {
+      const [x, y, what, size, head] = g.b, r0 = r, h0 = near(r0, g.h0), next = leg[i + 1];
+      if (g.a[2] === 'rest') add(0.75, (u) => ({ x: g.a[0], y: g.a[1], a: E(u), r: r0 }));   // 起飞：先直直升起来
+      add(0.55, (u) => ({ x: g.a[0], y: g.a[1], a: 1, r: r0 + (h0 - r0) * E(u) }));   // 转身
+      const h1 = near(h0, g.h1); add(clamp(g.n / V, 1, 4.2), (u) => { const p = g.at(u); return { x: p[0], y: p[1], a: 1, r: h0 + (h1 - h0) * E(u) }; }); r = h1;
+      if (what === 'dip') {   // 点水：悬一下，落到水面尾巴一沾，再起来
+        add(0.4, () => ({ x, y, a: 1, r: h1 }));
+        const tail = 26 * 0.62 * k, q = h1 * Math.PI / 180; dips.push([t + 0.5, x - Math.sin(q) * tail, y + Math.cos(q) * tail, size]);
+        add(0.5, (u) => ({ x, y, a: 1 - E(u), r: h1 })); add(0.6, (u) => ({ x, y, a: E(u), r: h1 }));
+      } else if (what === 'rest') {
+        const h2 = near(h1, head); add(0.7, (u) => ({ x, y, a: 1, r: h1 + (h2 - h1) * E(u) })); add(0.8, (u) => ({ x, y, a: 1 - E(u), r: h2 })); r = h2;
+        if (next) add(rest, () => ({ x, y, a: 0, r: h2 }));
+      } else add(0.25, () => ({ x, y, a: 1, r: h1 }));
+    });
+    add(rest * 0.45, () => ({ x: pad[0], y: pad[1], a: 0, r }));   // 转了整圈回来，角度差 360 的倍数，头尾接得上
+    const T = t;
+    return { T, R, S, k, dips, twitch: (q) => { const u = (q % 3.1) / 0.5; return u < 1 ? Math.sin(Math.PI * u) : 0; },
+      at(q) { const s = seg.find((x) => q <= x[1]) || seg[seg.length - 1], p = s[2]((q - s[0]) / (s[1] - s[0])); return { x: p.x + 1.7 * p.a * Math.sin(q * 5.3), y: p.y + 1.5 * p.a * Math.sin(q * 6.9 + 1), a: p.a, r: p.r }; } };
+  }
+
   const LIVE = {
-    // 千里江山：云从右往左慢慢飘，飘出去又从右边进来；主峰左坡一道飞瀑
+    // 千里江山：几朵云往左飘；低的两朵一前一后从山后面过、挡在红日前面（所以红日单独一层，在最底下）
     vip: {
-      keep: (f) => (f === 'jiangshan-cloud' ? false : null),
+      keep: (f) => (f === 'jiangshan-cloud' ? false : 'live/' + f),
+      also: ['jiangshan-cloud', 'live/jiangshan-sun'],
+      under(par, art) {
+        const st = stage(par, at(art, 'jiangshan-hills')[1], 800, 300), k = st.K, w = clamp(150 * k, 92, 190), pic = url('jiangshan-cloud');
+        put(st, { left: 682 * k, top: 30 * k, width: 120 * k, height: 120 * k }, url('live/jiangshan-sun'));
+        const v = land() ? 9 : 6.6;
+        drift(par, pic, { x: W + 12, y: H - 236 * k, w: w * 0.72, h: w * 0.288 }, v);   // 后来的一朵：小一点、高一点，从红日前面过
+        drift(par, pic, { x: W - 215 * k, y: H - 206 * k, w, h: w * 0.4 }, v);
+      },
       over(par, art) {
-        const list = [0, 1].map((i) => { const [p, s] = at(art, 'jiangshan-cloud', i), w = parseFloat(s), h = w * 0.4, q = posPx(p, s, w, h); return { x: q[0], y: q[1], w, h }; });
-        if (land()) list.push({ x: W * 0.06, y: H * 0.1, w: 84, h: 33.6 });
-        list.forEach((c, i) => {
-          const e = put(par, { left: 0, top: c.y, width: c.w, height: c.h }, url('jiangshan-cloud')), span = W + c.w + 24, v = (land() ? 7 : 4.6) * [1, 0.72, 0.6][i];
-          loop(e, span / v, 1, (t) => ({ x: W + 12 - span * t }), (W + 12 - c.x) / span);
-        });
-        const st = stage(par, at(art, 'jiangshan-hills')[1], 800, 300), k = st.K, X = 664, Y = 96, w = 36, h = 158;
-        // 一道水从山腰的石缝里出来，越往下越宽，拐两个小弯。先定中线和宽窄，两边各描一条
-        const mid = [[24, 4, 0.3], [23.6, 15, 2.2], [20.5, 27, 3.4], [16.6, 40, 4.2], [16, 54, 5], [18.6, 68, 5.8], [19.8, 82, 6.6], [17.6, 98, 7.8], [15.2, 116, 9.2], [15, 135, 11], [16.4, 156, 13.5]];
-        const line = (q) => q.slice(1).reduce((d, b, i2) => { const a0 = q[i2 - 1] || q[i2], a = q[i2], c = q[i2 + 2] || b; return d + 'C' + [a[0] + (b[0] - a0[0]) / 6, a[1] + (b[1] - a0[1]) / 6, b[0] - (c[0] - a[0]) / 6, b[1] - (c[1] - a[1]) / 6, b[0], b[1]].map(r2).join(' '); }, 'M' + q[0].join(' '));
-        const Lf = line(mid.map((q) => [r2(q[0] - q[2] / 2), q[1]])), Rt = line(mid.map((q) => [r2(q[0] + q[2] / 2), q[1]])), D = Lf + 'L' + line(mid.map((q) => [r2(q[0] + q[2] / 2), q[1]]).reverse()).slice(1) + 'Z';
-        const pos = { left: X * k, top: Y * k, width: w * k, height: h * k };
-        put(st, pos, data(svg(w, h, '<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe5e2"/><stop offset=".35" stop-color="#e3f1ec"/><stop offset="1" stop-color="#f0f6ea"/></linearGradient></defs><path d="' + D + '" fill="url(#a)"/><path d="' + Lf + Rt + '" fill="none" stroke="#c79a3e" stroke-opacity=".8" stroke-width=".8" stroke-linecap="round"/>')));
-        const mask = data(svg(w, h, '<path d="' + D + '" fill="#000"/>')), m = put(st, Object.assign({ '-webkit-mask': mask + ' 0 0/100% 100% no-repeat', mask: mask + ' 0 0/100% 100% no-repeat' }, pos));
-        const TL = 64, dash = (l) => l.map(([x, y, n]) => 'M' + x + ' ' + y + 'v' + n).join(''), flow = put(m, { left: 0, top: -TL * k, width: w * k, height: (h + TL) * k, 'background-size': '100% ' + r2(TL * k) + 'px', 'background-repeat': 'repeat-y' },
-          data(svg(w, TL, '<g fill="none" stroke-linecap="round"><path d="' + dash([[10.5, 6, 17], [13, 30, 22], [15.6, 3, 20], [17.4, 34, 24], [19.4, 8, 22], [21.6, 36, 17], [23.4, 12, 14]]) + '" stroke="#fff" stroke-width="1.500"/><path d="' + dash([[11.8, 26, 12], [14.4, 56, 5], [14.4, 14, 13], [18.4, 18, 14], [16.5, 46, 13], [20.6, 42, 13], [22.4, 28, 9]]) + '" stroke="#8fc0bf" stroke-width=".7"/></g>')));
-        loop(flow, 4.2, 1, (t) => ({ y: TL * k * t }));
-        // 落到底的水雾，一涨一落
-        const fog = put(st, { left: (X - 5) * k, top: (Y + h - 15) * k, width: 44 * k, height: 20 * k }, 'radial-gradient(closest-side, rgba(255,253,244,.95), rgba(255,253,244,.55) 45%, rgba(255,253,244,0))');
-        loop(fog, 5.6, 24, (t) => ({ sx: 1 + 0.12 * sin(t), sy: 1 + 0.16 * sin(t + 0.1), o: 0.78 + 0.16 * sin(t) }));
+        const pic = url('jiangshan-cloud'), v = land() ? 12 : 9;
+        [0, 1].forEach((i) => { const [p, s] = at(art, 'jiangshan-cloud', i), w = parseFloat(s), h = w * 0.4, q = posPx(p, s, w, h); drift(par, pic, { x: q[0], y: q[1], w, h }, v * [1, 0.7][i]); });
+        if (land()) drift(par, pic, { x: W * 0.06, y: H * 0.1, w: 84, h: 33.6 }, v * 0.55);
       },
     },
-    // 荷塘：水珠隔几秒落一颗，水纹在荷叶底下绽开
+    // 荷塘：一只蜻蜓。歇在左边小荷叶上（原来画的样子）→ 起飞，贴着水点三下 → 停在荷花苞尖上 → 飞回来，路上再点一下
     pond: {
       keep: (f) => 'live/' + f,
-      under(par) {
-        const R = clamp(Math.min(W, H) * 0.155, 46, 84), P = 20;
-        const spots = land() ? [[0.705, 0.8, 1], [0.12, 0.42, 0.72], [0.8, 0.52, 0.8], [0.3, 0.72, 0.9], [0.86, 0.22, 0.7]] : [[0.29, 0.765, 1], [0.24, 0.352, 0.68], [0.68, 0.672, 0.72], [0.15, 0.655, 0.8], [0.84, 0.29, 0.76]];
-        const arc = (a, b, w, o) => { const p = (d, v) => r2(100 + 96 * Math.cos(d * Math.PI / 180)) + ' ' + r2(36 + v + 33 * Math.sin(d * Math.PI / 180)), one = (v, c, q, z) => '<path d="M' + p(a, v) + 'A96 33 0 ' + (b - a > 180 ? 1 : 0) + ' 1 ' + p(b, v) + '" stroke="' + c + '" stroke-width="' + z + '" stroke-opacity="' + q + '"/>'; return one(2.8, '#6fa99c', o * 0.62, w) + one(0, '#fff', o, w); };   // 白的是亮面，底下一道青的是暗面
-        const ring = [arc(-172, -12, 3.6, 1) + arc(12, 130, 3.6, 0.95) + arc(140, 178, 3, 0.7), arc(-205, -64, 4, 1) + arc(-44, 104, 4, 1), arc(-178, 158, 4.8, 1)].map((s) => data(svg(200, 74, '<g fill="none" stroke-linecap="round">' + s + '</g>')));
-        const dew = data(svg(12, 20, '<defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9fd0c4"/></linearGradient></defs><path d="M6 1C7.500 7 11 10 11 14a5 5 0 0 1-10 0C1 10 4.500 7 6 1Z" fill="url(#d)" stroke="#5f9f91" stroke-width=".8"/><ellipse cx="4.200" cy="14" rx="1.200" ry="1.900" fill="#fff"/>'));
-        spots.forEach(([fx, fy, s], i) => {
-          const x = fx * W, y = fy * H, ph = frac(-(i * 2 % spots.length) / spots.length + 0.02);
-          ring.forEach((bg, j) => {   // 外圈先走、里圈跟上；一开始快、越往外越慢越淡
-            const r = R * s * [1, 0.74, 0.48][j], e = put(par, { left: x - r, top: y - r * 0.37, width: r * 2, height: r * 0.74 }, bg, 'on'), t0 = 0.5 + j * 0.6, D = 7.2 - j * 0.5, l = [];
-            for (let q = 0; q <= 18; q++) { const u = q / 18, g = 0.12 + 0.88 * (1 - Math.pow(1 - u, 2.1)); if (!q) l.push([t0 - 0.02, { sx: g, sy: g, o: 0 }]); l.push([t0 + D * u, { sx: g, sy: g, o: Math.min(1, 0.25 + u * 12) * Math.pow(1 - u, 0.9) * [1, 0.92, 0.85][j] }]); }
-            burst(e, P, l, ph);
-          });
-          const d = put(par, { left: x - 4, top: y - 12, width: 8, height: 13.3 }, dew, 'on'), fall = [];   // 水珠：越落越快，落水后溅起一小颗
-          for (let q = 0; q <= 6; q++) { const u = q / 6; fall.push([0.5 * u, { y: -R * 1.05 * s * (1 - u * u), o: Math.min(1, u * 2.4) }]); }
-          fall.push([0.505, { y: 0, sx: 0.5, sy: 0.4, o: 0 }], [0.62, { y: -3, sx: 0.5, sy: 0.4, o: 0 }]);
-          for (let q = 0; q <= 6; q++) { const u = q / 6; fall.push([0.64 + 0.5 * u, { y: -11 * 4 * u * (1 - u) + 1, sx: 0.5, sy: 0.42, o: u > 0.95 ? 0 : 0.9 }]); }
-          burst(d, P, fall, ph);
-        });
+      under(par, art) {
+        const fl = this.fl = flight(art), D = 7.6;
+        // 一圈水纹：软边，亮面在里、暗面在外
+        const wave = 'radial-gradient(ellipse closest-side, rgba(255,255,255,0) 74%, rgba(255,255,255,.95) 89%, rgba(255,255,255,.3) 93%, rgba(96,156,143,.42) 96%, rgba(96,156,143,0) 100%)';
+        fl.dips.forEach(([t, x, y, s]) => [1, 0.7, 0.42].forEach((z, j) => {
+          const r = fl.R * s * z, e = put(par, { left: x - r, top: y - r * 0.37, width: r * 2, height: r * 0.74 }, wave, 'on'), t0 = t + j * 0.55, d = D - j * 0.8, l = [[t0 - 0.02, { sx: 0.06, sy: 0.06, o: 0 }]];
+          for (let q = 0; q <= 20; q++) { const u = q / 20, g = 0.06 + 0.94 * (1 - Math.pow(1 - u, 2)); l.push([t0 + d * u, { sx: g, sy: g, o: Math.min(1, 0.3 + u * 8) * Math.pow(1 - u, 1.1) * [0.9, 0.8, 0.7][j] }]); }
+          burst(e, fl.T, l);
+        }));
+      },
+      over(par) {
+        const fl = this.fl, k = fl.k * 0.62, w = 60 * k, h = 46 * k, T = fl.T, pos = { left: -w / 2, top: -16 * k, width: w, height: h };   // 图里 (30, 16) 那一点 = 翅根，绕着它转
+        const WING = '<path d="M0-2C-8-10-22-13-27-9-26-4-12-1 0 0Z"/><path d="M0-2C8-10 22-13 27-9 26-4 12-1 0 0Z"/><path d="M0 1C-8-2-20 1-23 5-19 9-7 6 0 3Z"/><path d="M0 1C8-2 20 1 23 5 19 9 7 6 0 3Z"/>', BODY = '<path d="M0-5V26" stroke="#c2564a" stroke-width="2.200" stroke-linecap="round"/><path d="M0-5V4" stroke="#a8443a" stroke-width="4" stroke-linecap="round"/><circle cx="-1.800" cy="-8" r="2.100" fill="#7c2f28"/><circle cx="1.800" cy="-8" r="2.100" fill="#7c2f28"/>';
+        const g = (x) => data(svg(60, 46, '<g transform="translate(30 16)">' + x + '</g>'));
+        const sh = put(par, { left: 0, top: 0, width: 0, height: 0 }), fly = put(par, { left: 0, top: 0, width: 0, height: 0 }), org = { 'transform-origin': '50% ' + r2(16 / 46 * 100) + '%' };
+        put(sh, pos, g('<g fill="#2f6b5f">' + WING + '<path d="M0-8V26" stroke="#2f6b5f" stroke-width="3" stroke-linecap="round"/></g>'));
+        put(fly, pos, g(BODY)); const wing = put(fly, Object.assign({}, pos, org), g('<g fill="#fff" fill-opacity=".76" stroke="#8fb9ad" stroke-width=".6">' + WING + '</g>'));
+        const A = [], B = [], C = [], N = Math.round(T * 15), up = 15 * fl.S;
+        for (let i = 0; i <= N; i++) { const t = T * i / N, q = fl.at(t), z = 1 + 0.24 * q.a; A.push([t, { x: q.x, y: q.y - up * q.a, r: q.r, sx: z, sy: z }]); B.push([t, { x: q.x + 1 + 6 * q.a, y: q.y + 2 + 9 * q.a, r: q.r, o: 0.2 - 0.09 * q.a }]); }
+        // 飞着的时候翅膀快快地扇（顶上看下去 = 一收一展），歇着时平摊、偶尔轻轻压一下
+        const M = Math.round(T * 20); for (let i = 0; i <= M; i++) { const t = T * i / M, q = fl.at(t), f = q.a > 0.02 ? 1 : 0; C.push([t, { sx: f ? (i % 2 ? 0.74 : 1) : 1 - 0.2 * fl.twitch(t), sy: 1, o: f ? 0.86 : 1 }]); }
+        track(sh, T, B); track(fly, T, A); track(wing, T, C);
       },
     },
     // 雪地：原来两张静止的雪点换成慢慢往下飘的
@@ -142,7 +180,15 @@
     },
     // 晴山：几片从画外飘进来的，几片从那棵大桃树上落下来的
     qing: {
-      keep: (f) => (f === 'qing-hills' ? 'live/qing-hills' : null),
+      keep: (f) => (f === 'qing-hills' ? 'live/qing-hills' : false),
+      also: ['qing-sun'],
+      // 太阳在最底下，三朵云从它前面、山和树后面慢慢飘过去（和花瓣同一个方向）
+      under(par, art) {
+        const [sp, ss] = at(art, 'qing-sun'), d = parseFloat(ss), q = posPx(sp, ss, d, d), [cp, cs] = at(art, 'qing-clouds'), k = W * parseFloat(cs) / 100 / 390, o = posPx(cp, cs, 390 * k, 160 * k), v = land() ? 6.4 : 4.4, c = suit(), top = c.y - c.r - 12;   // top = 花色上沿：云飘过正中时也要在它上面（平板竖着时用得上）
+        put(par, { left: q[0], top: q[1], width: d, height: d }, url('qing-sun'));
+        const pic = data(svg(56, 28, '<path transform="translate(0 4)" d="M9 23a8 8 0 0 1 1-16 12 12 0 0 1 22-2 9 9 0 0 1 14 5 6.700 6.700 0 0 1 5 13Z" fill="#fffdf8"/>'));
+        [[24, 40, 1.35, 0.95, 1], [330, 96, 1, 0.95, 0.78], [108, 108, 0.7, 0.8, 0.6]].forEach(([x, y, z, op, f]) => drift(par, pic, { x: o[0] + x * k, y: Math.min(o[1] + (y - 4 * z) * k, top - 28 * z * k), w: 56 * z * k, h: 28 * z * k, o: op }, v * f));
+      },
       over(par, art) {
         const gap = midGap(), st = stage(par, at(art, 'qing-hills')[1], 840, 320), k = st.K, sw = 840 * k, sh = 320 * k;
         const pic = [['#fcd3d6', '#e88595'], ['#fde4e3', '#ee9ba8'], ['#f9c2c8', '#e27889']].map(([a, b], i) => data(svg(24, 24, '<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs><path d="' + ['M12 22C5.500 19 2.500 12 5 5.500 6.500 2.500 9.500 1.500 11.800 4.200 14.500 1.500 17.500 2.600 19 5.500 21.500 12 18.500 19 12 22Z', 'M12 22C6.500 20 4 13 6 7 7.500 3 10 2 12 1.800 14 2 16.500 3 18 7 20 13 17.500 20 12 22Z', 'M11 22C5 18.500 3.500 11 7 5 9 2.500 11.500 2.800 13 5 15.500 3.200 18.500 4.500 19.300 7.500 20.500 13.500 17 20 11 22Z'][i] + '" fill="url(#p)"/><path d="M12 19.500V11" stroke="#d56a7d" stroke-opacity=".5" stroke-width=".9" stroke-linecap="round"/>')));
@@ -165,6 +211,7 @@
     // 麦田：风从左往右吹，麦子一株接一株弯下去再直起来，穗子比秆子晚半拍；燕子绕着小圈盘旋
     wheat: {
       keep: (f) => (f === 'wheat-field' ? 'live/wheat-base' : f === 'wheat-birds' ? false : null),
+      also: ['live/wheat-parts'],
       over(par, art) {
         const st = stage(par, at(art, 'wheat-field')[1], 840, 320), k = st.K, [SW, SH] = WHEAT.sheet, P = 13, RAD = Math.PI / 180;
         const wind = (t) => 0.42 + 0.5 * sin(t) + 0.27 * sin(2 * t + 0.16) + 0.13 * sin(3 * t + 0.35) + 0.06 * sin(5 * t + 0.1);
@@ -211,7 +258,7 @@
     if (cur && cur.id === id) return;
     const me = ++turn, L = LIVE[id];
     if (!L || !f || !f.art) { cur = null; build(); return; }
-    const files = f.art.map((a) => { const x = L.keep(a[0]); return x === null ? a[0] : x || (a[0] === 'jiangshan-cloud' ? a[0] : null); }).filter(Boolean).concat(id === 'wheat' ? ['live/wheat-parts'] : []);
+    const files = f.art.map((a) => { const x = L.keep(a[0]); return x === null ? a[0] : x; }).filter(Boolean).concat(L.also || []);
     if (cur) { cur = null; build(); }
     Promise.all(files.map((x) => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = url(x).slice(4, -1); }))).then(() => { if (me === turn) { cur = { id, f }; clock = 0; build(); } }, () => {});
   }
