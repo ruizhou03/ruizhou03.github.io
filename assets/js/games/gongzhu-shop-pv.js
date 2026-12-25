@@ -855,12 +855,12 @@
       const top = base - (rows - 1) * 13.5;
       return '<svg class="gzvg-hd" viewBox="0 ' + (top - 26).toFixed(0) + ' ' + W + ' ' + (base + 22 - top + 26).toFixed(0) + '" aria-hidden="true">' + L.map(one).join('') + '</svg>';
     }
-    /* 立体的金山（用户 2026-12-24：猪币落下来像「一层」，不像「山」；又定：「一个顶上的出口不断撒下金币，自然在下方堆叠成山的感觉最好」——是「像有个出口」，别真画一个洞；流速要快，「喷涌下来一样的」；预览 ?gzhill=b）。
+    /* 立体的金山（用户 2026-12-24：猪币落下来像「一层」，不像「山」；又定：「一个顶上的出口不断撒下金币，自然在下方堆叠成山的感觉最好」——是「像有个出口」，别真画一个洞；流速要快，「喷涌下来一样的」；12-24 晚点了「上线」，默认开，?gzhill=0 回旧的平铺那堆）。
      * 真的按立体算：山是一个椭圆底的锥，从斜上方看。第 i 枚停在「当时那么大的山」的坡面上，山的大小跟着倒下来的枚数的立方根长（真沙堆就是这样：先冒尖、后慢慢变大）。
      * 每一枚：从大数字背后同一处直直掉到当时的山尖 → 顺着坡蹦几下滚到自己的位置。最后越倒越稀。画布往上伸到数字背后，最上面一截渐渐显出来。
      * 顺着坡面躺（法线定扁多少、朝哪歪），照左上的光定明暗；远的先画、近的后画。画布画，猪币先按朝向画成 96 种小图再贴。
      * 回 { at(毫秒), end, free() }，at(end) = 堆好的样子 */
-    const HILL = /[?&]gzhill=b/.test(location.search), HILL_KEEP = /[?&]gzhill=bk/.test(location.search) /* 录动画用：不放掉 */, HW = 390, HSLOT = 12, HGAP = 34, hillUp = (mon) => (mon ? 86 : 62);   // hillUp = 往上伸多少（有「本月」一行就多伸一行）
+    const HILL = !/[?&]gzhill=0/.test(location.search), HILL_KEEP = /[?&]gzhill=bk/.test(location.search) /* 录动画用：不放掉 */, HW = 390, HSLOT = 12, HGAP = 34, hillUp = (mon) => (mon ? 86 : 62);   // hillUp = 往上伸多少（有「本月」一行就多伸一行）
     const hillS = (n) => Math.max(0.46, Math.min(1, 0.46 + 0.54 * (Math.log10(Math.max(n, 100)) - 2) / 2.2));   // 100 一小堆，一万六以上满山
     const HCO = 0.88, HSI = 0.475;   // 镜头抬高约 28 度
     const hillH = (n, up) => Math.round(up + HGAP + 112 * hillS(n) * HCO + 104 * hillS(n) * HSI + 28);
