@@ -16,13 +16,21 @@
   if (off) return;
   const SETS = { me: ['tea', 'pinch', 'skate', 'fire', 'koi', 'ufo'], bot: ['plug', 'pinch', 'skate', 'fire', 'ufo'] };   // 便宜的在前，会员专属的放最后（价钱在 gongzhu-shop-pv.js）
   const KEYS = [...new Set(SETS.me.concat(SETS.bot))];
+  /* 合成一套（2026-12-25 用户：不要分两类；任何一个动作对真人、对机器人都能做；位置和顺序对谁都一样）。
+   * 免费的 8 样对谁都是同一段动画，用哪一段是用户挨个定的：献花 / 鼓掌 / 叫醒 / 泼水 / 送羊 = 原来对真人那版，鸡蛋 / 锤子 / 送猪 = 原来对机器人那版；
+   * 珍藏的四样还是对真人、对机器人各一种演法。
+   * 撤下的：拔电源（「给人充电不是很合理」）、锦鲤、滑板（用户：先暂时拿走，「稿子不要先删掉，可能以后会用回来」→ 想放回来：ALL 和 SHELF 里加上 skate，再凑够整排）。
+   * 面板一页 4×3 放下 ALL，商店去掉「对真人 / 对机器人」切换。默认开，?gzall=0 回旧的两套两页 */
+  const ONE = !/[?&]gzall=0/.test(root.location.search);
+  const ALL = ['flower', 'clap', 'rooster', 'water', 'egg', 'hammer', 'pig', 'sheep', 'tea', 'pinch', 'fire', 'ufo'];   // 四个一排、三排满（用户：要排满整排）
+  const SHELF = ['tea', 'pinch', 'fire', 'ufo'];   // 商店架子，和面板最后一排一样
   const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', skate: '滑板', plug: '拔电源' };
   const REPLY = {   // 机器人挨了以后的回话；联机由服务器回，同一张表在 zircon-urge api/gongzhu.js 的 FX_REPLY
     tea: ['谢谢你的奶茶'], pinch: ['快松手！'], skate: ['这次不算'], fire: ['我的脸在天上'], koi: ['沾沾好运'], ufo: ['刚才发生了什么'], plug: ['我刚才断电了？'],
   };
   const CD_LEN = {   // 2026-12-24 实测，几个座位、屏幕大小都一样；对机器人的那几个改了，服务器的 FX_BOT_WAIT 也要跟着改
     tea: [4850], pinch: [4400], pinchx: [4250], ufo: [5200], ufox: [5200], fire: [4250], firex: [5450], koi: [4350],
-    skate: [4600], skatex: [5200], plugx: [5000],
+    skate: [4600], skatex: [5200], plugx: [5000], teax: [4850],
   };
 
   /* ───── 画（64 格，扁平贴纸，和现有道具同一套画法）───── */
@@ -151,15 +159,12 @@
 .gz-sp-pages button[aria-selected="true"] { color: #1d1b18; font-weight: 700; }
 .gz-sp-pages button[aria-selected="true"]::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 1px; height: 2.5px; border-radius: 2px; background: #b4392c; }
 .gz-sp-props button { position: relative; }
+.gz-social-pop.is-one .gz-sp-props { grid-template-columns: repeat(4, 60px); gap: 2px; }
 .gz-sp-lk { position: absolute; top: 2px; right: 4px; width: 17px; height: 17px; border-radius: 50%; background: #fffdf8; box-shadow: 0 0 0 1.5px #fffdf8; display: grid; place-items: center; }
 .gz-sp-lk svg { width: 17px; height: 17px; display: block; }
-.gz-sp-lk.is-vip { background: linear-gradient(135deg, #f6e2a8, #c9a24a); color: #3b2a08; } .gz-sp-lk.is-vip svg { width: 11px; height: 11px; }
+/* 会员专属的挂会员那枚菱形猪鼻，不挂锁（2026-12-25 用户：锁「别人会看不懂」）；菱形四个角是空的，比圆的猪币画大一圈才一样重 */
+.gz-sp-lk.is-vip { background: none; box-shadow: none; } .gz-sp-lk.is-vip svg { flex: none; width: 24px; height: 24px; margin: -4px; filter: drop-shadow(0 0 .8px #fffdf8) drop-shadow(0 0 .8px #fffdf8); }
 .gz-sp-props button.is-new .gz-sp-ic { animation: gzxNew .6s cubic-bezier(.3, 1.6, .5, 1); } @keyframes gzxNew { 0% { transform: scale(.5); } 45% { transform: scale(1.28); } }
-.gz-social-pop.is-sell > :is(.gz-sp-props, .gz-sp-pages, .gz-sp-foot) { opacity: 0; pointer-events: none; }
-.gz-social-pop.is-b > .gz-sp-sell { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 6px 10px; font-size: 15px; animation: gzxSell .18s ease-out; } @keyframes gzxSell { from { opacity: 0; transform: scale(.94); } }
-.gz-sp-sell > .gz-sp-ic { width: 58px; height: 58px; } .gz-sp-sell > b { line-height: 1.1; } .gz-sp-sell .gzsh-price { font-size: 15px; }
-.gz-sp-sell > div { display: flex; gap: 8px; margin-top: 5px; } .gz-sp-sell button { min-width: 74px; height: 32px; padding: 0 10px; box-sizing: border-box; border: 1.4px solid #1d1b18; border-radius: 16px; background: #fffdf8; color: #1d1b18; font: inherit; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.gz-sp-sell button.is-p { background: #b4392c; border-color: #b4392c; color: #fffdf8; } .gz-sp-sell button.is-g { background: linear-gradient(135deg, #f6e2a8, #c9a24a); border-color: #8a6a2a; color: #3b2a08; } .gz-sp-sell button[disabled] { background: #d9d2c5; border-color: #d9d2c5; color: #7d7568; cursor: default; }
 .gzsh-dfx .gz-social { position: absolute; z-index: 5; }
 .gzsh-emo { display: block; width: 62px; height: 62px; } .gzsh-emo svg { width: 100%; height: 100%; display: block; }
 .gzsh-shop.is-day.is-lay .gzsh-g-emo { grid-template-columns: repeat(3, 1fr); --it: 66px; } .gzsh-tag.is-own { color: #6f8f57; font-weight: 700; }
@@ -169,8 +174,12 @@
 .gzsh-dwho { position: absolute; top: 10px; left: 0; transform: translateX(-50%); display: flex; padding: 2px; border-radius: 15px; background: rgba(255, 253, 248, .86); box-shadow: 0 0 0 1.2px rgba(29, 27, 24, .22); }
 .gzsh-dwho button { height: 26px; padding: 0 12px; border: 0; border-radius: 13px; background: none; color: #6a6358; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .gzsh-shop:not([data-who="bot"]) .gzsh-dwho [data-who="me"], .gzsh-shop[data-who="bot"] .gzsh-dwho [data-who="bot"] { background: #1d1b18; color: #fffdf8; }
+.gzsh-dpos { position: absolute; left: 0; bottom: 62px; width: 0; height: 0; z-index: 2; } .gzdy.is-lay .gzsh-dpos .gzsh-dav { bottom: -38px; } .gzdy .art .gzsh-dpos .gzsh-dav .gzsh-face { opacity: 1; }
+.gzsh-shop:not([data-who="bot"]) .gzsh-dpos[data-who="bot"], .gzsh-shop[data-who="bot"] .gzsh-dpos[data-who="me"] { transform: translate(104px, -20px) scale(.62); z-index: 1; }
+.gzsh-shop.is-day.is-lay.is-one .gzsh-g-emo { grid-template-columns: repeat(4, 1fr); --it: 60px; }
 @media (max-width: 600px) { .gzdy.is-shop.is-lay .art.is-emo { left: 50%; } }
-.gzmp.gzvc.gzvc .gzvc-looks.is-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }`;
+.gzmp.gzvc.gzvc .gzvc-looks.is-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }
+.gzmp.gzvc.is-day .gzvc-looks.is-32 .gzvc-lk { flex-basis: 33.33%; }`;
   if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = STYLE + STYLE_UI; document.head.appendChild(st); }
 
   /* ───── 动画 ───── */
@@ -235,10 +244,17 @@
           const sip = i < 2 ? 0 : i < 4 ? 1 : 2, [px, py] = PEARLS[n], mv = (x1, y1) => 'translate(' + N(x1 - px) + 'px,' + N(y1 - py) + 'px)', all = ROLL + UP;
           cup[n].animate([{ transform: 'none', easing: 'ease-in' }, { transform: mv(tipX, TIP - 1), offset: ROLL / all, easing: 'linear' }, { transform: mv(inX(P.d, 21.6), 21.6), opacity: 1, offset: 0.999 }, { transform: mv(inX(P.d, 21.6), 21.6), opacity: 0 }], { duration: all, delay: D * sipT[sip] + (i - sip * 2) * GAP, fill: 'forwards' });
         });
-        pose(av, [[0], [sipT[0]], ...sipT.flatMap((t, i) => [[t + 0.06, 'scale(.93,1.05)'], [t + 0.135, 'scale(' + (1.07 + i * 0.03) + ',.95)'], [t + 0.168]]), [0.72], [0.77, 'translateY(-9px) scale(1.05)'], [0.82, 'translateY(1px) scale(1.04,.96)'], [0.86], [1]], D);
+        pose(av, [[0], [sipT[0]], ...sipT.flatMap((t, i) => [[t + 0.06, 'scale(.93,1.05)'], [t + 0.135, 'scale(' + (1.07 + i * 0.03) + ',.95)'], [t + 0.168]]), ...(x.bot ? [[0.7], [0.77, 'scale(1.16,1.1)', 'ease-in'], [0.795, 'translateX(' + -5 * P.d + 'px) scale(.88,1.08) rotate(' + -7 * P.d + 'deg)'], [0.84, 'scale(1.04,.97)'], [0.88], [1]] : [[0.72], [0.77, 'translateY(-9px) scale(1.05)'], [0.82, 'translateY(1px) scale(1.04,.96)'], [0.86], [1]])], D);
         sipT.forEach((t, i) => later(D * t + ROLL + UP, () => pearls(pt, i === 2 ? 3 : 2, W * 0.078, OUT, GAP)));
-        later(D * 0.84, () => cheeks(c));
-        later(D * 0.72, () => { hearts(c.x, c.y - c.r * 0.9, 3, '#f2788a', k); });
+        if (x.bot) later(D * 0.79, () => {   // 机器人喝完打个嗝，三颗珍珠从嘴里蹦出来
+          const m = { x: c.f.x(c.f.ox), y: c.f.y(c.f.my) }, s = W * 0.09; puff(m.x + P.d * c.r * 0.4, m.y, P.d, k * 1.1);
+          [0, 1, 2].forEach((i) => { const e = mk('gz-sp-dot'), vx = P.d * c.r * (1.5 + i * 0.55), up = c.r * (1.5 - i * 0.42), f = []; e.style.width = e.style.height = N(s) + 'px'; e.style.background = '#4b2a1e'; e.style.boxShadow = 'inset ' + N(s * 0.18) + 'px ' + N(s * 0.18) + 'px 0 rgba(255,255,255,.28)';
+            for (let j = 0; j <= 14; j++) { const t = j / 14; f.push({ transform: at(m.x + vx * t, m.y - 4 * up * t * (1 - t) + c.r * 1.1 * t * t, s, s), opacity: t > 0.86 ? (1 - t) / 0.14 : 1 }); }
+            done(e.animate(f, { duration: 620, delay: i * 90, easing: 'linear', fill: 'both' }), e); });
+        }); else {
+          later(D * 0.84, () => cheeks(c));
+          later(D * 0.72, () => { hearts(c.x, c.y - c.r * 0.9, 3, '#f2788a', k); });
+        }
       });
       h.sfx('ptea', FLY);
     }
@@ -675,5 +691,5 @@
     return { play };
   }
 
-  root.GongzhuEmoX = { KEYS, SETS, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { hand, ufo, board, SHADES, STRIP, PLUG, TUBE, TUBE_F, HEART, SOOT, FACE } };
+  root.GongzhuEmoX = { KEYS, SETS, ONE, ALL, SHELF, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { hand, ufo, board, SHADES, STRIP, PLUG, TUBE, TUBE_F, HEART, SOOT, FACE } };
 })(window);

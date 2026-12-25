@@ -3,7 +3,7 @@
  * 流程：每局结算页（或「分数」里某一局的明细）点「复盘」→ 从右边滑进来一整页：
  *   · 山脊 = 我这一局的分一路怎么走的，十三个点是十三轮；我的头像先从头走一遍（后台一边走一边算），可惜的那几轮点成红的
  *     头像旁边写着走到这一轮「本局」是几分，吃到猪 / 羊 / 变压器 / 红桃的那一轮在点底下放个小图（用户 2026-12-24：没写之前看不懂这条线是什么）
- *   · 走完停在第一处可惜的：上面是另外三家那一轮出的牌，下面左边「你出的」、右边「更好的」，中间写差多少分，牌底下写差在哪（吃到猪的概率 81% → 9%）
+ *   · 走完停在第一处可惜的：上面一排是四家按先后出的牌，下面左边「你出的」、右边「更好的」，中间写差多少分，牌底下写差在哪（吃到猪的概率 81% → 9%）
  *   · 底下是当时的手牌：抬着的是我出的，发金光的是更好的
  *   · 一颗键：「下一处」，看完了变成「下一局」；左上「‹」随时回结算页；点 / 划山脊看任意一轮
  *   · 没有可惜的：下半页是一整片山坡，横幅写一句提气的（SAY），小猪和羊一起蹦；没打错但还是负分：换另外几句，安静站着
@@ -243,18 +243,21 @@
       S.at = t; me.classList.remove('is-joy');
       me.classList.toggle('is-hx2', (t < 0 ? had : ex).includes(R.HEART_ACE));   // 定明牌的时候还不知道别家会不会明 ♥A
       if (t < 0) { showEx(slow); return; }
-      const x = T[t], h = hitAt(t), P = (s) => x.plays.findIndex((p) => p[0] === s), anim = !!h && slow && !still();
+      // 头像从头走过去的时候只看四家的牌（牌一样大、不动地方），走完停下来才摆对比
+      const x = T[t], h = S.done || S.user ? hitAt(t) : null, anim = !!h && slow && !still();
       rd.setAttribute('aria-valuenow', t + 1);
       if (geo) stand();
       // 放的顺序：我之前出的先摆着 → 我那张 → 后面几家一张张落 → 更好的那张
       const dl = (i) => (anim && i > x.me ? 'animation-delay:' + (420 + (i - x.me) * 190) + 'ms' : ''), end = 420 + (4 - x.me) * 190 + 160;
-      const other = (s) => { const i = P(s), c = x.plays[i][1]; return '<div class="gzrv-o"><span class="gzrv-who"><i>' + o.faces[s] + '</i><b>' + esc(o.names[s]) + '</b></span><span class="gzrv-p' + (anim && i > x.me ? ' in' : '') + (x.win === s ? ' win' : '') + '" style="' + dl(i) + '">' + cd(c) + '</span><small>' + (i ? '' : '先出') + '</small></div>'; };
-      const mine = x.plays[x.me][1];
-      $('.gzrv-st').className = 'gzrv-st' + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '');
-      $('.gzrv-st').innerHTML = '<h3>第 ' + (t + 1) + ' 轮</h3><div class="gzrv-r">' + other(3) + other(2) + other(1) + '</div>' +
-        '<div class="gzrv-m"><div class="gzrv-o"><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '" ' + (anim ? 'style="animation-delay:260ms"' : '') + '>' + cd(mine) + '</span>' + (h ? whyHtml(h.why, 'a') : '') + '</div>' +
-        (h ? '<div class="gzrv-to" ' + (anim ? 'style="animation-delay:' + end + 'ms"' : '') + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.why ? '<small class="wt">' + WHAT[h.why.k] + '</small>' : '') + '</div>' +
-          '<div class="gzrv-o is-good" ' + (anim ? 'style="animation-delay:' + (end + 120) + 'ms"' : '') + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + whyHtml(h.why, 'b') + '</div>' : '') + '</div>';
+      // 四家（连我自己）按出牌先后从左到右排成一排，头一家写「先出」（2026-12-25 用户选的：原来另外三家照牌桌左 / 上 / 右摆在我上面，我先出的那一轮看着像是他们先出、我在跟）；
+      // 可惜的那一轮底下再摆「你出的 → 更好的」，没可惜的就这一排，牌放大
+      const slot = ([s, c], i) => '<div class="gzrv-o' + (s ? '' : ' is-me') + '"><span class="gzrv-who"><i>' + o.faces[s] + '</i><b>' + (s ? esc(o.names[s]) : '你') + '</b></span><span class="gzrv-p' + (anim && i > x.me ? ' in' : '') + (x.win === s ? ' win' : '') + '" style="' + dl(i) + '">' + cd(c) + '</span><small>' + (i ? '' : '先出') + '</small></div>';
+      const mine = x.plays[x.me][1], de = (ms) => (anim ? ' style="animation-delay:' + ms + 'ms"' : '');
+      $('.gzrv-st').className = 'gzrv-st is-row' + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '');
+      $('.gzrv-st').innerHTML = '<h3>第 ' + (t + 1) + ' 轮</h3><div class="gzrv-r">' + x.plays.map(slot).join('<span class="gzrv-ar"></span>') + '</div>' +
+        (h ? '<div class="gzrv-m"><div class="gzrv-o"' + de(end) + '><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '">' + cd(mine) + '</span>' + whyHtml(h.why, 'a') + '</div>' +
+          '<div class="gzrv-to"' + de(end) + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.why ? '<small class="wt">' + WHAT[h.why.k] + '</small>' : '') + '</div>' +
+          '<div class="gzrv-o is-good"' + de(end + 120) + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + whyHtml(h.why, 'b') + '</div></div>' : '');
       hand(x.hand, [mine], h ? [h.best] : []);
       foot();
     }
@@ -404,7 +407,6 @@
 .gzrv .who .gzrv-tag { position: absolute; left: calc(100% + 6px); top: 50%; margin-top: -20px; box-sizing: border-box; height: 26px; padding: 0 10px; border-radius: 13px; background: #fffdf8; box-shadow: 0 0 0 1px #e3d6c0; font: 400 13px/26px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; white-space: nowrap; color: #6a6358; } .gzrv .gzrv-tag.is-l { left: auto; right: calc(100% + 6px); } .gzrv .gzrv-tag b { font-size: 16px; font-variant-numeric: lining-nums; }
 .gzrv-eat { position: absolute; width: 24px; height: 22px; margin: 9px 0 0 -12px; opacity: 0; transform: scale(.3); transition: transform .28s cubic-bezier(.3, 1.6, .5, 1), opacity .16s; } .gzrv-eat.is-on { opacity: 1; transform: none; } .gzrv-eat svg { display: block; width: 100%; height: 100%; overflow: visible; } .gzrv-eat.is-h { width: 18px; margin: 9px 0 0 -9px; } .gzrv .rd .tf { display: none; }
 .gzrv-st { flex: 1 0 auto !important; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px 10px; background: #fffdf8; --c: clamp(38px, 6.9vh, 60px); --m: clamp(46px, 8.2vh, 72px); }
-.gzrv-r { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 420px; }
 .gzrv-o { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
 .gzrv-who { display: flex; align-items: center; gap: 5px; max-width: 100%; font-size: 13px; color: #4a453d; } .gzrv-who i { flex: none; width: 22px; height: 22px; border-radius: 50%; overflow: hidden; } .gzrv-who svg { display: block; width: 100%; height: 100%; } .gzrv-who b { font-weight: 700; white-space: nowrap; }
 .gzrv-c.gz-card { display: block; width: var(--q); height: calc(var(--q) * 1.44); }
@@ -417,6 +419,11 @@
 .gzrv-to { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100px; height: calc(var(--m) * 1.44); margin-top: 26px; } .gzrv-to b { font-size: 28px; line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums; } .gzrv-to b i { margin-left: 2px; font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; } .gzrv-to svg { width: 44px; height: 16px; }
 .gzrv-to small { font-size: 13px; line-height: 1; color: #8a7a68; white-space: nowrap; } .gzrv-to .wt { position: absolute; left: 0; right: 0; top: calc(100% + 7px); line-height: 34px; text-align: center; }
 .gzrv-w { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; color: #1d1b18; } .gzrv-w .gz-num { font-size: 20px; font-variant-numeric: lining-nums; } .gzrv-w .gzrv-c { --q: 22px; border-radius: 3px; }
+/* 一轮：四家按出牌先后排成一排，中间小箭头。--wh = 头像加名字多高（箭头要对着牌的正中） */
+.gzrv-st.is-row { --wh: 46px; --rg: 6px; } .gzrv-r { display: flex; justify-content: center; width: 100%; max-width: 420px; } .gzrv-r .gzrv-o { flex: 1 1 0; gap: var(--rg); }
+.gzrv-r .gzrv-who { flex-direction: column; justify-content: space-between; gap: 0; height: var(--wh); font-size: clamp(11px, 3.4vw, 13px); line-height: 1.3; } .gzrv-r .gzrv-who i { width: 26px; height: 26px; } .gzrv-r .is-me .gzrv-who b { color: #b4392c; }
+.gzrv-ar { flex: none; box-sizing: border-box; width: 8px; height: 8px; margin: calc(var(--wh) + var(--rg) + var(--c) * .72 - 4px) -4px 0; border: solid #c9a96e; border-width: 2.2px 2.2px 0 0; border-radius: 1px; transform: translateX(-2px) rotate(45deg); }
+.gzrv-st.is-row:not(.is-hit) { --c: min(clamp(46px, 10vh, 88px), 21vw); } .gzrv-st.is-row:not(.is-hit) .gzrv-r { margin: auto 0; }
 /* 明牌那一步：没有另外三家的牌，两边的牌放大；有几张要换就并排摆几张 */
 .gzrv-xg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 3vh, 26px); flex: 1; width: 100%; }
 .gzrv-st.is-ex { --w: 300px; } .gzrv-st.is-ex.is-hit { --w: min(132px, calc(50vw - 58px)); } .gzrv-st.is-ex .gzrv-m { margin: 0; } .gzrv-st.is-ex .gzrv-m .gzrv-o { width: var(--w); } .gzrv-st.is-ex .gzrv-to { width: 92px; height: calc(var(--m) * 1.25 * 1.44); }
@@ -438,15 +445,19 @@
 @keyframes gzrvBit { 0% { transform: translate(0, -14px) rotate(-30deg); opacity: 0; } 8% { opacity: .95; } 50% { transform: translate(16px, calc(var(--h) * .5)) rotate(60deg); } 88% { opacity: .95; } 100% { transform: translate(-6px, var(--h)) rotate(170deg); opacity: 0; } }
 .gzrv-p.in { animation: gzrvIn .26s ease-out backwards; } .is-anim .gzrv-m .gzrv-o:first-child .gzrv-p { animation: gzrvUp .3s cubic-bezier(.3, .8, .4, 1) backwards; }
 .is-anim :is(.gzrv-to, .is-good, .gzrv-xe) { animation: gzrvUp .34s cubic-bezier(.3, .8, .4, 1) backwards; } .is-anim .gzrv-o:first-child .gzrv-w { animation: gzrvIn .3s ease-out 1.2s backwards; }
+.is-row.is-anim .gzrv-m .gzrv-o { animation: gzrvUp .34s cubic-bezier(.3, .8, .4, 1) backwards; } .is-row.is-anim .gzrv-m .gzrv-o:first-child :is(.gzrv-p, .gzrv-w) { animation: none; }
 @keyframes gzrvIn { from { opacity: 0; transform: translateY(-16px); } } @keyframes gzrvUp { from { opacity: 0; transform: translateY(34px); } }
 @media (min-width: 700px) { .gzrv-st.is-ex { --w: 420px; } .gzrv-st.is-ex.is-hit { --w: 190px; } .gzrv-st.is-ex .gzrv-to { width: 130px; } }
 @media (min-width: 700px) and (min-height: 880px) { .gzrv-st { justify-content: flex-start; gap: 34px; --c: 76px; --m: 92px; } .gzrv h3, .gzrv-m { margin-bottom: auto; } .gzrv-m .gzrv-o { width: 130px; } .gzrv-m .gzrv-to b { font-size: 34px; } }
+@media (max-height: 780px) { .gzrv-st.is-row.is-hit { --wh: 38px; --rg: 4px; --c: 6.2vh; gap: 4px; } .is-hit .gzrv-r .gzrv-who i { width: 21px; height: 21px; } }
 @media (max-height: 720px) {
   .gzrv .gzdy.is-ridge { height: 120px; } .gzrv .gzdy .hd { height: 12px; } .gzrv .gzdy.is-ridge .rd .who { width: 32px; height: 43px; margin: -49px 0 0 -16px; } .gzrv .who i { width: 32px; height: 32px; } .gzrv .who::after { top: 31px; height: 12px; }
   .gzrv-st { gap: 3px; padding-bottom: 2px; --c: clamp(32px, 6.3vh, 46px); --m: clamp(38px, 7.4vh, 54px); } .gzrv h3 { font-size: 14px; } .gzrv-w, .gzrv-to .wt { height: 30px; line-height: 30px; } .gzrv-o { gap: 4px; } .gzrv-m .gzrv-o { gap: 4px; } .gzrv-to { margin-top: 22px; } .gzrv-to .wt { top: calc(100% + 4px); }
+  .gzrv-st.is-row.is-hit { gap: 3px; }
   .gzrv-ft { padding: 8px 20px calc(env(safe-area-inset-bottom, 0px) + 12px); } .gzrv-ft .gz-btn { height: 46px; }
 }
-@media (max-height: 600px) { .gzrv .gzdy.is-ridge { height: 88px; } .gzrv-st { --c: 31px; --m: 36px; } .gzrv .gzdy .hd { height: 4px; } .gzrv .gzdy.is-ridge .rd .who { width: 26px; height: 34px; margin: -40px 0 0 -13px; } .gzrv .who i { width: 26px; height: 26px; border-width: 1.5px; } .gzrv .who::after { top: 25px; height: 9px; } .gzrv-to b { font-size: 24px; } .gzrv-to svg { display: none; } .gzrv-ft { padding-top: 5px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); } .gzrv-ft .gz-btn { height: 42px; } }
+@media (max-height: 660px) { .gzrv .gzdy.is-ridge { height: 102px; } .gzrv-st.is-row.is-hit { --wh: 32px; --rg: 3px; --c: 5.7vh; gap: 2px; } .is-hit .gzrv-r .gzrv-who i { width: 18px; height: 18px; } .is-hit .gzrv-r .gzrv-who { line-height: 1.15; } .is-hit .gzrv-r .gzrv-o > small { height: 12px; font-size: 11px; line-height: 12px; } .gzrv-m .gzrv-o { gap: 3px; } }
+@media (max-height: 600px) { .gzrv-st.is-row.is-hit { --wh: 30px; --c: 29px; } .is-hit .gzrv-r .gzrv-who i { width: 16px; height: 16px; } .gzrv .gzdy.is-ridge { height: 88px; } .gzrv-st { --c: 31px; --m: 36px; } .gzrv .gzdy .hd { height: 4px; } .gzrv .gzdy.is-ridge .rd .who { width: 26px; height: 34px; margin: -40px 0 0 -13px; } .gzrv .who i { width: 26px; height: 26px; border-width: 1.5px; } .gzrv .who::after { top: 25px; height: 9px; } .gzrv-to b { font-size: 24px; } .gzrv-to svg { display: none; } .gzrv-ft { padding-top: 5px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); } .gzrv-ft .gz-btn { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .gzrv *, .gzrv .rd .who { animation: none !important; transition: none !important; } }
 /* 结算页底下三颗键：两颗浅色的刚好装下字，红键占剩下的 */
 .gz-dialog .gz-dialog-foot.has-rev .gz-btn:not(.gz-btn-primary) { flex: 0 0 auto; padding: 0 15px; } .gz-dialog .gz-dialog-foot.has-rev { gap: 9px !important; } .gz-dialog .gz-dialog-foot.has-rev .gz-btn-primary { flex: 1 1 0; max-width: none; }

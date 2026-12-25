@@ -41,7 +41,8 @@
    * 买断；没有「使用」这回事，有了就在牌桌上的互动面板里随时能扔。只在新布局里卖（上半页大图 = 当场演一遍） */
   const EMX = root.GongzhuEmoX || null;
   if (EMX) {
-    CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', -1], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', 8000], ['plug', '拔电源', 5000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
+    CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', -1], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', 8000], ['plug', EMX.NAMES.plug, 5000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
+    if (EMX.ONE) CAT.emo = CAT.emo.filter(([id]) => EMX.SHELF.includes(id));
     OFF.emo = []; TAB_NAME.emo = '互动';
   }
   /* 牌面（2026-12-25 用户：整副 52 张都重画了，单独卖，配哪块桌布都行）：画在 gongzhu-cardskin.js，没加载 / ?gzcf=0 就没有这一栏。只在新布局里卖。
@@ -156,6 +157,19 @@
       Object.keys(d).forEach((k) => delete d[k]); Object.assign(d, JSON.parse(was)); save();
       if (!quiet && window.GZ_NOTICE) window.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' });
       return false;
+    }
+    /* 撤下的互动，买过的按原价把猪币退回去（2026-12-25 用户拿走拔电源、滑板；锦鲤是会员专属，没人单买）。
+     * 退过记在 d.rfd，每样只退一次；d.own 里那条留着不删——几个标签页的 own 是取并集，删了还会并回来。
+     * 哪天滑板放回来：退过的要重新买，has() 得先看 d.rfd */
+    const EMO_GONE = { plug: ['拔电源', 5000], skate: ['滑板', 8000] };
+    function emoRefund() {
+      Object.keys(EMO_GONE).forEach((id) => {
+        pull();
+        if (!d.own.emo.includes(id) || (d.rfd && d.rfd[id])) return;
+        d.rfd = Object.assign({}, d.rfd, { [id]: Date.now() });
+        if (save() && api.me().pay(EMO_GONE[id][1], '商店 · 退回' + EMO_GONE[id][0]) !== false) return;
+        d.rfd = Object.assign({}, d.rfd); delete d.rfd[id]; save();   // 没存进去：下次打开再退
+      });
     }
     const vipOn = () => !!(d.vip && d.vip > Date.now());
     vipNow = vipOn;
@@ -419,13 +433,14 @@
     const has = (cat, id) => all() || d.own[cat].includes(id) || (isVip(cat, id) && vipOn());
     const using = (cat) => (byVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
     const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || using(cat) === id || (p >= 0 && d.own[cat].includes(id)))
-      .filter(([id]) => cat !== 'emo' || EMX.SETS[emoWho].includes(id))
-      .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : cat === 'emo' ? EMX.SETS[emoWho].indexOf(a[0]) - EMX.SETS[emoWho].indexOf(b[0]) : 0));
+      .filter(([id]) => cat !== 'emo' || emoSet().includes(id))
+      .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : cat === 'emo' ? emoSet().indexOf(a[0]) - emoSet().indexOf(b[0]) : 0));
     const rankFelt = ([id, , p]) => (p <= 0 ? 0 : FELT[id].art ? 1 : 2);   // 新布局：默认、会员之后先排有图案的，再排纯色的
     let shop = null, tab = 'back', pick = null;
     const tabs = () => ['back', 'face', 'felt', 'frame', 'emo'].filter((k) => TAB_NAME[k] && ((k !== 'emo' && k !== 'face') || (LAY && DAY())));
     let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
-    const pick0 = () => (tab === 'emo' ? EMX.SETS[emoWho][0] : null);   // 互动没有「使用中」的那件，进来先看第一样
+    const emoSet = () => (EMX.ONE ? EMX.SHELF : EMX.SETS[emoWho]);   // 合成一套（?gzall=0 回旧）：一个架子，对谁都是这几样
+    const pick0 = () => (tab === 'emo' ? emoSet()[0] : null);   // 互动没有「使用中」的那件，进来先看第一样
     const faceHtml = (id, cards, hand) => cards.map((c) => (api.skin ? api.skin.card(c, id, 'gzsh-fc', hand) : '')).join('');
     const COVER = { qing: 23, pond: 23 };   // 小格的封面：默认 ♠K，晴山用桃花树、荷塘用粉荷（和同名桌布上的那棵树、那朵花对得上；12-24 用户：晴山的封面和自己的背景不搭）
     const FACE7 = [11, 23, 48, 10, 25, 47, 35];   // 大图里摆两排：后排 ♠K ♥Q ♣J，前排四张特殊牌 ♠Q 猪、♥A、♣10 变压器、♦J 羊（2026-12-25 用户：变压器和 A 也要摆出来）
@@ -620,26 +635,40 @@
     }
     /* 互动那一栏的演示：坡上站着一个头像，点哪样演哪样，点头像重演；底下「对真人 / 对机器人」换一套，下面的架子跟着换。
      * 用的就是牌桌那套（gongzhu-social.js 再开一个，挂在商店页上），所以看到的和牌桌上一模一样 */
-    let demo = null, demoFx = null, demoT = 0;
-    const duoHtml = () => { const A = window.GongzhuAvatars; return '<div class="gzsh-duo"><span class="gzsh-dav"><span class="gzsh-face me">' + myFace() + '</span><span class="gzsh-face bot">' + (A ? A.svg(A.ROBOT[0].id) : '') + '</span></span><span class="gzsh-dwho"><button type="button" data-who="me">对真人</button><button type="button" data-who="bot">对机器人</button></span></div>'; };
+    let demo = null, demoFx = null, demoT = 0, demoT2 = 0;
+    // 合成一套（?gzall=0 回旧）：坡上站两个，前面大的先演，演完换后面那个上来再演一遍；点谁谁上来演，不要切换按钮
+    const duoHtml = () => { const A = window.GongzhuAvatars; if (EMX.ONE) return '<div class="gzsh-duo is-one">' + [['me', myFace()], ['bot', A ? A.svg(A.ROBOT[0].id) : '']].map(([w, f]) => '<span class="gzsh-dpos" data-who="' + w + '"><span class="gzsh-dav"><span class="gzsh-face">' + f + '</span></span></span>').join('') + '</div>'; return '<div class="gzsh-duo"><span class="gzsh-dav"><span class="gzsh-face me">' + myFace() + '</span><span class="gzsh-face bot">' + (A ? A.svg(A.ROBOT[0].id) : '') + '</span></span><span class="gzsh-dwho"><button type="button" data-who="me">对真人</button><button type="button" data-who="bot">对机器人</button></span></div>'; };
     function demoStop() {
-      clearTimeout(demoT);
+      clearTimeout(demoT); clearTimeout(demoT2);
       if (demo) demo.clear();
-      const av = shop && shop.querySelector('.gzsh-dav'); if (av) av.getAnimations().forEach((a) => a.cancel());
+      if (shop) shop.querySelectorAll('.gzsh-dav').forEach((av) => av.getAnimations().forEach((a) => a.cancel()));
     }
-    function demoRun(wait) {
+    function demoSwap(w) {   // 换位：后面那个跳到前面，前面那个退到后面，走抛物线；位置大小由 CSS 按 data-who 管，这里只补中间那段
+      if (!shop || w === emoWho) return 0;
+      const L = [...shop.querySelectorAll('.gzsh-dpos')], B = [0, 0, 1], Q = [104, -20, 0.62];
+      emoWho = shop.dataset.who = w;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 60;
+      L.forEach((x) => { const up = x.dataset.who === w, a = up ? Q : B, b = up ? B : Q, f = [];
+        for (let i = 0; i <= 12; i++) { const t = i / 12, k = t * t * (3 - 2 * t); f.push({ transform: 'translate(' + (a[0] + (b[0] - a[0]) * t) + 'px,' + (a[1] + (b[1] - a[1]) * t - (up ? 40 : 12) * 4 * t * (1 - t)) + 'px) scale(' + (a[2] + (b[2] - a[2]) * k) + ')', zIndex: (up ? t > 0.4 : t < 0.4) ? 2 : 1 }); }
+        x.getAnimations().forEach((n) => n.cancel()); x.animate(f, { duration: 460, easing: 'linear' }); });
+      return 520;
+    }
+    function demoRun(wait, solo) {
       demoStop();
       if (!shop || tab !== 'emo' || shop.__fly) return;
       const id = pick || pick0(), S = root.GongzhuSocial, Au = window.GongzhuAudio;
       if (!demo) {
         demoFx = document.createElement('div'); demoFx.className = 'gzsh-dfx';
         demo = S.create({ root: demoFx, big: 1.7, name: () => '', canSend: () => false, send() {}, isBot: (l) => l === 2, isAi: (l) => l === 2, autoBots: () => false,
-          avatar: (l) => shop && (l ? shop.querySelector('.gzsh-dav') : shop.querySelector('.gzsh-tile.is-sel > i')),
+          avatar: (l) => shop && (l ? shop.querySelector(EMX.ONE ? '.gzsh-dpos[data-who="' + (l === 2 ? 'bot' : 'me') + '"] .gzsh-dav' : '.gzsh-dav') : shop.querySelector('.gzsh-tile.is-sel > i')),
           sfx: (n, ms) => { if (Au) Au.sfx(n, ms); }, reduce: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
       }
       if (demoFx.parentNode !== shop) shop.appendChild(demoFx);
       const who = shop.dataset.who = emoWho;
       demoT = setTimeout(() => demo.play({ kind: 'prop', from: 0, to: who === 'bot' ? 2 : 1, prop: id }), wait || 260);   // 等坡上的头像淡进来、站稳
+      if (!EMX.ONE || solo) return;
+      const run0 = demoT, len = EMX.CD_LEN[id + (who === 'bot' ? 'x' : '')] || EMX.CD_LEN[id];
+      demoT2 = setTimeout(() => { if (demoT === run0 && tab === 'emo' && !loopM) demoRun(demoSwap(who === 'bot' ? 'me' : 'bot'), true); }, (wait || 260) + len[0] + 250);
     }
     function paintShop() {
       if (!shop) return;
@@ -719,7 +748,8 @@
     const canLoop = () => !!root.GongzhuSocial && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     let loop = null, loopFx = null, loopM = null, loopT = 0;
     function buyLoopStop() { clearTimeout(loopT); if (loop) loop.clear(); loopM = null; }
-    function buyLoop(m, id) {
+    function buyLoop(m, look) {
+      const id = look.id, bot0 = look.face ? look.bot : emoWho === 'bot';
       buyLoopStop(); loopM = m;
       setTimeout(() => { if (loopM === m) demoStop(); }, 240);   // 等弹窗盖住了再收坡上那一遍，不当面断掉
       if (!loop) {
@@ -728,27 +758,32 @@
           avatar: (l) => loopM && loopM.querySelector(l ? '.gzcb-dav' : '.gzcb-from'), sfx() {}, reduce: () => false });   // 没声音：一遍遍响会吵
       }
       m.appendChild(loopFx);
-      const bot = emoWho === 'bot', len = (EMX.CD_LEN[id + (bot ? 'x' : '')] || EMX.CD_LEN[id])[0] + 500;
-      const run = () => { if (loopM !== m || !m.isConnected) return; loop.play({ kind: 'prop', from: 0, to: bot ? 2 : 1, prop: id }); loopT = setTimeout(run, len); };
+      let bot = bot0; const len = () => (EMX.CD_LEN[id + (bot ? 'x' : '')] || EMX.CD_LEN[id])[0] + 500;
+      const run = () => { if (loopM !== m || !m.isConnected) return; loop.play({ kind: 'prop', from: 0, to: bot ? 2 : 1, prop: id }); loopT = setTimeout(EMX.ONE ? turn : run, len()); };
+      const turn = () => {   // 合成一套：演完一遍换另一个头像再演
+        const f = loopM === m && m.querySelector('.gzcb-dav .gzsh-face'), T = { duration: 170, fill: 'forwards' }; if (!f) return; bot = !bot;
+        f.animate([{}, { transform: 'scale(.6)', opacity: 0 }], Object.assign({ easing: 'ease-in' }, T)).onfinish = () => { f.innerHTML = look.face && bot === bot0 ? look.face : whoFace(bot); f.getAnimations().forEach((a) => a.cancel()); f.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, {}], { duration: 260, easing: 'ease-out' }); loopT = setTimeout(run, 380); };
+      };
       loopT = setTimeout(run, 460);   // 弹窗站稳了再演
     }
     // 会员打折：价钱和「会员 95 折」拼成一条金色横条（2026-12-24 用户从三种里选的）
     const buyPrice = (p, was) => '<div class="gzcb-dc"><span class="l">' + priceHtml(p) + wasHtml(was) + '</span><b class="r">会员 ' + offTxt(rate().off) + '</b></div>';
-    function buyArt({ cat, id }) {
+    const whoFace = (bot) => (bot && window.GongzhuAvatars ? window.GongzhuAvatars.svg(window.GongzhuAvatars.ROBOT[0].id) : myFace());
+    function buyArt({ cat, id, face }) {
       const K = (window.GongzhuDay || {}).kit, cloth = cat === 'felt' ? id : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
       const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
-      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'face' ? '<div class="gzsh-fan is-cards">' + faceHtml(id, FACE7) + '</div>' : cat === 'emo' ? (canLoop() ? '<span class="gzcb-dav"><span class="gzsh-face">' + (emoWho === 'bot' && window.GongzhuAvatars ? window.GongzhuAvatars.svg(window.GongzhuAvatars.ROBOT[0].id) : myFace()) + '</span></span><i class="gzcb-from"></i>' : emoIc(id)) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
+      const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'face' ? '<div class="gzsh-fan is-cards">' + faceHtml(id, FACE7) + '</div>' : cat === 'emo' ? (canLoop() ? '<span class="gzcb-dav"><span class="gzsh-face">' + (face || whoFace(emoWho === 'bot')) + '</span></span><i class="gzcb-from"></i>' : emoIc(id)) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
       return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, cat === 'felt' && FELT[cloth].buy ? 'buy' : 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
     }
     // ok = 真的扣钱：成了返回 { b0, show }（交给 payFx 演），没成返回 null（弹窗直接关）
     function confirmBuy(p, ok, look, host) {
-      const yes = look ? '' : '开通';
+      const yes = look ? (look.vip ? '开通会员' : '') : '开通';   // look.vip = 会员专属的（牌桌上点开的）：没有价钱，键去会员中心
       look = look || { nm: '开通会员', sm: '30 天' };
       const m = document.createElement('div'), off = look.was > p, lack = p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
-      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
-        (off ? buyPrice(p, look.was) : '<p class="gzcb-pr">' + priceHtml(p) + '</p>') +
+      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (look.vip ? '' : yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
+        (look.vip ? '<p class="gzcb-pr"><span class="gzcb-vx">' + root.GZIC.vip() + '会员专属</span></p>' : off ? buyPrice(p, look.was) : '<p class="gzcb-pr">' + priceHtml(p) + '</p>') +
         '<div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (lack ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
-      const shut = () => { m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); }, 220); };   // 演到一半的跟着弹窗一起淡掉
+      const shut = () => { m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); if (look.end) look.end(); }, 220); };   // 演到一半的跟着弹窗一起淡掉
       m.addEventListener('click', (e) => {
         const k = e.target.closest('[data-k]'); if (m.matches('.is-out, .is-pay') || (e.target !== m && !k)) return;
         const r = k && k.dataset.k === 'yes' && ok();
@@ -756,7 +791,7 @@
       });
       (host || shop).appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
-      if (look.cat === 'emo' && canLoop()) buyLoop(m, look.id);
+      if (look.cat === 'emo' && canLoop()) buyLoop(m, look);
     }
     // 真的买下一件：c = 给他看的价。成了返回买之前的余额；会员到期折扣没了 / 另一个标签页刚买过 / 没存进去都不扣，返回 null
     function buyLook(cat, id, c) {
@@ -1179,11 +1214,11 @@
       geo.walk();
     }
     let vc = null;
-    // 会员专属的两样互动，排在外观后面（六格两排）
+    // 会员专属的互动，排在外观后面
     const emoLk = (lk) => (EMX && LAY && DAY() ? CAT.emo.filter((x) => x[2] < 0).map(([id, nm]) => lk('emo', id, '<i class="gzvc-pv">' + emoIc(id) + '</i>', nm + '互动')).join('') : '');
     // 千里江山牌面（2026-12-25 用户）：和同名的牌背、桌布排在一起
     const faceLk = (lk) => (CAT.face && LAY && DAY() ? CAT.face.filter((x) => x[2] < 0).map(([id, nm]) => lk('face', id, '<i class="gzvc-pv"><i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i></i>', nm + '牌面')).join('') : '');
-    const looksHtml = (lk) => { const more = faceLk(lk) + emoLk(lk); return '<section class="gzvc-sec"><h3><span>会员专属' + (more ? '' : '外观') + '</span></h3><div class="gzvc-looks' + (more ? ' is-6' : '') + '">' +
+    const looksHtml = (lk) => { const more = faceLk(lk) + emoLk(lk); return '<section class="gzvc-sec"><h3><span>会员专属' + (more ? '' : '外观') + '</span></h3><div class="gzvc-looks' + (more ? ' is-6' : '') + (EMX && EMX.ONE ? ' is-32' : '') + '">' +   // is-32：拿走锦鲤后正好六样，三个一排
       lk('back', 'vip', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +
       lk('back', 'shan', '<i class="gzvc-pv">' + backHtml('shan', 'tile') + '</i>', '千里江山牌背') +
       lk('felt', 'vip', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip', 'tile') + '"></i></i>', '千里江山桌布') + faceLk(lk) +
@@ -1304,7 +1339,7 @@
       vc.addEventListener('click', (e) => {
         const a = e.target.closest('[data-vc]'), l = e.target.closest('[data-vl]');
         if (l) {
-          openShop(); tab = l.dataset.vl; pick = l.dataset.id; if (tab === 'emo' && !EMX.SETS[emoWho].includes(pick)) emoWho = emoWho === 'me' ? 'bot' : 'me'; paintShop(); if (tab === 'emo') { clearTimeout(demoT); demoT = setTimeout(demoRun, 360); }
+          openShop(); tab = l.dataset.vl; pick = l.dataset.id; if (tab === 'emo' && !emoSet().includes(pick)) emoWho = emoWho === 'me' ? 'bot' : 'me'; paintShop(); if (tab === 'emo') { clearTimeout(demoT); demoT = setTimeout(demoRun, 360); }
           if (!DAY()) setTimeout(() => { const g = shop && shop.querySelector('.gzsh-looks'); if (g) shop.querySelector('.gzmp-body').scrollTo({ top: g.offsetTop - 70, behavior: 'smooth' }); }, 80);
           return;
         }
@@ -1332,16 +1367,17 @@
       if (shop) shop.remove();
       demoStop(); pick = pick0(); full = null; adOff = false; adBuy = '';
       shop = document.createElement('div');
-      shop.className = 'gzmp is-b is-pol gzsh-shop';
+      shop.className = 'gzmp is-b is-pol gzsh-shop' + (EMX && EMX.ONE ? ' is-one' : '');
       shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
       document.body.appendChild(shop);
       shop.addEventListener('click', (e) => {
         const a = e.target.closest('[data-act]') || (LAY && (tab === 'felt' || tab === 'face') && e.target.closest('.gzdy.is-lay') && { dataset: { act: 'full' } }), t = e.target.closest('[data-tab]'), tl = e.target.closest('.gzsh-tile');
         if (a && a.dataset.act === 'full') { openFull(); return; }
         if (a && a.dataset.act === 'unfull') { closeFull(); return; }
-        const who = tab === 'emo' && (e.target.closest('[data-who]') || (e.target.closest('.gzsh-dav') && { dataset: shop.dataset }));
+        const who = tab === 'emo' && (e.target.closest('.gzdy [data-who]') || (e.target.closest('.gzsh-dav') && { dataset: shop.dataset }));
         if (who && who !== shop) {
           const w = who.dataset.who || emoWho;
+          if (EMX.ONE) { const p = e.target.closest('.gzsh-dpos'); if (p) { demoStop(); demoRun(demoSwap(p.dataset.who), true); } return; }
           if (w !== emoWho) { emoWho = shop.dataset.who = w; if (!EMX.SETS[w].includes(pick)) pick = pick0(); paintShop(); }
           demoRun(); return;
         }
@@ -1452,10 +1488,14 @@
       const price = (id) => costOf(CAT.emo.find((x) => x[0] === id)[2]);
       root.__gzShop.emo = {
         has: (id) => has('emo', id), openVc,
-        badge: (id) => '<i class="gz-sp-lk' + (isVip('emo', id) ? ' is-vip">' + LOCK : '">' + coin()) + '</i>',
-        priceHtml: (id) => (isVip('emo', id) ? '<span class="gzsh-tag is-vip">会员专属</span>' : priceHtml(price(id))),
-        keyHtml: (id) => (isVip('emo', id) ? '<button type="button" data-k="vip" class="is-g">开通会员</button>' : price(id) > bal() ? '<button type="button" class="is-p" disabled>' + LACK + '</button>' : '<button type="button" data-k="buy" class="is-p">购买</button>'),
-        buy: (id) => buyLook('emo', id, price(id)) != null,
+        badge: (id) => '<i class="gz-sp-lk' + (isVip('emo', id) ? ' is-vip">' + root.GZIC.vip() : '">' + coin()) + '</i>',
+        // 牌桌上点了还没有的：弹商店那张购买窗，先演给要扔的那位看，右上角放余额。o = { bot, face 那位的头像, done(买到了吗 / 'vip' = 去会员中心了) }
+        open: (id, o) => {
+          const it = CAT.emo.find((x) => x[0] === id), v = isVip('emo', id), c = v ? 0 : price(id), h = document.createElement('div'); let ok = false;
+          h.className = 'gzcb-tb'; h.innerHTML = '<span class="gzsh-bal" aria-label="猪币余额">' + coin() + '<b data-coins>' + fmt(bal()) + '</b></span>'; document.body.appendChild(h);
+          confirmBuy(c, () => { if (v) { ok = 'vip'; openVc(); return null; } const b0 = buyLook('emo', id, c); if (b0 == null) return null; ok = true; return { b0, show() {} }; },
+            { cat: 'emo', id, nm: it[1] + TAB_NAME.emo, was: it[2], vip: v, bot: o.bot, face: o.face, end: () => { h.remove(); o.done(ok); } }, h);
+        },
       };
     }
     /* 兑换码送会员（2026-12-13 用户：兑换页也能兑会员）：同买会员一样往后叠天数、计入累计会员天数（资历档位），但不记 vpay（白送的不算花钱）。
@@ -1473,6 +1513,7 @@
     giveNow = (cat, id) => { const ok = deal(0, '', () => { if (!d.own[cat].includes(id)) d.own[cat].push(id); d.use[cat] = id; }, true); applyLooks(); return ok; };
     ownNow = (cat, id) => { pull(); return has(cat, id); };
     syncAllNow = syncAll; syncAll();
+    if (EMX && EMX.ONE && api.me()) emoRefund();
     cardNow = (i) => bigCard(i == null ? (vipOn() ? vtier() : 0) : i);   // 不给档位 = 自己现在这档（名字、到期日本来就是真的）
     vcOpen = openVc;
     everNow = () => !!(d.vip || d.vsince);
