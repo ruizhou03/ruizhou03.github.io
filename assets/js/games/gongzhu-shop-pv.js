@@ -41,7 +41,7 @@
    * 买断；没有「使用」这回事，有了就在牌桌上的互动面板里随时能扔。只在新布局里卖（上半页大图 = 当场演一遍） */
   const EMX = root.GongzhuEmoX || null;
   if (EMX) {
-    CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', -1], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', 8000], ['plug', '拔电源', 5000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
+    CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', -1], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', 8000], ['plug', EMX.NAMES.plug, 5000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
     OFF.emo = []; TAB_NAME.emo = '互动';
   }
   /* 牌面（2026-12-25 用户：整副 52 张都重画了，单独卖，配哪块桌布都行）：画在 gongzhu-cardskin.js，没加载 / ?gzcf=0 就没有这一栏。只在新布局里卖。
@@ -418,13 +418,14 @@
     const has = (cat, id) => all() || d.own[cat].includes(id) || (isVip(cat, id) && vipOn());
     const using = (cat) => (byVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
     const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || using(cat) === id || (p >= 0 && d.own[cat].includes(id)))
-      .filter(([id]) => cat !== 'emo' || EMX.SETS[emoWho].includes(id))
-      .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : cat === 'emo' ? EMX.SETS[emoWho].indexOf(a[0]) - EMX.SETS[emoWho].indexOf(b[0]) : 0));
+      .filter(([id]) => cat !== 'emo' || emoSet().includes(id))
+      .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : cat === 'emo' ? emoSet().indexOf(a[0]) - emoSet().indexOf(b[0]) : 0));
     const rankFelt = ([id, , p]) => (p <= 0 ? 0 : FELT[id].art ? 1 : 2);   // 新布局：默认、会员之后先排有图案的，再排纯色的
     let shop = null, tab = 'back', pick = null;
     const tabs = () => ['back', 'face', 'felt', 'frame', 'emo'].filter((k) => TAB_NAME[k] && ((k !== 'emo' && k !== 'face') || (LAY && DAY())));
     let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
-    const pick0 = () => (tab === 'emo' ? EMX.SETS[emoWho][0] : null);   // 互动没有「使用中」的那件，进来先看第一样
+    const emoSet = () => (EMX.ONE ? EMX.SHELF : EMX.SETS[emoWho]);   // 合成一套（?gzall=b）：一个架子，对谁都是这七样
+    const pick0 = () => (tab === 'emo' ? emoSet()[0] : null);   // 互动没有「使用中」的那件，进来先看第一样
     const faceHtml = (id, cards, hand) => cards.map((c) => (api.skin ? api.skin.card(c, id, 'gzsh-fc', hand) : '')).join('');
     const COVER = { qing: 23, pond: 23 };   // 小格的封面：默认 ♠K，晴山用桃花树、荷塘用粉荷（和同名桌布上的那棵树、那朵花对得上；12-24 用户：晴山的封面和自己的背景不搭）
     const FACE7 = [11, 23, 48, 10, 25, 47, 35];   // 大图里摆两排：后排 ♠K ♥Q ♣J，前排四张特殊牌 ♠Q 猪、♥A、♣10 变压器、♦J 羊（2026-12-25 用户：变压器和 A 也要摆出来）
@@ -619,26 +620,40 @@
     }
     /* 互动那一栏的演示：坡上站着一个头像，点哪样演哪样，点头像重演；底下「对真人 / 对机器人」换一套，下面的架子跟着换。
      * 用的就是牌桌那套（gongzhu-social.js 再开一个，挂在商店页上），所以看到的和牌桌上一模一样 */
-    let demo = null, demoFx = null, demoT = 0;
-    const duoHtml = () => { const A = window.GongzhuAvatars; return '<div class="gzsh-duo"><span class="gzsh-dav"><span class="gzsh-face me">' + myFace() + '</span><span class="gzsh-face bot">' + (A ? A.svg(A.ROBOT[0].id) : '') + '</span></span><span class="gzsh-dwho"><button type="button" data-who="me">对真人</button><button type="button" data-who="bot">对机器人</button></span></div>'; };
+    let demo = null, demoFx = null, demoT = 0, demoT2 = 0;
+    // 合成一套（?gzall=b）：坡上站两个，前面大的先演，演完换后面那个上来再演一遍；点谁谁上来演，不要切换按钮
+    const duoHtml = () => { const A = window.GongzhuAvatars; if (EMX.ONE) return '<div class="gzsh-duo is-one">' + [['me', myFace()], ['bot', A ? A.svg(A.ROBOT[0].id) : '']].map(([w, f]) => '<span class="gzsh-dpos" data-who="' + w + '"><span class="gzsh-dav"><span class="gzsh-face">' + f + '</span></span></span>').join('') + '</div>'; return '<div class="gzsh-duo"><span class="gzsh-dav"><span class="gzsh-face me">' + myFace() + '</span><span class="gzsh-face bot">' + (A ? A.svg(A.ROBOT[0].id) : '') + '</span></span><span class="gzsh-dwho"><button type="button" data-who="me">对真人</button><button type="button" data-who="bot">对机器人</button></span></div>'; };
     function demoStop() {
-      clearTimeout(demoT);
+      clearTimeout(demoT); clearTimeout(demoT2);
       if (demo) demo.clear();
-      const av = shop && shop.querySelector('.gzsh-dav'); if (av) av.getAnimations().forEach((a) => a.cancel());
+      if (shop) shop.querySelectorAll('.gzsh-dav').forEach((av) => av.getAnimations().forEach((a) => a.cancel()));
     }
-    function demoRun(wait) {
+    function demoSwap(w) {   // 换位：后面那个跳到前面，前面那个退到后面，走抛物线；位置大小由 CSS 按 data-who 管，这里只补中间那段
+      if (!shop || w === emoWho) return 0;
+      const L = [...shop.querySelectorAll('.gzsh-dpos')], B = [0, 0, 1], Q = [104, -20, 0.62];
+      emoWho = shop.dataset.who = w;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 60;
+      L.forEach((x) => { const up = x.dataset.who === w, a = up ? Q : B, b = up ? B : Q, f = [];
+        for (let i = 0; i <= 12; i++) { const t = i / 12, k = t * t * (3 - 2 * t); f.push({ transform: 'translate(' + (a[0] + (b[0] - a[0]) * t) + 'px,' + (a[1] + (b[1] - a[1]) * t - (up ? 40 : 12) * 4 * t * (1 - t)) + 'px) scale(' + (a[2] + (b[2] - a[2]) * k) + ')', zIndex: (up ? t > 0.4 : t < 0.4) ? 2 : 1 }); }
+        x.getAnimations().forEach((n) => n.cancel()); x.animate(f, { duration: 460, easing: 'linear' }); });
+      return 520;
+    }
+    function demoRun(wait, solo) {
       demoStop();
       if (!shop || tab !== 'emo' || shop.__fly) return;
       const id = pick || pick0(), S = root.GongzhuSocial, Au = window.GongzhuAudio;
       if (!demo) {
         demoFx = document.createElement('div'); demoFx.className = 'gzsh-dfx';
         demo = S.create({ root: demoFx, big: 1.7, name: () => '', canSend: () => false, send() {}, isBot: (l) => l === 2, isAi: (l) => l === 2, autoBots: () => false,
-          avatar: (l) => shop && (l ? shop.querySelector('.gzsh-dav') : shop.querySelector('.gzsh-tile.is-sel > i')),
+          avatar: (l) => shop && (l ? shop.querySelector(EMX.ONE ? '.gzsh-dpos[data-who="' + (l === 2 ? 'bot' : 'me') + '"] .gzsh-dav' : '.gzsh-dav') : shop.querySelector('.gzsh-tile.is-sel > i')),
           sfx: (n, ms) => { if (Au) Au.sfx(n, ms); }, reduce: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
       }
       if (demoFx.parentNode !== shop) shop.appendChild(demoFx);
       const who = shop.dataset.who = emoWho;
       demoT = setTimeout(() => demo.play({ kind: 'prop', from: 0, to: who === 'bot' ? 2 : 1, prop: id }), wait || 260);   // 等坡上的头像淡进来、站稳
+      if (!EMX.ONE || solo) return;
+      const run0 = demoT, len = EMX.CD_LEN[id + (who === 'bot' ? 'x' : '')] || EMX.CD_LEN[id];
+      demoT2 = setTimeout(() => { if (demoT === run0 && tab === 'emo' && !loopM) demoRun(demoSwap(who === 'bot' ? 'me' : 'bot'), true); }, (wait || 260) + len[0] + 250);
     }
     function paintShop() {
       if (!shop) return;
@@ -727,8 +742,12 @@
           avatar: (l) => loopM && loopM.querySelector(l ? '.gzcb-dav' : '.gzcb-from'), sfx() {}, reduce: () => false });   // 没声音：一遍遍响会吵
       }
       m.appendChild(loopFx);
-      const bot = emoWho === 'bot', len = (EMX.CD_LEN[id + (bot ? 'x' : '')] || EMX.CD_LEN[id])[0] + 500;
-      const run = () => { if (loopM !== m || !m.isConnected) return; loop.play({ kind: 'prop', from: 0, to: bot ? 2 : 1, prop: id }); loopT = setTimeout(run, len); };
+      let bot = emoWho === 'bot'; const len = () => (EMX.CD_LEN[id + (bot ? 'x' : '')] || EMX.CD_LEN[id])[0] + 500;
+      const run = () => { if (loopM !== m || !m.isConnected) return; loop.play({ kind: 'prop', from: 0, to: bot ? 2 : 1, prop: id }); loopT = setTimeout(EMX.ONE ? turn : run, len()); };
+      const turn = () => {   // 合成一套：演完一遍换另一个头像再演
+        const f = loopM === m && m.querySelector('.gzcb-dav .gzsh-face'), T = { duration: 170, fill: 'forwards' }; if (!f) return; bot = !bot;
+        f.animate([{}, { transform: 'scale(.6)', opacity: 0 }], Object.assign({ easing: 'ease-in' }, T)).onfinish = () => { f.innerHTML = bot ? window.GongzhuAvatars.svg(window.GongzhuAvatars.ROBOT[0].id) : myFace(); f.getAnimations().forEach((a) => a.cancel()); f.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, {}], { duration: 260, easing: 'ease-out' }); loopT = setTimeout(run, 380); };
+      };
       loopT = setTimeout(run, 460);   // 弹窗站稳了再演
     }
     // 会员打折：价钱和「会员 95 折」拼成一条金色横条（2026-12-24 用户从三种里选的）
@@ -1303,7 +1322,7 @@
       vc.addEventListener('click', (e) => {
         const a = e.target.closest('[data-vc]'), l = e.target.closest('[data-vl]');
         if (l) {
-          openShop(); tab = l.dataset.vl; pick = l.dataset.id; if (tab === 'emo' && !EMX.SETS[emoWho].includes(pick)) emoWho = emoWho === 'me' ? 'bot' : 'me'; paintShop(); if (tab === 'emo') { clearTimeout(demoT); demoT = setTimeout(demoRun, 360); }
+          openShop(); tab = l.dataset.vl; pick = l.dataset.id; if (tab === 'emo' && !emoSet().includes(pick)) emoWho = emoWho === 'me' ? 'bot' : 'me'; paintShop(); if (tab === 'emo') { clearTimeout(demoT); demoT = setTimeout(demoRun, 360); }
           if (!DAY()) setTimeout(() => { const g = shop && shop.querySelector('.gzsh-looks'); if (g) shop.querySelector('.gzmp-body').scrollTo({ top: g.offsetTop - 70, behavior: 'smooth' }); }, 80);
           return;
         }
@@ -1331,16 +1350,17 @@
       if (shop) shop.remove();
       demoStop(); pick = pick0(); full = null; adOff = false; adBuy = '';
       shop = document.createElement('div');
-      shop.className = 'gzmp is-b is-pol gzsh-shop';
+      shop.className = 'gzmp is-b is-pol gzsh-shop' + (EMX && EMX.ONE ? ' is-one' : '');
       shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
       document.body.appendChild(shop);
       shop.addEventListener('click', (e) => {
         const a = e.target.closest('[data-act]') || (LAY && (tab === 'felt' || tab === 'face') && e.target.closest('.gzdy.is-lay') && { dataset: { act: 'full' } }), t = e.target.closest('[data-tab]'), tl = e.target.closest('.gzsh-tile');
         if (a && a.dataset.act === 'full') { openFull(); return; }
         if (a && a.dataset.act === 'unfull') { closeFull(); return; }
-        const who = tab === 'emo' && (e.target.closest('[data-who]') || (e.target.closest('.gzsh-dav') && { dataset: shop.dataset }));
+        const who = tab === 'emo' && (e.target.closest('.gzdy [data-who]') || (e.target.closest('.gzsh-dav') && { dataset: shop.dataset }));
         if (who && who !== shop) {
           const w = who.dataset.who || emoWho;
+          if (EMX.ONE) { const p = e.target.closest('.gzsh-dpos'); if (p) { demoStop(); demoRun(demoSwap(p.dataset.who), true); } return; }
           if (w !== emoWho) { emoWho = shop.dataset.who = w; if (!EMX.SETS[w].includes(pick)) pick = pick0(); paintShop(); }
           demoRun(); return;
         }

@@ -22,13 +22,13 @@
   const ALL = ['flower', 'clap', 'rooster', 'water', 'egg', 'hammer', 'pig', 'sheep', 'tea', 'plug', 'pinch', 'skate', 'fire', 'koi', 'ufo'];
   const SHELF = ['tea', 'plug', 'pinch', 'skate', 'fire', 'koi', 'ufo'];   // 商店架子上的顺序，和面板后七样一样
   const ALT = { egg: ['eggh', ''], hammer: ['hammerh', ''], rooster: ['', 'roosterx'], clap: ['', 'clapx'] };   // 原来免费的那几样，缺的那半边在这个文件里：[对真人, 对机器人]
-  const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', skate: '滑板', plug: '拔电源' };
+  const NAMES = { tea: '奶茶', pinch: '捏脸', ufo: '飞碟', fire: '烟花', koi: '锦鲤', skate: '滑板', plug: /[?&]gzall=b/.test(root.location.search) ? '电源' : '拔电源' };   // 合成一套以后对真人是充电，名字改中性的
   const REPLY = {   // 机器人挨了以后的回话；联机由服务器回，同一张表在 zircon-urge api/gongzhu.js 的 FX_REPLY
     tea: ['谢谢你的奶茶'], pinch: ['快松手！'], skate: ['这次不算'], fire: ['我的脸在天上'], koi: ['沾沾好运'], ufo: ['刚才发生了什么'], plug: ['我刚才断电了？'],
   };
   const CD_LEN = {   // 2026-12-24 实测，几个座位、屏幕大小都一样；对机器人的那几个改了，服务器的 FX_BOT_WAIT 也要跟着改
     tea: [4850], pinch: [4400], pinchx: [4250], ufo: [5200], ufox: [5200], fire: [4250], firex: [5450], koi: [4350],
-    skate: [4600], skatex: [5200], plugx: [5000], plug: [4700], teax: [4850], koix: [4350], eggh: [3500], hammerh: [2900], roosterx: [3700], clapx: [3500],
+    skate: [4600], skatex: [5200], plugx: [5000], plug: [4800], teax: [4850], koix: [4350], eggh: [3550], hammerh: [3050], roosterx: [5000], clapx: [3700],
   };
 
   /* ───── 画（64 格，扁平贴纸，和现有道具同一套画法）───── */
@@ -177,6 +177,9 @@
 .gzsh-dwho { position: absolute; top: 10px; left: 0; transform: translateX(-50%); display: flex; padding: 2px; border-radius: 15px; background: rgba(255, 253, 248, .86); box-shadow: 0 0 0 1.2px rgba(29, 27, 24, .22); }
 .gzsh-dwho button { height: 26px; padding: 0 12px; border: 0; border-radius: 13px; background: none; color: #6a6358; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .gzsh-shop:not([data-who="bot"]) .gzsh-dwho [data-who="me"], .gzsh-shop[data-who="bot"] .gzsh-dwho [data-who="bot"] { background: #1d1b18; color: #fffdf8; }
+.gzsh-dpos { position: absolute; left: 0; bottom: 62px; width: 0; height: 0; z-index: 2; } .gzdy.is-lay .gzsh-dpos .gzsh-dav { bottom: -38px; } .gzdy .art .gzsh-dpos .gzsh-dav .gzsh-face { opacity: 1; }
+.gzsh-shop:not([data-who="bot"]) .gzsh-dpos[data-who="bot"], .gzsh-shop[data-who="bot"] .gzsh-dpos[data-who="me"] { transform: translate(104px, -20px) scale(.62); z-index: 1; }
+.gzsh-shop.is-day.is-lay.is-one .gzsh-g-emo { grid-template-columns: repeat(4, 1fr); --it: 58px; }
 @media (max-width: 600px) { .gzdy.is-shop.is-lay .art.is-emo { left: 50%; } }
 .gzmp.gzvc.gzvc .gzvc-looks.is-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }`;
   if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = STYLE + STYLE_UI; document.head.appendChild(st); }
@@ -741,7 +744,7 @@
           ...Array.from({ length: 6 }, (_, i) => [0.925 + i * 0.01, 'translateX(' + (i % 2 ? 3 : -3) + 'px) rotate(360deg)', 'linear']), [1, 'rotate(360deg)']], D);
         later(D * UP, () => { particles(c.x, c.y, 9, ['#ffd35c', '#fff6d0', '#8fd0ee'], { dist: [34, 58], size: [4, 7], grav: 10, dur: 520 }, k); particles(E.x, E.y, 5, ['#f7e3b5', '#3f5f8f', '#c9a96e'], { shape: 'petal', dist: [30, 60], size: [7, 11], grav: 44, dur: 900 }, k); });
         later(D * (UP + 0.155), () => puff(c.x, c.y + c.r, 0, k));
-        later(D * 0.92, () => steam(c.x, c.y - c.r, k * 0.8));
+        later(D * 0.85, () => steam(c.x, c.y - c.r, k * 0.8));
       });
       h.sfx('proosterx', FLY);
     }
