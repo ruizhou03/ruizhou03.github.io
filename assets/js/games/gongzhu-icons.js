@@ -32,7 +32,7 @@
     gift: '<rect x="5" y="3" width="14" height="18" rx="2.2"/><path d="M5 7.4c1.2 1.1 2.5 1.9 3.9 2.3M19 7.4c-1.2 1.1-2.5 1.9-3.9 2.3"/><ellipse cx="12" cy="11.2" rx="3.3" ry="2.5"/><path d="M10.9 11v.4M13.1 11v.4"/>',   // 礼包：红包，猪鼻封口
     // 牌局里
     score: '<path d="M3.6 20V11.6h5.6V5h5.6v9h5.6v6z"/><path d="M9.2 11.6V20M14.8 14v6"/>',   // 分数、每局得分：高低三根柱子（用户 2026-12-25：计分牌看不出是得分，要原来的柱子）
-    zero: '<path d="M3.6 20V11.6h5.6V20zM9.2 11.6V5h5.6v3.4"/><rect x="13.4" y="11.8" width="6.8" height="8.2" rx="3.4" stroke="' + RED + '" stroke-width="1.9"/>',   // 分数清零：同一组柱子 + 红色 0
+    zero: '<rect x="3.2" y="4.6" width="17.6" height="12.8" rx="2.2"/><path d="M12 4.6v12.8M8 17.4l-1.3 3M16 17.4l1.3 3"/><rect x="6.1" y="8.3" width="3" height="5.4" rx="1.5" stroke-width="1.5"/><rect x="14.9" y="8.3" width="3" height="5.4" rx="1.5" stroke-width="1.5"/>',   // 分数清零：计分牌翻成两个 0（新样子等用户挑）
     restart: SPIN,
     game: '<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)" fill="#fffdf8"/><rect x="8" y="5.5" width="8" height="12" rx="1.6" fill="#fffdf8"/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)" fill="#fffdf8"/>',   // 对局
     hand: '<rect x="3" y="12.6" width="5.4" height="7.6" rx="1.3"/><rect x="10.6" y="5" width="10.4" height="15.2" rx="2"/><path d="M15.8 15.3c-2-1.5-2.8-2.4-2.8-3.5a1.45 1.45 0 0 1 2.8-.5 1.45 1.45 0 0 1 2.8.5c0 1.1-.8 2-2.8 3.5z" stroke-width="1.4"/>',   // 手牌大小：一小一大
