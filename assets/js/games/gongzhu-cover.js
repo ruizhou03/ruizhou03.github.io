@@ -193,7 +193,7 @@
       const m = A.saved();
       if (!m) return;
       // 积分场的盘场次、对手都在开局时定死了：单子上点过别的场次只管新开的那一盘（2026-12-22 边界排查）
-      if (tierTouched && m.bots && !m.econ) { const fresh = A.drawBots(S.tier); if (fresh) m.bots = fresh; tierTouched = false; }   // 刚改过档位：接着打的这一盘也换成这一档的三位（同局内「设置」）
+      if (tierTouched && m.bots && !m.econ) { const fresh = A.drawBots(S.tier); if (fresh) m.bots = fresh; tierTouched = false; }   // 刚改过档位：接着打的这一盘也换成这一档的三位
       A.resume(m);
     }
     // 有存档时「新开一盘」要点两下：第一下变成「确定新开？」，3 秒内再点才开（一盘拱猪很长，别一碰就没了）

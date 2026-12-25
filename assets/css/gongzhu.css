@@ -765,7 +765,6 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-dialog .gz-actions-start { justify-content: flex-start; margin: 0 0 12px; }
 .gz-wait { font-size: 14px; color: var(--gz-ink-mute); align-self: center; }
 .gz-actions .gz-wait.is-line { flex: 1 0 100%; text-align: center; }   /* 旁边有两颗键：这句自己占一行，键不挤 */
-.gz-note[data-tier-note] { text-align: center; }   /* 设置里换了场次：「从下一盘起生效」 */
 
 .gz-toast {
   position: fixed; left: 50%; bottom: 18%; z-index: calc(var(--z-dialog) + 1); transform: translate(-50%, 8px);
@@ -867,20 +866,6 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-lead .suit-svg { display: block; width: 1em; height: 1em; fill: currentColor; overflow: visible; transform: translateY(var(--ldy, 0)) scale(var(--ls, 1)); }
 .gz-center.is-fxing .gz-lead, .gz-center.is-review .gz-lead { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .gz-lead { transition: opacity 0.2s; transform: translate(-50%, -50%); } }
-
-/* 声音按钮 + 小面板（音效 / 背景音乐两个开关） */
-.gz-sound .off { display: none; }
-.gz-sound.is-off .on { display: none; }
-.gz-sound.is-off .off { display: inline; }
-.gz-sound-panel {
-  position: fixed; z-index: calc(var(--z-dialog) + 1); width: 160px; box-sizing: border-box; padding: 8px 6px;
-  background: var(--gz-paper); border: 1px solid var(--gz-ink); border-radius: 10px; box-shadow: 0 8px 20px rgba(20, 18, 15, 0.16);
-  display: flex; flex-direction: column; gap: 2px;
-}
-.gz-sound-panel[hidden] { display: none; }
-.gz-sound-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 6px; font-size: 15px; cursor: pointer; color: var(--gz-ink); }
-.gz-sound-row:hover { background: var(--gz-wash); }
-.gz-sound-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--gz-seal); }
 
 /* ───── 明牌牌面：明出来的牌（以及明牌环节里点选、已点「明牌」还在等别家的牌）一眼认得出 ─────
  * 整张牌换底色（手牌叠着放只露左边一截，角标 / 章会被盖住，底色不会）：
@@ -1457,18 +1442,16 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .gz-dialog .gz-btn:has(> .gz-btn-ic) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
-/* ───── ?gzpop=b（2026-12-08 预览）：菜单 / 声音 / 说一句 = 照百变小咪的墨边对话气泡，尾巴尖指着点开它的按钮（--tx 由 popTail / tailTo 量好）─────
+/* ───── ?gzpop=b（2026-12-08 预览）：菜单 / 说一句 = 照百变小咪的墨边对话气泡，尾巴尖指着点开它的按钮（--tx 由 popTail / tailTo 量好）─────
  * 说一句：没有标题、没有输入框，只有一串现成的话，每条是个带小尾巴的墨边小气泡 */
-.gzx-pop-b .gz-menu, .gzx-pop-b .gz-sound-panel, .gz-social-pop.is-pop-b {
+.gzx-pop-b .gz-menu, .gz-social-pop.is-pop-b {
   background: #fffdf8; border: 2.2px solid var(--gz-ink); border-radius: 20px; box-shadow: 0 12px 26px rgba(29, 27, 24, 0.18);
   animation: gz-sp-pop 0.22s cubic-bezier(.3, 1.5, .55, 1);
 }
-.gzx-pop-b .gz-menu, .gzx-pop-b .gz-sound-panel, .gz-social-pop.is-pop-b { overflow: visible; }
+.gzx-pop-b .gz-menu, .gz-social-pop.is-pop-b { overflow: visible; }
 .gzx-pop-b .gz-menu { max-height: none; padding: 6px; }
 .gzx-pop-b .gz-menu-in { display: flex; flex-direction: column; max-height: calc(100vh - 96px); overflow-y: auto; }
 .gzx-pop-b .gz-menu button { border-radius: 12px; }
-.gzx-pop-b .gz-sound-panel { padding: 8px 6px; }
-.gzx-pop-b .gz-sound-row { border-radius: 10px; }
 .gz-pop-tail { position: absolute; display: block; overflow: visible; pointer-events: none; }   /* 尾巴：gongzhu-social.js popTail 画 */
 .gz-social-pop.is-pop-b { width: 300px; max-width: calc(100vw - 16px); padding: 12px 12px 8px; }
 .gz-social-pop.is-pop-b .gz-sp-lines { flex-direction: row; flex-wrap: wrap; gap: 10px 7px; max-height: min(330px, 50vh); padding: 1px 1px 10px; }
