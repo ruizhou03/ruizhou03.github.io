@@ -230,6 +230,11 @@
   // 跟在红桃后面的本局分会压到下家的变压器 / 羊上（反过来也会压上家的）。现在对家这一行先量出左右两家实际占到哪儿，
   // 整行挪进两家中间的空当；空当不够宽就把红桃叠紧一点（最少露 16%）再挪进去。见 avoidTopNeighbors
   const GZOV = new URLSearchParams(location.search).get('gzov') !== '0';
+  /* 点了没反应（2026-12-25 用户报；默认开，?gztap=0 回旧）：
+   *   ① 不轮到我、或这一墩还在收的时候点手牌：先抬起来（再点一下放下），轮到我时能出就留着、不能出就放下，不会替我打出去。见 preSelect
+   *   ② 按下去有变化、手机漏掉的那一下补上：gongzhu-tap.js
+   *   ③ 「继续对局」点下去不再卡住：见 digitsW */
+  const GZTAP = new URLSearchParams(location.search).get('gztap') !== '0';
   /* ?gzsca=b（2026-12-17 用户报，预览）：别家只吃红桃、6–9 张时（自己那一栏放不下「红桃 + 分」、但红桃一行还放得下），
    *   红桃换到第二行、本局分孤零零留在第一行，看着像写在红桃上面。改成分一律写在红桃下面（和 10 张以上时一样） */
   const GZSCA = new URLSearchParams(location.search).get('gzsca') !== '0';
@@ -1353,6 +1358,17 @@
     el.style.marginLeft = ((parseFloat(getComputedStyle(el).marginLeft) || 0) + els.play.parentElement.getBoundingClientRect().right + 12 - b.left).toFixed(1) + 'px';
   }
 
+  /* 见 GZTAP ③：上面「各个数字、正负号都试一遍」要排版 20 次，进牌桌时四家来回要量好几轮，慢手机上「继续对局」点下去要卡一两秒。
+   * 同样的字体、字号、位数量出来都一样：量过就记着，字体下好了再重量 */
+  const digitsMemo = new Map();
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => digitsMemo.clear());
+  function digitsW(score, nd, measure) {
+    const st = getComputedStyle(score);
+    const key = [nd, st.fontFamily, st.fontSize, st.fontWeight, st.letterSpacing, st.paddingLeft, st.paddingRight, st.marginLeft, st.marginRight].join('|');
+    let w = digitsMemo.get(key);
+    if (!w) { w = measure(); if (w) digitsMemo.set(key, w); }
+    return w;
+  }
   function fitFan0(box, row, fan) {
     row.classList.remove('is-wrapped', 'score-down', 'score-below');
     box.classList.remove('is-tall');
@@ -1428,7 +1444,8 @@
           sw = outer(score);
           let nd = 1;
           for (const v of [score.dataset.v, score.dataset.next]) if (v !== undefined && v !== '') nd = Math.max(nd, String(Math.abs(+v)).length);
-          for (const sg of ['+', '−']) for (let d = 0; d < 10; d++) { score.textContent = sg + String(d).repeat(nd); sw = Math.max(sw, outer(score)); }
+          const widest = () => { let x = 0; for (const sg of ['+', '−']) for (let d = 0; d < 10; d++) { score.textContent = sg + String(d).repeat(nd); x = Math.max(x, outer(score)); } return x; };
+          sw = Math.max(sw, GZTAP ? digitsW(score, nd, widest) : widest());
           if (GZSTEADY) { score.style.width = lw; score.style.minWidth = lm; }
         } else {
           if (score.dataset.v !== undefined && score.dataset.v !== '') score.textContent = signed(+score.dataset.v);
@@ -1866,8 +1883,10 @@
     els.hand.classList.toggle('my-turn', myTurn || exposing);
     if (GZTEACH) els.hand.classList.toggle('is-quiz', quizOn());
     // 只剩一张能出（比如开局的 ♠2）就直接替我选好
+    if ((GZPLAY.one || GZTAP) && myTurn && selected >= 0 && !legal.includes(selected)) selected = -1;   // 先选好的那张轮到我时不能出：放下
+    if (myTurn && !wasTurn) turnAt = performance.now();
+    wasTurn = myTurn;
     if (myTurn && legal.length === 1 && selected < 0 && !(GZPLAY.one && one.noSel === turnKey())) selected = legal[0];
-    if (GZPLAY.one && myTurn && selected >= 0 && !legal.includes(selected)) selected = -1;   // 先选好的那张轮到我时不能出：放下
     hand.forEach((c, i) => {
       if (i > 0 && R.suitOf(c) !== R.suitOf(hand[i - 1])) x += gapW;
       const el = buildCard(c);
@@ -2725,7 +2744,10 @@
     if (preSelect(c, r)) return;   // 出牌预览（?gzplay=one-*）：别人出牌时先抬起一张
     if (busy || !r || R.isRoundOver(r) || r.turn !== 0) return;
     if (!myLegal(r).includes(c)) { shake(el); return; }
-    if (selected === c) { playSelected(); return; }
+    if (selected === c) {
+      if (GZTAP && performance.now() - turnAt < 200) return;   // 刚好在轮到我的那一瞬点第二下：多半是想放下，别当成打出去
+      playSelected(); return;
+    }
     selected = c;
     snd('pick');
     renderHand();
@@ -2926,10 +2948,13 @@
     }, GZPLAY.one === 'c' ? 560 : 380);
   }
   // 别人出牌（或这一轮还在收）时点手牌：先抬起 / 放下，不出
+  let preAt = 0, turnAt = 0, wasTurn = false;   // 上次先抬起是什么时候；什么时候轮到我的
   function preSelect(c, r) {
-    if (!GZPLAY.one || !r || match.tutorial || ov.deal || R.isRoundOver(r) || match.exposing.length || watching()) return false;
+    if (!(GZPLAY.one || (GZTAP && !match.demo)) || !r || match.tutorial || ov.deal || R.isRoundOver(r) || match.exposing.length || watching()) return false;
     if (r.turn === 0 && !busy) return false;
     if (autopilot || !r.hands[0].includes(c)) return false;
+    if (GZTAP && selected === c && performance.now() - preAt < 350) return true;   // 急着连点两下：还是抬着，别又放下去
+    preAt = performance.now();
     selected = selected === c ? -1 : c;
     snd('pick');
     renderHand();

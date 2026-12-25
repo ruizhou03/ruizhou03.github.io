@@ -1,0 +1,146 @@
+/* 拱猪 · 点按（2026-12-25 用户报「有些时候点一些按钮没反应」；默认开，?gztap=0 回旧）
+ * ① 按下去看得出来：12-24 把手机自带的灰框去掉以后，没写 :active 的键（返回、标签、菜单里的行、顶栏圆钮、头像、手牌……一半左右）
+ *    按下去什么都不变，像没点上。这里在按下的那一刻给它挂 gz-pr（样子见 gongzhu.css「按下去」），至少留 0.12 秒，点得再快也看得见。
+ *    自己写了 :active 的键不动。以后新加的键不用管这件事。
+ * ② 漏掉的那一下补上：苹果上手指按下到抬起之间，要是被按的东西刚好重画 / 挪开了，浏览器会把整下点按丢掉，不发 click。
+ *    抬手后等一小会儿，没等到 click 就替它点一下——只点当初按的那一个（重画过就找同一个键的新节点），找不到、点不动、被别的东西盖住就算了，
+ *    绝不点别的。拖动、滚动、长按、多指都不算点按。 */
+(function () {
+  'use strict';
+  if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
+  window.GZ_TAPFIX = { saved: 0 };   // saved：这次打开页面补了几下（排查用）
+
+  const MOVE = 10, LONG = 700, WAIT = 90, SHOW = 120, GHOST = 600;
+  const KEYS = 'button, [role="button"], [role="tab"], a[href], summary, .gz-hand .gz-card, .can-social .gz-seat .gz-avatar';
+  const TYPING = 'input, textarea, select, label, [contenteditable="true"]';
+  const DEAD = ':disabled, [aria-disabled="true"]:not(.gz-card), .is-lobby .gz-round-info';   // 不能出的手牌点了会抖一下，也算能点；等人页左上角的房号只是字
+  const now = () => performance.now();
+  const keyOf = (t) => {
+    if (!t || !t.closest || t.closest(TYPING)) return null;
+    const k = t.closest(KEYS);
+    return k && !k.matches(DEAD) ? k : null;
+  };
+
+  /* ───── ① 按下去 ───── */
+  // 样式表里自己写过 :active 的那些键：把「:active 之前那一截」收起来，按下时比一比。只挪一两个像素的不算（看不出来）
+  const seen = new WeakSet();
+  let own = [];
+  function readSheets() {
+    for (const sh of document.styleSheets) {
+      if (seen.has(sh)) continue;
+      let rules;
+      try { rules = sh.cssRules; } catch (_) { seen.add(sh); continue; }
+      if (!rules || !rules.length) continue;
+      seen.add(sh);
+      walk(rules);
+    }
+  }
+  function walk(rules) {
+    for (const r of rules) {
+      if (r.selectorText) {
+        if (r.selectorText.includes(':active') && !faint(r.style)) split(r.selectorText).forEach(add);
+      } else if (r.cssRules && !(r.media && !matchMedia(r.media.mediaText).matches)) walk(r.cssRules);
+    }
+  }
+  const faint = (st) => st.length === 1 && st[0] === 'transform' && /^translateY\([12]px\)$/.test(st.transform);
+  function split(sel) {   // 按最外层的逗号分开（:is(a, b) 里的逗号不算）
+    const out = [];
+    let d = 0, s = '';
+    for (const c of sel) {
+      if (c === '(') d++; else if (c === ')') d--;
+      if (c === ',' && !d) { out.push(s); s = ''; } else s += c;
+    }
+    out.push(s);
+    return out;
+  }
+  function add(sel) {
+    const i = sel.indexOf(':active');
+    if (i < 0 || /:not\([^)]*$/.test(sel.slice(0, i))) return;
+    const rest = sel.slice(i + 7).split(/[\s>+~]/)[0];   // 写在 :active 后面、还是同一个元素的条件（:active:not(:disabled) 这种）
+    const s = (sel.slice(0, i) + (rest.startsWith('::') ? '' : rest)).trim();
+    try { document.querySelector(s); own.push(s); } catch (_) { /* 拆不开的写法：当它没写 */ }
+  }
+  const hasOwn = (k) => own.some((s) => k.matches(s));
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 400));
+  addEventListener('load', () => idle(readSheets));
+
+  let lit = null, litAt = 0, litT = 0, offT = 0;
+  function light(k) {
+    unlight();
+    readSheets();
+    if (hasOwn(k)) return;
+    k.classList.add('gz-pr');
+    lit = k; litAt = now();
+  }
+  function unlight() {
+    clearTimeout(litT); clearTimeout(offT);
+    if (lit) lit.classList.remove('gz-pr');
+    lit = null;
+  }
+  function release() { if (lit) { clearTimeout(offT); offT = setTimeout(unlight, Math.max(0, SHOW - (now() - litAt))); } }
+  const scrolls = (k) => {   // 在能上下滚的列表里：等一小会儿再变，不然每次滚动都闪一下
+    for (let p = k.parentElement; p && p !== document.body; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return true;
+    return false;
+  };
+
+  /* ───── ② 漏掉的那一下 ───── */
+  let cur = null, clickAt = -1e9, scrollAt = -1e9, ghost = null;
+  addEventListener('scroll', () => { scrollAt = now(); if (cur) { cur.off = true; unlight(); } }, { capture: true, passive: true });
+  addEventListener('click', (e) => {
+    if (!e.isTrusted) return;
+    clickAt = now();
+    // 已经替它点过了，浏览器的那一下才慢吞吞地到：同一个地方的就收掉，免得一下算两下
+    if (ghost && now() < ghost.until && Math.hypot(e.clientX - ghost.x, e.clientY - ghost.y) < 30) { ghost = null; e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
+  addEventListener('touchstart', (e) => {
+    cur = ghost = null;
+    if (e.touches.length !== 1) { unlight(); return; }
+    const t = e.touches[0], raw = e.target, key = keyOf(raw);
+    if (!key) return;
+    const c = cur = { at: now(), x: t.clientX, y: t.clientY, raw, key, home: key.parentElement, twin: twinSel(key), text: key.textContent, off: now() - scrollAt < 120, start: e };
+    if (scrolls(key)) litT = setTimeout(() => { if (cur === c && !c.off) light(key); }, 60); else light(key);
+    // 挂在被按的东西自己身上：它要是半路被换掉，抬手的消息只发给它，window 收不到
+    const move = (ev) => { const m = ev.touches[0]; if (m && Math.hypot(m.clientX - c.x, m.clientY - c.y) > MOVE) { c.off = true; if (cur === c) unlight(); } };
+    const done = () => { raw.removeEventListener('touchmove', move); raw.removeEventListener('touchend', end); raw.removeEventListener('touchcancel', cancel); };
+    const cancel = () => { done(); c.off = true; if (cur === c) unlight(); };
+    const end = (ev) => {
+      done();
+      if (cur === c) { if (!c.off && !lit) { clearTimeout(litT); light(key); } release(); }
+      if (c.off || now() - c.at > LONG) return;
+      setTimeout(() => { if (cur === c && !c.off && clickAt < c.at && !ev.defaultPrevented && !c.start.defaultPrevented) rescue(c); }, WAIT);
+    };
+    raw.addEventListener('touchmove', move, { passive: true });
+    raw.addEventListener('touchend', end);
+    raw.addEventListener('touchcancel', cancel);
+  }, { capture: true, passive: true });
+  // 鼠标（电脑）：只管按下去的样子，不补点
+  addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; const k = keyOf(e.target); if (k) light(k); }, true);
+  addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') release(); }, true);
+  addEventListener('blur', unlight);
+
+  // 重画以后怎么认出「同一个键」：有 id 认 id，不然认标签 + 全部 data-*
+  function twinSel(k) {
+    if (k.id) return '#' + CSS.escape(k.id);
+    const d = [...k.attributes].filter((a) => a.name.startsWith('data-') && a.value.length < 80);
+    return k.tagName.toLowerCase() + (d.length ? d.map((a) => '[' + a.name + '="' + CSS.escape(a.value) + '"]').join('') : k.classList[0] ? '.' + CSS.escape(k.classList[0]) : '');
+  }
+  function rescue(c) {
+    let k = c.key;
+    if (!k.isConnected) {
+      let same;
+      try { same = [...(c.home && c.home.isConnected ? c.home : document).querySelectorAll(c.twin)].filter((x) => x.textContent === c.text && x.getClientRects().length); } catch (_) { return; }
+      if (same.length !== 1) return;
+      k = same[0];
+    }
+    if (k.matches(DEAD)) return;
+    const r = k.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    // 现在还点得着它吗（手指底下、或它自己身上随便一处露着的地方）：被弹窗盖住了就不点
+    const open = [[c.x, c.y], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 6, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2]].some(([x, y]) => { const h = document.elementFromPoint(x, y); return h && k.contains(h); });
+    if (!open) return;
+    ghost = { until: now() + GHOST, x: c.x, y: c.y };
+    window.GZ_TAPFIX.saved++;
+    (c.raw.isConnected && k.contains(c.raw) ? c.raw : k).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail: 1, clientX: c.x, clientY: c.y }));
+  }
+})();
