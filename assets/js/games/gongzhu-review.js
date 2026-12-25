@@ -41,8 +41,9 @@
     const L = v >= 0 ? (hearts === 13 ? SAY.red : [].concat(mine.includes(35) ? SAY.sheep : [], pig ? [] : SAY.nopig, SAY.win)) : [].concat(pig ? SAY.pig : [], SAY.lose);
     return L[seed % L.length];
   }
+  const scaleOf = (W, H) => Math.max(0.62, Math.min(1.35, H / 582, Math.max(W, 390) / 390));   // 整幅画放大几倍
   function joy(W, H, pig, sheep, words, party) {
-    const k = Math.max(0.62, Math.min(1.35, H / 582, Math.max(W, 390) / 390)), cx = W / 2, U = (x) => (x - cx) / k;   // 离正中多远（按 390 宽那一版的尺子）
+    const k = scaleOf(W, H), cx = W / 2, U = (x) => (x - cx) / k;   // 离正中多远（按 390 宽那一版的尺子）
     const Y = [0.05, 0.215, 0.5, 0.845].map((v) => v * H);
     const top = [
       (x) => Y[0] + k * (17 * Math.sin(U(x) * 0.0125 + 0.7) + 5 * Math.sin(U(x) * 0.031)),
@@ -63,14 +64,102 @@
     const arc = (y) => f(cx) + ' ' + f(y + sag * 2);
     const banner = '<path d="M' + f(L) + ' ' + f(by) + 'Q' + arc(by) + ' ' + f(R) + ' ' + f(by) + 'V' + f(by + bh) + 'Q' + arc(by + bh) + ' ' + f(L) + ' ' + f(by + bh) + 'Z" fill="#b4392c"/><path d="M' + f(L) + ' ' + f(by + 4 * k) + 'Q' + arc(by + 4 * k) + ' ' + f(R) + ' ' + f(by + 4 * k) + 'M' + f(L) + ' ' + f(by + bh - 4 * k) + 'Q' + arc(by + bh - 4 * k) + ' ' + f(R) + ' ' + f(by + bh - 4 * k) + '" fill="none" stroke="#e9b9a4" stroke-width="' + f(1.2 * k) + '"/>' +
       '<path id="gzrvArc" d="M' + f(L) + ' ' + f(by + 27.500 * k) + 'Q' + arc(by + 27.500 * k) + ' ' + f(R) + ' ' + f(by + 27.500 * k) + '" fill="none"/><text font-size="' + f(23 * k) + '" fill="#fffdf8"><textPath href="#gzrvArc" startOffset="50%" text-anchor="middle">' + words + '</textPath></text>';
-    const big = 138 * k, foot = Y[2] + 100 * k, who = (x, s, c, z, dy) => '<ellipse class="sh ' + c + '" cx="' + f(cx + x * k) + '" cy="' + f(foot + 3 * k) + '" rx="' + f(42 * k) + '" ry="' + f(6 * k) + '" fill="#b7c99a"/><g transform="translate(' + f(cx + x * k - big * z / 2) + ' ' + f(foot - big * z + dy * k) + ')"><g class="hop ' + c + '">' + s.replace('<svg ', '<svg width="' + f(big * z) + '" height="' + f(big * z) + '" ') + '</g></g>';
+    const big = 138 * k, foot = Y[2] + 100 * k, who = (x, s, c, z, dy, sx) => '<ellipse class="sh ' + c + '" cx="' + f(cx + (x + sx) * k) + '" cy="' + f(foot + 3 * k) + '" rx="' + f(42 * k) + '" ry="' + f(6 * k) + '" fill="#b7c99a"/><g transform="translate(' + f(cx + x * k - big * z / 2) + ' ' + f(foot - big * z + dy * k) + ')"><g class="hop ' + c + '">' + s.replace('<svg ', '<svg width="' + f(big * z) + '" height="' + f(big * z) + '" ') + '</g></g>';
     // 飘下来的彩纸：四种花色
     const bits = !party ? '' : Array.from({ length: Math.round(W / 24) }, (_, i) => { const z = (n) => { const q = Math.sin(i * 12.9 + n * 78.2) * 43758.5; return q - Math.floor(q); }, t = 'shdc'[i % 4], x = (i + z(1)) / Math.round(W / 24) * W, T = 6 + z(2) * 3.5; return '<g transform="translate(' + f(x) + ' 0)"><g class="bit" style="--h:' + f(H * 0.8) + 'px;--t:' + f(T) + 's;--d:-' + f(z(3) * T) + 's"><path d="' + TREE[t][0] + '" transform="scale(.2)" fill="' + TREE[t][1] + '"/></g></g>'; }).join('');
     return '<svg class="gzrv-joy' + (party ? ' is-party' : '') + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
       tree(0, -128, 'c', 0.42) + tree(0, -96, 's', 0.36) + tree(0, 70, 'h', 0.36) + tree(0, 168, 'c', 0.44) + tree(0, 330, 's', 0.44) + tree(0, -320, 'd', 0.42) + tree(0, 470, 'c', 0.44) + tree(0, -480, 'h', 0.42) + hill(0) + road(0, 122, 3, 20, 8, -46) + grass(0, -60, 24) + grass(0, 150, 34) +
       tree(1, -168, 'd', 0.66) + tree(1, 150, 's', 0.7) + tree(1, 118, 'c', 0.56) + tree(1, 300, 'h', 0.7) + tree(1, -290, 's', 0.7) + tree(1, 440, 'd', 0.66) + tree(1, -430, 'c', 0.7) + hill(1) + road(1, 12, 9, -40, 20, 50) + grass(1, -120, 30) + grass(1, 96, 40) + bloom(1, 130, 24, '#fffdf8') + bloom(1, -150, 44, '#e69b8a') +
       tree(2, 260, 'c', 1) + tree(2, -270, 'h', 1) + tree(2, 420, 's', 1.05) + tree(2, -410, 'd', 1) + hill(2) + road(2, -30, 15, 34, 42, 96) + bits + pole(L) + pole(R) + banner + grass(2, -164, 40) + grass(2, 158, 56) + bloom(2, -140, 78, '#e69b8a') + bloom(2, 142, 26, '#fffdf8') + bloom(2, 172, 92, '#e69b8a') + bloom(2, -172, 24, '#fffdf8') +
-      who(-72, pig, 'p', 1, 21) + who(76, sheep, 'q', 1.14, 28) + hill(3) + grass(3, -150, 18) + grass(3, 120, 14) + bloom(3, 164, 22, '#fffdf8') + bloom(3, -110, 12, '#fffdf8') + '</svg>';
+      who(-72, pig, 'p', 1, 21, -10) + who(76, sheep, 'q', 1.14, 28, 0) + hill(3) + grass(3, -150, 18) + grass(3, 120, 14) + bloom(3, 164, 22, '#fffdf8') + bloom(3, -110, 12, '#fffdf8') + '</svg>';
+  }
+  /* 小猪和羊蹦跳（2026-12-25 用户：「运动规律有点假」。原来整张图匀匀地上下飘：离地、落地都不用力，腿和耳朵一动不动，两只一上一下像跷跷板）。
+   * 现在是算出来的：蹲一下 → 蹬地 → 抛物线（两只同一个重力，所以羊跳得高、在空中也久）→ 落地压扁再弹起来；一串跳两三下，歇口气再来。
+   * 脚着地时钉在地上，只有身子往下压；头、耳朵、尾巴、羊毛各是一根弹簧，被身子拽着慢半拍。每一帧直接写 transform 属性，不走 CSS 动画：影子和身子永远对得上。
+   * Y = 身子离站姿多高（往上为正；负的 = 脚踩着地、身子往下压了多少） */
+  const RIG = {
+    // u = 画里一格合几像素（按 k = 1）；cx / bot / tall = 身子中线、肚皮、多高；neck / hip / rump = 头、腿、尾巴绕着哪儿转；hops = 每一串跳多高；dip = 蹲多深；ear = 耳朵有多软
+    p: { u: 0.8625, cx: 62, bot: 108, tall: 66, neck: [92, 70], hip: 90, rump: [17, 70], hops: [[13, 21], [15, 14, 23]], rest: [0.7, 1.1], dip: 9, reach: 3, soft: 0.6, ear: 1, lean: 5, wait: 0.35 },
+    q: { u: 2.114, cx: 29.5, bot: 53, tall: 30, neck: [43, 34], hip: 46.5, rump: [17, 37], hops: [[17, 25, 36], [21, 33]], rest: [0.5, 0.85], dip: 9.5, reach: 1.3, soft: 1, ear: 1.3, lean: 8, wait: 0.75 },
+  };
+  function rig(svg, id, k) {
+    const C = RIG[id], root = svg.querySelector('.hop.' + id), sh = svg.querySelector('.sh.' + id), G = 1000 * k, u = C.u * k, art = root.querySelector('svg');
+    const flat = art && art.querySelector('.p2-tail');   // 扁平小猪；剩下的就是羊
+    if (!art || !flat === (id === 'p')) return null;   // 画没下来（或者下来的是旧小猪）：那只就站着
+    // 每个会动的零件外面套一层自己的 <g>：里面原来的摇尾巴、眨眼照旧
+    const wrap = (els) => { els = els.filter(Boolean); if (!els.length) return null; const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); els[0].before(g); g.append(...els); return g; };
+    const kids = [...(flat ? art : art.querySelector('.gzp-tail').parentNode).children], is = (c) => (e) => e.classList.contains(c);
+    const tailE = kids.find(is(flat ? 'p2-tail' : 'gzp-tail')), headE = flat ? kids[kids.length - 1] : kids.find(is('gzp-head'));
+    const legE = flat ? kids.filter((e) => e.querySelector('.p2-la, .p2-lb') && e !== headE) : [...art.querySelectorAll('.gzp-la rect, .gzp-lb rect')];
+    const at = (e) => (flat ? +/\(([\d.]+)/.exec(e.getAttribute('transform'))[1] : +e.getAttribute('x') + 2.5);
+    const legs = legE.map((e, i) => ({ x: at(e), g: wrap([e]), far: flat ? i < 2 : i > 1 })), body = wrap(kids.filter((e) => e !== tailE && e !== headE && !legE.includes(e) && !e.matches('defs, .gzp-la, .gzp-lb')));
+    // 耳朵：猪的画在 140 格的脸上（右边那只是镜像，转同一个角度就对称），羊的一左一右各转各的
+    const ears = flat ? [...headE.querySelectorAll('path[d^="M22 54"], path[d^="M24.500 48"]')].map((e) => [wrap([e]), -1, '31 44'])
+      : [[wrap([headE.querySelector('ellipse')]), -1, '43 25'], [wrap([headE.querySelector('.gzp-ear')]), 1, '51 24.500']];
+    const tail = wrap([tailE]), head = wrap([headE]);
+    const X0 = +sh.getAttribute('cx'), RX = +sh.getAttribute('rx'), RY = +sh.getAttribute('ry');
+    // 一根弹簧：hz = 多快，z = 多快停下来，gain = 被身子拽得多厉害
+    const spring = (hz, z, gain) => { const w = 2 * Math.PI * hz; let x = 0, v = 0; return (dt, a) => { v += (gain * a / k - w * w * x - 2 * z * w * v) * dt; x += v * dt; return x; }; };
+    const S = { head: spring(4.4, 0.34, 0.95), ear: spring(3.4, 0.24, 2.6 * C.ear), tail: spring(3, 0.26, 3), wool: spring(4.8, 0.24, 0.0125 * C.soft) };
+    const lim = (x, m) => m * Math.tanh(x / m);   // 弹簧再使劲也不超过 m
+    let Q = [], n = 0, sp = 0, x = 0, Y = 0, V = 0, T = 0, t = 0, fly = -1, dx = 0, o = {}, lean = 0, leanV = 0;
+    const push = (h) => Math.sqrt(2 * G * h * k);   // 跳 h 高，离地那一下要多快
+    // 排一串：[时长, 这一刻身子在哪, 是不是在空中, 横着挪到哪]
+    function plan() {
+      const hs = C.hops[n % C.hops.length], A = C.dip * k, E = (q) => q * q * (3 - 2 * q), y0 = Y;
+      if (!n) Q.push([C.wait, () => 0]);
+      Q.push([0.24, (t) => y0 + (-A - y0) * E(t / 0.24)]);                                        // 蹲
+      hs.forEach((h, i) => {
+        const v = push(h), a = A * (i ? 0.85 + 0.15 * h / hs[i - 1] : 1), to = [4, -3, 2, -4, 0][sp++ % 5] * k;
+        Q.push([Math.PI / 2 * a / v, (t) => -a * Math.cos(v / a * t)]);                           // 蹬
+        Q.push([2 * v / G, (t) => v * t - G * t * t / 2, 1, to]);                                 // 飞
+        const nx = hs[i + 1], b = nx ? A * (0.85 + 0.15 * nx / h) : 0;
+        if (nx) Q.push([Math.PI / 2 * b / v, (t) => -b * Math.sin(v / b * t)]);                   // 落地接着跳
+        else { const w = v / (A * 1.5), r = C.rest[n % C.rest.length]; Q.push([0.5 + r, (t) => -A * 1.5 * Math.exp(-t / 0.15) * Math.sin(w * t)]); }   // 最后一下：晃两晃停住
+      });
+      n++;
+    }
+    function step(dt) {
+      T += dt; t += dt;
+      for (;;) { if (!Q.length) plan(); if (t < Q[0][0]) break; const q = Q.shift(); t -= q[0]; if (q[2]) x = q[3]; }
+      const q = Q[0], y = q[1](t), v = (y - Y) / dt, a = Math.max(-4e3 * k, Math.min(5e3 * k, (v - V) / dt)); Y = y; V = v;
+      fly = q[2] ? t / q[0] : -1; dx = q[2] ? x + (q[3] - x) * fly : x;
+      // 起跳抬头、下落低头
+      const want = fly < 0 ? 0 : -C.lean * V / (260 * k); leanV += ((want - lean) * 330 - leanV * 24) * dt; lean += leanV * dt;
+      o = { head: S.head(dt, a), ear: S.ear(dt, a), tail: S.tail(dt, a), wool: S.wool(dt, a) };
+    }
+    const put = (g, t) => g && g.setAttribute('transform', t), rot = (a, p) => 'rotate(' + a.toFixed(2) + ' ' + p + ')';
+    function draw() {
+      const up = fly >= 0, h = up ? Y : 0, c = up ? 0 : -Y / u, air = up ? Math.sin(Math.PI * fly) : 0;   // h = 离地多高（像素），c = 踩着地压下去几格
+      const br = Math.sin(T * 5.2), sy = 1 - 0.65 * c / C.tall + (up ? 0.05 * Math.abs(V) / (240 * k) : 0) - lim(o.wool, 0.09) + 0.007 * br, sx = 1 + (1 - sy) * 0.62;
+      const mid = C.cx + ' ' + (C.bot - C.tall / 2), R = rot(lean, mid) + ' ', drop = 0.35 * c, top = (y) => C.bot + drop + (y - C.bot) * sy - y;   // 原来在 y 的地方跟着压到哪
+      put(root, 'translate(' + dx.toFixed(2) + ' ' + (-h).toFixed(2) + ')');
+      put(body, R + 'translate(' + (C.cx * (1 - sx)).toFixed(3) + ' ' + (C.bot + drop - C.bot * sy).toFixed(3) + ') scale(' + sx.toFixed(4) + ' ' + sy.toFixed(4) + ')');
+      const hd = lim(o.head, 9), hx = (C.neck[0] - C.cx) * (sx - 1);
+      put(head, R + 'translate(' + hx.toFixed(3) + ' ' + (top(C.neck[1]) + hd * k / u - 0.25 * br * k / u).toFixed(3) + ') ' + rot(hd * 0.9 - lean * 0.45 + 1.4 * Math.sin(T * 1.9), C.neck.join(' ')));
+      const ea = lim(o.ear, 24), ta = lim(o.tail, 30);
+      ears.forEach(([g, d, p]) => put(g, rot(ea * d, p)));
+      put(tail, R + 'translate(' + ((C.rump[0] - C.cx) * (sx - 1)).toFixed(3) + ' ' + top(C.rump[1]).toFixed(3) + ') ' + rot(-ta, C.rump.join(' ')));
+      // 腿：蹬出去时后腿往后甩、前腿往前收，落地前伸直去够地；远的那两条慢一点点
+      const RL = rot(lean * Math.min(1, h / (7 * k)), mid) + ' ';
+      legs.forEach((l) => {
+        const F = !up ? 0 : l.far ? fly * fly * 0.25 + fly * 0.75 : fly, w = Math.sin(Math.PI * F), hind = l.x < C.cx, r = !up ? 0 : hind ? 36 * w * Math.cos(Math.PI * F * 0.85) : -25 * w * (1 - 0.35 * F);
+        put(l.g, RL + 'translate(0 ' + (C.reach * air).toFixed(3) + ') ' + rot(r, l.x + ' ' + C.hip));
+      });
+      const z = up ? 1 / (1 + 0.016 * h / k) : 1 + 0.006 * Math.max(0, c * C.u);
+      sh.setAttribute('cx', (X0 + dx).toFixed(2)); sh.setAttribute('rx', (RX * z).toFixed(2)); sh.setAttribute('ry', (RY * z).toFixed(2)); sh.setAttribute('opacity', (1 - 0.012 * h / k).toFixed(3));
+    }
+    return { step, draw };
+  }
+  function frolic(svg, k) {
+    const L = ['p', 'q'].map((id) => rig(svg, id, k)).filter(Boolean); let last = 0;
+    const run = (now) => {
+      if (!svg.isConnected) return;   // 换页 / 关掉就停
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0, m = Math.ceil(dt * 240 - 0.01); last = now;   // 每帧切成几小步算，正好走满这一帧的时间，快慢才匀
+      for (let i = 0; i < m; i++) L.forEach((r) => r.step(dt / m));
+      L.forEach((r) => r.draw()); requestAnimationFrame(run);
+    };
+    requestAnimationFrame(run);
   }
   let page = null, cur = null;
 
@@ -198,8 +287,10 @@
       const pig2 = root.GongzhuPig && root.GongzhuPig.flat && root.GongzhuPig.flat.walk;   // 笑着的整只猪；没有就用互动面板那只
       const pig = pig2 ? '<svg viewBox="-2 -10 160 138" overflow="visible">' + pig2(won ? 'happy' : 'calm') + '</svg>' : s.PIG_B || '', sheep = (s.SHEEP_B || '').replace(/ filter="[^"]*"/g, '');   // 站在画里，不要贴纸那圈白边
       const lift = geo ? Math.max(0, rd.clientHeight - Math.max(...geo.P.map((p) => p[1])) - 44) : 0;   // 分一直是平的时候山脊在半腰，山坡往上接，别空一截
-      st.innerHTML = joy(st.clientWidth, st.clientHeight + $('.gzrv-ft').offsetHeight + lift, pig, sheep, words, won);
+      const W = st.clientWidth, H = st.clientHeight + $('.gzrv-ft').offsetHeight + lift;
+      st.innerHTML = joy(W, H, pig, sheep, words, won);
       st.firstChild.style.top = -lift + 'px';
+      if (won && !reduce()) frolic(st.firstChild, scaleOf(W, H));
       st.setAttribute('aria-label', words);
       foot();
     }
@@ -310,9 +401,7 @@
 /* 没有可惜的：整片山坡铺到页底，键浮在最近的那道坡上 */
 .gzrv-st.is-good { display: block; position: relative; padding: 0; } .gzrv.is-joy .gzrv-hd { display: none; } .gzrv.is-joy .gzrv-ft { position: relative; z-index: 1; background: none; }
 .gzrv-joy { position: absolute; left: 0; top: 0; display: block; overflow: visible; pointer-events: none; } .gzrv-joy text { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; font-weight: 700; letter-spacing: .12em; }
-.gzrv-joy.is-party .hop { animation: gzrvHop .56s cubic-bezier(.3, .1, .5, 1) infinite alternate; } .gzrv-joy .sh { transform-box: fill-box; transform-origin: center; } .gzrv-joy.is-party .sh { animation: gzrvSh .56s cubic-bezier(.3, .1, .5, 1) infinite alternate; } .gzrv-joy.is-party .q { animation-delay: -.56s; }
 .gzrv-joy .bit { animation: gzrvBit var(--t) linear var(--d) infinite; }
-@keyframes gzrvHop { from { transform: none; } to { transform: translateY(-20px); } } @keyframes gzrvSh { to { transform: scale(.72); opacity: .7; } }
 @keyframes gzrvBit { 0% { transform: translate(0, -14px) rotate(-30deg); opacity: 0; } 8% { opacity: .95; } 50% { transform: translate(16px, calc(var(--h) * .5)) rotate(60deg); } 88% { opacity: .95; } 100% { transform: translate(-6px, var(--h)) rotate(170deg); opacity: 0; } }
 .gzrv-p.in { animation: gzrvIn .26s ease-out backwards; } .is-anim .gzrv-m .gzrv-o:first-child .gzrv-p { animation: gzrvUp .3s cubic-bezier(.3, .8, .4, 1) backwards; }
 .is-anim :is(.gzrv-to, .is-good) { animation: gzrvUp .34s cubic-bezier(.3, .8, .4, 1) backwards; } .is-anim .gzrv-o:first-child .gzrv-w { animation: gzrvIn .3s ease-out 1.2s backwards; }
