@@ -2687,6 +2687,7 @@
         losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), friends: match.online ? onlineFriends() : 0, econ: !!(match.econ && !match.online),
         auto: match.online ? !!match.last && netAuto.has(autoKey(online.code, match.matchNo, match.last.roundNo)) : statsAuto || autopilot,
         catchup: !!catchup, rec: rec ? { code: online.code, no: rec.n } : null,
+        rounds: GZREVH && match.over ? roundHistory().map((h) => ({ no: h.roundNo, s: h.scores[0], rv: h.rv && h.rv.auto.length < 13 ? h.rv : null })) : null, who: revWho(),
       });
     } catch (_) { /* 战绩记不上不影响打牌 */ }
     if (catchup) return;
@@ -3384,17 +3385,26 @@
   /* 打完复盘（2026-12-24 用户：不做实时提示，改成打完复盘，所有人免费；同天点了上线，?gzrev=0 回到没有这颗键）：每局结算页「下一局」左边、「分数」里某一局的明细底下各一颗「复盘」，
    * 点开一整页（gongzhu-review.js），看这一局最可惜的几手。一局打完就能从出牌记录还原四家的牌，不用另外问服务器 */
   const GZREV = new URLSearchParams(location.search).get('gzrev') !== '0';
-  function revOf(r, subs) { try { return revLog(r, subs); } catch (_) { return null; } }   // 记不全就不给复盘，别耽误结算
+  // 过去的对局也能复盘（2026-12-25 预览）：?gzrevh=b 战绩页点开一盘，挑一局看；c 另外在菜单里加一条「复盘」。牌谱跟着战绩存，见 gongzhu-stats.js packRounds
+  const GZREVH = GZREV && /^[bc]$/.test(new URLSearchParams(location.search).get('gzrevh') || '');
+  const revWho = () => [1, 2, 3].map((s) => [NAMES[s], AVATARS[s]]);
+  function revOf(r, subs) { try { const x = revLog(r, subs); return x && GZREVH ? Object.assign(x, { who: revWho() }) : x; } catch (_) { return null; } }   // 记不全就不给复盘，别耽误结算
   function revLog(r, subs) {
     const plays = [].concat(...r.history.map((h) => h.plays.map((p) => [p.seat, p.card])));
     if (r.history.length !== 13 || plays.length !== 52 || plays.some((p) => !(p[1] >= 0 && p[1] < 52))) return null;   // 中途进房、没看全的：不给
     return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
   }
   const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.tutorial && !match.demo && !watching());
-  const REV_BTN = '<button type="button" class="gz-btn" data-rev><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>复盘</button>';
+  const REV_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>', REV_BTN = '<button type="button" class="gz-btn" data-rev>' + REV_IC + '复盘</button>';
+  const REV_B = { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) };
   function openReview(h, next) {
-    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map(faceHtml), names: NAMES.slice(), next,
-      B: { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) } });
+    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map(faceHtml), names: NAMES.slice(), next, B: REV_B });
+  }
+  // 战绩页里过去某一盘的第 no 局：看完接着看下一局，最后一局看完回战绩页
+  function openPast(rounds, no) {
+    const L = rounds.filter((x) => x.rv), i = L.findIndex((x) => x.no === no), x = L[i], me = soloMe(), more = L[i + 1];
+    window.GongzhuReview.open({ rv: x.rv, roundNo: x.no, faces: [me.face].concat(x.who.map((w) => w[1])).map(faceHtml), names: [me.nick].concat(x.who.map((w) => w[0])), B: REV_B,
+      next: more ? { label: '下一局', stay: true, go: () => openPast(rounds, more.no) } : { label: '返回', go: () => {} } });
   }
   /* 结算：每家一行 = 名字 · 吃牌（同一套小牌陈列） · 本局 · 累计；不写算式文字 */
   function showSettlement() {
@@ -9516,6 +9526,7 @@
     window.GZ_TUT = tutGo;   // 新手五天乐（gongzhu-new-pv.js）的「去学习」：直接进新手教程 / 明牌教程
     window.GZ_NOTICE = notice;   // 别的模块要弹提示也走这里（同一个样子、会排队）
     window.GZ_CARD = (c) => buildCard(c).outerHTML;   // 战绩页（gongzhu-rec-pv.js）借牌面画小牌
+    if (GZREVH) window.GZ_PAST = { icon: REV_IC, open: openPast, menu: /[?&]gzrevh=c/.test(location.search) };   // 过去的对局复盘：战绩页、菜单（gongzhu-mn-pv.js）用
     window.GZ_PIG = (mood) => pigHead(++pigSeq + 'ac', mood);   // 账号弹窗（gongzhu-acct-pv.js）借同一只猪头
     window.GZ_ART = { sheep: ART.sheep, text: faceText, dbl: DBL ? dblSvg(DBL.three, '-6 -10 132 132') : '' };   // 任务页的小图（gongzhu-day-pv.js）借牌桌上那只羊和 ×2 的字形
   } catch (_) { mePv = null; }

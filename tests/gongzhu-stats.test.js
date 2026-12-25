@@ -339,3 +339,43 @@ test('newborn：只有上线以后才有的新号算；老玩家怎么都不算'
   assert.equal(S.newborn(led(T + 1), { games: [], fold: { games: 3 } }), false);
   assert.equal(S.newborn({ coins: 5, led: [] }, null), false);
 });
+
+/* ───── 牌谱：过去的对局也能复盘 ───── */
+// 真打一局（每手随便挑一张能出的），记成 gongzhu.js revOf 那个样子
+function playedRound(seed, rules) {
+  const g = R.makeRng(seed), hands = R.deal(g), st = R.roundStart(null, hands, true, -1), r = R.createRound(hands, st.leader, st.mustLead, rules);
+  hands.forEach((h, s) => h.forEach((c) => { if (r.rules.expose && [R.PIG, R.SHEEP, R.DOUBLER, R.HEART_ACE].includes(c) && g() < 0.5) R.expose(r, s, c); }));
+  const plays = [], exposed = r.exposed.map((e) => e.slice());
+  while (!R.isRoundOver(r)) { const l = R.legalFor(r, r.turn), c = l[Math.floor(g() * l.length)]; plays.push([r.turn, c]); R.playCard(r, r.turn, c); }
+  return { rv: { plays, exposed, leader: st.leader, mustLead: st.mustLead, rules: r.rules, auto: seed % 3 ? [] : [2, 12] }, s: R.roundScores(r)[0] };
+}
+const WHO = [['甲', 'svg:cat'], ['乙', 'svg:dog'], ['丙', 'svg:fox']];
+
+test('牌谱：存进去再取出来一模一样（出牌、谁出的、明牌、先手、托管的轮、规则、名字）', () => {
+  const s = S.empty(), rounds = [];
+  for (let i = 1; i <= 60; i++) { const x = playedRound(i, i === 7 ? { expose: false } : {}); if (i > 40) x.rv.who = [['丁', 'svg:owl']].concat(WHO.slice(1)); rounds.push({ no: i, s: x.s, rv: x.rv }); }
+  rounds.push({ no: 61, s: -30, rv: null });   // 没看全 / 整局托管的
+  S.note(s, snap('n:R:1', 61, { mode: 'net', over: true, rounds, who: WHO }), 5);
+  const back = S.replays(JSON.parse(JSON.stringify(s)).games[0]);
+  assert.equal(back.length, 61);
+  back.slice(0, 60).forEach((x, i) => {
+    const a = rounds[i].rv;
+    assert.deepEqual([x.no, x.s, x.rv.plays, x.rv.exposed, x.rv.leader, x.rv.mustLead, x.rv.auto], [i + 1, rounds[i].s, a.plays, a.exposed, a.leader, a.mustLead, a.auto]);
+    assert.equal(x.rv.rules.expose, i !== 6);
+    assert.equal(x.who[0][0], i < 40 ? '甲' : '丁');
+  });
+  assert.equal(back[60].rv, null);
+  assert.ok(JSON.stringify(s.games[0].rv).length < 60 * 85);
+});
+
+test('牌谱：只留最近 20 盘；没给牌谱 / 一局都没有的盘和以前一样；记坏了不影响战绩', () => {
+  const s = S.empty(), one = (i) => { const x = playedRound(i); return [{ no: 1, s: x.s, rv: x.rv }]; };
+  S.note(s, snap('s:0', 1, { over: true }), 1);
+  S.note(s, snap('s:00', 1, { over: true, rounds: [{ no: 1, s: 0, rv: null }], who: WHO }), 2);
+  S.note(s, snap('s:000', 1, { over: true, rounds: [{ no: 1, s: 0, rv: { plays: [[0, 1]], exposed: [], auto: [], leader: 0, mustLead: -1, rules: {} } }], who: WHO }), 3);
+  assert.equal(s.games.length, 3);
+  assert.ok(s.games.every((g) => !('rv' in g) && !S.replays(g).length));
+  for (let i = 1; i <= 25; i++) S.note(s, snap('s:' + i, 1, { over: true, rounds: one(i), who: WHO }), 10 + i);
+  assert.equal(s.games.length, 28);
+  assert.deepEqual(s.games.map((g) => (g.rv ? 1 : 0)), Array(8).fill(0).concat(Array(20).fill(1)));
+});

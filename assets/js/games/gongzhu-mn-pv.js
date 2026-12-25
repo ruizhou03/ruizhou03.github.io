@@ -136,7 +136,7 @@
   const vipDays = () => { const t = J('gz.shop.v1').vip; return t > Date.now() ? Math.ceil((t - Date.now()) / 864e5) : 0; };
   const badge = (k) => { const f = Me().news, n = f ? f()[k] : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 有几样可领（me-pv news 算的）：sign 签到 / task 任务
   const nw = () => { const N = window.GongzhuNew; return N && N.on() ? N : null; }, nwN = () => { const n = nw() ? nw().news() : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 新手期才有的「新手」
-  const PAGE = { new: 1, led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 }, isPage = (k) => PAGE[k] || ((k === 'set' || k === 'tut') && !!window.GongzhuSet);   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面。其余（切换账号、改名字头像，还有 ?gzset=0 时的设置、教程）是弹窗，叠在菜单上面，菜单不动
+  const PAGE = { new: 1, led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, rev: 1, medal: 1, code: 1 }, isPage = (k) => PAGE[k] || ((k === 'set' || k === 'tut') && !!window.GongzhuSet);   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面。其余（切换账号、改名字头像，还有 ?gzset=0 时的设置、教程）是弹窗，叠在菜单上面，菜单不动
   const hit = (b) => { if (b) b.click(); };
   const GO = {
     me: () => { const G = window.GongzhuId, A = window.GongzhuAcct; if (!guest()) Me().edit(); else if (G && G.login) G.login('id'); else if (A) A.login(); },
@@ -145,6 +145,7 @@
     task: () => Me().open('task'),
     medal: () => (window.GongzhuRec ? window.GongzhuRec.medal() : Me().open('medal')),   // GongzhuRec = 新版战绩 / 勋章页（gongzhu-rec-pv.js，?gzrec=0 不加载）
     stat: () => { if (window.GongzhuRec) { window.GongzhuRec.stat(); return; } const S = window.GongzhuStats; if (S && S.open) S.open(); },
+    rev: () => window.GongzhuRec.stat({ past: 1 }),   // 预览 ?gzrevh=c：战绩页，直接停在能复盘的对局
     led: () => Me().ledger && Me().ledger(),
     vc: () => { const S = window.GongzhuShopPv; if (S && S.openVc) S.openVc(); },
     shop: () => hit(q('.gzsh-cv', foot())),
@@ -206,7 +207,7 @@
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');
     pan.innerHTML = '<div class="gzmn-in"><div class="gzmn-hd">' + headHtml() + '</div><hr>' +
       '<div class="gzmn-tl">' + tl('stat', G.svg('stat'), '战绩') + tl('medal', G.svg('medal'), '勋章') + tl('led', G.svg('led'), '流水') + '</div><hr>' +
-      '<div class="gzmn-ls">' + (nw() ? it('new', nw().icon, nw().title, nwN()) : '') + it('sign', G.svg('sign'), '签到', badge('sign')) + it('task', G.svg('task'), '任务', badge('task')) + it('vc', G.vip(), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', G.svg('shop'), '商店') + '<hr>' +
+      '<div class="gzmn-ls">' + (nw() ? it('new', nw().icon, nw().title, nwN()) : '') + it('sign', G.svg('sign'), '签到', badge('sign')) + it('task', G.svg('task'), '任务', badge('task')) + it('vc', G.vip(), '会员', vd ? '<small>剩余 ' + vd + ' 天</small>' : '') + it('shop', G.svg('shop'), '商店') + (window.GZ_PAST && window.GZ_PAST.menu && window.GongzhuRec && window.GongzhuReview ? it('rev', window.GZ_PAST.icon, '复盘') : '') + '<hr>' +
       it('tut', G.svg('tut'), '教程') + it('set', G.svg('set'), '设置') + it('code', G.svg('code'), window.GongzhuDh ? '兑换中心' : '兑换码') + (SW ? '<hr class="is-end">' + it('sw', G.svg('acct'), '切换账号') : '') + '</div></div>';   // 「切换账号」单独沉在最底下：少用，不和天天点的混在一起
     if (now) { bg.classList.add('is-now'); pan.classList.add('is-now'); }
     const cv = cover(); cv.append(bg, pan);
