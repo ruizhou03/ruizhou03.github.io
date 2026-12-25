@@ -909,8 +909,14 @@
         for (let y = 0; ; y += st) { ys.push(y); if (y >= n) break; }
         return { n, pts, xt, ys };
       }
-      const li = (k, nm, sub, n, parts, key) => { const f = parts && parts.length > 1, on = f && opened.has(key); return '<li class="' + (f ? 'g' + (on ? ' open' : '') : '') + '"' + (f ? ' data-gnk="' + key + '" role="button" tabindex="0" aria-expanded="' + on + '"' : '') + '><i class="gzvc-ic">' + GK[k][1] + '</i><span class="nm">' + nm + (f ? FOLD : '') + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="am"><b class="up">' + add(n) + '</b></span>' +
-        (f ? '<div class="parts"><div><div class="in">' + parts.map((x) => '<span><em>' + x.w + (x.a ? '<small>原本 ' + fmt(x.a) + '</small>' : '') + '</em><b>' + add(x.n) + '</b></span>').join('') + '</div></div></div>' : '') + '</li>'; };
+      // 签到、任务的加成怎么来的：「300 ×1.2」排在 +60 左边，自成一列（2026-12-24 用户：「100 → 168」多余、写「原本」又太土）。几笔倍率不一样（中间升过卡）就只写原来的数
+      const calc = (parts) => {
+        if (!parts || !parts.every((x) => (x.k === 'sg' || x.k === 'tk') && x.a)) return '';
+        const r = new Set(parts.map((x) => Math.round((1 + x.n / x.a) * 20) / 20));
+        return '<span class="ca">' + fmt(parts.reduce((q, x) => q + x.a, 0)) + (r.size === 1 ? '<i>×' + [...r][0] + '</i>' : '') + '</span>';
+      };
+      const li = (k, nm, sub, n, parts, key) => { const f = parts && parts.length > 1, on = f && opened.has(key); return '<li class="' + (f ? 'g' + (on ? ' open' : '') : '') + '"' + (f ? ' data-gnk="' + key + '" role="button" tabindex="0" aria-expanded="' + on + '"' : '') + '><i class="gzvc-ic">' + GK[k][1] + '</i><span class="nm">' + nm + (f ? FOLD : '') + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="am">' + calc(parts) + '<b class="up">' + add(n) + '</b></span>' +
+        (f ? '<div class="parts"><div><div class="in">' + parts.map((x) => '<span><em>' + x.w + '</em>' + calc([x]) + '<b>' + add(x.n) + '</b></span>').join('') + '</div></div></div>' : '') + '</li>'; };
       function list(items) {
         const rows = [], at = new Map();   // 签到、任务一天并一条
         items.forEach((x) => {
@@ -922,11 +928,9 @@
         let h = R.h2('明细'), q;
         rows.slice(0, show).forEach((r) => {
           if (r.day !== q) { h += (q === undefined ? '' : '</ul>') + '<div class="gzlg-day"><span>' + (r.day == null ? '其他' : dayW(r.day) + '<small>' + T.wk(r.day) + '</small>') + '</span><b>' + add(sum.get(r.day)) + '</b></div><ul class="gzlg-ul">'; q = r.day; }
-          // 名目一律写「签到加成」这样，右边只算多给的那份。底下小字写是哪一件 / 哪个任务；签到、任务再写「原本 N」（2026-12-24 用户：
-          // 只能算加成的部分，但可以列出原本是多少），不写「原来 → 实际」（用户：多余）
+          // 名目一律写「签到加成」这样，右边只算多给的那份。底下小字写是哪一件 / 哪个任务，原来多少见 calc
           const w = r.w === '签到' ? '' : r.k === 'rn' ? r.w.replace('续费 ', '') : r.w || (r.c && /^(ctr|x2)$/.test(r.k) ? '免费用了 ' + r.c + (r.k === 'ctr' ? ' 局' : ' 张') : '');
-          const a = (r.k === 'sg' || r.k === 'tk') && r.parts.every((x) => x.a) ? '原本 ' + fmt(r.parts.reduce((q, x) => q + x.a, 0)) : '';
-          h += li(r.k, GK[r.k][0], [r.parts.length > 1 ? '' : w, a].filter(Boolean).join(' · '), r.n, r.parts, r.key);
+          h += li(r.k, GK[r.k][0], r.parts.length > 1 ? '' : w, r.n, r.parts, r.key);
         });
         return h + '</ul>' + (rows.length > show ? '<button type="button" class="gzmp-lmore" data-gn="more">更多</button>' : '');
       }
