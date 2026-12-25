@@ -1614,7 +1614,7 @@
     /* 宝箱开出猪币（2026-12-25 用户：打开以后里面的金币显现出来、往余额跑，余额跟着加上去，不要点「收下」才结算）：
      * 钱已经记进账本；箱子一压一弹，里面看得见的那几枚弹出来飞进余额。不出弹窗。
      * bx = 刚演完开箱的那只；to = 飞到哪（不给就是「我的」那几页的余额）；left = 金币都离开箱子了，换成空箱；then = 都落进余额以后接着做的事（弹会员卡） */
-    const POUR = [GZChest.KICK, 34];   // 箱子压到底才飞、两枚之间隔多久
+    const POUR = [GZChest.KICK, 40];   // 箱子压到底、刚往上弹的时候飞、两枚之间隔多久
     function chestCoins(bx, to, n, left, then) {
       const b = settled(), pts = reduce() ? [] : GZChest.loot(bx), T = pts.length ? POUR[0] + (pts.length - 1) * POUR[1] : 0;
       setTimeout(() => { if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem'); }, T ? POUR[0] : 0);
@@ -1622,7 +1622,7 @@
       bx._op = 1;   // 飞完之前别处重画，不动这只（GZChest.swap）
       flyCoins(bx, to || balTarget(), b - n, b, false, pts.length ? pts : null);
       setTimeout(() => { bx._op = 0; left(); }, T ? T + 240 : 0);
-      if (then) setTimeout(then, T + 1250);
+      if (then) setTimeout(then, T + 1000);
     }
     /* 兑换码的金币雨：从卡片中心的大金币处散开，每枚走一条不同的弧线（二次贝塞尔，控制点往上甩、左右随机），
      * 落点 = 「我的」第一格余额前面那枚金币图标的正中心；每落一枚：余额弹一下、「叮」一声、数字滚到对应比例 */
@@ -1957,22 +1957,26 @@
       };
       const ease = (u) => u * u * (2.2 - 1.2 * u);   // 先慢后快、末了略收：被吸过去
       if (pts) {
-        /* 从宝箱里弹出来（2026-12-25 用户：第一版「开始飞的阶段软绵绵」——那一版升到箱口上方几乎停住、再慢慢起步，量出来有一百多毫秒每秒只走十来像素）：
-         * 箱子一压一弹，几枚前后脚弹出来：出手就快，翻一个面，沿一条弧线直奔余额，中途只慢一点点、到跟前又快起来，一路不停顿。
+        /* 从宝箱里弹出来。2026-12-25 用户两次说前半段「软绵绵」「加速度不够」：第一版升到箱口上方几乎停住再起步；第二版出手快、可是前半程一路减速。
+         * 现在：箱子一压一弹，出箱就猛加速，之后只快不慢，到余额时最快（RUN 是走完几成时间、走了几成路）；飞的时候顺着方向拉长一点，不翻面（翻到侧面只剩一条线，前半段看着没分量）。
          * 画在箱子里的那枚原地换成会飞的（一样大、一样的位置，看不出换），箱子里的那枚同时藏起来，箱子就空下去 */
-        const mx = pts.reduce((v, p) => v + p.x, 0) / N, P = (v) => v.toFixed(1);
+        const mx = pts.reduce((v, p) => v + p.x, 0) / N, P = (v) => v.toFixed(1), VA = 0.65, VT = 0.13, VB = 0.55;   // 速度 = 1 − VA·e^(−q/VT) + VB·q：头两成时间里从三成半提到九成多，后面接着慢慢加
+        const run = (q) => q - VA * VT * (1 - Math.exp(-q / VT)) + VB * q * q / 2, RUN = (q) => run(q) / run(1), SPD = (q) => (1 - VA * Math.exp(-q / VT) + VB * q) / (1 + VB);
         pts.forEach((p, i) => {
           const f = document.createElement('i'), dx = x1 - p.x, dy = y1 - p.y, D = Math.hypot(dx, dy), s0 = p.d / SZ, delay = POUR[0] + i * POUR[1];
           f.className = 'gzme-flyb'; f.innerHTML = '<span>' + COIN + '</span>';
           f.style.left = (p.x - SZ / 2) + 'px'; f.style.top = (p.y - SZ / 2) + 'px'; f.style.opacity = 0;
           document.body.appendChild(f); fl.els.push(f);
           // 弧线的拐点在箱子正上方：先往上冲，再拐向余额；左边的往左偏一点、右边的往右偏一点，出口张开、到余额收拢
-          const cx = (p.x - mx) * 2 + (Math.random() - 0.5) * 10, cy = -Math.min(170, Math.max(90, D * 0.48)), dur = 480 + Math.min(180, D * 0.3) + i * 28, K = [];
-          for (let k = 0, M = Math.round(dur / 20); k <= M; k++) {
-            const q = k / M, t = q * dur, u = 0.52 * (1 - (1 - q) * (1 - q) * (1 - q)) + 0.48 * q * q * q, w = 1 - u, y = 2 * u * w * cy + u * u * dy;
-            const g = Math.min(1, t / 130), s = s0 + (1.2 - s0) * Math.sin(g * Math.PI / 2) - 0.5 * u * u, c = Math.cos(Math.PI * (1 - Math.pow(1 - Math.min(1, t / 280), 1.5)));
+          const cx = (p.x - mx) * 2 + (Math.random() - 0.5) * 10, cy = -Math.min(170, Math.max(90, D * 0.48)), dur = 330 + Math.min(130, D * 0.2), K = [];
+          const at = (u) => [2 * u * (1 - u) * cx + u * u * dx, 2 * u * (1 - u) * cy + u * u * dy], L = [0];   // L：沿弧线量的路程，照路程走，速度才是上面定的那样
+          for (let k = 1; k <= 40; k++) { const m = at((k - 1) / 40), n = at(k / 40); L.push(L[k - 1] + Math.hypot(n[0] - m[0], n[1] - m[1])); }
+          for (let k = 0, M = Math.round(dur / 16), j = 0; k <= M; k++) {
+            const q = k / M, go = RUN(q) * L[40]; while (j < 39 && L[j + 1] < go) j++;
+            const u = Math.min(1, (j + (go - L[j]) / (L[j + 1] - L[j])) / 40), [x, y] = at(u), r = Math.atan2((1 - u) * cy + u * (dy - cy), (1 - u) * cx + u * (dx - cx)).toFixed(3);
+            const s = s0 + (1.22 - s0) * Math.sin(Math.min(1, q * dur / 90) * Math.PI / 2) - 0.5 * u * u, v = k ? SPD(q) * Math.min(1, 1.6 - 1.6 * u) : 0;
             const low = (p.y + y + SZ * s / 2 - p.rim) / s;   // 还有多少在箱口下面，那截照旧被箱身挡着
-            K.push({ transform: 'translate(' + P(2 * u * w * cx + u * u * dx) + 'px,' + P(y) + 'px) scale(' + s.toFixed(3) + ') scaleX(' + Math.max(0.16, Math.abs(c)).toFixed(3) + ')', clipPath: 'inset(-4px -4px ' + P(q < 0.5 && low > 0 ? low : -4) + 'px)', opacity: k === M ? 0.2 : 1 });
+            K.push({ transform: 'translate(' + P(x) + 'px,' + P(y) + 'px) rotate(' + r + 'rad) scale(' + (s * (1 + 0.26 * v)).toFixed(3) + ',' + (s * (1 - 0.1 * v)).toFixed(3) + ') rotate(' + -r + 'rad)', clipPath: 'inset(-4px -4px ' + P(q < 0.5 && low > 0 ? low : -4) + 'px)', opacity: k === M ? 0.2 : 1 });
           }
           p.el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, delay, fill: 'forwards' });
           f.animate(K, { duration: dur, delay, easing: 'linear', fill: 'forwards' }).onfinish = () => { f.remove(); if (!fl.stop) bump(); };

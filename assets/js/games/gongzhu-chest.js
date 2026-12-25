@@ -95,12 +95,12 @@
   }
 
   // 猪币弹出去那一下：箱子先往下一压（KICK 毫秒压到底），再弹起来，猪币就在弹起来的时候飞出去。吊着的木箱是往下一坠、再荡回来
-  const KICK = 120;
+  const KICK = 105;
   function kick(b) {
     const g = b && b.querySelector('svg'), rope = b && b.classList.contains('is-rope'), x = rope ? g.querySelector('.chm') : g;
     if (!x || !x.animate || reduce()) return;
-    const K = rope ? ['none', 'translateY(9px)', 'translateY(-6px)', 'translateY(2px)', 'none'] : ['none', 'scale(1.1, .82)', 'scale(.94, 1.12)', 'scale(1.03, .97)', 'none'];
-    x.animate(K.map((transform, i) => ({ transform, offset: [0, 0.28, 0.5, 0.76, 1][i], easing: i ? 'ease-in-out' : 'cubic-bezier(.3, 0, .6, 1)' })), { duration: KICK / 0.28 });
+    const K = rope ? ['none', 'translateY(9px)', 'translateY(-6px)', 'translateY(2px)', 'none'] : ['none', 'scale(1.12, .78)', 'scale(.93, 1.15)', 'scale(1.03, .97)', 'none'];
+    x.animate(K.map((transform, i) => ({ transform, offset: [0, 0.27, 0.46, 0.74, 1][i], easing: i ? 'ease-in-out' : 'cubic-bezier(.3, 0, .6, 1)' })), { duration: KICK / 0.3 });
   }
 
   // 同一颗箱子换状态：x 在页面上，y 是新画的那颗。跳在半空就先落地（0.16 秒）再换
