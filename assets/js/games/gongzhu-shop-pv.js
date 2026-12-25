@@ -451,7 +451,8 @@
      * 两行都是「猪币 + 数」、一样大，每行各自居中（看图选的）；原价淡、划掉，会员价红。单写会员价的金色小牌、小牌底下再写原价、两行一大一小靠左，用户都说不好看。
      * 底下的购买键（dealHtml）和购买弹窗里的金色横条同一个样子，用户要保留 */
     const offHtml = (p) => '<span class="gzsh-off"><span>' + coin() + '<s>' + fmt(p) + '</s></span><span>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span></span>';
-    const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + '<s>' + fmt(p) + '</s></span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
+    const wasHtml = (p) => '<span class="gzsh-was">' + coin() + '<s>' + fmt(p) + '</s></span>';   // 划掉的原价也带猪币，和小格里一样
+    const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + wasHtml(p) + '</span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
     function tileHtml(cat, [id, nm, p]) {
       const own = has(cat, id), use = using(cat) === id, sel = (pick || using(tab)) === id;
       const pv = cat === 'emo' ? emoIc(id) : cat === 'face' ? '<i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i>' : cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id, LAY && DAY() ? 'mini' : 'tile') + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
