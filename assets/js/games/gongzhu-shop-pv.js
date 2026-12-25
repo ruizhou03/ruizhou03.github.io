@@ -762,7 +762,7 @@
     }
     /* 扣猪币（2026-12-25 用户：余额底下写「−N」不好看，金币飞到买的东西上也奇怪；要金币涌向购买键，涌完弹窗自己关）。
      * r = { b0 买之前的余额, show 把页面画成买下以后的样子 }，钱这时已经扣好、存好了，下面只是演。
-     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它涌出来、汇进购买键（pour），键里的金色跟着涨满、打个勾，弹窗关上，底下才换成买下以后的样子 */
+     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它流进购买键（pour），流完弹窗关上，底下才换成买下以后的样子 */
     function payFx(r, root, m, shut) {
       const me = api.me(), yes = m && m.querySelector('[data-k="yes"]');
       const got = () => { root.__fly = 0; me.setCoins(bal()); if (root.isConnected) r.show(); if (m && m.isConnected) shut(); };
@@ -771,18 +771,14 @@
       const old = root.querySelector('.gzsh-bal'), o = old.getBoundingClientRect(), q = m.getBoundingClientRect(), pill = old.cloneNode(true), b1 = bal();
       pill.classList.add('gzcb-bal'); pill.removeAttribute('data-ledgo'); pill.style.left = (o.left - q.left) + 'px'; pill.style.top = (o.top - q.top) + 'px'; pill.style.width = o.width + 'px';
       m.appendChild(pill); pill.animate([{ opacity: 0 }, { opacity: 1 }], 160);
-      pour(m, pill, yes, r.b0 - b1, (k) => me.setCoins(Math.round(r.b0 + (b1 - r.b0) * k)), got);
+      pour(m, pill, yes, (k) => me.setCoins(Math.round(r.b0 + (b1 - r.b0) * k)), got);
     }
-    /* 一大股猪币从余额涌进购买键（2026-12-25 用户：原来只有一排，要更丰富）：
-     * 越贵越多（40–95 枚），先稀后密再稀；每枚大小、弧线、翻面的快慢都不同，中途朝人这边鼓起来、散开成一股，到键前收拢，像倒进去。
-     * 键按落进去的枚数从下往上涨成金色，涨满打勾。画布画，猪币先画成三种明暗的小图再贴。out(k) = 余额倒出去几成 */
-    function pour(m, pill, yes, amt, out, done) {
+    /* 一小股猪币从余额流进购买键（2026-12-25 用户：只有一排太单薄；四十多枚一大股、键涨成金色再打勾又「过于夸张」，所以收在中间）：
+     * 每枚大小、弧线、翻面的快慢略有不同，合成细细一股，到键前收拢；每落一枚键轻轻动一下。画布画，猪币先画成三种明暗的小图再贴。out(k) = 余额倒出去几成 */
+    function pour(m, pill, yes, out, done) {
       const q = m.getBoundingClientRect(), a = pill.getBoundingClientRect(), b = yes.getBoundingClientRect(), W = q.width, H = q.height, dpr = Math.min(2, window.devicePixelRatio || 1);
       const cv = document.createElement('canvas'), x = cv.getContext('2d'), Au = window.GongzhuAudio, PI = Math.PI, R = 13, C = 36, rnd = Math.random, jt = (k) => (rnd() - 0.5) * 2 * k;
       cv.className = 'gzcb-pour'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); m.appendChild(cv);
-      const full = yes.cloneNode(true); full.classList.remove('gz-pr'); full.classList.add('gzcb-full'); full.removeAttribute('data-k'); full.setAttribute('aria-hidden', 'true'); full.tabIndex = -1;
-      full.style.cssText = 'left:' + yes.offsetLeft + 'px;top:' + yes.offsetTop + 'px;width:' + yes.offsetWidth + 'px;height:' + yes.offsetHeight + 'px;clip-path:inset(100% 0 -4px)';
-      yes.after(full);
       // 小图：正面三种明暗（翻过来的时候亮、暗轮着），同 COIN 那枚
       const at = document.createElement('canvas'), g = at.getContext('2d'), Z = Math.ceil(C * dpr * 1.5);
       at.width = Z * 3; at.height = Z;
@@ -791,18 +787,18 @@
         g.setTransform(Z / C, 0, 0, Z / C, (i + 0.5) * Z, Z / 2);
         g.strokeStyle = '#8f6a24'; e(0, R, R, f, 1.3); g.strokeStyle = l; e(0, 9.8, 9.8, '', 1.3); g.strokeStyle = '#a9802f'; e(0, 6.3, 4.7, s, 1); e(-2.4, 1.2, 1.8, '#7c5a1c'); e(2.4, 1.2, 1.8, '#7c5a1c');
       });
-      const N = Math.round(Math.max(40, Math.min(95, 40 + 14 * Math.log2(Math.max(1, amt / 4000))))), T = 520 + N * 3;   // T = 往外涌多久
+      const N = +(/[?&]gzpn=(\d+)/.exec(location.search) || [0, 20])[1], T = 180 + N * 16;   // T = 往外涌多久
       const ax = a.left - q.left, ay = a.top - q.top + a.height / 2, bx = b.left - q.left + b.width / 2, by = b.top - q.top + b.height / 2;
       const L = [];
       for (let i = 0; i < N; i++) {
-        const u = (i + 0.5) / N, t0 = 40 + T * (0.5 + 0.5 * Math.sign(u - 0.5) * Math.pow(Math.abs(2 * u - 1), 1.35)) + jt(14), s = 0.62 + rnd() * rnd() * 0.75;
-        const X0 = ax + 12 + rnd() * 24, Y0 = ay + jt(6), X3 = bx + jt(b.width * 0.3), Y3 = by + jt(5), dx = X3 - X0, dy = Y3 - Y0, D = Math.hypot(dx, dy) || 1;
+        const u = (i + 0.5) / N, t0 = 40 + T * (0.5 + 0.5 * Math.sign(u - 0.5) * Math.pow(Math.abs(2 * u - 1), 1.35)) + jt(10), s = 0.72 + rnd() * 0.26;
+        const X0 = ax + 18 + jt(5), Y0 = ay + jt(4), X3 = bx + jt(b.width * 0.12), Y3 = by + jt(3), dx = X3 - X0, dy = Y3 - Y0, D = Math.hypot(dx, dy) || 1;
         // 弧往页面中间鼓；每枚鼓多少不一样，合起来是有宽度的一股
-        const side = ax + a.width / 2 > W / 2 ? 1 : -1, nx = -dy / D * side, ny = dx / D * side, bow = Math.min(170, D * 0.3) * (0.1 + 1.05 * rnd()), lane = jt(16);
-        L.push({ t0, s, f: 520 + Math.min(150, D * 0.18) + jt(70), X0, Y0, X3, Y3, x1: X0 + dx * 0.08 + nx * bow * 0.9 + lane, y1: Y0 + dy * 0.12 + ny * bow * 0.9 - 6, x2: X3 - dx * 0.1 + nx * bow * 0.75, y2: Y3 - Math.max(90, Math.abs(dy) * 0.38) + ny * bow * 0.3, ph: rnd() * 2 * PI, w: (rnd() < 0.5 ? -1 : 1) * (5 + rnd() * 7), ax: rnd() * PI, aw: jt(1.6) });
+        const side = ax + a.width / 2 > W / 2 ? 1 : -1, nx = -dy / D * side, ny = dx / D * side, bow = Math.min(90, D * 0.16) * (0.45 + 0.75 * rnd()), lane = jt(6);
+        L.push({ t0, s, f: 520 + Math.min(150, D * 0.18) + jt(40), X0, Y0, X3, Y3, x1: X0 + dx * 0.08 + nx * bow * 0.9 + lane, y1: Y0 + dy * 0.12 + ny * bow * 0.9 - 6, x2: X3 - dx * 0.1 + nx * bow * 0.75, y2: Y3 - Math.max(90, Math.abs(dy) * 0.38) + ny * bow * 0.3, ph: rnd() * 2 * PI, w: (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 4), ax: rnd() * PI, aw: jt(1.6) });
       }
       const Q = L.slice().sort((c, d) => c.s - d.s), end = Math.max(...L.map((c) => c.t0 + c.f)) + 30;   // 小的在后、大的在前
-      let t0 = 0, was = 0, puff = 0, fill = 0, rang = 0, over = false;
+      let t0 = 0, was = 0, puff = 0, got = 0, rang = 0, over = false;
       const fin = () => { if (over) return; over = true; cv.remove(); at.width = 0; done(); };
       const frame = (now) => {
         if (over) return;
@@ -814,7 +810,7 @@
           const t = (ms - c.t0) / c.f; if (t <= 0) return; gone++;
           if (t >= 1) { land++; return; }
           const u = 0.42 * t + 0.58 * Math.pow(t, 2.3), v = 1 - u, px = v * v * v * c.X0 + 3 * v * v * u * c.x1 + 3 * v * u * u * c.x2 + u * u * u * c.X3, py = v * v * v * c.Y0 + 3 * v * v * u * c.y1 + 3 * v * u * u * c.y2 + u * u * u * c.Y3;
-          const sc = c.s * (0.62 + 0.62 * Math.sin(PI * Math.min(1, u * 1.05)) + 0.12 * u), al = Math.min(1, t / 0.06, (1 - t) / 0.05);
+          const sc = c.s * (0.8 + 0.2 * Math.sin(PI * u)), al = Math.min(1, t / 0.06, (1 - t) / 0.05);
           const an = c.ph + c.w * t, k = Math.max(0.16, Math.abs(Math.cos(an))), th = 3.4 * Math.abs(Math.sin(an)), ro = c.ax + c.aw * t, co = Math.cos(ro) * sc * dpr, si = Math.sin(ro) * sc * dpr;
           x.globalAlpha = al * 0.2; x.setTransform(sc * dpr, 0, 0, sc * dpr, px * dpr, (py + 5 * sc) * dpr); x.fillStyle = '#1d1204'; x.beginPath(); x.arc(0, 0, R * (0.55 + 0.45 * k), 0, 7); x.fill();
           x.globalAlpha = al; x.setTransform(co, si, -si, co, px * dpr, py * dpr);
@@ -824,13 +820,11 @@
         x.globalAlpha = 1;
         const dt = was ? Math.min(50, now - was) : 16; was = now;
         out(gone / N);
-        if (land > fill * N + 0.01) { puff = Math.min(1, puff + 0.3); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coin'); } }
-        fill += (land / N - fill) * Math.min(1, dt / 60); puff *= Math.pow(0.86, dt / 16);
-        full.style.clipPath = 'inset(' + ((1 - fill) * 100).toFixed(1) + '% 0 -4px)';
-        yes.style.transform = full.style.transform = 'scale(' + (1 + 0.055 * puff).toFixed(4) + ')';
+        if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coin'); } }
+        puff *= Math.pow(0.86, dt / 16);
+        yes.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
         if (ms < end) { requestAnimationFrame(frame); return; }
-        out(1); yes.style.transform = full.style.transform = ''; full.style.clipPath = ''; full.classList.add('is-ok'); full.innerHTML = TICK; x.clearRect(0, 0, cv.width, cv.height);
-        setTimeout(fin, 320);
+        out(1); yes.style.transform = ''; x.clearRect(0, 0, cv.width, cv.height); setTimeout(fin, 80);
       };
       requestAnimationFrame(frame); setTimeout(fin, end + 1500);   // 切到后台画面会停：到点照样收尾
     }
