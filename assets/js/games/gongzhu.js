@@ -260,15 +260,14 @@
    *   ⑦ 分从牌后面挪到红桃下面（或挪回来）时，字先往反方向蹦半行再滑回来；现在按字的位置滑；
    *   ⑧ 横屏：红桃间距是接着上一次的间距量的，同样的牌会因为之前怎么排过而排成不同样子；现在每次都从头量 */
   const GZSTEADY = new URLSearchParams(location.search).get('gzsteady') !== '0';
-  /* ?gzrl=a|b|c（2026-12-25 用户报，预览、等用户挑）：对家吃了变压器 + 猪（−400）又吃到羊，分数从 −400 滚到 0 的那一秒多，
+  /* 2026-12-25 用户报、挑定后默认上线（?gzrl=0 回旧）：对家吃了变压器 + 猪（−400）又吃到羊，分数从 −400 滚到 0 的那一秒多，
    *   数字几乎整个被右边那家的一排红桃盖住，滚完只剩一个「0」才露出来。
    *   原因：牌一起飞就按翻完的分（「0」很窄）留位置，旧的宽数字还没翻就已经伸进邻座的牌底下，滚动时又放大到 1.32 倍。
    *   用户：整排往左让会偏得不好看，牌要保持居中 → 牌照旧一步到位、一张都不多动，只让数字自己想办法（只在真的放不下时）：
-   *     a 数字让到自己的牌下面，在空地上放大着滚完，再回到牌右边；
-   *     b 数字原地滚、不放大，浮在最上层，被它压着的几张邻座红桃先淡下去；
-   *     c 旧数字被新牌盖掉，牌落稳后新数字从牌边冒出来，不滚中间的数。
-   *   差一点点才碰到的（放大后多出几个像素），少放大一点就行，见 rollFit */
-  const GZRL = /^[abc]$/.test(new URLSearchParams(location.search).get('gzrl') || '') ? new URLSearchParams(location.search).get('gzrl') : '';
+   *   数字在原位滚、不放大，浮在最上层，被它压着的几张邻座红桃先淡下去，滚完再恢复。
+   *   右边就是桌边、没有牌可以浮的（右家自己），让到自己的牌下面滚完再回来。差几个像素才碰到的，少放大一点就行，见 rollFit。
+   *   （落选：一律让到牌下面滚；新牌盖掉旧分、新分冒出来） */
+  const GZRL = new URLSearchParams(location.search).get('gzrl') !== '0';
   /* ?gzrst=b（2026-12-17 用户报，预览）：分数清零通过时，房主那边有时只弹一行文字条、没出设计好的「「分数清零」通过」弹窗。
    *   原因：另一位玩家托管 / 已离开（不用表态），或者表态太快，房主还没收到「等大家表态」那一份状态，提议就已经通过了——
    *   手上没有这次提议的底稿，就退回文字条。现在缺底稿时用结果补一份；清零通过对谁都弹这张卡，不再弹文字条 */
@@ -1676,15 +1675,15 @@
     if (!w || rollRoom(score, seat, w) >= 1) return;
     const cell = settledRect(score), below = !!score.closest('.score-below'), tb = els.table.getBoundingClientRect(), dur = pace().fly;
     const st = getComputedStyle(score), fs = parseFloat(st.fontSize) || 16, W = Math.ceil(w) + 2;
-    // b 只能浮在邻座的牌上：右边是桌边（没有牌可以浮）就照 a 让到自己的牌下面
-    const mode = GZRL === 'b' && !below && cell.left + W > tb.right - 4 ? 'a' : GZRL;
+    // 右边是桌边、没有牌可以浮：让到自己的牌下面
+    const down = !below && cell.left + W > tb.right - 4;
     const el = document.createElement('span');
-    el.className = 'gz-rollg gz-num is-' + mode + (els.table.classList.contains('is-art') ? ' is-art' : '') + (from < 0 ? ' neg' : from > 0 ? ' pos' : '');
+    el.className = 'gz-rollg gz-num' + (down ? ' is-down' : '') + (els.table.classList.contains('is-art') ? ' is-art' : '') + (from < 0 ? ' neg' : from > 0 ? ' pos' : '');
     el.textContent = signed(from);
     el.style.fontSize = fs + 'px';
-    const g = score._rg = { el, dim: [], mode };
+    const g = score._rg = { el, dim: [], down };
     let left, top;
-    if (mode === 'a') {
+    if (down) {
       // 自己那几张牌的正下方；我自己那家下面是手牌，改到牌上面
       const ms = [...score.closest('.gz-caps').querySelectorAll('.gz-mini')].map(settledRect);
       const cx = (Math.min(...ms.map((b) => b.left)) + Math.max(...ms.map((b) => b.right))) / 2, half = W * 0.66 + 2;
@@ -1692,27 +1691,18 @@
       let L = tb.left + 6, Rr = tb.right - 6;
       for (const o of othersIn(seat, top - 3, top + fs + 3)) { if ((o.l + o.r) / 2 > cx) Rr = Math.min(Rr, o.l - 4); else L = Math.max(L, o.r + 4); }
       left = Math.max(L + half, Math.min(Rr - half, cx)) - W / 2;
-    } else if (mode === 'b') {
+    } else {
       left = below ? (cell.left + cell.right) / 2 - W / 2 : cell.left;
       top = cell.top + (cell.bottom - cell.top - fs) / 2;
       if (!below) el.style.textAlign = 'left';
       g.dim = othersIn(seat, top, top + fs).filter((o) => o.r > left - 2 && o.l < left + W + 2).map((o) => o.el);
       g.dim.forEach((x) => x.classList.add('gz-rl-dim'));
-    } else {
-      left = (a0.left + a0.right - W) / 2;
-      top = (a0.top + a0.bottom - fs) / 2;
     }
     el.style.cssText += ';left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + W + 'px;height:' + fs + 'px';
     els.app.appendChild(el);
     score.classList.add('is-rl-away');
-    if (mode === 'c') {
-      // 新牌正落在它的位置上：牌往下落的那一下，旧数字被压扁、没了
-      el.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: 0.62, easing: 'cubic-bezier(.5, 0, .9, .5)' }, { transform: 'translateY(6px) scale(.8, .3)', opacity: 0, offset: 0.84 }, { transform: 'translateY(6px) scale(.8, .3)', opacity: 0 }],
-        { duration: dur * 2, fill: 'forwards' });
-      return;
-    }
     const b = flipRect(el), dx = (a0.left + a0.right - b.left - b.right) / 2, dy = (a0.top + a0.bottom - b.top - b.bottom) / 2;
-    el.animate(elbow(dx, dy, 0, 0, 0), { duration: mode === 'a' ? Math.round(dur * 1.25) : dur });
+    el.animate(elbow(dx, dy, 0, 0, 0), { duration: down ? Math.round(dur * 1.25) : dur });
   }
   /* 从 (x0, y0) 走到 (x1, y1)，拐个圆弯，别从自己的牌上斜着擦过去：xFirst = 先左右、后上下；不写 = 先上下、后左右 */
   function elbow(x0, y0, x1, y1, xFirst) {
@@ -1727,7 +1717,7 @@
   function rollHome(score) {
     const g = score._rg;
     if (!g || g.home) return;
-    if (!score.isConnected || g.mode !== 'a') { dropRoller(score); return; }
+    if (!score.isConnected || !g.down) { dropRoller(score); return; }
     g.home = true;
     const b = flipRect(score), el = g.el, x = parseFloat(el.style.left) + parseFloat(el.style.width) / 2, y = parseFloat(el.style.top) + parseFloat(el.style.height) / 2;
     el.animate([{ transform: 'scale(1.32)' }, { transform: 'scale(1)' }], { duration: 360, delay: 120, easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' });
@@ -1759,19 +1749,13 @@
       sign();
       el.classList.toggle('is-gold', el.dataset.gold === '1');
       el.classList.remove('is-rolling', 'up', 'down');
-      if (GZRL && el._rg) { el._rg.el.textContent = el.textContent; rollHome(el); }
+      if (GZRL && el._rg && el.dataset.next === undefined) { el._rg.el.textContent = el.textContent; rollHome(el); }
     };
     if (prev === undefined || prev === '' || +prev === n || reduceMotion()) { settle(); return; }
     const from = +prev, dur = slow || Math.min(900, 320 + Math.abs(n - from) * 3);
     const t0 = performance.now();
     if (GZSTEADY && (el.classList.contains('gz-cap-score') || el.classList.contains('gz-total'))) lockCapScore(el, signed(n));   // 见 GZSTEADY ①
-    if (GZRL && seat >= 0 && !el._rg) rollFit(el, from, n);
-    if (GZRL === 'c' && el._rg) {
-      // 见 GZRL c：不滚中间的数，新数字直接从牌边冒出来
-      settle();
-      el.animate([{ transform: 'translateX(-10px) scale(.2)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.35 }, { transform: 'scale(1.32)', offset: 0.55 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.3, .7, .4, 1)' });
-      return;
-    }
+    if (GZRL && seat >= 0) { if (el._rg) el.style.setProperty('--rs', 1); else rollFit(el, from, n); }   // 替身没放大：换回真的那个时也不许大一下再缩
     el.classList.add('is-rolling', n > from ? 'up' : 'down');
     if (GZGREEN) sign();
     const rg = GZRL && el._rg && !el._rg.home ? el._rg.el : null;

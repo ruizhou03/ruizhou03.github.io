@@ -188,7 +188,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-cap-score, .gz-total { display: inline-block; transition: transform 0.22s cubic-bezier(.2, .8, .3, 1.4), color 0.3s, opacity 0.2s; }
 .gz-cap-score { transform-origin: left center; }
 .gz-cap-score.is-rolling, .gz-total.is-rolling { transform: scale(var(--rs, 1.32)); }
-/* ?gzrl=a|b|c：滚动的数字放不下时的替身（gongzhu.js rollAway）。真的那个原位占着、先藏起来 */
+/* 滚动的数字放不下时的替身（gongzhu.js 见 GZRL / rollAway）：浮在邻座的牌上，压着的那几张先淡下去。真的那个原位占着、先藏起来 */
 .gz-cap-score.is-rl-away { visibility: hidden; }
 .gz-rollg {
   position: fixed; z-index: 4; line-height: 1; white-space: nowrap; text-align: center; pointer-events: none; color: var(--gz-ink-mute);
@@ -196,8 +196,8 @@ body.gz-fullscreen .site-footer { display: none !important; }
 }
 .gz-rollg.neg { color: var(--gz-seal); }
 .gz-rollg.pos { color: var(--gz-good); }
-.gz-rollg.is-a.is-on { transform: scale(1.32); }
-.gz-rollg.is-b { text-shadow: 1.6px 0 #fffdf8, 1.1px 1.1px #fffdf8, 0 1.6px #fffdf8, -1.1px 1.1px #fffdf8, -1.6px 0 #fffdf8, -1.1px -1.1px #fffdf8, 0 -1.6px #fffdf8, 1.1px -1.1px #fffdf8; }
+.gz-rollg.is-down.is-on { transform: scale(1.32); }
+.gz-rollg { text-shadow: 1.6px 0 #fffdf8, 1.1px 1.1px #fffdf8, 0 1.6px #fffdf8, -1.1px 1.1px #fffdf8, -1.6px 0 #fffdf8, -1.1px -1.1px #fffdf8, 0 -1.6px #fffdf8, 1.1px -1.1px #fffdf8; }
 .gz-caps .gz-mini { transition: opacity 0.2s ease; }
 .gz-caps .gz-rl-dim { opacity: 0.22; }
 /* 数分时按涨跌闪色只留给 ?gzgreen=0（旧版）；默认数的时候就按正负上色 */
