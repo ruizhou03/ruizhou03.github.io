@@ -220,16 +220,10 @@
     const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'dn' : 'ze');
     const RG = () => root.GongzhuRidge;   // 整页一体的布景（?gzone=0 不加载 = 卡片）
     const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
-    // 图标一套画法：墨线 1.7、主体填白。对局 = 设置里「手牌大小」那三张扇开的牌（gongzhu.js SET_IC.hand，2026-12-23 用户点名照它）；勋章 = 带绶带的星章
-    const ic = (p) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>', W = ' fill="#fffdf8"';
-    const IC = {
-      game: ic('<rect x="3.5" y="7" width="8" height="12" rx="1.6" transform="rotate(-14 7.5 13)"' + W + '/><rect x="8" y="5.5" width="8" height="12" rx="1.6"' + W + '/><rect x="12.5" y="7" width="8" height="12" rx="1.6" transform="rotate(14 16.5 13)"' + W + '/>'),
-      sign: ic('<rect x="4" y="5.5" width="16" height="14" rx="2.5"' + W + '/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 14.5l2 2 4-4"/>'),
-      task: ic('<rect x="5" y="5" width="14" height="15.5" rx="2.5"' + W + '/><path d="M9 3.5h6v3.4H9z"' + W + '/><path d="M8.8 13.4l2.3 2.3 4.2-4.6"/>'),
-      medal: ic('<path d="M8.4 13.6L7 21l5-2.9 5 2.9-1.4-7.4"' + W + '/><circle cx="12" cy="8.9" r="6.2"' + W + '/><path d="M12 6l.8 1.9 2.1.2-1.6 1.4.5 2.1-1.8-1.1-1.8 1.1.5-2.1-1.6-1.4 2.1-.2z" fill="#1d1b18" stroke-width=".7"/>'),
-      gift: ic('<rect x="4" y="9" width="16" height="11" rx="1.5"' + W + '/><path d="M3 9h18M12 9v11M12 9c-2-4-6-5-6-2s4 2 6 2c2 0 6 1 6-2s-4-2-6 2"/>'),
-      shop: ic('<path d="M5.5 8.5h13l1 11.5h-15z"' + W + '/><path d="M8.8 11V7.2a3.2 3.2 0 0 1 6.4 0V11"/>'),
-    };
+    // 图标都从 gongzhu-icons.js 取：分类一张，名目自己有图标的（会员、兑换码、救济粮、看广告、补签、新手…）用它自己那张，和别处看到的一样（2026-12-25）
+    const G = root.GZIC, IC = Object.fromEntries(CATS.map(([k]) => [k, G.svg(k)]));
+    const OWN = [[/^会员( \d+ 天|续费)/, () => G.vip()], [/^兑换码/, () => G.svg('code')], [/^救济粮/, G.bowl], [/^(看视频|广告奖励|视频奖励)/, G.ad], [/^补签/, () => G.svg('makeup')], [/^新手/, G.novice]];
+    const icOf = (it) => { const o = it.cat !== 'game' && OWN.find(([r]) => r.test(it.name)); return o ? o[1]() : IC[it.cat]; };
 
     // 收着朝右、点开转朝下（2026-12-23 用户：收着时朝下像是已经打开了）
     const FOLD = '<svg class="fd" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.3 2.5L7.8 6l-3.5 3.5"/></svg>';
@@ -291,7 +285,7 @@
       if (it.vip) sub.push('会员 +' + fmt(it.vip));
       const g = o.full && game && it.parts.length > 1, on = g && o.open.has(it.key);
       return '<li class="' + (g ? 'g' + (on ? ' open' : '') : '') + (o.fresh && o.fresh(it) ? ' is-new' : '') + '"' + (g ? ' data-lgk="' + esc(it.key) + '" role="button" tabindex="0" aria-expanded="' + on + '"' : '') + '>' +
-        '<span class="ic">' + IC[it.cat] + '</span><span class="nm">' + esc(it.name) + (g ? FOLD : '') + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small></span>' +
+        '<span class="ic">' + icOf(it) + '</span><span class="nm">' + esc(it.name) + (g ? FOLD : '') + '<small>' + esc(sub.filter(Boolean).join(' · ')) + '</small></span>' +
         '<span class="am"><b class="' + cls(it.n) + '">' + sgn(it.n) + '</b>' + (o.full ? '<small>余额 ' + fmt(it.bal) + '</small>' : '') + '</span>' + (g ? gameHtml(it) : '') + '</li>';
     }
 

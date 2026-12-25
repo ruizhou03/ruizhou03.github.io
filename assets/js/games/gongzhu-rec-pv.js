@@ -81,12 +81,9 @@
   const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const FOLD = '<svg class="fd" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.3 2.5L7.8 6l-3.5 3.5"/></svg>';
   // 名次小奖牌：前三名绶带奖牌（写着名次），第四名是猪
-  const MC = [['#f8e7b0', '#d3a33c', '#8a6218'], ['#fbfbf9', '#b9bec5', '#6b737d'], ['#f4d0ab', '#c98a55', '#7c4a22']];
   function rankIc(i) {
     if (i === 3) return '<span class="gzrc-rk is-pig">' + (ART().pig || '') + '</span>';
-    const [a, b, c] = MC[i];
-    return '<span class="gzrc-rk"><svg viewBox="0 0 28 34" aria-hidden="true"><path d="M8 1h6l-3 11H5z" fill="#b4392c"/><path d="M20 1h-6l3 11h6z" fill="#8f2c22"/><circle cx="14" cy="21" r="11.4" fill="' + b + '" stroke="' + c + '" stroke-width="1.4"/>' +
-      '<circle cx="14" cy="21" r="8.2" fill="none" stroke="' + a + '" stroke-width="1.3"/><text x="14" y="25.4" text-anchor="middle" font-size="12.5" font-weight="700" fill="' + (i === 1 ? '#3d444d' : '#5a3508') + '" font-family="GZ Num,Georgia,serif">' + (i + 1) + '</text></svg></span>';
+    return '<span class="gzrc-rk">' + root.GZIC.rank(i) + '</span>';
   }
   const card = (c) => '<span class="gzrc-cd">' + (root.GZ_CARD ? root.GZ_CARD(c) : '') + '</span>';
 
@@ -237,17 +234,14 @@
     '<div class="gzrc-t">' + faceOf(T.k) + '<span>' + T.name + '<small>' + T.n + ' 盘</small></span>' + stack(T.dist) + '<b>' + fix1(T.avg) + '</b></div>').join(''));
 
   function bestCard(d) {
-    const A = ART(), b = d.best, svg = (p) => '<svg viewBox="0 0 48 48" aria-hidden="true">' + p + '</svg>';
+    const A = ART(), G = root.GZIC, b = d.best, svg = (p) => '<svg viewBox="0 0 48 48" aria-hidden="true">' + p + '</svg>';
     const it = (ic, v, k, off) => '<div' + (off ? ' class="off"' : '') + '><i>' + ic + '</i><b>' + v + '</b><small>' + k + '</small></div>';
     const cup = svg('<path d="M14 7h20v10c0 9-4.500 14-10 14S14 26 14 17Z" fill="#d3a33c" stroke="#8a6218" stroke-width="2"/><path d="M14 11H7.500c0 6 2.500 9.500 7.500 10.500M34 11h6.500c0 6-2.500 9.500-7.500 10.500" fill="none" stroke="#b98a2c" stroke-width="3" stroke-linecap="round"/><path d="M21.500 31h5v5h-5z" fill="#b98a2c"/><rect x="14.500" y="36" width="19" height="6" rx="2" fill="#8a6218"/><path d="M19 11.500c0 6 .6 9.500 2.500 12.500" fill="none" stroke="#f8e7b0" stroke-width="2.400" stroke-linecap="round"/>');
     const noPig = '<span class="np">' + (A.pig || '') + svg('<path d="M9 9l30 30" stroke="#fffdf8" stroke-width="8" stroke-linecap="round"/><path d="M9 9l30 30" stroke="#b4392c" stroke-width="4" stroke-linecap="round"/>') + '</span>';
     const shield = svg('<path d="M24 5l16 5.500v11C40 32 33.500 39 24 43.500 14.500 39 8 32 8 21.500v-11Z" fill="#3d6b4f" stroke="#234232" stroke-width="2" stroke-linejoin="round"/><path d="M24 9.500l11.500 4v8.200c0 7.600-4.500 12.800-11.500 16.500Z" fill="#fff" opacity=".12"/><path d="M16 23.500l6 6 11-12" fill="none" stroke="#fffdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
-    const four = svg([['♠', 15, 15, '#1d1b18'], ['h', 33, 15, '#b4392c'], ['d', 15, 33, '#b4392c'], ['c', 33, 33, '#1d1b18']].map(([k, x, y, c]) => '<g transform="translate(' + x + ' ' + y + ') scale(.8)" fill="' + c + '">' + (k === 'h' ? '<path d="M0 9.500C-7 4-9-.5-9-3.700A4.700 4.700 0 0 1 0-5.500 4.700 4.700 0 0 1 9-3.700C9-.5 7 4 0 9.500Z"/>'
-      : k === 'd' ? '<path d="M0-10 7.800 0 0 10-7.800 0Z"/>' : k === 'c' ? '<circle cy="-4.800" r="4.400"/><circle cx="-4.800" cy="1.800" r="4.400"/><circle cx="4.800" cy="1.800" r="4.400"/><path d="M-3 9.500C-.8 6-.8 3-.8 0H.8C.8 3 .8 6 3 9.500Z"/>'
-        : '<path d="M0-10C5-4.500 9-2 9 2.300 9 5.500 5.200 7 2 4.600 2.300 7 2.800 8.500 4 10H-4C-2.800 8.500-2.300 7-2 4.600-5.200 7-9 5.500-9 2.300-9-2-5-4.500 0-10Z"/>') + '</g>').join(''));
     return sec('gzrc-best', '最好成绩', '', '<div class="g">' +
-      it(A.crown || '', b.hi ? sgn(b.hi.n) : '—', '最高得分', !b.hi) + it(cup, b.win, '连续第一', !b.win) + it(noPig, b.safe, '连续不当猪', !b.safe) +
-      it(shield, b.clean, '整盘没吃猪', !b.clean) + it(A.heart || '', b.ah, '全红', !b.ah) + it(four, b.gs, '大满贯', !b.gs) + '</div>');
+      it(G.best(), b.hi ? sgn(b.hi.n) : '—', '最高得分', !b.hi) + it(cup, b.win, '连续第一', !b.win) + it(noPig, b.safe, '连续不当猪', !b.safe) +
+      it(shield, b.clean, '整盘没吃猪', !b.clean) + it(G.heart(), b.ah, '全红', !b.ah) + it(G.crown(), b.gs, '大满贯', !b.gs) + '</div>');
   }
 
   const SEAT = ['我', '下家', '对家', '上家'];

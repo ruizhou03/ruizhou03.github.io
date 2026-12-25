@@ -15,18 +15,14 @@
   const CTR_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.2" fill="#fffdf8" stroke="currentColor" stroke-width="1.5"/><g stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"><path d="M8.2 7h7.6M12 7v10.3M12 11.8h3.2M8.8 11.2v6.1M7.6 17.3h8.8"/></g></svg>';
   const X2_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="#fbf6ec" stroke="#b4392c" stroke-width="1.8" transform="rotate(-8 12 12)"/><text x="12" y="16.2" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c" font-family="Georgia,serif" transform="rotate(-8 12 12)">×2</text></svg>';
   const BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const BAG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 8.5h14l-1.2 11a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3" stroke-linecap="round"/></svg>';
-  const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5 3 8l5 4 4-6.5 4 6.5 5-4-1 9.5z" fill="#e3b64a" stroke="#8a6a2a" stroke-width="1.3" stroke-linejoin="round"/><path d="M4.5 19.5h15" stroke="#8a6a2a" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  const G = window.GZIC, BAG = G.svg('shop');   // 每个名称的图标都从 gongzhu-icons.js 取
   const PERK_IC = {
     ctr: CTR_IC.replace('currentColor', '#1d1b18'),
     x2: X2_IC,
-    // 补签：日历 + 红「+」（和签到的日历 + 红勾成对；2026-12-14 用户嫌旧的回转箭头不好看，说上线后默认，?gzic=0 回旧）
-    mk: !/[?&]gzic=0/.test(location.search)
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M12 12.4v5.6M9.2 15.2h5.6" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="M15 16.2a3.2 3.2 0 1 1-.9-3.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/><path d="m14.6 11.2-.2 2.3 2.3-.1" stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"/></svg>',
-    gold: CROWN,
-    sg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/><path d="m9 15 2 2 4-4" stroke="#b4392c" stroke-width="1.9" stroke-linecap="round"/></svg>',
-    tk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4" stroke-linecap="round"/><path d="m8.5 10.5 1.6 1.6 3-3M8.5 16.2h7" stroke="#b4392c" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    mk: G.ink('makeup'),
+    gold: G.vip(),
+    sg: G.ink('sign'),
+    tk: G.ink('task'),
     lk: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="2"/><rect x="8.3" y="5.8" width="7.4" height="12.4" rx="1" stroke="#a9802f" stroke-width="1.1"/><ellipse cx="12" cy="12" rx="2.6" ry="1.9" stroke="#b4392c" stroke-width="1.4"/><path d="M11.1 11.6v.8M12.9 11.6v.8" stroke="#b4392c" stroke-width="1.3" stroke-linecap="round"/></svg>',
   };
 
@@ -265,13 +261,12 @@
     /* ?gzvn2=a|b（2026-12-14 预览，用户：联机里会员要不要特殊标志、昵称字体会不会变）。
      * 现网：只有自己屏幕上自己的名字变金（.gzsh-vip #gzSeat0），别人看不到——会员只记在本机，服务器不知道谁是会员。
      *  a 只改名字颜色：金卡金字 / 铂金卡银灰字 / 黑金卡黑底金字小牌
-     *  b 名字颜色同 a，名字后再跟一枚小皇冠签（底色同会员卡：金 / 铂金 / 黑金）
+     *  b 名字颜色同 a，名字后再跟一颗小菱形猪鼻（会员的图标，底色同会员卡：金 / 铂金 / 黑金；2026-12-25 用户：一个名称只对应一个图标，原来的小皇冠换掉）
      * 牌桌四家、每局结算、领奖台的名字都照这个画。别人的档位要服务器在房间里带上（每位玩家多一个 vt：-1 不是会员 / 0 金 / 1 铂金 / 2 黑金），
      * （zircon-urge profile 动作收 vt、players[].vt 发给大家；gongzhu.js 给 api.vtAt / myVt / act）；本机看样子加 &gzvdemo=1：三家机器人假装分别是 金 / 铂金 / 黑金 */
     // 2026-12-14 用户选 a 上线；2026-12-15 用户改定 b（名字颜色 + 小皇冠签）为默认：?gzvn2=a 回只改颜色，?gzvn2=0 回旧（只有自己名字变金）
     const VN2 = /[?&]gzvn2=0/.test(location.search) ? '' : (/[?&]gzvn2=([ab])/.exec(location.search) || [])[1] || 'b';
     const VDEMO = /[?&]gzvdemo=1/.test(location.search);
-    const CROWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12.2 1.8 5.4l3.5 2.7L8 3.4l2.7 4.7 3.5-2.7-.8 6.8Z"/><rect x="2.6" y="12.9" width="10.8" height="1.6" rx=".8"/></svg>';
     function vnTier(m, s) {
       const on = m && m.online && api.online ? api.online() : null;
       if (s === 0 && !(on && on.watching)) return vipOn() ? vtier() : -1;   // 观战时正下方是别人，按他自己的档位画
@@ -298,7 +293,7 @@
         el.dataset.vn = want;
       }
       const cr = el.querySelector(':scope > .gzvn-cr');
-      if (VN2 === 'b' && t >= 0) { if (!cr) el.insertAdjacentHTML('beforeend', '<i class="gzvn-cr" aria-label="' + ['会员', '铂金会员', '黑金会员'][t] + '">' + CROWN + '</i>'); }
+      if (VN2 === 'b' && t >= 0) { if (!cr) el.insertAdjacentHTML('beforeend', '<i class="gzvn-cr" aria-label="' + ['会员', '铂金会员', '黑金会员'][t] + '">' + G.vipTag() + '</i>'); }
       else if (cr) cr.remove();
     }
     function paintVn(m) {
@@ -819,7 +814,7 @@
     const goldBand = (h3, r, top, save) => {
       const cell = (svg, v, nm) => '<li><i class="gzvc-ic">' + svg + '</i><b>' + v + '</b><span>' + nm + '</span></li>';
       return '<div class="gzvc-gold">' + top + '<h3><span>' + h3 + '</span></h3><ul class="gzvg-4">' + cell(PERK_IC.sg, '×' + r.sg, '签到') + cell(PERK_IC.tk, '×' + r.tk, '任务') +
-        cell(PERK_IC.mk, '免广告', '补签') + cell(BAG.replace('currentColor', '#1d1b18'), offTxt(r.off).replace(' 折', '<small>折</small>'), '商店') + '</ul>' + (save || '') + '</div>';
+        cell(PERK_IC.mk, '免广告', '补签') + cell(G.ink('shop'), offTxt(r.off).replace(' 折', '<small>折</small>'), '商店') + '</ul>' + (save || '') + '</div>';
     };
     const goldSave = (lg, saved) => {   // 一分没得到就整段不出；明细一行字，只列得到猪币的
       const g = gainOf();
@@ -968,8 +963,7 @@
       io.observe(el);
     }
     const GAIN_GO = '<button type="button" class="gzvc-perkbtn gzvg-go" data-vc="gain">查看明细<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-    const CROWN_L = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 16.5 3.8 7.6l4.6 3.6L12 5l3.6 6.2 4.6-3.6L19 16.5Z"/><path d="M6.5 19.8h11" stroke="#b4392c" stroke-width="1.9"/></svg>';
-    const GK = { sg: ['签到加成', PERK_IC.sg], tk: ['任务加成', PERK_IC.tk], dc: ['商店折扣', BAG.replace('currentColor', '#1d1b18')], rn: ['续费优惠', CROWN_L], ctr: ['记牌器', PERK_IC.ctr], x2: ['加倍卡', PERK_IC.x2], old: ['其他', CROWN_L] };
+    const GK = { sg: ['签到加成', PERK_IC.sg], tk: ['任务加成', PERK_IC.tk], dc: ['商店折扣', G.ink('shop')], rn: ['续费优惠', G.vip()], ctr: ['记牌器', PERK_IC.ctr], x2: ['加倍卡', PERK_IC.x2], old: ['其他', G.ink('more')] };
     const FOLD = '<svg class="fd" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.3 2.5L7.8 6l-3.5 3.5"/></svg>';
     let gn = null;
     function openGain() {
@@ -1025,7 +1019,7 @@
         rows.slice(0, show).forEach((r) => {
           if (r.day !== q) { h += (q === undefined ? '' : '</ul>') + '<div class="gzlg-day"><span>' + (r.day == null ? '其他' : dayW(r.day) + '<small>' + T.wk(r.day) + '</small>') + '</span><b>' + add(sum.get(r.day)) + '</b></div><ul class="gzlg-ul">'; q = r.day; }
           // 名目一律写「签到加成」这样，右边只算多给的那份。底下小字写是哪一件；签到、任务点开才写是哪几笔、怎么算的，见 calc
-          const w = r.w === '签到' ? '' : r.k === 'rn' ? r.w.replace('续费 ', '') : r.w || (r.c && /^(ctr|x2)$/.test(r.k) ? '免费用了 ' + r.c + (r.k === 'ctr' ? ' 局' : ' 张') : '');
+          const w = r.w === '签到' ? '' : r.k === 'rn' ? (r.w || '').replace('续费 ', '') : r.w || (r.c && /^(ctr|x2)$/.test(r.k) ? '免费用了 ' + r.c + (r.k === 'ctr' ? ' 局' : ' 张') : '');
           h += li(r.k, GK[r.k][0], folds(r.parts) ? '' : w, r.n, r.parts, r.key);
         });
         return h + '</ul>' + (rows.length > show ? '<button type="button" class="gzmp-lmore" data-gn="more">更多</button>' : '');
@@ -1100,7 +1094,7 @@
         (GZVP && lg.sgS ? row(PERK_IC.sg, '签到加成', '×' + rate().sg, '+' + fmt(lg.sgS)) : '') +
         (GZVP && lg.tkS ? row(PERK_IC.tk, '任务加成', '×' + rate().tk, '+' + fmt(lg.tkS)) : '') +
         (GZVP && lg.dcS ? row(PERK_IC.lk, '外观折扣', '买了 ' + lg.dc + ' 件', '+' + fmt(lg.dcS)) : '') +
-        (lg.rn ? row(CROWN, '续费优惠', '续费 ' + lg.rn + ' 次', '+' + fmt(lg.rnS)) : '');
+        (lg.rn ? row(G.vip(), '续费优惠', '续费 ' + lg.rn + ' 次', '+' + fmt(lg.rnS)) : '');
       const save = '<section class="gzvc-sec gzvc-save"><h3><span>本月通过会员权益获得</span><small>' + mon + ' 月</small></h3>' +
         '<div class="gzvc-big">' + coin() + '<b>' + fmt(saved) + '</b></div>' +
         ((d.vtot || 0) > saved ? '<p class="gzvc-sub">成为会员以来共获得 ' + fmt(d.vtot) + ' 猪币</p>' : '') +   // 2026-12-14 用户：第一个月累计 = 本月，不写
@@ -1110,7 +1104,7 @@
       const today = '<section class="gzvc-sec"><h3><span>' + (GZVP ? '会员权益' : '今日权益') + '</span></h3><div class="gzvc-today' + (GZVP ? ' is-6' : '') + '">' +
         (GZVP ? tile(PERK_IC.sg, '签到', '奖励', '×' + rate().sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + rate().tk, 100) : '') +
         tile(PERK_IC.mk, '补签免广告', '今天', mkLeft ? mkLeft + '<i> / ' + mkCap() + ' 次</i>' : '已用完', Math.round(mkLeft / mkCap() * 100)) +
-        (GZVP ? tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(rate().off).replace(' 折', '<i> 折</i>'), 100) : '') + '</div></section>';
+        (GZVP ? tile(G.ink('shop'), '商店', '', offTxt(rate().off).replace(' 折', '<i> 折</i>'), 100) : '') + '</div></section>';
       const lk = (cat, id, pv, nm) => { const use = d.use[cat] === id; return '<button type="button" class="gzvc-lk" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small' + (use ? ' class="is-use">使用中' : cat === 'emo' ? '>去看看' : '>去换上') + '</small></button>'; };
       const looks = looksHtml(lk);
       const foot = '<div class="gzvc-foot"><button type="button" class="gzsh-act is-gold" data-vc="' + (on ? 'renew' : 'open') + '"' + (!on && bal() < 30000 ? ' disabled' : '') + '>' + (on ? '续费会员' : '重新开通' + priceHtml(30000)) + '</button></div>';
@@ -1158,7 +1152,7 @@
       const was = roi >= 1 ? '<div class="gzvc-roi"><small>' + (usePast ? '你曾经通过会员权益获得' : '按你最近的玩法，开通后每月可多获得') + '</small><div class="gzvc-big">' + coin() + '<b>' + fmt(g ? g.tot : usePast ? d.vtot : est) + '</b></div><span class="gzvc-roi-x">回报 <b>' + (Math.floor(roi * 10) / 10).toFixed(1) + '</b> 倍</span>' + (g ? GAIN_GO : '') + '</div>' : '';
       const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + '开通后可享受会员权益' + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
-        tile(PERK_IC.mk, '补签免广告', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(BAG.replace('currentColor', '#1d1b18'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
+        tile(PERK_IC.mk, '补签免广告', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(G.ink('shop'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
       const lk = (cat, id, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + LOCK + '会员专享</small></button>';
       const looks = looksHtml(lk);
 

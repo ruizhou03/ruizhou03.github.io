@@ -43,7 +43,7 @@
   /* ───── 设置 ───── */
   const SIZES = [['s', '小', .08], ['m', '中', .47], ['l', '大', .9]];
   const IC = {
-    sfx: '<path d="M7 17.5h7.500L25 9v26l-10.500-8.500H7Z" fill="' + RED + '"/><path d="M30.500 16.500a8 8 0 0 1 0 11M35 12a14.500 14.500 0 0 1 0 20" fill="none"/>',
+    sfx: '<g transform="translate(4 4) scale(1.5)" stroke-width="1.27" fill="' + RED + '">' + root.GZIC.p.sound + '</g>',   // 和顶栏「声音」同一只喇叭
     music: '<path d="M16 31V11.500l19-4V27" fill="none"/><path d="M16 11.500l19-4v5.500l-19 4Z" fill="' + INK + '"/><ellipse cx="11.500" cy="31.500" rx="5" ry="4" fill="' + RED + '" transform="rotate(-18 11.500 31.500)"/><ellipse cx="30.500" cy="27.500" rx="5" ry="4" fill="' + RED + '" transform="rotate(-18 30.500 27.500)"/>',
   };
   const sw = (k, t, on) => '<li><i><svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="' + INK + '" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">' + IC[k] + '</g></svg></i><b>' + t + '</b>' +

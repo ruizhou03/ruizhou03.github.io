@@ -127,9 +127,7 @@
   const coin = (x, y, d) => Me().COIN.replace(/class="[^"]*"/, 'x="' + x + '" y="' + y + '" width="' + d + '" height="' + d + '"');
   const svg = (h, v) => '<svg viewBox="' + (v || '0 0 44 44') + '" aria-hidden="true">' + h + '</svg>';
   const nose = (x, y, k, a, b) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><ellipse rx="10" ry="7.4" fill="' + a + '"/><ellipse cx="-3.5" rx="1.9" ry="3" fill="' + b + '"/><ellipse cx="3.5" rx="1.9" ry="3" fill="' + b + '"/></g>';
-  // 右上角那颗、菜单里那行：红盒子、金带子、蝴蝶结中间一只猪鼻
-  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"><path d="M11.5 7.5C9 2.2 4.3 2.8 4.8 5.6c.3 1.9 3.6 2.3 6.7 1.9Zm1 0c2.5-5.3 7.2-4.7 6.7-1.9-.3 1.9-3.6 2.3-6.7 1.9Z" fill="' + GOLD + '"/>' +
-    '<path d="M4.3 11.5h15.4v8a1.7 1.7 0 0 1-1.7 1.7H6a1.7 1.7 0 0 1-1.7-1.7Z" fill="' + RED + '"/><path d="M10 11.5h4v9.7h-4Z" fill="' + GOLD + '" stroke-width="1"/><rect x="2.8" y="7.8" width="18.4" height="4.2" rx="1.3" fill="#c9483a"/><path d="M10 7.8h4V12h-4Z" fill="' + GOLD + '" stroke-width="1"/></g></svg>';
+  const G = root.GZIC, ICON = G.novice();   // 右上角那颗、菜单里那行：红盒子、金带子（图标都从 gongzhu-icons.js 取）
   const feltBg = (id, at) => (Shop().felt ? Shop().felt(id, at) : 'background:#e8ded0');
   const backImg = (id) => '/assets/images/gongzhu/back/' + id + '.svg?v=6';
   const card = (id, cls) => '<i class="gznw-bk ' + (cls || '') + '" style="background-image:url(' + backImg(id) + ')"></i>';
@@ -161,9 +159,8 @@
   const IC = {
     pos: () => svg('<rect x="6" y="9" width="32" height="26" rx="5" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="1.8"/><path d="M12 22h9M16.5 17.5v9" stroke="#3f7a52" stroke-width="3" stroke-linecap="round"/><path d="M26 17.5l3.5-2V27" fill="none" stroke="#3f7a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
     emo: () => ((root.GongzhuSocial || {}).ART || {}).tomato || '',
-    first: () => svg('<path d="M16 6 10 6l7 13M28 6h6l-7 13" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.7" stroke-linejoin="round"/><circle cx="22" cy="27" r="12.5" fill="' + GOLD + '" stroke="' + INK + '" stroke-width="1.8"/><circle cx="22" cy="27" r="9.2" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><path d="M19.5 23.5 22.7 21v12M19.3 33h6.8" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'),
-    // 明牌：一张牌翻开给大家看
-    adv: () => svg('<g transform="translate(15 23) rotate(-14)"><rect x="-9.5" y="-13.5" width="19" height="27" rx="3.4" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.7"/><rect x="-6.8" y="-10.8" width="13.6" height="21.6" rx="1.7" fill="none" stroke="#f3d9c9" stroke-width="1.1"/></g><g transform="translate(27.5 21.5) rotate(9)"><rect x="-10.5" y="-15" width="21" height="30" rx="3.7" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="1.7"/><path d="M0-7.5C-4.5-11-8-7.5-6.5-3.5-5.2-.3-2 2.5 0 5 2-2.5 5.2-.3 6.5-3.5 8-7.5 4.5-11 0-7.5Z" transform="translate(0 2)" fill="none"/><path transform="scale(.86)" d="M0 9C-8 3-9.5-1-9.5-4A4.9 4.9 0 0 1 0-5.6 4.9 4.9 0 0 1 9.5-4C9.5-1 8 3 0 9Z" fill="' + RED + '"/></g>'),
+    first: () => G.rank(0, '-5 -2 38 38'),
+    adv: () => G.big('adv'),
   };
   const taskIc = (k) => (IC[k] ? '<i class="ti">' + IC[k]() + '</i>' : Day().ic(k));
 
@@ -515,7 +512,7 @@
 .gznw-tabs button.is-lk { color: #a69c8a; } .gznw-tabs button.on { background: ${INK}; color: ${CREAM}; }
 .gznw-tabs button > i { position: absolute; top: 3px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #d4463a; }
 .gznw-tk { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 9px; row-gap: 5px; align-items: center; min-height: 66px; box-sizing: border-box; padding: 9px 0; }
-.gznw-tk .ti { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; } .gznw-tk .ti svg { display: block; width: 100%; height: 100%; overflow: visible; } .gznw .ti .qh { font: 700 32px/1 'GZ Serif', serif; fill: #fffaf0; }
+.gznw-tk .ti { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; } .gznw-tk .ti svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .gznw-tk .hds { position: relative; width: 44px; height: 44px; } .gznw-tk .hds i { position: absolute; left: 0; top: 4px; width: 27px; height: 27px; box-sizing: border-box; border-radius: 50%; overflow: hidden; background: #f6e9c6; border: 1.5px solid ${INK}; } .gznw-tk .hds i + i { left: 16px; top: 14px; background: #fbe3dc; }
 .gznw-tk .t { align-self: end; font-size: 16px; font-weight: 700; line-height: 1.25; white-space: nowrap; font-variant-numeric: lining-nums; }
 .gznw-tk .s { align-self: start; grid-column: 2; display: flex; align-items: center; gap: 12px; } .gznw-tk .s b { display: inline-flex; align-items: center; gap: 4px; min-width: 66px; font: 700 15px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; } .gznw-tk .gzme-coin { width: 16px; height: 16px; }

@@ -52,10 +52,10 @@
       '<div class="hs" aria-hidden="true">' + hill(far, '#efdccf') + tr(.1, 's', 28) + tr(.9, 'h', 28) + tr(.26, 'c', 24) + hill(mid, '#ead2c4') + '</div>' +
       '<div class="gd" aria-hidden="true"><svg class="dm" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M-2 42C25 10 75 10 102 42V61H-2Z" fill="#fffdf8"/><path class="r" d="M-2 42C25 10 75 10 102 42"/></svg><i class="fl"></i><div class="rw">' + road() + tf(.14, 44, 22) + tf(.83, 42, 20) + tf(.8, 128, 26) + tf(.1, 176, 24) + tf(.88, 252, 22) + '<span class="sh">' + ((root.GongzhuSocial || {}).SHEEP_B || '') + '</span></div></div>' + booth();
   }
-  // 兑换过的券：右边那截已经撕掉；猪币 = 红券，会员 = 黑金券
+  // 兑换过的券：猪币 = 红券，会员 = 黑金券
   function stub(v) {
     const a = v ? '#211c17' : RED, b = v ? '#e6c983' : '#f8e3d6';
-    return '<svg class="tk" viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(-9 22 22)"><path d="M4 11.500h30l3 3.500-3 3.500 3 3.500-3 3.500 3 3.500-3 3.500H4v-6.800a3.800 3.800 0 0 0 0-7.600Z" fill="' + a + '" stroke="' + INK + '" stroke-width="1.700" stroke-linejoin="round"/>' + nose(19.500, 22, .86, b, a) + '</g></svg>';
+    return '<svg class="tk" viewBox="0 0 44 44" aria-hidden="true" style="--dash:' + b + '"><g transform="rotate(-9 22 22) translate(3 3) scale(1.58)" fill="' + a + '" stroke="' + INK + '" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">' + root.GZIC.p.code + '</g></svg>';   // 和菜单里「兑换中心」同一张券
   }
 
   /* ───── 历史 ───── */
@@ -195,7 +195,7 @@
 .gzdh-ls h3::before, .gzdh-ls h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzdh-ls h3::before { margin-right: .3em; }
 .gzdh-ls ul { list-style: none; margin: 0; padding: 0; }
 .gzdh-ls li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 68px; } .gzdh-ls li + li { border-top: 1px solid #f0e9dc; }
-.gzdh-ls li i, .gzdh-ls li .tk { display: block; width: 44px; height: 44px; }
+.gzdh-ls li i, .gzdh-ls li .tk { display: block; width: 44px; height: 44px; } .gzdh-ls li .tk path + path { stroke: var(--dash); }
 .gzdh-ls li span b { display: block; overflow: hidden; text-overflow: ellipsis; font: 700 16.5px/1.25 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: .04em; white-space: nowrap; }
 .gzdh-ls li small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.2; color: #8a8172; }
 .gzdh-ls li em { display: inline-flex; align-items: center; gap: 5px; font: 700 18px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
