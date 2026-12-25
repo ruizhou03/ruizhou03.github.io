@@ -282,5 +282,9 @@
   const tick = () => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; paint(); }); };
   addEventListener('resize', tick);
   const go = () => { tick(); new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  /* 不等 DOMContentLoaded（2026-12-25 用户的朋友打开主页面，菜单键和右上角三颗都没有）：它要等页面上所有文件都有了下文，
+   * 网慢时随便哪个不相干的小文件（站外的访问统计、签到页的布景…）卡住，菜单就一直不出来，而「单机」「联机」早就能点了。
+   * 这里要用的都在页面前半截、已经在了；后来的（新手五天乐…）到了再画一遍 */
+  go();
+  document.addEventListener('load', (e) => { if (e.target.tagName === 'SCRIPT') tick(); }, true);
 })();
