@@ -2179,6 +2179,8 @@
           an().forEach((x, i) => { if (x && t[i] != null) x.currentTime = t[i]; });   // 叹气、掉眼泪接着刚才那一刻，换画时不跳
         }
         if (bar) bar.style.width = rlPart(c, need);
+        const used = RL_DAY - reliefInfo(read()).left, br = m.querySelector('.gzrl-tasks .br');
+        if (br) { br.firstElementChild.style.width = rlPart(used, RL_DAY); br.nextElementSibling.textContent = used + ' / ' + RL_DAY; }
         if (ok) setTimeout(() => m.firstElementChild.classList.add('is-ok'), 500 + (inBowl(true) - had - 1) * 120);
       }
       function draw() {
@@ -2187,7 +2189,8 @@
         const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '猪币不够了' : '猪币输光了';
         const row = (name, done, act) => '<p>' + rlIc(act) + '<span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' ? ' class="is-go' + (r.ad ? ' ad2' : '') + '"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + (ADP ? '看广告' : '领取') : '领取') : '前往') + '</button>') + '</p>';
         // 2026-12-24 救济粮一次只发 1,000，领一次常常还不够：写上每次多少、今天领到第几次；没够之前猪还是发愁的
-        const rows = (r.need || got ? row('领救济粮' + (r.need && r.left ? '<small>' + COIN + '<b>+' + fmt(r.amt) + '</b><i>' + (RL_DAY - r.left) + ' / ' + RL_DAY + '</i></small>' : ''), !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
+        // 2026-12-25 用户：第几次也画成任务页那种进度条。领完了也留着，不然刚涨一格就没了
+        const used = RL_DAY - r.left, rows = (r.need || got ? row('领救济粮<small>' + COIN + '<b>+' + fmt(r.amt) + '</b><span class="br"><i style="width:' + rlPart(used, RL_DAY) + '"></i></span><em class="n">' + used + ' / ' + RL_DAY + '</em></small>', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
           (news().task > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
         const pri = (off, k, t) => '<button type="button" class="gzmp-btn is-pri' + (off ? ' is-off' : '') + '" data-rl="' + k + '">' + t + '</button>';

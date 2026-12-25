@@ -708,14 +708,14 @@
 .gzrl-tasks p:first-child { border-top: 0; }
 .gzrl-tasks .ic { flex: none; width: 38px; height: 38px; } .gzrl-tasks .ic svg { display: block; width: 100%; height: 100%; }
 .gzrl-tasks p > span { flex: 1; min-width: 0; }
-.gzrl-tasks button, .gzrl-tasks em { flex: none; width: 5.8em; padding: 10px 0; white-space: nowrap; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1; font-family: inherit; text-align: center; box-sizing: border-box; }
+.gzrl-tasks button, .gzrl-tasks p > em { flex: none; width: 5.8em; padding: 10px 0; white-space: nowrap; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1; font-family: inherit; text-align: center; box-sizing: border-box; }
 .gzrl-tasks button { border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; box-shadow: 0 2px 0 #1d1b18; cursor: pointer; }
 .gzrl-tasks button.is-go { background: #b4392c; color: #fffdf8; }   /* 当场能领的才是红的；「前往」是白的，同任务页 */
 .gzrl-tasks button:active { transform: translateY(2px); box-shadow: none; }
-.gzrl-tasks em { font-style: normal; border: 1.5px solid #d9cfbd; background: #f0eadd; color: #a69c8a; }
+.gzrl-tasks p > em { font-style: normal; border: 1.5px solid #d9cfbd; background: #f0eadd; color: #a69c8a; }
 .gzrl-acts { width: 100%; display: flex; gap: 12px; margin-top: 10px; }
 .gzrl-acts .gzmp-btn { min-width: 0; flex: 0 0 34%; height: 48px; border-radius: 24px; padding: 0; font-size: 16px; font-weight: 700; } .gzrl-acts .gzmp-btn.is-pri { flex: 1; }
-@media (max-width: 359px) { .gzrl-bar .r { padding: 0 11px 0 23px; font-size: 13px; gap: 4px; } .gzrl-bar .r b { font-size: 15px; } .gzrl-pill { font-size: 18px; gap: 4px; } .gzrl-pill .gzme-coin { width: 20px; height: 20px; } .gzrl-bd { padding-left: 16px; padding-right: 16px; } .gzrl-tasks p { gap: 9px; } .gzrl-tasks .ic { width: 34px; height: 34px; } }
+@media (max-width: 359px) { .gzrl-bar .r { padding: 0 11px 0 23px; font-size: 13px; gap: 4px; } .gzrl-bar .r b { font-size: 15px; } .gzrl-pill { font-size: 18px; gap: 4px; } .gzrl-pill .gzme-coin { width: 20px; height: 20px; } .gzrl-bd { padding-left: 16px; padding-right: 16px; } .gzrl-tasks p { gap: 8px; } .gzrl-tasks .ic { width: 32px; height: 32px; } .gzrl-tasks button, .gzrl-tasks p > em { width: 5.3em; } .gzrl-tasks small b { font-size: 13px; } .gzrl-tasks small .br { margin-left: 5px; } .gzrl-tasks small .n { margin-left: 3px; } }
 /* 屏矮（老手机、浏览器上下两条栏都在）：景收矮，猪跟着缩 */
 @media (max-height: 640px) { .gzrl .gzmp-rc { --sh: 128px; } .gzrl .gzart { top: calc(var(--sh) - 150px); width: 162px; margin-left: -81px; } .gzrl-sc .hl { height: 90px; } .gzrl-sc .rg { height: 34px; } .gzrl-bar { height: 46px; margin-top: 8px; } .gzrl-tasks p { min-height: 52px; padding: 5px 0; } .gzrl-acts { margin-top: 6px; } .gzrl-bd { padding-bottom: 16px; } }
 /* 又矮又宽（电脑上窗口压扁）：景放左边，字和键放右边 */
@@ -774,7 +774,8 @@
 .gzrl-tasks small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; line-height: 1; color: #8a8275; }
 .gzrl-tasks small b { font: 700 14px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #a87a1e; }
 .gzrl-tasks small .gzme-coin { width: 15px; height: 15px; }
-.gzrl-tasks small i { margin-left: 7px; font: 600 13px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzrl-tasks small .br { flex: 1; min-width: 20px; max-width: 76px; height: 6px; margin-left: 8px; border-radius: 3px; background: #ece4d5; overflow: hidden; } .gzrl-tasks small .br i { display: block; height: 100%; border-radius: 3px; background: #b4392c; transition: width .5s .3s cubic-bezier(.3, .7, .3, 1); }   /* 同任务页那条（gongzhu-day-pv.js .br） */
+.gzrl-tasks small .n { flex: none; margin-left: 5px; font: 700 12px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 /* 挂在 body 上的弹窗（救济粮卡、积分不够卡、广告位招租）在牌桌 / 「我的」外面，字体继承不到 → 自己写上自带字体（2026-12-12 用户：有的字没用上） */
 .gzme-low, .gzad, .gzme-low button, .gzad button { font-family: 'GZ Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', 'PingFang SC', sans-serif; }
 /* ?gzart=b（2026-12-12 预览）签到成功 / 救济粮卡的插画（照暂停页打盹猪的路数） */
