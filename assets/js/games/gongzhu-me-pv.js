@@ -915,7 +915,7 @@
         (z.c ? '<b class="gzrd-amt gzrd-amt-c">' + COIN + '+' + fmt(z.n || vpTk(z.c)) + '</b>' : '') + (z.v ? GZChest.days(z.v) : '') +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-x>知道了</button></div></div>';
       panel.appendChild(el);
-      el.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      popIn(el.querySelector('.gzmp-rc'), 'day');
       el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === el || e.target.closest('[data-x]')) el.remove(); });
     }
     // 领了一条：头上的数当场换，小羊往前走
@@ -1152,6 +1152,10 @@
         hoof(64) + hoof(156) + '</g>' +
         star(26, 40, 9, 0) + star(196, 30, 7, 1) + star(204, 74, 5, 2) + star(14, 78, 5, 3) + '</svg>';
     }
+    // 弹窗进场：套上公用的样子（一幕景 + 猪高出上沿，gongzhu-pop.js）；套不上（老图）就照旧弹一下
+    function popIn(card, sky, o) {
+      if (!root.GZPop.dress(card, sky, o)) card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
+    }
     function rewarded(slot) {
       return new Promise((resolve) => {
         trk('ad', { s: slot });
@@ -1161,7 +1165,7 @@
           '<button type="button" class="gzad-art" aria-label="逗逗猪">' + adArt() + '</button>' +
           '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-adx>关闭</button></div></div>';
         document.body.appendChild(m);
-        m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+        popIn(m.querySelector('.gzmp-rc'), 'day', { w: 236 });
         const art = m.querySelector('.gzad-art');
         let back = 0;
         m.addEventListener('click', (e) => {
@@ -1475,7 +1479,7 @@
       m.className = 'gzmp-mask gzrd gzrd-vip';
       m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="兑换成功">' + vipWon(r) + '</div>';
       host().appendChild(m);
-      m.firstChild.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      popIn(m.firstChild, 'sun');
       if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem');
       m.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1540,7 +1544,7 @@
         card.className = 'gzmp-rc';
         card.setAttribute('aria-label', '兑换成功');
         card.innerHTML = html;
-        card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
+        popIn(card, 'sun');
         if (Au) Au.sfx('redeem');
       }
       function wonCoin(n, to, c) {
@@ -1592,7 +1596,7 @@
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn is-pri" data-got>收下</button></div></div>';
       host().appendChild(m);
       const card = m.querySelector('.gzmp-rc');
-      card.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      popIn(card, 'sun');
       if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem');
       let gone = false;
       m.addEventListener('click', (e) => {
@@ -1772,7 +1776,7 @@
       m.innerHTML = '<div class="gzmp-rc" role="dialog" aria-label="签到成功">' + (ART ? '<div class="gzart">' + signArt(!!vb) + '</div>' : '<div class="gzme-low-coin">' + COIN + '</div>') + '<b class="gzme-low-t">签到成功</b><b class="gzad-amt' + (vb ? ' is-vip' : '') + (AMT ? ' is-c">' + COIN : '">') + '+' + fmt(add + (vb || 0)) + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-x>好的</button><button type="button" class="gzmp-btn is-pri" data-y>' + PLAY + '领双倍</button></div></div>';
       panel.appendChild(m);
-      m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      popIn(m.querySelector('.gzmp-rc'), 'sun');
       m.addEventListener('click', (e) => {
         e.stopPropagation();
         if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; }
@@ -2149,17 +2153,14 @@
      * 下面一条 = 现在有多少（金色按比例涨）+ 斜着接上的这一场要多少；每条办法前面放它自己的图标，只有当场能领的是红键；最底下「取消 | 主键」并排。
      * 领够了：天放晴、太阳升起来、猪抬头笑（.is-ok）。broke 和 poor 共用 */
     function rlShell(title, body, art) {
-      const K = (root.GongzhuDay || {}).kit;
-      return '<div class="gzmp-rc" role="dialog" aria-label="' + title + '"><div class="gzrl-sc" aria-hidden="true"><i class="dim"></i><i class="sun"></i>' +
-        (K ? K.cloud('8%', '24%', 44, 0) + K.cloud('77%', '15%', 54, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, 'var(--h1)') + K.hill(K.mid, 'var(--h2)') + '</svg>' : '') +
-        '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div>' +
+      return '<div class="gzmp-rc gzps-k is-dim" role="dialog" aria-label="' + title + '">' + root.GZPop.scene() +   // 那幕景和别的弹窗共用（gongzhu-pop.js）
         '<div class="gzart">' + (ART ? art : COIN) + '</div><div class="gzrl-bd">' + body + '</div></div>';
     }
     const rlPart = (have, need) => (need ? Math.min(100, Math.round(have / need * 100)) : 100) + '%';
     const rlBar = (have, need, nm, low) => '<div class="gzrl-bar"><span class="l"><i style="width:' + rlPart(have, need) + '"></i><span class="gzrl-pill' + (low ? ' is-low' : '') + '">' + COIN + '<b data-coins>' + fmt(have) + '</b></span></span>' +
       (need ? '<span class="r">' + nm + ' <b>' + fmt(need) + '</b></span>' : '') + '</div>';
     const rlIc = (k) => '<i class="ic" aria-hidden="true">' + (k === 'relief' ? root.GZIC.bowl() : root.GZIC.big(k)) + '</i>';
-    const rlPop = (m) => reduce() || m.querySelector('.gzmp-rc').animate([{ transform: 'translateY(18px) scale(.94)', opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.3,1.35,.5,1)' });
+    const rlPop = (m) => root.GZPop.pop(m.querySelector('.gzmp-rc'));
     /* o = { mode: 'start' | 'mid', tier, go（开始 / 下一局）, alt(k)（去够得着的最高一场 k）, cancel } */
     function broke(o) {
       const m = document.createElement('div');

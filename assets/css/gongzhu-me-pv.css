@@ -675,19 +675,9 @@
 
 /* 猪币不够 / 输光的弹窗（gongzhu-me-pv.js broke、poor）。2026-12-25 用户嫌「小气、窄」，重排：宽到两边只留 20px，上面一幕景、猪扒着碗高出弹窗上沿，照商店购买弹窗（.gzcb）的路数 */
 .gzrl { color: #1d1b18; background: rgba(29, 27, 24, .42); }
-.gzrl .gzmp-rc { --sh: 176px; --h1: #ddd3c6; --h2: #d2c6b7; position: relative; box-sizing: border-box; width: min(350px, 100%); grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; border-radius: 24px; }
-.gzrl .gzmp-rc.is-ok { --h1: #f3ddc6; --h2: #eed0b6; }
-.gzrl-sc { position: relative; width: 100%; height: var(--sh); border-radius: 22.5px 22.5px 0 0; overflow: hidden; background: linear-gradient(#fdf0dc, #fbe3cd); }
-.gzrl-sc > * { position: absolute; }
-.gzrl-sc .dim { inset: 0; background: linear-gradient(#e6e4de, #efe7db); transition: opacity .7s; }   /* 还不够：天阴着；够了放晴 */
-.gzrl-sc .sun { left: 50%; top: 26px; width: 210px; height: 210px; margin-left: -105px; border-radius: 50%; background: radial-gradient(circle, #ffe3a3 0 46%, rgba(255, 227, 163, .45) 47% 62%, rgba(255, 227, 163, .2) 63% 100%); opacity: 0; transform: translateY(70px); transition: transform .9s cubic-bezier(.2, .8, .3, 1), opacity .5s; }
-.gzrl .is-ok .dim { opacity: 0; } .gzrl .is-ok .sun { opacity: 1; transform: none; }
-.gzrl-sc .cl { animation: gzrl-cl 26s ease-in-out var(--d) infinite alternate; }
-@keyframes gzrl-cl { to { transform: translateX(16px); } }
-.gzrl-sc .hl { left: 0; bottom: 0; width: 100%; height: 120px; } .gzrl-sc .hl path { transition: fill .7s; }
-.gzrl-sc .rg { left: 0; bottom: -1px; width: 100%; height: 44px; }
-.gzrl-sc .rg .f { fill: #fffdf8; } .gzrl-sc .rg .e { fill: none; stroke: #dccbb2; stroke-width: 4; vector-effect: non-scaling-stroke; }
-.gzrl .gzart { position: absolute; left: 50%; top: calc(var(--sh) - 204px); width: 220px; margin: 0 0 0 -110px; pointer-events: none; }
+.gzrl .gzmp-rc { position: relative; box-sizing: border-box; width: min(350px, 100%); grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; border-radius: 24px; }
+.gzrl .gzps-sc { width: 100%; }
+.gzrl .gzart { position: absolute; left: 50%; top: calc(var(--sh) - 204px); width: 220px; margin: 0 0 0 -110px; pointer-events: none; }   /* 那幕景（.gzps-sc）和别的弹窗共用，样式在 gongzhu-pop.js */
 .gzrl .gzart > .gzme-coin { display: block; width: 72px; margin: 76px auto 0; }
 .gzrl-bd { width: 100%; box-sizing: border-box; padding: 6px 20px 20px; display: grid; justify-items: center; }
 .gzrl .gzme-low-t { font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: .06em; }
@@ -717,10 +707,10 @@
 .gzrl-acts .gzmp-btn { min-width: 0; flex: 0 0 34%; height: 48px; border-radius: 24px; padding: 0; font-size: 16px; font-weight: 700; } .gzrl-acts .gzmp-btn.is-pri { flex: 1; }
 @media (max-width: 359px) { .gzrl-bar .r { padding: 0 11px 0 23px; font-size: 13px; gap: 4px; } .gzrl-bar .r b { font-size: 15px; } .gzrl-pill { font-size: 18px; gap: 4px; } .gzrl-pill .gzme-coin { width: 20px; height: 20px; } .gzrl-bd { padding-left: 16px; padding-right: 16px; } .gzrl-tasks p { gap: 8px; } .gzrl-tasks .ic { width: 32px; height: 32px; } .gzrl-tasks button, .gzrl-tasks p > em { width: 5.3em; } .gzrl-tasks small b { font-size: 13px; } .gzrl-tasks small .br { margin-left: 5px; } .gzrl-tasks small .n { margin-left: 3px; } }
 /* 屏矮（老手机、浏览器上下两条栏都在）：景收矮，猪跟着缩 */
-@media (max-height: 640px) { .gzrl .gzmp-rc { --sh: 128px; } .gzrl .gzart { top: calc(var(--sh) - 150px); width: 162px; margin-left: -81px; } .gzrl-sc .hl { height: 90px; } .gzrl-sc .rg { height: 34px; } .gzrl-bar { height: 46px; margin-top: 8px; } .gzrl-tasks p { min-height: 52px; padding: 5px 0; } .gzrl-acts { margin-top: 6px; } .gzrl-bd { padding-bottom: 16px; } }
+@media (max-height: 640px) { .gzrl .gzmp-rc { --sh: 128px; } .gzrl .gzart { top: calc(var(--sh) - 150px); width: 162px; margin-left: -81px; } .gzrl-bar { height: 46px; margin-top: 8px; } .gzrl-tasks p { min-height: 52px; padding: 5px 0; } .gzrl-acts { margin-top: 6px; } .gzrl-bd { padding-bottom: 16px; } }
 /* 又矮又宽（电脑上窗口压扁）：景放左边，字和键放右边 */
-@media (max-height: 480px) and (min-width: 560px) { .gzrl .gzmp-rc { --sh: 100%; width: min(600px, 100%); grid-template-columns: 210px minmax(0, 1fr); } .gzrl-sc { border-radius: 22.5px 0 0 22.5px; min-height: 230px; } .gzrl .gzart { left: 105px; top: auto; bottom: 14px; } .gzrl-bd { padding-top: 16px; } }
-@media (prefers-reduced-motion: reduce) { .gzrl-sc *, .gzrl-bar * { transition: none !important; animation: none !important; } }
+@media (max-height: 480px) and (min-width: 560px) { .gzrl .gzmp-rc { --sh: 100%; width: min(600px, 100%); grid-template-columns: 210px minmax(0, 1fr); } .gzrl .gzps-sc { height: 100%; border-radius: 22.5px 0 0 22.5px; min-height: 230px; } .gzrl .gzart { left: 105px; top: auto; bottom: 14px; } .gzrl-bd { padding-top: 16px; } }
+@media (prefers-reduced-motion: reduce) { .gzrl-bar * { transition: none !important; animation: none !important; } }
 
 /* 第二轮（2026-12-12 用户）：任务行的键不管「领取 / 已领取 / 已领完 / 前往 / 已完成」一样大（定宽，不随字数撑） */
 .gzmp-tk button, .gzmp-tk em { width: 5.6em; min-width: 0; padding-left: 0; padding-right: 0; box-sizing: border-box; white-space: nowrap; }

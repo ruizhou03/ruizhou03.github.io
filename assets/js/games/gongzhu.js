@@ -50,6 +50,7 @@
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
   const PACE = { aiMin: 400, trickShow: 450, fly: 320, fade: 200, roundEnd: 800 };   // 2026-11-09 整体快约四分之一（一墩约 2.6 秒）
   const PIGS = window.GongzhuPig || null;   // 猪的形象统一（gongzhu-pig.js；?gzpigs=0 没加载就是 null，用旧图）
+  const POP = window.GZPop;   // 弹窗的公用样子：一幕景、猪站在坡上高出上沿（gongzhu-pop.js）
   const PIG2 = (PIGS && PIGS.scene) || null;   // 扁平猪（gongzhu-pig2.js，?gzpp=0 回旧；没加载就是 null，用原来的画）
   // 本机调试：?gzauto=1 让「我」也由 AI 代打并加速，用来一口气验到结算 / 一盘结束
   const AUTO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('gzauto') === '1';
@@ -3535,6 +3536,7 @@
   function openDialog(html, onMount) {
     const d = els.dialog;
     d.className = 'gz-dialog';   // 上一个弹窗加的样式（暂停页等）不带过来
+    POP.strip(d);
     d.style.minHeight = '';
     d.innerHTML = textSuits(html);
     const head = d.firstElementChild && d.firstElementChild.tagName === 'H2' ? d.firstElementChild : null;
@@ -4369,6 +4371,7 @@
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
       (d) => {
         d.classList.add('gzsc-dlg');
+        if (match.lobby || !list.length) POP.dress(d, 'day', { w: 236 });
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelectorAll('.gz-hist-row.can-open, .gzsc-head.is-one.can-open').forEach((tr) => tr.addEventListener('click', () => showRoundCard(list[+tr.dataset.i])));
       });
@@ -4465,6 +4468,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-act="send" data-autofocus>发起提议</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset');
+        POP.dress(d, 'day');
         d.dataset.vk = 'ask';
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelector('[data-act="send"]').addEventListener('click', (e) => {
@@ -4501,19 +4505,22 @@
     const kind = L ? 'res' : 'wait';
     const morph = GZRST && !GZTOP && !els.mask.hidden && els.dialog.classList.contains('gzv-reset') && els.dialog.dataset.vk !== kind && !reduceMotion();
     const h0 = morph ? els.dialog.getBoundingClientRect().height : 0;
+    const fresh = !dlgIs('gzv-reset');   // 从上一张清零卡换过来的不再弹一下，只有第一次打开才弹
     openDialog(voteBoardHtml(v, L), (d) => {
       d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-board-dlg');
+      const sc = POP.dress(d, !L ? 'day' : L.ok ? 'sun' : 'dim', { pop: fresh });
       d.dataset.vk = kind;
       const c = d.querySelector('[data-close]');
       if (c) c.addEventListener('click', closeDialog);
       if (morph) {
         const h1 = d.getBoundingClientRect().height;
         if (Math.abs(h1 - h0) > 1) {
-          d.style.overflow = 'hidden';
+          // 猪头高出上沿：不能整张裁，只裁底下（高度还没长到的那截）
+          d.style[sc ? 'clipPath' : 'overflow'] = sc ? 'inset(-60px -8px -4px)' : 'hidden';
           d.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 280, easing: 'cubic-bezier(.3, .7, .35, 1)' })
-            .finished.then(() => { d.style.overflow = ''; }, () => { d.style.overflow = ''; });
+            .finished.then(() => { d.style.overflow = d.style.clipPath = ''; }, () => { d.style.overflow = d.style.clipPath = ''; });
         }
-        [...d.children].forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }));
+        [...d.children].filter((x) => !x.matches('.gzps-sc, .gzps-art')).forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }));
       }
     });
   }
@@ -4581,6 +4588,7 @@
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-ask');
+        POP.dress(d, 'day');
         d.dataset.vk = 'ask'; d.dataset.vid = v.id;
         d.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => {
           const on = b.dataset.vote === '1';
@@ -4729,6 +4737,7 @@
     }
     closeSub();
     subMask.firstChild.classList.remove('is-cf', 'is-note', 'is-hx2', 'is-hx0');
+    POP.strip(subMask.firstChild);
     // 底下没开弹窗（从菜单直接点的）：问的这会儿钟先停，关掉再走
     if (els.mask.hidden) { pauseClock(); subOnClose = () => { if (els.mask.hidden) resumeClock(); }; }
     return subMask.firstChild;
@@ -4776,6 +4785,7 @@
       '<div class="gz-actions"><button type="button" class="gz-btn" data-sub-close>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>' : '') + '取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-yes>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + (CONFIRM_IC[okLabel] || CONFIRM_IC['好']) + '</svg>' : '') + esc(okLabel) + '</button></div>');
     subMask.hidden = false;
+    POP.dress(box, okLabel === '结束' ? 'sun' : 'day', { w: okLabel === '离开' || okLabel === '退出' ? 250 : 0 });
     box.querySelector('[data-yes]').addEventListener('click', () => { closeSub(); onOk(); });
     box.querySelector('[data-yes]').focus({ preventScroll: true });
   }
@@ -4807,6 +4817,7 @@
     box.classList.add('is-cf', 'is-note');
     box.innerHTML = dlgArt('invite') + '<h2>' + esc(title) + '</h2>';
     subMask.hidden = false;
+    POP.dress(box, 'sun');
     const n = box.dataset.n = String((+box.dataset.n || 0) + 1);
     const t = setTimeout(() => { if (box.dataset.n === n && box.classList.contains('is-note')) closeSub(); }, 1800);
     box.addEventListener('click', () => { clearTimeout(t); closeSub(); }, { once: true });
@@ -6227,6 +6238,7 @@
         '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + tutDoneLabel() + '</button></div>',
       (d) => {
         d.classList.add('is-tut-done', 'is-tutend');
+        POP.dress(d, 'sun');
         d.querySelector('[data-act="tut-done"]').addEventListener('click', () => { closeDialog(); endTutorial(); });
       });
     }), 450);
@@ -6340,6 +6352,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-act="solo" data-autofocus>' + PLAY_IC + '开一盘</button></div>',
     (d) => {
       d.classList.add('is-tut-done');
+      POP.dress(d, 'sun');
       d.querySelector('[data-close]').addEventListener('click', () => closeDialog());
       d.querySelector('[data-act="solo"]').addEventListener('click', () => {
         closeDialog();
@@ -6897,6 +6910,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',
     (d) => {
       d.classList.add('is-first');
+      POP.dress(d, 'day');
       d.querySelector('[data-act="play"]').addEventListener('click', () => { done('play'); if (!(coverUi && coverUi.click('solo', btn))) playSolo(curSolo()); });
       d.querySelector('[data-act="learn"]').addEventListener('click', () => { done('learn'); hideCover(); tutFromCover = true; startTutorial(!readJSON(TUT_KEY)); });
     });
@@ -7003,6 +7017,7 @@
   }
   const noticeQ = [];
   let noticeEl = null;
+  const NOTICE_SKY = { net: 'dim', mute: 'dim', coin: 'dim', reset: 'dim' };   // 没成、不够的天阴着，其余平常
   // 别的弹窗（确认框、账号 / 登录、「我的」里的卡）正开着就等它关了再弹，不叠
   const noticeBusy = () => (noticeEl && !noticeEl.hidden) || (subMask && !subMask.hidden) || !!document.querySelector('.gzac-m, .gzmp-mask:not([hidden]), #sa-overlay.open');
   function notice(text) {
@@ -7034,6 +7049,7 @@
     noticeEl.innerHTML = '<div class="gz-dialog gz-sub is-cf' + (n.self ? ' is-note' : '') + '" role="alertdialog" aria-modal="true" tabindex="-1">' + noticeArt(n.kind) + '<h2>' + esc(n.title) + '</h2>' +
       (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-ok>知道了</button></div>') + '</div>';
     noticeEl.hidden = false;
+    POP.dress(noticeEl.firstChild, NOTICE_SKY[n.kind] || 'day');
     if (els.mask.hidden) pauseClock();
     clearTimeout(notice.t);
     if (n.self) notice.t = setTimeout(closeNotice, 1800);
@@ -9395,6 +9411,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-act="learn" data-autofocus>学一下</button></div>',   // 2026-12-16 用户：不要博士帽
     (d) => {
       d.classList.add('is-expask');
+      POP.dress(d, 'day');
       d.querySelector('[data-close]').addEventListener('click', () => { trk('tut', { k: 'ask', a: 'later' }); closeDialog(); });
       d.querySelector('[data-act="learn"]').addEventListener('click', () => {
         trk('tut', { k: 'ask', a: 'learn' });
@@ -9470,6 +9487,7 @@
         '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>' + PLAY_IC + '继续</button></div>',
       (d) => {
         d.classList.add('is-pause', 'is-pause-pig');
+        POP.dress(d, 'eve', { w: 280, sh: 158 });
         d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); playSolo(match); });
         d.querySelector('[data-act="cover"]').addEventListener('click', () => showCover());
         wirePausePig(d);

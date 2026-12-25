@@ -639,12 +639,14 @@
       '</svg></button>';
   }
 
-  function mask(html, label) {
+  function mask(html, label, sky, o) {
     const m = document.createElement('div');
     m.className = 'gzmp-mask gzme-low gzac-m';
     m.innerHTML = '<div class="gzmp-rc gzac-rc" role="dialog" aria-label="' + esc(label) + '">' + html + '</div>';
     document.body.appendChild(m);
-    m.querySelector('.gzmp-rc').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
+    // 有图的套上公用的样子（一幕景 + 猪高出上沿，gongzhu-pop.js）；没图的照旧弹一下
+    const rc = m.querySelector('.gzmp-rc');
+    if (!(sky && root.GZPop && root.GZPop.dress(rc, sky, o))) rc.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,.8,.4,1)' });
     return m;
   }
   const close = (m) => { if (m && m.parentNode) m.remove(); };
@@ -740,7 +742,7 @@
     // 2026-12-17 用户：说明别多，普通玩家看不懂后果——没领过礼：标题就是「登录领奖励」+ 大数字；领过了：一句「登录后换手机也不丢」
     const m = mask(loginArt() + (a.gift ? '<b class="gzme-low-t">登录保存进度</b><p class="gzac-p">登录后换手机也不丢</p>'
       : '<b class="gzme-low-t">登录领奖励</b><b class="gzad-amt' + AMT + '+' + fmt(GIFT) + '</b>') +
-      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录');
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录', 'day');
     m.addEventListener('click', (e) => {
       if (e.target === m || e.target.closest('[data-later]')) close(m);
       else if (e.target.closest('[data-login]')) { close(m); login(); }
@@ -940,7 +942,7 @@
       (card ? P.loot(f.n ? '+' + fmt(f.n) : '', I.coin, '会员 ' + f.vip + ' 天', card) : '') +   // 2026-12-22 用户选 B：猪币、会员卡一格一个；卡上是真的等级、名字、加完以后的到期日
       (f.n && !card ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip && !card ? (P ? P.vipDays(f.vip) : '<p class="gzac-p">会员 +' + f.vip + ' 天</p>') : '');
     if (!html) return;
-    const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示');
+    const m = mask(html + '<div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>好</button></div>', '提示', 'sun');
     if (ROLL && P && f.k === 'restored') rollRun(m, f, vs);
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) { close(m); if (f.k === 'gift') setTimeout(() => askHome(), 400); } });
   }
@@ -1052,7 +1054,7 @@
     return new Promise((res0) => {
       const off = FL ? FL.hold(null, 6e5) : null, res = (v) => { if (off) off(); res0(v); };
       const m = mask((root.GongzhuPig ? loginArt() : ART) + '<b class="gzme-low-t">' + (n ? '接着「' + esc(n) + '」的进度玩？' : '接着原来的进度玩？') + '</b>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-no>不是我</button><button type="button" class="gzmp-btn is-pri" data-yes>接着玩</button></div>', '接着玩');
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-no>不是我</button><button type="button" class="gzmp-btn is-pri" data-yes>接着玩</button></div>', '接着玩', 'day');
       m.addEventListener('click', (e) => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]')) { close(m); res(!!y); } });
     });
   }
@@ -1153,7 +1155,7 @@
     if (document.querySelector('.gzac-m')) { setTimeout(askRelogin, 1500); return; }
     reloginAsked = true;
     const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
-      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
+      '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩', 'day');
     m.dataset.relogin = '1';   // 登上了就自己收掉
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) { ls.set('gzacct.mva', String(Date.now())); close(m); } else if (e.target.closest('[data-login]')) { close(m); login(); } });
   }
@@ -1165,7 +1167,7 @@
     if (IOS && !user() && fresh(local)) {
       if (FL && !turn) { FL.add({ id: 'login', tier: 'who', ord: 1, when: () => !user() && fresh(snapshot()) && !frozen, show: () => homeOpened(1) }); return true; }
       const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
-        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
+        '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩', 'day');
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
       return true;
     }
@@ -1317,7 +1319,7 @@
     if (!b || b !== body.lastElementChild) { if (b) b.remove(); body.insertAdjacentHTML('beforeend', '<button type="button" class="gzac-logout" data-logout>退出账号</button>'); }
   }
   function askOut() {
-    const m = mask(byePig() + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号');
+    const m = mask(byePig() + '<b class="gzme-low-t">退出账号？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>退出</button></div>', '退出账号', 'dim', { w: 300, sh: 136 });
     m.addEventListener('click', async (e) => {
       const pig = e.target.closest('.gzac-bye');
       if (pig) { pig.classList.add('is-awake'); clearTimeout(pig.t); pig.t = setTimeout(() => pig.classList.remove('is-awake'), 1600); return; }
@@ -1333,7 +1335,7 @@
       if (!saved) {
         if (!user()) { sync(); return; }          // 登录刚好失效：照「登录过期」走
         if (choosing) return;                     // 有两份进度要先选
-        const w = mask(netArt() + '<b class="gzme-low-t">网络不可用</b><p class="gzac-p">请稍后再退出账号</p><div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>知道了</button></div>', '网络不可用');
+        const w = mask(netArt() + '<b class="gzme-low-t">网络不可用</b><p class="gzac-p">请稍后再退出账号</p><div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>知道了</button></div>', '网络不可用', 'dim');
         w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-ok]')) close(w); });
         return;
       }

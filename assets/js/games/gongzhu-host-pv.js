@@ -174,7 +174,7 @@
               veil.innerHTML = pauseCard(h, A.isHost());
               const r = veil.querySelector('[data-resume]');
               if (r) r.addEventListener('click', togglePause);
-              if (CARD === 'pig') A.wirePig(veil);
+              if (CARD === 'pig') { A.wirePig(veil); window.GZPop.dress(veil.firstChild, 'eve', { w: 280, sh: 158, pop: false }); }   // 自己有升起来的动画
               // 房主回主页面：替大家解开暂停在 goHomeOnline 里做（走菜单 / 字标回去也一样）
               const hm = veil.querySelector('[data-home]');
               if (hm) hm.addEventListener('click', () => A.goHome());
@@ -270,7 +270,7 @@
       const { html, has } = recHtml();
       A.openDialog('<h2>排行榜</h2>' + html +
         '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
-        (d) => { d.classList.add('gzh-lb-dlg'); if (A.dlgB) d.classList.add('is-cf', has ? 'is-lb' : 'is-lb0'); d.querySelector('[data-close]').addEventListener('click', A.closeDialog); });
+        (d) => { d.classList.add('gzh-lb-dlg'); if (A.dlgB) d.classList.add('is-cf', has ? 'is-lb' : 'is-lb0'); if (!has && window.GZPop) window.GZPop.dress(d, 'day', { w: 236 }); d.querySelector('[data-close]').addEventListener('click', A.closeDialog); });
     }
     /* 战绩三（2026-11-23 用户定、上线）：本房间战绩不放大厅正中，大厅右上角一枚「排行榜」标签，点开是排行榜弹窗 */
     let rank = null;

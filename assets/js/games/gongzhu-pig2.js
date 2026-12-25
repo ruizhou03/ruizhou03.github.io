@@ -109,12 +109,12 @@
 
   const S = {};
   /* ── 确认框 ── */
-  // 重开：猪在两道转着的箭头里小跑
-  S.again = () => wrap('again', svg('<g class="p2-spin" ' + st(5.5, RED) + '><path d="M36 46A79 79 0 0 1 158 40"/><path d="M164 140A79 79 0 0 1 42 146"/><path d="M161 22 159 41 140 39M39 164 41 145 60 147"/></g>' + g('translate(43 47) scale(.73)', g('', walk('calm'), 'p2-bob p2-run'))));
+  // 重开：两道转着的箭头围成一个大圈，猪踩在圈里跑（2026-12-25 用户要弹窗都站在坡上：猪原来悬在圈正中，挪到圈底）
+  S.again = () => wrap('again', svg('<g class="p2-spin" ' + st(5.5, RED) + '><path d="M36 46A79 79 0 0 1 158 40"/><path d="M164 140A79 79 0 0 1 42 146"/><path d="M161 22 159 41 140 39M39 164 41 145 60 147"/></g>' + g('translate(33 67) scale(.84)', g('', walk('calm'), 'p2-bob p2-run'))));
   // 离开：背着小包袱往门里走
   S.leave = () => {
     const sack = '<path d="M104 78 34 20" ' + st(4.4, '#8a5a34') + '/><path d="M34 22c-16 4-24 16-19 27 5 10 24 11 31 1 6-9 1-22-12-28Z" fill="' + RED + '"/><g fill="#f3d9c9"><circle cx="24" cy="40" r="2.400"/><circle cx="36" cy="36" r="2.400"/><circle cx="33" cy="49" r="2.400"/></g><path d="M34 22c-7-1-11-6-9-10 5-1 9 3 9 10Zm0 0c1-7 5-11 10-10 2 5-3 9-10 10Z" fill="#9c2f24"/>';
-    return wrap('leave', svg('<path d="M10 172h180" ' + st(3, '#d8cbb6') + '/>' +
+    return wrap('leave', svg('<path class="p2-gd" d="M10 172h180" ' + st(3, '#d8cbb6') + '/>' +
       '<rect x="122" y="42" width="58" height="130" rx="5" fill="#7a4e2e"/><rect x="128" y="48" width="46" height="124" rx="2" fill="#fbe6ac"/><path d="M174 48 194 38V182L174 172Z" fill="#b98455"/><path d="M178.500 60l10.500-4.500v42l-10.500 1.500ZM178.500 112l10.500.8v44l-10.500-6.300Z" fill="#a06f43"/><circle cx="179" cy="106" r="2.600" fill="#f0c95c"/>' +
       g('', g('translate(-6 81) scale(.78)', g('', walk('calm', sack), 'p2-bob p2-run')), 'p2-go')));
   };

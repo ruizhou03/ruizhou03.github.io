@@ -62,7 +62,7 @@
    '<radialGradient id="bS'+n+'" cx=".45" cy=".3" r=".78"><stop offset="0" stop-color="#fdd2d9"/><stop offset=".62" stop-color="#f5afbb"/><stop offset="1" stop-color="#e48a9c"/></radialGradient>'+
    '<radialGradient id="bN'+n+'" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#f3a0ae"/><stop offset="1" stop-color="#d9738a"/></radialGradient>'+
    '<linearGradient id="bH'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d0453a"/><stop offset="1" stop-color="#7a1e1a"/></linearGradient></defs>'+s;}
-  const star=(x,y,r)=>'<path d="M'+x+' '+(y-r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'Q'+x+' '+y+' '+x+' '+(y+r)+'Q'+x+' '+y+' '+(x-r)+' '+y+'Q'+x+' '+y+' '+x+' '+(y-r)+'Z" fill="#e9c66e"/>';
+  const star=(x,y,r)=>'<path class="gzpg-st" d="M'+x+' '+(y-r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'Q'+x+' '+y+' '+x+' '+(y+r)+'Q'+x+' '+y+' '+(x-r)+' '+y+'Q'+x+' '+y+' '+x+' '+(y-r)+'Z" fill="#e9c66e"/>';
   const hoof=(x,y)=>'<g transform="translate('+x+' '+y+')"><ellipse rx="11" ry="8" fill="#ee9cad"/><path d="M-11 1a11 8 0 0 0 22 0Z" fill="#c96a80"/><path d="M0 1v7" stroke="#a9546a" stroke-width="1.4" stroke-linecap="round"/></g>';
   const shadow='<ellipse cx="100" cy="178" rx="66" ry="6" fill="'+K+'" opacity=".1"/>';
   const check=(x,y,r)=>'<g transform="translate('+x+' '+y+') scale('+(r/17)+')"><circle r="17" fill="#3f7a52" stroke="'+K+'" stroke-width="2.6"/><path d="M-9 0l6.500 6.500 12-13" fill="none" stroke="#fffdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>';
