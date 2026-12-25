@@ -66,12 +66,12 @@
   const vipTag = () => art('0 0 30 30', '<ellipse class="n" cx="15" cy="15" rx="7.4" ry="5.6"/><ellipse class="h" cx="12.3" cy="15" rx="1.5" ry="2.4"/><ellipse class="h" cx="17.7" cy="15" rx="1.5" ry="2.4"/>');
 
   // 大满贯：扁平的金冠（2026-12-25 用户：猪扁平化以后，原来那顶带渐变高光的皇冠也照着改）。画法同猪、羊：整个外形先描一圈，再整块填色，不要渐变 / 高光
-  // 四种花色都在冠上 = 红桃、猪、羊、变压器全吃齐：正中红方块，冠箍上草花、红桃、黑桃
+  // 冠身亮、冠箍深，分界要一眼看得出（用户看图后要求拉开）。四种花色都在冠上 = 红桃、猪、羊、变压器全吃齐：正中红方块，冠箍上草花、红桃、黑桃
   function crown() {
     const PEAKS = '<path d="M25 98 13.5 44Q12.5 37.5 18 41.5L42.5 60.5Q48 64.5 52 59L75.5 26Q80 20 84.5 26L108 59Q112 64.5 117.5 60.5L142 41.5Q147.5 37.5 146.5 44L135 98Z"/>';
     const PEARLS = '<circle cx="13" cy="35" r="8.5"/><circle cx="80" cy="16.5" r="10"/><circle cx="147" cy="35" r="8.5"/>', BAND = '<rect x="16" y="87" width="128" height="30" rx="10"/>';
     return art('0 0 160 124', '<g fill="#a97a2e" stroke="#a97a2e" stroke-width="6.4" stroke-linejoin="round">' + PEAKS + PEARLS + BAND + '</g>' +
-      '<g fill="#efcb72">' + PEAKS + '</g><g fill="#fff6e2">' + PEARLS + '</g><g fill="#dfae4c">' + BAND + '</g>' +
+      '<g fill="#f3d480">' + PEAKS + '</g><g fill="#fff6e2">' + PEARLS + '</g><g fill="#cf9636">' + BAND + '</g>' +
       '<g fill="' + RED + '"><path d="M80 40 93.3 57.5 80 75 66.7 57.5Z"/><path transform="translate(80 102.7) scale(1.15)" d="M0 9C-8 3-9.5-1-9.5-4A4.9 4.9 0 0 1 0-5.6 4.9 4.9 0 0 1 9.5-4C9.5-1 8 3 0 9Z"/></g>' +
       '<g fill="#2a1f24"><g transform="translate(46 101.6) scale(1.08)"><circle cy="-5.2" r="4.5"/><circle cx="-5" cy="1.4" r="4.5"/><circle cx="5" cy="1.4" r="4.5"/><circle r="2.6"/><path d="M0-2 2.8 8h-5.6Z"/></g>' +
       '<path transform="translate(114 103.7) scale(1.08)" d="M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.2L2.7 7.4h-5.4L-1.5 2.3c-.5 1-1.3 1.75-2.2 2.2C-6.3 5.7-9.2 4.1-9.2 1c0-4.2 4.6-7.4 9.2-12Z"/></g>');
