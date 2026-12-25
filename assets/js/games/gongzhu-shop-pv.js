@@ -44,9 +44,10 @@
     CAT.emo = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['ufo', '飞碟', -1], ['fire', '烟花', 10000], ['koi', '锦鲤', -1], ['skate', '滑板', 8000], ['plug', '拔电源', 5000]];   // 哪几样对真人、哪几样对机器人：EMX.SETS；两边都有的买一次两边都能用
     OFF.emo = []; TAB_NAME.emo = '互动';
   }
-  /* 牌面（2026-12-25 用户：整副 52 张都重画了，单独卖，配哪块桌布都行）：画在 gongzhu-cardskin.js，没加载 / ?gzcf=0 就没有这一栏。只在新布局里卖 */
+  /* 牌面（2026-12-25 用户：整副 52 张都重画了，单独卖，配哪块桌布都行）：画在 gongzhu-cardskin.js，没加载 / ?gzcf=0 就没有这一栏。只在新布局里卖。
+   * 千里江山和同名的牌背、桌布一样是会员专属、不单卖（2026-12-25 用户）；上线头半天卖过 15,000，买过的人在 own 里，一直能用 */
   if (root.GongzhuCardSkin && root.GongzhuCardSkin.ON) {
-    CAT.face = [['std', '经典', 0], ['shan', '千里江山', 15000], ['qing', '晴山', 15000], ['pond', '荷塘', 15000], ['snow', '雪地', 15000], ['wheat', '麦田', 15000]].filter(([id]) => id === 'std' || window.GongzhuCardSkin.has(id));
+    CAT.face = [['std', '经典', 0], ['shan', '千里江山', -1], ['qing', '晴山', 15000], ['pond', '荷塘', 15000], ['snow', '雪地', 15000], ['wheat', '麦田', 15000]].filter(([id]) => id === 'std' || window.GongzhuCardSkin.has(id));
     OFF.face = []; TAB_NAME.face = '牌面';
   }
   const FELT = {
@@ -224,6 +225,7 @@
 
     // ── 外观套到牌桌上 ──
     const isVip = (cat, id) => (CAT[cat].find((x) => x[0] === id) || [])[2] < 0;   // 会员专属款（价 -1）
+    const byVip = (cat, id) => isVip(cat, id) && !d.own[cat].includes(id);   // 靠会员才能用着的：自己买下过的不算（千里江山牌面单卖过半天）
     let trying = null;   // 全屏预览正在牌桌上试的那款：{ felt } 或 { face }（见 openFull）
     function applyLooks() {
       const h = document.documentElement;
@@ -236,7 +238,7 @@
       h.dataset.gzft = ft;   // 结算页、领奖台的布景跟着桌布走（gongzhu-day-pv.js settle / podium）
       const tf = (trying && trying.felt) || ft;
       if (t) { t.style.cssText += ';' + feltCss(tf); t.classList.toggle('is-art', !!(FELT[tf] || FELT.paper).art); t.classList.toggle('is-qing', tf === 'qing'); }
-      if (CAT.face && api.skin) api.skin.set((trying && trying.face) || d.use.face);
+      if (CAT.face && api.skin) api.skin.set((trying && trying.face) || (byVip('face', d.use.face) && !vipOn() ? 'std' : d.use.face));
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在
       h.classList.toggle('gzsh-vip', vipOn());
       h.classList.toggle('gzsh-vt1', vipOn() && vtier() === 1); h.classList.toggle('gzsh-vt2', vipOn() && vtier() === 2);
@@ -414,7 +416,7 @@
 
     // ═════ 商店 ═════
     const has = (cat, id) => all() || d.own[cat].includes(id) || (isVip(cat, id) && vipOn());
-    const using = (cat) => (isVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
+    const using = (cat) => (byVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
     const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || using(cat) === id || (p >= 0 && d.own[cat].includes(id)))
       .filter(([id]) => cat !== 'emo' || EMX.SETS[emoWho].includes(id))
       .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : cat === 'emo' ? EMX.SETS[emoWho].indexOf(a[0]) - EMX.SETS[emoWho].indexOf(b[0]) : 0));
@@ -451,7 +453,8 @@
      * 两行都是「猪币 + 数」、一样大，每行各自居中（看图选的）；原价淡、划掉，会员价红。单写会员价的金色小牌、小牌底下再写原价、两行一大一小靠左，用户都说不好看。
      * 底下的购买键（dealHtml）和购买弹窗里的金色横条同一个样子，用户要保留 */
     const offHtml = (p) => '<span class="gzsh-off"><span>' + coin() + '<s>' + fmt(p) + '</s></span><span>' + coin() + '<b>' + fmt(costOf(p)) + '</b></span></span>';
-    const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + '<s>' + fmt(p) + '</s></span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
+    const wasHtml = (p) => '<span class="gzsh-was">' + coin() + '<s>' + fmt(p) + '</s></span>';   // 划掉的原价也带猪币，和小格里一样
+    const dealHtml = (p) => '<span class="l">购买' + priceHtml(costOf(p)) + wasHtml(p) + '</span><b class="r">会员 ' + offTxt(rate().off) + '</b>';
     function tileHtml(cat, [id, nm, p]) {
       const own = has(cat, id), use = using(cat) === id, sel = (pick || using(tab)) === id;
       const pv = cat === 'emo' ? emoIc(id) : cat === 'face' ? '<i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i>' : cat === 'back' ? backHtml(id, 'tile') : cat === 'felt' ? '<i class="gzsh-felt" style="' + feltCss(id, LAY && DAY() ? 'mini' : 'tile') + '"></i>' : '<i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</i>';
@@ -1177,11 +1180,13 @@
     let vc = null;
     // 会员专属的两样互动，排在外观后面（六格两排）
     const emoLk = (lk) => (EMX && LAY && DAY() ? CAT.emo.filter((x) => x[2] < 0).map(([id, nm]) => lk('emo', id, '<i class="gzvc-pv">' + emoIc(id) + '</i>', nm + '互动')).join('') : '');
-    const looksHtml = (lk) => { const more = emoLk(lk); return '<section class="gzvc-sec"><h3><span>会员专属' + (more ? '' : '外观') + '</span></h3><div class="gzvc-looks' + (more ? ' is-6' : '') + '">' +
+    // 千里江山牌面（2026-12-25 用户）：和同名的牌背、桌布排在一起
+    const faceLk = (lk) => (CAT.face && LAY && DAY() ? CAT.face.filter((x) => x[2] < 0).map(([id, nm]) => lk('face', id, '<i class="gzvc-pv"><i class="gzsh-fc1">' + faceHtml(id, [COVER[id] || 11]) + '</i></i>', nm + '牌面')).join('') : '');
+    const looksHtml = (lk) => { const more = faceLk(lk) + emoLk(lk); return '<section class="gzvc-sec"><h3><span>会员专属' + (more ? '' : '外观') + '</span></h3><div class="gzvc-looks' + (more ? ' is-6' : '') + '">' +
       lk('back', 'vip', '<i class="gzvc-pv">' + backHtml('vip', 'tile') + '</i>', '墨金牌背') +
       lk('back', 'shan', '<i class="gzvc-pv">' + backHtml('shan', 'tile') + '</i>', '千里江山牌背') +
-      lk('felt', 'vip', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip', 'tile') + '"></i></i>', '千里江山桌布') +
-      lk('frame', 'vip', '<i class="gzvc-pv"><i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg('vip') + '</i></i>', '会员金框') + more + '</div></section>'; };
+      lk('felt', 'vip', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip', 'tile') + '"></i></i>', '千里江山桌布') + faceLk(lk) +
+      lk('frame', 'vip', '<i class="gzvc-pv"><i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg('vip') + '</i></i>', '会员金框') + emoLk(lk) + '</div></section>'; };
     function vcHtml() {
       const on = vipOn(), now = Date.now();
       const since = d.vsince || (d.vip ? d.vip - 30 * 864e5 : now), day = Math.max(1, Math.floor((now - since) / 864e5) + 1);
@@ -1264,7 +1269,7 @@
       const perks = '<section class="gzvc-sec">' + was + '<h3><span>' + '开通后可享受会员权益' + '</span></h3><div class="gzvc-today is-6 is-pre">' +
         tile(PERK_IC.sg, '每日签到', '奖励', '×' + r0.sg, 100) + tile(PERK_IC.tk, '每日任务', '奖励', '×' + r0.tk, 100) +
         tile(PERK_IC.mk, '补签免广告', '每日', VT_MK[0] + '<i> 次</i>', 100) + tile(G.ink('shop'), '商店', '', offTxt(r0.off).replace(' 折', '<i> 折</i>'), 100) + '</div></section>';
-      const lk = (cat, id, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + LOCK + '会员专享</small></button>';
+      const lk = (cat, id, pv, nm) => '<button type="button" class="gzvc-lk is-lock" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small class="gzvc-lock">' + (has(cat, id) ? '已解锁' : LOCK + '会员专享') + '</small></button>';
       const looks = looksHtml(lk);
 
       /* 2026-12-13 用户：没开过的，资历只放三张卡（金卡下面已写「开通即得」），不要进度条、不写累计、不提示升档；
