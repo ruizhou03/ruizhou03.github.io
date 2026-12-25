@@ -234,7 +234,9 @@
    *   ① 不轮到我、或这一墩还在收的时候点手牌：先抬起来（再点一下放下），轮到我时能出就留着、不能出就放下，不会替我打出去。见 preSelect
    *   ② 按下去有变化、手机漏掉的那一下补上：gongzhu-tap.js
    *   ③ 「继续对局」点下去不再卡住：见 digitsW
-   *   ④ 手指一碰到手牌就抬起 / 放下，不等松手（同日用户：变灰到跳起「有一些延迟」）；打出去仍等松手。见 cardDown */
+   *   ④ 手指一碰到手牌就抬起 / 放下，不等松手（同日用户：变灰到跳起「有一些延迟」）；打出去仍等松手。见 handDown
+   *   ⑤ 同日上午用户：出牌时手牌莫名抖一下、反应钝——赢了这一墩、桌上还在收牌时点第二下，记着，一能出就打出去（原来会把牌放下）；
+   *      手牌不再每走一步整排重画（renderHand 里留着原来的牌只改位置和明暗），出牌后合拢也就不会走到一半又冲一下 */
   const GZTAP = new URLSearchParams(location.search).get('gztap') !== '0';
   /* ?gzsca=b（2026-12-17 用户报，预览）：别家只吃红桃、6–9 张时（自己那一栏放不下「红桃 + 分」、但红桃一行还放得下），
    *   红桃换到第二行、本局分孤零零留在第一行，看着像写在红桃上面。改成分一律写在红桃下面（和 10 张以上时一样） */
@@ -929,6 +931,7 @@
       const f = tableCard(+el.dataset.card);
       el.classList.toggle('has-skin', f.classList.contains('has-skin'));
       el.replaceChildren(...f.childNodes);
+      if (el._fk !== undefined) el._fk = faceKey();
     });
   }
   const HEART_ACE_FACE = '<svg viewBox="0 0 100 92" aria-hidden="true">' +
@@ -1887,11 +1890,31 @@
     void els.play.offsetWidth;
     els.play.style.transition = '';
   }
+  let handOf = null;   // 手牌区现在画的是哪一局
+  const faceKey = () => (match && match.tutorial ? 't' : '') + (document.documentElement.dataset.gzcf || '');   // 牌面换了才重画那张牌，见 tableCard
+  function handCard(c, fk) {
+    const el = tableCard(c);
+    el._fk = fk;
+    el.setAttribute('role', 'option');
+    el.setAttribute('aria-label', cardName(c));
+    el.addEventListener('click', (e) => { if (!e.gzTook) onCardTap(c, el); });
+    el.addEventListener('animationend', (e) => { if (e.target === el) el.classList.remove('nope'); });   // 抖完就摘掉，不然收起牌桌再回来会又抖一遍
+    return el;
+  }
+  // 这张牌的位置挪了：从现在看得见的地方滑过去。正滑着又挪，接着滑；位置没变的不碰它
+  function slideCard(el, dx) {
+    const a = el._slide, go = a && a.playState === 'running' ? parseFloat(getComputedStyle(el).translate) || 0 : 0;
+    if (a) a.cancel();
+    el._slide = dx ? el.animate([{ translate: (dx + go).toFixed(1) + 'px 0px' }, { translate: '0px 0px' }], { duration: 240, easing: 'cubic-bezier(.25, .8, .35, 1)' }) : null;
+  }
   function renderHand() {
     const r = match.round;
     bandFor(r);
-    let was = (GZPLAY.fly || GZSLIDE) && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
-    els.hand.innerHTML = '';
+    // 同一局里手牌留着原来的节点，只改位置 / 明暗 / 抬没抬：整排重画在慢手机上一次要卡 0.1–0.2 秒（带画的牌面更久），正在动的牌也会从头再动一遍
+    const keep = GZTAP && r && r === handOf && !watching() && !GZPLAY.fly;
+    handOf = r;
+    let was = !keep && (GZPLAY.fly || GZSLIDE) && !ov.deal ? handRects() : null;   // 出牌预览：记下每张牌现在在哪，重画后从原处滑过去（FLIP）
+    if (!keep) els.hand.innerHTML = '';
     if (!r) { els.play.disabled = true; if (GZBTN) els.play.classList.add('is-away'); return; }
     if (watching()) { renderWatchHand(r); return; }
     const hold = ov.deal && DEAL_B ? ov.deal : null;   // 发牌预览 b：整手牌的位置先留好，没到手的先藏着
@@ -1903,9 +1926,11 @@
     const legal = exposing ? R.EXPOSABLE.filter((c) => hand.includes(c) && !ov.held.includes(c)) : myTurn ? myLegal(r) : hand;
     // 手牌大小（?gzcover=b 的设置里：小 / 中 / 大）：只放大缩小我自己的手牌，牌桌其它不动；挤不下就叠得更紧
     const u = (parseFloat(getComputedStyle(els.app).getPropertyValue('--u')) || 56) * handScale();
-    els.hand.style.setProperty('--hu', u.toFixed(1) + 'px');
+    const hu = u.toFixed(1) + 'px';
+    if (els.hand.style.getPropertyValue('--hu') !== hu) els.hand.style.setProperty('--hu', hu);   // 一样也写一遍的话，整手牌的样式都要重算
     const W = els.hand.clientWidth;
-    if (GZSLIDE && !GZPLAY.fly) { if (Math.abs(W - slideW) > 0.5 || Math.abs(u - slideU) > 0.05) was = null; slideW = W; slideU = u; }
+    let slide = keep && GZSLIDE && !ov.deal && CAN_TRANSLATE && !reduceMotion();
+    if (GZSLIDE && !GZPLAY.fly) { if (Math.abs(W - slideW) > 0.5 || Math.abs(u - slideU) > 0.05) { was = null; slide = false; } slideW = W; slideU = u; }
     const n = hand.length;
     let gaps = 0;
     for (let i = 1; i < n; i++) if (R.suitOf(hand[i]) !== R.suitOf(hand[i - 1])) gaps++;
@@ -1917,31 +1942,47 @@
     if (GZTEACH) els.hand.classList.toggle('is-quiz', quizOn());
     // 只剩一张能出（比如开局的 ♠2）就直接替我选好
     if ((GZPLAY.one || GZTAP) && myTurn && selected >= 0 && !legal.includes(selected)) selected = -1;   // 先选好的那张轮到我时不能出：放下
-    if (myTurn && !wasTurn) turnAt = performance.now();
-    wasTurn = myTurn;
+    // 已经领出了花色，先抬着的那张不能跟：当场放下（不等轮到我那一刻才忽然掉下去）
+    if (GZTAP && !match.tutorial && !exposing && selected >= 0 && r.trick.length && r.turn !== 0 && !R.legalFor(r, 0).includes(selected)) selected = -1;
+    const mine = !match.exposing.length && !R.isRoundOver(r) && r.turn === 0;   // 上家的牌一落桌就算轮到我，不等收完
+    if (mine && !wasMine) turnAt = performance.now();
+    wasMine = mine;
     if (myTurn && legal.length === 1 && selected < 0 && !(GZPLAY.one && one.noSel === turnKey())) selected = legal[0];
+    const fk = faceKey(), old = new Map();
+    let at = null, dblNew = false;
+    [...els.hand.children].forEach((el) => {
+      const c = el._fk === fk && el.dataset.card !== undefined ? +el.dataset.card : -1;
+      if (hand.includes(c)) old.set(c, el); else el.remove();
+    });
     hand.forEach((c, i) => {
       if (i > 0 && R.suitOf(c) !== R.suitOf(hand[i - 1])) x += gapW;
-      const el = tableCard(c);
-      el.style.left = x.toFixed(1) + 'px';
-      el.style.zIndex = String(i + 1);
-      el.setAttribute('role', 'option');
-      el.setAttribute('aria-label', cardName(c));
-      if ((myTurn || exposing) && !legal.includes(c) && !(exposing && ov.held.includes(c))) { el.classList.add('is-illegal'); el.setAttribute('aria-disabled', 'true'); }
-      if (isExposedCard(c) || (exposing && exposePick.includes(c)) || ov.held.includes(c)) el.classList.add('is-exposed');
-      if (c === suggestCard && myTurn || (exposing && quizOn() && legal.includes(c) && !exposePick.includes(c))) el.classList.add('is-suggest');
-      if (exposing ? exposePick.includes(c) : c === selected) { el.classList.add('selected'); el.setAttribute('aria-selected', 'true'); }
-      el.addEventListener('click', (e) => { if (!e.gzTook) onCardTap(c, el); });
-      if (GZTAP) {
-        el.addEventListener('touchstart', (e) => { if (e.touches.length === 1) cardDown(c, el); }, { passive: true });
-        el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && !e.button) cardDown(c, el); });
+      const el = old.get(c) || handCard(c, fk);
+      if (c === R.DOUBLER && !old.has(c)) dblNew = true;
+      const lx = x.toFixed(1);
+      if (el._x !== lx) {
+        if (el._x !== undefined) slideCard(el, slide ? el._x - lx : 0);
+        el._x = lx;
+        el.style.left = lx + 'px';
       }
-      if (hold && !hold.mine.includes(c)) el.style.visibility = 'hidden';
-      els.hand.appendChild(el);
+      if (el.style.zIndex !== String(i + 1)) el.style.zIndex = String(i + 1);
+      const mark = (k, on) => el.classList.toggle(k, !!on);
+      const bad = (myTurn || exposing) && !legal.includes(c) && !(exposing && ov.held.includes(c));
+      mark('is-illegal', bad);
+      if (bad) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
+      mark('is-exposed', isExposedCard(c) || (exposing && exposePick.includes(c)) || ov.held.includes(c));
+      mark('is-suggest', c === suggestCard && myTurn || (exposing && quizOn() && legal.includes(c) && !exposePick.includes(c)));
+      const up = exposing ? exposePick.includes(c) : c === selected;
+      mark('selected', up);
+      if (up) el.setAttribute('aria-selected', 'true'); else el.removeAttribute('aria-selected');
+      mark('is-queued', up && isQueued(c));
+      el.style.visibility = hold && !hold.mine.includes(c) ? 'hidden' : '';
+      const next = at ? at.nextSibling : els.hand.firstChild;
+      if (el !== next) els.hand.insertBefore(el, next);
+      at = el;
       x += step;
     });
     syncHeartsX2();
-    dblResume(0);
+    if (dblNew || !keep) dblResume(0);   // 牌还是原来那张：正演着的变色接着演，不用重来
     if (was) flipHand(was);
     // 出牌键乙：明牌一结束两颗键一起原地淡出——先把「不明牌」藏掉的话，「明牌」会先跳到正中再淡掉，看着闪一下
     const away = !!GZBTN && !(myTurn || exposing);
@@ -1987,7 +2028,7 @@
     }
     if (away) { if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length); return; }   // 见上：淡出时保持原样，下次轮到我再换成「出牌」
     els.play.hidden = false;
-    els.play.textContent = '出牌';
+    if (els.play.textContent !== '出牌') els.play.textContent = '出牌';
     els.play.disabled = !(myTurn && selected >= 0 && legal.includes(selected));
     if (GZPLAY.one) oneHook(r, myTurn, legal, hand.length);
   }
@@ -2298,7 +2339,7 @@
     guideCheck();
     if (match.exposing.length) { exposeStep(); return; }
     renderSeats();
-    if (r.turn === 0 && !AUTO && !autopilot) { busy = false; renderHand(); if (showing) { showMine(); return; } startClock(0, onMyTimeout); dingMyTurn(); return; }
+    if (r.turn === 0 && !AUTO && !autopilot) { busy = false; renderHand(); if (showing) { showMine(); return; } if (playQueued()) return; startClock(0, onMyTimeout); dingMyTurn(); return; }
     busy = true;
     renderHand();
     const started = performance.now();
@@ -2765,29 +2806,87 @@
     }
   }
 
-  /* 手指一碰到牌就动手（?gztap=0 回到松手才动）：抬起、放下、点选要明的牌、点了不能出的抖一下——都是能反悔的。
-   * 已经抬着、再点一下就打出去的，仍等松手（滑开手指还能反悔）；收回托管、教程里点一下继续，也照旧等松手。
-   * 这一下已经算过了，松手时浏览器补来的 click 要收掉，不然抬起来的牌会接着被打出去 */
-  let downAt = -1e9, took = false;   // 这一下是什么时候碰到的；已经算过了没有
-  function cardDown(c, el) {
-    downAt = performance.now();
-    took = false;
-    if (!match || !match.round || (match.online && onlineAuto()) || autopilot || (match.tutorial && coachNext)) return;
-    const r = match.round;
-    if (!exposingMe() && !busy && r.turn === 0 && selected === c) return;
-    took = !!onCardTap(c, el);
-    if (took && window.GZ_TAPFIX) window.GZ_TAPFIX.taken();   // 牌自己已经动了，不用再变灰，也不用补点
+  /* 点手牌（?gztap=0 回到只认浏览器的 click）：
+   *   手指一碰到就办的——抬起、放下、点选要明的牌、点了不能出的抖一下，都是能反悔的；
+   *   松手才办的——已经抬着、再点一下打出去（滑开手指还能反悔）。不等浏览器的 click：它来得慢，牌一挪它还会丢。
+   * 浏览器随后补来的 click 一律收掉（eatTill），不然一下会算两下。收回托管、教程里点一下继续，照旧走 click */
+  let eatTill = 0, played = { t: -1e9, x: 0, y: 0 };   // 上一张牌是什么时候、点在哪儿打出去的
+  function cardAt(target, x, y) {
+    // 抬着的牌脚下露出来的是它左边那张：点在那一截上，要的还是抬着的这张
+    for (const el of els.hand.querySelectorAll('.gz-card.selected')) {
+      const b = el.getBoundingClientRect(), n = el.nextElementSibling;
+      if (x >= b.left && x < (n ? Math.min(b.right, n.getBoundingClientRect().left) : b.right) && y >= b.top) return el;
+    }
+    return target.closest && target.closest('.gz-hand .gz-card[data-card]');
   }
-  addEventListener('touchstart', () => { took = false; }, { capture: true, passive: true });
-  addEventListener('pointerdown', () => { took = false; }, true);
-  els.app.addEventListener('click', (e) => {
-    if (!took || !e.isTrusted || !e.detail) return;   // detail 0 = 键盘按的
-    took = false;
-    e.gzTook = true;
-    if (match && match.tutorial) e.stopPropagation();   // 教程：刚才那一下可能已经换到下一句了，别再当成「继续」
-  }, true);
+  function handDown(target, x, y) {
+    if (!match || !match.round || watching()) return null;
+    const el = cardAt(target, x, y);
+    if (!el || el.dataset.card === undefined) return null;
+    const c = +el.dataset.card, r = match.round, g = { c, el, x, y, t: performance.now(), act: '' };
+    if ((match.online && onlineAuto()) || autopilot || (match.tutorial && coachNext)) return g;
+    if (g.t - played.t < 380 && Math.hypot(x - played.x, y - played.y) < 44) g.act = 'none';   // 牌刚从这儿打出去，手快多点的那一下：旁边那张刚滑到手指底下，别把它抬起来
+    else if (selected === c && r.turn === 0 && !(busy && match.tutorial) && !match.exposing.length && !ov.deal && !R.isRoundOver(r)) g.act = 'play';
+    else if (onCardTap(c, el)) g.act = 'done';
+    if (g.act && window.GZ_TAPFIX) window.GZ_TAPFIX.taken(g.act === 'play' && el.contains(target));   // 牌自己会动，不用再变灰，也不用补点；要打出去的那一下，按着时暗一点
+    return g;
+  }
+  function handUp(g, moved) {
+    eatTill = g.act ? performance.now() + 700 : 0;
+    if (g.act !== 'play' || moved || performance.now() - g.t > 900 || !match || !match.round || selected !== g.c) return;
+    if (playOrQueue(g.c, g.t)) played = { t: performance.now(), x: g.x, y: g.y };
+  }
+  // 抬着的牌再点一下 = 打出去。上家的牌刚落桌那一瞬点的不算（那一下多半是想放下，打出去就收不回了）；桌上还在收牌：先记着，一能出就打
+  let queued = null;
+  const isQueued = (c) => !!queued && queued.c === c && queued.k === turnKey();
+  function playOrQueue(c, t) {
+    if (t - turnAt < 180) return false;
+    if (!busy) { queued = null; playSelected(); return true; }
+    if (match.online && online.st.game && online.st.game.paused) return false;
+    if (!myLegal(match.round).includes(c)) { shake(els.hand.querySelector('.gz-card[data-card="' + c + '"]')); return false; }
+    queued = { c, k: turnKey() };
+    snd('pick');
+    renderHand();
+    return true;
+  }
+  function playQueued() {
+    const c = queued && isQueued(queued.c) ? queued.c : -1;
+    queued = null;
+    if (c < 0 || c !== selected || busy || autopilot || !els.mask.hidden || panelOn()) return false;
+    playSelected();
+    return busy;
+  }
+  if (GZTAP) {
+    els.hand.addEventListener('touchstart', (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const t = e.changedTouches[0], raw = e.target, g = handDown(raw, t.clientX, t.clientY);
+      if (!g) return;
+      eatTill = g.act ? Infinity : 0;
+      // 挂在被按的东西自己身上：它半路被拿掉的话，松手的消息只发给它
+      let moved = false;
+      const mine = (ev) => [...ev.changedTouches].find((k) => k.identifier === t.identifier);
+      const move = (ev) => { const m = mine(ev); if (m && Math.hypot(m.clientX - g.x, m.clientY - g.y) > 18) moved = true; };
+      const off = () => { raw.removeEventListener('touchmove', move); raw.removeEventListener('touchend', end); raw.removeEventListener('touchcancel', end); };
+      const end = (ev) => { if (!mine(ev)) return; off(); handUp(g, moved || ev.type === 'touchcancel'); };
+      raw.addEventListener('touchmove', move, { passive: true });
+      raw.addEventListener('touchend', end);
+      raw.addEventListener('touchcancel', end);
+    }, { passive: true });
+    els.hand.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button) return;
+      const g = handDown(e.target, e.clientX, e.clientY);
+      if (!g) return;
+      eatTill = g.act ? Infinity : 0;
+      addEventListener('pointerup', (ev) => handUp(g, Math.hypot(ev.clientX - g.x, ev.clientY - g.y) > 18), { once: true, capture: true });
+    });
+    els.app.addEventListener('click', (e) => {
+      if (!e.isTrusted || !e.detail || performance.now() > eatTill || !els.hand.contains(e.target)) return;   // detail 0 = 键盘按的
+      e.gzTook = true;
+      if (match && match.tutorial) e.stopPropagation();   // 教程：刚才那一下可能已经换到下一句了，别再当成「继续」
+    }, true);
+  }
 
-  // 这一下有没有管用（抬起 / 放下 / 点选 / 抖一下）：管用就返回 true，见 cardDown
+  // 这一下有没有管用（抬起 / 放下 / 点选 / 抖一下）：管用就返回 true，见 handDown
   function onCardTap(c, el) {
     if (match.online && onlineAuto()) { onlineAct('auto', { on: false }); return; }
     if (autopilot) { setAutopilot(false); return; }
@@ -2802,35 +2901,19 @@
       return true;
     }
     const r = match.round;
-    if (preSelect(c, r)) return true;   // 出牌预览（?gzplay=one-*）：别人出牌时先抬起一张
+    if (preSelect(c, r, el)) return true;   // 还没轮到我：先抬起 / 放下
     if (busy || !r || R.isRoundOver(r) || r.turn !== 0) return;
     if (!myLegal(r).includes(c)) { shake(el); return true; }
     if (selected === c) {
-      const at = performance.now() - downAt < 1500 ? downAt : performance.now();   // 按手指碰到的那一刻算，不按松手算
-      if (GZTAP && at - turnAt < 200) return;   // 刚好在轮到我的那一瞬点第二下：多半是想放下，别当成打出去
-      playSelected(); return;
+      if (GZTAP) playOrQueue(c, performance.now()); else playSelected();
+      return;
     }
     selected = c;
     snd('pick');
-    if (!liftInPlace()) renderHand();
+    queued = null;
+    renderHand();
     return true;
   }
-  // 只是换一张抬着：在原来那排牌上改就行，不用整排重画（慢手机上重画要几十毫秒，手指按着的牌也不会被换掉）
-  function liftInPlace() {
-    const r = match.round;
-    if (!GZTAP || GZPLAY.one || match.tutorial || ov.deal || exposingMe() || suggestCard >= 0) return false;
-    if (wasTurn !== (!match.exposing.length && !R.isRoundOver(r) && r.turn === 0 && !busy)) return false;
-    const row = [...els.hand.querySelectorAll('.gz-card[data-card]')];
-    if (row.length !== r.hands[0].length || !row.every((el) => r.hands[0].includes(+el.dataset.card))) return false;
-    row.forEach((el) => {
-      const on = +el.dataset.card === selected;
-      el.classList.toggle('selected', on);
-      if (on) el.setAttribute('aria-selected', 'true'); else el.removeAttribute('aria-selected');
-    });
-    if (wasTurn) els.play.disabled = selected < 0;
-    return true;
-  }
-
   // 不能出：抖一下，亮着的那些就是能出的
   function shake(el) {
     snd('nope');
@@ -3026,16 +3109,21 @@
     }, GZPLAY.one === 'c' ? 560 : 380);
   }
   // 别人出牌（或这一轮还在收）时点手牌：先抬起 / 放下，不出
-  let preAt = 0, turnAt = 0, wasTurn = false;   // 上次先抬起是什么时候；什么时候轮到我的
-  function preSelect(c, r) {
+  let preAt = 0, turnAt = 0, wasMine = false;   // 上次先抬起是什么时候；什么时候轮到我的（上家的牌落桌那一刻）
+  function preSelect(c, r, el) {
     if (!(GZPLAY.one || (GZTAP && !match.demo)) || !r || match.tutorial || ov.deal || R.isRoundOver(r) || match.exposing.length || watching()) return false;
     if (r.turn === 0 && !busy) return false;
     if (autopilot || !r.hands[0].includes(c)) return false;
-    if (GZTAP && selected === c && performance.now() - preAt < 260) return true;   // 急着连点两下：还是抬着，别又放下去
+    if (GZTAP) {
+      if (selected !== c && (r.turn === 0 || r.trick.length) && !R.legalFor(r, 0).includes(c)) { shake(el); return true; }   // 已经知道出不了：现在就说，别抬起来过一会儿又掉下去
+      if (selected === c && r.turn === 0) { playOrQueue(c, performance.now()); return true; }
+      if (selected === c && performance.now() - preAt < 260) return true;   // 急着连点两下：还是抬着，别又放下去
+    }
     preAt = performance.now();
+    queued = null;
     selected = selected === c ? -1 : c;
     snd('pick');
-    if (!liftInPlace()) renderHand();
+    renderHand();
     return true;
   }
   // 点牌桌空白处：放下选中的牌（这一手里就不再替我选上）
@@ -7660,6 +7748,7 @@
     if (gv.phase !== 'playing') return;
     busy = !(r.turn === 0 && gv.legal.length > 0) || !!gv.paused;   // 房主暂停：谁都不能出
     renderSeats(); renderHand();
+    if (!busy && playQueued()) return;
     startClock(r.turn, null, remainMs(gv));
     if (gv.paused) holdClock();   // 暂停：钟停在暂停那一刻（继续时服务器把截止时刻整体后移，按新快照重新走）
     else if (!busy) dingMyTurn();
