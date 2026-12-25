@@ -109,13 +109,14 @@
 
   const S = {};
   /* ── 确认框 ── */
-  // 重开：洗牌，牌一张张从左手翻到右手（2026-12-25 用户嫌箭头圈着猪「不好看」）。两头各垫一张不动的，中间那几张每次往右挪一格，首尾正好接上
+  // 重开：趴在一颗大按钮上往下一按，按钮弹回来、箭头转一圈（2026-12-25 用户先后嫌箭头圈着猪、猪洗牌都不好看）
   S.again = () => {
-    const N = 8, A = 47, STEP = A * 2 / N, H = [61, 118, 30, 128, 47, 150], w = 27, h = 38;
-    const back = '<rect x="' + -w / 2 + '" y="' + -h / 2 + '" width="' + w + '" height="' + h + '" rx="4" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2"/><rect x="' + (3.4 - w / 2) + '" y="' + (3.4 - h / 2) + '" width="' + (w - 6.8) + '" height="' + (h - 6.8) + '" rx="2" fill="' + RED + '"/><ellipse rx="6.200" ry="4.600" fill="#f3d9a0"/><g fill="' + RED + '"><ellipse cx="-2.300" rx="1.100" ry="1.700"/><ellipse cx="2.300" rx="1.100" ry="1.700"/></g>';
-    const card = (i, cls) => g('rotate(' + f(-A + STEP * i) + ' 100 196)', g('', g('translate(100 128)', back), cls));
-    let cards = card(0); for (let i = 0; i < N; i++) cards += card(i, 'p2-riff');
-    return wrap('again', svg(shadow() + sit('happy', { front: limbs(H) + cards, arms: hands(H) })));
+    const id = 'p2a' + (++seq), dk = '#7a2018', grip = g('translate(2 8)', paw) + g('translate(-2 8)', mir(paw, 200));
+    const turn = '<g ' + st(4.8, CREAM) + '><path d="M10.300-3.700A11 11 0 1 0 11 1.300"/><path d="M11.200-11.200V-3.300H3.300"/></g>';
+    return wrap('again', svg('<defs><clipPath id="' + id + '"><path d="M-40-60H240V168H-40Z"/></clipPath></defs>' + shadow(100, 72) +
+      '<g clip-path="url(#' + id + ')">' + g('', sit('', { feet: false, heads: headAt(head('happy'), 100, 56, .92), arms: '' }), 'p2-push') + '</g>' +   // 裁掉底座下面：往下按的时候肚子别从底下露出来
+      g('', '<path d="M47 153V141C47 119 70 109 100 109S153 119 153 141V153Z" fill="' + RED + '" stroke="' + dk + '" stroke-width="2.600" stroke-linejoin="round"/><path d="M61 132c4-8 13-13 24-14.500" ' + st(4, '#d9695c') + '/>' + g('translate(100 132)', g('', turn, 'p2-turn')), 'p2-btn') +
+      '<path d="M40 150H160a8 8 0 0 1 8 8v9a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8v-9a8 8 0 0 1 8-8Z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="2.600"/><path d="M41 157H159" ' + st(2.4, '#f7e2a6') + '/>' + g('', grip, 'p2-push')));
   };
   // 离开：背着小包袱往门里走
   S.leave = () => {
@@ -137,30 +138,34 @@
     return wrap('rank0', svg(step(16, 134, 2, '#b9b2a6') + step(128, 140, 3, '#cf9f77') + step(72, 120, 1, '#e0b554') +
       g('translate(31 5) scale(.69)', sit('hmm')) + g('translate(162 40)', g('', '<path d="M-8-8a8 8 0 1 1 11.500 7.200C.8.500 0 2 0 4.800" ' + st(4.6, RED) + '/><circle cy="12.500" r="3" fill="' + RED + '"/>', 'p2-q'))));
   };
-  /* 分数清零：猪举着记分牌，拿一块大橡皮把分数从右往左擦掉，擦回来露出 0（2026-12-25 用户：「清零」要做得更明显；图标也是橡皮）。
+  /* 分数清零：猪举着记分牌，拿一块大橡皮来回蹭，蹭到哪、数字才少到哪，擦干净了冒出 0（2026-12-25 用户：「清零」要做得更明显，擦的轨迹要像真的；图标也是橡皮）。
    * o = { n: 牌上的数, pos: 正分, ok: 通过了, no: 没通过 }。通过 = 只剩 0、猪笑；没通过 = 分数原样、猪发愁。
-   * 橡皮、胳膊、数字的裁边走同一张时间表 RUB（[第几成, 橡皮的 x]），用 SVG 自己的动画：胳膊要跟着弯，CSS 做不到（Safari 不认 d 的过渡） */
-  const RUB = [[0, 180], [.1, 180], [.17, 124], [.21, 142], [.28, 92], [.32, 110], [.4, 60], [.47, 60], [.62, 180], [.95, 180], [1, 180]], RUB_L = 6;   // RUB_L：前几段是往左擦
+   * P = 橡皮头走的折线（斜着蹭，每个来回往左挪一点，数字越长来回越多）。橡皮、胳膊、擦痕都按 P 的拐点走同一张时间表，所以永远对得上；
+   * 擦痕 = 沿着 P 画出来的一道和牌子同色的粗线。用 SVG 自己的动画：胳膊要跟着弯，CSS 做不到（Safari 不认 d 的过渡） */
   S.reset = (o) => {
     const H = [60, 118, 34, 124, 43, 142], n = String(o.n), size = n.length > 5 ? 27 : n.length > 4 ? 31 : 36, id = 'p2r' + (++seq);
-    const live = !o.ok && !o.no, run = live && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const num = (h, col, c) => '<text x="100" y="' + f(141 + size * .345) + '" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="' + size + '" fill="' + col + '"' + (c ? ' clip-path="url(#' + id + c + ')"' : '') + '>' + h + '</text>';
-    const was = (c) => num(n, o.pos ? '#2f7a4f' : RED, c), zero = (c) => num('0', '#1d1b18', c);
-    const plate = '<rect x="41" y="112.500" width="118" height="57" rx="10" fill="' + CREAM + '" stroke="' + L + '" stroke-width="3"/><rect x="46" y="117.500" width="108" height="47" rx="6.500" fill="none" stroke="#dcc79f" stroke-width="1.200"/>';
-    if (o.no) return wrap('reset', svg(shadow() + sit('sad', { arms: limbs(H) }) + plate + was() + hands(H)));
-    const x0 = run || o.ok ? RUB[0][1] : 126;   // 系统关了动画：停在擦到一半
-    const armD = (x) => { const k = (x - 60) / 120; return 'M129 106C' + f(141 + 22 * k) + ' ' + f(100 + 6 * k) + ' ' + f(x + 36 - 10 * k) + ' ' + f(108 + 4 * k) + ' ' + f(x + 10) + ' 127'; };
-    const tm = ' dur="4.4s" repeatCount="indefinite" calcMode="spline" keyTimes="' + RUB.map((k) => k[0]).join(';') + '" keySplines="' + RUB.slice(1).map(() => '.45 0 .55 1').join(';') + '" values="';
-    const slide = (xy) => (run ? '<animateTransform attributeName="transform" type="translate"' + tm + RUB.map((k, i) => xy(k[1], i)).join(';') + '"/>' : '');
-    const arm2 = (w, c, cap) => '<path d="' + armD(x0) + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"' + (cap ? ' stroke-linecap="round"' : '') + '>' + (run ? '<animate attributeName="d"' + tm + RUB.map((k) => armD(k[1])).join(';') + '"/>' : '') + '</path>';
-    // 裁边斜着，藏在橡皮底下。旧数：橡皮往回晃的时候不能又长出来，所以只减不增；0：往回擦的时候才跟着露出来
-    let lo = RUB[0][1];
-    const OFF = -100, cutA = RUB.map((k, i) => (i > RUB_L ? OFF : (lo = Math.min(lo, k[1])))), cutB = RUB.map((k, i) => (i <= RUB_L ? OFF : k[1]));
-    const cut = (c, v, still) => '<clipPath id="' + id + c + '"><path d="M-160 95H-46L10 180H-160Z" transform="translate(' + (run ? v[0] : still) + ' 0)">' + slide((x, i) => v[i] + ' 0') + '</path></clipPath>';
-    const rubber = '<g transform="rotate(-42)"><path d="M-27-15.500H-10V15.500H-27a5.500 5.500 0 0 1-5.500-5.500V-10a5.500 5.500 0 0 1 5.500-5.500Z" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2.600"/><path d="M-10-15.500H25a4 4 0 0 1 4 4V11.500a4 4 0 0 1-4 4H-10Z" fill="#54789b" stroke="' + L + '" stroke-width="2.600"/><path d="M-3.500-14.200v28.400M3-14.200v28.400" ' + st(3, CREAM) + '/></g>' + hoof(10, -13, 50, 1.05);
-    return wrap('reset', svg((live ? '<defs>' + cut('a', cutA, x0) + cut('b', cutB, OFF) + '</defs>' : '') + shadow() + sit('calm', { heads: ' ', arms: limb(H) }) + plate + (o.ok ? zero() : was('a') + zero('b')) + hand(H) +
+    const num = (h, col, z) => '<text x="100" y="' + f(141 + z * .345) + '" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="' + z + '" fill="' + col + '">' + h + '</text>';
+    const was = num(n, o.pos ? '#2f7a4f' : RED, size), zero = num('0', '#1d1b18', 36);
+    const box = '<rect x="41" y="112.500" width="118" height="57" rx="10" ', plate = box + 'fill="' + CREAM + '"/>', edge = box + 'fill="none" stroke="' + L + '" stroke-width="3"/><rect x="46" y="117.500" width="108" height="47" rx="6.500" fill="none" stroke="#dcc79f" stroke-width="1.200"/>';
+    if (o.no) return wrap('reset', svg(shadow() + sit('sad', { arms: limbs(H) }) + plate + was + edge + hands(H)));
+    const run = !o.ok && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const half = Math.max(16, n.length * size * .285), P = [[166, 150], [110 + half, 133]], turns = Math.max(1, Math.round((half * 2 - 8) / 16)), step = (half * 2 - 8) / turns;
+    for (let i = 0; i <= turns; i++) { const x = 86 + half - step * i; P.push([x, 151]); if (i < turns) P.push([x + 8, 133]); }
+    const at = [0, .7, .92]; for (let i = 2; i < P.length; i++) at.push(at[at.length - 1] + .145);   // 等一下 → 抬到数字右边 → 一下一下蹭
+    const done = at[at.length - 1], T = done + 2.4, pos = [P[0], ...P, P[0], P[0]]; at.push(done + .5, T);
+    let all = 0; const len = [0, 0, 0]; for (let i = 2; i < P.length; i++) len.push(all += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const tm = (ts, v, ease) => ' dur="' + f(T) + 's" repeatCount="indefinite" keyTimes="' + ts.map((t) => +(t / T).toFixed(4)).join(';') + '" values="' + v.join(';') + '"' + (ease ? ' calcMode="spline" keySplines="' + ts.slice(1).map(() => '.4 0 .6 1').join(';') + '"' : '') + '/>';
+    const still = o.ok ? 0 : P.length >> 1, p0 = run ? P[0] : P[still], HX = 33, HY = -17;   // 系统关了动画：停在擦到一半
+    const armD = (p) => { const x = p[0] + HX, y = p[1] + HY, k = (x - 70) / 120; return 'M129 106C' + f(143 + 22 * k) + ' ' + f(100 + 6 * k) + ' ' + f(x + 26 - 10 * k) + ' ' + f(y - 16 + 6 * k) + ' ' + f(x) + ' ' + f(y); };
+    const arm2 = (w, c, cap) => '<path d="' + armD(p0) + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"' + (cap ? ' stroke-linecap="round"' : '') + '>' + (run ? '<animate attributeName="d"' + tm(at, pos.map(armD), 1) : '') + '</path>';
+    const D = all + 40, HIDE = f(D + 20), fade = (ts, v) => (run ? '<animate attributeName="opacity"' + tm(ts, v) : '');
+    const trail = '<path d="M' + P.slice(1).map((p) => f(p[0]) + ' ' + p[1]).join('L') + '" fill="none" stroke="' + CREAM + '" stroke-width="32" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="' + f(D) + '" stroke-dashoffset="' + (run ? HIDE : f(D - len[still + 1])) + '">' +
+      (run ? '<animate attributeName="stroke-dashoffset"' + tm([...at.slice(0, -2), T - .32, T - .3, T], [...len.map((l) => (l ? f(D - l) : HIDE)), f(D - all), HIDE, HIDE], 1) : '') + '</path>';
+    const rubber = '<g transform="rotate(-24) translate(26 0)"><path d="M-27-15.500H-10V15.500H-27a5.500 5.500 0 0 1-5.500-5.500V-10a5.500 5.500 0 0 1 5.500-5.500Z" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2.600"/><path d="M-10-15.500H25a4 4 0 0 1 4 4V11.500a4 4 0 0 1-4 4H-10Z" fill="#54789b" stroke="' + L + '" stroke-width="2.600"/><path d="M-3.500-14.200v28.400M3-14.200v28.400" ' + st(3, CREAM) + '/></g>' + hoof(HX, HY, 40, 1.05);
+    return wrap('reset', svg('<defs><clipPath id="' + id + '">' + box + '/></clipPath></defs>' + shadow() + sit('calm', { heads: ' ', arms: limb(H) }) + plate +
+      (o.ok ? zero : '<g clip-path="url(#' + id + ')"><g>' + fade([0, done + .02, done + .04, T - .28, T], [1, 1, 0, 0, 1]) + was + '</g>' + trail + '</g>' + (run ? '<g opacity="0">' + fade([0, done + .12, done + .38, T - .5, T - .28, T], [0, 0, 1, 1, 0, 0]) + zero + '</g>' : '')) + edge + hand(H) +
       arm2(19.400, LINE) + arm2(15, SKIN, 1) + g('', headAt(head(o.ok ? 'happy' : 'calm'), 100, 63, .88), 'p2-head') +   // 头压在肩膀上，胳膊才像从身上长出来的
-      '<g transform="translate(' + x0 + ' 140)">' + slide((x, i) => x + ' ' + (140 + (i > 1 && i < RUB_L ? (i % 2 ? 4 : -4) : 0))) + rubber + '</g>'));
+      '<g transform="translate(' + f(p0[0]) + ' ' + p0[1] + ')">' + (run ? '<animateTransform attributeName="transform" type="translate"' + tm(at, pos.map((p) => f(p[0]) + ' ' + p[1]), 1) : '') + rubber + '</g>'));
   };
 
   /* ── 提示弹窗 ── */
@@ -264,8 +269,12 @@
 @keyframes p2-ear { 0%, 60%, 72%, 100% { transform: none; } 64% { transform: rotate(-7deg); } 68% { transform: rotate(3deg); } }
 .p2-art .p2-head { animation: p2-nod 3s ease-in-out infinite; }
 @keyframes p2-nod { 0%, 100% { transform: none; } 50% { transform: translateY(1.6px); } }
-.p2-riff { transform-box: view-box; transform-origin: 100px 196px; animation: p2-riff .52s cubic-bezier(.45, 0, .3, 1) infinite; }
-@keyframes p2-riff { to { transform: rotate(11.75deg); } }   /* = S.again 的 STEP */
+.p2-push, .p2-btn, .p2-turn { transform-box: view-box; animation: p2-push 2.8s cubic-bezier(.4, 0, .3, 1) infinite; }
+.p2-btn { transform-origin: 100px 152px; animation-name: p2-btn; }
+.p2-turn { transform-origin: 0 0; animation-name: p2-turn; }
+@keyframes p2-push { 0%, 40%, 76%, 100% { transform: none; } 48% { transform: translateY(-4px); } 55%, 61% { transform: translateY(9px); } 69% { transform: translateY(-2px); } }
+@keyframes p2-btn { 0%, 49%, 72%, 100% { transform: none; } 55%, 61% { transform: scaleY(.78); } 67% { transform: scaleY(1.04); } }
+@keyframes p2-turn { 0%, 56% { transform: none; } 92%, 100% { transform: rotate(360deg); } }
 .p2-bob { animation: p2-bob .24s ease-in-out infinite alternate; }
 @keyframes p2-bob { from { transform: none; } to { transform: translateY(-3px); } }
 .p2-la, .p2-lb { transform-box: fill-box; transform-origin: 50% 10%; }
