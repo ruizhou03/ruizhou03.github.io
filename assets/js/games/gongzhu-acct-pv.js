@@ -325,7 +325,7 @@
   const setMig = (v) => ls.set(MIG, pendReset ? '1' : v);
   function syncLater() { state.err = true; paintCard(); clearTimeout(syncT); syncT = setTimeout(() => sync(), later()); }
   /* 2026-12-22 用户：微信和浏览器用着同一个游客号，微信里注册了、浏览器还是游客 → 两边各玩各的，再登录就「打架」。
-   * 游客并进账号时告诉服务器；还在用这个游客号的那边，打开时请他登录（一天一次），登上后本机没再打过就直接换成账号的，不问 */
+   * 游客并进账号时告诉服务器；还在用这个游客号的那边，菜单里出「重新登录」（2026-12-25 起不弹窗），登上后本机没再打过就直接换成账号的，不问 */
   const MV = 'gzacct.mv';
   let from = null;   // { d: 游客设备号, pk: 并进去那一刻的进度 }，随下一次保存带上
   const mergeFrom = (m, pk) => { const d = m.owner && m.owner.startsWith('d:') ? m.owner.slice(2) : ls.get('gs.did.anon.v1') || ''; if (d && !d.startsWith('a_')) from = { d, pk }; };
@@ -386,8 +386,9 @@
     }
     takes.forEach((g) => api('ack', { id: g.id }, true).catch(() => {}));
     /* 2026-12-18 用户（女朋友登录变游客）：本机是账号的进度、却没登录（登录过期 / 被自动退出，不是点了「退出账号」）→
-     * 不拿这份去跟游客备份比、更不换成游客那份，原样留着，请他重新登录；登回来就接上 */
-    if (m.owner && m.owner.startsWith('a:') && !isAcct && !fresh(local)) { shadow(); if (atHome()) askRelogin(); else waitHome = true; return; }   // 打牌中登录失效：打完回主页面再请他登录
+     * 不拿这份去跟游客备份比、更不换成游客那份，原样留着；登回来就接上。
+     * 2026-12-25 用户：进度就在这台设备上，别弹「登录接着玩」→ 直接玩，菜单头像下面放一颗「重新登录」（lapsed） */
+    if (m.owner && m.owner.startsWith('a:') && !isAcct && !fresh(local)) { shadow(); return; }
     /* 2026-12-22 模拟查出：共用一台手机，A 的登录过期后 B 在这里登录，A 的进度被并进 B 的账号 →
      * 本机是另一个账号的进度：换成 B 自己的（没有就从新号开始）；A 没存上的那几盘留在本机，A 登回来再接上 */
     if (isAcct && m.owner && m.owner.startsWith('a:') && m.owner !== o) {
@@ -433,7 +434,6 @@
       await push();
       return grants(r.j.grants);
     }
-    if (!isAcct && r.j.moved && !fresh(local) && Date.now() - (+ls.get('gzacct.mva') || 0) > 864e5) setTimeout(() => { if (frozen || user()) return; if (!atHome()) waitHome = true; else askRelogin(); }, 900);
     // 2026-12-21 模拟查出：版本号对得上、本机却成了空号（被清 / 写坏），服务器那份有进度 → 不能拿空号去推（服务器会拒、来回转），直接拉回服务器那份
     if (sameOwner && m.rev === sv.rev && !(m.hash && fresh(local) && !fresh(sv.data))) {     // 两边对得上
       synced1 = true;
@@ -1143,11 +1143,22 @@
     const old = v.startsWith('d.') ? v.slice(2) : '';
     if (old && /^[\w.:-]{4,80}$/.test(old) && old !== did()) { ls.set('gs.did.v1', old); setMeta({}); }
   }
-  // 请他重新登录接着玩（本机存档被清空了 / 登录过期）。一次打开只问一次
+  /* 登录掉了、还没登回来：菜单头像下面放「重新登录」（gongzhu-mn-pv.js）。返回那个账号在「切换账号」清单里记着的样子；
+   * 只知道该登录、不知道是哪个账号的返回 {}；不用登录的返回 null */
+  function lapsed() {
+    if (user()) return null;
+    const w = meta().owner || '';
+    if (w.startsWith('a:')) {
+      const x = Object.assign({}, swList().find((y) => y.o === w)); x.gid = ls.get(GID) || x.gid || '';
+      return x.o && (x.gid || x.mail) ? x : {};
+    }
+    return relogin || ls.get(MV) ? {} : null;
+  }
+  // 请他登录接着玩：只在本机存档是空的、登录才拿得回进度时弹（2026-12-25 用户：进度还在就别弹）。一次打开只问一次
   let reloginAsked = false;
   function askRelogin(turn) {
+    if (reloginAsked || user() || !fresh(snapshot())) return;
     relogin = true;
-    if (reloginAsked || user()) return;
     if (FL && !turn) { FL.add({ id: 'login', tier: 'who', ord: 1, when: () => !user() && !reloginAsked && !frozen, show: () => askRelogin(1) }); return; }
     if (away()) { onHome(askRelogin); return; }
     if (document.querySelector('.gzac-m')) { setTimeout(askRelogin, 1500); return; }
@@ -1155,7 +1166,7 @@
     const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
     m.dataset.relogin = '1';   // 登上了就自己收掉
-    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) { ls.set('gzacct.mva', String(Date.now())); close(m); } else if (e.target.closest('[data-login]')) { close(m); login(); } });
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); root.GongzhuAcct.login(); } });   // 走外层那个：带「拱猪号 / 邮箱」两栏
   }
 
   // 从桌面图标打开：第一次送猪币；iPhone 上是空存档又没登录 → 请他登录接回进度
@@ -1166,7 +1177,7 @@
       if (FL && !turn) { FL.add({ id: 'login', tier: 'who', ord: 1, when: () => !user() && fresh(snapshot()) && !frozen, show: () => homeOpened(1) }); return true; }
       const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩');
-      m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); login(); } });
+      m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); root.GongzhuAcct.login(); } });   // 走外层那个：带「拱猪号 / 邮箱」两栏
       return true;
     }
     const a = J(ls.get(ACCT), {});
@@ -1449,7 +1460,7 @@
     apply(data, null, m1, () => {
       if (useH) ls.del(HOLD);
       if (was && hashOf(local) !== m0.hash) ls.set(HOLD, JSON.stringify({ owner: was, rev: m0.rev, hash: m0.hash, pk: m0.pk, sent: m0.sent, data: local }));   // 过期那个账号没存上的几盘：他登回来再接上
-      [MV, 'gzacct.mva', HT, 'gzacct.granted', SHADOW].forEach((k) => ls.del(k));
+      [MV, HT, 'gzacct.granted', SHADOW].forEach((k) => ls.del(k));
       try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
       document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';
       putList(l);
@@ -1583,5 +1594,5 @@
   css.rel = 'stylesheet';
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, askLogin, login, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
+  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
 })(window);
