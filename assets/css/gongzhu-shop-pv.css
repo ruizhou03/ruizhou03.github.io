@@ -608,6 +608,8 @@
 .gzcb-dav { position: relative; width: 76px; height: 76px; margin-bottom: 18px; border-radius: 50%; }
 .gzcb .gzcb-dav .gzsh-face { inset: 4px; background: #fffdf8; box-shadow: 0 0 0 2.5px #fffdf8, 0 0 0 4px rgba(29, 27, 24, .5), 0 8px 14px rgba(60, 40, 20, .16); }
 .gzcb > .gzsh-dfx { position: absolute; inset: 0; pointer-events: none; }   /* 不占弹窗的格子，不然弹窗会被挤到上半屏 */
+.gzsh-bal.gzcb-bal { position: absolute; margin: 0; box-sizing: border-box; pointer-events: none; }   /* 付钱那一下，余额在暗下去的页面上亮起来 */
+.gzcb.is-pay .gzsh-cfk [data-k="no"], .gzsh-rn.is-pay .gzsh-rn-k [data-k="no"] { opacity: .45; transition: opacity .15s; }
 .gzcb-from { position: absolute; left: -20px; bottom: -10px; width: 40px; height: 40px; }
 /* 会员打折：价钱和「会员 95 折」一条金色横条 */
 .gzcb-dc { position: relative; display: flex; height: 50px; margin: 12px 0 20px; border-radius: 14px; overflow: hidden; background: #fbf1d6; box-shadow: inset 0 0 0 1.2px #dcbf7a; }
