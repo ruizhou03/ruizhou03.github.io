@@ -758,12 +758,10 @@
       if (d.own[cat].includes(id) || costOf(it[2]) !== c || !deal(c, '商店 · ' + it[1], () => { d.own[cat].push(id); if (cat !== 'emo') d.use[cat] = id; if (c < it[2]) note('dc', it[2] - c, { w: it[1], a: it[2] }); })) { relook(); return null; }
       return b0;
     }
-    // 扣猪币（2026-12-13 用户：开会员没有扣钱的动画）：余额旁冒「−30,000」，金币从余额飞到买的东西上，余额往下数（同「我的」里领钱那套 flyCoins）
+    // 扣猪币（2026-12-13 用户：开会员没有扣钱的动画）：金币从余额飞到买的东西上，余额往下数（同「我的」里领钱那套 flyCoins）。余额底下不写「−N」（2026-12-25 用户：不好看，直接把金币拿走就好）
     function payFx(b0, to, root) {
       root = root || shop;
       const me = api.me(), balEl = root.querySelector('.gzsh-bal'), b1 = bal();
-      const fl = document.createElement('span'); fl.className = 'gzsh-paid'; fl.textContent = '−' + fmt(b0 - b1);
-      balEl.appendChild(fl); setTimeout(() => fl.remove(), 1400);
       if (me && me.fly && to) me.fly(to, balEl, b0, b1, true);
       else balEl.querySelector('b').textContent = fmt(b1);
       const k = root.__fk = (root.__fk || 0) + 1;   // 紧接着又买一件：前一次的收尾不算，由最后一次来写余额，不然还没数完就先跳到底又弹回来
