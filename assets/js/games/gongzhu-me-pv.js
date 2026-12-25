@@ -928,9 +928,7 @@
         const lead = (new Date(nd.getFullYear(), nd.getMonth(), 1).getDay() + 6) % 7, base = done ? s.streak : s.streak + 1;
         actCls += ' is-cal is-rw' + SQ + (VIPB() ? ' is-vip' : '');
         const vpp = VIPB() ? vpPaid(s) : null;
-        // 宝箱在哪天：开过的 / 能开的 / 往后照每天签推算的，格子角上贴一只小的
-        const wg = WK ? wkGot(s) : null, wd = WK ? wkDue(s) : 0, own = new Set(s.sgz || []);
-        const wkBx = (d, k) => { if (!WK) return ''; const st = own.has(d) ? 'empty' : d === wd || (d >= t && !set.has(d) && wkHas(wg, d, k)) ? 0 : null; return st === null ? '' : '<span class="bxs">' + DAYP().chest(1, st) + '</span>'; };
+        // 哪天能开宝箱不标在月历上（2026-12-25 用户：到了那天领就好），只在上面那条路的尽头
         act = '<b class="mo">' + (nd.getMonth() + 1) + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
         // 上个月末还在可补那 7 天里的，画在 1 号前面的空格里（以前月初没地方补，2026-12-22 边界排查）；漏签的日子连空格都够不着（1 号是周一……）就多画一行
         const lo = Math.max(first, t - 7), mkd = new Set(s.led.filter((x) => x.why === '补签').map(dOf));
@@ -942,10 +940,10 @@
         }
         function dayCell(d) {
           const dt = '<u>' + new Date(d * DAY).getUTCDate() + '</u>';
-          if (set.has(d)) { const n = (AD ? paid.get(d) || 0 : signAmt(m.get(d))) + (vpp ? vpp.get(d) || 0 : 0), x2 = AD && dbl.has(d); return '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + '<span class="v">' + n + '</span></b>' + (x2 ? '<sup class="x2">×2</sup>' : '') + wkBx(d) + '</i>'; }
+          if (set.has(d)) { const n = (AD ? paid.get(d) || 0 : signAmt(m.get(d))) + (vpp ? vpp.get(d) || 0 : 0), x2 = AD && dbl.has(d); return '<i class="ck' + (d === t ? ' now' : '') + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + '<span class="v">' + n + '</span></b>' + (x2 ? '<sup class="x2">×2</sup>' : '') + '</i>'; }
           // 今天没签：不写「签到」两个字，只靠红框 + 淡红底提示能点（2026-12-11 用户）
-          if (d === t) { const n = vpShow(signAmt(base)); const bx = wkBx(d, base); return '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b>' + bx + '</button>'; }
-          if (d > t) { const n0 = signAmt(base + d - t), n = WK && dayAt(vipEnd()) < d ? n0 : vpShow(n0), bx = wkBx(d, base + d - t); return '<i class="fu' + (n >= 1500 || bx ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b>' + bx + '</i>'; }
+          if (d === t) { const n = vpShow(signAmt(base)); return '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b></button>'; }
+          if (d > t) { const n0 = signAmt(base + d - t), n = WK && dayAt(vipEnd()) < d ? n0 : vpShow(n0); return '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; }
           if (d >= t - (mkUsed ? 6 : 7) && d >= first) return '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk || VIP() ? '补签' : PLAY + '补签') + '</s></button>';
           return '<i class="miss">' + dt + '</i>';
         }

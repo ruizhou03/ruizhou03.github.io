@@ -317,8 +317,6 @@
 .gztz-art .st { position: absolute; left: 50%; top: 50%; width: 200px; transform: translate(-50%, -54%); overflow: visible; pointer-events: none; }
 @keyframes gztzPop { 0% { transform: scale(1.12, .74); } 55% { transform: scale(.95, 1.08); } 100% { transform: none; } }
 .gztz-peek .gzmp-ra { grid-template-columns: 1fr; }
-/* 月历格子角上的小宝箱（那天能开一只）：×2 在右上，它在左上 */
-.gzmp-act.is-rw .bxs { position: absolute; left: -6px; top: -7px; width: min(21px, 5.2vw); pointer-events: none; } .gzmp-act.is-rw .bxs svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 0 #fffdf8) drop-shadow(0 1px 1px rgba(29, 27, 24, .25)); }
 /* 签到：月历直接摆在地上，格子跟着屏幕高低长；主键在最底 */
 .gzmp.is-v-sign .gzmp-act.is-rw.sq { flex: none; box-sizing: border-box; width: 100%; max-width: 520px; margin: 2px auto 0; padding: 0 20px; gap: 6px; --ch: clamp(44px, 7.7vh, 72px); }
 /* 一格里日期占上面三分之二，猪币 + 数排成底下一行（2026-12-23 用户：奖励别占那么多地方；日期第一版太大太靠上，缩小、往下挪了）；没奖励的日子日期也在同一高度，一行看过去是齐的 */
