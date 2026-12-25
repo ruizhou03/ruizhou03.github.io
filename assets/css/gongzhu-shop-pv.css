@@ -271,6 +271,7 @@
 .gzvc-pv .gzsh-bk.tile { width: 40px; height: 56px; }
 .gzvc-pv .gzsh-felt { width: 56px; height: 44px; border-radius: 8px; display: block; }
 .gzvc-pv .gzsh-fav { width: 56px; height: 56px; }
+.gzvc-pv .gzsh-fc1 { --q: 49px; --gz-red: #b4392c; --gz-black: #1d1b18; width: 49px; height: 70px; }
 .gzvc-lk b { font-size: 13px; }
 .gzvc-lk small { font-size: 11px; color: rgba(230, 201, 131, 0.75); letter-spacing: 0.08em; }
 .gzvc-lk small.is-use { color: #f1dca0; font-weight: 700; }
