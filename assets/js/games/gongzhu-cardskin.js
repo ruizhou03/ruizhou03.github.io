@@ -133,8 +133,8 @@
       (r === 11 ? grad('u' + k, [[0, P.sun[0]], [1, P.sun[1]]]) + '<radialGradient id="h' + k + '"><stop offset="' + n(.9 / SUN[3]) + '" stop-color="' + P.sun[2] + '" stop-opacity=".5"/><stop offset="1" stop-color="' + P.sun[2] + '" stop-opacity="0"/></radialGradient>' : '');
   }
 
-  // 2–10 和三张普通 A：大花色照旧用默认牌面那个
-  const keeps = (c) => !DRAW[c] && (c % 13 <= 8 || c % 13 === 12);
+  // 2–10 和三张普通 A：大花色照旧用默认牌面那个；♥A 只有千里江山另画，别的几套也用默认的（id = 哪套牌面）
+  const keeps = (c, id) => c === HEART ? !!id && id !== 'shan' : !DRAW[c] && (c % 13 <= 8 || c % 13 === 12);
   function jiangshan(c, k, x) {
     if (!DRAW[c]) {
       return '<span class="gz-skin' + (keeps(c) ? ' is-plain' : '') + (keeps(c) && Math.floor(c / 13) === 2 ? ' is-up' : '') + '"><svg viewBox="0 0 100 143" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>' + plainDefs(c, k) + '</defs>' + plain(c, k) + '</svg></span>';   // ♦ 比别的花色高一截，往上让一点（is-up）
@@ -160,7 +160,7 @@
     ON, keeps,
     has: (id) => ON && !!SKINS[id],
     add: (id, draw) => { SKINS[id] = draw; },   // 别的整副牌面在 gongzhu-cardskin2.js，用 kit 里这些零件
-    kit: { n, grad, curve, mt, sub, hoof, sheep, sheepBody, sheepHead, keeps, HEART_D, GOLD, WOOL, PIG, HEART, SHEEP, CLUB },
+    kit: { n, grad, curve, mt, sub, hoof, sheep, sheepBody, sheepHead, GOLD, WOOL, PIG, SHEEP, CLUB },
     // x = { text: 牌面数字的画法, dbl: 三叶草 { three, four }, pig: 猪头 }，都由 gongzhu.js 给，和默认牌面是同一份画
     face,
   };

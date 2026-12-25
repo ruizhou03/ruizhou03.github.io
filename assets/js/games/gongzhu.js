@@ -914,11 +914,11 @@
    * 用哪款记在 <html data-gzcf>，gongzhu-shop-pv.js applyLooks 写）。吃牌区小牌、教程、规则、复盘里直接用 buildCard，一直是默认牌面 */
   const SKIN = window.GongzhuCardSkin || null;
   function tableCard(c, face) {
-    const el = buildCard(c), h = SKIN && !(match && match.tutorial) &&
-      SKIN.face(face || document.documentElement.dataset.gzcf, c, { text: faceText, dbl: DBL, pig: PIG2 ? PIGS.flat.head('mad') : '' });
+    const el = buildCard(c), id = face || document.documentElement.dataset.gzcf, h = SKIN && !(match && match.tutorial) &&
+      SKIN.face(id, c, { text: faceText, dbl: DBL, pig: PIG2 ? PIGS.flat.head('mad') : '' });
     if (h) {
       el.classList.add('has-skin');
-      el.querySelectorAll(SKIN.keeps(c) ? '.gz-face' : '.bigsuit, .gz-face').forEach((x) => x.remove());   // 数字牌和普通 A 的大花色照旧用原来那个
+      if (!SKIN.keeps(c, id)) el.querySelectorAll('.bigsuit, .gz-face').forEach((x) => x.remove());   // 数字牌和 A 的大花色照旧用原来那个（♥A 明了也照旧变成 ×2 的红心）
       el.insertAdjacentHTML('afterbegin', h);
     }
     return el;

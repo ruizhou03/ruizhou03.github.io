@@ -1,13 +1,14 @@
 /* 拱猪 · 牌面（第二批）：晴山、荷塘、雪地、麦田，各一整副 52 张，和同名的桌布、牌背一个题目（2026-12-25 用户看过千里江山：「顺着这个思路，多做几套」）。
  * 规矩和千里江山一样（见 gongzhu-cardskin.js 开头，画法的零件也从那里取）：
- *   2–10 和 ♠A ♣A ♦A 的大花色是默认牌面那一个，画只在脚下，两边高、中间低，让着花色；一门九张挨着放连成一长卷，点数越大景越多；
- *   J Q K 各一幅画；♠Q ♥A ♣10 ♦J 画进这块地方的景里；四门用四种颜色（四种花）分开。
+ *   2–10 和四张 A 的大花色是默认牌面那一个（♥A 也不另画，明了照旧变成写着 ×2 的红心；12-24 用户：另画一个红桃再套景，杂乱），画只在脚下，两边高、中间低，让着花色；一门九张挨着放连成一长卷，点数越大景越多；
+ *   画里只留远看认得出的大块：角落、脚下不撒小花、小叶、脚印（12-24 用户：看不清是什么，反而显得脏）；
+ *   J Q K 各一幅画；♠Q ♣10 ♦J 画进这块地方的景里；四门用四种颜色（四种花）分开。
  * 每套一个函数 (c 牌, k 渐变 id 的尾巴, x 猪 / 三叶草 / 数字的画法) → 一张牌的画，最后一行登记。坐标：整张牌 100×143；.sub 是主角、.mt 是景，手牌里各自往下让（gongzhu.css「牌面」）。 */
 (function (root) {
   'use strict';
   const CS = root.GongzhuCardSkin;
   if (!CS || !CS.ON) return;
-  const { n, grad, curve, mt, sub, hoof, sheep, sheepBody, sheepHead, keeps, HEART_D, GOLD, WOOL, PIG, HEART, SHEEP, CLUB } = CS.kit;
+  const { n, grad, curve, mt, sub, hoof, sheep, sheepBody, sheepHead, GOLD, WOOL, PIG, SHEEP, CLUB } = CS.kit, keeps = (c) => CS.keeps(c, 'qing');
 
   /* ══ 几套牌面共用的画法 ══ */
   const RN = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -27,7 +28,6 @@
   const shell = (c, defs, body, cls) => '<span class="gz-skin' + (keeps(c) ? ' is-plain' : '') + (keeps(c) && Math.floor(c / 13) === 2 ? ' is-up' : '') + (cls || '') + '"><svg viewBox="0 0 100 143" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>' + defs + '</defs>' + body + '</svg></span>';
   // 羊：毛、描边的颜色可换
   const flock = (line, wool, h) => h.split(GOLD).join(line).split(WOOL).join(wool);
-  const heart = (k, x, t) => pth(HEART_D, 'url(#s' + k + ')') + '<g class="xx">' + x.text('×2', 50, 55, 34, 'fill="' + t + '"') + '</g>';
   const clover = (x) => '<g class="x2">' + x.dbl.three + '</g><g class="x4">' + x.dbl.four + '</g>';
 
   /* ══ 晴山：春天的山和花树 ══ ♠ 蓝天下的白花树、♥ 桃花、♦ 迎春、♣ 绿树；J 枝头小鸟、Q 花树秋千、K 花山和一轮暖日（12-24 用户：♠ 别用紫色，要晴朗的蓝；宝塔和晴山桌布不搭，换掉） */
@@ -44,7 +44,7 @@
   // 一团团花：暗、中、亮三层小圆，各合成一条路径
   function bloomy(list, Q, seed, N) {
     const r = RN(seed), lay = [['', 1, 1.6, 1], ['', 0, 0, .9], ['', -.8, -1.8, .72]];
-    list.forEach(([x, y, a, b]) => lay.forEach((L, j) => { for (let i = 0; i < N; i++) { const t = (i + r() * .7) / N * 6.283, q = i % 3 === 2 ? .35 : .78, R = Math.min(a, b) * (.5 - .08 * j + r() * .14); L[0] += disc(x + L[1] + Math.cos(t) * (a - R * .4) * q * L[3], y + L[2] + Math.sin(t) * (b - R * .4) * q * L[3], R); } }));
+    list.forEach(([x, y, a, b]) => lay.forEach((L, j) => { L[0] += disc(x + L[1], y + L[2], Math.min(a, b) * .62 * L[3]); for (let i = 0; i < N; i++) { const t = (i + r() * .7) / N * 6.283, q = i % 3 === 2 ? .35 : .78, R = Math.min(a, b) * (.5 - .08 * j + r() * .14); L[0] += disc(x + L[1] + Math.cos(t) * (a - R * .4) * q * L[3], y + L[2] + Math.sin(t) * (b - R * .4) * q * L[3], R); } }));
     return [pth(lay[0][0], Q.d), pth(lay[1][0], Q.m), pth(lay[2][0], Q.l)];
   }
   const CROWN = [[-50, -84, 22, 16], [-30, -106, 23, 17], [2, -122, 27, 18], [32, -110, 23, 17], [52, -86, 22, 16], [-8, -92, 24, 16], [24, -86, 22, 14]];
@@ -71,33 +71,33 @@
   const spring = (k, Q) => {
     const hill = [[-10, 126], [6, 110], [19, 88], [30, 67], [40, 58.500], [50, 64], [61, 83], [75, 101], [92, 112], [110, 120]];
     const grove = bloomy([[12, 113, 10, 6.500], [25, 108, 10, 7], [38, 112, 11, 7], [52, 109, 10, 7], [64, 114, 10, 6]], Q, 17, 7);
-    return '<circle cx="65" cy="65" r="21" fill="#f9bd80" opacity=".3"/><circle cx="65" cy="65" r="13.500" fill="url(#u' + k + ')"/>' +
+    return '<circle cx="64" cy="65" r="14.500" fill="#f9bd80" opacity=".3"/><circle cx="64" cy="65" r="9.500" fill="url(#u' + k + ')"/>' +
       land(hill, 'url(#v' + k + ')', Q.d, 1.300) + pth('M40 58.500C45 60 50 63 54 71 60 84 70 97 82 106 72 108 62 106 56 98 50 90 51 82 46 74 43 68 43 63 40 58.500Z', Q.d, ' opacity=".2"') + ln('M35 66C31 76 27 82 20 92M33 80C30 88 26 93 22 98M41 70C41 80 38 88 37 97', Q.l, 1.300) + grove.join('');
   };
+  // 秋千：两根绳都系在右边那根横枝上（绳子在枝上绕两圈），竖直垂下来（12-24 用户：有一边的绳子挂在树叶上，不合常理）
+  const swing = ln('M62.500 95V113M75.500 94V113', '#a97a3f', 1.500) + ln('M61.400 92.800L61.900 98.300M63.600 92.400L64.100 97.900M74.400 91.400L74.900 96.600M76.600 91L77.100 96.200', '#e0b878', 1.500) + pth('M57.500 112.500H80.500V116H57.500Z', '#c98f52', ' stroke="#8d5f33" stroke-width=".9" stroke-linejoin="round"');
   const turf = (k, dy) => land([[-8, 126 + dy], [18, 121 + dy], [50, 123 + dy], [80, 120 + dy], [108, 126 + dy]], 'url(#e' + k + ')', GLINE, 1.2);
   function qing(c, k, x) {
     const su = Math.floor(c / 13), r = c % 13, Q = QING[su];
     if ((c === PIG && !x.pig) || (c === CLUB && !x.dbl)) return '';
     const defs = g2('h' + k, Q.far) + g2('e' + k, GREEN) + flDef(k, Q) + ([PIG, SHEEP, CLUB].includes(c) || r < 9 ? '' : r === 11 ? g2('u' + k, ['#f59a4e', '#fbc48a']) + g2('v' + k, [Q.m, Q.far[0], Q.far[1]]) : g2('r' + k, Q.roof));
     const back = land([[-8, 104], [14, 96], [38, 108], [64, 112], [86, 98], [108, 102]], 'url(#h' + k + ')', Q.m, 1.1);
-    if (c === PIG) return shell(c, defs, mt(back) + sub(at3(9, 43, .586, x.pig) + fl(k, 79, 62.500, 1.900, 12)) + mt(tree(k, Q, 2, 128, .3, 4, 6, 1) + tree(k, Q, 100, 126, .24, 7, 5, 1) + land([[-8, 118], [20, 108], [50, 111], [80, 106], [108, 118]], 'url(#e' + k + ')', GLINE, 1.3) + hoof(26, 108, -8) + hoof(74, 106, 8) + fl(k, 15, 128, 1.8, 0) + fl(k, 86, 129, 1.6, 50)));
-    if (c === HEART) { const C = bloomy([[6, 118, 20, 15], [30, 126, 20, 14], [54, 129, 20, 13], [76, 125, 20, 14], [97, 116, 18, 16], [16, 138, 26, 14], [84, 138, 26, 14], [50, 142, 26, 12]], Q, 31, 7);
-      return shell(c, defs + g2('s' + k, ['#e0485a', '#f58a88']), mt(back) + sub('<g transform="translate(13.5 43) scale(.73)">' + heart(k, x, '#fff6f2') + '</g>') + mt(C.join('') + [[8, 114, 1.7, 0], [27, 124, 1.4, 20], [46, 130, 1.6, 44], [66, 127, 1.4, 10], [80, 121, 1.7, 60], [95, 113, 1.5, 33], [16, 134, 1.3, 30], [34, 138, 1.5, 8], [60, 139, 1.4, 50], [85, 135, 1.5, 15]].map((a) => fl(k, ...a)).join(''))); }
-    if (c === CLUB) return shell(c, defs, mt(back + tree(k, Q, 3, 126, .27, 4, 6, 1) + tree(k, Q, 98, 127, .24, 8, 5, 1)) + sub(at3(9, 38.7, .683, clover(x))) + mt(land([[-8, 122], [22, 116], [50, 113], [78, 117], [108, 122]], 'url(#e' + k + ')', GLINE, 1.3) + [[16, 130, 1.8, 0], [86, 131, 1.6, 10]].map((a) => fl(k, ...a)).join('')), ' gz-dbl');
-    if (c === SHEEP) return shell(c, defs, mt(back + tree(k, Q, 100, 118, .34, 4, 8, 1)) + sub(flock(Q.ink, '#fffaf0', sheep()) + fl(k, 52, 60, 1.7, 20)) + mt(land([[-8, 122], [22, 113], [50, 117], [80, 112], [108, 120]], 'url(#e' + k + ')', GLINE, 1.3) + [[15, 129, 1.8, 0], [84, 128, 1.6, 44]].map((a) => fl(k, ...a)).join('')));
-    if (r <= 8) { const v = r / 8, T = (i) => { const u = i / 9; return [(i % 2 ? .135 : .15) + .05 * u, 135.5 - 3.5 * u]; }; let t = '';
-      for (const e of [r, r + 1]) { const [s, y] = T(e); t += tree(k, Q, (e - r) * 100 + (e % 2 ? 3 : -3), y, s, e * 5 + su, 5, 1); }
+    if (c === PIG) return shell(c, defs, mt(back) + sub(at3(9, 43, .586, x.pig)) + mt(tree(k, Q, 7.500, 116, .16, 4, 0, 1) + tree(k, Q, 92.500, 115, .16, 7, 0, 1) + land([[-8, 118], [20, 108], [50, 111], [80, 106], [108, 118]], 'url(#e' + k + ')', GLINE, 1.3) + hoof(26, 108, -8) + hoof(74, 106, 8)));
+    if (c === CLUB) return shell(c, defs, mt(back + tree(k, Q, 10, 122, .19, 4, 0, 1) + tree(k, Q, 90, 122, .19, 8, 0, 1)) + sub(at3(9, 38.7, .683, clover(x))) + mt(land([[-8, 122], [22, 116], [50, 113], [78, 117], [108, 122]], 'url(#e' + k + ')', GLINE, 1.3)), ' gz-dbl');
+    if (c === SHEEP) return shell(c, defs, mt(back) + sub(flock(Q.ink, '#fffaf0', sheep())) + mt(land([[-8, 122], [22, 113], [50, 117], [80, 112], [108, 120]], 'url(#e' + k + ')', GLINE, 1.3)));
+    if (r <= 8) { let t = '';
+      for (const e of [r, r + 1]) t += tree(k, Q, e > r ? 91 : 9, 136 - .3 * e, .145 + .003 * e, e * 5 + su, 0, 1);
       return shell(c, defs, mt(land(roll(r, 13, 19, .72, .85, 3, su * 90 + 5), 'url(#h' + k + ')', Q.l, 1) + t + land(roll(r, 9, 13, .82, .5, 2.4, su * 90 + 40), 'url(#e' + k + ')', GLINE, 1))); }
     if (r === 9) { const C = bloomy([[92, 62, 17, 13], [101, 78, 14, 12], [12, 105, 11, 8.5], [27, 111, 8, 6]], Q, 12, 7);
       return shell(c, defs, mt(back) + sub(C[0] + limb([[106, 152], [101, 124], [95, 96], [96, 62]], 15, 7, BARK) + limb([[97, 110], [80, 105], [56, 107], [34, 105], [10, 107]], 7.5, 2, BARK) + limb([[62, 107], [70, 113], [79, 115]], 3, 1.4, BARK) + limb([[40, 105], [30, 110], [24, 112]], 3, 1.4, BARK) + C[1] + C[2] + at3(50, 104, 1.08, tit(k, Q)) +
-        [[84, 60, 1.7, 0], [96, 53, 1.5, 20], [95, 68, 1.7, 44], [9, 101, 1.5, 0], [16, 107, 1.3, 30], [26, 111, 1.4, 50], [80, 115, 1.5, 12], [70, 104, 1.1, 33]].map((a) => fl(k, ...a)).join('')) + mt(turf(k, 1) + [[15, 132, 1.7, 0], [60, 133, 1.5, 44]].map((a) => fl(k, ...a)).join(''))); }
-    if (r === 10) return shell(c, defs, mt(back) + sub(tree(k, Q, 45, 126, .6, 21, 13) + ln('M67 84L65 111M80 82L80 110', '#b98a4c', 1.3) + pth('M61 110.500 84 109.500V113L61 114Z', '#c98f52', ' stroke="#8d5f33" stroke-width=".9" stroke-linejoin="round"')) + mt(turf(k, 1) + [[15, 132, 1.7, 0], [84, 131, 1.6, 44]].map((a) => fl(k, ...a)).join('')));
-    if (r === 11) return shell(c, defs, mt(land([[-8, 100], [10, 92], [30, 101], [58, 104], [78, 92], [92, 86], [108, 91]], 'url(#h' + k + ')', Q.m, 1.1)) + sub(spring(k, Q)) + mt(tree(k, Q, 86, 129, .4, 21, 9, 1) + tree(k, Q, 5, 130, .25, 4, 6, 1) + turf(k, 1) + [[30, 133, 1.6, 0], [64, 132, 1.5, 44]].map((a) => fl(k, ...a)).join('')));
-    return shell(c, defs, mt(land([[-8, 107], [10, 111], [29, 123], [50, 130], [71, 123], [90, 111], [108, 107]], 'url(#h' + k + ')', Q.m, 1.1) + tree(k, Q, -2, 130, .235, 4, 6, 1) + tree(k, Q, 102, 130, .235, 8, 6, 1) + land([[-8, 127], [22, 128], [50, 131.5], [78, 128], [108, 127]], 'url(#e' + k + ')', GLINE, 1.2)));
+        [[85, 61, 1.9, 0], [95, 72, 1.9, 44], [11, 103, 1.9, 0], [25, 110, 1.7, 50]].map((a) => fl(k, ...a)).join('')) + mt(turf(k, 1))); }
+    if (r === 10) return shell(c, defs, mt(back) + sub(limb([[45.500, 106], [51.500, 100.500], [62, 95.500], [75, 94], [83.500, 89], [84, 80]], 7, 2.800, BARK) + tree(k, Q, 45, 126, .6, 21, 9) + swing) + mt(turf(k, 1)));
+    if (r === 11) return shell(c, defs, mt(land([[-8, 100], [10, 92], [30, 101], [58, 104], [78, 92], [92, 86], [108, 91]], 'url(#h' + k + ')', Q.m, 1.1)) + sub(spring(k, Q)) + mt(tree(k, Q, 86, 129, .4, 21, 0, 1) + tree(k, Q, 5, 130, .25, 4, 0, 1) + turf(k, 1)));
+    return shell(c, defs, mt(land([[-8, 107], [10, 111], [29, 123], [50, 130], [71, 123], [90, 111], [108, 107]], 'url(#h' + k + ')', Q.m, 1.1) + tree(k, Q, 9, 133, .17, 4, 0, 1) + tree(k, Q, 91, 133, .17, 8, 0, 1) + land([[-8, 127], [22, 128], [50, 131.5], [78, 128], [108, 127]], 'url(#e' + k + ')', GLINE, 1.2)));
   }
 
   /* ══ 荷塘：水面、荷叶 ══ 荷花只有真有的颜色（12-24 用户：「不要违背客观规律」，蓝、黄、绿的荷花都不要）：♥ 粉荷、♦ 白瓣粉尖、♠ ♣ 白荷；四门靠水色分：♠ 晴天的蓝、♥ ♦ 青、♣ 绿。
-   * J 蜻蜓立小荷、Q 一朵大荷花、K 锦鲤跃水，锦鲤也是真有的四种：♠ 白写（黑白）、♥ 红白、♦ 黄金、♣ 丹顶三色。p 花瓣 根 → 尖，s 瓣边，d 蜻蜓，w 水，wl 水纹，koi 花斑深 / 浅、鳍、线、头顶那块 */
+   * J 蜻蜓、Q 一朵大荷花、K 锦鲤跃水，锦鲤也是真有的四种：♠ 白写（黑白）、♥ 红白、♦ 黄金、♣ 丹顶三色。p 花瓣 根 → 尖，s 瓣边，d 蜻蜓，w 水，wl 水纹，koi 花斑深 / 浅、鳍、线、头顶那块 */
   const POND = [
     { p: ['#dfe9dc', '#fafcfa', '#ffffff'], s: '#93abb8', d: '#2d7db6', w: ['#a5d3ef', '#d8edf9'], wl: '#5fa5d2', koi: ['#2c333b', '#57616b', '#dfe6ea', '#3d4852'] },
     { p: ['#e4708b', '#f7b7c2', '#fff1ed'], s: '#cd6480', d: '#b5405f', w: ['#bfe0d9', '#dff0eb'], wl: '#6fb0a4', koi: ['#c93a3a', '#e4655a', '#fbe3dc', '#a8443f'] },
@@ -119,9 +119,9 @@
   const stalk = (d, w) => ln(d, '#5f9468', w) + ln(d, '#a5cd95', n(w * .4), ' transform="translate(-.5 0)"');
   const wave = (k, y, Q) => { const d = 'M-4 ' + y + 'Q9 ' + (y - 2.6) + ' 22 ' + y + 'T48 ' + y + 'T74 ' + y + 'T104 ' + y; return pth(d + 'V150H-4Z', 'url(#w' + k + ')') + ln(d, Q.wl, 1.1); };
   const ring = (x, y, r) => { let d = ''; [[1, -165, -20], [1, 20, 130], [.62, -190, -60], [.62, -10, 110]].forEach(([q, a, b]) => { const f = (t) => n(x + r * q * Math.cos(t * Math.PI / 180)) + ' ' + n(y + r * q * .28 * Math.sin(t * Math.PI / 180)); d += 'M' + f(a) + 'A' + n(r * q) + ' ' + n(r * q * .28) + ' 0 0 1 ' + f(b); }); return ln(d, '#fff', 1.1, ' opacity=".9"'); };
-  const dragonfly = (Q) =>   // 侧着停住，原点 = 脚
+  const dragonfly = (Q) =>   // 侧着飞，原点 = 身子下面
     [[-15, -29, 6], [-32, -21, 6], [21, -29, 6], [5, -34, 6]].map(([x, y, w]) => { const l = Math.hypot(x, y), a = Math.atan2(x, -y) * 180 / Math.PI; return '<path transform="translate(-3 -7) rotate(' + n(a) + ')" d="M0 0C' + [-w * .5, -l * .3, -w * 1.2, -l * .85, -w * .2, -l, w * .9, -l * 1.02, w, -l * .6, 0, 0].map(n).join(' ') + 'Z" fill="#eef8f6" fill-opacity=".86" stroke="' + Q.s + '" stroke-width="1"/>' + '<path transform="translate(-3 -7) rotate(' + n(a) + ')" d="M0-3V' + n(-l * .86) + '" stroke="' + Q.s + '" stroke-width=".6" opacity=".7"/>'; }).join('') +
-    ln('M-6-1L-4-5M0 0L-1-5M5-1L2-5', Q.d, 1) + ln('M0-6C12-6 24-9 41-16', Q.d, 3.4) + ln('M9-6.200L9.500-6.300M18-8L18.500-8.200M27-10.600L27.500-10.800', '#fff', 1.5, ' opacity=".75"') + '<ellipse cx="-3" cy="-6.500" rx="8" ry="4.800" fill="' + Q.d + '"/><circle cx="-13" cy="-7" r="4.600" fill="' + Q.d + '"/><circle cx="-15" cy="-8.500" r="2.200" fill="#fff"/><circle cx="-15.500" cy="-8.300" r="1.100" fill="#23211f"/>';
+    ln('M0-6C12-6 24-9 41-16', Q.d, 3.4) + ln('M9-6.200L9.500-6.300M18-8L18.500-8.200M27-10.600L27.500-10.800', '#fff', 1.5, ' opacity=".75"') + '<ellipse cx="-3" cy="-6.500" rx="8" ry="4.800" fill="' + Q.d + '"/><circle cx="-13" cy="-7" r="4.600" fill="' + Q.d + '"/><circle cx="-15" cy="-8.500" r="2.200" fill="#fff"/><circle cx="-15.500" cy="-8.300" r="1.100" fill="#23211f"/>';
   function koi(k, Q) {   // 跃出水面，头朝左上；尾巴在前面那层水后头
     const F = Q.koi[2], D = Q.koi[3];
     const S = [[78, 134], [83, 109], [81, 90], [72, 75], [58, 66], [42, 64], [27, 69]], W = (t) => [7, 10, 17, 24, 27.5, 26, 17][Math.round(t * 6)];
@@ -136,20 +136,18 @@
   }
   const splash = (Q) => '<g fill="#eaf7f4" stroke="' + Q.wl + '" stroke-width="1">' + pth('M58 128C56 120 52 116 48 114 55 114 61 117 64 124 65 116 63 110 60 106 67 109 71 116 72 126Z', '#eaf7f4') + pth('M106 128C104 121 102 116 104 110 98 112 94 118 93 127Z', '#eaf7f4') + '<circle cx="48" cy="107" r="2"/><circle cx="56" cy="102" r="1.500"/><circle cx="96" cy="106" r="1.700"/></g>';
   function pond(c, k, x) {
-    const su = Math.floor(c / 13), r = c % 13, Q = POND[su], sp = [PIG, HEART, CLUB, SHEEP].includes(c);
+    const su = Math.floor(c / 13), r = c % 13, Q = POND[su];
     if ((c === PIG && !x.pig) || (c === CLUB && !x.dbl)) return '';
     const defs = g2('w' + k, Q.w) + g2('p' + k, Q.p.slice().reverse()) + g2('e' + k, ['#a6d29a', '#5fa083']) + (r === 11 ? g2('v' + k, ['#fffdf6', '#f6ead6']) + g2('x' + k, Q.koi.slice(0, 2)) : '');
-    if (c === PIG) return shell(c, defs, sub(stalk('M20 128C14 104 18 84 25 68', 2.8) + at3(25, 66, 1, pad(k, 0, 0, 30, 60, .5), -14) + at3(9, 45, .586, x.pig)) + mt(wave(k, 114, Q) + pad(k, 22, 121, 27, -30, .3) + pad(k, 80, 119, 25, 200, .3) + lotus(k, Q, 5, 122, .62) + hoof(26, 113, -8) + hoof(74, 111, 8) + ring(52, 133, 24) + pad(k, 98, 137, 17, 170, .3)));
-    if (c === HEART) return shell(c, defs + g2('s' + k, ['#d93a52', '#f07a80']), mt(wave(k, 122, Q) + pad(k, 50, 124, 46, 60, .26)) + sub(fan([[-84, 44, 10], [84, 44, 10], [-60, 52, 12], [60, 52, 12], [-37, 60, 13], [37, 60, 13]], k, Q, 50, 116) + '<g transform="translate(16.500 47) scale(.67)">' + heart(k, x, '#fff6f2') + '</g>' + fan([[-66, 34, 10], [66, 34, 10], [-36, 27, 10], [36, 27, 10], [0, 21, 9.5]], k, Q, 50, 121)) + mt(ring(20, 135, 17) + ring(80, 137, 15) + pad(k, -2, 137, 17, 0, .3)));
-    if (c === CLUB) return shell(c, defs, mt(wave(k, 118, Q) + stalk('M6 130C4 112 10 100 8 92', 2.4) + budl(k, Q, 8, 93, .55, -5) + pad(k, 98, 121, 24, 190, .3)) + sub(at3(9, 38.7, .683, clover(x))) + mt(pad(k, 56, 121, 27, 20, .27) + pad(k, 12, 131, 21, -20, .3) + lotus(k, Q, 91, 124, .55) + ring(56, 136, 22)), ' gz-dbl');
-    if (c === SHEEP) return shell(c, defs, mt(wave(k, 112, Q) + stalk('M93 128C97 108 90 90 93 74', 2.6) + budl(k, Q, 93, 75, .62, 6)) + sub(flock('#8a7a5c', '#fffdf6', sheep())) + mt(pad(k, 55, 121, 50, 165, .24) + ring(18, 137, 16) + lotus(k, Q, 86, 137, .66)));
-    if (r <= 8) { let t = ''; const E = (i, X) => { const u = i / 9, rn = RN(i * 31 + su * 7), s = .42 + .2 * u, y = 129 + (i % 2 ? 2 : 0); return pad(k, X - 6 + rn() * 4, y + 3, 17 + 6 * u, i * 77, .3) + (i < 3 ? stalk('M' + X + ' ' + (y + 2) + 'Q' + (X + 2) + ' ' + (y - 8) + ' ' + X + ' ' + n(y - 9 - 4 * u), 1.8) + budl(k, Q, X, y - 9 - 4 * u, .4 + .2 * u, i % 2 ? 8 : -8) : lotus(k, Q, X, y - 1, s)); };
-      const mid = ring(50 + (r % 3 - 1) * 5, 138, 15);
-      return shell(c, defs, mt(wave(k, 129, Q) + mid + E(r, 0) + E(r + 1, 100))); }
-    if (r === 9) return shell(c, defs, mt(wave(k, 119, Q) + pad(k, 6, 124, 26, -20, .3)) + sub(stalk('M56 129C59 123 57 117 53 111', 3.4) + budl(k, Q, 53, 111, .9, -4) + at3(51, 81.500, .96, dragonfly(Q))) + mt(pad(k, 72, 130, 27, 200, .3) + lotus(k, Q, 91, 126, .5) + ring(27, 137, 18)));
-    if (r === 10) return shell(c, defs + rad3('y' + k, [[0, '#f8e694'], [.6, '#e8cd64'], [1, '#c9a63d']], .42, .3, .8), mt(wave(k, 119, Q) + stalk('M93 128C97 110 92 98 94 90', 2.4) + budl(k, Q, 94, 91, .5, 6)) + sub(pad(k, 50, 119, 43, 75, .26) + fan([[-82, 44, 10.5], [82, 44, 10.5], [-55, 53, 12.5], [55, 53, 12.5], [-28, 62, 13.5], [28, 62, 13.5], [0, 66, 14]], k, Q, 50, 113) + '<ellipse cx="50" cy="92.500" rx="16.500" ry="11" fill="#b08c33"/><ellipse cx="50" cy="90.500" rx="16.500" ry="11" fill="url(#y' + k + ')"/>' + [[42, 88], [50, 86], [58, 88], [45, 94], [55, 94]].map(([a, b]) => '<ellipse cx="' + a + '" cy="' + b + '" rx="2.100" ry="1.500" fill="#77802f"/>').join('') + fan([[-62, 36, 11], [62, 36, 11], [-31, 27, 11], [31, 27, 11], [0, 22, 10.5]], k, Q, 50, 119)) + mt(pad(k, 4, 135, 20, 0, .3) + ring(70, 137, 20)));
-    if (r === 11) return shell(c, defs, mt(wave(k, 118, Q) + pad(k, 4, 124, 22, -10, .3) + stalk('M6 126C3 114 8 108 7 102', 2.2) + budl(k, Q, 7, 103, .48, -4)) + sub(koi(k, Q) + splash(Q)) + mt(wave(k, 128, Q) + ring(80, 134, 22) + pad(k, 24, 137, 21, 20, .28)));
-    return shell(c, defs, mt(wave(k, 129, Q) + pad(k, 4, 132, 25, -20, .3) + pad(k, 98, 133, 23, 200, .3) + lotus(k, Q, 4, 130, .6) + stalk('M95 132Q97 120 95 114', 2.2) + budl(k, Q, 95, 115, .5, 5) + ring(50, 138.500, 18)));
+    if (c === PIG) return shell(c, defs, sub(stalk('M20 128C14 104 18 84 25 68', 2.8) + at3(25, 66, 1, pad(k, 0, 0, 30, 60, .5), -14) + at3(9, 45, .586, x.pig)) + mt(wave(k, 114, Q) + pad(k, 22, 121, 27, -30, .3) + pad(k, 80, 119, 25, 200, .3) + hoof(26, 113, -8) + hoof(74, 111, 8) + ring(52, 133, 24)));
+    if (c === CLUB) return shell(c, defs, mt(wave(k, 118, Q)) + sub(at3(9, 38.7, .683, clover(x))) + mt(pad(k, 55, 122, 33, 20, .26) + ring(52, 137, 22)), ' gz-dbl');
+    if (c === SHEEP) return shell(c, defs, mt(wave(k, 112, Q)) + sub(flock('#8a7a5c', '#fffdf6', sheep())) + mt(pad(k, 55, 121, 50, 165, .24) + ring(50, 139, 20)));
+    const side = (x, u, a) => pad(k, x, 134, 16 + 2 * u, a, .3) + lotus(k, Q, x, 131.500, .44 + .08 * u);   // 一边一朵整的荷花，托着一片叶
+    if (r <= 8) return shell(c, defs, mt(wave(k, 129, Q) + side(14, r / 9, r * 77) + side(86, (r + 1) / 9, r * 77 + 77)));
+    if (r === 9) return shell(c, defs, mt(wave(k, 119, Q)) + sub(at3(46.500, 97, 1.1, dragonfly(Q), -2)) + mt(pad(k, 74, 131, 24, 200, .3) + stalk('M78 129C80 124 80 121 79 118', 2.200) + budl(k, Q, 79, 118.500, .5, 4) + ring(25, 134, 17)));   // 蜻蜓是主角，小荷让到右下（12-24 用户：荷花和蜻蜓连成一片了）
+    if (r === 10) return shell(c, defs + rad3('y' + k, [[0, '#f8e694'], [.6, '#e8cd64'], [1, '#c9a63d']], .42, .3, .8), mt(wave(k, 119, Q)) + sub(pad(k, 50, 119, 43, 75, .26) + fan([[-82, 44, 10.5], [82, 44, 10.5], [-55, 53, 12.5], [55, 53, 12.5], [-28, 62, 13.5], [28, 62, 13.5], [0, 66, 14]], k, Q, 50, 113) + '<ellipse cx="50" cy="92.500" rx="16.500" ry="11" fill="#b08c33"/><ellipse cx="50" cy="90.500" rx="16.500" ry="11" fill="url(#y' + k + ')"/>' + [[42, 88], [50, 86], [58, 88], [45, 94], [55, 94]].map(([a, b]) => '<ellipse cx="' + a + '" cy="' + b + '" rx="2.100" ry="1.500" fill="#77802f"/>').join('') + fan([[-62, 36, 11], [62, 36, 11], [-31, 27, 11], [31, 27, 11], [0, 22, 10.5]], k, Q, 50, 119)) + mt(ring(50, 138, 22)));
+    if (r === 11) return shell(c, defs, mt(wave(k, 118, Q)) + sub(koi(k, Q) + splash(Q)) + mt(wave(k, 128, Q) + ring(80, 134, 22) + pad(k, 27, 134, 21, 20, .28)));
+    return shell(c, defs, mt(wave(k, 129, Q) + side(14, 1, 40) + side(86, 1, 160)));
   }
 
   /* ══ 雪地：雪坡和压着雪的松树 ══ 四门四种天色：♠ 冰蓝、♥ 霞红、♦ 暖橙、♣ 松绿（松树都是绿的，p）；J 拉柴的雪橇、Q 亮着灯的木屋、K 雪人 */
@@ -166,7 +164,6 @@
     return pth(R + hem + 'Q0 ' + (b + 5) + ' ' + f(-.24, b + 1) + 'Q' + f(-.45, b + 4) + ' ' + f(-.62, b) + 'Q' + f(-.82, b + 3) + ' ' + f(-1, b - 1) + L, Q.p[0]) + pth(R + hem + 'Q' + f(.12, b + 3) + ' 0 ' + (b + 3) + 'Z', Q.p[1]) +
       pth(R + 'Q' + f(.7, b - 3) + ' ' + f(.58, b - 7) + 'Q' + f(.42, b - 2) + ' ' + f(.28, b - 9) + 'Q' + f(.1, b - 3) + ' ' + f(-.08, b - 10) + 'Q' + f(-.28, b - 4) + ' ' + f(-.4, b - 9) + 'Q' + f(-.6, b - 3) + ' ' + f(-1, b - 1) + L, '#fdfefe', ' stroke="' + Q.l + '" stroke-width="1.100" stroke-linejoin="round"');
   }).join(''));
-  const print = (Q, x, y, s, r) => at3(x, y, s, pth('M-1 5C-2 7-7 6.500-7 2-7-2-5-7-3-8.500-1.600-6-.8-1-1 5ZM1 5C2 7 7 6.500 7 2 7-2 5-7 3-8.500 1.600-6 .8-1 1 5Z', Q.l), r);
   const sled = (Q) => {   // 原点 = 地面正中
     const o = ' stroke="' + WOOD2 + '" stroke-width="1.2"', log = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="7.600" fill="#e6c08d"' + o + '/><circle cx="' + x + '" cy="' + y + '" r="4.600" fill="none" stroke="#b98552" stroke-width="1.100"/><circle cx="' + x + '" cy="' + y + '" r="1.700" fill="#b98552"/>';
     return ln('M-26-16L-29-3M-2-16V-3M20-16L25-3', WOOD2, 2.6) + log(-22, -27.6) + log(-6.500, -27.6) + log(9, -27.6) + log(-14.200, -40.800) + log(1.200, -40.800) +
@@ -197,14 +194,20 @@
     const lip = L(pth('M43 35C42.500 31 46 29 49.500 30.500 52 27.500 56 28 57.500 31 60 33 58 37.500 55 37.500 52 38.500 50 35 47 37.500 45 38.500 43 37.500 43 35Z', '#fff'));
     return pig.slice(0, i) + ears + cap + pig.slice(i, j) + lip + pig.slice(j);
   };
-  // 羊围的围巾：先身子、再围巾、最后头 —— 下巴和脸埋在围巾圈里，右边打结垂下两头
+  /* 羊围的围巾，和雪地牌背那条同一种毛线织法（一排排 V 字针、奶白条、流苏）。先身子、再围巾、最后头：
+     围巾从脸后头绕出来、贴着下巴落在胸前的毛上，结是围巾自己叠过来压住的一段，不是一个疙瘩 */
   const wrapped = (Q) => {
-    const o = ' stroke="#9c2f2b" stroke-width="1.200" stroke-linejoin="round"', R = '#c8443c', rib = (d) => ln(d, '#ffe9dc', 1.500, ' opacity=".8"');
-    return flock('#b98a55', '#fffdf8', sheepBody([[35, 108, 10]])) +
-      pth('M56 103 64 100.500 71.500 115.500 62 119.500Z', '#b23a34', o) + rib('M60.500 115.500L69 112') +
-      pth('M52 104 60.500 104 60 121 50 120.500Z', R, o) + rib('M51.500 116L59 116.500') +
-      pth('M18.500 88C16.500 102 25 113 38 113 51 113 60 102.500 58.500 88L50 84H24Z', R, o) + rib('M18.500 98.500L23.500 96.500M24.500 107L28.500 102.500M33.500 111.500L35 106M44 111L42.500 106M54 101L49.500 98.500') +
-      pth('M50 100.500C53.500 97.500 60 98 62 101.500 63.500 105.500 60 109.500 55.500 109 51 108.500 48 104 50 100.500Z', '#d5534a', o) +
+    const R = ['#c4382c', '#a02a22', '#e0604f', '#f1dcc0'], o = ' stroke="#8f211a" stroke-width="1" stroke-linejoin="round"';
+    const V = (at, L, rows, gap) => { let d = ''; for (let l = 1.2; l < L - .6; l += 2.7) for (const q of rows) { const P = (a, b) => { const [x, y, t] = at(l + a), c = Math.cos(t), z = Math.sin(t); return n(x - z * (q + b)) + ' ' + n(y + c * (q + b)); }; d += 'M' + P(0, -gap) + 'L' + P(1.900, 0) + 'L' + P(0, gap); } return ln(d, R[2], .95); };
+    const band = (p, w) => {   // 沿一条折线织过去
+      const S = [[...p[0], 0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c; for (let j = 1; j <= 8; j++) { const t = j / 8, f = (m) => .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - e[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + e[m]) * t * t * t), x = f(0), y = f(1), q = S[S.length - 1]; S.push([x, y, q[2] + Math.hypot(x - q[0], y - q[1])]); } }
+      const L = S[S.length - 1][2], at = (l) => { let i = 1; while (i < S.length - 1 && S[i][2] < l) i++; const a = S[i - 1], b = S[i], t = (l - a[2]) / (b[2] - a[2]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+      return limb(p, w, 0, R[0], o) + V(at, L, [-2.900, 0, 2.900], 1.150); };
+    const strip = (w, h, f) => { let e = ''; for (let i = 0; i < 4; i++) { const x = n(-w / 2 + 1.200 + i * (w - 2.400) / 3); e += 'M' + x + ' ' + (h - .5) + 'V' + (h + 3); } return ln(e, f, 1.600) + pth('M' + -w / 2 + ' 0H' + w / 2 + 'V' + h + 'H' + -w / 2 + 'Z', f, o) + V((l) => [0, l, Math.PI / 2], h, [-w / 3.200, 0, w / 3.200], 1.100) + pth('M' + n(-w / 2 + .5) + ' ' + (h - 5) + 'H' + n(w / 2 - .5) + 'V' + (h - 2.600) + 'H' + n(-w / 2 + .5) + 'Z', R[3]); };
+    return flock('#b98a55', '#fffdf8', sheepBody([[25, 104, 9], [35, 109, 10]])) +
+      at3(53, 104, 1, strip(8, 12, R[1]), -30) + at3(50, 105, 1, strip(8.500, 13, R[0]), 6) +
+      band([[31, 88], [22, 91], [23.500, 101], [32, 107.500], [42, 107], [50.500, 100], [53, 90], [44, 86]], (t) => t < .5 ? 7 + 4 * t : 11 - 4 * t) +
+      at3(50.500, 102, 1, pth('M-5-4.500C-2.500-6 2.500-6 5-4.500 6-1.500 6 2 4.800 5.500 2 6.800-2 6.800-4.800 5.500-6 2-6-1.500-5-4.500Z', R[0], o) + V((l) => [0, l - 5.500, Math.PI / 2], 11, [-2.800, 0, 2.800], 1.150), 24) +
       flock('#b98a55', '#fffdf8', sheepHead(36, 85, -4));
   };
   function snow(c, k, x) {
@@ -213,25 +216,23 @@
     const defs = g2('h' + k, Q.sh) + g2('e' + k, Q.nr) + (r === 11 ? rad3('b' + k, [[0, '#ffffff'], [.6, '#fbfdfe'], [1, Q.sh[1]]], .38, .3, .8) : '');
     const back = (d) => land([[-8, 108 + d], [16, 100 + d], [42, 109 + d], [68, 104 + d], [90, 95 + d], [108, 99 + d]], 'url(#h' + k + ')', Q.l, 1.1);
     const front = (d) => land([[-8, 122 + d], [20, 117 + d], [50, 120 + d], [80, 115 + d], [108, 120 + d]], 'url(#e' + k + ')', Q.l, 1.3);
-    if (c === PIG) return shell(c, defs, mt(back(0) + spruce(Q, 6, 122, .6) + spruce(Q, 95, 118, .52)) + sub(at3(9, 43, .586, snowy(x.pig, Q))) + mt(front(-8) + hoof(26, 108, -8) + hoof(74, 106, 8) + print(Q, 24, 131, .72, 62) + print(Q, 50, 128, .72, 74) + print(Q, 76, 132, .72, 80)));
-    if (c === HEART) return shell(c, defs + g2('s' + k, ['#d3343d', '#e8615f']), mt(back(2) + spruce(Q, 4, 126, .42) + spruce(Q, 97, 121, .38)) + sub('<g transform="translate(13.500 45.500) scale(.73)">' + heart(k, x, '#fff6f2') + pth('M3 31C3 15 15 4 29 4 38 4 45 9 50 17 55 9 62 4 71 4 85 4 97 15 97 31 95 24 91 17 87 18 82 20 79 11 73 12 67 13 64 20 58 19 54 18 53 23 50 24 46 24 44 16 39 17 34 18 33 11 27 12 20 13 19 21 13 19 8 18 5 24 3 31Z', '#fff', ' stroke="' + Q.l + '" stroke-width="1.700" stroke-linejoin="round"') + '</g>') + mt(land([[-8, 118], [18, 108], [38, 105], [50, 107], [64, 104], [84, 108], [108, 117]], 'url(#e' + k + ')', Q.l, 1.3)));
-    if (c === CLUB) return shell(c, defs, mt(back(2) + spruce(Q, 3, 126, .46) + spruce(Q, 98, 124, .42)) + sub(at3(9, 38.7, .683, clover(x))) + mt(land([[-8, 122], [18, 118], [40, 114], [58, 111], [76, 115], [108, 121]], 'url(#e' + k + ')', Q.l, 1.3)), ' gz-dbl');
+    if (c === PIG) return shell(c, defs, mt(back(0) + spruce(Q, 6, 122, .6) + spruce(Q, 95, 118, .52)) + sub(at3(9, 43, .586, snowy(x.pig, Q))) + mt(front(-8) + hoof(26, 108, -8) + hoof(74, 106, 8)));
+    if (c === CLUB) return shell(c, defs, mt(back(2) + spruce(Q, 10, 125, .36) + spruce(Q, 90, 124, .36)) + sub(at3(9, 38.7, .683, clover(x))) + mt(land([[-8, 122], [18, 118], [40, 114], [58, 111], [76, 115], [108, 121]], 'url(#e' + k + ')', Q.l, 1.3)), ' gz-dbl');
     if (c === SHEEP) return shell(c, defs, mt(back(0) + spruce(Q, 95, 118, .62)) + sub(wrapped(Q)) + mt(front(3)));
-    if (r <= 8) { let t = ''; const G = (e) => [.25 + .012 * e + (e % 2 ? .03 : 0), 134 - .5 * e];
-      for (const e of [r, r + 1]) { const [s, y] = G(e), X = (e - r) * 100; if (e > 4) t += spruce(Q, X + (e % 2 ? -9 : 9), y - 1, s * .66); t += spruce(Q, X + (e % 2 ? 2 : -2), y, s); }
+    if (r <= 8) { const t = [r, r + 1].map((e) => spruce(Q, e > r ? 90 : 10, 135 - .4 * e, .29 + .01 * e)).join('');
       return shell(c, defs, mt(land(roll(r, 14, 19, .72, .85, 3, su * 90 + 11), 'url(#h' + k + ')', Q.l, .9) + t + land(roll(r, 10, 13, .84, .5, 2.4, su * 90 + 47), 'url(#e' + k + ')', Q.l, 1.1))); }
     if (r === 9) return shell(c, defs, mt(back(0) + spruce(Q, 9, 120, .52) + spruce(Q, 92, 112, .42)) + sub(at3(46, 125, 1.14, sled(Q), -4)) + mt(land([[-8, 126], [22, 126.500], [50, 124.500], [80, 121], [108, 119]], 'url(#e' + k + ')', Q.l, 1.3) + ln('M-4 134C20 135 44 132 104 125', Q.l, 1, ' opacity=".7"')));
-    if (r === 10) return shell(c, defs, mt(back(0)) + sub(ln('M67 49C62 45 70 41 66 37', Q.l, 2.200)) + sub(spruce(Q, 8, 124, .72) + spruce(Q, 95, 122, .62) + at3(50, 122, .96, cabin(Q))) + mt(front(4) + print(Q, 34, 127, .42, 10) + print(Q, 40, 133, .46, 20) + print(Q, 35, 139, .5, 12)));
+    if (r === 10) return shell(c, defs, mt(back(0)) + sub(ln('M67 49C62 45 70 41 66 37', Q.l, 2.200)) + sub(spruce(Q, 8, 124, .72) + spruce(Q, 95, 122, .62) + at3(50, 122, .96, cabin(Q))) + mt(front(4)));
     if (r === 11) return shell(c, defs, mt(back(0) + spruce(Q, 6, 122, .56) + spruce(Q, 95, 116, .48)) + sub(at3(50, 128, 1, snowman(k, Q))) + mt(front(5)));
-    return shell(c, defs, mt(land([[-8, 108], [11, 110], [30, 123], [50, 130], [70, 123], [89, 109], [108, 106]], 'url(#h' + k + ')', Q.l, 1.1) + spruce(Q, 1, 131, .34) + spruce(Q, 99, 129, .34) + land([[-8, 128], [22, 128.500], [50, 131.500], [78, 128], [108, 127]], 'url(#e' + k + ')', Q.l, 1.3)));
+    return shell(c, defs, mt(land([[-8, 108], [11, 110], [30, 123.500], [50, 131], [70, 123.500], [89, 109], [108, 106]], 'url(#h' + k + ')', Q.l, 1.1) + spruce(Q, 10, 132, .36) + spruce(Q, 90, 131, .36) + land([[-8, 128], [22, 128.500], [50, 132.200], [78, 128], [108, 127]], 'url(#e' + k + ')', Q.l, 1.3)));
   }
 
-  /* ══ 麦田：金麦和田边的野花 ══ 四门四种远山：♠ 晴天的蓝、♥ 晚霞、♦ 金、♣ 绿；花只在大图上、每张一两朵大的（♠ 蓝色五瓣小花、♥ 虞美人、♦ 向日葵、♣ 雏菊），数字牌不放（12-24 用户：矢车菊看不懂是什么；小花远看认不出、只觉得乱）；J 一捆麦子、Q 谷仓、K 风车 */
+  /* ══ 麦田：金麦和远山 ══ 四门靠远山的颜色分：♠ 晴天的蓝、♥ 晚霞、♦ 金、♣ 绿；J 一捆麦子、Q 谷仓、K 风车。田边的野花全撤了（12-24 用户：远看认不出，只觉得乱） */
   const WHEAT = [
-    { f: '#5cabe2', f2: '#a9d7f5', e: '#3a86bd', c: '#f6c945', roof: ['#2f82bd', '#7fbfe8'], ink: '#28618c', far: ['#a9d3f0', '#dff0fb'], fl: '#8fc0e2' },
-    { f: '#d9453a', f2: '#f08a72', e: '#ad2f2a', c: '#3b2a28', roof: ['#b2392f', '#de6f58'], ink: '#8e2c26', far: ['#f6c3ad', '#fce6da'], fl: '#e9a68c' },
-    { f: '#f2b32f', f2: '#fbdb7c', e: '#cc8a1c', c: '#7c4a22', roof: ['#b97421', '#e3a546'], ink: '#8f5a1a', far: ['#f3d68e', '#fbeecb'], fl: '#dcb565' },
-    { f: '#ffffff', f2: '#ffffff', e: '#8fae72', c: '#f0b63a', roof: ['#477f4a', '#7db073'], ink: '#3c6b3f', far: ['#b9d9a6', '#e6f1db'], fl: '#9cc286' },
+    { roof: ['#2f82bd', '#7fbfe8'], ink: '#28618c', far: ['#a9d3f0', '#dff0fb'], fl: '#8fc0e2' },
+    { roof: ['#b2392f', '#de6f58'], ink: '#8e2c26', far: ['#f6c3ad', '#fce6da'], fl: '#e9a68c' },
+    { roof: ['#b97421', '#e3a546'], ink: '#8f5a1a', far: ['#f3d68e', '#fbeecb'], fl: '#dcb565' },
+    { roof: ['#477f4a', '#7db073'], ink: '#3c6b3f', far: ['#b9d9a6', '#e6f1db'], fl: '#9cc286' },
   ];
   const STRAW = '#b98532';
   const wDefs = (k, Q) => g2('h' + k, Q.far) + g2('e' + k, ['#efc970', '#dba94c']) + g2('g' + k, ['#fadf98', '#dca443']);
@@ -251,21 +252,8 @@
     const c1 = [x, y - (y - N[1]) * .55], c2 = mv(N, dir * 8, -(y - N[1]) * .3);
     return ln('M' + n(x) + ' ' + n(y) + 'C' + [c1[0], c1[1], c2[0], c2[1], N[0], N[1]].map(n).join(' '), '#cba550', n(w || 2.4 * s)) + pth(a, '#cf9d45') + '<g fill="url(#g' + k + ')" stroke="' + STRAW + '" stroke-width="' + n(.95 * s) + '">' + S + M + '</g>';
   }
-  const blade = (x, y, h, b, w, c) => pth('M' + n(x - w * .6) + ' ' + y + 'C' + [x - w * .4 + b * .02, y - h * .5, x + b * .2, y - h * .96, x + b, y - h * .86].map(n).join(' ') + 'C' + [x + b * .42, y - h * .82, x + b * .2 + w, y - h * .46, x + w * .8, y].map(n).join(' ') + 'Z', c);
-  // 四种野花，正面，半径约 8
-  const bloomDef = (k, su, Q) => {
-    const ring = (m, d) => [...Array(m).keys()].map((i) => put(d, 0, 0, i * 360 / m, 1, 1)), one = (L, f, o) => pth(L.join(''), f, o), each = (L, f, o) => L.map((d) => pth(d, f, o)).join('');
-    const o = ' stroke="' + Q.e + '" stroke-width=".7" stroke-linejoin="round"', eye = (r, f, x) => '<circle r="' + r + '" fill="' + f + '"' + (x || '') + '/>';
-    const h = su === 0 ? each(ring(5, 'M0 0C-4.8 -1.6 -6 -6.4 -3 -8.9C-1.4 -9.9 1.4 -9.9 3 -8.9C6 -6.4 4.8 -1.6 0 0Z'), Q.f, o) + one(ring(5, 'M0 0C-1.2 -2 -1 -4.5 0 -6.4C1 -4.5 1.2 -2 0 0Z'), Q.f2) + eye(2.6, Q.c, ' stroke="#cf9a26" stroke-width=".6"') :
-      su === 1 ? each(ring(4, 'M0 0C-6 -1 -8 -6 -5.5 -8.8C-3.5 -10.5 -1.5 -9 0 -9.6C1.5 -9 3.5 -10.5 5.5 -8.8C8 -6 6 -1 0 0Z'), Q.f, o) + one(ring(4, 'M0 0C-2.5 -1.5 -2.5 -4.5 0 -5.5C2.5 -4.5 2.5 -1.5 0 0Z'), Q.f2) + eye(2.3, Q.c) + eye(.9, '#a9b26a') :
-        su === 2 ? each(ring(12, 'M0 -3C-2.3 -5 -2 -8 0 -10C2 -8 2.3 -5 0 -3Z'), Q.f, o) + eye(4.4, Q.c) + eye(2.6, '#a5672e') :
-          each(ring(10, 'M0 -2C-2 -4.5 -2.1 -8 -0.6 -9.3C-0.2 -9.6 0.2 -9.6 0.6 -9.3C2.1 -8 2 -4.5 0 -2Z'), Q.f, o) + eye(3.2, Q.c, ' stroke="#cf8f22" stroke-width=".6"');
-    return '<g id="f' + k + '">' + h + '</g>'; };
-  const flower = (k, x, y, s, r, h) => (h ? ln('M' + x + ' ' + (y + h) + 'Q' + (x + 1.500) + ' ' + n(y + h * .5) + ' ' + x + ' ' + y, '#7d9a4e', n(2.2 * s + .3)) + pth('M' + x + ' ' + n(y + h * .8) + 'q' + n(6 * s) + ' ' + n(-1 * s) + ' ' + n(9 * s) + ' ' + n(-7 * s) + 'q' + n(-8 * s) + ' ' + n(0) + ' ' + n(-9 * s) + ' ' + n(7 * s) + 'Z', '#8fac5c') : '') + fl(k, x, y, s, r);
   const field = (k, p, lines) => land(p, 'url(#e' + k + ')', STRAW, 1.2) + (lines ? ln(lines, '#c08f3a', 1, ' opacity=".5"') : '');
   const FURROW = 'M8 150Q26 134 40 126M30 150Q40 136 47 126M52 150Q52 138 53 126M74 150Q66 136 60 126M96 150Q80 134 67 126';
-  const roundBale = (x, y, s) => at3(x, y, s, pth('M-12-32H20C29-32 34-24 34-16S29 0 20 0H-12Z', 'url(#g' + 'K#' + ')', ' stroke="' + STRAW + '" stroke-width="1.400" stroke-linejoin="round"') + ln('M-4-27H24M2-21H31M4-10H31M-3-5H24', STRAW, 1, ' opacity=".6"') + '<ellipse cx="-12" cy="-16" rx="13.500" ry="16" fill="#f6dc9a" stroke="' + STRAW + '" stroke-width="1.400"/>' + ln('M-12-16a2 2.300 0 0 1 3.600 0c0 3.600-2.600 5.200-4.500 5.200-3.600 0-5.200-3.600-5.200-6.200 0-5.300 3.600-7.800 7-7.800 4.400 0 7 4.400 7 9.600 0 6-4.400 9.400-8.700 9.400-5.300 0-8.700-5.200-8.700-11.200', STRAW, 1.200));
-  const bale = (k, x, y, s) => roundBale(x, y, s).replace('K#', k);
   const sheaf = (k, Q) => {   // 一捆麦子，原点 = 地面正中
     let st = '', e = ''; [-15, -11, -7, -3, 1, 5, 9, 13].forEach((x, i) => { st += ln('M' + n(x * .42) + '-26Q' + n(x * .7) + '-10 ' + n(x * 1.5) + ' 0', i % 2 ? '#d9b05a' : '#e8c878', 3.200); });
     [[-52, .8], [52, .8], [-31, .92], [31, .92], [-9, 1], [9, 1]].forEach(([a, z]) => { e += '<g transform="translate(0 -25) rotate(' + n(a * .74) + ')">' + ear(k, 0, 3, 46 * z, a < 0 ? -4 : 4, .47 * z, Math.abs(a) * .5 + 8, 2.4) + '</g>'; });
@@ -280,7 +268,7 @@
       ln('M-36-31L-25-54 0-68 25-54 36-31', Q.ink, 6.400) + ln('M-36-31L-25-54 0-68 25-54 36-31', W, 4);
   };
   const mill = (k, Q) => {   // 风车，原点 = 地面正中；风叶轴心在 (0,-46)
-    const o = ' stroke="' + Q.ink + '" stroke-width="1.300" stroke-linejoin="round"', sail = () => ln('M0 0V-39', '#7d5a3e', 2.200) + pth('M1-9H11.500V-38H1Z', '#fffaf0', ' stroke="' + Q.ink + '" stroke-width="1.100" stroke-linejoin="round"') + ln('M1-16H11.500M1-23.500H11.500M1-31H11.500M6.200-9V-38', Q.f === '#ffffff' ? Q.roof[1] : Q.f2, 1);
+    const o = ' stroke="' + Q.ink + '" stroke-width="1.300" stroke-linejoin="round"', sail = () => ln('M0 0V-39', '#7d5a3e', 2.200) + pth('M1-9H11.500V-38H1Z', '#fffaf0', ' stroke="' + Q.ink + '" stroke-width="1.100" stroke-linejoin="round"') + ln('M1-16H11.500M1-23.500H11.500M1-31H11.500M6.200-9V-38', Q.roof[1], 1);
     let s = ''; for (let i = 0; i < 4; i++) s += '<g transform="rotate(' + (i * 90 + 26) + ')">' + sail() + '</g>';
     return pth('M-18 0L-11.500-46H11.500L18 0Z', '#fdf3df', o) + pth('M-18 0L-16.300-12H16.300L18 0ZM-14.600-24L-13.300-33H13.300L14.600-24Z', 'url(#r' + k + ')') + pth('M-18 0L-11.500-46H11.500L18 0Z', 'none', o) + pth('M-5 0V-10A5 5 0 0 1 5-10V0Z', '#7d5a3e', o) + '<circle cx="0" cy="-19" r="2.600" fill="#8a6547"' + o + '/>' +
       pth('M-15-45C-14-56-7-62 0-62S14-56 15-45C8-42.500-8-42.500-15-45Z', 'url(#r' + k + ')', o) + at3(0, -48, 1, s) + '<circle cx="0" cy="-48" r="3.400" fill="#e9b84f" stroke="' + Q.ink + '" stroke-width="1.200"/>';
@@ -288,19 +276,17 @@
   function wheat(c, k, x) {
     const su = Math.floor(c / 13), r = c % 13, Q = WHEAT[su];
     if ((c === PIG && !x.pig) || (c === CLUB && !x.dbl)) return '';
-    const defs = wDefs(k, Q) + bloomDef(k, su, Q) + (r > 8 && r < 12 ? g2('r' + k, Q.roof) : '');
+    const defs = wDefs(k, Q) + (r > 8 && r < 12 ? g2('r' + k, Q.roof) : '');
     const back = land([[-8, 106], [18, 100], [46, 107], [72, 101], [108, 95]], 'url(#h' + k + ')', Q.fl, 1.1);
-    const F = (L) => L.map((a) => flower(k, ...a)).join('');
-    if (c === PIG) return shell(c, defs, mt(back) + sub(ear(k, 6, 130, 84, -9, .62, 34) + ear(k, 96, 128, 80, 9, .6, 34) + at3(9, 43, .586, x.pig)) + mt(field(k, [[-8, 118], [20, 108], [50, 111], [80, 106], [108, 117]]) + hoof(26, 108, -8) + hoof(74, 106, 8) + ear(k, -1, 152, 40, 8, .44, 44) + ear(k, 101, 152, 38, -8, .44, 44) + F([[50, 127, 1.35, 20, 28]])));
-    if (c === HEART) return shell(c, defs + g2('s' + k, ['#cf3a34', '#ee7a5d']), mt(back) + sub('<g transform="translate(16.500 45.500) scale(.67)">' + heart(k, x, '#fff6ea') + '</g>') + mt(ear(k, 26, 152, 84, -28, .66, 14) + ear(k, 74, 152, 84, 28, .66, 14) + field(k, [[-8, 124], [20, 119], [50, 117], [80, 119], [108, 124]]) + F([[18, 126, 1.35, 0, 24], [50, 123, 1.5, 12, 26], [82, 126, 1.35, 20, 24]])));
-    if (c === CLUB) return shell(c, defs, mt(back + ear(k, 5, 134, 62, -6, .5, 38) + ear(k, 97, 132, 60, 6, .5, 38)) + sub(at3(9, 38.7, .683, clover(x))) + mt(field(k, [[-8, 121], [22, 116], [50, 113], [78, 117], [108, 121]]) + F([[17, 129, 1.35, 0, 22], [83, 129, 1.35, 44, 22]])), ' gz-dbl');
-    if (c === SHEEP) return shell(c, defs, mt(back + bale(k, 88, 112, .8)) + sub(flock(STRAW, '#fffaef', sheep())) + mt(field(k, [[-8, 121], [22, 113], [50, 117], [80, 112], [108, 120]]) + ear(k, 3, 152, 44, 7, .46, 44) + F([[30, 129, 1.3, 0, 22], [82, 127, 1.4, 44, 26]])));
+    if (c === PIG) return shell(c, defs, mt(back) + sub(at3(9, 43, .586, x.pig)) + mt(ear(k, 9.500, 126, 46, -1.500, .46, 13) + ear(k, 90.500, 125, 46, 1.500, .46, 13) + field(k, [[-8, 118], [20, 108], [50, 111], [80, 106], [108, 117]]) + hoof(26, 108, -8) + hoof(74, 106, 8)));
+    if (c === CLUB) return shell(c, defs, mt(back) + sub(at3(9, 38.7, .683, clover(x))) + mt(ear(k, 10, 134, 42, -1.500, .46, 13) + ear(k, 90, 134, 42, 1.500, .46, 13) + field(k, [[-8, 121], [22, 116], [50, 113], [78, 117], [108, 121]])), ' gz-dbl');
+    if (c === SHEEP) return shell(c, defs, mt(back + ear(k, 92, 131, 48, 1.500, .48, 13)) + sub(flock(STRAW, '#fffaef', sheep())) + mt(field(k, [[-8, 121], [22, 113], [50, 117], [80, 112], [108, 120]])));
     if (r <= 8) { const E = (i, X) => { const u = i / 9, m = X ? -1 : 1, h = 31 + 8 * u; return ear(k, X + m * 10, 147, h, -m * 1.5, .4 + .07 * u, 13); };
       return shell(c, defs, mt(land(roll(r, 14, 19, .72, .85, 3, su * 90 + 23), 'url(#h' + k + ')', Q.fl, .9) + E(r, 0) + E(r + 1, 100) + field(k, roll(r, 9, 12, .85, .4, 2, su * 90 + 61)))); }
-    if (r === 9) return shell(c, defs, mt(back + bale(k, 90, 114, .6)) + sub(at3(50, 124, 1.02, sheaf(k, Q))) + mt(field(k, [[-8, 124], [22, 121], [50, 122], [80, 119], [108, 123]]) + F([[15, 130, 1.4, 0, 22], [86, 129, 1.4, 44, 22]])));
-    if (r === 10) return shell(c, defs, mt(back) + sub(ear(k, 7, 130, 60, -5, .5, 36) + ear(k, 95, 130, 58, 5, .5, 36) + at3(50, 121, 1.02, barn(k, Q))) + mt(field(k, [[-8, 123], [22, 120], [50, 121], [80, 119], [108, 123]], FURROW) + F([[13, 130, 1.4, 0, 22], [87, 130, 1.4, 44, 22]])));
-    if (r === 11) return shell(c, defs, mt(back + bale(k, 12, 116, .55)) + sub(at3(51, 124, .98, mill(k, Q))) + mt(field(k, [[-8, 123], [22, 120], [50, 122], [80, 119], [108, 123]]) + F([[14, 130, 1.4, 0, 22], [86, 130, 1.4, 44, 22]])));
-    return shell(c, defs, mt(land([[-8, 111], [11, 114], [30, 124], [50, 130], [70, 124], [89, 114], [108, 110]], 'url(#h' + k + ')', Q.fl, 1.1) + ear(k, 3, 150, 48, -5, .42, 40) + ear(k, 97, 150, 48, 5, .42, 40) + field(k, [[-8, 128], [22, 129], [50, 132], [78, 128.500], [108, 127]])));
+    if (r === 9) return shell(c, defs, mt(back) + sub(at3(50, 124, 1.02, sheaf(k, Q))) + mt(field(k, [[-8, 124], [22, 121], [50, 122], [80, 119], [108, 123]])));
+    if (r === 10) return shell(c, defs, mt(back) + sub(at3(50, 121, 1.02, barn(k, Q))) + mt(field(k, [[-8, 123], [22, 120], [50, 121], [80, 119], [108, 123]], FURROW)));
+    if (r === 11) return shell(c, defs, mt(back) + sub(at3(51, 124, .98, mill(k, Q))) + mt(field(k, [[-8, 123], [22, 120], [50, 122], [80, 119], [108, 123]])));
+    return shell(c, defs, mt(land([[-8, 111], [11, 114], [30, 124], [50, 130], [70, 124], [89, 114], [108, 110]], 'url(#h' + k + ')', Q.fl, 1.1) + ear(k, 10, 149, 42, -1.5, .47, 13) + ear(k, 90, 149, 42, 1.5, .47, 13) + field(k, [[-8, 128], [22, 129], [50, 132], [78, 128.500], [108, 127]])));
   }
 
   CS.add('qing', qing);
