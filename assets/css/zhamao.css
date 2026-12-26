@@ -2419,6 +2419,7 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lobby.is-tb .zm-lseat.is-empty.is-wait .av i:nth-child(2) { animation-delay: 0.15s; }
 .zm-lobby.is-tb .zm-lseat.is-empty.is-wait .av i:nth-child(3) { animation-delay: 0.3s; }
 .zm-lobby.is-tb .zm-lseat.is-offline .av, .zm-lobby.is-tb .zm-lseat.is-extra .av { opacity: 0.55; }
+.zm-lobby.is-tb .zm-lseat.is-yield small { border-color: var(--zm-ink); background: var(--zm-ink); color: var(--zm-paper); }   /* 坐满了、他掉线太久：观战的人点这里坐下 */
 .zm-lobby.is-tb .zm-lseat .zm-rdy-st, .zm-lobby.is-tb .zm-lseat .zm-need { left: calc(50% + 9px); right: auto; top: -5px; z-index: 2; }
 .zm-lobby.is-tb .zm-lseat .zm-rdy-st { box-shadow: 0 0 0 1.5px var(--zm-paper); }
 .zm-lobby.is-tb .zm-lseat > .zm-x { left: calc(50% + 8px); right: auto; top: -7px; display: flex; }

@@ -9929,6 +9929,21 @@
   /* ───── 收到服务器状态 ───── */
   /* 网络一来一回要多久（毫秒；还没量到就按 0.5 秒算）——国内 / 走 VPN 的朋友常常 0.5–1.5 秒（2026-11-14） */
   const netRtt = () => { const r = NET && NET.rtt ? NET.rtt() : null; return r == null ? 500 : r; };
+  /* 座位让给别人了（st.gave = 让出去的时刻）：同一次只说一遍，刷新了也不再说；关掉网页再打开的照样说 */
+  let gaveSaid = '';
+  function newGave(at) {
+    let was = gaveSaid;
+    try { was = was || sessionStorage.getItem('zm.gave') || ''; sessionStorage.setItem('zm.gave', String(at)); } catch (_) { /* 存不了：这一页里记着 */ }
+    gaveSaid = String(at);
+    return was !== gaveSaid;
+  }
+  function tellGave() {
+    if (!online || !online.gaveDue || lobbyStart || !els.mask.hidden) return;
+    online.gaveDue = false;
+    if (online.st && online.st.spectator) watchDialog('gave');
+  }
+  // 还没看完，正好开局 / 重摆桌子把弹窗收了：摆好以后再说一遍
+  function holdGave() { if (online && !els.mask.hidden && els.dialog.classList.contains('is-gave')) { online.gaveDue = true; setTimeout(tellGave); } }
   // rttMs：这份状态是动作请求带回来的，就用这一次实际量到的来回；长轮询回来的用平时估的来回
   function onState(st, rttMs) {
     if (!online || !st) return;
@@ -9936,10 +9951,14 @@
     // 服务器时间 = 它发出时的 serverNow + 路上那半程；以前没加这半程，网慢的人看到的倒计时比服务器的晚结束，
     // 最后一刻点的作废 / 出牌到服务器时窗口已经关了（2026-11-14 国内朋友）
     online.skew = st.serverNow + (rttMs != null ? rttMs : netRtt()) / 2 - Date.now();
+    // 房间还在、我不在里面了（掉线太久座位让给了别人，观战的也满了）：不能留在牌桌上，下面坐着的是别人
+    if (!st.spectator && st.mySeat < 0) { leaveOnline(false, T('net.err.left', '你已离开房间')); return; }
     const prev = online.st;
     online.st = st;
+    if (st.spectator && st.gave && newGave(st.gave)) online.gaveDue = true;   // 掉线太久，坐满时座位让给了新来的人（服务器 yieldSeat）
+    if (online.gaveDue) setTimeout(tellGave);   // 等下面把桌子换好再说
     dlgFollow(st);
-    if (st.phase === 'lobby') { if (rankHold(st, prev)) { readyPaint(); checkShort(st); return; } enterLobby(st, prev); checkShort(st); if (st.spectator && prev && !prev.spectator && prev.mySeat >= 0) watchDialog('gave'); return; }   // 掉线太久，坐满时座位让给了新来的人（服务器 yieldSeat）
+    if (st.phase === 'lobby') { if (rankHold(st, prev)) { readyPaint(); checkShort(st); return; } enterLobby(st, prev); checkShort(st); return; }
     online.rankHeld = null;
     const g = st.game;
     if (!g) return;
@@ -10018,6 +10037,7 @@
   function enterGame(st, fromLobby) {
     const g = st.game;
     if (editing.on && editing.where === 'lobby') exitEdit();   // 房间页编辑着就开局了：编辑条别留在牌桌上
+    holdGave();
     resetTable();
     els.cover.hidden = true;
     hideLobby();
@@ -10067,6 +10087,7 @@
     if (game.wander) { game.wander.cancel(); game.wander = null; }
     if (game.wanderDone) { game.wanderDone.cancel(); game.wanderDone = null; }
     stopClock(); clearReactTimer(); clearStage(); wipeFx();
+    holdGave();
     if (!els.mask.hidden && !els.dialog.querySelector('.zm-rank')) closeDialog();
     preview = null; mode = null; selected = [];
     game.state = mirrorFromSnapshot(g);
@@ -10450,6 +10471,11 @@
       if (movedAway(err)) { tellMoved(); return null; }
       if (gone(err)) { if (!ZMFLOW) netOops(err); leaveOnline(false, T('net.gone', '房间已经不在了')); return null; }
       if (ZMFLOW && err && (err.again || ACT_STALE.has(err.error))) return null;
+      /* 我这边还显示坐着，服务器说我不在座：掉线时座位让出去了，屏幕还是旧的。拿一份新的房间，由它来说（2026-12-26 刁钻测试） */
+      if (err && err.error === 'not_in_room' && o.st && !o.st.spectator) {
+        NET.state(o.code, o.token, 0).then((r) => { if (online === o && r && r.state) onState(r.state, r._rtt); }).catch(() => {});
+        return null;
+      }
       netOops(err);
       return null;
     }
@@ -11200,6 +11226,7 @@
       '<p class="zm-muted">' + (full ? T('ui.watch.full', '你先观战，有空位就能坐下') : T('ui.watch.on', '你先观战，打完这局就能坐下')) + '</p>' +
       '<div class="zm-actions"><button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>', (d) => {
       d.classList.add('is-watchdlg');
+      if (gave) d.classList.add('is-gave');
       popDress(d, 'day', { w: 150, sun: false });
       d.querySelector('[data-ok]').addEventListener('click', closeDialog);
     });
@@ -11606,11 +11633,11 @@
       if (!p) return '<button type="button" class="zm-lseat is-empty' + edge + (canAdd ? ' is-add' : '') + (tk >= 0 ? ' is-tm' : '') + (busy ? ' is-wait' : '') + '" data-seat="' + seat + '"' + pos + (canAdd ? '' : ' disabled') + ' aria-label="' + (host ? T('lobby.addBot', '加机器猫') : st.spectator ? T('lobby.sitHere', '坐这里') : T('lobby.empty', '空位')) + '"><span class="av"' + tcs + '>' + (busy ? '<i></i><i></i><i></i>' : canAdd ? '+' : '') + '</span></button>';
       const av = p.avatar && AV && AV.byId[p.avatar] ? tint(AV.byId[p.avatar].svg, seat) : '<span>' + esc(p.nick.slice(0, 1)) + '</span>';
       const mine = p.id === me;
-      const tag = p.isAi ? AI.TIER_NAMES[p.aiLevel] || AI.TIER_NAMES.normal : !p.online ? T('ui.tag.offline', '掉线') : p.id === st.hostId && !mine ? T('ui.host', '房主') : '';
+      const tag = p.isAi ? AI.TIER_NAMES[p.aiLevel] || AI.TIER_NAMES.normal : st.idleSeat === seat ? T('lobby.sit', '坐下') : !p.online ? T('ui.tag.offline', '掉线') : p.id === st.hostId && !mine ? T('ui.host', '房主') : '';
       const short = !p.isAi && st.short && st.short.ids.indexOf(p.id) >= 0;   // 这局门票不够（他点准备时服务器查的）
       const rdy = !p.isAi && !short && rset.has(p.id);   // 准备了：右上角盖朱红小勾（2026-11-27），脚下那段灯带亮
       const extra = teamOn && seat >= teamN;   // 组队多出来的人：挪进队里才能开
-      return '<button type="button" class="zm-lseat' + edge + (mine ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (busy ? ' is-wait' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + (extra ? ' is-extra' : '') + (!p.isAi && !p.online ? ' is-offline' : '') + '" data-seat="' + seat + '" data-pid="' + esc(p.id) + '"' + pos + '><i class="glow"></i>' +
+      return '<button type="button" class="zm-lseat' + edge + (mine ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (busy ? ' is-wait' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + (extra ? ' is-extra' : '') + (!p.isAi && !p.online ? ' is-offline' : '') + (st.idleSeat === seat ? ' is-yield' : '') + '" data-seat="' + seat + '" data-pid="' + esc(p.id) + '"' + pos + '><i class="glow"></i>' +
         (short && WAL ? '<i class="zm-need">' + WAL.FISH + '</i>' : '') + (rdy ? '<i class="zm-rdy-st' + (lobbyRdySeen.has(p.id) ? '' : ' is-new') + '">' + READY_IC + '</i>' : '') +
         '<span class="av">' + av + '</span>' + (mine ? (ZMWAIT ? '<b class="zm-me-nm">' + esc(p.nick) + '</b>' + (p.id === st.hostId ? '<small>' + T('ui.host', '房主') + '</small>' : '') : '') : '<b>' + esc(p.nick) + '</b>' + (tag ? '<small>' + esc(tag) + '</small>' : '')) + '</button>';
     };
@@ -11684,6 +11711,7 @@
     if (!prev || prev.phase !== 'lobby' || g.over || !lobbyEl || lobbyEl.hidden || !lobbyEl.classList.contains('is-tb') || fx.reduce()) return false;
     const h = lobbyStart = { on: online, matchNo: g.matchNo, lobby: prev, flyAt: lobbyCtr.code === prev.code && lobbyCtr.by ? lobbyCtrFlyAt || 1 : 0 };   // 记牌器已经在规则牌里 / 正在飞（我点准备时当场打出去的）
     if (editing.on && editing.where === 'lobby') exitEdit();
+    holdGave();
     if (!els.mask.hidden) closeDialog();   // 规则 / 玩法弹窗开着就开局了
     lobbyEl.classList.add('is-starting');
     lobbyStartPaint(h, st);
@@ -11890,7 +11918,7 @@
     if (b.dataset.seat == null) return;
     const seat = +b.dataset.seat;
     const p = st.players.find((x) => x.seat === seat && !x.left);
-    if (st.spectator) { if (!p || p.isAi) seatAct('sit', { seat }); return; }
+    if (st.spectator) { if (!p || p.isAi || st.idleSeat === seat) seatAct('sit', { seat }); return; }   // idleSeat：坐满了、他掉线超过两分钟，我可以坐他的位子
     if (!p) { if (host) seatAct('add_ai', { seat, level: botLevel() }); return; }   // 2026-12-01 用户：换座位只有房主能做，客人不能自己换   // 新加的机器猫跟上一只同档（2026-11-20 用户：每次都要从普通调到高手太麻烦）
     if (p.id === st.me) { showProfile(); return; }
     if (p.isAi) {
