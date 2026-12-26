@@ -7750,13 +7750,37 @@
   }
   /* 确认框用游戏自己的弹窗（2026-11-15 巡查：以前用浏览器原生 confirm——样式和别的弹窗不一样，微信里还顶着网址；有的内嵌浏览器直接吞掉，点了没反应） */
   // art：?zmpop=b 时站在坡上的那只（不给 = 一只橘猫）
-  function askConfirm(title, text, okLabel, onOk, art) {
+  function askConfirm(title, text, okLabel, onOk, art, artW) {
     openDialog('<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') +
       '<div class="zm-actions"><button type="button" class="zm-btn" data-no>' + T('ui.cancel', '取消') + '</button><button type="button" class="zm-btn zm-btn-primary" data-yes data-focus>' + esc(okLabel) + '</button></div>', (d) => {
-      popDress(d, 'day', { art: art || ART.face('orange'), w: 196, dy: 12 });
+      popDress(d, 'day', { art: art || ART.face('orange'), w: artW || 212, dy: 12 });
       d.querySelector('[data-no]').addEventListener('click', closeDialog);
       d.querySelector('[data-yes]').addEventListener('click', () => { closeDialog(); onOk(); });
     });
+  }
+  /* 「重新开一局？」的图（2026-12-26 用户：别搬洗牌牌面，单独画）：一摞牌背，橘猫从后面探出头、两只爪子扒在牌顶；
+   * 一道金色的大圆箭头绕着这摞牌转一圈（顶上留口给猫头）。viewBox 200×170 */
+  function restartArt() {
+    const GOLDc = '#c9a96e', cx = 100, cy = 100, r = 66, pt = (d) => { const a = d * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+    const a0 = pt(-58), a1 = pt(232), t = 232 * Math.PI / 180, tx = -Math.sin(t), ty = Math.cos(t), nx = Math.cos(t), ny = Math.sin(t), F = (v) => v.toFixed(1);
+    const head = [a1[0] + tx * 13, a1[1] + ty * 13], wa = [a1[0] + nx * 10, a1[1] + ny * 10], wb = [a1[0] - nx * 10, a1[1] - ny * 10];
+    const back = ART.BACK.replace(/^<svg[^>]*>/, '').replace('</svg>', '');
+    const card = (x, y, rot) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ') scale(.6) translate(-50 -70)">' + back + '</g>';
+    return '<svg viewBox="0 0 200 170" aria-hidden="true">' +
+      '<ellipse cx="100" cy="160" rx="54" ry="6" fill="rgba(29,27,24,.1)"/>' +
+      '<path d="M' + F(a0[0]) + ' ' + F(a0[1]) + 'A' + r + ' ' + r + ' 0 1 1 ' + F(a1[0]) + ' ' + F(a1[1]) + '" fill="none" stroke="' + GOLDc + '" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M' + F(wa[0]) + ' ' + F(wa[1]) + 'L' + F(head[0]) + ' ' + F(head[1]) + 'L' + F(wb[0]) + ' ' + F(wb[1]) + 'Z" fill="' + GOLDc + '" stroke="' + GOLDc + '" stroke-width="4" stroke-linejoin="round"/>' +
+      card(84, 112, -12) + card(117, 112, 11) +
+      ART.catHead(100, 56, 0.9, '#eea25a', { eyes: 'happy', patch: '<path d="M-4 -17v5M0 -18v6M4 -17v5" stroke="#d27a36" stroke-width="2.6" stroke-linecap="round" fill="none"/>', muzzle: '#fff4e3' }) +
+      card(100, 110, 0) +
+      ART.paw(86, 69, 0.8, '#eea25a') + ART.paw(114, 69, 0.8, '#eea25a') + '</svg>';
+  }
+  /* ?zmpop=b 的「重新开一局？」（2026-12-26 用户：底下不要那么多说明）：只留标题；新一局的门票挂在「重开」键上（小鱼干 + 数） */
+  function restartAsk() {
+    if (!popOn()) { askConfirm(T('ui.restart.ask', '重新开一局？'), restartNote(), T('ui.restart.ok', '重开'), newGamePaid); return; }
+    askConfirm(T('ui.restart.ask', '重新开一局？'), '', T('ui.restart.ok', '重开'), newGamePaid, restartArt(), 244);
+    const yes = els.dialog.querySelector('[data-yes]');
+    if (yes && WAL && WAL.tagHtml && game && !game.tutorial && !game.online) yes.insertAdjacentHTML('beforeend', WAL.tagHtml(WAL.price(settings.tier, curMode(), soloN())));
   }
   /* 局中重开（2026-11-24）：说清这局门票不退、新一局还要再交（名次没定的局不结算） */
   function restartNote() {
@@ -7769,7 +7793,7 @@
   function menuAct(k) {
     closeMenu();
     if (k === 'restart') {
-      if (game && !game.dealing && game.state.phase !== 'over') { askConfirm(T('ui.restart.ask', '重新开一局？'), restartNote(), T('ui.restart.ok', '重开'), newGamePaid, ART.face('shuffle')); return; }
+      if (game && !game.dealing && game.state.phase !== 'over') { restartAsk(); return; }
       newGamePaid();
     }
     else if (k === 'settings') showSettings(false);
@@ -7918,7 +7942,7 @@
       '<div class="zm-pause-actions"><button type="button" class="zm-btn" data-home><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>' + T('ui.homeShort', '主页面') + '</button>' +
       '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' + T('ui.resume', '继续') + '</button></div>', (d) => {
       d.classList.add('is-pause');
-      popDress(d, 'eve', { w: 200, dy: 6, sun: false });
+      popDress(d, 'eve', { w: 216, dy: 8, sun: false });
       // 点小咪：Z 泡泡破掉、抬头睁眼，眨两下又睡回去（2026-11-14 用户）
       const cat = d.querySelector('.zm-pause-cat');
       cat.addEventListener('click', () => napWake(cat));
@@ -8697,7 +8721,7 @@
         '<button type="button" class="zm-tutask-card is-go" data-tut data-focus><span class="pic is-book">' + book + '</span><b>' + T('tut.first.goShort', '跟我学') + '</b></button>' +
       '</div>', (d) => {
       d.classList.add('is-tutask');
-      popDress(d, 'day', { w: 220, dy: 8 });
+      popDress(d, 'day', { w: 290, dy: 4 });
       d.querySelector('[data-tut]').addEventListener('click', () => startTutorial());
       d.querySelector('[data-skip]').addEventListener('click', skip);
     });
@@ -9883,7 +9907,7 @@
         ? '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' + T('ui.resume', '继续') + '</button>'
         : '<button type="button" class="zm-btn" data-leave><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.leave + '</svg>' + T('ui.leaveRoom', '离开房间') + '</button>') + '</div>', (d) => {
       d.classList.add('is-pause', 'is-online-pause');
-      popDress(d, 'eve', { w: 200, dy: 6, sun: false });
+      popDress(d, 'eve', { w: 216, dy: 8, sun: false });
       const cat = d.querySelector('.zm-pause-cat');
       cat.addEventListener('click', () => napWake(cat));
       const go = d.querySelector('[data-go]');
@@ -10791,9 +10815,11 @@
       keys.push(extra && onRetry ? btn('data-retry', 'retry', T('ui.retry', '再试'), false) : btn('data-x', '', T('ui.nevermind', '算了'), false));
       keys.push(extra ? btn('data-extra', extra.icon, extra.label, true) : btn('data-retry', 'retry', T('ui.retry', '再试'), true));
     }
-    openDialog('<div class="zn-card-art zn-art">' + NUI.botCat() + '</div><div class="zn-cap' + (icon === 'globe' ? ' is-navy' : '') + '">' + (NUI.ICON[icon] || '') + esc(text) + '</div><div class="zm-pause-actions">' + keys.join('') + '</div>', (d) => {
+    // ?zmpop=b（2026-12-26 用户：只写「网络断了」四个小字没有重点，图标也多余）：改成 24 号大标题、不带图标
+    const cap = popOn() ? '<h2>' + esc(text) + '</h2>' : '<div class="zn-cap' + (icon === 'globe' ? ' is-navy' : '') + '">' + (NUI.ICON[icon] || '') + esc(text) + '</div>';
+    openDialog('<div class="zn-card-art zn-art">' + NUI.botCat() + '</div>' + cap + '<div class="zm-pause-actions">' + keys.join('') + '</div>', (d) => {
       d.classList.add('is-pause', 'is-gone');
-      popDress(d, 'dim', { w: 180 });
+      popDress(d, 'dim', { w: 250, dy: 8 });
       const on = (sel, fn) => { const b = d.querySelector(sel); if (b) b.addEventListener('click', fn); };
       on('[data-x]', closeDialog);
       on('[data-retry]', () => { closeDialog(); onRetry(); });
@@ -10802,10 +10828,11 @@
   }
   window.ZhamaoNetCard = netCard;   // 登录（zhamao-profile.js）等别的文件也用这张卡
   function roomGoneDialog() {
-    openDialog('<div class="zm-pause-cat zm-gone-art">' + roomGoneArt() + '</div>' +
+    // ?zmpop=b（2026-12-26 用户：光一幅空坐垫看不懂）：加大标题
+    openDialog('<div class="zm-pause-cat zm-gone-art">' + roomGoneArt() + '</div>' + (popOn() ? '<h2>' + T('ui.room.goneT', '房间散了') + '</h2>' : '') +
       '<div class="zm-pause-actions"><button type="button" class="zm-btn zm-btn-primary" data-home data-focus><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>' + T('ui.homeShort', '主页面') + '</button></div>', (d) => {
       d.classList.add('is-pause', 'is-gone');
-      popDress(d, 'eve', { w: 210, dy: 6, sun: false, paws: false });
+      popDress(d, 'eve', { w: 220, dy: 8, sun: false, paws: false });
       d.querySelector('[data-home]').addEventListener('click', () => { closeDialog(); hideLobby(); showCover(); });
     });
   }
@@ -12089,7 +12116,7 @@
     (plays[name] || plays.draw)();
   }
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).has('zmdemo')) {
-    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, coverMarkup: () => ({ art: norm(ART.hero()), title: norm(coverTitleHtml()) }), renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, askConfirm, soloStart, menuAct, pauseGame, netVeil, netWait, netOops, netCard, toast, connecting, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
+    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, coverMarkup: () => ({ art: norm(ART.hero()), title: norm(coverTitleHtml()) }), renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, askConfirm, restartAsk, soloStart, menuAct, pauseGame, netVeil, netWait, netOops, netCard, toast, connecting, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
   }
   /* 「这步不对」反馈（zhamao-feedback.js）：打开时像暂停一样停住（不弹暂停页），关掉接着打 */
   function fbHold() {

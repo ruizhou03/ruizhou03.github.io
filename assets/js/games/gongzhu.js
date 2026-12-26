@@ -3643,13 +3643,13 @@
   function revLog(r, subs) {
     const plays = [].concat(...r.history.map((h) => h.plays.map((p) => [p.seat, p.card])));
     if (r.history.length !== 13 || plays.length !== 52 || plays.some((p) => !(p[1] >= 0 && p[1] < 52))) return null;   // 中途进房、没看全的：不给
-    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, exMe: !!match.exMe, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
+    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, exMe: !!match.exMe, team: !!match.team, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
   }
-  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.tutorial && !match.demo && !match.team && !watching());   // 组队先不给复盘：它按「我自己多得多少」评，会把帮队友的牌说成打错
+  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.team === !h.rv.team && !match.tutorial && !match.demo && !watching());   // team 对不上 = 加上组队复盘以前存的那一局，按个人评会评错
   const REV_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>';
   const REV_BTN = '<button type="button" class="gz-btn" data-rev>' + REV_IC + '复盘</button>';
   function openReview(h, next) {
-    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map(faceHtml), names: NAMES.slice(), next, closed: () => reviewing(false),
+    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map((a, s) => (h.rv.team && TM && s % 2 === 0 ? TM.dress(faceHtml(a)) : faceHtml(a))), names: NAMES.slice(), next, closed: () => reviewing(false),
       B: { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) } });
     reviewing(true);
   }
@@ -3705,7 +3705,7 @@
         settleBox(d);
         if (GZTEACH && match.tutorial) d.classList.add('is-tutend');
         if (window.GongzhuDay && window.GongzhuDay.settle) window.GongzhuDay.settle(d);   // 顶上的布景，跟着桌布走（?gzst=0 回旧）
-        if (GZRES) growBars(d);
+        if (match.team) TM.stage(d); else if (GZRES) growBars(d);
         renderReadyMarks(); if (online) syncEndMatch();
         dyeNames();   // 先摆好皇冠再排吃牌：以前量的时候还没有皇冠，窄屏上六字会员名那一行的吃牌会被顶到分数上
         d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => rowCaps(row, last));
@@ -4017,12 +4017,7 @@
         '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
     }).join('') + '</div>';
   }
-  function teamBars(last) {
-    const now = TM.sums(match.totals), prev = now.map((x, i) => x - TM.sums(last.scores)[i]);
-    const h = roundHistory().find((x) => x.roundNo === last.roundNo - 1), pp = h ? prev.map((x, i) => x - TM.sums(h.scores)[i]) : prev;
-    const big = (...a) => Math.max(...[].concat(...a).map(Math.abs));
-    return TM.bars({ last, totals: match.totals, S: scaleFor(big(now, prev)), S0: last.roundNo <= 1 ? 500 : scaleFor(big(prev, pp)), segs: barSegs, face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) });
-  }
+  const teamBars = (last) => TM.bars({ last, totals: match.totals, face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) });
   // 这一局的斜纹从靠 0 的一头长出来（离开累计的那截：从外头往里缩回去似的淡入）
   /* 刻度（2026-12-07 用户，分两种）：0 永远在正中、两边对称 ±S；条上不标刻度数字，只看长短。
    * · 开了「到 −1000（或 ±1000）结束」：一开始就是 ±1000，−1000 处一道当猪线（±1000 两边都画）。
@@ -4131,10 +4126,10 @@
       x.animate([{ clipPath: left ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: base + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     });
   }
-  // 组队打完：两座台子各站一队，赢的高；输的那队两个人头上各落一只猪
+  // 组队打完：不排名次，赢的一队站上山头，输的一队在山脚、头上各落一只猪（样子都在 gongzhu-team-pv.js）
   function showTeamFinal() {
     const intro = !match.finShown, losers = match.losers || [];
-    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, losers, face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]), pig: pigOn() }) +
+    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, losers, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]), pig: pigOn() }) +
       '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
       d.classList.add('is-final', 'is-final-p');
       settleBox(d, true);
@@ -4142,7 +4137,7 @@
       dyeNames();
       bindSettle(d);
       if (!intro) return;
-      [...d.querySelectorAll('.gzp-pod')].sort((a, b) => a.classList.contains('is-p1') - b.classList.contains('is-p1')).forEach((p, j) => podIn(p, 120 + j * 260));
+      TM.finIn(d, podIn);
       const pigs = d.querySelectorAll('.gz-fin-pig'), sounds = [];
       pigs.forEach((p, i) => { const land = dropPig(p, 1050 + i * 160); if (!i) sounds.push([land, 'pig']); });
       runFinIntro(d, (pigs.length ? 1050 + (pigs.length - 1) * 160 + 640 : 1050) + 200, sounds);
@@ -9873,7 +9868,8 @@
       swipeB: GZSWIPE, forgetHomeRoom, forgetSolo,
       openDialog, closeDialog, toast, coverStep, esc,
       econ: () => (mePv ? mePv.econ : null),
-      expB: GZEXP, team: TM,
+      expB: GZEXP, team: TM, sheep: ART.sheep,
+      redot: () => { const m = curSolo(); $('gzCover').querySelector('[data-cover="solo"]').classList.toggle('has-dot', !!(m && (m.round || m.last))); },   // 换了玩法：「单机」上的小黄点按那种玩法有没有没打完的算
     });
   } catch (_) { coverUi = null; }
 
