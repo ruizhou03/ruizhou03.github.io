@@ -90,11 +90,11 @@
 .gzh-chip.is-on svg { fill: currentColor; }
 .gzh-mark {
   position: absolute; left: 50%; top: 50%; width: min(30%, 150px); aspect-ratio: 1; transform: translate(-50%, -50%);
-  color: var(--gz-ink); opacity: 0.13; pointer-events: none; z-index: 2; animation: gzh-breathe 2.4s ease-in-out infinite alternate;
+  color: var(--gz-ink); opacity: 0.13; pointer-events: none; z-index: 2; animation: gzh-mark-breathe 2.4s ease-in-out infinite alternate;
 }
 .gzh-mark[hidden] { display: none; }
 .gzh-mark svg { width: 100%; height: 100%; stroke-width: 2.4; }
-@keyframes gzh-breathe { from { opacity: 0.08; } to { opacity: 0.18; } }
+@keyframes gzh-mark-breathe { from { opacity: 0.08; } to { opacity: 0.18; } }
 .gzh-pb {
   position: absolute; left: -6px; bottom: -4px; width: 19px; height: 19px; border-radius: 50%;
   background: var(--gz-seal); color: var(--gz-paper); border: 1.5px solid var(--gz-paper);

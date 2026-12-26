@@ -10389,6 +10389,16 @@
     }
   }
 
+  /* 等人页座位上的动作（加机器猫、坐下、移走）：点完要等服务器。没回来之前这个座位不再接点按，超过一眨眼就先变个样（2026-12-26 刁钻测试） */
+  function seatAct(action, body) {
+    const o = online, seat = body.seat;
+    if (!o || o.seatWait) return;
+    const w = o.seatWait = { seat, show: false };
+    const paint = () => { if (online === o && inLobby()) renderLobby(o.st); };
+    const t = setTimeout(() => { w.show = true; paint(); }, 160);
+    onlineAct(action, body).then(() => { clearTimeout(t); if (o.seatWait === w) o.seatWait = null; if (w.show) paint(); });
+  }
+
   /* ───── 一局结束 ───── */
   let keepFinish = -1;
   async function onlineFinish() {
@@ -11514,14 +11524,15 @@
       const pos = ' style="left:' + sp.x + 'px;top:' + sp.y + 'px;--nm:' + (k ? sp.w || nmSide : nmMe) + 'px"', edge = ' is-' + sp.e;
       const p = seated.find((x) => x.seat === seat);
       const tk = relTeam(seat), tcs = tk >= 0 ? ' style="--tbg:' + TEAM_BG[tk] + '"' : '';
-      if (!p) return '<button type="button" class="zm-lseat is-empty' + edge + (canAdd ? ' is-add' : '') + (tk >= 0 ? ' is-tm' : '') + '" data-seat="' + seat + '"' + pos + (canAdd ? '' : ' disabled') + ' aria-label="' + (host ? T('lobby.addBot', '加机器猫') : st.spectator ? T('lobby.sitHere', '坐这里') : T('lobby.empty', '空位')) + '"><span class="av"' + tcs + '>' + (canAdd ? '+' : '') + '</span></button>';
+      const busy = !!(online && online.seatWait && online.seatWait.show && online.seatWait.seat === seat);   // 点过了、在等服务器
+      if (!p) return '<button type="button" class="zm-lseat is-empty' + edge + (canAdd ? ' is-add' : '') + (tk >= 0 ? ' is-tm' : '') + (busy ? ' is-wait' : '') + '" data-seat="' + seat + '"' + pos + (canAdd ? '' : ' disabled') + ' aria-label="' + (host ? T('lobby.addBot', '加机器猫') : st.spectator ? T('lobby.sitHere', '坐这里') : T('lobby.empty', '空位')) + '"><span class="av"' + tcs + '>' + (busy ? '<i></i><i></i><i></i>' : canAdd ? '+' : '') + '</span></button>';
       const av = p.avatar && AV && AV.byId[p.avatar] ? tint(AV.byId[p.avatar].svg, seat) : '<span>' + esc(p.nick.slice(0, 1)) + '</span>';
       const mine = p.id === me;
       const tag = p.isAi ? AI.TIER_NAMES[p.aiLevel] || AI.TIER_NAMES.normal : !p.online ? T('ui.tag.offline', '掉线') : p.id === st.hostId && !mine ? T('ui.host', '房主') : '';
       const short = !p.isAi && st.short && st.short.ids.indexOf(p.id) >= 0;   // 这局门票不够（他点准备时服务器查的）
       const rdy = !p.isAi && !short && rset.has(p.id);   // 准备了：右上角盖朱红小勾（2026-11-27），脚下那段灯带亮
       const extra = teamOn && seat >= teamN;   // 组队多出来的人：挪进队里才能开
-      return '<button type="button" class="zm-lseat' + edge + (mine ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + (extra ? ' is-extra' : '') + (!p.isAi && !p.online ? ' is-offline' : '') + '" data-seat="' + seat + '" data-pid="' + esc(p.id) + '"' + pos + '><i class="glow"></i>' +
+      return '<button type="button" class="zm-lseat' + edge + (mine ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (busy ? ' is-wait' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + (extra ? ' is-extra' : '') + (!p.isAi && !p.online ? ' is-offline' : '') + '" data-seat="' + seat + '" data-pid="' + esc(p.id) + '"' + pos + '><i class="glow"></i>' +
         (short && WAL ? '<i class="zm-need">' + WAL.FISH + '</i>' : '') + (rdy ? '<i class="zm-rdy-st' + (lobbyRdySeen.has(p.id) ? '' : ' is-new') + '">' + READY_IC + '</i>' : '') +
         '<span class="av">' + av + '</span>' + (mine ? (ZMWAIT ? '<b class="zm-me-nm">' + esc(p.nick) + '</b>' + (p.id === st.hostId ? '<small>' + T('ui.host', '房主') + '</small>' : '') : '') : '<b>' + esc(p.nick) + '</b>' + (tag ? '<small>' + esc(tag) + '</small>' : '')) + '</button>';
     };
@@ -11801,8 +11812,8 @@
     if (b.dataset.seat == null) return;
     const seat = +b.dataset.seat;
     const p = st.players.find((x) => x.seat === seat && !x.left);
-    if (st.spectator) { if (!p || p.isAi) onlineAct('sit', { seat }); return; }
-    if (!p) { if (host) onlineAct('add_ai', { seat, level: botLevel() }); return; }   // 2026-12-01 用户：换座位只有房主能做，客人不能自己换   // 新加的机器猫跟上一只同档（2026-11-20 用户：每次都要从普通调到高手太麻烦）
+    if (st.spectator) { if (!p || p.isAi) seatAct('sit', { seat }); return; }
+    if (!p) { if (host) seatAct('add_ai', { seat, level: botLevel() }); return; }   // 2026-12-01 用户：换座位只有房主能做，客人不能自己换   // 新加的机器猫跟上一只同档（2026-11-20 用户：每次都要从普通调到高手太麻烦）
     if (p.id === st.me) { showProfile(); return; }
     if (p.isAi) {
       if (!host) return;
@@ -11811,8 +11822,8 @@
         d.classList.add('zs');
         dlgOn(d, p);
         d.querySelectorAll('[data-tier]').forEach((x) => x.addEventListener('click', () => { d.querySelectorAll('[data-tier]').forEach((y) => y.setAttribute('aria-pressed', String(y === x))); botLevel(x.dataset.tier); onlineAct('set_ai', { seat, level: x.dataset.tier }); }));
-        d.querySelector('[data-rm]').addEventListener('click', () => { closeDialog(); onlineAct('remove_ai', { seat }); });
-        d.querySelector('[data-sit]').addEventListener('click', () => { closeDialog(); onlineAct('sit', { seat }); });
+        d.querySelector('[data-rm]').addEventListener('click', () => { closeDialog(); seatAct('remove_ai', { seat }); });
+        d.querySelector('[data-sit]').addEventListener('click', () => { closeDialog(); seatAct('sit', { seat }); });
         d.querySelector('[data-ok]').addEventListener('click', closeDialog);
       });
       return;

@@ -41,6 +41,7 @@
     kicked: T('net.err.kicked', '房主请你离开了房间'),
     no_player_there: T('net.err.no_player_there', '那个座位上已经没人了'),
     no_game: T('net.err.no_game', '这一局已经结束了'),
+    room_capacity: T('net.err.room_capacity', '现在开的房间太多了，过一会儿再来'),
     client_outdated: T('net.err.client_outdated', '游戏更新了，刷新一下页面再进'),
     moved: T('net.err.moved', '已在其他设备进入房间'),
   };
