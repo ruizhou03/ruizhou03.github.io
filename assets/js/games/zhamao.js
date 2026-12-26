@@ -6793,16 +6793,27 @@
       d.classList.add('is-stage'); els.mask.classList.add('is-stage');
     }, onClose);
   }
+  /* 弹窗统一外壳（2026-12-26，照拱猪 GZPop，预览 ?zmpop=b）：上面一幕景、主角站坡上，见 zhamao-pop.js。
+   * popDress(弹窗, 天气, 选项) 在各弹窗的 onMount 里叫；没开预览时什么都不做。弹窗开着又换一张 = 原地平滑变大小（P6），不重新弹 */
+  function popOn() { return window.ZMPop && window.ZMPop.on ? window.ZMPop : null; }
+  function popDress(d, sky, o) { const P = popOn(); return P ? P.dress(d, sky, o) : false; }
   function openDialog(html, onMount, onClose) {
+    const POP = popOn();
     closeMenu();
     pauseClock();
-    els.mask.classList.remove('is-stage');
-    els.dialog.className = 'zm-dialog';
-    els.dialog.innerHTML = html;
-    els.mask.hidden = false;
-    dialogClose = onClose || null;
-    if (onMount) onMount(els.dialog);
-    if (!fx.reduce()) {
+    const swap = !!(POP && !els.mask.hidden && els.dialog.firstChild && !els.mask.classList.contains('is-stage'));
+    const fill = () => {
+      els.mask.classList.remove('is-stage');
+      els.dialog.className = 'zm-dialog';
+      if (POP) POP.strip(els.dialog);
+      els.dialog.innerHTML = html;
+      els.mask.hidden = false;
+      dialogClose = onClose || null;
+      if (onMount) onMount(els.dialog);
+    };
+    if (swap) POP.morph(els.dialog, fill);
+    else fill();
+    if (!swap && !fx.reduce()) {
       els.mask.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
       els.dialog.animate([{ transform: 'translateY(26px) scale(.94)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.01)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.3,.8,.4,1)' });
       els.dialog.querySelectorAll('[data-stagger] > *').forEach((c, i) => c.animate([{ transform: 'translateY(14px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: 120 + i * 40, easing: 'cubic-bezier(.3,.8,.4,1.2)', fill: 'backwards' }));
@@ -7734,9 +7745,11 @@
     ];
   }
   /* 确认框用游戏自己的弹窗（2026-11-15 巡查：以前用浏览器原生 confirm——样式和别的弹窗不一样，微信里还顶着网址；有的内嵌浏览器直接吞掉，点了没反应） */
-  function askConfirm(title, text, okLabel, onOk) {
+  // art：?zmpop=b 时站在坡上的那只（不给 = 一只橘猫）
+  function askConfirm(title, text, okLabel, onOk, art) {
     openDialog('<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') +
       '<div class="zm-actions"><button type="button" class="zm-btn" data-no>' + T('ui.cancel', '取消') + '</button><button type="button" class="zm-btn zm-btn-primary" data-yes data-focus>' + esc(okLabel) + '</button></div>', (d) => {
+      popDress(d, 'day', { art: art || ART.face('orange'), w: 196, dy: 12 });
       d.querySelector('[data-no]').addEventListener('click', closeDialog);
       d.querySelector('[data-yes]').addEventListener('click', () => { closeDialog(); onOk(); });
     });
@@ -7752,7 +7765,7 @@
   function menuAct(k) {
     closeMenu();
     if (k === 'restart') {
-      if (game && !game.dealing && game.state.phase !== 'over') { askConfirm(T('ui.restart.ask', '重新开一局？'), restartNote(), T('ui.restart.ok', '重开'), newGamePaid); return; }
+      if (game && !game.dealing && game.state.phase !== 'over') { askConfirm(T('ui.restart.ask', '重新开一局？'), restartNote(), T('ui.restart.ok', '重开'), newGamePaid, ART.face('shuffle')); return; }
       newGamePaid();
     }
     else if (k === 'settings') showSettings(false);
@@ -7768,7 +7781,7 @@
     else if (k === 'exit') location.href = '/toolbox/';
     else if (k === 'invite') showInvite();
     else if (k === 'home') homeOnline();
-    else if (k === 'leave') askConfirm(T('ui.leave.ask', '离开房间？'), game && game.online && !game.spectator && game.state && game.state.phase !== 'over' && game.state.alive[0] ? T('ui.leave.note', '这一局交给机器猫替你打完') : '', T('ui.leave.ok', '离开'), () => leaveOnline(true));
+    else if (k === 'leave') askConfirm(T('ui.leave.ask', '离开房间？'), game && game.online && !game.spectator && game.state && game.state.phase !== 'over' && game.state.alive[0] ? T('ui.leave.note', '这一局交给机器猫替你打完') : '', T('ui.leave.ok', '离开'), () => leaveOnline(true), roomGoneArt());
   }
   /* 「观战者能看我的手牌」：每人自己定，默认不给看；联机时在「设置」里改，自己的牌一拨就生效（2026-11-13 用户改规则）。
    * 也决定我出局后能不能看机器猫的牌：开局时就开着、这局里一次都没关过，才能看机器猫（中途关过一次，这局就看不到了） */
@@ -7901,6 +7914,7 @@
       '<div class="zm-pause-actions"><button type="button" class="zm-btn" data-home><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>' + T('ui.homeShort', '主页面') + '</button>' +
       '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' + T('ui.resume', '继续') + '</button></div>', (d) => {
       d.classList.add('is-pause');
+      popDress(d, 'eve', { w: 200, dy: 6, sun: false });
       // 点小咪：Z 泡泡破掉、抬头睁眼，眨两下又睡回去（2026-11-14 用户）
       const cat = d.querySelector('.zm-pause-cat');
       cat.addEventListener('click', () => napWake(cat));
@@ -8679,6 +8693,7 @@
         '<button type="button" class="zm-tutask-card is-go" data-tut data-focus><span class="pic is-book">' + book + '</span><b>' + T('tut.first.goShort', '跟我学') + '</b></button>' +
       '</div>', (d) => {
       d.classList.add('is-tutask');
+      popDress(d, 'day', { w: 220, dy: 8 });
       d.querySelector('[data-tut]').addEventListener('click', () => startTutorial());
       d.querySelector('[data-skip]').addEventListener('click', skip);
     });
@@ -9864,6 +9879,7 @@
         ? '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' + T('ui.resume', '继续') + '</button>'
         : '<button type="button" class="zm-btn" data-leave><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.leave + '</svg>' + T('ui.leaveRoom', '离开房间') + '</button>') + '</div>', (d) => {
       d.classList.add('is-pause', 'is-online-pause');
+      popDress(d, 'eve', { w: 200, dy: 6, sun: false });
       const cat = d.querySelector('.zm-pause-cat');
       cat.addEventListener('click', () => napWake(cat));
       const go = d.querySelector('[data-go]');
@@ -10773,6 +10789,7 @@
     }
     openDialog('<div class="zn-card-art zn-art">' + NUI.botCat() + '</div><div class="zn-cap' + (icon === 'globe' ? ' is-navy' : '') + '">' + (NUI.ICON[icon] || '') + esc(text) + '</div><div class="zm-pause-actions">' + keys.join('') + '</div>', (d) => {
       d.classList.add('is-pause', 'is-gone');
+      popDress(d, 'dim', { w: 180 });
       const on = (sel, fn) => { const b = d.querySelector(sel); if (b) b.addEventListener('click', fn); };
       on('[data-x]', closeDialog);
       on('[data-retry]', () => { closeDialog(); onRetry(); });
@@ -10784,6 +10801,7 @@
     openDialog('<div class="zm-pause-cat zm-gone-art">' + roomGoneArt() + '</div>' +
       '<div class="zm-pause-actions"><button type="button" class="zm-btn zm-btn-primary" data-home data-focus><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>' + T('ui.homeShort', '主页面') + '</button></div>', (d) => {
       d.classList.add('is-pause', 'is-gone');
+      popDress(d, 'eve', { w: 210, dy: 6, sun: false, paws: false });
       d.querySelector('[data-home]').addEventListener('click', () => { closeDialog(); hideLobby(); showCover(); });
     });
   }
@@ -12067,7 +12085,7 @@
     (plays[name] || plays.draw)();
   }
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).has('zmdemo')) {
-    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, coverMarkup: () => ({ art: norm(ART.hero()), title: norm(coverTitleHtml()) }), renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, netVeil, netWait, netOops, netCard, toast, connecting, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
+    window.__zmDebug = { get game() { return game; }, get online() { return online; }, get busy() { return busy; }, step, newGame, startTutorial, guideReset, guideOnline, demo, R, AI, fx, coverMarkup: () => ({ art: norm(ART.hero()), title: norm(coverTitleHtml()) }), renderSeat, renderDir, renameFx, avatarHtml, fitNames, rimLink, rimFx, roomGoneDialog, askConfirm, soloStart, menuAct, pauseGame, netVeil, netWait, netOops, netCard, toast, connecting, humansOutHere, rimMood: (re) => rimMood(null, re), celebrate, cardFuse, clearStage, flashRole: (seat, hold) => flashRole(seat, token, hold), expandRole, openRoleView, startWander, layoutRing, fanSpot, get settings() { return settings; } };
   }
   /* 「这步不对」反馈（zhamao-feedback.js）：打开时像暂停一样停住（不弹暂停页），关掉接着打 */
   function fbHold() {
