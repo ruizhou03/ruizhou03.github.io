@@ -65,7 +65,7 @@
     if (!l) {
       l = document.createElement('div');
       l.className = 'zmwfx';
-      l.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:130;overflow:hidden';   // 压在所有弹层上面（「不够了」弹窗 120、档案 70、结算 50）——2026-11-23 录屏：95 时鱼在弹窗底下游
+      l.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:var(--zmz-fly,500);overflow:hidden';   // 飞行层：压在所有弹层上面（层级表见 zhamao.css 顶上 --zmz-*）——2026-11-23 录屏：95 时鱼在弹窗底下游；12-26 以前 130 时鱼在商店（2147483000）底下
       document.body.appendChild(l);
     }
     return l;
@@ -174,6 +174,111 @@
     }
     return Promise.all(all);
   }
+  /* ── 加小鱼干统一一套（2026-12-26，拱猪经验 U2，照拱猪 gongzhu-me-pv.js flyGain 的手感）──
+   * 签到、任务、救济、兑换码、勋章、结算、回主页面进账……凡是「加」都走这里；扣钱各自保持原来的飞法（拱猪 12-25 用户试过统一，嫌扣钱太快）。
+   *   源头一压一弹（kick），弹起来那一刻鱼一条条飞出（GAP 毫秒一条）：先往上冲再拐向余额，一出来就猛加速、之后只快不慢，到余额时最快；
+   *   每落一条，余额弹一下、数字滚一截（N 条落完正好到新数）；最后一条落下，落点闪一圈金光。
+   * gain(src, toEl, a, b, opts)：src = 元素或 {x,y}；toEl = 鱼落进哪（余额胶囊 / 数字）；a → b = 显示的余额从几到几。
+   *   opts.nums：跟着一截截滚的数字元素（一个或数组；同一笔两处显示时都给）；opts.toPoint：落点（默认 toEl 左边那条鱼的位置）；
+   *   opts.size：鱼多大；opts.snd：同 roll；opts.onLand：第一条落下；opts.noBump：落下时 toEl 不弹；opts.n：几条（默认 count）。
+   * 放完（最后一截数字滚完）resolve。 */
+  const KICK = 105, GAP = 45;
+  const count = (amt) => (Math.abs(amt) >= 5000 ? 8 : 5);
+  function kick(el) {
+    if (!el || !el.isConnected || !el.getBoundingClientRect().width) return;
+    // 用 scale 单独属性，不碰元素自己的 transform（居中用的 translate 等）
+    const K = [[1, 1], [1.12, 0.78], [0.93, 1.15], [1.03, 0.97], [1, 1]], T = [0, 0.27, 0.46, 0.74, 1];
+    if (!el.style.transformOrigin) el.style.transformOrigin = '50% 100%';
+    tween(KICK / 0.3, (k) => {
+      let i = 0; while (i < 3 && k > T[i + 1]) i++;
+      const u = ease.inOutSine((k - T[i]) / (T[i + 1] - T[i])), x = K[i][0] + (K[i + 1][0] - K[i][0]) * u, y = K[i][1] + (K[i + 1][1] - K[i][1]) * u;
+      el.style.scale = k >= 1 ? '' : x.toFixed(3) + ' ' + y.toFixed(3);
+    });
+  }
+  function glint(p) {
+    const g = document.createElement('i');
+    g.style.cssText = 'position:fixed;left:' + (p.x - 18).toFixed(1) + 'px;top:' + (p.y - 18).toFixed(1) + 'px;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px rgba(233,200,106,.95),0 0 12px 3px rgba(240,200,90,.7);opacity:0';
+    layer().appendChild(g);
+    tween(520, (k) => { g.style.opacity = (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8).toFixed(3); g.style.transform = 'scale(' + (0.4 + 0.9 * ease.outCubic(k)).toFixed(3) + ')'; }).then(() => g.remove());
+  }
+  // 速度 = 1 − VA·e^(−q/VT) + VB·q：头两成时间里从三成半提到九成多，后面接着慢慢加（拱猪同一组数）
+  const VA = 0.65, VT = 0.13, VB = 0.55;
+  const run = (q) => q - VA * VT * (1 - Math.exp(-q / VT)) + VB * q * q / 2, RUN1 = run(1);
+  function gainFish(svg, p, t, size, delay) {
+    const el = document.createElement('span');
+    el.style.cssText = 'position:fixed;left:0;top:0;width:' + size + 'px;height:' + Math.round(size * 0.64) + 'px;margin:' + -Math.round(size * 0.32) + 'px 0 0 ' + -Math.round(size / 2) + 'px;opacity:0;will-change:transform';
+    el.innerHTML = svg;
+    const s = el.firstElementChild; if (s) { s.style.width = '100%'; s.style.height = '100%'; s.style.display = 'block'; }
+    layer().appendChild(el);
+    const dx = t.x - p.x, dy = t.y - p.y, D = Math.hypot(dx, dy) || 1;
+    // 弧线的拐点在源头正上方：先往上冲，再拐向余额；余额越在旁边（不在上头）弧越平，不然先冲出卡片；左右几条轻轻张开、到余额收拢
+    const side = 1 - Math.max(0, -dy) / D;
+    const cx = p.fan + dx * 0.4 * side + (rnd() - 0.5) * 6, cy = -Math.min(170, D * (0.48 - 0.28 * side) - Math.min(0, dy) * 0.4 * side);
+    const at = (u) => [2 * u * (1 - u) * cx + u * u * dx, 2 * u * (1 - u) * cy + u * u * dy];
+    const L = [0]; for (let k = 1; k <= 40; k++) { const m = at((k - 1) / 40), n = at(k / 40); L.push(L[k - 1] + Math.hypot(n[0] - m[0], n[1] - m[1])); }
+    const dur = Math.min(330 + Math.min(130, D * 0.2), 180 + D * 0.7);
+    const faceRight = Math.abs(dx) > 4 ? dx > 0 : cx > 0;   // 鱼图脸朝左：往右飞整条翻过来，一趟只翻一次
+    const swishHz = 4 + rnd() * 1.5, ph = rnd() * 6.28;
+    let j = 0;
+    return tween(dur, (q) => {
+      const go = (run(q) / RUN1) * L[40];
+      while (j < 39 && L[j + 1] < go) j++;
+      while (j > 0 && L[j] > go) j--;
+      const u = Math.min(1, (j + (go - L[j]) / Math.max(1e-6, L[j + 1] - L[j])) / 40), xy = at(u);
+      const tx = (1 - u) * cx + u * (dx - cx), ty = (1 - u) * cy + u * (dy - cy);
+      let head = Math.atan2(ty, tx) * 180 / Math.PI;
+      if (!faceRight) head = ((head + 360) % 360) - 180;
+      if (head > 180) head -= 360; if (head < -180) head += 360;
+      const ang = Math.max(-45, Math.min(45, head)) + Math.sin(q * Math.PI * 2 * swishHz + ph) * 10 * (1 - q);   // 摆尾，越近越稳
+      const sc = 0.45 + 0.7 * Math.sin(Math.min(1, q * dur / 90) * Math.PI / 2) - 0.5 * u * u;
+      el.style.opacity = (q < 0.04 ? q / 0.04 : q > 0.94 ? Math.max(0.2, 1 - (q - 0.94) / 0.06 * 0.8) : 1).toFixed(3);
+      el.style.transform = 'translate(' + (p.x + xy[0]).toFixed(1) + 'px,' + (p.y + xy[1]).toFixed(1) + 'px) rotate(' + ang.toFixed(1) + 'deg) scale(' + (faceRight ? -sc : sc).toFixed(3) + ',' + sc.toFixed(3) + ')';
+    }, { delay }).then(() => el.remove());
+  }
+  // 数字一截截追：每落一条把目标推高一截，显示值从眼下的数滚过去（同一个数字上新滚的接管旧的，和 roll 一个规矩）
+  function chunk(el, v0, v1, fmtFn) {
+    const tok = {}; el.__zmwRoll = tok;
+    el.classList.remove('zmwfx-down'); el.classList.add('zmwfx-up');
+    return tween(280, (k) => { if (el.__zmwRoll === tok) { const v = v0 + (v1 - v0) * ease.outCubic(k); el.__zmwV = v; el.textContent = fmtFn(v); } }).then(() => tok);
+  }
+  function gain(svg, src, toEl, a, b, opts) {
+    opts = opts || {};
+    const nums = [].concat(opts.nums || []).filter(Boolean), fmtFn = opts.fmt || fmt;
+    const fin = () => { nums.forEach((el) => { el.__zmwRoll = {}; el.textContent = fmtFn(b); }); };
+    if (reduce() || !toEl || !toEl.isConnected || !(b > a)) {
+      chime(a, b, opts.snd); fin(); if (opts.onLand) opts.onLand();
+      nums.forEach((el) => { if (b > a && !reduce()) { el.classList.add('zmwfx-up'); setTimeout(() => el.classList.remove('zmwfx-up'), 420); } });
+      return Promise.resolve();
+    }
+    const N = Math.max(1, opts.n || count(b - a)), size = opts.size || 26;
+    const tr = toEl.getBoundingClientRect(), t = opts.toPoint || { x: tr.left + Math.min(22, tr.width / 2), y: tr.top + tr.height / 2 };
+    const isEl = !!(src && src.getBoundingClientRect);
+    const r0 = isEl ? src.getBoundingClientRect() : null, c0 = isEl ? center(r0) : src;
+    const w0 = isEl ? Math.max(0, r0.width - size) * 0.35 : 30;
+    const FAN = [0, -1, 1, -0.5, 0.5, -0.8, 0.8, 0.2];
+    if (isEl && opts.kick !== false) kick(src);
+    nums.forEach((el) => { el.__zmwRoll = {}; el.__zmwV = a; el.textContent = fmtFn(a); });
+    let landed = 0, lastTok = null;
+    const all = [];
+    for (let i = 0; i < N; i++) {
+      const f = FAN[i % 8], p = { x: c0.x + f * Math.min(24, w0), y: c0.y, fan: f * 16 };
+      all.push(gainFish(svg, p, t, size, KICK + i * GAP).then(() => {
+        landed++;
+        if (landed === 1) { chime(a, b, opts.snd); if (opts.onLand) opts.onLand(); }
+        if (!opts.noBump) bump(toEl);
+        const v1 = a + (b - a) * landed / N;
+        const ps = nums.map((el) => chunk(el, el.__zmwV != null ? el.__zmwV : a, v1, fmtFn).then((tok) => ({ el, tok })));
+        if (landed === N) { glint(t); lastTok = Promise.all(ps); }
+      }));
+    }
+    return Promise.all(all).then(() => lastTok).then((rs) => {
+      (rs || []).forEach(({ el, tok }) => {
+        if (el.__zmwRoll !== tok) return;
+        el.textContent = fmtFn(b);
+        setTimeout(() => el.classList.remove('zmwfx-up'), manual ? 0 : 420 / speed);
+      });
+    });
+  }
   function bump(el) {
     if (!el || reduce()) return;
     // 小东西（左上角余额）弹得明显；整行宽的按钮（「开始」）只轻轻一顿——2026-11-23 录屏：12% 撑得比底下的单子还宽
@@ -181,5 +286,5 @@
     tween(240, (k) => { el.style.transform = 'scale(' + (1 + amp * Math.sin(k * Math.PI)).toFixed(3) + ')'; }).then(() => { el.style.transform = ''; });
   }
 
-  root.ZhamaoWalletFx = { tween, roll, fish, school, bump, cancelAll, setManual, setTime, advance, setSpeed: (x) => { speed = Math.max(0.05, x || 1); }, speed: () => speed, busy: () => jobs.size > 0, reduce };
+  root.ZhamaoWalletFx = { tween, roll, fish, school, gain, count, kick, bump, cancelAll, setManual, setTime, advance, setSpeed: (x) => { speed = Math.max(0.05, x || 1); }, speed: () => speed, busy: () => jobs.size > 0, reduce };
 })(window);

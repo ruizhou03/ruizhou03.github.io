@@ -74,7 +74,7 @@
     };
     // 「对家组队」预览（?gzteam=b，gongzhu-team-pv.js）；没带开关时 A.team 是 null
     const TM = A.team, team = () => !!(TM && S.team);
-    if (TM) ROW_IC['组队'] = TM.ICON;
+    if (TM) TM.deck({ cover, sheep: A.sheep, on: team, set: (v) => { S.team = v; pend = null; A.saveSettings(); if (A.redot) A.redot(); }, notice: (n) => window.GZ_NOTICE && window.GZ_NOTICE(n) });   // 主页面那叠玩法牌：停在哪张就是哪种玩法
     const row = (label, html) => '<div class="gzc-row"><span class="gzc-k">' +
       (ICON_B && ROW_IC[label] ? '<svg class="gzc-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '"><title>' + label + '</title>' + ROW_IC[label] + '</svg>' : label) +
       '</span><div class="gzc-v">' + html + '</div></div>';
@@ -95,7 +95,7 @@
     function botsHtml() {
       return '<div class="gzc-bots' + (TM ? ' has-mate' : '') + '">' + pendBots().map((b, i) =>
         '<button type="button" class="gzc-bot' + (team() && i === 1 ? ' is-mate' : '') + '" data-cv="bot" data-i="' + i + '" aria-label="' + esc(b.nick) + '：' + A.TIER_LABELS[botTier(i)] + '">' +
-        '<i class="gzc-av">' + A.face(b.avatar) + '</i><span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span>' + (team() && i === 1 ? TM.TAG : '') + '</button>').join('') + '</div>';
+        (team() && i === 1 ? '<span class="gztm-in"><i class="gzc-av">' + A.face(b.avatar) + '</i>' + TM.scarf() + '</span>' : '<i class="gzc-av">' + A.face(b.avatar) + '</i>') + '<span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span></button>').join('') + '</div>';
     }
     function botsForStart() {
       const b = pendBots();
@@ -384,7 +384,7 @@
     }
 
     /* ───── 单机设置单的内容 ───── */
-    const soloRows = () => (TM ? row('组队', TM.seg(S)) : '') + row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
+    const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
       (A.expB && E() ? row('明牌', expSegHtml()) : '') +
@@ -546,15 +546,6 @@
       if (rm && E()) {
         const k = rm.dataset.room;
         pickRoom(k, rm.closest('.gzc-sheet'));
-        return;
-      }
-      const tm = TM && e.target.closest('[data-team]');
-      if (tm) {   // 换成组队 / 个人：各有各的存档、门票和队友标记，整张单子重画
-        if (S.team === (tm.dataset.team === '1')) return;
-        S.team = tm.dataset.team === '1';
-        A.saveSettings();
-        const body = tm.closest('.gzc-body');
-        body.innerHTML = soloHtml(); paintStart(body); bindSwipe(body);
         return;
       }
       const b = e.target.closest('[data-cv]');

@@ -165,10 +165,11 @@
   }
   let page = null, cur = null;
 
+  /* 组队（m.team）：山脊 = 我们队领先几分，小图 = 我们两个吃到的，判断也按两队的差（gongzhu-review-ai.js） */
   /* o = { rv: 这一局的记录（gongzhu.js revOf）, roundNo, faces: [四家头像 html], names, next: { label, go }, closed: 关掉时叫一声, B: { card(c, 叠着), R } } */
   function open(o) {
     close();
-    const { R, card } = o.B, m = o.rv, ex = m.exposed.map((e) => e[0]);
+    const { R, card } = o.B, m = o.rv, team = !!m.team, ex = m.exposed.map((e) => e[0]);
     // 重放一遍：每一轮四家出了什么、那时我手里有什么、打完我是几分
     const hands = [[], [], [], []];
     m.plays.forEach(([s, c]) => hands[s].push(c));
@@ -182,8 +183,9 @@
       const d = R.playCard(r, s, c);
       if (d) {
         t.win = d.winner;
-        if (d.winner === 0) t.ate = t.plays.map((p) => p[1]);
-        t.pts = R.scoreCaptured(r.captured[0], R.scoreCtx(r)).total;
+        if (d.winner === 0 || (team && d.winner === 2)) t.ate = t.plays.map((p) => p[1]);
+        const got = (s) => R.scoreCaptured(r.captured[s], R.scoreCtx(r)).total;
+        t.pts = team ? got(0) + got(2) - got(1) - got(3) : got(0);
       }
     });
     const pts = [0].concat(T.map((t) => t.pts)), lo = Math.min(...pts), hi = Math.max(...pts), mid = (lo + hi) / 2, span = Math.max(hi - lo, 60);
@@ -191,7 +193,7 @@
 
     // 明牌：山脊的起点（S.at = -1）。没开明牌、手里没有能明的、不是我自己点的，就没有这一步
     const own = R.EXPOSABLE.filter((c) => T[0].hand.includes(c)), had = own.filter((c) => m.exposed.some((e) => e[0] === c));
-    const X = m.rules.expose && m.exMe && own.length > 0, FIRST = X ? -1 : 0;
+    const X = m.rules.expose && m.exMe && own.length > 0 && !team, FIRST = X ? -1 : 0;
 
     page = document.createElement('section');
     const me = page;
@@ -227,7 +229,7 @@
       geo.put(p);
       S.far = Math.max(S.far, S.at);
       rd.querySelectorAll('.gzrv-eat').forEach((e) => e.classList.toggle('is-on', seen(+e.dataset.t)));
-      tag.innerHTML = '本局 <b class="gz-num ' + tone(v) + '">' + sg(v) + '</b>';
+      tag.innerHTML = team ? (v ? (v > 0 ? '领先' : '落后') + ' <b class="gz-num ' + tone(v) + '">' + Math.abs(v) + '</b>' : '打平') : '本局 <b class="gz-num ' + tone(v) + '">' + sg(v) + '</b>';
       // 平时写在右手边；右边放不下、或者右边正好有一道坡会从字底下穿过去，就写左手边
       const w = tag.offsetWidth + 6, half = rd.querySelector('.who').offsetWidth / 2, mid = p[1] - half * 2;
       const hit = (a, b) => { for (let x = a; x <= b; x += 4) { const i = geo.P.findIndex((q) => q[0] >= x); if (i > 0) { const [m, n] = [geo.P[i - 1], geo.P[i]], y = m[1] + (n[1] - m[1]) * (x - m[0]) / (n[0] - m[0]); if (Math.abs(y - mid) < 18) return true; } } return false; };
@@ -236,7 +238,7 @@
     }
     /* ── 一轮 ── */
     const hitAt = (t) => S.hits.find((h) => h.t === t);
-    const NOTE = { pig: 10, sheep: 35, dbl: 47 }, WHAT = { pig: '吃到的概率', sheep: '吃到的概率', dbl: '吃到的概率', all: '全红的概率', red: '红桃平均' };
+    const NOTE = { pig: 10, sheep: 35, dbl: 47 }, WHAT = { pig: '吃到的概率', sheep: '吃到的概率', dbl: '吃到的概率', all: '全红的概率', red: '红桃平均' }, OURS = team ? '我方' : '';
     const whyHtml = (w, k) => (!w ? '' : '<span class="gzrv-w">' + (w.k === 'red' ? '<b class="gz-num ' + tone(Math.round(w[k])) + '">' + sg(Math.round(w[k])) + '</b>'
       : (NOTE[w.k] ? cd(NOTE[w.k], 'is-s') : '') + '<b class="gz-num">' + Math.round(w[k] * 100) + '%</b>') + '</span>');
     function show(t, slow) {
@@ -256,7 +258,7 @@
       $('.gzrv-st').className = 'gzrv-st is-row' + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '');
       $('.gzrv-st').innerHTML = '<h3>第 ' + (t + 1) + ' 轮</h3><div class="gzrv-r">' + x.plays.map(slot).join('<span class="gzrv-ar"></span>') + '</div>' +
         (h ? '<div class="gzrv-m"><div class="gzrv-o"' + de(end) + '><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '">' + cd(mine) + '</span>' + whyHtml(h.why, 'a') + '</div>' +
-          '<div class="gzrv-to"' + de(end) + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.why ? '<small class="wt">' + WHAT[h.why.k] + '</small>' : '') + '</div>' +
+          '<div class="gzrv-to"' + de(end) + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.why ? '<small class="wt">' + OURS + WHAT[h.why.k] + '</small>' : '') + '</div>' +
           '<div class="gzrv-o is-good"' + de(end + 120) + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + whyHtml(h.why, 'b') + '</div></div>' : '');
       hand(x.hand, [mine], h ? [h.best] : []);
       foot();

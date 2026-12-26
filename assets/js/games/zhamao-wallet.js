@@ -143,7 +143,7 @@
       if (mine && mine.rev != null && s.rev < mine.rev) return false;   // 晚到的旧回应
     }
     const fw = s.firstWin && typeof s.firstWin === 'object' ? { fw: s.firstWin } : j.fwReady ? { fw: Object.assign({}, (mine && mine.fw) || {}, { ready: true, done: true }) } : {};
-    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: today() } : {}, fw);
+    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: today() } : {}, fw);
     ls.set(CACHE, JSON.stringify(base));
     emit();
     if (s.rev != null && !fromTab) tell(s);   // 别的标签页也按这份摆
@@ -294,7 +294,7 @@
 .zmw-tchip b{transition:color .2s}
 .zm-topleft.has-zmw .zm-title{display:none}
 .zmw-tchip.is-lift{position:relative;z-index:60}
-.zmw-tchip.is-fb{position:relative;z-index:90}
+.zmw-tchip.is-fb{position:relative;z-index:calc(var(--zmz-page,200) + 1)}
 .zmw-fbrw{display:inline-flex;align-items:center;gap:5px;padding:6px 12px 6px 9px;border-radius:999px;background:#fffdf8;border:1px solid rgba(29,27,24,.18);color:#3f7a52;font:700 16px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;transition:opacity .4s;white-space:nowrap}
 .zmw-fbrw .zmw-fish{width:24px;height:15px}
 .zmw-fbrw .zmw-tick{width:15px;height:15px}
@@ -336,7 +336,7 @@
 .zmw-chip b{transition:color .2s}
 .zmwfx-up{color:#3f7a52!important}.zmwfx-down{color:#b4392c!important}
 /* 小鱼干不够（2026-11-23 用户：余额不够不能直接开，弹窗说清楚，救济在弹窗里自己点） */
-.zmw-short-mask{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(29,27,24,.42);-webkit-tap-highlight-color:transparent}
+.zmw-short-mask{position:fixed;inset:0;z-index:var(--zmz-pop,300);display:grid;place-items:center;padding:20px;background:rgba(29,27,24,.42);-webkit-tap-highlight-color:transparent}
 .zmw-short{box-sizing:border-box;width:min(300px,100%);padding:22px 20px 18px;border:1.5px solid #1d1b18;border-radius:18px;background:#fffdf8;box-shadow:0 4px 0 #1d1b18;color:#1d1b18;text-align:center;font-family:ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
 .zmw-short .zmw-big{width:64px;height:40px;display:block;margin:0 auto 6px;transform:rotate(-14deg)}
 .zmw-short h3{margin:0 0 14px;font:700 19px/1.2 ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
@@ -362,7 +362,8 @@
 .zmw-short .zmw-tasks button{padding:8px 14px;border-radius:999px;font-size:14px;background:#b4392c;color:#fffdf8;box-shadow:0 2px 0 #1d1b18}
 /* 领过 / 做完 / 领完（2026-12-04 用户：还是同一颗按钮，只是整颗变灰——和档案里任务行的「已领取」一个样） */
 .zmw-short .zmw-tasks em{flex:none;min-width:4.6em;text-align:center;font-style:normal;font:600 14px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;padding:8px 14px;border-radius:999px;border:1.5px solid #cfc6b6;background:#ebe5d8;color:#a69c8a;box-shadow:0 2px 0 #cfc6b6}
-.zmw-short .zmw-tasks button{min-width:4.6em}
+/* 前往 / 领取 / 已领取 / 已领完 / 已完成：一律同一个固定宽度（2026-12-26 用户：之前三个字的「已领完」把按钮撑得比「前往」宽） */
+.zmw-short .zmw-tasks :is(button,em){flex:none;box-sizing:border-box;width:5.4em;min-width:0;padding-left:0;padding-right:0;justify-content:center;text-align:center;white-space:nowrap}
 .zmw-tag{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:2px 8px 2px 5px;border-radius:999px;background:rgba(255,253,248,.22);font:600 .86em/1.2 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;vertical-align:middle}
 .zm-btn:not(.zm-btn-primary) .zmw-tag{background:#ebe5d8}
 .zmw-tag .zmw-fish{width:1.4em;height:.9em}
@@ -450,6 +451,7 @@
   function claimable() {
     if (!state) return 0;
     let n = state.ck !== today() ? 1 : 0;
+    if (state.bx) n++;   // 签到礼盒没开（2026-12-26）
     if (state.fw && state.fw.ready) n++;
     // 没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
     if (state.tasksDay === today()) Object.entries(state.tasks || {}).forEach(([k, t]) => { if ((ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal) n++; });
@@ -465,8 +467,7 @@
   function animateIn(from, to) {
     const b = chip.querySelector('b'), fx = FX();
     if (to < from) { fx.roll(b, from, to, 560); return; }
-    const n = Math.min(6, 2 + Math.round(Math.log10(Math.max(10, to - from))));
-    fx.school(FISH, { x: innerWidth / 2, y: innerHeight * 0.72 }, chip, n, { spread: 90, gap: 90, dur: 820, lift: -60, onLand: () => fx.roll(b, from, to, 560) });
+    fx.gain(FISH, { x: innerWidth / 2, y: innerHeight * 0.72 }, chip, from, to, { nums: b, size: 30 });   // 加鱼统一一套（walletfx gain）
   }
   /* 交门票（2026-11-23 用户：门票不要「鱼 + 数字」的标签飘下来，就是鱼游下来）：
    * 几条小鱼从余额（主页面左上角 / 结算页的余额）游进要按的那个键（「开始」/「再来一局」），余额同时往下滚，放完才 resolve——调用方这时才真正开局。
@@ -532,7 +533,7 @@
       const acts = mask.querySelector('.zmw-acts'), balEl = mask.querySelector('[data-bal]');
       // ?zmpop=b（2026-12-26 弹窗统一外壳）：坡上站一只捧着空碗的贪吃猫，阴天；凑够了天放晴。底下「取消 | 开始」并排
       const PP = root.ZMPop && root.ZMPop.on ? root.ZMPop : null, card = mask.firstChild;
-      if (PP && root.ZhamaoArt) PP.dress(card, 'dim', { art: root.ZhamaoArt.roleFace('fat'), w: 176, dy: 10, pop: true });
+      if (PP && root.ZhamaoArt) PP.dress(card, 'dim', { art: root.ZhamaoArt.roleFace('fat'), w: 214, dy: 12, pop: true });
       /* 左上角的余额提到蒙版上面（2026-12-04 用户：领救济时任务单不要收掉，数字加在左上角余额那里）：
        * 真的那枚在蒙版底下、够不着，照它的位置和样子在蒙版上再摆一枚一样的（主页面那枚 / 牌桌那枚，哪枚露着照哪枚）；鱼游进它、数字在它上面滚。
        * 关窗时它跟着蒙版一起撤，底下真的那枚当场对成同一个数。两枚都没露着（比如联机房间页）就照旧游进弹窗里的余额 */
@@ -568,11 +569,12 @@
         const r0 = req();   // 记进待确认单（余额、「已领取」当场算数），请求同时发出
         // 鱼游进左上角的余额（没有就游进弹窗里的）；弹窗里「余额 / 门票」那枚跟着一起滚，两处始终同一个数
         const anim = fx && fxOn()
-          ? fx.school(FISH, b, top || balEl, Math.min(4, 2 + Math.round(Math.log10(amt) - 1)), { spread: 16, gap: 80, dur: 640, lift: top ? 30 : -40, size: 26, onLand: () => { if (topB) fx.roll(topB, from, from + amt, 480, { snd: false }); return fx.roll(numEl, from, from + amt, 480); } })
+          ? fx.gain(FISH, b, top || balEl, from, from + amt, { nums: [numEl, topB], kick: false })   // 加鱼统一一套（walletfx gain）：弹窗里那枚和左上角一起一截截滚
           : Promise.resolve().then(() => { numEl.textContent = fmt(from + amt); if (topB) topB.textContent = fmt(from + amt); });
         const em = document.createElement('em');
         em.textContent = label || T('ui.wallet.claimed', '已领取');
-        b.replaceWith(em);   // 鱼从按钮原来的位置游出（school 起飞时已经量好了位置）
+        b.replaceWith(em);   // 鱼从按钮原来的位置游出（gain 起飞时已经量好了位置）；按钮换成「已领取」，压一下弹起来的是它
+        if (fx && fxOn()) fx.kick(em);
         let off = false;   // 服务器没按本机记的发
         const r = r0.then((j) => { if (j && j.awarded === 0 && j.reason !== 'enough') off = true; }, () => { off = true; });
         // 门票 / 道具 / 联机准备等这笔落账再发；网断着在重发的话最多等 6 秒（不卡开局，票那边自己也会重试）
@@ -802,7 +804,7 @@
     if (then < now) {
       if (p.checkin) {
         const keep = p.checkin.today && then === prevDay(now), streak = keep ? p.checkin.streak : 0, cyc = p.checkin.cycle || [];
-        p.checkin = Object.assign({}, p.checkin, { today: false, streak, next: cyc.length ? cyc[streak % cyc.length] : p.checkin.next });
+        p.checkin = Object.assign({}, p.checkin, { today: false, streak, next: cyc.length ? cyc[p.checkin.ladder ? Math.min(streak, cyc.length - 1) : streak % cyc.length] : p.checkin.next });   // ladder：2026-12-26 签到爬坡，第 8 天起不回落
       }
       if (p.firstWin) p.firstWin = Object.assign({}, p.firstWin, { done: false });
       p.winToday = false;
@@ -1205,8 +1207,9 @@
       setTimeout(() => {
         if (gen !== tGen) { res(); return; }
         const o = { spread: 24, gap: 80, dur: 760, lift: -50, size: 26 };
+        // 加：统一一套（walletfx gain，落一条滚一截）；扣：保持原来的飞法（拱猪 12-25 用户：扣钱别跟加钱一样快）
         const go = amt > 0
-          ? (rollNow && fx.roll(b, a, z, 1000), fx.school(FISH, from, tchip, n, Object.assign(o, rollNow ? {} : { onLand: () => fx.roll(b, a, z, 600) })))
+          ? fx.gain(FISH, from, tchip, a, z, { nums: b })
           : (fx.roll(b, a, z, 1000, { snd: 'fishloss' }), fx.school(FISH, tchip, from, n, Object.assign(o, { lift: 30, toPoint: center(from) })));
         go.then(() => setTimeout(done, 260));
       }, delay || 0);
@@ -1225,8 +1228,7 @@
     const b = from.querySelector('b'), a = tShown != null ? tShown : vb(), z = a + p;
     tGen++; tShown = z; held = false; syncTtl(addPend({ d: p, sync: true }, true));
     if (!fx || !fxOn()) { setT(z); return Promise.resolve(); }
-    fx.roll(b, a, z, 700);
-    return fx.school(FISH, btn, from, 3, { spread: 14, gap: 70, dur: 700, lift: -40, size: 26 }).then(() => { if (tShown === z) setT(z); });
+    return fx.gain(FISH, btn, from, a, z, { nums: b }).then(() => { if (tShown === z) setT(z); });   // 退门票 = 加鱼，统一一套
   }
   /* 换一局 / 回房间：上一局没放完的一律收掉，左上角对成现在的余额；记下开局时的勋章、今天赢没赢过（联机结算时比对） */
   function tableStart(game) {
@@ -1275,7 +1277,7 @@
         m.innerHTML = cf + '<div class="zmw-bcard" role="document">' + PP.X() + '<div class="art">' + bSvg(id) + '</div>' +
           '<h3>' + meta[0] + '</h3>' + (how ? '<p class="how">' + how + '</p>' : '') + steps +
           '<div class="rw">' + FISH + '+' + fmt(meta[1]) + '</div></div>';
-        PP.dress(m.querySelector('.zmw-bcard'), 'sun', { w: 150, dy: -6, pop: true });
+        PP.dress(m.querySelector('.zmw-bcard'), 'sun', { w: 196, dy: -4, pop: true });
       } else
       m.innerHTML = cf + steps + '<div class="art"><div class="rays"></div>' + bSvg(id) + '</div>' +
         '<div class="txt"><div class="kick">' + (md.tier > 1 ? T('ui.wallet.badgeUp', '勋章升级') : T('ui.wallet.badgeGot', '解锁勋章')) + '</div><h3>' + meta[0] + '</h3>' + (how ? '<div class="how">' + how + '</div>' : '') +
@@ -1317,12 +1319,16 @@
     me: refresh,
     checkin: (amt) => claimOp('checkin', ZMCAL ? { cal: 1 } : null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })),
     // 补签（2026-12-15 ?zmcal=b）：最近 7 天漏的一天，每周免费 1 次
-    makeUp: (date, amt) => claimOp('mkup', { date }, Number(amt) || 0), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
+    makeUp: (date, amt) => claimOp('mkup', { date }, Number(amt) || 0),
+    // 签到礼盒（2026-12-26）：连签走到 7 的倍数那天多一只，点了才开
+    openBox: (amt) => claimOp('ckbox', null, Number(amt) || 0, () => ({ bx: false })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
     beta, item, task, itemKey, startItem, lookBuy, lookUse, lookAdopt, ad,
     redeem: (code) => post('redeem', { code }), codeAdmin: (b) => post('code', b),   // 兑换码（2026-12-05，zhamao-redeem.js）：兑换 / 站长发码
     syncHold: (dd) => { if (!state || state.bal == null || !dd) return; syncTtl(addPend({ d: dd, sync: true }, true)); emit(false, true); },   // 房间那边替我扣的（联机道具）：本机先摆上，对数回来以服务器为准
 
+    // 切换账号（zhamao-acct.js）前问一下：这个身份手上没有还没被服务器确认的加减、也没有待发单。待发单只认当时那个身份，换了人再打开会被丢掉
+    idle: () => !pend.some((op) => !op.sync) && !dqList().some((x) => x.who === who()),
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
     gate, sits, fitTier, LOW_BAL,
     mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,

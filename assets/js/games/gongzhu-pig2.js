@@ -456,6 +456,6 @@
   // 小脸（横屏提示、游客头像）：扁平的脸本来就简单，缩小也看得清，直接用同一张
   PG.small = (m) => head(ALIAS[m] || m || 'mad');
   PG.guest = () => '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#dde6f2"/><g transform="translate(6.1 8.6) scale(.37)">' + head('calm') + '</g></svg>';
-  PG.flat = { head: (m, hat) => head(ALIAS[m] || m, hat), table, body, walk };   // walk：侧着站的整只（160×126 格），复盘页的小猪
+  PG.flat = { head: (m, hat) => head(ALIAS[m] || m, hat), table, body, walk, sit };   // walk：侧着站的整只（160×126 格），复盘页的小猪
   PG.scene = S;
 })(window);

@@ -179,11 +179,12 @@
       pw: () => box('pw', '输入新密码', 'new-password') + '<div class="gzid-gap"></div>' + box('pw2', '确认密码', 'new-password') + foot('保存'),
     };
     const m = mask(ART + '<b class="gzme-low-t gzid-ttl"></b>', label), card = m.firstElementChild, ttl = m.querySelector('.gzid-ttl');   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
-    let step = '', body = null, old = '', busy = false;
+    let step = '', body = null, old = '', busy = false, ready = null;
     const $ = (k) => body.querySelector('[data-' + k + ']');
     const say = (t, k) => { $('err').textContent = t; if (k) { $(k).classList.add('is-bad'); $(k).focus(); } };
     const show = (k) => {
       const was = body, h = was && getComputedStyle(card).height;
+      if (k === 'old') ready = pwReady();
       step = k; body = document.createElement('div'); body.className = 'gzid-step'; body.innerHTML = STEP[k]();
       const ins = [...body.querySelectorAll('input')];
       ins.forEach((x, i) => {
@@ -203,9 +204,9 @@
     const next = async () => {
       const v = $('old').value;
       if (!v) { say('请输入原密码', 'old'); return; }
-      const r = await send(() => pwCheck(v));
+      const r = await send(() => pwCheck(ready, v));
       if (!m.isConnected) return;
-      if (r.s !== 200 || !r.j.ok) { say(why(r), r.s === 401 ? 'old' : ''); return; }
+      if (r.s !== 200 || !r.j.ok) { say(why(r), r.s === 403 ? 'old' : ''); return; }
       old = v; show('pw');
     };
     const save = async () => {
@@ -238,11 +239,17 @@
     });
     show(again && verified !== true ? 'old' : 'pw');
   }
-  // 核对原密码：走一次登录接口（连错 5 次一样锁 15 分钟）。这台设备的登录不换，它新开的那个会话马上退掉
-  async function pwCheck(pw) {
-    const r = await authApi('gz-pw-login', { gid: (user() || {}).gzgid || get('gz.gid.v1') || '', pw }, true, true);
-    if (r.j.token) fetch(AUTH_URL + '?action=logout', { method: 'POST', headers: { Authorization: 'Bearer ' + r.j.token }, keepalive: true }).catch(() => {});
-    return r;
+  // 核对原密码：一打开就让服务器先备好（它把密码串读进自己的内存、回一张票），点「下一步」带票去对，一来一回就有结果（2026-12-25 用户：别让玩家等）
+  const pwReady = () => authApi('gz-pw-ready', {});
+  async function pwCheck(ready, pw) {
+    let p = await ready;
+    if (!p.j.t) p = await pwReady();   // 打开那会儿正好没网：再备一次
+    for (let i = 0; p.j.t; i++) {
+      const r = await authApi('gz-pw-check', { t: p.j.t, pw }, true, true);
+      if (r.s !== 410 || i) return r;
+      p = await pwReady();             // 停太久、票过期了：换一张
+    }
+    return p;
   }
   // 忘记原密码：用绑着的邮箱收验证码，验过了直接设新密码；没绑邮箱的先绑上
   function pwForgot() {
@@ -261,8 +268,8 @@
     mo.observe(ov, { attributes: true, attributeFilter: ['class'] });
   }
 
-  const PW_ERR = { pw_short: '密码需至少 6 位', pw_letter: '密码需包含字母', pw_long: '密码最多 64 位', gid_has_account: '这个拱猪号已有账号，请直接登录', gid_taken: '这个拱猪号已有账号，请直接登录', gid_not_yours: '网络不可用，请稍后再试', bad_old: '原密码错误', bad_login: '原密码错误', bad_gid: '网络不可用，请稍后再试' };
-  // bare：不带这台设备的登录凭证（凭证过期了也不用先换一张，少等三秒）
+  const PW_ERR = { pw_short: '密码需至少 6 位', pw_letter: '密码需包含字母', pw_long: '密码最多 64 位', gid_has_account: '这个拱猪号已有账号，请直接登录', gid_taken: '这个拱猪号已有账号，请直接登录', gid_not_yours: '网络不可用，请稍后再试', bad_old: '原密码错误', bad_gid: '网络不可用，请稍后再试' };
+  // bare：不带这台设备的登录凭证，服务器就不用先查一遍它还算不算数
   async function authApi(action, body, retried, bare) {
     const h = { 'Content-Type': 'application/json' }, A = Auth(), t = !bare && A && A.getToken && A.getToken(), d = get('gs.did.v1');
     if (t) h.Authorization = 'Bearer ' + t;
