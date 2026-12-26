@@ -14,7 +14,7 @@
     : $('#zmApp') ? { menu: '#zmMenuBtn', table: '#zmTable', cover: '#zmCover', home: '.zm-cover-inner, .zmmn-btn, .zmmn-row' } : null;
   if (!app || !H.pushState || window.GZ_BACK) return;
   const DEEP = 3;   // 开着东西时垫几格：叠得最深的是 菜单 → 整页 → 弹窗
-  let at = (H.state && H.state.gzbk) || 0, tapped = false, drop = false, going = 0, href = location.href;
+  let at = (H.state && H.state.gzbk) || 0, tapped = false, drop = false, going = 0, stuck = null, href = location.href;
 
   // 游戏里各处会改网址（房号）。垫着的时候改的是垫的那一格，退回来以后要带上，不然刷新就进不了原来的房间
   const set = H.replaceState;
@@ -44,18 +44,22 @@
     keep();
     if (going && Date.now() - going < 1000) { going = 0; settle(); return; }   // 自己退的
     going = 0; tapped = false;
-    const s = look(), m = $(app.menu);
+    const s = look(), m = $(app.menu), now = performance.now();
     if (s.top) s.top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
     else if (s.table && m && m.getClientRects().length) m.click();
     setTimeout(() => {
       if (going || tapped) return;
-      // 要人拿主意、按 Esc 也不收的窗：不再拦，下一下照旧离开，免得怎么按都没反应
-      if (s.top && look().top === s.top) drop = true;
+      // 按 Esc 也不收的窗有两种：付款、开箱的动画正在演（一两秒就好），和要人拿主意的。第一下先记着，垫的格子留着；
+      // 隔 2.5 秒以上再按一下、还是这个窗收不掉，才算第二种：不再拦，下一下照旧离开，免得怎么按都没反应。
+      // 以前头一下就不拦了，付款动画演完再按返回，会从商店直接离开整个游戏（2026-12-26 刁钻测试第十一轮）
+      if (!s.top || look().top !== s.top) stuck = null;
+      else if (!stuck || stuck.top !== s.top) stuck = { top: s.top, t: now };
+      else if (now - stuck.t > 2500) drop = true;
       settle();
     }, 900);
   });
   let t = [];
-  const soon = () => { tapped = true; drop = false; t.forEach(clearTimeout); t = [30, 120, 250, 450, 1200, 4000].map((d) => setTimeout(settle, d)); };
+  const soon = () => { tapped = true; drop = false; stuck = null; t.forEach(clearTimeout); t = [30, 120, 250, 450, 1200, 4000].map((d) => setTimeout(settle, d)); };
   addEventListener('click', (e) => { if (e.isTrusted) soon(); }, true);
   addEventListener('touchend', soon, { capture: true, passive: true });   // 手牌、滑动这些不一定有 click
   if (at) setTimeout(settle, 1500);   // 开着整页时刷新过：主页面上不该还垫着
