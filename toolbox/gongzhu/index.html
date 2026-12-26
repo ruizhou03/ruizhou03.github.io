@@ -17,6 +17,14 @@ minimal_app_shell: true
 body_class: gz-fullscreen
 ---
 
+<!-- 旧浏览器（安卓内核 103 及以前、iOS 14 及以前）：样式里几样新写法它不认，整块会错位。只有它们才多下这一份补丁（gongzhu-old.js 开头写了补哪几样）（2026-12-26 刁钻测试第八轮） -->
+<script>
+(function () {
+  var ok = false;
+  try { ok = CSS.supports('translate', '1px') && CSS.supports('inset', '0') && CSS.supports('aspect-ratio', '1'); document.createDocumentFragment().querySelector(':is(a, b):not(a, b)'); } catch (_) { ok = false; }
+  if (!ok) document.write('<script src="/assets/js/games/gongzhu-old.js?v={{ site.time | date: '%s' }}"><\/script>');
+})();
+</script>
 <!-- 底色一开始就是米色（2026-12-23 逐帧查出）：下面的 gongzhu.css 还没下来时，露的是全站底色（手机开着深色模式就是黑的），再花 0.3 秒渐变成米色 -->
 <style>body.gz-fullscreen { background: #f3eee3; transition: none; }
 /* only：安卓浏览器的「网页也用深色」会替网页硬改颜色（黑桃变白、字标糊成一团），只写 light 拦不住（2026-12-26 刁钻测试第五轮） */
