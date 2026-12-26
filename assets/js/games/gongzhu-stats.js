@@ -51,7 +51,10 @@
   const VER = 1;
   const KEY = 'gz.stats.v1';
   const CAP = 500;
-  const NET_STALE = 12 * 3600e3;
+  /* 联机的账要留得比房间久：房间 24 小时没有动静才散，睡一觉第二天还能从微信里的链接回去接着打（2026-12-26 刁钻测试）。
+   * NET_STALE = 正打着的一盘多久没动才算放弃：以前 12 小时，第二天先看一眼主页面再回房间，昨晚打的几局就从这一盘里丢了；
+   * DONE_KEEP = 记成过的盘记多久：以前 24 小时，隔天又看到同一个领奖台会再记一盘 */
+  const NET_STALE = 48 * 3600e3, DONE_KEEP = 72 * 3600e3;
   const ECON_T0 = 1796681283000;   // 积分场设为默认上线的时刻（main d08094b）
   const TIERS = ['easy', 'normal', 'hard'];
   const RULE_KEYS = ['end', 'hearts', 'allHeartsPig', 'expose', 'doublerAlone', 'leader', 'spadeTwoFirst'];
@@ -180,7 +183,7 @@
   }
   function markDone(store, id, now) {
     store.done[id] = now;
-    const ids = Object.keys(store.done).filter((id) => now - store.done[id] < 24 * 3600e3).sort((a, b) => store.done[b] - store.done[a]).slice(0, 60);
+    const ids = Object.keys(store.done).filter((id) => now - store.done[id] < DONE_KEEP).sort((a, b) => store.done[b] - store.done[a]).slice(0, 60);
     store.done = Object.fromEntries(ids.map((id) => [id, store.done[id]]));
   }
   const FLAGS = ['ah', 'gs', 'pig', 'sh', 'dbl', 'au', 'z', 'ex', 'fr'], NAMES = { pig: 'eatPig', sh: 'sheep', au: 'auto' };
