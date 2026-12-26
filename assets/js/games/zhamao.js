@@ -225,8 +225,65 @@
       }
     }
   }
+  /* 改名字 / 头像弹窗（2026-12-26 用户：原来那张太丑，照拱猪 nameDlg2「聚光」重做；?zmflow=0 回旧）。
+   * 图在上、字在下、不写说明：上面一个大头像（金细圈，换头像时弹一下），中间名字大字居中、右边骰子随机起个名，
+   * 报错占名字下面固定一行（弹窗不跳），底下一盘小头像，最后「取消 | 保存」。
+   * 联机：先问服务器，被拒（同名同头像等）就把原因写在名字下面、弹窗不关；成了才存到本机。
+   * done(nick, avatar)：存好以后回调（档案 / 菜单那边刷新自己的头像名字用） */
+  const NM_DICE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.6" cy="8.6" r="1.5"/><circle cx="15.4" cy="15.4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="15.4" cy="8.6" r="1.5"/><circle cx="8.6" cy="15.4" r="1.5"/></svg>';
+  function nameDlg(done) {
+    if (!AV) return;
+    let pick = AV.byId[profile.avatar] ? profile.avatar : AV.HUMAN[0].id;
+    const svgOf = (id) => (AV.byId[id] || AV.HUMAN[0]).svg;
+    openDialog('<div class="nm2-stage"><div class="nm2-big" data-pv>' + svgOf(pick) + '</div></div>' +
+      '<div class="nm2-name"><input class="zm-input nm2-in" data-nick maxlength="12" autocomplete="nickname" aria-label="' + T('ui.profile.nickShort', '名字') + '" value="' + esc(profile.nick) + '">' +
+      '<button type="button" class="nm2-dice" data-dice aria-label="' + T('ui.profile.dice', '随机起个名字') + '">' + NM_DICE + '</button><p class="nm2-err" data-err></p></div>' +
+      '<div class="nm2-grid" role="group">' + AV.HUMAN.map((a) => '<button type="button" class="nm2-pick" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' + a.svg + '</button>').join('') + '</div>' +
+      '<div class="zm-actions"><button type="button" class="zm-btn" data-cancel>' + T('ui.cancel', '取消') + '</button><button type="button" class="zm-btn zm-btn-primary" data-save data-focus>' + T('ui.save', '保存') + '</button></div>', (d) => {
+      d.classList.add('is-nm2');
+      const err = d.querySelector('[data-err]'), nickIn = d.querySelector('[data-nick]'), pv = d.querySelector('[data-pv]'), save = d.querySelector('[data-save]');
+      const say = (t) => { err.textContent = t || ''; if (t && !fx.reduce()) err.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 220 }); };
+      nickIn.addEventListener('input', () => say(''));
+      nickIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') save.click(); });
+      d.querySelector('[data-dice]').addEventListener('click', (e) => {
+        let n = randomNick(); for (let i = 0; i < 6 && n === nickIn.value.trim(); i++) n = randomNick();
+        nickIn.value = n; say(''); snd('tap');
+        const b = e.currentTarget; b.classList.remove('is-roll'); void b.offsetWidth; b.classList.add('is-roll');
+      });
+      d.querySelectorAll('[data-av]').forEach((b) => b.addEventListener('click', () => {
+        if (b.dataset.av === pick) return;
+        pick = b.dataset.av; say(''); snd('tap');
+        d.querySelectorAll('[data-av]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        pv.innerHTML = svgOf(pick); pv.classList.remove('is-pop'); void pv.offsetWidth; pv.classList.add('is-pop');
+      }));
+      d.querySelector('[data-cancel]').addEventListener('click', closeDialog);
+      save.addEventListener('click', async () => {
+        const v = nickIn.value.trim();
+        const bad = nickBad(v) || sameFace(v, pick);
+        if (bad) { say(bad); nickIn.focus(); return; }
+        const meP = online && online.st && NET ? (online.st.players || []).concat(online.st.spectators || []).find((p) => p.id === online.st.me) : null;
+        if (meP) {
+          const body = {};
+          if (v && v !== meP.nick) body.nick = v; else if (!v) body.nick = '';
+          if (pick !== meP.avatar) body.avatar = pick;
+          if (Object.keys(body).length) {
+            save.disabled = true;
+            const o = online;
+            try { const res = await NET.act(o.code, o.token, 'profile', body); if (online === o && res && res.state) onState(res.state, res._rtt); }
+            catch (e) { save.disabled = false; if (save.isConnected) say(NET.message(e)); return; }
+            save.disabled = false;
+          }
+        }
+        setProfile(v, pick, !!meP);
+        if (save.isConnected) closeDialog();
+        if (typeof done === 'function') done(profile.nick, profile.avatar);
+      });
+    });
+  }
+  function nickBad(v) { return v && ([...v].length > 12 || /[<>&"'/\\]/.test(v)) ? T('ui.profile.bad', '名字最多 12 个字，不能有特殊符号') : ''; }
   function showProfile() {
     if (!AV) return;
+    if (ZMFLOW) { nameDlg(); return; }
     let pick = profile.avatar;
     openDialog('<h2>' + T('ui.profile.title', '名字和头像') + '</h2><div class="zm-field-label">' + T('ui.profile.nick', '名字（删空 = 随机起一个）') + '</div>' +
       '<input class="zm-input" data-nick maxlength="12" autocomplete="nickname" value="' + esc(profile.nick) + '">' +
@@ -258,7 +315,7 @@
     return v !== profile.nick ? T('net.err.nick_taken_in_room', '名称已被占用，请换一个名字') : T('net.err.face_taken_in_room', '房里有人和你同名，换一个头像吧');
   }
   /* 存名字 / 头像（牌桌菜单「修改昵称/头像」和猫咪档案里点头像都走这里，2026-11-27）。名字不合规返回提示文字，存好返回空 */
-  function setProfile(nick, pick) {
+  function setProfile(nick, pick, sent) {
     const v = String(nick || '').trim();
     if (v && ([...v].length > 12 || /[<>&"'/\\]/.test(v))) return T('ui.profile.bad', '名字最多 12 个字，不能有特殊符号');
     if (!(AV && AV.byId[pick])) pick = profile.avatar;
@@ -268,7 +325,7 @@
     writeJSON(PROFILE_KEY, profile);
     applyProfile();
     save();
-    if (online) onlineAct('profile', { nick: v, avatar: pick });
+    if (online && !sent) onlineAct('profile', { nick: v, avatar: pick });
     return '';
   }
 
@@ -10851,6 +10908,20 @@
     });
   }
   window.ZhamaoNetCard = netCard;   // 登录（zhamao-profile.js）等别的文件也用这张卡
+  /* 点链接进来坐不下、先观战（2026-12-26 用户：不要墨字，做成弹窗，意思就是「这局已经开始，现在只能观战」）：
+   * 上面我的头像（金细圈）+ 左上角观战小眼睛章（和牌桌上被看的头像同一个章），大标题一句、小字一句，一个「好」 */
+  function watchDialog(why) {
+    const full = why === 'room_full';
+    const face = AV && AV.byId[profile.avatar] ? AV.byId[profile.avatar].svg : '';
+    openDialog('<div class="zm-watch-art"><span class="av">' + face + '</span><i class="eye" aria-hidden="true"></i></div>' +
+      '<h2>' + (full ? T('ui.watch.fullT', '座位满了') : T('ui.watch.onT', '这局已经开始了')) + '</h2>' +
+      '<p class="zm-muted">' + (full ? T('ui.watch.full', '你先观战，有空位就能坐下') : T('ui.watch.on', '你先观战，打完这局就能坐下')) + '</p>' +
+      '<div class="zm-actions"><button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>', (d) => {
+      d.classList.add('is-watchdlg');
+      popDress(d, 'day', { w: 150, sun: false });
+      d.querySelector('[data-ok]').addEventListener('click', closeDialog);
+    });
+  }
   function roomGoneDialog() {
     // ?zmpop=b（2026-12-26 用户：光一幅空坐垫看不懂）：加大标题
     openDialog('<div class="zm-pause-cat zm-gone-art">' + roomGoneArt() + '</div>' + (popOn() ? '<h2>' + T('ui.room.goneT', '房间散了') + '</h2>' : '') +
@@ -11035,7 +11106,7 @@
     try {
       const res = await withConn(T('net.joining', '正在进房间…'), () => NET.join(code, profile.nick, profile.avatar, 'play'));
       startOnline(res.state, res.token);
-      if (res.fellBack) toast(NET.message({ error: res.fellBack }), 'eye');
+      if (res.fellBack) watchDialog(res.fellBack);
     } catch (e) {
       if (e && e.error === 'room_not_found') { drop(); toast(T('net.err.inviteGone', '房间 {code} 已经散了', { code })); return; }
       ask(e);
@@ -12156,5 +12227,5 @@
   // 联机的「这步不对」：机器猫的动作取自服务器发下来的事件流（不暂停），发事件序号给服务器，由它找回是第几步（2026-11-20）
   const fbOnline = () => (online && online.st && online.st.game && game && game.online ? { log: online.st.game.log || [], me: online.st.mySeat, loc: locOf, over: !!online.st.game.over } : null);
   const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).then(() => true, (e) => !!(e && e.status && e.status < 500)) : null);   // 回「发没发出去」：连不上 / 服务器出错 = false（反馈页把发送键变成重试）
-  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
+  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, nameDlg: (done) => nameDlg(done), cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
 })();
