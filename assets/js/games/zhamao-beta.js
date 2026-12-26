@@ -936,12 +936,53 @@
       sc.classList.toggle('has-l', sc.scrollLeft > 4);
       sc.classList.toggle('no-r', sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 4);
     }
+    /* 电脑上只有普通滚轮的鼠标横着滑不动：后面几样看得见半张、够不着（2026-12-26 刁钻测试第十九轮）。滚轮往下 = 往右走一格，也能按住拖；滑到头了滚轮照样归整张单子 */
+    function mouseSlide(row) {
+      const many = (e) => (e.target.closest ? e.target.closest('.zr-chips.is-many') : null);
+      let acc = 0, goal = -1, idle = 0, drag = null, ate = 0;
+      const go = (sc, n) => {
+        const t = sc.firstElementChild.offsetWidth || 1, to = Math.max(0, Math.min(sc.scrollWidth - sc.clientWidth, Math.round(n) * t));
+        sc.scrollTo({ left: to, behavior: 'smooth' });
+        return to;
+      };
+      row.addEventListener('wheel', (e) => {
+        const sc = many(e), d = e.deltaY * (e.deltaMode ? 30 : 1);
+        if (!sc || e.ctrlKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        const at = goal < 0 ? sc.scrollLeft : goal;
+        if (d < 0 ? at < 1 : at > sc.scrollWidth - sc.clientWidth - 1) { if (goal >= 0) e.preventDefault(); return; }   // 刚滑到头、还没停稳：别接着把单子也滚走
+        e.preventDefault();
+        clearTimeout(idle); idle = setTimeout(() => { goal = -1; acc = 0; }, 260);
+        acc += d;
+        if (Math.abs(acc) < 40) return;   // 触控板一次只来几个像素：攒够了再走一格
+        const t = sc.firstElementChild.offsetWidth || 1;
+        goal = go(sc, at / t + Math.sign(acc) * Math.max(1, Math.round(Math.abs(acc) / t)));
+        acc = 0;
+      }, { passive: false });
+      row.addEventListener('pointerdown', (e) => {
+        const sc = many(e);
+        if (!sc || e.pointerType !== 'mouse' || e.button) return;
+        drag = { sc, x: e.clientX, from: sc.scrollLeft, on: false };
+        const mv = (ev) => {
+          const dx = ev.clientX - drag.x;
+          if (!drag.on && Math.abs(dx) < 6) return;
+          if (!drag.on) { drag.on = true; sc.style.scrollSnapType = 'none'; }
+          sc.scrollLeft = drag.from - dx;
+        };
+        const up = () => {
+          removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+          if (drag.on) { ate = performance.now(); sc.style.scrollSnapType = ''; go(sc, sc.scrollLeft / (sc.firstElementChild.offsetWidth || 1)); }
+          drag = null;
+        };
+        addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      });
+      row.addEventListener('click', (e) => { if (ate && performance.now() - ate < 300) { ate = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // 拖完松手那一下不算点
+    }
     function setBox(row, html) {
-      if (!row.__sc) { row.__sc = 1; row.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('zr-chips')) chipEdge(e.target); }, true); }
-      const old = row.querySelector('.zr-chips.is-many'), x = old ? old.scrollLeft : 0;
-      if (row.__h !== html) { row.innerHTML = html; row.__h = html; }
+      if (!row.__sc) { row.__sc = 1; mouseSlide(row); row.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('zr-chips')) chipEdge(e.target); }, true); }
+      const old = row.querySelector('.zr-chips.is-many'), x = old ? old.scrollLeft : 0, same = row.__h === html;
+      if (!same) { row.innerHTML = html; row.__h = html; }
       const sc = row.querySelector('.zr-chips.is-many');
-      if (sc) { if (x) sc.scrollLeft = x; chipEdge(sc); }
+      if (sc) { if (x && !same) sc.scrollLeft = x; chipEdge(sc); }   // 内容没换就别写回位置：正滑到一半会被打断
     }
     function onChip(e) {
       const b = e.target.closest('[data-zbp]');

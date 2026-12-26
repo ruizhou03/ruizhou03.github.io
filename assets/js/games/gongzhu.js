@@ -4833,11 +4833,14 @@
     if (online.watching) return;
     // 房主刚发起 / 我点了同意：进度表就地刷新
     if (online.voteWatch === -1 && v.by === me) online.voteWatch = v.id;
-    if (online.voteWatch === v.id) { if (boardOpen() || dlgIs('gzv-reset')) showVoteBoard(v, null); return; }
+    // 刷新 / 退出去又回来：我发起的、我同意过的那次还没完，进度表接着摆，不然只剩一张结算页，像没提过一样；晚到的结算页把它盖掉时也一样（2026-12-26 刁钻测试第二十轮）
+    if (online.voteWatch == null && (v.by === me || v.yes[me]) && !revOpen()) { online.voteWatch = v.id; showVoteBoard(v, null); return; }
+    if (online.voteWatch === v.id) { if (boardOpen() || dlgIs('gzv-reset') || dlgIs('is-settle')) showVoteBoard(v, null); return; }
     /* 还等着我表态就一直摆着（2026-12-22 边界排查）：以前弹过一次就算问过了，被晚到的结算页盖掉、或者点了没送到，都不再问，
      * 发起的人干等到时间、白白不通过。voteSent = 我点过、已经送出去的那一份 */
     if (!v.need.includes(me) || v.yes[me] || online.voteSent === v.id || (dlgIs('gzv-ask') && els.dialog.dataset.vid === String(v.id))) return;
     if (revOpen()) return;   // 正看着复盘：看完再问，见 afterReview
+    if (match.round || !online.idle) return;   // 桌上还在放最后几墩：先看完、出了结算页再问（onlineIdle 里会再来）。以前当场弹，桌子停在半路，还不知道这局多少分就让他表态（2026-12-26 刁钻测试第二十轮）
     const by = playerAt(v.by);   // 提议以后房主走了、换了人（可能就是我）：写提议那个人的名字，别再说「房主」
     const askHead = '<p class="gzv-sub">' + (by && by.id !== online.st.hostId ? esc(by.nick) : '房主') + '提议</p><p class="gzv-what">' + voteQ(v.end) + '</p>';
     openDialog((GZTOP ? askHead + voteArt(v.end) : voteArt(v.end) + askHead) +
@@ -9890,6 +9893,7 @@
   document.addEventListener('keydown', (e) => {
     if (feeOn) return;   // 正在收门票
     if (noticeEl && !noticeEl.hidden) return;   // 提示卡盖着：键盘归它自己管（2026-12-26 刁钻测试第十四轮：教程里按左右键，底下的讲解会跟着翻）
+    if (e.key === 'Escape' && menuPanel && !menuPanel.hidden) { closeMenu(); $('gzMenuBtn').focus(); return; }   // 点过菜单里的空白，焦点就不在菜单上了（2026-12-26 刁钻测试第二十轮，百变小咪早就这样）
     if (e.key === 'Escape' && subMask && !subMask.hidden) { closeSub(); return; }
     if (e.key === 'Escape' && !els.mask.hidden) dismissDialog();
     if (e.key === 'Tab') trapTab(e);
