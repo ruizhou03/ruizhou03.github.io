@@ -68,7 +68,11 @@
 .gztm-sil .s1 { left: 0; top: 0; width: min(78vw, 420px); opacity: .11; transform: translateX(calc(var(--px) * min(30vw, 200px))) translate(-22%, -6%) rotate(calc(-6deg + var(--px) * -12deg)); }
 .gztm-sil .s2 { right: 0; bottom: 0; width: min(74vw, 400px); opacity: .1; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(28%, 20%) rotate(calc(14deg + var(--px) * 12deg)); }
 .gztm-sil > div + div .s1 { width: min(76vw, 410px); opacity: .15; transform: translateX(calc(var(--px) * min(30vw, 200px))) translate(-9%, -6%) rotate(calc(-7deg + var(--px) * -12deg)); }
-.gztm-sil > div + div .s2 { width: min(93vw, 490px); opacity: .14; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(8%, 7%) rotate(calc(-3deg + var(--px) * 12deg)); }
+.gztm-sil .s2[class*=" r"] { --go: translateX(calc(var(--px) * min(18vw, 120px))); opacity: .14; }
+.gztm-sil .s2.r1 { right: -130px; width: calc(100% + 260px); height: min(56vw, 320px, 26vh); transform: var(--go); } .gztm-sil .r1 svg { height: 100%; overflow: hidden; }
+.gztm-sil .s2.r2 { width: min(82vw, 440px); transform: var(--go) translate(18%, 26%) rotate(calc(10deg + var(--px) * 40deg)); }
+.gztm-sil .s2.r3 { width: min(90vw, 480px); transform: var(--go) translate(5%, 5%) rotate(calc(-6deg + var(--px) * 12deg)); }
+.gztm-sil .s2.r4 { width: min(90vw, 480px); transform: var(--go) translate(5%, 9%) rotate(calc(-2deg + var(--px) * 12deg)); }
 .gztm-dots { display: flex; gap: 7px; margin: 2px 0 6px; }
 .gztm-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width .25s ease, background .25s ease; }
 .gztm-dots i.is-on { width: 18px; background: var(--gz-ink, #1d1b18); }
@@ -331,29 +335,37 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   function silHtml(bg) {
     const P = 'var(--gz-paper, #f3eee3)', C = 'currentColor', g = (t, h) => '<g transform="' + t + '">' + h + '</g>', f = (d, fill) => '<path d="' + d + '" fill="' + (fill || C) + '"/>';
     const cut = (d, w) => '<path d="' + d + '" fill="none" stroke="' + P + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
-    const el = (x, y, a, b, fill, r) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '" fill="' + (fill || C) + '"' + (r ? ' transform="rotate(' + r + ' ' + x + ' ' + y + ')"' : '') + '/>';
-    const halo = (h, w) => '<g fill="' + P + '" stroke="' + P + '" stroke-width="' + w + '" stroke-linejoin="round">' + h.replace(/ fill="[^"]*"/g, '') + '</g>' + h;   // 压在别人前面的那张，四周留一圈纸色
-    // 两张脸一样大、线一样粗；猪不画角（剪影里小角一画就像牛），羊只留一圈大朵羊毛和一张干净的脸
-    const pig = halo(f('M22 54C6 40 4 18 16 12 32 6 52 16 60 30Z') + f('M118 54C134 40 136 18 124 12 108 6 88 16 80 30Z') + el(70, 74, 56, 50), 11) +
-      g('translate(70 44) scale(1.25)', f('M0-9C-2.700-6.700-9.900-2.200-9.900 2.700-9.900 7.700-3.200 9.200 0 4.500 3.200 9.200 9.900 7.700 9.900 2.700 9.900-2.200 2.700-6.700 0-9ZM0 1.800-3.400 10H3.400Z', P)) +
-      cut('M34 74q9-11 18 0M88 74q9-11 18 0', 5) + el(70, 90, 20, 13.5, P) + el(62.5, 90, 3.8, 5.6) + el(77.5, 90, 3.8, 5.6) + cut('M59 110q11 8 22 0', 4.6);
-    const ewe = [[70, 16, 22], [40, 24, 21], [100, 24, 21], [18, 48, 21], [122, 48, 21], [12, 80, 21], [128, 80, 21], [30, 108, 21], [110, 108, 21], [70, 118, 23], [70, 66, 50]].map(([x, y, r]) => el(x, y, r, r)).join('') +
-      f('M70 38C46 38 37 52 37 73 37 97 52 113 70 113S103 97 103 73C103 52 94 38 70 38Z', P) + f('M70 44C51 44 43 55 43 73 43 93 55 107 70 107S97 93 97 73C97 55 89 44 70 44Z') + el(23, 64, 16, 8.5, P, -22) + el(117, 64, 16, 8.5, P, 22) +
-      g('translate(70 18) scale(1.35)', f('M0-10 7.600 0 0 10-7.600 0Z', P)) + cut('M49 73q7.500-10 15 0M76 73q7.500-10 15 0', 5) + cut('M61 91q9 7 18 0', 4.6);
+    const ci = (r, fill) => '<circle r="' + r + '" fill="' + (fill || C) + '"/>', hoop = (r, w, c) => '<circle r="' + r + '" fill="none" stroke="' + (c || C) + '" stroke-width="' + w + '"/>', rr = (x, y, w, h, r, fill) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + (fill || C) + '"/>';
+    // 右下角四种画法等用户挑（2026-12-26 他说猪羊不要了，换一个设计），定了就删掉另外三种
+    const RIGHT = {
+      1: () => {   // 海浪：两排大浪，往左铺满整个屏宽
+        const row = (k, x, y, z, b) => g('translate(' + x + ' ' + y + ') scale(' + z + ')', '<path d="M0 0' + 'c6-40 40-62 76-52 24 7 32 34 14 44-12 6-24-4-20-16-22 0-30 28-8 42 22 14 50 6 66-18'.repeat(k) + 'V' + b + 'H0Z" fill="' + C + '" stroke="' + P + '" stroke-width="8" stroke-linejoin="round"/>');
+        return '<svg viewBox="0 0 250 170" preserveAspectRatio="xMaxYMax meet">' + row(15, -1224.4, 62, .82, 150) + row(13, -1316, 122, 1, 90) + '</svg>';
+      },
+      2: () => '<svg viewBox="-100 -100 200 200">' + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => g('rotate(' + i * 45 + ')', rr(-5.5, -80, 11, 76, 3) + f('M-5.500-74C-9.500-82-9-98 0-98 9-98 9.500-82 5.500-74Z'))).join('') + hoop(59, 22) + hoop(59, 3, P) + ci(22) + ci(8.5, P) + '</svg>',   // 船舵
+      3: () => {   // 两支桨交叉
+        const oar = rr(-7, -100, 14, 150, 6) + rr(-17, -107, 34, 15, 7.5) + f('M-7 26C-26 38-29 62-25 92-23 110 23 110 25 92 29 62 26 38 7 26Z') + cut('M0 52V88', 5);
+        return '<svg viewBox="-108 -84 216 168">' + g('rotate(54)', oar) + g('rotate(-54)', '<path d="M0-94V94" stroke="' + P + '" stroke-width="26"/>' + oar) + '</svg>';
+      },
+      4: () => {   // 两张牌靠在一起：♠ 压着 ♦
+        const card = (suit, k) => rr(-41.5, -60.5, 83, 121, 14, P) + rr(-36, -55, 72, 110, 10) + g('scale(' + k + ')', f(suit, P)) + g('translate(-23 -40) scale(.8)', f(suit, P)) + g('translate(23 40) rotate(180) scale(.8)', f(suit, P));
+        return '<svg viewBox="0 0 214 160">' + g('translate(150 84) rotate(15)', card('M0-10 7.600 0 0 10-7.600 0Z', 2.2)) + g('translate(62 80) rotate(-11)', card('M0-9C-2.700-6.700-9.900-2.200-9.900 2.700-9.900 7.700-3.200 9.200 0 4.500 3.200 9.200 9.900 7.700 9.900 2.700 9.900-2.200 2.700-6.700 0-9ZM0 1.800-3.400 10H3.400Z', 2.5)) + '</svg>';
+      },
+    };
     const L = [[40, 26], [35, 48], [32, 70], [33, 92], [38, 112]], N = [[128, 6], [140, 34], [146, 62], [146, 88], [140, 112]], S = [0, 1, 2, 3];
     const sail = 'M' + L[0] + 'Q86 10 ' + N[0] + S.map((i) => 'Q' + (N[i + 1][0] + 2) + ' ' + (N[i][1] + N[i + 1][1]) / 2 + ' ' + N[i + 1]).join('') + 'Q88 116 ' + L[4] + S.map((i) => 'Q' + (L[3 - i][0] - 5) + ' ' + (L[4 - i][1] + L[3 - i][1]) / 2 + ' ' + L[3 - i]).join('') + 'Z';
     const boat = '<rect x="84" y="-6" width="7" height="140" rx="3.500" fill="currentColor"/>' + f(sail, 'currentColor') + f('M8 124Q92 146 184 118 178 146 158 166H36Q16 150 8 124Z', 'currentColor') +
       cut([1, 2, 3].map((i) => 'M' + (L[i][0] - 6) + ' ' + L[i][1] + 'Q88 ' + ((L[i][1] + N[i][1]) / 2 - 6 + i * 2) + ' ' + (N[i][0] + 6) + ' ' + N[i][1]).join(''), 5) + cut('M18 141Q92 160 174 136', 3.4);
-    const one = (s) => '<svg viewBox="' + s.getAttribute('viewBox') + '">' + s.innerHTML + '</svg>', two = (a, b) => '<div><i class="s1">' + a + '</i><i class="s2">' + b + '</i></div>';
+    const one = (s) => '<svg viewBox="' + s.getAttribute('viewBox') + '">' + s.innerHTML + '</svg>', two = (a, b, k) => '<div><i class="s1">' + a + '</i><i class="s2' + (k ? ' r' + k : '') + '">' + b + '</i></div>';
     return two(one(bg.children[0]), one(bg.children[1])) +
-      two('<svg viewBox="0 0 190 170">' + boat + '</svg>', '<svg viewBox="0 0 262 154">' + g('translate(116 2) rotate(7 70 70)', ewe) + g('translate(0 10) rotate(-6 70 74)', pig) + '</svg>');
+      two('<svg viewBox="0 0 190 170">' + boat + '</svg>', RIGHT[FLIP](), FLIP);
   }
 
   /* ───── 主页面：一叠玩法牌（滑动、吸附） ─────
-   * 翻动照百变小咪（2026-12-26 用户点名要，预览 ?gzflip=b）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点，压在中间那张后面，滑的时候逐帧立起来
+   * 翻动照百变小咪（2026-12-26 用户点名要，预览 ?gzflip=1|2|3|4）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点，压在中间那张后面，滑的时候逐帧立起来
    * B：{ cover, on（现在是不是组队）, set(是不是组队), notice } */
   const MODES = ['经典', '组队'];
-  const FLIP = (() => { const q = /[?&]gzflip=(\w+)/.exec(location.search); try { if (q) sessionStorage.setItem('gzflip.pv', q[1]); return (q ? q[1] : sessionStorage.getItem('gzflip.pv')) === 'b'; } catch (_) { return !!q && q[1] === 'b'; } })();
+  const FLIP = (() => { let v = (/[?&]gzflip=(\w+)/.exec(location.search) || [])[1]; try { if (v) sessionStorage.setItem('gzflip.pv', v); else v = sessionStorage.getItem('gzflip.pv'); } catch (_) {} return v === 'b' ? 1 : /^[1-4]$/.test(v) ? +v : 0; })();   // 1–4 = 组队右下角的四种剪影
   function deck(B) {
     const main = B.cover.querySelector('.gz-cover-btns[data-cover-step="main"]');
     if (!main || B.cover.querySelector('.gztm-deck')) return;
