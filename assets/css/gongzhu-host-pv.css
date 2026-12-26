@@ -67,6 +67,7 @@
   animation: gzh-fade 0.2s ease-out;
 }
 .gzh-veil[hidden] { display: none; }
+.gzh-paused .gz-card.gz-flyer { z-index: 29; }   /* 正收着牌时点暂停：飞着的牌从这层纱底下过，别盖在「继续」上（2026-12-26 刁钻测试） */
 .gzh-pause-1.gzh-paused .gz-topbar { position: relative; z-index: 31; }
 .gzh-card {
   display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 30px 20px; border-radius: 18px;

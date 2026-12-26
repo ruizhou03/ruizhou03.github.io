@@ -143,8 +143,8 @@
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzrc-code b { font-size: 48px; } .gzrc-flip.is-qr .gzrc-code b { font-size: 30px; } .gzrc-inv { margin-top: 8px; } .gzrc-inv button { width: 34px; height: 34px; } .gzrc-qrbox img { width: 100px; height: 100px; } }
 /* 2026-12-22 开局前等人页也用这张（gongzhu.js lobbyRc）：旧名帖和「复制邀请链接」键藏起来 */
 /* 矮屏等人页（2026-12-26 刁钻测试）：小屏 iPhone 的 Safari 375×553、安卓小屏微信 360×560 上，「准备 / 离开」被挤到底下我的头像后面、根本看不见。
- * 越矮收得越紧：房号、间距先小，再矮连规则小牌下面的字也不写 */
-@media (max-height: 620px) and (max-width: 599px) {
+ * 越矮收得越紧：房号、间距先小，再矮连规则小牌下面的字也不写。电脑上窗口不高（1280×585、1024×600）时客人的两颗键也会被压住，一起收 */
+@media (max-height: 620px) and (max-width: 599px), (max-height: 620px) and (min-width: 600px) and (min-height: 481px) {
   #gzLobby.gzrc { gap: 10px; }
   #gzLobby.gzrc .gzrc-code small { margin-bottom: 4px; }
   #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code b { font-size: 58px; }
@@ -183,5 +183,12 @@
   #gzLobby.gzrc.is-qr .gzv-rc small { opacity: 0; max-height: 0; margin: 0; overflow: hidden; pointer-events: none; }
 }
 @media (max-height: 560px) and (max-width: 599px) { #gzLobby.gzrc .gzrc-qrbox img { width: 108px; height: 108px; } #gzLobby.gzrc.is-qr .gzrc-code b { font-size: 30px; } #gzLobby.gzrc.is-qr .gzl-rules { margin-top: 2px; } }
+/* 电脑上窗口不高（1366×650、1280×585、1024×600）时翻开二维码也一样：码照样大，规则那排先收起来，再矮连「房间号」小字也收，合上就回来（2026-12-26 刁钻测试） */
+@media (max-height: 740px) and (min-width: 600px) and (min-height: 481px) {
+  #gzLobby.gzrc .gzl-rules { max-height: 96px; transition: max-height 0.42s cubic-bezier(.3, .7, .2, 1), margin 0.42s cubic-bezier(.3, .7, .2, 1), opacity 0.2s ease, visibility 0.42s; }
+  #gzLobby.gzrc.is-qr .gzl-rules { max-height: 0; margin: -8px auto 0; opacity: 0; visibility: hidden; }
+}
+@media (max-height: 620px) and (min-width: 600px) and (min-height: 481px) { #gzLobby.gzrc.is-qr .gzrc-code small { max-height: 0; margin: 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #gzLobby.gzrc, #gzLobby.gzrc .gzl-rules, #gzLobby.gzrc .gzrc-code small, #gzLobby.gzrc .gzv-rc small { transition: none; } }
 #gzLobby.gzrc > .gz-lobby-code, #gzLobby.gzrc [data-lb="copy-link"] { display: none !important; }
 #gzLobby.gzrc > .gz-lobby-links:not(:has(> :not([hidden]):not([data-lb="copy-link"]))) { display: none; }
