@@ -2229,6 +2229,7 @@
   function startRound() {
     payFeeDue();
     match.roundNo++;
+    if (!match.tutorial && !match.demo) { workerOk = true; warmAi(botTiers(), !!match.team); }   // 机器人的文件上回没下成（断过一下网）：每局开头再试一次，别到关掉页面为止都跟笨一档的打（2026-12-26 刁钻测试第二十九轮）
     const rng = R.makeRng((match.seed + match.roundNo * 7919) >>> 0);
     let hands = R.deal(rng);
     if (showing) ({ hands, plays: showing.plays } = showPick(match.rules, false, match.pigTaker));
@@ -3644,14 +3645,12 @@
     } catch (_) { workerOk = false; worker = null; }
     return worker;
   }
-  /* 先把机器人要用的网络下好（2026-12-13）：见 gongzhu-ai-worker.js 的 warm。同一档只发一次 */
-  const warmed = new Set();
+  /* 先把机器人要用的网络下好（2026-12-13）：见 gongzhu-ai-worker.js 的 warm。下好了的不会重下；没下成的每一局开头再试（startRound） */
   function warmAi(tiers, team) {
-    const want = (tiers || []).filter((t) => t === 'hard' || t === 'normal').map((t) => tierFor(t, team)).filter((t) => !warmed.has(t));
+    const want = (tiers || []).filter((t) => t === 'hard' || t === 'normal').map((t) => tierFor(t, team));
     if (!want.length) return;
     const w = getWorker();
     if (!w) return;
-    want.forEach((t) => warmed.add(t));
     w.postMessage({ kind: 'warm', tiers: want });
   }
   function chooseLocal(r, seat, tier) {
