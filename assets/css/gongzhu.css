@@ -627,7 +627,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-coach.is-hint .gz-coach-text { font-size: 15px; }
   .gz-seat-left, .gz-seat-right, .gz-seat-top { justify-content: flex-start; }
   .gz-seat-left .gz-who, .gz-seat-right .gz-who { flex-direction: column; }
-  .gz-seat-top .gz-who { flex-direction: column; gap: 3px; }
+  .gz-seat-top .gz-who { flex-direction: column; gap: 7px; }   /* 和左右两家一样高（原来 3px，对家的名字、分数、吃的牌都高 4px；2026-12-26 用户定） */
   .gz-seat-top .gz-name-line { align-items: center; }
   .gz-avatar { width: 34px; height: 34px; font-size: 15px; }
   /* 竖屏：按钮左边放不下吃牌区——头像留左半边，吃牌区挪到按钮右边 */
@@ -728,10 +728,9 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-lobby-seat.is-empty .gz-avatar { border-style: dashed; color: var(--gz-ink-mute); font-size: 24px; }
 .gz-lobby-name { font-size: 15px; font-weight: 600; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ?gzbot=b（2026-12-17 用户：等人页上面三家头像和名字隔得比牌局里开）：竖屏里那三格照牌局的样子——
-   名字同字号同粗细（14px / 700 / 行高 1.2），头像和名字之间同样的空（对家 3px、上下家 7px），头像也不再往下多垫 6px */
+   名字同字号同粗细（14px / 700 / 行高 1.2），头像和名字之间同样的空（三家都是 7px），头像也不再往下多垫 6px */
 @media (max-aspect-ratio: 1/1) {
   html.gzbot-b .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { gap: 7px; padding-top: 0; }
-  html.gzbot-b .is-lobby .gz-seat-top:not(.gz-seat-me) .gz-lobby-seat { gap: 3px; }
   html.gzbot-b .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
 }
 /* 房主刚加、服务器还没确认的机器人：先画上去，略淡一点 */
