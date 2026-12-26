@@ -8387,7 +8387,13 @@
       if (!can.some((p) => p.id === pick)) pick = '';
       const cell = (id, face, name, off) => '<button type="button" class="gzhr-o" data-heir="' + esc(id) + '" aria-pressed="' + (id === pick) + '"' + (off ? ' disabled' : '') + '><span class="gzhr-av">' + face + '</span><small>' + esc(name) + '</small>' + (off ? '<small class="gzhr-off">掉线</small>' : '') + '</button>';
       const html = list.length ? '<div class="gzl-sec"><span>下一个房主</span></div><div class="gzhr-row">' + cell('', NM2_DICE, '随机') + list.map((p) => cell(p.id, faceHtml(avatarOf(p)), p.nick, !p.online)).join('') + '</div>' : '';
-      if (sec.dataset.h !== html) { sec.dataset.h = html; sec.innerHTML = html; }
+      if (sec.dataset.h === html) return;
+      sec.dataset.h = html; sec.innerHTML = html;
+      sec.querySelectorAll('.gzhr-av + small').forEach((n) => {   // 一格放不下的名字先缩字，再放不下折成两行，别和旁边的叠在一起
+        n.style.maxWidth = n.parentElement.clientWidth + 'px';
+        shrinkName(n, 9, n);
+        if (nameOver(n)) { n.innerHTML = halfName(n.textContent).map(esc).join('<br>'); n.style.fontSize = ''; shrinkName(n, 7, n); }
+      });
     };
     sec.addEventListener('click', (e) => { const b = e.target.closest('[data-heir]'); if (b) { pick = b.dataset.heir; sec.querySelectorAll('[data-heir]').forEach((x) => x.setAttribute('aria-pressed', x === b)); } });
     heirRow();

@@ -172,7 +172,7 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzhr-av svg { display: block; width: 100%; height: 100%; }
 .gzhr-o[data-heir=""] svg { width: 26px; height: 26px; fill: none; stroke: #1d1b18; stroke-width: 1.8; }
 .gzhr-o[data-heir=""] svg circle { fill: #1d1b18; stroke: none; }
-.gzhr-o small { font-size: 12px; line-height: 1.3; white-space: nowrap; transition: color 0.18s; }
+.gzhr-o small { max-width: 100%; font-size: 12px; line-height: 1.3; white-space: nowrap; transition: color 0.18s; }
 .gzhr-o[aria-pressed="true"] .gzhr-av { box-shadow: 0 0 0 2px #fffdf8, 0 0 0 4.5px var(--gz-seal, #b4392c); }
 .gzhr-o[aria-pressed="true"] small { color: var(--gz-seal, #b4392c); font-weight: 700; }
 .gzhr-o:active:not(:disabled) .gzhr-av { transform: scale(0.94); }
