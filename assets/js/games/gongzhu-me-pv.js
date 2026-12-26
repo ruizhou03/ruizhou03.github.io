@@ -1364,6 +1364,12 @@
       p.classList.remove('is-on');
       setTimeout(() => p.remove(), 340);
     }
+    /* 整页点了返回、还在往外滑的三分之一秒（is-on 已经摘了）：页上的键一律不再算数，所有整页共用这一处。
+     * 2026-12-26 刁钻测试第五轮：滑走时点「领双倍」报错、主页面余额不动；点「全屏预览」进了预览却没有返回键，只能刷新 */
+    document.addEventListener('click', (e) => {
+      const p = e.target.closest && e.target.closest('.gzmp');
+      if (p && !p.classList.contains('is-on')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
     // 电脑上按 Esc：和商店、战绩那些整页一样，等于点左上角返回。上面还盖着弹窗 / 别的页就不管（2026-12-26 排查：只有签到、任务两页没反应）
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !panel) return;
@@ -1723,6 +1729,7 @@
     function balTarget() { const bal = panel.querySelector('[data-bal]'), mini = panel.querySelector('.gzmp-mini'); return mini.classList.contains('on') ? mini : bal; }
     // ?gzsign=c：签到 / 补签之后整张签到卡重画（格里的数跟着连签变），金币从那一格飞出去
     function redrawSign(d, a, b) {
+      if (!panel) { refresh(); return; }   // 看广告时这一页已经关了：钱照给，主页面的余额跟上
       const old = panel.querySelector('.gzmp-sign'); if (!old) return;
       const box = document.createElement('div'); box.innerHTML = signB(read(), summary());
       const nw = box.firstElementChild, w = nw.querySelector('.gzdy'), w0 = old.querySelector('.gzdy'), a0 = w0 && DAYP().pos(w0); old.replaceWith(nw);
