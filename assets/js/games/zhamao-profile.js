@@ -574,6 +574,8 @@
   /* 点自己的头像 / 名字（2026-11-27 用户）：就地弹一张小卡改名换头像，存的路子和牌桌菜单「修改昵称/头像」同一个（ZhamaoTable.setProfile） */
   function editMe(solo) {
     const T = root.ZhamaoTable, av = AV();
+    // 从主页面菜单点头像：用牌桌那张新卡（zhamao.js nameDlg，照拱猪「聚光」重做），和牌桌菜单改名同一张。档案里点头像还用这张小卡：新卡的遮罩在牌桌层，盖不过档案
+    if (solo && T && T.nameDlg) { T.nameDlg(() => { if (typeof onEdited === 'function') onEdited(); }); return; }
     if (!T || !T.setProfile || !av || !av.HUMAN) return;
     const cur = T.profile ? T.profile() : null;
     let pick = (cur && cur.avatar) || 'cat';
