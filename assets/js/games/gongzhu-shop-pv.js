@@ -455,7 +455,8 @@
 
     // ═════ 商店 ═════
     const has = (cat, id) => all() || d.own[cat].includes(id) || (isVip(cat, id) && vipOn());
-    const using = (cat) => (byVip(cat, d.use[cat]) && !vipOn() ? FREE[cat] : d.use[cat]);   // 会员过期了：牌桌上已经换回默认款，商店里也照实写
+    // 会员过期了：牌桌上已经换回默认款，商店里也照实写。认不出的款也一样（另一台手机先更新、用上了这边还没有的新款，存档同步过来）：存档不动，更新以后照样是它
+    const using = (cat) => { const u = d.use[cat]; return CAT[cat] && u && (!CAT[cat].some((x) => x[0] === u) || (byVip(cat, u) && !vipOn())) ? FREE[cat] : u; };
     const shelf = (cat) => CAT[cat].filter(([id, , p]) => !OFF[cat].includes(id) || using(cat) === id || (p >= 0 && d.own[cat].includes(id)))
       .filter(([id]) => cat !== 'emo' || emoSet().includes(id))
       .sort((a, b) => (LAY && cat === 'felt' ? rankFelt(a) - rankFelt(b) : cat === 'emo' ? emoSet().indexOf(a[0]) - emoSet().indexOf(b[0]) : 0));

@@ -1716,6 +1716,11 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-mdeck-dots { display: flex; gap: 7px; margin: 6px 0 4px; }
 .zm-mdeck-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width 0.25s ease, background 0.25s ease; }
 .zm-mdeck-dots i.is-on { width: 18px; background: var(--zm-ink); }
+/* 电脑、平板：这一条只有 520 宽、停在屏幕中间，第三张牌正好被一条竖线齐齐切断（手机上那条线就是屏幕边，看不出来）→ 放宽一点，两头淡出，和下面矮横屏同一个做法（2026-12-26 刁钻测试第十八轮） */
+@media (min-width: 540px) {
+  .zm-mdeck { width: min(100vw - 20px, 800px); }
+  .zm-mdeck-track { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 11%, #000 89%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 11%, #000 89%, transparent 100%); }
+}
 
 /* 单机设置单：从底下升起 */
 .zm-setsheet-mask { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; background: rgba(29, 27, 24, 0.28); }
