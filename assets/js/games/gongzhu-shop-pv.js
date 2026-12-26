@@ -1031,7 +1031,10 @@
       };
       paint();
       const shut = () => { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); };
+      // 刚弹出来的 0.6 秒不认点按：「续费 · 总价」正好盖在刚点的那颗「续费会员」上，连点两下第二下会直接扣猪币（2026-12-26 排查）
+      let up = performance.now();
       m.addEventListener('click', (e) => {
+        if (performance.now() - up < 600) return;
         const o = e.target.closest('.gzsh-rn-o'), k = e.target.closest('[data-k]');
         if (m.matches('.is-try')) return;
         if (o && !o.disabled && !m.matches('.is-pay')) { sel = +o.dataset.i; paint(); return; }
@@ -1051,7 +1054,7 @@
         }
       });
       host.appendChild(m);
-      requestAnimationFrame(() => m.classList.add('is-on'));
+      requestAnimationFrame(() => { up = performance.now(); m.classList.add('is-on'); });
     }
     // 滚回会员卡、卡片轻轻一亮（会员签 / 会员专属外观「开通会员」都到这里）
     function goVip() {

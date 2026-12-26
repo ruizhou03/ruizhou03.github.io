@@ -231,7 +231,7 @@
       if (seat.classList.contains('is-turn') || seat.classList.contains('is-timed')) return { mode: seat.classList.contains('is-hurry') ? 'hurry' : 'turn' };
       if (seat.classList.contains('is-auto')) return { mode: 'auto' };
       const end = m.rules && m.rules.end;
-      if ((end === 'lose1000' || end === 'pm1000') && m.totals && m.totals[l] <= -700) return { mode: 'danger' };
+      if ((end === 'lose1000' || end === 'pm1000') && m.totals && m.totals[l] + (m.team ? m.totals[(l + 2) % 4] : 0) <= -700) return { mode: 'danger' };
       return { mode: '' };
     }
 

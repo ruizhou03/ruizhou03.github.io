@@ -14,7 +14,7 @@
  *   4. 盘终：不排名次。赢的一队站在坡顶、旁边插着旗，猪在坡下守着输的一队；下面两栏是两队的分，再下面一条是每局谁多拿、多拿几分
  *   5. 复盘按「我们队比他们队多几分」来评（gongzhu-review-ai.js 的 team）
  * 猪币（2026-12-26 用户选「6 局赢 +1,500 / 输 −600」上线，?gztmc=0 关，只管单机）：场次、门票和经典一样，算法在 gongzhu-me-pv.js 的 teamPay / teamPrize；关着时不收门票、不输不赢。
- * 还没接的：战绩 / 任务 / 勋章、联机。
+ * 联机（2026-12-26）：房间设置里的 team = 打几局，见 gongzhu.js 的 ruleRows / myRoomCfg、服务器 lib/gongzhu-room.js 的「组队」一段；朋友开房不收门票、不输不赢，同经典。
  * 存档单独放一份，和平时那一盘互不影响，跟着账号走（见 KEY）。 */
 (function (root) {
   'use strict';
@@ -86,6 +86,12 @@
 .gztm-on .gz-seat:not(.is-turn) .gz-avatar { border-color: var(--tc, var(--tm)); box-shadow: 0 0 0 1px var(--tc, var(--tm)); }
 .gztm-on :is(.gz-seat-left, .gz-seat-right) { --tc: var(--to); --tbg: var(--to-bg); }
 .gztm-on .gz-av-face > svg > circle:first-child { fill: var(--tbg, var(--tm-bg)); }   /* 头像自带的那层圆底换成队色 */
+/* 联机等人页：位子先按两队上色（空位是同色的虚线圈） */
+.is-lobby.gztm-lb :is(.gz-seat-left, .gz-seat-right) { --tc: var(--to); --tbg: var(--to-bg); }
+.is-lobby.gztm-lb .gz-lobby-seat .gz-avatar { border-color: var(--tc, var(--tm)); }
+.is-lobby.gztm-lb .gz-lobby-seat:not(.is-empty) .gz-avatar { box-shadow: 0 0 0 1px var(--tc, var(--tm)); }
+.is-lobby.gztm-lb .gz-lobby-seat .gz-av-face > svg > circle:first-child { fill: var(--tbg, var(--tm-bg)); }
+.is-lobby.gztm-lb .gz-lobby-seat.is-empty .gz-av-face { color: var(--tc, var(--tm)); }
 /* 两队比分（2026-12-26 用户：塞在左上角拥挤、不好看）：从顶栏里挪出来自己占一行，左我方、右对方。中间一条路分成两队的颜色，猪站在分界上——
    谁领先，谁那一段就长，猪往对面走，和每局结算那只猪一个意思。电脑、平板横着时顶栏正中有空，就摆在顶栏里 */
 .gztm-sb { display: none; grid-area: bar; place-self: center; width: min(430px, 46%); height: 34px; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -277,21 +283,8 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const mate = inner(sheepSvg).replace('cx="53" cy="60" r="2.6"', 'cx="50.4" cy="58.8" r="2.7"').replace('cx="69" cy="60" r="2.6"', 'cx="66.4" cy="58.8" r="2.7"').replace('M55 75Q60 80 65 75', 'M52.500 74Q60 82.500 67.500 74');
     const ball = (x, y, k) => at(x, y, k, 60, 55, mate);
 
-    // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头；桅杆顶离牌的上沿留一点天
-    function sail([c0, c1, dark]) {
-      const N = 4, at = (u, v) => {   // u 左右、v 上下，都是 0–1
-        const xl = 28 - 8 * v - 12 * Math.sin(v * Math.PI), yl = 42 + 114 * v, xr = 186 + 36 * v + 14 * Math.sin(v * Math.PI), yr = 16 + 138 * v;
-        return [xl + (xr - xl) * u, yl + (yr - yl) * u + 9 * Math.sin(u * Math.PI) * (v - .25)];
-      };
-      const S = (q) => n1(q[0]) + ' ' + n1(q[1]);
-      const rows = Array.from({ length: N + 1 }, (_, i) => { const v = i / N, a = at(0, v), b = at(1, v), m = at(.5, v); return { a, b, c: [0, 1].map((j) => 2 * m[j] - (a[j] + b[j]) / 2) }; });
-      const belly = (u, i) => { const m = at(u, (i + .5) / N); return [m[0] + (u ? 6 : -6), m[1]]; };
-      const rod = (r, x) => { const out = (q) => { const dx = q[0] - r.c[0], dy = q[1] - r.c[1], l = Math.hypot(dx, dy); return [q[0] + dx / l * x, q[1] + dy / l * x]; }; return 'M' + S(out(r.a)) + 'L' + S(r.a) + 'Q' + S(r.c) + ' ' + S(r.b) + 'L' + S(out(r.b)); };
-      const pole = (d, w, w2) => ln(d, w, WOOD) + ln(d, w2, WOOD_L);
-      return pole('M116 216V12', 8.6, 3.8) +
-        rows.slice(1).map((b, i) => { const t = rows[i]; return p('M' + S(t.a) + 'Q' + S(t.c) + ' ' + S(t.b) + 'Q' + S(belly(1, i)) + ' ' + S(b.b) + 'Q' + S(b.c) + ' ' + S(b.a) + 'Q' + S(belly(0, i)) + ' ' + S(t.a) + 'Z', i % 2 ? c1 : c0, edge(dark, 2.4)); }).join('') +
-        rows.slice(1, -1).map((r) => ln(rod(r, 2.5), 3.6, dark)).join('') + pole(rod(rows[0], 4), 7, 2.8) + pole(rod(rows[N], 4), 7, 2.8);
-    }
+    // ── 帆：一根桅杆、两片三角（用户 2026-12-26 从四种里挑的；原来占满整张牌的大硬帆他嫌「过于大、不好看」）。桅杆顶离牌的上沿留一点天
+    const rig = ([c, dark]) => ln('M118 216V12', 7.6, WOOD) + ln('M118 216V12', 3.2, WOOD_L) + p('M124 19C158 40 184 76 194 124Q158 134 124 126Z', c, edge(dark, 2.4)) + p('M112 34C94 58 72 94 50 122Q82 131 112 125Z', '#fdf3e0', edge(dark, 2.4));
 
     // ── 船：左右都伸出牌外（l / r = 船尾、船头）。back = 人身后那半（里舱和远侧船沿），front = 身前那半
     function boat() {
@@ -307,16 +300,16 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
     // ── 景：天、两座远山、海面、一前一后两道浪（前面那道就是写名字的白地）
     const id = 'gztmd' + (++dkN);
-    const C = team ? { s: ['#c9dcea', '#eff4ee'], h: ['#cddbe3', '#b5cad8'], w: ['#93bad3', '#6f9ebd'], f: ['#3d6f9f', TM, '#1f4264'] }
-      : { s: ['#fbd9bd', '#fdf1df'], h: ['#f3dcc6', '#ecccb0'], w: ['#a3cdc6', '#7db5ae'], f: ['#c4483a', '#b23a2d', '#7d2319'] };
+    const C = team ? { s: ['#c9dcea', '#eff4ee'], h: ['#cddbe3', '#b5cad8'], w: ['#93bad3', '#6f9ebd'], f: ['#3d6f9f', '#1f4264'] }
+      : { s: ['#fbd9bd', '#fdf1df'], h: ['#f3dcc6', '#ecccb0'], w: ['#a3cdc6', '#7db5ae'], f: ['#c4483a', '#7d2319'] };
     const bg = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.s[0] + '"/><stop offset=".66" stop-color="' + C.s[1] + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>' +
       p('M146 206C170 182 200 168 222 172S250 192 262 206Z', C.h[0]) + p('M-24 206C-8 176 14 156 36 160S78 190 104 206Z', C.h[1]) + p('M-4 206H244V320H-4Z', C.w[0]);
     const swell = (x, y, d, c) => p('M' + x + ' ' + y + 'q20-' + d + ' 40 0' + 't40 0'.repeat(7) + 'V324H' + x + 'Z', c);
 
     // 船沿在身前：羊坐在船里（被船沿挡住下半截），猪的下巴和蹄子在船沿上面
     const b = boat();
-    const who = team ? ball(179, 162, 1.16) + b.front + head(73, 160, 1.05, 'happy', -4) + paw(33, 1.12, 4) + paw(113, 1.12, -4) : b.front + head(120, 146, 1.42, 'calm') + paw(62, 1.42, 4) + paw(178, 1.42, -4);
-    return [['', bg], ['rock', b.back + sail(C.f) + who], ['sway', swell(-46, 256, 13, C.w[1])], ['', swell(-66, 266, 14, WHITE)]];
+    const who = team ? ball(179, 162, 1.16) + b.front + head(73, 160, 1.05, 'happy', -4) + paw(33, 1.12, 4) + paw(113, 1.12, -4) : b.front + head(120, 154, 1.24, 'calm') + paw(69, 1.27, 4) + paw(171, 1.27, -4);
+    return [['', bg], ['rock', b.back + rig(C.f) + who], ['sway', swell(-46, 256, 13, C.w[1])], ['', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
     return '<span class="gztm-card"><span class="in">' + cardArt(i, sheepSvg).map(([cls, h]) => '<svg class="' + cls + '" viewBox="0 0 240 320" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>').join('') + '</span><b>' + name + '</b></span>';
@@ -330,10 +323,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const hoop = (r, w, c) => '<circle r="' + r + '" fill="none" stroke="' + (c || C) + '" stroke-width="' + w + '"/>';
     const helm = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => g('rotate(' + i * 45 + ')', '<rect x="-5.500" y="-80" width="11" height="76" rx="3" fill="currentColor"/>' + f('M-5.500-74C-9.500-82-9-98 0-98 9-98 9.500-82 5.500-74Z'))).join('') +
       hoop(59, 22) + hoop(59, 3, P) + '<circle r="22" fill="currentColor"/><circle r="8.500" fill="' + P + '"/>';   // 船舵（用户 2026-12-26 从四种里挑的）
-    const L = [[40, 26], [35, 48], [32, 70], [33, 92], [38, 112]], N = [[128, 6], [140, 34], [146, 62], [146, 88], [140, 112]], S = [0, 1, 2, 3];
-    const sail = 'M' + L[0] + 'Q86 10 ' + N[0] + S.map((i) => 'Q' + (N[i + 1][0] + 2) + ' ' + (N[i][1] + N[i + 1][1]) / 2 + ' ' + N[i + 1]).join('') + 'Q88 116 ' + L[4] + S.map((i) => 'Q' + (L[3 - i][0] - 5) + ' ' + (L[4 - i][1] + L[3 - i][1]) / 2 + ' ' + L[3 - i]).join('') + 'Z';
-    const boat = '<rect x="84" y="-6" width="7" height="140" rx="3.500" fill="currentColor"/>' + f(sail, 'currentColor') + f('M8 124Q92 146 184 118 178 146 158 166H36Q16 150 8 124Z', 'currentColor') +
-      cut([1, 2, 3].map((i) => 'M' + (L[i][0] - 6) + ' ' + L[i][1] + 'Q88 ' + ((L[i][1] + N[i][1]) / 2 - 6 + i * 2) + ' ' + (N[i][0] + 6) + ' ' + N[i][1]).join(''), 5) + cut('M18 141Q92 160 174 136', 3.4);
+    const boat = '<rect x="84" y="-6" width="7" height="140" rx="3.500" fill="currentColor"/>' + f('M97 3C130 26 156 64 166 107Q130 117 97 113Z') + f('M78 20C62 48 42 80 21 105Q50 113 78 112Z') + f('M8 124Q92 146 184 118 178 146 158 166H36Q16 150 8 124Z') + cut('M18 141Q92 160 174 136', 3.4);
     const one = (s) => '<svg viewBox="' + s.getAttribute('viewBox') + '">' + s.innerHTML + '</svg>', two = (a, b) => '<div><i class="s1">' + a + '</i><i class="s2">' + b + '</i></div>';
     return two(one(bg.children[0]), one(bg.children[1])) +
       two('<svg viewBox="0 0 190 170">' + boat + '</svg>', '<svg viewBox="-100 -100 200 200">' + helm + '</svg>');
@@ -341,7 +331,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
   /* ───── 主页面：一叠玩法牌（滑动、吸附） ─────
    * 翻动照百变小咪（2026-12-26 用户点名要）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点，压在中间那张后面，滑的时候逐帧立起来
-   * B：{ cover, on（现在是不是组队）, set(是不是组队), notice } */
+   * B：{ cover, on（现在是不是组队）, set(是不是组队) } */
   const MODES = ['经典', '组队'];
   function deck(B) {
     const main = B.cover.querySelector('.gz-cover-btns[data-cover-step="main"]');
@@ -386,11 +376,10 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       go(i, true);
     });
     const mark = () => slides.forEach((sl, i) => sl.setAttribute('aria-pressed', String(i === idx())));
-    main.addEventListener('click', (e) => {   // 正滑着就点了「单机」：按这会儿停在的那张算；组队的联机还没接
+    main.addEventListener('click', (e) => {   // 正滑着就点了「单机」：按这会儿停在的那张算
       if (!e.target.closest('[data-cover]')) return;
       const n = draw();
       if (n !== idx()) { clearTimeout(t); B.set(!!n); mark(); }
-      if (B.on() && e.target.closest('[data-cover="online"]')) { e.stopPropagation(); e.preventDefault(); B.notice({ kind: 'say', title: '组队联机暂未开放' }); }
     }, true);
     const show = () => {
       const on = !main.hidden, was = B.cover.classList.contains('has-deck');
@@ -494,6 +483,9 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     paint();
   }
 
+  // 联机等人页：上队色；牌桌那套（记分那一行、格子）收掉
+  function lobby(app, on) { app.classList.toggle('gztm-lb', on); app.classList.remove('gztm-on'); if (tb) roomy(); }
+
   /* ───── 每局结算 ─────
    * B：{ last, totals, face(s), name(s) }。stage(d) 在弹窗出来以后调：猪从上一局的位置走到现在的位置，两边总分跟着滚 */
   const av = (B, s) => '<span class="gztm-av" data-seat="' + s + '"><i>' + dress(B.face(s), s % 2) + '</i></span>';
@@ -562,7 +554,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const confetti = () => '<div class="gztm-conf" aria-hidden="true">' + CONF.map(([x, y, c], i) => '<i style="left:' + x + '%;top:' + y + 'px;--c:' + ['#e9c66e', 'var(--tm)', '#e58799', '#7fae8b'][c] + ';--r:' + (i * 47 % 180) + 'deg"></i>').join('') + '</div>';
   const land2 = (tie) => { const [a, b] = LAND[tie ? 1 : 0]; return '<svg class="gztm-land" viewBox="0 0 360 238" preserveAspectRatio="none" aria-hidden="true"><path d="' + a + '" fill="var(--bk)"/><path d="' + b + 'V262H0Z" fill="#fffdf8"/><path d="' + b + '" fill="none" stroke="var(--ed)" stroke-width="3"/></svg>'; };
   /* 盘终「一路谁领先」（用户 2026-12-25：只列每局几分「信息量不大」，三种里选了这个，又要再打磨）：两队总分之差连成一道起伏，地平线上面 = 我方领先（蓝），下面 = 对方领先（橙）。
-   * 每局一个小圈，不写数，也不标反超（用户定）；终点插赢的那队的旗（和上面坡顶同一面）。只打 1 局不画 */
+   * 每局一个小圈，不写数，也不标反超（用户定）；终点插赢的那队的旗（和上面坡顶同一面）。只打 1 局不画；联机能打很多局，超过 12 局圈会挤成一串，只留线 */
   function road(list) {
     const n = list.length; if (n < 2) return '';
     const W = 260, H = 100, M = 56, cum = list.reduce((a, x) => { const [p, q] = sums(x); return a.concat(a[a.length - 1] + p - q); }, [0]), m = Math.max(1, ...cum.map(Math.abs)), w = Math.sign(cum[n]);
@@ -572,7 +564,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       '<g clip-path="url(#' + id + k + ')"><path d="' + ln + 'V' + M + 'H0Z" fill="url(#' + id + 'g' + k + ')"/><path d="' + ln + '" fill="none" stroke="' + c + '" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/></g>';
     const pc = (x) => (x / W * 100).toFixed(2) + '%', py = (y) => (y / H * 100).toFixed(2) + '%', at = (i) => 'left:' + pc(X(i)) + ';top:' + py(Y(cum[i]));
     return '<div class="gztm-road" aria-hidden="true"><p>我方</p><p>对方</p><div><svg class="ln" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + half(0, M - 29, 'var(--tm)') + half(1, M + 29, 'var(--to)') + '</svg><i class="is-0" style="' + at(0) + '"></i>' +
-      cum.slice(1).map((v, i) => (i + 1 === n && w ? '' : '<i class="' + cls(v) + '" style="' + at(i + 1) + '"></i>')).join('') + (w ? FLAG(w > 0 ? 0 : 1).replace('class="gztm-flag"', 'class="gztm-pin" style="' + at(n) + '"') : '') + '</div></div>';
+      cum.slice(1).map((v, i) => (n > 12 || (i + 1 === n && w) ? '' : '<i class="' + cls(v) + '" style="' + at(i + 1) + '"></i>')).join('') + (w ? FLAG(w > 0 ? 0 : 1).replace('class="gztm-flag"', 'class="gztm-pin" style="' + at(n) + '"') : '') + '</div></div>';
   }
   function podium(B) {
     const t = sums(B.totals), tie = t[0] === t[1], w = t[0] >= t[1] ? 0 : 1, walk = ((root.GongzhuPig || {}).flat || {}).walk;
@@ -608,7 +600,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
   root.GongzhuTeam = {
     paid: !/[?&]gztmc=0\b/.test(root.location.search),   // 组队也收门票、算输赢（2026-12-26 上线，?gztmc=0 关）：算法在 gongzhu-me-pv.js 的 teamPay / teamPrize
-    KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, dress, flag: FLAG,
+    KEY, sums, deck, table, lobby, bars, stage, podium, finIn, line, cardArt, dress, flag: FLAG,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪
     losers: (totals) => { const [a, b] = sums(totals); return a === b ? [] : a < b ? SIDES[0] : SIDES[1]; },

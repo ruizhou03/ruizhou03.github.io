@@ -128,10 +128,10 @@
       '<rect x="122" y="42" width="58" height="130" rx="5" fill="#7a4e2e"/><rect x="128" y="48" width="46" height="124" rx="2" fill="#fbe6ac"/><path d="M174 48 194 38V182L174 172Z" fill="#b98455"/><path d="M178.500 60l10.500-4.500v42l-10.500 1.500ZM178.500 112l10.500.8v44l-10.500-6.300Z" fill="#a06f43"/><circle cx="179" cy="106" r="2.600" fill="#f0c95c"/>' +
       g('', g('translate(-6 81) scale(.78)', g('', walk('calm', sack), 'p2-bob p2-run')), 'p2-go')));
   };
-  // 结束：举着终点旗
-  S.end = () => {
+  // 结束：举着终点旗；no = 提议没通过，发愁
+  S.end = (no) => {
     let sq = ''; for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) if ((r + c) % 2 === 0) sq += '<rect x="' + (155 + c * 8.6) + '" y="' + (14 + r * 8) + '" width="8.600" height="8" fill="#33261f"/>';
-    return wrap('end', svg(shadow(82, 60) + g('translate(-20 0)', sit('happy', { arms: limb(REST) + hand(REST) })) + '<path d="M153 172V12" ' + st(5, '#8a5a34') + '/>' + g('', '<rect x="155" y="14" width="43" height="32" fill="' + CREAM + '"/>' + sq + '<rect x="155" y="14" width="43" height="32" fill="none" stroke="' + L + '" stroke-width="2"/>', 'gz-cf-cloth') + g('translate(-20 0)', arm([137, 119, 164, 124, 172, 100])) + star(18, 40, 8, 0) + star(26, 104, 5, 2)));
+    return wrap('end', svg(shadow(82, 60) + g('translate(-20 0)', sit(no ? 'sad' : 'happy', { arms: limb(REST) + hand(REST) })) + '<path d="M153 172V12" ' + st(5, '#8a5a34') + '/>' + g('', '<rect x="155" y="14" width="43" height="32" fill="' + CREAM + '"/>' + sq + '<rect x="155" y="14" width="43" height="32" fill="none" stroke="' + L + '" stroke-width="2"/>', 'gz-cf-cloth') + g('translate(-20 0)', arm([137, 119, 164, 124, 172, 100])) + star(18, 40, 8, 0) + star(26, 104, 5, 2)));
   };
   /* ── 小卡 ── */
   S.invite = () => wrap('invite', svg(shadow() + sit('happy', { front: '<rect x="54" y="108" width="92" height="60" rx="7" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2.600"/><path d="M57 165 90 138M143 165 110 138" ' + st(2, '#d9c7ae') + '/><path d="M56 111.500 95 143q5 4 10 0L144 111.500" fill="#fbf1df" stroke="' + L + '" stroke-width="2.600" stroke-linejoin="round"/>' + g('translate(100 142)', g('', '<circle r="11.500" fill="' + RED + '"/><path transform="translate(0 .5) scale(.66)" d="' + HEART + '" fill="' + CREAM + '"/>', 'p2-beat')), hold: [60, 119, 40, 132, 56, 143] }) + TW()));
