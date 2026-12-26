@@ -145,6 +145,7 @@
     sheet = mask;
     document.addEventListener('keydown', onKey, true);
     const st = mask.querySelector('.zmfb-strip'); st.scrollLeft = st.scrollWidth;
+    if (window.ZhamaoMouseSlide) ZhamaoMouseSlide(mask, '.zmfb-strip');   // 电脑上普通鼠标也滑得动，不然只能选最近几步
     let pick = -1, why = null, sent = false, logged = false;
     mask.addEventListener('click', (e) => {
       if (e.target === mask || e.target.closest('.zmfb-x')) { close(); return; }

@@ -577,6 +577,49 @@
   // wildLater 不在这里清（2026-11-26：摸牌动画一演完就 release + 重画，以前把「还在亮原样」的那张也清了，刚落手就闪成万能猫）；到点自己删
   function release() { ov = null; handHidden.clear(); handOut.clear(); }
 
+  /* 电脑上只有普通滚轮的鼠标横着滑不动：后面几样看得见半张、够不着（2026-12-26 刁钻测试第十九轮）。滚轮往下 = 往右走一格，也能按住拖；滑到头了滚轮照样归整张单子。
+   * 开局道具（zhamao-beta.js）和「哪一步不对」（zhamao-feedback.js）都用它：row = 不会重画的外框，sel = 里面横着滑的那一条 */
+  window.ZhamaoMouseSlide = function (row, sel) {
+    const many = (e) => (e.target.closest ? e.target.closest(sel) : null);
+    let acc = 0, goal = -1, idle = 0, drag = null, ate = 0;
+    const go = (sc, n) => {
+      const t = sc.firstElementChild.offsetWidth || 1, to = Math.max(0, Math.min(sc.scrollWidth - sc.clientWidth, Math.round(n) * t));
+      sc.scrollTo({ left: to, behavior: 'smooth' });
+      return to;
+    };
+    row.addEventListener('wheel', (e) => {
+      const sc = many(e), d = e.deltaY * (e.deltaMode ? 30 : 1);
+      if (!sc || e.ctrlKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const at = goal < 0 ? sc.scrollLeft : goal;
+      if (d < 0 ? at < 1 : at > sc.scrollWidth - sc.clientWidth - 1) { if (goal >= 0) e.preventDefault(); return; }   // 刚滑到头、还没停稳：别接着把单子也滚走
+      e.preventDefault();
+      clearTimeout(idle); idle = setTimeout(() => { goal = -1; acc = 0; }, 260);
+      acc += d;
+      if (Math.abs(acc) < 40) return;   // 触控板一次只来几个像素：攒够了再走一格
+      const t = sc.firstElementChild.offsetWidth || 1;
+      goal = go(sc, at / t + Math.sign(acc) * Math.max(1, Math.round(Math.abs(acc) / t)));
+      acc = 0;
+    }, { passive: false });
+    row.addEventListener('pointerdown', (e) => {
+      const sc = many(e);
+      if (!sc || e.pointerType !== 'mouse' || e.button) return;
+      drag = { sc, x: e.clientX, from: sc.scrollLeft, on: false };
+      const mv = (ev) => {
+        const dx = ev.clientX - drag.x;
+        if (!drag.on && Math.abs(dx) < 6) return;
+        if (!drag.on) { drag.on = true; sc.style.scrollSnapType = 'none'; }
+        sc.scrollLeft = drag.from - dx;
+      };
+      const up = () => {
+        removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (drag.on) { ate = performance.now(); sc.style.scrollSnapType = ''; go(sc, sc.scrollLeft / (sc.firstElementChild.offsetWidth || 1)); }
+        drag = null;
+      };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+    row.addEventListener('click', (e) => { if (ate && performance.now() - ate < 300) { ate = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // 拖完松手那一下不算点
+  };
+
   /* 旧浏览器（安卓 Chrome 105、iOS 16 以前）不认 cqw（按牌宽走的单位）：牌里的小图标撑满整张牌、牌名被切掉（2026-12-26 拱猪刁钻测试，真的 Chrome 100 复现）。
    * 在那些浏览器里量出每张牌的宽，写进 --cq（牌宽的百分之一），zhamao.css 里都按它算；认 cqw 的浏览器这段不跑 */
   if (window.CSS && CSS.supports && !CSS.supports('width', '1cqw') && window.ResizeObserver) {
@@ -3135,6 +3178,8 @@
   const HURRY_MS = 5000;
   const clock = { seat: -1, left: 0, at: 0, onTimeout: null, paused: false, t1: 0, t2: 0, tk: 0 };
   const turnSec = () => (game && game.online ? (game.turnSec | 0) : (settings.turnSec | 0));   // 联机按房主定的
+  // 单机：弹窗 / 菜单 / 「说一句」盖着牌桌时，等我出手的钟都停住（说一句以前漏了：打字那会儿 20 秒照走，2026-12-26 刁钻测试第二十轮）
+  const veiled = () => !!(game && !game.online) && (!els.mask.hidden || !!(menu && !menu.hidden) || !!els.app.querySelector('.gz-social-pop'));
   function startClock(seat, onTimeout, totalMs) {
     stopClock();
     if (!game || game.tutorial) return;
@@ -3145,7 +3190,7 @@
     el.classList.remove('is-timed', 'is-hurry', 'is-paused');
     void el.offsetWidth;
     el.classList.add('is-timed');
-    if (!game.online && (!els.mask.hidden || (menu && !menu.hidden))) pauseClock(); else runClock();
+    if (veiled()) pauseClock(); else runClock();
   }
   function runClock() {
     const my = token, seat = clock.seat;
@@ -3171,7 +3216,7 @@
     if (el) el.classList.add('is-paused');
   }
   function resumeClock() {
-    if (clock.seat < 0 || !clock.paused || !els.mask.hidden) return;
+    if (clock.seat < 0 || !clock.paused || !els.mask.hidden || veiled()) return;
     if (game && game.online && online && online.pausedAt) return;   // 房主暂停着：等继续
     clock.paused = false;
     const el = seatEl(clock.seat);
@@ -5693,6 +5738,12 @@
     busy = true;
     game.lastNopes = s.pending.nopes.length;
     if (!els.stage.querySelector('.zm-stage-inner')) { showStage(s.pending, false); if (s.pending.nopes.length) stageVerdict(s.pending.nopes.length); }
+    // 单机：我正看着规则、翻着菜单、打着字，问我要不要作废就等我关掉再开始问（那几秒键被盖住，看都看不见；2026-12-26 刁钻测试第二十轮）
+    if (veiled() && (els.mask.hidden || !els.mask.classList.contains('is-stage')) && !tut && !autopilot && !game.spectator && R.canNope(s, 0) && R.awaitingReaction(s).indexOf(0) >= 0 && askMeNope(s)) {
+      const k0 = token;
+      reactTimer = setTimeout(() => { if (k0 === token && game && game.state.phase === 'react') { reactTimer = null; reactPhase(); } }, 200);
+      return;
+    }
     // 机器人：第一个想作废的人，过一会儿出手（我可以抢在前面）
     let botSeat = -1;
     for (const x of R.awaitingReaction(s)) {
@@ -6371,14 +6422,18 @@
     node.getAnimations({ subtree: true }).forEach((a) => { try { a.commitStyles(); } catch (e) { /* 拿不到就算了 */ } a.cancel(); });
     els.under.appendChild(node);
   }
-  function skipDeal() {
-    if (!game || !game.dealing) return;
+  // 发牌（抽角色）放到一半就停：直接算发完。后面由谁接着走，叫它的人自己管
+  function stopDeal() {
     game.dealing = false;
     token++;
     wipeFx();
     // 2026-11-20 修：跳过时牌堆空一会儿——洗牌动画给牌堆加的 is-shuffling、抽角色时藏起来的牌堆 / 弃牌堆，要等那段动画自己放完才撤；现在当场撤掉
     els.deck.classList.remove('is-shuffling');
     els.deck.style.visibility = ''; els.discard.style.visibility = '';
+  }
+  function skipDeal() {
+    if (!game || !game.dealing) return;
+    stopDeal();
     release();
     renderAll();
     if (game.roleHide) game.roleHide = null;   // 抽角色时点了跳过：直接全亮出来
@@ -7990,8 +8045,9 @@
   /* ───── 暂停（照拱猪）─────
    * 单机对局里点顶栏的暂停键，或者切到后台（回个微信）：机器猫不偷跑、导火索不烧，回来点「继续」接着打。
    * 停下来 = 作废所有排着的动画 / 计时，存档；继续 = 按现在的局面重新摆一遍、接着走（和刷新后接存档同一条路） */
-  function canPause() {
-    return !!(game && !game.tutorial && !game.online && !game.dealing && game.state.phase !== 'over' && els.cover.hidden && !coachQueue);
+  // deal：发牌中也算能停（自己点的「暂停」「反馈」；切到后台不算——回来还能接着看发牌，发完了人还没回来 step() 会补停）
+  function canPause(deal) {
+    return !!(game && !game.tutorial && !game.online && (deal || !game.dealing) && game.state.phase !== 'over' && els.cover.hidden && !coachQueue);
   }
   /* 暂停页的小咪（只留「打盹」这一张，2026-11-14 用户定）：睡着时头顶 Z z z 一直往上冒。
    * 点它（2026-11-14 用户）：飘着的 Z 像泡泡一样「啵」地破掉，小咪抬头睁眼（不说话），过一会儿眨两下眼，
@@ -8058,7 +8114,8 @@
     });
   }
   function pauseGame() {
-    if (!canPause() || !els.mask.hidden) return;
+    if (!canPause(true) || !els.mask.hidden) return;
+    if (game.dealing) stopDeal();   // 以前发牌、抽角色那十来秒点「暂停」没反应（2026-12-26 刁钻测试第二十轮）
     closeMenu();
     if (soundPanel) soundPanel.hidden = true;
     resetTable();
@@ -8107,7 +8164,7 @@
     if (window.ZhamaoFeedback) window.ZhamaoFeedback.sync();
     const pz = $('zmPauseBtn').hidden;
     // 联机：只有房主有暂停键（2026-11-20 用户），一局打完就没了
-    $('zmPauseBtn').hidden = !(game && !game.tutorial && els.cover.hidden && (!game.online || (online && isHost() && G() && 'paused' in G() && !G().over && !game.dealing)));
+    $('zmPauseBtn').hidden = !(game && !game.tutorial && els.cover.hidden && (!game.online ? game.state.phase !== 'over' : (online && isHost() && G() && 'paused' in G() && !G().over && !game.dealing)));
     if (pz !== $('zmPauseBtn').hidden && ringGame() && LANDSCAPE_SHORT.matches) requestAnimationFrame(renderDir);   // 横屏：工具键多了一颗，顶边能坐的范围变了
     $('zmRankBtn').hidden = true;   // 2026-11-20：排行榜 / 规则收进菜单，顶栏只留三格
     $('zmRulesBtn').hidden = true;
@@ -8250,6 +8307,8 @@
       reduce: () => fx.reduce(),
       popSide: (l) => (l === 0 ? 'above' : 'below'),
     });
+    const layer = els.app.querySelector('.gz-social');
+    if (layer) new MutationObserver(() => { if (!game || game.online || clock.seat < 0) return; if (veiled()) pauseClock(); else resumeClock(); }).observe(layer, { childList: true });
     $('zmChatBtn').addEventListener('click', (e) => { e.stopPropagation(); if (socialOk()) { social.openChat(e.currentTarget); popTail(e.currentTarget); } });
   }
   let soundPanel = null;
@@ -12481,7 +12540,8 @@
   }
   /* 「这步不对」反馈（zhamao-feedback.js）：打开时像暂停一样停住（不弹暂停页），关掉接着打 */
   function fbHold() {
-    if (!canPause() || !els.mask.hidden) return false;
+    if (!canPause(true) || !els.mask.hidden) return false;
+    if (game.dealing) stopDeal();
     closeMenu();
     resetTable();
     save();
