@@ -718,7 +718,7 @@
     edit.addEventListener('click', () => {
       const v = mail.value, t = $('sa-title').textContent;
       clearInterval(cdT);
-      login();
+      login(true);
       $('sa-title').textContent = t;   // login() 会把标题写回「注册 / 登录账号」：绑定邮箱 / 重新登录时照旧
       mail.value = v; mail.classList.remove('is-bad'); code.classList.remove('is-bad');
       setTimeout(() => { mail.focus(); try { mail.setSelectionRange(v.length, v.length); } catch (_) { /* type=email 不支持 */ } }, 60);
@@ -776,7 +776,11 @@
     place();
   }
 
-  function login() {
+  /* 登录掉了、本机这份还是那个账号的进度：不管从哪个入口点的登录（提醒登录、绑定邮箱、头像…），都走「重新登录」。
+   * 2026-12-26 刁钻测试：走平常的登录，填一个没绑过的邮箱会注册新号，老号当场被换成 12,000 猪币的新号。真要换别的号走「切换账号 → 其他账号」（plain） */
+  const stray = () => !user() && (meta().owner || '').startsWith('a:') && !fresh(snapshot());
+  function login(plain) {
+    if (plain !== true && stray() && root.GongzhuSw) { root.GongzhuSw.again(); return; }
     const A = Auth();
     if (A && A.openLogin) A.openLogin();
     // 邮箱验证码 / Google：没账号的直接注册。2026-12-17 用户：标题写全「注册 / 登录账号」；输入框照常见做法：标签短、框里写「请输入…」
@@ -790,7 +794,7 @@
 
   // 提醒登录（打完第 3 盘起回主页面；3 天内不再问、最多 3 次）
   function askLogin(force) {
-    if (user() || document.querySelector('.gzac-m')) return;
+    if (user() || document.querySelector('.gzac-m') || (!force && stray())) return;   // 登录掉了的有账号了，菜单里有「重新登录」；这里写的「+2,000」他登回来也不会再有
     const a = J(ls.get(ACCT), {}), sm = summary(snapshot());
     if (!force && (sm.g < 3 || (a.ask || 0) >= 3 || Date.now() - (a.askAt || 0) < 3 * 864e5)) return;
     if (!force) { a.ask = (a.ask || 0) + 1; a.askAt = Date.now(); ls.set(ACCT, JSON.stringify(a)); }
@@ -1183,7 +1187,7 @@
     memoSet(v);
   }
   function memoSet(v) { try { memoCookie(v); } catch (_) { /* */ } idb(true, v).catch(() => {}); }
-  function memoClear() { try { memoCookie(null); } catch (_) { /* */ } idb(true, null).catch(() => {}); }
+  function memoClear() { try { memoCookie(null); } catch (_) { /* */ } return idb(true, null).catch(() => {}); }
   async function memoRead(key) {
     const ck = (document.cookie.match(new RegExp('(?:^|;\\s*)' + (key || MEMO) + '=([^;]+)')) || [])[1];
     if (ck) { try { return decodeURIComponent(ck); } catch (_) { /* */ } }
@@ -1452,10 +1456,11 @@
     setMeta(ls.get(MIG) === '1' ? { reset: 1 } : {});
     if (ls.get(MIG) === '1') ls.del('gs.nick.anon.v1');   // 名字也跟进账号了：新游客用新的「游客xxxxxx」，别顶着原来的名字
     ls.del(MIG);
-    memoClear();   // 自己点的退出：别再请他「登录接着玩」
+    const wiped = memoClear();   // 自己点的退出：别再请他「登录接着玩」
     const A = Auth();
     try { if (A) await Promise.race([A.logout(), new Promise((r) => setTimeout(r, 6000))]); } catch (_) { /* */ }
     if (user()) ['site.auth.token.v1', 'site.auth.refresh.v1', 'site.auth.user.v1'].forEach((k) => ls.del(k));   // 服务器没回：本机先退（设备号在打开时换回）
+    await Promise.race([wiped, new Promise((r) => setTimeout(r, 1500))]);   // 记号真的擦掉了再刷新：刷新会打断还没写完的 IndexedDB，下次打开又认出「以前登录过」、弹「登录接着玩」（2026-12-26 刁钻测试）
     ls.del(OUT); ls.set(SWAP, String(Date.now()));
     location.reload();   // 退出：回主页面（开局二选一）
     await gone;
@@ -1717,5 +1722,5 @@
   css.rel = 'stylesheet';
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
+  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, stray, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
 })(window);

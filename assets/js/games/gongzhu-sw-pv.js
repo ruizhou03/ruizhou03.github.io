@@ -128,7 +128,7 @@
    * again = 菜单里的「重新登录」：登录掉了、还是同一个账号，走平常的登录，本机这份接着用 */
   function signIn(x, again) {
     const G = window.GongzhuId, S = window.GongzhuAcct, on = !!(window.SiteAuth && window.SiteAuth.isLoggedIn()), swap = !again && (on || !!x);
-    if (G && G.login) G.login('id'); else S.login();
+    if (G && G.login) G.login('id', true); else S.login(true);
     if (!swap && !again) return;
     if (swap) A().login({
       start: (o, u) => { const ov = q('#sa-overlay'); if (ov) ov.classList.remove('open'); open(); const b = [...box.querySelectorAll('[data-o]')].find((y) => y.dataset.o === o) || q('.is-add', box); spin(b); },

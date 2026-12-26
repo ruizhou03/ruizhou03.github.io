@@ -163,6 +163,7 @@
    * 修改（入口在「设置」页）分两步：先输原密码，对了才到设新密码那一步；改完其他设备都要重新登录（2026-12-25 用户）。
    * verified = 刚用邮箱验证过，直接到第二步 */
   function pwDialog(verified) {
+    if (back()) return;
     const again = hasPw(), label = again ? '修改密码' : '设置密码';
     const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32" placeholder="' + ph + '" data-' + k + '>' +
       '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>';
@@ -329,8 +330,11 @@
 
   /* ── 登录框：顶上「玩家号 / 邮箱」切换 ── */
   let mode = 'in';   // in = 登录（两栏）；bind = 绑定邮箱（只有邮箱）
-  function login(tab) { mode = 'in'; openBox(tab || 'id'); }
+  // 登录掉了的老玩家（gongzhu-acct-pv.js 的 stray）：点什么都先请他重新登录；plain = 切换账号 / 重新登录自己来开框
+  const back = () => { const A = root.GongzhuAcct, S = root.GongzhuSw; if (!(A && A.stray && A.stray() && S)) return false; S.again(); return true; };
+  function login(tab, plain) { if (plain !== true && back()) return; mode = 'in'; openBox(tab || 'id'); }
   function bindMail() {
+    if (back()) return;
     if (!ID && hasPw()) { mode = 'bind'; openBox('mail'); return; }   // 拱猪号账号来绑邮箱：只出邮箱一栏、标题「绑定邮箱」
     if (!ID) {
       const A = root.GongzhuAcct; if (A && A.login) A.login();
@@ -343,7 +347,7 @@
   function openBox(tab) {
     const A = root.GongzhuAcct;
     opening = true;
-    try { if (A && A.login) A.login(); else if (Auth() && Auth().openLogin) Auth().openLogin(); } finally { opening = false; }
+    try { if (A && A.login) A.login(true); else if (Auth() && Auth().openLogin) Auth().openLogin(); } finally { opening = false; }
     setTimeout(() => tuneBox(tab), 0);
   }
   /* 设置密码对所有人放出后（PW_LIVE）：别处打开的登录框（开局「已有账号登录」、打完几盘提醒登录等，gongzhu-acct-pv.js login()）
@@ -352,7 +356,7 @@
     const A = root.GongzhuAcct;
     if (!PW || !A || !A.login || A.login.__gzid) return;
     const f = A.login;
-    A.login = function () { const r = f.apply(this, arguments); if (!opening) { mode = 'in'; setTimeout(() => tuneBox('mail'), 0); } return r; };
+    A.login = function () { if (!opening && arguments[0] !== true && back()) return; const r = f.apply(this, arguments); if (!opening) { mode = 'in'; setTimeout(() => tuneBox('mail'), 0); } return r; };
     A.login.__gzid = 1;
   }
   function tuneBox(tab, keepTitle) {
