@@ -87,7 +87,8 @@
     try { if (q) sessionStorage.setItem('gzsl.pv', q[1]); return sessionStorage.getItem('gzsl.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; }
   })();
   /* 搭配预览（2026-12-26 用户：桌布、牌背、牌面要能跨分类挑、合起来看，原来只能在一类里看一件；预览 ?gzmix=b）：
-   * 这三类点开看过的一直留着，换分类不丢；大图、全屏预览都按「挑中的 + 正在用的」拼成一套；点「加入购物车」的进左下角那辆车，已解锁的「全部使用」一次换上 */
+   * 这三类点开看过的一直留着，换分类不丢；大图、全屏预览都按「挑中的 + 正在用的」拼成一套；底下只留一颗键，管正在看的那件，已解锁的「全部使用」一次换上；
+   * 购买弹窗里顺手能把搭着的另外几件一起勾上（2026-12-25 用户：购物车 + 加入购物车 + 购买三颗键臃肿，从头做就不要购物车） */
   const MIX = LAY && /[?&]gzmix=b\b/.test(location.search);
   // at 不写 = 牌桌（横竖屏位置不同，写成变量，gongzhu-shop-pv.css 的 #gzTable.is-art 来取）；'tile' = 小格子，'strip' = 坡上那条
   const feltCss = (id, at) => {
@@ -443,22 +444,13 @@
     const tabs = () => ['back', 'face', 'felt', 'frame', 'emo'].filter((k) => TAB_NAME[k] && ((k !== 'emo' && k !== 'face') || (LAY && DAY())));
     /* 搭配：pick = 眼前这一类点开看的那件；mix = 别的分类里留着的。只有桌布、牌背、牌面会一起出现在牌桌上，头像框、互动照旧各看各的 */
     const MIXED = ['back', 'face', 'felt'], mixes = (c) => MIX && MIXED.includes(c) && !!TAB_NAME[c] && !!DAY();
-    let mix = {}, worn = {}, cartN = 0;   // cartN = 上次画的时候购物车里几件；worn = 这次进店里换上的：大图照旧把它和别的画在一起，不会一按「使用」画面就散开
+    let mix = {}, worn = {};   // worn = 这次进店里换上的：大图照旧把它和别的画在一起，不会一按「使用」画面就散开
     const picked = (c) => (c === tab ? pick : mix[c]) || null;
-    const look = () => { const o = {}; ['back', 'felt', 'frame', 'face'].forEach((c) => { if (CAT[c]) o[c] = picked(c) || using(c); }); return o; };   // 大图、全屏预览、购物车弹窗都按这一套画
+    const look = () => { const o = {}; ['back', 'felt', 'frame', 'face'].forEach((c) => { if (CAT[c]) o[c] = picked(c) || using(c); }); return o; };   // 大图、全屏预览都按这一套画
     const pend = () => MIXED.filter((c) => mixes(c) && picked(c) && picked(c) !== using(c));   // 挑了、还没换上的
     const joins = (c) => mixes(c) && (pend().includes(c) || (!!worn[c] && worn[c] === using(c)));   // 大图里要不要带上这一类
-    /* 购物车（2026-12-26 用户：「整套」说不清，左下角更像购物车；和「购买」不合成一颗，不然点了哪件就得买哪件，玩家会犹豫）：
-     * 点了「加入购物车」才放进去，光点开看不算（同日用户）。[{ c 分类, id, off 没勾 }]，同一类能放好几件；存在本机（跟着账号同步），买下的、下架的读的时候就去掉 */
-    const CARTK = 'gz.cart.v1';
+    // 没解锁、要花猪币买的（会员专属的不算）
     const toBuy = (c, id) => { const x = !has(c, id) && !OFF[c].includes(id) && CAT[c].find((y) => y[0] === id); return !!x && x[2] > 0; };
-    function cart() {
-      if (!MIX || !DAY()) return [];
-      let L; try { L = JSON.parse(localStorage.getItem(CARTK)); } catch (_) { /* 读不出来当空的 */ }
-      return Array.isArray(L) ? L.filter((x) => x && tabs().includes(x.c) && toBuy(x.c, x.id)) : [];
-    }
-    const cartSave = (L) => { try { localStorage.setItem(CARTK, JSON.stringify(L.map((x) => (x.off ? { c: x.c, id: x.id, off: 1 } : { c: x.c, id: x.id })))); } catch (_) { /* 存不下就只是这次记不住 */ } };
-    const inCart = (c, id) => cart().some((x) => x.c === c && x.id === id);
     function goTab(k) { if (mixes(tab)) mix[tab] = pick; tab = k; pick = mix[k] || pick0(); }
     let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
     const emoSet = () => (EMX.ONE ? EMX.SHELF : EMX.SETS[emoWho]);   // 合成一套（?gzall=0 回旧）：一个架子，对谁都是这几样
@@ -468,7 +460,7 @@
     const FACE7 = [11, 23, 48, 10, 25, 47, 35];   // 大图里摆两排：后排 ♠K ♥Q ♣J，前排四张特殊牌 ♠Q 猪、♥A、♣10 变压器、♦J 羊（2026-12-25 用户：变压器和 A 也要摆出来）
     /* 搭着牌背看牌面时摆九张（2026-12-26 用户：原来的七张各有特色，别为了露牌背盖掉一张；前排四张照旧，后排五张、最右那张扣着）：七张画各不相同，后排多补一张 ♦K，正好四门一样一张 */
     const FACE9 = [11, 23, 48, 37, -1, 10, 25, 47, 35];
-    /* 只翻开一张的时候（桌布页、牌背页、购物车弹窗）翻哪张：每套画得最好的那张（2026-12-26 用户）。默认 ♠K（千里江山的飞瀑红日、麦田的风车），晴山 ♥Q 花树秋千，荷塘 ♥K 跃出水的锦鲤，雪地 ♥K 红围巾雪人，经典 ♠Q 猪 */
+    /* 只翻开一张的时候（桌布页、牌背页、购买弹窗）翻哪张：每套画得最好的那张（2026-12-26 用户）。默认 ♠K（千里江山的飞瀑红日、麦田的风车），晴山 ♥Q 花树秋千，荷塘 ♥K 跃出水的锦鲤，雪地 ♥K 红围巾雪人，经典 ♠Q 猪 */
     const STAR = { std: 10, qing: 23, pond: 24, snow: 24 };
     const emoIc = (id) => '<i class="gzsh-emo">' + root.GongzhuSocial.sticker(EMX.DRAW[id]()) + '</i>';
     function myFace() {
@@ -519,38 +511,15 @@
       if (!MIX && bal() < c) return '<button type="button" class="gzsh-act is-dim' + at + 'lack">' + ic + LACK + '</button>';
       return '<button type="button" class="gzsh-act is-buy' + (c < it[2] ? ' is-dc' + at + 'buy">' + dealHtml(it[2], ic) : at + 'buy">' + ic + '购买' + priceHtml(c)) + '</button>';
     }
-    /* 底下那一条（搭配预览）：右边那颗永远只管眼前这一件（使用 / 购买 / 会员专属）；眼前这件要花猪币，旁边就多一颗「加入购物车」；购物车里有东西，最左边是「购物车」，点开逐样勾、一起结账。
-     *  好几类都挑了已解锁的 → 右边是「全部使用」，一下换齐；眼前这一类没挑、别的分类里有已解锁的 → 右边是那几件的「使用」，左边摆小图看得出是哪几件。只剩一颗就通栏 */
+    /* 底下那一条（搭配预览）只有一颗键，管眼前这一件（使用 / 购买 / 会员专属）。好几类都挑了已解锁的 → 「全部使用」，一下换齐；
+     * 眼前这一类没挑、别的分类里有已解锁的 → 是那几件的「使用」，左边摆小图看得出是哪几件 */
     const thumbHtml = (c, id) => '<i class="gzsh-th is-' + c + '">' + (c === 'back' ? backHtml(id) : c === 'face' ? faceHtml(id, [COVER[id] || 11]) : c === 'felt' ? '<i class="m" style="' + feltCss(id, 'mini') + '"></i>' : c === 'emo' ? emoIc(id) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>') + '</i>';
     const owned = () => pend().filter((c) => has(c, picked(c)));   // 挑了、已解锁、还没换上的
     function dockHtml() {
-      const id = pick || using(tab), idle = id === using(tab) || (tab === 'emo' && has(tab, id)), O = owned(), B = cart();
+      const id = pick || using(tab), idle = id === using(tab) || (tab === 'emo' && has(tab, id)), O = owned();
       const ths = O.length ? '<span class="gzsh-ths" aria-hidden="true">' + O.map((c) => thumbHtml(c, picked(c))).join('') + '</span>' : '';
-      const R = O.length > 1 && (idle || O.includes(tab)) ? '<button type="button" class="gzsh-act" data-act="useset">' + ths + '全部使用</button>' : !idle ? actHtml() : O.length ? actHtml(O[0], ths) : '';
-      const A = !idle && toBuy(tab, id) && MIX, got = A && inCart(tab, id);
-      const add = !A ? '' : '<button type="button" class="gzsh-act gzsh-add' + (got ? ' is-in" data-act="cart">' + TICK + '已加入' : '" data-act="add">加入购物车') + '</button>';
-      const L = B.length ? '<button type="button" class="gzsh-act gzsh-ck' + (B.length > cartN ? (cartN ? ' is-up' : ' is-up is-new') : '') + '" data-act="cart" aria-label="购物车，' + B.length + ' 件"><i>' + G.svg('cart') + '<b>' + B.length + '</b></i>' + (A ? '' : '购物车') + '</button>' : '';
-      const K = [L, add, R].filter(Boolean); cartN = B.length;
-      return !K.length ? '<div class="gzsh-end"></div>' : '<div class="gzsh-dock">' + (K.length > 1 ? '<div class="gzsh-duo2' + (A ? ' is-add' : '') + '">' + K.join('') + '</div>' : K[0]) + '</div>';
-    }
-    // 放进购物车：那一件的小图从格子里飞进左下角的购物车，数字跟着跳一下
-    function addCart(c, id) {
-      const t = shop.querySelector('.gzsh-tile.is-sel'), a = t && t.firstElementChild.getBoundingClientRect(), L = cart();
-      if (!inCart(c, id)) { L.push({ c, id }); cartSave(L); }
-      paintShop();
-      const k = shop.querySelector('.gzsh-ck'), o = shop.getBoundingClientRect();
-      if (!a || !k || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const z = k.parentElement.getBoundingClientRect(), f = document.createElement('div'), x0 = a.left + a.width / 2 - o.left, y0 = a.top + a.height / 2 - o.top, x1 = z.left + 25 - o.left, y1 = z.top + 24 - o.top;
-      f.className = 'gzsh-fly'; f.innerHTML = '<div>' + thumbHtml(c, id) + '</div>'; shop.appendChild(f);
-      const T = { duration: 460, fill: 'both' };   // 横着匀速、竖着先抬一下再落 = 一道弧
-      f.animate([{ transform: 'translateX(' + x0 + 'px)' }, { transform: 'translateX(' + x1 + 'px)' }], Object.assign({ easing: 'cubic-bezier(.4, 0, .7, 1)' }, T));
-      f.firstChild.animate([{ transform: 'translateY(' + y0 + 'px) scale(1.7)', easing: 'cubic-bezier(.2, 0, .4, 1)' }, { transform: 'translateY(' + (y0 - 34) + 'px) scale(1.5)', offset: 0.32, easing: 'cubic-bezier(.6, 0, .9, .6)' }, { transform: 'translateY(' + y1 + 'px) scale(.45)', opacity: 1, offset: 0.94 }, { transform: 'translateY(' + y1 + 'px) scale(.4)', opacity: 0 }], T).onfinish = () => f.remove();
-    }
-    // 购物车里的几样，补上名字和价钱：{ c 分类, id, off, nm, was 原价, p 现在要付 }。去掉勾的记着，下次点开还是没勾；全都没勾就当重新来
-    function cartList() {
-      const L = cart().map((x) => { const it = CAT[x.c].find((y) => y[0] === x.id); return { c: x.c, id: x.id, off: !!x.off, nm: it[1], was: it[2], p: costOf(it[2]) }; });
-      if (L.every((x) => x.off)) L.forEach((x) => { x.off = false; });
-      return L;
+      const k = O.length > 1 && (idle || O.includes(tab)) ? '<button type="button" class="gzsh-act" data-act="useset">' + ths + '全部使用</button>' : !idle ? actHtml() : O.length ? actHtml(O[0], ths) : '';
+      return k ? '<div class="gzsh-dock">' + k + '</div>' : '<div class="gzsh-end"></div>';
     }
     /* 会员卡（2026-12-13 用户第二轮：猪戴冠不好看、顶上那块要重做）：上面一张真的「会员卡」——墨色卡面、金色细边，
      * 左上猪鼻徽记 +「拱猪会员」，底下写状态（未开通 / 有效期至哪天），右下一块金色芯片；卡面极淡的四花色暗纹。
@@ -623,7 +592,7 @@
       const k = shop.querySelector('.gzsh-dock :is([data-act="use"], [data-act="useset"])'), seen = k && Object.keys(set).every((c) => picked(c) === set[c]), id = set[tab];
       Object.assign(d.use, set); unpick(set); save(); applyLooks(); paintShop();
       const t = id && shop.querySelector('.gzsh-tile[data-id="' + id + '"] .is-use'); if (t) t.classList.add('is-new');
-      if (!seen || !DAY() || pend().length || cart().length) return;   // 还有别的没换上：底下那颗键还在，别盖住
+      if (!seen || !DAY() || pend().length) return;   // 还有别的没换上：底下那颗键还在，别盖住
       const g = document.createElement('div'); g.className = 'gzsh-dock is-done';   // 挂在最后，下一次重画（patchDay）自己会清掉
       g.innerHTML = '<span class="gzsh-act">' + TICK + '使用中</span>';
       shop.querySelector('.gzsh-in').appendChild(g);
@@ -854,7 +823,7 @@
     // 会员打折：价钱和「会员 95 折」拼成一条金色横条（2026-12-24 用户从三种里选的）
     const buyPrice = (p, was) => '<div class="gzcb-dc"><span class="l">' + priceHtml(p) + wasHtml(was) + '</span><b class="r">会员 ' + offTxt(rate().off) + '</b></div>';
     const whoFace = (bot) => (bot && window.GongzhuAvatars ? window.GongzhuAvatars.svg(window.GongzhuAvatars.ROBOT[0].id) : myFace());
-    function buyArt({ cat, id, face, L }) {   // cat = 'set'：购物车，桌布、牌背、牌面照 L 摆
+    function buyArt({ cat, id, face, L }) {   // cat = 'set'：几样一起买，桌布、牌背、牌面照 L 摆
       const K = (window.GongzhuDay || {}).kit, set = cat === 'set', cloth = cat === 'felt' ? id : set ? L.felt : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
       const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
       const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : set ? fanHtml(L, true) : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'face' ? '<div class="gzsh-fan is-cards">' + faceHtml(id, FACE7) + '</div>' : cat === 'emo' ? (canLoop() ? '<span class="gzcb-dav"><span class="gzsh-face">' + (face || whoFace(emoWho === 'bot')) + '</span></span><i class="gzcb-from"></i>' : emoIc(id)) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
@@ -879,49 +848,36 @@
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
       if (look.cat === 'emo' && canLoop()) buyLoop(m, look);
     }
-    /* 「购物车」弹窗（搭配预览）：和购买弹窗同一个样子，坡下面一行一样，勾上的才算数，主键上是合计；右边的叉 = 移出去。
-     * 景里 = 眼前搭着的这一套换上勾着的那几样（同一类勾了几件就摆正在看的那件，没有就摆最后放进来的）；只有头像框、互动时就摆那一件。
-     * 买的一样一样扣（流水、收益明细里各是各的），买下的换上，和景里摆的一样；没勾的留在购物车里 */
-    function openCart() {
-      let S = cartList(), drawn = ''; const m = document.createElement('div'); if (!S.length) return;
-      m.className = 'gzsh-cf gzcb is-cart';
-      const go = () => S.filter((x) => !x.off), sum = () => go().reduce((n, x) => n + x.p, 0);
-      const best = (g, c) => { const L = g.filter((x) => x.c === c); return (L.find((x) => x.id === picked(c)) || L[L.length - 1] || {}).id; };
-      const row = (x) => '<div class="gzcb-rw" data-rw="' + x.c + '-' + x.id + '"><button type="button" class="ln" role="checkbox" aria-checked="' + !x.off + '"><i class="ck">' + TICK + '</i>' + thumbHtml(x.c, x.id) + '<span>' + x.nm + '<small>' + TAB_NAME[x.c] + '</small></span>' + (x.p < x.was ? offHtml(x.was) : priceHtml(x.p)) + '</button><button type="button" class="rm" aria-label="移出购物车">' + X_SVG + '</button></div>';
-      const yes = () => { const p = sum(); return '<button type="button" data-k="yes" class="is-p"' + (p ? '>购买' + priceHtml(p) : ' disabled>购买') + '</button>'; };
-      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="购物车"><p class="gzcb-nm">购物车</p><div class="gzcb-rws">' + S.map(row).join('') + '</div><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button>' + yes() + '</div></div>';
+    /* 搭配预览里点「购买」，要是还搭着别的没解锁的，弹窗底下把它们列出来，默认都不勾，想要就顺手勾上，合计跟着变。
+     * 上半截和单买的弹窗一样；勾了别的，景里就换成买完以后的样子（买下的 + 正在用的）。没搭别的走 confirmBuy */
+    const more = (c1) => (!mixes(c1) ? [] : pend()).filter((c) => c !== c1 && toBuy(c, picked(c)));
+    function openMore(c1, id1) {
+      const mk = (c, id, on) => { const it = CAT[c].find((y) => y[0] === id); return { c, id, on, nm: it[1], was: it[2], p: costOf(it[2]) }; };
+      const A = mk(c1, id1, true), S = more(c1).map((c) => mk(c, picked(c), false)), go = () => [A].concat(S.filter((x) => x.on)), sum = () => go().reduce((n, x) => n + x.p, 0);
+      const m = document.createElement('div'), nm = A.nm + TAB_NAME[c1]; let drawn = ''; m.className = 'gzsh-cf gzcb is-more';
+      const row = (x) => '<div class="gzcb-rw"><button type="button" class="ln" data-rw="' + x.c + '" role="checkbox" aria-checked="false"><i class="ck">' + TICK + '</i>' + thumbHtml(x.c, x.id) + '<span>' + x.nm + '<small>' + TAB_NAME[x.c] + '</small></span>' + (x.p < x.was ? offHtml(x.was) : priceHtml(x.p)) + '</button></div>';
+      const yes = () => '<button type="button" data-k="yes" class="is-p">购买' + priceHtml(sum()) + '</button>';
+      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="购买' + nm + '"><p class="gzcb-nm">' + nm + '</p>' + (A.p < A.was ? buyPrice(A.p, A.was) : '<p class="gzcb-pr">' + priceHtml(A.p) + '</p>') +
+        '<p class="gzcb-tg"><span>搭配购买</span></p><div class="gzcb-rws">' + S.map(row).join('') + '</div><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button>' + yes() + '</div></div>';
       const box = m.firstChild;
-      const art = () => {   // 勾的变了就换景：新的垫在底下，旧的淡掉
-        const g = go().length ? go() : S, one = g.find((x) => x.c === 'frame') || g[0], a = g.some((x) => mixes(x.c)) ? { cat: 'set', L: look() } : { cat: one.c, id: one.id };
-        if (a.L) MIXED.forEach((c) => { a.L[c] = best(g, c) || a.L[c]; });
-        const h = buyArt(a), key = a.cat + (a.id || '') + h; if (key === drawn) return;
-        const old = [...box.querySelectorAll('.gzcb-sc, .gzcb-it')]; if (loopM === m) buyLoopStop();
-        ['set', 'frame', 'emo'].forEach((c) => m.classList.toggle('is-' + c, a.cat === c));
-        box.insertAdjacentHTML('afterbegin', h); drawn = key;
-        old.forEach((x) => { x.classList.add('is-old'); x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }).onfinish = () => x.remove(); });
-        if (a.cat === 'emo' && canLoop()) buyLoop(m, a);
+      const art = () => {   // 旧的盖在上面淡掉
+        const g = go(), a = g.length < 2 ? { cat: c1, id: id1 } : { cat: 'set', L: Object.fromEntries(MIXED.map((c) => [c, (g.find((x) => x.c === c) || {}).id || using(c)])) }, h = buyArt(a); if (h === drawn) return;
+        const old = [...box.querySelectorAll('.gzcb-sc, .gzcb-it')]; drawn = h;
+        MIXED.concat('set').forEach((c) => m.classList.toggle('is-' + c, a.cat === c)); box.insertAdjacentHTML('afterbegin', h);
+        old.forEach((x) => { x.classList.add('is-old'); x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }).onfinish = () => x.remove(); });
       };
-      const keep = () => { cartSave(S); m.querySelector('[data-k="yes"]').outerHTML = yes(); };
-      const shut = () => { m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); if (shop && !shop.__fly) paintShop(); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); }, 220); };
+      const shut = () => { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); };
       m.addEventListener('click', (e) => {
         if (m.matches('.is-out, .is-pay, .is-try')) return;
-        const r = e.target.closest('.gzcb-rw'), k = e.target.closest('[data-k]');
-        if (r) {
-          const x = S.find((y) => y.c + '-' + y.id === r.dataset.rw); if (!x) return;
-          if (e.target.closest('.rm')) {
-            S = S.filter((y) => y !== x); keep(); if (!S.length) { shut(); return; }
-            art(); r.classList.add('is-gone'); r.animate([{ height: r.offsetHeight + 'px', opacity: 1 }, { opacity: 0, offset: 0.5 }, { height: 0, opacity: 0 }], { duration: 240, easing: 'ease-in-out', fill: 'both' }).onfinish = () => r.remove();
-          } else if (e.target.closest('.ln')) { x.off = !x.off; r.firstChild.setAttribute('aria-checked', !x.off); keep(); art(); }
-          return;
-        }
+        const r = e.target.closest('[data-rw]'), k = e.target.closest('[data-k]');
+        if (r) { const x = S.find((y) => y.c === r.dataset.rw); x.on = !x.on; r.setAttribute('aria-checked', x.on); m.querySelector('[data-k="yes"]').outerHTML = yes(); art(); return; }
         if (!k) { if (e.target === m) shut(); return; }
         if (k.dataset.k === 'no') { shut(); return; }
-        if (sum() > bal()) { tryLack(m, shut, '购物车', sum()); return; }   // 放进来的都还留着
-        const b0 = bal(), got = [], set = {};
-        for (const x of go()) { if (buyLook(x.c, x.id, x.p) == null) break; got.push(x); }   // 中间有一样没买成就停在那儿，前面的照样算数
-        if (!got.length) { shut(); return; }
-        got.forEach((x) => { set[x.c] = best(got, x.c); if (x.c !== 'emo') d.use[x.c] = set[x.c]; }); save(); applyLooks(); cartSave(S.filter((x) => !got.includes(x)));
-        payFx({ b0, show: () => { unpick(set); if (set.emo && tab === 'emo') pick = set.emo; paintShop(); } }, shop, m, shut);
+        if (sum() > bal()) { tryLack(m, shut, go().length > 1 ? '共 ' + go().length + ' 件' : nm, sum()); return; }
+        const b0 = bal(), set = {};
+        for (const x of go()) { if (buyLook(x.c, x.id, x.p) == null) break; set[x.c] = x.id; }   // 一样一样扣，中间有一样没买成就停在那儿，前面的照样算数
+        if (!Object.keys(set).length) { shut(); return; }
+        applyLooks(); payFx({ b0, show: () => { unpick(set); paintShop(); } }, shop, m, shut);
       });
       art(); shop.appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
@@ -1497,7 +1453,7 @@
       if (!Object.keys(backImg).length) grabBacks();
       endLive();
       if (shop) shop.remove();
-      demoStop(); mix = {}; worn = {}; cartN = cart().length; pick = pick0(); full = null; adOff = false; adBuy = '';
+      demoStop(); mix = {}; worn = {}; pick = pick0(); full = null; adOff = false; adBuy = '';
       shop = document.createElement('div');
       shop.className = 'gzmp is-b is-pol gzsh-shop' + (EMX && EMX.ONE ? ' is-one' : '') + (MIX ? ' is-mix' : '');
       shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
@@ -1525,9 +1481,7 @@
         const c1 = a.dataset.cat || tab;   // 这颗键是给哪一类的（搭配时可能是别的分类里挑的那件）
         if (a.dataset.act === 'use') { wearAll({ [c1]: picked(c1) || d.use[c1] }); return; }
         if (a.dataset.act === 'useset') { wearAll(Object.fromEntries(owned().map((c) => [c, picked(c)]))); return; }
-        if (a.dataset.act === 'cart') { openCart(); return; }
-        if (a.dataset.act === 'add') { addCart(tab, pick); return; }
-        if (a.dataset.act === 'buy') { const id = picked(c1), it = CAT[c1].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(c, () => {
+        if (a.dataset.act === 'buy') { const id = picked(c1), it = CAT[c1].find((x) => x[0] === id); if (more(c1).length) { openMore(c1, id); return; } const c = costOf(it[2]); confirmBuy(c, () => {
           const b0 = buyLook(c1, id, c); if (b0 == null) return null;
           applyLooks(); return { b0, show: () => { unpick({ [c1]: id }); if (c1 === 'emo') pick = id; paintShop(); } }; }, { cat: c1, id, nm: it[1] + TAB_NAME[c1], was: it[2] }); return; }
         if (a.dataset.act === 'renew') { openRenew(); return; }
