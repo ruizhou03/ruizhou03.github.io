@@ -132,8 +132,8 @@ body.gz-fullscreen .site-footer { display: none !important; }
   stroke-dasharray: 100; stroke-dashoffset: 0; opacity: 0;
 }
 .gz-seat.is-turn.is-timed .gz-avatar { box-shadow: none; }
-.gz-seat.is-turn.is-timed .gz-clock circle { opacity: 1; animation: gz-clock var(--turn-ms, 20s) linear forwards; }
-.gz-seat.is-paused .gz-clock circle, .gz-seat.is-paused .gz-avatar { animation-play-state: paused; }
+.gz-seat.is-turn.is-timed .gz-clock circle { opacity: 1; animation: gz-clock var(--turn-ms, 20s) linear var(--turn-at, 0s) forwards; }
+.gz-seat.is-paused .gz-clock circle, .gz-seat.is-paused .gz-avatar { animation-play-state: paused !important; }   /* 不加 !important 压不住下面、上面那两条更具体的 animation：房主暂停着，红环照样走完（2026-12-26 刁钻测试第二十二轮） */
 .gz-seat.is-turn.is-hurry .gz-avatar { animation: gz-hurry 0.5s ease-in-out infinite alternate; }
 @keyframes gz-clock { to { stroke-dashoffset: 100; } }
 @keyframes gz-hurry { to { transform: scale(1.08); } }
