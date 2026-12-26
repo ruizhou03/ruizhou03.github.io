@@ -287,7 +287,13 @@
       chip.addEventListener('click', (e) => { if (byCode(e) || !Me().ledger) return; e.stopImmediatePropagation(); Me().ledger(); }, true);
     }
     const op = pan ? '1' : '0', ns = badge('sign'), nt = badge('task'), nn = nw() ? 'n' + nwN() : '';
-    if (pan) { const h = headHtml(); if (h !== headSig) { headSig = h; head.innerHTML = h; fitName(head); } }   // 改了名字 / 头像、刚分到拱猪号：菜单头当场换
+    if (pan) {
+      const h = headHtml(); if (h !== headSig) { headSig = h; head.innerHTML = h; fitName(head); }   // 改了名字 / 头像、刚分到拱猪号：菜单头当场换
+      [['sign', ns], ['task', nt], ['new', nn.slice(1)]].forEach(([k, em]) => {   // 菜单里的红数字也跟着右上角的变
+        const b = pan.querySelector('.gzmn-ls [data-k="' + k + '"]'), o = b && b.querySelector('.gzmn-n');
+        if (b && (o ? o.outerHTML : '') !== em) { if (o) o.remove(); b.insertAdjacentHTML('beforeend', em); }
+      });
+    }
     if (btn.dataset.op !== op) { btn.dataset.op = op; btn.innerHTML = pan ? IC.x : IC.menu; btn.setAttribute('aria-label', pan ? '关闭菜单' : '菜单'); }
     if (chip.getAttribute('aria-label') !== '猪币流水') chip.setAttribute('aria-label', '猪币流水');
     if (!row) {

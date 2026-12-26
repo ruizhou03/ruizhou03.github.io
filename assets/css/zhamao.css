@@ -2426,6 +2426,9 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lt-inv svg { width: 19px; height: 19px; fill: none; stroke: var(--zm-ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .zm-lt-qr { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--zm-ink); -webkit-tap-highlight-color: transparent; }
 .zm-lt-qr .zm-lobby-qr { display: block; padding: 10px; border: 1px solid var(--zm-ink); box-shadow: 0 6px 16px rgba(29, 27, 24, 0.14); line-height: 0; }
+.zm-lt-flip[style*="--qr"] .zm-lobby-qr canvas { width: var(--qr) !important; height: var(--qr) !important; image-rendering: pixelated; }   /* 画码的那段给画布写死了大小，这里要盖过它 */
+.zm-lt-cards { transition: opacity 0.25s ease; }
+.zm-lt-cards.is-away { position: absolute; opacity: 0; visibility: hidden; pointer-events: none; }   /* 矮屏打开二维码时先收起，合上再回来（zhamao.js qrAway） */
 .zm-lt-qr b { font: 700 28px/1 'ZM Num', 'ZM Serif', Georgia, serif; letter-spacing: 0.14em; text-indent: 0.14em; }
 .zm-lt-flip { display: flex; flex-direction: column; align-items: center; gap: 14px; backface-visibility: hidden; }
 .zm-lt-cards { display: flex; align-items: flex-start; gap: 8px; }
