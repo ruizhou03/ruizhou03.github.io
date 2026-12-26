@@ -357,11 +357,14 @@
   /* ?gzname=b：名字长度（见 GZNAME）。显示宽度：汉字 / 全角 / 表情算 2，字母数字算 1，最多 12；
    * 见 GZNM6：大写字母算 1.5，M、W 和一个汉字一样宽、算 2 */
   const NICK_W = 12;
+  // 看不见的字（韩文填充符、盲文空白、软连字符……）：整个名字会像没写，和服务器 validateNick 一份（2026-12-26 刁钻测试）
+  const NICK_BLANK = /[\u00AD\u034F\u115F\u1160\u17B4\u17B5\u180E\u2060-\u206F\u2800\u3164\uFFA0]/;
   const nickW = (v) => [...v].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f || (GZNM6 && /[MW]/.test(ch)) ? 2 : GZNM6 && /[A-Z]/.test(ch) ? 1.5 : 1), 0);
   // 不合格回要显示的那句话，合格回 ''；orig = 原来的名字（老名字超了也照样能存，只是改头像时别卡住）
   function nickErr(v, label, orig) {
     label = label || '名字';
     if (!v) return '';
+    if (NICK_BLANK.test(v)) return label + '不能有特殊符号';
     if (!GZNAME) return [...v].length > 12 || /[<>&"'/\\]/.test(v) ? label + '最多 12 个字，不能有特殊符号' : '';
     if (/[<>&"'/\\]/.test(v)) return label + '不能有特殊符号';
     return v !== orig && nickW(v) > NICK_W ? label + '最多 6 个字' : '';
@@ -4459,9 +4462,10 @@
       // 只打了一局：那一局的分就是累计，直接写在头像底下（标「第 1 局」），下面不再另列（2026-12-11 用户：一局时太空）。
       // 用户不要高亮框：累计靠大字和位置区分，和每局之间隔一道写「每局」的细线
       const big = many ? match.totals : list[0].scores;
+      const wide = big.some((n) => signed(n).length > 6);   // 有一家到了六位数：四家一起用小一号的字
       body = '<div class="gzsc-g">' +
         '<div class="gzsc-r gzsc-head has-tot' + (many ? '' : ' is-one' + (list[0].captured ? ' can-open' : '')) + '"' + (!many && list[0].captured ? ' data-i="0" role="button" tabindex="0"' : '') + '><span class="gzsc-k">' + (many ? '累计' : '第 ' + list[0].roundNo + ' 局' + (list[0].captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '')) + '</span>' + [0, 1, 2, 3].map((x) => '<span class="gzsc-p' + (x === meCol ? ' is-me' : '') + '"><span class="gzsc-av">' + (match.team ? TM.dress(faceHtml(AVATARS[x]), x % 2) : faceHtml(AVATARS[x])) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span>' +
-          '<span class="gzsc-big gz-num ' + cls(big[x]) + ' is-l' + Math.min(6, signed(big[x]).length) + '">' + signed(big[x]) + '</span></span>').join('') + '</div>' +
+          '<span class="gzsc-big gz-num ' + cls(big[x]) + ' is-l' + (wide ? 7 : signed(big[x]).length) + '">' + signed(big[x]) + '</span></span>').join('') + '</div>' +
         (many ? '<div class="gzsc-sep" aria-hidden="true"><span>每局</span></div><div class="gzsc-list">' + list.map((h, i) => '<div class="gzsc-r gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"' + (h.captured ? ' role="button" tabindex="0"' : '') + '><span class="gzsc-k">第 ' + h.roundNo + ' 局' +
           (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</span>' + h.scores.map(cell).join('') + '</div>').join('') + '</div>' : '') + '</div>';
     }
@@ -4665,8 +4669,8 @@
       if (GZRST && !snap && L.reset) {
         const host = online.st.players.find((p) => p.id === online.st.hostId);
         const by = host ? host.seat : me;
-        // 服务器（zircon-urge，2026-12-17）：托管 / 离开的真人也要表态，只有被请离的不算——通过了就是这些人都同意了
-        const need = online.st.players.filter((p) => !p.isAi && !p.kicked && p.seat >= 0).map((p) => p.seat).filter((s, i, a) => s !== by && a.indexOf(s) === i);
+        // 服务器：托管 / 掉线的真人也要表态，离开了房间的、被请离的不算——通过了就是这些人都同意了
+        const need = online.st.players.filter((p) => !p.isAi && !p.kicked && !p.left && p.seat >= 0).map((p) => p.seat).filter((s, i, a) => s !== by && a.indexOf(s) === i);
         const yes = [false, false, false, false]; yes[by] = true;
         snap = { id: L.id, by, end: false, need: [by].concat(need), yes };
       }
@@ -5341,7 +5345,7 @@
     else if (k === 'tutorial') startTutorial();
     else if (k === 'skip') endTutorial(true);
     else if (k === 'room') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
-    else if (k === 'roomrules' && canPropose()) editRulesBetween();   // ?gzvote=b：两局之间房主直接改，立刻生效
+    else if (k === 'roomrules' && canPropose()) { holdReady(); editRulesBetween(); }   // ?gzvote=b：两局之间房主直接改，立刻生效
     else if (k === 'roomrules') showRoomRules('view');
     else if (hostPv && hostPv.menuAct(k)) { /* 预览模块接走了 */ }
     else if (k === 'sit') watchSit();
@@ -5351,7 +5355,7 @@
     }
     else if (k === 'roomhome') goHomeOnline();
     else if (k === 'scores') showScores();
-    else if (k === 'reset') showReset();
+    else if (k === 'reset') { holdReady(); showReset(); }
     else if (k === 'leave' && GZLEAVE) askLeaveForGood();
     else if (k === 'leave') {
       if (GZQUIT && !match.lobby && !watching() && !match.over) { askQuitOnline('离开房间？', '离开'); return; }
@@ -7102,6 +7106,7 @@
     [/^(房间已经解散了|那个房间已经散了|那一盘已经散了|房间 \d+ 已经散了|房间不存在)/, 'leave', '房间已解散'],
     [/^(那一盘已经打完了|这一盘已经结束了)/, 'end', '本盘已结束'],
     [/^游戏已经开始了/, 'clock', '牌局已经开始'],
+    [/^房间链接不完整/, 'say', '房间链接不完整', '请让好友重新发送'],
     [/^这一局还在打/, 'clock', '本局正在进行', '本局结束后可以入座'],
     [/^房间已满/, 'eye', '房间已满', '请换一个房间'],
     [/^观战的人太多了/, 'eye', '观战人数已满', '请稍后再试'],
@@ -7414,7 +7419,7 @@
     if (!my) return;
     stopCountdown();
     if (GZTIP) netCard(false);
-    if (sendLeave) NET.leave(my.code, my.token);
+    if (sendLeave) NET.leave(my.code, my.token, my.st && my.st.version);
     my.stopped = true;
     online = null;
     if (nextBar) nextBar.hidden = true;   // 两局之间那张房号帖 + 两颗键是挂在牌桌上的：走了就收掉，别带进下一个房间
@@ -8147,10 +8152,15 @@
     seatAct('ready', canUnready() ? { on } : {});
     renderReadyMarks(); updateSettleWaiting();
   }
+  // 房主打开「房间规则」「分数清零」：先收回自己的准备，不然别人这时点了准备，下一局就开了、单子跟着没了（2026-12-26 刁钻测试，同「结束这一盘」）
+  function holdReady() { if (canPropose() && online.readySent && canUnready()) setReady(false); }
   /* 两局之间我自己的动作（准备 / 取消准备 / 开关复盘）一个一个送：连着点几下时后面的不会先到。轮到时牌局已经走到下一步了就不送 */
   function seatAct(action, body, onFail) {
     const my = online, stage = stageOf(my);
+    my.seatBusy = (my.seatBusy || 0) + 1;
+    const done = () => { my.seatBusy--; };
     my.seatQ = (my.seatQ || Promise.resolve()).then(() => (online === my && stageOf(my) === stage ? onlineAct(action, body, onFail) : null));
+    my.seatQ.then(done, done);
   }
   /* 打开 / 关上复盘告诉服务器：看着的时候算没准备，看完自己再点。没送到的、刷新页面丢了的，下次来新状态时再对一次（见 updateSettleWaiting） */
   function reviewing(on) {
@@ -8240,6 +8250,9 @@
     const g = my.st && my.st.game;
     const unpause = isHost() && !!(g && g.paused);   // 我是房主、正暂停着：先替大家解开，不然一桌人干等到房主交接
     if (autoOn) netAuto.add(autoKey(my.code, g.matchNo, g.roundNo));
+    // 点了准备又走：准备收回，别人不会对着空座位开局（2026-12-26 刁钻测试）。等人页也算；老服务器两局之间收不回，照旧
+    const meHere = my.st && meIn(my.st);
+    const unready = !my.watching && !!(my.st && (my.st.phase === 'lobby' ? meHere && meHere.ready : g && g.phase === 'round_end' && g.rev && (my.readySent || g.ready[my.mySeat])));
     leaveOnline(null, false, () => {
       liveRoom = { code: my.code, token: my.token, home: true, auto: autoOn, at: Date.now() };
       if (my.st) keepSeats(liveRoom, my.st);   // 四家头像、分数手上就有，直接留给「回到房间」卡
@@ -8247,7 +8260,7 @@
       if (!s || s.token === my.token) NET.writeSession(liveRoom);   // 别的标签页正在另一个房间：不顶掉它记着的
       showCover();
     });
-    homeActs(my, (unpause ? [['pause', { on: false }]] : []).concat(autoOn ? [['auto', { on: true }]] : []));
+    homeActs(my, (unpause ? [['pause', { on: false }]] : []).concat(unready ? [['ready', { on: false }]] : []).concat(autoOn ? [['auto', { on: true }]] : []));
   }
   /* 人已经回到主页面，那边的事接着交代完：没送到隔一会儿再发，前后约一分钟（2026-12-22 边界排查：以前要等送到了才走，
    * 断网时点「回到主页面」干等十几二十秒）。人又回到这个房间就不发了；回去那一刻正好送到的，替他收回来 */
@@ -8442,7 +8455,7 @@
         if (b.dataset.nb === 'sit') watchSit(null, b);
         if (b.dataset.nb === 'copy') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
         if (b.dataset.nb === 'qr' || b.dataset.nb === 'qrx') rcFlip(b.dataset.nb === 'qrx');
-        if (b.dataset.nb === 'rules') editRulesBetween();
+        if (b.dataset.nb === 'rules') { holdReady(); editRulesBetween(); }
       });
       els.app.appendChild(nextBar);
     }
@@ -8466,6 +8479,9 @@
     if (GZRC) rcSync();
   }
   function updateSettleWaiting() {
+    // 我切出去太久，服务器把我的准备收回了：键和头像上的小勾跟着变回来（手上还有没送完的动作就等它送完）
+    const g0 = online && !online.watching && online.st && online.st.game;
+    if (g0 && g0.rev && online.readySent && !online.seatBusy && g0.phase === 'round_end' && g0.ready && !g0.ready[online.mySeat] && settledHere(g0)) { online.readySent = false; renderReadyMarks(); }
     if (ROOM2) syncNextBar();
     if (!online) return;
     const g = online.st && online.st.game;
@@ -10033,7 +10049,10 @@
   // 直接进房间时先留着、有了结果再拿掉：账号那边可能要刷新一次页面换存档，提前拿掉的话刷新完就不知道要进哪个房间、掉在主页面上（12-22 模拟查出）
   const DIRECT = !!window.GZ_JOINING;   // index.html 顶上按网址定的
   if (!DIRECT) dropRoomParam();
-  let invite = NET && /^\d{4}$/.test(roomParam) ? roomParam : '';
+  // 房号前后粘了空格、句号，或者打成了全角数字：认得出来就照进（2026-12-26 刁钻测试）；认不出来的回主页面说一句，别一声不吭
+  let invite = NET ? NET.roomCode(roomParam) : '';
+  const roomMsg = NET && roomParam && !invite ? '房间链接不完整' : '';
+  if (DIRECT && !invite) dropRoomParam();
   let sess = NET && NET.readSession();
   if (DIRECT && invite && !AUTO) { bootDirect(invite, sess); return; }
   window.GZ_JOINING = false;
@@ -10072,6 +10091,7 @@
     // 房间确实还在：直接接回去，不用再点「回到房间」（封面垫在底下，接回去就收起）
     if (sess && roomNow && !(GZLEAVE && sess.home)) { showCover(); startOnline(roomNow.state, sess.token); return; }   // ?gzleave=b：自己点「回到主页面」走的，不硬拉回去
     showCover();
+    if (roomMsg) toast(roomMsg);
     if (invite && inviteGone) toast('房间 ' + invite + ' 已经散了');
     else if (invite) showJoin(invite);
   });

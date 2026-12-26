@@ -220,7 +220,7 @@
     btn.setAttribute('aria-expanded', 'true');
     btn.classList.add('is-x'); paint(); drag(pan);
     bg.addEventListener('click', () => close());
-    pan.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (isPage(k)) { top0 = pan.firstChild.scrollTop; setRet(true); close(true); } GO[k](); });
+    pan.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || !pan) return; const k = b.dataset.k; if (isPage(k)) { top0 = pan.firstChild.scrollTop; setRet(true); close(true); } GO[k](); });
     pan.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { close(); btn.focus(); return; }
       const bs = [...pan.querySelectorAll('button')], i = bs.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;

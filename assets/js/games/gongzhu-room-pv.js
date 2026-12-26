@@ -15,13 +15,15 @@
     /* 名帖：一张双线框小帖子，「房间」两个小金字 + 四个数字格；真正的输入框整块盖在帖子上、看不见，点帖子就能打字 */
     function cardHtml(code, attr) {
       return '<label class="gzrm-card"><span class="gzrm-lab">房间</span><span class="gzrm-slots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
-        '<input class="gzrm-in" ' + attr + ' inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4 位房号" value="' + A.esc(code || '') + '"></label>';
+        '<input class="gzrm-in" ' + attr + ' inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="4 位房号" value="' + A.esc(code || '') + '"></label>';
     }
     function bindCard(card, onChange) {
       const inp = card.querySelector('.gzrm-in'), slots = [...card.querySelectorAll('.gzrm-slots i')];
       const paint = () => {
-        inp.value = inp.value.replace(/\D/g, '').slice(0, 4);
-        const v = inp.value;
+        // 不写 maxlength：粘贴「房号 1234」会先被截成「房号 1」。多出来的字自己挑（2026-12-26 刁钻测试）
+        const raw = inp.value, NET = window.GongzhuNet;
+        const v = /^\d{0,4}$/.test(raw) ? raw : (NET && NET.roomCode && NET.roomCode(raw)) || raw.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '').slice(0, 4);
+        if (v !== raw) inp.value = v;
         slots.forEach((x, i) => { x.textContent = v[i] || ''; x.classList.toggle('is-on', !!v[i]); x.classList.toggle('is-at', document.activeElement === inp && i === Math.min(v.length, 3) && v.length < 4); });
         card.classList.toggle('is-full', v.length === 4);
         if (onChange) onChange(v);
