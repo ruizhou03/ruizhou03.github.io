@@ -8115,8 +8115,13 @@
    * 单机：机器猫挨了道具有时回一句、偶尔扔回来。联机：要等服务器支持（回过互动序号 fxSeq）才露出来。
    * 教程里不出；观战的人只看不发（点头像仍是换视角）；出牌选目标时点头像照旧是选人 */
   let social = null;
-  const mutedIds = new Set();   // 联机里屏蔽了谁（只记在这一次打开的页面里）
+  // 联机里屏蔽了谁：记在这个标签页里，刷新 / 手机收回页面再打开还算（照拱猪，2026-12-26）
+  const MUTE_KEY = 'zmnet.muted.v1';
+  const mutedIds = new Set((() => { try { return JSON.parse(sessionStorage.getItem(MUTE_KEY)) || []; } catch (_) { return []; } })());
+  const keepMuted = () => { try { sessionStorage.setItem(MUTE_KEY, JSON.stringify([...mutedIds].slice(-30))); } catch (_) {} };
   /* 长轮询带回来的互动：第一次只记下序号（不重放进房间前的）；我自己发的本机已经画过了 */
+  // 断网 / 锁屏回来，不把攒下的互动一起放；切到别的标签页时扔的也不放（动画会停在半路，切回来一起落下）。照拱猪，2026-12-26
+  const fxLate = (e) => (e.ago || 0) - (e.delay || 0) > 6000 || (document.hidden && e.t === 'p');
   function onFx(res) {
     const first = online.fxSeq == null;
     if (!first && res.fxSeq <= online.fxSeq) return;
@@ -8125,12 +8130,12 @@
     if (first || !social || !Array.isArray(res.fx)) return;
     const mine = online.st ? online.st.mySeat : -1;
     if (inLobby()) {   // 大厅：只有说话
-      for (const e of res.fx) if (e && e.t === 'c' && e.from !== mine) social.play({ kind: 'chat', from: lobbyLoc(e.from), text: e.text }, { echo: true, delay: e.delay || 0 });
+      for (const e of res.fx) if (e && !fxLate(e) && e.t === 'c' && e.from !== mine) social.play({ kind: 'chat', from: lobbyLoc(e.from), text: e.text }, { echo: true, delay: e.delay || 0 });
       return;
     }
     if (!game || !game.online) return;
     for (const e of res.fx) {
-      if (!e || (!game.spectator && e.from === mine)) continue;
+      if (!e || fxLate(e) || (!game.spectator && e.from === mine)) continue;
       const from = locOf(e.from);
       const ev = e.t === 'p' ? { kind: 'prop', from, to: locOf(e.to), prop: e.prop } : { kind: 'chat', from, text: e.text };
       social.play(ev, { echo: true, delay: e.delay || 0 });
@@ -8221,6 +8226,7 @@
         const p = game && game.online ? playerAt(srvOf(l)) : null;
         if (!p) return;
         if (on) mutedIds.add(p.id); else mutedIds.delete(p.id);
+        keepMuted();
         if (!ZMMSG) toast(on ? T('ui.mute.on', '已屏蔽{who}的互动', { who: p.nick }) : T('ui.mute.off', '不再屏蔽{who}', { who: p.nick }), on ? 'mute' : 'chat');
       },
       // 房主点一个真人：底下多一排「托管 / 禁言 / 请离」（2026-11-14 用户）
