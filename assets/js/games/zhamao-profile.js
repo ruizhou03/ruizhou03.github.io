@@ -286,7 +286,7 @@
 .zmp-bal2[hidden]{display:none}
 .zmp-bal2 .zmw-fish{width:26px;height:16px}
 .zmp-bal2:active{transform:translateY(2px);box-shadow:none}
-.zmp.is-b .zmp-body{padding:0 0 calc(env(safe-area-inset-bottom,0px) + 28px);background:linear-gradient(#f4e4d6 0 120px,#fffdf8 120px) local}
+.zmp.is-b .zmp-body{padding:0 0 calc(env(safe-area-inset-bottom,0px) + 28px)}
 .zmp-in.zmp-v{max-width:none}
 .zmp-vb{max-width:560px;margin:0 auto;padding:0 20px}
 .zmp-vb.zmp-card{background:none;border:0;box-shadow:none;border-radius:0;padding:0 20px}
