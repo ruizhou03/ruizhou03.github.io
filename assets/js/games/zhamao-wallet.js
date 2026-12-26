@@ -132,10 +132,15 @@
   /* 两个标签页互相通知（2026-11-28 一致性第三步）：这边收到服务器的新数，另一边当场跟上，不用等它自己下次对数 */
   let fromTab = false;
   const bc = (() => { try { return typeof BroadcastChannel === 'function' ? new BroadcastChannel('zm.wallet') : null; } catch (_) { return null; } })();
-  const tell = (sum) => { if (bc) { try { bc.postMessage({ who: who(), sum }); } catch (_) { /* */ } } };
-  if (bc) bc.onmessage = (e) => { const m = e && e.data; if (!m || !m.sum || m.who !== who()) return; fromTab = true; try { remember({ sum: m.sum }); } finally { fromTab = false; } };
-  function remember(j) {
+  const tell = (sum, day) => { if (bc) { try { bc.postMessage({ who: who(), sum, day }); } catch (_) { /* */ } } };
+  if (bc) bc.onmessage = (e) => { const m = e && e.data; if (!m || !m.sum || m.who !== who()) return; const rev = base && base.rev; fromTab = true; try { remember({ sum: m.sum }, m.day); } finally { fromTab = false; } if (base && base.rev !== rev) tabReload(); };
+  // 这边档案开着、另一个窗口领了东西：档案里的签到、「领取」键也跟着换（以前只有余额跟，键还亮着，2026-12-26 刁钻测试）。只有账真变过才重拉，两边不会你拉我拉
+  let tabT = 0;
+  const tabReload = () => { clearTimeout(tabT); tabT = setTimeout(() => { const P = root.ZhamaoProfile; if (P && P.isOpen && P.isOpen() && P.reload) P.reload(); }, 400); };
+  // day：这份是问哪一天的（发请求那一刻的日子）。过凌晨 4 点前后发的，回来时已经换日：签到、任务照旧记在那一天名下，别算成新的一天已经签过
+  function remember(j, day) {
     const s = j && j.sum && j.sum.bal != null ? j.sum : j;
+    if (!day) day = today();
     if (!s || s.bal == null) return false;
     const mine = base && base.who === who() ? base : null;
     if (s.rev != null) {
@@ -143,10 +148,10 @@
       if (mine && mine.rev != null && s.rev < mine.rev) return false;   // 晚到的旧回应
     }
     const fw = s.firstWin && typeof s.firstWin === 'object' ? { fw: s.firstWin } : j.fwReady ? { fw: Object.assign({}, (mine && mine.fw) || {}, { ready: true, done: true }) } : {};
-    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: today() } : {}, fw);
+    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? day : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: day } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: day } : {}, fw);
     ls.set(CACHE, JSON.stringify(base));
     emit();
-    if (s.rev != null && !fromTab) tell(s);   // 别的标签页也按这份摆
+    if (s.rev != null && !fromTab) tell(s, day);   // 别的标签页也按这份摆
     return true;
   }
   // 手机上的日历日（2026-11-23 用户：签到按用户当地日期算，不按北京时间；服务器只认「世界上某个时区此刻的日期」）
@@ -157,7 +162,7 @@
   const today = () => dayAt();
   /* 换日（凌晨 4 点）：主页面、档案开着过夜，第二天还写着昨天的「已签到」、任务进度、红点（照拱猪刁钻测试第六轮 65 条，2026-12-26）。
    * 半分钟看一眼日子，变了：各处重画（红点、签到小标照新的一天算）；档案正开着就重拉一份。切到后台时不拉，切回来再补 */
-  let dayNow = today(), dayLag = false;
+  let dayNow = today(), dayLag = false, shortDraw = null;
   function dayCheck() {
     const d = today();
     if (d !== dayNow) { dayNow = d; dayLag = true; }
@@ -166,6 +171,7 @@
     try { if (state) emit(true); } catch (_) { /* */ }
     const P = root.ZhamaoProfile;
     if (P && P.isOpen && P.isOpen() && P.reload) P.reload();
+    else if (state) refresh().then(() => { if (shortDraw) shortDraw(); });   // 救济剩几次、首胜也是新的一天的；「金币不够了」正开着就重摆那张单子
   }
   setInterval(dayCheck, 30e3);
   document.addEventListener('visibilitychange', dayCheck);
@@ -211,7 +217,7 @@
     quiet = !!sync;
     try {
       // 老后端（没有 rev）：几个请求同时在路上时，只有最后发出的那个 / 带着待确认那一笔的回应的余额才摆（不然会先跳回中间某一步的数）
-      const took = (res.ok || (j && j.sum)) && remember(hasRev || op || mySeq === postSeq || !base || base.bal == null ? j : Object.assign({}, j, { bal: base.bal }));
+      const took = (res.ok || (j && j.sum)) && remember(hasRev || op || mySeq === postSeq || !base || base.bal == null ? j : Object.assign({}, j, { bal: base.bal }), b.day);
       if (dropped && !took) emit(true);
     } finally { quiet = false; }
     if (!res.ok) { const e = new Error(j.error || 'http_' + res.status); e.status = res.status; e.body = j; throw e; }
@@ -247,13 +253,13 @@
     dqList().forEach((x) => { if (dqLive.has(x.id)) return; if (x.who !== who() || Date.now() - (x.t || 0) > 48 * 3600e3) { dqDel(x.id); return; } claimOp(x.action, x.b, x.d, null, true).catch(() => {}); });
   }
   function claimOp(action, body, d, patch, durable) {
-    const op = { d: d || 0, patch }, me = who();
+    const op = { d: d || 0, patch }, me = who(), day = today();   // day：点下去那一刻的日子。网不通在重发、跨过凌晨 4 点才发出去的，还是领昨天那一份（2026-12-26 刁钻测试：昨天的签到算成了今天的，昨天做完的任务领不到）
     const b = Object.assign({ op: opId() }, body || {});
     if (durable) { dqPut({ id: b.op, who: me, action, b, d: op.d, t: Date.now() }); dqLive.add(b.op); }
     const fin = () => { if (durable) { dqDel(b.op); dqLive.delete(b.op); } };
     if (base && base.bal != null && (op.d || op.patch)) addPend(op);
     const giveUp = (e) => { dqLive.delete(b.op); if (dropPend(op)) emit(true); throw e; };
-    const go = (i) => post(action, b, false, op).then((r) => { fin(); return r; }, (e) => {
+    const go = (i) => post(action, Object.assign({ day }, b), false, op).then((r) => { fin(); if (day !== today()) refresh(); return r; }, (e) => {
       if (me !== who()) return giveUp(e);
       if (!netErr(e)) { fin(); throw e; }   // 服务器明确不给：post 里已经划掉、按服务器的摆了
       if (!revMode || i >= RETRY_MAX) { refresh(); return giveUp(e); }
@@ -476,9 +482,12 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     let n = state.ck !== today() ? 1 : 0;
     if (state.bx && /[?&]zmmn=b\b/.test(location.search)) n++;   // 签到礼盒没开（2026-12-26）。只有 ?zmmn=b 的签到页能开它：别的地方算进红点就怎么点都消不掉，新页转正时把这个条件去掉
     if (state.fw && state.fw.ready) n++;
-    // 没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
-    if (state.tasksDay === today()) Object.entries(state.tasks || {}).forEach(([k, t]) => { if ((ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal) n++; });
-    return n;
+    return n + taskReady();
+  }
+  // 做完还没领的任务有几条。没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
+  function taskReady() {
+    if (!state || state.tasksDay !== today()) return 0;
+    return Object.entries(state.tasks || {}).filter(([k, t]) => (ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal).length;
   }
 
   /* ── 动画（2026-11-22 用户挑甲，第二轮重做：zhamao-walletfx.js；2026-11-23 用户看过录屏后默认打开，?walletfx=0 关、=1 再开；系统「减少动态效果」也关）──
@@ -577,7 +586,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         addEventListener('resize', onRs);
       }
       let done = false, got = false, gotFw = false;   // got：这次开着弹窗时领过救济
-      const end = (ok) => { if (done) return; done = true; shortOpen = false; mask.remove(); if (real) real.style.visibility = ''; if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); } if (real && real === tchip && state && !held) setT(vb()); resolve(ok); };
+      const end = (ok) => { if (done) return; done = true; shortOpen = false; shortDraw = null; mask.remove(); if (real) real.style.visibility = ''; if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); } if (real && real === tchip && state && !held) setT(vb()); resolve(ok); };
       mask.addEventListener('click', (e) => { if (e.target === mask) end(false); });
       let row = null;   // ?zmpop=b：底下两颗键并排放进这一行
       const btn = (cls, html, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.addEventListener('click', () => fn(b)); (row || acts).appendChild(b); return b; };
@@ -642,6 +651,8 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         // 对局获胜：钱不够本来就开不了局，「去赢一局」没意义——只在已经赢过、奖励还没领时出现，当场领（2026-11-28 用户）
         if (state.fw && state.fw.ready) task(T('ui.wallet.win', '对局获胜'), false, (b) => { gotFw = true; claim(b, state.fw.amount || 1000, () => claimFirstWin()); }, CLAIM);
         else if (gotFw) task(T('ui.wallet.win', '对局获胜'), CLAIMED);   // 这次刚领的：这一行留着
+        // 任务做完了还没领：同「对局获胜」，有得领才出现（刁钻测试第十四轮：救济、签到都用完时这张单子没一样能点，可任务页里还放着几百金币）
+        if (taskReady()) task(T('ui.wallet.task', '今日任务'), false, () => { end(false); openProfile('task'); });
         if (PP && card.classList.contains('zmps')) {
           row = document.createElement('div'); row.className = 'zmps-ra'; acts.appendChild(row);
           if (ok) { btn('is-plain', T('ui.cancel', '取消'), () => end(false)); btn('is-main', o.okLabel || T('ui.start', '开始'), () => end(true)).focus(); }
@@ -651,6 +662,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         else btn('is-plain', T('ui.ok', '知道了'), () => end(false));
       }
       draw();
+      shortDraw = () => { if (!done && !busy) draw(); };
       refresh().then(() => { if (!done && !busy) draw(); });   // 任务单以服务器为准（今天赢过没有、救济还剩几次）
     });
   }

@@ -7412,7 +7412,7 @@
       const x = items[i];
       if (!x) return '';
       return '<div class="zm-pod is-p' + (i + 1) + (x.me ? ' is-me' : '') + '" style="--pc:' + POD_COLORS[i] + '">' +
-        '<span class="avw"><span class="av">' + x.face + '</span>' + (i === mi ? bot : '') + rdyTick(x) + '</span><b class="nm">' + esc(x.nick) + (x.me ? '<i class="me">' + T('ui.me', '我') + '</i>' : '') + '</b>' +
+        '<span class="avw"><span class="av">' + x.face + '</span>' + (i === mi ? bot : '') + rdyTick(x) + '</span><b class="nm' + ([...x.nick].length + (x.me ? 1.5 : 0) > (i ? 5 : 6) ? ' is-2' : '') + '"><span>' + esc(x.nick) + '</span>' + (x.me ? '<i class="me">' + T('ui.me', '我') + '</i>' : '') + '</b>' +
         '<span class="blk"><span class="num">' + (i + 1) + '</span>' + (i === mi ? sl : payTag(x.pay, x.nil)) + '</span></div>';
     };
     const rest = items.slice(3);
@@ -7477,6 +7477,7 @@
       '<div class="zm-actions"><button type="button" class="zm-btn" data-home>' + homeLabel() + '</button><button type="button" class="zm-btn zm-btn-primary" data-again data-focus>' + T('ui.again', '再来一局') + '</button></div>', (d) => { d.classList.add('is-podium'); soloEndWire(d); animPodium(d); if (wp) WAL.fill(d, wp, game); });
   }
   function soloEndWire(d) {
+    d.classList.add('zm-end-dlg');
     // 再来一局（2026-11-23 用户：以前不管余额够不够直接开，也看不出交没交门票）：够 → 几条小鱼从结算页的余额游进「再来一局」、余额往下滚，再开；不够 → 弹「小鱼干不够了」
     // 2026-11-24 用户：按钮上直接写门票
     // 2026-12-05 坐得起这桌：这局输到门槛以下 → 「再来一局」落到坐得起的那档，按钮上写出是哪档（入门 / 普通），门票也按那档标
