@@ -394,7 +394,14 @@
       picked: true,   // 2026-11-23 用户挑定甲（档案卡）
       note(snap) { const s = read(); note(s, snap); write(s); },
       missed(x) { const s = read(); missed(s, x); write(s); },
-      load() { const s = read(); reconcile(s, soloId(), 0, soloId('gz.tmatch.v1') || soloId('gzteam.match.pv')); write(s); return s; },
+      /* 只有真对出了变化才写回去（2026-12-26 刁钻测试）：主页面、战绩、勋章、任务一直在读，以前每读一次都原样写一遍；
+       * 同时开着两个窗口时，那边刚打完记上的一盘会被这边手里的旧数盖掉，猪币到账了战绩却少一盘 */
+      load() {
+        const s = read(); reconcile(s, soloId(), 0, soloId('gz.tmatch.v1') || soloId('gzteam.match.pv'));
+        let old = null; try { old = root.localStorage.getItem(KEY); } catch (_) { /* */ }
+        if (JSON.stringify(s) !== old) write(s);
+        return s;
+      },
       data() { return DEMO ? demoStore() : B.load(); },
       teamView: TV,
       summary() { const x = summarize(B.data()); if (!TV) x.team = null; return x; },
