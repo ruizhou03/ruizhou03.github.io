@@ -221,10 +221,11 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gz-lobby-links.has-end { flex-wrap: wrap; width: 256px; margin-inline: auto; }   /* 组队时房主多一颗「重新分队」：排法同两局之间的 .gzr2-btns.has-end */
 .gz-lobby-links.has-end .gz-btn { flex: 1 1 auto; padding-inline: 12px; }
 .gz-lobby-links.has-end .gz-btn-primary { flex: 1 0 100%; }
+.gz-lobby-links.has-end:has(.gzh-again:not([hidden])) .gz-btn-primary { flex: 1 1 40%; min-width: 0; }   /* 上一盘有人走了，多出「再来一盘」：和「准备」并一排 */
 @media (max-height: 600px) and (max-width: 599px) {   /* 最矮的手机：三颗一排，不压到底下我的头像 */
   .gz-lobby-links.has-end { flex-wrap: nowrap; width: auto; gap: 8px; }
   .gz-lobby-links.has-end .gz-btn.gz-btn { flex: 0 0 auto; min-width: 0; padding: 0 11px; font-size: 15px; letter-spacing: 0.02em; }
-  .gz-lobby-links.has-end .gz-btn svg { display: none; }
+  .gz-lobby-links.has-end .gz-btn svg, .gz-lobby-links.has-end .gz-btn.gzh-again { display: none; }   /* 放不下四颗；「准备」本来就会补机器人开局 */
 }
 
 /* ───── 联机房间的规则卡片（2026-12-23，gongzhu.js GZRS；?gzrs=0 回旧）─────
