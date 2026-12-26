@@ -2,8 +2,17 @@
  * 只拦「手机横着拿」：横屏 + 屏幕高 ≤ 500 + 触屏（没有鼠标悬停）。平板横屏高都在 740 以上、电脑有鼠标，都不拦。
  * a：整页奶白盖住，只剩转手机的动画和一句话；
  * b：牌桌 / 主页面照旧在后面（变淡、模糊），中间一张弹窗样式的小卡。
- * 纯 CSS 判断横竖，转回竖屏提示自己消失，游戏本身不暂停、不改任何状态。 */
+ * 窗口横竖由 CSS 判断，手机是不是真横着拿由 lying() 把关；转回竖屏提示自己消失，游戏本身不暂停、不改任何状态。 */
 (function () {
+  /* 手机是不是真横着拿。只看窗口宽高会认错（2026-12-26 刁钻测试）：安卓（微信里尤其）弹出键盘会把网页压矮，分屏也只剩半截，
+   * 手机明明竖着、窗口却宽过高，输房号 / 改名字时就被「请把手机竖过来」盖住。所以先问系统手机的朝向；问不到的老手机，正在打字就不算横着 */
+  function lying() {
+    var o = window.screen && screen.orientation, a = document.activeElement;
+    if (o && o.type) return o.type.indexOf('landscape') === 0;
+    if (typeof window.orientation === 'number') return window.orientation % 180 !== 0;
+    return !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) && window.innerWidth > window.innerHeight;
+  }
+  window.GZLying = lying;   // gongzhu.js 的「放不下牌桌」也要用
   if (/[?&]gzrot=0/.test(location.search)) return;
   var V = 'b';   // 2026-12-15 落选的 a（整页奶白）已删
   var Q = '(orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)';
@@ -36,7 +45,8 @@
     '}',
     '@keyframes gzrtTurn { 0%, 18% { transform: rotate(-90deg); } 55%, 100% { transform: rotate(0deg); } }',
     '@keyframes gzrtSpin { to { transform: rotate(360deg); } }',
-    '@media (prefers-reduced-motion: reduce) { .gzrt-turn, .gzrt-spin { animation: none; } }'
+    '@media (prefers-reduced-motion: reduce) { .gzrt-turn, .gzrt-spin { animation: none; } }',
+    '.gzrt.is-up { display: none; }'
   ].join('\n');
 
   function mount() {
@@ -54,6 +64,13 @@
       el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true });
     });
     document.body.appendChild(el);
+    var look = function () { el.classList.toggle('is-up', !lying()); };
+    look();
+    window.addEventListener('resize', look);
+    window.addEventListener('orientationchange', look);
+    document.addEventListener('focusin', look);
+    document.addEventListener('focusout', function () { setTimeout(look); });
+    if (window.screen && screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', look);
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 })();
