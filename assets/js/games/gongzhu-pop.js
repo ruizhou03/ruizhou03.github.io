@@ -7,7 +7,8 @@
  *   图不是平涂的那套（?gzpp=0）就什么也不做，还是原来的样子。
  * 只是告诉一声的（领到奖励、进度回来了）不放按键：把 GZPop.X 拼进去，右上角一个叉（data-x）；点空白处也能关（2026-12-25 用户：「只保留右上角的叉叉」）。
  * 标题太长自动拆成两行、一大一小（见 two）。
- * 只要那幕景（自己排版的，如「猪币不够了」）用 GZPop.scene()，卡片上加 gzps-k 和天气。 */
+ * 只要那幕景（自己排版的，如「猪币不够了」）用 GZPop.scene()，卡片上加 gzps-k 和天气。
+ * 点了要等服务器的键（2026-12-25 用户：等的时候要有个衔接，别像卡住；全游戏同一套）：GZPop.wait(键, () => 发请求)，见下。 */
 (function (root) {
   'use strict';
   const H = 120, P = (n) => Math.round(n * 10) / 10;
@@ -59,6 +60,32 @@
   function strip(card) {
     ['gzps', 'gzps-k', 'is-day', 'is-sun', 'is-dim', 'is-eve'].forEach((c) => card.classList.remove(c));
     card.style.removeProperty('--sk');
+  }
+
+  /* 等服务器的时候，键上的字换成三个依次跳的点（颜色随键上的字），回来了再换回去；等着的时候再点不算数。
+   * wait(键, f) 回的就是 f 的结果；没有键（null）就只是 f()。头像这类不是键的：点盖在上面，底下还看得见（av）。
+   * dots(键, 开 / 关) 只管样子，给自己管「等到什么时候」的地方用（邮箱验证码登录） */
+  function dots(b, on, av) {
+    if (on) {
+      const s = getComputedStyle(b);
+      if (!av) b.style.setProperty('--gzw', s.color);
+      if (s.position === 'static') b.classList.add('gzw-rel');
+      b.insertAdjacentHTML('beforeend', '<span class="gzw-dots' + (b.clientWidth < 64 ? ' is-s' : '') + '" aria-hidden="true"><i></i><i></i><i></i></span>');
+      b.classList.add('gzw', av ? 'gzw-av' : 'gzw-key');
+      b.setAttribute('aria-busy', 'true');
+      return;
+    }
+    const d = b.querySelector(':scope > .gzw-dots');
+    if (d) d.remove();   // 等的时候键上的字换过，点已经跟着没了
+    b.classList.remove('gzw', 'gzw-av', 'gzw-key', 'gzw-rel');
+    b.style.removeProperty('--gzw');
+    b.removeAttribute('aria-busy');
+  }
+  async function wait(b, f, av) {
+    if (!b) return f();
+    if (b.classList.contains('gzw')) return new Promise(() => {});
+    dots(b, true, av);
+    try { return await f(); } finally { dots(b, false); }
   }
 
   const S = '.gzps:not(#_)';   // :not(#_) 只为压过牌桌弹窗那几层旧样式，不用到处写 !important
@@ -129,8 +156,16 @@ ${S} :is(.gz-actions, .gzmp-ra) > :is(.gz-btn, .gzmp-btn):active { transform: tr
   ${S} :is(.gz-actions, .gzmp-ra) { margin-top: 14px; } ${S} { padding-bottom: 16px; }
 }
 @media (max-height: 420px) { .gzps-k { --sh: calc(96px * var(--sk, 1)); --aw: 120px; } ${S} { --u: .55; } .gzps-sc .hl { height: 66px; } .gzps-sc .rg { height: 26px; } }
-@media (prefers-reduced-motion: reduce) { .gzps-sc *, .gzps-k.is-sun .sun { animation: none !important; transition: none !important; } }`;
+.gzw { pointer-events: none; } .gzw-rel { position: relative; }
+.gzw-key { color: transparent !important; opacity: 1 !important; } .gzw-key > :not(.gzw-dots) { visibility: hidden; }
+.gzw-dots { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.gzw-dots i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--gzw, #fbf6ec); animation: gzw-dot 1s ease-in-out infinite; }
+.gzw-dots i:nth-child(2) { animation-delay: .14s; } .gzw-dots i:nth-child(3) { animation-delay: .28s; }
+.gzw-dots.is-s { gap: 4px; } .gzw-dots.is-s i { width: 5px; height: 5px; }
+.gzw-av > .gzw-dots { border-radius: 50%; background: rgba(29, 27, 24, .5); }
+@keyframes gzw-dot { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gzps-sc *, .gzps-k.is-sun .sun, .gzw-dots i { animation: none !important; transition: none !important; } }`;
   document.head.appendChild(css);
 
-  root.GZPop = { dress, strip, pop, X, scene: () => SC };
+  root.GZPop = { dress, strip, pop, X, wait, dots, scene: () => SC };
 })(window);

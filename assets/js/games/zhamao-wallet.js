@@ -143,7 +143,7 @@
       if (mine && mine.rev != null && s.rev < mine.rev) return false;   // 晚到的旧回应
     }
     const fw = s.firstWin && typeof s.firstWin === 'object' ? { fw: s.firstWin } : j.fwReady ? { fw: Object.assign({}, (mine && mine.fw) || {}, { ready: true, done: true }) } : {};
-    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: today() } : {}, fw);
+    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: today() } : {}, fw);
     ls.set(CACHE, JSON.stringify(base));
     emit();
     if (s.rev != null && !fromTab) tell(s);   // 别的标签页也按这份摆
@@ -362,7 +362,8 @@
 .zmw-short .zmw-tasks button{padding:8px 14px;border-radius:999px;font-size:14px;background:#b4392c;color:#fffdf8;box-shadow:0 2px 0 #1d1b18}
 /* 领过 / 做完 / 领完（2026-12-04 用户：还是同一颗按钮，只是整颗变灰——和档案里任务行的「已领取」一个样） */
 .zmw-short .zmw-tasks em{flex:none;min-width:4.6em;text-align:center;font-style:normal;font:600 14px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;padding:8px 14px;border-radius:999px;border:1.5px solid #cfc6b6;background:#ebe5d8;color:#a69c8a;box-shadow:0 2px 0 #cfc6b6}
-.zmw-short .zmw-tasks button{min-width:4.6em}
+/* 前往 / 领取 / 已领取 / 已领完 / 已完成：一律同一个固定宽度（2026-12-26 用户：之前三个字的「已领完」把按钮撑得比「前往」宽） */
+.zmw-short .zmw-tasks :is(button,em){flex:none;box-sizing:border-box;width:5.4em;min-width:0;padding-left:0;padding-right:0;justify-content:center;text-align:center;white-space:nowrap}
 .zmw-tag{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:2px 8px 2px 5px;border-radius:999px;background:rgba(255,253,248,.22);font:600 .86em/1.2 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;vertical-align:middle}
 .zm-btn:not(.zm-btn-primary) .zmw-tag{background:#ebe5d8}
 .zmw-tag .zmw-fish{width:1.4em;height:.9em}
@@ -450,6 +451,7 @@
   function claimable() {
     if (!state) return 0;
     let n = state.ck !== today() ? 1 : 0;
+    if (state.bx) n++;   // 签到礼盒没开（2026-12-26）
     if (state.fw && state.fw.ready) n++;
     // 没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
     if (state.tasksDay === today()) Object.entries(state.tasks || {}).forEach(([k, t]) => { if ((ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal) n++; });
@@ -531,7 +533,7 @@
       const acts = mask.querySelector('.zmw-acts'), balEl = mask.querySelector('[data-bal]');
       // ?zmpop=b（2026-12-26 弹窗统一外壳）：坡上站一只捧着空碗的贪吃猫，阴天；凑够了天放晴。底下「取消 | 开始」并排
       const PP = root.ZMPop && root.ZMPop.on ? root.ZMPop : null, card = mask.firstChild;
-      if (PP && root.ZhamaoArt) PP.dress(card, 'dim', { art: root.ZhamaoArt.roleFace('fat'), w: 176, dy: 10, pop: true });
+      if (PP && root.ZhamaoArt) PP.dress(card, 'dim', { art: root.ZhamaoArt.roleFace('fat'), w: 214, dy: 12, pop: true });
       /* 左上角的余额提到蒙版上面（2026-12-04 用户：领救济时任务单不要收掉，数字加在左上角余额那里）：
        * 真的那枚在蒙版底下、够不着，照它的位置和样子在蒙版上再摆一枚一样的（主页面那枚 / 牌桌那枚，哪枚露着照哪枚）；鱼游进它、数字在它上面滚。
        * 关窗时它跟着蒙版一起撤，底下真的那枚当场对成同一个数。两枚都没露着（比如联机房间页）就照旧游进弹窗里的余额 */
@@ -802,7 +804,7 @@
     if (then < now) {
       if (p.checkin) {
         const keep = p.checkin.today && then === prevDay(now), streak = keep ? p.checkin.streak : 0, cyc = p.checkin.cycle || [];
-        p.checkin = Object.assign({}, p.checkin, { today: false, streak, next: cyc.length ? cyc[streak % cyc.length] : p.checkin.next });
+        p.checkin = Object.assign({}, p.checkin, { today: false, streak, next: cyc.length ? cyc[p.checkin.ladder ? Math.min(streak, cyc.length - 1) : streak % cyc.length] : p.checkin.next });   // ladder：2026-12-26 签到爬坡，第 8 天起不回落
       }
       if (p.firstWin) p.firstWin = Object.assign({}, p.firstWin, { done: false });
       p.winToday = false;
@@ -1275,7 +1277,7 @@
         m.innerHTML = cf + '<div class="zmw-bcard" role="document">' + PP.X() + '<div class="art">' + bSvg(id) + '</div>' +
           '<h3>' + meta[0] + '</h3>' + (how ? '<p class="how">' + how + '</p>' : '') + steps +
           '<div class="rw">' + FISH + '+' + fmt(meta[1]) + '</div></div>';
-        PP.dress(m.querySelector('.zmw-bcard'), 'sun', { w: 150, dy: -6, pop: true });
+        PP.dress(m.querySelector('.zmw-bcard'), 'sun', { w: 196, dy: -4, pop: true });
       } else
       m.innerHTML = cf + steps + '<div class="art"><div class="rays"></div>' + bSvg(id) + '</div>' +
         '<div class="txt"><div class="kick">' + (md.tier > 1 ? T('ui.wallet.badgeUp', '勋章升级') : T('ui.wallet.badgeGot', '解锁勋章')) + '</div><h3>' + meta[0] + '</h3>' + (how ? '<div class="how">' + how + '</div>' : '') +
@@ -1317,12 +1319,16 @@
     me: refresh,
     checkin: (amt) => claimOp('checkin', ZMCAL ? { cal: 1 } : null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })),
     // 补签（2026-12-15 ?zmcal=b）：最近 7 天漏的一天，每周免费 1 次
-    makeUp: (date, amt) => claimOp('mkup', { date }, Number(amt) || 0), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
+    makeUp: (date, amt) => claimOp('mkup', { date }, Number(amt) || 0),
+    // 签到礼盒（2026-12-26）：连签走到 7 的倍数那天多一只，点了才开
+    openBox: (amt) => claimOp('ckbox', null, Number(amt) || 0, () => ({ bx: false })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
     beta, item, task, itemKey, startItem, lookBuy, lookUse, lookAdopt, ad,
     redeem: (code) => post('redeem', { code }), codeAdmin: (b) => post('code', b),   // 兑换码（2026-12-05，zhamao-redeem.js）：兑换 / 站长发码
     syncHold: (dd) => { if (!state || state.bal == null || !dd) return; syncTtl(addPend({ d: dd, sync: true }, true)); emit(false, true); },   // 房间那边替我扣的（联机道具）：本机先摆上，对数回来以服务器为准
 
+    // 切换账号（zhamao-acct.js）前问一下：这个身份手上没有还没被服务器确认的加减、也没有待发单。待发单只认当时那个身份，换了人再打开会被丢掉
+    idle: () => !pend.some((op) => !op.sync) && !dqList().some((x) => x.who === who()),
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
     gate, sits, fitTier, LOW_BAL,
     mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,

@@ -8,7 +8,7 @@
  *   w = 图多宽（默认 200）；sun: false = 天上不挂太阳 / 月亮；paws: false = 坡上不走爪印；dy = 图往下挪几像素（脚底留白多的图用）；sh = 景多高（默认 168）；pop: false = 不弹出来那一下（openDialog 自己会弹）
  * 只是告诉一声的（领到奖励）不放按键：把 ZMPop.X 拼进去，右上角一个叉（data-x）。
  * 原地换内容（同一个框换成另一张）用 ZMPop.morph(卡片, 换内容的函数)：宽高平滑过渡，不跳。
- * 图标一律从 ZMIC 取（zhamao-icons.js），这里不另画。 */
+ * 图标一律从 ZMIC 取（zhamao-icons.js），这里不另画。弹窗按键只写字、不带图标（右上角的叉除外），见样式里那条。 */
 (function (root) {
   'use strict';
   if (root.ZMPop) return;
@@ -140,6 +140,8 @@ ${S} :is(.zm-actions, .zm-pause-actions, .zmps-ra) > :first-child:not(:last-chil
 ${S} :is(.zm-actions, .zm-pause-actions, .zmps-ra) > :is(.zm-btn-primary, .is-main) { background: #1d1b18; color: #fbf6ec; }
 ${S} :is(.zm-actions, .zm-pause-actions, .zmps-ra) > :is(.zm-btn, button) svg { width: 18px; height: 18px; }
 ${S} .zm-pause-ic, ${S} .zmw-big { display: none; }
+/* 按键一律只写字、不带图标（2026-12-26 用户：有的带有的不带，风格不统一）——意思由上面那幅图和字说清；门票小签（.zmw-tag）不算图标，照留 */
+${S} :is(.zm-actions, .zm-pause-actions, .zmps-ra) > * > svg { display: none; }
 ${S} .zmps-ra > button { box-shadow: none; } ${S} .zmps-ra > .is-plain { border-color: #1d1b18; color: #1d1b18; padding: 0 6px; }
 ${S}.zmw-short .zmw-tasks { margin-top: 16px; }
 ${S}.zmw-short .zmw-row { margin: 12px 0 0; }

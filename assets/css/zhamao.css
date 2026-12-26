@@ -5,8 +5,8 @@
  * 思源宋体截成只含游戏用字（scripts/zhamao-fonts.py，加了新字要重跑；tests/zhamao-fonts.test.js 查漏字）+ Gelasio 数字（Georgia 的开源替身）。
  * 放在每个字体列表最前面，苹果 / 安卓 / 电脑一个样；页面在字体到之前不显示游戏（index.html 开头），最多等 3 秒再退回系统字体。
  * 玩家自己打的字（昵称、聊天）里不在字表的字，逐字退回后面的系统宋体 / 思源宋体 CDN */
-@font-face { font-family: 'ZM Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-400.woff2?v=13f6f87366') format('woff2'); }
-@font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=c3340b900f') format('woff2'); }
+@font-face { font-family: 'ZM Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-400.woff2?v=81797c5167') format('woff2'); }
+@font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=b0e67b99bb') format('woff2'); }
 @font-face { font-family: 'ZM Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
 /* 层级表（2026-12-26，拱猪经验 U4）：整页、弹窗、提示、飞行动画各在固定的一档，别再随手写 70 / 120 / 2147483000。
@@ -869,6 +869,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-toast.is-bad .zn-ic { color: var(--zm-seal); }
 .zm-toast.is-good .zn-ic { color: var(--zm-good); }
 .zm-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.zm-toast.is-low { top: calc(env(safe-area-inset-top) + 150px); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }   /* 2026-12-26：一行写完，落在顶上那家头像下面的空处 */
 .zm-lobby { position: absolute; inset: 0; z-index: 25; background: var(--zm-paper); display: flex; justify-content: center; align-items: flex-start; padding: calc(env(safe-area-inset-top) + 60px) 14px 24px; overflow-y: auto; }
 .zm-lobby[hidden] { display: none; }
 .zm-lobby-inner { width: min(460px, 100%); display: flex; flex-direction: column; gap: 14px; }

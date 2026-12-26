@@ -712,11 +712,12 @@
           pv.innerHTML = svgOf(pick); pv.classList.remove('is-pop'); void pv.offsetWidth; pv.classList.add('is-pop');
         }));
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
-        d.querySelector('[data-act="save"]').addEventListener('click', async () => {
+        d.querySelector('[data-act="save"]').addEventListener('click', async (e) => {
           const v = nickIn.value.trim();
           const bad = nickErr(v, '名字', o.nick);
           if (bad) { err.textContent = bad; nickIn.focus(); return; }
-          if (await o.save(v, pick)) closeDialog();
+          const b = e.currentTarget;
+          if (await POP.wait(b, () => o.save(v, pick)) && b.isConnected) closeDialog();
         });
       });
   }
@@ -2970,7 +2971,7 @@
 
   // 这一下有没有管用（抬起 / 放下 / 点选 / 抖一下）：管用就返回 true，见 handDown
   function onCardTap(c, el) {
-    if (match.online && onlineAuto()) { onlineAct('auto', { on: false }); return; }
+    if (match.online && onlineAuto()) { faceWait(0, () => onlineAct('auto', { on: false })); return; }
     if (autopilot) { setAutopilot(false); return; }
     if (match.tutorial) { suggestCard = -1; armIdle(); }
     if (exposingMe()) {
@@ -3642,13 +3643,13 @@
   function revLog(r, subs) {
     const plays = [].concat(...r.history.map((h) => h.plays.map((p) => [p.seat, p.card])));
     if (r.history.length !== 13 || plays.length !== 52 || plays.some((p) => !(p[1] >= 0 && p[1] < 52))) return null;   // 中途进房、没看全的：不给
-    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, exMe: !!match.exMe, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
+    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, exMe: !!match.exMe, team: !!match.team, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
   }
-  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.tutorial && !match.demo && !match.team && !watching());   // 组队先不给复盘：它按「我自己多得多少」评，会把帮队友的牌说成打错
+  const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && !match.team === !h.rv.team && !match.tutorial && !match.demo && !watching());   // team 对不上 = 加上组队复盘以前存的那一局，按个人评会评错
   const REV_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>';
   const REV_BTN = '<button type="button" class="gz-btn" data-rev>' + REV_IC + '复盘</button>';
   function openReview(h, next) {
-    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map(faceHtml), names: NAMES.slice(), next, closed: () => reviewing(false),
+    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map((a, s) => (h.rv.team && TM && s % 2 === 0 ? TM.dress(faceHtml(a)) : faceHtml(a))), names: NAMES.slice(), next, closed: () => reviewing(false),
       B: { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) } });
     reviewing(true);
   }
@@ -3704,7 +3705,7 @@
         settleBox(d);
         if (GZTEACH && match.tutorial) d.classList.add('is-tutend');
         if (window.GongzhuDay && window.GongzhuDay.settle) window.GongzhuDay.settle(d);   // 顶上的布景，跟着桌布走（?gzst=0 回旧）
-        if (GZRES) growBars(d);
+        if (match.team) TM.stage(d); else if (GZRES) growBars(d);
         renderReadyMarks(); if (online) syncEndMatch();
         dyeNames();   // 先摆好皇冠再排吃牌：以前量的时候还没有皇冠，窄屏上六字会员名那一行的吃牌会被顶到分数上
         d.querySelectorAll('.gz-res-row[data-seat], .gzb-row[data-seat]').forEach((row) => rowCaps(row, last));
@@ -3837,7 +3838,7 @@
     pig.animate([
       { transform: from, opacity: 1, easing: 'cubic-bezier(.55,0,.9,.5)' },
       { transform: 'translateY(0) rotate(4deg) scale(1.08, .82)', opacity: 1, offset: 0.62, easing: 'cubic-bezier(.3,.9,.4,1)' },
-      { transform: 'translateY(-10px) rotate(-6deg)', opacity: 1, offset: 0.8 },
+      { transform: 'translateY(-10px) rotate(-6deg)', opacity: 1, offset: 0.8, easing: 'cubic-bezier(.33,0,.67,.33)' },   // 弹起来那一下也按重力落回去
       { transform: 'none', opacity: 1 },
     ], { duration: 640, delay: at, fill: 'backwards' });
     pig.querySelectorAll('.gz-fin-dust').forEach((d, i) => d.animate([{ transform: 'translateX(0) scale(.3)', opacity: 0.9 }, { transform: 'translateX(' + (i ? 18 : -18) + 'px) scale(1.3)', opacity: 0 }],
@@ -4016,12 +4017,7 @@
         '<b class="gzb-tot gz-num ' + cls(b) + '">' + signed(b) + '</b></div></div>';
     }).join('') + '</div>';
   }
-  function teamBars(last) {
-    const now = TM.sums(match.totals), prev = now.map((x, i) => x - TM.sums(last.scores)[i]);
-    const h = roundHistory().find((x) => x.roundNo === last.roundNo - 1), pp = h ? prev.map((x, i) => x - TM.sums(h.scores)[i]) : prev;
-    const big = (...a) => Math.max(...[].concat(...a).map(Math.abs));
-    return TM.bars({ last, totals: match.totals, S: scaleFor(big(now, prev)), S0: last.roundNo <= 1 ? 500 : scaleFor(big(prev, pp)), segs: barSegs, face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) });
-  }
+  const teamBars = (last) => TM.bars({ last, totals: match.totals, face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) });
   // 这一局的斜纹从靠 0 的一头长出来（离开累计的那截：从外头往里缩回去似的淡入）
   /* 刻度（2026-12-07 用户，分两种）：0 永远在正中、两边对称 ±S；条上不标刻度数字，只看长短。
    * · 开了「到 −1000（或 ±1000）结束」：一开始就是 ±1000，−1000 处一道当猪线（±1000 两边都画）。
@@ -4130,10 +4126,10 @@
       x.animate([{ clipPath: left ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: base + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     });
   }
-  // 组队打完：两座台子各站一队，赢的高；输的那队两个人头上各落一只猪
+  // 组队打完：不排名次，赢的一队站上山头，输的一队在山脚、头上各落一只猪（样子都在 gongzhu-team-pv.js）
   function showTeamFinal() {
     const intro = !match.finShown, losers = match.losers || [];
-    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, losers, face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]), pig: pigOn() }) +
+    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, losers, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]), pig: pigOn() }) +
       '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
       d.classList.add('is-final', 'is-final-p');
       settleBox(d, true);
@@ -4141,7 +4137,7 @@
       dyeNames();
       bindSettle(d);
       if (!intro) return;
-      [...d.querySelectorAll('.gzp-pod')].sort((a, b) => a.classList.contains('is-p1') - b.classList.contains('is-p1')).forEach((p, j) => podIn(p, 120 + j * 260));
+      TM.finIn(d, podIn);
       const pigs = d.querySelectorAll('.gz-fin-pig'), sounds = [];
       pigs.forEach((p, i) => { const land = dropPig(p, 1050 + i * 160); if (!i) sounds.push([land, 'pig']); });
       runFinIntro(d, (pigs.length ? 1050 + (pigs.length - 1) * 160 + 640 : 1050) + 200, sounds);
@@ -4475,13 +4471,13 @@
           if (k === 'turnSec') draft.turnSec = v; else draft.rules[k] = v;
           paint();
         }));
-        d.querySelector('[data-act="save"]').addEventListener('click', () => {
-          closeDialog();
+        d.querySelector('[data-act="save"]').addEventListener('click', (e) => {
+          const b = e.currentTarget;
           rememberRoomCfg(draft);
           const body = { reset: false };
           if (draft.turnSec !== (g.turnSec | 0)) body.turnSec = draft.turnSec;
           if (draft.rules.end !== g.rules.end || draft.rules.expose !== g.rules.expose) body.rules = GZEXP ? { end: draft.rules.end, expose: !!draft.rules.expose } : { end: draft.rules.end };
-          onlineAct('propose', body);
+          POP.wait(b, () => onlineAct('propose', body)).then((res) => { if (res && b.isConnected) closeDialog(); });
         });
         paint();
       });
@@ -4521,9 +4517,8 @@
         d.dataset.vk = 'ask';
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelector('[data-act="send"]').addEventListener('click', (e) => {
-          e.currentTarget.disabled = true;
           online.voteWatch = -1;   // 等服务器回来那份提议，就地换成进度表
-          onlineAct('propose', { reset: true }).then((res) => { if (!res) { online.voteWatch = null; closeDialog(); } });
+          POP.wait(e.currentTarget, () => onlineAct('propose', { reset: true })).then((res) => { if (!res) { online.voteWatch = null; closeDialog(); } });
         });
       });
   }
@@ -4827,7 +4822,8 @@
           '<path d="M0 98h30" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/></svg>';
     return '<div class="gz-cf-art is-' + kind + '" aria-hidden="true">' + prop + '<div class="gz-cf-pig">' + pig + '</div></div>';
   }
-  function askConfirm(title, text, okLabel, onOk) {
+  // onOk 要等服务器的（slow）：键上跳三个点，回来了再关
+  function askConfirm(title, text, okLabel, onOk, slow) {
     const box = subBox();
     box.classList.toggle('is-cf', POP_B);
     box.innerHTML = textSuits((POP_B ? confirmArt(okLabel) : '') + '<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') +
@@ -4835,7 +4831,11 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-yes>' + (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + (CONFIRM_IC[okLabel] || CONFIRM_IC['好']) + '</svg>' : '') + esc(okLabel) + '</button></div>');
     subMask.hidden = false;
     POP.dress(box, okLabel === '结束' ? 'sun' : 'day', { w: okLabel === '离开' || okLabel === '退出' ? 250 : 0 });
-    box.querySelector('[data-yes]').addEventListener('click', () => { closeSub(); onOk(); });
+    const yes = box.querySelector('[data-yes]');
+    yes.addEventListener('click', () => {
+      if (slow) POP.wait(yes, onOk).then(() => { if (yes.isConnected) closeSub(); });
+      else { closeSub(); onOk(); }
+    });
     box.querySelector('[data-yes]').focus({ preventScroll: true });
   }
   /* ?gzdlg=b 小弹窗的画（和 confirmArt 同一个框、同一只猪）：
@@ -5268,7 +5268,7 @@
     else if (k === 'sit') watchSit();
     else if (k === 'reveal') {
       const on = !meRevealing();
-      onlineAct('reveal', { on }).then((res) => { if (res) toast(on ? '观战的人现在能看到你的手牌' : '观战的人看不到你的手牌了'); });
+      faceWait(0, () => onlineAct('reveal', { on })).then((res) => { if (res) toast(on ? '观战的人现在能看到你的手牌' : '观战的人看不到你的手牌了'); });
     }
     else if (k === 'roomhome') goHomeOnline();
     else if (k === 'scores') showScores();
@@ -7227,7 +7227,7 @@
       hostPv = GongzhuHostPv.create(GZHOST, {
         $, els, esc, faceHtml, avatarOf, toast, askConfirm, openDialog, closeDialog, snd,
         online: () => online, match: () => match, isHost, playerAt, srv, loc,
-        act: (action, body) => onlineAct(action, body),
+        act: (action, body) => onlineAct(action, body), faceWait: (seat, f) => faceWait(loc(seat), f),
         lobbyOp, hostStart, readyRoom: HOME_B, tierLabels: TIER_LABELS, tierOrder: TIER_ORDER,
         dlgB: DLG_B, dlgArt,
         pausePig: GZONL && UI_B ? pausePigHtml : null, wirePig: wirePausePig, homeIcon: HOME_IC, playIcon: PLAY_IC, goHome: () => goHomeOnline(),   // 见 GZONL
@@ -7519,6 +7519,8 @@
   // 现在开托管服务器收不收：只有一局正打着（明牌 / 出牌）才行，两局之间不行（2026-12-17 起）
   function canAutoNow() { const g = online && online.st && online.st.game; return !GZTIP || !!(g && (g.phase === 'playing' || g.phase === 'expose')); }
 
+  // 点头像的动作（托管 / 换视角 / 禁言）没有自己的键：等服务器时三个点盖在那一家的头像上。l = 桌上第几家
+  const faceWait = (l, f) => POP.wait(els.seats[l].querySelector('.gz-avatar'), f, true);
   // onFail(e)：没成时告诉叫它的地方为什么（照旧也会回 null）
   async function onlineAct(action, body, onFail) {
     const my = online;
@@ -8098,7 +8100,7 @@
   }
   function askEndMatch() {
     if (online.readySent && canUnready()) setReady(false);
-    askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'));
+    askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'), true);
   }
   function waitingText() {
     const g = online.st.game;
@@ -8113,9 +8115,8 @@
       const act = b.dataset.act;
       if (act === 'ready') toggleReady();
       if (act === 'end-match') askEndMatch();
-      if (act === 'rematch') onlineAct('rematch');
-      if (act === 'again') { b.disabled = true; onlineAct('again').then((res) => { if (!res) b.disabled = false; }); }
-      if (act === 'sit') { b.disabled = true; watchSit().finally(() => { b.disabled = false; }); }
+      if (act === 'rematch' || act === 'again') POP.wait(b, () => onlineAct(act));
+      if (act === 'sit') watchSit(null, b);
       if (act === 'quit') { if (GZLEAVE) goHomeOnline(); else askQuitOnline(); }
     }));
   }
@@ -8358,7 +8359,7 @@
         if (b.dataset.nb === 'res') { if (GZFEN) showScores(); else showSettlement(); syncNextBar(); }
         if (b.dataset.nb === 'ready') toggleReady();
         if (b.dataset.nb === 'end-match') askEndMatch();
-        if (b.dataset.nb === 'sit') { b.disabled = true; watchSit().finally(() => { b.disabled = false; }); }   // 没坐成：键要能再点
+        if (b.dataset.nb === 'sit') watchSit(null, b);
         if (b.dataset.nb === 'copy') copyText(NET.inviteUrl(online.code), '邀请链接已复制，发给朋友就能进房间');
         if (b.dataset.nb === 'qr' || b.dataset.nb === 'qrx') rcFlip(b.dataset.nb === 'qrx');
         if (b.dataset.nb === 'rules') editRulesBetween();
@@ -8451,7 +8452,7 @@
     const my = online;
     if (!my || !my.watching || seat === my.watchSeat || my.viewPending >= 0) return;
     my.viewPending = seat;
-    onlineAct('view', { seat }).finally(() => {
+    faceWait(loc(seat), () => onlineAct('view', { seat })).finally(() => {
       if (online !== my) return;
       my.viewPending = -1;
       if (my.skipVer > my.st.version && my.pollReq) my.pollReq.ctl.abort();   // 没换成：刚才丢掉的那几份再要一遍
@@ -8459,10 +8460,11 @@
     });
   }
   let sitting = false;
-  async function watchSit(seat) {
+  // b = 点的那颗键；从菜单点的没有，就用桌上那颗「坐下」
+  async function watchSit(seat, b) {
     if (!online || !online.watching || sitting) return;
     sitting = true;
-    try { await onlineAct('sit', seat == null ? {} : { seat }); } finally { sitting = false; }
+    try { await POP.wait(b || $('gzSitBtn'), () => onlineAct('sit', seat == null ? {} : { seat })); } finally { sitting = false; }
   }
 
   /* ───── 联机 · 大厅（就用牌桌本身：四个座位在原位，中间是房号 / 邀请 / 规则 / 开始） ───── */
@@ -8611,7 +8613,8 @@
   }
 
   /* ───── 大厅里房主的机器人操作：先画上去，再排队慢慢发 ─────
-   * 加 / 移除 / 换档机器人只有房主能做，结果房主自己说了算，所以点了就直接画出来（乐观更新），不等服务器那一两秒。
+   * 加 / 移除 / 换档机器人只有房主能做，结果房主自己说了算，所以点了就直接画出来（乐观更新），不等服务器那一两秒。自己的「准备」也是。
+   * 换座 / 请人离开要服务器说了算：单子先不关，键上跳三个点，回来了再关（lobbyOp 回的 promise）。
    * 规矩：
    *  · 操作按点的顺序排队，一次只发一条，上一条回来了才发下一条——服务器看到的顺序和房主点的一模一样；
    *  · 画面 = 服务器最新视图 + 队列里还没确认的操作（withOps），轮询中途送来的旧视图不会把刚加的机器人「闪掉」；
@@ -8625,6 +8628,8 @@
     for (const { action, body } of ops) {
       if (action === 'add_ai' && !players.some((p) => p.seat === body.seat)) {
         players.push({ id: 'pending_' + body.seat, nick: body.nick || '机器人', seat: body.seat, isAi: true, aiLevel: body.level, online: true, avatar: body.avatar || 'bot-navy', pending: true });
+      } else if (action === 'ready') {
+        players = players.map((p) => (p.id === st.me ? Object.assign({}, p, { ready: body.on }) : p));
       } else if (action === 'remove_ai') {
         players = players.filter((p) => !(p.seat === body.seat && p.isAi));
       } else if (action === 'set_ai') {
@@ -8675,9 +8680,10 @@
       if (i >= 0) { Object.assign(my.ops[i].body, { level: body.level }, body.nick ? { nick: body.nick, avatar: body.avatar } : null); redrawLobby(); return; }
     }
     if (action === 'start' && my.ops.some((o) => o.action === 'start')) return;
-    my.ops.push({ action, body, sent: false });
+    const back = new Promise((done) => { my.ops.push({ action, body, sent: false, done }); });
     redrawLobby();
     pumpOps(my);
+    return back;
   }
   async function pumpOps(my) {
     if (my.pumping) return;
@@ -8686,11 +8692,16 @@
       const op = my.ops[0];
       op.sent = true;
       const res = await onlineAct(op.action, op.body);
+      op.done(res);
       if (online !== my) break;
       my.ops.shift();
       if (res && op.action === 'start') my.started = true;   // 开局已成：之后再晚到的大厅快照别又去补机器人（2026-12-12 发现：会多发一条 add_ai、弹「游戏已经开始了」）
       if (!res && op.action === 'start') stopCountdown();   // 开局被拒（提示已经弹了）：留在大厅
-      if (!res) my.ops = my.ops.filter((o) => o.action !== 'start' && (op.body.seat == null || o.body.seat !== op.body.seat));
+      if (!res) my.ops = my.ops.filter((o) => {
+        const keep = o.action !== 'start' && (op.body.seat == null || o.body.seat !== op.body.seat);
+        if (!keep) o.done(null);
+        return keep;
+      });
       redrawLobby();
     }
     my.pumping = false;
@@ -8762,7 +8773,7 @@
         (d) => {
           if (DLG_B) d.classList.add('is-cf');
           d.querySelector('[data-close]').addEventListener('click', closeDialog);
-          d.querySelector('[data-act="sit"]').addEventListener('click', () => { closeDialog(); watchSit(s); });
+          d.querySelector('[data-act="sit"]').addEventListener('click', (e) => { const b = e.currentTarget; watchSit(s, b).then(() => { if (b.isConnected) closeDialog(); }); });
         });
       return;
     }
@@ -8851,10 +8862,8 @@
       }));
       d.querySelectorAll('[data-seat-act]').forEach((b) => b.addEventListener('click', () => {
         const a = b.dataset.seatAct;
-        closeDialog();
-        if (a === 'kick') lobbyOp('kick', { pid: p.id });
-        if (a === 'sit') lobbyOp('sit', { seat: s });
-        if (a === 'remove') lobbyOp('remove_ai', { seat: s });
+        if (a === 'remove') { closeDialog(); lobbyOp('remove_ai', { seat: s }); return; }
+        POP.wait(b, () => (a === 'kick' ? lobbyOp('kick', { pid: p.id }) : lobbyOp('sit', { seat: s }))).then(() => { if (b.isConnected) closeDialog(); });
       }));
     });
   }
@@ -8966,8 +8975,8 @@
           if (k === 'turnSec') draft.turnSec = v; else draft.rules[k] = v;
           d.querySelectorAll('[data-rk="' + k + '"]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         }));
-        d.querySelector('[data-act="save"]').addEventListener('click', () => {
-          closeDialog();
+        d.querySelector('[data-act="save"]').addEventListener('click', (e) => {
+          const b = e.currentTarget;
           rememberRoomCfg(draft);
           const my = online, cur = online.st.config;
           const config = {};
@@ -8975,9 +8984,14 @@
           const rules = {};
           RULE_UI.forEach(([k]) => { if (draft.rules[k] !== cur.rules[k]) rules[k] = draft.rules[k]; });
           if (Object.keys(rules).length) config.rules = rules;
-          if (!Object.keys(config).length) { redrawLobby(); return; }
-          my.cfgBusy = true;
-          onlineAct('config', { config }).then((r) => { my.cfgBusy = false; if (online !== my) return; if (!r && my.st.phase === 'lobby' && els.mask.hidden) editRoomRules(draft); else redrawLobby(); });
+          if (!Object.keys(config).length) { closeDialog(); redrawLobby(); return; }
+          my.cfgBusy = true;   // 等的时候自己把单子关了，也算还在保存
+          POP.wait(b, () => onlineAct('config', { config })).then((r) => {
+            my.cfgBusy = false;
+            if (online !== my) return;
+            if (r && b.isConnected) closeDialog();   // 没存上：单子留着，改好的还在，能再点一次
+            redrawLobby();
+          });
         });
       });
   }
@@ -9298,10 +9312,10 @@
     if (match.online) {
       if (!online || !online.inGame || online.watching) return;
       // 两局之间桌上没牌：托管着可以点头像收回，没托管时点了不再开（?gzoff=b 预览）
-      if (!match.round) { if (GZOFF && onlineAuto()) onlineAct('auto', { on: false }); return; }
+      if (!match.round) { if (GZOFF && onlineAuto()) faceWait(0, () => onlineAct('auto', { on: false })); return; }
       const on = !onlineAuto();
       if (on && !canAutoNow()) return;   // 这一局服务器那边已经打完了，桌上还在放最后一墩
-      onlineAct('auto', { on });
+      faceWait(0, () => onlineAct('auto', { on }));
       if (on && !GZMSG) toast('托管中：机器人替你出牌。点头像或手牌收回');
       return;
     }
@@ -9642,8 +9656,8 @@
     if (act === 'copy-link') copyText(NET.inviteUrl(online.code), '邀请链接已复制');
     if (act === 'rules' || act === 'rules2') showRoomRules('view');   // 房主在大厅里点 = 改规则（showRoomRules 里转给 editRoomRules）
     if (act === 'start') hostStart();
-    if (act === 'ready') { const me = online.st.players.find((p) => p.id === online.st.me); onlineAct('ready', { on: !(me && me.ready) }); }
-    if (act === 'sit') watchSit();
+    if (act === 'ready') { const me = online.st.players.find((p) => p.id === online.st.me); lobbyOp('ready', { on: !(me && me.ready) }); }
+    if (act === 'sit') watchSit(null, lb);
     if (act === 'leave') askConfirm('离开房间？', '', '离开', () => leaveOnline(null, true));
   });
 
@@ -9854,7 +9868,8 @@
       swipeB: GZSWIPE, forgetHomeRoom, forgetSolo,
       openDialog, closeDialog, toast, coverStep, esc,
       econ: () => (mePv ? mePv.econ : null),
-      expB: GZEXP, team: TM,
+      expB: GZEXP, team: TM, sheep: ART.sheep,
+      redot: () => { const m = curSolo(); $('gzCover').querySelector('[data-cover="solo"]').classList.toggle('has-dot', !!(m && (m.round || m.last))); },   // 换了玩法：「单机」上的小黄点按那种玩法有没有没打完的算
     });
   } catch (_) { coverUi = null; }
 

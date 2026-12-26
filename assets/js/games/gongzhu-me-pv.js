@@ -2055,9 +2055,12 @@
       readBar();
       new MutationObserver(readBar).observe(bar, { attributes: true, attributeFilter: ['style'] });
       const api = {
-        slow() { if (!wrap.classList.contains('is-bad')) wrap.classList.add('is-slow'); },
-        bad() { wrap.classList.add('is-bad'); wrap.classList.remove('is-slow'); St.kT = 1; kick(); },
-        calm() { wrap.classList.remove('is-slow', 'is-bad'); St.kT = 0; kick(); },
+        slow() {
+          if (wrap.classList.contains('is-bad')) return; wrap.classList.add('is-slow');
+          const h = wrap.querySelector('.gzld-hop'); if (h) h.addEventListener('animationiteration', () => wrap.classList.toggle('is-idle', wrap.classList.contains('is-slow')), { once: true });   // 猪落了地再换成「跳一下歇一会儿」，不然半空里会一下子掉下来
+        },
+        bad() { wrap.classList.add('is-bad'); wrap.classList.remove('is-slow', 'is-idle'); St.kT = 1; kick(); },
+        calm() { wrap.classList.remove('is-slow', 'is-bad', 'is-idle'); St.kT = 0; kick(); },
       };
       wrap.querySelector('.gzld-retry').addEventListener('click', () => location.reload());
       const loading = () => !old.hidden && !cover.hidden;

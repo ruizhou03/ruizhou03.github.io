@@ -103,7 +103,7 @@
     const t = W().today();
     let task = s.fw && s.fw.ready ? 1 : 0;
     if (s.tasksDay === t) Object.values(s.tasks || {}).forEach((x) => { if (x && !x.got && x.goal && x.v >= x.goal) task++; });
-    return { sign: s.ck !== t ? 1 : 0, task };
+    return { sign: (s.ck !== t ? 1 : 0) + (s.bx ? 1 : 0), task };   // bx：签到罐头还没开（签到页那个对话加的，服务器部署前恒 false）
   }
   const badge = (n) => (n ? '<em class="zmmn-n">' + n + '</em>' : '');
   const hit = (b) => { if (b) b.click(); };
