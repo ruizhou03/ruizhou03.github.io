@@ -13,7 +13,8 @@
  *   3. 每局结算：两队站在山坡两头，中间一只猪。谁领先，猪就往对面走
  *   4. 盘终：不排名次。赢的一队站在坡顶、旁边插着旗，猪在坡下守着输的一队；下面两栏是两队的分，再下面一条是每局谁多拿、多拿几分
  *   5. 复盘按「我们队比他们队多几分」来评（gongzhu-review-ai.js 的 team）
- * 还没接的：猪币（不收门票、不输不赢）、战绩 / 任务 / 勋章、联机。
+ * 联机（2026-12-26）：房间设置里的 team = 打几局，见 gongzhu.js 的 ruleRows / myRoomCfg、服务器 lib/gongzhu-room.js 的「组队」一段；朋友开房不收门票、不输不赢，同经典。
+ * 还没接的：猪币（不收门票、不输不赢）、战绩 / 任务 / 勋章。
  * 存档单独放一份，和平时那一盘互不影响；键名不带 gz. 开头，免得跟着账号同步。 */
 (function (root) {
   'use strict';
@@ -84,6 +85,12 @@
 .gztm-on .gz-seat:not(.is-turn) .gz-avatar { border-color: var(--tc, var(--tm)); box-shadow: 0 0 0 1px var(--tc, var(--tm)); }
 .gztm-on :is(.gz-seat-left, .gz-seat-right) { --tc: var(--to); --tbg: var(--to-bg); }
 .gztm-on .gz-av-face > svg > circle:first-child { fill: var(--tbg, var(--tm-bg)); }   /* 头像自带的那层圆底换成队色 */
+/* 联机等人页：位子先按两队上色（空位是同色的虚线圈） */
+.is-lobby.gztm-lb :is(.gz-seat-left, .gz-seat-right) { --tc: var(--to); --tbg: var(--to-bg); }
+.is-lobby.gztm-lb .gz-lobby-seat .gz-avatar { border-color: var(--tc, var(--tm)); }
+.is-lobby.gztm-lb .gz-lobby-seat:not(.is-empty) .gz-avatar { box-shadow: 0 0 0 1px var(--tc, var(--tm)); }
+.is-lobby.gztm-lb .gz-lobby-seat .gz-av-face > svg > circle:first-child { fill: var(--tbg, var(--tm-bg)); }
+.is-lobby.gztm-lb .gz-lobby-seat.is-empty .gz-av-face { color: var(--tc, var(--tm)); }
 /* 两队比分（2026-12-26 用户：塞在左上角拥挤、不好看）：从顶栏里挪出来自己占一行，左我方、右对方。中间一条路分成两队的颜色，猪站在分界上——
    谁领先，谁那一段就长，猪往对面走，和每局结算那只猪一个意思。电脑、平板横着时顶栏正中有空，就摆在顶栏里 */
 .gztm-sb { display: none; grid-area: bar; place-self: center; width: min(430px, 46%); height: 34px; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -335,7 +342,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
   /* ───── 主页面：一叠玩法牌（滑动、吸附） ─────
    * 翻动照百变小咪（2026-12-26 用户点名要，预览 ?gzflip=b）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点，压在中间那张后面，滑的时候逐帧立起来
-   * B：{ cover, on（现在是不是组队）, set(是不是组队), notice } */
+   * B：{ cover, on（现在是不是组队）, set(是不是组队) } */
   const MODES = ['经典', '组队'];
   const FLIP = (() => { const q = /[?&]gzflip=(\w+)/.exec(location.search); try { if (q) sessionStorage.setItem('gzflip.pv', q[1]); return (q ? q[1] : sessionStorage.getItem('gzflip.pv')) === 'b'; } catch (_) { return !!q && q[1] === 'b'; } })();
   function deck(B) {
@@ -383,11 +390,10 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       go(i, true);
     });
     const mark = () => slides.forEach((sl, i) => sl.setAttribute('aria-pressed', String(i === idx())));
-    main.addEventListener('click', (e) => {   // 正滑着就点了「单机」：按这会儿停在的那张算；组队的联机还没接
+    main.addEventListener('click', (e) => {   // 正滑着就点了「单机」：按这会儿停在的那张算
       if (!e.target.closest('[data-cover]')) return;
       const n = draw();
       if (n !== idx()) { clearTimeout(t); B.set(!!n); mark(); }
-      if (B.on() && e.target.closest('[data-cover="online"]')) { e.stopPropagation(); e.preventDefault(); B.notice({ kind: 'say', title: '组队联机暂未开放' }); }
     }, true);
     const show = () => {
       const on = !main.hidden, was = B.cover.classList.contains('has-deck');
@@ -490,6 +496,9 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     }
     paint();
   }
+
+  // 联机等人页：上队色；牌桌那套（记分那一行、格子）收掉
+  function lobby(app, on) { app.classList.toggle('gztm-lb', on); app.classList.remove('gztm-on'); if (tb) roomy(); }
 
   /* ───── 每局结算 ─────
    * B：{ last, totals, face(s), name(s) }。stage(d) 在弹窗出来以后调：猪从上一局的位置走到现在的位置，两边总分跟着滚 */
@@ -603,7 +612,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const line = (totals) => '<div class="gztm-line">' + sums(totals).map((n, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + NAME[i] + '<b class="gz-num' + tone(n) + '">' + signed(n) + '</b></span>').join('') + '</div>';
 
   root.GongzhuTeam = {
-    KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, dress,
+    KEY, sums, deck, table, lobby, bars, stage, podium, finIn, line, cardArt, dress,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪
     losers: (totals) => { const [a, b] = sums(totals); return a === b ? [] : a < b ? SIDES[0] : SIDES[1]; },

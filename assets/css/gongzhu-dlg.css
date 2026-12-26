@@ -215,8 +215,17 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzv-board .gzv-b-a.is-l5 { font-size: 16px; } .gzv-board .gzv-b-a.is-l6 { font-size: 13px; }
 /* 2026-12-16：明牌规则小牌（两局之间、大厅同一套）；大厅那排照两局之间的样子 */
 .gzv-mc.is-expose { background: #f6e3de; }
+.gzv-mc.is-n { background: #f3e6cf; } .gzv-mc.is-mode { background: #e6ecdc; }   /* 组队：打几局（同终点）、玩法 */
 .gzl-rules.gzl-cards { gap: 18px; margin: 18px auto 6px; }
 .gzl-rules.gzl-cards:not(.is-host) { cursor: default; }
+.gz-lobby-links.has-end { flex-wrap: wrap; width: 256px; margin-inline: auto; }   /* 组队时房主多一颗「重新分队」：排法同两局之间的 .gzr2-btns.has-end */
+.gz-lobby-links.has-end .gz-btn { flex: 1 1 auto; padding-inline: 12px; }
+.gz-lobby-links.has-end .gz-btn-primary { flex: 1 0 100%; }
+@media (max-height: 600px) and (max-width: 599px) {   /* 最矮的手机：三颗一排，不压到底下我的头像 */
+  .gz-lobby-links.has-end { flex-wrap: nowrap; width: auto; gap: 8px; }
+  .gz-lobby-links.has-end .gz-btn.gz-btn { flex: 0 0 auto; min-width: 0; padding: 0 11px; font-size: 15px; letter-spacing: 0.02em; }
+  .gz-lobby-links.has-end .gz-btn svg { display: none; }
+}
 
 /* ───── 联机房间的规则卡片（2026-12-23，gongzhu.js GZRS；?gzrs=0 回旧）─────
  * 等人页改规则 / 两局之间改规则 / 别人看规则 / 「房主修改了规则」同一套。
@@ -228,6 +237,7 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzrs-row { display: grid; grid-template-columns: 1.12fr 1.12fr 0.9fr 0.86fr; justify-items: center; align-items: start; }   /* 头两张底下的字长，格子给宽一点；字折成两行时牌也都从上沿对齐 */
 .gzrs-row.is-n3 { grid-template-columns: repeat(3, minmax(0, 25%)); justify-content: center; }
 .gzrs-row.is-n2 { grid-template-columns: repeat(2, minmax(0, 25%)); justify-content: center; }
+.gzrs-row:has([data-rk="n"]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* 局数：四张底下的字一样短，匀开 */
 .gzrs-c { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .gzrs-c small { font-size: 12px; line-height: 1.3; color: #3a352e; white-space: nowrap; }
 .gzrs-c .gzv-mc { width: 50px; border-radius: 9px; border-width: 2px; }
@@ -259,9 +269,17 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
   .gzrs-pick .gzl-sec { margin: 6px 0 7px; }
   .gzrs-pick .gzrs-c { gap: 6px; } .gzrs-pick .gzv-mc { width: 44px; }
 }
+/* 多了「玩法」一行（能开组队的房间）、屏又不高：玩法和明牌并排，不用往下滑 */
+@media (max-height: 720px) and (max-width: 599px) {
+  .gzrs-pick.is-m { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+  .gzrs-pick.is-m .gzrs-sec { order: 1; grid-column: 1 / -1; }
+  .gzrs-pick.is-m .gzrs-sec:first-child, .gzrs-pick.is-m .gzrs-sec:last-child { order: 0; grid-column: auto; }
+  .gzrs-pick.is-m .gzrs-row.is-n2 { grid-template-columns: 1fr 1fr; }
+}
 @media (max-height: 480px) and (min-width: 600px) {
   .gzx-dlg-b .gz-dialog.gzrs-dlg:not(.is-see) { width: min(700px, 100%); }
   .gzrs-pick { display: grid; grid-template-columns: 3fr 4.4fr 2fr; column-gap: 20px; }
+  .gzrs-pick.is-m { grid-template-columns: 2fr 3fr 4.4fr 2fr; }
   .gzrs-pick .gzrs-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .gzrs-pick .gzrs-row.is-n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gzrs-pick .gzrs-row.is-n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gzrs-pick .gzrs-row.is-n4 .gzrs-o:nth-child(-n+2) small { white-space: normal; width: 3.6em; }

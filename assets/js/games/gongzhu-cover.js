@@ -74,7 +74,7 @@
     };
     // 「对家组队」预览（?gzteam=b，gongzhu-team-pv.js）；没带开关时 A.team 是 null
     const TM = A.team, team = () => !!(TM && S.team);
-    if (TM) TM.deck({ cover, sheep: A.sheep, on: team, set: (v) => { S.team = v; pend = null; A.saveSettings(); if (A.redot) A.redot(); }, notice: (n) => window.GZ_NOTICE && window.GZ_NOTICE(n) });   // 主页面那叠玩法牌：停在哪张就是哪种玩法
+    if (TM) TM.deck({ cover, sheep: A.sheep, on: team, set: (v) => { S.team = v; pend = null; A.saveSettings(); if (A.redot) A.redot(); } });   // 主页面那叠玩法牌：停在哪张就是哪种玩法
     const row = (label, html) => '<div class="gzc-row"><span class="gzc-k">' +
       (ICON_B && ROW_IC[label] ? '<svg class="gzc-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '"><title>' + label + '</title>' + ROW_IC[label] + '</svg>' : label) +
       '</span><div class="gzc-v">' + html + '</div></div>';
@@ -243,7 +243,7 @@
      * 左边是房间里那张名帖缩小版（房号），右边「回到房间」+ 四家头像和累计分（用户不要说明小字），整张都能点。
      * 头像和分先画记着的那份（lr.seats，见 gongzhu.js homeRoomInfo），问到新的再换有变的那几格 */
     const seatHtml = (p) => !p ? '<span class="gzlv-pl"><i class="gzlv-av is-empty"></i></span>'
-      : '<span class="gzlv-pl"><i class="gzlv-av' + (p.me ? ' is-me' : '') + '">' + (p.face.startsWith('svg:') ? A.face(p.face.slice(4)) : esc(p.face)) + '</i>' +
+      : '<span class="gzlv-pl"><i class="gzlv-av' + (p.me ? ' is-me' : '') + '">' + (p.face.startsWith('svg:') ? (p.tm && TM ? TM.dress(A.face(p.face.slice(4)), p.tm - 1) : A.face(p.face.slice(4))) : esc(p.face)) + '</i>' +
         (p.total != null ? '<b class="' + (p.total < 0 ? 'neg' : p.total > 0 ? 'pos' : '') + '">' + fmt(p.total) + '</b>' : '') + '</span>';
     const seatsHtml = () => ((A.liveRoom() || {}).seats || [null, null, null, null]).map(seatHtml);
     function backHtml() {
