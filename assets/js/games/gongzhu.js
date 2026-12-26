@@ -548,6 +548,7 @@
   // 2026-12-24 跟「新手五天乐」一起上线：那以后才有的新号，没自己改过档位的一律默认入门（以前只有从教程进来的才是入门，直接点「我会玩」的默认普通，一上来就老输）
   const NEWBORN = !!(window.GongzhuStats && GongzhuStats.newborn && GongzhuStats.newborn());
   const settings = Object.assign({ tier: NEWBORN || (GZTUT_PV && !readJSON(SETTINGS_KEY)) ? 'easy' : 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
+  if (!TIER_ORDER.includes(settings.tier)) { settings.tier = 'normal'; delete settings.botTiers; }   // 存坏了、或别的版本留下的不认识的场次：以前照样开局，流水里写成「undefined场」、门票和输赢乱算（2026-12-26 刁钻测试第十七轮）
   // 玩法变体不开放（2026-12-07 用户定，只打基础玩法）：以前存过的变体一律作废，只留「终点」——单机开局、开联机房间都按基础玩法
   settings.rules = R.normalizeRules(HOME_B ? { end: (settings.rules || {}).end } : settings.rules);
   if (GZEXP && (GZEXP_NEW || typeof settings.expose !== 'boolean')) settings.expose = !GZEXP_NEW && !!(readJSON(ADV_KEY) || readJSON(SETTINGS_KEY));
@@ -9912,6 +9913,7 @@
       }
       if (l && (!ok(l.captured) || !four(l.scores, num) || !l.ctx || !Array.isArray(l.ctx.exposed) || !(l.roundNo >= 1))) return false;
       if (m.econ && !Array.isArray(m.econ.pays)) return false;
+      if (m.econ && !TIER_ORDER.includes(m.econ.tier)) m.econ.tier = 'normal';
       if (m.history && !(Array.isArray(m.history) && m.history.every((h) => h && Array.isArray(h.scores) && Array.isArray(h.captured)))) delete m.history;   // 只是「分数」里前几局的明细，坏了就不显示，牌照打
       if (m.bots && !(Array.isArray(m.bots) && m.bots.length === 3 && m.bots.every((b) => b && b.nick))) m.bots = drawBots();
     } catch (_) { return false; }
