@@ -3195,7 +3195,7 @@
     const s0 = src.hand ? a.width / b.width : Math.min(0.62, a.width / b.width);
     const c = els.center.getBoundingClientRect();
     const toC = { x: c.left + c.width / 2 - b.left - b.width / 2, y: c.top + c.height / 2 - b.top - b.height / 2 };
-    const f = flyFrames(v, seat, dx, dy, s0, !src.hand, back, toC);
+    const f = cardFrames(v, seat, dx, dy, s0, !src.hand, back, toC);
     fl.animate(f.frames, { duration: dur, fill: 'both', easing: 'linear' });
     if (bk) bk.animate([{ opacity: 1 }, { opacity: 1, offset: f.flipAt }, { opacity: 0, offset: f.flipAt }, { opacity: 0 }], { duration: dur, fill: 'both' });
     after(() => {
@@ -3206,7 +3206,7 @@
     }, dur);
   }
   // 飞行关键帧：坐标相对终点（出牌位）；甲 直线减速 / 乙 二次贝塞尔弧线、途中略鼓起 / 丙 弧线 + 歪着出手、落定转正、落桌一压 / 丁 丙 + 背面朝上飞、半路翻开
-  function flyFrames(v, seat, dx, dy, s0, fadeIn, back, toC) {
+  function cardFrames(v, seat, dx, dy, s0, fadeIn, back, toC) {
     const N = 10, frames = [];
     const arcV = v !== 'a', settle = v === 'c' || v === 'd';
     const lift = arcV ? Math.min(70, Math.hypot(dx, dy) * 0.28) : 0;

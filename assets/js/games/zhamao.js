@@ -1628,7 +1628,7 @@
   // 技能触发时猫章弹大的倍数：角上小章照旧 1.45；互换后整颗大头像只弹一点点
   const fireK = (rb) => (rb && rb.parentNode && rb.parentNode.classList.contains('is-rolecat') ? 0.3 : 1);
   // 一个元素从 from 矩形「飞」到它自己现在的位置（FLIP）；rot 起始歪多少度
-  function flipFrom(el, from, dur, rot, ease) {
+  function flyFrom(el, from, dur, rot, ease) {
     const r = el.getBoundingClientRect();
     if (!from || !r.width || fx.reduce()) return Promise.resolve();
     const dx = from.left + from.width / 2 - (r.left + r.width / 2), dy = from.top + from.height / 2 - (r.top + r.height / 2), k = from.width / r.width;
@@ -1682,7 +1682,7 @@
       const b = x.back();
       if (b) b.style.visibility = 'hidden';
       x.card.style.opacity = '0';
-      setTimeout(() => { x.card.style.opacity = ''; flipFrom(x.card, b ? b.getBoundingClientRect() : null, 420, 0); }, big ? 0 : i * 60);
+      setTimeout(() => { x.card.style.opacity = ''; flyFrom(x.card, b ? b.getBoundingClientRect() : null, 420, 0); }, big ? 0 : i * 60);
       const chip = x.it.querySelector('.zm-role-chip');
       if (!fx.reduce()) chip.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 300 + (big ? 0 : i * 60), fill: 'backwards' });
     });
