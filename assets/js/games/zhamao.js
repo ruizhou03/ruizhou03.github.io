@@ -4035,7 +4035,7 @@
       const lay = document.createElement('div');
       lay.className = 'zm-peek';
       lay.innerHTML = spots.map((p, i) => '<span class="zm-peek-lab" style="left:' + p.x + 'px;top:' + (p.y + u * 0.78) + 'px">' + labels[i] + '</span>').join('') +
-        '<button type="button"' + (game.spectator ? ' hidden' : '') + ' class="zm-btn zm-btn-primary zm-peek-ok' + (peekLimit ? ' zm-timed' : '') + '" style="left:' + c.x + 'px;top:' + (c.y + u * 1.12) + 'px">' + (peekLimit ? '<span class="zm-dlg-timer" aria-hidden="true"><i></i></span>' : '') + '<b>' + T('ui.gotit', '知道了') + '</b></button>';
+        '<button type="button"' + (game.spectator ? ' hidden' : '') + ' class="zm-btn zm-btn-primary zm-peek-ok' + (peekLimit ? ' zm-timed' : '') + '" style="left:' + c.x + 'px;top:' + (c.y + Math.max(u * 1.12, u * 0.68 + 36)) + 'px">' + (peekLimit ? '<span class="zm-dlg-timer" aria-hidden="true"><i></i></span>' : '') + '<b>' + T('ui.gotit', '知道了') + '</b></button>';
       els.fly.appendChild(lay);
       els.fly.classList.add('is-interactive');
       els.app.classList.add('is-peeking');   // 只是个状态标记。以前百变规则是牌堆下面一张小卡，窥探时会把它淡掉；现在它是铺满桌面的桌布，不再淡掉（2026-11-26 用户：窥探时百变桌布闪没了）
@@ -8659,7 +8659,7 @@
   function refreshDeck() {
     const i = modeIdx();
     dotsTo(i);
-    slides.forEach((sl, j) => sl.setAttribute('aria-pressed', String(j === i)));
+    slides.forEach((sl, j) => { sl.setAttribute('aria-pressed', String(j === i)); sl.tabIndex = j === i ? 0 : -1; });   // Tab 只停在现在这张：以前一张张走过去，浏览器跟着滚，走到「单机」时玩法已经自己变成最后那张「组队」（2026-12-26 刁钻测试）
   }
   function deckTo(i, smooth) {
     const sl = slides[i];
@@ -8684,6 +8684,16 @@
     if (!sl) return;
     const i = slides.indexOf(sl);
     if (i !== deckNearest()) { deckTo(i, true); snd('tap'); } else fx.pop(sl.firstElementChild, { scale: 1.05, dur: 220 });
+  });
+  // 电脑键盘：停在玩法牌上，按左右键换一张
+  track.addEventListener('keydown', (e) => {
+    const i = deckNearest() + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0);
+    if (!/^Arrow(Left|Right)$/.test(e.key)) return;
+    e.preventDefault();
+    if (!slides[i]) return;
+    slides[i].tabIndex = 0;
+    slides[i].focus({ preventScroll: true });
+    deckTo(i, true);
   });
   window.addEventListener('resize', () => { if (!deckEl.hidden) deckTo(modeIdx(), false); });
   const deckSync = () => requestAnimationFrame(() => deckTo(modeIdx(), false));
