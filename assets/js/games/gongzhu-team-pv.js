@@ -252,6 +252,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
    * 一张牌从下往上叠几层，每层 [样子, 画]：rock = 跟着船晃，sway = 浪左右挪；全裁在牌里 */
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
   let dkN = 0;   // 渐变的 id，一张一个
+  const SAIL = +(/[?&]gzsail=([1-4])\b/.exec(location.search) || [])[1] || 0;   // 四种小一点的帆等用户挑（2026-12-26 他嫌现在的「过于大、不好看」）：1 小硬帆 2 三角帆 3 条纹方帆 4 小旗；定了删掉其余的
   function cardArt(team, sheepSvg) {
     const F = (root.GongzhuPig || {}).flat;
     if (!F || !F.head) return [];
@@ -313,10 +314,19 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       p('M146 206C170 182 200 168 222 172S250 192 262 206Z', C.h[0]) + p('M-24 206C-8 176 14 156 36 160S78 190 104 206Z', C.h[1]) + p('M-4 206H244V320H-4Z', C.w[0]);
     const swell = (x, y, d, c) => p('M' + x + ' ' + y + 'q20-' + d + ' 40 0' + 't40 0'.repeat(7) + 'V324H' + x + 'Z', c);
 
+    const rig = () => {
+      const [c0, , dark] = C.f, CR = '#fdf3e0', line = edge(dark, 2.4), mast = (x) => ln('M' + x + ' 216V12', 7.6, WOOD) + ln('M' + x + ' 216V12', 3.2, WOOD_L);
+      if (SAIL === 1) return g('translate(120 12) scale(.69 .7) translate(-116 -12)', sail(C.f));
+      if (SAIL === 2) return mast(118) + p('M124 19C158 40 184 76 194 124Q158 134 124 126Z', c0, line) + p('M112 34C94 58 72 94 50 122Q82 131 112 125Z', CR, line);
+      if (SAIL === 4) return mast(112) + p('M116 15C136 5 154 27 190 17L175 36 190 55C154 65 136 43 116 53Z', c0, line);
+      const S = 'M66 29Q118 22 172 29C184 58 187 86 177 116Q118 126 61 116C51 86 54 58 66 29Z', yard = 'M58 29Q118 21 180 29';
+      return mast(118) + '<clipPath id="' + id + 's"><path d="' + S + '"/></clipPath>' + p(S, CR) + '<g clip-path="url(#' + id + 's)">' + p('M40 49Q118 41 200 49V72Q118 64 40 72ZM40 95Q118 88 200 95V130H40Z', c0) + '</g>' + p(S, 'none', line) + ln(yard, 6.6, WOOD) + ln(yard, 2.6, WOOD_L);
+    };
+
     // 船沿在身前：羊坐在船里（被船沿挡住下半截），猪的下巴和蹄子在船沿上面
     const b = boat();
-    const who = team ? ball(179, 162, 1.16) + b.front + head(73, 160, 1.05, 'happy', -4) + paw(33, 1.12, 4) + paw(113, 1.12, -4) : b.front + head(120, 146, 1.42, 'calm') + paw(62, 1.42, 4) + paw(178, 1.42, -4);
-    return [['', bg], ['rock', b.back + sail(C.f) + who], ['sway', swell(-46, 256, 13, C.w[1])], ['', swell(-66, 266, 14, WHITE)]];
+    const who = team ? ball(179, 162, 1.16) + b.front + head(73, 160, 1.05, 'happy', -4) + paw(33, 1.12, 4) + paw(113, 1.12, -4) : SAIL ? b.front + head(120, 154, 1.24, 'calm') + paw(69, 1.27, 4) + paw(171, 1.27, -4) : b.front + head(120, 146, 1.42, 'calm') + paw(62, 1.42, 4) + paw(178, 1.42, -4);
+    return [['', bg], ['rock', b.back + (SAIL ? rig() : sail(C.f)) + who], ['sway', swell(-46, 256, 13, C.w[1])], ['', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
     return '<span class="gztm-card"><span class="in">' + cardArt(i, sheepSvg).map(([cls, h]) => '<svg class="' + cls + '" viewBox="0 0 240 320" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>').join('') + '</span><b>' + name + '</b></span>';
