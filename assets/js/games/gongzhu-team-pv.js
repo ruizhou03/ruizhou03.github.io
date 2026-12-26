@@ -225,10 +225,10 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
   /* 玩法牌上的画（240 × 320 格）：「同舟」—— 经典是一只猪一条船，组队是猪和羊坐一条船。
    * 用户 2026-12-26 在三个方向里定了它，又在四个版本里定了「近景」：人物放大，船左右伸出画面。
-   * 猪和羊的姿势还在挑（?gzdeck=1|2|3|4，默认 1；挑完把另外三个删掉）。用户嫌过三回：长胳膊垂在船外、浅色圆头加深色尖的蹄子、趴在船沿上的人样上半身 —— 别再画成人
-   *   1 只露大脑袋  2 坐着露出圆身子，不画手  3 下巴搁在船沿、两只小蹄子扒着（和「猪币不够了」一个画法）  4 侧身站着的整只
+   * 姿势也定了：下巴搁在船沿、两只小蹄子搭着，羊不画蹄子。用户嫌过：长胳膊垂在船外、趴在船沿上的人样上半身、两只蹄子离脸太远 —— 蹄子要挨着脸，别再画成人
+   * 蹄子怎么搭还在挑（?gzdeck=1|2|3，默认 1；挑完把另外两个删掉）：1 圆蹄子搭在脸两边  2 蹄尖勾住船沿  3 两只并着垫在下巴底下
    * 一张牌从下往上叠几层，每层 [样子, 画]：in = 裁在牌里，rock = 跟着船晃，sway = 浪左右挪；不带 in 的可以探出上沿 */
-  const DK = (() => { const ok = (v) => (/^[1-4]$/.test(v) ? v : ''), q = ok((/[?&]gzdeck=(\w+)/.exec(location.search) || [])[1]); try { if (q) sessionStorage.setItem('gzdeck.pv', q); return q || ok(sessionStorage.getItem('gzdeck.pv')) || '1'; } catch (_) { return q || '1'; } })();
+  const DK = (() => { const ok = (v) => (/^[1-3]$/.test(v) ? v : ''), q = ok((/[?&]gzdeck=(\w+)/.exec(location.search) || [])[1]); try { if (q) sessionStorage.setItem('gzdeck.pv', q); return q || ok(sessionStorage.getItem('gzdeck.pv')) || '1'; } catch (_) { return q || '1'; } })();
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
   let dkN = 0;   // 渐变的 id，一张一个
   function cardArt(team, sheepSvg) {
@@ -246,17 +246,17 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const LAUGH = p('M56 100.500q14 5 28 0-1 13.500-14 13.500t-14-13.500Z', '#8a2f45') + p('M62 111q8-5 16 0-3 3-8 3t-8-3Z', '#ef8d9f') + p('M76 102.200l3 6 3.600-7.200Z', '#fffaf3');
     const face = (h) => h.replace(/(<path d="M46 32\.500C41[^>]*?)\/>/g, '$1 stroke="#8a2118" stroke-width="3" paint-order="stroke"/>').replace(/<path d="M75\.500 103\.500[^>]*>/, '').replace(/<path d="M60 102q11[^>]*>/, LAUGH);
     const head = (x, y, k, mood, r) => at(x, y, k, 70, 70, face(F.head(mood)), r);
-    const seated = (x, y, k, mood, r) => at(x, y, k, 100, 100, p('M100 88C133 88 151 114 152.500 143 153.500 166 133 178 100 178S46.500 166 47.500 143C49 114 67 88 100 88Z', SKIN, edge(LINE, 2.6)) + '<ellipse cx="100" cy="152" rx="27" ry="24" fill="#fbd3da"/>') + head(x, y - 37 * k, k * .92, mood, r);
-    const standing = (x, y, k, mood) => at(x, y, k, 80, 60, face(F.walk(mood)));
-    const paw = (x, y, k, r) => at(x, y, k, 0, 0, p('M-10.500 1V-5a10.500 10.500 0 0 1 21 0V5a10.500 8.500 0 0 1-21 0Z', SKIN, edge(LINE, 2.6)) + p('M-10.500 2q10.500-4.500 21 0V5a10.500 8.500 0 0 1-21 0Z', '#a9566b', edge('#a9566b', 2.6)) + ln('M0 6.500V13', 2, '#7d3b4e'), r);
+    // 蹄子搭在船沿上：rim = 船沿上口在 x 处的高低和斜度，蹄子顺着它放
+    const rim = (x) => { const t = (x + 19) / 282, u = 1 - t; return [u * u * 196 + 2 * u * t * 230 + t * t * 189, Math.atan2(2 * u * 34 - 2 * t * 41, 282) * 180 / Math.PI]; };
+    const HOOF = '#a9566b', DIM = '#94532b', drop = (d) => p(d, DIM, ' transform="translate(0 3.400)"' + edge(DIM, 2.2));   // drop = 底下那一小道影子
+    const MITT = 'M-14 1C-15-8-9-13.500 0-13.500S15-8 14 1C13 8.500 7 10.500 0 10.500S-13 8.500-14 1Z', NAIL = p('M-13.200 3.600C-12.600-2.600-1.900-2.800-1.100 3.200-.8 7-1.200 10.500-1.200 10.500H-8.500C-11.600 9-13.300 6.800-13.200 3.600Z', HOOF);
+    const CUFF = 'M-10.500 1V-5C-10.500-12.500-6-16 0-16S10.500-12.500 10.500-5V1Z', TOES = 'M-10.500-1.500Q0-5.500 10.500-1.500V5.500A5.500 5.500 0 0 1 5 11Q1 11 0 6.800-1 11-5 11A5.500 5.500 0 0 1-10.500 5.500Z';
+    const PAW = DK === '2' ? drop(TOES) + p(CUFF, SKIN, edge(LINE, 2.2)) + p(TOES, HOOF, edge(HOOF, 2.4)) : drop(MITT) + p(MITT, SKIN) + NAIL + g('scale(-1 1)', NAIL) + p(MITT, 'none', edge(LINE, 2.2));
+    const paw = (x, k, r, dy) => { const [y, a] = rim(x); return at(x, n1(y + dy), k, 0, 0, PAW, n1(a + r)); };
 
     // ── 羊：眼睛看着旁边的猪，嘴咧大一点；不画蹄子
     const mate = inner(sheepSvg).replace('cx="53" cy="60" r="2.6"', 'cx="50.4" cy="58.8" r="2.7"').replace('cx="69" cy="60" r="2.6"', 'cx="66.4" cy="58.8" r="2.7"').replace('M55 75Q60 80 65 75', 'M52.500 74Q60 82.500 67.500 74');
-    const circles = (a, more) => a.map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" ' + more + '/>').join('');
-    const wool = (a) => circles(a, 'fill="#b98f80" stroke="#b98f80" stroke-width="5"') + circles(a, 'fill="#fbefe4"');
     const ball = (x, y, k) => at(x, y, k, 60, 55, mate);
-    const ewe = (x, y, k) => at(x, y, k, 60, 55, wool([[42, 102, 15], [60, 106, 18], [79, 102, 15]]) + mate);   // 头那一团后面接一截身子
-    const eweSide = (x, y, k) => at(x, y, k, 80, 60, wool([[30, 52, 17], [48, 42, 18], [70, 40, 18], [90, 50, 17], [96, 68, 16], [84, 84, 17], [62, 88, 17], [40, 86, 17], [26, 72, 16], [62, 64, 28]]) + at(108, 50, .95, 60, 52, mate.replace(/^[\s\S]*?(?=<ellipse cx="31")/, '')));   // 侧身：脸去掉外面那圈羊毛
 
     // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头
     function sail([c0, c1, dark]) {
@@ -294,14 +294,11 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       p('M146 206C170 182 200 168 222 172S250 192 262 206Z', C.h[0]) + p('M-24 206C-8 176 14 156 36 160S78 190 104 206Z', C.h[1]) + p('M-4 206H244V320H-4Z', C.w[0]);
     const swell = (x, y, d, c) => p('M' + x + ' ' + y + 'q20-' + d + ' 40 0' + 't40 0'.repeat(7) + 'V324H' + x + 'Z', c);
 
-    const b = boat(), who = {
-      1: () => (team ? ball(178, 159, 1.16) + head(73, 157, 1.06, 'happy', -4) : head(120, 141, 1.46, 'calm')),
-      2: () => (team ? ewe(177, 156, 1.18) + seated(73, 150, 1.12, 'happy', -3) : seated(120, 142, 1.36, 'calm')),
-      3: () => (team ? ball(179, 158, 1.16) + head(73, 156, 1.05, 'happy', -4) : head(120, 141, 1.42, 'calm')),
-      4: () => (team ? eweSide(160, 153, 1.18) + standing(75, 158, 1.08, 'happy') : standing(117, 146, 1.4, 'calm')),
-    }[DK]();
-    const grip = DK !== '3' ? '' : team ? paw(22, 212, 1.02, 6) + paw(122, 220, 1.02, -4) : paw(42, 215, 1.25, 8) + paw(198, 212, 1.25, -10);
-    return [['in', bg], ['in rock', b.back], ['rock', sail(C.f)], ['in rock', who + b.front + grip], ['in sway', swell(-46, 256, 13, C.w[1])], ['in', swell(-66, 266, 14, WHITE)]];
+    // 船沿在身前：羊坐在船里（被船沿挡住下半截），猪的下巴和蹄子在船沿上面
+    const b = boat(), under = DK === '3', [x0, x1, k] = { 1: [[62, 178, 1.42], [33, 113, 1.12]], 2: [[63, 177, 1.42], [34, 112, 1.12]], 3: [[100, 141, 1.38], [58, 91, 1.1]] }[DK][team ? 1 : 0];
+    const paws = under ? paw(x0, k, 0, 5) + paw(x1, k, 0, 5) : paw(x0, k, 4, 4) + paw(x1, k, -4, 4);
+    const pig = team ? head(73, under ? 153 : 160, 1.05, 'happy', -4) : head(120, under ? 138 : 146, 1.42, 'calm');
+    return [['in', bg], ['in rock', b.back], ['rock', sail(C.f)], ['in rock', (team ? ball(179, 162, 1.16) : '') + b.front + (under ? paws + pig : pig + paws)], ['in sway', swell(-46, 256, 13, C.w[1])], ['in', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
     return '<span class="gztm-card">' + cardArt(i, sheepSvg).map(([cls, h]) => {
