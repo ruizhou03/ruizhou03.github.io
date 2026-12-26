@@ -919,12 +919,13 @@
    * 档位名写成 teamEasy / teamNormal / teamHard，走同一个 policyForTier / exposerForTier。 */
   const mateOf = (seat) => (seat + 2) % 4;
   function teamUtil(scores, s) { return (scores[s] + scores[mateOf(s)] - scores[(s + 1) % 4] - scores[(s + 3) % 4]) / 2; }
-  // 队友正赢着这一轮、我没这门：能不垫猪就不垫，返回剩下能出的牌；否则 null
+  // 队友正赢着这一轮：我没这门时不垫猪；跟 ♠ 时队友出的是 ♠K / ♠A，也先出别的 ♠（2026-12-26：原来只管垫牌，跟 ♠ 照样把猪压给队友）。返回剩下能出的牌；否则 null
   function sparePig(r, seat) {
     const t = trickState(r);
     if (!t || t.topSeat !== mateOf(seat)) return null;
     const legal = R.legalFor(r, seat);
-    if (legal.length < 2 || !legal.includes(PIG) || r.hands[seat].some((c) => suitOf(c) === t.lead)) return null;
+    if (legal.length < 2 || !legal.includes(PIG)) return null;
+    if (r.hands[seat].some((c) => suitOf(c) === t.lead) && !(t.lead === SPADE && t.topRank > rankOf(PIG))) return null;
     return legal.filter((c) => c !== PIG);
   }
   // 出牌策略不认「只准挑这几张」：先把猪从手里拿掉再问它
