@@ -353,12 +353,15 @@
   const NICK_W = 12;
   // 看不见的字（韩文填充符、盲文空白、软连字符……）：整个名字会像没写，和服务器 validateNick 一份（2026-12-26 刁钻测试）
   const NICK_BLANK = /[\u00AD\u034F\u115F\u1160\u17B4\u17B5\u180E\u2060-\u206F\u2800\u3164\uFFA0]/;
-  const nickW = (v) => [...v].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f || (GZNM6 && /[MW]/.test(ch)) ? 2 : GZNM6 && /[A-Z]/.test(ch) ? 1.5 : 1), 0);
+  // 复制名字时带来的零宽字、方向控制符：看不见，留着没有用处，打进来就去掉（服务器也去）。「🙋‍♀️」里的胶水（\u200D）、表情样式符、肤色不去，也不占宽度（2026-12-26 刁钻测试）
+  const NICK_ZERO = /[\u200B\u200C\u200E\u200F\u202A-\u202E\uFEFF]/g;
+  const NICK_GLUE = /[\u200D\uFE0F\u{1F3FB}-\u{1F3FF}]/gu;
+  const nickW = (v) => [...v.replace(NICK_GLUE, '')].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f || (GZNM6 && /[MW]/.test(ch)) ? 2 : GZNM6 && /[A-Z]/.test(ch) ? 1.5 : 1), 0);
   // 不合格回要显示的那句话，合格回 ''；orig = 原来的名字（老名字超了也照样能存，只是改头像时别卡住）
   function nickErr(v, label, orig) {
     label = label || '名字';
     if (!v) return '';
-    if (NICK_BLANK.test(v)) return label + '不能有特殊符号';
+    if (NICK_BLANK.test(v) || !v.replace(NICK_ZERO, '').replace(NICK_GLUE, '')) return label + '不能有特殊符号';
     if (!GZNAME) return [...v].length > 12 || /[<>&"'/\\]/.test(v) ? label + '最多 12 个字，不能有特殊符号' : '';
     if (/[<>&"'/\\]/.test(v)) return label + '不能有特殊符号';
     return v !== orig && nickW(v) > NICK_W ? label + '最多 6 个字' : '';
@@ -369,9 +372,11 @@
     const orig = inp.value;
     const cut = () => {
       if (inp.value === orig) return;
+      const raw = inp.value.replace(NICK_ZERO, '');
       let v = '';
-      for (const ch of inp.value) { if (nickW(v + ch) > NICK_W) break; v += ch; }
-      if (v !== inp.value) { inp.value = v; over(); }
+      for (const ch of raw) { if (nickW(v + ch) > NICK_W) break; v += ch; }
+      if (v !== raw) v = v.replace(/\u200D+$/, '');   // 截在组合表情中间：别留半截胶水
+      if (v !== inp.value) { inp.value = v; if (v !== raw) over(); }
     };
     // 打满了还往里打：输入框描红、抖一下，下面露一行「最多 6 个字」，1.6 秒后收起（2026-12-16 用户：要有反馈、说明别写多）
     let tip = null, tm = 0;
@@ -7167,7 +7172,7 @@
     [/^房间已满/, 'eye', '房间已满', '请换一个房间'],
     [/^观战的人太多了/, 'eye', '观战人数已满', '请稍后再试'],
     [/^这个昵称房间里已经有人用了/, 'say', '名字已被使用', '请换一个名字'],
-    [/^昵称 1/, 'say', '名字不符合要求', '1–12 个字，不能有特殊符号'],
+    [/^昵称最多/, 'say', '名字不符合要求', '最多 6 个字，不能有特殊符号'],
     [/^四个座位都坐满/, 'say', '座位未坐满', '四个座位坐满后才能开始'],
     [/^至少要 2 个人/, 'say', '至少需要两名玩家', '请邀请朋友加入'],
     [/^这个座位已经有人了/, 'say', '该座位已有人'],
@@ -9338,7 +9343,7 @@
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     let err = null;
-    for (const v of [nick, nick && nick.slice(0, 11) + '2', nick && nick.slice(0, 11) + '3', '']) {
+    for (const v of [nick, nick && [...nick].slice(0, 11).join('') + '2', nick && [...nick].slice(0, 11).join('') + '3', '']) {
       try { return { res: await NET.join(code, v, 'play') }; } catch (e) { err = e; if (!v || !(e && (e.error === 'nick_taken_in_room' || e.error === 'bad_nick'))) break; }
     }
     return { err };

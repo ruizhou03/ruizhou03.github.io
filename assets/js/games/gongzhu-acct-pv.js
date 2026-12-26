@@ -88,10 +88,10 @@
    * 或新设备的「游客xxxxxx」顶掉。所以档案里的名字排在账号名 / 游客名前面 */
   const profNick = (d) => J(d ? d['gz.profile.v1'] : ls.get('gz.profile.v1'), {}).nick || '';
   /* 2026-12-23 用户：名字上限 6 个字（汉字算 1 个、字母数字算半个），12-16 定上限以前起的超长老名字截到前 6 个字，不清空重起。
-   * 只看长度，不碰上限以内的名字；「我的」/ 牌桌读的 gz.profile.v1 一起改 */
+   * 只看长度，不碰上限以内的名字；「我的」/ 牌桌读的 gz.profile.v1 一起改。组合表情里的胶水、样式符、肤色不占宽度（同 gongzhu.js nickW） */
   function trimNick(v) {
     let out = '', n = 0;
-    for (const ch of v) { n += ch.codePointAt(0) > 0x2e7f ? 2 : 1; if (n > 12) return out.trim() || v; out += ch; }
+    for (const ch of v) { n += /[\u200D\uFE0F\u{1F3FB}-\u{1F3FF}]/u.test(ch) ? 0 : ch.codePointAt(0) > 0x2e7f ? 2 : 1; if (n > 12) return out.trim() || v; out += ch; }
     return v;
   }
   (function keepNick() {
