@@ -51,6 +51,11 @@
 .gztm-card svg { overflow: visible; } .gztm-card > .in { overflow: hidden; border-radius: calc(var(--rd) - 1.5px); clip-path: inset(0 round calc(var(--rd) - 1.5px)); }
 .gztm-card > b { position: absolute; left: 0; right: 0; bottom: 4.200%; text-align: center; color: #1d1b18; font: 700 calc(var(--mw) * .132)/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .14em; text-indent: .14em; }
 .gztm-card svg * { animation: none !important; }
+/* 牌永远不半透明：两张叠着，上面那张一透明，底下那张的边就露出来（用户 2026-12-26 点牌时看到的）。旁边那张要淡，就在它自己上面盖一层纸色（.fog，连底边那条黑的一起盖住）；
+   按下去也不照全游戏那套变淡（gz-pr，见 gongzhu.css），改成压暗一点 */
+.gztm-card > .fog, .gztm-card::after { position: absolute; inset: -1.5px -1.5px -4.5px; border-radius: var(--rd); background: var(--gz-paper, #f3eee3); opacity: 0; pointer-events: none; }
+.gztm-card > .fog { will-change: opacity; } .gztm-card::after { content: ''; background: #1d1b18; }
+.gztm-slide.gz-pr { opacity: 1 !important; } .gztm-slide.gz-pr > .gztm-card::after { opacity: .12; }
 /* 停在中间那张：船绕着吃水线轻轻晃，后面那道浪左右挪一点（都是整层动，不重画）；滑开就停在原处，不弹回去 */
 .gztm-card .rock { transform-origin: 50% 80%; animation: gztm-rock 7s ease-in-out infinite paused; }
 .gztm-card .sway { animation: gztm-sway 9s ease-in-out infinite paused; }
@@ -312,7 +317,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     return [['', bg], ['rock', b.back + rig(C.f) + who], ['sway', swell(-46, 256, 13, C.w[1])], ['', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
-    return '<span class="gztm-card"><span class="in">' + cardArt(i, sheepSvg).map(([cls, h]) => '<svg class="' + cls + '" viewBox="0 0 240 320" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>').join('') + '</span><b>' + name + '</b></span>';
+    return '<span class="gztm-card"><span class="in">' + cardArt(i, sheepSvg).map(([cls, h]) => '<svg class="' + cls + '" viewBox="0 0 240 320" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>').join('') + '</span><b>' + name + '</b><i class="fog"></i></span>';
   }
 
   /* 剪影（2026-12-26 用户：每个模式要有自己的剪影，像百变小咪那样）：经典 = 首屏那只猪和羊，组队 = 帆船 + 船舵。
@@ -330,7 +335,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   }
 
   /* ───── 主页面：一叠玩法牌（滑动、吸附） ─────
-   * 翻动照百变小咪（2026-12-26 用户点名要）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点，压在中间那张后面，滑的时候逐帧立起来
+   * 翻动照百变小咪（2026-12-26 用户点名要）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点（盖纸色，不是半透明），压在中间那张后面，滑的时候逐帧立起来
    * B：{ cover, on（现在是不是组队）, set(是不是组队) } */
   const MODES = ['经典', '组队'];
   function deck(B) {
@@ -340,7 +345,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     box.className = 'gztm-deck';
     box.innerHTML = '<div class="gztm-track" role="group" aria-label="玩法">' + MODES.map((t, i) => '<button type="button" class="gztm-slide" data-i="' + i + '" aria-label="' + t + '">' + cardHtml(i, t, B.sheep) + '</button>').join('') + '</div><div class="gztm-dots" aria-hidden="true"><i></i><i></i></div>';
     main.before(box);
-    const track = box.firstElementChild, slides = [...track.children], dots = [...box.lastElementChild.children], bg = B.cover.querySelector('.gzme-bg');
+    const track = box.firstElementChild, slides = [...track.children], fogs = slides.map((sl) => sl.querySelector('.fog')), dots = [...box.lastElementChild.children], bg = B.cover.querySelector('.gzme-bg');
     let sil = null;
     if (bg && bg.children.length > 1) { sil = document.createElement('div'); sil.className = 'gztm-sil'; sil.setAttribute('aria-hidden', 'true'); sil.innerHTML = silHtml(bg); bg.before(sil); }
     const snd = (k) => { if (root.GongzhuAudio) root.GongzhuAudio.sfx(k); };
@@ -351,8 +356,8 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       slides.forEach((sl) => {
         const d = (mid(sl) - c) / (sl.offsetWidth || 1), a = Math.min(1, Math.abs(d));
         sl.style.transform = 'translateY(' + (a * 16).toFixed(1) + 'px) rotate(' + (Math.max(-1.4, Math.min(1.4, d)) * 7).toFixed(2) + 'deg) scale(' + (1 - .26 * a).toFixed(3) + ')';
-        sl.style.opacity = (1 - .42 * a).toFixed(3);
-        sl.style.zIndex = String(10 - Math.round(a * 4));
+        fogs[slides.indexOf(sl)].style.opacity = (.42 * a).toFixed(3);
+        sl.style.zIndex = sl === slides[near] ? 2 : 1;   // 离中间近的那张在上面，正好滑到一半时换
         sl.classList.toggle('is-now', a < .02);
       });
       dots.forEach((x, i) => x.classList.toggle('is-on', i === near));
