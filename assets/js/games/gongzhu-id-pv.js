@@ -208,6 +208,7 @@
       if ($('pw2').value !== v) { say('两次输入的密码不一致', 'pw2'); return; }
       const gid = get('gz.gid.v1') || '';
       if (!/^[1-9]\d{6}$/.test(gid)) { say('网络不可用，请稍后再试'); return; }   // 拱猪号还没从服务器要到
+      if (pwGift() && !room()) { say('未能保存，手机空间不足'); return; }   // 手机存满了：设完那 2,000 记不上、以后也不会再送，先不设（2026-12-26 刁钻测试）
       const r = await send(() => authApi('gz-pw-set', { gid, pw: v, old, renew: true, nick: get('gz.nick.v1') || '' }));
       if (r.j.error === 'bad_old') { show('old'); if (old) say(why(r), 'old'); return; }   // 邮箱验证过太久了，或者密码刚在别处改过：回去输原密码
       if (r.s !== 200 || !r.j.ok) { say(why(r)); return; }
@@ -278,6 +279,8 @@
   }
 
   const PW_ERR = { pw_short: '密码需至少 6 位', pw_letter: '密码需包含字母', pw_long: '密码最多 64 位', gid_has_account: '这个拱猪号已有账号，请直接登录', gid_taken: '这个拱猪号已有账号，请直接登录', gid_not_yours: '网络不可用，请稍后再试', bad_old: '原密码错误', bad_gid: '网络不可用，请稍后再试' };
+  // 手机里还写得下一笔流水、一份账号资料吗
+  function room() { const k = 'gzacct.room'; let ok = true; try { localStorage.setItem(k, 'x'.repeat(600)); } catch (_) { ok = false; } try { localStorage.removeItem(k); } catch (_) { /* */ } return ok; }
   // 手机空间满了，登录没存下来（auth.js hasRoom）：说一声，返回 true
   function noRoom(r) {
     if (!r || r.error !== 'storage_full') return false;

@@ -787,7 +787,8 @@
       const s = read(); s.mdp = s.mdp || {};
       if ((s.mdp[o.sid] | 0) >= o.tier) return 0;
       s.mdp[o.sid] = o.tier; s.mds = s.mds || {}; s.mds[o.sid] = Math.max(s.mds[o.sid] | 0, o.tier);
-      s.coins += o.n; s.led.push({ t: Date.now(), why: '勋章 · ' + o.name, n: o.n }); write(s); ledTrk(s, '勋章', o.n); paintChip();
+      s.coins += o.n; s.led.push({ t: Date.now(), why: '勋章 · ' + o.name, n: o.n }); if (!write(s)) return 0;   // 手机存满了没记上：不演到账，这枚下次再弹、再发
+      ledTrk(s, '勋章', o.n); paintChip();
       return o.n;
     }
     /* 整页弹一枚（照百变小咪 badgeShow）：深色蒙版、光芒转、彩纸炸开、勋章转着落定；上面铜银金三颗小章这档亮起；
@@ -820,7 +821,8 @@
         setTimeout(() => {
           if (closed) return;
           const n = mdPay(o);
-          if (n) flyCoins(rw, bal, b0, b0 + n);
+          if (!n) return;
+          flyCoins(rw, bal, b0, b0 + n);
           setTimeout(() => { if (!rw.isConnected) return; rw.classList.add('is-spent'); rw.insertAdjacentHTML('afterbegin', '<span class="ok">' + CHECK + '</span>'); }, reduce() ? 0 : 1100);
         }, reduce() ? 0 : 700);
         const t0 = Date.now();
