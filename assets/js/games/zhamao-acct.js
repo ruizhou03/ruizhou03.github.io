@@ -84,6 +84,11 @@
     swapping = true;
     try { return await swap0(o, got); } catch (_) { return 'net'; } finally { swapping = false; }
   }
+  /* 本机摆着的单机局 / 联机房间是谁的：先前退出的人留下的、还没过期的也在这里（各自认主人，别人看不到「继续」「回到房间」）。
+   * 换号时别收进现在这个人的清单里；换过去的正是他，就接着给他（2026-12-26 刁钻测试第二十一轮：退出 → 别人登录 → 再换回来，打到一半的局和房间都没了） */
+  const whose = (k) => { const x = J(ls.get(KEEP[k]), null); const w = x && (k === 'room' ? x.who : x.wt && x.wt.who); return /^a:./.test(w || '') ? w : ''; };
+  const left = (o) => { const r = {}; ['game', 'room'].forEach((k) => { const w = whose(k); r[k] = !w || w === o ? ls.get(KEEP[k]) : null; }); return r; };
+  const back = (o, t) => { const r = {}; ['game', 'room'].forEach((k) => { if (!t[k] && whose(k) === o) r[k] = ls.get(KEEP[k]); }); return r; };
   async function swap0(o, got) {
     const a = A(), me = owner();
     if (!a || !a.swapSession) return 'busy';
@@ -106,7 +111,8 @@
     freeze();
     t = list().find((x) => x.o === o) || t;
     let l = list();
-    if (me) l = upsert(l, Object.assign({ o: me, rt: (a.getRefreshToken && a.getRefreshToken()) || '' }, face(), { prof: ls.get(KEEP.prof), game: ls.get(KEEP.game), room: ls.get(KEEP.room) }));
+    if (me) l = upsert(l, Object.assign({ o: me, rt: (a.getRefreshToken && a.getRefreshToken()) || '' }, face(), { prof: ls.get(KEEP.prof) }, left(me)));
+    t = Object.assign({}, t, back(o, t));
     l = upsert(l, { o, rt: '', prof: null, game: null, room: null });   // 换过去以后，凭证在 site.auth 里轮换，这里不留旧的
     putList(l);
     const nick = t.nick || (s.user && s.user.nick) || '';
@@ -153,11 +159,12 @@
     freeze();
     // 另一个百变小咪标签页走的 swapTo 已经收好、摆好了（CUR 已是新的）；只有没人收过才收
     if (/^a:/.test(was) && /^a:/.test(now) && cur !== now) {
-      const t = list().find((x) => x.o === now) || { o: now };
+      let t = list().find((x) => x.o === now) || { o: now };
+      t = Object.assign({}, t, back(now, t));
       // 名字头像：zhamao.js 一打开就把共用昵称（已是新账号的）写进了 zm.profile.v1，所以上一个人的以清单里随手记的为准
       const w = list().find((x) => x.o === was) || {}, p0 = J(ls.get(KEEP.prof), {});
       const wasProf = w.nick || w.av ? JSON.stringify(Object.assign({}, p0, { nick: w.nick || p0.nick, avatar: w.av || p0.avatar })) : ls.get(KEEP.prof);
-      let l = upsert(list(), { o: was, prof: wasProf, game: ls.get(KEEP.game), room: ls.get(KEEP.room) });
+      let l = upsert(list(), Object.assign({ o: was, prof: wasProf }, left(was)));
       l = upsert(l, { o: now, prof: null, game: null, room: null });
       putList(l);
       const u = user(), nick = t.nick || (u && u.nick) || '';
