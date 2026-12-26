@@ -483,6 +483,12 @@
     const kept = isAcct && !sameOwner && !samePig && !ls.get(MV) && await keepGuest(m);
     if (owner() !== o || frozen || choosing) return;
     if (HAND && isAcct && dirty && !bootClean && !fresh(local) && !sameOwner && summary(local).g === 0) return takeAcct(local, sv, o, kept);
+    // 没登录的老玩家存档被清空、没重开页面就又打了几局（一盘没打完）：直接接回原来那份，不问——选错一下老进度就没了（2026-12-26 刁钻测试）
+    if (!isAcct && !sameOwner && !fresh(local) && summary(local).g === 0 && !(summary(local).vip > vnow()) && summary(sv.data).g > 0) {
+      await keepCopy(local);
+      if (owner() !== o || frozen || choosing) return;
+      return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+    }
     if (kept) {   // 游客号有进度 = 换了个号，弹「已切换账号」（两个号的余额放一起翻没意义）；游客号是空的 = 老玩家在新设备登录，照旧弹「进度回来了」
       const sw = !fresh(local); setMig('0');
       return apply(sv.data, sw || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) },
@@ -557,7 +563,7 @@
 
   // ── 站长补偿：写进账本 / 会员，确认到账，刷新后弹卡 ──
   async function grants(list) {
-    setTimeout(ensureGid, 1500);
+    setTimeout(() => ensureGid().then(() => { if (SWON) note(); }), 1500);   // 有了拱猪号再记进清单：刚登录、还没重开过页面的也认得
     if (giftReload) {   // 要刷新的：登录礼那张卡留到刷新后再弹
       giftReload = false;
       if (giftNow) { giftNow = false; putFlash({ k: 'gift', n: GIFT }); }
@@ -701,9 +707,10 @@
     mb.insertAdjacentHTML('beforeend', '<button type="button" class="sa-resend gzac-edit" hidden>修改</button>');
     const edit = mb.lastElementChild;
     edit.addEventListener('click', () => {
-      const v = mail.value;
+      const v = mail.value, t = $('sa-title').textContent;
       clearInterval(cdT);
       login();
+      $('sa-title').textContent = t;   // login() 会把标题写回「注册 / 登录账号」：绑定邮箱 / 重新登录时照旧
       mail.value = v; mail.classList.remove('is-bad'); code.classList.remove('is-bad');
       setTimeout(() => { mail.focus(); try { mail.setSelectionRange(v.length, v.length); } catch (_) { /* type=email 不支持 */ } }, 60);
     });
@@ -722,7 +729,7 @@
       let bad = '';
       if (/验证码邮件已发送/.test(v)) { er.textContent = '验证码已发送至 ' + (mail.value || ''); er.className = 'sa-error ok'; countdown(); }
       else if (/验证码不正确|验证码不对/.test(v)) { if (v !== '验证码不对或已过期') er.textContent = '验证码不对或已过期'; bad = 'code'; }
-      else if (/有效邮箱/.test(v)) bad = 'mail';
+      else if (/有效邮箱|未绑定账号/.test(v)) bad = 'mail';
       code.classList.toggle('is-bad', bad === 'code'); mail.classList.toggle('is-bad', bad === 'mail');
       busy = false;
     }).observe(er, { childList: true, characterData: true, subtree: true });
@@ -1135,8 +1142,12 @@
    *   'd.<设备号>' = 游客进度备份在这个设备号下；'a' = 这台设备上是登录账号在玩。
    * 只在本机有真进度、且刚成功备份到服务器时写，新冒出来的空号不会盖掉它 */
   const MEMO = 'gzmemo';
+  /* 「切换账号」清单也另记一份（2026-12-26 刁钻测试：存档被清空、再登回账号，清单里那个游客号就没了，进度还在服务器上却点不回去；
+   * 只设过密码的，请他登录时也得自己记得 7 位拱猪号）。只记号、名字、头像、设没设密码、邮箱的头两个字，不记登录凭证。n = 最后在这里玩的账号 */
+  const MEMOL = 'gzmemol';
   let relogin = false;
-  function idb(write, val) {
+  function idb(write, val, key) {
+    key = key || MEMO;
     return new Promise((res) => {
       const done = (v) => { clearTimeout(tm); res(v); }, tm = setTimeout(() => res(null), 1200);
       try {
@@ -1146,7 +1157,7 @@
         r.onsuccess = () => {
           try {
             const tx = r.result.transaction('kv', write ? 'readwrite' : 'readonly'), st = tx.objectStore('kv');
-            const q = write ? (val == null ? st.delete(MEMO) : st.put(val, MEMO)) : st.get(MEMO);
+            const q = write ? (val == null ? st.delete(key) : st.put(val, key)) : st.get(key);
             tx.oncomplete = () => { done(write ? true : q.result || null); r.result.close(); };
             tx.onerror = () => done(null);
           } catch (_) { done(null); }
@@ -1154,7 +1165,7 @@
       } catch (_) { done(null); }
     });
   }
-  const memoCookie = (v) => { document.cookie = MEMO + '=' + (v == null ? '; max-age=0' : encodeURIComponent(v) + '; max-age=34560000') + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); };
+  const memoCookie = (v, key) => { document.cookie = (key || MEMO) + '=' + (v == null ? '; max-age=0' : encodeURIComponent(v) + '; max-age=34560000') + '; path=' + (key ? '/toolbox/gongzhu/' : '/') + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); };
   function memoWrite(data) {
     if (fresh(data || snapshot())) return;
     const u = user(), d = did();
@@ -1164,20 +1175,34 @@
   }
   function memoSet(v) { try { memoCookie(v); } catch (_) { /* */ } idb(true, v).catch(() => {}); }
   function memoClear() { try { memoCookie(null); } catch (_) { /* */ } idb(true, null).catch(() => {}); }
-  async function memoRead() {
-    const ck = (document.cookie.match(/(?:^|;\s*)gzmemo=([^;]+)/) || [])[1];
+  async function memoRead(key) {
+    const ck = (document.cookie.match(new RegExp('(?:^|;\\s*)' + (key || MEMO) + '=([^;]+)')) || [])[1];
     if (ck) { try { return decodeURIComponent(ck); } catch (_) { /* */ } }
-    return idb(false);
+    return idb(false, null, key);
+  }
+  const mailTip = (m) => String(m || '').replace(/^(.{1,2})[^@]*(@.+)$/, '$1***$2');
+  function memoList() {
+    if (ls.get(LIST) == null) return;   // 还没有清单 / 刚被清空：别拿空的盖掉
+    const w = meta().owner || '', l = swList().slice(-6).map((x) => [x.o, x.gid || '', x.nick || '', x.av || '', x.pw ? 1 : 0, x.mail ? mailTip(x.mail) : x.tip || '']);
+    const v = l.length ? JSON.stringify({ n: !loggingOut && w.startsWith('a:') ? w : '', l }) : null;
+    try { memoCookie(v, MEMOL); } catch (_) { /* */ }
+    idb(true, v, MEMOL).catch(() => {});
+  }
+  // 存档被清空、清单也没了：照另记的那份补回来（账号的要再输一次密码）。返回最后在这里玩的账号
+  function memoBack(v) {
+    const m = J(v, {}), l = (Array.isArray(m.l) ? m.l : []).filter((x) => Array.isArray(x) && /^[ad]:[\w.:-]{2,80}$/.test(x[0] || ''));
+    if (l.length && ls.get(LIST) == null) ls.set(LIST, JSON.stringify(l.map((x) => ({ o: x[0], gid: x[1], nick: x[2], av: x[3], pw: x[4], tip: x[5] }))));
+    return l.some((x) => x[0] === m.n) ? m.n : '';
   }
   // 打开时：本机是空存档、又没登录，但记得以前在这里玩过 → 游客：换回原来的设备号，sync 把备份拉回来；账号：请他登录
-  const LOST = 'gzacct.lost';   // 这台设备上原来有登录账号的进度、被清掉了，还没登回来
+  const LOST = 'gzacct.lost';   // 这台设备上原来有登录账号的进度、被清掉了，还没登回来：是哪个账号（不知道就是 '1'）
   let lostNow = false;
   async function recall() {
     if (user()) { ls.del(LOST); return; }
     if (!fresh(snapshot()) && meta().owner) { if (ls.get(LOST)) relogin = true; return; }   // 有同步记录 = 这份就是这台设备自己的；没有 = 存档被清过、之后又玩了几局
-    const v = await memoRead();
+    const [v, l] = await Promise.all([memoRead(), memoRead(MEMOL)]), n = memoBack(l);
     if (!v) return;
-    if (v === 'a') { relogin = lostNow = true; ls.set(LOST, '1'); return; }
+    if (v === 'a') { relogin = lostNow = true; ls.set(LOST, n || '1'); return; }
     const old = v.startsWith('d.') ? v.slice(2) : '';
     if (old && /^[\w.:-]{4,80}$/.test(old) && old !== did()) { ls.set('gs.did.v1', old); setMeta({}); }
   }
@@ -1190,8 +1215,10 @@
       const x = Object.assign({}, swList().find((y) => y.o === w)); x.gid = ls.get(GID) || x.gid || '';
       return x.o && (x.gid || x.mail) ? x : {};
     }
-    return relogin || ls.get(MV) ? {} : null;
+    return relogin || ls.get(MV) ? swList().find((y) => y.o === ls.get(LOST) && (y.gid || y.tip)) || {} : null;
   }
+  // 「登录接着玩」里点登录：认得是哪个号就只让他输密码（或收验证码），不认得走外层那个（带「拱猪号 / 邮箱」两栏）
+  function loginBack() { const x = lapsed(); if (x && x.o && root.GongzhuSw) root.GongzhuSw.again(); else root.GongzhuAcct.login(); }
   // 请他登录接着玩：只在本机存档是空的、登录才拿得回进度时弹（2026-12-25 用户：进度还在就别弹）。一次打开只问一次
   let reloginAsked = false;
   function askRelogin(turn) {
@@ -1204,7 +1231,7 @@
     const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
       '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>以后再说</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩', 'day');
     m.dataset.relogin = '1';   // 登上了就自己收掉
-    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); root.GongzhuAcct.login(); } });   // 走外层那个：带「拱猪号 / 邮箱」两栏
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); loginBack(); } });
   }
 
   // 从桌面图标打开：第一次送猪币；iPhone 上是空存档又没登录 → 请他登录接回进度
@@ -1215,7 +1242,7 @@
       if (FL && !turn) { FL.add({ id: 'login', tier: 'who', ord: 1, when: () => !user() && fresh(snapshot()) && !frozen, show: () => homeOpened(1) }); return true; }
       const m = mask(loginArt() + '<b class="gzme-low-t">登录接着玩</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>当新号玩</button><button type="button" class="gzmp-btn is-pri" data-login>登录</button></div>', '登录接着玩', 'day');
-      m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); root.GongzhuAcct.login(); } });   // 走外层那个：带「拱猪号 / 邮箱」两栏
+      m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-later]')) close(m); else if (e.target.closest('[data-login]')) { close(m); loginBack(); } });
       return true;
     }
     const a = J(ls.get(ACCT), {});
@@ -1426,7 +1453,7 @@
    * 前三步哪步不成都原地不动，还是原来的账号。 */
   const LIST = 'gzacct.list', SWAP = 'gzacct.swap', OUT = 'gzacct.out', ROOM = ['gongzhu.online.v1', 'gongzhu.leftRoom.v1'];
   const SWON = !/[?&]gzsw=0/.test(location.search);
-  const putList = (l) => ls.set(LIST, JSON.stringify(l));
+  const putList = (l) => { ls.set(LIST, JSON.stringify(l)); memoList(); };
   function swList() {
     const l = J(ls.get(LIST), []), g = user() && ls.get(MIG) === '1' ? 'd:' + (ls.get('gs.did.anon.v1') || '') : '';   // 这个游客号已经并进账号了：不再单独列
     return (Array.isArray(l) ? l : []).filter((x) => x && /^[ad]:./.test(x.o || '') && x.o !== g);
@@ -1441,7 +1468,7 @@
     if (!SWON || pendReset || !gd || gd.startsWith('a_') || m.owner !== g) return null;
     for (let i = 0; i < 3; i++) {
       const d = snapshot(), h = hashOf(d), blank = fresh(d);
-      if (blank && !d[GID]) return null;             // 刚打开、连拱猪号都还没有：没有可留的
+      if (blank && (!d[GID] || lostNow)) return null;   // 刚打开、连拱猪号都还没有；或者是存档被清空才冒出来的空号：没有可留的
       if (!blank && h !== m.hash) { const x = await flushGuest(gd, m.rev || 0, d); if (!x || !x.ok) return null; }
       if (hashOf(snapshot()) !== h) continue;        // 存的时候又变了：再存一次
       const pf = J(d['gz.profile.v1'], {}), room = ROOM.map((k) => ls.get(k));
@@ -1611,7 +1638,7 @@
     });
     const first = sync();
     if (FL) FL.hold(first, 6000);   // 第一次对账没回来前，后面的都先等着（断网最多等 6 秒）
-    first.then(() => { if (!frozen) { syncedDone(); if (SWON) note(); } });   // frozen = 换了存档、马上要刷新页面
+    first.then(() => { if (!frozen) { syncedDone(); if (SWON) { note(); memoList(); } } });   // frozen = 换了存档、马上要刷新页面
     first.then(keepTicket);
     setInterval(keepTicket, 60000);
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去

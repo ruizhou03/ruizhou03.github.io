@@ -145,8 +145,9 @@
       if (x) {
         t.insertAdjacentHTML('afterend', '<div class="gzsw-to"><i>' + face(x.av) + '</i><b>' + esc(x.nick) + '</b>' + (x.gid ? '<small>拱猪号 ' + esc(x.gid) + '</small>' : '') + '</div>');
         ov.classList.add('gzsw-known');
-        if (mail && x.mail) mail.value = x.mail;
-        if (x.pw || !x.mail) { id.value = x.gid || ''; setTimeout(() => pw.focus(), 90); } else tab('mail');
+        if (mail && x.mail) mail.value = x.mail; else if (mail && x.tip) mail.placeholder = x.tip;
+        if (x.pw || !(x.mail || x.tip)) { id.value = x.gid || ''; setTimeout(() => pw.focus(), 90); } else tab('mail');
+        window.SiteAuth.known = true;   // 要登的是已经有的号：邮箱没绑过账号就说没有，别注册一个新号换上去
       }
       const mo = new MutationObserver(() => { if (ov.classList.contains('open')) return; mo.disconnect(); A().off(); plain(); id.value = ''; sb.textContent = '登录'; });
       mo.observe(ov, { attributes: true, attributeFilter: ['class'] });

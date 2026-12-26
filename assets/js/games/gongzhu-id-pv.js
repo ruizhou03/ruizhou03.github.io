@@ -359,6 +359,7 @@
     const $ = (id) => document.getElementById(id);
     const card = document.querySelector('#sa-overlay .sa-card'), title = $('sa-title'), form = $('sa-form');
     if (!card || !title || !form) return;
+    if (Auth()) Auth().known = false;   // 新开的登录框：没绑过账号的邮箱照旧能注册
     let sw = card.querySelector('.gzid-sw'), idf = card.querySelector('.gzid-form');
     if (!sw) {
       sw = document.createElement('div');
@@ -373,14 +374,14 @@
         '<button type="submit" class="sa-submit">登录</button>' +
         '<button type="button" class="gzid-forgot" data-forgot>忘记密码</button>';
       sw.after(idf);
-      sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); });
+      sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { Auth().known = false; show(b.dataset.t); } });
       const id = idf.querySelector('#gzid-in-id'), pw = idf.querySelector('#gzid-in-pw'), err = idf.querySelector('[data-err]');
       id.addEventListener('input', () => { id.value = id.value.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '').slice(0, 7); err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
       pw.addEventListener('input', () => { err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
       idf.addEventListener('click', (e) => {
         const eye = e.target.closest('[data-eye]');
         if (eye) { const s = pw.type === 'password'; pw.type = s ? 'text' : 'password'; eye.innerHTML = s ? IC.eyeOff : IC.eye; }
-        else if (e.target.closest('[data-forgot]')) show('mail');
+        else if (e.target.closest('[data-forgot]')) { Auth().known = true; show('mail'); }   // 忘了密码：邮箱要绑过账号才行，没绑过的别悄悄注册成新号（2026-12-26 刁钻测试）
       });
       idf.addEventListener('submit', (e) => {
         e.preventDefault();

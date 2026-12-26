@@ -8894,6 +8894,7 @@
     while (online === my && my.ops.length) {
       const op = my.ops[0];
       op.sent = true;
+      if (op.action === 'reteam') op.body.v = my.base.version;   // 同一下送到两次时，服务器靠它认出第二次，不会换过去又换回来
       const res = await onlineAct(op.action, op.body);
       op.done(res);
       if (online !== my) break;
@@ -9391,7 +9392,7 @@
     await wait(Acct.who, 4000);
     bump(0.5);
     if (sess) {
-      const r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) ? 'gone' : null)), sleep(4000).then(() => null)]);
+      const r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) ? 'gone' : null)), sleep(sess.code === code ? 12000 : 4000).then(() => null)]);   // 回自己坐着的房间：NET.once 会自己再试几次，等它
       if (r === 'gone') { NET.clearSession(sess.token); sess = null; }
       else if (sess.code === code) {   // 就是我还坐着的那个房间：接回去；「回到主页面」时替我开的托管收回来
         if (!r) { out('连不上服务器，过一会儿再试'); return; }
