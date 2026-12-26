@@ -37,6 +37,7 @@
     need_two_humans: '至少要 2 个人才能开，叫个朋友来',
     kick_mid_round: '这一局打完才能请人离开，先托管吧',
     room_capacity: '现在开的房间太多了，过一会儿再来',
+    moved: '已在其他设备进入房间',
   };
   /* 没送到 / 没回音（net）、服务器出错正在重启（5xx）才算网络问题（2026-12-22 边界排查）：以前不认识的拒绝、
    * 画界面时自己的代码出错，也一律说成「网络」，玩家照着去查网络、查不出来 */
@@ -232,7 +233,21 @@
     try { const p = JSON.parse(localStorage.getItem('gz.profile.v1') || 'null'); if (p && typeof p.avatar === 'string' && p.avatar) o.avatar = p.avatar; } catch (_) { /* ignore */ }
     const vt = window.GongzhuNet.myVt ? window.GongzhuNet.myVt() : null;
     if (Number.isInteger(vt)) o.vt = vt;
+    o.inst = inst();
     return o;
+  }
+  /* 是哪一个浏览器（2026-12-26 用户定：登录着的人换设备进来接回原座位，原来那台退出）。登录以后 deviceId 是账号号，每台设备都一样，
+   * 分不出是换了设备还是同一个浏览器又开了一页；所以另记一串随机的，登录、换号都不动它。存不进去就这一页用着。
+   * 名字不能以 gz. / gongzhu. 开头：那两种会跟着账号同步到别的设备（gongzhu-acct-pv.js synced），两台就成同一个了 */
+  let instMem = '';
+  function inst() {
+    let v = instMem;
+    try { v = v || localStorage.getItem('gznet.inst.v1') || ''; } catch (_) { /* ignore */ }
+    if (!/^[\w-]{8,40}$/.test(v)) {
+      v = 'i' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+      try { localStorage.setItem('gznet.inst.v1', v); } catch (_) { /* ignore */ }
+    }
+    return (instMem = v);
   }
 
   window.GongzhuNet = {
