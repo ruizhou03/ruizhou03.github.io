@@ -361,6 +361,8 @@ window.__zmLazyBrains = function () {
 <script>window.ZM_BUILD = "{{ site.time | date: '%s' }}";</script>
 <script src="/assets/js/games-shell/identity.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/gongzhu-avatars.js?v={{ site.time | date: '%s' }}"></script>
+<!-- 连点的第二下只认原来那颗键（2026-12-26，?zmtap=0 关）：要排在别的游戏脚本前面 -->
+<script src="/assets/js/games/zhamao-tap.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-rules.js?v={{ site.time | date: '%s' }}"></script>
 <!-- 机器猫的五份「大脑」（训练出的网络，压缩后一共约 40 万字节，占这一页脚本四成）不再挡首屏（2026-11-30 用户：国内下得慢）：
      这里只占位（type 不是脚本，浏览器不下；离线保存照样按 src 把它们收进去），进度条跑完进主菜单后才在后台下，
