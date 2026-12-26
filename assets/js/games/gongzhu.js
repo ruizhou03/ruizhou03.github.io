@@ -15,7 +15,7 @@
   const ADV_KEY = 'gz.tutadv.v1';        // 学过进阶教程（明牌）
   const EXPOSE_TIP_KEY = 'gz.exposetip.v1';   // 正式对局里第一次碰到明牌的小提示，出过一次就不再出
   const STORE_KEY = 'gz.match.v1';
-  const TM = window.GongzhuTeam || null;   // 「对家组队」预览（?gzteam=b，gongzhu-team-pv.js）：没带开关时是 null，下面凡是 TM / match.team 的地方都不走
+  const TM = window.GongzhuTeam || null;   // 组队玩法（gongzhu-team-pv.js，?gzteam=0 关）：没加载到时是 null，下面凡是 TM / match.team 的地方都不走
   const CAPS_KEY = 'gz.roundcaps.v1';   // 联机「每局得分」里各家吃了什么（见 keepRoundCaps）
   const SETTINGS_KEY = 'gz.settings.v1';
   const VERSION = '20261101d';   // 加了规则开关和亮牌，局面结构变了，旧存档作废
@@ -578,6 +578,7 @@
     if (teamOn()) {
       match.team = { n: [1, 3, 6, 9].includes(settings.econN) ? settings.econN : 6, tier: settings.tier };
       match.rules = R.normalizeRules(Object.assign({}, match.rules, { end: 'none', expose: !!settings.expose }));
+      trk('g0', { m: 'team', t: match.team.tier, n: match.team.n });
       applySoloIdentity();
       return;
     }
@@ -3430,7 +3431,7 @@
     match.history = (match.history || []).concat([match.last]);   // 每局得分：这一盘每一局的分和各家吃了什么
     match.round = null;
     match.over = R.isMatchOver(match.totals, match.rules, match.roundNo);
-    if (match.team) { match.over = match.roundNo >= match.team.n; if (match.over) match.losers = TM.losers(match.totals); }
+    if (match.team) { match.over = match.roundNo >= match.team.n; if (match.over) { match.losers = TM.losers(match.totals); trk('g1', { m: 'team', t: match.team.tier, w: teamLead(match.totals) > 0 ? 1 : 0, r: match.roundNo }); } }
     // 积分场：一盘固定 8 局；每局打完当场入账（扣入场 + 按分差换积分），结算页上再演一遍金币飞进余额
     if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
       const e = match.econ;

@@ -16,7 +16,7 @@
  *   led   松露流水一笔 {w 原因, n 增减, b 之后余额}
  *   code  兑换码 {ok 1 成功 / 0 没这个码 / 2 领过了 / 3 过期, c 成功时的码}
  *   tut   教程 {k basic/adv/short, a start/step/skip/quit/done/leave, s 第几段讲解, tr 第几墩}
- *   g0 / g1  单机开一盘 {t 场次, n 局数, f 门票} / 一盘打完 {m solo/net, t 场次, rk 名次, r 局数}
+ *   g0 / g1  单机开一盘 {t 场次, n 局数, f 门票} / 一盘打完 {m solo/net, t 场次, rk 名次, r 局数}；组队（单机）两条都带 m: team，g1 不写名次，写 w 我方赢没赢 1/0
  *   hide  离开页面（切走 / 关掉）{s 这次待了几秒} */
 (function (root) {
   'use strict';
