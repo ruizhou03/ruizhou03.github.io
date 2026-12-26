@@ -16,8 +16,10 @@
   const dayAt = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY);
   const partsOf = (d) => { const u = new Date(d * DAY); return [u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCDay()]; };
   const dayStart = (d) => { const p = partsOf(d); return new Date(p[0], p[1], p[2]).getTime(); };   // 当地零点
-  const mdS = (d) => { const p = partsOf(d); return (p[1] + 1) + '/' + p[2]; };
-  const mdL = (d) => { const p = partsOf(d); return (p[1] + 1) + '月' + p[2] + '日'; };
+  // 快一年以前的日子带上年份：隔了一年回来，「2月10日」会被看成前几天（2026-12-26 刁钻测试第十二轮）。t = 今天
+  const OLD = 300;
+  const mdS = (d, len) => { const p = partsOf(d); return len > OLD ? p[0] + '/' + (p[1] + 1) : (p[1] + 1) + '/' + p[2]; };   // 横轴上的；len = 整条轴几天，长的一律写「年/月」
+  const mdL = (d, t) => { const p = partsOf(d); return ((t == null ? dayAt(Date.now()) : t) - d > OLD ? p[0] + '年' : '') + (p[1] + 1) + '月' + p[2] + '日'; };
   const wk = (d) => '周' + '日一二三四五六'[partsOf(d)[3]];
   const hm = (t) => { const x = new Date(t); return x.getHours() + ':' + String(x.getMinutes()).padStart(2, '0'); };
 
@@ -167,16 +169,16 @@
     }
     const days = today - from + 1, every = Math.ceil(days / 100), sum = new Map();   // 超过 100 天：几天并成一个点
     list.forEach((it) => sum.set(it.day, (sum.get(it.day) || 0) + it.n));
-    if (before) out.pts.push({ x: 0, v, n: 0, at: mdL(from - 1), lead: true });
+    if (before) out.pts.push({ x: 0, v, n: 0, at: mdL(from - 1, today), lead: true });
     let acc = 0, d0 = from;
     for (let d = from; d <= today; d++) {
       const n = sum.get(d) || 0; v += n; acc += n;
       if ((today - d) % every) continue;
-      out.pts.push({ x: (d - from + 0.5) / days, v, n: acc, at: d0 === d ? (d === today ? '今天' : mdL(d) + ' ' + wk(d)) : mdL(d0) + '–' + mdL(d) });
+      out.pts.push({ x: (d - from + 0.5) / days, v, n: acc, at: d0 === d ? (d === today ? '今天' : mdL(d, today) + ' ' + wk(d)) : mdL(d0, today) + '–' + mdL(d, partsOf(d)[0] === partsOf(d0)[0] ? d : today) });
       acc = 0; d0 = d + 1;
     }
     const gap = days <= 7 ? 1 : Math.ceil(days / 5);
-    for (let d = today; d >= from; d -= gap) out.xt.unshift({ x: (d - from + 0.5) / days, label: d === today ? '今天' : mdS(d) });
+    for (let d = today; d >= from; d -= gap) out.xt.unshift({ x: (d - from + 0.5) / days, label: d === today ? '今天' : mdS(d, days) });
     return out;
   }
 
@@ -301,9 +303,9 @@
         of(/场入场/).map((x) => ln('fe', say(x, it), x.n)).join('') + '</div></div></div>';
     }
     function rowHtml(it, o) {
-      const sub = [o.day ? (it.day === o.today ? hm(it.t) : it.day === o.today - 1 ? '昨天 ' + hm(it.t) : mdL(it.day)) : hm(it.t)], game = it.cat === 'game' && !it.loose;
+      const sub = [o.day ? (it.day === o.today ? hm(it.t) : it.day === o.today - 1 ? '昨天 ' + hm(it.t) : mdL(it.day, o.today)) : hm(it.t)], game = it.cat === 'game' && !it.loose;
       if (game) sub.push(it.rounds + (it.plan && it.rounds < it.plan ? ' / ' + it.plan : '') + ' 局', it.quit ? '中途离开' : RANK[it.rank]);
-      if (typeof it.d === 'number' && it.d !== it.day && it.cat === 'sign') sub.push(mdL(it.d));
+      if (typeof it.d === 'number' && it.d !== it.day && it.cat === 'sign') sub.push(mdL(it.d, o.today));
       if (it.tag) sub.push(it.tag);
       if (it.vip) sub.push('会员 +' + fmt(it.vip));
       const g = o.full && game && it.parts.length > 1, on = g && o.open.has(it.key);
@@ -479,7 +481,7 @@
         if (it.day !== d) {
           if (d != null) h += '</ul>';
           d = it.day;
-          h += '<div class="gzlg-day"><span>' + (d === b.today ? '今天' : d === b.today - 1 ? '昨天' : mdL(d)) + '<small>' + wk(d) + '</small></span><b class="' + cls(sum.get(d)) + '">' + sgn(sum.get(d)) + '</b></div><ul class="gzlg-ul">';
+          h += '<div class="gzlg-day"><span>' + (d === b.today ? '今天' : d === b.today - 1 ? '昨天' : mdL(d, b.today)) + '<small>' + wk(d) + '</small></span><b class="' + cls(sum.get(d)) + '">' + sgn(sum.get(d)) + '</b></div><ul class="gzlg-ul">';
         }
         h += rowHtml(it, { full: true, today: b.today, open: opened, fresh });
       });

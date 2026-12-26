@@ -467,7 +467,7 @@
 .gzdy.is-new { --pg: 58px; --pin: 38px; --tx: 31px; flex: none; min-height: 0; height: clamp(236px, 40vh, 390px); }
 .gzdy.is-new .sun { right: 6%; top: 34%; width: 118px; height: 118px; }
 .gzdy.is-new .sp { left: max(36px, calc(50% - 280px)); right: max(106px, calc(50% - 280px)); bottom: 8px; } .gzdy.is-new .who { margin-left: calc(var(--pg) * -.5 - 3px); }
-.gzdy.is-new .sp::before { content: ''; position: absolute; left: -300%; right: -300%; top: calc(100% - 1px); height: 10px; background: ${CREAM}; }
+.gzdy.is-new .sp::before { content: ''; position: absolute; left: -900%; right: -900%; top: calc(100% - 1px); height: 10px; background: ${CREAM}; }
 .gzdy.is-new .hd .lf { font-size: 14px; font-weight: 700; color: ${RED}; font-variant-numeric: lining-nums; }
 .gzdy.is-new .sp em { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; } .gzdy.is-new .sp em.is-end { width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid #c99a3a; background: #fbe6ae; }
 .gzdy.is-new .sp em.is-end.on { border-color: ${RED}; background: ${RED}; box-shadow: inset 0 0 0 2px #fbe6ae; }

@@ -1303,7 +1303,7 @@
           if ((g.today - q) % ev) continue;
           pts.push({ x: (q - from + 1) / len, v, n: acc, at: dayW(q) + (q < g.today - 1 ? ' ' + T.wk(q) : '') }); acc = 0;
         }
-        for (let q = g.today, gap = len <= 6 ? 1 : Math.ceil(len / 5); q >= from; q -= gap) xt.unshift({ x: (q - from + 1) / len, label: q === g.today ? '今天' : T.s(q) });
+        for (let q = g.today, gap = len <= 6 ? 1 : Math.ceil(len / 5); q >= from; q -= gap) xt.unshift({ x: (q - from + 1) / len, label: q === g.today ? '今天' : T.s(q, len) });
         const raw = n / 2.4, k = Math.pow(10, Math.floor(Math.log10(raw))), st = Math.max(10, [1, 2, 2.5, 5, 10].map((q) => q * k).find((q) => q >= raw)), ys = [];
         for (let y = 0; ; y += st) { ys.push(y); if (y >= n) break; }
         return { n, pts, xt, ys };
