@@ -534,13 +534,13 @@
       const g = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, has = (f) => { try { return !!f(); } catch (_) { return -1; } };
       const k = [today(), g(KEY), g('gz.stats.v1'), has(A.stats), has(() => DAYP())];   // 后两样：战绩、签到页的脚本晚到，到了要重算
       if (nwV && k[1] && k.every((x, i) => x === nwK[i])) return nwV;
-      let ts;
+      let ts, rl;
       let bx = 0;
-      try { ts = taskState(summary()); bx = tkzSt(read()).filter((z) => z.st === 'ready').length; } catch (_) { return { sign: 0, task: 0 }; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
+      try { ts = taskState(summary()); bx = tkzSt(read()).filter((z) => z.st === 'ready').length; rl = rlFree(read()); } catch (_) { return { sign: 0, task: 0 }; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
       const s = read(), t = today();
       let n = bx;
       tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
-      nwK = k; nwV = { sign: signedOn(s, t) && !wkDue(s) ? 0 : 1, task: n };
+      nwK = k; nwV = { sign: signedOn(s, t) && !wkDue(s) ? 0 : 1, task: n + rl, day: n };   // day = 只数每日任务和木箱；task 再加上能白领的救济粮（2026-12-26 刁钻测试：「福利」写着 1，外头「任务」上没有）
       return nwV;
     }
     const claimable = () => { const n = news(); return n.sign + n.task; };
@@ -1061,7 +1061,7 @@
       if (TASK) {
         const ready = (g) => rows.filter((x) => x[3] === g && !(s.tasks && s.tasks[x[0]] === t) && (ts[x[0]] || [0, 1])[0] >= (ts[x[0]] || [0, 1])[1]).length;
         // 没选过：哪栏有可领就先看哪栏，都没有看「对局」
-        const rl = TKS && AD && ADP && RELIEF ? reliefInfo(s) : null, rlOk = rl && rl.need && rl.left > 0 && !rl.ad ? 1 : 0;
+        const rl = TKS && AD && ADP && RELIEF, rlOk = rlFree(s);
         const TABS = rl ? TK_TABS.concat([['a', '福利']]) : TK_TABS, cnt = (g) => (g === 'a' ? rlOk : ready(g));
         const left = (g) => g === 'a' || rows.some((x) => x[3] === g && !(s.tasks && s.tasks[x[0]] === t));
         const cur = tkTab || (TABS.find(([g]) => cnt(g)) || (TKS && TABS.find(([g]) => left(g))) || TABS[0])[0];   // 排好序的（TKS）：都没有可领就看还有没做完的那栏
@@ -2222,6 +2222,8 @@
       const rl = s.rl || {}, used = rl.d === today() ? rl.n | 0 : 0, first = !rl.f;
       return { first, amt: RL_EACH, left: Math.max(0, RL_DAY - used), ad: AD && used >= 1, need: s.coins < RL_UNDER };   // 每天第一次免费，后两次看广告
     }
+    // 「福利」那栏的红数字：救济粮这会儿能不能白领（不用看广告的那次）
+    const rlFree = (s) => { if (!(TKS && AD && ADP && RELIEF)) return 0; const r = reliefInfo(s); return r.need && r.left > 0 && !r.ad ? 1 : 0; };
     function claimRelief() {
       const s = read(), r = reliefInfo(s);
       if (!r.need || !r.left) return 0;
@@ -2303,7 +2305,7 @@
         // 2026-12-25 用户：第几次也画成任务页那种进度条。领完了也留着，不然刚涨一格就没了
         const used = RL_DAY - r.left, rows = (r.need || got ? row('领救济粮<small>' + COIN + '<b>+' + fmt(r.amt) + '</b><span class="br"><i style="width:' + rlPart(used, RL_DAY) + '"></i></span><em class="n">' + used + ' / ' + RL_DAY + '</em></small>', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
           row('每日签到', signedToday(s) ? '已完成' : '', 'sign') +
-          (news().task > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
+          (news().day > 0 ? row('每日任务', '', 'task') : '');   // 有达成没领的任务才列
         const pri = (off, k, t) => '<button type="button" class="gzmp-btn is-pri' + (off ? ' is-off' : '') + '" data-rl="' + k + '">' + t + '</button>';
         const body = '<b class="gzme-low-t">' + title + '</b>' +
           rlBar(s.coins, need, o.mode === 'mid' ? '下一局' : ROOM_NAME[o.tier] + '场', !(ok && s.coins > 0)) +
