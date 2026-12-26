@@ -1577,6 +1577,16 @@
     frozen = true; loggingOut = true; clearTimeout(timer); clearTimeout(syncT); clearTimeout(swT);
     swT = setTimeout(() => location.reload(), e.key === OUT ? 8000 : 200);
   });
+  // 离开网页再按「返回」回来：浏览器（苹果、微信都会）把原来那一页整个冻住再解冻，冻着的时候收不到上面这个通知。
+  // 中间在别处换了账号 / 花了猪币 / 打完了这一盘 → 这一页手里全是旧的，停笔、刷新；什么都没变就原样接着用（2026-12-26 刁钻测试第四轮）
+  const stamp = () => (ls.get(SWAP) || '') + '|' + hashOf(snapshot());
+  let left = '';
+  root.addEventListener('pagehide', () => { left = stamp(); });
+  root.addEventListener('pageshow', (e) => {
+    if (!e.persisted || !left || frozen || left === stamp()) return;
+    frozen = true; loggingOut = true; clearTimeout(timer); clearTimeout(syncT);
+    location.reload();
+  });
 
   // ── 启动 ──
   function cover() { const c = document.getElementById('gzCover'); return c && !c.hidden && document.querySelector('.gz-app.is-cover'); }
