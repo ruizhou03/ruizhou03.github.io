@@ -186,6 +186,7 @@
     return { ok: true, user: r.data.user };
   }
 
+  function needBind() { var me = SiteAuth.getUser(); return !SiteAuth.takeover && !!(me && me.gzPassword && !me.email && SiteAuth.getToken()); }
   var SiteAuth = {
     getToken: function () { return lsGet(K_TOKEN); },
     getRefreshToken: function () { return lsGet(K_REFRESH); },
@@ -236,15 +237,16 @@
     },
 
     verifyEmailCode: async function (email, code) {
-      // 拱猪号 + 密码的账号（没邮箱）来验证邮箱 = 把邮箱绑到这个号上（2026-12-22；邮箱已是别的账号的，服务器照常登进那个账号）
-      var me = SiteAuth.getUser(), bind = !SiteAuth.takeover && !!(me && me.gzPassword && !me.email && SiteAuth.getToken());
+      // 拱猪号 + 密码的账号（没邮箱）来验证邮箱 = 把邮箱绑到这个号上（2026-12-22；邮箱已是别的账号的，服务器回 email_taken，不会换过去）
+      var bind = needBind();
       var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : { email: email, code: code }, bind);
       return afterAuth(r);
     },
 
     // 用 Google ID token 登录，或在首次验证时创建账号。
     loginWithGoogle: async function (idToken) {
-      var r = await post('/auth?action=google', { idToken: idToken });
+      var bind = needBind();   // 只有拱猪号 + 密码的账号点 Google = 绑到这个号上，不是登录别的号
+      var r = await post('/auth?action=google', bind ? { idToken: idToken, bind: true } : { idToken: idToken }, bind);
       return afterAuth(r);
     },
 
