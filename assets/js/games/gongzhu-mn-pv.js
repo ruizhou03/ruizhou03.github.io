@@ -104,9 +104,12 @@
 .gzmn-tl b { font-size: 14px; font-weight: 700; letter-spacing: .06em; padding-left: .06em; }
 .gzmn-it small { font-size: 13px; color: #a57a1f; font-variant-numeric: lining-nums; }
 @media (max-height: 740px) { .gzmn .gzmn-it { min-height: 46px; } }
-@media (max-width: 340px), (max-height: 600px) { .gzmn .gzmn-it { min-height: 40px; } }
-@media (max-height: 600px) { .gzmn-in { padding-top: 14px; } .gzmn-me > i { width: 60px; height: 60px; } .gzmn .gzmn-me { gap: 5px; } .gzmn hr, .gzmn-hd + hr { margin: 5px 12px; } .gzmn .gzmn-tl button { gap: 3px; padding: 5px 0; } }
-@media (max-height: 520px) { .gzmn-in { padding-top: 10px; padding-bottom: 8px; } .gzmn-hd { flex-direction: row; align-items: center; justify-content: center; padding-left: 36px; } .gzmn .gzmn-me { flex-direction: row; padding: 0; max-width: 62%; text-align: left; } .gzmn-me > i { width: 46px; height: 46px; } .gzmn .gzmn-me b { padding-left: 0; } .gzmn .gzmn-gid { margin: 0; padding: 3px 4px 3px 8px; } .gzmn-hd:has(.gzmn-re) { flex-wrap: wrap; } .gzmn hr, .gzmn-hd + hr { margin: 4px 12px; } }
+/* 矮手机（iPhone SE、微信里的小屏）收紧，「切换账号」不用滑就看得见；以前只管到 600，601～687 要滑几十像素才有它（2026-12-26 刁钻测试） */
+@media (max-height: 690px) { .gzmn-in { padding-top: 14px; padding-bottom: 8px; } }
+@media (max-width: 340px), (max-height: 665px) { .gzmn .gzmn-it { min-height: 40px; } }
+@media (max-height: 665px) { .gzmn-me > i { width: 60px; height: 60px; } .gzmn .gzmn-me { gap: 5px; } .gzmn hr, .gzmn-hd + hr { margin: 5px 12px; } .gzmn .gzmn-tl button { gap: 3px; padding: 5px 0; } }
+@media (max-height: 576px) { .gzmn-me > i { width: 50px; height: 50px; } .gzmn .gzmn-it { min-height: 38px; } .gzmn hr, .gzmn-hd + hr { margin: 4px 12px; } }
+@media (max-height: 520px) { .gzmn-in { padding-top: 10px; } .gzmn-hd { flex-direction: row; align-items: center; justify-content: center; padding-left: 36px; } .gzmn .gzmn-me { flex-direction: row; padding: 0; max-width: 62%; text-align: left; } .gzmn-me > i { width: 46px; height: 46px; } .gzmn .gzmn-me b { padding-left: 0; } .gzmn .gzmn-gid { margin: 0; padding: 3px 4px 3px 8px; } .gzmn-hd:has(.gzmn-re) { flex-wrap: wrap; } .gzmn hr, .gzmn-hd + hr { margin: 4px 12px; } }
 @media (prefers-reduced-motion: reduce) { .gzmn, .gzmn-bg, #gzCover .gz-cover-btns[data-cover-step="main"] { animation: none !important; } .gzmn.is-off, .gzmn-bg.is-off { transition: none; } }
 
 /* 「我的」拆开（gongzhu-me-pv.js SPLIT）：各留各的卡片；顶栏右边 = 余额（同商店 / 会员中心），「商店」「兑换」两颗都在菜单里了 */
