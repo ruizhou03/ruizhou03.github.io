@@ -28,7 +28,7 @@
   const TM = '#2f5d8a', TM_D = '#234a70', TM_L = '#e6eef5';   // 我方：和百变小咪组队的第一队同一个蓝
   const TO = '#c7772e', TO_D = '#94521a', TO_L = '#fdeedb';   // 对方：和百变小咪组队里的橙同一个。红绿是分数的正负，金是会员和冠军，都不能用；小字用深的那个才看得清
 
-  const BG = ['#93b5da', '#f0bf85'];   // 头像底色：两队的浅一档。比百变小咪的蓝深一点，云朵、浅蓝小机器人才不会融进去
+  const BG = ['#9fb5ce', '#e6c7a4'];   // 头像底色：两队的浅一档、压低饱和度（用户嫌艳）。蓝别再提亮，云朵、浅蓝小机器人会融进去
 
   const css = document.createElement('style');
   css.textContent = `
@@ -44,15 +44,16 @@
 .gztm-slide:focus-visible { outline: none; } .gztm-slide:focus-visible .gztm-card { outline: 3px solid var(--gz-seal, #b4392c); outline-offset: 3px; }
 /* 一张牌 = 一幕景铺满 + 主角站在上面、探出上沿 + 底下白地写名字，和弹窗同一套样子（gongzhu-pop.js） */
 .gztm-card { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: 3 / 4; --rd: calc(var(--mw) * .092); border-radius: var(--rd); background: #fffdf8; border: 1.5px solid #1d1b18; box-shadow: 0 3px 0 #1d1b18, 0 14px 26px rgba(29, 27, 24, .14); }
-.gztm-card > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.gztm-card > .in, .gztm-card svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
 .gztm-card > .in { overflow: hidden; border-radius: calc(var(--rd) - 1.5px); clip-path: inset(0 round calc(var(--rd) - 1.5px)); }
 .gztm-card > b { position: absolute; left: 0; right: 0; bottom: 4.200%; text-align: center; color: #1d1b18; font: 700 calc(var(--mw) * .132)/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .14em; text-indent: .14em; }
-.gztm-card.is-c > b { bottom: auto; top: 50%; height: 14%; margin-top: -9.300%; display: grid; place-items: center; font-size: calc(var(--mw) * .112); color: #fffdf8; background: var(--bd); box-shadow: 0 -2.500px 0 #fffdf8, 0 2.500px 0 #fffdf8; }
 .gztm-card svg * { animation: none !important; }
-/* 停在中间那张：船绕着吃水线轻轻晃（整层转，不重画） */
-.gztm-card.is-a > .hero { transform-origin: 50% 80%; }
-.is-now > .gztm-card.is-a > .hero { animation: gztm-rock 3.4s ease-in-out infinite alternate; }
-@keyframes gztm-rock { from { transform: rotate(-.9deg); } to { transform: rotate(1.1deg) translateY(.5%); } }
+/* 停在中间那张：船绕着吃水线轻轻晃，后面那道浪左右挪一点（都是整层动，不重画）；滑开就停在原处，不弹回去 */
+.gztm-card .rock { transform-origin: 50% 80%; animation: gztm-rock 7s ease-in-out infinite paused; }
+.gztm-card .sway { animation: gztm-sway 9s ease-in-out infinite paused; }
+.is-now > .gztm-card :is(.rock, .sway) { animation-play-state: running; }
+@keyframes gztm-rock { 0%, 100% { transform: none; animation-timing-function: ease-out; } 25% { transform: rotate(1deg); } 75% { transform: rotate(-1deg); animation-timing-function: ease-in; } }
+@keyframes gztm-sway { 0%, 100% { transform: none; animation-timing-function: ease-out; } 25% { transform: translateX(-3.500%); } 75% { transform: translateX(3.500%); animation-timing-function: ease-in; } }
 .gztm-dots { display: flex; gap: 7px; margin: 2px 0 6px; }
 .gztm-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width .25s ease, background .25s ease; }
 .gztm-dots i.is-on { width: 18px; background: var(--gz-ink, #1d1b18); }
@@ -105,13 +106,13 @@
 .gz-dialog .gztm-camp .gztm-av + .gztm-av { margin-left: -7px; }
 .gz-dialog .gztm-camp .gztm-av:nth-of-type(1) { z-index: 1; }
 .gz-dialog .gztm-camp.is-them .gztm-av > i { box-shadow: 0 0 0 2px #fffdf8, 0 0 0 4px var(--to); }
-/* 脚下那条道 = 拔河：蓝的一截归我方、另一截归对方，猪站在分界上；领先的一队那截上有箭头推着猪走，正中一面小旗是起点。领先几分不写：两队的总分就在上面（用户 2026-12-25） */
+/* 脚下那条道 = 拔河：蓝的一截归我方、另一截归对方，猪站在分界上；领先的一队那截上有箭头推着猪走，正中一面红旗是起点。领先几分不写：两队的总分就在上面（用户 2026-12-25） */
 .gz-dialog .gztm-way { position: absolute; left: var(--wi); right: var(--wi); bottom: 1px; height: 14px; box-sizing: border-box; border: 2.500px solid #fffdf8; border-radius: 7px; overflow: hidden; background: var(--to); }
 .gz-dialog .gztm-way > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--tm); box-shadow: 1.500px 0 0 #fffdf8; } .gz-dialog .gztm-way > i.r { right: 0; background: none; box-shadow: none; }
 .gz-dialog .gztm-way u { position: absolute; top: 0; bottom: 0; width: 48px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9'%3E%3Cpath d='M4 1.500l3.500 3-3.500 3' fill='none' stroke='%23fffdf8' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 12px 9px repeat-x; }
 .gz-dialog .gztm-way.is-us u { right: 32px; -webkit-mask: linear-gradient(90deg, transparent, #000 60%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 60%, #000 88%, transparent); }
 .gz-dialog .gztm-way.is-them u { right: auto; left: 32px; transform: scaleX(-1); -webkit-mask: linear-gradient(90deg, transparent, #000 60%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 60%, #000 88%, transparent); }
-.gz-dialog .gztm-mid { position: absolute; left: 50%; bottom: 2px; width: 30px; height: 66px; margin-left: -7px; overflow: visible; }   /* 白旗插在这条道正中：杆子扎进道里（有个洞），比猪高，猪走到中间也看得见旗面 */
+.gz-dialog .gztm-mid { position: absolute; left: 50%; bottom: 2px; width: 30px; height: 66px; margin-left: -7px; overflow: visible; }   /* 红旗插在这条道正中（用户 2026-12-25：白旗像投降）：杆子扎进道里（有个洞），比猪高，猪走到中间也看得见旗面 */
 .gz-dialog .gztm-pig { position: absolute; z-index: 1; bottom: 5px; width: var(--pw); margin-left: calc(var(--pw) / -2); }
 .gz-dialog .gztm-pig svg { display: block; width: 100%; height: auto; overflow: visible; }
 .gz-dialog .gztm-pig.is-l svg { transform: scaleX(-1); }
@@ -168,13 +169,13 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 .gz-dialog .gztm-conf { position: absolute; inset: 0; } .gz-dialog .gztm-conf i { position: absolute; width: 5px; height: 9px; border-radius: 1.500px; background: var(--c); transform: rotate(var(--r)); }
 .gz-dialog .gztm-fin .gztm-hd { padding-bottom: 7px; font-size: 14px; } .gz-dialog .gztm-fin .gztm-hd > b { font-size: 26px; }
 .gz-dialog .gztm-half.is-us .gztm-hd > span { color: var(--tm); } .gz-dialog .gztm-half.is-them .gztm-hd > span { color: var(--to-d); }
-.gz-dialog .gztm-road { position: relative; z-index: 1; display: flex; margin: 12px 0 0; padding-top: 12px; border-top: 1px dashed rgba(29, 27, 24, .2); }
-.gz-dialog .gztm-road > span { position: relative; flex: 1; min-width: 0; text-align: center; font: 700 13px/1.2 'GZ Serif', 'Noto Serif SC', serif; color: var(--gz-ink-mute, #6f675b); white-space: nowrap; }
-.gz-dialog .gztm-road > span + span::before { content: ''; position: absolute; right: calc(50% + 14px); width: calc(100% - 28px); top: 10px; border-top: 1.500px dashed rgba(29, 27, 24, .22); }
-.gz-dialog .gztm-road > span i { display: grid; place-items: center; box-sizing: border-box; width: 21px; height: 21px; margin: 0 auto 3px; border-radius: 50%; border: 1.500px solid #b9ae9c; background: #fffdf8; font: 700 11.500px/1 'GZ Num', 'GZ Serif', serif; }
-.gz-dialog .gztm-road > span i.up { border-color: var(--tm); background: var(--tm); color: #fffdf8; } .gz-dialog .gztm-road > span i.dn { border-color: var(--to); background: var(--to); color: #fffdf8; }
-.gz-dialog .gztm-road > span b.up { color: var(--tm); } .gz-dialog .gztm-road > span b.dn { color: var(--to-d); }
-.gz-dialog .gztm-road.is-many > span { font-size: 10px; } .gz-dialog .gztm-road.is-many > span + span::before { right: calc(50% + 12px); width: calc(100% - 24px); }
+.gz-dialog .gztm-road { position: relative; z-index: 1; height: 78px; margin: 12px 0 0; border-top: 1px dashed rgba(29, 27, 24, .2); }
+.gz-dialog .gztm-road > div { position: absolute; left: 44px; right: 6px; top: 10px; bottom: 0; }
+.gz-dialog .gztm-road > p { position: absolute; left: 0; margin: 0; font: 700 12.500px/1 'GZ Serif', 'Noto Serif SC', serif; color: var(--tm); top: 24px; } .gz-dialog .gztm-road > p + p { color: var(--to-d); top: 51px; }
+.gz-dialog .gztm-road svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .gz-dialog .gztm-road path { vector-effect: non-scaling-stroke; }
+.gz-dialog .gztm-road i { position: absolute; display: grid; place-items: center; box-sizing: border-box; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #a79c8b; box-shadow: 0 0 0 2px #fffdf8; color: #fffdf8; font: 700 10.500px/1 'GZ Num', 'GZ Serif', serif; }
+.gz-dialog .gztm-road i.up { background: var(--tm); } .gz-dialog .gztm-road i.dn { background: var(--to); }
+.gz-dialog .gztm-road u { position: absolute; width: 18px; margin-left: -9px; background: var(--tm-bg, #93b5da); border-radius: 6px 6px 0 0; } .gz-dialog .gztm-road u.dn { background: var(--to-bg, #f0bf85); border-radius: 0 0 6px 6px; }
 .gz-dialog .gztm-fin.is-tie { --sh: 206px; } .gz-dialog .is-tie .gztm-duo.is-up { --aw: 58px; bottom: 34px; } .gz-dialog .is-tie .gztm-duo.is-us { left: 18px; } .gz-dialog .is-tie .gztm-duo.is-them { right: 18px; } .gz-dialog .is-tie .gztm-pig { left: 50%; margin-left: -33px; bottom: 36px; }
 @media (max-width: 374px) {
   .gz-dialog .gztm-fin { --sh: 232px; } .gz-dialog .gztm-ttl { top: 18px; font-size: 27px; }
@@ -183,10 +184,9 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   .gz-dialog .gztm-flag { height: 112px; width: 64px; bottom: 70px; } .gz-dialog .is-w0 .gztm-flag { left: 130px; } .gz-dialog .is-w1 .gztm-flag { right: 130px; }
   .gz-dialog .gztm-fin .gztm-pig { width: 54px; bottom: 19px; } .gz-dialog .is-w0 .gztm-pig { right: 92px; } .gz-dialog .is-w1 .gztm-pig { left: 92px; }
   .gz-dialog .is-tie .gztm-duo.is-up { --aw: 48px; bottom: 30px; } .gz-dialog .is-tie .gztm-pig { margin-left: -27px; bottom: 32px; }
-  .gz-dialog .gztm-fin .gztm-hd > b { font-size: 22px; } .gz-dialog .gztm-road { margin-top: 5px; padding-top: 8px; } .gz-dialog .gztm-road.is-many > span b { display: none; }
+  .gz-dialog .gztm-fin .gztm-hd > b { font-size: 22px; } .gz-dialog .gztm-road { margin-top: 6px; }
 }
 
-@media (max-width: 340px) { .gz-dialog .gztm-road > span { font-size: 10.500px; } }
 
 /* 「分数」弹窗顶上的两队合计 */
 .gztm-line { display: flex; margin: 0 0 12px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--gz-ink-faint, rgba(29, 27, 24, .16)); }
@@ -194,7 +194,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 .gztm-line > span.is-us { background: var(--tm-wash); color: var(--tm); }
 .gztm-line > span:not(.is-us) { background: var(--to-wash); color: var(--to-d); }
 .gztm-line b { font-size: 19px; color: var(--gz-ink-mute, #6f675b); } .gztm-line b.neg { color: var(--gz-seal, #b4392c); } .gztm-line b.pos { color: var(--gz-good, #3d7d4f); }
-@media (prefers-reduced-motion: reduce) { .gztm-flag .fl, .gztm-card > .hero { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gztm-flag .fl, .gztm-card :is(.rock, .sway) { animation: none !important; } }
 `;
   document.head.appendChild(css);
 
@@ -203,83 +203,114 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   // 头像自带的那层圆底换成队色。i = 0 我方、1 对方
   const dress = (face, i) => face.replace(/(<circle cx="32" cy="32" r="32" fill=")[^"]*/, '$1' + BG[i ? 1 : 0]);
 
-  /* 玩法牌上的画（240 × 320 格）。2026-12-26 用户：猪和羊捆在一条围巾里「好诡异」，经典那张也不好看，整个重新设计。
-   * 三个方向先给用户挑（?gzdeck=a|b|c，默认 a），挑完把另外两个删掉：
-   *   a 同舟：一个人一条船 / 两个人坐一条船  b 大脸：趴在坡上的大头  c 双头牌：照扑克牌的人头牌，上下两头各一个
-   * 一张牌分三层：bg 铺满（裁在牌里）、hero 主角（可以探出上沿）、fg 前景（裁在牌里），名字写在最上面；c 的主角 top 还要压在名字条上 */
-  const DK = (() => { const q = /[?&]gzdeck=([abc])/.exec(location.search); try { if (q) sessionStorage.setItem('gzdeck.pv', q[1]); return (q && q[1]) || sessionStorage.getItem('gzdeck.pv') || 'a'; } catch (_) { return (q && q[1]) || 'a'; } })();
+  /* 玩法牌上的画（240 × 320 格）：「同舟」—— 经典是一只猪一条船，组队是猪和羊坐一条船。
+   * 用户 2026-12-26 在三个方向里定了它，再出四个版本挑（?gzdeck=1|2|3|4，默认 1），挑完把另外三个删掉：
+   *   1 原来的构图精修：帆在猪身后  2 高帆：帆升到头顶，脸后面是干净的天  3 近景：人物放大，船左右出画  4 日出 / 月夜
+   * 一张牌从下往上叠几层，每层 [样子, 画]：in = 裁在牌里，rock = 跟着船晃，sway = 浪左右挪；不带 in 的可以探出上沿 */
+  const DK = (() => { const ok = (v) => (/^[1-4]$/.test(v) ? v : ''), q = ok((/[?&]gzdeck=(\w+)/.exec(location.search) || [])[1]); try { if (q) sessionStorage.setItem('gzdeck.pv', q); return q || ok(sessionStorage.getItem('gzdeck.pv')) || '1'; } catch (_) { return q || '1'; } })();
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
-  let dkN = 0;   // 渐变 / 裁切的 id，一张一个
+  let dkN = 0;   // 渐变的 id，一张一个
   function cardArt(team, sheepSvg) {
     const F = (root.GongzhuPig || {}).flat;
-    if (!F || !F.sit) return null;
-    const SKIN = '#f7b9c4', LINE = '#c47a8b', PIGF = '#a9566b', SHPF = '#4b3a34', WHITE = '#fffdf8', INK = '#1d1b18', RED = '#b4392c', WOOD = '#6f3f22', WOOD_L = '#a8713f';
-    const g = (t, h) => '<g transform="' + t + '">' + h + '</g>', n1 = (n) => +n.toFixed(1);
-    const p = (d, fill) => '<path d="' + d + '" fill="' + fill + '"/>';
+    if (!F || !F.head) return [];
+    const SKIN = '#f7b9c4', LINE = '#c47a8b', PIGF = '#a9566b', SHPF = '#4b3a34', WHITE = '#fffdf8', WOOD = '#6b3d22', WOOD_L = '#b57c46', WOOL = '#fbefe4', WOOL_E = '#b98f80';
+    const n1 = (n) => +n.toFixed(1), g = (t, h) => '<g transform="' + t + '">' + h + '</g>';
+    const p = (d, fill, more) => '<path d="' + d + '" fill="' + fill + '"' + (more || '') + '/>';
     const ln = (d, w, c) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
-    const id = 'gztmd' + (++dkN);
-    const sky = (c0, c1) => '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c0 + '"/><stop offset=".75" stop-color="' + c1 + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>';
-    const hills = (y, c0, c1) => p('M0 ' + (y + 8) + 'Q50 ' + (y - 34) + ' 110 ' + (y + 2) + 'T240 ' + (y - 14) + 'V320H0Z', c0) + p('M0 ' + (y + 42) + 'Q70 ' + (y + 6) + ' 130 ' + (y + 34) + 'T240 ' + (y + 16) + 'V320H0Z', c1);
-    const pig = (mood, x, y, k, r) => g('translate(' + x + ' ' + y + ') rotate(' + (r || 0) + ') scale(' + k + ') translate(-70 -70)', F.head(mood));
-    const sheep = (x, y, k) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-60 -55)', inner(sheepSvg));
-    // 搭在船沿 / 坡上的蹄子
-    const paw = (x, y, k, r, c) => g('translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + k + ')', p('M-11-6C-11-13 11-13 11-6V4C11 11 5 13 0 13S-11 11-11 4Z', c || PIGF) + ln('M0 5V12', 1.8, c ? '#6b554c' : '#8d4458'));
+    const edge = (c, w) => ' stroke="' + c + '" stroke-width="' + w + '" stroke-linejoin="round"';
 
-    if (DK === 'b') {
-      const slope = (e) => p('M-4 256Q120 214 244 256V324H-4Z', WHITE) + ln('M-4 256Q120 214 244 256', 3.5, e);
-      const peek = (h) => '<clipPath id="' + id + 'c"><path d="M-30-60H270V250H-30Z"/></clipPath><g clip-path="url(#' + id + 'c)">' + h + '</g>';
-      if (!team) return { bg: sky('#f4c0a6', '#fbdfca') + hills(130, '#efb69c', '#e8a58b'), hero: peek(pig('mad', 120, 142, 1.72)), fg: slope('#d9b596') + paw(38, 240, 1.55, -10) + paw(202, 240, 1.55, 10) };
-      const body = '<path d="M26 262C24 190 50 158 86 158S142 190 142 262Z" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="2.800"/>';
-      return { bg: sky('#a9c6db', '#d2e2ea') + hills(130, '#9dbdd3', '#89adc6'), hero: peek(body + pig('happy', 82, 116, 1.22, -5) + sheep(172, 176, 1.36)), fg: slope('#a9bfce') + paw(34, 242, 1.2, -12) + paw(96, 229, 1.2, -2) + paw(146, 230, 1.2, 2, SHPF) + paw(206, 239, 1.2, 12, SHPF) };
+    // ── 猪：肩膀和胳膊是一整块；前臂 arms 另画一层，搭过船沿，和 bust 用同一组 x y k，线条正好接着肩膀下来（l / r = 左右蹄子落到多低）
+    const TORSO = 'M100 88C126 88 145 100 151 122 155 137 157 144 157 150V184H43V150C43 144 45 137 49 122 55 100 74 88 100 88Z';
+    const at100 = (x, y, k, h) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-100 -100)', h);
+    const rim = (h) => h.replace(/(<path d="M46 32\.500C41[^>]*?)\/>/g, '$1 stroke="#8a2118" stroke-width="3" paint-order="stroke"/>');   // 红角在帆前面描一圈深边才看得清
+    const SLY = ln('M40 52.500q8-1.500 15 2M85 48.500q8-5 15 0', 3.6, '#3a2420');   // 一高一低两道眉：一个人玩的那只有点小坏
+    const bust = (x, y, k, mood, r) => at100(x, y, k, p(TORSO, SKIN, edge(LINE, 2.6)) + '<ellipse cx="100" cy="164" rx="27" ry="26" fill="#fbd3da"/>' + ln('M68 172V150C68 144 69 139 71 134M132 172V150C132 144 131 139 129 134', 2.6, LINE) +
+      g('translate(100 63) rotate(' + (r || 0) + ') scale(.92) translate(-70 -70)', rim(F.head(mood)) + (mood === 'calm' ? SLY : '')));
+    const arm = (L) => p('M49 122C45 137 43 144 43 150V' + L + 'H68V150C68 144 69 139 71 134', SKIN) + ln('M49 122C45 137 43 144 43 150V' + L + 'M68 ' + L + 'V150C68 144 69 139 71 134', 2.6, LINE) +
+      g('translate(55.500 ' + L + ')', p('M-13.900-2.500C-7-6 7-6 13.900-2.500V3C13.900 18-13.900 18-13.900 3Z', PIGF) + ln('M0 7V12.500', 2.2, '#8a4257'));
+    const arms = (x, y, k, l, r) => at100(x, y, k, arm(l) + g('translate(200 0) scale(-1 1)', arm(r)));
+
+    // ── 羊：眼睛看着旁边的猪，嘴咧大一点；前蹄一圈羊毛袖口
+    const mate = inner(sheepSvg).replace('cx="53" cy="60" r="2.6"', 'cx="50.4" cy="58.8" r="2.7"').replace('cx="69" cy="60" r="2.6"', 'cx="66.4" cy="58.8" r="2.7"').replace('M55 75Q60 80 65 75', 'M52.500 74Q60 82.500 67.500 74');
+    const sheep = (x, y, k) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-60 -55)', mate);
+    const puff = (more) => [[-6.5, -10, 6.5], [6.5, -10, 6.5], [0, -12.5, 7]].map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + more + '/>').join('');
+    const hoof = (x, y, k, r) => g('translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + k + ')', p('M-9.500-8V5C-9.500 17 9.500 17 9.500 5V-8Z', SHPF) + ln('M0 8V13', 2, '#75604f') + puff(WOOL_E + '" stroke="' + WOOL_E + '" stroke-width="4"') + puff(WOOL + '"'));
+
+    // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头。x0 y0 / x1 y1 = 上面两角，X0 Y0 / X1 Y1 = 下面两角，b0 b1 = 左右鼓多少
+    function sail([c0, c1, dark], o) {
+      o = Object.assign({ x0: 48, y0: 20, x1: 174, y1: -14, X0: 46, Y0: 146, X1: 204, Y1: 142, b0: 12, b1: 14, n: 5, top: -22 }, o);
+      const at = (u, v) => {
+        const xl = o.x0 + (o.X0 - o.x0) * v - o.b0 * Math.sin(v * Math.PI), yl = o.y0 + (o.Y0 - o.y0) * v, xr = o.x1 + (o.X1 - o.x1) * v + o.b1 * Math.sin(v * Math.PI), yr = o.y1 + (o.Y1 - o.y1) * v;
+        return [xl + (xr - xl) * u, yl + (yr - yl) * u + 9 * Math.sin(u * Math.PI) * (v - .25)];
+      };
+      const S = (q) => n1(q[0]) + ' ' + n1(q[1]);
+      const rows = Array.from({ length: o.n + 1 }, (_, i) => { const v = i / o.n, a = at(0, v), b = at(1, v), m = at(.5, v); return { a, b, c: [0, 1].map((j) => 2 * m[j] - (a[j] + b[j]) / 2) }; });
+      const belly = (u, i) => { const m = at(u, (i + .5) / o.n); return [m[0] + (u ? 6 : -6), m[1]]; };
+      const rod = (r, x) => { const out = (q) => { const dx = q[0] - r.c[0], dy = q[1] - r.c[1], l = Math.hypot(dx, dy); return [q[0] + dx / l * x, q[1] + dy / l * x]; }; return 'M' + S(out(r.a)) + 'L' + S(r.a) + 'Q' + S(r.c) + ' ' + S(r.b) + 'L' + S(out(r.b)); };
+      const pole = (d, w, w2) => ln(d, w, WOOD) + ln(d, w2, WOOD_L);
+      return pole('M116 216V' + o.top, 8.6, 3.8) +
+        rows.slice(1).map((b, i) => { const t = rows[i]; return p('M' + S(t.a) + 'Q' + S(t.c) + ' ' + S(t.b) + 'Q' + S(belly(1, i)) + ' ' + S(b.b) + 'Q' + S(b.c) + ' ' + S(b.a) + 'Q' + S(belly(0, i)) + ' ' + S(t.a) + 'Z', i % 2 ? c1 : c0, edge(dark, 2.4)); }).join('') +
+        rows.slice(1, -1).map((r) => ln(rod(r, 2.5), 3.6, dark)).join('') + pole(rod(rows[0], 4), 7, 2.8) + pole(rod(rows[o.n], 4), 7, 2.8);
     }
-    if (DK === 'c') {
-      const flip = (h) => g('rotate(180 120 160)', h), two = (c0, c1) => '<rect width="240" height="320" fill="' + c0 + '"/><path d="M0 160H240V320H0Z" fill="' + c1 + '"/>';
-      const spade = g('translate(25 30) scale(1.45)', p('M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.200L2.700 7.400h-5.400L-1.500 2.300c-.5 1-1.300 1.750-2.200 2.200C-6.300 5.700-9.200 4.100-9.200 1c0-4.200 4.600-7.400 9.200-12Z', INK)), dia = g('translate(25 30) scale(1.45)', p('M0-11 8.500 0 0 11-8.500 0Z', RED));
-      const one = (mood) => pig(mood, 120, 84, 1.12) + paw(52, 138, 1.1, 0) + paw(188, 138, 1.1, 0);
-      return team ? { bg: two('#d8e5ee', '#bcd2e1') + spade + flip(dia), top: one('happy') + flip(sheep(120, 80, 1.22) + paw(78, 136, 1.05, 0, SHPF) + paw(162, 136, 1.05, 0, SHPF)) }
-        : { bg: two('#f6d3c1', '#f0bfa9') + spade + flip(spade), top: one('mad') + flip(one('mad')) };
+
+    // ── 船：l / r = 船尾、船头，dy 整条挪高低。back = 人身后那半（里舱和远侧船沿），front = 身前那半
+    function boat(l, r, dy) {
+      const m = (l + r) / 2, P = (x, y) => n1(x) + ' ' + n1(y + dy), Q = (y, x, y2) => 'Q' + P(m, y) + ' ' + P(x, y2), far = 'M' + P(l - 3, 190) + Q(200, r + 5, 183);
+      return {
+        back: p(far + Q(236, l - 3, 190) + 'Z', '#7f4b2a', edge(WOOD, 2.6)) + ln(far, 5, WOOD) + ln(far, 1.6, WOOD_L),
+        front: p('M' + P(l, 198) + Q(230, r + 1, 192) + 'C' + P(r - 5, 224) + ' ' + P(r - 18, 250) + ' ' + P(r - 36, 276) + 'H' + (l + 30) + 'C' + P(l + 14, 254) + ' ' + P(l + 4, 230) + ' ' + P(l, 198) + 'Z', '#b56f3c', edge(WOOD, 2.6)) +
+          p('M' + P(l + 1.5, 205) + Q(237, r - 1, 199) + 'L' + P(r - 5, 215) + Q(251, l + 5, 221) + 'Z', '#c9834b') +
+          ln('M' + P(l + 5.5, 222) + Q(252, r - 6, 216) + 'M' + P(l + 13, 240) + Q(268, r - 14, 235), 2, '#8a5029') +
+          p('M' + P(l - 5, 188) + Q(222, r + 7, 181) + 'Q' + P(r + 8, 189) + ' ' + P(r + 3, 194) + Q(236, l - 3, 202) + 'Q' + P(l - 7, 195) + ' ' + P(l - 5, 188) + 'Z', '#e3b176', edge(WOOD, 2.6)),
+      };
     }
-    // a 同舟：帆是一把五格的竹骨帆（左右两边都往外鼓），船身下半截泡在浪里
-    function sail(c0, c1, edge) {
-      const at = (u, v) => { const x0 = 50 - 10 * Math.sin(v * 3) - 4 * v, y0 = 22 + 122 * v, x1 = 176 + 26 * v + 13 * Math.sin(v * 3), y1 = -12 + 152 * v; return n1(x0 + (x1 - x0) * u) + ' ' + n1(y0 + (y1 - y0) * u + 7 * Math.sin(u * 3.14) * (v - 0.3)); };
-      const row = (v, back) => Array.from({ length: 9 }, (_, i) => at((back ? 8 - i : i) / 8, v)).join('L');
-      const side = (u, v0, v1) => Array.from({ length: 4 }, (_, i) => at(u, v0 + (v1 - v0) * (i + 1) / 5)).join('L');
-      const box = (v0, v1) => 'M' + row(v0) + 'L' + side(1, v0, v1) + 'L' + row(v1, 1) + 'L' + side(0, v1, v0) + 'Z';
-      let h = ln('M116 220V-20', 8.4, WOOD) + ln('M116 220V-20', 3.6, WOOD_L);
-      for (let k = 0; k < 5; k++) h += p(box(k / 5, (k + 1) / 5), k % 2 ? c1 : c0);
-      h += [0, 1, 2, 3].map((k) => ln('M' + at(k > 1 ? 1 : 0, 0) + 'L' + side(k > 1 ? 1 : 0, 0, 1) + 'L' + at(k > 1 ? 1 : 0, 1), 2.6, edge)).filter((_, k) => k % 2 === 0).join('');
-      for (let k = 1; k < 5; k++) h += ln('M' + row(k / 5), 3.2, edge);
-      return h + [0, 1].map((v) => ln('M' + row(v), 6.5, WOOD) + ln('M' + row(v), 2.6, WOOD_L)).join('');
+
+    // ── 景：天、两座远山、海面、一前一后两道浪（前面那道就是写名字的白地）
+    const id = 'gztmd' + (++dkN);
+    const night = DK === '4' && team, dawn = DK === '4' && !team;
+    const C = night ? { s: ['#1f3d5c', '#6189a7'], h: ['#44708f', '#355d7d'], w: ['#3d6a8c', '#8fb4cc', '#28506f'], f: ['#4d86ba', '#3e74a6', '#193550'] }
+      : dawn ? { s: ['#f8bd93', '#fde6c6'], h: ['#f1c09c', '#e3a27e'], w: ['#f2c39b', '#fbe6cb', '#dd9a72'], f: ['#c4483a', '#b23a2d', '#7d2319'] }
+      : team ? { s: ['#c9dcea', '#eff4ee'], h: ['#cddbe3', '#b5cad8'], w: ['#93bad3', '#cbe0ea', '#6f9ebd'], f: ['#3d6f9f', TM, '#1f4264'] }
+      : { s: ['#fbd9bd', '#fdf1df'], h: ['#f3dcc6', '#ecccb0'], w: ['#a3cdc6', '#d3e8e2', '#7db5ae'], f: ['#c4483a', '#b23a2d', '#7d2319'] };
+    const cloud = (y) => g('translate(-13 ' + y + ') scale(.72)', p('M9 23a8 8 0 0 1 1-16 12 12 0 0 1 22-2 9 9 0 0 1 14 5 6.700 6.700 0 0 1 5 13Z', WHITE));
+    const ball = (x, y, r, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>';
+    const glint = (x, c) => ln([[214, 9], [222, 6], [230, 11], [238, 5]].map(([y, w]) => 'M' + (x - w) + ' ' + y + 'H' + (x + w)).join(''), 2.6, c);   // 太阳 / 月亮落在水上的光
+    const RIP = { l: 'M8 219q6-4 12 0t12 0', r: 'M206 215q6-4 12 0t12 0M190 231q5-3.500 10 0t10 0' };
+    const extra = { 1: cloud(team ? 30 : 62), 4: night ? ball(214, 30, 14, '#fbeebf') : ball(21, 150, 17, '#ee6a3c') }[DK] || '';
+    const bg = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.s[0] + '"/><stop offset=".66" stop-color="' + C.s[1] + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>' + extra +
+      p('M146 206C170 182 200 168 222 172S250 192 262 206Z', C.h[0]) + p('M-24 206C-8 176 14 156 36 160S78 190 104 206Z', C.h[1]) + p('M-4 206H244V320H-4Z', C.w[0]) +
+      ln((dawn ? '' : RIP.l) + (night ? '' : RIP.r), 2.4, C.w[1]) + (night ? glint(231, '#f3e3ac') : dawn ? glint(13, '#f59a68') : '');
+    const swell = (x, y, d, c) => p('M' + x + ' ' + y + 'q20-' + d + ' 40 0' + 't40 0'.repeat(7) + 'V324H' + x + 'Z', c);
+    const waves = (y) => [['in sway', swell(-46, y, 13, C.w[2])], ['in', swell(-66, y + 10, 14, WHITE)]];
+
+    // ── 每个版本把人和船摆在哪
+    if (DK === '3') {
+      const b = boat(-14, 256, 8), s = sail(C.f, { x0: 28, y0: 11, x1: 186, y1: -22, X0: 20, X1: 222, top: -30 });
+      const who = team ? [sheep(175, 163, 1.24) + bust(68, 150, 1.12, 'happy', 3), arms(68, 150, 1.12, 164, 171) + hoof(154, 229, 1.1, -2) + hoof(206, 224, 1.1, -7)] : [bust(120, 146, 1.34, 'calm'), arms(120, 146, 1.34, 162, 161)];
+      return [['in', bg], ['in rock', b.back], ['rock', s + who[0]], ['in rock', b.front + who[1]], ...waves(256)];
     }
-    const cut = 'stroke="' + WOOD + '" stroke-width="2.600" stroke-linejoin="round"';
-    const boat = (l, r) => '<path d="M' + l + ' 200Q120 228 ' + r + ' 194C' + (r - 4) + ' 226 ' + (r - 20) + ' 252 ' + (r - 38) + ' 272H' + (l + 34) + 'C' + (l + 16) + ' 254 ' + (l + 4) + ' 232 ' + l + ' 200Z" fill="#b36d3c" ' + cut + '/>' +
-      p('M' + (l + 3) + ' 214Q120 241 ' + (r - 4) + ' 209L' + (r - 9) + ' 224Q120 256 ' + (l + 9) + ' 230Z', '#c67f49') + ln('M' + (l + 9) + ' 230Q120 256 ' + (r - 9) + ' 224', 2.2, '#8f5630') +
-      '<path d="M' + (l - 5) + ' 191Q120 221 ' + (r + 6) + ' 185L' + (r + 3) + ' 199Q120 235 ' + (l - 2) + ' 205Z" fill="#e0ab6d" ' + cut + '/>';
-    const armD = 'M66 122Q57 145 56 168', arm = '<path d="' + armD + '" fill="none" stroke="' + LINE + '" stroke-width="19.600"/><path d="' + armD + '" fill="none" stroke="' + SKIN + '" stroke-width="15" stroke-linecap="round"/>';
-    const rower = (mood, x, y, k) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-100 -100)', F.sit(mood, { feet: false, arms: arm + g('translate(200 0) scale(-1 1)', arm) }));
-    const cloud = g('translate(199 40) scale(.66)', p('M9 23a8 8 0 0 1 1-16 12 12 0 0 1 22-2 9 9 0 0 1 14 5 6.700 6.700 0 0 1 5 13Z', WHITE));
-    const sea = (c0, c1) => p('M0 204H240V320H0Z', c0) + ln('M12 218h26M196 214h32M212 226h16', 2.6, c1);
-    const wave = (c) => p('M-6 250q20-15 40 0t40 0 40 0 40 0 40 0 40 0 40 0V324H-6Z', c) + p('M-26 259q20-15 40 0t40 0 40 0 40 0 40 0 40 0 40 0V324H-26Z', WHITE);
-    if (!team) return { bg: sky('#fbdcc2', '#fdf0dc') + cloud + hills(172, '#f0d6c0', '#dfc9ae') + sea('#9fcac4', '#cfe6e0'), fg: wave('#7db5ae'),
-      // 红角在红帆前面看不清，描一圈浅边
-      hero: sail('#bf4133', '#ad3529', '#7a2018') + rower('calm', 120, 150, 1.04).replace(/(<path d="M46 32\.500C41[^>]*?)\/>/g, '$1 stroke="#f3bdb2" stroke-width="3.400" stroke-linejoin="round" paint-order="stroke"/>') + boat(22, 216) + paw(76, 217, 1.05, 6) + paw(164, 216, 1.05, -6) };
-    return { bg: sky('#cfe0ec', '#eef3ee') + cloud + hills(172, '#c3d5e1', '#aac3d4') + sea('#8db6d0', '#c3dbe8'), fg: wave('#6d9cbb'),
-      hero: sail('#3a6b9b', TM, '#1f4264') + rower('happy', 74, 156, .9) + sheep(168, 163, 1.06) + boat(12, 226) + paw(38, 210, .92, 8) + paw(110, 219, .92, 0) + paw(150, 218, .86, -4, SHPF) + paw(196, 212, .86, -8, SHPF) };
+    const high = DK === '2', dy = high ? 7 : 0, b = team ? boat(12, 226, dy) : boat(24, 214, dy);
+    const s = sail(C.f, high ? { x0: 40, y0: -4, x1: 180, y1: -25, X0: 36, Y0: 65, X1: 208, Y1: 60, b0: 7, b1: 9, n: 4, top: -33 } : {});
+    const who = team ? (high ? [sheep(171, 172, 1.04) + bust(74, 171, .9, 'happy', 3), arms(74, 171, .9, 153, 162)] : [sheep(171, 164, 1.06) + bust(74, 155, .92, 'happy', 3), arms(74, 155, .92, 160, 169)])
+      : high ? [bust(120, 170, 1, 'calm'), arms(120, 170, 1, 155, 154)] : [bust(120, 150, 1.04, 'calm'), arms(120, 150, 1.04, 165, 164)];
+    return [['in', bg], ['rock', b.back + s + who[0] + b.front + who[1] + (team ? hoof(148, 217 + dy, .92, -3) + hoof(196, 211 + dy, .92, -9) : '')], ...waves(high ? 254 : 252)];
   }
   function cardHtml(i, name, sheepSvg) {
-    const A = cardArt(i, sheepSvg) || {}, V = ' viewBox="0 0 240 320" aria-hidden="true">', layer = (k, cls, more) => (A[k] ? '<svg class="' + cls + '"' + (more || '') + V + A[k] + '</svg>' : '');
-    return '<span class="gztm-card is-' + DK + '">' + layer('bg', 'in', ' preserveAspectRatio="none"') + layer('hero', 'hero') + layer('fg', 'in', ' preserveAspectRatio="none"') + '<b>' + name + '</b>' + layer('top', 'hero') + '</span>';
+    return '<span class="gztm-card">' + cardArt(i, sheepSvg).map(([cls, h]) => {
+      const box = /^in/.test(cls), svg = '<svg class="' + cls.replace(/^in ?/, '') + '" viewBox="0 0 240 320" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>';
+      return box ? '<span class="in">' + svg + '</span>' : svg;
+    }).join('') + '<b>' + name + '</b></span>';
   }
 
   /* ───── 主页面：一叠玩法牌（滑动、吸附、旁边那张小一号；一律端正，不歪、不变透明） ─────
    * B：{ cover, on（现在是不是组队）, set(是不是组队), notice } */
-  const MODES = [['经典', '#b4392c'], ['组队', TM]];
+  const MODES = ['经典', '组队'];
   function deck(B) {
     const main = B.cover.querySelector('.gz-cover-btns[data-cover-step="main"]');
     if (!main || B.cover.querySelector('.gztm-deck')) return;
     const box = document.createElement('div');
     box.className = 'gztm-deck';
-    box.innerHTML = '<div class="gztm-track" role="group" aria-label="玩法">' + MODES.map(([t, c], i) => '<button type="button" class="gztm-slide" data-i="' + i + '" aria-label="' + t + '" style="--bd:' + c + '">' + cardHtml(i, t, B.sheep) + '</button>').join('') + '</div><div class="gztm-dots" aria-hidden="true"><i></i><i></i></div>';
+    box.innerHTML = '<div class="gztm-track" role="group" aria-label="玩法">' + MODES.map((t, i) => '<button type="button" class="gztm-slide" data-i="' + i + '" aria-label="' + t + '">' + cardHtml(i, t, B.sheep) + '</button>').join('') + '</div><div class="gztm-dots" aria-hidden="true"><i></i><i></i></div>';
     main.before(box);
     const track = box.firstElementChild, slides = [...track.children], dots = [...box.lastElementChild.children], bg = B.cover.querySelector('.gzme-bg');
     const mid = (el) => el.offsetLeft + el.offsetWidth / 2, idx = () => (B.on() ? 1 : 0);
@@ -386,7 +417,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     return '<div class="gzb gztm-res"><div class="gztm-stage" data-l="' + lead + '" data-l0="' + was + '">' +
       SIDES.map((ss, i) => '<div class="gztm-camp ' + (i ? 'is-them' : 'is-us') + '"><p>' + NAME[i] + '<b class="' + big(now[i]) + '" data-n="' + now[i] + '" data-n0="' + (now[i] - d[i]) + '">' + signed(now[i]) + '</b></p>' + ss.map((s) => av(B, s)).join('') + '</div>').join('') +
             '<div class="gztm-way' + (lead ? sideCls(lead < 0) : '') + '"><i style="width:' + seam(far(lead)) + '">' + (lead > 0 ? '<u></u>' : '') + '</i>' + (lead < 0 ? '<i class="r" style="left:' + seam(far(lead)) + '"><u></u></i>' : '') + '</div>' +
-      '<svg class="gztm-mid" viewBox="0 0 30 66" aria-hidden="true"><ellipse cx="7" cy="59.500" rx="5.600" ry="2.700" fill="#fffdf8"/><ellipse cx="7" cy="59.500" rx="4" ry="1.700" fill="#33261a"/><path d="M7 3V59" stroke="#6b4a2c" stroke-width="2.800" stroke-linecap="round"/><path d="M8.400 4.500C14 2 19 8 27 5.200L24.500 12 27 18.800C19 21.600 14 15.600 8.400 18Z" fill="#fffdf8" stroke="#6b4a2c" stroke-width="1.600" stroke-linejoin="round"/><circle cx="7" cy="3" r="2.300" fill="#e9c66e" stroke="#a9802f" stroke-width="1"/></svg>' +
+      '<svg class="gztm-mid" viewBox="0 0 30 66" aria-hidden="true"><ellipse cx="7" cy="59.500" rx="5.600" ry="2.700" fill="#fffdf8"/><ellipse cx="7" cy="59.500" rx="4" ry="1.700" fill="#33261a"/><path d="M7 3V59" stroke="#6b4a2c" stroke-width="2.800" stroke-linecap="round"/><path d="M8.200 4.400C15 1.200 21 8.200 31 4.800L28 13.200 31 21.600C21 25 15 18 8.200 21.200Z" fill="#b4392c" stroke="#7f2119" stroke-width="1.500" stroke-linejoin="round"/><rect x="12.600" y="8.600" width="11.800" height="9.200" rx="4.600" fill="none" stroke="#fffdf8" stroke-width="1.500"/><ellipse cx="16.600" cy="13.200" rx="1.150" ry="2" fill="#fffdf8"/><ellipse cx="20.400" cy="13.200" rx="1.150" ry="2" fill="#fffdf8"/><circle cx="7" cy="3" r="2.300" fill="#e9c66e" stroke="#a9802f" stroke-width="1"/></svg>' +
       '<div class="gztm-pig" style="left:' + at(far(lead)) + '"><svg viewBox="-2 -10 160 128">' + (walk ? walk('happy') : '') + '</svg></div></div>' +
       '<div class="gztm-two">' + SIDES.map((ss, i) => '<section class="gztm-half ' + (i ? 'is-them' : 'is-us') + '"><div class="gztm-hd"><span>本局</span><b class="gz-num' + tone(d[i]) + '">' + signed(d[i]) + '</b></div>' +
         ss.map((s) => '<div class="gzb-row" data-seat="' + s + '"><div class="gzb-top"><span class="gzb-avw"><span class="gzb-av">' + small(B, s) + '</span></span><span class="gzb-nm"><span class="gzb-nt">' + B.name(s) + '</span></span>' +
@@ -438,9 +469,21 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const CONF = [[7, 44, 0], [17, 66, 1], [20, 26, 2], [44, 76, 3], [66, 80, 0], [80, 28, 1], [79, 90, 2], [88, 52, 3], [94, 104, 0], [4, 100, 2], [56, 128, 1], [84, 124, 3]];
   const confetti = () => '<div class="gztm-conf" aria-hidden="true">' + CONF.map(([x, y, c], i) => '<i style="left:' + x + '%;top:' + y + 'px;--c:' + ['#e9c66e', 'var(--tm)', '#e58799', '#7fae8b'][c] + ';--r:' + (i * 47 % 180) + 'deg"></i>').join('') + '</div>';
   const land2 = (tie) => { const [a, b] = LAND[tie ? 1 : 0]; return '<svg class="gztm-land" viewBox="0 0 360 238" preserveAspectRatio="none" aria-hidden="true"><path d="' + a + '" fill="var(--bk)"/><path d="' + b + 'V262H0Z" fill="#fffdf8"/><path d="' + b + '" fill="none" stroke="var(--ed)" stroke-width="3"/></svg>'; };
-  function road(list) {   // 每局谁多拿、多拿几分：圈的颜色 = 那一局赢的队
-    if (list.length < 2) return '';
-    return '<div class="gztm-road' + (list.length > 6 ? ' is-many' : '') + '">' + list.map((x, i) => { const [a, b] = sums(x), d = a - b, c = d > 0 ? 'up' : d < 0 ? 'dn' : ''; return '<span><i class="' + c + '">' + (i + 1) + '</i><b class="gz-num ' + c + '">' + (d ? '+' + Math.abs(d) : '0') + '</b></span>'; }).join('') + '</div>';
+  /* 每局的过程要不要放（用户 2026-12-25：只列每局几分「信息量不大」，要放就得更直观）。默认不放；另两种先给他比（?gzfr=b|c），定了把没选的删掉：
+   *   b = 一路谁领先（两队总分之差连成山，在上面 = 我方领先），看得出哪局反超；c = 每局谁赢（柱子往赢的那边长，赢得多就长） */
+  const FR = (() => { const q = /[?&]gzfr=([abc])/.exec(location.search); try { if (q) sessionStorage.setItem('gzfr.pv', q[1]); return (q && q[1]) || sessionStorage.getItem('gzfr.pv') || 'a'; } catch (_) { return (q && q[1]) || 'a'; } })();
+  function road(list) {
+    if (FR === 'a' || list.length < 2) return '';
+    const n = list.length, ds = list.map((x) => { const [a, b] = sums(x); return a - b; }), cls = (v) => (v > 0 ? 'up' : v < 0 ? 'dn' : ''), wrap = (h) => '<div class="gztm-road" aria-hidden="true"><p>我方</p><p>对方</p><div>' + h + '</div></div>';
+    if (FR === 'c') {
+      const m = Math.max(1, ...ds.map(Math.abs));
+      return wrap('<svg viewBox="0 0 100 68" preserveAspectRatio="none"><path d="M0 34H100" stroke="#d8cdbb" stroke-width="1.500"/></svg>' + ds.map((v, i) => { const x = ((i + .5) / n * 100).toFixed(2), h = v ? Math.round(12 + 21 * Math.abs(v) / m) : 0; return (v ? '<u class="' + cls(v) + '" style="left:' + x + '%;height:' + h + 'px;top:' + (v > 0 ? 34 - h : 34) + 'px"></u>' : '') + '<i class="' + cls(v) + '" style="left:' + x + '%;top:34px">' + (i + 1) + '</i>'; }).join(''));
+    }
+    const cum = ds.reduce((a, v) => a.concat(a[a.length - 1] + v), [0]), m = Math.max(1, ...cum.map(Math.abs)), X = (i) => i / n * 96, Y = (v) => 34 - v / m * 24;
+    const pts = cum.map((v, i) => [X(i), Y(v)]), ln = 'M' + pts.map((p) => p.map((q) => q.toFixed(2)).join(' ')).join('L'), id = 'gztmr' + Math.random().toString(36).slice(2, 7);
+    const half = (y, c, bg, k) => '<clipPath id="' + id + k + '"><rect x="-2" y="' + y + '" width="104" height="44"/></clipPath><g clip-path="url(#' + id + k + ')"><path d="' + ln + 'V34H0Z" fill="' + bg + '"/><path d="' + ln + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g>';
+    return wrap('<svg viewBox="0 0 100 68" preserveAspectRatio="none">' + half(-10, 'var(--tm)', 'var(--tm-bg, #93b5da)', 'a') + half(34, 'var(--to)', 'var(--to-bg, #f0bf85)', 'b') + '<path d="M0 34H100" stroke="#d8cdbb" stroke-width="1.500"/></svg>' +
+      cum.slice(1).map((v, i) => '<i class="' + cls(v) + '" style="left:' + X(i + 1).toFixed(2) + '%;top:' + Y(v).toFixed(1) + 'px">' + (i + 1) + '</i>').join(''));
   }
   function podium(B) {
     const t = sums(B.totals), tie = t[0] === t[1], w = t[0] >= t[1] ? 0 : 1, walk = ((root.GongzhuPig || {}).flat || {}).walk;
@@ -459,7 +502,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     all('.gztm-conf i').forEach((x, i) => x.animate([{ opacity: 0, translate: '0 -56px', rotate: '-140deg' }, { opacity: 1, offset: .3 }, { opacity: 1, translate: '0 0', rotate: '0deg' }], { duration: 900 + i % 4 * 160, delay: 700 + i % 5 * 70, easing: 'cubic-bezier(.3,.5,.5,1)', fill: 'backwards' }));
     all('.gztm-ttl').forEach((x) => x.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 560, easing: ez, fill: 'backwards' }));
     all('.gztm-two').forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 760, easing: ez, fill: 'backwards' }));
-    all('.gztm-road > span').forEach((x, i) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 1000 + i * 90, easing: 'ease-out', fill: 'backwards' }));
+    all('.gztm-road > div').forEach((x) => x.animate([{ clipPath: 'inset(-12px 100% -12px -12px)' }, { clipPath: 'inset(-12px -12px -12px -12px)' }], { duration: 900, delay: 1000, easing: 'cubic-bezier(.4,.1,.4,1)', fill: 'backwards' }));
     const pig = d.querySelector('.gztm-fin .gztm-pig'), tie = !!d.querySelector('.gztm-fin.is-tie');
     if (tie || still()) return 1000;
     const s = pig.classList.contains('is-l') ? 1 : -1, T = 1350;   // 顺着坡往下走 72 像素
