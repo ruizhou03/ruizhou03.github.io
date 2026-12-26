@@ -474,7 +474,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   function claimable() {
     if (!state) return 0;
     let n = state.ck !== today() ? 1 : 0;
-    if (state.bx) n++;   // 签到礼盒没开（2026-12-26）
+    if (state.bx && /[?&]zmmn=b\b/.test(location.search)) n++;   // 签到礼盒没开（2026-12-26）。只有 ?zmmn=b 的签到页能开它：别的地方算进红点就怎么点都消不掉，新页转正时把这个条件去掉
     if (state.fw && state.fw.ready) n++;
     // 没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
     if (state.tasksDay === today()) Object.entries(state.tasks || {}).forEach(([k, t]) => { if ((ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal) n++; });
