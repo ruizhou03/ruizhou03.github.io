@@ -302,6 +302,7 @@
   let busy = false;
   const tick = () => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; paint(); }); };
   addEventListener('resize', tick);
+  addEventListener('storage', tick); document.addEventListener('visibilitychange', tick);   // 别的窗口里打完了局：红数字跟着变（2026-12-26 刁钻测试）
   const go = () => { tick(); new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); };
   /* 不等 DOMContentLoaded（2026-12-25 用户的朋友打开主页面，菜单键和右上角三颗都没有）：它要等页面上所有文件都有了下文，
    * 网慢时随便哪个不相干的小文件（站外的访问统计、签到页的布景…）卡住，菜单就一直不出来，而「单机」「联机」早就能点了。

@@ -548,6 +548,7 @@
   // 2026-12-24 跟「新手五天乐」一起上线：那以后才有的新号，没自己改过档位的一律默认入门（以前只有从教程进来的才是入门，直接点「我会玩」的默认普通，一上来就老输）
   const NEWBORN = !!(window.GongzhuStats && GongzhuStats.newborn && GongzhuStats.newborn());
   const settings = Object.assign({ tier: NEWBORN || (GZTUT_PV && !readJSON(SETTINGS_KEY)) ? 'easy' : 'normal', turnSec: 20 }, readJSON(SETTINGS_KEY) || {});
+  if (!TIER_ORDER.includes(settings.tier)) { settings.tier = 'normal'; delete settings.botTiers; }   // 存坏了、或别的版本留下的不认识的场次：以前照样开局，流水里写成「undefined场」、门票和输赢乱算（2026-12-26 刁钻测试第十七轮）
   // 玩法变体不开放（2026-12-07 用户定，只打基础玩法）：以前存过的变体一律作废，只留「终点」——单机开局、开联机房间都按基础玩法
   settings.rules = R.normalizeRules(HOME_B ? { end: (settings.rules || {}).end } : settings.rules);
   if (GZEXP && (GZEXP_NEW || typeof settings.expose !== 'boolean')) settings.expose = !GZEXP_NEW && !!(readJSON(ADV_KEY) || readJSON(SETTINGS_KEY));
@@ -701,13 +702,16 @@
   const GZNAME2 = !/[?&]gzname2=0/.test(location.search);
   const NM2_DICE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.6" cy="8.6" r="1.5"/><circle cx="15.4" cy="15.4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="15.4" cy="8.6" r="1.5"/><circle cx="8.6" cy="15.4" r="1.5"/></svg>';
   // o = { nick, avatar, save(v, pick) }：save 回 true（或 Promise→true）就关窗；回一句话 = 没改成，写在名字底下
+  let nameDraft = null;   // 打到一半被别的弹窗顶掉（开局、表态、结算页）：两分钟内再点开，刚才打的字、挑的头像还在；自己点取消 / 保存才忘掉（2026-12-26 刁钻测试）
   function nameDlg2(o) {
     const A = window.GongzhuAvatars;
-    let pick = o.avatar;
+    const was = nameDraft && nameDraft.was === o.nick && Date.now() - nameDraft.at < 120000 ? nameDraft : null;
+    nameDraft = null;
+    let pick = was ? was.pick : o.avatar;
     const svgOf = (id) => (A.byId[id] || A.HUMAN[0]).svg;
     const picks = A.HUMAN.map((a) => '<button type="button" class="nm2-pick" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' + a.svg + '</button>').join('');
     openDialog('<div class="nm2-stage"><div class="nm2-big" data-pv>' + svgOf(pick) + '</div></div>' +
-      '<div class="nm2-name"><input class="gz-input nm2-in" data-nick maxlength="12" autocomplete="nickname" aria-label="名字" value="' + esc(o.nick) + '">' +
+      '<div class="nm2-name"><input class="gz-input nm2-in" data-nick maxlength="12" autocomplete="nickname" aria-label="名字" value="' + esc(was ? was.nick : o.nick) + '">' +
       '<button type="button" class="nm2-dice" data-dice aria-label="随机">' + NM2_DICE + '</button><p class="nm2-err" data-err></p></div>' +
       '<div class="nm2-grid" role="group">' + picks + '</div>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
@@ -716,7 +720,8 @@
         d.classList.add('is-nm2');
         const err = d.querySelector('[data-err]'), nickIn = d.querySelector('[data-nick]'), pv = d.querySelector('[data-pv]');
         nickLimit(nickIn);
-        const clr = () => { err.textContent = ''; };
+        const clr = () => { err.textContent = ''; keep(); };
+        const keep = () => { nameDraft = { was: o.nick, nick: nickIn.value, pick, at: Date.now() }; };
         nickIn.addEventListener('input', clr);
         d.querySelector('[data-dice]').addEventListener('click', (e) => {
           let n = A.randomNick(); for (let i = 0; i < 6 && n === nickIn.value.trim(); i++) n = A.randomNick();
@@ -728,8 +733,9 @@
           pick = b.dataset.av;
           d.querySelectorAll('[data-av]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
           pv.innerHTML = svgOf(pick); pv.classList.remove('is-pop'); void pv.offsetWidth; pv.classList.add('is-pop');
+          keep();
         }));
-        d.querySelector('[data-close]').addEventListener('click', closeDialog);
+        d.querySelector('[data-close]').addEventListener('click', () => { nameDraft = null; closeDialog(); });
         d.querySelector('[data-act="save"]').addEventListener('click', async (e) => {
           const v = nickIn.value.trim();
           const bad = nickErr(v, '名字', o.nick);
@@ -737,7 +743,7 @@
           const b = e.currentTarget;
           const r = await POP.wait(b, () => o.save(v, pick));
           if (!b.isConnected) return;
-          if (r === true) closeDialog(); else if (r) { err.textContent = r; nickIn.focus(); }
+          if (r === true) { nameDraft = null; closeDialog(); } else if (r) { err.textContent = r; nickIn.focus(); }
         });
       });
   }
@@ -987,6 +993,7 @@
     if (!r) return 0;
     return R.scoreCaptured(t && t.taken ? r.captured[s] : r.captured[s].filter((c) => !heldCap(c)), R.scoreCtx(r)).total;
   }
+  const unlit = (slot) => { if (slot._dblLit) { clearTimeout(slot._dblLit); slot._dblLit = 0; slot.classList.remove('is-lit'); } };
   // 开始收这一轮（特效开头；没有特效就是牌往赢家收的那一下）：桌上被吃走的 ♣10 和赢家自己那张，马上按收完的分变色
   function takeDbl(done) {
     const t = liveTrick(), w = done.winner;
@@ -998,7 +1005,8 @@
       if ((was === 'ash') !== (tone === 'ash') && !reduceMotion()) {
         dblTurn(c, tone === 'ash', 0);
         // 特效一开始桌上的牌都调暗，这张等变完色再暗下去，不然看不见它在变
-        slot._dblLit = slot.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0.28 }], { duration: DBL_TURN * 1.25 });
+        slot.classList.add('is-lit');
+        slot._dblLit = setTimeout(() => unlit(slot), DBL_TURN);
       }
     }
     seatDbl(w, v);
@@ -2397,7 +2405,7 @@
       flights.push(fl.animate([
         { transform: at(from), opacity: 1 },
         { transform: at({ x: from.x + (t.x - from.x) * 0.35, y: from.y + (t.y - from.y) * 0.35 - hh * 0.18 }, ' rotate(' + (rot * 0.5) + 'deg) scale(' + (1.08 - (1 - sc) * 0.3).toFixed(3) + ')'), opacity: 1, offset: 0.35 },
-        { transform: at(t, ' rotate(' + rot + 'deg) scale(' + sc + ')'), opacity: s === 0 ? 1 : 0.6 },
+        { transform: at(t, ' rotate(' + rot + 'deg) scale(' + sc + ')'), opacity: 1 },
       ], { duration: 280, easing: 'cubic-bezier(.3,.6,.35,1)', fill: 'forwards' }).finished.then(() => { fl.remove(); land(); }, () => fl.remove()));
       await sleep(38);
     }
@@ -2442,7 +2450,7 @@
     // 头像咽一下、分牌落进吃牌区这些挂在真元素上的动画：直接停在终点
     els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-caps .gz-mini').forEach((x) => x.getAnimations().forEach((a) => a.cancel())));
     els.center.classList.remove('is-fxing', 'is-review'); keepTable(null); spreadTrick();
-    els.slots.forEach((x) => { if (x._dblLit) { x._dblLit.cancel(); x._dblLit = null; } });   // 见 takeDbl
+    els.slots.forEach(unlit);   // 见 takeDbl
     guideHide(false);
     landing.clear(); one.key = '';   // 出牌预览：在飞的牌、排着的自动出牌一起作废（飞的那张替身是 .gz-flyer，上面已经拿掉）
     els.app.querySelectorAll('.gz-landing').forEach((x) => x.classList.remove('gz-landing'));
@@ -2693,11 +2701,13 @@
       const gx = (ws.left + ws.width / 2 - a.left - a.width / 2) * GATHER, gy = (ws.top + ws.height / 2 - a.top - a.height / 2) * GATHER;
       fl.style.transition = 'none';
       animate(fl, [
-        { transform: 'none', opacity: 1 },
-        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(0.94)', opacity: 1, offset: 0.27 },
-        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(0.94)', opacity: 1, offset: 0.36 },
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.16)', opacity: 0.15, easing: 'cubic-bezier(.5, 0, .75, 0)' },
+        { transform: 'none' },
+        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(0.94)', offset: 0.27 },
+        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(0.94)', offset: 0.36 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.16)', easing: 'cubic-bezier(.5, 0, .75, 0)' },
       ], { duration: sweepMs, fill: 'forwards' }, 'cubic-bezier(.3, 0, .3, 1)');
+      // 一路都是实的，钻进头像了才淡掉：半路就半透明的话，桌布上的云会透过牌（2026-12-26 用户）
+      fl.animate([{ opacity: 1 }, { opacity: 1, offset: 0.86 }, { opacity: 0.15 }], { duration: sweepMs, fill: 'forwards' });
     }
     if (flyers.length) { snd('sweep', 0, sweepMs); snd('gulp', sweepMs * 0.8); }
     // 赢家的头像「咽」一下：牌钻进去的那一刻鼓一下再回原样
@@ -4834,10 +4844,23 @@
   }
   /* 房主改了规则（服务器 ruleChange）：别人弹一张「房主修改了规则」，前后对比，「离开房间 / 知道了」（知道了 ≠ 准备），
    * 不写说明字，点框外 = 知道了。改过的那项在牌桌正中的规则签里标红，到下一局开打为止 */
+  // 我正在改名字：等我关掉再说，别把打到一半的字顶掉（刚进房间大家都在改名字，房主正好在调规则。2026-12-26 刁钻测试）
+  function holdForName(go) {
+    if (!dlgIs('is-nm2')) return false;
+    const my = online;
+    clearInterval(holdForName.t);
+    holdForName.t = setInterval(() => {
+      if (online === my && dlgIs('is-nm2')) return;
+      clearInterval(holdForName.t);
+      if (online === my && my.st) go();
+    }, 300);
+    return true;
+  }
   function syncRuleChange() {
     const g = online.st.game, rc = g.ruleChange;
     if (online.ruleDone == null || !rc || online.ruleDone === rc.id) { online.ruleDone = rc ? rc.id : 0; if (!online.ruleOpen || online.ruleOpen.round !== g.roundNo) online.ruleSeen = gameCfg(g); return; }
     if (g.phase === 'round_end' && (match.round || !online.idle)) return;   // 桌上还在放最后几墩：等结算页出来再弹（onlineIdle 里会再来），不然一弹就被它盖掉
+    if (!isHost() && holdForName(() => { if (online.inGame && online.st.game) syncRuleChange(); })) { online.ruleHeld = rc.id; return; }
     online.ruleDone = rc.id;
     /* 从哪儿比起：我上次看过的那一份。房主接连改两次、我还没点「知道了」，要把两次并在一起说，不能只剩后一次的（2026-12-26 刁钻测试） */
     const to = gameCfg(rc.to), from = online.ruleSeen || gameCfg(rc.from), chg = ruleChanged(from, to), hi = online.ruleHi && online.ruleHi.round === g.roundNo ? online.ruleHi : { round: g.roundNo, from };
@@ -4847,7 +4870,7 @@
     if (g.ready && online.mySeat >= 0 && !g.ready[online.mySeat]) online.readySent = false;   // 改规则清掉了我的准备
     const open = !els.mask.hidden && els.dialog.querySelector('[data-sheet="rules"]'), was = online.ruleOpen;
     online.ruleOpen = null;
-    if (isHost() || (!open && Date.now() - (rc.at || 0) > 60000)) { online.ruleSeen = to; return; }
+    if (isHost() || (!open && online.ruleHeld !== rc.id && Date.now() - (rc.at || 0) > 60000)) { online.ruleSeen = to; return; }
     const back = dlgIs('is-settle') || !!(open && was && was.back);   // 从结算页弹出来的：看完回结算页
     const home = () => { if (back && online && online.st.game && online.st.game.phase === 'round_end' && match && match.last && !match.round) showSettlement(); };
     if (open) closeDialog();
@@ -7907,6 +7930,7 @@
     if (moved || !online.inGame || !match || !match.online || match.lobby || match.matchNo !== gv.matchNo) {
       const fly = GZWAIT && !moved && !spec && match && match.lobby ? lobbySnap(gv) : null;   // ?gzwait：从等人页进牌局，先记下大厅里头像在哪
       enterGameView(); resync(); if (GZVOTE) { syncVote(); syncRuleChange(); }
+      if (hostPv) hostPv.onState(st);   // 上面那次还没进牌局，房主的「暂停」没放出来；这份状态之后没人出牌就一直没有（2026-12-26 刁钻测试）
       if (fly) lobbyFly(fly);
       return;
     }
@@ -9486,6 +9510,7 @@
     if (online.joinRules) { online.joinRules = false; online.seenCfg = st.config; if (!HOME_B) showRoomRules('join'); return; }   // ?gzhome=b：规则就摆在房间中间，进门不再弹
     if (!online.seenCfg) { online.seenCfg = st.config; return; }
     if (!ruleChanged(online.seenCfg, st.config).length) return;
+    if (holdForName(() => { if (online.st.phase === 'lobby') guestRulesCheck(online.st); })) return;
     const open = els.dialog.querySelector('[data-sheet="rules"]');
     const base = open && online.sheetBase ? online.sheetBase : online.seenCfg;
     online.seenCfg = st.config;
@@ -9888,6 +9913,7 @@
       }
       if (l && (!ok(l.captured) || !four(l.scores, num) || !l.ctx || !Array.isArray(l.ctx.exposed) || !(l.roundNo >= 1))) return false;
       if (m.econ && !Array.isArray(m.econ.pays)) return false;
+      if (m.econ && !TIER_ORDER.includes(m.econ.tier)) m.econ.tier = 'normal';
       if (m.history && !(Array.isArray(m.history) && m.history.every((h) => h && Array.isArray(h.scores) && Array.isArray(h.captured)))) delete m.history;   // 只是「分数」里前几局的明细，坏了就不显示，牌照打
       if (m.bots && !(Array.isArray(m.bots) && m.bots.length === 3 && m.bots.every((b) => b && b.nick))) m.bots = drawBots();
     } catch (_) { return false; }
