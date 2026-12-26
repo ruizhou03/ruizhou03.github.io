@@ -136,6 +136,14 @@
     page.querySelector('[data-x]').addEventListener('click', close);
     page.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
     inp.addEventListener('input', () => say(''));
+    // 贴进来的比框长（公众号里整句复制、贴的是兑换链接）：框只装 24 个字，会把码切掉 → 先从整段里认出码，只放码
+    inp.addEventListener('paste', async (e) => {
+      const t = (e.clipboardData && e.clipboardData.getData('text')) || '';
+      if (t.trim().length <= 24) return;
+      e.preventDefault();
+      const c = await Me().code.find(t).catch(() => '');
+      if (page && inp.isConnected) { inp.value = c || t.trim().slice(0, 24); say(''); }
+    });
     keyH = (e) => { if (e.key === 'Escape' && page && !page.querySelector('.gzmp-mask')) close(); };
     document.addEventListener('keydown', keyH);
     if (still()) { page.style.transition = 'none'; page.classList.add('is-on'); }

@@ -1480,27 +1480,43 @@
       'ae12c025bfa5c82c6843f6a1': { vip: 30, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },   // THANKS30
       [ALL]: { all: 1, until: '2099-01-01T00:00:00+08:00' },   // 2026-12-25 用户：特供码，全解锁（见上面 ALL）。明文只有用户有，别写进代码 / 提交说明 / 文档
     };
-    const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const narrow = (v) => { v = String(v || ''); try { return v.normalize('NFKC'); } catch (_) { return v; } };   // 中文输入法打出来的全角字母、数字换成普通的
+    const normCode = (v) => narrow(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
     async function codeHash(c) {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gongzhu:' + c));
       return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
     }
+    /* 从一段话里认出码（2026-12-26 刁钻测试第七轮）：公众号里整句复制、贴的是兑换链接、码后面跟着「+10,000」，去掉中文以后几段英文数字粘成一串就认不出来了。
+     * 先当整串就是码，不是再逐段试、相邻几段并起来试（VIP seven days）；都不是 → ''（照旧拿整串去报「兑换码无效」） */
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), TESTS = ['TESTVIP30', 'TESTCOIN', 'TESTALL'];
+    async function codeFind(raw) {
+      const ps = narrow(String(raw || '').slice(0, 2000)).replace(/[\u200b-\u200d\u2060\ufeff]/g, '').toUpperCase().match(/[A-Z0-9]+/g) || [], all = [normCode(raw)];
+      ps.slice(0, 60).forEach((_, i) => { for (let n = 1; n <= 3; n++) all.push(ps.slice(i, i + n).join('')); });
+      const used = read().codes || [];
+      let old = '';   // 一段话里有好几个码：先给还没兑过的
+      for (const c of new Set(all)) {
+        if (c.length < 4 || c.length > 24) continue;
+        const h = await codeHash(c);
+        if ((LOCAL && TESTS.includes(c)) || (CODES[h] && !used.includes(h))) return c;
+        if (CODES[h] && !old) old = c;
+      }
+      return old;
+    }
     /* 兑一个码：弹窗（?gzdh=0）和兑换中心（gongzhu-dh-pv.js）共用。→ { err: 要告诉玩家的话 } 或 { c 码, n 猪币 } 或 { c, vip 天数, g 发会员的结果, label }
      * 2026-12-23 起每兑一个记一条 s.ct[指纹] = { t 时间, c 码, n | v }，兑换历史照它列 */
     async function codeUse(raw) {
-      const c = normCode(raw);
+      let c = normCode(raw);
       if (!c) return { err: '请输入兑换码' };
       let h = '';
-      try { h = await codeHash(c); } catch (_) { return { err: '当前浏览器无法兑换，请更换浏览器' }; }
+      try { c = await codeFind(raw) || c; h = await codeHash(c); } catch (_) { return { err: '当前浏览器无法兑换，请更换浏览器' }; }
       let def = CODES[h];
       // 本机调试码（只在 localhost 认）：TESTVIP30 = 会员 30 天、TESTCOIN = 10,000 猪币，可反复领
-      const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
       if (LOCAL && c === 'TESTVIP30') def = { vip: 30, until: '2099-01-01T00:00:00Z', again: 1 };
       if (LOCAL && c === 'TESTALL') def = CODES[h = ALL];   // 本机试全解锁
       if (LOCAL && c === 'TESTCOIN') def = { n: 10000, until: '2099-01-01T00:00:00Z', again: 1 };
       if (!def) { trk('code', { ok: 0 }); return { err: '兑换码无效' }; }
       const cs = def.all ? 'ALL' : c;   // 特供码的明文不上报、不进存档
-      if (Date.now() >= Date.parse(def.until)) { trk('code', { ok: 3, c: cs }); return { err: '该兑换码已过期' }; }
+      if (GZClock.now() >= Date.parse(def.until)) { trk('code', { ok: 3, c: cs }); return { err: '该兑换码已过期' }; }
       if (def.again) h += '.' + Date.now();
       const s = read(), t = Date.now();
       if (!Array.isArray(s.codes)) s.codes = [];
@@ -2374,7 +2390,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, chestCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, chestCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, find: codeFind, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
     api.led = () => read().led || [];   // 会员中心「收益明细」从账上一笔笔找（gongzhu-shop-pv.js）
     root.GongzhuMePv.api = api;
     return api;
