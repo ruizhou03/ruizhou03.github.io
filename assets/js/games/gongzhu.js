@@ -5109,6 +5109,8 @@
     askConfirm(ec ? '重开一盘？' : '放弃这一盘，从 0 分重新开始？', ec ? '这一盘按中途离开结算' : '', '重开', (yes) => {
       if (!match) return;   // 连点：第一下已经收了桌子（余额不够、弹着救济粮卡）
       stopClock(); clearScene(); busy = true; setAutopilot(false); busy = false; if (social) social.clear();
+      // 这一盘在别的窗口里打到更后面了：按那边的进度结算；已经打完、或已经换了新的一盘，就没有「中途离开」可算（2026-12-26 刁钻测试）
+      if (soloBots() && soloStale(match)) { const m = soloNow(match); if (m && m.seed === match.seed) match = m; else match.over = true; }
       // 问着的时候牌可能已经打完了（2026-12-22 边界排查）：13 墩打完、只是动画没放完的这一局照常入账；整盘打完的名次奖也已照常发过，不再按中途离开算
       if (match.round && !match.tutorial && R.isRoundOver(match.round)) bookRound();
       if (ec && !match.over) quitSettle(ec);
