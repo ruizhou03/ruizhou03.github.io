@@ -376,7 +376,7 @@
     return t0 ? t0 >= NEW_AT : !(me && typeof me.coins === 'number');
   }
   function browser(root) {
-    if (typeof root.localStorage === 'undefined' && typeof root.document === 'undefined') return {};
+    if (typeof root.document === 'undefined' && typeof root.localStorage === 'undefined') return {};   // 先看 document：浏览器关掉网站数据时，碰一下 localStorage 就报错，整个战绩就装不上了
     const qs = new URLSearchParams(root.location ? root.location.search : '');
     const PV = qs.get('gzstats') === 'a' ? 'a' : null;   // 直接打开战绩页（&demo=1 用演示数据）；乙丙两版 2026-12-15 已删
     const DEMO = !!PV && qs.get('demo') === '1';

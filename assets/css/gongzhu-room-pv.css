@@ -129,5 +129,22 @@
 @media (max-height: 600px) and (max-width: 599px) { .gzr2-next.gzrc { gap: 12px; } .gzr2-next .gzrc-code small { margin-bottom: 4px; } .gzr2-next .gzrc-code b { font-size: 56px; } .gzr2-next .gzrc-inv { margin-top: 10px; } }   /* 最矮的手机：组队多一行比分，「房间号」会压在对家的分数上 */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzrc-code b { font-size: 48px; } .gzrc-flip.is-qr .gzrc-code b { font-size: 30px; } .gzrc-inv { margin-top: 8px; } .gzrc-inv button { width: 34px; height: 34px; } .gzrc-qrbox img { width: 100px; height: 100px; } }
 /* 2026-12-22 开局前等人页也用这张（gongzhu.js lobbyRc）：旧名帖和「复制邀请链接」键藏起来 */
+/* 矮屏等人页（2026-12-26 刁钻测试）：小屏 iPhone 的 Safari 375×553、安卓小屏微信 360×560 上，「准备 / 离开」被挤到底下我的头像后面、根本看不见。
+ * 越矮收得越紧：房号、间距先小，再矮连规则小牌下面的字也不写 */
+@media (max-height: 620px) and (max-width: 599px) {
+  #gzLobby.gzrc { gap: 10px; }
+  #gzLobby.gzrc .gzrc-code small { margin-bottom: 4px; }
+  #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code b { font-size: 58px; }
+  #gzLobby.gzrc .gzrc-inv { margin-top: 10px; }
+  #gzLobby.gzrc .gzl-rules { margin: 6px auto 2px; }
+}
+@media (max-height: 540px) and (max-width: 599px) {
+  #gzLobby.gzrc { gap: 7px; }
+  #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code b { font-size: 44px; }
+  #gzLobby.gzrc .gzrc-inv { margin-top: 6px; }
+  #gzLobby.gzrc .gzl-rules { margin: 4px auto 0; }
+  #gzLobby.gzrc .gz-lobby-links .gz-btn { min-height: 0; height: 38px; }
+}
+@media (max-height: 500px) and (max-width: 599px) { #gzLobby.gzrc { gap: 3px; } #gzLobby.gzrc .gzv-rc small { display: none; } #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code b { font-size: 36px; } }
 #gzLobby.gzrc > .gz-lobby-code, #gzLobby.gzrc [data-lb="copy-link"] { display: none !important; }
 #gzLobby.gzrc > .gz-lobby-links:not(:has(> :not([hidden]):not([data-lb="copy-link"]))) { display: none; }

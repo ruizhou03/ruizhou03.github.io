@@ -348,6 +348,16 @@
   // 没什么可留的账号：一盘没打、没会员、账本里全是自动送的（站长补偿 / 兑换码 / 勋章都算有东西）
   function trivial(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return x.g === 0 && !(x.vip > vnow()) && (Array.isArray(me.led) ? me.led : []).every((q) => q && AUTO_WHY.test(q.why)); }
 
+  /* 这份游客进度并进账号以后（pk = 并进去那一刻的 progKey），本机没再打过，最多多了几笔自动送的（签到、放到桌面…）。
+   * 2026-12-26 刁钻测试：加到桌面以后才在 Safari 里登录的，第一次从桌面点开是并进去之前的旧进度，桌面礼 +5,000 又让它「比并进去时多了一笔」→ 登录时问「留哪一份」，旧的那份余额还更多，一选错就丢了账号里打的 */
+  function idleSince(d, pk) {
+    const [c, g, n, v] = String(pk || '').split('|'), x = summary(d), led = J(d['gz.mepv.v1'], {}).led;
+    if (!v || !Array.isArray(led) || String(x.g) !== g || String(x.vip) !== v || led.length < +n) return false;
+    const more = led.slice(+n);
+    return more.every((q) => q && AUTO_WHY.test(q.why)) && more.reduce((a, q) => a + (+q.n || 0), +c) === x.c;
+  }
+  const MVASK = 'gzacct.mvask';   // 刚拉回来的是并进账号之前的旧进度：刷新后请他登录接着玩，不说「进度回来了」
+
   // 对账和保存排队走，不许交叉（2026-12-22 随机模拟查出：交叉时会拿旧的同步记录盖新的，然后把自己刚存的当成别的设备）
   let getting = '', getP = null;
   function sync(loginNick) {
@@ -382,6 +392,8 @@
       return grants(r.j.grants);
     }
     if (!isAcct) { if (r.j.moved) ls.set(MV, r.j.moved.pk || '-'); else ls.del(MV); }
+    // 游客：服务器那份拉回来以后弹什么。早就并进账号、之后没再打过的旧进度 → 请他登录接着玩
+    const gotBack = () => { if (r.j.moved && idleSince(sv.data, r.j.moved.pk)) { try { sessionStorage.setItem(MVASK, '1'); } catch (_) { /* */ } return null; } return { k: 'restored', c: sv.sum && sv.sum.c }; };
     // 上次发出去、没等到回执的那几笔：服务器收过哪一笔，就从那一笔算起
     if (sv && sv.data && m.owner === o && m.rev !== sv.rev && Array.isArray(m.sent)) {
       const sh = hashOf(sv.data), got = m.sent.filter((x) => (sv.ids || []).includes(x.id) || x.h === sh).pop();
@@ -443,10 +455,7 @@
     /* 2026-12-21 第二轮模拟查出：有真进度的游客登录一个「在别处注册了、一盘没打」的账号（账号那份只有新手礼 / 登录礼），
      * 原来会弹「留哪一份」、一不小心选错就丢了本机的进度。这种账号那份没什么可留的 → 直接把本机进度并进账号，不问；
      * 账号原来那份服务器留快照。登录礼按本机这份算（没领过就领）。2026-12-22：账号里有补偿 / 兑换码 / 勋章的照旧问；账号自己的拱猪号留着 */
-    if (isAcct && !sameOwner && ls.get(MV) && ls.get(MV) === progKey(local)) {   // 这份游客进度早就在账号里了，之后本机没再打过
-      ls.del(MV); ls.set(MIG, '1');
-      return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
-    }
+    if (isAcct && !sameOwner && ls.get(MV) && idleSince(local, ls.get(MV))) { ls.del(MV); return takeAcct(local, sv, o, null, '1'); }   // 这份游客进度早就在账号里了，之后本机没再打过：桌面礼带过去，别的用账号的
     if (isAcct && !sameOwner && summary(local).g > 0 && trivial(sv.data)) {
       setMeta({ owner: o, rev: sv.rev, hash: '' });
       mergeFrom(m, progKey(local)); const ch = keepAcct(sv.data); giveGift(); ls.set(MIG, '1');
@@ -487,7 +496,7 @@
     if (!isAcct && !sameOwner && !fresh(local) && summary(local).g === 0 && !(summary(local).vip > vnow()) && summary(sv.data).g > 0) {
       await keepCopy(local);
       if (owner() !== o || frozen || choosing) return;
-      return apply(sv.data, { k: 'restored', c: sv.sum && sv.sum.c }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+      return apply(sv.data, gotBack(), { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
     }
     if (kept) {   // 游客号有进度 = 换了个号，弹「已切换账号」（两个号的余额放一起翻没意义）；游客号是空的 = 老玩家在新设备登录，照旧弹「进度回来了」
       const sw = !fresh(local); setMig('0');
@@ -498,7 +507,7 @@
       if (isAcct) setMig('0');
       // 2026-12-18 模拟查出：拉回来的也是一份空号（比如退出账号后回到这台设备原来的空游客）就别弹「进度回来了 10,000」
       // 两台设备之间平常的接续（本机没坏）就静静换上，不弹卡；只有本机真是空的、拉回来的才弹「进度回来了」
-      return apply(sv.data, !fresh(local) || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: isAcct }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+      return apply(sv.data, !fresh(local) || fresh(sv.data) ? null : isAcct ? { k: 'restored', c: sv.sum && sv.sum.c, acct: true } : gotBack(), { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
     }
     if (hashOf(sv.data) === h || (!sameOwner && !isAcct && progKey(sv.data) === progKey(local))) { setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(local) }); return grants(r.j.grants); }
     // 刚注册的号同时在两台设备上打开、都一盘没打、数目也一样（只有新手礼 / 登录礼）：没什么可选的，用服务器那份（2026-12-22 随机换号模拟查出）
@@ -530,7 +539,7 @@
 
   /* ?gzhand=b：这台设备的游客一盘没打（只领过签到 / 桌面礼之类）→ 不问留哪份，直接用账号那份；
    * 桌面礼是这台设备挣的、账号又没领过 → 带进账号，刷新后弹猪币卡 */
-  function takeAcct(local, sv, o, pre) {
+  function takeAcct(local, sv, o, pre, mig) {
     const data = Object.assign({}, sv.data);
     const la = J(local[ACCT], {}), sa = J(data[ACCT], {}), me = J(data['gz.mepv.v1'], null);
     let f = { k: 'restored', c: sv.sum && sv.sum.c, acct: true };
@@ -539,7 +548,7 @@
       sa.home = la.home; data['gz.mepv.v1'] = JSON.stringify(me); data[ACCT] = JSON.stringify(sa);
       f = { k: 'home', n: HOME_GIFT };
     }
-    setMig('0');
+    setMig(mig || '0');
     apply(data, f, Object.assign({ owner: o, rev: sv.rev, hash: hashOf(sv.data) }, f.k === 'home' ? {} : { pk: progKey(sv.data) }), pre || null);   // 带了桌面礼：本机跟服务器不一样，打开后会自动存上去
   }
 
@@ -1077,7 +1086,7 @@
       // 这里已经有自己的进度：先问一句要不要接那边的
       if (a.s === 409 && a.j.error === 'confirm') a = await askSame(a.j.n, () => claim(true));
     } catch (_) { return false; }   // 没网：票还在（cookie），下次再接
-    if (a && a.s === 403 && a.j.error === 'other_network' && a.j.a) setTimeout(() => { if (!frozen && !user()) { if (atHome()) askRelogin(); else waitHome = true; } }, 900);   // 换了网络：不接，要进那个账号就正常登录
+    if (a && a.s === 403 && a.j.error === 'other_network' && a.j.a) linkIn = true, setTimeout(() => { if (!frozen && !user()) { if (atHome()) askRelogin(); else waitHome = true; } }, 900);   // 换了网络：不接，要进那个账号就正常登录
     if (t === ck) { document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/'; ls.del(HT); }
     const j = a && a.s === 200 ? a.j : null;
     if (!j || !j.ok || j.same) return false;
@@ -1225,10 +1234,11 @@
   // 「登录接着玩」里点登录：认得是哪个号就只让他输密码（或收验证码），不认得走外层那个（带「拱猪号 / 邮箱」两栏）
   function loginBack() { if (root.GongzhuSw) root.GongzhuSw.again(); else root.GongzhuAcct.login(); }
   // 请他登录接着玩：只在本机存档是空的、登录才拿得回进度时弹（2026-12-25 用户：进度还在就别弹）。一次打开只问一次
-  let reloginAsked = false;
+  // linkIn：从带票的链接进来、换了网络没接上。可能是本人，也可能是收到转发的新朋友 → 菜单里照旧是「登录」（能注册），不写「重新登录」
+  let reloginAsked = false, linkIn = false, mvNow = false;
   function askRelogin(turn) {
-    if (reloginAsked || user() || !(lostNow || fresh(snapshot()))) return;
-    relogin = true;
+    if (reloginAsked || user() || !(lostNow || mvNow || fresh(snapshot()))) return;
+    if (!linkIn) relogin = true;
     if (FL && !turn) { FL.add({ id: 'login', tier: 'who', ord: 1, when: () => !user() && !reloginAsked && !frozen, show: () => askRelogin(1) }); return; }
     if (away()) { onHome(askRelogin); return; }
     if (document.querySelector('.gzac-m')) { setTimeout(askRelogin, 1500); return; }
@@ -1657,7 +1667,11 @@
     first.then(keepTicket);
     setInterval(keepTicket, 60000);
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
-    const hello = () => { if (away()) { onHome(hello); return; } if (relogin && !user()) askRelogin(); else homeOpened(); };
+    const hello = () => {
+      if (away()) { onHome(hello); return; }
+      try { mvNow = !!sessionStorage.getItem(MVASK) && !!ls.get(MV); sessionStorage.removeItem(MVASK); } catch (_) { /* */ }
+      if ((relogin || mvNow) && !user()) askRelogin(); else homeOpened();
+    };
     setTimeout(hello, 1200);
     new MutationObserver(() => { mountCard(); paintGid(); paintGuest(); paintOut(); paintEntry(); onCover(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     document.addEventListener('visibilitychange', () => { if (document.hidden && firstDirty) push({ hide: true }); });
@@ -1700,8 +1714,9 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // 样式
   const css = document.createElement('link');
-  css.rel = 'stylesheet';
+  css.rel = 'stylesheet'; css.media = 'print'; css.fetchPriority = 'high';   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
+  css.onload = () => { css.sheet.media.mediaText = 'all'; };
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
+  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, homeGuide, who, synced: firstSync, going: () => frozen, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
 })(window);

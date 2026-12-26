@@ -18,14 +18,22 @@ body_class: gz-fullscreen
 ---
 
 <!-- 底色一开始就是米色（2026-12-23 逐帧查出）：下面的 gongzhu.css 还没下来时，露的是全站底色（手机开着深色模式就是黑的），再花 0.3 秒渐变成米色 -->
-<style>body.gz-fullscreen { background: #f3eee3; transition: none; }</style>
+<style>body.gz-fullscreen { background: #f3eee3; transition: none; }
+/* only：安卓浏览器的「网页也用深色」会替网页硬改颜色（黑桃变白、字标糊成一团），只写 light 拦不住（2026-12-26 刁钻测试第五轮） */
+:root { color-scheme: light; color-scheme: only light; }</style>
 <!-- 这一页一律不许缩放（照百变小咪）：手机上双击 / 双指会把牌桌放大、捏歪。视口写死 1 倍，双指捏合的手势直接拦掉；
      双击放大靠 CSS 的 touch-action（gongzhu.css 顶上），不拦点击，连点按钮照样每下都算 -->
 <script>
 (function () {
   var m = document.querySelector('meta[name="viewport"]');
   if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
-  m.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+  // 屏幕不到 320 宽（第一代折叠屏合上只有 280、安卓分屏拖得很窄）：各页最窄只排到 320，就按 320 排好、整页缩一点放进去；折开 / 拖宽了再换回来（2026-12-26 刁钻测试）
+  var full = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover', slim = 'width=320, user-scalable=no, viewport-fit=cover';
+  var fit = function () {
+    var w = Math.min(screen.width || 9999, window.outerWidth || 9999), c = w < 320 ? slim : full;
+    if (m.getAttribute('content') !== c) m.setAttribute('content', c);
+  };
+  fit(); window.addEventListener('resize', fit);
   var stop = function (e) { e.preventDefault(); };
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, stop, { passive: false }); });
   document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
@@ -101,6 +109,7 @@ body_class: gz-fullscreen
     setTimeout(function () {
       var x = document.createElement('link');
       x.rel = 'stylesheet';
+      x.media = 'print'; x.onload = function () { x.sheet.media.mediaText = 'all'; };   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
       x.href = base + (base.indexOf('?') < 0 ? '?' : '&') + 'gzr=' + n;
       l.parentNode.insertBefore(x, l.nextSibling);   // 插在原位置，层叠顺序不变
     }, n * 800);
@@ -435,7 +444,7 @@ if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
 <!-- 版本号依赖（2026-12-13）：下面这几份是 gongzhu.js 运行时再加载的，scripts/offline/gen-game-versions.js 只认页面里写明的 src / href，
      不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数。
      data-used = 断网那一套里可有可无、用到过才存的（普通 / 高手机器人的权重，没有就退回老算法） -->
-<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-emx.js"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-rec-pv.js"><link href="/assets/js/games/gongzhu-ridge-pv.js"><link href="/assets/js/games/gongzhu-review.js"><link href="/assets/js/games/gongzhu-review-ai.js"><link href="/assets/js/games/gongzhu-dh-pv.js"><link href="/assets/js/games/gongzhu-set-pv.js"><link href="/assets/js/games/gongzhu-new-pv.js"><link href="/assets/js/games/gongzhu-sw-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
+<template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-emx.js"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link data-used href="/assets/js/games/gongzhu-teamnet.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-rec-pv.js"><link href="/assets/js/games/gongzhu-ridge-pv.js"><link href="/assets/js/games/gongzhu-review.js"><link href="/assets/js/games/gongzhu-review-ai.js"><link href="/assets/js/games/gongzhu-dh-pv.js"><link href="/assets/js/games/gongzhu-set-pv.js"><link href="/assets/js/games/gongzhu-new-pv.js"><link href="/assets/js/games/gongzhu-sw-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
 <!-- 主页面入口：左上菜单键 + 半页抽屉（gongzhu-mn-pv.js，在上面清单里）；?gzmn=0 才加载旧的一排图标（gongzhu-hub-pv.js，再加 ?gzhub=0 是更早的文字链） -->
 <script>if (/[?&]gzmn=0/.test(location.search) && !/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 下面这些一页一份的文件（签到、战绩、设置…）半路断了，浏览器不会自己重试：补一份，最多 3 次，各管各的、不挡别人（2026-12-25，和上面样式表重下一个道理）。
