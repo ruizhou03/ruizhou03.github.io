@@ -65,7 +65,7 @@
 .gztm-sil .s1 { left: 0; top: 0; width: min(78vw, 420px); opacity: .11; transform: translateX(calc(var(--px) * min(30vw, 200px))) translate(-22%, -6%) rotate(calc(-6deg + var(--px) * -12deg)); }
 .gztm-sil .s2 { right: 0; bottom: 0; width: min(74vw, 400px); opacity: .1; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(28%, 20%) rotate(calc(14deg + var(--px) * 12deg)); }
 .gztm-sil > div + div .s1 { width: min(76vw, 410px); opacity: .15; transform: translateX(calc(var(--px) * min(30vw, 200px))) translate(-9%, -6%) rotate(calc(-7deg + var(--px) * -12deg)); }
-.gztm-sil > div + div .s2 { width: min(86vw, 460px); opacity: .14; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(9%, 9%) rotate(calc(-4deg + var(--px) * 12deg)); }
+.gztm-sil > div + div .s2 { width: min(93vw, 490px); opacity: .14; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(8%, 7%) rotate(calc(-3deg + var(--px) * 12deg)); }
 .gztm-dots { display: flex; gap: 7px; margin: 2px 0 6px; }
 .gztm-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width .25s ease, background .25s ease; }
 .gztm-dots i.is-on { width: 18px; background: var(--gz-ink, #1d1b18); }
@@ -317,20 +317,24 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   /* 剪影（2026-12-26 用户：每个模式要有自己的剪影，像百变小咪那样）：经典 = 首屏那只猪和羊，组队 = 一条帆船 + 猪羊脸贴脸。
    * 实心用 currentColor，挖空直接画纸色 —— 别用 mask，苹果手机上带遮罩的 svg 一动就卡 */
   function silHtml(bg) {
-    const P = 'var(--gz-paper, #f3eee3)', g = (t, h) => '<g transform="' + t + '">' + h + '</g>', f = (d, fill) => '<path d="' + d + '" fill="' + fill + '"/>';
-    const cut = (d, w) => '<path d="' + d + '" fill="none" stroke="' + P + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>', both = (h) => h + g('translate(140 0) scale(-1 1)', h);
-    const pig = both(f('M36 50C14 46 6 28 14 16 24 4 48 8 56 26Z', 'currentColor')) + '<ellipse cx="70" cy="74" rx="54" ry="48" fill="currentColor"/>' +
-      '<g fill="currentColor" stroke="' + P + '" stroke-width="3" paint-order="stroke">' + both('<path d="M47 30C41 24 40 12 47 3 49 13 56 17 64 22L62 31Z"/>') + '</g>' +
-      both('<path d="M31 41C20 38 16 28 20 22 27 16 40 19 45 27Z" fill="' + P + '" opacity=".55"/>') +
-      g('translate(70 42) scale(1.05)', f('M0-9C-2.700-6.700-9.900-2.200-9.900 2.700-9.900 7.700-3.200 9.200 0 4.500 3.200 9.200 9.900 7.700 9.900 2.700 9.900-2.200 2.700-6.700 0-9ZM0 1.800-3.400 10H3.400Z', P)) +
-      cut('M38 70q8-10 16 0M86 70q8-10 16 0', 4.6) + '<ellipse cx="70" cy="86" rx="19" ry="12.500" fill="' + P + '"/><g fill="currentColor"><ellipse cx="63" cy="86" rx="3.400" ry="5"/><ellipse cx="77" cy="86" rx="3.400" ry="5"/></g>' + cut('M58 105q12 10 24 0', 4);
+    const P = 'var(--gz-paper, #f3eee3)', C = 'currentColor', g = (t, h) => '<g transform="' + t + '">' + h + '</g>', f = (d, fill) => '<path d="' + d + '" fill="' + (fill || C) + '"/>';
+    const cut = (d, w) => '<path d="' + d + '" fill="none" stroke="' + P + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    const el = (x, y, a, b, fill, r) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '" fill="' + (fill || C) + '"' + (r ? ' transform="rotate(' + r + ' ' + x + ' ' + y + ')"' : '') + '/>';
+    const halo = (h, w) => '<g fill="' + P + '" stroke="' + P + '" stroke-width="' + w + '" stroke-linejoin="round">' + h.replace(/ fill="[^"]*"/g, '') + '</g>' + h;   // 压在别人前面的那张，四周留一圈纸色
+    // 两张脸一样大、线一样粗；猪不画角（剪影里小角一画就像牛），羊只留一圈大朵羊毛和一张干净的脸
+    const pig = halo(f('M22 54C6 40 4 18 16 12 32 6 52 16 60 30Z') + f('M118 54C134 40 136 18 124 12 108 6 88 16 80 30Z') + el(70, 74, 56, 50), 11) +
+      g('translate(70 44) scale(1.25)', f('M0-9C-2.700-6.700-9.900-2.200-9.900 2.700-9.900 7.700-3.200 9.200 0 4.500 3.200 9.200 9.900 7.700 9.900 2.700 9.900-2.200 2.700-6.700 0-9ZM0 1.800-3.400 10H3.400Z', P)) +
+      cut('M34 74q9-11 18 0M88 74q9-11 18 0', 5) + el(70, 90, 20, 13.5, P) + el(62.5, 90, 3.8, 5.6) + el(77.5, 90, 3.8, 5.6) + cut('M59 110q11 8 22 0', 4.6);
+    const ewe = [[70, 16, 22], [40, 24, 21], [100, 24, 21], [18, 48, 21], [122, 48, 21], [12, 80, 21], [128, 80, 21], [30, 108, 21], [110, 108, 21], [70, 118, 23], [70, 66, 50]].map(([x, y, r]) => el(x, y, r, r)).join('') +
+      f('M70 38C46 38 37 52 37 73 37 97 52 113 70 113S103 97 103 73C103 52 94 38 70 38Z', P) + f('M70 44C51 44 43 55 43 73 43 93 55 107 70 107S97 93 97 73C97 55 89 44 70 44Z') + el(23, 64, 16, 8.5, P, -22) + el(117, 64, 16, 8.5, P, 22) +
+      g('translate(70 18) scale(1.35)', f('M0-10 7.600 0 0 10-7.600 0Z', P)) + cut('M49 73q7.500-10 15 0M76 73q7.500-10 15 0', 5) + cut('M61 91q9 7 18 0', 4.6);
     const L = [[40, 26], [35, 48], [32, 70], [33, 92], [38, 112]], N = [[128, 6], [140, 34], [146, 62], [146, 88], [140, 112]], S = [0, 1, 2, 3];
     const sail = 'M' + L[0] + 'Q86 10 ' + N[0] + S.map((i) => 'Q' + (N[i + 1][0] + 2) + ' ' + (N[i][1] + N[i + 1][1]) / 2 + ' ' + N[i + 1]).join('') + 'Q88 116 ' + L[4] + S.map((i) => 'Q' + (L[3 - i][0] - 5) + ' ' + (L[4 - i][1] + L[3 - i][1]) / 2 + ' ' + L[3 - i]).join('') + 'Z';
     const boat = '<rect x="84" y="-6" width="7" height="140" rx="3.500" fill="currentColor"/>' + f(sail, 'currentColor') + f('M8 124Q92 146 184 118 178 146 158 166H36Q16 150 8 124Z', 'currentColor') +
       cut([1, 2, 3].map((i) => 'M' + (L[i][0] - 6) + ' ' + L[i][1] + 'Q88 ' + ((L[i][1] + N[i][1]) / 2 - 6 + i * 2) + ' ' + (N[i][0] + 6) + ' ' + N[i][1]).join(''), 5) + cut('M18 141Q92 160 174 136', 3.4);
     const one = (s) => '<svg viewBox="' + s.getAttribute('viewBox') + '">' + s.innerHTML + '</svg>', two = (a, b) => '<div><i class="s1">' + a + '</i><i class="s2">' + b + '</i></div>';
     return two(one(bg.children[0]), one(bg.children[1])) +
-      two('<svg viewBox="0 0 190 170">' + boat + '</svg>', '<svg viewBox="0 0 236 150">' + g('translate(104 10) rotate(9 60 55) scale(1.12)', bg.children[1].innerHTML) + g('translate(2 12) rotate(-7 70 74)', pig) + '</svg>');
+      two('<svg viewBox="0 0 190 170">' + boat + '</svg>', '<svg viewBox="0 0 262 154">' + g('translate(116 2) rotate(7 70 70)', ewe) + g('translate(0 10) rotate(-6 70 74)', pig) + '</svg>');
   }
 
   /* ───── 主页面：一叠玩法牌（滑动、吸附） ─────
