@@ -331,11 +331,11 @@
 
   resendBtn.addEventListener('click', async function () {
     setMessage(''); resendBtn.disabled = true; setLoading(true);
-    var r;
+    var r, was = codeEl.value;
     try { r = await SiteAuth.requestEmailCode(activeEmail); }
     catch (e) { r = { ok: false, error: 'network' }; }
     resendBtn.disabled = false; setLoading(false);
-    if (r.ok) codeEl.value = '';
+    if (r.ok && codeEl.value === was) codeEl.value = '';   // 等寄信这几秒里，前一封到了、他正照着填的，别给清掉（没过期的前几封服务器都认）
     setMessage(r.ok ? '如果地址可用，新的验证码邮件已发送。' :
       (errText(r) || (r.error === 'network' ? '网络不太顺，再试一次' : '发送失败，再试一次')), r.ok);
   });
