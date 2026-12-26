@@ -76,8 +76,8 @@
 .gztm-dots { display: flex; gap: 7px; margin: 2px 0 6px; }
 .gztm-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width .25s ease, background .25s ease; }
 .gztm-dots i.is-on { width: 18px; background: var(--gz-ink, #1d1b18); }
-@media (orientation: portrait) { .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: max(84px, calc(50svh - 296px)); } }
-@media (orientation: landscape) { .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: max(70px, calc(50svh - 300px)); } }
+@media (orientation: portrait) { .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: max(calc(env(safe-area-inset-top, 0px) + 84px), calc(50svh - 296px)); } }
+@media (orientation: landscape) { .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: max(calc(env(safe-area-inset-top, 0px) + 70px), calc(50svh - 300px)); } }
 .gzc.has-deck .gz-cover-title { margin: 0 0 6px; }
 .gzc.has-deck .gzwm-ch { width: 92px; height: 92px; }
 @media (min-width: 700px) and (min-height: 820px) { .gzc.has-deck .gztm-deck { --mw: 240px; } .gzc.has-deck .gzwm-ch { width: 116px; height: 116px; } .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: calc(50svh - 350px); } }

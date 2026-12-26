@@ -366,8 +366,10 @@
       if (g) { const k = +g.dataset.g, on = !open.has(k); if (on) open.add(k); else open.delete(k); g.classList.toggle('open', on); g.setAttribute('aria-expanded', on); }
     });
     page.addEventListener('keydown', (e) => { const g = e.target.closest('[data-g]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.click(); } });
+    page.onday = paint;   // 开着过夜：日子重写一遍，看的是哪一栏、滑到哪都不动
     paint();
   }
+  root.addEventListener('gz-day', () => { if (page && page.onday) page.onday(); });
 
   /* ───── 勋章 ───── */
   const rw = (t, got) => '<em class="gzrc-rw' + (got ? ' off' : '') + '">' + COIN() + '+' + fmt(M().REWARD[t]) + '</em>';

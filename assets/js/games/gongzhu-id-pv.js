@@ -732,8 +732,17 @@
     m.classList.add('gzid-exp');
     // 点「知道了」或「去完成」都一样（2026-12-17 用户）：关窗 → 页面自己滑到今日任务、「账号」栏居中 → 切到「账号」、栏名亮一圈 → 三条的「去…」键闪两下
     m.addEventListener('click', (e) => {
-      if (e.target === m || e.target.closest('[data-x], [data-go]')) { close(m); guide(); }
+      if (e.target === m || e.target.closest('[data-x], [data-go]')) { close(m); toTask(!!e.target.closest('[data-go]')); }
     });
+  }
+  // 签到、任务拆成两页以后，这个弹窗多半弹在签到页：点「去完成」要先换到任务页（以前点了哪也不去，2026-12-26 刁钻测试）；点「知道了」就留在签到页
+  function toTask(go) {
+    if (!document.querySelector('.gzmp.is-v-sign')) { guide(); return; }
+    if (!go) return;
+    root.GongzhuMePv.api.open('task');
+    const p = document.querySelector('.gzmp.is-v-task');
+    if (p) { p.style.transition = 'none'; p.classList.add('is-on'); }   // 就地换页：再滑一次会露一下主页面
+    setTimeout(() => { if (p) p.style.transition = ''; guide(); }, 120);   // 「福利」那栏是这份文件自己晚一步插进去的
   }
   function guide() {
     const b = document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]');

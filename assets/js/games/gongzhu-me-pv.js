@@ -557,7 +557,7 @@
     chip.addEventListener('click', () => open());
     // 页面开着过了零点、隔天才切回来：主页红数字和开着的「我的」按新的一天重画（2026-12-22 边界排查）
     let dayWas = today();
-    const newDay = () => { if (document.hidden || today() === dayWas) return; dayWas = today(); refresh(); };
+    const newDay = () => { if (document.hidden || today() === dayWas) return; dayWas = today(); refresh(); root.dispatchEvent(new Event('gz-day')); };   // gz-day：流水、战绩、菜单开着过夜也跟着重画（2026-12-26 刁钻测试：以前还写着昨天的「今天」）
     document.addEventListener('visibilitychange', newDay); addEventListener('pageshow', newDay); setInterval(newDay, 15000);
     // ?gzcode=<码>：朋友点链接进来，直接打开「我的」弹兑换卡、码已填好（链接里的码随即从地址栏抹掉）
     try {

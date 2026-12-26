@@ -360,6 +360,7 @@
     }
     root.addEventListener('storage', () => { if (timer) check(); });
     document.addEventListener('visibilitychange', () => { if (timer) check(); });
+    root.addEventListener('gz-day', () => { if (page) paint(); });   // 从主页面、菜单直接点开的流水没有那只定时器
 
     /* ───── 整页 ───── */
     /* 各页右上角的余额胶囊（签到、任务、商店、会员中心、兑换中心，一局 / 一盘的结算；都标了 data-ledgo）点开就是流水（用户 2026-12-24）。
