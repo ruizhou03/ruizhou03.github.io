@@ -1,4 +1,4 @@
-/* 旧浏览器补丁（2026-12-26 刁钻测试第八轮）：只有不认下面这几样写法的浏览器才会下载这份文件（toolbox/gongzhu/index.html 开头那句判断）。
+/* 旧浏览器补丁（2026-12-26 刁钻测试第八轮）：只有不认下面这几样写法的浏览器才会下载这份文件（toolbox/gongzhu/index.html 开头那句判断；百变小咪 toolbox/puffcat/index.html 也用这一份）。
  *
  * 样式照新写法写就行，这里在旧浏览器里把整份样式表换成它认得的写法再用：
  *   · inset: a b c d                → top / right / bottom / left        （Chrome 87、iOS 14.5 以前不认）

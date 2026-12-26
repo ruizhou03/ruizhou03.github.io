@@ -8,7 +8,7 @@
 /* 拱猪牌桌 · 配色沿用掼蛋 D5「墨园宣纸」（docs/guandan-ui-spec.md 1.8 节），卡面沿用四象限设计系统。
  * 唯一尺寸源：JS 只算 --u（手牌卡宽），其余尺寸都从它推。 */
 
-/* 量屏幕高一律写 var(--svh, 1vh)，别直接写 svh / dvh（2026-12-26 刁钻测试）：2022 年 11 月以前的浏览器（安卓 Chrome 108、iOS 15.4 之前，UC、夸克这类国产浏览器至今还是 100）不认，
+/* 量屏幕高一律写 var(--svh, 1vh)，别直接写 svh / dvh（2026-12-26 刁钻测试）：2022 年 11 月以前的浏览器（安卓 Chrome 108、iOS 15.4 之前，UC、QQ、百度浏览器照 Can I Use 也是）不认，
    写在变量里会让用到它的宽高全部作废——主页面两张玩法牌就整个没了 */
 :root { --svh: 1vh; } @supports (height: 1svh) { :root { --svh: 1svh; } }
 body.gz-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }

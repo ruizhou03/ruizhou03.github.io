@@ -7269,6 +7269,8 @@
     return '<div class="gz-tip-art is-' + kind + '" aria-hidden="true"><svg viewBox="0 0 204 122"><g transform="translate(12 0)">' + pigHead(++pigSeq + 'tp', mood) + '</g>' +
       '<g transform="translate(' + (kind === 'net' ? '156 40' : '165 48') + ')">' + prop + '</g></svg></div>';
   }
+  /* 存不进有两种：手机满了；浏览器设成不让网页存东西（苹果手机「阻止所有 Cookie」，一碰 localStorage 就报错）。后一种清手机没有用，要说对（2026-12-26 刁钻测试） */
+  const whyFull = window.GZ_FULL = () => { try { if (window.localStorage) return '手机空间不足'; } catch (_) { /* */ } return '请在浏览器设置里打开 Cookie'; };
   const noticeQ = [];
   let noticeEl = null;
   const NOTICE_SKY = { net: 'dim', mute: 'dim', coin: 'dim', reset: 'dim' };   // 没成、不够的天阴着，其余平常
@@ -7281,6 +7283,7 @@
       if (m) { const fill = (t) => (t || '').replace('$1', m[1] || ''); n = { kind, title: fill(title), note: fill(note), self }; break; }
     }
     if (!n) n = { kind: 'say', title: text, note: '' };
+    if (n.note === '手机空间不足') n = Object.assign({}, n, { note: whyFull() });
     if (n.kind === 'net' && netCard.on) return;   // 已经盖着「正在重新连接」：同一件事不说两遍
     if (noticeQ.some((x) => x.title === n.title) || (noticeEl && !noticeEl.hidden && noticeEl.dataset.t === n.title)) return;
     noticeQ.push(n);

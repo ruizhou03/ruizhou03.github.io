@@ -306,7 +306,7 @@
     addEventListener('storage', (e) => { if (e.key === KEY || e.key === 'gz.mepv.v1' || e.key == null) { pull(); if (vipSt() !== vipWas) relookAll(); else relook(); } });   // 猪币变了也重画：开着的商店、会员中心写的余额不能是旧的
 
     // 牌背缩略图：临时换一下 html 上的牌背类，读出那款牌背的底图（同步做完，不会闪）
-    const backImg = {};
+    const backImg = {}, backCol = {};
     function grabBacks() {
       const h = document.documentElement, keep = [...h.classList].filter((c) => /^gzk-/.test(c));
       const probe = document.createElement('span'); probe.className = 'gz-back'; probe.style.cssText = 'position:fixed;left:-99px;top:0';
@@ -314,13 +314,13 @@
       CAT.back.forEach(([id]) => {
         keep.forEach((c) => h.classList.remove(c)); [...h.classList].filter((c) => /^gzk-/.test(c)).forEach((c) => h.classList.remove(c));
         h.classList.add('gzk-' + id);
-        backImg[id] = getComputedStyle(probe).backgroundImage;
+        const cs = getComputedStyle(probe); backImg[id] = cs.backgroundImage; backCol[id] = cs.backgroundColor;   // 底色一起抄：图还没下来（或者断了）时先看到这个颜色，不是一块白的
         h.classList.remove('gzk-' + id);
       });
       keep.forEach((c) => h.classList.add(c));
       probe.remove();
     }
-    const backHtml = (id, cls) => '<i class="gzsh-bk ' + (cls || '') + '" style="background-image:' + (backImg[id] || 'none').replace(/"/g, '&quot;') + '"></i>';
+    const backHtml = (id, cls) => '<i class="gzsh-bk ' + (cls || '') + '" style="background-color:' + (backCol[id] || 'transparent') + ';background-image:' + (backImg[id] || 'none').replace(/"/g, '&quot;') + '"></i>';
 
     function tick() {
       const m = api.match();
