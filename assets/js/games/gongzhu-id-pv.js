@@ -632,7 +632,8 @@
     }
     if (pane.dataset.h !== rowsH) { pane.dataset.h = rowsH; pane.innerHTML = rowsH; }
   }
-  root.addEventListener('click', (e) => {
+  // 挂在 document 上、别挂 window：这份代码比 gongzhu-tap.js 先跑，挂 window 会抢在它前面，「猪币不够了」里连点「前往」的第二下就穿到刚打开的任务页、弹出「设置密码」（2026-12-26 刁钻测试）
+  document.addEventListener('click', (e) => {
     const t = e.target && e.target.closest && e.target.closest('[data-tktab]');
     if (t) tkSel = t.dataset.tktab === 'k';
     const r = e.target && e.target.closest && e.target.closest('.gzmp-tkpane [data-pwrow], .gzmp-tkpane [data-mailrow], .gzmp-tkpane [data-homerow]');

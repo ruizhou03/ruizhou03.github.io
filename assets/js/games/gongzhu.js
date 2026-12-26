@@ -3810,7 +3810,7 @@
         ec.broke({ mode: 'mid', tier: match.econ.tier, go: () => { closeDialog(); startRound(); }, closed: sync });
         return;
       }
-      const ab = e.currentTarget, again = () => feeFx(els.mask, ab, d.querySelector('.gzp-bal'), () => { closeDialog(); token++; setAutopilot(false); newMatch(); startRound(); });
+      const ab = e.currentTarget, again = () => feeFx(els.mask, ab, d.querySelector('.gzp-bal'), () => { closeDialog(); token++; setAutopilot(false); openNext(); });
       if (e.currentTarget.dataset.act === 'again' && ec && ec.relief && (match.econ || (match.team && TM.paid)) && ec.locked(settings.tier)) {
         ec.broke({ mode: 'start', tier: settings.tier, go: again, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); again(); } });
         return;
@@ -4398,7 +4398,7 @@
     const e = match && match.econ;
     if (!e || !e.feeDue || match.online || match.demo || match.tutorial || !mePv || !mePv.econ) return;
     e.feeDue = false;
-    mePv.pay(-e.fee, roomName(e.tier) + '入场 · ' + e.n + ' 局');
+    payOr(-e.fee, roomName(e.tier) + '入场 · ' + e.n + ' 局');   // 存储满了记不上：先欠着，和输赢一样以后补
   }
   /* 收门票也演一下（2026-12-26 用户：开局收门票，按道理也该有扣钱的动画，照续费那样猪币飞下来、把键填满；?gzfee=0 回旧）：
    * 猪币从余额流进点的那颗键，键从下往上涨成金色、涨满打勾，再进牌桌——和商店付钱是同一段（gongzhu-shop-pv.js 的 pour）。
@@ -4435,7 +4435,7 @@
       const live = top.getClientRects().length > 0;
       feeOn = false; top.remove();
       if (btn.parentNode) btn.parentNode.querySelectorAll('.gzcb-full').forEach((x) => x.remove());
-      if (live) { go(); return; }
+      if (live) { go(); mePv.setCoins(mePv.coins()); return; }   // 演着的时候别的窗口花过钱、换了场：以存着的为准
       mePv.setCoins(mePv.coins());
       if (off) off();
     });
@@ -5097,9 +5097,16 @@
     settings.tier = match.econ.tier; delete settings.botTiers;
     writeJSON(SETTINGS_KEY, settings);
   }
+  // 接着开一盘。收门票的动画演着时别的窗口先开好了一盘：接那一盘，不然把它盖掉、门票也白收一份
+  function openNext() {
+    const m = loadSaved();
+    if (m && (!match || m.seed !== match.seed)) { playSolo(m); return; }
+    newMatch(); startRound();
+  }
   function restartMatch() {
     const ec = POP_B && match && !match.online && !match.tutorial && !match.demo && match.econ && !match.over && mePv && mePv.econ ? mePv.econ : null;
     askConfirm(ec ? '重开一盘？' : '放弃这一盘，从 0 分重新开始？', ec ? '这一盘按中途离开结算' : '', '重开', (yes) => {
+      if (!match) return;   // 连点：第一下已经收了桌子（余额不够、弹着救济粮卡）
       stopClock(); clearScene(); busy = true; setAutopilot(false); busy = false; if (social) social.clear();
       // 问着的时候牌可能已经打完了（2026-12-22 边界排查）：13 墩打完、只是动画没放完的这一局照常入账；整盘打完的名次奖也已照常发过，不再按中途离开算
       if (match.round && !match.tutorial && R.isRoundOver(match.round)) bookRound();
@@ -5112,7 +5119,7 @@
         ec.broke({ mode: 'start', tier: settings.tier, go, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); go(); } });
         return;
       }
-      feeFx(subMask, yes, null, () => { closeDialog(); newMatch(); startRound(); }, () => { if (!coverOn) leaveFinishedSolo(); });
+      feeFx(subMask, yes, null, () => { closeDialog(); openNext(); }, () => { if (!coverOn) leaveFinishedSolo(); });
     }, 'own');
   }
   /* ?gzpop=b：重开一盘 = 按中途离开结算这一盘（2026-12-07 用户认可的离开规则），再照现在的设置开一盘新的：

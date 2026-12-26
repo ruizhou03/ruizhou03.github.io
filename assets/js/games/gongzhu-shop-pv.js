@@ -219,8 +219,7 @@
       d.vgv = d.vv = d.vip; d.vr = now; d.vs = 0;
       vtick(); save();
       if (vipSt() === vipWas && d.vip === was) return;
-      relook();
-      if (api.me() && api.me().refresh) api.me().refresh();   // 主页面、「我的」上的会员标志和倍率
+      relookAll();
     }
     /* 全解锁（特供兑换码，2026-12-25 用户）：认账本里有没有那枚码（gongzhu-me-pv.js GZAll），这里只把会员到期日对上：有 = 永久、黑金档，没有了 = 退回兑换前的到期日。
      * 外观不往 d.own 里塞，看 all() 就行：以后新上架的自然也有 */
@@ -301,7 +300,9 @@
       if (shop && !shop.__fly) paintShop();
       if (vc && !vc.__fly) paintVc();
     }
-    addEventListener('storage', (e) => { if (e.key === KEY || e.key == null) { pull(); relook(); } });
+    // 会员到期 / 升档 / 别处开通了：主页面、「我的」上的会员标志和倍率也要跟着换，不然任务页还写着 +360、领到手 300
+    function relookAll() { relook(); const M = api.me(); if (M && M.refresh) M.refresh(); }
+    addEventListener('storage', (e) => { if (e.key === KEY || e.key === 'gz.mepv.v1' || e.key == null) { pull(); if (vipSt() !== vipWas) relookAll(); else relook(); } });   // 猪币变了也重画：开着的商店、会员中心写的余额不能是旧的
 
     // 牌背缩略图：临时换一下 html 上的牌背类，读出那款牌背的底图（同步做完，不会闪）
     const backImg = {};
@@ -326,7 +327,7 @@
         m.__gzsh = 1;
         if (d.x2m && d.x2m === m.seed && !m.x2 && !m.online) m.x2 = 1;   // 拿掉加倍卡之前付过、还没打完的那一盘：照样 ×2 算完
       }
-      if (vipSt() !== vipWas) relook();
+      if (vipSt() !== vipWas) relookAll();
       paintSeat(m); paintFrame(); paintTag(); paintVn(m);
     }
     /* ?gzvn2=a|b（2026-12-14 预览，用户：联机里会员要不要特殊标志、昵称字体会不会变）。
@@ -908,9 +909,13 @@
         if (!k) { if (e.target === m) shut(); return; }
         if (k.dataset.k === 'no') { shut(); return; }
         if (sum() > bal()) { tryLack(m, shut, go().length > 1 ? '共 ' + go().length + ' 件' : nm, sum()); return; }
-        const b0 = bal(), set = {};
-        for (const x of go()) { if (buyLook(x.c, x.id, x.p) == null) break; set[x.c] = x.id; }   // 一样一样扣，中间有一样没买成就停在那儿，前面的照样算数
-        if (!Object.keys(set).length) { shut(); return; }
+        const b0 = bal(), set = {}; let n = 0;
+        for (const x of go()) {   // 一样一样扣，中间有一样没买成就停在那儿，前面的照样算数；别的窗口刚买了的只换上，不耽误后面的
+          pull();
+          if (has(x.c, x.id)) { d.use[x.c] = x.id; save(); } else if (buyLook(x.c, x.id, x.p) == null) break; else n++;
+          set[x.c] = x.id;
+        }
+        if (!n) { shut(); unpick(set); relook(); return; }
         applyLooks(); payFx({ b0, show: () => { unpick(set); paintShop(); } }, shop, m, shut);
       });
       art(); shop.appendChild(m);
