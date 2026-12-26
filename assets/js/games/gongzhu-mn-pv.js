@@ -136,7 +136,7 @@
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const J = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (_) { return {}; } };
   const ls = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
-  const vipDays = () => { const t = J('gz.shop.v1').vip; return t > Date.now() ? Math.ceil((t - Date.now()) / 864e5) : 0; };
+  const vipDays = () => { const t = J('gz.shop.v1').vip, now = (window.GZClock || Date).now(); return t > now ? Math.ceil((t - now) / 864e5) : 0; };
   const badge = (k) => { const f = Me().news, n = f ? f()[k] : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 有几样可领（me-pv news 算的）：sign 签到 / task 任务
   const nw = () => { const N = window.GongzhuNew; return N && N.on() ? N : null; }, nwN = () => { const n = nw() ? nw().news() : 0; return n ? '<em class="gzmn-n">' + n + '</em>' : ''; };   // 新手期才有的「新手」
   const PAGE = { new: 1, led: 1, sign: 1, task: 1, vc: 1, shop: 1, stat: 1, medal: 1, code: 1 }, isPage = (k) => PAGE[k] || ((k === 'set' || k === 'tut') && !!window.GongzhuSet);   // 整页滑进来的：等它盖住了再撤菜单，不闪一下主页面。其余（切换账号、改名字头像，还有 ?gzset=0 时的设置、教程）是弹窗，叠在菜单上面，菜单不动

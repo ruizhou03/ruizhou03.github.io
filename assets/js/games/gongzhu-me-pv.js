@@ -196,6 +196,28 @@
     for (let d = t - 14; d <= t; d++) if (set.has(d) && wkHas(got, d, m.get(d))) return d;
     return 0;
   }
+  /* 会员到期日用的钟（2026-12-26 用户：日期调快一年再领 30 天会员，调回来变成 395 天 → 修）。
+   * 向自己的网站问一下头（HEAD，不下内容、不走缓存），回应里的 Date 就是真实时间；和手机差一小时以上才当手机不准，按差数校正，差得少、问不到（断网）照手机的。
+   * 差数记在本机（gzclk，不进存档），手机日期一直不准的人下次打开不用等问到；手机时间比上次还早 = 日期改过了，不再认它。
+   * 只管会员的到期日和剩余天数；签到、任务的「今天」照旧看手机 */
+  const GZClock = root.GZClock = (() => {
+    const K = 'gzclk', HOUR = 36e5, subs = [];
+    let off = 0, sure = false, busy = null, tick0 = 0;
+    const tick = () => Date.now() - performance.now();   // 日期没被改过的话一直不变
+    try { const o = JSON.parse(localStorage.getItem(K)); if (o && Date.now() >= o.at) off = +o.off || 0; } catch (_) { /* */ }
+    const ask = () => busy || (busy = (async () => {
+      try {
+        const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), at = Date.parse(r.headers.get('date')), d = at - Date.now();
+        if (!r.ok || !(at > Date.UTC(2026, 11, 1))) return;
+        off = Math.abs(d) > HOUR ? d : 0; sure = true; tick0 = tick();
+        try { if (off) localStorage.setItem(K, JSON.stringify({ off, at: Date.now() })); else localStorage.removeItem(K); } catch (_) { /* */ }
+        subs.forEach((f) => f());
+      } catch (_) { /* 断网：照手机的 */ } finally { busy = null; }
+    })());
+    const back = () => { if (!document.hidden && (!sure || Math.abs(tick() - tick0) > 6e4)) ask(); };   // 切出去改了日期（或睡了一觉）再回来：重新问
+    document.addEventListener('visibilitychange', back); root.addEventListener('focus', back);
+    return { now: () => Date.now() + off, ask, sub: (f) => { subs.push(f); } };
+  })();
   /* 全解锁（2026-12-25 用户要的特供兑换码）：永久会员（黑金）、商店外观全归他（以后上架的也算）、猪币无穷。
    * 认的只有一样：账本 s.codes 里有没有 ALL 这枚码的指纹。余额存成 INF（花多少、赚多少，下次读都还是 INF；各处的 fmt 见到这么大的数写 ∞），兑换前的余额留在 s.c0；
    * 会员到期日 = EVER（gongzhu-shop-pv.js syncAll 每次打开都照这里对一遍，没有就补上、不该有就退回）。
