@@ -1269,7 +1269,7 @@
     }
     // 余额变了（领任务、花钱）：救济粮够不够格跟着变
     function rlSync(s) { const old = panel && panel.querySelector('.gzmp-rl'); if (!old) return null; const box = document.createElement('div'); box.innerHTML = rlRow(s || read()); const nw = box.firstElementChild; if (!nw) return null; old.replaceWith(nw); return nw; }
-    function claimRl(btn) {
+    function claimRl() {
       const go = () => {
         const from = read().coins, amt = claimRelief();
         if (amt < 0) { full(); return; }
@@ -1279,7 +1279,7 @@
         flyCoins(nw.querySelector('button, em'), balTarget(), from, s.coins);
         relLed();
       };
-      if (btn.classList.contains('ad')) rewarded('relief').then((ok) => { if (ok) go(); }); else go();
+      if (reliefInfo(read()).ad) rewarded('relief').then((ok) => { if (ok) go(); }); else go();   // 照存档看要不要看广告，别认键上的类名：类名一改就成了三次都白领（2026-12-26 刁钻测试第二十二轮）
     }
     function claimAdt(btn) {
       rewarded('task').then((ok) => {
@@ -1445,7 +1445,7 @@
         const at = t.closest('[data-adt]');
         if (at) { claimAdt(at); return; }
         const rg = t.closest('[data-rlget]');
-        if (rg) { claimRl(rg); return; }
+        if (rg) { claimRl(); return; }
         const tb = t.closest('[data-tktab]');
         if (tb) { tkPick(tb.dataset.tktab, tb.closest('.gzmp-sign')); return; }
         if (t.closest('.gzmp-ledb > summary')) { ledOpen = !t.closest('details').open; }

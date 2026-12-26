@@ -13,7 +13,9 @@ const names = (f) => {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8'), out = new Set();
   const add = (x) => x.split(/[^\w-]+/).forEach((n) => { if (n) out.add(n); });
   for (const m of s.matchAll(/(?<![\w-])(?:class|className|id)\s*=\s*\\?(["'])([^"']*)/g)) add(m[2]);
-  for (const m of s.matchAll(/classList\.(?:add|toggle|replace)\(([^)]*)\)/g)) add(m[1]);
+  for (const m of s.matchAll(/classList\.(?:add|toggle|replace|contains|remove)\(([^)]*)\)/g)) add(m[1]);
+  // 照名字找元素的地方也查：改了类名、漏了这里，判断就永远不成立（救济粮第 2、3 次因此不用看广告也能领，2026-12-26）
+  for (const m of s.matchAll(/(?:querySelector(?:All)?|closest|matches)\(\s*(["'])([^"']*)\1/g)) for (const c of m[2].matchAll(/[.#]([A-Za-z][\w-]*)/g)) out.add(c[1]);
   if (/\.css$/.test(f)) for (const m of s.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[.#]([A-Za-z][\w-]*)/g)) out.add(m[1]);
   return [...out];
 };
