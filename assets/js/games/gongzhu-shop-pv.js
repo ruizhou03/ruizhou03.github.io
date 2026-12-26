@@ -86,10 +86,10 @@
     const q = /[?&]gzsl=(\w+)/.exec(location.search);
     try { if (q) sessionStorage.setItem('gzsl.pv', q[1]); return sessionStorage.getItem('gzsl.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; }
   })();
-  /* 搭配预览（2026-12-26 用户：桌布、牌背、牌面要能跨分类挑、合起来看，原来只能在一类里看一件；预览 ?gzmix=b）：
+  /* 搭配预览（2026-12-26 用户：桌布、牌背、牌面要能跨分类挑、合起来看，原来只能在一类里看一件；2026-12-25 晚用户说上线，?gzmix=0 回旧）：
    * 这三类点开看过的一直留着，换分类不丢；大图、全屏预览都按「挑中的 + 正在用的」拼成一套；底下只留一颗键，管正在看的那件，已解锁的「全部使用」一次换上；
    * 购买弹窗里顺手能把搭着的另外几件一起勾上（2026-12-25 用户：购物车 + 加入购物车 + 购买三颗键臃肿，从头做就不要购物车） */
-  const MIX = LAY && /[?&]gzmix=b\b/.test(location.search);
+  const MIX = LAY && !/[?&]gzmix=0\b/.test(location.search);
   // at 不写 = 牌桌（横竖屏位置不同，写成变量，gongzhu-shop-pv.css 的 #gzTable.is-art 来取）；'tile' = 小格子，'strip' = 坡上那条
   const feltCss = (id, at) => {
     const f = FELT[id] || FELT.paper, base = 'background-color:' + f.bg + ';background-image:';

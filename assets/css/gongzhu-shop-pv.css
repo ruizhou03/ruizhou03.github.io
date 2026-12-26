@@ -611,7 +611,7 @@
 .gzcb-pr .gzsh-price b { font-size: 24px; }
 .gzcb .gzsh-cfk button { height: 46px; border-radius: 23px; font-size: 16px; }
 .gzcb .gzsh-cfk [data-k="no"] { flex: 0 0 38%; }
-/* 几样一起买（搭配预览 ?gzmix=b）：上半截同单买，下面「搭配购买」一行一样，勾上的才算；景里换成两张牌背、一张翻开的牌面 */
+/* 几样一起买（搭配预览，?gzmix=0 回旧）：上半截同单买，下面「搭配购买」一行一样，勾上的才算；景里换成两张牌背、一张翻开的牌面 */
 .gzcb.is-set .gzcb-sc { --sh: 188px; height: 188px; } .gzcb.is-set .gzcb-it { height: 162px; }
 .gzcb .gzsh-fan .gzsh-op { --q: 100px; left: -50px; bottom: 0; transition: transform .5s .1s cubic-bezier(.3, 1.3, .5, 1); }
 /* 弹窗里的三张牌 = 一把正的扇（2026-12-26 用户：原来的扇形不够完美）：三张共用底下 280px 处一个转轴，只转不挪，左右 14° 对称，牌顶连起来就是一段圆弧。牌背的购买弹窗一起换 */
