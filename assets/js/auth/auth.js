@@ -168,11 +168,19 @@
     return { ok: res.ok, status: res.status, data: data || {} };
   }
 
+  // 手机空间快满时，会话只写进去一半，看着像点了登录没反应，还可能把游客的设备号弄丢（2026-12-26 测试查出）：先试写一份一样大的，写不下就不登录
+  function hasRoom(d) {
+    var k = 'site.auth.room';
+    try { localStorage.setItem(k, new Array(2000 + (d.token + (d.refreshToken || '') + JSON.stringify(d.user || '')).length).join('0')); localStorage.removeItem(k); return true; }
+    catch (e) { lsDel(k); return false; }
+  }
+
   // 登录/验证成功后：存 session + 认领本机设备数据（失败不阻塞登录）
   async function afterAuth(r) {
     if (!r.ok || !r.data.token) {
       return { ok: false, error: (r.data && r.data.error) || 'auth_failed', status: r.status };
     }
+    if (!hasRoom(r.data)) return { ok: false, error: 'storage_full', status: r.status };
     if (SiteAuth.takeover) return SiteAuth.takeover(r.data);   // 拱猪「切换账号 → 其他账号」：现在的账号先不动，登录成功了由那边整个换过去
     setSession(r.data.token, r.data.user, r.data.refreshToken || '');
     // 认领是 best-effort，不该挡在登录关键路径上：fire-and-forget，让弹窗能立刻关。
