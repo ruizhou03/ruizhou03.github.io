@@ -2857,6 +2857,7 @@
   }
   function resumeClock() {
     if (clock.seat < 0 || !clock.paused || (!(match && match.online) && panelOn())) return;
+    if (match && match.online && online && online.st && online.st.game && online.st.game.paused) return;   // 房主暂停着：关掉菜单 / 分数，钟不能跟着走起来（2026-12-26 刁钻测试第二十二轮）
     clock.paused = false;
     els.seats[clock.seat].classList.remove('is-paused');
     runClock();
@@ -8238,7 +8239,7 @@
         mine = false;
       }
       match.exposing = mine ? [0] : []; match.preplay = true;
-      if (mine) { const sh = gv.expose.held || []; ov.held = ov.held.concat(sh.filter((c) => !ov.held.includes(c))); }   // 已经明了、还能追加的（刷新 / 重连回来也在）
+      if (!online.watching && gv.expose) { const sh = gv.expose.held || []; ov.held = ov.held.concat(sh.filter((c) => !ov.held.includes(c))); }   // 我已经明了的，还能追加的、定下来等别人的都算（刷新 / 重连回来也在）
       busy = !mine;
       renderSeats(); renderHand();
       if (gv.paused) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
