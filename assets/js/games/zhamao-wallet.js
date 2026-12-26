@@ -133,7 +133,10 @@
   let fromTab = false;
   const bc = (() => { try { return typeof BroadcastChannel === 'function' ? new BroadcastChannel('zm.wallet') : null; } catch (_) { return null; } })();
   const tell = (sum, day) => { if (bc) { try { bc.postMessage({ who: who(), sum, day }); } catch (_) { /* */ } } };
-  if (bc) bc.onmessage = (e) => { const m = e && e.data; if (!m || !m.sum || m.who !== who()) return; fromTab = true; try { remember({ sum: m.sum }, m.day); } finally { fromTab = false; } };
+  if (bc) bc.onmessage = (e) => { const m = e && e.data; if (!m || !m.sum || m.who !== who()) return; const rev = base && base.rev; fromTab = true; try { remember({ sum: m.sum }, m.day); } finally { fromTab = false; } if (base && base.rev !== rev) tabReload(); };
+  // 这边档案开着、另一个窗口领了东西：档案里的签到、「领取」键也跟着换（以前只有余额跟，键还亮着，2026-12-26 刁钻测试）。只有账真变过才重拉，两边不会你拉我拉
+  let tabT = 0;
+  const tabReload = () => { clearTimeout(tabT); tabT = setTimeout(() => { const P = root.ZhamaoProfile; if (P && P.isOpen && P.isOpen() && P.reload) P.reload(); }, 400); };
   // day：这份是问哪一天的（发请求那一刻的日子）。过凌晨 4 点前后发的，回来时已经换日：签到、任务照旧记在那一天名下，别算成新的一天已经签过
   function remember(j, day) {
     const s = j && j.sum && j.sum.bal != null ? j.sum : j;
