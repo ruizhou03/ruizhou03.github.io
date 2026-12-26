@@ -13,13 +13,15 @@
  *   3. 每局结算：两队站在山坡两头，中间一只猪。谁领先，猪就往对面走
  *   4. 盘终：不排名次。赢的一队站在坡顶、旁边插着旗，猪在坡下守着输的一队；下面两栏是两队的分，再下面一条是每局谁多拿、多拿几分
  *   5. 复盘按「我们队比他们队多几分」来评（gongzhu-review-ai.js 的 team）
+ * 猪币（2026-12-26 用户选「6 局赢 +1,500 / 输 −600」上线，?gztmc=0 关，只管单机）：场次、门票和经典一样，算法在 gongzhu-me-pv.js 的 teamPay / teamPrize；关着时不收门票、不输不赢。
  * 联机（2026-12-26）：房间设置里的 team = 打几局，见 gongzhu.js 的 ruleRows / myRoomCfg、服务器 lib/gongzhu-room.js 的「组队」一段；朋友开房不收门票、不输不赢，同经典。
- * 还没接的：猪币（不收门票、不输不赢）、战绩 / 任务 / 勋章。
- * 存档单独放一份，和平时那一盘互不影响；键名不带 gz. 开头，免得跟着账号同步。 */
+ * 存档单独放一份，和平时那一盘互不影响，跟着账号走（见 KEY）。 */
 (function (root) {
   'use strict';
 
-  const KEY = 'gzteam.match.pv';
+  /* 2026-12-26 起改用 gz. 开头的键名，和经典那盘一样跟着账号存：一盘里有门票和输赢，换了账号不能接着打别人交过门票的那盘。以前那个键里没打完的盘挪过来 */
+  const KEY = 'gz.tmatch.v1';
+  try { const old = root.localStorage.getItem('gzteam.match.pv'); if (old) { if (!root.localStorage.getItem(KEY)) root.localStorage.setItem(KEY, old); root.localStorage.removeItem('gzteam.match.pv'); } } catch (_) { /* 存不了 */ }
   const SIDES = [[0, 2], [1, 3]], NAME = ['我方', '对方'];
   const sums = (a) => SIDES.map(([x, y]) => (a[x] || 0) + (a[y] || 0));
   const AI = { easy: 'teamEasy', normal: 'teamNormal', hard: 'teamHard' };
@@ -41,7 +43,7 @@
 /* 上面多留一截：帆、角、耳朵要探出牌的上沿，横着能滑的框会把出去的裁掉 */
 .gztm-track { position: relative; z-index: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 40px calc(50% - var(--mw) / 2) 44px; margin: -14px 0 -22px; }
 .gztm-track::-webkit-scrollbar { display: none; }
-.gztm-slide { flex: none; width: var(--mw); margin: 0; padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: pointer; transform-origin: 50% 60%; -webkit-tap-highlight-color: transparent; }
+.gztm-slide { flex: none; width: var(--mw); margin: 0 calc(var(--mw) * -.12); padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: pointer; transform-origin: 50% 85%; -webkit-tap-highlight-color: transparent; }
 .gztm-slide:focus-visible { outline: none; } .gztm-slide:focus-visible .gztm-card { outline: 3px solid var(--gz-seal, #b4392c); outline-offset: 3px; }
 /* 一张牌 = 一幕景铺满 + 主角站在上面、探出上沿 + 底下白地写名字，和弹窗同一套样子（gongzhu-pop.js） */
 .gztm-card { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: 3 / 4; --rd: calc(var(--mw) * .092); border-radius: var(--rd); background: #fffdf8; border: 1.5px solid #1d1b18; box-shadow: 0 3px 0 #1d1b18, 0 14px 26px rgba(29, 27, 24, .14); }
@@ -56,8 +58,7 @@
 @keyframes gztm-rock { 0%, 100% { transform: none; animation-timing-function: ease-out; } 25% { transform: rotate(1deg); } 75% { transform: rotate(-1deg); animation-timing-function: ease-in; } }
 @keyframes gztm-sway { 0%, 100% { transform: none; animation-timing-function: ease-out; } 25% { transform: translateX(-3.500%); } 75% { transform: translateX(3.500%); animation-timing-function: ease-in; } }
 /* 翻动（照百变小咪）：旁边那张歪着、沉下去一点、压在后面，跟着手指立起来；转轴在牌的下半截 */
-.is-flip .gztm-slide { margin: 0 calc(var(--mw) * -.12); transform-origin: 50% 85%; }
-.is-flip .gztm-slide:first-child { margin-left: 0; } .is-flip .gztm-slide:last-child { margin-right: 0; }
+.gztm-slide:first-child { margin-left: 0; } .gztm-slide:last-child { margin-right: 0; }
 /* 剪影一种玩法一对：大的从左上角探进来，小的从右下角；跟着手指转进来、转出去（--px = 离这一对还差几张） */
 .gztm-sil { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; display: none; --gz-seal: #b4392c; }
 .has-deck > .gztm-sil { display: block; } .has-deck > .gztm-sil ~ .gzme-bg { visibility: hidden; }
@@ -66,7 +67,7 @@
 .gztm-sil .s1 { left: 0; top: 0; width: min(78vw, 420px); opacity: .11; transform: translateX(calc(var(--px) * min(30vw, 200px))) translate(-22%, -6%) rotate(calc(-6deg + var(--px) * -12deg)); }
 .gztm-sil .s2 { right: 0; bottom: 0; width: min(74vw, 400px); opacity: .1; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(28%, 20%) rotate(calc(14deg + var(--px) * 12deg)); }
 .gztm-sil > div + div .s1 { width: min(76vw, 410px); opacity: .15; transform: translateX(calc(var(--px) * min(30vw, 200px))) translate(-9%, -6%) rotate(calc(-7deg + var(--px) * -12deg)); }
-.gztm-sil > div + div .s2 { width: min(86vw, 460px); opacity: .14; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(9%, 9%) rotate(calc(-4deg + var(--px) * 12deg)); }
+.gztm-sil > div + div .s2 { width: min(82vw, 440px); opacity: .14; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(18%, 26%) rotate(calc(10deg + var(--px) * 40deg)); }   /* 船舵：滑的时候跟着转 */
 .gztm-dots { display: flex; gap: 7px; margin: 2px 0 6px; }
 .gztm-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width .25s ease, background .25s ease; }
 .gztm-dots i.is-on { width: 18px; background: var(--gz-ink, #1d1b18); }
@@ -216,6 +217,11 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 .gz-dialog .gztm-road i.is-0 { width: 6px; height: 6px; margin: -3px 0 0 -3px; border: 0; background: var(--ed); }
 .gz-dialog .gztm-road .gztm-pin { position: absolute; width: 20px; height: 34px; margin: -34px 0 0 -1.300px; overflow: visible; }
 .gz-dialog .gztm-fin.is-tie { --sh: 206px; } .gz-dialog .is-tie .gztm-duo.is-up { --aw: 58px; bottom: 34px; } .gz-dialog .is-tie .gztm-duo.is-us { left: 18px; } .gz-dialog .is-tie .gztm-duo.is-them { right: 18px; } .gz-dialog .is-tie .gztm-pig { left: 50%; margin-left: -33px; bottom: 36px; }
+/* 算猪币的盘：上面多一截天，右上角余额，标题下面我这一盘的输赢 */
+.gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 50px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 43px; }
+.gz-dialog .gztm-fin .gzp-bal { z-index: 4; top: 14px; right: -4px; }
+.gz-dialog .gztm-fin > .gzp-pay { position: absolute; z-index: 3; left: 0; right: 0; top: 81px; gap: 5px; font-size: 21px; } .gz-dialog .gztm-fin > .gzp-pay .gzme-coin { width: 23px; height: 23px; }
+.gz-dialog .gztm-fin > .gzp-pay.is-up { color: var(--gz-good, #3d7d4f); } .gz-dialog .gztm-fin > .gzp-pay.is-down { color: var(--gz-seal, #b4392c); }
 @media (max-width: 374px) {
   .gz-dialog .gztm-fin { --sh: 232px; } .gz-dialog .gztm-ttl { top: 18px; font-size: 27px; }
   .gz-dialog .gztm-duo.is-up { --aw: 60px; bottom: 74px; } .gz-dialog .gztm-duo.is-dn { --aw: 38px; bottom: 15px; }
@@ -224,6 +230,10 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   .gz-dialog .gztm-fin .gztm-pig { width: 54px; bottom: 19px; } .gz-dialog .is-w0 .gztm-pig { right: 92px; } .gz-dialog .is-w1 .gztm-pig { left: 92px; }
   .gz-dialog .is-tie .gztm-duo.is-up { --aw: 48px; bottom: 30px; } .gz-dialog .is-tie .gztm-pig { margin-left: -27px; bottom: 32px; }
   .gz-dialog .gztm-fin .gztm-hd > b { font-size: 22px; } .gz-dialog .gztm-road { height: 82px; margin-top: 7px; } .gz-dialog .gztm-road .gztm-pin { width: 17px; height: 29px; margin-top: -29px; } .gz-dialog .gztm-road > div { left: 52px; right: 36px; }
+}
+@media (max-height: 640px) {   /* 矮屏：标题和余额同一行、靠左，不多占高 */
+  .gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 6px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 15px; left: 20px; text-align: left; text-indent: 0; font-size: 23px; letter-spacing: .08em; }
+  .gz-dialog .gztm-fin > .gzp-pay { top: 45px; justify-content: flex-start; font-size: 18px; } .gz-dialog .gztm-fin > .gzp-pay .gzme-coin { width: 20px; height: 20px; }
 }
 
 
@@ -324,55 +334,50 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   /* 剪影（2026-12-26 用户：每个模式要有自己的剪影，像百变小咪那样）：经典 = 首屏那只猪和羊，组队 = 一条帆船 + 猪羊脸贴脸。
    * 实心用 currentColor，挖空直接画纸色 —— 别用 mask，苹果手机上带遮罩的 svg 一动就卡 */
   function silHtml(bg) {
-    const P = 'var(--gz-paper, #f3eee3)', g = (t, h) => '<g transform="' + t + '">' + h + '</g>', f = (d, fill) => '<path d="' + d + '" fill="' + fill + '"/>';
-    const cut = (d, w) => '<path d="' + d + '" fill="none" stroke="' + P + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>', both = (h) => h + g('translate(140 0) scale(-1 1)', h);
-    const pig = both(f('M36 50C14 46 6 28 14 16 24 4 48 8 56 26Z', 'currentColor')) + '<ellipse cx="70" cy="74" rx="54" ry="48" fill="currentColor"/>' +
-      '<g fill="currentColor" stroke="' + P + '" stroke-width="3" paint-order="stroke">' + both('<path d="M47 30C41 24 40 12 47 3 49 13 56 17 64 22L62 31Z"/>') + '</g>' +
-      both('<path d="M31 41C20 38 16 28 20 22 27 16 40 19 45 27Z" fill="' + P + '" opacity=".55"/>') +
-      g('translate(70 42) scale(1.05)', f('M0-9C-2.700-6.700-9.900-2.200-9.900 2.700-9.900 7.700-3.200 9.200 0 4.500 3.200 9.200 9.900 7.700 9.900 2.700 9.900-2.200 2.700-6.700 0-9ZM0 1.800-3.400 10H3.400Z', P)) +
-      cut('M38 70q8-10 16 0M86 70q8-10 16 0', 4.6) + '<ellipse cx="70" cy="86" rx="19" ry="12.500" fill="' + P + '"/><g fill="currentColor"><ellipse cx="63" cy="86" rx="3.400" ry="5"/><ellipse cx="77" cy="86" rx="3.400" ry="5"/></g>' + cut('M58 105q12 10 24 0', 4);
+    const P = 'var(--gz-paper, #f3eee3)', C = 'currentColor', g = (t, h) => '<g transform="' + t + '">' + h + '</g>', f = (d, fill) => '<path d="' + d + '" fill="' + (fill || C) + '"/>';
+    const cut = (d, w) => '<path d="' + d + '" fill="none" stroke="' + P + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    const hoop = (r, w, c) => '<circle r="' + r + '" fill="none" stroke="' + (c || C) + '" stroke-width="' + w + '"/>';
+    const helm = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => g('rotate(' + i * 45 + ')', '<rect x="-5.500" y="-80" width="11" height="76" rx="3" fill="currentColor"/>' + f('M-5.500-74C-9.500-82-9-98 0-98 9-98 9.500-82 5.500-74Z'))).join('') +
+      hoop(59, 22) + hoop(59, 3, P) + '<circle r="22" fill="currentColor"/><circle r="8.500" fill="' + P + '"/>';   // 船舵（用户 2026-12-26 从四种里挑的）
     const L = [[40, 26], [35, 48], [32, 70], [33, 92], [38, 112]], N = [[128, 6], [140, 34], [146, 62], [146, 88], [140, 112]], S = [0, 1, 2, 3];
     const sail = 'M' + L[0] + 'Q86 10 ' + N[0] + S.map((i) => 'Q' + (N[i + 1][0] + 2) + ' ' + (N[i][1] + N[i + 1][1]) / 2 + ' ' + N[i + 1]).join('') + 'Q88 116 ' + L[4] + S.map((i) => 'Q' + (L[3 - i][0] - 5) + ' ' + (L[4 - i][1] + L[3 - i][1]) / 2 + ' ' + L[3 - i]).join('') + 'Z';
     const boat = '<rect x="84" y="-6" width="7" height="140" rx="3.500" fill="currentColor"/>' + f(sail, 'currentColor') + f('M8 124Q92 146 184 118 178 146 158 166H36Q16 150 8 124Z', 'currentColor') +
       cut([1, 2, 3].map((i) => 'M' + (L[i][0] - 6) + ' ' + L[i][1] + 'Q88 ' + ((L[i][1] + N[i][1]) / 2 - 6 + i * 2) + ' ' + (N[i][0] + 6) + ' ' + N[i][1]).join(''), 5) + cut('M18 141Q92 160 174 136', 3.4);
     const one = (s) => '<svg viewBox="' + s.getAttribute('viewBox') + '">' + s.innerHTML + '</svg>', two = (a, b) => '<div><i class="s1">' + a + '</i><i class="s2">' + b + '</i></div>';
     return two(one(bg.children[0]), one(bg.children[1])) +
-      two('<svg viewBox="0 0 190 170">' + boat + '</svg>', '<svg viewBox="0 0 236 150">' + g('translate(104 10) rotate(9 60 55) scale(1.12)', bg.children[1].innerHTML) + g('translate(2 12) rotate(-7 70 74)', pig) + '</svg>');
+      two('<svg viewBox="0 0 190 170">' + boat + '</svg>', '<svg viewBox="-100 -100 200 200">' + helm + '</svg>');
   }
 
   /* ───── 主页面：一叠玩法牌（滑动、吸附） ─────
-   * 翻动照百变小咪（2026-12-26 用户点名要，预览 ?gzflip=b）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点，压在中间那张后面，滑的时候逐帧立起来
+   * 翻动照百变小咪（2026-12-26 用户点名要）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点，压在中间那张后面，滑的时候逐帧立起来
    * B：{ cover, on（现在是不是组队）, set(是不是组队) } */
   const MODES = ['经典', '组队'];
-  const FLIP = (() => { const q = /[?&]gzflip=(\w+)/.exec(location.search); try { if (q) sessionStorage.setItem('gzflip.pv', q[1]); return (q ? q[1] : sessionStorage.getItem('gzflip.pv')) === 'b'; } catch (_) { return !!q && q[1] === 'b'; } })();
   function deck(B) {
     const main = B.cover.querySelector('.gz-cover-btns[data-cover-step="main"]');
     if (!main || B.cover.querySelector('.gztm-deck')) return;
     const box = document.createElement('div');
-    box.className = 'gztm-deck' + (FLIP ? ' is-flip' : '');
+    box.className = 'gztm-deck';
     box.innerHTML = '<div class="gztm-track" role="group" aria-label="玩法">' + MODES.map((t, i) => '<button type="button" class="gztm-slide" data-i="' + i + '" aria-label="' + t + '">' + cardHtml(i, t, B.sheep) + '</button>').join('') + '</div><div class="gztm-dots" aria-hidden="true"><i></i><i></i></div>';
     main.before(box);
     const track = box.firstElementChild, slides = [...track.children], dots = [...box.lastElementChild.children], bg = B.cover.querySelector('.gzme-bg');
     let sil = null;
-    if (FLIP && bg && bg.children.length > 1) { sil = document.createElement('div'); sil.className = 'gztm-sil'; sil.setAttribute('aria-hidden', 'true'); sil.innerHTML = silHtml(bg); bg.before(sil); }
-    const snd = (k) => { if (FLIP && root.GongzhuAudio) root.GongzhuAudio.sfx(k); };
+    if (bg && bg.children.length > 1) { sil = document.createElement('div'); sil.className = 'gztm-sil'; sil.setAttribute('aria-hidden', 'true'); sil.innerHTML = silHtml(bg); bg.before(sil); }
+    const snd = (k) => { if (root.GongzhuAudio) root.GongzhuAudio.sfx(k); };
     const mid = (el) => el.offsetLeft + el.offsetWidth / 2, idx = () => (B.on() ? 1 : 0);
-    const mix = (a, b, p) => 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * p)).join() + ')';
     function draw() {
       const c = track.scrollLeft + track.clientWidth / 2, near = Math.abs(mid(slides[0]) - c) <= Math.abs(mid(slides[1]) - c) ? 0 : 1;
       if (!track.clientWidth) return idx();
       slides.forEach((sl) => {
         const d = (mid(sl) - c) / (sl.offsetWidth || 1), a = Math.min(1, Math.abs(d));
-        sl.style.transform = FLIP ? 'translateY(' + (a * 16).toFixed(1) + 'px) rotate(' + (Math.max(-1.4, Math.min(1.4, d)) * 7).toFixed(2) + 'deg) scale(' + (1 - .26 * a).toFixed(3) + ')' : 'scale(' + (1 - .18 * a).toFixed(3) + ')';
-        if (FLIP) sl.style.opacity = (1 - .42 * a).toFixed(3);
+        sl.style.transform = 'translateY(' + (a * 16).toFixed(1) + 'px) rotate(' + (Math.max(-1.4, Math.min(1.4, d)) * 7).toFixed(2) + 'deg) scale(' + (1 - .26 * a).toFixed(3) + ')';
+        sl.style.opacity = (1 - .42 * a).toFixed(3);
         sl.style.zIndex = String(10 - Math.round(a * 4));
         sl.classList.toggle('is-now', a < .02);
       });
       dots.forEach((x, i) => x.classList.toggle('is-on', i === near));
-      // 底下的剪影跟着手指换色，猪和羊往中间靠一点
+      // 底下的剪影跟着手指叠化，两对一进一出
       const p = Math.max(0, Math.min(1, (c - mid(slides[0])) / ((mid(slides[1]) - mid(slides[0])) || 1)));
       if (sil) [...sil.children].forEach((l, i) => { const o = 1 - Math.abs(p - i); l.style.opacity = o.toFixed(3); l.style.visibility = o > 0 ? '' : 'hidden'; l.style.setProperty('--px', (i - p).toFixed(3)); });
-      else if (bg) { bg.style.color = mix([180, 57, 44], [47, 93, 138], p); [...bg.children].forEach((s, i) => { s.style.translate = (i ? -1 : 1) * p * 22 + 'px ' + (i ? -1 : 1) * p * 16 + 'px'; }); }
       return near;
     }
     function go(i, smooth) { track.scrollTo({ left: mid(slides[i]) - track.clientWidth / 2, behavior: smooth && !still() ? 'smooth' : 'auto' }); draw(); }
@@ -386,7 +391,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       const sl = e.target.closest('.gztm-slide');
       if (!sl) return;
       const i = slides.indexOf(sl);
-      if (FLIP && i === draw()) { if (!still()) sl.firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: .4 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); return; }   // 点中间那张：轻轻弹一下
+      if (i === draw()) { if (!still()) sl.firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: .4 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); return; }   // 点中间那张：轻轻弹一下
       go(i, true);
     });
     const mark = () => slides.forEach((sl, i) => sl.setAttribute('aria-pressed', String(i === idx())));
@@ -553,7 +558,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   }
 
   /* ───── 盘终：不排名次。左边永远是我方、右边永远是对方（和每局结算一样），赢的一队在坡顶，猪在坡下守着输的一队；打平两队站一样高 ─────
-   * B：{ totals, rounds: [[四家本局分]…], face(s), name(s) } */
+   * B：{ pay（余额 + 我这一盘的输赢，gongzhu.js 给；不算猪币的盘是空的）, totals, rounds: [[四家本局分]…], face(s), name(s) } */
   const FLAG = (w) => { const c = w ? 'var(--to)' : 'var(--tm)', d = w ? 'var(--to-d)' : 'var(--tm-d)'; return '<svg class="gztm-flag" viewBox="0 0 74 128" aria-hidden="true"><path d="M5 5V128" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/><circle cx="5" cy="5" r="4.500" fill="#e9c66e" stroke="#a9802f" stroke-width="1.400"/><g class="fl"><path d="M7 11C25 3 42 20 70 11L62 30 70 49C42 58 25 41 7 49Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.800" stroke-linejoin="round"/><rect x="21" y="20" width="25" height="19.500" rx="9.700" fill="none" stroke="#fffdf8" stroke-width="2.600"/><ellipse cx="29.300" cy="29.700" rx="2.200" ry="3.900" fill="#fffdf8"/><ellipse cx="37.700" cy="29.700" rx="2.200" ry="3.900" fill="#fffdf8"/></g></svg>'; };
   // 地面（360 × 238，画的是我方赢：左边高、右边低；对方赢整张左右翻过来；打平两边一样高）。后面一道淡坡，前面一道白坡，坡脚直接化进下面的白地
   const LAND = [['M0 150C60 118 130 122 190 150S300 206 360 196V238H0Z', 'M0 170C34 150 74 146 116 147 176 149 196 200 252 214 292 222 330 219 360 211'], ['M0 178C70 160 140 170 180 180S300 170 360 178V238H0Z', 'M0 198C60 188 120 192 180 197S300 190 360 198']];
@@ -584,7 +589,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const t = sums(B.totals), tie = t[0] === t[1], w = t[0] >= t[1] ? 0 : 1, walk = ((root.GongzhuPig || {}).flat || {}).walk;
     const duo = (i, up) => '<div class="gztm-duo ' + (i ? 'is-them' : 'is-us') + (up ? ' is-up' : ' is-dn') + '">' + SIDES[i].map((s) => av(B, s)).join('') + '</div>';
     const row = (s, i) => '<div class="gzb-row" data-seat="' + s + '"><div class="gzb-top"><span class="gzb-avw"><span class="gzb-av">' + small(B, s) + '</span></span><span class="gzb-nm"><span class="gzb-nt gz-fin-nt">' + B.name(s) + '</span></span><span class="gzb-d gz-num' + tone(B.totals[s]) + '">' + signed(B.totals[s]) + '</span></div></div>';
-    return '<div class="gz-fin gz-fin-p gztm-fin ' + (tie ? 'is-tie' : 'is-w' + w) + '"><div class="gzp-podium"><h3 class="gztm-ttl">' + (tie ? '两队打平' : NAME[w] + '获胜') + '</h3>' + (tie || w ? '' : confetti()) + land2(tie) +
+    return '<div class="gz-fin gz-fin-p gztm-fin ' + (tie ? 'is-tie' : 'is-w' + w) + (B.pay ? ' has-pay' : '') + '">' + (B.pay || '') + '<div class="gzp-podium"><h3 class="gztm-ttl">' + (tie ? '两队打平' : NAME[w] + '获胜') + '</h3>' + (tie || w ? '' : confetti()) + land2(tie) +
       '<div class="gztm-trees">' + deco(tie) + '</div>' + (tie ? '' : FLAG(w)) + duo(0, tie || !w) + duo(1, tie || w) + '<div class="gztm-pig' + (w ? ' is-l' : '') + '"><svg viewBox="-2 -10 160 128">' + (walk ? walk('happy') : '') + '</svg></div></div>' +
       '<div class="gztm-two">' + SIDES.map((ss, i) => '<section class="gztm-half ' + (i ? 'is-them' : 'is-us') + '"><div class="gztm-hd"><span>' + NAME[i] + '</span><b class="gz-num' + tone(t[i]) + '">' + signed(t[i]) + '</b></div>' + ss.map(row).join('') + '</section>').join('') + '</div>' + road(B.rounds || []) + '</div>';
   }
@@ -603,16 +608,18 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     all('.gztm-road i').forEach((x) => x.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.15)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 200, delay: R0 + R1 * lf(x), easing: 'ease-out', fill: 'backwards' }));
     all('.gztm-pin').forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(-10px)', easing: DN }, { opacity: 1, transform: 'none' }], { duration: 200, delay: R0 + R1, fill: 'backwards' }));
     const pig = d.querySelector('.gztm-fin .gztm-pig'), tie = !!d.querySelector('.gztm-fin.is-tie');
-    if (tie || still()) return 1000;
+    const pay = (t) => { all('.gzp-pay').forEach((x) => x.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: t - 60, easing: ez, fill: 'backwards' })); return t; };   // 谁赢谁输演完了才轮到猪币
+    if (tie || still()) return pay(1000);
     const s = pig.classList.contains('is-l') ? 1 : -1, T = 1350;   // 顺着坡往下走 72 像素
     pig.classList.add('is-walk');
     pig.animate([{ opacity: 0, transform: 'translate(' + 72 * s + 'px, -45px)' }, { opacity: 1, transform: 'translate(' + 58 * s + 'px, -38px)', offset: .16 }, { opacity: 1, transform: 'translate(' + 26 * s + 'px, -11px)', offset: .64 }, { opacity: 1, transform: 'none' }], { duration: T, delay: 760, fill: 'backwards' }).finished.then(() => pig.classList.remove('is-walk'), () => {});
-    return 760 + T;
+    return pay(760 + T);
   }
   const line = (totals) => '<div class="gztm-line">' + sums(totals).map((n, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + NAME[i] + '<b class="gz-num' + tone(n) + '">' + signed(n) + '</b></span>').join('') + '</div>';
 
   root.GongzhuTeam = {
-    KEY, sums, deck, table, lobby, bars, stage, podium, finIn, line, cardArt, dress,
+    paid: !/[?&]gztmc=0\b/.test(root.location.search),   // 组队也收门票、算输赢（2026-12-26 上线，?gztmc=0 关）：算法在 gongzhu-me-pv.js 的 teamPay / teamPrize
+    KEY, sums, deck, table, lobby, bars, stage, podium, finIn, line, cardArt, dress, flag: FLAG,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪
     losers: (totals) => { const [a, b] = sums(totals); return a === b ? [] : a < b ? SIDES[0] : SIDES[1]; },

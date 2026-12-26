@@ -86,6 +86,14 @@
   }
   // 盘终名次奖：每局的底数 × 局数取整到百（普通场 6 局 +1800/+600/0/−600，2026-12-09 起；原来 +600/+200/−200/−600）；入门场只有第一名，每 3 局 100
   const prize = (t, n, rank) => (t === 'easy' ? (rank === 1 ? 100 * Math.ceil(n / 3) : 0) : H(R_(t).end1[rank - 1] * n));
+  /* 组队（单机，2026-12-26 上线，?gztmc=0 关）：场次、门槛、门票、一局封顶都和经典一样，只换两样算法——
+   *  · 每局：我们队两个人平均比他们队两个人平均多几分（= 两队总分之差 ÷ 2），每 100 分换多少照这一场的 rate；
+   *  · 盘终不排名次，只有赢 / 输：每局底数 普通 +250 / −100（6 局 +1,500 / −600，输的和经典第四名一样多），高手 ×3；入门只有赢了给、照经典第一名；打平 0。
+   * 模拟（项目文件 gongzhu-team/coin/，机器人真打）：和普通机器人水平相当的真人，普通场 6 局一盘组队期望 +250、经典 +240，波动 1,750 比 1,460；入门、高手两场和其他局数也对过 */
+  const TEAM1 = { normal: [250, -100], hard: [750, -300] };
+  const teamGap = (sc) => sc[0] + sc[2] - sc[1] - sc[3];
+  const teamPay = (tier, sc) => { const T = R_(tier), g = teamGap(sc); return Math.sign(g) * Math.min(T.cap, H(Math.abs(g) / 2 * T.rate / 100)) || 0; };   // 先取绝对值再取整：同样的分差，赢多少就输多少
+  const teamPrize = (t, n, gap) => (!gap ? 0 : t === 'easy' ? (gap > 0 ? prize(t, n, 1) : 0) : H((TEAM1[t] || TEAM1.normal)[gap > 0 ? 0 : 1] * n));
   /* ?gzad=b（2026-12-12 预览，用户定）：广告入口（激励视频）。还没接真广告：点了弹「广告位招租」小窗（打盹猪那种小动画），关掉就算看完、照样给。
    *  · 签到：签完弹「签到成功」小卡（好的 / ▶ 再领一份）；关了当天标题旁还有「▶ ×2」
    *  · 救济粮：每天第一次免费（这辈子第一次 +5,000，之后 +3,000），再领两次要看视频；不翻倍
@@ -1013,7 +1021,7 @@
         '<div class="gzmp-h gzmp-h2">今日任务' + (VIPB() ? '<i class="gzvp-hx gzvp-tkx">会员 ×' + vpR().tk + '</i>' : '') + (TKS ? '' : tabs) + '</div>' + (TKS ? tabs : '') + '<div class="gzmp-tks">' + tasks + '</div>' + '</div>';
     }
     // 流水：老到新算每笔之后的余额；入场 → 各局 → 名次奖合成「一盘」
-    const GAME_RE = /场入场|场第 \d+ 局|^名次奖$|^当猪$/;
+    const GAME_RE = /场入场|场第 \d+ 局|^名次奖$|^当猪$|^组队(获胜|落败|打平)$/;
     function ledItemsB(s) {
       const tot = s.led.reduce((a, x) => a + x.n, 0);
       let bal = s.coins - tot, open = null;
@@ -2271,7 +2279,7 @@
       const ls = (k) => { try { return localStorage.getItem(k) ? 1 : 0; } catch (_) { return 0; } };
       return { c: realC(s), sk: s.streak, sg: signedOn(s, t), tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
-    const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, half, floor, relief: RELIEF, poorArt: () => (ART ? reliefArt() : ''), broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
+    const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, teamPay, teamPrize, half, floor, relief: RELIEF, poorArt: () => (ART ? reliefArt() : ''), broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
     /* 2026-12-13 会员中心「按你最近的玩法」：最近 14 天（新号按实际天数）每天的 签到所得 / 任务所得 / 打满几局 / 商店外观花了多少，
      * 全从流水 s.led 里数（不含「会员加成」那几笔），shop-pv 拿去估开通后一个月能省多少 */
     function habit(n) {

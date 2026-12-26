@@ -574,16 +574,8 @@
     // 规则在开盘时定下，中途改设置从下一盘起生效
     // ?gzhome=b：玩法变体拿掉了——只认终点，其余一律标准（以前改过的变体不再带进来）
     match = { rules: R.normalizeRules(HOME_B ? { end: settings.rules.end } : settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
-    // 组队预览：打满局数比两队总分；不算猪币，也不看场次门槛
-    if (teamOn()) {
-      match.team = { n: [1, 3, 6, 9].includes(settings.econN) ? settings.econN : 6, tier: settings.tier };
-      match.rules = R.normalizeRules(Object.assign({}, match.rules, { end: 'none', expose: !!settings.expose }));
-      trk('g0', { m: 'team', t: match.team.tier, n: match.team.n });
-      applySoloIdentity();
-      return;
-    }
     // ?gzecon=b 积分场：这一盘记下场次；余额不够这一场的门槛 → 换到够得着的最高一场（再来一盘时可能发生）
-    const ec = mePv && mePv.econ;
+    const tm = teamOn(), ec = (!tm || TM.paid) && mePv && mePv.econ;
     if (ec) {
       if (ec.locked(settings.tier)) {
         const ok = TIER_ORDER.slice().reverse().find((k) => !ec.locked(k)) || TIER_ORDER[0];
@@ -592,14 +584,22 @@
         if (!coverOn) after(() => toast('猪币不够，换到' + ec.ROOM_NAME[ok] + '场'), 400);
       }
       // 局数 1/3/6/9（默认 6）；「有人到 ±1000 提前结束」可选——终点按这个走，不看规则里的 end（结算条照它画 ±1000 线）
-      const n = ec.ROUND_OPTS.includes(settings.econN) ? settings.econN : 6, early = !GZEXP && !!settings.econEarly;   // ?gzexp：单机不再有「±1000 提前结束」
+      const n = ec.ROUND_OPTS.includes(settings.econN) ? settings.econN : 6, early = !tm && !GZEXP && !!settings.econEarly;   // ?gzexp：单机不再有「±1000 提前结束」
       match.rules = R.normalizeRules(Object.assign({}, match.rules, { end: early ? 'pm1000' : 'none' }));
       match.econ = { tier: settings.tier, n, early, pays: [] };
       // 开盘交入场：每 3 局一份（1 局也收一份）。真发第一局牌时才扣（startRound）——
       // 2026-12-10 用户：打完一盘点「回到主页面」也会走 newMatch 先摆一盘空的，以前这时就扣了门票，主页余额比领奖台上少一张门票
       const f = ec.fee(settings.tier, n);
       if (f) { match.econ.fee = f; match.econ.feeDue = true; }
-      trk('g0', { t: settings.tier, n, f: f || 0 });
+      if (!tm) trk('g0', { t: settings.tier, n, f: f || 0 });
+    }
+    // 组队：打满局数比两队总分（场次、门票和经典同一套，见上面；算法不同，见 roundCoins / bookEnd）
+    if (tm) {
+      match.team = { n: [1, 3, 6, 9].includes(settings.econN) ? settings.econN : 6, tier: settings.tier };
+      match.rules = R.normalizeRules(Object.assign({}, match.rules, { end: 'none', expose: !!settings.expose }));
+      trk('g0', { m: 'team', t: match.team.tier, n: match.team.n, f: (match.econ && match.econ.fee) || 0 });
+      applySoloIdentity();
+      return;
     }
     if (GZEXP) match.rules = R.normalizeRules(Object.assign({}, match.rules, { expose: !!settings.expose }));   // ?gzexp=b：明牌按开局单上的开关
     applySoloIdentity();
@@ -2844,7 +2844,7 @@
   // catchup：回来时已经打到下一局了，把上一局补记上（只补我确实在打的那一盘；记过的不会重复）
   function statsNote(catchup) {
     const S = window.GongzhuStats;
-    if (!S || !S.note || !match || match.team || match.tutorial || match.demo || match.lobby || watching()) return;
+    if (!S || !S.note || !match || match.tutorial || match.demo || match.lobby || watching()) return;
     const rec = match.online && match.over && online.st.record;
     try {
       S.note({
@@ -2852,12 +2852,13 @@
         rules: match.rules, totals: match.totals.slice(), last: match.last, over: !!match.over,
         losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), friends: match.online ? onlineFriends() : 0, econ: !!(match.econ && !match.online),
         auto: match.online ? !!match.last && netAuto.has(autoKey(online.code, match.matchNo, match.last.roundNo)) : statsAuto || autopilot,
+        team: match.team ? { tier: match.team.tier, scores: roundHistory().map((h) => h.scores) } : null,
         catchup: !!catchup, rec: rec ? { code: online.code, no: rec.n } : null,
       });
     } catch (_) { /* 战绩记不上不影响打牌 */ }
     if (catchup) return;
     statsAuto = autopilot;
-    if (match.over) {
+    if (match.over && !match.team) {   // 组队的 g1 在 bookRound 里发
       const t = match.totals;
       trk('g1', { m: match.online ? 'net' : 'solo', t: match.online ? '' : match.econ ? match.econ.tier : '', rk: 1 + t.filter((x) => x > t[0]).length, r: match.roundNo });
     }
@@ -2876,6 +2877,7 @@
     const g = online && online.st && online.st.game, h0 = g && g.history && g.history[0];
     return 'n:' + (online && online.code) + ':' + match.matchNo + (h0 && h0.scores ? ':' + h0.scores.join('.') : '');
   }
+  if (window.GongzhuStats) window.GongzhuStats.teamSel = () => teamOn();   // 主页面这会儿选着组队：战绩页先看组队的
   if (window.GongzhuStats) window.GongzhuStats.art = () => ART;   // 战绩页借牌桌上的猪 / 羊 / 红桃 / 皇冠
 
   // 手动托管时正轮到我（出牌或决定明牌）、钟在走：马上交给机器人，不用等超时
@@ -3397,12 +3399,23 @@
   /* 名次奖：最后一局结算的同一刻就入账、记进存档（match.endPaid），领奖台只演动画。
    * 以前要等点了「查看排行榜」才发，这时刷新 / 关掉页面，名次奖就没了（垫底的也能躲掉）——2026-12-22 边界排查 */
   function bookEnd() {
-    if (!GZEND || GZPV || !mePv || !match.over || match.team || match.endPaid || match.online || match.demo || match.tutorial) return;
+    if (!GZEND || GZPV || !mePv || !match.over || match.endPaid || match.online || match.demo || match.tutorial) return;
+    if (match.team) {
+      if (!match.econ || !mePv.econ) return;   // 组队还不收门票时开的盘：照旧不算猪币
+      const gap = teamLead(match.totals), one = firstPay('e'), n = one ? ownCoins(mePv.econ.teamPrize(match.econ.tier, match.roundNo, gap)) : 0;
+      if (one) mePv.pay(n, '组队' + (gap > 0 ? '获胜' : gap < 0 ? '落败' : '打平'), gap > 0 ? 'w' : gap < 0 ? 'l' : 'e');
+      match.endPaid = { done: true, ad: false, bal: mePv.coins(), my: n };
+      return;
+    }
     const { order, rank, losers } = finalData();
     const first = firstPay('e'), pays = first ? endPays(order, rank, losers) : null, my = first ? pays[0] : 0;
     if (first) mePv.pay(my, my < 0 ? '当猪' : '名次奖', pays.r);   // 0 也记：流水要写得出第三名
     match.endPaid = { done: true, ad: false, bal: mePv.coins(), my };
   }
+  // 落到我自己账上的数：余额不到 1 万，输的减半；最多输到 0
+  const ownCoins = (n) => mePv.econ.floor(mePv.econ.half(n));
+  const roundCoins = (tier, sc) => (match.team ? mePv.econ.teamPay(tier, sc) : mePv.econ.roundPay(tier, sc));   // 这一局换多少猪币
+  const roomName = (tier) => (match.team ? '组队' : '') + mePv.econ.ROOM_NAME[tier] + '场';   // 流水里写的场名
   // 名次奖已经入账、领奖台还没演：结算页和领奖台开头的余额先不算它
   const endHeld = () => (match.over && match.endPaid && match.endPaid.my && !match.finShown && !match.online && !match.demo ? match.endPaid.my : 0);
   // 旧版留下的：最后一局打完、没点「查看排行榜」就关掉的盘（存档 over 而没有 endPaid），名次奖在下次打开时补上
@@ -3440,11 +3453,11 @@
       const e = match.econ;
       match.over = match.roundNo >= (e.n || 6) || (e.early && match.totals.some((x) => Math.abs(x) >= 1000));
       const fresh = firstPay(match.roundNo);   // 别的标签页已经记过这一局：不再记
-      const p = !fresh ? 0 : mePv.econ.floor(mePv.econ.half(mePv.econ.roundPay(e.tier, scores) * (match.x2 ? 2 : 1)));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0；match.x2 = 12-23 拿掉加倍卡之前付过的那一盘，照样 ×2 算完
+      const p = !fresh ? 0 : ownCoins(roundCoins(e.tier, scores) * (match.x2 ? 2 : 1));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0；match.x2 = 12-23 拿掉加倍卡之前付过的那一盘，照样 ×2 算完
       match.econ.bal0 = mePv.coins();
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
-      if (fresh) mePv.pay(p, mePv.econ.ROOM_NAME[match.econ.tier] + '场第 ' + match.roundNo + ' 局');
+      if (fresh) mePv.pay(p, roomName(match.econ.tier) + '第 ' + match.roundNo + ' 局');
     }
     bookEnd();
     save();
@@ -3758,7 +3771,7 @@
         ec.broke({ mode: 'mid', tier: match.econ.tier, go: () => { closeDialog(); startRound(); }, closed: sync });
         return;
       }
-      if (e.currentTarget.dataset.act === 'again' && ec && ec.relief && match.econ && ec.locked(settings.tier)) {
+      if (e.currentTarget.dataset.act === 'again' && ec && ec.relief && (match.econ || (match.team && TM.paid)) && ec.locked(settings.tier)) {
         const again = () => { closeDialog(); token++; setAutopilot(false); newMatch(); startRound(); };
         ec.broke({ mode: 'start', tier: settings.tier, go: again, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); again(); } });
         return;
@@ -3906,7 +3919,7 @@
     return out;
   }
   // 我那格从 0 数上去，几枚金币飞进右上角的余额；放完冒出「看视频翻倍 / 少扣一半」（广告位，示意：点了直接按看完算）
-  function bindEndPays(d, pays, me, intro) {
+  function bindEndPays(d, pays, me, intro, at = 1700) {   // at = 入场后多久猪币开始飞
     if (!pays || me < 0) return;
     const my = pays[me], tagEl = d.querySelector('[data-mypay]'), bal = d.querySelector('.gzp-bal');
     const ad = d.querySelector('[data-endad]');
@@ -3929,7 +3942,7 @@
         requestAnimationFrame(tick);
         mePv.fly(tagEl, bal, b0, b0 + my, my < 0);
         setTimeout(show, 1100);
-      }, 1700);
+      }, at);
     }
     if (ad) ad.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -4133,15 +4146,22 @@
   // 组队打完：不排名次，赢的一队站在坡顶，猪走到坡下输的一队身边（样子都在 gongzhu-team-pv.js）
   function showTeamFinal() {
     const intro = !match.finShown, losers = match.losers || [];
-    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) }) +
+    // 算猪币的盘：标题下面是我这一盘的输赢，右上角余额，飞法和排行榜一样（以前免费开的盘没有这两样）
+    const my = match.econ && mePv && match.endPaid && !match.online && !match.demo ? match.endPaid.my : null;
+    const pay = my == null ? '' : '<div class="gzp-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins() - endHeld()) + '</b></div>' +
+      '<span class="gzp-pay is-me' + (my > 0 ? ' is-up' : my < 0 ? ' is-down' : '') + '" data-mypay>' + mePv.COIN + '<i>+0</i></span>';
+    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ pay, totals: match.totals, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) }) +
       '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
       d.classList.add('is-final', 'is-final-p', 'is-tmfin');
       settleBox(d, true);
       if (window.GongzhuDay && window.GongzhuDay.podium) window.GongzhuDay.podium(d);
       dyeNames();
       bindSettle(d);
+      const at = intro ? TM.finIn(d) : 0;   // 猪走到输的那一队身边的时刻
+      if (my != null) bindEndPays(d, [my], 0, intro, at + 160);
       if (!intro) return;
-      const at = TM.finIn(d);   // 猪走到输的那一队身边的时刻
+      const m = match, SV = window.GongzhuStats;   // 新拿到的勋章等猪走到了再弹（同 showFinal）
+      if (SV && SV.teamView && mePv && mePv.medals) setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final')) mePv.medals(); }, at + 1200);
       runFinIntro(d, at + 400, losers.length ? [[at, 'pig']] : []);
     });
   }
@@ -4339,7 +4359,7 @@
     const e = match && match.econ;
     if (!e || !e.feeDue || match.online || match.demo || match.tutorial || !mePv || !mePv.econ) return;
     e.feeDue = false;
-    mePv.pay(-e.fee, mePv.econ.ROOM_NAME[e.tier] + '场入场 · ' + e.n + ' 局');
+    mePv.pay(-e.fee, roomName(e.tier) + '入场 · ' + e.n + ' 局');
   }
   // 打完一盘回主页面：桌子收干净就行（存档里这一盘已经 over，主页面不会写「接着打」）。
   // 以前这里会先摆一盘新的垫着，于是余额不够时弹「已换到入门场」、场次被悄悄改掉，运营数据也多记一次开盘（2026-12-22 边界排查）
@@ -5018,7 +5038,7 @@
       let guard = 60;
       while (!R.isRoundOver(r) && guard--) {
         let c;
-        try { c = chooseLocal(r, r.turn, 'normal'); } catch (_) { c = -1; }
+        try { c = chooseLocal(r, r.turn, match.team ? aiTier('normal') : 'normal'); } catch (_) { c = -1; }
         const legal = R.legalFor(r, r.turn);
         R.playCard(r, r.turn, legal.includes(c) ? c : legal[0]);
       }
@@ -5026,15 +5046,15 @@
         const sc = R.roundScores(r);
         sc.forEach((x, i) => { tot[i] += x; });
         played = match.roundNo;
-        const p = Math.min(0, ec.floor(ec.half(ec.roundPay(e.tier, sc) * (match.x2 ? 2 : 1))));
-        if (p && firstPay(match.roundNo)) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场第 ' + match.roundNo + ' 局 · 机器人代打');
+        const p = Math.min(0, ownCoins(roundCoins(e.tier, sc) * (match.x2 ? 2 : 1)));
+        if (p && firstPay(match.roundNo)) mePv.pay(p, roomName(e.tier) + '第 ' + match.roundNo + ' 局 · 机器人代打');
       }
     }
     if (played > 0) {
       const losers = R.matchLosers(tot);
-      const rank = losers.includes(0) ? 4 : 1 + tot.filter((x) => x > tot[0]).length;
-      const p = Math.min(0, ec.floor(ec.half(ec.prize(e.tier, played, rank) * (match.x2 ? 2 : 1))));
-      if (p && firstPay('e')) mePv.pay(p, ec.ROOM_NAME[e.tier] + '场中途离开 · 名次', rank);
+      const rank = match.team ? 'l' : losers.includes(0) ? 4 : 1 + tot.filter((x) => x > tot[0]).length;   // 组队只在落后时扣，所以一定是输
+      const p = Math.min(0, ownCoins((match.team ? ec.teamPrize(e.tier, played, teamLead(tot)) : ec.prize(e.tier, played, rank)) * (match.x2 ? 2 : 1)));
+      if (p && firstPay('e')) mePv.pay(p, roomName(e.tier) + '中途离开 · 名次', rank);
     }
     match.over = true;
     match.endPaid = { done: true, ad: false, bal: mePv.coins(), my: 0 };   // 结过了：别被 settleStale 当成「打完没结」再补一次
@@ -6957,6 +6977,7 @@
     const st = readJSON('gz.stats.v1');
     if (!st) return false;
     const live = st.live || {};
+    if (st.cum && st.cum.r) return true;   // 组队打过的局也算（不进 games）
     return !!((st.games && st.games.length) || st.fold || st.abandoned || [live.solo, live.net].some((l) => l && l.r && Object.keys(l.r).length));
   }
   function firstTime() {

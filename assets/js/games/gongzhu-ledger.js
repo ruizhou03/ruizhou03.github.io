@@ -22,7 +22,7 @@
   const hm = (t) => { const x = new Date(t); return x.getHours() + ':' + String(x.getMinutes()).padStart(2, '0'); };
 
   const CATS = [['game', '对局'], ['sign', '签到'], ['task', '任务'], ['medal', '勋章'], ['gift', '礼包'], ['shop', '商店']];
-  const GAME = /场入场|场第 \d+ 局|场中途离开|^名次奖|^当猪/;
+  const GAME = /场入场|场第 \d+ 局|场中途离开|^名次奖|^当猪|^组队(获胜|落败|打平)$/;
   const SIGN = /^(签到|补签|签到翻倍|连签补差|签到宝箱)$/;
   const TASK = /^(打满|打完|吃 1 次|拿 1 次|今日首|和好友联机|看视频|新手任务|新手宝箱|任务宝箱)/;
   // 「记牌器」「加倍卡」12-23 起不再卖，以前的账照旧归商店，别删
@@ -40,11 +40,12 @@
 
   /* 一盘的名次。2026-12-23 起入账时记在 r 上（gongzhu.js bindEndPays / quitSettle）；以前的账没记，按「名次奖 ÷ 局数」对当时的奖表推回来：
    * 每局底数 普通 300/100/0/−100（12-09 前 100/30/−30/−100），高手 ×3，入门只有第一名有；以前的加倍卡 ×2 也落在同一边。推不准就不写 */
-  const RANK = ['', '第一名', '第二名', '第三名', '第四名'], PAY_B = Date.UTC(2026, 11, 9, 1, 33);
-  const PRIZE = /^(名次奖|当猪)$|场中途离开/, EXTRA = /^(名次奖翻倍|当猪少扣)$/;
+  const RANK = { 1: '第一名', 2: '第二名', 3: '第三名', 4: '第四名', w: '获胜', l: '落败', e: '打平' }, PAY_B = Date.UTC(2026, 11, 9, 1, 33);
+  const PRIZE = /^(名次奖|当猪|组队(获胜|落败|打平))$|场中途离开/, EXTRA = /^(名次奖翻倍|当猪少扣)$/;
   function rankOf(it, later) {
     const p = it.parts.find((x) => PRIZE.test(x.why));
     if (p && p.r) return p.r;
+    if (/^组队/.test(it.name)) return 0;   // 组队的输赢一直记在 r 上，没记到的不猜
     const easy = /入门/.test(it.name), old = it.t0 < PAY_B, per = p ? p.n / (Math.max(1, it.rounds) * (/高手/.test(it.name) ? 3 : 1)) : 0;
     if (per > 0) return easy || per > (old ? 65 : 220) ? 1 : 2;
     if (per < 0) return old && per > -65 ? 3 : 4;
@@ -64,7 +65,8 @@
   function build(s, now) {
     const led = (s.led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, d: x && x.d, k: x && x.k, r: x && x.r, i }))
       .sort((a, b) => a.t - b.t || a.i - b.i);
-    let bal = s.coins - led.reduce((a, x) => a + x.n, 0), open = null, last = null;
+    let bal = s.coins - led.reduce((a, x) => a + x.n, 0), last = null;
+    const opens = [null, null];   // 经典、组队各有一盘没打完的，可以打几局这个、再打几局那个，账要各归各的
     const items = [], today = dayAt(now);
     const put = (it, x) => { it.parts.push(x); it.n += x.n; it.t = x.t; it.bal = bal; };
     const make = (o, x) => { const it = Object.assign({ parts: [], n: 0, t0: x.t }, o); put(it, x); items.push(it); return it; };
@@ -72,20 +74,21 @@
       bal += x.n;
       const cat = catOf(x);
       if (cat === 'game') {
+        const m = /^组队/.test(x.why) ? 1 : 0, open = opens[m];
         if (/场入场/.test(x.why)) {
-          open = last = make({ cat, name: x.why.replace(/入场.*$/, ''), plan: +((x.why.match(/(\d+) 局/) || [])[1] || 0), rounds: 0, no: 0 }, x);
+          opens[m] = last = make({ cat, name: x.why.replace(/入场.*$/, ''), plan: +((x.why.match(/(\d+) 局/) || [])[1] || 0), rounds: 0, no: 0 }, x);
           return;
         }
         // 入门场不收入场券：从它的第一局起算一盘；局数往回走 / 换了场次 = 又开了一盘
         const rd = x.why.match(/^(.+场)第 (\d+) 局/), no = rd ? +rd[2] : 0;
         if (rd && (!open || open.name !== rd[1] || no <= open.no)) {
-          open = last = make({ cat, name: rd[1], plan: 0, rounds: 1, no }, x);
+          opens[m] = last = make({ cat, name: rd[1], plan: 0, rounds: 1, no }, x);
           return;
         }
         const it = open || (EXTRA.test(x.why) ? last : null);
         if (it) {
           put(it, x);
-          if (rd) { it.rounds++; it.no = no; } else open = null;
+          if (rd) { it.rounds++; it.no = no; } else opens[m] = null;
           return;
         }
         make({ cat, name: say(x), loose: true }, x);

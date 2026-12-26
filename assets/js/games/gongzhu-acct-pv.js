@@ -133,7 +133,8 @@
   function ever(t) { return !!root.GZAll && t >= root.GZAll.EVER; }   // 永久会员（特供兑换码，gongzhu-me-pv.js GZAll）；写成 function：上面 BOOT_PK 一加载就会用到 summary
   function summary(data) {
     const me = J(data['gz.mepv.v1'], {}), st = J(data['gz.stats.v1'], {}), sh = J(data['gz.shop.v1'], {}), pf = J(data['gz.profile.v1'], {});
-    const g = (Array.isArray(st.games) ? st.games.length : 0) + ((st.fold && st.fold.games) || 0);
+    const T = st.team || {}, box = [st, T];   // T = 组队的那一份（gongzhu-stats.js）
+    const g = box.reduce((a, x) => a + (Array.isArray(x.games) ? x.games.length : 0) + ((x.fold && x.fold.games) || 0), 0);
     // 会员档：照 shop-pv 按累计会员天数 0 / 90 / 180 天 = 会员 / 铂金会员 / 黑金会员；过期了 vt = -1
     const now = Date.now(), on = sh.vip && sh.vip > now;
     const acc = (sh.vacc || 0) + (on ? Math.max(0, now - Math.max(sh.vlast || sh.vsince || now, 0)) : 0);
@@ -141,8 +142,10 @@
     // 最近活跃：账本最后一笔 / 最后一盘的时间（2026-12-17 用户：选进度时看最近什么时候玩过，不看盘数）
     let la = 0;
     (Array.isArray(me.led) ? me.led : []).forEach((x) => { if (x && x.t > la) la = x.t; });
-    (Array.isArray(st.games) ? st.games : []).forEach((x) => { if (x && x.t > la) la = x.t; });
-    if (st.live) Object.values(st.live).forEach((x) => { if (x && x.at > la) la = x.at; });
+    box.forEach((b) => {
+      (Array.isArray(b.games) ? b.games : []).forEach((x) => { if (x && x.t > la) la = x.t; });
+      if (b.live) Object.values(b.live).forEach((x) => { if (x && x.at > la) la = x.at; });
+    });
     return { la, c: typeof me.coins === 'number' ? me.coins : 0, g, sk: me.streak || 0, vip: sh.vip || 0, vt: on ? (vd >= 180 || ever(sh.vip) ? 2 : vd >= 90 ? 1 : 0) : -1, nick: data[NICK] || pf.nick || '' };
   }
   /* 2026-12-23 用户：「进度回来了」写明比换上之前多了多少猪币、多了几天会员（少了的、没变的不写）。

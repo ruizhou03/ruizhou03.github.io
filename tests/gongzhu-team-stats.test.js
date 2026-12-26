@@ -1,0 +1,122 @@
+'use strict';
+/* 拱猪组队的战绩：单独一份，不碰经典的名次；每日任务 / 新手任务用的逐局流水照记；勋章只加和名次无关的四种 */
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const path = require('path');
+const G = (f) => path.resolve(__dirname, '../assets/js/games/gongzhu-' + f + '.js');
+const S = require(G('stats')), C = require(G('rec-pv')), R = require(G('rules'));
+require(G('medals'));
+const M = globalThis.GongzhuMedals;
+
+const T0 = Date.UTC(2026, 11, 26, 3), clone = (x) => JSON.parse(JSON.stringify(x));
+// 一局：我吃到 mine 这些牌，四家得分 scores
+const last = (roundNo, scores, mine) => ({ roundNo, scores, captured: [mine || [], [], [], []], ctx: {} });
+// 打一整盘组队；rounds = [[四家得分, 我吃的牌]…]
+function play(store, id, rounds, o) {
+  const tot = [0, 0, 0, 0], all = [];
+  rounds.forEach(([sc, mine], i) => {
+    sc.forEach((v, k) => { tot[k] += v; }); all.push(sc);
+    S.note(store, Object.assign({ mode: 'solo', id, rules: {}, totals: tot.slice(), last: last(i + 1, sc, mine), over: i === rounds.length - 1, losers: null, tiers: ['normal', 'normal', 'normal'],
+      team: { tier: 'normal', scores: all.slice() } }, o), (o && o.t || T0) + i * 6e4);
+  });
+  return store;
+}
+// 一个打过不少经典的老玩家
+const veteran = () => clone(S.normalize(S.demoStore(40, 387, T0 - 864e5)));
+
+test('组队的盘单独存一份：赢 / 输 / 平、每局累计分差、吃到的牌', () => {
+  const s = S.empty();
+  play(s, 's:1', [[[-50, -10, -20, -20], [R.PIG]], [[100, -40, 0, -60], [R.SHEEP]], [[0, -100, 0, -100]]]);
+  play(s, 's:2', [[[-100, 0, 0, 0]]]);
+  play(s, 's:3', [[[-50, -25, 0, -25]]]);
+  assert.equal(s.games.length, 0);
+  assert.deepEqual(s.team.games.map((g) => g.w), [1, -1, 0]);
+  const g = s.team.games[0];
+  assert.deepEqual(g.d, [-40, 160, 360]);
+  assert.deepEqual([g.n, g.seen, g.k, g.m, g.eatPig, g.sheep], [3, 3, 'normal', 's', 1, 1]);
+  assert.deepEqual(g.tot, [50, -150, -20, -180]);
+  const d = C.calcTeam(s, 'all', S);
+  assert.deepEqual([d.games, d.rounds, d.w, d.best.back, d.best.run], [3, 5, [1, 1, 1], 1, 1]);
+  assert.deepEqual(d.best.hi, { n: 360, t: g.t });
+});
+
+test('老玩家打了组队：经典的战绩一个数都不变', () => {
+  const s = veteran(), before = clone(s), sum = S.summarize(s), cal = ['all', 'solo', 'net'].map((m) => C.calc(s, m, S));
+  play(s, 's:9', [[[-100, 0, 0, 0], [R.PIG]], [[50, 0, 0, 0], [R.SHEEP]]]);
+  ['games', 'fold', 'abandoned', 'live'].forEach((k) => assert.deepEqual(s[k], before[k], k));
+  const now = S.summarize(s);
+  Object.keys(sum).filter((k) => !['team', 'rx'].includes(k)).forEach((k) => assert.deepEqual(now[k], sum[k], k));
+  assert.deepEqual(['all', 'solo', 'net'].map((m) => C.calc(s, m, S)), cal);
+});
+
+test('没打完就换了一盘：两种玩法互不相干，经典不会因此多一盘「放弃」', () => {
+  const s = S.empty(), base = { mode: 'solo', rules: {}, totals: [0, 0, 0, 0], over: false, losers: null, tiers: null };
+  S.note(s, Object.assign({}, base, { id: 's:1', last: last(1, [0, 0, 0, 0]) }), T0);
+  S.note(s, Object.assign({}, base, { id: 's:2', last: last(1, [0, 0, 0, 0]), team: { tier: 'hard', scores: [[0, 0, 0, 0]] } }), T0 + 1);
+  S.note(s, Object.assign({}, base, { id: 's:3', last: last(1, [0, 0, 0, 0]), team: { tier: 'hard', scores: [[0, 0, 0, 0]] } }), T0 + 2);
+  assert.equal(s.abandoned, 0);
+  assert.equal(s.live.solo.id, 's:1');
+  assert.equal(s.team.live.solo.id, 's:3');
+  S.reconcile(s, 's:1', T0 + 3, 's:3');
+  assert.deepEqual([s.live.solo.id, s.team.live.solo.id], ['s:1', 's:3']);
+  S.reconcile(s, 's:1', T0 + 4, null);
+  assert.deepEqual([s.live.solo.id, s.team.live.solo, s.abandoned], ['s:1', null, 0]);
+});
+
+test('任务用的逐局流水：组队的局照记，重复调用不多记', () => {
+  const s = S.empty();
+  play(s, 's:1', [[[-100, 0, 0, 0], [R.PIG]], [[100, 0, 0, 0], [R.SHEEP]]]);
+  play(s, 's:1', [[[-100, 0, 0, 0], [R.PIG]], [[100, 0, 0, 0], [R.SHEEP]]]);
+  assert.equal(s.team.games.length, 1);
+  assert.deepEqual([s.rx.length, s.rx.filter((x) => x.pig).length, s.rx.filter((x) => x.sh).length], [2, 1, 1]);
+  assert.deepEqual([s.cum.r, s.cum.sh, s.cum.fi, s.cum.ps], [2, 1, 1, 1]);
+});
+
+test('勋章：盘数 / 片猪不沾 / 全红 / 吃羊连组队一起数，和名次有关的四种不动', () => {
+  const s = veteran(), a = M.state(S.summarize(s));
+  const free = [[0, -100, 0, 0]];
+  play(s, 's:11', [[[100, 0, 0, 0], [R.SHEEP]], free, free]);
+  const b = M.state(S.summarize(s)), v = (l, k) => l.find((x) => x.sid === k).v;
+  assert.equal(v(b, 'games'), v(a, 'games') + 1);
+  assert.equal(v(b, 'clean'), v(a, 'clean') + 1);
+  assert.equal(v(b, 'sheep'), v(a, 'sheep') + 1);
+  ['top', 'hard', 'safe', 'net'].forEach((k) => assert.equal(v(b, k), v(a, k), k));
+});
+
+test('勋章哪天拿到：组队的盘按时间插进去；没打过组队时和原来一样', () => {
+  const s = S.empty();
+  play(s, 's:1', [[[0, 0, 0, 0]]], { t: T0 });
+  S.note(s, { mode: 'solo', id: 's:2', rules: { end: 'rounds10' }, totals: [100, 0, 0, 0], last: last(1, [100, 0, 0, 0], [R.SHEEP]), over: true, losers: null, tiers: ['easy', 'easy', 'easy'] }, T0 + 864e5);
+  const d = C.dates(s, S, M);
+  assert.equal(d.games[0], T0);
+  assert.equal(d.sheep[0], T0 + 864e5);
+  const off = C.dates(s, Object.assign({}, S, { teamView: false }), M);
+  assert.equal(off.games[0], T0 + 864e5);
+});
+
+test('联机补记：房间战绩里带 team 的盘进组队那一份，不进经典', () => {
+  const s = S.empty(), seat = (id, total) => ({ id, total, isAi: false });
+  const rec = (n, games) => ({ n, games });
+  S.missed(s, { code: 'AB', me: 'me', record: rec(0, []), rules: {}, ended: false }, T0);
+  S.missed(s, { code: 'AB', me: 'me', record: rec(2, [
+    { no: 1, team: 3, rounds: 3, endedBy: 'rule', at: T0 + 1, seats: [seat('x', -100), seat('me', 50), seat('y', -100), seat('z', 20)] },
+    { no: 2, rounds: 4, endedBy: 'rule', at: T0 + 2, seats: [seat('x', -100), seat('me', 50), seat('y', -100), seat('z', 20)] }]), rules: {}, ended: false }, T0 + 3);
+  assert.equal(s.games.length, 1);
+  assert.equal(s.team.games.length, 1);
+  assert.deepEqual([s.team.games[0].w, s.team.games[0].k, s.team.games[0].tot], [1, 'net', [50, -100, 20, -100]]);
+});
+
+test('超过 500 盘：折起来的组队盘总数接得上', () => {
+  const s = S.empty();
+  for (let i = 0; i < 510; i++) play(s, 's:' + i, [[i % 3 ? [100, 0, 0, 0] : [-100, 0, 0, 0]]], { t: T0 + i * 1e3 });
+  assert.equal(s.team.games.length, 500);
+  const d = C.calcTeam(s, 'all', S);
+  assert.deepEqual([d.games, d.w], [510, [340, 0, 170]]);
+  assert.deepEqual(C.calcTeam(s, 'solo', S).w, [340, 0, 170]);
+  assert.equal(S.normalize(clone(s)).team.fold.games, 10);
+});
+
+test('没打过组队的存档读进来再写回去，不多出东西', () => {
+  const s = veteran();
+  assert.equal('team' in S.normalize(clone(s)), false);
+});
