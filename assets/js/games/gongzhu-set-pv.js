@@ -127,7 +127,7 @@
 .gzdy .sz[aria-pressed="true"] .szp { background: #b4392c; }
 .gzdy.is-set .sz[aria-pressed="true"] em { border-color: #b4392c; background: #b4392c; box-shadow: inset 0 0 0 1.5px #fffdf8; }
 .gzdy .sz:active .gz-card { transform: scale(.96); }
-.gzdy .sz:focus-visible { outline: 2px solid #1d1b18; outline-offset: 2px; border-radius: 10px; }
+.gzdy .sz:focus-visible { outline: 2px solid #b4392c; outline-offset: 2px; border-radius: 10px; }
 .gzst-hand { padding: 6px 0 4px; background: #fffdf8; overflow: hidden; } .gzst-hand .gzme-ref-hand { margin: 0; } .gzst-hand .gzme-pvh { transform-origin: 50% 100%; }
 .gzst-ls { padding: 12px max(20px, calc(50% - 280px)) 0; background: #fffdf8; }
 /* 两段的标题一个样：细线夹着小字、居中（「手牌大小」原来是左上角一行大字，比页名还大，2026-12-24 用户说奇怪） */

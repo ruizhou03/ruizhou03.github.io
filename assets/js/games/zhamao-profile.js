@@ -1020,8 +1020,9 @@
         if (N.inApp() && (bad || dur > 5000)) {
           card('globe', '换个浏览器打开', again, { label: '复制链接', icon: 'link', on: (b) => {
             const url = location.origin + location.pathname;
-            const ok = () => { b.innerHTML = N.ICON.check.replace('zn-ic', 'zn-ic ln') + '已复制'; };
-            try { navigator.clipboard.writeText(url).then(ok, () => {}); } catch (_) { /* 复制不了：卡片留着 */ }
+            Promise.resolve(root.ZhamaoCopy && root.ZhamaoCopy(url)).then((ok) => {
+              if (ok) b.innerHTML = N.ICON.check.replace('zn-ic', 'zn-ic ln') + '已复制'; else card('globe', '点上面的菜单，用浏览器打开');   // 复制不了：微信这类自带的菜单里有「在浏览器打开」
+            });
             return false;
           } });
         } else if (bad) card('user', '登录没成功', again);

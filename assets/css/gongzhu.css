@@ -18,6 +18,7 @@
    写在变量里会让用到它的宽高全部作废——主页面两张玩法牌就整个没了 */
 :root { --svh: 1vh; } @supports (height: 1svh) { :root { --svh: 1svh; } }
 body.gz-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
+body.gz-fullscreen { --color-accent: #b4392c; }   /* 用键盘走到的键外面那圈框：跟游戏一个朱红，别用网站的藏蓝（以前同一页上三种颜色） */
 /* 不许缩放（照百变小咪）：手机上双击放大、双指一捏牌桌就歪。只留上下左右滑动；视口和双指手势在页面开头也锁了。
    touch-action 对子元素「取交集」，挂在 html / body 上就管住整页；连点按钮照样每下都算 */
 body.gz-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }   /* !important：微信「字体大小」是直接写在 body 上的，不加盖不住，商店的键会断字 */
