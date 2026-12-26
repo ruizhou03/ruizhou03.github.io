@@ -181,3 +181,29 @@ test('team bots do not drop the pig on a mate who already won the spade trick', 
     assert.ok(seen > 10, tier + ' ' + seen);
   }
 });
+
+test('normal bots do not feed hearts to someone who is collecting all of them', () => {
+  const hearts = (r, s) => r.captured[s].filter(R.isHeart).length;
+  for (const tier of ['normal', 'teamNormal']) {
+    const pol = AI.policyForTier(tier);
+    let seen = 0;
+    for (let g = 0; g < 1500; g++) {
+      const rng = R.makeRng(500 + g);
+      const hands = R.deal(rng);
+      const r = R.createRound(hands, R.firstLeader(hands));
+      while (!R.isRoundOver(r)) {
+        const s = r.turn, legal = R.legalFor(r, s), t = AI.trickState(r);
+        const card = pol(r, s, rng);
+        assert.ok(legal.includes(card));
+        const n = [0, 1, 2, 3].map((x) => hearts(r, x));
+        const alone = t && n[t.topSeat] >= 3 && n.filter((x) => x).length === 1 && t.topSeat !== s && !(tier === 'teamNormal' && t.topSeat === (s + 2) % 4);
+        if (alone && !r.hands[s].some((c) => R.suitOf(c) === t.lead) && legal.some((c) => !R.isHeart(c))) {
+          seen++;
+          assert.ok(!R.isHeart(card), tier);
+        }
+        R.playCard(r, s, card);
+      }
+    }
+    assert.ok(seen > 20, tier + ' ' + seen);
+  }
+});
