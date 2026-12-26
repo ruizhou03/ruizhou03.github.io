@@ -216,6 +216,16 @@
     d.classList.add('has-rd');
     h.insertAdjacentHTML('beforebegin', '<div class="gzdy is-rd" aria-hidden="true">' + backdrop('17%', '47%', '74%', '52%') + '</div>');
     if (st) h.after(st);
+    const bal = st && st.querySelector('.gze-bal');
+    if (bal && root.ResizeObserver) { const ro = new root.ResizeObserver(() => (bal.isConnected ? clear(d, h, bal) : ro.disconnect())); ro.observe(bal); }
+  }
+  // 余额过百万时，右边的胶囊会压到正中间的「第 N 局」：标题往左让到离它 14 像素（金币落进去时胶囊会鼓一下，要留出来；2026-12-26 刁钻测试第八轮）。
+  // 胶囊用排版位置量，不受鼓一下影响；弹窗正在放大进场，标题的宽要除以缩放
+  function clear(d, h, bal) {
+    const r = document.createRange(); r.selectNodeContents(h);
+    const half = r.getBoundingClientRect().width / (d.getBoundingClientRect().width / d.offsetWidth || 1) / 2;
+    const over = d.clientWidth / 2 + half + 14 - (bal.offsetParent.offsetLeft + bal.offsetLeft);
+    h.style.paddingRight = over > 0.5 ? 2 * over + 'px' : '';
   }
   // 正在用哪款桌布记在 <html data-gzft>（gongzhu-shop-pv.js applyLooks 写，比这份文件先跑）：布景的图先下好，弹窗出来时就在
   const ST_ART = { vip: ['vip', 'vip-pod'], qing: ['qing', 'qing-pod', 'qing-lead'], pond: ['pond', 'pond-pod', 'pond-lead'], snow: ['snow', 'snow-pod'], wheat: ['wheat', 'wheat-pod', 'wheat-lead'] };

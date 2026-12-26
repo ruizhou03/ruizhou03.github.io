@@ -178,7 +178,7 @@
 .gzdy.is-ridge .is-walk .gzp-la rect { animation: gzp-leg .15s ease-in-out infinite alternate; } .gzdy.is-ridge .is-walk .gzp-lb rect { animation: gzp-leg .15s ease-in-out infinite alternate-reverse; }
 @media (max-height: 600px) { .gzdy.is-ridge { height: 236px; } }
 /* 流水 */
-.gzlg.is-one .hd { gap: 7px; } .gzlg.is-one .gzlg-bal { gap: 9px; min-height: 0; } .gzlg.is-one .gzlg-bal .gzme-coin { width: clamp(32px, 5vh, 42px); height: clamp(32px, 5vh, 42px); } .gzlg.is-one .gzlg-bal b { font-size: clamp(40px, 6.6vh, 56px); line-height: .95; letter-spacing: -.02em; }
+.gzlg.is-one .hd { gap: 7px; } .gzlg.is-one .gzlg-bal { gap: 9px; min-height: 0; } .gzlg.is-one .gzlg-bal .gzme-coin { width: clamp(32px, 5vh, 42px); height: clamp(32px, 5vh, 42px); } .gzlg.is-one .gzlg-bal b { font-size: min(clamp(40px, 6.6vh, 56px), calc((100vw - 96px) / (var(--n, 5) * .575))); line-height: .95; letter-spacing: -.02em; }
 .gzlg.is-one .gzlg-sub { margin: 0; font-size: 14px; } .gzlg.is-one .gzlg-sub b { font-size: 17px; }
 .gzlg.is-one .ic { width: 34px; height: 34px; border-radius: 0; background: none; } .gzlg.is-one .ic svg { width: 32px; height: 32px; stroke-width: 1.5; }
 .gzlg.is-one .gzlg-cats .gzon-h { padding-bottom: 6px; } .gzlg.is-one .gzlg-cats button { grid-template-columns: 34px 3em minmax(0, 1fr) var(--am, 84px); column-gap: 12px; min-height: 48px; padding: 0; font-size: 16px; font-weight: 700; }
