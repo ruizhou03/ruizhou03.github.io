@@ -729,7 +729,7 @@
       let bad = '';
       if (/验证码邮件已发送/.test(v)) { er.textContent = '验证码已发送至 ' + (mail.value || ''); er.className = 'sa-error ok'; countdown(); }
       else if (/验证码不正确|验证码不对/.test(v)) { if (v !== '验证码不对或已过期') er.textContent = '验证码不对或已过期'; bad = 'code'; }
-      else if (/有效邮箱|未绑定账号/.test(v)) bad = 'mail';
+      else if (/有效邮箱|未绑定账号|绑定其他账号/.test(v)) bad = 'mail';
       code.classList.toggle('is-bad', bad === 'code'); mail.classList.toggle('is-bad', bad === 'mail');
       busy = false;
     }).observe(er, { childList: true, characterData: true, subtree: true });
@@ -1223,7 +1223,7 @@
     return relogin || ls.get(MV) ? swList().find((y) => y.o === ls.get(LOST) && (y.gid || y.tip)) || {} : null;
   }
   // 「登录接着玩」里点登录：认得是哪个号就只让他输密码（或收验证码），不认得走外层那个（带「拱猪号 / 邮箱」两栏）
-  function loginBack() { const x = lapsed(); if (x && x.o && root.GongzhuSw) root.GongzhuSw.again(); else root.GongzhuAcct.login(); }
+  function loginBack() { if (root.GongzhuSw) root.GongzhuSw.again(); else root.GongzhuAcct.login(); }
   // 请他登录接着玩：只在本机存档是空的、登录才拿得回进度时弹（2026-12-25 用户：进度还在就别弹）。一次打开只问一次
   let reloginAsked = false;
   function askRelogin(turn) {
