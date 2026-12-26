@@ -238,19 +238,26 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const ln = (d, w, c) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
     const edge = (c, w) => ' stroke="' + c + '" stroke-width="' + w + '" stroke-linejoin="round"';
 
-    // ── 猪：身子是圆墩墩的一整块，不画胳膊；只有两只蹄子从船沿后面翻过来勾着（见 hoof）
-    const TORSO = 'M100 86C124 86 139 100 146 124 151 142 153 156 153 184H47C47 156 49 142 54 124 61 100 76 86 100 86Z';
+    // ── 猪：从肩膀一路放宽到胳膊肘，两条小臂顺着船沿趴着（fore，画在船沿前面），蹄子朝里
+    const TORSO = 'M100 86C127 86 143 98 150 120C155 134 158 143 158 152V184H42V152C42 143 45 134 50 120C57 98 73 86 100 86Z';
     const rim = (h) => h.replace(/(<path d="M46 32\.500C41[^>]*?)\/>/g, '$1 stroke="#8a2118" stroke-width="3" paint-order="stroke"/>');   // 红角在帆前面描一圈深边才看得清
     const SLY = ln('M40 52.500q8-1.500 15 2M85 48.500q8-5 15 0', 3.6, '#3a2420');   // 一高一低两道眉：一个人玩的那只有点小坏
-    const bust = (x, y, k, mood, r) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-100 -100)', p(TORSO, SKIN, edge(LINE, 2.6)) + '<ellipse cx="100" cy="160" rx="30" ry="28" fill="#fbd3da"/>' +
-      g('translate(100 63) rotate(' + (r || 0) + ') scale(.92) translate(-70 -70)', rim(F.head(mood)) + (mood === 'calm' ? SLY : '')));
-    // 勾着船沿的蹄子：小臂只露翻过来的那一截圆头，下面是蹄壳。猪和羊一个形状，只换颜色（用户：长胳膊垂在船外、羊蹄子和身子断开都「有些诡异」）
-    const hoof = (x, y, k, r, [skin, line, nail, slit]) => g('translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + k + ')', p('M-10.500 3V-4a10.500 10.500 0 0 1 21 0V3Z', skin, edge(line, 2.6)) + p('M-10.500 1.500q10.500-4.500 21 0V5a10.500 9 0 0 1-21 0Z', nail, edge(nail, 2.6)) + ln('M0 7.500V13.500', 2, slit));
-    const PIG = [SKIN, LINE, '#a9566b', '#7d3b4e'], SHEEP = ['#fbefe4', '#b98f80', '#4b3a34', '#7a6455'];
+    // 闭着嘴不露牙（用户问过「猪闭着嘴也会有牙齿吗」）：平常脸的闭嘴 + 小獠牙换成咧开半边嘴的坏笑
+    const GRIN = p('M57 101q13.500 5 28-2.500-.5 14-14.500 14.500-12.500 0-13.500-12Z', '#8a2f45') + p('M62.500 110q8-4.500 16-.5-3 3.500-8 3.500t-8-3Z', '#ef8d9f') + p('M75.500 101.300l3 6 3.500-7.300Z', '#fffaf3');
+    const grin = (h) => h.replace(/<path d="M75\.500 103\.500[^>]*>/, '').replace(/<path d="M60 102q11[^>]*>/, GRIN) + SLY;
+    const at100 = (x, y, k, h) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-100 -100)', h);
+    const bust = (x, y, k, mood, r) => at100(x, y, k, p(TORSO, SKIN, edge(LINE, 2.6)) + '<ellipse cx="100" cy="156" rx="21" ry="24" fill="#fbd3da"/>' +
+      g('translate(100 63) rotate(' + (r || 0) + ') scale(.92) translate(-70 -70)', mood === 'calm' ? grin(rim(F.head(mood))) : rim(F.head(mood))));
+    // 一条小臂：外侧和身子同一条线，接着肩膀下来；e / h = 胳膊肘、蹄子各往下挪多少（跟着船沿的斜度）。和 bust 用同一组 x y k
+    const HOOF = p('M0-8.600Q2.500 0 0 8.600H4C10.500 8.600 13 4.800 13 0S10.500-8.600 4-8.600Z', '#a9566b', edge('#a9566b', 2));
+    const fore = (e, h) => { const d = 'M50 120C45 134 42 143 42 ' + n1(152 + e) + 'C42.500 ' + n1(160 + e) + ' 48 ' + n1(161 + e) + ' 55 ' + n1(161 + e * .7 + h * .3) + 'L74 ' + n1(160.6 + h);
+      return p(d + 'L78 ' + n1(160 + h) + 'V' + n1(142.5 + h) + 'L72 122Z', SKIN) + ln(d + 'M74 ' + n1(141.6 + h) + 'C67 ' + n1(141.8 + h * .8) + ' 61 ' + n1(140 + h * .5) + ' 59 ' + n1(133 + h * .5), 2.6, LINE) + g('translate(74 ' + n1(151.2 + h) + ') rotate(' + n1(Math.atan2(h - e, 30) * 57.3) + ')', HOOF); };
+    const fores = (x, y, k, l, r) => at100(x, y, k, fore(...l) + g('translate(200 0) scale(-1 1)', fore(...r)));
 
-    // ── 羊：眼睛看着旁边的猪，嘴咧大一点
+    // ── 羊：眼睛看着旁边的猪，嘴咧大一点；头那一团后面接一截身子，坐在船里，腿被船沿挡住不画（画过两种前蹄，用户都觉得怪）
     const mate = inner(sheepSvg).replace('cx="53" cy="60" r="2.6"', 'cx="50.4" cy="58.8" r="2.7"').replace('cx="69" cy="60" r="2.6"', 'cx="66.4" cy="58.8" r="2.7"').replace('M55 75Q60 80 65 75', 'M52.500 74Q60 82.500 67.500 74');
-    const sheep = (x, y, k) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-60 -55)', mate);
+    const wool = (more) => [[42, 102, 15], [60, 106, 18], [79, 102, 15]].map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" ' + more + '/>').join('');
+    const sheep = (x, y, k) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-60 -55)', wool('fill="#b98f80" stroke="#b98f80" stroke-width="5"') + wool('fill="#fbefe4"') + mate);
 
     // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头
     function sail([c0, c1, dark]) {
@@ -288,8 +295,8 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       p('M146 206C170 182 200 168 222 172S250 192 262 206Z', C.h[0]) + p('M-24 206C-8 176 14 156 36 160S78 190 104 206Z', C.h[1]) + p('M-4 206H244V320H-4Z', C.w[0]);
     const swell = (x, y, d, c) => p('M' + x + ' ' + y + 'q20-' + d + ' 40 0' + 't40 0'.repeat(7) + 'V324H' + x + 'Z', c);
 
-    const b = boat(), who = team ? sheep(175, 163, 1.24) + bust(68, 150, 1.12, 'happy', 3) : bust(120, 146, 1.34, 'calm');
-    const grip = team ? hoof(25, 214, 1.18, 6, PIG) + hoof(110, 221, 1.18, -3, PIG) + hoof(151, 220, 1.12, 0, SHEEP) + hoof(201, 215, 1.12, -7, SHEEP) : hoof(66, 219, 1.38, 6, PIG) + hoof(174, 218, 1.38, -6, PIG);
+    const b = boat(), who = team ? sheep(176, 153, 1.2) + bust(70, 150, 1.12, 'happy', 3) : bust(120, 146, 1.34, 'calm');
+    const grip = team ? fores(70, 150, 1.12, [0, 4.5], [8.5, 9]) : fores(120, 146, 1.34, [0, 2.7], [-2.5, 1.6]);
     return [['in', bg], ['in rock', b.back], ['rock', sail(C.f) + who], ['in rock', b.front + grip], ['in sway', swell(-46, 256, 13, C.w[1])], ['in', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
