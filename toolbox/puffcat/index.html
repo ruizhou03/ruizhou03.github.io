@@ -23,6 +23,11 @@ body_class: zm-fullscreen
   m.name = 'google'; m.content = 'notranslate'; document.head.appendChild(m);   // Chrome 只认写在 <head> 里的，写在这里（正文）不算
 })();
 </script>
+<!-- 用拼音输入法打字、还在选字时按的回车 / Esc 是给输入法的（回车 = 直接上字母，Esc = 不要这几个字）：网页也收得到，弹窗会当成「保存」「关掉」，正在改的名字就没了（2026-12-26 刁钻测试第二十二轮）。
+     挂在最前面、谁也收不到；keyCode 229 = 苹果电脑上的 Safari，它先收字、再把这一下交给网页，isComposing 已经是 false -->
+<script>
+window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCode === 229 && /^(Enter|Escape)$/.test(e.key))) e.stopImmediatePropagation(); }, true);
+</script>
 <!-- 旧浏览器（安卓内核 103 及以前、iOS 14 及以前）：样式里几样新写法它不认，整块会错位。只有它们才多下这一份补丁，和拱猪共用（gongzhu-old.js 开头写了补哪几样）（2026-12-26 刁钻测试） -->
 <script>
 (function () {
@@ -247,7 +252,7 @@ body_class: zm-fullscreen
         </div>
         <div class="zm-on-or" aria-hidden="true"><span data-i18n="ui.or">或</span></div>
         <div class="zm-on-join">
-          <div class="zm-join-field"><input class="zm-input zm-join-code" id="zmJoinCode" inputmode="numeric" maxlength="4" placeholder="房间号" autocomplete="off" aria-label="房间号" data-i18n-aria="ui.roomCode" data-i18n-ph="ui.roomCode"><span class="zm-join-gone" id="zmJoinGone" role="alert" data-i18n="net.err.room_not_found" hidden>房间不存在或已解散</span></div>
+          <div class="zm-join-field"><input class="zm-input zm-join-code" id="zmJoinCode" inputmode="numeric" placeholder="房间号" autocomplete="off" aria-label="房间号" data-i18n-aria="ui.roomCode" data-i18n-ph="ui.roomCode"><span class="zm-join-gone" id="zmJoinGone" role="alert" data-i18n="net.err.room_not_found" hidden>房间不存在或已解散</span></div>
           <div class="zm-join-btns"><button type="button" class="zm-cover-btn" data-cover="watch"><b data-i18n="ui.room.watch">观战</b></button><button type="button" class="zm-cover-btn" data-cover="join"><b data-i18n="ui.room.join">加入</b></button></div>
         </div>
         <p class="zm-err zm-online-err" id="zmOnlineErr" hidden></p>

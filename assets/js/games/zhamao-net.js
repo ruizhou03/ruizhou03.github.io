@@ -214,6 +214,13 @@
     try { return localStorage.getItem('site.auth.token.v1') || undefined; } catch (_) { return undefined; }
   }
 
+  /* 从一段话里认出 4 位房间号：前后带字、空格、标点、整条邀请链接，或者全角数字都行；认不出回 ''（2026-12-26 刁钻测试第二十二轮，照拱猪） */
+  function roomCode(raw) {
+    const s = String(raw || '').replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    const m = /[?&]room=(\d{4})(?!\d)/.exec(s) || /(?:^|\D)(\d{4})(?!\d)/.exec(s);
+    return m ? m[1] : s.replace(/\D/g, '').slice(0, 4);
+  }
+
   function inviteUrl(code) {
     const u = new URL(location.href);
     u.search = '';
@@ -223,7 +230,7 @@
   }
 
   window.ZhamaoNet = {
-    BASE, ENABLED, message, isNet, roomGone, readSession, writeSession, keepSeats, deviceId, inviteUrl,
+    BASE, ENABLED, message, isNet, roomGone, readSession, writeSession, keepSeats, deviceId, inviteUrl, roomCode,
     PV, ensureFresh, takeGo,
     create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), inst: inst(), siteToken: siteToken(), config }, limit: JOIN_LIMIT }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战

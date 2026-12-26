@@ -82,7 +82,10 @@
 .gzc.has-deck .gz-cover-title { margin: 0 0 6px; }
 .gzc.has-deck .gzwm-ch { width: 92px; height: 92px; }
 @media (min-width: 700px) and (min-height: 820px) { .gzc.has-deck .gztm-deck { --mw: 240px; } .gzc.has-deck .gzwm-ch { width: 116px; height: 116px; } .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: calc(50 * var(--svh, 1vh) - 350px); } }
-@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100 * var(--svh, 1vh) - 342px) / 1.333)); } }
+@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: max(44px, min(170px, calc((100 * var(--svh, 1vh) - 342px) / 1.333))); } }
+/* 又宽又矮（电脑上把网页放大到 150%～200%）：字标在左边，右半边只有牌和两颗键，牌能大不少。以前跟着上一条一路缩到 0：两张牌看不见、换不了玩法，背景还停在「组队」那幅（2026-12-26 刁钻测试第二十二轮） */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) { .gztm-deck { --mw: max(44px, min(150px, calc((100 * var(--svh, 1vh) - 266px) / 1.333))); } .gzc.has-deck .gzc-side { overflow-x: hidden; } }
+@media (max-height: 379px) and (max-width: 499px) { .gztm-deck .gztm-track { padding-top: 10px; padding-bottom: 16px; margin-top: 0; margin-bottom: 0; } .gztm-deck .gztm-dots { margin: 0; } }   /* 手机分屏压得很扁：牌上下少留一截，两颗键才露得全 */
 
 
 /* 开局单 */
