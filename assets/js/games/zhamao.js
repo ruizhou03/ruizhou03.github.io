@@ -134,6 +134,10 @@
   function loadSaved() {
     const d = readJSON(STORE_KEY);
     if (!d || d.v !== VERSION || !d.state || d.state.phase === 'over') return null;
+    /* 登录着开的局，退出账号以后不给游客「继续」：票是账号的，打完服务器不认、白打一局（2026-12-26 刁钻测试第十五轮）。
+     * 存档留着，半小时内登回来还能接着打；游客开的局登录后照旧能接 */
+    const by = d.wt && d.wt.who, W0 = window.ZhamaoWallet;
+    if (by && /^a:./.test(by) && W0 && W0.who && W0.who() !== by) return null;
     if (!(Date.now() - (d.t || 0) < STALE_MS)) { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ } return null; }   // 没时间戳的老存档也按过期算
     const s = d.state;
     /* 存档缺了一截 / 被改坏（2026-12-26，照拱猪刁钻测试第六轮）：不给「接着打」，免得进去就卡住、刷新也出不来 */
@@ -10568,6 +10572,7 @@
     }, (e) => { if (NET.isNet(e)) my.dev = was; else if (e && e.error === 'moved') tellMoved(); });
   }
   if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(syncDev, 0));   // 登录那一下先通知、后换设备号
+  if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(() => { if (els.cover && !els.cover.hidden) coverResume(); }, 0));   // 退出 / 登录：「继续」跟着人走（见 loadSaved）
   /* 同一个账号在别的设备上进了这个房间（2026-12-26 用户在拱猪定、百变小咪同样）：座位跟着过去，这台退出来，弹「已在其他设备进入房间」，
    * 点「在这里继续」按房号再进一次 = 座位接回这台、那台退出。房间还在，只是这张凭证不认了 */
   const movedAway = (e) => !!e && e.error === 'moved';

@@ -236,7 +236,7 @@
   const wake = () => { waiters.splice(0).forEach((f) => { try { f(); } catch (_) { /* */ } }); };
   let lastRetry = 0;
   // 没结成的单机局：一连上网 / 切回前台就补，不用等重开游戏（2026-11-28 一致性第二步）
-  const wakeAll = () => { wake(); if (Date.now() - lastRetry > 5000 && typeof retryPending === 'function') { try { if (pendList().length) retryPending(); } catch (_) { /* */ } } };
+  const wakeAll = () => { wake(); if (Date.now() - lastRetry > 5000 && typeof retryPending === 'function') { try { if (pendList().some(myPend)) retryPending(); } catch (_) { /* */ } } };
   root.addEventListener('online', wakeAll);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeAll(); });
   const opId = () => 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -253,7 +253,7 @@
   const dqLive = new Set();
   function dqReplay() {
     if (dqDone) return; dqDone = true;
-    dqList().forEach((x) => { if (dqLive.has(x.id)) return; if (x.who !== who() || Date.now() - (x.t || 0) > 48 * 3600e3) { dqDel(x.id); return; } claimOp(x.action, x.b, x.d, null, true).catch(() => {}); });
+    dqList().forEach((x) => { if (dqLive.has(x.id)) return; if (Date.now() - (x.t || 0) > 48 * 3600e3) { dqDel(x.id); return; } if (x.who !== who()) return;   /* 别人的留着，等他登录回来再发 */ claimOp(x.action, x.b, x.d, null, true).catch(() => {}); });
   }
   function claimOp(action, body, d, patch, durable) {
     const op = { d: d || 0, patch }, me = who(), day = today();   // day：点下去那一刻的日子。网不通在重发、跨过凌晨 4 点才发出去的，还是领昨天那一份（2026-12-26 刁钻测试：昨天的签到算成了今天的，昨天做完的任务领不到）
@@ -427,7 +427,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   /* 没同步上的小云标（2026-12-01 用户定稿）：有一笔加减本机已经摆上、服务器 8 秒还没认（网不好 / 服务器没回），余额右上角挂一枚小云标。
    * 点它不展开文字，直接再同步一次：小标转圈 → 成了变绿色对勾、数字滚到最新、两秒多后小标消失；还是不行就抖一下、变回小云标 */
   const UNSYNC_MS = 8000;
-  const unsynced = () => { try { return !!state && state.bal != null && (pend.some((op) => !op.sync && Date.now() - (op.at || 0) > UNSYNC_MS) || pendList().some((x) => Date.now() - (x.t || 0) > UNSYNC_MS)); } catch (_) { return false; } };
+  const unsynced = () => { try { return !!state && state.bal != null && (pend.some((op) => !op.sync && Date.now() - (op.at || 0) > UNSYNC_MS) || pendList().some((x) => myPend(x) && Date.now() - (x.t || 0) > UNSYNC_MS)); } catch (_) { return false; } };
   let cloudBusy = false;
   function paintCloud() {
     const c = chip && chip.querySelector('.zmw-cloud'), N = root.ZhamaoNetUI;
@@ -443,7 +443,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     cloudBusy = true;
     c.className = 'zmw-cloud is-work'; c.innerHTML = N.ICON.spin;
     wake();   // 等着重发的领取：马上发
-    refresh().then(() => { try { if (pendList().length) retryPending(); } catch (_) { /* */ } });
+    refresh().then(() => { try { if (pendList().some(myPend)) retryPending(); } catch (_) { /* */ } });
     const t0 = Date.now();
     const poll = () => {
       if (!c.isConnected) { cloudBusy = false; return; }
@@ -913,9 +913,15 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   const PEND = 'zm.wallet.pending';
   const pendList = () => { try { return JSON.parse(ls.get(PEND)) || []; } catch (_) { return []; } };
   const pkey = (x) => x.tid || (x.need && x.need.gid) || '';
-  function keepPending(body) { const l = pendList().filter((x) => pkey(x) !== pkey(body)); l.push(Object.assign({ t: Date.now() }, body)); ls.set(PEND, JSON.stringify(l.slice(-10))); }
+  /* 每一笔记着是谁打的（who），只有他登录着才补。以前不分人：老张断网打完一局就关了，在「拱猪」里换成小李再打开——
+   * 票扣过的那局服务器说「不是你的票」，老张的结算就没了；票没扣上的那局，门票和输赢全记到小李头上（2026-12-26 刁钻测试第十五轮）。
+   * 当游客打的，登录后就是这个账号的（服务器会把游客钱包并过来）；没记 who 的是旧版本留下的，照旧 */
+  const anon = () => ls.get('gs.did.anon.v1') || '';
+  const myPend = (x) => !x.who || x.who === who() || (loggedIn() && x.who === 'd:' + anon());
+  const pendAll = (l) => ls.set(PEND, JSON.stringify(l));
+  function keepPending(body) { const l = pendList().filter((x) => pkey(x) !== pkey(body)); l.push(Object.assign({ t: Date.now(), who: who() }, body)); pendAll(l.slice(-10)); }
   function dropPending(key) {
-    ls.set(PEND, JSON.stringify(pendList().filter((x) => pkey(x) !== key)));
+    pendAll(pendList().filter((x) => pkey(x) !== key));
     const sp = stPend.get(key);   // 补结算成了 / 作废了：估的那一笔划掉，按服务器的数摆
     if (sp) { stPend.delete(key); if (dropPend(sp)) emit(true); }
   }
@@ -931,13 +937,13 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   function soonRetry() { if (soonT || soonI >= SOON.length) return; soonT = setTimeout(() => { soonT = 0; retryPending(); }, SOON[soonI++]); }
   function retryPending() {
     lastRetry = Date.now();
-    const l = pendList().filter((x) => Date.now() - (x.t || 0) < 11 * 3600e3);
-    ls.set(PEND, JSON.stringify(l));
+    const all = pendList().filter((x) => Date.now() - (x.t || 0) < 11 * 3600e3), l = all.filter(myPend);
+    pendAll(all);
     // 刷新过：没结成的那几局本机估的数补回待确认单（不然补结算之前余额显示的是打之前的数）
     if (state && state.bal != null) { let ch = false; l.forEach((x) => { const key = pkey(x); if (key && x.d && !stPend.has(key)) { stPend.set(key, addPend({ d: x.d }, true)); ch = true; } }); if (ch) emit(false, true); }
     l.reduce((p, x) => p.then(() => {
       const b = Object.assign({}, x), key = pkey(x);
-      delete b.t; delete b.need; delete b.d;
+      delete b.t; delete b.need; delete b.d; delete b.who;
       const tk = x.need && !x.tid ? post('ticket', x.need, true).then((r) => {
         if (!r.tid) { dropPending(key); return false; }
         b.tid = r.tid;
@@ -958,7 +964,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     const st = game.state, mode = R.normalizeRules(st.rules).mode;
     // gid = 这局的局号：服务器按它认票，同一局重发几次也只扣一张（2026-11-27）
     const gid = String((game.hl && game.hl.id) || 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 32);
-    const wt = game.wt = { n: st.n, mode, tier, all: 0, auto: 0, gid };
+    const wt = game.wt = { n: st.n, mode, tier, all: 0, auto: 0, gid, who: who() };   // who：这局是谁开的。账号开的局只有他自己能接着打（zhamao.js loadSaved）
     // 这局挑的开局道具（内测 onDeal 刚报上来的）跟门票合成一笔发：不够就一分不扣，够就一起扣上（2026-11-28 一致性第二步）
     const its = startIts; startIts = [];
     if (its.length) {
