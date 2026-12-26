@@ -634,7 +634,9 @@
 @keyframes gzcb-ok { from { opacity: 0; transform: scale(.4); } }
 /* 开局收门票（2026-12-26，gongzhu.js feeFx）：同一段猪币，流进「开始」「再来一盘」「重开」。这一层盖住整屏，演的时候别处点不动 */
 .gzfee { position: absolute; inset: 0; z-index: 9; overflow: hidden; }
-.gzfee > .gzfee-bal { margin: 0; box-sizing: border-box; pointer-events: none; }
+.gzfee > .gzfee-bal { z-index: 0; margin: 0; box-sizing: border-box; pointer-events: none; }
+.gzfee > .gzcb-pour { z-index: 1; }   /* 猪币在余额胶囊上面冒出来，别压在底下（胶囊自己带着 z-index: 2） */
+.gzcb-wv { position: absolute; box-sizing: border-box; pointer-events: none; background: #ffeebb; opacity: .8; }   /* 衬在后面的那层浪 */
 .gzfee > .gzsh-bal.is-tr { position: absolute; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 16px); min-width: 116px; justify-content: center; }   /* 正好盖住右上那三颗圆钮 */
 .gzcb-full:is(.gz-cover-btn, .gz-btn) { position: absolute !important; box-sizing: border-box; margin: 0; max-width: none !important; pointer-events: none; background: linear-gradient(180deg, #ffe9a8, #eebf55) !important; color: #3b2a08 !important; border-color: #8a6a2a !important; box-shadow: none !important; }   /* 弹窗按键的底色写得很死（gongzhu-pop.js），要压得过 */
 .gzcb-full.gz-btn { box-shadow: 0 2px 0 #8a6a2a !important; }

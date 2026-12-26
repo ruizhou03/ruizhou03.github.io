@@ -923,7 +923,7 @@
     }
     /* 扣猪币（2026-12-25 用户：余额底下写「−N」不好看，金币飞到买的东西上也奇怪；要金币涌向购买键，涌完弹窗自己关）。
      * r = { b0 买之前的余额, show 把页面画成买下以后的样子 }，钱这时已经扣好、存好了，下面只是演。
-     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它流进购买键（pour），键跟着从下往上涨成金色，涨满打个勾，弹窗关上，底下才换成买下以后的样子 */
+     * 弹窗先不关：余额在暗下去的页面上亮起来，金币从它流进购买键（pour），键跟着像一池水那样从下往上涨成金色，涨满打个勾，弹窗关上，底下才换成买下以后的样子 */
     function payFx(r, root, m, shut) {
       const me = api.me(), yes = m && m.querySelector('[data-k="yes"]');
       const got = () => { root.__fly = 0; me.setCoins(bal()); if (root.isConnected) r.show(); if (m && m.isConnected) shut(); };
@@ -936,6 +936,42 @@
     }
     /* 一小股猪币从余额流进购买键（2026-12-25 用户：只有一排太单薄；四十多枚一大股又「过于夸张」，所以收在中间；键涨成金色、涨满打勾「是很好的设计」，留着）：
      * 每枚大小、弧线、翻面的快慢略有不同，合成细细一股，到键前收拢；键按落进去的枚数从下往上涨成金色，每落一枚轻轻动一下。画布画，猪币先画成三种明暗的小图再贴。out(k) = 余额倒出去几成 */
+    /* 键里的一池金水（2026-12-26 用户：水位上涨别那么规整，带一点波浪，更随意也更好看；开局收门票、买外观、开通、续费都一样）：
+     * 水面 = 左右轻轻晃 + 两道方向相反的细浪 + 每枚猪币砸下去荡开的一圈；后面再衬一层浅一点、错开半拍的浪，有前后。
+     * 不到底不起浪，快满时整池水漫过上沿，所以最后一定盖严。hit(x) = 有一枚落在横向 x（0–1）处，draw(fill, dt) 每帧画一次 */
+    function water(yes, full, w, h) {
+      const n = 30, e = new Float32Array(n + 1), v = new Float32Array(n + 1), A = Math.max(3.4, Math.min(6.4, h * 0.085)), PI2 = Math.PI * 2, p0 = Math.random() * PI2, bk = document.createElement('i');
+      const top = [];   // 前面那层水面的线（猪币沉进去时照它遮）
+      let t = 0;
+      bk.className = 'gzcb-wv'; bk.setAttribute('aria-hidden', 'true'); bk.style.cssText = full.style.cssText; bk.style.borderRadius = getComputedStyle(yes).borderRadius; yes.after(bk);
+      const face = (el, fill, ph, up) => {
+        const env = Math.min(1, fill / 0.1), P = [], N = Math.max(n, Math.round(w / 4));
+        if (el === full) top.length = 0;
+        for (let j = 0; j <= N; j++) {
+          const x = j / N * w, i = Math.min(n - 1, Math.floor(j / N * n)), f = j / N * n - i, e0 = e[i - 1] ?? e[i], e1 = e[i], e2 = e[i + 1], e3 = e[i + 2] ?? e2;
+          const rp = e1 + 0.5 * f * (e2 - e0 + f * (2 * e0 - 5 * e1 + 4 * e2 - e3 + f * (3 * (e1 - e2) + e3 - e0)));   // 圈圈只算 30 个点，中间按曲线补，不出棱角
+          const sl = Math.cos(Math.PI * j / N) * Math.sin(PI2 * t / 640 + p0 + ph) * 0.5, a = Math.sin(PI2 * (x / 156 + t / 720) + p0 * 2 + ph * 2) * 0.55, b = Math.sin(PI2 * (x / 84 - t / 560) + ph * 3) * 0.28;
+          const y = h - fill * (h + 2 * A) - env * (A * (sl + a + b + up) + Math.max(-A, Math.min(A, rp)));
+          P.push(x.toFixed(1) + 'px ' + y.toFixed(1) + 'px');
+          if (el === full) top.push(x, y);
+        }
+        el.style.clipPath = 'polygon(0 ' + (h + 4) + 'px,' + P.join() + ',' + w + 'px ' + (h + 4) + 'px)';
+      };
+      return {
+        bk, off: () => bk.remove(),
+        // 把画布上水面以下的那块擦掉：猪币是沉进水里的，不是浮在上面淡掉
+        dip(x, ox, oy) { if (!top.length) return; x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.moveTo(ox, oy + h); for (let i = 0; i < top.length; i += 2) x.lineTo(ox + top[i], oy + Math.max(0, top[i + 1])); x.lineTo(ox + w, oy + h); x.closePath(); x.fill(); x.globalCompositeOperation = 'source-over'; },
+        hit(x) { for (let i = 0; i <= n; i++) { const d = (i / n - x) * w / 15; v[i] -= 1.5 * Math.exp(-d * d); } },
+        draw(fill, dt) {
+          t += dt;
+          for (let k = Math.max(1, Math.round(dt / 8)); k--;) {
+            for (let i = 0; i <= n; i++) v[i] = (v[i] + 0.22 * ((e[i - 1] ?? e[i]) + (e[i + 1] ?? e[i]) - 2 * e[i]) - 0.012 * e[i]) * 0.965;
+            for (let i = 0; i <= n; i++) e[i] += v[i];
+          }
+          face(bk, fill, 2.1, 0.55); face(full, fill, 0, 0);
+        },
+      };
+    }
     function pour(m, pill, yes, out, done) {
       const q = m.getBoundingClientRect(), a = pill.getBoundingClientRect(), b = yes.getBoundingClientRect(), W = q.width, H = q.height, dpr = Math.min(2, window.devicePixelRatio || 1);
       const cv = document.createElement('canvas'), x = cv.getContext('2d'), Au = window.GongzhuAudio, PI = Math.PI, R = 13, C = 36, rnd = Math.random, jt = (k) => (rnd() - 0.5) * 2 * k;
@@ -951,19 +987,21 @@
         g.setTransform(Z / C, 0, 0, Z / C, (i + 0.5) * Z, Z / 2);
         g.strokeStyle = '#8f6a24'; e(0, R, R, f, 1.3); g.strokeStyle = l; e(0, 9.8, 9.8, '', 1.3); g.strokeStyle = '#a9802f'; e(0, 6.3, 4.7, s, 1); e(-2.4, 1.2, 1.8, '#7c5a1c'); e(2.4, 1.2, 1.8, '#7c5a1c');
       });
-      const N = 20, T = 500;   // T = 往外涌多久
-      const ax = a.left - q.left, ay = a.top - q.top + a.height / 2, bx = b.left - q.left + b.width / 2, by = b.top - q.top + b.height / 2;
+      const N = 20, T = 600, sea = water(yes, full, yes.offsetWidth, yes.offsetHeight);   // T = 往外涌多久
+      const ax = a.left - q.left, ay = a.top - q.top + a.height / 2, bx = b.left - q.left + b.width / 2;
       const L = [];
+      // 往上冒多高：从余额那枚图标上跳起来，约 22 像素，刚好探出胶囊上沿（屏幕顶上没那么多地方就矮一点，不被切掉），再翻下来。算的是曲线第一个控制点要提多高
+      const hop = (y0, y2, s) => { const up = Math.max(10, Math.min(20 + rnd() * 8, y0 - R * s + 1)); return up + Math.sqrt(up * up + up * Math.max(60, y2 - y0) * 1.15); };
       for (let i = 0; i < N; i++) {
         const u = (i + 0.5) / N, t0 = 40 + T * (0.5 + 0.5 * Math.sign(u - 0.5) * Math.pow(Math.abs(2 * u - 1), 1.35)) + jt(10), s = 0.72 + rnd() * 0.26;
-        const X0 = ax + 18 + jt(5), Y0 = ay + jt(4), X3 = bx + jt(b.width * 0.12), Y3 = by + jt(3), dx = X3 - X0, dy = Y3 - Y0, D = Math.hypot(dx, dy) || 1;
+        const X0 = ax + 18 + jt(5), Y0 = ay + jt(4), X3 = bx + jt(b.width * 0.12), Y3 = b.bottom - q.top - b.height * 0.8 * u, dx = X3 - X0, dy = Y3 - Y0, D = Math.hypot(dx, dy) || 1;
         // 弧往页面中间鼓；每枚鼓多少不一样，合起来是有宽度的一股
         const side = ax + a.width / 2 > W / 2 ? 1 : -1, nx = -dy / D * side, ny = dx / D * side, bow = Math.min(90, D * 0.16) * (0.45 + 0.75 * rnd()), lane = jt(6);
-        L.push({ t0, s, f: 520 + Math.min(150, D * 0.18) + jt(40), X0, Y0, X3, Y3, x1: X0 + dx * 0.08 + nx * bow * 0.9 + lane, y1: Y0 + dy * 0.12 + ny * bow * 0.9 - 6, x2: X3 - dx * 0.1 + nx * bow * 0.75, y2: Y3 - Math.max(90, Math.abs(dy) * 0.38) + ny * bow * 0.3, ph: rnd() * 2 * PI, w: (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 4), ax: rnd() * PI, aw: jt(1.6) });
+        L.push({ t0, s, f: 520 + Math.min(150, D * 0.18) + jt(40), X0, Y0, X3, x1: X0 + dx * 0.08 + nx * bow * 0.9 + lane, y1: Y0 - hop(Y0, Y3 - Math.max(90, Math.abs(dy) * 0.38) + ny * bow * 0.3, s), x2: X3 - dx * 0.1 + nx * bow * 0.75, y2: Y3 - Math.max(90, Math.abs(dy) * 0.38) + ny * bow * 0.3, ph: rnd() * 2 * PI, w: (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 4), ax: rnd() * PI, aw: jt(1.6) });
       }
       const Q = L.slice().sort((c, d) => c.s - d.s), end = Math.max(...L.map((c) => c.t0 + c.f)) + 30;   // 小的在后、大的在前
       let t0 = 0, was = 0, puff = 0, got = 0, fill = 0, rang = 0, over = false;
-      const fin = () => { if (over) return; over = true; cv.remove(); at.width = 0; done(); };
+      const fin = () => { if (over) return; over = true; cv.remove(); at.width = 0; sea.off(); done(); };
       const frame = (now) => {
         if (over) return;
         if (!m.isConnected) { fin(); return; }
@@ -972,24 +1010,25 @@
         x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
         Q.forEach((c) => {
           const t = (ms - c.t0) / c.f; if (t <= 0) return; gone++;
-          if (t >= 1) { land++; return; }
-          const u = 0.42 * t + 0.58 * Math.pow(t, 2.3), v = 1 - u, px = v * v * v * c.X0 + 3 * v * v * u * c.x1 + 3 * v * u * u * c.x2 + u * u * u * c.X3, py = v * v * v * c.Y0 + 3 * v * v * u * c.y1 + 3 * v * u * u * c.y2 + u * u * u * c.Y3;
-          const sc = c.s * (0.8 + 0.2 * Math.sin(PI * u)), al = Math.min(1, t / 0.06, (1 - t) / 0.05);
+          if (t >= 1) { land++; if (!c.in) { c.in = true; sea.hit((c.X3 - (b.left - q.left)) / b.width); } return; }
+          const Y3 = Math.min(b.bottom - q.top - 5, b.bottom - q.top - b.height * fill + R * c.s + 3);   // 落点跟着水面走：刚好没进水里
+          const u = 0.42 * t + 0.58 * Math.pow(t, 2.3), v = 1 - u, px = v * v * v * c.X0 + 3 * v * v * u * c.x1 + 3 * v * u * u * c.x2 + u * u * u * c.X3, py = v * v * v * c.Y0 + 3 * v * v * u * c.y1 + 3 * v * u * u * c.y2 + u * u * u * Y3;
+          const sc = c.s * (0.8 + 0.2 * Math.sin(PI * u)), al = Math.min(1, t / 0.06, (1 - t) / 0.02);
           const an = c.ph + c.w * t, k = Math.max(0.16, Math.abs(Math.cos(an))), th = 3.4 * Math.abs(Math.sin(an)), ro = c.ax + c.aw * t, co = Math.cos(ro) * sc * dpr, si = Math.sin(ro) * sc * dpr;
           x.globalAlpha = al * 0.2; x.setTransform(sc * dpr, 0, 0, sc * dpr, px * dpr, (py + 5 * sc) * dpr); x.fillStyle = '#1d1204'; x.beginPath(); x.arc(0, 0, R * (0.55 + 0.45 * k), 0, 7); x.fill();
           x.globalAlpha = al; x.setTransform(co, si, -si, co, px * dpr, py * dpr);
           x.fillStyle = '#9a7126'; x.beginPath(); x.ellipse(0, th / 2, R + 0.6, R * k + 0.6, 0, 0, PI); x.lineTo(-R - 0.6, -th / 2); x.lineTo(R + 0.6, -th / 2); x.closePath(); x.fill();   // 币边
           x.transform(1, 0, 0, k, 0, -th / 2); x.drawImage(at, (Math.cos(an) > 0.75 ? 0 : Math.cos(an) > -0.2 ? 1 : 2) * Z, 0, Z, Z, -C / 2, -C / 2, C, C);
         });
-        x.globalAlpha = 1;
+        x.globalAlpha = 1; x.setTransform(dpr, 0, 0, dpr, 0, 0); sea.dip(x, b.left - q.left, b.top - q.top);
         const dt = was ? Math.min(50, now - was) : 16; was = now;
         out(gone / N);
         if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coin'); } }
         fill += (land / N - fill) * Math.min(1, dt / 70); puff *= Math.pow(0.86, dt / 16);
-        full.style.clipPath = 'inset(' + ((1 - fill) * 100).toFixed(1) + '% 0 ' + (land ? -4 : 0) + 'px)';
-        yes.style.transform = full.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
+        sea.draw(fill, dt);
+        yes.style.transform = full.style.transform = sea.bk.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
         if (ms < end) { requestAnimationFrame(frame); return; }
-        out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height);
+        sea.off(); out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height);
         full.classList.add('is-ok'); full.innerHTML = TICK; setTimeout(fin, 380);
       };
       requestAnimationFrame(frame); setTimeout(fin, end + 1500);   // 切到后台画面会停：到点照样收尾
