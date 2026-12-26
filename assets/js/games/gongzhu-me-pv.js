@@ -526,14 +526,20 @@
      * 余额没同步上（以后接服务器钱包）照百变小咪用小云标，形状不同，不和这里撞 */
     const CLAIM = QS.get('gzclaim') === '0' ? '' : 'c';   // 2026-12-08 用户选丙，设为默认；?gzclaim=0 关，a / b 仍可看
     // 有几样能领：sign = 今天还没签到，task = 达成了没领的今日任务（主页面「签到」「任务」两处各挂各的数）
+    // 主页面上动一下就要问好几遍：账本、战绩、日子都没变，就用上次算好的（流水攒了上万笔以后，重算一次手机上要几十毫秒）
+    let nwK = [], nwV = null;
     function news() {
+      const g = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, has = (f) => { try { return !!f(); } catch (_) { return -1; } };
+      const k = [today(), g(KEY), g('gz.stats.v1'), has(A.stats), has(() => DAYP())];   // 后两样：战绩、签到页的脚本晚到，到了要重算
+      if (nwV && k[1] && k.every((x, i) => x === nwK[i])) return nwV;
       let ts;
       let bx = 0;
       try { ts = taskState(summary()); bx = tkzSt(read()).filter((z) => z.st === 'ready').length; } catch (_) { return { sign: 0, task: 0 }; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
       const s = read(), t = today();
       let n = bx;
       tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
-      return { sign: signedOn(s, t) && !wkDue(s) ? 0 : 1, task: n };
+      nwK = k; nwV = { sign: signedOn(s, t) && !wkDue(s) ? 0 : 1, task: n };
+      return nwV;
     }
     const claimable = () => { const n = news(); return n.sign + n.task; };
     const infCls = (t) => document.documentElement.classList.toggle('gz-inf', t === '∞');   // 余额写成 ∞ 时字号另调（gongzhu-me-pv.css）
@@ -1149,7 +1155,7 @@
     let ledDue = false;
     if (LG) onWrite = () => { if (ledDue || !panel) return; ledDue = true; Promise.resolve().then(() => { ledDue = false; if (panel) LG.sync(); }); };
     function ledB(s) {
-      if (LG) return LG.card();
+      if (LG) return SPLIT ? '' : LG.card();   // 签到、任务各自一页以后，这张卡从来不露面（流水自己有整页），不用白画一遍
       if (!s.led.length) return '';
       return '<details class="gzmp-card gzmp-ledb"' + (ledOpen ? ' open' : '') + '><summary><span>流水</span><span class="sp">' + sparkB(ledItemsB(s).bals) + '</span>' + ICONS.chev + '</summary><div data-led>' + ledListB(s) + '</div></details>';
     }
