@@ -224,7 +224,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 .gz-dialog .gztm-road i { position: absolute; box-sizing: border-box; width: 9px; height: 9px; margin: -4.500px 0 0 -4.500px; border-radius: 50%; border: 2px solid #a79c8b; background: #fffdf8; } .gz-dialog .gztm-road i.up { border-color: var(--tm); } .gz-dialog .gztm-road i.dn { border-color: var(--to); }
 .gz-dialog .gztm-road i.is-0 { width: 6px; height: 6px; margin: -3px 0 0 -3px; border: 0; background: var(--ed); }
 .gz-dialog .gztm-road .gztm-pin { position: absolute; width: 17px; height: 29px; margin: -29px 0 0 -1.200px; overflow: visible; }
-@media (min-height: 700px) { .gz-dialog .gztm-road { --rt: 26px; height: 126px; } .gz-dialog .gztm-road .gztm-pin { width: 20px; height: 34px; margin: -34px 0 0 -1.300px; } }   /* 屏幕够高才放高，矮屏弹窗不变高、不用滚 */
+@media (min-height: 710px) { .gz-dialog .gztm-road { --rt: 26px; height: 126px; } .gz-dialog .gztm-road .gztm-pin { width: 20px; height: 34px; margin: -34px 0 0 -1.300px; } }   /* 屏幕够高才放高，矮屏弹窗不变高、不用滚 */
 .gz-dialog .gztm-fin.is-tie { --sh: 206px; } .gz-dialog .is-tie .gztm-duo.is-up { --aw: 58px; bottom: 34px; } .gz-dialog .is-tie .gztm-duo.is-us { left: 18px; } .gz-dialog .is-tie .gztm-duo.is-them { right: 18px; } .gz-dialog .is-tie .gztm-pig { left: 50%; margin-left: -33px; bottom: 36px; }
 /* 算猪币的盘：上面多一截天，右上角余额，标题下面我这一盘的输赢 */
 .gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 50px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 43px; }
@@ -240,6 +240,8 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   .gz-dialog .is-tie .gztm-duo.is-up { --aw: 48px; bottom: 30px; } .gz-dialog .is-tie .gztm-pig { margin-left: -27px; bottom: 32px; }
   .gz-dialog .gztm-fin .gztm-hd > b { font-size: 22px; } .gz-dialog .gztm-fin .gztm-hd > b.is-xl { font-size: 18px; } .gz-dialog .gztm-road { height: 82px; margin-top: 7px; } .gz-dialog .gztm-road > div { left: 52px; right: 36px; }
 }
+@media (max-height: 709px) { .gz-dialog .gztm-fin .gzb-row .gzb-d, .gz-dialog .gztm-fin .gzb-row .gzb-nt { line-height: 1.6; } }   /* 全站正文行高 1.85 会把每行撑高 4 像素，390×664 / 375×667 正好多出几像素：弹窗变成要滚的样子，天没了、走势底下被切掉一截 */
+@media (max-width: 374px) and (max-height: 600px) { .gz-dialog .gztm-road { height: 78px; } }   /* 320×568 还差 3 像素 */
 @media (max-height: 640px) {   /* 矮屏：标题和余额同一行、靠左，不多占高 */
   .gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 6px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 15px; left: 20px; text-align: left; text-indent: 0; font-size: 23px; letter-spacing: .08em; }
   .gz-dialog .gztm-fin > .gzp-pay { top: 45px; justify-content: flex-start; font-size: 18px; } .gz-dialog .gztm-fin > .gzp-pay .gzme-coin { width: 20px; height: 20px; }
