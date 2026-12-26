@@ -54,6 +54,18 @@
 .is-now > .gztm-card :is(.rock, .sway) { animation-play-state: running; }
 @keyframes gztm-rock { 0%, 100% { transform: none; animation-timing-function: ease-out; } 25% { transform: rotate(1deg); } 75% { transform: rotate(-1deg); animation-timing-function: ease-in; } }
 @keyframes gztm-sway { 0%, 100% { transform: none; animation-timing-function: ease-out; } 25% { transform: translateX(-3.500%); } 75% { transform: translateX(3.500%); animation-timing-function: ease-in; } }
+/* 翻动（照百变小咪）：旁边那张歪着、沉下去一点、压在后面，跟着手指立起来；转轴在牌的下半截 */
+.is-flip .gztm-slide { margin: 0 calc(var(--mw) * -.12); transform-origin: 50% 85%; }
+.is-flip .gztm-slide:first-child { margin-left: 0; } .is-flip .gztm-slide:last-child { margin-right: 0; }
+/* 剪影一种玩法一对：大的从左上角探进来，小的从右下角；跟着手指转进来、转出去（--px = 离这一对还差几张） */
+.gztm-sil { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; display: none; --gz-seal: #b4392c; }
+.has-deck > .gztm-sil { display: block; } .has-deck > .gztm-sil ~ .gzme-bg { visibility: hidden; }
+.gztm-sil > div { position: absolute; inset: 0; --px: 0; color: #b4392c; } .gztm-sil > div + div { color: var(--tm); }
+.gztm-sil i { position: absolute; display: block; will-change: transform; } .gztm-sil svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gztm-sil .s1 { left: 0; top: 0; width: min(78vw, 420px); opacity: .11; transform: translateX(calc(var(--px) * min(30vw, 200px))) translate(-22%, -6%) rotate(calc(-6deg + var(--px) * -12deg)); }
+.gztm-sil .s2 { right: 0; bottom: 0; width: min(74vw, 400px); opacity: .1; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(28%, 20%) rotate(calc(14deg + var(--px) * 12deg)); }
+.gztm-sil > div + div .s1 { width: min(76vw, 410px); opacity: .15; transform: translateX(calc(var(--px) * min(30vw, 200px))) translate(-9%, -6%) rotate(calc(-7deg + var(--px) * -12deg)); }
+.gztm-sil > div + div .s2 { width: min(86vw, 460px); opacity: .14; transform: translateX(calc(var(--px) * min(18vw, 120px))) translate(9%, 9%) rotate(calc(-4deg + var(--px) * 12deg)); }
 .gztm-dots { display: flex; gap: 7px; margin: 2px 0 6px; }
 .gztm-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width .25s ease, background .25s ease; }
 .gztm-dots i.is-on { width: 18px; background: var(--gz-ink, #1d1b18); }
@@ -302,32 +314,58 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     }).join('') + '<b>' + name + '</b></span>';
   }
 
-  /* ───── 主页面：一叠玩法牌（滑动、吸附、旁边那张小一号；一律端正，不歪、不变透明） ─────
+  /* 剪影（2026-12-26 用户：每个模式要有自己的剪影，像百变小咪那样）：经典 = 首屏那只猪和羊，组队 = 一条帆船 + 猪羊脸贴脸。
+   * 实心用 currentColor，挖空直接画纸色 —— 别用 mask，苹果手机上带遮罩的 svg 一动就卡 */
+  function silHtml(bg) {
+    const P = 'var(--gz-paper, #f3eee3)', g = (t, h) => '<g transform="' + t + '">' + h + '</g>', f = (d, fill) => '<path d="' + d + '" fill="' + fill + '"/>';
+    const cut = (d, w) => '<path d="' + d + '" fill="none" stroke="' + P + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>', both = (h) => h + g('translate(140 0) scale(-1 1)', h);
+    const pig = both(f('M36 50C14 46 6 28 14 16 24 4 48 8 56 26Z', 'currentColor')) + '<ellipse cx="70" cy="74" rx="54" ry="48" fill="currentColor"/>' +
+      '<g fill="currentColor" stroke="' + P + '" stroke-width="3" paint-order="stroke">' + both('<path d="M47 30C41 24 40 12 47 3 49 13 56 17 64 22L62 31Z"/>') + '</g>' +
+      both('<path d="M31 41C20 38 16 28 20 22 27 16 40 19 45 27Z" fill="' + P + '" opacity=".55"/>') +
+      g('translate(70 42) scale(1.05)', f('M0-9C-2.700-6.700-9.900-2.200-9.900 2.700-9.900 7.700-3.200 9.200 0 4.500 3.200 9.200 9.900 7.700 9.900 2.700 9.900-2.200 2.700-6.700 0-9ZM0 1.800-3.400 10H3.400Z', P)) +
+      cut('M38 70q8-10 16 0M86 70q8-10 16 0', 4.6) + '<ellipse cx="70" cy="86" rx="19" ry="12.500" fill="' + P + '"/><g fill="currentColor"><ellipse cx="63" cy="86" rx="3.400" ry="5"/><ellipse cx="77" cy="86" rx="3.400" ry="5"/></g>' + cut('M58 105q12 10 24 0', 4);
+    const L = [[40, 26], [35, 48], [32, 70], [33, 92], [38, 112]], N = [[128, 6], [140, 34], [146, 62], [146, 88], [140, 112]], S = [0, 1, 2, 3];
+    const sail = 'M' + L[0] + 'Q86 10 ' + N[0] + S.map((i) => 'Q' + (N[i + 1][0] + 2) + ' ' + (N[i][1] + N[i + 1][1]) / 2 + ' ' + N[i + 1]).join('') + 'Q88 116 ' + L[4] + S.map((i) => 'Q' + (L[3 - i][0] - 5) + ' ' + (L[4 - i][1] + L[3 - i][1]) / 2 + ' ' + L[3 - i]).join('') + 'Z';
+    const boat = '<rect x="84" y="-6" width="7" height="140" rx="3.500" fill="currentColor"/>' + f(sail, 'currentColor') + f('M8 124Q92 146 184 118 178 146 158 166H36Q16 150 8 124Z', 'currentColor') +
+      cut([1, 2, 3].map((i) => 'M' + (L[i][0] - 6) + ' ' + L[i][1] + 'Q88 ' + ((L[i][1] + N[i][1]) / 2 - 6 + i * 2) + ' ' + (N[i][0] + 6) + ' ' + N[i][1]).join(''), 5) + cut('M18 141Q92 160 174 136', 3.4);
+    const one = (s) => '<svg viewBox="' + s.getAttribute('viewBox') + '">' + s.innerHTML + '</svg>', two = (a, b) => '<div><i class="s1">' + a + '</i><i class="s2">' + b + '</i></div>';
+    return two(one(bg.children[0]), one(bg.children[1])) +
+      two('<svg viewBox="0 0 190 170">' + boat + '</svg>', '<svg viewBox="0 0 236 150">' + g('translate(104 10) rotate(9 60 55) scale(1.12)', bg.children[1].innerHTML) + g('translate(2 12) rotate(-7 70 74)', pig) + '</svg>');
+  }
+
+  /* ───── 主页面：一叠玩法牌（滑动、吸附） ─────
+   * 翻动照百变小咪（2026-12-26 用户点名要，预览 ?gzflip=b）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点，压在中间那张后面，滑的时候逐帧立起来
    * B：{ cover, on（现在是不是组队）, set(是不是组队), notice } */
   const MODES = ['经典', '组队'];
+  const FLIP = (() => { const q = /[?&]gzflip=(\w+)/.exec(location.search); try { if (q) sessionStorage.setItem('gzflip.pv', q[1]); return (q ? q[1] : sessionStorage.getItem('gzflip.pv')) === 'b'; } catch (_) { return !!q && q[1] === 'b'; } })();
   function deck(B) {
     const main = B.cover.querySelector('.gz-cover-btns[data-cover-step="main"]');
     if (!main || B.cover.querySelector('.gztm-deck')) return;
     const box = document.createElement('div');
-    box.className = 'gztm-deck';
+    box.className = 'gztm-deck' + (FLIP ? ' is-flip' : '');
     box.innerHTML = '<div class="gztm-track" role="group" aria-label="玩法">' + MODES.map((t, i) => '<button type="button" class="gztm-slide" data-i="' + i + '" aria-label="' + t + '">' + cardHtml(i, t, B.sheep) + '</button>').join('') + '</div><div class="gztm-dots" aria-hidden="true"><i></i><i></i></div>';
     main.before(box);
     const track = box.firstElementChild, slides = [...track.children], dots = [...box.lastElementChild.children], bg = B.cover.querySelector('.gzme-bg');
+    let sil = null;
+    if (FLIP && bg && bg.children.length > 1) { sil = document.createElement('div'); sil.className = 'gztm-sil'; sil.setAttribute('aria-hidden', 'true'); sil.innerHTML = silHtml(bg); bg.before(sil); }
+    const snd = (k) => { if (FLIP && root.GongzhuAudio) root.GongzhuAudio.sfx(k); };
     const mid = (el) => el.offsetLeft + el.offsetWidth / 2, idx = () => (B.on() ? 1 : 0);
     const mix = (a, b, p) => 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * p)).join() + ')';
     function draw() {
       const c = track.scrollLeft + track.clientWidth / 2, near = Math.abs(mid(slides[0]) - c) <= Math.abs(mid(slides[1]) - c) ? 0 : 1;
       if (!track.clientWidth) return idx();
       slides.forEach((sl) => {
-        const a = Math.min(1, Math.abs(mid(sl) - c) / (sl.offsetWidth || 1));
-        sl.style.transform = 'scale(' + (1 - .18 * a).toFixed(3) + ')';
+        const d = (mid(sl) - c) / (sl.offsetWidth || 1), a = Math.min(1, Math.abs(d));
+        sl.style.transform = FLIP ? 'translateY(' + (a * 16).toFixed(1) + 'px) rotate(' + (Math.max(-1.4, Math.min(1.4, d)) * 7).toFixed(2) + 'deg) scale(' + (1 - .26 * a).toFixed(3) + ')' : 'scale(' + (1 - .18 * a).toFixed(3) + ')';
+        if (FLIP) sl.style.opacity = (1 - .42 * a).toFixed(3);
         sl.style.zIndex = String(10 - Math.round(a * 4));
         sl.classList.toggle('is-now', a < .02);
       });
       dots.forEach((x, i) => x.classList.toggle('is-on', i === near));
       // 底下的剪影跟着手指换色，猪和羊往中间靠一点
       const p = Math.max(0, Math.min(1, (c - mid(slides[0])) / ((mid(slides[1]) - mid(slides[0])) || 1)));
-      if (bg) { bg.style.color = mix([180, 57, 44], [47, 93, 138], p); [...bg.children].forEach((s, i) => { s.style.translate = (i ? -1 : 1) * p * 22 + 'px ' + (i ? -1 : 1) * p * 16 + 'px'; }); }
+      if (sil) [...sil.children].forEach((l, i) => { const o = 1 - Math.abs(p - i); l.style.opacity = o.toFixed(3); l.style.visibility = o > 0 ? '' : 'hidden'; l.style.setProperty('--px', (i - p).toFixed(3)); });
+      else if (bg) { bg.style.color = mix([180, 57, 44], [47, 93, 138], p); [...bg.children].forEach((s, i) => { s.style.translate = (i ? -1 : 1) * p * 22 + 'px ' + (i ? -1 : 1) * p * 16 + 'px'; }); }
       return near;
     }
     function go(i, smooth) { track.scrollTo({ left: mid(slides[i]) - track.clientWidth / 2, behavior: smooth && !still() ? 'smooth' : 'auto' }); draw(); }
@@ -335,11 +373,14 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     track.addEventListener('scroll', () => {
       if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); });
       clearTimeout(t);
-      t = setTimeout(() => { const n = draw(); if (n !== idx()) { B.set(!!n); mark(); } }, 120);   // 停稳了：停在哪张就是哪种玩法
+      t = setTimeout(() => { const n = draw(); if (n !== idx()) { B.set(!!n); mark(); snd('tick'); } }, 120);   // 停稳了：停在哪张就是哪种玩法
     }, { passive: true });
     track.addEventListener('click', (e) => {
       const sl = e.target.closest('.gztm-slide');
-      if (sl) go(slides.indexOf(sl), true);
+      if (!sl) return;
+      const i = slides.indexOf(sl);
+      if (FLIP && i === draw()) { if (!still()) sl.firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: .4 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); return; }   // 点中间那张：轻轻弹一下
+      go(i, true);
     });
     const mark = () => slides.forEach((sl, i) => sl.setAttribute('aria-pressed', String(i === idx())));
     main.addEventListener('click', (e) => {   // 正滑着就点了「单机」：按这会儿停在的那张算；组队的联机还没接
@@ -357,6 +398,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       go(idx(), false); mark();
       const y1 = h.getBoundingClientRect();
       if (still() || !y0.height) return;
+      if (sil && idx()) [...sil.children].forEach((l, i) => l.animate([{ opacity: 1 - i, visibility: 'visible' }, { opacity: i, visibility: 'visible' }], { duration: 420, easing: 'ease' }));   // 首屏画的是经典那一对：上回玩的是组队就叠化过去
       h.animate([{ transform: 'translateY(' + (y0.top + y0.height / 2 - y1.top - y1.height / 2) + 'px) scale(' + (y0.height / y1.height).toFixed(3) + ')' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3,.8,.3,1)' });
       box.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 80, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'backwards' });
     };
