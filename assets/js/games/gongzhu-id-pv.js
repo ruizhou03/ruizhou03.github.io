@@ -159,13 +159,17 @@
   /* 密码规则（2026-12-17 用户：游戏不用太复杂；太简单要说清楚为什么）：至少 6 位、至少 1 个字母。报错直接说缺哪条 */
   const pwWhy = (v) => v.length < 6 ? '密码需至少 6 位' : !/[A-Za-z]/.test(v) ? '密码需包含字母' : '';
 
+  /* 点开小眼睛看着密码打，手机会把第一个字母自动变大写、联想词后面补空格：设的人没察觉，下次照原样打就「密码错误」（2026-12-26 刁钻测试第十轮）
+   * 三样都关掉；头尾的空格设的时候去掉。已经设歪了的，服务器登录时认（lib/gz-password.js gzVariants） */
+  const RAW = ' autocapitalize="off" autocorrect="off" spellcheck="false"';
+
   /* ── 设置 / 修改密码：新密码输两遍（2026-12-17 用户） ──
    * 修改（入口在「设置」页）分两步：先输原密码，对了才到设新密码那一步；改完其他设备都要重新登录（2026-12-25 用户）。
    * verified = 刚用邮箱验证过，直接到第二步 */
   function pwDialog(verified) {
     if (back()) return;
     const again = hasPw(), label = again ? '修改密码' : '设置密码';
-    const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32" placeholder="' + ph + '" data-' + k + '>' +
+    const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32"' + RAW + ' placeholder="' + ph + '" data-' + k + '>' +
       '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>';
     const foot = (t) => '<p class="gzid-err" data-err></p><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>' + t + '</button></div>';
     const STEP = {
@@ -205,9 +209,9 @@
       old = v; show('pw');
     };
     const save = async () => {
-      const v = $('pw').value, bad = pwWhy(v);
+      const v = $('pw').value.trim(), bad = pwWhy(v);
       if (bad) { say(bad, 'pw'); return; }
-      if ($('pw2').value !== v) { say('两次输入的密码不一致', 'pw2'); return; }
+      if ($('pw2').value.trim() !== v) { say('两次输入的密码不一致', 'pw2'); return; }
       const noGid = () => !/^[1-9]\d{6}$/.test(get('gz.gid.v1') || '');
       if (noGid() && root.GongzhuAcct && root.GongzhuAcct.needGid) { await send(() => root.GongzhuAcct.needGid().catch(() => {})); if (!m.isConnected) return; }   // 拱猪号还没从服务器要到：当场要
       if (noGid()) { say('网络不可用，请稍后再试'); return; }
@@ -392,7 +396,7 @@
       idf = document.createElement('form');
       idf.className = 'gzid-form'; idf.setAttribute('autocomplete', 'on'); idf.noValidate = true;
       idf.innerHTML = '<div class="sa-field"><label for="gzid-in-id">拱猪号</label><input id="gzid-in-id" inputmode="numeric" autocomplete="username" placeholder="请输入 7 位拱猪号"></div>' +
-        '<div class="sa-field"><label for="gzid-in-pw">密码</label><div class="gzid-pw"><input id="gzid-in-pw" type="password" autocomplete="current-password" maxlength="32" placeholder="请输入密码"><button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></div></div>' +
+        '<div class="sa-field"><label for="gzid-in-pw">密码</label><div class="gzid-pw"><input id="gzid-in-pw" type="password" autocomplete="current-password" maxlength="32"' + RAW + ' placeholder="请输入密码"><button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></div></div>' +
         '<p class="gzid-err" data-err></p>' +
         '<button type="submit" class="sa-submit">登录</button>' +
         '<button type="button" class="gzid-forgot" data-forgot>忘记密码</button>';
