@@ -9874,7 +9874,12 @@
      * 2026-12-26 用户：出局后观战，有人拆了炸弹，后面一直顶着炸弹猫头像——以前这里把 defuse（已经拆完、在挑塞回第几张）也补成炸弹猫，
      * 可正常播的时候逗猫棒 / 九命那一下早就让头像消气了（calmAvatar），之后的 insert 也没人再收，于是一直挂到局末。 */
     else if (s.phase === 'save' && s.save) bombAvatar(s.save.by, true);
-    else if (s.phase === 'rescue' && s.rescue) bombAvatar(s.rescue.for, true);
+    else if (s.phase === 'rescue' && s.rescue) {
+      bombAvatar(s.rescue.for, true);
+      // 队友头上「在想救不救」的省略号也补上（和 animAskRescue 同一套：他喊过「别救我」、我又是同队就不冒）
+      const r = s.rescue;
+      if (!(r.refused && (r.for === 0 || isMate(r.for)))) (r.mates || []).forEach((k) => { if (s.alive[k]) bubble(k, '', { think: true, ms: 60000, cls: 'is-sos', sos: true }); });
+    }
   }
   /* 换视角的「转桌」（联机 / 单机共用）：每一家的座位从原来的位置滑到新位置（被看的人从上面滑到下面），手牌淡进来；
    * key(本地座位) = 这一家不随视角变的编号（联机 = 服务器座位，单机 = 原来的座位号）。滑完再补上准星 / 桌沿连线 */

@@ -282,6 +282,7 @@
 svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
 .zmw-chip{cursor:pointer;font-family:inherit;position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);z-index:5;display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 9px;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8;color:#1d1b18;text-decoration:none;font:700 15px/1 ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif;box-shadow:0 2px 0 #1d1b18;-webkit-tap-highlight-color:transparent}
 .zmw-chip:active{transform:translateY(2px);box-shadow:none}
+#zmCover.is-loading .zmw-chip{pointer-events:none}/* 加载时先别让点：点房间链接进来的人在这儿点开档案，进了牌局档案还盖着牌桌（2026-12-26 刁钻测试） */
 .zmw-chip.is-load b::after{content:'···';display:inline-block;min-width:2.2em;opacity:.45;animation:zmwLoad 1s ease-in-out infinite alternate}
 @keyframes zmwLoad{to{opacity:.15}}
 .zmw-chip[hidden]{display:none}
