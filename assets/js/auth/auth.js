@@ -290,9 +290,13 @@
       var no = codeBlock(email); if (no) return no;
       // 从哪个游戏登录：服务器按它换验证码邮件的图标 / 名字 / 入口（2026-12-17）
       var path = location.pathname, app = /\/toolbox\/gongzhu\//.test(path) ? 'gongzhu' : /\/toolbox\/puffcat\//.test(path) ? 'puffcat' : '';
-      var r = await post('/auth?action=request-email-code', app ? { email: email, app: app } : { email: email });
+      // 发之前就记下：点完马上切去邮箱、网页没等到回信就被重开的，信照样会到，回来也要能接着填。没发成再退回原样
+      var was = lsGet(K_SENT), r;
+      lsSet(K_SENT, JSON.stringify({ m: String(email).trim().toLowerCase(), t: Date.now() }));
+      var undo = function () { if (was && lsGet(K_SENT)) lsSet(K_SENT, was); else lsDel(K_SENT); };
+      try { r = await post('/auth?action=request-email-code', app ? { email: email, app: app } : { email: email }); } catch (e) { setTimeout(undo, 500); throw e; }   // 晚一点退：网页正被关掉时请求也会报错，那时信多半已经寄出，记着的不能删
+      if (!r.ok) undo();
       if (r.ok || r.status === 503) codeCount(email, 's');
-      if (r.ok) lsSet(K_SENT, JSON.stringify({ m: String(email).trim().toLowerCase(), t: Date.now() }));
       if (!r.ok) return tooMany(r) || { ok: false, error: (r.data && r.data.error) || 'failed', status: r.status };
       return { ok: true };
     },

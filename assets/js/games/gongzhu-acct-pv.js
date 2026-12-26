@@ -1809,8 +1809,8 @@
     let askedAt = Date.now();
     const open1 = (but) => [...document.querySelectorAll('.gzmp, .gzmp-mask, .gzac-m, .gzsh-cf, .gzsh-rn, .gzc-sheet, .gzmd-up, .gz-dialog-mask, [role="dialog"], [role="alertdialog"], [aria-modal="true"], #sa-overlay.open')].some((e) => e !== but && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
     const clean = () => { const m = meta(); return !document.hidden && !frozen && !choosing && !loggingOut && !getting && !state.busy && !state.err && !firstDirty && !waitHome && m.owner === owner() && !m.reset && hashOf(snapshot()) === m.hash; };
-    const idle = () => { const q = atHome() && soloSheet(); return (q ? !open1(q) : calm() && !open1()) && clean(); };   // 刚点开「单机」、还没开始：也换，换完替他再打开
-    let reT = 0, newer = null;   // newer：问到服务器有更新的一份，等人回到主页面再换
+    const idle = () => { const q = newer && newer.real && atHome() && soloSheet(); return (q ? !open1(q) : calm() && !open1()) && clean(); };   // 刚点开「单机」、还没开始，那边又真打过牌：也换，换完替他再打开
+    let reT = 0, newer = null;   // newer：问到服务器有更新的一份，等人回到主页面再换；real = 猪币、盘数动过，不只是改了设置
     const recheck = async (n) => {
       clearTimeout(reT);
       if (document.hidden) return;
@@ -1829,7 +1829,7 @@
       askedAt = Date.now();
       let r; try { r = await api('get'); } catch (_) { return; }
       const sv = r.status === 200 && r.j.ok && (r.j.owner === 'account') === o.startsWith('a:') && r.j.save;
-      if (sv && sv.data && owner() === o && sv.rev > (meta().rev || 0)) { newer = { o, rev: sv.rev }; recheck(n); }
+      if (sv && sv.data && owner() === o && sv.rev > (meta().rev || 0)) { newer = { o, rev: sv.rev, real: progKey(sv.data) !== meta().pk }; recheck(n); }
     };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => recheck(0), 800); });
     /* 电脑上网页一直开着、窗口也看得见，人拿手机打了几盘再回来：没有「切回来」这一下，不会去问，接着打就跟手机撞上、弹「留哪一份」（2026-12-26 刁钻测试第十二轮）
