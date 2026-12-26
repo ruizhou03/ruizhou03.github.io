@@ -993,7 +993,7 @@
     }
     function signBtn(s, t, done) {
       if (!done) return '<button type="button" class="gzmp-btn is-pri gzsg-go" data-sign>签到<i>' + COIN + '+' + fmt(vpShow(signAmt(s.streak + 1))) + '</i></button>';
-      if (AD && s.adDay !== t && !x2Days(s).has(t)) return '<button type="button" class="gzmp-btn gzsg-go is-ad" data-ad>' + PLAY + '看广告领双倍签到奖励</button>'   /* 用字 2026-12-23 用户定 */;
+      if (AD && s.adDay !== t && !x2Days(s).has(t)) return '<button type="button" class="gzmp-btn gzsg-go" data-ad>' + PLAY + '看广告领双倍签到奖励</button>'   /* 用字 2026-12-23 用户定 */;
       return '<div class="gzsg-go is-done">' + CHECK + '今日已签到</div>';
     }
     const signFt = (h) => '<div class="gzsg-ft' + (/^<button/.test(h) ? ' is-pin' : '') + '">' + h + '</div>';   // 还能点的键一直停在屏幕底下；「今日已签到」不用
@@ -1035,7 +1035,7 @@
           // 今天没签：不写「签到」两个字，只靠红框 + 淡红底提示能点（2026-12-11 用户）
           if (d === t) { const n = vpShow(signAmt(base)); return '<button type="button" class="now tdy' + (n >= 1500 ? ' big' : '') + '" data-sign aria-label="签到 ' + n + '">' + dt + '<b>' + COIN + n + '</b></button>'; }
           if (d > t) { const n0 = signAmt(base + d - t), n = WK && dayAt(vipEnd()) < d ? n0 : vpShow(n0); return '<i class="fu' + (n >= 1500 ? ' big' : '') + '">' + dt + '<b>' + COIN + n + '</b></i>'; }
-          if (d >= t - (mkUsed ? 6 : 7) && d >= first) return '<button type="button" class="mk' + (mkUsed ? ' off' : freeMk ? '' : ' ad') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk || VIP() ? '补签' : PLAY + '补签') + '</s></button>';
+          if (d >= t - (mkUsed ? 6 : 7) && d >= first) return '<button type="button" class="mk' + (mkUsed ? ' off' : '') + '" data-mk="' + d + '">' + dt + '<s>' + (mkUsed ? '明天补' : freeMk || VIP() ? '补签' : PLAY + '补签') + '</s></button>';
           return '<i class="miss">' + dt + '</i>';
         }
       } else if (CAL === 'b') {
@@ -1257,15 +1257,15 @@
     function adtRow(s) {
       const a = s.adt && s.adt.d === today() ? s.adt.n | 0 : 0, done = a >= ADT_N, D = DAYP();
       if (D) return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"' + tkOrd('ad', done ? 3 : 1) + '><span class="nm">' + D.ic('ad') + '<span class="t">' + ADT_NM + '</span><b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + fmt(vpTk(ADT_AMT)) + '</b>' + (done ? '' : '<span class="pr">' + D.bar(a, ADT_N) + '</span>') + '</span>' +
-        (done ? '<em>已领取</em>' : '<button type="button" class="ad" data-adt>' + PLAY + (ADP ? '看广告' : '领取') + '</button>') + '</div>';   // 2026-12-24 用户：▶ 后面写「看广告」，不写「领取」
+        (done ? '<em>已领取</em>' : '<button type="button" class="is-watch" data-adt>' + PLAY + (ADP ? '看广告' : '领取') + '</button>') + '</div>';   // 2026-12-24 用户：▶ 后面写「看广告」，不写「领取」
       return '<div class="gzmp-tk gzmp-adt' + (done ? ' is-got' : '') + '"><span class="nm"><i class="ti">' + TK_AD + '</i>' + ADT_NM + ((ADT2 || a > 0) && !done ? '<small class="pg">（' + a + '/' + ADT_N + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? ADT_AMT + vpAdd(ADT_AMT, vpR().tk) : ADT_AMT) + '</b>' + '</span>' +   // 2026-12-14 用户：看视频领也乘任务倍率
-        (done ? '<em>已领取</em>' : '<button type="button" class="ad' + (ADT2 ? ' go' : '') + '" data-adt>' + PLAY + (ADT2 ? '观看' : '领取') + '</button>') + '</div>';
+        (done ? '<em>已领取</em>' : '<button type="button" class="is-watch' + (ADT2 ? ' go' : '') + '" data-adt>' + PLAY + (ADT2 ? '观看' : '领取') + '</button>') + '</div>';
     }
     function rlRow(s) {
       const D = DAYP(); if (!D || !RELIEF) return '';
       const r = reliefInfo(s), can = r.need && r.left > 0;
       return '<div class="gzmp-tk gzmp-rl' + (r.left ? TKS && can && !r.ad ? ' is-ready' : '' : ' is-got') + '"' + tkOrd('rl', !r.left ? 3 : !can ? 2 : r.ad ? 1 : 0) + '><span class="nm">' + D.ic('rl') + '<span class="t">救济粮' + (r.left ? '<small>低于 ' + fmt(RL_UNDER) + ' 可领</small>' : '') + '</span><b>' + COIN + '+' + fmt(r.amt) + '</b>' + (r.left ? '<span class="pr">' + D.bar(3 - r.left, 3) + '</span>' : '') + '</span>' +   // 2026-12-24 用户：也写进度；条件放名字后面
-        (can ? '<button type="button" class="' + (r.ad ? 'ad' : '') + '" data-rlget>' + (r.ad ? PLAY + '看广告' : '领取') + '</button>' : '<em>' + (r.left ? '领取' : '已领取') + '</em>') + '</div>';
+        (can ? '<button type="button" class="' + (r.ad ? 'is-watch' : '') + '" data-rlget>' + (r.ad ? PLAY + '看广告' : '领取') + '</button>' : '<em>' + (r.left ? '领取' : '已领取') + '</em>') + '</div>';
     }
     // 余额变了（领任务、花钱）：救济粮够不够格跟着变
     function rlSync(s) { const old = panel && panel.querySelector('.gzmp-rl'); if (!old) return null; const box = document.createElement('div'); box.innerHTML = rlRow(s || read()); const nw = box.firstElementChild; if (!nw) return null; old.replaceWith(nw); return nw; }
@@ -2305,7 +2305,7 @@
         const s = read(), r = reliefInfo(s), ok = s.coins >= need;
         altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
         const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '猪币不够了' : '猪币输光了';
-        const row = (name, done, act) => '<p>' + rlIc(act) + '<span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' ? ' class="is-go' + (r.ad ? ' ad2' : '') + '"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + (ADP ? '看广告' : '领取') : '领取') : '前往') + '</button>') + '</p>';
+        const row = (name, done, act) => '<p>' + rlIc(act) + '<span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' ? ' class="is-go' + (r.ad ? ' is-watch' : '') + '"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + (ADP ? '看广告' : '领取') : '领取') : '前往') + '</button>') + '</p>';
         // 2026-12-24 救济粮一次只发 1,000，领一次常常还不够：写上每次多少、今天领到第几次；没够之前猪还是发愁的
         // 2026-12-25 用户：第几次也画成任务页那种进度条。领完了也留着，不然刚涨一格就没了
         const used = RL_DAY - r.left, rows = (r.need || got ? row('领救济粮<small>' + COIN + '<b>+' + fmt(r.amt) + '</b><span class="br"><i style="width:' + rlPart(used, RL_DAY) + '"></i></span><em class="n">' + used + ' / ' + RL_DAY + '</em></small>', !r.need ? '已领取' : !r.left ? '已领完' : '', 'relief') : '') +
