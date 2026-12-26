@@ -80,12 +80,26 @@ test('中途放弃：换了新一盘或对账时存档对不上 → 放弃次数
   assert.equal(s.live.solo, null);
   // 联机：太久没动算放弃
   S.note(s, snap('n:X:1', 1, { mode: 'net' }), 1000);
-  S.reconcile(s, null, 1000 + 13 * 3600e3);
+  S.reconcile(s, null, 1000 + 47 * 3600e3);
+  assert.equal(s.abandoned, 2);   // 房间 24 小时没动静才散，隔天还能回去接着打
+  S.reconcile(s, null, 1000 + 49 * 3600e3);
   assert.equal(s.abandoned, 3);
   // 一局都没打完的新开一盘被换掉：不算放弃
   S.note(s, Object.assign(snap('s:9', 1), { last: null }));
   S.note(s, snap('s:10', 1));
   assert.equal(s.abandoned, 3);
+});
+
+test('联机一盘隔天接着打：昨晚的局还在；隔天又看到同一个领奖台不再记一盘', () => {
+  const H = 3600e3, s = S.empty(), id = 'n:1234:1:0.0.0.0', n = (no, over) => snap(id, no, { mode: 'net', mine: [R.PIG], over, losers: over ? [0] : null });
+  for (const no of [1, 2, 3]) S.note(s, n(no, false), 1000 + no);
+  S.reconcile(s, null, 1000 + 13 * H);   // 第二天先看了一眼主页面
+  S.note(s, n(4, true), 1000 + 14 * H);
+  assert.deepEqual([s.games.length, s.games[0].seen, s.games[0].eatPig, s.abandoned], [1, 4, 4, 0]);
+  S.note(s, snap('s:9', 1, { over: true, losers: [0] }), 1000 + 39 * H);   // 隔了一天，期间打完一盘单机
+  S.note(s, n(4, true), 1000 + 40 * H);
+  assert.equal(s.games.filter((g) => g.m === 'n').length, 1);
+  assert.equal(s.rx.length, 5);
 });
 
 test('进房时这一盘已结束（一局都没看着打）：不记', () => {
