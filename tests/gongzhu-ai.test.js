@@ -237,3 +237,27 @@ test('team hard: the trained nets play and expose legally, are cheap, and fall b
   assert.ok(R.legalFor(r, r.turn).includes(OLD.policyForTier('teamHard')(r, r.turn, R.makeRng(5))));
   assert.ok(Array.isArray(OLD.exposerForTier('teamHard')(r, r.turn, R.makeRng(5))));
 });
+
+test('team hard: rechecks when the net skips the obvious (sheep to a mate who surely wins, no sheep to a sure foe)', () => {
+  const D = 26, C = 39, SHEEP = D + 9, rules = R.normalizeRules({ expose: true });
+  // 第 12 轮：对家领 ♦A，下家垫 ♣2，我手里 ♦7 ♦J（羊明着）
+  const at = (lead, hands) => {
+    const r = R.createRound(hands, 2, -1, rules), left = new Set(hands.flat());
+    for (let c = 0; c < 52; c++) if (!left.has(c)) r.played[c] = true;
+    r.led = [true, true, true, true]; r.trickNo = 11; r.exposed = [[SHEEP, 0]]; r.turn = lead;
+    return r;
+  };
+  let r = at(2, [[D + 5, SHEEP], [D + 1, C + 1], [D + 12, C + 2], [C, C + 3]]);
+  R.playCard(r, 2, D + 12); R.playCard(r, 3, C);
+  assert.deepEqual(AI.plainMove(r, 0, D + 5), [SHEEP]);
+  assert.equal(AI.plainMove(r, 0, SHEEP), null);
+  const w = {};
+  new Function('self', require('fs').readFileSync(require.resolve('../assets/js/games/gongzhu-teamnet.js'), 'utf8'))(w);
+  const bad = AI.loadV2Net(w.GONGZHU_TEAM.net), last = bad.WT.length - 1;
+  for (let i = 0; i < bad.WT[last].length; i++) bad.WT[last][i] = 0;   // 什么都不会的网络：每张一样好，总出第一张（♦7），推演以后要改成给羊
+  assert.equal(AI.makeTeamNet(bad)(r, 0, R.makeRng(4)), SHEEP);
+  // 下家（对方）领 ♦A：别出羊
+  r = at(1, [[D + 5, SHEEP], [D + 12, C + 1], [D + 1, C + 2], [C, C + 3]]);
+  R.playCard(r, 1, D + 12); R.playCard(r, 2, D + 1); R.playCard(r, 3, C);
+  assert.deepEqual(AI.plainMove(r, 0, SHEEP), [D + 5]);
+});

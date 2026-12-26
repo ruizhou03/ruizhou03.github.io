@@ -117,7 +117,7 @@
     const sheepUnseen = unseenSet[SHEEP];
     const higherUnseen = (c) => { let n = 0; for (let k = rankOf(c) + 1; k < 13; k++) if (unseenSet[suitOf(c) * 13 + k]) n++; return n; };
     const others = [1, 2, 3].map((d) => (seat + d) % 4);
-    const moonThreat = moonThreatOf(r, seat);
+    const moonThreat = moonThreatOf(r);
     const t = trickState(r);
 
     if (!t) return countingLead(r, seat, legal, { unseenSet, pigOut, iHavePig, sheepUnseen, higherUnseen, others, moonThreat });
@@ -197,14 +197,14 @@
 
   function suitLen(hand, s) { let n = 0; for (const c of hand) if (suitOf(c) === s) n++; return n; }
 
-  /* 有人在冲全红：吃进的红桃全是他一人、已经 ≥ 7 张 → 返回座位，否则 -1 */
-  function moonThreatOf(r) {
+  /* 有人在冲全红：吃进的红桃全是他一人、已经 ≥ 7 张（least 可另给）→ 返回座位，否则 -1 */
+  function moonThreatOf(r, least) {
     let holder = -1, n = 0;
     for (let s = 0; s < 4; s++) {
       const h = r.captured[s].filter(isHeart).length;
       if (h > 0) { if (holder >= 0) return -1; holder = s; n = h; }
     }
-    return n >= 7 ? holder : -1;
+    return n >= (least || 7) ? holder : -1;
   }
 
   function countingLead(r, seat, legal, ctx) {
@@ -1037,6 +1037,70 @@
       return E.filter((_, k) => best >> k & 1);
     };
   }
+  /* 复查（2026-12-26 用户：我第二圈出 ♦A 收他明着的羊，他能出却一直攥着，太蠢）：
+   * 网络偶尔会漏掉一眼就该做的事，这种局面它 100 次里漏 1–7 次，一次平均亏 300 分。所以它想出的牌没照做下面几件事时，
+   * 先猜几副别家的牌，两种出法各用网络四家打到底，留着要明显更合算才留着，否则照做（不是死规矩）。
+   * 量过（C++，~/gongzhu-rl team/fast 的 exam / arena）：漏掉的几乎没了，整体 +0.5 ± 0.2（2 万副）。
+   *   羊：我们队稳拿这一轮 → 把羊放进去；对方稳拿 → 别出羊
+   *   猪：队友稳拿 → 别出猪；对方稳拿 → 送他猪
+   *   我最后一家、对方赢着：桌上有羊没猪、我压得过 → 收；有猪没羊 → 躲开
+   * 返回该从哪几张里挑，网络已经照做 / 不是这几种 → null */
+  function plainMove(r, seat, card) {
+    const t = trickState(r), legal = R.legalFor(r, seat);
+    if (!t || legal.length < 2 || moonThreatOf(r, 5) >= 0) return null;
+    const mate = mateOf(seat), unseen = unseenOf(r, seat), on = (c) => r.trick.some((p) => p.card === c);
+    // 我出 c 以后谁稳拿这一轮（后面的人盖不过）；-1 = 说不准
+    const taker = (c) => {
+      const up = suitOf(c) === t.lead && rankOf(c) > t.topRank, top = up ? rankOf(c) : t.topRank;
+      return t.left && unseen.some((x) => suitOf(x) === t.lead && rankOf(x) > top) ? -1 : up ? seat : t.topSeat;
+    };
+    const foe = (s) => s >= 0 && s !== seat && s !== mate, lists = [];
+    if (legal.includes(SHEEP)) {
+      if (t.topSeat === mate && taker(SHEEP) === mate) lists.push([SHEEP]);
+      if (foe(taker(SHEEP))) lists.push(legal.filter((c) => c !== SHEEP));
+    }
+    if (legal.includes(PIG)) {
+      if (t.topSeat === mate && taker(PIG) === mate) lists.push(legal.filter((c) => c !== PIG));
+      if (foe(taker(PIG))) lists.push([PIG]);
+    }
+    if (!t.left && foe(t.topSeat) && on(PIG) !== on(SHEEP)) {
+      const over = legal.filter((c) => suitOf(c) === t.lead && rankOf(c) > t.topRank);
+      if (over.length && on(SHEEP)) lists.push(over);
+      if (over.length && over.length < legal.length && on(PIG)) lists.push(legal.filter((c) => !over.includes(c)));
+    }
+    return lists.find((l) => !l.includes(card)) || null;
+  }
+  function netBest(net, r, seat, cards) {
+    if (cards.length < 2) return cards[0];
+    const q = v2Q(net, r, seat, cards);
+    let b = 0;
+    for (let i = 1; i < q.length; i++) if (q[i] > q[b]) b = i;
+    return cards[b];
+  }
+  // 网络想出 a、照做该出 b：猜 24 副牌（慢的手机最多想 0.8 秒，至少 6 副），每副两种出法都打到底；a 平均多赚 20 分以上、且超过 1.5 倍误差才出 a
+  function playOut(net, r, seat, a, b, rng) {
+    const t0 = Date.now(), gain = [];
+    for (let k = 0; k < 24 && (k < 6 || Date.now() - t0 < 800); k++) {
+      const w = determinize(r, seat, rng);
+      const v = [a, b].map((c) => {
+        const x = R.cloneRound(w);
+        R.playCard(x, seat, c);
+        while (!R.isRoundOver(x)) R.playCard(x, x.turn, netBest(net, x, x.turn, R.legalFor(x, x.turn)));
+        return 2 * teamUtil(R.roundScores(x), seat);
+      });
+      gain.push(v[0] - v[1]);
+    }
+    const n = gain.length, m = gain.reduce((x, y) => x + y, 0) / n;
+    const se = Math.sqrt(gain.reduce((x, y) => x + (y - m) * (y - m), 0) / n / (n - 1));
+    return m > 20 && m > 1.5 * se ? a : b;
+  }
+  function makeTeamNet(net) {
+    const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true);
+    return function teamNetPolicy(r, seat, rng) {
+      const c = base(r, seat, rng), plain = plainMove(r, seat, c);
+      return plain ? playOut(net, r, seat, c, netBest(net, r, seat, plain), rng) : c;
+    };
+  }
   Object.assign(TIERS, {
     teamEasy: () => (r, seat, rng) => (sparePig(r, seat) ? withoutPig(basicPolicy, r, seat, rng) : basicPolicy(r, seat, rng)),
     teamNormal: () => {
@@ -1053,7 +1117,7 @@
     },
     teamHard: () => {
       const net = teamNet('net');
-      return net ? withMate((r, seat) => { const legal = R.legalFor(r, seat), q = v2Q(net, r, seat, legal); return legal[q.indexOf(Math.max(...q))]; }, true) : TIERS.teamHardOld();
+      return net ? makeTeamNet(net) : TIERS.teamHardOld();
     },
     teamHardOld: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
       return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: teamRoll, util: teamUtil })), true);
@@ -1087,6 +1151,6 @@
     randomPolicy, basicPolicy, countingPolicy, makePimc, makeIsmcts, tacticalMove, withTactics, evidenceWeight,
     FEAT_DIM, baseFeatures, actionFeatures, mlpForward, makeMlp, loadNet,
     teamUtil, teamRoll, makeMemory, inferredDeal, GEN2, v2Net,
-    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer, makeTeamExposer,
+    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer, makeTeamExposer, plainMove, makeTeamNet,
   };
 });
