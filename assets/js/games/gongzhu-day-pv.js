@@ -48,7 +48,7 @@
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' +
       '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + (hang ? line(yy, -3, 1, 120) : line(yy, -3, 4, 200)) + '"/></svg>' +
       '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
-      dots + (hang ? tuft(0.14, 106, 20) + tuft(0.36, 100, 22) + tuft(TI ? 0.82 : 0.74, 84, 20) + tuft(0.96, 92, 24) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
+      dots + (hang ? tuft(0.14, 106, 20) + tuft(ways.some((b) => b.i === o.n / 2) ? 0.67 : 0.36, 100, 22) + tuft(TI ? 0.82 : 0.74, 84, 20) + tuft(0.96, 92, 24) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
       (hang ? '' : '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, o.at, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>') +
       ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b, o.at, b.i === o.n, TI && hang && b.i !== o.n) + '</span>').join('') +
       '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span></div></div>';
@@ -176,6 +176,9 @@
     IC.dbl = () => A().dbl || dbl0();
     IC.ah = () => G.heart();
   }
+  // 组队两条：组队 = 那条蓝帆船；赢一局 = 我方蓝旗（战绩页「赢」、盘终插在坡顶的那面）
+  IC.tm3 = () => G.team();
+  IC.tw1 = () => (root.GongzhuTeam ? root.GongzhuTeam.flag(0).replace('class="gztm-flag" viewBox="0 0 74 128"', 'viewBox="-1 -4 76 76"').replace('V128', 'V70') : '');
   IC.net = IC.net1; IC.home1 = IC.home;
   const ic = (k) => '<i class="ti">' + (IC[k] ? IC[k]() : '') + '</i>';
   const bar = (v, m) => '<span class="br"><i style="width:' + Math.round(Math.min(1, v / m) * 100) + '%"></i></span><small class="pg">' + Math.min(v, m) + ' / ' + m + '</small>';

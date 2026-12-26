@@ -4767,15 +4767,8 @@
         s += '<path d="M50 56V' + (56 - r) + 'A' + r + ' ' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Z" fill="' + RED + '" opacity=".85"/><circle cx="50" cy="56" r="4" fill="' + INK + '"/>';
       }
     } else if (k === 'mode') {
-      // 玩法（2026-12-26 用户：原来两张都是一桌四个点、只差颜色，分不出来）：经典 = 一只猪头，组队 = 主页面那张牌上的蓝帆船。
-      // 船和猪头一样是平涂 + 同色深边（粗黑线那版用户嫌不够好看），帆是一大一小两片三角，跟着牌上的改
-      const WOOD = '#6b3d22', PALE = '#c08a50', DEEP = '#1f4468';
-      const ln = (c, w, d) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>', fl = (c, d) => '<path d="' + d + '" fill="' + c + '"/>';
-      const mast = 'M49 5V68', sails = ['M54 10C70 21 82 39 87 58Q70 62.5 54 60Z', 'M44 18C36 31 26 46 14 58Q30 62.5 44 60.5Z'], rim = 'M7 66Q50 81 95 63', hull = rim + 'C93 84.8 82 91 68 91H33C18 91 9 84.8 7 66Z';
-      s = !cfg.team ? '<g transform="translate(3 9) scale(.67)">' + pigHead(++pigSeq + 'rc', 'calm') + '</g>'
-        : ln(WOOD, 5.6, mast) + ln(PALE, 2.2, mast) +
-          fl('#4a83ba', sails[0]) + fl('#fdf3e0', sails[1]) + ln(DEEP, 3.2, sails.join('')) +
-          fl('#cd8b4b', hull) + fl('#a9682f', 'M10 80Q50 91.5 92 78C87 88 78 91 68 91H33C22 91 14 88 10 80Z') + ln(WOOD, 3.4, hull) + ln(WOOD, 6, rim) + ln('#ecbb80', 2.4, rim);
+      // 玩法（2026-12-26 用户：原来两张都是一桌四个点、只差颜色，分不出来）：经典 = 一只猪头，组队 = 主页面那张牌上的蓝帆船（gongzhu-icons.js 的 boat）
+      s = !cfg.team ? '<g transform="translate(3 9) scale(.67)">' + pigHead(++pigSeq + 'rc', 'calm') + '</g>' : window.GZIC.boat;
     } else if (k === 'expose') {
       // 明牌（2026-12-16 用户：一眼分得清）：一张牌上一只眼睛；不明牌 = 整张灰掉、斜一道红杠
       const on = !!cfg.rules.expose, ink = on ? INK : '#b9b1a4';
