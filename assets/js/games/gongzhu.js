@@ -7293,6 +7293,7 @@
     [/^操作未成功/, 'clock', '操作未成功', '请稍后再试'],
     [/^现在开的房间太多了/, 'clock', '暂时无法创建房间', '请稍后再试'],
     [/^房间满了/, 'eye', '房间已满', '已进入观战'],
+    [/^你离开太久/, 'eye', '座位已让出', '已进入观战'],
     [/^这一局还在打，先观战/, 'eye', '本局正在进行', '已进入观战'],
     [/^房主请你离开了房间，/, 'clock', '暂时无法入座', '房主刚刚请你离开了房间'],
     [/^房主请你离开了房间/, 'leave', '房主请你离开了房间'],
@@ -7934,6 +7935,7 @@
       const mine = meIn(st);
       if (mine && mine.avatar !== online.face) mine.avatar = online.face; else online.face = '';
     }
+    const gave = st.phase === 'lobby' && st.spectator && online.st && !online.st.spectator && online.st.mySeat >= 0;   // 掉线太久，等人页坐满时座位让给了新来的人（服务器 yieldSeat）
     online.base = st;
     online.st = st.phase === 'lobby' ? withOps(st) : st;
     online.skew = online.pingSkew != null ? online.pingSkew : st.serverNow - Date.now();
@@ -7958,6 +7960,7 @@
     if (hostPv) hostPv.onState(st);
     if (heirRow) heirRow();
     if (sat && !GZMSG) toast(st.phase === 'lobby' ? '坐下了' : '坐下了，下一局一起打');
+    if (gave) toast('你离开太久，座位让给别人了，先观战');
     if (ROOM2) syncNextBar();   // 2026-12-10 用户截图：从上一个房间带过来的房号帖 +「结算 / 准备下一局」叠在新房间的大厅上——每次来新状态都对一下
     if (st.phase === 'lobby') { renderLobby(); return; }
     if (countdown && !countdown.done) return;   // 房主还在数 3、2、1：数完再进（见 hostStart）

@@ -9939,7 +9939,7 @@
     const prev = online.st;
     online.st = st;
     dlgFollow(st);
-    if (st.phase === 'lobby') { if (rankHold(st, prev)) { readyPaint(); checkShort(st); return; } enterLobby(st, prev); checkShort(st); return; }
+    if (st.phase === 'lobby') { if (rankHold(st, prev)) { readyPaint(); checkShort(st); return; } enterLobby(st, prev); checkShort(st); if (st.spectator && prev && !prev.spectator && prev.mySeat >= 0) watchDialog('gave'); return; }   // 掉线太久，坐满时座位让给了新来的人（服务器 yieldSeat）
     online.rankHeld = null;
     const g = st.game;
     if (!g) return;
@@ -11193,10 +11193,10 @@
   /* 点链接进来坐不下、先观战（2026-12-26 用户：不要墨字，做成弹窗，意思就是「这局已经开始，现在只能观战」）：
    * 上面我的头像（金细圈）+ 左上角观战小眼睛章（和牌桌上被看的头像同一个章），大标题一句、小字一句，一个「好」 */
   function watchDialog(why) {
-    const full = why === 'room_full';
+    const gave = why === 'gave', full = gave || why === 'room_full';
     const face = AV && AV.byId[profile.avatar] ? AV.byId[profile.avatar].svg : '';
     openDialog('<div class="zm-watch-art"><span class="av">' + face + '</span><i class="eye" aria-hidden="true"></i></div>' +
-      '<h2>' + (full ? T('ui.watch.fullT', '座位满了') : T('ui.watch.onT', '这局已经开始了')) + '</h2>' +
+      '<h2>' + (gave ? T('ui.watch.gaveT', '座位让给朋友了') : full ? T('ui.watch.fullT', '座位满了') : T('ui.watch.onT', '这局已经开始了')) + '</h2>' +
       '<p class="zm-muted">' + (full ? T('ui.watch.full', '你先观战，有空位就能坐下') : T('ui.watch.on', '你先观战，打完这局就能坐下')) + '</p>' +
       '<div class="zm-actions"><button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>', (d) => {
       d.classList.add('is-watchdlg');
