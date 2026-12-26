@@ -52,7 +52,7 @@
   let onWrite = null;   // 账一写就叫流水重画（install 里接上）
   const RELIEF = QS.get('gzrelief') !== '0';   // 2026-12-12 用户说上线：余额不够 / 输光时的救济粮卡（见 broke）设为默认；?gzrelief=0 回旧
   const CAL = LADDER ? 'b' : null;   // 2026-12-15 ?gzcal=a（28 格往右填）已删
-  if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
+  if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; document.documentElement.style.colorScheme = 'only light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
     normal: { min: 3000, fee3: 100, rate: 100, cap: 1000, end1: [100, 30, -30, -100] },
