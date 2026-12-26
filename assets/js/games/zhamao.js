@@ -99,7 +99,24 @@
   settings.rules = R.normalizeRules(settings.rules);
   if (!(settings.players >= R.MIN_PLAYERS && settings.players <= R.MAX_PLAYERS)) settings.players = 4;
   if (AI.TIERS.indexOf(settings.tier) < 0) settings.tier = 'normal';
-  const saveSettings = () => writeJSON(SETTINGS_KEY, settings);
+  /* 同一个浏览器开着两个窗口，各改各的设置：原来整份写回去，那边刚改的牌面大小、规则就没了（2026-12-26 刁钻测试第十六轮，同拱猪）。
+   * 只写这个窗口改过的那几样（规则里头也一条一条算），别的照本机现在存着的 */
+  const setCopy = (x) => JSON.parse(JSON.stringify(x || {}));
+  let setMine = setCopy(settings), setDisk = setCopy(readJSON(SETTINGS_KEY));
+  const setMerge = (now, cur, mine, disk) => {
+    const out = Object.assign({}, now);
+    new Set([...Object.keys(cur), ...Object.keys(mine)]).forEach((k) => {
+      if (JSON.stringify(cur[k]) === JSON.stringify(mine[k]) && (k in now || k in disk)) return;
+      if (cur[k] === undefined) delete out[k]; else out[k] = cur[k];
+    });
+    return out;
+  };
+  function saveSettings() {
+    const now = readJSON(SETTINGS_KEY) || {}, out = setMerge(now, settings, setMine, setDisk);
+    out.rules = setMerge(now.rules || {}, settings.rules, setMine.rules || {}, setDisk.rules || {});
+    setMine = setCopy(settings); setDisk = setCopy(out);
+    writeJSON(SETTINGS_KEY, out);
+  }
   // 2026-12-05 用户：联机是朋友局——不收门票、不结算名次、不带道具（以后也不收）；至少 2 个真人才能开（同后端 Econ.ONLINE）
   const ONLINE_FREE = true, ONLINE_MIN_HUMANS = 2;
   if (SHOW) Object.assign(settings, { players: 3, tier: 'normal', turnSec: 0, rules: R.normalizeRules({ mode: 'classic' }) });
