@@ -1825,7 +1825,11 @@
       // 锁屏时停在战绩页、菜单上的，回来照样先问好，关掉那页马上换（最多等 5 分钟）。原来开着东西就不问、8 秒后作罢：关掉接着打就跟别的手机撞上、弹「留哪一份」（2026-12-26 刁钻测试第三轮）
       if (newer) { if (idle()) { newer = null; sync(); } else if (n < 750) again1(400); return; }
       if (Date.now() - askedAt < 60000) return;
-      if (!clean()) { if (n < 3) again1(2000); return; }   // 切走那一刻发出去的保存可能还没收到回执：等一下
+      if (!clean()) {   // 切走那一刻发出去的保存可能还没收到回执：等一下
+        if (firstDirty && atHome() && !frozen && !choosing && !state.busy && !getting && meta().owner === o) push();   // 只是还没轮到自动保存的（刚要到拱猪号之类）：现在就存，服务器有更新的会当场说；干等 10 秒，人已经接着打了
+        if (n < 3) again1(2000);
+        return;
+      }
       askedAt = Date.now();
       let r; try { r = await api('get'); } catch (_) { return; }
       const sv = r.status === 200 && r.j.ok && (r.j.owner === 'account') === o.startsWith('a:') && r.j.save;
