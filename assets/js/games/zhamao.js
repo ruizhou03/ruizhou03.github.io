@@ -2634,6 +2634,7 @@
     layoutHand();
     if (LOUPE) { bindLoupe(); els.hand.classList.toggle('is-crowded', handCrowded()); }
     keepMorph(oldNodes);
+    oldNodes.clear();   // 新牌的点击函数和它在同一个作用域里：不清掉，每重画一次手牌，上一批牌就被这一批拽着不放，一直串到开局（2026-12-26 刁钻测试第二十四轮：五分钟的一局攒下五万多个节点）
     if (prev.size && !fx.reduce()) {
       els.hand.querySelectorAll('.zm-card').forEach((c) => {
         const p = prev.get(c.dataset.id);
