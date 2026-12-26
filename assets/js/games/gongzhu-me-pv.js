@@ -554,7 +554,7 @@
       if (!chip.hasAttribute('aria-description')) chip.setAttribute('aria-label', n ? '我的（有 ' + n + ' 样可领取）' : '我的');   // 有菜单时这颗胶囊只管余额和流水（gongzhu-mn-pv.js），读屏念里面的数
     }
     paintChip();
-    root.addEventListener('storage', (e) => { if (e.key === KEY || e.key == null) paintChip(); });   // 别的窗口里花了、赚了猪币
+    root.addEventListener('storage', (e) => { if (e.key === KEY || e.key == null) { paintChip(); setCoins(settled()); } });   // 别的窗口里花了、赚了猪币：开着哪一页，哪一页的余额都跟上（兑换中心、新手、结算页以前停在旧数，2026-12-26 刁钻测试第十九轮）
     if (CLAIM) setTimeout(paintChip, 0);
     chip.addEventListener('click', () => open());
     // 页面开着过了零点、隔天才切回来：主页红数字和开着的「我的」按新的一天重画（2026-12-22 边界排查）
