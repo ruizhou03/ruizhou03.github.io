@@ -11348,10 +11348,17 @@
       ask(e);
     }
   }
-  async function resumeOnline(sess, boot) {
+  async function resumeOnline(sess, boot, link) {
     if (NET.ensureFresh && await NET.ensureFresh()) return true;   // 过期的网页不接回房间：先刷新，回来自动再接
     try {
       const res = await withConn(T('net.rejoining', '正在回到房间…'), () => NET.state(sess.code, sess.token, 0));
+      if (res && res.state && res.state.mySeat < 0 && !res.state.spectator) {
+        // 座位已经没了（在另一台设备上点了离开）、房间还在：以前照样进去，下面坐着的是别人、什么都点不动。
+        // 点的是这间房的链接（link）→ 当新来的坐进去；不是 → 说一声，忘掉这间房（2026-12-26 刁钻测试第二十三轮）
+        NET.writeSession(null);
+        if (!link) toast(T('net.err.left', '你已离开房间'), 'info');
+        refreshCover(); return false;
+      }
       if (res && res.state) {
         startOnline(res.state, sess.token);
         // 从「回到主页面」回来：替我开的托管关掉，接着自己打
@@ -12391,7 +12398,7 @@
       const dropRoom = () => { if (location.search.indexOf('room=') >= 0) { try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ } } };
       if (!(ZMFLOW && invite && NET)) dropRoom();
       const sess = NET && NET.readSession(), go = NET && NET.takeGo ? NET.takeGo() : null;
-      if (sess && !(ZMHOME && sess.home && !invite) && (!invite || invite === sess.code)) { if (await resumeOnline(sess, true)) return; }
+      if (sess && !(ZMHOME && sess.home && !invite) && (!invite || invite === sess.code)) { if (await resumeOnline(sess, true, !!invite)) return; }
       if (ZMFLOW && invite && NET && !online) { await bootDirect(invite, sess); return; }
       // 邀请的房间已经散了（拿假 token 问，服务器先找房间、找不到回 room_not_found）：不弹加入，提示一句。问不到就当它在
       let inviteGone = false;
