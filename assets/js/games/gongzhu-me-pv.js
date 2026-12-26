@@ -776,10 +776,11 @@
     function mdBase() {
       if (!MDR || !MD()) return;
       const s = read();
-      if (s.mds) return;
+      if (s.mds && 'tmback' in s.mds) return;
       let ss; try { ss = MD().state(summary()); } catch (_) { return; }
+      if (s.mds) ss = ss.filter((x) => /^tm/.test(x.sid) && !(x.sid in s.mds));   // 后来加的组队两个系列（2026-12-26）：照同一条规矩，加上以前就赢过的算发过；别的系列一个不动
       if (!ss.length) return;   // 战绩还没读到：下次再记，免得把老勋章当成新拿的
-      s.mds = {}; s.mdp = {}; ss.forEach((x) => { s.mds[x.sid] = x.tier; s.mdp[x.sid] = x.tier; }); write(s);
+      s.mds = s.mds || {}; s.mdp = s.mdp || {}; ss.forEach((x) => { s.mds[x.sid] = x.tier; s.mdp[x.sid] = x.tier; }); write(s);
     }
     function mdPay(o) {
       const s = read(); s.mdp = s.mdp || {};

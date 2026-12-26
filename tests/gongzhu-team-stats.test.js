@@ -83,6 +83,41 @@ test('勋章：盘数 / 片猪不沾 / 全红 / 吃羊连组队一起数，和�
   ['top', 'hard', 'safe', 'net'].forEach((k) => assert.equal(v(b, k), v(a, k), k));
 });
 
+test('勋章两个组队系列：数的是组队赢几盘、翻盘几次，经典打再多也不动', () => {
+  const v = (s) => Object.fromEntries(M.state(S.summarize(s)).filter((x) => /^tm/.test(x.sid)).map((x) => [x.sid, [x.v, x.tier]]));
+  assert.deepEqual(v(veteran()), { tmwin: [0, 0], tmback: [0, 0] });
+  const s = veteran(), WIN = [[[100, 0, 0, 0]]], LOSE = [[[-100, 0, 0, 0]]], BACK = [LOSE[0], [[300, 0, 0, 0]]], BLOWN = [WIN[0], [[-300, 0, 0, 0]]];
+  play(s, 's:1', LOSE); play(s, 's:2', BLOWN);
+  assert.deepEqual(v(s), { tmwin: [0, 0], tmback: [0, 0] });
+  play(s, 's:3', WIN);
+  assert.deepEqual(v(s), { tmwin: [1, 1], tmback: [0, 0] });
+  play(s, 's:4', BACK, { t: T0 + 864e5 });
+  assert.deepEqual(v(s), { tmwin: [2, 1], tmback: [1, 1] });
+  const d = C.dates(s, S, M);
+  assert.deepEqual([d.tmwin[0], d.tmback[0]], [T0, T0 + 864e5 + 6e4]);
+  for (let i = 0; i < 18; i++) play(s, 's:b' + i, i < 9 ? BACK : WIN);
+  assert.deepEqual(v(s), { tmwin: [20, 2], tmback: [10, 2] });
+  assert.deepEqual(M.SERIES.filter((x) => /^tm/.test(x[0])).map((x) => x[3].map((t) => t[2])), [[1, 20, 100], [1, 10, 50]]);
+});
+
+test('每日任务认得出组队的局、我方赢没赢；经典的局不带记号', () => {
+  const s = S.empty();
+  assert.equal(S.teamPlayed(s), false);
+  S.note(s, { mode: 'solo', id: 's:0', rules: { end: 'none' }, totals: [100, 0, 0, 0], last: last(1, [100, 0, 0, 0]), over: false, losers: null, tiers: ['easy', 'easy', 'easy'] }, T0);
+  assert.deepEqual([S.teamPlayed(s), 'tm' in s.rx[0], 'tw' in s.rx[0]], [false, false, false]);
+  play(s, 's:1', [[[-100, 0, 50, 0]], [[-100, 0, 150, 0]], [[0, 50, 50, 0]]]);   // 输、赢（自己负分、队友拉回来）、平
+  assert.deepEqual(s.rx.slice(1).map((x) => [x.tm, x.tw]), [[1, 0], [1, 1], [1, 0]]);
+  assert.equal(S.teamPlayed(s), true);
+});
+
+test('新手「组队打满 1 局」：一盘没打完、只打完一局也算；换了一盘以后还记得', () => {
+  const s = S.empty(), snap = (id, n, over) => ({ mode: 'solo', id, rules: {}, totals: [0, 0, 0, 0], last: last(n, [0, 0, 0, 0]), over, losers: null, tiers: null, team: { tier: 'easy', scores: [[0, 0, 0, 0]] } });
+  S.note(s, snap('s:1', 1, false), T0);
+  assert.equal(S.teamPlayed(s), true);
+  assert.equal(S.teamPlayed(clone(S.normalize(clone(s)))), true);
+  assert.equal(S.teamPlayed(null), false);
+});
+
 test('勋章哪天拿到：组队的盘按时间插进去；没打过组队时和原来一样', () => {
   const s = S.empty();
   play(s, 's:1', [[[0, 0, 0, 0]]], { t: T0 });
