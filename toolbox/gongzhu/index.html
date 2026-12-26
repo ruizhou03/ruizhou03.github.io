@@ -73,6 +73,31 @@ body_class: gz-fullscreen
   if (window.WeixinJSBridge && WeixinJSBridge.invoke) on(); else document.addEventListener('WeixinJSBridgeReady', on, false);
 })();
 </script>
+<!-- 别的 App（QQ、小红书这类自带的浏览器）也会照手机系统的「字体大小」把网页里的字放大，又没有微信那个口子（2026-12-26 刁钻测试第十七轮）：
+     放一格看不见的字量一量放大了几倍，真放大了才下载 gongzhu-bigtext.js，按原大小显示。一直盯着：微信要过一会儿才改回原大小，玩家也可能中途去调 -->
+<script>
+(function () {
+  var r = document.documentElement, p = document.createElement('div'), k = 1, l = 1, on = false;
+  p.setAttribute('aria-hidden', 'true');
+  p.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;visibility:hidden;pointer-events:none;-webkit-text-size-adjust:100%;text-size-adjust:100%';
+  p.innerHTML = '<div style="font:200px/1 serif">x</div><div style="font:10px/200px serif">x</div>';   // 上面一格量字，下面一格量写成 px 的行高
+  var of = function (e) { var n = e.offsetHeight / 200; return Math.abs(n - 1) < .02 ? 1 : n; };
+  function look(now) {
+    var a = of(p.firstChild), b = of(p.lastChild);
+    if (!a || !b || (a === k && b === l)) return;
+    k = a; l = b;
+    ['--gz-tz', '--gz-tz0'].forEach(function (n) { r.style.setProperty(n, k); }); ['--gz-tl', '--gz-tl0'].forEach(function (n) { r.style.setProperty(n, l); });
+    if (on) return;
+    on = true;
+    var src = '/assets/js/games/gongzhu-bigtext.js?v={{ site.time | date: '%s' }}';
+    if (now === true) { document.write('<script src="' + src + '"><\/script>'); return; }
+    var s = document.createElement('script'); s.src = src; document.head.appendChild(s);
+  }
+  (document.body || r).appendChild(p); look(true);
+  if (window.ResizeObserver) { var o = new ResizeObserver(function () { look(); }); o.observe(p.firstChild); o.observe(p.lastChild); }
+  window.addEventListener('resize', look);
+})();
+</script>
 
 <!-- 点好友发来的房间链接（?room=NNNN）进来：不停在主页面、不用再点「入座」，直接坐进房间（2026-12-22 用户；?gzdirect=0 回旧，旧 = 停在「观战 / 入座」那一页）。
      这里最早就敲一下联机服务器的门：没人玩时它会睡着，醒来要两三秒，趁代码还在下就叫醒 -->

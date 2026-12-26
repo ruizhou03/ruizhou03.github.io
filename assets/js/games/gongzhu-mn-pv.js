@@ -179,7 +179,7 @@
     const nb = hd.querySelector('.gzmn-me b'), r = document.createRange();
     r.selectNodeContents(nb.firstChild);
     const over = () => r.getBoundingClientRect().width + parseFloat(getComputedStyle(nb).paddingLeft) + (guest() ? 12 : 21) > nb.getBoundingClientRect().width + 1;   // 小笔 / 小箭头和它左边的空
-    for (let f = 18.5; f >= 10 && over(); f -= .5) nb.style.fontSize = f + 'px';
+    for (let f = 18.5; f >= 10 && over(); f -= .5) nb.style.fontSize = 'calc(' + f + 'px / var(--gz-tz, 1))';
   }
 
   let btn = null, pan = null, bg = null, row = null, head = null, headSig = '', fitSig = '', top0 = 0;
