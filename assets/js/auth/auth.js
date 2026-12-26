@@ -185,7 +185,8 @@
       return { ok: false, error: (r.data && r.data.error) || 'auth_failed', status: r.status };
     }
     // 「重新登录」某个账号，登上的却是另一个（邮箱是别的账号的，比如只在百变小咪注册过）：不换过去，老号原样留着（2026-12-26 刁钻测试）
-    if (SiteAuth.expect && (r.data.user || {}).accountId !== SiteAuth.expect) {
+    var only = SiteAuth.expect || SiteAuth.binding;
+    if (only && (r.data.user || {}).accountId !== only) {
       fetch(API + '/auth?action=logout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + r.data.token }, body: '{}' }).catch(function () {});   // 刚开的那个会话用不上，关掉
       return { ok: false, error: 'email_taken', status: r.status };
     }
@@ -204,6 +205,10 @@
   }
 
   function needBind() { var me = SiteAuth.getUser(); return !SiteAuth.takeover && !!(me && me.gzPassword && !me.email && SiteAuth.getToken()); }
+  // 开着「绑定邮箱」的时候登录没了（在别的手机改了密码 / 另一页退出了）：别往下走成注册新号，请他先登录（2026-12-26 刁钻测试）
+  function bindLost() { return !!SiteAuth.binding && ((SiteAuth.getUser() || {}).accountId !== SiteAuth.binding || !SiteAuth.getToken()); }
+  // 这个账号在别的手机上已经绑过邮箱了：本机记下来，再打开就不请他绑了
+  function noteEmail(r) { if (r.data && r.data.error === 'has_email' && r.data.user && (SiteAuth.getUser() || {}).accountId === r.data.user.accountId) lsSet(K_USER, JSON.stringify(r.data.user)); return r; }
   var SiteAuth = {
     getToken: function () { return lsGet(K_TOKEN); },
     getRefreshToken: function () { return lsGet(K_REFRESH); },
@@ -222,6 +227,7 @@
      * 也不通知 onChange，调用方写完存档马上刷新页面 */
     takeover: null,
     known: false,   // 只登已有的账号（拱猪「忘记密码」「重新登录」）：邮箱 / Google 没绑过账号时服务器回 no_account，不注册新号
+    binding: '',   // 正在给这个账号绑邮箱（拱猪「绑定邮箱」）：只绑到它上面，绝不登进 / 注册别的账号
     expect: '',   // 只登这一个账号（拱猪「重新登录」、点清单里登录过期的号）：登上的是别的号就回 email_taken
     idle: function () { return refreshPromise ? refreshPromise.catch(function () {}) : Promise.resolve(); },
     swapSession: function (data, did) {
@@ -257,16 +263,18 @@
 
     verifyEmailCode: async function (email, code) {
       // 拱猪号 + 密码的账号（没邮箱）来验证邮箱 = 把邮箱绑到这个号上（2026-12-22；邮箱已是别的账号的，服务器回 email_taken，不会换过去）
+      if (bindLost()) return { ok: false, error: 'login_required' };
       var bind = needBind();
       var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : SiteAuth.known ? { email: email, code: code, known: true, expect: SiteAuth.expect } : { email: email, code: code }, bind);
-      return afterAuth(r);
+      return afterAuth(noteEmail(r));
     },
 
     // 用 Google ID token 登录，或在首次验证时创建账号。
     loginWithGoogle: async function (idToken) {
+      if (bindLost()) return { ok: false, error: 'login_required' };
       var bind = needBind();   // 只有拱猪号 + 密码的账号点 Google = 绑到这个号上，不是登录别的号
       var r = await post('/auth?action=google', bind ? { idToken: idToken, bind: true } : SiteAuth.known ? { idToken: idToken, known: true, expect: SiteAuth.expect } : { idToken: idToken }, bind);
-      return afterAuth(r);
+      return afterAuth(noteEmail(r));
     },
 
     // 已验证邮箱的账号可以再关联同名 Google 身份；后端按稳定 sub 绑定。
