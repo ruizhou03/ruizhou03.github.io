@@ -393,6 +393,7 @@
 .gz-dialog.has-rd > h2 { box-sizing: content-box; height: 30px; margin: 0; padding: 0 0 calc(var(--bh) + 6px); line-height: 30px; text-align: center; }
 .gz-dialog.has-rd > .gze-strip { position: absolute; left: 20px; right: 20px; top: 18px; height: 30px; margin: 0; padding: 0; }
 @media (max-height: 700px) { .gz-dialog.has-rd { --bh: calc(var(--bw) * .16); } .gzdy.is-rd .bd { background-position: 50% calc(100% + 14px); } }   /* 矮屏：和以前一样高，不挤底下四家的分 */
+@media (max-height: 540px) and (min-width: 500px) { .gz-dialog.is-settle { max-height: calc(100% + 12px); } .gz-dialog.has-rd { --bh: 18px; padding-bottom: 14px; } .gz-dialog.has-rd > h2 { margin-bottom: 8px; } .gz-dialog.has-rd .gzb-row { padding-top: 4px; padding-bottom: 5px; } .gz-dialog.has-rd .gzb-row:last-child { padding-bottom: 9px; } }   /* 又宽又矮的窗口（笔记本把系统放大、窗口拉扁）：景收矮、上下各留 10，四家一屏看全 */
 @media (max-width: 374px) { .gz-dialog.has-rd > h2 { font-size: 18px; } .has-rd > .gze-strip .gze-bal { font-size: 14px; } }
 @media (max-width: 350px) { .gz-dialog.has-rd > h2 { font-size: 16px; } .has-rd > .gze-strip .gzp-pay { gap: 2px; font-size: 13px; } .has-rd > .gze-strip .gzp-pay .gzme-coin { width: 18px; height: 18px; } .has-rd > .gze-strip .gze-bal { font-size: 13px; padding-right: 8px; } .has-rd > .gze-strip .gze-bal .gzme-coin { width: 19px; height: 19px; } }
 .gzdy.is-rd { position: absolute; left: 0; right: 0; top: 0; height: calc(48px + var(--bh)); min-height: 0; padding: 0; z-index: -1; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); }
@@ -510,6 +511,9 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 @media (max-height: 760px) and (max-width: 600px) { .gzsh-shop.is-lay.is-mix { --ay: 9px; } .is-mix .gzdy.is-lay .art:is(.is-back, .is-felt) { bottom: calc(29% - 24px); } }
 @media (max-height: 680px) and (max-width: 600px) { .gzsh-shop.is-lay.is-mix { --k: .74; --ax: -181px; --ay: 13px; } }
 @media (max-height: 600px) and (max-width: 600px) { .gzsh-shop.is-lay.is-mix { --k: .59; --ax: -194px; --ay: 17px; } }
+/* 又宽又矮的窗口（小笔记本把系统放大到 125%、窗口拉扁）：景只剩两百多高，牌和头像框按剩多高收，不压到顶上的「商店」 */
+@media (max-height: 700px) and (min-width: 601px) { .gzsh-shop.is-lay { --k: .88; } .gzdy.is-lay .art.is-face { transform: none; } .gzdy.is-lay .art.is-face .is-cards { --q: min(66px, calc((var(--sh) * .84 - var(--top) + 4px) / 2.72)); } }
+@media (max-height: 630px) and (min-width: 601px) { .gzsh-shop.is-lay { --k: .76; } }
 .gzsh-full .c .gzsh-bk { width: var(--w); height: calc(var(--w) * 1.44); border-radius: calc(var(--w) * .08); }
 .gzsh-shop.is-lay :is(.gzsh-cf, .gzsh-rn) { z-index: 9; }   /* 确认框、续费窗要盖住浮着的顶栏和全屏预览 */
 /* 全屏预览：背景位置照牌桌（--fp / --fs，横屏 --fpl / --fsl），中间一墩牌 */

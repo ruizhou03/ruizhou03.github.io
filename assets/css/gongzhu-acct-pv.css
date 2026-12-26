@@ -79,6 +79,9 @@ body #sa-overlay .sa-sub { font-size: 13.5px; line-height: 1.6; text-align: cent
 body #sa-overlay .sa-field label { font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: none; color: #1d1b18; }
 body #sa-overlay .sa-field input { border: 1.5px solid #d9cfbd; border-radius: 12px; background: #fbf7ee; padding: 11px 12px; font-size: 16px; }
 body #sa-overlay .sa-field input:focus { border-color: #1d1b18; background: #fffdf8; }
+/* 浏览器记住密码、自动填上时会把整格涂成淡蓝（Chrome）/ 淡黄（Safari），background 盖不掉，用内阴影盖回纸色（2026-12-26 刁钻测试第二十一轮，真 Chrome 记住密码测过） */
+body #sa-overlay .sa-field input:-webkit-autofill { -webkit-text-fill-color: #1d1b18; caret-color: #1d1b18; filter: none; box-shadow: 0 0 0 40px #fbf7ee inset; }
+body #sa-overlay .sa-field input:-webkit-autofill:focus { box-shadow: 0 0 0 40px #fffdf8 inset; }
 body #sa-overlay .sa-submit { height: 44px; border-radius: 999px; border: 1.5px solid #b4392c; background: #b4392c; color: #fbf6ec; box-shadow: 0 2px 0 #7a1e1a;
   font-family: inherit; font-size: 16px; font-weight: 700; letter-spacing: .08em; }
 body #sa-overlay .sa-submit:hover:not(:disabled) { background: #b4392c; border-color: #b4392c; }
@@ -140,6 +143,7 @@ body #sa-overlay .sa-field + .sa-error { min-height: 0; margin: -6px 2px 12px; t
 body #sa-overlay .sa-field + .sa-error.ok { color: #6a6358; }
 body #sa-overlay .sa-field + .sa-error:empty { display: none; }
 body #sa-overlay .sa-field input.is-bad { border-color: #b4392c; background: #fdf3f1; }
+body #sa-overlay .sa-field input.is-bad:-webkit-autofill { box-shadow: 0 0 0 40px #fdf3f1 inset; }
 body #sa-overlay .gzac-mailbox input { padding-right: 72px; }
 body #sa-overlay .gzac-mailbox input[readonly] { color: #6a6358; }
 /* 登录刷新后直接回到「我的」：不播滑入 */

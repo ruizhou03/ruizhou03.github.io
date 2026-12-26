@@ -2314,7 +2314,9 @@
     const w = u * 0.86, hh = h * 0.86;
     const total = r.hands.reduce((a, x) => a + x.length, 0);
     const sleep = (ms) => new Promise((res) => setTimeout(res, reduce ? 0 : ms));
-    const anim = (el, kf, o) => el.animate(kf, o).finished.catch(() => {});
+    // 等动画放完，最多比它该放的时间多等两秒：万一浏览器一直不报「放完」，牌照样发下去，不会整局停在发牌（2026-12-26 刁钻测试第二十三轮）
+    const told = (a, ms) => Promise.race([a.finished, new Promise((res) => setTimeout(res, ms + 2000))]);
+    const anim = (el, kf, o) => told(el.animate(kf, o), o.duration).catch(() => {});
     const own = [];   // 这一次发牌自己摆的牌堆 / 飞的牌：收尾只拿掉自己的（2026-12-22 边界排查：发牌中点「重开」，旧的收尾会把新一局的牌堆也删掉）
     const keep = (el) => { own.push(el); return el; };
     const mkBack = () => { const el = keep(document.createElement('span')); el.className = 'gz-deal-card'; el.style.cssText = 'left:0;top:0;width:' + w + 'px;height:' + hh + 'px'; els.app.appendChild(el); return el; };
@@ -2395,11 +2397,11 @@
         const mid = { x: from.x + (to.x - from.x) * 0.5, y: Math.min(from.y, to.y) + (Math.abs(to.y - from.y)) * 0.38 - h * 0.3 };
         if (i % 2 === 0) snd('deal');
         fl.firstChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.22 }, { transform: 'rotateY(0deg)', offset: 0.62 }, { transform: 'rotateY(0deg)' }], { duration: 400, easing: 'ease-in-out', fill: 'forwards' });
-        flights.push(fl.animate([
+        flights.push(told(fl.animate([
           { transform: P(from, 0.86, -8), easing: 'cubic-bezier(.3,.5,.5,1)' },
           { transform: P(mid, 0.98, -4), offset: 0.45, easing: 'cubic-bezier(.3,.3,.4,1)' },
           { transform: P(to, 1, 0) },
-        ], { duration: 400, fill: 'forwards' }).finished.then(() => {
+        ], { duration: 400, fill: 'forwards' }), 400).then(() => {
           fl.remove();
           if (ov.deal !== D) return;
           D.mine.push(card);
@@ -2417,11 +2419,11 @@
       const rot = ((i * 37) % 30 - 15), sc = s === 0 ? 1 : 0.45;
       if (i % 2 === 0) snd('deal');
       // 拿起来先抬一点（离桌、变大一丁点），再落到那一家
-      flights.push(fl.animate([
+      flights.push(told(fl.animate([
         { transform: at(from), opacity: 1 },
         { transform: at({ x: from.x + (t.x - from.x) * 0.35, y: from.y + (t.y - from.y) * 0.35 - hh * 0.18 }, ' rotate(' + (rot * 0.5) + 'deg) scale(' + (1.08 - (1 - sc) * 0.3).toFixed(3) + ')'), opacity: 1, offset: 0.35 },
         { transform: at(t, ' rotate(' + rot + 'deg) scale(' + sc + ')'), opacity: 1 },
-      ], { duration: 280, easing: 'cubic-bezier(.3,.6,.35,1)', fill: 'forwards' }).finished.then(() => { fl.remove(); land(); }, () => fl.remove()));
+      ], { duration: 280, easing: 'cubic-bezier(.3,.6,.35,1)', fill: 'forwards' }), 280).then(() => { fl.remove(); land(); }, () => fl.remove()));
       await sleep(38);
     }
     await Promise.all(flights);
@@ -2820,14 +2822,15 @@
 
   const clock = { seat: -1, left: 0, at: 0, onTimeout: null, paused: false, t1: 0, t2: 0, tk: 0 };
 
-  function startClock(seat, onTimeout, totalMs) {
+  function startClock(seat, onTimeout, totalMs, fullMs) {
     stopClock();
     if (match.tutorial) return;   // 教程不计时
     const total = totalMs != null ? Math.round(totalMs) : turnSec() * 1000;
     if (!(total > 0)) return;
     Object.assign(clock, { seat, left: total, onTimeout, paused: false });
     const el = els.seats[seat];
-    el.style.setProperty('--turn-ms', total + 'ms');
+    const full = Math.max(total, fullMs || 0);   // 一圈 = 这一手一共多久；剩得比一圈少（刷新、断网回来、房主继续）就从半路接着走，不再从满圈重来（2026-12-26 刁钻测试第二十二轮）
+    el.style.setProperty('--turn-ms', full + 'ms'); el.style.setProperty('--turn-at', (total - full) + 'ms');
     el.classList.remove('is-timed', 'is-hurry', 'is-paused');
     void el.offsetWidth;   // 同一座位连着两回合也要从满环重新开始
     el.classList.add('is-timed');
@@ -2855,6 +2858,7 @@
   }
   function resumeClock() {
     if (clock.seat < 0 || !clock.paused || (!(match && match.online) && panelOn())) return;
+    if (match && match.online && online && online.st && online.st.game && online.st.game.paused) return;   // 房主暂停着：关掉菜单 / 分数，钟不能跟着走起来（2026-12-26 刁钻测试第二十二轮）
     clock.paused = false;
     els.seats[clock.seat].classList.remove('is-paused');
     runClock();
@@ -8236,11 +8240,11 @@
         mine = false;
       }
       match.exposing = mine ? [0] : []; match.preplay = true;
-      if (mine) { const sh = gv.expose.held || []; ov.held = ov.held.concat(sh.filter((c) => !ov.held.includes(c))); }   // 已经明了、还能追加的（刷新 / 重连回来也在）
+      if (!online.watching && gv.expose) { const sh = gv.expose.held || []; ov.held = ov.held.concat(sh.filter((c) => !ov.held.includes(c))); }   // 我已经明了的，还能追加的、定下来等别人的都算（刷新 / 重连回来也在）
       busy = !mine;
       renderSeats(); renderHand();
       if (gv.paused) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
-      if (mine && !gv.paused) { startClock(0, null, remainMs(gv)); dingMyTurn(); maybeExposeTip(); }
+      if (mine && !gv.paused) { startClock(0, null, remainMs(gv), EXPOSE_MS); dingMyTurn(); maybeExposeTip(); }
       othersExposeHint();
       return;
     }
@@ -8250,7 +8254,7 @@
     busy = !(r.turn === 0 && gv.legal.length > 0) || !!gv.paused;   // 房主暂停：谁都不能出
     renderSeats(); renderHand();
     if (!busy && playQueued()) return;
-    startClock(r.turn, null, remainMs(gv));
+    startClock(r.turn, null, remainMs(gv), gv.turnSec * 1000);
     if (gv.paused) holdClock();   // 暂停：钟停在暂停那一刻（继续时服务器把截止时刻整体后移，按新快照重新走）
     else if (!busy) dingMyTurn();
   }
@@ -9718,7 +9722,9 @@
     await wait(Acct.who, 4000);
     bump(0.5);
     if (sess) {
-      const r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) || movedAway(e) ? 'gone' : null)), sleep(sess.code === code ? 12000 : 4000).then(() => null)]);   // 回自己坐着的房间：NET.once 会自己再试几次，等它
+      let r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) || movedAway(e) ? 'gone' : null)), sleep(sess.code === code ? 12000 : 4000).then(() => null)]);   // 回自己坐着的房间：NET.once 会自己再试几次，等它
+      // 座位已经没了（在另一台设备上点了离开）、房间还在：点的是链接，就当新来的照常坐进去，别停在主页面说「你已离开房间」。被房主请离的照旧先说一声（2026-12-26 刁钻测试第二十三轮）
+      if (r && r.state && !r.state.kicked && !r.state.spectator && !(r.state.players || []).some((p) => p.id === r.state.me && !p.left)) r = 'gone';
       if (r === 'gone') { NET.clearSession(sess.token); sess = null; }
       else if (sess.code === code) {   // 就是我还坐着的那个房间：接回去；「回到主页面」时替我开的托管收回来
         if (!r) { out('连不上服务器，过一会儿再试'); return; }

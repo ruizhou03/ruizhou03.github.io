@@ -357,17 +357,18 @@
     }
     // 兜底：账被别处改了（不经过 me-pv 的 write），或者过了零点
     function check() {
-      if (!api.panel()) { clearInterval(timer); timer = 0; return; }
-      if (!document.hidden) api.settle();
+      const p = api.panel();
+      if (!p && !page) { clearInterval(timer); timer = 0; return; }
+      if (p && !document.hidden) api.settle();
       if (page && cur.step && at < 0 && !document.hidden && Date.now() - cur.now > 60000) paint();   // 今天的图右端是「现在」：开着不动也一分钟往前走一次
       if (document.hidden || (api.raw() === raw && dayAt(Date.now()) === day)) return;
       raw = api.raw(); day = dayAt(Date.now());
-      api.external();
+      if (p) api.external();
       if (page) paint();
     }
     root.addEventListener('storage', () => { if (timer) check(); });
     document.addEventListener('visibilitychange', () => { if (timer) check(); });
-    root.addEventListener('gz-day', () => { if (page) paint(); });   // 从主页面、菜单直接点开的流水没有那只定时器
+    root.addEventListener('gz-day', () => { if (page) paint(); });
 
     /* ───── 整页 ───── */
     /* 各页右上角的余额胶囊（签到、任务、商店、会员中心、兑换中心，一局 / 一盘的结算；都标了 data-ledgo）点开就是流水（用户 2026-12-24）。
@@ -410,6 +411,8 @@
           : '<div class="gzmp-card">' + bal + '<div class="gzlg-ch is-full" data-lgch tabindex="0" role="img"></div></div><div class="gzmp-card gzlg-cats"></div><div class="gzmp-card gzlg-list"></div>') + '</div></div>';
       if (under) page.style.zIndex = getComputedStyle(under).zIndex;   // 商店、会员中心比别的页高一层：跟它同一层、排在后面，才盖得住
       document.body.appendChild(page);
+      // 从主页面、菜单、结算页直接点开的也盯着：开着的时候勋章奖励到账、别的窗口领了花了，跟着变（以前只有从「我的」进来的才盯；2026-12-26 刁钻测试第十八轮）
+      if (!timer) { raw = api.raw(); day = dayAt(Date.now()); timer = setInterval(check, 1000); }
       page.addEventListener('click', click);
       page.addEventListener('keydown', key);
       bindScrub($('[data-lgch]'));

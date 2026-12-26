@@ -24,6 +24,10 @@
   font: 16px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #1d1b18; outline: 0; }
 .gzid-pw input:focus { border-color: #1d1b18; background: #fffdf8; }
 .gzid-pw input.is-bad, .gzid-form input.is-bad { border-color: #b4392c !important; background: #fdf3f1 !important; }
+/* 自动填上的密码别被浏览器涂成蓝 / 黄（见 gongzhu-acct-pv.css 同一条） */
+.gzid-pw input:-webkit-autofill { -webkit-text-fill-color: #1d1b18; caret-color: #1d1b18; filter: none; box-shadow: 0 0 0 40px #fbf7ee inset; }
+.gzid-pw input:-webkit-autofill:focus { box-shadow: 0 0 0 40px #fffdf8 inset; }
+.gzid-pw input.is-bad:-webkit-autofill { box-shadow: 0 0 0 40px #fdf3f1 inset; }
 .gzid-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #8a8275; cursor: pointer; }
 .gzid-eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .gzid-step { display: grid; justify-items: center; gap: 10px; width: 100%; }
