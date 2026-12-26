@@ -882,6 +882,7 @@
       if (vw && vw !== 'led' && !animN) { const n2 = el.querySelector('.zmp-bal2 [data-num]'); if (n2) n2.textContent = fmt(shown(p.bal)); }
       if (vw) requestAnimationFrame(pageAfter);
       requestAnimationFrame(syncMini);
+      if (jump) requestAnimationFrame(toBlock);
       const dt = body.querySelector('details.zmp-card'); if (dt && !dt.__zmpT) { dt.__zmpT = 1; dt.addEventListener('toggle', () => { led.open = dt.open; }); }
       // 打开档案就算看过了：拿到的徽章不再让左上角亮小黄点
       if (W().markBadgesSeen) W().markBadgesSeen((p.badgeList || []).filter((b) => b.got).map((b) => b.id));
@@ -1027,9 +1028,20 @@
       }, 350);
     }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   }
+  /* 从「金币不够了」点「前往」进来（长档案，没拆页时）：直接滑到签到 / 任务那一块，以前停在最上面，那两块都在屏幕外头（2026-12-26 刁钻测试）。
+   * 先摆存着的、再换服务器的，上面的卡片可能变高：人没动过就再对一次 */
+  let jump = '', jumpY = -1;
+  function toBlock() {
+    if (!jump || !body || !last || (jumpY >= 0 && Math.abs(body.scrollTop - jumpY) > 2)) { jump = ''; return; }
+    const h = jump === 'task' ? body.querySelector('.zmp-h2') : (body.querySelector('.zmp-week') || body).closest('.zmp-card');
+    if (!h) return;
+    body.scrollTop += h.getBoundingClientRect().top - body.getBoundingClientRect().top - 12;
+    jumpY = body.scrollTop;
+  }
   function open(v, o) {
     build(); wire();
     if (ZMMN) Object.keys(VIEWS).forEach((k) => { const pg = PG(k); if (pg && pg.open) pg.open(kit()); });
+    jump = !ZMMN && (v === 'sign' || v === 'task') ? v : ''; jumpY = -1;
     vw = ZMMN && VIEWS[v] ? v : ''; vStack = []; onBack = (vw && o && o.onBack) || null; setHead();
     if (root.ZhamaoWalletFx) root.ZhamaoWalletFx.cancelAll();   // 左上角还在放的进账动画收掉（档案盖上来了）
     last = null; raw = null;

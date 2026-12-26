@@ -1800,12 +1800,20 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 /* ───── 结算 · 领奖台（2026-11-18 用户挑乙）：2-1-3 三级台子，台面刻名次；第四名起在下面一列 ───── */
 .zm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 .zm-dialog.is-podium { position: relative; padding-top: 26px; }
+/* 结算页底下那排键一直看得见：九人局在小手机 / 笔记本矮屏上，「再来一局」以前掉到框外，要自己往下滑才找得到 */
+.zm-dialog:is(.zm-end-dlg, .zm-rk-dlg) > .zm-actions { position: sticky; bottom: -14px; z-index: 3; margin: 6px -18px -14px; padding: 8px 18px 14px; background: var(--zm-paper); box-shadow: 0 -6px 6px -2px var(--zm-paper); }
+@media (max-width: 340px) { .zm-dialog.zm-end-dlg > .zm-actions { flex-wrap: nowrap; gap: 8px; } .zm-dialog.zm-end-dlg > .zm-actions .zm-btn { white-space: nowrap; } .zm-dialog.zm-end-dlg > .zm-actions [data-home] svg { display: none; } }
 .zm-podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin: 0 4px; padding: 0 8px; border-bottom: 2px solid var(--zm-ink); }
 .zm-pod { flex: 0 1 104px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .zm-pod .av { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--zm-wash); box-shadow: 0 0 0 3px var(--pc); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--zm-ink-mute); }
 .zm-pod.is-p1 .av { width: 76px; height: 76px; }
 .zm-pod .av svg { width: 100%; height: 100%; display: block; }
 .zm-pod .nm { max-width: 100%; display: flex; align-items: center; gap: 4px; font-size: 14px; white-space: nowrap; overflow: hidden; }
+/* 名字太长（最多 12 个字）：以前从中间一刀切掉，连「我」也切没了。长的缩一号、折成两行，再放不下才省略号；「我」一直在 */
+.zm-pod .nm > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.zm-pod .nm.is-2 { position: relative; overflow: visible; font-size: 12px; line-height: 1.25; }
+.zm-pod .nm.is-2 .me { position: absolute; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); box-shadow: 0 0 0 2px var(--zm-paper, #f2eee3); }   /* 名字占满整格，「我」挂到头像下沿 */
+.zm-pod .nm.is-2 > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-align: center; overflow-wrap: anywhere; }
 .zm-pod .me { flex: none; font-style: normal; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 8px; background: var(--zm-seal); color: var(--zm-seal-ink); }
 .zm-pod .blk { align-self: stretch; height: 58px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 7px; padding-top: 8px; background: var(--pc); border-radius: 10px 10px 0 0; transform-origin: 50% 100%; }
 .zm-pod .blk > .num { font: 700 28px/1 'ZM Num', 'ZM Serif', Georgia, serif; color: #fffdf8; }
@@ -2191,6 +2199,8 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zr-row .zs-txt b { font-size: 14.5px; }
 .zr-row .zs-seg { flex: none; margin: 0; border-width: 1px; border-radius: 10px; }
 .zr-row .zs-seg button { flex: none; padding: 6px 10px; font-size: 13px; }
+/* 五号屏（iPhone SE 一代，320 宽）：「出牌限时」别折成两行 */
+@media (max-width: 340px) { .zr-row .zs-seg button { padding: 6px 5px; font-size: 12.5px; } .zr-row .zs-txt b { white-space: nowrap; } }
 .zr-card button:disabled { cursor: default; }
 .zr-card .zs-switch:disabled, .zr-card .zs-seg button:disabled:not([aria-pressed="true"]) { opacity: 0.5; }
 .zr-head { display: flex; align-items: center; gap: 4px; margin: 0 0 2px; }
