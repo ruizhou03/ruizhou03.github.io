@@ -1474,6 +1474,13 @@
     const box = seatEl(0);
     if (box) netBadge(box.querySelector('.zm-av'), on ? 'wait' : '');
   }
+  /* 我头像上的手牌数 = 手里看得见的张数（2026-12-26 刁钻测试）：别家的数一张张跟着动画变（ov.counts），我这家以前没人改，
+   * 要等整段动画演完才一下跳过去——发牌时别人 1、2、3 地涨，我手里都五张了头像上还写着 0 */
+  const myCount = (d) => (game.spectator ? d.counts[0] : d.hand.filter((id) => !handHidden.has(id) && !handOut.has(id)).length);
+  function syncMyCount() {
+    const d = D(), av = els.me.querySelector('.zm-av');
+    if (av && d.alive[0]) setBadge(av, 'zm-count', String(myCount(d)));
+  }
   function renderSeat(seat) {
     const s = game.state, d = D(), box = seatEl(seat);
     if (!box) return;
@@ -1493,7 +1500,7 @@
     if (tg) { const txt = (game.tags && game.tags[seat]) || ''; tg.textContent = txt; tg.hidden = !txt; }
     const av = box.querySelector('.zm-av');
     netBadge(av, seat === 0 ? (game.netWait ? 'wait' : '') : game.netOff && game.netOff[seat] ? 'off' : '');
-    setBadge(av, 'zm-count', !out ? String(d.counts[seat]) : '');   // 2026-11-18 用户：我自己也挂手牌数（右上角小角标）
+    setBadge(av, 'zm-count', !out ? String(seat === 0 ? myCount(d) : d.counts[seat]) : '');   // 2026-11-18 用户：我自己也挂手牌数（右上角小角标）
     const nT = turn && (d.turnsLeft > 1 || game.attackSeat === seat) ? d.turnsLeft : 0;
     const tv = els.app.dataset.uivTurns;   // 预览（本机对比，未定）：hat 扣锅 / ring 红圈分段 / beads 红珠
     if (tv) { setBadge(av, 'zm-turns', ''); setPotMark(av, tv, nT); } else setBadge(av, 'zm-turns', nT ? '×' + nT : '');
@@ -2501,6 +2508,7 @@
     o = o || {};
     const s = game.state;
     const hand = handOut.size ? D().hand.filter((id) => !handOut.has(id)) : D().hand;
+    syncMyCount();
     selected = selected.filter((id) => hand.indexOf(id) >= 0);
     // 兜底（2026-11-27 用户：两张猫莫名其妙抬着、好几轮都出不了）：只有轮到我挑牌的时候（我出牌 / 给牌 / 急救挑对子 / 选人）才留着抬起的牌，
     // 别的时候一律放下——哪条路漏清了选中，也不会把抬着的牌带进下一回合
@@ -2686,6 +2694,7 @@
   // landed = 飞过来的那张落地时的位置：手牌这期间要是挪了位（又来了张牌、窗口变了），从落地处滑过去，不再一下跳过去
   function revealHandCard(id, landed) {
     handHidden.delete(id);
+    syncMyCount();
     const c = handCard(id);
     if (!c) return;
     c.classList.remove('is-incoming');
