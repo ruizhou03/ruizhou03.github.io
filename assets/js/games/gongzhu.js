@@ -3798,7 +3798,7 @@
       '<span class="gz-res-caps gz-caps"></span>' +
       '<span class="gz-res-n gz-num ' + cls(last.scores[s]) + '">' + signed(last.scores[s]) + '</span>' +
       '<span class="gz-res-n gz-res-tot gz-num ' + cls(match.totals[s]) + '">' + signed(match.totals[s]) + '</span></div>').join('');
-    if (match.tutorial) tutTrk('done');
+    if (match.tutorial) { tutTrk('done'); tutLearned(); }
     const title = match.tutorial ? (GZTEACH ? '恭喜你！<small>' + (match.adv ? '学完了「明牌教程」' : '成功入门「拱猪」') + '</small>' : match.adv ? '明牌教程完成' : '恭喜，学会了基本玩法') : over ? finalTitle(losers) : '第 ' + last.roundNo + ' 局';
     const table = match.team ? teamBars(last) : GZRES ? resBars(order, last, losers, meRow) :
       '<div class="gz-res"><div class="gz-res-row gz-res-head"><span></span><span></span><span class="gz-res-n">本局</span><span class="gz-res-n">累计</span></div>' + rows + '</div>';
@@ -6476,6 +6476,7 @@
       tut.quiz.i++;
       if (tut.quiz.i < TADV().QUIZ.length) { quizAsk(); return; }
       tutTrk('done');
+      tutLearned();
       // 明牌教程没有结算页，在这里道一句恭喜（戴学士帽的猪）；那颗键和新手教程学完那页一样
       openDialog('<div class="gz-cap-art">' + capPig() + '</div><h2>恭喜你！学完了「明牌教程」</h2>' +
         '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-act="tut-done" data-autofocus>' + tutDoneLabel() + '</button></div>',
@@ -6500,6 +6501,13 @@
     if (tut) tut.firstRun = false;
   }
   function tutDone(adv) { writeJSON(TUT_DONE_KEY, Object.assign({}, readJSON(TUT_DONE_KEY), { [adv ? 'adv' : 'basic']: 1 })); }
+  // 一到「恭喜你」就记上学完了：以前等点了那页上的键才记，看完直接关掉页面的人白学一遍——新手任务不算、明牌不替他打开、下次还问学不学（2026-12-26 刁钻测试第十轮）
+  function tutLearned() {
+    if (!GZLEARN || !GZTEACH || !tut) return;
+    if (tut.adv) writeJSON(ADV_KEY, 1); else finishBasicTutorial();
+    tutDone(tut.adv);
+    if (GZEXP && tut.adv && !settings.expose) { settings.expose = true; writeJSON(SETTINGS_KEY, settings); }
+  }
   let tutFromCover = false;   // 主页上点的「新手教程」（hideCover 之后才进 startTutorial，coverOn 已经是 false）
   function endTutorial(skipped) {
     if (skipped) tutTrk('skip');
