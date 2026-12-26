@@ -4792,7 +4792,7 @@
           showVoteBoard(snap, L);
           if (L.ok) rollTotalsToZero();
           if (L.ok) { const id = L.id; setTimeout(() => { if (boardOpen() && online && online.voteDone === id) closeDialog(); }, 2600); }
-        } else if (!(L.why === 'no' && L.who === me)) {
+        } else if (!(L.why === 'no' && L.who === me) && !(online.watching && !L.ok)) {   // 观战的没见过这次提议，没通过 = 什么都没变，不拿弹窗打断他（2026-12-26 刁钻测试）
           if (dlgIs('gzv-ask')) closeDialog();
           toast(L.ok ? '大家都同意了：分数清零，重新开始' : (L.why === 'no' ? (playerAt(L.who) || { nick: '有人' }).nick + '不同意，' : '没等到大家都同意，') + (L.end ? '接着打' : '分数没清零'));
         }
