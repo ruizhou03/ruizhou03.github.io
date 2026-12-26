@@ -87,7 +87,7 @@
     try { if (q) sessionStorage.setItem('gzsl.pv', q[1]); return sessionStorage.getItem('gzsl.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; }
   })();
   /* 搭配预览（2026-12-26 用户：桌布、牌背、牌面要能跨分类挑、合起来看，原来只能在一类里看一件；预览 ?gzmix=b）：
-   * 这三类点开看过的一直留着，换分类不丢；大图、全屏预览都按「挑中的 + 正在用的」拼成一套；要花钱的进左下角「购物车」，已解锁的「全部使用」一次换上 */
+   * 这三类点开看过的一直留着，换分类不丢；大图、全屏预览都按「挑中的 + 正在用的」拼成一套；点「加入购物车」的进左下角那辆车，已解锁的「全部使用」一次换上 */
   const MIX = LAY && /[?&]gzmix=b\b/.test(location.search);
   // at 不写 = 牌桌（横竖屏位置不同，写成变量，gongzhu-shop-pv.css 的 #gzTable.is-art 来取）；'tile' = 小格子，'strip' = 坡上那条
   const feltCss = (id, at) => {
@@ -441,23 +441,25 @@
     const rankFelt = ([id, , p]) => (p <= 0 ? 0 : FELT[id].art ? 1 : 2);   // 新布局：默认、会员之后先排有图案的，再排纯色的
     let shop = null, tab = 'back', pick = null;
     const tabs = () => ['back', 'face', 'felt', 'frame', 'emo'].filter((k) => TAB_NAME[k] && ((k !== 'emo' && k !== 'face') || (LAY && DAY())));
-    /* 搭配：pick = 眼前这一类点开看的那件；mix = 别的分类里留着的。只有桌布、牌背、牌面会一起出现在牌桌上，头像框、互动照旧各看各的，
-     * 只有要花猪币买的才留着（进购物车，见 cart）；互动一进来自动选中第一样，真点过（emoTap）才算挑了 */
+    /* 搭配：pick = 眼前这一类点开看的那件；mix = 别的分类里留着的。只有桌布、牌背、牌面会一起出现在牌桌上，头像框、互动照旧各看各的 */
     const MIXED = ['back', 'face', 'felt'], mixes = (c) => MIX && MIXED.includes(c) && !!TAB_NAME[c] && !!DAY();
-    let mix = {}, worn = {}, skip = {}, emoTap = false, cartN = 0;   // skip = 购物车里去掉勾的那几样； worn = 这次进店里换上的：大图照旧把它和别的画在一起，不会一按「使用」画面就散开
+    let mix = {}, worn = {}, cartN = 0;   // cartN = 上次画的时候购物车里几件；worn = 这次进店里换上的：大图照旧把它和别的画在一起，不会一按「使用」画面就散开
     const picked = (c) => (c === tab ? pick : mix[c]) || null;
     const look = () => { const o = {}; ['back', 'felt', 'frame', 'face'].forEach((c) => { if (CAT[c]) o[c] = picked(c) || using(c); }); return o; };   // 大图、全屏预览、购物车弹窗都按这一套画
     const pend = () => MIXED.filter((c) => mixes(c) && picked(c) && picked(c) !== using(c));   // 挑了、还没换上的
     const joins = (c) => mixes(c) && (pend().includes(c) || (!!worn[c] && worn[c] === using(c)));   // 大图里要不要带上这一类
     /* 购物车（2026-12-26 用户：「整套」说不清，左下角更像购物车；和「购买」不合成一颗，不然点了哪件就得买哪件，玩家会犹豫）：
-     * 看中的、没解锁、有价钱的都在里面，每类最后点开的那件；已解锁的、会员专属的不进 */
-    const priceOf = (c, id) => (CAT[c].find((x) => x[0] === id) || [])[2];
-    const toBuy = (c, id) => !!id && !has(c, id) && priceOf(c, id) > 0;
-    const cart = () => (MIX && DAY() ? tabs().filter((c) => toBuy(c, picked(c)) && (c !== 'emo' || c !== tab || emoTap)) : []);
-    function goTab(k) {
-      if (mixes(tab)) mix[tab] = pick; else if (MIX && DAY()) { if (cart().includes(tab)) mix[tab] = pick; else delete mix[tab]; }
-      tab = k; pick = mix[k] || pick0(); emoTap = k === 'emo' && !!mix.emo;
+     * 点了「加入购物车」才放进去，光点开看不算（同日用户）。[{ c 分类, id, off 没勾 }]，同一类能放好几件；存在本机（跟着账号同步），买下的、下架的读的时候就去掉 */
+    const CARTK = 'gz.cart.v1';
+    const toBuy = (c, id) => { const x = !has(c, id) && !OFF[c].includes(id) && CAT[c].find((y) => y[0] === id); return !!x && x[2] > 0; };
+    function cart() {
+      if (!MIX || !DAY()) return [];
+      let L; try { L = JSON.parse(localStorage.getItem(CARTK)); } catch (_) { /* 读不出来当空的 */ }
+      return Array.isArray(L) ? L.filter((x) => x && tabs().includes(x.c) && toBuy(x.c, x.id)) : [];
     }
+    const cartSave = (L) => { try { localStorage.setItem(CARTK, JSON.stringify(L.map((x) => (x.off ? { c: x.c, id: x.id, off: 1 } : { c: x.c, id: x.id })))); } catch (_) { /* 存不下就只是这次记不住 */ } };
+    const inCart = (c, id) => cart().some((x) => x.c === c && x.id === id);
+    function goTab(k) { if (mixes(tab)) mix[tab] = pick; tab = k; pick = mix[k] || pick0(); }
     let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
     const emoSet = () => (EMX.ONE ? EMX.SHELF : EMX.SETS[emoWho]);   // 合成一套（?gzall=0 回旧）：一个架子，对谁都是这几样
     const pick0 = () => (tab === 'emo' ? emoSet()[0] : null);   // 互动没有「使用中」的那件，进来先看第一样
@@ -502,7 +504,7 @@
       // 小格上写的都是状态：使用中 / 已解锁（和互动那一栏同一个说法）/ 会员专属 / 价钱
       const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-tag is-own">已解锁</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? offHtml(p) : priceHtml(p);
       // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）；2026-12-26 用户改了：买不起的也能点开看、拿来搭，只是买不了（底下的键写「余额不足」）
-      const poor = !MIX && cat !== 'emo' && !own && p >= 0 && costOf(p) > bal();   // 互动买不起也能点开看演示，底下的键写「余额不足」
+      const poor = !MIX && cat !== 'emo' && !own && p >= 0 && costOf(p) > bal();   // 互动买不起也能点开看演示
       return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (p < 0 ? ' is-vipx' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
     }
     // cat 不写 = 眼前这一类；ic = 键里左边摆的小图（只挑了别的分类里的一件时，键就是给那一件的，要看得出是哪件）
@@ -514,10 +516,10 @@
       if (own) return '<button type="button" class="gzsh-act' + at + 'use">' + ic + '使用</button>';
       if (it[2] < 0) return '<button type="button" class="gzsh-act is-gold' + at + 'govip">' + ic + '<span class="gzsh-lg">会员专属 · </span>开通会员</button>';
       const c = costOf(it[2]);
-      if (bal() < c) return '<button type="button" class="gzsh-act is-dim' + at + 'lack">' + ic + LACK + '</button>';
+      if (!MIX && bal() < c) return '<button type="button" class="gzsh-act is-dim' + at + 'lack">' + ic + LACK + '</button>';
       return '<button type="button" class="gzsh-act is-buy' + (c < it[2] ? ' is-dc' + at + 'buy">' + dealHtml(it[2], ic) : at + 'buy">' + ic + '购买' + priceHtml(c)) + '</button>';
     }
-    /* 底下那一条（搭配预览）：右边那颗永远只管眼前这一件（使用 / 购买 / 会员专属），左边「购物车」装着别的分类里看中、要花钱的，点开逐样勾、一起结账。
+    /* 底下那一条（搭配预览）：右边那颗永远只管眼前这一件（使用 / 购买 / 会员专属）；眼前这件要花猪币，旁边就多一颗「加入购物车」；购物车里有东西，最左边是「购物车」，点开逐样勾、一起结账。
      *  好几类都挑了已解锁的 → 右边是「全部使用」，一下换齐；眼前这一类没挑、别的分类里有已解锁的 → 右边是那几件的「使用」，左边摆小图看得出是哪几件。只剩一颗就通栏 */
     const thumbHtml = (c, id) => '<i class="gzsh-th is-' + c + '">' + (c === 'back' ? backHtml(id) : c === 'face' ? faceHtml(id, [COVER[id] || 11]) : c === 'felt' ? '<i class="m" style="' + feltCss(id, 'mini') + '"></i>' : c === 'emo' ? emoIc(id) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>') + '</i>';
     const owned = () => pend().filter((c) => has(c, picked(c)));   // 挑了、已解锁、还没换上的
@@ -525,14 +527,29 @@
       const id = pick || using(tab), idle = id === using(tab) || (tab === 'emo' && has(tab, id)), O = owned(), B = cart();
       const ths = O.length ? '<span class="gzsh-ths" aria-hidden="true">' + O.map((c) => thumbHtml(c, picked(c))).join('') + '</span>' : '';
       const R = O.length > 1 && (idle || O.includes(tab)) ? '<button type="button" class="gzsh-act" data-act="useset">' + ths + '全部使用</button>' : !idle ? actHtml() : O.length ? actHtml(O[0], ths) : '';
-      const L = B.some((c) => c !== tab) ? '<button type="button" class="gzsh-act gzsh-ck' + (B.length > cartN ? ' is-up' : '') + '" data-act="cart" aria-label="购物车，' + B.length + ' 件">' + '<i>' + G.svg('cart') + '<b>' + B.length + '</b></i>购物车</button>' : '';
-      cartN = B.length;
-      return !L && !R ? '<div class="gzsh-end"></div>' : '<div class="gzsh-dock">' + (L && R ? '<div class="gzsh-duo2">' + L + R + '</div>' : L || R) + '</div>';
+      const A = !idle && toBuy(tab, id) && MIX, got = A && inCart(tab, id);
+      const add = !A ? '' : '<button type="button" class="gzsh-act gzsh-add' + (got ? ' is-in" data-act="cart">' + TICK + '已加入' : '" data-act="add">加入购物车') + '</button>';
+      const L = B.length ? '<button type="button" class="gzsh-act gzsh-ck' + (B.length > cartN ? (cartN ? ' is-up' : ' is-up is-new') : '') + '" data-act="cart" aria-label="购物车，' + B.length + ' 件"><i>' + G.svg('cart') + '<b>' + B.length + '</b></i>' + (A ? '' : '购物车') + '</button>' : '';
+      const K = [L, add, R].filter(Boolean); cartN = B.length;
+      return !K.length ? '<div class="gzsh-end"></div>' : '<div class="gzsh-dock">' + (K.length > 1 ? '<div class="gzsh-duo2' + (A ? ' is-add' : '') + '">' + K.join('') + '</div>' : K[0]) + '</div>';
     }
-    // 购物车里的几样：{ c 分类, id, nm, was 原价, p 现在要付, on 勾没勾 }。去掉勾的记着，下次点开还是没勾；全都没勾就当重新来
+    // 放进购物车：那一件的小图从格子里飞进左下角的购物车，数字跟着跳一下
+    function addCart(c, id) {
+      const t = shop.querySelector('.gzsh-tile.is-sel'), a = t && t.firstElementChild.getBoundingClientRect(), L = cart();
+      if (!inCart(c, id)) { L.push({ c, id }); cartSave(L); }
+      paintShop();
+      const k = shop.querySelector('.gzsh-ck'), o = shop.getBoundingClientRect();
+      if (!a || !k || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const z = k.parentElement.getBoundingClientRect(), f = document.createElement('div'), x0 = a.left + a.width / 2 - o.left, y0 = a.top + a.height / 2 - o.top, x1 = z.left + 25 - o.left, y1 = z.top + 24 - o.top;
+      f.className = 'gzsh-fly'; f.innerHTML = '<div>' + thumbHtml(c, id) + '</div>'; shop.appendChild(f);
+      const T = { duration: 460, fill: 'both' };   // 横着匀速、竖着先抬一下再落 = 一道弧
+      f.animate([{ transform: 'translateX(' + x0 + 'px)' }, { transform: 'translateX(' + x1 + 'px)' }], Object.assign({ easing: 'cubic-bezier(.4, 0, .7, 1)' }, T));
+      f.firstChild.animate([{ transform: 'translateY(' + y0 + 'px) scale(1.7)', easing: 'cubic-bezier(.2, 0, .4, 1)' }, { transform: 'translateY(' + (y0 - 34) + 'px) scale(1.5)', offset: 0.32, easing: 'cubic-bezier(.6, 0, .9, .6)' }, { transform: 'translateY(' + y1 + 'px) scale(.45)', opacity: 1, offset: 0.94 }, { transform: 'translateY(' + y1 + 'px) scale(.4)', opacity: 0 }], T).onfinish = () => f.remove();
+    }
+    // 购物车里的几样，补上名字和价钱：{ c 分类, id, off, nm, was 原价, p 现在要付 }。去掉勾的记着，下次点开还是没勾；全都没勾就当重新来
     function cartList() {
-      const L = cart().map((c) => { const id = picked(c), was = priceOf(c, id); return { c, id, nm: CAT[c].find((x) => x[0] === id)[1], was, p: costOf(was), on: skip[c] !== id }; });
-      if (!L.some((x) => x.on)) L.forEach((x) => { x.on = true; delete skip[x.c]; });
+      const L = cart().map((x) => { const it = CAT[x.c].find((y) => y[0] === x.id); return { c: x.c, id: x.id, off: !!x.off, nm: it[1], was: it[2], p: costOf(it[2]) }; });
+      if (L.every((x) => x.off)) L.forEach((x) => { x.off = false; });
       return L;
     }
     /* 会员卡（2026-12-13 用户第二轮：猪戴冠不好看、顶上那块要重做）：上面一张真的「会员卡」——墨色卡面、金色细边，
@@ -734,6 +751,7 @@
      * 开不了真牌桌的时候（牌局里 / 房间里从会员中心点过来的）照旧画一张静止的：三家对手、我的头像和手牌、中间一墩牌。
      * 顶上一条和别的整页一样：返回箭头、桌布名居中（名字挨着箭头会读成「返回千里江山」）。
      * 这里只看不买：购买 / 使用 / 开通会员的键都不放（12-24 用户：不破坏预览的整体氛围），返回商店底下就有 */
+    const X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const FULL_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     let full = null, liveT = 0;
@@ -791,6 +809,17 @@
     /* 猪币不够（2026-12-24 用户）：键写「余额不足」、灰，点了弹「猪币不够了」，列出怎么赚（gongzhu-me-pv.js poor）；
      * 去签到 / 任务那一页是盖上来的，返回还在这里、余额跟着变；要去打牌就把这几页都收掉 */
     const LACK = '余额不足';
+    /* 搭配预览里（2026-12-25 用户）：买不起时购买键也照样是红的，不提前变灰（一灰就以为点不了）；点了才知道不够：
+     * 键上先跳三个点，再变灰写「余额不足」，弹窗收掉，换成「猪币不够了」 */
+    function tryLack(m, shut, why, need) {
+      const b = m.querySelector('[data-k="yes"]'), P = root.GZPop, step = (t, f) => setTimeout(() => { if (m.isConnected) f(); }, t);
+      m.classList.add('is-try'); if (P && P.dots) P.dots(b, true);
+      step(950, () => {
+        if (P && P.dots) P.dots(b, false);
+        b.classList.add('is-lack'); b.textContent = LACK;
+        step(650, () => { shut(); poor(why, need); });
+      });
+    }
     function poor(why, need) {
       const M = api.me(); if (!M || !M.poor || bal() >= need) return false;
       if (vc) vc.style.zIndex = '';
@@ -825,8 +854,8 @@
     // 会员打折：价钱和「会员 95 折」拼成一条金色横条（2026-12-24 用户从三种里选的）
     const buyPrice = (p, was) => '<div class="gzcb-dc"><span class="l">' + priceHtml(p) + wasHtml(was) + '</span><b class="r">会员 ' + offTxt(rate().off) + '</b></div>';
     const whoFace = (bot) => (bot && window.GongzhuAvatars ? window.GongzhuAvatars.svg(window.GongzhuAvatars.ROBOT[0].id) : myFace());
-    function buyArt({ cat, id, face }) {   // cat = 'set'：整套，桌布、牌背、牌面都照挑中的摆
-      const K = (window.GongzhuDay || {}).kit, set = cat === 'set', L = look(), cloth = cat === 'felt' ? id : set ? L.felt : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
+    function buyArt({ cat, id, face, L }) {   // cat = 'set'：购物车，桌布、牌背、牌面照 L 摆
+      const K = (window.GongzhuDay || {}).kit, set = cat === 'set', cloth = cat === 'felt' ? id : set ? L.felt : using('felt'), art = cat && (cat === 'felt' || (FELT[cloth] || FELT.paper).art);
       const sky = art || !cat || !K ? '' : K.cloud('9%', '22%', 40, 0) + K.cloud('79%', '14%', 48, -9) + '<svg class="hl" viewBox="0 0 100 ' + K.H + '" preserveAspectRatio="none">' + K.hill(K.far, '#efdccf') + K.hill(K.mid, '#ead2c4') + '</svg>';
       const it = !cat ? bigCard(vtier()) : cat === 'felt' ? '' : set ? fanHtml(L, true) : cat === 'back' ? '<div class="gzsh-fan">' + backHtml(id, 'f1') + backHtml(id, 'f2') + backHtml(id, 'f3') + '</div>' : cat === 'face' ? '<div class="gzsh-fan is-cards">' + faceHtml(id, FACE7) + '</div>' : cat === 'emo' ? (canLoop() ? '<span class="gzcb-dav"><span class="gzsh-face">' + (face || whoFace(emoWho === 'bot')) + '</span></span><i class="gzcb-from"></i>' : emoIc(id)) : '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(id) + '</span>';
       return '<div class="gzcb-sc"' + (art ? ' style="' + feltCss(cloth, (set || cat === 'felt') && FELT[cloth].buy ? 'buy' : 'scene') + '"' : '') + ' aria-hidden="true">' + sky + '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div><div class="gzcb-it" aria-hidden="true">' + it + '</div>';
@@ -835,13 +864,14 @@
     function confirmBuy(p, ok, look, host) {
       const yes = look ? (look.vip ? '开通会员' : '') : '开通';   // look.vip = 会员专属的（牌桌上点开的）：没有价钱，键去会员中心
       look = look || { nm: '开通会员', sm: '30 天' };
-      const m = document.createElement('div'), off = look.was > p, lack = p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
+      const m = document.createElement('div'), off = look.was > p, late = MIX && !host && !yes, lack = !late && p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
       m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (look.vip ? '' : yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
         (look.vip ? '<p class="gzcb-pr"><span class="gzcb-vx">' + root.GZIC.vip() + '会员专属</span></p>' : off ? buyPrice(p, look.was) : '<p class="gzcb-pr">' + priceHtml(p) + '</p>') +
         '<div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (lack ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
       const shut = () => { m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); if (look.end) look.end(); }, 220); };   // 演到一半的跟着弹窗一起淡掉
       m.addEventListener('click', (e) => {
-        const k = e.target.closest('[data-k]'); if (m.matches('.is-out, .is-pay') || (e.target !== m && !k)) return;
+        const k = e.target.closest('[data-k]'); if (m.matches('.is-out, .is-pay, .is-try') || (e.target !== m && !k)) return;
+        if (late && k && k.dataset.k === 'yes' && p > bal()) { tryLack(m, shut, look.nm, p); return; }
         const r = k && k.dataset.k === 'yes' && ok();
         if (r) payFx(r, host || shop, m, shut); else shut();
       });
@@ -849,36 +879,52 @@
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
       if (look.cat === 'emo' && canLoop()) buyLoop(m, look);
     }
-    /* 「购物车」弹窗（搭配预览）：和购买弹窗同一个样子，景里就是眼前搭的这一套；坡下面一行一样，勾上的才算数，主键上是合计。
-     * 买的一样一样扣（流水、收益明细里各是各的），买下的一起换上；没勾的留在购物车里。只有头像框、互动时景里就摆那一件 */
+    /* 「购物车」弹窗（搭配预览）：和购买弹窗同一个样子，坡下面一行一样，勾上的才算数，主键上是合计；右边的叉 = 移出去。
+     * 景里 = 眼前搭着的这一套换上勾着的那几样（同一类勾了几件就摆正在看的那件，没有就摆最后放进来的）；只有头像框、互动时就摆那一件。
+     * 买的一样一样扣（流水、收益明细里各是各的），买下的换上，和景里摆的一样；没勾的留在购物车里 */
     function openCart() {
-      const S = cartList(), m = document.createElement('div'), one = S.some((x) => mixes(x.c)) ? null : S[0]; if (!S.length) return;
-      m.className = 'gzsh-cf gzcb is-cart is-' + (one ? one.c : 'set');
-      const go = () => S.filter((x) => x.on), sum = () => go().reduce((n, x) => n + x.p, 0);
-      const row = (x, i) => '<button type="button" class="gzcb-rw" data-rw="' + i + '" role="checkbox" aria-checked="' + x.on + '"><i class="ck">' + TICK + '</i>' + thumbHtml(x.c, x.id) + '<span>' + x.nm + '<small>' + TAB_NAME[x.c] + '</small></span>' + (x.p < x.was ? wasHtml(x.was) : '') + priceHtml(x.p) + '</button>';
-      const yes = () => { const p = sum(); return !p ? ' class="is-p" disabled>购买' : p > bal() ? ' class="is-p is-lack">' + LACK : ' class="is-p">购买' + priceHtml(p); };
-      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="购物车">' + buyArt(one ? { cat: one.c, id: one.id } : { cat: 'set' }) + '<p class="gzcb-nm">购物车</p><div class="gzcb-rws">' + S.map(row).join('') + '</div><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes"' + yes() + '</button></div></div>';
-      const shut = () => { m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); }, 220); };
+      let S = cartList(), drawn = ''; const m = document.createElement('div'); if (!S.length) return;
+      m.className = 'gzsh-cf gzcb is-cart';
+      const go = () => S.filter((x) => !x.off), sum = () => go().reduce((n, x) => n + x.p, 0);
+      const best = (g, c) => { const L = g.filter((x) => x.c === c); return (L.find((x) => x.id === picked(c)) || L[L.length - 1] || {}).id; };
+      const row = (x) => '<div class="gzcb-rw" data-rw="' + x.c + '-' + x.id + '"><button type="button" class="ln" role="checkbox" aria-checked="' + !x.off + '"><i class="ck">' + TICK + '</i>' + thumbHtml(x.c, x.id) + '<span>' + x.nm + '<small>' + TAB_NAME[x.c] + '</small></span>' + (x.p < x.was ? offHtml(x.was) : priceHtml(x.p)) + '</button><button type="button" class="rm" aria-label="移出购物车">' + X_SVG + '</button></div>';
+      const yes = () => { const p = sum(); return '<button type="button" data-k="yes" class="is-p"' + (p ? '>购买' + priceHtml(p) : ' disabled>购买') + '</button>'; };
+      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="购物车"><p class="gzcb-nm">购物车</p><div class="gzcb-rws">' + S.map(row).join('') + '</div><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button>' + yes() + '</div></div>';
+      const box = m.firstChild;
+      const art = () => {   // 勾的变了就换景：新的垫在底下，旧的淡掉
+        const g = go().length ? go() : S, one = g.find((x) => x.c === 'frame') || g[0], a = g.some((x) => mixes(x.c)) ? { cat: 'set', L: look() } : { cat: one.c, id: one.id };
+        if (a.L) MIXED.forEach((c) => { a.L[c] = best(g, c) || a.L[c]; });
+        const h = buyArt(a), key = a.cat + (a.id || '') + h; if (key === drawn) return;
+        const old = [...box.querySelectorAll('.gzcb-sc, .gzcb-it')]; if (loopM === m) buyLoopStop();
+        ['set', 'frame', 'emo'].forEach((c) => m.classList.toggle('is-' + c, a.cat === c));
+        box.insertAdjacentHTML('afterbegin', h); drawn = key;
+        old.forEach((x) => { x.classList.add('is-old'); x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }).onfinish = () => x.remove(); });
+        if (a.cat === 'emo' && canLoop()) buyLoop(m, a);
+      };
+      const keep = () => { cartSave(S); m.querySelector('[data-k="yes"]').outerHTML = yes(); };
+      const shut = () => { m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); if (shop && !shop.__fly) paintShop(); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); }, 220); };
       m.addEventListener('click', (e) => {
-        if (m.matches('.is-out, .is-pay')) return;
-        const r = e.target.closest('[data-rw]'), k = e.target.closest('[data-k]');
+        if (m.matches('.is-out, .is-pay, .is-try')) return;
+        const r = e.target.closest('.gzcb-rw'), k = e.target.closest('[data-k]');
         if (r) {
-          const x = S[r.dataset.rw]; x.on = !x.on; r.setAttribute('aria-checked', x.on); if (x.on) delete skip[x.c]; else skip[x.c] = x.id;
-          const t = document.createElement('template'); t.innerHTML = '<button type="button" data-k="yes"' + yes() + '</button>'; m.querySelector('[data-k="yes"]').replaceWith(t.content.firstChild);
+          const x = S.find((y) => y.c + '-' + y.id === r.dataset.rw); if (!x) return;
+          if (e.target.closest('.rm')) {
+            S = S.filter((y) => y !== x); keep(); if (!S.length) { shut(); return; }
+            art(); r.classList.add('is-gone'); r.animate([{ height: r.offsetHeight + 'px', opacity: 1 }, { opacity: 0, offset: 0.5 }, { height: 0, opacity: 0 }], { duration: 240, easing: 'ease-in-out', fill: 'both' }).onfinish = () => r.remove();
+          } else if (e.target.closest('.ln')) { x.off = !x.off; r.firstChild.setAttribute('aria-checked', !x.off); keep(); art(); }
           return;
         }
         if (!k) { if (e.target === m) shut(); return; }
         if (k.dataset.k === 'no') { shut(); return; }
-        if (sum() > bal()) { const p = sum(); shut(); poor('购物车', p); return; }   // 和底下的「余额不足」一样，点了说怎么赚；挑的都还留着
-        const b0 = bal(), set = {};
-        for (const x of go()) { if (buyLook(x.c, x.id, x.p) == null) break; set[x.c] = x.id; }   // 中间有一样没买成就停在那儿，前面的照样算数
-        if (!Object.keys(set).length) { shut(); return; }
-        applyLooks();
+        if (sum() > bal()) { tryLack(m, shut, '购物车', sum()); return; }   // 放进来的都还留着
+        const b0 = bal(), got = [], set = {};
+        for (const x of go()) { if (buyLook(x.c, x.id, x.p) == null) break; got.push(x); }   // 中间有一样没买成就停在那儿，前面的照样算数
+        if (!got.length) { shut(); return; }
+        got.forEach((x) => { set[x.c] = best(got, x.c); if (x.c !== 'emo') d.use[x.c] = set[x.c]; }); save(); applyLooks(); cartSave(S.filter((x) => !got.includes(x)));
         payFx({ b0, show: () => { unpick(set); if (set.emo && tab === 'emo') pick = set.emo; paintShop(); } }, shop, m, shut);
       });
-      shop.appendChild(m);
+      art(); shop.appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
-      if (one && one.c === 'emo' && canLoop()) buyLoop(m, one);
     }
     function buyLook(cat, id, c) {
       const it = CAT[cat].find((x) => x[0] === id), b0 = bal(); pull();
@@ -1451,7 +1497,7 @@
       if (!Object.keys(backImg).length) grabBacks();
       endLive();
       if (shop) shop.remove();
-      demoStop(); mix = {}; worn = {}; skip = {}; emoTap = false; cartN = 0; pick = pick0(); full = null; adOff = false; adBuy = '';
+      demoStop(); mix = {}; worn = {}; cartN = cart().length; pick = pick0(); full = null; adOff = false; adBuy = '';
       shop = document.createElement('div');
       shop.className = 'gzmp is-b is-pol gzsh-shop' + (EMX && EMX.ONE ? ' is-one' : '') + (MIX ? ' is-mix' : '');
       shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
@@ -1470,7 +1516,7 @@
         if (t) { if (tab === t.dataset.tab && tab === 'emo') return; demoStop(); goTab(t.dataset.tab); paintShop(); seeSel(); if (tab === 'emo') demoRun(340); return; }
         if (tl) {
           const id = tl.dataset.id;
-          if (tab === 'emo') { pick = id; emoTap = true; paintShop(); demoRun(); return; }
+          if (tab === 'emo') { pick = id; paintShop(); demoRun(); return; }
           pick = id === using(tab) ? null : id;   // 点图只是看：坡上换成这件，正在用的不动（2026-12-25 用户；12-24 那版是已有的点一下直接换上）
           paintShop(); return;
         }
@@ -1480,6 +1526,7 @@
         if (a.dataset.act === 'use') { wearAll({ [c1]: picked(c1) || d.use[c1] }); return; }
         if (a.dataset.act === 'useset') { wearAll(Object.fromEntries(owned().map((c) => [c, picked(c)]))); return; }
         if (a.dataset.act === 'cart') { openCart(); return; }
+        if (a.dataset.act === 'add') { addCart(tab, pick); return; }
         if (a.dataset.act === 'buy') { const id = picked(c1), it = CAT[c1].find((x) => x[0] === id); const c = costOf(it[2]); confirmBuy(c, () => {
           const b0 = buyLook(c1, id, c); if (b0 == null) return null;
           applyLooks(); return { b0, show: () => { unpick({ [c1]: id }); if (c1 === 'emo') pick = id; paintShop(); } }; }, { cat: c1, id, nm: it[1] + TAB_NAME[c1], was: it[2] }); return; }
