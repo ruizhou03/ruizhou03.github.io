@@ -65,12 +65,12 @@
   /* 等服务器的时候，键上的字换成三个依次跳的点（颜色随键上的字），回来了再换回去；等着的时候再点不算数。
    * wait(键, f) 回的就是 f 的结果；没有键（null）就只是 f()。头像这类不是键的：点盖在上面，底下还看得见（av）。
    * dots(键, 开 / 关) 只管样子，给自己管「等到什么时候」的地方用（邮箱验证码登录） */
-  function dots(b, on, av) {
+  function dots(b, on, av) {   // 标签名是自己起的：不吃各处写给键里 span / i 的样式
     if (on) {
       const s = getComputedStyle(b);
       if (!av) b.style.setProperty('--gzw', s.color);
       if (s.position === 'static') b.classList.add('gzw-rel');
-      b.insertAdjacentHTML('beforeend', '<span class="gzw-dots' + (b.clientWidth < 64 ? ' is-s' : '') + '" aria-hidden="true"><i></i><i></i><i></i></span>');
+      b.insertAdjacentHTML('beforeend', '<gz-dots class="gzw-dots' + (b.clientWidth < 64 ? ' is-s' : '') + '" aria-hidden="true"><gz-dot></gz-dot><gz-dot></gz-dot><gz-dot></gz-dot></gz-dots>');
       b.classList.add('gzw', av ? 'gzw-av' : 'gzw-key');
       b.setAttribute('aria-busy', 'true');
       return;
@@ -159,12 +159,12 @@ ${S} :is(.gz-actions, .gzmp-ra) > :is(.gz-btn, .gzmp-btn):active { transform: tr
 .gzw { pointer-events: none; } .gzw-rel { position: relative; }
 .gzw-key { color: transparent !important; opacity: 1 !important; } .gzw-key > :not(.gzw-dots) { visibility: hidden; }
 .gzw-dots { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }
-.gzw-dots i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--gzw, #fbf6ec); animation: gzw-dot 1s ease-in-out infinite; }
-.gzw-dots i:nth-child(2) { animation-delay: .14s; } .gzw-dots i:nth-child(3) { animation-delay: .28s; }
-.gzw-dots.is-s { gap: 4px; } .gzw-dots.is-s i { width: 5px; height: 5px; }
+.gzw-dots gz-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--gzw, #fbf6ec); animation: gzw-dot 1s ease-in-out infinite; }
+.gzw-dots gz-dot:nth-child(2) { animation-delay: .14s; } .gzw-dots gz-dot:nth-child(3) { animation-delay: .28s; }
+.gzw-dots.is-s { gap: 4px; } .gzw-dots.is-s gz-dot { width: 5px; height: 5px; }
 .gzw-av > .gzw-dots { border-radius: 50%; background: rgba(29, 27, 24, .5); }
 @keyframes gzw-dot { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .gzps-sc *, .gzps-k.is-sun .sun, .gzw-dots i { animation: none !important; transition: none !important; } }`;
+@media (prefers-reduced-motion: reduce) { .gzps-sc *, .gzps-k.is-sun .sun, .gzw-dots gz-dot { animation: none !important; transition: none !important; } }`;
   document.head.appendChild(css);
 
   root.GZPop = { dress, strip, pop, X, wait, dots, scene: () => SC };

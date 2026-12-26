@@ -86,6 +86,7 @@ body #sa-overlay .sa-submit:active:not(:disabled) { transform: translateY(2px); 
 body #sa-overlay .sa-resend, body #sa-overlay .sa-hint, body #sa-overlay .sa-divider { font-family: inherit; letter-spacing: .02em; }
 body #sa-overlay .sa-close { top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #1d1b18; background: #fffdf8; color: #1d1b18; display: grid; place-items: center; font-size: 18px; line-height: 1; }
 body #sa-overlay .sa-loading { border-radius: 18px; }
+body #sa-overlay .sa-card:has(.gzw) .sa-loading { display: none; }   /* 点的那颗键上在跳三个点 */
 
 /* 开局二选一：登录 / 游客进入（盖住「单机 / 联机」那排） */
 #gzCover.gzac-choose [data-cover-step="main"], html.gzac-choosing .gzme-chip { display: none !important; }
