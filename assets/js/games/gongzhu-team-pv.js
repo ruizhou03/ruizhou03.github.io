@@ -82,7 +82,7 @@
 .gzc.has-deck .gz-cover-title { margin: 0 0 6px; }
 .gzc.has-deck .gzwm-ch { width: 92px; height: 92px; }
 @media (min-width: 700px) and (min-height: 820px) { .gzc.has-deck .gztm-deck { --mw: 240px; } .gzc.has-deck .gzwm-ch { width: 116px; height: 116px; } .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: calc(50 * var(--svh, 1vh) - 350px); } }
-@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100 * var(--svh, 1vh) - 336px) / 1.333)); } }
+@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100 * var(--svh, 1vh) - 342px) / 1.333)); } }
 
 
 /* 开局单 */

@@ -304,6 +304,8 @@
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const t = document.getElementById('gzTable'); if (cur && t && (!box || t.clientWidth !== W || t.clientHeight !== H)) build(); }, 180); });
 
+  addEventListener('storage', (e) => { if (e.key !== KEY || off === (e.newValue === '0')) return; off = !off; if (want) set(want[0], want[1]); });   // 别的窗口里开 / 关了：这边跟着
+
   root.GongzhuLive = {
     set,
     on: () => !off,
