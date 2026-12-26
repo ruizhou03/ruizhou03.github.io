@@ -771,7 +771,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     chip.className = 'zmw-chip';
     chip.addEventListener('click', openProfile);
     chip.addEventListener('pointerdown', () => { profile().catch(() => null); });   // 按下就去拿，松手打开时已经在路上
-    chip.setAttribute('aria-label', T('ui.wallet.title', '金币'));
+    chip.setAttribute('aria-description', T('ui.wallet.title', '金币'));   // 不写 aria-label：会把里面的数盖掉，用读屏的人听不到还剩多少（2026-12-26 刁钻测试）
     chip.innerHTML = FISH + '<b></b><i class="zmw-dot" hidden></i><i class="zmw-cloud" role="button" aria-label="' + T('ui.wallet.resync', '金币还没同步，点一下再试') + '" hidden></i>';
     chip.hidden = true;
     cover.appendChild(chip);

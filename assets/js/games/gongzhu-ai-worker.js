@@ -4,31 +4,31 @@
  * tier 除了三档，还有对家组队的 teamEasy / teamNormal / teamHard（见 gongzhu-ai.js） */
 importScripts('/assets/js/games/gongzhu-rules.js' + self.location.search, '/assets/js/games/gongzhu-ai.js' + self.location.search);
 
-let netLoaded = false, v2Loaded = false, teamLoaded = false;
-function loadNets(tier) {
-  if ((tier === 'normal' || tier === 'teamNormal') && !netLoaded) {
-    try { importScripts('/assets/js/games/gongzhu-dmc.js' + self.location.search); } catch (_) { /* 退回 counting */ }
-    netLoaded = true;
-  }
-  // 高手：v2 网络权重（1.5MB，只在高手档才下；出牌筛牌和亮牌都用）；下不来就退回原来的纯搜索 / 模拟亮牌
-  if ((tier === 'hard' || tier === 'hardFull') && !v2Loaded) {
-    try { importScripts('/assets/js/games/gongzhu-v2net.js' + self.location.search); } catch (_) { /* 退回原高手 */ }
-    v2Loaded = true;
-  }
-  // 组队高手：专门练的网络（0.9MB）；下不来就退回原来的搜索
-  if (tier === 'teamHard' && !teamLoaded) {
-    try { importScripts('/assets/js/games/gongzhu-teamnet.js' + self.location.search); } catch (_) { /* 退回原来的组队高手 */ }
-    teamLoaded = true;
-  }
+// 每一档要用的网络权重。高手 1.5MB、组队高手 0.9MB，只在用得上的档才下；下不来就退回不用网络的算法（弱不少）
+const FILE = { normal: 'gongzhu-dmc.js', teamNormal: 'gongzhu-dmc.js', hard: 'gongzhu-v2net.js', hardFull: 'gongzhu-v2net.js', teamHard: 'gongzhu-teamnet.js' };
+const got = {};   // 文件 → true = 下好了；数字 = 没下成的时刻
+let bots = {};    // 配好的机器人
+/* 没下成的不是就此算了：每一局开头（again）再下一次。以前断过一下网，到关掉页面为止都是退下来的笨机器人（2026-12-26 刁钻测试第二十九轮）。
+ * 只在开局时补：下文件时整条线程都在等，出牌出到一半去下，网不好会让人干等 */
+function loadNet(file, again) {
+  if (!file || got[file] === true || (got[file] && !(again && performance.now() - got[file] > 20000))) return;
+  try {
+    importScripts('/assets/js/games/' + file + self.location.search);
+    got[file] = true; bots = {};   // 之前没有网络时配的那几个不要了
+  } catch (_) { got[file] = performance.now(); }
+}
+function bot(kind, tier) {
+  const set = GongzhuAI[kind], k = kind + tier;
+  return bots[k] || (bots[k] = (set[tier] || set.normal)());
 }
 self.onmessage = function (e) {
   const { id, kind, round, seat, tier, seed } = e.data;
   /* 预热（2026-12-13，国内开局卡）：主菜单停着、或刚点开局发牌时就先把这一档的网络下好，
-   * 不再等到机器人第一次出牌才同步下 1.5MB（国内要卡十几秒）。不回消息 */
-  if (kind === 'warm') { (e.data.tiers || [tier]).forEach(loadNets); return; }
-  loadNets(tier);
+   * 不再等到机器人第一次出牌才同步下 1.5MB（国内要卡十几秒）。每一局开头也来一次，顺便补上回没下成的。不回消息 */
+  if (kind === 'warm') { new Set((e.data.tiers || [tier]).map((t) => FILE[t]).concat(Object.keys(got))).forEach((f) => loadNet(f, true)); return; }
+  loadNet(FILE[tier]);
   const rng = GongzhuRules.makeRng(seed);
-  if (kind === 'expose') { self.postMessage({ id, cards: GongzhuAI.exposerForTier(tier)(round, seat, rng) }); return; }
-  const card = GongzhuAI.policyForTier(tier)(round, seat, rng);
+  if (kind === 'expose') { self.postMessage({ id, cards: bot('EXPOSERS', tier)(round, seat, rng) }); return; }
+  const card = bot('TIERS', tier)(round, seat, rng);
   self.postMessage({ id, card });
 };
