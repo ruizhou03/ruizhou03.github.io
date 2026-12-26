@@ -524,6 +524,10 @@ html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
   #gzTable.is-qing .gz-center::after, .gzsh-full.is-qing .c0::after { content: ''; position: absolute; z-index: calc(var(--z-fx, 1) + 1); width: 7.1vh; height: 5.27vh; background: url(/assets/images/gongzhu/felt/qing-sprig.svg?v=1) 0 0 / 100% 100% no-repeat; pointer-events: none; }
   #gzTable.is-qing .gz-center::after { left: calc(50% + var(--tu) / 2 - 1.72vh); bottom: calc(max(2%, 50% - var(--th) * 1.9) - 3.67vh); translate: 0 var(--gzr-dv, 0px); }
   .is-tutorial #gzTable.is-qing .gz-center::after, #gzTable.is-tutorial.is-qing .gz-center::after { content: none; }   /* 教程里桌心要放讲解的字 */
+  /* 桌上没有我出的牌就不画：联机等人页 / 两局之间的「准备」、小屏的「明牌」「出牌」正好也在这儿，花枝会盖在键上（2026-12-26 刁钻测试）。认不得 :has 的旧浏览器至少收掉前两处 */
+  .gz-app:is(.is-lobby, .gzr2-on) #gzTable.is-qing .gz-center::after { content: none; }
+  #gzTable.is-qing .gz-center:not(:has(.gz-slot-0 .gz-card))::after { content: none; }
+  .gzh-paused #gzTable.is-qing .gz-center::after { z-index: 29; }   /* 暂停那层纱是 30：别从纱上面透出来 */
   .gzsh-full.is-qing .c0::after { left: calc(100% - 1.72vh); top: calc(100% - 1.6vh); }
 }
 /* 尺寸照牌桌量的：手牌宽 --fu（390 屏 49px，最大 78px），桌上的牌大两成，对手头像 34px 在顶栏下面，我在手牌左上 */

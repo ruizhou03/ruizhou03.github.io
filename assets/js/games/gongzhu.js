@@ -7926,8 +7926,10 @@
     online.mySeat = view;
     online.watching = spec;
     els.app.classList.toggle('is-watching', spec);
+    const was = [NAMES, AVATARS];
     NAMES = [0, 1, 2, 3].map((l) => (l === 0 && !spec ? (me && me.nick) || '我' : (playerAt(srv(l)) || { nick: '空位' }).nick));   // 12-13 用户：联机自己也显示自己的名字（同单机），不写「我」
     AVATARS = [0, 1, 2, 3].map((l) => avatarOf(l === 0 && !spec ? me : playerAt(srv(l))));
+    if (!moved && online.inGame && match && match.online) dlgSeats(was[0], was[1]);
     renderWatchUi();
     syncSocialUi();
     if (hostPv) hostPv.onState(st);
@@ -8313,6 +8315,15 @@
     onlineAct('play', Object.assign({ card }, at));
   }
 
+  /* 结算页 / 领奖台开着时有人改名字、换头像：牌桌上换了，盖在上面的这一页也跟着换（2026-12-26 刁钻测试） */
+  function dlgSeats(names, faces) {
+    for (let l = 0; l < 4; l++) {
+      const at = '[data-seat="' + l + '"]', all = (q, f) => els.dialog.querySelectorAll(q).forEach(f);
+      if (names[l] !== NAMES[l]) all(at + ' :is(.gzb-nt, .gz-fin-nt)', (n) => { n.textContent = NAMES[l]; });
+      if (faces[l] !== AVATARS[l]) all(at + ' :is(.gzb-av, .gz-fin-face), .gztm-av' + at + ' > i', (n) => { const h = faceHtml(AVATARS[l]); n.innerHTML = match.team ? TM.dress(h, l % 2) : h; });
+    }
+  }
+
   /* 牌桌上的名字 / 头像 / 状态小签：掉线、已离开（机器人代打）；托管是头像右下角的小机器人 */
   const EYE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   function renderOnlineBadges() {
@@ -8362,7 +8373,7 @@
       const on = !human ? '' : !mine && g.rev && g.rev[p.seat] ? 'rev' : (mine ? online.readySent : g.ready && g.ready[p.seat]) ? 'rdy' : '';
       const m = readyMark(av, on);
       const eb = av.querySelector('.gz-eyes');
-      if (m) m.classList.toggle('is-low', !!(eb && !eb.hidden));   // 右上角已经有「眼睛 + 数字」（有人观战）：小勾让到右下角
+      if (m) m.classList.toggle('is-low', !l && !!(eb && !eb.hidden));   // 我头像正上方有「眼睛 + 数字」（有人观战）：小勾让到右下角；别家的眼睛在左下角，不用让
       const row = els.dialog.querySelector('.gzb-row[data-seat="' + l + '"] .gzb-avw');   // 结算页盖住了牌桌：那一行的头像上也挂
       if (row) readyMark(row, on);
     }
@@ -8700,6 +8711,7 @@
     const img = f.querySelector('img[data-qr]');
     if (img && !img.src) { try { img.src = window.GamesShell.QR.toCanvas(NET.inviteUrl(online.code), { scale: 6, margin: 2, dark: '#1d1b18', light: '#fffdf8' }).toDataURL(); } catch (_) { qr = false; if (f === lbFlip) lbQr = false; else rcQr = false; } }
     f.classList.toggle('is-qr', qr);
+    if (f === lbFlip) f.parentElement.classList.toggle('is-qr', qr);   // 等人页：矮屏上让出规则那排的位置（gongzhu-room-pv.css）
     const inv = f.querySelector('.gzrc-inv'), qb = f.querySelector('.gzrc-qrbox'), sw = f.querySelector('.gzrc-swap');
     inv.querySelectorAll('button').forEach((b) => { b.tabIndex = qr ? -1 : 0; });
     qb.tabIndex = qr ? 0 : -1;
