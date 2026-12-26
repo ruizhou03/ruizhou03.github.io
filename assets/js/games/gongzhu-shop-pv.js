@@ -329,7 +329,7 @@
         if (d.x2m && d.x2m === m.seed && !m.x2 && !m.online) m.x2 = 1;   // 拿掉加倍卡之前付过、还没打完的那一盘：照样 ×2 算完
       }
       if (vipSt() !== vipWas) relookAll();
-      paintSeat(m); paintFrame(); paintTag(); paintVn(m);
+      paintSeat(m); paintTag(); paintVn(m);
     }
     /* ?gzvn2=a|b（2026-12-14 预览，用户：联机里会员要不要特殊标志、昵称字体会不会变）。
      * 现网：只有自己屏幕上自己的名字变金（.gzsh-vip #gzSeat0），别人看不到——会员只记在本机，服务器不知道谁是会员。
@@ -396,23 +396,9 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); if (GZVC) openVc(); else { openShop(); setTimeout(goVip, 60); } });
       r.appendChild(b);
     }
-    /* 头像框（2026-12-13 用户：牌桌上头像套框像土星、太臃肿，影响牌桌）：牌桌上一律不画，只套在「我的」那个大头像外面 */
-    function paintFrame() {
-      document.querySelectorAll('#gzSeat0 .gzsh-sframe').forEach((f) => f.remove());
-      const av = document.querySelector('.gzmp:not(.gzsh-shop) .gzmp-av');
-      const id0 = d.use.frame, id = id0 === 'vip' && !vipOn() ? 'none' : id0;
-      if (!av) return;
-      const host = av.parentElement;
-      let f = host.querySelector(':scope > .gzsh-pframe');
-      if (id === 'none') { if (f) f.remove(); host.classList.remove('gzsh-hasframe'); return; }
-      if (!f) { f = document.createElement('span'); f.className = 'gzsh-pframe'; host.appendChild(f); }
-      host.classList.add('gzsh-hasframe');
-      const L = av.offsetLeft + 'px', T = av.offsetTop + 'px', W = av.offsetWidth + 'px';
-      if (f.style.left !== L) f.style.left = L;
-      if (f.style.top !== T) f.style.top = T;
-      if (f.style.width !== W) { f.style.width = W; f.style.height = W; }
-      if (f.dataset.id !== id) { f.dataset.id = id; f.innerHTML = frameSvg(id); }
-    }
+    /* 头像框（2026-12-13 用户：牌桌上头像套框像土星、太臃肿，影响牌桌）：牌桌上一律不画，只套在自己的大头像外面。
+     * 原来套在「我的」顶上，那一页 12-23 拆掉以后框就哪儿都看不见了（2026-12-26 刁钻测试）：现在套在菜单顶上那个头像外面，gongzhu-mn-pv.js 摆菜单时来要 */
+    frameNow = () => { const id = using('frame'); return FRAME_SVG[id] ? frameSvg(id) : ''; };
     /* 加倍（2026-12-13 用户：歪着的「×2」章不好看）：分数后面跟一枚小红签「×2」，跟分数同一行，表示这一盘输赢 ×2 */
     function paintSeat(m) {
       const tot = document.querySelector('#gzSeat0 .gz-total');
@@ -1706,13 +1692,13 @@
   let syncAllNow = null;
   const syncAll = () => { if (syncAllNow) syncAllNow(); };
   syncAll.ready = () => !!syncAllNow;
-  let grantNow = null, giveNow = null, ownNow = () => false, cardNow = () => '', vcOpen = () => {}, everNow = () => false, pourNow = null;
+  let grantNow = null, giveNow = null, ownNow = () => false, cardNow = () => '', frameNow = () => '', vcOpen = () => {}, everNow = () => false, pourNow = null;
 
   let vipNow = () => false;
   let noteNow = () => {};
   let rateNow = () => ({ sg: 1.2, tk: 1.2, off: 0.9 });
   let mkCapNow = () => 1;
   let namesNow = () => {};
-  root.GongzhuShopPv = { create, syncAll, felt: feltCss, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), names: () => namesNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), give: (cat, id) => (giveNow ? giveNow(cat, id) : false), own: (cat, id) => ownNow(cat, id), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow(),
+  root.GongzhuShopPv = { create, syncAll, felt: feltCss, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), names: () => namesNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), give: (cat, id) => (giveNow ? giveNow(cat, id) : false), own: (cat, id) => ownNow(cat, id), card: (i) => cardNow(i), frame: () => frameNow(), openVc: () => vcOpen(), ever: () => everNow(),
     get pour() { return pourNow; } };   // 开局收门票借同一段动画（gongzhu.js feeFx）
 })(window);

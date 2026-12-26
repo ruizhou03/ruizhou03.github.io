@@ -85,6 +85,10 @@
 .gzmn .gzmn-gid.is-ok { color: #3f7a52; }
 .gzmn .gzmn-re { flex: none; align-self: center; width: auto; margin-top: 5px; padding: 0 16px; font-size: 14px; font-weight: 700; line-height: 30px; border-radius: 16px; border: 1.4px solid #b4392c; color: #b4392c; }   /* 登录掉了才有 */
 .gzmn-me.is-vip > i { border-color: #c9962f; box-shadow: 0 0 0 1.5px #fffdf8, 0 0 0 2.8px #d9b45c; }
+/* 头像框：框比头像大一圈套在外面，头像自己的墨边和会员金圈就不画了 */
+.gzmn .gzmn-me > i.has-fr { position: relative; overflow: visible; border: 0; box-shadow: none; margin: 4px 8px 6px; }
+.gzmn-me > i.has-fr > svg:first-child { border-radius: 50%; }
+.gzmn-me > i.has-fr > .gzsh-frame { position: absolute; inset: -11%; width: 122%; height: 122%; }
 .gzmn-me.is-vip b { color: #a57a1f; }
 .gzmn-hd { flex: none; display: flex; flex-direction: column; }
 .gzmn-hd + hr { margin-top: 10px; }
@@ -161,8 +165,9 @@
   const nickNow = () => ls('gs.nick.v1') || J('gz.profile.v1').nick || '我';
   const guest = () => !(window.SiteAuth && window.SiteAuth.isLoggedIn()) && /^游客\d{6}$/.test(nickNow());   // 默认名的游客：登录了才能改名字头像
   const headHtml = () => {
-    const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1'), A = window.GongzhuAcct;
-    return '<button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + (guest() ? ' is-guest' : '') + '" data-k="me" aria-label="' + (guest() ? '登录' : '改名字和头像') + '"><i>' + (av ? av.innerHTML : '') + '</i><span><b>' + esc(nickNow()) + G.svg('pen') + '</b></span></button>' +
+    const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1'), A = window.GongzhuAcct, S = window.GongzhuShopPv;
+    const fr = S && S.frame ? S.frame() : '';   // 商店里用着的头像框
+    return '<button type="button" class="gzmn-me' + (vipDays() ? ' is-vip' : '') + (guest() ? ' is-guest' : '') + '" data-k="me" aria-label="' + (guest() ? '登录' : '改名字和头像') + '"><i' + (fr ? ' class="has-fr"' : '') + '>' + (av ? av.innerHTML : '') + fr + '</i><span><b>' + esc(nickNow()) + G.svg('pen') + '</b></span></button>' +
       (gid ? '<button type="button" class="gzmn-gid" data-gcopy data-v="' + esc(gid) + '" aria-label="复制拱猪号">拱猪号 ' + esc(gid) + '<i>' + IC.copy + '</i></button>' : '') +   // 点了复制：gongzhu-acct-pv.js 认 data-gcopy
       (A && A.lapsed && A.lapsed() ? '<button type="button" class="gzmn-re" data-k="re">重新登录</button>' : '');   // 登录掉了、进度还在：不弹窗，放这里（用户 2026-12-25）
   };
