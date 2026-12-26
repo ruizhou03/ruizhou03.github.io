@@ -101,6 +101,7 @@ body_class: gz-fullscreen
     setTimeout(function () {
       var x = document.createElement('link');
       x.rel = 'stylesheet';
+      x.media = 'print'; x.onload = function () { x.sheet.media.mediaText = 'all'; };   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
       x.href = base + (base.indexOf('?') < 0 ? '?' : '&') + 'gzr=' + n;
       l.parentNode.insertBefore(x, l.nextSibling);   // 插在原位置，层叠顺序不变
     }, n * 800);

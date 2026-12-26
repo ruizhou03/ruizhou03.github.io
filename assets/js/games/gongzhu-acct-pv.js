@@ -1700,7 +1700,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // 样式
   const css = document.createElement('link');
-  css.rel = 'stylesheet';
+  css.rel = 'stylesheet'; css.media = 'print'; css.fetchPriority = 'high';   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
+  css.onload = () => { css.sheet.media.mediaText = 'all'; };
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
   root.GongzhuAcct = { sync, push, askLogin, login, lapsed, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };

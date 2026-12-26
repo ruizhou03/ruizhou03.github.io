@@ -7380,12 +7380,21 @@
     }
   }
 
+  /* 后来才加的样式表（2026-12-26 用户：进来时加载页会闪出主页面的东西）。苹果手机上，只要有一份样式表还在下，这段时间里新写进页面的样式就全都先不算：
+   * 菜单键、签到 / 任务 / 商店没有样式就露了出来，还把字标和进度条挤歪。先标成「打印用」，浏览器就不为它停；下好了再改成生效。
+   * 改 sheet 上的 media，别改标签上的：改标签的话苹果会重新下一遍。gongzhu-acct-pv.js / gongzhu-id-pv.js 结尾、index.html 样式表重下那段是同一个写法 */
+  function lateCss(name) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.media = 'print'; css.fetchPriority = 'high';
+    css.onload = () => { css.sheet.media.mediaText = 'all'; };
+    css.href = '/assets/css/gongzhu-' + name + '.css?v=' + (window.GZ_BUILD || VERSION);
+    document.head.appendChild(css);
+  }
+
   /* 预览模块（?gzhost=）：按需加载，拿到的是一组读状态 / 发动作 / 画弹框的接口，不直接碰这里的变量 */
   function loadHostPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
-    const css = document.createElement('link');
-    css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-host-pv.css' + v;
-    document.head.appendChild(css);
+    lateCss('host-pv');
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-host-pv.js' + v;
     js.onload = () => {
@@ -7417,9 +7426,7 @@
   if (GZHL) document.documentElement.classList.add('gzhl-' + GZHL);
   function loadShopPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
-    const css = document.createElement('link');
-    css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-shop-pv.css' + v;
-    document.head.appendChild(css);
+    lateCss('shop-pv');
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-shop-pv.js' + v;
     js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online,
@@ -7433,11 +7440,7 @@
 
   function loadRimPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
-    if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-rim-pv.css"]')) {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-rim-pv.css' + v;
-      document.head.appendChild(css);
-    }
+    if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-rim-pv.css"]')) lateCss('rim-pv');
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-rim-pv.js' + v;
     js.onload = () => {
@@ -9335,11 +9338,7 @@
   }
   function loadRoomPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
-    if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-room-pv.css"]')) {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-room-pv.css' + v;
-      document.head.appendChild(css);
-    }
+    if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-room-pv.css"]')) lateCss('room-pv');
     roomPvReady = new Promise((done) => {
       const js = document.createElement('script');
       js.src = '/assets/js/games/gongzhu-room-pv.js' + v;
