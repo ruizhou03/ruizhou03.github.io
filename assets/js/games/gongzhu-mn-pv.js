@@ -182,6 +182,7 @@
   let ret = false; try { ret = !!sessionStorage.getItem(RET); } catch (_) { /* */ }
   const setRet = (on) => { ret = on; try { if (on) sessionStorage.setItem(RET, '1'); else sessionStorage.removeItem(RET); } catch (_) { /* */ } };
   const paged = () => [...document.querySelectorAll('.gzmp.is-on')].some((e) => e.getClientRects().length);
+  const byCode = (e) => !e.isTrusted && !e.detail;   // 代码里 .click() 的；苹果上漏掉、gongzhu-tap.js 替补的那一下 detail = 1，算人点的
   function backTo() {
     if (!ret || paged()) return;   // 会员中心叠在商店上这种：还剩一页，等它也返回
     setRet(false);
@@ -189,12 +190,12 @@
     if (cv && !cv.hidden && !pan) openMenu(true);
   }
   document.addEventListener('click', (e) => {
-    if (!ret || !e.isTrusted) return;
+    if (!ret || byCode(e)) return;
     if (e.target.closest('#gzCover')) { setRet(false); return; }
     if (e.target.closest('.gzmp-x')) setTimeout(backTo, 0);   // 等那一页自己先关
     else setTimeout(() => { if (ret && !paged()) setRet(false); }, 450);
   }, true);
-  document.addEventListener('keydown', (e) => { if (ret && e.key === 'Escape') setTimeout(backTo, 0); }, true);
+  window.addEventListener('keydown', (e) => { if (ret && e.key === 'Escape') setTimeout(backTo, 0); }, true);   // 挂 window：流水页在 document 上收 Esc 时会拦下后面的，这里就不知道它关了
   function close(slow) {
     if (!pan) return;
     const p = pan, b = bg; pan = bg = null;
@@ -204,6 +205,15 @@
       setTimeout(() => { p.remove(); b.remove(); }, 230);
     }, slow ? 330 : 0);
   }
+  function keys(e) {
+    if (!pan) return;   // 回车点完一行，菜单已经收了，按住没松又来一下
+    if (e.key === 'Escape') { close(); btn.focus(); return; }
+    const bs = [...pan.querySelectorAll('button')], i = bs.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (d) { e.preventDefault(); bs[(i + d + bs.length) % bs.length].focus(); }
+  }
+  // 菜单上开的小窗（改名字、切换账号）关掉以后焦点落在 body 上，按键到不了菜单：露在最上面的是菜单，就还归它管
+  const bare = () => { const r = pan.getBoundingClientRect(), e = document.elementFromPoint(r.left + 6, r.top + r.height / 2); return !!e && pan.contains(e); };
+  window.addEventListener('keydown', (e) => { if (pan && e.target === document.body && bare()) keys(e); }, true);
   function openMenu(now) {   // now：从整页返回，直接摆好、不滑
     if (pan) { close(); return; }
     const SW = window.GongzhuSw, it = (k, ic, t, x) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (x || '') + '</button>', tl = (k, ic, t) => '<button type="button" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>', vd = vipDays();
@@ -221,12 +231,7 @@
     btn.classList.add('is-x'); paint(); drag(pan);
     bg.addEventListener('click', () => close());
     pan.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || !pan) return; const k = b.dataset.k; if (isPage(k)) { top0 = pan.firstChild.scrollTop; setRet(true); close(true); } GO[k](); });
-    pan.addEventListener('keydown', (e) => {
-      if (!pan) return;   // 回车点完一行，菜单已经收了，按住没松又来一下
-      if (e.key === 'Escape') { close(); btn.focus(); return; }
-      const bs = [...pan.querySelectorAll('button')], i = bs.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-      if (d) { e.preventDefault(); bs[(i + d + bs.length) % bs.length].focus(); }
-    });
+    pan.addEventListener('keydown', keys);
     if (now) { pan.tabIndex = -1; pan.focus({ preventScroll: true }); } else pan.querySelector('button').focus({ preventScroll: true });
   }
   // 菜单留在弹窗底下时：选了教程就上牌桌了（封面收起），菜单跟着撤；登上了账号也撤，把主页面让给「登录成功」那几张
@@ -266,7 +271,7 @@
       btn.addEventListener('click', () => openMenu());
       watchLeave(cv);
       // 余额点开就是流水；别的模块用代码点它（绑完邮箱回来…）照旧开「我的」
-      chip.addEventListener('click', (e) => { if (!e.isTrusted || !Me().ledger) return; e.stopImmediatePropagation(); Me().ledger(); }, true);
+      chip.addEventListener('click', (e) => { if (byCode(e) || !Me().ledger) return; e.stopImmediatePropagation(); Me().ledger(); }, true);
     }
     const op = pan ? '1' : '0', ns = badge('sign'), nt = badge('task'), nn = nw() ? 'n' + nwN() : '';
     if (pan) { const h = headHtml(); if (h !== headSig) { headSig = h; head.innerHTML = h; fitName(head); } }   // 改了名字 / 头像、刚分到拱猪号：菜单头当场换
