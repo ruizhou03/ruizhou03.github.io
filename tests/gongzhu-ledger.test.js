@@ -209,3 +209,14 @@ test('开盘时手机日期错到后一天、打到一半改回来：还是一�
   assert.deepEqual(b.items.map((x) => [x.name, x.n, x.bal]), [['普通场', 1100, 11100], ['新手礼', 10000, 10000]]);
   assert.equal(b.items[0].rounds, 3);
 });
+
+test('手机日期跑到前面去、记了好几笔再改回来：改回来以后新记的照自己的日子算，不跟着算到错的那天（2026-12-26 刁钻测试第十轮）', () => {
+  const far = (m) => new Date(2027, 1, 3, 9, m).getTime(), led = [[at(20, 10), '新手礼', 10000], [at(21, 9), '签到', 300],
+    [far(0), '签到', 300], [far(1), '看视频', 200], [far(2), '看视频', 200], [far(3), '看视频', 200], [far(4), '救济粮', 1000]];
+  const back = L.build(acct(led), at(21, 10));   // 刚改回来：那几笔照旧算今天
+  assert.equal(L.view(back, 'd1', at(21, 10)).net, 2200);
+  const b = L.build(acct(led.concat([[at(22, 9), '签到', 400], [at(23, 9), '签到', 400]])), at(23, 10)), v = L.view(b, 'd1', at(23, 10));
+  assert.equal(v.net, 400);
+  assert.deepEqual(b.items.slice(0, 2).map((x) => [x.t, x.n]), [[at(23, 9), 400], [at(22, 9), 400]]);
+  assert.equal(b.items[2].t, at(21, 9));   // 日期错的那几笔跟着它前面那笔
+});
