@@ -66,6 +66,21 @@
       (Lv ? '<div class="gzst-ls"><h3>画面</h3><ul>' + sw('live', '桌布动效', Lv.on(), 'data-live') + '</ul></div>' : '') +
       (Id && Id.hasPw && Id.hasPw() ? '<div class="gzst-ls"><h3>账号</h3><ul>' + goRow('pw', '修改密码') + '</ul></div>' : '') + '<i class="gzst-end" aria-hidden="true">' + k.tuft(.14, 22, 22) + k.tuft(.88, 34, 24) + k.tuft(.32, 96, 24) + '<span class="sh">' + ((root.GongzhuSocial || {}).SHEEP_B || '') + '</span></i><p class="gzst-ver">版本 ' + VER + '</p>');
     Z.bind(p.querySelector('.gzmp-body'));
+    // 折叠屏展开 / 合上、平板转向、电脑拖窗口：这块屏幕上的牌变大变小，坡上三张和底下那手牌跟着重摆（2026-12-26：合上以后那手牌还是大屏的尺寸，两头被切掉）
+    // 牌多宽是 gongzhu.js onResize 等窗口停下来才量的（80 毫秒一次、再过 320 毫秒复核一次），这里跟在它后面
+    let timer = 0;
+    const fit = () => {
+      if (page !== p) return;
+      p.querySelector('.gzdy').style.setProperty('--ch', f(Z.u('l') * 1.44) + 'px');
+      p.querySelectorAll('.sz').forEach((b) => { b.style.setProperty('--c', f(Z.u(b.dataset.hs) * 1.44) + 'px'); b.querySelector('.gz-card').outerHTML = card(b.dataset.hs); });
+      p.querySelector('.gzst-hand').innerHTML = Z.hand(Z.now());
+    };
+    const later = () => {
+      clearTimeout(timer);
+      if (page !== p) { root.removeEventListener('resize', later); return; }
+      timer = setTimeout(() => { fit(); timer = setTimeout(fit, 340); }, 120);
+    };
+    root.addEventListener('resize', later);
     const go = p.querySelector('[data-go="pw"]');
     if (go) go.addEventListener('click', () => Id.pwDialog());
     const lv = p.querySelector('[data-live]');

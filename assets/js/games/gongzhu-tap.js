@@ -9,7 +9,7 @@
  *    「购买」的确认窗一闪就没、「‹」一下退两层、「商店」点进了流水页、「单机」直接开局付了门票。
  *    原来那颗键已经不在手指底下了，紧跟着落在同一个地方的点按就收掉；键还在原地的（开关、加减、出牌）照样每下都算。以后新加的键不用管这件事。
  * ④ 电脑键盘（2026-12-26 排查）：点开弹窗以后，焦点还停在底下那颗键上，再按回车 / 空格就又开一张，叠上好几层要一张张关。
- *    键已经被别的东西整个盖住了，回车 / 空格就不算。 */
+ *    键已经被别的东西整个盖住了，回车 / 空格就不算；按 Tab 也不会走到底下那层去。以后新加的整页 / 弹窗不用管这件事。 */
 (function () {
   'use strict';
   if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
@@ -162,6 +162,33 @@
     const at = [[x, y], [r.left + 6, y], [r.right - 6, y], [x, r.top + 4], [x, r.bottom - 4]].filter(([a, b]) => a >= 0 && b >= 0 && a < innerWidth && b < innerHeight);
     return !!at.length && at.every(([a, b]) => { const h = document.elementFromPoint(a, b); return !!h && !k.contains(h); });   // 滚到屏幕外的不算盖住
   }
+
+  // Tab 也一样：整页 / 菜单 / 弹窗盖着的时候，焦点会一颗颗走过底下那层看不见的键（2026-12-26 排查）。盖住的直接跳过，走到头就绕回上面这层的第一颗
+  const STOPS = 'a[href], button, input, textarea, select, summary, [tabindex]';
+  function covered(k) {
+    // 滚到屏幕外的键：看装着它、还露在屏幕上的那一块有没有被盖住
+    for (let el = k; el && el !== document.body; el = el.parentElement) {
+      const r = el.getBoundingClientRect(), l = Math.max(r.left, 0), t = Math.max(r.top, 0), R = Math.min(r.right, innerWidth), B = Math.min(r.bottom, innerHeight);
+      if (R - l < 2 || B - t < 2) continue;
+      const x = (l + R) / 2, y = (t + B) / 2;
+      return ![[x, y], [l + 6, y], [R - 6, y], [x, t + 4], [x, B - 4]].some(([a, b]) => { const h = document.elementFromPoint(a, b); return !!h && (el.contains(h) || h.contains(el)); });
+    }
+    return false;
+  }
+  function tabOn(back, stay) {   // stay：焦点已经落好了，只在落错地方时才挪
+    const all = [...document.querySelectorAll(STOPS)].filter((x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length && getComputedStyle(x).visibility === 'visible');
+    if (back) all.reverse();
+    const i = all.indexOf(document.activeElement);
+    if (stay && (i < 0 || !covered(all[i]))) return false;
+    if (i >= 0 && i + 1 < all.length && !covered(all[i + 1])) return false;   // 本来就会走到对的地方：交给浏览器
+    if (i < 0 || i + 1 >= all.length) { if (!all.some(covered)) return false; }   // 什么都没盖着：照常走出网页
+    const to = all.slice(i + 1).concat(all.slice(0, i + 1)).find((x) => !covered(x));
+    if (!to) return false;
+    to.focus();
+    return true;
+  }
+  addEventListener('keydown', (e) => { if (e.key === 'Tab' && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey && tabOn(e.shiftKey)) e.preventDefault(); });
+  addEventListener('keyup', (e) => { if (e.key === 'Tab') tabOn(e.shiftKey, true); });   // 从地址栏那边按进网页来的，按下那一下网页收不到
 
   // 重画以后怎么认出「同一个键」：有 id 认 id，不然认标签 + 全部 data-*
   function twinSel(k) {

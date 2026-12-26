@@ -1112,7 +1112,7 @@
   }
   let sizeW = 0;   // 上次量尺寸时的窗口宽度（牌局里宽度变化不到 40px 不重算，见 onResize）
   let squeezedH = 0;   // 上次量尺寸时因为放不下把牌缩小了：记下当时的窗口高度（没缩是 0）。之后窗口变高了要重量，见 resizeNow
-  function solveSize() {
+  function solveSize(quiet) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
     const w = els.table.clientWidth - 20;
@@ -1122,16 +1122,25 @@
     const byW = w / (12 * (portrait ? 0.5 : 0.6) + 1 + 0.5);
     const byH = portrait ? h / 8.4 : h / 6.6;
     let u = Math.max(38, Math.min(78, byW, byH));
-    els.app.style.setProperty('--u', u.toFixed(1) + 'px');
+    // 手牌还是按上次的大小摆着的：量的时候手牌的高度先跟着新牌面走、左右位置先不算（量完 renderHand 才重摆）。
+    // 不然电脑上打着牌把窗口拉小，先按旧位置量成「放不下」缩到最小，再量又当成放得下，手牌下半截被切掉（2026-12-26 刁钻测试第四轮）
+    const put = () => {
+      els.app.style.setProperty('--u', u.toFixed(1) + 'px');
+      els.hand.style.setProperty('--hu', (u * handScale()).toFixed(1) + 'px');   // 手牌大小选「大」时按大的量
+    };
+    els.hand.style.overflow = 'hidden';
+    put();
     // 按公式算出来还放不下（各种奇怪的窗口比例）：牌面一档档缩小再试；缩到底还放不下，就请对方转屏 / 调窗口
     let squeezed = false;
     for (let k = 0; k < 16 && !tableFits() && u > 30; k++) {
       u = Math.max(30, u * 0.93);
-      els.app.style.setProperty('--u', u.toFixed(1) + 'px');
+      put();
       squeezed = true;
     }
     squeezedH = squeezed ? h : 0;
-    showFitHint(!tableFits());
+    const fits = tableFits();
+    els.hand.style.overflow = '';
+    if (fits || !quiet) showFitHint(!fits);
   }
   function tableFits() {
     const t = els.table;
@@ -1827,6 +1836,17 @@
       // 2026-12-15 用户：联机里有人被托管、退出房间进单机后，同一座位的机器人还挂着托管小标——
       // 座位节点是复用的，innerHTML 重建不会摘掉联机时 renderOnlineBadges 加在座位上的 is-auto。重建时按本机状态重新定（?gzseat=0 回旧）
       if (GZSEAT) el.classList.toggle('is-auto', !online && s === 0 && autopilot);
+    });
+    fitSoon();
+  }
+  /* 牌多大是打开网页时量的，那时四家还是空位、比坐满了矮：窗口矮的（安卓分屏、电脑矮窗口）一开局就把手牌底下挤出屏幕。
+   * 坐好以后看一眼，放不下才重量（2026-12-26 刁钻测试第四轮） */
+  let fitRaf = 0;
+  function fitSoon() {
+    cancelAnimationFrame(fitRaf);
+    fitRaf = requestAnimationFrame(() => {
+      if (coverOn || !match || typing() || tableFits()) return;
+      solveSize(true); renderHand(); refitCaps();
     });
   }
 
