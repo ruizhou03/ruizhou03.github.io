@@ -31,7 +31,6 @@
 .gzmn-btn::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
 .gzmn-btn svg { width: 24px; height: 24px; }
 .gzmn-btn:active { transform: translateY(2px); box-shadow: none; }
-.gz-cover:has(.gz-cover-load:not([hidden])) :is(.gzmn-btn, .gzmn-row) { opacity: 0; pointer-events: none; }
 .gz-kb-up :is(.gzmn-btn, .gzmn-row) { opacity: 0; pointer-events: none; }
 .gzmn-n { font: 700 12px/18px 'GZ Num', Georgia, serif; font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d4463a; color: #fff; text-align: center; box-sizing: border-box; font-variant-numeric: lining-nums; }
 .gzmn-row i .gzmn-n { position: absolute; top: -5px; right: -6px; box-shadow: 0 0 0 2.5px #f3eee3; }
@@ -237,7 +236,7 @@
   // 菜单留在弹窗底下时：选了教程就上牌桌了（封面收起），菜单跟着撤；登上了账号也撤，把主页面让给「登录成功」那几张
   function drop() { if (!pan) return; const p = pan, b = bg; pan = bg = null; btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('is-x'); p.remove(); b.remove(); paint(); }
   function watchLeave(cv) {
-    new MutationObserver(() => { if (cv.hidden) drop(); }).observe(cv, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => { if (cv.hidden) drop(); else paint(); }).observe(cv, { attributes: true, attributeFilter: ['hidden'] });
     const A = window.SiteAuth, on = () => !!(A && A.isLoggedIn());
     let was = on();
     if (A && A.onChange) A.onChange(() => { const n = on(); if (n && !was) close(); was = n; });
@@ -265,6 +264,9 @@
   function paint() {
     const cv = cover(), f = foot(), chip = q('.gzme-chip');
     if (!cv || !f || !chip) return;
+    /* 在打牌（主页面藏着）就不用管菜单和红数字，回到主页面那一下 watchLeave 会叫（2026-12-26 刁钻测试第六轮）：以前牌桌上每动一下都来重算「能领几样」，
+     * 要把整本流水读六七遍——打了二十天的人，打牌时四成的活花在这里；打满一年的，手机上一秒只剩十来帧 */
+    if (cv.hidden && btn) return;
     if (!btn) {
       btn = document.createElement('button'); btn.type = 'button'; btn.className = 'gzmn-btn'; btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
       cv.appendChild(btn);

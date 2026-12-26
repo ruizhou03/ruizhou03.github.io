@@ -40,7 +40,10 @@
   border: 1.5px solid var(--gz-ink); background: var(--gz-card, #fffdf8); box-shadow: 0 2px 0 var(--gz-ink);
   font: inherit; color: var(--gz-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.3s; box-sizing: border-box; }
 .gzme-chip:active { transform: translateY(2px); box-shadow: none; }
-.gz-cover:has(.gz-cover-load:not([hidden])) .gzme-chip { opacity: 0; pointer-events: none; }
+/* 加载页上只有字标和进度条。菜单键、右上角三颗（gongzhu-mn-pv.js）的这两条写在这里、不写在它自己的样式里：
+   这一份在页面最前面就读完了，它的样式是跟着代码后来的，苹果手机上可能晚一步生效，那一步里它们会光着露出来、把字标挤歪（2026-12-26） */
+.gzmn-btn, .gzmn-row { position: absolute; }
+.gz-cover:has(.gz-cover-load:not([hidden])) :is(.gzme-chip, .gzmn-btn, .gzmn-row) { opacity: 0; pointer-events: none; }
 .gzme-av { width: 32px; height: 32px; margin-right: 3px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex: none;
   background: var(--gz-wash, #ebe5d8); font-style: normal; font-weight: 700; font-size: 14px; }
 .gzme-av svg { width: 100%; height: 100%; display: block; }

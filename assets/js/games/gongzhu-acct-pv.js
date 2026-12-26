@@ -558,7 +558,7 @@
     if (a.gift) return;
     const u = user(); if (u && !u.email) return;   // 2026-12-22：只设了拱猪号 + 密码的账号没绑邮箱，登录礼（= 绑定邮箱那条）等它绑上邮箱再发（gongzhu-id-pv.js）
     const me = J(ls.get('gz.mepv.v1'), null);
-    if (!me || typeof me.coins !== 'number') return;
+    if (!me || typeof me.coins !== 'number' || !fits(600)) return;   // 手机快存满：两把键只进得去一把就会丢钱，先不发，gongzhu-id-pv.js 的 mailPay 下次打开再补（2026-12-26 刁钻测试第七轮）
     me.coins += GIFT;
     (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: '登录礼', n: GIFT });
     ls.set('gz.mepv.v1', JSON.stringify(me));
@@ -1719,8 +1719,9 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // 样式
   const css = document.createElement('link');
-  css.rel = 'stylesheet';
+  css.rel = 'stylesheet'; css.media = 'print'; css.fetchPriority = 'high';   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
+  css.onload = () => { css.sheet.media.mediaText = 'all'; };
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, stray, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
+  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, stray, homeGuide, who, synced: firstSync, going: () => frozen, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
 })(window);
