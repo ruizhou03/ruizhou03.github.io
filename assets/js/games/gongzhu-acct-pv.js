@@ -569,6 +569,7 @@
     if (!me || typeof me.coins !== 'number') return;
     const sh = J(ls.get('gz.shop.v1'), {}), ac = J(ls.get(ACCT), {});
     const done = [...new Set(J(ls.get('gzacct.granted'), []).concat(Array.isArray(ac.gr) ? ac.gr : []))];   // 领过的也记进存档（ac.gr）：同一个账号另一台设备不会再领一遍
+    if (list.some((g) => !done.includes(g.id)) && !fits(900)) { tellFull(); return; }   // 手机存满了，记不进去：先不领、也不跟服务器说领过了，腾出空间后下次打开再到账
     let n = 0, vip = 0, nick = '';
     for (const g of list) {
       if (done.includes(g.id)) { api('ack', { id: g.id }).catch(() => {}); continue; }
@@ -1218,8 +1219,15 @@
     const a = J(ls.get(ACCT), {});
     const me = J(ls.get('gz.mepv.v1'), null);
     if (a.home || !me || typeof me.coins !== 'number') return false;
-    me.coins += HOME_GIFT; (me.led = me.led || []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT });
-    ls.set('gz.mepv.v1', JSON.stringify(me)); a.home = Date.now(); ls.set(ACCT, JSON.stringify(a)); touched(ACCT);
+    // 手机快存满时两笔可能只写进去一笔：只记上「领过」= 猪币没了，只记上猪币 = 每次打开都再送。先记「领过」再记猪币，哪笔没进去就都退回，下次打开再送（2026-12-26 刁钻测试）
+    const was = ls.get(ACCT);
+    const put = (k, v) => { ls.set(k, v); return ls.get(k) === v; };
+    me.coins += HOME_GIFT; (me.led = me.led || []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT }); a.home = Date.now();
+    if (!put(ACCT, JSON.stringify(a)) || !put('gz.mepv.v1', JSON.stringify(me))) {
+      if (was == null) ls.del(ACCT); else ls.set(ACCT, was);
+      tellFull(); return false;
+    }
+    touched(ACCT);
     putFlash({ k: 'home', n: HOME_GIFT });
     if (FL) { FL.drop('got-restored'); dropFlash({ id: 'got-restored' }); }   // 图标第一次打开：有「欢迎回来」就不再说「进度回来了」
     if (HAND) { document.querySelectorAll('.gzac-m').forEach((x) => x.remove()); flash(); } else reload();   // ?gzhand=b：不刷新，直接弹猪币卡（刚接上进度的「进度回来了」让给它）
