@@ -157,6 +157,29 @@
     l.forEach((x) => x.put(d, by));
     return d;
   }
+  /* 联机打的局不进猪币流水，一盘没打完也不进战绩，progKey 看不出来。一台联机打了 3 局、另一台签了个到，打牌那台回主页面整份换成签到那台的，
+   * 「打满 3 局」从 3/3 变回 1/3（2026-12-26 刁钻测试猪币第十三轮）→ 换之前把 to 里没有的几局补进去：每日任务的 rx、累计 cum、正打着的那盘 live。
+   * 同一局两台都记过的只算一次（i = 哪一盘第几局）；rx 只留 96 小时，快到期的不补，免得对方早已删掉、又算一遍。没有要补的 → null */
+  const STATS = 'gz.stats.v1';
+  function roundsOn(to, by) {
+    const a = J(to[STATS], null), b = J(by[STATS], null), now = Date.now();
+    if (!b || (a && !Array.isArray(a.games))) return null;
+    const s = a || { v: b.v, games: [], ec1: 1 }, rx = Array.isArray(s.rx) ? s.rx : [], had = new Set(rx.map((x) => x.i || x.t));
+    const add = (Array.isArray(b.rx) ? b.rx : []).filter((x) => x && now - x.t < 90 * 3600e3 && !had.has(x.i || x.t));
+    if (!add.length) return null;
+    const sum = (l, c) => l.reduce((o, x) => { o.r++; [['sh', x.sh], ['db', x.dbl], ['fi', x.f], ['ps', x.p], ['fr', x.fr]].forEach(([k, v]) => { o[k] = (o[k] | 0) + (v ? 1 : 0); }); return o; }, Object.assign({ r: 0, sh: 0, db: 0, fi: 0, ps: 0, fr: 0 }, c));
+    s.cum = sum(add, s.cum || sum(rx));
+    s.rx = rx.concat(add).sort((x, y) => x.t - y.t);
+    const net = (o, p) => {
+      const l = p && p.live && p.live.net;
+      if (!l || !l.r || (s.done || {})[l.id]) return;
+      const c = (o.live = o.live || { solo: null, net: null }).net;
+      if (c && c.id === l.id) { c.r = Object.assign({}, l.r, c.r); c.at = Math.max(c.at || 0, l.at || 0); } else if (!c || (l.at || 0) > (c.at || 0)) o.live.net = l;
+    };
+    net(s, b);
+    if (b.team) net(s.team = s.team || { games: [], fold: null }, b.team);
+    return JSON.stringify(s);
+  }
   function vnow() { return (root.GZClock || Date).now(); }   // 会员到期日用的钟（gongzhu-me-pv.js）：手机日期不准时照网站的真实时间
   function ever(t) { return !!root.GZAll && t >= root.GZAll.EVER; }   // 永久会员（特供兑换码，gongzhu-me-pv.js GZAll）；写成 function：上面 BOOT_PK 一加载就会用到 summary
   function summary(data) {
@@ -544,6 +567,8 @@
         if (mix[NICK]) ls.set('gs.nick.v1', mix[NICK]);
         if (atHome()) giftReload = true; else onHome(() => { if (calm() && !frozen) reload(); });   // 刷新一下，各处才显示对
       }
+      const rd = roundsOn(local, sv.data);
+      if (rd && fits(600 + rd.length - (local[STATS] || '').length)) ls.set(STATS, rd);
       synced1 = true; setMeta({ owner: o, rev: sv.rev, hash: m.hash, pk: m.pk, lk: lookOf(sv.data) });
       await push();
       return grants(r.j.grants);
@@ -568,16 +593,18 @@
       return apply(sv.data, sw || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) },
         () => { kept(); if (sw) try { sessionStorage.setItem('gzacct.swok', '1'); } catch (_) { /* */ } });
     }
+    const more = (to) => { const rd = sameOwner && dirty && roundsOn(to, local); return rd ? Object.assign({}, to, { [STATS]: rd }) : to; };   // 换成服务器那份之前，带上本机没存上去的几局
     if (!lag && (!dirty || bootClean || fresh(local))) {
       if (isAcct) setMig('0');
       // 2026-12-18 模拟查出：拉回来的也是一份空号（比如退出账号后回到这台设备原来的空游客）就别弹「进度回来了 10,000」
       // 两台设备之间平常的接续（本机没坏）就静静换上，不弹卡；只有本机真是空的、拉回来的才弹「进度回来了」
-      return apply((sameOwner && dirty && !fresh(local) && looksOn(sv.data, local, m.lk)) || sv.data, !fresh(local) || fresh(sv.data) ? null : isAcct ? { k: 'restored', c: sv.sum && sv.sum.c, acct: true } : gotBack(), { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data), lk: lookOf(sv.data) });
+      const to = (sameOwner && dirty && !fresh(local) && looksOn(sv.data, local, m.lk)) || sv.data;
+      return apply(more(to), !fresh(local) || fresh(sv.data) ? null : isAcct ? { k: 'restored', c: sv.sum && sv.sum.c, acct: true } : gotBack(), { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data), lk: lookOf(sv.data) });
     }
     if (hashOf(sv.data) === h || (!sameOwner && !isAcct && progKey(sv.data) === progKey(local))) { setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(local), lk: lookOf(sv.data) }); return grants(r.j.grants); }
     // 刚注册的号同时在两台设备上打开、都一盘没打、数目也一样（只有新手礼 / 登录礼）：没什么可选的，用服务器那份（2026-12-22 随机换号模拟查出）
     // 同一个拱猪号、流水和战绩一笔不差（同步记录丢了）：本来就是同一份，也不问。只比总数不行：两台手机各打一盘、碰巧都赢 500，数目一样却是两盘（2026-12-26）
-    if (isAcct && progKey(local) === progKey(sv.data) && ((samePig && book(local) === book(sv.data)) || (trivial(local) && trivial(sv.data)))) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+    if (isAcct && progKey(local) === progKey(sv.data) && ((samePig && book(local) === book(sv.data)) || (trivial(local) && trivial(sv.data)))) return apply(more(sv.data), null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
     chooseDialog(local, sv, o, m);
   }
   // 账号兑过、本机没兑过的码：猪币和「兑换过」的记号一起带过来（会员由 keepAcct 带）

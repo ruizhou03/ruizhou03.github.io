@@ -140,11 +140,13 @@
         const x = live.r[k];
         const c = store.cum || (store.cum = (store.rx || []).reduce((a, y) => ({ r: a.r + 1, sh: a.sh + (y.sh ? 1 : 0), db: a.db + (y.dbl ? 1 : 0), fi: 0, ps: 0, fr: a.fr + (y.fr ? 1 : 0) }), { r: 0, sh: 0, db: 0, fi: 0, ps: 0, fr: 0 }));
         c.r++; c.sh += x.sh ? 1 : 0; c.db += x.dbl ? 1 : 0; c.fr += x.fr ? 1 : 0;
-        if (Array.isArray(L.scores) && L.scores.every((v) => v <= L.scores[0])) c.fi++;
+        const fi = Array.isArray(L.scores) && L.scores.every((v) => v <= L.scores[0]);
+        if (fi) c.fi++;
         if (x.s > 0) c.ps++;
         store.rx = (store.rx || []).filter((y) => now - y.t < 96 * 3600e3);
         // tm = 这一局是组队打的，tw = 我们队这一局比对方多（每日任务「组队打满 3 局」「组队赢 1 局」用）；经典的局不带这两项
-        store.rx.push(Object.assign({ t: now, m: slot === 'net' ? 'n' : 's', pig: x.pig, sh: x.sh, dbl: x.dbl, ah: x.ah, gs: x.gs, fr: x.fr }, team ? { tm: 1, tw: Array.isArray(L.scores) && lead(L.scores) > 0 ? 1 : 0 } : {}));
+        // i = 哪一盘第几局，f / p = 单局第一 / 得分为正：两台设备的合到一起时认得出同一局、补得回 cum（gongzhu-acct-pv.js roundsOn，2026-12-26）
+        store.rx.push(Object.assign({ t: now, i: snap.id + ':' + k, m: slot === 'net' ? 'n' : 's', pig: x.pig, sh: x.sh, dbl: x.dbl, ah: x.ah, gs: x.gs, fr: x.fr }, fi ? { f: 1 } : {}, x.s > 0 ? { p: 1 } : {}, team ? { tm: 1, tw: Array.isArray(L.scores) && lead(L.scores) > 0 ? 1 : 0 } : {}));
       }
     }
     if (snap.over) (team ? finishTeam : finish)(store, slot, snap, now);
