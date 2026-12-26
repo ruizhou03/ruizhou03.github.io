@@ -216,6 +216,7 @@
      * swapSession：直接换成 data 那个会话；data 为空 = 换回本机的游客号 did。不走 afterAuth——不认领设备号，别把上一个账号 / 游客的历史并过去；
      * 也不通知 onChange，调用方写完存档马上刷新页面 */
     takeover: null,
+    known: false,   // 只登已有的账号（拱猪「忘记密码」「重新登录」）：邮箱 / Google 没绑过账号时服务器回 no_account，不注册新号
     idle: function () { return refreshPromise ? refreshPromise.catch(function () {}) : Promise.resolve(); },
     swapSession: function (data, did) {
       lsDel('site.auth.checkin.v1');   // 每日签到按日期去重，换了人要各签各的
@@ -251,14 +252,14 @@
     verifyEmailCode: async function (email, code) {
       // 拱猪号 + 密码的账号（没邮箱）来验证邮箱 = 把邮箱绑到这个号上（2026-12-22；邮箱已是别的账号的，服务器回 email_taken，不会换过去）
       var bind = needBind();
-      var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : { email: email, code: code }, bind);
+      var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : SiteAuth.known ? { email: email, code: code, known: true } : { email: email, code: code }, bind);
       return afterAuth(r);
     },
 
     // 用 Google ID token 登录，或在首次验证时创建账号。
     loginWithGoogle: async function (idToken) {
       var bind = needBind();   // 只有拱猪号 + 密码的账号点 Google = 绑到这个号上，不是登录别的号
-      var r = await post('/auth?action=google', bind ? { idToken: idToken, bind: true } : { idToken: idToken }, bind);
+      var r = await post('/auth?action=google', bind ? { idToken: idToken, bind: true } : SiteAuth.known ? { idToken: idToken, known: true } : { idToken: idToken }, bind);
       return afterAuth(r);
     },
 

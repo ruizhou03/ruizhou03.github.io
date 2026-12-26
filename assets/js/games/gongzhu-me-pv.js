@@ -254,6 +254,11 @@
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 无痕 */ }
     if (!s || typeof s.coins !== 'number') { const n0 = ECON ? 10000 : 1000; s = { coins: n0, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: n0 }] }; }   // 新手先送 1000（示意）
     if (!Array.isArray(s.led)) s.led = [];
+    // 存档里哪一块不是该有的样子（坏了一截），只丢那一块，别让整个游戏打不开（2026-12-26 刁钻测试第四轮）
+    const okL = (x) => !!x && Number.isFinite(x.t) && Number.isFinite(x.n);
+    if (!s.led.every(okL)) s.led = s.led.filter(okL);
+    ['tasks', 'tkz', 'adt', 'rl', 'mds', 'mdp', 'ct'].forEach((k) => { if (k in s && (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k]))) delete s[k]; });
+    ['codes', 'tkr', 'sgz'].forEach((k) => { if (k in s && !Array.isArray(s[k])) delete s[k]; });
     const inf = s.coins > INF / 2;
     if (allOn(s) !== inf) { if (inf) s.coins = typeof s.c0 === 'number' ? s.c0 : 10000; else { s.c0 = s.coins; s.coins = INF; } try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 存满：下次再改 */ } }   // 码和余额对不上（换了存档 / 码作废）：改对并存下
     // 积分场上线（2026-12-07）：以前的示意账本只送过 1,000，够不着普通场——一次性补到新号的 10,000

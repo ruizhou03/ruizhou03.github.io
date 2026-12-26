@@ -118,7 +118,7 @@
   function create(api) {
     const d = load() || {}, str = JSON.stringify, FREE = Object.assign({ back: 'o', felt: 'paper', frame: 'none' }, CAT.face && { face: 'std' });
     function norm() {
-      d.own = d.own || {}; d.use = d.use || {};
+      ['own', 'use'].forEach((k) => { if (!d[k] || typeof d[k] !== 'object') d[k] = {}; });   // 存着的这一块坏了：当没有，别让游戏打不开
       Object.keys(FREE).forEach((k) => { if (!Array.isArray(d.own[k])) d.own[k] = [FREE[k]]; d.use[k] = d.use[k] || FREE[k]; });
       if (EMX && !Array.isArray(d.own.emo)) d.own.emo = [];
     }
