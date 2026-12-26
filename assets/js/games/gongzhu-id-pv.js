@@ -821,7 +821,8 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   const css = document.createElement('link');
-  css.rel = 'stylesheet';
+  css.rel = 'stylesheet'; css.media = 'print'; css.fetchPriority = 'high';   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
+  css.onload = () => { css.sheet.media.mediaText = 'all'; };
   css.href = '/assets/css/gongzhu-id-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
   root.GongzhuId = { pid, pwDialog, hasPw, login, bindMail, vipCard, acct: () => { const o = {}; ITEMS().forEach((x) => { o[x.k] = x.done ? 1 : 0; }); return o; } };

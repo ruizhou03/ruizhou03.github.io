@@ -7400,12 +7400,21 @@
     }
   }
 
+  /* 后来才加的样式表（2026-12-26 用户：进来时加载页会闪出主页面的东西）。苹果手机上，只要有一份样式表还在下，这段时间里新写进页面的样式就全都先不算：
+   * 菜单键、签到 / 任务 / 商店没有样式就露了出来，还把字标和进度条挤歪。先标成「打印用」，浏览器就不为它停；下好了再改成生效。
+   * 改 sheet 上的 media，别改标签上的：改标签的话苹果会重新下一遍。gongzhu-acct-pv.js / gongzhu-id-pv.js 结尾、index.html 样式表重下那段是同一个写法 */
+  function lateCss(name) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.media = 'print'; css.fetchPriority = 'high';
+    css.onload = () => { css.sheet.media.mediaText = 'all'; };
+    css.href = '/assets/css/gongzhu-' + name + '.css?v=' + (window.GZ_BUILD || VERSION);
+    document.head.appendChild(css);
+  }
+
   /* 预览模块（?gzhost=）：按需加载，拿到的是一组读状态 / 发动作 / 画弹框的接口，不直接碰这里的变量 */
   function loadHostPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
-    const css = document.createElement('link');
-    css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-host-pv.css' + v;
-    document.head.appendChild(css);
+    lateCss('host-pv');
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-host-pv.js' + v;
     js.onload = () => {
@@ -7437,9 +7446,7 @@
   if (GZHL) document.documentElement.classList.add('gzhl-' + GZHL);
   function loadShopPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
-    const css = document.createElement('link');
-    css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-shop-pv.css' + v;
-    document.head.appendChild(css);
+    lateCss('shop-pv');
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-shop-pv.js' + v;
     js.onload = () => { if (window.GongzhuShopPv) GongzhuShopPv.create({ $, els, match: () => match, me: () => mePv, online: () => online,
@@ -7453,11 +7460,7 @@
 
   function loadRimPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
-    if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-rim-pv.css"]')) {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-rim-pv.css' + v;
-      document.head.appendChild(css);
-    }
+    if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-rim-pv.css"]')) lateCss('rim-pv');
     const js = document.createElement('script');
     js.src = '/assets/js/games/gongzhu-rim-pv.js' + v;
     js.onload = () => {
@@ -9361,11 +9364,7 @@
   }
   function loadRoomPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
-    if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-room-pv.css"]')) {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = '/assets/css/gongzhu-room-pv.css' + v;
-      document.head.appendChild(css);
-    }
+    if (!document.querySelector('link[rel="stylesheet"][href*="gongzhu-room-pv.css"]')) lateCss('room-pv');
     roomPvReady = new Promise((done) => {
       const js = document.createElement('script');
       js.src = '/assets/js/games/gongzhu-room-pv.js' + v;
@@ -10244,6 +10243,15 @@
       .then((r) => { if (sess && r === 'gone') { NET.clearSession(sess.token); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
     // 邀请链接的房间还在不在：拿一个假 token 问一下，服务器先找房间、找不到回 room_not_found（找到了才验 token，回 401 就说明房间在）。问不到就当它在
     (invite ? Promise.race([NET.state(invite, 'x', 0).then(() => null, (e) => { if (e && e.error === 'room_not_found') inviteGone = true; }), sleep(4000)]) : Promise.resolve()),
+    /* 同一个号在别的设备上打过：第一次对账会换上那边的进度、刷新一次。以前主页面已经露出来了才刷，像闪了一下又重来（2026-12-26 用户）。
+     * 所以进度存过服务器的先等对账有了结果再露主页面：没变化就马上露，最多等到 1.6 秒；真要刷新的就留在加载页上等它刷（最多 8 秒） */
+    (async () => {
+      const A = window.GongzhuAcct, m = readJSON('gzacct.meta');
+      if (!A || !A.synced || !m || !m.rev) return;
+      let ok = false;
+      A.synced.then(() => { ok = true; });
+      while (!ok && performance.now() - t0 < (A.going && A.going() ? 8000 : 1600)) await sleep(30);
+    })(),
   ]).then(async () => {
     await sleep(Math.max(0, 650 - (performance.now() - t0)));   // 太快也让进度条走完一程，不闪
     bump(1);
