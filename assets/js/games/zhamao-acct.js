@@ -346,7 +346,7 @@
   const nickNow = () => String(J(ls.get(KEEP.prof), {}).nick || '').slice(0, 12);
   // 这个浏览器上的游客还什么都没玩过：没存局、档案里没打过牌、流水里只有新手礼包（钱包一打开就会去拿档案，所以不能只看有没有缓存）
   function blank() {
-    if (user() || ls.get(KEEP.game)) return false;
+    if (user() || (J(ls.get(KEEP.game), null) || {}).state) return false;
     const c = J(ls.get('zm.wprof.v1'), null), p = c && c.p;
     if (!p) return true;
     return !Object.values(p.modes || {}).some((m) => m && m.g > 0) && (p.ledger || []).every((x) => x && x.why === 'newbie');

@@ -24,7 +24,6 @@
  * 新加整页 / 弹窗照这张表取 var(--zmz-*)，JS 里注入的样式也写 var(--zmz-page, 200) 这样带兜底 */
 :root { --zmz-page: 200; --zmz-pop: 300; --zmz-tip: 400; --zmz-fly: 500; }
 body.zm-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
-body.zm-fullscreen { --color-accent: #b4392c; }   /* 用键盘走到的键外面那圈框：跟游戏一个朱红，别用网站的藏蓝 */
 /* 不许缩放（2026-11-13 用户：微信里误双击会放大）：只留上下左右滑动，双击放大、双指放大都关掉（视口和手势在页面开头也锁了）。
    touch-action 对子元素是「取交集」，挂在 html / body 上就管住整页；拖牌那几处自己写的 none 照样生效 */
 body.zm-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }   /* !important：苹果微信「字体大小」是直接写在 body 上的，不加盖不住（安卓的在页面开头） */
@@ -81,7 +80,7 @@ body.zm-fullscreen, .zm-app {
   color-scheme: light; color-scheme: only light;
   --color-ink: #1a1a2e; --color-text: #374151; --color-muted: #6b7280; --color-light: #9ca3af;
   --color-border: #e5e7eb; --color-bg: #fafaf9; --color-bg-warm: #f5f4f0; --color-card: #ffffff;
-  --color-accent: #1e3a5f; --color-accent-light: #2d5a8e; --color-accent-soft: rgba(30, 58, 95, 0.12);
+  --color-accent: #b4392c; --color-accent-light: #2d5a8e; --color-accent-soft: rgba(30, 58, 95, 0.12);   /* 第一个管键盘走到的键外面那圈框：跟游戏一个朱红，别用网站的藏蓝 #1e3a5f */
   --color-nav-bg: rgba(250, 250, 249, 0.92);
 }
 body.zm-fullscreen { background: #f3eee3; }
