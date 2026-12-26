@@ -4,7 +4,7 @@
  * tier 除了三档，还有对家组队的 teamEasy / teamNormal / teamHard（见 gongzhu-ai.js） */
 importScripts('/assets/js/games/gongzhu-rules.js' + self.location.search, '/assets/js/games/gongzhu-ai.js' + self.location.search);
 
-let netLoaded = false, v2Loaded = false;
+let netLoaded = false, v2Loaded = false, teamLoaded = false;
 function loadNets(tier) {
   if ((tier === 'normal' || tier === 'teamNormal') && !netLoaded) {
     try { importScripts('/assets/js/games/gongzhu-dmc.js' + self.location.search); } catch (_) { /* 退回 counting */ }
@@ -14,6 +14,11 @@ function loadNets(tier) {
   if ((tier === 'hard' || tier === 'hardFull') && !v2Loaded) {
     try { importScripts('/assets/js/games/gongzhu-v2net.js' + self.location.search); } catch (_) { /* 退回原高手 */ }
     v2Loaded = true;
+  }
+  // 组队高手：专门练的网络（0.9MB）；下不来就退回原来的搜索
+  if (tier === 'teamHard' && !teamLoaded) {
+    try { importScripts('/assets/js/games/gongzhu-teamnet.js' + self.location.search); } catch (_) { /* 退回原来的组队高手 */ }
+    teamLoaded = true;
   }
 }
 self.onmessage = function (e) {

@@ -52,7 +52,7 @@
   let onWrite = null;   // 账一写就叫流水重画（install 里接上）
   const RELIEF = QS.get('gzrelief') !== '0';   // 2026-12-12 用户说上线：余额不够 / 输光时的救济粮卡（见 broke）设为默认；?gzrelief=0 回旧
   const CAL = LADDER ? 'b' : null;   // 2026-12-15 ?gzcal=a（28 格往右填）已删
-  if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
+  if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; document.documentElement.style.colorScheme = 'only light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
     normal: { min: 3000, fee3: 100, rate: 100, cap: 1000, end1: [100, 30, -30, -100] },
@@ -282,7 +282,7 @@
     return s;
   }
   // 写完读回来对一下，没写进去返回 false（手机存满时 setItem 会失败；以前照样演「签到成功」，2026-12-22 边界排查）
-  function write(s) { if (allOn(s)) s.coins = INF; const t = JSON.stringify(s); let ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (_) { /* 无痕 / 存满 */ } if (onWrite) onWrite(); return ok; }
+  function write(s) { if (allOn(s)) s.coins = INF; const t = JSON.stringify(s); let ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (_) { /* 无痕 / 存满 */ } if (ok && onWrite) onWrite(); return ok; }   // 没写进去就别叫流水重画：新号每次读账都要补写一次，写不进去就会「重画 → 读 → 补写 → 重画」转个没完，点「签到」「任务」整页卡死（2026-12-26 刁钻测试第四轮）
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
   const trk = (name, p) => { try { if (root.GongzhuTrack) root.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };
   const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: realC(s) });
@@ -526,14 +526,20 @@
      * 余额没同步上（以后接服务器钱包）照百变小咪用小云标，形状不同，不和这里撞 */
     const CLAIM = QS.get('gzclaim') === '0' ? '' : 'c';   // 2026-12-08 用户选丙，设为默认；?gzclaim=0 关，a / b 仍可看
     // 有几样能领：sign = 今天还没签到，task = 达成了没领的今日任务（主页面「签到」「任务」两处各挂各的数）
+    // 主页面上动一下就要问好几遍：账本、战绩、日子都没变，就用上次算好的（流水攒了上万笔以后，重算一次手机上要几十毫秒）
+    let nwK = [], nwV = null;
     function news() {
+      const g = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, has = (f) => { try { return !!f(); } catch (_) { return -1; } };
+      const k = [today(), g(KEY), g('gz.stats.v1'), has(A.stats), has(() => DAYP())];   // 后两样：战绩、签到页的脚本晚到，到了要重算
+      if (nwV && k[1] && k.every((x, i) => x === nwK[i])) return nwV;
       let ts;
       let bx = 0;
       try { ts = taskState(summary()); bx = tkzSt(read()).filter((z) => z.st === 'ready').length; } catch (_) { return { sign: 0, task: 0 }; }   // 装的那一刻 taskState 用的常量还没初始化：先不挂，下一拍再画
       const s = read(), t = today();
       let n = bx;
       tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (!(s.tasks && s.tasks[k] === t) && have >= need) n++; });
-      return { sign: signedOn(s, t) && !wkDue(s) ? 0 : 1, task: n };
+      nwK = k; nwV = { sign: signedOn(s, t) && !wkDue(s) ? 0 : 1, task: n };
+      return nwV;
     }
     const claimable = () => { const n = news(); return n.sign + n.task; };
     const infCls = (t) => document.documentElement.classList.toggle('gz-inf', t === '∞');   // 余额写成 ∞ 时字号另调（gongzhu-me-pv.css）
@@ -551,7 +557,7 @@
     chip.addEventListener('click', () => open());
     // 页面开着过了零点、隔天才切回来：主页红数字和开着的「我的」按新的一天重画（2026-12-22 边界排查）
     let dayWas = today();
-    const newDay = () => { if (document.hidden || today() === dayWas) return; dayWas = today(); refresh(); };
+    const newDay = () => { if (document.hidden || today() === dayWas) return; dayWas = today(); refresh(); root.dispatchEvent(new Event('gz-day')); };   // gz-day：流水、战绩、菜单开着过夜也跟着重画（2026-12-26 刁钻测试：以前还写着昨天的「今天」）
     document.addEventListener('visibilitychange', newDay); addEventListener('pageshow', newDay); setInterval(newDay, 15000);
     // ?gzcode=<码>：朋友点链接进来，直接打开「我的」弹兑换卡、码已填好（链接里的码随即从地址栏抹掉）
     try {
@@ -1149,7 +1155,7 @@
     let ledDue = false;
     if (LG) onWrite = () => { if (ledDue || !panel) return; ledDue = true; Promise.resolve().then(() => { ledDue = false; if (panel) LG.sync(); }); };
     function ledB(s) {
-      if (LG) return LG.card();
+      if (LG) return SPLIT ? '' : LG.card();   // 签到、任务各自一页以后，这张卡从来不露面（流水自己有整页），不用白画一遍
       if (!s.led.length) return '';
       return '<details class="gzmp-card gzmp-ledb"' + (ledOpen ? ' open' : '') + '><summary><span>流水</span><span class="sp">' + sparkB(ledItemsB(s).bals) + '</span>' + ICONS.chev + '</summary><div data-led>' + ledListB(s) + '</div></details>';
     }
@@ -1474,27 +1480,43 @@
       'ae12c025bfa5c82c6843f6a1': { vip: 30, until: '2027-03-01T00:00:00+08:00', label: '会员体验卡' },   // THANKS30
       [ALL]: { all: 1, until: '2099-01-01T00:00:00+08:00' },   // 2026-12-25 用户：特供码，全解锁（见上面 ALL）。明文只有用户有，别写进代码 / 提交说明 / 文档
     };
-    const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const narrow = (v) => { v = String(v || ''); try { return v.normalize('NFKC'); } catch (_) { return v; } };   // 中文输入法打出来的全角字母、数字换成普通的
+    const normCode = (v) => narrow(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
     async function codeHash(c) {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gongzhu:' + c));
       return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
     }
+    /* 从一段话里认出码（2026-12-26 刁钻测试第七轮）：公众号里整句复制、贴的是兑换链接、码后面跟着「+10,000」，去掉中文以后几段英文数字粘成一串就认不出来了。
+     * 先当整串就是码，不是再逐段试、相邻几段并起来试（VIP seven days）；都不是 → ''（照旧拿整串去报「兑换码无效」） */
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), TESTS = ['TESTVIP30', 'TESTCOIN', 'TESTALL'];
+    async function codeFind(raw) {
+      const ps = narrow(String(raw || '').slice(0, 2000)).replace(/[\u200b-\u200d\u2060\ufeff]/g, '').toUpperCase().match(/[A-Z0-9]+/g) || [], all = [normCode(raw)];
+      ps.slice(0, 60).forEach((_, i) => { for (let n = 1; n <= 3; n++) all.push(ps.slice(i, i + n).join('')); });
+      const used = read().codes || [];
+      let old = '';   // 一段话里有好几个码：先给还没兑过的
+      for (const c of new Set(all)) {
+        if (c.length < 4 || c.length > 24) continue;
+        const h = await codeHash(c);
+        if ((LOCAL && TESTS.includes(c)) || (CODES[h] && !used.includes(h))) return c;
+        if (CODES[h] && !old) old = c;
+      }
+      return old;
+    }
     /* 兑一个码：弹窗（?gzdh=0）和兑换中心（gongzhu-dh-pv.js）共用。→ { err: 要告诉玩家的话 } 或 { c 码, n 猪币 } 或 { c, vip 天数, g 发会员的结果, label }
      * 2026-12-23 起每兑一个记一条 s.ct[指纹] = { t 时间, c 码, n | v }，兑换历史照它列 */
     async function codeUse(raw) {
-      const c = normCode(raw);
+      let c = normCode(raw);
       if (!c) return { err: '请输入兑换码' };
       let h = '';
-      try { h = await codeHash(c); } catch (_) { return { err: '当前浏览器无法兑换，请更换浏览器' }; }
+      try { c = await codeFind(raw) || c; h = await codeHash(c); } catch (_) { return { err: '当前浏览器无法兑换，请更换浏览器' }; }
       let def = CODES[h];
       // 本机调试码（只在 localhost 认）：TESTVIP30 = 会员 30 天、TESTCOIN = 10,000 猪币，可反复领
-      const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
       if (LOCAL && c === 'TESTVIP30') def = { vip: 30, until: '2099-01-01T00:00:00Z', again: 1 };
       if (LOCAL && c === 'TESTALL') def = CODES[h = ALL];   // 本机试全解锁
       if (LOCAL && c === 'TESTCOIN') def = { n: 10000, until: '2099-01-01T00:00:00Z', again: 1 };
       if (!def) { trk('code', { ok: 0 }); return { err: '兑换码无效' }; }
       const cs = def.all ? 'ALL' : c;   // 特供码的明文不上报、不进存档
-      if (Date.now() >= Date.parse(def.until)) { trk('code', { ok: 3, c: cs }); return { err: '该兑换码已过期' }; }
+      if (GZClock.now() >= Date.parse(def.until)) { trk('code', { ok: 3, c: cs }); return { err: '该兑换码已过期' }; }
       if (def.again) h += '.' + Date.now();
       const s = read(), t = Date.now();
       if (!Array.isArray(s.codes)) s.codes = [];
@@ -2368,7 +2390,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, chestCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, chestCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, find: codeFind, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
     api.led = () => read().led || [];   // 会员中心「收益明细」从账上一笔笔找（gongzhu-shop-pv.js）
     root.GongzhuMePv.api = api;
     return api;

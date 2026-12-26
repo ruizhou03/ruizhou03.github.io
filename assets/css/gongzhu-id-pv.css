@@ -52,6 +52,8 @@
 
 .gzid-m .gzid-ttl { display: block; margin: 0 0 14px; }
 .gzid-m .gzid-gap { height: 10px; }
+.gzid-m .gzid-art { transition: height .22s, margin .22s; }
+.gzid-m.is-kb .gzid-art { height: 0; margin: 0 auto; }   /* 键盘弹起，地方不够：小图先收起来，两个框和「保存」都露得出来 */
 
 /* 三种成功图的动画 */
 .gzid-tw { transform-box: fill-box; transform-origin: center; animation: gzidTw 1.6s ease-in-out calc(var(--i) * .35s) infinite; }

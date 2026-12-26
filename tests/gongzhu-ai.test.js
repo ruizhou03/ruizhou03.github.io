@@ -207,3 +207,33 @@ test('normal bots do not feed hearts to someone who is collecting all of them', 
     assert.ok(seen > 20, tier + ' ' + seen);
   }
 });
+
+test('team hard: the trained nets play and expose legally, are cheap, and fall back to the search without the file', () => {
+  const file = require.resolve('../assets/js/games/gongzhu-teamnet.js');
+  const load = (nets) => {   // 每次重新装一份：档位第一次用时就定下来了
+    const self = { GongzhuRules: R, GONGZHU_TEAM: nets }, mod = { exports: {} };
+    new Function('self', 'module', 'require', require('fs').readFileSync(require.resolve('../assets/js/games/gongzhu-ai.js'), 'utf8'))(self, mod, () => R);
+    return mod.exports;
+  };
+  const w = {};
+  new Function('self', require('fs').readFileSync(file, 'utf8'))(w);
+  const A = load(w.GONGZHU_TEAM), OLD = load(undefined);
+  assert.deepEqual(w.GONGZHU_TEAM.net.sizes.slice(-1), [1]);
+  assert.deepEqual([w.GONGZHU_TEAM.x.sizes[0], w.GONGZHU_TEAM.x.sizes.slice(-1)[0]], [72, 16]);
+  const play = A.policyForTier('teamHard'), show = A.exposerForTier('teamHard'), rules = R.normalizeRules({ expose: true });
+  let exposed = 0, n = 0;
+  const t0 = Date.now();
+  for (let seed = 1; seed <= 60; seed++) {
+    const rng = R.makeRng(seed), hands = R.deal(rng), st = R.roundStart(rules, hands, true, 0), r = R.createRound(hands, st.leader, st.mustLead, rules);
+    const picks = [0, 1, 2, 3].map((s) => show(r, s, rng));   // 网站上四家同时想
+    picks.forEach((cards, s) => { for (const c of cards) { assert.ok(R.EXPOSABLE.includes(c) && r.hands[s].includes(c)); R.expose(r, s, c); exposed++; } });
+    while (!R.isRoundOver(r)) { const s = r.turn, c = play(r, s, rng); assert.ok(R.legalFor(r, s).includes(c)); R.playCard(r, s, c); n++; }
+  }
+  assert.equal(n, 60 * 52);
+  assert.ok(exposed > 10 && exposed < 200, `exposed ${exposed}`);
+  assert.ok((Date.now() - t0) / n < 10, 'no search per move');
+  const off = R.normalizeRules({ expose: false }), hands = R.deal(R.makeRng(3)), st = R.roundStart(off, hands, true, 0), r = R.createRound(hands, st.leader, st.mustLead, off);
+  for (let s = 0; s < 4; s++) assert.deepEqual(show(r, s, R.makeRng(1)), []);
+  assert.ok(R.legalFor(r, r.turn).includes(OLD.policyForTier('teamHard')(r, r.turn, R.makeRng(5))));
+  assert.ok(Array.isArray(OLD.exposerForTier('teamHard')(r, r.turn, R.makeRng(5))));
+});

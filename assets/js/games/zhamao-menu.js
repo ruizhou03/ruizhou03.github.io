@@ -24,7 +24,7 @@
 #zmCover .zm-cover-foot > .zm-cover-link:not([data-cover="exit"]) { display: none !important; }
 #zmCover .zm-cover-foot:not(:has(> .zm-cover-link:not([hidden]):not([data-cover="tutorial"]):not([data-cover="settings"]):not([data-zbshop]))) { display: none !important; }
 /* 矮手机竖屏：标题别顶到右上角「签到 / 任务」那两行字（原来只有左上一颗胶囊，标题可以贴得更上） */
-@media (orientation: portrait) { #zmCover:not(.is-loading) { padding-top: max(80px, calc(50svh - (var(--mw) * 1.4 + 300px) / 2)); } }
+@media (orientation: portrait) { #zmCover:not(.is-loading) { padding-top: max(80px, calc(50 * var(--svh, 1vh) - (var(--mw) * 1.4 + 300px) / 2)); } }
 /* 左上「≡」：和余额胶囊一样高 */
 .zmmn-btn { position: absolute; z-index: 6; left: calc(env(safe-area-inset-left, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 12px); width: 42px; height: 42px; padding: 0; border-radius: 50%;
   display: grid; place-items: center; border: 1.5px solid ${INK}; background: #fffdf8; box-shadow: 0 2px 0 ${INK}; color: ${INK}; cursor: pointer; -webkit-tap-highlight-color: transparent; box-sizing: border-box; transition: opacity .3s; }

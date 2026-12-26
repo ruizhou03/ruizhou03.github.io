@@ -557,7 +557,7 @@
 /* 预览键 */
 .gznw-bar { position: fixed; z-index: 9999; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; background: rgba(29, 27, 24, .86); color: #e9dfcb; font: 12px/1 sans-serif; white-space: nowrap; }
 .gznw-bar button { padding: 6px 7px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; } .gznw-bar button.on { background: ${GOLD}; color: ${INK}; }
-.gz-app:not(.is-cover) ~ .gznw-bar { display: none; } .gznw:has(~ .gznw-bar) .gznw-ts, .gznw-bar ~ .gznw .gznw-ts { padding-bottom: 60px; }
+.gz-app:not(.is-cover) ~ .gznw-bar { display: none; } .gznw-bar ~ .gznw .gznw-ts { padding-bottom: 60px; } .gznw:has(~ .gznw-bar) .gznw-ts { padding-bottom: 60px; }
 `;
   document.head.appendChild(css);
   // mine 这个号归这里管 / live 还在 7 天里 / on 右上角出不出（gongzhu-mn-pv.js）；mark 打牌时做到的；pv 只给测试脚本用（预览里换天、把当前这天做完）

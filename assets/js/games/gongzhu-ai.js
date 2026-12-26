@@ -960,7 +960,8 @@
   }
   /* ───── 对家组队（2026-12-25 预览 ?gzteam=b）：0+2 对 1+3，各算各的分再相加 ─────
    * 不重新训练，只改两处，都用机器人对打量过（项目文件 gongzhu-team/sim/，两队分差，1 倍标准误）：
-   *   高手：搜索目标换成「我们队 − 他们队」，战术护栏在队友正赢着这一轮时不套 → 每局 +34.3 ± 12.9（600 副）；
+   *   高手：2026-12-26 起换成专门练的网络，见下面「组队高手」；网络没下来、或 ?gzhard=0，退回原来的：搜索目标换成「我们队 − 他们队」，
+   *         战术护栏在队友正赢着这一轮时不套 → 每局 +34.3 ± 12.9（600 副）；
    *   普通：队友正赢着、我又没这门花色时不垫猪，其余照旧听网络 → +15.7 ± 2.0（5000 副），把猪扔给队友从 45% 降到 7%。
    *         （「队友赢着就只垫没分的大牌」反而 −25.6 ± 4.8，别用）
    *   入门：照旧只看牌面，也加上「不把猪垫给队友」。
@@ -1013,6 +1014,29 @@
     return countingPolicy(r, seat, rng);
   }
   const teamRoll = (r, seat, rng) => (rng() < 0.2 ? randomPolicy(r, seat, rng) : mateCounting(r, seat, rng));   // 高手往后模拟、组队复盘打到底都用它
+  /* 组队高手（2026-12-26 用户定：队友和对手都换）：专门按「两队之差」自博弈练出来的网络，直接出它最想出的那张，不搜索（一步约 1 毫秒）。
+   * 权重在 gongzhu-teamnet.js（self.GONGZHU_TEAM = { net, x }，0.9MB，只在组队高手才下），来历和成绩见 ~/gongzhu-rl 分支 explore/team 的 team/fast/RESULTS.md。
+   *   net：和 v2 网络同一套特征，输出越大越想出。对原来的高手（搜索）每局两队分差 +107 ± 8（两批共 1900 副，连明牌），对组队普通 +265 ± 12。
+   *        别再给它套「像人一样记牌」的搜索：反而 −14.6 ± 6.8。护栏照旧套，队友赢着时听它的。
+   *   x：明牌。看自己的 13 张、坐在先手后第几个、前面的人亮了什么（网站是四家同时想，都算没亮），一次给出手里能亮的每个子集比不亮多赚多少，挑最高的。 */
+  const teamNets = {};
+  function teamNet(k) {
+    const w = typeof self !== 'undefined' && self.GONGZHU_TEAM ? self.GONGZHU_TEAM : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_TEAM : null);
+    return w && w[k] ? teamNets[k] || (teamNets[k] = loadV2Net(w[k])) : null;
+  }
+  function makeTeamExposer(net) {
+    return function teamExposer(r, seat) {
+      if (!r.rules.expose) return [];
+      const E = R.EXPOSABLE, mine = E.map((c) => r.hands[seat].includes(c) && R.exposedOwner(r, c) < 0);
+      if (!mine.includes(true)) return [];
+      const f = r.hands[seat].concat(52 + ((seat - r.turn + 4) % 4), E.map((c, k) => { const o = R.exposedOwner(r, c); return 56 + 4 * k + (o < 0 ? 0 : (o - seat + 4) % 4); }));
+      v2Eval(net, { f }, [f]);
+      const q = net.bufs[net.bufs.length - 1];   // 16 格：第 m 格 = 亮子集 m（按 EXPOSABLE 的顺序，一张一位）比一张不亮多赚多少
+      let best = 0, v = 0;
+      for (let m = 1; m < 16; m++) if (q[m] > v && E.every((_, k) => !(m >> k & 1) || mine[k])) { v = q[m]; best = m; }
+      return E.filter((_, k) => best >> k & 1);
+    };
+  }
   Object.assign(TIERS, {
     teamEasy: () => (r, seat, rng) => (sparePig(r, seat) ? withoutPig(basicPolicy, r, seat, rng) : basicPolicy(r, seat, rng)),
     teamNormal: () => {
@@ -1027,7 +1051,11 @@
         return p(d, seat, rng);
       }, true);
     },
-    teamHard: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
+    teamHard: () => {
+      const net = teamNet('net');
+      return net ? withMate((r, seat) => { const legal = R.legalFor(r, seat), q = v2Q(net, r, seat, legal); return legal[q.indexOf(Math.max(...q))]; }, true) : TIERS.teamHardOld();
+    },
+    teamHardOld: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
       return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: teamRoll, util: teamUtil })), true);
     },
   });
@@ -1043,8 +1071,11 @@
     hardLite: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 30 }); },
     hardFull: () => EXPOSERS.hard(),
   };
-  // 对家组队：明牌照普通档那样按自己的分决定。试过改成按两队之差，没有差别（−5.7 ± 7.1，1600 副）
-  Object.assign(EXPOSERS, { teamEasy: EXPOSERS.easy, teamNormal: EXPOSERS.normal, teamHard: EXPOSERS.normal });
+  // 对家组队：明牌照普通档那样按自己的分决定。试过改成按两队之差，没有差别（−5.7 ± 7.1，1600 副）。高手用专门练的小网络（makeTeamExposer），没下来时同普通
+  Object.assign(EXPOSERS, {
+    teamEasy: EXPOSERS.easy, teamNormal: EXPOSERS.normal, teamHardOld: EXPOSERS.normal,
+    teamHard: () => { const net = teamNet('x'); return net ? makeTeamExposer(net) : EXPOSERS.normal(); },
+  });
   const exposerCache = {};
   function exposerForTier(tier) {
     return exposerCache[tier] || (exposerCache[tier] = (EXPOSERS[tier] || EXPOSERS.normal)());
@@ -1056,6 +1087,6 @@
     randomPolicy, basicPolicy, countingPolicy, makePimc, makeIsmcts, tacticalMove, withTactics, evidenceWeight,
     FEAT_DIM, baseFeatures, actionFeatures, mlpForward, makeMlp, loadNet,
     teamUtil, teamRoll, makeMemory, inferredDeal, GEN2, v2Net,
-    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer,
+    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer, makeTeamExposer,
   };
 });
