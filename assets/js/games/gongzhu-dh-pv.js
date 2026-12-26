@@ -1,8 +1,8 @@
 /* 拱猪 · 兑换中心（window.GongzhuDh，2026-12-23 用户：兑换码从一张小弹窗做成一整页，最上面兑换、下面兑换历史；没兑换过就不出历史。样子照签到 / 任务的整页一体）
  *  · 天上挂着一张兑换券：左半张填码（字居中），右边红的那截就是「兑换」
  *  · 坡上是兑换亭，小猪坐在窗口里：平时坏笑、码不对时疑惑、兑成了笑开
- *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看，改了五轮）：写着码的大券缩成一张小券，原位留下空白的输入框；小券直直落到小猪手里 → 小猪接住、笑开、收到柜台底下 → 弹窗。
- *    用户定的：输入框别整个摘下来；小猪别离开窗口、别拿一大张券盖住招牌和棚子（「像这个店被拆掉了」）；直接从天而降，不要绕弧线；大券要看得出是缩成小券的
+ *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看，改了六轮）：写着码的大券缩成一张小券，原位留下空白的输入框；小券直直落到小猪手里 → 小猪接住、笑开、收到柜台底下 → 弹窗。
+ *    用户定的：输入框别整个摘下来；小猪别离开窗口、别拿一大张券盖住招牌和棚子（「像这个店被拆掉了」）；直接从天而降，不要绕弧线；大券要看得出是缩成小券的；动作要流畅利落：段与段之间不停顿、不回弹
  *  · 没有历史 = 布景铺满整屏，一条小路通到亭子；有了历史，单子占多高布景就让多少，最少收到半屏（layout），所以只兑过一两个时底下也不会空一大片
  * 只管这一页的样子和点按：认码、发奖、历史从哪来都在 gongzhu-me-pv.js（api.code 的 use / log / vip），兑换成功的两张弹窗也还是那边的。
  * 输入框放最上面：手机键盘升起来也挡不着。?gzdh=0 不加载 = 回到原来的小弹窗 */
@@ -110,28 +110,36 @@
   // 上下挪：L = [[第几毫秒, 挪到哪, 到下一步的快慢], …]
   const move = (el, L, tf) => { const a = L[0][0], d = L[L.length - 1][0] - a; el.animate(L.map((x) => ({ transform: tf ? tf(x[1]) : 'translateY(' + f(x[1]) + 'px)', offset: (x[0] - a) / d, easing: x[2] || 'linear' })), { delay: a, duration: d, fill: tf ? 'forwards' : 'none' }); };
   function hand(tk, inp) {
-    const bt = $('.bt').getBoundingClientRect(), a = tk.getBoundingClientRect(), u = bt.width / 240, SHUT = 280, GET = 620, TAKE = GET + 100, UP = -13, IN = 34, FALL = 'cubic-bezier(.5, 0, .85, .6)';   // u：亭子那张图一格多大；SHUT：缩好；GET：接住；TAKE：往下收；UP / IN：蹄子抬到刚好高过台面 / 收到台面底下
+    /* 时间表（毫秒）。要利落：缩小一上手就快、收得软；还没缩完已经开始往下掉，中间不停；接住以后券和蹄子走同一条线（sink）：顺着来势往下缓一缓、再越收越快，一直在动，不停也不回弹
+     * SHUT 缩好 / FALL 开始掉 / GET 接住 / DOWN 收到台面底下；UP、IN 是亭子那张图的格数：蹄子抬到刚好高过台面 / 收到台面底下 */
+    const SHUT = 220, FALL = 80, GET = 540, DOWN = GET + 180, UP = -13, IN = 34;
+    const bt = $('.bt').getBoundingClientRect(), a = tk.getBoundingClientRect(), u = bt.width / 240;   // u：那张图一格多大
     const el = document.createElement('div');
     el.className = 'gzdh-tk gzdh-sl'; el.setAttribute('aria-hidden', 'true');
     el.innerHTML = '<span class="gzdh-in"><b>' + esc(inp.value) + '</b></span><span class="gzdh-go"><span>兑换</span></span>';
     tk.after(el);
     const w = Math.min(a.width, Math.max(110, el.querySelector('b').offsetWidth + 40) + el.lastChild.offsetWidth), s = 96 * u / w, s1 = Math.max(s, 120 / w), D = bt.top + (153 + 22) * u - a.height * s / 2 - a.top - a.height / 2;   // w：收窄以后多宽；s1：在天上缩到几成（亭子再小也看得出是张券）；s：落到小猪手里时几成；D：到台面要落多少
-    const at = (y, k) => 'translateX(-50%) translateY(' + f(y) + 'px) scale(' + k.toFixed(4) + ')', io = (q) => q < .5 ? 4 * q * q * q : 1 - Math.pow(2 - 2 * q, 3) / 2, K = [];
-    for (let i = 0; i <= 36; i++) { const t = i / 36, y = Math.pow(t, 2.7), q = Math.min(1, t * GET / SHUT); K.push({ transform: at(D * y, 1 + (s1 - 1) * io(q) + (s - s1) * y) }); }   // 缩的时候只往下挪一点点，缩好正好出了输入框的下沿，接着越落越快
+    const at = (y, k) => 'translateX(-50%) translateY(' + f(y) + 'px) scale(' + k.toFixed(4) + ')', K = [], N = 45;
+    for (let i = 0; i <= N; i++) {
+      const t = GET * i / N, q = 1 - Math.pow(1 - Math.pow(Math.min(1, t / SHUT), 1.35), 3.2), y = Math.pow(Math.max(0, t - FALL) / (GET - FALL), 2.1);   // q：缩了几成；y：掉了几成（重力）
+      K.push({ transform: at(D * y, 1 + (s1 - 1) * q + (s - s1) * y), width: f(a.width + (w - a.width) * q) + 'px' });
+    }
     el.animate(K, { duration: GET, fill: 'forwards' });
-    el.animate([{ width: a.width + 'px' }, { width: w + 'px' }], { duration: SHUT, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' });
-    move(el, [[GET, 0, 'ease-out'], [GET + 45, 3, 'ease-in-out'], [TAKE, 0, FALL], [TAKE + 140, IN]], (v) => at(D + v * u, s));   // 接住时往下一沉
-    later(() => el.remove(), TAKE + 160);
-    inp.value = ''; inp.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], { duration: 560 });
-    tk.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], { duration: 300 });   // 空白的输入框等大券缩开了再显出来：一上来就露着的话是券里套券，看不清哪张在缩
-    const hw = $('.hw');   // 蹄子：抬起来等 → 接住一沉 → 带着券收下去 → 冒上来 → 搭回台面
-    move($('.hf'), [[GET - 150, 0, 'ease-out'], [GET - 30, UP], [GET, UP, 'ease-out'], [GET + 45, UP + 3, 'ease-in-out'], [TAKE, UP, FALL], [TAKE + 140, UP + IN], [TAKE + 180, UP + IN, 'ease-out'], [TAKE + 300, UP, 'ease-in'], [TAKE + 380, 0]]);
-    later(() => hw.setAttribute('clip-path', 'url(#gzdhL)'), TAKE - 10);
-    later(() => hw.removeAttribute('clip-path'), TAKE + 300);
-    move($('.hd'), [[GET, 0, 'ease-out'], [GET + 45, 3, 'ease-in-out'], [TAKE, 0, 'ease-in-out'], [TAKE + 160, 7, 'ease-in-out'], [TAKE + 360, 0]]);
+    const sink = (tf) => Array.from({ length: 19 }, (_, i) => { const p = i / 18; return { transform: tf(IN * (.6 * p - .75 * p * p + 1.15 * p * p * p)) }; }), S = { delay: GET, duration: DOWN - GET };
+    el.animate(sink((v) => at(D + v * u, s)), Object.assign({ fill: 'forwards' }, S));
+    later(() => el.remove(), DOWN + 20);
+    inp.value = ''; inp.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], { duration: 480 });
+    tk.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: 230 });   // 空白的输入框等大券缩开了再显出来：一上来就露着的话是券里套券，看不清哪张在缩
+    const hw = $('.hw');   // 蹄子：抬起来等 → 跟着券一路收下去 → 冒上来 → 搭回台面
+    move($('.hf'), [[GET - 130, 0, 'ease-out'], [GET, UP]]);
+    $('.hf').animate(sink((v) => 'translateY(' + f(UP + v) + 'px)'), S);
+    move($('.hf'), [[DOWN, UP + IN, 'cubic-bezier(.2, .5, .4, 1)'], [DOWN + 130, UP, 'cubic-bezier(.4, 0, .8, .7)'], [DOWN + 210, 0]]);
+    later(() => hw.setAttribute('clip-path', 'url(#gzdhL)'), GET - 10);
+    later(() => hw.removeAttribute('clip-path'), DOWN + 130);
+    move($('.hd'), [[GET, 0, 'cubic-bezier(.3, 0, .5, 1)'], [DOWN - 20, 7, 'cubic-bezier(.4, 0, .3, 1)'], [DOWN + 200, 0]]);   // 只点一下头
     later(() => mood('happy'), GET);
-    const Au = root.GongzhuAudio; if (Au) { Au.sfx('play', GET); Au.sfx('tuck', TAKE); }
-    return TAKE + 340;
+    const Au = root.GongzhuAudio; if (Au) { Au.sfx('play', GET); Au.sfx('tuck', GET + 70); }
+    return DOWN + 180;
   }
   async function submit() {
     if (busy || !page) return;
