@@ -82,7 +82,7 @@
 .gzc.has-deck .gz-cover-title { margin: 0 0 6px; }
 .gzc.has-deck .gzwm-ch { width: 92px; height: 92px; }
 @media (min-width: 700px) and (min-height: 820px) { .gzc.has-deck .gztm-deck { --mw: 240px; } .gzc.has-deck .gzwm-ch { width: 116px; height: 116px; } .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: calc(50 * var(--svh, 1vh) - 350px); } }
-@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100 * var(--svh, 1vh) - 336px) / 1.333)); } }
+@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100 * var(--svh, 1vh) - 342px) / 1.333)); } }
 
 
 /* 开局单 */
@@ -231,7 +231,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 .gz-dialog .gztm-fin .gzp-bal { z-index: 4; top: 14px; right: -4px; }
 .gz-dialog .gztm-fin > .gzp-pay { position: absolute; z-index: 3; left: 0; right: 0; top: 81px; gap: 5px; font-size: 21px; } .gz-dialog .gztm-fin > .gzp-pay .gzme-coin { width: 23px; height: 23px; }
 .gz-dialog .gztm-fin > .gzp-pay.is-up { color: var(--gz-good, #3d7d4f); } .gz-dialog .gztm-fin > .gzp-pay.is-down { color: var(--gz-seal, #b4392c); }
-@media (max-width: 374px) {
+@media (max-width: 374px), (max-height: 630px) {   /* 矮屏（小手机、浏览器窗口不高的电脑）也用小一号的景：放不下要滚时，走势被裁掉、天和山也没了（2026-12-26 刁钻测试） */
   .gz-dialog .gztm-fin { --sh: 232px; } .gz-dialog .gztm-ttl { top: 18px; font-size: 27px; }
   .gz-dialog .gztm-duo.is-up { --aw: 60px; bottom: 74px; } .gz-dialog .gztm-duo.is-dn { --aw: 38px; bottom: 15px; }
   .gz-dialog .is-w0 .gztm-duo.is-up { left: 26px; } .gz-dialog .is-w1 .gztm-duo.is-up { right: 26px; } .gz-dialog .is-w0 .gztm-duo.is-dn { right: 16px; } .gz-dialog .is-w1 .gztm-duo.is-dn { left: 16px; }
@@ -242,10 +242,11 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 }
 @media (max-height: 709px) { .gz-dialog .gztm-fin .gzb-row .gzb-d, .gz-dialog .gztm-fin .gzb-row .gzb-nt { line-height: 1.6; } }   /* 全站正文行高 1.85 会把每行撑高 4 像素，390×664 / 375×667 正好多出几像素：弹窗变成要滚的样子，天没了、走势底下被切掉一截 */
 @media (max-width: 374px) and (max-height: 600px) { .gz-dialog .gztm-road { height: 78px; } }   /* 320×568 还差 3 像素 */
-@media (max-height: 640px) {   /* 矮屏：标题和余额同一行、靠左，不多占高 */
+@media (max-height: 666px) {   /* 矮屏：标题和余额同一行、靠左，不多占高 */
   .gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 6px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 15px; left: 20px; text-align: left; text-indent: 0; font-size: 23px; letter-spacing: .08em; }
   .gz-dialog .gztm-fin > .gzp-pay { top: 45px; justify-content: flex-start; font-size: 18px; } .gz-dialog .gztm-fin > .gzp-pay .gzme-coin { width: 20px; height: 20px; }
 }
+@media (max-height: 600px) { .gz-dialog.is-tmfin { max-height: calc(100% + 12px); } .gz-dialog .gztm-road { height: 74px; margin-top: 4px; } }   /* 再矮：弹窗离屏幕上下各留 10 */
 
 
 /* 「分数」弹窗顶上的两队合计 */

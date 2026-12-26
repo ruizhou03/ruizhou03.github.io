@@ -236,7 +236,8 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 }
 @media (max-width: 345px) {
   .gzsc-g { --gzsc-k: 3.5em; } .gzsc-k { padding-left: 4px; }
-  .gzsc-big { font-size: 16.5px; } .gzsc-big.is-l5 { font-size: 14px; } .gzsc-big.is-l6 { font-size: 12.5px; } .gzsc-big.is-l7 { font-size: 11px; }
+  .gzsc-big { font-size: 16.5px; } .gzsc-big.is-l5 { font-size: 13px; } .gzsc-big.is-l6 { font-size: 11px; } .gzsc-big.is-l7 { font-size: 10px; }   /* 打了一两百局：四家都是五位数时挨成一串 */
+  .gzsc-list .gzsc-k { font-size: 11.5px; white-space: nowrap; } .gzsc-dlg .gz-hist-caret { margin-left: 2px; }   /* 「第 200 局」后面的小箭头别碰到第一家的分 */
 }
 /* 记分牌加宽，四位数也离内圈金线有空（2026-12-11 用户） */
 .gzv-board { left: 43px; width: 74px; }
