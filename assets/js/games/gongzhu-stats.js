@@ -271,12 +271,24 @@
     const t = g.tiers || [];
     return t.length && t.every((x) => x === t[0]) && TIERS.includes(t[0]) ? t[0] : 'mix';
   }
+  /* 最高的一盘和连着第一（组队 = 最多赢和连赢）：全部 a / 单机 s / 联机 n 各一份。以前只从留着明细的 500 盘里数，
+   * 打到第 501 盘「最好成绩」反而变低（2026-12-26 刁钻测试第十二轮）。v = null 不算最高 */
+  function mark(a, g, v, win) {
+    const T = a.top || (a.top = {});
+    for (const k of ['a', g.m === 'n' ? 'n' : 's']) {
+      const b = T[k] || (T[k] = { hi: null, cur: 0, win: 0 });
+      if (v != null && (!b.hi || v > b.hi.n)) b.hi = { n: v, t: g.t };
+      b.cur = win ? b.cur + 1 : 0; b.win = Math.max(b.win, b.cur);
+    }
+  }
   function step(a, g) {
     a.games++; a.rounds += g.n | 0; a.seen += g.seen | 0;
     for (const k of ['ah', 'gs', 'eatPig', 'sheep', 'dbl', 'auto']) a[k] += g[k] | 0;
     if (!g.stop && g.n >= 3 && g.seen === g.n && g.eatPig === 0) a.clean = (a.clean | 0) + 1;   // 片猪不沾的盘数（勋章系列用；老 fold 没这项按 0 起）
+    if (g.z != null && g.seen) { a.z = (a.z | 0) + g.z; a.zs = (a.zs | 0) + g.seen; }   // 「一分不吃」2026-12-11 起才记：zs = 记了它的局数
     if (g.stop) a.stops++;
     else {
+      mark(a, g, g.tot[0], g.rank === 1);
       a.ranked++; a.dist[g.rank - 1]++; a.rankSum += g.rank;
       if (g.pig) { a.pigs++; a.streak.cur = 0; } else { a.streak.cur++; a.streak.best = Math.max(a.streak.best, a.streak.cur); }
       const k = tierKey(g), T = a.tiers[k] || (a.tiers[k] = { n: 0, rankSum: 0, pigs: 0, dist: [0, 0, 0, 0] });
@@ -294,6 +306,7 @@
     a.games++; a.rounds += g.n | 0; a.seen += g.seen | 0; a.w[i]++; a.lead += x;
     for (const k of ['ah', 'gs', 'eatPig', 'sheep', 'dbl', 'auto', 'z']) a[k] += g[k] | 0;
     if (g.n >= 3 && g.seen === g.n && g.eatPig === 0) a.clean++;
+    mark(a, g, g.w > 0 ? x : null, g.w > 0);
     if (g.w > 0) {
       a.run.cur++; a.run.best = Math.max(a.run.best, a.run.cur);
       if (g.d && g.d.some((v) => v < 0)) a.back++;
