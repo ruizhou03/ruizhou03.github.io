@@ -8,8 +8,8 @@
 .gzme-s1 { width: min(88vw, 470px); left: 0; top: 0; opacity: 0.11; transform: translate(-30%, -16%) rotate(-13deg); }
 .gzme-s2 { width: min(74vw, 400px); right: 0; bottom: 0; opacity: 0.1; transform: translate(28%, 20%) rotate(14deg); }
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) {
-  .gzme-s1 { left: auto; right: 0; width: min(96svh, 40vw, 440px); transform: translate(26%, -18%) rotate(13deg); }
-  .gzme-s2 { right: auto; left: 0; width: min(74svh, 32vw, 360px); transform: translate(-26%, 22%) rotate(-14deg); }
+  .gzme-s1 { left: auto; right: 0; width: min(96 * var(--svh, 1vh), 40vw, 440px); transform: translate(26%, -18%) rotate(13deg); }
+  .gzme-s2 { right: auto; left: 0; width: min(74 * var(--svh, 1vh), 32vw, 360px); transform: translate(-26%, 22%) rotate(-14deg); }
 }
 
 /* ───── 猪：落下来弹一下；眨眼、拱鼻子 ───── */
@@ -296,8 +296,8 @@
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) {
   .gzwm-ch { width: 84px; height: 84px; }
   /* 横屏（2026-12-07 用户）：猪在左下、羊在右上 */
-  .gzme-bg .gzme-s1.is-v2 { left: 0; right: auto; top: auto; bottom: 0; width: min(88svh, 36vw, 390px); transform: translate(-22%, 30%) rotate(-6deg); }
-  .gzme-wm .gzme-bg .gzme-s2 { left: auto; right: 0; top: 0; bottom: auto; width: min(80svh, 32vw, 360px); transform: translate(24%, -30%) rotate(12deg); }
+  .gzme-bg .gzme-s1.is-v2 { left: 0; right: auto; top: auto; bottom: 0; width: min(88 * var(--svh, 1vh), 36vw, 390px); transform: translate(-22%, 30%) rotate(-6deg); }
+  .gzme-wm .gzme-bg .gzme-s2 { left: auto; right: 0; top: 0; bottom: auto; width: min(80 * var(--svh, 1vh), 32vw, 360px); transform: translate(24%, -30%) rotate(12deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gzwm-ch, .gzwm-tail, .gzwm-suit, .is-snort .gzwm-snout { animation: none; }

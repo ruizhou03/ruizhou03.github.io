@@ -1302,7 +1302,7 @@
       document.body.appendChild(p);
       const ch = $('[data-gnch]'), who = ((window.GongzhuSocial || {}).PIG_B || '').replace(/gzpO/g, 'gzpOn');
       const head = (q) => {
-        $('.gzlg-bal b').textContent = fmt(q ? q.v : cur.n);
+        const t = fmt(q ? q.v : cur.n), w = $('.gzlg-bal').style; $('.gzlg-bal b').textContent = t; if (t.length > (+w.getPropertyValue('--n') || 0)) w.setProperty('--n', t.length);   // 位数多了字号跟着缩，同流水页
         const s = $('.gzlg-sub'); s.firstChild.textContent = q ? q.at : all ? '累计' : '本月'; s.lastChild.textContent = q && q.n ? add(q.n) : '';
       };
       const plot = () => { geo = R.draw(ch, { pts: cur.pts.map((q) => [q.x, q.v]), lo: 0, hi: cur.ys[cur.ys.length - 1], lines: cur.ys.slice(1).map((y) => [y, fmt(y)]), xt: cur.xt, dot: (i) => (cur.pts.length <= 32 && cur.pts[i].n && i < cur.pts.length - 1 ? '#f7e2ab' : ''), dotR: 3.6, who }); };
