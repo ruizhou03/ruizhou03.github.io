@@ -345,7 +345,9 @@
       // 最多留 MOST 处，挑差得最多的，按先后看
       // 同一张牌早该出、连着几轮都没出（比如一直捏着 ♠K）：只说差得最多的那一次
       const all = [got[-1]].concat(got).filter((h) => h && h.best != null).sort((a, b) => b.gain - a.gain);
-      S.hits = all.filter((h, k) => all.findIndex((q) => q.best === h.best) === k).slice(0, MOST).sort((a, b) => a.t - b.t);
+      const keep = all.filter((h, k) => all.findIndex((q) => q.best === h.best) === k).slice(0, MOST);
+      // 还在算的时候就点开看过的，留着：不然正读着「更好的」，算完它自己没了（2026-12-26 刁钻测试第二十二轮）
+      S.hits = all.filter((h) => keep.includes(h) || (S.user && S.hits.includes(h) && S.seen.has(h.t))).sort((a, b) => a.t - b.t);
       S.done = true; ridge();
       if (bad && !S.hits.length && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'net', title: '暂时无法复盘', note: '请稍后再试' });   // 断网、算不出来：说一声，别让人以为没有可惜的（2026-12-26 刁钻测试）；四家的牌照样能翻
       if (S.user) { show(S.at); return; }
