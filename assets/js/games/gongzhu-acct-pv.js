@@ -357,6 +357,9 @@
   const FREE_WHY = /^(新手礼|登录礼|放到桌面|签到|签到翻倍|签到宝箱|补签|会员加成|连签补差|救济粮|看视频|设置密码|绑定邮箱|新手宝箱|任务宝箱|新手任务 · .*|新手礼物 · .*|(打满|打完|组队打满|组队赢 |吃 1 次|拿 1 次|今日首|和好友联机).*|.{2,6}场(入场|第 \d+ 局|中途离开).*)$/;
   function trivial(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return x.g === 0 && !(x.vip > vnow()) && (Array.isArray(me.led) ? me.led : []).every((q) => q && FREE_WHY.test(q.why)); }
 
+  // 一盘没打完、另外只兑过码（公众号里的码、会员码）的账号也并：码和会员跟着账号带过来（keepCodes、keepAcct），不会少
+  function slim(d) { return summary(d).g === 0 && (J(d['gz.mepv.v1'], {}).led || []).every((q) => q && (FREE_WHY.test(q.why) || /^兑换码 /.test(q.why))); }
+
   /* 这份游客进度并进账号以后（pk = 并进去那一刻的 progKey），本机没再打过，最多多了几笔自动送的（签到、放到桌面…）。
    * 2026-12-26 刁钻测试：加到桌面以后才在 Safari 里登录的，第一次从桌面点开是并进去之前的旧进度，桌面礼 +5,000 又让它「比并进去时多了一笔」→ 登录时问「留哪一份」，旧的那份余额还更多，一选错就丢了账号里打的 */
   function idleSince(d, pk) {
@@ -473,9 +476,9 @@
      * 原来会弹「留哪一份」、一不小心选错就丢了本机的进度。这种账号那份没什么可留的 → 直接把本机进度并进账号，不问；
      * 账号原来那份服务器留快照。登录礼按本机这份算（没领过就领）。2026-12-22：账号里有补偿 / 兑换码 / 勋章的照旧问；账号自己的拱猪号留着 */
     if (isAcct && !sameOwner && ls.get(MV) && idleSince(local, ls.get(MV))) { ls.del(MV); return takeAcct(local, sv, o, null, '1'); }   // 这份游客进度早就在账号里了，之后本机没再打过：桌面礼带过去，别的用账号的
-    if (isAcct && !sameOwner && summary(local).g > 0 && trivial(sv.data)) {
+    if (isAcct && !sameOwner && summary(local).g > 0 && slim(sv.data)) {
       setMeta({ owner: o, rev: sv.rev, hash: '' });
-      mergeFrom(m, progKey(local)); const ch = keepAcct(sv.data); keepPw(sv.data); giveGift(); ls.set(MIG, '1');
+      mergeFrom(m, progKey(local)); const ch = [keepAcct, keepPw, keepCodes].map((f) => f(sv.data)).some(Boolean); giveGift(); ls.set(MIG, '1');
       await push({ force: true });
       if (ch && atHome() && !frozen) giftReload = true;   // 名字 / 会员换了：刷新一下，各处才显示对
       return grants(r.j.grants);
@@ -532,12 +535,28 @@
     if (isAcct && progKey(local) === progKey(sv.data) && ((samePig && book(local) === book(sv.data)) || (trivial(local) && trivial(sv.data)))) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
     chooseDialog(local, sv, o, m);
   }
+  // 账号兑过、本机没兑过的码：猪币和「兑换过」的记号一起带过来（会员由 keepAcct 带）
+  function keepCodes(d) {
+    const a = J(d['gz.mepv.v1'], {}), me = J(ls.get('gz.mepv.v1'), null), codes = Array.isArray(a.codes) ? a.codes : [];
+    if (!me || typeof me.coins !== 'number' || !codes.length || !fits(600 + codes.length * 200)) return false;
+    me.codes = Array.isArray(me.codes) ? me.codes : [];
+    const add = codes.filter((h) => !me.codes.includes(h));
+    add.forEach((h) => {
+      const c = (a.ct || {})[h];
+      me.codes.push(h);
+      if (c) me.ct = Object.assign({}, me.ct, { [h]: c });
+      if (c && c.n > 0) { me.coins += c.n; (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: '兑换码 ' + c.c, n: c.n }); }
+    });
+    if (add.length) ls.set('gz.mepv.v1', JSON.stringify(me));
+    return !!add.length;
+  }
   // 账号设密码时送的 2,000 也带过来：密码只设一次，不带就再也领不到了
   function keepPw(d) {
     const PW = 'gz.acct.v1.pw', q = (J(d['gz.mepv.v1'], {}).led || []).find((x) => x && x.why === '设置密码'), me = J(ls.get('gz.mepv.v1'), null);
-    if (!d[PW] || !q || !(q.n > 0) || ls.get(PW) || !me || typeof me.coins !== 'number' || !fits(600)) return;
+    if (!d[PW] || !q || !(q.n > 0) || ls.get(PW) || !me || typeof me.coins !== 'number' || !fits(600)) return false;
     me.coins += q.n; (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: q.why, n: q.n });
     ls.set('gz.mepv.v1', JSON.stringify(me)); ls.set(PW, d[PW]);
+    return true;
   }
   // 账号的拱猪号跟着账号：拿本机进度换掉账号那份时，号不变
   function keepGid(d) { if (/^[1-9]\d{6}$/.test(d[GID] || '')) ls.set(GID, d[GID]); }
