@@ -7315,14 +7315,17 @@
     if (!noticeEl) {
       noticeEl = document.createElement('div');
       noticeEl.className = 'gz-dialog-mask gz-sub-mask gz-notice';
-      noticeEl.addEventListener('click', (e) => { if (e.target === noticeEl || e.target.closest('[data-ok]') || noticeEl.dataset.self) closeNotice(); });
+      noticeEl.addEventListener('click', (e) => { const go = e.target.closest('[data-go]') && noticeEl.go; if (go || e.target === noticeEl || e.target.closest('[data-ok]') || noticeEl.dataset.self) closeNotice(); if (go) go(); });
       noticeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNotice(); } });
       els.app.appendChild(noticeEl);
     }
     noticeEl.dataset.t = n.title;
     noticeEl.dataset.self = n.self ? '1' : '';
     noticeEl.innerHTML = '<div class="gz-dialog gz-sub is-cf' + (n.self ? ' is-note' : '') + '" role="alertdialog" aria-modal="true" tabindex="-1">' + noticeArt(n.kind) + '<h2>' + esc(n.title) + '</h2>' +
-      (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-ok>知道了</button></div>') + '</div>';
+      (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn' + (n.go ? '' : ' gz-btn-primary') + '" data-ok>知道了</button>' +
+        (n.go ? '<button type="button" class="gz-btn gz-btn-primary" data-go>' + esc(n.go[0]) + '</button>' : '') + '</div>') + '</div>';
+    noticeEl.go = n.go && n.go[1];   // go: [字, 点了做什么]：右边多一颗主键；off：收掉时做什么
+    noticeEl.off = n.off;
     noticeEl.hidden = false;
     els.app.classList.toggle('is-ntup', !!document.querySelector('body > .gzmp.is-on'));   // 整页开着：把提示抬到它上面（gongzhu-me-pv.css）
     POP.dress(noticeEl.firstChild, NOTICE_SKY[n.kind] || 'day');
@@ -7335,6 +7338,7 @@
     if (!noticeEl || noticeEl.hidden) return;
     clearTimeout(notice.t);
     noticeEl.hidden = true; noticeEl.innerHTML = ''; els.app.classList.remove('is-ntup');
+    if (noticeEl.off) noticeEl.off();
     if (els.mask.hidden && (!subMask || subMask.hidden)) resumeClock();
     pumpNotice();
   }
@@ -7551,6 +7555,19 @@
     if (want && me.avatar !== want) { my.face = want; send({ avatar: want }, () => my.face === want, 1); }
     if (nick && me.nick !== nick) send({ nick }, () => nickNow() === nick, 1);
   }
+  /* 坐下以后才登录 / 换了账号：设备号跟着变了，告诉服务器，之后换设备进来才认得出是同一个人（2026-12-26）。
+   * 服务器记的是哪个号，跟房间凭证存在一起，刷新不重报 */
+  function syncDev() {
+    const my = online, did = NET.deviceId();
+    if (!my || !did || my.dev === did) return;
+    const was = my.dev;
+    my.dev = did;
+    NET.act(my.code, my.token, 'profile', { deviceId: did }).then(() => {
+      const x = NET.readSession();
+      if (x && x.token === my.token) NET.writeSession(Object.assign(x, { dev: did }));
+    }, (e) => { if (NET.isNet(e)) my.dev = was; });
+  }
+  if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(syncDev, 0));   // 登录那一下先通知、后换设备号
   function startOnline(st, tok, joined) {
     if (match && !match.online && !match.tutorial) save();
     token++;
@@ -7558,8 +7575,9 @@
     stopClock(); hideCoach(); closeDialog(); hideCover();
     $('gzPauseBtn').hidden = true;
     setAutopilot(false);
-    online = { code: st.code, token: tok, st: null, mySeat: st.mySeat, watching: false, watchSeat: st.spectator ? st.viewSeat | 0 : 0, viewPending: -1, applied: 0, queue: [], pending: -1, idle: true, inGame: false, readySent: false, skew: 0, stopped: false, joinRules: !!joined, seenCfg: null, sheetBase: null, base: null, ops: [], pumping: false, roundCaps: loadRoundCaps(st.code, tok) };
-    NET.writeSession({ code: st.code, token: tok });
+    const was = NET.readSession(), dev = was && was.token === tok ? was.dev || '' : NET.deviceId();   // 刚领的凭证 = 刚用现在这个设备号进来的
+    online = { code: st.code, token: tok, dev, st: null, mySeat: st.mySeat, watching: false, watchSeat: st.spectator ? st.viewSeat | 0 : 0, viewPending: -1, applied: 0, queue: [], pending: -1, idle: true, inGame: false, readySent: false, skew: 0, stopped: false, joinRules: !!joined, seenCfg: null, sheetBase: null, base: null, ops: [], pumping: false, roundCaps: loadRoundCaps(st.code, tok) };
+    NET.writeSession({ code: st.code, token: tok, dev });
     if (GZQUIT) writeLeftRoom(null);   // 进了（或回到了）一个房间：上次退出的那一盘就不再提示
     if (staleRoom && staleRoom.code !== st.code) NET.leave(staleRoom.code, staleRoom.token);
     staleRoom = null; liveRoom = null;
@@ -7567,6 +7585,7 @@
     shareCard(st.code);
     els.app.classList.add('is-online');
     syncFace(st);
+    syncDev();
     onState(st);
     pollLoop(online);
   }
@@ -7716,6 +7735,7 @@
         if (online !== my) return;
         if (ctl.signal.aborted) continue;   // 是我嫌它卡住、自己丢掉的：马上重发，不算失败
         if (roomGone(e)) { leaveOnline('房间已经解散了'); return; }
+        if (movedAway(e)) { tellMoved(); return; }
         fails++;
         if (GZTIP) { if (fails >= 3) netCard(true); } else if (fails === 3) toast('网络不太稳，正在重连…');
         await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
@@ -7740,6 +7760,22 @@
   /* 房间真没了 / 我的凭证不认了：只认服务器明说的这三种（2026-12-22 边界排查）。以前凡是 401 / 404 都算，
    * 路由器登录页、代理、服务器正在部署时回的 404 也会把人请出房间、把记着的房间忘掉 */
   const roomGone = (e) => !!e && (e.error === 'room_not_found' || e.error === 'bad_token' || e.error === 'no_token');
+  /* 同一个账号在别的设备上进了这个房间：座位跟着过去，这台退出来，问要不要接着在这台打（2026-12-26 用户定）。
+   * 房间还在，只是这张凭证不认了：按房号再进一次就又接回来，那台退出 */
+  const movedAway = (e) => !!e && e.error === 'moved';
+  function tellMoved() {
+    const my = online;
+    if (!my) return;
+    leaveOnline();
+    askMoved({ code: my.code, mode: my.watching ? 'watch' : 'play' });
+  }
+  // 刚回到主页面，账号对账常常正好换上那台设备的进度、刷新一次：先记下，刷新完再问；点过就忘掉
+  function askMoved(m) {
+    if (!m || !m.code) return;
+    try { sessionStorage.setItem('gz.moved', JSON.stringify(m)); } catch (_) { /* ignore */ }
+    notice({ kind: 'leave', title: '已在其他设备进入房间', off: () => { try { sessionStorage.removeItem('gz.moved'); } catch (_) { /* ignore */ } },
+      go: ['在这里继续', () => joinByCode(m.code, m.mode).catch((e) => toast(NET.message(e)))] });
+  }
   /* 重发之前再看一眼（2026-12-22 边界排查）：牌局已经走到下一步了，就别把这一下送到后面那一步头上（比如上一局的「准备」算成再下一局的） */
   const STAGED = new Set(['play', 'expose', 'ready', 'propose', 'vote', 'end_match', 'rematch', 'again', 'start']);
   const stageOf = (my) => { const st = my.st, g = st && st.phase !== 'lobby' && st.game; return g ? g.matchNo + ':' + g.roundNo + ':' + g.phase : 'lobby'; };
@@ -7779,6 +7815,7 @@
       if ((action === 'propose' && e.error === 'vote_pending' && (e.again || (g0 && g0.vote && g0.vote.by === my.mySeat))) || (action === 'start' && e.error === 'room_in_progress' && e.again)) return {};
       // 重发了还没送到：盖「正在重新连接」（下一次对时通了自己收），不弹要点掉的窗；自动报会员档位（vt）不是玩家点的，没成也不说
       const auto = action === 'profile' && body && body.nick === undefined && body.avatar === undefined;
+      if (movedAway(e)) { tellMoved(); return null; }
       if (action === 'profile' && e.error === 'nick_taken_in_room' && dlgIs('is-nm2')) { if (onFail) onFail(e); return null; }   // 撞名：写在改名弹窗里，不换掉那张弹窗
       if (!GZTIP) toast(NET.message(e));
       else if (netErr(e)) { if (!auto) netCard(true); }
@@ -8401,7 +8438,8 @@
   async function rejoinLeft(lr) {
     let res = null;
     try { res = await withConn('正在回到房间…', () => NET.once(lr.code, lr.token, true)); } catch (e) {
-      if (roomGone(e)) { writeLeftRoom(null); liveRoom = null; showCover('那一盘已经散了'); }
+      if (movedAway(e)) { writeLeftRoom(null); liveRoom = null; joinByCode(lr.code, 'play').catch((x) => showCover(NET.message(x))); }   // 离开以后在别的设备上打过
+      else if (roomGone(e)) { writeLeftRoom(null); liveRoom = null; showCover('那一盘已经散了'); }
       else showCover('连不上服务器，过一会儿再试');
       return;
     }
@@ -8425,7 +8463,7 @@
     const meHere = my.st && meIn(my.st);
     const unready = !my.watching && !!(my.st && (my.st.phase === 'lobby' ? meHere && meHere.ready : g && g.phase === 'round_end' && g.rev && (my.readySent || g.ready[my.mySeat])));
     leaveOnline(null, false, () => {
-      liveRoom = { code: my.code, token: my.token, home: true, auto: autoOn, at: Date.now() };
+      liveRoom = { code: my.code, token: my.token, dev: my.dev, home: true, auto: autoOn, at: Date.now() };
       if (my.st) keepSeats(liveRoom, my.st);   // 四家头像、分数手上就有，直接留给「回到房间」卡
       const s = NET.readSession();
       if (!s || s.token === my.token) NET.writeSession(liveRoom);   // 别的标签页正在另一个房间：不顶掉它记着的
@@ -9593,7 +9631,7 @@
     await wait(Acct.who, 4000);
     bump(0.5);
     if (sess) {
-      const r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) ? 'gone' : null)), sleep(sess.code === code ? 12000 : 4000).then(() => null)]);   // 回自己坐着的房间：NET.once 会自己再试几次，等它
+      const r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) || movedAway(e) ? 'gone' : null)), sleep(sess.code === code ? 12000 : 4000).then(() => null)]);   // 回自己坐着的房间：NET.once 会自己再试几次，等它
       if (r === 'gone') { NET.clearSession(sess.token); sess = null; }
       else if (sess.code === code) {   // 就是我还坐着的那个房间：接回去；「回到主页面」时替我开的托管收回来
         if (!r) { out('连不上服务器，过一会儿再试'); return; }
@@ -9669,6 +9707,11 @@
       return true;
     } catch (e) {
       // 只有服务器明确说房间没了 / 凭证不认（404 / 401）才忘掉；断网、服务器睡着之类的先留着，下次还能接（同百变小咪）
+      if (movedAway(e)) {   // 中间在别的设备上打过：按房号进去，把座位接回这台
+        const { res, err } = await withConn('正在回到房间…', () => joinDirect(sess.code));
+        if (res) { startOnline(res.state, res.token, true); return true; }
+        e = err;
+      }
       if (roomGone(e)) { sess.gone = true; NET.clearSession(sess.token); }
       return false;
     }
@@ -10414,6 +10457,7 @@
     // 房间确实还在：直接接回去，不用再点「回到房间」（封面垫在底下，接回去就收起）
     if (sess && roomNow && !(GZLEAVE && sess.home)) { showCover(); startOnline(roomNow.state, sess.token); return; }   // ?gzleave=b：自己点「回到主页面」走的，不硬拉回去
     showCover();
+    try { askMoved(JSON.parse(sessionStorage.getItem('gz.moved') || 'null')); } catch (_) { /* ignore */ }
     if (roomMsg) toast(roomMsg);
     if (invite && inviteGone) toast('房间 ' + invite + ' 已经散了');
     else if (invite) showJoin(invite);
