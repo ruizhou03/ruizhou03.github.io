@@ -4468,7 +4468,7 @@
    * pill = 余额：就在弹窗里的直接用；垫在底下被压暗的照着抄一份亮在上面；没有就在右上角摆一枚。
    * 入门场不收门票、系统设了「减弱动态效果」、商店代码还没下来：不演，直接开局 */
   const GZFEE = new URLSearchParams(location.search).get('gzfee') !== '0';
-  let feeOn = false;
+  let feeOn = false, feeAt = -1e9;
   // 接下来这一盘要收多少门票（算法同 newMatch）
   function feeNext() {
     const ec = (!teamOn() || TM.paid) && mePv && mePv.econ;
@@ -4477,7 +4477,12 @@
   function feeFx(host, btn, pill, go, off) {
     if (feeOn) return;
     const fee = GZFEE && !AUTO ? feeNext() : 0, SP = window.GongzhuShopPv;
-    if (!fee || !host || !btn || !btn.isConnected || !SP || !SP.pour || reduceMotion()) { go(); return; }
+    if (!fee || !host || !btn || !btn.isConnected || !SP || !SP.pour || reduceMotion()) {
+      // 不演动画（手机开了「减少动态效果」）就没有 feeOn 挡着：同一颗键连着来两下点击，会开两盘、收两次入场费（2026-12-26 刁钻测试第十轮）
+      const t = performance.now(), dup = fee && t - feeAt < 600;
+      if (dup) return;
+      feeAt = t; go(); return;
+    }
     feeOn = true;
     mePv.stopFly();   // 领奖台上名次奖的猪币还在飞：先到账，再从真实余额往下扣
     const b0 = mePv.coins(), top = document.createElement('div');

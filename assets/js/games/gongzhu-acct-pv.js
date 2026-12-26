@@ -352,7 +352,10 @@
   const holdSet = (o, v) => { ls.set(HOLD + ':' + o, v); if (ls.get(HOLD + ':' + o) !== v) return false; if (oldHold().owner === o) ls.del(HOLD); return true; };
   const AUTO_WHY = /^(新手礼|登录礼|放到桌面|签到|会员加成|连签补差|救济粮)$/;
   // 没什么可留的账号：一盘没打、没会员、账本里全是自动送的（站长补偿 / 兑换码 / 勋章都算有东西）
-  function trivial(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return x.g === 0 && !(x.vip > vnow()) && (Array.isArray(me.led) ? me.led : []).every((q) => q && AUTO_WHY.test(q.why)); }
+  /* 设密码、绑邮箱、新手那几天送的，打了几局、一盘没打完的，都算没什么可留的（账号原来那份服务器留快照）。
+   * 原来漏了：先在微信里设了密码或试了两局，再回浏览器登录，十几盘的老进度没并进去，眼前是一万来猪币的新号（2026-12-26 刁钻测试第十一轮） */
+  const FREE_WHY = /^(新手礼|登录礼|放到桌面|签到|签到翻倍|签到宝箱|补签|会员加成|连签补差|救济粮|看视频|设置密码|绑定邮箱|新手宝箱|任务宝箱|新手任务 · .*|新手礼物 · .*|(打满|打完|组队打满|组队赢 |吃 1 次|拿 1 次|今日首|和好友联机).*|.{2,6}场(入场|第 \d+ 局|中途离开).*)$/;
+  function trivial(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return x.g === 0 && !(x.vip > vnow()) && (Array.isArray(me.led) ? me.led : []).every((q) => q && FREE_WHY.test(q.why)); }
 
   /* 这份游客进度并进账号以后（pk = 并进去那一刻的 progKey），本机没再打过，最多多了几笔自动送的（签到、放到桌面…）。
    * 2026-12-26 刁钻测试：加到桌面以后才在 Safari 里登录的，第一次从桌面点开是并进去之前的旧进度，桌面礼 +5,000 又让它「比并进去时多了一笔」→ 登录时问「留哪一份」，旧的那份余额还更多，一选错就丢了账号里打的 */
@@ -377,6 +380,7 @@
     getP = p;
     return p;
   }
+  let lateIn = '';   // 登录结果到的时候，登录框早被关掉、人已经离开主页面了：这个账号
   async function sync0(loginNick, o) {
     clearTimeout(syncT);
     const home0 = atHome();
@@ -392,7 +396,8 @@
     let m = meta();
     // 2026-12-22 模拟查出：慢网时牌打到一半页面突然刷新。自动对账（不是玩家点登录）要换存档 / 弹窗时，人在打牌就等回主页面再说；本机是空号的照旧马上接回
     // 2026-12-26 刁钻测试：刚登录、账号的存档还没拉到，就点开单机打起来了 → 打到一半页面突然换成账号的。在主页面登录的也等回主页面再换；在牌桌上点的登录照旧马上换
-    const hold = () => { if (atHome() || fresh(local) || (loginNick !== undefined && !home0)) return false; waitHome = true; return true; };
+    // 点了登录、网慢等不及，关掉登录框先打起来了，登录才到（lateIn）：他人已经在打牌，也等回主页面再换（第十轮）
+    const hold = () => { if (atHome() || (lateIn !== o && (fresh(local) || (loginNick !== undefined && !home0)))) return false; waitHome = true; return true; };
     if (m.reset && isAcct) { pendReset = true; m = {}; setMeta(m); }   // 退出后还没送到「从新游客开始」又登录了：这个记号只对游客号有效，绝不能拿空号去盖账号
     if (m.reset) {   // 刚退出账号：这台设备从一个新游客开始，盖掉服务器上这台设备登录前的旧游客备份（那份已经并进账号了）
       setMeta({ owner: o, rev: sv ? sv.rev : 0, hash: '', reset: 1 });
@@ -470,7 +475,7 @@
     if (isAcct && !sameOwner && ls.get(MV) && idleSince(local, ls.get(MV))) { ls.del(MV); return takeAcct(local, sv, o, null, '1'); }   // 这份游客进度早就在账号里了，之后本机没再打过：桌面礼带过去，别的用账号的
     if (isAcct && !sameOwner && summary(local).g > 0 && trivial(sv.data)) {
       setMeta({ owner: o, rev: sv.rev, hash: '' });
-      mergeFrom(m, progKey(local)); const ch = keepAcct(sv.data); giveGift(); ls.set(MIG, '1');
+      mergeFrom(m, progKey(local)); const ch = keepAcct(sv.data); keepPw(sv.data); giveGift(); ls.set(MIG, '1');
       await push({ force: true });
       if (ch && atHome() && !frozen) giftReload = true;   // 名字 / 会员换了：刷新一下，各处才显示对
       return grants(r.j.grants);
@@ -526,6 +531,13 @@
     // 同一个拱猪号、流水和战绩一笔不差（同步记录丢了）：本来就是同一份，也不问。只比总数不行：两台手机各打一盘、碰巧都赢 500，数目一样却是两盘（2026-12-26）
     if (isAcct && progKey(local) === progKey(sv.data) && ((samePig && book(local) === book(sv.data)) || (trivial(local) && trivial(sv.data)))) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
     chooseDialog(local, sv, o, m);
+  }
+  // 账号设密码时送的 2,000 也带过来：密码只设一次，不带就再也领不到了
+  function keepPw(d) {
+    const PW = 'gz.acct.v1.pw', q = (J(d['gz.mepv.v1'], {}).led || []).find((x) => x && x.why === '设置密码'), me = J(ls.get('gz.mepv.v1'), null);
+    if (!d[PW] || !q || !(q.n > 0) || ls.get(PW) || !me || typeof me.coins !== 'number' || !fits(600)) return;
+    me.coins += q.n; (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: q.why, n: q.n });
+    ls.set('gz.mepv.v1', JSON.stringify(me)); ls.set(PW, d[PW]);
   }
   // 账号的拱猪号跟着账号：拿本机进度换掉账号那份时，号不变
   function keepGid(d) { if (/^[1-9]\d{6}$/.test(d[GID] || '')) ls.set(GID, d[GID]); }
@@ -731,6 +743,7 @@
     edit.addEventListener('click', () => {
       const v = mail.value, t = $('sa-title').textContent;
       clearInterval(cdT);
+      if (Auth().sentTo) Auth().sentTo(false);   // 要换邮箱：别又停回给原来那个填码
       login(true);
       $('sa-title').textContent = t;   // login() 会把标题写回「注册 / 登录账号」：绑定邮箱 / 重新登录时照旧
       mail.value = v; mail.classList.remove('is-bad'); code.classList.remove('is-bad');
@@ -739,7 +752,8 @@
     const place = () => { const tgt = cf.hidden ? ef : cf; if (er.previousElementSibling !== tgt) tgt.after(er); };
     const countdown = () => {
       clearInterval(cdT);
-      let n = 60;
+      const s = Auth().sentTo && Auth().sentTo();
+      let n = s ? Math.max(0, Math.ceil(60 - s.ago)) : 60;   // 去看码时页面被重开、接着填的：从寄的那一刻算
       const tick = () => { if (n <= 0) { clearInterval(cdT); rs.disabled = false; rs.textContent = '重新发送'; return; } rs.disabled = true; rs.textContent = n + ' 秒后重发'; n--; };
       tick(); cdT = setInterval(tick, 1000);
     };
@@ -787,6 +801,7 @@
     }).observe(ld, { attributes: true, attributeFilter: ['hidden'] });
     [code, mail].forEach((x) => x.addEventListener('input', () => x.classList.remove('is-bad')));
     place();
+    if (!cf.hidden) { edit.hidden = false; const t = er.textContent; er.textContent = ''; er.textContent = t; }   // 一打开就停在填码那一步（去看码时页面被重开过）：上面几样补做一遍
   }
 
   /* 登录掉了、本机这份还是那个账号的进度：不管从哪个入口点的登录（提醒登录、绑定邮箱、头像…），都走「重新登录」。
@@ -1132,6 +1147,9 @@
   let gidP = null;
   function ensureGid() {
     if (gidP) return gidP;
+    // 设过密码的账号，能登录的只有 user.gzgid 那个号：存档是站长从别处搬来的，里面写着另一个号，照着登就「拱猪号或密码错误」（2026-12-26 刁钻测试第十一轮）
+    const lg = String((user() || {}).gzgid || '');
+    if (/^[1-9]\d{6}$/.test(lg) && ls.get(GID) && ls.get(GID) !== lg && meta().owner === owner() && !frozen && !choosing) { ls.set(GID, lg); touched(GID); paintGid(); }
     if (ls.get(GID) || !owner() || meta().owner !== owner()) return Promise.resolve();
     return gidP = (async () => {
       try {
@@ -1670,6 +1688,8 @@
       if (loggingOut) return;
       const now = owner();
       if (now === prev) { paintCard(); return; }
+      const ov = document.getElementById('sa-overlay'), gone = typeof A.late === 'boolean' ? A.late : !!ov && !ov.classList.contains('open');   // 拱猪号登录是先关框再换人的，关之前记在 A.late（gongzhu-id-pv.js）
+      A.late = null; lateIn = gone && !atHome() ? now : '';
       const wasGuest = prev.startsWith('d:');
       const nick = ls.get(NICK) || profNick() || ls.get('gs.nick.v1');
       // 登录这一刻（全站身份还没换成账号）：游客还没来得及自动保存的改动先存到游客号下，选账号那份时游客进度才完整

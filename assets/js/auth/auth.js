@@ -191,6 +191,7 @@
       return { ok: false, error: 'email_taken', status: r.status };
     }
     if (!hasRoom(r.data)) return { ok: false, error: 'storage_full', status: r.status };
+    lsDel(K_SENT);
     if (SiteAuth.takeover) return SiteAuth.takeover(r.data);   // 拱猪「切换账号 → 其他账号」：现在的账号先不动，登录成功了由那边整个换过去
     setSession(r.data.token, r.data.user, r.data.refreshToken || '');
     // 认领是 best-effort，不该挡在登录关键路径上：fire-and-forget，让弹窗能立刻关。
@@ -218,6 +219,9 @@
     if (!k) delete x.f; else x[k] = [x[k] ? x[k][0] : Date.now(), (x[k] ? x[k][1] : 0) + 1];
     lsSet(K_CODES, JSON.stringify(b));
   }
+  /* 码寄出去了、登录框还开着，人去邮箱里看码，回来时页面被系统重开了（微信、内存小的手机常这样）：记着寄给谁，再点登录直接停在填码那一步。
+   * 原来要从头再寄一封，再去看、又被重开，一直登不上（2026-12-26 刁钻测试第十轮）。自己关掉登录框、登上了就不记了；10 分钟 = 验证码的有效期 */
+  var K_SENT = 'site.auth.sent';
   // 同一个网络里点登录的次数太多（一屋子人、公司的网），服务器一会儿不收：说清楚要等几分钟，别说「出错了，再试一次」让人一直点
   function tooMany(r) { return r.status === 429 ? { ok: false, error: 'too_many', status: 429, wait: Math.max(1, Math.ceil(((r.data && r.data.retryAfter) || 600) / 60)) } : null; }
   function codeBlock(email, verify) {
@@ -274,12 +278,21 @@
       return function () { listeners = listeners.filter(function (f) { return f !== cb; }); };
     },
 
+    // 刚寄过码、还能填的邮箱：{ email, ago 秒 }，没有 = null；sentTo(false) = 不记了
+    sentTo: function (keep) {
+      if (keep === false) { lsDel(K_SENT); return null; }
+      var x = null; try { x = JSON.parse(lsGet(K_SENT)); } catch (e) {}
+      var ago = x && x.m ? (Date.now() - x.t) / 1000 : -1;
+      return ago >= 0 && ago < 600 ? { email: x.m, ago: ago } : null;
+    },
+
     requestEmailCode: async function (email) {
       var no = codeBlock(email); if (no) return no;
       // 从哪个游戏登录：服务器按它换验证码邮件的图标 / 名字 / 入口（2026-12-17）
       var path = location.pathname, app = /\/toolbox\/gongzhu\//.test(path) ? 'gongzhu' : /\/toolbox\/puffcat\//.test(path) ? 'puffcat' : '';
       var r = await post('/auth?action=request-email-code', app ? { email: email, app: app } : { email: email });
       if (r.ok || r.status === 503) codeCount(email, 's');
+      if (r.ok) lsSet(K_SENT, JSON.stringify({ m: String(email).trim().toLowerCase(), t: Date.now() }));
       if (!r.ok) return tooMany(r) || { ok: false, error: (r.data && r.data.error) || 'failed', status: r.status };
       return { ok: true };
     },
