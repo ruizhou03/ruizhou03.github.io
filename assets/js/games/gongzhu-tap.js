@@ -11,7 +11,9 @@
  * ④ 电脑键盘（2026-12-26 排查）：点开弹窗以后，焦点还停在底下那颗键上，再按回车 / 空格就又开一张，叠上好几层要一张张关。
  *    键已经被别的东西整个盖住了，回车 / 空格就不算；按 Tab 也不会走到底下那层去。以后新加的整页 / 弹窗不用管这件事。
  * ⑤ 电脑上按 Esc（2026-12-26 刁钻测试第九轮）：最上面是张弹窗（.gzmp-mask）时，等于点弹窗外面的空白。以前「签到成功」、宝箱、兑换到账、新手礼盒这些按了没反应，
- *    救济粮那张更怪：底下的开局单先关了，它自己留在主页面上。看广告的小窗不算（关掉就当看完了）。以后新加的弹窗，只要点空白能关，就不用管这件事。 */
+ *    救济粮那张更怪：底下的开局单先关了，它自己留在主页面上。看广告的小窗不算（关掉就当看完了）。以后新加的弹窗，只要点空白能关，就不用管这件事。
+ * ⑥ 电脑键盘按完一颗键，那一块重画、键换成了新的（商店挑外观、开局单选难度、流水换分类）：焦点跟到新的那颗上（2026-12-26 刁钻测试第十二轮）。
+ *    以前焦点就没了，再按 Tab 又从页首走起，在商店里每挑一样都要重走十几下。以后新加的页面不用管这件事。 */
 (function () {
   'use strict';
   if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
@@ -154,7 +156,7 @@
 
   /* ───── ④ 键盘按到了盖在底下的键 ───── */
   let typedAt = -1e9;
-  const typed = (e) => { if (e.key === 'Enter' || e.key === ' ') typedAt = now(); };   // 回车是按下就算点，空格是抬起才算
+  const typed = (e) => { if (e.key === 'Enter' || e.key === ' ') { typedAt = now(); if (e.type === (e.key === ' ' ? 'keyup' : 'keydown') && !e.repeat) follow(e.target); } };   // 回车是按下就算点，空格是抬起才算
   addEventListener('keydown', typed, true);
   addEventListener('keyup', typed, true);
   function buried(raw) {
@@ -200,6 +202,21 @@
     e.preventDefault(); e.stopImmediatePropagation();   // 底下那层别跟着收
     if (!e.repeat && !m.matches('.is-busy')) m.click();
   }, true);
+
+  /* ───── ⑥ 按完那颗键被重画掉了，焦点跟到新的那颗 ───── */
+  function follow(k) {
+    if (!k.matches || !k.matches('button, [role="button"], [role="tab"], a[href]')) return;
+    const sel = twinSel(k), text = k.textContent, sure = /[#[]/.test(sel), up = [];   // sure：认得准（有 id 或 data-*），字变了也算；不然还要字一样
+    for (let n = k.parentElement; n && n !== document.body; n = n.parentElement) up.push(n);
+    const look = () => {
+      if (k.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+      const home = up.find((n) => n.isConnected);   // 整页都关了就算了
+      let same = home ? [...home.querySelectorAll(sel)].filter((x) => !x.disabled && x.getClientRects().length) : [];
+      if (!sure || same.length > 1) same = same.filter((x) => x.textContent === text);
+      if (same.length === 1 && !covered(same[0])) same[0].focus({ preventScroll: true });
+    };
+    setTimeout(look, 0); setTimeout(look, 350);   // 有的先演一小段才重画
+  }
 
   // 重画以后怎么认出「同一个键」：有 id 认 id，不然认标签 + 全部 data-*
   function twinSel(k) {
