@@ -6331,6 +6331,7 @@
   let tut = null;   // { coach, saved: 教程前的那一盘（教完放回去）, firstRun }
   let coachNext = null, coachHideTimer = 0;
   let past = [], pastAt = -1, live = null, backSoon = false;   // 教程「上一步」，见 coachBack
+  let said = null;   // 正显示着的那一句（窗口大小变了要照它重排，见 refitCoach）
   /* 教程里久不出牌：呼吸提示一张牌（或已选好时提示「出牌」）。
    * 提示的牌留在原地发金光，不抬起来——抬起来只有一个意思：已经选中（2026-12-22 用户：半抬着以为选好了，一直点「出牌」没反应）。
    * 提示了也要自己点：没点之前「出牌」不亮、点不动——教程也在教操作：先点牌，再点「出牌」（2026-12-22 用户） */
@@ -6810,6 +6811,12 @@
     b.style.translate = dn ? '0 ' + dn.toFixed(1) + 'px' : '';
     return b.offsetTop + dn - a.offsetTop - th - up;
   }
+  // 平板转屏、拉窗口、手机地址栏收起：字的大小和让开的位置都是按原来的桌子量的，不重排就压在牌上或伸出屏幕（2026-12-26 刁钻测试第六轮）
+  function refitCoach() {
+    if (!GZTEACH || !said || !match || !match.tutorial || !els.coach.classList.contains('on') || (said.next && !coachNext)) return;
+    spreadTrick();
+    showCoach(said.msg, said.next, true);
+  }
   function showCoach(msg, onNext, again) {   // again：上一步翻回来的、翻完回到原处的，不重复记
     if (match && match.tutorial && tut && !again) {
       tut.s++; tutTrk('step');
@@ -6887,6 +6894,7 @@
     if (TUT_BIG && (msg.ranks || msg.heartChart || msg.allHearts)) { c.classList.add('is-wide'); fitRankRows(c, msg.ranks ? 4 : 1); }
     if (GZTEACH && msg.parts) loosenParts(parts);
     if (GZTEACH) { syncBack(); fitCoach(c, msg); }
+    said = { msg, next: onNext };
     c.classList.add('on');
     if (backSoon && !again) { backSoon = false; Promise.resolve().then(coachBack); }   // 等这一步停稳（轮到谁、能不能出都定好）再退
   }
@@ -9737,9 +9745,9 @@
   const onResize = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      resizeNow();
+      resizeNow(); refitCoach();
       // 转屏时浏览器的布局常常晚一拍才稳定，过一会儿再量一次
-      resizeTimer = setTimeout(resizeNow, 320);
+      resizeTimer = setTimeout(() => { resizeNow(); refitCoach(); }, 320);
     }, 80);
   };
   window.addEventListener('resize', onResize);
