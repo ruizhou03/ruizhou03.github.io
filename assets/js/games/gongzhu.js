@@ -3774,17 +3774,17 @@
         ec.broke({ mode: 'mid', tier: match.econ.tier, go: () => { closeDialog(); startRound(); }, closed: sync });
         return;
       }
+      const ab = e.currentTarget, again = () => feeFx(els.mask, ab, d.querySelector('.gzp-bal'), () => { closeDialog(); token++; setAutopilot(false); newMatch(); startRound(); });
       if (e.currentTarget.dataset.act === 'again' && ec && ec.relief && (match.econ || (match.team && TM.paid)) && ec.locked(settings.tier)) {
-        const again = () => { closeDialog(); token++; setAutopilot(false); newMatch(); startRound(); };
         ec.broke({ mode: 'start', tier: settings.tier, go: again, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); again(); } });
         return;
       }
+      if (e.currentTarget.dataset.act === 'again') { again(); return; }
       closeDialog();
       if (e.currentTarget.dataset.act === 'tut-adv') { finishBasicTutorial(); if (GZTEACH) tutDone(false); startTutorial(false, 'adv'); return; }
       if (e.currentTarget.dataset.act === 'tut-done') { endTutorial(); return; }
       if (e.currentTarget.dataset.act === 'home') { leaveFinishedSolo(); return; }
       if (e.currentTarget.dataset.act === 'quit') { save(); showCover(); return; }   // 单机退出 = 暂停：存着，主页面「继续」回到这一页
-      if (e.currentTarget.dataset.act === 'again') { token++; setAutopilot(false); newMatch(); }
       startRound();
     }));
   }
@@ -4164,7 +4164,7 @@
       if (my != null) bindEndPays(d, [my], 0, intro, at + 160);
       if (!intro) return;
       const m = match, SV = window.GongzhuStats;   // 新拿到的勋章等猪走到了再弹（同 showFinal）
-      if (SV && SV.teamView && mePv && mePv.medals) setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final')) mePv.medals(); }, at + 1200);
+      if (SV && SV.teamView && mePv && mePv.medals) setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final') && !feeOn) mePv.medals(); }, at + 1200);
       runFinIntro(d, at + 400, losers.length ? [[at, 'pig']] : []);
     });
   }
@@ -4255,7 +4255,7 @@
         // 弹窗那个框一直在页面里，光看 isConnected 认不出领奖台还在不在：很快点了「再来一盘」，勋章会盖在新一局的发牌上（2026-12-22 边界排查）。
         // 还停在领奖台上、或者已经回到主页面才弹；没弹成的不丢，下一次领奖台一起弹（mdOwed）
         const m = match;
-        setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final')) mePv.medals(); }, pays && me >= 0 && pays[me] ? 3300 : GZNM6 && pod ? 2800 : 1700);   // 2800：等我那根柱子染完（2600）再弹
+        setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final') && !feeOn) mePv.medals(); }, pays && me >= 0 && pays[me] ? 3300 : GZNM6 && pod ? 2800 : 1700);   // 2800：等我那根柱子染完（2600）再弹
       }
       if (ROLL) d.classList.add('is-final-b3', 'tone-' + (GZPV.slice(8, 9) || '0'), 'seal-at-' + (SEAL_AT || '0'));
       bindSettle(d);
@@ -4363,6 +4363,46 @@
     if (!e || !e.feeDue || match.online || match.demo || match.tutorial || !mePv || !mePv.econ) return;
     e.feeDue = false;
     mePv.pay(-e.fee, roomName(e.tier) + '入场 · ' + e.n + ' 局');
+  }
+  /* 收门票也演一下（2026-12-26 用户：开局收门票，按道理也该有扣钱的动画，照续费那样猪币飞下来、把键填满；?gzfee=0 回旧）：
+   * 猪币从余额流进点的那颗键，键从下往上涨成金色、涨满打勾，再进牌桌——和商店付钱是同一段（gongzhu-shop-pv.js 的 pour）。
+   * 这里只演，钱照旧等发第一局牌时才扣（payFeeDue）：演到一半关掉页面 = 没开局，也没扣钱。
+   * host = 盖满屏的那层弹窗，btn = 点的那颗键，go = 开局，off = 演到一半弹窗被收掉了怎么办。
+   * pill = 余额：就在弹窗里的直接用；垫在底下被压暗的照着抄一份亮在上面；没有就在右上角摆一枚。
+   * 入门场不收门票、系统设了「减弱动态效果」、商店代码还没下来：不演，直接开局 */
+  const GZFEE = new URLSearchParams(location.search).get('gzfee') !== '0';
+  let feeOn = false;
+  // 接下来这一盘要收多少门票（算法同 newMatch）
+  function feeNext() {
+    const ec = (!teamOn() || TM.paid) && mePv && mePv.econ;
+    return ec && !ec.locked(settings.tier) ? ec.fee(settings.tier, ec.ROUND_OPTS.includes(settings.econN) ? settings.econN : 6) : 0;
+  }
+  function feeFx(host, btn, pill, go, off) {
+    if (feeOn) return;
+    const fee = GZFEE && !AUTO ? feeNext() : 0, SP = window.GongzhuShopPv;
+    if (!fee || !host || !btn || !btn.isConnected || !SP || !SP.pour || reduceMotion()) { go(); return; }
+    feeOn = true;
+    mePv.stopFly();   // 领奖台上名次奖的猪币还在飞：先到账，再从真实余额往下扣
+    const b0 = mePv.coins(), top = document.createElement('div');
+    top.className = 'gzfee';   // 盖在弹窗上面：猪币画在这一层，演的时候别处也点不动
+    host.appendChild(top);
+    if (!pill || !host.contains(pill)) {
+      const q = top.getBoundingClientRect(), o = pill && pill.getBoundingClientRect(), c = pill ? pill.cloneNode(true) : document.createElement('span');
+      if (pill) c.style.cssText = 'left:' + (o.left - q.left) + 'px;top:' + (o.top - q.top) + 'px;width:' + o.width + 'px;height:' + o.height + 'px';
+      else { c.className = 'gzsh-bal is-tr'; c.innerHTML = mePv.COIN + '<b data-coins>' + fmtN(b0) + '</b>'; }
+      c.classList.add('gzfee-bal'); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1;
+      top.appendChild(c); c.animate([{ opacity: 0 }, { opacity: 1 }], 160);
+      pill = c;
+    }
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // 焦点还在键上，回车会再按一次
+    SP.pour(top, pill, btn, (k) => { if (b0 < 5e14) mePv.setCoins(Math.round(b0 - fee * k)); }, () => {   // ∞ 的不用往下数
+      const live = top.getClientRects().length > 0;
+      feeOn = false; top.remove();
+      if (btn.parentNode) btn.parentNode.querySelectorAll('.gzcb-full').forEach((x) => x.remove());
+      if (live) { go(); return; }
+      mePv.setCoins(mePv.coins());
+      if (off) off();
+    });
   }
   // 打完一盘回主页面：桌子收干净就行（存档里这一盘已经 over，主页面不会写「接着打」）。
   // 以前这里会先摆一盘新的垫着，于是余额不够时弹「已换到入门场」、场次被悄悄改掉，运营数据也多记一次开盘（2026-12-22 边界排查）
@@ -4883,7 +4923,8 @@
     POP.dress(box, okLabel === '结束' ? 'sun' : 'day', { w: okLabel === '离开' || okLabel === '退出' ? 250 : 0 });
     const yes = box.querySelector('[data-yes]');
     yes.addEventListener('click', () => {
-      if (slow) POP.wait(yes, onOk).then(() => { if (yes.isConnected) closeSub(); });
+      if (slow === 'own') onOk(yes);   // 什么时候关由 onOk 自己管（重开一盘：门票收完才关）
+      else if (slow) POP.wait(yes, onOk).then(() => { if (yes.isConnected) closeSub(); });
       else { closeSub(); onOk(); }
     });
     box.querySelector('[data-yes]').focus({ preventScroll: true });
@@ -5032,20 +5073,21 @@
   }
   function restartMatch() {
     const ec = POP_B && match && !match.online && !match.tutorial && !match.demo && match.econ && !match.over && mePv && mePv.econ ? mePv.econ : null;
-    askConfirm(ec ? '重开一盘？' : '放弃这一盘，从 0 分重新开始？', ec ? '这一盘按中途离开结算' : '', '重开', () => {
-      stopClock(); closeDialog(); clearScene(); busy = true; setAutopilot(false); busy = false; if (social) social.clear();
+    askConfirm(ec ? '重开一盘？' : '放弃这一盘，从 0 分重新开始？', ec ? '这一盘按中途离开结算' : '', '重开', (yes) => {
+      stopClock(); clearScene(); busy = true; setAutopilot(false); busy = false; if (social) social.clear();
       // 问着的时候牌可能已经打完了（2026-12-22 边界排查）：13 墩打完、只是动画没放完的这一局照常入账；整盘打完的名次奖也已照常发过，不再按中途离开算
       if (match.round && !match.tutorial && R.isRoundOver(match.round)) bookRound();
       if (ec && !match.over) quitSettle(ec);
       keepTier();
       // 结算完余额不够这一场了：和开局一样弹救济粮卡，不悄悄换场
       if (ec && ec.relief && ec.locked(settings.tier)) {
-        leaveFinishedSolo();
-        ec.broke({ mode: 'start', tier: settings.tier, go: () => playSoloFresh(), alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); playSoloFresh(); } });
+        closeDialog(); leaveFinishedSolo();
+        const go = () => { if (GZFEE && coverUi && coverUi.start) coverUi.start(); else playSoloFresh(); };   // 开局单升起来、替他按「开始」：门票从那颗键上收
+        ec.broke({ mode: 'start', tier: settings.tier, go, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); go(); } });
         return;
       }
-      newMatch(); startRound();
-    });
+      feeFx(subMask, yes, null, () => { closeDialog(); newMatch(); startRound(); }, () => { if (!coverOn) leaveFinishedSolo(); });
+    }, 'own');
   }
   /* ?gzpop=b：重开一盘 = 按中途离开结算这一盘（2026-12-07 用户认可的离开规则），再照现在的设置开一盘新的：
    *   打完的局早已入账、入场费不退；正在打的这局由机器人替我打完——输了照扣、赢了不给；
@@ -9436,6 +9478,7 @@
     dismissDialog();
   });
   document.addEventListener('keydown', (e) => {
+    if (feeOn) return;   // 正在收门票
     if (e.key === 'Escape' && subMask && !subMask.hidden) { closeSub(); return; }
     if (e.key === 'Escape' && !els.mask.hidden) dismissDialog();
     if (e.key === 'Tab') trapTab(e);
@@ -9958,7 +10001,7 @@
       saveSettings: () => writeJSON(SETTINGS_KEY, settings),
       saved: () => (curSolo()),
       resume: (m) => playSolo(m),
-      fresh: playSoloFresh, quitSolo,
+      fresh: playSoloFresh, quitSolo, feeFx,
       drawBots,
       face: (id) => (window.GongzhuAvatars ? GongzhuAvatars.svg(id) : ''),
       me: soloMe,

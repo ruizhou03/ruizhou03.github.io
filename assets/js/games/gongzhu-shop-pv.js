@@ -909,8 +909,8 @@
       const q = m.getBoundingClientRect(), a = pill.getBoundingClientRect(), b = yes.getBoundingClientRect(), W = q.width, H = q.height, dpr = Math.min(2, window.devicePixelRatio || 1);
       const cv = document.createElement('canvas'), x = cv.getContext('2d'), Au = window.GongzhuAudio, PI = Math.PI, R = 13, C = 36, rnd = Math.random, jt = (k) => (rnd() - 0.5) * 2 * k;
       cv.className = 'gzcb-pour'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); m.appendChild(cv);
-      const full = yes.cloneNode(true); full.classList.remove('gz-pr'); full.classList.add('gzcb-full'); full.removeAttribute('data-k'); full.setAttribute('aria-hidden', 'true'); full.tabIndex = -1;   // gz-pr = 按下变淡
-      full.style.cssText = 'left:' + yes.offsetLeft + 'px;top:' + yes.offsetTop + 'px;width:' + yes.offsetWidth + 'px;height:' + yes.offsetHeight + 'px;clip-path:inset(100% 0 -4px)';
+      const full = yes.cloneNode(true); full.classList.remove('gz-pr'); full.classList.add('gzcb-full'); ['data-k', 'data-cv', 'data-act', 'data-yes'].forEach((n) => full.removeAttribute(n)); full.setAttribute('aria-hidden', 'true'); full.tabIndex = -1;   // gz-pr = 按下变淡
+      full.style.cssText = 'left:' + yes.offsetLeft + 'px;top:' + yes.offsetTop + 'px;width:' + yes.offsetWidth + 'px;height:' + yes.offsetHeight + 'px;clip-path:inset(100% 0 0)';
       yes.after(full);
       // 小图：正面三种明暗（翻过来的时候亮、暗轮着），同 COIN 那枚
       const at = document.createElement('canvas'), g = at.getContext('2d'), Z = Math.ceil(C * dpr * 1.5);
@@ -955,7 +955,7 @@
         out(gone / N);
         if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coin'); } }
         fill += (land / N - fill) * Math.min(1, dt / 70); puff *= Math.pow(0.86, dt / 16);
-        full.style.clipPath = 'inset(' + ((1 - fill) * 100).toFixed(1) + '% 0 -4px)';
+        full.style.clipPath = 'inset(' + ((1 - fill) * 100).toFixed(1) + '% 0 ' + (land ? -4 : 0) + 'px)';
         yes.style.transform = full.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
         if (ms < end) { requestAnimationFrame(frame); return; }
         out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height);
@@ -1615,17 +1615,19 @@
     cardNow = (i) => bigCard(i == null ? (vipOn() ? vtier() : 0) : i);   // 不给档位 = 自己现在这档（名字、到期日本来就是真的）
     vcOpen = openVc;
     everNow = () => !!(d.vip || d.vsince);
+    pourNow = pour;
   }
 
   let syncAllNow = null;
   const syncAll = () => { if (syncAllNow) syncAllNow(); };
   syncAll.ready = () => !!syncAllNow;
-  let grantNow = null, giveNow = null, ownNow = () => false, cardNow = () => '', vcOpen = () => {}, everNow = () => false;
+  let grantNow = null, giveNow = null, ownNow = () => false, cardNow = () => '', vcOpen = () => {}, everNow = () => false, pourNow = null;
 
   let vipNow = () => false;
   let noteNow = () => {};
   let rateNow = () => ({ sg: 1.2, tk: 1.2, off: 0.9 });
   let mkCapNow = () => 1;
   let namesNow = () => {};
-  root.GongzhuShopPv = { create, syncAll, felt: feltCss, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), names: () => namesNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), give: (cat, id) => (giveNow ? giveNow(cat, id) : false), own: (cat, id) => ownNow(cat, id), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow() };
+  root.GongzhuShopPv = { create, syncAll, felt: feltCss, vip: () => vipNow(), note: (k, n) => noteNow(k, n), rates: () => rateNow(), mkCap: () => mkCapNow(), names: () => namesNow(), grant: (n, quiet) => (grantNow ? grantNow(n, quiet) : null), give: (cat, id) => (giveNow ? giveNow(cat, id) : false), own: (cat, id) => ownNow(cat, id), card: (i) => cardNow(i), openVc: () => vcOpen(), ever: () => everNow(),
+    get pour() { return pourNow; } };   // 开局收门票借同一段动画（gongzhu.js feeFx）
 })(window);

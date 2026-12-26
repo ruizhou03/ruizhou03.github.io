@@ -631,6 +631,14 @@
 :is(.gzsh-cfk, .gzsh-rn-k) button.is-p.gzcb-full { position: absolute; box-sizing: border-box; margin: 0; flex: none; pointer-events: none; background: linear-gradient(180deg, #ffe9a8, #eebf55); color: #3b2a08; border-color: #8a6a2a; box-shadow: 0 2px 0 #8a6a2a; }   /* 猪币落进来，购买键从下往上涨成金色，涨满打勾 */
 .gzcb-full.is-ok { display: grid; place-items: center; } .gzcb-full.is-ok svg { width: 26px; height: 26px; animation: gzcb-ok .3s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes gzcb-ok { from { opacity: 0; transform: scale(.4); } }
+/* 开局收门票（2026-12-26，gongzhu.js feeFx）：同一段猪币，流进「开始」「再来一盘」「重开」。这一层盖住整屏，演的时候别处点不动 */
+.gzfee { position: absolute; inset: 0; z-index: 9; overflow: hidden; }
+.gzfee > .gzfee-bal { margin: 0; box-sizing: border-box; pointer-events: none; }
+.gzfee > .gzsh-bal.is-tr { position: absolute; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 16px); min-width: 116px; justify-content: center; }   /* 正好盖住右上那三颗圆钮 */
+.gzcb-full:is(.gz-cover-btn, .gz-btn) { position: absolute !important; box-sizing: border-box; margin: 0; max-width: none !important; pointer-events: none; background: linear-gradient(180deg, #ffe9a8, #eebf55) !important; color: #3b2a08 !important; border-color: #8a6a2a !important; box-shadow: none !important; }   /* 弹窗按键的底色写得很死（gongzhu-pop.js），要压得过 */
+.gzcb-full.gz-btn { box-shadow: 0 2px 0 #8a6a2a !important; }
+.gzcb-full.is-ok.gz-cover-btn svg { width: 32px; height: 32px; }
+.gzcb-full.gzcb-full.gz-cover-btn small.gzc-cost { color: #5a4210; }
 .gzcb.is-pay .gzsh-cfk [data-k="no"], .gzsh-rn.is-pay .gzsh-rn-k [data-k="no"] { opacity: .45; transition: opacity .15s; }
 .gzcb-from { position: absolute; left: -20px; bottom: -10px; width: 40px; height: 40px; }
 /* 牌桌上弹出来的购买窗（互动面板里点了还没有的，2026-12-25）：盖住整桌，右上角亮着余额；会员专属的价钱那一行换成菱形 + 四个字 */
