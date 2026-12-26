@@ -1547,6 +1547,14 @@
       const box = el.querySelector('.gz-caps'), row = box && box.querySelector('.gz-caps-row');
       if (row) fitFan(box, row, row.querySelector('.gz-fan'));
     });
+    // 结算页 / 某一局的明细正开着，宽度变了（折叠屏合上、平板转屏、拉窗口）：每行的吃牌也重排，不然红桃会压住本局分（2026-12-26 刁钻测试第七轮）
+    let again = false;
+    [els.dialog, subMask].forEach((d) => d && d.querySelectorAll('.gz-res-row, .gzb-row').forEach((row) => {
+      if (!row.gzH || !row.clientWidth || row.gzW === row.clientWidth) return;
+      row.classList.remove('is-stack'); rowCaps(row, row.gzH); again = true;
+    }));
+    const body = again && !els.mask.hidden && els.dialog.querySelector('.gz-dialog-body');
+    if (body) els.dialog.classList.toggle('is-scroll', body.scrollHeight > body.clientHeight + 1);
   }
 
   // 红桃扇是不是被挤得露不到 44%（看不清点数）了
@@ -3559,9 +3567,10 @@
 
   /* ───── AI 调度：优先后台线程，失败就在主线程算 ───── */
 
-  // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手
+  // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手，组队用回 2026-12-26 换新网络以前的高手
   const HARD_OLD = new URLSearchParams(location.search).get('gzhard') === '0';
-  const aiTier = (t) => (match && match.team ? TM.tier(t) : HARD_OLD && t === 'hard' ? 'hardFull' : t);   // 组队：同一档里会配合队友的那种
+  const tierFor = (t, team) => (HARD_OLD && t === 'hard' ? (team ? 'teamHardOld' : 'hardFull') : team ? TM.tier(t) : t);   // 组队：同一档里会配合队友的那种
+  const aiTier = (t) => tierFor(t, !!(match && match.team));
   let worker = null, workerOk = true, reqId = 0;
   const pending = new Map();
   /* 后台线程卡住（多半是网络文件下到一半不动了）：以前会一直等，机器人永远不出牌（2026-12-22 边界排查）。
@@ -3597,8 +3606,8 @@
   }
   /* 先把机器人要用的网络下好（2026-12-13）：见 gongzhu-ai-worker.js 的 warm。同一档只发一次 */
   const warmed = new Set();
-  function warmAi(tiers) {
-    const want = (tiers || []).filter((t) => (t === 'hard' || t === 'normal') && !warmed.has(t));
+  function warmAi(tiers, team) {
+    const want = (tiers || []).filter((t) => t === 'hard' || t === 'normal').map((t) => tierFor(t, team)).filter((t) => !warmed.has(t));
     if (!want.length) return;
     const w = getWorker();
     if (!w) return;
@@ -3634,6 +3643,14 @@
   /* 弹窗统一三段：标题钉在顶上、最后一排按钮钉在底下，只有中间内容滚动；打开时从内容的最上面看起。
    * 点弹窗外面 / Esc = 点它的「好 / 取消 / 知道了」（[data-close]）；没有这个键的（结算）必须点按钮选。
    * 叠在弹窗上面的确认框 / 小窗另走一层（askConfirm / subBox） */
+  /* 不是我点出来、自己冒出来的弹窗（房主的提议、改了规则）：刚弹出来 0.6 秒里的点按和回车不算。手指正按向底下的「准备下一局」、
+   * 弹窗这时候到，「同意」刚好盖在同一个地方，一下就把全桌的分数清零了（2026-12-26 刁钻测试第七轮） */
+  function unasked(d) {
+    const t = performance.now(), keys = new Set(d.querySelectorAll('button'));
+    const stop = (e) => { if (performance.now() - t < 600 && keys.has(e.target.closest('button'))) { e.preventDefault(); e.stopImmediatePropagation(); } };
+    d.addEventListener('click', stop, true);
+    setTimeout(() => d.removeEventListener('click', stop, true), 700);
+  }
   function openDialog(html, onMount) {
     const d = els.dialog;
     d.className = 'gz-dialog';   // 上一个弹窗加的样式（暂停页等）不带过来
@@ -3710,6 +3727,7 @@
   function rowCaps(row, h) {
     const box = row.querySelector('.gz-res-caps'), cap = h.captured[+row.dataset.seat];
     row.dataset.dbl = dblTone(cap, h.ctx);
+    row.gzH = h; row.gzW = row.clientWidth;   // 宽度变了要重排，见 refitCaps
     const draw = () => {
       renderCaps(box, cap, null, h.ctx);
       const sc = box.querySelector('.gz-cap-score');
@@ -4781,6 +4799,7 @@
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-ask');
         POP.dress(d, 'day');
         d.dataset.vk = 'ask'; d.dataset.vid = v.id; overReview();
+        unasked(d);
         d.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => {
           const on = b.dataset.vote === '1';
           if (on) { online.voteWatch = v.id; const snap = online.voteSnap; snap.yes[me] = true; showVoteBoard(snap, null); }
@@ -4820,6 +4839,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', ...(GZRS ? ['gzrs-dlg', 'is-see'] : ['is-cf']));
+        unasked(d);
         d.querySelector('[data-close]').addEventListener('click', () => { if (online) { online.ruleOpen = null; online.ruleSeen = to; } closeDialog(); home(); });
         const lv = d.querySelector('[data-act="leave"]');
         if (lv) lv.addEventListener('click', () => { closeDialog(); askLeaveForGood(); });
@@ -9698,7 +9718,7 @@
   let staleRoom = null;   // 点了别的房间的邀请链接时丢下的上一个房间：真进了新房间，就替我在那边点「离开」，别一直占着座位
   function showCover(msg) {
     const el = $('gzCover');
-    setTimeout(() => { if (coverOn) warmAi([settings.tier]); }, 1500);   // 主菜单停着时：上次选的档位先下好
+    setTimeout(() => { if (coverOn) warmAi([settings.tier], teamOn()); }, 1500);   // 主菜单停着时：上次选的档位先下好
     coverOn = true;
     closeDialog(); closeMenu(); hideCoach();
     const art = el.querySelector('.gz-cover-art');
@@ -9848,7 +9868,7 @@
       if (!m) { leaveFinishedSolo(); return; }   // 这一盘已经在别的标签页里打完了
     }
     hideCover();
-    warmAi([m && m.econ ? m.econ.tier : settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []));
+    warmAi([m && m.econ ? m.econ.tier : settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []), m ? !!m.team : teamOn());
     stopClock();
     busy = false; selected = -1; exposePick = []; ov.held = []; exposeWait = null;   // ov.trick 留着：暂停打断的那一轮由 step 重放
     if (!m) { newMatch(); startRound(); return; }
@@ -10105,7 +10125,7 @@
   // 单机新开一盘（不管有没有存档）；bots 给了就用这三位（设置单上先摆出来、各自选了档位的那三位）
   function playSoloFresh(bots) {
     hideCover();
-    warmAi([settings.tier]);
+    warmAi([settings.tier], teamOn());
     stopClock();
     clearScene();
     busy = true; setAutopilot(false);   // 先收托管再放开：收的时候别把旧局的明牌接着跑起来
