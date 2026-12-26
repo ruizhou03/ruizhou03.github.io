@@ -142,7 +142,12 @@
       btn.setAttribute('aria-disabled', String(t.off));
       if (sm && !btn.classList.contains('is-armed')) { sm.innerHTML = t.html; sm.classList.add('gzc-cost'); }
     }
-    addEventListener('gz-coins', () => { try { paintStart(); } catch (_) { /* 封面还没摆好 */ } });   // ?gzrelief=b：领了救济粮 / 签到，「开始」跟着变
+    // 领了救济粮回来：够得着的场次上那把小锁跟着摘掉（2026-12-26：收门票那一下单子还在眼前，锁还挂着就怪了）
+    function unlock() {
+      const box = E() && sheet && sheet.querySelector('.gzc-rooms');
+      if (box && box.querySelectorAll('.is-lock').length !== TIER_OPTS.filter(([k]) => !free() && E().locked(k)).length) box.outerHTML = roomsHtml();
+    }
+    addEventListener('gz-coins', () => { try { paintStart(); unlock(); } catch (_) { /* 封面还没摆好 */ } });   // ?gzrelief=b：领了救济粮 / 签到，「开始」跟着变
     /* 积分场的终点（2026-12-07 用户定）：局数 1 / 3 / 6 / 9（默认 6）+ 一个「±1000 提前结束」的开关；入场跟着局数变，所以改了要重画「开始」 */
     const econN = () => (E().ROUND_OPTS.includes(S.econN) ? S.econN : 6);
     function econEndHtml() {
@@ -228,7 +233,8 @@
         requestAnimationFrame(() => requestAnimationFrame(() => nb.click()));
       })) return;
       if (!armNew(btn)) return;
-      A.fresh(botsForStart());
+      const go = () => A.fresh(botsForStart());
+      if (A.feeFx) A.feeFx(btn.closest('.gzc-mask'), btn, cover.querySelector(':scope > .gzme-chip'), go); else go();   // 收门票：猪币从左上余额流进「开始」，涨满再进牌桌
     }
 
     // 上一盘结掉了：单子上「继续对局」那张卡撤掉，返回重画后的「开始」键
@@ -488,7 +494,7 @@
     const OUT_MS = 380;
     function closeSheet(now) {
       if (!mask || mask.hidden) return;
-      if (!now && !reduce() && mask.classList.contains('is-out')) return;   // 正在收
+      if (!now && (mask.querySelector('.gzfee') || (!reduce() && mask.classList.contains('is-out')))) return;   // 正在收门票 / 正在收起
       const gen = ++sheetGen;
       if (now || reduce()) { mask.hidden = true; return; }
       pin();
@@ -580,6 +586,8 @@
       // 别的模块借这张单子放自己的内容（封面「设置」预览 ?gzcover=b）
       sheet(html, bind) { openSheet('custom'); const body = sheet.querySelector('.gzc-body'); body.innerHTML = html; if (bind) bind(body, closeSheet); return true; },
       hide() { closeSheet(true); },
+      // 不用玩家再点一次：升起单机单子，站稳了替他按「开始」
+      start() { openSheet('solo'); setTimeout(() => { const b = sheet.dataset.kind === 'solo' && !mask.hidden && sheet.querySelector('[data-cv="new"]'); if (b) doNew(b); }, reduce() ? 0 : 420); },
       // 封面原有的「单机」「联机」键：换成升起设置单；上次的房间还在时「联机」照原样回房间（return false）
       click(k) {
         if (k === 'solo') { openSheet('solo'); return true; }
