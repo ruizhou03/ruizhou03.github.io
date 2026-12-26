@@ -258,7 +258,6 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
    * 一张牌从下往上叠几层，每层 [样子, 画]：rock = 跟着船晃，sway = 浪左右挪；全裁在牌里 */
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
   let dkN = 0;   // 渐变的 id，一张一个
-  const SAIL = +(/[?&]gzsail=([1-4])\b/.exec(location.search) || [])[1] || 0;   // 四种小一点的帆等用户挑（2026-12-26 他嫌现在的「过于大、不好看」）：1 小硬帆 2 三角帆 3 条纹方帆 4 小旗；定了删掉其余的
   function cardArt(team, sheepSvg) {
     const F = (root.GongzhuPig || {}).flat;
     if (!F || !F.head) return [];
@@ -284,21 +283,8 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const mate = inner(sheepSvg).replace('cx="53" cy="60" r="2.6"', 'cx="50.4" cy="58.8" r="2.7"').replace('cx="69" cy="60" r="2.6"', 'cx="66.4" cy="58.8" r="2.7"').replace('M55 75Q60 80 65 75', 'M52.500 74Q60 82.500 67.500 74');
     const ball = (x, y, k) => at(x, y, k, 60, 55, mate);
 
-    // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头；桅杆顶离牌的上沿留一点天
-    function sail([c0, c1, dark]) {
-      const N = 4, at = (u, v) => {   // u 左右、v 上下，都是 0–1
-        const xl = 28 - 8 * v - 12 * Math.sin(v * Math.PI), yl = 42 + 114 * v, xr = 186 + 36 * v + 14 * Math.sin(v * Math.PI), yr = 16 + 138 * v;
-        return [xl + (xr - xl) * u, yl + (yr - yl) * u + 9 * Math.sin(u * Math.PI) * (v - .25)];
-      };
-      const S = (q) => n1(q[0]) + ' ' + n1(q[1]);
-      const rows = Array.from({ length: N + 1 }, (_, i) => { const v = i / N, a = at(0, v), b = at(1, v), m = at(.5, v); return { a, b, c: [0, 1].map((j) => 2 * m[j] - (a[j] + b[j]) / 2) }; });
-      const belly = (u, i) => { const m = at(u, (i + .5) / N); return [m[0] + (u ? 6 : -6), m[1]]; };
-      const rod = (r, x) => { const out = (q) => { const dx = q[0] - r.c[0], dy = q[1] - r.c[1], l = Math.hypot(dx, dy); return [q[0] + dx / l * x, q[1] + dy / l * x]; }; return 'M' + S(out(r.a)) + 'L' + S(r.a) + 'Q' + S(r.c) + ' ' + S(r.b) + 'L' + S(out(r.b)); };
-      const pole = (d, w, w2) => ln(d, w, WOOD) + ln(d, w2, WOOD_L);
-      return pole('M116 216V12', 8.6, 3.8) +
-        rows.slice(1).map((b, i) => { const t = rows[i]; return p('M' + S(t.a) + 'Q' + S(t.c) + ' ' + S(t.b) + 'Q' + S(belly(1, i)) + ' ' + S(b.b) + 'Q' + S(b.c) + ' ' + S(b.a) + 'Q' + S(belly(0, i)) + ' ' + S(t.a) + 'Z', i % 2 ? c1 : c0, edge(dark, 2.4)); }).join('') +
-        rows.slice(1, -1).map((r) => ln(rod(r, 2.5), 3.6, dark)).join('') + pole(rod(rows[0], 4), 7, 2.8) + pole(rod(rows[N], 4), 7, 2.8);
-    }
+    // ── 帆：一根桅杆、两片三角（用户 2026-12-26 从四种里挑的；原来占满整张牌的大硬帆他嫌「过于大、不好看」）。桅杆顶离牌的上沿留一点天
+    const rig = ([c, dark]) => ln('M118 216V12', 7.6, WOOD) + ln('M118 216V12', 3.2, WOOD_L) + p('M124 19C158 40 184 76 194 124Q158 134 124 126Z', c, edge(dark, 2.4)) + p('M112 34C94 58 72 94 50 122Q82 131 112 125Z', '#fdf3e0', edge(dark, 2.4));
 
     // ── 船：左右都伸出牌外（l / r = 船尾、船头）。back = 人身后那半（里舱和远侧船沿），front = 身前那半
     function boat() {
@@ -314,25 +300,16 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
     // ── 景：天、两座远山、海面、一前一后两道浪（前面那道就是写名字的白地）
     const id = 'gztmd' + (++dkN);
-    const C = team ? { s: ['#c9dcea', '#eff4ee'], h: ['#cddbe3', '#b5cad8'], w: ['#93bad3', '#6f9ebd'], f: ['#3d6f9f', TM, '#1f4264'] }
-      : { s: ['#fbd9bd', '#fdf1df'], h: ['#f3dcc6', '#ecccb0'], w: ['#a3cdc6', '#7db5ae'], f: ['#c4483a', '#b23a2d', '#7d2319'] };
+    const C = team ? { s: ['#c9dcea', '#eff4ee'], h: ['#cddbe3', '#b5cad8'], w: ['#93bad3', '#6f9ebd'], f: ['#3d6f9f', '#1f4264'] }
+      : { s: ['#fbd9bd', '#fdf1df'], h: ['#f3dcc6', '#ecccb0'], w: ['#a3cdc6', '#7db5ae'], f: ['#c4483a', '#7d2319'] };
     const bg = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.s[0] + '"/><stop offset=".66" stop-color="' + C.s[1] + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>' +
       p('M146 206C170 182 200 168 222 172S250 192 262 206Z', C.h[0]) + p('M-24 206C-8 176 14 156 36 160S78 190 104 206Z', C.h[1]) + p('M-4 206H244V320H-4Z', C.w[0]);
     const swell = (x, y, d, c) => p('M' + x + ' ' + y + 'q20-' + d + ' 40 0' + 't40 0'.repeat(7) + 'V324H' + x + 'Z', c);
 
-    const rig = () => {
-      const [c0, , dark] = C.f, CR = '#fdf3e0', line = edge(dark, 2.4), mast = (x) => ln('M' + x + ' 216V12', 7.6, WOOD) + ln('M' + x + ' 216V12', 3.2, WOOD_L);
-      if (SAIL === 1) return g('translate(120 12) scale(.69 .7) translate(-116 -12)', sail(C.f));
-      if (SAIL === 2) return mast(118) + p('M124 19C158 40 184 76 194 124Q158 134 124 126Z', c0, line) + p('M112 34C94 58 72 94 50 122Q82 131 112 125Z', CR, line);
-      if (SAIL === 4) return mast(112) + p('M116 15C136 5 154 27 190 17L175 36 190 55C154 65 136 43 116 53Z', c0, line);
-      const S = 'M66 29Q118 22 172 29C184 58 187 86 177 116Q118 126 61 116C51 86 54 58 66 29Z', yard = 'M58 29Q118 21 180 29';
-      return mast(118) + '<clipPath id="' + id + 's"><path d="' + S + '"/></clipPath>' + p(S, CR) + '<g clip-path="url(#' + id + 's)">' + p('M40 49Q118 41 200 49V72Q118 64 40 72ZM40 95Q118 88 200 95V130H40Z', c0) + '</g>' + p(S, 'none', line) + ln(yard, 6.6, WOOD) + ln(yard, 2.6, WOOD_L);
-    };
-
     // 船沿在身前：羊坐在船里（被船沿挡住下半截），猪的下巴和蹄子在船沿上面
     const b = boat();
-    const who = team ? ball(179, 162, 1.16) + b.front + head(73, 160, 1.05, 'happy', -4) + paw(33, 1.12, 4) + paw(113, 1.12, -4) : SAIL ? b.front + head(120, 154, 1.24, 'calm') + paw(69, 1.27, 4) + paw(171, 1.27, -4) : b.front + head(120, 146, 1.42, 'calm') + paw(62, 1.42, 4) + paw(178, 1.42, -4);
-    return [['', bg], ['rock', b.back + (SAIL ? rig() : sail(C.f)) + who], ['sway', swell(-46, 256, 13, C.w[1])], ['', swell(-66, 266, 14, WHITE)]];
+    const who = team ? ball(179, 162, 1.16) + b.front + head(73, 160, 1.05, 'happy', -4) + paw(33, 1.12, 4) + paw(113, 1.12, -4) : b.front + head(120, 154, 1.24, 'calm') + paw(69, 1.27, 4) + paw(171, 1.27, -4);
+    return [['', bg], ['rock', b.back + rig(C.f) + who], ['sway', swell(-46, 256, 13, C.w[1])], ['', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
     return '<span class="gztm-card"><span class="in">' + cardArt(i, sheepSvg).map(([cls, h]) => '<svg class="' + cls + '" viewBox="0 0 240 320" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>').join('') + '</span><b>' + name + '</b></span>';
@@ -346,10 +323,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const hoop = (r, w, c) => '<circle r="' + r + '" fill="none" stroke="' + (c || C) + '" stroke-width="' + w + '"/>';
     const helm = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => g('rotate(' + i * 45 + ')', '<rect x="-5.500" y="-80" width="11" height="76" rx="3" fill="currentColor"/>' + f('M-5.500-74C-9.500-82-9-98 0-98 9-98 9.500-82 5.500-74Z'))).join('') +
       hoop(59, 22) + hoop(59, 3, P) + '<circle r="22" fill="currentColor"/><circle r="8.500" fill="' + P + '"/>';   // 船舵（用户 2026-12-26 从四种里挑的）
-    const L = [[40, 26], [35, 48], [32, 70], [33, 92], [38, 112]], N = [[128, 6], [140, 34], [146, 62], [146, 88], [140, 112]], S = [0, 1, 2, 3];
-    const sail = 'M' + L[0] + 'Q86 10 ' + N[0] + S.map((i) => 'Q' + (N[i + 1][0] + 2) + ' ' + (N[i][1] + N[i + 1][1]) / 2 + ' ' + N[i + 1]).join('') + 'Q88 116 ' + L[4] + S.map((i) => 'Q' + (L[3 - i][0] - 5) + ' ' + (L[4 - i][1] + L[3 - i][1]) / 2 + ' ' + L[3 - i]).join('') + 'Z';
-    const boat = '<rect x="84" y="-6" width="7" height="140" rx="3.500" fill="currentColor"/>' + f(sail, 'currentColor') + f('M8 124Q92 146 184 118 178 146 158 166H36Q16 150 8 124Z', 'currentColor') +
-      cut([1, 2, 3].map((i) => 'M' + (L[i][0] - 6) + ' ' + L[i][1] + 'Q88 ' + ((L[i][1] + N[i][1]) / 2 - 6 + i * 2) + ' ' + (N[i][0] + 6) + ' ' + N[i][1]).join(''), 5) + cut('M18 141Q92 160 174 136', 3.4);
+    const boat = '<rect x="84" y="-6" width="7" height="140" rx="3.500" fill="currentColor"/>' + f('M97 3C130 26 156 64 166 107Q130 117 97 113Z') + f('M78 20C62 48 42 80 21 105Q50 113 78 112Z') + f('M8 124Q92 146 184 118 178 146 158 166H36Q16 150 8 124Z') + cut('M18 141Q92 160 174 136', 3.4);
     const one = (s) => '<svg viewBox="' + s.getAttribute('viewBox') + '">' + s.innerHTML + '</svg>', two = (a, b) => '<div><i class="s1">' + a + '</i><i class="s2">' + b + '</i></div>';
     return two(one(bg.children[0]), one(bg.children[1])) +
       two('<svg viewBox="0 0 190 170">' + boat + '</svg>', '<svg viewBox="-100 -100 200 200">' + helm + '</svg>');
