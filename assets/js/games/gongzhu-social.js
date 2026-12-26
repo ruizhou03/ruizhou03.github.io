@@ -498,7 +498,7 @@
         (extra.length ? '<div class="gz-sp-foot gz-sp-extra"><span>' + (host.extraTitle ? host.extraTitle(l) : '') + '</span><span class="gz-sp-extra-btns">' + extra.map((x, i) => '<button type="button" data-extra="' + i + '">' + x.label + '</button>').join('') + '</span></div>' : '');
       if (!EMO_B) p.querySelector('.gz-sp-title').textContent = T('social.throwTo', '扔给 {who}', { who: host.name(l) });
       layer.appendChild(p);
-      pop = p; popFor = av;
+      pop = p; popFor = av; p.dataset.seat = l;
       if (EMO_B) placeBubble(p, av);
       else placePop(p, av, host.popSide ? host.popSide(l) : l === 2 ? 'below' : l === 3 ? 'right' : l === 1 ? 'left' : 'above');
       const bind = () => p.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
@@ -1528,7 +1528,7 @@
       layer.querySelectorAll('.gz-sp-flyer, .gz-sp-dot, .gz-sp-bubble').forEach((n) => { n.getAnimations().forEach((a) => a.cancel()); n.remove(); });
     }
 
-    return { openProps, openChat, play, clear, close: closePop, isOpen: () => !!pop };
+    return { openProps, openChat, play, clear, close: closePop, isOpen: () => !!pop, seat: () => (pop && pop.dataset.seat ? +pop.dataset.seat : -1) };
   }
 
   /* ?gzpop=b：框顶上长出一条尾巴，尖对着按钮中间（tx = 按钮中间离框左边多远，按框的外沿算）。
