@@ -1322,7 +1322,9 @@
     function mountBox(host, before, ctx, pk, attr, onClick) {
       let row = host.querySelector(':scope > .zb-items');
       if (ctx.online && NO_ONLINE_ITEMS) { if (row) row.remove(); return; }
-      const html = boxHtml(chipsFor(ctx), pk, attr, ctx);
+      const chips = chipsFor(ctx);
+      if (!chips.length) { if (row) row.remove(); return; }   // 单机组队没有开局道具：结算页也别摆一个空框（开局单早就收起了）
+      const html = boxHtml(chips, pk, attr, ctx);
       /* 「全员准备」线程（11-27）会在按钮行前面放一排准备条 .zm-readyrow：道具格要在它上面；我准备好了（按钮行或我的座位挂 is-ready）道具格就锁住 */
       const rr = before && before.previousElementSibling && before.previousElementSibling.classList.contains('zm-readyrow') ? before.previousElementSibling : null;
       if (rr) before = rr;
