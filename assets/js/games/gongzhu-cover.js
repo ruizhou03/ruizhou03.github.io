@@ -95,7 +95,7 @@
     function botsHtml() {
       return '<div class="gzc-bots' + (TM ? ' has-mate' : '') + '">' + pendBots().map((b, i) =>
         '<button type="button" class="gzc-bot" data-cv="bot" data-i="' + i + '" aria-label="' + esc(b.nick) + '：' + A.TIER_LABELS[botTier(i)] + '">' +
-        (team() ? '<span class="gztm-in"><i class="gzc-av">' + A.face(b.avatar) + '</i>' + TM.scarf(i === 1 ? 0 : 1) + '</span>' : '<i class="gzc-av">' + A.face(b.avatar) + '</i>') + '<span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span></button>').join('') + '</div>';
+        '<i class="gzc-av">' + (team() ? TM.dress(A.face(b.avatar), i === 1 ? 0 : 1) : A.face(b.avatar)) + '</i>' + '<span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span></button>').join('') + '</div>';
     }
     function botsForStart() {
       const b = pendBots();

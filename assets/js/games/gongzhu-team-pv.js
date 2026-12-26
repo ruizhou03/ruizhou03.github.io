@@ -8,8 +8,8 @@
  *
  * 第二轮（2026-12-25 用户看完第一版提的五条）：
  *   1. 主页面照百变小咪：一叠玩法牌左右滑（经典 / 组队），底色和剪影跟着换；开局单里不再有「个人 / 组队」那一栏
- *   2. 队友不写字，我和队友围同一条蓝围巾。围巾画在头像里、不单独抬高一层：吃牌时飞过去的牌要压在围巾上面（写着「队友」的小签会把牌挡掉一截）。
- *      2026-12-25 用户：对方两家也围，另一种颜色，复盘里也要一眼看出谁和谁一队 → 四个人都围，我方蓝、对方橙，凡是出现四家头像的地方都有
+ *   2. 队友不写字，看头像底色：我方两个人蓝底、对方两个人橙底，凡是出现四家头像的地方都这样（和百变小咪组队一个办法）。
+ *      2026-12-25 试过围巾（先是我和队友一条，再四个人两种颜色），用户：牌桌上有遮挡、没那么好看，换成底色
  *   3. 每局结算：两队站在山坡两头，中间一只猪。谁领先，猪就往对面走
  *   4. 盘终：不排名次。赢的一队站在坡顶、旁边插着旗，猪在坡下守着输的一队；下面两栏是两队的分，再下面一条是每局谁多拿、多拿几分
  *   5. 复盘按「我们队比他们队多几分」来评（gongzhu-review-ai.js 的 team）
@@ -28,9 +28,11 @@
   const TM = '#2f5d8a', TM_D = '#234a70', TM_L = '#e6eef5';   // 我方：和百变小咪组队的第一队同一个蓝
   const TO = '#c7772e', TO_D = '#94521a', TO_L = '#fdeedb';   // 对方：和百变小咪组队里的橙同一个。红绿是分数的正负，金是会员和冠军，都不能用；小字用深的那个才看得清
 
+  const BG = ['#93b5da', '#f0bf85'];   // 头像底色：两队的浅一档。比百变小咪的蓝深一点，云朵、浅蓝小机器人才不会融进去
+
   const css = document.createElement('style');
   css.textContent = `
-:root { --tm: ${TM}; --tm-d: ${TM_D}; --tm-wash: rgba(47, 93, 138, .09); --to: ${TO}; --to-d: ${TO_D}; --to-wash: rgba(199, 119, 46, .12); }
+:root { --tm: ${TM}; --tm-d: ${TM_D}; --tm-wash: rgba(47, 93, 138, .09); --to: ${TO}; --to-d: ${TO_D}; --to-wash: rgba(199, 119, 46, .12); --tm-bg: ${BG[0]}; --to-bg: ${BG[1]}; }
 
 /* ───── 主页面：一叠玩法牌 ───── */
 .gztm-deck { --mw: min(208px, 53vw, calc((100svh - 400px) / 1.333)); display: none; --dw: min(100vw, calc(var(--mw) * 3.1)); width: var(--dw); margin: 0 calc(50% - var(--dw) / 2); flex-direction: column; align-items: center; gap: 4px; }
@@ -62,19 +64,13 @@
 @media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100svh - 336px) / 1.333)); } }
 
 
-/* ───── 围巾：四个人一人一条，我方蓝、对方橙 ───── */
-.gztm-scarf { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.gztm-on .gz-avatar > .gztm-scarf, .gztm-in > .gztm-scarf, .gztm-res .gztm-scarf, .gztm-fin .gztm-scarf { display: block; }
-.gz-avatar > .gztm-scarf { left: -1.5px; top: -1.5px; width: calc(100% + 3px); height: calc(100% + 3px); }
-:is(.gzrv-who, .gzrv .who) i:has(.gztm-sf), :is(.gzb-av, .gzsc-av):has(.gztm-sf) { overflow: visible; }   /* 直接画进脸里的（dress）：尾巴垂到圆外面，别被圆框裁掉 */
-
 /* 开局单 */
-.gzc-bot .gztm-in { position: relative; display: block; flex: none; }
 .gzc-start.is-team small { display: none; }
 
 /* ───── 牌桌 ───── */
 .gztm-on .gz-seat:not(.is-turn) .gz-avatar { border-color: var(--tc, var(--tm)); box-shadow: 0 0 0 1px var(--tc, var(--tm)); }
-.gztm-on :is(.gz-seat-left, .gz-seat-right) { --tc: var(--to); }
+.gztm-on :is(.gz-seat-left, .gz-seat-right) { --tc: var(--to); --tbg: var(--to-bg); }
+.gztm-on .gz-av-face > svg > circle:first-child { fill: var(--tbg, var(--tm-bg)); }   /* 头像自带的那层圆底换成队色 */
 /* 两队比分（2026-12-26 用户：塞在左上角拥挤、不好看）：从顶栏里挪出来自己占一行，左我方、右对方。中间一条路分成两队的颜色，猪站在分界上——
    谁领先，谁那一段就长，猪往对面走，和每局结算那只猪一个意思。电脑、平板横着时顶栏正中有空，就摆在顶栏里 */
 .gztm-sb { display: none; grid-area: bar; place-self: center; width: min(430px, 46%); height: 34px; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -228,21 +224,8 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
   /* ───── 画 ───── */
   let seq = 0;   // 玩法牌上每张图自己的裁切 id
-  // 围巾（64 格，和头像同一个圆）：在下巴底下绕一圈，嘴巴都露着；左边打个结，一截尾巴垂到圆外面。外面一圈细白边，橙的围在橘猫身上、蓝的围在蓝机器人身上才分得开。
-  // 结放左边：头像右下角要挂托管的小机器人，右上角是手牌数。i = 0 我方、1 对方
-  const SF = [[TM, TM_D, TM_L], [TO, TO_D, TO_L]];
-  const S_BAND = 'M11 43.400C8.400 46.700 8.800 51.700 12.400 54.400 18.700 60 25.200 62.600 32 62.600S45.300 60 51.600 54.400C55.200 51.700 55.600 46.700 53 43.400 47.700 48.700 40.200 50.900 32 50.900S16.300 48.700 11 43.400Z';
-  const S_TAIL = 'M18.500 55.500L28 58.500 20.600 69.200 9.400 64.400Z', S_KNOT = 'M20 49.400C22.300 48.400 27.300 48.900 29.200 50.200 30.600 51.300 30.300 57.300 28.700 58.600 26.700 60 21.200 59.500 19.300 58.200 17.700 57 18 50.500 20 49.400Z';
-  function scarfIn(i) {
-    const [c, d, l] = SF[i ? 1 : 0];
-    return '<g class="gztm-sf"><path d="' + S_BAND + S_TAIL + S_KNOT + '" fill="#fffdf8" stroke="#fffdf8" stroke-width="3.200" stroke-linejoin="round"/>' +
-      '<path d="' + S_BAND + '" fill="' + c + '"/><path d="M9.400 48.800L12.600 44.800 15.400 46.900 10.700 52.700ZM37.300 50.600L40.800 50 41.100 61.200 37.700 62ZM45.100 48.700L48.300 47.100 50.300 55.500 47.200 57.800ZM51.600 44.800L53 43.400C54.500 45.300 55.100 47.700 54.700 50L54.400 50.600Z" fill="' + l + '"/>' +
-      '<path d="M12.400 54.400C18.700 60 25.200 62.600 32 62.600S45.300 60 51.600 54.400C53.100 53.300 54 51.800 54.400 50.100 48.600 56.200 40.500 59.200 32 59.200S15.400 56.200 9.600 50.100C10 51.800 10.900 53.300 12.400 54.400Z" fill="' + d + '" opacity=".32"/>' +
-      '<path d="' + S_TAIL + '" fill="' + c + '"/><path d="M18.500 55.500L28 58.500 25.500 62.100 15.400 58.500Z" fill="' + d + '" opacity=".75"/><path d="M13.800 60.100L24.200 64.100 22.400 66.600 11.600 62.300Z" fill="' + l + '"/>' +
-      '<path d="' + S_KNOT + '" fill="' + c + '" stroke="' + d + '" stroke-width="1.500"/></g>';
-  }
-  const scarf = (i) => '<svg class="gztm-scarf" viewBox="0 0 64 64" aria-hidden="true">' + scarfIn(i) + '</svg>';
-  const dress = (face, i) => face.replace('<svg ', '<svg style="overflow:visible" ').replace(/<\/svg>\s*$/, () => scarfIn(i) + '</svg>');   // 直接画进一张脸里（复盘、分数页那些小头像）
+  // 头像自带的那层圆底换成队色。i = 0 我方、1 对方
+  const dress = (face, i) => face.replace(/(<circle cx="32" cy="32" r="32" fill=")[^"]*/, '$1' + BG[i ? 1 : 0]);
 
   /* 玩法牌上的画（240 × 320 格）。2026-12-26 用户：猪和羊捆在一条围巾里「好诡异」，经典那张也不好看，整个重新设计。
    * 三个方向先给用户挑（?gzdeck=a|b|c，默认 a），挑完把另外两个删掉：
@@ -376,7 +359,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     show();
   }
 
-  /* ───── 牌桌：围巾 + 两队记分 ─────
+  /* ───── 牌桌：两队记分（头像的队色只靠样式，见上面 .gz-av-face） ─────
    * 记分跟着桌上显示的数走（累计 + 这一局已经飞到吃牌区的），牌还在飞就先不变；一局打完只看累计 */
   let board = null, tb = null, raf = 0, shown = null, roll = 0;
   function put(ns) { board.querySelectorAll('b').forEach((b, i) => { b.textContent = signed(ns[i]); }); }
@@ -456,16 +439,12 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       roomy();
       new MutationObserver((l) => l.forEach((x) => x.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('gz-fxpop')) yieldTo(n); }))).observe(B.app, { childList: true });
     }
-    B.seats.forEach((el, s) => {
-      const f = el.querySelector('.gz-avatar > .gz-av-face');
-      if (f && !f.parentNode.querySelector('.gztm-scarf')) f.insertAdjacentHTML('afterend', scarf(s % 2));   // 紧跟着脸：手牌数、已准备这些角标照旧压在它上面
-    });
     paint();
   }
 
   /* ───── 每局结算 ─────
    * B：{ last, totals, face(s), name(s) }。stage(d) 在弹窗出来以后调：猪从上一局的位置走到现在的位置，两边总分跟着滚 */
-  const av = (B, s) => '<span class="gztm-av" data-seat="' + s + '"><i>' + B.face(s) + '</i>' + scarf(s % 2) + '</span>';
+  const av = (B, s) => '<span class="gztm-av" data-seat="' + s + '"><i>' + dress(B.face(s), s % 2) + '</i></span>';
   const small = (B, s) => dress(B.face(s), s % 2);   // 两栏里的小头像
   const far = (lead) => Math.tanh(lead / 420);   // −1 … 1：我们领先 = 猪往右（对方那边）走
   const at = (k) => 'calc(50% + (50% - var(--pr)) * ' + k.toFixed(3) + ')';
@@ -564,7 +543,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const line = (totals) => '<div class="gztm-line">' + sums(totals).map((n, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + NAME[i] + '<b class="gz-num' + tone(n) + '">' + signed(n) + '</b></span>').join('') + '</div>';
 
   root.GongzhuTeam = {
-    KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, scarf, dress,
+    KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, dress,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪
     losers: (totals) => { const [a, b] = sums(totals); return a === b ? [] : a < b ? SIDES[0] : SIDES[1]; },
