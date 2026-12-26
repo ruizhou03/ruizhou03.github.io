@@ -1,7 +1,8 @@
 /* 拱猪 · 兑换中心（window.GongzhuDh，2026-12-23 用户：兑换码从一张小弹窗做成一整页，最上面兑换、下面兑换历史；没兑换过就不出历史。样子照签到 / 任务的整页一体）
  *  · 天上挂着一张兑换券：左半张填码（字居中），右边红的那截就是「兑换」
  *  · 坡上是兑换亭，小猪坐在窗口里：平时坏笑、码不对时疑惑、兑成了笑开
- *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看）：整张券递到小猪手里 → 小猪接住，钻到柜台底下去拿 → 弹窗里抱着猪币（会员码是会员卡）出来；关掉弹窗，小猪回到窗口、上面落下一张空白的新券
+ *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看）：整张券先缩小、从亭子旁边绕进窗口递到小猪手里 → 小猪接住、收到柜台底下 → 弹窗；关掉弹窗，上面落下一张空白的新券。
+ *    第一版券直直落下来盖过招牌和棚子、小猪钻到柜台底下窗口空着，用户说「像这个店被拆掉了」→ 小猪不离开窗口，招牌和棚子也别被盖住
  *  · 没有历史 = 布景铺满整屏，一条小路通到亭子；有了历史，单子占多高布景就让多少，最少收到半屏（layout），所以只兑过一两个时底下也不会空一大片
  * 只管这一页的样子和点按：认码、发奖、历史从哪来都在 gongzhu-me-pv.js（api.code 的 use / log / vip），兑换成功的两张弹窗也还是那边的。
  * 输入框放最上面：手机键盘升起来也挡不着。?gzdh=0 不加载 = 回到原来的小弹窗 */
@@ -30,8 +31,8 @@
     const lay = (c, x) => '<svg class="bt' + c + '" viewBox="0 -22 240 240" aria-hidden="true">' + x + '</svg>';
     return lay('', '<ellipse cx="120" cy="212" rx="112" ry="7" fill="' + INK + '" opacity=".1"/>' +
       '<rect x="32" y="50" width="176" height="106" fill="#f0d9bd"/><path d="M32 50h176v26q-88 14-176 0Z" fill="#8a5a3a" opacity=".2"/>' +
-      '<clipPath id="gzdhW"><path d="M0-22H240V158H0Z"/></clipPath><clipPath id="gzdhL"><path d="M0-22H240V153H0Z"/></clipPath>' +   // 台面以下看不见：W 给头，L 给蹄子（钻到柜台底下时用）
-      '<g clip-path="url(#gzdhW)"><g class="hd"><g class="pg" transform="translate(120 64) scale(.84) translate(-70 0)">' + ['awake', 'hmm', 'happy'].map((m) => '<g class="m-' + m + '">' + pig(m) + '</g>').join('') + '</g></g></g>' +
+      '<clipPath id="gzdhL"><path d="M0-22H240V153H0Z"/></clipPath>' +   // 蹄子把券收到柜台底下时，台面以下看不见
+      '<g class="hd"><g class="pg" transform="translate(120 64) scale(.84) translate(-70 0)">' + ['awake', 'hmm', 'happy'].map((m) => '<g class="m-' + m + '">' + pig(m) + '</g>').join('') + '</g></g>' +
       '<rect x="27" y="44" width="11" height="116" fill="#c98a55" ' + st() + '/><rect x="202" y="44" width="11" height="116" fill="#c98a55" ' + st() + '/>' +
       coin(46.5, 119, 20) + coin(38.5, 136, 20) + coin(55, 136, 20) +
       '<g transform="translate(192 143) rotate(8)"><rect x="-17" y="-11" width="34" height="23" rx="3.6" fill="#211c17" stroke="#e3c27a" stroke-width="1.8"/>' + nose(0, .6, .66, '#e6c983', '#211c17') + '</g>' +
@@ -104,36 +105,35 @@
     if (fresh && log.length) ls.querySelector('li').classList.add('is-new');
     layout(fresh);
   }
-  /* 兑成了的那一段，回「多久以后弹窗」（毫秒）。券直直递进窗口，越走越快；小猪伸手接住、笑开，抱着券钻到柜台底下去拿东西，弹窗里再抱着出来 */
-  const go = (el, K, delay, duration, easing) => el.animate(K, { delay, duration, easing, fill: 'both' });
-  const ty = (v) => 'translateY(' + v + 'px)', tuck = (on) => { const h = $('.hw'); if (on) h.setAttribute('clip-path', 'url(#gzdhL)'); else h.removeAttribute('clip-path'); };   // tuck：蹄子收到台面后头 / 搭在台面上
+  /* 兑成了的那一段，回「多久以后弹窗」（毫秒）。券在天上就缩成小小一张，从亭子右边绕一道弧线进窗口，越走越快；小猪伸手接住、笑开，收到柜台底下，手再搭回台面 */
+  const ty = (v) => ({ transform: 'translateY(' + v + 'px)' });
   const later = (f, t) => { const p = page; setTimeout(() => { if (page === p) f(); }, t); };   // 等着的时候这一页关了就算了
-  const UP = -13, IN = 34, DOWN = 104, FALL = 'cubic-bezier(.5, 0, .85, .6)';   // 亭子那张图的格数：蹄子抬到刚好高过台面、蹄子收到台面底下、头完全看不见
   function hand(tk) {
-    const bt = $('.bt').getBoundingClientRect(), a = tk.getBoundingClientRect(), u = bt.width / 240, s = 100 * u / a.width, h = a.height * s / u, GET = 480, TAKE = 590;
-    const at = (v, k) => 'translateX(-50%) translateY(' + f(bt.top + (v + 22) * u - a.top - a.height / 2) + 'px) scale(' + k.toFixed(3) + ')';   // 券的中心挪到那张图的第 v 格
-    tk.animate([{ transform: 'translateX(-50%)', easing: 'cubic-bezier(.3, 0, .6, 1)' }, { transform: 'translateX(-50%) translateY(3px) scale(.965)', offset: 100 / GET, easing: 'cubic-bezier(.5, 0, .85, .6)' }, { transform: at(153 - h / 2, s) }], { duration: GET, fill: 'forwards' });
-    tk.animate([{ transform: at(153 - h / 2, s) }, { transform: at(153 - h / 2 + IN, s) }], { delay: TAKE, duration: 150, easing: FALL, fill: 'forwards' });
-    go($('.hf'), [{ transform: ty(0) }, { transform: ty(UP) }], GET - 150, 140, 'ease-out');
-    $('.hf').animate([{ transform: ty(UP) }, { transform: ty(UP + IN) }], { delay: TAKE, duration: 150, easing: FALL, fill: 'forwards' });
-    go($('.hd'), [{ transform: ty(0) }, { transform: ty(3), offset: .16 }, { transform: ty(-3), offset: .38, easing: FALL }, { transform: ty(DOWN) }], GET, 330, 'ease-in-out');
+    const bt = $('.bt').getBoundingClientRect(), a = tk.getBoundingClientRect(), u = bt.width / 240, s = 96 * u / a.width, h = a.height * s / u, GET = 540, TAKE = 640, UP = -13, IN = 34, FALL = 'cubic-bezier(.5, 0, .85, .6)';   // UP / IN：亭子那张图的格数，蹄子抬到刚好高过台面 / 收到台面底下
+    const y = (v) => bt.top + (v + 22) * u - a.top - a.height / 2, D = y(153 - h / 2), side = (k) => innerWidth / 2 - a.width * k / 2 - 6, out = Math.min(118 * u + a.width * s / 2, side(s));   // y(v)：券的中心挪到那张图的第 v 格；side(k)：缩到 k 时最多往右挪多少不出屏幕；out：绕出去多远
+    const K = [], N = 26, at = (x, y, k, r) => 'translateX(-50%) translate(' + f(x) + 'px, ' + f(y) + 'px) rotate(' + r.toFixed(2) + 'deg) scale(' + k.toFixed(4) + ')';
+    for (let i = 0; i <= N; i++) {
+      const q = i / N, t = Math.pow(q, 1.7), v = 1 - t, z = Math.max(0, 1 - q / .56), k = s + (1 - s) * z * z * (3 - 2 * z);   // z：到招牌那么高之前就缩到最小
+      K.push({ transform: at(Math.min(side(k), 3 * v * t * (v * out * 1.1 + t * out * 1.55)), 3 * v * v * t * D * .12 + 3 * v * t * t * D * .92 + t * t * t * D, k, 8 * Math.sin(Math.PI * t)) });
+    }
+    tk.animate([{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) scale(.965)' }, { transform: 'translateX(-50%)' }], { duration: 130, easing: 'ease-out' });
+    tk.animate(K, { delay: 90, duration: GET - 90, fill: 'forwards' });
+    tk.animate([{ transform: at(0, D, s, 0) }, { transform: at(0, y(153 - h / 2 + IN), s, 0) }], { delay: TAKE, duration: 140, easing: FALL, fill: 'forwards' });
+    const hw = $('.hw'), T = TAKE - 130;   // 蹄子：抬 → 停 → 带着券收下去 → 冒上来 → 搭回台面
+    $('.hf').animate([Object.assign(ty(0), { easing: 'ease-out' }), Object.assign(ty(UP), { offset: .2 }), Object.assign(ty(UP), { offset: .3, easing: FALL }), Object.assign(ty(UP + IN), { offset: .57 }), Object.assign(ty(UP + IN), { offset: .64, easing: 'ease-out' }), Object.assign(ty(UP), { offset: .87, easing: 'ease-in' }), ty(0)], { delay: T, duration: 520 });
+    later(() => hw.setAttribute('clip-path', 'url(#gzdhL)'), T + 520 * .25);
+    later(() => hw.removeAttribute('clip-path'), T + 520 * .87);
+    $('.hd').animate([ty(0), Object.assign(ty(3), { offset: .14 }), Object.assign(ty(0), { offset: .3 }), Object.assign(ty(7), { offset: .62 }), ty(0)], { delay: GET, duration: 460, easing: 'ease-in-out' });
     later(() => mood('happy'), GET);
-    later(() => tuck(true), TAKE - 40);
     const Au = root.GongzhuAudio; if (Au) { Au.sfx('play', GET); Au.sfx('tuck', TAKE); }
-    return GET + 330;
+    return TAKE + 330;
   }
-  // 弹窗关掉以后：上面落下一张空白的新券，小猪从柜台底下冒出来、蹄子搭回台面
+  // 弹窗关掉以后：上面落下一张空白的新券
   function back(tk) {
-    const hf = $('.hf'), hd = $('.hd'), away = tk.classList.contains('is-gone');
-    [tk, hf, hd].forEach((x) => x.getAnimations().forEach((n) => n.cancel()));
-    tk.classList.remove('is-gone'); tuck(false);
-    if (!away || still()) return;
-    tk.animate([{ transform: 'translateX(-50%) translateY(-92px)', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: 'translateX(-50%) translateY(4px)', offset: .7, easing: 'ease-in-out' }, { transform: 'translateX(-50%)' }], { duration: 420 });
-    tuck(true);
-    go(hf, [{ transform: ty(UP + IN) }, { transform: ty(UP) }], 120, 150, 'ease-out');
-    hf.animate([{ transform: ty(UP) }, { transform: ty(0) }], { delay: 300, duration: 110, easing: 'ease-in', fill: 'forwards' });
-    go(hd, [{ transform: ty(DOWN), easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: ty(-4), offset: .72, easing: 'ease-in-out' }, { transform: ty(0) }], 60, 340, 'linear');
-    later(() => tuck(false), 285);
+    const away = tk.classList.contains('is-gone');
+    tk.getAnimations().forEach((x) => x.cancel());
+    tk.classList.remove('is-gone');
+    if (away && !still()) tk.animate([{ transform: 'translateX(-50%) translateY(-92px)', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: 'translateX(-50%) translateY(4px)', offset: .7, easing: 'ease-in-out' }, { transform: 'translateX(-50%)' }], { duration: 420 });
   }
   async function submit() {
     if (busy || !page) return;
