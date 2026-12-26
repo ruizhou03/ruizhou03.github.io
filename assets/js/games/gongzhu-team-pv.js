@@ -45,10 +45,10 @@
 .gztm-track::-webkit-scrollbar { display: none; }
 .gztm-slide { flex: none; width: var(--mw); margin: 0 calc(var(--mw) * -.12); padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: pointer; transform-origin: 50% 85%; -webkit-tap-highlight-color: transparent; }
 .gztm-slide:focus-visible { outline: none; } .gztm-slide:focus-visible .gztm-card { outline: 3px solid var(--gz-seal, #b4392c); outline-offset: 3px; }
-/* 一张牌 = 一幕景铺满 + 主角站在上面、探出上沿 + 底下白地写名字，和弹窗同一套样子（gongzhu-pop.js） */
+/* 一张牌 = 一幕景铺满 + 底下白地写名字；画全收在牌里，不出上沿（用户 2026-12-26 看了出沿的说收进来更好看） */
 .gztm-card { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: 3 / 4; --rd: calc(var(--mw) * .092); border-radius: var(--rd); background: #fffdf8; border: 1.5px solid #1d1b18; box-shadow: 0 3px 0 #1d1b18, 0 14px 26px rgba(29, 27, 24, .14); }
-.gztm-card > .in, .gztm-card svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.gztm-card > .in { overflow: hidden; border-radius: calc(var(--rd) - 1.5px); clip-path: inset(0 round calc(var(--rd) - 1.5px)); }
+.gztm-card > .in, .gztm-card svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.gztm-card svg { overflow: visible; } .gztm-card > .in { overflow: hidden; border-radius: calc(var(--rd) - 1.5px); clip-path: inset(0 round calc(var(--rd) - 1.5px)); }
 .gztm-card > b { position: absolute; left: 0; right: 0; bottom: 4.200%; text-align: center; color: #1d1b18; font: 700 calc(var(--mw) * .132)/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .14em; text-indent: .14em; }
 .gztm-card svg * { animation: none !important; }
 /* 停在中间那张：船绕着吃水线轻轻晃，后面那道浪左右挪一点（都是整层动，不重画）；滑开就停在原处，不弹回去 */
@@ -255,7 +255,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   /* 玩法牌上的画（240 × 320 格）：「同舟」—— 经典是一只猪一条船，组队是猪和羊坐一条船。
    * 用户 2026-12-26 在三个方向里定了它，又在四个版本里定了「近景」：人物放大，船左右伸出画面。
    * 姿势也定了：下巴搁在船沿、两只圆蹄子紧挨着脸搭着，羊不画蹄子。用户嫌过：长胳膊垂在船外、趴在船沿上的人样上半身、两只蹄子离脸太远 —— 别再画成人
-   * 一张牌从下往上叠几层，每层 [样子, 画]：in = 裁在牌里，rock = 跟着船晃，sway = 浪左右挪；不带 in 的可以探出上沿 */
+   * 一张牌从下往上叠几层，每层 [样子, 画]：rock = 跟着船晃，sway = 浪左右挪；全裁在牌里 */
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
   let dkN = 0;   // 渐变的 id，一张一个
   function cardArt(team, sheepSvg) {
@@ -283,10 +283,10 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const mate = inner(sheepSvg).replace('cx="53" cy="60" r="2.6"', 'cx="50.4" cy="58.8" r="2.7"').replace('cx="69" cy="60" r="2.6"', 'cx="66.4" cy="58.8" r="2.7"').replace('M55 75Q60 80 65 75', 'M52.500 74Q60 82.500 67.500 74');
     const ball = (x, y, k) => at(x, y, k, 60, 55, mate);
 
-    // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头
+    // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头；桅杆顶离牌的上沿留一点天
     function sail([c0, c1, dark]) {
-      const N = 5, at = (u, v) => {   // u 左右、v 上下，都是 0–1
-        const xl = 28 - 8 * v - 12 * Math.sin(v * Math.PI), yl = 11 + 135 * v, xr = 186 + 36 * v + 14 * Math.sin(v * Math.PI), yr = -22 + 164 * v;
+      const N = 4, at = (u, v) => {   // u 左右、v 上下，都是 0–1
+        const xl = 28 - 8 * v - 12 * Math.sin(v * Math.PI), yl = 42 + 114 * v, xr = 186 + 36 * v + 14 * Math.sin(v * Math.PI), yr = 16 + 138 * v;
         return [xl + (xr - xl) * u, yl + (yr - yl) * u + 9 * Math.sin(u * Math.PI) * (v - .25)];
       };
       const S = (q) => n1(q[0]) + ' ' + n1(q[1]);
@@ -294,7 +294,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       const belly = (u, i) => { const m = at(u, (i + .5) / N); return [m[0] + (u ? 6 : -6), m[1]]; };
       const rod = (r, x) => { const out = (q) => { const dx = q[0] - r.c[0], dy = q[1] - r.c[1], l = Math.hypot(dx, dy); return [q[0] + dx / l * x, q[1] + dy / l * x]; }; return 'M' + S(out(r.a)) + 'L' + S(r.a) + 'Q' + S(r.c) + ' ' + S(r.b) + 'L' + S(out(r.b)); };
       const pole = (d, w, w2) => ln(d, w, WOOD) + ln(d, w2, WOOD_L);
-      return pole('M116 216V-30', 8.6, 3.8) +
+      return pole('M116 216V12', 8.6, 3.8) +
         rows.slice(1).map((b, i) => { const t = rows[i]; return p('M' + S(t.a) + 'Q' + S(t.c) + ' ' + S(t.b) + 'Q' + S(belly(1, i)) + ' ' + S(b.b) + 'Q' + S(b.c) + ' ' + S(b.a) + 'Q' + S(belly(0, i)) + ' ' + S(t.a) + 'Z', i % 2 ? c1 : c0, edge(dark, 2.4)); }).join('') +
         rows.slice(1, -1).map((r) => ln(rod(r, 2.5), 3.6, dark)).join('') + pole(rod(rows[0], 4), 7, 2.8) + pole(rod(rows[N], 4), 7, 2.8);
     }
@@ -322,16 +322,13 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     // 船沿在身前：羊坐在船里（被船沿挡住下半截），猪的下巴和蹄子在船沿上面
     const b = boat();
     const who = team ? ball(179, 162, 1.16) + b.front + head(73, 160, 1.05, 'happy', -4) + paw(33, 1.12, 4) + paw(113, 1.12, -4) : b.front + head(120, 146, 1.42, 'calm') + paw(62, 1.42, 4) + paw(178, 1.42, -4);
-    return [['in', bg], ['in rock', b.back], ['rock', sail(C.f)], ['in rock', who], ['in sway', swell(-46, 256, 13, C.w[1])], ['in', swell(-66, 266, 14, WHITE)]];
+    return [['', bg], ['rock', b.back + sail(C.f) + who], ['sway', swell(-46, 256, 13, C.w[1])], ['', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
-    return '<span class="gztm-card">' + cardArt(i, sheepSvg).map(([cls, h]) => {
-      const box = /^in/.test(cls), svg = '<svg class="' + cls.replace(/^in ?/, '') + '" viewBox="0 0 240 320" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>';
-      return box ? '<span class="in">' + svg + '</span>' : svg;
-    }).join('') + '<b>' + name + '</b></span>';
+    return '<span class="gztm-card"><span class="in">' + cardArt(i, sheepSvg).map(([cls, h]) => '<svg class="' + cls + '" viewBox="0 0 240 320" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>').join('') + '</span><b>' + name + '</b></span>';
   }
 
-  /* 剪影（2026-12-26 用户：每个模式要有自己的剪影，像百变小咪那样）：经典 = 首屏那只猪和羊，组队 = 一条帆船 + 猪羊脸贴脸。
+  /* 剪影（2026-12-26 用户：每个模式要有自己的剪影，像百变小咪那样）：经典 = 首屏那只猪和羊，组队 = 帆船 + 船舵。
    * 实心用 currentColor，挖空直接画纸色 —— 别用 mask，苹果手机上带遮罩的 svg 一动就卡 */
   function silHtml(bg) {
     const P = 'var(--gz-paper, #f3eee3)', C = 'currentColor', g = (t, h) => '<g transform="' + t + '">' + h + '</g>', f = (d, fill) => '<path d="' + d + '" fill="' + (fill || C) + '"/>';
