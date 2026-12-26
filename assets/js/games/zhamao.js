@@ -361,7 +361,7 @@
     if (nickBad(v)) return nickBad(v);
     if (!(AV && AV.byId[pick])) pick = profile.avatar;
     const I = ident();
-    if (v) { if (I && I.setNick) I.setNick(v); } else if (I && I.clearNick) I.clearNick();
+    if (v) { if (I && I.setNick) I.setNick(v, true); } else if (I && I.clearNick) I.clearNick();
     profile = { nick: v || randomNick(), avatar: pick };
     writeJSON(PROFILE_KEY, profile);
     applyProfile();
@@ -12160,7 +12160,7 @@
   $('zmJoinCode').addEventListener('input', (e) => {
     joinGone(false);
     const inp = e.target;
-    inp.value = inp.value.replace(/\D/g, '').slice(0, 4);
+    if (!/^\d{0,4}$/.test(inp.value)) inp.value = NET && NET.roomCode ? NET.roomCode(inp.value) : inp.value.replace(/\D/g, '').slice(0, 4);   // 贴「房间号 1234」、整条邀请链接、全角数字都认（框不写 maxlength：会先被截成「房间号 1」）
     $('zmOnlineErr').hidden = true;
     joinReady();
   });

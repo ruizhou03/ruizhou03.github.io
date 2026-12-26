@@ -32,8 +32,10 @@
   function getNick() {
     try { return localStorage.getItem(NICK_KEY) || null; } catch { return null; }
   }
-  function setNick(nick) {
-    const v = validateNick(nick);
+  // ok = true：游戏已经照自己的规矩看过了，这里不再看（拱猪、百变小咪一个字的名字、「👨‍👩‍👧」这类表情都算数；
+  // 以前在这里按老排行榜「至少 2 字」悄悄拦下，弹窗照样收起、名字却没变，2026-12-26 刁钻测试第二十二轮）
+  function setNick(nick, ok) {
+    const v = ok === true && typeof nick === 'string' && nick.trim() ? { ok: true, nick: nick.trim() } : validateNick(nick);
     if (!v.ok) return v;
     try { localStorage.setItem(NICK_KEY, v.nick); } catch {}
     return { ok: true, nick: v.nick };

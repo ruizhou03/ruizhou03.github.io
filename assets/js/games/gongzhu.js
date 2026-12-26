@@ -738,6 +738,7 @@
         const clr = () => { err.textContent = ''; keep(); };
         const keep = () => { nameDraft = { was: o.nick, nick: nickIn.value, pick, at: Date.now() }; };
         nickIn.addEventListener('input', clr);
+        nickIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); d.querySelector('[data-act="save"]').click(); } });   // 打完名字按回车 / 手机键盘的「完成」就是保存（百变小咪一直是这样）
         d.querySelector('[data-dice]').addEventListener('click', (e) => {
           let n = A.randomNick(); for (let i = 0; i < 6 && n === nickIn.value.trim(); i++) n = A.randomNick();
           nickIn.value = n; clr();
@@ -769,7 +770,7 @@
     if (GZNAME2) {
       nameDlg2({ nick: prof.nick, avatar: prof.avatar, save: (v, pick) => {
         const ident = window.GamesShell && GamesShell.Identity;
-        if (v) { if (ident && ident.setNick) ident.setNick(v); } else if (ident && ident.clearNick) ident.clearNick();
+        if (v) { if (ident && ident.setNick) ident.setNick(v, true); } else if (ident && ident.clearNick) ident.clearNick();
         writeJSON(PROFILE_KEY, { nick: v || A.randomNick(), avatar: pick });
         setTimeout(() => { refreshSoloMe(); if (mePv) mePv.refresh(); });
         return true;
@@ -797,7 +798,7 @@
           const bad = nickErr(v, '名字', prof.nick);
           if (bad) { err.textContent = bad; err.hidden = false; nickIn.focus(); return; }
           const ident = window.GamesShell && GamesShell.Identity;
-          if (v) { if (ident && ident.setNick) ident.setNick(v); } else if (ident && ident.clearNick) ident.clearNick();
+          if (v) { if (ident && ident.setNick) ident.setNick(v, true); } else if (ident && ident.clearNick) ident.clearNick();
           writeJSON(PROFILE_KEY, { nick: v || A.randomNick(), avatar: pick });
           closeDialog();
           refreshSoloMe();
@@ -9228,7 +9229,7 @@
         let why = '';
         const ok = !!(await onlineAct('profile', body, (e) => { if (e.error === 'nick_taken_in_room') why = '名字已被使用'; }));
         // 房间收下了才记到本机：以前先记再问，撞名被拒、点了取消，自己的名字也已经换掉了（2026-12-26 刁钻测试）
-        if (ok && body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
+        if (ok && body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v, true); } else if (ident.clearNick) ident.clearNick(); }
         if (ok && body.avatar) keepAvatar(pick);
         return ok || why;
       } });
@@ -9261,7 +9262,7 @@
           const ident = window.GamesShell && GamesShell.Identity;
           if (body.avatar && online) online.face = '';
           const res = await onlineAct('profile', body);
-          if (res && body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
+          if (res && body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v, true); } else if (ident.clearNick) ident.clearNick(); }
           if (res && body.avatar) keepAvatar(pick);
           if (res) closeDialog();
         });
@@ -9625,7 +9626,7 @@
     if (!/^\d{4}$/.test(c)) return '房号是 4 位数字';
     { const bad = nickErr(v, '名字', GamesShell.Identity && GamesShell.Identity.getNick && GamesShell.Identity.getNick()); if (bad) return bad; }
     const ident = window.GamesShell && GamesShell.Identity;
-    if (ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
+    if (ident) { if (v) { if (ident.setNick) ident.setNick(v, true); } else if (ident.clearNick) ident.clearNick(); }
     try {
       const res = await withConn(mode === 'watch' ? '正在进房间观战…' : '正在进房间…', () => NET.join(c, v, mode));
       closeDialog();
@@ -9773,7 +9774,7 @@
           const v = nickIn.value.trim();   // 不填：服务器从昵称库里随机起一个
           { const bad = nickErr(v, '昵称', nick); if (bad) { fail(bad); nickIn.focus(); return; } }
           // 删空了就把记着的昵称也忘掉：下次创建房间同样随机起
-          if (ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
+          if (ident) { if (v) { if (ident.setNick) ident.setNick(v, true); } else if (ident.clearNick) ident.clearNick(); }
           err.hidden = true;
           btn.disabled = true; watchBtn.disabled = true;
           try {
