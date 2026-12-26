@@ -183,14 +183,24 @@
     const disc = () => GZVP && vipOn();
     /* ?gzvt=b 会员资历（2026-12-13 用户同意的折中）：只看累计当会员的天数（开通、续费都算，断了不清零、只是暂停累计），
      * 0–89 天金卡、90–179 天铂金卡、180 天起黑金卡。卡面、名字后的签、头像金边跟着变，签到 / 任务 / 商店折扣见 VT_RATE。
-     * 累计：d.vacc（毫秒）+ d.vlast（上次结算到哪），vtick() 把 [vlast, 现在] 与会员期重叠的部分加进去；改 d.vip 之前一定先 vtick() */
+     * 累计 d.vacc（毫秒，算到 d.vlast 为止）= 一共拿到过的会员天数 d.vgot − 还没用掉的（d.vip − 现在）；d.vgv = d.vgot 是照哪个到期日算的。
+     * 2026-12-26 刁钻测试改的：以前是把 [vlast, 现在] 一段段加上去，手机日期往后拨、再拨回来就多加一段，30 天会员几分钟能刷成黑金 */
     const GZVT = !/[?&]gzvt=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvt=0 回旧
     const VT = [[0, '金卡'], [90, '铂金卡'], [180, '黑金卡']];
     function vtick() {
       const now = Date.now();
       if (d.vlast == null) { d.vlast = d.vsince || now; d.vacc = 0; }
-      if (d.vip && d.vlast < d.vip) d.vacc = (d.vacc || 0) + Math.max(0, Math.min(now, d.vip) - d.vlast);
+      const till = d.vip || 0;
+      if (d.vgot == null || d.vgv !== till) { d.vgot = (d.vacc || 0) + Math.max(0, till - d.vlast); d.vgv = till; }   // 第一次，或到期日在别处改过（补偿、换账号、旧版网页）：从存着的累计推出来
+      d.vacc = Math.max(0, d.vgot - Math.max(0, till - now));
       d.vlast = now;
+    }
+    // 加会员天数（买、兑换码、宝箱、礼盒都走这里）：从今天或现在的到期日往后叠
+    function vadd(days) {
+      vtick();
+      if (!vipOn()) d.vsince = Date.now();
+      d.vip = d.vgv = Math.max(Date.now(), d.vip || 0) + days * 864e5;
+      d.vgot += days * 864e5;
     }
     /* 全解锁（特供兑换码，2026-12-25 用户）：认账本里有没有那枚码（gongzhu-me-pv.js GZAll），这里只把会员到期日对上：有 = 永久、黑金档，没有了 = 退回兑换前的到期日。
      * 外观不往 d.own 里塞，看 all() 就行：以后新上架的自然也有 */
@@ -782,7 +792,8 @@
      * 键上先跳三个点，再变灰写「余额不足」，弹窗收掉，换成「猪币不够了」。开通 / 续费会员也一样（同日用户「四种都改」）：
      * 商店那条、会员中心、各卡待遇的键照常是「开通」，续费窗里几档都能选，到弹窗里按下那颗键才知道不够 */
     function tryLack(m, shut, why, need) {
-      const b = m.querySelector('[data-k="yes"]'), P = root.GZPop, step = (t, f) => setTimeout(() => { if (m.isConnected) f(); }, t);
+      const b = m.querySelector('[data-k="yes"]'), P = root.GZPop, step = (t, f) => setTimeout(() => { if (m.isConnected && !m.matches('.is-out')) f(); }, t);
+      m.addEventListener('click', (e) => { if (!m.matches('.is-out') && (e.target === m || e.target.closest('[data-k="no"]'))) shut(); });   // 跳着点的这一秒多也能反悔
       m.classList.add('is-try'); if (P && P.dots) P.dots(b, true);
       step(950, () => {
         if (P && P.dots) P.dots(b, false);
@@ -994,8 +1005,7 @@
     // 开通 / 续费：天数往后叠，扣得出、存得下才算
     function addVip(days, price, why, more) {
       if (!deal(price, why, () => {
-        vtick(); if (!vipOn()) d.vsince = Date.now();
-        d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5; d.vpay = vpaid() + price;
+        d.vpay = vpaid() + price; vadd(days);
         if (more) more();
       })) return false;
       vipWas = vipSt(); applyLooks();
@@ -1023,9 +1033,9 @@
       paint();
       const shut = () => { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); };
       // 刚弹出来的 0.6 秒不认点按：「续费 · 总价」正好盖在刚点的那颗「续费会员」上，连点两下第二下会直接扣猪币（2026-12-26 排查）
-      let up = performance.now();
+      let up = performance.now(), hit = -1e9;
       m.addEventListener('click', (e) => {
-        if (performance.now() - up < 600) return;
+        const t = performance.now(); if (t - up < 600 || t - hit < 350) { hit = t; return; }   // 一直狂点也不算，停下来再点才算
         const o = e.target.closest('.gzsh-rn-o'), k = e.target.closest('[data-k]');
         if (m.matches('.is-try')) return;
         if (o && !o.disabled && !m.matches('.is-pay')) { sel = +o.dataset.i; paint(); return; }
@@ -1485,7 +1495,7 @@
           paintShop(); return;
         }
         if (!a) return;
-        if (a.dataset.act === 'close') { demoStop(); shop.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
+        if (a.dataset.act === 'close') { demoStop(); const s = shop; s.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { s.remove(); if (shop === s) shop = null; }, 320); return; }   // 只收自己这一张：滑出去的 0.3 秒里又点了「商店」，新开的那张不能跟着没
         const c1 = a.dataset.cat || tab;   // 这颗键是给哪一类的（搭配时可能是别的分类里挑的那件）
         if (a.dataset.act === 'use') { wearAll({ [c1]: picked(c1) || d.use[c1] }); return; }
         if (a.dataset.act === 'useset') { wearAll(Object.fromEntries(owned().map((c) => [c, picked(c)]))); return; }
@@ -1503,6 +1513,15 @@
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));
       if (tab === 'emo') demoT = setTimeout(demoRun, 360);   // 页滑进来以后再演
     }
+
+    // 电脑上按 Esc：和别的整页一样，从最上面那层开始一层层收（确认窗、全屏预览、商店、会员中心）
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !(shop || vc)) return;
+      const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2), top = h && h.closest('.gzsh-cf, .gzsh-rn, .gzsh-full, .gzmp');
+      if (!top || !(shop && shop.contains(top) || vc && vc.contains(top)) || top.querySelector('.gz-notice')) return;
+      e.stopPropagation();
+      const x = top.matches('.gzsh-cf, .gzsh-rn') ? top : top.querySelector('.gzmp-x'); if (x) x.click();
+    }, true);
 
     // 清本机商店存档：?gzshopreset=1（只在 localhost）
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]gzshopreset=1/.test(location.search)) { localStorage.removeItem(KEY);   /* 只在本机调试用 */ location.replace(location.href.replace(/[?&]gzshopreset=1/, '')); }
@@ -1601,7 +1620,7 @@
     /* quiet（宝箱送的短会员，2026-12-24）：1 = 「会员剩余 N 天」「会员已到期」都不弹（签到宝箱每周送 1 天，不能每周来一遍）；2 = 只是不弹「剩余」（刚送 3 天就提醒快到期）。
      * 本来就是会员的只是到期日往后挪：提醒过的跟着挪、不重弹，没提醒过的照常提醒 */
     grantNow = (days, quiet) => {
-      const ok = deal(0, '', () => { const was = vipOn(), old = d.vip; vtick(); if (!was) d.vsince = Date.now(); d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5;
+      const ok = deal(0, '', () => { const was = vipOn(), old = d.vip; vadd(days);
         if (quiet) ['vwarnSeen', 'vwarnLate', 'vexpSeen'].forEach((k) => { if (was ? d[k] === old : k === 'vwarnSeen' || (k === 'vexpSeen' && quiet === 1)) d[k] = d.vip; }); }, true);   // 没存进去 ok = false，由叫的那边说
       vipWas = vipSt(); applyLooks();
       if (vc) paintVc();

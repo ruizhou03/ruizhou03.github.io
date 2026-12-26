@@ -851,11 +851,59 @@
    * 2026-12-15 起：高手 = 像人一样记牌的 hardMemPolicy（见下），上面说的是 hardFull。 */
   const countingRandom = (eps) => (r, seat, rng) => (rng() < eps ? randomPolicy(r, seat, rng) : countingPolicy(r, seat, rng));
   const GEN2 = { infer: 0.15, alpha: 0.6, c: 1, rollout: countingRandom(0.2) };
+  /* ───── 拦全红（2026-12-26 刁钻测试查出）─────
+   * 普通档的网络只学过「自己多得分」，没学过拦别人：四家普通约 39% 的局有人收齐红桃（高手约 14%）。
+   * 一家独占了 ≥ STOP_AT 张红桃、别家一张没有时：能稳拿一张红桃就去拿；垫牌不再把红桃垫给他。其余照旧听网络。
+   * 四家普通：38% → 24%；一个人对三家普通，那三家里有人收齐 29% → 20%（3,900 副成对比，无明牌；有明牌 1,100 副，降幅差不多）。加上的那家每局多 2.4 ± 0.7 分。 */
+  const STOP_AT = 3;
+  function redHolder(r) {   // 独占红桃的那家和张数；没人吃过或分在两家以上 = null
+    let seat = -1, n = 0;
+    for (let s = 0; s < 4; s++) {
+      const k = r.captured[s].filter(isHeart).length;
+      if (!k) continue;
+      if (seat >= 0) return null;
+      seat = s; n = k;
+    }
+    return seat < 0 ? null : { seat, n };
+  }
+  // 该拦的时候返回只该从哪几张里挑，不用拦就 null。mate = 对家组队时队友的座位（队友在收就让他收）
+  function stopRed(r, seat, mate) {
+    const h = redHolder(r);
+    if (!h || h.seat === seat || h.seat === mate || h.n < STOP_AT) return null;
+    const legal = R.legalFor(r, seat);
+    if (legal.length < 2) return null;
+    const left = unseenOf(r, seat).filter(isHeart);
+    const boss = (c) => isHeart(c) && !left.some((x) => rankOf(x) > rankOf(c));   // 外面没有比它大的红桃
+    const low = (cards) => (cards.length ? [minBy(cards, rankOf)] : null);
+    const t = trickState(r);
+    if (!t) return low(legal.filter(boss));
+    if (!r.hands[seat].some((c) => suitOf(c) === t.lead)) {   // 垫牌：这一轮正归他，就留着红桃
+      const keep = t.topSeat === h.seat ? legal.filter((c) => !isHeart(c)) : [];
+      return keep.length ? keep : null;
+    }
+    const on = r.trick.map((p) => p.card);
+    if (on.includes(PIG) || !(on.some(isHeart))) return null;   // 没有红桃不用拿；带着猪的不值得
+    const win = legal.filter((c) => suitOf(c) === t.lead && rankOf(c) > t.topRank);
+    return t.left === 0 ? low(win.filter((c) => c !== PIG)) : low(win.filter(boss));
+  }
+  function withStop(policy, team) {
+    return function stopper(r, seat, rng) {
+      const only = stopRed(r, seat, team ? mateOf(seat) : -1);
+      if (!only) return policy(r, seat, rng);
+      if (only.length === 1) return only[0];
+      const c = policy(r, seat, rng);
+      if (only.includes(c)) return c;
+      const d = R.cloneRound(r);
+      d.hands[seat] = d.hands[seat].filter((x) => only.includes(x));
+      return policy(d, seat, rng);
+    };
+  }
+
   const TIERS = {
     easy: () => basicPolicy,
     normal: () => {
       const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
-      return withTactics(w ? makeMlp(loadNet(w)) : countingPolicy);
+      return withStop(withTactics(w ? makeMlp(loadNet(w)) : countingPolicy));
     },
     hard: () => hardMemPolicy(),       // 单机高手
     hardLite: () => hardMemPolicy(),   // 联机高手（同一个）
@@ -919,12 +967,13 @@
    * 档位名写成 teamEasy / teamNormal / teamHard，走同一个 policyForTier / exposerForTier。 */
   const mateOf = (seat) => (seat + 2) % 4;
   function teamUtil(scores, s) { return (scores[s] + scores[mateOf(s)] - scores[(s + 1) % 4] - scores[(s + 3) % 4]) / 2; }
-  // 队友正赢着这一轮、我没这门：能不垫猪就不垫，返回剩下能出的牌；否则 null
+  // 队友正赢着这一轮：我没这门时不垫猪；跟 ♠ 时队友出的是 ♠K / ♠A，也先出别的 ♠（2026-12-26：原来只管垫牌，跟 ♠ 照样把猪压给队友）。返回剩下能出的牌；否则 null
   function sparePig(r, seat) {
     const t = trickState(r);
     if (!t || t.topSeat !== mateOf(seat)) return null;
     const legal = R.legalFor(r, seat);
-    if (legal.length < 2 || !legal.includes(PIG) || r.hands[seat].some((c) => suitOf(c) === t.lead)) return null;
+    if (legal.length < 2 || !legal.includes(PIG)) return null;
+    if (r.hands[seat].some((c) => suitOf(c) === t.lead) && !(t.lead === SPADE && t.topRank > rankOf(PIG))) return null;
     return legal.filter((c) => c !== PIG);
   }
   // 出牌策略不认「只准挑这几张」：先把猪从手里拿掉再问它
@@ -969,14 +1018,14 @@
     teamNormal: () => {
       const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
       const p = withMate(w ? makeMlp(loadNet(w)) : countingPolicy);
-      return function teamNormal(r, seat, rng) {
+      return withStop(function teamNormal(r, seat, rng) {   // 拦全红：对方在收才拦，每局两队分差 +19.7 ± 1.3（7,100 副成对比，2026-12-26）
         const only = sheepForMate(r, seat);
         if (!only) return p(r, seat, rng);
         if (only.length === 1) return only[0];
         const d = R.cloneRound(r);
         d.hands[seat] = d.hands[seat].filter((c) => only.includes(c) || suitOf(c) !== suitOf(only[0]));   // 能压过去的先拿掉，剩下的照旧问网络
         return p(d, seat, rng);
-      };
+      }, true);
     },
     teamHard: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
       return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: teamRoll, util: teamUtil })), true);

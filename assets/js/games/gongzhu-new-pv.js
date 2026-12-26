@@ -83,6 +83,7 @@
     const d0 = o.d0 || dayNo((me && me.led && me.led[0] && me.led[0].t) || Date.now()), d = Math.max(1, today() - d0 + 1), over = d > WIN;
     let v = { r: c.r | 0, sh: c.sh | 0, db: c.db | 0, fi: c.fi | 0, pos: c.ps ? 1 : 0, net: c.fr ? 1 : 0, tut: tu.basic ? 1 : 0, adv: tu.adv ? 1 : 0, emo: o.emo ? 1 : 0 };
     if (over) { if (!o.end) save((x) => { x.end = v; }); else v = Object.assign({}, o.end); }   // 到期那一刻做到哪就是哪
+    else if (o.end) save((x) => { delete x.end; });   // 手机日期错过、又改回来了：还没到期，当时记下的不算（2026-12-26 刁钻测试：以前从此一条都领不了）
     Object.assign(v, (root.GongzhuId && root.GongzhuId.acct ? root.GongzhuId.acct() : {}));
     S = { d, d0, v, over, open: o.open || {}, felt: o.felt || '', got: o.got || {}, box: o.box ? 1 : 0, hi: o.hi || 0, tab: S ? S.tab : Math.min(d, N) };
     return S;

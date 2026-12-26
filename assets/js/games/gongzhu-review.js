@@ -301,9 +301,11 @@
       go.disabled = false;
       go.textContent = n ? '下一处' : o.next.label;
     }
+    let calm = 0;   // 「下一处」和「下一局」是同一颗键：刚翻完一处的 0.6 秒内再点不算，连着点就一直不算，免得最后一处没看到就进了下一局（2026-12-26）
     go.addEventListener('click', () => {
-      const n = rest().filter((h) => h.t !== S.at);
-      if (n.length) { const h = n.find((q) => q.t > S.at) || n[0]; S.seen.add(h.t); show(h.t, true); return; }
+      const n = rest().filter((h) => h.t !== S.at), now = performance.now();
+      if (n.length) { const h = n.find((q) => q.t > S.at) || n[0]; S.seen.add(h.t); show(h.t, true); calm = now + 600; return; }
+      if (now < calm) { calm = now + 600; return; }
       const g = o.next.go; close(); g();
     });
     function good() {

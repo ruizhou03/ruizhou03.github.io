@@ -210,6 +210,20 @@
     // 换存档时把这枚码从 from 带到 to（都是账本对象），带了返回 true
     carry: (from, to) => { if (!allOn(from) || !to || allOn(to)) return false; to.codes = (Array.isArray(to.codes) ? to.codes : []).concat(ALL); to.ct = Object.assign({}, to.ct, { [ALL]: (from.ct || {})[ALL] }); return true; },
   };
+  /* 每天能领的（任务、木箱、红箱、看广告、救济粮）今天领没领过。以前只记「最后一次是哪天领的」，手机换时区、日期来回拨，前一天的就忘了，
+   * 同一批局能再领一遍（2026-12-26 刁钻测试）。流水里每领一次都有准确的时刻，读出来就照手机现在的时区重认一遍「今天」；
+   * 红箱只给会员、不进流水，时刻另记在 s.tkr。前后两天里一次都没领过的，照存着的算 */
+  function fixToday(s) {
+    const t = today(), now = Date.now(), near = (x) => Math.abs(x - now) < 2 * DAY;
+    const led = s.led.filter((x) => near(x.t)), hits = (ts) => (ts.length ? ts.filter((x) => dayAt(x) === t).length : -1), of = (why) => hits(led.filter((x) => x.why === why).map((x) => x.t));
+    TASKS_D.forEach(([k, nm]) => { const n = of(nm); if (n >= 0) (s.tasks = s.tasks || {})[k] = n ? t : -1; });
+    const ad = of('看视频'), rl = of('救济粮');
+    if (ad >= 0) s.adt = { d: t, n: ad };
+    if (rl >= 0) s.rl = Object.assign({}, s.rl, { d: t, n: rl });
+    const got = s.tkz && s.tkz.d === t ? Object.assign({}, s.tkz.got) : {};
+    TKZ.forEach(([id, c, , m]) => { const n = c ? of(tkzWhy(m)) : hits((s.tkr || []).filter(near)); if (n > 0) got[id] = 1; else if (!n) delete got[id]; });
+    s.tkz = { d: t, got };
+  }
   function read() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 无痕 */ }
@@ -227,6 +241,7 @@
       if (tail && Math.abs(s.last - ds[z]) === 1) ds[z] = s.last;
       old.forEach((x, i) => Object.defineProperty(x, 'd', { value: ds[i], enumerable: home, writable: true, configurable: true }));
     }
+    fixToday(s);
     if (SIGNC) {
       const t = today(), set = signedDays(s), m = streakMap(set, set.has(t) ? t : t - 1);
       s.streak = m.get(set.has(t) ? t : t - 1) || 0;
@@ -879,6 +894,7 @@
       const was0 = localStorage.getItem(KEY), was = VIP(), vb = VIPB() && z.c ? vpAdd(z.c, vpR().tk) : 0;
       if (!s.tkz || s.tkz.d !== t) s.tkz = { d: t, got: {} };
       s.tkz.got[z.id] = 1;
+      if (z.v) s.tkr = (s.tkr || []).concat(Date.now()).slice(-30);
       if (z.c) { s.coins += z.c; s.led.push({ t: Date.now(), why: tkzWhy(m), n: z.c }); }
       if (vb) { s.coins += vb; s.led.push({ t: Date.now() + 1, why: '会员加成', n: vb, k: 'tk' }); }
       if (!keep(s)) { refresh(); return; }
@@ -1446,10 +1462,12 @@
       }
       s.ct = Object.assign({}, s.ct, { [h]: def.vip ? { t, c, v: def.vip } : { t, c, n: def.n } });
       if (def.vip) {   // 会员码：天数叠进商店存档 gz.shop.v1（同买会员），流水不记（不动猪币）
-        const Sp = root.GongzhuShopPv, was = !!(Sp && Sp.vip && Sp.vip()), g = Sp && Sp.grant ? Sp.grant(def.vip) : null;
-        if (!g) return { err: '暂时无法兑换会员，请稍后再试' };
-        if (!g.ok) return { err: '未能保存，手机空间不足' };
-        write(s); trk('code', { ok: 1, c, vip: def.vip });
+        const Sp = root.GongzhuShopPv, was = !!(Sp && Sp.vip && Sp.vip()), was0 = localStorage.getItem(KEY);
+        if (!Sp || !Sp.grant) return { err: '暂时无法兑换会员，请稍后再试' };
+        if (!write(s)) return { err: '未能保存，手机空间不足' };   // 先记「兑换过」再发会员：以前反过来，手机快满时会员发了、码没记上，能反复兑（2026-12-26 刁钻测试）
+        const g = Sp.grant(def.vip);
+        if (!g || !g.ok) { try { if (was0 == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, was0); } catch (_) { /* */ } return { err: g ? '未能保存，手机空间不足' : '暂时无法兑换会员，请稍后再试' }; }
+        trk('code', { ok: 1, c, vip: def.vip });
         return { c, vip: def.vip, g, label: was ? '' : def.label };
       }
       s.coins += def.n;
@@ -2252,7 +2270,7 @@
      * o = { why, need, back（返回那一页时）, leave（回主页面打牌时） } */
     function poor(o) {
       const s = read(), t = today(), a = s.adt && s.adt.d === t ? s.adt.n | 0 : 0;
-      const tk = tasksToday().reduce((n, x) => n + (s.tasks && s.tasks[x[0]] === t ? 0 : vpTk(x[2])), 0) + tkzSt(s).reduce((n, z) => n + (z.st === 'got' ? 0 : z.c), 0) + (AD ? vpTk(ADT_AMT) * Math.max(0, ADT_N - a) : 0);
+      const tk = tasksToday().reduce((n, x) => n + (s.tasks && s.tasks[x[0]] === t ? 0 : vpTk(x[2])), 0) + tkzSt(s).reduce((n, z) => n + (z.st === 'got' ? 0 : vpTk(z.c)), 0) + (AD ? vpTk(ADT_AMT) * Math.max(0, ADT_N - a) : 0);
       const row = (name, n, act, most) => '<p>' + rlIc(act) + '<span>' + name + (n ? '<small>' + (most ? '最多' : '') + COIN + '<b>+' + fmt(n) + '</b></small>' : '') + '</span>' + (n ? '<button type="button" data-w="' + act + '">前往</button>' : '<em>已完成</em>') + '</p>';
       const m = document.createElement('div');
       m.className = 'gzmp-mask gzme-low gzrl gzrl-ways';

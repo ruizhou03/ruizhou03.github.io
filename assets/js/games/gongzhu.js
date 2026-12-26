@@ -567,7 +567,7 @@
   let timeouts = 0;       // 连续超时次数，我自己出一张就清零
 
   function newMatch() {
-    try { settleStale(); } catch (_) { /* 补不上不影响开局 */ }   // 对账还没回来就开新盘：先补，别被新盘盖掉
+    try { settleOwed(); settleStale(); } catch (_) { /* 补不上不影响开局 */ }   // 对账还没回来就开新盘：先补，别被新盘盖掉
     // 规则在开盘时定下，中途改设置从下一盘起生效
     // ?gzhome=b：玩法变体拿掉了——只认终点，其余一律标准（以前改过的变体不再带进来）
     match = { rules: R.normalizeRules(HOME_B ? { end: settings.rules.end } : settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
@@ -633,11 +633,12 @@
   const keyOf = (team) => (team ? TM.KEY : STORE_KEY);
   function save() {
     if (match.tutorial || match.online || match.demo || match === soloDropped) return;   // 左滑清掉的那盘不再存回去（2026-12-22 边界排查：进一次联机它又回来了）
-    if (soloStale(match)) return;
+    if (soloStale(match)) { catchUp(match); return; }
     if (writeJSON(keyOf(match.team), { v: VERSION, match })) keptSeeds.add(match.seed);
-    else if (!saveTold && window.GZ_NOTICE) { saveTold = true; window.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }   // 一次打开只说一遍
+    else tellFull();
   }
-  let saveTold = false;
+  let saveTold = false;   // 一次打开只说一遍：整盘存不进、猪币记不上（payOr）常常一起来，别连弹两个
+  function tellFull() { if (saveTold) return; saveTold = true; notice({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }
   /* 同一盘开在两个标签页（2026-12-22 边界排查）：另一页可能已经打到更后面、打完、或换了新的一盘，这一页手里的就旧了——以存档为准，
    * 旧的既不接着打、也不盖回去。只在这一页确实存成过 / 读出过这一盘时才拿存档来比（存不进本机时存档是老的，不能信） */
   const keptSeeds = new Set();
@@ -646,6 +647,15 @@
     if (!keptSeeds.has(m.seed)) return false;
     const s = readJSON(keyOf(m.team)), x = s && s.v === VERSION ? s.match : null;
     return !!x && (x.seed !== m.seed || soloAt(x) > soloAt(m));
+  }
+  /* 电脑上并排开着两个窗口、另一个已经打到前面去了：这一个接过去，不能照着旧的再打一遍（看过各家的牌再打一次，2026-12-26 刁钻测试）。
+   * 等这一张牌的事都办完再换，玩家没在牌桌上（主页面、暂停着）就不动，回来时 playSolo 自己会接 */
+  function catchUp(m) {
+    setTimeout(() => {
+      if (match !== m || coverOn || document.hidden || !els.mask.hidden || !soloStale(m)) return;
+      clearScene(); closeMenu();
+      playSolo(m);
+    });
   }
   const soloNow = (m) => (soloStale(m) ? loadSaved(!!m.team) : m);   // 存档里的已经打完 = null
   /* 单机身份（预览 ?gzmenu=me-a|me-b）：单机也用联机那套名字和矢量头像，名字和联机共用 GamesShell.Identity，头像记在本机；
@@ -3395,6 +3405,27 @@
     writeJSON(PAID_KEY, all);
     return true;
   }
+  /* 手机存储满了，这一笔猪币没记上（2026-12-26 刁钻测试：以前牌局照样往前走，赢的不到账、输的也不扣，一声不响）：
+   * 弹一次「未能保存」，先欠在这一盘的存档里（match.econ.owe），打完下一局、下次打开或开新盘时再记 */
+  function payOr(n, why, r) {
+    if (mePv.pay(n, why, r) !== false) return;
+    (match.econ.owe = match.econ.owe || []).push([n, why, r]);
+    tellFull();
+  }
+  function payOwed(m) {   // 记上一笔就划掉一笔，返回有没有记上的
+    const l = (m && m.econ && m.econ.owe) || [], n = l.length;
+    while (l.length && mePv.pay(...l[0]) !== false) l.shift();
+    if (n && !l.length) delete m.econ.owe;
+    return l.length < n;
+  }
+  function settleOwed() {
+    [STORE_KEY, TM && TM.KEY].forEach((key) => {
+      const sv = key && readJSON(key);
+      if (!sv || sv.v !== VERSION || !payOwed(sv.match)) return;
+      writeJSON(key, sv);
+      if (match && match.econ && match.seed === sv.match.seed) match.econ.owe = sv.match.econ.owe;
+    });
+  }
   /* 名次奖：最后一局结算的同一刻就入账、记进存档（match.endPaid），领奖台只演动画。
    * 以前要等点了「查看排行榜」才发，这时刷新 / 关掉页面，名次奖就没了（垫底的也能躲掉）——2026-12-22 边界排查 */
   function bookEnd() {
@@ -3402,13 +3433,13 @@
     if (match.team) {
       if (!match.econ || !mePv.econ) return;   // 组队还不收门票时开的盘：照旧不算猪币
       const gap = teamLead(match.totals), one = firstPay('e'), n = one ? ownCoins(mePv.econ.teamPrize(match.econ.tier, match.roundNo, gap)) : 0;
-      if (one) mePv.pay(n, '组队' + (gap > 0 ? '获胜' : gap < 0 ? '落败' : '打平'), gap > 0 ? 'w' : gap < 0 ? 'l' : 'e');
+      if (one) payOr(n, '组队' + (gap > 0 ? '获胜' : gap < 0 ? '落败' : '打平'), gap > 0 ? 'w' : gap < 0 ? 'l' : 'e');
       match.endPaid = { done: true, ad: false, bal: mePv.coins(), my: n };
       return;
     }
     const { order, rank, losers } = finalData();
     const first = firstPay('e'), pays = first ? endPays(order, rank, losers) : null, my = first ? pays[0] : 0;
-    if (first) mePv.pay(my, my < 0 ? '当猪' : '名次奖', pays.r);   // 0 也记：流水要写得出第三名
+    if (first) payOr(my, my < 0 ? '当猪' : '名次奖', pays.r);   // 0 也记：流水要写得出第三名
     match.endPaid = { done: true, ad: false, bal: mePv.coins(), my };
   }
   // 落到我自己账上的数：余额不到 1 万，输的减半；最多输到 0
@@ -3451,12 +3482,13 @@
     if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
       const e = match.econ;
       match.over = match.roundNo >= (e.n || 6) || (e.early && match.totals.some((x) => Math.abs(x) >= 1000));
+      payOwed(match);   // 上一局没记上的先补
       const fresh = firstPay(match.roundNo);   // 别的标签页已经记过这一局：不再记
       const p = !fresh ? 0 : ownCoins(roundCoins(e.tier, scores) * (match.x2 ? 2 : 1));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0；match.x2 = 12-23 拿掉加倍卡之前付过的那一盘，照样 ×2 算完
       match.econ.bal0 = mePv.coins();
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
-      if (fresh) mePv.pay(p, roomName(match.econ.tier) + '第 ' + match.roundNo + ' 局');
+      if (fresh) payOr(p, roomName(match.econ.tier) + '第 ' + match.roundNo + ' 局');
     }
     bookEnd();
     save();
@@ -4948,7 +4980,7 @@
   }
 
   /* 规则说明跟着本盘的规则开关走 */
-  function rulesHtml(rules, team) {   // team = 组队的盘（match.team）：单机写着打几局 n，联机看房间的终点
+  function rulesHtml(rules, team, n) {   // team = 组队的盘（match.team）：单机写着打几局 n，联机看房间的终点；n = 单机经典这一盘打几局（rules.end 恒为 none，不能照它写「不设终点」）
     const lead = rules.leader === 'spade2'
       ? '每局都由有 ♠2 的人先出' + (rules.spadeTwoFirst ? '，第一张必须打 ♠2' : '') + '。'
       : '第一局有 ♠2 的人先出' + (rules.spadeTwoFirst ? '，第一张必须打 ♠2' : '') + '；之后由上局吃到猪的人先出，领什么都行。';
@@ -4967,7 +4999,7 @@
       rounds10: '打满 10 局，这一盘结束。',
       none: '不设终点，一直累计下去。',
     }[rules.end];
-    const one = !team ? end + '分最低的人当猪，并列都是。'
+    const one = !team ? (n ? '打满 ' + n + ' 局，这一盘结束。' : end) + '分最低的人当猪，并列都是。'
       : '坐对面的两家是一队，分数相加。' + (team.n ? '打满 ' + team.n + ' 局，这一盘结束。' : end.replace('有人累计', '一队累计')) + '总分高的一队获胜。';
     return '<dl class="gz-rules">' +
       '<dt>出牌</dt><dd>四人各 13 张。' + lead + '每一轮第一张出的牌决定这一轮的花色：如果你手里有这个花色，就必须出这个花色的牌；没有才可以出任意一张（叫「垫牌」）。出了这一轮花色里最大一张的人赢下这一轮，收走这一轮的牌，下一轮由他先出。</dd>' +
@@ -4978,15 +5010,15 @@
       '<dt>一盘</dt><dd>' + one + '</dd></dl>';
   }
   // 规则里点名的牌（♠2、猪 ♠Q、羊 ♦J、变压器 ♣10、♥A）直接画成小牌，和新手教程里一样
-  function rulesWithCards(rules, team) {
-    return inlineCards(rulesHtml(rules, team).replace(/([♠♥♦♣])(10|[2-9JQKA])/g, '{$1$2}'));
+  function rulesWithCards(rules, team, n) {
+    return inlineCards(rulesHtml(rules, team, n).replace(/([♠♥♦♣])(10|[2-9JQKA])/g, '{$1$2}'));
   }
 
   function showRules() {
     const tutOk = !match.online;
     const ic = (k) => (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS[k] + '</svg>' : '');
     openDialog((ICON_B ? '<h2 class="gz-h-x">拱猪规则<button type="button" class="gz-x" data-close data-autofocus aria-label="关上"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>' : '<h2>拱猪规则</h2>') +
-      rulesWithCards(match.rules, match.team) +
+      rulesWithCards(match.rules, match.team, !match.online && !match.tutorial && match.econ && !match.econ.early ? match.econ.n : 0) +
       ((tutOk || !ICON_B) ? '<div class="gz-actions">' + (tutOk ? '<button type="button" class="gz-btn" data-act="tutorial">' + ic('tutorial') + '新手教程</button>' +
         '<button type="button" class="gz-btn" data-act="tut-adv">' + ic('advtut') + '明牌教程</button>' : '') +
       (ICON_B ? '' : '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button>') + '</div>' : ''),
@@ -10020,7 +10052,7 @@
     window.GZ_PIG = (mood) => pigHead(++pigSeq + 'ac', mood);   // 账号弹窗（gongzhu-acct-pv.js）借同一只猪头
     window.GZ_ART = { sheep: ART.sheep, text: faceText, dbl: DBL ? dblSvg(DBL.three, '-6 -10 132 132') : '' };   // 任务页的小图（gongzhu-day-pv.js）借牌桌上那只羊和 ×2 的字形
   } catch (_) { mePv = null; }
-  const stale = () => { try { settleStale(); } catch (_) { /* 补不上不影响打开 */ } };
+  const stale = () => { try { settleOwed(); settleStale(); } catch (_) { /* 补不上不影响打开 */ } };
   const syncd = window.GongzhuAcct && window.GongzhuAcct.synced;   // 等第一次对账做完再补，免得两台设备各补一次、误弹「留哪一份进度」
   if (syncd && syncd.then) syncd.then(stale, stale); else stale();
 
