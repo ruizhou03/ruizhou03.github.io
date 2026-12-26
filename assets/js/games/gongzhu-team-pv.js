@@ -215,14 +215,16 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 .gz-dialog .gztm-conf { position: absolute; inset: 0; } .gz-dialog .gztm-conf i { position: absolute; width: 5px; height: 9px; border-radius: 1.500px; background: var(--c); transform: rotate(var(--r)); }
 .gz-dialog .gztm-fin .gztm-hd { padding-bottom: 7px; font-size: 14px; } .gz-dialog .gztm-fin .gztm-hd > b { font-size: 26px; }
 .gz-dialog .gztm-half.is-us .gztm-hd > span { color: var(--tm); } .gz-dialog .gztm-half.is-them .gztm-hd > span { color: var(--to-d); }
-.gz-dialog .gztm-road { position: relative; z-index: 1; --ax: 56%; height: 92px; margin: 8px -20px 0; }   /* 盘终「一路谁领先」：左右通到弹窗边，中间一条地平线，上面我方的山、下面对方的谷 */
+.gz-dialog .gztm-road { position: relative; z-index: 1; --rt: 22px; --rb: 23px; --ax: calc(var(--rt) + (100% - var(--rt) - var(--rb)) * var(--k)); height: 92px; margin: 8px -20px 0; }   /* 盘终「一路谁领先」：左右通到弹窗边，一条地平线（--k 由 road() 按两边各领先过多少定），上面我方的山、下面对方的谷。--rt / --rb 留给旗子和「我方 / 对方」，山谷那头本来就有空的（is-t / is-b）不用留，曲线能更高 */
+.gz-dialog .gztm-road.is-t { --rt: 8px; } .gz-dialog .gztm-road.is-b { --rb: 6px; }
 .gz-dialog .gztm-road::before { content: ''; position: absolute; left: 0; right: 0; top: var(--ax); border-top: 1.500px solid var(--ed); opacity: .55; }
-.gz-dialog .gztm-road > p { position: absolute; left: 20px; margin: 0; font: 700 12.500px/1 'GZ Serif', 'Noto Serif SC', serif; color: var(--tm-d); bottom: calc(100% - var(--ax) + 9px); } .gz-dialog .gztm-road > p + p { color: var(--to-d); bottom: auto; top: calc(var(--ax) + 9px); }
-.gz-dialog .gztm-road > div { position: absolute; left: 56px; right: 42px; top: 0; bottom: 0; }
+.gz-dialog .gztm-road > p { position: absolute; left: 20px; margin: 0; font: 700 12.500px/1 'GZ Serif', 'Noto Serif SC', serif; color: var(--tm-d); top: calc(var(--ax) - 19.500px); } .gz-dialog .gztm-road > p + p { color: var(--to-d); top: calc(var(--ax) + 7px); }
+.gz-dialog .gztm-road > div { position: absolute; left: 56px; right: 42px; top: var(--rt); bottom: var(--rb); }
 .gz-dialog .gztm-road .ln { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .gz-dialog .gztm-road .ln path { vector-effect: non-scaling-stroke; }
 .gz-dialog .gztm-road i { position: absolute; box-sizing: border-box; width: 9px; height: 9px; margin: -4.500px 0 0 -4.500px; border-radius: 50%; border: 2px solid #a79c8b; background: #fffdf8; } .gz-dialog .gztm-road i.up { border-color: var(--tm); } .gz-dialog .gztm-road i.dn { border-color: var(--to); }
 .gz-dialog .gztm-road i.is-0 { width: 6px; height: 6px; margin: -3px 0 0 -3px; border: 0; background: var(--ed); }
-.gz-dialog .gztm-road .gztm-pin { position: absolute; width: 20px; height: 34px; margin: -34px 0 0 -1.300px; overflow: visible; }
+.gz-dialog .gztm-road .gztm-pin { position: absolute; width: 17px; height: 29px; margin: -29px 0 0 -1.200px; overflow: visible; }
+@media (min-height: 700px) { .gz-dialog .gztm-road { --rt: 26px; height: 126px; } .gz-dialog .gztm-road .gztm-pin { width: 20px; height: 34px; margin: -34px 0 0 -1.300px; } }   /* 屏幕够高才放高，矮屏弹窗不变高、不用滚 */
 .gz-dialog .gztm-fin.is-tie { --sh: 206px; } .gz-dialog .is-tie .gztm-duo.is-up { --aw: 58px; bottom: 34px; } .gz-dialog .is-tie .gztm-duo.is-us { left: 18px; } .gz-dialog .is-tie .gztm-duo.is-them { right: 18px; } .gz-dialog .is-tie .gztm-pig { left: 50%; margin-left: -33px; bottom: 36px; }
 /* 算猪币的盘：上面多一截天，右上角余额，标题下面我这一盘的输赢 */
 .gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 50px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 43px; }
@@ -236,7 +238,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   .gz-dialog .gztm-flag { height: 112px; width: 64px; bottom: 70px; } .gz-dialog .is-w0 .gztm-flag { left: 130px; } .gz-dialog .is-w1 .gztm-flag { right: 130px; }
   .gz-dialog .gztm-fin .gztm-pig { width: 54px; bottom: 19px; } .gz-dialog .is-w0 .gztm-pig { right: 92px; } .gz-dialog .is-w1 .gztm-pig { left: 92px; }
   .gz-dialog .is-tie .gztm-duo.is-up { --aw: 48px; bottom: 30px; } .gz-dialog .is-tie .gztm-pig { margin-left: -27px; bottom: 32px; }
-  .gz-dialog .gztm-fin .gztm-hd > b { font-size: 22px; } .gz-dialog .gztm-fin .gztm-hd > b.is-xl { font-size: 18px; } .gz-dialog .gztm-road { height: 82px; margin-top: 7px; } .gz-dialog .gztm-road .gztm-pin { width: 17px; height: 29px; margin-top: -29px; } .gz-dialog .gztm-road > div { left: 52px; right: 36px; }
+  .gz-dialog .gztm-fin .gztm-hd > b { font-size: 22px; } .gz-dialog .gztm-fin .gztm-hd > b.is-xl { font-size: 18px; } .gz-dialog .gztm-road { height: 82px; margin-top: 7px; } .gz-dialog .gztm-road > div { left: 52px; right: 36px; }
 }
 @media (max-height: 640px) {   /* 矮屏：标题和余额同一行、靠左，不多占高 */
   .gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 6px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 15px; left: 20px; text-align: left; text-indent: 0; font-size: 23px; letter-spacing: .08em; }
@@ -567,16 +569,37 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const confetti = () => '<div class="gztm-conf" aria-hidden="true">' + CONF.map(([x, y, c], i) => '<i style="left:' + x + '%;top:' + y + 'px;--c:' + ['#e9c66e', 'var(--tm)', '#e58799', '#7fae8b'][c] + ';--r:' + (i * 47 % 180) + 'deg"></i>').join('') + '</div>';
   const land2 = (tie) => { const [a, b] = LAND[tie ? 1 : 0]; return '<svg class="gztm-land" viewBox="0 0 360 238" preserveAspectRatio="none" aria-hidden="true"><path d="' + a + '" fill="var(--bk)"/><path d="' + b + 'V262H0Z" fill="#fffdf8"/><path d="' + b + '" fill="none" stroke="var(--ed)" stroke-width="3"/></svg>'; };
   /* 盘终「一路谁领先」（用户 2026-12-25：只列每局几分「信息量不大」，三种里选了这个，又要再打磨）：两队总分之差连成一道起伏，地平线上面 = 我方领先（蓝），下面 = 对方领先（橙）。
+   * 高低照真实分差成比例（用户 2026-12-26：原来看着疲软、比例不真实）：差 200 分就是差 100 分的两倍高，不垫底、不压扁；整盘最高到最低占满这一格
    * 每局一个小圈，不写数，也不标反超（用户定）；终点插赢的那队的旗（和上面坡顶同一面）。只打 1 局不画；联机能打很多局，超过 12 局圈会挤成一串，只留线 */
+  const FLAT = 400;   // 真打 3 局的盘，最高到最低中位差八百多分；不到这个数的盘不拉满，差几十分就看得出是平的
+  // 过每个点的光滑曲线（单调三次，不会冲出真实的最高最低）。两头顺着那一局的斜率走，不放平：最后一局赢得多，收尾就陡
+  function climb(P) {
+    const n = P.length, d = P.slice(1).map((p, i) => (p[1] - P[i][1]) / (p[0] - P[i][0])), m = P.map((_, i) => (!i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])));
+    const s = P.slice(1).map((p, i) => { const q = P[i], h = (p[0] - q[0]) / 3; return 'C' + [q[0] + h, q[1] + m[i] * h, p[0] - h, p[1] - m[i + 1] * h, p[0], p[1]].map((x) => +x.toFixed(2)).join(' '); }).join('');
+    // 第 i 点到下一点之间，线在哪儿穿过 y（两点分在 y 两边时才问）
+    const cross = (i, y) => {
+      const a = P[i], b = P[i + 1], h = b[0] - a[0], at = (t) => (2 * t * t * t - 3 * t * t + 1) * a[1] + (t * t * t - 2 * t * t + t) * h * m[i] + (3 * t * t - 2 * t * t * t) * b[1] + (t * t * t - t * t) * h * m[i + 1];
+      let l = 0, r = 1;
+      for (let k = 0; k < 20; k++) { const t = (l + r) / 2; if ((at(t) - y) * (a[1] - y) > 0) l = t; else r = t; }
+      return a[0] + h * l;
+    };
+    return { s, cross };
+  }
   function road(list) {
     const n = list.length; if (n < 2) return '';
-    const W = 260, H = 100, M = 56, cum = list.reduce((a, x) => { const [p, q] = sums(x); return a.concat(a[a.length - 1] + p - q); }, [0]), m = Math.max(1, ...cum.map(Math.abs)), w = Math.sign(cum[n]);
-    const X = (i) => i / n * W, Y = (v) => M - Math.sign(v) * (v ? 7 + 22 * Math.abs(v) / m : 0), P = cum.map((v, i) => [X(i), Y(v)]), sm = (root.GongzhuRidge || {}).smooth, cls = (v) => (v > 0 ? 'up' : v < 0 ? 'dn' : '');
-    const ln = 'M0 ' + M + (sm ? sm(P).s : P.slice(1).map((p) => 'L' + p.join(' ')).join('')), id = 'gztmr' + Math.random().toString(36).slice(2, 7);
-    const half = (k, y, c) => '<clipPath id="' + id + k + '"><rect x="-3" y="' + (k ? M : -9) + '" width="' + (W + 6) + '" height="' + (M + 9) + '"/></clipPath><linearGradient id="' + id + 'g' + k + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="' + y + '" y2="' + M + '"><stop stop-color="' + c + '" stop-opacity=".46"/><stop offset="1" stop-color="' + c + '" stop-opacity=".1"/></linearGradient>' +
+    const W = 260, H = 100, cum = list.reduce((a, x) => { const [p, q] = sums(x); return a.concat(a[a.length - 1] + p - q); }, [0]), w = Math.sign(cum[n]);
+    const hi = Math.max(...cum), lo = Math.min(...cum), u = H / Math.max(hi - lo, FLAT), M = (H + (hi + lo) * u) / 2;   // 最高到最低正好占满；起伏不到 FLAT 分的盘照 FLAT 的比例画，摆在正中
+    const X = (i) => i / n * W, Y = (v) => M - v * u, P = cum.map((v, i) => [X(i), Y(v)]), cls = (v) => (v > 0 ? 'up' : v < 0 ? 'dn' : '');
+    // 哪一段是谁的颜色按左右分（谁领先到哪儿就画到哪儿）：贴着地平线走的时候，一条线不会上半截蓝、下半截橙
+    const C = climb(P), own = ['', ''], seg = (k, a, b) => { own[k] += '<rect x="' + a.toFixed(2) + '" y="-9" width="' + (b - a).toFixed(2) + '" height="' + (H + 18) + '"/>'; };
+    let k0 = (cum.find((v) => v) || 0) < 0 ? 1 : 0, x0 = -3;
+    cum.forEach((v, i) => { const k = v ? (v < 0 ? 1 : 0) : k0; if (k !== k0) { const x = cum[i - 1] ? C.cross(i - 1, M) : X(i - 1); seg(k0, x0, x); k0 = k; x0 = x; } });
+    seg(k0, x0, W + 3);
+    const ln = 'M0 ' + M + C.s, id = 'gztmr' + Math.random().toString(36).slice(2, 7);
+    const half = (k, y, c) => '<clipPath id="' + id + k + '">' + own[k] + '</clipPath><linearGradient id="' + id + 'g' + k + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="' + y + '" y2="' + M + '"><stop stop-color="' + c + '" stop-opacity=".46"/><stop offset="1" stop-color="' + c + '" stop-opacity=".1"/></linearGradient>' +
       '<g clip-path="url(#' + id + k + ')"><path d="' + ln + 'V' + M + 'H0Z" fill="url(#' + id + 'g' + k + ')"/><path d="' + ln + '" fill="none" stroke="' + c + '" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/></g>';
     const pc = (x) => (x / W * 100).toFixed(2) + '%', py = (y) => (y / H * 100).toFixed(2) + '%', at = (i) => 'left:' + pc(X(i)) + ';top:' + py(Y(cum[i]));
-    return '<div class="gztm-road" aria-hidden="true"><p>我方</p><p>对方</p><div><svg class="ln" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + half(0, M - 29, 'var(--tm)') + half(1, M + 29, 'var(--to)') + '</svg><i class="is-0" style="' + at(0) + '"></i>' +
+    return '<div class="gztm-road' + (Math.min(M, w ? Y(cum[n]) : M) > 30 ? ' is-t' : '') + (M < 70 ? ' is-b' : '') + '" style="--k:' + (M / H).toFixed(4) + '" aria-hidden="true"><p>我方</p><p>对方</p><div><svg class="ln" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + half(0, 0, 'var(--tm)') + half(1, H, 'var(--to)') + '</svg><i class="is-0" style="' + at(0) + '"></i>' +
       cum.slice(1).map((v, i) => (n > 12 || (i + 1 === n && w) ? '' : '<i class="' + cls(v) + '" style="' + at(i + 1) + '"></i>')).join('') + (w ? FLAG(w > 0 ? 0 : 1).replace('class="gztm-flag"', 'class="gztm-pin" style="' + at(n) + '"') : '') + '</div></div>';
   }
   function podium(B) {
