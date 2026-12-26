@@ -83,6 +83,10 @@
     padding: 1rem;
   }
   #sa-overlay.open { display: flex; }
+  /* 手机键盘弹起 / 窗口很矮：kbFit 量出看得见的是哪一截（--kb-t / --kb-b），弹窗在那一截里居中；放不下就整层自己滚，不许上下切掉露不出来 */
+  .sa-kb-fit { overflow-y: auto; overscroll-behavior: contain; }
+  .sa-kb-fit > * { margin: auto; flex: none; }
+  .sa-kb-fit.is-kb { padding-top: calc(8px + var(--kb-t, 0px)) !important; padding-bottom: calc(8px + var(--kb-b, 0px)) !important; }   /* 两个游戏各自按 id 写过 padding，不加盖不住 */
   .sa-card {
     width: 360px; max-width: 100%; background: var(--color-bg);
     border: 1px solid var(--color-border); border-radius: 14px;
@@ -421,6 +425,44 @@
   }
 
   SiteAuth.onChange(render);
+
+  // 手机键盘弹起（2026-12-26 刁钻测试）：iPhone 弹键盘不把窗口压矮，只把看得见的那块（visualViewport）变矮，
+  // 弹窗照旧在整屏正中，密码框和「登录」就压在键盘底下；安卓微信会把窗口压矮，矮到放不下时上下两头又都露不出来。
+  // ov = 整层遮罩，goSel = 提交那颗键：放不下时先让正在打字的框和这颗键露出来。ov 从页面上拿掉以后自己停
+  function kbFit(ov, goSel) {
+    var vv = window.visualViewport, was = '', tick = 0;
+    ov.classList.add('sa-kb-fit');
+    function fit() {
+      if (!ov.isConnected) { stop(); return; }
+      var a = document.activeElement, on = !!a && a.tagName === 'INPUT' && ov.contains(a) && a.getClientRects().length > 0;
+      var t = on && vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      var b = on && vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      var k = [t, b, on ? window.innerHeight : 0, on ? a.id || a.placeholder : ''].join();
+      if (k === was) return;
+      was = k;
+      var card = ov.firstElementChild, y0 = card.getBoundingClientRect().top;
+      ov.style.setProperty('--kb-t', t + 'px'); ov.style.setProperty('--kb-b', b + 'px');
+      ov.classList.toggle('is-kb', on && (b > 0 || window.innerHeight < 420));
+      if (on) {
+        var go = [].filter.call(ov.querySelectorAll(goSel), function (x) { return x.getClientRects().length; }).pop();
+        var d = go ? Math.min(go.getBoundingClientRect().bottom - (window.innerHeight - b - 10), a.getBoundingClientRect().top - t - 8) : 0;
+        if (d > 0) ov.scrollTop += Math.ceil(d);
+      }
+      var dy = y0 - card.getBoundingClientRect().top;
+      if (Math.abs(dy) > 2 && card.animate) card.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    }
+    // 微信里键盘弹起有时不发 resize：打字期间每 0.4 秒也量一次
+    function later() { setTimeout(fit, 60); clearInterval(tick); tick = setInterval(function () { fit(); if (!ov.contains(document.activeElement)) { clearInterval(tick); tick = 0; } }, 400); }
+    function stop() {
+      clearInterval(tick);
+      if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }
+      window.removeEventListener('resize', fit); document.removeEventListener('focusin', later); document.removeEventListener('focusout', later);
+    }
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+    window.addEventListener('resize', fit); document.addEventListener('focusin', later); document.addEventListener('focusout', later);
+  }
+  kbFit(overlay, '.sa-submit');
+  window.SiteAuth.kbFit = kbFit;
 
   // 对外暴露：任何按钮都能 SiteAuth.openLogin() 唤起弹窗
   window.SiteAuth.openLogin = open;
