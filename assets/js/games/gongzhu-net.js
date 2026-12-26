@@ -16,7 +16,7 @@
     room_in_progress: '游戏已经开始了',
     wait_round_end: '这一局还在打，打完这一局就能进',
     nick_taken_in_room: '这个昵称房间里已经有人用了，换一个试试',
-    bad_nick: '昵称 1–12 个字，不能有特殊符号',
+    bad_nick: '昵称最多 6 个字，不能有特殊符号',
     bad_code: '房号是 4 位数字',
     seats_not_full: '四个座位都坐满（可以加机器人）才能开始',
     seat_taken: '这个座位已经有人了',
