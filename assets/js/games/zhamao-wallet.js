@@ -451,7 +451,7 @@
   function claimable() {
     if (!state) return 0;
     let n = state.ck !== today() ? 1 : 0;
-    if (state.bx) n++;   // 签到罐头没开（2026-12-26）
+    if (state.bx) n++;   // 签到礼盒没开（2026-12-26）
     if (state.fw && state.fw.ready) n++;
     // 没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
     if (state.tasksDay === today()) Object.entries(state.tasks || {}).forEach(([k, t]) => { if ((ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal) n++; });
@@ -1320,7 +1320,7 @@
     checkin: (amt) => claimOp('checkin', ZMCAL ? { cal: 1 } : null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })),
     // 补签（2026-12-15 ?zmcal=b）：最近 7 天漏的一天，每周免费 1 次
     makeUp: (date, amt) => claimOp('mkup', { date }, Number(amt) || 0),
-    // 签到罐头（2026-12-26）：连签走到 7 的倍数那天多一罐，点了才开
+    // 签到礼盒（2026-12-26）：连签走到 7 的倍数那天多一只，点了才开
     openBox: (amt) => claimOp('ckbox', null, Number(amt) || 0, () => ({ bx: false })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
     beta, item, task, itemKey, startItem, lookBuy, lookUse, lookAdopt, ad,
