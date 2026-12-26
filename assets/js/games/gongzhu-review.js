@@ -301,7 +301,9 @@
       go.disabled = false;
       go.textContent = n ? '下一处' : o.next.label;
     }
+    let goAt = -1e9;
     go.addEventListener('click', () => {
+      const t = performance.now(); if (t - goAt < 450) return; goAt = t;   // 同一颗键「下一处」看完就变「下一局」：连点两下别跳过最后一处、直接开了下一局
       const n = rest().filter((h) => h.t !== S.at);
       if (n.length) { const h = n.find((q) => q.t > S.at) || n[0]; S.seen.add(h.t); show(h.t, true); return; }
       const g = o.next.go; close(); g();

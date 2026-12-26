@@ -460,6 +460,7 @@
     }
     const again = () => paintList(build(acct(), Date.now()), null);
     function click(e) {
+      if (!page) return;   // 正在滑出去的 0.3 秒里又点到上面的键：已经收了，不理
       const t = e.target, q = (s) => t.closest(s);
       if (q('[data-lgx]')) { close(); return; }
       const r = q('[data-lgr]');
