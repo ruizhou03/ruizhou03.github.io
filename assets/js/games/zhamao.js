@@ -3276,6 +3276,7 @@
     renderAll();
     if (tut && !coachQueue) hint('');
     if (s.phase === 'over') { finish(); return; }
+    if (document.hidden && canPause() && els.mask.hidden) { pauseGame(); return; }   // 发牌时、开着窗时切出去的：那会儿停不了，走到这一步补停（不停的话每步 20 秒替我摸牌，回来已经被炸）
     if (!tut && guideGate()) return;   // 实战里的引导：第一次用这个玩法 / 第一次摸到没教过的牌，先讲完再往下走
     if (window.ZhamaoAudio && s.deck.length) window.ZhamaoAudio.danger(R.kittensInDeck(s) / s.deck.length);   // 背景音乐按公开的炸弹猫概率换版
     if (s.deck.length) rimHeat(R.kittensInDeck(s) / s.deck.length);
