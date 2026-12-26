@@ -15,6 +15,14 @@ theme_color_dark: "#f3eee3"
 minimal_app_shell: true
 body_class: zm-fullscreen
 ---
+<!-- 浏览器别替这一页翻译（2026-12-26，照拱猪刁钻测试第九轮 80 条）：手机语言设成英文的人，Chrome 会问要不要翻译（选过「一律翻译」就自动翻），翻成英文后字长出一两倍，按键、商店分类、牌名全挤出框，玩家名字也被翻掉 -->
+<script>
+(function () {
+  var h = document.documentElement, m = document.createElement('meta');
+  h.setAttribute('translate', 'no'); h.classList.add('notranslate');
+  m.name = 'google'; m.content = 'notranslate'; document.head.appendChild(m);   // Chrome 只认写在 <head> 里的，写在这里（正文）不算
+})();
+</script>
 <!-- 旧浏览器（安卓内核 103 及以前、iOS 14 及以前）：样式里几样新写法它不认，整块会错位。只有它们才多下这一份补丁，和拱猪共用（gongzhu-old.js 开头写了补哪几样）（2026-12-26 刁钻测试） -->
 <script>
 (function () {

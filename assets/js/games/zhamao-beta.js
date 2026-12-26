@@ -384,6 +384,12 @@
 .zb-shop .zb-tabs button{position:relative;font-size:14px;height:34px;color:#1d1b18}
 .zb-shop .zb-tabs button[aria-pressed=true]{color:#fbf6ec}
 .zb-tabs .dot{position:absolute;top:4px;right:9px;width:6px;height:6px;border-radius:50%;background:#b4392c}
+/* 最小的手机（320×568）+ 余额过百万（2026-12-26，照拱猪刁钻测试第八轮 72 条，量出来的）：标题「商店」断成两行、「出牌特效」断成两行、
+ * 对局预览的框最少 300 高，比留给它的地方高，下沿压到分类键底下 */
+.zb-top h2{white-space:nowrap}
+.zb-tabs button{white-space:nowrap;padding:0 4px}
+.zb-shop .zb-scene{min-height:min(300px,36vh)}
+@media(max-width:360px){.zb-shop .zb-tabs button{font-size:13px}.zb-top .zb-bal{font-size:15px;gap:3px}.zb-top .zb-bal svg{width:22px;height:14px}.zb-top .zb-seal{margin-left:0}.zb-top{gap:6px}}
 .zb-shop .zb-opts{padding:12px 12px 4px}
 .zb-opt{position:relative;justify-content:flex-start}
 .zb-opt.is-own b{margin-bottom:2px}
@@ -671,6 +677,17 @@
       });
     }
     function closeShop() { if (!shop) return; closeSub(true); shop.classList.remove('is-on'); if (scene) { scene.stop(); scene = null; } setTimeout(() => { shop.hidden = true; }, 320); }
+    /* 电脑按 Esc、安卓按系统「返回」（back-key.js 把「返回」当 Esc 发给最上面那层）：确认卡开着 = 取消；账本开着 = 退回商店；不然关商店。
+     * 2026-12-26 照拱猪刁钻测试第十、十一轮（92 条）实测：以前商店不认 Esc，安卓在商店里按「返回」怎么按都关不掉。付款的鱼还在游时不收，演完再按 */
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.isComposing || !shop || shop.hidden || !shop.classList.contains('is-on')) return;
+      const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      if (!h || !shop.contains(h)) return;   // 上面还盖着别的（档案、登录框）：归它们管
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (buying) return;
+      const no = shop.querySelector('.zb-cf.is-on [data-cf="no"]');
+      if (no) no.click(); else if (sub) closeSub(); else closeShop();
+    }, true);
     function onShop(e) {
       if (sub && sub.contains(e.target)) return;
       const t = e.target.closest('[data-zbtab]');

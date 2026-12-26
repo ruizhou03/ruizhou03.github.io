@@ -155,6 +155,26 @@
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const dayAt = (t) => ymd(new Date((t == null ? Date.now() : t) - DAY_CUT));
   const today = () => dayAt();
+  /* 换日（凌晨 4 点）：主页面、档案开着过夜，第二天还写着昨天的「已签到」、任务进度、红点（照拱猪刁钻测试第六轮 65 条，2026-12-26）。
+   * 半分钟看一眼日子，变了：各处重画（红点、签到小标照新的一天算）；档案正开着就重拉一份。切到后台时不拉，切回来再补 */
+  let dayNow = today(), dayLag = false;
+  function dayCheck() {
+    const d = today();
+    if (d !== dayNow) { dayNow = d; dayLag = true; }
+    if (!dayLag || document.hidden) return;
+    dayLag = false;
+    try { if (state) emit(true); } catch (_) { /* */ }
+    const P = root.ZhamaoProfile;
+    if (P && P.isOpen && P.isOpen() && P.reload) P.reload();
+  }
+  setInterval(dayCheck, 30e3);
+  document.addEventListener('visibilitychange', dayCheck);
+  /* 整页点了返回、还在往外滑的三分之一秒（is-on 已经摘了）：页上的键一律不再算数——档案 / 拆出来的各页、商店、商店里的账本、兑换码卡共用这一处。
+   * 照拱猪刁钻测试第五轮 47 条（那边滑走时点「领双倍」报错、余额不动）。不用 pointer-events:none：会点穿到底下的主页面 */
+  document.addEventListener('click', (e) => {
+    const p = e.target && e.target.closest && e.target.closest('.zmp, .zb-shop, section.zb-sub, .zx-mask');
+    if (p && !p.classList.contains('is-on')) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
   /* 几个请求同时在路上（开局：买道具几笔 + 门票）时，回来的先后不一定：只有最后发出的那个请求回来的余额才摆上去，
    * 早发的晚回来就不改余额（不然左上角会先跳回中间某一步的数再落下来——2026-11-27 用户：扣完又弹一下） */
   let postSeq = 0, lastOk = 0;
@@ -618,7 +638,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         task(T('ui.wallet.relief', '领取救济'), got && ok ? CLAIMED : !can ? OUT : false, (b) => { got = true; claim(b, amt, () => claimOp('relief', { n: o.n, mode: o.mode, tier: o.tier }, amt,
           (s) => { const x = s.relief || {}; return { relief: Object.assign({}, x, { first: false, left: x.first ? x.left : Math.max(0, (x.left | 0) - 1), amount: 2000 }) }; }), lastOne && !hasFor(p - amt) ? OUT : CLAIMED); }, CLAIM);
         // 签到：「前往」= 关掉弹窗、整页切到猫咪档案（签到卡在那儿签）——2026-11-28 用户：不要留在对局排行榜里
-        task(T('ui.wallet.checkin', '每日签到'), state.ck === today(), () => { end(false); openProfile(); });
+        task(T('ui.wallet.checkin', '每日签到'), state.ck === today(), () => { end(false); openProfile('sign'); });   // 档案拆页（?zmmn=b）时直接到签到页，不是整份档案（照拱猪刁钻测试第六轮 64 条）
         // 对局获胜：钱不够本来就开不了局，「去赢一局」没意义——只在已经赢过、奖励还没领时出现，当场领（2026-11-28 用户）
         if (state.fw && state.fw.ready) task(T('ui.wallet.win', '对局获胜'), false, (b) => { gotFw = true; claim(b, state.fw.amount || 1000, () => claimFirstWin()); }, CLAIM);
         else if (gotFw) task(T('ui.wallet.win', '对局获胜'), CLAIMED);   // 这次刚领的：这一行留着
@@ -836,7 +856,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   }
   /* 档案等这个：刚登录时先让「并游客钱包」那次请求回来，再拉档案（不然档案会先摆一份还没并的） */
   const synced = () => syncP;
-  function openProfile() { if (root.ZhamaoProfile) root.ZhamaoProfile.open(); }
+  function openProfile(v) { if (root.ZhamaoProfile) root.ZhamaoProfile.open(v); }
   function login() { if (auth() && auth().openLogin) auth().openLogin(); else openProfile(); }
   /* 和服务器对一下余额（不是进账）：回来的数直接摆，左上角不游鱼、不滚 */
   function refresh() {

@@ -7780,12 +7780,13 @@
     leaveOnline();
     askMoved({ code: my.code, mode: my.watching ? 'watch' : 'play' });
   }
-  // 刚回到主页面，账号对账常常正好换上那台设备的进度、刷新一次：先记下，刷新完再问；点过就忘掉
+  // 刚回到主页面，账号对账常常正好换上那台设备的进度、刷新一次：先记下，刷新完再问；点了「知道了」、或者接回来了才忘掉
+  function noteMoved(m) { try { if (m) sessionStorage.setItem('gz.moved', JSON.stringify(m)); else sessionStorage.removeItem('gz.moved'); } catch (_) { /* ignore */ } }
   function askMoved(m) {
     if (!m || !m.code) return;
-    try { sessionStorage.setItem('gz.moved', JSON.stringify(m)); } catch (_) { /* ignore */ }
-    notice({ kind: 'leave', title: '已在其他设备进入房间', off: () => { try { sessionStorage.removeItem('gz.moved'); } catch (_) { /* ignore */ } },
-      go: ['在这里继续', () => joinByCode(m.code, m.mode).catch((e) => toast(NET.message(e)))] });
+    noteMoved(m);
+    notice({ kind: 'leave', title: '已在其他设备进入房间', off: () => noteMoved(null),
+      go: ['在这里继续', () => { noteMoved(m); joinByCode(m.code, m.mode).catch((e) => toast(NET.message(e))).finally(() => noteMoved(null)); }] });
   }
   /* 重发之前再看一眼（2026-12-22 边界排查）：牌局已经走到下一步了，就别把这一下送到后面那一步头上（比如上一局的「准备」算成再下一局的） */
   const STAGED = new Set(['play', 'expose', 'ready', 'propose', 'vote', 'end_match', 'rematch', 'again', 'start']);
@@ -9519,9 +9520,11 @@
     }, 250);
     return Promise.resolve();
   }
+  // 正在进房间：账号对账要刷新页面的先等一等（gongzhu-acct-pv.js），不然进房的回音丢在半路，人掉回主页面、座位却占着
   async function withConn(text, fn) {
     connecting(true, text);
-    try { const r = await fn(); await connecting(false); return r; } catch (e) { connecting(false); throw e; }
+    window.GZ_ENTERING = (window.GZ_ENTERING || 0) + 1;
+    try { const r = await fn(); await connecting(false); return r; } catch (e) { connecting(false); throw e; } finally { setTimeout(() => { window.GZ_ENTERING--; }, 0); }
   }
 
   async function createRoom() {
@@ -9584,12 +9587,13 @@
   /* 点房间链接直接入座（2026-12-22 用户；?gzdirect=0 回旧）。身份 = 这台设备登录着的账号，没登录就是游客。
    * 跟「入座」同一个接口：坐满了 / 这一局正打着，服务器会让他先观战。名字在房间里撞了就在后面加个数字（只在这个房间里这么叫）。
    * 回 { res }（进去了）或 { err } */
-  async function joinDirect(code) {
+  // mode 'back' = 换设备以后接回来：原来坐着就坐着、原来观战就观战，不顺手把看客按到空位上
+  async function joinDirect(code, mode) {
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     let err = null;
     for (const v of [nick, nick && [...nick].slice(0, 11).join('') + '2', nick && [...nick].slice(0, 11).join('') + '3', '']) {
-      try { return { res: await NET.join(code, v, 'play') }; } catch (e) { err = e; if (!v || !(e && (e.error === 'nick_taken_in_room' || e.error === 'bad_nick'))) break; }
+      try { return { res: await NET.join(code, v, mode || 'play') }; } catch (e) { err = e; if (!v || !(e && (e.error === 'nick_taken_in_room' || e.error === 'bad_nick'))) break; }
     }
     return { err };
   }
@@ -9719,7 +9723,7 @@
     } catch (e) {
       // 只有服务器明确说房间没了 / 凭证不认（404 / 401）才忘掉；断网、服务器睡着之类的先留着，下次还能接（同百变小咪）
       if (movedAway(e)) {   // 中间在别的设备上打过：按房号进去，把座位接回这台
-        const { res, err } = await withConn('正在回到房间…', () => joinDirect(sess.code));
+        const { res, err } = await withConn('正在回到房间…', () => joinDirect(sess.code, 'back'));
         if (res) { startOnline(res.state, res.token, true); return true; }
         e = err;
       }
@@ -10347,7 +10351,7 @@
     if (match && match.tutorial) throw { error: 'tutorial' };
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
-    const res = await withConn(mode === 'watch' ? '正在进房间观战…' : '正在进房间…', () => NET.join(code, nick, mode === 'watch' ? 'watch' : 'play'));
+    const res = await withConn(mode === 'watch' ? '正在进房间观战…' : '正在进房间…', () => NET.join(code, nick, mode === 'watch' || mode === 'back' ? mode : 'play'));
     startOnline(res.state, res.token, true);
     if (res.fellBack === 'room_full') toast('房间满了，先观战；有空位时可以坐下');
     else if (res.fellBack === 'wait_round_end') toast('这一局还在打，先观战；打完这一局就能坐下');
@@ -10441,14 +10445,15 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const t0 = performance.now();
   let roomNow = null;   // 启动时问到的房间现状（房间还在才有）
+  let moved = null;   // 页面没开着的时候，座位跟着去了别的设备
   let inviteGone = false;   // 邀请的房间已经散了（服务器明说 room_not_found）：不弹加入，回主页提示一句
   Promise.all([
     (document.fonts ? Promise.race([document.fonts.ready, sleep(1500)]) : Promise.resolve()).then(() => bump(got + 0.3)),
     // 上次的房间还在不在（顺带把可能睡着的服务器叫醒，之后建房 / 进房快）；最多等 4 秒。
     // 只有服务器明确回 401 / 404 才算房间没了；连不上 / 等不到都当它还在，封面上留「回到房间」，点的时候再说
     (sess ? Promise.race([NET.once(sess.code, sess.token, !!(GZLEAVE && sess.home)).then((res) => (res && res.state ? res : 'unknown'),
-      (e) => (roomGone(e) ? 'gone' : 'unknown')), sleep(4000).then(() => 'unknown')]) : Promise.resolve(null))
-      .then((r) => { if (sess && r === 'gone') { NET.clearSession(sess.token); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
+      (e) => (movedAway(e) && !sess.home ? 'moved' : roomGone(e) ? 'gone' : 'unknown')), sleep(4000).then(() => 'unknown')]) : Promise.resolve(null))
+      .then((r) => { if (sess && r === 'moved') { moved = { code: sess.code, mode: 'back' }; noteMoved(moved); r = 'gone'; } if (sess && r === 'gone') { NET.clearSession(sess.token); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
     // 邀请链接的房间还在不在：拿一个假 token 问一下，服务器先找房间、找不到回 room_not_found（找到了才验 token，回 401 就说明房间在）。问不到就当它在
     (invite ? Promise.race([NET.state(invite, 'x', 0).then(() => null, (e) => { if (e && e.error === 'room_not_found') inviteGone = true; }), sleep(4000)]) : Promise.resolve()),
     /* 同一个号在别的设备上打过：第一次对账会换上那边的进度、刷新一次。以前主页面已经露出来了才刷，像闪了一下又重来（2026-12-26 用户）。
@@ -10469,7 +10474,7 @@
     // 房间确实还在：直接接回去，不用再点「回到房间」（封面垫在底下，接回去就收起）
     if (sess && roomNow && !(GZLEAVE && sess.home)) { showCover(); startOnline(roomNow.state, sess.token); return; }   // ?gzleave=b：自己点「回到主页面」走的，不硬拉回去
     showCover();
-    try { askMoved(JSON.parse(sessionStorage.getItem('gz.moved') || 'null')); } catch (_) { /* ignore */ }
+    try { askMoved(moved || JSON.parse(sessionStorage.getItem('gz.moved') || 'null')); } catch (_) { /* ignore */ }
     if (roomMsg) toast(roomMsg);
     if (invite && inviteGone) toast('房间 ' + invite + ' 已经散了');
     else if (invite) showJoin(invite);
