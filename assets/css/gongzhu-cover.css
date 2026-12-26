@@ -124,6 +124,7 @@
   .gzc-bots { gap: 2px; }
   .gzc-sheet .gzc-resume { min-height: 54px; padding-top: 4px; padding-bottom: 4px; }
   .gzc-sheet .gz-cover-btn { height: 54px; }
+  .gzc-sheet .gzc-start { flex-direction: row; gap: 10px; } /* 54 高放不下上下两行，门票挪到「开始」右边 */
   .gzc-sheet .gzc-more { padding: 0 4px; }
   .gzc-sheet { padding-top: 6px; padding-bottom: 6px; }
   .gzc-sheet .gzc-body { gap: 7px; }

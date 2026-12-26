@@ -5,6 +5,12 @@
 /* GZ Serif 的 @font-face（2026-12-13 起）写在 toolbox/gongzhu/index.html 开头那段脚本里：?gzfast=1 时开页只下主菜单小字体、完整的后台再下 */
 @font-face { font-family: 'GZ Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
+/* 占地方的滚动条（Windows、接了鼠标的苹果电脑）：系统默认是一条 15 像素宽的白条，整页的山坡和天空右边多一道白边、弹窗圆角被切成方的
+ * （2026-12-26 刁钻测试第二十一轮；截图工具默认把滚动条藏掉，所以一直没看见）。整页一体的那几页不露（滚轮照滚，和手机一样），其余用细的、底透明 */
+:where(*) { scrollbar-width: thin; scrollbar-color: rgba(29, 27, 24, .28) transparent; }
+.gzmp-body, .gzs-body, .gzmn-in, .gzsh-shop .gzsh-grid { scrollbar-width: none; }
+.gzmp-body::-webkit-scrollbar, .gzs-body::-webkit-scrollbar, .gzmn-in::-webkit-scrollbar, .gzsh-shop .gzsh-grid::-webkit-scrollbar { display: none; }
+
 /* 拱猪牌桌 · 配色沿用掼蛋 D5「墨园宣纸」（docs/guandan-ui-spec.md 1.8 节），卡面沿用四象限设计系统。
  * 唯一尺寸源：JS 只算 --u（手牌卡宽），其余尺寸都从它推。 */
 
