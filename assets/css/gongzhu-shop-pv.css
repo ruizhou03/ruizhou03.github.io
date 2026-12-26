@@ -611,6 +611,14 @@
 .gzcb-pr .gzsh-price b { font-size: 24px; }
 .gzcb .gzsh-cfk button { height: 46px; border-radius: 23px; font-size: 16px; }
 .gzcb .gzsh-cfk [data-k="no"] { flex: 0 0 38%; }
+/* 整套（搭配预览 ?gzmix=b）：景里两张牌背、一张翻开的牌面；坡下面一行一样，勾上的才买 / 才换 */
+.gzcb.is-set .gzcb-sc { --sh: 188px; height: 188px; } .gzcb.is-set .gzcb-it { height: 162px; }
+.gzcb .gzsh-fan .gzsh-op { --q: 100px; left: -50px; bottom: 0; transition: transform .5s .1s cubic-bezier(.3, 1.3, .5, 1); } .gzcb:not(.is-on) .gzsh-fan .gzsh-op { transform: translateY(-20px); }
+.gzcb-rws { margin: 4px 0 16px; } .gzcb-rw { display: flex; align-items: center; gap: 9px; width: 100%; height: 44px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 700; color: #1d1b18; cursor: pointer; } .gzcb-rw + .gzcb-rw { border-top: 1px solid #ebe1cf; }
+.gzcb-rw > i { flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 1.6px solid #b9ac97; color: transparent; display: grid; place-items: center; } .gzcb-rw > i svg { width: 13px; height: 13px; } .gzcb-rw[aria-checked="true"] > i { border-color: #b4392c; background: #b4392c; color: #fffdf8; } .gzcb-rw.is-lock > i { border-style: dashed; }
+.gzcb-rw > span:not([class]) { margin-right: auto; white-space: nowrap; } .gzcb-rw em { font-style: normal; font-size: 14px; color: #5c7f4a; } .gzcb-rw[aria-checked="false"] > :not(i) { opacity: .5; }
+.gzcb-rw .gzsh-was { gap: 3px; } .gzcb-rw .gzsh-was svg { width: 12px; height: 12px; } .gzcb-rw .gzsh-was s { font: 400 12.5px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; color: #9a9184; text-decoration-thickness: 1px; }
+.gzcb.is-set .gzsh-cfk .gzsh-price { margin-left: 8px; }
 /* 互动弹窗里站着头像，买的那个一遍遍演 */
 .gzcb-dav { position: relative; width: 76px; height: 76px; margin-bottom: 18px; border-radius: 50%; }
 .gzcb .gzcb-dav .gzsh-face { inset: 4px; background: #fffdf8; box-shadow: 0 0 0 2.5px #fffdf8, 0 0 0 4px rgba(29, 27, 24, .5), 0 8px 14px rgba(60, 40, 20, .16); }
