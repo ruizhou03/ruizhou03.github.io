@@ -7289,6 +7289,7 @@
     noticeEl.innerHTML = '<div class="gz-dialog gz-sub is-cf' + (n.self ? ' is-note' : '') + '" role="alertdialog" aria-modal="true" tabindex="-1">' + noticeArt(n.kind) + '<h2>' + esc(n.title) + '</h2>' +
       (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-ok>知道了</button></div>') + '</div>';
     noticeEl.hidden = false;
+    els.app.classList.toggle('is-ntup', !!document.querySelector('body > .gzmp.is-on'));   // 整页开着：把提示抬到它上面（gongzhu-me-pv.css）
     POP.dress(noticeEl.firstChild, NOTICE_SKY[n.kind] || 'day');
     if (els.mask.hidden) pauseClock();
     clearTimeout(notice.t);
@@ -7298,7 +7299,7 @@
   function closeNotice() {
     if (!noticeEl || noticeEl.hidden) return;
     clearTimeout(notice.t);
-    noticeEl.hidden = true; noticeEl.innerHTML = '';
+    noticeEl.hidden = true; noticeEl.innerHTML = ''; els.app.classList.remove('is-ntup');
     if (els.mask.hidden && (!subMask || subMask.hidden)) resumeClock();
     pumpNotice();
   }
@@ -7897,7 +7898,8 @@
       const log = my.st.game && my.st.game.log;
       if (replay && log && log[0] && log[0].t === 'deal') { my.applied = log[0].n - 1; my.queue = log.slice(); onlineStep(); return; }
       // 明牌键等发完牌、最后按快照重画时再露（resync 已经把它们摆上了，发牌这几秒先藏着）
-      dealIntro().then(() => { els.app.classList.remove('gzw-flying'); if (online === my && my.inGame && match && match.online) resync(); });
+      const t2 = token;
+      dealIntro().then(() => { els.app.classList.remove('gzw-flying'); if (t2 === token && online === my && my.inGame && match && match.online) resync(); });
     }, D + 60);
   }
 
@@ -8006,7 +8008,11 @@
         match.round = R.createRound([gv.dealt ? gv.dealt.slice() : blank(), blank(), blank(), blank()], loc(ev.leader), ev.mustLead, match.rules);
         match.exposing = []; match.preplay = true;
         selected = -1; exposePick = []; ov.held = []; busy = true; online.readySent = false;
-        if (DEAL_FX && !watching()) { dealIntro().then(() => { els.app.classList.remove('gzw-flying'); if (match && match.online) schedule(step, 120); }); return; }
+        if (DEAL_FX && !watching()) {
+          const t2 = token;   // 发牌半路按快照重画过（手机卡、切出去再回来）：桌子已经接着走了，这里不能再推一次，不然两条线一起推，牌对不上、最后四张留在桌上（2026-12-26 刁钻测试）
+          dealIntro().then(() => { els.app.classList.remove('gzw-flying'); if (t2 === token && match && match.online) schedule(step, 120); });
+          return;
+        }
         els.app.classList.remove('gzw-flying');
         renderAll();
         snd('deal');
@@ -8643,7 +8649,7 @@
     const app = els.app.getBoundingClientRect(), H = app.height, mid = app.left + app.width / 2;
     const half = { top: nextBar.querySelector('.gzrc-code b').offsetWidth / 2 + 6, bot: nextBar.offsetWidth / 2 };
     let top = 0, cap = 0, bot = H;
-    els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-name, .gz-total, .gz-tag, .gz-caps .gz-card, .gz-cap-score').forEach((x) => {
+    els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-name, .gz-total, .gz-tag, .gz-eyes, .gz-caps .gz-card, .gz-cap-score').forEach((x) => {
       const q = x.getBoundingClientRect(), me = el === els.seats[0], w = me ? half.bot : half.top;
       if (!q.width || q.right <= mid - w || q.left >= mid + w) return;
       if (me) bot = Math.min(bot, q.top - app.top);
