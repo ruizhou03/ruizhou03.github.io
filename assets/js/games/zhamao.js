@@ -7855,6 +7855,15 @@
       '<div class="zs-pv-hand" style="height:' + f(big.hu * 1.4) + '">' + hand + '</div>';
   }
 
+  /* 设置开着时折叠屏展开 / 合上、转屏、拉窗口：预览按新屏幕重摆（以前还是旧屏幕的大小，合上以后牌大得切掉半张，2026-12-26 刁钻测试第二十六轮） */
+  let prevTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(prevTimer);
+    prevTimer = setTimeout(() => {   // 等牌桌先按新屏幕量完（recheckSize 是 300 毫秒）
+      const pv = !els.mask.hidden && els.dialog.querySelector('[data-size-prev]');
+      if (pv) pv.innerHTML = sizePreviewHtml(sizeSet()[settings.cardSize] ? settings.cardSize : 'm');
+    }, 360);
+  });
   function showSettings(fromCover) {
     const segs = (key, opts, val) => '<div class="zs-seg" data-seg="' + key + '" role="group">' + opts.map(([v, t]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (String(v) === String(val)) + '">' + t + '</button>').join('') + '</div>';
     const sizeNow = sizeSet()[settings.cardSize] ? settings.cardSize : 'm';
@@ -8037,6 +8046,13 @@
     $('zmMenuBtn').setAttribute('aria-expanded', 'false');
     resumeClock();
   }
+  function placeMenu() {
+    if (!menu || menu.hidden) return;
+    const r = $('zmMenuBtn').getBoundingClientRect();
+    menu.style.top = Math.round(r.bottom + 8) + 'px';
+    menu.style.right = Math.round(Math.max(8, window.innerWidth - r.right)) + 'px';
+  }
+  window.addEventListener('resize', placeMenu);   // 菜单开着时拉窗口 / 转屏：跟着菜单键走（2026-12-26 刁钻测试第二十六轮）
   function toggleMenu(e) {
     if (e) e.stopPropagation();
     if (!menu) {
@@ -8062,9 +8078,7 @@
     menu.hidden = false;
     $('zmMenuBtn').setAttribute('aria-expanded', 'true');
     pauseClock();
-    const r = $('zmMenuBtn').getBoundingClientRect();
-    menu.style.top = Math.round(r.bottom + 8) + 'px';
-    menu.style.right = Math.round(Math.max(8, window.innerWidth - r.right)) + 'px';
+    placeMenu();
     if (!fx.reduce()) {
       menu.animate([{ transform: 'translateY(-6px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
       menu.querySelectorAll('button').forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateX(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: 30 + i * 22, easing: 'ease-out', fill: 'backwards' }));
