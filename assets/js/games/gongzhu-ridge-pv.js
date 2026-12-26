@@ -55,7 +55,7 @@
     const key = JSON.stringify([W, H, hd.offsetHeight, o.pts, o.lines, o.xt, o.pts.map((_, i) => (o.dot ? o.dot(i) : '')), o.who]);
     if (box.__key === key) { if (box.classList.contains('is-at')) box.__geo.put(); return box.__geo; }
     if (box.__geo) box.__geo.stop();
-    const pad = Math.max(0, (W - (W < 900 ? 600 : 980)) / 2), x0 = pad + 20, gl = x0 + Math.max.apply(null, o.lines.map((l) => l[1].length * (/[^\d,−-]/.test(l[1]) ? 12.5 : 6.7)).concat(0)) + (o.lines.length ? 26 : 16), xr = W - pad - 42;
+    const pad = Math.max(0, (W - (W < 900 ? 600 : 980)) / 2), x0 = pad + 20, gl = x0 + Math.max.apply(null, o.lines.map((l) => l[1].length * (/[^\d,−-]/.test(l[1]) ? 12.5 : 6.7)).concat(0)) + (o.lines.length ? 26 : 22), xr = W - pad - 42;
     const top = hd.offsetTop + hd.offsetHeight, pb = H - (o.foot || 50), flat = o.hi === o.lo;
     const X = (x) => gl + x * (xr - gl);
     let pt = top + 34;
@@ -226,7 +226,10 @@
 @media (min-width: 900px) { .gzrc-m.is-one .gzrc-la { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .gzdy.is-md.is-in .md span { animation: none; } }
 @media (max-width: 350px) { .gzdy.is-md .md:not(.c) { --w: 70px; } .gzdy.is-mt .md:not(.c) { --w: 62px; } .gzon-nx { column-gap: 10px; } .gzon-h { letter-spacing: .2em; } .gzlg.is-one .gzlg-cats button { grid-template-columns: 32px 2.6em minmax(0, 1fr) 70px; column-gap: 8px; } .gzrc.is-one .gzrc-bar { grid-template-columns: 32px 4.2em minmax(0, 1fr) 42px; column-gap: 9px; font-size: 15px; } .gzon-pd small { font-size: 11.5px; } .gzrc.is-one .gzrc-nums b { font-size: 21px; } }
-@media (min-width: 900px) { .gzon-w { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; max-width: 980px; } .gzdy.is-ridge .hd { left: max(22px, calc(50% - 468px)); } .gzdy.is-md .hd { right: max(22px, calc(50% - 468px)); } }
+@media (min-width: 900px) { .gzon-w { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; max-width: 980px; } .gzdy.is-ridge .hd { left: max(22px, calc(50% - 468px)); } .gzdy.is-md .hd { right: max(22px, calc(50% - 468px)); }
+  /* 两栏有一栏是空的时候别让另一栏孤零零靠左：战绩没几盘 → 左「名次」右「对局 + 最好成绩」；流水这段时间一笔都没有 → 「明细」占满居中 */
+  .gzon-w.is-few { grid-template-rows: auto 1fr; } .gzon-w.is-few > :first-child { grid-column: 1; grid-row: 1 / span 2; } .gzon-w.is-few > .gzrc-ls { grid-column: 2; grid-row: 1; } .gzon-w.is-few > .gzrc-best { grid-column: 2; }
+  .gzon-w > .gzlg-cats[hidden] + .gzlg-list { grid-column: 1 / -1; } .gzon-w > .gzlg-cats[hidden] + .gzlg-list .gzlg-lf { justify-content: center; } }
 `;
   document.head.appendChild(css);
 })(typeof window !== 'undefined' ? window : globalThis);
