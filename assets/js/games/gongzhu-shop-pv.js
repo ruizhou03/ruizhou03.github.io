@@ -1569,8 +1569,11 @@
 
     // 电脑上按 Esc：和别的整页一样，从最上面那层开始一层层收（确认窗、全屏预览、商店、会员中心）
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !(shop || vc)) return;
+      if (e.key !== 'Escape') return;
       const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2), top = h && h.closest('.gzsh-cf, .gzsh-rn, .gzsh-full, .gzmp');
+      // 主页面上自己弹出来的会员提醒（到期 / 快到期 / 升档）：以前 Esc、安卓的返回键都收不掉它（2026-12-26 刁钻测试第十七轮）
+      if (top && top.matches('.gzsh-vpop')) { e.stopPropagation(); if (!top.matches('.is-out, .is-leave')) top.click(); return; }
+      if (!(shop || vc)) return;
       if (!top || !(shop && shop.contains(top) || vc && vc.contains(top)) || top.querySelector('.gz-notice')) return;
       e.stopPropagation();
       const x = top.matches('.gzsh-cf, .gzsh-rn') ? top : top.querySelector('.gzmp-x'); if (x) x.click();

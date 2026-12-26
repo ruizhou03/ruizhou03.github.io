@@ -413,9 +413,12 @@
   const FL = root.GZFlow;
   const calm = () => atHome() && !(FL && (FL.dialog() || FL.waiting().some((x) => /^(got|name|choose)/.test(x))));   // 要刷新页面的事：别把正开着的弹窗冲掉
   let waitHome = false, syncT = 0, pendReset = false;
-  if (FL) setInterval(() => { if (waitHome && calm()) { waitHome = false; sync(); } }, 1200);   // 因为开着弹窗压下的对账 / 补偿：弹窗关了就接着做，不用等下次回主页面
-  // 游客那份的去向：退出时没送到的「从新游客开始」还欠着，就仍算已并进账号
-  const setMig = (v) => ls.set(MIG, pendReset ? '1' : v);
+  // 主页面上开着要打字的框（登录、改名字、兑换码、房号）
+  const typing = () => [...document.querySelectorAll('input, textarea')].some((x) => !x.readOnly && !/^(checkbox|radio|range|button|hidden)$/.test(x.type) && x.getClientRects().length > 0);
+  if (FL) setInterval(() => { if (waitHome && calm() && !typing()) { waitHome = false; sync(); } }, 1200);   // 因为开着弹窗压下的对账 / 补偿：弹窗关了就接着做，不用等下次回主页面
+  /* 游客那份的去向：退出时没送到的「从新游客开始」还欠着，就仍算已并进账号。
+   * 并进去过的不会再「还留着」：接上别的设备打的新进度、共用手机换人登录时原来都改记成 '0'，退出账号后出来的是登录前的旧进度、还弹「登录接着玩」（第十四轮） */
+  const setMig = (v) => ls.set(MIG, pendReset || ls.get(MIG) === '1' ? '1' : v);
   function syncLater() { state.err = true; paintCard(); clearTimeout(syncT); syncT = setTimeout(() => sync(), later()); }
   /* 2026-12-22 用户：微信和浏览器用着同一个游客号，微信里注册了、浏览器还是游客 → 两边各玩各的，再登录就「打架」。
    * 游客并进账号时告诉服务器；还在用这个游客号的那边，菜单里出「重新登录」（2026-12-25 起不弹窗），登上后本机没再打过就直接换成账号的，不问 */
@@ -479,7 +482,8 @@
     // 2026-12-22 模拟查出：慢网时牌打到一半页面突然刷新。自动对账（不是玩家点登录）要换存档 / 弹窗时，人在打牌就等回主页面再说；本机是空号的照旧马上接回
     // 2026-12-26 刁钻测试：刚登录、账号的存档还没拉到，就点开单机打起来了 → 打到一半页面突然换成账号的。在主页面登录的也等回主页面再换；在牌桌上点的登录照旧马上换
     // 点了登录、网慢等不及，关掉登录框先打起来了，登录才到（lateIn）：他人已经在打牌，也等回主页面再换（第十轮）
-    const hold = () => { if (atHome() || (lateIn !== o && (fresh(local) || (loginNick !== undefined && !home0)))) return false; waitHome = true; return true; };
+    // 网慢时一打开就点登录 / 改名字，字打到一半，别的设备的新进度才拉到、页面一刷新框就没了 → 等框关了再换（第十四轮）
+    const hold = () => { if (atHome() && loginNick === undefined && !swapping && !outing && typing()) { waitHome = true; return true; } if (atHome() || (lateIn !== o && (fresh(local) || (loginNick !== undefined && !home0)))) return false; waitHome = true; return true; };
     if (m.reset && isAcct) { pendReset = true; m = {}; setMeta(m); }   // 退出后还没送到「从新游客开始」又登录了：这个记号只对游客号有效，绝不能拿空号去盖账号
     if (m.reset) {   // 刚退出账号：这台设备从一个新游客开始，盖掉服务器上这台设备登录前的旧游客备份（那份已经并进账号了）
       setMeta({ owner: o, rev: sv ? sv.rev : 0, hash: '', reset: 1 });
@@ -620,6 +624,7 @@
     }
     const more = (to) => { const rd = sameOwner && dirty && roundsOn(to, local); return rd ? Object.assign({}, to, { [STATS]: rd }) : to; };   // 换成服务器那份之前，带上本机没存上去的几局
     if (!lag && (!dirty || bootClean || fresh(local))) {
+      if (outing && sameOwner && !dirty) return;   // 正要退出账号，这台没有没存的：不用换上别的设备那份。换了页面会刷新，退出就断在半路、人还登着（第十四轮）
       if (isAcct) setMig('0');
       // 2026-12-18 模拟查出：拉回来的也是一份空号（比如退出账号后回到这台设备原来的空游客）就别弹「进度回来了 10,000」
       // 两台设备之间平常的接续（本机没坏）就静静换上，不弹卡；只有本机真是空的、拉回来的才弹「进度回来了」
@@ -1567,6 +1572,8 @@
    * 开局重新二选一），不然账号的猪币会留在本机变成游客的、再登别的号又并进去一份。切换账号见下面 swapTo */
   let loggingOut = false, outing = false;
   // 等本机这份真的存到服务器上
+  // 点了「切换账号」（o = 换到谁）/「退出账号」（o = 'out'），正赶上页面自己刷新：先记下，刷新完 gongzhu-sw-pv.js 接着做；o = '' 不记了
+  const want = (o) => { try { if (o) sessionStorage.setItem('gzacct.want', JSON.stringify([o, Date.now(), owner()])); else sessionStorage.removeItem('gzacct.want'); } catch (_) { /* 记不下就照旧，得再点一次 */ } };
   async function settle(any) {   // any：游客的也存（切换账号）
     const until = Date.now() + 15000, wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const ok = () => { const m = meta(); return m.owner === owner() && !!m.hash && (m.pk === progKey(snapshot()) || m.hash === hashOf(snapshot())) && !state.err; };
@@ -1601,12 +1608,25 @@
       close(m);
     });
   }
+  /* 记号已经被擦成 '0' 的老玩家：问一次服务器，这台设备的游客那份跟账号是同一个拱猪号（老备份里没有号的：最后一笔流水一模一样）、里面的账号都有 → 也算并进去了 */
+  async function guestIn() {
+    const gd = ls.get('gs.did.anon.v1') || '', l = snapshot();
+    if (!gd) return false;
+    const r = await Promise.race([post(URL + '?action=get', {}, { 'X-Device-Id': gd }), new Promise((x) => setTimeout(x, 3000))]).catch(() => null);
+    const d = r && r.s === 200 && r.j.save && r.j.save.data;
+    if (!d) return false;
+    const led = (x) => { const a = J(x['gz.mepv.v1'], {}).led; return Array.isArray(a) ? a.filter(Boolean) : []; }, q = led(d).pop();
+    return (d[GID] ? d[GID] === l[GID] : !!q && led(l).some((x) => x.t === q.t && x.why === q.why && x.n === q.n)) && covers(l, d);
+  }
   async function out() {
     /* 2026-12-22 模拟查出：断网时退出，没存上的几盘跟着本机一起清掉了 → 存好了才退；存不上就先不退 */
     if (outing || swapping) return;
     outing = true;
+    want('out');   // 存的时候页面自己刷新了：刷新完接着退
     const saved = await settle().catch(() => false);
+    if (saved && !frozen && user() && ls.get(MIG) !== '1' && await guestIn() && !frozen) ls.set(MIG, '1');
     outing = false;
+    if (!frozen) want('');
     if (frozen) return;                         // 等的时候已经换了存档、正要刷新
     if (!saved) {
       if (!user()) { sync(); return; }          // 登录刚好失效：照「登录过期」走
@@ -1615,6 +1635,7 @@
       w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-ok]')) close(w); });
       return;
     }
+    want('');
     loggingOut = true; frozen = true; clearTimeout(timer); clearTimeout(syncT);
     ls.set(OUT, String(Date.now()));   // 另开着的标签页：先停手（不然名字、头像、打到一半的牌会写进退出后的新游客），等这边退完再一起刷新
     if (ls.get(LIST)) putList(swList().filter((x) => x.o !== owner()));   // 自己点的退出：从「切换账号」清单里拿掉
@@ -1679,9 +1700,17 @@
   let swapping = false;
   /* 换到 o；got = 刚在登录框里登上的会话。结果：'ok'（马上刷新）/ 'login'（要登录）/ 'net' / 'busy' */
   async function swapTo(o, got) {
-    if (swapping || frozen || choosing || loggingOut || outing || !atHome()) return 'busy';
+    if (swapping || choosing || loggingOut || outing || !atHome()) return 'busy';
+    /* 点的时候正赶上这台换成别的设备刚打的进度、页面自己刷新：原来刷新完还是原来的账号，得再点一次（2026-12-26 刁钻测试第十四轮）。
+     * 先记下要换谁，刷新完 gongzhu-sw-pv.js 接着替他换；换不成、要登录的就不记了 */
+    want(o);
+    if (frozen) return 'ok';
     swapping = true;
-    try { return await swap0(o, got); } catch (_) { return 'net'; } finally { swapping = false; }
+    let r = 'net';
+    try { r = await swap0(o, got); } catch (_) { /* net */ } finally { swapping = false; }
+    if (r === 'ok' || (r === 'busy' && frozen && !loggingOut)) return 'ok';   // 页面马上刷新
+    want('');
+    return r;
   }
   async function swap0(o, got) {
     const me = owner(), isA = o.startsWith('a:'), id = o.slice(2), A = Auth();
@@ -1755,6 +1784,7 @@
   const swApi = {
     list: () => { note(); const me = owner(), was = !user() && (meta().owner || '').startsWith('a:') ? meta().owner : ''; return [Object.assign({ o: me, now: 1, guest: !user() }, face())].concat(swList().filter((x) => x.o !== me && x.o !== was).map((x) => ({ o: x.o, gid: x.gid, nick: x.nick, av: x.av, mail: x.mail, pw: x.pw, guest: x.o.startsWith('d:'), ready: x.o.startsWith('d:') || !!x.rt }))); },
     to: swapTo, drop: swDrop,
+    out: () => { askOut(); const b = [...document.querySelectorAll('.gzac-m [data-go]')].pop(); if (b) b.click(); },   // 接着退出（上一次点了，正赶上页面刷新）
     // 登录框里登上的账号不直接用，交给 swapTo 整个换过去；cb(结果, 账号)
     login: (cb) => { const A = Auth(); if (A) A.takeover = async (d) => { A.takeover = null; const o = 'a:' + d.user.accountId; if (cb.start) cb.start(o, d.user); const r = await swapTo(o, d); cb.end(r, o); return r === 'ok' ? new Promise(() => {}) : { ok: r === 'same', error: 'network' }; }; },
     off: () => { const A = Auth(); if (A) A.takeover = null; },
@@ -1762,10 +1792,19 @@
   // 别的标签页换了账号：这一页手里还是上一个账号的，马上停笔、刷新
   // 退出账号分两步：那边开始退（OUT）→ 只停笔；退完了（SWAP）→ 刷新。早刷新的话登录还没退掉，又会把账号的进度拉回来；那边半路被关掉就等 8 秒自己刷新
   let swT = 0;
+  /* 这一页正坐在联机房里：座位（凭证）跟着原来那个号收进清单了，网址里却还挂着房号，刷新完新换上的号会自己坐进去、房里凭空多一个人（第十四轮）→
+   * 座位已经不在手上的先把房号拿掉，刷新完停在主页面；座位还在手上的（游客登录自己的账号）照旧接回房间 */
+  const again = () => {
+    try {
+      const u = new root.URL(location.href), c = u.searchParams.get('room');
+      if (c && !root.GZ_JOINING && (J(ls.get(ROOM[0]), null) || {}).code !== c) { u.searchParams.delete('room'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+    } catch (_) { /* */ }
+    location.reload();
+  };
   root.addEventListener('storage', (e) => {
     if ((e.key !== SWAP && e.key !== OUT) || !e.newValue || (frozen && !swT)) return;
     frozen = true; loggingOut = true; clearTimeout(timer); clearTimeout(syncT); clearTimeout(swT);
-    swT = setTimeout(() => location.reload(), e.key === OUT ? 8000 : 200);
+    swT = setTimeout(again, e.key === OUT ? 8000 : 200);
   });
   // 离开网页再按「返回」回来：浏览器（苹果、微信都会）把原来那一页整个冻住再解冻，冻着的时候收不到上面这个通知。
   // 中间在别处换了账号 / 花了猪币 / 打完了这一盘 → 这一页手里全是旧的，停笔、刷新；什么都没变就原样接着用（2026-12-26 刁钻测试第四轮）
@@ -1775,7 +1814,7 @@
   root.addEventListener('pageshow', (e) => {
     if (!e.persisted || !left || frozen || left === stamp()) return;
     frozen = true; loggingOut = true; clearTimeout(timer); clearTimeout(syncT);
-    location.reload();
+    again();
   });
 
   // ── 启动 ──

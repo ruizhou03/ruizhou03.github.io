@@ -554,6 +554,19 @@
   if (GZEXP && (GZEXP_NEW || typeof settings.expose !== 'boolean')) settings.expose = !GZEXP_NEW && !!(readJSON(ADV_KEY) || readJSON(SETTINGS_KEY));
   if (GZEXP_NEW) { try { localStorage.removeItem(EXP_ASK_KEY); } catch (_) { /* 无所谓 */ } }
   delete settings.artFaces;   // 猪羊 ×2 的卡通牌面是游戏特色，不再给切换（老设置里存的「普通牌面」作废）
+  /* 同一个浏览器开着两个窗口，各改各的设置：原来整份写回去，那边刚调的手牌大小、难度就没了（2026-12-26 刁钻测试第十四轮）。
+   * 只写这个窗口改过的那几样，别的照本机现在存着的。难度和三家各自的档位、局数和提前结束是一起选的，一起写 */
+  const setCopy = (x) => JSON.parse(JSON.stringify(x || {})), setTwin = { tier: 'botTiers', botTiers: 'tier', econN: 'econEarly', econEarly: 'econN' };
+  let setMine = setCopy(settings), setDisk = setCopy(readJSON(SETTINGS_KEY));
+  function saveSettings() {
+    const now = readJSON(SETTINGS_KEY) || {}, out = Object.assign({}, now), diff = (k) => !!k && JSON.stringify(settings[k]) !== JSON.stringify(setMine[k]);
+    new Set([...Object.keys(settings), ...Object.keys(setMine)]).forEach((k) => {
+      if (!diff(k) && !diff(setTwin[k]) && (k in now || k in setDisk)) return;
+      if (settings[k] === undefined) delete out[k]; else out[k] = settings[k];
+    });
+    setMine = setCopy(settings); setDisk = setCopy(out);
+    return writeJSON(SETTINGS_KEY, out);
+  }
 
   let match = null;     // { rules, totals, roundNo, pigTaker, seed, round, exposing, last, over }
   let selected = -1;
@@ -585,7 +598,7 @@
     if (ec) {
       if (ec.locked(settings.tier)) {
         const ok = TIER_ORDER.slice().reverse().find((k) => !ec.locked(k)) || TIER_ORDER[0];
-        settings.tier = ok; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings);
+        settings.tier = ok; delete settings.botTiers; saveSettings();
         match.bots = drawBots();
         if (!coverOn) after(() => toast('猪币不够，换到' + ec.ROOM_NAME[ok] + '场'), 400);
       }
@@ -3182,7 +3195,7 @@
     const s0 = src.hand ? a.width / b.width : Math.min(0.62, a.width / b.width);
     const c = els.center.getBoundingClientRect();
     const toC = { x: c.left + c.width / 2 - b.left - b.width / 2, y: c.top + c.height / 2 - b.top - b.height / 2 };
-    const f = flyFrames(v, seat, dx, dy, s0, !src.hand, back, toC);
+    const f = cardFrames(v, seat, dx, dy, s0, !src.hand, back, toC);
     fl.animate(f.frames, { duration: dur, fill: 'both', easing: 'linear' });
     if (bk) bk.animate([{ opacity: 1 }, { opacity: 1, offset: f.flipAt }, { opacity: 0, offset: f.flipAt }, { opacity: 0 }], { duration: dur, fill: 'both' });
     after(() => {
@@ -3193,7 +3206,7 @@
     }, dur);
   }
   // 飞行关键帧：坐标相对终点（出牌位）；甲 直线减速 / 乙 二次贝塞尔弧线、途中略鼓起 / 丙 弧线 + 歪着出手、落定转正、落桌一压 / 丁 丙 + 背面朝上飞、半路翻开
-  function flyFrames(v, seat, dx, dy, s0, fadeIn, back, toC) {
+  function cardFrames(v, seat, dx, dy, s0, fadeIn, back, toC) {
     const N = 10, frames = [];
     const arcV = v !== 'a', settle = v === 'c' || v === 'd';
     const lift = arcV ? Math.min(70, Math.hypot(dx, dy) * 0.28) : 0;
@@ -3686,6 +3699,7 @@
     if (foot) foot.classList.add('gz-dialog-foot');
     els.mask.hidden = false;
     closeMenu();   // 菜单正开着时弹窗自己来了（房主改规则、这一局打完）：菜单浮在弹窗上面，会盖掉半张
+    if (social) social.close();   // 道具面板 / 说一句也收：不收会从结算页后面露出一截（2026-12-26 刁钻测试）
     if (nextBar) nextBar.hidden = true;
     pauseClock();
     if (guideCur) guideHide(false);   // 弹窗 = 要我表态：实战引导先收起、不算看过
@@ -3888,7 +3902,7 @@
       }
       const ab = e.currentTarget, again = () => feeFx(els.mask, ab, d.querySelector('.gzp-bal'), () => { closeDialog(); token++; setAutopilot(false); openNext(); });
       if (e.currentTarget.dataset.act === 'again' && ec && ec.relief && (match.econ || (match.team && TM.paid)) && ec.locked(settings.tier)) {
-        ec.broke({ mode: 'start', tier: settings.tier, go: again, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); again(); } });
+        ec.broke({ mode: 'start', tier: settings.tier, go: again, alt: (k) => { settings.tier = k; delete settings.botTiers; saveSettings(); again(); } });
         return;
       }
       if (e.currentTarget.dataset.act === 'again') { again(); return; }
@@ -5195,7 +5209,7 @@
   function keepTier() {
     if (!soloBots() || !match.econ || settings.tier === match.econ.tier) return;
     settings.tier = match.econ.tier; delete settings.botTiers;
-    writeJSON(SETTINGS_KEY, settings);
+    saveSettings();
   }
   // 接着开一盘。收门票的动画演着时别的窗口先开好了一盘：接那一盘，不然把它盖掉、门票也白收一份
   function openNext() {
@@ -5218,7 +5232,7 @@
       if (ec && ec.relief && ec.locked(settings.tier)) {
         closeDialog(); leaveFinishedSolo();
         const go = () => { if (GZFEE && coverUi && coverUi.start) coverUi.start(); else playSoloFresh(); };   // 开局单升起来、替他按「开始」：门票从那颗键上收
-        ec.broke({ mode: 'start', tier: settings.tier, go, alt: (k) => { settings.tier = k; delete settings.botTiers; writeJSON(SETTINGS_KEY, settings); go(); } });
+        ec.broke({ mode: 'start', tier: settings.tier, go, alt: (k) => { settings.tier = k; delete settings.botTiers; saveSettings(); go(); } });
         return;
       }
       feeFx(subMask, yes, null, () => { closeDialog(); openNext(); }, () => { if (!coverOn) leaveFinishedSolo(); });
@@ -5587,7 +5601,7 @@
       (d) => {
         d.querySelectorAll('[data-hs]').forEach((b) => b.addEventListener('click', () => {
           settings.handSize = b.dataset.hs;
-          writeJSON(SETTINGS_KEY, settings);
+          saveSettings();
           d.querySelectorAll('[data-hs]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
           // 参照图照「我的 · 设置」：桌上那张不动，手牌和尺子里那张从旧尺寸长到新尺寸
           const pv = d.querySelector('[data-pv]');
@@ -5606,7 +5620,7 @@
         }));
         d.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => {
           settings.turnSec = +b.dataset.sec;
-          writeJSON(SETTINGS_KEY, settings);
+          saveSettings();
           if (match && match.turnSec != null) { delete match.turnSec; save(); }
           d.querySelectorAll('[data-sec]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
           // 改了限时：当前这一手按新设置重新计
@@ -5623,7 +5637,7 @@
           const k = b.dataset.rule;
           const opt = RULE_UI.find((x) => x[0] === k)[2].find(([v]) => String(v) === b.dataset.val);
           settings.rules = R.normalizeRules(Object.assign({}, settings.rules, { [k]: opt[0] }));
-          writeJSON(SETTINGS_KEY, settings);
+          saveSettings();
           d.querySelectorAll('[data-rule="' + k + '"]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
           syncNote();
         }));
@@ -6533,7 +6547,7 @@
   // 新手教程学完：记下来；第一次学完的人先跟「入门」机器人打。已经打过牌、只是一直没学过教程的人不算：他选好的场次别动（2026-12-26 刁钻测试第十四轮：选着高手场去学一下，回来变成了入门场）
   function finishBasicTutorial() {
     writeJSON(TUT_KEY, 1);
-    if (tut && tut.firstRun) { settings.tier = 'easy'; writeJSON(SETTINGS_KEY, settings); }
+    if (tut && tut.firstRun) { settings.tier = 'easy'; saveSettings(); }
     if (tut) tut.firstRun = false;
   }
   function tutDone(adv) { writeJSON(TUT_DONE_KEY, Object.assign({}, readJSON(TUT_DONE_KEY), { [adv ? 'adv' : 'basic']: 1 })); }
@@ -6542,7 +6556,7 @@
     if (!GZLEARN || !GZTEACH || !tut) return;
     if (tut.adv) writeJSON(ADV_KEY, 1); else finishBasicTutorial();
     tutDone(tut.adv);
-    if (GZEXP && tut.adv && !settings.expose) { settings.expose = true; writeJSON(SETTINGS_KEY, settings); }
+    if (GZEXP && tut.adv && !settings.expose) { settings.expose = true; saveSettings(); }
   }
   let tutFromCover = false;   // 主页上点的「新手教程」（hideCover 之后才进 startTutorial，coverOn 已经是 false）
   function endTutorial(skipped) {
@@ -6612,7 +6626,7 @@
     els.play.classList.remove('is-suggest');
     if (tut && tut.adv) writeJSON(ADV_KEY, 1); else finishBasicTutorial();
     if (GZTEACH && tut && (!skipped || (tut.short && match && match.round && match.round.trickNo >= tut.short.MAX))) tutDone(tut.adv);   // 规则讲完、自己打的时候跳过，也算学过
-    if (GZEXP && tut && tut.adv && !skipped && !settings.expose) { settings.expose = true; writeJSON(SETTINGS_KEY, settings); }   // ?gzexp=b：学完明牌教程 → 开局单上的明牌替他打开
+    if (GZEXP && tut && tut.adv && !skipped && !settings.expose) { settings.expose = true; saveSettings(); }   // ?gzexp=b：学完明牌教程 → 开局单上的明牌替他打开
     els.table.classList.remove('is-tutorial');
     hideCoach();
     const back = tut && tut.saved, fromGame = !!tutBack();
@@ -7418,8 +7432,11 @@
   /* ───── 牌桌互动：点别家头像扔道具、顶栏「说一句」（画和动画在 gongzhu-social.js）─────
    * 单机：纯本机，机器人挨了打有时回一句、偶尔扔回来（模块里定）。
    * 联机：我发的先在本机画，同时 POST emote；别人发的、服务器替机器人回的，跟着长轮询一起来（fx 序号），见 onFx。
-   * 观战的人只看不发（点头像仍是换视角）；教程、动画预览、大厅里不出。屏蔽只记在这一次打开的页面里。 */
-  const mutedIds = new Set();
+   * 观战的人只看不发（点头像仍是换视角）；教程、动画预览、大厅里不出。屏蔽跟着这个标签页走。 */
+  // 屏蔽了谁：记在这个标签页里。以前只在内存，刷新一下、手机收回页面再打开，屏蔽掉的人又冒出来（2026-12-26 刁钻测试）。每间房的人号都不一样，不会认错人
+  const MUTE_KEY = 'gznet.muted.v1';
+  const mutedIds = new Set((() => { try { return JSON.parse(sessionStorage.getItem(MUTE_KEY)) || []; } catch (_) { return []; } })());
+  const keepMuted = () => { try { sessionStorage.setItem(MUTE_KEY, JSON.stringify([...mutedIds].slice(-30))); } catch (_) {} };
   function socialOk() {
     if (!match || match.tutorial || match.demo || match.lobby) return false;
     // 联机：服务器回过互动序号（fxSeq）才算支持——后端没更新时不露出聊天键，免得发了别人看不到
@@ -7466,6 +7483,7 @@
         const p = socialPlayer(l);
         if (!p) return;
         if (on) mutedIds.add(p.id); else mutedIds.delete(p.id);
+        keepMuted();
         toast(on ? '已屏蔽' + p.nick + '的互动' : '不再屏蔽' + p.nick);
       },
       // 房主点一个真人：底下多一排（托管 / 禁言 / 请离），预览中（?gzhost=），见 gongzhu-host-pv.js
@@ -7475,6 +7493,9 @@
       reduce: reduceMotion,
     });
   }
+  /* 断网 / 锁屏一阵再连上，服务器把这段时间的互动一起补过来；电脑上切到别的标签页时，动画停在半路，切回来一起落下。
+   * 两种都是十来样道具、气泡同时砸在桌上，看不清也不知道在说什么：过去太久的、没人看着时扔的都不放（2026-12-26 刁钻测试）*/
+  const fxLate = (e) => (e.ago || 0) - (e.delay || 0) > 6000 || (document.hidden && e.t === 'p');
   /* 长轮询带回来的互动：第一次只记下序号（不重放进房间前的）；我自己发的本机已经画过了 */
   function onFx(my, res) {
     const first = my.fxSeq == null;
@@ -7484,6 +7505,7 @@
     if (first || !social || !Array.isArray(res.fx) || !match || !match.online || match.lobby || !my.inGame) return;
     for (const e of res.fx) {
       if (!e || (!my.watching && e.from === my.mySeat)) continue;
+      if (fxLate(e)) continue;
       const from = loc(e.from);
       const ev = e.t === 'p' ? { kind: 'prop', from, to: loc(e.to), prop: e.prop, v: e.v } : { kind: 'chat', from, text: e.text };
       social.play(ev, { echo: true, delay: e.delay || 0 });
@@ -7913,8 +7935,10 @@
     online.mySeat = view;
     online.watching = spec;
     els.app.classList.toggle('is-watching', spec);
+    const was = [NAMES, AVATARS];
     NAMES = [0, 1, 2, 3].map((l) => (l === 0 && !spec ? (me && me.nick) || '我' : (playerAt(srv(l)) || { nick: '空位' }).nick));   // 12-13 用户：联机自己也显示自己的名字（同单机），不写「我」
     AVATARS = [0, 1, 2, 3].map((l) => avatarOf(l === 0 && !spec ? me : playerAt(srv(l))));
+    if (!moved && online.inGame && match && match.online) dlgSeats(was[0], was[1]);
     renderWatchUi();
     syncSocialUi();
     if (hostPv) hostPv.onState(st);
@@ -8300,6 +8324,15 @@
     onlineAct('play', Object.assign({ card }, at));
   }
 
+  /* 结算页 / 领奖台开着时有人改名字、换头像：牌桌上换了，盖在上面的这一页也跟着换（2026-12-26 刁钻测试） */
+  function dlgSeats(names, faces) {
+    for (let l = 0; l < 4; l++) {
+      const at = '[data-seat="' + l + '"]', all = (q, f) => els.dialog.querySelectorAll(q).forEach(f);
+      if (names[l] !== NAMES[l]) all(at + ' :is(.gzb-nt, .gz-fin-nt)', (n) => { n.textContent = NAMES[l]; });
+      if (faces[l] !== AVATARS[l]) all(at + ' :is(.gzb-av, .gz-fin-face), .gztm-av' + at + ' > i', (n) => { const h = faceHtml(AVATARS[l]); n.innerHTML = match.team ? TM.dress(h, l % 2) : h; });
+    }
+  }
+
   /* 牌桌上的名字 / 头像 / 状态小签：掉线、已离开（机器人代打）；托管是头像右下角的小机器人 */
   const EYE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   function renderOnlineBadges() {
@@ -8349,7 +8382,7 @@
       const on = !human ? '' : !mine && g.rev && g.rev[p.seat] ? 'rev' : (mine ? online.readySent : g.ready && g.ready[p.seat]) ? 'rdy' : '';
       const m = readyMark(av, on);
       const eb = av.querySelector('.gz-eyes');
-      if (m) m.classList.toggle('is-low', !!(eb && !eb.hidden));   // 右上角已经有「眼睛 + 数字」（有人观战）：小勾让到右下角
+      if (m) m.classList.toggle('is-low', !l && !!(eb && !eb.hidden));   // 我头像正上方有「眼睛 + 数字」（有人观战）：小勾让到右下角；别家的眼睛在左下角，不用让
       const row = els.dialog.querySelector('.gzb-row[data-seat="' + l + '"] .gzb-avw');   // 结算页盖住了牌桌：那一行的头像上也挂
       if (row) readyMark(row, on);
     }
@@ -8687,6 +8720,7 @@
     const img = f.querySelector('img[data-qr]');
     if (img && !img.src) { try { img.src = window.GamesShell.QR.toCanvas(NET.inviteUrl(online.code), { scale: 6, margin: 2, dark: '#1d1b18', light: '#fffdf8' }).toDataURL(); } catch (_) { qr = false; if (f === lbFlip) lbQr = false; else rcQr = false; } }
     f.classList.toggle('is-qr', qr);
+    if (f === lbFlip && f.parentNode) f.parentNode.classList.toggle('is-qr', !!qr);   // 等人页：矮屏打开二维码时，底下的规则小牌和「离开 / 准备」要让出地方（gongzhu-room-pv.css）
     const inv = f.querySelector('.gzrc-inv'), qb = f.querySelector('.gzrc-qrbox'), sw = f.querySelector('.gzrc-swap');
     inv.querySelectorAll('button').forEach((b) => { b.tabIndex = qr ? -1 : 0; });
     qb.tabIndex = qr ? 0 : -1;
@@ -10393,7 +10427,7 @@
   try {
     coverUi = window.GongzhuCover && window.GongzhuCover.install({
       cover: $('gzCover'), settings, R, NET, TIER_LABELS, TIER_ORDER, RULE_UI,
-      saveSettings: () => writeJSON(SETTINGS_KEY, settings),
+      saveSettings,
       saved: () => (curSolo()),
       resume: (m) => playSolo(m),
       fresh: playSoloFresh, quitSolo, feeFx,
@@ -10418,7 +10452,7 @@
     mePv = GZCOVER && window.GongzhuMePv ? window.GongzhuMePv.install({
       cover: $('gzCover'), profile: soloProfile, face: (id) => (window.GongzhuAvatars ? GongzhuAvatars.svg(id) : ''),
       editProfile: showSoloProfile, stats: () => (statsOk() ? window.GongzhuStats : null), esc,
-      settings, saveSettings: () => writeJSON(SETTINGS_KEY, settings), HAND_SCALE,
+      settings, saveSettings, HAND_SCALE,
       cardHtml: (c) => buildCard(c).outerHTML,
       handW: () => els.hand.clientWidth || 0,   // 手牌区实际宽度（设置里手牌参照按它摆）
       handChanged: () => { if (match && match.round) { solveSize(); renderHand(); } },

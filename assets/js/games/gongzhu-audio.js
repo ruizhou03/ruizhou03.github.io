@@ -766,6 +766,14 @@
     if (key === 'sfx' && on) after(() => sfx('turn'));
   }
 
+  // 别的窗口里关了（开了）声音：这个窗口跟着，不然音乐还在响，再动一下开关又把那边关掉的写回去（2026-12-26 刁钻测试第十四轮）。
+  // 开了音乐的不当场响，等这个窗口下一次点按：两个窗口别一起放
+  if (hasDom) window.addEventListener('storage', (e) => {
+    if (e.key !== KEY || !e.newValue) return;
+    try { const s = JSON.parse(e.newValue); prefs.sfx = s.sfx !== false; prefs.music = s.music !== false; } catch (_) { return; }
+    if (!prefs.music) stopMusic();
+  });
+
   /* 浏览器要先有一次点按才能出声。坑（iPhone / iPad 上的所有浏览器，包括微信、谷歌 App 里的）：
    *   ① 手指按下（pointerdown / touchstart）不算数，要等抬起（touchend）或 click 才准出声；
    *   ② 光 resume() 不一定醒，要在这一下里放一个空白的极短声音；

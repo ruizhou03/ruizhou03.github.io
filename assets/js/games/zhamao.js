@@ -99,7 +99,24 @@
   settings.rules = R.normalizeRules(settings.rules);
   if (!(settings.players >= R.MIN_PLAYERS && settings.players <= R.MAX_PLAYERS)) settings.players = 4;
   if (AI.TIERS.indexOf(settings.tier) < 0) settings.tier = 'normal';
-  const saveSettings = () => writeJSON(SETTINGS_KEY, settings);
+  /* 同一个浏览器开着两个窗口，各改各的设置：原来整份写回去，那边刚改的牌面大小、规则就没了（2026-12-26 刁钻测试第十六轮，同拱猪）。
+   * 只写这个窗口改过的那几样（规则里头也一条一条算），别的照本机现在存着的 */
+  const setCopy = (x) => JSON.parse(JSON.stringify(x || {}));
+  let setMine = setCopy(settings), setDisk = setCopy(readJSON(SETTINGS_KEY));
+  const setMerge = (now, cur, mine, disk) => {
+    const out = Object.assign({}, now);
+    new Set([...Object.keys(cur), ...Object.keys(mine)]).forEach((k) => {
+      if (JSON.stringify(cur[k]) === JSON.stringify(mine[k]) && (k in now || k in disk)) return;
+      if (cur[k] === undefined) delete out[k]; else out[k] = cur[k];
+    });
+    return out;
+  };
+  function saveSettings() {
+    const now = readJSON(SETTINGS_KEY) || {}, out = setMerge(now, settings, setMine, setDisk);
+    out.rules = setMerge(now.rules || {}, settings.rules, setMine.rules || {}, setDisk.rules || {});
+    setMine = setCopy(settings); setDisk = setCopy(out);
+    writeJSON(SETTINGS_KEY, out);
+  }
   // 2026-12-05 用户：联机是朋友局——不收门票、不结算名次、不带道具（以后也不收）；至少 2 个真人才能开（同后端 Econ.ONLINE）
   const ONLINE_FREE = true, ONLINE_MIN_HUMANS = 2;
   if (SHOW) Object.assign(settings, { players: 3, tier: 'normal', turnSec: 0, rules: R.normalizeRules({ mode: 'classic' }) });
@@ -134,6 +151,10 @@
   function loadSaved() {
     const d = readJSON(STORE_KEY);
     if (!d || d.v !== VERSION || !d.state || d.state.phase === 'over') return null;
+    /* 登录着开的局，退出账号以后不给游客「继续」：票是账号的，打完服务器不认、白打一局（2026-12-26 刁钻测试第十五轮）。
+     * 存档留着，半小时内登回来还能接着打；游客开的局登录后照旧能接 */
+    const by = d.wt && d.wt.who, W0 = window.ZhamaoWallet;
+    if (by && /^a:./.test(by) && W0 && W0.who && W0.who() !== by) return null;
     if (!(Date.now() - (d.t || 0) < STALE_MS)) { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ } return null; }   // 没时间戳的老存档也按过期算
     const s = d.state;
     /* 存档缺了一截 / 被改坏（2026-12-26，照拱猪刁钻测试第六轮）：不给「接着打」，免得进去就卡住、刷新也出不来 */
@@ -750,7 +771,7 @@
       if (t < tMin) { t = tMin; s = (others - t) / 2; }
       return { s, t };
     };
-    for (let it = 0; it < 3; it++) {
+    const geo = () => {
       const inset = Math.max(RING_M, Math.round(av / 2 + 20));
       x0 = inset; x1 = W - inset;
       y0 = land ? Math.round(landLow - tb.top + (sink ? av / 2 + 4 : 6)) : Math.round(hb.bottom - tb.top + av / 2 + 8);
@@ -766,10 +787,20 @@
         { len: side, at: (d) => [x0, y0 + cm + d] },        // 左边：从上往下
       ];
       sp = split(side, top);
-      const L = side * 2 + top, gap = sp ? Math.min(sp.s ? side / sp.s : Infinity, sp.t ? top / sp.t : Infinity) : L / Math.max(1, others);
-      const want = Math.max(28, Math.min(land ? 38 : W < 520 ? 44 : 50, Math.floor(gap - 26)));
-      if (want === av) break;
-      av = want;
+      return { side, top };
+    };
+    const avMax = land ? 38 : W < 520 ? 44 : 50, gapOf = (q, g) => (q ? Math.min(q.s ? g.side / q.s : Infinity, q.t ? g.top / q.t : Infinity) : (g.side * 2 + g.top) / Math.max(1, others));
+    let fit = false;
+    for (let it = 0; it < 3 && !fit; it++) {
+      const g = geo(), want = Math.max(28, Math.min(avMax, Math.floor(gapOf(sp, g) - 26)));
+      if (want === av) fit = true; else av = want;
+    }
+    /* 试三次还没定下来（320×568 坐满九个人：头像小了两边坐得下三家、大了又坐不下，来回跳）：以前就停在「小头像、大头像的间距」上，顶上四家挤成一团（2026-12-26 刁钻测试）。
+     * 改成从大到小挑第一个放得下的，两边多坐一家也算 */
+    if (!fit) for (av = avMax; av >= 28; av -= 2) {
+      const g = geo(), more = sp && sp.t > 2 ? { s: sp.s + 1, t: sp.t - 2 } : null;
+      if (more && gapOf(more, g) > gapOf(sp, g)) sp = more;
+      if (av === 28 || gapOf(sp, g) - 26 >= av) break;
     }
     const L = segs.reduce((a, s) => a + s.len, 0), gap = L / Math.max(1, others);
     const pos = {};
@@ -792,6 +823,9 @@
       if (!box) continue;
       box.style.left = pos[k][0] + 'px';
       box.style.top = Math.round(pos[k][1] - av / 2) + 'px';
+      // 名字最多多宽：顶上几家挨得近时到两家正中间为止（以前一律 76，长名字互相压），两边的到屏幕边为止
+      const room = pos[k][1] === Math.round(y0) && sp && sp.t > 1 ? segs[1].len / sp.t - 4 : 2 * Math.min(pos[k][0], W - pos[k][0]) - 6;
+      box.style.setProperty('--nm', Math.max(30, Math.min(76, Math.floor(room))) + 'px');
     }
     // 我：绝对定位（头像中心压在底边上）。竖屏在 .zm-mebar 里、两颗键往右让开；横屏直接在桌子里，左下那一格留出我的宽度（手牌从我右边开始）
     const op = (els.me.offsetParent || els.table).getBoundingClientRect();
@@ -1598,7 +1632,7 @@
   // 技能触发时猫章弹大的倍数：角上小章照旧 1.45；互换后整颗大头像只弹一点点
   const fireK = (rb) => (rb && rb.parentNode && rb.parentNode.classList.contains('is-rolecat') ? 0.3 : 1);
   // 一个元素从 from 矩形「飞」到它自己现在的位置（FLIP）；rot 起始歪多少度
-  function flipFrom(el, from, dur, rot, ease) {
+  function flyFrom(el, from, dur, rot, ease) {
     const r = el.getBoundingClientRect();
     if (!from || !r.width || fx.reduce()) return Promise.resolve();
     const dx = from.left + from.width / 2 - (r.left + r.width / 2), dy = from.top + from.height / 2 - (r.top + r.height / 2), k = from.width / r.width;
@@ -1652,7 +1686,7 @@
       const b = x.back();
       if (b) b.style.visibility = 'hidden';
       x.card.style.opacity = '0';
-      setTimeout(() => { x.card.style.opacity = ''; flipFrom(x.card, b ? b.getBoundingClientRect() : null, 420, 0); }, big ? 0 : i * 60);
+      setTimeout(() => { x.card.style.opacity = ''; flyFrom(x.card, b ? b.getBoundingClientRect() : null, 420, 0); }, big ? 0 : i * 60);
       const chip = x.it.querySelector('.zm-role-chip');
       if (!fx.reduce()) chip.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 300 + (big ? 0 : i * 60), fill: 'backwards' });
     });
@@ -8081,8 +8115,13 @@
    * 单机：机器猫挨了道具有时回一句、偶尔扔回来。联机：要等服务器支持（回过互动序号 fxSeq）才露出来。
    * 教程里不出；观战的人只看不发（点头像仍是换视角）；出牌选目标时点头像照旧是选人 */
   let social = null;
-  const mutedIds = new Set();   // 联机里屏蔽了谁（只记在这一次打开的页面里）
+  // 联机里屏蔽了谁：记在这个标签页里，刷新 / 手机收回页面再打开还算（照拱猪，2026-12-26）
+  const MUTE_KEY = 'zmnet.muted.v1';
+  const mutedIds = new Set((() => { try { return JSON.parse(sessionStorage.getItem(MUTE_KEY)) || []; } catch (_) { return []; } })());
+  const keepMuted = () => { try { sessionStorage.setItem(MUTE_KEY, JSON.stringify([...mutedIds].slice(-30))); } catch (_) {} };
   /* 长轮询带回来的互动：第一次只记下序号（不重放进房间前的）；我自己发的本机已经画过了 */
+  // 断网 / 锁屏回来，不把攒下的互动一起放；切到别的标签页时扔的也不放（动画会停在半路，切回来一起落下）。照拱猪，2026-12-26
+  const fxLate = (e) => (e.ago || 0) - (e.delay || 0) > 6000 || (document.hidden && e.t === 'p');
   function onFx(res) {
     const first = online.fxSeq == null;
     if (!first && res.fxSeq <= online.fxSeq) return;
@@ -8091,12 +8130,12 @@
     if (first || !social || !Array.isArray(res.fx)) return;
     const mine = online.st ? online.st.mySeat : -1;
     if (inLobby()) {   // 大厅：只有说话
-      for (const e of res.fx) if (e && e.t === 'c' && e.from !== mine) social.play({ kind: 'chat', from: lobbyLoc(e.from), text: e.text }, { echo: true, delay: e.delay || 0 });
+      for (const e of res.fx) if (e && !fxLate(e) && e.t === 'c' && e.from !== mine) social.play({ kind: 'chat', from: lobbyLoc(e.from), text: e.text }, { echo: true, delay: e.delay || 0 });
       return;
     }
     if (!game || !game.online) return;
     for (const e of res.fx) {
-      if (!e || (!game.spectator && e.from === mine)) continue;
+      if (!e || fxLate(e) || (!game.spectator && e.from === mine)) continue;
       const from = locOf(e.from);
       const ev = e.t === 'p' ? { kind: 'prop', from, to: locOf(e.to), prop: e.prop } : { kind: 'chat', from, text: e.text };
       social.play(ev, { echo: true, delay: e.delay || 0 });
@@ -8187,6 +8226,7 @@
         const p = game && game.online ? playerAt(srvOf(l)) : null;
         if (!p) return;
         if (on) mutedIds.add(p.id); else mutedIds.delete(p.id);
+        keepMuted();
         if (!ZMMSG) toast(on ? T('ui.mute.on', '已屏蔽{who}的互动', { who: p.nick }) : T('ui.mute.off', '不再屏蔽{who}', { who: p.nick }), on ? 'mute' : 'chat');
       },
       // 房主点一个真人：底下多一排「托管 / 禁言 / 请离」（2026-11-14 用户）
@@ -10555,6 +10595,7 @@
     }, (e) => { if (NET.isNet(e)) my.dev = was; else if (e && e.error === 'moved') tellMoved(); });
   }
   if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(syncDev, 0));   // 登录那一下先通知、后换设备号
+  if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(() => { if (els.cover && !els.cover.hidden) coverResume(); }, 0));   // 退出 / 登录：「继续」跟着人走（见 loadSaved）
   /* 同一个账号在别的设备上进了这个房间（2026-12-26 用户在拱猪定、百变小咪同样）：座位跟着过去，这台退出来，弹「已在其他设备进入房间」，
    * 点「在这里继续」按房号再进一次 = 座位接回这台、那台退出。房间还在，只是这张凭证不认了 */
   const movedAway = (e) => !!e && e.error === 'moved';
@@ -11388,11 +11429,15 @@
     const base = Math.max(0, vis.indexOf(mineSeat != null ? mineSeat : vis[0]));
     const ringOrder = vis.slice(base).concat(vis.slice(0, base));
     const spots = lobbySpots(ringOrder.length, geo);
+    /* 名字最多占多宽（2026-12-26 刁钻测试：长名字压住桌子中间的规则小牌、顶上几家的名字互相压、我的名字压住「离开」）：
+     * 两边的量到规则小牌那一排（钮在它右上角、探出去 5）为止，顶上的按两家隔多远（lobbySpots 的 w），我的到「离开」为止 */
+    const rowW = geo.xs ? 161 : geo.nar ? 181 : 231;
+    const nmSide = geo.land ? 84 : Math.max(50, Math.min(84, Math.floor(2 * (geo.x1 - geo.W / 2 - rowW / 2 - 7)))), nmMe = geo.land ? 84 : geo.xs ? 50 : 62;
     const canAdd = host || st.spectator;
     const seatHtml = (seat) => {
       const k = ringOrder.indexOf(seat), sp = k >= 0 ? spots[k] : null;
       if (!sp) return '<button type="button" class="zm-lseat is-off" data-seat="' + seat + '" hidden></button>';
-      const pos = ' style="left:' + sp.x + 'px;top:' + sp.y + 'px"', edge = ' is-' + sp.e;
+      const pos = ' style="left:' + sp.x + 'px;top:' + sp.y + 'px;--nm:' + (k ? sp.w || nmSide : nmMe) + 'px"', edge = ' is-' + sp.e;
       const p = seated.find((x) => x.seat === seat);
       const tk = relTeam(seat), tcs = tk >= 0 ? ' style="--tbg:' + TEAM_BG[tk] + '"' : '';
       if (!p) return '<button type="button" class="zm-lseat is-empty' + edge + (canAdd ? ' is-add' : '') + (tk >= 0 ? ' is-tm' : '') + '" data-seat="' + seat + '"' + pos + (canAdd ? '' : ' disabled') + ' aria-label="' + (host ? T('lobby.addBot', '加机器猫') : st.spectator ? T('lobby.sitHere', '坐这里') : T('lobby.empty', '空位')) + '"><span class="av"' + tcs + '>' + (canAdd ? '+' : '') + '</span></button>';
@@ -11420,11 +11465,14 @@
     const ctrNew = !!ctrP && lobbyCtr.code === st.code && !lobbyCtr.by && !fx.reduce();   // 刚有人带上：先飞到桌子中间亮一下，再落进规则牌
     const ctrFrom = ctrNew ? lobbyCtrFrom(ctrP) : null;
     lobbyCtr = { code: st.code, by: ctrP ? ctrP.id : '' };
-    const mid = '<div class="zm-lt-flip">' + (lobbyQr
+    // 二维码打开时要放得下：桌沿里头矮（小屏手机、矮窗口的电脑）先把码缩一点，缩到 116 还不够就让规则牌先收起来——以前码顶到上面那排座位底下，名字盖在码上，扫不出来
+    const midH = geo.y1 - geo.y0 - geo.padT - geo.padB, qrRoom = midH - (geo.small ? 142 : 159), qrAway = lobbyQr && !geo.land && qrRoom < 116;
+    const qrPx = qrAway ? Math.max(96, Math.min(148, midH - 66)) : Math.min(148, qrRoom);
+    const mid = '<div class="zm-lt-flip"' + (lobbyQr && !geo.land ? ' style="--qr:' + Math.round(qrPx) + 'px"' : '') + '>' + (lobbyQr
         ? '<button type="button" class="zm-lt-qr" data-l="qr" aria-label="' + T('lobby.qr', '二维码') + '"><span class="zm-lobby-qr" data-qr></span><b>' + esc(st.code) + '</b></button>'
         : '<div class="zm-lt-code"><small>' + T('ui.roomCode', '房间号') + '</small><b>' + esc(st.code) + '</b></div>' +
           '<div class="zm-lt-inv"><button type="button" data-l="copy" aria-label="' + T('ui.invite.copy', '复制链接') + '">' + LT_IC.link + '</button><button type="button" data-l="qr" aria-label="' + T('lobby.qr', '二维码') + '">' + LT_IC.qr + '</button></div>') + '</div>' +
-      '<div class="zm-lt-cards' + (ctrP ? ' has-ctr' : '') + '"><button type="button" class="zm-lt-modec" data-l="mode"' + (host ? '' : ' disabled') + ' aria-label="' + T('ui.set.mode', '玩法') + ' ' + esc(modeName(rules.mode)) + '"><span class="zr-chip"><i class="zr-mc" style="--bg:' + (mt.bg || '#f3e6cf') + '" aria-hidden="true">' + ART.face(mk) + '</i><small>' + esc(modeName(rules.mode)) + '</small></span></button><i class="sep"></i>' +
+      '<div class="zm-lt-cards' + (ctrP ? ' has-ctr' : '') + (qrAway ? ' is-away' : '') + '"><button type="button" class="zm-lt-modec" data-l="mode"' + (host ? '' : ' disabled') + ' aria-label="' + T('ui.set.mode', '玩法') + ' ' + esc(modeName(rules.mode)) + '"><span class="zr-chip"><i class="zr-mc" style="--bg:' + (mt.bg || '#f3e6cf') + '" aria-hidden="true">' + ART.face(mk) + '</i><small>' + esc(modeName(rules.mode)) + '</small></span></button><i class="sep"></i>' +
       '<button type="button" class="zm-lt-rules" data-rules-open aria-label="' + (host ? T('ui.rules.set', '设置规则') : T('ui.rules.title', '游戏规则')) + '">' + ruleChipsHtml(rules, ts, false).replace(/^<div class="zr-box is-ro">|<\/div>$/g, '') + (host ? '<i class="pen">' + LT_IC.pen + '</i>' : '') + '</button>' +
       // 记牌器（2026-12-01 用户）：有人带了，这一桌就都有——它成了这局的一条规则，摆进规则牌里（角上是出钱那位的小头像）
       (ctrP ? '<span class="zm-lt-ctrc zr-chip' + (ctrNew || (lobbyEl.querySelector('.zm-lt-ctrc.is-coming') && document.querySelector('.zm-lt-ctrfly')) ? ' is-coming' : '') + '" role="img" aria-label="' + T('lobby.ctr', '记牌器') + '"><i class="zr-mc" style="--bg:#f3e6cf" aria-hidden="true">' + LT_IC.ctrCard + '</i><small>' + T('lobby.ctr', '记牌器') + '</small></span>' : '') + '</div>';
@@ -11432,12 +11480,14 @@
     lobbyEl.classList.toggle('is-land', geo.land);
     lobbyEl.classList.toggle('is-sm', geo.small);
     lobbyEl.classList.toggle('is-tight', !!spots.tight);
+    lobbyEl.classList.toggle('is-nar', geo.nar);
+    lobbyEl.classList.toggle('is-xs', geo.xs);
     const flipping = editing.flip && editing.flip.where === 'lobby';
     // 画之前每个人在哪（按节点上记的人认：这时 online.st 已经是新状态，不能拿它去对旧节点）
     const before = !flipping && lobbyEl.firstChild ? (() => { const o = {}; lobbyEl.querySelectorAll('.zm-lseat[data-pid]:not([hidden]) .av').forEach((a) => { o[a.parentNode.dataset.pid] = a.getBoundingClientRect(); }); return o; })() : null;
     morphInto(lobbyEl, top + '<div class="zm-lobby-inner">' +
       '<svg class="zm-lt-rim" style="left:' + geo.x0 + 'px;top:' + geo.y0 + 'px;width:' + (geo.x1 - geo.x0) + 'px;height:' + (geo.y1 - geo.y0) + 'px" aria-hidden="true"><rect class="base" x="1" y="1" width="' + (geo.x1 - geo.x0 - 2) + '" height="' + (geo.y1 - geo.y0 - 2) + '" rx="' + RING_R + '"/><rect class="amb" pathLength="100" x="1" y="1" width="' + (geo.x1 - geo.x0 - 2) + '" height="' + (geo.y1 - geo.y0 - 2) + '" rx="' + RING_R + '"/></svg>' +
-      '<div class="zm-lt-mid" style="left:' + (geo.x0 + geo.padX) + 'px;top:' + (geo.y0 + geo.padT) + 'px;width:' + (geo.x1 - geo.x0 - 2 * geo.padX) + 'px;height:' + (geo.y1 - geo.y0 - geo.padT - geo.padB) + 'px"><div class="zm-lt-midin">' + mid + '</div></div>' +
+      '<div class="zm-lt-mid" style="left:' + (geo.x0 + geo.padX) + 'px;top:' + (geo.y0 + geo.padT) + 'px;width:' + (geo.x1 - geo.x0 - 2 * geo.padX) + 'px;height:' + midH + 'px' + (lobbyQr && !geo.land && qrRoom < 160 ? ';padding-top:8px' : '') + '"><div class="zm-lt-midin">' + mid + '</div></div>' +
       '<div class="zm-lobby-seats' + (teamOn ? ' is-team' : '') + '">' + Array.from({ length: R.MAX_PLAYERS }, (_, i) => seatHtml(i)).join('') + '</div>' +
       '<div class="zm-lobby-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '" style="top:' + (geo.y1 + 11) + 'px;left:' + (geo.meX + 33) + 'px"><button type="button" class="zm-btn" data-l="leave">' + T('ui.leave', '离开') + '</button>' +
       // 2026-11-27：人人一颗「准备」（房主也是）。人不够 / 组队座位不对时照样能点（准备留着），凑齐了服务器自己开；只是先写着还差什么
@@ -11572,7 +11622,7 @@
     const av = 44, inset = Math.max(RING_M, Math.round(av / 2 + 20));
     const x0 = land ? Math.max(inset, 40) : inset, x1 = W - x0;
     const y0 = sT + (land ? 50 : 51 + av / 2 + 8), y1 = land ? H - sB - 118 : H - sB - 128 - 62;
-    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), padX: land ? 60 : 48, padT: land ? 44 : 30, padB: land ? 12 : 34 };
+    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), nar: !land && W < 380, xs: !land && W < 350, padX: land ? 60 : 48, padT: land ? 44 : 30, padB: land ? 12 : 34 };
   }
   // n 个座位（第 0 个是我）在桌沿上的位置：别人从右下起逆时针绕一圈——右边自下而上、顶边自右向左、左边自上而下（出牌顺序，同对局）
   function lobbySpots(n, g) {
@@ -11584,9 +11634,11 @@
     const tMin = others % 2 ? 1 : Math.min(2, others);
     if (t < tMin) { t = tMin; s = (others - t) / 2; }
     if (t && top / t < 52) { out.tight = true; cm = RING_R + 14; top = Math.max(0, g.x1 - g.x0 - 2 * cm); side = Math.max(0, g.y1 - g.y0 - 2 * cm); }
+    while (out.tight && t > 2 && top / t < 46 && side / (s + 1) >= 71) { s++; t -= 2; }   // 320 宽坐满九个人：顶上四家只隔 39，名字全压在一起——两边放得下就各多坐一家
+    const wTop = t > 1 ? Math.min(84, Math.floor(top / t) - 3) : 84;
     const R1 = (v) => Math.round(v * 10) / 10;
     for (let i = 0; i < s; i++) out.push({ x: g.x1, y: R1(g.y1 - cm - side * (i + 0.5) / s), e: 'v' });
-    for (let i = 0; i < t; i++) out.push({ x: R1(g.x1 - cm - top * (i + 0.5) / t), y: g.y0, e: 'h' });
+    for (let i = 0; i < t; i++) out.push({ x: R1(g.x1 - cm - top * (i + 0.5) / t), y: g.y0, e: 'h', w: wTop });
     for (let i = 0; i < s; i++) out.push({ x: g.x0, y: R1(g.y0 + cm + side * (i + 0.5) / s), e: 'v' });
     return out;
   }

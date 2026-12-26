@@ -246,7 +246,7 @@
 .gzmp:is(.is-v-sign, .is-v-task) .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
 .gzmp:is(.is-v-sign, .is-v-task) .gzmp-in { flex: 1 0 auto; display: flex; flex-direction: column; gap: 0; width: 100%; max-width: none; background: #fffdf8; }
 .gzmp:is(.is-v-sign, .is-v-task) .gzmp-sign { flex: 1 0 auto; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; background: #fffdf8; }
-.gzmp.is-v-sign .gzmp-sign { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 22px); }
+.gzmp.is-v-sign .gzmp-sign { padding: 0; }
 .gzmp:not(.is-v-task) .gzdy.is-task, .gzmp:not(.is-v-sign) .gzdy.is-sign { display: none; }
 /* 布景 */
 .gzdy { position: relative; flex: 1 0 auto; overflow: hidden; min-height: 168px; background: linear-gradient(#f8ebe0, #f6e2d5); --pg: clamp(62px, 9.4vh, 90px); }
@@ -313,8 +313,10 @@
 .gzmp.is-v-sign .gzmp-act.is-rw.sq > .big > b { gap: 1px; font-size: min(10.5px, 2.75vw); letter-spacing: -.03em; } .gzmp.is-v-sign .gzmp-act.is-rw.sq > .big > b .gzme-coin { width: min(10px, 2.6vw); height: min(10px, 2.6vw); }
 .gzmp.is-v-sign .gzmp-act.is-rw.sq .mo { font-size: 16px; color: #1d1b18; margin-bottom: 2px; }
 .gzmp.is-v-sign .gzmp-act.is-rw.sq em { font-size: 12px; margin-bottom: 1px; }
-.gzmp.is-v-sign .gzsg-go { flex: none; width: calc(100% - 40px); max-width: 480px; height: 52px; margin: 20px auto 0; font-size: 18px; }
-@media (max-height: 600px) { .gzdy { min-height: 146px; } .gzmp.is-v-sign .gzsg-go { height: 46px; margin-top: 14px; } }
+.gzmp.is-v-sign .gzsg-go { width: calc(100% - 40px); max-width: 480px; height: 52px; margin: 0 auto; font-size: 18px; }
+/* 一屏放不下时（矮手机；月历排到六行的月份，普通手机也放不下）键停在屏幕底下，月历从它底下滑过去；以前整颗键在屏幕外面（2026-12-26 刁钻测试第十六轮） */
+.gzsg-ft { flex: none; padding: 20px 0 calc(env(safe-area-inset-bottom, 0px) + 22px); } .gzsg-ft.is-pin { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 18px); pointer-events: none; } .gzsg-ft.is-pin .gzsg-go { pointer-events: auto; }
+@media (max-height: 600px) { .gzdy { min-height: 146px; } .gzmp.is-v-sign .gzsg-go { height: 46px; } .gzsg-ft { padding-top: 14px; } }
 /* 任务：一路排下来，分段只用一条带字的细线 */
 .gzmp.is-v-task .gzmp-sign { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 34px); }
 .gzmp.is-v-task .gzmp-sign > .gzmp-h2 { display: none !important; }
@@ -524,6 +526,10 @@ html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
   #gzTable.is-qing .gz-center::after, .gzsh-full.is-qing .c0::after { content: ''; position: absolute; z-index: calc(var(--z-fx, 1) + 1); width: 7.1vh; height: 5.27vh; background: url(/assets/images/gongzhu/felt/qing-sprig.svg?v=1) 0 0 / 100% 100% no-repeat; pointer-events: none; }
   #gzTable.is-qing .gz-center::after { left: calc(50% + var(--tu) / 2 - 1.72vh); bottom: calc(max(2%, 50% - var(--th) * 1.9) - 3.67vh); translate: 0 var(--gzr-dv, 0px); }
   .is-tutorial #gzTable.is-qing .gz-center::after, #gzTable.is-tutorial.is-qing .gz-center::after { content: none; }   /* 教程里桌心要放讲解的字 */
+  /* 桌上没有我出的牌就不画：联机等人页 / 两局之间的「准备」、小屏的「明牌」「出牌」正好也在这儿，花枝会盖在键上（2026-12-26 刁钻测试）。认不得 :has 的旧浏览器至少收掉前两处 */
+  .gz-app:is(.is-lobby, .gzr2-on) #gzTable.is-qing .gz-center::after { content: none; }
+  #gzTable.is-qing .gz-center:not(:has(.gz-slot-0 .gz-card))::after { content: none; }
+  .gzh-paused #gzTable.is-qing .gz-center::after { z-index: 29; }   /* 暂停那层纱是 30：别从纱上面透出来 */
   .gzsh-full.is-qing .c0::after { left: calc(100% - 1.72vh); top: calc(100% - 1.6vh); }
 }
 /* 尺寸照牌桌量的：手牌宽 --fu（390 屏 49px，最大 78px），桌上的牌大两成，对手头像 34px 在顶栏下面，我在手牌左上 */

@@ -167,6 +167,23 @@
     };
     if (window.GZFlow) window.GZFlow.add({ id: 'swok', tier: 'who', ord: -1, show }); else setTimeout(show, 1200);
   }
+  // 上一次点了切换 / 退出、正赶上页面刷新（gongzhu-acct-pv.js 的 want）：接着替他做完
+  function resume() {
+    let w = null; try { w = JSON.parse(sessionStorage.getItem('gzacct.want')); sessionStorage.removeItem('gzacct.want'); } catch (_) { /* */ }
+    if (!w || Math.abs(Date.now() - w[1]) > 60000) return;
+    let n = 0;
+    const seen = () => { const b = q('[data-cover=solo]'); return !!b && b.getClientRects().length > 0; };
+    const iv = setInterval(() => {
+      if (++n > 100) { clearInterval(iv); return; }
+      if (!window.GongzhuAcct || !A() || !seen()) return;
+      clearInterval(iv);
+      const all = A().list(), x = all.find((y) => y.o === w[0]);
+      if (w[0] === 'out') { if (window.SiteAuth && window.SiteAuth.isLoggedIn() && all[0].o === w[2]) A().out(); return; }
+      if (!x || x.now || box) return;
+      open.quiet = true; open();
+      go(x, [...box.querySelectorAll('[data-o]')].find((y) => y.dataset.o === x.o));
+    }, 100);
+  }
   window.GongzhuSw = { open: () => open(), again: () => { const x = window.GongzhuAcct.lapsed(); signIn(x && x.o ? x : null, true); } };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', done); else done();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { done(); resume(); }); else { done(); resume(); }
 })();
