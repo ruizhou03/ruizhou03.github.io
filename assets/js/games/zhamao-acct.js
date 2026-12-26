@@ -130,7 +130,7 @@
   // 别的标签页换了账号：这一页手里还是上一个账号的，马上停笔、刷新
   root.addEventListener('storage', (e) => {
     if (frozen) return;
-    if (e.key === SWAP && e.newValue) { freeze(); setTimeout(() => location.reload(), 200); return; }
+    if (e.key === SWAP && e.newValue) { freeze(); reloadSoon(); return; }
     if (e.key === AUTH_USER) outside();   // 别的页面（拱猪、别的标签）登录 / 退出 / 换了号，没经过这里
   });
   /* 登录变了、却不是在本页换的（拱猪刁钻测试第七轮 67 条 + 第三轮 42 条②）：两个游戏共用一份登录，在拱猪里换了号、
@@ -162,8 +162,14 @@
       ls.set(CUR, now); dropTickets();
       try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
     }
-    setTimeout(() => location.reload(), 200);
+    reloadSoon();
     return true;
+  }
+  // 正在进联机房间（zhamao.js withConn 里 ZM_ENTERING > 0）：等进房有了结果再刷新，最多等 10 秒（2026-12-26 照拱猪刁钻测试 118 条）
+  function reloadSoon() {
+    let i = 0;
+    const go = () => { if (root.ZM_ENTERING > 0 && i++ < 100) setTimeout(go, 100); else location.reload(); };
+    setTimeout(go, 200);
   }
   // 返回上一页时浏览器（苹果、微信）把这页冻住又解冻，冻着时收不到 storage 通知（49 条）：解冻回来比一比是不是还是那个人
   root.addEventListener('pageshow', (e) => { if (e.persisted) outside(); });
