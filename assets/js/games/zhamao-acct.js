@@ -505,8 +505,8 @@
       ls.set(FO, JSON.stringify(x.n ? { o, n: x.n, a: x.a || cur.a } : { o, n: '', a: '' })); note();
     };
     // 刚登录到一个头一次玩百变小咪的账号，游客的名字跟着钱包带了过来：要是随机起的、没改过，而账号有自己的名字（比如拱猪里起的），用账号的
-    const u0 = user(), un = (u0 && u0.nick) || '';
-    if (s.face && b.o !== o && p.auto && same(s.face, cur) && un && un !== cur.n && !['拱猪玩家', String(u0.email || '').split('@')[0].slice(0, 16)].includes(un)) {
+    const u0 = user(), un = (u0 && u0.nick) || '';   // 下面那串 \u 是「拱猪玩家」（没填名字的默认名），写成编码是因为自带字体里没有「拱」字
+    if (s.face && b.o !== o && p.auto && same(s.face, cur) && un && un !== cur.n && !['\u62f1\u732a\u73a9\u5bb6', String(u0.email || '').split('@')[0].slice(0, 16)].includes(un)) {
       put({ n: un, a: cur.a }); ls.set(FO, JSON.stringify({ o, n: s.face.n, a: s.face.a }));
       return syncFace(s);
     }
