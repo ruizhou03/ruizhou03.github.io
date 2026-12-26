@@ -42,10 +42,18 @@
     no_game: T('net.err.no_game', '这一局已经结束了'),
     client_outdated: T('net.err.client_outdated', '游戏更新了，刷新一下页面再进'),
   };
+  /* 不认识的错误码别一律写成网络问题（2026-12-26，照拱猪第 25 条，?zmflow=0 回旧）：服务器明明回话了、只是这个码网页没收进上面那张表，
+   * 就说「这一下没成」，不说「网络」；真没送到（断网、超时、服务器正在重启回的 5xx）才说网络 */
+  const FLOW = !/[?&]zmflow=0\b/.test(location.search);
+  function isNet(err) { return !err || (!err.error && !(err.status >= 400 && err.status < 500)) || (err.status >= 500 && !ERRORS[err.error]); }
   function message(err) {
     if (!err) return T('net.err.generic', '网络出了点问题，再试一次');
-    return ERRORS[err.error] || (err.status === 429 ? T('net.err.too_fast', '操作太快了，歇一下再试') : T('net.err.generic', '网络出了点问题，再试一次'));
+    if (ERRORS[err.error]) return ERRORS[err.error];
+    if (err.status === 429) return T('net.err.too_fast', '操作太快了，歇一下再试');
+    return !FLOW || isNet(err) ? T('net.err.generic', '网络出了点问题，再试一次') : T('net.err.unknown', '这一下没成，再试一次');
   }
+  // 房间真没了 / 我的凭证不认了：只认服务器明说的这三种。别的 404（比如房主请离的人已经走了 no_player_there）不是房间没了
+  function roomGone(err) { return !!err && (FLOW ? err.error === 'room_not_found' || err.error === 'bad_token' || err.error === 'no_token' : err.status === 401 || err.status === 404); }
 
   /* 网络快慢（2026-11-14 国内朋友：作废常常来不及点）：量每个动作请求一来一回要多久（长轮询会挂着等，不算），
    * 取最近几次里偏小的那个当「这台设备到服务器的来回」——网页用它校准倒计时，也随请求报给服务器，服务器按它给慢的人多留一截 */
@@ -198,7 +206,7 @@
   }
 
   window.ZhamaoNet = {
-    BASE, ENABLED, message, readSession, writeSession, keepSeats, deviceId, inviteUrl,
+    BASE, ENABLED, message, isNet, roomGone, readSession, writeSession, keepSeats, deviceId, inviteUrl,
     PV, ensureFresh, takeGo,
     create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), siteToken: siteToken(), config }, limit: JOIN_LIMIT }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战

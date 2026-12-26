@@ -41,11 +41,25 @@
     bot: BOT,   // 机器人、托管
     unbot: BOT + '<path d="M3 3l18 18"/>',
     sound: '<path d="M4 9.5h3.2L12 5.8v12.4l-4.8-3.7H4z"/><path fill="none" d="M15.4 9.2a4 4 0 0 1 0 5.6M17.9 6.7a7.5 7.5 0 0 1 0 10.6"/>',
-    felt: '<rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.6"/><path fill="none" d="M6.8 10.2c1.7-1.7 3.5-1.7 5.2 0s3.5 1.7 5.2 0M6.8 14.4c1.7-1.7 3.5-1.7 5.2 0s3.5 1.7 5.2 0"/>',   // 桌布动效：一块桌布，上面两道水波
+    felt: '<rect x="3.4" y="4.6" width="17.2" height="14.8" rx="3.2" fill="' + RED + '"/><g fill="#fffdf8" stroke="none"><path d="M3.4 13.6c2.3-2 4.7-2.1 7.2-.4 3.2 2.2 6.7 2.3 10-.3v3.3a3.2 3.2 0 0 1-3.2 3.2H6.6a3.2 3.2 0 0 1-3.2-3.2z"/><circle cx="15.8" cy="8.9" r="1.65"/></g><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="3.2" fill="none"/>',   // 桌布动效：一块红布，里面一道起伏的坡和太阳（2026-12-25 用户挑的；圆桌、蜻蜓、风和花瓣他都嫌不如原来，别再画细碎的东西）
     leave: '<g transform="rotate(180 12 12)">' + DOOR + '</g>',   // 自己离开 / 退出：箭头一律朝左
     kick: DOOR,   // 请别人离开：箭头朝右
     seat: '<path d="M4.5 8.5h14l-3.5-3.5M19.5 15.5h-14l3.5 3.5"/>',   // 换座位
     more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/>',   // 其他
+    // 两个游戏共用的（2026-12-26 用户：拱猪和百变小咪用同一个素材库，百变小咪的 zhamao-icons.js 也从这里取；
+    // 画法照拱猪现有各处那份抄进来，拱猪自己各处以后换成从这里取）。这一段别画猪：猪鼻子那种放上面拱猪自己那段
+    home: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',   // 回到主页面（gongzhu.js MENU_ICONS.cover）
+    menu: '<path d="M5 7h14M5 12h14M5 17h14"/>',   // 牌桌右上「≡」
+    rules: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".95" fill="currentColor" stroke="none"/>',
+    chat: '<path d="M5.5 5.5h13a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-6.7L7.4 20v-2.9H5.5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z"/><g fill="currentColor" stroke="none"><circle cx="8.6" cy="11.3" r="1"/><circle cx="12" cy="11.3" r="1"/><circle cx="15.4" cy="11.3" r="1"/></g>',   // 聊天 / 说一句
+    pause: '<path d="M9.2 7v10M14.8 7v10"/>',
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',   // 继续
+    skip: '<path d="M4.5 6.5 11 12l-6.5 5.5Z"/><path d="M12.5 6.5 19 12l-6.5 5.5Z"/>',   // 跳过教程
+    exit: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',   // 返回百宝奇巧
+    invite: '<path d="M10.2 13.8a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.1-1.1"/>',   // 房间号 / 邀请 / 复制链接
+    view: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',   // 观战、明牌
+    check: '<path d="M5.4 12.6 9.9 16.8 18.6 7.2" stroke-width="2.4"/>',   // 对勾：已准备、已领取、用着（同「已准备」那枚放大）
+    close: '<path d="M7 7l10 10M17 7 7 17"/>',
   };
   const wrap = (box, g, h, cl) => '<svg viewBox="' + box + '"' + (cl ? ' class="' + cl + '"' : '') + ' aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + g + '" stroke-linecap="round" stroke-linejoin="round">' + h + '</svg>';
   const svg = (k, cl) => wrap('0 0 24 24', 1.7, p[k] || '', cl);
