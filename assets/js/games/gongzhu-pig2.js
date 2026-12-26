@@ -75,7 +75,7 @@
   const limbs = (a) => limb(a) + mir(limb(a), 200), hands = (a) => hand(a) + mir(hand(a), 200);
   const REST = [63, 119, 50, 131, 60, 143], HUG = [62, 119, 45, 133, 69, 142];
   const foot = (x, r) => g('translate(' + x + ' 165) rotate(' + r + ')', '<ellipse rx="16" ry="11.500" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="' + RIMW * 2 + '"/><ellipse rx="16" ry="11.500" fill="' + SKIN + '"/><ellipse cy="2.500" rx="10.500" ry="6.800" fill="' + HOOF + '"/>');
-  const shadow = (x, w) => '<ellipse cx="' + (x || 100) + '" cy="177" rx="' + (w || 58) + '" ry="5" fill="#efe7d8" class="p2-sh"/>';
+  const shadow = (x, w) => '<ellipse cx="' + (x || 100) + '" cy="177" rx="' + (w || 58) + '" ry="5" fill="#efe7d8"/>';
   const headAt = (h, x, y, k, r) => g('translate(' + x + ' ' + y + ')' + (r ? ' rotate(' + r + ')' : '') + ' scale(' + k + ') translate(-70 -70)', h);
   /* mood 表情；o = { hat, feet: false 不画脚（藏在碗 / 牌子后面）, heads: 自己给的头（两张脸叠着换）, front: 抱着的东西（在胳膊底下）, hold: 抱着的手势（front 夹在胳膊和手中间）, arms: 胳膊（不给 = 垂着；'' = 不画）, grip: 这副胳膊是抓着 front 的（跟着东西走，不跟着身子） }
    * 会动的零件各包一层：p2-b 身子和胳膊（绕着地面压扁、鼓起）、p2-ft 脚、p2-tl 尾巴、p2-head 头（绕着脖子）、p2-fr 抱着的东西 */
@@ -186,18 +186,18 @@
   S.tip = (k) => (tip[k] ? wrap('tip gz-tip-art', svg(tip[k]())) : '');
 
   /* ── 抱着东西的 ── */
-  const lively = (kind, h, wait) => '<g class="p2-hop" data-hop="' + kind + '"' + (wait ? ' data-wait="' + f(wait) + '"' : '') + '>' + h + '</g>';   // 里面的猪自己会动，见下面 HOP
-  const hug = (front, extra) => svg(shadow() + lively('hug', sit('happy', { front, hold: HUG })) + (extra == null ? TW() : extra));
+  const lively = (kind, h) => '<g class="p2-hop" data-hop="' + kind + '">' + h + '</g>';   // 里面的猪自己会动，见下面「会动的猪」
+  const hug = (front, extra) => svg(shadow() + lively('sit', sit('happy', { front, hold: HUG })) + (extra == null ? TW() : extra));
   S.sign = (vcoin) => hug(vcoin || coin(66, 105, 68));
   // 抱着礼物盒（新手五天乐 gongzhu-new-pv.js）
   S.gift = () => hug('<path d="M99 118C90 97 71 99 73 109c1 7 14 10 26 9Zm2 0c9-21 28-19 26-9-1 7-14 10-26 9Z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="2.200" stroke-linejoin="round"/><path d="M68 128h64v38a6 6 0 0 1-6 6H74a6 6 0 0 1-6-6Z" fill="' + RED + '" stroke="#7a2018" stroke-width="2.400" stroke-linejoin="round"/><rect x="63" y="117" width="74" height="15" rx="4.500" fill="#c9483a" stroke="#7a2018" stroke-width="2.400"/><path d="M93 117h14v55H93Z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="1.800"/>');
-  // 从大礼盒里蹦出来：举着两只手、盒盖顶在头上（新手五天乐的宣传弹窗，gongzhu-new-pv.js 拿去和盒子拼）。只给里面的图，200×186 格；没画脚，身子往下多画一截，蹦到最高时才不会露底
-  S.yay = (hat) => lively('yay', g('', '<path d="M51 141V214H149V141" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="' + RIMW + '"/>', 'p2-b') + sit('happy', { feet: false, hat, arms: g('', arm([61, 121, 40, 112, 27, 82], 15), 'p2-al') + g('', mir(arm([61, 121, 40, 112, 27, 82], 15), 200), 'p2-ar') }));
+  // 从大礼盒里蹦出来：举着两只手、盒盖顶在头上（盖子没粘在头上：p2-lid 自己会飞起来、落回来，见 hopper；新手五天乐的宣传弹窗，gongzhu-new-pv.js 拿去和盒子拼）。只给里面的图，200×186 格；没画脚，身子往下多画一截，蹦到最高时才不会露底
+  S.yay = (hat) => lively('yay', g('', '<path d="M51 141V214H149V141" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="' + RIMW + '"/>', 'p2-b') + sit('happy', { feet: false, hat: g('', hat || '', 'p2-lid'), arms: g('', arm([61, 121, 40, 112, 27, 82], 15), 'p2-al') + g('', mir(arm([61, 121, 40, 112, 27, 82], 15), 200), 'p2-ar') }));
   S.redeem = () => hug(g('', coin(66, 105, 68), 'gzrd-big'), [[4, 140, 34], [28, 153, 24], [164, 144, 30], [149, 157, 20]].map((c, i) => '<g class="gzrd-c" style="--i:' + i + '">' + coin(...c) + '</g>').join('') + TW());
   // 进度回来了：抱着自己那一手牌。三张牌同一个牌面，只是转了角度（用户 12-22）
   S.save = (cls) => {
     const card = (r, s) => g('rotate(' + r + ' 100 196)', '<rect x="79" y="104" width="42" height="58" rx="6.500" fill="' + CREAM + '" stroke="' + L + '" stroke-width="2.200"/>' + g('translate(100 126)', s));
-    return svg(shadow() + lively('hug', sit('happy', { front: limbs([60, 121, 36, 142, 74, 160]) + card(-31, '<path transform="scale(1.15)" d="' + HEART + '" fill="' + RED + '"/>') + card(31, '<path d="M0-12.400 9.400 0 0 12.400-9.400 0Z" fill="' + RED + '"/>') + card(0, '<path transform="scale(1.15)" d="' + SPADE + '" fill="#2a1f24"/>'), arms: hoof(76, 163, -38, 1) + hoof(124, 163, 38, 1), grip: 1 })) + check(174, 158, 14) + TW(), cls);
+    return svg(shadow() + lively('sit', sit('happy', { front: limbs([60, 121, 36, 142, 74, 160]) + card(-31, '<path transform="scale(1.15)" d="' + HEART + '" fill="' + RED + '"/>') + card(31, '<path d="M0-12.400 9.400 0 0 12.400-9.400 0Z" fill="' + RED + '"/>') + card(0, '<path transform="scale(1.15)" d="' + SPADE + '" fill="#2a1f24"/>'), arms: hoof(76, 163, -38, 1) + hoof(124, 163, 38, 1), grip: 1 })) + check(174, 158, 14) + TW(), cls);
   };
   // 抱着自己那张真会员卡（card = GongzhuShopPv.card()；data-cd 留给「进度回来了」翻面用）
   S.member = (card) => {
@@ -218,19 +218,23 @@
 
   /* ── 救济粮：下巴搁在碗边、两只小蹄子从碗后面搭过来勾着碗的内壁，水汪汪地看着你（用户 2026-12-25：扁平版胳膊圈在碗里，没有原来那种勾着碗的可怜劲了）。
    * n = 碗里几枚猪币（不给 = 没领到 0 枚 / 领够了一碗）；had = 刚领之前就有几枚；drop = 刚领到，新的几枚从上面落进来，够了（full）猪才抬起头笑。
-   * 图层：猪 → 碗口 → 蹄子 → 猪币 → 碗身前半 ── */
-  const PILE = [[60, 104, 27], [113, 104, 27], [86, 99, 28], [71, 110, 25], [104, 110, 25]], FILL = [3, 4, 0, 1, 2];   // FILL：先落碗底靠前的，再落后排
+   * 碗口是斜着往下看的，所以猪币也都躺着画：压扁、看得见币边、底下有影子，靠前的被碗沿挡住（用户 2026-12-26：正对着人的圆币「像是贴图，而不是真的在盘子里边」）。
+   * 图层：猪 → 碗里 → 蹄子 → 猪币 → 碗身前半 ── */
+  const PILE = [[73, 125, 32, .5, 24, 2], [128, 123, 32, .5, -22, 4], [90, 131, 34, .4, -7, 0], [115, 129.5, 33, .42, 9, 1], [103, 121.5, 34, .4, -3, 3], [82, 115.5, 32, .44, 10, 4], [120, 114.5, 32, .44, -9, 4], [100, 107.5, 33, .46, 3, 4]];   // [x, y, 多宽, 压多扁, 歪几度, 第几枚落进来]，从里到外、从下到上；第 5 枚（4）落的是一小把，碗就满了
+  const lay = (x, y, w, q, r) => { const R = w / 2, e = (k, o) => '<ellipse rx="' + f(R * k) + '" ry="' + f(R * k * q) + '" ' + o + '/>', t = f(R * .3);
+    return g('translate(' + x + ' ' + y + ') rotate(' + r + ')', '<path d="M' + f(-R) + ' 0V' + t + 'A' + f(R) + ' ' + f(R * q) + ' 0 0 0 ' + f(R) + ' ' + t + 'V0Z" fill="#cf9f42" stroke="' + GOLD_D + '" stroke-width="1.600" stroke-linejoin="round"/>' + e(1, 'fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="1.600"') +
+      e(.74, 'fill="none" stroke="#f7e2a6" stroke-width="1.400"') + e(.46, 'fill="#d6a443" stroke="' + GOLD_D + '" stroke-width="1.100"') + '<g fill="#7c5a1c"><ellipse cx="' + f(-R * .17) + '" rx="' + f(R * .085) + '" ry="' + f(R * .2 * q) + '"/><ellipse cx="' + f(R * .17) + '" rx="' + f(R * .085) + '" ry="' + f(R * .2 * q) + '"/></g>'); };
   const paw = g('translate(60 112) rotate(-8)', '<path d="M-10.500 1V-5a10.500 10.500 0 0 1 21 0V5a10.500 8.500 0 0 1-21 0Z" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="' + RIMW + '"/><path d="M-10.500 2q10.500-4.500 21 0V5a10.500 8.500 0 0 1-21 0Z" fill="' + HOOF + '" stroke="' + HOOF + '" stroke-width="' + RIMW + '" stroke-linejoin="round"/><path d="M0 6.500V13" ' + st(2, '#7d3b4e') + '/>');
   S.relief = (full, drop, n, had) => {
     n = n == null ? (full ? 5 : 0) : n; had = drop ? had || 0 : n;
     const hd = (m, y) => headAt(head(m), 100, y, .96), turn = drop && full;   // turn：两张脸对齐叠着，笑脸在上面显出来，整个头往上抬
     const sad = g(turn ? 'translate(0 -12)' : '', g('', hd('beg', 66) + '<path class="gzart-tear" d="M74 70q-4 6-4 9a4 4 0 0 0 8 0q0-3-4-9Z" fill="#7fb6e0"/>', 'gzart-sigh')), happy = g('', hd('happy', 54));
     return svg((turn ? '<g style="--w:' + f(0.5 + (n - had - 1) * 0.12) + 's">' : '<g>') + shadow() +   // --w：等猪币都落完再笑
-      g('translate(0 -7)', (full ? (h) => lively('glee', h, turn ? 1.1 + (n - had - 1) * 0.12 : 0) : (h) => h)(sit('', { feet: false, heads: g('translate(0 7)', turn ? g('', g('', sad, 'gzart-was') + g('', happy, 'gzart-now'), 'gzart-up') : full ? happy : sad), arms: '' }))) +
-      '<path d="M78 166h44l4 10H74Z" fill="#8e2a20"/><ellipse cx="100" cy="121" rx="63" ry="12" fill="#f6e8cf" stroke="#7a2018" stroke-width="2.600"/><ellipse cx="100" cy="123.500" rx="55" ry="8.500" fill="#e2cfae"/>' + paw + mir(paw, 200) +
-      PILE.map(([x, y, w], i) => { const k = FILL.indexOf(i); return k >= n ? '' : '<g' + (k >= had ? ' class="gzart-drop" style="--i:' + (k - had) + '"' : '') + '>' + coin(x, y, w) + '</g>'; }).join('') +
-      '<path d="M37 121C39 153 62 171 100 171S161 153 163 121C159 129.500 133 133 100 133S41 129.500 37 121Z" fill="' + RED + '" stroke="#7a2018" stroke-width="2.600" stroke-linejoin="round"/>' +
-      '<path d="M43 134c14 6 36 8 57 8s43-2 57-8" ' + st(3, '#f3d9a0') + '/>' + g('translate(100 156)', '<ellipse rx="12" ry="8" fill="#f3d9a0"/><g fill="' + RED + '"><ellipse cx="-4.300" rx="2" ry="3.200"/><ellipse cx="4.300" rx="2" ry="3.200"/></g>') +
+      g('translate(0 -7)', (full ? (h) => lively('sit', h) : (h) => h)(sit('', { feet: false, heads: g('translate(0 7)', turn ? g('', g('', sad, 'gzart-was') + g('', happy, 'gzart-now'), 'gzart-up') : full ? happy : sad), arms: '' }))) +
+      '<path d="M78 166h44l4 10H74Z" fill="#8e2a20"/><ellipse cx="100" cy="124" rx="63" ry="16.500" fill="#f6e8cf" stroke="#7a2018" stroke-width="2.600"/><path d="M41 126C48 117 70 113.500 100 113.500S152 117 159 126C150 136 128 141 100 141S50 136 41 126Z" fill="#e6d3b1"/><ellipse cx="100" cy="133" rx="42" ry="8" fill="#d6bf96"/>' + paw + mir(paw, 200) +
+      PILE.map(([x, y, w, q, r, k], i) => (k >= n ? '' : '<g' + (k >= had ? ' class="gzart-drop" style="--i:' + f(k - had + (k > 3 ? (i % 4) * .3 : 0)) + '"' : '') + '><ellipse class="gzart-dsh" cx="' + (x + 1) + '" cy="' + f(y + w * .2) + '" rx="' + f(w * .56) + '" ry="' + f(w * .56 * q) + '" fill="#7a4a1c" opacity=".22" transform="rotate(' + r + ' ' + x + ' ' + y + ')"/>' + lay(x, y, w, q, r) + '</g>')).join('') +
+      '<path d="M37 124C39 154 62 171 100 171S161 154 163 124C159 134.500 133 140.500 100 140.500S41 134.500 37 124Z" fill="' + RED + '" stroke="#7a2018" stroke-width="2.600" stroke-linejoin="round"/>' +
+      '<path d="M42 137c13 7.500 36 10 58 10s45-2.500 58-10" ' + st(3, '#f3d9a0') + '/>' + g('translate(100 159)', '<ellipse rx="11" ry="7" fill="#f3d9a0"/><g fill="' + RED + '"><ellipse cx="-4" rx="1.900" ry="2.900"/><ellipse cx="4" rx="1.900" ry="2.900"/></g>') +
       (full ? g('', TW(), turn ? 'gzart-now' : '') : '') + '</g>');
   };
 
@@ -261,20 +265,13 @@
   /* ── 学完教程：歪戴学士帽、抱着毕业证 ── */
   S.cap = () => {
     const hat = g('translate(95 21) rotate(14) scale(.74)', g('', '<path d="M-26 2v13q26 12 52 0V2Z" fill="#2b2722"/><path d="M0-19 50-1 0 17-50-1Z" fill="#3a332b"/><path d="M0-1 38 5" ' + st(2.8, '#d8b25a') + '/><g class="p2-ts"><path d="M38 5V27" ' + st(2.8, '#d8b25a') + '/><path d="M34 25h8l2.500 13h-13Z" fill="#d8b25a"/></g><circle cy="-1" r="3.600" fill="#d8b25a"/>', 'gz-cap-hat'));
-    return svg(shadow() + '<g class="gz-cap-pig">' + lively('cap', sit('happy', { hat, front: g('translate(100 143) rotate(-7)', '<rect x="-39" y="-11" width="78" height="22" rx="9" fill="#fbf1df" stroke="#a98a5c" stroke-width="2.200"/><ellipse cx="39" rx="5.500" ry="11" fill="#efe0c4" stroke="#a98a5c" stroke-width="2.200"/><path d="M39-4.500a2.600 4.500 0 1 1-.1 0" ' + st(1.6, '#a98a5c') + '/><path d="M-6-11.500H6V11.500H-6Z" fill="' + RED + '"/><path d="M0 2-9 21-2.500 17.500 0 23.500 2.500 17.500 9 21Z" fill="#9c2f24"/><circle r="8" fill="' + RED + '" stroke="#9c2f24" stroke-width="1.600"/><circle r="3.600" fill="#f3d9a0"/>'), hold: [61, 119, 40, 133, 64, 146] })) + '</g>' + TW('gz-cap-star', '#d6b06a'));
+    return svg(shadow() + '<g class="gz-cap-pig">' + lively('sit', sit('happy', { hat, front: g('translate(100 143) rotate(-7)', '<rect x="-39" y="-11" width="78" height="22" rx="9" fill="#fbf1df" stroke="#a98a5c" stroke-width="2.200"/><ellipse cx="39" rx="5.500" ry="11" fill="#efe0c4" stroke="#a98a5c" stroke-width="2.200"/><path d="M39-4.500a2.600 4.500 0 1 1-.1 0" ' + st(1.6, '#a98a5c') + '/><path d="M-6-11.500H6V11.500H-6Z" fill="' + RED + '"/><path d="M0 2-9 21-2.500 17.500 0 23.500 2.500 17.500 9 21Z" fill="#9c2f24"/><circle r="8" fill="' + RED + '" stroke="#9c2f24" stroke-width="1.600"/><circle r="3.600" fill="#f3d9a0"/>'), hold: [61, 119, 40, 133, 64, 146] })) + '</g>' + TW('gz-cap-star', '#d6b06a'));
   };
 
-  /* ───── 会动的猪（用户 2026-12-26：签到成功那只蹦起来「像一个氢气球，不像真实的物体」）─────
-   * 原来是整张图用 CSS 匀匀地上下平移。现在和复盘页那两只同一个道理（gongzhu-review.js 的 rig）：蹲一下 → 蹬地 → 抛物线 → 落地压扁再弹起来，跳两三下歇口气。
-   * 脚着地时钉在地上，只有身子往下压；头、耳朵、尾巴、抱着的东西、帽穗各是一根弹簧，被身子拽着慢半拍。单位都是插画的格子。
-   * 以后让猪动起来都照这个来：离地的按重力走，没离地的绕着地面 / 脖子动，别整张图或整个头上下平移 */
+  /* ───── 会动的猪（用户 2026-12-26：签到成功那只蹦起来「像一个氢气球，不像真实的物体」；改成真跳以后又说「坐着跳起来是一件很诡异的事情」「动的幅度有点太大了，太闹腾」）─────
+   * 所以：坐着的一律不离地，只喘气、慢慢歪头看看（sitter）；站着的才小小一蹦，按重力走（hopper，同复盘页 gongzhu-review.js 的 rig）；幅度宁小勿大。
+   * 头、耳朵、尾巴、抱着的东西各是一根弹簧，被身子拽着慢半拍。单位都是插画的格子。别整张图或整个头上下平移 */
   const GR = 1400, EARS = 'path[d^="M22 54"], path[d^="M24.500 48"]';
-  const HOP = {   // hops 每一串跳多高；rest 歇多久；dip 蹲多深；wait 出来以后等多久；side 左右挪多少
-    hug: { hops: [[15, 22], [19], [14, 17, 24]], rest: [1.2, 1.5, 1.1], dip: 9, wait: 0.5, side: 1 },
-    cap: { hops: [[14, 19], [17]], rest: [1.5, 1.9], dip: 8, wait: 1.5, side: 0.8 },   // 等帽子落稳
-    glee: { hops: [[6, 9, 7], [10]], rest: [1, 1.4], dip: 5, wait: 0.4, side: 0 },       // 扒着碗沿，只能小蹦
-    yay: { hops: [[10, 15], [13]], rest: [1.1, 1.4], dip: 7, wait: 1.7, side: 0 },       // 在礼盒里，等出场演完
-  };
   // 一根弹簧：hz = 多快，z = 多快停下来，gain = 被身子拽得多厉害
   const spring = (hz, z, gain) => { const w = 2 * Math.PI * hz; let x = 0, v = 0; return (dt, a) => { v += (gain * a - w * w * x - 2 * z * w * v) * dt; x += v * dt; return x; }; };
   const lim = (x, m) => m * Math.tanh(x / m), ease = (q) => q * q * (3 - 2 * q), put = (L, t) => L.forEach((e) => e.setAttribute('transform', t)), rot = (a, p) => 'rotate(' + a.toFixed(2) + ' ' + p + ')';
@@ -282,84 +279,98 @@
     const q = (s) => [...el.querySelectorAll(s)], K = { ear: spring(3.4, 0.24, 2.1), tail: spring(3, 0.26, 2.4), head: spring(4.4, 0.34, 0.9), held: spring(6.5, 0.42, 0.7), tas: spring(1.9, 0.16, 1.1), soft: spring(4.8, 0.3, 0.008) };
     const E = { b: q('.p2-b'), ft: q('.p2-ft > g'), hd: q('.p2-head'), fr: q('.p2-fr'), tl: q('.p2-tl'), ts: q('.p2-ts'), ear: q(EARS) };
     const o = { ear: 0, tail: 0, head: 0, held: 0, tas: 0, soft: 0 };
+    const tall = (c, v, br) => 1 - 0.8 * c / 76 + 0.045 * Math.min(1, Math.abs(v) / 260) - lim(o.soft, 0.06) + 0.016 * br, top = (y, sy) => (172 - y) * (1 - sy);   // 身子这会儿拉长 / 压扁到几成；某一高度跟着沉下去多少
+    const neck = (c, v, br) => top(108, tall(c, v, br)) + 0.25 * c + lim(o.head, 8);
     return {
       feel(dt, a) { for (const k in K) o[k] = K[k](dt, a); },
-      // c = 踩着地压下去多少；v = 这会儿多快（快的时候身子拉长一点）；br = 喘气 0–1；tip = 头歪几度；up = 离地的程度 0–1
-      pose(c, v, br, tip, up, dy) {
-        const sy = 1 - 0.8 * c / 76 + 0.045 * Math.min(1, Math.abs(v) / 260) - lim(o.soft, 0.06) + 0.016 * br, sx = 1 + (1 - sy) * 0.6, top = (y) => (172 - y) * (1 - sy), hd = lim(o.head, 8), n = (x) => x.toFixed(3);
+      neck,   // 头比站直时低多少
+      // c = 踩着地压下去多少；v = 这会儿多快（快的时候身子拉长一点）；br = 喘气 0–1；tip = 头歪几度；dx = 头往旁边探多少
+      pose(c, v, br, tip, dx) {
+        const sy = tall(c, v, br), sx = 1 + (1 - sy) * 0.6, n = (x) => x.toFixed(3);
         put(E.b, 'translate(' + n(100 * (1 - sx)) + ' ' + n(172 * (1 - sy)) + ') scale(' + sx.toFixed(4) + ' ' + sy.toFixed(4) + ')');
-        put(E.hd, 'translate(' + (dy || 0) + ' ' + n(top(108) + 0.25 * c + hd) + ') ' + rot(tip, '100 108'));
-        put(E.fr, 'translate(0 ' + n(top(140) + 0.1 * c + lim(o.held, 5)) + ')');
+        put(E.hd, 'translate(' + n(dx || 0) + ' ' + n(neck(c, v, br)) + ') ' + rot(tip, '100 108'));
+        put(E.fr, 'translate(0 ' + n(top(140, sy) + 0.1 * c + lim(o.held, 5)) + ')');
         E.ear.forEach((e) => e.setAttribute('transform', rot(-lim(o.ear, 24), '31 44')));
         put(E.tl, rot(-lim(o.tail, 26), '143 156')); put(E.ts, rot(lim(o.tas, 34), '38 5'));
-        E.ft.forEach((e, i) => { const d = i ? -1 : 1; e.setAttribute('transform', 'translate(0 ' + n(2.6 * up) + ') ' + rot(11 * d * up, (i ? 134 : 66) + ' 160')); });
       },
+      feet(t) { put(E.ft, t); },
     };
   }
-  function hopper(el, C) {
-    const P = parts(el), sh = el.ownerSVGElement.querySelector('.p2-sh'), S0 = sh && ['cx', 'rx', 'ry'].map((k) => +sh.getAttribute(k)), wait = +el.dataset.wait || C.wait;
-    let Q = [], n = 0, sp = 0, x = 0, dx = 0, Y = 0, V = 0, T = 0, t = 0, fly = -1, dir = 0, still = 1;
-    // 排一串：[时长, 这一刻身子在哪（往上为正；负的 = 脚踩着地、身子往下压了多少）, 是不是在空中, 横着挪到哪]
+  // 坐着的 / 扒着碗的：喘气；隔一会儿把头歪到一边看看，身子跟着斜一点点，停一停再换一边。屁股和脚不动
+  function sitter(el) {
+    const P = parts(el), W = [[1.5, 0], [2.4, -1], [2.1, 0.8], [2, 0], [2.4, 1], [1.9, -0.7]];   // [停多久, 往哪边歪]
+    const H = 2 * Math.PI * 0.85, B = 2 * Math.PI * 0.6; let T = 0, t = 0, i = 0, tip = 0, tv = 0, lean = 0, lv = 0;
+    return {
+      step(dt) {
+        T += dt; t += dt; if (t > W[i][0]) { t = 0; i = (i + 1) % W.length; }
+        const a = (3.2 * W[i][1] - tip) * H * H - 1.7 * H * tv; tv += a * dt; tip += tv * dt;
+        lv += ((0.9 * W[i][1] - lean) * B * B - 1.9 * B * lv) * dt; lean += lv * dt;
+        P.feel(dt, 4 * a);   // 头一动，耳朵、尾巴、帽穗跟着晃一下
+      },
+      draw() { el.setAttribute('transform', rot(lean, '100 172')); P.feet(rot(-lean, '100 172')); P.pose(0, 0, 0.5 - 0.5 * Math.cos(T * 1.9), tip); },
+    };
+  }
+  /* 礼盒里站着的那只（S.yay）：蹲一下 → 蹬 → 小小一蹦 → 落回来，歇一会儿再来。
+   * 头顶的盒盖是另一件东西（用户 2026-12-26：「礼盒顶和猪并没有粘在一起啊」）：平时搁在头上，猪一蹬把它抛起来，它自己按重力走，猪落了它才落，磕一下、晃两晃 */
+  function hopper(el) {
+    const P = parts(el), lid = el.querySelector('.p2-lid'), HOPS = [5, 4], REST = [2.2, 2.8], DIP = 3.5, TOSS = 105, UPK = 1 / 0.88;   // TOSS = 盖子最多被抛多快（高出头顶约 4 格）；盖子画在头的格子里，头缩到 .88
+    let Q = [[1.7, () => 0]], n = 0, Y = 0, V = 0, T = 0, t = 0, still = 1, hy = 0, ly = 0, lv = 0, r = 0, rv = 0, on = true;   // 先等出场演完
+    // 排一蹦：[时长, 这一刻身子在哪（往上为正；负的 = 脚踩着地、身子往下压了多少）, 是不是在空中]
     function plan() {
-      const hs = C.hops[n % C.hops.length], A = C.dip, y0 = Y;
-      if (!n) Q.push([wait, () => 0]);
-      Q.push([0.24, (t) => y0 + (-A - y0) * ease(t / 0.24)]);                                     // 蹲
-      hs.forEach((h, i) => {
-        const v = Math.sqrt(2 * GR * h), a = A * (i ? 0.85 + 0.15 * h / hs[i - 1] : 1), to = [4, -3, 2, -4, 0][sp++ % 5] * C.side, nx = hs[i + 1], b = nx ? A * (0.85 + 0.15 * nx / h) : 0;
-        Q.push([Math.PI / 2 * a / v, (t) => -a * Math.cos(v / a * t)]);                           // 蹬
-        Q.push([2 * v / GR, (t) => v * t - GR * t * t / 2, 1, to]);                               // 飞
-        if (nx) Q.push([Math.PI / 2 * b / v, (t) => -b * Math.sin(v / b * t)]);                   // 落地接着跳
-        else { const w = v / (A * 1.4), r = C.rest[n % C.rest.length]; Q.push([0.5 + r, (t) => -A * 1.4 * Math.exp(-t / 0.15) * Math.sin(w * t)]); }   // 最后一下：晃两晃停住
-      });
-      n++;
+      const h = HOPS[n % 2], v = Math.sqrt(2 * GR * h), w = v / (DIP * 1.3);
+      Q.push([0.26, (t) => -DIP * ease(t / 0.26)], [Math.PI / 2 * DIP / v, (t) => -DIP * Math.cos(v / DIP * t)], [2 * v / GR, (t) => v * t - GR * t * t / 2, 1],
+        [0.5 + REST[n++ % 2], (t) => -DIP * 1.3 * Math.exp(-t / 0.13) * Math.sin(w * t)]);
     }
     return {
       step(dt) {
         T += dt; t += dt;
-        for (;;) { if (!Q.length) plan(); if (t < Q[0][0]) break; const q = Q.shift(); t -= q[0]; if (q[2]) x = q[3]; }
-        const q = Q[0], y = q[1](t), v = (y - Y) / dt, a = Math.max(-5e3, Math.min(6e3, (v - V) / dt)); Y = y; V = v;
-        fly = q[2] ? t / q[0] : -1; dir = q[2] ? q[3] - x : dir; dx = q[2] ? x + (q[3] - x) * fly : x;
+        for (;;) { if (!Q.length) plan(); if (t < Q[0][0]) break; t -= Q.shift()[0]; if (Q[0] && Q[0][2]) rv += n % 2 ? 45 : -45; }   // 起跳那一下盖子被顶歪一点
+        const y = Q[0][1](t), v = (y - Y) / dt, a = Math.max(-5e3, Math.min(6e3, (v - V) / dt)); Y = y; V = v;
         still += ((Math.abs(V) < 3 && Math.abs(Y) < 0.6 ? 1 : 0) - still) * Math.min(1, dt * 5);   // 歇着的时候才看得出喘气
         P.feel(dt, a);
+        const h1 = Math.max(0, Y) - P.neck(Math.max(0, -Y), V, this.br()), hv = (h1 - hy) / dt; hy = h1;
+        const was = on; lv -= GR * dt; ly += lv * dt; on = ly <= hy;
+        if (on) { const hit = hv - lv; ly = hy; if (!was && hit > 40) { rv += (r > 0 ? -1 : 1) * Math.min(60, hit * 0.4); lv = Math.min(65, 0.3 * hit); } else lv = Math.min(TOSS, hv); }   // 落回头上：弹一小下、往另一边歪一下
+        rv += (on ? -r * 420 - rv * 9 : -r * 60) * dt; r += rv * dt;
       },
+      br() { return still * (0.5 - 0.5 * Math.cos(T * 1.9)); },
       draw() {
-        const up = fly >= 0, h = up ? Y : 0, air = up ? Math.sin(Math.PI * fly) : 0;
-        el.setAttribute('transform', 'translate(' + dx.toFixed(2) + ' ' + (-h).toFixed(2) + ') ' + rot(Math.sign(dir) * 2.4 * air * C.side, '100 150'));
-        P.pose(up ? 0 : -Y, V, still * (0.5 - 0.5 * Math.cos(T * 1.9)), 1.6 * Math.sin(T * 1.1) - Math.sign(dir) * 2 * air * C.side, air);
-        if (sh) { const z = up ? 1 / (1 + 0.013 * h) : 1 + 0.005 * Math.max(0, -Y); sh.setAttribute('cx', (S0[0] + dx).toFixed(2)); sh.setAttribute('rx', (S0[1] * z).toFixed(2)); sh.setAttribute('ry', (S0[2] * z).toFixed(2)); }
+        el.setAttribute('transform', 'translate(0 ' + (-Math.max(0, Y)).toFixed(2) + ')');
+        P.pose(Math.max(0, -Y), V, this.br(), 1.6 * Math.sin(T * 1.1));
+        if (lid) lid.setAttribute('transform', 'translate(0 ' + ((hy - ly) * UPK).toFixed(2) + ') ' + rot(lim(r, 8), '97 21'));
       },
     };
   }
-  // 广告牌后面那只：趴着喘两口气 → 扒着牌子撑起来 → 歪头看看左边、右边 → 松劲落回去。点一下（.is-mad）：往上一蹿
+  // 广告牌后面那只：趴着喘两口气 → 扒着牌子慢慢撑起来一点 → 歪头看看左边、右边 → 松劲落回去。点一下（.is-mad）：往上一蹿
   function peeker(el) {
-    const P = parts(el), btn = el.closest('.gzad-art'), UP = 11;
+    const P = parts(el), btn = el.closest('.gzad-art'), UP = 6;
     let Q = [], t = 0, T = 0, Y = 0, V = 0, tip = 0, dx = 0, n = 0, mad = false, tr = 0, xr = 0;
     const go = (d, y1, r1, x1) => { const s = {}; Q.push([d, (q) => { if (!('y' in s)) { s.y = Y; } return s.y + (y1 - s.y) * ease(q / d); }, r1, x1]); };
     const drop = (y0, v0) => {   // 从 y0 按重力落回牌子上，再晃两晃
-      const T1 = (v0 + Math.sqrt(v0 * v0 + 2 * GR * y0)) / GR, v = GR * T1 - v0, A = Math.min(6, 2 + v / 60), w = v / A;
+      const T1 = (v0 + Math.sqrt(v0 * v0 + 2 * GR * y0)) / GR, v = GR * T1 - v0, A = Math.min(4, 1 + v / 60), w = v / A;
       Q.push([T1, (q) => y0 + v0 * q - GR * q * q / 2, 0, 0], [1, (q) => -A * Math.exp(-q / 0.13) * Math.sin(w * q), 0, 0]);
     };
     function plan() {
       const s = n++ % 2 ? -1 : 1;
-      Q.push([n > 1 ? 1.3 : 0.9, () => 0, 0, 0]); go(0.2, -2.5, 0, 0); go(0.34, UP + 1.5, -3 * s, -1 * s); go(0.2, UP, -7 * s, -3 * s); Q.push([0.75, () => UP, -7 * s, -3 * s]);
-      Q.push([0.9, () => UP, 7 * s, 3 * s]); go(0.14, UP + 1.5, 3 * s, 1 * s); drop(UP + 1.5, 0);
+      Q.push([n > 1 ? 1.9 : 1.1, () => 0, 0, 0]); go(0.24, -1.5, 0, 0); go(0.46, UP, -2 * s, -0.6 * s); Q.push([1.2, () => UP, -4 * s, -1.6 * s]);
+      Q.push([1.4, () => UP, 4 * s, 1.6 * s]); go(0.16, UP + 0.6, 1.5 * s, 0.5 * s); drop(UP + 0.6, 0);
     }
     return {
       step(dt) {
         const m = !!btn && btn.classList.contains('is-mad');
-        if (m && !mad) { Q = []; t = 0; drop(Math.max(0, Y), 165); Q.push([0.6, () => 0, 0, 0]); }   // 吓一跳
+        if (m && !mad) { Q = []; t = 0; drop(Math.max(0, Y), 125); Q.push([0.6, () => 0, 0, 0]); }   // 吓一跳
         mad = m; T += dt; t += dt;
         for (;;) { if (!Q.length) plan(); if (t < Q[0][0]) break; t -= Q.shift()[0]; }
         const q = Q[0], y = q[1](t), v = (y - Y) / dt, a = Math.max(-5e3, Math.min(6e3, (v - V) / dt)); Y = y; V = v;
-        tr += ((q[2] - tip) * 190 - tr * 25) * dt; tip += tr * dt; xr += ((q[3] - dx) * 190 - xr * 25) * dt; dx += xr * dt;   // 转头：慢起慢停，不是一下子扭过去
+        tr += ((q[2] - tip) * 90 - tr * 17) * dt; tip += tr * dt; xr += ((q[3] - dx) * 90 - xr * 17) * dt; dx += xr * dt;   // 转头：慢起慢停，不是一下子扭过去
         P.feel(dt, a);
       },
-      draw() { el.setAttribute('transform', 'translate(0 ' + (-Math.max(0, Y)).toFixed(2) + ')'); P.pose(Math.max(0, -Y), V, 0.5 - 0.5 * Math.cos(T * 2), tip, 0, dx.toFixed(2)); },
+      draw() { el.setAttribute('transform', 'translate(0 ' + (-Math.max(0, Y)).toFixed(2) + ')'); P.pose(Math.max(0, -Y), V, 0.5 - 0.5 * Math.cos(T * 2), tip, dx); },
     };
   }
   function live(el) {
     if (el.__on) return;
-    const k = el.dataset.hop, r = el.__r = el.__r || (k === 'peek' ? peeker(el) : hopper(el, HOP[k])); let last = 0, i = 0;
+    const r = el.__r = el.__r || { sit: sitter, yay: hopper, peek: peeker }[el.dataset.hop](el); let last = 0, i = 0;
     el.__on = 1;
     const run = (now) => {
       if (!el.isConnected || (++i % 30 === 0 && !el.getClientRects().length)) { el.__on = 0; return; }   // 弹窗关了 / 藏起来了就停；再露面时那段空动画会重新叫它
@@ -381,25 +392,25 @@
 @keyframes p2-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.08); } }
 .p2-ear { transform-box: fill-box; transform-origin: 90% 90%; animation: p2-ear 4.2s ease-in-out infinite; }
 @keyframes p2-ear { 0%, 60%, 72%, 100% { transform: none; } 64% { transform: rotate(-7deg); } 68% { transform: rotate(3deg); } }
-/* 坐着不跳的：喘气 = 身子绕着地面鼓起来一点、头被胸口托着走，再绕着脖子歪一歪、停一停。别让头自己上下平移，那样看着是飘的（用户 2026-12-26） */
+/* 没有脚本的：喘气 = 身子绕着地面鼓起来一点、头被胸口托着走，再绕着脖子歪一歪、停一停。别让头自己上下平移，那样看着是飘的（用户 2026-12-26） */
 :is(.p2-art, .gzid-ok-pw) .p2-b { transform-origin: 100px 172px; animation: p2-br 3.8s ease-in-out infinite; }
 :is(.p2-art, .gzid-ok-pw) .p2-head { transform-origin: 100px 108px; animation: p2-up 3.8s ease-in-out infinite, p2-tilt 7.6s ease-in-out infinite; }
 :is(.p2-art, .gzid-ok-pw) .p2-head.is-stiff { animation: p2-up 3.8s ease-in-out infinite; }
 @keyframes p2-br { 0%, 62%, 100% { transform: none; } 28%, 34% { transform: scale(1.007, 1.017); } }
 @keyframes p2-up { 0%, 62%, 100% { transform: none; } 28%, 34% { transform: translateY(-1.1px); } }
 @keyframes p2-tilt { 0%, 14%, 94%, 100% { rotate: 0deg; } 21%, 44% { rotate: -2.6deg; } 53%, 86% { rotate: 2.2deg; } }
-/* 会跳的那几只：整套动作由上面的脚本每帧算，这里只放一段空动画，插画一插进页面它就开跑（系统关了动画就不会跑） */
+/* 自己会动的那几只（p2-hop）：整套动作由上面的脚本每帧算，这里只放一段空动画，插画一插进页面它就开跑（系统关了动画就不会跑） */
 .p2-hop { animation: p2-on 1ms; } @keyframes p2-on { to { visibility: visible; } }
 .p2-art .p2-hop :is(.p2-b, .p2-head) { animation: none; transform-origin: 0 0; }
 .p2-push, .p2-btn, .p2-turn { transform-box: view-box; animation: p2-push 2.8s cubic-bezier(.4, 0, .3, 1) infinite; }
 .p2-btn { transform-origin: 100px 152px; animation-name: p2-btn; }
 .p2-turn { transform-origin: 0 0; animation-name: p2-turn; }
-@keyframes p2-push { 0%, 40%, 76%, 100% { transform: none; } 48% { transform: translateY(-4px); } 55%, 61% { transform: translateY(9px); } 69% { transform: translateY(-2px); } }
+@keyframes p2-push { 0%, 40%, 76%, 100% { transform: none; } 48% { transform: translateY(-2px); } 55%, 61% { transform: translateY(9px); } 69% { transform: translateY(-1px); } }
 @keyframes p2-btn { 0%, 49%, 72%, 100% { transform: none; } 55%, 61% { transform: scaleY(.78); } 67% { transform: scaleY(1.04); } }
 @keyframes p2-turn { 0%, 56% { transform: none; } 92%, 100% { transform: rotate(360deg); } }
 /* 走路：迈一步身子起落一次（和腿同一拍），起来越来越慢、落下越来越快；腿迈多大、多快正好等于往前走的速度，脚底不打滑 */
 .p2-bob { animation: p2-bob .36s infinite; }
-@keyframes p2-bob { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 50% { transform: translateY(-2.6px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } }
+@keyframes p2-bob { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 50% { transform: translateY(-1.8px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } }
 .p2-la, .p2-lb { transform-box: fill-box; transform-origin: 50% 10%; }
 .p2-run .p2-la { animation: p2-leg .36s ease-in-out infinite alternate; }
 .p2-run .p2-lb { animation: p2-leg .36s ease-in-out infinite alternate-reverse; }
@@ -409,9 +420,9 @@
 .p2-go { animation: p2-go 2.9s linear infinite; }
 @keyframes p2-go { 0% { transform: translateX(-12px); opacity: 0; } 12% { opacity: 1; } 62% { opacity: 1; } 82%, 100% { transform: translateX(60px); opacity: 0; } }
 .p2-beat { animation: p2-beat 1.4s ease-in-out infinite; }
-@keyframes p2-beat { 0%, 60%, 100% { transform: none; } 15%, 40% { transform: scale(1.14); } 28% { transform: scale(1.02); } }
+@keyframes p2-beat { 0%, 60%, 100% { transform: none; } 15%, 40% { transform: scale(1.08); } 28% { transform: scale(1.01); } }
 .p2-q { animation: p2-q 2.4s ease-in-out infinite; }
-@keyframes p2-q { 0%, 100% { transform: translateY(2px) rotate(-6deg); } 50% { transform: translateY(-3px) rotate(8deg); } }
+@keyframes p2-q { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
 .p2-dots circle { animation: p2-dot 1.5s ease-in-out infinite; }
 .p2-dots circle:nth-child(2) { animation-delay: .2s; } .p2-dots circle:nth-child(3) { animation-delay: .4s; }
 @keyframes p2-dot { 0%, 60%, 100% { opacity: .35; } 30% { opacity: 1; } }
