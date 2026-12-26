@@ -965,7 +965,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     // 刷新过：没结成的那几局本机估的数补回待确认单（不然补结算之前余额显示的是打之前的数）
     if (state && state.bal != null) { let ch = false; l.forEach((x) => { const key = pkey(x); if (key && x.d && !stPend.has(key)) { stPend.set(key, addPend({ d: x.d }, true)); ch = true; } }); if (ch) emit(true); }   // 当场摆上：以前只改了数、没重画，断网打赢再刷新，左上角倒回打之前（2026-12-26 刁钻测试第十八轮）
     l.reduce((p, x) => p.then(() => {
-      const b = Object.assign({}, x), key = pkey(x);
+      const b = Object.assign({}, x); let key = pkey(x);
       delete b.t; delete b.need; delete b.d; delete b.who;
       const tk = x.need && !x.tid ? post('ticket', x.need, true).then((r) => {
         if (!r.tid) { dropPending(key); return false; }
@@ -973,6 +973,11 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         // 票（连道具）这下扣上了、服务器的数里已经有：本机估的那一笔里把这部分拿掉，别算两遍
         const paid = r.again ? 0 : (r.price || 0) + (r.items || 0), sp = stPend.get(key);
         if (sp && paid) { sp.d += paid; emit(true); }
+        // 票有了：待补单上记着票号、是谁的。刚登录补上了票（记在账号上），还没结就退出了——不改的话，再拿局号以游客身份去要，游客钱包已经并走、没钱，这局就作废了（2026-12-26 刁钻测试第十八轮）
+        const l2 = pendList(), y = l2.find((z) => pkey(z) === key);
+        if (y) { y.tid = r.tid; y.who = who(); y.d = (Number(y.d) || 0) + paid; delete y.need; pendAll(l2); }
+        if (sp) { stPend.delete(key); stPend.set(r.tid, sp); }
+        key = r.tid;
         return true;
       }) : Promise.resolve(true);
       return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => { soonI = 0; dropPending(key); }) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); else { waitRetry(e); if (netErr(e) && e.status !== 429) soonRetry(); } });
