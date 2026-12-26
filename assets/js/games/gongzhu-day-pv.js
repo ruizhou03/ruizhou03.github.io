@@ -302,7 +302,7 @@
 /* 迈一步起落一次，和腿同一拍；起来越来越慢、落下越来越快 */ .gzdy.is-walk .who svg { animation: gzdyBob .15s infinite; } @keyframes gzdyBob { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 50% { transform: translateY(-1.6px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } }
 .gzdy.is-joy .gzp-joy { display: inline; } .gzdy.is-joy .gzp-eye { display: none; }
 /* 签到：月历直接摆在地上，格子跟着屏幕高低长；主键在最底 */
-.gzmp.is-v-sign .gzmp-act.is-rw.sq { flex: none; box-sizing: border-box; width: 100%; max-width: 520px; margin: 2px auto 0; padding: 0 20px; gap: 6px; --ch: clamp(44px, 7.7vh, 72px); }
+.gzmp.is-v-sign .gzmp-act.is-rw.sq { flex: none; box-sizing: border-box; width: 100%; max-width: 520px; margin: 2px auto 0; padding: 0 20px; gap: 6px; --ch: var(--chd, clamp(44px, 7.7vh, 72px)); }
 /* 一格里日期占上面三分之二，猪币 + 数排成底下一行（2026-12-23 用户：奖励别占那么多地方；日期第一版太大太靠上，缩小、往下挪了）；没奖励的日子日期也在同一高度，一行看过去是齐的 */
 .gzmp.is-v-sign .gzmp-act.is-rw.sq > :is(i:not(.pad), button) { display: grid; grid-template-rows: 1fr 12px; place-items: center; gap: 0; aspect-ratio: auto; height: var(--ch); padding: calc(var(--ch) * .13) 0 calc(var(--ch) * .11); border-radius: 13px; }
 .gzmp.is-v-sign .gzmp-act.is-rw.sq u { position: static; align-self: center; font-size: clamp(16px, calc(var(--ch) * .32), 22px); line-height: 1; opacity: 1; }

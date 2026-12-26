@@ -1362,12 +1362,16 @@
       else requestAnimationFrame(() => requestAnimationFrame(() => panel && panel.classList.add('is-on')));
     }
     /* 矮屏（微信里的小手机）到了下旬，今天那一格在「签到」键底下、屏幕外面：看不到今天，也看不到能补签的几天，签到的猪币从屏幕外冒出来。
-     * 一打开就往下滚到今天那一排刚好露全；本来就看得见的不动（2026-12-26 刁钻测试第二十五轮） */
+     * 一打开就往下滚到今天那一排刚好露全；本来就看得见的不动（2026-12-26 刁钻测试第二十五轮）
+     * 只差一点的先把每格压矮一点、不滚：滚二三十像素，上面「第 7 天」正好被顶栏切掉一半（--chd，格子最矮 37） */
     function seeToday() {
       const now = panel.classList.contains('is-v-sign') && panel.querySelector('.is-cal .now'), ft = panel.querySelector('.gzsg-ft.is-pin'), body = panel.querySelector('.gzmp-body');
       if (!now) return;
       const d = now.getBoundingClientRect().bottom - (ft ? ft.getBoundingClientRect().top + 6 : body.getBoundingClientRect().bottom);
-      if (d > 0) body.scrollTop += Math.ceil(d);
+      if (d <= 0) return;
+      const rows = new Set([...now.parentElement.querySelectorAll('i:not(.pad), button')].map((x) => x.offsetTop).filter((y) => y <= now.offsetTop)).size, h = Math.floor(now.offsetHeight - d / rows);
+      if (h >= 37) panel.style.setProperty('--chd', h + 'px');
+      else body.scrollTop += Math.ceil(d);
     }
     function close(go) {
       if (!panel) return;
