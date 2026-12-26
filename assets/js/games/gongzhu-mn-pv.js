@@ -31,7 +31,6 @@
 .gzmn-btn::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
 .gzmn-btn svg { width: 24px; height: 24px; }
 .gzmn-btn:active { transform: translateY(2px); box-shadow: none; }
-.gz-cover:has(.gz-cover-load:not([hidden])) :is(.gzmn-btn, .gzmn-row) { opacity: 0; pointer-events: none; }
 .gz-kb-up :is(.gzmn-btn, .gzmn-row) { opacity: 0; pointer-events: none; }
 .gzmn-n { font: 700 12px/18px 'GZ Num', Georgia, serif; font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d4463a; color: #fff; text-align: center; box-sizing: border-box; font-variant-numeric: lining-nums; }
 .gzmn-row i .gzmn-n { position: absolute; top: -5px; right: -6px; box-shadow: 0 0 0 2.5px #f3eee3; }
