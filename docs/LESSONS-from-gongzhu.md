@@ -169,7 +169,7 @@
 ### 四、统一化
 | # | 拱猪的定稿 | 百变小咪 | 改法 |
 |---|---|---|---|
-| U1 | 一个名称只对应一个图标，全部从公用文件取；先列「名称 → 各处现在用的图」给用户看 | **缺** | 图标散在 12 处以上：`zhamao.js` 的 MENU_ICONS / FF_IC / LT_IC / HOST_IC / READY_IC，`zhamao-profile.js` IC，`zhamao-beta.js` FX_IC / CTR_IC，`zhamao-redeem.js` TICKET，`zhamao-wallet.js` BOT_IC / TICK，`zhamao-netui.js` ICON，`zhamao-art.js` ICON；对勾就有 4 份。做 `zhamao-icons.js`（`ZMIC`），先出对照表 |
+| U1 | 一个名称只对应一个图标，全部从公用文件取；先列「名称 → 各处现在用的图」给用户看 | **部分** | 图标散在 12 处以上：`zhamao.js` 的 MENU_ICONS / FF_IC / LT_IC / HOST_IC / READY_IC，`zhamao-profile.js` IC，`zhamao-beta.js` FX_IC / CTR_IC，`zhamao-redeem.js` TICKET，`zhamao-wallet.js` BOT_IC / TICK，`zhamao-netui.js` ICON，`zhamao-art.js` ICON；对勾就有 4 份。做 `zhamao-icons.js`（`ZMIC`），先出对照表 12-26：`zhamao-icons.js`（`ZMIC`）已建、index.html 已引用，52 枚线条 + 小鱼干 / 记牌器 / ×2 / 返回四枚彩色；对照表 72 枚旧图在项目文件 `puffcat-lessons/icons/`，待用户定。各处旧图标**还没换**，等菜单 / 弹窗 / 流程几批落地后统一换 |
 | U2 | 签到、任务、兑换、宝箱、结算共用一套加货币动画：源头一压一弹，一枚枚飞出、越飞越快、不减速，落一枚余额弹一下、数字滚一截；扣钱保持原样 | **部分** | 引擎已统一（`zhamao-walletfx.js` `school` + `roll`），但各处参数各写一份（条数 / 间隔 / 时长不同），而且是「第一条落下数字一口气滚完」，不是落一条滚一截。做一个 `gain(from, to, amt)` 统一手感 |
 | U3 | 宝箱共用一套状态，玩家点了才开，货币直接飞进余额 | **不适用** | 百变小咪没有宝箱；将来任务页加阶段宝箱时照这条 |
 | U4 | 分层：弹窗、整页、飞行动画各在固定层级，飞的货币在所有弹窗之上；后开的页盖住先开的页；弹窗统一排队。信息也分层：天天用的放外面，其余进菜单 | **部分** | z-index 有 30 多种值（0–8、25–130、9999、2147483000…），档案 70、弹窗、网络卡各自定。定一张层级表（牌桌 < 封面 < 整页 < 菜单 < 弹窗 < 提示 < 飞鱼） |
@@ -211,3 +211,4 @@
 - 2026-12-25 加 37 条（拱猪网慢时主页面缺菜单键和右上角图标）；百变小咪没有这个问题。
 - 2026-12-25 加 38 条（svg 里头一直在动的零件拖累整页、费电）；百变小咪没量、没改。
 - 2026-12-26 第三轮对照（流程 / 菜单 / 弹窗 / 统一化），列「已有 / 缺 / 不适用」和五批计划，见第五节。
+- 2026-12-26 U1 图标表：新建 `assets/js/games/zhamao-icons.js`（`ZMIC.p / svg / ink / big / fish / ctr / x2 / back`），出「名称 → 各处现在用的图」对照表；旧图标暂不替换。
