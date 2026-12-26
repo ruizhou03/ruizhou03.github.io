@@ -7593,12 +7593,12 @@
       const stall = my.stallMs || 0;
       my.stallMs = 0;
       try {
-        const res = await NET.state(my.code, my.token, since, ctl.signal, my.fxSeq == null ? -1 : my.fxSeq, stall);
+        const res = await NET.state(my.code, my.token, since, ctl.signal, my.fxSeq == null ? -1 : my.fxSeq, stall, my.ps);
         fails = 0;
         if (online !== my) return;
         if (GZTIP) netCard(false);
         if (res.fxSeq != null) onFx(my, res);
-        if (res.state) showState(res.state);
+        if (res.state) { my.ps = res.state.ps; showState(res.state); }
       } catch (e) {
         if (online !== my) return;
         if (ctl.signal.aborted) continue;   // 是我嫌它卡住、自己丢掉的：马上重发，不算失败

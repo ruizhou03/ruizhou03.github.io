@@ -244,6 +244,7 @@
     // stall：上一条长轮询卡住、被我丢掉了，卡了多少毫秒（服务器记日志）
     // 只问一次现在的样子（回房间、主页面那张卡），10 秒没回音算没连上，别一直转圈。peek：只看一眼，别把我算成回到了房间（老服务器不认，照旧）
     once: (code, token, peek) => request('GET', 'state', { code, token, query: Object.assign({ since: '0' }, peek ? { peek: '1' } : {}), timeoutMs: 10000 }),
-    state: (code, token, since, signal, fx, stall) => request('GET', 'state', { code, token, query: Object.assign({ since: String(since || 0) }, fx == null ? {} : { fx: String(fx) }, stall > 0 ? { stall: String(Math.round(stall)) } : {}), signal }),
+    // ps：我手里那份视图画的是第几次「谁在线」；路上丢了一份、或者两次之间有人回来，服务器一比就知道要不要马上给新的（不带 = 首次）
+    state: (code, token, since, signal, fx, stall, ps) => request('GET', 'state', { code, token, query: Object.assign({ since: String(since || 0) }, fx == null ? {} : { fx: String(fx) }, stall > 0 ? { stall: String(Math.round(stall)) } : {}, ps ? { ps: String(ps) } : {}), signal }),
   };
 })();
