@@ -520,6 +520,8 @@ if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
 <script>if (!/[?&]gz(sw|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-sw-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
 <script>if (!/[?&]gzrot=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rot-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 安卓手机按系统的「返回」：先收起最上面那层，不再直接退出整个游戏（2026-12-26 刁钻测试第十轮，和百变小咪共用；?gzbk=0 不加载）。苹果不加载，原因见文件开头 -->
+<script>if (/Android|Harmony/i.test(navigator.userAgent) && !/[?&]gzbk=0/.test(location.search)) document.write('<script src="/assets/js/games-shell/back-key.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 自动用上新版（2026-12-22 用户：朋友手机上还是二三十天前的样子；?gzfresh=0 关，只管当前标签页）：开着的页面自己发现有新版，后台下好，
      只在离开一阵再切回来、停在主页面时换上，人在跟前（打牌、点着主页面）绝不刷新。做法见 game-fresh.js；下面这份清单（每个文件的内容指纹，scripts/offline/gen-game-versions.js 生成）
      给 sw.js 用：没改过的文件不重下、整套存齐断网能玩 -->
