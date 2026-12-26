@@ -13,7 +13,9 @@
  * ⑤ 电脑上按 Esc（2026-12-26 刁钻测试第九轮）：最上面是张弹窗（.gzmp-mask）时，等于点弹窗外面的空白。以前「签到成功」、宝箱、兑换到账、新手礼盒这些按了没反应，
  *    救济粮那张更怪：底下的开局单先关了，它自己留在主页面上。看广告的小窗不算（关掉就当看完了）。以后新加的弹窗，只要点空白能关，就不用管这件事。
  * ⑥ 电脑键盘按完一颗键，那一块重画、键换成了新的（商店挑外观、开局单选难度、流水换分类）：焦点跟到新的那颗上（2026-12-26 刁钻测试第十二轮）。
- *    以前焦点就没了，再按 Tab 又从页首走起，在商店里每挑一样都要重走十几下。以后新加的页面不用管这件事。 */
+ *    以前焦点就没了，再按 Tab 又从页首走起，在商店里每挑一样都要重走十几下。以后新加的页面不用管这件事。
+ * ⑦ 整页正滑进来的三分之一秒，两颗键前后脚点（2026-12-26 刁钻测试第十五轮）：点了「签到」紧跟着点菜单，菜单垫在签到页底下，签完返回时冒出来、还写着没签到；
+ *    紧跟着点「任务」，页面已经滑到手指底下，点着的是它的余额，流水又盖上来。页面站稳以前，主页面上的键和这一页上的键都不接。以后新加的整页（.gzmp）不用管这件事。 */
 (function () {
   'use strict';
   if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
@@ -97,7 +99,7 @@
   let cur = null, clickAt = -1e9, scrollAt = -1e9, ghost = null;
   addEventListener('scroll', () => { scrollAt = now(); if (cur) { cur.off = true; unlight(); } }, { capture: true, passive: true });
   addEventListener('click', (e) => {
-    if (e.detail && twice(e)) { e.preventDefault(); e.stopImmediatePropagation(); if (e.isTrusted) clickAt = now(); return; }   // detail = 0：键盘、脚本点的，不管（键盘的看下一行）
+    if (e.detail && (twice(e) || sliding(e.target))) { e.preventDefault(); e.stopImmediatePropagation(); if (e.isTrusted) clickAt = now(); return; }   // detail = 0：键盘、脚本点的，不管（键盘的看下一行）
     if (!e.detail && e.isTrusted && now() - typedAt < 80 && buried(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.isTrusted) return;
     clickAt = now();
@@ -152,6 +154,15 @@
     if (l.key.isConnected || !k) return false;
     const box = l.up.find((p) => p.isConnected);
     return !!box && box !== document.body && box.contains(k) && k.matches(l.twin) && k.textContent === l.text;
+  }
+
+  /* ───── ⑦ 整页还没站稳 ───── */
+  function sliding(t) {   // 整页都是铺满的，站稳以后手指点不到主页面，不会误拦
+    if (!t.closest) return false;
+    const at = (x) => x.getBoundingClientRect().left, p = t.closest('.gzmp.is-on');
+    if (p) return Math.abs(at(p)) > 1;
+    // 头一次打开那一页要多准备一会儿：第二下来的时候它还停在屏幕右边外面、没开始滑（is-on 没挂上），也算
+    return !!t.closest('#gzCover') && [...document.querySelectorAll('.gzmp')].some((x) => x.getClientRects().length && (x.classList.contains('is-on') || at(x) >= innerWidth - 1));
   }
 
   /* ───── ④ 键盘按到了盖在底下的键 ───── */

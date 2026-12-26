@@ -99,7 +99,24 @@
   settings.rules = R.normalizeRules(settings.rules);
   if (!(settings.players >= R.MIN_PLAYERS && settings.players <= R.MAX_PLAYERS)) settings.players = 4;
   if (AI.TIERS.indexOf(settings.tier) < 0) settings.tier = 'normal';
-  const saveSettings = () => writeJSON(SETTINGS_KEY, settings);
+  /* 同一个浏览器开着两个窗口，各改各的设置：原来整份写回去，那边刚改的牌面大小、规则就没了（2026-12-26 刁钻测试第十六轮，同拱猪）。
+   * 只写这个窗口改过的那几样（规则里头也一条一条算），别的照本机现在存着的 */
+  const setCopy = (x) => JSON.parse(JSON.stringify(x || {}));
+  let setMine = setCopy(settings), setDisk = setCopy(readJSON(SETTINGS_KEY));
+  const setMerge = (now, cur, mine, disk) => {
+    const out = Object.assign({}, now);
+    new Set([...Object.keys(cur), ...Object.keys(mine)]).forEach((k) => {
+      if (JSON.stringify(cur[k]) === JSON.stringify(mine[k]) && (k in now || k in disk)) return;
+      if (cur[k] === undefined) delete out[k]; else out[k] = cur[k];
+    });
+    return out;
+  };
+  function saveSettings() {
+    const now = readJSON(SETTINGS_KEY) || {}, out = setMerge(now, settings, setMine, setDisk);
+    out.rules = setMerge(now.rules || {}, settings.rules, setMine.rules || {}, setDisk.rules || {});
+    setMine = setCopy(settings); setDisk = setCopy(out);
+    writeJSON(SETTINGS_KEY, out);
+  }
   // 2026-12-05 用户：联机是朋友局——不收门票、不结算名次、不带道具（以后也不收）；至少 2 个真人才能开（同后端 Econ.ONLINE）
   const ONLINE_FREE = true, ONLINE_MIN_HUMANS = 2;
   if (SHOW) Object.assign(settings, { players: 3, tier: 'normal', turnSec: 0, rules: R.normalizeRules({ mode: 'classic' }) });
@@ -1615,7 +1632,7 @@
   // 技能触发时猫章弹大的倍数：角上小章照旧 1.45；互换后整颗大头像只弹一点点
   const fireK = (rb) => (rb && rb.parentNode && rb.parentNode.classList.contains('is-rolecat') ? 0.3 : 1);
   // 一个元素从 from 矩形「飞」到它自己现在的位置（FLIP）；rot 起始歪多少度
-  function flipFrom(el, from, dur, rot, ease) {
+  function flyFrom(el, from, dur, rot, ease) {
     const r = el.getBoundingClientRect();
     if (!from || !r.width || fx.reduce()) return Promise.resolve();
     const dx = from.left + from.width / 2 - (r.left + r.width / 2), dy = from.top + from.height / 2 - (r.top + r.height / 2), k = from.width / r.width;
@@ -1669,7 +1686,7 @@
       const b = x.back();
       if (b) b.style.visibility = 'hidden';
       x.card.style.opacity = '0';
-      setTimeout(() => { x.card.style.opacity = ''; flipFrom(x.card, b ? b.getBoundingClientRect() : null, 420, 0); }, big ? 0 : i * 60);
+      setTimeout(() => { x.card.style.opacity = ''; flyFrom(x.card, b ? b.getBoundingClientRect() : null, 420, 0); }, big ? 0 : i * 60);
       const chip = x.it.querySelector('.zm-role-chip');
       if (!fx.reduce()) chip.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 300 + (big ? 0 : i * 60), fill: 'backwards' });
     });
@@ -11442,11 +11459,14 @@
     const ctrNew = !!ctrP && lobbyCtr.code === st.code && !lobbyCtr.by && !fx.reduce();   // 刚有人带上：先飞到桌子中间亮一下，再落进规则牌
     const ctrFrom = ctrNew ? lobbyCtrFrom(ctrP) : null;
     lobbyCtr = { code: st.code, by: ctrP ? ctrP.id : '' };
-    const mid = '<div class="zm-lt-flip">' + (lobbyQr
+    // 二维码打开时要放得下：桌沿里头矮（小屏手机、矮窗口的电脑）先把码缩一点，缩到 116 还不够就让规则牌先收起来——以前码顶到上面那排座位底下，名字盖在码上，扫不出来
+    const midH = geo.y1 - geo.y0 - geo.padT - geo.padB, qrRoom = midH - (geo.small ? 142 : 159), qrAway = lobbyQr && !geo.land && qrRoom < 116;
+    const qrPx = qrAway ? Math.max(96, Math.min(148, midH - 66)) : Math.min(148, qrRoom);
+    const mid = '<div class="zm-lt-flip"' + (lobbyQr && !geo.land ? ' style="--qr:' + Math.round(qrPx) + 'px"' : '') + '>' + (lobbyQr
         ? '<button type="button" class="zm-lt-qr" data-l="qr" aria-label="' + T('lobby.qr', '二维码') + '"><span class="zm-lobby-qr" data-qr></span><b>' + esc(st.code) + '</b></button>'
         : '<div class="zm-lt-code"><small>' + T('ui.roomCode', '房间号') + '</small><b>' + esc(st.code) + '</b></div>' +
           '<div class="zm-lt-inv"><button type="button" data-l="copy" aria-label="' + T('ui.invite.copy', '复制链接') + '">' + LT_IC.link + '</button><button type="button" data-l="qr" aria-label="' + T('lobby.qr', '二维码') + '">' + LT_IC.qr + '</button></div>') + '</div>' +
-      '<div class="zm-lt-cards' + (ctrP ? ' has-ctr' : '') + '"><button type="button" class="zm-lt-modec" data-l="mode"' + (host ? '' : ' disabled') + ' aria-label="' + T('ui.set.mode', '玩法') + ' ' + esc(modeName(rules.mode)) + '"><span class="zr-chip"><i class="zr-mc" style="--bg:' + (mt.bg || '#f3e6cf') + '" aria-hidden="true">' + ART.face(mk) + '</i><small>' + esc(modeName(rules.mode)) + '</small></span></button><i class="sep"></i>' +
+      '<div class="zm-lt-cards' + (ctrP ? ' has-ctr' : '') + (qrAway ? ' is-away' : '') + '"><button type="button" class="zm-lt-modec" data-l="mode"' + (host ? '' : ' disabled') + ' aria-label="' + T('ui.set.mode', '玩法') + ' ' + esc(modeName(rules.mode)) + '"><span class="zr-chip"><i class="zr-mc" style="--bg:' + (mt.bg || '#f3e6cf') + '" aria-hidden="true">' + ART.face(mk) + '</i><small>' + esc(modeName(rules.mode)) + '</small></span></button><i class="sep"></i>' +
       '<button type="button" class="zm-lt-rules" data-rules-open aria-label="' + (host ? T('ui.rules.set', '设置规则') : T('ui.rules.title', '游戏规则')) + '">' + ruleChipsHtml(rules, ts, false).replace(/^<div class="zr-box is-ro">|<\/div>$/g, '') + (host ? '<i class="pen">' + LT_IC.pen + '</i>' : '') + '</button>' +
       // 记牌器（2026-12-01 用户）：有人带了，这一桌就都有——它成了这局的一条规则，摆进规则牌里（角上是出钱那位的小头像）
       (ctrP ? '<span class="zm-lt-ctrc zr-chip' + (ctrNew || (lobbyEl.querySelector('.zm-lt-ctrc.is-coming') && document.querySelector('.zm-lt-ctrfly')) ? ' is-coming' : '') + '" role="img" aria-label="' + T('lobby.ctr', '记牌器') + '"><i class="zr-mc" style="--bg:#f3e6cf" aria-hidden="true">' + LT_IC.ctrCard + '</i><small>' + T('lobby.ctr', '记牌器') + '</small></span>' : '') + '</div>';
@@ -11461,7 +11481,7 @@
     const before = !flipping && lobbyEl.firstChild ? (() => { const o = {}; lobbyEl.querySelectorAll('.zm-lseat[data-pid]:not([hidden]) .av').forEach((a) => { o[a.parentNode.dataset.pid] = a.getBoundingClientRect(); }); return o; })() : null;
     morphInto(lobbyEl, top + '<div class="zm-lobby-inner">' +
       '<svg class="zm-lt-rim" style="left:' + geo.x0 + 'px;top:' + geo.y0 + 'px;width:' + (geo.x1 - geo.x0) + 'px;height:' + (geo.y1 - geo.y0) + 'px" aria-hidden="true"><rect class="base" x="1" y="1" width="' + (geo.x1 - geo.x0 - 2) + '" height="' + (geo.y1 - geo.y0 - 2) + '" rx="' + RING_R + '"/><rect class="amb" pathLength="100" x="1" y="1" width="' + (geo.x1 - geo.x0 - 2) + '" height="' + (geo.y1 - geo.y0 - 2) + '" rx="' + RING_R + '"/></svg>' +
-      '<div class="zm-lt-mid" style="left:' + (geo.x0 + geo.padX) + 'px;top:' + (geo.y0 + geo.padT) + 'px;width:' + (geo.x1 - geo.x0 - 2 * geo.padX) + 'px;height:' + (geo.y1 - geo.y0 - geo.padT - geo.padB) + 'px"><div class="zm-lt-midin">' + mid + '</div></div>' +
+      '<div class="zm-lt-mid" style="left:' + (geo.x0 + geo.padX) + 'px;top:' + (geo.y0 + geo.padT) + 'px;width:' + (geo.x1 - geo.x0 - 2 * geo.padX) + 'px;height:' + midH + 'px' + (lobbyQr && !geo.land && qrRoom < 160 ? ';padding-top:8px' : '') + '"><div class="zm-lt-midin">' + mid + '</div></div>' +
       '<div class="zm-lobby-seats' + (teamOn ? ' is-team' : '') + '">' + Array.from({ length: R.MAX_PLAYERS }, (_, i) => seatHtml(i)).join('') + '</div>' +
       '<div class="zm-lobby-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '" style="top:' + (geo.y1 + 11) + 'px;left:' + (geo.meX + 33) + 'px"><button type="button" class="zm-btn" data-l="leave">' + T('ui.leave', '离开') + '</button>' +
       // 2026-11-27：人人一颗「准备」（房主也是）。人不够 / 组队座位不对时照样能点（准备留着），凑齐了服务器自己开；只是先写着还差什么
