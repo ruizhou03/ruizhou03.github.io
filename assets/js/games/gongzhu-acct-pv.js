@@ -1183,9 +1183,14 @@
   const mailTip = (m) => String(m || '').replace(/^(.{1,2})[^@]*(@.+)$/, '$1***$2');
   function memoList() {
     if (ls.get(LIST) == null) return;   // 还没有清单 / 刚被清空：别拿空的盖掉
-    const w = meta().owner || '', l = swList().slice(-6).map((x) => [x.o, x.gid || '', x.nick || '', x.av || '', x.pw ? 1 : 0, x.mail ? mailTip(x.mail) : x.tip || '']);
-    const v = l.length ? JSON.stringify({ n: !loggingOut && w.startsWith('a:') ? w : '', l }) : null;
-    try { memoCookie(v, MEMOL); } catch (_) { /* */ }
+    const w = meta().owner || '', l = swList().map((x) => [x.o, x.gid || '', x.nick || '', x.av || '', x.pw ? 1 : 0, x.mail ? mailTip(x.mail) : x.tip || '']);
+    const pack = () => (l.length ? JSON.stringify({ n: !loggingOut && w.startsWith('a:') ? w : '', l }) : null);
+    // cookie 一条放不下太多：先舍账号（记得拱猪号还能登回来），没有密码的游客号只认这份清单，一直留着
+    let v = pack();
+    try {
+      while (l.length > 1 && encodeURIComponent(v).length > 3000) { const i = l.findIndex((x) => x[0].startsWith('a:') && x[0] !== w); l.splice(Math.max(0, i), 1); v = pack(); }
+      memoCookie(v, MEMOL);
+    } catch (_) { /* */ }
     idb(true, v, MEMOL).catch(() => {});
   }
   // 存档被清空、清单也没了：照另记的那份补回来（账号的要再输一次密码）。返回最后在这里玩的账号
