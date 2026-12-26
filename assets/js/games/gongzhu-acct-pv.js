@@ -446,6 +446,7 @@
     if (owner() !== o || frozen || choosing) { if (getting === o) getting = ''; return; }
     let r;
     try { r = await api('get'); } catch (_) { if (getting === o) getting = ''; if (owner() === o) syncLater(); return; }
+    for (let i = 0; root.GZ_ENTERING && i < 200; i++) await new Promise((q) => setTimeout(q, 100));   // 正在进房间：等有了结果再说，别在半路刷新页面（2026-12-26 刁钻测试）
     if (getting === o) getting = '';
     if (owner() !== o || frozen || choosing) return;   // 2026-12-22：等的时候登录 / 退出了，这份不是现在这个身份的（那边会自己再问一次）
     if (r.status !== 200 || !r.j.ok || (r.j.owner === 'account') !== o.startsWith('a:')) { syncLater(); return; }
