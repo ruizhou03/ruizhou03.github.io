@@ -3559,9 +3559,10 @@
 
   /* ───── AI 调度：优先后台线程，失败就在主线程算 ───── */
 
-  // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手
+  // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手，组队用回 2026-12-26 换新网络以前的高手
   const HARD_OLD = new URLSearchParams(location.search).get('gzhard') === '0';
-  const aiTier = (t) => (match && match.team ? TM.tier(t) : HARD_OLD && t === 'hard' ? 'hardFull' : t);   // 组队：同一档里会配合队友的那种
+  const tierFor = (t, team) => (HARD_OLD && t === 'hard' ? (team ? 'teamHardOld' : 'hardFull') : team ? TM.tier(t) : t);   // 组队：同一档里会配合队友的那种
+  const aiTier = (t) => tierFor(t, !!(match && match.team));
   let worker = null, workerOk = true, reqId = 0;
   const pending = new Map();
   /* 后台线程卡住（多半是网络文件下到一半不动了）：以前会一直等，机器人永远不出牌（2026-12-22 边界排查）。
@@ -3597,8 +3598,8 @@
   }
   /* 先把机器人要用的网络下好（2026-12-13）：见 gongzhu-ai-worker.js 的 warm。同一档只发一次 */
   const warmed = new Set();
-  function warmAi(tiers) {
-    const want = (tiers || []).filter((t) => (t === 'hard' || t === 'normal') && !warmed.has(t));
+  function warmAi(tiers, team) {
+    const want = (tiers || []).filter((t) => t === 'hard' || t === 'normal').map((t) => tierFor(t, team)).filter((t) => !warmed.has(t));
     if (!want.length) return;
     const w = getWorker();
     if (!w) return;
@@ -9685,7 +9686,7 @@
   let staleRoom = null;   // 点了别的房间的邀请链接时丢下的上一个房间：真进了新房间，就替我在那边点「离开」，别一直占着座位
   function showCover(msg) {
     const el = $('gzCover');
-    setTimeout(() => { if (coverOn) warmAi([settings.tier]); }, 1500);   // 主菜单停着时：上次选的档位先下好
+    setTimeout(() => { if (coverOn) warmAi([settings.tier], teamOn()); }, 1500);   // 主菜单停着时：上次选的档位先下好
     coverOn = true;
     closeDialog(); closeMenu(); hideCoach();
     const art = el.querySelector('.gz-cover-art');
@@ -9835,7 +9836,7 @@
       if (!m) { leaveFinishedSolo(); return; }   // 这一盘已经在别的标签页里打完了
     }
     hideCover();
-    warmAi([m && m.econ ? m.econ.tier : settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []));
+    warmAi([m && m.econ ? m.econ.tier : settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []), m ? !!m.team : teamOn());
     stopClock();
     busy = false; selected = -1; exposePick = []; ov.held = []; exposeWait = null;   // ov.trick 留着：暂停打断的那一轮由 step 重放
     if (!m) { newMatch(); startRound(); return; }
@@ -10092,7 +10093,7 @@
   // 单机新开一盘（不管有没有存档）；bots 给了就用这三位（设置单上先摆出来、各自选了档位的那三位）
   function playSoloFresh(bots) {
     hideCover();
-    warmAi([settings.tier]);
+    warmAi([settings.tier], teamOn());
     stopClock();
     clearScene();
     busy = true; setAutopilot(false);   // 先收托管再放开：收的时候别把旧局的明牌接着跑起来
