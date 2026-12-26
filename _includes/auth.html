@@ -274,11 +274,12 @@
     submitBtn.textContent = '验证并登录'; resendBtn.hidden = false;
     setMessage('如果地址可用，验证码邮件已发送。', true);
   }
-  function close() { SiteAuth.sentTo(false); overlay.classList.remove('open'); setMessage(''); setLoading(false); form.reset(); resetEmailForm(); }
+  // slip：点到空白处、按 Esc / 安卓「返回」收起的，多半是想收键盘、不小心碰的：码已经寄出去的，再打开还停在填码那一步。点 × 才从头来（2026-12-26 刁钻测试第十二轮）
+  function close(slip) { if (slip !== true) SiteAuth.sentTo(false); overlay.classList.remove('open'); setMessage(''); setLoading(false); form.reset(); resetEmailForm(); }
 
-  overlay.querySelector('.sa-close').addEventListener('click', close);
-  overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.classList.contains('open')) close(); });
+  overlay.querySelector('.sa-close').addEventListener('click', function () { close(); });
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) close(true); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.classList.contains('open')) close(true); });
 
   var ERRORS = {
     invalid_email: '请输入有效邮箱',
