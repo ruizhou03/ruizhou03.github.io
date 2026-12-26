@@ -208,17 +208,22 @@
       if ($('pw2').value !== v) { say('两次输入的密码不一致', 'pw2'); return; }
       const gid = get('gz.gid.v1') || '';
       if (!/^[1-9]\d{6}$/.test(gid)) { say('网络不可用，请稍后再试'); return; }   // 拱猪号还没从服务器要到
-      const r = await send(() => authApi('gz-pw-set', { gid, pw: v, old, nick: get('gz.nick.v1') || '' }));
+      const r = await send(() => authApi('gz-pw-set', { gid, pw: v, old, renew: true, nick: get('gz.nick.v1') || '' }));
       if (r.j.error === 'bad_old') { show('old'); if (old) say(why(r), 'old'); return; }   // 邮箱验证过太久了，或者密码刚在别处改过：回去输原密码
       if (r.s !== 200 || !r.j.ok) { say(why(r)); return; }
       const first = pwGift();
       if (first) set(PWG, String(Date.now()));
       if (r.j.token && Auth() && Auth().useSession) await Auth().useSession(r.j);   // 游客：服务器新开了只有拱猪号 + 密码的账号，进度照「注册新号」整份搬进去
       else if (r.j.user) setUser(r.j.user);
+      // 这个拱猪号已被自己的另一个账号占着（微信、浏览器各用一个邮箱登录过）：服务器给换了新号，跟着改存档，再告诉玩家
+      const ng = !r.j.token && r.j.user && String(r.j.user.gzgid || ''), moved = /^[1-9]\d{6}$/.test(ng || '') && ng !== gid;
+      if (moved) { set('gz.gid.v1', ng); if (root.GongzhuAcct && root.GongzhuAcct.push) root.GongzhuAcct.push(); }
+      const told = () => { if (moved && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'lock', title: '拱猪号已更换', note: '新的拱猪号是 ' + ng }); };
       if (again) try { localStorage.removeItem('gzacct.ht'); } catch (_) { /* */ }   // 改密码后其他设备都退出登录，以前备给桌面图标的票也作废了：让 gongzhu-acct-pv.js 换一张新的
       close(m); paint();
       const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-      if (first && Me && Me.pay) { Me.pay(GIFT, '设置密码'); okCard('pw', GIFT); }
+      if (first && Me && Me.pay) { Me.pay(GIFT, '设置密码'); okCard('pw', GIFT, told); }
+      else if (moved) told();
       else if (again && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'lock', title: '密码已修改' });   // 不写「其他设备需要重新登录」：通行做法，不用解释（2026-12-25 用户）
       else toast(again ? '密码已修改' : '密码已设置');
     };
@@ -246,8 +251,19 @@
   }
   // 忘记原密码：用绑着的邮箱收验证码，验过了直接设新密码；没绑邮箱的先绑上
   function pwForgot() {
-    if (!mail()) { bindMail(); return; }
-    const A = Auth(), me = user().accountId, was = A.getRefreshToken();
+    const me = user().accountId;
+    if (!mail()) {
+      bindMail();
+      const ov = document.getElementById('sa-overlay');
+      const next = () => {   // 「已成功绑定邮箱」那张收走了，再接着设新密码（别两张叠着）
+        if (document.querySelector('.gzrd-coin')) { setTimeout(next, 300); return; }
+        const u = user(); if (u && u.accountId === me && u.email) pwDialog(true);
+      };
+      const mo = ov && new MutationObserver(() => { if (ov.classList.contains('open')) return; mo.disconnect(); setTimeout(next, 700); });
+      if (mo) mo.observe(ov, { attributes: true, attributeFilter: ['class'] });
+      return;
+    }
+    const A = Auth(), was = A.getRefreshToken();
     mode = 'reset'; openBox('mail');
     const ov = document.getElementById('sa-overlay'), em = document.getElementById('sa-email');
     if (!ov || !em) return;
@@ -342,7 +358,7 @@
       title.after(sw);
       idf = document.createElement('form');
       idf.className = 'gzid-form'; idf.setAttribute('autocomplete', 'on'); idf.noValidate = true;
-      idf.innerHTML = '<div class="sa-field"><label for="gzid-in-id">拱猪号</label><input id="gzid-in-id" inputmode="numeric" autocomplete="username" maxlength="7" placeholder="请输入 7 位拱猪号"></div>' +
+      idf.innerHTML = '<div class="sa-field"><label for="gzid-in-id">拱猪号</label><input id="gzid-in-id" inputmode="numeric" autocomplete="username" placeholder="请输入 7 位拱猪号"></div>' +
         '<div class="sa-field"><label for="gzid-in-pw">密码</label><div class="gzid-pw"><input id="gzid-in-pw" type="password" autocomplete="current-password" maxlength="32" placeholder="请输入密码"><button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></div></div>' +
         '<p class="gzid-err" data-err></p>' +
         '<button type="submit" class="sa-submit">登录</button>' +
@@ -350,7 +366,7 @@
       sw.after(idf);
       sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); });
       const id = idf.querySelector('#gzid-in-id'), pw = idf.querySelector('#gzid-in-pw'), err = idf.querySelector('[data-err]');
-      id.addEventListener('input', () => { id.value = id.value.replace(/\D/g, ''); err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
+      id.addEventListener('input', () => { id.value = id.value.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '').slice(0, 7); err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
       pw.addEventListener('input', () => { err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
       idf.addEventListener('click', (e) => {
         const eye = e.target.closest('[data-eye]');
@@ -395,7 +411,7 @@
     sw.hidden = mode !== 'in';
     if (!keepTitle) title.textContent = mode === 'bind' ? '绑定邮箱' : mode === 'reset' ? '验证邮箱' : '登录';
     card.classList.toggle('gzid-bind', mode === 'bind'); card.classList.toggle('gzid-reset', mode === 'reset');
-    if (gw) gw.classList.toggle('gzid-hide', false);
+    if (gw) gw.classList.toggle('gzid-hide', mode === 'reset');   // 找回密码只认绑着的那个邮箱，不出 Google
     show(mode === 'in' ? tab : 'mail');
   }
   // 登录框关掉后复原（别的地方打开时是原来的样子）

@@ -72,6 +72,7 @@
   function mine() {
     if (PV) return true;
     if (old) return false;
+    if (raw('gzacct.lost')) return false;   // 老玩家的存档被清了、还没登回来：不当新人
     const St = root.GongzhuStats, nb = read('gz.nb.v1');
     if (!St || !St.newborn || !(St.newborn(read(COINS), read('gz.stats.v1')))) { old = true; return false; }
     return !(nb && nb.got && Object.keys(nb.got).length);   // 三天版里领过奖的：照三天版做完
@@ -82,6 +83,7 @@
     const d0 = o.d0 || dayNo((me && me.led && me.led[0] && me.led[0].t) || Date.now()), d = Math.max(1, today() - d0 + 1), over = d > WIN;
     let v = { r: c.r | 0, sh: c.sh | 0, db: c.db | 0, fi: c.fi | 0, pos: c.ps ? 1 : 0, net: c.fr ? 1 : 0, tut: tu.basic ? 1 : 0, adv: tu.adv ? 1 : 0, emo: o.emo ? 1 : 0 };
     if (over) { if (!o.end) save((x) => { x.end = v; }); else v = Object.assign({}, o.end); }   // 到期那一刻做到哪就是哪
+    else if (o.end) save((x) => { delete x.end; });   // 手机日期错过、又改回来了：还没到期，当时记下的不算（2026-12-26 刁钻测试：以前从此一条都领不了）
     Object.assign(v, (root.GongzhuId && root.GongzhuId.acct ? root.GongzhuId.acct() : {}));
     S = { d, d0, v, over, open: o.open || {}, felt: o.felt || '', got: o.got || {}, box: o.box ? 1 : 0, hi: o.hi || 0, tab: S ? S.tab : Math.min(d, N) };
     return S;
@@ -321,7 +323,7 @@
   }
   // 会员卡上的有效期：今天起 n 天（本来就是会员的往后接）；已经发了的直接给 grant 的结果
   function until(m, n) {
-    const t = new Date(typeof n === 'object' ? n.until : Math.max(Date.now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = root.GZAll.till(+t);
+    const t = new Date(typeof n === 'object' ? n.until : Math.max((root.GZClock || Date).now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = root.GZAll.till(+t);
     m.querySelectorAll('.gzvc-cf b, .gzrd-until b').forEach((b) => { b.textContent = ymd; });
   }
   // 开第 i 只礼盒：记下、发东西、小猪往前走。没发成返回 false

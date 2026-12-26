@@ -4,7 +4,10 @@
  *    自己写了 :active 的键不动。以后新加的键不用管这件事。
  * ② 漏掉的那一下补上：苹果上手指按下到抬起之间，要是被按的东西刚好重画 / 挪开了，浏览器会把整下点按丢掉，不发 click。
  *    抬手后等一小会儿，没等到 click 就替它点一下——只点当初按的那一个（重画过就找同一个键的新节点），找不到、点不动、被别的东西盖住就算了，
- *    绝不点别的。拖动、滚动、长按、多指都不算点按。 */
+ *    绝不点别的。拖动、滚动、长按、多指都不算点按。
+ * ③ 连点的第二下只认原来那颗键（2026-12-26 排查）：点一下就弹窗 / 换页的键，手快连点两下，第二下会落在刚出来的东西上——
+ *    「购买」的确认窗一闪就没、「‹」一下退两层、「商店」点进了流水页、「单机」直接开局付了门票。
+ *    原来那颗键已经不在手指底下了，紧跟着落在同一个地方的点按就收掉；键还在原地的（开关、加减、出牌）照样每下都算。以后新加的键不用管这件事。 */
 (function () {
   'use strict';
   if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
@@ -88,6 +91,7 @@
   let cur = null, clickAt = -1e9, scrollAt = -1e9, ghost = null;
   addEventListener('scroll', () => { scrollAt = now(); if (cur) { cur.off = true; unlight(); } }, { capture: true, passive: true });
   addEventListener('click', (e) => {
+    if (e.detail && twice(e)) { e.preventDefault(); e.stopImmediatePropagation(); if (e.isTrusted) clickAt = now(); return; }   // detail = 0：键盘、脚本点的，不管
     if (!e.isTrusted) return;
     clickAt = now();
     // 已经替它点过了，浏览器的那一下才慢吞吞地到：同一个地方的就收掉，免得一下算两下
@@ -119,6 +123,29 @@
   addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; const k = keyOf(e.target); if (k) light(k); }, true);
   addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') release(); }, true);
   addEventListener('blur', unlight);
+
+  /* ───── ③ 连点的第二下 ───── */
+  const AGAIN = 450, MOST = 1200;   // 隔这么久以内算连点；一直狂点最多收这么久，免得怎么点都没反应
+  const HAND = '.gz-hand';   // 手牌有自己的一套：出掉一张，后面的牌补上来，接着点是真要点
+  let last = null;
+  function twice(e) {
+    const n = now(), t = e.timeStamp > 0 && Math.abs(n - e.timeStamp) < 5000 ? e.timeStamp : n, raw = e.target, l = last;   // 按手指点下的时刻算：慢手机上换页要卡一下，第二下轮到时早过了 0.45 秒
+    if (!raw.closest || raw.closest(HAND)) { last = null; return false; }
+    if (l && t - l.at < AGAIN && t - l.first < MOST && Math.hypot(e.clientX - l.x, e.clientY - l.y) < 30 && !still(l)) { l.at = t; return true; }
+    const key = raw.closest(KEYS), up = [];
+    for (let p = (key || raw).parentElement; p; p = p.parentElement) up.push(p);
+    last = { at: t, first: t, x: e.clientX, y: e.clientY, key: key || raw, up, isKey: !!key, twin: key ? twinSel(key) : '', text: key ? key.textContent : '' };
+    return false;
+  }
+  function still(l) {   // 刚点的那个还在手指底下吗（原地重画过的，认同一个容器里的同一个键）
+    const h = document.elementFromPoint(l.x, l.y);
+    if (!h || l.key.contains(h)) return true;
+    const k = h.closest(KEYS);
+    if (!l.isKey) return !k;   // 点的是空白处：底下露出来一颗键才算换了
+    if (l.key.isConnected || !k) return false;
+    const box = l.up.find((p) => p.isConnected);
+    return !!box && box !== document.body && box.contains(k) && k.matches(l.twin) && k.textContent === l.text;
+  }
 
   // 重画以后怎么认出「同一个键」：有 id 认 id，不然认标签 + 全部 data-*
   function twinSel(k) {

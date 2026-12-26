@@ -162,7 +162,8 @@
 .gzsh-rn-pm { display: inline-flex; align-items: center; gap: 3px; }
 .gzsh-rn-pm svg { width: 15px; height: 15px; }
 .gzsh-rn-pm b { font: 700 15px 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
-.gzsh-rn-pm small { font-size: 11px; color: #6a6358; }
+.gzsh-rn-pm small { font-size: 11px; color: #6a6358; white-space: nowrap; }
+@media (max-width: 340px) { .gzsh-rn-pm { gap: 2px; } .gzsh-rn-pm b { font-size: 13px; } .gzsh-rn-pm svg { width: 12px; height: 12px; } .gzsh-rn-pm small { font-size: 10px; } }   /* 最窄的手机：「/月」不折到第二行 */
 .gzsh-rn-old { margin-bottom: -3px; font: 12px/1 'GZ Num', Georgia, serif; color: #9a9184; text-decoration-color: #b4392c; text-decoration-thickness: 1.2px; font-variant-numeric: lining-nums; }
 .gzsh-rn-sv { padding: 2px 7px; border-radius: 8px; background: rgba(180, 57, 44, 0.1); font-size: 11px; font-weight: 700; color: #b4392c; letter-spacing: 0.04em; }
 .gzsh-rn-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 9px; background: #b4392c; color: #fffdf8; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; white-space: nowrap; }
