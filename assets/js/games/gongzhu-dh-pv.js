@@ -1,6 +1,8 @@
 /* 拱猪 · 兑换中心（window.GongzhuDh，2026-12-23 用户：兑换码从一张小弹窗做成一整页，最上面兑换、下面兑换历史；没兑换过就不出历史。样子照签到 / 任务的整页一体）
- *  · 天上挂着一张兑换券：左半张填码，右边红的那截就是「兑换」，兑成了那截撕下来
+ *  · 天上挂着一张兑换券：左半张填码（字居中），右边红的那截就是「兑换」
  *  · 坡上是兑换亭，小猪坐在窗口里：平时坏笑、码不对时疑惑、兑成了笑开
+ *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看，改了六轮）：写着码的大券缩成一张小券，原位留下空白的输入框；小券直直落到小猪手里 → 小猪接住、笑开、收到柜台底下 → 弹窗。
+ *    用户定的：输入框别整个摘下来；小猪别离开窗口、别拿一大张券盖住招牌和棚子（「像这个店被拆掉了」）；直接从天而降，不要绕弧线；大券要看得出是缩成小券的；动作要流畅利落：段与段之间不停顿、不回弹
  *  · 没有历史 = 布景铺满整屏，一条小路通到亭子；有了历史，单子占多高布景就让多少，最少收到半屏（layout），所以只兑过一两个时底下也不会空一大片
  * 只管这一页的样子和点按：认码、发奖、历史从哪来都在 gongzhu-me-pv.js（api.code 的 use / log / vip），兑换成功的两张弹窗也还是那边的。
  * 输入框放最上面：手机键盘升起来也挡不着。?gzdh=0 不加载 = 回到原来的小弹窗 */
@@ -26,17 +28,20 @@
     let aw = '';
     for (let i = 0; i < N; i++) aw += '<path d="M' + tx(i) + ' 24H' + tx(i + 1) + 'L' + bx(i + 1) + ' 58a' + f(r) + ' ' + f(r) + ' 0 0 1-' + f(2 * r) + ' 0Z" fill="' + (i % 2 ? CREAM : RED) + '" ' + st(2.2) + '/>';
     const hoof = (x) => '<g transform="translate(' + x + ' 157)"><ellipse rx="12" ry="8.4" fill="#ee9cad"/><path d="M-12 1a12 8.4 0 0 0 24 0Z" fill="#c96a80"/><path d="M0 1v7.400" stroke="#a9546a" stroke-width="1.5" stroke-linecap="round"/></g>';
-    return '<svg class="bt" viewBox="0 -22 240 240" aria-hidden="true"><ellipse cx="120" cy="212" rx="112" ry="7" fill="' + INK + '" opacity=".1"/>' +
+    const lay = (c, x) => '<svg class="bt' + c + '" viewBox="0 -22 240 240" aria-hidden="true">' + x + '</svg>';
+    return lay('', '<ellipse cx="120" cy="212" rx="112" ry="7" fill="' + INK + '" opacity=".1"/>' +
       '<rect x="32" y="50" width="176" height="106" fill="#f0d9bd"/><path d="M32 50h176v26q-88 14-176 0Z" fill="#8a5a3a" opacity=".2"/>' +
-      '<g class="pg" transform="translate(120 64) scale(.84) translate(-70 0)">' + ['awake', 'hmm', 'happy'].map((m) => '<g class="m-' + m + '">' + pig(m) + '</g>').join('') + '</g>' +
+      '<clipPath id="gzdhL"><path d="M0-22H240V153H0Z"/></clipPath>' +   // 蹄子把券收到柜台底下时，台面以下看不见
+      '<g class="hd"><g class="pg" transform="translate(120 64) scale(.84) translate(-70 0)">' + ['awake', 'hmm', 'happy'].map((m) => '<g class="m-' + m + '">' + pig(m) + '</g>').join('') + '</g></g>' +
       '<rect x="27" y="44" width="11" height="116" fill="#c98a55" ' + st() + '/><rect x="202" y="44" width="11" height="116" fill="#c98a55" ' + st() + '/>' +
-      '<path d="M30 164h180v44a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4Z" fill="' + CREAM + '" ' + st() + '/><path d="M31.500 165.500h177v8h-177Z" fill="#e6d3b4"/>' +
-      '<g transform="translate(120 192)"><path d="M-30-13h60v8a5 5 0 0 0 0 10v8h-60v-8a5 5 0 0 0 0-10Z" fill="' + RED + '" ' + st(2.2) + '/><path d="M14-10v20" stroke="#f3d9c9" stroke-width="1.8" stroke-dasharray="3 3"/>' + nose(-7, 0, .92, '#f3d9c9', RED) + '</g>' +
       coin(46.5, 119, 20) + coin(38.5, 136, 20) + coin(55, 136, 20) +
       '<g transform="translate(192 143) rotate(8)"><rect x="-17" y="-11" width="34" height="23" rx="3.6" fill="#211c17" stroke="#e3c27a" stroke-width="1.8"/>' + nose(0, .6, .66, '#e6c983', '#211c17') + '</g>' +
-      '<rect x="18" y="154" width="204" height="12" rx="4" fill="' + GOLD + '" ' + st() + '/>' + hoof(88) + hoof(152) +
       aw + '<path d="M32 24h176" ' + st(3.4) + '/>' +
-      '<path d="M84 24v-6M156 24v-6" ' + st(4) + '/><rect x="70" y="-17" width="100" height="36" rx="9" fill="' + INK + '"/><rect x="74.500" y="-12.500" width="91" height="27" rx="5.500" fill="none" stroke="#e3c27a" stroke-width="1.300"/><text x="122" y="8" text-anchor="middle" class="sg">兑换</text></svg>';
+      '<path d="M84 24v-6M156 24v-6" ' + st(4) + '/><rect x="70" y="-17" width="100" height="36" rx="9" fill="' + INK + '"/><rect x="74.500" y="-12.500" width="91" height="27" rx="5.500" fill="none" stroke="#e3c27a" stroke-width="1.300"/><text x="122" y="8" text-anchor="middle" class="sg">兑换</text>') +
+      // 柜台和两只蹄子单独一层，盖在兑换券上面：券是从柜台后面收进去的
+      lay(' fr', '<path d="M30 164h180v44a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4Z" fill="' + CREAM + '" ' + st() + '/><path d="M31.500 165.500h177v8h-177Z" fill="#e6d3b4"/>' +
+      '<g transform="translate(120 192)"><path d="M-30-13h60v8a5 5 0 0 0 0 10v8h-60v-8a5 5 0 0 0 0-10Z" fill="' + RED + '" ' + st(2.2) + '/><path d="M14-10v20" stroke="#f3d9c9" stroke-width="1.8" stroke-dasharray="3 3"/>' + nose(-7, 0, .92, '#f3d9c9', RED) + '</g>' +
+      '<rect x="18" y="154" width="204" height="12" rx="4" fill="' + GOLD + '" ' + st() + '/><g class="hw"><g class="hf">' + hoof(88) + hoof(152) + '</g></g>');
   }
   // 小路：从亭子脚下弯下来，越近越宽
   function road() {
@@ -100,6 +105,42 @@
     if (fresh && log.length) ls.querySelector('li').classList.add('is-new');
     layout(fresh);
   }
+  /* 兑成了的那一段，回「多久以后弹窗」（毫秒）。大券带着码缩成一张小券（边缩边收窄到刚好装下码），底下露出空白的输入框；小券直直落下来，越落越快；小猪伸手接住、笑开，收到柜台底下，手再搭回台面 */
+  const later = (f, t) => { const p = page; setTimeout(() => { if (page === p) f(); }, t); };   // 等着的时候这一页关了就算了
+  // 上下挪：L = [[第几毫秒, 挪到哪, 到下一步的快慢], …]
+  const move = (el, L, tf) => { const a = L[0][0], d = L[L.length - 1][0] - a; el.animate(L.map((x) => ({ transform: tf ? tf(x[1]) : 'translateY(' + f(x[1]) + 'px)', offset: (x[0] - a) / d, easing: x[2] || 'linear' })), { delay: a, duration: d, fill: tf ? 'forwards' : 'none' }); };
+  function hand(tk, inp) {
+    /* 时间表（毫秒）。要利落：缩小一上手就快、收得软；还没缩完已经开始往下掉，中间不停；接住以后券和蹄子走同一条线（sink）：顺着来势往下缓一缓、再越收越快，一直在动，不停也不回弹
+     * SHUT 缩好 / FALL 开始掉 / GET 接住 / DOWN 收到台面底下；UP、IN 是亭子那张图的格数：蹄子抬到刚好高过台面 / 收到台面底下 */
+    const SHUT = 220, FALL = 80, GET = 540, DOWN = GET + 180, UP = -13, IN = 34;
+    const bt = $('.bt').getBoundingClientRect(), a = tk.getBoundingClientRect(), u = bt.width / 240;   // u：那张图一格多大
+    const el = document.createElement('div');
+    el.className = 'gzdh-tk gzdh-sl'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="gzdh-in"><b>' + esc(inp.value) + '</b></span><span class="gzdh-go"><span>兑换</span></span>';
+    tk.after(el);
+    const w = Math.min(a.width, Math.max(110, el.querySelector('b').offsetWidth + 40) + el.lastChild.offsetWidth), s = 96 * u / w, s1 = Math.max(s, 120 / w), D = bt.top + (153 + 22) * u - a.height * s / 2 - a.top - a.height / 2;   // w：收窄以后多宽；s1：在天上缩到几成（亭子再小也看得出是张券）；s：落到小猪手里时几成；D：到台面要落多少
+    const at = (y, k) => 'translateX(-50%) translateY(' + f(y) + 'px) scale(' + k.toFixed(4) + ')', K = [], N = 45;
+    for (let i = 0; i <= N; i++) {
+      const t = GET * i / N, q = 1 - Math.pow(1 - Math.pow(Math.min(1, t / SHUT), 1.35), 3.2), y = Math.pow(Math.max(0, t - FALL) / (GET - FALL), 2.1);   // q：缩了几成；y：掉了几成（重力）
+      K.push({ transform: at(D * y, 1 + (s1 - 1) * q + (s - s1) * y), width: f(a.width + (w - a.width) * q) + 'px' });
+    }
+    el.animate(K, { duration: GET, fill: 'forwards' });
+    const sink = (tf) => Array.from({ length: 19 }, (_, i) => { const p = i / 18; return { transform: tf(IN * (.6 * p - .75 * p * p + 1.15 * p * p * p)) }; }), S = { delay: GET, duration: DOWN - GET };
+    el.animate(sink((v) => at(D + v * u, s)), Object.assign({ fill: 'forwards' }, S));
+    later(() => el.remove(), DOWN + 20);
+    inp.value = ''; inp.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], { duration: 480 });
+    tk.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: 230 });   // 空白的输入框等大券缩开了再显出来：一上来就露着的话是券里套券，看不清哪张在缩
+    const hw = $('.hw');   // 蹄子：抬起来等 → 跟着券一路收下去 → 冒上来 → 搭回台面
+    move($('.hf'), [[GET - 130, 0, 'ease-out'], [GET, UP]]);
+    $('.hf').animate(sink((v) => 'translateY(' + f(UP + v) + 'px)'), S);
+    move($('.hf'), [[DOWN, UP + IN, 'cubic-bezier(.2, .5, .4, 1)'], [DOWN + 130, UP, 'cubic-bezier(.4, 0, .8, .7)'], [DOWN + 210, 0]]);
+    later(() => hw.setAttribute('clip-path', 'url(#gzdhL)'), GET - 10);
+    later(() => hw.removeAttribute('clip-path'), DOWN + 130);
+    move($('.hd'), [[GET, 0, 'cubic-bezier(.3, 0, .5, 1)'], [DOWN - 20, 7, 'cubic-bezier(.4, 0, .3, 1)'], [DOWN + 200, 0]]);   // 只点一下头
+    later(() => mood('happy'), GET);
+    const Au = root.GongzhuAudio; if (Au) { Au.sfx('play', GET); Au.sfx('tuck', GET + 70); }
+    return DOWN + 180;
+  }
   async function submit() {
     if (busy || !page) return;
     const p = page, inp = $('.gzdh-in input'), tk = $('.gzdh-tk');
@@ -114,9 +155,13 @@
       return;
     }
     if (r.all) inp.value = '';   // 特供码别留在画面上，截图时会带出去
-    say(''); inp.blur(); mood('happy'); tk.classList.add('is-torn');
-    const shut = () => { busy = false; if (page !== p) return; inp.value = ''; tk.classList.remove('is-torn'); mood('happy', 1800); paint(true); };
-    setTimeout(() => { if (r.vip || r.all) Me().code.vip(r, shut); else Me().gotCoins(r.n, '兑换成功', null, null, shut); }, still() ? 0 : 460);
+    say(''); inp.blur();
+    const shut = () => { busy = false; if (page !== p) return; mood('happy', 1800); paint(true); };
+    const T = still() ? 0 : hand(tk, inp);
+    if (!T) { inp.value = ''; mood('happy'); }
+    setTimeout(() => {
+      if (r.vip || r.all) Me().code.vip(r, shut); else Me().gotCoins(r.n, '兑换成功', null, null, shut);
+    }, T);
   }
   function open(prefill) {
     if (page) close();
@@ -177,28 +222,30 @@
 .gzdh .rd { left: 50%; top: 20px; width: min(100%, 460px); height: max(300px, calc(var(--gd) - 20px)); transform: translateX(-50%); transition: opacity .3s; } .gzdh .rd path { fill: #f3e7d2; } .gzdh .no-rd .rd { opacity: 0; }
 .gzdh .sh { left: 50%; top: calc(var(--gd) * .4); width: 74px; height: 74px; margin-left: -34px; transition: opacity .3s; } .gzdh .sh svg { display: block; width: 100%; height: 100%; } .gzdh .no-sh .sh { opacity: 0; }
 .gzdh .bt { left: 50%; bottom: calc(var(--gd) - 30px); width: var(--bw); height: var(--bw); margin-left: calc(var(--bw) / -2); overflow: visible; transition: bottom var(--go) cubic-bezier(.4, 0, .2, 1), width var(--go) cubic-bezier(.4, 0, .2, 1), height var(--go) cubic-bezier(.4, 0, .2, 1), margin var(--go) cubic-bezier(.4, 0, .2, 1); }
+.gzdh .gzdy { isolation: isolate; } .gzdh .bt.fr { z-index: 4; pointer-events: none; }   /* 柜台和蹄子盖在券上面；圈在布景里，别压到弹窗 */
 .gzdh .bt .sg { font: 700 19px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: 4px; fill: #f6e2a6; }
 .gzdh .bt .pg > g { display: none; } .gzdh [data-m="awake"] .m-awake, .gzdh [data-m="hmm"] .m-hmm, .gzdh [data-m="happy"] .m-happy { display: inline !important; }
 /* 平时：下巴搁在柜台后面，绕着脖子歪歪头、停一停；兑到了：歪得勤一点，中间乐呵呵地一沉一抬，不蹦（2026-12-26 用户：别像氢气球那样上下飘，动的幅度也别太大） */
 .gzdh .bt .pg > g { transform-origin: 70px 116px; animation: gzdhBob 7.6s ease-in-out infinite; } @keyframes gzdhBob { 0%, 14%, 96%, 100% { transform: none; } 23%, 46% { transform: rotate(-2.2deg); } 58%, 86% { transform: rotate(2deg); } }
 .gzdh [data-m="happy"] .bt .pg > g { animation: gzdhJoy 3.4s ease-in-out infinite; } @keyframes gzdhJoy { 0%, 6%, 100% { transform: none; } 13% { transform: translateY(2.5px) scale(1.018, .975); } 21%, 40% { transform: rotate(-2.6deg); } 50% { transform: none; } 57% { transform: translateY(2.5px) scale(1.018, .975); } 65%, 86% { transform: rotate(2.6deg); } }
 /* 兑换券 */
-.gzdh-tk { --s: 96px; z-index: 3; left: 50%; top: 14px; width: min(calc(100% - 40px), 440px); height: 62px; margin: 0; display: flex; transform: translateX(-50%); filter: drop-shadow(0 3px 0 ${INK}); }
+.gzdh .gzdy { --s: 96px; }   /* 红票根多宽 */
+.gzdh-tk { z-index: 3; left: 50%; top: 14px; width: min(calc(100% - 40px), 440px); height: 62px; margin: 0; display: flex; transform: translateX(-50%); filter: drop-shadow(0 3px 0 ${INK}); }
 .gzdh-in, .gzdh-go { position: relative; height: 100%; border: 0; margin: 0; padding: 0; background: ${INK}; }
 .gzdh-in { flex: 1; min-width: 0; border-radius: 16px 0 0 16px; ${cut('100%', 7)} }
-.gzdh-go { flex: none; width: var(--s); border-radius: 0 16px 16px 0; color: #fff; font: 700 18px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .12em; cursor: pointer; -webkit-tap-highlight-color: transparent; transform-origin: 0 100%; ${cut('0', 7)} }
+.gzdh-go { display: grid; place-items: center; flex: none; width: var(--s); border-radius: 0 16px 16px 0; color: #fff; font: 700 18px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .12em; cursor: pointer; -webkit-tap-highlight-color: transparent; ${cut('0', 7)} }
 .gzdh-in::before, .gzdh-go::before { content: ''; position: absolute; inset: 1.6px 0 1.6px 1.6px; border-radius: 14.4px 0 0 14.4px; background: ${CREAM}; ${cut('100%', 7)} }
 .gzdh-go::before { inset: 1.6px 1.6px 1.6px 0; border-radius: 0 14.4px 14.4px 0; background: ${RED}; ${cut('0', 7)} }
 .gzdh-go:active::before { background: #9c2f24; }
-.gzdh-tk.is-torn .gzdh-in::before { right: 1.6px; }
+.gzdh-sl { pointer-events: none; } .gzdh-sl b { position: absolute; left: calc(50% + .03em); top: 50%; transform: translate(-50%, -50%); font: 700 20px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: .06em; text-transform: uppercase; white-space: pre; color: ${INK}; }   /* 会缩小飞走的那一张：和输入框一模一样，叠在它上面 */
 .gzdh-go::after { content: ''; position: absolute; left: -1px; top: 11px; bottom: 11px; border-left: 2px dashed rgba(255, 253, 248, .75); }
 .gzdh-go span { position: relative; padding-left: .12em; }
-.gzdh-in input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 0 14px 0 20px; border: 0; outline: none; background: none; color: ${INK}; -webkit-user-select: text; user-select: text; text-transform: uppercase;
+.gzdh-in input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 0 12px 0 calc(12px + .06em); border: 0; outline: none; text-align: center; background: none; color: ${INK}; -webkit-user-select: text; user-select: text; text-transform: uppercase;
   font: 700 20px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: .06em; caret-color: ${RED}; }
-.gzdh-in input::placeholder { font: 400 17px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .08em; color: #a0967f; opacity: 1; }
-.gzdh-msg { z-index: 3; left: 0; right: 0; top: 90px; margin: 0; text-align: center; font-size: 14.5px; font-weight: 700; line-height: 1.2; color: ${RED}; }
+.gzdh-in input::placeholder { font: 400 17px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .08em; color: #a0967f; opacity: 1; transition: opacity .15s; }
+.gzdh-in input:focus::placeholder { opacity: 0; }   /* 字居中以后光标也在正中，提示字让开，不然光标插在字中间 */
+.gzdh-msg { z-index: 3; left: 50%; width: min(calc(100% - 40px), 440px); box-sizing: border-box; padding-right: var(--s); top: 90px; margin: 0; transform: translateX(-50%); text-align: center; font-size: 14.5px; font-weight: 700; line-height: 1.2; color: ${RED}; }
 .gzdh-tk.is-shake { animation: gzdhShake .36s ease-in-out; } @keyframes gzdhShake { 20%, 60% { transform: translateX(calc(-50% - 7px)); } 40%, 80% { transform: translateX(calc(-50% + 7px)); } }
-.gzdh-tk.is-torn .gzdh-go { animation: gzdhTear .46s cubic-bezier(.4, 0, .7, 1) forwards; pointer-events: none; } @keyframes gzdhTear { 30% { transform: rotate(9deg) translate(3px, 0); opacity: 1; } 100% { transform: rotate(38deg) translate(26px, 76px); opacity: 0; } }
 /* 兑换历史 */
 .gzdh-ls { box-sizing: border-box; flex: none; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 36px); }
 .gzdh-ls h3 { display: flex; align-items: center; gap: 16px; margin: 0; padding: 14px 0 6px; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: .3em; color: #6a6358; white-space: nowrap; }
@@ -211,7 +258,7 @@
 .gzdh-ls li em { display: inline-flex; align-items: center; gap: 5px; font: 700 18px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
 .gzdh-ls li em .gzme-coin { width: 19px; height: 19px; } .gzdh-ls li em .gzpg-vip { width: 24px; height: 24px; }
 .gzdh-ls li.is-new { animation: gzdhNew .5s .12s cubic-bezier(.2, .8, .3, 1) both; } @keyframes gzdhNew { from { opacity: 0; transform: translateY(-16px); } }
-@media (max-width: 350px) { .gzdh-tk { --s: 80px; } .gzdh-in input { padding-left: 15px; font-size: 18px; } .gzdh-in input::placeholder { font-size: 16px; } }
+@media (max-width: 350px) { .gzdh .gzdy { --s: 80px; } .gzdh-in input, .gzdh-sl b { font-size: 18px; } .gzdh-in input::placeholder { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .gzdh .bt .pg > g, .gzdh-ls li.is-new { animation: none !important; } }
 `;
   document.head.appendChild(css);
