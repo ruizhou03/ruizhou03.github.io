@@ -159,6 +159,13 @@
   /* 密码规则（2026-12-17 用户：游戏不用太复杂；太简单要说清楚为什么）：至少 6 位、至少 1 个字母。报错直接说缺哪条 */
   const pwWhy = (v) => v.length < 6 ? '密码需至少 6 位' : !/[A-Za-z]/.test(v) ? '密码需包含字母' : '';
 
+  // 等服务器的时候，键上的字换成三个依次跳的点，回来了再换回去（2026-12-25 用户：等的时候要有个衔接，别像卡住）
+  async function waiting(b, f) {
+    b.disabled = true; b.classList.add('gzid-wait'); b.setAttribute('aria-busy', 'true');
+    b.insertAdjacentHTML('beforeend', '<span class="gzid-dots" aria-hidden="true"><i></i><i></i><i></i></span>');
+    try { return await f(); } finally { b.disabled = false; b.classList.remove('gzid-wait'); b.removeAttribute('aria-busy'); b.querySelector('.gzid-dots').remove(); }
+  }
+
   /* ── 设置 / 修改密码：新密码输两遍（2026-12-17 用户） ──
    * 修改（入口在「设置」页）分两步：先输原密码，对了才到设新密码那一步；改完其他设备都要重新登录（2026-12-25 用户）。
    * verified = 刚用邮箱验证过，直接到第二步 */
@@ -191,7 +198,7 @@
       card.animate([{ height: h, overflow: 'hidden' }, { height: getComputedStyle(card).height, overflow: 'hidden' }], o);
       [ttl, body].forEach((x) => x.animate([{ opacity: 0, transform: 'translateX(' + (k === 'pw' ? 28 : -28) + 'px)' }, { opacity: 1, transform: 'none' }], o));
     };
-    const send = async (f) => { busy = true; const b = $('go'); b.disabled = true; const r = await f(); busy = false; b.disabled = false; return r; };
+    const send = async (f) => { busy = true; const r = await waiting($('go'), f); busy = false; return r; };
     const why = (r) => PW_ERR[r.j.error] || (r.s === 429 ? '尝试次数过多，请稍后再试' : '网络不可用，请稍后再试');
     const next = async () => {
       const v = $('old').value;
@@ -356,7 +363,7 @@
         if (!pw.value) { err.textContent = '请输入密码'; pw.classList.add('is-bad'); return; }
         if (idf.dataset.busy) return;
         idf.dataset.busy = '1';
-        authApi('gz-pw-login', { gid: id.value, pw: pw.value }).then(async (r) => {
+        waiting(idf.querySelector('.sa-submit'), () => authApi('gz-pw-login', { gid: id.value, pw: pw.value })).then(async (r) => {
           delete idf.dataset.busy;
           if (r.s === 200 && r.j.token && Auth() && Auth().useSession) {
             const ov = document.getElementById('sa-overlay'); if (ov) ov.classList.remove('open');
