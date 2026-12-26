@@ -818,9 +818,10 @@
     const cp = t.closest('[data-copy]');
     if (cp) {
       e.preventDefault();
-      try { navigator.clipboard.writeText(cp.dataset.v); } catch (_) { /* */ }
-      const i = cp.querySelector('i'); i.innerHTML = IC.ok; cp.classList.add('is-ok');
-      clearTimeout(cp.t); cp.t = setTimeout(() => { i.innerHTML = IC.copy; cp.classList.remove('is-ok'); }, 1300);
+      if (root.GZ_COPY) root.GZ_COPY(cp.dataset.v, '我的拱猪号', () => {
+        const i = cp.querySelector('i'); i.innerHTML = IC.ok; cp.classList.add('is-ok');
+        clearTimeout(cp.t); cp.t = setTimeout(() => { i.innerHTML = IC.copy; cp.classList.remove('is-ok'); }, 1300);
+      });
       return;
     }
     if (t.closest('[data-idlogin]')) { e.preventDefault(); login('id'); return; }

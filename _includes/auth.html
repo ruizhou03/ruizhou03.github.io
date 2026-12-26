@@ -197,7 +197,7 @@
         </div>
         <div class="sa-field" id="sa-code-field" hidden>
           <label for="sa-code">邮件验证码</label>
-          <input type="text" id="sa-code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}" placeholder="邮件里的数字">
+          <input type="text" id="sa-code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,8}" placeholder="邮件里的数字">
         </div>
         <button type="submit" class="sa-submit" id="sa-submit">发送验证码</button>
         <button type="button" class="sa-resend" id="sa-resend" hidden>重新发送验证码</button>
@@ -334,11 +334,28 @@
     setMessage(r.ok ? '如果地址可用，新的验证码邮件已发送。' :
       (errText(r) || (r.error === 'network' ? '网络不太顺，再试一次' : '发送失败，再试一次')), r.ok);
   });
+<<<<<<< Updated upstream
   // 中文输入法的全角字母、数字、＠、句号都换成半角：不然邮箱发不出去也没有提示，验证码贴进来是空的（2026-12-26 刁钻测试）
   function half(v) { return v.replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[\u3002\uFF61]/g, '.').replace(/\s+/g, ''); }
   function halfEmail(e) { if (e.isComposing) return; var v = half(emailEl.value); if (v !== emailEl.value) emailEl.value = v; }
   ['input', 'compositionend', 'change'].forEach(function (k) { emailEl.addEventListener(k, halfEmail); });
   codeEl.addEventListener('input', function () { codeEl.value = half(codeEl.value).replace(/\D/g, '').slice(0, 8); });
+=======
+  /* 贴进来的常常不是光一串数字（2026-12-26 刁钻测试）：「验证码：123456」、中间带空格、中文输入法打出来的全角数字和「＠」。
+     先换成普通的再挑出要的那一段；验证码那格不能写 maxlength，不然浏览器先从前头截断，截掉的正是后面的数字 */
+  function plain(v) { try { return v.normalize('NFKC'); } catch (_) { return v; } }
+  codeEl.addEventListener('input', function () {
+    var v = plain(codeEl.value), m = /\d{6,8}/.exec(v) || /\d{6,8}/.exec(v.replace(/[\s-]/g, ''));
+    v = m ? m[0] : v.replace(/\D/g, '').slice(0, 8);
+    if (v !== codeEl.value) codeEl.value = v;
+  });
+  emailEl.addEventListener('input', function (e) {
+    if (e.isComposing) return;   // 输入法还没选字，别动它
+    var v = plain(emailEl.value).replace(/。/g, '.'), m = /[^\x00-\x7f]/.test(v) && /[\w.+%-]+@[\w-]+(?:\.[\w-]+)+/.exec(v);
+    if (m) v = m[0];
+    if (v !== emailEl.value) emailEl.value = v;
+  });
+>>>>>>> Stashed changes
 
   // ── 导航入口渲染 ──
   var slot = document.getElementById('auth-slot');
