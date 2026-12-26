@@ -189,7 +189,8 @@
     const mine = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() ? p.nick : '';
     const nick = mine || shared || p.nick || randomNick();
     const avatar = p.avatar && AV && AV.byId[p.avatar] ? p.avatar : (AV ? 'cat' : null);
-    if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, { nick, avatar });
+    const auto = nick === p.nick ? p.auto : !shared;   // 随机起的、自己没改过：登录到有名字的账号时让位（zhamao-acct.js 的 syncFace）
+    if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, Object.assign({ nick, avatar }, auto ? { auto: 1 } : {}));
     return { nick, avatar };
   }
   let profile = loadProfile();

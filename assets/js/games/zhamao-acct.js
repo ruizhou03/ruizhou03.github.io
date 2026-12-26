@@ -504,6 +504,12 @@
       try { if (!same(x, cur)) T.setProfile(x.n, x.a || cur.a); } finally { facePut = false; }
       ls.set(FO, JSON.stringify(x.n ? { o, n: x.n, a: x.a || cur.a } : { o, n: '', a: '' })); note();
     };
+    // 刚登录到一个头一次玩百变小咪的账号，游客的名字跟着钱包带了过来：要是随机起的、没改过，而账号有自己的名字（比如拱猪里起的），用账号的
+    const u0 = user(), un = (u0 && u0.nick) || '';
+    if (s.face && b.o !== o && p.auto && same(s.face, cur) && un && un !== cur.n && !['拱猪玩家', '锆友', String(u0.email || '').split('@')[0].slice(0, 16)].includes(un)) {
+      put({ n: un, a: cur.a }); ls.set(FO, JSON.stringify({ o, n: s.face.n, a: s.face.a }));
+      return syncFace(s);
+    }
     if (s.face && (b.o !== o || same(b, cur))) { if (b.o !== o || !same(s.face, b)) put(s.face); return; }
     if (b.o !== o) {   // 服务器没有他的：账号 = 账号的昵称；游客 = 他原来的名字，没有就新起一个
       const u = user(), n = (u && u.nick) || (!u && ls.get('gs.nick.v1')) || '';
