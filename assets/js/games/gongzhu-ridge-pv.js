@@ -68,7 +68,7 @@
     const P = o.pts.map((p) => [X(p[0]), Y(p[1])]), last = P[P.length - 1], xe = o.tail ? X(1) : last[0], C = o.step ? steps(P, xe) : smooth(P);
     const a = P[0], L = 'M-12 ' + f(a[1] + 7) + 'C' + [a[0] * 0.45, a[1] + 7, a[0] * 0.6, a[1], a[0], a[1]].map(f).join(' '), R = 'C' + [xe + (W - xe) * 0.4, last[1], xe + (W - xe) * 0.5, last[1] + 5, W + 12, last[1] + 5].map(f).join(' ');
     // 远处两层山：只是布景，压得很淡，不和山脊抢
-    const hill = (g, c) => { let s = ''; for (let x = -10; x <= W + 10; x += 10) s += (s ? 'L' : 'M') + x + ' ' + f(g(x)); return '<path d="' + s + 'V' + H + 'H-10Z" fill="' + c + '"/>'; };
+    const hill = (g, c) => { let s = ''; for (let x = -10; x <= W + 10; x += 10) s += (s ? 'L' : 'M') + x + ' ' + f(g(x)); return '<path d="' + s + 'V' + (H - 12) + 'H-10Z" fill="' + c + '"/>'; };   // 不画到底：到底的话，屏幕像素不是整数倍时会从底边的缝里透成一条横线
     const far = (x) => pb - 58 - 17 * Math.sin(x * 0.0085 + 2.3) - 6 * Math.sin(x * 0.019 + 1), mid = (x) => pb - 26 - 15 * Math.sin(x * 0.0105 - 0.5);
     const K = (root.GongzhuDay && root.GongzhuDay.kit) || null, tree = (x, k, w) => (K ? K.tree(x / W, () => far(x), k, w, '#ead2c4') : '');
     const tuft = (x, w) => { const y = Math.max(C.y(x), C.y(x + w)) + 15; return K && y < pb - 2 ? K.tuft(x / W, f(y), w) : ''; };
@@ -141,11 +141,11 @@
     const K = (root.GongzhuDay && root.GongzhuDay.kit) || null, c = K ? K.cloud : () => '', g = (x, m, s) => Math.exp(-(x - m) * (x - m) / (2 * s * s));
     const y = (x) => 268 - 62 * g(x, 0, 50) - 31 * g(x, -118, 34) - 31 * g(x, 118, 34) + 5 * Math.sin(x * 0.011) * (1 - g(x, 0, 190)), far = (x) => 214 - 20 * Math.sin(x * 0.0085 + 1.9) - 7 * Math.sin(x * 0.019), mid = (x) => 240 - 16 * Math.sin(x * 0.0105 + 2.4);
     const E = 1400 + (K && K.wide ? K.wide() * 400 : 0), pk = '<svg class="pk" viewBox="' + -E + ' 0 ' + 2 * E + ' 320"' + (E > 1400 ? ' style="width:' + 2 * E + 'px;margin-left:' + -E + 'px"' : '') + ' aria-hidden="true">';   // 半边画多宽：带鱼屏上多画一截
-    const ln = (q) => { let s = ''; for (let x = -E; x <= E; x += 6) s += (s ? 'L' : 'M') + x + ' ' + f(q(x)); return s; }, fill = (q, col) => '<path d="' + ln(q) + 'V322H' + -E + 'Z" fill="' + col + '"/>';
+    const ln = (q) => { let s = ''; for (let x = -E; x <= E; x += 6) s += (s ? 'L' : 'M') + x + ' ' + f(q(x)); return s; }, fill = (q, col, b) => '<path d="' + ln(q) + 'V' + (b || 322) + 'H' + -E + 'Z" fill="' + col + '"/>';   // 后面两层只画到 290（布景高 298）：画到底的话，浏览器放大缩小时会从底边的缝里透成一条横线
     const at = (el, x, t) => (el ? '<span class="pp" style="--x:' + x + 'px;top:' + f(t) + 'px">' + el + '</span>' : ''), tree = (x, k, w) => (K ? at(K.tree(0, () => 0, k, w, '#ead2c4'), x, far(x)) : ''), tuft = (x, w) => (K ? at(K.tuft(0, 0, w), x, y(x) + 16) : '');
     return '<div class="gzdy is-ridge is-md' + (mt ? ' is-mt' : '') + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + c('83%', '34%', 44, 0) + c('3%', '42%', 32, -9) + '</div>' +
-      pk + fill(far, '#f1ddd0') + '</svg>' + tree(-172, 's', 24) + tree(62, 'c', 24) + tree(178, 'h', 22) +
-      pk + fill(mid, '#ecd6c8') + fill(y, '#fffdf8') + '<path class="ex" d="' + ln(y) + '"/></svg>' + tuft(-62, 18) + tuft(52, 20) + tuft(-186, 20) + tuft(176, 18) +
+      pk + fill(far, '#f1ddd0', 290) + '</svg>' + tree(-172, 's', 24) + tree(62, 'c', 24) + tree(178, 'h', 22) +
+      pk + fill(mid, '#ecd6c8', 290) + fill(y, '#fffdf8') + '<path class="ex" d="' + ln(y) + '"/></svg>' + tuft(-62, 18) + tuft(52, 20) + tuft(-186, 20) + tuft(176, 18) +
       tri.map((t, i) => t.btn + ' class="md' + (i === 1 ? ' c' : '') + (t.off ? ' off' : '') + '" style="--x:' + PX[i] + 'px;--y:' + PY[i] + 'px"><i></i><span>' + t.art + '</span><b>' + t.name + '</b></button>').join('') + '<div class="hd">' + head + '</div></div>';
   }
   const h2 = (t) => '<div class="gzon-h">' + t + '</div>';

@@ -13,7 +13,7 @@
   const wide = () => Math.max(0, Math.ceil((Math.max(root.innerWidth || 0, (root.screen || {}).width || 0) - 2800) / 800));
   const line = (f, a, b, n) => { const e = wide(); if (e) { const k = n / (b - a); if (a <= -3) a -= e; if (b >= 4) b += e; n = Math.round(k * (b - a)); } let d = ''; for (let i = 0; i <= n; i++) { const u = a + (b - a) * i / n; d += (i ? 'L' : 'M') + P(u * 100) + ' ' + P(f(u)); } return d; };
   const far = (u) => 44 + 20 * Math.sin(u * 3.1 + 2.6) + 7 * Math.sin(u * 7 + 1), mid = (u) => 66 + 17 * Math.sin(u * 4.1 - 0.4);
-  const hill = (f, c) => '<path d="' + line(f, -3, 4, 160) + 'V' + (H + 1) + 'H' + (-300 - wide() * 100) + 'Z" fill="' + c + '"/>';
+  const hill = (f, c) => '<path d="' + line(f, -3, 4, 160) + 'V' + (f === yy ? H + 8 : H + 1) + 'H' + (-300 - wide() * 100) + 'Z" fill="' + c + '"/>';   // 前面这层往下多画一截：浏览器放大缩小时底边落在半个像素上，后面两层山会从缝里透成一条横线
   // 花色树：黑桃 / 梅花 / 红桃的树冠
   const CROWN = {
     s: '<path d="M20 3c6.5 7.5 14 11.5 14 19 0 5-4.6 7.8-8.8 6.2-2.2-.8-3.6-2-5.2-4-1.6 2-3 3.2-5.2 4C10.6 29.8 6 27 6 22 6 14.5 13.5 10.5 20 3Z"/>',
@@ -249,7 +249,9 @@
 .gzmp.is-v-sign .gzmp-sign { padding: 0; }
 .gzmp:not(.is-v-task) .gzdy.is-task, .gzmp:not(.is-v-sign) .gzdy.is-sign { display: none; }
 /* 布景 */
-.gzdy { position: relative; flex: 1 0 auto; overflow: hidden; min-height: 168px; background: linear-gradient(#f8ebe0, #f6e2d5); --pg: clamp(62px, 9.4vh, 90px); }
+/* 天的最底下 4px 直接就是地的颜色（--gnd）：浏览器放大缩小、Windows 缩放 125% 时，地的底边落在半个像素上，天色会从缝里透成一条横线（2026-12-26 刁钻测试第二十七轮） */
+.gzdy { --gnd: #fffdf8; position: relative; flex: 1 0 auto; overflow: hidden; min-height: 168px; background: var(--gnd) linear-gradient(#f8ebe0, #f6e2d5 calc(100% - 4px), var(--gnd) calc(100% - 4px)) no-repeat; --pg: clamp(62px, 9.4vh, 90px); }
+.gzdy .rd > svg, .gzdy .ft, .gzdy .pk { overflow: visible; }
 .gzdy.is-task { flex: none; height: clamp(168px, 27vh, 236px); }
 .gzdy .sky, .gzdy .sky > * { position: absolute; }
 .gzdy .sky { inset: 0; }
@@ -555,7 +557,7 @@ html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
 .gzmp.gzvc.is-day { background: #f8ebe0; color: #1d1b18; } .gzmp.gzvc.is-day .gzmp-top { border-bottom: 0; }
 .gzmp.gzvc.is-day .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #15110d 45%); }
 .gzmp.gzvc.is-day .gzvc-in { flex: 1 0 auto; gap: 0; width: 100%; max-width: none; padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px); background: #15110d; }
-.gzdy.is-club { flex: none; min-height: 0; padding: 8px 20px 248px; background: linear-gradient(#f8ebe0, #f8e7d8 46%, #f8dfc4 82%); --pg: 58px; }
+.gzdy.is-club { --gnd: #241d16; flex: none; min-height: 0; padding: 8px 20px 248px; background: var(--gnd) linear-gradient(#f8ebe0, #f8e7d8 46%, #f8dfc4 82%, #f8dfc4 calc(100% - 4px), var(--gnd) calc(100% - 4px)) no-repeat; --pg: 58px; }
 .gzdy .cd { position: relative; z-index: 2; max-width: 400px; margin: 0 auto; } .gzdy .cd .gzvc-card { box-shadow: 0 14px 26px rgba(122, 82, 20, .34), 0 0 0 1.5px #d9b35c; }
 .gzdy.is-club .gd { position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: #241d16; } .gzdy.is-club .sp { bottom: 35px; }
 .gzdy.is-club .r0 { stroke: #a9853f; } .gzdy.is-club .r1 path { stroke: #f0cf86; } .gzdy.is-club .tf path { stroke: #5b4a2e; } .gzdy.is-club.is-none .r1 { display: none; }

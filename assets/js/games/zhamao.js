@@ -1254,7 +1254,8 @@
   let lastBeatKey = '';
   function beatTick() {
     requestAnimationFrame(beatTick);
-    const sv = game && game.state ? els.table.querySelector(':scope > .zm-rim') : null;
+    // 人在主页面：牌桌还在底下，桌沿不打拍子（以前导火索的火星一直溅到主页面上，2026-12-26 刁钻测试第二十七轮）
+    const sv = game && game.state && els.cover.hidden ? els.table.querySelector(':scope > .zm-rim') : null;
     if (!sv) return;
     const Mz = window.ZhamaoMusic, c = !fx.reduce() && Mz && Mz.clock ? Mz.clock() : null;
     let m = null;

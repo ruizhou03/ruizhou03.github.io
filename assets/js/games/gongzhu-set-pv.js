@@ -114,7 +114,7 @@
 .gzmp.gzst .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%) local; }   /* local：底色跟着内容一起滚。不写的话小屏往下滑，「声音」那行会垫上一条粉底 */
 .gzmp.gzst .gzmp-body > * { flex: none; }
 /* 设置：天和坡占掉别的剩下的高，但不会矮过一张大牌加坡 */
-.gzmp.gzst .gzdy.is-set { flex: 3 0 auto; min-height: calc(var(--ch) + 148px); max-height: calc(var(--ch) + 250px); } .gzmp.gzst .gzdy.is-set { background: linear-gradient(#f8ebe0, #f6e2d5 calc(100% - 18px), #fffdf8 calc(100% - 18px)); }
+.gzmp.gzst .gzdy.is-set { flex: 3 0 auto; min-height: calc(var(--ch) + 148px); max-height: calc(var(--ch) + 250px); } .gzmp.gzst .gzdy.is-set { background: #fffdf8 linear-gradient(#f8ebe0, #f6e2d5 calc(100% - 18px), #fffdf8 calc(100% - 18px)) no-repeat; }
 .gzdy.is-set .sun { left: 30%; right: auto; top: 22%; }
 .gzdy.is-set .sp { bottom: 16px; } .gzdy.is-set .sp > * { inset: 0; } .gzdy.is-set .bk > * { position: absolute; }
 .gzdy .sz { position: absolute; display: grid; justify-items: center; margin: 0; padding: 0 9px 4px; border: 0; background: none; color: #6a6358; font: inherit; cursor: pointer; transform: translate(-50%, calc(-16px - var(--c))); -webkit-tap-highlight-color: transparent; }

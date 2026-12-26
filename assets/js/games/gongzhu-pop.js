@@ -14,7 +14,7 @@
   const H = 120, P = (n) => Math.round(n * 10) / 10;
   // 两道山：和签到 / 任务页是同一条起伏（gongzhu-day-pv.js 的 far / mid），这里自己带一份，牌桌上那份还没下来也画得出
   const far = (u) => 44 + 20 * Math.sin(u * 3.1 + 2.6) + 7 * Math.sin(u * 7 + 1), mid = (u) => 66 + 17 * Math.sin(u * 4.1 - 0.4);
-  const hill = (f, c) => { let d = ''; for (let i = 0; i <= 28; i++) { const u = -0.03 + 1.06 * i / 28; d += (i ? 'L' : 'M') + P(u * 100) + ' ' + P(f(u)); } return '<path d="' + d + 'V121H-3Z" fill="var(' + c + ')"/>'; };
+  const hill = (f, c) => { let d = ''; for (let i = 0; i <= 28; i++) { const u = -0.03 + 1.06 * i / 28; d += (i ? 'L' : 'M') + P(u * 100) + ' ' + P(f(u)); } return '<path d="' + d + 'V112H-3Z" fill="var(' + c + ')"/>'; };
   const cloud = (x, y, w, d) => '<svg class="cl" viewBox="0 0 60 24" style="left:' + x + ';top:' + y + ';width:' + w + 'px;--d:' + d + 's"><path d="M9 23a8 8 0 0 1 1-16 12 12 0 0 1 22-2 9 9 0 0 1 14 5 6.7 6.7 0 0 1 5 13Z"/></svg>';
   const SC = '<div class="gzps-sc" aria-hidden="true"><i class="dim"></i><i class="sun"></i>' + cloud('8%', '24%', 44, 0) + cloud('77%', '15%', 54, -9) +
     '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, '--h1') + hill(mid, '--h2') + '</svg>' +
@@ -95,10 +95,11 @@
 .gzps-k.is-sun, .gzps-k.is-ok { --h1: #f3ddc6; --h2: #eed0b6; }
 .gzps-k.is-dim:not(.is-ok) { --h1: #ddd3c6; --h2: #d2c6b7; }
 .gzps-k.is-eve { --h1: #cdb9c0; --h2: #b9a3ae; }
-.gzps-sc { position: relative; height: var(--sh); overflow: hidden; border-radius: 22.5px 22.5px 0 0; background: linear-gradient(#fdf0dc, #fbe3cd); }
+/* 天、远山都不画到最底下（底下那 4px 只有地，和卡片一个颜色）。手机像素不是整数倍时底边落在半个像素上，画到底的话会从缝里透成一条横线（2026-12-26 刁钻测试第二十七轮） */
+.gzps-sc { position: relative; box-sizing: border-box; height: var(--sh); padding-bottom: 4px; background-clip: content-box !important; overflow: hidden; border-radius: 22.5px 22.5px 0 0; background: linear-gradient(#fdf0dc, #fbe3cd); }
 .is-eve > .gzps-sc { background: linear-gradient(#a9b1cd, #dcc6cd 62%, #f0d5c4); }
 .gzps-sc > * { position: absolute; }
-.gzps-sc .dim { inset: 0; background: linear-gradient(#e6e4de, #efe7db); opacity: 0; transition: opacity .7s; }
+.gzps-sc .dim { inset: 0 0 4px; background: linear-gradient(#e6e4de, #efe7db); opacity: 0; transition: opacity .7s; }
 .gzps-k.is-dim:not(.is-ok) .dim { opacity: 1; }
 .gzps-sc .sun { left: 50%; top: 26px; width: 210px; height: 210px; margin-left: -105px; border-radius: 50%; background: radial-gradient(circle, #ffe3a3 0 46%, rgba(255, 227, 163, .45) 47% 62%, rgba(255, 227, 163, .2) 63% 100%); opacity: 0; transform: translateY(70px); transition: transform .9s cubic-bezier(.2, .8, .3, 1), opacity .5s; }
 .gzps-k.is-ok .sun { opacity: 1; transform: none; }
