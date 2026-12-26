@@ -7849,6 +7849,7 @@
       round: ended || !gv.round ? null : mirrorFromSnapshot(gv), exposing: [], preplay: gv.phase === 'expose',
       last: gv.last ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx } : null,
       over: gv.phase === 'match_end', losers: (gv.losers || []).map(loc), tutorial: false,
+      revSubs: (gv.subs || []).slice(),   // 我不在时系统替我出的牌（服务器记着），复盘不算到我头上
       finStep: gv.endedBy === 'host' ? gv.roundNo : 0,   // 房主叫停的：最后一局的结算页早看过了，直接是领奖台
     };
     if (match.last) keepRoundCaps(gv.matchNo, match.last);

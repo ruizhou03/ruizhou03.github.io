@@ -104,7 +104,7 @@
     const spring = (hz, z, gain) => { const w = 2 * Math.PI * hz; let x = 0, v = 0; return (dt, a) => { v += (gain * a / k - w * w * x - 2 * z * w * v) * dt; x += v * dt; return x; }; };
     const S = { head: spring(4.4, 0.34, 0.95), ear: spring(3.4, 0.24, 2.6 * C.ear), tail: spring(3, 0.26, 3), wool: spring(4.8, 0.24, 0.0125 * C.soft) };
     const lim = (x, m) => m * Math.tanh(x / m);   // 弹簧再使劲也不超过 m
-    let Q = [], n = 0, sp = 0, x = 0, Y = 0, V = 0, T = 0, t = 0, fly = -1, dx = 0, o = {}, lean = 0, leanV = 0;
+    let Q = [], n = 0, sp = 0, x = 0, Y = 0, V = 0, T = 0, t = 0, fly = -1, dx = 0, o = { head: 0, ear: 0, tail: 0, wool: 0 }, lean = 0, leanV = 0;
     const push = (h) => Math.sqrt(2 * G * h * k);   // 跳 h 高，离地那一下要多快
     // 排一串：[时长, 这一刻身子在哪, 是不是在空中, 横着挪到哪]
     function plan() {

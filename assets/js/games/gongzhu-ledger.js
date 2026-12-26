@@ -451,6 +451,9 @@
       cs.innerHTML = (RG() ? RG().h2('收支') : '<div class="gzmp-h">收支</div>') + cur.cats.slice().sort((a, c) => c.n - a.n).map((c) =>
         '<button type="button" data-lgc="' + c.k + '" data-go="1"><span class="ic">' + IC[c.k] + '</span><span class="nm">' + c.name + '</span>' +
         '<i' + (two ? ' class="two"' : '') + '>' + (c.n ? '<u class="' + cls(c.n) + '" style="width:' + (Math.abs(c.n) / max * (two ? 50 : 100)).toFixed(1) + '%"></u>' : '') + '</i><b class="' + cls(c.n) + '">' + sgn(c.n) + '</b></button>').join('');
+      // 数字那一列照最长的那个数定宽，各行的条才一样长：几十万以上原来那点宽放不下，会伸出右边（2026-12-26 刁钻测试）
+      cs.style.removeProperty('--am');
+      if (cur.cats.length) cs.style.setProperty('--am', Math.max(...[...cs.querySelectorAll('b')].map((x) => x.scrollWidth)) + 'px');
       paintList(b, freshOf(pageSeen));
       pageSeen = seen(b.items);
     }
