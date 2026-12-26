@@ -361,7 +361,9 @@
       if (!p && !page) { clearInterval(timer); timer = 0; return; }
       if (p && !document.hidden) api.settle();
       if (page && cur.step && at < 0 && !document.hidden && Date.now() - cur.now > 60000) paint();   // 今天的图右端是「现在」：开着不动也一分钟往前走一次
-      if (document.hidden || (api.raw() === raw && dayAt(Date.now()) === day)) return;
+      const told = page && hold && !document.querySelector('[data-hold="' + hold + '"]');   // 两根手指前后脚点了「余额」和「查看排行榜」：领奖台已经在底下揭晓了，这一笔照常列（2026-12-26 刁钻测试第二十轮）
+      if (told) hold = 0;
+      if (document.hidden || (!told && api.raw() === raw && dayAt(Date.now()) === day)) return;
       raw = api.raw(); day = dayAt(Date.now());
       if (p) api.external();
       if (page) paint();
