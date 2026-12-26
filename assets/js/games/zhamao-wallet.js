@@ -1323,6 +1323,8 @@
     redeem: (code) => post('redeem', { code }), codeAdmin: (b) => post('code', b),   // 兑换码（2026-12-05，zhamao-redeem.js）：兑换 / 站长发码
     syncHold: (dd) => { if (!state || state.bal == null || !dd) return; syncTtl(addPend({ d: dd, sync: true }, true)); emit(false, true); },   // 房间那边替我扣的（联机道具）：本机先摆上，对数回来以服务器为准
 
+    // 切换账号（zhamao-acct.js）前问一下：这个身份手上没有还没被服务器确认的加减、也没有待发单。待发单只认当时那个身份，换了人再打开会被丢掉
+    idle: () => !pend.some((op) => !op.sync) && !dqList().some((x) => x.who === who()),
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
     gate, sits, fitTier, LOW_BAL,
     mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
