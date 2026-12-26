@@ -16,7 +16,8 @@
  *   abandoned: n           // 中途放弃的盘数
  *   cum: { r, sh, db, fi, ps, fr }  // 从头累计的局数：打了 / 收到羊 / 吃到变压器 / 单局第一（并列也算）/ 单局得分为正 / 有别的真人一起（2026-12-24 起记，给「新手五天乐」用；rx 只留 96 小时，不够）
  *   live: { solo: Live|null, net: Live|null }
- *   done: { id: 落成时间 } // 最近落成过的盘（去重用，只留 24 小时 / 60 条） }
+ *   done: { id: 落成时间 } // 最近落成过的盘（去重用，只留 24 小时 / 60 条）
+ *   team: { games: [TGame], fold: TAgg | null, live: { solo, net } } }   // 组队（2026-12-26 起）：单独一份，没打过组队的人没有这一项。见下面「组队」
  * Live = { id, t0, at, r: { 局号: Round } }
  * Round = { s: 我这局得分, ah: 全红 0/1, gs: 大满贯 0/1, pig: 吃到猪 0/1, sh: 收到羊 0/1, dbl: 吃到变压器 0/1, au: 这局托管过 0/1,
  *           z: 一分不吃（没收红桃、没吃猪）0/1, ex: 我明过牌 0/1, fr: 联机这局桌上有别的真人、我没托管 0/1 }（z / ex 2026-12-11 起才记，给每日挑战用）
@@ -31,7 +32,14 @@
  *
  * 名次的并列规则（与盘终结算页一致）：按累计分「同分同名次」——名次 = 1 + 累计分严格高于我的人数，
  * 所以并列第一是两个 1、下一位是 3（1、1、3、4）。当猪 = 累计分最低（并列最低都当猪；联机以服务器给的 losers 为准）。
- * 叫停的盘名次照记（给最近十盘看），但不进名次分布、平均名次、当猪率和「连续不当猪」。 */
+ * 叫停的盘名次照记（给最近十盘看），但不进名次分布、平均名次、当猪率和「连续不当猪」。
+ *
+ * ── 组队（2026-12-26 用户：接上任务和战绩）──
+ * 两队比总分，没有四家名次，所以打完的盘不进 games / fold / 徽章，另存在 team 里，老玩家经典的战绩一个数都不动。
+ * 每局的 cum / rx（每日任务、新手任务用）和经典共用：吃猪、吃羊、打满几局，在哪种玩法里做到都算；cum.fi = 我自己这一局的分是四家最高。
+ * TGame = { t, m: 's' | 'n', k: 'easy' | 'normal' | 'hard' | 'net', n, seen, tot: 四家累计分（0、2 = 我方）, w: 1 赢 | 0 平 | -1 输,
+ *           d: [每局打完时两队累计差几分]（联机补记的没有）, ah, gs, eatPig, sheep, dbl, auto, z, ex, fr（同 Game）}
+ * 勋章里和名次无关的四种（盘数 / 片猪不沾 / 全红 / 吃羊）连组队一起数，和名次有关的（头名 / 胜高手 / 不当猪 / 联机第一）只看经典，见 gongzhu-medals.js */
 (function (root, factory) {
   const isNode = typeof module === 'object' && module.exports;
   const api = factory(isNode ? require('./gongzhu-rules.js') : root.GongzhuRules);
@@ -62,12 +70,17 @@
 
   function empty() { return { v: VER, games: [], fold: null, abandoned: 0, live: { solo: null, net: null }, done: {}, ec1: 1 }; }
 
+  function emptyTeam() { return { games: [], fold: null, live: { solo: null, net: null } }; }
+  // 这一盘记在哪儿：组队的在 store.team，经典的就在 store
+  const boxOf = (store, team) => (team ? store.team || (store.team = emptyTeam()) : store);
+
   function normalize(x) {
     if (!x || x.v !== VER || !Array.isArray(x.games)) return empty();
     const s = Object.assign(empty(), x);
     s.live = Object.assign({ solo: null, net: null }, x.live || {});
     s.done = x.done && typeof x.done === 'object' ? x.done : {};
     s.abandoned = x.abandoned | 0;
+    if (x.team) s.team = Object.assign(emptyTeam(), x.team, { games: Array.isArray(x.team.games) ? x.team.games : [], live: Object.assign({ solo: null, net: null }, x.team.live || {}) });
     // 一次性补救（2026-12-08）：积分场上线（2026-12-07 22:08 UTC）以后的单机盘，规则终点都是 none、被误记成叫停——改回打完的盘
     if (!x.ec1) {
       s.games = s.games.map((g) => (g && g.m === 's' && g.stop && g.t >= ECON_T0 && g.rules && g.rules.end === 'none' && Array.isArray(g.tot)
@@ -97,6 +110,7 @@
   /* 一局结束 / 一盘结束都调这个（纯函数式：就地改 store 并返回它）。
    * snap = { mode: 'solo'|'net', id, rules, totals[4], last: { roundNo, captured[4][], scores[4], ctx } | null,
    *          over, losers: 联机服务器给的当猪座位（已转成「我 = 0」）| null, tiers: 单机三家档位 | null, auto: 这一局我托管过,
+   *          team: 组队 { tier, scores: 这一盘每局的四家得分 }，经典不带 | null,
    *          catchup: 补记上一局（那时我不在）——只补正记着的这一盘, rec: 联机盘终时 { code, no: 房间战绩里这是第几盘 }（见 missed）| null } */
   function note(store, snap, now) {
     now = now || Date.now();
@@ -104,13 +118,14 @@
     if (snap.rec) markRec(store, snap.rec.code, snap.rec.no, now);
     if (store.done[snap.id]) return store;   // 这一盘已经落成过（联机快照重放）
     const slot = snap.mode === 'net' ? 'net' : 'solo';
-    let live = store.live[slot];
+    const team = !!snap.team, box = boxOf(store, team);
+    let live = box.live[slot];
     if (snap.catchup && !(live && live.id === snap.id)) return store;
     if (live && live.id !== snap.id) {
-      if (liveRounds(live)) store.abandoned++;
+      if (liveRounds(live) && !team) store.abandoned++;   // 组队不数放弃了几盘
       live = null;
     }
-    if (!live) live = store.live[slot] = { id: snap.id, t0: now, at: now, r: {} };
+    if (!live) live = box.live[slot] = { id: snap.id, t0: now, at: now, r: {} };
     live.at = now;
     const L = snap.last;
     if (L && L.captured && L.roundNo != null) {
@@ -131,7 +146,7 @@
         store.rx.push({ t: now, m: slot === 'net' ? 'n' : 's', pig: x.pig, sh: x.sh, dbl: x.dbl, ah: x.ah, gs: x.gs, fr: x.fr });
       }
     }
-    if (snap.over) finish(store, slot, snap, now);
+    if (snap.over) (team ? finishTeam : finish)(store, slot, snap, now);
     return store;
   }
 
@@ -157,10 +172,31 @@
       n, seen: rs.length, ...(snap.econ ? { ec: 1 } : {}),
       ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'), z: sum('z'), ex: sum('ex'), fr: sum('fr'),
     });
-    store.done[snap.id] = now;
+    markDone(store, snap.id, now);
+    foldOld(store);
+  }
+  function markDone(store, id, now) {
+    store.done[id] = now;
     const ids = Object.keys(store.done).filter((id) => now - store.done[id] < 24 * 3600e3).sort((a, b) => store.done[b] - store.done[a]).slice(0, 60);
     store.done = Object.fromEntries(ids.map((id) => [id, store.done[id]]));
-    foldOld(store);
+  }
+  const FLAGS = ['ah', 'gs', 'pig', 'sh', 'dbl', 'au', 'z', 'ex', 'fr'], NAMES = { pig: 'eatPig', sh: 'sheep', au: 'auto' };
+  const tally = (rs) => Object.fromEntries(FLAGS.map((k) => [NAMES[k] || k, rs.reduce((a, r) => a + (r[k] | 0), 0)]));
+  const lead = (a) => (a[0] | 0) + (a[2] | 0) - (a[1] | 0) - (a[3] | 0);   // 我方比对方多几分
+  function finishTeam(store, slot, snap, now) {
+    const T = boxOf(store, true), live = T.live[slot];
+    T.live[slot] = null;
+    if (!liveRounds(live)) return;
+    const tot = snap.totals.slice(0, 4).map((x) => x | 0), sc = snap.team.scores, rs = Object.values(live.r);
+    const n = Math.max(snap.last && snap.last.roundNo | 0, ...Object.keys(live.r).map(Number));
+    let c = 0;
+    T.games.push(Object.assign({ t: now, m: slot === 'net' ? 'n' : 's', k: slot === 'net' ? 'net' : TIERS.includes(snap.team.tier) ? snap.team.tier : 'normal', n, seen: rs.length, tot, w: Math.sign(lead(tot)) },
+      Array.isArray(sc) && sc.length === n ? { d: sc.map((x) => (c += lead(x))) } : {}, tally(rs)));
+    markDone(store, snap.id, now);
+    foldTeam(T);
+  }
+  function foldTeam(T) {
+    if (T.games.length > CAP) T.fold = T.games.splice(0, T.games.length - CAP).reduce(stepT, T.fold ? clone(T.fold) : emptyT());
   }
   function foldOld(store) {
     if (store.games.length > CAP) {
@@ -189,25 +225,29 @@
       if (gm.no <= from || gm.no > upto) continue;
       const k = gm.seats.findIndex((p) => p.id === x.me && !p.isAi);
       if (k < 0) continue;   // 那一盘我不在座
-      const live = store.live.net;
+      const team = !!gm.team, box = boxOf(store, team), live = box.live.net;
       const mine = live && live.id.startsWith('n:' + x.code + ':') && Object.keys(live.r).every((r) => +r <= gm.rounds) ? live : null;
       const rs = mine ? Object.values(mine.r) : [], sum = (f) => rs.reduce((a, r) => a + (r[f] | 0), 0);
       const tot = [0, 1, 2, 3].map((i) => gm.seats[(k + i) % 4].total | 0);
-      store.games.push({
+      if (team) box.games.push(Object.assign({ t: gm.at || now, m: 'n', k: 'net', n: gm.rounds | 0, seen: rs.length, tot, w: Math.sign(lead(tot)) }, tally(rs)));
+      else store.games.push({
         t: gm.at || now, m: 'n', tiers: null, rules: pickRules(x.rules), tot,
         rank: 1 + tot.filter((v) => v > tot[0]).length, pig: !!gm.seats[k].pig, stop: gm.endedBy !== 'rule',
         n: gm.rounds | 0, seen: rs.length,
         ah: sum('ah'), gs: sum('gs'), eatPig: sum('pig'), sheep: sum('sh'), dbl: sum('dbl'), auto: sum('au'), z: sum('z'), ex: sum('ex'), fr: sum('fr'),
       });
-      if (mine) { store.live.net = null; store.done[mine.id] = now; }
-      foldOld(store);
+      if (mine) { box.live.net = null; store.done[mine.id] = now; }
+      if (team) foldTeam(box); else foldOld(store);
     }
     return store;
   }
 
   /* 打开战绩时对一遍账：存档里已经不是这一盘了（重开 / 存档没了）→ 单机 live 算放弃；联机 live 太久没动 → 算放弃 */
-  function reconcile(store, soloSeedId, now) {
+  function reconcile(store, soloSeedId, now, teamSeedId) {
     now = now || Date.now();
+    const L = store.team && store.team.live;
+    if (L && L.solo && L.solo.id !== teamSeedId) L.solo = null;
+    if (L && L.net && now - (L.net.at || L.net.t0 || 0) > NET_STALE) L.net = null;
     const s = store.live.solo;
     if (s && s.id !== soloSeedId) { if (liveRounds(s)) store.abandoned++; store.live.solo = null; }
     const n = store.live.net;
@@ -244,6 +284,24 @@
     for (const b of BADGES) if (!a.badges[b.id] && b.test(g, a)) a.badges[b.id] = g.t;
     return a;
   }
+  /* 组队的汇总器：赢 / 平 / 输、连赢、翻盘（中途落后过、最后赢了）、最多赢几分，按档位分 */
+  function emptyT() {
+    return { games: 0, rounds: 0, seen: 0, w: [0, 0, 0], lead: 0, run: { cur: 0, best: 0 }, back: 0, hi: null, clean: 0, tiers: {}, ah: 0, gs: 0, eatPig: 0, sheep: 0, dbl: 0, auto: 0, z: 0 };
+  }
+  function stepT(a, g) {
+    const x = lead(g.tot), i = 1 - g.w;   // w = [赢, 平, 输]
+    a.games++; a.rounds += g.n | 0; a.seen += g.seen | 0; a.w[i]++; a.lead += x;
+    for (const k of ['ah', 'gs', 'eatPig', 'sheep', 'dbl', 'auto', 'z']) a[k] += g[k] | 0;
+    if (g.n >= 3 && g.seen === g.n && g.eatPig === 0) a.clean++;
+    if (g.w > 0) {
+      a.run.cur++; a.run.best = Math.max(a.run.best, a.run.cur);
+      if (g.d && g.d.some((v) => v < 0)) a.back++;
+      if (!a.hi || x > a.hi.n) a.hi = { n: x, t: g.t };
+    } else a.run.cur = 0;
+    (a.tiers[g.k] || (a.tiers[g.k] = [0, 0, 0]))[i]++;
+    return a;
+  }
+  const sumT = (store) => (store.team ? store.team.games.reduce(stepT, store.team.fold ? clone(store.team.fold) : emptyT()) : null);
   const ratio = (x, n) => (n ? x / n : null);
 
   function summarize(store) {
@@ -266,6 +324,7 @@
       counts: { ah: a.ah, gs: a.gs, eatPig: a.eatPig, sheep: a.sheep, dbl: a.dbl, auto: a.auto, seen: a.seen, clean: a.clean | 0 },
       badges: BADGES.map((b) => ({ id: b.id, name: b.name, how: b.how, got: a.badges[b.id] || 0 })),
       live: !!(store.live.solo || store.live.net),
+      team: sumT(store),   // 组队（没打过 = null）
       rx: (store.rx || []).slice(),   // 近 96 小时每一局（每日任务用，不管那盘打没打完）
       liveR: [store.live.solo, store.live.net].filter(Boolean).map((l) => ({ t: l.at || l.t0, n: liveRounds(l), fr: Object.values(l.r).filter((r) => r.fr).length })),   // 还没打完的盘里已经打完几局（每日任务数局用）
     };
@@ -318,10 +377,12 @@
     const qs = new URLSearchParams(root.location ? root.location.search : '');
     const PV = qs.get('gzstats') === 'a' ? 'a' : null;   // 直接打开战绩页（&demo=1 用演示数据）；乙丙两版 2026-12-15 已删
     const DEMO = !!PV && qs.get('demo') === '1';
+    // 组队的战绩和勋章：?gzts=b 预览（这次打开网页一直有效），?gzts=0 关。记录本身和任务不受这个开关管
+    const TV = (() => { const q = qs.get('gzts'); try { if (q) root.sessionStorage.setItem('gzts.pv', q); return (q || root.sessionStorage.getItem('gzts.pv')) === 'b'; } catch (_) { return q === 'b'; } })();
     const read = () => { try { return normalize(JSON.parse(root.localStorage.getItem(KEY) || 'null')); } catch (_) { return empty(); } };
     const write = (s) => { try { root.localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕模式：不记也能玩 */ } };
-    function soloId() {
-      try { const sv = JSON.parse(root.localStorage.getItem('gz.match.v1') || 'null'); return sv && sv.match && sv.match.seed != null ? 's:' + sv.match.seed : null; } catch (_) { return null; }
+    function soloId(key) {
+      try { const sv = JSON.parse(root.localStorage.getItem(key || 'gz.match.v1') || 'null'); return sv && sv.match && sv.match.seed != null ? 's:' + sv.match.seed : null; } catch (_) { return null; }
     }
     const B = {
       KEY,
@@ -330,9 +391,10 @@
       picked: true,   // 2026-11-23 用户挑定甲（档案卡）
       note(snap) { const s = read(); note(s, snap); write(s); },
       missed(x) { const s = read(); missed(s, x); write(s); },
-      load() { const s = read(); reconcile(s, soloId()); write(s); return s; },
+      load() { const s = read(); reconcile(s, soloId(), 0, soloId('gzteam.match.pv')); write(s); return s; },
       data() { return DEMO ? demoStore() : B.load(); },
-      summary() { return summarize(B.data()); },
+      teamView: TV,
+      summary() { const x = summarize(B.data()); if (!TV) x.team = null; return x; },
       open(opts) {
         const UI = root.GongzhuStatsUI;
         if (!UI) return;
@@ -349,5 +411,5 @@
     return B;
   }
 
-  return { VER, CAP, BADGES, NEW_AT, newborn, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, tierKey, demoStore, browser };
+  return { VER, CAP, BADGES, NEW_AT, newborn, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, stepT, emptyT, lead, tierKey, demoStore, browser };
 });

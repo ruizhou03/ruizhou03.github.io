@@ -603,7 +603,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const line = (totals) => '<div class="gztm-line">' + sums(totals).map((n, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + NAME[i] + '<b class="gz-num' + tone(n) + '">' + signed(n) + '</b></span>').join('') + '</div>';
 
   root.GongzhuTeam = {
-    KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, dress,
+    KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, dress, flag: FLAG,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪
     losers: (totals) => { const [a, b] = sums(totals); return a === b ? [] : a < b ? SIDES[0] : SIDES[1]; },

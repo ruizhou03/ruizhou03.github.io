@@ -2841,7 +2841,7 @@
   // catchup：回来时已经打到下一局了，把上一局补记上（只补我确实在打的那一盘；记过的不会重复）
   function statsNote(catchup) {
     const S = window.GongzhuStats;
-    if (!S || !S.note || !match || match.team || match.tutorial || match.demo || match.lobby || watching()) return;
+    if (!S || !S.note || !match || match.tutorial || match.demo || match.lobby || watching()) return;
     const rec = match.online && match.over && online.st.record;
     try {
       S.note({
@@ -2849,12 +2849,13 @@
         rules: match.rules, totals: match.totals.slice(), last: match.last, over: !!match.over,
         losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), friends: match.online ? onlineFriends() : 0, econ: !!(match.econ && !match.online),
         auto: match.online ? !!match.last && netAuto.has(autoKey(online.code, match.matchNo, match.last.roundNo)) : statsAuto || autopilot,
+        team: match.team ? { tier: match.team.tier, scores: roundHistory().map((h) => h.scores) } : null,
         catchup: !!catchup, rec: rec ? { code: online.code, no: rec.n } : null,
       });
     } catch (_) { /* 战绩记不上不影响打牌 */ }
     if (catchup) return;
     statsAuto = autopilot;
-    if (match.over) {
+    if (match.over && !match.team) {   // 组队的 g1 在 bookRound 里发
       const t = match.totals;
       trk('g1', { m: match.online ? 'net' : 'solo', t: match.online ? '' : match.econ ? match.econ.tier : '', rk: 1 + t.filter((x) => x > t[0]).length, r: match.roundNo });
     }
@@ -2873,6 +2874,7 @@
     const g = online && online.st && online.st.game, h0 = g && g.history && g.history[0];
     return 'n:' + (online && online.code) + ':' + match.matchNo + (h0 && h0.scores ? ':' + h0.scores.join('.') : '');
   }
+  if (window.GongzhuStats) window.GongzhuStats.teamSel = () => teamOn();   // 主页面这会儿选着组队：战绩页先看组队的
   if (window.GongzhuStats) window.GongzhuStats.art = () => ART;   // 战绩页借牌桌上的猪 / 羊 / 红桃 / 皇冠
 
   // 手动托管时正轮到我（出牌或决定明牌）、钟在走：马上交给机器人，不用等超时
@@ -4139,6 +4141,8 @@
       bindSettle(d);
       if (!intro) return;
       const at = TM.finIn(d);   // 猪走到输的那一队身边的时刻
+      const m = match, SV = window.GongzhuStats;   // 新拿到的勋章等猪走到了再弹（同 showFinal）
+      if (SV && SV.teamView && mePv && mePv.medals) setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final')) mePv.medals(); }, at + 1200);
       runFinIntro(d, at + 400, losers.length ? [[at, 'pig']] : []);
     });
   }
@@ -6944,6 +6948,7 @@
     const st = readJSON('gz.stats.v1');
     if (!st) return false;
     const live = st.live || {};
+    if (st.cum && st.cum.r) return true;   // 组队打过的局也算（不进 games）
     return !!((st.games && st.games.length) || st.fold || st.abandoned || [live.solo, live.net].some((l) => l && l.r && Object.keys(l.r).length));
   }
   function firstTime() {

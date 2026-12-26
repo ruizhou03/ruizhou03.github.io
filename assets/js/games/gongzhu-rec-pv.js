@@ -4,6 +4,8 @@
  * 战绩（右上切 全部 / 单机 / 联机）：
  *   名次环（四种名次各占多少）+ 盘 · 局 · 平均名次 · 前两名（不放平均得分：红桃和猪都是负分，谁平均下来都是负的，看不出好坏） → 最近 20 盘走势（横轴是盘，写日期；按住看那一盘）→ 每局吃到猪 / 羊 / 变压器 / 一分不吃（竖线 = 四家平均 25%，
  *   每局这三张牌各归一家，所以平均就是四分之一）→ 对手（按档位）→ 最好成绩 → 对局（按天，点开看四家得分和吃到的牌）
+ * 组队（2026-12-26 用户：接上战绩；?gzts=b 预览）：打过组队的人，走势图底下多一个 经典 / 组队，开着哪种玩法就先看哪种。同一套排法，名次换成赢 / 输 / 平，走势是赢了往上、输了往下。
+ *   两种玩法各数各的，经典那边一个数都不变（数据见 gongzhu-stats.js「组队」）；没打过组队的人看到的和以前完全一样
  * 勋章：深色陈列台（最高的三枚 + 总数 + 离得最近的下一个）→ 全部 24 枚；点一枚看大图、哪天拿到的、还差多少
  *
  * 数据只读 GongzhuStats（gz.stats.v1）和 GongzhuMedals，不另存东西。勋章哪天拿到的是把战绩从头再数一遍算出来的（dates）。
@@ -47,23 +49,48 @@
     };
   }
 
+  // 组队：同上，名次换成赢 / 平 / 输
+  function calcTeam(store, mode, S) {
+    const T = store.team || { games: [], fold: null }, all = mode === 'all', net = mode === 'net';
+    const games = all ? T.games.slice() : T.games.filter((g) => (g.m === 'n') === net);
+    let a = S.emptyT();
+    if (T.fold) {
+      if (all) a = clone(T.fold);
+      else ORDER.filter((k) => (k === 'net') === net && T.fold.tiers[k]).forEach((k) => { const w = T.fold.tiers[k]; a.tiers[k] = w.slice(); w.forEach((n, i) => { a.w[i] += n; a.games += n; }); });
+    }
+    a = games.reduce(S.stepT, a);
+    const per = (n) => (a.seen ? n / a.seen : null);
+    return {
+      team: true, games: a.games, rounds: a.rounds, ranked: a.games, w: a.w.slice(), diff: a.rounds ? a.lead / a.rounds : null,
+      pig: per(a.eatPig), sheep: per(a.sheep), dbl: per(a.dbl), zero: per(a.z),
+      tiers: ORDER.filter((k) => a.tiers[k]).map((k) => { const w = a.tiers[k], n = w[0] + w[1] + w[2]; return { k, name: NAME[k], n, w: w.slice(), win: w[0] / n }; }),
+      best: { hi: a.hi, run: a.run.best, back: a.back, clean: a.clean, ah: a.ah, gs: a.gs },
+      trend: games.slice(-20), list: games.slice().reverse(),
+    };
+  }
+
   // 每枚勋章哪天拿到的：{ 系列: [铜, 银, 金 的时间] }，没拿到 / 说不准是 0
   function dates(store, S, M) {
     const a = store.fold ? clone(store.fold) : S.emptyAgg(), out = {}, had = {};
-    const now = () => M.state({ games: a.games, dist: a.dist, streakBest: a.streak.best, counts: { clean: a.clean | 0, ah: a.ah, gs: a.gs, sheep: a.sheep },
+    const TT = S.teamView !== false && store.team, t = TT ? (TT.fold ? clone(TT.fold) : S.emptyT()) : null, tl = TT ? TT.games : [];
+    const now = () => M.state({ team: t, games: a.games, dist: a.dist, streakBest: a.streak.best, counts: { clean: a.clean | 0, ah: a.ah, gs: a.gs, sheep: a.sheep },
       tiers: Object.keys(a.tiers).map((key) => ({ key, dist: a.tiers[key].dist })), badges: Object.keys(a.badges).map((id) => ({ id, got: a.badges[id] })) });
     const B = { games: ['first', 0], top: ['top', 0], hard: ['hard', 0], clean: ['clean', 0], safe: ['five', 0], heart: ['ah', 0] };
     now().forEach((x) => { out[x.sid] = [0, 0, 0]; had[x.sid] = x.tier; const b = B[x.sid]; if (b && x.tier && a.badges[b[0]]) out[x.sid][b[1]] = a.badges[b[0]]; });
-    store.games.forEach((g) => {
-      S.step(a, g);
+    // 两种玩法按打完的先后一起走一遍；没打过组队时次序和原来一样
+    let ti = 0;
+    const one = (g, team) => {
+      if (team) S.stepT(t, g); else S.step(a, g);
       now().forEach((x) => { for (let t = had[x.sid]; t < x.tier; t++) out[x.sid][t] = g.t; had[x.sid] = Math.max(had[x.sid], x.tier); });
-    });
+    };
+    store.games.forEach((g) => { while (ti < tl.length && tl[ti].t < g.t) one(tl[ti++], true); one(g); });
+    while (ti < tl.length) one(tl[ti++], true);
     return out;
   }
   // 下一枚：离得最近的那个（进度一样时挑档低的）
   const near = (ss) => ss.filter((x) => x.tier < 3).sort((a, b) => b.k - a.k || a.tier - b.tier)[0] || null;
 
-  const lib = { calc, dates, near };
+  const lib = { calc, calcTeam, dates, near };
   if (typeof module !== 'undefined' && module.exports) { module.exports = lib; return; }
 
   /* ───── 公共 ───── */
@@ -75,6 +102,9 @@
   const hm = (t) => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n)), cls = (n) => (n > 0 ? 'up' : n < 0 ? 'dn' : 'ze');
+  const WIN = ['赢', '平', '输'], WC = ['#2f5d8a', '#b3a893', '#c7772e'];   // 我方蓝、对方橙，和牌桌、结算页一样
+  const upOf = (g) => (g.w == null ? 2.5 - g.rank : g.w), dotOf = (g) => (g.w == null ? RC[g.rank - 1] : WC[1 - g.w]);   // 山脊上这一盘往上还是往下、点的颜色
+  const flagIc = (i) => '<span class="gzrc-rk is-fl' + (i === 1 ? ' is-even' : '') + '">' + root.GongzhuTeam.flag(i === 2 ? 1 : 0).replace('class="gztm-flag" viewBox="0 0 74 128"', 'viewBox="-2 -2 76 84"') + '</span>';
   const RANK = ['第一名', '第二名', '第三名', '第四名'], RC = ['#d3a33c', '#2f4a6d', '#aaa08f', '#b4392c'];
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const still = () => document.hidden || /[?&]still=1/.test(location.search) || reduce();
@@ -129,8 +159,8 @@
   // 一段的外壳：卡片；整页一体时没有框，标题夹在细线中间
   const sec = (cl, title, note, body) => (root.GongzhuRidge ? '<div class="' + cl + '">' + root.GongzhuRidge.h2(title) + body + '</div>' : '<div class="gzmp-card ' + cl + '"><div class="gzmp-h">' + title + note + '</div>' + body + '</div>');
   function numsHtml(d) {
-    const nums = [[fmt(d.games), '盘'], [fmt(d.rounds), '局'], [fix1(d.avgRank), '平均名次'], [d.top2 == null ? '—' : Math.round(d.top2 * 100) + '<i>%</i>', '前两名']];
-    return '<div class="gzrc-nums">' + nums.map(([v, k]) => '<span><b>' + v + '</b><small>' + k + '</small></span>').join('') + '</div>';
+    const nums = d.team ? [[fmt(d.games), '盘'], [fmt(d.rounds), '局'], [d.diff == null ? '—' : sgn(d.diff), '每局分差']] : [[fmt(d.games), '盘'], [fmt(d.rounds), '局'], [fix1(d.avgRank), '平均名次'], [d.top2 == null ? '—' : Math.round(d.top2 * 100) + '<i>%</i>', '前两名']];
+    return '<div class="gzrc-nums' + (d.team ? ' is-3' : '') + '">' + nums.map(([v, k]) => '<span><b>' + v + '</b><small>' + k + '</small></span>').join('') + '</div>';
   }
   function heroHtml(d) {
     const n = d.ranked;
@@ -139,7 +169,7 @@
   }
 
   // 走势：横轴是一盘一盘，底下写日期（同一天只写一次）；纵轴第一到第四
-  const placeOf = (g) => NAME[S().tierKey(g)] + (/^(net|mix)$/.test(S().tierKey(g)) ? '' : '场');
+  const placeOf = (g) => (g.w != null ? NAME[g.k] + (g.k === 'net' ? '' : '场') : NAME[S().tierKey(g)] + (/^(net|mix)$/.test(S().tierKey(g)) ? '' : '场'));
   function trendSvg(l, W, H) {
     const gl = 48, pr = 12, pt = 12, pb = 24, n = l.length, X = (i) => (n === 1 ? (gl + W - pr) / 2 : gl + 8 + i * (W - gl - pr - 8) / (n - 1)), Y = (r) => pt + (r - 1) * (H - pt - pb) / 3;
     const P = l.map((g, i) => [X(i), Y(g.rank)]), f = (x) => x.toFixed(1), r = n > 14 ? 5.2 : 6.5;
@@ -173,25 +203,39 @@
     const n = l.length;
     if (!n) return root.GongzhuRidge.draw(box, { pts: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i / 7, Math.sin(i / 7 * 1.5) + 0.05 * Math.sin(i * 1.7)]), lo: -0.15, hi: 1, lines: [], xt: [], at: 0, dot: (i) => (i ? '#e6d9c4' : ''), who: '<i>' + myFace() + '</i>' });   // 还没打过：头像站在山脚，前面是一条还没走的路
     let v = 0;
-    const V = l.map((g) => (v += 2.5 - g.rank)), hi = Math.max.apply(null, V), lo = Math.min.apply(null, V), k = Math.max(0, 9 - (hi - lo)) / 2;   // 起伏不大时别硬拉满，免得一盘就是一座悬崖
-    return root.GongzhuRidge.draw(box, { pts: V.map((y, i) => [n < 2 ? 0.5 : i / (n - 1), y]), lo: lo - k * 0.4, hi: hi + k * 1.6, lines: [], xt: trendX(l), tall: 65, tw: 236, dot: (i) => RC[l[i].rank - 1], who: '<i>' + myFace() + '</i>' });
+    const V = l.map((g) => (v += upOf(g))), hi = Math.max.apply(null, V), lo = Math.min.apply(null, V), k = Math.max(0, 9 - (hi - lo)) / 2;   // 起伏不大时别硬拉满，免得一盘就是一座悬崖
+    return root.GongzhuRidge.draw(box, { pts: V.map((y, i) => [n < 2 ? 0.5 : i / (n - 1), y]), lo: lo - k * 0.4, hi: hi + k * 1.6, lines: [], xt: trendX(l), tall: 65, tw: 236, dot: (i) => dotOf(l[i]), who: '<i>' + myFace() + '</i>' });
   }
   const myFace = () => { let id = ''; try { id = JSON.parse(localStorage.getItem('gz.profile.v1')).avatar; } catch (_) { /* 没存过 */ } const A = AV(); return A ? A.svg(id) || A.svg('guest') || '' : ''; };
   const oneTop = (d) => root.GongzhuRidge.scene('rec', '<p class="gzrc-big">' + (d.ranked ? '拿第一<b>' + Math.round(d.dist[0] / d.ranked * 100) + '</b><small>%</small>' : '<b>' + d.games + '</b>盘') + '</p><div class="gzlg-sub" aria-live="polite"><span>' + (d.ranked ? '' : '打完一盘，这里就有了') + '</span><b></b></div>',
     'data-tr tabindex="0" role="img" aria-label="最近 ' + d.trend.length + ' 盘名次"');
+  // 组队：左上角赢了百分之几，下面赢 / 输 / 平各几盘
+  const teamTop = (d) => root.GongzhuRidge.scene('rec', '<p class="gzrc-big">赢了<b>' + Math.round(d.w[0] / Math.max(1, d.games) * 100) + '</b><small>%</small></p><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>',
+    'data-tr tabindex="0" role="img" aria-label="最近 ' + d.trend.length + ' 盘输赢"');
+  const stackW = (w) => '<i class="gzrc-st">' + [0, 1, 2].map((i) => (w[i] ? '<u style="flex:' + w[i] + ';background:' + WC[i] + '"></u>' : '')).join('') + '</i>';
+  function winLose(d) {
+    const l = d.w[1] ? [0, 1, 2] : [0, 2];
+    return root.GongzhuRidge.h2('输赢') + '<div class="gzon-pd is-wl" style="--n:' + l.length + '">' + l.map((i) => '<div' + (d.w[i] ? '' : ' class="off"') + '>' + flagIc(i) + '<b>' + d.w[i] + '</b><small>' + WIN[i] + ' ' + Math.round(d.w[i] / Math.max(1, d.games) * 100) + '%</small></div>').join('') + '</div>' + stackW(d.w);
+  }
   // 名次：四块奖牌各拿了几次，底下一条是各占多少
   function podium(d) {
     const n = d.ranked;
     return root.GongzhuRidge.h2('名次') + '<div class="gzon-pd">' + d.dist.map((x, i) => '<div' + (x ? '' : ' class="off"') + '>' + rankIc(i) + '<b>' + x + '</b><small>' + RANK[i] + (n ? ' ' + Math.round(x / n * 100) + '%' : '') + '</small></div>').join('') + '</div>' + stack(d.dist);
   }
   function bindTrend(box, l) {
-    const card = box.closest('.gzrc-tr, .gzdy'), sub = card.querySelector('.gzlg-sub'), avg = l.reduce((a, g) => a + g.rank, 0) / l.length;
+    const card = box.closest('.gzrc-tr, .gzdy'), sub = card.querySelector('.gzlg-sub'), avg = l.reduce((a, g) => a + g.rank, 0) / l.length, team = l.length && l[0].w != null, wn = (x) => l.filter((g) => g.w === x).length;
     let P = [], at = -1, geo = null;
     const RG = root.GongzhuRidge, big = card.querySelector('.gzrc-big'), top = big && big.innerHTML;
     const mark = (i) => {
       at = i; box.classList.toggle('is-at', i >= 0);
       box.querySelectorAll('.pt').forEach((c, k) => c.classList.toggle('on', k === i));
       const g = l[i], b = sub.lastChild;
+      if (big && team) {   // 组队：左上角换成那一盘赢了 / 输了几分
+        const x = g ? S().lead(g.tot) : 0;
+        big.innerHTML = g ? (x ? WIN[1 - g.w] + '<b>' + fmt(Math.abs(x)) + '</b>分' : '打平') : top; geo.put(g ? P[i] : null);
+        sub.firstChild.textContent = g ? (dayAt(g.t) === dayAt(Date.now()) ? '今天' : mdL(g.t)) + ' ' + hm(g.t) + ' · ' + placeOf(g) + ' · ' + g.n + ' 局' : '最近 ' + l.length + ' 盘 · 赢 ' + wn(1) + ' 输 ' + wn(-1) + (wn(0) ? ' 平 ' + wn(0) : '');
+        return;
+      }
       if (big) {   // 整页一体：左上角换成那一盘的名次，头像站过去
         big.innerHTML = g ? '第<b>' + g.rank + '</b>名' : top; geo.put(g ? P[i] : null);
         sub.firstChild.textContent = g ? (dayAt(g.t) === dayAt(Date.now()) ? '今天' : mdL(g.t)) + ' ' + hm(g.t) + ' · ' + placeOf(g) : '最近 ' + l.length + ' 盘 · 平均名次 ' + fix1(avg);
@@ -230,7 +274,9 @@
     const l = k === 'net' ? [A.HUMAN[1], A.HUMAN[4]] : k === 'mix' ? [F('easy'), F('hard')] : [F(k)];
     return '<span class="gzrc-fc' + (l.length > 1 ? ' is-2' : '') + '">' + l.map(im).join('') + '</span>';
   };
-  const tierCard = (d) => sec('gzrc-op', '对手', '<small>平均名次</small>', d.tiers.map((T) =>
+  const tierTeam = (d) => sec('gzrc-op', '对手', '', d.tiers.map((T) =>
+    '<div class="gzrc-t">' + faceOf(T.k) + '<span>' + T.name + '<small>' + T.n + ' 盘</small></span>' + stackW(T.w) + '<b>' + Math.round(T.win * 100) + '<small>%</small></b></div>').join(''));
+  const tierCard = (d) => d.team ? tierTeam(d) : sec('gzrc-op', '对手', '<small>平均名次</small>', d.tiers.map((T) =>
     '<div class="gzrc-t">' + faceOf(T.k) + '<span>' + T.name + '<small>' + T.n + ' 盘</small></span>' + stack(T.dist) + '<b>' + fix1(T.avg) + '</b></div>').join(''));
 
   function bestCard(d) {
@@ -239,6 +285,12 @@
     const cup = svg('<path d="M14 7h20v10c0 9-4.500 14-10 14S14 26 14 17Z" fill="#d3a33c" stroke="#8a6218" stroke-width="2"/><path d="M14 11H7.500c0 6 2.500 9.500 7.500 10.500M34 11h6.500c0 6-2.500 9.500-7.500 10.500" fill="none" stroke="#b98a2c" stroke-width="3" stroke-linecap="round"/><path d="M21.500 31h5v5h-5z" fill="#b98a2c"/><rect x="14.500" y="36" width="19" height="6" rx="2" fill="#8a6218"/><path d="M19 11.500c0 6 .6 9.500 2.500 12.500" fill="none" stroke="#f8e7b0" stroke-width="2.400" stroke-linecap="round"/>');
     const noPig = '<span class="np">' + (A.pig || '') + svg('<path d="M9 9l30 30" stroke="#fffdf8" stroke-width="8" stroke-linecap="round"/><path d="M9 9l30 30" stroke="#b4392c" stroke-width="4" stroke-linecap="round"/>') + '</span>';
     const shield = svg('<path d="M24 5l16 5.500v11C40 32 33.500 39 24 43.500 14.500 39 8 32 8 21.500v-11Z" fill="#3d6b4f" stroke="#234232" stroke-width="2" stroke-linejoin="round"/><path d="M24 9.500l11.500 4v8.200c0 7.600-4.500 12.800-11.500 16.500Z" fill="#fff" opacity=".12"/><path d="M16 23.500l6 6 11-12" fill="none" stroke="#fffdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
+    if (d.team) {
+      // 翻盘：先在水平线下面（对方领先），后来翻到上面
+      const back = svg('<path d="M4 27c4 12 9 14 14 8" fill="none" stroke="#c7772e" stroke-width="5" stroke-linecap="round"/><path d="M18 35C25 27 27 14 38 12" fill="none" stroke="#2f5d8a" stroke-width="5" stroke-linecap="round"/><path d="M31.500 4.500 44 10.500 34.500 20Z" fill="#2f5d8a" stroke="#2f5d8a" stroke-width="2" stroke-linejoin="round"/><path d="M4 24h40" stroke="#1d1b18" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 5"/>');
+      return sec('gzrc-best', '最好成绩', '', '<div class="g">' + it(G.best(), b.hi ? sgn(b.hi.n) : '—', '最多赢', !b.hi) + it(cup, b.run, '连赢', !b.run) + it(back, b.back, '翻盘', !b.back) +
+        it(shield, b.clean, '整盘没吃猪', !b.clean) + it(G.heart(), b.ah, '全红', !b.ah) + it(G.crown(), b.gs, '大满贯', !b.gs) + '</div>');
+    }
     return sec('gzrc-best', '最好成绩', '', '<div class="g">' +
       it(G.best(), b.hi ? sgn(b.hi.n) : '—', '最高得分', !b.hi) + it(cup, b.win, '连续第一', !b.win) + it(noPig, b.safe, '连续不当猪', !b.safe) +
       it(shield, b.clean, '整盘没吃猪', !b.clean) + it(G.heart(), b.ah, '全红', !b.ah) + it(G.crown(), b.gs, '大满贯', !b.gs) + '</div>');
@@ -250,6 +302,13 @@
     const eat = g.seen ? [[R.PIG, g.eatPig], [R.SHEEP, g.sheep], [R.DOUBLER, g.dbl]].filter((x) => x[1]).map(([c, n]) => '<span>' + card(c) + '×' + n + '</span>') : [];
     if (g.ah) eat.push('<span>全红 ×' + g.ah + '</span>');
     if (g.gs) eat.push('<span>大满贯 ×' + g.gs + '</span>');
+    if (g.w != null) {
+      const x = S().lead(g.tot), sd = (a, b) => (g.tot[a] | 0) + (g.tot[b] | 0), c = (k, v, cl) => '<span' + (cl ? ' class="' + cl + '"' : '') + '><em>' + k + '</em><b class="' + cls(v) + '">' + sgn(v) + '</b></span>';
+      return '<li class="g' + (on ? ' open' : '') + '" data-g="' + g.t + '" role="button" tabindex="0" aria-expanded="' + on + '">' + flagIc(1 - g.w) +
+        '<span class="nm">' + placeOf(g) + FOLD + '<small>' + hm(g.t) + ' · ' + g.n + ' 局 · ' + WIN[1 - g.w] + '</small></span><span class="am"><b class="' + cls(x) + '">' + sgn(x) + '</b></span>' +
+        '<div class="parts"><div><div class="in"><div class="sc is-tm">' + c('我方', sd(0, 2), 'hd us') + c('对方', sd(1, 3), 'hd') + c('我', g.tot[0], 'me') + c(SEAT[1], g.tot[1]) + c(SEAT[2], g.tot[2]) + c(SEAT[3], g.tot[3]) + '</div>' +
+        (eat.length ? '<div class="et">' + eat.join('') + '</div>' : '') + '</div></div></div></li>';
+    }
     return '<li class="g' + (on ? ' open' : '') + (g.stop ? ' is-stop' : '') + '" data-g="' + g.t + '" role="button" tabindex="0" aria-expanded="' + on + '">' + rankIc(g.rank - 1) +
       '<span class="nm">' + placeOf(g) + FOLD + '<small>' + hm(g.t) + ' · ' + g.n + ' 局 · ' + (g.stop ? '叫停' : RANK[g.rank - 1]) + '</small></span><span class="am"><b class="' + cls(g.tot[0]) + '">' + sgn(g.tot[0]) + '</b></span>' +
       '<div class="parts"><div><div class="in"><div class="sc">' + o.map((s) => '<span' + (s ? '' : ' class="me"') + '><em>' + SEAT[s] + '</em><b class="' + cls(g.tot[s]) + '">' + sgn(g.tot[s]) + '</b></span>').join('') + '</div>' +
@@ -271,18 +330,23 @@
   function stat() {
     let store;
     try { store = S().data(); } catch (_) { return; }
-    const has = { s: store.games.some((g) => g.m === 's'), n: store.games.some((g) => g.m === 'n') };
-    const tabs = has.s && has.n ? '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + [['all', '全部'], ['solo', '单机'], ['net', '联机']].map((x) => '<button type="button" role="tab" data-m="' + x[0] + '">' + x[1] + '</button>').join('') + '</span>' : '';
+    const T = S().teamView && root.GongzhuRidge && root.GongzhuTeam ? store.team : null, hasT = !!(T && (T.games.length || T.fold));   // 没打过组队的人：和以前一样，只有经典
+    let kind = hasT && ((S().teamSel && S().teamSel()) || !(store.games.length || store.fold)) ? 'team' : 'cls';
+    const hasOf = (l) => ({ s: l.some((g) => g.m === 's'), n: l.some((g) => g.m === 'n') });
+    const tabsOf = (has) => has.s && has.n ? '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + [['all', '全部'], ['solo', '单机'], ['net', '联机']].map((x) => '<button type="button" role="tab" data-m="' + x[0] + '">' + x[1] + '</button>').join('') + '</span>' : '';
+    const kinds = hasT ? '<span class="gzmp-tktabs gzlg-rg" role="tablist">' + [['cls', '经典'], ['team', '组队']].map((x) => '<button type="button" role="tab" data-k="' + x[0] + '">' + x[1] + '</button>').join('') + '</span>' : '';
+    let tabs = tabsOf(hasOf(kind === 'team' ? T.games : store.games));
     const box = shell('战绩', root.GongzhuRidge ? '' : tabs, 'gzrc-s'), body = box.parentNode;
     let mode = 'all', show = 10, open = new Set(), d = null, first = true;
     const paint = () => {
-      d = calc(store, mode, S());
+      d = (kind === 'team' ? calcTeam : calc)(store, mode, S());
       const mark = () => page.querySelectorAll('[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      const markK = () => page.querySelectorAll('[data-k]').forEach((b) => { const on = b.dataset.k === kind; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
       mark();
       if (root.GongzhuRidge) {
         const few = d.list.length < 5;   // 宽屏两栏：还没打过 / 才打几盘时，右边的「对局」是空的或很短，把「最好成绩」挪到右边（2026-12-26 用户：电脑上底下的内容全挤在左半边）；手机一栏，上下次序不变
-        box.innerHTML = oneTop(d) + (tabs ? '<div class="gzon-rg">' + tabs + '</div>' : '') + '<div class="gzon-w' + (few ? ' is-few' : '') + '"><div>' + podium(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + (few ? '</div>' + bestCard(d) : bestCard(d) + '</div>') + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
-        mark();
+        box.innerHTML = (d.team ? teamTop : oneTop)(d) + (tabs || kinds ? '<div class="gzon-rg' + (tabs && kinds ? ' is-2' : '') + '">' + kinds + tabs + '</div>' : '') + '<div class="gzon-w' + (few ? ' is-few' : '') + '"><div>' + (d.team ? winLose : podium)(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + (few ? '</div>' + bestCard(d) : bestCard(d) + '</div>') + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
+        mark(); markK();
         const go = bindTrend(box.querySelector('[data-tr]'), d.trend);
         if (first && go && !still()) go();
         first = false;
@@ -295,7 +359,8 @@
     };
     const list = () => { box.querySelector('.gzrc-ls').innerHTML = listHtml(d, show, open); };
     page.addEventListener('click', (e) => {
-      const m = e.target.closest('[data-m]'), g = e.target.closest('[data-g]');
+      const m = e.target.closest('[data-m]'), g = e.target.closest('[data-g]'), k = e.target.closest('[data-k]');
+      if (k) { if (k.dataset.k === kind) return; kind = k.dataset.k; mode = 'all'; tabs = tabsOf(hasOf(kind === 'team' ? T.games : store.games)); show = 10; open.clear(); paint(); return; }
       if (m) { mode = m.dataset.m; show = 10; open.clear(); paint(); body.scrollTop = 0; return; }
       if (e.target.closest('[data-more]')) { show += 20; list(); return; }
       if (g) { const k = +g.dataset.g, on = !open.has(k); if (on) open.add(k); else open.delete(k); g.classList.toggle('open', on); g.setAttribute('aria-expanded', on); }
@@ -413,6 +478,12 @@
 .gzrc-tr .gzlg-ch .ln { stroke: #cfc4ae; stroke-width: 2; } .gzrc-tr .gzlg-ch .pt { fill: none; stroke: #fffdf8; stroke-width: 2; }
 .gzrc-tr .pt[fill="${RC[0]}"] { fill: ${RC[0]}; } .gzrc-tr .pt[fill="${RC[1]}"] { fill: ${RC[1]}; } .gzrc-tr .pt[fill="${RC[2]}"] { fill: ${RC[2]}; } .gzrc-tr .pt[fill="${RC[3]}"] { fill: ${RC[3]}; }
 .gzrc-tr .gzlg-ch .pt { transition: r .12s; } .gzrc-tr .gzlg-ch .pt.on { r: 8.5px; } .gzrc-tr .gzlg-ch .yl { font-family: 'GZ Serif','Noto Serif SC',serif; font-weight: 400; font-size: 12px; }
+/* 组队：输赢两面旗；经典 / 组队 和 单机 / 联机 并排 */
+.gzrc.is-one .gzon-pd.is-wl { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .gzrc-rk.is-fl svg { display: block; overflow: hidden; } .gzrc-rk.is-fl.is-even { --tm: #b3a893; --tm-d: #8a8172; }
+.gzrc.is-one .gzon-pd .is-fl { display: grid; place-items: center; } .gzrc.is-one .gzon-pd .is-fl svg { width: auto; height: 46px; } .gzrc.is-one .gzrc-ls .gzrc-rk.is-fl svg { width: 27px; margin-left: 4px; }
+.gzon-rg.is-2 { justify-content: space-between; } @media (min-width: 420px) { .gzon-rg.is-2 { justify-content: center; gap: 22px; } } @media (max-width: 370px) { .gzon-rg.is-2 { padding-left: 14px; padding-right: 14px; } .gzon-rg.is-2 .gzlg-rg button { padding: 8px 10px; } }
+.gzrc.is-one .gzrc-t > b small { font-size: 12px; } .gzrc-ls .in .sc.is-tm .hd { padding-bottom: 3px; margin-bottom: 3px; border-bottom: 1px solid #e3dac8; } .gzrc-ls .in .sc.is-tm .hd em { font-weight: 700; color: var(--to-d); } .gzrc-ls .in .sc.is-tm .us em { color: var(--tm-d); }
+.gzrc.is-one .gzrc-nums.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* 每局 */
 .gzrc-eat .lg { display: inline-flex; align-items: center; gap: 6px; } .gzrc-eat .lg i { width: 2px; height: 13px; border-radius: 1px; background: #1d1b18; }
 .gzrc-bar { display: grid; grid-template-columns: 28px 4.4em minmax(0,1fr) 46px; column-gap: 12px; align-items: center; font-size: 14px; }
