@@ -372,8 +372,10 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       const sl = e.target.closest('.gztm-slide');
       if (!sl) return;
       const i = slides.indexOf(sl);
-      if (i === draw()) { if (!still()) sl.firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: .4 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); return; }   // 点中间那张：轻轻弹一下
-      go(i, true);
+      if (!sl.classList.contains('is-now')) { go(i, true); return; }   // 旁边那张、或还没停稳：滑到中间
+      // 已经停在中间：和点「单机」一样，弹出开局单（用户 2026-12-26）
+      if (!still()) sl.firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: .4 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+      main.querySelector('[data-cover="solo"]').click();
     });
     const mark = () => slides.forEach((sl, i) => sl.setAttribute('aria-pressed', String(i === idx())));
     main.addEventListener('click', (e) => {   // 正滑着就点了「单机」：按这会儿停在的那张算
