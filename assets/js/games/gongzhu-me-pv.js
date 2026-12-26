@@ -541,6 +541,7 @@
       chip.setAttribute('aria-label', n ? '我的（有 ' + n + ' 样可领取）' : '我的');
     }
     paintChip();
+    root.addEventListener('storage', (e) => { if (e.key === KEY || e.key == null) paintChip(); });   // 别的窗口里花了、赚了猪币
     if (CLAIM) setTimeout(paintChip, 0);
     chip.addEventListener('click', () => open());
     // 页面开着过了零点、隔天才切回来：主页红数字和开着的「我的」按新的一天重画（2026-12-22 边界排查）

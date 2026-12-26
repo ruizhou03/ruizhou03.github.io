@@ -233,7 +233,7 @@
         requestAnimationFrame(() => requestAnimationFrame(() => nb.click()));
       })) return;
       if (!armNew(btn)) return;
-      const go = () => A.fresh(botsForStart());
+      const go = () => { const x = !m && saved(); if (x) A.resume(x); else A.fresh(botsForStart()); };   // 动画演着时别的窗口先开了一盘：接那一盘
       if (A.feeFx) A.feeFx(btn.closest('.gzc-mask'), btn, cover.querySelector(':scope > .gzme-chip'), go); else go();   // 收门票：猪币从左上余额流进「开始」，涨满再进牌桌
     }
 
