@@ -163,6 +163,7 @@
    * 修改（入口在「设置」页）分两步：先输原密码，对了才到设新密码那一步；改完其他设备都要重新登录（2026-12-25 用户）。
    * verified = 刚用邮箱验证过，直接到第二步 */
   function pwDialog(verified) {
+    if (back()) return;
     const again = hasPw(), label = again ? '修改密码' : '设置密码';
     const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32" placeholder="' + ph + '" data-' + k + '>' +
       '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>';
@@ -343,8 +344,11 @@
 
   /* ── 登录框：顶上「玩家号 / 邮箱」切换 ── */
   let mode = 'in';   // in = 登录（两栏）；bind = 绑定邮箱（只有邮箱）
-  function login(tab) { mode = 'in'; openBox(tab || 'id'); }
+  // 登录掉了的老玩家（gongzhu-acct-pv.js 的 stray）：点什么都先请他重新登录；plain = 切换账号 / 重新登录自己来开框
+  const back = () => { const A = root.GongzhuAcct, S = root.GongzhuSw; if (!(A && A.stray && A.stray() && S)) return false; S.again(); return true; };
+  function login(tab, plain) { if (plain !== true && back()) return; mode = 'in'; openBox(tab || 'id'); }
   function bindMail() {
+    if (back()) return;
     if (!ID && hasPw()) { mode = 'bind'; openBox('mail'); return; }   // 拱猪号账号来绑邮箱：只出邮箱一栏、标题「绑定邮箱」
     if (!ID) {
       const A = root.GongzhuAcct; if (A && A.login) A.login();
@@ -357,7 +361,7 @@
   function openBox(tab) {
     const A = root.GongzhuAcct;
     opening = true;
-    try { if (A && A.login) A.login(); else if (Auth() && Auth().openLogin) Auth().openLogin(); } finally { opening = false; }
+    try { if (A && A.login) A.login(true); else if (Auth() && Auth().openLogin) Auth().openLogin(); } finally { opening = false; }
     setTimeout(() => tuneBox(tab), 0);
   }
   /* 设置密码对所有人放出后（PW_LIVE）：别处打开的登录框（开局「已有账号登录」、打完几盘提醒登录等，gongzhu-acct-pv.js login()）
@@ -366,7 +370,7 @@
     const A = root.GongzhuAcct;
     if (!PW || !A || !A.login || A.login.__gzid) return;
     const f = A.login;
-    A.login = function () { const r = f.apply(this, arguments); if (!opening) { mode = 'in'; setTimeout(() => tuneBox('mail'), 0); } return r; };
+    A.login = function () { if (!opening && arguments[0] !== true && back()) return; const r = f.apply(this, arguments); if (!opening) { mode = 'in'; setTimeout(() => tuneBox('mail'), 0); } return r; };
     A.login.__gzid = 1;
   }
   function tuneBox(tab, keepTitle) {
@@ -732,8 +736,17 @@
     m.classList.add('gzid-exp');
     // 点「知道了」或「去完成」都一样（2026-12-17 用户）：关窗 → 页面自己滑到今日任务、「账号」栏居中 → 切到「账号」、栏名亮一圈 → 三条的「去…」键闪两下
     m.addEventListener('click', (e) => {
-      if (e.target === m || e.target.closest('[data-x], [data-go]')) { close(m); guide(); }
+      if (e.target === m || e.target.closest('[data-x], [data-go]')) { close(m); toTask(!!e.target.closest('[data-go]')); }
     });
+  }
+  // 签到、任务拆成两页以后，这个弹窗多半弹在签到页：点「去完成」要先换到任务页（以前点了哪也不去，2026-12-26 刁钻测试）；点「知道了」就留在签到页
+  function toTask(go) {
+    if (!document.querySelector('.gzmp.is-v-sign')) { guide(); return; }
+    if (!go) return;
+    root.GongzhuMePv.api.open('task');
+    const p = document.querySelector('.gzmp.is-v-task');
+    if (p) { p.style.transition = 'none'; p.classList.add('is-on'); }   // 就地换页：再滑一次会露一下主页面
+    setTimeout(() => { if (p) p.style.transition = ''; guide(); }, 120);   // 「福利」那栏是这份文件自己晚一步插进去的
   }
   function guide() {
     const b = document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]');

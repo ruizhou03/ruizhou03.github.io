@@ -233,6 +233,8 @@
     pan.addEventListener('keydown', keys);
     if (now) { pan.tabIndex = -1; pan.focus({ preventScroll: true }); } else pan.querySelector('button').focus({ preventScroll: true });
   }
+  // 菜单开着过夜：签到的红数字、会员还剩几天照新的一天重摆（上面盖着小窗、正在打字就不动）
+  window.addEventListener('gz-day', () => { const a = document.activeElement; if (!pan || !(a === document.body || pan.contains(a))) return; top0 = pan.firstChild.scrollTop; drop(); openMenu(true); });
   // 菜单留在弹窗底下时：选了教程就上牌桌了（封面收起），菜单跟着撤；登上了账号也撤，把主页面让给「登录成功」那几张
   function drop() { if (!pan) return; const p = pan, b = bg; pan = bg = null; btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('is-x'); p.remove(); b.remove(); paint(); }
   function watchLeave(cv) {
