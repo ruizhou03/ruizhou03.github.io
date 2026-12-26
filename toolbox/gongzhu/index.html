@@ -465,7 +465,7 @@ if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
 <script>if (!/[?&]gzrot=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rot-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 自动用上新版（2026-12-22 用户：朋友手机上还是二三十天前的样子；?gzfresh=0 关，只管当前标签页）：开着的页面自己发现有新版，后台下好，
-     只在主页面停着时换上，打牌中绝不刷新。做法见 game-fresh.js；下面这份清单（每个文件的内容指纹，scripts/offline/gen-game-versions.js 生成）
+     只在离开一阵再切回来、停在主页面时换上，人在跟前（打牌、点着主页面）绝不刷新。做法见 game-fresh.js；下面这份清单（每个文件的内容指纹，scripts/offline/gen-game-versions.js 生成）
      给 sw.js 用：没改过的文件不重下、整套存齐断网能玩 -->
 <script type="application/json" id="zircon-assets">{"b":"{{ site.time | date: '%s' }}","v":{{ site.data.game_versions[page.url] | jsonify }},"m":{{ site.data.game_assets[page.url] | jsonify }}}</script>
 <script src="/assets/js/games-shell/game-fresh.js?v={{ site.time | date: '%s' }}" defer></script>
