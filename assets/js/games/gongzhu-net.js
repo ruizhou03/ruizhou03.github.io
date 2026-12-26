@@ -159,17 +159,18 @@
     return mine;
   }
   // v = 点离开时手上的房间进度：网慢时「离开」还在路上、人又进来了，服务器看它比「刚坐回来」早就不算（2026-12-26 刁钻测试）
-  function leave(code, token, v) {
+  // heir = 房主指定的下一个房主（那人的 id），没指定就由服务器抽
+  function leave(code, token, v, heir) {
     if (!code || !token) return;
-    writeLeaves(readLeaves().filter((x) => x.token !== token).concat(Object.assign({ code, token, at: Date.now() }, v ? { v } : {})));
-    sendLeave(code, token, v);
+    writeLeaves(readLeaves().filter((x) => x.token !== token).concat(Object.assign({ code, token, at: Date.now() }, v ? { v } : {}, heir ? { heir } : {})));
+    sendLeave(code, token, v, heir);
   }
-  async function sendLeave(code, token, v) {
+  async function sendLeave(code, token, v, heir) {
     if (leaving.has(token)) return;
     leaving.add(token);
     const wanted = () => readLeaves().some((x) => x.token === token);   // 每次发之前重看：别的标签页可能已经又进了这个房间
     for (let i = 0; i < 20 && wanted(); i++) {
-      try { await request('POST', 'leave', { code, token, body: v ? { v } : {}, timeoutMs: 12000, keep: true }); } catch (e) {
+      try { await request('POST', 'leave', { code, token, body: Object.assign({}, v ? { v } : {}, heir ? { heir } : {}), timeoutMs: 12000, keep: true }); } catch (e) {
         if (isNet(e) || e.status === 429) { await new Promise((r) => setTimeout(r, Math.min(20000, 800 * 2 ** i))); continue; }
       }
       writeLeaves(readLeaves().filter((x) => x.token !== token));   // 送到了，或者房间 / 凭证早就没了
@@ -177,7 +178,7 @@
     leaving.delete(token);
   }
   // but：这个房间先别补（正要进去的那个）
-  function flushLeaves(but) { readLeaves().forEach((x) => { if (x.code !== but) sendLeave(x.code, x.token, x.v); }); }
+  function flushLeaves(but) { readLeaves().forEach((x) => { if (x.code !== but) sendLeave(x.code, x.token, x.v, x.heir); }); }
   window.addEventListener('online', () => flushLeaves());
   flushLeaves(new URLSearchParams(location.search).get('room'));
 
@@ -228,7 +229,7 @@
     join: (code, nick, mode) => {
       const old = dropLeaves(code);   // 又要进这个房间：没送到的「离开」作废；没进成再放回去接着补
       return request('POST', 'join', { body: Object.assign(mine(), { code, nick, deviceId: deviceId(), mode: mode || 'play' }), timeoutMs: 20000 })
-        .catch((e) => { old.forEach((x) => leave(x.code, x.token, x.v)); throw e; });
+        .catch((e) => { old.forEach((x) => leave(x.code, x.token, x.v, x.heir)); throw e; });
     },
     act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, timeoutMs: 12000 }),
     // 盘终房主直接再来一盘（= 回到房间 + 开始，座位和机器人不变；2026-11-22 新后端才有）。结算页的按钮等版式挑定后再接：onlineAct('again')
