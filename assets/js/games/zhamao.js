@@ -5920,6 +5920,7 @@
   }
   function shake(node) { if (!node) return; node.classList.remove('zm-shake'); void node.offsetWidth; node.classList.add('zm-shake'); }
   function onCardTap(id, node) {
+    if (!game) return;   // 刚从牌局回到等人页，手牌还没收完
     const s = game.state;
     if (!s.alive[0] || game.spectator) return;   // 观战时看到的是别人的牌，点了没用
     if (autopilot) { setAutopilot(false); return; }   // 托管中点手牌 = 收回来自己打
@@ -10034,6 +10035,7 @@
     buildSeats(); solveSize();
     renderAll();
     onlineIdle();
+    restoreAim();   // 正在索要 / 指着谁时刷新进来：准星和桌沿连线补上，不然看不出在等谁
   }
   // 对不上 / 断档：按快照重摆，不播动画
   function resync() {
@@ -10054,6 +10056,7 @@
     release();
     renderAll();
     onlineIdle(true);
+    restoreAim();
   }
 
   /* ───── 一组组播 ───── */
