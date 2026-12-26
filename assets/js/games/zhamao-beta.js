@@ -475,7 +475,7 @@
 .zb-it2[aria-pressed=true] .zr-mc{box-shadow:0 0 0 2px #b4392c,0 2px 5px rgba(29,27,24,.25);transform:translateY(-2px)}
 .zb-it2[aria-pressed=true] small{color:#1d1b18;font-weight:700}
 .zb-it2[aria-pressed=true] .pr{color:#b4392c;border-top-color:rgba(180,57,44,.35)}
-.zb-it2.is-short .zr-mc,.zb-it2.is-short small{opacity:.42;filter:grayscale(.6)}
+.zb-it2:is(.is-short,.is-full) .zr-mc,.zb-it2:is(.is-short,.is-full) small,.zb-it2.is-full .pr{opacity:.42;filter:grayscale(.6)}
 .zb-it2.is-short .pr{color:#b4392c;opacity:.75}
 .zb-it2.is-over .zr-mc{box-shadow:0 0 0 2px #b4392c,0 2px 5px rgba(29,27,24,.25)}
 .zb-it2.is-over .pr{color:#b4392c;font-weight:700}
@@ -827,6 +827,14 @@
     const ITEM_BG = { counter: '#f3e6cf', x2: '#f6e0da', role: '#efe3d0', nope: '#e9e2f0', swap: '#dcebea', favor: '#f4e3d6', skip: '#e2ead8', bottom: '#e6e1d6' };
     const ITEM_ORDER = ['counter', 'x2', 'role', 'nope', 'swap', 'favor', 'skip', 'bottom'];   // 开局扣钱的顺序
     const CARD_ITEMS = ['nope', 'swap', 'favor', 'skip', 'bottom'];   // 「必有某张牌」类
+    /* 开局手里除了逗猫棒（和百变玩法白送的那张）只有四个位子，「必有」最多挑四样：挑满以后剩下那样灰着，点了只抖一下。
+     * 先挑满再去规则里开「交换」、又挑回来，能凑出五样：把排在后面的放下 */
+    const CARD_MAX = 4;
+    const cardFull = (pk, kinds) => CARD_ITEMS.filter((k) => pk[k] && kinds.includes(k)).length >= CARD_MAX;
+    function trimPick(pk, chips) {
+      const on = CARD_ITEMS.filter((k) => pk[k] && chips.some(([c]) => c === k));
+      if (on.length > CARD_MAX) { on.slice(CARD_MAX).forEach((k) => { pk[k] = false; }); save(); }
+    }
     // 「必有某张牌」的小牌格：底色直接用游戏里那张牌的底色（2026-11-28 用户：跳过在牌桌上是蓝的，这里却是绿的）
     const itemBg = (k) => (CARD_ITEMS.includes(k) && ART() && ART().TONE && ART().TONE[k] ? ART().TONE[k].bg : ITEM_BG[k]);
     function chipsFor(ctx) {
@@ -904,8 +912,8 @@
       return '<span class="zb-ih"><b>开局道具</b>' + (over.length ? '<em class="on is-over">余额不足</em>' : cost ? '<em class="on">合计 ' + FISH() + fmt(cost) + '</em>' : '<em>点选使用</em>') + '</span>' +
         '<span class="zr-chips' + (chips.length > 5 ? ' is-many' : '') + '">' + chips.map(([k, ic]) => {
         const by = k === 'counter' && tk;   // 别人带了：亮着、不写价、角上挂他的小头像
-        const free = k === 'counter' && (counterDayOn() || !!by), on = free || (k === 'role' ? !!pk.role : !!pk[k]), p = priceAt(k), short = !on && p > left;
-        return '<button type="button" class="zb-it2' + (by ? ' is-by' : '') + (short ? ' is-short' : '') + (over.includes(k) ? ' is-over' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (free ? ' data-free="1"' : '') + (by ? ' aria-label="' + ITEM_NAME[k] + '，' + String(tk.nick || '').replace(/[<>&"]/g, '') + ' 已带"' : '') + '><i class="zr-mc" style="--bg:' + itemBg(k) + '" aria-hidden="true">' + ic + '</i>' + (by ? '<span class="zb-by" aria-hidden="true">' + faceOfP(tk) + '</span>' : '') + '<small>' + ITEM_NAME[k] + '</small>' +
+        const free = k === 'counter' && (counterDayOn() || !!by), on = free || (k === 'role' ? !!pk.role : !!pk[k]), p = priceAt(k), short = !on && p > left, full = !on && !short && CARD_ITEMS.includes(k) && cardFull(pk, chips.map(([c]) => c));
+        return '<button type="button" class="zb-it2' + (by ? ' is-by' : '') + (short ? ' is-short' : full ? ' is-full' : '') + (over.includes(k) ? ' is-over' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (free ? ' data-free="1"' : '') + (by ? ' aria-label="' + ITEM_NAME[k] + '，' + String(tk.nick || '').replace(/[<>&"]/g, '') + ' 已带"' : '') + '><i class="zr-mc" style="--bg:' + itemBg(k) + '" aria-hidden="true">' + ic + '</i>' + (by ? '<span class="zb-by" aria-hidden="true">' + faceOfP(tk) + '</span>' : '') + '<small>' + ITEM_NAME[k] + '</small>' +
           '<span class="pr">' + (by ? '' : counterDayOn() && k === 'counter' ? '今日畅用' : FISH() + fmt(p)) + '</span></button>';
       }).join('') + '</span>';
     }
@@ -918,6 +926,7 @@
       const chips = chipsFor(ctx);
       row.hidden = !chips.length;   // 这个玩法没有开局道具（单机组队）：整格收起
       if (!chips.length) return;
+      trimPick(d.pick, chips);
       const html = boxHtml(chips, d.pick, 'data-zbp', ctx);
       setBox(row, html);
     }
@@ -939,7 +948,7 @@
       if (!b) return;
       e.stopPropagation();
       if (b.dataset.free) return;
-      if (b.classList.contains('is-short')) { b.animate([{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'none' }], { duration: 300 }); return; }
+      if (b.classList.contains('is-short') || b.classList.contains('is-full')) { b.animate([{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'none' }], { duration: 300 }); return; }
       const k = b.dataset.zbp;
       if (k === 'role') { if (d.pick.role) { d.pick.role = null; save(); repaintPicks(); } else rolePicker(); return; }
       d.pick[k] = !d.pick[k]; save(); repaintPicks();
@@ -985,21 +994,29 @@
     }
 
     // ── 开局：扣道具、改牌 ──
-    function guarantee(s, kind, keep) {   // 同 shop-sim/sim.js：牌堆里随机一张这种牌进手，手里随机一张（非逗猫棒 / 百变 / 同种）洗回牌堆，手牌张数不变
-      const r = R(), di = s.deck.map((id, i) => [id, i]).filter(([id]) => r.KIND_OF[id] === kind);
-      const h = s.hands[0], hi = h.map((id, i) => [id, i]).filter(([id]) => ![r.DEFUSE, r.FLUX, kind].concat(keep || []).includes(r.KIND_OF[id]));   // keep：这局已经保证拿到的别再换走
-      if (!hi.length) return false;
+    /* 同 shop-sim/sim.js：牌堆里随机一张这种牌进手，手里随机一张（非逗猫棒 / 百变 / 同种）洗回牌堆，手牌张数不变。
+     * held = 这局已经保证给到的那几张（按牌记，不按种类记）：只有它们别再换走。以前按种类整个留着，手里本来就有一张作废时，
+     * 「必有作废」给的和原来那张两张都占着位子，挑满四样有三分之二的局悄悄少一样（2026-12-26 刁钻测试） */
+    function guarantee(s, kind, held) {
+      const r = R(), h = s.hands[0], flux1 = h.find((id) => r.KIND_OF[id] === r.FLUX);
+      const slots = (ok) => h.map((id, i) => [id, i]).filter(([id]) => r.KIND_OF[id] !== r.DEFUSE && !held.includes(id) && ok(id));
+      let hi = slots((id) => r.KIND_OF[id] !== kind && r.KIND_OF[id] !== r.FLUX);
+      const own = h.find((id) => r.KIND_OF[id] === kind && !held.includes(id));
+      if (!hi.length && own == null) hi = slots((id) => id !== flux1);   // 四个位子只剩多摸到的百变：开局白送的那张留着，多的让出来
+      if (!hi.length) { if (own == null) return false; held.push(own); return true; }   // 没位子换了，手里本来就有一张：就算它
+      const [hId, hIdx] = hi[(Math.random() * hi.length) | 0];
+      const di = s.deck.map((id, i) => i).filter((i) => r.KIND_OF[s.deck[i]] === kind);
       if (!di.length) {   // 牌堆里一张都没有（全发到别人手里了）：从机器猫手里换一张过来，它拿走我那张（2026-11-27：说了「必有」就一定有）
         const from = [];
         for (let k = 1; k < s.n; k++) s.hands[k].forEach((id, i) => { if (r.KIND_OF[id] === kind) from.push([k, i]); });
-        if (!from.length) return false;
-        const [k, i] = from[(Math.random() * from.length) | 0], [hId, hIdx] = hi[(Math.random() * hi.length) | 0];
-        h[hIdx] = s.hands[k][i]; s.hands[k][i] = hId;
+        if (!from.length) { if (own == null) return false; held.push(own); return true; }
+        const [k, i] = from[(Math.random() * from.length) | 0];
+        h[hIdx] = s.hands[k][i]; s.hands[k][i] = hId; held.push(h[hIdx]);
         if (r.sortHand) s.hands[k] = r.sortHand(s.hands[k]);
         return true;
       }
-      const [dId, dIdx] = di[(Math.random() * di.length) | 0], [hId, hIdx] = hi[(Math.random() * hi.length) | 0];
-      h[hIdx] = dId; s.deck[dIdx] = hId;
+      const dIdx = di[(Math.random() * di.length) | 0];
+      h[hIdx] = s.deck[dIdx]; s.deck[dIdx] = hId; held.push(h[hIdx]);
       for (let i = s.deck.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [s.deck[i], s.deck[j]] = [s.deck[j], s.deck[i]]; }
       return true;
     }
@@ -1017,10 +1034,11 @@
       if (o.mode !== 'team') {
         if (d.pick.x2 && buy('x2')) zb.x2 = true;
         if (o.mode === 'roles' && d.pick.role && s.roles && buy('role')) { s.roles[0] = d.pick.role; zb.role = d.pick.role; }
-        if (d.pick.nope && can('nope') && guarantee(s, R().NOPE)) { buy('nope'); zb.nope = true; }
-        if (d.pick.swap && s.rules.swap && can('swap') && guarantee(s, R().SWAP, zb.nope ? [R().NOPE] : [])) { buy('swap'); zb.swap = true; }
-        ['favor', 'skip', 'bottom'].forEach((k) => {   // 已经保证拿到的那几张别再换走
-          if (d.pick[k] && can(k) && guarantee(s, k, CARD_ITEMS.filter((c) => zb[c]))) { buy(k); zb[k] = true; }
+        const held = [];
+        if (d.pick.nope && can('nope') && guarantee(s, R().NOPE, held)) { buy('nope'); zb.nope = true; }
+        if (d.pick.swap && s.rules.swap && can('swap') && guarantee(s, R().SWAP, held)) { buy('swap'); zb.swap = true; }
+        ['favor', 'skip', 'bottom'].forEach((k) => {
+          if (d.pick[k] && can(k) && guarantee(s, k, held)) { buy(k); zb[k] = true; }
         });
         if (CARD_ITEMS.some((c) => zb[c]) && R().sortHand) s.hands[0] = R().sortHand(s.hands[0]);
       }
