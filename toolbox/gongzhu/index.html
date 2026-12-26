@@ -364,8 +364,8 @@ body_class: gz-fullscreen
 <script>if (!/[?&]gzacct=0/.test(location.search)) document.write('<script src="/assets/js/auth/auth.js?v=' + window.GZ_BUILD + '"><\/script>' + document.getElementById('gz-auth-tpl').innerHTML + '<script src="/assets/js/games/gongzhu-acct-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 新手限时任务 + 今日任务「账号」栏（2026-12-22 用户说上线：默认加载，?gznb=0 关）；拱猪号 + 密码登录等其余界面仍是预览（?gzid=b，文件里自己分） -->
 <script>try { if (!/[?&]gzacct=0/.test(location.search) && (!/[?&]gznb=0/.test(location.search) || /[?&]gzid=b/.test(location.search) || localStorage.getItem('gzid.pv') === 'b')) document.write('<script src="/assets/js/games/gongzhu-id-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); else if (/[?&]gzid=0/.test(location.search)) localStorage.removeItem('gzid.pv'); } catch (e) {}</script>
-<!-- 「对家组队」预览（2026-12-25 用户：先搭个框架看看）：只有带 ?gzteam=b 才加载，?gzteam=0 关，只管当前标签页；要排在游戏代码前面，gongzhu.js 一上来就看有没有它 -->
-<script>(function () { var q = /[?&]gzteam=(\w+)/.exec(location.search), on = !!q && q[1] === 'b'; try { if (q) sessionStorage.setItem('gzteam.pv', on ? 'b' : ''); on = sessionStorage.getItem('gzteam.pv') === 'b'; } catch (_) { /* 存不了就只看网址 */ } if (on) document.write('<script src="/assets/js/games/gongzhu-team-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
+<!-- 组队玩法 + 主页面左右滑的玩法牌（2026-12-25 用户说上线：默认加载，?gzteam=0 关，只管当前标签页）：要排在游戏代码前面，gongzhu.js 一上来就看有没有它；没加载到时主页面和牌局照旧只有经典 -->
+<script>(function () { var off = /[?&]gzteam=0/.test(location.search); try { if (/[?&]gzteam=/.test(location.search)) sessionStorage.setItem('gzteam.pv', off ? '0' : ''); off = sessionStorage.getItem('gzteam.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-team-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
 <!-- 游戏代码清单（顺序就是执行顺序）。type 不认识，浏览器不会自己下、不会执行；由下面那段按情况写出真正的 <script>：
      · 平时（和本机预览）：照这份清单一个个下源文件；
      · 线上（?gzfast=0 除外）：改下一份合并压缩版（下面 text/gz-min 那个，scripts/build-gongzhu-min.mjs 照这份清单生成，
