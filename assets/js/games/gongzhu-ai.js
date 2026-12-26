@@ -933,6 +933,14 @@
     d.hands[seat] = d.hands[seat].filter((c) => c !== PIG);
     return policy(d, seat, rng);
   }
+  // 我最后一家、这一轮已经是队友的：手里的羊能送就送；轮里有羊就别压过去抢。返回只该从哪几张里挑，没有这种事就 null
+  function sheepForMate(r, seat) {
+    const t = trickState(r);
+    if (!t || t.left !== 0 || t.topSeat !== mateOf(seat)) return null;
+    const legal = R.legalFor(r, seat), under = legal.filter((c) => suitOf(c) !== t.lead || rankOf(c) < t.topRank);
+    if (under.includes(SHEEP)) return [SHEEP];
+    return r.trick.some((p) => p.card === SHEEP) && under.length && under.length < legal.length ? under : null;
+  }
   // free：队友赢着时也照策略自己的意思出（高手的搜索已经按两队之差算，不用替它挡）
   function withMate(policy, free) {
     return function mated(r, seat, rng) {
@@ -955,15 +963,23 @@
     }
     return countingPolicy(r, seat, rng);
   }
+  const teamRoll = (r, seat, rng) => (rng() < 0.2 ? randomPolicy(r, seat, rng) : mateCounting(r, seat, rng));   // 高手往后模拟、组队复盘打到底都用它
   Object.assign(TIERS, {
     teamEasy: () => (r, seat, rng) => (sparePig(r, seat) ? withoutPig(basicPolicy, r, seat, rng) : basicPolicy(r, seat, rng)),
     teamNormal: () => {
       const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
-      return withMate(w ? makeMlp(loadNet(w)) : countingPolicy);
+      const p = withMate(w ? makeMlp(loadNet(w)) : countingPolicy);
+      return function teamNormal(r, seat, rng) {
+        const only = sheepForMate(r, seat);
+        if (!only) return p(r, seat, rng);
+        if (only.length === 1) return only[0];
+        const d = R.cloneRound(r);
+        d.hands[seat] = d.hands[seat].filter((c) => only.includes(c) || suitOf(c) !== suitOf(only[0]));   // 能压过去的先拿掉，剩下的照旧问网络
+        return p(d, seat, rng);
+      };
     },
     teamHard: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
-      const roll = (r, seat, rng) => (rng() < 0.2 ? randomPolicy(r, seat, rng) : mateCounting(r, seat, rng));
-      return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: roll, util: teamUtil })), true);
+      return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: teamRoll, util: teamUtil })), true);
     },
   });
   const tierCache = {};
@@ -990,7 +1006,7 @@
     trickState, unseenOf, marginal, moonThreatOf, determinize, rollout, utility,
     randomPolicy, basicPolicy, countingPolicy, makePimc, makeIsmcts, tacticalMove, withTactics, evidenceWeight,
     FEAT_DIM, baseFeatures, actionFeatures, mlpForward, makeMlp, loadNet,
-    teamUtil, makeMemory, inferredDeal, GEN2, v2Net,
+    teamUtil, teamRoll, makeMemory, inferredDeal, GEN2, v2Net,
     v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer,
   };
 });
