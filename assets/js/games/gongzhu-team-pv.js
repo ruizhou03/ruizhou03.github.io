@@ -194,8 +194,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 .gz-dialog .gztm-road > div { position: absolute; left: 56px; right: 42px; top: 0; bottom: 0; }
 .gz-dialog .gztm-road .ln { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .gz-dialog .gztm-road .ln path { vector-effect: non-scaling-stroke; }
 .gz-dialog .gztm-road i { position: absolute; box-sizing: border-box; width: 9px; height: 9px; margin: -4.500px 0 0 -4.500px; border-radius: 50%; border: 2px solid #a79c8b; background: #fffdf8; } .gz-dialog .gztm-road i.up { border-color: var(--tm); } .gz-dialog .gztm-road i.dn { border-color: var(--to); }
-.gz-dialog .gztm-road i.is-key { width: 13px; height: 13px; margin: -6.500px 0 0 -6.500px; background: var(--tm); box-shadow: 0 0 0 2px #fffdf8; } .gz-dialog .gztm-road i.is-0 { width: 6px; height: 6px; margin: -3px 0 0 -3px; border: 0; background: var(--ed); } .gz-dialog .gztm-road i.is-key.dn { background: var(--to); }
-.gz-dialog .gztm-road b { position: absolute; white-space: nowrap; font: 700 12px/1 'GZ Serif', 'Noto Serif SC', serif; color: var(--tm-d); } .gz-dialog .gztm-road b.dn { color: var(--to-d); }
+.gz-dialog .gztm-road i.is-0 { width: 6px; height: 6px; margin: -3px 0 0 -3px; border: 0; background: var(--ed); }
 .gz-dialog .gztm-road .gztm-pin { position: absolute; width: 20px; height: 34px; margin: -34px 0 0 -1.300px; overflow: visible; }
 .gz-dialog .gztm-fin.is-tie { --sh: 206px; } .gz-dialog .is-tie .gztm-duo.is-up { --aw: 58px; bottom: 34px; } .gz-dialog .is-tie .gztm-duo.is-us { left: 18px; } .gz-dialog .is-tie .gztm-duo.is-them { right: 18px; } .gz-dialog .is-tie .gztm-pig { left: 50%; margin-left: -33px; bottom: 36px; }
 @media (max-width: 374px) {
@@ -521,7 +520,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const confetti = () => '<div class="gztm-conf" aria-hidden="true">' + CONF.map(([x, y, c], i) => '<i style="left:' + x + '%;top:' + y + 'px;--c:' + ['#e9c66e', 'var(--tm)', '#e58799', '#7fae8b'][c] + ';--r:' + (i * 47 % 180) + 'deg"></i>').join('') + '</div>';
   const land2 = (tie) => { const [a, b] = LAND[tie ? 1 : 0]; return '<svg class="gztm-land" viewBox="0 0 360 238" preserveAspectRatio="none" aria-hidden="true"><path d="' + a + '" fill="var(--bk)"/><path d="' + b + 'V262H0Z" fill="#fffdf8"/><path d="' + b + '" fill="none" stroke="var(--ed)" stroke-width="3"/></svg>'; };
   /* 盘终「一路谁领先」（用户 2026-12-25：只列每局几分「信息量不大」，三种里选了这个，又要再打磨）：两队总分之差连成一道起伏，地平线上面 = 我方领先（蓝），下面 = 对方领先（橙）。
-   * 每局一个小圈，不写数；最后一次反超的那局放大、写「反超」；终点插赢的那队的旗（和上面坡顶同一面）。只打 1 局不画 */
+   * 每局一个小圈，不写数，也不标反超（用户定）；终点插赢的那队的旗（和上面坡顶同一面）。只打 1 局不画 */
   function road(list) {
     const n = list.length; if (n < 2) return '';
     const W = 260, H = 100, M = 56, cum = list.reduce((a, x) => { const [p, q] = sums(x); return a.concat(a[a.length - 1] + p - q); }, [0]), m = Math.max(1, ...cum.map(Math.abs)), w = Math.sign(cum[n]);
@@ -529,17 +528,9 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const ln = 'M0 ' + M + (sm ? sm(P).s : P.slice(1).map((p) => 'L' + p.join(' ')).join('')), id = 'gztmr' + Math.random().toString(36).slice(2, 7);
     const half = (k, y, c) => '<clipPath id="' + id + k + '"><rect x="-3" y="' + (k ? M : -9) + '" width="' + (W + 6) + '" height="' + (M + 9) + '"/></clipPath><linearGradient id="' + id + 'g' + k + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="' + y + '" y2="' + M + '"><stop stop-color="' + c + '" stop-opacity=".46"/><stop offset="1" stop-color="' + c + '" stop-opacity=".1"/></linearGradient>' +
       '<g clip-path="url(#' + id + k + ')"><path d="' + ln + 'V' + M + 'H0Z" fill="url(#' + id + 'g' + k + ')"/><path d="' + ln + '" fill="none" stroke="' + c + '" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/></g>';
-    let k = 0; for (let i = n, was = 0; i > 0 && !k; i--) { was = Math.sign(cum[i]); if (!w || was !== w) break; if (cum.slice(0, i).some((v) => Math.sign(v) === -w) && Math.sign(cum[i - 1]) !== w) k = i; }
     const pc = (x) => (x / W * 100).toFixed(2) + '%', py = (y) => (y / H * 100).toFixed(2) + '%', at = (i) => 'left:' + pc(X(i)) + ';top:' + py(Y(cum[i]));
-    let tag = '';
-    if (k) {   // 字放在线的另一侧空着的地方：反超之后，输的那边一直空着；反超之前，赢的那边空着。先放后面，放不下放前面，都放不下就不写
-      const cut0 = (i) => { const p = Math.abs(cum[i - 1]), q = Math.abs(cum[i]); return X(i - 1) + X(1) * (p && q ? (p + m * .28) / (p + q + m * .56) : p ? 1 : 0); };   // 第 i 局里线穿过地平线的地方
-      let j = k - 1; while (j > 0 && Math.sign(cum[j]) !== w) j--;
-      const x0 = cut0(k), x1 = j ? cut0(j + 1) : 0, aft = X(n) - x0 - 6, bef = x0 - x1 - 6, a = aft >= Math.min(bef, 26);
-      if (Math.max(aft, bef) >= 22) tag = '<b class="' + cls(w) + '" style="' + (a ? 'left:' + pc(x0 + 5) : 'right:' + pc(W - x0 + 5)) + ';' + ((a ? -w : w) > 0 ? 'bottom:calc(100% - var(--ax) + 9px)' : 'top:calc(var(--ax) + 9px)') + '">反超</b>';
-    }
     return '<div class="gztm-road" aria-hidden="true"><p>我方</p><p>对方</p><div><svg class="ln" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + half(0, M - 29, 'var(--tm)') + half(1, M + 29, 'var(--to)') + '</svg><i class="is-0" style="' + at(0) + '"></i>' +
-      cum.slice(1).map((v, i) => (i + 1 === n && w ? '' : '<i class="' + cls(v) + (i + 1 === k ? ' is-key' : '') + '" style="' + at(i + 1) + '"></i>')).join('') + (w ? FLAG(w > 0 ? 0 : 1).replace('class="gztm-flag"', 'class="gztm-pin" style="' + at(n) + '"') + (k === n ? '<i class="' + cls(w) + ' is-key" style="' + at(n) + '"></i>' : '') : '') + tag + '</div></div>';
+      cum.slice(1).map((v, i) => (i + 1 === n && w ? '' : '<i class="' + cls(v) + '" style="' + at(i + 1) + '"></i>')).join('') + (w ? FLAG(w > 0 ? 0 : 1).replace('class="gztm-flag"', 'class="gztm-pin" style="' + at(n) + '"') : '') + '</div></div>';
   }
   function podium(B) {
     const t = sums(B.totals), tie = t[0] === t[1], w = t[0] >= t[1] ? 0 : 1, walk = ((root.GongzhuPig || {}).flat || {}).walk;
@@ -558,12 +549,11 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     all('.gztm-conf i').forEach((x, i) => x.animate([{ opacity: 0, translate: '0 -56px', rotate: '-140deg' }, { opacity: 1, offset: .3 }, { opacity: 1, translate: '0 0', rotate: '0deg' }], { duration: 900 + i % 4 * 160, delay: 700 + i % 5 * 70, easing: 'cubic-bezier(.3,.5,.5,1)', fill: 'backwards' }));
     all('.gztm-ttl').forEach((x) => x.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 560, easing: ez, fill: 'backwards' }));
     all('.gztm-two').forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 760, easing: ez, fill: 'backwards' }));
-    // 一路谁领先：线匀速往右走，走到哪局哪个圈冒出来，走到头插旗，最后亮「反超」
+    // 一路谁领先：线匀速往右走，走到哪局哪个圈冒出来，走到头插旗
     const R0 = 1000, R1 = 1100, lf = (x) => parseFloat(x.style.left) / 100 || 0;
     all('.gztm-road .ln').forEach((x) => x.animate([{ clipPath: 'inset(-9px 100% -9px -9px)' }, { clipPath: 'inset(-9px -9px -9px -9px)' }], { duration: R1, delay: R0, easing: 'linear', fill: 'backwards' }));
     all('.gztm-road i').forEach((x) => x.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.15)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 200, delay: R0 + R1 * lf(x), easing: 'ease-out', fill: 'backwards' }));
     all('.gztm-pin').forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(-10px)', easing: DN }, { opacity: 1, transform: 'none' }], { duration: 200, delay: R0 + R1, fill: 'backwards' }));
-    all('.gztm-road b').forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: R0 + R1 + 160, easing: 'ease-out', fill: 'backwards' }));
     const pig = d.querySelector('.gztm-fin .gztm-pig'), tie = !!d.querySelector('.gztm-fin.is-tie');
     if (tie || still()) return 1000;
     const s = pig.classList.contains('is-l') ? 1 : -1, T = 1350;   // 顺着坡往下走 72 像素
