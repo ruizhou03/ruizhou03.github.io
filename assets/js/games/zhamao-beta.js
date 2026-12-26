@@ -1541,11 +1541,13 @@
         const a = e.target.closest('[data-zbad]'), t = e.target.closest('[data-zbt]');
         const r = dayRec(), row0 = (a || t) && (a || t).closest('.zmp-task'), idx = row0 ? [...card.querySelectorAll('.zmp-task')].indexOf(row0) : 0;
         // 看广告领的那一份记到服务器（action=ad：条件、次数服务器对，换设备 / 清缓存不能再领）。本机先摆上；服务器明确不给就摆回去、这一行轻抖一下
+        // 领上了再拉一次档案：签到、首胜都会，任务漏了 → 领完任务下面的流水一直少那几笔（2026-12-26 刁钻测试）。连着领几条只拉最后一次
+        const fresh = () => { clearTimeout(card.__zbf); card.__zbf = setTimeout(() => { const P = root.ZhamaoProfile; if (bodyEl.isConnected && P && P.reload) P.reload(); }, 350); };
         const gain = (amt, why, kind) => {
           d.log.unshift({ at: Date.now(), amt, why }); d.log = d.log.slice(0, 60); save();
           const P = root.ZhamaoProfile, p = W() && W().ad ? W().ad(kind, amt) : Promise.reject(new Error('no_wallet'));
           mountCard(bodyEl); fishIn(rowAt(bodyEl, idx), amt);
-          p.then(() => { if (bodyEl.isConnected) mountCard(bodyEl); }, () => { const i = d.log.findIndex((x) => x.amt === amt && x.why === why); if (i >= 0) d.log.splice(i, 1); save(); if (!bodyEl.isConnected) return; mountCard(bodyEl); if (P && P.refreshBal) P.refreshBal(); if (P && P.shake) P.shake(rowAt(bodyEl, idx)); });
+          p.then(() => { if (bodyEl.isConnected) mountCard(bodyEl); fresh(); }, () => { const i = d.log.findIndex((x) => x.amt === amt && x.why === why); if (i >= 0) d.log.splice(i, 1); save(); if (!bodyEl.isConnected) return; mountCard(bodyEl); if (P && P.refreshBal) P.refreshBal(); if (P && P.shake) P.shake(rowAt(bodyEl, idx)); });
         };
         if (t && !t.disabled) {   // 2026-11-28 起服务器领（action=task：服务器自己对进度、一天一次）；没领上（进度还没对上 / 网断）→ 按钮回来
           const k = t.dataset.zbt, row = TASKS.find((x) => x[0] === k);
@@ -1555,7 +1557,7 @@
           mountCard(bodyEl); fishIn(rowAt(bodyEl, idx), row[3]);
           d.log.unshift({ at: Date.now(), amt: row[3], why: '每日任务「' + row[1] + '」' }); d.log = d.log.slice(0, 60); save();
           const P = root.ZhamaoProfile;
-          p.then(() => { if (bodyEl.isConnected) mountCard(bodyEl); }, () => { if (!bodyEl.isConnected) return; mountCard(bodyEl); if (P && P.refreshBal) P.refreshBal(); if (P && P.shake) P.shake(rowAt(bodyEl, idx)); });
+          p.then(() => { if (bodyEl.isConnected) mountCard(bodyEl); fresh(); }, () => { if (!bodyEl.isConnected) return; mountCard(bodyEl); if (P && P.refreshBal) P.refreshBal(); if (P && P.shake) P.shake(rowAt(bodyEl, idx)); });
           return;
         }
         if (!a || a.disabled) return;
