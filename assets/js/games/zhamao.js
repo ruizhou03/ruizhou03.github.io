@@ -10158,12 +10158,13 @@
     if (soundPanel) soundPanel.hidden = true;
     const host = isHost();
     const hp = online.st && (online.st.players || []).find((p) => p.id === online.st.hostId);
+    // 不是房主：焦点放在按键那一排上。以前落在第一颗键（小咪）上，一弹出来就围着一圈黑框（2026-12-26 刁钻测试第二十轮）
     const hostFace = hp ? (hp.avatar && AV && AV.byId[hp.avatar] ? AV.byId[hp.avatar].svg : '<span>' + esc((hp.nick || '?').slice(0, 1)) + '</span>') : '';
     openDialog('<button type="button" class="zm-pause-cat" aria-label="' + T('ui.pause.pet', '摸摸小咪') + '">' + napArt() + '</button>' +
       '<div class="zm-pause-ic" aria-label="' + T('ui.pause', '暂停') + '"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><rect x="34" y="28" width="11" height="44" rx="3.5"/><rect x="55" y="28" width="11" height="44" rx="3.5"/></svg>' +
 '</div>' +
       (!host && hostFace ? '<div class="zm-pause-by" title="' + esc(hp.nick || '') + '"><span class="av">' + hostFace + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><rect x="8" y="7" width="2.8" height="10" rx="1"/><rect x="13.2" y="7" width="2.8" height="10" rx="1"/></svg></div>' : '') +
-      '<div class="zm-pause-actions">' + (host
+      '<div class="zm-pause-actions"' + (host ? '' : ' data-focus tabindex="-1" style="outline:0"') + '>' + (host
         ? '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus>' + ZB('play') + '' + T('ui.resume', '继续') + '</button>'
         : '<button type="button" class="zm-btn" data-leave><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.leave + '</svg>' + T('ui.leaveRoom', '离开房间') + '</button>') + '</div>', (d) => {
       d.classList.add('is-pause', 'is-online-pause');
