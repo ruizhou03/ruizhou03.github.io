@@ -697,7 +697,7 @@
    * 大头像（金细圈）换头像时弹一下；名字大字居中；下面一盘小头像 */
   const GZNAME2 = !/[?&]gzname2=0/.test(location.search);
   const NM2_DICE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.6" cy="8.6" r="1.5"/><circle cx="15.4" cy="15.4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="15.4" cy="8.6" r="1.5"/><circle cx="8.6" cy="15.4" r="1.5"/></svg>';
-  // o = { nick, avatar, save(v, pick) }：save 回 true（或 Promise→true）就关窗
+  // o = { nick, avatar, save(v, pick) }：save 回 true（或 Promise→true）就关窗；回一句话 = 没改成，写在名字底下
   function nameDlg2(o) {
     const A = window.GongzhuAvatars;
     let pick = o.avatar;
@@ -732,7 +732,9 @@
           const bad = nickErr(v, '名字', o.nick);
           if (bad) { err.textContent = bad; nickIn.focus(); return; }
           const b = e.currentTarget;
-          if (await POP.wait(b, () => o.save(v, pick)) && b.isConnected) closeDialog();
+          const r = await POP.wait(b, () => o.save(v, pick));
+          if (!b.isConnected) return;
+          if (r === true) closeDialog(); else if (r) { err.textContent = r; nickIn.focus(); }
         });
       });
   }
@@ -4800,7 +4802,8 @@
      * 发起的人干等到时间、白白不通过。voteSent = 我点过、已经送出去的那一份 */
     if (!v.need.includes(me) || v.yes[me] || online.voteSent === v.id || (dlgIs('gzv-ask') && els.dialog.dataset.vid === String(v.id))) return;
     if (revOpen()) return;   // 正看着复盘：看完再问，见 afterReview
-    const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + voteQ(v.end) + '</p>';
+    const by = playerAt(v.by);   // 提议以后房主走了、换了人（可能就是我）：写提议那个人的名字，别再说「房主」
+    const askHead = '<p class="gzv-sub">' + (by && by.id !== online.st.hostId ? esc(by.nick) : '房主') + '提议</p><p class="gzv-what">' + voteQ(v.end) + '</p>';
     openDialog((GZTOP ? askHead + voteArt(v.end) : voteArt(v.end) + askHead) +
       '<p class="gz-note gzv-note">在线成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
@@ -7529,17 +7532,19 @@
   /* 进入联机：先停掉单机这一盘（存档还在，离开房间时接着打） */
   const meIn = (st) => st.players.find((p) => p.id === st.me) || (st.spectators || []).find((p) => p.id === st.me);
   /* 联机里我的头像要和「我的」里的一样（2026-12-22 用户：名字每次都对，头像每次进来都换）。建房 / 进房已经带上了（gongzhu-net.js mine），
-   * 这里兜底：老服务器不认、或回到以前坐过的座位时，服务器上记的还是另一个 → 补报一次；没送到隔几秒再试，最多三次，不打扰玩家 */
+   * 这里兜底：老服务器不认、或回到以前坐过的座位时，服务器上记的还是另一个 → 补报一次；没送到隔几秒再试，最多三次，不打扰玩家。
+   * 名字同理（2026-12-26 刁钻测试）：回到主页面改了名字再回房间，同桌看到的还是旧名字；房间里撞名的服务器不收，照旧 */
   function syncFace(st) {
     const my = online, want = soloProfile().avatar, me = meIn(st);
-    if (!want || !me || me.avatar === want) return;
-    my.face = want;
-    const send = (n) => {
-      if (online !== my || my.face !== want) return;
-      NET.act(my.code, my.token, 'profile', { avatar: want }).then((res) => { if (online === my && res && res.state) onState(res.state); },
-        (e) => { if (n < 3 && !(e && e.status >= 400 && e.status < 500 && e.status !== 429)) setTimeout(() => send(n + 1), 2500 * n); });
+    if (!me) return;
+    const ident = window.GamesShell && GamesShell.Identity, nickNow = () => (ident && ident.getNick && ident.getNick()) || '', nick = nickNow();
+    const send = (body, still, n) => {
+      if (online !== my || !still()) return;
+      NET.act(my.code, my.token, 'profile', body).then((res) => { if (online === my && res && res.state) onState(res.state); },
+        (e) => { if (n < 3 && !(e && e.status >= 400 && e.status < 500 && e.status !== 429)) setTimeout(() => send(body, still, n + 1), 2500 * n); });
     };
-    send(1);
+    if (want && me.avatar !== want) { my.face = want; send({ avatar: want }, () => my.face === want, 1); }
+    if (nick && me.nick !== nick) send({ nick }, () => nickNow() === nick, 1);
   }
   function startOnline(st, tok, joined) {
     if (match && !match.online && !match.tutorial) save();
@@ -7769,6 +7774,7 @@
       if ((action === 'propose' && e.error === 'vote_pending' && (e.again || (g0 && g0.vote && g0.vote.by === my.mySeat))) || (action === 'start' && e.error === 'room_in_progress' && e.again)) return {};
       // 重发了还没送到：盖「正在重新连接」（下一次对时通了自己收），不弹要点掉的窗；自动报会员档位（vt）不是玩家点的，没成也不说
       const auto = action === 'profile' && body && body.nick === undefined && body.avatar === undefined;
+      if (action === 'profile' && e.error === 'nick_taken_in_room' && dlgIs('is-nm2')) { if (onFail) onFail(e); return null; }   // 撞名：写在改名弹窗里，不换掉那张弹窗
       if (!GZTIP) toast(NET.message(e));
       else if (netErr(e)) { if (!auto) netCard(true); }
       else if (!(auto || e.again || STALE.has(e.error) || roomGone(e))) toast(action === 'sit' && e.error === 'room_full' ? '座位已满' : NET.message(e));   // 他已经在这间房里观战了，不能说「请换一个房间」
@@ -9088,11 +9094,13 @@
         if (pick !== me.avatar) body.avatar = pick;
         if (!Object.keys(body).length) return true;
         const ident = window.GamesShell && GamesShell.Identity;
-        if (body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
         if (body.avatar && online) online.face = '';
-        const ok = !!(await onlineAct('profile', body));
+        let why = '';
+        const ok = !!(await onlineAct('profile', body, (e) => { if (e.error === 'nick_taken_in_room') why = '名字已被使用'; }));
+        // 房间收下了才记到本机：以前先记再问，撞名被拒、点了取消，自己的名字也已经换掉了（2026-12-26 刁钻测试）
+        if (ok && body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
         if (ok && body.avatar) keepAvatar(pick);
-        return ok;
+        return ok || why;
       } });
       return;
     }
@@ -9121,9 +9129,9 @@
           if (pick !== me.avatar) body.avatar = pick;
           if (!Object.keys(body).length) { closeDialog(); return; }
           const ident = window.GamesShell && GamesShell.Identity;
-          if (body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
           if (body.avatar && online) online.face = '';
           const res = await onlineAct('profile', body);
+          if (res && body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v); } else if (ident.clearNick) ident.clearNick(); }
           if (res && body.avatar) keepAvatar(pick);
           if (res) closeDialog();
         });
