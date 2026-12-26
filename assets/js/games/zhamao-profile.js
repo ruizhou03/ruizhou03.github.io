@@ -276,7 +276,7 @@
 #sa-overlay{--color-bg:#fffdf8;--color-bg-warm:#f3eee3;--color-border:#d9cfbd;--color-muted:#6a6358;--color-light:#8a8274;--color-ink:#1d1b18;--color-text:#1d1b18;--color-highlight:#b4392c;--color-accent:#b4392c;--font-display:ZM Serif,'Songti SC','Noto Serif SC',serif;font-family:system-ui,-apple-system,'PingFang SC',sans-serif}
 /* ?zmmn=b 档案拆页（2026-12-26 照拱猪）：一体整页——顶栏「‹ | 页名 | 余额」，顶上一幕景兼进度，坡线以下白地铺到底，内容直接摆在地上，不再一块块卡片 */
 .zmp.is-b{background:#fffdf8}
-.zmp.is-b .zmp-top{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;background:#f4e4d6;padding-right:calc(env(safe-area-inset-right,0px) + 12px)}
+.zmp.is-b .zmp-top{display:grid;grid-template-columns:minmax(44px,1fr) auto minmax(max-content,1fr);gap:8px;background:#f4e4d6;padding-right:calc(env(safe-area-inset-right,0px) + 12px)}
 .zmp.is-b .zmp-top>*{grid-row:1}
 .zmp.is-b .zmp-top>.zmp-x{grid-column:1;justify-self:start}
 .zmp.is-b .zmp-top>h2{grid-column:2;font-size:19px;letter-spacing:.14em;margin-right:-.14em;white-space:nowrap}

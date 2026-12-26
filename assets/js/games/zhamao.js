@@ -1537,7 +1537,7 @@
     if (!s.noHelp) s.noHelp = Array(s.n).fill(false);
     if (game.online) {
       s.noHelp[0] = on;
-      online.nhMine = { on, until: Date.now() + 4000 };   // 服务器回来之前别让旧状态把它翻回去
+      online.nhMine = { on, until: performance.now() + 4000 };   // 服务器回来之前别让旧状态把它翻回去
       NET.act(online.code, online.token, 'move', { d: { type: 'noHelp', on } }).catch(() => { if (online && game && game.state && game.state.noHelp) { online.nhMine = null; game.state.noHelp[0] = !on; renderSeat(0); } });
     } else { R.setNoHelp(s, 0, on); save(); }
     snd(on ? 'untap' : 'tap');
@@ -1550,7 +1550,7 @@
     const s = game && game.state;
     if (!s || !g || !g.st || !g.st.noHelp) return;
     const loc = rotArr(g.st.noHelp);
-    if (online.nhMine && Date.now() < online.nhMine.until) loc[0] = online.nhMine.on;
+    if (online.nhMine && performance.now() < online.nhMine.until) loc[0] = online.nhMine.on;
     const old = s.noHelp || [];
     s.noHelp = loc;
     for (let k = 0; k < s.n; k++) if (!!old[k] !== !!loc[k]) renderSeat(k);
@@ -9189,7 +9189,7 @@
   /* ?zmswipe=b「回到房间」卡（2026-12-15 用户：照拱猪 gzlv-back）：左边朱红房号签，右边「回到房间」+ 房里的人（我描红圈），最右一截朱红尖角；整张能点、能左滑清除。
    * 头像（2026-12-24 用户，照拱猪）：以前网页打开后第一次点开先是四个空圈，等服务器回了才有。现在跟房间记录一起存在本机
    * （sess.seats，回主页面那一刻手上就有），先画记着的，再问一次服务器（同一个房间 15 秒内不重问），有变才换；房间没了就把卡收掉 */
-  let roomAsk = { token: '', at: 0 }, cardFaces = '';   // 上一次问的是哪个房间、什么时候；卡上这会儿画着的头像
+  let roomAsk = { token: '', at: -1e9 }, cardFaces = '';   // 上一次问的是哪个房间、什么时候；卡上这会儿画着的头像
   // 要画的那几样：头像、名字头一个字、是不是我（我排第一个）
   function seatsOf(st) {
     return (st && st.players || []).filter((p) => !p.left && Number.isInteger(p.seat)).sort((a, b) => (b.id === st.me) - (a.id === st.me) || a.seat - b.seat)
@@ -9206,8 +9206,8 @@
       '<span class="zm-rc-mid"><b>' + T('ui.room.back', '回到房间') + '</b><span class="zm-rc-faces">' + cardFaces + '</span></span>' +
       '<i class="zm-rc-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>';
     rb.setAttribute('aria-label', T('ui.room.backTo', '回到房间 {code}', { code: sess.code }));
-    if (roomAsk.token === sess.token && Date.now() - roomAsk.at < 15000) return;
-    const ask = roomAsk = { token: sess.token, at: Date.now() };
+    if (roomAsk.token === sess.token && performance.now() - roomAsk.at < 15000) return;   // 只量过了多久（照拱猪刁钻测试第六轮 89 条）
+    const ask = roomAsk = { token: sess.token, at: performance.now() };
     NET.state(sess.code, sess.token, 0).then((r) => {
       const cur = NET.readSession();
       if (!r || !r.state || !cur || cur.token !== sess.token) return;
@@ -10870,7 +10870,7 @@
     online = null;
     if (o.poll) o.poll.abort = true;
     if (NET) NET.writeSession({ code: o.code, token: o.token, home: 1, seats: seatsOf(o.st) });   // 四家头像手上就有，留给「回到房间」卡
-    roomAsk = { token: o.token, at: Date.now() };
+    roomAsk = { token: o.token, at: performance.now() };
     try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ }
     game = null;
     els.app.classList.remove('is-spectator');

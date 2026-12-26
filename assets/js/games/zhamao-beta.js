@@ -384,6 +384,12 @@
 .zb-shop .zb-tabs button{position:relative;font-size:14px;height:34px;color:#1d1b18}
 .zb-shop .zb-tabs button[aria-pressed=true]{color:#fbf6ec}
 .zb-tabs .dot{position:absolute;top:4px;right:9px;width:6px;height:6px;border-radius:50%;background:#b4392c}
+/* 最小的手机（320×568）+ 余额过百万（2026-12-26，照拱猪刁钻测试第八轮 72 条，量出来的）：标题「商店」断成两行、「出牌特效」断成两行、
+ * 对局预览的框最少 300 高，比留给它的地方高，下沿压到分类键底下 */
+.zb-top h2{white-space:nowrap}
+.zb-tabs button{white-space:nowrap;padding:0 4px}
+.zb-shop .zb-scene{min-height:min(300px,36vh)}
+@media(max-width:360px){.zb-shop .zb-tabs button{font-size:13px}.zb-top .zb-bal{font-size:15px;gap:3px}.zb-top .zb-bal svg{width:22px;height:14px}.zb-top .zb-seal{margin-left:0}.zb-top{gap:6px}}
 .zb-shop .zb-opts{padding:12px 12px 4px}
 .zb-opt{position:relative;justify-content:flex-start}
 .zb-opt.is-own b{margin-bottom:2px}
