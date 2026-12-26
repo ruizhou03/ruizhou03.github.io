@@ -366,7 +366,7 @@
       sw.after(idf);
       sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); });
       const id = idf.querySelector('#gzid-in-id'), pw = idf.querySelector('#gzid-in-pw'), err = idf.querySelector('[data-err]');
-      id.addEventListener('input', () => { id.value = id.value.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '').slice(0, 7); err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
+      id.addEventListener('input', () => { id.value = id.value.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '').slice(0, 7); err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
       pw.addEventListener('input', () => { err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
       idf.addEventListener('click', (e) => {
         const eye = e.target.closest('[data-eye]');

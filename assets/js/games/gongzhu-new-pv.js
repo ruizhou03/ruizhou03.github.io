@@ -330,7 +330,7 @@
   }
   // 会员卡上的有效期：今天起 n 天（本来就是会员的往后接）；已经发了的直接给 grant 的结果
   function until(m, n) {
-    const t = new Date(typeof n === 'object' ? n.until : Math.max(Date.now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = root.GZAll.till(+t);
+    const t = new Date(typeof n === 'object' ? n.until : Math.max((root.GZClock || Date).now(), (read('gz.shop.v1') || {}).vip || 0) + n * 864e5), ymd = root.GZAll.till(+t);
     m.querySelectorAll('.gzvc-cf b, .gzrd-until b').forEach((b) => { b.textContent = ymd; });
   }
   // 开第 i 只礼盒：记下、发东西、小猪往前走。没发成返回 false

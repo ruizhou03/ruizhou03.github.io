@@ -175,7 +175,8 @@
         d.rfd = Object.assign({}, d.rfd); delete d.rfd[id]; save();   // 没存进去：下次打开再退
       });
     }
-    const vipOn = () => !!(d.vip && d.vip > Date.now());
+    const T = () => window.GZClock.now();   // 会员的事一律用这个钟（手机日期不准时按网站的真实时间校正，gongzhu-me-pv.js）
+    const vipOn = () => !!(d.vip && d.vip > T());
     vipNow = vipOn;
     /* ?gzvp=b（2026-12-13 预览，用户：会员每天有特定福利、签到任务乘系数、商店打折）：会员签到 ×1.5、任务 ×1.2（gongzhu-me-pv.js 发），
      * 商店外观 9 折（乘完不取整；续费已有档位价，不再打折） */
@@ -188,19 +189,38 @@
     const GZVT = !/[?&]gzvt=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvt=0 回旧
     const VT = [[0, '金卡'], [90, '铂金卡'], [180, '黑金卡']];
     function vtick() {
-      const now = Date.now();
+      const now = T();
       if (d.vlast == null) { d.vlast = d.vsince || now; d.vacc = 0; }
       const till = d.vip || 0;
-      if (d.vgot == null || d.vgv !== till) { d.vgot = (d.vacc || 0) + Math.max(0, till - d.vlast); d.vgv = till; }   // 第一次，或到期日在别处改过（补偿、换账号、旧版网页）：从存着的累计推出来
+      if (d.vgot == null || d.vgv !== till) { d.vgot = (d.vacc || 0) + Math.max(0, till - d.vlast); d.vgv = d.vv = till; d.vs = 0; }   // 第一次，或到期日在别处改过（补偿、换账号、旧版网页）：从存着的累计推出来
       d.vacc = Math.max(0, d.vgot - Math.max(0, till - now));
       d.vlast = now;
     }
     // 加会员天数（买、兑换码、宝箱、礼盒都走这里）：从今天或现在的到期日往后叠
     function vadd(days) {
       vtick();
-      if (!vipOn()) d.vsince = Date.now();
-      d.vip = d.vgv = Math.max(Date.now(), d.vip || 0) + days * 864e5;
-      d.vgot += days * 864e5;
+      if (!vipOn()) d.vsince = T();
+      d.vip = d.vgv = Math.max(T(), d.vip || 0) + days * 864e5;
+      d.vgot += days * 864e5; d.vs = (d.vs || 0) + days * 864e5;
+      window.GZClock.ask();
+    }
+    /* 问到真实时间就核对一次到期日：d.vv = 上次核对过的到期日、d.vr = 那时的真实时间、d.vs = 从那以后加过的会员（毫秒）。
+     * 到期日最晚 = 现在（或上次的到期日）往后加 d.vs，超出来的是当时日期调快多算的；最早 = 上次核对那时往后加 d.vs，比它还早是当时日期调慢少算的，补上 */
+    function vcheck() {
+      if (all()) return;
+      pull(); vtick();
+      const now = T(), base = d.vv || 0, s = d.vs || 0, was = d.vip;
+      if (s) {
+        const top = Math.max(now, base) + s, low = Math.max(d.vr || 0, base) + s;
+        if (d.vip > top + 36e5) d.vip = top; else if (d.vip < low) d.vip = low;
+        if (d.vip !== was && d.vsince > now) d.vsince = now;
+      }
+      if (!d.vip) return;
+      d.vgv = d.vv = d.vip; d.vr = now; d.vs = 0;
+      vtick(); save();
+      if (vipSt() === vipWas && d.vip === was) return;
+      relook();
+      if (api.me() && api.me().refresh) api.me().refresh();   // 主页面、「我的」上的会员标志和倍率
     }
     /* 全解锁（特供兑换码，2026-12-25 用户）：认账本里有没有那枚码（gongzhu-me-pv.js GZAll），这里只把会员到期日对上：有 = 永久、黑金档，没有了 = 退回兑换前的到期日。
      * 外观不往 d.own 里塞，看 all() 就行：以后新上架的自然也有 */
@@ -210,7 +230,7 @@
       const on = AL.on();
       if (on === all()) return;
       vtick();
-      if (on) { if (!vipOn()) d.vsince = Date.now(); d.vip0 = d.vip || 0; d.vip = AL.EVER; d.vtSeen = 2; }
+      if (on) { if (!vipOn()) d.vsince = T(); d.vip0 = d.vip || 0; d.vip = AL.EVER; d.vtSeen = 2; }
       else { d.vip = d.vip0 || 0; delete d.vip0; }
       save(); vipWas = vipSt(); applyLooks();
       if (shop && !shop.__fly) paintShop();
@@ -546,7 +566,7 @@
         perk(PERK_IC.mk, '补签免广告', '每天 ' + mkCap() + ' 次') + perk(PERK_IC.lk, '外观 ' + offTxt(rate().off), '专属牌背 / 桌布 / 框') + '</ul>';
     }
     function vipHtml() {
-      const on = vipOn(), left = on ? Math.ceil((d.vip - Date.now()) / 864e5) : 0;
+      const on = vipOn(), left = on ? Math.ceil((d.vip - T()) / 864e5) : 0;
       const perk = (ic, a, b) => '<li><span class="gzsh-pic">' + ic + '</span><b>' + a + '</b><small>' + b + '</small></li>';
       const tr = on ? vtier() : 0;
       // 2026-12-14：商店里这张卡点了去会员中心（卡只是摘要，详情在会员中心）
@@ -577,12 +597,12 @@
       if (adOff) return '';
       if (!vipOn()) return 'open';
       if (adBuy) return 'done';
-      const left = (d.vip - Date.now()) / 864e5, run = (d.vip - (d.vsince || d.vip - 30 * 864e5)) / 864e5;
+      const left = (d.vip - T()) / 864e5, run = (d.vip - (d.vsince || d.vip - 30 * 864e5)) / 864e5;
       return left <= AD_LEFT && run > AD_RUN + 0.1 ? 'renew' : '';
     }
     /* 上面写什么（2026-12-24 用户）：第一行「拱猪俱乐部会员」，不写价格（点了开通 / 续费自然看得到）；写一句广告语看不出福利 →
      * 直接摆三格数字：签到、任务多领多少、外观打几折，按他那一档算，过期的人按原来那档。快到期的只突出一样：大大的「最多省 N%」，剩余几天挂在卡上（两行差不多大时用户说没重点、字多） */
-    const adLeft = () => '会员剩余 <i>' + Math.ceil((d.vip - Date.now()) / 864e5) + '</i> 天';
+    const adLeft = () => '会员剩余 <i>' + Math.ceil((d.vip - T()) / 864e5) + '</i> 天';
     function adSay(k) {
       if (k === 'renew') return '<small>到期前续费</small><strong>最多省<i>' + Math.round((1 - RENEW[2][1] / 30000) * 100) + '%</i></strong>';
       if (k === 'done') return '<b>拱猪俱乐部会员</b><small>' + adBuy + '，' + adLeft() + '</small>';
@@ -984,7 +1004,7 @@
     const miniCard = (i) => '<span class="gzvt-mini" aria-hidden="true"><span class="gzvc-card' + (i ? ' is-t' + i : '') + '">' + PIPS +
       '<span class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b><small>' + VT[i][1] + '</small></span>' +
       '<span class="gzvc-holder"><small>持卡人</small><b>' + myName() + '</b></span>' +
-      '<span class="gzvc-cf"><span><small>有效期至</small><b>' + ymd(vipOn() ? d.vip : Date.now() + 30 * 864e5) + '</b></span></span></span></span>';   // 有效期：会员写自己真的到期日，没开 / 过期写「今天 + 30 天」（开通后会到哪天），永远跟着今天走
+      '<span class="gzvc-cf"><span><small>有效期至</small><b>' + ymd(vipOn() ? d.vip : T() + 30 * 864e5) + '</b></span></span></span></span>';   // 有效期：会员写自己真的到期日，没开 / 过期写「今天 + 30 天」（开通后会到哪天），永远跟着今天走
     // 「各卡待遇」底部弹窗：三列对照，不一样的那行标金
     function openTiers(host) {
       const m = document.createElement('div'); m.className = 'gzsh-rn';
@@ -1017,7 +1037,7 @@
       const m = document.createElement('div'); m.className = 'gzsh-rn';
       let sel = 0; RENEW.forEach(([n, p], i) => { if (n * p <= bal()) sel = i; });
       const paint = () => {
-        const [n, p] = RENEW[sel], ok = MIX || n * p <= bal(), to = Math.max(Date.now(), d.vip || 0) + n * 30 * 864e5;
+        const [n, p] = RENEW[sel], ok = MIX || n * p <= bal(), to = Math.max(T(), d.vip || 0) + n * 30 * 864e5;
         m.innerHTML = '<div class="gzsh-rnb" role="dialog" aria-label="续费会员"><h3>续费会员</h3>' +
           '<div class="gzsh-rn-card is-t' + vtier() + '"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b>' +
           '<div class="gzsh-rn-dt"><span><small>' + (vipOn() ? '现在到期' : '已于') + '</small><em>' + ymd(d.vip) + '</em></span><i aria-hidden="true">→</i><span class="is-new"><small>续费后</small><em>' + ymd(to) + '</em></span></div></div>' +
@@ -1330,7 +1350,7 @@
       lk('felt', 'vip', '<i class="gzvc-pv"><i class="gzsh-felt" style="' + feltCss('vip', 'tile') + '"></i></i>', '千里江山桌布') + faceLk(lk) +
       lk('frame', 'vip', '<i class="gzvc-pv"><i class="gzsh-fav"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg('vip') + '</i></i>', '会员金框') + emoLk(lk) + '</div></section>'; };
     function vcHtml() {
-      const on = vipOn(), now = Date.now();
+      const on = vipOn(), now = T();
       const since = d.vsince || (d.vip ? d.vip - 30 * 864e5 : now), day = Math.max(1, Math.floor((now - since) / 864e5) + 1);
       const left = on ? Math.ceil((d.vip - now) / 864e5) : 0;
       const lg = d.vlog && d.vlog.m === monthKey() ? d.vlog : { mk: 0, rn: 0, rnS: 0 };
@@ -1388,7 +1408,7 @@
         '<div class="gzvc-lvl">' + (st === 'on' ? '<span>' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] : '已是最高一档') + '</span>' : st === 'pause' ? '<span>累计 ' + vd + ' 天</span>' : '') + more + '</div>';
     }
     function vnHtml(card, rank, tile, D) {
-      const ever = !!d.vip, now = Date.now(), r0 = GZVT ? VT_RATE[0] : rate();
+      const ever = !!d.vip, now = T(), r0 = GZVT ? VT_RATE[0] : rate();
       const cardN = card.replace('gzvc-card is-off', ever ? 'gzvc-card is-exp' : 'gzvc-card').replace(/<small>已过期<\/small>/, '<small>' + (ever ? '已过期' : VT[0][1]) + '</small>')
         .replace(/<span><small>有效期至<\/small><b>[^<]*<\/b><\/span>/, ever ? '<span><small>到期于</small><b>' + ymd(d.vip) + '</b></span>' : '<span><small>开通后有效至</small><b>' + ymd(now + 30 * 864e5) + '</b></span>')
         ;   // 2026-12-13 用户：不盖「未开通」章（太 low）——没开过的照会员版亮着、角上写「金卡」（开通会拿到的那张）；过期的稍去色、角上写「已过期」
@@ -1531,7 +1551,7 @@
     const GZVPOP = !/[?&]gzvpop=0/.test(location.search);   // 2026-12-13 用户确认上线：默认开，?gzvpop=0 关
     function vpopKind() {
       pull();   // 站长刚补发的会员（acct-pv 直接写存档）：别照手里的旧到期日弹「会员已到期」
-      const now = Date.now();
+      const now = T();
       if (d.vip && !vipOn()) return d.vexpSeen === d.vip ? '' : 'exp';
       if (!vipOn()) return '';
       // 2026-12-13 用户：快到期和升档撞在同一天 → 只弹升档（升档更要紧，要能「前往查看」），快到期往后挪到还剩 ≤2 天再提醒（d.vwarnLate 记推迟过的那个到期日）
@@ -1550,12 +1570,12 @@
         keys = '<button type="button" data-k="no">我知道了</button><button type="button" data-k="rank" class="is-p is-g">前往查看</button>';
         d.vtSeen = tr;
       } else if (kind === 'warn') {
-        const left = Math.max(1, Math.ceil((d.vip - Date.now()) / 864e5));
+        const left = Math.max(1, Math.ceil((d.vip - T()) / 864e5));
         body = art() + '<p class="gzsh-cft">会员剩余 ' + left + ' 天</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>';
         keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="renew" class="is-p is-g">续费</button>';
         d.vwarnSeen = d.vip;
       } else {
-        body = art('is-gone').replace('<small>有效期至</small><b>' + ymd(Date.now() + 30 * 864e5), '<small>到期于</small><b>' + ymd(d.vip)) + '<p class="gzsh-cft">会员已到期</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>' +
+        body = art('is-gone').replace('<small>有效期至</small><b>' + ymd(T() + 30 * 864e5), '<small>到期于</small><b>' + ymd(d.vip)) + '<p class="gzsh-cft">会员已到期</p><p class="gzsh-vp-dt">' + ymd(d.vip) + ' 到期</p>' +
           (d.vtot ? '<p class="gzsh-vp-got"><small>享受会员权益时共获得</small>' + coin() + '<b>' + fmt(d.vtot) + '</b></p>' : '');
         keys = '<button type="button" data-k="no">再想想</button><button type="button" data-k="back" class="is-p is-g">重新开通</button>';   // 2026-12-14 用户：过期要先买首月，不走续费价
         d.vexpSeen = d.vip;
@@ -1630,6 +1650,7 @@
     giveNow = (cat, id) => { const ok = deal(0, '', () => { if (!d.own[cat].includes(id)) d.own[cat].push(id); d.use[cat] = id; }, true); applyLooks(); return ok; };
     ownNow = (cat, id) => { pull(); return has(cat, id); };
     syncAllNow = syncAll; syncAll();
+    window.GZClock.sub(vcheck); window.GZClock.ask();
     if (EMX && EMX.ONE && api.me()) emoRefund();
     cardNow = (i) => bigCard(i == null ? (vipOn() ? vtier() : 0) : i);   // 不给档位 = 自己现在这档（名字、到期日本来就是真的）
     vcOpen = openVc;
