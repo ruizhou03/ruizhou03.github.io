@@ -1170,9 +1170,10 @@
     const cp = e.target.closest && e.target.closest('[data-gcopy]');
     if (!cp) return;
     e.preventDefault(); e.stopPropagation();
-    try { navigator.clipboard.writeText(cp.dataset.v); } catch (_) { /* */ }
-    const i = cp.querySelector('i'); i.innerHTML = OK; cp.classList.add('is-ok');
-    clearTimeout(cp.t); cp.t = setTimeout(() => { i.innerHTML = COPY; cp.classList.remove('is-ok'); }, 1300);
+    if (window.GZ_COPY) window.GZ_COPY(cp.dataset.v, '我的拱猪号', () => {
+      const i = cp.querySelector('i'); i.innerHTML = OK; cp.classList.add('is-ok');
+      clearTimeout(cp.t); cp.t = setTimeout(() => { i.innerHTML = COPY; cp.classList.remove('is-ok'); }, 1300);
+    });
   }, true);
 
   /* ── 记住「这台设备上的进度是谁的」（2026-12-18 用户：老玩家绝不能被刷成新游客）──

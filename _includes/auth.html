@@ -197,7 +197,7 @@
         </div>
         <div class="sa-field" id="sa-code-field" hidden>
           <label for="sa-code">邮件验证码</label>
-          <input type="text" id="sa-code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}" placeholder="邮件里的数字">
+          <input type="text" id="sa-code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,8}" placeholder="邮件里的数字">
         </div>
         <button type="submit" class="sa-submit" id="sa-submit">发送验证码</button>
         <button type="button" class="sa-resend" id="sa-resend" hidden>重新发送验证码</button>
@@ -343,7 +343,13 @@
   function half(v) { return v.replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[\u3002\uFF61]/g, '.').replace(/\s+/g, ''); }
   function halfEmail(e) { if (e.isComposing) return; var v = half(emailEl.value); if (v !== emailEl.value) emailEl.value = v; }
   ['input', 'compositionend', 'change'].forEach(function (k) { emailEl.addEventListener(k, halfEmail); });
-  codeEl.addEventListener('input', function () { codeEl.value = half(codeEl.value).replace(/\D/g, '').slice(0, 8); });
+  // 验证码常常连着字一起贴（「验证码：123456」「…是 123456，10 分钟内有效」）：挑出那 6 位数字。那格别写 maxlength，不然浏览器先从前头截断，截掉的正是后面的数字
+  codeEl.addEventListener('input', function () {
+    var v = codeEl.value.replace(/[\uFF10-\uFF19]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); });
+    var m = /\d{6,8}/.exec(v) || /\d{6,8}/.exec(half(v).replace(/-/g, ''));
+    v = m ? m[0] : v.replace(/\D/g, '').slice(0, 8);
+    if (v !== codeEl.value) codeEl.value = v;
+  });
 
   // ── 导航入口渲染 ──
   var slot = document.getElementById('auth-slot');

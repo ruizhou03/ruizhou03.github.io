@@ -455,7 +455,8 @@ async function handleHtmlAmbient(req, url) {
 function offlinePage() {
   return new Response(
     '<!doctype html><meta charset="utf-8"><title>离线</title>' +
-    '<p style="font-family:serif;text-align:center;margin-top:30vh;color:#666;">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +   // 没有这一句，手机按电脑的宽度排、再缩小，字小得看不清（2026-12-26 刁钻测试）
+    '<p style="font-family:serif;text-align:center;margin:30vh 24px 0;line-height:1.8;color:#666;">' +
     '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" ' +
     'style="display:block;margin:0 auto .7rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round">' +
     '<path d="M8 17H6a4 4 0 0 1-.4-8A6.5 6.5 0 0 1 18 10.5"/>' +
