@@ -415,7 +415,7 @@
         root.GZPop.wait(idf.querySelector('.sa-submit'), () => authApi('gz-pw-login', { gid: id.value, pw: pw.value })).then(async (r) => {
           delete idf.dataset.busy;
           if (r.s === 200 && r.j.token && Auth() && Auth().useSession) {
-            const ov = document.getElementById('sa-overlay'); if (ov) ov.classList.remove('open');
+            const ov = document.getElementById('sa-overlay'); if (ov) { Auth().late = !ov.classList.contains('open'); ov.classList.remove('open'); }   // late：网慢，框早被他自己关掉了
             pw.value = ''; Auth().expect = '';   // 拱猪号和密码都对：就是这个人
             noRoom(await Auth().useSession(r.j));
             return;

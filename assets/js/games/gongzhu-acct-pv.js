@@ -375,6 +375,7 @@
     getP = p;
     return p;
   }
+  let lateIn = '';   // 登录结果到的时候，登录框早被关掉、人已经离开主页面了：这个账号
   async function sync0(loginNick, o) {
     clearTimeout(syncT);
     const home0 = atHome();
@@ -390,7 +391,8 @@
     let m = meta();
     // 2026-12-22 模拟查出：慢网时牌打到一半页面突然刷新。自动对账（不是玩家点登录）要换存档 / 弹窗时，人在打牌就等回主页面再说；本机是空号的照旧马上接回
     // 2026-12-26 刁钻测试：刚登录、账号的存档还没拉到，就点开单机打起来了 → 打到一半页面突然换成账号的。在主页面登录的也等回主页面再换；在牌桌上点的登录照旧马上换
-    const hold = () => { if (atHome() || fresh(local) || (loginNick !== undefined && !home0)) return false; waitHome = true; return true; };
+    // 点了登录、网慢等不及，关掉登录框先打起来了，登录才到（lateIn）：他人已经在打牌，也等回主页面再换（第十轮）
+    const hold = () => { if (atHome() || (lateIn !== o && (fresh(local) || (loginNick !== undefined && !home0)))) return false; waitHome = true; return true; };
     if (m.reset && isAcct) { pendReset = true; m = {}; setMeta(m); }   // 退出后还没送到「从新游客开始」又登录了：这个记号只对游客号有效，绝不能拿空号去盖账号
     if (m.reset) {   // 刚退出账号：这台设备从一个新游客开始，盖掉服务器上这台设备登录前的旧游客备份（那份已经并进账号了）
       setMeta({ owner: o, rev: sv ? sv.rev : 0, hash: '', reset: 1 });
@@ -1667,6 +1669,8 @@
       if (loggingOut) return;
       const now = owner();
       if (now === prev) { paintCard(); return; }
+      const ov = document.getElementById('sa-overlay'), gone = typeof A.late === 'boolean' ? A.late : !!ov && !ov.classList.contains('open');   // 拱猪号登录是先关框再换人的，关之前记在 A.late（gongzhu-id-pv.js）
+      A.late = null; lateIn = gone && !atHome() ? now : '';
       const wasGuest = prev.startsWith('d:');
       const nick = ls.get(NICK) || profNick() || ls.get('gs.nick.v1');
       // 登录这一刻（全站身份还没换成账号）：游客还没来得及自动保存的改动先存到游客号下，选账号那份时游客进度才完整
