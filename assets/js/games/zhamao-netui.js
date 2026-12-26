@@ -43,6 +43,7 @@
     check: ic('<path d="M5.5 12.5l4.2 4.2 8.8 -9.4" stroke-width="2.6"/>'),
     spin: ic('<path d="M12 4a8 8 0 1 1 -8 8" stroke-width="2.6"/>', 'zn-spin'),
     bot: ic('<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8V4.5M9.3 13v1.5M14.7 13v1.5"/><circle cx="12" cy="3.8" r="1.2" fill="currentColor" stroke="none"/>'),
+    eye: ic('<path d="M2.5 12s3.6-6.3 9.5-6.3 9.5 6.3 9.5 6.3-3.6 6.3-9.5 6.3S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>'),   // 先观战（点链接进来坐不下）
     info: ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none"/>'),
   };
 

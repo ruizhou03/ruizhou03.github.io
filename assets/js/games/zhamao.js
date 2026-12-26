@@ -242,11 +242,20 @@
         fx.pop(b, { scale: 1.12, dur: 220 });
       }));
       d.querySelector('[data-save]').addEventListener('click', () => {
-        const bad = setProfile(nickIn.value, pick);
+        const bad = sameFace(nickIn.value, pick) || setProfile(nickIn.value, pick);
         if (bad) { err.textContent = bad; err.hidden = false; nickIn.focus(); return; }
         closeDialog();
       });
     });
+  }
+  /* 同名规则（2026-12-26 用户定）：联机房间里头像不一样就可以同名；名字和头像都和房里另一个人一样才不行，当场在弹窗里说，不关弹窗、不替人改名。
+   * 进门时服务器总给一个房里没人用的头像，所以只有自己改名 / 换头像时才会碰到。服务器同样会拒（nick_taken_in_room / face_taken_in_room） */
+  function sameFace(nick, pick) {
+    const st = online && online.st, v = String(nick || '').trim();
+    if (!st || !v) return '';
+    const others = (st.players || []).filter((p) => !p.isAi && !p.left && p.id !== st.me).concat((st.spectators || []).filter((p) => p.id !== st.me));
+    if (!others.some((p) => p.nick === v && p.avatar === pick)) return '';
+    return v !== profile.nick ? T('net.err.nick_taken_in_room', '名称已被占用，请换一个名字') : T('net.err.face_taken_in_room', '房里有人和你同名，换一个头像吧');
   }
   /* 存名字 / 头像（牌桌菜单「修改昵称/头像」和猫咪档案里点头像都走这里，2026-11-27）。名字不合规返回提示文字，存好返回空 */
   function setProfile(nick, pick) {
@@ -9226,6 +9235,8 @@
     toastEl = t;
     t.textContent = n.text;
     t.classList.toggle('is-good', n.tone === 'good'); t.classList.toggle('is-bad', n.tone === 'bad');
+    // 一行写完、不压人（2026-12-26 用户：提示要好看）：竖屏牌桌 / 房间页上落在顶上那家头像下面的空处，主页面上照旧在标题上方
+    t.classList.toggle('is-low', ZMFLOW && els.cover.hidden && !LANDSCAPE_SHORT.matches);
     if (n.icon && NUI && NUI.ICON[n.icon]) { NUI.style(); t.insertAdjacentHTML('afterbegin', NUI.ICON[n.icon]); }
     t.classList.remove('is-on'); void t.offsetWidth; t.classList.add('is-on');
     clearTimeout(t._h); t._h = setTimeout(ZMFLOW ? toastNext : () => t.classList.remove('is-on'), ms);
@@ -10250,7 +10261,7 @@
     // 带着记牌器点准备、桌上还没人带：不等服务器回话（扣票 + 买道具要好几秒），记牌器当场就打出去；服务器回来以它为准（2026-12-01 用户：动画要过特别久才出现）
     lobbyCtrMine = on && body.items && body.items.counter && online.st && !online.st.ctrBy && inLobby() ? online.st.code : '';
     if (lobbyCtrMine) renderLobby(online.st);
-    onlineAct('ready', body).then(() => { readyReq.on = null; if (lobbyCtrMine) { lobbyCtrMine = ''; if (inLobby()) renderLobby(online.st); } readyPaint(); if (WAL && WAL.refresh) setTimeout(() => WAL.refresh(), 900); });
+    onlineAct('ready', body).then((res) => { readyReq.on = null; if (lobbyCtrMine || (!res && online && inLobby())) { lobbyCtrMine = ''; if (online && inLobby()) renderLobby(online.st); } readyPaint(); if (WAL && WAL.refresh) setTimeout(() => WAL.refresh(), 900); });   // 没成：房间页那颗键也退回「准备」
   }
   let lobbyCtrMine = '';   // 我刚点准备、带着记牌器、服务器还没回话：先当成是我带的（存房间号）
   let readyLast = '';
@@ -10325,6 +10336,7 @@
       rankPages(teamW ? teamRankHtml(order, teamW, !spec && order.slice(0, teamW).indexOf(meL) >= 0) + (WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : '') : podiumHtml(items, WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : ''), rec, face) +
       '<div class="zm-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-leave>' + T('ui.leaveRoom', '离开房间') + '</button>' + (host ? '<button type="button" class="zm-btn" data-again>' + T('ui.room.backShort', '回房间') + '</button>' : '') + (readyPhaseOk(st) ? readyBtnHtml(st, true) : '') + '</div>', (d) => {
       d.classList.add('zm-rk-dlg');
+      if (online.rankHeld) setTimeout(rankBackBtn, 0);
       if (!teamW) { d.classList.add('is-podium'); animPodium(d); }
       wireRankPages(d);
       readyPaint();
@@ -10334,7 +10346,7 @@
       if (a) a.addEventListener('click', () => { a.disabled = true; if (online && online.rankHeld) { rankRelease(); return; } rankMine = true; onlineAct('rematch').then(() => { rankMine = false; }); });
       const nx = d.querySelector('[data-ready]');
       if (nx && WAL && WAL.costTag && g.pay && !g.pay.refund && !spec && !ONLINE_FREE) WAL.costTag(nx, g.pay.price);   // 2026-11-24 用户：「下一局」也要看得出花多少（同一桌同样的门票）——现在挂在「准备」上
-      if (nx) nx.addEventListener('click', () => { const on = readyMine(online.st) !== 'on'; readyToggle(nx); if (on && online && online.rankHeld) setTimeout(rankRelease, 380); });   // 房主已经回了房间：点了「再来一局」= 回房间页等着（勾已经打上）
+      if (nx) nx.addEventListener('click', () => readyToggle(nx));   // 房主已经回了房间也一样：在结算页上准备 / 取消，想去房间页点「回房间」
       const ed = d.querySelector('[data-edit]');
       if (ed) ed.addEventListener('click', () => { closeDialog(); enterEdit('table'); });
     });
@@ -10352,7 +10364,19 @@
     const looking = online.finishing === pg.matchNo || (!els.mask.hidden && !!els.dialog.querySelector('[data-leave]') && els.dialog.classList.contains('zm-rk-dlg'));
     if (!looking) return false;
     online.rankHeld = { game: pg };
+    rankBackBtn();
     return true;
+  }
+  // 房主回了房间、我还在结算页：多一颗「回房间」（同房主那颗），点了去房间页；准备 / 取消照旧在这页点
+  function rankBackBtn() {
+    const acts = !els.mask.hidden && els.dialog.classList.contains('zm-rk-dlg') && els.dialog.querySelector('.zm-actions');
+    if (!acts || acts.querySelector('[data-again]')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'zm-btn'; b.dataset.again = ''; b.textContent = T('ui.room.backShort', '回房间');
+    b.addEventListener('click', rankRelease);
+    const lv = acts.querySelector('[data-leave]');
+    if (lv) lv.after(b); else acts.prepend(b);
+    if (!fx.reduce()) b.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
   }
   function rankRelease() {
     if (!online || !online.rankHeld) return;
@@ -11011,7 +11035,7 @@
     try {
       const res = await withConn(T('net.joining', '正在进房间…'), () => NET.join(code, profile.nick, profile.avatar, 'play'));
       startOnline(res.state, res.token);
-      if (res.fellBack) toast(NET.message({ error: res.fellBack }), 'info');
+      if (res.fellBack) toast(NET.message({ error: res.fellBack }), 'eye');
     } catch (e) {
       if (e && e.error === 'room_not_found') { drop(); toast(T('net.err.inviteGone', '房间 {code} 已经散了', { code })); return; }
       ask(e);
