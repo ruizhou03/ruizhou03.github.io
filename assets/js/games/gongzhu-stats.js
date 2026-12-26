@@ -143,7 +143,8 @@
         if (Array.isArray(L.scores) && L.scores.every((v) => v <= L.scores[0])) c.fi++;
         if (x.s > 0) c.ps++;
         store.rx = (store.rx || []).filter((y) => now - y.t < 96 * 3600e3);
-        store.rx.push({ t: now, m: slot === 'net' ? 'n' : 's', pig: x.pig, sh: x.sh, dbl: x.dbl, ah: x.ah, gs: x.gs, fr: x.fr });
+        // tm = 这一局是组队打的，tw = 我们队这一局比对方多（每日任务「组队打满 3 局」「组队赢 1 局」用）；经典的局不带这两项
+        store.rx.push(Object.assign({ t: now, m: slot === 'net' ? 'n' : 's', pig: x.pig, sh: x.sh, dbl: x.dbl, ah: x.ah, gs: x.gs, fr: x.fr }, team ? { tm: 1, tw: Array.isArray(L.scores) && lead(L.scores) > 0 ? 1 : 0 } : {}));
       }
     }
     if (snap.over) (team ? finishTeam : finish)(store, slot, snap, now);
@@ -301,6 +302,8 @@
     (a.tiers[g.k] || (a.tiers[g.k] = [0, 0, 0]))[i]++;
     return a;
   }
+  // 打过组队没有（打满一局就算，不用整盘打完；新手任务用）。x = 存档原样，没读到也行
+  const teamPlayed = (x) => { const T = x && x.team; return !!(T && (T.fold || (T.games || []).length || Object.values(T.live || {}).some(liveRounds))); };
   const sumT = (store) => (store.team ? store.team.games.reduce(stepT, store.team.fold ? clone(store.team.fold) : emptyT()) : null);
   const ratio = (x, n) => (n ? x / n : null);
 
@@ -411,5 +414,5 @@
     return B;
   }
 
-  return { VER, CAP, BADGES, NEW_AT, newborn, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, stepT, emptyT, lead, tierKey, demoStore, browser };
+  return { VER, CAP, BADGES, NEW_AT, newborn, teamPlayed, empty, normalize, note, missed, reconcile, summarize, step, emptyAgg, stepT, emptyT, lead, tierKey, demoStore, browser };
 });
