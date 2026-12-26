@@ -84,7 +84,9 @@
    *   2026-12-25 拿 146 手和「四家按网络打到底 160 遍」对过：相关 0.9、斜率约 1，快几百倍。便宜的模拟（compare 用的那套）在这里不准（相关 0.4），别换回去。
    *   估值对各张牌有一点固定的偏差，EX_FIX 补上（正 = 其实比估的更该明）。没参与定偏差的 56 手里，差 45 分以上的 98% 换了确实更好；四家换成普通档来打也有七成多，平均差的分小一半，所以也乘 REAL。
    *   差 EX_MIN 分以上才说；几种都差不多好，就挑和我当时只差最少几张的那种。eat = 差的那张牌最后进我自己手里的概率。 */
-  const EX_DEALS = 32, EX_LOOK = 8, EX_MIN = 45, EX_FIX = { [R.HEART_ACE]: 20, [R.PIG]: 20, [R.SHEEP]: -28, [R.DOUBLER]: -15 }, EAT_N = 48;
+  /*   劝别明猪的要差 EX_PIG 分以上才说（2026-12-26 刁钻测试）：最强网络四家对打时明猪很亏，普通机器人却没那么会往我这儿赶，差得少的那些换了反而更差——
+   *   拿普通机器人四家真打核对，75 处劝别明猪只有 48 处真更好，差 100 分以上的 37 处里有 34 处（另 147 处别的建议 132 处真更好） */
+  const EX_DEALS = 32, EX_LOOK = 8, EX_MIN = 45, EX_PIG = 100, EX_FIX = { [R.HEART_ACE]: 20, [R.PIG]: 20, [R.SHEEP]: -28, [R.DOUBLER]: -15 }, EAT_N = 48;
   function greedy(net, d) {
     const l = R.legalFor(d, d.turn);
     if (l.length < 2) return l[0];
@@ -119,6 +121,7 @@
     if (top < EX_MIN) return null;
     const i = g.map((x, k) => k).filter((k) => g[k] >= EX_MIN && g[k] >= top * 0.75).sort((a, b) => far(subs[a]) - far(subs[b]) || g[b] - g[a])[0];
     if (g[i] < SURE * Math.sqrt(Math.max(0, sq[i] / n - g[i] * g[i]) / n)) return null;
+    if (had.includes(R.PIG) && !subs[i].includes(R.PIG) && g[i] < EX_PIG) return null;
     // 说明用：差的那张（好几张就挑最说明问题的）最后进我自己手里的概率；变压器要看吃到时是赚是亏（s = ±1）。说服不了人的（比如劝别明猪、可自己吃到的概率才三成）就不说
     const diff = [R.PIG, R.SHEEP, R.HEART_ACE, R.DOUBLER].filter((x) => subs[i].includes(x) !== had.includes(x)), cnt = diff.map(() => 0);
     for (let k = 0; k < EAT_N; k++) {
