@@ -220,6 +220,7 @@
    * 一张牌分三层：bg 铺满（裁在牌里）、hero 主角（可以探出上沿）、fg 前景（裁在牌里），名字写在最上面；c 的主角 top 还要压在名字条上 */
   const DK = (() => { const q = /[?&]gzdeck=([abc])/.exec(location.search); try { if (q) sessionStorage.setItem('gzdeck.pv', q[1]); return (q && q[1]) || sessionStorage.getItem('gzdeck.pv') || 'a'; } catch (_) { return (q && q[1]) || 'a'; } })();
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
+  let dkN = 0;   // 渐变 / 裁切的 id，一张一个
   function cardArt(team, sheepSvg) {
     const F = (root.GongzhuPig || {}).flat;
     if (!F || !F.sit) return null;
@@ -227,7 +228,7 @@
     const g = (t, h) => '<g transform="' + t + '">' + h + '</g>', n1 = (n) => +n.toFixed(1);
     const p = (d, fill) => '<path d="' + d + '" fill="' + fill + '"/>';
     const ln = (d, w, c) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
-    const id = 'gztmd' + (++seq);
+    const id = 'gztmd' + (++dkN);
     const sky = (c0, c1) => '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c0 + '"/><stop offset=".75" stop-color="' + c1 + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>';
     const hills = (y, c0, c1) => p('M0 ' + (y + 8) + 'Q50 ' + (y - 34) + ' 110 ' + (y + 2) + 'T240 ' + (y - 14) + 'V320H0Z', c0) + p('M0 ' + (y + 42) + 'Q70 ' + (y + 6) + ' 130 ' + (y + 34) + 'T240 ' + (y + 16) + 'V320H0Z', c1);
     const pig = (mood, x, y, k, r) => g('translate(' + x + ' ' + y + ') rotate(' + (r || 0) + ') scale(' + k + ') translate(-70 -70)', F.head(mood));
