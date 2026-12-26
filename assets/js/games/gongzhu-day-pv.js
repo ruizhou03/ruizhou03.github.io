@@ -9,9 +9,11 @@
   const H = 120, P = (n) => Math.round(n * 10) / 10;
   // 山脊：u = 0 起点、1 终点；两头往外接着起伏，宽屏也铺满
   const yy = (u) => { const v = Math.max(-0.2, Math.min(1.2, u)); return 90 - 50 * v + 8 * Math.sin(u * 5.2 + 0.4); };
-  const line = (f, a, b, n) => { let d = ''; for (let i = 0; i <= n; i++) { const u = a + (b - a) * i / n; d += (i ? 'L' : 'M') + P(u * 100) + ' ' + P(f(u)); } return d; };
+  // 特别宽的显示器（带鱼屏 3440、5120）：山往两边再多接几段，不然到头突然断掉、像悬崖（2026-12-26 刁钻测试）。平常的屏幕 = 0，一笔都不多画
+  const wide = () => Math.max(0, Math.ceil((Math.max(root.innerWidth || 0, (root.screen || {}).width || 0) - 2800) / 800));
+  const line = (f, a, b, n) => { const e = wide(); if (e) { const k = n / (b - a); if (a <= -3) a -= e; if (b >= 4) b += e; n = Math.round(k * (b - a)); } let d = ''; for (let i = 0; i <= n; i++) { const u = a + (b - a) * i / n; d += (i ? 'L' : 'M') + P(u * 100) + ' ' + P(f(u)); } return d; };
   const far = (u) => 44 + 20 * Math.sin(u * 3.1 + 2.6) + 7 * Math.sin(u * 7 + 1), mid = (u) => 66 + 17 * Math.sin(u * 4.1 - 0.4);
-  const hill = (f, c) => '<path d="' + line(f, -3, 4, 160) + 'V' + (H + 1) + 'H-300Z" fill="' + c + '"/>';
+  const hill = (f, c) => '<path d="' + line(f, -3, 4, 160) + 'V' + (H + 1) + 'H' + (-300 - wide() * 100) + 'Z" fill="' + c + '"/>';
   // 花色树：黑桃 / 梅花 / 红桃的树冠
   const CROWN = {
     s: '<path d="M20 3c6.5 7.5 14 11.5 14 19 0 5-4.6 7.8-8.8 6.2-2.2-.8-3.6-2-5.2-4-1.6 2-3 3.2-5.2 4C10.6 29.8 6 27 6 22 6 14.5 13.5 10.5 20 3Z"/>',
@@ -236,7 +238,7 @@
   }
   root.GongzhuDay = { scene, walk, pos, step, ic, bar, shop, club, podium, settle };
 
-  root.GongzhuDay.kit = { cloud, tree, tuft, hill, line, far, mid, yy, H };   // 战绩页 / 流水页的山脊走势图（gongzhu-ridge-pv.js）、设置页 / 教程页（gongzhu-set-pv.js）也用这几样
+  root.GongzhuDay.kit = { cloud, tree, tuft, hill, line, wide, far, mid, yy, H };   // 战绩页 / 流水页的山脊走势图（gongzhu-ridge-pv.js）、设置页 / 教程页（gongzhu-set-pv.js）也用这几样
   const css = document.createElement('style');
   css.textContent = `
 /* ── 整页：没有卡片，天 → 山脊 → 白地铺到底 ── */
@@ -283,7 +285,7 @@
 .gzdy.is-hang .sp em.is-bx { width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid #c99a3a; background: #fbe6ae; } .gzdy.is-hang .sp em.is-bx.on { border-color: #b4392c; background: #b4392c; box-shadow: inset 0 0 0 2px #fbe6ae; }
 .gzdy.is-hang .way { transform: translate(-50%, 22px); } .gzdy.is-hang .way::before { top: -12px; height: 10px; border-left-color: #c99a3a; }
 .gzdy.is-hang .way.is-up { transform: translate(57px, calc(-100% + 6px)); } .gzdy.is-hang .way.is-up::before { display: none; }
-.gzdy.is-hang { min-height: 196px; } .gzdy.is-hang.is-task { height: clamp(209px, 20vh + 62px, 236px); } .gzdy.is-hang.is-task .sp { bottom: 14px; } .gzdy.is-hang.is-task .sp::before { content: ''; position: absolute; left: -300%; right: -300%; top: calc(100% - 1px); height: 16px; background: #fffdf8; }   /* 木箱挂在路下面，坡底多留一条 */
+.gzdy.is-hang { min-height: 196px; } .gzdy.is-hang.is-task { height: clamp(209px, 20vh + 62px, 236px); } .gzdy.is-hang.is-task .sp { bottom: 14px; } .gzdy.is-hang.is-task .sp::before { content: ''; position: absolute; left: -900%; right: -900%; top: calc(100% - 1px); height: 16px; background: #fffdf8; }   /* 木箱挂在路下面，坡底多留一条 */
 .gzdy.is-hang .bx svg { width: 42px; } .gzdy.is-hang .bx.is-top svg { width: 58px; }
 .gzdy.is-hang .who { margin-top: calc(var(--pg) * -.815 - 11.5px); } .gzdy.is-hang.is-atbx .who { margin-top: calc(var(--pg) * -.815 - 14.5px); } .gzdy.is-hang.is-at0 .who { margin-top: calc(var(--pg) * -.815 - 3px); } .gzdy.is-hang.is-at0 .r1 { display: none; }
 @media (min-width: 600px) { .gzdy.is-hang .sp { right: max(104px, calc(50% - 280px)); } .gzdy.is-hang .way.is-up { transform: translate(62px, calc(-100% + 6px)); } }

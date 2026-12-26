@@ -12025,6 +12025,23 @@
     const to = all.slice(i + 1).concat(all.slice(0, i + 1)).find((x) => !covered(x));
     if (to) { e.preventDefault(); to.focus(); }
   });
+  /* 按完一颗键，那一块重画、键换成了新的（开局单选难度、挑道具）：焦点跟到新的那颗上，不然再按 Tab 又从头走起（2026-12-26 刁钻测试第十二轮，照拱猪 gongzhu-tap.js ⑥） */
+  function follow(k) {
+    if (!k.matches || !k.matches('button, [role="button"]')) return;
+    const at = [...k.attributes].filter((a) => a.name === 'id' || (a.name.startsWith('data-') && a.value.length < 80)), text = k.textContent, up = [];
+    const sel = k.tagName.toLowerCase() + (at.length ? at.map((a) => '[' + a.name + '="' + CSS.escape(a.value) + '"]').join('') : k.classList[0] ? '.' + CSS.escape(k.classList[0]) : '');
+    for (let n = k.parentElement; n && n !== document.body; n = n.parentElement) up.push(n);
+    const look = () => {
+      if (k.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+      const home = up.find((n) => n.isConnected);   // 整页都关了就算了
+      let same = home ? [...home.querySelectorAll(sel)].filter((x) => !x.disabled && x.getClientRects().length) : [];
+      if (!at.length || same.length > 1) same = same.filter((x) => x.textContent === text);   // 没有 id / data-* 的只认得字
+      if (same.length === 1 && !covered(same[0])) same[0].focus({ preventScroll: true });
+    };
+    setTimeout(look, 0); setTimeout(look, 350);   // 有的先演一小段才重画
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) follow(e.target); }, true);
+  document.addEventListener('keyup', (e) => { if (e.key === ' ') follow(e.target); }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !sheetMask.hidden) { if (!$('zmSoloRulePg').hidden) soloRulePage(false); else closeSheet(); return; }
     if (e.key === 'Escape' && mode === 'target') cancelTarget();

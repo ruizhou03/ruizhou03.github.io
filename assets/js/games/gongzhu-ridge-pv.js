@@ -140,11 +140,12 @@
   function peaks(head, tri, mt) {
     const K = (root.GongzhuDay && root.GongzhuDay.kit) || null, c = K ? K.cloud : () => '', g = (x, m, s) => Math.exp(-(x - m) * (x - m) / (2 * s * s));
     const y = (x) => 268 - 62 * g(x, 0, 50) - 31 * g(x, -118, 34) - 31 * g(x, 118, 34) + 5 * Math.sin(x * 0.011) * (1 - g(x, 0, 190)), far = (x) => 214 - 20 * Math.sin(x * 0.0085 + 1.9) - 7 * Math.sin(x * 0.019), mid = (x) => 240 - 16 * Math.sin(x * 0.0105 + 2.4);
-    const ln = (q) => { let s = ''; for (let x = -1400; x <= 1400; x += 6) s += (s ? 'L' : 'M') + x + ' ' + f(q(x)); return s; }, fill = (q, col) => '<path d="' + ln(q) + 'V322H-1400Z" fill="' + col + '"/>';
+    const E = 1400 + (K && K.wide ? K.wide() * 400 : 0), pk = '<svg class="pk" viewBox="' + -E + ' 0 ' + 2 * E + ' 320"' + (E > 1400 ? ' style="width:' + 2 * E + 'px;margin-left:' + -E + 'px"' : '') + ' aria-hidden="true">';   // 半边画多宽：带鱼屏上多画一截
+    const ln = (q) => { let s = ''; for (let x = -E; x <= E; x += 6) s += (s ? 'L' : 'M') + x + ' ' + f(q(x)); return s; }, fill = (q, col) => '<path d="' + ln(q) + 'V322H' + -E + 'Z" fill="' + col + '"/>';
     const at = (el, x, t) => (el ? '<span class="pp" style="--x:' + x + 'px;top:' + f(t) + 'px">' + el + '</span>' : ''), tree = (x, k, w) => (K ? at(K.tree(0, () => 0, k, w, '#ead2c4'), x, far(x)) : ''), tuft = (x, w) => (K ? at(K.tuft(0, 0, w), x, y(x) + 16) : '');
     return '<div class="gzdy is-ridge is-md' + (mt ? ' is-mt' : '') + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + c('83%', '34%', 44, 0) + c('3%', '42%', 32, -9) + '</div>' +
-      '<svg class="pk" viewBox="-1400 0 2800 320" aria-hidden="true">' + fill(far, '#f1ddd0') + '</svg>' + tree(-172, 's', 24) + tree(62, 'c', 24) + tree(178, 'h', 22) +
-      '<svg class="pk" viewBox="-1400 0 2800 320" aria-hidden="true">' + fill(mid, '#ecd6c8') + fill(y, '#fffdf8') + '<path class="ex" d="' + ln(y) + '"/></svg>' + tuft(-62, 18) + tuft(52, 20) + tuft(-186, 20) + tuft(176, 18) +
+      pk + fill(far, '#f1ddd0') + '</svg>' + tree(-172, 's', 24) + tree(62, 'c', 24) + tree(178, 'h', 22) +
+      pk + fill(mid, '#ecd6c8') + fill(y, '#fffdf8') + '<path class="ex" d="' + ln(y) + '"/></svg>' + tuft(-62, 18) + tuft(52, 20) + tuft(-186, 20) + tuft(176, 18) +
       tri.map((t, i) => t.btn + ' class="md' + (i === 1 ? ' c' : '') + (t.off ? ' off' : '') + '" style="--x:' + PX[i] + 'px;--y:' + PY[i] + 'px"><i></i><span>' + t.art + '</span><b>' + t.name + '</b></button>').join('') + '<div class="hd">' + head + '</div></div>';
   }
   const h2 = (t) => '<div class="gzon-h">' + t + '</div>';
