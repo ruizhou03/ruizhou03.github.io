@@ -6391,7 +6391,7 @@
     stopClock();
     setAutopilot(false);
     hideExposeTip();
-    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
+    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun && neverPlayed(), adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
     match = { tutorial: true, adv, rules: M.RULES, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: 0, round: M.createRound(), exposing: adv ? [0] : [], last: null, over: false };
     exposePick = []; ov.held = [];
     exposeWait = adv ? { bots: Promise.resolve(M.EXPOSE) } : null;
@@ -6507,7 +6507,7 @@
   }
   if (window.GongzhuTrack) window.GongzhuTrack.onHide = () => { if (match && match.tutorial) tutTrk('leave'); };
 
-  // 新手教程学完：记下来；第一次学完的人先跟「入门」机器人打
+  // 新手教程学完：记下来；第一次学完的人先跟「入门」机器人打。已经打过牌、只是一直没学过教程的人不算：他选好的场次别动（2026-12-26 刁钻测试第十四轮：选着高手场去学一下，回来变成了入门场）
   function finishBasicTutorial() {
     writeJSON(TUT_KEY, 1);
     if (tut && tut.firstRun) { settings.tier = 'easy'; writeJSON(SETTINGS_KEY, settings); }
@@ -7173,6 +7173,7 @@
     if (st.cum && st.cum.r) return true;   // 组队打过的局也算（不进 games）
     return !!((st.games && st.games.length) || st.fold || st.abandoned || [live.solo, live.net].some((l) => l && l.r && Object.keys(l.r).length));
   }
+  const neverPlayed = () => !playedAny() && !(match && !match.tutorial) && !(tut && tut.saved) && !loadSaved(false) && !loadSaved(true);
   function firstTime() {
     return !readJSON(FIRST_KEY) && !readJSON(TUT_KEY) && !readJSON(ADV_KEY) && !loadSaved() && !(match && !match.tutorial) && !playedAny();
   }
@@ -7321,7 +7322,12 @@
       noticeEl = document.createElement('div');
       noticeEl.className = 'gz-dialog-mask gz-sub-mask gz-notice';
       noticeEl.addEventListener('click', (e) => { const go = e.target.closest('[data-go]') && noticeEl.go; if (go || e.target === noticeEl || e.target.closest('[data-ok]') || noticeEl.dataset.self) closeNotice(); if (go) go(); });
-      noticeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNotice(); } });
+      noticeEl.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
+        e.stopPropagation();   // 底下的教程 / 牌桌别跟着动
+        if (e.key !== 'Escape' && e.target.closest('button')) return;   // 用 Tab 走到某一颗键上了：按的就是它
+        e.preventDefault(); closeNotice();
+      });
       els.app.appendChild(noticeEl);
     }
     noticeEl.dataset.t = n.title;
@@ -9755,7 +9761,7 @@
   // 教程讲解时点牌桌任意处继续（顶栏按钮、弹窗照常）
   els.app.addEventListener('click', (e) => {
     // 看点下去时是从哪儿开始的（composedPath）：点「好」关掉设置 / 规则，弹窗先收了、这一下才传到这里，只看弹窗开没开会多往下讲一句（2026-12-26 刁钻测试第八轮）；菜单开着时点空白也只是收菜单
-    if (!coachNext || !els.mask.hidden || (menuPanel && !menuPanel.hidden) || e.composedPath().some((x) => x === els.mask || x === menuPanel || (x.classList && x.classList.contains('gz-topbar')))) return;
+    if (!coachNext || !els.mask.hidden || (menuPanel && !menuPanel.hidden) || e.composedPath().some((x) => x === menuPanel || (x.matches && x.matches('.gz-dialog-mask, .gz-topbar')))) return;
     const el = e.target.closest('#gzHand .gz-card'), c = el ? Number(el.dataset.card) : -1;
     coachAdvance();
     // 点的是自己的牌、这句讲完正好轮到我：这一下就把它选上。原来只算「继续」，像点了没反应，要再点一次才抬起来（2026-12-22 用户）
@@ -9810,6 +9816,7 @@
   });
   document.addEventListener('keydown', (e) => {
     if (feeOn) return;   // 正在收门票
+    if (noticeEl && !noticeEl.hidden) return;   // 提示卡盖着：键盘归它自己管（2026-12-26 刁钻测试第十四轮：教程里按左右键，底下的讲解会跟着翻）
     if (e.key === 'Escape' && subMask && !subMask.hidden) { closeSub(); return; }
     if (e.key === 'Escape' && !els.mask.hidden) dismissDialog();
     if (e.key === 'Tab') trapTab(e);
