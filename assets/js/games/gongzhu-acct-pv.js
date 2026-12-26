@@ -1693,6 +1693,7 @@
     want('');
     loggingOut = true; frozen = true; clearTimeout(timer); clearTimeout(syncT);
     ls.set(OUT, String(Date.now()));   // 另开着的标签页：先停手（不然名字、头像、打到一半的牌会写进退出后的新游客），等这边退完再一起刷新
+    if (user()) roomOut(owner());
     if (ls.get(LIST)) putList(swList().filter((x) => x.o !== owner()));   // 自己点的退出：从「切换账号」清单里拿掉
     ls.del(HT); try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
     document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';   // iPhone Safari 备着的「换浏览器」票：不清掉，刷新后又凭它登回去了
@@ -1718,6 +1719,25 @@
    * 先后不能乱：①现在这份真的存到服务器上 → ②拿到对方能用的会话（失效了才请他登录）→ ③把对方的存档拉下来 → ④一口气换掉存档 + 会话 + 设备号，刷新。
    * 前三步哪步不成都原地不动，还是原来的账号。 */
   const LIST = 'gzacct.list', SWAP = 'gzacct.swap', OUT = 'gzacct.out', ROOM = ['gongzhu.online.v1', 'gongzhu.leftRoom.v1'];
+  /* 坐着联机房间时退出账号：座位跟着这个账号收起来（OUTROOM），退出后的新游客、别的账号都看不到「回到房间」；两小时内本人登回来再摆上。
+   * 以前留在原处，下一个人能坐回上一个人的座位、替他打完（2026-12-26 刁钻测试第二十轮） */
+  const OUTROOM = 'gzacct.outroom';
+  function roomOut(o) {
+    const room = ROOM.map((k) => ls.get(k));
+    if (room.some(Boolean)) ls.set(OUTROOM, JSON.stringify({ o, room, t: Date.now() }));
+    ROOM.forEach((k) => ls.del(k));
+    const z = J(ls.get('zhamao.online.v1'), null);   // 百变小咪的房间：同一个登录，也记下是他的（zhamao-net.js readSession 认）
+    if (z && z.token && (!z.who || z.who === o)) ls.set('zhamao.online.v1', JSON.stringify(Object.assign(z, { who: o, out: 1 })));
+  }
+  function roomBack() {
+    const r = J(ls.get(OUTROOM), null);
+    if (!r) return;
+    const old = !(Date.now() - r.t < 2 * 3600e3);
+    if (!old && r.o !== owner()) return;
+    ls.del(OUTROOM);
+    if (!old && !ROOM.some((k) => ls.get(k))) ROOM.forEach((k, i) => { if (r.room && r.room[i]) ls.set(k, r.room[i]); });
+  }
+  roomBack();
   const SWON = !/[?&]gzsw=0/.test(location.search);
   const putList = (l) => { ls.set(LIST, JSON.stringify(l)); memoList(); };
   function swList() {
