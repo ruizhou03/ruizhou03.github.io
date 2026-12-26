@@ -13,12 +13,15 @@
  *   3. 每局结算：两队站在山坡两头，中间一只猪。谁领先，猪就往对面走
  *   4. 盘终：不排名次。赢的一队站在坡顶、旁边插着旗，猪在坡下守着输的一队；下面两栏是两队的分，再下面一条是每局谁多拿、多拿几分
  *   5. 复盘按「我们队比他们队多几分」来评（gongzhu-review-ai.js 的 team）
- * 还没接的：猪币（不收门票、不输不赢）、战绩 / 任务 / 勋章、联机。
- * 存档单独放一份，和平时那一盘互不影响；键名不带 gz. 开头，免得跟着账号同步。 */
+ * 猪币（2026-12-26 预览 ?gztmc=b，只管单机）：场次、门票和经典一样，算法在 gongzhu-me-pv.js 的 teamPay / teamPrize；没带开关时不收门票、不输不赢。
+ * 还没接的：战绩 / 任务 / 勋章、联机。
+ * 存档单独放一份，和平时那一盘互不影响，跟着账号走（见 KEY）。 */
 (function (root) {
   'use strict';
 
-  const KEY = 'gzteam.match.pv';
+  /* 2026-12-26 起改用 gz. 开头的键名，和经典那盘一样跟着账号存：一盘里有门票和输赢，换了账号不能接着打别人交过门票的那盘。以前那个键里没打完的盘挪过来 */
+  const KEY = 'gz.tmatch.v1';
+  try { const old = root.localStorage.getItem('gzteam.match.pv'); if (old) { if (!root.localStorage.getItem(KEY)) root.localStorage.setItem(KEY, old); root.localStorage.removeItem('gzteam.match.pv'); } } catch (_) { /* 存不了 */ }
   const SIDES = [[0, 2], [1, 3]], NAME = ['我方', '对方'];
   const sums = (a) => SIDES.map(([x, y]) => (a[x] || 0) + (a[y] || 0));
   const AI = { easy: 'teamEasy', normal: 'teamNormal', hard: 'teamHard' };
@@ -209,6 +212,11 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 .gz-dialog .gztm-road i.is-0 { width: 6px; height: 6px; margin: -3px 0 0 -3px; border: 0; background: var(--ed); }
 .gz-dialog .gztm-road .gztm-pin { position: absolute; width: 20px; height: 34px; margin: -34px 0 0 -1.300px; overflow: visible; }
 .gz-dialog .gztm-fin.is-tie { --sh: 206px; } .gz-dialog .is-tie .gztm-duo.is-up { --aw: 58px; bottom: 34px; } .gz-dialog .is-tie .gztm-duo.is-us { left: 18px; } .gz-dialog .is-tie .gztm-duo.is-them { right: 18px; } .gz-dialog .is-tie .gztm-pig { left: 50%; margin-left: -33px; bottom: 36px; }
+/* 算猪币的盘：上面多一截天，右上角余额，标题下面我这一盘的输赢 */
+.gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 50px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 43px; }
+.gz-dialog .gztm-fin .gzp-bal { z-index: 4; top: 14px; right: -4px; }
+.gz-dialog .gztm-fin > .gzp-pay { position: absolute; z-index: 3; left: 0; right: 0; top: 81px; gap: 5px; font-size: 21px; } .gz-dialog .gztm-fin > .gzp-pay .gzme-coin { width: 23px; height: 23px; }
+.gz-dialog .gztm-fin > .gzp-pay.is-up { color: var(--gz-good, #3d7d4f); } .gz-dialog .gztm-fin > .gzp-pay.is-down { color: var(--gz-seal, #b4392c); }
 @media (max-width: 374px) {
   .gz-dialog .gztm-fin { --sh: 232px; } .gz-dialog .gztm-ttl { top: 18px; font-size: 27px; }
   .gz-dialog .gztm-duo.is-up { --aw: 60px; bottom: 74px; } .gz-dialog .gztm-duo.is-dn { --aw: 38px; bottom: 15px; }
@@ -217,6 +225,10 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   .gz-dialog .gztm-fin .gztm-pig { width: 54px; bottom: 19px; } .gz-dialog .is-w0 .gztm-pig { right: 92px; } .gz-dialog .is-w1 .gztm-pig { left: 92px; }
   .gz-dialog .is-tie .gztm-duo.is-up { --aw: 48px; bottom: 30px; } .gz-dialog .is-tie .gztm-pig { margin-left: -27px; bottom: 32px; }
   .gz-dialog .gztm-fin .gztm-hd > b { font-size: 22px; } .gz-dialog .gztm-road { height: 82px; margin-top: 7px; } .gz-dialog .gztm-road .gztm-pin { width: 17px; height: 29px; margin-top: -29px; } .gz-dialog .gztm-road > div { left: 52px; right: 36px; }
+}
+@media (max-height: 640px) {   /* 矮屏：标题和余额同一行、靠左，不多占高 */
+  .gz-dialog .gztm-fin.has-pay .gzp-podium { height: calc(var(--sh) + 6px) !important; } .gz-dialog .gztm-fin.has-pay .gztm-ttl { top: 15px; left: 20px; text-align: left; text-indent: 0; font-size: 23px; letter-spacing: .08em; }
+  .gz-dialog .gztm-fin > .gzp-pay { top: 45px; justify-content: flex-start; font-size: 18px; } .gz-dialog .gztm-fin > .gzp-pay .gzme-coin { width: 20px; height: 20px; }
 }
 
 
@@ -548,7 +560,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   }
 
   /* ───── 盘终：不排名次。左边永远是我方、右边永远是对方（和每局结算一样），赢的一队在坡顶，猪在坡下守着输的一队；打平两队站一样高 ─────
-   * B：{ totals, rounds: [[四家本局分]…], face(s), name(s) } */
+   * B：{ pay（余额 + 我这一盘的输赢，gongzhu.js 给；不算猪币的盘是空的）, totals, rounds: [[四家本局分]…], face(s), name(s) } */
   const FLAG = (w) => { const c = w ? 'var(--to)' : 'var(--tm)', d = w ? 'var(--to-d)' : 'var(--tm-d)'; return '<svg class="gztm-flag" viewBox="0 0 74 128" aria-hidden="true"><path d="M5 5V128" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/><circle cx="5" cy="5" r="4.500" fill="#e9c66e" stroke="#a9802f" stroke-width="1.400"/><g class="fl"><path d="M7 11C25 3 42 20 70 11L62 30 70 49C42 58 25 41 7 49Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.800" stroke-linejoin="round"/><rect x="21" y="20" width="25" height="19.500" rx="9.700" fill="none" stroke="#fffdf8" stroke-width="2.600"/><ellipse cx="29.300" cy="29.700" rx="2.200" ry="3.900" fill="#fffdf8"/><ellipse cx="37.700" cy="29.700" rx="2.200" ry="3.900" fill="#fffdf8"/></g></svg>'; };
   // 地面（360 × 238，画的是我方赢：左边高、右边低；对方赢整张左右翻过来；打平两边一样高）。后面一道淡坡，前面一道白坡，坡脚直接化进下面的白地
   const LAND = [['M0 150C60 118 130 122 190 150S300 206 360 196V238H0Z', 'M0 170C34 150 74 146 116 147 176 149 196 200 252 214 292 222 330 219 360 211'], ['M0 178C70 160 140 170 180 180S300 170 360 178V238H0Z', 'M0 198C60 188 120 192 180 197S300 190 360 198']];
@@ -579,7 +591,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const t = sums(B.totals), tie = t[0] === t[1], w = t[0] >= t[1] ? 0 : 1, walk = ((root.GongzhuPig || {}).flat || {}).walk;
     const duo = (i, up) => '<div class="gztm-duo ' + (i ? 'is-them' : 'is-us') + (up ? ' is-up' : ' is-dn') + '">' + SIDES[i].map((s) => av(B, s)).join('') + '</div>';
     const row = (s, i) => '<div class="gzb-row" data-seat="' + s + '"><div class="gzb-top"><span class="gzb-avw"><span class="gzb-av">' + small(B, s) + '</span></span><span class="gzb-nm"><span class="gzb-nt gz-fin-nt">' + B.name(s) + '</span></span><span class="gzb-d gz-num' + tone(B.totals[s]) + '">' + signed(B.totals[s]) + '</span></div></div>';
-    return '<div class="gz-fin gz-fin-p gztm-fin ' + (tie ? 'is-tie' : 'is-w' + w) + '"><div class="gzp-podium"><h3 class="gztm-ttl">' + (tie ? '两队打平' : NAME[w] + '获胜') + '</h3>' + (tie || w ? '' : confetti()) + land2(tie) +
+    return '<div class="gz-fin gz-fin-p gztm-fin ' + (tie ? 'is-tie' : 'is-w' + w) + (B.pay ? ' has-pay' : '') + '">' + (B.pay || '') + '<div class="gzp-podium"><h3 class="gztm-ttl">' + (tie ? '两队打平' : NAME[w] + '获胜') + '</h3>' + (tie || w ? '' : confetti()) + land2(tie) +
       '<div class="gztm-trees">' + deco(tie) + '</div>' + (tie ? '' : FLAG(w)) + duo(0, tie || !w) + duo(1, tie || w) + '<div class="gztm-pig' + (w ? ' is-l' : '') + '"><svg viewBox="-2 -10 160 128">' + (walk ? walk('happy') : '') + '</svg></div></div>' +
       '<div class="gztm-two">' + SIDES.map((ss, i) => '<section class="gztm-half ' + (i ? 'is-them' : 'is-us') + '"><div class="gztm-hd"><span>' + NAME[i] + '</span><b class="gz-num' + tone(t[i]) + '">' + signed(t[i]) + '</b></div>' + ss.map(row).join('') + '</section>').join('') + '</div>' + road(B.rounds || []) + '</div>';
   }
@@ -598,15 +610,17 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     all('.gztm-road i').forEach((x) => x.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.15)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 200, delay: R0 + R1 * lf(x), easing: 'ease-out', fill: 'backwards' }));
     all('.gztm-pin').forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(-10px)', easing: DN }, { opacity: 1, transform: 'none' }], { duration: 200, delay: R0 + R1, fill: 'backwards' }));
     const pig = d.querySelector('.gztm-fin .gztm-pig'), tie = !!d.querySelector('.gztm-fin.is-tie');
-    if (tie || still()) return 1000;
+    const pay = (t) => { all('.gzp-pay').forEach((x) => x.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: t - 60, easing: ez, fill: 'backwards' })); return t; };   // 谁赢谁输演完了才轮到猪币
+    if (tie || still()) return pay(1000);
     const s = pig.classList.contains('is-l') ? 1 : -1, T = 1350;   // 顺着坡往下走 72 像素
     pig.classList.add('is-walk');
     pig.animate([{ opacity: 0, transform: 'translate(' + 72 * s + 'px, -45px)' }, { opacity: 1, transform: 'translate(' + 58 * s + 'px, -38px)', offset: .16 }, { opacity: 1, transform: 'translate(' + 26 * s + 'px, -11px)', offset: .64 }, { opacity: 1, transform: 'none' }], { duration: T, delay: 760, fill: 'backwards' }).finished.then(() => pig.classList.remove('is-walk'), () => {});
-    return 760 + T;
+    return pay(760 + T);
   }
   const line = (totals) => '<div class="gztm-line">' + sums(totals).map((n, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + NAME[i] + '<b class="gz-num' + tone(n) + '">' + signed(n) + '</b></span>').join('') + '</div>';
 
   root.GongzhuTeam = {
+    paid: /[?&]gztmc=b\b/.test(root.location.search),   // 组队也收门票、算输赢（2026-12-26 预览）：算法在 gongzhu-me-pv.js 的 teamPay / teamPrize
     KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, dress, flag: FLAG,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪

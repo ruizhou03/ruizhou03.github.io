@@ -391,7 +391,7 @@
       picked: true,   // 2026-11-23 用户挑定甲（档案卡）
       note(snap) { const s = read(); note(s, snap); write(s); },
       missed(x) { const s = read(); missed(s, x); write(s); },
-      load() { const s = read(); reconcile(s, soloId(), 0, soloId('gzteam.match.pv')); write(s); return s; },
+      load() { const s = read(); reconcile(s, soloId(), 0, soloId('gz.tmatch.v1') || soloId('gzteam.match.pv')); write(s); return s; },
       data() { return DEMO ? demoStore() : B.load(); },
       teamView: TV,
       summary() { const x = summarize(B.data()); if (!TV) x.team = null; return x; },

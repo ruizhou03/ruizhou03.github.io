@@ -74,6 +74,7 @@
     };
     // 「对家组队」预览（?gzteam=b，gongzhu-team-pv.js）；没带开关时 A.team 是 null
     const TM = A.team, team = () => !!(TM && S.team);
+    const free = () => team() && !TM.paid;   // 组队还没接猪币时：不看门槛、不写门票（接上以后和经典一样，?gztmc=b）
     if (TM) TM.deck({ cover, sheep: A.sheep, on: team, set: (v) => { S.team = v; pend = null; A.saveSettings(); if (A.redot) A.redot(); }, notice: (n) => window.GZ_NOTICE && window.GZ_NOTICE(n) });   // 主页面那叠玩法牌：停在哪张就是哪种玩法
     const row = (label, html) => '<div class="gzc-row"><span class="gzc-k">' +
       (ICON_B && ROW_IC[label] ? '<svg class="gzc-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '"><title>' + label + '</title>' + ROW_IC[label] + '</svg>' : label) +
@@ -112,7 +113,7 @@
     function roomsHtml() {
       const ec = E(), I = { lock: ec.lockIc, coin: ec.coin };
       return '<div class="gzc-rooms" role="group" aria-label="场次">' + TIER_OPTS.map(([k, t]) => {
-        const R = ec.ROOMS[k], lock = !team() && ec.locked(k);   // 组队预览不算猪币，哪一场都能打
+        const R = ec.ROOMS[k], lock = !free() && ec.locked(k);
         // 2026-12-07 用户：卡上只写场名（不标价）；门槛不够的照样能点选，只是「开始」变灰、写门槛；花多少写在「开始」上
         return '<button type="button" class="gzc-room' + (lock ? ' is-lock' : '') + '" data-room="' + k + '" aria-pressed="' + (S.tier === k) + '"><b>' + t + '</b>' +
           (lock ? '<i class="gzc-room-lk" aria-label="未到门槛">' + (I.lock || '') + '</i>' : '') + '</button>';
@@ -120,7 +121,7 @@
     }
     // 「开始」下面那行小字：入门不写；普通 / 高手写每局金币；没到门槛 → 变灰、写门槛
     function startTag() {
-      if (team()) return { off: false, html: '' };
+      if (free()) return { off: false, html: '' };
       const ec = E(), R = ec.ROOMS[S.tier] || ec.ROOMS.normal;
       if (ec.locked(S.tier)) {
         // ?gzrelief=b（2026-12-12 用户）：「开始」照常红色，下面写这一场的门槛；点了弹救济粮卡（变灰了没人会去点，救济粮是福利）
@@ -136,7 +137,7 @@
       if (!btn || !E()) return;
       const t = startTag(), sm = btn.querySelector('small');
       btn.classList.toggle('is-off', t.off);
-      if (TM) btn.classList.toggle('is-team', team());
+      if (TM) btn.classList.toggle('is-team', free());
       btn.classList.toggle('is-short', !!t.short);
       btn.setAttribute('aria-disabled', String(t.off));
       if (sm && !btn.classList.contains('is-armed')) { sm.innerHTML = t.html; sm.classList.add('gzc-cost'); }
@@ -216,7 +217,7 @@
       return false;
     }
     function doNew(btn) {
-      if (E() && !team() && E().locked(S.tier)) {
+      if (E() && !free() && E().locked(S.tier)) {
         E().low(S.tier, (k) => pickRoom(k || 'easy'), () => doNew(btn)); return;
       }   // ?gzrelief=b：救济粮领够了「开始」= 再点一次开始
       if (E() && S.botTiers) { delete S.botTiers; pend = null; }   // 积分场：三家都是这一场的档位
