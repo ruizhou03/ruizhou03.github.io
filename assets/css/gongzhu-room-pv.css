@@ -159,5 +159,29 @@
   #gzLobby.gzrc .gz-lobby-links .gz-btn { min-height: 0; height: 38px; }
 }
 @media (max-height: 500px) and (max-width: 599px) { #gzLobby.gzrc { gap: 3px; } #gzLobby.gzrc .gzv-rc small { display: none; } #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code b { font-size: 36px; } }
+/* 点开二维码（2026-12-26 刁钻测试）：Safari 里 664 高的 iPhone、小屏手机上，二维码把「离开 / 准备」顶到我的头像后面，规则小牌也被切掉半截。
+ * 打开时二维码、房号、间距都收一点；二维码的大小只跟屏幕高矮走，不跟开合走（rcSync 要量它） */
+#gzLobby.gzrc { transition: gap 0.42s cubic-bezier(.3, .7, .2, 1); }
+#gzLobby.gzrc .gzl-rules { transition: margin 0.42s cubic-bezier(.3, .7, .2, 1); }
+#gzLobby.gzrc .gzrc-code small, #gzLobby.gzrc .gzv-rc small { max-height: 24px; transition: opacity 0.2s ease, max-height 0.42s cubic-bezier(.3, .7, .2, 1), margin 0.42s cubic-bezier(.3, .7, .2, 1); }
+@media (max-height: 700px) and (max-width: 599px) {
+  #gzLobby.gzrc .gzrc-qrbox { margin-top: 8px; padding: 8px; }
+  #gzLobby.gzrc .gzrc-qrbox img { width: 132px; height: 132px; }
+  #gzLobby.gzrc.is-qr { gap: 8px; }
+  #gzLobby.gzrc.is-qr .gzrc-code b { font-size: 40px; }
+  #gzLobby.gzrc.is-qr .gzrc-code small { margin-bottom: 4px; }
+  #gzLobby.gzrc.is-qr .gzl-rules { margin: 6px auto 0; }
+}
+@media (max-height: 650px) and (max-width: 599px) {
+  #gzLobby.gzrc.is-qr .gzrc-code small { opacity: 0; max-height: 0; margin: 0; }
+  #gzLobby.gzrc.is-qr .gzrc-code b { font-size: 34px; }
+}
+@media (max-height: 620px) and (max-width: 599px) {
+  #gzLobby.gzrc .gzrc-qrbox { margin-top: 6px; }
+  #gzLobby.gzrc .gzrc-qrbox img { width: 116px; height: 116px; }
+  #gzLobby.gzrc.is-qr { gap: 5px; }
+  #gzLobby.gzrc.is-qr .gzv-rc small { opacity: 0; max-height: 0; margin: 0; overflow: hidden; pointer-events: none; }
+}
+@media (max-height: 560px) and (max-width: 599px) { #gzLobby.gzrc .gzrc-qrbox img { width: 108px; height: 108px; } #gzLobby.gzrc.is-qr .gzrc-code b { font-size: 30px; } #gzLobby.gzrc.is-qr .gzl-rules { margin-top: 2px; } }
 #gzLobby.gzrc > .gz-lobby-code, #gzLobby.gzrc [data-lb="copy-link"] { display: none !important; }
 #gzLobby.gzrc > .gz-lobby-links:not(:has(> :not([hidden]):not([data-lb="copy-link"]))) { display: none; }

@@ -8700,6 +8700,7 @@
     const img = f.querySelector('img[data-qr]');
     if (img && !img.src) { try { img.src = window.GamesShell.QR.toCanvas(NET.inviteUrl(online.code), { scale: 6, margin: 2, dark: '#1d1b18', light: '#fffdf8' }).toDataURL(); } catch (_) { qr = false; if (f === lbFlip) lbQr = false; else rcQr = false; } }
     f.classList.toggle('is-qr', qr);
+    if (f === lbFlip && f.parentNode) f.parentNode.classList.toggle('is-qr', !!qr);   // 等人页：矮屏打开二维码时，底下的规则小牌和「离开 / 准备」要让出地方（gongzhu-room-pv.css）
     const inv = f.querySelector('.gzrc-inv'), qb = f.querySelector('.gzrc-qrbox'), sw = f.querySelector('.gzrc-swap');
     inv.querySelectorAll('button').forEach((b) => { b.tabIndex = qr ? -1 : 0; });
     qb.tabIndex = qr ? 0 : -1;
