@@ -9676,7 +9676,8 @@
   $('gzSkipTut').addEventListener('click', () => { if (match.tutorial) endTutorial(true); });
   // 教程讲解时点牌桌任意处继续（顶栏按钮、弹窗照常）
   els.app.addEventListener('click', (e) => {
-    if (!coachNext || e.target.closest('.gz-topbar') || !els.mask.hidden) return;
+    // 看点下去时是从哪儿开始的（composedPath）：点「好」关掉设置 / 规则，弹窗先收了、这一下才传到这里，只看弹窗开没开会多往下讲一句（2026-12-26 刁钻测试第八轮）
+    if (!coachNext || !els.mask.hidden || e.composedPath().some((x) => x === els.mask || (x.classList && x.classList.contains('gz-topbar')))) return;
     const el = e.target.closest('#gzHand .gz-card'), c = el ? Number(el.dataset.card) : -1;
     coachAdvance();
     // 点的是自己的牌、这句讲完正好轮到我：这一下就把它选上。原来只算「继续」，像点了没反应，要再点一次才抬起来（2026-12-22 用户）
