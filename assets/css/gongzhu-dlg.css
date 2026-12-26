@@ -230,6 +230,14 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzsc-big { font-size: 20px; } .gzsc-big.is-l5 { font-size: 17px; } .gzsc-big.is-l6 { font-size: 15px; }
 /* 有一家到了六位数（不设终点打几百局）：四家一起再小一号，列与列之间留得出空（2026-12-26 刁钻测试） */
 .gzsc-big.is-l7 { font-size: 13px; }
+/* 窄屏：三位数的累计分就会挨着，320 宽还会叠在一起。行头让出一点，字按宽度小一号（2026-12-26 刁钻测试） */
+@media (max-width: 374px) {
+  .gzsc-big { font-size: 18.5px; } .gzsc-big.is-l5 { font-size: 15.5px; } .gzsc-big.is-l6 { font-size: 13.5px; } .gzsc-big.is-l7 { font-size: 12px; }
+}
+@media (max-width: 345px) {
+  .gzsc-g { --gzsc-k: 3.5em; } .gzsc-k { padding-left: 4px; }
+  .gzsc-big { font-size: 16.5px; } .gzsc-big.is-l5 { font-size: 14px; } .gzsc-big.is-l6 { font-size: 12.5px; } .gzsc-big.is-l7 { font-size: 11px; }
+}
 /* 记分牌加宽，四位数也离内圈金线有空（2026-12-11 用户） */
 .gzv-board { left: 43px; width: 74px; }
 .gzv-board .gzv-b-a.is-l5 { font-size: 16px; } .gzv-board .gzv-b-a.is-l6 { font-size: 13px; }

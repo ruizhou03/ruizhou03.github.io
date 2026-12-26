@@ -430,7 +430,7 @@ html[data-gzft='vip'] { --hz: #f3e8cd; } html[data-gzft='qing'] { --hz: #fdeee4;
 /* 外观：图、名字、价钱直接排在白地上。原来每排下面有一条木板当货架，用户 2026-12-23 说看不懂是干什么的，去掉了，别再加 */
 .gzsh-shop.is-day .gzsh-looks { flex: 1 0 auto; border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; }
 .gzsh-shop.is-day .gzsh-tabrow { margin: 0; border-bottom: 1px solid #ded3c0; } .gzsh-shop.is-day .gzsh-tabs { display: flex; gap: min(34px, (100vw - 236px) / 4.6); padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; }
-.gzsh-shop.is-day .gzsh-tabs button { position: relative; padding: 10px 4px 12px; border-radius: 0; background: none; font-size: 16px; font-weight: 700; color: #8a8276; box-shadow: none; } .gzsh-shop.is-day .gzsh-tabs button.on { color: #1d1b18; background: none; }
+.gzsh-shop.is-day .gzsh-tabs button { position: relative; padding: 10px 4px 12px; white-space: nowrap; border-radius: 0; background: none; font-size: 16px; font-weight: 700; color: #8a8276; box-shadow: none; } .gzsh-shop.is-day .gzsh-tabs button.on { color: #1d1b18; background: none; }
 .gzsh-shop.is-day .gzsh-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3.5px; border-radius: 2px; background: #b4392c; }
 .gzsh-shop.is-day .gzsh-grid { --it: 72px; grid-template-columns: repeat(4, 1fr); gap: 16px 0; padding: 16px max(10px, calc(50% - 330px)) 12px; background: none; }
 .gzsh-shop.is-day .gzsh-tile { justify-content: flex-start; gap: 5px; padding: 0 2px; border: 0; background: none; border-radius: 0; }

@@ -104,6 +104,8 @@
   // 后端另有 30 秒轮换宽限窗（同一张旧 token 重放拿到同一对新 token）；这里是第二道保险：
   // 收到 401 后先等一小会儿、反复重读 localStorage——赢的那个标签可能还没来得及写入新 token。
   var refreshPromise = null;
+  // 请求还在路上，人已经退出 / 登了别的账号：晚到的回信是上一个账号的，不能写回来，更不能拿新账号的票去重发上一个账号的请求（2026-12-26 测试查出）
+  function who() { var u = SiteAuth.getToken() && SiteAuth.getUser(); return (u && u.accountId) || ''; }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function newerSessionFromOtherTab(attempted, maxWaitMs) {
     var deadline = Date.now() + (maxWaitMs || 0);
@@ -118,7 +120,7 @@
   async function rotateAccessToken() {
     if (refreshPromise) return refreshPromise;
     refreshPromise = (async function () {
-      var attempted = lsGet(K_REFRESH);
+      var attempted = lsGet(K_REFRESH), me = who();
       if (!attempted) return { ok: false, definitive: false };
       try {
         var res = await fetch(API + '/auth?action=refresh', {
@@ -128,12 +130,14 @@
         });
         var data = null;
         try { data = await res.json(); } catch (e) {}
+        if (who() !== me) return { ok: false, definitive: !who() };
         if (res.ok && data && data.token && data.refreshToken && data.user) {
           setSession(data.token, data.user, data.refreshToken);
           return { ok: true, token: data.token };
         }
         if (res.status === 401) {
           var newerToken = await newerSessionFromOtherTab(attempted, 1500);
+          if (who() && who() !== me) return { ok: false, definitive: false };
           if (newerToken) return { ok: true, token: newerToken };
           clearSession();
           return { ok: false, definitive: true };
@@ -274,8 +278,9 @@
     // 更新资料：{ nick?, bio?, avatar? }。成功后刷新本地 user 缓存 + 同步昵称到小游戏身份，
     // 触发 onChange 让导航头像/账号页即时重渲染。
     updateProfile: async function (fields) {
+      var me = who();
       var r = await post('/auth?action=profile', fields || {}, true);
-      if (!r.ok || !r.data || !r.data.user) {
+      if (!r.ok || !r.data || !r.data.user || who() !== me) {
         return { ok: false, error: (r.data && r.data.error) || 'update_failed' };
       }
       setSession(null, r.data.user);
@@ -322,8 +327,9 @@
       if (!SiteAuth.isLoggedIn()) return { ok: false };
       var today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
       if (lsGet('site.auth.checkin.v1') === today) return { ok: true, skipped: true };
+      var me = who();
       var r = await post('/points?action=checkin', {}, true);
-      if (r.ok && r.data) {
+      if (r.ok && r.data && who() === me) {
         lsSet('site.auth.checkin.v1', today);
         var u = SiteAuth.getUser();
         if (u) { u.points = r.data.points; u.level = r.data.level; setSession(null, u); }  // 更新等级 → onChange
@@ -334,8 +340,9 @@
     // 分享加分（+3，≤15/日）。调用方负责实际的复制/分享动作。
     share: async function (postId) {
       if (!SiteAuth.isLoggedIn()) return { ok: false };
+      var me = who();
       var r = await post('/points?action=share', { post: postId || '' }, true);
-      if (r.ok && r.data) {
+      if (r.ok && r.data && who() === me) {
         var u = SiteAuth.getUser();
         if (u) { u.points = r.data.points; u.level = r.data.level; setSession(null, u); }
       }
@@ -344,7 +351,7 @@
 
     // 校验本地 access token；过期时先轮换一次性 refresh token，再重试 /me。
     refresh: async function () {
-      var t = SiteAuth.getToken();
+      var t = SiteAuth.getToken(), me = who();
       if (!t) return null;
       try {
         async function currentUser(token) {
@@ -359,9 +366,10 @@
           else if (rotated.definitive) return null;
           else return SiteAuth.getUser();
         }
+        if (who() !== me) return who() ? SiteAuth.getUser() : null;
         if (res.status === 401) { clearSession(); return null; }
         var data = await res.json();
-        if (data && data.user) { setSession(null, data.user); return data.user; }
+        if (data && data.user && who() === me) { setSession(null, data.user); return data.user; }
       } catch (e) {}
       return SiteAuth.getUser();
     },
