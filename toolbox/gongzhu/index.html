@@ -31,6 +31,16 @@ body_class: gz-fullscreen
   document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
 })();
 </script>
+<!-- 安卓微信的「字体大小」（2026-12-26 刁钻测试）：调大以后微信把网页里的字直接放大一截，gongzhu.css 顶上那句 text-size-adjust 只管得到苹果；
+     商店的分类会断成两行、牌角的数字压住花色。各页和牌桌都是照原大小一格一格量好的，所以请微信别放大，玩家在「…」里再调也一样 -->
+<script>
+(function () {
+  if (!/Android/i.test(navigator.userAgent)) return;
+  function keep() { try { WeixinJSBridge.invoke('setFontSizeCallback', { fontSize: 0 }); } catch (e) { /* 老版本微信没有这个口子 */ } }
+  function on() { keep(); try { WeixinJSBridge.on('menu:setfont', keep); } catch (e) { /* 同上 */ } }
+  if (window.WeixinJSBridge && WeixinJSBridge.invoke) on(); else document.addEventListener('WeixinJSBridgeReady', on, false);
+})();
+</script>
 
 <!-- 点好友发来的房间链接（?room=NNNN）进来：不停在主页面、不用再点「入座」，直接坐进房间（2026-12-22 用户；?gzdirect=0 回旧，旧 = 停在「观战 / 入座」那一页）。
      这里最早就敲一下联机服务器的门：没人玩时它会睡着，醒来要两三秒，趁代码还在下就叫醒 -->

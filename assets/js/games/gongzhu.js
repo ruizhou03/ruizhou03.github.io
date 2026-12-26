@@ -3623,6 +3623,7 @@
     d.insertBefore(body, foot);
     if (foot) foot.classList.add('gz-dialog-foot');
     els.mask.hidden = false;
+    closeMenu();   // 菜单正开着时弹窗自己来了（房主改规则、这一局打完）：菜单浮在弹窗上面，会盖掉半张
     if (nextBar) nextBar.hidden = true;
     pauseClock();
     if (guideCur) guideHide(false);   // 弹窗 = 要我表态：实战引导先收起、不算看过
@@ -4457,7 +4458,9 @@
    * 单机记在存档里；联机的分来自服务器（刷新也在），各家吃了什么只有自己看着打完的那几局才有 */
   function keepRoundCaps(matchNo, last) {
     if (!online || !last || !last.captured) return;
-    online.roundCaps[matchNo + ':' + last.roundNo] = Object.assign({ captured: last.captured, ctx: last.ctx }, last.rv && { rv: last.rv });
+    const key = matchNo + ':' + last.roundNo;
+    if (!last.rv && online.roundCaps[key]) last.rv = online.roundCaps[key].rv;   // 结算页上刷新：服务器的视图里没有复盘记录，接上我刷新前存的那份（以前反而把它盖没了，「复盘」键就不见了；2026-12-26 刁钻测试）
+    online.roundCaps[key] = Object.assign({ captured: last.captured, ctx: last.ctx }, last.rv && { rv: last.rv });
     // 跟着联机会话存一份：刷新页面后，之前看着打完的那几局还能点开。只留这一盘的（换了一盘就丢掉上一盘的）
     const keep = {};
     Object.keys(online.roundCaps).forEach((k) => { if (k.split(':')[0] === String(matchNo)) keep[k] = online.roundCaps[k]; });
@@ -4767,26 +4770,32 @@
    * 不写说明字，点框外 = 知道了。改过的那项在牌桌正中的规则签里标红，到下一局开打为止 */
   function syncRuleChange() {
     const g = online.st.game, rc = g.ruleChange;
-    if (online.ruleDone == null) { online.ruleDone = rc ? rc.id : 0; return; }
-    if (!rc || online.ruleDone === rc.id) return;
+    if (online.ruleDone == null || !rc || online.ruleDone === rc.id) { online.ruleDone = rc ? rc.id : 0; if (!online.ruleOpen || online.ruleOpen.round !== g.roundNo) online.ruleSeen = gameCfg(g); return; }
     if (g.phase === 'round_end' && (match.round || !online.idle)) return;   // 桌上还在放最后几墩：等结算页出来再弹（onlineIdle 里会再来），不然一弹就被它盖掉
     online.ruleDone = rc.id;
-    const chg = ruleChanged(rc.from, rc.to);
-    online.ruleHi = { id: rc.id, round: g.roundNo, keys: chg.map(([k]) => k) };
+    /* 从哪儿比起：我上次看过的那一份。房主接连改两次、我还没点「知道了」，要把两次并在一起说，不能只剩后一次的（2026-12-26 刁钻测试） */
+    const to = gameCfg(rc.to), from = online.ruleSeen || gameCfg(rc.from), chg = ruleChanged(from, to), hi = online.ruleHi && online.ruleHi.round === g.roundNo ? online.ruleHi : { round: g.roundNo, from };
+    online.ruleHi = { round: g.roundNo, from: hi.from, keys: ruleChanged(hi.from, to).map(([k]) => k) };
     renderRoundNo();   // 改成 / 不再是「打满 10 局」：「第 3 / 10 局」的 10 跟着有没有
     online.seenCfg = online.st.config;
     if (g.ready && online.mySeat >= 0 && !g.ready[online.mySeat]) online.readySent = false;   // 改规则清掉了我的准备
-    if (isHost() || Date.now() - (rc.at || 0) > 60000) return;
-    if (els.dialog.querySelector('[data-sheet="rules"]')) closeDialog();
-    const rows = GZRS ? ruleDiff(chg, rc.from, rc.to) : chg.map(([k, label, opts]) =>
-      '<div class="gzl-chg-row"><svg class="gzl-chg-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '">' + CHIP_IC[k] + '</svg><s>' + esc(cfgText(rc.from, k, opts)) + '</s><i class="gzl-arrow" aria-hidden="true">→</i><b>' + esc(cfgText(rc.to, k, opts)) + '</b></div>').join('');
-    const canLeave = !online.watching, back = dlgIs('is-settle');
+    const open = !els.mask.hidden && els.dialog.querySelector('[data-sheet="rules"]'), was = online.ruleOpen;
+    online.ruleOpen = null;
+    if (isHost() || (!open && Date.now() - (rc.at || 0) > 60000)) { online.ruleSeen = to; return; }
+    const back = dlgIs('is-settle') || !!(open && was && was.back);   // 从结算页弹出来的：看完回结算页
+    const home = () => { if (back && online && online.st.game && online.st.game.phase === 'round_end' && match && match.last && !match.round) showSettlement(); };
+    if (open) closeDialog();
+    if (!chg.length) { online.ruleSeen = to; if (open) home(); return; }   // 改了又改回来：等于没改
+    const rows = GZRS ? ruleDiff(chg, from, to) : chg.map(([k, label, opts]) =>
+      '<div class="gzl-chg-row"><svg class="gzl-chg-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '">' + CHIP_IC[k] + '</svg><s>' + esc(cfgText(from, k, opts)) + '</s><i class="gzl-arrow" aria-hidden="true">→</i><b>' + esc(cfgText(to, k, opts)) + '</b></div>').join('');
+    const canLeave = !online.watching;
+    online.ruleOpen = { back, round: g.roundNo };
     openDialog('<h2>房主修改了规则</h2><div class="' + (GZRS ? 'gzrs-list' : 'gz-rulelist gzl-chg') + '" data-sheet="rules" data-kind="changed">' + rows + '</div>' +
       '<div class="gz-actions">' + (canLeave ? '<button type="button" class="gz-btn" data-act="leave">离开房间</button>' : '') +
       '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', ...(GZRS ? ['gzrs-dlg', 'is-see'] : ['is-cf']));
-        d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); if (back && online && online.st.game && online.st.game.phase === 'round_end' && match && match.last && !match.round) showSettlement(); });
+        d.querySelector('[data-close]').addEventListener('click', () => { if (online) { online.ruleOpen = null; online.ruleSeen = to; } closeDialog(); home(); });
         const lv = d.querySelector('[data-act="leave"]');
         if (lv) lv.addEventListener('click', () => { closeDialog(); askLeaveForGood(); });
       });
@@ -7847,7 +7856,8 @@
     match = {
       online: true, matchNo: gv.matchNo, rules: gv.rules, team: gv.team && TM ? {} : undefined, totals: rot(gv.totals), roundNo: gv.roundNo,
       round: ended || !gv.round ? null : mirrorFromSnapshot(gv), exposing: [], preplay: gv.phase === 'expose',
-      last: gv.last ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx } : null,
+      last: gv.last ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx,
+        myEx: !!(ended && gv.round && gv.round.exposed.some((e) => loc(e[1]) === 0)) } : null,   // 这一局我明过牌没有（战绩、任务要用）
       over: gv.phase === 'match_end', losers: (gv.losers || []).map(loc), tutorial: false,
       revSubs: (gv.subs || []).slice(),   // 我不在时系统替我出的牌（服务器记着），复盘不算到我头上
       finStep: gv.endedBy === 'host' ? gv.roundNo : 0,   // 房主叫停的：最后一局的结算页早看过了，直接是领奖台
@@ -9213,6 +9223,7 @@
     const open = els.dialog.querySelector('[data-sheet="rules"]');
     const base = open && online.sheetBase ? online.sheetBase : online.seenCfg;
     online.seenCfg = st.config;
+    if (open && base === online.sheetBase && !ruleChanged(base, st.config).length) { online.sheetBase = null; closeDialog(); return; }   // 提示还开着，房主又改回来了：等于没改，别留一张空的
     showRoomRules(open && open.dataset.kind === 'join' ? 'join' : 'changed', base);
   }
 
