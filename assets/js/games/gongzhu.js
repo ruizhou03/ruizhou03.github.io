@@ -992,6 +992,7 @@
     if (!r) return 0;
     return R.scoreCaptured(t && t.taken ? r.captured[s] : r.captured[s].filter((c) => !heldCap(c)), R.scoreCtx(r)).total;
   }
+  const unlit = (slot) => { if (slot._dblLit) { clearTimeout(slot._dblLit); slot._dblLit = 0; slot.classList.remove('is-lit'); } };
   // 开始收这一轮（特效开头；没有特效就是牌往赢家收的那一下）：桌上被吃走的 ♣10 和赢家自己那张，马上按收完的分变色
   function takeDbl(done) {
     const t = liveTrick(), w = done.winner;
@@ -1003,7 +1004,8 @@
       if ((was === 'ash') !== (tone === 'ash') && !reduceMotion()) {
         dblTurn(c, tone === 'ash', 0);
         // 特效一开始桌上的牌都调暗，这张等变完色再暗下去，不然看不见它在变
-        slot._dblLit = slot.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0.28 }], { duration: DBL_TURN * 1.25 });
+        slot.classList.add('is-lit');
+        slot._dblLit = setTimeout(() => unlit(slot), DBL_TURN);
       }
     }
     seatDbl(w, v);
@@ -2402,7 +2404,7 @@
       flights.push(fl.animate([
         { transform: at(from), opacity: 1 },
         { transform: at({ x: from.x + (t.x - from.x) * 0.35, y: from.y + (t.y - from.y) * 0.35 - hh * 0.18 }, ' rotate(' + (rot * 0.5) + 'deg) scale(' + (1.08 - (1 - sc) * 0.3).toFixed(3) + ')'), opacity: 1, offset: 0.35 },
-        { transform: at(t, ' rotate(' + rot + 'deg) scale(' + sc + ')'), opacity: s === 0 ? 1 : 0.6 },
+        { transform: at(t, ' rotate(' + rot + 'deg) scale(' + sc + ')'), opacity: 1 },
       ], { duration: 280, easing: 'cubic-bezier(.3,.6,.35,1)', fill: 'forwards' }).finished.then(() => { fl.remove(); land(); }, () => fl.remove()));
       await sleep(38);
     }
@@ -2447,7 +2449,7 @@
     // 头像咽一下、分牌落进吃牌区这些挂在真元素上的动画：直接停在终点
     els.seats.forEach((el) => el.querySelectorAll('.gz-avatar, .gz-caps .gz-mini').forEach((x) => x.getAnimations().forEach((a) => a.cancel())));
     els.center.classList.remove('is-fxing', 'is-review'); keepTable(null); spreadTrick();
-    els.slots.forEach((x) => { if (x._dblLit) { x._dblLit.cancel(); x._dblLit = null; } });   // 见 takeDbl
+    els.slots.forEach(unlit);   // 见 takeDbl
     guideHide(false);
     landing.clear(); one.key = '';   // 出牌预览：在飞的牌、排着的自动出牌一起作废（飞的那张替身是 .gz-flyer，上面已经拿掉）
     els.app.querySelectorAll('.gz-landing').forEach((x) => x.classList.remove('gz-landing'));
@@ -2698,11 +2700,13 @@
       const gx = (ws.left + ws.width / 2 - a.left - a.width / 2) * GATHER, gy = (ws.top + ws.height / 2 - a.top - a.height / 2) * GATHER;
       fl.style.transition = 'none';
       animate(fl, [
-        { transform: 'none', opacity: 1 },
-        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(0.94)', opacity: 1, offset: 0.27 },
-        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(0.94)', opacity: 1, offset: 0.36 },
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.16)', opacity: 0.15, easing: 'cubic-bezier(.5, 0, .75, 0)' },
+        { transform: 'none' },
+        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(0.94)', offset: 0.27 },
+        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(0.94)', offset: 0.36 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.16)', easing: 'cubic-bezier(.5, 0, .75, 0)' },
       ], { duration: sweepMs, fill: 'forwards' }, 'cubic-bezier(.3, 0, .3, 1)');
+      // 一路都是实的，钻进头像了才淡掉：半路就半透明的话，桌布上的云会透过牌（2026-12-26 用户）
+      fl.animate([{ opacity: 1 }, { opacity: 1, offset: 0.86 }, { opacity: 0.15 }], { duration: sweepMs, fill: 'forwards' });
     }
     if (flyers.length) { snd('sweep', 0, sweepMs); snd('gulp', sweepMs * 0.8); }
     // 赢家的头像「咽」一下：牌钻进去的那一刻鼓一下再回原样
