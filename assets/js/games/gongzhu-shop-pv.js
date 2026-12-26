@@ -443,10 +443,11 @@
     const tabs = () => ['back', 'face', 'felt', 'frame', 'emo'].filter((k) => TAB_NAME[k] && ((k !== 'emo' && k !== 'face') || (LAY && DAY())));
     /* 搭配：pick = 眼前这一类点开看的那件；mix = 另外两类留着的。只有桌布、牌背、牌面会一起出现在牌桌上，头像框、互动照旧各看各的 */
     const MIXED = ['back', 'face', 'felt'], mixes = (c) => MIX && MIXED.includes(c) && !!TAB_NAME[c] && !!DAY();
-    let mix = {};
+    let mix = {}, worn = {};   // worn = 这次进店里换上的：大图照旧把它和别的画在一起，不会一按「使用」画面就散开
     const picked = (c) => (c === tab ? pick : mixes(c) ? mix[c] : null) || null;
     const look = () => { const o = {}; ['back', 'felt', 'frame', 'face'].forEach((c) => { if (CAT[c]) o[c] = picked(c) || using(c); }); return o; };   // 大图、全屏预览、整套弹窗都按这一套画
     const pend = () => MIXED.filter((c) => mixes(c) && picked(c) && picked(c) !== using(c));   // 挑了、还没换上的
+    const joins = (c) => mixes(c) && (pend().includes(c) || (!!worn[c] && worn[c] === using(c)));   // 大图里要不要带上这一类
     function goTab(k) { if (mixes(tab)) mix[tab] = pick; tab = k; pick = mixes(k) ? mix[k] || null : pick0(); }
     let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
     const emoSet = () => (EMX.ONE ? EMX.SHELF : EMX.SETS[emoWho]);   // 合成一套（?gzall=0 回旧）：一个架子，对谁都是这几样
@@ -454,6 +455,10 @@
     const faceHtml = (id, cards, hand) => cards.map((c) => (api.skin ? api.skin.card(c, id, 'gzsh-fc', hand) : '')).join('');
     const COVER = { qing: 23, pond: 23 };   // 小格的封面：默认 ♠K，晴山用桃花树、荷塘用粉荷（和同名桌布上的那棵树、那朵花对得上；12-24 用户：晴山的封面和自己的背景不搭）
     const FACE7 = [11, 23, 48, 10, 25, 47, 35];   // 大图里摆两排：后排 ♠K ♥Q ♣J，前排四张特殊牌 ♠Q 猪、♥A、♣10 变压器、♦J 羊（2026-12-25 用户：变压器和 A 也要摆出来）
+    /* 搭着牌背看牌面时摆九张（2026-12-26 用户：原来的七张各有特色，别为了露牌背盖掉一张；排成 4 + 5，前排最右那张扣着）：七张画各不相同，后排多补一张 ♦K，正好四门一样一张 */
+    const FACE9 = [11, 23, 48, 37, 10, 25, 47, 35, -1];
+    /* 只翻开一张的时候（桌布页、牌背页、整套弹窗）翻哪张：每套画得最好的那张（2026-12-26 用户）。默认 ♠K（千里江山的飞瀑红日、麦田的风车），晴山 ♥Q 花树秋千，荷塘 ♥K 跃出水的锦鲤，雪地 ♥K 红围巾雪人，经典 ♠Q 猪 */
+    const STAR = { std: 10, qing: 23, pond: 24, snow: 24 };
     const emoIc = (id) => '<i class="gzsh-emo">' + root.GongzhuSocial.sticker(EMX.DRAW[id]()) + '</i>';
     function myFace() {
       const a = document.querySelector('.gzmp-av svg') || document.querySelector('.gzme-chip svg') || document.querySelector('#gzSeat0 .gz-av-face svg');
@@ -487,8 +492,8 @@
       // 2026-12-25 用户：预览和使用要分开 → 点小格只是看，换上只有底下那颗「使用」（小格上也放一颗「使用」用户说多余）；
       // 小格上写的都是状态：使用中 / 已解锁（和互动那一栏同一个说法）/ 会员专属 / 价钱
       const tag = use ? '<span class="gzsh-tag is-use">使用中</span>' : own ? '<span class="gzsh-tag is-own">已解锁</span>' : p < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : costOf(p) < p ? offHtml(p) : priceHtml(p);
-      // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）
-      const poor = cat !== 'emo' && !own && p >= 0 && costOf(p) > bal();   // 互动买不起也能点开看演示，底下的键写「余额不足」
+      // 2026-12-13 用户：商店不救济，买不起就整格灰、点不动（不像牌局那样点了再弹卡）；2026-12-26 用户改了：买不起的也能点开看、拿来搭，只是买不了（底下的键写「余额不足」）
+      const poor = !MIX && cat !== 'emo' && !own && p >= 0 && costOf(p) > bal();   // 互动买不起也能点开看演示，底下的键写「余额不足」
       return '<button type="button" class="gzsh-tile' + (sel ? ' is-sel' : '') + (p < 0 ? ' is-vipx' : '') + (poor ? ' is-short' : '') + '" data-id="' + id + '"' + (poor ? ' disabled' : '') + '>' + pv + '<span class="gzsh-tn">' + nm + '</span>' + tag + '</button>';
     }
     // cat 不写 = 眼前这一类；ic = 键里左边摆的小图（只挑了别的分类里的一件时，键就是给那一件的，要看得出是哪件）
@@ -586,7 +591,7 @@
         '<button type="button" class="gzsh-adx" data-act="adx" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></section>';
     }
     // 换上：点「使用」才走到这里。底下那颗键先变成「使用中」停一下再收下去，看得见换上了
-    const unpick = (set) => Object.keys(set).forEach((c) => { if (c === tab) pick = null; delete mix[c]; });
+    const unpick = (set) => Object.keys(set).forEach((c) => { if (c === tab) pick = null; delete mix[c]; if (mixes(c)) worn[c] = set[c]; });
     function wearAll(set) {   // { 分类: 款 }，可以一次换好几样
       const k = shop.querySelector('.gzsh-dock :is([data-act="use"], [data-act="useset"], [data-act="set"])'), seen = k && Object.keys(set).every((c) => picked(c) === set[c]), id = set[tab];
       Object.assign(d.use, set); unpick(set); save(); applyLooks(); paintShop();
@@ -604,20 +609,20 @@
       setTimeout(() => a.remove(), 300);
     }
     function dayHtml(D) {
-      const cur = look(), P = pend(), id = pick || using(tab), it = CAT[tab].find((x) => x[0] === id) || CAT[tab][0], on = vipOn();
+      const cur = look(), id = pick || using(tab), it = CAT[tab].find((x) => x[0] === id) || CAT[tab][0], on = vipOn();
       // 大图上只说一件事：正在用的写「使用中」，点开看看的写「预览中」（2026-12-25 用户：两样没分清）；价钱在小格和底下的键上。互动没有「使用中」，照旧写价钱
       const tag = tab !== 'emo' ? (using(tab) === id ? '<span class="gzsh-tag is-use">使用中</span>' : '<span class="gzsh-tag is-look">预览中</span>') : has(tab, id) ? '' : it[2] < 0 ? '<span class="gzsh-tag is-vip">会员专属</span>' : priceHtml(costOf(it[2]));
-      const art = tab === 'emo' ? duoHtml() : tab === 'frame' ? '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span>' : tab === 'face' ? '<div class="gzsh-fan is-cards">' + (P.includes('back') ? facesHtml(id, cur.back) : faceHtml(id, FACE7)) + '</div>' : fanHtml(cur, P.includes('face'));
+      const art = tab === 'emo' ? duoHtml() : tab === 'frame' ? '<span class="gzsh-av"><span class="gzsh-face">' + myFace() + '</span>' + frameSvg(cur.frame) + '</span>' : tab === 'face' ? (joins('back') ? facesHtml(id, cur.back) : '<div class="gzsh-fan is-cards">' + faceHtml(id, FACE7) + '</div>') : fanHtml(cur, joins('face'));
       const strip = adHtml();
       return D.shop({ lay: LAY, kind: tab, all: mixes(tab) && !!(FELT[cur.felt] || FELT.paper).art, cloth: feltCss(cur.felt, LAY ? 'scene' : 'strip'), full: fullable() ? '<button type="button" class="gzsh-fk" data-act="full">' + FULL_IC + '全屏预览</button>' : '', head: '<p>' + it[1] + '</p><div>' + tag + '</div>', art }) + strip +
         '<section class="gzsh-looks"><div class="gzsh-tabrow"><span class="gzmp-tktabs gzsh-tabs" role="tablist">' + tabs().map((k) => '<button type="button" role="tab" aria-selected="' + (k === tab) + '" data-tab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + TAB_NAME[k] + '</button>').join('') + '</span></div>' +
         '<div class="gzsh-grid gzsh-g-' + tab + '">' + shelf(tab).map((x) => tileHtml(tab, x)).join('') + '</div></section>' + dockHtml();
     }
     const fullable = () => LAY && (tab === 'felt' || tab === 'face' || mixes(tab));   // 能「全屏预览」的分类
-    /* 搭配时牌背、牌面怎么同框：总是翻开 / 扣下一张。看牌背 = 三张里最前那张翻开，露出挑中的牌面；看桌布 = 一张扣着、一张翻开；看牌面 = 后排 ♣J 那张扣下去，露出挑中的牌背。
-     * 只有另一样也挑了别的才这样，没搭配时还是原来的摆法 */
-    const fanHtml = (cur, open) => '<div class="gzsh-fan">' + backHtml(cur.back, 'f1') + backHtml(cur.back, 'f2') + (open ? '<span class="gzsh-op f3">' + faceHtml(cur.face, [COVER[cur.face] || 11]) + '</span>' : backHtml(cur.back, 'f3')) + '</div>';
-    const facesHtml = (id, back) => FACE7.map((c, i) => (i === 2 ? '<span class="gz-card gzsh-cl">' + backHtml(back) + '</span>' : faceHtml(id, [c]))).join('');
+    /* 搭配时牌背、牌面怎么同框：总是翻开 / 扣下一张。看牌背 = 三张里最前那张翻开，露出挑中的牌面；看桌布 = 一张扣着、一张翻开；看牌面 = 前排最右多一张扣着的，露出挑中的牌背。
+     * 只有另一样也挑了别的、或这次刚换上才这样，没搭配时还是原来的摆法 */
+    const fanHtml = (cur, open) => '<div class="gzsh-fan">' + backHtml(cur.back, 'f1') + backHtml(cur.back, 'f2') + (open ? '<span class="gzsh-op f3">' + faceHtml(cur.face, [STAR[cur.face] || 11]) + '</span>' : backHtml(cur.back, 'f3')) + '</div>';
+    const facesHtml = (id, back) => '<div class="gzsh-fan is-cards is-nine">' + FACE9.map((c) => (c < 0 ? '<span class="gz-card gzsh-cl">' + backHtml(back) + '</span>' : faceHtml(id, [c]))).join('') + '</div>';
     /* 重画时只换真变了的那几块（2026-12-24 用户：切牌背 / 桌布时背景不动、牌突然缩一下）：天、云、山、坡上的牌原地不动；
      * 换桌布淡着换色，换牌背新的叠上来，牌换成头像才一个淡出一个淡进 */
     function patchDay(body, html) {
@@ -748,7 +753,7 @@
       if (full) full.remove();
       endLive();
       const cat = tab === 'face' ? 'face' : tab === 'back' ? 'back' : 'felt', L = look(), P = pend(), id0 = L[cat], id = L.felt, f = full = document.createElement('div');   // id = 铺哪块桌布：看牌面时就铺挑中的 / 正在用的
-      const deal = MIX && (tab === 'back' || P.includes('back'));   // 牌背只有发牌时看得见：看牌背、或搭了牌背，就从发牌开始
+      const deal = MIX && (tab === 'back' || joins('back'));   // 牌背只有发牌时看得见：看牌背、或搭了牌背，就从发牌开始
       const one = P.length === 1 ? P[0] : cat, name = P.length > 1 ? '搭配预览' : CAT[one].find((x) => x[0] === L[one])[1];
       // 牌：♠ 0、♥ 1、♦ 2、♣ 3，每门 2…A 是 0…12。手牌同门叠 0.6 张、换门 0.82 张（和牌桌一样）
       const fc = CAT.face && api.skin ? L.face : '', card = (su, r, hand) => (fc ? api.skin.card(su * 13 + r, fc, 'gzsh-fc', hand) : api.card ? api.card(su * 13 + r, 'gzsh-fc', hand) : '');
@@ -841,8 +846,8 @@
       const go = () => S.filter((x) => x.on), sum = () => go().reduce((n, x) => n + x.p, 0);
       const row = (x, i) => '<button type="button" class="gzcb-rw' + (x.lock ? ' is-lock' : '') + '" data-rw="' + i + '"' + (x.lock ? '' : ' role="checkbox" aria-checked="' + x.on + '"') + '><i>' + TICK + '</i><span>' + x.nm + '</span>' +
         (x.own ? '<em>已解锁</em>' : x.lock ? '<span class="gzsh-tag is-vip">会员专属</span>' : (x.p < x.was ? wasHtml(x.was) : '') + priceHtml(x.p)) + '</button>';
-      const yes = () => { const p = sum(), n = go().length; return !n ? ' disabled>使用' : p > bal() ? ' disabled>' + LACK : '>' + (p ? '购买' + priceHtml(p) : n > 1 ? '使用整套' : '使用'); };
-      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="整套">' + buyArt({ cat: 'set' }) + '<div class="gzcb-rws">' + S.map(row).join('') + '</div><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p"' + yes() + '</button></div></div>';
+      const yes = () => { const p = sum(), n = go().length; return !n ? ' class="is-p" disabled>使用' : p > bal() ? ' class="is-p is-lack">' + LACK : ' class="is-p">' + (p ? '购买' + priceHtml(p) : n > 1 ? '使用整套' : '使用'); };
+      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="整套">' + buyArt({ cat: 'set' }) + '<div class="gzcb-rws">' + S.map(row).join('') + '</div><div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes"' + yes() + '</button></div></div>';
       const shut = () => { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); };
       m.addEventListener('click', (e) => {
         if (m.matches('.is-out, .is-pay')) return;
@@ -850,11 +855,12 @@
         if (r) {
           const x = S[r.dataset.rw]; if (x.lock) { shut(); openVc(); return; }
           x.on = !x.on; r.setAttribute('aria-checked', x.on);
-          const y = m.querySelector('[data-k="yes"]'), t = document.createElement('template'); t.innerHTML = '<button' + yes() + '</button>'; y.disabled = t.content.firstChild.disabled; y.innerHTML = t.content.firstChild.innerHTML;
+          const y = m.querySelector('[data-k="yes"]'), t = document.createElement('template'); t.innerHTML = '<button' + yes() + '</button>'; y.disabled = t.content.firstChild.disabled; y.className = t.content.firstChild.className; y.innerHTML = t.content.firstChild.innerHTML;
           return;
         }
         if (!k) { if (e.target === m) shut(); return; }
         if (k.dataset.k === 'no') { shut(); return; }
+        if (sum() > bal()) { const p = sum(); shut(); poor('整套', p); return; }   // 和底下的「余额不足」一样，点了说怎么赚；挑的都还留着
         const L = go(), set = {}, buy = L.filter((x) => x.p);
         if (!buy.length) { L.forEach((x) => { set[x.c] = x.id; }); shut(); wearAll(set); return; }
         const b0 = bal();
@@ -1438,7 +1444,7 @@
       if (!Object.keys(backImg).length) grabBacks();
       endLive();
       if (shop) shop.remove();
-      demoStop(); mix = {}; pick = pick0(); full = null; adOff = false; adBuy = '';
+      demoStop(); mix = {}; worn = {}; pick = pick0(); full = null; adOff = false; adBuy = '';
       shop = document.createElement('div');
       shop.className = 'gzmp is-b is-pol gzsh-shop' + (EMX && EMX.ONE ? ' is-one' : '') + (MIX ? ' is-mix' : '');
       shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
