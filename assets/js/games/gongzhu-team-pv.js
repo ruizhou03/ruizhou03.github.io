@@ -354,7 +354,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const mid = (el) => el.offsetLeft + el.offsetWidth / 2, idx = () => (B.on() ? 1 : 0);
     function draw() {
       const c = track.scrollLeft + track.clientWidth / 2, near = Math.abs(mid(slides[0]) - c) <= Math.abs(mid(slides[1]) - c) ? 0 : 1;
-      if (!track.clientWidth) return idx();
+      if (!track.clientWidth || !slides[0].offsetWidth) return idx();   // 牌没摆出来（旧浏览器不认样式）：别替人改玩法
       slides.forEach((sl) => {
         const d = (mid(sl) - c) / (sl.offsetWidth || 1), a = Math.min(1, Math.abs(d));
         sl.style.transform = 'translateY(' + (a * 16).toFixed(1) + 'px) rotate(' + (Math.max(-1.4, Math.min(1.4, d)) * 7).toFixed(2) + 'deg) scale(' + (1 - .26 * a).toFixed(3) + ')';

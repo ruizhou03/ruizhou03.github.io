@@ -954,7 +954,7 @@
         const env = Math.min(1, fill / 0.1), P = [], N = Math.max(n, Math.round(w / 4));
         if (el === full) top.length = 0;
         for (let j = 0; j <= N; j++) {
-          const x = j / N * w, i = Math.min(n - 1, Math.floor(j / N * n)), f = j / N * n - i, e0 = e[i - 1] ?? e[i], e1 = e[i], e2 = e[i + 1], e3 = e[i + 2] ?? e2;
+          const x = j / N * w, i = Math.min(n - 1, Math.floor(j / N * n)), f = j / N * n - i, e0 = e[Math.max(0, i - 1)], e1 = e[i], e2 = e[i + 1], e3 = e[Math.min(n, i + 2)];
           const rp = e1 + 0.5 * f * (e2 - e0 + f * (2 * e0 - 5 * e1 + 4 * e2 - e3 + f * (3 * (e1 - e2) + e3 - e0)));   // 圈圈只算 30 个点，中间按曲线补，不出棱角
           const sl = Math.cos(Math.PI * j / N) * Math.sin(PI2 * t / 640 + p0 + ph) * 0.5, a = Math.sin(PI2 * (x / 156 + t / 720) + p0 * 2 + ph * 2) * 0.55, b = Math.sin(PI2 * (x / 84 - t / 560) + ph * 3) * 0.28;
           const y = h - fill * (h + 2 * A) - env * (A * (sl + a + b + up) + Math.max(-A, Math.min(A, rp)));
@@ -971,7 +971,7 @@
         draw(fill, dt) {
           t += dt;
           for (let k = Math.max(1, Math.round(dt / 8)); k--;) {
-            for (let i = 0; i <= n; i++) v[i] = (v[i] + 0.22 * ((e[i - 1] ?? e[i]) + (e[i + 1] ?? e[i]) - 2 * e[i]) - 0.012 * e[i]) * 0.965;
+            for (let i = 0; i <= n; i++) v[i] = (v[i] + 0.22 * (e[Math.max(0, i - 1)] + e[Math.min(n, i + 1)] - 2 * e[i]) - 0.012 * e[i]) * 0.965;
             for (let i = 0; i <= n; i++) e[i] += v[i];
           }
           face(bk, fill, 2.1, 0.55); face(full, fill, 0, 0);
