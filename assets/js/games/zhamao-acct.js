@@ -131,7 +131,7 @@
   const IC = { chev: sv('<path d="m9.5 6 6 6-6 6"/>'), x: sv('<path d="M7 7l10 10M17 7 7 17"/>'), ok: sv('<path d="m6.5 12.5 3.8 3.8 7.4-8.3"/>', 2.6), plus: sv('<path d="M12 6v12M6 12h12"/>', 1.9) };
   const css = document.createElement('style');
   css.textContent = `
-.zmac-mask { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgba(29,27,24,.38); font-family: 'ZM Serif', 'Songti SC', 'Noto Serif SC', serif; animation: zmacFade .16s ease-out both; }
+.zmac-mask { position: fixed; inset: 0; z-index: var(--zmz-pop, 300); display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgba(29,27,24,.38); font-family: 'ZM Serif', 'Songti SC', 'Noto Serif SC', serif; animation: zmacFade .16s ease-out both; }
 @keyframes zmacFade { from { opacity: 0; } }
 @keyframes zmacPop { from { transform: scale(.94); opacity: 0; } }
 .zmac-card, .zmac-cf { position: relative; box-sizing: border-box; border-radius: 18px; border: 1.5px solid ${INK}; box-shadow: 0 3px 0 ${INK}; background: #fffdf8; color: ${INK}; animation: zmacPop .22s cubic-bezier(.3,.8,.4,1); }
@@ -298,7 +298,7 @@
       outing = false;
     });
   }
-  // 档案层是 z-index 70，这一层 80 盖在上面
+  // 层级照 zhamao.css 顶上那张表：弹窗档 --zmz-pop，盖在档案整页（--zmz-page）上面
   // 档案里原来的「退出」（data-logout）、菜单里的「切换账号」都先到这里（捕获阶段，原来的处理不再跑）
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-logout]');
