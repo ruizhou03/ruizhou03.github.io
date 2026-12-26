@@ -72,19 +72,38 @@
 .gztm-on .gz-seat:not(.is-turn) .gz-avatar { border-color: var(--tc, var(--tm)); box-shadow: 0 0 0 1px var(--tc, var(--tm)); }
 .gztm-on :is(.gz-seat-left, .gz-seat-right) { --tc: var(--to); --tbg: var(--to-bg); }
 .gztm-on .gz-av-face > svg > circle:first-child { fill: var(--tbg, var(--tm-bg)); }   /* 头像自带的那层圆底换成队色 */
-.gztm-sb { display: none; grid-template-columns: auto auto; column-gap: 5px; row-gap: 1px; align-items: baseline; margin-left: 2px; padding: 0; border: 0; background: none; color: inherit; font: 700 12px/1.25 'GZ Serif', 'Noto Serif SC', serif; text-align: left; white-space: nowrap; cursor: pointer; }
+/* 两队比分（2026-12-26 用户：塞在左上角拥挤、不好看）：从顶栏里挪出来自己占一行，左我方、右对方。中间一条路分成两队的颜色，猪站在分界上——
+   谁领先，谁那一段就长，猪往对面走，和每局结算那只猪一个意思。电脑、平板横着时顶栏正中有空，就摆在顶栏里 */
+.gztm-sb { display: none; grid-area: bar; place-self: center; width: min(430px, 46%); height: 34px; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 13px; align-items: end; font: 700 14px/1 'GZ Serif', 'Noto Serif SC', serif; white-space: nowrap; --pw: 38px; }
 .gztm-on .gztm-sb { display: grid; }
-.gztm-sb span { white-space: nowrap; color: var(--gz-ink-mute, #6f675b); }
-.gztm-sb span.is-us { color: var(--tm); }
-.gztm-sb b { text-align: right; font-size: 14px; line-height: 1.1; color: var(--gz-ink-mute, #6f675b); }
-.gztm-sb b.neg { color: var(--gz-seal, #b4392c); } .gztm-sb b.pos { color: var(--gz-good, #3d7d4f); }
-@media (max-width: 374px) { .gztm-on .gz-round-info { margin-left: -7px; } .gztm-sb { column-gap: 3px; margin-left: -2px; } .gztm-sb b { font-size: 13px; } }
-@media (max-width: 349px) {   /* 320 宽的手机：顶栏放不下，只写「我 / 对」、字小一号，免得压到右边的键 */
-  html .gztm-on .gz-round-no { font-size: 11px; }
-  .gztm-sb b { font-size: 12px; }
-  .gztm-sb span { width: 1em; overflow: hidden; }
-  .gztm-sb.is-long { column-gap: 1px; } .gztm-sb.is-long b { font-size: 10.500px; }
+.gztm-sb:focus-visible { outline: 2px solid var(--gz-seal, #b4392c); outline-offset: 2px; border-radius: 8px; }
+.gztm-sb > span { display: flex; align-items: baseline; gap: 7px; padding-bottom: 5px; color: var(--to-d); } .gztm-sb > span.is-us { color: var(--tm); }
+.gztm-sb b { min-width: 2.75em; font-size: 20px; line-height: 1; font-variant-numeric: lining-nums; color: var(--gz-ink-mute, #6a6358); text-align: right; } .gztm-sb .is-us b { text-align: left; }
+.gztm-sb b.is-long { min-width: 3.42em; }
+.gztm-sb b.neg { color: var(--gz-seal, #b4392c); } .gztm-sb b.pos { color: var(--gz-good, #3d6b4f); }
+.gztm-sb > * { transition: opacity .16s; } .gztm-sb > .is-dim { opacity: .07; }   /* 头像上飘起来的「+400」正好要路过：压着的那一段先淡下去，飘完再回来 */
+.gztm-sb .gztm-way { position: relative; height: 100%; --at: calc(var(--pw) / 2 + (100% - var(--pw)) * var(--k, .5)); }
+.gztm-sb .gztm-way u { position: absolute; bottom: 5px; height: 4px; border-radius: 2px; background: var(--to); left: 0; right: 0; }
+.gztm-sb .gztm-way u + u { right: auto; width: var(--at); background: var(--tm); box-shadow: 1.5px 0 0 var(--gz-paper, #f3eee3); }
+.gztm-sb .gztm-way i { position: absolute; left: var(--at); bottom: 7px; width: var(--pw); margin-left: calc(var(--pw) / -2); }
+.gztm-sb .gztm-way i svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gztm-sb .gztm-way i.is-l svg { transform: scaleX(-1); }
+.gztm-sb .gztm-way.is-go u + u { transition: width var(--ms) cubic-bezier(.4, 0, .3, 1); } .gztm-sb .gztm-way.is-go i { transition: left var(--ms) cubic-bezier(.4, 0, .3, 1); }
+.gztm-sb .gztm-way.is-go :is(.p2-la, .p2-lb) { transform-box: fill-box; transform-origin: 50% 0; animation: gztm-la .24s ease-in-out infinite alternate; } .gztm-sb .gztm-way.is-go .p2-lb { animation-direction: alternate-reverse; }
+#gzTable.is-art .gztm-sb > span { --o: #fffdf8; text-shadow: 1.6px 0 var(--o), 1.1px 1.1px var(--o), 0 1.6px var(--o), -1.1px 1.1px var(--o), -1.6px 0 var(--o), -1.1px -1.1px var(--o), 0 -1.6px var(--o), 1.1px -1.1px var(--o); }   /* 图案桌布上勾一圈米白边，和吃牌的分数一样 */
+#gzTable.is-art .gztm-sb .gztm-way u { box-shadow: 0 0 0 1.6px #fffdf8; }
+@media (max-aspect-ratio: 1/1) {
+  .gztm-sb { grid-area: tm; width: auto; place-self: stretch; margin: 0 8px; }
+  .gztm-on .gz-table { grid-template-rows: 46px 41px auto minmax(calc(var(--th) * 2 + 22px), 1fr) auto auto; grid-template-areas: "bar bar bar" "tm tm tm" "left top right" "center center center" "me me me" "hand hand hand"; }
 }
+@media (max-aspect-ratio: 1/1) and (max-height: 640px), (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) and (max-height: 900px) {   /* 矮屏、展开的折叠屏：顶栏上下的空、桌心两张牌之间的空各让一点，牌面不会因此变小 */
+  .gztm-sb { height: 28px; --pw: 32px; } .gztm-sb b { font-size: 18px; } .gztm-sb > span { font-size: 13px; padding-bottom: 4px; } .gztm-sb .gztm-way u { bottom: 4px; } .gztm-sb .gztm-way i { bottom: 6px; }
+  .gztm-on .gz-table { grid-template-rows: 34px 32px auto minmax(calc(var(--th) * 2 + 22px), 1fr) auto auto; }
+}
+@media (max-width: 349px) { .gztm-sb { column-gap: 9px; } .gztm-sb > span { gap: 4px; } }
+
+.gztm-on .gz-lead { font-size: calc(var(--th) * 1.05 * var(--lds, 1)); }   /* 桌心的大花色：见 roomy */
 
 /* ───── 每局结算：上面是记分牌 + 山坡，下面两栏各两个人 ───── */
 .gz-dialog.has-rd.is-tmrd { --bh: 112px; --aw: 46px; --cw: 86px; --pw: 60px; --pr: 118px; --wi: 30px; }   /* 头像 / 一队两个人 / 猪多宽；--pr = 猪离两边最近到哪，免得压到人；--wi = 脚下那条道两头各收进去多少 */
@@ -344,7 +363,8 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
   /* ───── 牌桌：两队记分（头像的队色只靠样式，见上面 .gz-av-face） ─────
    * 记分跟着桌上显示的数走（累计 + 这一局已经飞到吃牌区的），牌还在飞就先不变；一局打完只看累计 */
-  let board = null, tb = null, raf = 0;
+  let board = null, tb = null, raf = 0, shown = null, roll = 0;
+  function put(ns) { board.querySelectorAll('b').forEach((b, i) => { b.textContent = signed(ns[i]); }); }
   function paint() {
     raf = 0;
     const m = tb && tb.match();
@@ -353,27 +373,73 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       const c = m.round ? tb.seats[s].querySelector('.gz-cap-score') : null;
       return t + (c && c.textContent ? +c.dataset.v || 0 : 0);
     });
-    sums(live).forEach((n, i) => {
-      const b = board.querySelectorAll('b')[i], t = signed(n);
-      if (b.textContent !== t) { b.textContent = t; b.className = 'gz-num' + tone(n); }
+    const now = sums(live), was = shown, lead = now[0] - now[1], way = board.querySelector('.gztm-way');
+    if (was && was[0] === now[0] && was[1] === now[1]) return;
+    shown = now;
+    const move = !!was && board.offsetWidth > 0 && !still(), l0 = was ? was[0] - was[1] : 0, ms = Math.round(Math.min(1100, 420 + Math.abs(far(lead) - far(l0)) * 900));
+    board.querySelectorAll('b').forEach((b, i) => { b.className = 'gz-num' + tone(now[i]) + (Math.max(Math.abs(now[i]), move ? Math.abs(was[i]) : 0) > 999 ? ' is-long' : ''); });
+    way.style.setProperty('--ms', ms + 'ms');
+    way.classList.toggle('is-go', move && lead !== l0);
+    if (lead) way.lastChild.classList.toggle('is-l', lead < 0);   // 脸一直朝着落后的那队，换人领先才转身；差距缩小时倒退几步
+    way.style.setProperty('--k', (.5 + far(lead) / 2).toFixed(4));
+    clearInterval(roll);
+    if (!move) { put(now); return; }
+    const t0 = performance.now();
+    roll = setInterval(() => {
+      const t = Math.min(1, (performance.now() - t0) / ms), e = 1 - Math.pow(1 - t, 3);
+      put(now.map((n, i) => Math.round(was[i] + (n - was[i]) * e)));
+      if (t < 1) return;
+      clearInterval(roll);
+      way.classList.remove('is-go');
+      board.querySelectorAll('b').forEach((b, i) => b.classList.toggle('is-long', Math.abs(now[i]) > 999));
+    }, 30);
+  }
+  // 吃到猪 / 羊 / 全红，分从头像上飘起来（gongzhu.js fxImpact 的 .gz-fxpop，1.3 秒）：会从这一行上面过，两串数字叠在一起看不清
+  function yieldTo(pop) {
+    if (!board.offsetWidth) return;
+    const w = pop.offsetWidth * .6, x = parseFloat(pop.style.left), y = parseFloat(pop.style.top), hit = [...board.children].filter((k) => {
+      const r = k.getBoundingClientRect();
+      return r.left < x + w && r.right > x - w && r.top < y + pop.offsetHeight && r.bottom > y - 40;
     });
-    board.classList.toggle('is-long', sums(live).some((n) => Math.abs(n) > 999));
+    hit.forEach((k) => { clearTimeout(k._dim); k.classList.add('is-dim'); k._dim = setTimeout(() => k.classList.remove('is-dim'), 1080); });
+  }
+  /* 矮屏上对家和我出的牌挨得近，压到桌心那颗大花色（2026-12-26 用户问：花色调小，还是别的缩小？）→ 两样都让一点，花色始终露全：
+   * 出的牌先缩（一般最多缩到和手牌一样大，最矮的屏再小一点），花色也缩一点。牌的大小按「我吃的牌挤到第二行、桌心最矮」那时算好，一局里不变；花色跟着当时的空走 */
+  const INK = .386 * 1.05, RIM = 7;   // 大花色从正中到最远那头有多高（按牌高算，四种花色里最高的 ♠）；离牌边至少留几像素（赢的那张外面还有 2px 红圈）
+  let k0 = 0, u0 = 0;
+  function roomy() {
+    const app = tb.app, c = app.querySelector('.gz-center'), st = app.style, H = c.clientHeight;
+    if (!app.classList.contains('gztm-on')) { if (k0) { st.removeProperty('--tu'); st.removeProperty('--lds'); k0 = 0; } return; }
+    if (!H) return;
+    const u = parseFloat(st.getPropertyValue('--u')) || 56, max = innerWidth <= innerHeight ? 1.2 : 1, row = Math.min(34, Math.max(22, u * .48)) * 1.4 + 8;
+    const full = H + (app.querySelector('.gz-table').classList.contains('is-me-spill') ? row : 0);
+    const th = Math.min((full * .96 - RIM * 2) / (2 + INK * 1.8), ((full - row) * .96 - RIM * 2) / (2 + INK));   // 平时花色至少九成大；挤到第二行时至少五成
+    const k = Math.max(.84, Math.min(max, Math.floor(th / 1.44 / u * 50) / 50));
+    if (u !== u0 || Math.abs(k - k0) > .03) { k0 = k; u0 = u; if (k < max) st.setProperty('--tu', 'calc(var(--u) * ' + k + ')'); else st.removeProperty('--tu'); }
+    const a = c.querySelector('.gz-slot-2'), b = c.querySelector('.gz-slot-0'), gap = b.offsetTop - a.offsetTop - a.offsetHeight;
+    st.setProperty('--lds', gap > 0 ? Math.max(.25, Math.min(1, (gap / 2 - RIM) / (INK * a.offsetHeight))).toFixed(3) : 1);
   }
   const later = () => { if (!raf) raf = requestAnimationFrame(paint); };
   // B：{ app, seats, bar（左上那一格）, match(), scores() }
   function table(B) {
     const m = B.match(), on = !!(m && m.team);
     B.app.classList.toggle('gztm-on', on);
+    if (tb) roomy();
     if (!on) return;
     if (!tb) {
       tb = B;
       board = document.createElement('button');
       board.type = 'button'; board.className = 'gztm-sb'; board.setAttribute('aria-label', '两队总分');
-      board.innerHTML = NAME.map((t, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + t + '</span><b class="gz-num">0</b>').join('');
+      const walk = ((root.GongzhuPig || {}).flat || {}).walk;
+      board.innerHTML = '<span class="is-us">' + NAME[0] + '<b class="gz-num">0</b></span><div class="gztm-way"><u></u><u></u><i>' + (walk ? '<svg viewBox="0 0 160 121" aria-hidden="true">' + walk('happy') + '</svg>' : '') + '</i></div><span><b class="gz-num">0</b>' + NAME[1] + '</span>';
+      B.app.querySelector('.gz-topbar').after(board);
       board.addEventListener('click', B.scores);
-      B.bar.appendChild(board);
       const ob = new MutationObserver(later);
       B.seats.forEach((el) => ob.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-v'] }));
+      const ro = root.ResizeObserver && new ResizeObserver(roomy);
+      if (ro) ['.gz-center', '.gz-slot-0'].forEach((q) => ro.observe(B.app.querySelector(q)));   // 桌心变高变矮、牌面大小变了
+      roomy();
+      new MutationObserver((l) => l.forEach((x) => x.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('gz-fxpop')) yieldTo(n); }))).observe(B.app, { childList: true });
     }
     paint();
   }

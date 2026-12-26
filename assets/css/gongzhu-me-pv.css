@@ -697,6 +697,9 @@
 .gzrl-pill b { transition: color .4s; } .gzrl-pill.is-low b { color: #b4392c; } .gzrl .is-ok .gzrl-pill b { color: #1d1b18; }
 .gzrl-pill.is-pop { animation: gzme-pop 0.4s ease-out; }
 .gzrl-bar .r { position: relative; flex: none; display: flex; align-items: center; gap: 5px; margin-left: -14px; padding: 0 16px 0 28px; font-size: 14px; font-weight: 600; white-space: nowrap; color: #6d2b20; background: #f1d5c9; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); transition: background .5s, color .5s; }
+.gzrl-bar .r .gzme-coin { width: 18px; height: 18px; margin: 0 -1px 0 1px; }
+@media (max-width: 379px) { .gzrl-bar .r:has(.gzme-coin) { gap: 4px; padding: 0 11px 0 24px; font-size: 13px; } .gzrl-bar .r .gzme-coin { width: 16px; height: 16px; } }
+.gzrl-bar .r.is-long:has(.gzme-coin) { gap: 3px; padding: 0 10px 0 22px; font-size: 12px; }   /* 名目长的（月亮猪鼻牌背）小一号，不碰左边的余额 */
 .gzrl-bar .r b { font: 700 17px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzrl .is-ok .gzrl-bar .r { color: #4a3408; background: #e2b95c; }
 .gzrl-tasks { width: 100%; text-align: left; }
