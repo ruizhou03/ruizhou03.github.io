@@ -11,7 +11,7 @@
 body.gz-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
 /* 不许缩放（照百变小咪）：手机上双击放大、双指一捏牌桌就歪。只留上下左右滑动；视口和双指手势在页面开头也锁了。
    touch-action 对子元素「取交集」，挂在 html / body 上就管住整页；连点按钮照样每下都算 */
-body.gz-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body.gz-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }   /* !important：微信「字体大小」是直接写在 body 上的，不加盖不住，商店的键会断字 */
 html:has(body.gz-fullscreen) { touch-action: pan-x pan-y; }   /* 单独一条：不认 :has 的老内核只丢这一条 */
 /* 手机上点一下，浏览器会自己在被点的东西上盖一块方方的灰底闪一下（2026-12-24 用户：商店里点外观时的灰框）。这个值会往下传，写在 body 上全游戏都不闪；
    按下去的反应由各处自己的 :active / 选中样子给；没写 :active 的，由下面「按下去」统一给 */

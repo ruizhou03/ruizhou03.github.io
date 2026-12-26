@@ -72,6 +72,7 @@
   function mine() {
     if (PV) return true;
     if (old) return false;
+    if (raw('gzacct.lost')) return false;   // 老玩家的存档被清了、还没登回来：不当新人
     const St = root.GongzhuStats, nb = read('gz.nb.v1');
     if (!St || !St.newborn || !(St.newborn(read(COINS), read('gz.stats.v1')))) { old = true; return false; }
     return !(nb && nb.got && Object.keys(nb.got).length);   // 三天版里领过奖的：照三天版做完

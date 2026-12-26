@@ -312,12 +312,6 @@
    *   点了准备只写「已准备…」、不列名字；「分数」里点开某一局，和每局结算页同一套行（showRoundCard） */
   const GZNM6 = new URLSearchParams(location.search).get('gznm6') !== '0';
   if (GZNM6) document.documentElement.classList.add('gznm6');
-  // 2026-12-14 用户：联机两局之间的规则小牌「不设终点」（旗杆 + 虚线箭头）看不懂，要参考「不限时」用 ∞ 元素。预览 ?gzinf=a|b|c：
-  // a 终点旗上不画黑白格、画一道红 ∞；b 光旗杆、旗的位置飘一道红 ∞；c 不要旗杆，整张一道墨色大 ∞
-  // 12-14 用户选 a，已默认（?gzinf=0 回旧的旗杆 + 虚线箭头）
-  // ?gzendic=b（2026-12-16 用户，预览）：终点小牌的旗面按终点变——到 −1000 = 红色向下箭头、到 ±1000 = 上下双箭头、打满 10 局 = 「10」、不设终点 = ∞（原样）
-  const GZENDIC = new URLSearchParams(location.search).get('gzendic') !== '0';   // 2026-12-16 用户说上线：默认开，?gzendic=0 回旧（三面都是黑白格旗）
-  const GZINF = new URLSearchParams(location.search).get('gzinf') === '0' ? '' : 'a';   // 2026-12-15 落选的 b / c 已删
   /* 2026-12-23 用户：联机房间里点规则小牌弹出来的设置卡片太丑（四格的终点塞在药丸框里，成了两头大圆角的格子表）。
    * 选项就是桌上那种规则小牌，点中的那张上色、翘起来，选什么桌上就摆什么（用户 12-23 选定上线）。
    * 等人页改规则 / 两局之间改规则 / 别人看规则 / 「房主修改了规则」四处一起换（rulePick / ruleShow / ruleDiff）。?gzrs=0 回旧 */
@@ -641,7 +635,10 @@
     if (match.tutorial || match.online || match.demo || match === soloDropped) return;   // 左滑清掉的那盘不再存回去（2026-12-22 边界排查：进一次联机它又回来了）
     if (soloStale(match)) { catchUp(match); return; }
     if (writeJSON(keyOf(match.team), { v: VERSION, match })) keptSeeds.add(match.seed);
+    else tellFull();
   }
+  let saveTold = false;   // 一次打开只说一遍：整盘存不进、猪币记不上（payOr）常常一起来，别连弹两个
+  function tellFull() { if (saveTold) return; saveTold = true; notice({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }
   /* 同一盘开在两个标签页（2026-12-22 边界排查）：另一页可能已经打到更后面、打完、或换了新的一盘，这一页手里的就旧了——以存档为准，
    * 旧的既不接着打、也不盖回去。只在这一页确实存成过 / 读出过这一盘时才拿存档来比（存不进本机时存档是老的，不能信） */
   const keptSeeds = new Set();
@@ -3413,7 +3410,7 @@
   function payOr(n, why, r) {
     if (mePv.pay(n, why, r) !== false) return;
     (match.econ.owe = match.econ.owe || []).push([n, why, r]);
-    if (match.econ.owe.length === 1) notice({ kind: 'say', title: '未能保存', note: '手机空间不足' });
+    tellFull();
   }
   function payOwed(m) {   // 记上一笔就划掉一笔，返回有没有记上的
     const l = (m && m.econ && m.econ.owe) || [], n = l.length;
@@ -4757,8 +4754,7 @@
     return can ? '<button type="button" class="gzv-rules is-host" data-nb="rules" aria-label="改规则（' + esc(aria) + '）">' + inner + '</button>'
       : '<div class="gzv-rules" role="img" aria-label="' + esc(aria) + '">' + inner + '</div>';
   }
-  /* 规则小牌（照百变小咪大厅的规则小牌）：限时 = 秒表，红扇形按秒数走（不限时 = 空表盘里一道 ∞ 形的发条）；终点 = 黑白格终点旗，
-   * 「不设终点」旗杆上没有旗、只一条往前的路 */
+  /* 规则小牌（照百变小咪大厅的规则小牌）：限时 = 秒表，红扇形按秒数走（不限时 = 空表盘里一道 ∞ 形的发条）；终点 = 红旗，旗上写 −1000 / ±1000 / 10 / ∞ */
   function ruleCardSvg(k, cfg) {
     const INK = '#1d1b18', RED = '#b4392c', CREAM = '#fffdf8';
     let s;
@@ -4788,27 +4784,19 @@
         '<circle cx="50" cy="50" r="6.5" fill="' + ink + '"/>' +
         (on ? '' : '<path d="M28 84 72 16" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');
     } else {
-      const none = k === 'end' && cfg.rules.end === 'none';
-      s = '<path d="M30 88V14" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
-      // 见 GZINF：「不设终点」用「不限时」那道 ∞（同一条路径，挪位置 / 缩放）
-      const inf = (cx, cy, k, col, w) => '<path transform="translate(' + cx + ' ' + cy + ') scale(' + k + ') translate(-50 -56)" d="M50 56c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9Z" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round"/>';
-      const flag = '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
-      const e = cfg.rules.end, W = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
-      // 2026-12-16 用户：旗上直接写 −1000 / ±1000（旗面加宽；正负号画成线，数字用自带的 GZ Num，各系统一样）
-      const wide = '<path d="M21 14h76v38H21Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
-      const num = '<text x="66" y="41.5" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="23" textLength="42" lengthAdjust="spacingAndGlyphs" style="font-variant-numeric:lining-nums" fill="' + RED + '">1000</text>';
-      // 写数字的两面旗面宽：旗杆挪到左边（x 18），旗面 21–97，数字四周留白（2026-12-16 用户嫌撑满）
-      if (GZENDIC && (e === 'lose1000' || e === 'pm1000')) s = '<path d="M18 88V14" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
-      if (GZENDIC && e === 'lose1000') s += wide + '<path d="M31.5 33h10" ' + W + ' stroke="' + RED + '" stroke-width="4.5"/>' + num;
-      else if (GZENDIC && e === 'pm1000') s += wide + '<path d="M36.5 22.5v11M31.5 28h10M31.5 41h10" ' + W + ' stroke="' + RED + '" stroke-width="4"/>' + num;
-      else if (GZENDIC && e === 'rounds10') s += flag + '<path d="M44 26l4-3.5v20" ' + W + ' stroke="' + INK + '" stroke-width="5.5"/><ellipse cx="63" cy="33" rx="6.5" ry="10" fill="none" stroke="' + INK + '" stroke-width="5.5"/>';
-      else if (none && GZINF === 'a') s += '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + inf(56, 33, 0.82, RED, 6.5);
-      else s += none
-        ? '<path d="M44 70q14-22 40-30" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/><path d="M76 34l10 5-8 8" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
-        : '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
-          '<path d="M33 16h11.5v8.5H33ZM56 16h11.5v8.5H56ZM44.5 24.5H56V33H44.5ZM67.5 24.5H79V33H67.5ZM33 33h11.5v8.5H33ZM56 33h11.5v8.5H56ZM44.5 41.5H56V50H44.5ZM67.5 41.5H79V50H67.5Z" fill="' + INK + '"/>';
-      // 旗子偏右画的（旗杆在左）：整面旗挪到牌正中（2026-12-24 用户：图标要正）
-      s = '<g transform="translate(' + (GZENDIC && (e === 'lose1000' || e === 'pm1000') ? -7 : -4) + ' -1)">' + s + '</g>';
+      // 终点（2026-12-26 用户：黑框奶白旗「有点丑」）：四面同一种飘着的红旗、木旗杆，和盘终插的那面一样；字写在旗上（12-16 用户），用自带的 GZ Num，各系统一样。
+      // 写 1000 的旗面宽、旗杆靠左，另外两面窄一点；整面旗在牌正中（12-24 用户：图标要正）
+      const e = cfg.rules.end, big = e === 'lose1000' || e === 'pm1000', x = big ? 11 : 21, DEEP = '#7d221a', WOOD = '#6b3d22';
+      const line = (c, w, d) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      const num = (cx, y, size, t) => '<text x="' + cx + '" y="' + y + '" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="' + size + '"' + (big ? ' textLength="55" lengthAdjust="spacingAndGlyphs"' : '') + ' style="font-variant-numeric:lining-nums" fill="' + CREAM + '">' + t + '</text>';
+      const cloth = big ? 'M12 20C27 13 39 25 55 20S83 14 94 19V59C81 54 69 63 53 60S27 53 12 60Z' : 'M22 18C34 11 46 23 58 18S76 14 84 17V57C76 53 66 61 56 58S36 51 22 58Z';
+      s = '<path d="' + cloth + '" fill="' + RED + '"/>' + line(DEEP, 3.2, cloth) + line(WOOD, 6, 'M' + x + ' 12V90') + line('#c08a50', 2.4, 'M' + x + ' 12V90') +
+        '<circle cx="' + x + '" cy="11" r="5" fill="#e3b45a" stroke="' + WOOD + '" stroke-width="2.6"/>' +
+        (e === 'lose1000' ? line(CREAM, 5, 'M20 40h9') + num(62, 48.5, 25, '1000')
+          : e === 'pm1000' ? line(CREAM, 4.4, 'M24.5 31v10M19.5 36h10M19.5 46h10') + num(62, 48.5, 25, '1000')
+          : e === 'rounds10' ? num(54, 49, 32, '10')
+          // 「不设终点」= 「不限时」那道 ∞（同一条路径）
+          : '<path transform="translate(53 38) scale(1.02) translate(-50 -56)" d="M50 56c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9Z" fill="none" stroke="' + CREAM + '" stroke-width="6" stroke-linejoin="round"/>');
     }
     // width / height 写死一个小尺寸：样式表万一没下来，也只是一枚小图标，不会撑成整块（有样式时被 CSS 覆盖）
     return '<svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true">' + s + '</svg>';
@@ -4818,14 +4806,17 @@
   /* 见 GZRS。改规则：一组一排小牌，组和组之间是开局单那种细线夹图标；看规则：三张摆开；改了什么：旧牌 → 新牌 */
   const ruleOne = (k, v) => ruleCardSvg(k, { turnSec: k === 'turnSec' ? v : 0, team: k === 'mode' && v ? 1 : 0, rules: { [k]: v } });
   const ruleFace = (k, v, t, cls) => '<span class="gzrs-c' + (cls ? ' ' + cls : '') + '"><i class="gzv-mc is-' + k + '">' + ruleOne(k, v) + '</i><small>' + esc(t) + '</small></span>';
+  // 「玩法」和一局里的规则之间一道分割线（2026-12-26 用户，照百变小咪）：弹窗里玩法单占最上面一截，等人页 / 看规则那排是一道竖线
+  const ruleSep = (k) => (k === 'mode' ? '<i class="gzrs-sep" aria-hidden="true"></i>' : '');
   function rulePick(rows, draft) {
-    return '<div class="gzrs-pick' + (rows.length > 3 ? ' is-m' : '') + '">' + rows.map(([k, label, opts]) =>
-      '<div class="gzrs-sec"><div class="gzl-sec" aria-hidden="true"><svg viewBox="0 0 24 24">' + CHIP_IC[k] + '</svg></div>' +
+    const m = rows[0][0] === 'mode';
+    return '<div class="gzrs-pick' + (m ? ' is-m' : '') + '">' + rows.map(([k, label, opts]) =>
+      '<div class="gzrs-sec is-' + k + '">' + (k === 'mode' ? '' : '<div class="gzl-sec" aria-hidden="true"><svg viewBox="0 0 24 24">' + CHIP_IC[k] + '</svg></div>') +
       '<div class="gzrs-row is-n' + opts.length + '" role="group" aria-label="' + label + '">' + opts.map(([v, t], i) =>
         '<button type="button" class="gzrs-o" data-rk="' + k + '" data-ri="' + i + '" aria-pressed="' + (cfgVal(draft, k) === v) + '">' +
         ruleFace(k, v, t) + '</button>').join('') + '</div></div>').join('') + '</div>';
   }
-  const ruleShow = (rows, cfg) => '<div class="gzrs-show">' + rows.map(([k, , opts]) => ruleFace(k, cfgVal(cfg, k), cfgText(cfg, k, opts))).join('') + '</div>';
+  const ruleShow = (rows, cfg) => '<div class="gzrs-show">' + rows.map(([k, , opts]) => ruleFace(k, cfgVal(cfg, k), cfgText(cfg, k, opts)) + ruleSep(k)).join('') + '</div>';
   const ruleDiff = (rows, a, b) => rows.map(([k, , opts]) => '<div class="gzrs-diff">' + ruleFace(k, cfgVal(a, k), cfgText(a, k, opts), 'is-old') +
     '<i class="gzl-arrow" aria-label="改成">→</i>' + ruleFace(k, cfgVal(b, k), cfgText(b, k, opts)) + '</div>').join('');
 
@@ -4986,7 +4977,7 @@
   }
 
   /* 规则说明跟着本盘的规则开关走 */
-  function rulesHtml(rules, team) {   // team = 组队的盘（match.team）：单机写着打几局 n，联机看房间的终点
+  function rulesHtml(rules, team, n) {   // team = 组队的盘（match.team）：单机写着打几局 n，联机看房间的终点；n = 单机经典这一盘打几局（rules.end 恒为 none，不能照它写「不设终点」）
     const lead = rules.leader === 'spade2'
       ? '每局都由有 ♠2 的人先出' + (rules.spadeTwoFirst ? '，第一张必须打 ♠2' : '') + '。'
       : '第一局有 ♠2 的人先出' + (rules.spadeTwoFirst ? '，第一张必须打 ♠2' : '') + '；之后由上局吃到猪的人先出，领什么都行。';
@@ -5005,7 +4996,7 @@
       rounds10: '打满 10 局，这一盘结束。',
       none: '不设终点，一直累计下去。',
     }[rules.end];
-    const one = !team ? end + '分最低的人当猪，并列都是。'
+    const one = !team ? (n ? '打满 ' + n + ' 局，这一盘结束。' : end) + '分最低的人当猪，并列都是。'
       : '坐对面的两家是一队，分数相加。' + (team.n ? '打满 ' + team.n + ' 局，这一盘结束。' : end.replace('有人累计', '一队累计')) + '总分高的一队获胜。';
     return '<dl class="gz-rules">' +
       '<dt>出牌</dt><dd>四人各 13 张。' + lead + '每一轮第一张出的牌决定这一轮的花色：如果你手里有这个花色，就必须出这个花色的牌；没有才可以出任意一张（叫「垫牌」）。出了这一轮花色里最大一张的人赢下这一轮，收走这一轮的牌，下一轮由他先出。</dd>' +
@@ -5016,15 +5007,15 @@
       '<dt>一盘</dt><dd>' + one + '</dd></dl>';
   }
   // 规则里点名的牌（♠2、猪 ♠Q、羊 ♦J、变压器 ♣10、♥A）直接画成小牌，和新手教程里一样
-  function rulesWithCards(rules, team) {
-    return inlineCards(rulesHtml(rules, team).replace(/([♠♥♦♣])(10|[2-9JQKA])/g, '{$1$2}'));
+  function rulesWithCards(rules, team, n) {
+    return inlineCards(rulesHtml(rules, team, n).replace(/([♠♥♦♣])(10|[2-9JQKA])/g, '{$1$2}'));
   }
 
   function showRules() {
     const tutOk = !match.online;
     const ic = (k) => (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS[k] + '</svg>' : '');
     openDialog((ICON_B ? '<h2 class="gz-h-x">拱猪规则<button type="button" class="gz-x" data-close data-autofocus aria-label="关上"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>' : '<h2>拱猪规则</h2>') +
-      rulesWithCards(match.rules, match.team) +
+      rulesWithCards(match.rules, match.team, !match.online && !match.tutorial && match.econ && !match.econ.early ? match.econ.n : 0) +
       ((tutOk || !ICON_B) ? '<div class="gz-actions">' + (tutOk ? '<button type="button" class="gz-btn" data-act="tutorial">' + ic('tutorial') + '新手教程</button>' +
         '<button type="button" class="gz-btn" data-act="tut-adv">' + ic('advtut') + '明牌教程</button>' : '') +
       (ICON_B ? '' : '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button>') + '</div>' : ''),
@@ -5052,7 +5043,7 @@
     ['allHeartsPig', '全红时的猪', [['slam', '大满贯才变正'], ['hearts', '全红就变正'], ['manjuan', '猪羊满圈'], ['swap', '猪羊变色']]],
     ['doublerAlone', '单吃变压器', [[0, '不加分'], [50, '+50']]],
     ['expose', '明牌', [[true, '可以明牌'], [false, '不明牌']]],
-    ['end', '一盘结束', [['lose1000', '有人到 −1000'], ['pm1000', '有人到 ±1000'], ['rounds10', '打满 10 局'], ['none', '不设终点']]],
+    ['end', '一盘结束', [['lose1000', '−1000'], ['pm1000', '±1000'], ['rounds10', '10 局'], ['none', '不设终点']]],
   ];
 
   // 「再来一盘」「重开一盘」沿用这一盘的难度：开局单上点过别的难度、却又点「继续对局」的，不会打完莫名其妙换了场、门票也跟着变（2026-12-25）
@@ -8722,7 +8713,7 @@
   function lobbyCards(box, st, host) {
     const cfg = Object.assign({}, st.config, { rules: R.normalizeRules(st.config.rules) });
     const items = ruleRows(cfg).map(([k, label, opts]) => [k, label, cfgText(cfg, k, opts)]);
-    const html = items.map(([k, , t]) => '<span class="gzv-rc"><i class="gzv-mc is-' + k + '">' + ruleCardSvg(k, cfg) + '</i><small>' + esc(t) + '</small></span>').join('');
+    const html = items.map(([k, , t]) => '<span class="gzv-rc"><i class="gzv-mc is-' + k + '">' + ruleCardSvg(k, cfg) + '</i><small>' + esc(t) + '</small></span>' + ruleSep(k)).join('');
     let el = box.querySelector('.gzl-rules');
     if (!el) {
       el = document.createElement('button');
@@ -9020,10 +9011,9 @@
   const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI)
     .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '不明牌']]]] : []);   // ?gzexp=b：明牌也是房间规则，房主改
   /* 组队（2026-12-26）：房间设置多一样 cfg.team，1 = 组队、0 = 各打各的（经典），最上面一行选玩法。其余几行两种玩法一样，
-   * 只是组队的 −1000 / ±1000 看两队总分（用户 12-26：终点要和经典一样能选）。老服务器的房间没有这一项：不出「玩法」那一行，一切照旧 */
+   * 只是组队的 −1000 / ±1000 看两队总分（用户 12-26：终点要和经典一样能选；底下的字精简成「−1000」，不再写「有人到 / 一队到」）。老服务器的房间没有这一项：不出「玩法」那一行，一切照旧 */
   const MODE_ROW = ['mode', '玩法', [[0, '经典'], [1, '组队']]];
-  const TEAM_RULE_ROWS = ROOM_RULE_ROWS.map((r) => (r[0] === 'end' ? [r[0], r[1], r[2].map(([v, t]) => [v, t.replace('有人到', '一队到')])] : r));
-  const ruleRows = (cfg) => (TM && HOME_B && cfg.team != null ? [MODE_ROW] : []).concat(TM && cfg.team ? TEAM_RULE_ROWS : ROOM_RULE_ROWS);
+  const ruleRows = (cfg) => (TM && HOME_B && cfg.team != null ? [MODE_ROW] : []).concat(ROOM_RULE_ROWS);
   const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : k === 'mode' ? cfg.team | 0 : cfg.rules[k]);
   function cfgSet(cfg, k, v) { if (k === 'turnSec') cfg.turnSec = v; else if (k === 'mode') cfg.team = v; else cfg.rules[k] = v; }
   const ruleChanged = (a, b) => ruleRows(b).filter(([k]) => cfgVal(a, k) !== cfgVal(b, k));   // 改了哪几行
@@ -9032,14 +9022,19 @@
    * 进别人的房间不算；下次我开房就照这份开，没设过就照旧用默认。键名 gz. 开头，跟着存档备份 → 登录了换设备也在。?gzrmb=0 关 */
   const ROOMCFG_KEY = 'gz.roomcfg.v1';
   const GZRMB = !/[?&]gzrmb=0/.test(location.search);
+  /* 没挑过终点时：经典 −1000、组队 ±1000（2026-12-26 用户；组队打到 −1000 太久，七成多的盘 40 局还打不完）。
+   * 挑过的跟着走；停在默认上的算没挑过，换了玩法就用新玩法的默认，所以存的时候要连玩法一起记 */
+  const endDefault = (team) => (team ? 'pm1000' : 'lose1000');
+  const endFor = (end, was, team) => (end === endDefault(was) ? endDefault(team) : end);
   function rememberRoomCfg(draft) {
     if (!GZRMB) return;
     const rules = {};
     ROOM_RULE_ROWS.forEach(([k]) => { if (k !== 'turnSec' && draft.rules[k] !== undefined) rules[k] = draft.rules[k]; });
-    writeJSON(ROOMCFG_KEY, { turnSec: draft.turnSec | 0, rules });
+    writeJSON(ROOMCFG_KEY, { turnSec: draft.turnSec | 0, team: draft.team ? 1 : 0, rules });
   }
   function myRoomCfg() {
     const base = { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0, team: teamOn() ? 1 : 0 };   // 主页面停在哪张玩法牌，开出来就是哪种
+    base.rules = Object.assign({}, base.rules, { end: endFor(base.rules.end, 0, base.team) });
     const sv = GZRMB ? readJSON(ROOMCFG_KEY) : null;
     if (!sv || typeof sv !== 'object') return base;
     const out = { rules: Object.assign({}, base.rules), turnSec: base.turnSec, team: base.team };
@@ -9047,7 +9042,7 @@
     ROOM_RULE_ROWS.forEach(([k, , opts]) => {
       if (k === 'turnSec' || !sv.rules || !opts.some(([v]) => v === sv.rules[k])) return;
       if (k === 'expose' && !GZEXP) return;
-      out.rules[k] = sv.rules[k];
+      out.rules[k] = k === 'end' ? endFor(sv.rules.end, sv.team, base.team) : sv.rules[k];
     });
     return out;
   }
@@ -9098,11 +9093,16 @@
         if (GZRS && HOME_B) d.classList.add('gzrs-dlg');
         d.classList.add('gz-edit-rules');   // 开着（或正在保存）时先不自动开局，见 lobbyReady；关掉再看一次大家是不是都准备好了
         d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); redrawLobby(); });
+        let endPicked = false;   // 这次自己点过终点：换玩法就不动它
         d.querySelectorAll('[data-rk]').forEach((b) => b.addEventListener('click', () => {
-          const k = b.dataset.rk;
+          const k = b.dataset.rk, was = draft.team;
           cfgSet(draft, k, ruleRows(draft).find((x) => x[0] === k)[2][+b.dataset.ri][0]);
           d.querySelectorAll('[data-rk="' + k + '"]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-          if (k === 'mode') ruleRows(draft).find((x) => x[0] === 'end')[2].forEach(([, t], i) => { d.querySelector('[data-rk="end"][data-ri="' + i + '"] small').textContent = t; });   // 「有人到」⇄「一队到」
+          if (k === 'end') endPicked = true;
+          if (k === 'mode' && !endPicked) {
+            draft.rules.end = endFor(draft.rules.end, was, draft.team);
+            d.querySelectorAll('[data-rk="end"]').forEach((x, i) => x.setAttribute('aria-pressed', String(ROOM_RULE_ROWS.find((r) => r[0] === 'end')[2][i][0] === draft.rules.end)));
+          }
         }));
         d.querySelector('[data-act="save"]').addEventListener('click', (e) => {
           const b = e.currentTarget;

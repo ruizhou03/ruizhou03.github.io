@@ -812,7 +812,8 @@
      * 键上先跳三个点，再变灰写「余额不足」，弹窗收掉，换成「猪币不够了」。开通 / 续费会员也一样（同日用户「四种都改」）：
      * 商店那条、会员中心、各卡待遇的键照常是「开通」，续费窗里几档都能选，到弹窗里按下那颗键才知道不够 */
     function tryLack(m, shut, why, need) {
-      const b = m.querySelector('[data-k="yes"]'), P = root.GZPop, step = (t, f) => setTimeout(() => { if (m.isConnected) f(); }, t);
+      const b = m.querySelector('[data-k="yes"]'), P = root.GZPop, step = (t, f) => setTimeout(() => { if (m.isConnected && !m.matches('.is-out')) f(); }, t);
+      m.addEventListener('click', (e) => { if (!m.matches('.is-out') && (e.target === m || e.target.closest('[data-k="no"]'))) shut(); });   // 跳着点的这一秒多也能反悔
       m.classList.add('is-try'); if (P && P.dots) P.dots(b, true);
       step(950, () => {
         if (P && P.dots) P.dots(b, false);
@@ -1052,9 +1053,9 @@
       paint();
       const shut = () => { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); };
       // 刚弹出来的 0.6 秒不认点按：「续费 · 总价」正好盖在刚点的那颗「续费会员」上，连点两下第二下会直接扣猪币（2026-12-26 排查）
-      let up = performance.now();
+      let up = performance.now(), hit = -1e9;
       m.addEventListener('click', (e) => {
-        if (performance.now() - up < 600) return;
+        const t = performance.now(); if (t - up < 600 || t - hit < 350) { hit = t; return; }   // 一直狂点也不算，停下来再点才算
         const o = e.target.closest('.gzsh-rn-o'), k = e.target.closest('[data-k]');
         if (m.matches('.is-try')) return;
         if (o && !o.disabled && !m.matches('.is-pay')) { sel = +o.dataset.i; paint(); return; }
@@ -1514,7 +1515,7 @@
           paintShop(); return;
         }
         if (!a) return;
-        if (a.dataset.act === 'close') { demoStop(); shop.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { if (shop) { shop.remove(); shop = null; } }, 320); return; }
+        if (a.dataset.act === 'close') { demoStop(); const s = shop; s.classList.remove('is-on'); if (vc) paintVc(); setTimeout(() => { s.remove(); if (shop === s) shop = null; }, 320); return; }   // 只收自己这一张：滑出去的 0.3 秒里又点了「商店」，新开的那张不能跟着没
         const c1 = a.dataset.cat || tab;   // 这颗键是给哪一类的（搭配时可能是别的分类里挑的那件）
         if (a.dataset.act === 'use') { wearAll({ [c1]: picked(c1) || d.use[c1] }); return; }
         if (a.dataset.act === 'useset') { wearAll(Object.fromEntries(owned().map((c) => [c, picked(c)]))); return; }
@@ -1532,6 +1533,15 @@
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));
       if (tab === 'emo') demoT = setTimeout(demoRun, 360);   // 页滑进来以后再演
     }
+
+    // 电脑上按 Esc：和别的整页一样，从最上面那层开始一层层收（确认窗、全屏预览、商店、会员中心）
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !(shop || vc)) return;
+      const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2), top = h && h.closest('.gzsh-cf, .gzsh-rn, .gzsh-full, .gzmp');
+      if (!top || !(shop && shop.contains(top) || vc && vc.contains(top)) || top.querySelector('.gz-notice')) return;
+      e.stopPropagation();
+      const x = top.matches('.gzsh-cf, .gzsh-rn') ? top : top.querySelector('.gzmp-x'); if (x) x.click();
+    }, true);
 
     // 清本机商店存档：?gzshopreset=1（只在 localhost）
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]gzshopreset=1/.test(location.search)) { localStorage.removeItem(KEY);   /* 只在本机调试用 */ location.replace(location.href.replace(/[?&]gzshopreset=1/, '')); }
