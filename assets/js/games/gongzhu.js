@@ -7307,6 +7307,7 @@
       if (m) { const fill = (t) => (t || '').replace('$1', m[1] || ''); n = { kind, title: fill(title), note: fill(note), self }; break; }
     }
     if (!n) n = { kind: 'say', title: text, note: '' };
+    if (typeof text !== 'object') n.room = online;   // 在哪间房里说的：离开那间房就不用再说了（见 dropRoomNotices）
     if (n.note === '手机空间不足') n = Object.assign({}, n, { note: whyFull() });
     if (n.kind === 'net' && netCard.on) return;   // 已经盖着「正在重新连接」：同一件事不说两遍
     if (noticeQ.some((x) => x.title === n.title) || (noticeEl && !noticeEl.hidden && noticeEl.dataset.t === n.title)) return;
@@ -7332,6 +7333,7 @@
     }
     noticeEl.dataset.t = n.title;
     noticeEl.dataset.self = n.self ? '1' : '';
+    noticeEl.room = n.room;
     noticeEl.innerHTML = '<div class="gz-dialog gz-sub is-cf' + (n.self ? ' is-note' : '') + '" role="alertdialog" aria-modal="true" tabindex="-1">' + noticeArt(n.kind) + '<h2>' + esc(n.title) + '</h2>' +
       (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn' + (n.go ? '' : ' gz-btn-primary') + '" data-ok>知道了</button>' +
         (n.go ? '<button type="button" class="gz-btn gz-btn-primary" data-go>' + esc(n.go[0]) + '</button>' : '') + '</div>') + '</div>';
@@ -7352,6 +7354,11 @@
     if (noticeEl.off) noticeEl.off();
     if (els.mask.hidden && (!subMask || subMask.hidden)) resumeClock();
     pumpNotice();
+  }
+  // 走了 / 被请离：房间里说的那几句（「已进入观战」「该座位已有人」……）收掉，不然它盖在主页面上，把为什么出来的那句挡在后面（2026-12-26 刁钻测试）
+  function dropRoomNotices(my) {
+    for (let i = noticeQ.length - 1; i >= 0; i--) if (noticeQ[i].room === my) noticeQ.splice(i, 1);
+    if (noticeEl && !noticeEl.hidden && noticeEl.room === my) closeNotice();
   }
   /* 「正在重新连接」：联机时连丢两次对时（约 6 秒）才出，连上自己收。只在牌桌正中浮一张卡，不压暗、不挡手牌和按钮——
    * 这时选的牌照样能出，会自动重发（actRetry） */
@@ -7598,7 +7605,7 @@
     syncFace(st);
     syncDev();
     onState(st);
-    pollLoop(online);
+    if (online) pollLoop(online);   // 画第一份状态时就发现座位没了（被请离 / 已经离开）：onState 里已经退出来了
   }
 
   function leaveOnline(msg, sendLeave, then, heir) {   // heir = 房主指定的下一个房主（见 askLeave）
@@ -7609,6 +7616,7 @@
     if (sendLeave) NET.leave(my.code, my.token, my.st && my.st.version, heir);
     my.stopped = true;
     online = null;
+    dropRoomNotices(my);
     if (nextBar) nextBar.hidden = true;   // 两局之间那张房号帖 + 两颗键是挂在牌桌上的：走了就收掉，别带进下一个房间
     els.app.classList.remove('gzr2-under');
     if (social) social.clear();
