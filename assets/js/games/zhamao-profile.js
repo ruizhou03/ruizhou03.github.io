@@ -50,7 +50,7 @@
 .zmp-mini .zmw-fish{width:26px;height:16px}
 .zmp-topr{margin-left:auto;display:flex;align-items:center;gap:8px;padding-right:env(safe-area-inset-right,0px)}
 .zmp-top h2{margin:0;font-size:22px;font-weight:900;letter-spacing:.04em}
-.zmp-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.zmp-body{flex:1;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .zmp-in{max-width:760px;margin:0 auto}
 .zmp-card{background:#fffdf8;border:1.5px solid #1d1b18;border-radius:18px;padding:14px;box-shadow:0 3px 0 #1d1b18}
 .zmp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
@@ -274,6 +274,103 @@
 .zmp-ed .act button:active{transform:translateY(2px);box-shadow:none}
 /* 站点登录弹层（auth.html）在游戏页里没有站点的颜色变量：给它一套游戏的 */
 #sa-overlay{--color-bg:#fffdf8;--color-bg-warm:#f3eee3;--color-border:#d9cfbd;--color-muted:#6a6358;--color-light:#8a8274;--color-ink:#1d1b18;--color-text:#1d1b18;--color-highlight:#b4392c;--color-accent:#b4392c;--font-display:ZM Serif,'Songti SC','Noto Serif SC',serif;font-family:system-ui,-apple-system,'PingFang SC',sans-serif}
+/* ?zmmn=b 档案拆页（2026-12-26 照拱猪）：一体整页——顶栏「‹ | 页名 | 余额」，顶上一幕景兼进度，坡线以下白地铺到底，内容直接摆在地上，不再一块块卡片 */
+.zmp.is-b{background:#fffdf8}
+.zmp.is-b .zmp-top{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;background:#f4e4d6;padding-right:calc(env(safe-area-inset-right,0px) + 12px)}
+.zmp.is-b .zmp-top>*{grid-row:1}
+.zmp.is-b .zmp-top>.zmp-x{grid-column:1;justify-self:start}
+.zmp.is-b .zmp-top>h2{grid-column:2;font-size:19px;letter-spacing:.14em;margin-right:-.14em;white-space:nowrap}
+.zmp.is-b .zmp-top>:is(.zmp-mini,.zmp-bal2){grid-column:3;justify-self:end;margin:0}
+.zmp.is-b .zmp-topr{display:none}
+.zmp-bal2{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px 0 9px;border-radius:999px;border:1.5px solid #1d1b18;background:#fffdf8;color:#1d1b18;font:700 16px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;cursor:pointer;box-shadow:0 2px 0 #1d1b18;-webkit-tap-highlight-color:transparent}
+.zmp-bal2[hidden]{display:none}
+.zmp-bal2 .zmw-fish{width:26px;height:16px}
+.zmp-bal2:active{transform:translateY(2px);box-shadow:none}
+.zmp.is-b .zmp-body{padding:0 0 calc(env(safe-area-inset-bottom,0px) + 28px)}
+.zmp-in.zmp-v{max-width:none}
+.zmp-vb{max-width:560px;margin:0 auto;padding:0 20px}
+.zmp-vb.zmp-card{background:none;border:0;box-shadow:none;border-radius:0;padding:0 20px}
+.zsc{position:relative;height:236px;overflow:hidden;-webkit-user-select:none;user-select:none}
+.zsc-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.zsc-sun{position:absolute;right:12%;top:14px;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,#f7c995 0 32%,rgba(247,201,149,.32) 33%,rgba(247,201,149,0) 70%)}
+.zsc-cl{position:absolute;width:58px;height:23px;display:block}
+.zsc-cl.is-s{width:38px;height:15px;opacity:.85}
+.zsc-cl svg,.zsc-tf svg{width:100%;height:100%;display:block}
+.zsc-tf{position:absolute;width:20px;height:10px;margin:-10px 0 0 -10px}
+.zsc-t{position:absolute;left:calc(env(safe-area-inset-left,0px) + 22px);top:6px;display:flex;align-items:baseline;gap:7px;color:#1d1b18;white-space:nowrap}
+.zsc-t small{font:700 17px/1 ZM Serif,'Songti SC','Noto Serif SC',serif}
+.zsc-t b{font:900 62px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:lining-nums}
+.zsc-t i{font:700 22px/1 ZM Num,ZM Serif,Georgia,serif;font-style:normal;color:#8a8275}
+.zsc-bal{display:inline-flex;align-items:center;gap:10px;font:900 50px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums}
+.zsc-bal .zmw-fish{width:54px;height:34px}
+.zsc-bal b{font:inherit}
+.zsc-sub{position:absolute;left:calc(env(safe-area-inset-left,0px) + 23px);top:78px;font:600 14px/1.3 ZM Serif,'Songti SC','Noto Serif SC',serif;color:#6a6358}
+.zsc-sub b{font:700 15px ZM Num,ZM Serif,Georgia,serif;margin-left:4px}
+.zsc-sub b.up{color:#3f7a52}.zsc-sub b.dn{color:#b4392c}
+.zsc-d{position:absolute;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#fffdf8;border:2px solid #d4bfa6;box-sizing:border-box;display:grid;place-items:center}
+.zsc-d.on{width:20px;height:20px;margin:-10px 0 0 -10px;border:0;background:none}
+.zsc-d.on svg{width:20px;height:20px;display:block}
+.zsc-d.nx{border-color:#b4392c;box-shadow:0 0 0 4px rgba(180,57,44,.15)}
+.zsc-pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.zsc-pin i{width:46px;height:46px;border-radius:50%;overflow:hidden;border:1.8px solid #1d1b18;background:#ebe5d8;display:grid;place-items:center;font:900 19px ZM Serif,serif;box-shadow:0 0 0 2.5px #fffdf8}
+.zsc-pin i svg{width:100%;height:100%;display:block}
+.zsc-pin::after{content:'';width:2px;height:12px;background:#1d1b18;border-radius:1px}
+.zsc-end{position:absolute;transform:translate(-50%,-86%)}
+.zsc-fish .zmw-fish{width:58px;height:36px;display:block;filter:drop-shadow(0 3px 2px rgba(29,27,24,.15))}
+.zsc-yarn svg{width:40px;height:40px;display:block}
+.zmv-st{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.zmv-st i{width:64px;height:64px;display:block}
+.zmv-st.is-big i{width:98px;height:98px}
+.zmv-st svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 4px rgba(29,27,24,.16))}
+.zmv-st::after{content:'';width:2.5px;height:14px;background:#6b5a48;border-radius:1px}
+.zmv-stn{position:absolute;transform:translateX(-50%);display:flex;align-items:baseline;gap:5px;font:700 14px ZM Serif,'Songti SC',serif;color:#8a7f70;white-space:nowrap}
+.zmv-stn b{font:700 20px ZM Num,ZM Serif,Georgia,serif;color:#a69c8a}
+.zsc-sec{display:flex;align-items:center;gap:14px;margin:18px 0 12px;font:700 15px ZM Serif,'Songti SC',serif;letter-spacing:.18em;color:#1d1b18}
+.zsc-sec::before,.zsc-sec::after{content:'';flex:1;height:1px;background:#dccfbb}
+.zmp-vb>.zsc-sec:first-child{margin-top:4px}
+.zmp-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:50px;margin:22px auto 0;border-radius:999px;border:1.5px solid #1d1b18;background:#b4392c;color:#fffdf8;font:700 17px/1 ZM Serif,'Songti SC',serif;letter-spacing:.08em;box-shadow:0 3px 0 #1d1b18;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.zmp-go i{display:inline-flex;align-items:center;gap:4px;font:700 16px ZM Num,ZM Serif,Georgia,serif;font-style:normal;letter-spacing:0}
+.zmp-go .zmw-fish{width:28px;height:17px}
+.zmp-go:active{transform:translateY(3px);box-shadow:none}
+.zmp-go.is-done{background:#f3eee3;color:#6a6358;border-color:#d9cfbd;box-shadow:none;font-size:15px;cursor:default}
+.zmp-go.is-done svg{width:18px;height:18px}
+.zmp.is-v-sign [data-zbcard]{display:none}
+.zmp.is-v-task .zmp-vb .zmp-h2 .zb-tktabs{margin:0 auto}
+.zmp.is-v-task .zmp-vb .zmp-h2{justify-content:center;margin:0 0 6px;padding:0;border:0;min-height:0}
+.zmp.is-v-task .zmp-vb .zmp-task{margin-top:0;border-radius:0;border:0;border-bottom:1px solid #ebe3d4;background:none;padding:14px 2px;box-shadow:none}
+.zmp.is-v-task .zmp-vb .zmp-task.is-ready{background:none}
+.zmp-v .zmp-rings{gap:6px}
+.zmp-v .zmp-ring svg{width:min(76px,100%);max-width:none;display:block;margin:0 auto}
+.zmp-v .zmp-ring b{margin-top:4px;font-size:13.5px;white-space:nowrap}
+.zmp-v .zmp-ring b small{margin-left:2px}
+.zmv-sum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.zmv-sum span{display:flex;flex-direction:column;gap:6px;font:600 13px ZM Serif,'Songti SC',serif;color:#6a6358}
+.zmv-sum span+span{border-left:1px solid #e6dccb}
+.zmv-sum b{font:800 24px/1 ZM Num,ZM Serif,Georgia,serif;color:#1d1b18}
+.zmv-next{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:#1d1b18;font:inherit}
+.zmv-next>svg{width:58px;height:58px}
+.zmv-next b{display:block;font:800 17px ZM Serif,'Songti SC',serif}
+.zmv-next small{display:block;margin-top:2px;font:13px ZM Serif,'Songti SC',serif;color:#6a6358}
+.zmv-next em{display:block;height:6px;margin-top:8px;border-radius:3px;background:#ebe5d8;overflow:hidden}
+.zmv-next em i{display:block;height:100%;border-radius:3px;background:#c9932e}
+.zmv-next u{display:block;margin-top:4px;text-decoration:none;font:700 12px ZM Num,ZM Serif,Georgia,serif;color:#8a8275}
+.zmv-next strong{display:inline-flex;align-items:center;gap:3px;font:800 16px ZM Num,ZM Serif,Georgia,serif;color:#a57a1f}
+.zmv-next strong .zmw-fish{width:24px;height:15px}
+.zmv-row{display:grid;grid-template-columns:1fr 22px 1fr 22px 1fr;align-items:start;margin:4px 0 16px}
+.zmv-row button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;color:#a69c8a;font:inherit;-webkit-tap-highlight-color:transparent}
+.zmv-row svg{width:min(70px,100%);height:auto;aspect-ratio:1;display:block;transition:transform .15s}
+.zmv-row button:active svg{transform:scale(.94)}
+.zmv-row b{font:700 14px ZM Serif,'Songti SC',serif;white-space:nowrap}
+.zmv-row small{font:11.5px/1.3 ZM Serif,'Songti SC',serif;text-align:center;color:#b3aa98}
+.zmv-row .got{color:#1d1b18}.zmv-row .got small{color:#6a6358}
+.zmv-row .now b{color:#1d1b18}.zmv-row .now small{color:#a57a1f}
+.zmv-ln{height:4px;margin-top:33px;border-radius:2px;background:#ebe5d8}
+.zmp-v .zmp-led li{padding:10px 0}
+.zmp-v .zmp-yarn{margin-top:16px}
+.zmp-bmask.is-solo{position:fixed;z-index:95;font-family:ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#1d1b18}
+.zmp-bmask.is-solo *{box-sizing:border-box}
+@media(max-width:360px){.zsc-t b{font-size:52px}.zsc-bal{font-size:40px}.zsc-bal .zmw-fish{width:44px;height:28px}.zmv-st.is-big i{width:82px;height:82px}.zmv-st i{width:54px;height:54px}}
+@media(max-height:500px) and (orientation:landscape){.zsc{height:196px}.zsc-t b{font-size:50px}}
 `;
   const BACK = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24.5 6.5 13 20l11.5 13.5" fill="none" stroke="#b4392c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const PEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 2.6l2.8 2.8-7.7 7.7-3.4.6.6-3.4z" fill="none" stroke="#1d1b18" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -471,6 +568,7 @@
   }
 
   function html(p) {
+    if (vw) return viewHtml(p);
     const me = myFace(), FISH = W().FISH, cyc = p.checkin.cycle;
     const k0 = p.checkin.today ? p.checkin.streak - 1 : p.checkin.streak, round0 = k0 - (((k0 % 7) + 7) % 7);
     const week = cyc.map((amt, i) => {
@@ -518,13 +616,13 @@
   }
 
   /* 点自己的头像 / 名字（2026-11-27 用户）：就地弹一张小卡改名换头像，存的路子和牌桌菜单「修改昵称/头像」同一个（ZhamaoTable.setProfile） */
-  function editMe() {
+  function editMe(solo) {
     const T = root.ZhamaoTable, av = AV();
     if (!T || !T.setProfile || !av || !av.HUMAN) return;
     const cur = T.profile ? T.profile() : null;
     let pick = (cur && cur.avatar) || 'cat';
     const m = document.createElement('div');
-    m.className = 'zmp-bmask';
+    m.className = 'zmp-bmask' + (solo ? ' is-solo' : '');   // solo：从主页面菜单点头像改（档案没开着），挂在页面最外层
     const face = (id) => (av.byId[id] ? av.byId[id].svg : '');
     m.innerHTML = '<div class="zmp-ed" role="dialog" aria-label="改名字和头像"><div class="top"><span class="zmp-av" data-face>' + face(pick) + '</span>' +
       '<input data-nick maxlength="12" autocomplete="nickname" aria-label="名字" placeholder="删空就随机起一个" value="' + esc(cur ? cur.nick : myFace().nick) + '"></div>' +
@@ -542,11 +640,164 @@
         if (bad) { err.textContent = bad; err.hidden = false; inp.focus(); return; }
         shut();
         const me = myFace(), h = body && body.querySelector('.zmp-id');
+        if (typeof onEdited === 'function') onEdited();
         if (h) { h.querySelector('.zmp-av').innerHTML = me.face; h.querySelector('.zmp-nick span').textContent = me.nick; }
       }
     });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') card.querySelector('[data-ok]').click(); });
-    el.appendChild(m);
+    (solo ? document.body : el).appendChild(m);
+    if (solo) setTimeout(() => inp.focus(), 50);
+  }
+
+  /* ── ?zmmn=b 档案拆页（2026-12-26，照拱猪「我的」拆开：菜单 zhamao-menu.js 里点进来）──
+   * 签到、任务、流水、战绩、勋章各一整页：不用一块块卡片，顶上一幕景（米色天、坡线、我的头像站在进度上）兼作进度，坡线以下白地铺到底，内容直接摆在地上。
+   * 顶栏：左返回、中间页名、右边余额（流水页没有，大数字就在景里）；点余额进流水，流水点返回回到原来那页原来的位置（vStack）。
+   * 从菜单进的（opts.onBack）点返回 / Esc 关掉时交回菜单；「去完成」那类关掉不交（回主页面）。
+   * 数据、领奖、动画全走原来那套（同一份 html → paint / morph），只是按页摆；内测任务行（zhamao-beta.js）照旧插进 .zmp-week 那张卡 */
+  const ZMMN = /[?&]zmmn=b\b/.test(location.search);
+  const VIEWS = { sign: '签到', task: '任务', led: '流水', stat: '战绩', medal: '勋章' };
+  let vw = '', vStack = [], onBack = null, onEdited = null;
+  const r1 = (n) => Math.round(n * 10) / 10;
+  // 过每个点的光滑曲线（Catmull-Rom），两头各伸出一点、放平
+  function hillPath(P) {
+    const Q = [[-2, P[0][1]]].concat(P, [[102, P[P.length - 1][1]]]);
+    let d = 'M' + Q[0][0] + ' ' + Q[0][1];
+    for (let i = 0; i < Q.length - 1; i++) {
+      const p0 = Q[i - 1] || Q[i], p1 = Q[i], p2 = Q[i + 1], p3 = Q[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += 'C' + [c1, c2, p2].map((q) => r1(q[0]) + ' ' + r1(q[1])).join(' ');
+    }
+    return d;
+  }
+  const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.6" rx="5" ry="4.3" fill="#1d1b18"/><circle cx="6.2" cy="9.6" r="2.2" fill="#1d1b18"/><circle cx="10" cy="6.3" r="2.3" fill="#1d1b18"/><circle cx="14" cy="6.3" r="2.3" fill="#1d1b18"/><circle cx="17.8" cy="9.6" r="2.2" fill="#1d1b18"/></svg>';
+  const CLOUD = '<svg viewBox="0 0 60 24" aria-hidden="true"><path d="M8 22h44a8 8 0 0 0 0-16 11 11 0 0 0-20-3 9 9 0 0 0-15 6A7 7 0 0 0 8 22Z" fill="#fffdf8"/></svg>';
+  const TUFT = '<svg viewBox="0 0 20 10" aria-hidden="true"><path d="M4 10q0-5-2-8M10 10q0-6 1-9M16 10q0-5 2-8" fill="none" stroke="#d9c9b4" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  /* 一幕景。o：pre / big / unit 顶上的大数（pre 前缀小字、unit 后缀）；sub 下面一行；pts 坡线经过的点（x、y 都是 0–100，占整幕的百分比）；
+   * dots 坡上的小圆点 {x,y,c:'on' 已走过（爪印）| 'nx' 下一个（红圈）}；pin 我的头像立在哪；end 坡尽头摆的东西 {x,y,h}；extra 另外叠上去的 */
+  function scene(o) {
+    const P = o.pts && o.pts.length > 1 ? o.pts : [[8, 84], [50, 72], [92, 62]], d = hillPath(P), me = myFace();
+    const at = (x, y) => 'left:' + r1(x) + '%;top:' + r1(y) + '%';
+    let h = '<div class="zsc"><svg class="zsc-bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="zscSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e4d6"/><stop offset="1" stop-color="#f8eee4"/></linearGradient></defs>' +
+      '<rect x="-1" y="-1" width="102" height="102" fill="url(#zscSky)"/><path d="' + hillPath([[0, 70], [26, 57], [52, 66], [78, 54], [100, 60]]) + 'V101H-2Z" fill="#f1e1d3"/>' +
+      '<path d="' + d + 'V101H-2Z" fill="#fffdf8"/><path d="' + d + '" fill="none" stroke="#dcc6ae" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' +
+      '<i class="zsc-sun"></i><i class="zsc-cl" style="right:4%;top:62px">' + CLOUD + '</i><i class="zsc-cl is-s" style="right:36%;top:96px">' + CLOUD + '</i>' +
+      '<i class="zsc-tf" style="' + at(18, 93) + '">' + TUFT + '</i><i class="zsc-tf" style="' + at(57, 90) + '">' + TUFT + '</i><i class="zsc-tf" style="' + at(83, 92) + '">' + TUFT + '</i>' +
+      '<div class="zsc-t">' + (o.pre ? '<small>' + o.pre + '</small>' : '') + '<b>' + (o.big == null ? '' : o.big) + '</b>' + (o.unit ? '<i>' + o.unit + '</i>' : '') + '</div>' +
+      (o.sub ? '<div class="zsc-sub">' + o.sub + '</div>' : '');
+    (o.dots || []).forEach((q) => { h += '<i class="zsc-d' + (q.c ? ' ' + q.c : '') + '" style="' + at(q.x, q.y) + '">' + (q.c === 'on' ? PAW : '') + '</i>'; });
+    if (o.end) h += '<i class="zsc-end" style="' + at(o.end.x, o.end.y) + '">' + o.end.h + '</i>';
+    if (o.extra) h += o.extra;
+    if (o.pin) h += '<span class="zsc-pin" style="' + at(o.pin.x, o.pin.y) + '"><i>' + me.face + '</i></span>';
+    return h + '</div>';
+  }
+  // 沿一段往上走的坡排 n 个点（x0→x1，y0→y1，带一点起伏）
+  const trail = (n, x0, x1, y0, y1) => Array.from({ length: n }, (_, i) => { const k = n > 1 ? i / (n - 1) : 0; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + (i % 2 ? 1.6 : -1)]; });
+  const sec = (t) => '<div class="zsc-sec"><span>' + t + '</span></div>';
+  const OKI = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="#3f7a52" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function viewHtml(p) {
+    const FISH = W().FISH;
+    if (vw === 'sign') {
+      const cal = ZMCAL && p.cal ? calHtml(p) : null, st = cal ? cal.streak : p.checkin.streak, done = !!p.checkin.today;
+      const cyc = (p.cal && p.cal.cycle) || p.checkin.cycle, amt = cyc[((st % 7) + 7) % 7];
+      const r = done ? (((st - 1) % 7) + 7) % 7 + 1 : ((st % 7) + 7) % 7;   // 这一轮七天里走到第几格
+      const T7 = trail(7, 20, 80, 82, 64), P = [[6, 88]].concat(T7, [[92, 60]]);
+      const dots = T7.map(([x, y], i) => ({ x, y, c: i < r ? 'on' : (!done && i === r ? 'nx' : '') }));
+      const pin = r ? { x: T7[r - 1][0], y: T7[r - 1][1] } : { x: 8, y: 87 };
+      const week = cal ? '<div class="zmp-week zmp-cal" aria-label="本月签到">' + cal.grid + '</div>' : '<div class="zmp-week">' + cyc.map((a, i) => '<span class="zmp-day' + (i < r ? ' is-done' : '') + '">' + FISH + a + '</span>').join('') + '</div>';
+      return '<div class="zmp-in zmp-v">' + scene({ pre: '连签', big: st, unit: '天', pts: P, dots, pin, end: { x: 92, y: 60, h: '<span class="zsc-fish">' + FISH + '</span>' } }) +
+        '<div class="zmp-vb">' + week + (done ? '<div class="zmp-go is-done">' + OKI + '今天已签到</div>' : '<button type="button" class="zmp-go" data-ckgo>签到<i>' + FISH + '+' + fmt(amt) + '</i></button>') + '</div></div>';
+    }
+    if (vw === 'task') {
+      // 景里的数（今日 领了几样 / 一共几样）等内测任务行插进来以后照着行数补（taskScene）
+      return '<div class="zmp-in zmp-v">' + taskScene0(0, 0) + '<div class="zmp-vb zmp-card"><div class="zmp-week" hidden></div><div class="zmp-h zmp-h2"></div>' + fwHtml(p) + '</div></div>';
+    }
+    if (vw === 'led') {
+      const pts0 = (p.ledger || []).slice(0, 30).reverse().map((x) => Number(x.bal) || 0);
+      const t0 = localToday(), today = (p.ledger || []).filter((x) => dayKey(x.at) === t0).reduce((a, x) => a + (Number(x.d) || 0), 0);
+      let P = [[8, 80], [50, 74], [92, 70]], pin = { x: 86, y: 71 };
+      if (pts0.length > 1) {
+        const mx = Math.max(...pts0), mn = Math.min(...pts0), n = pts0.length;
+        P = pts0.map((v, i) => [6 + (i / (n - 1)) * 82, 84 - ((v - mn) / (mx - mn || 1)) * 22]);
+        pin = { x: P[n - 1][0], y: P[n - 1][1] };
+      }
+      return '<div class="zmp-in zmp-v">' + scene({ big: '<span class="zsc-bal">' + FISH + '<b data-num>' + fmt(shown(p.bal)) + '</b></span>', sub: '今天 <b class="' + (today > 0 ? 'up' : today < 0 ? 'dn' : '') + '">' + sign(today) + '</b>', pts: P, pin, dots: [] }) +
+        '<div class="zmp-vb">' + sec('明细') + '<div data-led>' + ledHtml() + '</div></div></div>';
+    }
+    if (vw === 'stat') {
+      let G = 0, Wn = 0; MODES.forEach(([k]) => { G += p.modes[k].g; Wn += p.modes[k].w; });
+      // 坡线 = 最近 12 局一路走来（第一名 / 赢了往上，其余往下），我的头像立在最近一局
+      const games = ledItems(p.ledger || []).filter((it) => it.game && it.res).slice(0, 12).reverse();
+      let P, dots = [], pin;
+      if (games.length > 1) {
+        let y = 0; const ys = games.map((it) => (y += (it.res.won || it.res.rank === 1) ? -1 : 0.6));
+        const mx = Math.max(0, ...ys), mn = Math.min(0, ...ys), n = games.length;
+        P = ys.map((v, i) => [10 + (i / (n - 1)) * 78, 62 + ((v - mn) / (mx - mn || 1)) * 22]);
+        dots = P.map(([x, yy], i) => ({ x, y: yy, c: games[i].res.won || games[i].res.rank === 1 ? 'on' : '' }));
+        pin = { x: P[n - 1][0], y: P[n - 1][1] };
+        P = [[4, P[0][1] + 2]].concat(P, [[94, P[n - 1][1]]]);
+      } else { P = [[6, 88]].concat(trail(6, 22, 86, 82, 64)); dots = trail(6, 22, 86, 82, 64).map(([x, y]) => ({ x, y })); pin = { x: 8, y: 87 }; }
+      const rate = G ? Math.round((Wn / G) * 100) + '%' : '—';
+      return '<div class="zmp-in zmp-v">' + scene({ big: G, unit: '局', sub: G ? '赢了 ' + Wn + ' 局' : '打完一局，这里就有了', pts: P, dots, pin }) +
+        '<div class="zmp-vb">' + sec('玩法') + '<div class="zmp-rings">' + MODES.map(([k, name, c]) => '<div class="zmp-ring">' + ring(p.modes[k].w, p.modes[k].g, c) + '<b>' + name + '<small>' + p.modes[k].g + '局</small></b></div>').join('') + '</div>' +
+        sec('合计') + '<div class="zmv-sum"><span><b>' + G + '</b>局数</span><span><b>' + Wn + '</b>赢</span><span><b>' + rate + '</b>胜率</span></div></div></div>';
+    }
+    if (vw === 'medal') {
+      const ss = seriesState(p.badgeList), got = (p.badgeList || []).filter((b) => b.got), cnt = [0, 0, 0, 0];
+      ss.forEach((x) => x.tiers.forEach((t, i) => { if (t.got) cnt[i + 1]++; }));
+      // 坡上三座台子：中间金、左银、右铜；台上摆拿到这一档的一枚（没有就是米色盲压），下面写这一档拿了几枚
+      const best = (t) => { const x = ss.find((y) => y.tier >= t); return x ? MD().svg(x.sid, t) : MD().svg(ss[0] ? ss[0].sid : 'games', 0); };
+      const stand = (x, y, t, nm, big) => '<span class="zmv-st' + (big ? ' is-big' : '') + '" style="left:' + x + '%;top:' + y + '%"><i>' + best(t) + '</i></span><span class="zmv-stn" style="left:' + x + '%;top:' + (y + (big ? 8 : 6)) + '%">' + nm + '<b>' + cnt[t] + '</b></span>';
+      const P = [[6, 86], [26, 74], [50, 62], [74, 74], [94, 86]];
+      const nx = ss.filter((x) => x.tier < 3 && x.goal).sort((a, b) => b.k - a.k)[0] || ss.find((x) => x.tier < 3);   // 离下一档最近的（服务器没给进度的系列不算）
+      const nt = nx ? nx.tiers[nx.tier] : null;
+      const row = (x) => '<div class="zmv-row">' + x.tiers.map((t, i) => '<button type="button" data-ser="' + x.sid + '" class="' + (t.got ? 'got' : i === x.tier ? 'now' : '') + '">' + MD().svg(x.sid, t.got ? i + 1 : 0, !t.got && i === x.tier ? { prog: x.k } : null) + '<b>' + esc(t.name) + '</b><small>' + esc(t.how) + '</small></button>').join('<i class="zmv-ln"></i>') + '</div>';
+      return '<div class="zmp-in zmp-v">' + scene({ big: got.length, unit: '/ ' + MD().total, pts: P, extra: stand(50, 62, 3, '金', true) + stand(24, 75, 2, '银') + stand(76, 75, 1, '铜') }) +
+        '<div class="zmp-vb">' + (nt ? sec('下一个') + '<button type="button" class="zmv-next" data-ser="' + nx.sid + '">' + medal(nx) + '<span><b>' + esc(nt.name) + '</b><small>' + esc(nt.how) + '</small>' +
+          (nt.goal > 1 ? '<em><i style="width:' + Math.round(nx.k * 100) + '%"></i></em><u>' + fmt(nx.prog) + ' / ' + fmt(nt.goal) + '</u>' : '') + '</span><strong>' + FISH + '+' + fmt(nt.reward) + '</strong></button>' : '') +
+        sec('全部勋章') + ss.map(row).join('') + '</div></div>';
+    }
+    return '';
+  }
+  function taskScene0(done, n) {
+    const N = Math.max(n, 3), T = trail(N, 18, 82, 82, 64), P = [[6, 88]].concat(T, [[92, 60]]);
+    const dots = T.map(([x, y], i) => ({ x, y, c: i < done ? 'on' : i === done && n ? 'nx' : '' }));
+    const pin = done ? { x: T[done - 1][0], y: T[done - 1][1] } : { x: 8, y: 87 };
+    return scene({ pre: '今日', big: done, unit: '/ ' + n, pts: P, dots, pin, end: { x: 92, y: 60, h: '<span class="zsc-yarn">' + YARN + '</span>' } }).replace('<div class="zsc">', '<div class="zsc" data-tsig="' + done + '/' + n + '">');
+  }
+  // 任务页：内测任务行插进来 / 领了一样以后，景里的「今日 x / n」和坡上的爪印跟着对（两栏都算）
+  function taskScene() {
+    if (vw !== 'task' || !body) return;
+    const sc = body.querySelector('.zsc[data-tsig]'), rows = body.querySelectorAll('.zmp-vb .zmp-task');
+    if (!sc || !rows.length) return;
+    let done = 0; rows.forEach((r) => { if (r.querySelector('em')) done++; });
+    const sig = done + '/' + rows.length;
+    if (sc.dataset.tsig === sig) return;
+    const t = document.createElement('template'); t.innerHTML = taskScene0(done, rows.length); sc.replaceWith(t.content.firstChild);
+  }
+  function setHead() {
+    if (!el) return;
+    el.classList.toggle('is-b', !!vw);
+    Object.keys(VIEWS).forEach((k) => el.classList.toggle('is-v-' + k, vw === k));
+    el.querySelector('.zmp-top h2').textContent = vw ? VIEWS[vw] : '猫咪档案';
+    el.setAttribute('aria-label', vw ? VIEWS[vw] : '猫咪档案');
+    const b2 = el.querySelector('.zmp-bal2'); if (b2) b2.hidden = !vw || vw === 'led';
+    const m = el.querySelector('.zmp-mini'); if (m) m.classList.remove('on');
+  }
+  // 换一页（余额 → 流水 / 返回）：整页换掉，从右边（往里）或左边（返回）轻轻滑进来，滚到记着的位置
+  function switchTo(v, top, dir) {
+    vw = v; setHead();
+    if (raw) { body.innerHTML = ''; paint(); } else wait();
+    body.scrollTop = top || 0;
+    const c = body.firstElementChild;
+    if (c && c.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate([{ transform: 'translateX(' + (dir * 36) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.3,.8,.3,1)' });
+    requestAnimationFrame(syncMini);
+  }
+  function goView(v) { if (!vw || v === vw || !VIEWS[v]) return; vStack.push({ v: vw, top: body.scrollTop }); switchTo(v, 0, 1); }
+  function back() {
+    if (vStack.length) { const s = vStack.pop(); switchTo(s.v, s.top, -1); return; }
+    const cb = onBack; onBack = null;
+    hide();
+    if (cb) cb();
   }
 
   // ── 面板 ──
@@ -557,10 +808,14 @@
     el = document.createElement('section');
     el.className = 'zmp'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '猫咪档案');
-    el.innerHTML = '<div class="zmp-top"><button type="button" class="zmp-x" aria-label="返回">' + BACK + '</button><h2>猫咪档案</h2><span class="zmp-topr" data-topr></span></div><div class="zmp-body"></div>';
+    el.innerHTML = '<div class="zmp-top"><button type="button" class="zmp-x" aria-label="返回">' + BACK + '</button><h2>猫咪档案</h2><span class="zmp-topr" data-topr></span>' + (ZMMN ? '<button type="button" class="zmp-bal2" aria-label="小鱼干流水" hidden>' + W().FISH + '<b data-num>0</b></button>' : '') + '</div><div class="zmp-body"></div>';
     document.body.appendChild(el);
     body = el.querySelector('.zmp-body');
-    el.querySelector('.zmp-x').addEventListener('click', close);
+    el.querySelector('.zmp-x').addEventListener('click', back);
+    if (ZMMN) {
+      el.querySelector('.zmp-bal2').addEventListener('click', () => goView('led'));
+      new MutationObserver(() => { if (vw === 'task') requestAnimationFrame(taskScene); }).observe(body, { childList: true, subtree: true });
+    }
     body.addEventListener('scroll', syncMini, { passive: true });
     body.addEventListener('click', (e) => {
       const bd = e.target.closest('[data-ser]');
@@ -580,9 +835,11 @@
       if (e.target.closest('[data-login]')) { login(); return; }
       if (e.target.closest('[data-logout]')) { if (root.SiteAuth && root.SiteAuth.logout) root.SiteAuth.logout(); return; }
       if (e.target.closest('[data-edit]')) { editMe(); return; }
+      const cg = e.target.closest('[data-ckgo]');
+      if (cg) { const cell = body.querySelector('.zmp-week [data-ck]'); if (cell) { cg.outerHTML = '<div class="zmp-go is-done">' + OKI + '今天已签到</div>'; checkinNow(cell); } return; }
       if (e.target.closest('[data-go]')) close();
     });
-    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !isOpen() || document.querySelector('#sa-overlay.open')) return; const bm = el.querySelector('.zmp-bmask'); if (bm) bm.remove(); else close(); });
+    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !isOpen() || document.querySelector('#sa-overlay.open')) return; const bm = el.querySelector('.zmp-bmask'); if (bm) bm.remove(); else back(); });
     // 登录 / 登出（2026-11-26 事故：在档案里点「登录保存」，档案先摆了一份 6,000、流水全空的，像账号被清空）：
     // 换了身份就先收掉旧那份、转圈，等钱包那边并完游客钱包再拉档案
     let was = W() && W().who ? W().who() : '';
@@ -614,6 +871,7 @@
   const shake = (elx) => { if (elx && elx.animate) elx.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 320 }); };
   const YARN = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10.5" fill="#b4392c"/><path d="M-8.5 -5q8 -5 16 2M-10 1q10 -6 19.5 3M-7.5 7q8 -4 14 -1M-3 -10q-5 9 1 20M4 -9.8q-4 9 3 18" stroke="#f3c9bf" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/></svg>';
   function skHtml() {
+    if (vw) return '<div class="zmp-in zmp-sk zmp-v" aria-busy="true" aria-label="正在加载">' + scene({ big: '' }) + (NUI() ? '<div class="zmp-vb"><div class="zmp-yarn" data-yarn></div></div>' : '') + '</div>';
     const me = myFace(), FISH = W() && W().FISH ? W().FISH : '';
     const bar = (w, h) => '<i class="zmp-skb" style="width:' + w + ';height:' + h + 'px"></i>';
     const rings = '<div class="zmp-rings">' + MODES.map(([, name]) => '<div class="zmp-ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="30" fill="none" stroke="#ebe5d8" stroke-width="10"/></svg><b>' + name + '</b></div>').join('') + '</div>';
@@ -721,6 +979,8 @@
         if (fresh) body.firstChild.classList.add('is-fresh');
         const box = body.querySelector('[data-led]'); if (box) box.__zmpLed = box.innerHTML;
       }
+      if (vw && vw !== 'led' && !animN) { const n2 = el.querySelector('.zmp-bal2 [data-num]'); if (n2) n2.textContent = fmt(shown(p.bal)); }
+      if (vw === 'task') requestAnimationFrame(taskScene);
       requestAnimationFrame(syncMini);
       const dt = body.querySelector('details.zmp-card'); if (dt && !dt.__zmpT) { dt.__zmpT = 1; dt.addEventListener('toggle', () => { led.open = dt.open; }); }
       // 打开档案就算看过了：拿到的徽章不再让左上角亮小黄点
@@ -754,10 +1014,11 @@
     if (!mini) { mini = document.createElement('span'); mini.className = 'zmp-mini'; mini.innerHTML = W().FISH + '<b></b>'; el.querySelector('.zmp-top h2').after(mini); }
     return mini;
   }
-  const heroSeen = (num) => { const br = body.getBoundingClientRect(), r = num.getBoundingClientRect(); return r.bottom > br.top + 8 && r.top < br.bottom - 8; };
+  const numEl = () => (body && body.querySelector('[data-num]')) || (vw && el && el.querySelector('.zmp-bal2 [data-num]')) || null;
+  const heroSeen = (num) => { if (!body.contains(num)) return true; const br = body.getBoundingClientRect(), r = num.getBoundingClientRect(); return r.bottom > br.top + 8 && r.top < br.bottom - 8; };
   function syncMini() {
     if (!el || miniBusy) return;
-    const num = body.querySelector('[data-num]');
+    const num = numEl();
     const show = !!num && (miniPin || !heroSeen(num)), mini = el.querySelector('.zmp-mini');
     if (!show) { if (mini) mini.classList.remove('on'); return; }
     const m = miniEl(); m.querySelector('b').textContent = num.textContent; m.classList.add('on');
@@ -771,7 +1032,7 @@
     return Promise.resolve(p).then(end, end);
   }
   function fishTo0(fromEl, from, to, n) {
-    const num = body && body.querySelector('[data-num]'), fx = root.ZhamaoWalletFx, on = fx && W().fxOn && W().fxOn();
+    const num = numEl(), fx = root.ZhamaoWalletFx, on = fx && W().fxOn && W().fxOn();
     if (!num) return Promise.resolve();
     if ((heroSeen(num) && !miniPin) || !on) {
       if (on) return fx.school(W().FISH, fromEl, num.parentNode, n, { spread: 16, gap: 90, dur: 700, lift: -50, size: 26, onLand: () => fx.roll(num, from, to, 520) });
@@ -786,16 +1047,16 @@
   }
   // 从某处加 amt 条鱼进显示的余额（内测：任务、广告翻倍、救济）：按眼下摆着的数往上滚
   function addFish(fromEl, amt, n) {
-    const num = body && body.querySelector('[data-num]');
+    const num = numEl();
     if (!num) return Promise.resolve();
     // 滚到钱包现在的数（已经算上这一笔和别的还在路上的），不从屏幕上正在滚的数往上加——几笔动画叠在一起也落在对的数上
     const to = last && last.bal != null ? shown(last.bal) : (Number(String(num.textContent).replace(/[^0-9]/g, '')) || 0) + amt;
     return fishTo(fromEl || num, Math.max(0, to - amt), to, n || Math.min(4, 2 + Math.round(Math.log10(Math.max(10, amt)) - 2))).then(snapBal, snapBal);
   }
-  function snapBal() { const num = body && body.querySelector('[data-num]'); if (num && last && last.bal != null && !animN) { num.__zmwRoll = {}; num.textContent = fmt(shown(last.bal)); syncMini(); } }
+  function snapBal() { const num = numEl(); if (num && last && last.bal != null && !animN) { num.__zmwRoll = {}; num.textContent = fmt(shown(last.bal)); syncMini(); } }
   // 钱包的数变了（服务器对完数）而档案开着、没有鱼在游：大数字原地滚过去，不直接跳（2026-12-04）
   function easeBal() {
-    const num = body && body.querySelector('[data-num]'), fx = root.ZhamaoWalletFx;
+    const num = numEl(), fx = root.ZhamaoWalletFx;
     if (!num || !last || last.bal == null || animN) return;
     const to = shown(last.bal), from = Number(String(num.textContent).replace(/[^0-9]/g, '')) || 0;
     if (from === to) return;
@@ -866,8 +1127,9 @@
       }, 350);
     }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   }
-  function open() {
+  function open(v, o) {
     build(); wire();
+    vw = ZMMN && VIEWS[v] ? v : ''; vStack = []; onBack = (vw && o && o.onBack) || null; setHead();
     if (root.ZhamaoWalletFx) root.ZhamaoWalletFx.cancelAll();   // 左上角还在放的进账动画收掉（档案盖上来了）
     last = null; raw = null;
     led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };
@@ -889,7 +1151,9 @@
   }
   function close() { hide(); }
 
-  root.ZhamaoProfile = { open, close, login, isOpen, bump: () => {}, shake, fishTo: (fromEl, from, to, n) => (body ? fishTo(fromEl, from, to, n || 3) : Promise.resolve()), addFish, refreshBal: () => { const num = body && body.querySelector('[data-num]'); if (num && last) num.textContent = fmt(shown(last.bal)); syncMini(); }, badgeSvg: (id) => badgeSvg(id), badgeHow,
+  root.ZhamaoProfile = { open, close, back, login, isOpen, VIEWS: ZMMN ? VIEWS : null, face: myFace,
+    edit: (cb) => { build(); onEdited = cb || null; editMe(true); },   // ?zmmn=b 菜单头像：改名字头像（不开档案）
+    bump: () => {}, shake, fishTo: (fromEl, from, to, n) => (body ? fishTo(fromEl, from, to, n || 3) : Promise.resolve()), addFish, refreshBal: () => { const num = numEl(); if (num && last) num.textContent = fmt(shown(last.bal)); syncMini(); }, badgeSvg: (id) => badgeSvg(id), badgeHow,
     pinMini: (on) => { miniPin = !!on; if (el) { if (on) syncMini(); else { const m = el.querySelector('.zmp-mini'); if (m) m.classList.remove('on'); syncMini(); } } },   // 兑换卡（zhamao-redeem.js）
     reload: () => { if (isOpen()) load(true); } };   // 「解锁勋章」整页弹窗借用勋章图和说明（zhamao-wallet.js badgeShow）
 })(window);

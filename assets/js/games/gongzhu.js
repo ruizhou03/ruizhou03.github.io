@@ -3305,23 +3305,25 @@
   /* 桌布全屏预览里的真牌桌（2026-12-24 用户：预览要「真实展现对局的状态」）：商店点「全屏预览」，就在这张牌桌上现场发一局、四家自己打，
    * 发牌、出牌、吃猪、翻分走的都是正式那套代码；不出声、不存档、不记战绩。牌是现场随机发的，只挑我这边顺的（见 showPick）；
    * 一打开停在我吃到羊的前一墩（桌上正摆着牌），打完接着发下一局。
+   * deal = 从发牌开始（商店里看牌背 / 搭了牌背：牌背只有洗牌、发牌时看得见），当作一盘打到第二局。
    * 只在主页面上开得了；牌局里、房间里从会员中心点过来的返回 false，商店那边改画一张静止的。showStop 把原来那一盘原样放回去 */
-  function showTable() {
+  function showTable(deal) {
     if (showing || !coverOn || online || tut || countdown || (match && match.online) || !window.GongzhuAvatars || !$('gzFit').hidden) return false;
-    const rules = R.normalizeRules({ end: 'none' }), x = showPick(rules, true, -1), st = R.roundStart(rules, x.hands, true, -1);
+    const rules = R.normalizeRules({ end: 'none' }), pig = deal ? 1 + Math.floor(Math.random() * 3) : -1, x = showPick(rules, !deal, pig), st = R.roundStart(rules, x.hands, !deal, pig);
     const round = R.createRound(x.hands, st.leader, st.mustLead, rules);
-    for (let i = 0; i < Math.max(0, x.at - 1) * 4 + 2; i++) R.playCard(round, round.turn, x.plays[i]);
+    if (!deal) for (let i = 0; i < Math.max(0, x.at - 1) * 4 + 2; i++) R.playCard(round, round.turn, x.plays[i]);
     const me = soloMe(), bots = drawBots();
     const was = { plays: x.plays, match, trick: ov.trick, held: ov.held, exposeWait, exposePick, selected, busy, autopilot };
     clearScene(); stopClock();
     showing = was;
-    match = { demo: 'show', rules, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round, exposing: [], last: null, over: false };
+    match = { demo: 'show', rules, totals: [0, 0, 0, 0], roundNo: deal ? 2 : 1, pigTaker: pig, seed: (Math.random() * 2 ** 31) | 0, round, exposing: [], last: null, over: false };
     exposeWait = null; exposePick = []; ov.held = []; selected = -1; busy = true; autopilot = false;
     NAMES = [me.nick].concat(bots.map((x) => x.nick));
     AVATARS = [me.face].concat(bots.map((x) => 'svg:' + x.avatar));
     buildSeats();
+    if (deal) ov.deal = { have: [0, 0, 0, 0], mine: [], skip: false };   // 商店淡掉这一会儿先空着桌子
     renderAll();
-    schedule(step, 900);
+    if (deal) schedule(() => dealIntro().then(guard(() => step())), 360); else schedule(step, 900);
     return true;
   }
   /* 挑一副我这边顺的牌（2026-12-24 用户：「in favor of myself」，自己吃羊、吃不到猪、吃不到红桃，看的人情绪更高）：
