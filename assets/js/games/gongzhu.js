@@ -4955,7 +4955,7 @@
   }
 
   /* 规则说明跟着本盘的规则开关走 */
-  function rulesHtml(rules, team) {   // team = 组队的盘（match.team）：单机写着打几局 n，联机看房间的终点
+  function rulesHtml(rules, team, n) {   // team = 组队的盘（match.team）：单机写着打几局 n，联机看房间的终点；n = 单机经典这一盘打几局（rules.end 恒为 none，不能照它写「不设终点」）
     const lead = rules.leader === 'spade2'
       ? '每局都由有 ♠2 的人先出' + (rules.spadeTwoFirst ? '，第一张必须打 ♠2' : '') + '。'
       : '第一局有 ♠2 的人先出' + (rules.spadeTwoFirst ? '，第一张必须打 ♠2' : '') + '；之后由上局吃到猪的人先出，领什么都行。';
@@ -4974,7 +4974,7 @@
       rounds10: '打满 10 局，这一盘结束。',
       none: '不设终点，一直累计下去。',
     }[rules.end];
-    const one = !team ? end + '分最低的人当猪，并列都是。'
+    const one = !team ? (n ? '打满 ' + n + ' 局，这一盘结束。' : end) + '分最低的人当猪，并列都是。'
       : '坐对面的两家是一队，分数相加。' + (team.n ? '打满 ' + team.n + ' 局，这一盘结束。' : end.replace('有人累计', '一队累计')) + '总分高的一队获胜。';
     return '<dl class="gz-rules">' +
       '<dt>出牌</dt><dd>四人各 13 张。' + lead + '每一轮第一张出的牌决定这一轮的花色：如果你手里有这个花色，就必须出这个花色的牌；没有才可以出任意一张（叫「垫牌」）。出了这一轮花色里最大一张的人赢下这一轮，收走这一轮的牌，下一轮由他先出。</dd>' +
@@ -4985,15 +4985,15 @@
       '<dt>一盘</dt><dd>' + one + '</dd></dl>';
   }
   // 规则里点名的牌（♠2、猪 ♠Q、羊 ♦J、变压器 ♣10、♥A）直接画成小牌，和新手教程里一样
-  function rulesWithCards(rules, team) {
-    return inlineCards(rulesHtml(rules, team).replace(/([♠♥♦♣])(10|[2-9JQKA])/g, '{$1$2}'));
+  function rulesWithCards(rules, team, n) {
+    return inlineCards(rulesHtml(rules, team, n).replace(/([♠♥♦♣])(10|[2-9JQKA])/g, '{$1$2}'));
   }
 
   function showRules() {
     const tutOk = !match.online;
     const ic = (k) => (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS[k] + '</svg>' : '');
     openDialog((ICON_B ? '<h2 class="gz-h-x">拱猪规则<button type="button" class="gz-x" data-close data-autofocus aria-label="关上"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>' : '<h2>拱猪规则</h2>') +
-      rulesWithCards(match.rules, match.team) +
+      rulesWithCards(match.rules, match.team, !match.online && !match.tutorial && match.econ && !match.econ.early ? match.econ.n : 0) +
       ((tutOk || !ICON_B) ? '<div class="gz-actions">' + (tutOk ? '<button type="button" class="gz-btn" data-act="tutorial">' + ic('tutorial') + '新手教程</button>' +
         '<button type="button" class="gz-btn" data-act="tut-adv">' + ic('advtut') + '明牌教程</button>' : '') +
       (ICON_B ? '' : '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button>') + '</div>' : ''),
