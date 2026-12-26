@@ -83,22 +83,22 @@
 .gztm-sb b.is-long { min-width: 3.42em; }
 .gztm-sb b.neg { color: var(--gz-seal, #b4392c); } .gztm-sb b.pos { color: var(--gz-good, #3d6b4f); }
 .gztm-sb > * { transition: opacity .16s; } .gztm-sb > .is-dim { opacity: .07; }   /* 头像上飘起来的「+400」正好要路过：压着的那一段先淡下去，飘完再回来 */
-.gztm-way { position: relative; height: 100%; --at: calc(var(--pw) / 2 + (100% - var(--pw)) * var(--k, .5)); }
-.gztm-way u { position: absolute; bottom: 5px; height: 4px; border-radius: 2px; background: var(--to); left: 0; right: 0; }
-.gztm-way u + u { right: auto; width: var(--at); background: var(--tm); box-shadow: 1.5px 0 0 var(--gz-paper, #f3eee3); }
-.gztm-way i { position: absolute; left: var(--at); bottom: 7px; width: var(--pw); margin-left: calc(var(--pw) / -2); }
-.gztm-way i svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gztm-way i.is-l svg { transform: scaleX(-1); }
-.gztm-way.is-go u + u { transition: width var(--ms) cubic-bezier(.4, 0, .3, 1); } .gztm-way.is-go i { transition: left var(--ms) cubic-bezier(.4, 0, .3, 1); }
-.gztm-way.is-go :is(.p2-la, .p2-lb) { transform-box: fill-box; transform-origin: 50% 0; animation: gztm-la .24s ease-in-out infinite alternate; } .gztm-way.is-go .p2-lb { animation-direction: alternate-reverse; }
+.gztm-sb .gztm-way { position: relative; height: 100%; --at: calc(var(--pw) / 2 + (100% - var(--pw)) * var(--k, .5)); }
+.gztm-sb .gztm-way u { position: absolute; bottom: 5px; height: 4px; border-radius: 2px; background: var(--to); left: 0; right: 0; }
+.gztm-sb .gztm-way u + u { right: auto; width: var(--at); background: var(--tm); box-shadow: 1.5px 0 0 var(--gz-paper, #f3eee3); }
+.gztm-sb .gztm-way i { position: absolute; left: var(--at); bottom: 7px; width: var(--pw); margin-left: calc(var(--pw) / -2); }
+.gztm-sb .gztm-way i svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gztm-sb .gztm-way i.is-l svg { transform: scaleX(-1); }
+.gztm-sb .gztm-way.is-go u + u { transition: width var(--ms) cubic-bezier(.4, 0, .3, 1); } .gztm-sb .gztm-way.is-go i { transition: left var(--ms) cubic-bezier(.4, 0, .3, 1); }
+.gztm-sb .gztm-way.is-go :is(.p2-la, .p2-lb) { transform-box: fill-box; transform-origin: 50% 0; animation: gztm-la .24s ease-in-out infinite alternate; } .gztm-sb .gztm-way.is-go .p2-lb { animation-direction: alternate-reverse; }
 #gzTable.is-art .gztm-sb > span { --o: #fffdf8; text-shadow: 1.6px 0 var(--o), 1.1px 1.1px var(--o), 0 1.6px var(--o), -1.1px 1.1px var(--o), -1.6px 0 var(--o), -1.1px -1.1px var(--o), 0 -1.6px var(--o), 1.1px -1.1px var(--o); }   /* 图案桌布上勾一圈米白边，和吃牌的分数一样 */
-#gzTable.is-art .gztm-way u { box-shadow: 0 0 0 1.6px #fffdf8; }
+#gzTable.is-art .gztm-sb .gztm-way u { box-shadow: 0 0 0 1.6px #fffdf8; }
 @media (max-aspect-ratio: 1/1) {
   .gztm-sb { grid-area: tm; width: auto; place-self: stretch; margin: 0 8px; }
   .gztm-on .gz-table { grid-template-rows: 46px 41px auto minmax(calc(var(--th) * 2 + 22px), 1fr) auto auto; grid-template-areas: "bar bar bar" "tm tm tm" "left top right" "center center center" "me me me" "hand hand hand"; }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 640px), (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) and (max-height: 900px) {   /* 矮屏、展开的折叠屏：顶栏上下的空、桌心两张牌之间的空各让一点，牌面不会因此变小 */
-  .gztm-sb { height: 28px; --pw: 32px; } .gztm-sb b { font-size: 18px; } .gztm-sb > span { font-size: 13px; padding-bottom: 4px; } .gztm-way u { bottom: 4px; } .gztm-way i { bottom: 6px; }
+  .gztm-sb { height: 28px; --pw: 32px; } .gztm-sb b { font-size: 18px; } .gztm-sb > span { font-size: 13px; padding-bottom: 4px; } .gztm-sb .gztm-way u { bottom: 4px; } .gztm-sb .gztm-way i { bottom: 6px; }
   .gztm-on .gz-table { grid-template-rows: 34px 32px auto minmax(calc(var(--th) * 2 + 22px), 1fr) auto auto; }
 }
 @media (max-width: 349px) { .gztm-sb { column-gap: 9px; } .gztm-sb > span { gap: 4px; } }
