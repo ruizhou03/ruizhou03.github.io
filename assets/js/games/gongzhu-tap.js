@@ -9,7 +9,9 @@
  *    「购买」的确认窗一闪就没、「‹」一下退两层、「商店」点进了流水页、「单机」直接开局付了门票。
  *    原来那颗键已经不在手指底下了，紧跟着落在同一个地方的点按就收掉；键还在原地的（开关、加减、出牌）照样每下都算。以后新加的键不用管这件事。
  * ④ 电脑键盘（2026-12-26 排查）：点开弹窗以后，焦点还停在底下那颗键上，再按回车 / 空格就又开一张，叠上好几层要一张张关。
- *    键已经被别的东西整个盖住了，回车 / 空格就不算；按 Tab 也不会走到底下那层去。以后新加的整页 / 弹窗不用管这件事。 */
+ *    键已经被别的东西整个盖住了，回车 / 空格就不算；按 Tab 也不会走到底下那层去。以后新加的整页 / 弹窗不用管这件事。
+ * ⑤ 电脑上按 Esc（2026-12-26 刁钻测试第九轮）：最上面是张弹窗（.gzmp-mask）时，等于点弹窗外面的空白。以前「签到成功」、宝箱、兑换到账、新手礼盒这些按了没反应，
+ *    救济粮那张更怪：底下的开局单先关了，它自己留在主页面上。看广告的小窗不算（关掉就当看完了）。以后新加的弹窗，只要点空白能关，就不用管这件事。 */
 (function () {
   'use strict';
   if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
@@ -189,6 +191,15 @@
   }
   addEventListener('keydown', (e) => { if (e.key === 'Tab' && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey && tabOn(e.shiftKey)) e.preventDefault(); });
   addEventListener('keyup', (e) => { if (e.key === 'Tab') tabOn(e.shiftKey, true); });   // 从地址栏那边按进网页来的，按下那一下网页收不到
+
+  /* ───── ⑤ Esc 收最上面那张弹窗 ───── */
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2), m = h && h.closest('.gzmp-mask');
+    if (!m || m.matches('.gzad') || h.closest('.gz-notice')) return;
+    e.preventDefault(); e.stopImmediatePropagation();   // 底下那层别跟着收
+    if (!e.repeat && !m.matches('.is-busy')) m.click();
+  }, true);
 
   // 重画以后怎么认出「同一个键」：有 id 认 id，不然认标签 + 全部 data-*
   function twinSel(k) {
