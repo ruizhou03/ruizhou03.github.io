@@ -223,58 +223,52 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const dress = (face, i) => face.replace(/(<circle cx="32" cy="32" r="32" fill=")[^"]*/, '$1' + BG[i ? 1 : 0]);
 
   /* 玩法牌上的画（240 × 320 格）：「同舟」—— 经典是一只猪一条船，组队是猪和羊坐一条船。
-   * 用户 2026-12-26 在三个方向里定了它，再出四个版本挑（?gzdeck=1|2|3|4，默认 1），挑完把另外三个删掉：
-   *   1 原来的构图精修：帆在猪身后  2 高帆：帆升到头顶，脸后面是干净的天  3 近景：人物放大，船左右出画  4 日出 / 月夜
+   * 用户 2026-12-26 在三个方向里定了它，又在四个版本里定了「近景」：人物放大，船左右伸出画面。
    * 一张牌从下往上叠几层，每层 [样子, 画]：in = 裁在牌里，rock = 跟着船晃，sway = 浪左右挪；不带 in 的可以探出上沿 */
-  const DK = (() => { const ok = (v) => (/^[1-4]$/.test(v) ? v : ''), q = ok((/[?&]gzdeck=(\w+)/.exec(location.search) || [])[1]); try { if (q) sessionStorage.setItem('gzdeck.pv', q); return q || ok(sessionStorage.getItem('gzdeck.pv')) || '1'; } catch (_) { return q || '1'; } })();
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
   let dkN = 0;   // 渐变的 id，一张一个
   function cardArt(team, sheepSvg) {
     const F = (root.GongzhuPig || {}).flat;
     if (!F || !F.head) return [];
-    const SKIN = '#f7b9c4', LINE = '#c47a8b', PIGF = '#a9566b', SHPF = '#4b3a34', WHITE = '#fffdf8', WOOD = '#6b3d22', WOOD_L = '#b57c46', WOOL = '#fbefe4', WOOL_E = '#b98f80';
+    const SKIN = '#f7b9c4', LINE = '#c47a8b', WHITE = '#fffdf8', WOOD = '#6b3d22', WOOD_L = '#b57c46';
     const n1 = (n) => +n.toFixed(1), g = (t, h) => '<g transform="' + t + '">' + h + '</g>';
     const p = (d, fill, more) => '<path d="' + d + '" fill="' + fill + '"' + (more || '') + '/>';
     const ln = (d, w, c) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
     const edge = (c, w) => ' stroke="' + c + '" stroke-width="' + w + '" stroke-linejoin="round"';
 
-    // ── 猪：肩膀和胳膊是一整块；前臂 arms 另画一层，搭过船沿，和 bust 用同一组 x y k，线条正好接着肩膀下来（l / r = 左右蹄子落到多低）
-    const TORSO = 'M100 88C126 88 145 100 151 122 155 137 157 144 157 150V184H43V150C43 144 45 137 49 122 55 100 74 88 100 88Z';
-    const at100 = (x, y, k, h) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-100 -100)', h);
+    // ── 猪：身子是圆墩墩的一整块，不画胳膊；只有两只蹄子从船沿后面翻过来勾着（见 hoof）
+    const TORSO = 'M100 86C124 86 139 100 146 124 151 142 153 156 153 184H47C47 156 49 142 54 124 61 100 76 86 100 86Z';
     const rim = (h) => h.replace(/(<path d="M46 32\.500C41[^>]*?)\/>/g, '$1 stroke="#8a2118" stroke-width="3" paint-order="stroke"/>');   // 红角在帆前面描一圈深边才看得清
     const SLY = ln('M40 52.500q8-1.500 15 2M85 48.500q8-5 15 0', 3.6, '#3a2420');   // 一高一低两道眉：一个人玩的那只有点小坏
-    const bust = (x, y, k, mood, r) => at100(x, y, k, p(TORSO, SKIN, edge(LINE, 2.6)) + '<ellipse cx="100" cy="164" rx="27" ry="26" fill="#fbd3da"/>' + ln('M68 172V150C68 144 69 139 71 134M132 172V150C132 144 131 139 129 134', 2.6, LINE) +
+    const bust = (x, y, k, mood, r) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-100 -100)', p(TORSO, SKIN, edge(LINE, 2.6)) + '<ellipse cx="100" cy="160" rx="30" ry="28" fill="#fbd3da"/>' +
       g('translate(100 63) rotate(' + (r || 0) + ') scale(.92) translate(-70 -70)', rim(F.head(mood)) + (mood === 'calm' ? SLY : '')));
-    const arm = (L) => p('M49 122C45 137 43 144 43 150V' + L + 'H68V150C68 144 69 139 71 134', SKIN) + ln('M49 122C45 137 43 144 43 150V' + L + 'M68 ' + L + 'V150C68 144 69 139 71 134', 2.6, LINE) +
-      g('translate(55.500 ' + L + ')', p('M-13.900-2.500C-7-6 7-6 13.900-2.500V3C13.900 18-13.900 18-13.900 3Z', PIGF) + ln('M0 7V12.500', 2.2, '#8a4257'));
-    const arms = (x, y, k, l, r) => at100(x, y, k, arm(l) + g('translate(200 0) scale(-1 1)', arm(r)));
+    // 勾着船沿的蹄子：小臂只露翻过来的那一截圆头，下面是蹄壳。猪和羊一个形状，只换颜色（用户：长胳膊垂在船外、羊蹄子和身子断开都「有些诡异」）
+    const hoof = (x, y, k, r, [skin, line, nail, slit]) => g('translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + k + ')', p('M-10.500 3V-4a10.500 10.500 0 0 1 21 0V3Z', skin, edge(line, 2.6)) + p('M-10.500 1.500q10.500-4.500 21 0V5a10.500 9 0 0 1-21 0Z', nail, edge(nail, 2.6)) + ln('M0 7.500V13.500', 2, slit));
+    const PIG = [SKIN, LINE, '#a9566b', '#7d3b4e'], SHEEP = ['#fbefe4', '#b98f80', '#4b3a34', '#7a6455'];
 
-    // ── 羊：眼睛看着旁边的猪，嘴咧大一点；前蹄一圈羊毛袖口
+    // ── 羊：眼睛看着旁边的猪，嘴咧大一点
     const mate = inner(sheepSvg).replace('cx="53" cy="60" r="2.6"', 'cx="50.4" cy="58.8" r="2.7"').replace('cx="69" cy="60" r="2.6"', 'cx="66.4" cy="58.8" r="2.7"').replace('M55 75Q60 80 65 75', 'M52.500 74Q60 82.500 67.500 74');
     const sheep = (x, y, k) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-60 -55)', mate);
-    const puff = (more) => [[-6.5, -10, 6.5], [6.5, -10, 6.5], [0, -12.5, 7]].map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + more + '/>').join('');
-    const hoof = (x, y, k, r) => g('translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + k + ')', p('M-9.500-8V5C-9.500 17 9.500 17 9.500 5V-8Z', SHPF) + ln('M0 8V13', 2, '#75604f') + puff(WOOL_E + '" stroke="' + WOOL_E + '" stroke-width="4"') + puff(WOOL + '"'));
 
-    // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头。x0 y0 / x1 y1 = 上面两角，X0 Y0 / X1 Y1 = 下面两角，b0 b1 = 左右鼓多少
-    function sail([c0, c1, dark], o) {
-      o = Object.assign({ x0: 48, y0: 20, x1: 174, y1: -14, X0: 46, Y0: 146, X1: 204, Y1: 142, b0: 12, b1: 14, n: 5, top: -22 }, o);
-      const at = (u, v) => {
-        const xl = o.x0 + (o.X0 - o.x0) * v - o.b0 * Math.sin(v * Math.PI), yl = o.y0 + (o.Y0 - o.y0) * v, xr = o.x1 + (o.X1 - o.x1) * v + o.b1 * Math.sin(v * Math.PI), yr = o.y1 + (o.Y1 - o.y1) * v;
+    // ── 帆：一格一格的硬帆，每格两边都被风鼓出去一点，竹条略伸出头
+    function sail([c0, c1, dark]) {
+      const N = 5, at = (u, v) => {   // u 左右、v 上下，都是 0–1
+        const xl = 28 - 8 * v - 12 * Math.sin(v * Math.PI), yl = 11 + 135 * v, xr = 186 + 36 * v + 14 * Math.sin(v * Math.PI), yr = -22 + 164 * v;
         return [xl + (xr - xl) * u, yl + (yr - yl) * u + 9 * Math.sin(u * Math.PI) * (v - .25)];
       };
       const S = (q) => n1(q[0]) + ' ' + n1(q[1]);
-      const rows = Array.from({ length: o.n + 1 }, (_, i) => { const v = i / o.n, a = at(0, v), b = at(1, v), m = at(.5, v); return { a, b, c: [0, 1].map((j) => 2 * m[j] - (a[j] + b[j]) / 2) }; });
-      const belly = (u, i) => { const m = at(u, (i + .5) / o.n); return [m[0] + (u ? 6 : -6), m[1]]; };
+      const rows = Array.from({ length: N + 1 }, (_, i) => { const v = i / N, a = at(0, v), b = at(1, v), m = at(.5, v); return { a, b, c: [0, 1].map((j) => 2 * m[j] - (a[j] + b[j]) / 2) }; });
+      const belly = (u, i) => { const m = at(u, (i + .5) / N); return [m[0] + (u ? 6 : -6), m[1]]; };
       const rod = (r, x) => { const out = (q) => { const dx = q[0] - r.c[0], dy = q[1] - r.c[1], l = Math.hypot(dx, dy); return [q[0] + dx / l * x, q[1] + dy / l * x]; }; return 'M' + S(out(r.a)) + 'L' + S(r.a) + 'Q' + S(r.c) + ' ' + S(r.b) + 'L' + S(out(r.b)); };
       const pole = (d, w, w2) => ln(d, w, WOOD) + ln(d, w2, WOOD_L);
-      return pole('M116 216V' + o.top, 8.6, 3.8) +
+      return pole('M116 216V-30', 8.6, 3.8) +
         rows.slice(1).map((b, i) => { const t = rows[i]; return p('M' + S(t.a) + 'Q' + S(t.c) + ' ' + S(t.b) + 'Q' + S(belly(1, i)) + ' ' + S(b.b) + 'Q' + S(b.c) + ' ' + S(b.a) + 'Q' + S(belly(0, i)) + ' ' + S(t.a) + 'Z', i % 2 ? c1 : c0, edge(dark, 2.4)); }).join('') +
-        rows.slice(1, -1).map((r) => ln(rod(r, 2.5), 3.6, dark)).join('') + pole(rod(rows[0], 4), 7, 2.8) + pole(rod(rows[o.n], 4), 7, 2.8);
+        rows.slice(1, -1).map((r) => ln(rod(r, 2.5), 3.6, dark)).join('') + pole(rod(rows[0], 4), 7, 2.8) + pole(rod(rows[N], 4), 7, 2.8);
     }
 
-    // ── 船：l / r = 船尾、船头，dy 整条挪高低。back = 人身后那半（里舱和远侧船沿），front = 身前那半
-    function boat(l, r, dy) {
-      const m = (l + r) / 2, P = (x, y) => n1(x) + ' ' + n1(y + dy), Q = (y, x, y2) => 'Q' + P(m, y) + ' ' + P(x, y2), far = 'M' + P(l - 3, 190) + Q(200, r + 5, 183);
+    // ── 船：左右都伸出牌外（l / r = 船尾、船头）。back = 人身后那半（里舱和远侧船沿），front = 身前那半
+    function boat() {
+      const l = -14, r = 256, m = (l + r) / 2, P = (x, y) => n1(x) + ' ' + n1(y + 8), Q = (y, x, y2) => 'Q' + P(m, y) + ' ' + P(x, y2), far = 'M' + P(l - 3, 190) + Q(200, r + 5, 183);
       return {
         back: p(far + Q(236, l - 3, 190) + 'Z', '#7f4b2a', edge(WOOD, 2.6)) + ln(far, 5, WOOD) + ln(far, 1.6, WOOD_L),
         front: p('M' + P(l, 198) + Q(230, r + 1, 192) + 'C' + P(r - 5, 224) + ' ' + P(r - 18, 250) + ' ' + P(r - 36, 276) + 'H' + (l + 30) + 'C' + P(l + 14, 254) + ' ' + P(l + 4, 230) + ' ' + P(l, 198) + 'Z', '#b56f3c', edge(WOOD, 2.6)) +
@@ -286,33 +280,15 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
     // ── 景：天、两座远山、海面、一前一后两道浪（前面那道就是写名字的白地）
     const id = 'gztmd' + (++dkN);
-    const night = DK === '4' && team, dawn = DK === '4' && !team;
-    const C = night ? { s: ['#1f3d5c', '#6189a7'], h: ['#44708f', '#355d7d'], w: ['#3d6a8c', '#8fb4cc', '#28506f'], f: ['#4d86ba', '#3e74a6', '#193550'] }
-      : dawn ? { s: ['#f8bd93', '#fde6c6'], h: ['#f1c09c', '#e3a27e'], w: ['#f2c39b', '#fbe6cb', '#dd9a72'], f: ['#c4483a', '#b23a2d', '#7d2319'] }
-      : team ? { s: ['#c9dcea', '#eff4ee'], h: ['#cddbe3', '#b5cad8'], w: ['#93bad3', '#cbe0ea', '#6f9ebd'], f: ['#3d6f9f', TM, '#1f4264'] }
-      : { s: ['#fbd9bd', '#fdf1df'], h: ['#f3dcc6', '#ecccb0'], w: ['#a3cdc6', '#d3e8e2', '#7db5ae'], f: ['#c4483a', '#b23a2d', '#7d2319'] };
-    const cloud = (y) => g('translate(-13 ' + y + ') scale(.72)', p('M9 23a8 8 0 0 1 1-16 12 12 0 0 1 22-2 9 9 0 0 1 14 5 6.700 6.700 0 0 1 5 13Z', WHITE));
-    const ball = (x, y, r, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>';
-    const glint = (x, c) => ln([[214, 9], [222, 6], [230, 11], [238, 5]].map(([y, w]) => 'M' + (x - w) + ' ' + y + 'H' + (x + w)).join(''), 2.6, c);   // 太阳 / 月亮落在水上的光
-    const RIP = { l: 'M8 219q6-4 12 0t12 0', r: 'M206 215q6-4 12 0t12 0M190 231q5-3.500 10 0t10 0' };
-    const extra = { 1: cloud(team ? 30 : 62), 4: night ? ball(214, 30, 14, '#fbeebf') : ball(21, 150, 17, '#ee6a3c') }[DK] || '';
-    const bg = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.s[0] + '"/><stop offset=".66" stop-color="' + C.s[1] + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>' + extra +
-      p('M146 206C170 182 200 168 222 172S250 192 262 206Z', C.h[0]) + p('M-24 206C-8 176 14 156 36 160S78 190 104 206Z', C.h[1]) + p('M-4 206H244V320H-4Z', C.w[0]) +
-      ln((dawn ? '' : RIP.l) + (night ? '' : RIP.r), 2.4, C.w[1]) + (night ? glint(231, '#f3e3ac') : dawn ? glint(13, '#f59a68') : '');
+    const C = team ? { s: ['#c9dcea', '#eff4ee'], h: ['#cddbe3', '#b5cad8'], w: ['#93bad3', '#6f9ebd'], f: ['#3d6f9f', TM, '#1f4264'] }
+      : { s: ['#fbd9bd', '#fdf1df'], h: ['#f3dcc6', '#ecccb0'], w: ['#a3cdc6', '#7db5ae'], f: ['#c4483a', '#b23a2d', '#7d2319'] };
+    const bg = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.s[0] + '"/><stop offset=".66" stop-color="' + C.s[1] + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>' +
+      p('M146 206C170 182 200 168 222 172S250 192 262 206Z', C.h[0]) + p('M-24 206C-8 176 14 156 36 160S78 190 104 206Z', C.h[1]) + p('M-4 206H244V320H-4Z', C.w[0]);
     const swell = (x, y, d, c) => p('M' + x + ' ' + y + 'q20-' + d + ' 40 0' + 't40 0'.repeat(7) + 'V324H' + x + 'Z', c);
-    const waves = (y) => [['in sway', swell(-46, y, 13, C.w[2])], ['in', swell(-66, y + 10, 14, WHITE)]];
 
-    // ── 每个版本把人和船摆在哪
-    if (DK === '3') {
-      const b = boat(-14, 256, 8), s = sail(C.f, { x0: 28, y0: 11, x1: 186, y1: -22, X0: 20, X1: 222, top: -30 });
-      const who = team ? [sheep(175, 163, 1.24) + bust(68, 150, 1.12, 'happy', 3), arms(68, 150, 1.12, 164, 171) + hoof(154, 229, 1.1, -2) + hoof(206, 224, 1.1, -7)] : [bust(120, 146, 1.34, 'calm'), arms(120, 146, 1.34, 162, 161)];
-      return [['in', bg], ['in rock', b.back], ['rock', s + who[0]], ['in rock', b.front + who[1]], ...waves(256)];
-    }
-    const high = DK === '2', dy = high ? 7 : 0, b = team ? boat(12, 226, dy) : boat(24, 214, dy);
-    const s = sail(C.f, high ? { x0: 40, y0: -4, x1: 180, y1: -25, X0: 36, Y0: 65, X1: 208, Y1: 60, b0: 7, b1: 9, n: 4, top: -33 } : {});
-    const who = team ? (high ? [sheep(171, 172, 1.04) + bust(74, 171, .9, 'happy', 3), arms(74, 171, .9, 153, 162)] : [sheep(171, 164, 1.06) + bust(74, 155, .92, 'happy', 3), arms(74, 155, .92, 160, 169)])
-      : high ? [bust(120, 170, 1, 'calm'), arms(120, 170, 1, 155, 154)] : [bust(120, 150, 1.04, 'calm'), arms(120, 150, 1.04, 165, 164)];
-    return [['in', bg], ['rock', b.back + s + who[0] + b.front + who[1] + (team ? hoof(148, 217 + dy, .92, -3) + hoof(196, 211 + dy, .92, -9) : '')], ...waves(high ? 254 : 252)];
+    const b = boat(), who = team ? sheep(175, 163, 1.24) + bust(68, 150, 1.12, 'happy', 3) : bust(120, 146, 1.34, 'calm');
+    const grip = team ? hoof(25, 214, 1.18, 6, PIG) + hoof(110, 221, 1.18, -3, PIG) + hoof(151, 220, 1.12, 0, SHEEP) + hoof(201, 215, 1.12, -7, SHEEP) : hoof(66, 219, 1.38, 6, PIG) + hoof(174, 218, 1.38, -6, PIG);
+    return [['in', bg], ['in rock', b.back], ['rock', sail(C.f) + who], ['in rock', b.front + grip], ['in sway', swell(-46, 256, 13, C.w[1])], ['in', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
     return '<span class="gztm-card">' + cardArt(i, sheepSvg).map(([cls, h]) => {
