@@ -570,7 +570,7 @@
   let timeouts = 0;       // 连续超时次数，我自己出一张就清零
 
   function newMatch() {
-    try { settleStale(); } catch (_) { /* 补不上不影响开局 */ }   // 对账还没回来就开新盘：先补，别被新盘盖掉
+    try { settleOwed(); settleStale(); } catch (_) { /* 补不上不影响开局 */ }   // 对账还没回来就开新盘：先补，别被新盘盖掉
     // 规则在开盘时定下，中途改设置从下一盘起生效
     // ?gzhome=b：玩法变体拿掉了——只认终点，其余一律标准（以前改过的变体不再带进来）
     match = { rules: R.normalizeRules(HOME_B ? { end: settings.rules.end } : settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
@@ -636,7 +636,7 @@
   const keyOf = (team) => (team ? TM.KEY : STORE_KEY);
   function save() {
     if (match.tutorial || match.online || match.demo || match === soloDropped) return;   // 左滑清掉的那盘不再存回去（2026-12-22 边界排查：进一次联机它又回来了）
-    if (soloStale(match)) return;
+    if (soloStale(match)) { catchUp(match); return; }
     if (writeJSON(keyOf(match.team), { v: VERSION, match })) keptSeeds.add(match.seed);
   }
   /* 同一盘开在两个标签页（2026-12-22 边界排查）：另一页可能已经打到更后面、打完、或换了新的一盘，这一页手里的就旧了——以存档为准，
@@ -647,6 +647,15 @@
     if (!keptSeeds.has(m.seed)) return false;
     const s = readJSON(keyOf(m.team)), x = s && s.v === VERSION ? s.match : null;
     return !!x && (x.seed !== m.seed || soloAt(x) > soloAt(m));
+  }
+  /* 电脑上并排开着两个窗口、另一个已经打到前面去了：这一个接过去，不能照着旧的再打一遍（看过各家的牌再打一次，2026-12-26 刁钻测试）。
+   * 等这一张牌的事都办完再换，玩家没在牌桌上（主页面、暂停着）就不动，回来时 playSolo 自己会接 */
+  function catchUp(m) {
+    setTimeout(() => {
+      if (match !== m || coverOn || document.hidden || !els.mask.hidden || !soloStale(m)) return;
+      clearScene(); closeMenu();
+      playSolo(m);
+    });
   }
   const soloNow = (m) => (soloStale(m) ? loadSaved(!!m.team) : m);   // 存档里的已经打完 = null
   /* 单机身份（预览 ?gzmenu=me-a|me-b）：单机也用联机那套名字和矢量头像，名字和联机共用 GamesShell.Identity，头像记在本机；
@@ -3393,6 +3402,27 @@
     writeJSON(PAID_KEY, all);
     return true;
   }
+  /* 手机存储满了，这一笔猪币没记上（2026-12-26 刁钻测试：以前牌局照样往前走，赢的不到账、输的也不扣，一声不响）：
+   * 弹一次「未能保存」，先欠在这一盘的存档里（match.econ.owe），打完下一局、下次打开或开新盘时再记 */
+  function payOr(n, why, r) {
+    if (mePv.pay(n, why, r) !== false) return;
+    (match.econ.owe = match.econ.owe || []).push([n, why, r]);
+    if (match.econ.owe.length === 1) notice({ kind: 'say', title: '未能保存', note: '手机空间不足' });
+  }
+  function payOwed(m) {   // 记上一笔就划掉一笔，返回有没有记上的
+    const l = (m && m.econ && m.econ.owe) || [], n = l.length;
+    while (l.length && mePv.pay(...l[0]) !== false) l.shift();
+    if (n && !l.length) delete m.econ.owe;
+    return l.length < n;
+  }
+  function settleOwed() {
+    [STORE_KEY, TM && TM.KEY].forEach((key) => {
+      const sv = key && readJSON(key);
+      if (!sv || sv.v !== VERSION || !payOwed(sv.match)) return;
+      writeJSON(key, sv);
+      if (match && match.econ && match.seed === sv.match.seed) match.econ.owe = sv.match.econ.owe;
+    });
+  }
   /* 名次奖：最后一局结算的同一刻就入账、记进存档（match.endPaid），领奖台只演动画。
    * 以前要等点了「查看排行榜」才发，这时刷新 / 关掉页面，名次奖就没了（垫底的也能躲掉）——2026-12-22 边界排查 */
   function bookEnd() {
@@ -3400,13 +3430,13 @@
     if (match.team) {
       if (!match.econ || !mePv.econ) return;   // 组队还不收门票时开的盘：照旧不算猪币
       const gap = teamLead(match.totals), one = firstPay('e'), n = one ? ownCoins(mePv.econ.teamPrize(match.econ.tier, match.roundNo, gap)) : 0;
-      if (one) mePv.pay(n, '组队' + (gap > 0 ? '获胜' : gap < 0 ? '落败' : '打平'), gap > 0 ? 'w' : gap < 0 ? 'l' : 'e');
+      if (one) payOr(n, '组队' + (gap > 0 ? '获胜' : gap < 0 ? '落败' : '打平'), gap > 0 ? 'w' : gap < 0 ? 'l' : 'e');
       match.endPaid = { done: true, ad: false, bal: mePv.coins(), my: n };
       return;
     }
     const { order, rank, losers } = finalData();
     const first = firstPay('e'), pays = first ? endPays(order, rank, losers) : null, my = first ? pays[0] : 0;
-    if (first) mePv.pay(my, my < 0 ? '当猪' : '名次奖', pays.r);   // 0 也记：流水要写得出第三名
+    if (first) payOr(my, my < 0 ? '当猪' : '名次奖', pays.r);   // 0 也记：流水要写得出第三名
     match.endPaid = { done: true, ad: false, bal: mePv.coins(), my };
   }
   // 落到我自己账上的数：余额不到 1 万，输的减半；最多输到 0
@@ -3449,12 +3479,13 @@
     if (match.econ && mePv && mePv.econ && !match.online && !match.demo && !match.tutorial) {
       const e = match.econ;
       match.over = match.roundNo >= (e.n || 6) || (e.early && match.totals.some((x) => Math.abs(x) >= 1000));
+      payOwed(match);   // 上一局没记上的先补
       const fresh = firstPay(match.roundNo);   // 别的标签页已经记过这一局：不再记
       const p = !fresh ? 0 : ownCoins(roundCoins(e.tier, scores) * (match.x2 ? 2 : 1));   // 余额不到 1 万：输的减半；?gzrelief=b：最多输到 0；match.x2 = 12-23 拿掉加倍卡之前付过的那一盘，照样 ×2 算完
       match.econ.bal0 = mePv.coins();
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
-      if (fresh) mePv.pay(p, roomName(match.econ.tier) + '第 ' + match.roundNo + ' 局');
+      if (fresh) payOr(p, roomName(match.econ.tier) + '第 ' + match.roundNo + ' 局');
     }
     bookEnd();
     save();
@@ -9913,7 +9944,7 @@
     window.GZ_PIG = (mood) => pigHead(++pigSeq + 'ac', mood);   // 账号弹窗（gongzhu-acct-pv.js）借同一只猪头
     window.GZ_ART = { sheep: ART.sheep, text: faceText, dbl: DBL ? dblSvg(DBL.three, '-6 -10 132 132') : '' };   // 任务页的小图（gongzhu-day-pv.js）借牌桌上那只羊和 ×2 的字形
   } catch (_) { mePv = null; }
-  const stale = () => { try { settleStale(); } catch (_) { /* 补不上不影响打开 */ } };
+  const stale = () => { try { settleOwed(); settleStale(); } catch (_) { /* 补不上不影响打开 */ } };
   const syncd = window.GongzhuAcct && window.GongzhuAcct.synced;   // 等第一次对账做完再补，免得两台设备各补一次、误弹「留哪一份进度」
   if (syncd && syncd.then) syncd.then(stale, stale); else stale();
 

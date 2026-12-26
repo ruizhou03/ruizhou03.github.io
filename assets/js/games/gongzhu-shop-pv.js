@@ -183,14 +183,24 @@
     const disc = () => GZVP && vipOn();
     /* ?gzvt=b 会员资历（2026-12-13 用户同意的折中）：只看累计当会员的天数（开通、续费都算，断了不清零、只是暂停累计），
      * 0–89 天金卡、90–179 天铂金卡、180 天起黑金卡。卡面、名字后的签、头像金边跟着变，签到 / 任务 / 商店折扣见 VT_RATE。
-     * 累计：d.vacc（毫秒）+ d.vlast（上次结算到哪），vtick() 把 [vlast, 现在] 与会员期重叠的部分加进去；改 d.vip 之前一定先 vtick() */
+     * 累计 d.vacc（毫秒，算到 d.vlast 为止）= 一共拿到过的会员天数 d.vgot − 还没用掉的（d.vip − 现在）；d.vgv = d.vgot 是照哪个到期日算的。
+     * 2026-12-26 刁钻测试改的：以前是把 [vlast, 现在] 一段段加上去，手机日期往后拨、再拨回来就多加一段，30 天会员几分钟能刷成黑金 */
     const GZVT = !/[?&]gzvt=0/.test(location.search);   // 2026-12-13 用户说上线：默认开，?gzvt=0 回旧
     const VT = [[0, '金卡'], [90, '铂金卡'], [180, '黑金卡']];
     function vtick() {
       const now = Date.now();
       if (d.vlast == null) { d.vlast = d.vsince || now; d.vacc = 0; }
-      if (d.vip && d.vlast < d.vip) d.vacc = (d.vacc || 0) + Math.max(0, Math.min(now, d.vip) - d.vlast);
+      const till = d.vip || 0;
+      if (d.vgot == null || d.vgv !== till) { d.vgot = (d.vacc || 0) + Math.max(0, till - d.vlast); d.vgv = till; }   // 第一次，或到期日在别处改过（补偿、换账号、旧版网页）：从存着的累计推出来
+      d.vacc = Math.max(0, d.vgot - Math.max(0, till - now));
       d.vlast = now;
+    }
+    // 加会员天数（买、兑换码、宝箱、礼盒都走这里）：从今天或现在的到期日往后叠
+    function vadd(days) {
+      vtick();
+      if (!vipOn()) d.vsince = Date.now();
+      d.vip = d.vgv = Math.max(Date.now(), d.vip || 0) + days * 864e5;
+      d.vgot += days * 864e5;
     }
     /* 全解锁（特供兑换码，2026-12-25 用户）：认账本里有没有那枚码（gongzhu-me-pv.js GZAll），这里只把会员到期日对上：有 = 永久、黑金档，没有了 = 退回兑换前的到期日。
      * 外观不往 d.own 里塞，看 all() 就行：以后新上架的自然也有 */
@@ -994,8 +1004,7 @@
     // 开通 / 续费：天数往后叠，扣得出、存得下才算
     function addVip(days, price, why, more) {
       if (!deal(price, why, () => {
-        vtick(); if (!vipOn()) d.vsince = Date.now();
-        d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5; d.vpay = vpaid() + price;
+        d.vpay = vpaid() + price; vadd(days);
         if (more) more();
       })) return false;
       vipWas = vipSt(); applyLooks();
@@ -1598,7 +1607,7 @@
     /* quiet（宝箱送的短会员，2026-12-24）：1 = 「会员剩余 N 天」「会员已到期」都不弹（签到宝箱每周送 1 天，不能每周来一遍）；2 = 只是不弹「剩余」（刚送 3 天就提醒快到期）。
      * 本来就是会员的只是到期日往后挪：提醒过的跟着挪、不重弹，没提醒过的照常提醒 */
     grantNow = (days, quiet) => {
-      const ok = deal(0, '', () => { const was = vipOn(), old = d.vip; vtick(); if (!was) d.vsince = Date.now(); d.vip = Math.max(Date.now(), d.vip || 0) + days * 864e5;
+      const ok = deal(0, '', () => { const was = vipOn(), old = d.vip; vadd(days);
         if (quiet) ['vwarnSeen', 'vwarnLate', 'vexpSeen'].forEach((k) => { if (was ? d[k] === old : k === 'vwarnSeen' || (k === 'vexpSeen' && quiet === 1)) d[k] = d.vip; }); }, true);   // 没存进去 ok = false，由叫的那边说
       vipWas = vipSt(); applyLooks();
       if (vc) paintVc();
