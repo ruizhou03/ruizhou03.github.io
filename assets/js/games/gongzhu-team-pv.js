@@ -38,7 +38,7 @@
 :root { --tm: ${TM}; --tm-d: ${TM_D}; --tm-wash: rgba(47, 93, 138, .09); --to: ${TO}; --to-d: ${TO_D}; --to-wash: rgba(199, 119, 46, .12); --tm-bg: ${BG[0]}; --to-bg: ${BG[1]}; }
 
 /* ───── 主页面：一叠玩法牌 ───── */
-.gztm-deck { --mw: min(208px, 53vw, calc((100svh - 400px) / 1.333)); display: none; --dw: min(100vw, calc(var(--mw) * 3.1)); width: var(--dw); margin: 0 calc(50% - var(--dw) / 2); flex-direction: column; align-items: center; gap: 4px; }
+.gztm-deck { --mw: min(208px, 53vw, calc((100 * var(--svh, 1vh) - 400px) / 1.333)); display: none; --dw: min(100vw, calc(var(--mw) * 3.1)); width: var(--dw); margin: 0 calc(50% - var(--dw) / 2); flex-direction: column; align-items: center; gap: 4px; }
 .has-deck .gztm-deck { display: flex; }   /* 宽屏上旁边那张整张露出来，不切半截 */
 /* 上面多留一截：帆、角、耳朵要探出牌的上沿，横着能滑的框会把出去的裁掉 */
 .gztm-track { position: relative; z-index: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 40px calc(50% - var(--mw) / 2) 44px; margin: -14px 0 -22px; }
@@ -76,12 +76,12 @@
 .gztm-dots { display: flex; gap: 7px; margin: 2px 0 6px; }
 .gztm-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width .25s ease, background .25s ease; }
 .gztm-dots i.is-on { width: 18px; background: var(--gz-ink, #1d1b18); }
-@media (orientation: portrait) { .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: max(calc(env(safe-area-inset-top, 0px) + 84px), calc(50svh - 296px)); } }
-@media (orientation: landscape) { .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: max(calc(env(safe-area-inset-top, 0px) + 70px), calc(50svh - 300px)); } }
+@media (orientation: portrait) { .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: max(calc(env(safe-area-inset-top, 0px) + 84px), calc(50 * var(--svh, 1vh) - 296px)); } }
+@media (orientation: landscape) { .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: max(calc(env(safe-area-inset-top, 0px) + 70px), calc(50 * var(--svh, 1vh) - 300px)); } }
 .gzc.has-deck .gz-cover-title { margin: 0 0 6px; }
 .gzc.has-deck .gzwm-ch { width: 92px; height: 92px; }
-@media (min-width: 700px) and (min-height: 820px) { .gzc.has-deck .gztm-deck { --mw: 240px; } .gzc.has-deck .gzwm-ch { width: 116px; height: 116px; } .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: calc(50svh - 350px); } }
-@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100svh - 336px) / 1.333)); } }
+@media (min-width: 700px) and (min-height: 820px) { .gzc.has-deck .gztm-deck { --mw: 240px; } .gzc.has-deck .gzwm-ch { width: 116px; height: 116px; } .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: calc(50 * var(--svh, 1vh) - 350px); } }
+@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100 * var(--svh, 1vh) - 336px) / 1.333)); } }
 
 
 /* 开局单 */

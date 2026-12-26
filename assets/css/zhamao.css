@@ -9,6 +9,10 @@
 @font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=c946ae5454') format('woff2'); }
 @font-face { font-family: 'ZM Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
+/* 量屏幕高一律写 var(--svh, 1vh)，别直接写 svh / dvh（2026-12-26 刁钻测试）：2022 年 11 月以前的浏览器（安卓 Chrome 108、iOS 15.4 之前，UC、夸克这类国产浏览器至今还是 100）不认，
+   写在变量里会让用到它的宽高全部作废——主页面的玩法牌就整个没了 */
+:root { --svh: 1vh; } @supports (height: 1svh) { :root { --svh: 1svh; } }
+
 /* 层级表（2026-12-26，拱猪经验 U4）：整页、弹窗、提示、飞行动画各在固定的一档，别再随手写 70 / 120 / 2147483000。
  *   0–99   牌桌和局内，都在 .zm-app 里：封面 30（主页菜单在封面里）、飞牌 40、教程 41–44、局内弹窗 .zm-dialog-mask 50、勋章整页 58、新牌亮相 / 牌桌菜单 60、放大镜 70、墨字 90、连服务器 95。
  *          .zm-app 是 position:fixed，浏览器把它当成独立的一层（z 算 0）：里面的数字只排局内先后，挂在 body 上的整页 / 弹窗永远盖在它上面
@@ -1684,7 +1688,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 /* ───── 主菜单 · 乙「玩法当主角」（2026-11-18）─────
  * 加载时插画 + 大字在正中；跑完插画收起、标题滑到上面，中间一叠玩法牌左右滑，下面并排 单机 / 联机。
  * 盖掉上面「插画 + 按钮」那版的定位（is-loading 的 translateY、按插画高度算的 padding-top） */
-.zm-cover { --mw: min(200px, 50vw, calc((100svh - 400px) / 1.4)); padding-top: max(18px, calc(50svh - (var(--mw) * 1.4 + 300px) / 2)); }
+.zm-cover { --mw: min(200px, 50vw, calc((100 * var(--svh, 1vh) - 400px) / 1.4)); padding-top: max(18px, calc(50 * var(--svh, 1vh) - (var(--mw) * 1.4 + 300px) / 2)); }
 .zm-cover.is-loading { align-items: center; padding-top: 24px; }
 .zm-cover-inner, .zm-cover.is-loading .zm-cover-inner { transform: none; transition: none; }
 .zm-cover:not(.is-loading) .zm-cover-art { display: none; }
@@ -1735,13 +1739,13 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 /* ───── 横屏（矮，2026-11-18 第二版）─────
  * 首页：左边玩法牌（两头淡出、不再被硬切），右边 标题 / 药丸 / 单机 · 联机 / 小字 竖着居中；加载页：插画 + 大字 + 进度条竖排居中 */
 @media (orientation: landscape) and (max-height: 540px) {
-  .zm-cover, .zm-cover.is-loading { --mw: min(156px, calc((100svh - 120px) / 1.4)); align-items: center; padding: 8px 24px; }
+  .zm-cover, .zm-cover.is-loading { --mw: min(156px, calc((100 * var(--svh, 1vh) - 120px) / 1.4)); align-items: center; padding: 8px 24px; }
   .zm-cover.is-loading .zm-cover-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .zm-cover.is-loading .zm-cover-inner > * { align-self: center; }
   .zm-cover.is-loading .zm-cover-art { width: min(52vh, 220px); }
   .zm-cover.is-loading .zm-cover-title { font-size: 30px; }
   .zm-cover.is-loading .zm-cover-load { width: 220px; margin: 10px 0 0; }
-  .zm-cover:not(.is-loading) .zm-cover-inner { width: min(820px, 100%); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); grid-template-rows: 1fr auto auto auto auto 1fr; column-gap: 28px; row-gap: 14px; align-items: center; min-height: calc(100svh - 16px); }
+  .zm-cover:not(.is-loading) .zm-cover-inner { width: min(820px, 100%); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); grid-template-rows: 1fr auto auto auto auto 1fr; column-gap: 28px; row-gap: 14px; align-items: center; min-height: calc(100 * var(--svh, 1vh) - 16px); }
   .zm-mdeck { grid-column: 1; grid-row: 1 / -1; width: 100%; align-self: center; }
   .zm-mdeck-track { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%); }
   .zm-cover:not(.is-loading) .zm-cover-title { grid-column: 2; grid-row: 2; justify-self: center; font-size: 34px; }
@@ -1928,9 +1932,9 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
  * 尺寸按屏高算（横屏矮，按宽度算会大得只剩一角）。推出量不用竖屏各玩法那套（有的玩法推得浅，横屏会整个压在标题 / 按钮后面），
  * 统一推到角上：主剪影从右上角探进来、主体露在标题上方和右边，次剪影在左下牌叠底下露出来 */
 @media (orientation: landscape) and (max-height: 540px) {
-  .zm-bgl .s1 { left: auto; right: 0; width: min(108svh, 46vw, 520px);
+  .zm-bgl .s1 { left: auto; right: 0; width: min(108 * var(--svh, 1vh), 46vw, 520px);
     transform: translate(30%, -14%) translateX(calc(var(--px) * 30vw)) rotate(calc(var(--r1, -14deg) * -1 + var(--px) * -12deg)) scaleX(-1); }
-  .zm-bgl .s2 { right: auto; left: 0; width: min(84svh, 36vw, 400px);
+  .zm-bgl .s2 { right: auto; left: 0; width: min(84 * var(--svh, 1vh), 36vw, 400px);
     transform: translate(-30%, 22%) translateX(calc(var(--px) * 18vw)) rotate(calc(var(--r2, 16deg) * -1 + var(--px) * 12deg)) scaleX(calc(var(--f2, -1) * -1)); }
 }
 @media (orientation: landscape) and (max-height: 540px) { .zm-cover:not(.is-loading) .zm-cover-title.is-glyph { font-size: 38px; } }
