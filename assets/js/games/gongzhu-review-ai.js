@@ -3,6 +3,8 @@
  *   1. v2 网络（线上高手筛牌用的同一份）给每张能出的牌估个数，我出的和最好的差得不多就过；
  *   2. 差得多的再细算：按当时的局面猜别家手牌几百副，两张牌各打到底，比平均得分。差 12 分以上、而且不是碰巧，才算「可惜」。
  *   2026-12-24 用另一套算法（四家都按网络出牌）复核 52 局里挑出的 77 手：约八成换了确实更好，平均差的分是这里算的八成左右，所以报出去的数乘 REAL。
+ *   3. 换一套打法（四家都按「普通」档的网络）再打一遍，也说更好才报（2026-12-26 刁钻测试）：第 2 步的模拟会低估收全红，会打的人出 ♥A 眼看要收齐，反倒被说可惜。
+ *   183 局里原来报 156 处、84% 真更好，加这一道剩 99 处、98% 真更好；报出去的数平均 65 分，裁判打出来 65–69 分。
  * 用的是完整记牌 + 从出牌反推手牌的那套（gongzhu-ai.js hardFull 的参数），不是给人当对手的削弱版高手。
  * 不和出牌用的后台线程共用：正算着点了「下一局」，机器人不用排队等它。
  * 组队（m.team，2026-12-25 用户：组队也保留复盘）：比的是「我们队比他们队多几分」，四家照会配合队友的打法打到底；不用 v2 网络筛（它估的是我自己赚多少，会先把帮队友的那张筛掉），
@@ -21,7 +23,7 @@
   const R = WORKER ? root.GongzhuRules : require('./gongzhu-rules.js'), AI = WORKER ? root.GongzhuAI : require('./gongzhu-ai.js');
   const G = AI.GEN2, ME = 0;
   const NEAR = 0.06, WIDE = 120, DEEP = 360, MIN = 12, SURE = 3, REAL = 0.8;   // 网络估值差（×100 分）/ 初比几副 / 细比几副 / 至少差几分 / 至少几倍误差 / 报给玩家时打几折
-  const TRY = 40, PEEK = 24, AGAIN = 100, SURE2 = 3, REAL_T = 0.65;   // 组队用的：粗比几副 / 换套打法先看几副 / 一共几副 / 至少几倍误差 / 打几折
+  const TRY = 40, PEEK = 24, AGAIN = 100, SURE2 = 3, REAL_T = 0.65;   // 粗比几副（组队） / 换套打法先看几副 / 一共几副 / 至少几倍误差（组队，经典 1 倍就够） / 打几折（组队）
   let team = false;
 
   // 同一副猜出来的牌、同一串随机数，几张候选各打到底
@@ -70,15 +72,12 @@
     const d = compare(r, [card, best], DEEP, rng), [a, b] = d.out;
     const min = team ? MIN * 2 : MIN;   // 两队的差动起来是一个人的分的两倍
     if (d.gain < min || d.gain < SURE * d.se || b.ut - a.ut < min) return null;
-    let gain = d.gain;
-    if (team) {   // 再换一套打法（四家都按「普通」档的网络 + 会配合）打一遍，两边都说更好才算
-      const P = AI.policyForTier('teamNormal');
-      if (compare(r, [card, best], PEEK, rng, P).gain < 0) return null;   // 方向都不对：不用再算
-      const e = compare(r, [card, best], AGAIN, rng, P);
-      if (e.gain < min || e.gain < SURE2 * e.se) return null;
-      gain = (gain + e.gain) / 2;
-    }
-    return { card, best, gain: gain * (team ? REAL_T : REAL), why: why(r, a, b, d.gain) };
+    // 再换一套打法（四家都按「普通」档的网络，组队还会配合）打一遍，两边都说更好才算
+    const P = AI.policyForTier(team ? 'teamNormal' : 'normal');
+    if (compare(r, [card, best], PEEK, rng, P).gain < 0) return null;   // 方向都不对：不用再算
+    const e = compare(r, [card, best], AGAIN, rng, P);
+    if (team ? e.gain < min || e.gain < SURE2 * e.se : e.gain < e.se) return null;
+    return { card, best, gain: team ? (d.gain + e.gain) / 2 * REAL_T : d.gain * REAL, why: why(r, a, b, d.gain) };
   }
   /* 明牌（2026-12-25 用户：复盘也看看当时明得对不对）：四家同时决定，所以只看我自己的 13 张（第一局连谁先出都不知道）。
    *   手里能明的牌，每种明法（最多 16 种）都放进同一批猜出来的牌里：别家按高手的明法明，出到轮到我，看 v2 网络估我这一局能比别家多几分，取平均。
@@ -133,7 +132,7 @@
   }
   function review(m, post) {
     team = !!m.team;
-    if (team && WORKER && !root.GONGZHU_DMC) try { importScripts('/assets/js/games/gongzhu-dmc.js' + root.location.search); } catch (_) { /* 没下来：退回按牌面估分的那套 */ }
+    if (WORKER && !root.GONGZHU_DMC) try { importScripts('/assets/js/games/gongzhu-dmc.js' + root.location.search); } catch (_) { /* 没下来：退回按牌面估分的那套 */ }
     const hands = [[], [], [], []];
     m.plays.forEach(([s, c]) => hands[s].push(c));
     const r = R.createRound(hands, m.leader, m.mustLead, m.rules), rng = R.makeRng(20261224);

@@ -2580,7 +2580,8 @@
     markAce(done ? done.plays : r.trick, seat, card);
     renderSeat(seat);
     renderHand();
-    if (!done) { save(); schedule(step, 60); return; }
+    save();   // 一墩满了也当场存（2026-12-26 刁钻测试：以前等收完牌才存，这两三秒里刷新，最后那张会退回手里、高手还会换一张出）
+    if (!done) { schedule(step, 60); return; }
     // 一墩完成：停一下让人看清，分牌飞进赢家的吃牌区，没分的牌就地淡出
     for (let s = 0; s < 4; s++) els.seats[s].classList.remove('is-turn');
     // 教程：牌还在桌上时先讲这一轮（桌上的牌调暗，讲解里把四家的牌排出来），讲完再收牌结算，结算后再讲分数

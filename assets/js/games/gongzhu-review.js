@@ -344,6 +344,7 @@
       const all = [got[-1]].concat(got).filter((h) => h && h.best != null).sort((a, b) => b.gain - a.gain);
       S.hits = all.filter((h, k) => all.findIndex((q) => q.best === h.best) === k).slice(0, 3).sort((a, b) => a.t - b.t);
       S.done = true; ridge();
+      if (bad && !S.hits.length && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'net', title: '暂时无法复盘', note: '请稍后再试' });   // 断网、算不出来：说一声，别让人以为没有可惜的（2026-12-26 刁钻测试）；四家的牌照样能翻
       if (S.user) { show(S.at); return; }
       if (S.hits.length) { S.seen.add(S.hits[0].t); setTimeout(() => page === me && !S.user && show(S.hits[0].t, true), still() ? 0 : 260); } else if (!bad) good(); else show(FIRST);
     }
