@@ -14,11 +14,12 @@
   const T = (window.ZhamaoRules && window.ZhamaoRules.T) || ((k, zh) => zh);   // 多语言：见 zhamao-rules.js 的 T
   const ERRORS = {
     room_not_found: T('net.err.room_not_found', '房间不存在或已解散'),
-    room_full: T('net.err.room_full', '房间已满（座位都是真人）'),
+    room_full: T('net.err.room_full', '座位满了，先观战'),
     team_seats: T('net.err.team_seats', '组队要把每一队的座位都坐满（空位可以加机器猫）'),
     room_in_progress: T('net.err.room_in_progress', '这一局已经开始了'),
-    wait_game_end: T('net.err.wait_game_end', '这一局还在打，先观战，下一局就能坐下'),
-    nick_taken_in_room: T('net.err.nick_taken_in_room', '这个名字房间里已经有人用了，换一个试试'),
+    wait_game_end: T('net.err.wait_game_end', '先观战，这局打完就能坐下'),
+    nick_taken_in_room: T('net.err.nick_taken_in_room', '名称已被占用，请换一个名字'),
+    face_taken_in_room: T('net.err.face_taken_in_room', '房里有人和你同名，换一个头像吧'),
     bad_nick: T('net.err.bad_nick', '名字 1–12 个字，不能有特殊符号'),
     bad_code: T('net.err.bad_code', '房间号是 4 位数字'),
     need_two: T('net.err.need_two', '至少两个人（可以加机器猫）才能开始'),
@@ -50,7 +51,7 @@
     if (!err) return T('net.err.generic', '网络出了点问题，再试一次');
     if (ERRORS[err.error]) return ERRORS[err.error];
     if (err.status === 429) return T('net.err.too_fast', '操作太快了，歇一下再试');
-    return !FLOW || isNet(err) ? T('net.err.generic', '网络出了点问题，再试一次') : T('net.err.unknown', '这一下没成，再试一次');
+    return !FLOW || isNet(err) ? T('net.err.generic', '网络出了点问题，再试一次') : T('net.err.unknown', '没成功，再点一次');
   }
   // 房间真没了 / 我的凭证不认了：只认服务器明说的这三种。别的 404（比如房主请离的人已经走了 no_player_there）不是房间没了
   function roomGone(err) { return !!err && (FLOW ? err.error === 'room_not_found' || err.error === 'bad_token' || err.error === 'no_token' : err.status === 401 || err.status === 404); }

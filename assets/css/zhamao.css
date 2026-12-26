@@ -869,6 +869,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-toast.is-bad .zn-ic { color: var(--zm-seal); }
 .zm-toast.is-good .zn-ic { color: var(--zm-good); }
 .zm-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.zm-toast.is-low { top: calc(env(safe-area-inset-top) + 150px); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }   /* 2026-12-26：一行写完，落在顶上那家头像下面的空处 */
 .zm-lobby { position: absolute; inset: 0; z-index: 25; background: var(--zm-paper); display: flex; justify-content: center; align-items: flex-start; padding: calc(env(safe-area-inset-top) + 60px) 14px 24px; overflow-y: auto; }
 .zm-lobby[hidden] { display: none; }
 .zm-lobby-inner { width: min(460px, 100%); display: flex; flex-direction: column; gap: 14px; }

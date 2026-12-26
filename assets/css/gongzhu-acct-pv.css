@@ -115,7 +115,7 @@ body #sa-overlay .sa-card:has(.gzw) .sa-loading { display: none; }   /* 点的�
 .gzac-bye .gz-nap-open { opacity: 0; }
 .gzac-bye.is-awake .gz-nap-open { opacity: 1; }
 .gzac-bye.is-awake .gz-nap-shut, .gzac-bye.is-awake .gzac-tear, .gzac-bye.is-awake .gz-nap-z { opacity: 0; visibility: hidden; }
-.gzac-bye.is-awake svg { animation: gz-nap-jolt .3s ease-out; }
+.gzac-bye.is-awake svg { animation: gz-nap-jolt .36s; }
 .gzac-bye-a .gzac-bye-head > g:first-child { transform-box: fill-box; transform-origin: 50% 90%; }
 .gzac-bye-a .gzac-bye-head { animation: gzac-sigh 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 70% 100%; }
 .gzac-tear { opacity: 0; animation: gzac-tear 3.2s ease-in infinite; }

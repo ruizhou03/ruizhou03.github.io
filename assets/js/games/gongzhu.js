@@ -3838,7 +3838,7 @@
     pig.animate([
       { transform: from, opacity: 1, easing: 'cubic-bezier(.55,0,.9,.5)' },
       { transform: 'translateY(0) rotate(4deg) scale(1.08, .82)', opacity: 1, offset: 0.62, easing: 'cubic-bezier(.3,.9,.4,1)' },
-      { transform: 'translateY(-10px) rotate(-6deg)', opacity: 1, offset: 0.8 },
+      { transform: 'translateY(-10px) rotate(-6deg)', opacity: 1, offset: 0.8, easing: 'cubic-bezier(.33,0,.67,.33)' },   // 弹起来那一下也按重力落回去
       { transform: 'none', opacity: 1 },
     ], { duration: 640, delay: at, fill: 'backwards' });
     pig.querySelectorAll('.gz-fin-dust').forEach((d, i) => d.animate([{ transform: 'translateX(0) scale(.3)', opacity: 0.9 }, { transform: 'translateX(' + (i ? 18 : -18) + 'px) scale(1.3)', opacity: 0 }],

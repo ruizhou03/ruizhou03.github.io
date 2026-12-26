@@ -171,8 +171,9 @@
 .gzdh .bt { left: 50%; bottom: calc(var(--gd) - 30px); width: var(--bw); height: var(--bw); margin-left: calc(var(--bw) / -2); overflow: visible; transition: bottom var(--go) cubic-bezier(.4, 0, .2, 1), width var(--go) cubic-bezier(.4, 0, .2, 1), height var(--go) cubic-bezier(.4, 0, .2, 1), margin var(--go) cubic-bezier(.4, 0, .2, 1); }
 .gzdh .bt .sg { font: 700 19px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: 4px; fill: #f6e2a6; }
 .gzdh .bt .pg > g { display: none; } .gzdh [data-m="awake"] .m-awake, .gzdh [data-m="hmm"] .m-hmm, .gzdh [data-m="happy"] .m-happy { display: inline !important; }
-.gzdh .bt .pg > g { animation: gzdhBob 2.8s ease-in-out infinite alternate; } @keyframes gzdhBob { from { transform: translateY(1.5px); } to { transform: translateY(-2.5px); } }
-.gzdh [data-m="happy"] .bt .pg > g { animation: gzdhJoy .3s ease-in-out infinite alternate; } @keyframes gzdhJoy { from { transform: translateY(2px); } to { transform: translateY(-5px); } }
+/* 平时：下巴搁在柜台后面，绕着脖子歪歪头、停一停；兑到了：歪得勤一点，中间乐呵呵地一沉一抬，不蹦（2026-12-26 用户：别像氢气球那样上下飘，动的幅度也别太大） */
+.gzdh .bt .pg > g { transform-origin: 70px 116px; animation: gzdhBob 7.6s ease-in-out infinite; } @keyframes gzdhBob { 0%, 14%, 96%, 100% { transform: none; } 23%, 46% { transform: rotate(-2.2deg); } 58%, 86% { transform: rotate(2deg); } }
+.gzdh [data-m="happy"] .bt .pg > g { animation: gzdhJoy 3.4s ease-in-out infinite; } @keyframes gzdhJoy { 0%, 6%, 100% { transform: none; } 13% { transform: translateY(2.5px) scale(1.018, .975); } 21%, 40% { transform: rotate(-2.6deg); } 50% { transform: none; } 57% { transform: translateY(2.5px) scale(1.018, .975); } 65%, 86% { transform: rotate(2.6deg); } }
 /* 兑换券 */
 .gzdh-tk { --s: 96px; z-index: 3; left: 50%; top: 14px; width: min(calc(100% - 40px), 440px); height: 62px; margin: 0; display: flex; transform: translateX(-50%); filter: drop-shadow(0 3px 0 ${INK}); }
 .gzdh-in, .gzdh-go { position: relative; height: 100%; border: 0; margin: 0; padding: 0; background: ${INK}; }
