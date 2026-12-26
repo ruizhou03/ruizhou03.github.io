@@ -377,7 +377,9 @@
     const $ = (id) => document.getElementById(id);
     const card = document.querySelector('#sa-overlay .sa-card'), title = $('sa-title'), form = $('sa-form');
     if (!card || !title || !form) return;
-    if (Auth()) { Auth().known = false; Auth().expect = ''; }   // 新开的登录框：没绑过账号的邮箱照旧能注册
+    if (Auth()) { Auth().known = false; Auth().expect = ''; Auth().binding = mode === 'bind' && hasPw() && !user().email ? user().accountId : ''; }   // 新开的登录框：没绑过账号的邮箱照旧能注册
+    const ov = $('sa-overlay');
+    if (Auth() && Auth().binding && ov) { const mo = new MutationObserver(() => { if (ov.classList.contains('open')) return; mo.disconnect(); Auth().binding = ''; }); mo.observe(ov, { attributes: true, attributeFilter: ['class'] }); }
     let sw = card.querySelector('.gzid-sw'), idf = card.querySelector('.gzid-form');
     if (!sw) {
       sw = document.createElement('div');

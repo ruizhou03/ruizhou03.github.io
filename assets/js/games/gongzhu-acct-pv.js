@@ -1710,7 +1710,7 @@
       if (document.hidden) return;
       const o = owner(), again1 = (ms) => { reT = setTimeout(() => recheck(n + 1), ms); };
       // 这一页开着没动，人在百变小咪那边（另一页）换了账号、或者登录了：回来马上对账换过去。原来要等下次打开，中间打的都不备份，菜单里写着新账号、猪币却是旧账号的（2026-12-26 刁钻测试第八轮）
-      if (synced1 && o.startsWith('a:') && meta().owner && meta().owner !== o) {
+      if (o.startsWith('a:') && meta().owner && meta().owner !== o) {
         if (frozen || choosing || loggingOut || getting || state.busy || waitHome || (atHome() && !(calm() && !open1()))) { if (n < 750) again1(400); } else sync();
         return;
       }
