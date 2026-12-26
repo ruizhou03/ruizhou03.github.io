@@ -174,7 +174,7 @@
     if (!n) return root.GongzhuRidge.draw(box, { pts: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i / 7, Math.sin(i / 7 * 1.5) + 0.05 * Math.sin(i * 1.7)]), lo: -0.15, hi: 1, lines: [], xt: [], at: 0, dot: (i) => (i ? '#e6d9c4' : ''), who: '<i>' + myFace() + '</i>' });   // 还没打过：头像站在山脚，前面是一条还没走的路
     let v = 0;
     const V = l.map((g) => (v += 2.5 - g.rank)), hi = Math.max.apply(null, V), lo = Math.min.apply(null, V), k = Math.max(0, 9 - (hi - lo)) / 2;   // 起伏不大时别硬拉满，免得一盘就是一座悬崖
-    return root.GongzhuRidge.draw(box, { pts: V.map((y, i) => [n < 2 ? 0.5 : i / (n - 1), y]), lo: lo - k * 0.4, hi: hi + k * 1.6, lines: [], xt: trendX(l), tall: 64, tw: 236, dot: (i) => RC[l[i].rank - 1], who: '<i>' + myFace() + '</i>' });
+    return root.GongzhuRidge.draw(box, { pts: V.map((y, i) => [n < 2 ? 0.5 : i / (n - 1), y]), lo: lo - k * 0.4, hi: hi + k * 1.6, lines: [], xt: trendX(l), tall: 65, tw: 236, dot: (i) => RC[l[i].rank - 1], who: '<i>' + myFace() + '</i>' });
   }
   const myFace = () => { let id = ''; try { id = JSON.parse(localStorage.getItem('gz.profile.v1')).avatar; } catch (_) { /* 没存过 */ } const A = AV(); return A ? A.svg(id) || A.svg('guest') || '' : ''; };
   const oneTop = (d) => root.GongzhuRidge.scene('rec', '<p class="gzrc-big">' + (d.ranked ? '拿第一<b>' + Math.round(d.dist[0] / d.ranked * 100) + '</b><small>%</small>' : '<b>' + d.games + '</b>盘') + '</p><div class="gzlg-sub" aria-live="polite"><span>' + (d.ranked ? '' : '打完一盘，这里就有了') + '</span><b></b></div>',
@@ -280,7 +280,8 @@
       const mark = () => page.querySelectorAll('[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
       mark();
       if (root.GongzhuRidge) {
-        box.innerHTML = oneTop(d) + (tabs ? '<div class="gzon-rg">' + tabs + '</div>' : '') + '<div class="gzon-w">' + '<div>' + podium(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + bestCard(d) + '</div>' + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
+        const few = d.list.length < 5;   // 宽屏两栏：还没打过 / 才打几盘时，右边的「对局」是空的或很短，把「最好成绩」挪到右边（2026-12-26 用户：电脑上底下的内容全挤在左半边）；手机一栏，上下次序不变
+        box.innerHTML = oneTop(d) + (tabs ? '<div class="gzon-rg">' + tabs + '</div>' : '') + '<div class="gzon-w' + (few ? ' is-few' : '') + '"><div>' + podium(d) + numsHtml(d) + (d.pig == null ? '' : eatCard(d)) + (d.tiers.length > 1 ? tierCard(d) : '') + (few ? '</div>' + bestCard(d) : bestCard(d) + '</div>') + (d.games ? '<div class="gzrc-ls">' + listHtml(d, show, open) + '</div>' : '') + '</div>';
         mark();
         const go = bindTrend(box.querySelector('[data-tr]'), d.trend);
         if (first && go && !still()) go();
