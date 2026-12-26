@@ -91,7 +91,8 @@
         signal,
         keepalive: !!(keep && (inUrl || !token)),   // 关页面也接着发完；带 Authorization 头的要先预检，有的浏览器不让，就照旧
       });
-      try { json = await res.json(); } catch (_) { /* 空响应 */ }
+      // 说成功了，内容却没收全（半路断了 / 到点丢掉了）：算没送到，照断网那样重发；以前当成功，那张牌就一直停在半路（2026-12-26 刁钻测试）
+      try { json = await res.json(); } catch (e) { if (res.ok) throw e; }
     } catch (e) {   // fetch 自己抛的：断网 / 到点丢掉的。标上 net，和服务器的拒绝、画界面的代码出错分开
       const x = e && typeof e === 'object' ? e : new Error(String(e));
       try { x.net = true; } catch (_) { /* ignore */ }
@@ -106,6 +107,19 @@
       throw e;
     }
     return json;
+  }
+  /* 建房 / 进房 / 回房间没送到，自己再试几次（2026-12-26 刁钻测试）：服务器更新断几秒、手机信号闪一下，以前当场弹「网络不可用」，
+   * 刷新页面的人还会被扔回主页面。隔 0.6 / 1.2 / 2.4 秒再发，8 秒内没成才算没连上；手机自己都说没网了就不等。
+   * 重发不会坐两个位子：进房按设备认人；建房那次要是其实成了，多出来的空房间没人知道房号，一天后自己清掉 */
+  async function patient(fn) {
+    const t0 = performance.now();
+    for (let i = 0; ; i++) {
+      try { return await fn(); } catch (e) {
+        const wait = Math.min(2400, 600 * 2 ** i);
+        if (!isNet(e) || navigator.onLine === false || performance.now() - t0 + wait > 8000) throw e;
+        await new Promise((r) => setTimeout(r, wait));
+      }
+    }
   }
   /* 连接探测：最便宜的一问（不限流、不碰数据库），回 { serverNow, v: 房间进度, tk }。顺便量一次来回。
    * 回 false = 后端不认 ping（老版本，400），别再问了；null = 这一次没问到（断网 / 3 秒没回音）
@@ -224,11 +238,11 @@
   window.GongzhuNet = {
     BASE, message, isNet, readSession, writeSession, clearSession, deviceId, inviteUrl, leave, roomCode,
     // 建房 / 进房要过数据库、可能还赶上服务器冷启动：给 20 秒；牌桌上的动作只在内存里走：12 秒
-    create: (nick, config) => request('POST', 'create', { body: Object.assign(mine(), { nick, deviceId: deviceId(), config }), timeoutMs: 20000 }),
+    create: (nick, config) => patient(() => request('POST', 'create', { body: Object.assign(mine(), { nick, deviceId: deviceId(), config }), timeoutMs: 20000 })),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
     join: (code, nick, mode) => {
       const old = dropLeaves(code);   // 又要进这个房间：没送到的「离开」作废；没进成再放回去接着补
-      return request('POST', 'join', { body: Object.assign(mine(), { code, nick, deviceId: deviceId(), mode: mode || 'play' }), timeoutMs: 20000 })
+      return patient(() => request('POST', 'join', { body: Object.assign(mine(), { code, nick, deviceId: deviceId(), mode: mode || 'play' }), timeoutMs: 20000 }))
         .catch((e) => { old.forEach((x) => leave(x.code, x.token, x.v, x.heir)); throw e; });
     },
     act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, timeoutMs: 12000 }),
@@ -243,7 +257,7 @@
     // fx：牌桌互动（道具 / 说一句）的序号；带上它，有新互动时长轮询也会立刻回来（回应里 fx / fxSeq，房间没变时不带 state）
     // stall：上一条长轮询卡住、被我丢掉了，卡了多少毫秒（服务器记日志）
     // 只问一次现在的样子（回房间、主页面那张卡），10 秒没回音算没连上，别一直转圈。peek：只看一眼，别把我算成回到了房间（老服务器不认，照旧）
-    once: (code, token, peek) => request('GET', 'state', { code, token, query: Object.assign({ since: '0' }, peek ? { peek: '1' } : {}), timeoutMs: 10000 }),
+    once: (code, token, peek) => patient(() => request('GET', 'state', { code, token, query: Object.assign({ since: '0' }, peek ? { peek: '1' } : {}), timeoutMs: 10000 })),
     // ps：我手里那份视图画的是第几次「谁在线」；路上丢了一份、或者两次之间有人回来，服务器一比就知道要不要马上给新的（不带 = 首次）
     state: (code, token, since, signal, fx, stall, ps) => request('GET', 'state', { code, token, query: Object.assign({ since: String(since || 0) }, fx == null ? {} : { fx: String(fx) }, stall > 0 ? { stall: String(Math.round(stall)) } : {}, ps ? { ps: String(ps) } : {}), signal }),
   };
