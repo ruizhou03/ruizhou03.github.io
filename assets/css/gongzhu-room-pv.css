@@ -126,7 +126,20 @@
 .gzrc-flip.is-qr .gzrc-qrbox { opacity: 1; transform: translateX(-50%); pointer-events: auto; transition: opacity 0.24s ease 0.06s, transform var(--rc-t); }
 .gzrc-qrbox img { display: block; width: 140px; height: 140px; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) { .gzrc-flip { --rc-t: 0s linear; } .gzrc-inv, .gzrc-qrbox { transition: none !important; } }
-@media (max-height: 600px) and (max-width: 599px) { .gzr2-next.gzrc { gap: 12px; } .gzr2-next .gzrc-code small { margin-bottom: 4px; } .gzr2-next .gzrc-code b { font-size: 56px; } .gzr2-next .gzrc-inv { margin-top: 10px; } }   /* 最矮的手机：组队多一行比分，「房间号」会压在对家的分数上 */
+/* 矮手机收紧一点；微信里的小屏 iPhone 是 603 高，也算。再放不下由 gongzhu.js barFit 挪和缩 */
+@media (max-height: 640px) and (max-width: 599px) {
+  .gzr2-next.gzrc { gap: 12px; }
+  .gzr2-next .gzrc-code small { margin-bottom: 4px; }
+  .gzr2-next .gzrc-code b { font-size: 56px; }
+  .gzr2-next .gzrc-inv { margin-top: 10px; }
+}
+.gzr2-next.gzrc { transform: translate(-50%, -50%) scale(var(--fit, 1)); transition: top 0.42s cubic-bezier(.3, .7, .2, 1), transform 0.42s cubic-bezier(.3, .7, .2, 1); }
+.gzr2-next.is-t1 .gzrc-code small, .gzr2-next.is-t2 .gzv-rules { display: none; }
+.gzr2-next.is-ghost, .gzr2-next.is-ghost * { visibility: hidden !important; transition: none !important; animation: none !important; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .gzr2-next.gzrc { transition: none; } }
+.gzr2-on #gzSitBtn { visibility: hidden; }
+.gz-seat:not(.gz-seat-me) .gz-caps { transition: opacity 0.2s ease; }
+.gzr2-under .gz-seat:not(.gz-seat-me) .gz-caps { opacity: 0; }   /* 见 gongzhu.js barFit */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzrc-code b { font-size: 48px; } .gzrc-flip.is-qr .gzrc-code b { font-size: 30px; } .gzrc-inv { margin-top: 8px; } .gzrc-inv button { width: 34px; height: 34px; } .gzrc-qrbox img { width: 100px; height: 100px; } }
 /* 2026-12-22 开局前等人页也用这张（gongzhu.js lobbyRc）：旧名帖和「复制邀请链接」键藏起来 */
 /* 矮屏等人页（2026-12-26 刁钻测试）：小屏 iPhone 的 Safari 375×553、安卓小屏微信 360×560 上，「准备 / 离开」被挤到底下我的头像后面、根本看不见。
