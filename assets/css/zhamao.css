@@ -67,7 +67,7 @@ body.zm-fullscreen .site-footer { display: none !important; }
  * 站点的 main.css 在夜间会把 --color-ink / --color-text 等换成浅色（白字），游戏里凡是继承了站点样式的字（大标题、弹窗标题……）
  * 就成了白字压奶油底。这里在游戏根上把那几个变量钉回浅色模式的值，并声明只用浅色（表单控件、滚动条也按浅色画） */
 body.zm-fullscreen, .zm-app {
-  color-scheme: light;
+  color-scheme: light; color-scheme: only light;
   --color-ink: #1a1a2e; --color-text: #374151; --color-muted: #6b7280; --color-light: #9ca3af;
   --color-border: #e5e7eb; --color-bg: #fafaf9; --color-bg-warm: #f5f4f0; --color-card: #ffffff;
   --color-accent: #1e3a5f; --color-accent-light: #2d5a8e; --color-accent-soft: rgba(30, 58, 95, 0.12);

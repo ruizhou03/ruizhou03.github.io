@@ -797,9 +797,10 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-tool[hidden] { display: none; }
 
 /* 牌桌始终是宣纸配色：手机开了深色模式时，全站样式会把标题等改成浅色字，在牌桌上就看不见了——这里一律钉回墨色 */
-.gz-app { color-scheme: light; color: var(--gz-ink); }
+.gz-app { color-scheme: light; color-scheme: only light; color: var(--gz-ink); }
 .gz-app :is(h1, h2, h3, h4) { color: var(--gz-ink); font-family: inherit; }   /* 全站标题字体（Cormorant 打头）不进牌桌：标题和正文同一套宋体 */
-.gz-app { font-variant-emoji: text; }
+/* 这里以前有一条 font-variant-emoji: text（怕 ♥ 被画成彩色表情）。花色都在自带字体里，用不着；留着它，新版 Chrome 会把玩家名字里的表情画成黑白，
+ * 「🙋‍♀️」这类组合表情干脆是一片空白（2026-12-26 刁钻测试），所以去掉 */
 .gz-spark .suit-svg { width: 1em; height: 1em; display: block; fill: currentColor; overflow: visible; }
 
 /* ───── 特色牌面：猪 / 羊 / 变压器 ×2（大花色换成画，角标不变） ───── */
@@ -1478,7 +1479,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* ?gzpop=b 确认框（重开 / 离开 / 结束……）：照百变小咪暂停页的比例，正中一个会动的小猪（gongzhu.js confirmArt） */
 .gzx-pop-b .gz-sub.is-cf { width: min(300px, 100%); text-align: center; padding: 16px 20px 18px; border: 0; outline: 0; border-radius: 22px; background: #fffdf8; box-shadow: 0 0 0 1px rgba(29, 27, 24, 0.08), 0 20px 46px rgba(29, 27, 24, 0.28); }
 .gzx-pop-b .gz-sub.is-cf h2 { font-size: 20px; margin: 4px 0 4px; letter-spacing: 0.06em; }
-.gzx-pop-b .gz-sub.is-cf p { font-size: 13.5px; color: var(--gz-ink-mute); margin: 0 0 4px; line-height: 1.5; }
+.gzx-pop-b .gz-sub.is-cf p { font-size: 13.5px; color: var(--gz-ink-mute); margin: 0 0 4px; line-height: 1.5; text-wrap: balance; }
 .gzx-pop-b .gz-sub.is-cf .gz-actions { flex-direction: row; gap: 12px; margin-top: 14px; }
 .gzx-pop-b .gz-sub.is-cf .gz-btn { flex: 1; min-width: 0; height: 46px; font-size: 15.5px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .gz-cf-art { position: relative; width: 160px; height: 120px; margin: 0 auto 6px; }

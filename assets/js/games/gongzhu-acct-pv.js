@@ -88,10 +88,10 @@
    * 或新设备的「游客xxxxxx」顶掉。所以档案里的名字排在账号名 / 游客名前面 */
   const profNick = (d) => J(d ? d['gz.profile.v1'] : ls.get('gz.profile.v1'), {}).nick || '';
   /* 2026-12-23 用户：名字上限 6 个字（汉字算 1 个、字母数字算半个），12-16 定上限以前起的超长老名字截到前 6 个字，不清空重起。
-   * 只看长度，不碰上限以内的名字；「我的」/ 牌桌读的 gz.profile.v1 一起改 */
+   * 只看长度，不碰上限以内的名字；「我的」/ 牌桌读的 gz.profile.v1 一起改。组合表情里的胶水、样式符、肤色不占宽度（同 gongzhu.js nickW） */
   function trimNick(v) {
     let out = '', n = 0;
-    for (const ch of v) { n += ch.codePointAt(0) > 0x2e7f ? 2 : 1; if (n > 12) return out.trim() || v; out += ch; }
+    for (const ch of v) { n += /[\u200D\uFE0F\u{1F3FB}-\u{1F3FF}]/u.test(ch) ? 0 : ch.codePointAt(0) > 0x2e7f ? 2 : 1; if (n > 12) return out.trim() || v; out += ch; }
     return v;
   }
   (function keepNick() {
@@ -729,7 +729,7 @@
       let bad = '';
       if (/验证码邮件已发送/.test(v)) { er.textContent = '验证码已发送至 ' + (mail.value || ''); er.className = 'sa-error ok'; countdown(); }
       else if (/验证码不正确|验证码不对/.test(v)) { if (v !== '验证码不对或已过期') er.textContent = '验证码不对或已过期'; bad = 'code'; }
-      else if (/有效邮箱|未绑定账号/.test(v)) bad = 'mail';
+      else if (/有效邮箱|未绑定账号|绑定其他账号/.test(v)) bad = 'mail';
       code.classList.toggle('is-bad', bad === 'code'); mail.classList.toggle('is-bad', bad === 'mail');
       busy = false;
     }).observe(er, { childList: true, characterData: true, subtree: true });
@@ -1183,9 +1183,14 @@
   const mailTip = (m) => String(m || '').replace(/^(.{1,2})[^@]*(@.+)$/, '$1***$2');
   function memoList() {
     if (ls.get(LIST) == null) return;   // 还没有清单 / 刚被清空：别拿空的盖掉
-    const w = meta().owner || '', l = swList().slice(-6).map((x) => [x.o, x.gid || '', x.nick || '', x.av || '', x.pw ? 1 : 0, x.mail ? mailTip(x.mail) : x.tip || '']);
-    const v = l.length ? JSON.stringify({ n: !loggingOut && w.startsWith('a:') ? w : '', l }) : null;
-    try { memoCookie(v, MEMOL); } catch (_) { /* */ }
+    const w = meta().owner || '', l = swList().map((x) => [x.o, x.gid || '', x.nick || '', x.av || '', x.pw ? 1 : 0, x.mail ? mailTip(x.mail) : x.tip || '']);
+    const pack = () => (l.length ? JSON.stringify({ n: !loggingOut && w.startsWith('a:') ? w : '', l }) : null);
+    // cookie 一条放不下太多：先舍账号（记得拱猪号还能登回来），没有密码的游客号只认这份清单，一直留着
+    let v = pack();
+    try {
+      while (l.length > 1 && encodeURIComponent(v).length > 3000) { const i = l.findIndex((x) => x[0].startsWith('a:') && x[0] !== w); l.splice(Math.max(0, i), 1); v = pack(); }
+      memoCookie(v, MEMOL);
+    } catch (_) { /* */ }
     idb(true, v, MEMOL).catch(() => {});
   }
   // 存档被清空、清单也没了：照另记的那份补回来（账号的要再输一次密码）。返回最后在这里玩的账号
@@ -1218,7 +1223,7 @@
     return relogin || ls.get(MV) ? swList().find((y) => y.o === ls.get(LOST) && (y.gid || y.tip)) || {} : null;
   }
   // 「登录接着玩」里点登录：认得是哪个号就只让他输密码（或收验证码），不认得走外层那个（带「拱猪号 / 邮箱」两栏）
-  function loginBack() { const x = lapsed(); if (x && x.o && root.GongzhuSw) root.GongzhuSw.again(); else root.GongzhuAcct.login(); }
+  function loginBack() { if (root.GongzhuSw) root.GongzhuSw.again(); else root.GongzhuAcct.login(); }
   // 请他登录接着玩：只在本机存档是空的、登录才拿得回进度时弹（2026-12-25 用户：进度还在就别弹）。一次打开只问一次
   let reloginAsked = false;
   function askRelogin(turn) {
@@ -1576,6 +1581,16 @@
     if ((e.key !== SWAP && e.key !== OUT) || !e.newValue || (frozen && !swT)) return;
     frozen = true; loggingOut = true; clearTimeout(timer); clearTimeout(syncT); clearTimeout(swT);
     swT = setTimeout(() => location.reload(), e.key === OUT ? 8000 : 200);
+  });
+  // 离开网页再按「返回」回来：浏览器（苹果、微信都会）把原来那一页整个冻住再解冻，冻着的时候收不到上面这个通知。
+  // 中间在别处换了账号 / 花了猪币 / 打完了这一盘 → 这一页手里全是旧的，停笔、刷新；什么都没变就原样接着用（2026-12-26 刁钻测试第四轮）
+  const stamp = () => (ls.get(SWAP) || '') + '|' + hashOf(snapshot());
+  let left = '';
+  root.addEventListener('pagehide', () => { left = stamp(); });
+  root.addEventListener('pageshow', (e) => {
+    if (!e.persisted || !left || frozen || left === stamp()) return;
+    frozen = true; loggingOut = true; clearTimeout(timer); clearTimeout(syncT);
+    location.reload();
   });
 
   // ── 启动 ──

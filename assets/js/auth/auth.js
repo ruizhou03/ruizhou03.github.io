@@ -184,6 +184,11 @@
     if (!r.ok || !r.data.token) {
       return { ok: false, error: (r.data && r.data.error) || 'auth_failed', status: r.status };
     }
+    // 「重新登录」某个账号，登上的却是另一个（邮箱是别的账号的，比如只在百变小咪注册过）：不换过去，老号原样留着（2026-12-26 刁钻测试）
+    if (SiteAuth.expect && (r.data.user || {}).accountId !== SiteAuth.expect) {
+      fetch(API + '/auth?action=logout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + r.data.token }, body: '{}' }).catch(function () {});   // 刚开的那个会话用不上，关掉
+      return { ok: false, error: 'email_taken', status: r.status };
+    }
     if (!hasRoom(r.data)) return { ok: false, error: 'storage_full', status: r.status };
     if (SiteAuth.takeover) return SiteAuth.takeover(r.data);   // 拱猪「切换账号 → 其他账号」：现在的账号先不动，登录成功了由那边整个换过去
     setSession(r.data.token, r.data.user, r.data.refreshToken || '');
@@ -217,6 +222,7 @@
      * 也不通知 onChange，调用方写完存档马上刷新页面 */
     takeover: null,
     known: false,   // 只登已有的账号（拱猪「忘记密码」「重新登录」）：邮箱 / Google 没绑过账号时服务器回 no_account，不注册新号
+    expect: '',   // 只登这一个账号（拱猪「重新登录」、点清单里登录过期的号）：登上的是别的号就回 email_taken
     idle: function () { return refreshPromise ? refreshPromise.catch(function () {}) : Promise.resolve(); },
     swapSession: function (data, did) {
       lsDel('site.auth.checkin.v1');   // 每日签到按日期去重，换了人要各签各的
@@ -252,14 +258,14 @@
     verifyEmailCode: async function (email, code) {
       // 拱猪号 + 密码的账号（没邮箱）来验证邮箱 = 把邮箱绑到这个号上（2026-12-22；邮箱已是别的账号的，服务器回 email_taken，不会换过去）
       var bind = needBind();
-      var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : SiteAuth.known ? { email: email, code: code, known: true } : { email: email, code: code }, bind);
+      var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : SiteAuth.known ? { email: email, code: code, known: true, expect: SiteAuth.expect } : { email: email, code: code }, bind);
       return afterAuth(r);
     },
 
     // 用 Google ID token 登录，或在首次验证时创建账号。
     loginWithGoogle: async function (idToken) {
       var bind = needBind();   // 只有拱猪号 + 密码的账号点 Google = 绑到这个号上，不是登录别的号
-      var r = await post('/auth?action=google', bind ? { idToken: idToken, bind: true } : SiteAuth.known ? { idToken: idToken, known: true } : { idToken: idToken }, bind);
+      var r = await post('/auth?action=google', bind ? { idToken: idToken, bind: true } : SiteAuth.known ? { idToken: idToken, known: true, expect: SiteAuth.expect } : { idToken: idToken }, bind);
       return afterAuth(r);
     },
 

@@ -353,12 +353,15 @@
   const NICK_W = 12;
   // 看不见的字（韩文填充符、盲文空白、软连字符……）：整个名字会像没写，和服务器 validateNick 一份（2026-12-26 刁钻测试）
   const NICK_BLANK = /[\u00AD\u034F\u115F\u1160\u17B4\u17B5\u180E\u2060-\u206F\u2800\u3164\uFFA0]/;
-  const nickW = (v) => [...v].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f || (GZNM6 && /[MW]/.test(ch)) ? 2 : GZNM6 && /[A-Z]/.test(ch) ? 1.5 : 1), 0);
+  // 复制名字时带来的零宽字、方向控制符：看不见，留着没有用处，打进来就去掉（服务器也去）。「🙋‍♀️」里的胶水（\u200D）、表情样式符、肤色不去，也不占宽度（2026-12-26 刁钻测试）
+  const NICK_ZERO = /[\u200B\u200C\u200E\u200F\u202A-\u202E\uFEFF]/g;
+  const NICK_GLUE = /[\u200D\uFE0F\u{1F3FB}-\u{1F3FF}]/gu;
+  const nickW = (v) => [...v.replace(NICK_GLUE, '')].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f || (GZNM6 && /[MW]/.test(ch)) ? 2 : GZNM6 && /[A-Z]/.test(ch) ? 1.5 : 1), 0);
   // 不合格回要显示的那句话，合格回 ''；orig = 原来的名字（老名字超了也照样能存，只是改头像时别卡住）
   function nickErr(v, label, orig) {
     label = label || '名字';
     if (!v) return '';
-    if (NICK_BLANK.test(v)) return label + '不能有特殊符号';
+    if (NICK_BLANK.test(v) || !v.replace(NICK_ZERO, '').replace(NICK_GLUE, '')) return label + '不能有特殊符号';
     if (!GZNAME) return [...v].length > 12 || /[<>&"'/\\]/.test(v) ? label + '最多 12 个字，不能有特殊符号' : '';
     if (/[<>&"'/\\]/.test(v)) return label + '不能有特殊符号';
     return v !== orig && nickW(v) > NICK_W ? label + '最多 6 个字' : '';
@@ -369,9 +372,11 @@
     const orig = inp.value;
     const cut = () => {
       if (inp.value === orig) return;
+      const raw = inp.value.replace(NICK_ZERO, '');
       let v = '';
-      for (const ch of inp.value) { if (nickW(v + ch) > NICK_W) break; v += ch; }
-      if (v !== inp.value) { inp.value = v; over(); }
+      for (const ch of raw) { if (nickW(v + ch) > NICK_W) break; v += ch; }
+      if (v !== raw) v = v.replace(/\u200D+$/, '');   // 截在组合表情中间：别留半截胶水
+      if (v !== inp.value) { inp.value = v; if (v !== raw) over(); }
     };
     // 打满了还往里打：输入框描红、抖一下，下面露一行「最多 6 个字」，1.6 秒后收起（2026-12-16 用户：要有反馈、说明别写多）
     let tip = null, tm = 0;
@@ -1107,7 +1112,7 @@
   }
   let sizeW = 0;   // 上次量尺寸时的窗口宽度（牌局里宽度变化不到 40px 不重算，见 onResize）
   let squeezedH = 0;   // 上次量尺寸时因为放不下把牌缩小了：记下当时的窗口高度（没缩是 0）。之后窗口变高了要重量，见 resizeNow
-  function solveSize() {
+  function solveSize(quiet) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
     const w = els.table.clientWidth - 20;
@@ -1117,16 +1122,25 @@
     const byW = w / (12 * (portrait ? 0.5 : 0.6) + 1 + 0.5);
     const byH = portrait ? h / 8.4 : h / 6.6;
     let u = Math.max(38, Math.min(78, byW, byH));
-    els.app.style.setProperty('--u', u.toFixed(1) + 'px');
+    // 手牌还是按上次的大小摆着的：量的时候手牌的高度先跟着新牌面走、左右位置先不算（量完 renderHand 才重摆）。
+    // 不然电脑上打着牌把窗口拉小，先按旧位置量成「放不下」缩到最小，再量又当成放得下，手牌下半截被切掉（2026-12-26 刁钻测试第四轮）
+    const put = () => {
+      els.app.style.setProperty('--u', u.toFixed(1) + 'px');
+      els.hand.style.setProperty('--hu', (u * handScale()).toFixed(1) + 'px');   // 手牌大小选「大」时按大的量
+    };
+    els.hand.style.overflow = 'hidden';
+    put();
     // 按公式算出来还放不下（各种奇怪的窗口比例）：牌面一档档缩小再试；缩到底还放不下，就请对方转屏 / 调窗口
     let squeezed = false;
     for (let k = 0; k < 16 && !tableFits() && u > 30; k++) {
       u = Math.max(30, u * 0.93);
-      els.app.style.setProperty('--u', u.toFixed(1) + 'px');
+      put();
       squeezed = true;
     }
     squeezedH = squeezed ? h : 0;
-    showFitHint(!tableFits());
+    const fits = tableFits();
+    els.hand.style.overflow = '';
+    if (fits || !quiet) showFitHint(!fits);
   }
   function tableFits() {
     const t = els.table;
@@ -1822,6 +1836,17 @@
       // 2026-12-15 用户：联机里有人被托管、退出房间进单机后，同一座位的机器人还挂着托管小标——
       // 座位节点是复用的，innerHTML 重建不会摘掉联机时 renderOnlineBadges 加在座位上的 is-auto。重建时按本机状态重新定（?gzseat=0 回旧）
       if (GZSEAT) el.classList.toggle('is-auto', !online && s === 0 && autopilot);
+    });
+    fitSoon();
+  }
+  /* 牌多大是打开网页时量的，那时四家还是空位、比坐满了矮：窗口矮的（安卓分屏、电脑矮窗口）一开局就把手牌底下挤出屏幕。
+   * 坐好以后看一眼，放不下才重量（2026-12-26 刁钻测试第四轮） */
+  let fitRaf = 0;
+  function fitSoon() {
+    cancelAnimationFrame(fitRaf);
+    fitRaf = requestAnimationFrame(() => {
+      if (coverOn || !match || typing() || tableFits()) return;
+      solveSize(true); renderHand(); refitCaps();
     });
   }
 
@@ -7167,7 +7192,7 @@
     [/^房间已满/, 'eye', '房间已满', '请换一个房间'],
     [/^观战的人太多了/, 'eye', '观战人数已满', '请稍后再试'],
     [/^这个昵称房间里已经有人用了/, 'say', '名字已被使用', '请换一个名字'],
-    [/^昵称 1/, 'say', '名字不符合要求', '1–12 个字，不能有特殊符号'],
+    [/^昵称最多/, 'say', '名字不符合要求', '最多 6 个字，不能有特殊符号'],
     [/^四个座位都坐满/, 'say', '座位未坐满', '四个座位坐满后才能开始'],
     [/^至少要 2 个人/, 'say', '至少需要两名玩家', '请邀请朋友加入'],
     [/^这个座位已经有人了/, 'say', '该座位已有人'],
@@ -8362,7 +8387,13 @@
       if (!can.some((p) => p.id === pick)) pick = '';
       const cell = (id, face, name, off) => '<button type="button" class="gzhr-o" data-heir="' + esc(id) + '" aria-pressed="' + (id === pick) + '"' + (off ? ' disabled' : '') + '><span class="gzhr-av">' + face + '</span><small>' + esc(name) + '</small>' + (off ? '<small class="gzhr-off">掉线</small>' : '') + '</button>';
       const html = list.length ? '<div class="gzl-sec"><span>下一个房主</span></div><div class="gzhr-row">' + cell('', NM2_DICE, '随机') + list.map((p) => cell(p.id, faceHtml(avatarOf(p)), p.nick, !p.online)).join('') + '</div>' : '';
-      if (sec.dataset.h !== html) { sec.dataset.h = html; sec.innerHTML = html; }
+      if (sec.dataset.h === html) return;
+      sec.dataset.h = html; sec.innerHTML = html;
+      sec.querySelectorAll('.gzhr-av + small').forEach((n) => {   // 一格放不下的名字先缩字，再放不下折成两行，别和旁边的叠在一起
+        n.style.maxWidth = n.parentElement.clientWidth + 'px';
+        shrinkName(n, 9, n);
+        if (nameOver(n)) { n.innerHTML = halfName(n.textContent).map(esc).join('<br>'); n.style.fontSize = ''; shrinkName(n, 7, n); }
+      });
     };
     sec.addEventListener('click', (e) => { const b = e.target.closest('[data-heir]'); if (b) { pick = b.dataset.heir; sec.querySelectorAll('[data-heir]').forEach((x) => x.setAttribute('aria-pressed', x === b)); } });
     heirRow();
@@ -9338,7 +9369,7 @@
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     let err = null;
-    for (const v of [nick, nick && nick.slice(0, 11) + '2', nick && nick.slice(0, 11) + '3', '']) {
+    for (const v of [nick, nick && [...nick].slice(0, 11).join('') + '2', nick && [...nick].slice(0, 11).join('') + '3', '']) {
       try { return { res: await NET.join(code, v, 'play') }; } catch (e) { err = e; if (!v || !(e && (e.error === 'nick_taken_in_room' || e.error === 'bad_nick'))) break; }
     }
     return { err };

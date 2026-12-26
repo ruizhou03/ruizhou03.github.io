@@ -52,7 +52,7 @@
   let onWrite = null;   // 账一写就叫流水重画（install 里接上）
   const RELIEF = QS.get('gzrelief') !== '0';   // 2026-12-12 用户说上线：余额不够 / 输光时的救济粮卡（见 broke）设为默认；?gzrelief=0 回旧
   const CAL = LADDER ? 'b' : null;   // 2026-12-15 ?gzcal=a（28 格往右填）已删
-  if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; } catch (_) { /* 老浏览器 */ } }
+  if (ME_B) { try { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.style.colorScheme = 'light'; document.documentElement.style.colorScheme = 'only light'; } catch (_) { /* 老浏览器 */ } }
   const ROOMS = {
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
     normal: { min: 3000, fee3: 100, rate: 100, cap: 1000, end1: [100, 30, -30, -100] },
@@ -1364,6 +1364,12 @@
       p.classList.remove('is-on');
       setTimeout(() => p.remove(), 340);
     }
+    /* 整页点了返回、还在往外滑的三分之一秒（is-on 已经摘了）：页上的键一律不再算数，所有整页共用这一处。
+     * 2026-12-26 刁钻测试第五轮：滑走时点「领双倍」报错、主页面余额不动；点「全屏预览」进了预览却没有返回键，只能刷新 */
+    document.addEventListener('click', (e) => {
+      const p = e.target.closest && e.target.closest('.gzmp');
+      if (p && !p.classList.contains('is-on')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
     // 电脑上按 Esc：和商店、战绩那些整页一样，等于点左上角返回。上面还盖着弹窗 / 别的页就不管（2026-12-26 排查：只有签到、任务两页没反应）
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !panel) return;
@@ -1723,6 +1729,7 @@
     function balTarget() { const bal = panel.querySelector('[data-bal]'), mini = panel.querySelector('.gzmp-mini'); return mini.classList.contains('on') ? mini : bal; }
     // ?gzsign=c：签到 / 补签之后整张签到卡重画（格里的数跟着连签变），金币从那一格飞出去
     function redrawSign(d, a, b) {
+      if (!panel) { refresh(); return; }   // 看广告时这一页已经关了：钱照给，主页面的余额跟上
       const old = panel.querySelector('.gzmp-sign'); if (!old) return;
       const box = document.createElement('div'); box.innerHTML = signB(read(), summary());
       const nw = box.firstElementChild, w = nw.querySelector('.gzdy'), w0 = old.querySelector('.gzdy'), a0 = w0 && DAYP().pos(w0); old.replaceWith(nw);

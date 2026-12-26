@@ -359,7 +359,7 @@
     const $ = (id) => document.getElementById(id);
     const card = document.querySelector('#sa-overlay .sa-card'), title = $('sa-title'), form = $('sa-form');
     if (!card || !title || !form) return;
-    if (Auth()) Auth().known = false;   // 新开的登录框：没绑过账号的邮箱照旧能注册
+    if (Auth()) { Auth().known = false; Auth().expect = ''; }   // 新开的登录框：没绑过账号的邮箱照旧能注册
     let sw = card.querySelector('.gzid-sw'), idf = card.querySelector('.gzid-form');
     if (!sw) {
       sw = document.createElement('div');
@@ -374,7 +374,7 @@
         '<button type="submit" class="sa-submit">登录</button>' +
         '<button type="button" class="gzid-forgot" data-forgot>忘记密码</button>';
       sw.after(idf);
-      sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { Auth().known = false; show(b.dataset.t); } });
+      sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { if (Auth().known !== 2) Auth().known = false; show(b.dataset.t); } });
       const id = idf.querySelector('#gzid-in-id'), pw = idf.querySelector('#gzid-in-pw'), err = idf.querySelector('[data-err]');
       id.addEventListener('input', () => { id.value = id.value.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '').slice(0, 7); err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
       pw.addEventListener('input', () => { err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
@@ -393,7 +393,7 @@
           delete idf.dataset.busy;
           if (r.s === 200 && r.j.token && Auth() && Auth().useSession) {
             const ov = document.getElementById('sa-overlay'); if (ov) ov.classList.remove('open');
-            pw.value = '';
+            pw.value = ''; Auth().expect = '';   // 拱猪号和密码都对：就是这个人
             noRoom(await Auth().useSession(r.j));
             return;
           }

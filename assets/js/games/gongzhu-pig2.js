@@ -146,7 +146,8 @@
    * P = 橡皮头走的折线（斜着蹭，每个来回往左挪一点，数字越长来回越多）。橡皮、胳膊、擦痕都按 P 的拐点走同一张时间表，所以永远对得上；
    * 擦痕 = 沿着 P 画出来的一道和牌子同色的粗线。用 SVG 自己的动画：胳膊要跟着弯，CSS 做不到（Safari 不认 d 的过渡） */
   S.reset = (o) => {
-    const H = [60, 118, 34, 124, 43, 142], n = String(o.n), size = n.length > 5 ? 27 : n.length > 4 ? 31 : 36, id = 'p2r' + (++seq);
+    const H = [60, 118, 34, 124, 43, 142], n = String(o.n), size = [36, 36, 36, 36, 32, 26, 22.5][n.length] || 20,   // 数字夹在两只手中间：再大「−」就被蹄子压住
+       id = 'p2r' + (++seq);
     const num = (h, col, z) => '<text x="100" y="' + f(141 + z * .345) + '" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="' + z + '" fill="' + col + '">' + h + '</text>';
     const was = num(n, o.pos ? '#2f7a4f' : RED, size), zero = num('0', '#1d1b18', 36);
     const box = '<rect x="41" y="112.500" width="118" height="57" rx="10" ', plate = box + 'fill="' + CREAM + '"/>', edge = box + 'fill="none" stroke="' + L + '" stroke-width="3"/><rect x="46" y="117.500" width="108" height="47" rx="6.500" fill="none" stroke="#dcc79f" stroke-width="1.200"/>';
