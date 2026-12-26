@@ -426,6 +426,7 @@
      * 本机是另一个账号的进度：换成 B 自己的（没有就从新号开始）；A 没存上的那几盘留在本机，A 登回来再接上 */
     const hd = isAcct ? holdGet(o) : null, hdMeta = () => ({ owner: o, rev: hd.rev, hash: hd.hash, pk: hd.pk, sent: hd.sent });
     if (isAcct && m.owner && m.owner.startsWith('a:') && m.owner !== o) {
+      if (hold()) return;   // 正打着牌（在百变小咪那一页换的登录，切回来）：等回主页面再换，别打断
       if (!fresh(local) && h !== m.hash) {
         const hold = JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local });
         if (!holdSet(m.owner, hold) && !(m.pk && m.pk === progKey(local))) { tellFull(); return; }   // 留不下：先不换，不能把 A 的几盘丢了（只动过设置、没打过的不算）
@@ -1711,7 +1712,8 @@
       const o = owner(), again1 = (ms) => { reT = setTimeout(() => recheck(n + 1), ms); };
       // 这一页开着没动，人在百变小咪那边（另一页）换了账号、或者登录了：回来马上对账换过去。原来要等下次打开，中间打的都不备份，菜单里写着新账号、猪币却是旧账号的（2026-12-26 刁钻测试第八轮）
       if (o.startsWith('a:') && meta().owner && meta().owner !== o) {
-        if (frozen || choosing || loggingOut || getting || state.busy || waitHome || (atHome() && !(calm() && !open1()))) { if (n < 750) again1(400); } else sync();
+        if (!atHome()) waitHome = true;   // 正打着牌：回主页面再换
+        else if (frozen || choosing || loggingOut || getting || state.busy || !calm() || open1()) { if (n < 750) again1(400); } else sync();
         return;
       }
       if (newer && (newer.o !== o || (meta().rev || 0) >= newer.rev)) newer = null;
