@@ -390,7 +390,7 @@
 .gz-dialog.has-rd > .gze-strip { position: absolute; left: 20px; right: 20px; top: 18px; height: 30px; margin: 0; padding: 0; }
 @media (max-height: 700px) { .gz-dialog.has-rd { --bh: calc(var(--bw) * .16); } .gzdy.is-rd .bd { background-position: 50% calc(100% + 14px); } }   /* 矮屏：和以前一样高，不挤底下四家的分 */
 @media (max-width: 374px) { .gz-dialog.has-rd > h2 { font-size: 18px; } .has-rd > .gze-strip .gze-bal { font-size: 14px; } }
-@media (max-width: 350px) { .gz-dialog.has-rd > h2 { font-size: 16px; } .has-rd > .gze-strip .gzp-pay { font-size: 15px; } .has-rd > .gze-strip .gze-bal { font-size: 13px; padding-right: 8px; } .has-rd > .gze-strip .gze-bal .gzme-coin { width: 19px; height: 19px; } }
+@media (max-width: 350px) { .gz-dialog.has-rd > h2 { font-size: 16px; } .has-rd > .gze-strip .gzp-pay { gap: 2px; font-size: 13px; } .has-rd > .gze-strip .gzp-pay .gzme-coin { width: 18px; height: 18px; } .has-rd > .gze-strip .gze-bal { font-size: 13px; padding-right: 8px; } .has-rd > .gze-strip .gze-bal .gzme-coin { width: 19px; height: 19px; } }
 .gzdy.is-rd { position: absolute; left: 0; right: 0; top: 0; height: calc(48px + var(--bh)); min-height: 0; padding: 0; z-index: -1; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); }
 .gzdy.is-rd .sun { left: 50%; right: auto; top: -62px; width: 190px; height: 190px; margin-left: -95px; }
 .gzdy.is-rd .sp { bottom: -34px; }

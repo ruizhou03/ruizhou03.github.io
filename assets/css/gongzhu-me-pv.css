@@ -323,8 +323,8 @@
   background: var(--pc); border-radius: 10px 10px 0 0; transform-origin: 50% 100%; }
 .gzp-pod.is-p2 .gzp-blk { height: 100px; }
 .gzp-pod.is-p1 .gzp-blk { height: 128px; }
-.gzp-num { font: 700 28px/1 var(--gz-num-font, Georgia, serif); color: #fffdf8; }
-.gzp-pay { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font: 700 14px/1 var(--gz-num-font, Georgia, serif); white-space: nowrap; transition: transform .2s; }
+.gzp-num { font: 700 28px/1 'GZ Num', Georgia, serif; color: #fffdf8; }
+.gzp-pay { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font: 700 14px/1 'GZ Num', Georgia, serif; white-space: nowrap; transition: transform .2s; }
 .gzp-pay i { font-style: normal; }
 .gzp-pay .gzme-coin { width: 17px; height: 17px; flex: none; }
 .gzp-blk .gzp-pay { width: calc(100% - 18px); padding-top: 7px; border-top: 1px solid rgba(255, 253, 248, 0.45); color: #fffdf8; text-shadow: 0 1px 0 rgba(29, 27, 24, 0.16); }
