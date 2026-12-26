@@ -238,6 +238,27 @@ test('team hard: the trained nets play and expose legally, are cheap, and fall b
   assert.ok(Array.isArray(OLD.exposerForTier('teamHard')(r, r.turn, R.makeRng(5))));
 });
 
+// 后面还有人没出、但谁也盖不过队友了：羊照样要送（2026-12-26 刁钻测试第二十一轮，原来只管「我最后一家」）
+test('team normal gives the sheep to a mate nobody can beat any more, even when it is not last', () => {
+  const { SHEEP, suitOf, rankOf } = R;
+  const pol = AI.policyForTier('teamNormal');
+  let early = 0;
+  for (let g = 0; g < 4000 && early < 30; g++) {
+    const rng = R.makeRng(12000 + g), hands = R.deal(rng), r = R.createRound(hands, R.firstLeader(hands));
+    while (!R.isRoundOver(r)) {
+      const s = r.turn, legal = R.legalFor(r, s), t = AI.trickState(r), card = pol(r, s, rng);
+      assert.ok(legal.includes(card));
+      const beat = t && [1, 2, 3].some((d) => r.hands[(s + d) % 4].some((c) => suitOf(c) === t.lead && rankOf(c) > t.topRank));
+      if (t && t.left && t.topSeat === (s + 2) % 4 && !beat && legal.includes(SHEEP) && legal.length > 1 && !(t.lead === suitOf(SHEEP) && rankOf(SHEEP) > t.topRank)) {
+        early++;
+        assert.equal(card, SHEEP);
+      }
+      R.playCard(r, s, card);
+    }
+  }
+  assert.ok(early > 10, String(early));
+});
+
 test('team hard: rechecks when the net skips the obvious (sheep to a mate who surely wins, no sheep to a sure foe)', () => {
   const D = 26, C = 39, SHEEP = D + 9, rules = R.normalizeRules({ expose: true });
   // 第 12 轮：对家领 ♦A，下家垫 ♣2，我手里 ♦7 ♦J（羊明着）

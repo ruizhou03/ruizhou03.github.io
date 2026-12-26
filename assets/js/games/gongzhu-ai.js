@@ -983,10 +983,12 @@
     d.hands[seat] = d.hands[seat].filter((c) => c !== PIG);
     return policy(d, seat, rng);
   }
-  // 我最后一家、这一轮已经是队友的：手里的羊能送就送；轮里有羊就别压过去抢。返回只该从哪几张里挑，没有这种事就 null
+  // 这一轮已经稳是队友的（我最后一家，或者后面的人谁也盖不过了）：手里的羊能送就送；轮里有羊就别压过去抢。返回只该从哪几张里挑，没有这种事就 null
+  // 「谁也盖不过」2026-12-26 补（刁钻测试第二十一轮）：队友出了 A、我后面还有人时，普通机器人六成多会把羊攥着，一次平均少 300 分
   function sheepForMate(r, seat) {
     const t = trickState(r);
-    if (!t || t.left !== 0 || t.topSeat !== mateOf(seat)) return null;
+    if (!t || t.topSeat !== mateOf(seat)) return null;
+    if (t.left && unseenOf(r, seat).some((c) => suitOf(c) === t.lead && rankOf(c) > t.topRank)) return null;
     const legal = R.legalFor(r, seat), under = legal.filter((c) => suitOf(c) !== t.lead || rankOf(c) < t.topRank);
     if (under.includes(SHEEP)) return [SHEEP];
     return r.trick.some((p) => p.card === SHEEP) && under.length && under.length < legal.length ? under : null;
