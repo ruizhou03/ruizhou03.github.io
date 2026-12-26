@@ -7445,7 +7445,7 @@
    * 观战的人只看不发（点头像仍是换视角）；教程、动画预览、大厅里不出。屏蔽跟着这个标签页走。 */
   // 屏蔽了谁：记在这个标签页里。以前只在内存，刷新一下、手机收回页面再打开，屏蔽掉的人又冒出来（2026-12-26 刁钻测试）。每间房的人号都不一样，不会认错人
   const MUTE_KEY = 'gznet.muted.v1';
-  const mutedIds = new Set((() => { try { return JSON.parse(sessionStorage.getItem(MUTE_KEY)) || []; } catch (_) { return []; } })());
+  const mutedIds = new Set((() => { try { const a = JSON.parse(sessionStorage.getItem(MUTE_KEY)); return Array.isArray(a) ? a : []; } catch (_) { return []; } })());
   const keepMuted = () => { try { sessionStorage.setItem(MUTE_KEY, JSON.stringify([...mutedIds].slice(-30))); } catch (_) {} };
   function socialOk() {
     if (!match || match.tutorial || match.demo || match.lobby) return false;

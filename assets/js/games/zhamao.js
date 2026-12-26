@@ -8223,7 +8223,7 @@
   let social = null;
   // 联机里屏蔽了谁：记在这个标签页里，刷新 / 手机收回页面再打开还算（照拱猪，2026-12-26）
   const MUTE_KEY = 'zmnet.muted.v1';
-  const mutedIds = new Set((() => { try { return JSON.parse(sessionStorage.getItem(MUTE_KEY)) || []; } catch (_) { return []; } })());
+  const mutedIds = new Set((() => { try { const a = JSON.parse(sessionStorage.getItem(MUTE_KEY)); return Array.isArray(a) ? a : []; } catch (_) { return []; } })());
   const keepMuted = () => { try { sessionStorage.setItem(MUTE_KEY, JSON.stringify([...mutedIds].slice(-30))); } catch (_) {} };
   /* 长轮询带回来的互动：第一次只记下序号（不重放进房间前的）；我自己发的本机已经画过了 */
   // 断网 / 锁屏回来，不把攒下的互动一起放；切到别的标签页时扔的也不放（动画会停在半路，切回来一起落下）。照拱猪，2026-12-26
