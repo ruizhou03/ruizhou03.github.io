@@ -690,8 +690,8 @@
     if (o.pin) h += '<span class="zsc-pin" style="' + at(o.pin.x, o.pin.y) + '"><i>' + me.face + '</i></span>';
     return h + '</div>';
   }
-  // 沿一段往上走的坡排 n 个点（x0→x1，y0→y1）。2026-12-26 用户：点不要一上一下（像奖励一会儿多一会儿少）——一路平顺往上，前缓后陡一点点
-  const trail = (n, x0, x1, y0, y1) => Array.from({ length: n }, (_, i) => { const k = n > 1 ? i / (n - 1) : 0; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * (0.75 * k + 0.25 * k * k)]; });
+  // 沿一段往上走的坡排 n 个点（x0→x1，y0→y1）。2026-12-26 用户：点不要一上一下（像奖励一会儿多一会儿少）——一路平顺往上
+  const trail = (n, x0, x1, y0, y1) => Array.from({ length: n }, (_, i) => { const k = n > 1 ? i / (n - 1) : 0; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * (1 - Math.pow(1 - k, 1.7))]; });   // 照拱猪签到 / 任务页：前段爬得快、后段渐缓，平顺不折返
   const sec = (t) => '<div class="zsc-sec"><span>' + t + '</span></div>';
   const OKI = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="#3f7a52" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function viewHtml(p) {
