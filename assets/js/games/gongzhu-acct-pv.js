@@ -359,6 +359,7 @@
   }
   async function sync0(loginNick, o) {
     clearTimeout(syncT);
+    const home0 = atHome();
     for (let i = 0; state.busy && pushing === o && i < 260; i++) await new Promise((r) => setTimeout(r, 100));   // 同一个号的保存还在路上：等它回来
     if (owner() !== o || frozen || choosing) { if (getting === o) getting = ''; return; }
     let r;
@@ -370,7 +371,8 @@
     const isAcct = o.startsWith('a:'), sv = r.j.save, local = snapshot(), h = hashOf(local);
     let m = meta();
     // 2026-12-22 模拟查出：慢网时牌打到一半页面突然刷新。自动对账（不是玩家点登录）要换存档 / 弹窗时，人在打牌就等回主页面再说；本机是空号的照旧马上接回
-    const hold = () => { if (loginNick !== undefined || atHome() || fresh(local)) return false; waitHome = true; return true; };
+    // 2026-12-26 刁钻测试：刚登录、账号的存档还没拉到，就点开单机打起来了 → 打到一半页面突然换成账号的。在主页面登录的也等回主页面再换；在牌桌上点的登录照旧马上换
+    const hold = () => { if (atHome() || fresh(local) || (loginNick !== undefined && !home0)) return false; waitHome = true; return true; };
     if (m.reset && isAcct) { pendReset = true; m = {}; setMeta(m); }   // 退出后还没送到「从新游客开始」又登录了：这个记号只对游客号有效，绝不能拿空号去盖账号
     if (m.reset) {   // 刚退出账号：这台设备从一个新游客开始，盖掉服务器上这台设备登录前的旧游客备份（那份已经并进账号了）
       setMeta({ owner: o, rev: sv ? sv.rev : 0, hash: '', reset: 1 });
@@ -492,7 +494,8 @@
     }
     if (hashOf(sv.data) === h || (!sameOwner && !isAcct && progKey(sv.data) === progKey(local))) { setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(local) }); return grants(r.j.grants); }
     // 刚注册的号同时在两台设备上打开、都一盘没打、数目也一样（只有新手礼 / 登录礼）：没什么可选的，用服务器那份（2026-12-22 随机换号模拟查出）
-    if (isAcct && progKey(local) === progKey(sv.data) && trivial(local) && trivial(sv.data)) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+    // 同一个拱猪号、猪币盘数流水会员都一样（同步记录丢了）：本来就是同一份，也不问（2026-12-26）
+    if (isAcct && progKey(local) === progKey(sv.data) && (samePig || (trivial(local) && trivial(sv.data)))) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
     chooseDialog(local, sv, o, m);
   }
   // 账号的拱猪号跟着账号：拿本机进度换掉账号那份时，号不变
