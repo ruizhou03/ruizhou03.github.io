@@ -8,7 +8,8 @@
  *
  * 第二轮（2026-12-25 用户看完第一版提的五条）：
  *   1. 主页面照百变小咪：一叠玩法牌左右滑（经典 / 组队），底色和剪影跟着换；开局单里不再有「个人 / 组队」那一栏
- *   2. 队友不写字，我和队友围同一条蓝围巾。围巾画在头像里、不单独抬高一层：吃牌时飞过去的牌要压在围巾上面（写着「队友」的小签会把牌挡掉一截）
+ *   2. 队友不写字，我和队友围同一条蓝围巾。围巾画在头像里、不单独抬高一层：吃牌时飞过去的牌要压在围巾上面（写着「队友」的小签会把牌挡掉一截）。
+ *      2026-12-25 用户：对方两家也围，另一种颜色，复盘里也要一眼看出谁和谁一队 → 四个人都围，我方蓝、对方橙，凡是出现四家头像的地方都有
  *   3. 每局结算：两队站在山坡两头，中间一只猪。谁领先，猪就往对面走
  *   4. 盘终：不排名次。赢的两个人站在山头上，输的两个人在山脚当猪，底下一条每局的胜负
  *   5. 复盘按「我们队比他们队多几分」来评（gongzhu-review-ai.js 的 team）
@@ -24,11 +25,12 @@
   const tone = (n) => (n < 0 ? ' neg' : n > 0 ? ' pos' : '');
   const signed = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const TM = '#2f5d8a', TM_D = '#234a70', TM_L = '#dbe6ef';   // 队色：和百变小咪组队的第一队同一个蓝
+  const TM = '#2f5d8a', TM_D = '#234a70', TM_L = '#e6eef5';   // 我方：和百变小咪组队的第一队同一个蓝
+  const TO = '#c7772e', TO_D = '#94521a', TO_L = '#fdeedb';   // 对方：和百变小咪组队里的橙同一个。红绿是分数的正负，金是会员和冠军，都不能用；小字用深的那个才看得清
 
   const css = document.createElement('style');
   css.textContent = `
-:root { --tm: ${TM}; --tm-d: ${TM_D}; --tm-wash: rgba(47, 93, 138, .09); }
+:root { --tm: ${TM}; --tm-d: ${TM_D}; --tm-wash: rgba(47, 93, 138, .09); --to: ${TO}; --to-d: ${TO_D}; --to-wash: rgba(199, 119, 46, .12); }
 
 /* ───── 主页面：一叠玩法牌 ───── */
 .gztm-deck { --mw: min(200px, 50vw, calc((100svh - 400px) / 1.4)); display: none; width: 100vw; max-width: 520px; margin: 0 calc(50% - min(50vw, 260px)); flex-direction: column; align-items: center; gap: 4px; }
@@ -53,18 +55,19 @@
 
 .gztm-card .gzid-check, .gztm-card .gzad-star { display: none; } .gztm-card * { animation: none !important; }
 
-/* ───── 围巾：我和队友一人一条 ───── */
+/* ───── 围巾：四个人一人一条，我方蓝、对方橙 ───── */
 .gztm-scarf { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.gztm-on .gz-avatar > .gztm-scarf, .is-mate .gztm-scarf, .gztm-res .gztm-scarf, .gztm-fin .gztm-scarf { display: block; }
+.gztm-on .gz-avatar > .gztm-scarf, .gztm-in > .gztm-scarf, .gztm-res .gztm-scarf, .gztm-fin .gztm-scarf { display: block; }
 .gz-avatar > .gztm-scarf { left: -1.5px; top: -1.5px; width: calc(100% + 3px); height: calc(100% + 3px); }
+:is(.gzrv-who, .gzrv .who) i:has(.gztm-sf), :is(.gzb-av, .gzsc-av):has(.gztm-sf) { overflow: visible; }   /* 直接画进脸里的（dress）：尾巴垂到圆外面，别被圆框裁掉 */
 
 /* 开局单 */
-.gzc-bot.is-mate { position: relative; }
 .gzc-bot .gztm-in { position: relative; display: block; flex: none; }
 .gzc-start.is-team small { display: none; }
 
 /* ───── 牌桌 ───── */
-.gztm-on :is(.gz-seat-me, .gz-seat-top):not(.is-turn) .gz-avatar { border-color: var(--tm); box-shadow: 0 0 0 1px var(--tm); }
+.gztm-on .gz-seat:not(.is-turn) .gz-avatar { border-color: var(--tc, var(--tm)); box-shadow: 0 0 0 1px var(--tc, var(--tm)); }
+.gztm-on :is(.gz-seat-left, .gz-seat-right) { --tc: var(--to); }
 .gztm-sb { display: none; grid-template-columns: auto auto; column-gap: 5px; row-gap: 1px; align-items: baseline; margin-left: 2px; padding: 0; border: 0; background: none; color: inherit; font: 700 12px/1.25 'GZ Serif', 'Noto Serif SC', serif; text-align: left; white-space: nowrap; cursor: pointer; }
 .gztm-on .gztm-sb { display: grid; }
 .gztm-sb span { white-space: nowrap; color: var(--gz-ink-mute, #6f675b); }
@@ -181,25 +184,28 @@
 .gztm-line { display: flex; margin: 0 0 12px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--gz-ink-faint, rgba(29, 27, 24, .16)); }
 .gztm-line > span { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 8px; padding: 8px 4px; font-size: 14px; }
 .gztm-line > span.is-us { background: var(--tm-wash); color: var(--tm); }
+.gztm-line > span:not(.is-us) { background: var(--to-wash); color: var(--to-d); }
 .gztm-line b { font-size: 19px; color: var(--gz-ink-mute, #6f675b); } .gztm-line b.neg { color: var(--gz-seal, #b4392c); } .gztm-line b.pos { color: var(--gz-good, #3d7d4f); }
 @media (prefers-reduced-motion: reduce) { .gztm-flag .fl { animation: none; } }
 `;
   document.head.appendChild(css);
 
   /* ───── 画 ───── */
-  // 围巾（64 格，和头像同一个圆）：一圈绕过下巴，右边打个结，垂两截。k = 只给这一个用的裁切 id
-  let seq = 0;
-  function scarfIn() {
-    const id = 'gztmc' + (++seq);
-    return '<clipPath id="' + id + '"><circle cx="32" cy="32" r="32"/></clipPath>' +
-      '<g clip-path="url(#' + id + ')"><path d="M1 40.5C12 51.500 52 51.500 63 40.500L66 51C52 63 12 63-2 51Z" fill="' + TM + '"/><path d="M0 46.200C13 57 51 57 64 46.200" fill="none" stroke="' + TM_L + '" stroke-width="2.200"/><path d="M1 40.500C12 51.500 52 51.500 63 40.500" fill="none" stroke="' + TM_D + '" stroke-width="1.400"/></g>' +
-      '<g stroke="' + TM_D + '" stroke-width="1.400" stroke-linejoin="round"><path d="M45 52L53.500 50.500 58 64.500 50 66.500Z" fill="' + TM + '"/><path d="M41 52.500L48.500 53 46.500 67.500 38.500 66Z" fill="' + TM + '"/></g>' +
-      '<path d="M50.600 61.200L56.800 59.600M40 61.300L47.200 62.300" stroke="' + TM_L + '" stroke-width="2.200"/>' +
-      '<rect x="40.500" y="46.500" width="12" height="9.500" rx="4.200" transform="rotate(-12 46.500 51.300)" fill="' + TM + '" stroke="' + TM_D + '" stroke-width="1.400"/>';
+  // 围巾（64 格，和头像同一个圆）：在下巴底下绕一圈，嘴巴都露着；左边打个结，一截尾巴垂到圆外面。外面一圈细白边，橙的围在橘猫身上、蓝的围在蓝机器人身上才分得开。
+  // 结放左边：头像右下角要挂托管的小机器人，右上角是手牌数。i = 0 我方、1 对方
+  const SF = [[TM, TM_D, TM_L], [TO, TO_D, TO_L]];
+  const S_BAND = 'M11 43.400C8.400 46.700 8.800 51.700 12.400 54.400 18.700 60 25.200 62.600 32 62.600S45.300 60 51.600 54.400C55.200 51.700 55.600 46.700 53 43.400 47.700 48.700 40.200 50.900 32 50.900S16.300 48.700 11 43.400Z';
+  const S_TAIL = 'M18.500 55.500L28 58.500 20.600 69.200 9.400 64.400Z', S_KNOT = 'M20 49.400C22.300 48.400 27.300 48.900 29.200 50.200 30.600 51.300 30.300 57.300 28.700 58.600 26.700 60 21.200 59.500 19.300 58.200 17.700 57 18 50.500 20 49.400Z';
+  function scarfIn(i) {
+    const [c, d, l] = SF[i ? 1 : 0];
+    return '<g class="gztm-sf"><path d="' + S_BAND + S_TAIL + S_KNOT + '" fill="#fffdf8" stroke="#fffdf8" stroke-width="3.200" stroke-linejoin="round"/>' +
+      '<path d="' + S_BAND + '" fill="' + c + '"/><path d="M9.400 48.800L12.600 44.800 15.400 46.900 10.700 52.700ZM37.300 50.600L40.800 50 41.100 61.200 37.700 62ZM45.100 48.700L48.300 47.100 50.300 55.500 47.200 57.800ZM51.600 44.800L53 43.400C54.500 45.300 55.100 47.700 54.700 50L54.400 50.600Z" fill="' + l + '"/>' +
+      '<path d="M12.400 54.400C18.700 60 25.200 62.600 32 62.600S45.300 60 51.600 54.400C53.100 53.300 54 51.800 54.400 50.100 48.600 56.200 40.500 59.200 32 59.200S15.400 56.200 9.600 50.100C10 51.800 10.900 53.300 12.400 54.400Z" fill="' + d + '" opacity=".32"/>' +
+      '<path d="' + S_TAIL + '" fill="' + c + '"/><path d="M18.500 55.500L28 58.500 25.500 62.100 15.400 58.500Z" fill="' + d + '" opacity=".75"/><path d="M13.800 60.100L24.200 64.100 22.400 66.600 11.600 62.300Z" fill="' + l + '"/>' +
+      '<path d="' + S_KNOT + '" fill="' + c + '" stroke="' + d + '" stroke-width="1.500"/></g>';
   }
-  const scarf = () => '<svg class="gztm-scarf" viewBox="0 0 64 64" aria-hidden="true">' + scarfIn() + '</svg>';
-  const TAG = scarf();
-  const dress = (face) => face.replace(/<\/svg>\s*$/, () => scarfIn() + '</svg>');   // 直接画进一张脸里（复盘页那些小头像）
+  const scarf = (i) => '<svg class="gztm-scarf" viewBox="0 0 64 64" aria-hidden="true">' + scarfIn(i) + '</svg>';
+  const dress = (face, i) => face.replace('<svg ', '<svg style="overflow:visible" ').replace(/<\/svg>\s*$/, () => scarfIn(i) + '</svg>');   // 直接画进一张脸里（复盘、分数页那些小头像）
 
   // 玩法牌上的画（200 × 232）：同一片山坡，一张一只猪抓着牌，一张猪和羊围一条长围巾
   function land(sky, sun, far, near) {
@@ -317,9 +323,9 @@
       const ob = new MutationObserver(later);
       B.seats.forEach((el) => ob.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-v'] }));
     }
-    SIDES[0].forEach((s) => {
-      const av = B.seats[s].querySelector('.gz-avatar'), sv = av && av.querySelector('svg:not(.gztm-scarf)');
-      if (sv && !av.querySelector('.gztm-scarf')) sv.insertAdjacentHTML('afterend', scarf());   // 紧跟着脸：手牌数、已准备这些角标照旧压在它上面
+    B.seats.forEach((el, s) => {
+      const f = el.querySelector('.gz-avatar > .gz-av-face');
+      if (f && !f.parentNode.querySelector('.gztm-scarf')) f.insertAdjacentHTML('afterend', scarf(s % 2));   // 紧跟着脸：手牌数、已准备这些角标照旧压在它上面
     });
     paint();
   }
@@ -401,7 +407,7 @@
   const line = (totals) => '<div class="gztm-line">' + sums(totals).map((n, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + NAME[i] + '<b class="gz-num' + tone(n) + '">' + signed(n) + '</b></span>').join('') + '</div>';
 
   root.GongzhuTeam = {
-    KEY, TAG, sums, deck, table, bars, stage, podium, finIn, line, cardArt, scarf, dress,
+    KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, scarf, dress,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪
     losers: (totals) => { const [a, b] = sums(totals); return a === b ? [] : a < b ? SIDES[0] : SIDES[1]; },
