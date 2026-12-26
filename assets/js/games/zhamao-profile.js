@@ -480,8 +480,10 @@
    * 最近 7 天漏签的日子 = 「补签」（每周免费 1 次）；往后 = 照连签推算的数（淡）。连签断一天退 3 天、不清零（服务器 cal 那套） */
   const ZMCAL = !/[?&]zmcal=0\b/.test(location.search);
   const dNo = (d) => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5), dStr = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+  /* 连签第 st 天（从 1 数）拿多少。2026-12-26 服务器改爬坡（ladder: 1）：第 8 天起照最后一格、不回落；没带 ladder 的老服务器照旧七格一轮 */
+  const ckAmt = (o, st) => { const cyc = (o && o.cycle) || [], n = cyc.length || 1, i = Math.max(0, (st | 0) - 1); return (o && o.ladder ? cyc[Math.min(i, n - 1)] : cyc[i % n]) || 0; };
   function calHtml(p) {
-    const FISH = W().FISH, c = p.cal, cyc = c.cycle || p.checkin.cycle, amt = (st) => cyc[(((st - 1) % 7) + 7) % 7];
+    const FISH = W().FISH, c = p.cal, cyc = c.cycle || p.checkin.cycle, lad = c.ladder || p.checkin.ladder, amt = (st) => ckAmt({ cycle: cyc, ladder: lad }, st);
     const t = p.today || localToday(), tn = dNo(t), done = !!p.checkin.today, paid = Object.assign({}, c.paid);
     let st = c.streak;
     if (c.day !== t) {   // 存的是昨天那份：按签过的日子在本机先推一遍（服务器回来再按它的）
@@ -495,11 +497,12 @@
     const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
     let h = '<b class="mo">' + m + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
     for (let k = 0; k < lead; k++) h += '<i class="pad"></i>';
+    const big = (n) => !lad && n >= cyc[6];
     for (let k = 0; k < nDays; k++) {
       const d = d1 + k, ds = dStr(d), dt = '<u>' + (k + 1) + '</u>';
-      if (paid[ds]) { const n = paid[ds]; h += '<i class="ck' + (d === tn ? ' now' : '') + (n >= cyc[6] ? ' big' : '') + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></i>'; continue; }
-      if (d === tn) { const n = amt(base); h += '<button type="button" class="tdy' + (n >= cyc[6] ? ' big' : '') + '" data-ck aria-label="签到 ' + n + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></button>'; continue; }
-      if (d > tn) { const n = amt(base + d - tn); h += '<i class="fu' + (n >= cyc[6] ? ' big' : '') + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></i>'; continue; }
+      if (paid[ds]) { const n = paid[ds]; h += '<i class="ck' + (d === tn ? ' now' : '') + (big(n) ? ' big' : '') + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></i>'; continue; }
+      if (d === tn) { const n = amt(base); h += '<button type="button" class="tdy' + (big(n) ? ' big' : '') + '" data-ck aria-label="签到 ' + n + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></button>'; continue; }
+      if (d > tn) { const n = amt(base + d - tn); h += '<i class="fu' + (big(n) ? ' big' : '') + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></i>'; continue; }
       if (mk && first && ds >= first && d >= tn - 7) { h += '<button type="button" class="mk" data-mk="' + ds + '">' + dt + '<s>补签</s></button>'; continue; }
       h += '<i class="miss">' + dt + '</i>';
     }
@@ -510,10 +513,10 @@
     btn.dataset.busy = '1'; btn.disabled = true;
     const ds = btn.dataset.mk, from = shown(last.bal);
     // 补上那天按接上以后的连签算：本机照服务器同一套先推一遍，摆上去；服务器回来再按它的
-    const paid = Object.assign({}, (last.cal && last.cal.paid) || {}, { [ds]: 1 }), cyc = (last.cal && last.cal.cycle) || last.checkin.cycle;
+    const paid = Object.assign({}, (last.cal && last.cal.paid) || {}, { [ds]: 1 }), cyc = (last.cal && last.cal.cycle) || last.checkin.cycle, lad = (last.cal && last.cal.ladder) || last.checkin.ladder;
     const days = Object.keys(paid).map(dNo); let st = 0;
     for (let d = Math.min(...days); d <= dNo(ds); d++) st = paid[dStr(d)] ? st + 1 : Math.max(0, st - 3);
-    const amt = cyc[(((st - 1) % 7) + 7) % 7];
+    const amt = ckAmt({ cycle: cyc, ladder: lad }, st);
     btn.className = 'ck'; btn.innerHTML = '<u>' + Number(ds.slice(8)) + '</u><b>' + W().FISH + '<span>' + amt + '</span></b>';
     const anim = fishTo(btn, from, from + amt, Math.min(4, 2 + Math.round(amt / 100)));
     W().makeUp(ds, amt).then(() => anim).then(() => { delete btn.dataset.busy; setTimeout(() => load(true), 350); })
@@ -654,7 +657,7 @@
   function kit() {
     if (K) return K;
     K = { W, MD, esc, fmt, sign, MODES, ring, medal, seriesState, calHtml, fwHtml, ledHtml, ledItems, dayKey, localToday, ZMCAL, myFace,
-      scene, trail, sec, hillPath, OKI, YARN, PAW, r1,
+      scene, trail, sec, hillPath, OKI, YARN, PAW, r1, ckAmt,
       shown: (b) => shown(b), led: () => led, body: () => body, view: () => vw, raw: () => raw,
       checkinNow: (c) => checkinNow(c), repaint: () => { if (raw) paint(); }, resetLedShow: () => { led.show = LED_STEP; } };
     return K;

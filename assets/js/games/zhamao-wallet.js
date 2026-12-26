@@ -143,7 +143,7 @@
       if (mine && mine.rev != null && s.rev < mine.rev) return false;   // 晚到的旧回应
     }
     const fw = s.firstWin && typeof s.firstWin === 'object' ? { fw: s.firstWin } : j.fwReady ? { fw: Object.assign({}, (mine && mine.fw) || {}, { ready: true, done: true }) } : {};
-    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: today() } : {}, fw);
+    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? today() : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: today() } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: today() } : {}, fw);
     ls.set(CACHE, JSON.stringify(base));
     emit();
     if (s.rev != null && !fromTab) tell(s);   // 别的标签页也按这份摆
@@ -450,6 +450,7 @@
   function claimable() {
     if (!state) return 0;
     let n = state.ck !== today() ? 1 : 0;
+    if (state.bx) n++;   // 签到罐头没开（2026-12-26）
     if (state.fw && state.fw.ready) n++;
     // 没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
     if (state.tasksDay === today()) Object.entries(state.tasks || {}).forEach(([k, t]) => { if ((ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal) n++; });
@@ -802,7 +803,7 @@
     if (then < now) {
       if (p.checkin) {
         const keep = p.checkin.today && then === prevDay(now), streak = keep ? p.checkin.streak : 0, cyc = p.checkin.cycle || [];
-        p.checkin = Object.assign({}, p.checkin, { today: false, streak, next: cyc.length ? cyc[streak % cyc.length] : p.checkin.next });
+        p.checkin = Object.assign({}, p.checkin, { today: false, streak, next: cyc.length ? cyc[p.checkin.ladder ? Math.min(streak, cyc.length - 1) : streak % cyc.length] : p.checkin.next });   // ladder：2026-12-26 签到爬坡，第 8 天起不回落
       }
       if (p.firstWin) p.firstWin = Object.assign({}, p.firstWin, { done: false });
       p.winToday = false;
@@ -1317,7 +1318,9 @@
     me: refresh,
     checkin: (amt) => claimOp('checkin', ZMCAL ? { cal: 1 } : null, Number(amt) || 0, () => ({ ck: today(), t: Date.now() })),
     // 补签（2026-12-15 ?zmcal=b）：最近 7 天漏的一天，每周免费 1 次
-    makeUp: (date, amt) => claimOp('mkup', { date }, Number(amt) || 0), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
+    makeUp: (date, amt) => claimOp('mkup', { date }, Number(amt) || 0),
+    // 签到罐头（2026-12-26）：连签走到 7 的倍数那天多一罐，点了才开
+    openBox: (amt) => claimOp('ckbox', null, Number(amt) || 0, () => ({ bx: false })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
     beta, item, task, itemKey, startItem, lookBuy, lookUse, lookAdopt, ad,
     redeem: (code) => post('redeem', { code }), codeAdmin: (b) => post('code', b),   // 兑换码（2026-12-05，zhamao-redeem.js）：兑换 / 站长发码
