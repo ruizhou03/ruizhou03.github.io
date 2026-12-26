@@ -174,7 +174,13 @@
   // 正在进联机房间（zhamao.js withConn 里 ZM_ENTERING > 0）：等进房有了结果再刷新，最多等 10 秒（2026-12-26 照拱猪刁钻测试 118 条）
   function reloadSoon() {
     let i = 0;
-    const go = () => { if (root.ZM_ENTERING > 0 && i++ < 100) setTimeout(go, 100); else location.reload(); };
+    const go = () => {
+      if (root.ZM_ENTERING > 0 && i++ < 100) { setTimeout(go, 100); return; }
+      // 座位是上一个人的、不在手上了：网址里的房号先拿掉，不然刷新完又当新来的坐进那间房（2026-12-26 照拱猪）
+      const u = new root.URL(location.href), c = u.searchParams.get('room'), N = root.ZhamaoNet;
+      if (c && N && (N.readSession() || {}).code !== c) { u.searchParams.delete('room'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+      location.reload();
+    };
     setTimeout(go, 200);
   }
   // 返回上一页时浏览器（苹果、微信）把这页冻住又解冻，冻着时收不到 storage 通知（49 条）：解冻回来比一比是不是还是那个人
@@ -473,6 +479,8 @@
       if (!ok) { outing = false; netNote(); return; }
       putList(list().filter((z) => z.o !== x.o));   // 自己点的退出：从清单里拿掉，也不再提醒「账号已退出」
       ls.del(CUR); dropTickets();
+      const rm = J(ls.get(KEEP.room), null);   // 坐着的联机房间：记下是他的，退出后不给别人「回到房间」（见 zhamao-net.js readSession）
+      if (rm && rm.token && (!rm.who || rm.who === x.o)) ls.set(KEEP.room, JSON.stringify(Object.assign(rm, { who: x.o, out: 1 })));
       try { await Promise.race([A().logout(), wait(6000)]); } catch (_) { /* */ }
       pageO = owner();
       outing = false;

@@ -169,14 +169,18 @@
 
   // 兜底（2026-11-18 用户）：离开房间超过半小时就不再提示「回到房间」、也不自动接回。t = 最后一次还在房间里的时间（进房间、切后台、关页面时都会写）
   const SESSION_STALE_MS = 30 * 60 * 1000;
+  const rawSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; } };
+  /* 房间是谁坐的（who，2026-12-26 刁钻测试第二十轮）：登录着坐下、自己点了退出（out，zhamao-acct.js 记的），或者换成别的账号登录，都不给「回到房间」——
+   * 以前下一个人能坐回上一个人的座位，替他把牌打完。记录留着，半小时内本人登回来还能接。游客坐下再登录、登录自己掉了的，照旧能回 */
+  function me() { try { const u = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() ? SiteAuth.getUser() : null, id = u && (u.accountId || u.id); return id ? 'a:' + id : ''; } catch (_) { return ''; } }
   function readSession() {
-    let s = null;
-    try { s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; }
+    const s = rawSession(), o = me();
     if (s && !(Date.now() - (s.t || 0) < SESSION_STALE_MS)) { writeSession(null); return null; }
-    return s;
+    return s && s.who && s.who !== o && (o || s.out) ? null : s;
   }
   function writeSession(s) {
-    try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, s, { t: Date.now() }))); else localStorage.removeItem(SESSION_KEY); } catch (_) { /* 无痕模式：刷新后就接不回了 */ }
+    const was = s ? rawSession() : null, who = (was && was.token === s.token && was.who) || me();
+    try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, s, { t: Date.now(), who, out: undefined }))); else localStorage.removeItem(SESSION_KEY); } catch (_) { /* 无痕模式：刷新后就接不回了 */ }
   }
   // 「回到房间」卡上的头像跟着房间记录一起存（2026-12-24）。不动 t：在主页面上看一眼不算还在房间里，半小时照旧从离开那刻算
   function keepSeats(token, seats) {
