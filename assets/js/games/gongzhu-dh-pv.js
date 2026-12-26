@@ -1,8 +1,8 @@
 /* 拱猪 · 兑换中心（window.GongzhuDh，2026-12-23 用户：兑换码从一张小弹窗做成一整页，最上面兑换、下面兑换历史；没兑换过就不出历史。样子照签到 / 任务的整页一体）
  *  · 天上挂着一张兑换券：左半张填码（字居中），右边红的那截就是「兑换」
  *  · 坡上是兑换亭，小猪坐在窗口里：平时坏笑、码不对时疑惑、兑成了笑开
- *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看）：整张券先缩小、从亭子旁边绕进窗口递到小猪手里 → 小猪接住、收到柜台底下 → 弹窗；关掉弹窗，上面落下一张空白的新券。
- *    第一版券直直落下来盖过招牌和棚子、小猪钻到柜台底下窗口空着，用户说「像这个店被拆掉了」→ 小猪不离开窗口，招牌和棚子也别被盖住
+ *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看，改了三轮）：输入框原地不动，从它底下吐出一张小券（猪币红券、会员黑金券，和柜台上、历史里的同一张），从亭子左边绕进窗口 → 小猪接住、笑开、收到柜台底下 → 弹窗。
+ *    用户定的：输入框别整个摘下来；小猪别离开窗口、券别盖住招牌和棚子（「像这个店被拆掉了」）
  *  · 没有历史 = 布景铺满整屏，一条小路通到亭子；有了历史，单子占多高布景就让多少，最少收到半屏（layout），所以只兑过一两个时底下也不会空一大片
  * 只管这一页的样子和点按：认码、发奖、历史从哪来都在 gongzhu-me-pv.js（api.code 的 use / log / vip），兑换成功的两张弹窗也还是那边的。
  * 输入框放最上面：手机键盘升起来也挡不着。?gzdh=0 不加载 = 回到原来的小弹窗 */
@@ -21,6 +21,8 @@
   const coin = (x, y, d) => Me().COIN.replace(/class="[^"]*"/, 'x="' + x + '" y="' + y + '" width="' + d + '" height="' + d + '"');
   const nose = (x, y, k, a, b) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><ellipse rx="10" ry="7.4" fill="' + a + '"/><ellipse cx="-3.5" rx="1.9" ry="3" fill="' + b + '"/><ellipse cx="3.5" rx="1.9" ry="3" fill="' + b + '"/></g>';
   const pig = (m) => (root.GongzhuPig ? root.GongzhuPig.head(m) : root.GZ_PIG ? root.GZ_PIG(m === 'hmm' ? 'sad' : m) : '');
+  // 小券：柜台上画着的、从输入框底下吐出来的都是它；v = 会员的黑金券
+  const slip = (v) => { const a = v ? '#211c17' : RED, b = v ? '#e6c983' : '#f3d9c9'; return '<path d="M-30-13h60v8a5 5 0 0 0 0 10v8h-60v-8a5 5 0 0 0 0-10Z" fill="' + a + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14-10v20" stroke="' + b + '" stroke-width="1.8" stroke-dasharray="3 3"/>' + nose(-7, 0, .92, b, a); };
   // 兑换亭：红白棚子、「兑换」招牌、柜台上一摞猪币和一张会员卡（能兑到的就是这两样）
   function booth() {
     const st = (w) => 'stroke="' + INK + '" stroke-width="' + (w || 2.6) + '" stroke-linejoin="round" stroke-linecap="round"';
@@ -40,7 +42,7 @@
       '<path d="M84 24v-6M156 24v-6" ' + st(4) + '/><rect x="70" y="-17" width="100" height="36" rx="9" fill="' + INK + '"/><rect x="74.500" y="-12.500" width="91" height="27" rx="5.500" fill="none" stroke="#e3c27a" stroke-width="1.300"/><text x="122" y="8" text-anchor="middle" class="sg">兑换</text>') +
       // 柜台和两只蹄子单独一层，盖在兑换券上面：券是从柜台后面收进去的
       lay(' fr', '<path d="M30 164h180v44a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4Z" fill="' + CREAM + '" ' + st() + '/><path d="M31.500 165.500h177v8h-177Z" fill="#e6d3b4"/>' +
-      '<g transform="translate(120 192)"><path d="M-30-13h60v8a5 5 0 0 0 0 10v8h-60v-8a5 5 0 0 0 0-10Z" fill="' + RED + '" ' + st(2.2) + '/><path d="M14-10v20" stroke="#f3d9c9" stroke-width="1.8" stroke-dasharray="3 3"/>' + nose(-7, 0, .92, '#f3d9c9', RED) + '</g>' +
+      '<g transform="translate(120 192)">' + slip() + '</g>' +
       '<rect x="18" y="154" width="204" height="12" rx="4" fill="' + GOLD + '" ' + st() + '/><g class="hw"><g class="hf">' + hoof(88) + hoof(152) + '</g></g>');
   }
   // 小路：从亭子脚下弯下来，越近越宽
@@ -105,35 +107,33 @@
     if (fresh && log.length) ls.querySelector('li').classList.add('is-new');
     layout(fresh);
   }
-  /* 兑成了的那一段，回「多久以后弹窗」（毫秒）。券在天上就缩成小小一张，从亭子右边绕一道弧线进窗口，越走越快；小猪伸手接住、笑开，收到柜台底下，手再搭回台面 */
-  const ty = (v) => ({ transform: 'translateY(' + v + 'px)' });
+  /* 兑成了的那一段，回「多久以后弹窗」（毫秒）。码从输入框里沉下去，底下吐出一张小券，从亭子左边绕一道弧线进窗口，越走越快；小猪伸手接住、笑开，收到柜台底下，手再搭回台面 */
+  const ty = (v, o) => Object.assign({ transform: 'translateY(' + v + 'px)' }, o);
   const later = (f, t) => { const p = page; setTimeout(() => { if (page === p) f(); }, t); };   // 等着的时候这一页关了就算了
-  function hand(tk) {
-    const bt = $('.bt').getBoundingClientRect(), a = tk.getBoundingClientRect(), u = bt.width / 240, s = 96 * u / a.width, h = a.height * s / u, GET = 540, TAKE = 640, UP = -13, IN = 34, FALL = 'cubic-bezier(.5, 0, .85, .6)';   // UP / IN：亭子那张图的格数，蹄子抬到刚好高过台面 / 收到台面底下
-    const y = (v) => bt.top + (v + 22) * u - a.top - a.height / 2, D = y(153 - h / 2), side = (k) => innerWidth / 2 - a.width * k / 2 - 6, out = Math.min(118 * u + a.width * s / 2, side(s));   // y(v)：券的中心挪到那张图的第 v 格；side(k)：缩到 k 时最多往右挪多少不出屏幕；out：绕出去多远
-    const K = [], N = 26, at = (x, y, k, r) => 'translateX(-50%) translate(' + f(x) + 'px, ' + f(y) + 'px) rotate(' + r.toFixed(2) + 'deg) scale(' + k.toFixed(4) + ')';
+  function hand(tk, inp, vip) {
+    const sc = $('.gzdy').getBoundingClientRect(), bt = $('.bt').getBoundingClientRect(), a = $('.gzdh-in').getBoundingClientRect(), u = bt.width / 240, h = 28 * u, GET = 560, TAKE = 660, UP = -13, IN = 34, FALL = 'cubic-bezier(.5, 0, .85, .6)';   // u：亭子那张图一格多大；UP / IN：蹄子抬到刚好高过台面 / 收到台面底下
+    const cx = bt.left + bt.width / 2, x0 = a.left + a.width / 2 - cx, y0 = a.bottom - h / 2 - 4, D = bt.top + (153 + 22) * u - h / 2 - y0, out = Math.min(150 * u, cx - 31 * u - 6);   // 从码的正下方出来，先藏在输入框背后；D：到台面要落多少；out：往左绕出去多远（不出屏幕）
+    const el = document.createElement('div'), K = [], N = 28, at = (x, y, r) => 'translate(' + f(x) + 'px, ' + f(y) + 'px) rotate(' + r.toFixed(2) + 'deg)';
+    el.className = 'gzdh-sl'; el.innerHTML = '<svg viewBox="-32 -15 64 30" aria-hidden="true">' + slip(vip) + '</svg>';
+    el.style.cssText = 'left:' + f(cx - sc.left - 32 * u) + 'px;top:' + f(y0 - sc.top - 15 * u) + 'px;width:' + f(64 * u) + 'px;height:' + f(30 * u) + 'px';
+    tk.before(el);
     for (let i = 0; i <= N; i++) {
-      const q = i / N, t = Math.pow(q, 1.7), v = 1 - t, z = Math.max(0, 1 - q / .56), k = s + (1 - s) * z * z * (3 - 2 * z);   // z：到招牌那么高之前就缩到最小
-      K.push({ transform: at(Math.min(side(k), 3 * v * t * (v * out * 1.1 + t * out * 1.55)), 3 * v * v * t * D * .12 + 3 * v * t * t * D * .92 + t * t * t * D, k, 8 * Math.sin(Math.PI * t)) });
+      const t = Math.pow(i / N, 1.6), v = 1 - t, b = 3 * v * v * t, c = 3 * v * t * t, d = t * t * t;
+      K.push({ transform: at(Math.max(-out, v * v * v * x0 - b * out * .75 - c * out * 1.6), (b * .3 + c * .66 + d) * D, -9 * Math.sin(Math.PI * t)) });
     }
-    tk.animate([{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) scale(.965)' }, { transform: 'translateX(-50%)' }], { duration: 130, easing: 'ease-out' });
-    tk.animate(K, { delay: 90, duration: GET - 90, fill: 'forwards' });
-    tk.animate([{ transform: at(0, D, s, 0) }, { transform: at(0, y(153 - h / 2 + IN), s, 0) }], { delay: TAKE, duration: 140, easing: FALL, fill: 'forwards' });
+    el.animate(K, { duration: GET, fill: 'forwards' });
+    el.animate([{ transform: at(0, D, 0) }, { transform: at(0, D + IN * u, 0) }], { delay: TAKE, duration: 140, easing: FALL, fill: 'forwards' });
+    later(() => el.remove(), TAKE + 160);
+    const sink = inp.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
+    later(() => { inp.value = ''; sink.cancel(); inp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); }, 170);
     const hw = $('.hw'), T = TAKE - 130;   // 蹄子：抬 → 停 → 带着券收下去 → 冒上来 → 搭回台面
-    $('.hf').animate([Object.assign(ty(0), { easing: 'ease-out' }), Object.assign(ty(UP), { offset: .2 }), Object.assign(ty(UP), { offset: .3, easing: FALL }), Object.assign(ty(UP + IN), { offset: .57 }), Object.assign(ty(UP + IN), { offset: .64, easing: 'ease-out' }), Object.assign(ty(UP), { offset: .87, easing: 'ease-in' }), ty(0)], { delay: T, duration: 520 });
+    $('.hf').animate([ty(0, { easing: 'ease-out' }), ty(UP, { offset: .2 }), ty(UP, { offset: .3, easing: FALL }), ty(UP + IN, { offset: .57 }), ty(UP + IN, { offset: .64, easing: 'ease-out' }), ty(UP, { offset: .87, easing: 'ease-in' }), ty(0)], { delay: T, duration: 520 });
     later(() => hw.setAttribute('clip-path', 'url(#gzdhL)'), T + 520 * .25);
     later(() => hw.removeAttribute('clip-path'), T + 520 * .87);
-    $('.hd').animate([ty(0), Object.assign(ty(3), { offset: .14 }), Object.assign(ty(0), { offset: .3 }), Object.assign(ty(7), { offset: .62 }), ty(0)], { delay: GET, duration: 460, easing: 'ease-in-out' });
+    $('.hd').animate([ty(0), ty(3, { offset: .14 }), ty(0, { offset: .3 }), ty(7, { offset: .62 }), ty(0)], { delay: GET, duration: 460, easing: 'ease-in-out' });
     later(() => mood('happy'), GET);
     const Au = root.GongzhuAudio; if (Au) { Au.sfx('play', GET); Au.sfx('tuck', TAKE); }
     return TAKE + 330;
-  }
-  // 弹窗关掉以后：上面落下一张空白的新券
-  function back(tk) {
-    const away = tk.classList.contains('is-gone');
-    tk.getAnimations().forEach((x) => x.cancel());
-    tk.classList.remove('is-gone');
-    if (away && !still()) tk.animate([{ transform: 'translateX(-50%) translateY(-92px)', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: 'translateX(-50%) translateY(4px)', offset: .7, easing: 'ease-in-out' }, { transform: 'translateX(-50%)' }], { duration: 420 });
   }
   async function submit() {
     if (busy || !page) return;
@@ -150,12 +150,11 @@
     }
     if (r.all) inp.value = '';   // 特供码别留在画面上，截图时会带出去
     say(''); inp.blur();
-    const shut = () => { busy = false; if (page !== p) return; inp.value = ''; back(tk); mood('happy', 1800); paint(true); };
-    const T = still() ? 0 : hand(tk);
-    if (!T) mood('happy');
+    const shut = () => { busy = false; if (page !== p) return; mood('happy', 1800); paint(true); };
+    const T = still() ? 0 : hand(tk, inp, r.vip || r.all);
+    if (!T) { inp.value = ''; mood('happy'); }
     setTimeout(() => {
       if (r.vip || r.all) Me().code.vip(r, shut); else Me().gotCoins(r.n, '兑换成功', null, null, shut);
-      if (T) tk.classList.add('is-gone');
     }, T);
   }
   function open(prefill) {
@@ -224,7 +223,7 @@
 .gzdh-in::before, .gzdh-go::before { content: ''; position: absolute; inset: 1.6px 0 1.6px 1.6px; border-radius: 14.4px 0 0 14.4px; background: ${CREAM}; ${cut('100%', 7)} }
 .gzdh-go::before { inset: 1.6px 1.6px 1.6px 0; border-radius: 0 14.4px 14.4px 0; background: ${RED}; ${cut('0', 7)} }
 .gzdh-go:active::before { background: #9c2f24; }
-.gzdh-tk.is-gone { visibility: hidden; }
+.gzdh-sl { z-index: 3; pointer-events: none; } .gzdh-sl svg { display: block; width: 100%; height: 100%; }   /* 和输入框同一层、排在它前头 = 从它背后出来 */
 .gzdh-go::after { content: ''; position: absolute; left: -1px; top: 11px; bottom: 11px; border-left: 2px dashed rgba(255, 253, 248, .75); }
 .gzdh-go span { position: relative; padding-left: .12em; }
 .gzdh-in input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 0 12px 0 calc(12px + .06em); border: 0; outline: none; text-align: center; background: none; color: ${INK}; -webkit-user-select: text; user-select: text; text-transform: uppercase;
