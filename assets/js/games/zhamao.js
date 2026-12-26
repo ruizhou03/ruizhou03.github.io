@@ -126,7 +126,7 @@
    * 「离开」从最后一次存档算起：每步都存、切后台 / 关页面 / 回主页面也会存一次，所以就是「最后一次还在玩」的时候 */
   const STALE_MS = 30 * 60 * 1000;
   function save() {
-    if (SHOW || !game || game.tutorial || game.online || game.stale) return;
+    if (SHOW || !game || game.tutorial || game.online || game.stale || window.__zmFrozen) return;   // __zmFrozen：zhamao-acct.js 换账号、刚把别人的存档摆进去等刷新——这一页手里的局是上一个账号的，不许再写回去
     if (game.state.phase === 'over') { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ } return; }
     const back = game.pov ? game.state.n - game.pov : 0;   // 观战时桌子是转过的：存回我自己坐在 0 号的样子
     writeJSON(STORE_KEY, { v: VERSION, t: Date.now(), state: rotState(game.state, back), bots: rotSeats(game.bots, back), tiers: rotSeats(game.tiers, back), openKits: game.openKits ? Array.from(game.openKits) : [], hl: game.hl || null, wt: game.wt || null });   // 火眼露在牌堆里的那几只也存上
@@ -8010,6 +8010,7 @@
   let hiddenAt = 0;
   function markAway() {
     hiddenAt = Date.now();
+    if (window.__zmFrozen) return;   // 换账号等刷新：联机房间凭证也是上一个账号的，别写回去
     if (game && !game.tutorial && !game.online) save();   // 已暂停的局也重存一次，时间戳 = 离开那一刻（发牌中也存：存的是发完的局面，接回来跳过发牌动画）
     if (online && NET) NET.writeSession({ code: online.code, token: online.token });   // 联机：刷新「最后还在」的时间
   }
