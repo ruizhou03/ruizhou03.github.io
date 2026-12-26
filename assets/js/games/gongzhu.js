@@ -4457,7 +4457,9 @@
    * 单机记在存档里；联机的分来自服务器（刷新也在），各家吃了什么只有自己看着打完的那几局才有 */
   function keepRoundCaps(matchNo, last) {
     if (!online || !last || !last.captured) return;
-    online.roundCaps[matchNo + ':' + last.roundNo] = Object.assign({ captured: last.captured, ctx: last.ctx }, last.rv && { rv: last.rv });
+    const key = matchNo + ':' + last.roundNo;
+    if (!last.rv && online.roundCaps[key]) last.rv = online.roundCaps[key].rv;   // 结算页上刷新：服务器的视图里没有复盘记录，接上我刷新前存的那份（以前反而把它盖没了，「复盘」键就不见了；2026-12-26 刁钻测试）
+    online.roundCaps[key] = Object.assign({ captured: last.captured, ctx: last.ctx }, last.rv && { rv: last.rv });
     // 跟着联机会话存一份：刷新页面后，之前看着打完的那几局还能点开。只留这一盘的（换了一盘就丢掉上一盘的）
     const keep = {};
     Object.keys(online.roundCaps).forEach((k) => { if (k.split(':')[0] === String(matchNo)) keep[k] = online.roundCaps[k]; });
@@ -7847,7 +7849,8 @@
     match = {
       online: true, matchNo: gv.matchNo, rules: gv.rules, team: gv.team && TM ? {} : undefined, totals: rot(gv.totals), roundNo: gv.roundNo,
       round: ended || !gv.round ? null : mirrorFromSnapshot(gv), exposing: [], preplay: gv.phase === 'expose',
-      last: gv.last ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx } : null,
+      last: gv.last ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx,
+        myEx: !!(ended && gv.round && gv.round.exposed.some((e) => loc(e[1]) === 0)) } : null,   // 这一局我明过牌没有（战绩、任务要用）
       over: gv.phase === 'match_end', losers: (gv.losers || []).map(loc), tutorial: false,
       revSubs: (gv.subs || []).slice(),   // 我不在时系统替我出的牌（服务器记着），复盘不算到我头上
       finStep: gv.endedBy === 'host' ? gv.roundNo : 0,   // 房主叫停的：最后一局的结算页早看过了，直接是领奖台
