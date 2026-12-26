@@ -18,6 +18,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const TO = '<svg viewBox="0 0 44 16" aria-hidden="true"><path d="M2 8h38M33 2l7 6-7 6" fill="none" stroke="#c9a96e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const MOST = 5;   // 一局最多说几处（2026-12-26 用户嫌复盘太宽容、点了上线：从 3 处放到 5 处，判法见 gongzhu-review-ai.js）
   const WAIT = 40;   // 复盘等后台算，最多多少秒没动静
   const STEP = 110;   // 走一轮至少这么久：算得再快，也看得见是从头走过来的
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.600 1.500 12 1.500 7.500 1.500 4.200 4 2 6.900 2 9.100 2 11 3.200 12 5.200 13 3.200 14.900 2 17.100 2 20 2 22.500 4.200 22.500 7.500 22.500 12 19 15.600 12 21Z" fill="#c0392f"/></svg>';
@@ -194,7 +195,7 @@
 
     // 明牌：山脊的起点（S.at = -1）。没开明牌、手里没有能明的、不是我自己点的，就没有这一步
     const own = R.EXPOSABLE.filter((c) => T[0].hand.includes(c)), had = own.filter((c) => m.exposed.some((e) => e[0] === c));
-    const X = m.rules.expose && m.exMe && own.length > 0 && !team, FIRST = X ? -1 : 0;
+    const X = m.rules.expose && m.exMe && own.length > 0, FIRST = X ? -1 : 0;
 
     page = document.createElement('section');
     const me = page;
@@ -266,7 +267,7 @@
       foot();
     }
     // 说明那一行：一句短话，说到牌就摆那张牌、不写字（用户 2026-12-25）。变压器是赚是亏看当时的分，所以前面带上正分 / 负分
-    const eatHtml = (e) => '<span>' + (e.s ? (e.s > 0 ? '正' : '负') + '分' : '') + '吃到</span>' + card(e.c, 'gzrv-c is-s' + (had.includes(e.c) ? ' is-exposed' : ''), false) + '<span>的概率</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(e.p * 20) * 5)) + '%</b>';
+    const eatHtml = (e) => '<span>' + (e.s ? (e.s > 0 ? '正' : '负') + '分' : '') + OURS + '吃到</span>' + card(e.c, 'gzrv-c is-s' + (had.includes(e.c) ? ' is-exposed' : ''), false) + '<span>的概率</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(e.p * 20) * 5)) + '%</b>';
     /* ── 明牌那一步 ── 没说的：摆我手里能明的几张，各写明 / 不明；说了的：左右两边只摆该换的那几张 */
     function showEx(slow) {
       const h = hitAt(-1), anim = !!h && slow && !still(), L = h ? own.filter((c) => h.best.includes(c) !== had.includes(c)) : own;
@@ -276,7 +277,7 @@
       const w = (k, html) => '<div class="' + k + '">' + html + '</div>', de = (ms) => (anim ? ' style="animation-delay:' + ms + 'ms"' : '');
       $('.gzrv-st').className = 'gzrv-st is-ex' + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '');
       $('.gzrv-st').innerHTML = '<h3>明牌</h3><div class="gzrv-xg"><div class="gzrv-m"><div class="gzrv-o"><span class="gzrv-lb">你的选择</span>' + pile(had) + '</div>' +
-        (h ? '<div class="gzrv-to"' + de(620) + '><small>平均比别家</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + '</div>' +
+        (h ? '<div class="gzrv-to"' + de(620) + '><small>' + (team ? '平均' : '平均比别家') + '</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + '</div>' +
           '<div class="gzrv-o is-good"' + de(760) + '><span class="gzrv-lb">更好的</span>' + pile(h.best) + '</div>' : '') + '</div>' +
         (h && h.eat ? '<div class="gzrv-w gzrv-xe"' + de(1000) + '>' + eatHtml(h.eat) + '</div>' : '') + '</div>';
       hand(T[0].hand, h ? L : [], []);
@@ -341,10 +342,10 @@
       tm = setTimeout(tick, still() ? 0 : STEP);
     };
     function finish() {
-      // 最多留三处，挑差得最多的，按先后看
+      // 最多留 MOST 处，挑差得最多的，按先后看
       // 同一张牌早该出、连着几轮都没出（比如一直捏着 ♠K）：只说差得最多的那一次
       const all = [got[-1]].concat(got).filter((h) => h && h.best != null).sort((a, b) => b.gain - a.gain);
-      S.hits = all.filter((h, k) => all.findIndex((q) => q.best === h.best) === k).slice(0, 3).sort((a, b) => a.t - b.t);
+      S.hits = all.filter((h, k) => all.findIndex((q) => q.best === h.best) === k).slice(0, MOST).sort((a, b) => a.t - b.t);
       S.done = true; ridge();
       if (bad && !S.hits.length && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'net', title: '暂时无法复盘', note: '请稍后再试' });   // 断网、算不出来：说一声，别让人以为没有可惜的（2026-12-26 刁钻测试）；四家的牌照样能翻
       if (S.user) { show(S.at); return; }
@@ -385,17 +386,28 @@
   function worker(m, on) {
     if (typeof Worker === 'undefined') return null;
     try {
-      const w = new Worker('/assets/js/games/gongzhu-review-ai.js?v=' + (root.GZ_BUILD || '1'));
+      const N = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 3) - 1)), ws = [];   // 分给几个后台线程（留一个核给画面）
+      let left = N, ill = false;
+      for (let k = 0; k < N; k++) ws.push(new Worker('/assets/js/games/gongzhu-review-ai.js?v=' + (root.GZ_BUILD || '1')));
       /* 网络半路僵住（没断、也不再来数据）：后台线程一直等着文件，页面就一直跳点。整整 WAIT 秒没一点进展就当算不出来（2026-12-26 刁钻测试第十六轮）。
        * 一秒一秒地数、不看钟：锁屏时两边都停着，回来不能算成等了很久。线程不掐：文件要是还在慢慢下，下完了下次就有 */
       const me = page;
       let n = 0, over = false;
       const end = () => { over = true; clearInterval(t); on({ done: true, bad: true }); };
       const t = setInterval(() => { if (page !== me) clearInterval(t); else if (++n > WAIT) end(); }, 1000);
-      w.onmessage = (e) => { if (over) return; n = 0; if (e.data.done) clearInterval(t); on(e.data); };
-      w.onerror = () => { if (!over) end(); };
-      w.postMessage(m);
-      return w;
+      ws.forEach((w, k) => {
+        w.onmessage = (e) => {
+          if (over) return;
+          n = 0;
+          if (!e.data.done) { on(e.data); return; }
+          ill = ill || !!e.data.bad;
+          if (--left) return;   // 都算完了才算完
+          clearInterval(t); on({ done: true, bad: ill });
+        };
+        w.onerror = () => { if (!over) end(); };
+        w.postMessage(Object.assign({ part: [k, N] }, m));
+      });
+      return { terminate: () => ws.forEach((w) => w.terminate()) };
     } catch (_) { return null; }
   }
   function close() {

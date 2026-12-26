@@ -2000,12 +2000,15 @@
       let cur = 0, want = 0, raf = 0, landed = 0;
       rollAdd(fl, a, b);   // 前几批还没数完：接着它们的数往下数
       // 数字：每到一枚把目标推高一截，显示值追着目标走（先快后慢），不会一格一格跳
-      const roll = () => {
+      // 按过了多久追，不按画了几帧：高刷新率的手机一秒画 120 帧，省电模式只画 30 帧，快慢要一样
+      let at = 0;
+      const roll = (now) => {
         if (fl.stop) return;
-        cur += (want - cur) * 0.22;
+        cur += (want - cur) * (1 - Math.pow(0.78, at ? Math.min(100, now - at) / (1000 / 60) : 1)); at = now;
         if (Math.abs(want - cur) < 0.002) cur = want;
         rollAt(fl, cur);
         raf = cur < want ? requestAnimationFrame(roll) : 0;
+        if (!raf) at = 0;
       };
       const bump = () => {
         landed++; want = landed / N;
