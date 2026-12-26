@@ -11163,7 +11163,10 @@
       try { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code }), url }); return 'shared'; }
       catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
     }
-    try { await navigator.clipboard.writeText(url); return 'copied'; } catch (_) { /* 往下试 */ }
+    return (await copyRaw(url)) ? 'copied' : 'fail';
+  }
+  async function copyRaw(url) {   // 复制成了没有
+    try { await navigator.clipboard.writeText(url); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = url; ta.setAttribute('readonly', '');
     ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
@@ -11172,8 +11175,9 @@
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (_) { /* */ }
     ta.blur(); ta.remove();
-    return ok ? 'copied' : 'fail';
+    return ok;
   }
+  window.ZhamaoCopy = copyRaw;   // 别的文件要复制也走这里（2026-12-26 刁钻测试）：微信里新接口用不了，只试一种就是点了没反应
   function showInvite() {
     if (!online) return;
     const url = NET.inviteUrl(online.code);
@@ -12404,7 +12408,9 @@
       if (SHOW) { els.app.classList.add('is-show'); newGame(); return; }
       if (!els.cover.hidden) coverReveal();
       // 联机：邀请链接 ?room=1234 → 直接弹「加入」；上次的房间还在 → 直接接回去
-      const invite = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 4);
+      // 房号前后带了字、打成全角数字也认；凑不出四位（链接被截断了）就说一声，别一声不吭停在主页面（2026-12-26 刁钻测试第二十四轮，照拱猪）
+      const roomParam = (new URLSearchParams(location.search).get('room') || '').trim(), roomIn = NET && NET.roomCode ? NET.roomCode(roomParam) : roomParam.replace(/\D/g, '').slice(0, 4);
+      const invite = roomIn.length === 4 ? roomIn : '';
       // 读到房号就从地址栏拿掉（2026-12-08，拱猪同款）：没入座就回了主页，地址栏还挂着 ?room=，在微信里再转发 / 刷新带出去的还是那个房号。
       // 真进了房间会再挂上，离开时拿掉
       // 直接进房间（F2）时先留着、有了结果再拿掉：进房前要是网页过期刷新一下，刷新回来还知道要进哪个房间
@@ -12420,6 +12426,7 @@
       }
       if (invite && inviteGone && !online) toast('房间 ' + invite + ' 已经散了');
       else if (invite && NET && !online) showOnlineEntry(invite);
+      else if (roomParam && !invite && NET && !online) netCard('link', T('net.err.badLink', '房间链接不完整，请让好友重新发送'));
       else if (go === 'online' && NET && !online) showOnlineEntry();   // 刚才点了「联机」、因为网页过期刷新了一下：接着打开那张单子
     });
   })();

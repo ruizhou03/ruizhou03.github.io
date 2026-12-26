@@ -68,7 +68,7 @@
   padding: calc(env(safe-area-inset-top, 0px) + 26px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 14px); }
 .gzmn button { appearance: none; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; box-sizing: border-box; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 .gzmn button:active { background: #ebe5d8; }
-.gzmn button:focus-visible { outline: 2px solid ${INK}; outline-offset: -2px; }
+.gzmn button:focus-visible { outline: 2px solid #b4392c; outline-offset: -2px; }
 .gzmn hr { flex: none; border: 0; border-top: 1px solid rgba(29,27,24,.14); margin: 8px 12px; }
 .gzmn .gzmn-me { flex: none; width: auto; max-width: calc(100% - 84px); align-self: center; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 4px 18px 8px; text-align: center; }
 .gzmn-me > i { flex: none; width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; font-style: normal; font-weight: 700; box-sizing: border-box; }

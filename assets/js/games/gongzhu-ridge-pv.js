@@ -166,7 +166,7 @@
 .gzdy.is-ridge { flex: none; height: clamp(272px, 37vh, 340px); }
 .gzdy.is-ridge .rd { position: absolute; inset: 0; outline: none; touch-action: pan-y; cursor: crosshair; }
 .gzdy.is-ridge .rd > svg:not(.tr, .tf) { position: absolute; inset: 0; display: block; } .gzdy.is-ridge .rd > :is(.tr, .tf) { position: absolute; }
-.gzdy.is-ridge .rd:focus-visible { box-shadow: inset 0 0 0 2px #1d1b18; }
+.gzdy.is-ridge .rd:focus-visible { box-shadow: inset 0 0 0 2px #b4392c; }
 .gzdy.is-ridge .hd { left: max(22px, calc(50% - 278px)); pointer-events: none; } .gzdy.is-ridge .sun { right: 7%; }
 .gzdy.is-ridge .gd { stroke: rgba(122, 92, 60, .13); stroke-width: 1; fill: none; shape-rendering: crispEdges; }
 .gzdy.is-ridge .ex { stroke: #dccbb2; stroke-width: 5; fill: none; }

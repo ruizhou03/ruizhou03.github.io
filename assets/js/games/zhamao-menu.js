@@ -65,7 +65,7 @@
   padding: calc(env(safe-area-inset-top, 0px) + 26px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 14px); }
 .zmmn button { appearance: none; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 .zmmn button:active { background: #ebe5d8; }
-.zmmn button:focus-visible { outline: 2px solid ${INK}; outline-offset: -2px; }
+.zmmn button:focus-visible { outline: 2px solid #b4392c; outline-offset: -2px; }
 .zmmn hr { flex: none; border: 0; border-top: 1px solid rgba(29,27,24,.14); margin: 8px 12px; }
 .zmmn-hd { flex: none; display: flex; flex-direction: column; align-items: center; }
 .zmmn .zmmn-me { flex: none; width: auto; max-width: calc(100% - 70px); display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 4px 16px 8px; text-align: center; }

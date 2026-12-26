@@ -180,8 +180,8 @@
     const msg = box.querySelector('.zx-admb .zx-msg'), nw = box.querySelector('[data-zrnew]');
     const EMSG = { bad_amt: '金额要是 100 的整数倍、不超过 100 万', bad_max: '次数 1 到 10 万', bad_days: '天数 0 到 3650（0 = 不过期）', bad_code: '指定码只能用 4–16 位字母和数字', taken: '这个码已经有了，换一个' };
     const copy = (t, btn) => {
-      const done = () => { if (btn) { const o = btn.textContent; btn.textContent = '已复制'; setTimeout(() => { btn.textContent = o; }, 1200); } };
-      try { navigator.clipboard.writeText(t).then(done, done); } catch (_) { done(); }
+      const o = btn && btn.textContent;   // 以前不管成没成都写「已复制」
+      Promise.resolve(root.ZhamaoCopy && root.ZhamaoCopy(t)).then((ok) => { if (btn) { btn.textContent = ok ? '已复制' : '复制不了'; setTimeout(() => { btn.textContent = o; }, 1200); } });
     };
     box.querySelector('.zx-mk').addEventListener('click', async () => {
       msg.className = 'zx-msg'; msg.textContent = '';
