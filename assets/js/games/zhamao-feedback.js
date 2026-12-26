@@ -44,10 +44,10 @@
 .zmfb-why .zmfb-send.is-fail{box-shadow:0 0 0 5px rgba(180,57,44,.16)}
 .zmfb-why .zmfb-send svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 `;
-  const FACE = '<path d="M5 9 4 3.5 9 6.5h6L20 3.5 19 9c1.2 1.4 1.8 3 1.8 4.6C20.8 18 16.9 21 12 21s-8.8-3-8.8-7.4C3.2 12 3.8 10.4 5 9Z"/><circle class="dot" cx="9" cy="12.6" r="1.1"/><circle class="dot" cx="15" cy="12.6" r="1.1"/><path d="M9.6 17.2c1.5-1.2 3.3-1.2 4.8 0"/>';
+  const FACE = (window.ZMIC && window.ZMIC.p.feedback) || '';   // 反馈猫脸：图标表 zhamao-icons.js（菜单、牌桌同一张）
   const PAUSE = '<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg>';
-  const X = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg>';
-  const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>';
+  const X = '<svg viewBox="5 5 14 14" aria-hidden="true">' + ((window.ZMIC && window.ZMIC.p.close) || '') + '</svg>';   // 取景框收到叉的大小，线宽照旧
+  const TICK = '<svg viewBox="4 4 16 16" aria-hidden="true">' + ((window.ZMIC && window.ZMIC.p.check) || '') + '</svg>';
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   let ONLINE = null;   // 打开时如果是联机局：{ log, me, loc }（事件里的座位是服务器座位，loc 换成网页上的位置）

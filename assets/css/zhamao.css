@@ -2427,7 +2427,7 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lt-rules .zr-chip:nth-child(4) .zr-mc { transform: rotate(-1.500deg); }
 .zm-lt-rules .zr-chip small { font-size: 10.5px; letter-spacing: -0.02em; }
 .zm-lt-rules .pen { position: absolute; right: -9px; top: -5px; width: 19px; height: 19px; border-radius: 50%; background: var(--zm-ink); display: grid; place-items: center; }
-.zm-lt-rules .pen svg { width: 10px; height: 10px; fill: none; stroke: #fbf6ec; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.zm-lt-rules .pen svg { width: 11px; height: 11px; fill: none; stroke: #fbf6ec; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .zm-lobby.is-tb.is-sm .zm-lt-midin { gap: 9px; }
 .zm-lobby.is-tb.is-sm .zm-lt-code b { font-size: 44px; }
 .zm-lobby.is-tb.is-sm .zm-lt-inv button { width: 34px; height: 34px; }

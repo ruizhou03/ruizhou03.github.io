@@ -7494,7 +7494,7 @@
   }
   function showRules() {
     // 2026-11-15 用户：窗口别占满全屏；右上角一个叉，点窗外任何地方也能关（遮罩点击认 data-ok）
-    openDialog('<button type="button" class="zm-rules-x" data-ok data-focus aria-label="' + T('ui.close', '关闭') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' + rulesHtml(), (d) => {
+    openDialog('<button type="button" class="zm-rules-x" data-ok data-focus aria-label="' + T('ui.close', '关闭') + '">' + ZB('close') + '</button>' + rulesHtml(), (d) => {
       d.classList.add('is-rules');
       d.querySelector('[data-ok]').addEventListener('click', closeDialog);
     });
@@ -7764,33 +7764,14 @@
     } catch (_) { return false; }
   })();
   // 齿轮：8 个齿按角度算出来
-  const GEAR = (() => {
-    const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return (12 + r * Math.cos(a)).toFixed(2) + ' ' + (12 + r * Math.sin(a)).toFixed(2); };
-    let d = '';
-    for (let k = 0; k < 8; k++) {
-      const c = k * 45;
-      d += (k ? 'L' : 'M') + pt(c - 16, 6.6) + 'L' + pt(c - 10, 9.4) + 'L' + pt(c + 10, 9.4) + 'L' + pt(c + 16, 6.6);
-    }
-    return '<path d="' + d + 'Z"/><circle cx="12" cy="12" r="2.8"/>';
-  })();
   /* 「回到主页面」按钮一律带房子图标（2026-11-24 用户：旁边的「再来一局」挂着门票，按钮要统一）——和菜单里那个房子同一个图 */
   const homeLabel = () => '<svg class="zm-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>' + T('ui.home', '回到主页面');
+  /* 菜单图标一律取公用图标表 zhamao-icons.js（2026-12-26，和拱猪同名的取 gongzhu-icons.js）；这里只是本文件里的叫法 → 图标表名字 */
+  const ZI = (window.ZMIC && window.ZMIC.p) || {};
+  const ZB = (k) => (window.ZMIC ? window.ZMIC.bare(k) : '');   // 图标表里那枚，线宽颜色由 .zm-icbtn 这些外面的样式管
   const MENU_ICONS = {
-    feedback: '<path d="M5 9 4 3.5 9 6.5h6L20 3.5 19 9c1.2 1.4 1.8 3 1.8 4.6C20.8 18 16.9 21 12 21s-8.8-3-8.8-7.4C3.2 12 3.8 10.4 5 9Z"/><path d="M9.6 17.2c1.5-1.2 3.3-1.2 4.8 0"/><path d="M9 12.6h.01M15 12.6h.01"/>',
-    restart: '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
-    settings: GEAR,
-    rules: '<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.3 2.2c-.7.3-1 .8-1 1.4v.5"/><path d="M12 16.6v.1"/>',
-    tutorial: '<path d="M12 6.6C10 5 7 4.5 4 5v13.2c3-.5 6 0 8 1.6 2-1.6 5-2.1 8-1.6V5c-3-.5-6 0-8 1.6Z"/><path d="M12 6.6v13.2"/>',
-    skip: '<path d="M4.5 6.5 11 12l-6.5 5.5Z"/><path d="M12.5 6.5 19 12l-6.5 5.5Z"/>',
-    pause: '<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
-    profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
-    cover: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
-    home: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v10h11v-10"/><path d="M10 19.5v-5h4v5"/>',
-    exit: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
-    invite: '<path d="M9.5 14.5 14.5 9.5"/><path d="M11 6.5l1.6-1.6a3.8 3.8 0 0 1 5.4 5.4L16.4 12M13 17.5l-1.6 1.6a3.8 3.8 0 0 1-5.4-5.4L7.6 12"/>',
-    leave: '<path d="M14 4.5h4.5v15H14"/><path d="M10 8l-4 4 4 4M6 12h9"/>',
-    chat: '<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>',
-    rank: '<path d="M5 20V11h4v9M10 20V5h4v15M15 20v-6h4v6"/>',
+    feedback: ZI.feedback, restart: ZI.restart, settings: ZI.set, rules: ZI.rules, tutorial: ZI.tut, skip: ZI.skip, pause: ZI.pause,
+    profile: ZI.me, cover: ZI.home, home: ZI.home, exit: ZI.exit, invite: ZI.invite, leave: ZI.leave, chat: ZI.chat, rank: ZI.rank,
   };
   function menuItems() {
     const exit = FROM_SITE ? [['exit', T('ui.exitSite', '返回百宝奇巧')]] : [];
@@ -8006,7 +7987,7 @@
     openDialog('<button type="button" class="zm-pause-cat" aria-label="' + T('ui.pause.pet', '摸摸小咪') + '">' + napArt() + '</button>' +
       '<div class="zm-pause-ic" aria-label="' + T('ui.pause', '暂停') + '"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><rect x="34" y="28" width="11" height="44" rx="3.5"/><rect x="55" y="28" width="11" height="44" rx="3.5"/></svg></div>' +
       '<div class="zm-pause-actions"><button type="button" class="zm-btn" data-home><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.cover + '</svg>' + T('ui.homeShort', '主页面') + '</button>' +
-      '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' + T('ui.resume', '继续') + '</button></div>', (d) => {
+      '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus>' + ZB('play') + '' + T('ui.resume', '继续') + '</button></div>', (d) => {
       d.classList.add('is-pause');
       popDress(d, 'eve', { w: 216, dy: 8, sun: false });
       // 点小咪：Z 泡泡破掉、抬头睁眼，眨两下又睡回去（2026-11-14 用户）
@@ -8562,7 +8543,7 @@
     coverResume();
   }
   /* 设置单右上角的收起键（横屏没有往下拖的把手时用）：朱红折号转个向——竖屏朝下、横屏抽屉朝右，跟它收走的方向一致 */
-  const BACK_ART = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24.5 6.5 13 20l11.5 13.5" fill="none" stroke="#b4392c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const BACK_ART = window.ZMIC ? window.ZMIC.back() : '';
   els.cover.querySelectorAll('.zm-setsheet-x').forEach((b) => { b.innerHTML = BACK_ART; });
   const SOLO_MAX = R.MAX_PLAYERS;   // 9 人（6 人起用两副牌）
   /* 玩法（2026-11-18 用户挑乙「玩法当主角」）：主菜单中间一叠牌左右滑，停在哪张就是哪个玩法——单机开局、联机建房都用它。
@@ -9972,7 +9953,7 @@
 '</div>' +
       (!host && hostFace ? '<div class="zm-pause-by" title="' + esc(hp.nick || '') + '"><span class="av">' + hostFace + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><rect x="8" y="7" width="2.8" height="10" rx="1"/><rect x="13.2" y="7" width="2.8" height="10" rx="1"/></svg></div>' : '') +
       '<div class="zm-pause-actions">' + (host
-        ? '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' + T('ui.resume', '继续') + '</button>'
+        ? '<button type="button" class="zm-btn zm-btn-primary" data-go data-focus>' + ZB('play') + '' + T('ui.resume', '继续') + '</button>'
         : '<button type="button" class="zm-btn" data-leave><svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.leave + '</svg>' + T('ui.leaveRoom', '离开房间') + '</button>') + '</div>', (d) => {
       d.classList.add('is-pause', 'is-online-pause');
       popDress(d, 'eve', { w: 216, dy: 8, sun: false });
@@ -10274,7 +10255,7 @@
    * · 房间页不加那一排：座位右上角直接盖同样的小勾
    * 我刚点、服务器还没回来：先按我点的显示（3 秒没回来作罢），不等来回 */
   const readyReq = { on: null, at: 0 };
-  const READY_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 8.4 6.6 11.2 12.4 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const READY_IC = window.ZMIC ? window.ZMIC.tick('currentColor', 3.2) : '';   // 已准备：图标表的对勾
   // 点准备时把这局要带的道具一起报上去：最后一个准备的人点下去服务器当场就开局，之后再报已经来不及（2026-12-01 用户：带着记牌器开局、记牌器没打出去）
   function readyBody() { const B = window.ZhamaoBeta, it = B && B.onlineWant && online ? B.onlineWant(online.st) : null; return it ? { on: true, items: it } : { on: true }; }
   function readyPhaseOk(st) { return !!(st && !st.spectator && st.mySeat >= 0 && (st.phase === 'lobby' || (st.game && st.game.over))); }
@@ -10550,11 +10531,7 @@
    *   播完照常弹结算——不直接跳过：结果大家都想看一眼，房主一点就把所有人的结尾掐掉不合适。
    *   联机只有房主有这个键，点了服务器记一个开关，所有人一起快（大家看到的进度一样）；单机是我自己出局后自己点
    * · 结算看过了、这局确实结束 → 房主看到 ⏭ 下一局（别人没有） */
-  const FF_IC = {
-    // 2026-11-23：⏩ 现在是「直接看结果」——图标换成「跳到最后」（两个三角 + 一道竖线）；房主的「下一局」改成一个三角 + 竖线，两个不撞
-    ff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5v11L10 12ZM10.5 6.5v11L17 12Z"/><path d="M19 6.5v11" class="bar"/></svg>',
-    next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6.5v11l8-5.5Z"/><path d="M17.5 6.5v11" class="bar"/></svg>',
-  };
+  const FF_IC = { ff: ZB('ff'), next: ZB('next') };   // 2026-11-23：直接看结果 = 两个三角 + 竖线；房主「下一局」= 一个三角 + 竖线（图在 zhamao-icons.js）
   let ffBtn = null;
   // 联机：我这边看到的真人全出局了（网慢、播得落后时，服务器早算完了，但我这边自己还活着——这时加速 / 露快进键都等于剧透）
   function humansOutHere() {
@@ -11420,12 +11397,9 @@
     out = f.animate([{ transform: 'perspective(700px) rotateY(0)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 190, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' });
     out.finished.catch(() => {}).then(go);
   }
-  const LT_IC = {
-    chev: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>',
-    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1.2-1.2"/></svg>',
-    qr: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM20 14v2.5M17.500 20H20v-1M14 20h1"/></svg>',
-    ctrCard: '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="27" y="20" width="46" height="60" rx="7" fill="#fffdf8" stroke="#1d1b18" stroke-width="5"/><path d="M37 36h26M50 36v28M50 50h11M41 49v15M35 64h30" fill="none" stroke="#b4392c" stroke-width="5.500" stroke-linecap="round"/></svg>',   // 记牌器：牌上一个「正」字
-    pen: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10l.6-2.400L8.200 2l1.800 1.800-5.600 5.600Z"/></svg>',
+  const LT_IC = {   // 都取图标表 zhamao-icons.js；记牌器那张牌照原来在 100 格里的大小放
+    chev: ZB('chev'), link: ZB('invite'), qr: ZB('qr'), pen: ZB('pen'),
+    ctrCard: window.ZMIC ? '<svg viewBox="0 0 100 100" aria-hidden="true">' + window.ZMIC.ctr().replace('<svg ', '<svg x="12" y="11" width="76" height="76" ') + '</svg>' : '',
   };
   /* 牌桌的尺寸：桌沿四条边在哪、我坐哪（和对局的 layoutRing 对得上：竖屏底下留手牌 + 按钮两行，横屏底下留一行） */
   let lobbyProbe = null;
@@ -11557,15 +11531,7 @@
     if (host) hostPersonMenu(p, { lobby: true });   // 换座位：长按进编辑模式拖
   }
   /* 房主操作用图标（2026-11-14 用户：托管 / 禁言 / 请离都用图标，不写字；长按 / 悬停有说明） */
-  const HOST_IC = {
-    auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 4.5V8M9 13v1.2M15 13v1.2M2.5 13v2.5M21.5 13v2.5"/></svg>',
-    unauto: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 4.5V8M9 13v1.2M15 13v1.2M3 3l18 18"/></svg>',
-    mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V16.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M3 3l18 18"/></svg>',
-    unmute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V16.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M8.5 11h7"/></svg>',
-    kick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14"/><path d="M11 12h10M17.5 8.5 21 12l-3.5 3.5"/></svg>',
-    view: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
-    swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>',
-  };
+  const HOST_IC = { auto: ZB('bot'), unauto: ZB('unbot'), mute: ZB('mute'), unmute: ZB('unmute'), kick: ZB('kick'), view: ZB('view'), swap: ZB('seat') };
   const icBtn = (attr, ic, label) => '<button type="button" class="zm-icbtn" ' + attr + ' aria-label="' + label + '" title="' + label + '">' + ic + '</button>';
   /* 房主点一个真人：托管（牌局里还活着才有）/ 禁言 / 请离，房主出局后还多一个「坐他身后看」。换座位改成长按进编辑模式拖 */
   function hostPersonMenu(p, o) {
@@ -11967,7 +11933,7 @@
   // 座位滑进弧形（transform 过渡 0.35 秒）结束时再摆一次箭头：开局那一下量到的是滑动前的位置（2026-11-13 8 人局箭头没对上名字）
   els.opps.addEventListener('transitionend', (e) => { if (e.propertyName === 'transform' && e.target.classList && e.target.classList.contains('zm-seat')) placeDir(); });
   els.nopeBtn.addEventListener('click', pressNope);
-  els.nopeBtn.insertAdjacentHTML('afterbegin', '<i class="zm-nope-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6 18.4 18.4"/></svg></i>');
+  els.nopeBtn.insertAdjacentHTML('afterbegin', '<i class="zm-nope-ic" aria-hidden="true">' + ZB('nope') + '</i>');
   els.nopeBtn.setAttribute('aria-label', R.NAMES.nope);
   els.cancelBtn.addEventListener('click', cancelTarget);
   els.skipTut.addEventListener('click', skipTutorial);
