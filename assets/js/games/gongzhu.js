@@ -3567,9 +3567,10 @@
 
   /* ───── AI 调度：优先后台线程，失败就在主线程算 ───── */
 
-  // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手
+  // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手，组队用回 2026-12-26 换新网络以前的高手
   const HARD_OLD = new URLSearchParams(location.search).get('gzhard') === '0';
-  const aiTier = (t) => (match && match.team ? TM.tier(t) : HARD_OLD && t === 'hard' ? 'hardFull' : t);   // 组队：同一档里会配合队友的那种
+  const tierFor = (t, team) => (HARD_OLD && t === 'hard' ? (team ? 'teamHardOld' : 'hardFull') : team ? TM.tier(t) : t);   // 组队：同一档里会配合队友的那种
+  const aiTier = (t) => tierFor(t, !!(match && match.team));
   let worker = null, workerOk = true, reqId = 0;
   const pending = new Map();
   /* 后台线程卡住（多半是网络文件下到一半不动了）：以前会一直等，机器人永远不出牌（2026-12-22 边界排查）。
@@ -3605,8 +3606,8 @@
   }
   /* 先把机器人要用的网络下好（2026-12-13）：见 gongzhu-ai-worker.js 的 warm。同一档只发一次 */
   const warmed = new Set();
-  function warmAi(tiers) {
-    const want = (tiers || []).filter((t) => (t === 'hard' || t === 'normal') && !warmed.has(t));
+  function warmAi(tiers, team) {
+    const want = (tiers || []).filter((t) => t === 'hard' || t === 'normal').map((t) => tierFor(t, team)).filter((t) => !warmed.has(t));
     if (!want.length) return;
     const w = getWorker();
     if (!w) return;
@@ -9679,9 +9680,22 @@
   // 存档自检：任何一张牌在手牌 / 吃牌 / 桌上出现两次，就是坏档（旧版本留下的或被改过），直接作废重开
   function saneMatch(m) {
     const ok = (lists) => { const all = lists.flat(); return all.every((c) => Number.isInteger(c) && c >= 0 && c < 52) && new Set(all).size === all.length; };
-    const r = m.round;
-    if (r && !ok([...r.hands, ...r.captured, r.trick.map((p) => p.card)])) return false;
-    if (m.last && !ok(m.last.captured)) return false;
+    const four = (x, f) => Array.isArray(x) && x.length === 4 && x.every(f), num = Number.isFinite, seat = (x) => Number.isInteger(x) && x >= 0 && x < 4;
+    const r = m.round, l = m.last;
+    // 缺了一截（累计分、手牌、轮到谁……）的存档：以前照样「继续对局」，进去卡住不动或满屏 NaN，刷新也出不来（2026-12-26 刁钻测试第四轮）
+    try {
+      if (!four(m.totals, num) || !(m.roundNo >= 1) || !Array.isArray(m.exposing)) return false;
+      if (r) {
+        if (!r.rules || !seat(r.turn) || !seat(r.leader) || ![r.trick, r.history, r.exposed, r.played].every(Array.isArray) || ![r.hands, r.captured, r.voids].every((x) => four(x, Array.isArray)) || !four(r.led, () => true)) return false;
+        if (!ok([...r.hands, ...r.captured, r.trick.map((p) => p.card)])) return false;
+        const out = [0, 0, 0, 0]; r.history.forEach((t) => t.plays.forEach((p) => out[p.seat]++)); r.trick.forEach((p) => out[p.seat]++);
+        if (r.trickNo !== r.history.length || !out.every((n, i) => n + r.hands[i].length === 13) || (r.trickNo < 13 && !R.legalFor(r, r.turn).length) || !R.roundScores(r).every(num)) return false;
+      }
+      if (l && (!ok(l.captured) || !four(l.scores, num) || !l.ctx || !Array.isArray(l.ctx.exposed) || !(l.roundNo >= 1))) return false;
+      if (m.econ && !Array.isArray(m.econ.pays)) return false;
+      if (m.history && !(Array.isArray(m.history) && m.history.every((h) => h && Array.isArray(h.scores) && Array.isArray(h.captured)))) delete m.history;   // 只是「分数」里前几局的明细，坏了就不显示，牌照打
+      if (m.bots && !(Array.isArray(m.bots) && m.bots.length === 3 && m.bots.every((b) => b && b.nick))) m.bots = drawBots();
+    } catch (_) { return false; }
     return true;
   }
   /* 单机「继续对局」卡左滑清除（2026-12-13 用户：照联机「回到房间」卡）：删掉存档；内存里暂停着的那一盘记下来不再认 */
@@ -9709,7 +9723,7 @@
       m.bots = drawBots();
     }
     m.rules = R.normalizeRules(m.rules);
-    if (HL) HL.restore(m); else m.hl = null;
+    if (HL) { try { HL.restore(m); } catch (_) { m.hl = null; } } else m.hl = null;
     keptSeeds.add(m.seed);
     return m;
   }
@@ -9728,7 +9742,7 @@
   let staleRoom = null;   // 点了别的房间的邀请链接时丢下的上一个房间：真进了新房间，就替我在那边点「离开」，别一直占着座位
   function showCover(msg) {
     const el = $('gzCover');
-    setTimeout(() => { if (coverOn) warmAi([settings.tier]); }, 1500);   // 主菜单停着时：上次选的档位先下好
+    setTimeout(() => { if (coverOn) warmAi([settings.tier], teamOn()); }, 1500);   // 主菜单停着时：上次选的档位先下好
     coverOn = true;
     closeDialog(); closeMenu(); hideCoach();
     const art = el.querySelector('.gz-cover-art');
@@ -9878,7 +9892,7 @@
       if (!m) { leaveFinishedSolo(); return; }   // 这一盘已经在别的标签页里打完了
     }
     hideCover();
-    warmAi([m && m.econ ? m.econ.tier : settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []));
+    warmAi([m && m.econ ? m.econ.tier : settings.tier].concat(m && Array.isArray(m.bots) ? m.bots.map((b) => b && b.tier).filter(Boolean) : []), m ? !!m.team : teamOn());
     stopClock();
     busy = false; selected = -1; exposePick = []; ov.held = []; exposeWait = null;   // ov.trick 留着：暂停打断的那一轮由 step 重放
     if (!m) { newMatch(); startRound(); return; }
@@ -10135,7 +10149,7 @@
   // 单机新开一盘（不管有没有存档）；bots 给了就用这三位（设置单上先摆出来、各自选了档位的那三位）
   function playSoloFresh(bots) {
     hideCover();
-    warmAi([settings.tier]);
+    warmAi([settings.tier], teamOn());
     stopClock();
     clearScene();
     busy = true; setAutopilot(false);   // 先收托管再放开：收的时候别把旧局的明牌接着跑起来

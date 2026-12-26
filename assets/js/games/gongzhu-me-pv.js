@@ -282,7 +282,7 @@
     return s;
   }
   // 写完读回来对一下，没写进去返回 false（手机存满时 setItem 会失败；以前照样演「签到成功」，2026-12-22 边界排查）
-  function write(s) { if (allOn(s)) s.coins = INF; const t = JSON.stringify(s); let ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (_) { /* 无痕 / 存满 */ } if (onWrite) onWrite(); return ok; }
+  function write(s) { if (allOn(s)) s.coins = INF; const t = JSON.stringify(s); let ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (_) { /* 无痕 / 存满 */ } if (ok && onWrite) onWrite(); return ok; }   // 没写进去就别叫流水重画：新号每次读账都要补写一次，写不进去就会「重画 → 读 → 补写 → 重画」转个没完，点「签到」「任务」整页卡死（2026-12-26 刁钻测试第四轮）
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
   const trk = (name, p) => { try { if (root.GongzhuTrack) root.GongzhuTrack.ev(name, p); } catch (_) { /* 记不上不要紧 */ } };
   const ledTrk = (s, why, n) => trk('led', { w: String(why).slice(0, 24), n, b: realC(s) });
