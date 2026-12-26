@@ -230,7 +230,7 @@ body_class: zm-fullscreen
 <script>
 (function () {
   if (window.ZM_SHOW) return;
-  var KEY = 'zm.boot.retry', done = false, seen = 0, failed = false, hint = null, timer = 0;
+  var KEY = 'zm.boot.retry', done = false, seen = 0, failed = false, hint = null, timer = 0, retry = 0;
   var cover = document.getElementById('zmCover');
   var bar = cover && cover.querySelector('.zm-cover-load i');
   var tries = function () { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 99; } };
@@ -262,7 +262,7 @@ body_class: zm-fullscreen
     failed = true;
     var n = tries(), ok = false;
     if (n < 2) { try { sessionStorage.setItem(KEY, String(n + 1)); ok = tries() === n + 1; } catch (e) { /* 存不了就不自动重开（不然会一直转） */ } }
-    if (ok) setTimeout(again, 900 + n * 1500); else show(true);
+    if (ok) retry = setTimeout(again, 900 + n * 1500); else show(true);
   }
   document.addEventListener('error', function (e) { if (mine(e.target)) fail(); }, true);
   document.addEventListener('load', function (e) {
@@ -272,11 +272,14 @@ body_class: zm-fullscreen
   }, true);
   timer = setTimeout(function () { if (!failed) show(false); }, 12000);
   window.__zmBootGuard = {
+    /* 2026-12-26 修「打着牌每十几秒整页重新加载一次」：前面某个脚本没下成 → fail() 排了一次自动重开，可游戏照样跑起来了，
+     * 这里以前不撤那次重开、还把「重开过几次」清零 → 重开后又没下成又重开，没有上限，直到网好了那个脚本下成才停（联机时每次回来都自动接回房间，看着像闪退）。
+     * 现在：游戏跑起来了就撤掉排着的重开（缺的那个小脚本不影响打牌）；这一次有没下成的，就不清零，自动重开最多照旧两次 */
     done: function () {
-      done = true; clearTimeout(timer);
+      done = true; clearTimeout(timer); clearTimeout(retry);
       if (yarn) yarn.calm();
       if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
-      try { sessionStorage.removeItem(KEY); } catch (e) { /* */ }
+      if (!failed) { try { sessionStorage.removeItem(KEY); } catch (e) { /* */ } }
     },
     // 脚本都到了、游戏却没跑起来（脚本出错）：也出「重试」
     check: function () { if (!done) show(true); }
