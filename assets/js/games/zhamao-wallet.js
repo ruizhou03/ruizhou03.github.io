@@ -154,7 +154,7 @@
     if (s.rev != null && !fromTab) tell(s, day);   // 别的标签页也按这份摆
     return true;
   }
-  // 手机上的日历日（2026-11-23 用户：签到按用户当地日期算，不按北京时间；服务器只认「世界上某个时区此刻的日期」）
+  // 手机上的日历日（2026-11-23 用户：签到按用户当地日期算，不按北京时间；2026-11-28 起服务器按自己的钟 + 手机时区定今天）
   // 2026-11-26 用户：新的一天从凌晨 4 点算（按手机当地时间）——4 点以前还算昨天。后端同规则（lib/zhamao-econ.js）
   const DAY_CUT = 4 * 3600e3;
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -205,7 +205,10 @@
       opts.body = JSON.stringify(b);
       res = await fetch(BASE + '?action=' + action, opts);
     }
-    const j = await res.json().catch(() => ({}));
+    let cut = false;
+    const j = await res.json().catch(() => { cut = true; return {}; });
+    // 说了 200、正文却没收全（网在半路断了）：当没回音，按断网重发，服务器同号只认一次。以前当成领到了：余额退回去、键却一直灰着（2026-12-26 刁钻测试）
+    if (cut && res.ok) { const e = new Error('cut_body'); e.status = 0; throw e; }
     lastOk = Date.now();
     if (me !== who()) { const e = new Error('who_changed'); e.status = 0; e.gone = true; throw e; }   // 半路登录 / 登出了：这份是旧身份的，不摆
     // 服务器有回音了（给了 / 明确不给）：这一笔从待确认单划掉，下面按服务器的数摆。5xx / 限流不算回音，这一笔留着（领取类会重发）
@@ -921,6 +924,11 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   // 服务器说「这局结得太快，过 wait 毫秒再来」（429 too_fast，票还在）：到点自己再补
   let waitT = 0;
   function waitRetry(e) { const w = e && e.status === 429 && e.body && Number(e.body.wait); if (!w || waitT) return; waitT = setTimeout(() => { waitT = 0; retryPending(); }, Math.min(90000, w + 800)); }
+  /* 结算发出去、回音没收到（多半服务器已经发了奖）：过几秒自己再问，不干等切回前台 / 下次打开。
+   * 以前这段时间里一对数，左上角会把这局的奖励算两遍，等补上结算又莫名少一截（2026-12-26 刁钻测试）。票号认得出，问几次都只发一次 */
+  const SOON = [2500, 6000, 15000, 30000, 60000];
+  let soonT = 0, soonI = 0;
+  function soonRetry() { if (soonT || soonI >= SOON.length) return; soonT = setTimeout(() => { soonT = 0; retryPending(); }, SOON[soonI++]); }
   function retryPending() {
     lastRetry = Date.now();
     const l = pendList().filter((x) => Date.now() - (x.t || 0) < 11 * 3600e3);
@@ -938,7 +946,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         if (sp && paid) { sp.d += paid; emit(true); }
         return true;
       }) : Promise.resolve(true);
-      return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => dropPending(key)) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); else waitRetry(e); });
+      return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => { soonI = 0; dropPending(key); }) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); else { waitRetry(e); if (netErr(e) && e.status !== 429) soonRetry(); } });
     }), Promise.resolve());
   }
 
@@ -1084,6 +1092,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
           if (e.status === 409 || e.status === 403 || e.gone) { wt.done = { gone: true }; dropPending(wt.tid); spDone(); return null; }
           waitRetry(e);
           keepPending(Object.assign({ d: sp ? sp.d : 0 }, body));   // 网断了 / 服务器没回：记下来，下次打开游戏再补结算（票在服务器上留 12 小时）
+          if (netErr(e) && e.status !== 429) { soonI = 0; soonRetry(); }
           pending.delete(game);
           return null;
         });
