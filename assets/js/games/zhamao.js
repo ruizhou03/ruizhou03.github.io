@@ -3181,13 +3181,14 @@
   const turnSec = () => (game && game.online ? (game.turnSec | 0) : (settings.turnSec | 0));   // 联机按房主定的
   // 单机：弹窗 / 菜单 / 「说一句」盖着牌桌时，等我出手的钟都停住（说一句以前漏了：打字那会儿 20 秒照走，2026-12-26 刁钻测试第二十轮）
   const veiled = () => !!(game && !game.online) && (!els.mask.hidden || !!(menu && !menu.hidden) || !!els.app.querySelector('.gz-social-pop'));
-  function startClock(seat, onTimeout, totalMs) {
+  function startClock(seat, onTimeout, totalMs, fullMs) {
     stopClock();
     if (!game || game.tutorial) return;
     const total = totalMs != null ? totalMs : turnSec() * 1000, el = seatEl(seat);   // 联机传服务器上还剩多久
     if (!(total > 0) || !el) return;
     Object.assign(clock, { seat, left: total, onTimeout, paused: false });
-    el.style.setProperty('--turn-ms', total + 'ms');
+    const full = Math.max(total, fullMs || 0);   // 一圈 = 这一手一共多久；剩得比一圈少（刷新、断网回来、房主继续）就从半路接着走，不再从满圈重来（2026-12-26 刁钻测试第二十二轮）
+    el.style.setProperty('--turn-ms', full + 'ms'); el.style.setProperty('--turn-at', (total - full) + 'ms');
     el.classList.remove('is-timed', 'is-hurry', 'is-paused');
     void el.offsetWidth;
     el.classList.add('is-timed');
@@ -10165,7 +10166,7 @@
     // 头像上的倒计时红环：现在该谁做决定
     const who = s.phase === 'act' ? s.turn : s.phase === 'give' ? s.give.from : s.phase === 'pick' ? s.pick.by : s.phase === 'steal' ? s.steal.by : s.phase === 'alter' ? s.alter.by : s.phase === 'rescue' && s.rescue ? s.rescue.for : s.phase === 'defuse' ? s.defuse.by : s.phase === 'save' && s.save ? s.save.by : -1;
     if (s.phase === 'react') { renderAll(); onlineReact(g, mine, remain); return; }
-    if (g.turnSec && who >= 0 && remain > 0) startClock(who, null, remain);
+    if (g.turnSec && who >= 0 && remain > 0) startClock(who, null, remain, g.turnSec * 1000);
     if (!mine) {
       renderAll();
       if (s.phase === 'steal' && s.steal.by !== 0 && !game.wander) game.wander = startWander(s.steal.from, s.steal.perm.length);

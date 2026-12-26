@@ -2822,14 +2822,15 @@
 
   const clock = { seat: -1, left: 0, at: 0, onTimeout: null, paused: false, t1: 0, t2: 0, tk: 0 };
 
-  function startClock(seat, onTimeout, totalMs) {
+  function startClock(seat, onTimeout, totalMs, fullMs) {
     stopClock();
     if (match.tutorial) return;   // 教程不计时
     const total = totalMs != null ? Math.round(totalMs) : turnSec() * 1000;
     if (!(total > 0)) return;
     Object.assign(clock, { seat, left: total, onTimeout, paused: false });
     const el = els.seats[seat];
-    el.style.setProperty('--turn-ms', total + 'ms');
+    const full = Math.max(total, fullMs || 0);   // 一圈 = 这一手一共多久；剩得比一圈少（刷新、断网回来、房主继续）就从半路接着走，不再从满圈重来（2026-12-26 刁钻测试第二十二轮）
+    el.style.setProperty('--turn-ms', full + 'ms'); el.style.setProperty('--turn-at', (total - full) + 'ms');
     el.classList.remove('is-timed', 'is-hurry', 'is-paused');
     void el.offsetWidth;   // 同一座位连着两回合也要从满环重新开始
     el.classList.add('is-timed');
@@ -8243,7 +8244,7 @@
       busy = !mine;
       renderSeats(); renderHand();
       if (gv.paused) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
-      if (mine && !gv.paused) { startClock(0, null, remainMs(gv)); dingMyTurn(); maybeExposeTip(); }
+      if (mine && !gv.paused) { startClock(0, null, remainMs(gv), EXPOSE_MS); dingMyTurn(); maybeExposeTip(); }
       othersExposeHint();
       return;
     }
@@ -8253,7 +8254,7 @@
     busy = !(r.turn === 0 && gv.legal.length > 0) || !!gv.paused;   // 房主暂停：谁都不能出
     renderSeats(); renderHand();
     if (!busy && playQueued()) return;
-    startClock(r.turn, null, remainMs(gv));
+    startClock(r.turn, null, remainMs(gv), gv.turnSec * 1000);
     if (gv.paused) holdClock();   // 暂停：钟停在暂停那一刻（继续时服务器把截止时刻整体后移，按新快照重新走）
     else if (!busy) dingMyTurn();
   }

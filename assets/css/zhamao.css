@@ -158,8 +158,8 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-av svg.zm-clock { position: absolute; left: calc(-7px - var(--fb)); top: calc(-7px - var(--fb)); width: calc(100% + 14px + 2 * var(--fb)); height: calc(100% + 14px + 2 * var(--fb)); border-radius: 0; transform: rotate(-90deg); pointer-events: none; overflow: visible; }
 .zm-clock circle { fill: none; stroke: var(--zm-seal); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; opacity: 0; }
 .zm-seat.is-turn.is-timed .zm-av { box-shadow: 0 0 0 2px var(--zm-seal); }
-.zm-seat.is-turn.is-timed .zm-clock circle { opacity: 1; animation: zm-clock var(--turn-ms, 20s) linear forwards; }
-.zm-seat.is-paused .zm-clock circle, .zm-seat.is-paused .zm-av { animation-play-state: paused; }
+.zm-seat.is-turn.is-timed .zm-clock circle { opacity: 1; animation: zm-clock var(--turn-ms, 20s) linear var(--turn-at, 0s) forwards; }
+.zm-seat.is-paused .zm-clock circle, .zm-seat.is-paused .zm-av { animation-play-state: paused !important; }   /* 不加 !important 压不住更具体的那两条 animation：暂停着红环照样走完（2026-12-26 刁钻测试第二十二轮） */
 .zm-seat.is-turn.is-hurry .zm-av { animation: zm-hurry 0.5s ease-in-out infinite alternate; }
 @keyframes zm-clock { to { stroke-dashoffset: 100; } }
 @keyframes zm-hurry { to { transform: scale(1.08); } }
