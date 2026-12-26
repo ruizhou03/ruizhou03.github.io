@@ -1704,5 +1704,5 @@
   css.onload = () => { css.sheet.media.mediaText = 'all'; };
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
+  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, homeGuide, who, synced: firstSync, going: () => frozen, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
 })(window);

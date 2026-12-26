@@ -10204,6 +10204,15 @@
       .then((r) => { if (sess && r === 'gone') { NET.clearSession(sess.token); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
     // 邀请链接的房间还在不在：拿一个假 token 问一下，服务器先找房间、找不到回 room_not_found（找到了才验 token，回 401 就说明房间在）。问不到就当它在
     (invite ? Promise.race([NET.state(invite, 'x', 0).then(() => null, (e) => { if (e && e.error === 'room_not_found') inviteGone = true; }), sleep(4000)]) : Promise.resolve()),
+    /* 同一个号在别的设备上打过：第一次对账会换上那边的进度、刷新一次。以前主页面已经露出来了才刷，像闪了一下又重来（2026-12-26 用户）。
+     * 所以进度存过服务器的先等对账有了结果再露主页面：没变化就马上露，最多等到 1.6 秒；真要刷新的就留在加载页上等它刷（最多 8 秒） */
+    (async () => {
+      const A = window.GongzhuAcct, m = readJSON('gzacct.meta');
+      if (!A || !A.synced || !m || !m.rev) return;
+      let ok = false;
+      A.synced.then(() => { ok = true; });
+      while (!ok && performance.now() - t0 < (A.going && A.going() ? 8000 : 1600)) await sleep(30);
+    })(),
   ]).then(async () => {
     await sleep(Math.max(0, 650 - (performance.now() - t0)));   // 太快也让进度条走完一程，不闪
     bump(1);
