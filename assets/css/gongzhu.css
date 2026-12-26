@@ -1479,7 +1479,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* ?gzpop=b 确认框（重开 / 离开 / 结束……）：照百变小咪暂停页的比例，正中一个会动的小猪（gongzhu.js confirmArt） */
 .gzx-pop-b .gz-sub.is-cf { width: min(300px, 100%); text-align: center; padding: 16px 20px 18px; border: 0; outline: 0; border-radius: 22px; background: #fffdf8; box-shadow: 0 0 0 1px rgba(29, 27, 24, 0.08), 0 20px 46px rgba(29, 27, 24, 0.28); }
 .gzx-pop-b .gz-sub.is-cf h2 { font-size: 20px; margin: 4px 0 4px; letter-spacing: 0.06em; }
-.gzx-pop-b .gz-sub.is-cf p { font-size: 13.5px; color: var(--gz-ink-mute); margin: 0 0 4px; line-height: 1.5; }
+.gzx-pop-b .gz-sub.is-cf p { font-size: 13.5px; color: var(--gz-ink-mute); margin: 0 0 4px; line-height: 1.5; text-wrap: balance; }
 .gzx-pop-b .gz-sub.is-cf .gz-actions { flex-direction: row; gap: 12px; margin-top: 14px; }
 .gzx-pop-b .gz-sub.is-cf .gz-btn { flex: 1; min-width: 0; height: 46px; font-size: 15.5px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .gz-cf-art { position: relative; width: 160px; height: 120px; margin: 0 auto 6px; }
