@@ -141,6 +141,22 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
     return (h >>> 0).toString(36) + ':' + s.length;
   }
+  /* 名字头像、换上的外观（不算进度，两边不一样也不问）。一台只改了名、另一台打了牌：原来整份用打了牌的那台，刚改的名字悄悄变回去（2026-12-26 刁钻测试第十三轮）。
+   * 上次两边一致时各是什么样记在 meta.lk 里，合的时候谁改过用谁的；两边都改过，用打了牌的那台 */
+  const useOf = (d) => J(d['gz.shop.v1'], {}).use || {};
+  const LOOKS = [
+    { of: (d) => [d[NICK] || '', d['gz.profile.v1'] || ''], put: (to, by) => { [NICK, 'gz.profile.v1'].forEach((k) => { if (by[k] != null) to[k] = by[k]; }); } },
+    { of: (d) => Object.entries(useOf(d)).sort(), put: (to, by) => { to['gz.shop.v1'] = JSON.stringify(Object.assign(J(to['gz.shop.v1'], {}), { use: useOf(by) })); } },
+  ];
+  const lookOf = (d) => LOOKS.map((x) => hashOf({ x: x.of(d) }));
+  function looksOn(to, by, was) {   // to 没改过、by 改过的那几样换成 by 的；没有要换的 → null
+    if (!Array.isArray(was)) return null;
+    const a = lookOf(to), b = lookOf(by), l = LOOKS.filter((x, i) => a[i] === was[i] && b[i] !== was[i]);
+    if (!l.length) return null;
+    const d = Object.assign({}, to);
+    l.forEach((x) => x.put(d, by));
+    return d;
+  }
   function vnow() { return (root.GZClock || Date).now(); }   // 会员到期日用的钟（gongzhu-me-pv.js）：手机日期不准时照网站的真实时间
   function ever(t) { return !!root.GZAll && t >= root.GZAll.EVER; }   // 永久会员（特供兑换码，gongzhu-me-pv.js GZAll）；写成 function：上面 BOOT_PK 一加载就会用到 summary
   function summary(data) {
@@ -232,11 +248,11 @@
       if (owner() !== o || meta().owner !== o) { state.busy = false; return; }
       /* 2026-12-22 模拟查出：打完马上关页面，服务器收到了、本机没等到回执 → 下次打开以为别的设备改过，弹「留哪一份」。
        * 发之前先记下这一笔的编号，下次打开看服务器收过没有 */
-      setMeta(Object.assign({}, m, { sent: (m.sent || []).concat({ id, h, pk: progKey(data) }).slice(-6) }));
+      setMeta(Object.assign({}, m, { sent: (m.sent || []).concat({ id, h, pk: progKey(data), lk: lookOf(data) }).slice(-6) }));
       const r = await api('put', body, opt && opt.hide);
       if (owner() !== o || meta().owner !== o || frozen) { state.busy = false; return; }   // 等回执时登录 / 退出了：这份回执跟现在的身份无关
       if (r.status === 200 && r.j.ok) {
-        setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at, pk: progKey(data) });
+        setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at, pk: progKey(data), lk: lookOf(data) });
         state.at = r.j.at; state.err = false; retryN = 0; if (body.from) from = null; memoWrite(data); setTimeout(keepTicket, 0);
         if (hashOf(snapshot()) === h) firstDirty = 0; else if (!timer) timer = setTimeout(push, 10000);   // 等回执时又改过：接着存
       }
@@ -327,7 +343,7 @@
     }
     if (nk) { ls.set('gs.nick.v1', nk); ls.set(NICK, nk); }
     if (flash && flash.k === 'restored') Object.assign(flash, gained(summary(keep), summary(want)));
-    if (m) setMeta(m);
+    if (m) setMeta(m.hash && m.hash === hashOf(data) ? Object.assign(m, { lk: lookOf(data) }) : m);
     frozen = true;
     if (pre) pre();
     if (flash) putFlash(flash);
@@ -428,7 +444,7 @@
     // 上次发出去、没等到回执的那几笔：服务器收过哪一笔，就从那一笔算起
     if (sv && sv.data && m.owner === o && m.rev !== sv.rev && Array.isArray(m.sent)) {
       const sh = hashOf(sv.data), got = m.sent.filter((x) => (sv.ids || []).includes(x.id) || x.h === sh).pop();
-      if (got) { m = { owner: o, rev: sh === got.h ? sv.rev : -1, hash: got.h, pk: got.pk }; setMeta(m); }
+      if (got) { m = { owner: o, rev: sh === got.h ? sv.rev : -1, hash: got.h, pk: got.pk, lk: got.lk }; setMeta(m); }
     }
     // 站长「报号找回」把老存档搬到了这个号上（grant 带 take）：直接换上，不问
     // 2026-12-21 模拟查出：确认请求被刷新打断没送到 → 下次打开又换一遍、又刷新，一直转。换过的记在本机，只换一次；确认照发（keepalive，刷新也送得出去）
@@ -522,7 +538,13 @@
     const bootClean = sameOwner && ((!synced1 && BOOT_HASH === m.hash && BOOT_PK === progKey(local)) || (!!m.pk && m.pk === progKey(local)));
     // 反过来：别的设备只是打开过（自动的小改动，猪币 / 盘数 / 账本没动），真打了牌的是本机 → 存本机的，不问（2026-12-22 随机模拟查出）
     if (sameOwner && !bootClean && dirty && !fresh(local) && m.pk && m.pk === progKey(sv.data)) {
-      synced1 = true; setMeta({ owner: o, rev: sv.rev, hash: m.hash, pk: m.pk });
+      const mix = looksOn(local, sv.data, m.lk);
+      if (mix && fits(600)) {
+        [NICK, 'gz.profile.v1', 'gz.shop.v1'].forEach((k) => { if (mix[k] != null && mix[k] !== local[k]) ls.set(k, mix[k]); });
+        if (mix[NICK]) ls.set('gs.nick.v1', mix[NICK]);
+        if (atHome()) giftReload = true; else onHome(() => { if (calm() && !frozen) reload(); });   // 刷新一下，各处才显示对
+      }
+      synced1 = true; setMeta({ owner: o, rev: sv.rev, hash: m.hash, pk: m.pk, lk: lookOf(sv.data) });
       await push();
       return grants(r.j.grants);
     }
@@ -550,9 +572,9 @@
       if (isAcct) setMig('0');
       // 2026-12-18 模拟查出：拉回来的也是一份空号（比如退出账号后回到这台设备原来的空游客）就别弹「进度回来了 10,000」
       // 两台设备之间平常的接续（本机没坏）就静静换上，不弹卡；只有本机真是空的、拉回来的才弹「进度回来了」
-      return apply(sv.data, !fresh(local) || fresh(sv.data) ? null : isAcct ? { k: 'restored', c: sv.sum && sv.sum.c, acct: true } : gotBack(), { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+      return apply((sameOwner && dirty && !fresh(local) && looksOn(sv.data, local, m.lk)) || sv.data, !fresh(local) || fresh(sv.data) ? null : isAcct ? { k: 'restored', c: sv.sum && sv.sum.c, acct: true } : gotBack(), { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data), lk: lookOf(sv.data) });
     }
-    if (hashOf(sv.data) === h || (!sameOwner && !isAcct && progKey(sv.data) === progKey(local))) { setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(local) }); return grants(r.j.grants); }
+    if (hashOf(sv.data) === h || (!sameOwner && !isAcct && progKey(sv.data) === progKey(local))) { setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(local), lk: lookOf(sv.data) }); return grants(r.j.grants); }
     // 刚注册的号同时在两台设备上打开、都一盘没打、数目也一样（只有新手礼 / 登录礼）：没什么可选的，用服务器那份（2026-12-22 随机换号模拟查出）
     // 同一个拱猪号、流水和战绩一笔不差（同步记录丢了）：本来就是同一份，也不问。只比总数不行：两台手机各打一盘、碰巧都赢 500，数目一样却是两盘（2026-12-26）
     if (isAcct && progKey(local) === progKey(sv.data) && ((samePig && book(local) === book(sv.data)) || (trivial(local) && trivial(sv.data)))) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
