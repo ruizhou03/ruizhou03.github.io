@@ -174,9 +174,11 @@
     const box = (k, ph, ac) => '<label class="gzid-pw"><input type="password" autocomplete="' + ac + '" maxlength="32"' + RAW + ' placeholder="' + ph + '" data-' + k + '>' +
       '<button type="button" class="gzid-eye" data-eye aria-label="显示密码">' + IC.eye + '</button></label>';
     const foot = (t) => '<p class="gzid-err" data-err></p><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-later>取消</button><button type="button" class="gzmp-btn is-pri" data-go>' + t + '</button></div>';
+    // 看不见的「拱猪号」：手机问「要不要记住密码」时，记的就是这个号。原来只记下一串密码、没有号，换手机自动填时不知道是哪个号的（2026-12-26 刁钻测试第十四轮）
+    const who = () => '<input class="gzid-un" type="text" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;pointer-events:none" value="' + (/^[1-9]\d{6}$/.test(get('gz.gid.v1') || '') ? get('gz.gid.v1') : '') + '">';
     const STEP = {
-      old: () => box('old', '输入原密码', 'current-password') + foot('下一步') + '<button type="button" class="gzid-forgot" data-forgot>忘记密码</button>',
-      pw: () => box('pw', '输入新密码', 'new-password') + '<div class="gzid-gap"></div>' + box('pw2', '确认密码', 'new-password') + foot('保存'),
+      old: () => who() + box('old', '输入原密码', 'current-password') + foot('下一步') + '<button type="button" class="gzid-forgot" data-forgot>忘记密码</button>',
+      pw: () => who() + box('pw', '输入新密码', 'new-password') + '<div class="gzid-gap"></div>' + box('pw2', '确认密码', 'new-password') + foot('保存'),
     };
     const m = mask(ART + '<b class="gzme-low-t gzid-ttl"></b>', label), card = m.firstElementChild, ttl = m.querySelector('.gzid-ttl');   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
     if (Auth() && Auth().kbFit) Auth().kbFit(m, '[data-go]');   // 手机键盘弹起时让到键盘上面（auth.html）
@@ -186,8 +188,9 @@
     const show = (k) => {
       const was = body, h = was && getComputedStyle(card).height;
       if (k === 'old') ready = pwReady();
-      step = k; body = document.createElement('div'); body.className = 'gzid-step'; body.innerHTML = STEP[k]();
-      const ins = [...body.querySelectorAll('input')];
+      step = k; body = document.createElement('form'); body.className = 'gzid-step'; body.noValidate = true; body.innerHTML = STEP[k]();
+      body.addEventListener('submit', (e) => e.preventDefault());
+      const ins = [...body.querySelectorAll('input:not(.gzid-un)')];
       ins.forEach((x, i) => {
         x.addEventListener('input', () => { $('err').textContent = ''; ins.forEach((y) => y.classList.remove('is-bad')); });
         x.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (ins[i + 1]) ins[i + 1].focus(); else go(); } });
@@ -218,6 +221,7 @@
       if (noGid() && root.GongzhuAcct && root.GongzhuAcct.needGid) { await send(() => root.GongzhuAcct.needGid().catch(() => {})); if (!m.isConnected) return; }   // 拱猪号还没从服务器要到：当场要
       if (noGid()) { say('网络不可用，请稍后再试'); return; }
       const gid = get('gz.gid.v1');
+      body.querySelector('.gzid-un').value = gid;
       if (pwGift() && !room()) { say('未能保存，手机空间不足'); return; }   // 手机存满了：设完那 2,000 记不上、以后也不会再送，先不设（2026-12-26 刁钻测试）
       const r = await send(() => authApi('gz-pw-set', { gid, pw: v, old, renew: true, nick: get('gz.nick.v1') || '' }));
       if (r.j.error === 'bad_old') { show('old'); if (old) say(why(r), 'old'); return; }   // 邮箱验证过太久了，或者密码刚在别处改过：回去输原密码
