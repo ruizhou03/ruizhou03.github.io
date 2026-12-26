@@ -36,7 +36,8 @@ body_class: gz-fullscreen
 <!-- 底色一开始就是米色（2026-12-23 逐帧查出）：下面的 gongzhu.css 还没下来时，露的是全站底色（手机开着深色模式就是黑的），再花 0.3 秒渐变成米色 -->
 <style>body.gz-fullscreen { background: #f3eee3; transition: none; }
 /* only：安卓浏览器的「网页也用深色」会替网页硬改颜色（黑桃变白、字标糊成一团），只写 light 拦不住（2026-12-26 刁钻测试第五轮） */
-:root { color-scheme: light; color-scheme: only light; }</style>
+/* forced-color-adjust：Windows 开着「高对比度」时会把颜色全换掉，红桃方块变白、开关看不出开没开（2026-12-26 刁钻测试第十七轮） */
+:root { color-scheme: light; color-scheme: only light; forced-color-adjust: none; }</style>
 <!-- 这一页一律不许缩放（照百变小咪）：手机上双击 / 双指会把牌桌放大、捏歪。视口写死 1 倍，双指捏合的手势直接拦掉；
      双击放大靠 CSS 的 touch-action（gongzhu.css 顶上），不拦点击，连点按钮照样每下都算 -->
 <script>
