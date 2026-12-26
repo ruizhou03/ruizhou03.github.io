@@ -691,8 +691,9 @@
     .cat-card:focus-visible {
       outline: 2px solid var(--color-accent);
       outline-offset: 2px;
-      border-radius: 3px;
     }
+    /* 小圆角只给自己没有圆角的文字链接用（:where 不占权重）。原来写在上面那条里，按 Tab 走到哪颗圆头按键，哪颗就当场变成方的（2026-12-26 刁钻测试） */
+    :where(a, summary):focus-visible { border-radius: 3px; }
 
     /* ─── 尊重「减少动态效果」系统偏好（公共层兜底）───
        各工具页此前各自为战地做 reduced-motion，这里在全站公共层

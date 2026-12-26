@@ -973,7 +973,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-hist th:first-child { text-align: left; width: 4.6em; font-weight: 400; }
 .gz-hist thead th { font-size: 12px; font-weight: 400; color: var(--gz-ink-mute); padding-top: 0; }
 .gz-hist thead th span { display: block; overflow: hidden; text-overflow: ellipsis; }
-.gz-hist td.n { font-size: 17px; }
+.gz-hist td.n { font-size: 17px; font-size: min(17px, calc((25vw - 41px) / var(--n, 5) / .6)); color: var(--gz-ink-mute); }   /* --n = 最长的分有几个字：320 宽的手机上「+1200」「−200」会叠在一起，按格子宽缩小；0 分灰，和别处一样（2026-12-26 刁钻测试第十一轮） */
+@media (max-width: 350px) { .gz-hist th:first-child { width: 52px; font-size: 13px; } .gz-hist .gz-hist-caret { margin-left: 3px; } }
 .gz-hist td.neg { color: var(--gz-seal); }
 .gz-hist td.pos { color: var(--gz-good); }
 .gz-hist tfoot th, .gz-hist tfoot td { border-bottom: 0; border-top: 1.5px solid var(--gz-ink); font-weight: 700; }
@@ -1597,8 +1598,10 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* gztab（2026-12-14 用户说上线，默认；?gztab=0 回旧）：平板 / 电脑横屏（不含手机横屏那种矮屏）——左右两家的头像和各自出牌区上下居中对齐。
  * 原来头像 + 吃牌区整组在座位里居中，头像被下面定高的吃牌区顶得偏上；这里在上面垫一块和吃牌区一样高的空，头像就正好落在中线上，吃牌区照旧在头像下方 */
 @media (min-aspect-ratio: 1/1) and (min-height: 541px) {
-  .gz-tab-b .gz-seat-left:has(> .gz-caps)::before, .gz-tab-b .gz-seat-right:has(> .gz-caps)::before { content: ''; flex: none; height: calc(var(--mh) * 2 + 12px); }
-  @supports not selector(:has(a)) { .gz-tab-b .gz-app:not(.is-lobby) :is(.gz-seat-left, .gz-seat-right)::before { content: ''; flex: none; height: calc(var(--mh) * 2 + 12px); } }   /* 不认 :has 的旧浏览器 */
+  .gz-tab-b .gz-seat-left:has(> .gz-caps)::before, .gz-tab-b .gz-seat-right:has(> .gz-caps)::before { content: ''; flex: 0 1 auto; min-height: 0; height: calc(var(--mh) * 2 + 12px); }
+  /* 窗口不够高（笔记本的浏览器、高约 660 以下）：让上面垫的那块先收，吃牌区留足两排。以前收的是吃牌区，左边那家吃到第二排就压住我的名字和分数，头像还跟着往上跳（2026-12-26 刁钻测试） */
+  .gz-tab-b :is(.gz-seat-left, .gz-seat-right) > .gz-caps { flex: none; }
+  @supports not selector(:has(a)) { .gz-tab-b .gz-app:not(.is-lobby) :is(.gz-seat-left, .gz-seat-right)::before { content: ''; flex: 0 1 auto; min-height: 0; height: calc(var(--mh) * 2 + 12px); } }   /* 不认 :has 的旧浏览器 */
 }
 
 /* ───── ?gzname=b（2026-12-16 预览）长名字不再和吃牌 / 明牌键叠在一起：超长省略号，会员小皇冠始终露全（见 gongzhu.js GZNAME） ───── */

@@ -704,7 +704,7 @@
     const svgOf = (id) => (A.byId[id] || A.HUMAN[0]).svg;
     const picks = A.HUMAN.map((a) => '<button type="button" class="nm2-pick" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' + a.svg + '</button>').join('');
     openDialog('<div class="nm2-stage"><div class="nm2-big" data-pv>' + svgOf(pick) + '</div></div>' +
-      '<div class="nm2-name"><input class="gz-input nm2-in" data-nick maxlength="12" autocomplete="nickname" value="' + esc(o.nick) + '">' +
+      '<div class="nm2-name"><input class="gz-input nm2-in" data-nick maxlength="12" autocomplete="nickname" aria-label="名字" value="' + esc(o.nick) + '">' +
       '<button type="button" class="nm2-dice" data-dice aria-label="随机">' + NM2_DICE + '</button><p class="nm2-err" data-err></p></div>' +
       '<div class="nm2-grid" role="group">' + picks + '</div>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
@@ -4550,7 +4550,7 @@
       '<tr class="gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"><th scope="row">第 ' + h.roundNo + ' 局' +
       (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</th>' + h.scores.map(cell).join('') + '</tr>').join('');
     openDialog('<h2>每局得分</h2>' +
-      (list.length ? '<table class="gz-hist"><thead><tr><th></th>' + [0, 1, 2, 3].map((s) => '<th scope="col"><span>' + esc(NAMES[s]) + '</span></th>').join('') + '</tr></thead>' +
+      (list.length ? '<table class="gz-hist" style="--n:' + Math.max(...list.map((h) => h.scores).concat([match.totals]).flat().map((n) => signed(n).length)) + '"><thead><tr><th></th>' + [0, 1, 2, 3].map((s) => '<th scope="col"><span>' + esc(NAMES[s]) + '</span></th>').join('') + '</tr></thead>' +
         '<tbody>' + rows + '</tbody><tfoot><tr><th scope="row">累计</th>' + match.totals.map(cell).join('') + '</tr></tfoot></table>'
         : '<p class="gz-note">这一盘还没打完一局。</p>') +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',
@@ -4792,7 +4792,7 @@
           showVoteBoard(snap, L);
           if (L.ok) rollTotalsToZero();
           if (L.ok) { const id = L.id; setTimeout(() => { if (boardOpen() && online && online.voteDone === id) closeDialog(); }, 2600); }
-        } else if (!(L.why === 'no' && L.who === me)) {
+        } else if (!(L.why === 'no' && L.who === me) && !(online.watching && !L.ok)) {   // 观战的没见过这次提议，没通过 = 什么都没变，不拿弹窗打断他（2026-12-26 刁钻测试）
           if (dlgIs('gzv-ask')) closeDialog();
           toast(L.ok ? '大家都同意了：分数清零，重新开始' : (L.why === 'no' ? (playerAt(L.who) || { nick: '有人' }).nick + '不同意，' : '没等到大家都同意，') + (L.end ? '接着打' : '分数没清零'));
         }
