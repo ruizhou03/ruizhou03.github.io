@@ -1005,7 +1005,7 @@ html.gz-inf :is([data-coins], .gzsh-bal b) { font-size: 1.5em !important; line-h
 .gzlg-bal b { font: 700 30px/1.1 'GZ Num', Georgia, serif; }
 .gzsh-vip.gzvbal-a .gzlg-bal b { color: #a57a1f; }
 .gzlg-cats[hidden] { display: none; }
-.gzlg-cats button { display: grid; grid-template-columns: 30px 3em minmax(0, 1fr) 80px; column-gap: 10px; align-items: center; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzlg-cats button { display: grid; grid-template-columns: 30px 3em minmax(0, 1fr) var(--am, 80px); column-gap: 10px; align-items: center; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzlg-cats button:last-child { padding-bottom: 0; }
 .gzlg-cats button:active { opacity: 0.6; }
 .gzlg-cats .nm { white-space: nowrap; }
