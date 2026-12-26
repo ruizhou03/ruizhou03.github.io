@@ -250,7 +250,11 @@
     if (!mail()) {
       bindMail();
       const ov = document.getElementById('sa-overlay');
-      const mo = ov && new MutationObserver(() => { if (ov.classList.contains('open')) return; mo.disconnect(); const u = user(); if (u && u.accountId === me && u.email) pwDialog(true); });
+      const next = () => {   // 「已成功绑定邮箱」那张收走了，再接着设新密码（别两张叠着）
+        if (document.querySelector('.gzrd-coin')) { setTimeout(next, 300); return; }
+        const u = user(); if (u && u.accountId === me && u.email) pwDialog(true);
+      };
+      const mo = ov && new MutationObserver(() => { if (ov.classList.contains('open')) return; mo.disconnect(); setTimeout(next, 700); });
       if (mo) mo.observe(ov, { attributes: true, attributeFilter: ['class'] });
       return;
     }
