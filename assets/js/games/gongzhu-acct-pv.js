@@ -273,7 +273,7 @@
 
   let pushing = '';
   let choosing = false, retryN = 0;
-  const later = () => Math.min(300000, 15000 * Math.pow(2, retryN++));   // 没存上：15 秒、30 秒、1 分钟…最多隔 5 分钟再试
+  const later = () => Math.min(300000, (wantIn ? 5000 : 15000) * Math.pow(2, retryN++));   // 没存上：15 秒、30 秒、1 分钟…最多隔 5 分钟再试；刚登录、进度还没拉下来的从 5 秒起
   async function push(opt) {
     clearTimeout(timer); timer = 0;
     if (holes.length) { timer = setTimeout(push, 5000); return; }   // 还没补回来：别拿缺了一块的去盖服务器
@@ -455,9 +455,13 @@
 
   // 对账和保存排队走，不许交叉（2026-12-22 随机模拟查出：交叉时会拿旧的同步记录盖新的，然后把自己刚存的当成别的设备）
   let getting = '', getP = null;
+  let hurry = false;   // 有人点了键在等这次对账的结果（needGid）
+  let wantIn = null;   // 刚登录、进度还没拉下来的账号：{ o, n: 登录那一下的名字 }。隔一会儿再拉时照「刚登录」办
   function sync(loginNick) {
     const o = owner();
     if (!o || frozen || choosing) return Promise.resolve();
+    if (wantIn && wantIn.o !== o) wantIn = null;
+    if (loginNick === undefined && wantIn && atHome()) loginNick = wantIn.n;
     if (getting === o) return getP;
     getting = o;
     const p = sync0(loginNick, o).finally(() => { if (getP === p && getting === o) getting = ''; });
@@ -470,13 +474,24 @@
     const home0 = atHome();
     for (let i = 0; state.busy && pushing === o && i < 260; i++) await new Promise((r) => setTimeout(r, 100));   // 同一个号的保存还在路上：等它回来
     if (owner() !== o || frozen || choosing) { if (getting === o) getting = ''; return; }
-    let r;
-    try { r = await api('get'); } catch (_) { if (getting === o) getting = ''; if (owner() === o) syncLater(); return; }
+    /* 断了一下：一两秒就再拉。原来要等 15 秒，屏幕上还是登录前的进度（新手机上就是个新手号），什么也不说，
+     * 看着像没登上、进度丢了，有人就在这当口开打了（2026-12-26 刁钻测试第十六轮） */
+    let r = null;
+    for (let i = 0; ; i++) {
+      r = await api('get').catch(() => null);
+      if (i >= 3 || hurry || owner() !== o || frozen || choosing || navigator.onLine === false || (r && r.j.ok) || (r && r.status >= 400 && r.status < 500)) break;
+      for (let w = 1000 * Math.pow(2, i); w > 0 && !hurry; w -= 200) await new Promise((q) => setTimeout(q, 200));
+    }
+    if (loginNick !== undefined && owner() === o && !(r && r.j.ok)) {
+      if (!wantIn && atHome() && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'net', title: '进度暂未同步', note: '稍后会自动重试' });   // 人刚登录，屏幕上还不是他的进度：说一声
+      wantIn = { o, n: loginNick };
+    }
+    if (!r) { if (getting === o) getting = ''; if (owner() === o) syncLater(); return; }
     for (let i = 0; root.GZ_ENTERING && i < 200; i++) await new Promise((q) => setTimeout(q, 100));   // 正在进房间：等有了结果再说，别在半路刷新页面（2026-12-26 刁钻测试）
     if (getting === o) getting = '';
     if (owner() !== o || frozen || choosing) return;   // 2026-12-22：等的时候登录 / 退出了，这份不是现在这个身份的（那边会自己再问一次）
     if (r.status !== 200 || !r.j.ok || (r.j.owner === 'account') !== o.startsWith('a:')) { syncLater(); return; }
-    state.err = false; retryN = 0;
+    state.err = false; retryN = 0; wantIn = null;
     const isAcct = o.startsWith('a:'), sv = r.j.save, local = snapshot(), h = hashOf(local);
     let m = meta();
     // 2026-12-22 模拟查出：慢网时牌打到一半页面突然刷新。自动对账（不是玩家点登录）要换存档 / 弹窗时，人在打牌就等回主页面再说；本机是空号的照旧马上接回
@@ -1234,25 +1249,62 @@
     if (!o || meta().owner !== o || fresh(snapshot())) return;   // 存档对上了账、有进度才发
     if (WX) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
   }
+  /* 拿票去换号。票服务器收了、回话没到手机（刚切换网络、电梯里），或服务器正在重启：隔一会儿再问，同一台设备问几次都给同一个号。
+   * 原来只问一次，老玩家换到浏览器 / 桌面图标，看到的就是一个新手号，刷新也回不来（2026-12-26 刁钻测试第十六轮）。
+   * 一直连不上：链接里的票地址栏已经拿掉了，记在这个窗口里（HW），过会儿、网回来、刷新时接着问 */
+  const HW = 'gzacct.hx';
+  const ses = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (_) { /* */ } return null; };
+  let hxWait = false;
+  async function claimTicket(body) {
+    const t0 = Date.now();
+    for (let i = 0; ; i++) {
+      const c = root.AbortController ? new root.AbortController() : null, t = c ? setTimeout(() => c.abort(), 8000) : 0;
+      try {
+        const res = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': did() }, body: JSON.stringify(body), signal: c ? c.signal : undefined });
+        const j = await res.json().catch(() => null);
+        if (j && res.status < 500 && res.status !== 429) return { s: res.status, j };
+      } catch (_) { /* 没连上 */ } finally { clearTimeout(t); }
+      if (i >= 2 || Date.now() - t0 > 9000) throw new Error('net');
+      await new Promise((r) => setTimeout(r, 900 * (i + 1)));
+    }
+  }
+  function handLater() {
+    let left = 6, busy = false, iv = 0;
+    const go = async () => {
+      if (busy || document.hidden || !ready) return;
+      if (!hxWait || !left || frozen || user() || !fresh(snapshot())) { clearInterval(iv); return; }   // 接上了 / 这边已经玩起来了：不再问
+      if (!atHome()) return;
+      busy = true; left--;
+      const ok = await handIn().catch(() => false);
+      busy = false;
+      if (ok && !user() && !frozen) { frozen = true; location.reload(); }   // 游客号：换好设备号，重开一次把进度拉下来（登录账号的，登录那一下自己会拉）
+    };
+    iv = setInterval(go, 10000);
+    root.addEventListener('online', go); document.addEventListener('visibilitychange', go);
+  }
   // 打开时：链接或 cookie 里有票、这里又没登录 → 接上那边的账号 / 游客号
   async function handIn() {
-    const u = new root.URL(location.href), fromUrl = u.searchParams.get(HX);
+    const u = new root.URL(location.href), kept = J(ses(HW), null);
+    const fromUrl = u.searchParams.get(HX) || (kept && Date.now() - kept.at < 288000 ? kept.t : '');
     const ck = (document.cookie.match(/(?:^|;\s*)gzx=([\w-]+)/) || [])[1];
-    if (fromUrl) { u.searchParams.delete(HX); try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
+    ses(HW, null);
+    if (u.searchParams.has(HX)) { u.searchParams.delete(HX); try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
     // 2026-12-22 模拟查出：带票的链接在微信里被转发，朋友点开会接上你的号 → 票只在「换到浏览器」时认，微信里点开不认
     if ((fromUrl && WX) || user()) return false;
     const empty = fresh(snapshot()), t = fromUrl || (empty && STANDALONE ? ck : '');   // cookie 那张只给空的桌面图标认；Safari 自己认会认回自己、清掉对账记录，一直刷新
     if (!t) return false;
-    const claim = async (ok) => {
-      const res = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': did() }, body: JSON.stringify({ t, v: 2, ask: !empty, ok: !!ok }) });
-      return { s: res.status, j: await res.json().catch(() => ({})) };
-    };
+    const claim = (ok) => claimTicket({ t, v: 2, ask: !empty, ok: !!ok });
+    const first = !hxWait; hxWait = false;
     let a = null;
     try {
       a = await claim();
       // 这里已经有自己的进度：先问一句要不要接那边的
       if (a.s === 409 && a.j.error === 'confirm') a = await askSame(a.j.n, () => claim(true));
-    } catch (_) { return false; }   // 没网：票还在（cookie），下次再接
+    } catch (_) {   // 一直连不上：票留着（cookie 那张本来就在），过会儿再接
+      if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));
+      hxWait = true; if (first) handLater();
+      return false;
+    }
     if (a && a.s === 403 && a.j.error === 'other_network' && a.j.a) linkIn = true, setTimeout(() => { if (!frozen && !user()) { if (atHome()) askRelogin(); else waitHome = true; } }, 900);   // 换了网络：不接，要进那个账号就正常登录
     if (t === ck) { document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/'; ls.del(HT); }
     const j = a && a.s === 200 ? a.j : null;
@@ -1297,8 +1349,11 @@
   // 现在就要用拱猪号（设置密码）：打开时没要到的，当场对一次账、再要一次。原来网早就好了也一直说「网络不可用」，要重开页面（2026-12-26 刁钻测试第九轮）
   async function needGid() {
     if (ls.get(GID)) return;
-    if (owner() && meta().owner !== owner()) await sync();
-    if (!frozen) await ensureGid();
+    hurry = true;   // 人在等着：拉一次就给准话，别一遍遍重试
+    try {
+      if (owner() && meta().owner !== owner()) await sync();
+      if (!frozen) await ensureGid();
+    } finally { hurry = false; }
   }
   const COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8"/></svg>';
   const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
@@ -1842,7 +1897,7 @@
     }
     // 链接 / cookie 里带着票（只有开了预览的那边才会发票）→ 这边也算开了预览，接上
     let handed = false;
-    if (HAND || /[?&]gzx=/.test(location.search) || /(?:^|;\s*)gzx=/.test(document.cookie)) {
+    if (HAND || /[?&]gzx=/.test(location.search) || /(?:^|;\s*)gzx=/.test(document.cookie) || ses(HW)) {
       if (await handIn().catch(() => false)) { HAND = true; handed = true; }
     }
     if (!handed) await recall().catch(() => {});   // 2026-12-18：网页存档被清空 → 按记下的设备号接回服务器上的备份

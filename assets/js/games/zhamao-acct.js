@@ -386,23 +386,58 @@
       });
     });
   }
+  /* 拿票去换号。票服务器收了、回话没到手机，或服务器正在重启：隔一会儿再问，同一台设备问几次都给同一个号。
+   * 一直连不上：链接里的票地址栏已经拿掉了，记在这个窗口里（HW），过会儿、网回来、刷新时接着问（照拱猪，2026-12-26 刁钻测试第十六轮） */
+  const HW = 'zmacct.hx';
+  const ses = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (_) { /* */ } return null; };
+  let hxWait = false;
+  async function claimTicket(body) {
+    const t0 = Date.now();
+    for (let i = 0; ; i++) {
+      const c = root.AbortController ? new root.AbortController() : null, t = c ? setTimeout(() => c.abort(), 8000) : 0;
+      try {
+        const res = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': did() }, body: JSON.stringify(body), signal: c ? c.signal : undefined });
+        const j = await res.json().catch(() => null);
+        if (j && res.status < 500 && res.status !== 429) return { s: res.status, j };
+      } catch (_) { /* 没连上 */ } finally { clearTimeout(t); }
+      if (i >= 2 || Date.now() - t0 > 9000) throw new Error('net');
+      await new Promise((r) => setTimeout(r, 900 * (i + 1)));
+    }
+  }
+  function handLater() {
+    let left = 6, busy = false, iv = 0;
+    const go = async () => {
+      if (busy || document.hidden) return;
+      if (!hxWait || !left || frozen || user() || !blank()) { clearInterval(iv); return; }   // 接上了 / 这边已经玩起来了：不再问
+      if (!atHome()) return;
+      busy = true; left--;
+      await handIn().catch(() => false);
+      busy = false;
+    };
+    iv = setInterval(go, 10000);
+    root.addEventListener('online', go); document.addEventListener('visibilitychange', go);
+  }
   async function handIn() {
-    const u = new root.URL(location.href), fromUrl = u.searchParams.get(HX);
+    const u = new root.URL(location.href), kept = J(ses(HW), null);
+    const fromUrl = u.searchParams.get(HX) || (kept && Date.now() - kept.at < 288000 ? kept.t : '');
     const ck = (document.cookie.match(/(?:^|;\s*)zmx=([\w-]+)/) || [])[1];
     if (fromUrl) dropUrlTicket();
     if ((fromUrl && WX) || user()) return false;
     if (/[?&]room=/.test(location.search) || ls.get(KEEP.room) || !atHome()) return false;
+    ses(HW, null);
     const empty = blank(), t = fromUrl || (empty && STANDALONE ? ck : '');
     if (!t) return false;
-    const claim = async (ok) => {
-      const res = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': did() }, body: JSON.stringify({ t, v: 2, ask: !empty, ok: !!ok }) });
-      return { s: res.status, j: await res.json().catch(() => ({})) };
-    };
+    const claim = (ok) => claimTicket({ t, v: 2, ask: !empty, ok: !!ok });
+    const first = !hxWait; hxWait = false;
     let r;
     try {
       r = await claim();
       if (r.s === 409 && r.j.error === 'confirm') r = (await askSame(r.j.n)) ? await claim(true) : null;
-    } catch (_) { return false; }   // 没网：cookie 那张还在，下次再接
+    } catch (_) {   // 一直连不上：票留着（cookie 那张本来就在），过会儿再接
+      if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));
+      hxWait = true; if (first) handLater();
+      return false;
+    }
     if (t === ck) { document.cookie = HX + '=; max-age=0; path=' + CK_PATH; ls.del(HT); }
     const j = r && r.s === 200 ? r.j : null;
     if (!j || !j.ok || j.same || (j.did && j.did === did())) return false;
