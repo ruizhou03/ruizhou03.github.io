@@ -16,7 +16,7 @@
 .zx-btn{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 13px 0 10px;border-radius:18px;border:1.5px solid #1d1b18;background:#fffdf8;color:#1d1b18;font:700 14px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;box-shadow:0 2px 0 #1d1b18;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .zx-btn svg{width:18px;height:18px}
 .zx-btn:active{transform:translateY(2px);box-shadow:none}
-.zx-mask{position:fixed;left:0;right:0;bottom:0;top:0;z-index:110;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(29,27,24,.38);opacity:0;transition:opacity .2s ease}
+.zx-mask{position:fixed;left:0;right:0;bottom:0;top:0;z-index:var(--zmz-pop,300);display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(29,27,24,.38);opacity:0;transition:opacity .2s ease}
 .zx-mask.is-on{opacity:1}
 .zx-card{box-sizing:border-box;position:relative;width:min(340px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px 20px 18px;border:1.5px solid #1d1b18;border-radius:20px;background:#fffdf8;color:#1d1b18;box-shadow:0 4px 0 #1d1b18;font:500 14px/1.45 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;transform:translateY(10px) scale(.98);transition:transform .22s cubic-bezier(.3,.8,.3,1)}
 .zx-mask.is-on .zx-card{transform:none}
