@@ -1940,7 +1940,7 @@
   }
   function renderRoundNo() {
     if (match.online && match.lobby) return;
-    els.roundNo.textContent = match.tutorial ? (match.adv ? '明牌教程' : '新手教程') : '第 ' + match.roundNo + (match.team && match.team.n ? ' / ' + match.team.n : match.econ && match.econ.n && mePv && mePv.econ ? ' / ' + match.econ.n : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
+    els.roundNo.textContent = match.tutorial ? (match.adv ? '明牌教程' : '新手教程') : '第 ' + (notBegun() ? 1 : match.roundNo) + (match.team && match.team.n ? ' / ' + match.team.n : match.econ && match.econ.n && mePv && mePv.econ ? ' / ' + match.econ.n : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
   }
 
   /* 这一轮打什么花色：首家出牌后，桌子正中淡淡浮出一个大花色（压在牌下面），一轮结束放特效 / 收牌前就淡掉，
@@ -3751,11 +3751,22 @@
   const REV_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>';
   const REV_BTN = '<button type="button" class="gz-btn" data-rev>' + REV_IC + '复盘</button>';
   function openReview(h, next) {
-    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map((a, s) => (h.rv.team && TM ? TM.dress(faceHtml(a), s % 2) : faceHtml(a))), names: NAMES.slice(), next, closed: () => reviewing(false),
+    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map((a, s) => (h.rv.team && TM ? TM.dress(faceHtml(a), s % 2) : faceHtml(a))), names: NAMES.slice(), next, closed: () => { reviewing(false); afterReview(); },
       B: { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) } });
     reviewing(true);
   }
   const revOpen = () => !!(window.GongzhuReview && window.GongzhuReview.page());
+  /* 看着复盘时不拿弹窗盖他（2026-12-26 用户报：「结束这一盘」会挡住别的玩家的复盘）：要他表态的提议、领奖台上的新勋章都等他看完、回到结算页再弹。
+   * 服务器那边表态的钟也在等他（VOTE_REV_MS） */
+  function afterReview() {
+    setTimeout(() => {
+      if (revOpen()) return;
+      if (GZVOTE && online && online.inGame && online.st && online.st.game && match && match.online && !match.lobby) syncVote();
+      if (match && match.mdHeld && !coverOn && !els.mask.hidden && els.dialog.classList.contains('is-final') && !feeOn) { match.mdHeld = false; mePv.medals(); }
+    }, 350);
+  }
+  // 领奖台上该弹勋章了：正看着复盘就先记下，见 afterReview
+  function showMedals() { if (revOpen() && match && !coverOn) match.mdHeld = true; else mePv.medals(); }
   function closeReview() { if (window.GongzhuReview) window.GongzhuReview.close(); }
   /* 联机两局之间、盘终（2026-12-25 用户报：队友正看着复盘，被我一点「准备下一局」关掉了）：房主叫停、改规则、断线重连、回等人页都不关他的复盘，
    * 只有真的又发牌了才关。这时房间本来就在等他：打开复盘 = 没准备（见 reviewing） */
@@ -4246,7 +4257,7 @@
       if (my != null) bindEndPays(d, [my], 0, intro, at + 160);
       if (!intro) return;
       const m = match, SV = window.GongzhuStats;   // 新拿到的勋章等猪走到了再弹（同 showFinal）
-      if (SV && SV.teamView && mePv && mePv.medals) setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final') && !feeOn) mePv.medals(); }, at + 1200);
+      if (SV && SV.teamView && mePv && mePv.medals) setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final') && !feeOn) showMedals(); }, at + 1200);
       runFinIntro(d, at + 400, losers.length ? [[at, 'pig']] : []);
     });
   }
@@ -4337,7 +4348,7 @@
         // 弹窗那个框一直在页面里，光看 isConnected 认不出领奖台还在不在：很快点了「再来一盘」，勋章会盖在新一局的发牌上（2026-12-22 边界排查）。
         // 还停在领奖台上、或者已经回到主页面才弹；没弹成的不丢，下一次领奖台一起弹（mdOwed）
         const m = match;
-        setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final') && !feeOn) mePv.medals(); }, pays && me >= 0 && pays[me] ? 3300 : GZNM6 && pod ? 2800 : 1700);   // 2800：等我那根柱子染完（2600）再弹
+        setTimeout(() => { if (coverOn ? els.mask.hidden : match === m && !els.mask.hidden && d.classList.contains('is-final') && !feeOn) showMedals(); }, pays && me >= 0 && pays[me] ? 3300 : GZNM6 && pod ? 2800 : 1700);   // 2800：等我那根柱子染完（2600）再弹
       }
       if (ROLL) d.classList.add('is-final-b3', 'tone-' + (GZPV.slice(8, 9) || '0'), 'seal-at-' + (SEAL_AT || '0'));
       bindSettle(d);
@@ -4693,6 +4704,7 @@
       else if (v.yes[s] || (L && L.ok)) { st = '同意'; c = 'is-yes'; }
       else if (L) { st = '不用表态了'; c = 'is-off'; }
       else if (gone(s)) { st = '掉线'; c = 'is-off'; }
+      else if (online.st.game.rev && online.st.game.rev[s]) { st = '在看复盘'; c = 'is-wait'; }   // 不打扰他，看完了才会问他
       else { st = '思考中<i class="gzv-dots"><b>.</b><b>.</b><b>.</b></i>'; c = 'is-wait'; }
       return '<div class="gzv-row ' + c + '">' + face(s) + '<span class="gzv-nm">' + esc(who(s)) + '</span><span class="gzv-st">' + st + '</span></div>';
     };
@@ -4744,13 +4756,6 @@
   }
   const dlgIs = (c) => !els.mask.hidden && els.dialog.classList.contains(c);
   const boardOpen = () => !!els.dialog.querySelector('.gzv-list') && !els.mask.hidden;
-  // 正看着复盘时来了表态：弹窗抬到复盘上面（以前压在底下看不见，发起的人干等 60 秒）；表态的弹窗收了、换成别的就放回去，复盘接着看
-  function overReview() {
-    if (!revOpen() || els.app.classList.contains('gzmp-over')) return;
-    els.app.classList.add('gzmp-over');
-    const mo = new MutationObserver(() => { if (!dlgIs('gzv-reset')) { mo.disconnect(); els.app.classList.remove('gzmp-over'); } });
-    mo.observe(els.mask, { attributes: true, attributeFilter: ['hidden'] }); mo.observe(els.dialog, { attributes: true, attributeFilter: ['class'] });
-  }
   // 收到新状态：有我要表态的提议 → 弹「同意 / 不同意」；我在看进度表 → 刷新；提议有了结果 → 进度表上写结果（没在看就说一句）
   function syncVote() {
     if (!voteOk()) return;
@@ -4792,6 +4797,7 @@
     /* 还等着我表态就一直摆着（2026-12-22 边界排查）：以前弹过一次就算问过了，被晚到的结算页盖掉、或者点了没送到，都不再问，
      * 发起的人干等到时间、白白不通过。voteSent = 我点过、已经送出去的那一份 */
     if (!v.need.includes(me) || v.yes[me] || online.voteSent === v.id || (dlgIs('gzv-ask') && els.dialog.dataset.vid === String(v.id))) return;
+    if (revOpen()) return;   // 正看着复盘：看完再问，见 afterReview
     const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + voteQ(v.end) + '</p>';
     openDialog((GZTOP ? askHead + voteArt(v.end) : voteArt(v.end) + askHead) +
       '<p class="gz-note gzv-note">在线成员一致同意后方可生效</p>' +
@@ -4799,7 +4805,7 @@
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-ask');
         POP.dress(d, 'day');
-        d.dataset.vk = 'ask'; d.dataset.vid = v.id; overReview();
+        d.dataset.vk = 'ask'; d.dataset.vid = v.id;
         unasked(d);
         d.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => {
           const on = b.dataset.vote === '1';
@@ -5294,7 +5300,7 @@
         ['room', '邀请朋友'],
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
         ...(voteOk() ? [] : [['roomrules', roomRulesLabel()]]),   // ?gzvote=b：规则摆在两局之间的桌面上（房主点规则签改），菜单不再放
-        ...(canPropose() ? [['reset', '分数清零']] : []),
+        ...(canPropose() && !notBegun() ? [['reset', '分数清零']] : []),
         ...(hostPv ? hostPv.menuItems().filter(([k]) => k !== 'gzrrank') : []),
         ...moved,
         ['line'],
@@ -5314,7 +5320,7 @@
         ...(watching() && online.st.seatOpen ? [['sit', '坐下']] : []),
         ...(!online.watching && !ROOM2 ? [['reveal', meRevealing() ? '不让观战看我的牌' : '让观战看我的牌']] : []),
         ['roomrules', roomRulesLabel()],
-        ...(canPropose() ? [['reset', '分数清零']] : []),
+        ...(canPropose() && !notBegun() ? [['reset', '分数清零']] : []),
         ...(hostPv ? hostPv.menuItems() : []),
         ...moved,
         ...(GZLEAVE ? [['roomhome', '回到主页面']] : []),
@@ -7932,7 +7938,7 @@
     match = {
       online: true, matchNo: gv.matchNo, rules: gv.rules, team: gv.team && TM ? {} : undefined, totals: rot(gv.totals), roundNo: gv.roundNo,
       round: ended || !gv.round ? null : mirrorFromSnapshot(gv), exposing: [], preplay: gv.phase === 'expose',
-      last: gv.last ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx,
+      last: gv.last && gv.last.roundNo ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx,
         myEx: !!(ended && gv.round && gv.round.exposed.some((e) => loc(e[1]) === 0)) } : null,   // 这一局我明过牌没有（战绩、任务要用）
       over: gv.phase === 'match_end', losers: (gv.losers || []).map(loc), tutorial: false,
       revSubs: (gv.subs || []).slice(),   // 我不在时系统替我出的牌（服务器记着），复盘不算到我头上
@@ -7943,7 +7949,8 @@
     closeDialog();
     renderAll();
     renderOnlineBadges();
-    if (ended && match.last) { online.readySent = !!(gv.ready && gv.ready[online.mySeat]); showSettlement(); }
+    if (ended) online.readySent = !!(gv.ready && gv.ready[online.mySeat]);
+    if (ended && match.last) showSettlement();
     onlineIdle();
   }
 
@@ -8271,10 +8278,12 @@
   }
   /* 准备 ⇄ 取消准备（2026-12-25 用户：点了准备要能换回没准备），结算页和牌桌正中同一颗：没准备 = 红底「准备下一局」，准备了 = 浅底「取消准备」。
    * 视图里有 rev 的服务器才收得回；老服务器照旧灰着写「已准备…」 */
+  // 分数刚清零、第 1 局还没发牌（服务器 holdFirst）：没有结算页，牌桌正中等大家准备（2026-12-26 用户：清零通过之后直接开局，算 Bug）
+  function notBegun() { return !!(match && match.online && !match.lobby && !match.round && !match.over && match.roundNo === 0); }
   const canUnready = () => !!(online.st.game && online.st.game.rev);
   function readyLook() {
     const on = online.readySent, back = on && canUnready();
-    return { text: !on ? (ROOM2 ? '准备下一局' : '下一局') : back ? '取消准备' : waitingText(), off: on && !back, on: back };
+    return { text: !on ? (notBegun() ? '准备' : ROOM2 ? '准备下一局' : '下一局') : back ? '取消准备' : waitingText(), off: on && !back, on: back };
   }
   function readyBtn(key, more) {
     const k = readyLook();
@@ -8317,7 +8326,7 @@
   const againLabel = () => (someReviewing() ? '有人在看复盘…' : '再来一盘');
   /* 「不设终点」的房间：房主叫停，按累计分上领奖台。2026-12-25 用户：原来要先关掉结算页、再去菜单里找，直接放在房主的结算页上；
    * 关掉结算页以后牌桌正中也有一颗。确认框开着时先把自己的「准备」收回，不然别人这时点了准备，下一局就开了 */
-  const canEndMatch = () => !!(settleClosable() && isHost() && !online.watching && match.rules.end === 'none');
+  const canEndMatch = () => !!(settleClosable() && !notBegun() && isHost() && !online.watching && match.rules.end === 'none');
   const endMatchBtn = (key) => '<button type="button" class="gz-btn" ' + key + '="end-match"' + (canEndMatch() ? '' : ' hidden') + '><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + window.GZIC.p.end + '</svg>结束这一盘</button>';
   // 有这颗键时（has-end）：它和「主页面」「复盘」站一排，「准备下一局」自己占一整行；牌桌正中同样排（用户 12-25：单独一颗小圆条挂在角上 / 吊在底下不好看）
   function syncEndMatch() {
@@ -8547,7 +8556,7 @@
    * 关掉后牌桌正中一张房号名帖，下面两颗键：「结算」重新打开这一页、「准备下一局」（观战的人：有空位时「坐下」）。
    * 回到牌桌就能点别人头像：房主那一排里有「请离」（一局正打着时不给，见 gongzhu-host-pv.js）。 */
   function settleClosable() {
-    return !!(ROOM2 && match && match.online && online && !match.over && !match.tutorial && match.last && !match.round);
+    return !!(ROOM2 && match && match.online && online && !match.over && !match.tutorial && (match.last || notBegun()) && !match.round);
   }
   let nextBar = null;
   /* ?gzrc=b 预览（2026-12-17 用户：名帖不好看，照百变小咪）：「房间号」小字 + 四个大数字，底下两颗圆键「复制链接」「二维码」。
@@ -8626,7 +8635,7 @@
       });
       els.app.appendChild(nextBar);
     }
-    const res = GZFEN
+    const res = notBegun() ? '' : GZFEN   // 刚清零：没有分数可看
       ? '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.scores + '</svg>分数</button>'
       : '<button type="button" class="gz-btn" data-nb="res"><svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.history + '</svg>结算</button>';
     const main = online.watching
