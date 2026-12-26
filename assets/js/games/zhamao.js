@@ -144,6 +144,7 @@
   const STALE_MS = 30 * 60 * 1000;
   function save() {
     if (SHOW || !game || game.tutorial || game.online || game.stale || window.__zmFrozen) return;   // __zmFrozen：zhamao-acct.js 换账号、刚把别人的存档摆进去等刷新——这一页手里的局是上一个账号的，不许再写回去
+    if (WAL && WAL.book) WAL.book(game);   // 名次一定下来先记一笔：最后那下动画还没演完就关了网页，下次打开照样结算
     if (game.state.phase === 'over') { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ } return; }
     const back = game.pov ? game.state.n - game.pov : 0;   // 观战时桌子是转过的：存回我自己坐在 0 号的样子
     writeJSON(STORE_KEY, { v: VERSION, t: Date.now(), state: rotState(game.state, back), bots: rotSeats(game.bots, back), tiers: rotSeats(game.tiers, back), openKits: game.openKits ? Array.from(game.openKits) : [], hl: game.hl || null, wt: game.wt || null });   // 火眼露在牌堆里的那几只也存上
