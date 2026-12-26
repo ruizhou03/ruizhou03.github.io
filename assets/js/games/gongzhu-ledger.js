@@ -360,6 +360,7 @@
     }
     root.addEventListener('storage', () => { if (timer) check(); });
     document.addEventListener('visibilitychange', () => { if (timer) check(); });
+    root.addEventListener('gz-day', () => { if (page) paint(); });   // 从主页面、菜单直接点开的流水没有那只定时器
 
     /* ───── 整页 ───── */
     /* 各页右上角的余额胶囊（签到、任务、商店、会员中心、兑换中心，一局 / 一盘的结算；都标了 data-ledgo）点开就是流水（用户 2026-12-24）。
@@ -425,13 +426,15 @@
       s.lastChild.textContent = p && p.lead ? '' : sgn(p ? p.n : cur.net);
       s.lastChild.className = cls(p ? p.n : cur.net);
       cancelAnimationFrame(rollId);
-      if (p && !cur.rel) { b.textContent = fmt(p.v); return; }
+      // 余额过百万时，小屏手机上大字会伸出右边：几位数写进 --n，字号照它缩（gongzhu-ridge-pv.js 的 .gzlg-bal b；2026-12-26 刁钻测试第八轮）
+      const put = (n) => { const t = fmt(n), w = b.parentElement.style; b.textContent = t; if (t.length > (+w.getPropertyValue('--n') || 0)) w.setProperty('--n', t.length); };
+      if (p && !cur.rel) { put(p.v); return; }
       const to = cur.coins, from = balNow;
       balNow = to;
-      if (from == null || from === to || reduce()) { b.textContent = fmt(to); return; }
+      if (from == null || from === to || reduce()) { put(to); return; }
       const t0 = performance.now(), tick = (t) => {   // 开着页面时变了：数字滚过去
         const k = Math.max(0, Math.min(1, (t - t0) / 500));
-        b.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        put(from + (to - from) * (1 - Math.pow(1 - k, 3)));
         if (k < 1) rollId = requestAnimationFrame(tick);
       };
       rollId = requestAnimationFrame(tick);

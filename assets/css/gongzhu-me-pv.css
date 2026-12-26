@@ -8,8 +8,8 @@
 .gzme-s1 { width: min(88vw, 470px); left: 0; top: 0; opacity: 0.11; transform: translate(-30%, -16%) rotate(-13deg); }
 .gzme-s2 { width: min(74vw, 400px); right: 0; bottom: 0; opacity: 0.1; transform: translate(28%, 20%) rotate(14deg); }
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) {
-  .gzme-s1 { left: auto; right: 0; width: min(96svh, 40vw, 440px); transform: translate(26%, -18%) rotate(13deg); }
-  .gzme-s2 { right: auto; left: 0; width: min(74svh, 32vw, 360px); transform: translate(-26%, 22%) rotate(-14deg); }
+  .gzme-s1 { left: auto; right: 0; width: min(96 * var(--svh, 1vh), 40vw, 440px); transform: translate(26%, -18%) rotate(13deg); }
+  .gzme-s2 { right: auto; left: 0; width: min(74 * var(--svh, 1vh), 32vw, 360px); transform: translate(-26%, 22%) rotate(-14deg); }
 }
 
 /* ───── 猪：落下来弹一下；眨眼、拱鼻子 ───── */
@@ -40,7 +40,10 @@
   border: 1.5px solid var(--gz-ink); background: var(--gz-card, #fffdf8); box-shadow: 0 2px 0 var(--gz-ink);
   font: inherit; color: var(--gz-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.3s; box-sizing: border-box; }
 .gzme-chip:active { transform: translateY(2px); box-shadow: none; }
-.gz-cover:has(.gz-cover-load:not([hidden])) .gzme-chip { opacity: 0; pointer-events: none; }
+/* 加载页上只有字标和进度条。菜单键、右上角三颗（gongzhu-mn-pv.js）的这两条写在这里、不写在它自己的样式里：
+   这一份在页面最前面就读完了，它的样式是跟着代码后来的，苹果手机上可能晚一步生效，那一步里它们会光着露出来、把字标挤歪（2026-12-26） */
+.gzmn-btn, .gzmn-row { position: absolute; }
+.gz-cover:has(.gz-cover-load:not([hidden])) :is(.gzme-chip, .gzmn-btn, .gzmn-row) { opacity: 0; pointer-events: none; }
 .gzme-av { width: 32px; height: 32px; margin-right: 3px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex: none;
   background: var(--gz-wash, #ebe5d8); font-style: normal; font-weight: 700; font-size: 14px; }
 .gzme-av svg { width: 100%; height: 100%; display: block; }
@@ -293,8 +296,8 @@
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) {
   .gzwm-ch { width: 84px; height: 84px; }
   /* 横屏（2026-12-07 用户）：猪在左下、羊在右上 */
-  .gzme-bg .gzme-s1.is-v2 { left: 0; right: auto; top: auto; bottom: 0; width: min(88svh, 36vw, 390px); transform: translate(-22%, 30%) rotate(-6deg); }
-  .gzme-wm .gzme-bg .gzme-s2 { left: auto; right: 0; top: 0; bottom: auto; width: min(80svh, 32vw, 360px); transform: translate(24%, -30%) rotate(12deg); }
+  .gzme-bg .gzme-s1.is-v2 { left: 0; right: auto; top: auto; bottom: 0; width: min(88 * var(--svh, 1vh), 36vw, 390px); transform: translate(-22%, 30%) rotate(-6deg); }
+  .gzme-wm .gzme-bg .gzme-s2 { left: auto; right: 0; top: 0; bottom: auto; width: min(80 * var(--svh, 1vh), 32vw, 360px); transform: translate(24%, -30%) rotate(12deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gzwm-ch, .gzwm-tail, .gzwm-suit, .is-snort .gzwm-snout { animation: none; }

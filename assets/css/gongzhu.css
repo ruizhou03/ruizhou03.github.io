@@ -8,10 +8,15 @@
 /* 拱猪牌桌 · 配色沿用掼蛋 D5「墨园宣纸」（docs/guandan-ui-spec.md 1.8 节），卡面沿用四象限设计系统。
  * 唯一尺寸源：JS 只算 --u（手牌卡宽），其余尺寸都从它推。 */
 
+/* 量屏幕高一律写 var(--svh, 1vh)，别直接写 svh / dvh（2026-12-26 刁钻测试）：2022 年 11 月以前的浏览器（安卓 Chrome 108、iOS 15.4 之前，UC、夸克这类国产浏览器至今还是 100）不认，
+   写在变量里会让用到它的宽高全部作废——主页面两张玩法牌就整个没了 */
+:root { --svh: 1vh; } @supports (height: 1svh) { :root { --svh: 1svh; } }
 body.gz-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
 /* 不许缩放（照百变小咪）：手机上双击放大、双指一捏牌桌就歪。只留上下左右滑动；视口和双指手势在页面开头也锁了。
    touch-action 对子元素「取交集」，挂在 html / body 上就管住整页；连点按钮照样每下都算 */
 body.gz-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }   /* !important：微信「字体大小」是直接写在 body 上的，不加盖不住，商店的键会断字 */
+/* 打着牌手往下一拉，安卓浏览器会当成「下拉刷新」，整页重来；电脑触控板左右一扫会当成「返回上一页」。各页自己能滑的地方不受影响（2026-12-26 刁钻测试，百变小咪早就关了） */
+body.gz-fullscreen { overscroll-behavior: none; } html:has(body.gz-fullscreen) { overscroll-behavior: none; }
 html:has(body.gz-fullscreen) { touch-action: pan-x pan-y; }   /* 单独一条：不认 :has 的老内核只丢这一条 */
 /* 手机上点一下，浏览器会自己在被点的东西上盖一块方方的灰底闪一下（2026-12-24 用户：商店里点外观时的灰框）。这个值会往下传，写在 body 上全游戏都不闪；
    按下去的反应由各处自己的 :active / 选中样子给；没写 :active 的，由下面「按下去」统一给 */
@@ -1229,7 +1234,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-fin-mark { position: relative; display: inline-flex; align-items: flex-end; vertical-align: middle; margin-left: 4px; }
 .gz-medal { display: block; width: 18px; height: 22px; }
 .gz-fin-mark .gz-fin-pig.is-mini { position: relative; left: auto; bottom: auto; margin: 0; width: 26px; }
-.gz-dialog.is-final .gz-res-name, .gz-res-row .gz-res-name:has(.gz-fin-mark) { display: flex; align-items: center; white-space: nowrap; }
+.gz-dialog.is-final .gz-res-name { display: flex; align-items: center; white-space: nowrap; }
+.gz-res-row .gz-res-name:has(.gz-fin-mark) { display: flex; align-items: center; white-space: nowrap; }   /* :has 单独一条：老浏览器不认，写在一起会连上面那条也丢掉 */
 
 @media (max-width: 420px) {
   .gz-pod.is-p1 .gz-fin-av { width: 60px; height: 60px; }
@@ -1239,7 +1245,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-demo.gz-demo-fin { position: fixed; top: 4px; bottom: auto; z-index: 60; flex-wrap: nowrap; width: max-content; max-width: calc(100vw - 12px); box-sizing: border-box; padding: 4px 8px; }
 .gz-demo-fin b { white-space: nowrap; }
 @media (max-width: 420px) { .gz-demo-fin b { display: none; } }
-.gz-fin-under, .gz-res-row:has(.gz-fin-pig) { overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }
+.gz-fin-under { overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }
+.gz-res-row:has(.gz-fin-pig) { overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }
 @media (min-width: 441px) { .gz-res:has(.gz-fin-mark) .gz-res-row { grid-template-columns: 86px minmax(0, 1fr) 56px 64px; } }
 
 /* ───── 盘终收尾 · 乙一～乙三（?gzpv=final-b1|b2|b3，待用户挑）─────

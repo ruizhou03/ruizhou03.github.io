@@ -356,6 +356,8 @@
     const more = led.slice(+n);
     return more.every((q) => q && AUTO_WHY.test(q.why)) && more.reduce((a, q) => a + (+q.n || 0), +c) === x.c;
   }
+  const WHOSE = 'gzacct.whose';   // 跟着百变小咪换到了一个没玩过拱猪的账号：刷新后打开「切换账号」
+  let whose = ''; try { whose = sessionStorage.getItem(WHOSE) || ''; } catch (_) { /* */ }
   const MVASK = 'gzacct.mvask';   // 刚拉回来的是并进账号之前的旧进度：刷新后请他登录接着玩，不说「进度回来了」
 
   // 对账和保存排队走，不许交叉（2026-12-22 随机模拟查出：交叉时会拿旧的同步记录盖新的，然后把自己刚存的当成别的设备）
@@ -426,9 +428,12 @@
       }
       if (SWON) { const pf = J(local['gz.profile.v1'], {}); putList(upsert(swList(), { o: m.owner, gid: local[GID] || '', nick: local[NICK] || pf.nick || '', av: pf.avatar || '' })); }
       setMig('0');
-      if (sv && sv.data) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+      /* 不是在这一页登的 = 在百变小咪那边换了登录（两个游戏共用），打开拱猪跟着换。原来悄悄就换了；新账号还没玩过拱猪的，老玩家看到的是 12,000 的新号，还弹「已成功绑定邮箱」，以为自己的号没了。
+       * 有进度的：露一下「已切换账号」；没玩过的：直接打开「切换账号」，原来的号就在里面，点一下输密码就回去（2026-12-26 刁钻测试） */
+      const other = loginNick === undefined && SWON, tell = (k) => { if (other && frozen) try { sessionStorage.setItem(k, '1'); } catch (_) { /* */ } };
+      if (sv && sv.data) { apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) }); tell(fresh(sv.data) ? WHOSE : 'gzacct.swok'); return; }
       const nn = (user() || {}).nick || '';
-      return apply(Object.assign({ [ACCT]: JSON.stringify({ entry: 'acct' }) }, nn ? { [NICK]: nn } : {}), null, { owner: o, rev: 0, hash: '' });
+      apply(Object.assign({ [ACCT]: JSON.stringify({ entry: 'acct' }) }, nn ? { [NICK]: nn } : {}), null, { owner: o, rev: 0, hash: '' }); tell(WHOSE); return;
     }
     const hd = isAcct ? J(ls.get(HOLD), null) : null;
     if (hd && hd.owner === o && hd.data) {   // A 登回来了：先换回他没存上的那份，刷新后照平常对账（服务器没变就补上去，变了就问）
@@ -558,12 +563,13 @@
     if (a.gift) return;
     const u = user(); if (u && !u.email) return;   // 2026-12-22：只设了拱猪号 + 密码的账号没绑邮箱，登录礼（= 绑定邮箱那条）等它绑上邮箱再发（gongzhu-id-pv.js）
     const me = J(ls.get('gz.mepv.v1'), null);
-    if (!me || typeof me.coins !== 'number') return;
+    if (!me || typeof me.coins !== 'number' || !fits(600)) return;   // 手机快存满：两把键只进得去一把就会丢钱，先不发，gongzhu-id-pv.js 的 mailPay 下次打开再补（2026-12-26 刁钻测试第七轮）
     me.coins += GIFT;
     (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: '登录礼', n: GIFT });
     ls.set('gz.mepv.v1', JSON.stringify(me));
     a.gift = Date.now();
     ls.set(ACCT, JSON.stringify(a));
+    if (whose) return;   // 不弹「已成功绑定邮箱」：绑的不是他原来那个号，看了会以为老号绑上了、猪币却没了
     if (HAND) { giftNow = true; return; }   // 存档没换，不用刷新：push 完直接弹猪币卡
     putFlash({ k: 'gift', n: GIFT });
     giftReload = true;
@@ -718,7 +724,7 @@
     edit.addEventListener('click', () => {
       const v = mail.value, t = $('sa-title').textContent;
       clearInterval(cdT);
-      login();
+      login(true);
       $('sa-title').textContent = t;   // login() 会把标题写回「注册 / 登录账号」：绑定邮箱 / 重新登录时照旧
       mail.value = v; mail.classList.remove('is-bad'); code.classList.remove('is-bad');
       setTimeout(() => { mail.focus(); try { mail.setSelectionRange(v.length, v.length); } catch (_) { /* type=email 不支持 */ } }, 60);
@@ -776,7 +782,11 @@
     place();
   }
 
-  function login() {
+  /* 登录掉了、本机这份还是那个账号的进度：不管从哪个入口点的登录（提醒登录、绑定邮箱、头像…），都走「重新登录」。
+   * 2026-12-26 刁钻测试：走平常的登录，填一个没绑过的邮箱会注册新号，老号当场被换成 12,000 猪币的新号。真要换别的号走「切换账号 → 其他账号」（plain） */
+  const stray = () => !user() && (meta().owner || '').startsWith('a:') && !fresh(snapshot());
+  function login(plain) {
+    if (plain !== true && stray() && root.GongzhuSw) { root.GongzhuSw.again(); return; }
     const A = Auth();
     if (A && A.openLogin) A.openLogin();
     // 邮箱验证码 / Google：没账号的直接注册。2026-12-17 用户：标题写全「注册 / 登录账号」；输入框照常见做法：标签短、框里写「请输入…」
@@ -790,7 +800,7 @@
 
   // 提醒登录（打完第 3 盘起回主页面；3 天内不再问、最多 3 次）
   function askLogin(force) {
-    if (user() || document.querySelector('.gzac-m')) return;
+    if (user() || document.querySelector('.gzac-m') || (!force && stray())) return;   // 登录掉了的有账号了，菜单里有「重新登录」；这里写的「+2,000」他登回来也不会再有
     const a = J(ls.get(ACCT), {}), sm = summary(snapshot());
     if (!force && (sm.g < 3 || (a.ask || 0) >= 3 || Date.now() - (a.askAt || 0) < 3 * 864e5)) return;
     if (!force) { a.ask = (a.ask || 0) + 1; a.askAt = Date.now(); ls.set(ACCT, JSON.stringify(a)); }
@@ -1183,7 +1193,7 @@
     memoSet(v);
   }
   function memoSet(v) { try { memoCookie(v); } catch (_) { /* */ } idb(true, v).catch(() => {}); }
-  function memoClear() { try { memoCookie(null); } catch (_) { /* */ } idb(true, null).catch(() => {}); }
+  function memoClear() { try { memoCookie(null); } catch (_) { /* */ } return idb(true, null).catch(() => {}); }
   async function memoRead(key) {
     const ck = (document.cookie.match(new RegExp('(?:^|;\\s*)' + (key || MEMO) + '=([^;]+)')) || [])[1];
     if (ck) { try { return decodeURIComponent(ck); } catch (_) { /* */ } }
@@ -1452,10 +1462,11 @@
     setMeta(ls.get(MIG) === '1' ? { reset: 1 } : {});
     if (ls.get(MIG) === '1') ls.del('gs.nick.anon.v1');   // 名字也跟进账号了：新游客用新的「游客xxxxxx」，别顶着原来的名字
     ls.del(MIG);
-    memoClear();   // 自己点的退出：别再请他「登录接着玩」
+    const wiped = memoClear();   // 自己点的退出：别再请他「登录接着玩」
     const A = Auth();
     try { if (A) await Promise.race([A.logout(), new Promise((r) => setTimeout(r, 6000))]); } catch (_) { /* */ }
     if (user()) ['site.auth.token.v1', 'site.auth.refresh.v1', 'site.auth.user.v1'].forEach((k) => ls.del(k));   // 服务器没回：本机先退（设备号在打开时换回）
+    await Promise.race([wiped, new Promise((r) => setTimeout(r, 1500))]);   // 记号真的擦掉了再刷新：刷新会打断还没写完的 IndexedDB，下次打开又认出「以前登录过」、弹「登录接着玩」（2026-12-26 刁钻测试）
     ls.del(OUT); ls.set(SWAP, String(Date.now()));
     location.reload();   // 退出：回主页面（开局二选一）
     await gone;
@@ -1669,6 +1680,8 @@
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
     const hello = () => {
       if (away()) { onHome(hello); return; }
+      try { sessionStorage.removeItem(WHOSE); } catch (_) { /* */ }
+      if (whose && user() && root.GongzhuSw) { const show = () => root.GongzhuSw.open(); if (FL) FL.add({ id: 'whose', tier: 'who', ord: -1, show }); else show(); }
       try { mvNow = !!sessionStorage.getItem(MVASK) && !!ls.get(MV); sessionStorage.removeItem(MVASK); } catch (_) { /* */ }
       if ((relogin || mvNow) && !user()) askRelogin(); else homeOpened();
     };
@@ -1714,8 +1727,9 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // 样式
   const css = document.createElement('link');
-  css.rel = 'stylesheet';
+  css.rel = 'stylesheet'; css.media = 'print'; css.fetchPriority = 'high';   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
+  css.onload = () => { css.sheet.media.mediaText = 'all'; };
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, homeGuide, who, synced: firstSync, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
+  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, stray, homeGuide, who, synced: firstSync, going: () => frozen, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
 })(window);
