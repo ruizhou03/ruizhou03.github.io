@@ -442,7 +442,7 @@
       apply(Object.assign({ [ACCT]: JSON.stringify({ entry: 'acct' }) }, nn ? { [NICK]: nn } : {}), null, { owner: o, rev: 0, hash: '' }); tell(WHOSE); return;
     }
     if (hd) {   // A 登回来了：先换回他没存上的那份，刷新后照平常对账（服务器没变就补上去，变了就问）
-      if (m.owner !== o) { setMig('0'); return apply(hd.data, null, hdMeta()); }
+      if (m.owner !== o) { if (hold()) return; setMig('0'); return apply(hd.data, null, hdMeta()); }
       holdDel(o);   // 已经换上了才删
     }
     const sameOwner = m.owner === o;
@@ -1127,15 +1127,23 @@
    * 号写在存档自己的 gz.gid.v1 里，跟着存档走（游客并进账号、换设备拉回都不变）；服务器分号、记谁存过这个号。
    * 「我的」名字下面一行「拱猪号 1234567」，点一下复制。变成新号了报这个号，站长能把老存档搬回来 */
   const GID = 'gz.gid.v1';
-  let gidBusy = false;
-  async function ensureGid() {
-    if (ls.get(GID) || gidBusy || !owner() || meta().owner !== owner()) return;
-    gidBusy = true;
-    try {
-      const r = await api('gid');
-      if (r.status === 200 && /^[1-9]\d{6}$/.test(r.j.gid || '') && !ls.get(GID)) { ls.set(GID, r.j.gid); touched(GID); paintGid(); }
-    } catch (_) { /* 下次打开再要 */ }
-    gidBusy = false;
+  let gidP = null;
+  function ensureGid() {
+    if (gidP) return gidP;
+    if (ls.get(GID) || !owner() || meta().owner !== owner()) return Promise.resolve();
+    return gidP = (async () => {
+      try {
+        const r = await api('gid');
+        if (r.status === 200 && /^[1-9]\d{6}$/.test(r.j.gid || '') && !ls.get(GID)) { ls.set(GID, r.j.gid); touched(GID); paintGid(); }
+      } catch (_) { /* 下次打开再要 */ }
+      gidP = null;
+    })();
+  }
+  // 现在就要用拱猪号（设置密码）：打开时没要到的，当场对一次账、再要一次。原来网早就好了也一直说「网络不可用」，要重开页面（2026-12-26 刁钻测试第九轮）
+  async function needGid() {
+    if (ls.get(GID)) return;
+    if (owner() && meta().owner !== owner()) await sync();
+    if (!frozen) await ensureGid();
   }
   const COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8"/></svg>';
   const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
@@ -1742,5 +1750,5 @@
   css.onload = () => { css.sheet.media.mediaText = 'all'; };
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, askLogin, login, lapsed, stray, homeGuide, who, synced: firstSync, going: () => frozen, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
+  root.GongzhuAcct = { sync, push, needGid, askLogin, login, lapsed, stray, homeGuide, who, synced: firstSync, going: () => frozen, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
 })(window);

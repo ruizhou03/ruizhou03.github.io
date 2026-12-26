@@ -204,6 +204,27 @@
     return { ok: true, user: r.data.user };
   }
 
+  /* 验证码的次数上限，照服务器的来（lib/email-login.js）：同一个邮箱 15 分钟最多寄 3 封；30 分钟里填错 5 次就锁住，填对也不认、也不再寄。
+   * 服务器为了不泄露邮箱的情况，超了照样回「已发送」：玩家看着「验证码已发送」干等，收到的旧码又怎么填都不对（2026-12-26 刁钻测试）。
+   * 所以在本机数着，超了就直说要等几分钟，不去问服务器 */
+  var K_CODES = 'site.auth.codes', CODE_MAX = { s: [3, 15], f: [5, 30] };
+  function codeBook() {
+    var b = {}, now = Date.now(); try { b = JSON.parse(lsGet(K_CODES)) || {}; } catch (e) {}
+    Object.keys(b).forEach(function (m) { ['s', 'f'].forEach(function (k) { var x = b[m][k]; if (x && !(now - x[0] >= 0 && now - x[0] < CODE_MAX[k][1] * 60000)) delete b[m][k]; }); if (!b[m].s && !b[m].f) delete b[m]; });
+    return b;
+  }
+  function codeCount(email, k) {   // k：s = 寄了一封，f = 填错一次，'' = 登上了，填错的清零（寄过几封照样算着，服务器也是）
+    var b = codeBook(), m = String(email || '').trim().toLowerCase(), x = b[m] || (b[m] = {});
+    if (!k) delete x.f; else x[k] = [x[k] ? x[k][0] : Date.now(), (x[k] ? x[k][1] : 0) + 1];
+    lsSet(K_CODES, JSON.stringify(b));
+  }
+  // 同一个网络里点登录的次数太多（一屋子人、公司的网），服务器一会儿不收：说清楚要等几分钟，别说「出错了，再试一次」让人一直点
+  function tooMany(r) { return r.status === 429 ? { ok: false, error: 'too_many', status: 429, wait: Math.max(1, Math.ceil(((r.data && r.data.retryAfter) || 600) / 60)) } : null; }
+  function codeBlock(email, verify) {
+    var x = codeBook()[String(email || '').trim().toLowerCase()] || {}, hit = function (k) { return x[k] && x[k][1] >= CODE_MAX[k][0] ? Math.max(1, Math.ceil((x[k][0] + CODE_MAX[k][1] * 60000 - Date.now()) / 60000)) : 0; };
+    var f = hit('f'), s = verify ? 0 : hit('s');
+    return f ? { ok: false, error: 'code_locked', wait: f } : s ? { ok: false, error: 'send_limited', wait: s } : null;
+  }
   function needBind() { var me = SiteAuth.getUser(); return !SiteAuth.takeover && !!(me && me.gzPassword && !me.email && SiteAuth.getToken()); }
   // 开着「绑定邮箱」的时候登录没了（在别的手机改了密码 / 另一页退出了）：别往下走成注册新号，请他先登录（2026-12-26 刁钻测试）
   function bindLost() { return !!SiteAuth.binding && ((SiteAuth.getUser() || {}).accountId !== SiteAuth.binding || !SiteAuth.getToken()); }
@@ -254,19 +275,24 @@
     },
 
     requestEmailCode: async function (email) {
+      var no = codeBlock(email); if (no) return no;
       // 从哪个游戏登录：服务器按它换验证码邮件的图标 / 名字 / 入口（2026-12-17）
       var path = location.pathname, app = /\/toolbox\/gongzhu\//.test(path) ? 'gongzhu' : /\/toolbox\/puffcat\//.test(path) ? 'puffcat' : '';
       var r = await post('/auth?action=request-email-code', app ? { email: email, app: app } : { email: email });
-      if (!r.ok) return { ok: false, error: (r.data && r.data.error) || 'failed', status: r.status };
+      if (r.ok || r.status === 503) codeCount(email, 's');
+      if (!r.ok) return tooMany(r) || { ok: false, error: (r.data && r.data.error) || 'failed', status: r.status };
       return { ok: true };
     },
 
     verifyEmailCode: async function (email, code) {
       // 拱猪号 + 密码的账号（没邮箱）来验证邮箱 = 把邮箱绑到这个号上（2026-12-22；邮箱已是别的账号的，服务器回 email_taken，不会换过去）
       if (bindLost()) return { ok: false, error: 'login_required' };
+      var no = codeBlock(email, true); if (no) return no;
       var bind = needBind();
       var r = await post('/auth?action=verify-email-code', bind ? { email: email, code: code, bind: true } : SiteAuth.known ? { email: email, code: code, known: true, expect: SiteAuth.expect } : { email: email, code: code }, bind);
-      return afterAuth(noteEmail(r));
+      if (r.status === 401 && r.data.error === 'invalid_or_expired_code') { codeCount(email, 'f'); no = codeBlock(email, true); if (no) return no; }
+      if (r.ok) codeCount(email, '');
+      return tooMany(r) || afterAuth(noteEmail(r));
     },
 
     // 用 Google ID token 登录，或在首次验证时创建账号。
@@ -274,7 +300,7 @@
       if (bindLost()) return { ok: false, error: 'login_required' };
       var bind = needBind();   // 只有拱猪号 + 密码的账号点 Google = 绑到这个号上，不是登录别的号
       var r = await post('/auth?action=google', bind ? { idToken: idToken, bind: true } : SiteAuth.known ? { idToken: idToken, known: true, expect: SiteAuth.expect } : { idToken: idToken }, bind);
-      return afterAuth(noteEmail(r));
+      return tooMany(r) || afterAuth(noteEmail(r));
     },
 
     // 已验证邮箱的账号可以再关联同名 Google 身份；后端按稳定 sub 绑定。
