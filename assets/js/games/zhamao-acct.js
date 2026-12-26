@@ -330,7 +330,7 @@
   function dropUrlTicket() { try { const u = new root.URL(location.href); if (!u.searchParams.has(HX)) return; u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
   function askSame(n) {
     return new Promise((res) => {
-      const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="接着玩"><i>' + faceHtml({ nick: n || '我' }) + '</i><b>' + (n ? '接着「' + esc(n) + '」玩？' : '接着原来的进度玩？') + '</b>' +
+      const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="接着玩"><i>' + faceHtml({ nick: n || '我' }) + '</i><b>' + (n ? '接着「' + esc(n) + '」玩？' : '接着玩？') + '</b>' +
         '<div class="zmac-ra"><button type="button" data-no>不是我</button><button type="button" class="is-pri" data-yes>接着玩</button></div></div>');
       m.addEventListener('click', (e) => {
         const y = e.target.closest('[data-yes]');
