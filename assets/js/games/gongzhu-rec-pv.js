@@ -161,14 +161,19 @@
 
   // 一段的外壳：卡片；整页一体时没有框，标题夹在细线中间
   const sec = (cl, title, note, body) => (root.GongzhuRidge ? '<div class="' + cl + '">' + root.GongzhuRidge.h2(title) + body + '</div>' : '<div class="gzmp-card ' + cl + '"><div class="gzmp-h">' + title + note + '</div>' + body + '</div>');
+  // 一排并着的大数：打了上万局，最宽的那个一格放不下，整排一起小一点（2026-12-26 刁钻测试第二十轮：以前压到隔壁格）。平时不动，字号照样式表
+  function bigFs(list, cols) {
+    const em = Math.max(...list.map((v) => [...String(v).replace(/<[^>]*>/g, '')].reduce((a, c) => a + (/[,.]/.test(c) ? 0.3 : 0.62), 0)));
+    return em > 2.7 ? ' class="is-big" style="--em:' + em.toFixed(2) + ';--co:' + cols + '"' : '';
+  }
   function numsHtml(d) {
     const nums = d.team ? [[fmt(d.games), '盘'], [fmt(d.rounds), '局'], [d.diff == null ? '—' : sgn(d.diff), '每局分差']] : [[fmt(d.games), '盘'], [fmt(d.rounds), '局'], [fix1(d.avgRank), '平均名次'], [d.top2 == null ? '—' : Math.round(d.top2 * 100) + '<i>%</i>', '前两名']];
-    return '<div class="gzrc-nums' + (d.team ? ' is-3' : '') + '">' + nums.map(([v, k]) => '<span><b>' + v + '</b><small>' + k + '</small></span>').join('') + '</div>';
+    return '<div class="gzrc-nums' + (d.team ? ' is-3' : '') + '">' + nums.map(([v, k]) => '<span><b' + bigFs(nums.map((x) => x[0]), nums.length) + '>' + v + '</b><small>' + k + '</small></span>').join('') + '</div>';
   }
   function heroHtml(d) {
     const n = d.ranked;
     return '<div class="gzmp-card gzrc-hero">' + (n ? '<div class="gzrc-top">' + donut(d.dist, n) + '<ul>' + d.dist.map((x, i) =>
-      '<li>' + rankIc(i) + '<span>' + RANK[i] + '</span><b>' + x + '</b><small>' + Math.round(x / n * 100) + '%</small></li>').join('') + '</ul></div>' : '') + numsHtml(d) + '</div>';
+      '<li>' + rankIc(i) + '<span>' + RANK[i] + '</span><b>' + fmt(x) + '</b><small>' + Math.round(x / n * 100) + '%</small></li>').join('') + '</ul></div>' : '') + numsHtml(d) + '</div>';
   }
 
   // 走势：横轴是一盘一盘，底下写日期（同一天只写一次）；纵轴第一到第四
@@ -218,12 +223,12 @@
   const stackW = (w) => '<i class="gzrc-st">' + [0, 1, 2].map((i) => (w[i] ? '<u style="flex:' + w[i] + ';background:' + WC[i] + '"></u>' : '')).join('') + '</i>';
   function winLose(d) {
     const l = d.w[1] ? [0, 1, 2] : [0, 2];
-    return root.GongzhuRidge.h2('输赢') + '<div class="gzon-pd is-wl" style="--n:' + l.length + '">' + l.map((i) => '<div' + (d.w[i] ? '' : ' class="off"') + '>' + flagIc(i) + '<b>' + d.w[i] + '</b><small>' + WIN[i] + ' ' + Math.round(d.w[i] / Math.max(1, d.games) * 100) + '%</small></div>').join('') + '</div>' + stackW(d.w);
+    return root.GongzhuRidge.h2('输赢') + '<div class="gzon-pd is-wl" style="--n:' + l.length + '">' + l.map((i) => '<div' + (d.w[i] ? '' : ' class="off"') + '>' + flagIc(i) + '<b' + bigFs(l.map((k) => fmt(d.w[k])), l.length) + '>' + fmt(d.w[i]) + '</b><small>' + WIN[i] + ' ' + Math.round(d.w[i] / Math.max(1, d.games) * 100) + '%</small></div>').join('') + '</div>' + stackW(d.w);
   }
   // 名次：四块奖牌各拿了几次，底下一条是各占多少
   function podium(d) {
     const n = d.ranked;
-    return root.GongzhuRidge.h2('名次') + '<div class="gzon-pd">' + d.dist.map((x, i) => '<div' + (x ? '' : ' class="off"') + '>' + rankIc(i) + '<b>' + x + '</b><small>' + RANK[i] + (n ? ' ' + Math.round(x / n * 100) + '%' : '') + '</small></div>').join('') + '</div>' + stack(d.dist);
+    return root.GongzhuRidge.h2('名次') + '<div class="gzon-pd">' + d.dist.map((x, i) => '<div' + (x ? '' : ' class="off"') + '>' + rankIc(i) + '<b' + bigFs(d.dist.map(fmt), 4) + '>' + fmt(x) + '</b><small>' + RANK[i] + (n ? ' ' + Math.round(x / n * 100) + '%' : '') + '</small></div>').join('') + '</div>' + stack(d.dist);
   }
   function bindTrend(box, l) {
     const card = box.closest('.gzrc-tr, .gzdy'), sub = card.querySelector('.gzlg-sub'), avg = l.reduce((a, g) => a + g.rank, 0) / l.length, team = l.length && l[0].w != null, wn = (x) => l.filter((g) => g.w === x).length;
@@ -489,6 +494,8 @@
 .gzon-rg.is-2 { justify-content: space-between; } @media (min-width: 420px) { .gzon-rg.is-2 { justify-content: center; gap: 22px; } } @media (max-width: 370px) { .gzon-rg.is-2 { padding-left: 14px; padding-right: 14px; } .gzon-rg.is-2 .gzlg-rg button { padding: 8px 10px; } }
 .gzrc.is-one .gzrc-t > b small { font-size: 12px; } .gzrc-ls .in .sc.is-tm .hd { padding-bottom: 3px; margin-bottom: 3px; border-bottom: 1px solid #e3dac8; } .gzrc-ls .in .sc.is-tm .hd em { font-weight: 700; color: var(--to-d); } .gzrc-ls .in .sc.is-tm .us em { color: var(--tm-d); }
 .gzrc.is-one .gzrc-nums.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gzrc.is-one b.is-big { --fs: 25px; font-size: min(var(--fs), ((100vw - 40px) / var(--co) - 14px) / var(--em)) !important; height: 25px; line-height: 25px; }
+@media (max-width: 350px) { .gzrc.is-one b.is-big { --fs: 21px; height: 21px; line-height: 21px; } }
 /* 每局 */
 .gzrc-eat .lg { display: inline-flex; align-items: center; gap: 6px; } .gzrc-eat .lg i { width: 2px; height: 13px; border-radius: 1px; background: #1d1b18; }
 .gzrc-bar { display: grid; grid-template-columns: 28px 4.4em minmax(0,1fr) 46px; column-gap: 12px; align-items: center; font-size: 14px; }

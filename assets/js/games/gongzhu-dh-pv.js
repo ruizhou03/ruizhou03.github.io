@@ -170,7 +170,7 @@
     page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', '兑换中心');
     page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>兑换中心</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-description="猪币流水">' + Me().COIN + '<b data-coins>' + fmt(Me().coins()) + '</b></span></div>' +
       '<div class="gzmp-body"><div class="gzdy" data-m="awake">' + scene() +
-      '<form class="gzdh-tk"><label class="gzdh-in"><input maxlength="24" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="输入兑换码" aria-label="兑换码"></label><button type="submit" class="gzdh-go"><span>兑换</span></button></form><p class="gzdh-msg" role="status"></p></div>' +
+      '<form class="gzdh-tk"><label class="gzdh-in"><input autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="输入兑换码" aria-label="兑换码"></label><button type="submit" class="gzdh-go"><span>兑换</span></button></form><p class="gzdh-msg" role="status"></p></div>' +
       '<div class="gzdh-ls" hidden></div></div>';
     document.body.appendChild(page);
     const inp = $('.gzdh-in input');
@@ -180,7 +180,14 @@
     inp.addEventListener('blur', () => setTimeout(layout, 350));
     page.querySelector('[data-x]').addEventListener('click', close);
     page.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
-    inp.addEventListener('input', () => say(''));
+    // 输入法自己的「点一下粘贴」是当打字送进来的，没有 paste 事件，以前被 24 个字的上限切掉了后面的码（2026-12-26 刁钻测试第二十轮）→ 不设上限，长了就同样认一遍
+    const long = async () => {
+      const t = inp.value; if (t.trim().length <= 24) return;
+      const c = await Me().code.find(t).catch(() => '');
+      if (page && inp.isConnected && inp.value === t) inp.value = c || t.trim().slice(0, 24);
+    };
+    inp.addEventListener('input', (e) => { say(''); if (!e.isComposing) long(); });
+    inp.addEventListener('compositionend', long);
     // 贴进来的比框长（公众号里整句复制、贴的是兑换链接）：框只装 24 个字，会把码切掉 → 先从整段里认出码，只放码
     inp.addEventListener('paste', async (e) => {
       const t = (e.clipboardData && e.clipboardData.getData('text')) || '';
