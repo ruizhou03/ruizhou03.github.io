@@ -7,7 +7,9 @@
  *    绝不点别的。拖动、滚动、长按、多指都不算点按。
  * ③ 连点的第二下只认原来那颗键（2026-12-26 排查）：点一下就弹窗 / 换页的键，手快连点两下，第二下会落在刚出来的东西上——
  *    「购买」的确认窗一闪就没、「‹」一下退两层、「商店」点进了流水页、「单机」直接开局付了门票。
- *    原来那颗键已经不在手指底下了，紧跟着落在同一个地方的点按就收掉；键还在原地的（开关、加减、出牌）照样每下都算。以后新加的键不用管这件事。 */
+ *    原来那颗键已经不在手指底下了，紧跟着落在同一个地方的点按就收掉；键还在原地的（开关、加减、出牌）照样每下都算。以后新加的键不用管这件事。
+ * ④ 电脑键盘（2026-12-26 排查）：点开弹窗以后，焦点还停在底下那颗键上，再按回车 / 空格就又开一张，叠上好几层要一张张关。
+ *    键已经被别的东西整个盖住了，回车 / 空格就不算。 */
 (function () {
   'use strict';
   if (/[?&]gztap=0/.test(location.search) || window.GZ_TAPFIX) return;
@@ -91,7 +93,8 @@
   let cur = null, clickAt = -1e9, scrollAt = -1e9, ghost = null;
   addEventListener('scroll', () => { scrollAt = now(); if (cur) { cur.off = true; unlight(); } }, { capture: true, passive: true });
   addEventListener('click', (e) => {
-    if (e.detail && twice(e)) { e.preventDefault(); e.stopImmediatePropagation(); if (e.isTrusted) clickAt = now(); return; }   // detail = 0：键盘、脚本点的，不管
+    if (e.detail && twice(e)) { e.preventDefault(); e.stopImmediatePropagation(); if (e.isTrusted) clickAt = now(); return; }   // detail = 0：键盘、脚本点的，不管（键盘的看下一行）
+    if (!e.detail && e.isTrusted && now() - typedAt < 80 && buried(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.isTrusted) return;
     clickAt = now();
     // 已经替它点过了，浏览器的那一下才慢吞吞地到：同一个地方的就收掉，免得一下算两下
@@ -145,6 +148,19 @@
     if (l.key.isConnected || !k) return false;
     const box = l.up.find((p) => p.isConnected);
     return !!box && box !== document.body && box.contains(k) && k.matches(l.twin) && k.textContent === l.text;
+  }
+
+  /* ───── ④ 键盘按到了盖在底下的键 ───── */
+  let typedAt = -1e9;
+  const typed = (e) => { if (e.key === 'Enter' || e.key === ' ') typedAt = now(); };   // 回车是按下就算点，空格是抬起才算
+  addEventListener('keydown', typed, true);
+  addEventListener('keyup', typed, true);
+  function buried(raw) {
+    const k = raw.closest && !raw.closest(HAND) && raw.closest(KEYS), r = k && k.getBoundingClientRect();
+    if (!r || !r.width || !r.height) return false;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const at = [[x, y], [r.left + 6, y], [r.right - 6, y], [x, r.top + 4], [x, r.bottom - 4]].filter(([a, b]) => a >= 0 && b >= 0 && a < innerWidth && b < innerHeight);
+    return !!at.length && at.every(([a, b]) => { const h = document.elementFromPoint(a, b); return !!h && !k.contains(h); });   // 滚到屏幕外的不算盖住
   }
 
   // 重画以后怎么认出「同一个键」：有 id 认 id，不然认标签 + 全部 data-*

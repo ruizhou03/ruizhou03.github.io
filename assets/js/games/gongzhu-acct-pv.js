@@ -155,7 +155,7 @@
    * 本机还没有账本时，屏幕上显示的是新手的 START_COINS，按这个数比 */
   const START_COINS = 10000;
   function gained(was, now) {
-    const t = Date.now(), c0 = was.la || was.c ? was.c : START_COINS, up = now.c - c0;
+    const t = vnow(), c0 = was.la || was.c ? was.c : START_COINS, up = now.c - c0;
     const days = now.vip > t ? (was.vip > t ? Math.round((now.vip - was.vip) / 864e5) : Math.ceil((now.vip - t) / 864e5)) : 0;
     return { up: now.c > 5e14 ? 0 : Math.max(0, up), upv: ever(now.vip) ? 0 : Math.max(0, days), c0, v0: was.vip || 0, t0: was.vt };   // c0 / v0 / t0 = 换上之前的余额、会员到期日、会员档（-1 = 不是会员），翻数动画用
   }
@@ -284,7 +284,10 @@
 
   /* 把服务器那份写回本机：本机要备份的键全换成服务器的，然后刷新页面（各模块打开时才读存档） */
   const LOOP = 'gzacct.loop';
-  function apply(data, flash, m, pre) {   // pre：存档写好、刷新之前还要一起换掉的东西（切换账号：会话、设备号）
+  // 还能再存 n 个字吗：登录凭证这些写不进去时没有声音，换之前先试一下（2026-12-26 测试查出：空间快满时会话只存进去一半）
+  function fits(n) { const k = 'gzacct.room'; ls.set(k, 'x'.repeat(n)); const ok = ls.get(k) != null; ls.del(k); return ok; }
+  function tellFull() { state.err = true; if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }
+  function apply(data, flash, m, pre, need) {   // pre：存档写好、刷新之前还要一起换掉的东西（切换账号：会话、设备号）；need：pre 要另外多存多少字
     // 换上 → 刷新 → 又要换：一分钟里转了 6 次就停下（存不进去 / 出了没料到的情况），别让页面一直闪
     let lp = [];
     try { lp = J(sessionStorage.getItem(LOOP), []).filter((t) => Date.now() - t < 60000); } catch (_) { /* */ }
@@ -296,12 +299,11 @@
     const nk = data[NICK] || profNick(data);   // 2026-12-18：老存档没有 gz.nick.v1 时用档案里的名字，免得留着本机的「游客xxxxxx」
     Object.keys(keep).forEach((k) => { if (!(k in want)) ls.del(k); });
     Object.keys(want).forEach((k) => ls.set(k, want[k]));
-    if (Object.keys(want).some((k) => ls.get(k) !== want[k])) {   // 手机存满了，写不全：原样退回，不能留半份
+    if (Object.keys(want).some((k) => ls.get(k) !== want[k]) || !fits(pre ? 9000 + (need || 0) : 600)) {   // 手机存满了，写不全：原样退回，不能留半份
       Object.keys(want).forEach((k) => ls.del(k));
       Object.keys(keep).forEach((k) => ls.set(k, keep[k]));
       if (nick0) ls.set('gs.nick.v1', nick0);
-      state.err = true;
-      if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' });
+      tellFull();
       return;
     }
     if (nk) { ls.set('gs.nick.v1', nk); ls.set(NICK, nk); }
@@ -342,7 +344,7 @@
   const HOLD = 'gzacct.hold';
   const AUTO_WHY = /^(新手礼|登录礼|放到桌面|签到|会员加成|连签补差|救济粮)$/;
   // 没什么可留的账号：一盘没打、没会员、账本里全是自动送的（站长补偿 / 兑换码 / 勋章都算有东西）
-  function trivial(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return x.g === 0 && !(x.vip > Date.now()) && (Array.isArray(me.led) ? me.led : []).every((q) => q && AUTO_WHY.test(q.why)); }
+  function trivial(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return x.g === 0 && !(x.vip > vnow()) && (Array.isArray(me.led) ? me.led : []).every((q) => q && AUTO_WHY.test(q.why)); }
 
   // 对账和保存排队走，不许交叉（2026-12-22 随机模拟查出：交叉时会拿旧的同步记录盖新的，然后把自己刚存的当成别的设备）
   let getting = '', getP = null;
@@ -401,7 +403,11 @@
     /* 2026-12-22 模拟查出：共用一台手机，A 的登录过期后 B 在这里登录，A 的进度被并进 B 的账号 →
      * 本机是另一个账号的进度：换成 B 自己的（没有就从新号开始）；A 没存上的那几盘留在本机，A 登回来再接上 */
     if (isAcct && m.owner && m.owner.startsWith('a:') && m.owner !== o) {
-      if (!fresh(local) && h !== m.hash) ls.set(HOLD, JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local }));
+      if (!fresh(local) && h !== m.hash) {
+        const hold = JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local });
+        ls.set(HOLD, hold);
+        if (ls.get(HOLD) !== hold) { tellFull(); return; }   // 留不下：先不换，不能把 A 的几盘丢了
+      }
       if (SWON) { const pf = J(local['gz.profile.v1'], {}); putList(upsert(swList(), { o: m.owner, gid: local[GID] || '', nick: local[NICK] || pf.nick || '', av: pf.avatar || '' })); }
       setMig('0');
       if (sv && sv.data) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
@@ -889,7 +895,7 @@
   /* 「进度回来了」翻数动画（2026-12-22 用户定「直接翻上去」；同日看过变少 / 到期 / 升级后上线，?gzroll=0 回静态版）：先显示换上之前的，再翻到现在的，不单说加了多少。
    * 余额变少就往下翻，不用红字；会员：天数一起翻，升降级 = 卡翻面，到期 = 卡变灰写「已到期」，新开通 = 灰卡亮起来 */
   const ROLL = (() => { try { const q = /[?&]gzroll=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzroll.pv', q[1]); return sessionStorage.getItem('gzroll.pv') !== '0'; } catch (_) { return true; } })();
-  const TIER = ['会员', '铂金会员', '黑金会员'], daysTo = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
+  const TIER = ['会员', '铂金会员', '黑金会员'], daysTo = (t) => Math.max(0, Math.ceil((t - vnow()) / 864e5));   // 会员剩几天：手机日期不准时照网站的真实时间（登录那张「进度回来了」原来写「剩余 0 天」，2026-12-26）
   const ymd = (t) => root.GZAll.till(t);
   const cardOf = (tier, till, over) => root.GongzhuShopPv.card(Math.max(0, tier)).replace(/<small>有效期至<\/small><b>[^<]+/, '<small>' + (over ? '到期于' : '有效期至') + '</small><b>' + ymd(till)).replace(over ? /<\/b><small>[^<]*/ : /$^/, '</b><small>已过期');   // 到期的卡：右上角写「已过期」，同会员中心
   // 一行余额、一行会员，不垫灰底、不画猪币堆（2026-12-25 用户：太高，「弹窗里再嵌套一个大块的阴影区域」不好看）；会员卡让猪抱着
@@ -951,7 +957,7 @@
     let html;
     if (f.k === 'restored') html = (P ? (ROLL && hug('')) || P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' + (ROLL && P && f.c != null ? rollHtml(f, vs, card) :
       // 2026-12-22 用户：只多了一样时另一格下面不能空着 → 两格都固定两行：多了写金色 +N，没多就写「余额」/「剩余 N 天」（灰）
-      (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '<em class="is-q">余额</em>') : '', I.coin, (['会员', '铂金会员', '黑金会员'][vs.vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : '<em class="is-q">' + (ever(vs.vip) ? '永久' : '剩余 ' + Math.ceil((vs.vip - Date.now()) / 864e5) + ' 天') + '</em>'), card) + '</div>'
+      (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '<em class="is-q">余额</em>') : '', I.coin, (['会员', '铂金会员', '黑金会员'][vs.vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : '<em class="is-q">' + (ever(vs.vip) ? '永久' : '剩余 ' + Math.ceil((vs.vip - vnow()) / 864e5) + ' 天') + '</em>'), card) + '</div>'
         : f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' + (f.up ? '<b class="gzad-amt' + AMT + '+' + fmt(f.up) + '</b>' : '') : ''));
     else if (f.k === 'gift') html = ART + '<b class="gzme-low-t">登录成功</b>' +
       '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>';
@@ -1064,7 +1070,7 @@
     if (!j || !j.ok || j.same) return false;
     if (j.did && j.did === did()) return false;   // 就是本机自己
     if (j.did) { ls.set('gs.did.v1', j.did); setMeta({}); return true; }   // 游客：用那边的设备号，sync 会把它的备份拉下来
-    if (j.token && Auth() && Auth().useSession) { await Auth().useSession(j); return true; }
+    if (j.token && Auth() && Auth().useSession) { const x = await Auth().useSession(j); return !(x && x.error === 'storage_full'); }
     return false;
   }
   function askSame(n, go) {   // 回 go() 的结果；「不是我」回 null
@@ -1489,9 +1495,10 @@
     try { sessionStorage.removeItem(LOOP); } catch (_) { /* */ }
     clearTimeout(timer); timer = 0; clearTimeout(syncT); firstDirty = 0;
     ls.set(SWAP, String(Date.now()));   // 另开着的标签页：看到就停手、刷新
+    const hold = was && hashOf(local) !== m0.hash ? JSON.stringify({ owner: was, rev: m0.rev, hash: m0.hash, pk: m0.pk, sent: m0.sent, data: local }) : '';
     apply(data, null, m1, () => {
       if (useH) ls.del(HOLD);
-      if (was && hashOf(local) !== m0.hash) ls.set(HOLD, JSON.stringify({ owner: was, rev: m0.rev, hash: m0.hash, pk: m0.pk, sent: m0.sent, data: local }));   // 过期那个账号没存上的几盘：他登回来再接上
+      if (hold) ls.set(HOLD, hold);   // 过期那个账号没存上的几盘：他登回来再接上
       [MV, HT, 'gzacct.granted', SHADOW].forEach((k) => ls.del(k));
       try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
       document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';
@@ -1503,7 +1510,7 @@
       const nk = data[NICK] || profNick(data) || nick; if (nk) ls.set('gs.nick.v1', nk);
       memoSet(isA ? 'a' : 'd.' + id);
       try { sessionStorage.setItem('gzacct.swok', '1'); } catch (_) { /* */ }
-    });
+    }, hold.length);
     return frozen ? 'ok' : 'net';   // 手机存满了，写不进去：原样没动
   }
   // 从清单里移除：账号的凭证顺手吊销

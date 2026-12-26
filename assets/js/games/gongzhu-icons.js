@@ -4,7 +4,7 @@
  *  · GZIC.p.名字      24×24 的线条（只有里面的 path），外面那层 svg 由各处自己的样式管
  *  · GZIC.svg(名字)   同一张，自带线宽 1.7，颜色跟着字；GZIC.ink(名字) 固定用墨色（底色是金、黑的地方）
  *  · GZIC.big(名字)   同一张放进任务页 / 新手任务那种 44×44 的格子，线和旁边的彩图一样细
- *  · GZIC.vip() / vipTag() / crown() / heart() / bowl() / ad() / rank(i) / best() / novice()   彩色的
+ *  · GZIC.vip() / vipTag() / crown() / heart() / bowl() / ad() / rank(i) / best() / novice() / team()   彩色的
  * 几组容易混的：名次才用挂绶带的奖牌，勋章是带下摆的圆花；金冠只给大满贯，会员是菱形猪鼻；礼盒只给「新手」，礼包是红包 */
 (function (root) {
   'use strict';
@@ -114,5 +114,17 @@
   const novice = () => art('0 0 24 24', '<g stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"><path d="M11.5 7.5C9 2.2 4.3 2.8 4.8 5.6c.3 1.9 3.6 2.3 6.7 1.9Zm1 0c2.5-5.3 7.2-4.7 6.7-1.9-.3 1.9-3.6 2.3-6.7 1.9Z" fill="#e9c66e"/>' +
     '<path d="M4.3 11.5h15.4v8a1.7 1.7 0 0 1-1.7 1.7H6a1.7 1.7 0 0 1-1.7-1.7Z" fill="' + RED + '"/><path d="M10 11.5h4v9.7h-4Z" fill="#e9c66e" stroke-width="1"/><rect x="2.8" y="7.8" width="18.4" height="4.2" rx="1.3" fill="#c9483a"/><path d="M10 7.8h4V12h-4Z" fill="#e9c66e" stroke-width="1"/></g>');
 
-  root.GZIC = { p, svg, ink, big, vip, vipTag, crown, heart, bowl, ad, rank, best, novice };
+  // 组队：主页面那张牌上的蓝帆船（2026-12-26 用户定的样子）。平涂 + 同色深边（粗黑线那版用户嫌不够好看），帆是一大一小两片三角，跟着牌上的改
+  // boat = 100×100 格里的画（联机房间的玩法小牌直接用），team() = 单独一张
+  const boat = (() => {
+    const WOOD = '#6b3d22', PALE = '#c08a50', DEEP = '#1f4468';
+    const ln = (c, w, d) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>', fl = (c, d) => '<path d="' + d + '" fill="' + c + '"/>';
+    const mast = 'M49 5V68', sails = ['M54 10C70 21 82 39 87 58Q70 62.5 54 60Z', 'M44 18C36 31 26 46 14 58Q30 62.5 44 60.5Z'], rim = 'M7 66Q50 81 95 63', hull = rim + 'C93 84.8 82 91 68 91H33C18 91 9 84.8 7 66Z';
+    return ln(WOOD, 5.6, mast) + ln(PALE, 2.2, mast) +
+      fl('#4a83ba', sails[0]) + fl('#fdf3e0', sails[1]) + ln(DEEP, 3.2, sails.join('')) +
+      fl('#cd8b4b', hull) + fl('#a9682f', 'M10 80Q50 91.5 92 78C87 88 78 91 68 91H33C22 91 14 88 10 80Z') + ln(WOOD, 3.4, hull) + ln(WOOD, 6, rim) + ln('#ecbb80', 2.4, rim);
+  })();
+  const team = () => art('0 0 100 100', boat);
+
+  root.GZIC = { p, svg, ink, big, vip, vipTag, crown, heart, bowl, ad, rank, best, novice, boat, team };
 })(typeof window !== 'undefined' ? window : globalThis);

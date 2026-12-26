@@ -233,7 +233,7 @@
         requestAnimationFrame(() => requestAnimationFrame(() => nb.click()));
       })) return;
       if (!armNew(btn)) return;
-      const go = () => A.fresh(botsForStart());
+      const go = () => { const x = !m && saved(); if (x) A.resume(x); else A.fresh(botsForStart()); };   // 动画演着时别的窗口先开了一盘：接那一盘
       if (A.feeFx) A.feeFx(btn.closest('.gzc-mask'), btn, cover.querySelector(':scope > .gzme-chip'), go); else go();   // 收门票：猪币从左上余额流进「开始」，涨满再进牌桌
     }
 
@@ -526,7 +526,7 @@
     function dragToClose(sh) {
       let y0 = null, t0 = 0, dy = 0;
       sh.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button, input, summary') || matchMedia('(orientation: landscape) and (max-height: 540px)').matches) return;
+        if (e.target.closest('button, input, summary') || matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 500px)').matches) return;
         y0 = e.clientY; t0 = performance.now(); dy = 0;
         try { sh.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       });

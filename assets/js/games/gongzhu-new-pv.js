@@ -27,18 +27,23 @@
   // 每天一份：coin 猪币 / felt 自选桌布 / vip 会员 / back 同款牌背
   const GIFT = [{ k: 'coin', n: 500, nm: '500' }, { k: 'felt', nm: '桌布' }, { k: 'vip', n: 3, nm: '会员' }, { k: 'coin', n: 500, nm: '500' }, { k: 'back', nm: '牌背' }];
   const LOOK = [['qing', '晴山'], ['pond', '荷塘'], ['snow', '雪地'], ['wheat', '麦田']];
+  /* 第 3 天带新人认识「组队」（2026-12-26 用户：新手里也该有组队的）：换掉「单局得分为正」（和第 2 天「单局拿到第一」是一类），第 2 天互动、第 3 天组队、第 4 天明牌，每天一样新东西。
+   * TMD0 那天及以前开始的新手照旧做完「单局得分为正」，组队那条给他们放在「更多奖励」里，做过的进度一条都不变（set） */
+  const TEAM = !!root.GongzhuTeam, TMD0 = Date.UTC(2026, 11, 26) / 864e5;
+  const TM1 = ['tm1', '组队打满 1 局', 200, 1, 'tm3'], POS = ['pos', '单局得分为正', 100, 1, 'pos'];
   // [键, 写什么, 猪币, 要几次, 图]；.wd = 窄屏收起来的字。用户 12-24：任务下面的说明小字「完全都不要」，别再加
   // 对局数是累计的，用户 12-24 定：每天要打的局数严格递增、数要凑整 → 每天 3 / 4 / 5 / 8 / 10 局，累计 3 / 7 / 12 / 20 / 30；一天只放一条对局数。「没吃到猪」太容易，不要
   // 名次、得分都按「一局」算，不按「一盘」（盘有长有短，按盘会逼人挑短的打）。入门机器人自战：一局第一 28%、得分为正 18%、变压器 25%、羊 25%（gongzhu-econ/1224/E1.txt）
   const TASKS = [
     [['tut', '学完「新手教程」', 500, 1, 'tut'], ['r3', '打满 3 局', 500, 3, 'r3'], ['sh1', '吃到 1 次羊', 100, 1, 'sheep']],
     [['r7', '累计打满 7 局', 500, 7, 'r7'], ['fi1', '单局拿到第一', 100, 1, 'first'], ['emo', '点别家头像互动 1 次', 100, 1, 'emo']],
-    [['r12', '累计打满 12 局', 500, 12, 'r10'], ['db1', '吃到 1 次变压器', 100, 1, 'dbl'], ['pos', '单局得分为正', 100, 1, 'pos']],
+    [['r12', '累计打满 12 局', 500, 12, 'r10'], ['db1', '吃到 1 次变压器', 100, 1, 'dbl'], TEAM ? TM1 : POS],
     [['r20', '累计打满 20 局', 500, 20, 'r10'], ['adv', '学完「明牌教程」', 200, 1, 'adv'], ['sh3', '累计吃到 3 次羊', 100, 3, 'sheep']],
     [['r30', '累计打满 30 局', 500, 30, 'r10'], ['db3', '累计吃到 3 次变压器', 100, 3, 'dbl'], ['fi3', '累计 3 局拿到第一', 200, 3, 'first']],
   ];
   // 不卡礼盒，随时能做
   const MORE = [['net', '和好友联机 1 局', 1000, 1, 'net'], ['pw', '为账号设置密码', 2000, 1, 'pw'], ['mail', '为账号绑定邮箱', 2000, 1, 'mail'], ['home', '添加「拱猪」到<span class="wd">手机</span>桌面', 5000, 1, 'home']];
+  const set = (d0) => { const old = d0 <= TMD0, i = MORE.indexOf(TM1); TASKS[2][2] = TEAM && !old ? TM1 : POS; if (i >= 0) MORE.splice(i, 1); if (TEAM && old) MORE.unshift(TM1); };
   const GO_T = { tut: '去学习', adv: '去学习', pw: '去设置', mail: '去绑定', home: '去添加' };
 
   const ACCT = { pw: 1, mail: 1, home: 1 };   // 奖励由各自的流程自动发，这里没有「领取」
@@ -49,11 +54,11 @@
   const DEMO = {
     1: { d: 1, r: 2, sh: 1 },
     2: { d: 2, r: 6, sh: 1, fi: 1, tut: 1, emo: 1 },
-    3: { d: 3, r: 12, sh: 2, db: 1, fi: 1, tut: 1, emo: 1, pos: 1, mail: 1 },
-    4: { d: 4, r: 17, sh: 3, db: 2, fi: 3, tut: 1, emo: 1, pos: 1, adv: 1, mail: 1 },
-    5: { d: 5, r: 30, sh: 4, db: 3, fi: 4, tut: 1, emo: 1, pos: 1, adv: 1, mail: 1 },
-    e: { d: 2, r: 20, sh: 3, db: 2, fi: 2, tut: 1, emo: 1, pos: 1, adv: 1 },
-    f: { d: 5, r: 32, sh: 4, db: 4, fi: 5, tut: 1, emo: 1, pos: 1, adv: 1, mail: 1, net: 1 },
+    3: { d: 3, r: 12, sh: 2, db: 1, fi: 1, tut: 1, emo: 1, pos: 1, tm1: 1, mail: 1 },
+    4: { d: 4, r: 17, sh: 3, db: 2, fi: 3, tut: 1, emo: 1, pos: 1, tm1: 1, adv: 1, mail: 1 },
+    5: { d: 5, r: 30, sh: 4, db: 3, fi: 4, tut: 1, emo: 1, pos: 1, tm1: 1, adv: 1, mail: 1 },
+    e: { d: 2, r: 20, sh: 3, db: 2, fi: 2, tut: 1, emo: 1, pos: 1, tm1: 1, adv: 1 },
+    f: { d: 5, r: 32, sh: 4, db: 4, fi: 5, tut: 1, emo: 1, pos: 1, tm1: 1, adv: 1, mail: 1, net: 1 },
   };
   function reset(w) {
     const v = DEMO[w], n = w === 'f' ? 5 : v.d - 1;   // 前几天的礼盒开过、任务领过
@@ -79,9 +84,10 @@
   }
   function load() {
     if (PV) return S;
-    const o = read(KEY) || {}, me = read(COINS), c = (read('gz.stats.v1') || {}).cum || {}, tu = read('gz.tutdone.v1') || {};
+    const o = read(KEY) || {}, me = read(COINS), st = read('gz.stats.v1'), c = (st || {}).cum || {}, tu = read('gz.tutdone.v1') || {};
     const d0 = o.d0 || dayNo((me && me.led && me.led[0] && me.led[0].t) || Date.now()), d = Math.max(1, today() - d0 + 1), over = d > WIN;
-    let v = { r: c.r | 0, sh: c.sh | 0, db: c.db | 0, fi: c.fi | 0, pos: c.ps ? 1 : 0, net: c.fr ? 1 : 0, tut: tu.basic ? 1 : 0, adv: tu.adv ? 1 : 0, emo: o.emo ? 1 : 0 };
+    set(d0);
+    let v = { r: c.r | 0, sh: c.sh | 0, db: c.db | 0, fi: c.fi | 0, pos: c.ps ? 1 : 0, net: c.fr ? 1 : 0, tut: tu.basic ? 1 : 0, adv: tu.adv ? 1 : 0, emo: o.emo ? 1 : 0, tm1: root.GongzhuStats.teamPlayed(st) ? 1 : 0 };
     if (over) { if (!o.end) save((x) => { x.end = v; }); else v = Object.assign({}, o.end); }   // 到期那一刻做到哪就是哪
     else if (o.end) save((x) => { delete x.end; });   // 手机日期错过、又改回来了：还没到期，当时记下的不算（2026-12-26 刁钻测试：以前从此一条都领不了）
     Object.assign(v, (root.GongzhuId && root.GongzhuId.acct ? root.GongzhuId.acct() : {}));
@@ -272,6 +278,7 @@
     if (k === 'mail') { if (Id.bindMail) Id.bindMail(); return; }
     if (k === 'home') { if (Ac.homeGuide) Ac.homeGuide(); return; }
     if ((k === 'tut' || k === 'adv') && root.GZ_TUT) { close('fade'); root.GZ_TUT(k === 'adv' ? 'adv' : 'basic'); comeBack(k); return; }
+    if (k === 'tm1') root.GongzhuTeam.pick();   // 先把主页面拨到「组队」，开局面板出来就是组队的
     cv(k === 'net' ? 'online' : 'solo');
   }
   function comeBack(k) {   // 教程学完 / 退出，回到主页面以后把这一页再打开；真学完了那一项就能领

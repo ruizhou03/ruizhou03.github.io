@@ -143,13 +143,16 @@
    * 键沿用原来的 firstwin / play1 / play3，今天领过的不会因为改名再领一次 */
   const TASK = ECON && QS.get('gztask') !== '0' ? 'b' : '';   // 2026-12-12 用户说上线：设为默认，?gztask=0 回原来三条
   const TASKS_B = [
-    ['r1', '打满 1 局', 200, 'n'], ['r3', '打满 3 局', 300, 'n'], ['r10', '打满 10 局', 1000, 'n'], ['net1', '和好友联机', 1000, 'n'],
+    ['r1', '打满 1 局', 200, 'n'], ['r3', '打满 3 局', 300, 'n'], ['r10', '打满 10 局', 1000, 'n'], ['tm3', '组队打满 3 局', 300, 'n'], ['net1', '和好友联机', 1000, 'n'],
     // 「拿 1 次第一」2026-12-11 用户拿掉：一盘拿第一的难易跟局数走，会逼人挑一局的盘
-    ['pig', '吃 1 次猪', 200, 'p'], ['sheep', '吃 1 次羊', 200, 'p'], ['dbl', '吃 1 次变压器', 200, 'p'], ['ah', '拿 1 次全红', 1000, 'p'], ['gs', '拿 1 次大满贯', 2000, 'p'],
+    ['pig', '吃 1 次猪', 200, 'p'], ['sheep', '吃 1 次羊', 200, 'p'], ['dbl', '吃 1 次变压器', 200, 'p'], ['tw1', '组队赢 1 局', 100, 'p'], ['ah', '拿 1 次全红', 1000, 'p'], ['gs', '拿 1 次大满贯', 2000, 'p'],
   ];
+  /* 组队两条（2026-12-26 用户：推出了组队，任务里也该有对应的）：钱数照现有的来（打满 3 局 300、成就一条 100）；赢一局 = 我们队这一局比对方多，按局不按盘，单机联机都算。
+   * 八条变十条，两只宝箱还是领完 5 条 / 全部领完：只打经典的人拿半路那只，要做的和以前一样多 */
+  const TMK = !!root.GongzhuTeam;   // ?gzteam=0 关了组队：这两条不出
   // 第 4 项 = 分栏（2026-12-11 用户：十条一溜太长）：n 对局（打多少）/ p 成就（打得怎样）。今日任务标题右边两颗切换键，记住上次看的那栏
   const WKN = { r10: 500, pig: 100, sheep: 100, dbl: 100, ah: 500, gs: 1000 };
-  const TASKS_D = WK ? TASKS_B.filter((x) => x[0] !== 'r1').map((x) => [x[0], x[1], WKN[x[0]] || x[2], x[3]]) : TASKS_B;   // 今天列出来的；认旧账的名字仍用 TASKS_B
+  const TASKS_D = (WK ? TASKS_B.filter((x) => x[0] !== 'r1').map((x) => [x[0], x[1], WKN[x[0]] || x[2], x[3]]) : TASKS_B).filter((x) => TMK || !/^t[mw]\d/.test(x[0]));   // 今天列出来的；认旧账的名字仍用 TASKS_B
   /* 任务宝箱（2026-12-23 用户：任务画成一条路了，全做完也该有特殊奖励，和签到的大奖对上）：[编号, 猪币, 会员天数, 今天领完几条]；全做完的那只只给会员，不再给 5,000 猪币（2026-12-25 用户：过于丰厚）
    * 编号 = 存档 s.tkz.got 里的键，条数以后再变也别改编号，不然当天开过的又能再开一次
    * 山顶 = 9 条全领完；全红、大满贯靠运气，每天打 10 局的人两三个月才凑得齐一次，所以第 6 条（打满 10 局大多能到）半路再放一只小的 */
@@ -538,6 +541,7 @@
       chip.setAttribute('aria-label', n ? '我的（有 ' + n + ' 样可领取）' : '我的');
     }
     paintChip();
+    root.addEventListener('storage', (e) => { if (e.key === KEY || e.key == null) paintChip(); });   // 别的窗口里花了、赚了猪币
     if (CLAIM) setTimeout(paintChip, 0);
     chip.addEventListener('click', () => open());
     // 页面开着过了零点、隔天才切回来：主页红数字和开着的「我的」按新的一天重画（2026-12-22 边界排查）
@@ -773,10 +777,11 @@
     function mdBase() {
       if (!MDR || !MD()) return;
       const s = read();
-      if (s.mds) return;
+      if (s.mds && 'tmback' in s.mds) return;
       let ss; try { ss = MD().state(summary()); } catch (_) { return; }
+      if (s.mds) ss = ss.filter((x) => /^tm/.test(x.sid) && !(x.sid in s.mds));   // 后来加的组队两个系列（2026-12-26）：照同一条规矩，加上以前就赢过的算发过；别的系列一个不动
       if (!ss.length) return;   // 战绩还没读到：下次再记，免得把老勋章当成新拿的
-      s.mds = {}; s.mdp = {}; ss.forEach((x) => { s.mds[x.sid] = x.tier; s.mdp[x.sid] = x.tier; }); write(s);
+      s.mds = s.mds || {}; s.mdp = s.mdp || {}; ss.forEach((x) => { s.mds[x.sid] = x.tier; s.mdp[x.sid] = x.tier; }); write(s);
     }
     function mdPay(o) {
       const s = read(); s.mdp = s.mdp || {};
@@ -852,7 +857,7 @@
       return {
         firstwin: [won ? 1 : 0, 1], play1: [Math.min(1, g.length), 1], play3: [Math.min(3, g.length), 3],
         sheep: has('sh'), r10: [Math.min(10, rounds), 10], r1: [Math.min(1, rounds), 1], r3: [Math.min(3, rounds), 3], net1: has('fr'),   // 和至少一位真人打满一局（我自己没托管）就算，不用整盘打完
-        pig: has('pig'), dbl: has('dbl'), ah: has('ah'), gs: has('gs'),
+        pig: has('pig'), dbl: has('dbl'), ah: has('ah'), gs: has('gs'), tm3: [Math.min(3, rx.filter((x) => x.tm).length), 3], tw1: has('tw'),
       };
     }
     // 今天要显示的任务：原来三条 +（?gztask=b）新加的三条
@@ -871,7 +876,7 @@
      * 每类里 可领取 → 没做完 → 现在领不了（救济粮）→ 领过了。
      * 次序在打开这一页时定下（tkAt.m），刚领完的留在原位变灰，下次打开、或切走再切回来再沉下去，连着领的时候按键不乱跳 */
     const TKS = SPLIT && SIGNC && TASK && !/[?&]gztks=0/.test(location.search);
-    const TK_SEQ = ['r1', 'r3', 'r10', 'net1', 'pig', 'sheep', 'dbl', 'ah', 'gs', 'rl', 'ad', 'pw', 'mail', 'home'];
+    const TK_SEQ = ['r1', 'r3', 'r10', 'tm3', 'net1', 'pig', 'sheep', 'dbl', 'tw1', 'ah', 'gs', 'rl', 'ad', 'pw', 'mail', 'home'];
     let tkAt = { d: 0, m: {}, now: {} };   // m = 排位用的那一档，now = 这会儿真正的那一档
     const tkNo = (k) => tkAt.m[k] * 20 + TK_SEQ.indexOf(k);
     function tkOrd(k, tier) {
@@ -1032,7 +1037,7 @@
         const got = s.tasks && s.tasks[k] === t, [have, need] = ts[k] || [0, 1], ready = !got && have >= need, D = PG && DAYP();
         // 任务条（2026-12-08 用户：条比方块明确）：名字 + 奖励 + 进度细条，右边 去完成 / 领取 / 勾
         if (D) return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"' + tkOrd(k, got ? 3 : ready ? 0 : 1) + '><span class="nm">' + D.ic(k) + '<span class="t">' + name + '</span><b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + fmt(vpTk(n)) + '</b>' + (need > 1 && !got ? '<span class="pr">' + D.bar(have, need) + '</span>' : '') + '</span>' +
-          (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
+          (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go' + (/^t[mw]\d/.test(k) ? '="team"' : '') + '>去完成</button>') + '</div>';
         return '<div class="gzmp-tk' + (got ? ' is-got' : ready ? ' is-ready' : '') + '"><span class="nm"><i class="ti">' + (TK_IC[k] || '') + '</i>' + name + (TASK && need > 1 && have > 0 && have < need ? '<small class="pg">（' + have + '/' + need + '）</small>' : '') + '<b' + (VIPB() ? ' class="is-vip"' : '') + '>' + COIN + '+' + (VIPB() ? n + vpAdd(n, vpR().tk) : n) + '</b>' +   // 每条右边不再标 ×倍率，统一标在「今日任务」标题旁（2026-12-22 用户）
           (!TASK && need > 1 ? '<small>' + Math.min(have, need) + ' / ' + need + '</small>' : '') + '</span>' +
           (got ? '<em>已领取</em>' : ready ? '<button type="button" data-task="' + k + '">领取</button>' : '<button type="button" class="go" data-go>去完成</button>') + '</div>';
@@ -1226,7 +1231,7 @@
     }
     // ?gzad=b「看视频领松露」：每天 ADT_N 次，不算进标签上的红数字（红数字只数能免费领的）
     /* 2026-12-24 用户点「上线」，已默认（?gzadp=0 回旧）。用户：「看广告领取猪币」不该混在对局里、改叫「看广告」；单独一条又嫌单调，和「账号」合成一栏）：
-     * 任务页第三栏「福利」= 看广告领猪币 + 救济粮 + 账号三条（没做完时，gongzhu-id-pv.js）。都不算在 8 条任务里。
+     * 任务页第三栏「福利」= 看广告领猪币 + 救济粮 + 账号三条（没做完时，gongzhu-id-pv.js）。都不算在 10 条任务里。
      * 救济粮就是输光时弹的那份，规则不变（余额不到 3,000，一天 3 次，第一次免费），账号三条做完以后这一栏也不会只剩一条 */
     const ADP = SPLIT && TASK && !/[?&]gzadp=0/.test(location.search), ADT_NM = ADP ? '看广告领猪币' : '看视频领猪币';
     // ?gzadt=b（2026-12-17 用户）：没看完一直写（a/3），按钮写「观看」
@@ -1352,6 +1357,14 @@
       p.classList.remove('is-on');
       setTimeout(() => p.remove(), 340);
     }
+    // 电脑上按 Esc：和商店、战绩那些整页一样，等于点左上角返回。上面还盖着弹窗 / 别的页就不管（2026-12-26 排查：只有签到、任务两页没反应）
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !panel) return;
+      const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      if (!h || h.closest('.gzmp') !== panel || panel.querySelector('.gzmp-mask, .gz-notice')) return;
+      e.stopPropagation();
+      if (pop) hidePop(); else panel.querySelector('.gzmp-x').click();
+    }, true);
     // 往下滑看不见第一格的积分了：顶栏中间冒出积分小胶囊（照猫咪档案）
     function watchBal() {
       if (io) io.disconnect();
@@ -1409,7 +1422,8 @@
       const mk = t.closest('[data-mk]');
       if (mk) { makeUp(mk, +mk.dataset.mk); return; }
       if (t.closest('[data-ad]')) { adDouble(t.closest('[data-ad]')); return; }
-      if (t.closest('[data-go]')) { close('go'); return; }
+      const go = t.closest('[data-go]');
+      if (go) { if (go.dataset.go === 'team') root.GongzhuTeam.pick(true); close('go'); return; }   // 组队那两条：回到主页面时那叠牌滑到「组队」
       if (t.closest('[data-stats]')) { const st = A.stats(); if (st) st.open(); return; }
       if (t.closest('[data-redeem]')) { redeem(); return; }
     }

@@ -55,8 +55,8 @@ body_class: gz-fullscreen
   var FAST = new URLSearchParams(location.search).get('gzfast') !== '0';   // 2026-12-13 用户说直接上线；?gzfast=0 回旧（一开始就下完整字体 + 源文件）
   window.GZ_FAST = FAST;
   var F = window.GZ_FONTS = {
-    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=621bfdd616',
-    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=9762049d39',
+    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=c2346849ec',
+    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=ddd1a7aa5d',
     cover400: '/assets/fonts/gongzhu/gz-cover-400.woff2?v=72eb8e199a',
     cover700: '/assets/fonts/gongzhu/gz-cover-700.woff2?v=28f9465022'
   };
@@ -183,7 +183,7 @@ body_class: gz-fullscreen
 
   <!-- 窗口比例放不下牌桌时：不硬挤，提示转屏 / 调窗口 -->
   <div class="gz-fit" id="gzFit" hidden>
-    <svg class="gz-fit-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="40" rx="4"/><path d="M28 42h8"/><path d="M50 30a20 20 0 0 1-12 22" class="arc"/><path d="m35 49 3 3-4 2" class="arc"/></svg>
+    <svg class="gz-fit-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="40" rx="4"/><path d="M28 42h8"/><path d="M50 30a20 20 0 0 1-12 22" class="arc"/><path d="m35 49 3 3-4 2" class="arc"/><path d="M20 24h24M32 28v10m-4-4 4 4 4-4" class="half"/></svg>
     <p class="gz-fit-text"></p>
   </div>
 

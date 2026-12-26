@@ -338,6 +338,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
    * 翻动照百变小咪（2026-12-26 用户点名要）：旁边那张歪 7 度、沉 16 像素、小一号、淡一点（盖纸色，不是半透明），压在中间那张后面，滑的时候逐帧立起来
    * B：{ cover, on（现在是不是组队）, set(是不是组队) } */
   const MODES = ['经典', '组队'];
+  let pick = () => {};   // 任务 / 新手任务的「去完成」：拨到「组队」那张（smooth = 滑过去）；主页面还没搭好时什么也不做
   function deck(B) {
     const main = B.cover.querySelector('.gz-cover-btns[data-cover-step="main"]');
     if (!main || B.cover.querySelector('.gztm-deck')) return;
@@ -404,6 +405,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     new MutationObserver(show).observe(main, { attributes: true, attributeFilter: ['hidden'] });
     new MutationObserver(() => { if (!B.cover.hidden && !main.hidden) requestAnimationFrame(() => go(idx(), false)); }).observe(B.cover, { attributes: true, attributeFilter: ['hidden'] });
     addEventListener('resize', () => { if (track.clientWidth) go(idx(), false); });
+    pick = (smooth) => { B.set(true); mark(); go(1, smooth); };
     show();
   }
 
@@ -607,7 +609,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
   root.GongzhuTeam = {
     paid: !/[?&]gztmc=0\b/.test(root.location.search),   // 组队也收门票、算输赢（2026-12-26 上线，?gztmc=0 关）：算法在 gongzhu-me-pv.js 的 teamPay / teamPrize
-    KEY, sums, deck, table, lobby, bars, stage, podium, finIn, line, cardArt, dress, flag: FLAG,
+    KEY, sums, deck, pick: (smooth) => pick(smooth), table, lobby, bars, stage, podium, finIn, line, cardArt, dress, flag: FLAG,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪
     losers: (totals) => { const [a, b] = sums(totals); return a === b ? [] : a < b ? SIDES[0] : SIDES[1]; },
