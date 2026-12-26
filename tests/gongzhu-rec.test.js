@@ -45,6 +45,20 @@ test('超过 500 盘折叠掉的老盘：总数和名次照样算上，存档不
   assert.equal(JSON.stringify(st), was);
 });
 
+test('折叠掉的老盘里的最高得分、连续第一、一分不吃也不丢（以前打到第 501 盘最好成绩反而变低）', () => {
+  const rows = (f) => { const l = []; for (let i = 0; i < 620; i++) l.push(G(i, Object.assign({ m: i % 5 ? 's' : 'n', tot: [i % 90 - 40, 0, 0, 0], rank: 2, z: i % 7 ? 0 : 1 }, f(i)))); return l; };
+  const l = rows((i) => (i === 21 ? { tot: [900, 0, 0, 0] } : i === 25 ? { tot: [700, 0, 0, 0] } : i > 40 && i < 52 ? { rank: 1 } : i > 116 && i < 124 ? { rank: 1 } : i < 10 ? { z: null } : {}));
+  const st = store(l.slice(120), l.slice(0, 120).reduce(S.step, S.emptyAgg()));
+  ['all', 'solo', 'net'].forEach((m) => {
+    const a = calc(st, m, S), w = calc(store(l), m, S);
+    assert.deepEqual([a.best.hi, a.best.win], [w.best.hi, w.best.win], m);
+  });
+  assert.equal(calc(st, 'all', S).best.hi.n, 900); assert.equal(calc(st, 'net', S).best.hi.n, 700); assert.equal(calc(st, 'all', S).best.win, 11);
+  assert.equal(calc(st, 'all', S).zero, calc(store(l), 'all', S).zero);
+  const old = JSON.parse(JSON.stringify(st)); delete old.fold.top; delete old.fold.z; delete old.fold.zs;   // 改之前就折起来的存档：从留着明细的盘接着算
+  const o = calc(old, 'all', S); assert.equal(o.best.hi.n, 49); assert.ok(o.zero > 0 && o.zero < 1);
+});
+
 test('没有逐局明细（联机补记的盘）、空战绩不出错', () => {
   const d = calc(store([G(0, { seen: 0, eatPig: 0, z: 0 })]), 'all', S);
   assert.equal(d.pig, null); assert.equal(d.zero, null);

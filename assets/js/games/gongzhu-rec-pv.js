@@ -10,13 +10,14 @@
  *
  * 数据只读 GongzhuStats（gz.stats.v1）和 GongzhuMedals，不另存东西。勋章哪天拿到的是把战绩从头再数一遍算出来的（dates）。
  * calc / dates / near 是纯函数，tests/gongzhu-rec.test.js 会跑。
- * 超过 500 盘以后更早的盘只剩汇总（见 gongzhu-stats.js 的 fold）：名次、盘数、每局几率照样算全，最高得分 / 连续第一只看最近 500 盘 */
+ * 超过 500 盘以后更早的盘只剩汇总（见 gongzhu-stats.js 的 fold）：都照样算全（最高得分 / 连续第一记在 fold.top 里）。只有「单机 / 联机」分开看时，局数和每局几率只算还留着明细的盘 */
 (function (root) {
   'use strict';
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const NAME = { easy: '入门', normal: '普通', hard: '高手', mix: '混搭', net: '联机' }, ORDER = ['easy', 'normal', 'hard', 'mix', 'net'];
 
   /* ───── 数 ───── */
+  const topOf = (fold, k) => (fold.top && fold.top[k] ? { [k]: clone(fold.top[k]) } : {});
   function calc(store, mode, S) {
     const all = mode === 'all', want = mode === 'net' ? 'n' : 's';
     const games = all ? store.games.slice() : store.games.filter((g) => g.m === want);
@@ -28,21 +29,17 @@
           const T = store.fold.tiers[k];
           a.tiers[k] = clone(T); a.games += T.n; a.ranked += T.n; a.rankSum += T.rankSum; a.pigs += T.pigs; T.dist.forEach((n, i) => { a.dist[i] += n; });
         });
+        a.top = topOf(store.fold, want);
       }
     }
     a = games.reduce(S.step, a);
-    const done = games.filter((g) => !g.stop), sum = (l, f) => l.reduce((x, g) => x + (f(g) || 0), 0);
-    let hi = null, run = 0, win = 0;
-    done.forEach((g) => {
-      if (!hi || g.tot[0] > hi.n) hi = { n: g.tot[0], t: g.t };
-      run = g.rank === 1 ? run + 1 : 0; win = Math.max(win, run);
-    });
-    const zg = games.filter((g) => g.z != null && g.seen), zs = sum(zg, (g) => g.seen);   // 「一分不吃」2026-12-11 起才记
+    const done = games.filter((g) => !g.stop);
+    const { hi, win } = (a.top || {})[all ? 'a' : want] || { hi: null, win: 0 };
     const per = (n) => (a.seen ? n / a.seen : null);
     return {
       games: a.games, rounds: a.rounds, ranked: a.ranked, dist: a.dist.slice(),
       avgRank: a.ranked ? a.rankSum / a.ranked : null, top2: a.ranked ? (a.dist[0] + a.dist[1]) / a.ranked : null,
-      pig: per(a.eatPig), sheep: per(a.sheep), dbl: per(a.dbl), zero: zs ? sum(zg, (g) => g.z) / zs : null,
+      pig: per(a.eatPig), sheep: per(a.sheep), dbl: per(a.dbl), zero: a.zs ? a.z / a.zs : null,
       tiers: ORDER.filter((k) => a.tiers[k]).map((k) => { const T = a.tiers[k]; return { k, name: NAME[k], n: T.n, avg: T.rankSum / T.n, dist: T.dist.slice() }; }),
       best: { hi, win, safe: a.streak.best, clean: a.clean | 0, ah: a.ah, gs: a.gs },
       trend: done.slice(-20), list: games.slice().reverse(),
@@ -56,15 +53,19 @@
     let a = S.emptyT();
     if (T.fold) {
       if (all) a = clone(T.fold);
-      else ORDER.filter((k) => (k === 'net') === net && T.fold.tiers[k]).forEach((k) => { const w = T.fold.tiers[k]; a.tiers[k] = w.slice(); w.forEach((n, i) => { a.w[i] += n; a.games += n; }); });
+      else {
+        ORDER.filter((k) => (k === 'net') === net && T.fold.tiers[k]).forEach((k) => { const w = T.fold.tiers[k]; a.tiers[k] = w.slice(); w.forEach((n, i) => { a.w[i] += n; a.games += n; }); });
+        a.top = topOf(T.fold, net ? 'n' : 's');
+      }
     }
     a = games.reduce(S.stepT, a);
+    const B = all ? { hi: a.hi, win: a.run.best } : (a.top || {})[net ? 'n' : 's'] || { hi: null, win: 0 };
     const per = (n) => (a.seen ? n / a.seen : null);
     return {
       team: true, games: a.games, rounds: a.rounds, ranked: a.games, w: a.w.slice(), diff: a.rounds ? a.lead / a.rounds : null,
       pig: per(a.eatPig), sheep: per(a.sheep), dbl: per(a.dbl), zero: per(a.z),
       tiers: ORDER.filter((k) => a.tiers[k]).map((k) => { const w = a.tiers[k], n = w[0] + w[1] + w[2]; return { k, name: NAME[k], n, w: w.slice(), win: w[0] / n }; }),
-      best: { hi: a.hi, run: a.run.best, back: a.back, clean: a.clean, ah: a.ah, gs: a.gs },
+      best: { hi: B.hi, run: B.win, back: a.back, clean: a.clean, ah: a.ah, gs: a.gs },
       trend: games.slice(-20), list: games.slice().reverse(),
     };
   }
@@ -97,8 +98,10 @@
   const S = () => root.GongzhuStats, M = () => root.GongzhuMedals, ART = () => (S().art ? S().art() : {}), AV = () => root.GongzhuAvatars;
   const COIN = () => ((root.GongzhuMePv && root.GongzhuMePv.api) || {}).COIN || '';
   const DAY = 864e5, dayAt = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / DAY);
-  const md = (t) => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
-  const mdL = (t) => { const d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
+  const md = (t) => { const d = new Date(t); return isOld(t) ? d.getFullYear() + '/' + (d.getMonth() + 1) : (d.getMonth() + 1) + '/' + d.getDate(); };
+  // 快一年以前的日子带上年份（同 gongzhu-ledger.js）；bare = 只要月日
+  const isOld = (t) => dayAt(Date.now()) - dayAt(t) > 300;
+  const mdL = (t, bare) => { const d = new Date(t); return (!bare && isOld(t) ? d.getFullYear() + '年' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
   const hm = (t) => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n)), cls = (n) => (n > 0 ? 'up' : n < 0 ? 'dn' : 'ze');
@@ -440,7 +443,7 @@
     const paint = (first) => {
       const [x, at] = list[on], d = dt[x.sid][at], t = x.tiers[at], c = M().METAL[at + 1];
       m.innerHTML = '<div class="gzrc-bg' + (t.got ? ' is-got' : '') + '" role="dialog" aria-modal="true" aria-label="' + t.name + '" style="--m:' + c[1] + '"><div class="art"><i></i><span>' + M().svg(x.sid, t.got ? at + 1 : 0) + '</span></div><h3>' + t.name + '</h3><p>' + t.how + '</p>' +
-        '<div class="ft">' + (t.got ? (d ? '<small>' + new Date(d).getFullYear() + '年' + mdL(d) + ' 获得</small>' : '<small>已获得</small>') : (at === x.tier && x.goal > 1 ? '<span>' + bar(x) + '<small>' + cnt(x) + '</small></span>' : '') + rw(at)) + '</div>' +
+        '<div class="ft">' + (t.got ? (d ? '<small>' + new Date(d).getFullYear() + '年' + mdL(d, true) + ' 获得</small>' : '<small>已获得</small>') : (at === x.tier && x.goal > 1 ? '<span>' + bar(x) + '<small>' + cnt(x) + '</small></span>' : '') + rw(at)) + '</div>' +
         (list.length > 1 ? '<div class="ld' + (list.length > 4 ? ' is-many' : '') + '">' + list.map(([y, k], i) => '<button type="button" data-i="' + i + '"' + (i === on ? ' class="on"' : '') + ' aria-label="' + y.tiers[k].name + '">' + M().svg(y.sid, y.tiers[k].got ? k + 1 : 0) + '</button>').join('') + '</div>' : '') + '</div>';
       if (still()) return;
       const card = m.firstChild, a = card.querySelector('.art span');

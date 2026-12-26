@@ -847,6 +847,12 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   function warm() { if (Date.now() - lastOk > 60e3) refresh().then(retryPending); }
   // 切回前台：服务器 15 秒没说过话就对一次数（别的设备 / 联机房间那边动过钱）
   document.addEventListener('visibilitychange', () => { if (!document.hidden && base && Date.now() - lastOk > 15e3) refresh(); });
+  // 一直开着、看得见的窗口（电脑 / 平板）没有「切回来」这一下：人拿手机打了几盘再回来，点回窗口、动鼠标、碰屏幕也算回来——
+  // 停在主页面、服务器一分钟没说过话就对一次数（照拱猪刁钻测试第十二轮；打着牌不问）
+  let pokeAt = 0;
+  const poke = () => { if (!document.hidden && base && coverEl && !coverEl.hidden && Date.now() - lastOk > 60e3 && Date.now() - pokeAt > 60e3) { pokeAt = Date.now(); refresh(); } };
+  root.addEventListener('focus', poke);
+  ['pointerdown', 'pointermove', 'keydown'].forEach((t) => document.addEventListener(t, poke, { passive: true, capture: true }));
 
   // ── 单机设置单：「开始」键上标这局门票 ──
   function priceTag(btn, tier, mode, n) {

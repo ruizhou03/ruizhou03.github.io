@@ -126,7 +126,7 @@
    * 「离开」从最后一次存档算起：每步都存、切后台 / 关页面 / 回主页面也会存一次，所以就是「最后一次还在玩」的时候 */
   const STALE_MS = 30 * 60 * 1000;
   function save() {
-    if (SHOW || !game || game.tutorial || game.online || game.stale) return;
+    if (SHOW || !game || game.tutorial || game.online || game.stale || window.__zmFrozen) return;   // __zmFrozen：zhamao-acct.js 换账号、刚把别人的存档摆进去等刷新——这一页手里的局是上一个账号的，不许再写回去
     if (game.state.phase === 'over') { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ } return; }
     const back = game.pov ? game.state.n - game.pov : 0;   // 观战时桌子是转过的：存回我自己坐在 0 号的样子
     writeJSON(STORE_KEY, { v: VERSION, t: Date.now(), state: rotState(game.state, back), bots: rotSeats(game.bots, back), tiers: rotSeats(game.tiers, back), openKits: game.openKits ? Array.from(game.openKits) : [], hl: game.hl || null, wt: game.wt || null });   // 火眼露在牌堆里的那几只也存上
@@ -136,6 +136,11 @@
     if (!d || d.v !== VERSION || !d.state || d.state.phase === 'over') return null;
     if (!(Date.now() - (d.t || 0) < STALE_MS)) { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ } return null; }   // 没时间戳的老存档也按过期算
     const s = d.state;
+    /* 存档缺了一截 / 被改坏（2026-12-26，照拱猪刁钻测试第六轮）：不给「接着打」，免得进去就卡住、刷新也出不来 */
+    const arr = Array.isArray;
+    if (!(s.n >= 2 && arr(s.deck) && arr(s.discard) && arr(s.removed) && arr(s.hands) && s.hands.length === s.n && s.hands.every(arr) && arr(s.alive) && s.alive.length === s.n && s.turn >= 0 && s.turn < s.n && typeof s.phase === 'string')) return null;
+    const all = s.deck.concat(s.discard, s.removed, ...s.hands, s.defuse ? [s.defuse.card] : [], s.rescue ? [s.rescue.card] : [], s.save ? [s.save.card] : []);
+    if (new Set(all).size !== all.length || all.some((id) => !(Number.isInteger(id) && id >= 0 && id < R.DECK_SIZE))) return null;   // 同一张牌出现两回 / 不是牌
     const total = s.deck.length + s.discard.length + s.removed.length + s.hands.reduce((a, h) => a + h.length, 0) + (s.defuse ? 1 : 0) + (s.rescue ? 1 : 0) + (s.save ? 1 : 0);   // 急救挑对子时那只炸弹猫也算上；组队：等队友救的那只炸弹猫也算上（2026-11-15 漏了它，停在这一步的存档读不回来）
     // 旧存档：加「抽底」前是 64 张、加第二副（6–9 人）前是 68 张、加万能猫前是 135 张。没出现过的牌全收进盒子（removed），照样接着打（那局就没有万能猫）
     if ((total !== R.DECK_SIZE && R.LEGACY_SIZES.indexOf(total) < 0) || !Array.isArray(d.tiers) || d.tiers.length !== s.n) return null;
@@ -2340,7 +2345,7 @@
     const s = game.state, key = s.rescue.for + ':' + s.rescue.card + ':' + s.seq;
     const wait0 = R.rescueWaiting(s);
     if (!game.rr || game.rr.key !== key) {
-      game.rr = { key, t0: Date.now() };
+      game.rr = { key, t0: performance.now() };   // 只量「过了多久」：用 performance.now，手机自动对时把钟往回拨也不会一直等（照拱猪刁钻测试第六轮）
       const bot = wait0.find((k) => k !== H || autopilot);
       const P = pace();   // 机器猫想救不救的时间和想作废一样（2026-11-19 用户）
       if (bot != null) schedule(P.botNope[0] + Math.random() * (P.botNope[1] - P.botNope[0]), () => {
@@ -2353,7 +2358,7 @@
       const rr = game.rr;
       if (rr.closing) return;
       rr.closing = true;
-      schedule(Math.max(0, rr.t0 + pace().botNope[1] + 150 - Date.now()), () => { if (game.state.phase === 'rescue' && game.rr === rr) apply(-1, { type: 'closeRescue' }); });
+      schedule(Math.max(0, rr.t0 + pace().botNope[1] + 150 - performance.now()), () => { if (game.state.phase === 'rescue' && game.rr === rr) apply(-1, { type: 'closeRescue' }); });
     }
   }
   /* 百变「明塞」（2026-11-15 用户挑甲2 · 塞歪了）：被明着塞回去的炸弹猫是一张真牌，夹在它那一层、往右下歪着露出一截（上面几层压着它）。
@@ -3139,7 +3144,9 @@
     }
     if (timeouts >= 2) setAutopilot(true);   // 第二回合还超时：这一下照样摸，之后进托管
   }
-  const myTier = () => settings.tier || 'normal';
+  /* 单机替我打（托管 / 超时后托管）的机器猫：最多「普通」，入门场仍是入门（2026-12-26 用户定，照拱猪 32fe9d0）：
+   * 以前高手场是高手替我打，点一下头像放着不管就能稳赚金币。联机的托管在服务器上，不走这里；作废 / 塞回这些本来就按普通 */
+  const myTier = () => (settings.tier === 'easy' ? 'easy' : 'normal');
   function canAuto() { return !!(game && !game.tutorial && !game.spectator && game.state.alive[0] && game.state.phase !== 'over'); }
   function setAutopilot(on) {
     if (game && game.online) { onlineAuto(!!on); return; }
@@ -3289,7 +3296,7 @@
     if (tut && tut.bot) { const d = tut.bot(s, seat); if (d) return d; }
     // 本机演示（__zmDebug.demo('ins…')）：指定机器猫这次把炸弹猫塞到哪
     if (s.phase === 'defuse' && game.forceInsert) { const f = game.forceInsert; game.forceInsert = null; return f.rand ? { type: 'insert', pos: (Math.random() * (s.deck.length + 1)) | 0, rand: true } : { type: 'insert', pos: f.pos === 'end' ? s.deck.length : f.pos === 'mid' ? Math.floor(s.deck.length / 2) : f.pos }; }
-    return botDecide(s, seat, game.tiers[seat] || 'normal');
+    return botDecide(s, seat, seat === 0 && !game.spectator ? myTier() : game.tiers[seat] || 'normal');
   }
   function botAct(seat) {
     busy = true;
@@ -3362,7 +3369,7 @@
   function afterEvents(ev) {
     if (tut && tut.after) {
       const msgs = tut.after(ev, game.state);
-      if (tut.done) { showCoach(msgs && msgs.length ? msgs : [T('tut.done', '做到了！')], lessonDone); return; }   // 小关卡：这一关的事做完了
+      if (tut.done) { if (game.lesson) markLesson(game.lesson); showCoach(msgs && msgs.length ? msgs : [T('tut.done', '做到了！')], lessonDone); return; }   // 小关卡：这一关的事做完了。一说「做到了」就记下学完（照拱猪刁钻测试第十轮：看到恭喜就关页面的人不白学）
       if (msgs && msgs.length) { showCoach(msgs, step); return; }
     }
     step();
@@ -5635,7 +5642,7 @@
       let want;
       if (tut && tut.botNope) want = tut.botNope(s, x);
       if (want == null && (Array.isArray(game.forceNope) ? game.forceNope[0] === x : game.forceNope === x) && R.canNope(s, x)) want = true;   // 本机演示：指定这只（这一串）机器猫一定作废（__zmDebug.demo；真作废了才清掉 / 轮到下一个）
-      if (want == null) want = R.canNope(s, x) && botDecide(s, x, game.tiers[x] || 'normal').type === 'nope';
+      if (want == null) want = R.canNope(s, x) && botDecide(s, x, x === 0 && !game.spectator ? myTier() : game.tiers[x] || 'normal').type === 'nope';
       if (want) { botSeat = x; break; }
     }
     const meCan = !autopilot && !game.spectator && R.canNope(s, 0) && R.awaitingReaction(s).indexOf(0) >= 0 && (askMeNope(s) || !!tut);
@@ -7416,10 +7423,11 @@
     const winners = team ? seats.filter((k) => R.teamOf(s, k) === s.winnerTeam).sort((a, b) => (s.alive[b] ? 1 : 0) - (s.alive[a] ? 1 : 0)) : [s.winner];
     const order = team ? winners.concat(seats.filter((k) => winners.indexOf(k) < 0).sort((a, b) => s.outOrder.indexOf(b) - s.outOrder.indexOf(a))) : winners.concat(s.outOrder.slice().reverse());
     const won = team ? R.teamOf(s, 0) === s.winnerTeam : s.winner === 0;
+    if (game.tutorial && !SHOW) { const lid = tut && tut.mini ? game.lesson : 'basic'; if (lid) markLesson(lid); }   // 教程打完：放庆祝之前就记学完（照拱猪刁钻测试第十轮：看到恭喜就关页面的人不白学）
     const ok = await celebrate(s.winner, team ? winners : null);
     if (!ok) return;
     if (SHOW) { const g0 = game; setTimeout(() => { if (game === g0) newGame(); }, 900); return; }   // 商店预览：不出排行榜，接着下一局
-    if (game.tutorial && tut && tut.mini) { showCoach(tut.finish ? tut.finish(won) : [], lessonDone); return; }
+    if (game.tutorial && tut && tut.mini) { if (game.lesson) markLesson(game.lesson); showCoach(tut.finish ? tut.finish(won) : [], lessonDone); return; }   // 先记学完，再说结束语
     if (game.tutorial) {
       markLesson('basic');
       guideReset();   // 刚学完核心：剩下的牌和玩法，实战里第一次碰到都讲一遍
@@ -8010,6 +8018,7 @@
   let hiddenAt = 0;
   function markAway() {
     hiddenAt = Date.now();
+    if (window.__zmFrozen) return;   // 换账号等刷新：联机房间凭证也是上一个账号的，别写回去
     if (game && !game.tutorial && !game.online) save();   // 已暂停的局也重存一次，时间戳 = 离开那一刻（发牌中也存：存的是发完的局面，接回来跳过发牌动画）
     if (online && NET) NET.writeSession({ code: online.code, token: online.token });   // 联机：刷新「最后还在」的时间
   }
@@ -8378,9 +8387,10 @@
     all.forEach((f) => { const el = pick(f); if (el) el.classList.add('is-coach-focus'); });
   }
   document.addEventListener('click', (e) => {
-    if (coachQueue && !els.coach.hidden && !els.coach.classList.contains('is-hint') && !e.target.closest('.zm-dialog-mask, .zm-menu, .zm-tools, .zm-peek')) { e.stopPropagation(); nextCoach(); }
+    if (menu && !menu.hidden && !e.target.closest('#zmMenuBtn')) return;   // 菜单开着时点空白 = 收菜单，不算「继续」（照拱猪刁钻测试第八轮）
+    if (coachQueue && !els.coach.hidden && !els.coach.classList.contains('is-hint') && !e.target.closest('.zm-dialog-mask, .zm-menu, .zm-tools, .zm-peek, .gz-social-pop')) { e.stopPropagation(); nextCoach(); }
   }, true);
-  document.addEventListener('keydown', (e) => { if (coachQueue && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); nextCoach(); } });
+  document.addEventListener('keydown', (e) => { if (coachQueue && (e.key === ' ' || e.key === 'Enter') && !e.isComposing && els.mask.hidden && !(menu && !menu.hidden) && !document.querySelector('.gz-social-pop')) { e.preventDefault(); nextCoach(); } });   // 菜单 / 弹窗 / 「说一句」开着时的回车是给它们的，不算「继续」
 
   /* 房间号常驻（2026-12-01 用户：开局后截图也要截得到房间号）：联机对局里跟在左上角「百变小咪」后面，小小一枚 */
   function syncRoomNo() {
@@ -12005,6 +12015,24 @@
     const out = !must && [...d.querySelectorAll(d.classList.contains('is-pause') ? '[data-go]' : '[data-cancel], [data-close], [data-no]')].find((b) => !b.disabled && b.getClientRects().length);
     if (out) out.click(); else els.mask.dispatchEvent(new MouseEvent('click'));
   }, true);
+  /* 回车 / 空格只给最上面那层（2026-12-26，照拱猪刁钻测试第八、九轮）：点过「出牌」、焦点还停在它上面，这时弹窗 / 菜单 / 「说一句」冒出来，
+   * 按回车会点到底下看不见的「出牌」、把选着的牌打出去。最上面那层之外的键一律不认回车、空格 */
+  function keyLayer() {
+    const pop = document.querySelector('.gz-social-pop');
+    if (pop) return pop;
+    if (!els.mask.hidden) return els.mask;
+    if (!sheetMask.hidden) return sheetMask;
+    if (menu && !menu.hidden) return menu;
+    return null;
+  }
+  function keyBlocked(e) {
+    if ((e.key !== 'Enter' && e.key !== ' ') || e.isComposing) return false;
+    const t = e.target, top = keyLayer();
+    if (!top || !t || t === document.body || top.contains(t)) return false;
+    if (top === menu && t.id === 'zmMenuBtn') return false;   // 菜单键本身：回车照旧开 / 关菜单
+    return true;
+  }
+  ['keydown', 'keyup'].forEach((ty) => document.addEventListener(ty, (e) => { if (keyBlocked(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true));
   const STOPS = 'a[href], button, input, textarea, select, summary, [tabindex]';
   function covered(k) {   // 滚到屏幕外的键：看装着它、还露在屏幕上的那一块有没有被盖住
     for (let el = k; el && el !== document.body; el = el.parentElement) {
@@ -12025,6 +12053,23 @@
     const to = all.slice(i + 1).concat(all.slice(0, i + 1)).find((x) => !covered(x));
     if (to) { e.preventDefault(); to.focus(); }
   });
+  /* 按完一颗键，那一块重画、键换成了新的（开局单选难度、挑道具）：焦点跟到新的那颗上，不然再按 Tab 又从头走起（2026-12-26 刁钻测试第十二轮，照拱猪 gongzhu-tap.js ⑥） */
+  function follow(k) {
+    if (!k.matches || !k.matches('button, [role="button"]')) return;
+    const at = [...k.attributes].filter((a) => a.name === 'id' || (a.name.startsWith('data-') && a.value.length < 80)), text = k.textContent, up = [];
+    const sel = k.tagName.toLowerCase() + (at.length ? at.map((a) => '[' + a.name + '="' + CSS.escape(a.value) + '"]').join('') : k.classList[0] ? '.' + CSS.escape(k.classList[0]) : '');
+    for (let n = k.parentElement; n && n !== document.body; n = n.parentElement) up.push(n);
+    const look = () => {
+      if (k.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+      const home = up.find((n) => n.isConnected);   // 整页都关了就算了
+      let same = home ? [...home.querySelectorAll(sel)].filter((x) => !x.disabled && x.getClientRects().length) : [];
+      if (!at.length || same.length > 1) same = same.filter((x) => x.textContent === text);   // 没有 id / data-* 的只认得字
+      if (same.length === 1 && !covered(same[0])) same[0].focus({ preventScroll: true });
+    };
+    setTimeout(look, 0); setTimeout(look, 350);   // 有的先演一小段才重画
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) follow(e.target); }, true);
+  document.addEventListener('keyup', (e) => { if (e.key === ' ') follow(e.target); }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !sheetMask.hidden) { if (!$('zmSoloRulePg').hidden) soloRulePage(false); else closeSheet(); return; }
     if (e.key === 'Escape' && mode === 'target') cancelTarget();
