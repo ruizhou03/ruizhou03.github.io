@@ -173,6 +173,7 @@
       pw: () => box('pw', '输入新密码', 'new-password') + '<div class="gzid-gap"></div>' + box('pw2', '确认密码', 'new-password') + foot('保存'),
     };
     const m = mask(ART + '<b class="gzme-low-t gzid-ttl"></b>', label), card = m.firstElementChild, ttl = m.querySelector('.gzid-ttl');   // 2026-12-17 用户：标题写「设置密码」，不写玩家号
+    if (Auth() && Auth().kbFit) Auth().kbFit(m, '[data-go]');   // 手机键盘弹起时让到键盘上面（auth.html）
     let step = '', body = null, old = '', busy = false, ready = null;
     const $ = (k) => body.querySelector('[data-' + k + ']');
     const say = (t, k) => { $('err').textContent = t; if (k) { $(k).classList.add('is-bad'); $(k).focus(); } };
