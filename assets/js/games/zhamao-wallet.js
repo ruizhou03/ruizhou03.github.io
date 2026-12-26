@@ -476,9 +476,12 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     let n = state.ck !== today() ? 1 : 0;
     if (state.bx && /[?&]zmmn=b\b/.test(location.search)) n++;   // 签到礼盒没开（2026-12-26）。只有 ?zmmn=b 的签到页能开它：别的地方算进红点就怎么点都消不掉，新页转正时把这个条件去掉
     if (state.fw && state.fw.ready) n++;
-    // 没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
-    if (state.tasksDay === today()) Object.entries(state.tasks || {}).forEach(([k, t]) => { if ((ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal) n++; });
-    return n;
+    return n + taskReady();
+  }
+  // 做完还没领的任务有几条。没开 ?zmtask=b 的档案里只摆老三条：新加的「对局 / 成就」那几条不算（2026-12-15）
+  function taskReady() {
+    if (!state || state.tasksDay !== today()) return 0;
+    return Object.entries(state.tasks || {}).filter(([k, t]) => (ZMTASK || OLD_TASKS.includes(k)) && t && !t.got && t.goal && t.v >= t.goal).length;
   }
 
   /* ── 动画（2026-11-22 用户挑甲，第二轮重做：zhamao-walletfx.js；2026-11-23 用户看过录屏后默认打开，?walletfx=0 关、=1 再开；系统「减少动态效果」也关）──
@@ -642,6 +645,8 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         // 对局获胜：钱不够本来就开不了局，「去赢一局」没意义——只在已经赢过、奖励还没领时出现，当场领（2026-11-28 用户）
         if (state.fw && state.fw.ready) task(T('ui.wallet.win', '对局获胜'), false, (b) => { gotFw = true; claim(b, state.fw.amount || 1000, () => claimFirstWin()); }, CLAIM);
         else if (gotFw) task(T('ui.wallet.win', '对局获胜'), CLAIMED);   // 这次刚领的：这一行留着
+        // 任务做完了还没领：同「对局获胜」，有得领才出现（刁钻测试第十四轮：救济、签到都用完时这张单子没一样能点，可任务页里还放着几百金币）
+        if (taskReady()) task(T('ui.wallet.task', '今日任务'), false, () => { end(false); openProfile('task'); });
         if (PP && card.classList.contains('zmps')) {
           row = document.createElement('div'); row.className = 'zmps-ra'; acts.appendChild(row);
           if (ok) { btn('is-plain', T('ui.cancel', '取消'), () => end(false)); btn('is-main', o.okLabel || T('ui.start', '开始'), () => end(true)).focus(); }
