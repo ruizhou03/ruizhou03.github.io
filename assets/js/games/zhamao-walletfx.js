@@ -102,12 +102,14 @@
     });
   }
 
-  /* 一条鱼从 a 游到 b（屏幕坐标）。side = ±1 往哪边拱；返回落地时 resolve 的 Promise */
+  /* 一条鱼（现在是一枚金币）从 a 游到 b（屏幕坐标）。side = ±1 往哪边拱；返回落地时 resolve 的 Promise */
   function fish(svg, a, b, opts) {
     opts = opts || {};
     const el = document.createElement('span');
     const size = opts.size || 30;
-    el.style.cssText = 'position:fixed;left:0;top:0;width:' + size + 'px;height:' + Math.round(size * 0.64) + 'px;margin:' + -Math.round(size * 0.32) + 'px 0 0 ' + -Math.round(size / 2) + 'px;opacity:0;will-change:transform';
+    // 金币（2026-12-26 小鱼干改金币）：圆的，直径取原来小鱼宽度的 0.72；一路翻着转（不再像鱼那样摆尾、按航向抬头）
+    const coin = /zc-b/.test(svg), cw = coin ? Math.round(size * 0.72) : size, ch = coin ? cw : Math.round(size * 0.64);
+    el.style.cssText = 'position:fixed;left:0;top:0;width:' + cw + 'px;height:' + ch + 'px;margin:' + -Math.round(ch / 2) + 'px 0 0 ' + -Math.round(cw / 2) + 'px;opacity:0;will-change:transform';
     el.innerHTML = svg;
     const s = el.firstElementChild; if (s) { s.style.width = '100%'; s.style.height = '100%'; s.style.display = 'block'; }
     layer().appendChild(el);
@@ -126,6 +128,7 @@
     const wig = 6 + rnd() * 5, wigHz = 2.2 + rnd() * 0.8, swish = 12, swishHz = 5 + rnd() * 2;
     const pop = 0.14;   // 前 14%：原地「啵」地冒出来
     let last = a, relHead = 0;
+    const flips = 1.5 + rnd(), tilt = (rnd() - 0.5) * 30;   // 金币：一趟翻 1.5–2.5 圈，落地前停在正面
     return tween(opts.dur || 760, (k) => {
       let p, sc, op = 1, ang = 0;
       if (k < pop) {
@@ -150,6 +153,13 @@
         op = q > 0.9 ? 1 - (q - 0.9) / 0.1 : 1;
       }
       last = p;
+      if (coin) {
+        let fx = 1;
+        if (k >= pop) { const q = (k - pop) / (1 - pop); fx = Math.cos(ease.inOutSine(Math.min(1, q / 0.85)) * Math.PI * 2 * Math.round(flips)); if (Math.abs(fx) < 0.12) fx = fx < 0 ? -0.12 : 0.12; }
+        el.style.opacity = op.toFixed(3);
+        el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) rotate(' + (k < pop ? ang : tilt * (1 - k)).toFixed(1) + 'deg) scale(' + (sc * fx).toFixed(3) + ',' + sc.toFixed(3) + ')';
+        return;
+      }
       // 鱼图是脸朝左画的：往右游的整条左右翻过来（先翻再转）。两种朝向下，转角都 = 相对朝向的航向角（屏幕坐标顺时针为正）
       const rot = ang;
       el.style.opacity = op.toFixed(3);
@@ -206,7 +216,8 @@
   const run = (q) => q - VA * VT * (1 - Math.exp(-q / VT)) + VB * q * q / 2, RUN1 = run(1);
   function gainFish(svg, p, t, size, delay) {
     const el = document.createElement('span');
-    el.style.cssText = 'position:fixed;left:0;top:0;width:' + size + 'px;height:' + Math.round(size * 0.64) + 'px;margin:' + -Math.round(size * 0.32) + 'px 0 0 ' + -Math.round(size / 2) + 'px;opacity:0;will-change:transform';
+    const coin = /zc-b/.test(svg), cw = coin ? Math.round(size * 0.72) : size, ch = coin ? cw : Math.round(size * 0.64);   // 金币是圆的（2026-12-26）
+    el.style.cssText = 'position:fixed;left:0;top:0;width:' + cw + 'px;height:' + ch + 'px;margin:' + -Math.round(ch / 2) + 'px 0 0 ' + -Math.round(cw / 2) + 'px;opacity:0;will-change:transform';
     el.innerHTML = svg;
     const s = el.firstElementChild; if (s) { s.style.width = '100%'; s.style.height = '100%'; s.style.display = 'block'; }
     layer().appendChild(el);
@@ -219,6 +230,7 @@
     const dur = Math.min(330 + Math.min(130, D * 0.2), 180 + D * 0.7);
     const faceRight = Math.abs(dx) > 4 ? dx > 0 : cx > 0;   // 鱼图脸朝左：往右飞整条翻过来，一趟只翻一次
     const swishHz = 4 + rnd() * 1.5, ph = rnd() * 6.28;
+    const spins = 1 + (rnd() < 0.5 ? 1 : 0), tilt = (rnd() - 0.5) * 24;
     let j = 0;
     return tween(dur, (q) => {
       const go = (run(q) / RUN1) * L[40];
@@ -232,6 +244,11 @@
       const ang = Math.max(-45, Math.min(45, head)) + Math.sin(q * Math.PI * 2 * swishHz + ph) * 10 * (1 - q);   // 摆尾，越近越稳
       const sc = 0.45 + 0.7 * Math.sin(Math.min(1, q * dur / 90) * Math.PI / 2) - 0.5 * u * u;
       el.style.opacity = (q < 0.04 ? q / 0.04 : q > 0.94 ? Math.max(0.2, 1 - (q - 0.94) / 0.06 * 0.8) : 1).toFixed(3);
+      if (coin) {   // 金币：一路翻着飞（左右压扁再弹开），不按航向抬头摆尾；到余额前翻回正面
+        let fx = Math.cos(Math.min(1, u / 0.9) * Math.PI * 2 * spins); if (Math.abs(fx) < 0.12) fx = fx < 0 ? -0.12 : 0.12;
+        el.style.transform = 'translate(' + (p.x + xy[0]).toFixed(1) + 'px,' + (p.y + xy[1]).toFixed(1) + 'px) rotate(' + (tilt * (1 - u)).toFixed(1) + 'deg) scale(' + (sc * fx).toFixed(3) + ',' + sc.toFixed(3) + ')';
+        return;
+      }
       el.style.transform = 'translate(' + (p.x + xy[0]).toFixed(1) + 'px,' + (p.y + xy[1]).toFixed(1) + 'px) rotate(' + ang.toFixed(1) + 'deg) scale(' + (faceRight ? -sc : sc).toFixed(3) + ',' + sc.toFixed(3) + ')';
     }, { delay }).then(() => el.remove());
   }
