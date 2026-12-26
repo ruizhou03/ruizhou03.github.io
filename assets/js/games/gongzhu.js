@@ -356,12 +356,15 @@
   // 复制名字时带来的零宽字、方向控制符：看不见，留着没有用处，打进来就去掉（服务器也去）。「🙋‍♀️」里的胶水（\u200D）、表情样式符、肤色不去，也不占宽度（2026-12-26 刁钻测试）
   const NICK_ZERO = /[\u200B\u200C\u200E\u200F\u202A-\u202E\uFEFF]/g;
   const NICK_GLUE = /[\u200D\uFE0F\u{1F3FB}-\u{1F3FF}]/gu;
+  // 一个字头上叠三个以上的声调、符号（「ก็็็็็็」）：不占宽度、一路往上长，会伸到别的字上面（2026-12-26 刁钻测试第十一轮）
+  const NICK_PILE = /[\u0300-\u036F\u0483-\u0489\u0591-\u05BD\u0610-\u061A\u064B-\u065F\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0EB1-\u0EBC\u0EC8-\u0ECD\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F]{3}/;
   const nickW = (v) => [...v.replace(NICK_GLUE, '')].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f || (GZNM6 && /[MW]/.test(ch)) ? 2 : GZNM6 && /[A-Z]/.test(ch) ? 1.5 : 1), 0);
   // 不合格回要显示的那句话，合格回 ''；orig = 原来的名字（老名字超了也照样能存，只是改头像时别卡住）
   function nickErr(v, label, orig) {
     label = label || '名字';
     if (!v) return '';
     if (NICK_BLANK.test(v) || !v.replace(NICK_ZERO, '').replace(NICK_GLUE, '')) return label + '不能有特殊符号';
+    if (v !== orig && NICK_PILE.test(v)) return label + '不能有特殊符号';
     if (!GZNAME) return [...v].length > 12 || /[<>&"'/\\]/.test(v) ? label + '最多 12 个字，不能有特殊符号' : '';
     if (/[<>&"'/\\]/.test(v)) return label + '不能有特殊符号';
     return v !== orig && nickW(v) > NICK_W ? label + '最多 6 个字' : '';
@@ -2854,11 +2857,13 @@
   }
   function turnSec() { if (GZTIME && !(match && match.online)) return 0; return match && match.turnSec != null ? match.turnSec | 0 : settings.turnSec | 0; }
   function botTiers() { return [1, 2, 3].map(seatTier).filter(Boolean); }
-  // 替人出牌的机器人：取场上机器人里最强的一档；场上没有机器人就按「普通」
+  // 单机替我出牌的机器人：场上最强的那一档，但最多「普通」；场上没有机器人也按「普通」。
+  // 以前高手场是高手替我打，点一下头像放着不管，6 局一盘平均白赚约 940 猪币（2026-12-26 用户定：换成普通）。联机的代打在服务器上，不走这里
   function takeoverTier(tiers) {
+    const top = TIER_ORDER.indexOf('normal');
     let best = -1;
     for (const t of tiers) best = Math.max(best, TIER_ORDER.indexOf(t));
-    return best < 0 ? 'normal' : TIER_ORDER[best];
+    return TIER_ORDER[best < 0 ? top : Math.min(best, top)];
   }
 
   function onMyTimeout() {
