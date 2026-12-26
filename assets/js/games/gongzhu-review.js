@@ -453,7 +453,7 @@
 .is-row.is-anim .gzrv-m .gzrv-o { animation: gzrvUp .34s cubic-bezier(.3, .8, .4, 1) backwards; } .is-row.is-anim .gzrv-m .gzrv-o:first-child :is(.gzrv-p, .gzrv-w) { animation: none; }
 @keyframes gzrvIn { from { opacity: 0; transform: translateY(-16px); } } @keyframes gzrvUp { from { opacity: 0; transform: translateY(34px); } }
 @media (min-width: 700px) { .gzrv-st.is-ex { --w: 420px; } .gzrv-st.is-ex.is-hit { --w: 190px; } .gzrv-st.is-ex .gzrv-to { width: 130px; } }
-@media (min-width: 700px) and (min-height: 880px) { .gzrv-st { justify-content: flex-start; gap: 34px; --c: 76px; --m: 92px; } .gzrv h3, .gzrv-m { margin-bottom: auto; } .gzrv-m .gzrv-o { width: 130px; } .gzrv-m .gzrv-to b { font-size: 34px; } }
+@media (min-width: 700px) and (min-height: 940px) { .gzrv-st { justify-content: flex-start; gap: 34px; --c: 76px; --m: 92px; } .gzrv h3, .gzrv-m { margin-bottom: auto; } .gzrv-m .gzrv-o { width: 130px; } .gzrv-m .gzrv-to b { font-size: 34px; } }
 @media (max-height: 780px) { .gzrv-st.is-row.is-hit { --wh: 38px; --rg: 4px; --c: 6.2vh; gap: 4px; } .is-hit .gzrv-r .gzrv-who i { width: 21px; height: 21px; } }
 @media (max-height: 720px) {
   .gzrv .gzdy.is-ridge { height: 120px; } .gzrv .gzdy .hd { height: 12px; } .gzrv .gzdy.is-ridge .rd .who { width: 32px; height: 43px; margin: -49px 0 0 -16px; } .gzrv .who i { width: 32px; height: 32px; } .gzrv .who::after { top: 31px; height: 12px; }

@@ -6790,6 +6790,9 @@
       if (tooTall(room)) {
         const h = c.offsetHeight / 2 + 4;
         room = spreadTrick(mid - h, mid + h, lo, hi) - 8;
+        // 对家那张顶到吃牌区、没挪够时，空当的正中就不在桌子正中了：字跟着挪过去，别压在对家那张牌的下沿上（1366×657 的笔记本，2026-12-26）
+        const y = (e) => e.offsetTop + (parseFloat((e.style.translate || '').split(' ')[1]) || 0), at = (y(sl[2]) + th + y(sl[0])) / 2;
+        if (Math.abs(at - mid) > 1) c.style.top = at.toFixed(1) + 'px';
       }
     }
     if (msg.ranks && tooTall(room) && room / c.offsetHeight < 0.85) {   // 四排牌要缩得太小才放得下：只摆这一轮的花色那一排，牌大一点

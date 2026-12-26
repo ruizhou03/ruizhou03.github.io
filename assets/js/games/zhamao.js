@@ -537,6 +537,16 @@
   // wildLater 不在这里清（2026-11-26：摸牌动画一演完就 release + 重画，以前把「还在亮原样」的那张也清了，刚落手就闪成万能猫）；到点自己删
   function release() { ov = null; handHidden.clear(); handOut.clear(); }
 
+  /* 旧浏览器（安卓 Chrome 105、iOS 16 以前）不认 cqw（按牌宽走的单位）：牌里的小图标撑满整张牌、牌名被切掉（2026-12-26 拱猪刁钻测试，真的 Chrome 100 复现）。
+   * 在那些浏览器里量出每张牌的宽，写进 --cq（牌宽的百分之一），zhamao.css 里都按它算；认 cqw 的浏览器这段不跑 */
+  if (window.CSS && CSS.supports && !CSS.supports('width', '1cqw') && window.ResizeObserver) {
+    const SEL = '.zm-card, .zm-rc, .zm-lobby-seats';
+    const ro = new ResizeObserver((es) => es.forEach((e) => { const w = e.contentRect.width; if (w > 0) e.target.style.setProperty('--cq', (w / 100).toFixed(4) + 'px'); }));
+    const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches(SEL)) ro.observe(n); n.querySelectorAll(SEL).forEach((x) => ro.observe(x)); };
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan))).observe(document.documentElement, { childList: true, subtree: true });
+    scan(document.documentElement);
+  }
+
   /* ───── 尺寸：只算 --u ───── */
   /* 一局里尺寸锁死（2026-11-14 用户：玩着玩着整桌突然变大、顶上名字和箭头挤成一团）：
    * 以前每个 resize 都重算——手机切后台截快照会把网页临时转成横屏、浏览器工具栏伸缩也发 resize，量到的是临时尺寸，回来就一直错着。
