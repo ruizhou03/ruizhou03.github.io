@@ -208,17 +208,22 @@
       if ($('pw2').value !== v) { say('两次输入的密码不一致', 'pw2'); return; }
       const gid = get('gz.gid.v1') || '';
       if (!/^[1-9]\d{6}$/.test(gid)) { say('网络不可用，请稍后再试'); return; }   // 拱猪号还没从服务器要到
-      const r = await send(() => authApi('gz-pw-set', { gid, pw: v, old, nick: get('gz.nick.v1') || '' }));
+      const r = await send(() => authApi('gz-pw-set', { gid, pw: v, old, renew: true, nick: get('gz.nick.v1') || '' }));
       if (r.j.error === 'bad_old') { show('old'); if (old) say(why(r), 'old'); return; }   // 邮箱验证过太久了，或者密码刚在别处改过：回去输原密码
       if (r.s !== 200 || !r.j.ok) { say(why(r)); return; }
       const first = pwGift();
       if (first) set(PWG, String(Date.now()));
       if (r.j.token && Auth() && Auth().useSession) await Auth().useSession(r.j);   // 游客：服务器新开了只有拱猪号 + 密码的账号，进度照「注册新号」整份搬进去
       else if (r.j.user) setUser(r.j.user);
+      // 这个拱猪号已被自己的另一个账号占着（微信、浏览器各用一个邮箱登录过）：服务器给换了新号，跟着改存档，再告诉玩家
+      const ng = !r.j.token && r.j.user && String(r.j.user.gzgid || ''), moved = /^[1-9]\d{6}$/.test(ng || '') && ng !== gid;
+      if (moved) { set('gz.gid.v1', ng); if (root.GongzhuAcct && root.GongzhuAcct.push) root.GongzhuAcct.push(); }
+      const told = () => { if (moved && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'lock', title: '拱猪号已更换', note: '新的拱猪号是 ' + ng }); };
       if (again) try { localStorage.removeItem('gzacct.ht'); } catch (_) { /* */ }   // 改密码后其他设备都退出登录，以前备给桌面图标的票也作废了：让 gongzhu-acct-pv.js 换一张新的
       close(m); paint();
       const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-      if (first && Me && Me.pay) { Me.pay(GIFT, '设置密码'); okCard('pw', GIFT); }
+      if (first && Me && Me.pay) { Me.pay(GIFT, '设置密码'); okCard('pw', GIFT, told); }
+      else if (moved) told();
       else if (again && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'lock', title: '密码已修改' });   // 不写「其他设备需要重新登录」：通行做法，不用解释（2026-12-25 用户）
       else toast(again ? '密码已修改' : '密码已设置');
     };
