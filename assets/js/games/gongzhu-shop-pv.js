@@ -779,13 +779,15 @@
      * 去签到 / 任务那一页是盖上来的，返回还在这里、余额跟着变；要去打牌就把这几页都收掉 */
     const LACK = '余额不足';
     /* 搭配预览里（2026-12-25 用户）：买不起时购买键也照样是红的，不提前变灰（一灰就以为点不了）；点了才知道不够：
-     * 键上先跳三个点，再变灰写「余额不足」，弹窗收掉，换成「猪币不够了」 */
+     * 键上先跳三个点，再变灰写「余额不足」，弹窗收掉，换成「猪币不够了」。开通 / 续费会员也一样（同日用户「四种都改」）：
+     * 商店那条、会员中心、各卡待遇的键照常是「开通」，续费窗里几档都能选，到弹窗里按下那颗键才知道不够 */
     function tryLack(m, shut, why, need) {
       const b = m.querySelector('[data-k="yes"]'), P = root.GZPop, step = (t, f) => setTimeout(() => { if (m.isConnected) f(); }, t);
       m.classList.add('is-try'); if (P && P.dots) P.dots(b, true);
       step(950, () => {
         if (P && P.dots) P.dots(b, false);
-        b.classList.add('is-lack'); b.textContent = LACK;
+        const gold = !b.matches('.gzsh-cfk .is-p:not(.is-g)'); b.classList.add('is-lack'); b.textContent = LACK;
+        if (gold) b.animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });   // 会员那两处是金色渐变，颜色没法慢慢变，淡一下接上
         step(650, () => { shut(); poor(why, need); });
       });
     }
@@ -832,8 +834,9 @@
     // ok = 真的扣钱：成了返回 { b0, show }（交给 payFx 演），没成返回 null（弹窗直接关）
     function confirmBuy(p, ok, look, host) {
       const yes = look ? (look.vip ? '开通会员' : '') : '开通';   // look.vip = 会员专属的（牌桌上点开的）：没有价钱，键去会员中心
+      const tb = !!look && !!host;   // 牌桌上点开的互动小窗：照旧
       look = look || { nm: '开通会员', sm: '30 天' };
-      const m = document.createElement('div'), off = look.was > p, late = MIX && !host && !yes, lack = !late && p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
+      const m = document.createElement('div'), off = look.was > p, late = MIX && !tb, lack = !late && p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
       m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (look.vip ? '' : yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
         (look.vip ? '<p class="gzcb-pr"><span class="gzcb-vx">' + root.GZIC.vip() + '会员专属</span></p>' : off ? buyPrice(p, look.was) : '<p class="gzcb-pr">' + priceHtml(p) + '</p>') +
         '<div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (lack ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
@@ -981,7 +984,7 @@
       m.innerHTML = '<div class="gzsh-rnb gzvt-sheet" role="dialog" aria-label="各卡待遇"><button type="button" class="gzvt-x" data-k="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h3>各卡待遇</h3><div class="gzvt-tbl">' +
         '<span></span>' + VT.map(([dd, nm], i) => '<span class="gzvt-th' + (i === tr ? ' is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></span>').join('') +
         rows.map(([k, v]) => { const diff = v[0] !== v[1]; return '<span class="gzvt-k">' + k + '</span>' + v.map((x, i) => '<span class="gzvt-v' + (diff ? ' is-diff' : '') + (i === tr ? ' is-cur' : '') + '">' + x + '</span>').join(''); }).join('') +
-        '</div><div class="gzsh-rn-k">' + (all() ? '' : vipOn() || bal() >= 30000 ? '<button type="button" data-k="buy" class="is-p is-g">' + (vipOn() ? '续费会员' : '开通会员') + '</button>' : '<button type="button" data-k="lack" class="is-p is-lack">' + LACK + '</button>') + '</div></div>';   // 2026-12-13 用户：看完待遇当场就能续 / 开，不要「知道了」（点空白处照样关）
+        '</div><div class="gzsh-rn-k">' + (all() ? '' : MIX || vipOn() || bal() >= 30000 ? '<button type="button" data-k="buy" class="is-p is-g">' + (vipOn() ? '续费会员' : '开通会员') + '</button>' : '<button type="button" data-k="lack" class="is-p is-lack">' + LACK + '</button>') + '</div></div>';   // 2026-12-13 用户：看完待遇当场就能续 / 开，不要「知道了」（点空白处照样关）
       host.appendChild(m);
       requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-on')));
       m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (e.target === m || k) { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); }
@@ -999,17 +1002,17 @@
       return true;
     }
     function openRenew(host, done) {
-      if (poor('续费 1 个月', RENEW[0][1])) return;
+      if (!MIX && poor('续费 1 个月', RENEW[0][1])) return;
       host = host || shop;
       const m = document.createElement('div'); m.className = 'gzsh-rn';
       let sel = 0; RENEW.forEach(([n, p], i) => { if (n * p <= bal()) sel = i; });
       const paint = () => {
-        const [n, p] = RENEW[sel], ok = n * p <= bal(), to = Math.max(Date.now(), d.vip || 0) + n * 30 * 864e5;
+        const [n, p] = RENEW[sel], ok = MIX || n * p <= bal(), to = Math.max(Date.now(), d.vip || 0) + n * 30 * 864e5;
         m.innerHTML = '<div class="gzsh-rnb" role="dialog" aria-label="续费会员"><h3>续费会员</h3>' +
           '<div class="gzsh-rn-card is-t' + vtier() + '"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b>' +
           '<div class="gzsh-rn-dt"><span><small>' + (vipOn() ? '现在到期' : '已于') + '</small><em>' + ymd(d.vip) + '</em></span><i aria-hidden="true">→</i><span class="is-new"><small>续费后</small><em>' + ymd(to) + '</em></span></div></div>' +
           '<div class="gzsh-rn-opts" role="radiogroup">' + RENEW.map(([k, q], i) => {
-            const tot = k * q, save = k * 30000 - tot, poor = tot > bal();
+            const tot = k * q, save = k * 30000 - tot, poor = !MIX && tot > bal();
             return '<button type="button" role="radio" aria-checked="' + (i === sel) + '" class="gzsh-rn-o' + (i === sel ? ' is-sel' : '') + (poor ? ' is-short' : '') + '" data-i="' + i + '"' + (poor ? ' disabled' : '') + '>' +
               (i === 2 ? '<span class="gzsh-rn-tag">超值</span>' : '') + '<b class="gzsh-rn-m">' + k + '<small>个月</small></b>' +
               '<s class="gzsh-rn-old">' + fmt(30000) + '</s><span class="gzsh-rn-pm">' + coin() + '<b>' + fmt(q) + '</b><small>/月</small></span>' +
@@ -1021,11 +1024,13 @@
       const shut = () => { m.classList.add('is-out'); setTimeout(() => m.remove(), 220); };
       m.addEventListener('click', (e) => {
         const o = e.target.closest('.gzsh-rn-o'), k = e.target.closest('[data-k]');
+        if (m.matches('.is-try')) return;
         if (o && !o.disabled && !m.matches('.is-pay')) { sel = +o.dataset.i; paint(); return; }
         if ((e.target === m || (k && k.dataset.k === 'no')) && !m.matches('.is-pay')) { shut(); return; }
         if (k && k.dataset.k === 'yes' && !k.disabled) {
           if (m.matches('.is-out, .is-pay')) return;
           const [n, p] = RENEW[sel], b0 = bal();
+          if (n * p > b0) { tryLack(m, shut, '续费 ' + n + ' 个月', n * p); return; }
           pull();
           if (!vipOn()) {   // 这张单子开着的时候到期了：续费价只给在期会员，改走「开通 30 天」（2026-12-22 边界排查）
             m.remove(); relook();
@@ -1347,7 +1352,7 @@
         (GZVP ? tile(G.ink('shop'), '商店', '', offTxt(rate().off).replace(' 折', '<i> 折</i>'), 100) : '') + '</div></section>';
       const lk = (cat, id, pv, nm) => { const use = d.use[cat] === id; return '<button type="button" class="gzvc-lk" data-vl="' + cat + '" data-id="' + id + '">' + pv + '<b>' + nm + '</b><small' + (use ? ' class="is-use">使用中' : cat === 'emo' ? '>去看看' : '>去换上') + '</small></button>'; };
       const looks = looksHtml(lk);
-      const foot = all() ? '<div class="gzvc-endpad"></div>' : '<div class="gzvc-foot"><button type="button" class="gzsh-act is-gold" data-vc="' + (on ? 'renew' : 'open') + '"' + (!on && bal() < 30000 ? ' disabled' : '') + '>' + (on ? '续费会员' : '重新开通' + priceHtml(30000)) + '</button></div>';
+      const foot = all() ? '<div class="gzvc-endpad"></div>' : '<div class="gzvc-foot"><button type="button" class="gzsh-act is-gold" data-vc="' + (on ? 'renew' : 'open') + '"' + (!MIX && !on && bal() < 30000 ? ' disabled' : '') + '>' + (on ? '续费会员' : '重新开通' + priceHtml(30000)) + '</button></div>';
       // 会员资历：三档一条线，现在在哪、再多少天升下一档
       const nx = VT[tr + 1], pct = nx ? Math.min(100, Math.round((vd - VT[tr][0]) / (nx[0] - VT[tr][0]) * 100)) : 100;
       const rank = !GZVT ? '' : '<section class="gzvc-sec gzvc-rank"><h3><span>会员等级</span><small>累计 ' + vd + ' 天</small></h3><ol class="gzvc-steps">' +
@@ -1376,7 +1381,7 @@
         ;   // 2026-12-13 用户：不盖「未开通」章（太 low）——没开过的照会员版亮着、角上写「金卡」（开通会拿到的那张）；过期的稍去色、角上写「已过期」
       // 2026-12-13 用户：不先甩价格、不要说明字 → 卡和开通合成一块；又嫌卡下面伸出来一截托板层次怪 → 价钱和开通键直接放进卡里右下角（有效期在左下），一整张卡
       // 2026-12-13 用户：过期的点「续费」也进 1 / 2 / 3 个月续费窗（同会员续费价，卡上写一个月的价 28,888）；没开过的照旧 30,000 开通
-      const p1 = 30000, short = p1 - bal();   // 2026-12-14 用户：过期 / 没开过都得先买首月 30,000，续费价只给在期会员
+      const p1 = 30000, short = MIX ? 0 : p1 - bal();   // 2026-12-14 用户：过期 / 没开过都得先买首月 30,000，续费价只给在期会员
       const buy = '<span class="gzvc-buy"><span class="gzvc-pl-t"><small>30 天</small>' + coin() + '<b>' + fmt(p1) + '</b></span>' +
         (short > 0 ? '<button type="button" class="gzvc-pl-b is-lack" data-vc="lack">' + LACK + '</button>' : '<button type="button" class="gzvc-pl-b" data-vc="open">开通</button>') + '</span>';
       const cardB = cardN.replace(/<\/div><\/div>$/, buy + '</div></div>');
@@ -1489,7 +1494,7 @@
         if (a.dataset.act === 'govip') { if (DAY()) openVc(); else goVip(); return; }   // 那一条可能关掉了，直接去会员中心开通
         if (a.dataset.act === 'vc') { openVc(); return; }
         if (a.dataset.act === 'lack') { const it = CAT[c1].find((x) => x[0] === picked(c1)); if (it) poor(it[1], costOf(it[2])); return; }
-        if (a.dataset.act === 'vip') { if (poor('开通会员', 30000)) return; confirmBuy(30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return null; } return { b0, show: () => { vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; } }; }); }
+        if (a.dataset.act === 'vip') { if (!MIX && poor('开通会员', 30000)) return; confirmBuy(30000, () => { const b0 = bal(); pull(); if (vipOn() || !addVip(30, 30000, '会员 30 天')) { relook(); return null; } return { b0, show: () => { vipJust = true; adBuy = '已开通'; paintShop(); vipJust = false; } }; }); }
       });
       paintShop();
       requestAnimationFrame(() => requestAnimationFrame(() => shop.classList.add('is-on')));
