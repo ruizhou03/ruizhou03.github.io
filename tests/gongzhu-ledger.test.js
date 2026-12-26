@@ -220,3 +220,11 @@ test('手机日期跑到前面去、记了好几笔再改回来：改回来以�
   assert.deepEqual(b.items.slice(0, 2).map((x) => [x.t, x.n]), [[at(23, 9), 400], [at(22, 9), 400]]);
   assert.equal(b.items[2].t, at(21, 9));   // 日期错的那几笔跟着它前面那笔
 });
+
+// 2026-12-26：余额胶囊写过 aria-label="猪币流水"，把里面的数盖掉，用读屏的人哪一页都听不到还剩多少。说明写进 aria-description
+test('点开流水的余额胶囊，读屏念得到数', () => {
+  const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../assets/js/games');
+  const s = fs.readdirSync(dir).filter((f) => /^gongzhu.*\.js$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  assert.ok((s.match(/data-ledgo role="button"/g) || []).length >= 6);
+  assert.doesNotMatch(s, /data-ledgo role="button"[^>\n']*aria-label/);
+});

@@ -295,7 +295,7 @@
       });
     }
     if (btn.dataset.op !== op) { btn.dataset.op = op; btn.innerHTML = pan ? IC.x : IC.menu; btn.setAttribute('aria-label', pan ? '关闭菜单' : '菜单'); }
-    if (chip.getAttribute('aria-label') !== '猪币流水') chip.setAttribute('aria-label', '猪币流水');
+    if (chip.getAttribute('aria-description') !== '猪币流水') { chip.removeAttribute('aria-label'); chip.setAttribute('aria-description', '猪币流水'); }   // 名字留给里面的余额，读屏才念得出数
     if (!row) {
       row = document.createElement('div'); row.className = 'gzmn-row';
       cv.appendChild(row);
