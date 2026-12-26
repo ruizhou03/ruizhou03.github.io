@@ -343,7 +343,11 @@
   let from = null;   // { d: 游客设备号, pk: 并进去那一刻的进度 }，随下一次保存带上
   const mergeFrom = (m, pk) => { const d = m.owner && m.owner.startsWith('d:') ? m.owner.slice(2) : ls.get('gs.did.anon.v1') || ''; if (d && !d.startsWith('a_')) from = { d, pk }; };
   // 登录过期 / 换了人时，上一个账号没存上的进度（本机，不进存档）：那个账号再登回来就接上
-  const HOLD = 'gzacct.hold';
+  // 一个账号一格。原来只有一格：几个人轮着用一台手机、都碰上断网，后一个把前一个没存上的几盘盖掉了（2026-12-26 刁钻测试第八轮）；老的那一格照样认
+  const HOLD = 'gzacct.hold', oldHold = () => J(ls.get(HOLD), null) || {};
+  const holdGet = (o) => { const h = J(ls.get(HOLD + ':' + o), null) || oldHold(); return h.owner === o && h.data ? h : null; };
+  const holdDel = (o) => { ls.del(HOLD + ':' + o); if (oldHold().owner === o) ls.del(HOLD); };
+  const holdSet = (o, v) => { ls.set(HOLD + ':' + o, v); if (ls.get(HOLD + ':' + o) !== v) return false; if (oldHold().owner === o) ls.del(HOLD); return true; };
   const AUTO_WHY = /^(新手礼|登录礼|放到桌面|签到|会员加成|连签补差|救济粮)$/;
   // 没什么可留的账号：一盘没打、没会员、账本里全是自动送的（站长补偿 / 兑换码 / 勋章都算有东西）
   function trivial(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return x.g === 0 && !(x.vip > vnow()) && (Array.isArray(me.led) ? me.led : []).every((q) => q && AUTO_WHY.test(q.why)); }
@@ -420,25 +424,25 @@
     if (m.owner && m.owner.startsWith('a:') && !isAcct && !fresh(local)) { shadow(); return; }
     /* 2026-12-22 模拟查出：共用一台手机，A 的登录过期后 B 在这里登录，A 的进度被并进 B 的账号 →
      * 本机是另一个账号的进度：换成 B 自己的（没有就从新号开始）；A 没存上的那几盘留在本机，A 登回来再接上 */
+    const hd = isAcct ? holdGet(o) : null, hdMeta = () => ({ owner: o, rev: hd.rev, hash: hd.hash, pk: hd.pk, sent: hd.sent });
     if (isAcct && m.owner && m.owner.startsWith('a:') && m.owner !== o) {
       if (!fresh(local) && h !== m.hash) {
         const hold = JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local });
-        ls.set(HOLD, hold);
-        if (ls.get(HOLD) !== hold) { tellFull(); return; }   // 留不下：先不换，不能把 A 的几盘丢了
+        if (!holdSet(m.owner, hold) && !(m.pk && m.pk === progKey(local))) { tellFull(); return; }   // 留不下：先不换，不能把 A 的几盘丢了（只动过设置、没打过的不算）
       }
       if (SWON) { const pf = J(local['gz.profile.v1'], {}); putList(upsert(swList(), { o: m.owner, gid: local[GID] || '', nick: local[NICK] || pf.nick || '', av: pf.avatar || '' })); }
       setMig('0');
       /* 不是在这一页登的 = 在百变小咪那边换了登录（两个游戏共用），打开拱猪跟着换。原来悄悄就换了；新账号还没玩过拱猪的，老玩家看到的是 12,000 的新号，还弹「已成功绑定邮箱」，以为自己的号没了。
        * 有进度的：露一下「已切换账号」；没玩过的：直接打开「切换账号」，原来的号就在里面，点一下输密码就回去（2026-12-26 刁钻测试） */
       const other = loginNick === undefined && SWON, tell = (k) => { if (other && frozen) try { sessionStorage.setItem(k, '1'); } catch (_) { /* */ } };
+      if (hd) { apply(hd.data, null, hdMeta()); tell('gzacct.swok'); return; }   // 他上次没存上的几盘还留在本机：换那份。原来换的是服务器那份，留着的下一步就被当成「已经换上了」删掉
       if (sv && sv.data) { apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) }); tell(fresh(sv.data) ? WHOSE : 'gzacct.swok'); return; }
       const nn = (user() || {}).nick || '';
       apply(Object.assign({ [ACCT]: JSON.stringify({ entry: 'acct' }) }, nn ? { [NICK]: nn } : {}), null, { owner: o, rev: 0, hash: '' }); tell(WHOSE); return;
     }
-    const hd = isAcct ? J(ls.get(HOLD), null) : null;
-    if (hd && hd.owner === o && hd.data) {   // A 登回来了：先换回他没存上的那份，刷新后照平常对账（服务器没变就补上去，变了就问）
-      if (m.owner !== o) { setMig('0'); return apply(hd.data, null, { owner: o, rev: hd.rev, hash: hd.hash, pk: hd.pk, sent: hd.sent }); }
-      ls.del(HOLD);   // 已经换上了才删
+    if (hd) {   // A 登回来了：先换回他没存上的那份，刷新后照平常对账（服务器没变就补上去，变了就问）
+      if (m.owner !== o) { setMig('0'); return apply(hd.data, null, hdMeta()); }
+      holdDel(o);   // 已经换上了才删
     }
     const sameOwner = m.owner === o;
     if (holes.length) {
@@ -1547,7 +1551,7 @@
       if (i > 3 || !(await saved())) return 'net';
     }
     // ── 从这里到刷新不再等任何东西 ──
-    const m0 = meta(), local = snapshot(), was = stale(), u0 = user(), hd = J(ls.get(HOLD), null), useH = isA && hd && hd.owner === o && hd.data, sv = g.j.save;
+    const m0 = meta(), local = snapshot(), was = stale(), u0 = user(), hd = isA ? holdGet(o) : null, useH = !!hd, sv = g.j.save;
     t = swList().find((x) => x.o === o) || t;
     const nick = isA && !t.gid ? guestNick(o) : t.nick || guestNick(o);   // 这个账号还没玩过拱猪：先叫「游客xxxxxx」（会请他起名字），别拿邮箱前缀当名字
     const data = useH ? hd.data : sv && sv.data ? sv.data : Object.assign({ [ACCT]: JSON.stringify({ entry: isA ? 'acct' : 'guest' }) }, { [NICK]: nick, 'gz.profile.v1': JSON.stringify({ nick, avatar: t.av || 'guest' }) });
@@ -1565,8 +1569,8 @@
     ls.set(SWAP, String(Date.now()));   // 另开着的标签页：看到就停手、刷新
     const hold = was && hashOf(local) !== m0.hash ? JSON.stringify({ owner: was, rev: m0.rev, hash: m0.hash, pk: m0.pk, sent: m0.sent, data: local }) : '';
     apply(data, null, m1, () => {
-      if (useH) ls.del(HOLD);
-      if (hold) ls.set(HOLD, hold);   // 过期那个账号没存上的几盘：他登回来再接上
+      if (useH) holdDel(o);
+      if (hold) holdSet(was, hold);   // 过期那个账号没存上的几盘：他登回来再接上
       [MV, HT, 'gzacct.granted', SHADOW].forEach((k) => ls.del(k));
       try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
       document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';
@@ -1705,6 +1709,11 @@
       clearTimeout(reT);
       if (document.hidden) return;
       const o = owner(), again1 = (ms) => { reT = setTimeout(() => recheck(n + 1), ms); };
+      // 这一页开着没动，人在百变小咪那边（另一页）换了账号、或者登录了：回来马上对账换过去。原来要等下次打开，中间打的都不备份，菜单里写着新账号、猪币却是旧账号的（2026-12-26 刁钻测试第八轮）
+      if (synced1 && o.startsWith('a:') && meta().owner && meta().owner !== o) {
+        if (frozen || choosing || loggingOut || getting || state.busy || waitHome || (atHome() && !(calm() && !open1()))) { if (n < 750) again1(400); } else sync();
+        return;
+      }
       if (newer && (newer.o !== o || (meta().rev || 0) >= newer.rev)) newer = null;
       // 锁屏时停在战绩页、菜单上的，回来照样先问好，关掉那页马上换（最多等 5 分钟）。原来开着东西就不问、8 秒后作罢：关掉接着打就跟别的手机撞上、弹「留哪一份」（2026-12-26 刁钻测试第三轮）
       if (newer) { if (idle()) { newer = null; sync(); } else if (n < 750) again1(400); return; }
