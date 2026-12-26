@@ -41,7 +41,8 @@
 .gztm-deck { --mw: min(208px, 53vw, calc((100 * var(--svh, 1vh) - 400px) / 1.333)); display: none; --dw: min(100vw, calc(var(--mw) * 3.1)); width: var(--dw); margin: 0 calc(50% - var(--dw) / 2); flex-direction: column; align-items: center; gap: 4px; }
 .has-deck .gztm-deck { display: flex; }   /* 宽屏上旁边那张整张露出来，不切半截 */
 /* 上面多留一截：帆、角、耳朵要探出牌的上沿，横着能滑的框会把出去的裁掉 */
-.gztm-track { position: relative; z-index: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 40px calc(50% - var(--mw) / 2) 44px; margin: -14px 0 -22px; }
+.gztm-track { position: relative; z-index: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 40px 0 44px calc(50% - var(--mw) / 2); margin: -14px 0 -22px; }
+.gztm-track::after { content: ''; flex: none; width: calc((var(--dw) - var(--mw)) / 2); height: 1px; }   /* 右边的留空用一格占着：旧浏览器横着滑时不算右内边距，「组队」滑不到中间、一打开就被改回「经典」 */
 .gztm-track::-webkit-scrollbar { display: none; }
 .gztm-slide { flex: none; width: var(--mw); margin: 0 calc(var(--mw) * -.12); padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: pointer; transform-origin: 50% 85%; -webkit-tap-highlight-color: transparent; }
 .gztm-slide:focus-visible { outline: none; } .gztm-slide:focus-visible .gztm-card { outline: 3px solid var(--gz-seal, #b4392c); outline-offset: 3px; }
