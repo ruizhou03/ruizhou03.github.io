@@ -2166,8 +2166,9 @@
         '<div class="gzart">' + (ART ? art : COIN) + '</div><div class="gzrl-bd">' + body + '</div></div>';
     }
     const rlPart = (have, need) => (need ? Math.min(100, Math.round(have / need * 100)) : 100) + '%';
+    const RLC = /[?&]gzmix=b\b/.test(location.search) ? COIN : '';   // 右边那个数也是猪币，前面放一枚（2026-12-25 用户）；先跟着商店搭配预览一起看
     const rlBar = (have, need, nm, low) => '<div class="gzrl-bar"><span class="l"><i style="width:' + rlPart(have, need) + '"></i><span class="gzrl-pill' + (low ? ' is-low' : '') + '">' + COIN + '<b data-coins>' + fmt(have) + '</b></span></span>' +
-      (need ? '<span class="r">' + nm + ' <b>' + fmt(need) + '</b></span>' : '') + '</div>';
+      (need ? '<span class="r' + (nm.length > 5 && RLC ? ' is-long' : '') + '">' + nm + ' ' + RLC + '<b>' + fmt(need) + '</b></span>' : '') + '</div>';
     const rlIc = (k) => '<i class="ic" aria-hidden="true">' + (k === 'relief' ? root.GZIC.bowl() : root.GZIC.big(k)) + '</i>';
     const rlPop = (m) => root.GZPop.pop(m.querySelector('.gzmp-rc'));
     /* o = { mode: 'start' | 'mid', tier, go（开始 / 下一局）, alt(k)（去够得着的最高一场 k）, cancel } */
