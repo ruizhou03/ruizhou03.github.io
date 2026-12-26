@@ -20,7 +20,7 @@
 .gzsw-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1.5px solid ${INK}; background: #fffdf8; color: ${INK}; display: grid; place-items: center; cursor: pointer; }
 .gzsw-x::before { content: ''; position: absolute; inset: -8px; }
 .gzsw-x svg { width: 20px; height: 20px; }
-.gzsw-row { appearance: none; border: 1.5px solid transparent; background: none; font: inherit; color: inherit; text-align: left; width: 100%; display: grid; grid-template-columns: 46px 1fr 24px; align-items: center; gap: 12px; padding: 8px 12px 8px 10px; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gzsw-row { appearance: none; border: 1.5px solid transparent; background: none; font: inherit; color: inherit; text-align: left; width: 100%; display: grid; grid-template-columns: 46px minmax(0, 1fr) 24px; align-items: center; gap: 12px; padding: 8px 12px 8px 10px; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzsw-row + .gzsw-row { margin-top: 4px; }
 .gzsw-row:active { background: #ebe5d8; }
 .gzsw-row.is-now { border-color: ${INK}; background: #f7f1e4; cursor: default; }
@@ -50,7 +50,7 @@
 @keyframes gzswSpin { to { transform: rotate(1turn); } }
 .gzsw-ed { position: absolute; top: 12px; left: 14px; height: 32px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 14px; color: rgba(29,27,24,.62); cursor: pointer; }
 .gzsw-row .gzsw-rm { font-weight: 400; justify-self: end; white-space: nowrap; font-size: 13px; line-height: 26px; padding: 0 11px; border-radius: 13px; border: 1.3px solid #b4392c; color: #b4392c; }
-.gzsw.is-ed .gzsw-row { grid-template-columns: 46px 1fr auto; }
+.gzsw.is-ed .gzsw-row { grid-template-columns: 46px minmax(0, 1fr) auto; }
 .gzsw.is-ed .gzsw-row:is(.is-now, .is-add) { opacity: .4; pointer-events: none; }
 .gzsw-row, .gzsw-row > * { transition: opacity .16s; }
 /* 移除确认 / 换好了：头像在上、字在下 */
