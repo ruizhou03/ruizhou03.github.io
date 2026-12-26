@@ -4126,21 +4126,19 @@
       x.animate([{ clipPath: left ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: base + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     });
   }
-  // 组队打完：不排名次，赢的一队站上山头，输的一队在山脚、头上各落一只猪（样子都在 gongzhu-team-pv.js）
+  // 组队打完：不排名次，赢的一队站在坡顶，猪走到坡下输的一队身边（样子都在 gongzhu-team-pv.js）
   function showTeamFinal() {
     const intro = !match.finShown, losers = match.losers || [];
-    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, losers, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]), pig: pigOn() }) +
+    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) }) +
       '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
-      d.classList.add('is-final', 'is-final-p');
+      d.classList.add('is-final', 'is-final-p', 'is-tmfin');
       settleBox(d, true);
       if (window.GongzhuDay && window.GongzhuDay.podium) window.GongzhuDay.podium(d);
       dyeNames();
       bindSettle(d);
       if (!intro) return;
-      TM.finIn(d, podIn);
-      const pigs = d.querySelectorAll('.gz-fin-pig'), sounds = [];
-      pigs.forEach((p, i) => { const land = dropPig(p, 1050 + i * 160); if (!i) sounds.push([land, 'pig']); });
-      runFinIntro(d, (pigs.length ? 1050 + (pigs.length - 1) * 160 + 640 : 1050) + 200, sounds);
+      const at = TM.finIn(d);   // 猪走到输的那一队身边的时刻
+      runFinIntro(d, at + 400, losers.length ? [[at, 'pig']] : []);
     });
   }
   // 一座台子从底下长出来，人随后落到台上，第一名冒一圈金光
