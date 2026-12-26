@@ -132,13 +132,14 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
     return (h >>> 0).toString(36) + ':' + s.length;
   }
+  function vnow() { return (root.GZClock || Date).now(); }   // 会员到期日用的钟（gongzhu-me-pv.js）：手机日期不准时照网站的真实时间
   function ever(t) { return !!root.GZAll && t >= root.GZAll.EVER; }   // 永久会员（特供兑换码，gongzhu-me-pv.js GZAll）；写成 function：上面 BOOT_PK 一加载就会用到 summary
   function summary(data) {
     const me = J(data['gz.mepv.v1'], {}), st = J(data['gz.stats.v1'], {}), sh = J(data['gz.shop.v1'], {}), pf = J(data['gz.profile.v1'], {});
     const T = st.team || {}, box = [st, T];   // T = 组队的那一份（gongzhu-stats.js）
     const g = box.reduce((a, x) => a + (Array.isArray(x.games) ? x.games.length : 0) + ((x.fold && x.fold.games) || 0), 0);
     // 会员档：照 shop-pv 按累计会员天数 0 / 90 / 180 天 = 会员 / 铂金会员 / 黑金会员；过期了 vt = -1
-    const now = Date.now(), on = sh.vip && sh.vip > now;
+    const now = vnow(), on = sh.vip && sh.vip > now;
     const acc = (sh.vacc || 0) + (on ? Math.max(0, now - Math.max(sh.vlast || sh.vsince || now, 0)) : 0);
     const vd = Math.floor(acc / 864e5) + 1;
     // 最近活跃：账本最后一笔 / 最后一盘的时间（2026-12-17 用户：选进度时看最近什么时候玩过，不看盘数）
@@ -503,8 +504,8 @@
     const mj = J(ls.get('gz.mepv.v1'), null);   // 账号兑过特供码：码也跟着账号，不然会员是永久的、猪币和外观却没了
     if (root.GZAll && root.GZAll.carry(J(d['gz.mepv.v1'], null), mj)) { ls.set('gz.mepv.v1', JSON.stringify(mj)); ch = true; }
     const v = J(d['gz.shop.v1'], {}), sh = J(ls.get('gz.shop.v1'), {});
-    if (v.vip > Date.now() && v.vip > (sh.vip || 0) && !(same && (v.vpay || 0) > (sh.vpay || 0))) {
-      if (!(sh.vip > Date.now())) ['vsince', 'vlast', 'vacc'].forEach((k) => { if (v[k] != null) sh[k] = v[k]; });
+    if (v.vip > vnow() && v.vip > (sh.vip || 0) && !(same && (v.vpay || 0) > (sh.vpay || 0))) {
+      if (!(sh.vip > vnow())) ['vsince', 'vlast', 'vacc'].forEach((k) => { if (v[k] != null) sh[k] = v[k]; });
       sh.vip = v.vip; ls.set('gz.shop.v1', JSON.stringify(sh)); ch = true;
     }
     return ch;
@@ -563,7 +564,7 @@
     for (const g of list) {
       if (done.includes(g.id)) { api('ack', { id: g.id }).catch(() => {}); continue; }
       if (g.n > 0) { me.coins += g.n; (me.led = me.led || []).push({ t: Date.now(), why: '补偿 · ' + String(g.why || '').slice(0, 12), n: g.n }); n += g.n; }
-      if (g.vip > 0) { sh.vip = Math.max(Date.now(), sh.vip || 0) + g.vip * 864e5; vip += g.vip; }
+      if (g.vip > 0) { sh.vip = Math.max(vnow(), sh.vip || 0) + g.vip * 864e5; vip += g.vip; }
       if (typeof g.nick === 'string' && g.nick.trim()) nick = g.nick.trim();   // 2026-12-18：站长把被顶掉的名字改回来
       done.push(g.id); ac.gr = (Array.isArray(ac.gr) ? ac.gr : []).concat(g.id).slice(-20);
     }
@@ -795,7 +796,7 @@
       if (dd < 30) return dd + ' 天前';
       const x = new Date(t); return (x.getMonth() + 1) + '月' + x.getDate() + '日';
     };
-    const vtag = (s) => s.vt >= 0 && s.vip > Date.now() ? '<i class="gzac-vt gzac-vt' + s.vt + '">' + ['会员', '铂金会员', '黑金会员'][s.vt] + '</i>' : '';
+    const vtag = (s) => s.vt >= 0 && s.vip > vnow() ? '<i class="gzac-vt gzac-vt' + s.vt + '">' + ['会员', '铂金会员', '黑金会员'][s.vt] + '</i>' : '';
     const opt = (k, ic, title, s) => '<button type="button" class="gzac-opt" data-pick="' + k + '"><i>' + ic + '</i><span><b>' + title + vtag(s) + '</b><small>' + esc(s.nick || '') + (s.la ? ' · ' + ago(s.la) : '') + '</small></span>' +
       '<span class="gzac-n"><small>余额</small><em>' + I.coin + fmt(s.c || 0) + '</em></span></button>';
     const m = mask('<b class="gzme-low-t">留哪一份进度？</b>' +
