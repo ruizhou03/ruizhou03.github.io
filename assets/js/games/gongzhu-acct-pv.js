@@ -268,12 +268,21 @@
    * 刷新前记下「我的」开着，刷新后直接打开（不播滑入动画），奖励卡再盖在上面 */
   const BACK = 'gzacct.back';
   function reload() {
-    try { if (document.querySelector('.gzmp-body')) sessionStorage.setItem(BACK, 'me'); } catch (_) { /* */ }
+    try { if (document.querySelector('.gzmp-body')) sessionStorage.setItem(BACK, 'me'); else if (soloSheet()) sessionStorage.setItem(BACK, 'solo'); } catch (_) { /* */ }
     location.reload();
+  }
+  // 开着「单机」那张开局单、还没按「开始」（没在收门票、没在收起）
+  function soloSheet() {
+    const q = document.querySelector('.gzc-sheet[data-kind="solo"]');
+    return q && q.getClientRects().length && !q.closest('.is-out') && !document.querySelector('.gzfee') ? q : null;
   }
   function reopenMe(then) {
     let b = null;
     try { b = sessionStorage.getItem(BACK); sessionStorage.removeItem(BACK); } catch (_) { /* */ }
+    if (b === 'solo') {
+      const go = (n) => { const k = document.querySelector('[data-cover="solo"]'); if (k && calm() && k.getClientRects().length) k.click(); else if (n < 40) setTimeout(() => go(n + 1), 100); };
+      go(0);
+    }
     if (b !== 'me') { then(); return; }
     const go = (n) => {
       const chip = document.querySelector('.gzme-chip');
@@ -1752,9 +1761,9 @@
      * 切回页面时：本机改的都存上了、离打开 / 上次问过满 60 秒 → 悄悄问一下服务器，版本真变了，等人停在主页面、什么都没开着，才走平常的对账（换上、刷新一次）。
      * 没问到就算了，不重试、不标「没同步」；本机还有没存上的也不做，等下次切回来 */
     let askedAt = Date.now();
-    const open1 = () => [...document.querySelectorAll('.gzmp, .gzmp-mask, .gzac-m, .gzsh-cf, .gzsh-rn, .gzc-sheet, .gzmd-up, .gz-dialog-mask, [role="dialog"], [role="alertdialog"], [aria-modal="true"], #sa-overlay.open')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    const open1 = (but) => [...document.querySelectorAll('.gzmp, .gzmp-mask, .gzac-m, .gzsh-cf, .gzsh-rn, .gzc-sheet, .gzmd-up, .gz-dialog-mask, [role="dialog"], [role="alertdialog"], [aria-modal="true"], #sa-overlay.open')].some((e) => e !== but && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
     const clean = () => { const m = meta(); return !document.hidden && !frozen && !choosing && !loggingOut && !getting && !state.busy && !state.err && !firstDirty && !waitHome && m.owner === owner() && !m.reset && hashOf(snapshot()) === m.hash; };
-    const idle = () => calm() && !open1() && clean();
+    const idle = () => { const q = atHome() && soloSheet(); return (q ? !open1(q) : calm() && !open1()) && clean(); };   // 刚点开「单机」、还没开始：也换，换完替他再打开
     let reT = 0, newer = null;   // newer：问到服务器有更新的一份，等人回到主页面再换
     const recheck = async (n) => {
       clearTimeout(reT);
@@ -1777,6 +1786,12 @@
       if (sv && sv.data && owner() === o && sv.rev > (meta().rev || 0)) { newer = { o, rev: sv.rev }; recheck(n); }
     };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => recheck(0), 800); });
+    /* 电脑上网页一直开着、窗口也看得见，人拿手机打了几盘再回来：没有「切回来」这一下，不会去问，接着打就跟手机撞上、弹「留哪一份」（2026-12-26 刁钻测试第十二轮）
+     * → 停在主页面时，点回这个窗口、动一下鼠标、碰一下屏幕也算回来（同样满 60 秒才问一次） */
+    let pokeAt = 0;
+    const poke = () => { const t = Date.now(); if (t - askedAt < 60000 || Math.abs(t - pokeAt) < 5000 || document.hidden || newer || !atHome()) return; pokeAt = t; recheck(0); };
+    root.addEventListener('focus', poke);
+    ['pointermove', 'pointerdown', 'keydown'].forEach((k) => document.addEventListener(k, poke, { capture: true, passive: true }));
     root.addEventListener('pagehide', () => { if (firstDirty) push({ hide: true }); });
     // 预览：?gzacct=b,ask 进来直接弹登录提醒；,two 模拟「有两份进度」
     const q = (location.search.match(/[?&]gzacct=([^&]*)/) || [])[1] || '';
