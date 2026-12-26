@@ -61,25 +61,30 @@
   }
 
   /* 账是一笔接一笔记的，先后就照记的先后。时间倒着走 = 当时手机日期错了（后来又改回来）：留下时间对得上的最长一串，对不上的几笔照它前面那笔的时间算。
-   * 以前按时间重排，一盘会拆成两条、每条后面的余额也乱（2026-12-26 刁钻测试） */
-  function inOrder(led) {
-    if (led.every((x, i) => !i || led[i - 1].t <= x.t)) return led;
+   * 以前按时间重排，一盘会拆成两条、每条后面的余额也乱（2026-12-26 刁钻测试）
+   * 比现在还晚的一定是错的，不拿来排：不然日期跑到前面去的那天记得多，改回来以后今天新记的反倒被当成错的，跟着算到那天去（2026-12-26 刁钻测试第十轮） */
+  function inOrder(led, now) {
+    const past = led.some((x) => x.t <= now), ok = (x) => !past || x.t <= now + 60000;
+    if (led.every((x, i) => ok(x) && (!i || led[i - 1].t <= x.t))) return led;
     const tail = [], prev = [], good = new Set();
     led.forEach((x, i) => {
+      if (!ok(x)) return;
       let a = 0, b = tail.length;
       while (a < b) { const m = (a + b) >> 1; if (led[tail[m]].t <= x.t) a = m + 1; else b = m; }
       prev[i] = a ? tail[a - 1] : -1; tail[a] = i;
     });
     for (let i = tail[tail.length - 1]; i >= 0; i = prev[i]) good.add(i);
     let t = led[Math.min(...good)].t;
-    led.forEach((x, i) => { if (good.has(i)) t = x.t; else x.t = t; });
+    let end = led.length;
+    while (!ok(led[end - 1])) end--;   // 最后这几笔都比现在晚：刚把日期改回来、还没记过新的，照旧算今天
+    led.forEach((x, i) => { if (good.has(i)) t = x.t; else if (i >= end) t = x.t = Math.max(t, x.t); else x.t = t; });
     return led;
   }
 
   /* 账 → 一条条：入场 → 各局 → 名次奖合成「一盘」；会员加成并进它前面那一笔。每条带 bal = 这条最后一笔之后的余额。
    * 一条算在最后一笔那天（跨零点的一盘算第二天），走势、增减、明细都照这个归，三处永远对得上 */
   function build(s, now) {
-    const led = inOrder((s.led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, d: x && x.d, k: x && x.k, r: x && x.r, i })));
+    const led = inOrder((s.led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, d: x && x.d, k: x && x.k, r: x && x.r, i })), now);
     let bal = s.coins - led.reduce((a, x) => a + x.n, 0), last = null;
     const opens = [null, null];   // 经典、组队各有一盘没打完的，可以打几局这个、再打几局那个，账要各归各的
     const items = [], today = dayAt(now);
