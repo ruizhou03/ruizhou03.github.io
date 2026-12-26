@@ -1152,6 +1152,16 @@
    * 单机一局正打着：整局停下（机器人、动画、钟都停，同切后台暂停走的 freezeSolo），提示收起后从 playSolo 原样接着打；
    * 联机 / 教程只停我的钟（联机的钟以服务器为准） */
   let fitFrozen = false, fitTimer = 0;
+  // 手机竖着还放不下 = 分屏或小窗只给了半截：叫人全屏打开。以前写「把手机横过来试试」，横过来又弹「请把手机竖过来」，来回转也进不去（2026-12-26 刁钻测试）
+  function fitText(el) {
+    const wide = window.innerWidth > window.innerHeight;
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches, half = touch && !(window.GZLying ? window.GZLying() : wide);
+    el.querySelector('.gz-fit-text').textContent = half ? '窗口太小，放不下牌桌。请全屏打开。'
+      : touch ? '屏幕太矮，放不下牌桌。把手机竖过来试试。'
+        : wide ? '窗口太矮了，放不下牌桌。把窗口拉高一些。' : '窗口太窄了，放不下牌桌。把窗口拉宽一些。';
+    el.classList.toggle('to-portrait', wide && !half);
+    el.classList.toggle('is-half', half);
+  }
   function showFitHint(on) {
     const el = $('gzFit');
     if (!el || el.hidden === !on) return;
@@ -1159,13 +1169,8 @@
     clearInterval(fitTimer);
     if (on) {
       // 盖着时自己隔一会儿重量一次（2026-12-22 边界排查）：以前只等窗口变化才重量，一时量错就一直盖着、什么都点不了
-      fitTimer = setInterval(() => { if (document.hidden) return; solveSize(); if (el.hidden && match) { renderHand(); refitCaps(); } }, 500);
-      const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-      const wide = window.innerWidth > window.innerHeight;
-      el.querySelector('.gz-fit-text').textContent = wide
-        ? (touch ? '屏幕太矮，放不下牌桌。把手机竖过来试试。' : '窗口太矮了，放不下牌桌。把窗口拉高一些。')
-        : (touch ? '屏幕太窄，放不下牌桌。把手机横过来试试。' : '窗口太窄了，放不下牌桌。把窗口拉宽一些。');
-      el.classList.toggle('to-portrait', wide);
+      fitTimer = setInterval(() => { if (document.hidden) return; solveSize(); if (!el.hidden) fitText(el); else if (match) { renderHand(); refitCaps(); } }, 500);
+      fitText(el);
       if (match && !AUTO && !coverOn && soloBots() && match.round && els.mask.hidden) {
         closeMenu();
         freezeSolo();
@@ -9857,7 +9862,12 @@
     if (act === 'copy-link') copyText(NET.inviteUrl(online.code), '邀请链接已复制');
     if (act === 'rules' || act === 'rules2') showRoomRules('view');   // 房主在大厅里点 = 改规则（showRoomRules 里转给 editRoomRules）
     if (act === 'start') hostStart();
-    if (act === 'ready') { const me = online.st.players.find((p) => p.id === online.st.me); lobbyOp('ready', { on: !(me && me.ready) }); }
+    if (act === 'ready') {
+      if (performance.now() - (online.readyAt || -999) < 500) return;   // 连点两下算一下，别刚准备就取消了（同两局之间 toggleReady）
+      online.readyAt = performance.now();
+      const me = online.st.players.find((p) => p.id === online.st.me);
+      lobbyOp('ready', { on: !(me && me.ready) });
+    }
     if (act === 'sit') watchSit(null, lb);
     if (act === 'reteam') POP.wait(lb, () => lobbyOp('reteam'));
     if (act === 'leave') askLeave('', (heir) => leaveOnline(null, true, null, heir));

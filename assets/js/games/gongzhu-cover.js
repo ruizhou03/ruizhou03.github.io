@@ -526,7 +526,7 @@
     function dragToClose(sh) {
       let y0 = null, t0 = 0, dy = 0;
       sh.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button, input, summary') || matchMedia('(orientation: landscape) and (max-height: 540px)').matches) return;
+        if (e.target.closest('button, input, summary') || matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 500px)').matches) return;
         y0 = e.clientY; t0 = performance.now(); dy = 0;
         try { sh.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       });

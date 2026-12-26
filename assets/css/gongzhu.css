@@ -636,7 +636,8 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-fit[hidden] { display: none; }
 .gz-fit-icon { width: 64px; height: 64px; fill: none; stroke: var(--gz-ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
   animation: gz-fit-turn 2.4s ease-in-out infinite; }
-.gz-fit-icon .arc { stroke: var(--gz-seal); }
+.gz-fit-icon .arc { stroke: var(--gz-seal); } .gz-fit-icon .half { display: none; stroke: var(--gz-seal); }
+.gz-fit.is-half .gz-fit-icon { animation: none; } .gz-fit.is-half .arc { display: none; } .gz-fit.is-half .half { display: inline; }   /* 手机分屏：不叫人转手机，画半截窗口往下拉满 */
 .gz-fit.to-portrait .gz-fit-icon { animation-name: gz-fit-turn-back; }
 .gz-fit-text { margin: 0; font-size: 16px; line-height: 1.7; max-width: 22em; }
 @keyframes gz-fit-turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }

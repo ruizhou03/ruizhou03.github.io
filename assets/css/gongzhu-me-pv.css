@@ -7,7 +7,7 @@
 .gzme-bg svg { position: absolute; display: block; height: auto; }
 .gzme-s1 { width: min(88vw, 470px); left: 0; top: 0; opacity: 0.11; transform: translate(-30%, -16%) rotate(-13deg); }
 .gzme-s2 { width: min(74vw, 400px); right: 0; bottom: 0; opacity: 0.1; transform: translate(28%, 20%) rotate(14deg); }
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) {
   .gzme-s1 { left: auto; right: 0; width: min(96svh, 40vw, 440px); transform: translate(26%, -18%) rotate(13deg); }
   .gzme-s2 { right: auto; left: 0; width: min(74svh, 32vw, 360px); transform: translate(-26%, 22%) rotate(-14deg); }
 }
@@ -290,7 +290,7 @@
 .gzwm-suit { transform-box: fill-box; transform-origin: 50% 100%; animation: gzwm-hop 2.6s ease-in-out var(--d) infinite; }
 @keyframes gzwm-hop { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-40px) scale(1.06); } 90% { transform: translateY(0) scale(1.08, 0.92); } }
 .gzme-bg .gzme-s1.is-v2 { width: min(78vw, 420px); transform: translate(-22%, -6%) rotate(-6deg); }
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) {
   .gzwm-ch { width: 84px; height: 84px; }
   /* 横屏（2026-12-07 用户）：猪在左下、羊在右上 */
   .gzme-bg .gzme-s1.is-v2 { left: 0; right: auto; top: auto; bottom: 0; width: min(88svh, 36vw, 390px); transform: translate(-22%, 30%) rotate(-6deg); }
@@ -630,7 +630,7 @@
 .gzme-brand .gzwm-tail { position: absolute; top: 0; left: 0; transform-box: border-box; transform-origin: 22.6% 39.6%; animation-duration: 2.4s; }   /* 单独一张，见 gongzhu-me-pv.js */
 .gzme-brand .gzwm-suit { animation: none; }
 .gzme-brand-on .gz-round-no { font-size: 13px; color: var(--gz-ink-mute, #6f675b); letter-spacing: 0.02em; }
-@media (orientation: landscape) and (max-height: 540px) { .gzme-brand .gzwm-ch { width: 26px; height: 26px; } }
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) { .gzme-brand .gzwm-ch { width: 26px; height: 26px; } }
 /* gzlogo（2026-12-22 用户同意上线，默认开，?gzlogo=0 回旧）：用户嫌左上「拱猪」字标太贴角，整组（字标 + 房号 / 局数）往右收 8px、往下收 3px。
    往下用 top（不占位，下面的头像不动）。往右不能硬加 margin：368px 宽的手机上这一行本来就满了，多 8px 就撑出「屏幕太窄」。
    所以往右用顶栏里一个能缩的空位（::before，平时 8px、行里挤了就让到 0；margin -8px 抵掉顶栏的 gap），字标组 margin-right:auto 靠左 */
