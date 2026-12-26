@@ -18,14 +18,22 @@ body_class: gz-fullscreen
 ---
 
 <!-- 底色一开始就是米色（2026-12-23 逐帧查出）：下面的 gongzhu.css 还没下来时，露的是全站底色（手机开着深色模式就是黑的），再花 0.3 秒渐变成米色 -->
-<style>body.gz-fullscreen { background: #f3eee3; transition: none; }</style>
+<style>body.gz-fullscreen { background: #f3eee3; transition: none; }
+/* only：安卓浏览器的「网页也用深色」会替网页硬改颜色（黑桃变白、字标糊成一团），只写 light 拦不住（2026-12-26 刁钻测试第五轮） */
+:root { color-scheme: light; color-scheme: only light; }</style>
 <!-- 这一页一律不许缩放（照百变小咪）：手机上双击 / 双指会把牌桌放大、捏歪。视口写死 1 倍，双指捏合的手势直接拦掉；
      双击放大靠 CSS 的 touch-action（gongzhu.css 顶上），不拦点击，连点按钮照样每下都算 -->
 <script>
 (function () {
   var m = document.querySelector('meta[name="viewport"]');
   if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
-  m.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+  // 屏幕不到 320 宽（第一代折叠屏合上只有 280、安卓分屏拖得很窄）：各页最窄只排到 320，就按 320 排好、整页缩一点放进去；折开 / 拖宽了再换回来（2026-12-26 刁钻测试）
+  var full = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover', slim = 'width=320, user-scalable=no, viewport-fit=cover';
+  var fit = function () {
+    var w = Math.min(screen.width || 9999, window.outerWidth || 9999), c = w < 320 ? slim : full;
+    if (m.getAttribute('content') !== c) m.setAttribute('content', c);
+  };
+  fit(); window.addEventListener('resize', fit);
   var stop = function (e) { e.preventDefault(); };
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, stop, { passive: false }); });
   document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });

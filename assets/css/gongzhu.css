@@ -797,7 +797,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-tool[hidden] { display: none; }
 
 /* 牌桌始终是宣纸配色：手机开了深色模式时，全站样式会把标题等改成浅色字，在牌桌上就看不见了——这里一律钉回墨色 */
-.gz-app { color-scheme: light; color: var(--gz-ink); }
+.gz-app { color-scheme: light; color-scheme: only light; color: var(--gz-ink); }
 .gz-app :is(h1, h2, h3, h4) { color: var(--gz-ink); font-family: inherit; }   /* 全站标题字体（Cormorant 打头）不进牌桌：标题和正文同一套宋体 */
 /* 这里以前有一条 font-variant-emoji: text（怕 ♥ 被画成彩色表情）。花色都在自带字体里，用不着；留着它，新版 Chrome 会把玩家名字里的表情画成黑白，
  * 「🙋‍♀️」这类组合表情干脆是一片空白（2026-12-26 刁钻测试），所以去掉 */
