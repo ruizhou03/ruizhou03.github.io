@@ -1,0 +1,350 @@
+/* 百变小咪 · 切换账号 + 退出确认 + 登录掉了请他登回来（2026-12-26 照拱猪 gongzhu-acct-pv.js / gongzhu-sw-pv.js 迁过来；?zmacct=0 关）
+ *
+ * 和拱猪的差别：拱猪的猪币 / 战绩整份存在本机、靠「整份存档备份到服务器 + 对账」跟账号走；百变小咪的小鱼干、流水、勋章、签到、任务
+ * 本来就以服务器为准（/api/zmw，按 a:账号 / d:设备号分开；登录时游客钱包并进账号），所以存档同步那一大块不用搬，只搬账号这层：
+ *  · 切换账号：这台设备上登录过的账号点一下就换、不输密码（换走时留下的登录凭证，服务器那边一年不用 / 改过密码就失效，失效了点了再登录一次）；
+ *    最后一行「其他账号」→ 登录框，登录成功才整个换过去，中途关掉还是原来的账号；「管理」把某个账号从清单里移除；最底下「退出账号」。
+ *    没有拱猪的「玩家号」（百变小咪没有对外的号），也不列游客号：游客的小鱼干登录时已经并进账号了。
+ *  · 退出账号先问一句；退出、切换之前都等手上没确认的小鱼干加减落定，落不了（断网）就先不动，免得那几笔丢了。
+ *  · 登录过的账号突然没了登录（登录过期 / 在别的页面退了）：回到主页面时提醒一次「账号已退出」+ 重新登录。
+ * 换号的先后（同拱猪 swapTo）：①小鱼干落定 → ②拿到对方能用的会话（失效了才请他登录）→ ③一口气换掉会话 + 这个账号自己的名字头像 / 单机存档 / 联机房间，刷新。
+ * 前两步哪步不成都原地不动。只在主页面换（打着牌、在房间里都不换）。 */
+(function (root) {
+  'use strict';
+  if (/[?&]zmacct=0\b/.test(location.search)) return;
+  const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const AUTH_URL = (root.ZMACCT_URL || (LOCAL ? 'http://127.0.0.1:8789' : 'https://zircon-urge.fly.dev')) + '/api/auth';
+  const LIST = 'zm.acct.list';   // 本机：[{ o: 'a:账号号', nick, av, mail, rt, prof, game, room }]；rt 只留给「换走了的」账号，正在用的那个在 site.auth 里
+  const CUR = 'zm.acct.cur';     // 本机：现在（上次）登录着的是谁；自己点退出时清掉。打开时没登录、这里却还记着 = 登录掉了
+  const SWAP = 'zm.acct.swap';   // 另开着的标签页看到它变了就刷新
+  const OK = 'zmacct.swok';      // sessionStorage：刷新后露一下换成了谁
+  const KEEP = { prof: 'zm.profile.v1', game: 'zm.game.v1', room: 'zhamao.online.v1' };   // 跟着账号走的本机东西：名字头像、单机没打完的那局、联机房间
+  const INK = '#1d1b18';
+
+  const A = () => root.SiteAuth || null;
+  const W = () => root.ZhamaoWallet || null;
+  const ls = {
+    get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* 满了 / 无痕 */ } },
+    del: (k) => { try { localStorage.removeItem(k); } catch (_) { /* */ } },
+  };
+  const J = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const user = () => { const a = A(); return a && a.isLoggedIn && a.isLoggedIn() && a.getUser ? a.getUser() : null; };
+  const owner = () => { const u = user(); const id = u && (u.accountId || u.id); return id ? 'a:' + id : ''; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ── 清单 ──
+  const list = () => { const l = J(ls.get(LIST), []); return (Array.isArray(l) ? l : []).filter((x) => x && /^a:./.test(x.o || '')); };
+  const putList = (l) => ls.set(LIST, JSON.stringify(l.slice(-8)));
+  const upsert = (l, x) => { const i = l.findIndex((y) => y.o === x.o), n = l.slice(); if (i < 0) n.push(x); else n[i] = Object.assign({}, n[i], x); return n; };
+  function face() {
+    const p = J(ls.get(KEEP.prof), {}), u = user();
+    return { nick: p.nick || (u && u.nick) || '', av: p.avatar || '', mail: (u && u.email) || '' };
+  }
+  // 登录着的随手记进清单（名字、头像、邮箱）：以后登录掉了、或者换走了，清单里还认得他
+  function note() {
+    const o = owner(); if (!o || frozen) return;
+    if (ls.get(CUR) !== o) ls.set(CUR, o);
+    const l = list(), x = Object.assign({ o }, face()), y = l.find((q) => q.o === o);
+    if (!y || ['nick', 'av', 'mail'].some((k) => y[k] !== x[k])) putList(upsert(l, x));
+  }
+  const avSvg = (id) => { const G = root.GongzhuAvatars; return id && G && G.byId && G.byId[id] ? G.byId[id].svg : ''; };
+  const faceHtml = (x) => avSvg(x.av) || esc(String(x.nick || x.mail || '我').slice(0, 1));
+  const label = (x) => x.nick || (x.mail ? x.mail.split('@')[0] : '') || '小咪玩家';
+  const mailHint = (m) => { if (!m) return ''; const [a, b] = m.split('@'); return (a.length <= 2 ? a : a.slice(0, 2) + '…') + (b ? '@' + b : ''); };
+
+  // ── 换号前后 ──
+  const atHome = () => { const c = document.getElementById('zmCover'); return !!c && !c.hidden; };
+  // 小鱼干没确认的加减落定了没有（最多等 8 秒；没有钱包就当落定）
+  async function settled() {
+    const w = W(); if (!w || !w.idle) return true;
+    for (let t = Date.now(); Date.now() - t < 8000; await wait(250)) if (w.idle()) return true;
+    return false;
+  }
+  async function post(url, body, head) {
+    const ac = root.AbortController ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), 15000);
+    try {
+      const res = await fetch(url, Object.assign({ method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, head || {}), body: JSON.stringify(body || {}) }, ac ? { signal: ac.signal } : {}));
+      return { s: res.status, j: await res.json().catch(() => ({})) };
+    } finally { clearTimeout(tm); }
+  }
+  // 用留下的凭证换一对新的。回话半路丢了再要一次：旧票 30 秒内重放，服务器回同一对
+  const renew = (rt) => { const f = () => post(AUTH_URL + '?action=refresh', { refreshToken: rt }); return f().catch(() => wait(600).then(f)); };
+  const dropSession = (tok) => { if (tok) post(AUTH_URL + '?action=logout', {}, { Authorization: 'Bearer ' + tok }).catch(() => {}); };
+
+  let swapping = false, frozen = false, outing = false;
+  /* 换到 o；got = 刚在登录框里登上的会话。结果：'ok'（马上刷新）/ 'same' / 'login'（要登录）/ 'net' / 'busy' */
+  async function swapTo(o, got) {
+    if (swapping || frozen || outing || !atHome()) return 'busy';
+    swapping = true;
+    try { return await swap0(o, got); } catch (_) { return 'net'; } finally { swapping = false; }
+  }
+  async function swap0(o, got) {
+    const a = A(), me = owner();
+    if (!a || !a.swapSession) return 'busy';
+    if (o === me) { if (got) dropSession(got.token); return 'same'; }
+    let s = got || null, t = list().find((x) => x.o === o) || { o };
+    if (s) putList(upsert(list(), { o, rt: s.refreshToken || '', nick: t.nick || (s.user && s.user.nick) || '', mail: (s.user && s.user.email) || '' }));   // 登上了却没换成（断网）：凭证先留着，下次点一下就行
+    if (!(await settled())) return 'net';
+    if (!s) {
+      if (!t.rt) return 'login';
+      const r = await renew(t.rt);
+      if (r.s === 401) { putList(upsert(list(), { o, rt: '' })); return 'login'; }
+      if (r.s !== 200 || !r.j.token || !r.j.user || 'a:' + r.j.user.accountId !== o) return 'net';
+      s = r.j;
+      putList(upsert(list(), { o, rt: s.refreshToken || '', mail: s.user.email || '' }));   // 旧票已经作废：新的马上写回
+    }
+    await a.idle();
+    if (owner() !== me || frozen || !atHome()) return 'busy';
+    if (!(await settled())) return 'net';
+    // ── 从这里到刷新不再等任何东西 ──
+    frozen = true;
+    t = list().find((x) => x.o === o) || t;
+    let l = list();
+    if (me) l = upsert(l, Object.assign({ o: me, rt: (a.getRefreshToken && a.getRefreshToken()) || '' }, face(), { prof: ls.get(KEEP.prof), game: ls.get(KEEP.game), room: ls.get(KEEP.room) }));
+    l = upsert(l, { o, rt: '', prof: null, game: null, room: null });   // 换过去以后，凭证在 site.auth 里轮换，这里不留旧的
+    putList(l);
+    const nick = t.nick || (s.user && s.user.nick) || '';
+    const prof = t.prof || (nick || t.av ? JSON.stringify({ nick, avatar: t.av || 'cat' }) : null);
+    if (prof) ls.set(KEEP.prof, prof); else ls.del(KEEP.prof);   // 这台设备上还没玩过的账号：名字跟账号走，头像照默认的
+    ['game', 'room'].forEach((k) => { if (t[k]) ls.set(KEEP[k], t[k]); else ls.del(KEEP[k]); });
+    a.swapSession(s, null);
+    if (nick) ls.set('gs.nick.v1', nick);
+    ls.set(CUR, o);
+    ls.set(SWAP, String(Date.now()));
+    try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
+    location.reload();
+    return 'ok';
+  }
+  function drop(o) {
+    const x = list().find((y) => y.o === o);
+    if (!x || o === owner()) return;
+    putList(list().filter((y) => y.o !== o));
+    if (x.rt) renew(x.rt).then((r) => { if (r.s === 200 && r.j.token) dropSession(r.j.token); }).catch(() => {});   // 凭证顺手吊销
+  }
+  // 别的标签页换了账号：这一页手里还是上一个账号的，马上停笔、刷新
+  root.addEventListener('storage', (e) => { if (e.key !== SWAP || !e.newValue || frozen) return; frozen = true; setTimeout(() => location.reload(), 200); });
+
+  // ── 界面 ──
+  const sv = (p, w) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (w || 1.7) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  const IC = { chev: sv('<path d="m9.5 6 6 6-6 6"/>'), x: sv('<path d="M7 7l10 10M17 7 7 17"/>'), ok: sv('<path d="m6.5 12.5 3.8 3.8 7.4-8.3"/>', 2.6), plus: sv('<path d="M12 6v12M6 12h12"/>', 1.9) };
+  const css = document.createElement('style');
+  css.textContent = `
+.zmac-mask { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgba(29,27,24,.38); font-family: 'ZM Serif', 'Songti SC', 'Noto Serif SC', serif; animation: zmacFade .16s ease-out both; }
+@keyframes zmacFade { from { opacity: 0; } }
+@keyframes zmacPop { from { transform: scale(.94); opacity: 0; } }
+.zmac-card, .zmac-cf { position: relative; box-sizing: border-box; border-radius: 18px; border: 1.5px solid ${INK}; box-shadow: 0 3px 0 ${INK}; background: #fffdf8; color: ${INK}; animation: zmacPop .22s cubic-bezier(.3,.8,.4,1); }
+.zmac-card { width: min(320px, 100%); padding: 22px 14px 14px; }
+.zmac h2 { margin: 0 0 14px; font: 700 19px/1.3 inherit; font-family: inherit; letter-spacing: .08em; text-align: center; }
+.zmac-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1.5px solid ${INK}; background: #fffdf8; color: ${INK}; display: grid; place-items: center; cursor: pointer; }
+.zmac-x::before { content: ''; position: absolute; inset: -8px; }
+.zmac-x svg { width: 20px; height: 20px; }
+.zmac-ed { position: absolute; top: 12px; left: 14px; height: 32px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 14px; color: rgba(29,27,24,.62); cursor: pointer; }
+.zmac-list { max-height: calc(100vh - 150px); overflow-x: hidden; overflow-y: auto; }
+.zmac-row { appearance: none; border: 1.5px solid transparent; background: none; font: inherit; color: inherit; text-align: left; width: 100%; display: grid; grid-template-columns: 46px 1fr 24px; align-items: center; gap: 12px; padding: 8px 12px 8px 10px; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zmac-row + .zmac-row { margin-top: 4px; }
+.zmac-row:active { background: #ebe5d8; }
+.zmac-row.is-now { border-color: ${INK}; background: #f7f1e4; cursor: default; }
+.zmac-row > i, .zmac-cf > i { border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; font-style: normal; font-weight: 700; box-sizing: border-box; }
+.zmac-row > i { width: 46px; height: 46px; font-size: 18px; }
+.zmac-row > i svg, .zmac-cf > i svg { width: 100%; height: 100%; display: block; }
+.zmac-row.is-add > i { border-style: dashed; border-color: rgba(29,27,24,.45); background: none; color: rgba(29,27,24,.7); }
+.zmac-row.is-add > i svg { width: 24px; height: 24px; }
+.zmac-row b { display: block; font-size: 16px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zmac-row small { display: block; font-size: 12px; line-height: 1.4; color: rgba(29,27,24,.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zmac-row > em { width: 24px; height: 24px; border-radius: 50%; background: ${INK}; color: #fffdf8; display: grid; place-items: center; }
+.zmac-row > em svg { width: 17px; height: 17px; }
+.zmac-row > svg { width: 18px; height: 18px; color: rgba(29,27,24,.4); justify-self: center; }
+.zmac-row .zmac-rm { font-weight: 400; justify-self: end; white-space: nowrap; font-size: 13px; line-height: 26px; padding: 0 11px; border-radius: 13px; border: 1.3px solid #b4392c; color: #b4392c; }
+.zmac.is-ed .zmac-row { grid-template-columns: 46px 1fr auto; }
+.zmac.is-ed .zmac-row:is(.is-now, .is-add) { opacity: .4; pointer-events: none; }
+.zmac-out { display: block; margin: 10px auto 0; padding: 8px 18px; border: 0; background: none; font: inherit; font-size: 14px; color: rgba(29,27,24,.55); cursor: pointer; }
+.zmac.is-ed .zmac-out, .zmac.is-busy .zmac-out { opacity: .4; pointer-events: none; }
+.zmac.is-busy .zmac-row, .zmac.is-busy .zmac-x, .zmac.is-busy .zmac-ed { pointer-events: none; }
+.zmac.is-busy .zmac-row:not(.is-go) { opacity: .45; }
+.zmac-row > u { width: 20px; height: 20px; justify-self: center; border-radius: 50%; border: 2.2px solid rgba(29,27,24,.18); border-top-color: ${INK}; box-sizing: border-box; animation: zmacSpin .8s linear infinite; }
+@keyframes zmacSpin { to { transform: rotate(1turn); } }
+.zmac-cf { width: min(300px, 100%); padding: 24px 18px 18px; text-align: center; }
+.zmac-cf > i { width: 76px; height: 76px; margin: 0 auto 12px; font-size: 28px; }
+.zmac-cf > b { display: block; font-size: 19px; line-height: 1.4; }
+.zmac-cf > p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.6; color: rgba(29,27,24,.62); }
+.zmac-ra { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.zmac-ra button { appearance: none; height: 42px; border-radius: 999px; border: 1.5px solid ${INK}; background: #fffdf8; color: ${INK}; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
+.zmac-ra button.is-pri { background: ${INK}; color: #fffdf8; }
+.zmac-ra button:active { transform: translateY(1px); }
+.zmac-done { background: rgba(29,27,24,.18); transition: opacity .25s; }
+.zmac-done .zmac-cf { width: auto; min-width: 190px; padding: 22px 26px 18px; }
+.zmac-done.is-off { opacity: 0; }
+/* 登录框：换到某个认识的账号时，顶上露他的头像 + 名字 */
+.zmac-to { display: flex; flex-direction: column; align-items: center; margin: -4px 0 14px; color: ${INK}; font-family: 'ZM Serif', 'Songti SC', 'Noto Serif SC', serif; }
+.zmac-to i { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; box-sizing: border-box; font-style: normal; font-weight: 700; font-size: 24px; }
+.zmac-to i svg { width: 100%; height: 100%; display: block; }
+.zmac-to b { margin-top: 8px; font-size: 17px; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .zmac-mask, .zmac-card, .zmac-cf { animation: none; } }
+`;
+  document.head.appendChild(css);
+
+  const q = (s, r) => (r || document).querySelector(s);
+  const layer = (html, cls) => { const m = document.createElement('div'); m.className = 'zmac-mask ' + (cls || ''); m.innerHTML = html; document.body.appendChild(m); return m; };
+  const netNote = () => { if (root.ZhamaoNetCard) root.ZhamaoNetCard('off', '网络不可用，请稍后再试'); };
+  let box = null;
+  const shut = () => { if (box) { box.remove(); box = null; } };
+
+  function rows(ed) {
+    const me = owner(), l = list(), cur = l.find((x) => x.o === me) || (me ? Object.assign({ o: me }, face()) : null);
+    const all = (cur ? [Object.assign({ now: 1 }, cur)] : []).concat(l.filter((x) => x.o !== me));
+    return all.map((x) => '<button type="button" class="zmac-row' + (x.now ? ' is-now' : '') + '" data-o="' + esc(x.o) + '"' + (x.now ? ' aria-current="true"' : '') + '><i>' + faceHtml(x) + '</i><span><b>' + esc(label(x)) + '</b>' + (x.mail ? '<small>' + esc(mailHint(x.mail)) + '</small>' : '') + '</span>' +
+      (x.now ? '<em>' + IC.ok + '</em>' : ed ? '<strong class="zmac-rm">移除</strong>' : IC.chev) + '</button>').join('') +
+      '<button type="button" class="zmac-row is-add" data-o=""><i>' + IC.plus + '</i><span><b>其他账号</b></span></button>';
+  }
+  function open(ed, quiet) {
+    shut(); note();
+    const more = list().filter((x) => x.o !== owner()).length > 0; ed = !!ed && more;
+    const m = box = layer('<div class="zmac-card" role="dialog" aria-label="切换账号"><h2>切换账号</h2>' + (more ? '<button type="button" class="zmac-ed" data-ed>' + (ed ? '完成' : '管理') + '</button>' : '') +
+      '<button type="button" class="zmac-x" data-x aria-label="关闭">' + IC.x + '</button><div class="zmac-list">' + rows(ed) + '</div>' + (user() ? '<button type="button" class="zmac-out" data-out>退出账号</button>' : '') + '</div>', 'zmac' + (ed ? ' is-ed' : ''));
+    if (quiet) { m.style.animation = 'none'; q('.zmac-card', m).style.animation = 'none'; }
+    m.addEventListener('click', (e) => {
+      if (m.classList.contains('is-busy')) return;
+      if (e.target === m || e.target.closest('[data-x]')) { shut(); return; }
+      if (e.target.closest('[data-out]')) { shut(); askOut(); return; }
+      if (e.target.closest('[data-ed]')) { open(!ed, true); return; }
+      const b = e.target.closest('[data-o]'); if (!b) return;
+      if (!b.dataset.o) { shut(); signIn(null); return; }
+      const x = list().find((y) => y.o === b.dataset.o);
+      if (ed) { if (x && x.o !== owner()) remove(x); return; }
+      if (!x || x.o === owner()) { shut(); return; }
+      go(x, b);
+    });
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !m.classList.contains('is-busy')) shut(); });
+    const f = q('.zmac-row', m); if (f) f.focus({ preventScroll: true });
+  }
+  const spin = (b) => { const m = box; if (!m || !b) return; m.classList.add('is-busy'); b.classList.add('is-go'); [...b.children].slice(2).forEach((c) => c.remove()); b.insertAdjacentHTML('beforeend', '<u role="status" aria-label="正在切换"></u>'); };
+  async function go(x, b) {
+    if (!x.rt) { shut(); signIn(x); return; }
+    spin(b);
+    end(await swapTo(x.o), x);
+  }
+  function end(r, x) {
+    if (r === 'ok') return;   // 页面马上刷新，转圈留着
+    shut();
+    if (r === 'login') signIn(x); else if (r === 'net') netNote();
+  }
+  function remove(x) {
+    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="移除账号"><i>' + faceHtml(x) + '</i><b>移除「' + esc(label(x)) + '」？</b><p>小鱼干和战绩还在账号里，下次登录就回来</p>' +
+      '<div class="zmac-ra"><button type="button" data-no>取消</button><button type="button" class="is-pri" data-yes>移除</button></div></div>');
+    m.addEventListener('click', (e) => {
+      const y = e.target.closest('[data-yes]');
+      if (!y && e.target !== m && !e.target.closest('[data-no]')) return;
+      m.remove();
+      if (y) { drop(x.o); open(true, true); }
+    });
+  }
+
+  /* 登录框（x = 清单里要重新登录的那个；null = 其他账号）。登录着：登上了整个换过去，现在的账号原样留着；
+   * 没登录（游客）：就是平常的登录，游客的小鱼干照旧并进账号 */
+  function signIn(x) {
+    const a = A(); if (!a || !a.openLogin) return;
+    const P = root.ZhamaoProfile;
+    if (P && P.login) P.login(); else a.openLogin();   // 走档案那条：登录框没登上时补小咪卡
+    if (!user()) return;
+    a.takeover = async (d) => {
+      a.takeover = null;
+      const o = 'a:' + d.user.accountId, ov = q('#sa-overlay');
+      if (ov) ov.classList.remove('open');
+      open(); const b = [...box.querySelectorAll('[data-o]')].find((y) => y.dataset.o === o) || q('.is-add', box); spin(b);
+      const r = await swapTo(o, d);
+      end(r, x);
+      return r === 'ok' ? new Promise(() => {}) : { ok: r === 'same', error: 'network' };
+    };
+    let n = 0;
+    const iv = setInterval(() => {
+      const ov = q('#sa-overlay'), t = q('#sa-title');
+      if (!ov || !ov.classList.contains('open')) { if (++n > 100) { clearInterval(iv); a.takeover = null; } return; }
+      clearInterval(iv);
+      const t0 = t ? t.textContent : '';
+      if (t) t.textContent = '切换账号';
+      if (x && t) {
+        t.insertAdjacentHTML('afterend', '<div class="zmac-to"><i>' + faceHtml(x) + '</i><b>' + esc(label(x)) + '</b></div>');
+        const mail = q('#sa-email'); if (mail && x.mail) mail.value = x.mail;
+      }
+      const mo = new MutationObserver(() => {
+        if (ov.classList.contains('open')) return;
+        mo.disconnect(); a.takeover = null;
+        const h = q('.zmac-to', ov); if (h) h.remove();
+        if (t && t.textContent === '切换账号') t.textContent = t0;
+      });
+      mo.observe(ov, { attributes: true, attributeFilter: ['class'] });
+    }, 50);
+  }
+
+  // ── 退出账号：先问一句，小鱼干落定了才退 ──
+  function askOut() {
+    if (!user() || outing || swapping || frozen) return;
+    const x = Object.assign({ o: owner() }, face());
+    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="退出账号"><i>' + faceHtml(x) + '</i><b>退出账号？</b><p>小鱼干和战绩都在账号里，登录就回来</p>' +
+      '<div class="zmac-ra"><button type="button" data-no>取消</button><button type="button" class="is-pri" data-yes>退出</button></div></div>');
+    m.addEventListener('click', async (e) => {
+      const y = e.target.closest('[data-yes]');
+      if (!y && e.target !== m && !e.target.closest('[data-no]')) return;
+      m.remove();
+      if (!y) return;
+      outing = true;
+      const ok = await settled();
+      if (!ok) { outing = false; netNote(); return; }
+      putList(list().filter((z) => z.o !== x.o));   // 自己点的退出：从清单里拿掉，也不再提醒「账号已退出」
+      ls.del(CUR);
+      try { await Promise.race([A().logout(), wait(6000)]); } catch (_) { /* */ }
+      outing = false;
+    });
+  }
+  // 档案层是 z-index 70，这一层 80 盖在上面
+  // 档案里原来的「退出」（data-logout）、菜单里的「切换账号」都先到这里（捕获阶段，原来的处理不再跑）
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-logout]');
+    if (!b || b.closest('.zmac-mask')) return;
+    e.stopPropagation(); e.preventDefault();
+    askOut();
+  }, true);
+
+  // ── 登录掉了：回到主页面提醒一次 ──
+  function lapsed() {
+    const o = ls.get(CUR);
+    if (!o || user()) return null;
+    return list().find((x) => x.o === o) || { o };
+  }
+  function askRelogin() {
+    const x = lapsed(); if (!x) return;
+    ls.del(CUR);   // 只提醒这一次；清单里他还在，点他就能登回来
+    if (root.ZhamaoNetCard) root.ZhamaoNetCard('user', '账号已退出', null, { label: '重新登录', icon: 'user', on: () => { setTimeout(() => signIn(x), 60); } });
+  }
+
+  // 换好了、页面刷新后：露一下是谁，自己收
+  function done() {
+    let k = ''; try { k = sessionStorage.getItem(OK); sessionStorage.removeItem(OK); } catch (_) { /* */ }
+    if (!k || !user()) return;
+    const x = Object.assign({ o: owner() }, face()), m = layer('<div class="zmac-cf" role="status"><i>' + faceHtml(x) + '</i><b>' + esc(label(x)) + '</b><p>已切换账号</p></div>', 'zmac-done');
+    const off = () => { m.classList.add('is-off'); setTimeout(() => m.remove(), 260); };
+    const t = setTimeout(off, 1500);
+    m.addEventListener('click', () => { clearTimeout(t); off(); });
+  }
+
+  function boot() {
+    const a = A();
+    if (a && a.onChange) a.onChange(() => { if (user()) note(); });
+    note();
+    if (lapsed()) {
+      // 等主页面露出来、开场加载走完再提醒
+      let n = 0;
+      const iv = setInterval(() => {
+        const c = document.getElementById('zmCover');
+        if (++n > 120 || user()) { clearInterval(iv); return; }
+        if (atHome() && !c.classList.contains('is-loading') && !q('#zmDialogMask:not([hidden])') && !q('#sa-overlay.open')) { clearInterval(iv); setTimeout(askRelogin, 600); }
+      }, 500);
+    }
+    setTimeout(done, 900);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  root.ZhamaoSw = { open: () => open(), list, to: swapTo, drop, logout: askOut, lapsed };
+})(window);
