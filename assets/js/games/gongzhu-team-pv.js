@@ -106,6 +106,8 @@
 }
 @media (max-width: 349px) { .gztm-sb { column-gap: 9px; } .gztm-sb > span { gap: 4px; } }
 
+.gztm-on .gz-lead { font-size: calc(var(--th) * 1.05 * var(--lds, 1)); }   /* 桌心的大花色：见 roomy */
+
 /* ───── 每局结算：上面是记分牌 + 山坡，下面两栏各两个人 ───── */
 .gz-dialog.has-rd.is-tmrd { --bh: 126px; --aw: 46px; --cw: 86px; --pw: 60px; --pr: 118px; --wi: 30px; }   /* 头像 / 一队两个人 / 猪多宽；--pr = 猪离两边最近到哪，免得压到人；--wi = 脚下那条道两头各收进去多少 */
 .gz-dialog.has-rd.is-tmrd > h2 { padding-bottom: 0; }
@@ -416,11 +418,28 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     });
     hit.forEach((k) => { clearTimeout(k._dim); k.classList.add('is-dim'); k._dim = setTimeout(() => k.classList.remove('is-dim'), 1080); });
   }
+  /* 矮屏上对家和我出的牌挨得近，压到桌心那颗大花色（2026-12-26 用户问：花色调小，还是别的缩小？）→ 两样都让一点，花色始终露全：
+   * 出的牌先缩（一般最多缩到和手牌一样大，最矮的屏再小一点），花色也缩一点。牌的大小按「我吃的牌挤到第二行、桌心最矮」那时算好，一局里不变；花色跟着当时的空走 */
+  const INK = .386 * 1.05, RIM = 7;   // 大花色从正中到最远那头有多高（按牌高算，四种花色里最高的 ♠）；离牌边至少留几像素（赢的那张外面还有 2px 红圈）
+  let k0 = 0, u0 = 0;
+  function roomy() {
+    const app = tb.app, c = app.querySelector('.gz-center'), st = app.style, H = c.clientHeight;
+    if (!app.classList.contains('gztm-on')) { if (k0) { st.removeProperty('--tu'); st.removeProperty('--lds'); k0 = 0; } return; }
+    if (!H) return;
+    const u = parseFloat(st.getPropertyValue('--u')) || 56, max = innerWidth <= innerHeight ? 1.2 : 1, row = Math.min(34, Math.max(22, u * .48)) * 1.4 + 8;
+    const full = H + (app.querySelector('.gz-table').classList.contains('is-me-spill') ? row : 0);
+    const th = Math.min((full * .96 - RIM * 2) / (2 + INK * 1.8), ((full - row) * .96 - RIM * 2) / (2 + INK));   // 平时花色至少九成大；挤到第二行时至少五成
+    const k = Math.max(.84, Math.min(max, Math.floor(th / 1.44 / u * 50) / 50));
+    if (u !== u0 || Math.abs(k - k0) > .03) { k0 = k; u0 = u; if (k < max) st.setProperty('--tu', 'calc(var(--u) * ' + k + ')'); else st.removeProperty('--tu'); }
+    const a = c.querySelector('.gz-slot-2'), b = c.querySelector('.gz-slot-0'), gap = b.offsetTop - a.offsetTop - a.offsetHeight;
+    st.setProperty('--lds', gap > 0 ? Math.max(.25, Math.min(1, (gap / 2 - RIM) / (INK * a.offsetHeight))).toFixed(3) : 1);
+  }
   const later = () => { if (!raf) raf = requestAnimationFrame(paint); };
   // B：{ app, seats, bar（左上那一格）, match(), scores() }
   function table(B) {
     const m = B.match(), on = !!(m && m.team);
     B.app.classList.toggle('gztm-on', on);
+    if (tb) roomy();
     if (!on) return;
     if (!tb) {
       tb = B;
@@ -432,6 +451,9 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       board.addEventListener('click', B.scores);
       const ob = new MutationObserver(later);
       B.seats.forEach((el) => ob.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-v'] }));
+      const ro = root.ResizeObserver && new ResizeObserver(roomy);
+      if (ro) ['.gz-center', '.gz-slot-0'].forEach((q) => ro.observe(B.app.querySelector(q)));   // 桌心变高变矮、牌面大小变了
+      roomy();
       new MutationObserver((l) => l.forEach((x) => x.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('gz-fxpop')) yieldTo(n); }))).observe(B.app, { childList: true });
     }
     B.seats.forEach((el, s) => {
