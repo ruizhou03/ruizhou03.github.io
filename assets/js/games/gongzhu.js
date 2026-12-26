@@ -7286,6 +7286,7 @@
     noticeEl.innerHTML = '<div class="gz-dialog gz-sub is-cf' + (n.self ? ' is-note' : '') + '" role="alertdialog" aria-modal="true" tabindex="-1">' + noticeArt(n.kind) + '<h2>' + esc(n.title) + '</h2>' +
       (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-ok>知道了</button></div>') + '</div>';
     noticeEl.hidden = false;
+    els.app.classList.toggle('is-ntup', !!document.querySelector('body > .gzmp.is-on'));   // 整页开着：把提示抬到它上面（gongzhu-me-pv.css）
     POP.dress(noticeEl.firstChild, NOTICE_SKY[n.kind] || 'day');
     if (els.mask.hidden) pauseClock();
     clearTimeout(notice.t);
@@ -7295,7 +7296,7 @@
   function closeNotice() {
     if (!noticeEl || noticeEl.hidden) return;
     clearTimeout(notice.t);
-    noticeEl.hidden = true; noticeEl.innerHTML = '';
+    noticeEl.hidden = true; noticeEl.innerHTML = ''; els.app.classList.remove('is-ntup');
     if (els.mask.hidden && (!subMask || subMask.hidden)) resumeClock();
     pumpNotice();
   }
