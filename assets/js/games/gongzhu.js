@@ -622,7 +622,7 @@
   function drawBots(tier) {
     const A = window.GongzhuAvatars;
     if (!A) return null;
-    const P = tierPool(tier || settings.tier), names = P.nicks.slice(), faces = P.faces.slice();
+    const P = tierPool(tier || settings.tier), me = soloMe().nick.trim(), names = P.nicks.filter((n) => n !== me), faces = P.faces.slice();   // 我也叫「贝塔」：不再来一个同名的（联机早就这样，2026-12-26 刁钻测试第十五轮）
     const take = (arr) => arr.splice((Math.random() * arr.length) | 0, 1)[0];
     return [1, 2, 3].map(() => ({ nick: take(names), avatar: take(faces) }));
   }
