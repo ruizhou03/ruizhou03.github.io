@@ -14,7 +14,7 @@
    "/assets/css/gongzhu-rim-pv.css": "6ee1b084aa6a",
    "/assets/css/gongzhu-room-pv.css": "786891e022c5",
    "/assets/css/gongzhu-shop-pv.css": "e4d9459633b0",
-   "/assets/css/gongzhu.css": "1b454350546e",
+   "/assets/css/gongzhu.css": "5208ad4fdfd7",
    "/assets/css/main.css": "14beb6282b9a",
    "/assets/css/site-nav.css": "a9e4cd8afc91",
    "/assets/css/zircon-icons.css": "fd63de4c35de",
@@ -26,7 +26,7 @@
    "/assets/icons/zircon-ui.svg": "c39c01ab5b3a",
    "/assets/js/auth/auth.js": "a2a7e5da179c",
    "/assets/js/games-shell/game-fresh.js": "b11bb47229b8",
-   "/assets/js/games/gongzhu-acct-pv.js": "d2a0b47b258b",
+   "/assets/js/games/gongzhu-acct-pv.js": "db33e8cae0e2",
    "/assets/js/games/gongzhu-ai-worker.js": "f0b8216822c6",
    "/assets/js/games/gongzhu-ai.js": "9da55604c0a5",
    "/assets/js/games/gongzhu-day-pv.js": "eebf9c45b942",
@@ -35,7 +35,7 @@
    "/assets/js/games/gongzhu-flow.js": "55b43f3cce1c",
    "/assets/js/games/gongzhu-host-pv.js": "3be9bbda9640",
    "/assets/js/games/gongzhu-hub-pv.js": "a251283b14b5",
-   "/assets/js/games/gongzhu-id-pv.js": "10ad2beab784",
+   "/assets/js/games/gongzhu-id-pv.js": "2da30eb4a343",
    "/assets/js/games/gongzhu-new-pv.js": "ce27248d7123",
    "/assets/js/games/gongzhu-old.js": "df180713b631",
    "/assets/js/games/gongzhu-pig.js": "002f8cd8dc46",
@@ -52,7 +52,7 @@
    "/assets/js/games/gongzhu-shop-pv.js": "65eb33c09f36",
    "/assets/js/games/gongzhu-sw-pv.js": "34b7565a9943",
    "/assets/js/games/gongzhu-team-pv.js": "a8e159974d37",
-   "/assets/js/games/min/gongzhu.min.js": "99bfe402a08b",
+   "/assets/js/games/min/gongzhu.min.js": "607beba0b97f",
    "/assets/js/offline/offline.js": "b9b6e48ca85a",
    "/assets/js/zircon-icons.js": "f856354a7fba"
   },
@@ -84,7 +84,7 @@
    "/assets/js/games/gongzhu-track.js": "b7f06ae14a90",
    "/assets/js/games/gongzhu-tutorial.js": "8d53913b3f5d",
    "/assets/js/games/gongzhu-v2net.js": "5b32ccc45a83",
-   "/assets/js/games/gongzhu.js": "07a2367a2f0f"
+   "/assets/js/games/gongzhu.js": "c954cf7b1b2c"
   }
  }
 }
