@@ -9722,7 +9722,9 @@
     await wait(Acct.who, 4000);
     bump(0.5);
     if (sess) {
-      const r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) || movedAway(e) ? 'gone' : null)), sleep(sess.code === code ? 12000 : 4000).then(() => null)]);   // 回自己坐着的房间：NET.once 会自己再试几次，等它
+      let r = await Promise.race([NET.once(sess.code, sess.token, sess.code !== code).then((x) => (x && x.state ? x : null), (e) => (roomGone(e) || movedAway(e) ? 'gone' : null)), sleep(sess.code === code ? 12000 : 4000).then(() => null)]);   // 回自己坐着的房间：NET.once 会自己再试几次，等它
+      // 座位已经没了（在另一台设备上点了离开）、房间还在：点的是链接，就当新来的照常坐进去，别停在主页面说「你已离开房间」。被房主请离的照旧先说一声（2026-12-26 刁钻测试第二十三轮）
+      if (r && r.state && !r.state.kicked && !r.state.spectator && !(r.state.players || []).some((p) => p.id === r.state.me && !p.left)) r = 'gone';
       if (r === 'gone') { NET.clearSession(sess.token); sess = null; }
       else if (sess.code === code) {   // 就是我还坐着的那个房间：接回去；「回到主页面」时替我开的托管收回来
         if (!r) { out('连不上服务器，过一会儿再试'); return; }
