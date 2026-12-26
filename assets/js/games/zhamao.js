@@ -142,12 +142,38 @@
   /* 兜底（2026-11-18 用户）：离开超过半小时，这局就算结束了——不再挂小黄点 / 「接着打上一局」、联机也不再自动接回那个房间。
    * 「离开」从最后一次存档算起：每步都存、切后台 / 关页面 / 回主页面也会存一次，所以就是「最后一次还在玩」的时候 */
   const STALE_MS = 30 * 60 * 1000;
+  /* 同一局开在两个窗口（2026-12-26 刁钻测试第十九轮，同拱猪）：以存档为准，只许往前走。以前旧窗口点「继续」就退回去，等于看过牌再打一遍；
+   * 关掉旧窗口时还把旧的盖回去，打完结算过的局又冒出「继续」。
+   * more = 同一局，那边打得更远；done = 同一局，那边已经打完（打完留个记号，不再整个删掉）；other = 那边后来另开了一局 */
+  const gidOf = (wt) => (wt && (wt.gid || wt.tid)) || '';
+  function elsewhere() {
+    const id = gidOf(game.wt), d = id && !game.fin ? readJSON(STORE_KEY) : null;
+    if (!d) return '';
+    if (d.done) return d.done === id ? 'done' : '';
+    if (!d.state) return '';
+    if (gidOf(d.wt) === id) return d.state.seq > game.state.seq ? 'more' : '';
+    return game.kept && d.t > game.kept ? 'other' : '';
+  }
+  // 这一页手里的旧了：接上那边打到的地方；那边已经打完就回主页面。换了 = true
+  function catchUp() {
+    if (SHOW || !game || game.tutorial || game.online || game.stale || window.__zmFrozen || !els.cover.hidden) return false;
+    const at = elsewhere();
+    if (at !== 'more' && at !== 'done') return false;
+    game.stale = true;
+    const d = loadSaved();
+    if (d) { resumeGame(d); busy = true; } else showCover();
+    return true;
+  }
   function save() {
     if (SHOW || !game || game.tutorial || game.online || game.stale || window.__zmFrozen) return;   // __zmFrozen：zhamao-acct.js 换账号、刚把别人的存档摆进去等刷新——这一页手里的局是上一个账号的，不许再写回去
+    const at = elsewhere();
+    if (at === 'more' || at === 'done') return;
     if (WAL && WAL.book) WAL.book(game);   // 名次一定下来先记一笔：最后那下动画还没演完就关了网页，下次打开照样结算
-    if (game.state.phase === 'over') { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ } return; }
+    if (game.state.phase === 'over') { game.fin = true; if (at !== 'other') writeJSON(STORE_KEY, { v: VERSION, t: Date.now(), done: gidOf(game.wt) || 1 }); return; }
+    if (at === 'other') return;
     const back = game.pov ? game.state.n - game.pov : 0;   // 观战时桌子是转过的：存回我自己坐在 0 号的样子
-    writeJSON(STORE_KEY, { v: VERSION, t: Date.now(), state: rotState(game.state, back), bots: rotSeats(game.bots, back), tiers: rotSeats(game.tiers, back), openKits: game.openKits ? Array.from(game.openKits) : [], hl: game.hl || null, wt: game.wt || null });   // 火眼露在牌堆里的那几只也存上
+    game.kept = Date.now();
+    writeJSON(STORE_KEY, { v: VERSION, t: game.kept, state: rotState(game.state, back), bots: rotSeats(game.bots, back), tiers: rotSeats(game.tiers, back), openKits: game.openKits ? Array.from(game.openKits) : [], hl: game.hl || null, wt: game.wt || null });   // 火眼露在牌堆里的那几只也存上
   }
   function loadSaved() {
     const d = readJSON(STORE_KEY);
@@ -3321,6 +3347,7 @@
     const s = game.state;
     const H = game.spectator ? -1 : 0;   // 底下那家是我自己（-1：底下坐的是被看的机器猫，它的每一步都交给机器猫）
     if (game.favorPre != null && s.phase !== 'react' && s.phase !== 'give') { game.favorPre = null; selected = []; }   // 索要合一：索要被别人作废了，挑好的那张作罢
+    if (catchUp()) return;
     save();
     clearReactTimer();
     reactOpen = false;
@@ -7559,7 +7586,6 @@
       showCoach(msgs, endTutorial);
       return;
     }
-    try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ }
     bgm('menu');   // 结算页算游戏外：接上丁（一局结束时先淡出，皇冠彩纸放完、排行榜出来再起）
     // 组队：赢的队两个人都算赢，不排个人名次——还是一列（赢的队 / 输的队）；其余用领奖台
     if (team) {
@@ -8137,7 +8163,7 @@
       // 点小咪：Z 泡泡破掉、抬头睁眼，眨两下又睡回去（2026-11-14 用户）
       const cat = d.querySelector('.zm-pause-cat');
       cat.addEventListener('click', () => napWake(cat));
-      d.querySelector('[data-go]').addEventListener('click', () => { closeDialog(); renderAll(); schedule(260, step); });
+      d.querySelector('[data-go]').addEventListener('click', () => { if (catchUp()) return; closeDialog(); renderAll(); schedule(260, step); });
       d.querySelector('[data-home]').addEventListener('click', () => { closeDialog(); showCover(); });
     });
   }
@@ -8149,15 +8175,30 @@
     if (online && NET) NET.writeSession({ code: online.code, token: online.token });   // 联机：刷新「最后还在」的时间
   }
   window.addEventListener('pagehide', markAway);
+  // 点回这个窗口、碰到牌桌：先看那边是不是已经打到前面去了。这一下点按只用来接上，不当成出牌
+  window.addEventListener('focus', () => { if (els.mask.hidden) catchUp(); });
+  window.addEventListener('pointerdown', () => {
+    if (!els.mask.hidden || !catchUp()) return;
+    const eat = (e) => { e.stopPropagation(); e.preventDefault(); };
+    window.addEventListener('click', eat, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', eat, true), 500);
+  }, true);
+  // 两个窗口并排都开着：另一个窗口接过去打了，这边停在暂停页，不替我超时出牌
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORE_KEY || !e.newValue || document.hasFocus() || !canPause(true) || game.stale) return;
+    const d = readJSON(STORE_KEY);
+    if (d && (d.done || gidOf(d.wt)) === gidOf(game.wt)) pauseGame();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) markAway();
     else if (hiddenAt && Date.now() - hiddenAt >= STALE_MS && game && !game.tutorial && !game.online && els.cover.hidden) {
       // 页面一直开着、人走开超过半小时：这局结束，回主页面（不再留「接着打」）
       hiddenAt = 0;
+      const at = elsewhere();
       closeDialog();
       showCover();
       game.stale = true;   // 这局作废：之后还在半路的动画 / 回调都不许再把它存回去
-      try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ }
+      if (!at) { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* 无痕 */ } }   // 别的窗口正打着的不动
       coverResume();
       return;
     }
@@ -8182,7 +8223,7 @@
   let social = null;
   // 联机里屏蔽了谁：记在这个标签页里，刷新 / 手机收回页面再打开还算（照拱猪，2026-12-26）
   const MUTE_KEY = 'zmnet.muted.v1';
-  const mutedIds = new Set((() => { try { return JSON.parse(sessionStorage.getItem(MUTE_KEY)) || []; } catch (_) { return []; } })());
+  const mutedIds = new Set((() => { try { const a = JSON.parse(sessionStorage.getItem(MUTE_KEY)); return Array.isArray(a) ? a : []; } catch (_) { return []; } })());
   const keepMuted = () => { try { sessionStorage.setItem(MUTE_KEY, JSON.stringify([...mutedIds].slice(-30))); } catch (_) {} };
   /* 长轮询带回来的互动：第一次只记下序号（不重放进房间前的）；我自己发的本机已经画过了 */
   // 断网 / 锁屏回来，不把攒下的互动一起放；切到别的标签页时扔的也不放（动画会停在半路，切回来一起落下）。照拱猪，2026-12-26
@@ -8666,6 +8707,7 @@
     game = { state: d.state, bots: d.bots, tiers: d.tiers, tutorial: false, fastOut: !d.state.alive[0], openKits: new Set(d.openKits || []), kitShown: new Set(d.openKits || []) };
     if (HL) HL.restore(game, d.hl);
     if (d.wt && (d.wt.tid || d.wt.gid)) game.wt = d.wt;   // 这局的小鱼干门票（结算用）
+    game.kept = d.t;
     if (WAL && WAL.resume) WAL.resume(game);   // 开局时没连上、票还没要到：接着要
     game.bots[0] = { nick: profile.nick, avatar: profile.avatar };
     els.cover.hidden = true;
@@ -8921,10 +8963,11 @@
 
   /* 第一次点「单机」：问不问走新手教程（2026-11-20 用户：原来那个纯文字框不好看，在三版里挑甲）——
    * 插画弹层：上面主页那只炸弹猫 + 挥着的逗猫棒，下面两张「牌」当按钮：直接开（爪印）/ 跟我学（翻开的书，发暖金光），不写说明句 */
-  const tutSeen = () => { try { return !TUT || !!localStorage.getItem(TUT_KEY); } catch (_) { return true; } };
+  let tutAsked = false;   // 手机存满、记号存不进去：这次打开问过就算，不然点「直接开」又弹回来，永远开不了局（2026-12-26 刁钻测试第十九轮）
+  const tutSeen = () => { try { return !TUT || tutAsked || !!localStorage.getItem(TUT_KEY); } catch (_) { return true; } };
   function soloStart(go) {
     if (tutSeen()) { (go || newGame)(); return; }
-    const skip = () => { try { localStorage.setItem(TUT_KEY, '1'); } catch (_) { /* */ } if (go) { closeDialog(); go(); } else newGame(); };
+    const skip = () => { tutAsked = true; try { localStorage.setItem(TUT_KEY, '1'); } catch (_) { /* */ } if (go) { closeDialog(); go(); } else newGame(); };
     const book = '<svg viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS.tutorial + '</svg>';
     openDialog('<div class="zm-tutask-art">' + ART.hero() + '</div>' +
       '<div class="zm-tutask-cards">' +

@@ -62,7 +62,18 @@
     // 开局道具挑选状态（2026-11-28 用户加必有索要 / 跳过 / 抽底：和必有作废同一做法）
     const PICK0 = () => ({ counter: false, x2: false, role: null, nope: false, swap: false, favor: false, skip: false, bottom: false });
     const D0 = () => ({ delta: 0, log: [], own: { felt: ['paper'], back: ['navy'], frame: ['none'], fx: ['none'] }, use: { felt: 'paper', back: 'navy', frame: 'none', fx: 'none' }, pick: PICK0(), day: null });
-    let d = (() => { try { return Object.assign(D0(), JSON.parse(ls.get(DATA)) || {}); } catch (_) { return D0(); } })();
+    // 存坏了的那几项换回默认的，不然整张开局单出不来（2026-12-26 刁钻测试第十九轮）
+    const like = (a, b) => a == null || (b != null && typeof a === typeof b && Array.isArray(a) === Array.isArray(b));
+    const mend = (z, x) => {
+      const o = Object.assign({}, z, x);
+      for (const k in z) {
+        if (!like(z[k], o[k])) o[k] = z[k];
+        else if (z[k] && typeof z[k] === 'object' && !Array.isArray(z[k])) o[k] = mend(z[k], o[k]);
+      }
+      return o;
+    };
+    const load = (raw) => { let x = null; try { x = JSON.parse(raw); } catch (_) { /* 坏的当没有 */ } return mend(D0(), like({}, x) ? x : {}); };
+    let d = load(ls.get(DATA));
     const save = () => ls.set(DATA, JSON.stringify(d));
     const FRAMES_NOW = ['none', 'fishbone', 'bell', 'qinghua', 'ears'];   // 下架的头像框：用着的退回「无」
     if (d.own && d.own.frame) d.own.frame = d.own.frame.filter((x) => FRAMES_NOW.includes(x));
@@ -1527,7 +1538,7 @@
     // 另一个标签页改了本机这份（挑的道具、装扮、流水）：这边跟上，别拿旧的盖回去（2026-11-28 第三步）
     root.addEventListener('storage', (e) => {
       if (e.key !== DATA || !e.newValue) return;
-      try { const nd = Object.assign(D0(), JSON.parse(e.newValue) || {}); Object.keys(d).forEach((k) => { delete d[k]; }); Object.assign(d, nd); } catch (_) { return; }
+      const nd = load(e.newValue); Object.keys(d).forEach((k) => { delete d[k]; }); Object.assign(d, nd);
       try { paintBal(); repaintPicks(); if (BETA) applyLook(); } catch (_) { /* */ }
     });
     flushTops();   // 余额变了：开局道具里买不起的跟着灰 / 亮

@@ -197,15 +197,21 @@
   window.addEventListener('online', () => flushLeaves());
   flushLeaves(new URLSearchParams(location.search).get('room'));
 
+  /* 浏览器不让存东西（手机设成「阻止所有 Cookie」）时公用的那份回 null，服务器不收没有设备号的人，开房、进房一律「操作未成功」：
+   * 这一页自己起一个用着，记在 window.name 上：刷新还在，坐回原来的位子，关掉就没了（2026-12-26 刁钻测试第二十六轮） */
+  let didMem = '';
   function deviceId() {
-    if (window.GamesShell && GamesShell.Identity && GamesShell.Identity.getDeviceId) return GamesShell.Identity.getDeviceId();
     let did = null;
-    try { did = localStorage.getItem('gs.did.v1'); } catch (_) { /* ignore */ }
-    if (!did) {
-      did = 'd-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
-      try { localStorage.setItem('gs.did.v1', did); } catch (_) { /* ignore */ }
+    try {
+      if (window.GamesShell && GamesShell.Identity && GamesShell.Identity.getDeviceId) did = GamesShell.Identity.getDeviceId();
+      else did = localStorage.getItem('gs.did.v1');
+    } catch (_) { /* ignore */ }
+    if (typeof did === 'string' && did.trim().length >= 6) return did;   // 太短的服务器也不收
+    if (!didMem) {
+      didMem = (/^gsdid:(d-[a-z\d-]{8,40})$/.exec(window.name) || [])[1] || 'd-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
+      if (!did) try { localStorage.setItem('gs.did.v1', didMem); } catch (_) { window.name = 'gsdid:' + didMem; }
     }
-    return did;
+    return didMem;
   }
 
   /* 从一段话里认出 4 位房号：前后带字、空格、标点、整条链接，或者全角数字都行；认不出回 ''（2026-12-26 刁钻测试） */

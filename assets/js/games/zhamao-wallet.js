@@ -244,7 +244,8 @@
   /* durable（内测记账 / 买外观 / 看广告领的；2026-11-28 第三步：去掉「记不上就记本机账」那条退路）：这一笔同时存进本机的待发单 zm.wallet.q，
    * 服务器回了才删；这次没发成（网一直不通、关了网页）下次打开游戏接着发，同一个号服务器只认一次 */
   const DQ = 'zm.wallet.q';
-  const dqList = () => { try { const l = JSON.parse(ls.get(DQ)); return Array.isArray(l) ? l : []; } catch (_) { return []; } };
+  const objs = (l) => (Array.isArray(l) ? l.filter((x) => x && typeof x === 'object') : []);   // 存坏了的单子：坏的那几条不要，别把整页带垮
+  const dqList = () => { try { return objs(JSON.parse(ls.get(DQ))); } catch (_) { return []; } };
   const dqDel = (id) => ls.set(DQ, JSON.stringify(dqList().filter((x) => x.id !== id)));
   const dqPut = (x) => ls.set(DQ, JSON.stringify(dqList().filter((y) => y.id !== x.id).concat([x]).slice(-30)));
   let dqDone = false;
@@ -930,7 +931,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
 
   // ── 没结算成的单机局（网断了）：存在本机，下次打开游戏补上 ──
   const PEND = 'zm.wallet.pending';
-  const pendList = () => { try { return JSON.parse(ls.get(PEND)) || []; } catch (_) { return []; } };
+  const pendList = () => { try { return objs(JSON.parse(ls.get(PEND))); } catch (_) { return []; } };
   const pkey = (x) => x.tid || (x.need && x.need.gid) || '';
   /* 每一笔记着是谁打的（who），只有他登录着才补。以前不分人：老张断网打完一局就关了，在「拱猪」里换成小李再打开——
    * 票扣过的那局服务器说「不是你的票」，老张的结算就没了；票没扣上的那局，门票和输赢全记到小李头上（2026-12-26 刁钻测试第十五轮）。
@@ -938,7 +939,8 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   const anon = () => ls.get('gs.did.anon.v1') || '';
   const myPend = (x) => !x.who || x.who === who() || (loggedIn() && x.who === 'd:' + anon());
   const pendAll = (l) => ls.set(PEND, JSON.stringify(l));
-  const PEND_KEEP = 60, PEND_MS = 7 * 864e5 - 3600e3;   // 原来只留 10 局、11 小时：飞机上断网连打十几局、或者第二天才回来，前面的就不算了（2026-12-26 刁钻测试第十八轮）。服务器的票留 7 天
+  const PEND_KEEP = 60, PEND_MS = 60 * 864e5;   // 原来只留 10 局、11 小时：飞机上断网连打十几局、或者第二天才回来，前面的就不算了（2026-12-26 刁钻测试第十八轮）。服务器的票留 7 天
+  // 我自己的不看日期，过没过期由服务器说：手机没电重开、钟慢了几天时打的，对准以后这局不能作废（第十九轮）。60 天只用来清别人留在这台手机上的
   function keepPending(body) { const l = pendList().filter((x) => pkey(x) !== pkey(body)); l.push(Object.assign({ t: Date.now(), who: who() }, body)); pendAll(l.slice(-PEND_KEEP)); }
   const unkeep = (key) => pendAll(pendList().filter((x) => pkey(x) !== key));
   // 这一页自己正在结的那几局（票号 / 局号）：补结算先别碰，等它自己有了结果再说
@@ -960,7 +962,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   function soonRetry() { if (soonT || soonI >= SOON.length) return; soonT = setTimeout(() => { soonT = 0; retryPending(); }, SOON[soonI++]); }
   function retryPending() {
     lastRetry = Date.now();
-    const all = pendList().filter((x) => Date.now() - (x.t || 0) < PEND_MS), l = all.filter((x) => myPend(x) && !stLive.has(pkey(x)));
+    const all = pendList().filter((x) => myPend(x) || Date.now() - (x.t || 0) < PEND_MS), l = all.filter((x) => myPend(x) && !stLive.has(pkey(x)));
     pendAll(all);
     // 刷新过：没结成的那几局本机估的数补回待确认单（不然补结算之前余额显示的是打之前的数）
     if (state && state.bal != null) { let ch = false; l.forEach((x) => { const key = pkey(x); if (key && x.d && !stPend.has(key)) { stPend.set(key, addPend({ d: x.d }, true)); ch = true; } }); if (ch) emit(true); }   // 当场摆上：以前只改了数、没重画，断网打赢再刷新，左上角倒回打之前（2026-12-26 刁钻测试第十八轮）
