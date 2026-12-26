@@ -7415,6 +7415,12 @@
     document.head.appendChild(css);
   }
 
+  // 商店、房主、头像框这几份是开着页面再加载的，断一下浏览器不会自己重试：补着要，最多 3 次（以前断一次就没有商店，要刷新才回来，2026-12-26 刁钻测试）
+  function addJs(js, n = 0) {
+    js.onerror = () => { if (n > 2) return; setTimeout(() => { const x = document.createElement('script'); x.src = js.src.replace(/&gzr=\d$/, '') + '&gzr=' + (n + 1); x.onload = js.onload; addJs(x, n + 1); }, (n + 1) * 800); };
+    document.head.appendChild(js);
+  }
+
   /* 预览模块（?gzhost=）：按需加载，拿到的是一组读状态 / 发动作 / 画弹框的接口，不直接碰这里的变量 */
   function loadHostPv() {
     const v = '?v=' + (window.GZ_BUILD || VERSION);
@@ -7437,7 +7443,7 @@
       });
       if (online && online.st) { hostPv.onState(online.st); if (online.st.phase === 'lobby') hostPv.lobby(online.st); else renderOnlineBadges(); }
     };
-    document.head.appendChild(js);
+    addJs(js);
   }
 
   /* 商店 / 会员 —— 2026-12-12 起预览，12-13 用户说上线：默认加载，?gzshop=0 不加载。方案文档见项目记忆 gongzhu-shop。
@@ -7459,7 +7465,7 @@
       myVt: () => { const st = online && online.st; const me = st && !st.spectator && st.players.find((p) => p.id === st.me); return me ? (Number.isInteger(me.vt) ? me.vt : -1) : null; },
       act: (a, b) => onlineAct(a, b), live: { start: showTable, stop: showStop }, card: cardHtml, skin: SKIN && SKIN.ON && { set: (id) => { const h = document.documentElement; if (h.dataset.gzcf !== id) { h.dataset.gzcf = id; reskin(); } },
         card: (c, id, cls, hand) => { const el = tableCard(c, id); el.classList.add(cls); el.classList.toggle('gz-handlike', !!hand); return el.outerHTML; } }, pig: (mood, hat) => pigHead(++pigSeq + 'sh', mood, hat) }); };
-    document.head.appendChild(js);
+    addJs(js);
   }
 
   function loadRimPv() {
@@ -7473,7 +7479,7 @@
       if (online && online.st && online.st.phase === 'lobby') rimPv.lobby(online.st);
       rimPv.sync();
     };
-    document.head.appendChild(js);
+    addJs(js);
   }
 
   /* 分享卡片（微信右上角「…」转发给朋友）：微信在转发那一刻读页面上的说明 / 链接。

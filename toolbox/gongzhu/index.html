@@ -371,20 +371,41 @@ body_class: gz-fullscreen
 <link rel="prefetch" href="/assets/js/games/gongzhu-rim-pv.js?v={{ site.time | date: '%s' }}">
 <link rel="prefetch" href="/assets/js/games/gongzhu-room-pv.js?v={{ site.time | date: '%s' }}">
 <script>window.GZ_BUILD = "{{ site.time | date: '%s' }}"; window.GZ_MIN = {{ site.data.gongzhu_min | jsonify }};</script>
+<!-- 从这里到游戏代码清单，每一份都要赶在主文件前面、先后不能乱，不能像更后面那几份一样过一会儿再补：断了就当场再要一次（gzAgain），还断就照旧缺着。
+     2026-12-26 刁钻测试：以前断一下，组队、账号就一直没有，刷新才回来 -->
+<script>
+(function () {
+  var lost = [];
+  document.addEventListener('error', function (e) {
+    var t = e.target, u = t && t.tagName === 'SCRIPT' && t.getAttribute('src') || '';
+    if (/^\/assets\/js\/(auth\/auth|games\/gongzhu-(pig2?|flow|acct-pv|id-pv|team-pv))\.js\?v=\w*$/.test(u)) lost.push(u);
+  }, true);   // 文件出错不冒泡，捕获阶段接得到
+  window.gzAgain = function () {
+    var l = lost; lost = [];
+    if (l.length) document.write(l.map(function (u) { return '<script src="' + u + '&gzr=1"><\/script>'; }).join(''));
+  };
+})();
+</script>
 <!-- 猪的形象统一 + 直进度条（2026-12-22 用户说整套上线：默认加载，?gzpigs=0 回旧，只管当前标签页）：标准猪都在这一份里，要排在最前面；没加载到时各处自动用旧图 -->
 <script>(function () { var off = /[?&]gzpigs=0/.test(location.search); try { if (/[?&]gzpigs=/.test(location.search)) sessionStorage.setItem('gzpigs.pv', off ? '0' : ''); off = sessionStorage.getItem('gzpigs.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-pig.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
+<script>gzAgain();</script>
 <!-- 猪改成和羊一样的扁平 2D（2026-12-24 用户说全部上线：默认加载，?gzpp=0 回旧，只管当前标签页）：弹窗、♠Q、送猪、进度条都用它；要排在 gongzhu-pig.js 后面，没加载到时各处自动用旧图 -->
 <script>(function () { var off = /[?&]gzpp=0/.test(location.search); try { if (/[?&]gzpp=/.test(location.search)) sessionStorage.setItem('gzpp.pv', off ? '0' : ''); off = sessionStorage.getItem('gzpp.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-pig2.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
+<script>gzAgain();</script>
 <!-- 弹窗排队（2026-12-22 用户说上线：默认加载，?gzflow=0 回旧，只管当前标签页）：自己跳出来的弹窗统一排先后，要排在账号脚本前面；没加载到时各处照旧 -->
 <script>(function () { var off = /[?&]gzflow=0/.test(location.search); try { if (/[?&]gzflow=/.test(location.search)) sessionStorage.setItem('gzflow.pv', off ? '0' : ''); off = sessionStorage.getItem('gzflow.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-flow.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
+<script>gzAgain();</script>
 <!-- 存档跟着账号走（2026-12-17 用户说上线：默认开，?gzacct=0 关；用户：玩得好好的不能突然变成新号）：全站登录（auth.js + 登录弹层 auth.html）和存档备份 gongzhu-acct-pv.js。
      ?gzacct=0 时整段不加载（template 里的东西浏览器不跑）；要排在游戏代码前面，昵称得在 gongzhu.js 读之前摆好 -->
 <template id="gz-auth-tpl">{% include auth.html %}</template>
-<script>if (!/[?&]gzacct=0/.test(location.search)) document.write('<script src="/assets/js/auth/auth.js?v=' + window.GZ_BUILD + '"><\/script>' + document.getElementById('gz-auth-tpl').innerHTML + '<script src="/assets/js/games/gongzhu-acct-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<script>if (!/[?&]gzacct=0/.test(location.search)) document.write('<script src="/assets/js/auth/auth.js?v=' + window.GZ_BUILD + '"><\/script><script>gzAgain();<\/script>' + document.getElementById('gz-auth-tpl').innerHTML + '<script src="/assets/js/games/gongzhu-acct-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<script>gzAgain();</script>
 <!-- 新手限时任务 + 今日任务「账号」栏（2026-12-22 用户说上线：默认加载，?gznb=0 关）；拱猪号 + 密码登录等其余界面仍是预览（?gzid=b，文件里自己分） -->
 <script>try { if (!/[?&]gzacct=0/.test(location.search) && (!/[?&]gznb=0/.test(location.search) || /[?&]gzid=b/.test(location.search) || localStorage.getItem('gzid.pv') === 'b')) document.write('<script src="/assets/js/games/gongzhu-id-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); else if (/[?&]gzid=0/.test(location.search)) localStorage.removeItem('gzid.pv'); } catch (e) {}</script>
+<script>gzAgain();</script>
 <!-- 组队玩法 + 主页面左右滑的玩法牌（2026-12-25 用户说上线：默认加载，?gzteam=0 关，只管当前标签页）：要排在游戏代码前面，gongzhu.js 一上来就看有没有它；没加载到时主页面和牌局照旧只有经典 -->
 <script>(function () { var off = /[?&]gzteam=0/.test(location.search); try { if (/[?&]gzteam=/.test(location.search)) sessionStorage.setItem('gzteam.pv', off ? '0' : ''); off = sessionStorage.getItem('gzteam.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-team-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
+<script>gzAgain();</script>
 <!-- 游戏代码清单（顺序就是执行顺序）。type 不认识，浏览器不会自己下、不会执行；由下面那段按情况写出真正的 <script>：
      · 平时（和本机预览）：照这份清单一个个下源文件；
      · 线上（?gzfast=0 除外）：改下一份合并压缩版（下面 text/gz-min 那个，scripts/build-gongzhu-min.mjs 照这份清单生成，
