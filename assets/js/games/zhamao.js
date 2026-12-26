@@ -7834,8 +7834,8 @@
     const base = T('ui.restart.note', '这一局就放弃了');
     if (!WAL || !game || game.tutorial || game.online) return base;
     const old = game.wt && game.wt.tid && !game.wt.done && !game.wt.est ? game.wt.price : 0, nx = WAL.price(settings.tier, curMode(), soloN());
-    return old ? T('ui.restart.paid', '这一局就放弃了，门票 {a} 小鱼干不退；新的一局再交 {b}。', { a: old.toLocaleString('en-US'), b: nx.toLocaleString('en-US') })
-      : T('ui.restart.paid2', '这一局就放弃了；新的一局要交门票 {b} 小鱼干。', { b: nx.toLocaleString('en-US') });
+    return old ? T('ui.restart.paid', '这一局就放弃了，门票 {a} 金币不退；新的一局再交 {b}。', { a: old.toLocaleString('en-US'), b: nx.toLocaleString('en-US') })
+      : T('ui.restart.paid2', '这一局就放弃了；新的一局要交门票 {b} 金币。', { b: nx.toLocaleString('en-US') });
   }
   function menuAct(k) {
     closeMenu();
@@ -11977,7 +11977,7 @@
   if (WAL) WAL.onNoScore = (g) => {
     if (g !== game) return;
     if (g.wt && g.wt.short) { shortAbort(g); return; }
-    toast(T('ui.wallet.noScore', '这局不计小鱼干（门票没扣上）'), 'cloud', 'bad');   // 2026-11-24：服务器没发票时不再悄悄白玩（只剩服务器不认这一种；连不上的会排队补扣）
+    toast(T('ui.wallet.noScore', '这局不计金币（门票没扣上）'), 'cloud', 'bad');   // 2026-11-24：服务器没发票时不再悄悄白玩（只剩服务器不认这一种；连不上的会排队补扣）
   };
   /* 服务器说余额不够扣这局门票（2026-11-27 用户：钱不够就不能开）：本机的余额对不上（别处花掉了 / 本机记的是旧的）时才会走到这里——
    * 开局不等门票（不卡开局），票回来说不够就把这局收掉：回主页面，弹和「开始」时一样的「小鱼干不够了」（里面能领救济、够了直接再开） */

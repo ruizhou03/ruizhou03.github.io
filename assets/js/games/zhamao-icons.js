@@ -10,7 +10,7 @@
  *  · ZMIC.p.名字        24×24 的线条（只有里面的 path），外面那层 svg 由各处自己的样式管（.zm-menu-ic / .zm-tool / .zm-icbtn 都是描线、不填色）
  *  · ZMIC.svg(名字, cl)  同一张，自带线宽 1.7，颜色跟着字；ZMIC.ink(名字) 固定用墨色
  *  · ZMIC.big(名字)      同一张放进 44×44 的格子（整页列表 / 任务卡），线和旁边的彩图一样细
- *  · ZMIC.fish() / ctr() / x2() / back()   彩色的：小鱼干、记牌器、×2 红印、整页左上角那个红色返回
+ *  · ZMIC.coin()（旧名 fish）/ ctr() / x2() / back()   彩色的：金币、记牌器、×2 红印、整页左上角那个红色返回
  *  · ZMIC.NAMES          名字 → 中文叫法（对照表、调试用）
  * 自己画的守百变小咪的风格：墨色 #1d1b18 描线、圆头圆角；要带「猫」的地方用爪印 / 猫耳，不借拱猪的猪鼻子。
  * 几组容易混的：「新的一局」是空心圆箭头（restart），「重试」是实心箭头（retry，网络卡用）；排行榜是领奖台（rank），战绩是走势线（stat）；
@@ -75,7 +75,7 @@
 
   const NAMES = {
     home: '回到主页面', menu: '菜单', set: '设置', rules: '规则', tut: '新手教程', me: '个人信息', acct: '切换账号', pen: '改名 / 改规则',
-    sign: '签到', task: '任务', shop: '商店', code: '兑换码', led: '小鱼干流水', stat: '战绩', medal: '勋章', rank: '排行榜', feedback: '反馈',
+    sign: '签到', task: '任务', shop: '商店', code: '兑换码', led: '金币流水', stat: '战绩', medal: '勋章', rank: '排行榜', feedback: '反馈',
     invite: '邀请 / 复制链接', qr: '二维码', exit: '返回百宝奇巧', leave: '离开 / 离开房间', kick: '请他离开',
     pause: '暂停', play: '继续', restart: '新的一局', skip: '跳过教程', ff: '直接看结果', next: '下一局', chat: '聊天', mute: '禁言', unmute: '解除禁言',
     sound: '声音', soundOff: '静音', bot: '机器猫 / 托管', unbot: '取消托管', view: '观战', seat: '换座位', nope: '作废',
@@ -90,10 +90,10 @@
   const big = (k) => wrap('0 0 44 44', 1.24, '<g transform="translate(4 4) scale(1.5)">' + (p[k] || '') + '</g>').replace(/currentColor/g, INK);
   const art = (box, h, cl) => '<svg viewBox="' + box + '"' + (cl ? ' class="' + cl + '"' : '') + ' aria-hidden="true">' + h + '</svg>';
 
-  // 小鱼干：金黄小鱼（钱包胶囊、价格、商店特效「小鱼」同一条）
-  const FISH_IN = '<path d="M3 10c4-6 11-8 17-6 3 1 5 3 6 6-1 3-3 5-6 6-6 2-13 0-17-6Z" fill="#e3a83f" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M25 10l5-5v10Z" fill="#e3a83f" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>' +
-    '<path d="M11 6.5c1.6 2 1.6 5 0 7" fill="none" stroke="' + INK + '" stroke-width="1.3" stroke-linecap="round"/><circle cx="7" cy="9" r="1.2" fill="' + INK + '"/>';
-  const fish = (cl) => art('0 0 32 20', FISH_IN, cl);
+  // 货币：金币（2026-12-26 用户定 A1 浮雕爪，替换原来的小鱼干；和 zhamao-wallet.js 的 FISH 同一枚）。fish 留作旧名
+  const COIN_IN = '<circle class="zc-b" cx="32" cy="32" r="27.4" fill="#ebbd4e"/><g class="zc-gl" fill="none" stroke="#f8e3a1" stroke-linecap="round"><path d="M15.2 24.2c1.6-5.2 5.2-9 10-10.8" stroke-width="3.6"/></g><g class="zc-d" fill="#a8731a" transform="translate(0 1.3)"><path d="M32 30.2c-5.9 0-11.3 4.9-12 9.9-.5 3.7 2.2 6.1 5.4 5.5 2.4-.4 4-1.6 6.6-1.6s4.2 1.2 6.6 1.6c3.2.6 5.9-1.8 5.4-5.5-.7-5-6.1-9.9-12-9.9Z"/><ellipse cx="19.4" cy="28.6" rx="3.7" ry="4.7" transform="rotate(-24 19.4 28.6)"/><ellipse cx="26.4" cy="20.8" rx="3.9" ry="5.1" transform="rotate(-8 26.4 20.8)"/><ellipse cx="37.6" cy="20.8" rx="3.9" ry="5.1" transform="rotate(8 37.6 20.8)"/><ellipse cx="44.6" cy="28.6" rx="3.7" ry="4.7" transform="rotate(24 44.6 28.6)"/></g><g class="zc-d" fill="#c98f27"><path d="M32 30.2c-5.9 0-11.3 4.9-12 9.9-.5 3.7 2.2 6.1 5.4 5.5 2.4-.4 4-1.6 6.6-1.6s4.2 1.2 6.6 1.6c3.2.6 5.9-1.8 5.4-5.5-.7-5-6.1-9.9-12-9.9Z"/><ellipse cx="19.4" cy="28.6" rx="3.7" ry="4.7" transform="rotate(-24 19.4 28.6)"/><ellipse cx="26.4" cy="20.8" rx="3.9" ry="5.1" transform="rotate(-8 26.4 20.8)"/><ellipse cx="37.6" cy="20.8" rx="3.9" ry="5.1" transform="rotate(8 37.6 20.8)"/><ellipse cx="44.6" cy="28.6" rx="3.7" ry="4.7" transform="rotate(24 44.6 28.6)"/></g><g class="zc-gl" fill="#f8e3a1" opacity=".7"><ellipse cx="25.2" cy="18.6" rx="1.3" ry="1.9" transform="rotate(-8 25.2 18.6)"/><ellipse cx="36.4" cy="18.6" rx="1.3" ry="1.9" transform="rotate(8 36.4 18.6)"/><path d="M24 36.6c1.8-2.6 4.9-4.2 8-4.2" fill="none" stroke="#f8e3a1" stroke-width="1.6" stroke-linecap="round"/></g><circle class="zc-r" cx="32" cy="32" r="27.4" fill="none" stroke="#1d1b18" stroke-width="4"/>';
+  const coin = (cl) => art('3 3 58 58', COIN_IN, cl);
+  const fish = coin;
   // 记牌器：一张牌上画「正」字（2026-11-27 用户定，开局道具、联机规则牌、商店同一张）
   const ctr = (cl) => art('0 0 24 24', '<rect x="4.5" y="2.5" width="15" height="19" rx="2.2" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="1.5"/><g stroke="' + RED + '" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M8.2 7h7.6M12 7v10.3M12 11.8h3.2M8.8 11.2v6.1M7.6 17.3h8.8"/></g>', cl);
   // ×2：斜盖的小红印（领奖台、商店翻倍卡）
@@ -106,7 +106,7 @@
   // 包一层 svg、不带描线属性：给外面 CSS 管线宽 / 颜色的地方（.zm-icbtn、.zm-tool、.zm-menu-ic…）
   const bare = (k, cl) => '<svg viewBox="0 0 24 24"' + (cl ? ' class="' + cl + '"' : '') + ' aria-hidden="true">' + (p[k] || '') + '</svg>';
 
-  root.ZMIC = { p, svg, ink, big, bare, tick, fish, ctr, x2, back, NAMES, SHARED };
+  root.ZMIC = { p, svg, ink, big, bare, tick, fish, coin, ctr, x2, back, NAMES, SHARED };
   // 页面里写死的图标位（index.html 牌桌右上那排键）：<svg data-zmic="名字"> 留空，这里填上，免得 html 里再抄一份
   try { root.document.querySelectorAll('svg[data-zmic]').forEach((e) => { e.innerHTML = p[e.getAttribute('data-zmic')] || ''; }); } catch (_) { /* 不在网页里 */ }
 })(typeof window !== 'undefined' ? window : globalThis);

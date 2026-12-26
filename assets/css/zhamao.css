@@ -5,8 +5,8 @@
  * 思源宋体截成只含游戏用字（scripts/zhamao-fonts.py，加了新字要重跑；tests/zhamao-fonts.test.js 查漏字）+ Gelasio 数字（Georgia 的开源替身）。
  * 放在每个字体列表最前面，苹果 / 安卓 / 电脑一个样；页面在字体到之前不显示游戏（index.html 开头），最多等 3 秒再退回系统字体。
  * 玩家自己打的字（昵称、聊天）里不在字表的字，逐字退回后面的系统宋体 / 思源宋体 CDN */
-@font-face { font-family: 'ZM Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-400.woff2?v=81797c5167') format('woff2'); }
-@font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=b0e67b99bb') format('woff2'); }
+@font-face { font-family: 'ZM Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-400.woff2?v=0bbd0122ff') format('woff2'); }
+@font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=95195dc764') format('woff2'); }
 @font-face { font-family: 'ZM Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
 /* 层级表（2026-12-26，拱猪经验 U4）：整页、弹窗、提示、飞行动画各在固定的一档，别再随手写 70 / 120 / 2147483000。
@@ -2275,9 +2275,10 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-pod .zmw-res.is-inline { width: 62%; padding-top: 5px; border-top: 1px solid rgba(255, 253, 248, 0.45); }
 .zm-pod .zmw-res.is-inline .zmw-ln > b, .zm-pod .zmw-res.is-inline .zmw-ln > b.is-up, .zm-pod .zmw-res.is-inline .zmw-ln > b.is-down { flex-direction: column; gap: 2px; color: #fffdf8; font-size: 16px; letter-spacing: 0.02em; text-shadow: 0 1px 0 rgba(29, 27, 24, 0.18); }
 .zm-pod .zmw-res.is-inline .zmw-fish { width: 22px; height: 14px; opacity: 0.92; }
-.zm-pod .zmw-res.is-inline .zmw-fish path:nth-child(-n+2) { fill: currentColor; stroke: none; }
-.zm-pod .zmw-res.is-inline .zmw-fish path:nth-child(3) { stroke: var(--pc); }
-.zm-pod .zmw-res.is-inline .zmw-fish circle { fill: var(--pc); }
+/* 领奖台单色金币（2026-12-26 小鱼干改金币）：币身跟字色、外圈不画、爪印挖成台子底色、高光不要 */
+.zm-pod .zmw-res.is-inline .zmw-fish .zc-b, .zm-pod .zm-pay .zmw-fish .zc-b { fill: currentColor; }
+.zm-pod .zmw-res.is-inline .zmw-fish .zc-r, .zm-pod .zm-pay .zmw-fish .zc-r, .zm-pod .zmw-res.is-inline .zmw-fish .zc-gl, .zm-pod .zm-pay .zmw-fish .zc-gl { display: none; }
+.zm-pod .zmw-res.is-inline .zmw-fish .zc-d, .zm-pod .zm-pay .zmw-fish .zc-d { fill: var(--pc); }
 .zm-pod.is-p2 .blk { gap: 4px; }
 .zm-rank li > .zmw-res.is-inline { flex: none; margin-left: auto; }
 .zm-rank li > .zmw-res.is-inline .zmw-ln > b { font-size: 19px; gap: 4px; }
@@ -2314,16 +2315,11 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-pod .zm-pay.is-nil { opacity: 0.55; }
 .zm-pay .zmw-fish { width: 20px; height: 13px; flex: none; }
 .zm-pod .zm-pay { color: #fffdf8; opacity: 0.9; text-shadow: 0 1px 0 rgba(29, 27, 24, 0.16); }
-.zm-pod .zm-pay .zmw-fish path:nth-child(-n+2) { fill: currentColor; stroke: none; }
-.zm-pod .zm-pay .zmw-fish path:nth-child(3) { stroke: var(--pc); }
-.zm-pod .zm-pay .zmw-fish circle { fill: var(--pc); }
 /* 我的：不再垫奶白胶囊（2026-11-28 用户：赢得多时 +12,000 连胶囊撑出台子，选「自己的也不加底」）——和别人一样奶白字刻在台子上，
  * 只是不透明、粗一点；是不是我看名字旁的「我」章。台子左右也让出一点（领奖台两侧留白收窄），+12,000 在 375 宽的屏上也放得下 */
 .zm-pod .zmw-res.is-inline .zmw-ln > b, .zm-pod .zmw-res.is-inline .zmw-ln > b.is-up, .zm-pod .zmw-res.is-inline .zmw-ln > b.is-down {
   flex-direction: row; gap: 4px; font-size: 14px; color: #fffdf8; background: none; padding: 0; border-radius: 0; box-shadow: none; text-shadow: 0 1px 0 rgba(29, 27, 24, 0.16); white-space: nowrap; }
 .zm-pod .zmw-res.is-inline .zmw-fish { width: 20px; height: 13px; opacity: 1; flex: none; }
-.zm-pod .zmw-res.is-inline .zmw-fish path:nth-child(3) { stroke: var(--pc); }
-.zm-pod .zmw-res.is-inline .zmw-fish circle { fill: var(--pc); }
 .zm-podium { margin: 0; padding: 0 2px; gap: 6px; }
 .zm-pod.is-p2 .blk, .zm-pod.is-p3 .blk { gap: 6px; }
 /* 名单里的别人 */

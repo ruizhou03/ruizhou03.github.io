@@ -92,23 +92,23 @@
     function flushTops() {
       if (!d.topq || !d.topq.length || !known() || !W() || !W().beta) return;
       if (!(W().loggedIn && W().loggedIn())) {
-        if (Date.now() - topNagAt > 60000) { topNagAt = Date.now(); topToast('补鱼：登录站长账号后自动到账'); }
+        if (Date.now() - topNagAt > 60000) { topNagAt = Date.now(); topToast('补金币：登录站长账号后自动到账'); }
         return;
       }
       const me = (W().state && W().state() && W().state().who) || '';
       const drop = (id) => { d.topq = (d.topq || []).filter((x) => x[1] !== id); save(); };
       d.topq.slice().forEach(([n, id]) => {
         if (topBusy[id] === 1 || topBusy[id] === 'no:' + me) return; topBusy[id] = 1;
-        W().beta(n, '补鱼', 'top-' + id).then((r) => {
+        W().beta(n, '补金币', 'top-' + id).then((r) => {
           drop(id);
-          if (r && r.dup) topToast('这个补鱼链接之前已经到过账了');
-          else { d.log.unshift({ at: Date.now(), amt: n, why: '补鱼' }); d.log = d.log.slice(0, 60); save(); topToast('补鱼 +' + fmt(n) + ' 小鱼干，已到账', true); }
+          if (r && r.dup) topToast('这个补金币链接之前已经到过账了');
+          else { d.log.unshift({ at: Date.now(), amt: n, why: '补金币' }); d.log = d.log.slice(0, 60); save(); topToast('补金币 +' + fmt(n) + ' 金币，已到账', true); }
           paintBal(); if (W().nudge) W().nudge();
         }, (e) => {
           delete topBusy[id];
           const st = e && e.status;
-          if (st === 403) { topBusy[id] = 'no:' + me; topToast('这个账号不是站长，补鱼没记上'); }   // 留着：换成站长账号登录后自动再记
-          else if (st && st >= 400 && st < 500 && !e.gone) { drop(id); topToast('补鱼没记上（' + ((e.body && e.body.error) || st) + '）'); }
+          if (st === 403) { topBusy[id] = 'no:' + me; topToast('这个账号不是站长，补金币没记上'); }   // 留着：换成站长账号登录后自动再记
+          else if (st && st >= 400 && st < 500 && !e.gone) { drop(id); topToast('补金币没记上（' + ((e.body && e.body.error) || st) + '）'); }
           // 网断 / 中途换了账号：留着，下次余额变了再试（服务器同号只认一次，不会多记）
         });
       });

@@ -11,7 +11,7 @@
  *   2. 队友不写字，我和队友围同一条蓝围巾。围巾画在头像里、不单独抬高一层：吃牌时飞过去的牌要压在围巾上面（写着「队友」的小签会把牌挡掉一截）。
  *      2026-12-25 用户：对方两家也围，另一种颜色，复盘里也要一眼看出谁和谁一队 → 四个人都围，我方蓝、对方橙，凡是出现四家头像的地方都有
  *   3. 每局结算：两队站在山坡两头，中间一只猪。谁领先，猪就往对面走
- *   4. 盘终：不排名次。赢的两个人站在山头上，输的两个人在山脚当猪，底下一条每局的胜负
+ *   4. 盘终：不排名次。赢的一队站在坡顶、旁边插着旗，猪在坡下守着输的一队；下面两栏是两队的分，再下面一条是每局谁多拿、多拿几分
  *   5. 复盘按「我们队比他们队多几分」来评（gongzhu-review-ai.js 的 team）
  * 预览里还没接的：猪币（不收门票、不输不赢）、战绩 / 任务 / 勋章、联机。
  * 存档单独放一份，和平时那一盘互不影响；键名不带 gz. 开头，免得跟着账号同步。 */
@@ -90,14 +90,14 @@
 }
 
 /* ───── 每局结算：上面是记分牌 + 山坡，下面两栏各两个人 ───── */
-.gz-dialog.has-rd.is-tmrd { --bh: 122px; --aw: 47px; --cw: 88px; --pw: 64px; --pr: 125px; --gr: 134px; }   /* 头像 / 一队两个人 / 猪多宽；--pr、--gr = 猪和小签离两边最近到哪，免得压到人和分 */
+.gz-dialog.has-rd.is-tmrd { --bh: 126px; --aw: 46px; --cw: 86px; --pw: 60px; --pr: 118px; --wi: 30px; }   /* 头像 / 一队两个人 / 猪多宽；--pr = 猪离两边最近到哪，免得压到人；--wi = 脚下那条道两头各收进去多少 */
 .gz-dialog.has-rd.is-tmrd > h2 { padding-bottom: 0; }
 .gz-dialog .gztm-res.gzb { gap: 0; }
-.gz-dialog .gztm-stage { position: relative; height: var(--bh, 122px); margin: 0 -2px; }
-.gz-dialog .gztm-camp { position: absolute; bottom: 4px; width: var(--cw); display: flex; flex-wrap: wrap; justify-content: center; }
+.gz-dialog .gztm-stage { position: relative; height: var(--bh, 126px); margin: 0 -2px; }
+.gz-dialog .gztm-camp { position: absolute; z-index: 1; bottom: 6px; width: var(--cw); display: flex; flex-wrap: wrap; justify-content: center; }
 .gz-dialog .gztm-camp.is-us { left: 0; } .gz-dialog .gztm-camp.is-them { right: 0; }
 .gz-dialog .gztm-camp > p { flex: 0 0 100%; margin: 0 0 9px; text-align: center; white-space: nowrap; font: 700 13px/1.2 'GZ Serif', 'Noto Serif SC', serif; color: var(--gz-ink-mute, #6f675b); }
-.gz-dialog .gztm-camp.is-us > p { color: var(--tm); }
+.gz-dialog .gztm-camp.is-us > p { color: var(--tm); } .gz-dialog .gztm-camp.is-them > p { color: var(--to-d); }
 .gz-dialog .gztm-camp > p b { display: flex; justify-content: center; margin-top: 1px; font-size: 27px; line-height: 1; color: var(--gz-ink-mute, #6f675b); }
 .gz-dialog .gztm-camp > p b.is-long { font-size: 23px; line-height: 27px; }
 .gz-dialog .gztm-camp > p { text-shadow: 0 2px 0 #fffdf8, 0 -2px 0 #fffdf8, 2px 0 0 #fffdf8, -2px 0 0 #fffdf8, 1.500px 1.500px 0 #fffdf8, -1.500px 1.500px 0 #fffdf8, 1.500px -1.500px 0 #fffdf8, -1.500px -1.500px 0 #fffdf8; }   /* 别的桌布这里有树有山，描一圈白边才看得清 */
@@ -108,16 +108,24 @@
 .gz-dialog .gztm-camp.is-us .gztm-av > i, .gz-dialog .gztm-one.is-us .gztm-av > i { box-shadow: 0 0 0 2px #fffdf8, 0 0 0 4px var(--tm); }
 .gz-dialog .gztm-camp .gztm-av + .gztm-av { margin-left: -7px; }
 .gz-dialog .gztm-camp .gztm-av:nth-of-type(1) { z-index: 1; }
-.gz-dialog .gztm-pig { position: absolute; bottom: -1px; width: var(--pw); margin-left: calc(var(--pw) / -2); }
+.gz-dialog .gztm-camp.is-them .gztm-av > i { box-shadow: 0 0 0 2px #fffdf8, 0 0 0 4px var(--to); }
+/* 脚下那条道 = 拔河：蓝的一截归我方、另一截归对方，猪站在分界上；领先的一队那截上有箭头推着猪走，正中一面小旗是起点 */
+.gz-dialog .gztm-way { position: absolute; left: var(--wi); right: var(--wi); bottom: 1px; height: 14px; box-sizing: border-box; border: 2.500px solid #fffdf8; border-radius: 7px; overflow: hidden; background: var(--to); }
+.gz-dialog .gztm-way > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--tm); box-shadow: 1.500px 0 0 #fffdf8; } .gz-dialog .gztm-way > i.r { right: 0; background: none; box-shadow: none; }
+.gz-dialog .gztm-way u { position: absolute; top: 0; bottom: 0; width: 48px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9'%3E%3Cpath d='M4 1.500l3.500 3-3.500 3' fill='none' stroke='%23fffdf8' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 12px 9px repeat-x; }
+.gz-dialog .gztm-way.is-us u { right: 32px; -webkit-mask: linear-gradient(90deg, transparent, #000 60%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 60%, #000 88%, transparent); }
+.gz-dialog .gztm-way.is-them u { right: auto; left: 32px; transform: scaleX(-1); -webkit-mask: linear-gradient(90deg, transparent, #000 60%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 60%, #000 88%, transparent); }
+.gz-dialog .gztm-mid { position: absolute; left: 50%; bottom: 12px; width: 18px; height: 38px; margin-left: -1.500px; overflow: visible; }
+.gz-dialog .gztm-pig { position: absolute; z-index: 1; bottom: 5px; width: var(--pw); margin-left: calc(var(--pw) / -2); }
 .gz-dialog .gztm-pig svg { display: block; width: 100%; height: auto; overflow: visible; }
 .gz-dialog .gztm-pig.is-l svg { transform: scaleX(-1); }
-.gz-dialog .gztm-gap { position: absolute; bottom: 57px; transform: translateX(-50%); padding: 3px 9px 4px; border-radius: 10px; background: #fffdf8; box-shadow: 0 0 0 1.2px rgba(29, 27, 24, .22); font: 700 13px/1.15 'GZ Serif', 'Noto Serif SC', serif; white-space: nowrap; color: var(--gz-ink-mute, #6f675b); }
-.gz-dialog .gztm-gap::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 7px; height: 7px; margin-left: -3.5px; background: inherit; transform: rotate(45deg); box-shadow: 1.2px 1.2px 0 rgba(29, 27, 24, .22); }
-.gz-dialog .gztm-gap i { font-style: normal; } .gz-dialog .gztm-gap b { margin-left: 4px; font-size: 14px; }
-.gz-dialog .gztm-gap.pos { color: var(--gz-good, #3d7d4f); } .gz-dialog .gztm-gap.neg { color: var(--gz-seal, #b4392c); }
-.gz-dialog .gztm-pig.is-walk .p2-la { animation: gztm-la .32s ease-in-out infinite alternate; } .gz-dialog .gztm-pig.is-walk .p2-lb { animation: gztm-la .32s ease-in-out -.32s infinite alternate; }
-.gz-dialog .gztm-pig.is-walk .p2-la, .gz-dialog .gztm-pig.is-walk .p2-lb { transform-box: fill-box; transform-origin: 50% 0; }
-@keyframes gztm-la { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+/* 谁领先、领先几分：写全「我方领先 / 对方领先」，底色就是那一队的颜色 */
+.gz-dialog .gztm-gap { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 5px 12px 6px; border-radius: 99px; background: #8b8172; color: #fffdf8; box-shadow: 0 0 0 2px #fffdf8; font: 700 13px/1.1 'GZ Serif', 'Noto Serif SC', serif; white-space: nowrap; }
+.gz-dialog .gztm-gap.is-us { background: var(--tm); } .gz-dialog .gztm-gap.is-them { background: var(--to-d); }
+.gz-dialog .gztm-gap b { margin-left: 5px; font-size: 15px; }
+.gz-dialog .gztm-pig.is-walk .p2-la { animation: gztm-la .17s ease-in-out infinite alternate; } .gz-dialog .gztm-pig.is-walk .p2-lb { animation: gztm-la .17s ease-in-out infinite alternate-reverse; }
+.gz-dialog .gztm-pig.is-walk :is(.p2-la, .p2-lb) { transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes gztm-la { from { transform: rotate(-27deg); } to { transform: rotate(27deg); } }
 .gz-dialog .gztm-two { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 25px; padding-top: 14px; }
 .gz-dialog .gztm-two::before { content: ''; position: absolute; left: 50%; top: 14px; bottom: 4px; border-left: 1px dashed rgba(29, 27, 24, .2); }
 .gz-dialog .gztm-half { display: contents; }   /* 两栏的同一行一样高：左右两边的名字对得齐 */
@@ -135,57 +143,59 @@
 .gz-dialog .gztm-half .gz-fan { margin: 0 !important; }   /* 牌桌上红桃多了往两边伸，这里只在自己那一栏里叠紧（见 fans） */
 .gz-dialog.is-tmrd > .is-rd .cl { display: none; }   /* 天上写着两队的总分，云让开 */
 @media (max-width: 374px) {
-  .gz-dialog.has-rd.is-tmrd { --aw: 41px; --cw: 77px; --pw: 50px; --pr: 104px; --gr: 107px; }
+  .gz-dialog.has-rd.is-tmrd { --aw: 40px; --cw: 75px; --pw: 50px; --pr: 102px; --wi: 24px; }
   .gz-dialog .gztm-camp > p b { font-size: 23px; } .gz-dialog .gztm-camp > p b.is-long { font-size: 20px; }
-  .gz-dialog .gztm-gap { bottom: 48px; padding: 3px 7px 4px; } .gz-dialog .gztm-gap i { display: none; } .gz-dialog .gztm-gap b { margin: 0; }
+  .gz-dialog .gztm-gap { padding: 4px 8px 5px; font-size: 12px; } .gz-dialog .gztm-gap b { margin-left: 3px; font-size: 13.500px; }
   .gz-dialog .gztm-half .gzvn-cr { display: none; }   /* 会员标志让给名字，名字的颜色还在 */
   .gz-dialog .gztm-two { column-gap: 21px; } .gz-dialog .gztm-half .gzb-top { column-gap: 4px; } .gz-dialog .gztm-half .gzb-av { width: 21px; height: 21px; } .gz-dialog .gztm-half .gzb-d { font-size: 14px; }
 }
 
-/* ───── 盘终 ───── */
-.gz-dialog .gztm-fin .gzp-podium { display: block !important; height: auto !important; padding: 0 !important; border: 0; }
-.gz-dialog .gztm-ttl { margin: -10px 0 0; text-align: center; font: 700 27px/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .1em; text-indent: .1em; }
-.gz-dialog .gztm-fin .gzp-pod { position: relative; display: block !important; width: 100%; max-width: none !important; margin: 0 auto; }
-.gz-dialog .gztm-duo { position: relative; z-index: 1; display: flex; justify-content: center; gap: 34px; }
-.gz-dialog .gztm-one { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.gz-dialog .gztm-top .gztm-duo { padding-top: 40px; }
-.gz-dialog .gztm-top .gztm-av { width: 84px; height: 84px; }
-.gz-dialog .gztm-top .gztm-av > i { box-shadow: 0 0 0 3px #fffdf8, 0 0 0 6px #c9a96e; }
-.gz-dialog .gztm-top .is-us .gztm-av > i { box-shadow: 0 0 0 3px #fffdf8, 0 0 0 6px var(--tm); }
-.gz-dialog .gztm-flag { position: absolute; left: 50%; top: 0; width: 60px; margin-left: -4px; height: 190px; overflow: visible; z-index: 0; }
+/* ───── 盘终：一幕景 + 下面两栏（和每局结算同一套） ───── */
+.gz-dialog.is-tmfin.has-pod > .gz-dialog-body { margin: -18px -20px 0; padding: 0 20px; } .gz-dialog.is-tmfin .gz-fin.gztm-fin { padding: 0; }   /* 18 = 弹窗自己的上边距：景要顶到头 */
+.gz-dialog .gztm-fin { --sh: 262px; --ed: #cdb99b; --bk: #f4e4d3; --tr: #dcc3b0; }
+html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; } html[data-gzft='qing'] .gztm-fin { --ed: #a9b980; --bk: #dfe6c8; --tr: #b9c894; } html[data-gzft='pond'] .gztm-fin { --ed: #8fbcab; --bk: #cfe5dd; --tr: #a3cabd; } html[data-gzft='snow'] .gztm-fin { --ed: #b5cad7; --bk: #e6eef4; --tr: #bfd2de; } html[data-gzft='wheat'] .gztm-fin { --ed: #d3a651; --bk: #f3dda4; --tr: #dcb96e; }
+.gz-dialog .gztm-fin .gzp-podium { position: relative; display: block !important; height: var(--sh) !important; margin: 0 -20px !important; padding: 0 !important; border: 0; }
+.gz-dialog .gztm-fin + .gzp-front, .gz-dialog .gztm-fin .gzp-front { display: none; }
+.gz-dialog .gztm-ttl { position: absolute; z-index: 3; left: 0; right: 0; top: 20px; margin: 0; text-align: center; font: 700 30px/1.15 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .12em; text-indent: .12em; }
+.gz-dialog .gztm-land { position: absolute; left: 0; bottom: 0; width: 100%; height: 238px; overflow: visible; }
+.gz-dialog .gztm-land path { vector-effect: non-scaling-stroke; }
+.gz-dialog .is-w1 .gztm-land { transform: scaleX(-1); }
+.gz-dialog .gztm-duo { position: absolute; z-index: 2; display: flex; }
+.gz-dialog .gztm-duo .gztm-av { width: var(--aw); height: var(--aw); } .gz-dialog .gztm-duo .gztm-av + .gztm-av { margin-left: calc(var(--aw) * -.13); }
+.gz-dialog .gztm-duo .gztm-av > i { box-shadow: 0 0 0 2.500px #fffdf8, 0 0 0 5px var(--tm); } .gz-dialog .gztm-duo.is-them .gztm-av > i { box-shadow: 0 0 0 2.500px #fffdf8, 0 0 0 5px var(--to); }
+.gz-dialog .gztm-duo.is-up { --aw: 74px; bottom: 82px; } .gz-dialog .gztm-duo.is-dn { --aw: 46px; bottom: 16px; }
+.gz-dialog .is-w0 .gztm-duo.is-up { left: 34px; } .gz-dialog .is-w0 .gztm-duo.is-dn { right: 20px; }
+.gz-dialog .is-w1 .gztm-duo.is-up { right: 34px; } .gz-dialog .is-w1 .gztm-duo.is-dn { left: 20px; }
+.gz-dialog .gztm-flag { position: absolute; z-index: 1; bottom: 76px; width: 74px; height: 128px; overflow: visible; }
+.gz-dialog .is-w0 .gztm-flag { left: 160px; } .gz-dialog .is-w1 .gztm-flag { right: 160px; transform: scaleX(-1); }
 .gz-dialog .gztm-flag .fl { transform-box: fill-box; transform-origin: 0 50%; animation: gztm-wave 2.4s ease-in-out infinite; }
 @keyframes gztm-wave { 0%, 100% { transform: skewY(-3deg) scaleX(1); } 50% { transform: skewY(5deg) scaleX(.94); } }
-.gz-dialog .gztm-fin .gzp-blk.gztm-hill { position: relative; display: block !important; width: auto !important; height: 112px !important; margin: -9px -20px 0; padding: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; transform-origin: 50% 100%; }
-.gz-dialog .gztm-hill > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.gz-dialog .gztm-hill > div { position: relative; display: flex; justify-content: center; gap: 8px; padding-top: 16px; }
-.gz-dialog .gztm-hill p { width: 110px; margin: 0; text-align: center; font: 700 13.5px/1.25 'GZ Serif', 'Noto Serif SC', serif; white-space: nowrap; color: #5b4218; }
-.gz-dialog .gztm-hill p b { display: block; margin-top: 1px; font-size: 14px; color: #8a6a30; }
-.gz-dialog .gztm-hill > strong { position: relative; display: block; margin-top: 3px; text-align: center; font-size: 33px; line-height: 1; color: #5b4218; }
-.gz-dialog .gztm-foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0 6px; }
-.gz-dialog .gztm-foot .gztm-one { flex-direction: row; gap: 9px; }
-.gz-dialog .gztm-foot .gztm-av { width: 40px; height: 40px; margin: 14px 0 0 3px; }
-.gz-dialog .gztm-foot .gztm-one p, .gz-dialog .gztm-foot > strong { margin: 12px 0 0; font: 700 12.5px/1.3 'GZ Serif', 'Noto Serif SC', serif; white-space: nowrap; }
-.gz-dialog .gztm-foot .gztm-one p b { display: block; font-size: 13px; }
-.gz-dialog .gztm-foot > strong { text-align: right; color: var(--gz-ink-mute, #6f675b); } .gz-dialog .gztm-foot > strong.is-us { color: var(--tm); }
-.gz-dialog .gztm-foot > strong b { display: block; font-size: 21px; line-height: 1.05; }
-.gz-dialog .gztm-foot .neg { color: var(--gz-seal, #b4392c); } .gz-dialog .gztm-foot .pos { color: var(--gz-good, #3d7d4f); }
-.gz-dialog .gztm-foot .gz-fin-pig { width: 34px; left: 50%; margin-left: -17px; }
-.gz-dialog .gztm-road { position: relative; z-index: 1; display: flex; margin: 8px 0 0; padding-top: 11px; border-top: 1px dashed rgba(29, 27, 24, .2); }
+.gz-dialog .gztm-fin .gztm-pig { z-index: 2; bottom: 20px; width: 66px; margin: 0; } .gz-dialog .is-w0 .gztm-pig { right: 112px; } .gz-dialog .is-w1 .gztm-pig { left: 112px; }
+.gz-dialog .gztm-fin .gztm-two { padding-top: 10px; z-index: 1; }
+.gz-dialog .gztm-deco { position: absolute; bottom: 0; overflow: visible; }
+.gz-dialog .gztm-trees { position: absolute; inset: 0; } .gz-dialog .is-w1 .gztm-trees { transform: scaleX(-1); }
+.gz-dialog .gztm-conf { position: absolute; inset: 0; } .gz-dialog .gztm-conf i { position: absolute; width: 5px; height: 9px; border-radius: 1.500px; background: var(--c); transform: rotate(var(--r)); }
+.gz-dialog .gztm-fin .gztm-hd { padding-bottom: 7px; font-size: 14px; } .gz-dialog .gztm-fin .gztm-hd > b { font-size: 26px; }
+.gz-dialog .gztm-half.is-us .gztm-hd > span { color: var(--tm); } .gz-dialog .gztm-half.is-them .gztm-hd > span { color: var(--to-d); }
+.gz-dialog .gztm-road { position: relative; z-index: 1; display: flex; margin: 12px 0 0; padding-top: 12px; border-top: 1px dashed rgba(29, 27, 24, .2); }
 .gz-dialog .gztm-road > span { position: relative; flex: 1; min-width: 0; text-align: center; font: 700 13px/1.2 'GZ Serif', 'Noto Serif SC', serif; color: var(--gz-ink-mute, #6f675b); white-space: nowrap; }
 .gz-dialog .gztm-road > span + span::before { content: ''; position: absolute; right: calc(50% + 14px); width: calc(100% - 28px); top: 10px; border-top: 1.500px dashed rgba(29, 27, 24, .22); }
 .gz-dialog .gztm-road > span i { display: grid; place-items: center; box-sizing: border-box; width: 21px; height: 21px; margin: 0 auto 3px; border-radius: 50%; border: 1.500px solid #b9ae9c; background: #fffdf8; font: 700 11.500px/1 'GZ Num', 'GZ Serif', serif; }
-.gz-dialog .gztm-road > span i.up { border-color: var(--tm); background: var(--tm); color: #fffdf8; }
+.gz-dialog .gztm-road > span i.up { border-color: var(--tm); background: var(--tm); color: #fffdf8; } .gz-dialog .gztm-road > span i.dn { border-color: var(--to); background: var(--to); color: #fffdf8; }
+.gz-dialog .gztm-road > span b.up { color: var(--tm); } .gz-dialog .gztm-road > span b.dn { color: var(--to-d); }
 .gz-dialog .gztm-road.is-many > span { font-size: 10px; } .gz-dialog .gztm-road.is-many > span + span::before { right: calc(50% + 12px); width: calc(100% - 24px); }
-.gz-dialog .gztm-road .neg { color: var(--gz-seal, #b4392c); } .gz-dialog .gztm-road .pos { color: var(--gz-good, #3d7d4f); }
-@media (max-width: 374px) {   /* 小屏：输的那队总分换到下面一行；六局以上只留圈，数放不下 */
-  .gz-dialog .gztm-foot { flex-wrap: wrap; justify-content: space-evenly; row-gap: 0; }
-  .gz-dialog .gztm-foot > strong { flex: 0 0 100%; display: flex; justify-content: center; align-items: baseline; gap: 8px; margin-top: 4px; font-size: 13.500px; }
-  .gz-dialog .gztm-foot .gztm-one { gap: 6px; } .gz-dialog .gztm-foot .gztm-av { width: 34px; height: 34px; margin-left: 0; } .gz-dialog .gztm-foot .gz-fin-pig { width: 29px; margin-left: -14.500px; }
-  .gz-dialog .gztm-road { margin-top: 5px; padding-top: 8px; } .gz-dialog .gztm-road.is-many > span b { display: none; }
+.gz-dialog .gztm-fin.is-tie { --sh: 206px; } .gz-dialog .is-tie .gztm-duo.is-up { --aw: 58px; bottom: 34px; } .gz-dialog .is-tie .gztm-duo.is-us { left: 18px; } .gz-dialog .is-tie .gztm-duo.is-them { right: 18px; } .gz-dialog .is-tie .gztm-pig { left: 50%; margin-left: -33px; bottom: 36px; }
+@media (max-width: 374px) {
+  .gz-dialog .gztm-fin { --sh: 232px; } .gz-dialog .gztm-ttl { top: 18px; font-size: 27px; }
+  .gz-dialog .gztm-duo.is-up { --aw: 60px; bottom: 74px; } .gz-dialog .gztm-duo.is-dn { --aw: 38px; bottom: 15px; }
+  .gz-dialog .is-w0 .gztm-duo.is-up { left: 26px; } .gz-dialog .is-w1 .gztm-duo.is-up { right: 26px; } .gz-dialog .is-w0 .gztm-duo.is-dn { right: 16px; } .gz-dialog .is-w1 .gztm-duo.is-dn { left: 16px; }
+  .gz-dialog .gztm-flag { height: 112px; width: 64px; bottom: 70px; } .gz-dialog .is-w0 .gztm-flag { left: 130px; } .gz-dialog .is-w1 .gztm-flag { right: 130px; }
+  .gz-dialog .gztm-fin .gztm-pig { width: 54px; bottom: 19px; } .gz-dialog .is-w0 .gztm-pig { right: 92px; } .gz-dialog .is-w1 .gztm-pig { left: 92px; }
+  .gz-dialog .is-tie .gztm-duo.is-up { --aw: 48px; bottom: 30px; } .gz-dialog .is-tie .gztm-pig { margin-left: -27px; bottom: 32px; }
+  .gz-dialog .gztm-fin .gztm-hd > b { font-size: 22px; } .gz-dialog .gztm-road { margin-top: 5px; padding-top: 8px; } .gz-dialog .gztm-road.is-many > span b { display: none; }
 }
-.gz-dialog .gztm-tie .gztm-duo { gap: 9px; } .gz-dialog .gztm-tie .gztm-top .gztm-av { width: 60px; height: 60px; } .gz-dialog .gztm-tie .gztm-one:nth-child(3) { margin-left: 16px; }
-.gz-dialog .gztm-tie .gztm-hill > div { gap: 0; } .gz-dialog .gztm-tie .gztm-hill p { width: 144px; } .gz-dialog .gztm-tie .gztm-hill p b { font-size: 27px; line-height: 1.15; color: #5b4218; } .gz-dialog .gztm-fin.gztm-tie { padding-bottom: 46px; } .gz-dialog .gztm-tie .gzp-blk.gztm-hill { height: 92px !important; }
-@media (max-width: 374px) { .gz-dialog .gztm-tie .gztm-top .gztm-av { width: 50px; height: 50px; } .gz-dialog .gztm-tie .gztm-hill p { width: 122px; } }
+
+@media (max-width: 340px) { .gz-dialog .gztm-road > span { font-size: 10.500px; } }
 
 /* 「分数」弹窗顶上的两队合计 */
 .gztm-line { display: flex; margin: 0 0 12px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--gz-ink-faint, rgba(29, 27, 24, .16)); }
@@ -198,6 +208,7 @@
   document.head.appendChild(css);
 
   /* ───── 画 ───── */
+  let seq = 0;   // 玩法牌上每张图自己的裁切 id
   // 围巾（64 格，和头像同一个圆）：在下巴底下绕一圈，嘴巴都露着；左边打个结，一截尾巴垂到圆外面。外面一圈细白边，橙的围在橘猫身上、蓝的围在蓝机器人身上才分得开。
   // 结放左边：头像右下角要挂托管的小机器人，右上角是手牌数。i = 0 我方、1 对方
   const SF = [[TM, TM_D, TM_L], [TO, TO_D, TO_L]];
@@ -220,6 +231,7 @@
    * 一张牌分三层：bg 铺满（裁在牌里）、hero 主角（可以探出上沿）、fg 前景（裁在牌里），名字写在最上面；c 的主角 top 还要压在名字条上 */
   const DK = (() => { const q = /[?&]gzdeck=([abc])/.exec(location.search); try { if (q) sessionStorage.setItem('gzdeck.pv', q[1]); return (q && q[1]) || sessionStorage.getItem('gzdeck.pv') || 'a'; } catch (_) { return (q && q[1]) || 'a'; } })();
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
+  let dkN = 0;   // 渐变 / 裁切的 id，一张一个
   function cardArt(team, sheepSvg) {
     const F = (root.GongzhuPig || {}).flat;
     if (!F || !F.sit) return null;
@@ -227,7 +239,7 @@
     const g = (t, h) => '<g transform="' + t + '">' + h + '</g>', n1 = (n) => +n.toFixed(1);
     const p = (d, fill) => '<path d="' + d + '" fill="' + fill + '"/>';
     const ln = (d, w, c) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
-    const id = 'gztmd' + (++seq);
+    const id = 'gztmd' + (++dkN);
     const sky = (c0, c1) => '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c0 + '"/><stop offset=".75" stop-color="' + c1 + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>';
     const hills = (y, c0, c1) => p('M0 ' + (y + 8) + 'Q50 ' + (y - 34) + ' 110 ' + (y + 2) + 'T240 ' + (y - 14) + 'V320H0Z', c0) + p('M0 ' + (y + 42) + 'Q70 ' + (y + 6) + ' 130 ' + (y + 34) + 'T240 ' + (y + 16) + 'V320H0Z', c1);
     const pig = (mood, x, y, k, r) => g('translate(' + x + ' ' + y + ') rotate(' + (r || 0) + ') scale(' + k + ') translate(-70 -70)', F.head(mood));
@@ -387,19 +399,24 @@
 
   /* ───── 每局结算 ─────
    * B：{ last, totals, face(s), name(s) }。stage(d) 在弹窗出来以后调：猪从上一局的位置走到现在的位置，两边总分跟着滚 */
-  const av = (B, s, us) => '<span class="gztm-av" data-seat="' + s + '"><i>' + B.face(s) + '</i>' + (us ? scarf() : '') + '</span>';
+  const av = (B, s) => '<span class="gztm-av" data-seat="' + s + '"><i>' + B.face(s) + '</i>' + scarf(s % 2) + '</span>';
+  const small = (B, s) => dress(B.face(s), s % 2);   // 两栏里的小头像
   const far = (lead) => Math.tanh(lead / 420);   // −1 … 1：我们领先 = 猪往右（对方那边）走
-  const at = (k, v) => 'calc(50% + (50% - var(--' + v + ')) * ' + k.toFixed(3) + ')';
+  const at = (k) => 'calc(50% + (50% - var(--pr)) * ' + k.toFixed(3) + ')';
+  const seam = (k) => 'calc(50% + (50% + var(--wi) - var(--pr)) * ' + k.toFixed(3) + ')';   // 同一个地方，按脚下那条道的宽算
+  const sideCls = (them) => (them ? ' is-them' : ' is-us');
   const big = (n) => 'gz-num' + tone(n) + (Math.abs(n) > 999 ? ' is-long' : '');
   function bars(B) {
     const now = sums(B.totals), d = sums(B.last.scores), lead = now[0] - now[1], was = lead - d[0] + d[1];
     const walk = ((root.GongzhuPig || {}).flat || {}).walk;
     return '<div class="gzb gztm-res"><div class="gztm-stage" data-l="' + lead + '" data-l0="' + was + '">' +
-      SIDES.map((ss, i) => '<div class="gztm-camp ' + (i ? 'is-them' : 'is-us') + '"><p>' + NAME[i] + '<b class="' + big(now[i]) + '" data-n="' + now[i] + '" data-n0="' + (now[i] - d[i]) + '">' + signed(now[i]) + '</b></p>' + ss.map((s) => av(B, s, !i)).join('') + '</div>').join('') +
-      '<div class="gztm-pig" style="left:' + at(far(lead), 'pr') + '"><svg viewBox="-2 -10 160 128">' + (walk ? walk('happy') : '') + '</svg></div>' +
-      '<span class="gztm-gap' + tone(lead) + '" style="left:' + at(far(lead), 'gr') + '">' + (lead ? '<i>' + (lead > 0 ? '领先' : '落后') + '</i><b class="gz-num">' + Math.abs(lead) + '</b>' : '打平') + '</span></div>' +
+      SIDES.map((ss, i) => '<div class="gztm-camp ' + (i ? 'is-them' : 'is-us') + '"><p>' + NAME[i] + '<b class="' + big(now[i]) + '" data-n="' + now[i] + '" data-n0="' + (now[i] - d[i]) + '">' + signed(now[i]) + '</b></p>' + ss.map((s) => av(B, s)).join('') + '</div>').join('') +
+      '<span class="gztm-gap' + (lead ? sideCls(lead < 0) : '') + '">' + (lead ? NAME[lead > 0 ? 0 : 1] + '领先<b class="gz-num">' + Math.abs(lead) + '</b>' : '两队打平') + '</span>' +
+      '<svg class="gztm-mid" viewBox="0 0 16 34" aria-hidden="true"><path d="M1.500 1.500V34" stroke="#8a6a44" stroke-width="2.400" stroke-linecap="round"/><path d="M2.500 2.500L14.500 7 2.500 11.500Z" fill="#fffdf8" stroke="#8a6a44" stroke-width="1.500" stroke-linejoin="round"/></svg>' +
+      '<div class="gztm-way' + (lead ? sideCls(lead < 0) : '') + '"><i style="width:' + seam(far(lead)) + '">' + (lead > 0 ? '<u></u>' : '') + '</i>' + (lead < 0 ? '<i class="r" style="left:' + seam(far(lead)) + '"><u></u></i>' : '') + '</div>' +
+      '<div class="gztm-pig" style="left:' + at(far(lead)) + '"><svg viewBox="-2 -10 160 128">' + (walk ? walk('happy') : '') + '</svg></div></div>' +
       '<div class="gztm-two">' + SIDES.map((ss, i) => '<section class="gztm-half ' + (i ? 'is-them' : 'is-us') + '"><div class="gztm-hd"><span>本局</span><b class="gz-num' + tone(d[i]) + '">' + signed(d[i]) + '</b></div>' +
-        ss.map((s) => '<div class="gzb-row" data-seat="' + s + '"><div class="gzb-top"><span class="gzb-avw"><span class="gzb-av">' + B.face(s) + '</span></span><span class="gzb-nm"><span class="gzb-nt">' + B.name(s) + '</span></span>' +
+        ss.map((s) => '<div class="gzb-row" data-seat="' + s + '"><div class="gzb-top"><span class="gzb-avw"><span class="gzb-av">' + small(B, s) + '</span></span><span class="gzb-nm"><span class="gzb-nt">' + B.name(s) + '</span></span>' +
           '<span class="gzb-d gz-num' + tone(B.last.scores[s]) + '">' + signed(B.last.scores[s]) + '</span><span class="gz-res-caps gz-caps"></span></div></div>').join('') + '</section>').join('') + '</div></div>';
   }
   function fans(d) {
@@ -410,16 +427,19 @@
   }
   function stage(d) {
     d.classList.add('is-tmrd');
-    const st = d.querySelector('.gztm-stage'), pig = d.querySelector('.gztm-pig'), gap = d.querySelector('.gztm-gap'), a = far(+st.dataset.l0), b = far(+st.dataset.l), go = Math.abs(a - b);
+    const st = d.querySelector('.gztm-stage'), pig = d.querySelector('.gztm-pig'), gap = d.querySelector('.gztm-gap'), way = d.querySelector('.gztm-way'), a = far(+st.dataset.l0), b = far(+st.dataset.l), go = Math.abs(a - b);
     pig.classList.toggle('is-l', b < a || (b === a && +st.dataset.l < 0));
     Promise.resolve().then(() => fans(d));   // 吃牌是这之后才画上去的，等这一轮排完再量
     if (still()) return;
-    const T0 = 420, T = 520 + go * 520;
+    const px = go * (st.clientWidth / 2 - parseFloat(getComputedStyle(st).getPropertyValue('--pr'))), T0 = 420, T = Math.max(520, px / 52 * 1000);   // 每秒走 52 像素，正好是腿迈的步子
     if (go > .02) {
       pig.classList.add('is-walk');
-      pig.animate([{ left: at(a, 'pr') }, { left: at(b, 'pr') }], { duration: T, delay: T0, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'backwards' }).finished.then(() => pig.classList.remove('is-walk'), () => {});
+      const o = { duration: T, delay: T0, easing: 'cubic-bezier(.3,.12,.7,.88)', fill: 'backwards' };
+      pig.animate([{ left: at(a) }, { left: at(b) }], o).finished.then(() => pig.classList.remove('is-walk'), () => {});
+      way.querySelectorAll('i').forEach((x) => { const p = x.className === 'r' ? 'left' : 'width'; x.animate([{ [p]: seam(a) }, { [p]: seam(b) }], o); });
     }
     gap.animate([{ opacity: 0, transform: 'translate(-50%, 6px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 240, delay: T0 + T - 60, easing: 'ease-out', fill: 'backwards' });
+    way.querySelectorAll('u').forEach((x) => { x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: T0, fill: 'backwards' }); x.animate([{ backgroundPosition: '0 0' }, { backgroundPosition: '72px 0' }], { duration: 2600, delay: T0, easing: 'cubic-bezier(.3,.5,.4,1)' }); });
     d.querySelectorAll('.gztm-camp > p b').forEach((x) => {
       const n0 = +x.dataset.n0, n1 = +x.dataset.n;
       if (n0 === n1) return;
@@ -431,33 +451,49 @@
     });
   }
 
-  /* ───── 盘终：不排名次。赢的一队在山头上，输的一队在山脚当猪；打平四个人都站上去 ─────
-   * B：{ totals, losers, rounds: [[四家本局分]…], face(s), name(s), pig } */
-  const FLAG = (c, d) => '<svg class="gztm-flag" viewBox="0 0 60 190" aria-hidden="true"><path d="M4 4V190" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/><circle cx="4" cy="4" r="4" fill="#c9a96e"/><g class="fl"><path d="M5 9C20 3 34 17 56 10L50 25 56 41C34 47 20 34 5 40Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.600" stroke-linejoin="round"/><rect x="16" y="17" width="19" height="15" rx="7.500" fill="none" stroke="#fffdf8" stroke-width="2.200"/><ellipse cx="22.300" cy="24.500" rx="1.700" ry="3" fill="#fffdf8"/><ellipse cx="28.700" cy="24.500" rx="1.700" ry="3" fill="#fffdf8"/></g></svg>';
-  function road(list) {   // 每局谁多拿、多拿几分：蓝圈 = 我方赢下的那局
+  /* ───── 盘终：不排名次。左边永远是我方、右边永远是对方（和每局结算一样），赢的一队在坡顶，猪在坡下守着输的一队；打平两队站一样高 ─────
+   * B：{ totals, rounds: [[四家本局分]…], face(s), name(s) } */
+  const FLAG = (w) => { const c = w ? 'var(--to)' : 'var(--tm)', d = w ? 'var(--to-d)' : 'var(--tm-d)'; return '<svg class="gztm-flag" viewBox="0 0 74 128" aria-hidden="true"><path d="M5 5V128" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/><circle cx="5" cy="5" r="4.500" fill="#e9c66e" stroke="#a9802f" stroke-width="1.400"/><g class="fl"><path d="M7 11C25 3 42 20 70 11L62 30 70 49C42 58 25 41 7 49Z" fill="' + c + '" stroke="' + d + '" stroke-width="1.800" stroke-linejoin="round"/><rect x="21" y="20" width="25" height="19.500" rx="9.700" fill="none" stroke="#fffdf8" stroke-width="2.600"/><ellipse cx="29.300" cy="29.700" rx="2.200" ry="3.900" fill="#fffdf8"/><ellipse cx="37.700" cy="29.700" rx="2.200" ry="3.900" fill="#fffdf8"/></g></svg>'; };
+  // 地面（360 × 238，画的是我方赢：左边高、右边低；对方赢整张左右翻过来；打平两边一样高）。后面一道淡坡，前面一道白坡，坡脚直接化进下面的白地
+  const LAND = [['M0 150C60 118 130 122 190 150S300 206 360 196V238H0Z', 'M0 170C34 150 74 146 116 147 176 149 196 200 252 214 292 222 330 219 360 211'], ['M0 178C70 160 140 170 180 180S300 170 360 178V238H0Z', 'M0 198C60 188 120 192 180 197S300 190 360 198']];
+  const TREE = { s: 'M20 3c6.500 7.500 14 11.500 14 19 0 5-4.600 7.800-8.800 6.200-2.200-.8-3.600-2-5.200-4-1.600 2-3 3.200-5.200 4C10.600 29.800 6 27 6 22 6 14.500 13.500 10.500 20 3Z', h: 'M20 31C9 23 5.500 17.500 5.500 12A7.500 7.500 0 0 1 20 8.500 7.500 7.500 0 0 1 34.500 12C34.500 17.500 31 23 20 31Z' };
+  const deco = (tie) => {
+    const tr = (x, y, w, k, c) => '<svg class="gztm-deco" viewBox="0 0 40 46" style="left:' + x + '%;bottom:' + y + 'px;width:' + w + 'px"><path d="M20 22v24" stroke="' + c + '" stroke-width="4.500" stroke-linecap="round"/><path d="' + TREE[k] + '" fill="' + c + '"/></svg>';
+    const tf = (x, y, w) => '<svg class="gztm-deco" viewBox="0 0 24 12" style="left:' + x + '%;bottom:' + y + 'px;width:' + w + 'px"><path d="M4 11Q3 6 1 4M8 11Q8 4 6 1M12 11Q13 5 16 2M16 11Q18 7 22 6" fill="none" stroke="var(--ed)" stroke-width="1.800" stroke-linecap="round" opacity=".75"/></svg>';
+    return tie ? tr(35.5, 52, 24, 's', 'var(--tr)') + tr(60, 58, 18, 'h', 'var(--tr)') + tf(8, 14, 20) + tf(47, 12, 24) + tf(84, 15, 18)
+      : tr(67, 74, 27, 's', 'var(--tr)') + tr(77, 66, 20, 'h', 'var(--tr)') + tf(9, 50, 22) + tf(30, 34, 24) + tf(50, 30, 18);
+  };
+  const CONF = [[7, 44, 0], [17, 66, 1], [20, 26, 2], [44, 76, 3], [66, 80, 0], [80, 28, 1], [79, 90, 2], [88, 52, 3], [94, 104, 0], [4, 100, 2], [56, 128, 1], [84, 124, 3]];
+  const confetti = () => '<div class="gztm-conf" aria-hidden="true">' + CONF.map(([x, y, c], i) => '<i style="left:' + x + '%;top:' + y + 'px;--c:' + ['#e9c66e', 'var(--tm)', '#e58799', '#7fae8b'][c] + ';--r:' + (i * 47 % 180) + 'deg"></i>').join('') + '</div>';
+  const land2 = (tie) => { const [a, b] = LAND[tie ? 1 : 0]; return '<svg class="gztm-land" viewBox="0 0 360 238" preserveAspectRatio="none" aria-hidden="true"><path d="' + a + '" fill="var(--bk)"/><path d="' + b + 'V262H0Z" fill="#fffdf8"/><path d="' + b + '" fill="none" stroke="var(--ed)" stroke-width="3"/></svg>'; };
+  function road(list) {   // 每局谁多拿、多拿几分：圈的颜色 = 那一局赢的队
     if (list.length < 2) return '';
-    return '<div class="gztm-road' + (list.length > 6 ? ' is-many' : '') + '">' + list.map((x, i) => { const [a, b] = sums(x), d = a - b; return '<span><i' + (d > 0 ? ' class="up"' : '') + '>' + (i + 1) + '</i><b class="gz-num' + tone(d) + '">' + signed(d) + '</b></span>'; }).join('') + '</div>';
+    return '<div class="gztm-road' + (list.length > 6 ? ' is-many' : '') + '">' + list.map((x, i) => { const [a, b] = sums(x), d = a - b, c = d > 0 ? 'up' : d < 0 ? 'dn' : ''; return '<span><i class="' + c + '">' + (i + 1) + '</i><b class="gz-num ' + c + '">' + (d ? '+' + Math.abs(d) : '0') + '</b></span>'; }).join('') + '</div>';
   }
   function podium(B) {
-    const t = sums(B.totals), tie = t[0] === t[1], w = t[0] >= t[1] ? 0 : 1;
-    const one = (s) => '<div class="gztm-one' + (s % 2 ? '' : ' is-us') + '" data-seat="' + s + '">' + av(B, s, !(s % 2)) + '</div>';
-    const line = (s) => '<p><span class="gz-fin-nt">' + B.name(s) + '</span><b class="gz-num">' + signed(B.totals[s]) + '</b></p>';
-    const up = tie ? [0, 2, 1, 3] : SIDES[w];
-    return '<div class="gz-fin gz-fin-p gztm-fin' + (tie ? ' gztm-tie' : '') + '"><div class="gzp-podium"><h3 class="gztm-ttl">' + (tie ? '平局' : NAME[w] + '获胜') + '</h3>' +
-      '<div class="gzp-pod is-p1 gztm-top" style="--pc:#c9a96e">' + (tie ? '' : FLAG(w ? '#a4552f' : TM, w ? '#7d3f22' : TM_D)) + '<div class="gztm-duo">' + up.map(one).join('') + '</div>' +
-      '<div class="gzp-blk gztm-hill"><svg viewBox="0 0 360 112" preserveAspectRatio="none" aria-hidden="true"><path d="M0 112V62C30 26 62 5 120 4H240C298 5 330 26 360 62V112Z" fill="#e9cf98"/><path d="M0 62C30 26 62 5 120 4H240C298 5 330 26 360 62V70C326 34 296 13 240 12H120C64 13 34 34 0 70Z" fill="#c9a96e"/></svg>' +
-      (tie ? '<div>' + NAME.map((x) => '<p>' + x + '<b class="gz-num">' + signed(t[0]) + '</b></p>').join('') + '</div>' : '<div>' + up.map(line).join('') + '</div><strong class="gz-num">' + signed(t[w]) + '</strong>') + '</div></div></div>' +
-      (tie ? '' : '<div class="gztm-foot">' + SIDES[1 - w].map((s) => '<div class="gztm-one' + (s % 2 ? '' : ' is-us') + '" data-seat="' + s + '"><span class="gz-fin-av gztm-av"><i>' + B.face(s) + '</i>' + (s % 2 ? '' : scarf()) + B.pig + '</span><p><span class="gz-fin-nt">' + B.name(s) + '</span><b class="gz-num' + tone(B.totals[s]) + '">' + signed(B.totals[s]) + '</b></p></div>').join('') +
-        '<strong' + (w ? ' class="is-us"' : '') + '>' + NAME[1 - w] + '<b class="gz-num' + tone(t[1 - w]) + '">' + signed(t[1 - w]) + '</b></strong></div>') + road(B.rounds || []) + '</div>';
+    const t = sums(B.totals), tie = t[0] === t[1], w = t[0] >= t[1] ? 0 : 1, walk = ((root.GongzhuPig || {}).flat || {}).walk;
+    const duo = (i, up) => '<div class="gztm-duo ' + (i ? 'is-them' : 'is-us') + (up ? ' is-up' : ' is-dn') + '">' + SIDES[i].map((s) => av(B, s)).join('') + '</div>';
+    const row = (s, i) => '<div class="gzb-row" data-seat="' + s + '"><div class="gzb-top"><span class="gzb-avw"><span class="gzb-av">' + small(B, s) + '</span></span><span class="gzb-nm"><span class="gzb-nt gz-fin-nt">' + B.name(s) + '</span></span><span class="gzb-d gz-num' + tone(B.totals[s]) + '">' + signed(B.totals[s]) + '</span></div></div>';
+    return '<div class="gz-fin gz-fin-p gztm-fin ' + (tie ? 'is-tie' : 'is-w' + w) + '"><div class="gzp-podium"><h3 class="gztm-ttl">' + (tie ? '两队打平' : NAME[w] + '获胜') + '</h3>' + (tie || w ? '' : confetti()) + land2(tie) +
+      '<div class="gztm-trees">' + deco(tie) + '</div>' + (tie ? '' : FLAG(w)) + duo(0, tie || !w) + duo(1, tie || w) + '<div class="gztm-pig' + (w ? ' is-l' : '') + '"><svg viewBox="-2 -10 160 128">' + (walk ? walk('happy') : '') + '</svg></div></div>' +
+      '<div class="gztm-two">' + SIDES.map((ss, i) => '<section class="gztm-half ' + (i ? 'is-them' : 'is-us') + '"><div class="gztm-hd"><span>' + NAME[i] + '</span><b class="gz-num' + tone(t[i]) + '">' + signed(t[i]) + '</b></div>' + ss.map(row).join('') + '</section>').join('') + '</div>' + road(B.rounds || []) + '</div>';
   }
-  // 入场：山头先长出来、赢的人落上去，然后输的一队从两边走进来，最后一局一局地亮胜负
-  function finIn(d, podIn) {
-    const top = d.querySelector('.gztm-top'), ez = 'cubic-bezier(.3,.8,.4,1)';
-    if (top) podIn(top, 120);
-    d.querySelectorAll('.gztm-top .gztm-av').forEach((x, i) => x.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 440, delay: 430 + i * 90, easing: ez, fill: 'backwards' }));
-    d.querySelectorAll('.gztm-flag').forEach((x) => x.animate([{ clipPath: 'inset(100% -20px 0 -20px)' }, { clipPath: 'inset(-10px -20px 0 -20px)' }], { duration: 420, delay: 640, easing: ez, fill: 'backwards' }));
-    d.querySelectorAll('.gztm-foot > *').forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 760, easing: ez, fill: 'backwards' }));
-    d.querySelectorAll('.gztm-road > span').forEach((x, i) => x.animate([{ opacity: 0, transform: 'scaleY(.2)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 1000 + i * 90, easing: ez, fill: 'backwards' }));
+  // 入场：赢的一队落到坡顶、旗子升起来，猪从坡上走到输的一队身边，下面的分和每局分差跟着出来。返回猪走到的时刻（那时哼一声）
+  function finIn(d) {
+    const ez = 'cubic-bezier(.3,.8,.4,1)', all = (q) => d.querySelectorAll('.gztm-fin ' + q), DN = 'cubic-bezier(.33,0,.67,.33)', UP = 'cubic-bezier(.33,.67,.67,1)';
+    all('.gztm-duo.is-up .gztm-av').forEach((x, i) => x.animate([{ transform: 'translateY(-46px)', opacity: 0, easing: DN }, { transform: 'none', opacity: 1, offset: .58, easing: UP }, { transform: 'translateY(-5px)', opacity: 1, offset: .79, easing: DN }, { transform: 'none', opacity: 1 }], { duration: 520, delay: 160 + i * 110, fill: 'backwards' }));
+    all('.gztm-duo.is-dn').forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 420, easing: 'ease-out', fill: 'backwards' }));
+    all('.gztm-flag').forEach((x) => x.animate([{ clipPath: 'inset(100% -20px 0 -20px)' }, { clipPath: 'inset(-10px -20px 0 -20px)' }], { duration: 420, delay: 620, easing: ez, fill: 'backwards' }));
+    all('.gztm-conf i').forEach((x, i) => x.animate([{ opacity: 0, translate: '0 -56px', rotate: '-140deg' }, { opacity: 1, offset: .3 }, { opacity: 1, translate: '0 0', rotate: '0deg' }], { duration: 900 + i % 4 * 160, delay: 700 + i % 5 * 70, easing: 'cubic-bezier(.3,.5,.5,1)', fill: 'backwards' }));
+    all('.gztm-ttl').forEach((x) => x.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 560, easing: ez, fill: 'backwards' }));
+    all('.gztm-two').forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 760, easing: ez, fill: 'backwards' }));
+    all('.gztm-road > span').forEach((x, i) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 1000 + i * 90, easing: 'ease-out', fill: 'backwards' }));
+    const pig = d.querySelector('.gztm-fin .gztm-pig'), tie = !!d.querySelector('.gztm-fin.is-tie');
+    if (tie || still()) return 1000;
+    const s = pig.classList.contains('is-l') ? 1 : -1, T = 1350;   // 顺着坡往下走 72 像素
+    pig.classList.add('is-walk');
+    pig.animate([{ opacity: 0, transform: 'translate(' + 72 * s + 'px, -45px)' }, { opacity: 1, transform: 'translate(' + 58 * s + 'px, -38px)', offset: .16 }, { opacity: 1, transform: 'translate(' + 26 * s + 'px, -11px)', offset: .64 }, { opacity: 1, transform: 'none' }], { duration: T, delay: 760, fill: 'backwards' }).finished.then(() => pig.classList.remove('is-walk'), () => {});
+    return 760 + T;
   }
   const line = (totals) => '<div class="gztm-line">' + sums(totals).map((n, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + NAME[i] + '<b class="gz-num' + tone(n) + '">' + signed(n) + '</b></span>').join('') + '</div>';
 

@@ -243,10 +243,13 @@
   }
 
   // ── 画 ──
-  const FISH = '<svg class="zmw-fish" viewBox="0 0 32 20" aria-hidden="true"><path d="M3 10c4-6 11-8 17-6 3 1 5 3 6 6-1 3-3 5-6 6-6 2-13 0-17-6Z" fill="#e3a83f" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"/><path d="M25 10l5-5v10Z" fill="#e3a83f" stroke="#1d1b18" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 6.5c1.6 2 1.6 5 0 7" fill="none" stroke="#1d1b18" stroke-width="1.3" stroke-linecap="round"/><circle cx="7" cy="9" r="1.2" fill="#1d1b18"/></svg>';
+  // 货币图标（2026-12-26 用户定：小鱼干改成金币，样式 A1 浮雕爪——币面只有最外一圈描边、不加内圈）。常量名 / class 仍叫 FISH / zmw-fish，免得各处一起改；
+  // 圆的，宽度一律跟高度走（下面 svg.zmw-fish 的 width:auto!important），各处原来按小鱼 1.6:1 写的 width 不用管。zc-b 币身 / zc-r 外圈 / zc-d 爪印 / zc-gl 高光，领奖台单色版按这几个 class 上色（zhamao.css）
+  const FISH = '<svg class="zmw-fish" viewBox="3 3 58 58" aria-hidden="true"><circle class="zc-b" cx="32" cy="32" r="27.4" fill="#ebbd4e"/><g class="zc-gl" fill="none" stroke="#f8e3a1" stroke-linecap="round"><path d="M15.2 24.2c1.6-5.2 5.2-9 10-10.8" stroke-width="3.6"/></g><g class="zc-d" fill="#a8731a" transform="translate(0 1.3)"><path d="M32 30.2c-5.9 0-11.3 4.9-12 9.9-.5 3.7 2.2 6.1 5.4 5.5 2.4-.4 4-1.6 6.6-1.6s4.2 1.2 6.6 1.6c3.2.6 5.9-1.8 5.4-5.5-.7-5-6.1-9.9-12-9.9Z"/><ellipse cx="19.4" cy="28.6" rx="3.7" ry="4.7" transform="rotate(-24 19.4 28.6)"/><ellipse cx="26.4" cy="20.8" rx="3.9" ry="5.1" transform="rotate(-8 26.4 20.8)"/><ellipse cx="37.6" cy="20.8" rx="3.9" ry="5.1" transform="rotate(8 37.6 20.8)"/><ellipse cx="44.6" cy="28.6" rx="3.7" ry="4.7" transform="rotate(24 44.6 28.6)"/></g><g class="zc-d" fill="#c98f27"><path d="M32 30.2c-5.9 0-11.3 4.9-12 9.9-.5 3.7 2.2 6.1 5.4 5.5 2.4-.4 4-1.6 6.6-1.6s4.2 1.2 6.6 1.6c3.2.6 5.9-1.8 5.4-5.5-.7-5-6.1-9.9-12-9.9Z"/><ellipse cx="19.4" cy="28.6" rx="3.7" ry="4.7" transform="rotate(-24 19.4 28.6)"/><ellipse cx="26.4" cy="20.8" rx="3.9" ry="5.1" transform="rotate(-8 26.4 20.8)"/><ellipse cx="37.6" cy="20.8" rx="3.9" ry="5.1" transform="rotate(8 37.6 20.8)"/><ellipse cx="44.6" cy="28.6" rx="3.7" ry="4.7" transform="rotate(24 44.6 28.6)"/></g><g class="zc-gl" fill="#f8e3a1" opacity=".7"><ellipse cx="25.2" cy="18.6" rx="1.3" ry="1.9" transform="rotate(-8 25.2 18.6)"/><ellipse cx="36.4" cy="18.6" rx="1.3" ry="1.9" transform="rotate(8 36.4 18.6)"/><path d="M24 36.6c1.8-2.6 4.9-4.2 8-4.2" fill="none" stroke="#f8e3a1" stroke-width="1.6" stroke-linecap="round"/></g><circle class="zc-r" cx="32" cy="32" r="27.4" fill="none" stroke="#1d1b18" stroke-width="4"/></svg>';
   const fmt = (x) => Math.round(Math.abs(x)).toLocaleString('en-US');
   const CSS = `
 .zmw-fish{width:1.6em;height:1em;flex:none;vertical-align:-.12em}
+svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
 .zmw-chip{cursor:pointer;font-family:inherit;position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);z-index:5;display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 9px;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8;color:#1d1b18;text-decoration:none;font:700 15px/1 ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif;box-shadow:0 2px 0 #1d1b18;-webkit-tap-highlight-color:transparent}
 .zmw-chip:active{transform:translateY(2px);box-shadow:none}
 .zmw-chip.is-load b::after{content:'···';display:inline-block;min-width:2.2em;opacity:.45;animation:zmwLoad 1s ease-in-out infinite alternate}
@@ -338,7 +341,7 @@
 /* 小鱼干不够（2026-11-23 用户：余额不够不能直接开，弹窗说清楚，救济在弹窗里自己点） */
 .zmw-short-mask{position:fixed;inset:0;z-index:var(--zmz-pop,300);display:grid;place-items:center;padding:20px;background:rgba(29,27,24,.42);-webkit-tap-highlight-color:transparent}
 .zmw-short{box-sizing:border-box;width:min(300px,100%);padding:22px 20px 18px;border:1.5px solid #1d1b18;border-radius:18px;background:#fffdf8;box-shadow:0 4px 0 #1d1b18;color:#1d1b18;text-align:center;font-family:ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
-.zmw-short .zmw-big{width:64px;height:40px;display:block;margin:0 auto 6px;transform:rotate(-14deg)}
+.zmw-short .zmw-big{width:52px;height:52px;display:block;margin:0 auto 8px;transform:rotate(-10deg)}
 .zmw-short h3{margin:0 0 14px;font:700 19px/1.2 ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
 .zmw-short .zmw-row{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 18px}
 .zmw-short .zmw-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 12px 6px 9px;border-radius:999px;background:#ebe5d8;font:700 18px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums}
@@ -525,8 +528,8 @@
     return new Promise((resolve) => {
       const mask = document.createElement('div');
       mask.className = 'zmw-short-mask';
-      mask.innerHTML = '<div class="zmw-short" role="dialog" aria-modal="true"><svg class="zmw-big" viewBox="0 0 32 20" aria-hidden="true">' + FISH.replace(/^<svg[^>]*>/, '').replace('</svg>', '') + '</svg>' +
-        '<h3>' + T('ui.wallet.short', '小鱼干不够了') + '</h3>' +
+      mask.innerHTML = '<div class="zmw-short" role="dialog" aria-modal="true"><svg class="zmw-big" viewBox="3 3 58 58" aria-hidden="true">' + FISH.replace(/^<svg[^>]*>/, '').replace('</svg>', '') + '</svg>' +
+        '<h3>' + T('ui.wallet.short', '金币不够了') + '</h3>' +
         '<div class="zmw-row"><span class="zmw-pill" data-bal>' + FISH + '<b>' + fmt(vb()) + '</b></span><i>/</i><span class="zmw-pill is-price">' + FISH + fmt(p) + '</span></div>' +
         '<div class="zmw-acts"></div></div>';
       document.body.appendChild(mask);
@@ -591,7 +594,7 @@
         // 2026-12-04 用户：「余额 / 门票」这一对多余——左上角已经有余额，不够的时候那个数字变红就行。左上角没有余额可照（比如联机房间页）才留着这一对
         mask.querySelector('.zmw-row').hidden = ok || !!top;
         if (top) top.querySelector('b').classList.toggle('zmw-low', !ok);
-        mask.querySelector('h3').textContent = ok ? T('ui.wallet.enough', '开启新的一局！') : T('ui.wallet.short', '小鱼干不够了');   // 2026-12-04 用户：凑够了标题不收，换成一句提示
+        mask.querySelector('h3').textContent = ok ? T('ui.wallet.enough', '开启新的一局！') : T('ui.wallet.short', '金币不够了');   // 2026-12-04 用户：凑够了标题不收，换成一句提示
         if (PP && card.classList.contains('zmps')) { card.classList.toggle('is-dim', !ok); card.classList.toggle('is-sun', ok); }
         // 2026-12-04 用户：凑够了任务单也留着（领过的那行写「已领取」），下面的「知道了」换成「开始」
         const list = document.createElement('div');
@@ -732,8 +735,8 @@
     chip.className = 'zmw-chip';
     chip.addEventListener('click', openProfile);
     chip.addEventListener('pointerdown', () => { profile().catch(() => null); });   // 按下就去拿，松手打开时已经在路上
-    chip.setAttribute('aria-label', T('ui.wallet.title', '小鱼干'));
-    chip.innerHTML = FISH + '<b></b><i class="zmw-dot" hidden></i><i class="zmw-cloud" role="button" aria-label="' + T('ui.wallet.resync', '小鱼干还没同步，点一下再试') + '" hidden></i>';
+    chip.setAttribute('aria-label', T('ui.wallet.title', '金币'));
+    chip.innerHTML = FISH + '<b></b><i class="zmw-dot" hidden></i><i class="zmw-cloud" role="button" aria-label="' + T('ui.wallet.resync', '金币还没同步，点一下再试') + '" hidden></i>';
     chip.hidden = true;
     cover.appendChild(chip);
     const cloud = chip.querySelector('.zmw-cloud');
@@ -862,7 +865,7 @@
     style();
     const old = btn.querySelector('.zmw-tag'); if (old) old.remove();
     btn.insertAdjacentHTML('beforeend', tagHtml(p));
-    btn.setAttribute('aria-label', btn.textContent.replace(/[\d,]+$/, '').trim() + '，门票 ' + p + ' 小鱼干');
+    btn.setAttribute('aria-label', btn.textContent.replace(/[\d,]+$/, '').trim() + '，门票 ' + p + ' 金币');
   }
 
   // ── 没结算成的单机局（网断了）：存在本机，下次打开游戏补上 ──
@@ -1170,7 +1173,7 @@
     tShown = v;
     if (!tchip) return;
     const b = tchip.querySelector('b'); b.__zmwRoll = {}; b.textContent = fmt(v);
-    tchip.setAttribute('aria-label', T('ui.wallet.title', '小鱼干') + ' ' + fmt(v));
+    tchip.setAttribute('aria-label', T('ui.wallet.title', '金币') + ' ' + fmt(v));
   }
   function paintT() {
     if (!tchip) return;
