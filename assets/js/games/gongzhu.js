@@ -5571,14 +5571,19 @@
     menuPanel.hidden = false;
     $('gzMenuBtn').setAttribute('aria-expanded', 'true');
     pauseClock();   // 翻菜单时不计时（同弹窗）
+    placeMenu();
+    const first = menuPanel.querySelector('button');
+    if (first) first.focus();
+  }
+  function placeMenu() {
+    if (!menuPanel || menuPanel.hidden) return;
     const r = $('gzMenuBtn').getBoundingClientRect();
     menuPanel.style.top = Math.round(r.bottom + 8) + 'px';
     menuPanel.style.right = Math.round(Math.max(8, window.innerWidth - r.right)) + 'px';
     // 圆钮 2026-12-22 缩小后中心离面板右边太近，尖角顶到圆角、把角挤成方的：面板往右多探 8px（离屏边至少留 8px）
     if (POP_B) { menuPanel.style.top = Math.round(r.bottom + 12) + 'px'; menuPanel.style.right = Math.round(Math.max(8, window.innerWidth - r.right - 8)) + 'px'; popTail(menuPanel, $('gzMenuBtn')); }
-    const first = menuPanel.querySelector('button');
-    if (first) first.focus();
   }
+  window.addEventListener('resize', placeMenu);   // 菜单开着时拉窗口 / 转屏：跟着菜单键走，不然尖角指到别的键上（2026-12-26 刁钻测试第二十六轮）
 
   // 机器人难度不在这里调（2026-12-25 用户）：一盘的场次开盘就定死了，在这里选也只管下一盘；要换难度，回主页面点「单机」在开局单上选
   function showSettings() {
