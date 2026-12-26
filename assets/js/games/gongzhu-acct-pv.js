@@ -148,6 +148,16 @@
     { of: (d) => [d[NICK] || '', d['gz.profile.v1'] || ''], put: (to, by) => { [NICK, 'gz.profile.v1'].forEach((k) => { if (by[k] != null) to[k] = by[k]; }); } },
     { of: (d) => Object.entries(useOf(d)).sort(), put: (to, by) => { to['gz.shop.v1'] = JSON.stringify(Object.assign(J(to['gz.shop.v1'], {}), { use: useOf(by) })); } },
   ];
+  /* 设置、看过的引导也一样（同日第十三轮）：手机上刚关了声音、换了难度，电脑接着打两盘，手机再打开声音又响了。
+   * 一项一项记：手机关了音乐、电脑换了难度，两样都留得住。以后加新设置要补进来；只往后加，前面的次序别动（lk 按次序记） */
+  const field = (k, ...fs) => ({
+    of: (d) => { const x = J(d[k], {}); return fs.map((f) => (x[f] === undefined ? null : x[f])); },
+    put: (to, by) => { const x = J(to[k], {}), y = J(by[k], {}); fs.forEach((f) => { if (y[f] === undefined) delete x[f]; else x[f] = y[f]; }); to[k] = JSON.stringify(x); },
+  });
+  const whole = (k) => ({ of: (d) => d[k] || '', put: (to, by) => { if (by[k] != null) to[k] = by[k]; } });
+  const AUD = 'gongzhu.audio.v1', SET = 'gz.settings.v1';
+  LOOKS.push(field(AUD, 'music'), field(AUD, 'sfx'), field(SET, 'tier', 'botTiers'), field(SET, 'econN', 'econEarly'), ...['expose', 'handSize', 'turnSec', 'rules', 'team', 'artFaces'].map((f) => field(SET, f)),
+    ...['gz.live.v1', 'gz.social.v1', 'gz.roomcfg.v1', 'gz.guide.v1', 'gz.tut.v1', 'gz.tutadv.v1', 'gz.tutdone.v1', 'gz.expask.v1', 'gz.exposetip.v1', 'gz.firstask.v1'].map(whole));
   const lookOf = (d) => LOOKS.map((x) => hashOf({ x: x.of(d) }));
   function looksOn(to, by, was) {   // to 没改过、by 改过的那几样换成 by 的；没有要换的 → null
     if (!Array.isArray(was)) return null;
@@ -540,7 +550,7 @@
     if (sameOwner && !bootClean && dirty && !fresh(local) && m.pk && m.pk === progKey(sv.data)) {
       const mix = looksOn(local, sv.data, m.lk);
       if (mix && fits(600)) {
-        [NICK, 'gz.profile.v1', 'gz.shop.v1'].forEach((k) => { if (mix[k] != null && mix[k] !== local[k]) ls.set(k, mix[k]); });
+        Object.keys(mix).forEach((k) => { if (mix[k] != null && mix[k] !== local[k]) ls.set(k, mix[k]); });
         if (mix[NICK]) ls.set('gs.nick.v1', mix[NICK]);
         if (atHome()) giftReload = true; else onHome(() => { if (calm() && !frozen) reload(); });   // 刷新一下，各处才显示对
       }
