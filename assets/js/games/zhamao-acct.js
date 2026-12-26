@@ -75,6 +75,9 @@
   const dropSession = (tok) => { if (tok) post(AUTH_URL + '?action=logout', {}, { Authorization: 'Bearer ' + tok }).catch(() => {}); };
 
   let swapping = false, frozen = false, outing = false;
+  // 要刷新换人了：这一页手里的局 / 房间凭证都是上一个身份的，zhamao.js 的 save() / markAway 看到 __zmFrozen 就不再写回去
+  // （以前刷新那一下 pagehide 会把上一个账号没打完的局写进刚摆好的存档，换过去的账号接着打的是别人的局）
+  const freeze = () => { frozen = true; root.__zmFrozen = true; };
   /* 换到 o；got = 刚在登录框里登上的会话。结果：'ok'（马上刷新）/ 'same' / 'login'（要登录）/ 'net' / 'busy' */
   async function swapTo(o, got) {
     if (swapping || frozen || outing || !atHome()) return 'busy';
@@ -100,7 +103,7 @@
     if (owner() !== me || frozen || !atHome()) return 'busy';
     if (!(await settled())) return 'net';
     // ── 从这里到刷新不再等任何东西 ──
-    frozen = true;
+    freeze();
     t = list().find((x) => x.o === o) || t;
     let l = list();
     if (me) l = upsert(l, Object.assign({ o: me, rt: (a.getRefreshToken && a.getRefreshToken()) || '' }, face(), { prof: ls.get(KEEP.prof), game: ls.get(KEEP.game), room: ls.get(KEEP.room) }));
@@ -125,7 +128,51 @@
     if (x.rt) renew(x.rt).then((r) => { if (r.s === 200 && r.j.token) dropSession(r.j.token); }).catch(() => {});   // 凭证顺手吊销
   }
   // 别的标签页换了账号：这一页手里还是上一个账号的，马上停笔、刷新
-  root.addEventListener('storage', (e) => { if (e.key !== SWAP || !e.newValue || frozen) return; frozen = true; setTimeout(() => location.reload(), 200); });
+  root.addEventListener('storage', (e) => {
+    if (frozen) return;
+    if (e.key === SWAP && e.newValue) { freeze(); reloadSoon(); return; }
+    if (e.key === AUTH_USER) outside();   // 别的页面（拱猪、别的标签）登录 / 退出 / 换了号，没经过这里
+  });
+  /* 登录变了、却不是在本页换的（拱猪刁钻测试第七轮 67 条 + 第三轮 42 条②）：两个游戏共用一份登录，在拱猪里换了号、
+   * 或者另一个标签页登录 / 退出，这一页手里的名字头像、没打完的局、联机房间还是上一个人的，钱包请求却已经按新身份发了。
+   * 上一个是账号、现在是另一个账号：把上一个的那几样收进清单、摆上这个账号自己的（没有就空着），刷新后露一下「已切换账号」；
+   * 别的变化（游客登录了 / 退出了）：本机东西不动，停笔刷新。打着牌也刷新——再打下去输赢就记到别人头上了（每步都存过，回来能接着打） */
+  const AUTH_USER = 'site.auth.user.v1';
+  let pageO = '';
+  function outside() {
+    const now = owner();
+    if (frozen || swapping || now === pageO) return false;
+    const was = pageO, cur = ls.get(CUR);
+    pageO = now;
+    if (outing && !now) return false;   // 自己点的退出：照旧，不刷新
+    freeze();
+    // 另一个百变小咪标签页走的 swapTo 已经收好、摆好了（CUR 已是新的）；只有没人收过才收
+    if (/^a:/.test(was) && /^a:/.test(now) && cur !== now) {
+      const t = list().find((x) => x.o === now) || { o: now };
+      // 名字头像：zhamao.js 一打开就把共用昵称（已是新账号的）写进了 zm.profile.v1，所以上一个人的以清单里随手记的为准
+      const w = list().find((x) => x.o === was) || {}, p0 = J(ls.get(KEEP.prof), {});
+      const wasProf = w.nick || w.av ? JSON.stringify(Object.assign({}, p0, { nick: w.nick || p0.nick, avatar: w.av || p0.avatar })) : ls.get(KEEP.prof);
+      let l = upsert(list(), { o: was, prof: wasProf, game: ls.get(KEEP.game), room: ls.get(KEEP.room) });
+      l = upsert(l, { o: now, prof: null, game: null, room: null });
+      putList(l);
+      const u = user(), nick = t.nick || (u && u.nick) || '';
+      const prof = t.prof || (nick || t.av ? JSON.stringify({ nick, avatar: t.av || 'cat' }) : null);
+      if (prof) ls.set(KEEP.prof, prof); else ls.del(KEEP.prof);
+      ['game', 'room'].forEach((k) => { if (t[k]) ls.set(KEEP[k], t[k]); else ls.del(KEEP[k]); });
+      ls.set(CUR, now); dropTickets();
+      try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
+    }
+    reloadSoon();
+    return true;
+  }
+  // 正在进联机房间（zhamao.js withConn 里 ZM_ENTERING > 0）：等进房有了结果再刷新，最多等 10 秒（2026-12-26 照拱猪刁钻测试 118 条）
+  function reloadSoon() {
+    let i = 0;
+    const go = () => { if (root.ZM_ENTERING > 0 && i++ < 100) setTimeout(go, 100); else location.reload(); };
+    setTimeout(go, 200);
+  }
+  // 返回上一页时浏览器（苹果、微信）把这页冻住又解冻，冻着时收不到 storage 通知（49 条）：解冻回来比一比是不是还是那个人
+  root.addEventListener('pageshow', (e) => { if (e.persisted) outside(); });
 
   // ── 界面 ──
   const sv = (p, w) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (w || 1.7) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
@@ -360,7 +407,7 @@
     const j = r && r.s === 200 ? r.j : null;
     if (!j || !j.ok || j.same || (j.did && j.did === did())) return false;
     if (j.did) {   // 游客：换成那边的设备号；钱包按设备号认人，刷新一下最干净
-      frozen = true; ls.set('gs.did.v1', j.did); ls.del('zm.wallet.v1'); ls.del('zm.wprof.v1');
+      freeze(); ls.set('gs.did.v1', j.did); ls.del('zm.wallet.v1'); ls.del('zm.wprof.v1');
       location.reload(); return true;
     }
     if (j.token && A() && A().useSession) { await A().useSession(j); return true; }   // 账号：跟登录成功一样，钱包自己跟着换
@@ -386,6 +433,7 @@
       putList(list().filter((z) => z.o !== x.o));   // 自己点的退出：从清单里拿掉，也不再提醒「账号已退出」
       ls.del(CUR); dropTickets();
       try { await Promise.race([A().logout(), wait(6000)]); } catch (_) { /* */ }
+      pageO = owner();
       outing = false;
     });
   }
@@ -416,7 +464,16 @@
 
   function boot() {
     const a = A();
-    if (a && a.onChange) a.onChange(() => { if (user()) note(); });
+    // 打开时登录着的账号不是上次在这里登录着的那个（在拱猪里换了号）：收好上一个的、摆上这个的，刷新一次
+    pageO = owner();
+    const last = ls.get(CUR);
+    if (/^a:/.test(last || '') && /^a:/.test(pageO) && last !== pageO) {
+      let again = true; try { again = Date.now() - Number(sessionStorage.getItem('zmacct.out') || 0) < 10e3; sessionStorage.setItem('zmacct.out', String(Date.now())); } catch (_) { /* */ }   // 存不进本机、刷新回来还是对不上：别一直刷新
+      if (!again) { pageO = last; if (outside()) return; }
+      pageO = owner();
+    }
+    // 本页自己的登录 / 换号（登录框、接着玩的票）：跟着记下，不当成「别处换的」
+    if (a && a.onChange) a.onChange(() => { if (!frozen) pageO = owner(); if (user()) note(); });
     note();
     if (lapsed()) ls.del(CUR);   // 2026-12-26 用户：「账号已退出」弹窗像断网、「算了」更怪——不弹了；清单里他还在，点他就能登回来
     setTimeout(done, 900);

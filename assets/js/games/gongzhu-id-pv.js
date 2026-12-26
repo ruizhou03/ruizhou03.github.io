@@ -162,6 +162,8 @@
   /* 点开小眼睛看着密码打，手机会把第一个字母自动变大写、联想词后面补空格：设的人没察觉，下次照原样打就「密码错误」（2026-12-26 刁钻测试第十轮）
    * 三样都关掉；头尾的空格设的时候去掉。已经设歪了的，服务器登录时认（lib/gz-password.js gzVariants） */
   const RAW = ' autocapitalize="off" autocorrect="off" spellcheck="false"';
+  // 中文输入法停在全角时打出「ａｂｃ１２３」，看着和 abc123 差不多：原来报「需包含字母」，或者收下了、换手机照常打就「密码错误」（同日第十三轮）→ 当半角收
+  const half = (v) => v.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ').trim();
 
   /* ── 设置 / 修改密码：新密码输两遍（2026-12-17 用户） ──
    * 修改（入口在「设置」页）分两步：先输原密码，对了才到设新密码那一步；改完其他设备都要重新登录（2026-12-25 用户）。
@@ -209,9 +211,9 @@
       old = v; show('pw');
     };
     const save = async () => {
-      const v = $('pw').value.trim(), bad = pwWhy(v);
+      const v = half($('pw').value), bad = pwWhy(v);
       if (bad) { say(bad, 'pw'); return; }
-      if ($('pw2').value.trim() !== v) { say('两次输入的密码不一致', 'pw2'); return; }
+      if (half($('pw2').value) !== v) { say('两次输入的密码不一致', 'pw2'); return; }
       const noGid = () => !/^[1-9]\d{6}$/.test(get('gz.gid.v1') || '');
       if (noGid() && root.GongzhuAcct && root.GongzhuAcct.needGid) { await send(() => root.GongzhuAcct.needGid().catch(() => {})); if (!m.isConnected) return; }   // 拱猪号还没从服务器要到：当场要
       if (noGid()) { say('网络不可用，请稍后再试'); return; }
@@ -384,7 +386,9 @@
     const $ = (id) => document.getElementById(id);
     const card = document.querySelector('#sa-overlay .sa-card'), title = $('sa-title'), form = $('sa-form');
     if (!card || !title || !form) return;
-    if (Auth()) { Auth().known = false; Auth().expect = ''; Auth().binding = mode === 'bind' && hasPw() && !user().email ? user().accountId : ''; }   // 新开的登录框：没绑过账号的邮箱照旧能注册
+    // 「忘记密码」的码寄出去以后，框收起来过 / 网页被重开过，接着填的还是「忘记密码」：没绑过的邮箱照样说没有，别就此注册成新号（2026-12-26 刁钻测试第十三轮）
+    const sent = Auth() && mode === 'in' && Auth().sentTo ? Auth().sentTo() : null;
+    if (Auth()) { Auth().known = !!(sent && sent.known); Auth().expect = ''; Auth().binding = mode === 'bind' && hasPw() && !user().email ? user().accountId : ''; }   // 新开的登录框：没绑过账号的邮箱照旧能注册
     const ov = $('sa-overlay');
     if (Auth() && Auth().binding && ov) { const mo = new MutationObserver(() => { if (ov.classList.contains('open')) return; mo.disconnect(); Auth().binding = ''; }); mo.observe(ov, { attributes: true, attributeFilter: ['class'] }); }
     let sw = card.querySelector('.gzid-sw'), idf = card.querySelector('.gzid-form');
@@ -401,7 +405,7 @@
         '<button type="submit" class="sa-submit">登录</button>' +
         '<button type="button" class="gzid-forgot" data-forgot>忘记密码</button>';
       sw.after(idf);
-      sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { if (Auth().known !== 2) Auth().known = false; show(b.dataset.t); } });
+      sw.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { if (Auth().known !== 2 && $('sa-code-field').hidden) Auth().known = false; show(b.dataset.t); } });
       const id = idf.querySelector('#gzid-in-id'), pw = idf.querySelector('#gzid-in-pw'), err = idf.querySelector('[data-err]');
       id.addEventListener('input', () => { id.value = id.value.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '').slice(0, 7); err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });
       pw.addEventListener('input', () => { err.textContent = ''; id.classList.remove('is-bad'); pw.classList.remove('is-bad'); });

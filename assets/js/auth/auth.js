@@ -278,12 +278,12 @@
       return function () { listeners = listeners.filter(function (f) { return f !== cb; }); };
     },
 
-    // 刚寄过码、还能填的邮箱：{ email, ago 秒 }，没有 = null；sentTo(false) = 不记了
+    // 刚寄过码、还能填的邮箱：{ email, ago 秒, known 是从「忘记密码」这类找回老号的入口寄的 }，没有 = null；sentTo(false) = 不记了
     sentTo: function (keep) {
       if (keep === false) { lsDel(K_SENT); return null; }
       var x = null; try { x = JSON.parse(lsGet(K_SENT)); } catch (e) {}
       var ago = x && x.m ? (Date.now() - x.t) / 1000 : -1;
-      return ago >= 0 && ago < 600 ? { email: x.m, ago: ago } : null;
+      return ago >= 0 && ago < 600 ? { email: x.m, ago: ago, known: !!x.k } : null;
     },
 
     requestEmailCode: async function (email) {
@@ -292,7 +292,7 @@
       var path = location.pathname, app = /\/toolbox\/gongzhu\//.test(path) ? 'gongzhu' : /\/toolbox\/puffcat\//.test(path) ? 'puffcat' : '';
       // 发之前就记下：点完马上切去邮箱、网页没等到回信就被重开的，信照样会到，回来也要能接着填。没发成再退回原样
       var was = lsGet(K_SENT), r;
-      lsSet(K_SENT, JSON.stringify({ m: String(email).trim().toLowerCase(), t: Date.now() }));
+      lsSet(K_SENT, JSON.stringify({ m: String(email).trim().toLowerCase(), t: Date.now(), k: SiteAuth.known ? 1 : 0 }));
       var undo = function () { if (was && lsGet(K_SENT)) lsSet(K_SENT, was); else lsDel(K_SENT); };
       try { r = await post('/auth?action=request-email-code', app ? { email: email, app: app } : { email: email }); } catch (e) { setTimeout(undo, 500); throw e; }   // 晚一点退：网页正被关掉时请求也会报错，那时信多半已经寄出，记着的不能删
       if (!r.ok) undo();

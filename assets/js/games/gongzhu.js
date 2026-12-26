@@ -622,7 +622,7 @@
   function drawBots(tier) {
     const A = window.GongzhuAvatars;
     if (!A) return null;
-    const P = tierPool(tier || settings.tier), names = P.nicks.slice(), faces = P.faces.slice();
+    const P = tierPool(tier || settings.tier), me = soloMe().nick.trim(), names = P.nicks.filter((n) => n !== me), faces = P.faces.slice();   // 我也叫「贝塔」：不再来一个同名的（联机早就这样，2026-12-26 刁钻测试第十五轮）
     const take = (arr) => arr.splice((Math.random() * arr.length) | 0, 1)[0];
     return [1, 2, 3].map(() => ({ nick: take(names), avatar: take(faces) }));
   }
@@ -6391,7 +6391,7 @@
     stopClock();
     setAutopilot(false);
     hideExposeTip();
-    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun, adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
+    tut = { coach: M.createCoach(), saved: match && !match.tutorial ? match : (tut && tut.saved), firstRun: !!firstRun && neverPlayed(), adv, short, fast: false, introDone: false, exposeTalked: false, fromGame, quiz: null, k: GZTEACH ? (adv ? 'adv2' : 'basic2') : adv ? 'adv' : short ? 'short' : 'basic', s: 0 };
     match = { tutorial: true, adv, rules: M.RULES, totals: [0, 0, 0, 0], roundNo: 1, pigTaker: -1, seed: 0, round: M.createRound(), exposing: adv ? [0] : [], last: null, over: false };
     exposePick = []; ov.held = [];
     exposeWait = adv ? { bots: Promise.resolve(M.EXPOSE) } : null;
@@ -6507,7 +6507,7 @@
   }
   if (window.GongzhuTrack) window.GongzhuTrack.onHide = () => { if (match && match.tutorial) tutTrk('leave'); };
 
-  // 新手教程学完：记下来；第一次学完的人先跟「入门」机器人打
+  // 新手教程学完：记下来；第一次学完的人先跟「入门」机器人打。已经打过牌、只是一直没学过教程的人不算：他选好的场次别动（2026-12-26 刁钻测试第十四轮：选着高手场去学一下，回来变成了入门场）
   function finishBasicTutorial() {
     writeJSON(TUT_KEY, 1);
     if (tut && tut.firstRun) { settings.tier = 'easy'; writeJSON(SETTINGS_KEY, settings); }
@@ -7173,6 +7173,7 @@
     if (st.cum && st.cum.r) return true;   // 组队打过的局也算（不进 games）
     return !!((st.games && st.games.length) || st.fold || st.abandoned || [live.solo, live.net].some((l) => l && l.r && Object.keys(l.r).length));
   }
+  const neverPlayed = () => !playedAny() && !(match && !match.tutorial) && !(tut && tut.saved) && !loadSaved(false) && !loadSaved(true);
   function firstTime() {
     return !readJSON(FIRST_KEY) && !readJSON(TUT_KEY) && !readJSON(ADV_KEY) && !loadSaved() && !(match && !match.tutorial) && !playedAny();
   }
@@ -7306,6 +7307,7 @@
       if (m) { const fill = (t) => (t || '').replace('$1', m[1] || ''); n = { kind, title: fill(title), note: fill(note), self }; break; }
     }
     if (!n) n = { kind: 'say', title: text, note: '' };
+    if (typeof text !== 'object') n.room = online;   // 在哪间房里说的：离开那间房就不用再说了（见 dropRoomNotices）
     if (n.note === '手机空间不足') n = Object.assign({}, n, { note: whyFull() });
     if (n.kind === 'net' && netCard.on) return;   // 已经盖着「正在重新连接」：同一件事不说两遍
     if (noticeQ.some((x) => x.title === n.title) || (noticeEl && !noticeEl.hidden && noticeEl.dataset.t === n.title)) return;
@@ -7321,11 +7323,17 @@
       noticeEl = document.createElement('div');
       noticeEl.className = 'gz-dialog-mask gz-sub-mask gz-notice';
       noticeEl.addEventListener('click', (e) => { const go = e.target.closest('[data-go]') && noticeEl.go; if (go || e.target === noticeEl || e.target.closest('[data-ok]') || noticeEl.dataset.self) closeNotice(); if (go) go(); });
-      noticeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNotice(); } });
+      noticeEl.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
+        e.stopPropagation();   // 底下的教程 / 牌桌别跟着动
+        if (e.key !== 'Escape' && e.target.closest('button')) return;   // 用 Tab 走到某一颗键上了：按的就是它
+        e.preventDefault(); closeNotice();
+      });
       els.app.appendChild(noticeEl);
     }
     noticeEl.dataset.t = n.title;
     noticeEl.dataset.self = n.self ? '1' : '';
+    noticeEl.room = n.room;
     noticeEl.innerHTML = '<div class="gz-dialog gz-sub is-cf' + (n.self ? ' is-note' : '') + '" role="alertdialog" aria-modal="true" tabindex="-1">' + noticeArt(n.kind) + '<h2>' + esc(n.title) + '</h2>' +
       (n.note ? '<p>' + esc(n.note) + '</p>' : '') + (n.self ? '' : '<div class="gz-actions"><button type="button" class="gz-btn' + (n.go ? '' : ' gz-btn-primary') + '" data-ok>知道了</button>' +
         (n.go ? '<button type="button" class="gz-btn gz-btn-primary" data-go>' + esc(n.go[0]) + '</button>' : '') + '</div>') + '</div>';
@@ -7346,6 +7354,11 @@
     if (noticeEl.off) noticeEl.off();
     if (els.mask.hidden && (!subMask || subMask.hidden)) resumeClock();
     pumpNotice();
+  }
+  // 走了 / 被请离：房间里说的那几句（「已进入观战」「该座位已有人」……）收掉，不然它盖在主页面上，把为什么出来的那句挡在后面（2026-12-26 刁钻测试）
+  function dropRoomNotices(my) {
+    for (let i = noticeQ.length - 1; i >= 0; i--) if (noticeQ[i].room === my) noticeQ.splice(i, 1);
+    if (noticeEl && !noticeEl.hidden && noticeEl.room === my) closeNotice();
   }
   /* 「正在重新连接」：联机时连丢两次对时（约 6 秒）才出，连上自己收。只在牌桌正中浮一张卡，不压暗、不挡手牌和按钮——
    * 这时选的牌照样能出，会自动重发（actRetry） */
@@ -7592,7 +7605,7 @@
     syncFace(st);
     syncDev();
     onState(st);
-    pollLoop(online);
+    if (online) pollLoop(online);   // 画第一份状态时就发现座位没了（被请离 / 已经离开）：onState 里已经退出来了
   }
 
   function leaveOnline(msg, sendLeave, then, heir) {   // heir = 房主指定的下一个房主（见 askLeave）
@@ -7603,6 +7616,7 @@
     if (sendLeave) NET.leave(my.code, my.token, my.st && my.st.version, heir);
     my.stopped = true;
     online = null;
+    dropRoomNotices(my);
     if (nextBar) nextBar.hidden = true;   // 两局之间那张房号帖 + 两颗键是挂在牌桌上的：走了就收掉，别带进下一个房间
     els.app.classList.remove('gzr2-under');
     if (social) social.clear();
@@ -7774,12 +7788,13 @@
     leaveOnline();
     askMoved({ code: my.code, mode: my.watching ? 'watch' : 'play' });
   }
-  // 刚回到主页面，账号对账常常正好换上那台设备的进度、刷新一次：先记下，刷新完再问；点过就忘掉
+  // 刚回到主页面，账号对账常常正好换上那台设备的进度、刷新一次：先记下，刷新完再问；点了「知道了」、或者接回来了才忘掉
+  function noteMoved(m) { try { if (m) sessionStorage.setItem('gz.moved', JSON.stringify(m)); else sessionStorage.removeItem('gz.moved'); } catch (_) { /* ignore */ } }
   function askMoved(m) {
     if (!m || !m.code) return;
-    try { sessionStorage.setItem('gz.moved', JSON.stringify(m)); } catch (_) { /* ignore */ }
-    notice({ kind: 'leave', title: '已在其他设备进入房间', off: () => { try { sessionStorage.removeItem('gz.moved'); } catch (_) { /* ignore */ } },
-      go: ['在这里继续', () => joinByCode(m.code, m.mode).catch((e) => toast(NET.message(e)))] });
+    noteMoved(m);
+    notice({ kind: 'leave', title: '已在其他设备进入房间', off: () => noteMoved(null),
+      go: ['在这里继续', () => { noteMoved(m); joinByCode(m.code, m.mode).catch((e) => toast(NET.message(e))).finally(() => noteMoved(null)); }] });
   }
   /* 重发之前再看一眼（2026-12-22 边界排查）：牌局已经走到下一步了，就别把这一下送到后面那一步头上（比如上一局的「准备」算成再下一局的） */
   const STAGED = new Set(['play', 'expose', 'ready', 'propose', 'vote', 'end_match', 'rematch', 'again', 'start']);
@@ -9513,9 +9528,11 @@
     }, 250);
     return Promise.resolve();
   }
+  // 正在进房间：账号对账要刷新页面的先等一等（gongzhu-acct-pv.js），不然进房的回音丢在半路，人掉回主页面、座位却占着
   async function withConn(text, fn) {
     connecting(true, text);
-    try { const r = await fn(); await connecting(false); return r; } catch (e) { connecting(false); throw e; }
+    window.GZ_ENTERING = (window.GZ_ENTERING || 0) + 1;
+    try { const r = await fn(); await connecting(false); return r; } catch (e) { connecting(false); throw e; } finally { setTimeout(() => { window.GZ_ENTERING--; }, 0); }
   }
 
   async function createRoom() {
@@ -9578,12 +9595,13 @@
   /* 点房间链接直接入座（2026-12-22 用户；?gzdirect=0 回旧）。身份 = 这台设备登录着的账号，没登录就是游客。
    * 跟「入座」同一个接口：坐满了 / 这一局正打着，服务器会让他先观战。名字在房间里撞了就在后面加个数字（只在这个房间里这么叫）。
    * 回 { res }（进去了）或 { err } */
-  async function joinDirect(code) {
+  // mode 'back' = 换设备以后接回来：原来坐着就坐着、原来观战就观战，不顺手把看客按到空位上
+  async function joinDirect(code, mode) {
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
     let err = null;
     for (const v of [nick, nick && [...nick].slice(0, 11).join('') + '2', nick && [...nick].slice(0, 11).join('') + '3', '']) {
-      try { return { res: await NET.join(code, v, 'play') }; } catch (e) { err = e; if (!v || !(e && (e.error === 'nick_taken_in_room' || e.error === 'bad_nick'))) break; }
+      try { return { res: await NET.join(code, v, mode || 'play') }; } catch (e) { err = e; if (!v || !(e && (e.error === 'nick_taken_in_room' || e.error === 'bad_nick'))) break; }
     }
     return { err };
   }
@@ -9713,7 +9731,7 @@
     } catch (e) {
       // 只有服务器明确说房间没了 / 凭证不认（404 / 401）才忘掉；断网、服务器睡着之类的先留着，下次还能接（同百变小咪）
       if (movedAway(e)) {   // 中间在别的设备上打过：按房号进去，把座位接回这台
-        const { res, err } = await withConn('正在回到房间…', () => joinDirect(sess.code));
+        const { res, err } = await withConn('正在回到房间…', () => joinDirect(sess.code, 'back'));
         if (res) { startOnline(res.state, res.token, true); return true; }
         e = err;
       }
@@ -9755,7 +9773,7 @@
   // 教程讲解时点牌桌任意处继续（顶栏按钮、弹窗照常）
   els.app.addEventListener('click', (e) => {
     // 看点下去时是从哪儿开始的（composedPath）：点「好」关掉设置 / 规则，弹窗先收了、这一下才传到这里，只看弹窗开没开会多往下讲一句（2026-12-26 刁钻测试第八轮）；菜单开着时点空白也只是收菜单
-    if (!coachNext || !els.mask.hidden || (menuPanel && !menuPanel.hidden) || e.composedPath().some((x) => x === els.mask || x === menuPanel || (x.classList && x.classList.contains('gz-topbar')))) return;
+    if (!coachNext || !els.mask.hidden || (menuPanel && !menuPanel.hidden) || e.composedPath().some((x) => x === menuPanel || (x.matches && x.matches('.gz-dialog-mask, .gz-topbar')))) return;
     const el = e.target.closest('#gzHand .gz-card'), c = el ? Number(el.dataset.card) : -1;
     coachAdvance();
     // 点的是自己的牌、这句讲完正好轮到我：这一下就把它选上。原来只算「继续」，像点了没反应，要再点一次才抬起来（2026-12-22 用户）
@@ -9810,6 +9828,7 @@
   });
   document.addEventListener('keydown', (e) => {
     if (feeOn) return;   // 正在收门票
+    if (noticeEl && !noticeEl.hidden) return;   // 提示卡盖着：键盘归它自己管（2026-12-26 刁钻测试第十四轮：教程里按左右键，底下的讲解会跟着翻）
     if (e.key === 'Escape' && subMask && !subMask.hidden) { closeSub(); return; }
     if (e.key === 'Escape' && !els.mask.hidden) dismissDialog();
     if (e.key === 'Tab') trapTab(e);
@@ -10340,7 +10359,7 @@
     if (match && match.tutorial) throw { error: 'tutorial' };
     const ident = window.GamesShell && GamesShell.Identity;
     const nick = (ident && ident.getNick && ident.getNick()) || '';
-    const res = await withConn(mode === 'watch' ? '正在进房间观战…' : '正在进房间…', () => NET.join(code, nick, mode === 'watch' ? 'watch' : 'play'));
+    const res = await withConn(mode === 'watch' ? '正在进房间观战…' : '正在进房间…', () => NET.join(code, nick, mode === 'watch' || mode === 'back' ? mode : 'play'));
     startOnline(res.state, res.token, true);
     if (res.fellBack === 'room_full') toast('房间满了，先观战；有空位时可以坐下');
     else if (res.fellBack === 'wait_round_end') toast('这一局还在打，先观战；打完这一局就能坐下');
@@ -10434,14 +10453,15 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const t0 = performance.now();
   let roomNow = null;   // 启动时问到的房间现状（房间还在才有）
+  let moved = null;   // 页面没开着的时候，座位跟着去了别的设备
   let inviteGone = false;   // 邀请的房间已经散了（服务器明说 room_not_found）：不弹加入，回主页提示一句
   Promise.all([
     (document.fonts ? Promise.race([document.fonts.ready, sleep(1500)]) : Promise.resolve()).then(() => bump(got + 0.3)),
     // 上次的房间还在不在（顺带把可能睡着的服务器叫醒，之后建房 / 进房快）；最多等 4 秒。
     // 只有服务器明确回 401 / 404 才算房间没了；连不上 / 等不到都当它还在，封面上留「回到房间」，点的时候再说
     (sess ? Promise.race([NET.once(sess.code, sess.token, !!(GZLEAVE && sess.home)).then((res) => (res && res.state ? res : 'unknown'),
-      (e) => (roomGone(e) ? 'gone' : 'unknown')), sleep(4000).then(() => 'unknown')]) : Promise.resolve(null))
-      .then((r) => { if (sess && r === 'gone') { NET.clearSession(sess.token); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
+      (e) => (movedAway(e) && !sess.home ? 'moved' : roomGone(e) ? 'gone' : 'unknown')), sleep(4000).then(() => 'unknown')]) : Promise.resolve(null))
+      .then((r) => { if (sess && r === 'moved') { moved = { code: sess.code, mode: 'back' }; noteMoved(moved); r = 'gone'; } if (sess && r === 'gone') { NET.clearSession(sess.token); sess = null; } if (r && r.state) roomNow = r; bump(got + 0.3); }),
     // 邀请链接的房间还在不在：拿一个假 token 问一下，服务器先找房间、找不到回 room_not_found（找到了才验 token，回 401 就说明房间在）。问不到就当它在
     (invite ? Promise.race([NET.state(invite, 'x', 0).then(() => null, (e) => { if (e && e.error === 'room_not_found') inviteGone = true; }), sleep(4000)]) : Promise.resolve()),
     /* 同一个号在别的设备上打过：第一次对账会换上那边的进度、刷新一次。以前主页面已经露出来了才刷，像闪了一下又重来（2026-12-26 用户）。
@@ -10462,7 +10482,7 @@
     // 房间确实还在：直接接回去，不用再点「回到房间」（封面垫在底下，接回去就收起）
     if (sess && roomNow && !(GZLEAVE && sess.home)) { showCover(); startOnline(roomNow.state, sess.token); return; }   // ?gzleave=b：自己点「回到主页面」走的，不硬拉回去
     showCover();
-    try { askMoved(JSON.parse(sessionStorage.getItem('gz.moved') || 'null')); } catch (_) { /* ignore */ }
+    try { askMoved(moved || JSON.parse(sessionStorage.getItem('gz.moved') || 'null')); } catch (_) { /* ignore */ }
     if (roomMsg) toast(roomMsg);
     if (invite && inviteGone) toast('房间 ' + invite + ' 已经散了');
     else if (invite) showJoin(invite);
