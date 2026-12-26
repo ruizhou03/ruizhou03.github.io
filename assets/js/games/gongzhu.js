@@ -3699,6 +3699,7 @@
     if (foot) foot.classList.add('gz-dialog-foot');
     els.mask.hidden = false;
     closeMenu();   // 菜单正开着时弹窗自己来了（房主改规则、这一局打完）：菜单浮在弹窗上面，会盖掉半张
+    if (social) social.close();   // 道具面板 / 说一句也收：不收会从结算页后面露出一截（2026-12-26 刁钻测试）
     if (nextBar) nextBar.hidden = true;
     pauseClock();
     if (guideCur) guideHide(false);   // 弹窗 = 要我表态：实战引导先收起、不算看过
@@ -7431,8 +7432,11 @@
   /* ───── 牌桌互动：点别家头像扔道具、顶栏「说一句」（画和动画在 gongzhu-social.js）─────
    * 单机：纯本机，机器人挨了打有时回一句、偶尔扔回来（模块里定）。
    * 联机：我发的先在本机画，同时 POST emote；别人发的、服务器替机器人回的，跟着长轮询一起来（fx 序号），见 onFx。
-   * 观战的人只看不发（点头像仍是换视角）；教程、动画预览、大厅里不出。屏蔽只记在这一次打开的页面里。 */
-  const mutedIds = new Set();
+   * 观战的人只看不发（点头像仍是换视角）；教程、动画预览、大厅里不出。屏蔽跟着这个标签页走。 */
+  // 屏蔽了谁：记在这个标签页里。以前只在内存，刷新一下、手机收回页面再打开，屏蔽掉的人又冒出来（2026-12-26 刁钻测试）。每间房的人号都不一样，不会认错人
+  const MUTE_KEY = 'gznet.muted.v1';
+  const mutedIds = new Set((() => { try { return JSON.parse(sessionStorage.getItem(MUTE_KEY)) || []; } catch (_) { return []; } })());
+  const keepMuted = () => { try { sessionStorage.setItem(MUTE_KEY, JSON.stringify([...mutedIds].slice(-30))); } catch (_) {} };
   function socialOk() {
     if (!match || match.tutorial || match.demo || match.lobby) return false;
     // 联机：服务器回过互动序号（fxSeq）才算支持——后端没更新时不露出聊天键，免得发了别人看不到
@@ -7479,6 +7483,7 @@
         const p = socialPlayer(l);
         if (!p) return;
         if (on) mutedIds.add(p.id); else mutedIds.delete(p.id);
+        keepMuted();
         toast(on ? '已屏蔽' + p.nick + '的互动' : '不再屏蔽' + p.nick);
       },
       // 房主点一个真人：底下多一排（托管 / 禁言 / 请离），预览中（?gzhost=），见 gongzhu-host-pv.js
@@ -7488,6 +7493,9 @@
       reduce: reduceMotion,
     });
   }
+  /* 断网 / 锁屏一阵再连上，服务器把这段时间的互动一起补过来；电脑上切到别的标签页时，动画停在半路，切回来一起落下。
+   * 两种都是十来样道具、气泡同时砸在桌上，看不清也不知道在说什么：过去太久的、没人看着时扔的都不放（2026-12-26 刁钻测试）*/
+  const fxLate = (e) => (e.ago || 0) - (e.delay || 0) > 6000 || (document.hidden && e.t === 'p');
   /* 长轮询带回来的互动：第一次只记下序号（不重放进房间前的）；我自己发的本机已经画过了 */
   function onFx(my, res) {
     const first = my.fxSeq == null;
@@ -7497,6 +7505,7 @@
     if (first || !social || !Array.isArray(res.fx) || !match || !match.online || match.lobby || !my.inGame) return;
     for (const e of res.fx) {
       if (!e || (!my.watching && e.from === my.mySeat)) continue;
+      if (fxLate(e)) continue;
       const from = loc(e.from);
       const ev = e.t === 'p' ? { kind: 'prop', from, to: loc(e.to), prop: e.prop, v: e.v } : { kind: 'chat', from, text: e.text };
       social.play(ev, { echo: true, delay: e.delay || 0 });
