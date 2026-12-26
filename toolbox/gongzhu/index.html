@@ -44,12 +44,19 @@ body_class: gz-fullscreen
   var m = document.querySelector('meta[name="viewport"]');
   if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
   // 屏幕不到 320 宽（第一代折叠屏合上只有 280、安卓分屏拖得很窄）：各页最窄只排到 320，就按 320 排好、整页缩一点放进去；折开 / 拖宽了再换回来（2026-12-26 刁钻测试）
-  var full = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover', slim = 'width=320, user-scalable=no, viewport-fit=cover';
+  var full = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  // 手机浏览器自己的「放大网页」（苹果 Safari 的「大小」、安卓 Chrome 设置里的缩放）调到 125% 以上也一样：屏幕还是那么宽，网页里却只剩 260 上下，牌桌说「窗口太小」玩不了（第十轮）。
+  // 所以还要看网页里实际量到多宽。有的浏览器会把我们写的 320 也一起放大：改完量出来还是不够，就照差的倍数再写宽一次
+  var slim = function (n) { return 'width=' + n + ', user-scalable=no, viewport-fit=cover'; }, big = 0, n = 320;   // big：发现被放大时屏幕多宽，屏幕没变就一直按窄的排
   var fit = function () {
-    var w = Math.min(screen.width || 9999, window.outerWidth || 9999), c = w < 320 ? slim : full;
+    var w = Math.min(screen.width || 9999, window.outerWidth || 9999), i = document.documentElement.clientWidth, c = full;
+    if (w !== big) big = 0;
+    if (w < 320) c = slim(320);
+    else if (big) { if (i > 0 && i < 316 && n < 960) n = Math.ceil(n * 320 / i); c = slim(n); }
+    else if (i > 0 && i < 320 && m.getAttribute('content') === full) { big = w; n = 320; c = slim(n); }
     if (m.getAttribute('content') !== c) m.setAttribute('content', c);
   };
-  fit(); window.addEventListener('resize', fit);
+  fit(); window.addEventListener('resize', fit); document.addEventListener('DOMContentLoaded', fit); window.addEventListener('load', fit);   // 刚写进去时还量不准，排好以后再看一眼
   var stop = function (e) { e.preventDefault(); };
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, stop, { passive: false }); });
   document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
