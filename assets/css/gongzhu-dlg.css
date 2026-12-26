@@ -215,7 +215,7 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzv-board .gzv-b-a.is-l5 { font-size: 16px; } .gzv-board .gzv-b-a.is-l6 { font-size: 13px; }
 /* 2026-12-16：明牌规则小牌（两局之间、大厅同一套）；大厅那排照两局之间的样子 */
 .gzv-mc.is-expose { background: #f6e3de; }
-.gzv-mc.is-n { background: #f3e6cf; } .gzv-mc.is-mode { background: #e6ecdc; }   /* 组队：打几局（同终点）、玩法 */
+.gzv-mc.is-mode { background: #e6ecdc; }   /* 玩法 */
 .gzl-rules.gzl-cards { gap: 18px; margin: 18px auto 6px; }
 .gzl-rules.gzl-cards:not(.is-host) { cursor: default; }
 .gz-lobby-links.has-end { flex-wrap: wrap; width: 256px; margin-inline: auto; }   /* 组队时房主多一颗「重新分队」：排法同两局之间的 .gzr2-btns.has-end */

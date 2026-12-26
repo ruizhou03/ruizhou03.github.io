@@ -1892,7 +1892,7 @@
   }
   function renderRoundNo() {
     if (match.online && match.lobby) return;
-    els.roundNo.textContent = match.tutorial ? (match.adv ? '明牌教程' : '新手教程') : '第 ' + match.roundNo + (match.team ? ' / ' + match.team.n : match.econ && match.econ.n && mePv && mePv.econ ? ' / ' + match.econ.n : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
+    els.roundNo.textContent = match.tutorial ? (match.adv ? '明牌教程' : '新手教程') : '第 ' + match.roundNo + (match.team && match.team.n ? ' / ' + match.team.n : match.econ && match.econ.n && mePv && mePv.econ ? ' / ' + match.econ.n : match.rules.end === 'rounds10' ? ' / 10' : '') + ' 局';
   }
 
   /* 这一轮打什么花色：首家出牌后，桌子正中淡淡浮出一个大花色（压在牌下面），一轮结束放特效 / 收牌前就淡掉，
@@ -4451,9 +4451,9 @@
   }
   /* 2026-12-22 用户说上线（?gzonl=0 回旧）联机：房主暂停时的样子换成和单机一样的弹窗（打盹的猪，见 gongzhu-host-pv.js pauseCard）——
    *   12-07 换新弹窗时只换了单机，联机还是 11-23 那版 */
-  // 两局之间能改的：限时、终点（组队是打几局）、明牌；玩法只在等人页改
-  const VOTE_ROWS = (cfg) => ruleRows(cfg).filter(([k]) => k === 'turnSec' || k === 'end' || k === 'n' || k === 'expose');
-  const gameCfg = (g) => ({ turnSec: g.turnSec | 0, team: g.team ? g.team.n : 0, rules: g.rules });   // 正打着的这一盘用的规则，写成和房间设置同一个样子
+  // 两局之间能改的：限时、终点、明牌；玩法只在等人页改
+  const VOTE_ROWS = (cfg) => ruleRows(cfg).filter(([k]) => k === 'turnSec' || k === 'end' || k === 'expose');
+  const gameCfg = (g) => ({ turnSec: g.turnSec | 0, team: g.team ? 1 : 0, rules: g.rules });   // 正打着的这一盘用的规则，写成和房间设置同一个样子
   // 一条提议说成几行字：清零 / 终点 A → B / 限时 A → B
   function voteLines(v, g) {
     const out = [];
@@ -4471,7 +4471,7 @@
     const g = online.st.game;
     const now = gameCfg(g), rows = VOTE_ROWS(now);
     const draft = Object.assign({}, now, { rules: Object.assign({}, g.rules) });
-    const ends = (k, v) => (k === 'n' ? v <= g.roundNo : k === 'end' && R.isMatchOver(g.totals, Object.assign({}, g.rules, { end: v }), g.roundNo));   // 改成它这一盘就立刻结束了
+    const ends = (k, v) => k === 'end' && R.isMatchOver(g.team ? TM.sums(g.totals) : g.totals, Object.assign({}, g.rules, { end: v }), g.roundNo);   // 改成它这一盘就立刻结束了
     const secHead = (k, label) => (CHIP_IC[k] ? '<div class="gzl-sec" role="img" aria-label="' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg></div>' : '<div class="gz-field-label">' + label + '</div>');
     openDialog('<h2>房间规则</h2>' +
       (GZRS ? rulePick(rows, draft) : rows.map(([k, label, opts]) => secHead(k, label) + '<div class="gz-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
@@ -4501,7 +4501,6 @@
           rememberRoomCfg(draft);
           const body = { reset: false };
           if (draft.turnSec !== now.turnSec) body.turnSec = draft.turnSec;
-          if (draft.team !== now.team) body.team = draft.team;
           if (draft.rules.end !== g.rules.end || draft.rules.expose !== g.rules.expose) body.rules = GZEXP ? { end: draft.rules.end, expose: !!draft.rules.expose } : { end: draft.rules.end };
           POP.wait(b, () => onlineAct('propose', body)).then((res) => { if (res && b.isConnected) closeDialog(); });
         });
@@ -4530,11 +4529,14 @@
       board +
       (pig ? '<div class="gz-cf-pig">' + pig + '</div>' : '') + '</div>';
   }
-  const RESET_Q = '<span class="gzv-q">「</span>分数清零<span class="gzv-q">」</span>';
+  /* 「结束这一盘」走同一套表态（2026-12-26 用户：结束也要全体成员同意，经典、组队都一样）：end = 提议的是结束。
+   * 都同意就直接上领奖台，不另弹「通过」；离开了房间的人不用等 */
+  const voteQ = (end) => '<span class="gzv-q">「</span>' + (end ? '结束这一盘' : '分数清零') + '<span class="gzv-q">」</span>';
+  const voteArt = (end, ok, no) => (!end ? resetArt(ok, no) : no && PIG2 ? PIG2.end(true) : confirmArt('结束'));
   const RESET_IC = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
-  function showReset() {
+  function showReset(end) {
     if (!canPropose()) return;
-    openDialog((GZTOP ? '<p class="gzv-what">' + RESET_Q + '</p>' + resetArt() : resetArt() + '<p class="gzv-what">' + RESET_Q + '</p>') + '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
+    openDialog((GZTOP ? '<p class="gzv-what">' + voteQ(end) + '</p>' + voteArt(end) : voteArt(end) + '<p class="gzv-what">' + voteQ(end) + '</p>') + '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="send" data-autofocus>发起提议</button></div>',
       (d) => {
@@ -4544,7 +4546,7 @@
         d.querySelector('[data-close]').addEventListener('click', closeDialog);
         d.querySelector('[data-act="send"]').addEventListener('click', (e) => {
           online.voteWatch = -1;   // 等服务器回来那份提议，就地换成进度表
-          POP.wait(e.currentTarget, () => onlineAct('propose', { reset: true })).then((res) => { if (!res) { online.voteWatch = null; closeDialog(); } });
+          POP.wait(e.currentTarget, () => (end ? onlineAct('end_match') : onlineAct('propose', { reset: true }))).then((res) => { if (!res) { online.voteWatch = null; closeDialog(); } });
         });
       });
   }
@@ -4564,9 +4566,9 @@
       return '<div class="gzv-row ' + c + '">' + face(s) + '<span class="gzv-nm">' + esc(who(s)) + '</span><span class="gzv-st">' + st + '</span></div>';
     };
     // 2026-12-10 用户：结果只写「「分数清零」通过 / 未通过」，不写谁不同意之类的说明
-    const head = !L ? '<p class="gzv-sub">等大家表态</p><p class="gzv-what">' + RESET_Q + '</p>'
-      : '<p class="gzv-what' + (L.ok ? ' is-ok' : ' is-no') + '">' + RESET_Q + '<em>' + (L.ok ? '通过' : '未通过') + '</em></p>';
-    return (GZTOP ? head + resetArt(L && L.ok, L && !L.ok) : resetArt(L && L.ok, L && !L.ok) + head) +
+    const head = !L ? '<p class="gzv-sub">等大家表态</p><p class="gzv-what">' + voteQ(v.end) + '</p>'
+      : '<p class="gzv-what' + (L.ok ? ' is-ok' : ' is-no') + '">' + voteQ(v.end) + '<em>' + (L.ok ? '通过' : '未通过') + '</em></p>';
+    return (GZTOP ? head + voteArt(v.end, L && L.ok, L && !L.ok) : voteArt(v.end, L && L.ok, L && !L.ok) + head) +
       '<div class="gzv-list">' + seats.map(row).join('') + '</div>' +
       (L ? '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>' : '');
   }
@@ -4616,7 +4618,7 @@
     if (!voteOk()) return;
     const g = online.st.game, v = g.vote, me = online.mySeat;
     if (online.voteDone == null) online.voteDone = g.voteLast ? g.voteLast.id : 0;   // 刚进来 / 刷新：以前的结果不再提
-    if (v) online.voteSnap = { id: v.id, by: v.by, need: v.need.slice(), yes: v.yes.slice() };
+    if (v) online.voteSnap = { id: v.id, by: v.by, end: !!v.end, need: v.need.slice(), yes: v.yes.slice() };
     if (g.voteLast && online.voteDone !== g.voteLast.id) {
       online.voteDone = g.voteLast.id;
       const L = g.voteLast;
@@ -4628,19 +4630,19 @@
         // 服务器（zircon-urge，2026-12-17）：托管 / 离开的真人也要表态，只有被请离的不算——通过了就是这些人都同意了
         const need = online.st.players.filter((p) => !p.isAi && !p.kicked && p.seat >= 0).map((p) => p.seat).filter((s, i, a) => s !== by && a.indexOf(s) === i);
         const yes = [false, false, false, false]; yes[by] = true;
-        snap = { id: L.id, by, need: [by].concat(need), yes };
+        snap = { id: L.id, by, end: false, need: [by].concat(need), yes };
       }
       const watching = boardOpen() || online.voteWatch === L.id || dlgIs('gzv-ask') ||
         (GZRST && L.ok && L.reset);   // 见 GZRST：清零通过对谁都弹结果卡（旧结算页已经没用了，直接换掉）
       online.voteWatch = null;
-      if (Date.now() - (L.at || 0) < 30000) {
+      if (Date.now() - (L.at || 0) < 30000 && !(L.end && L.ok)) {   // 同意结束的：盘终直接上领奖台（onlineIdle）
         if (snap && watching && !(L.why === 'no' && L.who === me)) {
           showVoteBoard(snap, L);
           if (L.ok) rollTotalsToZero();
           if (L.ok) { const id = L.id; setTimeout(() => { if (boardOpen() && online && online.voteDone === id) closeDialog(); }, 2600); }
         } else if (!(L.why === 'no' && L.who === me)) {
           if (dlgIs('gzv-ask')) closeDialog();
-          toast(L.ok ? '大家都同意了：分数清零，重新开始' : L.why === 'no' ? (playerAt(L.who) || { nick: '有人' }).nick + '不同意，分数没清零' : '没等到大家都同意，分数没清零');
+          toast(L.ok ? '大家都同意了：分数清零，重新开始' : (L.why === 'no' ? (playerAt(L.who) || { nick: '有人' }).nick + '不同意，' : '没等到大家都同意，') + (L.end ? '接着打' : '分数没清零'));
         }
       }
     }
@@ -4652,8 +4654,8 @@
     /* 还等着我表态就一直摆着（2026-12-22 边界排查）：以前弹过一次就算问过了，被晚到的结算页盖掉、或者点了没送到，都不再问，
      * 发起的人干等到时间、白白不通过。voteSent = 我点过、已经送出去的那一份 */
     if (!v.need.includes(me) || v.yes[me] || online.voteSent === v.id || (dlgIs('gzv-ask') && els.dialog.dataset.vid === String(v.id))) return;
-    const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + RESET_Q + '</p>';
-    openDialog((GZTOP ? askHead + resetArt() : resetArt() + askHead) +
+    const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + voteQ(v.end) + '</p>';
+    openDialog((GZTOP ? askHead + voteArt(v.end) : voteArt(v.end) + askHead) +
       '<p class="gz-note gzv-note">全体成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
       (d) => {
@@ -4680,7 +4682,7 @@
     online.ruleDone = rc.id;
     const chg = ruleChanged(rc.from, rc.to);
     online.ruleHi = { id: rc.id, round: g.roundNo, keys: chg.map(([k]) => k) };
-    if (match.team) renderRoundNo();   // 「第 1 / 6 局」的 6 换了
+    renderRoundNo();   // 改成 / 不再是「打满 10 局」：「第 3 / 10 局」的 10 跟着有没有
     online.seenCfg = online.st.config;
     if (g.ready && online.mySeat >= 0 && !g.ready[online.mySeat]) online.readySent = false;   // 改规则清掉了我的准备
     if (isHost() || Date.now() - (rc.at || 0) > 60000) return;
@@ -4726,10 +4728,12 @@
         const a = (t <= 10 ? 120 : t <= 20 ? 240 : 300) * Math.PI / 180, r = 21, x = 50 + r * Math.sin(a), y = 56 - r * Math.cos(a);
         s += '<path d="M50 56V' + (56 - r) + 'A' + r + ' ' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Z" fill="' + RED + '" opacity=".85"/><circle cx="50" cy="56" r="4" fill="' + INK + '"/>';
       }
-    } else if (k === 'mode') {   // 玩法：一张桌子坐四个人，组队 = 对面两个同一种颜色（牌桌上的队色）
-      const col = cfg.team ? ['var(--tm, #2f5d8a)', 'var(--to, #c7772e)'] : [INK, INK];
-      s = '<circle cx="50" cy="50" r="15" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="5.5"/>' +
-        [[50, 17], [83, 50], [50, 83], [17, 50]].map(([x, y], i) => '<circle cx="' + x + '" cy="' + y + '" r="10.500" fill="' + col[i % 2] + '"/>').join('');
+    } else if (k === 'mode') {
+      // 玩法（2026-12-26 用户：原来两张都是一桌四个点、只差颜色，分不出来）：照主页面背后的剪影，经典 = 一只猪头，组队 = 一条帆船（帆是我方那种蓝）
+      const ln = (w) => ' stroke="' + INK + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"';
+      s = !cfg.team ? '<g transform="translate(3 9) scale(.67)">' + pigHead(++pigSeq + 'rc', 'calm') + '</g>'
+        : '<path d="M50 4V72"' + ln(5.5) + '/><path d="M24 20Q47 9 69 9Q75 18 77 27Q80.500 35.500 80 44Q81 52.500 78 61Q50 65 23 61Q18 54 19 47Q16.500 40.500 20 34Q19 27 24 20Z" fill="var(--tm, #2f5d8a)"' + ln(5) + '/>' +
+          '<path d="M20 34Q50 27 77 27M19 47Q50 43 80 44" fill="none"' + ln(3.6) + '/><path d="M8 69Q50 80 92 66 89 82 78 91H24Q12 84 8 69Z" fill="#c9834b"' + ln(5) + '/>';
     } else if (k === 'expose') {
       // 明牌（2026-12-16 用户：一眼分得清）：一张牌上一只眼睛；不明牌 = 整张灰掉、斜一道红杠
       const on = !!cfg.rules.expose, ink = on ? INK : '#b9b1a4';
@@ -4743,7 +4747,7 @@
       // 见 GZINF：「不设终点」用「不限时」那道 ∞（同一条路径，挪位置 / 缩放）
       const inf = (cx, cy, k, col, w) => '<path transform="translate(' + cx + ' ' + cy + ') scale(' + k + ') translate(-50 -56)" d="M50 56c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9Z" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round"/>';
       const flag = '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
-      const e = k === 'n' ? '' : cfg.rules.end, W = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+      const e = cfg.rules.end, W = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
       // 2026-12-16 用户：旗上直接写 −1000 / ±1000（旗面加宽；正负号画成线，数字用自带的 GZ Num，各系统一样）
       const wide = '<path d="M21 14h76v38H21Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
       const num = '<text x="66" y="41.5" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="23" textLength="42" lengthAdjust="spacingAndGlyphs" style="font-variant-numeric:lining-nums" fill="' + RED + '">1000</text>';
@@ -4752,7 +4756,6 @@
       if (GZENDIC && e === 'lose1000') s += wide + '<path d="M31.5 33h10" ' + W + ' stroke="' + RED + '" stroke-width="4.5"/>' + num;
       else if (GZENDIC && e === 'pm1000') s += wide + '<path d="M36.5 22.5v11M31.5 28h10M31.5 41h10" ' + W + ' stroke="' + RED + '" stroke-width="4"/>' + num;
       else if (GZENDIC && e === 'rounds10') s += flag + '<path d="M44 26l4-3.5v20" ' + W + ' stroke="' + INK + '" stroke-width="5.5"/><ellipse cx="63" cy="33" rx="6.5" ry="10" fill="none" stroke="' + INK + '" stroke-width="5.5"/>';
-      else if (k === 'n') s += flag + '<text x="56" y="44.500" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="33" style="font-variant-numeric:lining-nums" fill="' + INK + '">' + cfg.team + '</text>';   // 组队打几局
       else if (none && GZINF === 'a') s += '<path d="M33 16h46v34H33Z" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + inf(56, 33, 0.82, RED, 6.5);
       else s += none
         ? '<path d="M44 70q14-22 40-30" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/><path d="M76 34l10 5-8 8" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -4767,7 +4770,7 @@
 
 
   /* 见 GZRS。改规则：一组一排小牌，组和组之间是开局单那种细线夹图标；看规则：三张摆开；改了什么：旧牌 → 新牌 */
-  const ruleOne = (k, v) => ruleCardSvg(k, { turnSec: k === 'turnSec' ? v : 0, team: k === 'mode' || k === 'n' ? v : 0, rules: { [k]: v } });
+  const ruleOne = (k, v) => ruleCardSvg(k, { turnSec: k === 'turnSec' ? v : 0, team: k === 'mode' && v ? 1 : 0, rules: { [k]: v } });
   const ruleFace = (k, v, t, cls) => '<span class="gzrs-c' + (cls ? ' ' + cls : '') + '"><i class="gzv-mc is-' + k + '">' + ruleOne(k, v) + '</i><small>' + esc(t) + '</small></span>';
   function rulePick(rows, draft) {
     return '<div class="gzrs-pick' + (rows.length > 3 ? ' is-m' : '') + '">' + rows.map(([k, label, opts]) =>
@@ -4937,7 +4940,7 @@
   }
 
   /* 规则说明跟着本盘的规则开关走 */
-  function rulesHtml(rules) {
+  function rulesHtml(rules, team) {   // team = 组队的盘（match.team）：单机写着打几局 n，联机看房间的终点
     const lead = rules.leader === 'spade2'
       ? '每局都由有 ♠2 的人先出' + (rules.spadeTwoFirst ? '，第一张必须打 ♠2' : '') + '。'
       : '第一局有 ♠2 的人先出' + (rules.spadeTwoFirst ? '，第一张必须打 ♠2' : '') + '；之后由上局吃到猪的人先出，领什么都行。';
@@ -4956,24 +4959,26 @@
       rounds10: '打满 10 局，这一盘结束。',
       none: '不设终点，一直累计下去。',
     }[rules.end];
+    const one = !team ? end + '分最低的人当猪，并列都是。'
+      : '坐对面的两家是一队，分数相加。' + (team.n ? '打满 ' + team.n + ' 局，这一盘结束。' : end.replace('有人累计', '一队累计')) + '总分高的一队获胜。';
     return '<dl class="gz-rules">' +
       '<dt>出牌</dt><dd>四人各 13 张。' + lead + '每一轮第一张出的牌决定这一轮的花色：如果你手里有这个花色，就必须出这个花色的牌；没有才可以出任意一张（叫「垫牌」）。出了这一轮花色里最大一张的人赢下这一轮，收走这一轮的牌，下一轮由他先出。</dd>' +
       '<dt>带分数的牌</dt><dd>猪 ♠Q −100；羊 ♦J +100。' + hearts + '</dd>' +
       '<dt>变压器 ♣10</dt><dd>它本身不算分，吃到它，你这一局的分数（不论正负）翻倍' + (rules.doublerAlone === 50 ? '；只吃到它一张、别的带分数的牌都没吃到，算 +50。' : '。') + '</dd>' +
       '<dt>全红</dt><dd>一个人吃齐 13 张红桃，红桃改记 +200。' + pigLine + '</dd>' +
       (rules.expose ? '<dt>明牌</dt><dd>开打前，♥A、♠Q、♦J、♣10 可以明出来给大家看，效果翻倍：明 ♥A 红桃全部 ×2，明猪 −200，明羊 +200，明变压器 ×4' + (rules.doublerAlone === 50 ? '（单吃 +100）' : '') + '。这个花色第一次被领出的那一轮里，明出的牌不能出，也不能用它来领这个花色，除非你这个花色只剩它一张；垫牌不受限。</dd>' : '') +
-      '<dt>一盘</dt><dd>' + end + '分最低的人当猪，并列都是。</dd></dl>';
+      '<dt>一盘</dt><dd>' + one + '</dd></dl>';
   }
   // 规则里点名的牌（♠2、猪 ♠Q、羊 ♦J、变压器 ♣10、♥A）直接画成小牌，和新手教程里一样
-  function rulesWithCards(rules) {
-    return inlineCards(rulesHtml(rules).replace(/([♠♥♦♣])(10|[2-9JQKA])/g, '{$1$2}'));
+  function rulesWithCards(rules, team) {
+    return inlineCards(rulesHtml(rules, team).replace(/([♠♥♦♣])(10|[2-9JQKA])/g, '{$1$2}'));
   }
 
   function showRules() {
     const tutOk = !match.online;
     const ic = (k) => (ICON_B ? '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + MENU_ICONS[k] + '</svg>' : '');
     openDialog((ICON_B ? '<h2 class="gz-h-x">拱猪规则<button type="button" class="gz-x" data-close data-autofocus aria-label="关上"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>' : '<h2>拱猪规则</h2>') +
-      rulesWithCards(match.rules) +
+      rulesWithCards(match.rules, match.team) +
       ((tutOk || !ICON_B) ? '<div class="gz-actions">' + (tutOk ? '<button type="button" class="gz-btn" data-act="tutorial">' + ic('tutorial') + '新手教程</button>' +
         '<button type="button" class="gz-btn" data-act="tut-adv">' + ic('advtut') + '明牌教程</button>' : '') +
       (ICON_B ? '' : '<button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>知道了</button>') + '</div>' : ''),
@@ -7647,7 +7652,6 @@
     if (fresh.length && fresh[0].n !== last + 1) { resync(); return; }
     online.queue.push(...fresh);
     if (farBehind(gv)) { resync(); if (GZVOTE) { syncVote(); syncRuleChange(); } return; }
-    if (match.team && gv.team) match.team.n = gv.team.n;   // 两局之间房主改了打几局
     if (GZVOTE && match && gv.phase === 'round_end' && gv.rules) { match.rules = gv.rules; }   // 两局之间大家同意改了规则：这一盘接着打，规则换新
     renderOnlineBadges();
     if (GZVOTE) { syncVote(); syncRuleChange(); }
@@ -7748,7 +7752,7 @@
     online.queue = []; online.applied = gv.seq; online.pending = -1;
     const ended = gv.phase === 'round_end' || gv.phase === 'match_end';
     match = {
-      online: true, matchNo: gv.matchNo, rules: gv.rules, team: gv.team && TM ? { n: gv.team.n } : undefined, totals: rot(gv.totals), roundNo: gv.roundNo,
+      online: true, matchNo: gv.matchNo, rules: gv.rules, team: gv.team && TM ? {} : undefined, totals: rot(gv.totals), roundNo: gv.roundNo,
       round: ended || !gv.round ? null : mirrorFromSnapshot(gv), exposing: [], preplay: gv.phase === 'expose',
       last: gv.last ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx } : null,
       over: gv.phase === 'match_end', losers: (gv.losers || []).map(loc), tutorial: false,
@@ -8123,7 +8127,7 @@
   const againLabel = () => (someReviewing() ? '有人在看复盘…' : '再来一盘');
   /* 「不设终点」的房间：房主叫停，按累计分上领奖台。2026-12-25 用户：原来要先关掉结算页、再去菜单里找，直接放在房主的结算页上；
    * 关掉结算页以后牌桌正中也有一颗。确认框开着时先把自己的「准备」收回，不然别人这时点了准备，下一局就开了 */
-  const canEndMatch = () => !!(settleClosable() && isHost() && !online.watching && match.rules.end === 'none' && !match.team);   // 组队固定打满几局
+  const canEndMatch = () => !!(settleClosable() && isHost() && !online.watching && match.rules.end === 'none');
   const endMatchBtn = (key) => '<button type="button" class="gz-btn" ' + key + '="end-match"' + (canEndMatch() ? '' : ' hidden') + '><svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true">' + window.GZIC.p.end + '</svg>结束这一盘</button>';
   // 有这颗键时（has-end）：它和「主页面」「复盘」站一排，「准备下一局」自己占一整行；牌桌正中同样排（用户 12-25：单独一颗小圆条挂在角上 / 吊在底下不好看）
   function syncEndMatch() {
@@ -8134,7 +8138,7 @@
   }
   function askEndMatch() {
     if (online.readySent && canUnready()) setReady(false);
-    askConfirm('现在结束这一盘？', '按当前累计分排名', '结束', () => onlineAct('end_match'), true);
+    showReset(true);
   }
   function waitingText() {
     const g = online.st.game;
@@ -8590,7 +8594,6 @@
   const CHIP_IC = {
     turnSec: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',
     end: window.GZIC.p.end,
-    n: window.GZIC.p.end,
     mode: window.GZIC.p.mode,
     rules: '<rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)"/><rect x="10" y="5.5" width="9" height="13" rx="1.6"/><path d="M14.5 10.2c.9-1.2 2.6-.4 2 .9l-2 2.2-2-2.2c-.6-1.3 1.1-2.1 2-.9Z" fill="currentColor" stroke="none"/>',
     pen: G.pen,
@@ -8958,15 +8961,14 @@
   // ?gzhome=b（2026-12-07 用户：玩法变体拿掉）：房间规则只剩限时和终点，其余按标准
   const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI)
     .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '不明牌']]]] : []);   // ?gzexp=b：明牌也是房间规则，房主改
-  /* 组队（2026-12-26）：房间设置多一样 cfg.team = 打几局，0 = 各打各的（经典）。组队没有「终点」，那一行换成「局数」；最上面一行选玩法。
-   * 老服务器的房间没有这一项：不出「玩法」那一行，一切照旧 */
-  const TEAM_N = [1, 3, 6, 9];
-  const MODE_ROW = ['mode', '玩法', [[false, '经典'], [true, '组队']]], N_ROW = ['n', '局数', TEAM_N.map((n) => [n, n + ' 局'])];
-  const ruleRows = (cfg) => (TM && HOME_B && cfg.team != null ? [MODE_ROW] : []).concat(TM && cfg.team ? ROOM_RULE_ROWS.map((r) => (r[0] === 'end' ? N_ROW : r)) : ROOM_RULE_ROWS);
-  const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : k === 'mode' ? !!cfg.team : k === 'n' ? cfg.team | 0 : cfg.rules[k]);
-  function cfgSet(cfg, k, v) { if (k === 'turnSec') cfg.turnSec = v; else if (k === 'mode') cfg.team = v ? cfg.team || myTeamN() : 0; else if (k === 'n') cfg.team = v; else cfg.rules[k] = v; }
-  // 改了哪几行；换了玩法时只说换了玩法，不拿「终点」和「局数」去比
-  const ruleChanged = (a, b) => ruleRows(b).filter(([k]) => cfgVal(a, k) !== cfgVal(b, k) && !((k === 'n' || k === 'end') && !a.team !== !b.team));
+  /* 组队（2026-12-26）：房间设置多一样 cfg.team，1 = 组队、0 = 各打各的（经典），最上面一行选玩法。其余几行两种玩法一样，
+   * 只是组队的 −1000 / ±1000 看两队总分（用户 12-26：终点要和经典一样能选）。老服务器的房间没有这一项：不出「玩法」那一行，一切照旧 */
+  const MODE_ROW = ['mode', '玩法', [[0, '经典'], [1, '组队']]];
+  const TEAM_RULE_ROWS = ROOM_RULE_ROWS.map((r) => (r[0] === 'end' ? [r[0], r[1], r[2].map(([v, t]) => [v, t.replace('有人到', '一队到')])] : r));
+  const ruleRows = (cfg) => (TM && HOME_B && cfg.team != null ? [MODE_ROW] : []).concat(TM && cfg.team ? TEAM_RULE_ROWS : ROOM_RULE_ROWS);
+  const cfgVal = (cfg, k) => (k === 'turnSec' ? cfg.turnSec | 0 : k === 'mode' ? cfg.team | 0 : cfg.rules[k]);
+  function cfgSet(cfg, k, v) { if (k === 'turnSec') cfg.turnSec = v; else if (k === 'mode') cfg.team = v; else cfg.rules[k] = v; }
+  const ruleChanged = (a, b) => ruleRows(b).filter(([k]) => cfgVal(a, k) !== cfgVal(b, k));   // 改了哪几行
   const cfgText = (cfg, k, opts) => { const o = opts.find(([v]) => v === cfgVal(cfg, k)); return o ? o[1] : String(cfgVal(cfg, k)); };
   /* 记住我上次开房设的规则（2026-12-22 用户）：只记我当房主时自己点「保存 / 修改」的那份（限时 / 终点 / 明牌），
    * 进别人的房间不算；下次我开房就照这份开，没设过就照旧用默认。键名 gz. 开头，跟着存档备份 → 登录了换设备也在。?gzrmb=0 关 */
@@ -8974,15 +8976,12 @@
   const GZRMB = !/[?&]gzrmb=0/.test(location.search);
   function rememberRoomCfg(draft) {
     if (!GZRMB) return;
-    const old = readJSON(ROOMCFG_KEY) || {}, rules = {};
+    const rules = {};
     ROOM_RULE_ROWS.forEach(([k]) => { if (k !== 'turnSec' && draft.rules[k] !== undefined) rules[k] = draft.rules[k]; });
-    if (draft.team) rules.end = (old.rules || {}).end;   // 组队时没有终点可选：留着经典上次选的那条
-    writeJSON(ROOMCFG_KEY, { turnSec: draft.turnSec | 0, rules, n: draft.team || old.n });
+    writeJSON(ROOMCFG_KEY, { turnSec: draft.turnSec | 0, rules });
   }
-  // 组队打几局：上次开房选的，没选过就跟着单机选的
-  const myTeamN = () => [(readJSON(ROOMCFG_KEY) || {}).n, settings.econN].find((n) => TEAM_N.includes(n)) || 6;
   function myRoomCfg() {
-    const base = { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0, team: teamOn() ? myTeamN() : 0 };   // 主页面停在哪张玩法牌，开出来就是哪种
+    const base = { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0, team: teamOn() ? 1 : 0 };   // 主页面停在哪张玩法牌，开出来就是哪种
     const sv = GZRMB ? readJSON(ROOMCFG_KEY) : null;
     if (!sv || typeof sv !== 'object') return base;
     const out = { rules: Object.assign({}, base.rules), turnSec: base.turnSec, team: base.team };
@@ -9041,20 +9040,12 @@
         if (GZRS && HOME_B) d.classList.add('gzrs-dlg');
         d.classList.add('gz-edit-rules');   // 开着（或正在保存）时先不自动开局，见 lobbyReady；关掉再看一次大家是不是都准备好了
         d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); redrawLobby(); });
-        const bind = (b) => b.addEventListener('click', () => {
-          const k = b.dataset.rk, was = !!draft.team;
+        d.querySelectorAll('[data-rk]').forEach((b) => b.addEventListener('click', () => {
+          const k = b.dataset.rk;
           cfgSet(draft, k, ruleRows(draft).find((x) => x[0] === k)[2][+b.dataset.ri][0]);
           d.querySelectorAll('[data-rk="' + k + '"]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-          if (!!draft.team === was) return;
-          // 换了玩法：「终点」那一行原地换成「局数」（两行一样高，弹窗不会忽大忽小）
-          const old = d.querySelector('[data-rk="' + (was ? 'n' : 'end') + '"]').closest('.gzrs-sec'), t = document.createElement('div');
-          t.innerHTML = rulePick(ruleRows(draft).filter(([x]) => x === 'n' || x === 'end'), draft);
-          const sec = t.querySelector('.gzrs-sec');
-          old.replaceWith(sec);
-          sec.querySelectorAll('[data-rk]').forEach(bind);
-          if (!reduceMotion()) sec.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
-        });
-        d.querySelectorAll('[data-rk]').forEach(bind);
+          if (k === 'mode') ruleRows(draft).find((x) => x[0] === 'end')[2].forEach(([, t], i) => { d.querySelector('[data-rk="end"][data-ri="' + i + '"] small').textContent = t; });   // 「有人到」⇄「一队到」
+        }));
         d.querySelector('[data-act="save"]').addEventListener('click', (e) => {
           const b = e.currentTarget;
           rememberRoomCfg(draft);

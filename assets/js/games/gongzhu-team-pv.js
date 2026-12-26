@@ -573,7 +573,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const confetti = () => '<div class="gztm-conf" aria-hidden="true">' + CONF.map(([x, y, c], i) => '<i style="left:' + x + '%;top:' + y + 'px;--c:' + ['#e9c66e', 'var(--tm)', '#e58799', '#7fae8b'][c] + ';--r:' + (i * 47 % 180) + 'deg"></i>').join('') + '</div>';
   const land2 = (tie) => { const [a, b] = LAND[tie ? 1 : 0]; return '<svg class="gztm-land" viewBox="0 0 360 238" preserveAspectRatio="none" aria-hidden="true"><path d="' + a + '" fill="var(--bk)"/><path d="' + b + 'V262H0Z" fill="#fffdf8"/><path d="' + b + '" fill="none" stroke="var(--ed)" stroke-width="3"/></svg>'; };
   /* 盘终「一路谁领先」（用户 2026-12-25：只列每局几分「信息量不大」，三种里选了这个，又要再打磨）：两队总分之差连成一道起伏，地平线上面 = 我方领先（蓝），下面 = 对方领先（橙）。
-   * 每局一个小圈，不写数，也不标反超（用户定）；终点插赢的那队的旗（和上面坡顶同一面）。只打 1 局不画 */
+   * 每局一个小圈，不写数，也不标反超（用户定）；终点插赢的那队的旗（和上面坡顶同一面）。只打 1 局不画；联机能打很多局，超过 12 局圈会挤成一串，只留线 */
   function road(list) {
     const n = list.length; if (n < 2) return '';
     const W = 260, H = 100, M = 56, cum = list.reduce((a, x) => { const [p, q] = sums(x); return a.concat(a[a.length - 1] + p - q); }, [0]), m = Math.max(1, ...cum.map(Math.abs)), w = Math.sign(cum[n]);
@@ -583,7 +583,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       '<g clip-path="url(#' + id + k + ')"><path d="' + ln + 'V' + M + 'H0Z" fill="url(#' + id + 'g' + k + ')"/><path d="' + ln + '" fill="none" stroke="' + c + '" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/></g>';
     const pc = (x) => (x / W * 100).toFixed(2) + '%', py = (y) => (y / H * 100).toFixed(2) + '%', at = (i) => 'left:' + pc(X(i)) + ';top:' + py(Y(cum[i]));
     return '<div class="gztm-road" aria-hidden="true"><p>我方</p><p>对方</p><div><svg class="ln" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + half(0, M - 29, 'var(--tm)') + half(1, M + 29, 'var(--to)') + '</svg><i class="is-0" style="' + at(0) + '"></i>' +
-      cum.slice(1).map((v, i) => (i + 1 === n && w ? '' : '<i class="' + cls(v) + '" style="' + at(i + 1) + '"></i>')).join('') + (w ? FLAG(w > 0 ? 0 : 1).replace('class="gztm-flag"', 'class="gztm-pin" style="' + at(n) + '"') : '') + '</div></div>';
+      cum.slice(1).map((v, i) => (n > 12 || (i + 1 === n && w) ? '' : '<i class="' + cls(v) + '" style="' + at(i + 1) + '"></i>')).join('') + (w ? FLAG(w > 0 ? 0 : 1).replace('class="gztm-flag"', 'class="gztm-pin" style="' + at(n) + '"') : '') + '</div></div>';
   }
   function podium(B) {
     const t = sums(B.totals), tie = t[0] === t[1], w = t[0] >= t[1] ? 0 : 1, walk = ((root.GongzhuPig || {}).flat || {}).walk;
