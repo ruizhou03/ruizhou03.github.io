@@ -80,6 +80,12 @@
   // 进度指纹：猪币、盘数、账本条数。跟上次同步时一样 = 本机没打过牌、没花没挣，只是些自动的小改动
   function progKey(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return [x.c, x.g, Array.isArray(me.led) ? me.led.length : 0, x.vip].join('|'); }
   const book = (d) => { const s = J(d['gz.stats.v1'], {}), T = s.team || {}; return JSON.stringify([J(d['gz.mepv.v1'], {}).led, s.games, s.fold, T.games, T.fold]); };   // 流水和战绩逐笔
+  // a 里有没有 b 的全部进度：b 的流水、经典战绩、组队战绩各自最后一笔，a 里都找得到（a 太久、早先的合并掉了 = b 的比 a 留着的都早，也算）
+  const covers = (a, b) => {
+    const rows = (d) => { const s = J(d['gz.stats.v1'], {}); return [J(d['gz.mepv.v1'], {}).led, s.games, (s.team || {}).games].map((x) => (Array.isArray(x) ? x.filter(Boolean) : [])); };
+    const A = rows(a);
+    return rows(b).every((l, i) => { const q = l[l.length - 1]; return !q || A[i].some((x) => x.t === q.t && x.why === q.why && x.n === q.n) || (A[i].length > 0 && A[i][0].t > q.t); });
+  };
   const BOOT_PK = progKey(snapshot());
   // 存过的号，战绩 / 账本 / 商店里却有一块没了或坏了：先记下（各模块马上会补一份空的），对账时从服务器补回来，补好之前不往上存
   let holes = J(ls.get('gzacct.meta'), {}).hash ? ['gz.stats.v1', 'gz.mepv.v1', 'gz.shop.v1'].filter((k) => !J(ls.get(k), null)) : [];
@@ -366,8 +372,8 @@
   const FREE_WHY = /^(新手礼|登录礼|放到桌面|签到|签到翻倍|签到宝箱|补签|会员加成|连签补差|救济粮|看视频|设置密码|绑定邮箱|新手宝箱|任务宝箱|新手任务 · .*|新手礼物 · .*|(打满|打完|组队打满|组队赢 |吃 1 次|拿 1 次|今日首|和好友联机).*|.{2,6}场(入场|第 \d+ 局|中途离开).*)$/;
   function trivial(d) { const x = summary(d), me = J(d['gz.mepv.v1'], {}); return x.g === 0 && !(x.vip > vnow()) && (Array.isArray(me.led) ? me.led : []).every((q) => q && FREE_WHY.test(q.why)); }
 
-  // 一盘没打完、另外只兑过码（公众号里的码、会员码）的账号也并：码和会员跟着账号带过来（keepCodes、keepAcct），不会少
-  function slim(d) { return summary(d).g === 0 && (J(d['gz.mepv.v1'], {}).led || []).every((q) => q && (FREE_WHY.test(q.why) || /^兑换码 /.test(q.why))); }
+  // 一盘没打完、另外只兑过码、领过勋章、在商店买过东西的账号也并：码、买的外观、会员都带过来（keepCodes、keepOwn、keepAcct），不会少
+  function slim(d) { return summary(d).g === 0 && (J(d['gz.mepv.v1'], {}).led || []).every((q) => q && (FREE_WHY.test(q.why) || /^(兑换码 |勋章 · |商店 · |会员 30 天$|会员续费 )/.test(q.why))); }
 
   /* 这份游客进度并进账号以后（pk = 并进去那一刻的 progKey），本机没再打过，最多多了几笔自动送的（签到、放到桌面…）。
    * 2026-12-26 刁钻测试：加到桌面以后才在 Safari 里登录的，第一次从桌面点开是并进去之前的旧进度，桌面礼 +5,000 又让它「比并进去时多了一笔」→ 登录时问「留哪一份」，旧的那份余额还更多，一选错就丢了账号里打的 */
@@ -487,7 +493,7 @@
     if (isAcct && !sameOwner && ls.get(MV) && idleSince(local, ls.get(MV))) { ls.del(MV); return takeAcct(local, sv, o, null, '1'); }   // 这份游客进度早就在账号里了，之后本机没再打过：桌面礼带过去，别的用账号的
     if (isAcct && !sameOwner && summary(local).g > 0 && slim(sv.data)) {
       setMeta({ owner: o, rev: sv.rev, hash: '' });
-      mergeFrom(m, progKey(local)); const ch = [keepAcct, keepPw, keepCodes].map((f) => f(sv.data)).some(Boolean); giveGift(); ls.set(MIG, '1');
+      mergeFrom(m, progKey(local)); const ch = [keepAcct, keepPw, keepCodes, keepOwn].map((f) => f(sv.data)).some(Boolean); giveGift(); ls.set(MIG, '1');
       await push({ force: true });
       if (ch && atHome() && !frozen) giftReload = true;   // 名字 / 会员换了：刷新一下，各处才显示对
       return grants(r.j.grants);
@@ -501,6 +507,14 @@
     if (sameOwner && m.rev === sv.rev && !(m.hash && fresh(local) && !fresh(sv.data))) {     // 两边对得上
       synced1 = true;
       if (dirty) await push(); else memoWrite(local);
+      return grants(r.j.grants);
+    }
+    /* 服务器那份的版本号反而比本机存过的小：服务器丢过数据、用旧备份顶上的（版本号平时只会往上走）。原来照样当成「更新的一份」换上，
+     * 存得好好的 14 盘一打开悄悄变回昨天的 12 盘（2026-12-26 刁钻测试第十二轮）→ 本机的都包着它：传回去；它还有本机没有的：问人，不悄悄换 */
+    const lag = sameOwner && sv.rev < (m.rev || 0) && !fresh(local);
+    if (lag && covers(local, sv.data)) {
+      synced1 = true; setMeta({ owner: o, rev: sv.rev, hash: '' });
+      await push();
       return grants(r.j.grants);
     }
     // 服务器上的比本机知道的新（别的设备 / 别的浏览器打过，或者本机被清空了）
@@ -532,7 +546,7 @@
       return apply(sv.data, sw || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) },
         () => { kept(); if (sw) try { sessionStorage.setItem('gzacct.swok', '1'); } catch (_) { /* */ } });
     }
-    if (!dirty || bootClean || fresh(local)) {
+    if (!lag && (!dirty || bootClean || fresh(local))) {
       if (isAcct) setMig('0');
       // 2026-12-18 模拟查出：拉回来的也是一份空号（比如退出账号后回到这台设备原来的空游客）就别弹「进度回来了 10,000」
       // 两台设备之间平常的接续（本机没坏）就静静换上，不弹卡；只有本机真是空的、拉回来的才弹「进度回来了」
@@ -558,6 +572,16 @@
     });
     if (add.length) ls.set('gz.mepv.v1', JSON.stringify(me));
     return !!add.length;
+  }
+  // 账号买下的外观、互动也带过来；退过钱的（rfd）一起带，不然会再退一次
+  function keepOwn(d) {
+    const a = J(d['gz.shop.v1'], {}), sh = J(ls.get('gz.shop.v1'), {}), was = JSON.stringify([sh.own, sh.rfd]);
+    sh.own = Object.assign({}, sh.own);
+    Object.keys(a.own || {}).forEach((k) => { if (Array.isArray(a.own[k])) sh.own[k] = [...new Set((sh.own[k] || []).concat(a.own[k]))]; });
+    if (a.rfd) sh.rfd = Object.assign({}, a.rfd, sh.rfd);
+    if (JSON.stringify([sh.own, sh.rfd]) === was) return false;
+    ls.set('gz.shop.v1', JSON.stringify(sh));
+    return true;
   }
   // 账号设密码时送的 2,000 也带过来：密码只设一次，不带就再也领不到了
   function keepPw(d) {
