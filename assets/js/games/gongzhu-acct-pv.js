@@ -356,6 +356,8 @@
     const more = led.slice(+n);
     return more.every((q) => q && AUTO_WHY.test(q.why)) && more.reduce((a, q) => a + (+q.n || 0), +c) === x.c;
   }
+  const WHOSE = 'gzacct.whose';   // 跟着百变小咪换到了一个没玩过拱猪的账号：刷新后打开「切换账号」
+  let whose = ''; try { whose = sessionStorage.getItem(WHOSE) || ''; } catch (_) { /* */ }
   const MVASK = 'gzacct.mvask';   // 刚拉回来的是并进账号之前的旧进度：刷新后请他登录接着玩，不说「进度回来了」
 
   // 对账和保存排队走，不许交叉（2026-12-22 随机模拟查出：交叉时会拿旧的同步记录盖新的，然后把自己刚存的当成别的设备）
@@ -426,9 +428,12 @@
       }
       if (SWON) { const pf = J(local['gz.profile.v1'], {}); putList(upsert(swList(), { o: m.owner, gid: local[GID] || '', nick: local[NICK] || pf.nick || '', av: pf.avatar || '' })); }
       setMig('0');
-      if (sv && sv.data) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+      /* 不是在这一页登的 = 在百变小咪那边换了登录（两个游戏共用），打开拱猪跟着换。原来悄悄就换了；新账号还没玩过拱猪的，老玩家看到的是 12,000 的新号，还弹「已成功绑定邮箱」，以为自己的号没了。
+       * 有进度的：露一下「已切换账号」；没玩过的：直接打开「切换账号」，原来的号就在里面，点一下输密码就回去（2026-12-26 刁钻测试） */
+      const other = loginNick === undefined && SWON, tell = (k) => { if (other && frozen) try { sessionStorage.setItem(k, '1'); } catch (_) { /* */ } };
+      if (sv && sv.data) { apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) }); tell(fresh(sv.data) ? WHOSE : 'gzacct.swok'); return; }
       const nn = (user() || {}).nick || '';
-      return apply(Object.assign({ [ACCT]: JSON.stringify({ entry: 'acct' }) }, nn ? { [NICK]: nn } : {}), null, { owner: o, rev: 0, hash: '' });
+      apply(Object.assign({ [ACCT]: JSON.stringify({ entry: 'acct' }) }, nn ? { [NICK]: nn } : {}), null, { owner: o, rev: 0, hash: '' }); tell(WHOSE); return;
     }
     const hd = isAcct ? J(ls.get(HOLD), null) : null;
     if (hd && hd.owner === o && hd.data) {   // A 登回来了：先换回他没存上的那份，刷新后照平常对账（服务器没变就补上去，变了就问）
@@ -564,6 +569,7 @@
     ls.set('gz.mepv.v1', JSON.stringify(me));
     a.gift = Date.now();
     ls.set(ACCT, JSON.stringify(a));
+    if (whose) return;   // 不弹「已成功绑定邮箱」：绑的不是他原来那个号，看了会以为老号绑上了、猪币却没了
     if (HAND) { giftNow = true; return; }   // 存档没换，不用刷新：push 完直接弹猪币卡
     putFlash({ k: 'gift', n: GIFT });
     giftReload = true;
@@ -1674,6 +1680,8 @@
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
     const hello = () => {
       if (away()) { onHome(hello); return; }
+      try { sessionStorage.removeItem(WHOSE); } catch (_) { /* */ }
+      if (whose && user() && root.GongzhuSw) { const show = () => root.GongzhuSw.open(); if (FL) FL.add({ id: 'whose', tier: 'who', ord: -1, show }); else show(); }
       try { mvNow = !!sessionStorage.getItem(MVASK) && !!ls.get(MV); sessionStorage.removeItem(MVASK); } catch (_) { /* */ }
       if ((relogin || mvNow) && !user()) askRelogin(); else homeOpened();
     };
