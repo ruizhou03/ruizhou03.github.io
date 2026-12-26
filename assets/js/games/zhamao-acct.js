@@ -267,7 +267,7 @@
       if (t) t.textContent = '切换账号';
       if (x && t) {
         t.insertAdjacentHTML('afterend', '<div class="zmac-to"><i>' + faceHtml(x) + '</i><b>' + esc(label(x)) + '</b></div>');
-        const mail = q('#sa-email'); if (mail && x.mail) mail.value = x.mail;
+        const mail = q('#sa-email'); if (mail && x.mail) a.fillEmail(x.mail);
       }
       const mo = new MutationObserver(() => {
         if (ov.classList.contains('open')) return;

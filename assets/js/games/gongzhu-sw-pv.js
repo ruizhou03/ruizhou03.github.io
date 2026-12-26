@@ -145,7 +145,7 @@
       if (x) {
         t.insertAdjacentHTML('afterend', '<div class="gzsw-to"><i>' + face(x.av) + '</i><b>' + esc(x.nick) + '</b>' + (x.gid ? '<small>拱猪号 ' + esc(x.gid) + '</small>' : '') + '</div>');
         ov.classList.add('gzsw-known');
-        if (mail && x.mail) mail.value = x.mail; else if (mail && x.tip) mail.placeholder = x.tip;
+        if (mail && x.mail) window.SiteAuth.fillEmail(x.mail); else if (mail && x.tip) mail.placeholder = x.tip;
         if (x.pw || !(x.mail || x.tip)) { id.value = x.gid || ''; setTimeout(() => pw.focus(), 90); } else tab('mail');
         if (/^a:/.test(x.o || '')) window.SiteAuth.expect = x.o.slice(2);   // 登上的是别的账号（邮箱记错了）：说一声，不换过去
       }

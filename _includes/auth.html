@@ -263,9 +263,18 @@
   function open(view) {
     setView(view || 'login');
     overlay.classList.add('open');
-    if (view !== 'google-link') setTimeout(function () { emailEl.focus(); }, 50);
+    if (view === 'google-link') return;
+    var sent = SiteAuth.sentTo(); if (sent) toVerify(sent.email);   // 去看验证码时页面被重开了：接着填
+    setTimeout(function () { (emailStage === 'verify' ? codeEl : emailEl).focus(); }, 50);
   }
-  function close() { overlay.classList.remove('open'); setMessage(''); setLoading(false); form.reset(); resetEmailForm(); }
+  function toVerify(email) {
+    emailStage = 'verify'; activeEmail = email;
+    emailEl.value = email; emailEl.readOnly = true;
+    codeField.hidden = false; codeEl.required = true;
+    submitBtn.textContent = '验证并登录'; resendBtn.hidden = false;
+    setMessage('如果地址可用，验证码邮件已发送。', true);
+  }
+  function close() { SiteAuth.sentTo(false); overlay.classList.remove('open'); setMessage(''); setLoading(false); form.reset(); resetEmailForm(); }
 
   overlay.querySelector('.sa-close').addEventListener('click', close);
   overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
@@ -310,11 +319,7 @@
     if (r.ok) {
       if (emailStage === 'request') {
         setLoading(false);
-        emailStage = 'verify'; activeEmail = email.toLowerCase();
-        emailEl.value = activeEmail; emailEl.readOnly = true;
-        codeField.hidden = false; codeEl.required = true;
-        submitBtn.textContent = '验证并登录'; resendBtn.hidden = false;
-        setMessage('如果地址可用，验证码邮件已发送。', true);
+        toVerify(email.toLowerCase());
         setTimeout(function () { codeEl.focus(); }, 30);
         return;
       }
@@ -475,6 +480,8 @@
 
   // 对外暴露：任何按钮都能 SiteAuth.openLogin() 唤起弹窗
   window.SiteAuth.openLogin = open;
+  // 替玩家填好邮箱（重新登录某个账号）：正停在给别的邮箱填码那一步的，退回第一步
+  window.SiteAuth.fillEmail = function (m) { if (emailStage === 'verify' && activeEmail !== String(m).toLowerCase()) { resetEmailForm(); setMessage(''); } emailEl.value = m; };
   window.SiteAuth.openEmailVerification = function () {
     open('login');
     var user = SiteAuth.getUser();
