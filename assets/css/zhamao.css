@@ -810,12 +810,12 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-alter-slot.is-over .zm-card { box-shadow: 0 0 0 3px var(--zm-gold); }
 /* 观战：出局后点机器猫看它的牌；被看的那只头像上一只小眼睛 */
 .zm-app.is-spectator .zm-opps .zm-seat:not(.is-out) .zm-av { cursor: pointer; }
-.zm-seat.is-watched .zm-av::before {
-  content: ''; position: absolute; left: -10px; top: -6px; width: 22px; height: 14px; border-radius: 999px; z-index: 3;
-  background: var(--zm-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath d='M3 7c2.4-3.4 5-5 8-5s5.6 1.6 8 5c-2.4 3.4-5 5-8 5S5.4 10.4 3 7z' fill='%23fbf6ec'/%3E%3Ccircle cx='11' cy='7' r='2.6' fill='%231d1b18'/%3E%3C/svg%3E") center / 18px no-repeat;
-  box-shadow: 0 0 0 1.5px var(--zm-paper);
+.zm-seat.is-watched .zm-av::before {   /* 2026-12-26 用户嫌黑胶囊丑：改成米白小圆章 + 金细圈 + 墨线眼睛，贴在头像左上沿 */
+  content: ''; position: absolute; left: -4px; top: -4px; width: 24px; height: 24px; border-radius: 50%; z-index: 3;
+  background: #fffdf8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.6 12c2.2-3.3 5-5 8.4-5s6.2 1.7 8.4 5c-2.2 3.3-5 5-8.4 5s-6.2-1.7-8.4-5z' fill='none' stroke='%231d1b18' stroke-width='1.7' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='2.7' fill='%231d1b18'/%3E%3Ccircle cx='13' cy='11' r='.8' fill='%23fffdf8'/%3E%3C/svg%3E") center / 17px no-repeat;
+  box-shadow: 0 0 0 1.5px var(--zm-gold), 0 2px 5px rgba(29, 27, 24, 0.18);
 }
-.zm-seat.is-watched .zm-av { box-shadow: 0 0 0 2.5px var(--zm-ink), 0 0 0 6px rgba(29, 27, 24, 0.12); }
+.zm-seat.is-watched .zm-av { box-shadow: 0 0 0 2px var(--zm-gold), 0 0 0 5px rgba(201, 169, 110, 0.18); }
 .zm-app.is-watching .zm-hand .zm-card { cursor: default; }
 
 /* 摸到炸毛猫：头像整个变成那只炸毛猫，发抖、红光一呼一吸；用了逗猫棒从头像背后探出一根逗猫棒 */
@@ -2427,7 +2427,7 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lt-rules .zr-chip:nth-child(4) .zr-mc { transform: rotate(-1.500deg); }
 .zm-lt-rules .zr-chip small { font-size: 10.5px; letter-spacing: -0.02em; }
 .zm-lt-rules .pen { position: absolute; right: -9px; top: -5px; width: 19px; height: 19px; border-radius: 50%; background: var(--zm-ink); display: grid; place-items: center; }
-.zm-lt-rules .pen svg { width: 10px; height: 10px; fill: none; stroke: #fbf6ec; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.zm-lt-rules .pen svg { width: 11px; height: 11px; fill: none; stroke: #fbf6ec; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .zm-lobby.is-tb.is-sm .zm-lt-midin { gap: 9px; }
 .zm-lobby.is-tb.is-sm .zm-lt-code b { font-size: 44px; }
 .zm-lobby.is-tb.is-sm .zm-lt-inv button { width: 34px; height: 34px; }
@@ -2570,3 +2570,42 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
   background: #c9412f; color: #fffdf8; font: 700 12px/1 'ZM Num', 'ZM Serif', Georgia, serif; font-style: normal;
   font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0; text-align: center; white-space: nowrap;
 }
+
+/* 改名字 / 头像弹窗（2026-12-26，照拱猪 gongzhu-name2.css「聚光」）：大头像金细圈在上、名字大字居中 + 骰子、报错占固定一行、一盘小头像 */
+.zm-dialog.is-nm2 { width: min(340px, 100%); padding: 20px 18px 18px; overflow-x: hidden; }
+.nm2-stage { position: relative; height: 136px; display: grid; place-items: center; margin: 2px 0 6px; }
+.nm2-big { position: relative; width: 112px; height: 112px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px #fffdf8, 0 0 0 6px var(--zm-gold), 0 10px 22px rgba(29, 27, 24, 0.22); }
+.nm2-big svg { width: 100%; height: 100%; display: block; }
+.nm2-big.is-pop { animation: nm2-pop 0.42s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes nm2-pop { 0% { transform: scale(0.78); } 100% { transform: scale(1); } }
+.nm2-name { position: relative; display: flex; justify-content: center; margin: 0 auto; padding: 0 46px 22px; }
+.zm-dialog .nm2-name .nm2-in { flex: 0 1 200px; min-width: 0; width: auto; margin: 0; height: 46px; text-align: center; font-size: 21px; font-weight: 700; letter-spacing: 0.06em;
+  border: 0; border-bottom: 1.5px dashed rgba(29, 27, 24, 0.28); border-radius: 0; background: transparent; box-shadow: none; padding: 0 4px; }
+.zm-dialog .nm2-name .nm2-in:focus { outline: 0; border-bottom-color: var(--zm-seal); border-bottom-style: solid; }
+.nm2-dice { position: absolute; right: 0; top: 3px; width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid rgba(29, 27, 24, 0.16); background: #fff; color: var(--zm-ink); display: grid; place-items: center; cursor: pointer; padding: 0; transition: transform 0.15s; }
+.nm2-dice:active { transform: scale(0.92); }
+.nm2-dice svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.nm2-dice svg circle { fill: currentColor; stroke: none; }
+.nm2-dice.is-roll svg { animation: nm2-roll 0.5s cubic-bezier(.3, .7, .3, 1); }
+@keyframes nm2-roll { 0% { transform: rotate(0) scale(1); } 40% { transform: rotate(200deg) scale(0.8); } 100% { transform: rotate(360deg) scale(1); } }
+.nm2-name .nm2-err { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; height: 18px; line-height: 18px; text-align: center; font-size: 12.5px; color: var(--zm-seal); white-space: nowrap; }
+.nm2-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; padding: 12px 10px; border-radius: 18px; background: #ebe5d8; margin: 4px 0 2px; }
+.nm2-pick { aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; overflow: visible; position: relative; -webkit-tap-highlight-color: transparent; transition: transform 0.15s; }
+.nm2-pick svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
+.nm2-pick:active { transform: scale(0.9); }
+.is-nm2 .nm2-pick[aria-pressed="true"] { transform: scale(1.08); }
+.is-nm2 .nm2-pick[aria-pressed="true"] svg { box-shadow: 0 0 0 2.5px #fffdf8, 0 0 0 4.5px var(--zm-seal); }
+@media (prefers-reduced-motion: reduce) { .nm2-big.is-pop, .nm2-dice.is-roll svg { animation: none !important; } }
+
+/* 点链接进来先观战的弹窗（2026-12-26）：我的头像 + 观战小眼睛章（同牌桌 .is-watched 那枚），一句大标题一句小字 */
+.zm-dialog.is-watchdlg { width: min(300px, 100%); text-align: center; }
+.zm-dialog.is-watchdlg h2 { margin: 14px 0 6px; font-size: 21px; }
+.zm-dialog.is-watchdlg .zm-muted { margin: 0 0 16px; }
+.zm-dialog.is-watchdlg .zm-actions { justify-content: center; }
+.zm-dialog.is-watchdlg .zm-actions .zm-btn { flex: 1; }
+.zm-watch-art { position: relative; width: 96px; height: 96px; margin: 6px auto 0; }
+.zm-watch-art .av { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px #fffdf8, 0 0 0 6px var(--zm-gold), 0 10px 22px rgba(29, 27, 24, 0.2); }
+.zm-watch-art .av svg { width: 100%; height: 100%; display: block; }
+.zm-watch-art .eye { position: absolute; left: -6px; top: -4px; width: 36px; height: 36px; border-radius: 50%;
+  background: #fffdf8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.6 12c2.2-3.3 5-5 8.4-5s6.2 1.7 8.4 5c-2.2 3.3-5 5-8.4 5s-6.2-1.7-8.4-5z' fill='none' stroke='%231d1b18' stroke-width='1.7' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='2.7' fill='%231d1b18'/%3E%3Ccircle cx='13' cy='11' r='.8' fill='%23fffdf8'/%3E%3C/svg%3E") center / 25px no-repeat;
+  box-shadow: 0 0 0 1.5px var(--zm-gold), 0 3px 8px rgba(29, 27, 24, 0.2); }

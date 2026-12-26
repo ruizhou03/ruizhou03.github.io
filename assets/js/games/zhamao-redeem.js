@@ -55,7 +55,7 @@
 .zx-new b{font:900 21px/1 ZM Num,Georgia,serif;letter-spacing:.1em}
 .zx-new button{padding:5px 12px;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8;color:#1d1b18;font:700 13px/1.2 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;cursor:pointer}
 `;
-  const TICKET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h14a1.5 1.5 0 0 1 1.5 1.5v2.2a2.3 2.3 0 0 0 0 4.6v2.2a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-2.2a2.3 2.3 0 0 0 0-4.6z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2"/></svg>';
+  const TICKET = window.ZMIC ? window.ZMIC.svg('code') : '';   // 兑换码：图标表那张带骑缝的票
   const ERR = {
     no_code: '没有这个兑换码，检查一下有没有抄错',
     expired: '这个兑换码已经过期了',

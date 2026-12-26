@@ -36,8 +36,8 @@
     feedback: '<path d="M5 9 4 3.5 9 6.5h6L20 3.5 19 9c1.2 1.4 1.8 3 1.8 4.6C20.8 18 16.9 21 12 21s-8.8-3-8.8-7.4C3.2 12 3.8 10.4 5 9Z"/>' + DOT(9, 12.6) + DOT(15, 12.6) + '<path d="M9.6 17.2c1.5-1.2 3.3-1.2 4.8 0"/>',   // 反馈：猫脸（菜单、牌桌、流水同一张）
     qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM20 14v2.5M17.5 20H20v-1M14 20h1"/>',
     // ── 牌桌 ──
-    ff: '<path d="M3.5 6.5v11L10 12ZM10.5 6.5v11L17 12Z" fill="currentColor" stroke-width="1.2"/><path d="M19 6.5v11" stroke-width="2.2"/>',   // 直接看结果：两个三角 + 竖线
-    next: '<path d="M6 6.5v11l8-5.5Z" fill="currentColor" stroke-width="1.2"/><path d="M17.5 6.5v11" stroke-width="2.2"/>',   // 房主「下一局」：一个三角 + 竖线
+    ff: '<path d="M3.5 6.5v11L10 12ZM10.5 6.5v11L17 12Z" fill="currentColor" stroke-width="1.2"/><path class="bar" d="M19 6.5v11" stroke-width="2.2"/>',   // 直接看结果：两个三角 + 竖线
+    next: '<path d="M6 6.5v11l8-5.5Z" fill="currentColor" stroke-width="1.2"/><path class="bar" d="M17.5 6.5v11" stroke-width="2.2"/>',   // 房主「下一局」：一个三角 + 竖线
     mute: BUBBLE + '<path d="M3 3l18 18"/>',   // 禁言
     unmute: BUBBLE + '<path d="M3 3l18 18"/><path d="M8.6 11.3h6.8"/>',   // 解除禁言：禁言那枚（气泡 + 斜杠）里再插一道横线（2026-12-26 用户）
     soundOff: SPEAK + '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>',
@@ -101,5 +101,12 @@
   // 整页左上角返回：粗红箭头（档案、商店、规则页同一个）
   const back = (cl) => art('0 0 40 40', '<path d="M24.5 6.5 13 20l11.5 13.5" fill="none" stroke="' + RED + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>', cl);
 
-  root.ZMIC = { p, svg, ink, big, fish, ctr, x2, back, NAMES, SHARED };
+  // 对勾的彩色 / 加粗版：同 p.check 一笔，自带颜色和粗细（已准备、已领取、勋章已拿、商店「用着」这些小圆章里用）
+  const tick = (color, w, cl) => art('0 0 24 24', '<path d="' + (p.check.match(/d="([^"]+)"/) || [])[1] + '" fill="none" stroke="' + (color || 'currentColor') + '" stroke-width="' + (w || 2.4) + '" stroke-linecap="round" stroke-linejoin="round"/>', cl);
+  // 包一层 svg、不带描线属性：给外面 CSS 管线宽 / 颜色的地方（.zm-icbtn、.zm-tool、.zm-menu-ic…）
+  const bare = (k, cl) => '<svg viewBox="0 0 24 24"' + (cl ? ' class="' + cl + '"' : '') + ' aria-hidden="true">' + (p[k] || '') + '</svg>';
+
+  root.ZMIC = { p, svg, ink, big, bare, tick, fish, ctr, x2, back, NAMES, SHARED };
+  // 页面里写死的图标位（index.html 牌桌右上那排键）：<svg data-zmic="名字"> 留空，这里填上，免得 html 里再抄一份
+  try { root.document.querySelectorAll('svg[data-zmic]').forEach((e) => { e.innerHTML = p[e.getAttribute('data-zmic')] || ''; }); } catch (_) { /* 不在网页里 */ }
 })(typeof window !== 'undefined' ? window : globalThis);

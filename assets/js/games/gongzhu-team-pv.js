@@ -33,16 +33,24 @@
 :root { --tm: ${TM}; --tm-d: ${TM_D}; --tm-wash: rgba(47, 93, 138, .09); --to: ${TO}; --to-d: ${TO_D}; --to-wash: rgba(199, 119, 46, .12); }
 
 /* ───── 主页面：一叠玩法牌 ───── */
-.gztm-deck { --mw: min(200px, 50vw, calc((100svh - 400px) / 1.4)); display: none; width: 100vw; max-width: 520px; margin: 0 calc(50% - min(50vw, 260px)); flex-direction: column; align-items: center; gap: 4px; }
-.has-deck .gztm-deck { display: flex; }
-.gztm-track { position: relative; z-index: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 12px calc(50% - var(--mw) / 2) 44px; margin-bottom: -22px; }
+.gztm-deck { --mw: min(208px, 53vw, calc((100svh - 400px) / 1.333)); display: none; --dw: min(100vw, calc(var(--mw) * 3.1)); width: var(--dw); margin: 0 calc(50% - var(--dw) / 2); flex-direction: column; align-items: center; gap: 4px; }
+.has-deck .gztm-deck { display: flex; }   /* 宽屏上旁边那张整张露出来，不切半截 */
+/* 上面多留一截：帆、角、耳朵要探出牌的上沿，横着能滑的框会把出去的裁掉 */
+.gztm-track { position: relative; z-index: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 40px calc(50% - var(--mw) / 2) 44px; margin: -14px 0 -22px; }
 .gztm-track::-webkit-scrollbar { display: none; }
-.gztm-slide { flex: none; width: var(--mw); margin: 0 calc(var(--mw) * -.1); padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: pointer; transform-origin: 50% 85%; -webkit-tap-highlight-color: transparent; }
-.gztm-slide:first-child { margin-left: 0; } .gztm-slide:last-child { margin-right: 0; }
-.gztm-slide:focus-visible { outline: none; } .gztm-slide:focus-visible .gztm-card { box-shadow: 0 0 0 3px var(--gz-seal, #b4392c), 0 16px 30px rgba(29, 27, 24, .16); }
-.gztm-card { display: flex; flex-direction: column; gap: 5%; box-sizing: border-box; width: 100%; aspect-ratio: 1 / 1.4; padding: 5.5%; border-radius: 9% / 6.4%; background: #fffdf8; border: 1.5px solid #1d1b18; box-shadow: 0 16px 30px rgba(29, 27, 24, .16); }
-.gztm-card > svg { flex: 1; min-height: 0; width: 100%; display: block; border-radius: 6% / 5.2%; }
-.gztm-card > b { flex: none; display: grid; place-items: center; height: 15.5%; border-radius: 9px; background: var(--bd); color: #fffdf8; font: 700 calc(var(--mw) * .125)/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .12em; text-indent: .12em; }
+.gztm-slide { flex: none; width: var(--mw); margin: 0; padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: pointer; transform-origin: 50% 60%; -webkit-tap-highlight-color: transparent; }
+.gztm-slide:focus-visible { outline: none; } .gztm-slide:focus-visible .gztm-card { outline: 3px solid var(--gz-seal, #b4392c); outline-offset: 3px; }
+/* 一张牌 = 一幕景铺满 + 主角站在上面、探出上沿 + 底下白地写名字，和弹窗同一套样子（gongzhu-pop.js） */
+.gztm-card { position: relative; display: block; box-sizing: border-box; width: 100%; aspect-ratio: 3 / 4; --rd: calc(var(--mw) * .092); border-radius: var(--rd); background: #fffdf8; border: 1.5px solid #1d1b18; box-shadow: 0 3px 0 #1d1b18, 0 14px 26px rgba(29, 27, 24, .14); }
+.gztm-card > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.gztm-card > .in { overflow: hidden; border-radius: calc(var(--rd) - 1.5px); clip-path: inset(0 round calc(var(--rd) - 1.5px)); }
+.gztm-card > b { position: absolute; left: 0; right: 0; bottom: 4.200%; text-align: center; color: #1d1b18; font: 700 calc(var(--mw) * .132)/1.2 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .14em; text-indent: .14em; }
+.gztm-card.is-c > b { bottom: auto; top: 50%; height: 14%; margin-top: -9.300%; display: grid; place-items: center; font-size: calc(var(--mw) * .112); color: #fffdf8; background: var(--bd); box-shadow: 0 -2.500px 0 #fffdf8, 0 2.500px 0 #fffdf8; }
+.gztm-card svg * { animation: none !important; }
+/* 停在中间那张：船绕着吃水线轻轻晃（整层转，不重画） */
+.gztm-card.is-a > .hero { transform-origin: 50% 80%; }
+.is-now > .gztm-card.is-a > .hero { animation: gztm-rock 3.4s ease-in-out infinite alternate; }
+@keyframes gztm-rock { from { transform: rotate(-.9deg); } to { transform: rotate(1.1deg) translateY(.5%); } }
 .gztm-dots { display: flex; gap: 7px; margin: 2px 0 6px; }
 .gztm-dots i { width: 7px; height: 7px; border-radius: 4px; background: #cfc6b6; transition: width .25s ease, background .25s ease; }
 .gztm-dots i.is-on { width: 18px; background: var(--gz-ink, #1d1b18); }
@@ -51,9 +59,8 @@
 .gzc.has-deck .gz-cover-title { margin: 0 0 6px; }
 .gzc.has-deck .gzwm-ch { width: 92px; height: 92px; }
 @media (min-width: 700px) and (min-height: 820px) { .gzc.has-deck .gztm-deck { --mw: 240px; } .gzc.has-deck .gzwm-ch { width: 116px; height: 116px; } .gzh-b .gzc.has-deck .gz-cover-inner { padding-top: calc(50svh - 350px); } }
-@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100svh - 336px) / 1.4)); } }
+@media (max-height: 640px) { .gzc.has-deck .gzwm-ch { width: 64px; height: 64px; } .gztm-deck { --mw: min(170px, calc((100svh - 336px) / 1.333)); } }
 
-.gztm-card .gzid-check, .gztm-card .gzad-star { display: none; } .gztm-card * { animation: none !important; }
 
 /* ───── 围巾：四个人一人一条，我方蓝、对方橙 ───── */
 .gztm-scarf { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -186,7 +193,7 @@
 .gztm-line > span.is-us { background: var(--tm-wash); color: var(--tm); }
 .gztm-line > span:not(.is-us) { background: var(--to-wash); color: var(--to-d); }
 .gztm-line b { font-size: 19px; color: var(--gz-ink-mute, #6f675b); } .gztm-line b.neg { color: var(--gz-seal, #b4392c); } .gztm-line b.pos { color: var(--gz-good, #3d7d4f); }
-@media (prefers-reduced-motion: reduce) { .gztm-flag .fl { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gztm-flag .fl, .gztm-card > .hero { animation: none !important; } }
 `;
   document.head.appendChild(css);
 
@@ -207,26 +214,74 @@
   const scarf = (i) => '<svg class="gztm-scarf" viewBox="0 0 64 64" aria-hidden="true">' + scarfIn(i) + '</svg>';
   const dress = (face, i) => face.replace('<svg ', '<svg style="overflow:visible" ').replace(/<\/svg>\s*$/, () => scarfIn(i) + '</svg>');   // 直接画进一张脸里（复盘、分数页那些小头像）
 
-  // 玩法牌上的画（200 × 232）：同一片山坡，一张一只猪抓着牌，一张猪和羊围一条长围巾
-  function land(sky, sun, far, near) {
-    return '<rect width="200" height="232" fill="' + sky + '"/><circle cx="100" cy="86" r="66" fill="' + sun + '" opacity=".55"/><circle cx="100" cy="86" r="50" fill="' + sun + '"/>' +
-      '<path d="M0 150Q46 104 98 140 146 100 200 138V232H0Z" fill="' + far + '"/><path d="M0 190Q100 152 200 190V232H0Z" fill="' + near + '"/>';
-  }
+  /* 玩法牌上的画（240 × 320 格）。2026-12-26 用户：猪和羊捆在一条围巾里「好诡异」，经典那张也不好看，整个重新设计。
+   * 三个方向先给用户挑（?gzdeck=a|b|c，默认 a），挑完把另外两个删掉：
+   *   a 同舟：一个人一条船 / 两个人坐一条船  b 大脸：趴在坡上的大头  c 双头牌：照扑克牌的人头牌，上下两头各一个
+   * 一张牌分三层：bg 铺满（裁在牌里）、hero 主角（可以探出上沿）、fg 前景（裁在牌里），名字写在最上面；c 的主角 top 还要压在名字条上 */
+  const DK = (() => { const q = /[?&]gzdeck=([abc])/.exec(location.search); try { if (q) sessionStorage.setItem('gzdeck.pv', q[1]); return (q && q[1]) || sessionStorage.getItem('gzdeck.pv') || 'a'; } catch (_) { return (q && q[1]) || 'a'; } })();
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
-  function cardArt(team, sheep) {
-    const PG = root.GongzhuPig || {}, flat = PG.flat, S = PG.scene;
-    if (!flat || !flat.sit || !S) return '';
-    const svg = (h) => '<svg viewBox="0 0 200 232" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + h + '</svg>';
-    if (!team) return svg(land('#f8e2d4', '#fbd9ab', '#e9c8b6', '#fffaf0') + '<g transform="translate(-4 38) scale(1.04)">' + inner(S.save()) + '</g>');   // 抱着自己那一手牌
-    return svg(land('#dbe7ef', '#f7ecd2', '#bdd1de', '#f8fbfa') + '<ellipse cx="100" cy="212" rx="88" ry="6" fill="#dfe6e6"/>' +
-      '<g transform="translate(88 92) scale(1)">' + inner(sheep) + '</g>' +
-      '<g transform="translate(-26 62) scale(.86)">' + flat.sit('happy', { arms: '' }) + '</g>' +
-      // 一条长围巾绕着两个人，结打在中间
-      '<g stroke="' + TM_D + '" stroke-width="2" stroke-linejoin="round"><path d="M22 158C44 174 84 176 104 166 124 178 158 176 178 160L182 173C160 192 126 194 104 181 82 192 42 190 17 172Z" fill="' + TM + '"/><path d="M98 178L112 176 121 206 104 210Z" fill="' + TM + '"/><path d="M92 176L104 179 100 212 84 209Z" fill="' + TM + '"/><rect x="90" y="162" width="25" height="20" rx="8.500" fill="' + TM + '"/></g>' +
-      '<path d="M20 166C42 182 78 183 90 174M115 174C130 185 160 183 180 167M103 202L118 199M86 201L101 204" fill="none" stroke="' + TM_L + '" stroke-width="3.600"/>');
+  function cardArt(team, sheepSvg) {
+    const F = (root.GongzhuPig || {}).flat;
+    if (!F || !F.sit) return null;
+    const SKIN = '#f7b9c4', LINE = '#c47a8b', PIGF = '#a9566b', SHPF = '#4b3a34', WHITE = '#fffdf8', INK = '#1d1b18', RED = '#b4392c', WOOD = '#6f3f22', WOOD_L = '#a8713f';
+    const g = (t, h) => '<g transform="' + t + '">' + h + '</g>', n1 = (n) => +n.toFixed(1);
+    const p = (d, fill) => '<path d="' + d + '" fill="' + fill + '"/>';
+    const ln = (d, w, c) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    const id = 'gztmd' + (++seq);
+    const sky = (c0, c1) => '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c0 + '"/><stop offset=".75" stop-color="' + c1 + '"/></linearGradient></defs><rect width="240" height="320" fill="url(#' + id + ')"/>';
+    const hills = (y, c0, c1) => p('M0 ' + (y + 8) + 'Q50 ' + (y - 34) + ' 110 ' + (y + 2) + 'T240 ' + (y - 14) + 'V320H0Z', c0) + p('M0 ' + (y + 42) + 'Q70 ' + (y + 6) + ' 130 ' + (y + 34) + 'T240 ' + (y + 16) + 'V320H0Z', c1);
+    const pig = (mood, x, y, k, r) => g('translate(' + x + ' ' + y + ') rotate(' + (r || 0) + ') scale(' + k + ') translate(-70 -70)', F.head(mood));
+    const sheep = (x, y, k) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-60 -55)', inner(sheepSvg));
+    // 搭在船沿 / 坡上的蹄子
+    const paw = (x, y, k, r, c) => g('translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + k + ')', p('M-11-6C-11-13 11-13 11-6V4C11 11 5 13 0 13S-11 11-11 4Z', c || PIGF) + ln('M0 5V12', 1.8, c ? '#6b554c' : '#8d4458'));
+
+    if (DK === 'b') {
+      const slope = (e) => p('M-4 256Q120 214 244 256V324H-4Z', WHITE) + ln('M-4 256Q120 214 244 256', 3.5, e);
+      const peek = (h) => '<clipPath id="' + id + 'c"><path d="M-30-60H270V250H-30Z"/></clipPath><g clip-path="url(#' + id + 'c)">' + h + '</g>';
+      if (!team) return { bg: sky('#f4c0a6', '#fbdfca') + hills(130, '#efb69c', '#e8a58b'), hero: peek(pig('mad', 120, 142, 1.72)), fg: slope('#d9b596') + paw(38, 240, 1.55, -10) + paw(202, 240, 1.55, 10) };
+      const body = '<path d="M26 262C24 190 50 158 86 158S142 190 142 262Z" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="2.800"/>';
+      return { bg: sky('#a9c6db', '#d2e2ea') + hills(130, '#9dbdd3', '#89adc6'), hero: peek(body + pig('happy', 82, 116, 1.22, -5) + sheep(172, 176, 1.36)), fg: slope('#a9bfce') + paw(34, 242, 1.2, -12) + paw(96, 229, 1.2, -2) + paw(146, 230, 1.2, 2, SHPF) + paw(206, 239, 1.2, 12, SHPF) };
+    }
+    if (DK === 'c') {
+      const flip = (h) => g('rotate(180 120 160)', h), two = (c0, c1) => '<rect width="240" height="320" fill="' + c0 + '"/><path d="M0 160H240V320H0Z" fill="' + c1 + '"/>';
+      const spade = g('translate(25 30) scale(1.45)', p('M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.1-2.9 4.7-5.5 3.5-.9-.45-1.7-1.2-2.2-2.200L2.700 7.400h-5.400L-1.500 2.300c-.5 1-1.300 1.750-2.200 2.200C-6.300 5.700-9.200 4.100-9.200 1c0-4.200 4.600-7.400 9.200-12Z', INK)), dia = g('translate(25 30) scale(1.45)', p('M0-11 8.500 0 0 11-8.500 0Z', RED));
+      const one = (mood) => pig(mood, 120, 84, 1.12) + paw(52, 138, 1.1, 0) + paw(188, 138, 1.1, 0);
+      return team ? { bg: two('#d8e5ee', '#bcd2e1') + spade + flip(dia), top: one('happy') + flip(sheep(120, 80, 1.22) + paw(78, 136, 1.05, 0, SHPF) + paw(162, 136, 1.05, 0, SHPF)) }
+        : { bg: two('#f6d3c1', '#f0bfa9') + spade + flip(spade), top: one('mad') + flip(one('mad')) };
+    }
+    // a 同舟：帆是一把五格的竹骨帆（左右两边都往外鼓），船身下半截泡在浪里
+    function sail(c0, c1, edge) {
+      const at = (u, v) => { const x0 = 50 - 10 * Math.sin(v * 3) - 4 * v, y0 = 22 + 122 * v, x1 = 176 + 26 * v + 13 * Math.sin(v * 3), y1 = -12 + 152 * v; return n1(x0 + (x1 - x0) * u) + ' ' + n1(y0 + (y1 - y0) * u + 7 * Math.sin(u * 3.14) * (v - 0.3)); };
+      const row = (v, back) => Array.from({ length: 9 }, (_, i) => at((back ? 8 - i : i) / 8, v)).join('L');
+      const side = (u, v0, v1) => Array.from({ length: 4 }, (_, i) => at(u, v0 + (v1 - v0) * (i + 1) / 5)).join('L');
+      const box = (v0, v1) => 'M' + row(v0) + 'L' + side(1, v0, v1) + 'L' + row(v1, 1) + 'L' + side(0, v1, v0) + 'Z';
+      let h = ln('M116 220V-20', 8.4, WOOD) + ln('M116 220V-20', 3.6, WOOD_L);
+      for (let k = 0; k < 5; k++) h += p(box(k / 5, (k + 1) / 5), k % 2 ? c1 : c0);
+      h += [0, 1, 2, 3].map((k) => ln('M' + at(k > 1 ? 1 : 0, 0) + 'L' + side(k > 1 ? 1 : 0, 0, 1) + 'L' + at(k > 1 ? 1 : 0, 1), 2.6, edge)).filter((_, k) => k % 2 === 0).join('');
+      for (let k = 1; k < 5; k++) h += ln('M' + row(k / 5), 3.2, edge);
+      return h + [0, 1].map((v) => ln('M' + row(v), 6.5, WOOD) + ln('M' + row(v), 2.6, WOOD_L)).join('');
+    }
+    const cut = 'stroke="' + WOOD + '" stroke-width="2.600" stroke-linejoin="round"';
+    const boat = (l, r) => '<path d="M' + l + ' 200Q120 228 ' + r + ' 194C' + (r - 4) + ' 226 ' + (r - 20) + ' 252 ' + (r - 38) + ' 272H' + (l + 34) + 'C' + (l + 16) + ' 254 ' + (l + 4) + ' 232 ' + l + ' 200Z" fill="#b36d3c" ' + cut + '/>' +
+      p('M' + (l + 3) + ' 214Q120 241 ' + (r - 4) + ' 209L' + (r - 9) + ' 224Q120 256 ' + (l + 9) + ' 230Z', '#c67f49') + ln('M' + (l + 9) + ' 230Q120 256 ' + (r - 9) + ' 224', 2.2, '#8f5630') +
+      '<path d="M' + (l - 5) + ' 191Q120 221 ' + (r + 6) + ' 185L' + (r + 3) + ' 199Q120 235 ' + (l - 2) + ' 205Z" fill="#e0ab6d" ' + cut + '/>';
+    const armD = 'M66 122Q57 145 56 168', arm = '<path d="' + armD + '" fill="none" stroke="' + LINE + '" stroke-width="19.600"/><path d="' + armD + '" fill="none" stroke="' + SKIN + '" stroke-width="15" stroke-linecap="round"/>';
+    const rower = (mood, x, y, k) => g('translate(' + x + ' ' + y + ') scale(' + k + ') translate(-100 -100)', F.sit(mood, { feet: false, arms: arm + g('translate(200 0) scale(-1 1)', arm) }));
+    const cloud = g('translate(199 40) scale(.66)', p('M9 23a8 8 0 0 1 1-16 12 12 0 0 1 22-2 9 9 0 0 1 14 5 6.700 6.700 0 0 1 5 13Z', WHITE));
+    const sea = (c0, c1) => p('M0 204H240V320H0Z', c0) + ln('M12 218h26M196 214h32M212 226h16', 2.6, c1);
+    const wave = (c) => p('M-6 250q20-15 40 0t40 0 40 0 40 0 40 0 40 0 40 0V324H-6Z', c) + p('M-26 259q20-15 40 0t40 0 40 0 40 0 40 0 40 0 40 0V324H-26Z', WHITE);
+    if (!team) return { bg: sky('#fbdcc2', '#fdf0dc') + cloud + hills(172, '#f0d6c0', '#dfc9ae') + sea('#9fcac4', '#cfe6e0'), fg: wave('#7db5ae'),
+      // 红角在红帆前面看不清，描一圈浅边
+      hero: sail('#bf4133', '#ad3529', '#7a2018') + rower('calm', 120, 150, 1.04).replace(/(<path d="M46 32\.500C41[^>]*?)\/>/g, '$1 stroke="#f3bdb2" stroke-width="3.400" stroke-linejoin="round" paint-order="stroke"/>') + boat(22, 216) + paw(76, 217, 1.05, 6) + paw(164, 216, 1.05, -6) };
+    return { bg: sky('#cfe0ec', '#eef3ee') + cloud + hills(172, '#c3d5e1', '#aac3d4') + sea('#8db6d0', '#c3dbe8'), fg: wave('#6d9cbb'),
+      hero: sail('#3a6b9b', TM, '#1f4264') + rower('happy', 74, 156, .9) + sheep(168, 163, 1.06) + boat(12, 226) + paw(38, 210, .92, 8) + paw(110, 219, .92, 0) + paw(150, 218, .86, -4, SHPF) + paw(196, 212, .86, -8, SHPF) };
+  }
+  function cardHtml(i, name, sheepSvg) {
+    const A = cardArt(i, sheepSvg) || {}, V = ' viewBox="0 0 240 320" aria-hidden="true">', layer = (k, cls, more) => (A[k] ? '<svg class="' + cls + '"' + (more || '') + V + A[k] + '</svg>' : '');
+    return '<span class="gztm-card is-' + DK + '">' + layer('bg', 'in', ' preserveAspectRatio="none"') + layer('hero', 'hero') + layer('fg', 'in', ' preserveAspectRatio="none"') + '<b>' + name + '</b>' + layer('top', 'hero') + '</span>';
   }
 
-  /* ───── 主页面：一叠玩法牌（滑动、吸附、两边缩小歪一点，写法同百变小咪 zm-mdeck） ─────
+  /* ───── 主页面：一叠玩法牌（滑动、吸附、旁边那张小一号；一律端正，不歪、不变透明） ─────
    * B：{ cover, on（现在是不是组队）, set(是不是组队), notice } */
   const MODES = [['经典', '#b4392c'], ['组队', TM]];
   function deck(B) {
@@ -234,7 +289,7 @@
     if (!main || B.cover.querySelector('.gztm-deck')) return;
     const box = document.createElement('div');
     box.className = 'gztm-deck';
-    box.innerHTML = '<div class="gztm-track" role="group" aria-label="玩法">' + MODES.map(([t, c], i) => '<button type="button" class="gztm-slide" data-i="' + i + '" aria-label="' + t + '" style="--bd:' + c + '"><span class="gztm-card">' + cardArt(i, B.sheep) + '<b>' + t + '</b></span></button>').join('') + '</div><div class="gztm-dots" aria-hidden="true"><i></i><i></i></div>';
+    box.innerHTML = '<div class="gztm-track" role="group" aria-label="玩法">' + MODES.map(([t, c], i) => '<button type="button" class="gztm-slide" data-i="' + i + '" aria-label="' + t + '" style="--bd:' + c + '">' + cardHtml(i, t, B.sheep) + '</button>').join('') + '</div><div class="gztm-dots" aria-hidden="true"><i></i><i></i></div>';
     main.before(box);
     const track = box.firstElementChild, slides = [...track.children], dots = [...box.lastElementChild.children], bg = B.cover.querySelector('.gzme-bg');
     const mid = (el) => el.offsetLeft + el.offsetWidth / 2, idx = () => (B.on() ? 1 : 0);
@@ -243,10 +298,10 @@
       const c = track.scrollLeft + track.clientWidth / 2, near = Math.abs(mid(slides[0]) - c) <= Math.abs(mid(slides[1]) - c) ? 0 : 1;
       if (!track.clientWidth) return idx();
       slides.forEach((sl) => {
-        const d = (mid(sl) - c) / (sl.offsetWidth || 1), a = Math.min(1, Math.abs(d)), r = Math.max(-1.4, Math.min(1.4, d));
-        sl.style.transform = 'translateY(' + (a * 16).toFixed(1) + 'px) rotate(' + (r * 7).toFixed(2) + 'deg) scale(' + (1 - .26 * a).toFixed(3) + ')';
-        sl.style.opacity = (1 - .42 * a).toFixed(3);
-        sl.style.zIndex = String(10 - Math.round(Math.abs(d) * 2));
+        const a = Math.min(1, Math.abs(mid(sl) - c) / (sl.offsetWidth || 1));
+        sl.style.transform = 'scale(' + (1 - .18 * a).toFixed(3) + ')';
+        sl.style.zIndex = String(10 - Math.round(a * 4));
+        sl.classList.toggle('is-now', a < .02);
       });
       dots.forEach((x, i) => x.classList.toggle('is-on', i === near));
       // 底下的剪影跟着手指换色，猪和羊往中间靠一点

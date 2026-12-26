@@ -325,9 +325,10 @@
 @media(max-width:360px){.zsc-t b{font-size:52px}.zsc-bal{font-size:40px}.zsc-bal .zmw-fish{width:44px;height:28px}.zmv-st.is-big i{width:82px;height:82px}.zmv-st i{width:54px;height:54px}}
 @media(max-height:500px) and (orientation:landscape){.zsc{height:196px}.zsc-t b{font-size:50px}}
 `;
-  const BACK = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24.5 6.5 13 20l11.5 13.5" fill="none" stroke="#b4392c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const PEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 2.6l2.8 2.8-7.7 7.7-3.4.6.6-3.4z" fill="none" stroke="#1d1b18" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  const TICK = '<svg viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ZM = window.ZMIC;   // 公用图标表 zhamao-icons.js
+  const BACK = ZM ? ZM.back() : '';
+  const PEN = ZM ? ZM.ink('pen') : '';
+  const TICK = ZM ? ZM.tick('#fff', 3.6) : '';   // 白勾；勋章已拿那里换成绿色
   const IC = {
     newbie: '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2" fill="#e3a83f" stroke="#1d1b18" stroke-width="1.5"/><path d="M12 9v11M4 13h16" stroke="#1d1b18" stroke-width="1.5"/><path d="M12 9c-3-4-7-2-4 0M12 9c3-4 7-2 4 0" fill="none" stroke="#b4392c" stroke-width="1.6"/></svg>',
     checkin: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.5"/><path d="M4 10h16M9 3v4M15 3v4" stroke="#1d1b18" stroke-width="1.5"/><path d="M9 15l2 2 4-4" fill="none" stroke="#3f7a52" stroke-width="1.8"/></svg>',
@@ -574,6 +575,8 @@
   /* 点自己的头像 / 名字（2026-11-27 用户）：就地弹一张小卡改名换头像，存的路子和牌桌菜单「修改昵称/头像」同一个（ZhamaoTable.setProfile） */
   function editMe(solo) {
     const T = root.ZhamaoTable, av = AV();
+    // 从主页面菜单点头像：用牌桌那张新卡（zhamao.js nameDlg，照拱猪「聚光」重做），和牌桌菜单改名同一张。档案里点头像还用这张小卡：新卡的遮罩在牌桌层，盖不过档案
+    if (solo && T && T.nameDlg) { T.nameDlg(() => { if (typeof onEdited === 'function') onEdited(); }); return; }
     if (!T || !T.setProfile || !av || !av.HUMAN) return;
     const cur = T.profile ? T.profile() : null;
     let pick = (cur && cur.avatar) || 'cat';
@@ -772,7 +775,7 @@
       (NUI() ? '<div class="zmp-yarn" data-yarn></div>' : '<div class="zmp-yl"><span class="rail"></span><span class="line"></span><svg class="tail" viewBox="0 0 22 20" aria-hidden="true"><path d="M0 2q6 -1 8 5t9 8" stroke="#b4392c" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span class="ball">' + YARN + '</span></div>' +
       '<div class="zmp-skrow"><svg class="weak" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M6 12.9a9 9 0 0 1 12 0"/><path d="M9.3 16.4a4.2 4.2 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r="1.1" fill="currentColor" stroke="none"/></svg>' +
         '<svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.2a14 14 0 0 1 5-3.2M11 4.6a14 14 0 0 1 10.5 4.6M6 12.9a9 9 0 0 1 4-2.1M15 11.2a9 9 0 0 1 3 1.7M9.3 16.4a4.2 4.2 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r="1.1" fill="currentColor" stroke="none"/><path d="M4 3.5l16 17"/></svg>' +
-        '<button type="button" class="zmp-retry" data-retry aria-label="重试"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.6v4.2h-4.2"/></svg></button></div>') +
+        '<button type="button" class="zmp-retry" data-retry aria-label="重试">' + (ZM ? ZM.bare('retry') : '') + '</button></div>') +
       '<div class="zmp-card zmp-hero3"><div class="zmp-id"><span class="zmp-av">' + me.face + '</span><div class="info"><span class="zmp-nick"><span>' + esc(me.nick) + '</span></span>' +
         '<div class="zmp-bal"><span class="n">' + FISH + bar('4.2em', 30) + '</span></div></div></div>' + rings + '</div>' +
       '<div class="zmp-card zmp-medals"><div class="zmp-h">勋章</div><div class="zmp-wall">' + wall + '</div></div>' +

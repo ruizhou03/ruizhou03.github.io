@@ -6,7 +6,7 @@
  *    最后一行「其他账号」→ 登录框，登录成功才整个换过去，中途关掉还是原来的账号；「管理」把某个账号从清单里移除；最底下「退出账号」。
  *    没有拱猪的「玩家号」（百变小咪没有对外的号），也不列游客号：游客的小鱼干登录时已经并进账号了。
  *  · 退出账号先问一句；退出、切换之前都等手上没确认的小鱼干加减落定，落不了（断网）就先不动，免得那几笔丢了。
- *  · 登录过的账号突然没了登录（登录过期 / 在别的页面退了）：回到主页面时提醒一次「账号已退出」+ 重新登录。
+ *  · 登录过的账号突然没了登录（登录过期 / 在别的页面退了）：不弹窗（用户 12-26），切换账号清单里还留着他，点一下登回来。
  * 换号的先后（同拱猪 swapTo）：①小鱼干落定 → ②拿到对方能用的会话（失效了才请他登录）→ ③一口气换掉会话 + 这个账号自己的名字头像 / 单机存档 / 联机房间，刷新。
  * 前两步哪步不成都原地不动。只在主页面换（打着牌、在房间里都不换）。 */
 (function (root) {
@@ -313,12 +313,6 @@
     if (!o || user()) return null;
     return list().find((x) => x.o === o) || { o };
   }
-  function askRelogin() {
-    const x = lapsed(); if (!x) return;
-    ls.del(CUR);   // 只提醒这一次；清单里他还在，点他就能登回来
-    if (root.ZhamaoNetCard) root.ZhamaoNetCard('user', '账号已退出', null, { label: '重新登录', icon: 'user', on: () => { setTimeout(() => signIn(x), 60); } });
-  }
-
   // 换好了、页面刷新后：露一下是谁，自己收
   function done() {
     let k = ''; try { k = sessionStorage.getItem(OK); sessionStorage.removeItem(OK); } catch (_) { /* */ }
@@ -333,15 +327,7 @@
     const a = A();
     if (a && a.onChange) a.onChange(() => { if (user()) note(); });
     note();
-    if (lapsed()) {
-      // 等主页面露出来、开场加载走完再提醒
-      let n = 0;
-      const iv = setInterval(() => {
-        const c = document.getElementById('zmCover');
-        if (++n > 120 || user()) { clearInterval(iv); return; }
-        if (atHome() && !c.classList.contains('is-loading') && !q('#zmDialogMask:not([hidden])') && !q('#sa-overlay.open')) { clearInterval(iv); setTimeout(askRelogin, 600); }
-      }, 500);
-    }
+    if (lapsed()) ls.del(CUR);   // 2026-12-26 用户：「账号已退出」弹窗像断网、「算了」更怪——不弹了；清单里他还在，点他就能登回来
     setTimeout(done, 900);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

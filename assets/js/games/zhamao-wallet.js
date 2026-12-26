@@ -1055,7 +1055,7 @@
   function slot() { style(); return '<div class="zmw-res" data-zmw-res><span class="zmw-wait"></span></div>'; }
   /* 托管替我走的比例：超过三成奖励减半、超过七成不发奖（规则同后端 AUTO_HALF / AUTO_ZERO）——2026-11-24 实测：托管拿第 1 却 −1,000，没一个字说明 */
   /* 2026-11-26 用户：底下不要文字说明，名次右上角挂一个小机器人标就够；点它才冒一句（不点完全没字） */
-  const BOT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 4.5V8M9 13v1.2M15 13v1.2M2.5 13v2.5M21.5 13v2.5"/></svg>';
+  const BOT_IC = window.ZMIC ? window.ZMIC.bare('bot') : '';   // 图标表 zhamao-icons.js
   function autoBadge(a) {
     a = Number(a) || 0;
     if (a <= 0.3) return '';
@@ -1068,7 +1068,7 @@
    * 结算窗只算这一局：底下一行「第 N 名  🐟 +奖励」——名次直接给的奖励（门票开局时已经从左上角扣过，这里不提、不算净赚）。
    * 余额看牌桌左上角常驻的小鱼干：奖励从这一行游进去、那边数字滚上去。
    * 今日首胜不在这里（去档案领）。排行榜一出来就放这局的奖励；新拿到的勋章（服务器回来才知道）等奖励放完再整页弹出（badgeShow，奖励当场游进左上角），点任意处回到排行榜 */
-  const TICK = '<svg class="zmw-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#3f7a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const TICK = window.ZMIC ? window.ZMIC.tick('#3f7a52', 3, 'zmw-tick') : '';
   // 勋章名字 / 奖励 / 图：zhamao-medals.js（8 个系列 × 铜银金，同后端 lib/zhamao-econ.js BADGES）
   const MD = () => root.ZhamaoMedals || null;
   const BMETA = (id) => (MD() ? MD().meta(id) : null);

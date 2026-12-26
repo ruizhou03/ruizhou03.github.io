@@ -138,7 +138,7 @@
 
     // 记牌器的图标：一把小算盘（2026-11-27 用户：用窥探的眼睛会让人以为保证开局有一张窥探）
     // 2026-11-27 第四轮：算盘也不好认（用户自己都要想一下）→ 一张牌上画「正」字计数，中国人一看就知道是在数东西
-    const CTR_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.2" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.5"/><g stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"><path d="M8.2 7h7.6M12 7v10.3M12 11.8h3.2M8.8 11.2v6.1M7.6 17.3h8.8"/></g></svg>';
+    const CTR_IC = window.ZMIC ? window.ZMIC.ctr() : '';   // 图标表 zhamao-icons.js
     // ── 价格（2026-11-27 用户定）──
     // 门票的锚一律指顶格那张：高手 6–9 人 600（用户 2026-11-27）。道具能囤，所以不按本场门票定价，一律按顶格：
     // 记牌器一局 / 加倍 / 作废 / 交换 = 1 张，挑角色 = 1.5 张，记牌器一整天 = 5 张。当天同一样越买越贵（见 priceAt）
@@ -504,9 +504,9 @@
      *   账本挪到右上角小本子里，主页面不放；开局道具不写说明。
      *   外观：第一层四张大卡（选购桌布 / 牌背 / 头像框 / 出牌特效），点进去是一张真的小牌桌，点不同的款当场换上去看（头像框套的是你自己的头像，出牌特效会在弃牌堆上放）。
      *   买完停在原地（不重画整页、不跳回顶上）；按钮叫「购买」 */
-    const BACK_SVG = '<svg viewBox="0 0 40 40"><path d="M24.5 6.5 13 20l11.5 13.5" fill="none" stroke="#b4392c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const BOOK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#1d1b18" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h11.5"/><path d="M9 8.5h6M9 11.5h4"/></svg>';
-    const X2_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="#fbf6ec" stroke="#b4392c" stroke-width="1.8" transform="rotate(-8 12 12)"/><text x="12" y="16.2" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c" font-family="Georgia,serif" transform="rotate(-8 12 12)">×2</text></svg>';
+    const BACK_SVG = window.ZMIC ? window.ZMIC.back() : '';
+    const BOOK_SVG = window.ZMIC ? window.ZMIC.ink('tut') : '';
+    const X2_IC = window.ZMIC ? window.ZMIC.x2() : '';
     let shop = null, tab = 'look', sub = null;
     let balEls = [];
     function paintBal() { balEls = balEls.filter((e) => e.isConnected); balEls.forEach((e) => { if (!e.__zbHold) e.textContent = fmt(bal()); }); }
@@ -598,7 +598,7 @@
     const toBuy = () => CATS_ORDER.filter((c) => !owns(c, sel[c]));
     /* 款式格（2026-11-27 用户：「使用中」「已拥有」几个字笨拙，没买的也别灰得像售罄）：
      *   没买：底下写价钱；已拥有：不写字；正用着：右上角一枚小红印（勾）；选中看的这款：红框 */
-    const USE_MARK = '<span class="zb-on" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 8.4l2.6 2.6L12 5.4" fill="none" stroke="#fffdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    const USE_MARK = '<span class="zb-on" aria-hidden="true">' + (window.ZMIC ? window.ZMIC.tick('#fffdf8', 3) : '') + '</span>';
     function optsHtml() {
       return CAT[tab].map(([id, name, p]) => {
         const own = owns(tab, id), use = d.use[tab] === id;
@@ -777,7 +777,7 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); openShop(); });
       foot.insertBefore(b, foot.firstChild);
     }
-    const BAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 8.5h14l-1.2 11a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/></svg>';
+    const BAG = window.ZMIC ? window.ZMIC.svg('shop') : '';
     function mountProfileShop() {   // 2026-11-27 用户：放猫咪档案右上角（档案顶栏留了 .zmp-topr 空位），不放第一格里
       const host = document.querySelector('.zmp .zmp-topr');
       if (!host || host.querySelector('[data-zbpshop]')) return;
