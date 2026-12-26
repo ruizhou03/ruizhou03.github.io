@@ -859,7 +859,7 @@
       const tb = !!look && !!host;   // 牌桌上点开的互动小窗：照旧
       look = look || { nm: '开通会员', sm: '30 天' };
       const m = document.createElement('div'), off = look.was > p, late = MIX && !tb, lack = !late && p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
-      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (look.vip ? '' : yes || '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
+      m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (yes ? '' : '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
         (look.vip ? '<p class="gzcb-pr"><span class="gzcb-vx">' + root.GZIC.vip() + '会员专属</span></p>' : off ? buyPrice(p, look.was) : '<p class="gzcb-pr">' + priceHtml(p) + '</p>') +
         '<div class="gzsh-cfk"><button type="button" data-k="no">再想想</button><button type="button" data-k="yes" class="is-p' + (yes ? ' is-g' : '') + '"' + (lack ? ' disabled>' + LACK : '>' + (yes || '购买')) + '</button></div></div>';
       const shut = () => { m.classList.add('is-out'); if (loopM === m) clearTimeout(loopT); setTimeout(() => { if (loopM === m) buyLoopStop(); m.remove(); if (look.end) look.end(); }, 220); };   // 演到一半的跟着弹窗一起淡掉

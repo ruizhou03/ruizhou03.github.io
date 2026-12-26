@@ -423,7 +423,7 @@
       }
       shrinkName(nm, 8, nm);
       if (nameOver(nm)) foldMine(nm);
-    } else for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = f + 'px';
+    } else for (let f = 13; f >= 11 && nm.scrollWidth > nm.clientWidth + 0.5; f--) nm.style.fontSize = fontPx(f);
     if (!els.noExpose.hidden && !els.noExpose.classList.contains('is-away')) {
       const br = band.getBoundingClientRect(), need = nm.getBoundingClientRect().right + 10 - br.left;
       const dx = Math.min(need, sr.right - 8 - br.right);   // 开打前没人吃牌，右边空着
@@ -465,9 +465,11 @@
     r.selectNodeContents(tx);
     return r.getBoundingClientRect().width + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight);
   }
+  // 直接写字号都走这里：手机系统把字放大时要除回去（gongzhu-bigtext.js；平时 --gz-tz 没有，就是 n px）
+  const fontPx = (n) => 'calc(' + n + 'px / var(--gz-tz, 1))';
   // n 的字号往下缩（不小于 min），直到 list 里每一段字都放得下
   function shrinkName(n, min, ...list) {
-    for (let f = Math.ceil(parseFloat(getComputedStyle(n).fontSize)) - 0.5; f >= min && list.some(nameOver); f -= 0.5) n.style.fontSize = f + 'px';
+    for (let f = Math.ceil(parseFloat(getComputedStyle(n).fontSize)) - 0.5; f >= min && list.some(nameOver); f -= 0.5) n.style.fontSize = fontPx(f);
   }
   /* 牌桌上我这一家，最窄的手机配最宽的英文名，一行缩到 8px 还放不下（见 nameFit）：折成两行（样式不占额外高度，手牌和分数不动）。
    * 只改宽度让它自己折，不动里面的字和皇冠；用 data-l2 不用 class——nameFit 就挂在 class 的变化上，改 class 会没完没了地重量 */
@@ -478,7 +480,7 @@
     const w = (a, b) => { r.setStart(tx, a); r.setEnd(tx, b); return r.getBoundingClientRect().width; };
     const st = getComputedStyle(nm), pad = parseFloat(st.paddingLeft) + parseFloat(st.paddingRight);
     for (let f = 12; f >= 7; f -= 0.5) {
-      nm.style.fontSize = f + 'px';
+      nm.style.fontSize = fontPx(f);
       const need = Math.ceil(Math.max(w(0, cut), w(cut, tx.data.length)) + 0.5);
       if (need + pad > max && f > 7) continue;
       nm.style.width = need + 'px';
@@ -1757,7 +1759,7 @@
     const el = document.createElement('span');
     el.className = 'gz-rollg gz-num' + (down ? ' is-down' : '') + (els.table.classList.contains('is-art') ? ' is-art' : '') + (from < 0 ? ' neg' : from > 0 ? ' pos' : '');
     el.textContent = signed(from);
-    el.style.fontSize = fs + 'px';
+    el.style.fontSize = fontPx(fs);
     const g = score._rg = { el, dim: [], down };
     let left, top;
     if (down) {
@@ -6150,7 +6152,7 @@
       const g = document.createElement('div');
       g.className = 'gz-giant';
       g.style.color = c === R.DOUBLER ? clubInk : suit === 2 ? '#b4392c' : '#1f1c18';
-      g.style.fontSize = (three ? 200 : 260) + 'px';
+      g.style.fontSize = fontPx(three ? 200 : 260);
       g.innerHTML = suitSVG(suit);
       bakeGiant(g, suit, three ? 200 : 260);
       els.fx.appendChild(g);
