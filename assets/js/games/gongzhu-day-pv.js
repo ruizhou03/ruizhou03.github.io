@@ -284,7 +284,7 @@
 .gzdy .who svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .gzdy.is-walk .who { transition: left .11s linear, top .11s linear, margin .3s ease-out; } .gzdy.is-walk .r1 { transition: clip-path .11s linear; }
 .gzdy.is-walk .gzp-la rect { animation: gzp-leg .15s ease-in-out infinite alternate; } .gzdy.is-walk .gzp-lb rect { animation: gzp-leg .15s ease-in-out infinite alternate-reverse; }
-.gzdy.is-walk .who svg { animation: gzdyBob .22s ease-in-out infinite alternate; } @keyframes gzdyBob { to { transform: translateY(-3px); } }
+/* 迈一步起落一次，和腿同一拍；起来越来越慢、落下越来越快 */ .gzdy.is-walk .who svg { animation: gzdyBob .15s infinite; } @keyframes gzdyBob { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 50% { transform: translateY(-2.4px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } }
 .gzdy.is-joy .gzp-joy { display: inline; } .gzdy.is-joy .gzp-eye { display: none; }
 /* 签到：月历直接摆在地上，格子跟着屏幕高低长；主键在最底 */
 .gzmp.is-v-sign .gzmp-act.is-rw.sq { flex: none; box-sizing: border-box; width: 100%; max-width: 520px; margin: 2px auto 0; padding: 0 20px; gap: 6px; --ch: clamp(44px, 7.7vh, 72px); }

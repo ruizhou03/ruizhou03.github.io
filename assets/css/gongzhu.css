@@ -1427,8 +1427,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-pause-pig.is-awake .gz-nap-open { opacity: 1; }
 .gz-pause-pig.is-awake .gz-nap-shut { opacity: 0; }
 .gz-pause-pig.is-awake .gz-nap-z { visibility: hidden; }
-.gz-pause-pig.is-awake svg { animation: gz-nap-jolt 0.3s ease-out; }
-@keyframes gz-nap-jolt { 0% { transform: none; } 40% { transform: translateY(-5px) rotate(-3deg); } 100% { transform: none; } }
+.gz-pause-pig.is-awake svg { animation: gz-nap-jolt 0.36s; }
+@keyframes gz-nap-jolt { 0% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 32% { transform: translateY(-7px) rotate(-3deg); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } 64% { transform: none; animation-timing-function: ease-out; } 78% { transform: translateY(1.5px); animation-timing-function: ease-in-out; } 100% { transform: none; } }   /* 往上一蹿、按重力落回来 */
 @media (prefers-reduced-motion: reduce) { .gz-nap-body, .gz-pause-pig.is-awake svg { animation: none; } .gz-nap-z > g { animation: none; opacity: 0.8; } .gz-nap-z > g:nth-child(2) { transform: translate(7px, -14px) scale(1.15); } .gz-nap-z > g:nth-child(3) { transform: translate(14px, -28px) scale(1.4); } }
 /* 2026-12-07 用户选「弹窗和出牌键都改」：牌桌上的出牌 / 明牌 / 不明牌键、桌上小提示里的键也改药丸形；大小、位置不动 */
 .gzx-ui-b .gz-band .gz-btn, .gzx-ui-b .gz-tip .gz-btn { border-radius: 999px; transition: transform 0.12s ease; }
@@ -1545,11 +1545,10 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-expask-art { position: relative; height: 128px; margin: 4px auto 8px; width: 220px; }
 .gz-expask-c { position: absolute; left: 50%; bottom: 6px; transform-origin: 50% 120%; transform: translateX(-50%) translateX(calc(var(--i) * 34px)) rotate(calc(var(--i) * 9deg)); }
 .gz-expask-c .gz-card { --q: 62px; width: 62px; height: 89px; border-radius: 6px; box-shadow: 0 2px 6px rgba(20, 18, 15, 0.18); }
-.gz-cap-pig { transform-box: fill-box; transform-origin: 50% 100%; animation: gz-cap-hop 0.7s cubic-bezier(.3, .8, .4, 1.3) both, gz-cap-bob 2.6s ease-in-out 0.7s infinite; }
-@keyframes gz-cap-hop { 0% { transform: translateY(18px) scale(0.85, 0.8); opacity: 0; } 55% { transform: translateY(-10px) scale(0.98, 1.06); opacity: 1; } 100% { transform: none; } }
-@keyframes gz-cap-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
-.gz-cap-hat { transform-box: fill-box; transform-origin: 50% 100%; animation: gz-cap-tip 0.6s ease-out 0.55s both; }
-@keyframes gz-cap-tip { 0% { transform: translateY(-14px) rotate(-12deg); } 60% { transform: translateY(2px) rotate(4deg); } 100% { transform: rotate(-3deg); } }
+.gz-cap-pig { transform-box: fill-box; transform-origin: 50% 100%; animation: gz-cap-hop 0.7s both; }   /* 出来以后自己蹦跳，在 gongzhu-pig2.js 的 HOP.cap */
+@keyframes gz-cap-hop { 0% { transform: translateY(18px) scale(0.85, 0.8); opacity: 0; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 25% { opacity: 1; } 45% { transform: translateY(-10px) scale(0.98, 1.05); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } 68% { transform: none; animation-timing-function: ease-out; } 82% { transform: scale(1.03, 0.94); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+.gz-cap-hat { transform-box: fill-box; transform-origin: 50% 100%; animation: gz-cap-tip 0.6s 0.55s both; }   /* 越落越快，扣到头上弹一小下 */
+@keyframes gz-cap-tip { 0% { transform: translateY(-20px) rotate(-12deg); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } 34% { transform: rotate(-6deg); animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 52% { transform: translateY(-4px) rotate(0deg); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } 70%, 100% { transform: rotate(-3deg); } }
 .gz-cap-tassel { transform-origin: 100px 59px; animation: gz-cap-swing 1.8s ease-in-out 1s infinite; }
 @keyframes gz-cap-swing { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
 .gz-cap-star { transform-box: fill-box; transform-origin: center; opacity: 0; animation: gz-cap-star 1.8s ease-in-out infinite; animation-delay: calc(0.8s + var(--i) * 0.42s); }
