@@ -225,10 +225,8 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
 
   /* 玩法牌上的画（240 × 320 格）：「同舟」—— 经典是一只猪一条船，组队是猪和羊坐一条船。
    * 用户 2026-12-26 在三个方向里定了它，又在四个版本里定了「近景」：人物放大，船左右伸出画面。
-   * 姿势也定了：下巴搁在船沿、两只小蹄子搭着，羊不画蹄子。用户嫌过：长胳膊垂在船外、趴在船沿上的人样上半身、两只蹄子离脸太远 —— 蹄子要挨着脸，别再画成人
-   * 蹄子怎么搭还在挑（?gzdeck=1|2|3，默认 1；挑完把另外两个删掉）：1 圆蹄子搭在脸两边  2 蹄尖勾住船沿  3 两只并着垫在下巴底下
+   * 姿势也定了：下巴搁在船沿、两只圆蹄子紧挨着脸搭着，羊不画蹄子。用户嫌过：长胳膊垂在船外、趴在船沿上的人样上半身、两只蹄子离脸太远 —— 别再画成人
    * 一张牌从下往上叠几层，每层 [样子, 画]：in = 裁在牌里，rock = 跟着船晃，sway = 浪左右挪；不带 in 的可以探出上沿 */
-  const DK = (() => { const ok = (v) => (/^[1-3]$/.test(v) ? v : ''), q = ok((/[?&]gzdeck=(\w+)/.exec(location.search) || [])[1]); try { if (q) sessionStorage.setItem('gzdeck.pv', q); return q || ok(sessionStorage.getItem('gzdeck.pv')) || '1'; } catch (_) { return q || '1'; } })();
   const inner = (h) => (h || '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
   let dkN = 0;   // 渐变的 id，一张一个
   function cardArt(team, sheepSvg) {
@@ -248,11 +246,9 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const head = (x, y, k, mood, r) => at(x, y, k, 70, 70, face(F.head(mood)), r);
     // 蹄子搭在船沿上：rim = 船沿上口在 x 处的高低和斜度，蹄子顺着它放
     const rim = (x) => { const t = (x + 19) / 282, u = 1 - t; return [u * u * 196 + 2 * u * t * 230 + t * t * 189, Math.atan2(2 * u * 34 - 2 * t * 41, 282) * 180 / Math.PI]; };
-    const HOOF = '#a9566b', DIM = '#94532b', drop = (d) => p(d, DIM, ' transform="translate(0 3.400)"' + edge(DIM, 2.2));   // drop = 底下那一小道影子
-    const MITT = 'M-14 1C-15-8-9-13.500 0-13.500S15-8 14 1C13 8.500 7 10.500 0 10.500S-13 8.500-14 1Z', NAIL = p('M-13.200 3.600C-12.600-2.600-1.900-2.800-1.100 3.200-.8 7-1.200 10.500-1.200 10.500H-8.500C-11.600 9-13.300 6.800-13.200 3.600Z', HOOF);
-    const CUFF = 'M-10.500 1V-5C-10.500-12.500-6-16 0-16S10.500-12.500 10.500-5V1Z', TOES = 'M-10.500-1.500Q0-5.500 10.500-1.500V5.500A5.500 5.500 0 0 1 5 11Q1 11 0 6.800-1 11-5 11A5.500 5.500 0 0 1-10.500 5.500Z';
-    const PAW = DK === '2' ? drop(TOES) + p(CUFF, SKIN, edge(LINE, 2.2)) + p(TOES, HOOF, edge(HOOF, 2.4)) : drop(MITT) + p(MITT, SKIN) + NAIL + g('scale(-1 1)', NAIL) + p(MITT, 'none', edge(LINE, 2.2));
-    const paw = (x, k, r, dy) => { const [y, a] = rim(x); return at(x, n1(y + dy), k, 0, 0, PAW, n1(a + r)); };
+    const MITT = 'M-14 1C-15-8-9-13.500 0-13.500S15-8 14 1C13 8.500 7 10.500 0 10.500S-13 8.500-14 1Z', NAIL = p('M-13.200 3.600C-12.600-2.600-1.900-2.800-1.100 3.200-.8 7-1.200 10.500-1.200 10.500H-8.500C-11.600 9-13.300 6.800-13.200 3.600Z', '#a9566b');
+    const PAW = p(MITT, '#94532b', ' transform="translate(0 3.400)"' + edge('#94532b', 2.2)) + p(MITT, SKIN) + NAIL + g('scale(-1 1)', NAIL) + p(MITT, 'none', edge(LINE, 2.2));   // 影子、蹄子、两瓣蹄尖
+    const paw = (x, k, r) => { const [y, a] = rim(x); return at(x, n1(y + 4), k, 0, 0, PAW, n1(a + r)); };
 
     // ── 羊：眼睛看着旁边的猪，嘴咧大一点；不画蹄子
     const mate = inner(sheepSvg).replace('cx="53" cy="60" r="2.6"', 'cx="50.4" cy="58.8" r="2.7"').replace('cx="69" cy="60" r="2.6"', 'cx="66.4" cy="58.8" r="2.7"').replace('M55 75Q60 80 65 75', 'M52.500 74Q60 82.500 67.500 74');
@@ -295,10 +291,9 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
     const swell = (x, y, d, c) => p('M' + x + ' ' + y + 'q20-' + d + ' 40 0' + 't40 0'.repeat(7) + 'V324H' + x + 'Z', c);
 
     // 船沿在身前：羊坐在船里（被船沿挡住下半截），猪的下巴和蹄子在船沿上面
-    const b = boat(), under = DK === '3', [x0, x1, k] = { 1: [[62, 178, 1.42], [33, 113, 1.12]], 2: [[63, 177, 1.42], [34, 112, 1.12]], 3: [[100, 141, 1.38], [58, 91, 1.1]] }[DK][team ? 1 : 0];
-    const paws = under ? paw(x0, k, 0, 5) + paw(x1, k, 0, 5) : paw(x0, k, 4, 4) + paw(x1, k, -4, 4);
-    const pig = team ? head(73, under ? 153 : 160, 1.05, 'happy', -4) : head(120, under ? 138 : 146, 1.42, 'calm');
-    return [['in', bg], ['in rock', b.back], ['rock', sail(C.f)], ['in rock', (team ? ball(179, 162, 1.16) : '') + b.front + (under ? paws + pig : pig + paws)], ['in sway', swell(-46, 256, 13, C.w[1])], ['in', swell(-66, 266, 14, WHITE)]];
+    const b = boat();
+    const who = team ? ball(179, 162, 1.16) + b.front + head(73, 160, 1.05, 'happy', -4) + paw(33, 1.12, 4) + paw(113, 1.12, -4) : b.front + head(120, 146, 1.42, 'calm') + paw(62, 1.42, 4) + paw(178, 1.42, -4);
+    return [['in', bg], ['in rock', b.back], ['rock', sail(C.f)], ['in rock', who], ['in sway', swell(-46, 256, 13, C.w[1])], ['in', swell(-66, 266, 14, WHITE)]];
   }
   function cardHtml(i, name, sheepSvg) {
     return '<span class="gztm-card">' + cardArt(i, sheepSvg).map(([cls, h]) => {
