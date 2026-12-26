@@ -36,7 +36,7 @@
 .zmp-cal .miss{color:#c9c0ae}
 
 .zmp-ring svg{max-width:80px}
-.zmp{position:fixed;inset:0;z-index:70;background:#f3eee3;color:#1d1b18;display:flex;flex-direction:column;font-family:ZM Serif,'Songti SC','STSong','Noto Serif SC','Noto Serif CJK SC','Source Han Serif SC','PingFang SC',serif;-webkit-user-select:none;user-select:none;transform:translateX(100%);transition:transform .32s cubic-bezier(.3,.8,.3,1)}
+.zmp{position:fixed;inset:0;z-index:var(--zmz-page,200);background:#f3eee3;color:#1d1b18;display:flex;flex-direction:column;font-family:ZM Serif,'Songti SC','STSong','Noto Serif SC','Noto Serif CJK SC','Source Han Serif SC','PingFang SC',serif;-webkit-user-select:none;user-select:none;transform:translateX(100%);transition:transform .32s cubic-bezier(.3,.8,.3,1)}
 .zmp.is-on{transform:none}
 .zmp[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.zmp{transition:none}}
@@ -320,7 +320,7 @@
 .zsc-sec::before,.zsc-sec::after{content:'';flex:1;height:1px;background:#dccfbb}
 .zmp-vb>.zsc-sec:first-child{margin-top:4px}
 .zmp-v .zmp-yarn{margin-top:16px}
-.zmp-bmask.is-solo{position:fixed;z-index:95;font-family:ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#1d1b18}
+.zmp-bmask.is-solo{position:fixed;z-index:var(--zmz-pop,300);font-family:ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#1d1b18}
 .zmp-bmask.is-solo *{box-sizing:border-box}
 @media(max-width:360px){.zsc-t b{font-size:52px}.zsc-bal{font-size:40px}.zsc-bal .zmw-fish{width:44px;height:28px}.zmv-st.is-big i{width:82px;height:82px}.zmv-st i{width:54px;height:54px}}
 @media(max-height:500px) and (orientation:landscape){.zsc{height:196px}.zsc-t b{font-size:50px}}
@@ -922,14 +922,14 @@
     const num = numEl(), fx = root.ZhamaoWalletFx, on = fx && W().fxOn && W().fxOn();
     if (!num) return Promise.resolve();
     if ((heroSeen(num) && !miniPin) || !on) {
-      if (on) return fx.school(W().FISH, fromEl, num.parentNode, n, { spread: 16, gap: 90, dur: 700, lift: -50, size: 26, onLand: () => fx.roll(num, from, to, 520) });
+      if (on) return to > from ? fx.gain(W().FISH, fromEl, num.parentNode, from, to, { nums: num }) : fx.roll(num, from, to, 420);   // 加鱼统一一套（walletfx gain，条数按金额定，不再各处各写）
       if (fx) return fx.roll(num, from, to, 420);
       num.textContent = fmt(to); return Promise.resolve();
     }
     const mini = miniEl(), b = mini.querySelector('b');
     miniBusy = true;
     b.textContent = fmt(from); num.__zmwRoll = {}; num.textContent = fmt(to); mini.classList.add('on');
-    return fx.school(W().FISH, fromEl, mini, n, { spread: 16, gap: 90, dur: 700, lift: -40, size: 24, onLand: () => fx.roll(b, from, to, 520) })
+    return fx.gain(W().FISH, fromEl, mini, from, to, { nums: b, size: 24 })
       .then(() => { miniBusy = false; syncMini(); }, () => { miniBusy = false; syncMini(); });
   }
   // 从某处加 amt 条鱼进显示的余额（内测：任务、广告翻倍、救济）：按眼下摆着的数往上滚
@@ -1024,6 +1024,7 @@
     const cached = W() && W().profileCached ? W().profileCached() : null;   // 先摆上次存的，服务器回来再换（2026-11-23 用户：等两秒太久）
     openAt = Date.now();
     if (cached) { body.innerHTML = ''; render(cached); } else wait();   // 打开时整页摆一次（上次关掉时留着的不拿来对）
+    if (el.hidden && el.nextElementSibling) document.body.appendChild(el);   // 层级表：整页同一档，后开的盖住先开的（商店开着再点开流水 = 档案挂到最后）
     el.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-on')));
     load();

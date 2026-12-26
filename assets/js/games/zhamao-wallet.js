@@ -294,7 +294,7 @@
 .zmw-tchip b{transition:color .2s}
 .zm-topleft.has-zmw .zm-title{display:none}
 .zmw-tchip.is-lift{position:relative;z-index:60}
-.zmw-tchip.is-fb{position:relative;z-index:90}
+.zmw-tchip.is-fb{position:relative;z-index:calc(var(--zmz-page,200) + 1)}
 .zmw-fbrw{display:inline-flex;align-items:center;gap:5px;padding:6px 12px 6px 9px;border-radius:999px;background:#fffdf8;border:1px solid rgba(29,27,24,.18);color:#3f7a52;font:700 16px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;transition:opacity .4s;white-space:nowrap}
 .zmw-fbrw .zmw-fish{width:24px;height:15px}
 .zmw-fbrw .zmw-tick{width:15px;height:15px}
@@ -336,7 +336,7 @@
 .zmw-chip b{transition:color .2s}
 .zmwfx-up{color:#3f7a52!important}.zmwfx-down{color:#b4392c!important}
 /* 小鱼干不够（2026-11-23 用户：余额不够不能直接开，弹窗说清楚，救济在弹窗里自己点） */
-.zmw-short-mask{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(29,27,24,.42);-webkit-tap-highlight-color:transparent}
+.zmw-short-mask{position:fixed;inset:0;z-index:var(--zmz-pop,300);display:grid;place-items:center;padding:20px;background:rgba(29,27,24,.42);-webkit-tap-highlight-color:transparent}
 .zmw-short{box-sizing:border-box;width:min(300px,100%);padding:22px 20px 18px;border:1.5px solid #1d1b18;border-radius:18px;background:#fffdf8;box-shadow:0 4px 0 #1d1b18;color:#1d1b18;text-align:center;font-family:ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
 .zmw-short .zmw-big{width:64px;height:40px;display:block;margin:0 auto 6px;transform:rotate(-14deg)}
 .zmw-short h3{margin:0 0 14px;font:700 19px/1.2 ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
@@ -465,8 +465,7 @@
   function animateIn(from, to) {
     const b = chip.querySelector('b'), fx = FX();
     if (to < from) { fx.roll(b, from, to, 560); return; }
-    const n = Math.min(6, 2 + Math.round(Math.log10(Math.max(10, to - from))));
-    fx.school(FISH, { x: innerWidth / 2, y: innerHeight * 0.72 }, chip, n, { spread: 90, gap: 90, dur: 820, lift: -60, onLand: () => fx.roll(b, from, to, 560) });
+    fx.gain(FISH, { x: innerWidth / 2, y: innerHeight * 0.72 }, chip, from, to, { nums: b, size: 30 });   // 加鱼统一一套（walletfx gain）
   }
   /* 交门票（2026-11-23 用户：门票不要「鱼 + 数字」的标签飘下来，就是鱼游下来）：
    * 几条小鱼从余额（主页面左上角 / 结算页的余额）游进要按的那个键（「开始」/「再来一局」），余额同时往下滚，放完才 resolve——调用方这时才真正开局。
@@ -568,11 +567,12 @@
         const r0 = req();   // 记进待确认单（余额、「已领取」当场算数），请求同时发出
         // 鱼游进左上角的余额（没有就游进弹窗里的）；弹窗里「余额 / 门票」那枚跟着一起滚，两处始终同一个数
         const anim = fx && fxOn()
-          ? fx.school(FISH, b, top || balEl, Math.min(4, 2 + Math.round(Math.log10(amt) - 1)), { spread: 16, gap: 80, dur: 640, lift: top ? 30 : -40, size: 26, onLand: () => { if (topB) fx.roll(topB, from, from + amt, 480, { snd: false }); return fx.roll(numEl, from, from + amt, 480); } })
+          ? fx.gain(FISH, b, top || balEl, from, from + amt, { nums: [numEl, topB], kick: false })   // 加鱼统一一套（walletfx gain）：弹窗里那枚和左上角一起一截截滚
           : Promise.resolve().then(() => { numEl.textContent = fmt(from + amt); if (topB) topB.textContent = fmt(from + amt); });
         const em = document.createElement('em');
         em.textContent = label || T('ui.wallet.claimed', '已领取');
-        b.replaceWith(em);   // 鱼从按钮原来的位置游出（school 起飞时已经量好了位置）
+        b.replaceWith(em);   // 鱼从按钮原来的位置游出（gain 起飞时已经量好了位置）；按钮换成「已领取」，压一下弹起来的是它
+        if (fx && fxOn()) fx.kick(em);
         let off = false;   // 服务器没按本机记的发
         const r = r0.then((j) => { if (j && j.awarded === 0 && j.reason !== 'enough') off = true; }, () => { off = true; });
         // 门票 / 道具 / 联机准备等这笔落账再发；网断着在重发的话最多等 6 秒（不卡开局，票那边自己也会重试）
@@ -1205,8 +1205,9 @@
       setTimeout(() => {
         if (gen !== tGen) { res(); return; }
         const o = { spread: 24, gap: 80, dur: 760, lift: -50, size: 26 };
+        // 加：统一一套（walletfx gain，落一条滚一截）；扣：保持原来的飞法（拱猪 12-25 用户：扣钱别跟加钱一样快）
         const go = amt > 0
-          ? (rollNow && fx.roll(b, a, z, 1000), fx.school(FISH, from, tchip, n, Object.assign(o, rollNow ? {} : { onLand: () => fx.roll(b, a, z, 600) })))
+          ? fx.gain(FISH, from, tchip, a, z, { nums: b })
           : (fx.roll(b, a, z, 1000, { snd: 'fishloss' }), fx.school(FISH, tchip, from, n, Object.assign(o, { lift: 30, toPoint: center(from) })));
         go.then(() => setTimeout(done, 260));
       }, delay || 0);
@@ -1225,8 +1226,7 @@
     const b = from.querySelector('b'), a = tShown != null ? tShown : vb(), z = a + p;
     tGen++; tShown = z; held = false; syncTtl(addPend({ d: p, sync: true }, true));
     if (!fx || !fxOn()) { setT(z); return Promise.resolve(); }
-    fx.roll(b, a, z, 700);
-    return fx.school(FISH, btn, from, 3, { spread: 14, gap: 70, dur: 700, lift: -40, size: 26 }).then(() => { if (tShown === z) setT(z); });
+    return fx.gain(FISH, btn, from, a, z, { nums: b }).then(() => { if (tShown === z) setT(z); });   // 退门票 = 加鱼，统一一套
   }
   /* 换一局 / 回房间：上一局没放完的一律收掉，左上角对成现在的余额；记下开局时的勋章、今天赢没赢过（联机结算时比对） */
   function tableStart(game) {

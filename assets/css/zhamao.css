@@ -9,6 +9,16 @@
 @font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=44d06438bb') format('woff2'); }
 @font-face { font-family: 'ZM Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
+/* 层级表（2026-12-26，拱猪经验 U4）：整页、弹窗、提示、飞行动画各在固定的一档，别再随手写 70 / 120 / 2147483000。
+ *   0–99   牌桌和局内，都在 .zm-app 里：封面 30（主页菜单在封面里）、飞牌 40、教程 41–44、局内弹窗 .zm-dialog-mask 50、勋章整页 58、新牌亮相 / 牌桌菜单 60、放大镜 70、墨字 90、连服务器 95。
+ *          .zm-app 是 position:fixed，浏览器把它当成独立的一层（z 算 0）：里面的数字只排局内先后，挂在 body 上的整页 / 弹窗永远盖在它上面
+ *   200    整页 --zmz-page：猫咪档案（含拆开的五页）、反馈、商店、广告。同一档里后开的盖住先开的（打开时挂到 body 最后）
+ *   300    弹窗 --zmz-pop：整页上的小窗——兑换码、小鱼干不够了、改名、挑道具；整页开着时局内弹窗（登录没成、网络卡等）连同 .zm-app 抬到这一档（.zm-app.is-over）
+ *   400    提示 --zmz-tip：挂在 body 上的提示（内测补鱼）；局内墨字跟着 .zm-app 走
+ *   500    飞行 --zmz-fly：小鱼干（zhamao-walletfx.js）、道具飞进牌桌、拖着的头像——飞的东西在所有弹窗之上
+ *   2000   站点登录框（_includes/auth.html，全站共用，不归这里管）
+ * 新加整页 / 弹窗照这张表取 var(--zmz-*)，JS 里注入的样式也写 var(--zmz-page, 200) 这样带兜底 */
+:root { --zmz-page: 200; --zmz-pop: 300; --zmz-tip: 400; --zmz-fly: 500; }
 body.zm-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
 /* 不许缩放（2026-11-13 用户：微信里误双击会放大）：只留上下左右滑动，双击放大、双指放大都关掉（视口和手势在页面开头也锁了）。
    touch-action 对子元素是「取交集」，挂在 html / body 上就管住整页；拖牌那几处自己写的 none 照样生效 */
@@ -427,6 +437,12 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 
 /* ───── 弹窗 ───── */
 .zm-dialog-mask { position: absolute; inset: 0; z-index: 50; background: rgba(29, 27, 24, 0.32); display: flex; align-items: center; justify-content: center; padding: 16px; }
+/* 整页开着时弹的局内弹窗（openDialog 量 pageUp，例如在档案里登录没成的那张卡）：.zm-app 是 fixed，自成一层，里面的 z-index 再大也在整页底下——
+   所以把整个 .zm-app 抬到弹窗那一档，只留弹窗和墨字，别的藏起来、底透明，透出底下的整页（后开的盖住先开的） */
+.zm-app.is-over { z-index: var(--zmz-pop, 300); background: transparent; pointer-events: none; }
+.zm-app.is-over > :not(.zm-dialog-mask):not(.zm-toast) { visibility: hidden; }
+.zm-app.is-over::after { display: none; }
+.zm-app.is-over > .zm-dialog-mask { pointer-events: auto; }
 .zm-dialog-mask[hidden] { display: none; }
 .zm-dialog {
   background: var(--zm-paper); border: 1px solid var(--zm-ink); border-radius: 14px; padding: 18px 18px 14px;
@@ -1250,7 +1266,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-seat-me > .zm-x { display: none; }
 .is-dragging { opacity: 0.35; }
 .is-drop .av, .is-drop .zm-av, .zm-lseat.is-drop { box-shadow: 0 0 0 3px var(--zm-gold), 0 0 0 7px rgba(201, 169, 110, 0.3) !important; }
-.zm-drag-ghost { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; border-radius: 50%; box-shadow: 0 10px 24px rgba(29, 27, 24, 0.3); transform: scale(1.12); animation: none !important; }
+.zm-drag-ghost { position: fixed; left: 0; top: 0; z-index: var(--zmz-fly, 500); pointer-events: none; border-radius: 50%; box-shadow: 0 10px 24px rgba(29, 27, 24, 0.3); transform: scale(1.12); animation: none !important; }
 .zm-edit-bar { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 6px; background: var(--zm-card); border: 1px solid rgba(29, 27, 24, 0.18); border-radius: 999px; box-shadow: 0 10px 28px rgba(29, 27, 24, 0.22); white-space: nowrap; max-width: calc(100vw - 16px); }
 .zm-edit-bar .zm-btn { padding: 7px 22px; min-height: 0; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .is-editing .zm-lseat .av, .zm-table.is-editing .zm-seat .zm-av { animation: none; } }
