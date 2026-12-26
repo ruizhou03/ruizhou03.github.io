@@ -14,7 +14,7 @@
   const REASONS = [['swap', '乱换乱给'], ['boom', '明知有炸还摸'], ['insert', '炸弹塞错'], ['other', '其他']];
   const CSS = `
 .zmfb-tool[hidden]{display:none}
-.zmfb-mask{position:fixed;inset:0;z-index:80;background:rgba(29,27,24,.28);display:flex;align-items:flex-end;justify-content:center}
+.zmfb-mask{position:fixed;inset:0;z-index:var(--zmz-page,200);background:rgba(29,27,24,.28);display:flex;align-items:flex-end;justify-content:center}
 .zmfb-sheet{background:var(--zm-paper,#f3eee3);border:1px solid var(--zm-ink,#1d1b18);border-bottom:0;border-radius:18px 18px 0 0;width:min(760px,100%);box-sizing:border-box;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.12)}
 .zmfb-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;font:600 16px/1.2 "Noto Serif SC",serif;color:var(--zm-ink,#1d1b18)}
 .zmfb-paused{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--zm-wash,#ebe5d8);color:var(--zm-ink-mute,#6a6358)}

@@ -6797,6 +6797,8 @@
    * popDress(弹窗, 天气, 选项) 在各弹窗的 onMount 里叫；没开预览时什么都不做。弹窗开着又换一张 = 原地平滑变大小（P6），不重新弹 */
   function popOn() { return window.ZMPop && window.ZMPop.on ? window.ZMPop : null; }
   function popDress(d, sky, o) { const P = popOn(); return P ? P.dress(d, sky, o) : false; }
+  // 有没有整页开着（层级表 --zmz-page 那一档，见 zhamao.css 顶上）
+  function pageUp() { return !!document.querySelector('.zmp:not([hidden]), .zb-shop, .zb-ad, .zmfb-mask'); }
   function openDialog(html, onMount, onClose) {
     const POP = popOn();
     closeMenu();
@@ -6807,6 +6809,7 @@
       els.dialog.className = 'zm-dialog';
       if (POP) POP.strip(els.dialog);
       els.dialog.innerHTML = html;
+      els.app.classList.toggle('is-over', pageUp());   // 层级表：整页（档案 / 商店 / 反馈）开着时弹的，连同 .zm-app 抬到整页上面（zhamao.css .zm-app.is-over）
       els.mask.hidden = false;
       dialogClose = onClose || null;
       if (onMount) onMount(els.dialog);
@@ -6823,6 +6826,7 @@
   }
   function closeDialog() {
     els.mask.hidden = true;
+    els.app.classList.remove('is-over');
     els.dialog.innerHTML = '';
     resumeClock();
     const cb = dialogClose;

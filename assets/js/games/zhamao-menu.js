@@ -33,7 +33,7 @@
 .zmmn-btn:active { transform: translateY(2px); box-shadow: none; }
 .zmmn-btn.is-x { position: fixed; z-index: 34; }
 #zmCover.is-loading :is(.zmmn-btn, .zmmn-row) { opacity: 0; pointer-events: none; }
-.zmmn-n { font: 700 12px/18px 'ZM Num', 'ZM Serif', Georgia, serif; font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #c9412f; color: #fff; text-align: center; box-sizing: border-box; font-variant-numeric: lining-nums; }
+.zmmn-n { /* 样子统一在 zhamao.css「红数字」那节（.zm-badge） */ }
 .zmmn-row i .zmmn-n { position: absolute; top: -5px; right: -6px; box-shadow: 0 0 0 2.5px #f3eee3; }
 /* 余额胶囊：挪到「≡」右边、一样高；红数字搬到签到 / 任务上 */
 #zmCover .zmw-chip { left: calc(env(safe-area-inset-left, 0px) + 64px); height: 42px; box-sizing: border-box; padding: 0 14px 0 10px; font-size: 16px; }
@@ -117,7 +117,7 @@
     tut: () => { close(); hit(q('[data-cover="tutorial"]', foot())); },   // 教程问一下就开打：菜单先收
     set: () => hit(q('[data-cover="settings"]', foot())),
     code: () => { if (root.ZhamaoRedeem) root.ZhamaoRedeem.open(''); },
-    sw: () => { const A = root.SiteAuth; close(); if (A && A.logout) Promise.resolve(A.logout()).then(() => { if (A.openLogin) A.openLogin(); }); },
+    sw: () => { if (root.ZhamaoSw && root.ZhamaoSw.open) { root.ZhamaoSw.open(); return; } const A = root.SiteAuth; close(); if (A && A.logout) Promise.resolve(A.logout()).then(() => { if (A.openLogin) A.openLogin(); }); },
   };
 
   const headHtml = () => {
@@ -144,7 +144,7 @@
     pan.innerHTML = '<div class="zmmn-in"><div class="zmmn-hd">' + headHtml() + '</div><hr>' +
       '<div class="zmmn-tl">' + tl('stat', '战绩') + tl('medal', '勋章') + tl('led', '流水') + '</div><hr>' +
       '<div class="zmmn-ls">' + it('sign', '签到', badge(n.sign)) + it('task', '任务', badge(n.task)) + (shopOn() ? it('shop', '商店') : '') + '<hr>' +
-      it('tut', '教程') + it('set', '设置') + it('code', '兑换码') + (authed() ? '<hr class="is-end">' + it('sw', '切换账号') : '') + '</div></div>';   // 「切换账号」沉在最底下：少用，不和天天点的混在一起
+      it('tut', '教程') + it('set', '设置') + it('code', '兑换码') + (authed() || root.ZhamaoSw ? '<hr class="is-end">' + it('sw', '切换账号') : '') + '</div></div>';   // 「切换账号」沉在最底下：少用，不和天天点的混在一起
     if (now) { bg.classList.add('is-now'); pan.classList.add('is-now'); }
     const cv = cover(); cv.append(bg, pan);
     if (now) pan.firstChild.scrollTop = top0;
