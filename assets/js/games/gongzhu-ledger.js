@@ -60,11 +60,26 @@
     return SAY[x.why] || (it && it.cat === 'game' && !it.loose ? x.why.replace(/^.*场(第 \d+ 局).*$/, '$1') : x.why);
   }
 
+  /* 账是一笔接一笔记的，先后就照记的先后。时间倒着走 = 当时手机日期错了（后来又改回来）：留下时间对得上的最长一串，对不上的几笔照它前面那笔的时间算。
+   * 以前按时间重排，一盘会拆成两条、每条后面的余额也乱（2026-12-26 刁钻测试） */
+  function inOrder(led) {
+    if (led.every((x, i) => !i || led[i - 1].t <= x.t)) return led;
+    const tail = [], prev = [], good = new Set();
+    led.forEach((x, i) => {
+      let a = 0, b = tail.length;
+      while (a < b) { const m = (a + b) >> 1; if (led[tail[m]].t <= x.t) a = m + 1; else b = m; }
+      prev[i] = a ? tail[a - 1] : -1; tail[a] = i;
+    });
+    for (let i = tail[tail.length - 1]; i >= 0; i = prev[i]) good.add(i);
+    let t = led[Math.min(...good)].t;
+    led.forEach((x, i) => { if (good.has(i)) t = x.t; else x.t = t; });
+    return led;
+  }
+
   /* 账 → 一条条：入场 → 各局 → 名次奖合成「一盘」；会员加成并进它前面那一笔。每条带 bal = 这条最后一笔之后的余额。
    * 一条算在最后一笔那天（跨零点的一盘算第二天），走势、增减、明细都照这个归，三处永远对得上 */
   function build(s, now) {
-    const led = (s.led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, d: x && x.d, k: x && x.k, r: x && x.r, i }))
-      .sort((a, b) => a.t - b.t || a.i - b.i);
+    const led = inOrder((s.led || []).map((x, i) => ({ t: +(x && x.t) || 0, why: String((x && x.why) || ''), n: +(x && x.n) || 0, d: x && x.d, k: x && x.k, r: x && x.r, i })));
     let bal = s.coins - led.reduce((a, x) => a + x.n, 0), last = null;
     const opens = [null, null];   // 经典、组队各有一盘没打完的，可以打几局这个、再打几局那个，账要各归各的
     const items = [], today = dayAt(now);
@@ -460,6 +475,7 @@
     }
     const again = () => paintList(build(acct(), Date.now()), null);
     function click(e) {
+      if (!page) return;   // 正在滑出去的 0.3 秒里又点到上面的键：已经收了，不理
       const t = e.target, q = (s) => t.closest(s);
       if (q('[data-lgx]')) { close(); return; }
       const r = q('[data-lgr]');
