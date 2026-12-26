@@ -159,8 +159,10 @@
   /* ───── ⑦ 整页还没站稳 ───── */
   function sliding(t) {   // 整页都是铺满的，站稳以后手指点不到主页面，不会误拦
     if (!t.closest) return false;
-    const p = t.closest('.gzmp.is-on');
-    return p ? Math.abs(p.getBoundingClientRect().left) > 1 : !!t.closest('#gzCover') && [...document.querySelectorAll('.gzmp.is-on')].some((x) => x.getClientRects().length);
+    const at = (x) => x.getBoundingClientRect().left, p = t.closest('.gzmp.is-on');
+    if (p) return Math.abs(at(p)) > 1;
+    // 头一次打开那一页要多准备一会儿：第二下来的时候它还停在屏幕右边外面、没开始滑（is-on 没挂上），也算
+    return !!t.closest('#gzCover') && [...document.querySelectorAll('.gzmp')].some((x) => x.getClientRects().length && (x.classList.contains('is-on') || at(x) >= innerWidth - 1));
   }
 
   /* ───── ④ 键盘按到了盖在底下的键 ───── */
