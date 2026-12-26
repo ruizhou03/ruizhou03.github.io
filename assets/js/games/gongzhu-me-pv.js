@@ -995,6 +995,7 @@
       if (AD && s.adDay !== t && !x2Days(s).has(t)) return '<button type="button" class="gzmp-btn gzsg-go is-ad" data-ad>' + PLAY + '看广告领双倍签到奖励</button>'   /* 用字 2026-12-23 用户定 */;
       return '<div class="gzsg-go is-done">' + CHECK + '今日已签到</div>';
     }
+    const signFt = (h) => '<div class="gzsg-ft' + (/^<button/.test(h) ? ' is-pin' : '') + '">' + h + '</div>';   // 还能点的键一直停在屏幕底下；「今日已签到」不用
     function signB(s, sm) {
       const t = today(), done = signedOn(s, t), PG = SPLIT && SIGNC;
       // 七格显示「这一周」：连签过了 7 天，格子换成第 8–14 天，依此类推（原版 streak 不会超过 7，base 恒为 0）
@@ -1073,7 +1074,7 @@
       const adBtn = AD && SIGNC && done && s.adDay !== t && !x2Days(s).has(t) ? '<button type="button" class="gzmp-ad gzmp-ad2" data-ad aria-label="看广告再领一份">' + PLAY + '×2</button>' : '';
       if (TKS) tabs = '<div class="gztk-bar">' + tabs + '</div>';
       return '<div class="gzmp-card gzmp-sign">' + (PG ? signTop(s, t, done) : '') + '<div class="gzmp-h' + (PG ? ' gzsg-h' : '') + '">签到' + (VIPB() ? '<i class="gzvp-hx">会员 ×' + vpR().sg + '</i>' : '') + '<span class="gzmp-hr"><small>' + (LADDER ? '第 ' + s.streak + ' 天' : '连签 ' + s.streak + ' 天') + '</small>' + adBtn + '</span></div>' + (SIGNC ? '' : '<div class="gzme-days">' + cells + '</div>') +
-        '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' + (PG ? signBtn(s, t, done) : '') +
+        '<div class="' + actCls + '" aria-label="' + (CAL === 'b' ? '本月签到' : '近四周签到') + '">' + act + '</div>' + (PG ? signFt(signBtn(s, t, done)) : '') +
         (SIGNC ? ''   // 2026-12-11 用户：日历底下不要说明文字
           : LADDER ? '<p class="gzmp-rule">连签越久给得越多：第 8 天起每天 800，逢 7 天再给 1500；断一天退 3 天，不清零</p>' : '') +
         '<div class="gzmp-h gzmp-h2">今日任务' + (VIPB() ? '<i class="gzvp-hx gzvp-tkx">会员 ×' + vpR().tk + '</i>' : '') + (TKS ? '' : tabs) + '</div>' + (TKS ? tabs : '') + '<div class="gzmp-tks">' + tasks + '</div>' + '</div>';
