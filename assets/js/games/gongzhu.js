@@ -3649,7 +3649,7 @@
   const REV_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>';
   const REV_BTN = '<button type="button" class="gz-btn" data-rev>' + REV_IC + '复盘</button>';
   function openReview(h, next) {
-    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map((a, s) => (h.rv.team && TM && s % 2 === 0 ? TM.dress(faceHtml(a)) : faceHtml(a))), names: NAMES.slice(), next, closed: () => reviewing(false),
+    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: AVATARS.map((a, s) => (h.rv.team && TM ? TM.dress(faceHtml(a), s % 2) : faceHtml(a))), names: NAMES.slice(), next, closed: () => reviewing(false),
       B: { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) } });
     reviewing(true);
   }
@@ -4126,21 +4126,19 @@
       x.animate([{ clipPath: left ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, delay: base + i * 90, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
     });
   }
-  // 组队打完：不排名次，赢的一队站上山头，输的一队在山脚、头上各落一只猪（样子都在 gongzhu-team-pv.js）
+  // 组队打完：不排名次，赢的一队站在坡顶，猪走到坡下输的一队身边（样子都在 gongzhu-team-pv.js）
   function showTeamFinal() {
     const intro = !match.finShown, losers = match.losers || [];
-    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, losers, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]), pig: pigOn() }) +
+    openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ totals: match.totals, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) }) +
       '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
-      d.classList.add('is-final', 'is-final-p');
+      d.classList.add('is-final', 'is-final-p', 'is-tmfin');
       settleBox(d, true);
       if (window.GongzhuDay && window.GongzhuDay.podium) window.GongzhuDay.podium(d);
       dyeNames();
       bindSettle(d);
       if (!intro) return;
-      TM.finIn(d, podIn);
-      const pigs = d.querySelectorAll('.gz-fin-pig'), sounds = [];
-      pigs.forEach((p, i) => { const land = dropPig(p, 1050 + i * 160); if (!i) sounds.push([land, 'pig']); });
-      runFinIntro(d, (pigs.length ? 1050 + (pigs.length - 1) * 160 + 640 : 1050) + 200, sounds);
+      const at = TM.finIn(d);   // 猪走到输的那一队身边的时刻
+      runFinIntro(d, at + 400, losers.length ? [[at, 'pig']] : []);
     });
   }
   // 一座台子从底下长出来，人随后落到台上，第一名冒一圈金光
@@ -4407,7 +4405,7 @@
       // 用户不要高亮框：累计靠大字和位置区分，和每局之间隔一道写「每局」的细线
       const big = many ? match.totals : list[0].scores;
       body = '<div class="gzsc-g">' +
-        '<div class="gzsc-r gzsc-head has-tot' + (many ? '' : ' is-one' + (list[0].captured ? ' can-open' : '')) + '"' + (!many && list[0].captured ? ' data-i="0" role="button" tabindex="0"' : '') + '><span class="gzsc-k">' + (many ? '累计' : '第 ' + list[0].roundNo + ' 局' + (list[0].captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '')) + '</span>' + [0, 1, 2, 3].map((x) => '<span class="gzsc-p' + (x === meCol ? ' is-me' : '') + '"><span class="gzsc-av">' + faceHtml(AVATARS[x]) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span>' +
+        '<div class="gzsc-r gzsc-head has-tot' + (many ? '' : ' is-one' + (list[0].captured ? ' can-open' : '')) + '"' + (!many && list[0].captured ? ' data-i="0" role="button" tabindex="0"' : '') + '><span class="gzsc-k">' + (many ? '累计' : '第 ' + list[0].roundNo + ' 局' + (list[0].captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '')) + '</span>' + [0, 1, 2, 3].map((x) => '<span class="gzsc-p' + (x === meCol ? ' is-me' : '') + '"><span class="gzsc-av">' + (match.team ? TM.dress(faceHtml(AVATARS[x]), x % 2) : faceHtml(AVATARS[x])) + '</span><span class="gzsc-nm">' + esc(NAMES[x]) + '</span>' +
           '<span class="gzsc-big gz-num ' + cls(big[x]) + ' is-l' + Math.min(6, signed(big[x]).length) + '">' + signed(big[x]) + '</span></span>').join('') + '</div>' +
         (many ? '<div class="gzsc-sep" aria-hidden="true"><span>每局</span></div><div class="gzsc-list">' + list.map((h, i) => '<div class="gzsc-r gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"' + (h.captured ? ' role="button" tabindex="0"' : '') + '><span class="gzsc-k">第 ' + h.roundNo + ' 局' +
           (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</span>' + h.scores.map(cell).join('') + '</div>').join('') + '</div>' : '') + '</div>';

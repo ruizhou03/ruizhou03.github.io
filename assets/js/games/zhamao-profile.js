@@ -340,7 +340,7 @@
     merge: '<svg viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0 0 6 6h6M14 12l4 4-4 4" fill="none" stroke="#1d1b18" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
   const LED = { newbie: 'newbie', checkin: 'checkin', ticket: 'ticket', win: 'win', online: 'win', firstwin: 'star', broke1: 'relief', relief: 'relief', feedback: 'feedback', badge: 'star', penalty: 'ticket', refund: 'ticket', item: 'ticket', x2: 'win', task: 'star', merge: 'merge', merged: 'merge', opened: 'merge', beta: 'star', code: 'star' };   // beta：内测记账（2026-11-27，后端 action=beta，说明在 note）
-  const LED_NAME = { newbie: '新手礼包', checkin: '签到', ticket: '门票', win: '名次结算', online: '联机结算', firstwin: '今日首胜', broke1: '第一次亏空', relief: '救济', feedback: '这步不对', badge: '徽章奖励', penalty: '中途离开', refund: '门票退回', item: '开局道具', x2: '加倍', task: '每日任务', merge: '游客小鱼干并入', merged: '并入账号', opened: '账号钱包', beta: '内测', code: '兑换码' };
+  const LED_NAME = { '补鱼': '补金币', newbie: '新手礼包', checkin: '签到', ticket: '门票', win: '名次结算', online: '联机结算', firstwin: '今日首胜', broke1: '第一次亏空', relief: '救济', feedback: '这步不对', badge: '徽章奖励', penalty: '中途离开', refund: '门票退回', item: '开局道具', x2: '加倍', task: '每日任务', merge: '游客金币并入', merged: '并入账号', opened: '账号钱包', beta: '内测', code: '兑换码' };
   // 勋章（规则在后端 lib/zhamao-econ.js BADGES，服务器判断、拿到时自动发奖励）。2026-11-26 改版：8 个系列 × 铜银金，图和名字在 zhamao-medals.js
   const MD = () => root.ZhamaoMedals;
   const badgeSvg = (id) => (MD() ? MD().of(id) : '');
@@ -702,7 +702,7 @@
     el = document.createElement('section');
     el.className = 'zmp'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '猫咪档案');
-    el.innerHTML = '<div class="zmp-top"><button type="button" class="zmp-x" aria-label="返回">' + BACK + '</button><h2>猫咪档案</h2><span class="zmp-topr" data-topr></span>' + (ZMMN ? '<button type="button" class="zmp-bal2" aria-label="小鱼干流水" hidden>' + W().FISH + '<b data-num>0</b></button>' : '') + '</div><div class="zmp-body"></div>';
+    el.innerHTML = '<div class="zmp-top"><button type="button" class="zmp-x" aria-label="返回">' + BACK + '</button><h2>猫咪档案</h2><span class="zmp-topr" data-topr></span>' + (ZMMN ? '<button type="button" class="zmp-bal2" aria-label="金币流水" hidden>' + W().FISH + '<b data-num>0</b></button>' : '') + '</div><div class="zmp-body"></div>';
     document.body.appendChild(el);
     body = el.querySelector('.zmp-body');
     el.querySelector('.zmp-x').addEventListener('click', back);

@@ -232,7 +232,7 @@
     if (r === 'login') signIn(x); else if (r === 'net') netNote();
   }
   function remove(x) {
-    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="移除账号"><i>' + faceHtml(x) + '</i><b>移除「' + esc(label(x)) + '」？</b><p>小鱼干和战绩还在账号里，下次登录就回来</p>' +
+    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="移除账号"><i>' + faceHtml(x) + '</i><b>移除「' + esc(label(x)) + '」？</b><p>金币和战绩还在账号里，下次登录就回来</p>' +
       '<div class="zmac-ra"><button type="button" data-no>取消</button><button type="button" class="is-pri" data-yes>移除</button></div></div>');
     m.addEventListener('click', (e) => {
       const y = e.target.closest('[data-yes]');
@@ -373,7 +373,7 @@
   function askOut() {
     if (!user() || outing || swapping || frozen) return;
     const x = Object.assign({ o: owner() }, face());
-    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="退出账号"><i>' + faceHtml(x) + '</i><b>退出账号？</b><p>小鱼干和战绩都在账号里，登录就回来</p>' +
+    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="退出账号"><i>' + faceHtml(x) + '</i><b>退出账号？</b><p>金币和战绩都在账号里，登录就回来</p>' +
       '<div class="zmac-ra"><button type="button" data-no>取消</button><button type="button" class="is-pri" data-yes>退出</button></div></div>');
     m.addEventListener('click', async (e) => {
       const y = e.target.closest('[data-yes]');

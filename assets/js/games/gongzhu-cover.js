@@ -94,8 +94,8 @@
     const botTierMixed = () => !!(S.botTiers && S.botTiers.some((t, i) => t && botTier(i) !== S.tier));
     function botsHtml() {
       return '<div class="gzc-bots' + (TM ? ' has-mate' : '') + '">' + pendBots().map((b, i) =>
-        '<button type="button" class="gzc-bot' + (team() && i === 1 ? ' is-mate' : '') + '" data-cv="bot" data-i="' + i + '" aria-label="' + esc(b.nick) + '：' + A.TIER_LABELS[botTier(i)] + '">' +
-        (team() && i === 1 ? '<span class="gztm-in"><i class="gzc-av">' + A.face(b.avatar) + '</i>' + TM.scarf() + '</span>' : '<i class="gzc-av">' + A.face(b.avatar) + '</i>') + '<span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span></button>').join('') + '</div>';
+        '<button type="button" class="gzc-bot" data-cv="bot" data-i="' + i + '" aria-label="' + esc(b.nick) + '：' + A.TIER_LABELS[botTier(i)] + '">' +
+        '<i class="gzc-av">' + (team() ? TM.dress(A.face(b.avatar), i === 1 ? 0 : 1) : A.face(b.avatar)) + '</i>' + '<span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span></button>').join('') + '</div>';
     }
     function botsForStart() {
       const b = pendBots();

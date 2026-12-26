@@ -66,8 +66,8 @@ body_class: zm-fullscreen
 </script>
 
 <!-- 自带字体（2026-11-26）：游戏资产上的字统一用自己站上的思源宋体子集 + 数字字体（见 zhamao.css 顶上），和脚本同时开始下，进度条期间等它到位 -->
-<link rel="preload" href="/assets/fonts/zhamao/zm-serif-700.woff2?v=b0e67b99bb" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/zhamao/zm-serif-400.woff2?v=81797c5167" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/zhamao/zm-serif-700.woff2?v=95195dc764" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/zhamao/zm-serif-400.woff2?v=0bbd0122ff" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8" as="font" type="font/woff2" crossorigin>
 <!-- 后备：玩家自己打的字（昵称、聊天）不在自带字表里时，逐字退回系统宋体 / 思源宋体 CDN（按字形分片懒加载） -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -339,7 +339,7 @@ window.__zmLazyBrains = function () {
 <script src="/assets/js/games/zhamao-social.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games-shell/qrcode.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-net.js?v={{ site.time | date: '%s' }}"></script>
-<!-- 小鱼干（2026-11-22）：这一页是精简外壳、没有加载站点登录——单独加上 auth.js（登录状态 / 带登录的请求）和 auth.html（登录弹层，
+<!-- 金币（2026-11-22）：这一页是精简外壳、没有加载站点登录——单独加上 auth.js（登录状态 / 带登录的请求）和 auth.html（登录弹层，
      游戏里点「登录」就地弹出，不跳去网站；颜色由 zhamao-profile.js 给一套游戏的）。猫咪档案是游戏里的一层面板（zhamao-profile.js） -->
 <script src="/assets/js/auth/auth.js?v={{ site.time | date: '%s' }}"></script>
 {% include auth.html %}
