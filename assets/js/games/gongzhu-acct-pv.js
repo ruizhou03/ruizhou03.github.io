@@ -650,6 +650,9 @@
     return m;
   }
   const close = (m) => { if (m && m.parentNode) m.remove(); };
+  // 点了要等服务器的：窗先不关，点的那颗跳三个点（GZPop.wait），这时别的键也不算；马上要刷新页面的 await gone，点一直跳到页面换掉
+  const waits = (m) => !!m.querySelector('.gzw');
+  const gone = new Promise(() => {});
 
   /* 游戏里的注册 / 登录框，照常见 App 的做法重排（2026-12-17 用户：提示别放在按钮底下那种怪地方）：
    * 重发键放进验证码框右边，发完倒计时 60 秒「60 秒后重发」；提示 / 报错贴在出问题的框下面、框描红；
@@ -717,6 +720,15 @@
         prevH = h;
       }).observe(card);
     }
+    // 等服务器：点的那颗键上跳三个点；全站那层「正在登录…」只留给 Google（发验证码时也盖着它，字不对）
+    const ld = $('sa-loading'), sb = $('sa-submit');
+    let on = null;
+    new MutationObserver(() => {
+      if (on) { root.GZPop.dots(on, false); on = null; }
+      if (ld.hidden) return;
+      on = sb.disabled ? sb : rs.disabled && !/\d/.test(rs.textContent) ? rs : null;   // 有数字 = 在倒计时
+      if (on) root.GZPop.dots(on, true);
+    }).observe(ld, { attributes: true, attributeFilter: ['hidden'] });
     [code, mail].forEach((x) => x.addEventListener('input', () => x.classList.remove('is-bad')));
     place();
   }
@@ -779,29 +791,39 @@
         : opt('local', I.phone, '游客账号', a) + opt('server', I.cloud, '登录账号', b)), '有两份进度');
     m.addEventListener('click', async (e) => {
       const p = e.target.closest('[data-pick]');
-      if (!p) return;
-      close(m);
-      if (sv.demo) { choosing = false; return; }
-      if (owner() !== o) { choosing = false; sync(); return; }   // 开着弹窗时登录过期 / 换了人：重新对账
+      if (!p || waits(m)) return;
+      if (sv.demo) { close(m); choosing = false; return; }
+      if (owner() !== o) { close(m); choosing = false; sync(); return; }   // 开着弹窗时登录过期 / 换了人：重新对账
       // 选账号的：游客那份原样留在服务器（这台设备的游客号），退出账号就回到它。选这台设备的：再确认一次，账号原来那份服务器留快照
       if (p.dataset.pick === 'server') {
-        const now = snapshot(), gd = ls.get('gs.did.anon.v1') || '';
-        if (m0 && m0.owner && m0.owner.startsWith('d:') && m0.owner === 'd:' + gd && hashOf(now) !== m0.hash) await flushGuest(gd, m0.rev || 0, now);
-        await keepCopy(now);   // 没选的这份服务器也留快照
-        choosing = false;
-        if (owner() !== o) { sync(); return; }
-        setMig('0'); apply(sv.data, { k: 'restored', c: b.c, acct: o.startsWith('a:') }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) }); return;
+        await root.GZPop.wait(p, async () => {
+          const now = snapshot(), gd = ls.get('gs.did.anon.v1') || '';
+          if (m0 && m0.owner && m0.owner.startsWith('d:') && m0.owner === 'd:' + gd && hashOf(now) !== m0.hash) await flushGuest(gd, m0.rev || 0, now);
+          await keepCopy(now);   // 没选的这份服务器也留快照
+          choosing = false;
+          if (owner() !== o) { sync(); return; }
+          setMig('0'); apply(sv.data, { k: 'restored', c: b.c, acct: o.startsWith('a:') }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+          if (frozen) await gone;
+        });
+        close(m); return;
       }
+      close(m);
       if (!o.startsWith('a:')) { choosing = false; setMeta({ owner: o, rev: sv.rev, hash: '' }); push({ force: true }); return; }
       const c = mask('<b class="gzme-low-t">替换账号里的进度？</b><div class="gzmp-ra"><button type="button" class="gzmp-btn" data-back>返回</button><button type="button" class="gzmp-btn is-pri" data-go>替换</button></div>', '替换账号里的进度');
       c.addEventListener('click', (ev) => {
+        if (waits(c)) return;
         if (ev.target === c || ev.target.closest('[data-back]')) { close(c); chooseDialog(local, sv, o, m0, 1); return; }
-        if (!ev.target.closest('[data-go]')) return;
-        close(c); choosing = false;
-        if (owner() !== o) { sync(); return; }
+        const go = ev.target.closest('[data-go]');
+        if (!go) return;
+        choosing = false;
+        if (owner() !== o) { close(c); sync(); return; }
         if (m0) mergeFrom(m0, progKey(local));
         ls.set(MIG, '1'); const ch = keepAcct(sv.data, !!m0 && m0.owner === o); setMeta({ owner: o, rev: sv.rev, hash: '' });
-        push({ force: true }).then(() => { if (frozen || owner() !== o) return; if (ch) { frozen = true; reload(); } else if (FL) sync(); });   // 选完再对一次账：挂着的补偿马上到，不用等下次打开
+        root.GZPop.wait(go, async () => {
+          await push({ force: true });
+          if (!frozen && owner() === o && ch) { frozen = true; reload(); }
+          if (frozen) await gone;
+        }).then(() => { close(c); if (owner() === o && FL) sync(); });   // 选完再对一次账：挂着的补偿马上到，不用等下次打开
       });
     });
   }
@@ -1019,7 +1041,7 @@
     try {
       a = await claim();
       // 这里已经有自己的进度：先问一句要不要接那边的
-      if (a.s === 409 && a.j.error === 'confirm') a = (await askSame(a.j.n)) ? await claim(true) : null;
+      if (a.s === 409 && a.j.error === 'confirm') a = await askSame(a.j.n, () => claim(true));
     } catch (_) { return false; }   // 没网：票还在（cookie），下次再接
     if (a && a.s === 403 && a.j.error === 'other_network' && a.j.a) setTimeout(() => { if (!frozen && !user()) { if (atHome()) askRelogin(); else waitHome = true; } }, 900);   // 换了网络：不接，要进那个账号就正常登录
     if (t === ck) { document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/'; ls.del(HT); }
@@ -1030,12 +1052,16 @@
     if (j.token && Auth() && Auth().useSession) { await Auth().useSession(j); return true; }
     return false;
   }
-  function askSame(n) {
-    return new Promise((res0) => {
-      const off = FL ? FL.hold(null, 6e5) : null, res = (v) => { if (off) off(); res0(v); };
+  function askSame(n, go) {   // 回 go() 的结果；「不是我」回 null
+    return new Promise((res) => {
+      const off = FL ? FL.hold(null, 6e5) : null, end = () => { if (off) off(); close(m); };
       const m = mask((root.GongzhuPig ? loginArt() : ART) + '<b class="gzme-low-t">' + (n ? '接着「' + esc(n) + '」的进度玩？' : '接着原来的进度玩？') + '</b>' +
         '<div class="gzmp-ra"><button type="button" class="gzmp-btn" data-no>不是我</button><button type="button" class="gzmp-btn is-pri" data-yes>接着玩</button></div>', '接着玩', 'day');
-      m.addEventListener('click', (e) => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]')) { close(m); res(!!y); } });
+      m.addEventListener('click', (e) => {
+        const y = e.target.closest('[data-yes]');
+        if (waits(m)) return;
+        if (y) { const p = root.GZPop.wait(y, go); res(p); p.then(end, end); } else if (e.target.closest('[data-no]')) { end(); res(null); }
+      });
     });
   }
 
@@ -1314,38 +1340,44 @@
     m.addEventListener('click', async (e) => {
       const pig = e.target.closest('.gzac-bye');
       if (pig) { pig.classList.add('is-awake'); clearTimeout(pig.t); pig.t = setTimeout(() => pig.classList.remove('is-awake'), 1600); return; }
+      if (waits(m)) return;
       if (e.target === m || e.target.closest('[data-later]')) { close(m); return; }
-      if (!e.target.closest('[data-go]')) return;
+      const go = e.target.closest('[data-go]');
+      if (!go) return;
+      await root.GZPop.wait(go, out);
       close(m);
-      /* 2026-12-22 模拟查出：断网时退出，没存上的几盘跟着本机一起清掉了 → 存好了才退；存不上就先不退 */
-      if (outing || swapping) return;
-      outing = true;
-      const saved = await settle().catch(() => false);
-      outing = false;
-      if (frozen) return;                         // 等的时候已经换了存档、正要刷新
-      if (!saved) {
-        if (!user()) { sync(); return; }          // 登录刚好失效：照「登录过期」走
-        if (choosing) return;                     // 有两份进度要先选
-        const w = mask(netArt() + '<b class="gzme-low-t">网络不可用</b><p class="gzac-p">请稍后再退出账号</p><div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>知道了</button></div>', '网络不可用', 'dim');
-        w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-ok]')) close(w); });
-        return;
-      }
-      loggingOut = true; frozen = true; clearTimeout(timer); clearTimeout(syncT);
-      if (ls.get(LIST)) putList(swList().filter((x) => x.o !== owner()));   // 自己点的退出：从「切换账号」清单里拿掉
-      ls.del(HT); try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
-      document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';   // iPhone Safari 备着的「换浏览器」票：不清掉，刷新后又凭它登回去了
-      Object.keys(snapshot()).forEach((k) => ls.del(k));
-      ls.del(NICK); ls.del('gzacct.granted');
-      // 游客进度搬进过账号 → 从新游客开始（盖掉旧游客备份，免得多出一份）；游客那份还在 → 回到它（打开时按空号从服务器拉回来）
-      setMeta(ls.get(MIG) === '1' ? { reset: 1 } : {});
-      if (ls.get(MIG) === '1') ls.del('gs.nick.anon.v1');   // 名字也跟进账号了：新游客用新的「游客xxxxxx」，别顶着原来的名字
-      ls.del(MIG);
-      memoClear();   // 自己点的退出：别再请他「登录接着玩」
-      const A = Auth();
-      try { if (A) await Promise.race([A.logout(), new Promise((r) => setTimeout(r, 6000))]); } catch (_) { /* */ }
-      if (user()) ['site.auth.token.v1', 'site.auth.refresh.v1', 'site.auth.user.v1'].forEach((k) => ls.del(k));   // 服务器没回：本机先退（设备号在打开时换回）
-      location.reload();   // 退出：回主页面（开局二选一）
     });
+  }
+  async function out() {
+    /* 2026-12-22 模拟查出：断网时退出，没存上的几盘跟着本机一起清掉了 → 存好了才退；存不上就先不退 */
+    if (outing || swapping) return;
+    outing = true;
+    const saved = await settle().catch(() => false);
+    outing = false;
+    if (frozen) return;                         // 等的时候已经换了存档、正要刷新
+    if (!saved) {
+      if (!user()) { sync(); return; }          // 登录刚好失效：照「登录过期」走
+      if (choosing) return;                     // 有两份进度要先选
+      const w = mask(netArt() + '<b class="gzme-low-t">网络不可用</b><p class="gzac-p">请稍后再退出账号</p><div class="gzmp-ra gzac-one"><button type="button" class="gzmp-btn is-pri" data-ok>知道了</button></div>', '网络不可用', 'dim');
+      w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-ok]')) close(w); });
+      return;
+    }
+    loggingOut = true; frozen = true; clearTimeout(timer); clearTimeout(syncT);
+    if (ls.get(LIST)) putList(swList().filter((x) => x.o !== owner()));   // 自己点的退出：从「切换账号」清单里拿掉
+    ls.del(HT); try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
+    document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';   // iPhone Safari 备着的「换浏览器」票：不清掉，刷新后又凭它登回去了
+    Object.keys(snapshot()).forEach((k) => ls.del(k));
+    ls.del(NICK); ls.del('gzacct.granted');
+    // 游客进度搬进过账号 → 从新游客开始（盖掉旧游客备份，免得多出一份）；游客那份还在 → 回到它（打开时按空号从服务器拉回来）
+    setMeta(ls.get(MIG) === '1' ? { reset: 1 } : {});
+    if (ls.get(MIG) === '1') ls.del('gs.nick.anon.v1');   // 名字也跟进账号了：新游客用新的「游客xxxxxx」，别顶着原来的名字
+    ls.del(MIG);
+    memoClear();   // 自己点的退出：别再请他「登录接着玩」
+    const A = Auth();
+    try { if (A) await Promise.race([A.logout(), new Promise((r) => setTimeout(r, 6000))]); } catch (_) { /* */ }
+    if (user()) ['site.auth.token.v1', 'site.auth.refresh.v1', 'site.auth.user.v1'].forEach((k) => ls.del(k));   // 服务器没回：本机先退（设备号在打开时换回）
+    location.reload();   // 退出：回主页面（开局二选一）
+    await gone;
   }
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-logout]')) askOut(); });
 
