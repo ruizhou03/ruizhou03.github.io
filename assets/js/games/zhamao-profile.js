@@ -709,7 +709,7 @@
     el = document.createElement('section');
     el.className = 'zmp'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '猫咪档案');
-    el.innerHTML = '<div class="zmp-top"><button type="button" class="zmp-x" aria-label="返回">' + BACK + '</button><h2>猫咪档案</h2><span class="zmp-topr" data-topr></span>' + (ZMMN ? '<button type="button" class="zmp-bal2" aria-label="金币流水" hidden>' + W().FISH + '<b data-num>0</b></button>' : '') + '</div><div class="zmp-body"></div>';
+    el.innerHTML = '<div class="zmp-top"><button type="button" class="zmp-x" aria-label="返回">' + BACK + '</button><h2>猫咪档案</h2><span class="zmp-topr" data-topr></span>' + (ZMMN ? '<button type="button" class="zmp-bal2" aria-description="金币流水" hidden>' + W().FISH + '<b data-num>0</b></button>' : '') + '</div><div class="zmp-body"></div>';
     document.body.appendChild(el);
     body = el.querySelector('.zmp-body');
     el.querySelector('.zmp-x').addEventListener('click', back);

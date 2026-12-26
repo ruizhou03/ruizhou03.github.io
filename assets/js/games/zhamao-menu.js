@@ -204,7 +204,7 @@
     if (chip && chipWired !== chip) {
       chipWired = chip;
       chip.addEventListener('click', (e) => { if (!e.isTrusted || !P() || !P().VIEWS) return; e.stopImmediatePropagation(); page('led'); }, true);
-      chip.setAttribute('aria-label', '金币流水');
+      chip.setAttribute('aria-description', '金币流水');   // 不写 aria-label：会把里面的数盖掉，读屏听不到余额
     }
     const op = pan ? '1' : '0', n = news(), sh = shopOn() ? 's' : '';
     if (pan) { const h = headHtml(); if (h !== headSig) { headSig = h; head.innerHTML = h; } }   // 改了名字 / 头像、登上了账号：菜单头当场换

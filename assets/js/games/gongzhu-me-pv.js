@@ -1354,11 +1354,20 @@
       if (over) panel.style.zIndex = 91;   // 商店、会员中心在 90 层，飞的猪币在 92 层
       document.body.appendChild(panel);
       if (LG) LG.mount();
+      seeToday();
       panel.addEventListener('click', onClick);
       panel.querySelector('.gzmp-body').addEventListener('scroll', hidePop, { passive: true });
       watchBal();
       if (document.hidden || /[?&]still=1/.test(location.search) || reduce()) { panel.style.transition = 'none'; panel.classList.add('is-on'); }
       else requestAnimationFrame(() => requestAnimationFrame(() => panel && panel.classList.add('is-on')));
+    }
+    /* 矮屏（微信里的小手机）到了下旬，今天那一格在「签到」键底下、屏幕外面：看不到今天，也看不到能补签的几天，签到的猪币从屏幕外冒出来。
+     * 一打开就往下滚到今天那一排刚好露全；本来就看得见的不动（2026-12-26 刁钻测试第二十五轮） */
+    function seeToday() {
+      const now = panel.classList.contains('is-v-sign') && panel.querySelector('.is-cal .now'), ft = panel.querySelector('.gzsg-ft.is-pin'), body = panel.querySelector('.gzmp-body');
+      if (!now) return;
+      const d = now.getBoundingClientRect().bottom - (ft ? ft.getBoundingClientRect().top + 6 : body.getBoundingClientRect().bottom);
+      if (d > 0) body.scrollTop += Math.ceil(d);
     }
     function close(go) {
       if (!panel) return;

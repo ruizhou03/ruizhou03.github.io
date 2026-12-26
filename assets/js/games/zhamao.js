@@ -12469,7 +12469,7 @@
       }
       if (invite && inviteGone && !online) toast('房间 ' + invite + ' 已经散了');
       else if (invite && NET && !online) showOnlineEntry(invite);
-      else if (roomParam && !invite && NET && !online) netCard('link', T('net.err.badLink', '房间链接不完整，请让好友重新发送'));
+      else if (roomParam && !invite && NET && !online) netCard('link', T('net.err.badLink', '房间链接不完整，请好友重发'));
       else if (go === 'online' && NET && !online) showOnlineEntry();   // 刚才点了「联机」、因为网页过期刷新了一下：接着打开那张单子
     });
   })();
