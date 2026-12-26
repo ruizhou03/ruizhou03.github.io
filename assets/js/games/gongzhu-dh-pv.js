@@ -1,8 +1,8 @@
 /* 拱猪 · 兑换中心（window.GongzhuDh，2026-12-23 用户：兑换码从一张小弹窗做成一整页，最上面兑换、下面兑换历史；没兑换过就不出历史。样子照签到 / 任务的整页一体）
  *  · 天上挂着一张兑换券：左半张填码（字居中），右边红的那截就是「兑换」
  *  · 坡上是兑换亭，小猪坐在窗口里：平时坏笑、码不对时疑惑、兑成了笑开
- *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看，改了四轮）：输入框原地不动，从它底下吐出一张小券（猪币红券、会员黑金券，和柜台上、历史里的同一张），直直落到小猪手里 → 小猪接住、笑开、收到柜台底下 → 弹窗。
- *    用户定的：输入框别整个摘下来；小猪别离开窗口、别拿一大张券盖住招牌和棚子（「像这个店被拆掉了」）；直接从天而降，不要绕弧线
+ *  · 兑成了（2026-12-26 用户嫌原来「票根撕下来」不好看，改了五轮）：写着码的大券缩成一张小券，原位留下空白的输入框；小券直直落到小猪手里 → 小猪接住、笑开、收到柜台底下 → 弹窗。
+ *    用户定的：输入框别整个摘下来；小猪别离开窗口、别拿一大张券盖住招牌和棚子（「像这个店被拆掉了」）；直接从天而降，不要绕弧线；大券要看得出是缩成小券的
  *  · 没有历史 = 布景铺满整屏，一条小路通到亭子；有了历史，单子占多高布景就让多少，最少收到半屏（layout），所以只兑过一两个时底下也不会空一大片
  * 只管这一页的样子和点按：认码、发奖、历史从哪来都在 gongzhu-me-pv.js（api.code 的 use / log / vip），兑换成功的两张弹窗也还是那边的。
  * 输入框放最上面：手机键盘升起来也挡不着。?gzdh=0 不加载 = 回到原来的小弹窗 */
@@ -21,8 +21,6 @@
   const coin = (x, y, d) => Me().COIN.replace(/class="[^"]*"/, 'x="' + x + '" y="' + y + '" width="' + d + '" height="' + d + '"');
   const nose = (x, y, k, a, b) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><ellipse rx="10" ry="7.4" fill="' + a + '"/><ellipse cx="-3.5" rx="1.9" ry="3" fill="' + b + '"/><ellipse cx="3.5" rx="1.9" ry="3" fill="' + b + '"/></g>';
   const pig = (m) => (root.GongzhuPig ? root.GongzhuPig.head(m) : root.GZ_PIG ? root.GZ_PIG(m === 'hmm' ? 'sad' : m) : '');
-  // 小券：柜台上画着的、从输入框底下吐出来的都是它；v = 会员的黑金券
-  const slip = (v) => { const a = v ? '#211c17' : RED, b = v ? '#e6c983' : '#f3d9c9'; return '<path d="M-30-13h60v8a5 5 0 0 0 0 10v8h-60v-8a5 5 0 0 0 0-10Z" fill="' + a + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14-10v20" stroke="' + b + '" stroke-width="1.8" stroke-dasharray="3 3"/>' + nose(-7, 0, .92, b, a); };
   // 兑换亭：红白棚子、「兑换」招牌、柜台上一摞猪币和一张会员卡（能兑到的就是这两样）
   function booth() {
     const st = (w) => 'stroke="' + INK + '" stroke-width="' + (w || 2.6) + '" stroke-linejoin="round" stroke-linecap="round"';
@@ -42,7 +40,7 @@
       '<path d="M84 24v-6M156 24v-6" ' + st(4) + '/><rect x="70" y="-17" width="100" height="36" rx="9" fill="' + INK + '"/><rect x="74.500" y="-12.500" width="91" height="27" rx="5.500" fill="none" stroke="#e3c27a" stroke-width="1.300"/><text x="122" y="8" text-anchor="middle" class="sg">兑换</text>') +
       // 柜台和两只蹄子单独一层，盖在兑换券上面：券是从柜台后面收进去的
       lay(' fr', '<path d="M30 164h180v44a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4Z" fill="' + CREAM + '" ' + st() + '/><path d="M31.500 165.500h177v8h-177Z" fill="#e6d3b4"/>' +
-      '<g transform="translate(120 192)">' + slip() + '</g>' +
+      '<g transform="translate(120 192)"><path d="M-30-13h60v8a5 5 0 0 0 0 10v8h-60v-8a5 5 0 0 0 0-10Z" fill="' + RED + '" ' + st(2.2) + '/><path d="M14-10v20" stroke="#f3d9c9" stroke-width="1.8" stroke-dasharray="3 3"/>' + nose(-7, 0, .92, '#f3d9c9', RED) + '</g>' +
       '<rect x="18" y="154" width="204" height="12" rx="4" fill="' + GOLD + '" ' + st() + '/><g class="hw"><g class="hf">' + hoof(88) + hoof(152) + '</g></g>');
   }
   // 小路：从亭子脚下弯下来，越近越宽
@@ -107,20 +105,25 @@
     if (fresh && log.length) ls.querySelector('li').classList.add('is-new');
     layout(fresh);
   }
-  /* 兑成了的那一段，回「多久以后弹窗」（毫秒）。码从输入框里沉下去，底下吐出一张小券，直直落下来，越落越快；小猪伸手接住、笑开，收到柜台底下，手再搭回台面 */
+  /* 兑成了的那一段，回「多久以后弹窗」（毫秒）。大券带着码缩成一张小券（边缩边收窄到刚好装下码），底下露出空白的输入框；小券直直落下来，越落越快；小猪伸手接住、笑开，收到柜台底下，手再搭回台面 */
   const later = (f, t) => { const p = page; setTimeout(() => { if (page === p) f(); }, t); };   // 等着的时候这一页关了就算了
   // 上下挪：L = [[第几毫秒, 挪到哪, 到下一步的快慢], …]
-  const move = (el, L, k) => { const a = L[0][0], d = L[L.length - 1][0] - a; el.animate(L.map((x) => ({ transform: 'translateY(' + f(x[1] * (k || 1)) + 'px)', offset: (x[0] - a) / d, easing: x[2] || 'linear' })), { delay: a, duration: d, fill: k ? 'forwards' : 'none' }); };
-  function hand(tk, inp, vip) {
-    const sc = $('.gzdy').getBoundingClientRect(), bt = $('.bt').getBoundingClientRect(), u = bt.width / 240, h = 28 * u, GET = 480, TAKE = GET + 100, UP = -13, IN = 34, FALL = 'cubic-bezier(.5, 0, .85, .6)';   // u：亭子那张图一格多大；GET：接住；TAKE：往下收；UP / IN：蹄子抬到刚好高过台面 / 收到台面底下
-    const cx = bt.left + bt.width / 2, y0 = $('.gzdh-in').getBoundingClientRect().bottom - h / 2 - 4, D = bt.top + (153 + 22) * u - h / 2 - y0, el = document.createElement('div');   // y0：先藏在输入框背后；D：到台面要落多少
-    el.className = 'gzdh-sl'; el.innerHTML = '<svg viewBox="-32 -15 64 30" aria-hidden="true">' + slip(vip) + '</svg>';
-    el.style.cssText = 'left:' + f(cx - sc.left - 32 * u) + 'px;top:' + f(y0 - sc.top - 15 * u) + 'px;width:' + f(64 * u) + 'px;height:' + f(30 * u) + 'px';
-    tk.before(el);
-    move(el, [[0, 0, 'cubic-bezier(.33, 0, .67, .33)'], [GET, D / u, 'ease-out'], [GET + 45, D / u + 3, 'ease-in-out'], [TAKE, D / u, FALL], [TAKE + 140, D / u + IN]], u);   // 下落按重力走；接住时往下一沉
+  const move = (el, L, tf) => { const a = L[0][0], d = L[L.length - 1][0] - a; el.animate(L.map((x) => ({ transform: tf ? tf(x[1]) : 'translateY(' + f(x[1]) + 'px)', offset: (x[0] - a) / d, easing: x[2] || 'linear' })), { delay: a, duration: d, fill: tf ? 'forwards' : 'none' }); };
+  function hand(tk, inp) {
+    const bt = $('.bt').getBoundingClientRect(), a = tk.getBoundingClientRect(), u = bt.width / 240, SHUT = 280, GET = 620, TAKE = GET + 100, UP = -13, IN = 34, FALL = 'cubic-bezier(.5, 0, .85, .6)';   // u：亭子那张图一格多大；SHUT：缩好；GET：接住；TAKE：往下收；UP / IN：蹄子抬到刚好高过台面 / 收到台面底下
+    const el = document.createElement('div');
+    el.className = 'gzdh-tk gzdh-sl'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="gzdh-in"><b>' + esc(inp.value) + '</b></span><span class="gzdh-go"><span>兑换</span></span>';
+    tk.after(el);
+    const w = Math.min(a.width, Math.max(110, el.querySelector('b').offsetWidth + 40) + el.lastChild.offsetWidth), s = 96 * u / w, s1 = Math.max(s, 120 / w), D = bt.top + (153 + 22) * u - a.height * s / 2 - a.top - a.height / 2;   // w：收窄以后多宽；s1：在天上缩到几成（亭子再小也看得出是张券）；s：落到小猪手里时几成；D：到台面要落多少
+    const at = (y, k) => 'translateX(-50%) translateY(' + f(y) + 'px) scale(' + k.toFixed(4) + ')', io = (q) => q < .5 ? 4 * q * q * q : 1 - Math.pow(2 - 2 * q, 3) / 2, K = [];
+    for (let i = 0; i <= 36; i++) { const t = i / 36, y = Math.pow(t, 2.7), q = Math.min(1, t * GET / SHUT); K.push({ transform: at(D * y, 1 + (s1 - 1) * io(q) + (s - s1) * y) }); }   // 缩的时候只往下挪一点点，缩好正好出了输入框的下沿，接着越落越快
+    el.animate(K, { duration: GET, fill: 'forwards' });
+    el.animate([{ width: a.width + 'px' }, { width: w + 'px' }], { duration: SHUT, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' });
+    move(el, [[GET, 0, 'ease-out'], [GET + 45, 3, 'ease-in-out'], [TAKE, 0, FALL], [TAKE + 140, IN]], (v) => at(D + v * u, s));   // 接住时往下一沉
     later(() => el.remove(), TAKE + 160);
-    const sink = inp.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
-    later(() => { inp.value = ''; sink.cancel(); inp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); }, 170);
+    inp.value = ''; inp.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], { duration: 560 });
+    tk.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], { duration: 300 });   // 空白的输入框等大券缩开了再显出来：一上来就露着的话是券里套券，看不清哪张在缩
     const hw = $('.hw');   // 蹄子：抬起来等 → 接住一沉 → 带着券收下去 → 冒上来 → 搭回台面
     move($('.hf'), [[GET - 150, 0, 'ease-out'], [GET - 30, UP], [GET, UP, 'ease-out'], [GET + 45, UP + 3, 'ease-in-out'], [TAKE, UP, FALL], [TAKE + 140, UP + IN], [TAKE + 180, UP + IN, 'ease-out'], [TAKE + 300, UP, 'ease-in'], [TAKE + 380, 0]]);
     later(() => hw.setAttribute('clip-path', 'url(#gzdhL)'), TAKE - 10);
@@ -146,7 +149,7 @@
     if (r.all) inp.value = '';   // 特供码别留在画面上，截图时会带出去
     say(''); inp.blur();
     const shut = () => { busy = false; if (page !== p) return; mood('happy', 1800); paint(true); };
-    const T = still() ? 0 : hand(tk, inp, r.vip || r.all);
+    const T = still() ? 0 : hand(tk, inp);
     if (!T) { inp.value = ''; mood('happy'); }
     setTimeout(() => {
       if (r.vip || r.all) Me().code.vip(r, shut); else Me().gotCoins(r.n, '兑换成功', null, null, shut);
@@ -214,11 +217,11 @@
 .gzdh-tk { z-index: 3; left: 50%; top: 14px; width: min(calc(100% - 40px), 440px); height: 62px; margin: 0; display: flex; transform: translateX(-50%); filter: drop-shadow(0 3px 0 ${INK}); }
 .gzdh-in, .gzdh-go { position: relative; height: 100%; border: 0; margin: 0; padding: 0; background: ${INK}; }
 .gzdh-in { flex: 1; min-width: 0; border-radius: 16px 0 0 16px; ${cut('100%', 7)} }
-.gzdh-go { flex: none; width: var(--s); border-radius: 0 16px 16px 0; color: #fff; font: 700 18px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .12em; cursor: pointer; -webkit-tap-highlight-color: transparent; ${cut('0', 7)} }
+.gzdh-go { display: grid; place-items: center; flex: none; width: var(--s); border-radius: 0 16px 16px 0; color: #fff; font: 700 18px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; letter-spacing: .12em; cursor: pointer; -webkit-tap-highlight-color: transparent; ${cut('0', 7)} }
 .gzdh-in::before, .gzdh-go::before { content: ''; position: absolute; inset: 1.6px 0 1.6px 1.6px; border-radius: 14.4px 0 0 14.4px; background: ${CREAM}; ${cut('100%', 7)} }
 .gzdh-go::before { inset: 1.6px 1.6px 1.6px 0; border-radius: 0 14.4px 14.4px 0; background: ${RED}; ${cut('0', 7)} }
 .gzdh-go:active::before { background: #9c2f24; }
-.gzdh-sl { z-index: 3; pointer-events: none; } .gzdh-sl svg { display: block; width: 100%; height: 100%; }   /* 和输入框同一层、排在它前头 = 从它背后出来 */
+.gzdh-sl { pointer-events: none; } .gzdh-sl b { position: absolute; left: calc(50% + .03em); top: 50%; transform: translate(-50%, -50%); font: 700 20px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: .06em; text-transform: uppercase; white-space: pre; color: ${INK}; }   /* 会缩小飞走的那一张：和输入框一模一样，叠在它上面 */
 .gzdh-go::after { content: ''; position: absolute; left: -1px; top: 11px; bottom: 11px; border-left: 2px dashed rgba(255, 253, 248, .75); }
 .gzdh-go span { position: relative; padding-left: .12em; }
 .gzdh-in input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 0 12px 0 calc(12px + .06em); border: 0; outline: none; text-align: center; background: none; color: ${INK}; -webkit-user-select: text; user-select: text; text-transform: uppercase;
@@ -239,7 +242,7 @@
 .gzdh-ls li em { display: inline-flex; align-items: center; gap: 5px; font: 700 18px/1 'GZ Num', 'GZ Serif', 'Noto Serif SC', Georgia, serif; font-variant-numeric: lining-nums; color: #a57a1f; white-space: nowrap; }
 .gzdh-ls li em .gzme-coin { width: 19px; height: 19px; } .gzdh-ls li em .gzpg-vip { width: 24px; height: 24px; }
 .gzdh-ls li.is-new { animation: gzdhNew .5s .12s cubic-bezier(.2, .8, .3, 1) both; } @keyframes gzdhNew { from { opacity: 0; transform: translateY(-16px); } }
-@media (max-width: 350px) { .gzdh .gzdy { --s: 80px; } .gzdh-in input { font-size: 18px; } .gzdh-in input::placeholder { font-size: 16px; } }
+@media (max-width: 350px) { .gzdh .gzdy { --s: 80px; } .gzdh-in input, .gzdh-sl b { font-size: 18px; } .gzdh-in input::placeholder { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .gzdh .bt .pg > g, .gzdh-ls li.is-new { animation: none !important; } }
 `;
   document.head.appendChild(css);
