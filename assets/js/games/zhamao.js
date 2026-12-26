@@ -185,7 +185,9 @@
   function loadProfile() {
     const p = readJSON(PROFILE_KEY) || {};
     const shared = ident() && ident().getNick ? ident().getNick() : null;
-    const nick = shared || p.nick || randomNick();
+    // 登录着：以自己这份为准。auth.js 每次开网页都把共用的那个名字写回账号昵称，照它来的话，登录着改的名字一刷新就变回去（2026-12-26 刁钻测试第十七轮）
+    const mine = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() ? p.nick : '';
+    const nick = mine || shared || p.nick || randomNick();
     const avatar = p.avatar && AV && AV.byId[p.avatar] ? p.avatar : (AV ? 'cat' : null);
     if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, { nick, avatar });
     return { nick, avatar };
@@ -363,6 +365,7 @@
     applyProfile();
     save();
     if (online && !sent) onlineAct('profile', { nick: v, avatar: pick });
+    if (window.ZhamaoSw && window.ZhamaoSw.face) window.ZhamaoSw.face();   // 名字头像存到自己名下（换手机、换人都对）
     return '';
   }
 

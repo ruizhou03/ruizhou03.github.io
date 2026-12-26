@@ -112,6 +112,7 @@
     const nick = t.nick || (s.user && s.user.nick) || '';
     const prof = t.prof || (nick || t.av ? JSON.stringify({ nick, avatar: t.av || 'cat' }) : null);
     if (prof) ls.set(KEEP.prof, prof); else ls.del(KEEP.prof);   // 这台设备上还没玩过的账号：名字跟账号走，头像照默认的
+    ls.del(FO);   // 摆着的已经是他的了（syncFace）
     ['game', 'room'].forEach((k) => { if (t[k]) ls.set(KEEP[k], t[k]); else ls.del(KEEP[k]); });
     a.swapSession(s, null);
     if (nick) ls.set('gs.nick.v1', nick);
@@ -132,6 +133,10 @@
     if (frozen) return;
     if (e.key === SWAP && e.newValue) { freeze(); reloadSoon(); return; }
     if (e.key === AUTH_USER) outside();   // 别的页面（拱猪、别的标签）登录 / 退出 / 换了号，没经过这里
+    if (e.key === KEEP.prof && e.newValue) {   // 另一个窗口改了名字头像：这一页开新局、进房间也用新的（只换手里这份，不碰正打着的局）
+      const T = root.ZhamaoTable, me = T && T.profile && T.profile(), n = J(e.newValue, {});
+      if (me && n.nick) Object.assign(me, { nick: n.nick, avatar: n.avatar || me.avatar });
+    }
   });
   /* 登录变了、却不是在本页换的（拱猪刁钻测试第七轮 67 条 + 第三轮 42 条②）：两个游戏共用一份登录，在拱猪里换了号、
    * 或者另一个标签页登录 / 退出，这一页手里的名字头像、没打完的局、联机房间还是上一个人的，钱包请求却已经按新身份发了。
@@ -158,6 +163,7 @@
       const u = user(), nick = t.nick || (u && u.nick) || '';
       const prof = t.prof || (nick || t.av ? JSON.stringify({ nick, avatar: t.av || 'cat' }) : null);
       if (prof) ls.set(KEEP.prof, prof); else ls.del(KEEP.prof);
+      ls.del(FO);
       ['game', 'room'].forEach((k) => { if (t[k]) ls.set(KEEP[k], t[k]); else ls.del(KEEP[k]); });
       ls.set(CUR, now); dropTickets();
       try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
@@ -481,6 +487,35 @@
     askOut();
   }, true);
 
+  /* ── 名字和头像跟着人走（2026-12-26 刁钻测试第十七轮）──
+   * 以前只存在这台手机上：老张退出后，游客还叫老张、顶着他的头像；小李来登录，头像还是老张的；自己换一台手机又变回默认的猫。
+   * 现在存在各自的钱包里（服务器 me 摘要的 face）。FO = 这台手机上摆着的是谁的、上次和服务器一致时是什么样：
+   *  · 摆着的就是他的：这边改过 → 报上去；没改过、服务器的不一样（在别的手机改了）→ 照服务器的摆；
+   *  · 摆着的是别人的（刚登录 / 退出 / 换了设备号）：服务器有 → 照它摆；没有 → 账号（老账号头一次用这一版）名字用账号的、头像先留着；游客用原来的游客名，没有就新起一个。 */
+  const FO = 'zm.face.v1';
+  let faceBusy = 0, facePut = false;
+  async function syncFace(s) {
+    const w = W(), T = root.ZhamaoTable, o = w && w.who ? w.who() : '';
+    if (!s || s.face === undefined || s.who !== o || !w.face || !T || !T.setProfile || facePut || frozen || swapping || Date.now() < faceBusy) return;
+    const p = J(ls.get(KEEP.prof), {}), cur = { n: p.nick || '', a: p.avatar || '' }, same = (x, y) => !!x && !!y && x.n === y.n && x.a === y.a;
+    const b = J(ls.get(FO), null) || { o, n: cur.n, a: cur.a };
+    const put = (x) => {
+      facePut = true;
+      try { if (!same(x, cur)) T.setProfile(x.n, x.a || cur.a); } finally { facePut = false; }
+      ls.set(FO, JSON.stringify(x.n ? { o, n: x.n, a: x.a || cur.a } : { o, n: '', a: '' })); note();
+    };
+    if (s.face && (b.o !== o || same(b, cur))) { if (b.o !== o || !same(s.face, b)) put(s.face); return; }
+    if (b.o !== o) {   // 服务器没有他的：账号 = 账号的昵称；游客 = 他原来的名字，没有就新起一个
+      const u = user(), n = (u && u.nick) || (!u && ls.get('gs.nick.v1')) || '';
+      put(n ? { n, a: u ? cur.a : 'cat' } : { n: '', a: 'cat' });
+      return syncFace(s);
+    }
+    if (s.face && same(s.face, cur)) { ls.set(FO, JSON.stringify({ o, n: cur.n, a: cur.a })); return; }
+    if (!cur.n) return;
+    faceBusy = Date.now() + 8000;   // 报上去的回音里就带着新的 face，会再走一遍这里，对上了就停
+    await w.face(cur.n, cur.a).then(() => { faceBusy = 0; if (w.who() === o) ls.set(FO, JSON.stringify({ o, n: cur.n, a: cur.a })); }, () => {});
+  }
+
   // ── 登录掉了：回到主页面提醒一次 ──
   function lapsed() {
     const o = ls.get(CUR);
@@ -510,6 +545,11 @@
     // 本页自己的登录 / 换号（登录框、接着玩的票）：跟着记下，不当成「别处换的」
     if (a && a.onChange) a.onChange(() => { if (!frozen) pageO = owner(); if (user()) note(); });
     note();
+    const w = W();
+    if (w && w.onChange && w.who) {
+      if (!ls.get(FO)) { const p = J(ls.get(KEEP.prof), {}); ls.set(FO, JSON.stringify({ o: w.who(), n: p.nick || '', a: p.avatar || '' })); }   // 头一次用这一版 / 刚换过号：摆着的就算现在这个人的
+      w.onChange(syncFace); syncFace(w.state && w.state());
+    }
     if (lapsed()) ls.del(CUR);   // 2026-12-26 用户：「账号已退出」弹窗像断网、「算了」更怪——不弹了；清单里他还在，点他就能登回来
     setTimeout(done, 900);
     // 换浏览器接着玩：等主页面露出来再接票（开场加载那几秒 zmCover 还在 loading）
@@ -529,5 +569,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  root.ZhamaoSw = { open: () => open(), list, to: swapTo, drop, logout: askOut, lapsed };
+  root.ZhamaoSw = { open: () => open(), list, to: swapTo, drop, logout: askOut, lapsed, face: () => syncFace(W() && W().state && W().state()) };
 })(window);

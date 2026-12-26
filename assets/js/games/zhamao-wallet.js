@@ -148,7 +148,7 @@
       if (mine && mine.rev != null && s.rev < mine.rev) return false;   // 晚到的旧回应
     }
     const fw = s.firstWin && typeof s.firstWin === 'object' ? { fw: s.firstWin } : j.fwReady ? { fw: Object.assign({}, (mine && mine.fw) || {}, { ready: true, done: true }) } : {};
-    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? day : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: day } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: day } : {}, fw);
+    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? day : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: day } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: day } : {}, s.ctr != null ? { ctr: s.ctr, ctrDay: day } : {}, s.face !== undefined ? { face: s.face } : {}, fw);
     ls.set(CACHE, JSON.stringify(base));
     emit();
     if (s.rev != null && !fromTab) tell(s, day);   // 别的标签页也按这份摆
@@ -692,13 +692,13 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   const FB_EACH = 100, FB_MAX = 4, FBK = 'zm.wfb.v1';
   function fbUsed() {
     let n = 0;
-    try { const o = JSON.parse(ls.get(FBK)); if (o && o.d === today()) n = o.n | 0; } catch (_) { /* */ }
+    try { const o = JSON.parse(ls.get(FBK)); if (o && o.d === today() && (!o.w || o.w === who())) n = o.n | 0; } catch (_) { /* */ }   // w：记在谁名下（一台手机换了人，从 0 算）
     try { const c = JSON.parse(ls.get(PROF)); if (c && c.p && c.who === who() && c.p.fbToday != null && c.t && dayAt(c.t) === today()) n = Math.max(n, c.p.fbToday | 0); } catch (_) { /* */ }
     return n;
   }
   function fbAward(host, before) {
     const used = fbUsed();
-    ls.set(FBK, JSON.stringify({ d: today(), n: used + 1 }));
+    ls.set(FBK, JSON.stringify({ d: today(), n: used + 1, w: who() }));
     const amt = used < FB_MAX && state && state.bal != null ? FB_EACH : 0;
     let anim = Promise.resolve();
     if (amt) {
@@ -782,12 +782,12 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     // 回到主页面（2026-11-26 用户：打完牌回主页面，鱼数突然往上涨）：这局的加减牌桌左上角已经放过了，主页面这个直接摆成现在的数，不再游一遍
     if (root.MutationObserver) new MutationObserver(() => { if (cover.hidden) cancelFx(); else if (chip && state && state.bal != null) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); } }).observe(cover, { attributes: true, attributeFilter: ['hidden'] });
     coverEl = cover;
-    if (!state) syncing = true;   // 本机没有这个身份的余额：先显示加载，不摆别人的数
+    if (!state) { syncing = true; asking = first; askAt = Date.now(); }   // 本机没有这个身份的余额：先显示加载，不摆别人的数
     paintChip();
     listeners.push(paintChip);
     // 档案数据闲下来先拿一份：本机没存过、存的不是今天的、或存了超过一分钟（2026-11-26 用户：进档案要已经是好的）
     // 进游戏（加载条那会儿）：档案存的不是今天（凌晨 4 点换日）/ 超过一分钟 → 直接拉整份档案（里面就有余额），不然只对一下余额
-    (profStale() ? profile(true).catch(() => null) : refresh()).then(() => { if (syncing && syncP === first) { syncing = false; paintChip(); } }).then(retryPending).then(dqReplay);
+    (profStale() ? profile(true) : post('me', null, true)).then(() => null, (e) => e).then((e) => { if (syncP === first) asked(e); }).then(retryPending).then(dqReplay);
     // 切回来（锁屏 / 切 App 回来）且在主页面：档案旧了再拉一次。不轮询，打牌时不拉
     document.addEventListener('visibilitychange', () => { if (!document.hidden && coverEl && !coverEl.hidden && profStale()) profile(true).catch(() => null); });
     // 登录 / 登出之后：游客小鱼干并进账号（后端做），左上角跟着刷新
@@ -866,9 +866,28 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     base = null; pend.length = 0; tkOp = null; shown = null; profP = null; syncing = true;
     ls.set(CACHE, 'null');
     emit();
-    const p = syncP = post('me', null, true).catch(() => null).then(() => { if (syncP === p) { syncing = false; paintChip(); } });
+    askN = 0;
+    const p = syncP = post('me', null, true).then(() => null, (e) => e).then((e) => { if (syncP === p) asked(e); });
+    asking = p; askAt = Date.now();
     return p;
   }
+  /* 手里还没有这个人的余额（刚登录 / 换账号 / 第一次打开），偏偏那一下没连上：以前只问一次，左上角的余额就此不见、名字也还是上一个人的，要刷新才回来（2026-12-26 刁钻测试第十七轮）。
+   * 隔一会儿自己再问，左上角一直显示加载；连上网、切回来、碰一下屏幕马上再问。服务器明确不给的（4xx）不再问，照旧藏起来 */
+  let askT = 0, askN = 0, asking = null, askAt = 0;   // asking：正替谁在问；问了 15 秒还没回音就当断了，可以再问
+  const bare = () => !(base && base.who === who());
+  function asked(e) {
+    clearTimeout(askT); asking = null;
+    if (bare() && netErr(e)) { askT = setTimeout(askNow, RETRY[Math.min(askN++, RETRY.length - 1)]); return; }
+    askN = 0;
+    if (syncing) { syncing = false; paintChip(); }
+  }
+  function askNow() {
+    if (!syncing || !bare() || document.hidden || (asking === syncP && Date.now() - askAt < 15e3)) return;
+    const p = asking = syncP; askAt = Date.now();
+    post('me', null, true).then(() => null, (e) => e).then((e) => { if (syncP === p) asked(e); });
+  }
+  root.addEventListener('online', askNow);
+  document.addEventListener('visibilitychange', askNow);
   /* 档案等这个：刚登录时先让「并游客钱包」那次请求回来，再拉档案（不然档案会先摆一份还没并的） */
   const synced = () => syncP;
   function openProfile(v) { if (root.ZhamaoProfile) root.ZhamaoProfile.open(v); }
@@ -885,7 +904,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   // 一直开着、看得见的窗口（电脑 / 平板）没有「切回来」这一下：人拿手机打了几盘再回来，点回窗口、动鼠标、碰屏幕也算回来——
   // 停在主页面、服务器一分钟没说过话就对一次数（照拱猪刁钻测试第十二轮；打着牌不问）
   let pokeAt = 0;
-  const poke = () => { if (!document.hidden && base && coverEl && !coverEl.hidden && Date.now() - lastOk > 60e3 && Date.now() - pokeAt > 60e3) { pokeAt = Date.now(); refresh(); } };
+  const poke = () => { if (syncing && bare() && Date.now() - pokeAt > 3e3) { pokeAt = Date.now(); askNow(); return; } if (!document.hidden && base && coverEl && !coverEl.hidden && Date.now() - lastOk > 60e3 && Date.now() - pokeAt > 60e3) { pokeAt = Date.now(); refresh(); } };
   root.addEventListener('focus', poke);
   ['pointerdown', 'pointermove', 'keydown'].forEach((t) => document.addEventListener(t, poke, { passive: true, capture: true }));
 
@@ -1380,6 +1399,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     openBox: (amt) => claimOp('ckbox', null, Number(amt) || 0, () => ({ bx: false })), profile, profileCached, profileWait, synced, who, today, fb: (steps) => post('fb', { steps }).catch(() => null), fbAward,
     ledger: (offset) => post('ledger', { offset }), costTag, tagHtml, onNoScore: null, warm, resume,
     beta, item, task, itemKey, startItem, lookBuy, lookUse, lookAdopt, ad,
+    face: (n, a) => post('face', { n, a }),   // 名字和头像跟着钱包走（zhamao-acct.js syncFace）
     redeem: (code) => post('redeem', { code }), codeAdmin: (b) => post('code', b),   // 兑换码（2026-12-05，zhamao-redeem.js）：兑换 / 站长发码
     syncHold: (dd) => { if (!state || state.bal == null || !dd) return; syncTtl(addPend({ d: dd, sync: true }, true)); emit(false, true); },   // 房间那边替我扣的（联机道具）：本机先摆上，对数回来以服务器为准
 

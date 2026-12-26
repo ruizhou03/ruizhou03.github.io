@@ -61,7 +61,7 @@
     // ── 本机账本 ──
     // 开局道具挑选状态（2026-11-28 用户加必有索要 / 跳过 / 抽底：和必有作废同一做法）
     const PICK0 = () => ({ counter: false, x2: false, role: null, nope: false, swap: false, favor: false, skip: false, bottom: false });
-    const D0 = () => ({ delta: 0, log: [], own: { felt: ['paper'], back: ['navy'], frame: ['none'], fx: ['none'] }, use: { felt: 'paper', back: 'navy', frame: 'none', fx: 'none' }, counterDay: '', pick: PICK0(), day: null });
+    const D0 = () => ({ delta: 0, log: [], own: { felt: ['paper'], back: ['navy'], frame: ['none'], fx: ['none'] }, use: { felt: 'paper', back: 'navy', frame: 'none', fx: 'none' }, pick: PICK0(), day: null });
     let d = (() => { try { return Object.assign(D0(), JSON.parse(ls.get(DATA)) || {}); } catch (_) { return D0(); } })();
     const save = () => ls.set(DATA, JSON.stringify(d));
     const FRAMES_NOW = ['none', 'fishbone', 'bell', 'qinghua', 'ears'];   // 下架的头像框：用着的退回「无」
@@ -148,7 +148,7 @@
     // 角色局里配最搭的角色（胆小猫 / 贪吃猫 / 扛锅猫）最多 +0.065 份 ≈ 390，仍低于价（/mnt/project-files/role-item-sim/）
     const TOP = 600;
     const BASE = { counterDay: TOP * 5, counter: TOP, x2: TOP, role: nice(TOP * 1.5), nope: TOP, swap: TOP, favor: TOP, skip: TOP, bottom: TOP };
-    const counterDayOn = () => d.counterDay === today();
+    const counterDayOn = () => ctrSpent() >= BASE.counterDay;
 
     // ── 外观目录 ──
     const CAT = {
@@ -522,7 +522,19 @@
     // 道具（2026-11-27 用户第四轮：商店不卖道具、不囤，只在单机开局当场买，一局一件，不涨价）
     const ITEM_NAME = { counter: '记牌器', x2: '加倍', role: '挑角色', nope: '必有作废', swap: '必有交换', favor: '必有索要', skip: '必有跳过', bottom: '必有抽底' };
     // 记牌器：一局 600，当天花满 3,000（= 原来「一整天」的价）后当天剩下的局都免费
-    function ctrSpent() { if (!d.ctr || d.ctr.d !== today()) d.ctr = { d: today(), n: 0 }; return d.ctr.n; }
+    /* 今天花了多少跟着人走（w = 谁花的），以服务器说的为准（钱包摘要的 ctr，每次对数时收）。以前只记在这台手机上：一个人花满了，
+     * 换别的账号也写「今日畅用」、一点还是扣钱；自己换一台手机又写 600（2026-12-26 刁钻测试第十七轮） */
+    function ctrSpent() {
+      const t = today(), w = W() && W().who ? W().who() : '';
+      if (!d.ctr || d.ctr.d !== t || (d.ctr.w && w && d.ctr.w !== w)) d.ctr = { d: t, n: 0 };
+      if (w) d.ctr.w = w;
+      return d.ctr.n;
+    }
+    function ctrFrom(s) {
+      if (!s || s.ctr == null || s.ctrDay !== today() || !W().idle || !W().idle() || ctrSpent() === s.ctr) return;
+      d.ctr.n = s.ctr; save();
+    }
+    if (W() && W().state) ctrFrom(W().state());
     const priceAt = (k) => (k === 'counter' ? (counterDayOn() ? 0 : Math.min(BASE.counter, BASE.counterDay - ctrSpent())) : BASE[k]);
     /* 开局道具当场买（2026-11-28 起所有玩家）：后端 action=item op=buy，价钱服务器定（同 BASE）；本机先按 priceAt 摆。返回这笔的 key（加倍结算 / 联机退回要用） */
     function takeBuy(k, src) {
@@ -531,13 +543,13 @@
       // 单机：不单独发，记给钱包，跟这局门票合成一笔（不够就一分不扣；2026-11-28 一致性第二步）。联机：准备时当场买，没开成退
       if (src !== 'online' && W() && W().startItem) W().startItem(k, key, p);
       else if (W() && W().item) W().item('buy', { it: k, key, src: src || 'solo' }, -p).catch(() => { /* 服务器没扣上（余额不够 / 网断）：钱包已按服务器的数摆回去 */ });
-      if (k === 'counter') { ctrSpent(); d.ctr.n += p; if (d.ctr.n >= BASE.counterDay) d.counterDay = today(); }
+      if (k === 'counter') { ctrSpent(); d.ctr.n += p; }
       save();
       return key;
     }
     function giveBack(k, key, amt) {   // 联机准备时垫的钱没开成：退回那一笔（服务器只退一次）
       d.log.unshift({ at: Date.now(), amt, why: ITEM_NAME[k] + '退回（没开局）' }); d.log = d.log.slice(0, 60);
-      if (k === 'counter') { ctrSpent(); d.ctr.n = Math.max(0, d.ctr.n - amt); if (d.counterDay === today() && d.ctr.n < BASE.counterDay) d.counterDay = ''; }
+      if (k === 'counter') { ctrSpent(); d.ctr.n = Math.max(0, d.ctr.n - amt); }
       save();
       if (key && W() && W().item) W().item('back', { key }, amt).catch(() => {});
     }
@@ -1268,7 +1280,7 @@
             if (!mi[k]) return;
             const amt = h0[k] = priceAt(k);
             if (amt > 0) { d.log.unshift({ at: Date.now(), amt: -amt, why: ITEM_NAME[k] + '（联机）' }); d.log = d.log.slice(0, 60); }
-            if (k === 'counter') { ctrSpent(); d.ctr.n = Math.max(0, d.ctr.n + amt); if (d.ctr.n >= BASE.counterDay) d.counterDay = today(); }
+            if (k === 'counter') { ctrSpent(); d.ctr.n = Math.max(0, d.ctr.n + amt); }
           });
           d.ohold = h0;
           if (W() && W().refresh) W().refresh();
@@ -1295,7 +1307,7 @@
         const amt = now ? h[k] : prev[k];
         moved = true;
         if (amt > 0) { d.log.unshift({ at: Date.now(), amt: now ? -amt : amt, why: ITEM_NAME[k] + (now ? '（联机）' : '退回（没开局）') }); d.log = d.log.slice(0, 60); }
-        if (k === 'counter') { ctrSpent(); d.ctr.n = Math.max(0, d.ctr.n + (now ? amt : -amt)); if (d.ctr.n >= BASE.counterDay) d.counterDay = today(); else if (d.counterDay === today()) d.counterDay = ''; }
+        if (k === 'counter') { ctrSpent(); d.ctr.n = Math.max(0, d.ctr.n + (now ? amt : -amt)); }
       });
       d.ohold = h.x2 != null || h.counter != null ? h : null;
       if (moved && W() && W().refresh) W().refresh();   // 服务器动了钱：对一次数
@@ -1551,7 +1563,7 @@
     /* 领到的鱼游进档案的总额（2026-11-27 用户：看完广告回来要有反应——按钮已经变「已领取」，鱼从那一行游进余额；余额滑出屏幕就进顶栏的小鱼干） */
     root.ZhamaoProfileBalAdj = () => 0;   // 本机账没有了（2026-11-28 第三步）：档案 / 左上角显示的就是钱包的数
     if (W() && W().nudge) W().nudge(true);   // 左上角余额算上内测的加减（直接摆，不游鱼）
-    if (W() && W().onChange) W().onChange(() => { repaintPicks(); flushTops(); try { syncLook(); } catch (_) { /* */ } });
+    if (W() && W().onChange) W().onChange((s) => { ctrFrom(s); repaintPicks(); flushTops(); try { syncLook(); } catch (_) { /* */ } });
     try { syncLook(); } catch (_) { /* */ }
     // 另一个标签页改了本机这份（挑的道具、装扮、流水）：这边跟上，别拿旧的盖回去（2026-11-28 第三步）
     root.addEventListener('storage', (e) => {
