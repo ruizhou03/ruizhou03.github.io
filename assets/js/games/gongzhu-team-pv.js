@@ -13,7 +13,7 @@
  *   3. 每局结算：两队站在山坡两头，中间一只猪。谁领先，猪就往对面走
  *   4. 盘终：不排名次。赢的一队站在坡顶、旁边插着旗，猪在坡下守着输的一队；下面两栏是两队的分，再下面一条是每局谁多拿、多拿几分
  *   5. 复盘按「我们队比他们队多几分」来评（gongzhu-review-ai.js 的 team）
- * 猪币（2026-12-26 预览 ?gztmc=b，只管单机）：场次、门票和经典一样，算法在 gongzhu-me-pv.js 的 teamPay / teamPrize；没带开关时不收门票、不输不赢。
+ * 猪币（2026-12-26 用户选「6 局赢 +1,500 / 输 −600」上线，?gztmc=0 关，只管单机）：场次、门票和经典一样，算法在 gongzhu-me-pv.js 的 teamPay / teamPrize；关着时不收门票、不输不赢。
  * 还没接的：战绩 / 任务 / 勋章、联机。
  * 存档单独放一份，和平时那一盘互不影响，跟着账号走（见 KEY）。 */
 (function (root) {
@@ -632,7 +632,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
   const line = (totals) => '<div class="gztm-line">' + sums(totals).map((n, i) => '<span' + (i ? '' : ' class="is-us"') + '>' + NAME[i] + '<b class="gz-num' + tone(n) + '">' + signed(n) + '</b></span>').join('') + '</div>';
 
   root.GongzhuTeam = {
-    paid: /[?&]gztmc=b\b/.test(root.location.search),   // 组队也收门票、算输赢（2026-12-26 预览）：算法在 gongzhu-me-pv.js 的 teamPay / teamPrize
+    paid: !/[?&]gztmc=0\b/.test(root.location.search),   // 组队也收门票、算输赢（2026-12-26 上线，?gztmc=0 关）：算法在 gongzhu-me-pv.js 的 teamPay / teamPrize
     KEY, sums, deck, table, bars, stage, podium, finIn, line, cardArt, dress, flag: FLAG,
     tier: (t) => AI[t] || AI.normal,
     // 输的那队两个人；打平 = 没有人当猪
