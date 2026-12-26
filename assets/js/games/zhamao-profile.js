@@ -1013,7 +1013,7 @@
             try { navigator.clipboard.writeText(url).then(ok, () => {}); } catch (_) { /* 复制不了：卡片留着 */ }
             return false;
           } });
-        } else if (bad) card('user', '没登上', again);
+        } else if (bad) card('user', '登录没成功', again);
       }, 350);
     }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   }

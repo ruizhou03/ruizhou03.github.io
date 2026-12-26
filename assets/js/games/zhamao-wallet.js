@@ -362,7 +362,8 @@
 .zmw-short .zmw-tasks button{padding:8px 14px;border-radius:999px;font-size:14px;background:#b4392c;color:#fffdf8;box-shadow:0 2px 0 #1d1b18}
 /* 领过 / 做完 / 领完（2026-12-04 用户：还是同一颗按钮，只是整颗变灰——和档案里任务行的「已领取」一个样） */
 .zmw-short .zmw-tasks em{flex:none;min-width:4.6em;text-align:center;font-style:normal;font:600 14px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;padding:8px 14px;border-radius:999px;border:1.5px solid #cfc6b6;background:#ebe5d8;color:#a69c8a;box-shadow:0 2px 0 #cfc6b6}
-.zmw-short .zmw-tasks button{min-width:4.6em}
+/* 前往 / 领取 / 已领取 / 已领完 / 已完成：一律同一个固定宽度（2026-12-26 用户：之前三个字的「已领完」把按钮撑得比「前往」宽） */
+.zmw-short .zmw-tasks :is(button,em){flex:none;box-sizing:border-box;width:5.4em;min-width:0;padding-left:0;padding-right:0;justify-content:center;text-align:center;white-space:nowrap}
 .zmw-tag{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:2px 8px 2px 5px;border-radius:999px;background:rgba(255,253,248,.22);font:600 .86em/1.2 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;vertical-align:middle}
 .zm-btn:not(.zm-btn-primary) .zmw-tag{background:#ebe5d8}
 .zmw-tag .zmw-fish{width:1.4em;height:.9em}
@@ -532,7 +533,7 @@
       const acts = mask.querySelector('.zmw-acts'), balEl = mask.querySelector('[data-bal]');
       // ?zmpop=b（2026-12-26 弹窗统一外壳）：坡上站一只捧着空碗的贪吃猫，阴天；凑够了天放晴。底下「取消 | 开始」并排
       const PP = root.ZMPop && root.ZMPop.on ? root.ZMPop : null, card = mask.firstChild;
-      if (PP && root.ZhamaoArt) PP.dress(card, 'dim', { art: root.ZhamaoArt.roleFace('fat'), w: 176, dy: 10, pop: true });
+      if (PP && root.ZhamaoArt) PP.dress(card, 'dim', { art: root.ZhamaoArt.roleFace('fat'), w: 214, dy: 12, pop: true });
       /* 左上角的余额提到蒙版上面（2026-12-04 用户：领救济时任务单不要收掉，数字加在左上角余额那里）：
        * 真的那枚在蒙版底下、够不着，照它的位置和样子在蒙版上再摆一枚一样的（主页面那枚 / 牌桌那枚，哪枚露着照哪枚）；鱼游进它、数字在它上面滚。
        * 关窗时它跟着蒙版一起撤，底下真的那枚当场对成同一个数。两枚都没露着（比如联机房间页）就照旧游进弹窗里的余额 */
@@ -1276,7 +1277,7 @@
         m.innerHTML = cf + '<div class="zmw-bcard" role="document">' + PP.X() + '<div class="art">' + bSvg(id) + '</div>' +
           '<h3>' + meta[0] + '</h3>' + (how ? '<p class="how">' + how + '</p>' : '') + steps +
           '<div class="rw">' + FISH + '+' + fmt(meta[1]) + '</div></div>';
-        PP.dress(m.querySelector('.zmw-bcard'), 'sun', { w: 150, dy: -6, pop: true });
+        PP.dress(m.querySelector('.zmw-bcard'), 'sun', { w: 196, dy: -4, pop: true });
       } else
       m.innerHTML = cf + steps + '<div class="art"><div class="rays"></div>' + bSvg(id) + '</div>' +
         '<div class="txt"><div class="kick">' + (md.tier > 1 ? T('ui.wallet.badgeUp', '勋章升级') : T('ui.wallet.badgeGot', '解锁勋章')) + '</div><h3>' + meta[0] + '</h3>' + (how ? '<div class="how">' + how + '</div>' : '') +
