@@ -4534,13 +4534,13 @@
       (pig ? '<div class="gz-cf-pig">' + pig + '</div>' : '') + '</div>';
   }
   /* 「结束这一盘」走同一套表态（2026-12-26 用户：结束也要全体成员同意，经典、组队都一样）：end = 提议的是结束。
-   * 都同意就直接上领奖台，不另弹「通过」；离开了房间的人不用等 */
+   * 都同意就直接上领奖台，不另弹「通过」；离开、掉线的人不用等 */
   const voteQ = (end) => '<span class="gzv-q">「</span>' + (end ? '结束这一盘' : '分数清零') + '<span class="gzv-q">」</span>';
   const voteArt = (end, ok, no) => (!end ? resetArt(ok, no) : no && PIG2 ? PIG2.end(true) : confirmArt('结束'));
   const RESET_IC = '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>';
   function showReset(end) {
     if (!canPropose()) return;
-    openDialog((GZTOP ? '<p class="gzv-what">' + voteQ(end) + '</p>' + voteArt(end) : voteArt(end) + '<p class="gzv-what">' + voteQ(end) + '</p>') + '<p class="gz-note gzv-note">发起提议后，全体成员一致同意方可生效</p>' +
+    openDialog((GZTOP ? '<p class="gzv-what">' + voteQ(end) + '</p>' + voteArt(end) : voteArt(end) + '<p class="gzv-what">' + voteQ(end) + '</p>') + '<p class="gz-note gzv-note">发起提议后，在线成员一致同意方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="send" data-autofocus>发起提议</button></div>',
       (d) => {
@@ -4560,12 +4560,15 @@
     const who = (s) => { const p = playerAt(s); return s === me ? '我' : p ? p.nick : '空位'; };
     const face = (s) => { const p = playerAt(s); return '<span class="gzv-av">' + faceHtml(p ? avatarOf(p) : '') + '</span>'; };
     const seats = [v.by].concat(v.need.filter((s) => s !== v.by));
+    const gone = (s) => { const p = playerAt(s); return !!p && !p.online; };
     const row = (s) => {
       let st, c;
       if (s === v.by) { st = '发起'; c = 'is-by'; }
       else if (L && !L.ok && L.who === s) { st = '不同意'; c = 'is-no'; }
+      else if (L && L.skip && L.skip.includes(s)) { st = gone(s) ? '掉线' : '未表态'; c = 'is-off'; }   // 没等他（掉线、托管的，规矩在服务器 voters 上面）
       else if (v.yes[s] || (L && L.ok)) { st = '同意'; c = 'is-yes'; }
       else if (L) { st = '不用表态了'; c = 'is-off'; }
+      else if (gone(s)) { st = '掉线'; c = 'is-off'; }
       else { st = '思考中<i class="gzv-dots"><b>.</b><b>.</b><b>.</b></i>'; c = 'is-wait'; }
       return '<div class="gzv-row ' + c + '">' + face(s) + '<span class="gzv-nm">' + esc(who(s)) + '</span><span class="gzv-st">' + st + '</span></div>';
     };
@@ -4638,7 +4641,7 @@
       if (GZRST && !snap && L.reset) {
         const host = online.st.players.find((p) => p.id === online.st.hostId);
         const by = host ? host.seat : me;
-        // 服务器：托管 / 掉线的真人也要表态，离开了房间的、被请离的不算——通过了就是这些人都同意了
+        // 要表态的：在座的真人，离开了房间的、被请离的不算；通过了就是都同意了，跳过的写在 L.skip 里
         const need = online.st.players.filter((p) => !p.isAi && !p.kicked && !p.left && p.seat >= 0).map((p) => p.seat).filter((s, i, a) => s !== by && a.indexOf(s) === i);
         const yes = [false, false, false, false]; yes[by] = true;
         snap = { id: L.id, by, end: false, need: [by].concat(need), yes };
@@ -4667,7 +4670,7 @@
     if (!v.need.includes(me) || v.yes[me] || online.voteSent === v.id || (dlgIs('gzv-ask') && els.dialog.dataset.vid === String(v.id))) return;
     const askHead = '<p class="gzv-sub">房主提议</p><p class="gzv-what">' + voteQ(v.end) + '</p>';
     openDialog((GZTOP ? askHead + voteArt(v.end) : voteArt(v.end) + askHead) +
-      '<p class="gz-note gzv-note">全体成员一致同意后方可生效</p>' +
+      '<p class="gz-note gzv-note">在线成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
       (d) => {
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-ask');
@@ -7383,12 +7386,12 @@
     pollLoop(online);
   }
 
-  function leaveOnline(msg, sendLeave, then) {
+  function leaveOnline(msg, sendLeave, then, heir) {   // heir = 房主指定的下一个房主（见 askLeave）
     const my = online;
     if (!my) return;
     stopCountdown();
     if (GZTIP) netCard(false);
-    if (sendLeave) NET.leave(my.code, my.token, my.st && my.st.version);
+    if (sendLeave) NET.leave(my.code, my.token, my.st && my.st.version, heir);
     my.stopped = true;
     online = null;
     if (nextBar) nextBar.hidden = true;   // 两局之间那张房号帖 + 两颗键是挂在牌桌上的：走了就收掉，别带进下一个房间
@@ -7648,6 +7651,7 @@
     renderWatchUi();
     syncSocialUi();
     if (hostPv) hostPv.onState(st);
+    if (heirRow) heirRow();
     if (sat && !GZMSG) toast(st.phase === 'lobby' ? '坐下了' : '坐下了，下一局一起打');
     if (ROOM2) syncNextBar();   // 2026-12-10 用户截图：从上一个房间带过来的房号帖 +「结算 / 准备下一局」叠在新房间的大厅上——每次来新状态都对一下
     if (st.phase === 'lobby') { renderLobby(); return; }
@@ -8253,7 +8257,29 @@
     const playing = !!(match && !match.lobby && !watching() && !match.over);
     const alone = !othersHere();
     const text = !playing ? '' : alone ? '房间里只剩你一个人，离开后这一盘就散了' : '离开后会交给笨笨的机器人代打哦，输赢照算';
-    askConfirm('离开房间？', text, '离开', () => { writeLeftRoom(null); leaveOnline(null, true); });
+    askLeave(text, (heir) => { writeLeftRoom(null); leaveOnline(null, true, null, heir); });
+  }
+  /* 房主离开、房里还有别的真人：确认弹窗里顺便选下一个房主（2026-12-26 用户）。点了谁，他直接成为房主；
+   * 默认停在「随机」= 不指定，服务器从在线的人里抽一个。掉线的不能选。开着的时候有人进出、掉线，这一排跟着变 */
+  let heirRow = null;
+  function askLeave(text, go) {
+    const others = () => (online && online.st && isHost() ? online.st.players.filter((p) => !p.isAi && !p.left && p.id !== online.st.me).sort((a, b) => a.seat - b.seat) : []);
+    let pick = '';
+    askConfirm('离开房间？', text, '离开', () => go(pick));
+    if (!others().length) return;
+    const box = subMask.firstChild, sec = document.createElement('div');
+    sec.className = 'gzhr';
+    box.querySelector('.gz-actions').before(sec);
+    heirRow = () => {
+      if (!sec.isConnected) { heirRow = null; return; }
+      const list = others(), can = list.filter((p) => p.online);
+      if (!can.some((p) => p.id === pick)) pick = '';
+      const cell = (id, face, name, off) => '<button type="button" class="gzhr-o" data-heir="' + esc(id) + '" aria-pressed="' + (id === pick) + '"' + (off ? ' disabled' : '') + '><span class="gzhr-av">' + face + '</span><small>' + esc(name) + '</small>' + (off ? '<small class="gzhr-off">掉线</small>' : '') + '</button>';
+      const html = list.length ? '<div class="gzl-sec"><span>下一个房主</span></div><div class="gzhr-row">' + cell('', NM2_DICE, '随机') + list.map((p) => cell(p.id, faceHtml(avatarOf(p)), p.nick, !p.online)).join('') + '</div>' : '';
+      if (sec.dataset.h !== html) { sec.dataset.h = html; sec.innerHTML = html; }
+    };
+    sec.addEventListener('click', (e) => { const b = e.target.closest('[data-heir]'); if (b) { pick = b.dataset.heir; sec.querySelectorAll('[data-heir]').forEach((x) => x.setAttribute('aria-pressed', x === b)); } });
+    heirRow();
   }
   // 从主页面回到记着的房间（回到主页面时替我开的托管，这时收回）
   async function backToRoom(lr) {
@@ -9760,7 +9786,7 @@
     if (act === 'ready') { const me = online.st.players.find((p) => p.id === online.st.me); lobbyOp('ready', { on: !(me && me.ready) }); }
     if (act === 'sit') watchSit(null, lb);
     if (act === 'reteam') POP.wait(lb, () => lobbyOp('reteam'));
-    if (act === 'leave') askConfirm('离开房间？', '', '离开', () => leaveOnline(null, true));
+    if (act === 'leave') askLeave('', (heir) => leaveOnline(null, true, null, heir));
   });
 
   /* ───── 动画预览：?fxdemo=sweep|eat|clash|sheepdbl|pigdbl|triple ─────
