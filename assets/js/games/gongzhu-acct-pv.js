@@ -121,10 +121,12 @@
   // ── 存档快照 ──
   function snapshot() {
     const data = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (synced(k)) { const v = ls.get(k); if (v != null) data[k] = v; }
-    }
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (synced(k)) { const v = ls.get(k); if (v != null) data[k] = v; }
+      }
+    } catch (_) { /* 浏览器设成不让网页存东西：当作空存档。以前在这里报错，这份脚本后面的全没了，菜单里也登录不了（2026-12-26 刁钻测试） */ }
     return data;
   }
   function hashOf(data) {

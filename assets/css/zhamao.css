@@ -9,7 +9,7 @@
 @font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=c946ae5454') format('woff2'); }
 @font-face { font-family: 'ZM Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
-/* 量屏幕高一律写 var(--svh, 1vh)，别直接写 svh / dvh（2026-12-26 刁钻测试）：2022 年 11 月以前的浏览器（安卓 Chrome 108、iOS 15.4 之前，UC、夸克这类国产浏览器至今还是 100）不认，
+/* 量屏幕高一律写 var(--svh, 1vh)，别直接写 svh / dvh（2026-12-26 刁钻测试）：2022 年 11 月以前的浏览器（安卓 Chrome 108、iOS 15.4 之前，UC、QQ、百度浏览器照 Can I Use 也是）不认，
    写在变量里会让用到它的宽高全部作废——主页面的玩法牌就整个没了 */
 :root { --svh: 1vh; } @supports (height: 1svh) { :root { --svh: 1svh; } }
 
@@ -1701,7 +1701,8 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 
 /* 玩法牌叠：横向滚动吸附，中间一张最大；两边的由 JS 按离中心多远缩小、歪、淡 */
 .zm-mdeck { width: min(100vw, 520px); display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.zm-mdeck-track { position: relative; z-index: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 12px calc(50% - var(--mw) / 2) 44px; margin-bottom: -18px; }
+.zm-mdeck-track { position: relative; z-index: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 12px 0 44px calc(50% - var(--mw) / 2); margin-bottom: -18px; }
+.zm-mdeck-track::after { content: ''; flex: none; width: calc(100% - var(--mw)); height: 1px; }   /* 右边的留空用一格占着：旧浏览器（Chrome 90 以前）横着滑时不算右内边距，最后一张滑不到中间 */
 .zm-mdeck-track::-webkit-scrollbar { display: none; }
 .zm-mslide { flex: none; width: var(--mw); margin: 0 calc(var(--mw) * -0.12); padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: pointer; transform-origin: 50% 85%; -webkit-tap-highlight-color: transparent; }
 .zm-mslide:first-child { margin-left: 0; }
