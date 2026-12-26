@@ -48,8 +48,8 @@
       if (x.tier === TIER.tip && (shown || tips)) { q.shift(); continue; }   // 这次已经弹过别的了：推荐留到下次打开
       if (!ready(x)) { quietAt = 0; break; }
       if (!x.now) {   // 上一个刚关：停一口气再出下一个
-        if (!quietAt) quietAt = Date.now();
-        if (Date.now() - quietAt < 350) break;
+        if (!quietAt) quietAt = performance.now();   // 不用 Date.now()：手机时间往回拨时后面的弹窗会一直等
+        if (performance.now() - quietAt < 350) break;
       }
       q.shift();
       let ok = true;

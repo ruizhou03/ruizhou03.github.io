@@ -388,7 +388,7 @@
     layer.setAttribute('aria-hidden', 'true');
     host.root.appendChild(layer);
     let pop = null, popFor = null;
-    let lastSend = -1e9;
+    let lastSend = -1e9;   // 冷却一律用 performance.now()：手机自动对时把时间往回拨，用 Date.now() 会一直锁到时间追上来（2026-12-26 刁钻测试第六轮）
     const CD = !kit && new URLSearchParams(location.search).get('gzcd') !== '0';   // 见 CD_LEN
     let cdFrom = -1e9, cdUntil = -1e9;   // 道具从什么时候锁到什么时候
     let gen = 0;            // clear() 作废还在排队的回应 / 延时
@@ -444,19 +444,19 @@
       p.style.setProperty('--ty', ty + 'px');
       p.style.transformOrigin = side === 'up' ? tx + 'px 0' : side === 'dn' ? tx + 'px 100%' : side === 'lf' ? '0 ' + ty + 'px' : '100% ' + ty + 'px';
     }
-    function cooling() { return Date.now() - lastSend < COOLDOWN_MS; }
+    function cooling() { return performance.now() - lastSend < COOLDOWN_MS; }
     /* ───── 冷却画在面板里（?gzcd=0 关）───── */
     let cdRaf = 0;
     const cdEnd = (chat) => (chat ? lastSend + CD_MIN : cdUntil);   // 说一句不等动画，只守最短间隔
     function cdStart(ev) {
-      lastSend = Date.now();
+      lastSend = performance.now();
       if (!CD) return;
       const kind = ev.kind === 'prop' && !reduce() ? kindOf(ev.prop, ev.to) : '', len = CD_LEN[kind] || [kind ? 3000 : 0];
       const anim = kind ? (len[variantOf(ev, kind)] || len[0]) + 150 : 0;   // 多留 150：慢一点的手机上最后一点余味也散完
       if (ev.kind === 'prop' || lastSend >= cdUntil) cdFrom = lastSend;   // 动画没完时说了一句：道具那圈接着原来的转，不从头来
       cdUntil = Math.max(cdUntil, lastSend + Math.max(CD_MIN, anim));
     }
-    const blocked = (chat) => (CD ? Date.now() < cdEnd(chat) : cooling());
+    const blocked = (chat) => (CD ? performance.now() < cdEnd(chat) : cooling());
     function cdPaint(p, chat) {   // 面板打开时还锁着：画上，跟着时间走，到点亮回来
       if (!CD || !blocked(chat)) return;
       const box = p.querySelector(chat ? '.gz-sp-lines' : '.gz-sp-props'), btns = [...box.querySelectorAll('button')];
@@ -466,7 +466,7 @@
       if (!chat) btns.forEach((b) => { const ic = b.querySelector('.gz-sp-ic'), top = ic.cloneNode(true); top.className = 'gz-cd-top'; ic.appendChild(top); });
       const step = () => {
         if (pop !== p) return;
-        const t = Math.max(0, Math.min(1, (Date.now() - from) / (end - from)));
+        const t = Math.max(0, Math.min(1, (performance.now() - from) / (end - from)));
         p.style.setProperty('--cd', t.toFixed(4));
         if (t < 1) { cdRaf = requestAnimationFrame(step); return; }
         p.classList.remove('is-cd');

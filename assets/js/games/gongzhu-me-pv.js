@@ -836,9 +836,9 @@
           flyCoins(rw, bal, b0, b0 + n);
           setTimeout(() => { if (!rw.isConnected) return; rw.classList.add('is-spent'); rw.insertAdjacentHTML('afterbegin', '<span class="ok">' + CHECK + '</span>'); }, reduce() ? 0 : 1100);
         }, reduce() ? 0 : 700);
-        const t0 = Date.now();
+        const t0 = performance.now();
         const end = () => {
-          if (closed || Date.now() - t0 < 600) return;
+          if (closed || performance.now() - t0 < 600) return;
           closed = true;
           mdPay(o);   // 不等飞完就点走：照样入账
           const out = () => { stopFly(m); m.remove(); resolve(); };   // 金币还在飞就点走：收掉，下一枚勋章从真实的余额接着数
