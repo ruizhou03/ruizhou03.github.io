@@ -18,7 +18,7 @@
 .zmp-go.is-done{background:#f3eee3;color:#6a6358;border-color:#d9cfbd;box-shadow:none;font-size:15px;cursor:default}
 .zmp-go.is-done svg{width:18px;height:18px}
 .zmp.is-v-sign [data-zbcard]{display:none}
-.zsg-gift{position:relative;display:block;width:50px;height:50px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transform-origin:50% 100%}
+.zsg-gift{position:relative;top:-5px;display:block;width:50px;height:50px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transform-origin:50% 100%}
 .zsg-gift svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 3px 2px rgba(29,27,24,.16))}
 .zsg-gift .lid{transform-box:fill-box;transform-origin:100% 100%;transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
 .zsg-gift .in{opacity:0}
@@ -40,6 +40,7 @@
   const once = () => { if (css) return; css = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
   /* 礼盒（2026-12-26 用户：最后的大奖放在最后一格之后的平地上，画礼盒，不要礼盒 / 宝箱）：红盒身、金丝带、盖上一个蝴蝶结。
    * .lid = 盒盖 + 蝴蝶结（打开时往上掀、歪一点），.in = 盒口里露出的暗色（空了） */
+  /* 礼盒底边（viewBox y=52）落在路面线上沿：.zsc-end 往上提 86%，这里再提 5px（2026-12-26 用户：路是实实在在的路，礼盒要放在路上面，别陷进去） */
   const GIFT = '<svg viewBox="0 0 56 56" aria-hidden="true">' +
     '<g class="in"><path d="M9 26h38v4H9Z" fill="#5d2a22"/></g>' +
     '<rect x="9" y="26" width="38" height="26" rx="3" fill="#b4392c" stroke="#1d1b18" stroke-width="1.8"/>' +
@@ -73,7 +74,7 @@
       end = '<button type="button" class="zsg-gift' + (ready ? ' is-ready' : opened ? ' is-open' : '') + '" data-ckbox="' + (ready ? 'go' : opened ? 'done' : 'peek') + '" data-amt="' + (box.amt || 0) + '" aria-label="' + (ready ? '打开礼盒' : '礼盒') + ' ' + fmt(box.amt || 0) + '">' + GIFT + '</button>';
     } else end = '<span class="zsc-fish">' + FISH + '</span>';
     const week = cal ? '<div class="zmp-week zmp-cal" aria-label="本月签到">' + cal.grid + '</div>' : '<div class="zmp-week">' + ck.cycle.map((a, i) => '<span class="zmp-day' + (i < r ? ' is-done' : '') + '">' + FISH + a + '</span>').join('') + '</div>';
-    return '<div class="zmp-in zmp-v">' + scene({ pre: '连签', big: st, unit: '天', pts: P, dots, pin, end: box ? { x: 87, y: T7[6][1] + 1.2, h: end } : { x: 92, y: 60, h: end } }) +
+    return '<div class="zmp-in zmp-v">' + scene({ pre: '连签', big: st, unit: '天', pts: P, dots, pin, end: box ? { x: 87, y: T7[6][1], h: end } : { x: 92, y: 60, h: end } }) +
       '<div class="zmp-vb">' + week + (done ? '<div class="zmp-go is-done">' + OKI + '今天已签到</div>' : '<button type="button" class="zmp-go" data-ckgo>签到<i>' + FISH + '+' + fmt(amt) + '</i></button>') + '</div></div>';
   }
 
