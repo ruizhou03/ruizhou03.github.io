@@ -246,7 +246,7 @@
 .gzmp:is(.is-v-sign, .is-v-task) .gzmp-body { display: flex; flex-direction: column; padding: 0; background: linear-gradient(#f8ebe0 45%, #fffdf8 45%); }
 .gzmp:is(.is-v-sign, .is-v-task) .gzmp-in { flex: 1 0 auto; display: flex; flex-direction: column; gap: 0; width: 100%; max-width: none; background: #fffdf8; }
 .gzmp:is(.is-v-sign, .is-v-task) .gzmp-sign { flex: 1 0 auto; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; background: #fffdf8; }
-.gzmp.is-v-sign .gzmp-sign { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 22px); }
+.gzmp.is-v-sign .gzmp-sign { padding: 0; }
 .gzmp:not(.is-v-task) .gzdy.is-task, .gzmp:not(.is-v-sign) .gzdy.is-sign { display: none; }
 /* 布景 */
 .gzdy { position: relative; flex: 1 0 auto; overflow: hidden; min-height: 168px; background: linear-gradient(#f8ebe0, #f6e2d5); --pg: clamp(62px, 9.4vh, 90px); }
@@ -313,8 +313,10 @@
 .gzmp.is-v-sign .gzmp-act.is-rw.sq > .big > b { gap: 1px; font-size: min(10.5px, 2.75vw); letter-spacing: -.03em; } .gzmp.is-v-sign .gzmp-act.is-rw.sq > .big > b .gzme-coin { width: min(10px, 2.6vw); height: min(10px, 2.6vw); }
 .gzmp.is-v-sign .gzmp-act.is-rw.sq .mo { font-size: 16px; color: #1d1b18; margin-bottom: 2px; }
 .gzmp.is-v-sign .gzmp-act.is-rw.sq em { font-size: 12px; margin-bottom: 1px; }
-.gzmp.is-v-sign .gzsg-go { flex: none; width: calc(100% - 40px); max-width: 480px; height: 52px; margin: 20px auto 0; font-size: 18px; }
-@media (max-height: 600px) { .gzdy { min-height: 146px; } .gzmp.is-v-sign .gzsg-go { height: 46px; margin-top: 14px; } }
+.gzmp.is-v-sign .gzsg-go { width: calc(100% - 40px); max-width: 480px; height: 52px; margin: 0 auto; font-size: 18px; }
+/* 一屏放不下时（矮手机；月历排到六行的月份，普通手机也放不下）键停在屏幕底下，月历从它底下滑过去；以前整颗键在屏幕外面（2026-12-26 刁钻测试第十六轮） */
+.gzsg-ft { flex: none; padding: 20px 0 calc(env(safe-area-inset-bottom, 0px) + 22px); } .gzsg-ft.is-pin { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(rgba(255, 253, 248, 0), #fffdf8 18px); pointer-events: none; } .gzsg-ft.is-pin .gzsg-go { pointer-events: auto; }
+@media (max-height: 600px) { .gzdy { min-height: 146px; } .gzmp.is-v-sign .gzsg-go { height: 46px; } .gzsg-ft { padding-top: 14px; } }
 /* 任务：一路排下来，分段只用一条带字的细线 */
 .gzmp.is-v-task .gzmp-sign { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 34px); }
 .gzmp.is-v-task .gzmp-sign > .gzmp-h2 { display: none !important; }
