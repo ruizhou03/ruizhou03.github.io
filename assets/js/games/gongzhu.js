@@ -4550,7 +4550,7 @@
       '<tr class="gz-hist-row' + (h.captured ? ' can-open' : '') + '" data-i="' + i + '"><th scope="row">第 ' + h.roundNo + ' 局' +
       (h.captured ? '<span class="gz-hist-caret" aria-hidden="true"></span>' : '') + '</th>' + h.scores.map(cell).join('') + '</tr>').join('');
     openDialog('<h2>每局得分</h2>' +
-      (list.length ? '<table class="gz-hist"><thead><tr><th></th>' + [0, 1, 2, 3].map((s) => '<th scope="col"><span>' + esc(NAMES[s]) + '</span></th>').join('') + '</tr></thead>' +
+      (list.length ? '<table class="gz-hist" style="--n:' + Math.max(...list.map((h) => h.scores).concat([match.totals]).flat().map((n) => signed(n).length)) + '"><thead><tr><th></th>' + [0, 1, 2, 3].map((s) => '<th scope="col"><span>' + esc(NAMES[s]) + '</span></th>').join('') + '</tr></thead>' +
         '<tbody>' + rows + '</tbody><tfoot><tr><th scope="row">累计</th>' + match.totals.map(cell).join('') + '</tr></tfoot></table>'
         : '<p class="gz-note">这一盘还没打完一局。</p>') +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-close data-autofocus>好</button></div>',

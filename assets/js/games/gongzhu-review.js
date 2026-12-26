@@ -204,8 +204,9 @@
       '<div class="gzrv-st"></div><div class="gzrv-hd"></div><div class="gzrv-ft"><button type="button" class="gz-btn gz-btn-primary" data-go disabled><i></i><i></i><i></i></button></div></div>';
     document.body.appendChild(page);
     const $ = (s) => me.querySelector(s), rd = $('.rd'), go = $('[data-go]');
-    cur = { at: 0, far: -1, hits: [], done: false, seen: new Set(), closed: o.closed };
+    cur = { at: 0, far: -1, hits: [], done: false, seen: new Set(), closed: o.closed, from: document.activeElement };
     const S = cur;
+    me.tabIndex = -1; me.style.outline = 'none'; me.focus({ preventScroll: true });   // 键盘的焦点跟着过来，别留在盖住的结算页上；收起时还回去
 
     const cd = (c, cls, stack) => card(c, 'gzrv-c ' + (cls || '') + (ex.includes(c) ? ' is-exposed' : ''), stack);
     /* ── 山脊 ── */
@@ -362,6 +363,8 @@
     ['pointerup', 'pointercancel'].forEach((k) => rd.addEventListener(k, () => { S.drag = false; }));
     S.key = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      // 回车 / 空格 = 底下那颗大键（以前按了没反应；2026-12-26 刁钻测试第十一轮）。按住不放只算一下
+      if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('.gzrv button'))) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go.click(); }
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, t = S.at + d;
       if (d && t >= FIRST && t < 13) { S.user = true; S.seen.add(t); show(t, true); }
     };
@@ -391,6 +394,7 @@
     if (!page) return;
     const p = page, s = cur; page = cur = null;
     if (s) { if (s.stop) s.stop(); if (s.w) s.w.terminate(); document.removeEventListener('keydown', s.key, true); removeEventListener('resize', s.size); }
+    if (s && s.from && s.from.isConnected && p.contains(document.activeElement)) s.from.focus({ preventScroll: true });
     p.classList.remove('is-on');
     setTimeout(() => p.remove(), 340);
     if (s && s.closed) s.closed();

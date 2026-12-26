@@ -973,7 +973,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-hist th:first-child { text-align: left; width: 4.6em; font-weight: 400; }
 .gz-hist thead th { font-size: 12px; font-weight: 400; color: var(--gz-ink-mute); padding-top: 0; }
 .gz-hist thead th span { display: block; overflow: hidden; text-overflow: ellipsis; }
-.gz-hist td.n { font-size: 17px; }
+.gz-hist td.n { font-size: 17px; font-size: min(17px, calc((25vw - 41px) / var(--n, 5) / .6)); color: var(--gz-ink-mute); }   /* --n = 最长的分有几个字：320 宽的手机上「+1200」「−200」会叠在一起，按格子宽缩小；0 分灰，和别处一样（2026-12-26 刁钻测试第十一轮） */
+@media (max-width: 350px) { .gz-hist th:first-child { width: 52px; font-size: 13px; } .gz-hist .gz-hist-caret { margin-left: 3px; } }
 .gz-hist td.neg { color: var(--gz-seal); }
 .gz-hist td.pos { color: var(--gz-good); }
 .gz-hist tfoot th, .gz-hist tfoot td { border-bottom: 0; border-top: 1.5px solid var(--gz-ink); font-weight: 700; }
