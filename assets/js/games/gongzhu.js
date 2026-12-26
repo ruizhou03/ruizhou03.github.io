@@ -704,7 +704,7 @@
     const svgOf = (id) => (A.byId[id] || A.HUMAN[0]).svg;
     const picks = A.HUMAN.map((a) => '<button type="button" class="nm2-pick" data-av="' + a.id + '" aria-label="' + esc(a.name) + '" aria-pressed="' + (a.id === pick) + '">' + a.svg + '</button>').join('');
     openDialog('<div class="nm2-stage"><div class="nm2-big" data-pv>' + svgOf(pick) + '</div></div>' +
-      '<div class="nm2-name"><input class="gz-input nm2-in" data-nick maxlength="12" autocomplete="nickname" value="' + esc(o.nick) + '">' +
+      '<div class="nm2-name"><input class="gz-input nm2-in" data-nick maxlength="12" autocomplete="nickname" aria-label="名字" value="' + esc(o.nick) + '">' +
       '<button type="button" class="nm2-dice" data-dice aria-label="随机">' + NM2_DICE + '</button><p class="nm2-err" data-err></p></div>' +
       '<div class="nm2-grid" role="group">' + picks + '</div>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +

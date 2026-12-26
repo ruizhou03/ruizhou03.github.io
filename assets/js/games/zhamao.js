@@ -7596,7 +7596,7 @@
     const r = R.normalizeRules(rules), t = ruleTs(ts), dis = edit ? '' : ' disabled';
     const seg = (key, opts, val) => '<div class="zs-seg" data-rseg="' + key + '" role="group">' + opts.map(([v, tx]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (String(v) === String(val)) + '"' + dis + '>' + tx + '</button>').join('') + '</div>';
     const sw = (key, on) => '<button type="button" class="zs-switch" data-rsw="' + key + '" role="switch" aria-checked="' + !!on + '"' + dis + '><i></i></button>';
-    const row = (k, name, ctl, dep) => '<div class="zs-row zr-row"' + (dep ? ' data-rdep="' + dep + '"' + (r[dep] ? '' : ' hidden') : '') + '>' + ruleFace(k, r, t) + '<div class="zs-txt"><b>' + name + '</b></div>' + ctl + '</div>';
+    const row = (k, name, ctl, dep) => '<div class="zs-row zr-row"' + (dep ? ' data-rdep="' + dep + '"' + (r[dep] ? '' : ' hidden') : '') + '>' + ruleFace(k, r, t) + '<div class="zs-txt"><b>' + name + '</b></div>' + ctl.replace('role="switch"', 'role="switch" aria-label="' + name + '"') + '</div>';   // 名字也给读屏用：开关上没有字
     return '<div class="zr-head"><button type="button" class="zr-back" data-rules-back aria-label="' + (dlg ? T('ui.close', '关闭') : T('ui.back', '返回')) + '"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="' + (dlg ? 'M9.5 9.500l21 21M30.500 9.500l-21 21' : 'M24.5 6.5 13 20l11.5 13.5') + '"/></svg></button><b>' + esc(title) + '</b>' +
       (edit ? '<button type="button" class="zr-reset" data-rules-reset' + (rulesDefault(r, t, solo) ? ' disabled' : '') + '>' + T('ui.rules.reset', '恢复默认') + '</button>' : '<span class="zr-host">' + T('lobby.hostRules', '规则由房主定') + '</span>') + '</div>' +
       '<section class="zs-card zr-card">' +
@@ -7699,7 +7699,7 @@
   function showSettings(fromCover) {
     const segs = (key, opts, val) => '<div class="zs-seg" data-seg="' + key + '" role="group">' + opts.map(([v, t]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (String(v) === String(val)) + '">' + t + '</button>').join('') + '</div>';
     const sizeNow = sizeSet()[settings.cardSize] ? settings.cardSize : 'm';
-    const swRow = (face, title, attr, on) => '<div class="zs-row">' + ruleFace(face) + '<div class="zs-txt"><b>' + title + '</b></div><button type="button" class="zs-switch" ' + attr + ' role="switch" aria-checked="' + !!on + '"><i></i></button></div>';
+    const swRow = (face, title, attr, on) => '<div class="zs-row">' + ruleFace(face) + '<div class="zs-txt"><b>' + title + '</b></div><button type="button" class="zs-switch" ' + attr + ' role="switch" aria-label="' + title.replace(/<[^>]+>/g, '') + '" aria-checked="' + !!on + '"><i></i></button></div>';
     let html = '<h2>' + T('ui.settings', '设置') + '</h2>' +
       '<section class="zs-card"><div class="zs-line"><span>' + T('ui.set.cardSize', '牌面大小') + '</span>' + segs('cardSize', [['s', T('ui.set.size.s', '小')], ['m', T('ui.set.size.m', '中')], ['l', T('ui.set.size.l', '大')]], sizeNow) + '</div>' +
       '<div class="zs-pv" data-size-prev>' + sizePreviewHtml(sizeNow) + '</div></section>' +
@@ -11182,7 +11182,7 @@
     const teamN = rules.mode === 'team' ? R.teamPlayers(rules) : 0;   // 组队：座位正好是队形的人数（多坐了的另外列出来）
     const shownSeats = teamN ? Math.min(R.MAX_PLAYERS, Math.max(teamN, seated.reduce((m, p) => Math.max(m, p.seat), -1) + 1)) : Math.min(R.MAX_PLAYERS, Math.max(5, seated.reduce((m, p) => Math.max(m, p.seat), -1) + 2));
     const sw = (key, on) => '<button type="button" class="zs-switch" data-rule="' + key + '" role="switch" aria-checked="' + !!on + '"' + (host ? '' : ' disabled') + '><i></i></button>';
-    const row = (k, title, note, ctl) => '<div class="zs-row"><i class="zs-ic">' + ART.icon(k) + '</i><div class="zs-txt"><b>' + title + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</div>' + ctl + '</div>';
+    const row = (k, title, note, ctl) => '<div class="zs-row"><i class="zs-ic">' + ART.icon(k) + '</i><div class="zs-txt"><b>' + title + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</div>' + ctl.replace('role="switch"', 'role="switch" aria-label="' + title + '"') + '</div>';
     const ts = TURN_OPTS.some(([v]) => v === cfg.turnSec) ? cfg.turnSec : 20;
     renderLobbyV2(st, { host, me, cfg, rules, seated, shownSeats, row, sw, ts });
     if (!host && editing.on) exitEdit();
