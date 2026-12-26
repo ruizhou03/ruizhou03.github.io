@@ -8945,7 +8945,7 @@
     const st = online.st;
     if (online.inGame) { online.inGame = false; online.started = false; token++; stopClock(); closeDialog(); renderWatchUi(); }
     match = { online: true, lobby: true, rules: st.config.rules, totals: [0, 0, 0, 0], roundNo: 0, round: null, exposing: [], last: null, over: false, losers: [] };
-    busy = true; selected = -1; ov.trick = null;
+    busy = true; selected = -1; ov.trick = ov.deal = null;   // 正发着牌房间就回来了（大家都托管，服务器一口气打完，房主点了「回到房间」）：剩下的牌不再落座，不然报错、牌堆留在等人页上（2026-12-26 刁钻测试第二十一轮）
     els.app.classList.add('is-online', 'is-lobby');
     if (TM) TM.lobby(els.app, !!st.config.team);
     const from = lobbyFrom();
