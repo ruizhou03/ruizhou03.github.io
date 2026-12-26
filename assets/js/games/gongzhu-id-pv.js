@@ -208,8 +208,10 @@
       const v = $('pw').value, bad = pwWhy(v);
       if (bad) { say(bad, 'pw'); return; }
       if ($('pw2').value !== v) { say('两次输入的密码不一致', 'pw2'); return; }
-      const gid = get('gz.gid.v1') || '';
-      if (!/^[1-9]\d{6}$/.test(gid)) { say('网络不可用，请稍后再试'); return; }   // 拱猪号还没从服务器要到
+      const noGid = () => !/^[1-9]\d{6}$/.test(get('gz.gid.v1') || '');
+      if (noGid() && root.GongzhuAcct && root.GongzhuAcct.needGid) { await send(() => root.GongzhuAcct.needGid().catch(() => {})); if (!m.isConnected) return; }   // 拱猪号还没从服务器要到：当场要
+      if (noGid()) { say('网络不可用，请稍后再试'); return; }
+      const gid = get('gz.gid.v1');
       if (pwGift() && !room()) { say('未能保存，手机空间不足'); return; }   // 手机存满了：设完那 2,000 记不上、以后也不会再送，先不设（2026-12-26 刁钻测试）
       const r = await send(() => authApi('gz-pw-set', { gid, pw: v, old, renew: true, nick: get('gz.nick.v1') || '' }));
       if (r.j.error === 'bad_old') { show('old'); if (old) say(why(r), 'old'); return; }   // 邮箱验证过太久了，或者密码刚在别处改过：回去输原密码
@@ -816,9 +818,10 @@
     const cp = t.closest('[data-copy]');
     if (cp) {
       e.preventDefault();
-      try { navigator.clipboard.writeText(cp.dataset.v); } catch (_) { /* */ }
-      const i = cp.querySelector('i'); i.innerHTML = IC.ok; cp.classList.add('is-ok');
-      clearTimeout(cp.t); cp.t = setTimeout(() => { i.innerHTML = IC.copy; cp.classList.remove('is-ok'); }, 1300);
+      if (root.GZ_COPY) root.GZ_COPY(cp.dataset.v, '我的拱猪号', () => {
+        const i = cp.querySelector('i'); i.innerHTML = IC.ok; cp.classList.add('is-ok');
+        clearTimeout(cp.t); cp.t = setTimeout(() => { i.innerHTML = IC.copy; cp.classList.remove('is-ok'); }, 1300);
+      });
       return;
     }
     if (t.closest('[data-idlogin]')) { e.preventDefault(); login('id'); return; }

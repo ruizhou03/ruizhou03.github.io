@@ -2207,6 +2207,7 @@
     match.round = R.createRound(hands, st.leader, st.mustLead, match.rules);
     if (HL && soloBots() && !AUTO && !match.team) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
     // 亮牌：手里有可亮牌的人同时决定，最后一起亮出（不再一家一家轮着问——谁头上转倒计时就等于告诉大家他有特殊牌）
+    match.subs = [];
     match.exHeld = null; match.exMine = null; match.exMe = false;   // exMe：明不明是我自己点的（托管 / 到点的不算），复盘看明牌要用
     if (GZTHINK) { think.t.forEach(clearTimeout); think.ends = [0, 0, 0, 0]; setThinking([]); }
     match.exposing = match.rules.expose
@@ -2606,6 +2607,7 @@
   function commit(seat, card, sub) {
     const r = match.round;
     if (HL && match.hl) HL.play(match, seat, card, sub);
+    if (sub && seat === 0) (match.subs = match.subs || []).push(card);
     const src = playFrom(seat, card);   // 出牌预览（?gzplay=fly-*）：起点——我的从手里原位，别家的从头像；不带参数为 null
     stopClock();
     const done = R.playCard(r, seat, card);
@@ -3509,7 +3511,7 @@
   // 这一局入账：累计分、猪币、战绩一起记好并存档（画面由 finishRound 接着演）
   function bookRound() {
     const r = match.round;
-    const subs = GZREV && match.hl ? match.hl.plays.filter((p) => p[3] && p[0] === 0).map((p) => p[1]) : [];   // 托管 / 超时替我出的牌：复盘不算到我头上
+    const subs = (match.subs || []).concat(match.hl ? match.hl.plays.filter((p) => p[3] && p[0] === 0).map((p) => p[1]) : []);   // 托管 / 超时替我出的牌：复盘不算到我头上。组队没有对局日志（hl），靠自己记的 subs（2026-12-26 刁钻测试第七轮）
     if (HL && match.hl) HL.finish(match, r);
     const scores = R.roundScores(r);
     for (let s = 0; s < 4; s++) match.totals[s] += scores[s];
@@ -5054,7 +5056,7 @@
   function showCopyBox(title, text) {
     const box = subBox();
     if (DLG_B) box.classList.add('is-cf');
-    box.innerHTML = '<h2>' + esc(title) + '</h2><textarea class="gz-copy-text" readonly rows="3"></textarea>' +
+    box.innerHTML = '<h2>' + esc(title) + '</h2><textarea class="gz-copy-text" readonly rows="' + (text.length > 20 ? 3 : 1) + '"></textarea>' +
       '<div class="gz-actions"><button type="button" class="gz-btn gz-btn-primary" data-sub-close>好</button></div>';
     const ta = box.querySelector('textarea');
     ta.value = text;
@@ -9254,7 +9256,10 @@
   async function copyText(text, done) {
     // ?gzdlg=b：邀请链接复制好了不再是底下一行小字，弹一张只写「邀请链接已复制」的小卡
     const ok0 = DLG_B && /^邀请链接已复制/.test(done) ? () => showCopied('邀请链接已复制') : () => toast(done);
-    try { await navigator.clipboard.writeText(text); ok0(); return; } catch (_) { /* 往下试 */ }
+    if (await copyRaw(text)) ok0(); else showCopyBox('复制下面这段发给朋友', text);
+  }
+  async function copyRaw(text) {   // 复制成了没有
+    try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');
@@ -9268,8 +9273,10 @@
     ta.blur();
     clearSelection(true);
     ta.remove();
-    if (ok) ok0(); else showCopyBox('复制下面这段发给朋友', text);
+    return ok;
   }
+  // 「拱猪号」点一下复制（gongzhu-id-pv.js、gongzhu-acct-pv.js）：真复制上了才打勾；复制不了就摆出来让人长按。以前不管成没成都打勾（2026-12-26 刁钻测试）
+  window.GZ_COPY = async (text, title, done) => { if (await copyRaw(text)) done(); else showCopyBox(title, text); };
 
   /* 房间规则：大厅里不再摆规则，全收在这一页。
    * 房主（大厅里）= 编辑，攒好一次「保存」才发出去（其他人只收到一次通知）；

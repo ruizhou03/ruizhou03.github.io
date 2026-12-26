@@ -197,7 +197,7 @@
         </div>
         <div class="sa-field" id="sa-code-field" hidden>
           <label for="sa-code">邮件验证码</label>
-          <input type="text" id="sa-code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}" placeholder="邮件里的数字">
+          <input type="text" id="sa-code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,8}" placeholder="邮件里的数字">
         </div>
         <button type="submit" class="sa-submit" id="sa-submit">发送验证码</button>
         <button type="button" class="sa-resend" id="sa-resend" hidden>重新发送验证码</button>
@@ -274,6 +274,9 @@
   var ERRORS = {
     invalid_email: '请输入有效邮箱',
     invalid_or_expired_code: '验证码不正确或已过期，请检查最新邮件后重试',
+    send_limited: '发送次数过多，请 {n} 分钟后再试',
+    code_locked: '输错次数过多，请 {n} 分钟后再试',
+    too_many: '登录次数过多，请 {n} 分钟后再试',
     email_delivery_failed: '邮件暂时发送失败，请稍后重试',
     login_required: '请先登录',
     session_invalid: '请先登录',
@@ -286,6 +289,8 @@
     google_email_mismatch: 'Google 邮箱与当前账号邮箱不一致。',
     google_email_changed: 'Google 邮箱发生变化，请联系站长确认。',
   };
+
+  function errText(r) { return (ERRORS[r.error] || '').replace('{n}', r.wait || 15); }
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -316,7 +321,7 @@
       close(); return;
     }
     setLoading(false);
-    setMessage(ERRORS[r.error] || (r.error === 'network' ? '网络不太顺，再试一次' : '出错了，再试一次'));
+    setMessage(errText(r) || (r.error === 'network' ? '网络不太顺，再试一次' : '出错了，再试一次'));
   });
 
   resendBtn.addEventListener('click', async function () {
@@ -327,9 +332,19 @@
     resendBtn.disabled = false; setLoading(false);
     if (r.ok) codeEl.value = '';
     setMessage(r.ok ? '如果地址可用，新的验证码邮件已发送。' :
-      (ERRORS[r.error] || (r.error === 'network' ? '网络不太顺，再试一次' : '发送失败，再试一次')), r.ok);
+      (errText(r) || (r.error === 'network' ? '网络不太顺，再试一次' : '发送失败，再试一次')), r.ok);
   });
-  codeEl.addEventListener('input', function () { codeEl.value = codeEl.value.replace(/\D/g, '').slice(0, 8); });
+  // 中文输入法的全角字母、数字、＠、句号都换成半角：不然邮箱发不出去也没有提示，验证码贴进来是空的（2026-12-26 刁钻测试）
+  function half(v) { return v.replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[\u3002\uFF61]/g, '.').replace(/\s+/g, ''); }
+  function halfEmail(e) { if (e.isComposing) return; var v = half(emailEl.value); if (v !== emailEl.value) emailEl.value = v; }
+  ['input', 'compositionend', 'change'].forEach(function (k) { emailEl.addEventListener(k, halfEmail); });
+  // 验证码常常连着字一起贴（「验证码：123456」「…是 123456，10 分钟内有效」）：挑出那 6 位数字。那格别写 maxlength，不然浏览器先从前头截断，截掉的正是后面的数字
+  codeEl.addEventListener('input', function () {
+    var v = codeEl.value.replace(/[\uFF10-\uFF19]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); });
+    var m = /\d{6,8}/.exec(v) || /\d{6,8}/.exec(half(v).replace(/-/g, ''));
+    v = m ? m[0] : v.replace(/\D/g, '').slice(0, 8);
+    if (v !== codeEl.value) codeEl.value = v;
+  });
 
   // ── 导航入口渲染 ──
   var slot = document.getElementById('auth-slot');
@@ -513,7 +528,7 @@
             setLoading(false);
             errorEl.textContent = r.error === 'google_not_configured'
               ? 'Google 登录暂未开启'
-              : (ERRORS[r.error] || (r.error === 'network' ? '网络不太顺，再试一次' : 'Google 登录或验证失败'));
+              : (errText(r) || (r.error === 'network' ? '网络不太顺，再试一次' : 'Google 登录或验证失败'));
           }
         },
       });

@@ -10927,6 +10927,24 @@
       print(60, 64, 0.38, 70, 0.85) + print(70, 56, 0.36, 60, 0.65) + print(79, 47, 0.34, 55, 0.45) + print(87, 37, 0.32, 50, 0.28) +
       '<path d="M70 18a10 10 0 1 0 8 15 7.5 7.5 0 1 1 -8 -15Z" fill="' + GOLDc + '" opacity=".9"/></svg>';
   }
+  /* 邀请朋友：手机上先开系统的分享面板，没有就复制链接。→ shared 分享了 / cancel 自己关掉了面板 / copied / fail
+   * 2026-12-26 刁钻测试：以前自己把分享面板关掉也说「复制不了」；部分微信里剪贴板接口用不了，退回 execCommand（照拱猪） */
+  async function sendInvite(url, code) {
+    if (navigator.share && /Mobi|Android|iPhone/.test(navigator.userAgent)) {
+      try { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code }), url }); return 'shared'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+    }
+    try { await navigator.clipboard.writeText(url); return 'copied'; } catch (_) { /* 往下试 */ }
+    const ta = document.createElement('textarea');
+    ta.value = url; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta); ta.select();
+    try { ta.setSelectionRange(0, url.length); } catch (_) { /* iPhone 上 select() 不一定选全 */ }
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) { /* */ }
+    ta.blur(); ta.remove();
+    return ok ? 'copied' : 'fail';
+  }
   function showInvite() {
     if (!online) return;
     const url = NET.inviteUrl(online.code);
@@ -10938,7 +10956,8 @@
       d.querySelector('[data-ok]').addEventListener('click', closeDialog);
       d.querySelector('[data-copy]').addEventListener('click', async (ev) => {
         const b = ev.currentTarget;
-        try { if (navigator.share && /Mobi|Android|iPhone/.test(navigator.userAgent)) { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code: online.code }), url }); return; } await navigator.clipboard.writeText(url); b.textContent = T('ui.invite.copied', '复制好了'); } catch (_) { b.textContent = T('ui.invite.longPress', '长按上面的链接复制'); }
+        const r = await sendInvite(url, online.code);
+        if (r === 'copied') b.textContent = T('ui.invite.copied', '复制好了'); else if (r === 'fail') b.textContent = T('ui.invite.longPress', '长按上面的链接复制');
       });
     });
   }
@@ -11501,7 +11520,7 @@
     if (b.dataset.l === 'chat') { if (social && socialOk()) { social.openChat(b); popTail(b); } return; }
     if (b.dataset.l === 'copy') {
       const url = NET.inviteUrl(st.code);
-      (async () => { try { if (navigator.share && /Mobi|Android|iPhone/.test(navigator.userAgent)) { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code: st.code }), url }); return; } await navigator.clipboard.writeText(url); toast(T('ui.invite.copiedLink', '链接复制好了'), 'link', 'good'); } catch (_) { toast(T('ui.invite.noCopy', '复制不了，点「二维码」让朋友扫'), 'link', 'bad'); } })();
+      sendInvite(url, st.code).then((r) => { if (r === 'copied') toast(T('ui.invite.copiedLink', '链接复制好了'), 'link', 'good'); else if (r === 'fail') toast(T('ui.invite.noCopy', '复制不了，点「二维码」让朋友扫'), 'link', 'bad'); });
       return;
     }
     if (b.dataset.l === 'leave') { leaveOnline(true); return; }
