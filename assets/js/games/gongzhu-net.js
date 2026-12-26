@@ -158,17 +158,18 @@
     if (mine.length) writeLeaves(all.filter((x) => x.code !== code));
     return mine;
   }
-  function leave(code, token) {
+  // v = 点离开时手上的房间进度：网慢时「离开」还在路上、人又进来了，服务器看它比「刚坐回来」早就不算（2026-12-26 刁钻测试）
+  function leave(code, token, v) {
     if (!code || !token) return;
-    writeLeaves(readLeaves().filter((x) => x.token !== token).concat({ code, token, at: Date.now() }));
-    sendLeave(code, token);
+    writeLeaves(readLeaves().filter((x) => x.token !== token).concat(Object.assign({ code, token, at: Date.now() }, v ? { v } : {})));
+    sendLeave(code, token, v);
   }
-  async function sendLeave(code, token) {
+  async function sendLeave(code, token, v) {
     if (leaving.has(token)) return;
     leaving.add(token);
     const wanted = () => readLeaves().some((x) => x.token === token);   // 每次发之前重看：别的标签页可能已经又进了这个房间
     for (let i = 0; i < 20 && wanted(); i++) {
-      try { await request('POST', 'leave', { code, token, body: {}, timeoutMs: 12000, keep: true }); } catch (e) {
+      try { await request('POST', 'leave', { code, token, body: v ? { v } : {}, timeoutMs: 12000, keep: true }); } catch (e) {
         if (isNet(e) || e.status === 429) { await new Promise((r) => setTimeout(r, Math.min(20000, 800 * 2 ** i))); continue; }
       }
       writeLeaves(readLeaves().filter((x) => x.token !== token));   // 送到了，或者房间 / 凭证早就没了
@@ -176,7 +177,7 @@
     leaving.delete(token);
   }
   // but：这个房间先别补（正要进去的那个）
-  function flushLeaves(but) { readLeaves().forEach((x) => { if (x.code !== but) sendLeave(x.code, x.token); }); }
+  function flushLeaves(but) { readLeaves().forEach((x) => { if (x.code !== but) sendLeave(x.code, x.token, x.v); }); }
   window.addEventListener('online', () => flushLeaves());
   flushLeaves(new URLSearchParams(location.search).get('room'));
 
@@ -189,6 +190,15 @@
       try { localStorage.setItem('gs.did.v1', did); } catch (_) { /* ignore */ }
     }
     return did;
+  }
+
+  /* 从一段话里认出 4 位房号：前后带字、空格、标点、整条链接，或者全角数字都行；认不出回 ''（2026-12-26 刁钻测试） */
+  function roomCode(raw) {
+    const s = String(raw || '').replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    const m = /[?&]room=(\d{4})(?!\d)/.exec(s) || /(?:^|\D)(\d{4})(?!\d)/.exec(s);
+    if (m) return m[1];
+    const d = s.replace(/\D/g, '');
+    return d.length === 4 ? d : '';
   }
 
   function inviteUrl(code) {
@@ -211,14 +221,14 @@
   }
 
   window.GongzhuNet = {
-    BASE, message, isNet, readSession, writeSession, clearSession, deviceId, inviteUrl, leave,
+    BASE, message, isNet, readSession, writeSession, clearSession, deviceId, inviteUrl, leave, roomCode,
     // 建房 / 进房要过数据库、可能还赶上服务器冷启动：给 20 秒；牌桌上的动作只在内存里走：12 秒
     create: (nick, config) => request('POST', 'create', { body: Object.assign(mine(), { nick, deviceId: deviceId(), config }), timeoutMs: 20000 }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
     join: (code, nick, mode) => {
       const old = dropLeaves(code);   // 又要进这个房间：没送到的「离开」作废；没进成再放回去接着补
       return request('POST', 'join', { body: Object.assign(mine(), { code, nick, deviceId: deviceId(), mode: mode || 'play' }), timeoutMs: 20000 })
-        .catch((e) => { old.forEach((x) => leave(x.code, x.token)); throw e; });
+        .catch((e) => { old.forEach((x) => leave(x.code, x.token, x.v)); throw e; });
     },
     act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, timeoutMs: 12000 }),
     // 盘终房主直接再来一盘（= 回到房间 + 开始，座位和机器人不变；2026-11-22 新后端才有）。结算页的按钮等版式挑定后再接：onlineAct('again')

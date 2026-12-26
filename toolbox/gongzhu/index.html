@@ -36,7 +36,7 @@ body_class: gz-fullscreen
      这里最早就敲一下联机服务器的门：没人玩时它会睡着，醒来要两三秒，趁代码还在下就叫醒 -->
 <script>
 (function () {
-  if (!/[?&]room=\d{4}(?!\d)/.test(location.search) || /[?&]gzdirect=0/.test(location.search)) return;
+  if (!/[?&]room=(?:%20|\+)*\d{4}(?!\d)/.test(location.search) || /[?&]gzdirect=0/.test(location.search)) return;
   window.GZ_JOINING = true;   // 正往房间里走：账号那边的弹窗（登录接着玩 / 进度回来了…）先别弹，回到主页面再说。gongzhu.js 进了房间 / 进不去时清掉
   if (/(^|\.)ruizhou03\.com$/.test(location.hostname)) try { fetch('https://zircon-urge.fly.dev/api/gongzhu?action=ping', { mode: 'no-cors', cache: 'no-store' }).catch(function () {}); } catch (_) { /* */ }
 })();
