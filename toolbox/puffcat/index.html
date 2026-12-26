@@ -389,4 +389,6 @@ window.__zmLazyBrains = function () {
 <script src="/assets/js/games/zhamao-menu.js?v={{ site.time | date: '%s' }}"></script>
 <!-- 切换账号 / 退出确认 / 登录掉了提醒（2026-12-26 照拱猪迁来，?zmacct=0 关）：zhamao-acct.js；菜单「切换账号」有 ZhamaoSw 就开它的账号清单 -->
 <script src="/assets/js/games/zhamao-acct.js?v={{ site.time | date: '%s' }}"></script>
+<!-- 安卓手机按系统的「返回」：先收起最上面那层，不再直接退出整个游戏（2026-12-26 刁钻测试第十轮，和拱猪共用；?gzbk=0 不加载）。苹果不加载，原因见文件开头 -->
+<script>if (/Android|Harmony/i.test(navigator.userAgent) && !/[?&]gzbk=0/.test(location.search)) document.write('<script src="/assets/js/games-shell/back-key.js?v={{ site.time | date: '%s' }}"><\/script>');</script>
 <script>if (window.__zmBootGuard) window.__zmBootGuard.check();</script>
