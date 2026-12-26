@@ -377,8 +377,8 @@
     const qs = new URLSearchParams(root.location ? root.location.search : '');
     const PV = qs.get('gzstats') === 'a' ? 'a' : null;   // 直接打开战绩页（&demo=1 用演示数据）；乙丙两版 2026-12-15 已删
     const DEMO = !!PV && qs.get('demo') === '1';
-    // 组队的战绩和勋章：?gzts=b 预览（这次打开网页一直有效），?gzts=0 关。记录本身和任务不受这个开关管
-    const TV = (() => { const q = qs.get('gzts'); try { if (q) root.sessionStorage.setItem('gzts.pv', q); return (q || root.sessionStorage.getItem('gzts.pv')) === 'b'; } catch (_) { return q === 'b'; } })();
+    // 组队的战绩和勋章（2026-12-25 用户说上线，默认开）：?gzts=0 关，这次打开网页一直有效。记录本身和任务不受这个开关管
+    const TV = (() => { const q = qs.get('gzts'); try { if (q) root.sessionStorage.setItem('gzts.pv', q); return (q || root.sessionStorage.getItem('gzts.pv')) !== '0'; } catch (_) { return q !== '0'; } })();
     const read = () => { try { return normalize(JSON.parse(root.localStorage.getItem(KEY) || 'null')); } catch (_) { return empty(); } };
     const write = (s) => { try { root.localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* 无痕模式：不记也能玩 */ } };
     function soloId(key) {
