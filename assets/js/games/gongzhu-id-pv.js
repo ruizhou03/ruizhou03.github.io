@@ -437,15 +437,17 @@
     }
     // 邮箱那栏发完码后底部键「验证并登录」→ 游戏里叫「登录」（绑定时叫「绑定」）
     const sb = $('sa-submit');
+    const sbText = () => { const t = sb.textContent, want = card.classList.contains('gzid-bind') ? '绑定' : card.classList.contains('gzid-reset') ? '下一步' : '登录'; if (t === '验证并登录' || ((t === '登录' || t === '绑定' || t === '下一步') && t !== want)) sb.textContent = want; };
     if (sb && !sb.dataset.gzid) {
       sb.dataset.gzid = '1';
-      new MutationObserver(() => { const t = sb.textContent, want = card.classList.contains('gzid-bind') ? '绑定' : card.classList.contains('gzid-reset') ? '下一步' : '登录'; if (t === '验证并登录' || ((t === '登录' || t === '绑定' || t === '下一步') && t !== want)) sb.textContent = want; }).observe(sb, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(sbText).observe(sb, { childList: true, characterData: true, subtree: true });
     }
     sw.hidden = mode !== 'in';
     if (!keepTitle) title.textContent = mode === 'bind' ? '绑定邮箱' : mode === 'reset' ? '验证邮箱' : '登录';
     card.classList.toggle('gzid-bind', mode === 'bind'); card.classList.toggle('gzid-reset', mode === 'reset');
     if (gw) gw.classList.toggle('gzid-hide', mode === 'reset');   // 找回密码只认绑着的那个邮箱，不出 Google
-    show(mode === 'in' ? tab : 'mail');
+    if (sb) sbText();
+    show(mode === 'in' && $('sa-code-field').hidden ? tab : 'mail');   // 码寄出去了、页面被重开过：直接停在填码那一步（auth.js sentTo）
   }
   // 登录框关掉后复原（别的地方打开时是原来的样子）
   function watchBox() {

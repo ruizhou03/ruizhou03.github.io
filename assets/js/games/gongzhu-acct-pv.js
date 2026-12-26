@@ -731,6 +731,7 @@
     edit.addEventListener('click', () => {
       const v = mail.value, t = $('sa-title').textContent;
       clearInterval(cdT);
+      if (Auth().sentTo) Auth().sentTo(false);   // 要换邮箱：别又停回给原来那个填码
       login(true);
       $('sa-title').textContent = t;   // login() 会把标题写回「注册 / 登录账号」：绑定邮箱 / 重新登录时照旧
       mail.value = v; mail.classList.remove('is-bad'); code.classList.remove('is-bad');
@@ -739,7 +740,8 @@
     const place = () => { const tgt = cf.hidden ? ef : cf; if (er.previousElementSibling !== tgt) tgt.after(er); };
     const countdown = () => {
       clearInterval(cdT);
-      let n = 60;
+      const s = Auth().sentTo && Auth().sentTo();
+      let n = s ? Math.max(0, Math.ceil(60 - s.ago)) : 60;   // 去看码时页面被重开、接着填的：从寄的那一刻算
       const tick = () => { if (n <= 0) { clearInterval(cdT); rs.disabled = false; rs.textContent = '重新发送'; return; } rs.disabled = true; rs.textContent = n + ' 秒后重发'; n--; };
       tick(); cdT = setInterval(tick, 1000);
     };
@@ -787,6 +789,7 @@
     }).observe(ld, { attributes: true, attributeFilter: ['hidden'] });
     [code, mail].forEach((x) => x.addEventListener('input', () => x.classList.remove('is-bad')));
     place();
+    if (!cf.hidden) { edit.hidden = false; const t = er.textContent; er.textContent = ''; er.textContent = t; }   // 一打开就停在填码那一步（去看码时页面被重开过）：上面几样补做一遍
   }
 
   /* 登录掉了、本机这份还是那个账号的进度：不管从哪个入口点的登录（提醒登录、绑定邮箱、头像…），都走「重新登录」。
