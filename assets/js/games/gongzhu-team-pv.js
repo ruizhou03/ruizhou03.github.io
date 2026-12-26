@@ -28,7 +28,7 @@
   const TM = '#2f5d8a', TM_D = '#234a70', TM_L = '#e6eef5';   // 我方：和百变小咪组队的第一队同一个蓝
   const TO = '#c7772e', TO_D = '#94521a', TO_L = '#fdeedb';   // 对方：和百变小咪组队里的橙同一个。红绿是分数的正负，金是会员和冠军，都不能用；小字用深的那个才看得清
 
-  const BG = ['#93b5da', '#f0bf85'];   // 头像底色：两队的浅一档。比百变小咪的蓝深一点，云朵、浅蓝小机器人才不会融进去
+  const BG = ['#9fb5ce', '#e6c7a4'];   // 头像底色：两队的浅一档、压低饱和度（用户嫌艳）。蓝别再提亮，云朵、浅蓝小机器人会融进去
 
   const css = document.createElement('style');
   css.textContent = `
