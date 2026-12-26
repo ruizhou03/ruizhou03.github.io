@@ -507,7 +507,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .is-tutorial .gz-skip { visibility: visible; }
 /* 不在教程里时「跳过教程」不占位，局数不折行 */
 .gz-table:not(.is-tutorial) .gz-skip { display: none; }
-.gz-round-no { white-space: nowrap; }
+.gz-round-no { white-space: nowrap; font-variant-numeric: lining-nums; }
 @media (max-width: 400px) {
   .gz-tools { gap: 6px; }
   .gz-tool { width: 36px; height: 36px; }
@@ -733,7 +733,7 @@ html.gzbot-b .gz-lobby-seat.is-pending .gz-avatar, html.gzbot-b .gz-lobby-seat.i
 .gz-lobby[hidden] { display: none; }
 .gz-lobby-code { display: flex; align-items: baseline; gap: 10px; }
 .gz-lobby-code span { font-size: 13px; color: var(--gz-ink-mute); letter-spacing: 0.1em; }
-.gz-lobby-code b { font-family: var(--gz-num-font, inherit); font-size: 40px; letter-spacing: 0.16em; line-height: 1; }
+.gz-lobby-code b { font-family: var(--gz-num-font, inherit); font-variant-numeric: lining-nums; font-size: 40px; letter-spacing: 0.16em; line-height: 1; }
 .gz-lobby-links { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .gz-lobby-links .gz-btn[hidden] { display: none; }
 /* 房间规则只读清单：一行一条；房主改过的那几行淡金底 + 小字写原来是什么 */
@@ -898,7 +898,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-menu-ic { grid-column: 1; grid-row: 1; width: 22px; height: 22px;
   fill: none; stroke: var(--gz-ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .gz-menu hr { border: 0; border-top: 1px solid rgba(29, 27, 24, 0.14); margin: 4px 8px; }
-.gz-menu-head { font-size: 12px; color: var(--gz-ink-mute); padding: 6px 10px 2px; letter-spacing: 0.06em; }
+.gz-menu-head { font-variant-numeric: lining-nums; font-size: 12px; color: var(--gz-ink-mute); padding: 6px 10px 2px; letter-spacing: 0.06em; }
 
 .gz-face-ha { display: none; }
 .gz-card.is-exposed .gz-face-ha { display: flex; }

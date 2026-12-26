@@ -64,7 +64,7 @@
    * 跨域时浏览器每个请求都先发一个 OPTIONS 问服务器（网址里 rtt / since 每次都变，预检结果也缓存不上）——每出一张牌、每条长轮询都白多一个来回。
    * 现在 POST 标 text/plain（服务器照样按 JSON 读）、token 放网址 ?tk=，就是浏览器眼里的「简单请求」，直接发。
    * 老服务器只认 Authorization 头：对时（ping）回 tk:1 才说明服务器认网址里的 token，在那之前照旧带头 */
-  let tkOk = false, tkAsked = false;
+  let tkOk = false, tkAsked = false, teamOk = false;   // teamOk：服务器认「组队」的房间（ping 回 tm: 1），认了才开得出来
   /* 超时（timeoutMs）：以前动作请求没有时限，线路卡住时一直挂着、点了没反应也不报错。到点就丢掉，按「网络出了点问题」报出来。
    * 长轮询不设（它本来就要挂着等，卡没卡由牌桌那边的对时判断） */
   async function request(method, action, { code, token, body, query, signal, timed, timeoutMs, keep } = {}) {
@@ -122,6 +122,7 @@
       const j = await res.json();
       if (!j || !j.serverNow) return false;
       if (j.tk) tkOk = true;
+      teamOk = !!j.tm;
       noteRtt(performance.now() - t0);
       return j;
     } catch (_) { return null; } finally { clearTimeout(timer); }
@@ -224,6 +225,7 @@
     again: (code, token) => request('POST', 'again', { code, token, timed: true, timeoutMs: 12000 }),
     rtt,
     ping,
+    teamOk: () => teamOk,
     // 叫醒服务器：fly 机器没人用时会停掉，冷启动 2–3 秒；点开「联机」就先随便敲一下门，等真建房 / 进房时它已经醒了
     // 用 ping 敲（不碰数据库），顺便问到服务器认不认网址里的 token
     warm: () => { tkAsked = true; return ping(); },
