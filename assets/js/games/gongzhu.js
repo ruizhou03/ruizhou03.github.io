@@ -2854,11 +2854,13 @@
   }
   function turnSec() { if (GZTIME && !(match && match.online)) return 0; return match && match.turnSec != null ? match.turnSec | 0 : settings.turnSec | 0; }
   function botTiers() { return [1, 2, 3].map(seatTier).filter(Boolean); }
-  // 替人出牌的机器人：取场上机器人里最强的一档；场上没有机器人就按「普通」
+  // 单机替我出牌的机器人：场上最强的那一档，但最多「普通」；场上没有机器人也按「普通」。
+  // 以前高手场是高手替我打，点一下头像放着不管，6 局一盘平均白赚约 940 猪币（2026-12-26 用户定：换成普通）。联机的代打在服务器上，不走这里
   function takeoverTier(tiers) {
+    const top = TIER_ORDER.indexOf('normal');
     let best = -1;
     for (const t of tiers) best = Math.max(best, TIER_ORDER.indexOf(t));
-    return best < 0 ? 'normal' : TIER_ORDER[best];
+    return TIER_ORDER[best < 0 ? top : Math.min(best, top)];
   }
 
   function onMyTimeout() {
