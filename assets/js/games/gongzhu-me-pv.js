@@ -1357,6 +1357,14 @@
       p.classList.remove('is-on');
       setTimeout(() => p.remove(), 340);
     }
+    // 电脑上按 Esc：和商店、战绩那些整页一样，等于点左上角返回。上面还盖着弹窗 / 别的页就不管（2026-12-26 排查：只有签到、任务两页没反应）
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !panel) return;
+      const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      if (!h || h.closest('.gzmp') !== panel || panel.querySelector('.gzmp-mask, .gz-notice')) return;
+      e.stopPropagation();
+      if (pop) hidePop(); else panel.querySelector('.gzmp-x').click();
+    }, true);
     // 往下滑看不见第一格的积分了：顶栏中间冒出积分小胶囊（照猫咪档案）
     function watchBal() {
       if (io) io.disconnect();
