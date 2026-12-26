@@ -284,7 +284,10 @@
 
   /* 把服务器那份写回本机：本机要备份的键全换成服务器的，然后刷新页面（各模块打开时才读存档） */
   const LOOP = 'gzacct.loop';
-  function apply(data, flash, m, pre) {   // pre：存档写好、刷新之前还要一起换掉的东西（切换账号：会话、设备号）
+  // 还能再存 n 个字吗：登录凭证这些写不进去时没有声音，换之前先试一下（2026-12-26 测试查出：空间快满时会话只存进去一半）
+  function fits(n) { const k = 'gzacct.room'; ls.set(k, 'x'.repeat(n)); const ok = ls.get(k) != null; ls.del(k); return ok; }
+  function tellFull() { state.err = true; if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }
+  function apply(data, flash, m, pre, need) {   // pre：存档写好、刷新之前还要一起换掉的东西（切换账号：会话、设备号）；need：pre 要另外多存多少字
     // 换上 → 刷新 → 又要换：一分钟里转了 6 次就停下（存不进去 / 出了没料到的情况），别让页面一直闪
     let lp = [];
     try { lp = J(sessionStorage.getItem(LOOP), []).filter((t) => Date.now() - t < 60000); } catch (_) { /* */ }
@@ -296,12 +299,11 @@
     const nk = data[NICK] || profNick(data);   // 2026-12-18：老存档没有 gz.nick.v1 时用档案里的名字，免得留着本机的「游客xxxxxx」
     Object.keys(keep).forEach((k) => { if (!(k in want)) ls.del(k); });
     Object.keys(want).forEach((k) => ls.set(k, want[k]));
-    if (Object.keys(want).some((k) => ls.get(k) !== want[k])) {   // 手机存满了，写不全：原样退回，不能留半份
+    if (Object.keys(want).some((k) => ls.get(k) !== want[k]) || !fits(pre ? 9000 + (need || 0) : 600)) {   // 手机存满了，写不全：原样退回，不能留半份
       Object.keys(want).forEach((k) => ls.del(k));
       Object.keys(keep).forEach((k) => ls.set(k, keep[k]));
       if (nick0) ls.set('gs.nick.v1', nick0);
-      state.err = true;
-      if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' });
+      tellFull();
       return;
     }
     if (nk) { ls.set('gs.nick.v1', nk); ls.set(NICK, nk); }
@@ -401,7 +403,11 @@
     /* 2026-12-22 模拟查出：共用一台手机，A 的登录过期后 B 在这里登录，A 的进度被并进 B 的账号 →
      * 本机是另一个账号的进度：换成 B 自己的（没有就从新号开始）；A 没存上的那几盘留在本机，A 登回来再接上 */
     if (isAcct && m.owner && m.owner.startsWith('a:') && m.owner !== o) {
-      if (!fresh(local) && h !== m.hash) ls.set(HOLD, JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local }));
+      if (!fresh(local) && h !== m.hash) {
+        const hold = JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local });
+        ls.set(HOLD, hold);
+        if (ls.get(HOLD) !== hold) { tellFull(); return; }   // 留不下：先不换，不能把 A 的几盘丢了
+      }
       if (SWON) { const pf = J(local['gz.profile.v1'], {}); putList(upsert(swList(), { o: m.owner, gid: local[GID] || '', nick: local[NICK] || pf.nick || '', av: pf.avatar || '' })); }
       setMig('0');
       if (sv && sv.data) return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
@@ -1064,7 +1070,7 @@
     if (!j || !j.ok || j.same) return false;
     if (j.did && j.did === did()) return false;   // 就是本机自己
     if (j.did) { ls.set('gs.did.v1', j.did); setMeta({}); return true; }   // 游客：用那边的设备号，sync 会把它的备份拉下来
-    if (j.token && Auth() && Auth().useSession) { await Auth().useSession(j); return true; }
+    if (j.token && Auth() && Auth().useSession) { const x = await Auth().useSession(j); return !(x && x.error === 'storage_full'); }
     return false;
   }
   function askSame(n, go) {   // 回 go() 的结果；「不是我」回 null
@@ -1489,9 +1495,10 @@
     try { sessionStorage.removeItem(LOOP); } catch (_) { /* */ }
     clearTimeout(timer); timer = 0; clearTimeout(syncT); firstDirty = 0;
     ls.set(SWAP, String(Date.now()));   // 另开着的标签页：看到就停手、刷新
+    const hold = was && hashOf(local) !== m0.hash ? JSON.stringify({ owner: was, rev: m0.rev, hash: m0.hash, pk: m0.pk, sent: m0.sent, data: local }) : '';
     apply(data, null, m1, () => {
       if (useH) ls.del(HOLD);
-      if (was && hashOf(local) !== m0.hash) ls.set(HOLD, JSON.stringify({ owner: was, rev: m0.rev, hash: m0.hash, pk: m0.pk, sent: m0.sent, data: local }));   // 过期那个账号没存上的几盘：他登回来再接上
+      if (hold) ls.set(HOLD, hold);   // 过期那个账号没存上的几盘：他登回来再接上
       [MV, HT, 'gzacct.granted', SHADOW].forEach((k) => ls.del(k));
       try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
       document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';
@@ -1503,7 +1510,7 @@
       const nk = data[NICK] || profNick(data) || nick; if (nk) ls.set('gs.nick.v1', nk);
       memoSet(isA ? 'a' : 'd.' + id);
       try { sessionStorage.setItem('gzacct.swok', '1'); } catch (_) { /* */ }
-    });
+    }, hold.length);
     return frozen ? 'ok' : 'net';   // 手机存满了，写不进去：原样没动
   }
   // 从清单里移除：账号的凭证顺手吊销

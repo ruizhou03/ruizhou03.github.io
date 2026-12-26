@@ -213,7 +213,7 @@
       if (r.s !== 200 || !r.j.ok) { say(why(r)); return; }
       const first = pwGift();
       if (first) set(PWG, String(Date.now()));
-      if (r.j.token && Auth() && Auth().useSession) await Auth().useSession(r.j);   // 游客：服务器新开了只有拱猪号 + 密码的账号，进度照「注册新号」整份搬进去
+      if (r.j.token && Auth() && Auth().useSession) { if (noRoom(await Auth().useSession(r.j))) { close(m); return; } }   // 游客：服务器新开了只有拱猪号 + 密码的账号，进度照「注册新号」整份搬进去
       else if (r.j.user) setUser(r.j.user);
       // 这个拱猪号已被自己的另一个账号占着（微信、浏览器各用一个邮箱登录过）：服务器给换了新号，跟着改存档，再告诉玩家
       const ng = !r.j.token && r.j.user && String(r.j.user.gzgid || ''), moved = /^[1-9]\d{6}$/.test(ng || '') && ng !== gid;
@@ -278,6 +278,12 @@
   }
 
   const PW_ERR = { pw_short: '密码需至少 6 位', pw_letter: '密码需包含字母', pw_long: '密码最多 64 位', gid_has_account: '这个拱猪号已有账号，请直接登录', gid_taken: '这个拱猪号已有账号，请直接登录', gid_not_yours: '网络不可用，请稍后再试', bad_old: '原密码错误', bad_gid: '网络不可用，请稍后再试' };
+  // 手机空间满了，登录没存下来（auth.js hasRoom）：说一声，返回 true
+  function noRoom(r) {
+    if (!r || r.error !== 'storage_full') return false;
+    if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能登录', note: '手机空间不足' });
+    return true;
+  }
   // bare：不带这台设备的登录凭证，服务器就不用先查一遍它还算不算数
   async function authApi(action, body, retried, bare) {
     const h = { 'Content-Type': 'application/json' }, A = Auth(), t = !bare && A && A.getToken && A.getToken(), d = get('gs.did.v1');
@@ -384,7 +390,7 @@
           if (r.s === 200 && r.j.token && Auth() && Auth().useSession) {
             const ov = document.getElementById('sa-overlay'); if (ov) ov.classList.remove('open');
             pw.value = '';
-            await Auth().useSession(r.j);
+            noRoom(await Auth().useSession(r.j));
             return;
           }
           // 号不存在 / 没设过密码 / 密码错都报同一句
