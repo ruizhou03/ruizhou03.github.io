@@ -8760,6 +8760,7 @@
         ? (lonely ? '等朋友进来' : missing > 0 ? '还差 ' + missing + ' 人' : '人齐了，可以开始')
         : '等房主开始');
     if (HOME_B) lobbyChips(box, st, host);
+    seatDlgCheck(st);
     guestRulesCheck(st);
     if (hostPv) hostPv.lobby(st);
     if (rimPv) { rimPv.lobby(st); rimPv.sync(); }
@@ -9027,7 +9028,8 @@
         (d) => {
           if (DLG_B) d.classList.add('is-cf');
           d.querySelector('[data-close]').addEventListener('click', closeDialog);
-          d.querySelector('[data-act="sit"]').addEventListener('click', (e) => { const b = e.currentTarget; watchSit(s, b).then(() => { if (b.isConnected) closeDialog(); }); });
+          const q = seatFollow(d, s, p);
+          d.querySelector('[data-act="sit"]').addEventListener('click', (e) => { const b = e.currentTarget; watchSit(q.s, b).then(() => { if (b.isConnected) closeDialog(); }); });
         });
       return;
     }
@@ -9091,8 +9093,7 @@
     const tiles = (attr, cur) => '<div class="gz-dl-bots" role="group">' + TIER_ORDER.map((k) =>
       '<button type="button" class="gz-dl-bot" ' + attr + '="' + k + '" aria-pressed="' + (cur === k) + '"><span class="gz-avatar is-bot"><span class="gz-av-face">' + tierFace(k) + '</span></span>' +
       '<b>' + TIER_LABELS[k] + '</b></button>').join('') + '</div>';
-    const dyed = (h) => (TM && online.st.config.team ? TM.dress(h, loc(s) % 2) : h);   // 组队：这个位子是哪一队就是哪种底色
-    const who = (q) => '<div class="gz-dl-who"><span class="gz-avatar' + (q.isAi ? ' is-bot' : '') + '"><span class="gz-av-face">' + dyed(faceHtml(avatarOf(q))) + '</span></span></div>';
+    const who = (q) => '<div class="gz-dl-who"><span class="gz-avatar' + (q.isAi ? ' is-bot' : '') + '"><span class="gz-av-face">' + seatFace(q) + '</span></span></div>';
     const cancel = seatBtn('data-close', 'x', '取消');
     let html = '';
     if (!p) {
@@ -9109,18 +9110,41 @@
     } else return;
     openDialog(html, (d) => {
       d.classList.add('is-cf', 'is-seat');
+      const q = seatFollow(d, s, p);
       d.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeDialog));
       d.querySelectorAll('[data-ai]').forEach((b) => b.addEventListener('click', () => { closeDialog(); lobbyOp('add_ai', { seat: s, level: b.dataset.ai }); }));
       d.querySelectorAll('[data-set-ai]').forEach((b) => b.addEventListener('click', () => {
         d.querySelectorAll('[data-set-ai]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        lobbyOp('set_ai', { seat: s, level: b.dataset.setAi });
+        lobbyOp('set_ai', { seat: q.s, level: b.dataset.setAi });
       }));
       d.querySelectorAll('[data-seat-act]').forEach((b) => b.addEventListener('click', () => {
         const a = b.dataset.seatAct;
-        if (a === 'remove') { closeDialog(); lobbyOp('remove_ai', { seat: s }); return; }
-        POP.wait(b, () => (a === 'kick' ? lobbyOp('kick', { pid: p.id }) : lobbyOp('sit', { seat: s }))).then(() => { if (b.isConnected) closeDialog(); });
+        if (a === 'remove') { closeDialog(); lobbyOp('remove_ai', { seat: q.s }); return; }
+        POP.wait(b, () => (a === 'kick' ? lobbyOp('kick', { pid: p.id }) : lobbyOp('sit', { seat: q.s }))).then(() => { if (b.isConnected) closeDialog(); });
       }));
     });
+  }
+  // 组队：头像按他坐的那个位子上队色
+  function seatFace(p) {
+    const h = faceHtml(avatarOf(p));
+    return TM && online.st.config.team ? TM.dress(h, loc(p.seat) % 2) : h;
+  }
+  /* 点开某个位子的弹窗后，大家还在换座、进出。弹窗说的是人，不是位子（2026-12-26 刁钻测试）：
+   *  · 他换了座：跟着他走，「移除」「换座」用他现在的位子（以前按老位子发，点了什么都不发生）；
+   *  · 他走了，或者空位被人坐了：弹窗收掉，不让人对着已经不在的人点「请离开」 */
+  let seatDlg = null;
+  function seatFollow(d, s, p) { return (seatDlg = { el: d.firstElementChild, d, s, id: p ? p.id : '' }); }
+  function seatDlgCheck(st) {
+    const q = seatDlg;
+    if (!q) return;
+    if (!q.el || !q.el.isConnected || els.mask.hidden) { seatDlg = null; return; }
+    let p = st.players.find((x) => x.id === q.id);
+    if (!p && q.id.startsWith('pending_')) { p = st.players.find((x) => x.seat === q.s && x.isAi); if (p) q.id = p.id; }   // 刚加的机器人落座了，编号换成正式的
+    if (q.id ? !p : st.players.some((x) => x.seat === q.s)) { seatDlg = null; closeDialog(); return; }
+    if (!p || p.seat === q.s) return;
+    q.s = p.seat;
+    const f = q.d.querySelector('.gz-dl-who .gz-av-face');
+    if (f) f.innerHTML = seatFace(p);
   }
 
   // 剪贴板接口用不了（部分微信内置浏览器）：退回老办法 execCommand；再不行才弹框让人手动复制
