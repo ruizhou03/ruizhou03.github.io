@@ -5,10 +5,20 @@
  * 思源宋体截成只含游戏用字（scripts/zhamao-fonts.py，加了新字要重跑；tests/zhamao-fonts.test.js 查漏字）+ Gelasio 数字（Georgia 的开源替身）。
  * 放在每个字体列表最前面，苹果 / 安卓 / 电脑一个样；页面在字体到之前不显示游戏（index.html 开头），最多等 3 秒再退回系统字体。
  * 玩家自己打的字（昵称、聊天）里不在字表的字，逐字退回后面的系统宋体 / 思源宋体 CDN */
-@font-face { font-family: 'ZM Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-400.woff2?v=e5f04901fe') format('woff2'); }
-@font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=ee5cb39bb1') format('woff2'); }
+@font-face { font-family: 'ZM Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-400.woff2?v=04b9ac7a37') format('woff2'); }
+@font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=44d06438bb') format('woff2'); }
 @font-face { font-family: 'ZM Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
+/* 层级表（2026-12-26，拱猪经验 U4）：整页、弹窗、提示、飞行动画各在固定的一档，别再随手写 70 / 120 / 2147483000。
+ *   0–99   牌桌和局内，都在 .zm-app 里：封面 30（主页菜单在封面里）、飞牌 40、教程 41–44、局内弹窗 .zm-dialog-mask 50、勋章整页 58、新牌亮相 / 牌桌菜单 60、放大镜 70、墨字 90、连服务器 95。
+ *          .zm-app 是 position:fixed，浏览器把它当成独立的一层（z 算 0）：里面的数字只排局内先后，挂在 body 上的整页 / 弹窗永远盖在它上面
+ *   200    整页 --zmz-page：猫咪档案（含拆开的五页）、反馈、商店、广告。同一档里后开的盖住先开的（打开时挂到 body 最后）
+ *   300    弹窗 --zmz-pop：整页上的小窗——兑换码、小鱼干不够了、改名、挑道具；整页开着时局内弹窗（登录没成、网络卡等）连同 .zm-app 抬到这一档（.zm-app.is-over）
+ *   400    提示 --zmz-tip：挂在 body 上的提示（内测补鱼）；局内墨字跟着 .zm-app 走
+ *   500    飞行 --zmz-fly：小鱼干（zhamao-walletfx.js）、道具飞进牌桌、拖着的头像——飞的东西在所有弹窗之上
+ *   2000   站点登录框（_includes/auth.html，全站共用，不归这里管）
+ * 新加整页 / 弹窗照这张表取 var(--zmz-*)，JS 里注入的样式也写 var(--zmz-page, 200) 这样带兜底 */
+:root { --zmz-page: 200; --zmz-pop: 300; --zmz-tip: 400; --zmz-fly: 500; }
 body.zm-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
 /* 不许缩放（2026-11-13 用户：微信里误双击会放大）：只留上下左右滑动，双击放大、双指放大都关掉（视口和手势在页面开头也锁了）。
    touch-action 对子元素是「取交集」，挂在 html / body 上就管住整页；拖牌那几处自己写的 none 照样生效 */
@@ -427,6 +437,12 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 
 /* ───── 弹窗 ───── */
 .zm-dialog-mask { position: absolute; inset: 0; z-index: 50; background: rgba(29, 27, 24, 0.32); display: flex; align-items: center; justify-content: center; padding: 16px; }
+/* 整页开着时弹的局内弹窗（openDialog 量 pageUp，例如在档案里登录没成的那张卡）：.zm-app 是 fixed，自成一层，里面的 z-index 再大也在整页底下——
+   所以把整个 .zm-app 抬到弹窗那一档，只留弹窗和墨字，别的藏起来、底透明，透出底下的整页（后开的盖住先开的） */
+.zm-app.is-over { z-index: var(--zmz-pop, 300); background: transparent; pointer-events: none; }
+.zm-app.is-over > :not(.zm-dialog-mask):not(.zm-toast) { visibility: hidden; }
+.zm-app.is-over::after { display: none; }
+.zm-app.is-over > .zm-dialog-mask { pointer-events: auto; }
 .zm-dialog-mask[hidden] { display: none; }
 .zm-dialog {
   background: var(--zm-paper); border: 1px solid var(--zm-ink); border-radius: 14px; padding: 18px 18px 14px;
@@ -1250,7 +1266,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-seat-me > .zm-x { display: none; }
 .is-dragging { opacity: 0.35; }
 .is-drop .av, .is-drop .zm-av, .zm-lseat.is-drop { box-shadow: 0 0 0 3px var(--zm-gold), 0 0 0 7px rgba(201, 169, 110, 0.3) !important; }
-.zm-drag-ghost { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; border-radius: 50%; box-shadow: 0 10px 24px rgba(29, 27, 24, 0.3); transform: scale(1.12); animation: none !important; }
+.zm-drag-ghost { position: fixed; left: 0; top: 0; z-index: var(--zmz-fly, 500); pointer-events: none; border-radius: 50%; box-shadow: 0 10px 24px rgba(29, 27, 24, 0.3); transform: scale(1.12); animation: none !important; }
 .zm-edit-bar { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 6px; background: var(--zm-card); border: 1px solid rgba(29, 27, 24, 0.18); border-radius: 999px; box-shadow: 0 10px 28px rgba(29, 27, 24, 0.22); white-space: nowrap; max-width: calc(100vw - 16px); }
 .zm-edit-bar .zm-btn { padding: 7px 22px; min-height: 0; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .is-editing .zm-lseat .av, .zm-table.is-editing .zm-seat .zm-av { animation: none; } }
@@ -2542,3 +2558,14 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-rc-stub svg { width: 16px; height: 44px; fill: none; stroke: var(--zm-seal, #b4392c); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .zm-swipe:has(> .zm-room-card) .zm-swipe-clear { border-radius: 14px; }
 .zm-on-or.zm-rc-or[hidden] { display: none; }
+
+/* ───── 红数字（消息 / 可领提醒）统一样式（2026-12-26 用户：各处带数字的小红圈，数字都不在圆的视觉中心，要统一规范）─────
+ * 一个尺寸：18 高、最窄 18（一位数是正圆，两位数拉成胶囊）、12 号 ZM Num 粗体、朱红底白字、外面一圈 2.5 底色描边把它和下面的图标分开。
+ * ZM Num 的数字在行框里偏上约 1.25px（量过 1–9：字形中心比框中心高 0.1em），所以用 flex 居中再往下垫 0.23em，量下来上下差 < 0.3px。
+ * 新写的红数字直接用 .zm-badge；老的几处（菜单、左上胶囊、任务两栏）在这里一起对齐，位置还是各自定。前面加 body 是为了压过各文件自己注入的那份 */
+.zm-badge, body .zmmn-n, body .zmw-chip .zmw-dot.is-num, body .zmp .zb-tktabs i {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-width: 18px; width: auto; height: 18px; padding: .23em 5px 0; border-radius: 9px; border: 0;
+  background: #c9412f; color: #fffdf8; font: 700 12px/1 'ZM Num', 'ZM Serif', Georgia, serif; font-style: normal;
+  font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0; text-align: center; white-space: nowrap;
+}

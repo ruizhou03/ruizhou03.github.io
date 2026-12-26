@@ -294,7 +294,7 @@
 .zmw-tchip b{transition:color .2s}
 .zm-topleft.has-zmw .zm-title{display:none}
 .zmw-tchip.is-lift{position:relative;z-index:60}
-.zmw-tchip.is-fb{position:relative;z-index:90}
+.zmw-tchip.is-fb{position:relative;z-index:calc(var(--zmz-page,200) + 1)}
 .zmw-fbrw{display:inline-flex;align-items:center;gap:5px;padding:6px 12px 6px 9px;border-radius:999px;background:#fffdf8;border:1px solid rgba(29,27,24,.18);color:#3f7a52;font:700 16px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums;transition:opacity .4s;white-space:nowrap}
 .zmw-fbrw .zmw-fish{width:24px;height:15px}
 .zmw-fbrw .zmw-tick{width:15px;height:15px}
@@ -320,6 +320,15 @@
 .zmw-bdg{cursor:pointer;outline:none}
 .zmw-bdg .tap{font:500 13px/1 ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:rgba(255,253,248,.5);letter-spacing:.06em}
 .zmw-bdg .rw .zmw-tick{width:20px;height:20px}
+.zmw-bdg.is-pop{justify-content:center;cursor:default;background:rgba(29,27,24,.42);color:#1d1b18}
+.zmw-bdg.is-pop .zmw-bcard{z-index:1}
+.zmw-bdg.is-pop .art{width:auto;height:auto;display:block}
+.zmw-bdg.is-pop .art svg{width:100%;height:auto;filter:drop-shadow(0 6px 6px rgba(120,80,20,.25))}
+.zmw-bdg.is-pop h3{color:#1d1b18}
+.zmw-bdg.is-pop .how{margin:6px 0 0;color:#6a6358}
+.zmw-bdg.is-pop .steps{order:0;justify-content:center;margin:12px 0 0}
+.zmw-bdg.is-pop .steps svg{width:30px;height:30px;opacity:.3}.zmw-bdg.is-pop .steps .had svg{opacity:.6}
+.zmw-bdg.is-pop .rw{margin-top:12px;background:#eef3ea;font-size:20px}
 .zmw-bdg .cf{position:absolute;left:50%;top:40%;width:8px;height:14px;border-radius:2px;opacity:0;animation:zmwCf 1.5s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes zmwCf{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 @media (max-height:480px){.zmw-bdg{flex-direction:row;column-gap:28px}.zmw-bdg .txt{display:flex;flex-direction:column;align-items:center}.zmw-bdg .kick{order:0}.zmw-bdg .rw{margin-bottom:16px}.zmw-bdg .art{width:min(170px,50vh);height:min(170px,50vh)}}
@@ -327,7 +336,7 @@
 .zmw-chip b{transition:color .2s}
 .zmwfx-up{color:#3f7a52!important}.zmwfx-down{color:#b4392c!important}
 /* 小鱼干不够（2026-11-23 用户：余额不够不能直接开，弹窗说清楚，救济在弹窗里自己点） */
-.zmw-short-mask{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(29,27,24,.42);-webkit-tap-highlight-color:transparent}
+.zmw-short-mask{position:fixed;inset:0;z-index:var(--zmz-pop,300);display:grid;place-items:center;padding:20px;background:rgba(29,27,24,.42);-webkit-tap-highlight-color:transparent}
 .zmw-short{box-sizing:border-box;width:min(300px,100%);padding:22px 20px 18px;border:1.5px solid #1d1b18;border-radius:18px;background:#fffdf8;box-shadow:0 4px 0 #1d1b18;color:#1d1b18;text-align:center;font-family:ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
 .zmw-short .zmw-big{width:64px;height:40px;display:block;margin:0 auto 6px;transform:rotate(-14deg)}
 .zmw-short h3{margin:0 0 14px;font:700 19px/1.2 ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
@@ -456,8 +465,7 @@
   function animateIn(from, to) {
     const b = chip.querySelector('b'), fx = FX();
     if (to < from) { fx.roll(b, from, to, 560); return; }
-    const n = Math.min(6, 2 + Math.round(Math.log10(Math.max(10, to - from))));
-    fx.school(FISH, { x: innerWidth / 2, y: innerHeight * 0.72 }, chip, n, { spread: 90, gap: 90, dur: 820, lift: -60, onLand: () => fx.roll(b, from, to, 560) });
+    fx.gain(FISH, { x: innerWidth / 2, y: innerHeight * 0.72 }, chip, from, to, { nums: b, size: 30 });   // 加鱼统一一套（walletfx gain）
   }
   /* 交门票（2026-11-23 用户：门票不要「鱼 + 数字」的标签飘下来，就是鱼游下来）：
    * 几条小鱼从余额（主页面左上角 / 结算页的余额）游进要按的那个键（「开始」/「再来一局」），余额同时往下滚，放完才 resolve——调用方这时才真正开局。
@@ -521,6 +529,9 @@
         '<div class="zmw-acts"></div></div>';
       document.body.appendChild(mask);
       const acts = mask.querySelector('.zmw-acts'), balEl = mask.querySelector('[data-bal]');
+      // ?zmpop=b（2026-12-26 弹窗统一外壳）：坡上站一只捧着空碗的贪吃猫，阴天；凑够了天放晴。底下「取消 | 开始」并排
+      const PP = root.ZMPop && root.ZMPop.on ? root.ZMPop : null, card = mask.firstChild;
+      if (PP && root.ZhamaoArt) PP.dress(card, 'dim', { art: root.ZhamaoArt.roleFace('fat'), w: 176, dy: 10, pop: true });
       /* 左上角的余额提到蒙版上面（2026-12-04 用户：领救济时任务单不要收掉，数字加在左上角余额那里）：
        * 真的那枚在蒙版底下、够不着，照它的位置和样子在蒙版上再摆一枚一样的（主页面那枚 / 牌桌那枚，哪枚露着照哪枚）；鱼游进它、数字在它上面滚。
        * 关窗时它跟着蒙版一起撤，底下真的那枚当场对成同一个数。两枚都没露着（比如联机房间页）就照旧游进弹窗里的余额 */
@@ -543,7 +554,8 @@
       let done = false, got = false, gotFw = false;   // got：这次开着弹窗时领过救济
       const end = (ok) => { if (done) return; done = true; shortOpen = false; mask.remove(); if (real) real.style.visibility = ''; if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); } if (real && real === tchip && state && !held) setT(vb()); resolve(ok); };
       mask.addEventListener('click', (e) => { if (e.target === mask) end(false); });
-      const btn = (cls, html, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.addEventListener('click', () => fn(b)); acts.appendChild(b); return b; };
+      let row = null;   // ?zmpop=b：底下两颗键并排放进这一行
+      const btn = (cls, html, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.addEventListener('click', () => fn(b)); (row || acts).appendChild(b); return b; };
       /* 领（点下去就算领了，不等服务器——2026-11-28 用户：领完要马上变「已领取」、余额马上加、够了马上能开局，服务器在后台补）：
        * 本机先把余额加上、这一行记成领过（mark），按钮当场换成「已领取」，鱼从按钮游进上面的余额；放完就按本机的数重摆（够了 = 「开始」）。
        * 服务器回来：领成了 = 数一样；说「已经够了」（本机记的比服务器少）= 摆服务器的数，也够；说领完了 / 没连上 = 按服务器的摆回去 */
@@ -555,11 +567,12 @@
         const r0 = req();   // 记进待确认单（余额、「已领取」当场算数），请求同时发出
         // 鱼游进左上角的余额（没有就游进弹窗里的）；弹窗里「余额 / 门票」那枚跟着一起滚，两处始终同一个数
         const anim = fx && fxOn()
-          ? fx.school(FISH, b, top || balEl, Math.min(4, 2 + Math.round(Math.log10(amt) - 1)), { spread: 16, gap: 80, dur: 640, lift: top ? 30 : -40, size: 26, onLand: () => { if (topB) fx.roll(topB, from, from + amt, 480, { snd: false }); return fx.roll(numEl, from, from + amt, 480); } })
+          ? fx.gain(FISH, b, top || balEl, from, from + amt, { nums: [numEl, topB], kick: false })   // 加鱼统一一套（walletfx gain）：弹窗里那枚和左上角一起一截截滚
           : Promise.resolve().then(() => { numEl.textContent = fmt(from + amt); if (topB) topB.textContent = fmt(from + amt); });
         const em = document.createElement('em');
         em.textContent = label || T('ui.wallet.claimed', '已领取');
-        b.replaceWith(em);   // 鱼从按钮原来的位置游出（school 起飞时已经量好了位置）
+        b.replaceWith(em);   // 鱼从按钮原来的位置游出（gain 起飞时已经量好了位置）；按钮换成「已领取」，压一下弹起来的是它
+        if (fx && fxOn()) fx.kick(em);
         let off = false;   // 服务器没按本机记的发
         const r = r0.then((j) => { if (j && j.awarded === 0 && j.reason !== 'enough') off = true; }, () => { off = true; });
         // 门票 / 道具 / 联机准备等这笔落账再发；网断着在重发的话最多等 6 秒（不卡开局，票那边自己也会重试）
@@ -577,6 +590,7 @@
         mask.querySelector('.zmw-row').hidden = ok || !!top;
         if (top) top.querySelector('b').classList.toggle('zmw-low', !ok);
         mask.querySelector('h3').textContent = ok ? T('ui.wallet.enough', '开启新的一局！') : T('ui.wallet.short', '小鱼干不够了');   // 2026-12-04 用户：凑够了标题不收，换成一句提示
+        if (PP && card.classList.contains('zmps')) { card.classList.toggle('is-dim', !ok); card.classList.toggle('is-sun', ok); }
         // 2026-12-04 用户：凑够了任务单也留着（领过的那行写「已领取」），下面的「知道了」换成「开始」
         const list = document.createElement('div');
         list.className = 'zmw-tasks';
@@ -603,7 +617,12 @@
         // 对局获胜：钱不够本来就开不了局，「去赢一局」没意义——只在已经赢过、奖励还没领时出现，当场领（2026-11-28 用户）
         if (state.fw && state.fw.ready) task(T('ui.wallet.win', '对局获胜'), false, (b) => { gotFw = true; claim(b, state.fw.amount || 1000, () => claimFirstWin()); }, CLAIM);
         else if (gotFw) task(T('ui.wallet.win', '对局获胜'), CLAIMED);   // 这次刚领的：这一行留着
-        if (ok) { const go = btn('is-main', o.okLabel || T('ui.start', '开始'), () => end(true)); go.focus(); btn('is-plain', T('ui.cancel', '取消'), () => end(false)); }
+        if (PP && card.classList.contains('zmps')) {
+          row = document.createElement('div'); row.className = 'zmps-ra'; acts.appendChild(row);
+          if (ok) { btn('is-plain', T('ui.cancel', '取消'), () => end(false)); btn('is-main', o.okLabel || T('ui.start', '开始'), () => end(true)).focus(); }
+          else btn('is-plain', T('ui.ok', '知道了'), () => end(false));
+          row = null;
+        } else if (ok) { const go = btn('is-main', o.okLabel || T('ui.start', '开始'), () => end(true)); go.focus(); btn('is-plain', T('ui.cancel', '取消'), () => end(false)); }
         else btn('is-plain', T('ui.ok', '知道了'), () => end(false));
       }
       draw();
@@ -1186,8 +1205,9 @@
       setTimeout(() => {
         if (gen !== tGen) { res(); return; }
         const o = { spread: 24, gap: 80, dur: 760, lift: -50, size: 26 };
+        // 加：统一一套（walletfx gain，落一条滚一截）；扣：保持原来的飞法（拱猪 12-25 用户：扣钱别跟加钱一样快）
         const go = amt > 0
-          ? (rollNow && fx.roll(b, a, z, 1000), fx.school(FISH, from, tchip, n, Object.assign(o, rollNow ? {} : { onLand: () => fx.roll(b, a, z, 600) })))
+          ? fx.gain(FISH, from, tchip, a, z, { nums: b })
           : (fx.roll(b, a, z, 1000, { snd: 'fishloss' }), fx.school(FISH, tchip, from, n, Object.assign(o, { lift: 30, toPoint: center(from) })));
         go.then(() => setTimeout(done, 260));
       }, delay || 0);
@@ -1206,8 +1226,7 @@
     const b = from.querySelector('b'), a = tShown != null ? tShown : vb(), z = a + p;
     tGen++; tShown = z; held = false; syncTtl(addPend({ d: p, sync: true }, true));
     if (!fx || !fxOn()) { setT(z); return Promise.resolve(); }
-    fx.roll(b, a, z, 700);
-    return fx.school(FISH, btn, from, 3, { spread: 14, gap: 70, dur: 700, lift: -40, size: 26 }).then(() => { if (tShown === z) setT(z); });
+    return fx.gain(FISH, btn, from, a, z, { nums: b }).then(() => { if (tShown === z) setT(z); });   // 退门票 = 加鱼，统一一套
   }
   /* 换一局 / 回房间：上一局没放完的一律收掉，左上角对成现在的余额；记下开局时的勋章、今天赢没赢过（联机结算时比对） */
   function tableStart(game) {
@@ -1248,6 +1267,16 @@
       const how = md.how;
       // 铜 → 银 → 金：上面三颗小勋章，这次拿到的那颗亮起（2026-11-26 勋章改版）
       const steps = MD() && md.series ? '<div class="steps">' + [1, 2, 3].map((t) => '<span class="' + (t < md.tier ? 'had' : t === md.tier ? 'cur' : '') + '">' + MD().svg(md.series, t <= md.tier ? t : 0) + '</span>').join('') + '</div>' : '';
+      /* ?zmpop=b（2026-12-26 弹窗统一外壳，照拱猪「只是告诉一声的不放按键、一出来就到账」）：
+       * 改成一张卡——放晴的景、勋章立在坡上；名字、怎么拿到的、铜银金三格、奖励；只留右上角的叉（点卡外也关），奖励一出来就游进左上角 */
+      const PP = root.ZMPop && root.ZMPop.on ? root.ZMPop : null;
+      if (PP) {
+        m.classList.add('is-pop');
+        m.innerHTML = cf + '<div class="zmw-bcard" role="document">' + PP.X() + '<div class="art">' + bSvg(id) + '</div>' +
+          '<h3>' + meta[0] + '</h3>' + (how ? '<p class="how">' + how + '</p>' : '') + steps +
+          '<div class="rw">' + FISH + '+' + fmt(meta[1]) + '</div></div>';
+        PP.dress(m.querySelector('.zmw-bcard'), 'sun', { w: 150, dy: -6, pop: true });
+      } else
       m.innerHTML = cf + steps + '<div class="art"><div class="rays"></div>' + bSvg(id) + '</div>' +
         '<div class="txt"><div class="kick">' + (md.tier > 1 ? T('ui.wallet.badgeUp', '勋章升级') : T('ui.wallet.badgeGot', '解锁勋章')) + '</div><h3>' + meta[0] + '</h3>' + (how ? '<div class="how">' + how + '</div>' : '') +
         '<div class="rw">' + FISH + '+' + fmt(meta[1]) + '</div>' +
@@ -1256,6 +1285,8 @@
       const art = m.querySelector('.art svg'), rw = m.querySelector('.rw');
       if (!(FX() && FX().reduce())) {
         m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+      }
+      if (!PP && !(FX() && FX().reduce())) {
         if (art) art.animate([{ transform: 'scale(.2) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.12) rotate(6deg)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.3,.8,.4,1)' });
         m.querySelectorAll('.steps .cur svg').forEach((n) => n.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 520, easing: 'ease-out', fill: 'backwards' }));
         m.querySelector('.txt').animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 260, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' });
@@ -1263,7 +1294,7 @@
       if (root.ZhamaoAudio && root.ZhamaoAudio.sfx) { try { root.ZhamaoAudio.sfx('win'); } catch (_) { /* */ } }
       let closed = false;
       // 奖励的鱼游进左上角；游完那颗胶囊变淡、前面打个勾（2026-11-26 用户：留着，看得清拿了多少）
-      wait(700).then(() => (closed ? null : tAdd(rw, meta[1], gen, 0, true))).then(() => { rw.classList.add('is-spent'); rw.insertAdjacentHTML('afterbegin', TICK); });
+      wait(PP ? 360 : 700).then(() => (closed ? null : tAdd(rw, meta[1], gen, 0, true))).then(() => { rw.classList.add('is-spent'); rw.insertAdjacentHTML('afterbegin', TICK); });
       const t0 = Date.now();
       const end = () => {
         if (closed || Date.now() - t0 < 600) return;   // 刚弹出来那一下的误触不算
@@ -1273,7 +1304,8 @@
         if (FX() && FX().reduce()) out(); else m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).onfinish = out;
       };
       // 2026-11-26 用户：不要「查看」「关闭」——点任意处继续，回到排行榜（勋章在档案里随时能看）
-      m.addEventListener('click', end);
+      if (PP) m.addEventListener('click', (e) => { if (e.target.closest('[data-x]') || !e.target.closest('.zmw-bcard')) end(); });
+      else m.addEventListener('click', end);
       m.tabIndex = -1; m.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') end(); });
       setTimeout(() => m.focus({ preventScroll: true }), 50);
     });

@@ -84,7 +84,7 @@
       const el = document.createElement('div');
       el.className = 'zb-toptoast' + (ok ? ' is-ok' : '');
       el.textContent = msg;
-      el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:99999;max-width:86vw;padding:9px 16px;border-radius:999px;background:' + (ok ? '#3d6b4f' : '#1d1b18') + ';color:#fffdf8;font:600 14px/1.35 ZM Serif,"Songti SC","STSong","Noto Serif SC",serif;box-shadow:0 4px 14px rgba(29,27,24,.25);text-align:center;white-space:nowrap;transition:opacity .5s ease;pointer-events:none';
+      el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:var(--zmz-tip,400);max-width:86vw;padding:9px 16px;border-radius:999px;background:' + (ok ? '#3d6b4f' : '#1d1b18') + ';color:#fffdf8;font:600 14px/1.35 ZM Serif,"Songti SC","STSong","Noto Serif SC",serif;box-shadow:0 4px 14px rgba(29,27,24,.25);text-align:center;white-space:nowrap;transition:opacity .5s ease;pointer-events:none';
       document.body.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; }, 3600);
       setTimeout(() => el.remove(), 4200);
@@ -181,7 +181,7 @@
 
     // ── 样式 ──
     const css = `
-.zb-shop,.zb-ad{position:fixed;inset:0;z-index:2147483000;font-family:'ZM Serif','Songti SC','Noto Serif SC',serif;color:#1d1b18}
+.zb-shop,.zb-ad{position:fixed;inset:0;z-index:var(--zmz-page,200);font-family:'ZM Serif','Songti SC','Noto Serif SC',serif;color:#1d1b18}
 .zb-shop{background:#f3eee3;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.25,1)}
 .zb-shop.is-on{transform:none}
 .zb-top{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;border-bottom:1px solid rgba(29,27,24,.18)}
@@ -245,7 +245,7 @@
 .zb-chip .rf svg{width:100%;height:100%}
 .zb-chip .rb{width:17px;display:inline-flex}
 .zb-chip .rb svg{width:100%;height:auto}
-.zb-pick{position:fixed;inset:0;z-index:2147483001;background:rgba(29,27,24,.55);display:flex;align-items:center;justify-content:center}
+.zb-pick{position:fixed;inset:0;z-index:var(--zmz-pop,300);background:rgba(29,27,24,.55);display:flex;align-items:center;justify-content:center}
 .zb-pick{--zm-card:#fffdf8;--zm-ink:#1d1b18;--zm-ink-mute:#6a6358}
 .zb-pick-in{display:grid;gap:12px;padding:0}
 .zb-pick-in button{border:0;background:none;padding:0;border-radius:9%/6.4%;cursor:pointer;-webkit-tap-highlight-color:transparent;font:inherit}
@@ -289,7 +289,7 @@
 .zb-frame{position:absolute;inset:-6px;pointer-events:none}
 .zb-frame svg{width:100%;height:100%;overflow:visible!important;border-radius:0!important}
 .zb-pv.av>svg{overflow:visible;border-radius:0}
-.zb-fxp{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483500;will-change:transform,opacity}
+.zb-fxp{position:fixed;left:0;top:0;pointer-events:none;z-index:var(--zmz-fly,500);will-change:transform,opacity}
 .zb-card{border:1px solid #1d1b18;background:#fffdf8;border-radius:12px;padding:12px;margin-bottom:10px}
 .zb-card .h{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin-bottom:8px}
 .zb-card .zb-row{margin-bottom:6px;padding:8px 10px}
