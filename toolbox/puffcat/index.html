@@ -116,6 +116,26 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
 <link rel="preload" href="/assets/fonts/zhamao/zm-serif-700.woff2?v=c946ae5454" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/zhamao/zm-serif-400.woff2?v=dc8abf7edc" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8" as="font" type="font/woff2" crossorigin>
+<!-- 字体断了浏览器不会自己再要，到刷新为止都是手机自带的字：补着要，最多 5 次、越隔越久，下好了当场换上（2026-12-26 拱猪刁钻测试第三十轮，两边一样） -->
+<script>
+(function () {
+  if (!document.fonts || !document.fonts.forEach || typeof FontFace !== 'function') return;
+  var asked = {};
+  var get = function (name, w, url, n) {
+    var f = new FontFace(name, "url('" + url + '&zmr=' + n + "') format('woff2')", { weight: w, style: 'normal', display: 'block' });
+    f.load().then(function () { document.fonts.add(f); }, function () { if (n < 5) setTimeout(function () { get(name, w, url, n + 1); }, (n + 1) * 3000); });
+  };
+  var again = function (f) {
+    var m = /ZM (Serif|Num)/.exec(f.family), w = f.weight === '700' || f.weight === 'bold' ? '700' : '400';
+    var l = m && f.status === 'error' && document.querySelector('link[rel="preload"][href*="/zm-' + m[1].toLowerCase() + '-' + w + '."]');
+    if (!l || asked[l.href]) return;
+    asked[l.href] = 1;
+    get(m[0], w, l.getAttribute('href'), 1);
+  };
+  if (document.fonts.addEventListener) document.fonts.addEventListener('loadingerror', function (e) { (e.fontfaces || []).forEach(again); });
+  window.addEventListener('load', function () { document.fonts.forEach(again); });
+})();
+</script>
 <!-- 后备：玩家自己打的字（昵称、聊天）不在自带字表里时，逐字退回系统宋体 / 思源宋体 CDN（按字形分片懒加载） -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css"></noscript>

@@ -360,10 +360,23 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
     fontsStarted = true;
     if (!F || typeof FontFace !== 'function' || !document.fonts) { fontsDone(); return; }
     var left = 2;
-    [[400, F.full400], [700, F.full700]].forEach(function (x) {
-      var f = new FontFace('GZ Serif', "url('" + x[1] + "') format('woff2')", { weight: String(x[0]), style: 'normal', display: 'block' });
-      f.load().then(function () { document.fonts.add(f); }, function () {}).then(function () { if (--left === 0) fontsDone(); });
-    });
+    [[400, F.full400], [700, F.full700]].forEach(function (x) { getFont('GZ Serif', x[0], x[1], 0, function () { if (--left === 0) fontsDone(); }); });
+    document.fonts.forEach(numAgain);
+    if (document.fonts.addEventListener) document.fonts.addEventListener('loadingerror', function (e) { (e.fontfaces || []).forEach(numAgain); });
+  };
+  /* 字体断了浏览器不会自己再要：以前断一次，到刷新为止都是半截宋体半截黑体（小字体里有的字是宋体、没有的退回手机自带的），分数换成另一种数字（2026-12-26 刁钻测试第三十轮）。
+   * 补着要，最多 5 次、越隔越久，下好了当场换上；done 不等补的，第一次有结果就算，别让人在「正在准备牌桌」干等 */
+  var getFont = function (name, w, url, n, done) {
+    var f = new FontFace(name, "url('" + url + (n ? '&gzr=' + n : '') + "') format('woff2')", { weight: String(w), style: 'normal', display: 'block' });
+    f.load().then(function () { document.fonts.add(f); }, function () { if (n < 5) setTimeout(function () { getFont(name, w, url, n + 1); }, (n + 1) * 3000); }).then(done);
+  };
+  // 分数用的 GZ Num 写在 gongzhu.css 里，样式表自己不会重下
+  var numAsked = false;
+  var numAgain = function (f) {
+    var l = document.querySelector('link[rel="preload"][href*="/zm-num-700."]');
+    if (numAsked || !l || f.status !== 'error' || !/GZ Num/.test(f.family)) return;
+    numAsked = true;
+    getFont('GZ Num', 700, l.getAttribute('href'), 1);
   };
   // 点房间链接直接进牌桌：不经过主菜单，gongzhu.js 自己来催完整字体
   window.GZ_FONTS_READY = function () { return new Promise(function (r) { if (fontsOk) { r(); return; } fontsCb.push(r); fullFonts(); }); };
