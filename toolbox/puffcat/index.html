@@ -43,6 +43,16 @@ body_class: zm-fullscreen
   document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
 })();
 </script>
+<!-- 安卓微信的「字体大小」（2026-12-26 用户，照拱猪）：调大以后微信把网页里的字直接放大一截，zhamao.css 顶上那句 text-size-adjust 只管得到苹果。
+     牌桌和各页都是照原大小一格一格量好的，所以请微信别放大，玩家在「…」里再调也一样 -->
+<script>
+(function () {
+  if (!/Android/i.test(navigator.userAgent)) return;
+  function keep() { try { WeixinJSBridge.invoke('setFontSizeCallback', { fontSize: 0 }); } catch (e) { /* 老版本微信没有这个口子 */ } }
+  function on() { keep(); try { WeixinJSBridge.on('menu:setfont', keep); } catch (e) { /* 同上 */ } }
+  if (window.WeixinJSBridge && WeixinJSBridge.invoke) on(); else document.addEventListener('WeixinJSBridgeReady', on, false);
+})();
+</script>
 
 <!-- 声音：第一下点按（哪怕游戏脚本还没下完）就先把声音通道打开，脚本一到直接接着放音乐；
      微信里用 WeixinJSBridge 不用点就能出声。环境音：跟着静音键走、不上灵动岛（见 zhamao-audio.js） -->

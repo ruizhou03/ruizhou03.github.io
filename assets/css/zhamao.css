@@ -22,7 +22,7 @@
 body.zm-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
 /* 不许缩放（2026-11-13 用户：微信里误双击会放大）：只留上下左右滑动，双击放大、双指放大都关掉（视口和手势在页面开头也锁了）。
    touch-action 对子元素是「取交集」，挂在 html / body 上就管住整页；拖牌那几处自己写的 none 照样生效 */
-body.zm-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body.zm-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }   /* !important：苹果微信「字体大小」是直接写在 body 上的，不加盖不住（安卓的在页面开头） */
 html:has(body.zm-fullscreen) { touch-action: pan-x pan-y; }   /* 单独一条：不认 :has 的老内核只丢这一条 */
 body.zm-fullscreen .site-shell-nav,
 body.zm-fullscreen footer,
