@@ -99,6 +99,8 @@
     const col = (k, z) => f.art.map((a) => a[k]).join() + ',' + z;
     return base + img + ';--fp:' + col(1, '0 0') + ';--fs:' + col(2, '100% 100%') + ';--fpl:' + col(3, '0 0') + ';--fsl:' + col(4, '100% 100%');
   };
+  // 牌变淡时往牌面上盖的颜色（gongzhu.css 的 --gz-felt）：桌布最浅的那一头，盖上去才像淡掉的牌，不发黄
+  const feltTone = (id) => { const f = FELT[id] || FELT.paper; return ((f.sky || '').match(/#[0-9a-f]{6}/) || [f.bg])[0]; };
   /* 头像框（照百变小咪 zhamao-frames.js 的约定）：只画在头像外面一圈装饰带（viewBox 64，半径 26.2–33.6），不动、不画缺一段的弧；
    * 轮到谁 / 明牌转圈 / 托管这些状态圈一律画在框外面 */
   const ring = (r, c, w, extra) => '<circle cx="32" cy="32" r="' + r + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"' + (extra || '') + '/>';
@@ -285,7 +287,7 @@
       const t = document.getElementById('gzTable'), ft = isVip('felt', d.use.felt) && !vipOn() ? 'paper' : d.use.felt, art = (FELT[ft] || FELT.paper).art;
       h.dataset.gzft = ft;   // 结算页、领奖台的布景跟着桌布走（gongzhu-day-pv.js settle / podium）
       const tf = (trying && trying.felt) || ft;
-      if (t) { t.style.cssText += ';' + feltCss(tf); t.classList.toggle('is-art', !!(FELT[tf] || FELT.paper).art); t.classList.toggle('is-qing', tf === 'qing'); }
+      if (t) { t.style.cssText += ';' + feltCss(tf) + ';--gz-felt:' + feltTone(tf); t.classList.toggle('is-art', !!(FELT[tf] || FELT.paper).art); t.classList.toggle('is-qing', tf === 'qing'); }
       if (root.GongzhuLive) root.GongzhuLive.set(tf, FELT[tf]);   // 会动的桌布（gongzhu-felt-live.js，?gzlive=0 时没有它）
       if (CAT.face && api.skin) api.skin.set((trying && trying.face) || (byVip('face', d.use.face) && !vipOn() ? 'std' : d.use.face));
       if (art) art.forEach((a) => { new Image().src = feltUrl(a[0]); });   // 牌桌还没露出来浏览器不会去下，先下好，进牌桌时图就在

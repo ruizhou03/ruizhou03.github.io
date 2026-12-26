@@ -203,8 +203,13 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-rollg.pos { color: var(--gz-good); }
 .gz-rollg.is-down.is-on { transform: scale(1.32); }
 .gz-rollg { text-shadow: 1.6px 0 #fffdf8, 1.1px 1.1px #fffdf8, 0 1.6px #fffdf8, -1.1px 1.1px #fffdf8, -1.6px 0 #fffdf8, -1.1px -1.1px #fffdf8, 0 -1.6px #fffdf8, 1.1px -1.1px #fffdf8; }
-.gz-caps .gz-mini { transition: opacity 0.2s ease; }
-.gz-caps .gz-rl-dim { opacity: 0.22; }
+.gz-caps .gz-cap-score.gz-rl-dim { opacity: 0.22; }
+/* 牌要变淡，一律在牌面上盖一层桌布色，别给牌写 opacity（2026-12-26 用户：千里江山的云跑到牌上面来了——牌一半透明，后面的桌布就透出来）。
+   --gz-felt = 现在这块桌布最浅的底色（gongzhu-shop-pv.js feltTone，写在 #gzTable 上） */
+.gz-caps .gz-mini { isolation: isolate; transition: border-color 0.2s ease; }
+.gz-caps .gz-mini::before { content: ''; position: absolute; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; background: var(--gz-felt, var(--gz-paper)); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+.gz-caps .gz-mini.gz-rl-dim { border-color: var(--gz-felt, var(--gz-paper)) !important; }
+.gz-caps .gz-mini.gz-rl-dim::before { opacity: 0.78; }
 /* 数分时按涨跌闪色只留给 ?gzgreen=0（旧版）；默认数的时候就按正负上色 */
 .gz-nogreen .gz-cap-score.is-rolling.up, .gz-nogreen .gz-total.is-rolling.up { color: var(--gz-good); }
 .gz-nogreen .gz-cap-score.is-rolling.down, .gz-nogreen .gz-total.is-rolling.down { color: var(--gz-seal); }
@@ -252,8 +257,9 @@ body.gz-fullscreen .site-footer { display: none !important; }
 }
 .gz-slot .gz-card.in { animation: gz-in 0.24s ease-out; }
 .gz-slot .gz-card.is-top { box-shadow: 0 0 0 2px var(--gz-seal), 0 3px 8px rgba(20, 18, 15, 0.2); }
-@keyframes gz-in {
+@keyframes gz-in {   /* 一露面就实起来：慢慢淡入的话，桌布上的云会透过牌 */
   from { opacity: 0; transform: translate(var(--fx), var(--fy)); }
+  25% { opacity: 1; }
   to { opacity: 1; transform: none; }
 }
 /* 一墩打完：牌复制成浮层——分牌飞进赢家吃牌区，没分的牌就地淡出 */
@@ -856,9 +862,13 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .gz-giant { position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none; opacity: 0; line-height: 1;
   display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 6px 14px rgba(20, 18, 15, 0.22)); }
 .gz-giant .suit-svg { width: 1em; height: 1em; display: block; fill: currentColor; overflow: visible; }
-/* 特效在桌子中间放的时候，这一轮的四张牌先调暗（特效放完再一起收走） */
-.gz-center .gz-slot { transition: opacity 0.2s ease; }
-.gz-center.is-fxing .gz-slot { opacity: 0.28; }
+/* 特效在桌子中间放的时候，这一轮的四张牌先调淡（特效放完再一起收走）：牌上盖一层桌布色，牌本身不透明，桌布上的云不会透到牌上来（见 --gz-felt） */
+.gz-slot::before { content: ''; position: absolute; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; border-radius: 5px; background: var(--gz-felt, var(--gz-paper)); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+.gz-slot:empty::before { content: none; }
+.gz-slot .gz-card.is-top, .gz-slot::after { transition: box-shadow 0.2s ease, opacity 0.2s ease; }
+.gz-center.is-fxing .gz-slot:not(.is-lit)::before { opacity: 0.72; }
+.gz-center.is-fxing .gz-slot:not(.is-lit)::after { opacity: 0.28; }
+.gz-center.is-fxing .gz-slot:not(.is-lit):not(.gzt-win) .gz-card.is-top { box-shadow: 0 0 0 2px rgba(180, 57, 44, 0.28), 0 0 0 2px var(--gz-felt, var(--gz-paper)), 0 3px 8px rgba(20, 18, 15, 0.12); }
 
 /* 这一轮打什么花色：桌子正中一个淡淡的大花色，压在出的牌下面（见 showLead） */
 .gz-lead {
