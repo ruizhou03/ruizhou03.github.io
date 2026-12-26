@@ -4982,15 +4982,17 @@
     await wait(delay || 0);
     if (t !== token) return;
     clearInterval(av._spark);
+    av._calming = true;
     const r = av.getBoundingClientRect();
     ['heart', 'heart', 'heart'].forEach((sh, i) => fx.float(r.left + r.width * (0.2 + i * 0.3), r.top, sh, { dy: -34, dx: (i - 1) * 6, size: 12 + i * 2, color: PINKS[i % 3], delay: i * 90, dur: 800 }));
     const o = av.querySelector('.zm-av-bomb');
     if (o) await o.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.3 }, { transform: 'scale(.3) rotate(20deg)', opacity: 0 }], { duration: ms(380), easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+    av._calming = false;
     bombAvatar(seat, false);
     av.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.08)', offset: 0.6 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
   }
   function clearBombAvatars() {
-    document.querySelectorAll('.zm-av').forEach((av) => { clearInterval(av._spark); });
+    document.querySelectorAll('.zm-av').forEach((av) => { clearInterval(av._spark); av._calming = false; });
     document.querySelectorAll('.zm-av-bomb, .zm-av-wand').forEach((x) => x.remove());
     document.querySelectorAll('.zm-seat.is-bomb').forEach((b) => b.classList.remove('is-bomb'));
   }
@@ -5280,6 +5282,8 @@
     pi.p.then((n) => n && n.remove());
   }
   async function animInsert(e, t) {
+    // 塞回去了 = 炸弹已经拆掉：万一头像还顶着炸弹猫（消气那一下被打断之类），这里兜底收掉；正在消气缩回的那段让它自己播完
+    { const av = avEl(e.seat); if (av && !av._calming) bombAvatar(e.seat, false); }
     const node = game.boomNode;
     game.boomNode = null;
     const pu = PU();
@@ -9485,7 +9489,7 @@
   }
   const seatSpots = () => spotsBy(srvOf);
   /* 换完视角按现在的局面补回那些「挂着」的东西（2026-11-17 用户：要和被看那家屏幕上一模一样）：
-   * 出了要指人的牌、还在等作废 → 准星 + 桌沿连线；被索要 → 粉准星 + 连线；在挑偷哪张 → 准星 + 连线；摸到炸弹猫在塞回去 → 头像变炸弹猫 */
+   * 出了要指人的牌、还在等作废 → 准星 + 桌沿连线；被索要 → 粉准星 + 连线；在挑偷哪张 → 准星 + 连线；摸到炸弹猫还没拆（挑急救那一对 / 等队友救）→ 头像变炸弹猫 */
   function restoreAim() {
     const s = game && game.state;
     if (!s || game.dealing) return;
@@ -9507,8 +9511,11 @@
       game.arrow = aim(s.steal.from, '#c9a96e');
       game.rimLk = rimLink(s.steal.by, s.steal.from, false, '#c9a24a');
     }
-    else if (s.phase === 'defuse' && s.defuse) bombAvatar(s.defuse.by, true);
+    /* 头像变炸弹猫只补「炸弹还没拆」的两步：在挑急救那一对（save）、在等队友救（rescue）。
+     * 2026-12-26 用户：出局后观战，有人拆了炸弹，后面一直顶着炸弹猫头像——以前这里把 defuse（已经拆完、在挑塞回第几张）也补成炸弹猫，
+     * 可正常播的时候逗猫棒 / 九命那一下早就让头像消气了（calmAvatar），之后的 insert 也没人再收，于是一直挂到局末。 */
     else if (s.phase === 'save' && s.save) bombAvatar(s.save.by, true);
+    else if (s.phase === 'rescue' && s.rescue) bombAvatar(s.rescue.for, true);
   }
   /* 换视角的「转桌」（联机 / 单机共用）：每一家的座位从原来的位置滑到新位置（被看的人从上面滑到下面），手牌淡进来；
    * key(本地座位) = 这一家不随视角变的编号（联机 = 服务器座位，单机 = 原来的座位号）。滑完再补上准星 / 桌沿连线 */
