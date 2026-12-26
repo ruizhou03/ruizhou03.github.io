@@ -358,7 +358,7 @@
     return { nicks: L_BOTS ? L_BOTS.normal : AV ? AV.BOT_NICKS : ['阿尔法', '贝塔', '伽马', '德尔塔'], faces: AV ? AV.ROBOT.map((x) => x.id) : [] };
   }
   function drawBots(n, tier) {
-    const P = tierPool(tier), names = P.nicks.slice();
+    const P = tierPool(tier), names = P.nicks.filter((x) => x !== profile.nick);   // 我起名「贝塔」时别再来一只「贝塔」（每档九个名字，最多八只机器猫，去掉一个也够）
     const take = (arr) => arr.length ? arr.splice((Math.random() * arr.length) | 0, 1)[0] : null;
     const out = [{ nick: profile.nick, avatar: profile.avatar }];
     // 每档头像只有四种：人多时用完一轮再来一轮（名字不重）
