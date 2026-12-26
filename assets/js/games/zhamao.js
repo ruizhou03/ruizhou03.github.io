@@ -750,7 +750,7 @@
       if (t < tMin) { t = tMin; s = (others - t) / 2; }
       return { s, t };
     };
-    for (let it = 0; it < 3; it++) {
+    const geo = () => {
       const inset = Math.max(RING_M, Math.round(av / 2 + 20));
       x0 = inset; x1 = W - inset;
       y0 = land ? Math.round(landLow - tb.top + (sink ? av / 2 + 4 : 6)) : Math.round(hb.bottom - tb.top + av / 2 + 8);
@@ -766,10 +766,20 @@
         { len: side, at: (d) => [x0, y0 + cm + d] },        // 左边：从上往下
       ];
       sp = split(side, top);
-      const L = side * 2 + top, gap = sp ? Math.min(sp.s ? side / sp.s : Infinity, sp.t ? top / sp.t : Infinity) : L / Math.max(1, others);
-      const want = Math.max(28, Math.min(land ? 38 : W < 520 ? 44 : 50, Math.floor(gap - 26)));
-      if (want === av) break;
-      av = want;
+      return { side, top };
+    };
+    const avMax = land ? 38 : W < 520 ? 44 : 50, gapOf = (q, g) => (q ? Math.min(q.s ? g.side / q.s : Infinity, q.t ? g.top / q.t : Infinity) : (g.side * 2 + g.top) / Math.max(1, others));
+    let fit = false;
+    for (let it = 0; it < 3 && !fit; it++) {
+      const g = geo(), want = Math.max(28, Math.min(avMax, Math.floor(gapOf(sp, g) - 26)));
+      if (want === av) fit = true; else av = want;
+    }
+    /* 试三次还没定下来（320×568 坐满九个人：头像小了两边坐得下三家、大了又坐不下，来回跳）：以前就停在「小头像、大头像的间距」上，顶上四家挤成一团（2026-12-26 刁钻测试）。
+     * 改成从大到小挑第一个放得下的，两边多坐一家也算 */
+    if (!fit) for (av = avMax; av >= 28; av -= 2) {
+      const g = geo(), more = sp && sp.t > 2 ? { s: sp.s + 1, t: sp.t - 2 } : null;
+      if (more && gapOf(more, g) > gapOf(sp, g)) sp = more;
+      if (av === 28 || gapOf(sp, g) - 26 >= av) break;
     }
     const L = segs.reduce((a, s) => a + s.len, 0), gap = L / Math.max(1, others);
     const pos = {};
@@ -792,6 +802,9 @@
       if (!box) continue;
       box.style.left = pos[k][0] + 'px';
       box.style.top = Math.round(pos[k][1] - av / 2) + 'px';
+      // 名字最多多宽：顶上几家挨得近时到两家正中间为止（以前一律 76，长名字互相压），两边的到屏幕边为止
+      const room = pos[k][1] === Math.round(y0) && sp && sp.t > 1 ? segs[1].len / sp.t - 4 : 2 * Math.min(pos[k][0], W - pos[k][0]) - 6;
+      box.style.setProperty('--nm', Math.max(30, Math.min(76, Math.floor(room))) + 'px');
     }
     // 我：绝对定位（头像中心压在底边上）。竖屏在 .zm-mebar 里、两颗键往右让开；横屏直接在桌子里，左下那一格留出我的宽度（手牌从我右边开始）
     const op = (els.me.offsetParent || els.table).getBoundingClientRect();
@@ -11388,11 +11401,15 @@
     const base = Math.max(0, vis.indexOf(mineSeat != null ? mineSeat : vis[0]));
     const ringOrder = vis.slice(base).concat(vis.slice(0, base));
     const spots = lobbySpots(ringOrder.length, geo);
+    /* 名字最多占多宽（2026-12-26 刁钻测试：长名字压住桌子中间的规则小牌、顶上几家的名字互相压、我的名字压住「离开」）：
+     * 两边的量到规则小牌那一排（钮在它右上角、探出去 5）为止，顶上的按两家隔多远（lobbySpots 的 w），我的到「离开」为止 */
+    const rowW = geo.xs ? 161 : geo.nar ? 181 : 231;
+    const nmSide = geo.land ? 84 : Math.max(50, Math.min(84, Math.floor(2 * (geo.x1 - geo.W / 2 - rowW / 2 - 7)))), nmMe = geo.land ? 84 : geo.xs ? 50 : 62;
     const canAdd = host || st.spectator;
     const seatHtml = (seat) => {
       const k = ringOrder.indexOf(seat), sp = k >= 0 ? spots[k] : null;
       if (!sp) return '<button type="button" class="zm-lseat is-off" data-seat="' + seat + '" hidden></button>';
-      const pos = ' style="left:' + sp.x + 'px;top:' + sp.y + 'px"', edge = ' is-' + sp.e;
+      const pos = ' style="left:' + sp.x + 'px;top:' + sp.y + 'px;--nm:' + (k ? sp.w || nmSide : nmMe) + 'px"', edge = ' is-' + sp.e;
       const p = seated.find((x) => x.seat === seat);
       const tk = relTeam(seat), tcs = tk >= 0 ? ' style="--tbg:' + TEAM_BG[tk] + '"' : '';
       if (!p) return '<button type="button" class="zm-lseat is-empty' + edge + (canAdd ? ' is-add' : '') + (tk >= 0 ? ' is-tm' : '') + '" data-seat="' + seat + '"' + pos + (canAdd ? '' : ' disabled') + ' aria-label="' + (host ? T('lobby.addBot', '加机器猫') : st.spectator ? T('lobby.sitHere', '坐这里') : T('lobby.empty', '空位')) + '"><span class="av"' + tcs + '>' + (canAdd ? '+' : '') + '</span></button>';
@@ -11432,6 +11449,8 @@
     lobbyEl.classList.toggle('is-land', geo.land);
     lobbyEl.classList.toggle('is-sm', geo.small);
     lobbyEl.classList.toggle('is-tight', !!spots.tight);
+    lobbyEl.classList.toggle('is-nar', geo.nar);
+    lobbyEl.classList.toggle('is-xs', geo.xs);
     const flipping = editing.flip && editing.flip.where === 'lobby';
     // 画之前每个人在哪（按节点上记的人认：这时 online.st 已经是新状态，不能拿它去对旧节点）
     const before = !flipping && lobbyEl.firstChild ? (() => { const o = {}; lobbyEl.querySelectorAll('.zm-lseat[data-pid]:not([hidden]) .av').forEach((a) => { o[a.parentNode.dataset.pid] = a.getBoundingClientRect(); }); return o; })() : null;
@@ -11572,7 +11591,7 @@
     const av = 44, inset = Math.max(RING_M, Math.round(av / 2 + 20));
     const x0 = land ? Math.max(inset, 40) : inset, x1 = W - x0;
     const y0 = sT + (land ? 50 : 51 + av / 2 + 8), y1 = land ? H - sB - 118 : H - sB - 128 - 62;
-    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), padX: land ? 60 : 48, padT: land ? 44 : 30, padB: land ? 12 : 34 };
+    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), nar: !land && W < 380, xs: !land && W < 350, padX: land ? 60 : 48, padT: land ? 44 : 30, padB: land ? 12 : 34 };
   }
   // n 个座位（第 0 个是我）在桌沿上的位置：别人从右下起逆时针绕一圈——右边自下而上、顶边自右向左、左边自上而下（出牌顺序，同对局）
   function lobbySpots(n, g) {
@@ -11584,9 +11603,11 @@
     const tMin = others % 2 ? 1 : Math.min(2, others);
     if (t < tMin) { t = tMin; s = (others - t) / 2; }
     if (t && top / t < 52) { out.tight = true; cm = RING_R + 14; top = Math.max(0, g.x1 - g.x0 - 2 * cm); side = Math.max(0, g.y1 - g.y0 - 2 * cm); }
+    while (out.tight && t > 2 && top / t < 46 && side / (s + 1) >= 71) { s++; t -= 2; }   // 320 宽坐满九个人：顶上四家只隔 39，名字全压在一起——两边放得下就各多坐一家
+    const wTop = t > 1 ? Math.min(84, Math.floor(top / t) - 3) : 84;
     const R1 = (v) => Math.round(v * 10) / 10;
     for (let i = 0; i < s; i++) out.push({ x: g.x1, y: R1(g.y1 - cm - side * (i + 0.5) / s), e: 'v' });
-    for (let i = 0; i < t; i++) out.push({ x: R1(g.x1 - cm - top * (i + 0.5) / t), y: g.y0, e: 'h' });
+    for (let i = 0; i < t; i++) out.push({ x: R1(g.x1 - cm - top * (i + 0.5) / t), y: g.y0, e: 'h', w: wTop });
     for (let i = 0; i < s; i++) out.push({ x: g.x0, y: R1(g.y0 + cm + side * (i + 0.5) / s), e: 'v' });
     return out;
   }
