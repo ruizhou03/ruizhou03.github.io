@@ -690,8 +690,8 @@
     if (o.pin) h += '<span class="zsc-pin" style="' + at(o.pin.x, o.pin.y) + '"><i>' + me.face + '</i></span>';
     return h + '</div>';
   }
-  // 沿一段往上走的坡排 n 个点（x0→x1，y0→y1，带一点起伏）
-  const trail = (n, x0, x1, y0, y1) => Array.from({ length: n }, (_, i) => { const k = n > 1 ? i / (n - 1) : 0; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + (i % 2 ? 1.6 : -1)]; });
+  // 沿一段往上走的坡排 n 个点（x0→x1，y0→y1）。2026-12-26 用户：点不要一上一下（像奖励一会儿多一会儿少）——一路平顺往上
+  const trail = (n, x0, x1, y0, y1) => Array.from({ length: n }, (_, i) => { const k = n > 1 ? i / (n - 1) : 0; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * (1 - Math.pow(1 - k, 1.7))]; });   // 照拱猪签到 / 任务页：前段爬得快、后段渐缓，平顺不折返
   const sec = (t) => '<div class="zsc-sec"><span>' + t + '</span></div>';
   const OKI = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="#3f7a52" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function viewHtml(p) {
@@ -700,7 +700,7 @@
       const cal = ZMCAL && p.cal ? calHtml(p) : null, st = cal ? cal.streak : p.checkin.streak, done = !!p.checkin.today;
       const cyc = (p.cal && p.cal.cycle) || p.checkin.cycle, amt = cyc[((st % 7) + 7) % 7];
       const r = done ? (((st - 1) % 7) + 7) % 7 + 1 : ((st % 7) + 7) % 7;   // 这一轮七天里走到第几格
-      const T7 = trail(7, 20, 80, 82, 64), P = [[6, 88]].concat(T7, [[92, 60]]);
+      const T7 = trail(7, 20, 80, 82, 64), P = [[6, 85]].concat(T7, [[92, 59]]);
       const dots = T7.map(([x, y], i) => ({ x, y, c: i < r ? 'on' : (!done && i === r ? 'nx' : '') }));
       const pin = r ? { x: T7[r - 1][0], y: T7[r - 1][1] } : { x: 8, y: 87 };
       const week = cal ? '<div class="zmp-week zmp-cal" aria-label="本月签到">' + cal.grid + '</div>' : '<div class="zmp-week">' + cyc.map((a, i) => '<span class="zmp-day' + (i < r ? ' is-done' : '') + '">' + FISH + a + '</span>').join('') + '</div>';
@@ -735,7 +735,7 @@
         dots = P.map(([x, yy], i) => ({ x, y: yy, c: games[i].res.won || games[i].res.rank === 1 ? 'on' : '' }));
         pin = { x: P[n - 1][0], y: P[n - 1][1] };
         P = [[4, P[0][1] + 2]].concat(P, [[94, P[n - 1][1]]]);
-      } else { P = [[6, 88]].concat(trail(6, 22, 86, 82, 64)); dots = trail(6, 22, 86, 82, 64).map(([x, y]) => ({ x, y })); pin = { x: 8, y: 87 }; }
+      } else { P = [[6, 85]].concat(trail(6, 22, 86, 82, 64)); dots = trail(6, 22, 86, 82, 64).map(([x, y]) => ({ x, y })); pin = { x: 8, y: 87 }; }
       const rate = G ? Math.round((Wn / G) * 100) + '%' : '—';
       return '<div class="zmp-in zmp-v">' + scene({ big: G, unit: '局', sub: G ? '赢了 ' + Wn + ' 局' : '打完一局，这里就有了', pts: P, dots, pin }) +
         '<div class="zmp-vb">' + sec('玩法') + '<div class="zmp-rings">' + MODES.map(([k, name, c]) => '<div class="zmp-ring">' + ring(p.modes[k].w, p.modes[k].g, c) + '<b>' + name + '<small>' + p.modes[k].g + '局</small></b></div>').join('') + '</div>' +
@@ -759,7 +759,7 @@
     return '';
   }
   function taskScene0(done, n) {
-    const N = Math.max(n, 3), T = trail(N, 18, 82, 82, 64), P = [[6, 88]].concat(T, [[92, 60]]);
+    const N = Math.max(n, 3), T = trail(N, 18, 82, 82, 64), P = [[6, 85]].concat(T, [[92, 59]]);
     const dots = T.map(([x, y], i) => ({ x, y, c: i < done ? 'on' : i === done && n ? 'nx' : '' }));
     const pin = done ? { x: T[done - 1][0], y: T[done - 1][1] } : { x: 8, y: 87 };
     return scene({ pre: '今日', big: done, unit: '/ ' + n, pts: P, dots, pin, end: { x: 92, y: 60, h: '<span class="zsc-yarn">' + YARN + '</span>' } }).replace('<div class="zsc">', '<div class="zsc" data-tsig="' + done + '/' + n + '">');

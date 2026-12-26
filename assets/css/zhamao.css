@@ -2542,3 +2542,14 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-rc-stub svg { width: 16px; height: 44px; fill: none; stroke: var(--zm-seal, #b4392c); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .zm-swipe:has(> .zm-room-card) .zm-swipe-clear { border-radius: 14px; }
 .zm-on-or.zm-rc-or[hidden] { display: none; }
+
+/* ───── 红数字（消息 / 可领提醒）统一样式（2026-12-26 用户：各处带数字的小红圈，数字都不在圆的视觉中心，要统一规范）─────
+ * 一个尺寸：18 高、最窄 18（一位数是正圆，两位数拉成胶囊）、12 号 ZM Num 粗体、朱红底白字、外面一圈 2.5 底色描边把它和下面的图标分开。
+ * ZM Num 的数字在行框里偏上约 1.25px（量过 1–9：字形中心比框中心高 0.1em），所以用 flex 居中再往下垫 0.23em，量下来上下差 < 0.3px。
+ * 新写的红数字直接用 .zm-badge；老的几处（菜单、左上胶囊、任务两栏）在这里一起对齐，位置还是各自定。前面加 body 是为了压过各文件自己注入的那份 */
+.zm-badge, body .zmmn-n, body .zmw-chip .zmw-dot.is-num, body .zmp .zb-tktabs i {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-width: 18px; width: auto; height: 18px; padding: .23em 5px 0; border-radius: 9px; border: 0;
+  background: #c9412f; color: #fffdf8; font: 700 12px/1 'ZM Num', 'ZM Serif', Georgia, serif; font-style: normal;
+  font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0; text-align: center; white-space: nowrap;
+}

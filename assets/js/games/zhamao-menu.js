@@ -33,7 +33,7 @@
 .zmmn-btn:active { transform: translateY(2px); box-shadow: none; }
 .zmmn-btn.is-x { position: fixed; z-index: 34; }
 #zmCover.is-loading :is(.zmmn-btn, .zmmn-row) { opacity: 0; pointer-events: none; }
-.zmmn-n { font: 700 12px/18px 'ZM Num', 'ZM Serif', Georgia, serif; font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #c9412f; color: #fff; text-align: center; box-sizing: border-box; font-variant-numeric: lining-nums; }
+.zmmn-n { /* 样子统一在 zhamao.css「红数字」那节（.zm-badge） */ }
 .zmmn-row i .zmmn-n { position: absolute; top: -5px; right: -6px; box-shadow: 0 0 0 2.5px #f3eee3; }
 /* 余额胶囊：挪到「≡」右边、一样高；红数字搬到签到 / 任务上 */
 #zmCover .zmw-chip { left: calc(env(safe-area-inset-left, 0px) + 64px); height: 42px; box-sizing: border-box; padding: 0 14px 0 10px; font-size: 16px; }
