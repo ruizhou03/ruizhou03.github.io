@@ -843,7 +843,8 @@
           if (closed || performance.now() - t0 < 600) return;
           closed = true;
           mdPay(o);   // 不等飞完就点走：照样入账
-          const out = () => { stopFly(m); m.remove(); resolve(); };   // 金币还在飞就点走：收掉，下一枚勋章从真实的余额接着数
+          // 金币还在飞就点走：收掉，下一枚勋章从真实的余额接着数。点得很快、金币还没起飞的，没有东西可收，领奖台上的余额也要对齐，不然一直停在旧数（2026-12-26 刁钻测试第十八轮）
+          const out = () => { stopFly(m); if (!flights.size) setCoins(settled()); m.remove(); resolve(); };
           if (reduce()) out(); else m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).onfinish = out;
         };
         m.addEventListener('click', (e) => { e.stopPropagation(); end(); });
