@@ -15,13 +15,16 @@
   const CODE_RE = /^[A-Z0-9]{4,16}$/;
   /* 从一段话里认出码：公众号里整句复制（「兑换码：ABCD1234 +10,000」）、贴的是链接，整串去掉空格当然不是码。
    * 整串是码就用整串；不是就一段段看，先挑带字母的那段（「10,000」这种纯数字是金额），再看相邻两段并起来（「ABCD 1234」）；都不是 → 原样（照旧报「没有这个兑换码」） */
-  const NOT_CODE = /^(HTTPS?|WWW|COM|CN|RUIZHOU03|TOOLBOX|PUFFCAT|ZHAMAO|CODE)$/;
+  const NOT_CODE = /^(HTTPS?|WWW|COM|CN|RUIZHOU03|TOOLBOX|PUFFCAT|ZHAMAO|ZMCODE|FROM|CODE)$/;
   function pick(raw) {
     const whole = norm(raw);
     if (CODE_RE.test(whole)) return whole;
     const ps = (narrow(raw).slice(0, 2000).toUpperCase().match(/[A-Z0-9]+/g) || []).filter((x) => !NOT_CODE.test(x));
-    const cand = [];
-    ps.forEach((x, i) => { cand.push(x); if (i + 1 < ps.length) cand.push(x + ps[i + 1]); });
+    // 整条链接贴进来：?zmcode= 后面那一段就是（以前把「ZMCODE」也并进去，框里成了 ZMCODEMEOW8888，2026-12-26 刁钻测试）
+    const lk = /[?&]zmcode=([^&#\s]+)/i.exec(narrow(raw));
+    if (lk) { let c = lk[1]; try { c = decodeURIComponent(c); } catch (_) { /* */ } c = norm(c); if (CODE_RE.test(c)) return c; }
+    // 单独一段就是码的先认，再看相邻两段并起来的（「活动 VIP ABCD1234」别并成 VIPABCD1234）
+    const cand = ps.concat(ps.slice(1).map((x, i) => ps[i] + x));
     return cand.find((c) => CODE_RE.test(c) && /[A-Z]/.test(c) && /\d/.test(c)) || cand.find((c) => CODE_RE.test(c) && /[A-Z]/.test(c)) || whole;
   }
   const loggedIn = () => !!(W() && W().loggedIn && W().loggedIn());
