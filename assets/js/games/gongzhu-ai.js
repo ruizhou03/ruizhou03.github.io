@@ -1079,10 +1079,10 @@
     for (let i = 1; i < q.length; i++) if (q[i] > q[b]) b = i;
     return cards[b];
   }
-  // 网络想出 a、照做该出 b：猜 24 副牌（慢的手机最多想 0.8 秒，至少 6 副），每副两种出法都打到底；a 平均多赚 20 分以上、且超过 1.5 倍误差才出 a
-  function playOut(net, r, seat, a, b, rng) {
+  // 网络想出 a、照做该出 b：猜 24 副牌（慢的手机最多想 ms 毫秒，至少 6 副），每副两种出法都打到底；a 平均多赚 20 分以上、且超过 1.5 倍误差才出 a
+  function playOut(net, r, seat, a, b, rng, ms) {
     const t0 = Date.now(), gain = [];
-    for (let k = 0; k < 24 && (k < 6 || Date.now() - t0 < 800); k++) {
+    for (let k = 0; k < 24 && (k < 6 || Date.now() - t0 < ms); k++) {
       const w = determinize(r, seat, rng);
       const v = [a, b].map((c) => {
         const x = R.cloneRound(w);
@@ -1096,11 +1096,11 @@
     const se = Math.sqrt(gain.reduce((x, y) => x + (y - m) * (y - m), 0) / n / (n - 1));
     return m > 20 && m > 1.5 * se ? a : b;
   }
-  function makeTeamNet(net) {
+  function makeTeamNet(net, ms) {
     const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true);
     return function teamNetPolicy(r, seat, rng) {
       const c = base(r, seat, rng), plain = plainMove(r, seat, c);
-      return plain ? playOut(net, r, seat, c, netBest(net, r, seat, plain), rng) : c;
+      return plain ? playOut(net, r, seat, c, netBest(net, r, seat, plain), rng, ms || 800) : c;
     };
   }
   Object.assign(TIERS, {
@@ -1120,6 +1120,10 @@
     teamHard: () => {
       const net = teamNet('net');
       return net ? makeTeamNet(net) : TIERS.teamHardOld();
+    },
+    teamHardLite: () => {   // 联机：服务器上所有房间共用一个核，复查最多想 0.2 秒（几十局才遇上一次）
+      const net = teamNet('net');
+      return net ? makeTeamNet(net, 200) : TIERS.teamHardOld();
     },
     teamHardOld: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
       return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: teamRoll, util: teamUtil })), true);
@@ -1141,6 +1145,7 @@
   Object.assign(EXPOSERS, {
     teamEasy: EXPOSERS.easy, teamNormal: EXPOSERS.normal, teamHardOld: EXPOSERS.normal,
     teamHard: () => { const net = teamNet('x'); return net ? makeTeamExposer(net) : EXPOSERS.normal(); },
+    teamHardLite: () => EXPOSERS.teamHard(),
   });
   const exposerCache = {};
   function exposerForTier(tier) {
