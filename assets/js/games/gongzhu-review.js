@@ -40,9 +40,10 @@
     pig: ['猪太想你了，拦不住'],
     lose: ['牌是烂牌，人是高手', '输了牌，没输手艺', '好运正在赶来的路上'],
   };
-  function say(v, mine, seed) {
+  // lead：比四家平均多几分（组队 = 两队之差），和结算页发猪币一个算法。0 分、可别人收了全红，猪币是倒扣的，不能说「一气呵成」；负分、可别人更惨，猪币是赚的，不说「输了牌」（2026-12-26 刁钻测试第二十二轮）
+  function say(v, mine, seed, lead) {
     const hearts = mine.filter((c) => c >= 13 && c < 26).length, pig = mine.includes(10);
-    const L = v >= 0 ? (hearts === 13 ? SAY.red : [].concat(mine.includes(35) ? SAY.sheep : [], pig ? [] : SAY.nopig, SAY.win)) : [].concat(pig ? SAY.pig : [], SAY.lose);
+    const L = v >= 0 && lead >= 0 ? (hearts === 13 ? SAY.red : [].concat(mine.includes(35) ? SAY.sheep : [], pig ? [] : SAY.nopig, SAY.win)) : [].concat(pig ? SAY.pig : [], lead > 0 ? SAY.lose[0] : SAY.lose);
     return L[seed % L.length];
   }
   const scaleOf = (W, H) => Math.max(0.62, Math.min(1.35, H / 582, Math.max(W, 390) / 390));   // 整幅画放大几倍
@@ -318,7 +319,8 @@
       me.classList.add('is-joy');
       $('.gzrv-hd').innerHTML = '';
       const st = $('.gzrv-st');
-      const won = pts[13] >= 0, words = say(pts[13], [].concat(...T.map((t) => t.ate || [])), m.plays.reduce((a, p, i) => (a * 31 + p[1] * (i + 1)) % 99991, 7));   // 一张都没打错还是输了：别敲锣打鼓，小猪和羊安静站着
+      const sc = R.roundScores(r), lead = team ? pts[13] : sc[0] * 4 - sc.reduce((a, x) => a + x, 0);
+      const won = pts[13] >= 0 && lead >= 0, words = say(pts[13], [].concat(...T.map((t) => t.ate || [])), m.plays.reduce((a, p, i) => (a * 31 + p[1] * (i + 1)) % 99991, 7), lead);   // 一张都没打错还是输了：别敲锣打鼓，小猪和羊安静站着
       const pig2 = root.GongzhuPig && root.GongzhuPig.flat && root.GongzhuPig.flat.walk;   // 笑着的整只猪；没有就用互动面板那只
       const pig = pig2 ? '<svg viewBox="-2 -10 160 138" overflow="visible">' + pig2(won ? 'happy' : 'calm') + '</svg>' : s.PIG_B || '', sheep = (s.SHEEP_B || '').replace(/ filter="[^"]*"/g, '');   // 站在画里，不要贴纸那圈白边
       const lift = geo ? Math.max(0, rd.clientHeight - Math.max(...geo.P.map((p) => p[1])) - 44) : 0;   // 分一直是平的时候山脊在半腰，山坡往上接，别空一截
