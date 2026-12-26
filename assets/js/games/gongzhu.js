@@ -9656,9 +9656,22 @@
   // 存档自检：任何一张牌在手牌 / 吃牌 / 桌上出现两次，就是坏档（旧版本留下的或被改过），直接作废重开
   function saneMatch(m) {
     const ok = (lists) => { const all = lists.flat(); return all.every((c) => Number.isInteger(c) && c >= 0 && c < 52) && new Set(all).size === all.length; };
-    const r = m.round;
-    if (r && !ok([...r.hands, ...r.captured, r.trick.map((p) => p.card)])) return false;
-    if (m.last && !ok(m.last.captured)) return false;
+    const four = (x, f) => Array.isArray(x) && x.length === 4 && x.every(f), num = Number.isFinite, seat = (x) => Number.isInteger(x) && x >= 0 && x < 4;
+    const r = m.round, l = m.last;
+    // 缺了一截（累计分、手牌、轮到谁……）的存档：以前照样「继续对局」，进去卡住不动或满屏 NaN，刷新也出不来（2026-12-26 刁钻测试第四轮）
+    try {
+      if (!four(m.totals, num) || !(m.roundNo >= 1) || !Array.isArray(m.exposing)) return false;
+      if (r) {
+        if (!r.rules || !seat(r.turn) || !seat(r.leader) || ![r.trick, r.history, r.exposed, r.played].every(Array.isArray) || ![r.hands, r.captured, r.voids].every((x) => four(x, Array.isArray)) || !four(r.led, () => true)) return false;
+        if (!ok([...r.hands, ...r.captured, r.trick.map((p) => p.card)])) return false;
+        const out = [0, 0, 0, 0]; r.history.forEach((t) => t.plays.forEach((p) => out[p.seat]++)); r.trick.forEach((p) => out[p.seat]++);
+        if (r.trickNo !== r.history.length || !out.every((n, i) => n + r.hands[i].length === 13) || (r.trickNo < 13 && !R.legalFor(r, r.turn).length) || !R.roundScores(r).every(num)) return false;
+      }
+      if (l && (!ok(l.captured) || !four(l.scores, num) || !l.ctx || !Array.isArray(l.ctx.exposed) || !(l.roundNo >= 1))) return false;
+      if (m.econ && !Array.isArray(m.econ.pays)) return false;
+      if (m.history && !(Array.isArray(m.history) && m.history.every((h) => h && Array.isArray(h.scores) && Array.isArray(h.captured)))) delete m.history;   // 只是「分数」里前几局的明细，坏了就不显示，牌照打
+      if (m.bots && !(Array.isArray(m.bots) && m.bots.length === 3 && m.bots.every((b) => b && b.nick))) m.bots = drawBots();
+    } catch (_) { return false; }
     return true;
   }
   /* 单机「继续对局」卡左滑清除（2026-12-13 用户：照联机「回到房间」卡）：删掉存档；内存里暂停着的那一盘记下来不再认 */
@@ -9686,7 +9699,7 @@
       m.bots = drawBots();
     }
     m.rules = R.normalizeRules(m.rules);
-    if (HL) HL.restore(m); else m.hl = null;
+    if (HL) { try { HL.restore(m); } catch (_) { m.hl = null; } } else m.hl = null;
     keptSeeds.add(m.seed);
     return m;
   }

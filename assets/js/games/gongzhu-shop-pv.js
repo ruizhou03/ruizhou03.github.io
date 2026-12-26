@@ -140,8 +140,9 @@
     function save() {
       pull();
       const t = str(d);
+      let ok = false;
       try { localStorage.setItem(KEY, t); } catch (_) { /* 无痕 / 存满 */ }
-      const ok = localStorage.getItem(KEY) === t;
+      try { ok = localStorage.getItem(KEY) === t; } catch (_) { /* 浏览器关掉了网站数据：连读都会报错，以前整个商店就装不上了 */ }
       if (ok) seen = JSON.parse(t);
       return ok;
     }
