@@ -641,9 +641,10 @@
     if (match.tutorial || match.online || match.demo || match === soloDropped) return;   // 左滑清掉的那盘不再存回去（2026-12-22 边界排查：进一次联机它又回来了）
     if (soloStale(match)) { catchUp(match); return; }
     if (writeJSON(keyOf(match.team), { v: VERSION, match })) keptSeeds.add(match.seed);
-    else if (!saveTold && window.GZ_NOTICE) { saveTold = true; window.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }   // 一次打开只说一遍
+    else tellFull();
   }
-  let saveTold = false;
+  let saveTold = false;   // 一次打开只说一遍：整盘存不进、猪币记不上（payOr）常常一起来，别连弹两个
+  function tellFull() { if (saveTold) return; saveTold = true; notice({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }
   /* 同一盘开在两个标签页（2026-12-22 边界排查）：另一页可能已经打到更后面、打完、或换了新的一盘，这一页手里的就旧了——以存档为准，
    * 旧的既不接着打、也不盖回去。只在这一页确实存成过 / 读出过这一盘时才拿存档来比（存不进本机时存档是老的，不能信） */
   const keptSeeds = new Set();
@@ -3415,7 +3416,7 @@
   function payOr(n, why, r) {
     if (mePv.pay(n, why, r) !== false) return;
     (match.econ.owe = match.econ.owe || []).push([n, why, r]);
-    if (match.econ.owe.length === 1) notice({ kind: 'say', title: '未能保存', note: '手机空间不足' });
+    tellFull();
   }
   function payOwed(m) {   // 记上一笔就划掉一笔，返回有没有记上的
     const l = (m && m.econ && m.econ.owe) || [], n = l.length;
