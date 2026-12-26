@@ -2855,10 +2855,13 @@
     const S = window.GongzhuStats;
     if (!S || !S.note || !match || match.tutorial || match.demo || match.lobby || watching()) return;
     const rec = match.online && match.over && online.st.record;
+    // 一局打完才坐下的（看客入座、离开又回来）：刚打完的那局是机器人 / 别人打的，不记到我头上（2026-12-26 刁钻测试）。老服务器没有 from，照旧
+    const from = match.online && online.st.game && online.st.game.from, L = match.last;
+    const last = L && from && from[online.mySeat] > L.roundNo ? { roundNo: L.roundNo } : L;
     try {
       S.note({
         mode: match.online ? 'net' : 'solo', id: match.online ? netStatsId() : 's:' + match.seed,
-        rules: match.rules, totals: match.totals.slice(), last: match.last, over: !!match.over,
+        rules: match.rules, totals: match.totals.slice(), last, over: !!match.over,
         losers: match.online ? match.losers || [] : null, tiers: match.online ? null : botTiers(), friends: match.online ? onlineFriends() : 0, econ: !!(match.econ && !match.online),
         auto: match.online ? !!match.last && netAuto.has(autoKey(online.code, match.matchNo, match.last.roundNo)) : statsAuto || autopilot,
         team: match.team ? { tier: match.team.tier, scores: roundHistory().map((h) => h.scores) } : null,
@@ -4750,7 +4753,7 @@
           else closeDialog();
           const my = online;
           my.voteSent = v.id;
-          onlineAct('vote', { on }, (e) => { if (!STALE.has(e.error)) { my.voteSent = my.voteWatch = null; syncVote(); } });   // 没送到：再问我一次
+          onlineAct('vote', { on, id: v.id }, (e) => { if (!STALE.has(e.error)) { my.voteSent = my.voteWatch = null; syncVote(); } });   // 没送到：再问我一次
         }));
       });
   }
@@ -8186,7 +8189,7 @@
   }
   function setReady(on) {
     online.readySent = on;
-    seatAct('ready', canUnready() ? { on } : {});
+    seatAct('ready', canUnready() ? { on, v: online.st.version } : {});   // v：我点的时候看到的是哪一版，房主这时刚改了规则就不算数
     renderReadyMarks(); updateSettleWaiting();
   }
   // 房主打开「房间规则」「分数清零」：先收回自己的准备，不然别人这时点了准备，下一局就开了、单子跟着没了（2026-12-26 刁钻测试，同「结束这一盘」）
@@ -9857,7 +9860,7 @@
     if (act === 'copy-link') copyText(NET.inviteUrl(online.code), '邀请链接已复制');
     if (act === 'rules' || act === 'rules2') showRoomRules('view');   // 房主在大厅里点 = 改规则（showRoomRules 里转给 editRoomRules）
     if (act === 'start') hostStart();
-    if (act === 'ready') { const me = online.st.players.find((p) => p.id === online.st.me); lobbyOp('ready', { on: !(me && me.ready) }); }
+    if (act === 'ready') { const me = online.st.players.find((p) => p.id === online.st.me); lobbyOp('ready', { on: !(me && me.ready), v: online.base.version }); }
     if (act === 'sit') watchSit(null, lb);
     if (act === 'reteam') POP.wait(lb, () => lobbyOp('reteam'));
     if (act === 'leave') askLeave('', (heir) => leaveOnline(null, true, null, heir));
