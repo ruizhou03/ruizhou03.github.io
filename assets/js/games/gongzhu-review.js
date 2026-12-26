@@ -18,6 +18,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const TO = '<svg viewBox="0 0 44 16" aria-hidden="true"><path d="M2 8h38M33 2l7 6-7 6" fill="none" stroke="#c9a96e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const WAIT = 40;   // 复盘等后台算，最多多少秒没动静
   const STEP = 110;   // 走一轮至少这么久：算得再快，也看得见是从头走过来的
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.600 1.500 12 1.500 7.500 1.500 4.200 4 2 6.900 2 9.100 2 11 3.200 12 5.200 13 3.200 14.900 2 17.100 2 20 2 22.500 4.200 22.500 7.500 22.500 12 19 15.600 12 21Z" fill="#c0392f"/></svg>';
   /* 没有可惜的那一页（用户 2026-12-24：底下别大片留白）：山脊底下接着画成一整片山坡，一层比一层近、比一层绿，
@@ -385,8 +386,14 @@
     if (typeof Worker === 'undefined') return null;
     try {
       const w = new Worker('/assets/js/games/gongzhu-review-ai.js?v=' + (root.GZ_BUILD || '1'));
-      w.onmessage = (e) => on(e.data);
-      w.onerror = () => on({ done: true, bad: true });
+      /* 网络半路僵住（没断、也不再来数据）：后台线程一直等着文件，页面就一直跳点。整整 WAIT 秒没一点进展就当算不出来（2026-12-26 刁钻测试第十六轮）。
+       * 一秒一秒地数、不看钟：锁屏时两边都停着，回来不能算成等了很久。线程不掐：文件要是还在慢慢下，下完了下次就有 */
+      const me = page;
+      let n = 0, over = false;
+      const end = () => { over = true; clearInterval(t); on({ done: true, bad: true }); };
+      const t = setInterval(() => { if (page !== me) clearInterval(t); else if (++n > WAIT) end(); }, 1000);
+      w.onmessage = (e) => { if (over) return; n = 0; if (e.data.done) clearInterval(t); on(e.data); };
+      w.onerror = () => { if (!over) end(); };
       w.postMessage(m);
       return w;
     } catch (_) { return null; }
