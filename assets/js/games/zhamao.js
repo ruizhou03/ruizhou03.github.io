@@ -11259,8 +11259,12 @@
   /* 连服务器时盖一层「正在连接」+ 一条假进度条（用户 2026-11-12 的主意）：
    * 匀速 1.2 秒走到 70%；还没好就放慢、再 4 秒走到 90%，然后停着等；一连上就 0.25 秒冲到 100% 收起。
    * 250ms 内就连上的不露（不闪）；盖着的时候底下什么都点不了 */
-  let connEl = null, connTimer = 0, connStage = 0, connYarn = null;
-  function connecting(on, text) {
+  let connEl = null, connTimer = 0, connStage = 0, connYarn = null, connHeld = false;
+  /* 真去连之前还有几步要问（网页过没过期、先离开旧房间），网慢时要两三秒：从一开始就盖上，withConn 接着用这一层。
+   * 以前这几秒主页面敞着能点，点了档案、教程，人又被带进牌局——档案盖住牌桌，轮到我也不知道（2026-12-26 刁钻测试第二十八轮） */
+  function holdConn(text, now) { if (connHeld) return; connHeld = true; connecting(true, text, now); }
+  function dropConn() { if (connHeld) { connHeld = false; connecting(false); } }
+  function connecting(on, text, now) {
     clearTimeout(connTimer); clearTimeout(connStage);
     if (!on) {
       if (!connEl || connEl.hidden) return Promise.resolve();
@@ -11294,13 +11298,13 @@
       bar.style.transition = 'transform 1.2s linear';
       bar.style.transform = 'scaleX(.7)';
       connStage = setTimeout(() => { bar.style.transition = 'transform 4s cubic-bezier(.2,.6,.4,1)'; bar.style.transform = 'scaleX(.9)'; }, 1200);
-    }, 250);
+    }, now ? 0 : 250);
     return Promise.resolve();
   }
   /* 建房 / 进房 / 回到房间碰上网络闪断、服务器正在更新（2026-12-26 照拱猪刁钻测试）：先自己再试，前后约 8 秒，别当场说「网络出了点问题」。
    * 进房、回房按设备号认人，送到两次也只坐一个座位 */
   async function withConn(text, fn) {
-    connecting(true, text);
+    if (connHeld) connHeld = false; else connecting(true, text);
     const t0 = performance.now();
     // 正在进房间：账号那边要刷新页面的先等一等（zhamao-acct.js），不然进房的回音丢在半路，人掉回主页面、座位却占着（照拱猪刁钻测试 118 条）
     window.ZM_ENTERING = (window.ZM_ENTERING || 0) + 1;
@@ -11382,6 +11386,7 @@
   }
   async function onlineCreate() {
     onlineLock();
+    holdConn(T('net.creating', '正在创建房间…'));
     if (NET.ensureFresh && await NET.ensureFresh('online')) return;   // 正在换成最新的网页
     await leaveOldRoom(null);
     try {
@@ -11393,6 +11398,7 @@
     const c = $('zmJoinCode').value.trim();
     if (!/^\d{4}$/.test(c)) { onlineFail({ error: 'bad_code' }); return; }
     onlineLock();
+    holdConn(T('net.joining', '正在进房间…'));
     if (NET.ensureFresh && await NET.ensureFresh('online')) return;
     await leaveOldRoom(c);
     try {
@@ -11408,7 +11414,8 @@
   async function bootDirect(code, sess) {
     const sleep = (t) => new Promise((r) => setTimeout(r, t));
     const drop = () => { try { const u = new URL(location.href); if (!u.searchParams.has('room')) return; u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ } };
-    const ask = (e) => { drop(); showOnlineEntry(code); if (e) onlineFail(e); };
+    const ask = (e) => { dropConn(); drop(); showOnlineEntry(code); if (e) onlineFail(e); };
+    holdConn(T('net.joining', '正在进房间…'), true);
     if (NET.ensureFresh && await NET.ensureFresh()) return;   // 网页过期：刷新，回来按网址再进一次
     if (sess && sess.code !== code) {
       const r = await Promise.race([NET.state(sess.code, sess.token, 0).then((x) => (x && x.state) || null, (e) => (gone(e) ? 'gone' : null)), sleep(4000).then(() => null)]);
@@ -11426,6 +11433,7 @@
     }
   }
   async function resumeOnline(sess, boot, link) {
+    holdConn(T('net.rejoining', '正在回到房间…'), boot);
     if (NET.ensureFresh && await NET.ensureFresh()) return true;   // 过期的网页不接回房间：先刷新，回来自动再接
     try {
       const res = await withConn(T('net.rejoining', '正在回到房间…'), () => NET.state(sess.code, sess.token, 0));
