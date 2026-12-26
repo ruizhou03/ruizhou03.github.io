@@ -67,6 +67,8 @@ body.zm-fullscreen .site-footer { display: none !important; }
 .zm-app *, .zm-app *::before, .zm-app *::after { box-sizing: border-box; }
 /* 按钮 / 输入框默认不继承字体（浏览器各用各的系统字：苹果是苹方、安卓是思源黑体……）——玩法牌、按钮上的字都跟游戏走自带字体。写在最前面，后面单独写了 font 的照旧 */
 .zm-app :where(button, input, select, textarea, optgroup) { font-family: inherit; }
+/* 全站标题字体（Cormorant 打头）和深蓝字色不进游戏：安卓上会掉成黑体。标题和正文同一套宋体；整页（猫咪档案、商店……）挂在 body 上，不在 .zm-app 里，所以不限定范围 */
+h1, h2, h3, h4 { font-family: inherit; color: inherit; }
 /* 夜间模式（2026-11-12 用户手机夜间模式看不清字）：游戏是一张奶油色纸面，配色自成一套、不跟系统深浅变。
  * 站点的 main.css 在夜间会把 --color-ink / --color-text 等换成浅色（白字），游戏里凡是继承了站点样式的字（大标题、弹窗标题……）
  * 就成了白字压奶油底。这里在游戏根上把那几个变量钉回浅色模式的值，并声明只用浅色（表单控件、滚动条也按浅色画） */

@@ -42,6 +42,7 @@
     no_player_there: T('net.err.no_player_there', '那个座位上已经没人了'),
     no_game: T('net.err.no_game', '这一局已经结束了'),
     client_outdated: T('net.err.client_outdated', '游戏更新了，刷新一下页面再进'),
+    moved: T('net.err.moved', '已在其他设备进入房间'),
   };
   /* 不认识的错误码别一律写成网络问题（2026-12-26，照拱猪第 25 条，?zmflow=0 回旧）：服务器明明回话了、只是这个码网页没收进上面那张表，
    * 就说「这一下没成」，不说「网络」；真没送到（断网、超时、服务器正在重启回的 5xx）才说网络 */
@@ -146,8 +147,10 @@
       body: method === 'POST' ? JSON.stringify(Object.assign({ code }, body || {})) : undefined,
       signal,
     });
-    let json = null;
-    try { json = await res.json(); } catch (_) { /* 空响应 */ }
+    let json = null, bad = false;
+    try { json = await res.json(); } catch (_) { bad = true; }
+    /* 说成功、内容却是空的或半截（2026-12-26 照拱猪刁钻测试：回应半路断了）：别当成功——不然那一下停在半路、没有新的局面。照没送到处理，该重发的会重发 */
+    if (res.ok && (bad || json == null)) { const e = new Error('bad_reply'); e.status = 0; throw e; }
     if (timed) {
       const ms = performance.now() - t0;
       noteRtt(ms);
@@ -193,6 +196,19 @@
     return did;
   }
 
+  /* 是哪一个浏览器（2026-12-26 照拱猪，用户定：登录着的人换设备进房间接回原座位，原来那台退出）。登录以后 deviceId 是账号号，每台设备都一样，
+   * 分不出是换了设备还是同一个浏览器又开了一页；所以另记一串随机的，登录、换号都不动它。存不进去就这一页用着 */
+  let instMem = '';
+  function inst() {
+    let v = instMem;
+    try { v = v || localStorage.getItem('zmnet.inst.v1') || ''; } catch (_) { /* ignore */ }
+    if (!/^[\w-]{8,40}$/.test(v)) {
+      v = 'i' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+      try { localStorage.setItem('zmnet.inst.v1', v); } catch (_) { /* ignore */ }
+    }
+    return (instMem = v);
+  }
+
   /* 站点登录 token（2026-11-22 小鱼干）：服务器拿它认出这一座记到哪个账号的钱包；没登录就不带，记到这台设备的游客钱包 */
   function siteToken() {
     try { return localStorage.getItem('site.auth.token.v1') || undefined; } catch (_) { return undefined; }
@@ -209,9 +225,9 @@
   window.ZhamaoNet = {
     BASE, ENABLED, message, isNet, roomGone, readSession, writeSession, keepSeats, deviceId, inviteUrl,
     PV, ensureFresh, takeGo,
-    create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), siteToken: siteToken(), config }, limit: JOIN_LIMIT }),
+    create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), inst: inst(), siteToken: siteToken(), config }, limit: JOIN_LIMIT }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
-    join: (code, nick, avatar, mode) => request('POST', 'join', { body: { code, nick, avatar, deviceId: deviceId(), siteToken: siteToken(), mode: mode || 'play' }, limit: JOIN_LIMIT }),
+    join: (code, nick, avatar, mode) => request('POST', 'join', { body: { code, nick, avatar, deviceId: deviceId(), inst: inst(), siteToken: siteToken(), mode: mode || 'play' }, limit: JOIN_LIMIT }),
     act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, limit: ACT_LIMIT }),
     rtt,
     // 量一下来回：最便宜的请求（不碰数据库），一局里每隔一阵发一次，没出牌的人也有来回可量

@@ -37,7 +37,7 @@
     let vs = [];
     if (R[0] === 'd1') {
       const t0 = from, span = Math.max(1, Date.now() - t0);
-      vs = [[0, start]].concat(asc.map((x) => [((x.at || 0) - t0) / span, Number(x.bal) || 0]), [[1, now]]);
+      vs = [[0, start]].concat(asc.map((x) => [Math.min(1, ((x.at || 0) - t0) / span), Number(x.bal) || 0]), [[1, now]]);   // 手机钟比服务器慢：刚记的那笔时间在「现在」之后，别画出坡外（照拱猪刁钻测试第十轮 88 条）
     } else {
       const day0 = new Date(R[3] ? from : (asc.length ? asc[0].at : Date.now())); day0.setHours(0, 0, 0, 0);
       const days = Math.max(1, Math.round((new Date().setHours(0, 0, 0, 0) - day0.getTime()) / 864e5) + 1);
@@ -56,7 +56,7 @@
     const cl = LCATS.filter(([k]) => cats[k]).map(([k, nm]) => [k, nm, cats[k]]).sort((a, b) => b[2] - a[2]);
     const cmax = Math.max(1, ...cl.map((c) => Math.abs(c[2])));
     const catH = cl.length ? sec('收支') + '<div class="zmv-cats">' + cl.map(([k, nm, n]) => '<div><span>' + nm + '</span><i><u class="' + (n < 0 ? 'dn' : '') + '" style="width:' + Math.max(4, Math.round(Math.abs(n) / cmax * 100)) + '%"></u></i><b class="' + (n > 0 ? 'up' : n < 0 ? 'dn' : '') + '">' + sign(n) + '</b></div>').join('') + '</div>' : '';
-    return '<div class="zmp-in zmp-v">' + scene({ big: '<span class="zsc-bal">' + FISH + '<b data-num>' + fmt(now) + '</b></span>', sub: R[2] + ' <b class="' + (net > 0 ? 'up' : net < 0 ? 'dn' : '') + '">' + sign(net) + '</b>', pts: P, pin, dots: [] }) +
+    return '<div class="zmp-in zmp-v">' + scene({ big: '<span class="zsc-bal" style="--n:' + Math.max(6, fmt(now).length) + '">' + FISH + '<b data-num>' + fmt(now) + '</b></span>', sub: R[2] + ' <b class="' + (net > 0 ? 'up' : net < 0 ? 'dn' : '') + '">' + sign(net) + '</b>', pts: P, pin, dots: [] }) +
       '<div class="zmp-vb"><div class="zmv-rg" role="tablist">' + RANGES.map(([k, t]) => '<button type="button" role="tab" data-lgr="' + k + '" aria-selected="' + (k === R[0]) + '"' + (k === R[0] ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
       catH + sec('明细') + '<div data-led>' + ledHtml() + '</div></div></div>';
   }

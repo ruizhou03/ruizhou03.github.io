@@ -49,7 +49,9 @@
 .zmp-mini.on{opacity:1;transform:none}
 .zmp-mini .zmw-fish{width:26px;height:16px}
 .zmp-topr{margin-left:auto;display:flex;align-items:center;gap:8px;padding-right:env(safe-area-inset-right,0px)}
-.zmp-top h2{margin:0;font-size:22px;font-weight:900;letter-spacing:.04em}
+.zmp-top h2{margin:0;font-size:22px;font-weight:900;letter-spacing:.04em;white-space:nowrap}
+.zmp-top .zx-btn{white-space:nowrap}
+@media(max-width:374px){.zmp-top{gap:3px;padding-right:10px}.zmp-x{width:38px}.zmp-top h2{font-size:18px;letter-spacing:.02em}.zmp-mini{gap:3px;padding:5px 7px 5px 5px;font-size:14px}.zmp-mini .zmw-fish{width:20px;height:13px}.zmp-top .zx-btn{padding-left:9px;padding-right:9px;font-size:13.5px}}
 .zmp-body{flex:1;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .zmp-in{max-width:760px;margin:0 auto}
 .zmp-card{background:#fffdf8;border:1.5px solid #1d1b18;border-radius:18px;padding:14px;box-shadow:0 3px 0 #1d1b18}
@@ -276,7 +278,7 @@
 #sa-overlay{--color-bg:#fffdf8;--color-bg-warm:#f3eee3;--color-border:#d9cfbd;--color-muted:#6a6358;--color-light:#8a8274;--color-ink:#1d1b18;--color-text:#1d1b18;--color-highlight:#b4392c;--color-accent:#b4392c;--font-display:ZM Serif,'Songti SC','Noto Serif SC',serif;font-family:system-ui,-apple-system,'PingFang SC',sans-serif}
 /* ?zmmn=b 档案拆页（2026-12-26 照拱猪）：一体整页——顶栏「‹ | 页名 | 余额」，顶上一幕景兼进度，坡线以下白地铺到底，内容直接摆在地上，不再一块块卡片 */
 .zmp.is-b{background:#fffdf8}
-.zmp.is-b .zmp-top{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;background:#f4e4d6;padding-right:calc(env(safe-area-inset-right,0px) + 12px)}
+.zmp.is-b .zmp-top{display:grid;grid-template-columns:minmax(44px,1fr) auto minmax(max-content,1fr);gap:8px;background:#f4e4d6;padding-right:calc(env(safe-area-inset-right,0px) + 12px)}
 .zmp.is-b .zmp-top>*{grid-row:1}
 .zmp.is-b .zmp-top>.zmp-x{grid-column:1;justify-self:start}
 .zmp.is-b .zmp-top>h2{grid-column:2;font-size:19px;letter-spacing:.14em;margin-right:-.14em;white-space:nowrap}
@@ -303,7 +305,10 @@
 .zsc-t i{font:700 22px/1 ZM Num,ZM Serif,Georgia,serif;font-style:normal;color:#8a8275}
 .zsc-bal{display:inline-flex;align-items:center;gap:10px;font:900 50px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums}
 .zsc-bal .zmw-fish{width:54px;height:34px}
-.zsc-bal b{font:inherit}
+.zsc-bal b,.zsc-t .zsc-bal b{font:inherit}
+/* 余额过百万（2026-12-26 照拱猪刁钻测试第八轮 72 条）：320 宽的手机上「12,345,678」伸出屏幕。--n = 数字有几个字（含逗号），字号按屏宽和位数缩，平时（几万）照旧 50px / 40px */
+.zsc-bal[style*="--n"]{font-size:min(50px,calc((100vw - 104px) / var(--n) / .74))}
+.zsc-bal[style*="--n"] b{white-space:nowrap}
 .zsc-sub{position:absolute;left:calc(env(safe-area-inset-left,0px) + 23px);top:78px;font:600 14px/1.3 ZM Serif,'Songti SC','Noto Serif SC',serif;color:#6a6358}
 .zsc-sub b{font:700 15px ZM Num,ZM Serif,Georgia,serif;margin-left:4px}
 .zsc-sub b.up{color:#3f7a52}.zsc-sub b.dn{color:#b4392c}
@@ -322,7 +327,7 @@
 .zmp-v .zmp-yarn{margin-top:16px}
 .zmp-bmask.is-solo{position:fixed;z-index:var(--zmz-pop,300);font-family:ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#1d1b18}
 .zmp-bmask.is-solo *{box-sizing:border-box}
-@media(max-width:360px){.zsc-t b{font-size:52px}.zsc-bal{font-size:40px}.zsc-bal .zmw-fish{width:44px;height:28px}.zmv-st.is-big i{width:82px;height:82px}.zmv-st i{width:54px;height:54px}}
+@media(max-width:360px){.zsc-t b{font-size:52px}.zsc-bal{font-size:40px}.zsc-bal[style*="--n"]{font-size:min(52px,calc((100vw - 96px) / var(--n) / .74))}.zsc-bal .zmw-fish{width:44px;height:28px}.zmv-st.is-big i{width:82px;height:82px}.zmv-st i{width:54px;height:54px}}
 @media(max-height:500px) and (orientation:landscape){.zsc{height:196px}.zsc-t b{font-size:50px}}
 `;
   const ZM = window.ZMIC;   // 公用图标表 zhamao-icons.js
@@ -339,8 +344,9 @@
     feedback: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#fffdf8" stroke="#1d1b18" stroke-width="1.5"/><path d="M9 10h.01M15 10h.01M9 15.5c2-1.4 4-1.4 6 0" stroke="#1d1b18" stroke-width="1.8" stroke-linecap="round"/></svg>',
     merge: '<svg viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0 0 6 6h6M14 12l4 4-4 4" fill="none" stroke="#1d1b18" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
-  const LED = { newbie: 'newbie', checkin: 'checkin', ticket: 'ticket', win: 'win', online: 'win', firstwin: 'star', broke1: 'relief', relief: 'relief', feedback: 'feedback', badge: 'star', penalty: 'ticket', refund: 'ticket', item: 'ticket', x2: 'win', task: 'star', merge: 'merge', merged: 'merge', opened: 'merge', beta: 'star', code: 'star' };   // beta：内测记账（2026-11-27，后端 action=beta，说明在 note）
-  const LED_NAME = { '补鱼': '补金币', newbie: '新手礼包', checkin: '签到', ticket: '门票', win: '名次结算', online: '联机结算', firstwin: '今日首胜', broke1: '第一次亏空', relief: '救济', feedback: '这步不对', badge: '徽章奖励', penalty: '中途离开', refund: '门票退回', item: '开局道具', x2: '加倍', task: '每日任务', merge: '游客金币并入', merged: '并入账号', opened: '账号钱包', beta: '内测', code: '兑换码' };
+  const LED = { newbie: 'newbie', checkin: 'checkin', mkup: 'checkin', ckbox: 'star', ticket: 'ticket', win: 'win', online: 'win', firstwin: 'star', broke1: 'relief', relief: 'relief', feedback: 'feedback', badge: 'star', penalty: 'ticket', refund: 'ticket', item: 'ticket', x2: 'win', task: 'star', merge: 'merge', merged: 'merge', opened: 'merge', beta: 'star', code: 'star' };   // beta：内测记账（2026-11-27，后端 action=beta，说明在 note）
+  const LED_NAME = { '补鱼': '补金币', newbie: '新手礼包', checkin: '签到', ticket: '门票', win: '名次结算', online: '联机结算', firstwin: '今日首胜', broke1: '第一次亏空', relief: '救济', feedback: '这步不对', badge: '徽章奖励', penalty: '中途离开', refund: '门票退回', item: '开局道具', x2: '加倍', task: '每日任务', merge: '游客金币并入', merged: '并入账号', opened: '账号钱包', beta: '内测', code: '兑换码', mkup: '补签', ckbox: '签到宝箱', ad: '看广告' };
+  const ledName = (why) => LED_NAME[why] || (/[^\x00-\x7f]/.test(why) ? esc(why) : '其他');   // 服务器先上了新名目、网页还不认识：别把英文代号露给玩家
   // 勋章（规则在后端 lib/zhamao-econ.js BADGES，服务器判断、拿到时自动发奖励）。2026-11-26 改版：8 个系列 × 铜银金，图和名字在 zhamao-medals.js
   const MD = () => root.ZhamaoMedals;
   const badgeSvg = (id) => (MD() ? MD().of(id) : '');
@@ -410,7 +416,8 @@
     for (const it of items) { it.d = it.parts.reduce((a, x) => a + (Number(x.d) || 0), 0); if (it.game) it.head = it.parts.find((x) => x.why === 'ticket') || it.parts[0]; }
     return items.sort((a, b) => (b.at || 0) - (a.at || 0));
   }
-  const dayKey = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  // 流水的时间是服务器记的；手机钟慢了 / 刚从「跑到前面」改回来，比现在还晚的那几笔照今天算，不单独冒出一个「明天」（照拱猪刁钻测试第十轮 88 条，2026-12-26）
+  const dayKey = (t) => { const d = new Date(Math.min(t || 0, Date.now())); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function dayTitle(k) {
     if (k === dayKey(Date.now())) return '今天';   // 和分组用的同一种日期（自然日），不用凌晨 4 点换日那个，不然 0–4 点「今天」会被写成日期
     if (k === dayKey(Date.now() - 86400e3)) return '昨天';
@@ -430,12 +437,12 @@
       if (r.auto > 0.7) { sub += ' · 托管七成以上，不发奖'; warn = true; } else if (r.auto > 0.3) { sub += ' · 托管三成以上，奖励减半'; warn = true; }
     }
     const NAMES = { ticket: '门票', win: '名次结算', online: '名次结算', firstwin: '今日首胜', penalty: '中途离开罚票', refund: '门票退回', x2: '加倍' };
-    const parts = it.parts.filter((x) => x.d || x.why === 'ticket').map((x) => '<span><em>' + (NAMES[x.why] || LED_NAME[x.why] || esc(x.why)) + '</em><b>' + sign(x.d) + '</b></span>').join('');
+    const parts = it.parts.filter((x) => x.d || x.why === 'ticket').map((x) => '<span><em>' + (NAMES[x.why] || ledName(x.why)) + '</em><b>' + sign(x.d) + '</b></span>').join('');
     return '<li class="g" data-lg><span class="ic">' + (r && r.won ? IC.win : IC.ticket) + '</span><span class="nm">' + name + '<small' + (warn ? ' class="warn"' : '') + '>' + sub + '</small></span><b class="' + (it.d > 0 ? 'up' : it.d < 0 ? 'dn' : '') + '">' + sign(it.d) + '</b><div class="parts">' + parts + '</div></li>';
   }
   function oneLine(x) {
     const extra = x.why === 'checkin' && x.day ? '连签第 ' + x.day + ' 天' : x.why === 'badge' && x.badge && badgeHow(x.badge) ? (MD().meta(x.badge).name + ' · ' + badgeHow(x.badge)) : x.why === 'feedback' && x.steps ? x.steps + ' 步' : '';
-    return '<li><span class="ic">' + (IC[LED[x.why]] || IC.ticket) + '</span><span class="nm">' + ((x.why === 'beta' || x.why === 'item' || x.why === 'task') && x.note ? esc(x.note) : x.why === 'code' ? '兑换码' + (x.note ? '·' + esc(x.note) : '') : LED_NAME[x.why] || esc(x.why)) + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span><b class="' + (x.d > 0 ? 'up' : x.d < 0 ? 'dn' : '') + '">' + sign(x.d) + '</b></li>';
+    return '<li><span class="ic">' + (IC[LED[x.why]] || IC.ticket) + '</span><span class="nm">' + ((x.why === 'beta' || x.why === 'item' || x.why === 'task') && x.note ? esc(x.note) : x.why === 'code' ? '兑换码' + (x.note ? '·' + esc(x.note) : '') : ledName(x.why)) + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span><b class="' + (x.d > 0 ? 'up' : x.d < 0 ? 'dn' : '') + '">' + sign(x.d) + '</b></li>';
   }
   const LED_STEP = 20;
   let led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };

@@ -69,8 +69,11 @@
 .zmmn hr { flex: none; border: 0; border-top: 1px solid rgba(29,27,24,.14); margin: 8px 12px; }
 .zmmn-hd { flex: none; display: flex; flex-direction: column; align-items: center; }
 .zmmn .zmmn-me { flex: none; width: auto; max-width: calc(100% - 70px); display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 4px 16px 8px; text-align: center; }
-.zmmn-me > i { flex: none; width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; font: 900 28px 'ZM Serif', serif; font-style: normal; }
-.zmmn-me > i svg { width: 100%; height: 100%; display: block; }
+.zmmn-avw > i { flex: none; width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; font: 900 28px 'ZM Serif', serif; font-style: normal; }
+.zmmn-avw > i svg { width: 100%; height: 100%; display: block; }
+.zmmn-avw { position: relative; flex: none; display: grid; }
+.zmmn-avw.has-fr { margin-bottom: 4px; }   /* 挂坠（铃铛）探到脚下，别碰着名字 */
+.zmmn-avw > svg { position: absolute; inset: -11%; width: 122%; height: 122%; overflow: visible; pointer-events: none; }
 .zmmn-me > span { max-width: 100%; }
 .zmmn-me b { display: block; padding-left: 21px; font-size: 19px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zmmn-me b svg { width: 15px; height: 15px; margin: 0 0 -1px 6px; color: rgba(29,27,24,.45); }
@@ -87,8 +90,8 @@
 .zmmn-it b { font-size: 17px; font-weight: 700; letter-spacing: .06em; }
 @media (max-height: 740px) { .zmmn .zmmn-it { min-height: 46px; } }
 @media (max-width: 340px), (max-height: 600px) { .zmmn .zmmn-it { min-height: 40px; } }
-@media (max-height: 600px) { .zmmn-in { padding-top: 14px; } .zmmn-me > i { width: 60px; height: 60px; } .zmmn .zmmn-me { gap: 5px; } .zmmn hr, .zmmn-hd + hr { margin: 5px 12px; } .zmmn .zmmn-tl button { gap: 3px; padding: 5px 0; } }
-@media (max-height: 520px) { .zmmn-in { padding-top: 10px; padding-bottom: 8px; } .zmmn-hd { flex-direction: row; justify-content: center; gap: 8px; padding-left: 40px; } .zmmn .zmmn-me { flex-direction: row; padding: 0; max-width: 70%; text-align: left; } .zmmn-me > i { width: 46px; height: 46px; } .zmmn .zmmn-me b { padding-left: 0; } .zmmn hr, .zmmn-hd + hr { margin: 4px 12px; } }
+@media (max-height: 600px) { .zmmn-in { padding-top: 14px; } .zmmn-avw > i { width: 60px; height: 60px; } .zmmn .zmmn-me { gap: 5px; } .zmmn hr, .zmmn-hd + hr { margin: 5px 12px; } .zmmn .zmmn-tl button { gap: 3px; padding: 5px 0; } }
+@media (max-height: 520px) { .zmmn-in { padding-top: 10px; padding-bottom: 8px; } .zmmn-hd { flex-direction: row; justify-content: center; gap: 8px; padding-left: 40px; } .zmmn .zmmn-me { flex-direction: row; padding: 0; max-width: 70%; text-align: left; } .zmmn-avw > i { width: 46px; height: 46px; } .zmmn .zmmn-me b { padding-left: 0; } .zmmn hr, .zmmn-hd + hr { margin: 4px 12px; } }
 @media (prefers-reduced-motion: reduce) { .zmmn, .zmmn-bg { animation: none !important; } .zmmn.is-off, .zmmn-bg.is-off { transition: none; } }
 `;
   document.head.appendChild(css);
@@ -122,7 +125,10 @@
 
   const headHtml = () => {
     const f = P() && P().face ? P().face() : { nick: '我', face: '' };
-    return '<button type="button" class="zmmn-me" data-k="me" aria-label="改名字和头像"><i>' + f.face + '</i><span><b>' + esc(f.nick) + ic('pen') + '</b></span></button>' +
+    /* 买来的头像框也套在菜单顶上的头像外面（2026-12-26，照拱猪刁钻测试第十一轮 102 条）：档案拆成几页以后，除了牌桌和商店，这里是最常看到自己头像的地方 */
+    const B = root.ZhamaoBeta, FR = root.ZhamaoFrames, fid = B && B.data && (B.data().use || {}).frame;
+    const frame = fid && fid !== 'none' && FR && FR.SVG && FR.SVG[fid] ? FR.clipped(FR.SVG[fid]) : '';
+    return '<button type="button" class="zmmn-me" data-k="me" aria-label="改名字和头像"><span class="zmmn-avw' + (frame ? ' has-fr' : '') + '"><i>' + f.face + '</i>' + frame + '</span><span><b>' + esc(f.nick) + ic('pen') + '</b></span></button>' +
       (authed() ? '' : '<button type="button" class="zmmn-login" data-k="login">登录保存</button>');   // 游客：小鱼干只存在这台设备，登录了换设备也在
   };
 
@@ -185,11 +191,14 @@
   function paint() {
     const cv = cover(), chip = q('#zmCover .zmw-chip');
     if (!cv) return;
+    /* 在打牌（主页面藏着）就不用管菜单和红数字，主页面露出来那一下再画（2026-12-26，照拱猪刁钻测试第六轮 60 条）：
+     * 以前牌桌上每动一下都触发整页的 MutationObserver 来重算 */
+    if (cv.hidden && btn) return;
     if (!btn) {
       btn = document.createElement('button'); btn.type = 'button'; btn.className = 'zmmn-btn'; btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
       cv.appendChild(btn);
       btn.addEventListener('click', () => openMenu());
-      new MutationObserver(() => { if (cv.hidden) drop(); }).observe(cv, { attributes: true, attributeFilter: ['hidden'] });
+      new MutationObserver(() => { if (cv.hidden) drop(); else tick(); }).observe(cv, { attributes: true, attributeFilter: ['hidden'] });
     }
     // 余额点开就是流水（钱包那边按下就预取档案，照旧）；别的模块用代码点它照旧开整份档案
     if (chip && chipWired !== chip) {
