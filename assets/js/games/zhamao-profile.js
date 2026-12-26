@@ -303,7 +303,10 @@
 .zsc-t i{font:700 22px/1 ZM Num,ZM Serif,Georgia,serif;font-style:normal;color:#8a8275}
 .zsc-bal{display:inline-flex;align-items:center;gap:10px;font:900 50px/1 ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:tabular-nums}
 .zsc-bal .zmw-fish{width:54px;height:34px}
-.zsc-bal b{font:inherit}
+.zsc-bal b,.zsc-t .zsc-bal b{font:inherit}
+/* 余额过百万（2026-12-26 照拱猪刁钻测试第八轮 72 条）：320 宽的手机上「12,345,678」伸出屏幕。--n = 数字有几个字（含逗号），字号按屏宽和位数缩，平时（几万）照旧 50px / 40px */
+.zsc-bal[style*="--n"]{font-size:min(50px,calc((100vw - 104px) / var(--n) / .74))}
+.zsc-bal[style*="--n"] b{white-space:nowrap}
 .zsc-sub{position:absolute;left:calc(env(safe-area-inset-left,0px) + 23px);top:78px;font:600 14px/1.3 ZM Serif,'Songti SC','Noto Serif SC',serif;color:#6a6358}
 .zsc-sub b{font:700 15px ZM Num,ZM Serif,Georgia,serif;margin-left:4px}
 .zsc-sub b.up{color:#3f7a52}.zsc-sub b.dn{color:#b4392c}
@@ -322,7 +325,7 @@
 .zmp-v .zmp-yarn{margin-top:16px}
 .zmp-bmask.is-solo{position:fixed;z-index:var(--zmz-pop,300);font-family:ZM Serif,'Songti SC','STSong','Noto Serif SC',serif;color:#1d1b18}
 .zmp-bmask.is-solo *{box-sizing:border-box}
-@media(max-width:360px){.zsc-t b{font-size:52px}.zsc-bal{font-size:40px}.zsc-bal .zmw-fish{width:44px;height:28px}.zmv-st.is-big i{width:82px;height:82px}.zmv-st i{width:54px;height:54px}}
+@media(max-width:360px){.zsc-t b{font-size:52px}.zsc-bal{font-size:40px}.zsc-bal[style*="--n"]{font-size:min(52px,calc((100vw - 96px) / var(--n) / .74))}.zsc-bal .zmw-fish{width:44px;height:28px}.zmv-st.is-big i{width:82px;height:82px}.zmv-st i{width:54px;height:54px}}
 @media(max-height:500px) and (orientation:landscape){.zsc{height:196px}.zsc-t b{font-size:50px}}
 `;
   const ZM = window.ZMIC;   // 公用图标表 zhamao-icons.js
@@ -410,7 +413,8 @@
     for (const it of items) { it.d = it.parts.reduce((a, x) => a + (Number(x.d) || 0), 0); if (it.game) it.head = it.parts.find((x) => x.why === 'ticket') || it.parts[0]; }
     return items.sort((a, b) => (b.at || 0) - (a.at || 0));
   }
-  const dayKey = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  // 流水的时间是服务器记的；手机钟慢了 / 刚从「跑到前面」改回来，比现在还晚的那几笔照今天算，不单独冒出一个「明天」（照拱猪刁钻测试第十轮 88 条，2026-12-26）
+  const dayKey = (t) => { const d = new Date(Math.min(t || 0, Date.now())); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function dayTitle(k) {
     if (k === dayKey(Date.now())) return '今天';   // 和分组用的同一种日期（自然日），不用凌晨 4 点换日那个，不然 0–4 点「今天」会被写成日期
     if (k === dayKey(Date.now() - 86400e3)) return '昨天';

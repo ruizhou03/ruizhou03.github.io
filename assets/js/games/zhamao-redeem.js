@@ -9,7 +9,21 @@
   const W = () => root.ZhamaoWallet || null;
   const fmt = (x) => Math.round(Math.abs(x)).toLocaleString('en-US');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const norm = (s) => String(s || '').toUpperCase().replace(/[\s\-_]/g, '');
+  // 中文输入法打出来的全角字母、数字（ＡＢＣ１２３）先换成普通的；复制来的零宽字去掉（照拱猪刁钻测试第七轮 62 条，2026-12-26）
+  const narrow = (v) => { v = String(v || ''); try { v = v.normalize('NFKC'); } catch (_) { /* */ } return v.replace(/[\u200b-\u200d\u2060\ufeff]/g, ''); };
+  const norm = (s) => narrow(s).toUpperCase().replace(/[\s\-_]/g, '');
+  const CODE_RE = /^[A-Z0-9]{4,16}$/;
+  /* 从一段话里认出码：公众号里整句复制（「兑换码：ABCD1234 +10,000」）、贴的是链接，整串去掉空格当然不是码。
+   * 整串是码就用整串；不是就一段段看，先挑带字母的那段（「10,000」这种纯数字是金额），再看相邻两段并起来（「ABCD 1234」）；都不是 → 原样（照旧报「没有这个兑换码」） */
+  const NOT_CODE = /^(HTTPS?|WWW|COM|CN|RUIZHOU03|TOOLBOX|PUFFCAT|ZHAMAO|CODE)$/;
+  function pick(raw) {
+    const whole = norm(raw);
+    if (CODE_RE.test(whole)) return whole;
+    const ps = (narrow(raw).slice(0, 2000).toUpperCase().match(/[A-Z0-9]+/g) || []).filter((x) => !NOT_CODE.test(x));
+    const cand = [];
+    ps.forEach((x, i) => { cand.push(x); if (i + 1 < ps.length) cand.push(x + ps[i + 1]); });
+    return cand.find((c) => CODE_RE.test(c) && /[A-Z]/.test(c) && /\d/.test(c)) || cand.find((c) => CODE_RE.test(c) && /[A-Z]/.test(c)) || whole;
+  }
   const loggedIn = () => !!(W() && W().loggedIn && W().loggedIn());
 
   const CSS = `
@@ -88,7 +102,7 @@
     m.className = 'zx-mask';
     m.innerHTML = '<div class="zx-card" role="dialog" aria-label="兑换码"><button type="button" class="zx-x" aria-label="关闭">×</button>' +
       '<h3>' + TICKET + '兑换码</h3>' +
-      '<div class="zx-row"><input class="zx-in" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入兑换码" value="' + esc(norm(prefill)) + '"><button type="button" class="zx-go">兑换</button></div>' +
+      '<div class="zx-row"><input class="zx-in" maxlength="400" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入兑换码" value="' + esc(pick(prefill)) + '"><button type="button" class="zx-go">兑换</button></div>' +
       '<div class="zx-msg"></div>' +
       '<div class="zx-hint">小红书、微信公众号搜索「<b>百变小咪</b>」<br>关注就能领兑换码</div>' +
       '<div class="zx-adm" hidden></div></div>';
@@ -102,20 +116,24 @@
     const card = m.querySelector('.zx-card'), inp = m.querySelector('.zx-in'), go = m.querySelector('.zx-go'), msg = m.querySelector('.zx-msg');
     m.addEventListener('click', (e) => { if (e.target === m) close(); });
     m.querySelector('.zx-x').addEventListener('click', close);
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); if (!busy) close(); } });   // Esc / 安卓「返回」：关卡片（底下开着的档案不跟着退）；正在兑换时等它回来
     const say = (t, cls, html) => { msg.className = 'zx-msg' + (cls ? ' is-' + cls : ''); if (html) msg.innerHTML = html; else msg.textContent = t || ''; };
     const needLogin = () => {
       say('', 'no', esc(ERR.need_login) + '<button type="button" data-zrlogin>登录</button>');
       const b = msg.querySelector('[data-zrlogin]');
       if (b) b.addEventListener('click', () => { close(); if (PF() && PF().login) PF().login(); else if (root.SiteAuth && root.SiteAuth.openLogin) root.SiteAuth.openLogin(); });
     };
-    inp.addEventListener('input', () => { if (msg.classList.contains('is-no')) say(''); });
+    inp.addEventListener('input', (e) => {
+      if (msg.classList.contains('is-no')) say('');
+      if (!e.isComposing && inp.value.length > 16) inp.value = pick(inp.value).slice(0, 16);   // 贴进来一整句 / 一条链接：框里只留认出来的码（框不再按 20 个字截，以前截掉的正是后面的码）
+    });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
     let busy = false;
     async function submit() {
       if (busy) return;
-      const c = norm(inp.value);
+      const c = pick(inp.value);
       if (!c) { say('先输入兑换码', 'no'); inp.focus(); return; }
-      if (!/^[A-Z0-9]{4,16}$/.test(c)) { say(ERR.no_code, 'no'); return; }
+      if (!CODE_RE.test(c)) { say(ERR.no_code, 'no'); return; }
       if (!loggedIn()) { needLogin(); return; }
       if (!W() || !W().redeem) { say('网络不太好，过一会儿再试', 'no'); return; }
       busy = true; go.disabled = true; say('');

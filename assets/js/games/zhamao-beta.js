@@ -671,6 +671,17 @@
       });
     }
     function closeShop() { if (!shop) return; closeSub(true); shop.classList.remove('is-on'); if (scene) { scene.stop(); scene = null; } setTimeout(() => { shop.hidden = true; }, 320); }
+    /* 电脑按 Esc、安卓按系统「返回」（back-key.js 把「返回」当 Esc 发给最上面那层）：确认卡开着 = 取消；账本开着 = 退回商店；不然关商店。
+     * 2026-12-26 照拱猪刁钻测试第十、十一轮（92 条）实测：以前商店不认 Esc，安卓在商店里按「返回」怎么按都关不掉。付款的鱼还在游时不收，演完再按 */
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.isComposing || !shop || shop.hidden || !shop.classList.contains('is-on')) return;
+      const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      if (!h || !shop.contains(h)) return;   // 上面还盖着别的（档案、登录框）：归它们管
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (buying) return;
+      const no = shop.querySelector('.zb-cf.is-on [data-cf="no"]');
+      if (no) no.click(); else if (sub) closeSub(); else closeShop();
+    }, true);
     function onShop(e) {
       if (sub && sub.contains(e.target)) return;
       const t = e.target.closest('[data-zbtab]');

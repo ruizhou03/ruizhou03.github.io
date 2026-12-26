@@ -285,7 +285,10 @@
       });
     });
   }
-  function nickBad(v) { return v && ([...v].length > 12 || /[<>&"'/\\]/.test(v)) ? T('ui.profile.bad', '名字最多 12 个字，不能有特殊符号') : ''; }
+  // 一个字头上叠三个以上的声调、符号（「ก็็็็็็」）：不占宽度、一路往上长，会伸到别的字、别人的头像上面（照拱猪刁钻测试第十一轮，2026-12-26）。原来就叫这个名字的照旧能存
+  const NICK_PILE = /[\u0300-\u036F\u0483-\u0489\u0591-\u05BD\u0610-\u061A\u064B-\u065F\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0EB1-\u0EBC\u0EC8-\u0ECD\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F]{3}/;
+  const nickPile = (v) => !!v && v !== (profile && profile.nick) && NICK_PILE.test(v);
+  function nickBad(v) { return v && ([...v].length > 12 || /[<>&"'/\\]/.test(v) || nickPile(v)) ? T('ui.profile.bad', '名字最多 12 个字，不能有特殊符号') : ''; }
   function showProfile() {
     if (!AV) return;
     if (ZMFLOW) { nameDlg(); return; }
@@ -322,7 +325,7 @@
   /* 存名字 / 头像（牌桌菜单「修改昵称/头像」和猫咪档案里点头像都走这里，2026-11-27）。名字不合规返回提示文字，存好返回空 */
   function setProfile(nick, pick, sent) {
     const v = String(nick || '').trim();
-    if (v && ([...v].length > 12 || /[<>&"'/\\]/.test(v))) return T('ui.profile.bad', '名字最多 12 个字，不能有特殊符号');
+    if (v && ([...v].length > 12 || /[<>&"'/\\]/.test(v) || nickPile(v))) return T('ui.profile.bad', '名字最多 12 个字，不能有特殊符号');
     if (!(AV && AV.byId[pick])) pick = profile.avatar;
     const I = ident();
     if (v) { if (I && I.setNick) I.setNick(v); } else if (I && I.clearNick) I.clearNick();
