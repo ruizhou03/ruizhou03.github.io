@@ -31,7 +31,7 @@
     '<rect x="7" y="7" width="26" height="26" rx="5" transform="rotate(45 20 20)" fill="url(#gzhbK)" stroke="url(#gzhbG)" stroke-width="2.4"/><ellipse cx="20" cy="20.2" rx="8.2" ry="6" fill="url(#gzhbG)"/>' +
     '<ellipse cx="17.1" cy="20.2" rx="1.6" ry="2.4" fill="#211c17"/><ellipse cx="22.9" cy="20.2" rx="1.6" ry="2.4" fill="#211c17"/></svg>';
   const shopD = () => { try { return JSON.parse(localStorage.getItem('gz.shop.v1') || '{}') || {}; } catch (_) { return {}; } };
-  const vipOn = () => { const d = shopD(); return !!(d.vip && d.vip > Date.now()); };
+  const vipOn = () => { const d = shopD(); return !!(d.vip && d.vip > (window.GZClock || Date).now()); };
   const css = document.createElement('style');
   css.textContent = `
 .gzhub-a .gzme-foot > .gz-cover-link:not([data-cover="exit"]) { display: none !important; }
