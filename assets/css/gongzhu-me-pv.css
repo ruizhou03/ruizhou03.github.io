@@ -949,7 +949,7 @@ html.gz-inf :is([data-coins], .gzsh-bal b) { font-size: 1.5em !important; line-h
 /* 走势：横轴是时间（写日期 / 钟点），纵轴是余额 */
 .gzlg-ch { height: 112px; margin-top: 8px; }
 .gzlg-ch.is-full { height: 188px; margin-top: 10px; outline: none; touch-action: pan-y; cursor: crosshair; }
-.gzlg-ch.is-full:focus-visible { box-shadow: 0 0 0 2px #1d1b18; border-radius: 6px; }
+.gzlg-ch.is-full:focus-visible { box-shadow: 0 0 0 2px #b4392c; border-radius: 6px; }
 .gzlg-ch svg { display: block; overflow: visible; }
 .gzlg-ch .gd { stroke: #ebe5d8; stroke-width: 1; fill: none; shape-rendering: crispEdges; }
 .gzlg-ch .ln { stroke: #1d1b18; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; fill: none; }

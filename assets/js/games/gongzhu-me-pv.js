@@ -551,10 +551,10 @@
       infCls(fmt(read().coins));
       chip.innerHTML = '<i class="gzme-av">' + (p.avatar ? A.face(p.avatar) : '我') + '</i>' + COIN + '<b data-coins>' + fmt(read().coins) + '</b>' +
         (n ? '<i class="gzme-claim is-' + CLAIM + '" aria-hidden="true">' + (CLAIM === 'c' ? n : '') + '</i>' : '');
-      chip.setAttribute('aria-label', n ? '我的（有 ' + n + ' 样可领取）' : '我的');
+      if (!chip.hasAttribute('aria-description')) chip.setAttribute('aria-label', n ? '我的（有 ' + n + ' 样可领取）' : '我的');   // 有菜单时这颗胶囊只管余额和流水（gongzhu-mn-pv.js），读屏念里面的数
     }
     paintChip();
-    root.addEventListener('storage', (e) => { if (e.key === KEY || e.key == null) paintChip(); });   // 别的窗口里花了、赚了猪币
+    root.addEventListener('storage', (e) => { if (e.key === KEY || e.key == null) { paintChip(); setCoins(settled()); } });   // 别的窗口里花了、赚了猪币：开着哪一页，哪一页的余额都跟上（兑换中心、新手、结算页以前停在旧数，2026-12-26 刁钻测试第十九轮）
     if (CLAIM) setTimeout(paintChip, 0);
     chip.addEventListener('click', () => open());
     // 页面开着过了零点、隔天才切回来：主页红数字和开着的「我的」按新的一天重画（2026-12-22 边界排查）
@@ -670,7 +670,7 @@
      * 2026-12-23 用户：签到和任务分成两个；个人档案那页去掉——改名字头像、复制拱猪号在菜单头像那里，退出账号在「切换账号」里。
      * 卡片都照画，只按 is-v-* 藏掉不归这一页的（样式和菜单本身在 gongzhu-mn-pv.js），别的模块往里插卡片不受影响。*/
     const SPLIT = !/[?&]gzmn=0/.test(location.search), VIEW = 'gzmn.view';   // VIEW：开着哪一页（sessionStorage）——登录完刷新页面后要回到同一页
-    const LED_AT = ' data-ledgo role="button" tabindex="0" aria-label="猪币流水"';   // 余额胶囊：点开流水（gongzhu-ledger.js 认 data-ledgo）
+    const LED_AT = ' data-ledgo role="button" tabindex="0" aria-description="猪币流水"';   // 余额胶囊：点开流水（gongzhu-ledger.js 认 data-ledgo）。读屏念里面的数，「猪币流水」只当说明：写成 aria-label 会把数盖掉，用读屏的人哪儿都听不到余额（2026-12-26 刁钻测试第十九轮）
     const VIEWS = { sign: '签到', task: '任务', medal: '勋章' };
     function setView(v) {
       Object.keys(VIEWS).forEach((k) => panel.classList.toggle('is-v-' + k, k === v));

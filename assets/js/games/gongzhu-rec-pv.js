@@ -515,7 +515,7 @@
 .gzrc-best .off i { filter: grayscale(1); opacity: .32; } .gzrc-best .off b { color: #aaa08f; }
 /* 对局 */
 .gzrc-ls .gzmp-h { margin: 0; } .gzrc-ls .gzlg-day { margin-top: 12px; } .gzrc-ls .gzlg-ul + .gzlg-day { margin-top: 16px; } .gzrc-ls .gzlg-day > small { font-size: 12px; }
-.gzrc-ls .gzlg-ul li:focus-visible { outline: 2px solid #1d1b18; outline-offset: 2px; border-radius: 6px; }
+.gzrc-ls .gzlg-ul li:focus-visible { outline: 2px solid #b4392c; outline-offset: 2px; border-radius: 6px; }
 .gzrc-ls .gzlg-ul .is-stop > .gzrc-rk { filter: grayscale(1); opacity: .4; } .gzrc-ls .gzlg-ul .is-stop > .am b { color: #8a8172; }
 .gzrc-ls .in .sc { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; font-size: 13.5px; line-height: 1.75; color: #4d473e; } .gzrc-ls .in .sc b { font-size: 14.5px; } .gzrc-ls .in .me em { font-weight: 700; color: #1d1b18; }
 .gzrc-ls .in .et { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; padding-top: 9px; border-top: 1px solid #e3dac8; } .gzrc-ls .in .et > span { justify-content: flex-start; align-items: center; gap: 6px; font: 700 14px/1 'GZ Num','GZ Serif','Noto Serif SC',Georgia,serif; }

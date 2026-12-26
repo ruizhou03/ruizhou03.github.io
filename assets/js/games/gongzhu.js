@@ -4100,7 +4100,7 @@
     if (p == null || !mePv) return '';
     const first = e.anim === last.roundNo;
     return '<div class="gze-strip"><span class="gzp-pay is-me' + (p > 0 ? ' is-up' : p < 0 ? ' is-down' : '') + '" data-rpay>' + mePv.COIN + '<i>' + (first ? '+0' : signedPay(p)) + '</i></span>' +
-      '<span class="gzp-bal gze-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水" data-hold="' + endHeld() + '">' + mePv.COIN + '<b data-coins>' + fmtN(first ? e.bal0 : mePv.coins() - endHeld()) + '</b></span></div>';
+      '<span class="gzp-bal gze-bal" data-ledgo role="button" tabindex="0" aria-description="猪币流水" data-hold="' + endHeld() + '">' + mePv.COIN + '<b data-coins>' + fmtN(first ? e.bal0 : mePv.coins() - endHeld()) + '</b></span></div>';
   }
   function econRoundAnim(d, last) {
     const e = match.econ, tag = d.querySelector('[data-rpay]');
@@ -4284,7 +4284,7 @@
     const intro = !match.finShown, losers = match.losers || [];
     // 算猪币的盘：标题下面是我这一盘的输赢，右上角余额，飞法和排行榜一样（以前免费开的盘没有这两样）
     const my = match.econ && mePv && match.endPaid && !match.online && !match.demo ? match.endPaid.my : null;
-    const pay = my == null ? '' : '<div class="gzp-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins() - endHeld()) + '</b></div>' +
+    const pay = my == null ? '' : '<div class="gzp-bal" data-ledgo role="button" tabindex="0" aria-description="猪币流水">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins() - endHeld()) + '</b></div>' +
       '<span class="gzp-pay is-me' + (my > 0 ? ' is-up' : my < 0 ? ' is-down' : '') + '" data-mypay>' + mePv.COIN + '<i>+0</i></span>';
     openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ pay, totals: match.totals, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) }) +
       '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
@@ -4332,7 +4332,7 @@
           '<span class="gzp-blk">' + dye(s) + '<span class="gzp-num gz-num">' + k + '</span>' + tag(s) + '</span></div>';
       };
       const rest = order.slice(3);
-      body = '<div class="gz-fin gz-fin-p">' + (pays ? '<div class="gzp-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins() - endHeld()) + '</b></div>' : '') +
+      body = '<div class="gz-fin gz-fin-p">' + (pays ? '<div class="gzp-bal" data-ledgo role="button" tabindex="0" aria-description="猪币流水">' + mePv.COIN + '<b data-coins>' + fmtN(mePv.coins() - endHeld()) + '</b></div>' : '') +
         '<div class="gzp-podium">' + col(1) + col(0) + col(2) + '</div>' +
         (rest.length ? '<ol class="gzp-rest">' + rest.map((s) => '<li class="' + (s === me ? 'is-me' : '') + (losers.includes(s) ? ' is-pig' : '') + '" data-seat="' + s + '">' + dye(s) + '<span class="gzp-pos gz-num">' + rank(s) + '</span>' +
           '<span class="gz-fin-av">' + face(s) + pig(s) + '</span>' + nm(s) + tot(s) + tag(s) + '</li>').join('') + '</ol>' : '') +

@@ -24,6 +24,7 @@
  * 新加整页 / 弹窗照这张表取 var(--zmz-*)，JS 里注入的样式也写 var(--zmz-page, 200) 这样带兜底 */
 :root { --zmz-page: 200; --zmz-pop: 300; --zmz-tip: 400; --zmz-fly: 500; }
 body.zm-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
+body.zm-fullscreen { --color-accent: #b4392c; }   /* 用键盘走到的键外面那圈框：跟游戏一个朱红，别用网站的藏蓝 */
 /* 不许缩放（2026-11-13 用户：微信里误双击会放大）：只留上下左右滑动，双击放大、双指放大都关掉（视口和手势在页面开头也锁了）。
    touch-action 对子元素是「取交集」，挂在 html / body 上就管住整页；拖牌那几处自己写的 none 照样生效 */
 body.zm-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }   /* !important：苹果微信「字体大小」是直接写在 body 上的，不加盖不住（安卓的在页面开头） */
@@ -1971,8 +1972,8 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
  * 挂着小黄点时扫光改成铺满按钮自己、用背景位置来扫（出不了按钮），并且扫光一律不接点击 */
 .zm-cover-btn.is-primary.has-dot::after { left: 0; width: 100%; border-radius: inherit; background-repeat: no-repeat; background-size: 40% 100%; background-position: -100% 0; animation-name: zm-shine-in; }
 @keyframes zm-shine-in { 0% { background-position: -100% 0; } 35%, 100% { background-position: 217% 0; } }
-.zm-cover-btn.has-dot::before { content: ''; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #f0b43c; box-shadow: 0 0 0 3px var(--zm-paper); z-index: 2; animation: zm-dot 2.4s ease-in-out infinite; }
-@keyframes zm-dot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.zm-cover-btn.has-dot::before { content: ''; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #f0b43c; box-shadow: 0 0 0 3px var(--zm-paper); z-index: 2; animation: zm-cover-dot 2.4s ease-in-out infinite; }
+@keyframes zm-cover-dot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 .zm-start-row { display: flex; align-items: stretch; gap: 10px; }
 .zm-setsheet .zm-solo-pick .zb-items.zr-box { margin-top: 0; }   /* 开局单里各块间距已经由 gap 管了 */
 /* 组队那两行（几个人玩 / 怎么分）：小字挪到控件左边同一行，省两行高（2026-11-28：组队单在小屏上也超出） */
@@ -2411,6 +2412,13 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lobby.is-tb .zm-lseat.is-empty.is-tm .av { background: color-mix(in srgb, var(--tbg) 55%, var(--zm-paper)); }
 .zm-lobby.is-tb .zm-lseat.is-empty:not(.is-add) .av { animation: zm-lt-wait 2.4s ease-in-out infinite; }
 @keyframes zm-lt-wait { 50% { opacity: 0.45; } }
+/* 点了「+」/「移走」，服务器还没回（2026-12-26 刁钻测试：网慢时没反应，再点一下反倒说「这个座位已经有人了」）：空座位跳三个点，要走的那位变淡 */
+.zm-lobby.is-tb .zm-lseat.is-wait { pointer-events: none; }
+.zm-lobby.is-tb .zm-lseat.is-wait:not(.is-empty) .av { opacity: 0.45; transition: opacity 0.2s ease; }
+.zm-lobby.is-tb .zm-lseat.is-empty.is-wait .av { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.zm-lobby.is-tb .zm-lseat.is-empty.is-wait .av i { flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--zm-ink-mute); animation: zm-dot 0.9s ease-in-out infinite; }
+.zm-lobby.is-tb .zm-lseat.is-empty.is-wait .av i:nth-child(2) { animation-delay: 0.15s; }
+.zm-lobby.is-tb .zm-lseat.is-empty.is-wait .av i:nth-child(3) { animation-delay: 0.3s; }
 .zm-lobby.is-tb .zm-lseat.is-offline .av, .zm-lobby.is-tb .zm-lseat.is-extra .av { opacity: 0.55; }
 .zm-lobby.is-tb .zm-lseat .zm-rdy-st, .zm-lobby.is-tb .zm-lseat .zm-need { left: calc(50% + 9px); right: auto; top: -5px; z-index: 2; }
 .zm-lobby.is-tb .zm-lseat .zm-rdy-st { box-shadow: 0 0 0 1.5px var(--zm-paper); }

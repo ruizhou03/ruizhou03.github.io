@@ -229,7 +229,7 @@
     load(); S.tab = Math.min(S.d, N); seen();
     page = document.createElement('section');
     page.className = 'gzmp is-b is-pol gznw'; page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', '新手五天乐');
-    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>新手五天乐</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + Me().COIN + '<b data-coins>' + fmt(Me().coins()) + '</b></span></div>' +
+    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>新手五天乐</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-description="猪币流水">' + Me().COIN + '<b data-coins>' + fmt(Me().coins()) + '</b></span></div>' +
       '<div class="gzmp-body"><div class="gznw-sc"></div><div class="gznw-ts"></div></div>';
     document.body.appendChild(page);
     paint();

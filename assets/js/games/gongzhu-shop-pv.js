@@ -1394,7 +1394,7 @@
       const me = api.me(), mkLeft = me && me.mkLeft ? Math.min(mkCap(), me.mkLeft()) : mkCap();
       const vd = vdays(), tr = vtier();
       // 2026-12-14：会员中心大卡点了弹「各卡待遇」（看这张卡和别的卡差在哪），不另开页面
-      const card = '<div class="gzvc-card' + (on ? '' : ' is-off') + (tr ? ' is-t' + tr : '') + '" data-vc="tiers" role="button" aria-label="各卡待遇">' + PIPS +
+      const card = '<div class="gzvc-card' + (on ? '' : ' is-off') + (tr ? ' is-t' + tr : '') + '" data-vc="tiers" role="button" aria-description="各卡待遇">' + PIPS +
         '<div class="gzvc-ch"><span class="gzsh-mc-em">' + SNOUT_EM + '</span><b>拱猪俱乐部</b><small>' + (on ? (GZVT ? VT[tr][1] : '第 ' + day + ' 天') : '已过期') + '</small></div>' +
         '<div class="gzvc-holder"><small>持卡人</small><b>' + myName() + '</b></div>' +
         '<div class="gzvc-cf"><span><small>有效期至</small><b>' + (d.vip ? ymd(d.vip) : '—') + '</b></span>' + (on && !all() ? '<span class="gzvc-left">剩余 <b>' + left + '</b> 天</span>' : '') + '</div></div>';
@@ -1494,7 +1494,7 @@
       if (vc) vc.remove();
       vc = document.createElement('div');
       vc.className = 'gzmp is-b is-pol gzsh-shop gzvc';
-      vc.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-vc="close" aria-label="返回">' + BACK_SVG + '</button><h2>会员中心</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzvc-in"></div></div>';
+      vc.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-vc="close" aria-label="返回">' + BACK_SVG + '</button><h2>会员中心</h2><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-description="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzvc-in"></div></div>';
       document.body.appendChild(vc);
       vc.addEventListener('click', (e) => {
         const a = e.target.closest('[data-vc]'), l = e.target.closest('[data-vl]');
@@ -1528,7 +1528,7 @@
       demoStop(); mix = {}; worn = {}; pick = pick0(); full = null; adOff = false; adBuy = '';
       shop = document.createElement('div');
       shop.className = 'gzmp is-b is-pol gzsh-shop' + (EMX && EMX.ONE ? ' is-one' : '') + (MIX ? ' is-mix' : '');
-      shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-label="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
+      shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-description="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
       document.body.appendChild(shop);
       shop.addEventListener('click', (e) => {
         const a = e.target.closest('[data-act]') || (fullable() && e.target.closest('.gzdy.is-lay') && { dataset: { act: 'full' } }), t = e.target.closest('[data-tab]'), tl = e.target.closest('.gzsh-tile');
@@ -1666,7 +1666,7 @@
         // 牌桌上点了还没有的：弹商店那张购买窗，先演给要扔的那位看，右上角放余额。o = { bot, face 那位的头像, done(买到了吗 / 'vip' = 去会员中心了) }
         open: (id, o) => {
           const it = CAT.emo.find((x) => x[0] === id), v = isVip('emo', id), c = v ? 0 : price(id), h = document.createElement('div'); let ok = false;
-          h.className = 'gzcb-tb'; h.innerHTML = '<span class="gzsh-bal" aria-label="猪币余额">' + coin() + '<b data-coins>' + fmt(bal()) + '</b></span>'; document.body.appendChild(h);
+          h.className = 'gzcb-tb'; h.innerHTML = '<span class="gzsh-bal">' + coin() + '<b data-coins>' + fmt(bal()) + '</b></span>'; document.body.appendChild(h);
           confirmBuy(c, () => { if (v) { ok = 'vip'; openVc(); return null; } const b0 = buyLook('emo', id, c); if (b0 == null) return null; ok = true; return { b0, show() {} }; },
             { cat: 'emo', id, nm: it[1] + TAB_NAME.emo, was: it[2], vip: v, bot: o.bot, face: o.face, end: () => { h.remove(); o.done(ok); } }, h);
         },

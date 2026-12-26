@@ -2660,6 +2660,7 @@
     layoutHand();
     if (LOUPE) { bindLoupe(); els.hand.classList.toggle('is-crowded', handCrowded()); }
     keepMorph(oldNodes);
+    oldNodes.clear();   // 新牌的点击函数和它在同一个作用域里：不清掉，每重画一次手牌，上一批牌就被这一批拽着不放，一直串到开局（2026-12-26 刁钻测试第二十四轮：五分钟的一局攒下五万多个节点）
     if (prev.size && !fx.reduce()) {
       els.hand.querySelectorAll('.zm-card').forEach((c) => {
         const p = prev.get(c.dataset.id);
@@ -10431,6 +10432,16 @@
     }
   }
 
+  /* 等人页座位上的动作（加机器猫、坐下、移走）：点完要等服务器。没回来之前这个座位不再接点按，超过一眨眼就先变个样（2026-12-26 刁钻测试） */
+  function seatAct(action, body) {
+    const o = online, seat = body.seat;
+    if (!o || o.seatWait) return;
+    const w = o.seatWait = { seat, show: false };
+    const paint = () => { if (online === o && inLobby()) renderLobby(o.st); };
+    const t = setTimeout(() => { w.show = true; paint(); }, 160);
+    onlineAct(action, body).then(() => { clearTimeout(t); if (o.seatWait === w) o.seatWait = null; if (w.show) paint(); });
+  }
+
   /* ───── 一局结束 ───── */
   let keepFinish = -1;
   async function onlineFinish() {
@@ -11195,7 +11206,10 @@
       try { await navigator.share({ title: T('ui.invite.share', '来玩百变小咪'), text: T('ui.room.title', '房间 {code}', { code }), url }); return 'shared'; }
       catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
     }
-    try { await navigator.clipboard.writeText(url); return 'copied'; } catch (_) { /* 往下试 */ }
+    return (await copyRaw(url)) ? 'copied' : 'fail';
+  }
+  async function copyRaw(url) {   // 复制成了没有
+    try { await navigator.clipboard.writeText(url); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = url; ta.setAttribute('readonly', '');
     ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
@@ -11204,8 +11218,9 @@
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (_) { /* */ }
     ta.blur(); ta.remove();
-    return ok ? 'copied' : 'fail';
+    return ok;
   }
+  window.ZhamaoCopy = copyRaw;   // 别的文件要复制也走这里（2026-12-26 刁钻测试）：微信里新接口用不了，只试一种就是点了没反应
   function showInvite() {
     if (!online) return;
     const url = NET.inviteUrl(online.code);
@@ -11556,14 +11571,15 @@
       const pos = ' style="left:' + sp.x + 'px;top:' + sp.y + 'px;--nm:' + (k ? sp.w || nmSide : nmMe) + 'px"', edge = ' is-' + sp.e;
       const p = seated.find((x) => x.seat === seat);
       const tk = relTeam(seat), tcs = tk >= 0 ? ' style="--tbg:' + TEAM_BG[tk] + '"' : '';
-      if (!p) return '<button type="button" class="zm-lseat is-empty' + edge + (canAdd ? ' is-add' : '') + (tk >= 0 ? ' is-tm' : '') + '" data-seat="' + seat + '"' + pos + (canAdd ? '' : ' disabled') + ' aria-label="' + (host ? T('lobby.addBot', '加机器猫') : st.spectator ? T('lobby.sitHere', '坐这里') : T('lobby.empty', '空位')) + '"><span class="av"' + tcs + '>' + (canAdd ? '+' : '') + '</span></button>';
+      const busy = !!(online && online.seatWait && online.seatWait.show && online.seatWait.seat === seat);   // 点过了、在等服务器
+      if (!p) return '<button type="button" class="zm-lseat is-empty' + edge + (canAdd ? ' is-add' : '') + (tk >= 0 ? ' is-tm' : '') + (busy ? ' is-wait' : '') + '" data-seat="' + seat + '"' + pos + (canAdd ? '' : ' disabled') + ' aria-label="' + (host ? T('lobby.addBot', '加机器猫') : st.spectator ? T('lobby.sitHere', '坐这里') : T('lobby.empty', '空位')) + '"><span class="av"' + tcs + '>' + (busy ? '<i></i><i></i><i></i>' : canAdd ? '+' : '') + '</span></button>';
       const av = p.avatar && AV && AV.byId[p.avatar] ? tint(AV.byId[p.avatar].svg, seat) : '<span>' + esc(p.nick.slice(0, 1)) + '</span>';
       const mine = p.id === me;
       const tag = p.isAi ? AI.TIER_NAMES[p.aiLevel] || AI.TIER_NAMES.normal : !p.online ? T('ui.tag.offline', '掉线') : p.id === st.hostId && !mine ? T('ui.host', '房主') : '';
       const short = !p.isAi && st.short && st.short.ids.indexOf(p.id) >= 0;   // 这局门票不够（他点准备时服务器查的）
       const rdy = !p.isAi && !short && rset.has(p.id);   // 准备了：右上角盖朱红小勾（2026-11-27），脚下那段灯带亮
       const extra = teamOn && seat >= teamN;   // 组队多出来的人：挪进队里才能开
-      return '<button type="button" class="zm-lseat' + edge + (mine ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + (extra ? ' is-extra' : '') + (!p.isAi && !p.online ? ' is-offline' : '') + '" data-seat="' + seat + '" data-pid="' + esc(p.id) + '"' + pos + '><i class="glow"></i>' +
+      return '<button type="button" class="zm-lseat' + edge + (mine ? ' is-me' : '') + (p.isAi ? ' is-bot' : '') + (busy ? ' is-wait' : '') + (short ? ' is-short' : '') + (rdy ? ' is-ready' : '') + (extra ? ' is-extra' : '') + (!p.isAi && !p.online ? ' is-offline' : '') + '" data-seat="' + seat + '" data-pid="' + esc(p.id) + '"' + pos + '><i class="glow"></i>' +
         (short && WAL ? '<i class="zm-need">' + WAL.FISH + '</i>' : '') + (rdy ? '<i class="zm-rdy-st' + (lobbyRdySeen.has(p.id) ? '' : ' is-new') + '">' + READY_IC + '</i>' : '') +
         '<span class="av">' + av + '</span>' + (mine ? (ZMWAIT ? '<b class="zm-me-nm">' + esc(p.nick) + '</b>' + (p.id === st.hostId ? '<small>' + T('ui.host', '房主') + '</small>' : '') : '') : '<b>' + esc(p.nick) + '</b>' + (tag ? '<small>' + esc(tag) + '</small>' : '')) + '</button>';
     };
@@ -11843,8 +11859,8 @@
     if (b.dataset.seat == null) return;
     const seat = +b.dataset.seat;
     const p = st.players.find((x) => x.seat === seat && !x.left);
-    if (st.spectator) { if (!p || p.isAi) onlineAct('sit', { seat }); return; }
-    if (!p) { if (host) onlineAct('add_ai', { seat, level: botLevel() }); return; }   // 2026-12-01 用户：换座位只有房主能做，客人不能自己换   // 新加的机器猫跟上一只同档（2026-11-20 用户：每次都要从普通调到高手太麻烦）
+    if (st.spectator) { if (!p || p.isAi) seatAct('sit', { seat }); return; }
+    if (!p) { if (host) seatAct('add_ai', { seat, level: botLevel() }); return; }   // 2026-12-01 用户：换座位只有房主能做，客人不能自己换   // 新加的机器猫跟上一只同档（2026-11-20 用户：每次都要从普通调到高手太麻烦）
     if (p.id === st.me) { showProfile(); return; }
     if (p.isAi) {
       if (!host) return;
@@ -11853,8 +11869,8 @@
         d.classList.add('zs');
         dlgOn(d, p);
         d.querySelectorAll('[data-tier]').forEach((x) => x.addEventListener('click', () => { d.querySelectorAll('[data-tier]').forEach((y) => y.setAttribute('aria-pressed', String(y === x))); botLevel(x.dataset.tier); onlineAct('set_ai', { seat, level: x.dataset.tier }); }));
-        d.querySelector('[data-rm]').addEventListener('click', () => { closeDialog(); onlineAct('remove_ai', { seat }); });
-        d.querySelector('[data-sit]').addEventListener('click', () => { closeDialog(); onlineAct('sit', { seat }); });
+        d.querySelector('[data-rm]').addEventListener('click', () => { closeDialog(); seatAct('remove_ai', { seat }); });
+        d.querySelector('[data-sit]').addEventListener('click', () => { closeDialog(); seatAct('sit', { seat }); });
         d.querySelector('[data-ok]').addEventListener('click', closeDialog);
       });
       return;
@@ -12435,7 +12451,9 @@
       if (SHOW) { els.app.classList.add('is-show'); newGame(); return; }
       if (!els.cover.hidden) coverReveal();
       // 联机：邀请链接 ?room=1234 → 直接弹「加入」；上次的房间还在 → 直接接回去
-      const invite = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 4);
+      // 房号前后带了字、打成全角数字也认；凑不出四位（链接被截断了）就说一声，别一声不吭停在主页面（2026-12-26 刁钻测试第二十四轮，照拱猪）
+      const roomParam = (new URLSearchParams(location.search).get('room') || '').trim(), roomIn = NET && NET.roomCode ? NET.roomCode(roomParam) : roomParam.replace(/\D/g, '').slice(0, 4);
+      const invite = roomIn.length === 4 ? roomIn : '';
       // 读到房号就从地址栏拿掉（2026-12-08，拱猪同款）：没入座就回了主页，地址栏还挂着 ?room=，在微信里再转发 / 刷新带出去的还是那个房号。
       // 真进了房间会再挂上，离开时拿掉
       // 直接进房间（F2）时先留着、有了结果再拿掉：进房前要是网页过期刷新一下，刷新回来还知道要进哪个房间
@@ -12451,6 +12469,7 @@
       }
       if (invite && inviteGone && !online) toast('房间 ' + invite + ' 已经散了');
       else if (invite && NET && !online) showOnlineEntry(invite);
+      else if (roomParam && !invite && NET && !online) netCard('link', T('net.err.badLink', '房间链接不完整，请让好友重新发送'));
       else if (go === 'online' && NET && !online) showOnlineEntry();   // 刚才点了「联机」、因为网页过期刷新了一下：接着打开那张单子
     });
   })();
