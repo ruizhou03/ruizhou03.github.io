@@ -305,6 +305,16 @@
   // 服务器回了新的账号资料（同一个账号，没换凭据）：只换本机缓存
   function setUser(u) { try { const o = J(get('site.auth.user.v1'), {}); set('site.auth.user.v1', JSON.stringify(Object.assign(o, u))); } catch (_) { /* */ } }
 
+  /* 绑定邮箱那 +2,000。「领过」和猪币是两把键，手机快存满时只进得去「领过」那一把：钱没到，以后也不送了（2026-12-26 刁钻测试第七轮）。
+   * 写不下就两把都先不写，下次打开再补；流水里有过登录礼 / 绑定邮箱的不再给 */
+  function mailPay() {
+    const a = J(get('gz.acct.v1'), {}), me = J(get('gz.mepv.v1'), {}), Me = root.GongzhuMePv && root.GongzhuMePv.api;
+    if (a.gift || !Me || !Me.pay || (Array.isArray(me.led) && me.led.some((x) => x && /^(登录礼|绑定邮箱)$/.test(x.why))) || !room()) return false;
+    a.gift = Date.now(); set('gz.acct.v1', JSON.stringify(a));
+    Me.pay(GIFT, '绑定邮箱');
+    return true;
+  }
+
   (function watchBind() {
     const A = Auth();
     if (!A || !A.onChange) return;
@@ -312,11 +322,15 @@
     A.onChange(() => {
       const u = user(), before = was; was = u;
       if (!u || !before || u.accountId !== before.accountId || !u.email || before.email) return;
-      const a = J(get('gz.acct.v1'), {}), Me = root.GongzhuMePv && root.GongzhuMePv.api;
-      if (a.gift || !Me || !Me.pay) { paint(); return; }
-      a.gift = Date.now(); set('gz.acct.v1', JSON.stringify(a));
-      Me.pay(GIFT, '绑定邮箱'); paint(); okCard('mail', GIFT);
+      const paid = mailPay(); paint(); if (paid) okCard('mail', GIFT);
     });
+    // 上次写不下、没给成的：打开网页、跟服务器对过账以后，人在主页面就补上
+    const S = root.GongzhuAcct;
+    if (S && S.synced && S.synced.then) S.synced.then(() => setTimeout(() => {
+      const u = user(), cv = document.getElementById('gzCover');
+      if (!u || !u.email || !cv || cv.hidden || J(get('gzacct.meta'), {}).owner !== 'a:' + u.accountId) return;
+      if (mailPay()) { paint(); okCard('mail', GIFT); }
+    }, 1500));
   })();
 
   function toast(t) {
