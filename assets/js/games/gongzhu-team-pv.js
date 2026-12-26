@@ -107,7 +107,7 @@
 .gztm-sb b { min-width: 2.75em; font-size: 20px; line-height: 1; font-variant-numeric: lining-nums; color: var(--gz-ink-mute, #6a6358); text-align: right; } .gztm-sb .is-us b { text-align: left; }
 .gztm-sb b.is-long { min-width: 3.42em; }
 .gztm-sb b.neg { color: var(--gz-seal, #b4392c); } .gztm-sb b.pos { color: var(--gz-good, #3d6b4f); }
-.gztm-sb > * { transition: opacity .16s; } .gztm-sb > .is-dim { opacity: .07; }   /* 头像上飘起来的「+400」正好要路过：压着的那一段先淡下去，飘完再回来 */
+.gz-fxpop.is-low { --o: var(--gz-paper, #f3eee3); text-shadow: 1.6px 0 var(--o), 1.1px 1.1px var(--o), 0 1.6px var(--o), -1.1px 1.1px var(--o), -1.6px 0 var(--o), -1.1px -1.1px var(--o), 0 -1.6px var(--o), 1.1px -1.1px var(--o), 0 0 6px var(--o); }   /* 飘的分压在头像上（见 keepBelow），勾一圈边才看得清 */
 .gztm-sb .gztm-way { position: relative; height: 100%; --at: calc(var(--pw) / 2 + (100% - var(--pw)) * var(--k, .5)); }
 .gztm-sb .gztm-way u { position: absolute; bottom: 5px; height: 4px; border-radius: 2px; background: var(--to); left: 0; right: 0; }
 .gztm-sb .gztm-way u + u { right: auto; width: var(--at); background: var(--tm); box-shadow: 1.5px 0 0 var(--gz-paper, #f3eee3); }
@@ -443,14 +443,16 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       board.querySelectorAll('b').forEach((b, i) => b.classList.toggle('is-long', Math.abs(now[i]) > 999));
     }, 30);
   }
-  // 吃到猪 / 羊 / 全红，分从头像上飘起来（gongzhu.js fxImpact 的 .gz-fxpop，1.3 秒）：会从这一行上面过，两串数字叠在一起看不清
-  function yieldTo(pop) {
+  // 吃到猪 / 羊 / 全红，分从头像上飘起来（gongzhu.js fxImpact 的 .gz-fxpop：起点在头像上沿往上 4px，停住时再高 22px）：照原来的高度会飘到这一行上，和两队的分叠在一起。
+  // 起先让比分条淡下去给它让路，用户 2026-12-26：每次吃到猪羊都整条灰一下再闪出来，像 Bug → 比分条一直亮着，改成飘的分低一点，停在头像下半截（再高会压住右上角的剩牌数，再低会压住名字）
+  function keepBelow(pop) {
     if (!board.offsetWidth) return;
-    const w = pop.offsetWidth * .6, x = parseFloat(pop.style.left), y = parseFloat(pop.style.top), hit = [...board.children].filter((k) => {
-      const r = k.getBoundingClientRect();
-      return r.left < x + w && r.right > x - w && r.top < y + pop.offsetHeight && r.bottom > y - 40;
-    });
-    hit.forEach((k) => { clearTimeout(k._dim); k.classList.add('is-dim'); k._dim = setTimeout(() => k.classList.remove('is-dim'), 1080); });
+    const s = board.getBoundingClientRect(), w = pop.offsetWidth * .6, x = parseFloat(pop.style.left), y = parseFloat(pop.style.top);
+    if (s.right < x - w || s.left > x + w || y - 34 >= s.bottom) return;
+    const d = tb.seats[2].querySelector('.gz-av-face').offsetHeight;
+    pop.style.top = Math.max(s.bottom + 25, y + 15 + d * .72) + 'px';
+    if (innerWidth > innerHeight) pop.style.left = Math.min(x, x + d / 2 + 6 - w) + 'px';   // 横着时名字和得分在头像右边：往左让，别和得分连成一串
+    pop.classList.add('is-low');
   }
   /* 矮屏上对家和我出的牌挨得近，压到桌心那颗大花色（2026-12-26 用户问：花色调小，还是别的缩小？）→ 两样都让一点，花色始终露全：
    * 出的牌先缩（一般最多缩到和手牌一样大，最矮的屏再小一点），花色也缩一点。牌的大小按「我吃的牌挤到第二行、桌心最矮」那时算好，一局里不变；花色跟着当时的空走 */
@@ -488,7 +490,7 @@ html[data-gzft='vip'] .gztm-fin { --ed: #c79a3e; --bk: #efe0b8; --tr: #d9bd7c; }
       const ro = root.ResizeObserver && new ResizeObserver(roomy);
       if (ro) ['.gz-center', '.gz-slot-0'].forEach((q) => ro.observe(B.app.querySelector(q)));   // 桌心变高变矮、牌面大小变了
       roomy();
-      new MutationObserver((l) => l.forEach((x) => x.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('gz-fxpop')) yieldTo(n); }))).observe(B.app, { childList: true });
+      new MutationObserver((l) => l.forEach((x) => x.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('gz-fxpop')) keepBelow(n); }))).observe(B.app, { childList: true });
     }
     paint();
   }
