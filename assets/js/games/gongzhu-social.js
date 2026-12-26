@@ -702,7 +702,7 @@
       if (pigB) { el.classList.add('is-pig', 'is-trot', 'is-fast'); el.style.width = el.style.height = ctx.S + 'px'; return pigFly(ev, el, a, ctx); }
       el.style.width = el.style.height = S + 'px';
       if (reduce()) {   // 减少动画：不飞，直接在落点淡入淡出
-        done(el.animate([{ transform: at(end.x, end.y, S, S), opacity: 0 }, { transform: at(end.x, end.y, S, S), opacity: 1, offset: 0.2 }, { transform: at(end.x, end.y, S, S), opacity: 1, offset: 0.75 }, { transform: at(end.x, end.y, S, S), opacity: 0 }], { duration: 1200, fill: 'both' }), el);
+        stay(el, at(end.x, end.y, S, S));
         host.sfx('p' + ev.prop, 0);
         afterLand(ev, 600);
         return;
@@ -727,6 +727,10 @@
       }, () => el.remove());
       host.sfx('p' + ev.prop, FLY);
     }
+    // 减少动画：东西待在 tf 那儿，淡入、停一会儿、淡出
+    function stay(el, tf) {
+      done(el.animate([[0, 0], [1, 0.2], [1, 0.75], [0, 1]].map(([opacity, offset]) => ({ transform: tf, opacity, offset })), { duration: 1200, fill: 'both' }), el);
+    }
     /* ───── ?gzemo=b 的送猪 ───── */
     // 从头像哪一边跑过来：左边放不下（贴屏幕边、或者紧挨着别人）就从右边来
     function pigPath(x) {
@@ -738,6 +742,14 @@
     }
     function pigFly(ev, el, a, x) {
       const { S, d, sx, y } = x, f = d < 0 ? ' scale(-1,1)' : '';
+      if (reduce()) {   // 减少动画：不飞不跑，猪 / 羊直接站在头像边上
+        pigPath(x);   // 有的演法改过落地点（从天上下来之类），站着不动就照平常那个位置
+        el.classList.remove('is-trot', 'is-fast');
+        stay(el, at(x.cx, x.y, S, S, x.d < 0 ? ' scale(-1,1)' : ''));
+        host.sfx(x.snd || (x.brute ? 'ppigx' : 'ppigb'), 0);
+        afterLand(ev, 600);
+        return;
+      }
       const frames = [], N = 18, lift = 80 + Math.hypot(sx - a.x, y - a.y) * 0.2;
       const mx = (a.x + sx) / 2, my = Math.min(a.y, y) - lift;
       for (let i = 0; i <= N; i++) {
