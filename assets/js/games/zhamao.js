@@ -11963,6 +11963,39 @@
     if (!els.dialog.classList.contains('is-pause') && els.dialog.querySelector('[data-again], [data-next], [data-leave]')) { const b = els.dialog.querySelector('.zm-btn-primary') || els.dialog.querySelector('[data-leave]'); if (b) shake(b); return; }
     if (els.dialog.querySelector('[data-ok]') || els.dialog.querySelector('.zm-rank') || els.dialog.querySelector('[data-rules-root], [data-lmode]')) {   /* 联机房间的规则 / 玩法弹窗：点外面就是关 */ const cb = closeDialog(); if (cb) cb(); }
   });
+  /* 电脑键盘（2026-12-26 刁钻测试第九轮，照拱猪 gongzhu-tap.js ④）：
+   * Esc：暂停 = 继续；有「取消 / 好」的窗点它；别的 = 点一下窗外（看看就走的窗收起，要我拿主意的只晃一下主按钮）。菜单开着就收起菜单。
+   * 弹窗 / 开局单开着时，Tab 会一颗颗走过底下那层看不见的键：盖住的直接跳过，走到头绕回上面这层的第一颗 */
+  const dialogOnTop = () => { if (els.mask.hidden) return false; const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!h && els.mask.contains(h); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    if (els.mask.hidden && menu && !menu.hidden) { closeMenu(); $('zmMenuBtn').focus(); e.stopImmediatePropagation(); return; }
+    if (!dialogOnTop()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const d = els.dialog, must = els.mask.classList.contains('is-stage') || d.querySelector(MUST_ACT);
+    const out = !must && [...d.querySelectorAll(d.classList.contains('is-pause') ? '[data-go]' : '[data-cancel], [data-close], [data-no]')].find((b) => !b.disabled && b.getClientRects().length);
+    if (out) out.click(); else els.mask.dispatchEvent(new MouseEvent('click'));
+  }, true);
+  const STOPS = 'a[href], button, input, textarea, select, summary, [tabindex]';
+  function covered(k) {   // 滚到屏幕外的键：看装着它、还露在屏幕上的那一块有没有被盖住
+    for (let el = k; el && el !== document.body; el = el.parentElement) {
+      const r = el.getBoundingClientRect(), l = Math.max(r.left, 0), t = Math.max(r.top, 0), R = Math.min(r.right, innerWidth), B = Math.min(r.bottom, innerHeight);
+      if (R - l < 2 || B - t < 2) continue;
+      const x = (l + R) / 2, y = (t + B) / 2;
+      return ![[x, y], [l + 6, y], [R - 6, y], [x, t + 4], [x, B - 4]].some(([a, b]) => { const h = document.elementFromPoint(a, b); return !!h && (el.contains(h) || h.contains(el)); });
+    }
+    return false;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const all = [...document.querySelectorAll(STOPS)].filter((x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length && getComputedStyle(x).visibility === 'visible');
+    if (e.shiftKey) all.reverse();
+    const i = all.indexOf(document.activeElement);
+    if (i >= 0 && i + 1 < all.length && !covered(all[i + 1])) return;   // 本来就会走到对的地方：交给浏览器
+    if ((i < 0 || i + 1 >= all.length) && !all.some(covered)) return;   // 什么都没盖着：照常走出网页
+    const to = all.slice(i + 1).concat(all.slice(0, i + 1)).find((x) => !covered(x));
+    if (to) { e.preventDefault(); to.focus(); }
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !sheetMask.hidden) { if (!$('zmSoloRulePg').hidden) soloRulePage(false); else closeSheet(); return; }
     if (e.key === 'Escape' && mode === 'target') cancelTarget();
