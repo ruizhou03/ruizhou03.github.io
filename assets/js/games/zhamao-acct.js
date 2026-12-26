@@ -6,6 +6,7 @@
  *    最后一行「其他账号」→ 登录框，登录成功才整个换过去，中途关掉还是原来的账号；「管理」把某个账号从清单里移除；最底下「退出账号」。
  *    没有拱猪的「玩家号」（百变小咪没有对外的号），也不列游客号：游客的小鱼干登录时已经并进账号了。
  *  · 退出账号先问一句；退出、切换之前都等手上没确认的小鱼干加减落定，落不了（断网）就先不动，免得那几笔丢了。
+ *  · 换个浏览器接着玩：微信 → Safari → 桌面图标，带一张一次性的票接上同一个账号 / 游客（见 handIn）。
  *  · 登录过的账号突然没了登录（登录过期 / 在别的页面退了）：不弹窗（用户 12-26），切换账号清单里还留着他，点一下登回来。
  * 换号的先后（同拱猪 swapTo）：①小鱼干落定 → ②拿到对方能用的会话（失效了才请他登录）→ ③一口气换掉会话 + 这个账号自己的名字头像 / 单机存档 / 联机房间，刷新。
  * 前两步哪步不成都原地不动。只在主页面换（打着牌、在房间里都不换）。 */
@@ -111,7 +112,7 @@
     ['game', 'room'].forEach((k) => { if (t[k]) ls.set(KEEP[k], t[k]); else ls.del(KEEP[k]); });
     a.swapSession(s, null);
     if (nick) ls.set('gs.nick.v1', nick);
-    ls.set(CUR, o);
+    ls.set(CUR, o); dropTickets();
     ls.set(SWAP, String(Date.now()));
     try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
     location.reload();
@@ -278,6 +279,96 @@
     }, 50);
   }
 
+  /* ── 换个浏览器接着玩（照拱猪 handOut / handIn；服务器 /api/auth?action=handoff / handoff-claim 是两个游戏共用的）──
+   * 微信、Safari、桌面图标三处各存一份本机数据，不登录的话在微信里攒的小鱼干到了 Safari 就是另一个游客。
+   *  · 在微信里：地址栏一直挂一张票（?zmx=，5 分钟、用一次、换了网络服务器不认，2 分半换一张）——点右上角「在浏览器打开」带过去的就是它；
+   *  · 在 iPhone Safari 里：cookie 里备一张 30 天的票，加到桌面后第一次从图标打开时接上（只给空的桌面图标认）；
+   *  · 新浏览器打开时凭票接上同一个账号（新会话）或同一个游客号。这边已经玩过的先问一句「接着谁的玩」；换了网络就不接，什么都不弹。
+   * 微信里点开带票的链接不认（链接被转发给朋友时，朋友不会接上你的号）。打着牌 / 在联机房间 / 链接带房号时不接，免得刷新丢了房间 */
+  const HX = 'zmx', HT = 'zm.acct.ht', CK_PATH = '/toolbox/puffcat/';
+  const UA = navigator.userAgent, WX = /MicroMessenger/i.test(UA);
+  const IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const STANDALONE = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
+  const did = () => ls.get('gs.did.v1') || '';
+  const nickNow = () => String(J(ls.get(KEEP.prof), {}).nick || '').slice(0, 12);
+  // 这个浏览器上的游客还什么都没玩过：没存局、档案里没打过牌、流水里只有新手礼包（钱包一打开就会去拿档案，所以不能只看有没有缓存）
+  function blank() {
+    if (user() || ls.get(KEEP.game)) return false;
+    const c = J(ls.get('zm.wprof.v1'), null), p = c && c.p;
+    if (!p) return true;
+    return !Object.values(p.modes || {}).some((m) => m && m.g > 0) && (p.ledger || []).every((x) => x && x.why === 'newbie');
+  }
+  async function ticket(home) {
+    const a = A(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: nickNow(), home: !!home }) };
+    let res;
+    if (user() && a.authedFetch) res = await a.authedFetch(AUTH_URL + '?action=handoff', opts);
+    else { if (!did() || /^a_/.test(did())) return ''; opts.headers['X-Device-Id'] = did(); res = await fetch(AUTH_URL + '?action=handoff', opts); }
+    const j = await res.json().catch(() => ({}));
+    return res.ok && j.t ? j.t : '';
+  }
+  const meNow = () => owner() || (did() ? 'd:' + did() : '');
+  let urlAt = 0, urlO = '';
+  async function handOut(ck) {
+    const o = meNow(); if (!o || frozen) return;
+    if (ck) { const l = J(ls.get(HT), {}); if (l.o === o && Date.now() - l.at < 864e5 && /(?:^|;\s*)zmx=/.test(document.cookie)) return; }
+    const t = await ticket(ck).catch(() => '');
+    if (!t || frozen || meNow() !== o) return;   // 等票时换了人：这张是旧身份的，不要
+    if (!ck) {
+      try { const u = new root.URL(location.href); u.searchParams.set(HX, t); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
+    } else {
+      document.cookie = HX + '=' + t + '; max-age=2592000; path=' + CK_PATH + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      ls.set(HT, JSON.stringify({ o, at: Date.now() }));
+    }
+  }
+  function keepTicket() {
+    if (document.hidden || frozen || swapping || outing) return;
+    const o = meNow(); if (!o || blank()) return;   // 什么都没玩过的游客：没什么可接的
+    if (WX && /[?&]room=/.test(location.search)) { dropUrlTicket(); urlO = ''; return; }   // 在房间里：地址栏是给朋友转发的邀请链接，不挂票
+    if (WX) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut(false); } }
+    else if (IOS && !STANDALONE) handOut(true);
+  }
+  function dropUrlTicket() { try { const u = new root.URL(location.href); if (!u.searchParams.has(HX)) return; u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
+  function askSame(n) {
+    return new Promise((res) => {
+      const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="接着玩"><i>' + faceHtml({ nick: n || '我' }) + '</i><b>' + (n ? '接着「' + esc(n) + '」玩？' : '接着原来的进度玩？') + '</b>' +
+        '<div class="zmac-ra"><button type="button" data-no>不是我</button><button type="button" class="is-pri" data-yes>接着玩</button></div></div>');
+      m.addEventListener('click', (e) => {
+        const y = e.target.closest('[data-yes]');
+        if (!y && !e.target.closest('[data-no]')) return;
+        m.remove(); res(!!y);
+      });
+    });
+  }
+  async function handIn() {
+    const u = new root.URL(location.href), fromUrl = u.searchParams.get(HX);
+    const ck = (document.cookie.match(/(?:^|;\s*)zmx=([\w-]+)/) || [])[1];
+    if (fromUrl) dropUrlTicket();
+    if ((fromUrl && WX) || user()) return false;
+    if (/[?&]room=/.test(location.search) || ls.get(KEEP.room) || !atHome()) return false;
+    const empty = blank(), t = fromUrl || (empty && STANDALONE ? ck : '');
+    if (!t) return false;
+    const claim = async (ok) => {
+      const res = await fetch(AUTH_URL + '?action=handoff-claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': did() }, body: JSON.stringify({ t, v: 2, ask: !empty, ok: !!ok }) });
+      return { s: res.status, j: await res.json().catch(() => ({})) };
+    };
+    let r;
+    try {
+      r = await claim();
+      if (r.s === 409 && r.j.error === 'confirm') r = (await askSame(r.j.n)) ? await claim(true) : null;
+    } catch (_) { return false; }   // 没网：cookie 那张还在，下次再接
+    if (t === ck) { document.cookie = HX + '=; max-age=0; path=' + CK_PATH; ls.del(HT); }
+    const j = r && r.s === 200 ? r.j : null;
+    if (!j || !j.ok || j.same || (j.did && j.did === did())) return false;
+    if (j.did) {   // 游客：换成那边的设备号；钱包按设备号认人，刷新一下最干净
+      frozen = true; ls.set('gs.did.v1', j.did); ls.del('zm.wallet.v1'); ls.del('zm.wprof.v1');
+      location.reload(); return true;
+    }
+    if (j.token && A() && A().useSession) { await A().useSession(j); return true; }   // 账号：跟登录成功一样，钱包自己跟着换
+    return false;
+  }
+  // 退出 / 换号时：备着的票是旧身份的，清掉
+  function dropTickets() { dropUrlTicket(); urlO = ''; document.cookie = HX + '=; max-age=0; path=' + CK_PATH; ls.del(HT); }
+
   // ── 退出账号：先问一句，小鱼干落定了才退 ──
   function askOut() {
     if (!user() || outing || swapping || frozen) return;
@@ -293,7 +384,7 @@
       const ok = await settled();
       if (!ok) { outing = false; netNote(); return; }
       putList(list().filter((z) => z.o !== x.o));   // 自己点的退出：从清单里拿掉，也不再提醒「账号已退出」
-      ls.del(CUR);
+      ls.del(CUR); dropTickets();
       try { await Promise.race([A().logout(), wait(6000)]); } catch (_) { /* */ }
       outing = false;
     });
@@ -329,6 +420,20 @@
     note();
     if (lapsed()) ls.del(CUR);   // 2026-12-26 用户：「账号已退出」弹窗像断网、「算了」更怪——不弹了；清单里他还在，点他就能登回来
     setTimeout(done, 900);
+    // 换浏览器接着玩：等主页面露出来再接票（开场加载那几秒 zmCover 还在 loading）
+    let n = 0;
+    const iv = setInterval(() => {
+      const c = document.getElementById('zmCover');
+      if (++n > 60 || (c && !c.hidden && !c.classList.contains('is-loading'))) {
+        clearInterval(iv);
+        handIn().catch(() => false).then((moved) => {
+          if (moved && frozen) return;
+          keepTicket(); setInterval(keepTicket, 60000);
+          document.addEventListener('visibilitychange', keepTicket);
+          if (a && a.onChange) a.onChange(() => { urlO = ''; setTimeout(keepTicket, 0); });
+        });
+      }
+    }, 250);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
