@@ -463,6 +463,7 @@
   if (FL) setInterval(() => { if (waitHome && calm() && !typing()) { waitHome = false; sync(); } }, 1200);   // 因为开着弹窗压下的对账 / 补偿：弹窗关了就接着做，不用等下次回主页面
   /* 游客那份的去向：退出时没送到的「从新游客开始」还欠着，就仍算已并进账号。
    * 并进去过的不会再「还留着」：接上别的设备打的新进度、共用手机换人登录时原来都改记成 '0'，退出账号后出来的是登录前的旧进度、还弹「登录接着玩」（第十四轮） */
+  const CAME = 'gzacct.came';   // 百变小咪那边换过来的游客设备号（zhamao-acct.js handIn 记的）：登录后先看看他在服务器上有没有「拱猪」的进度。平常登录不看，免得多等一趟
   const setMig = (v) => ls.set(MIG, pendReset || ls.get(MIG) === '1' ? '1' : v);
   function syncLater() { state.err = true; paintCard(); clearTimeout(syncT); syncT = setTimeout(() => sync(), later()); }
   /* 2026-12-22 用户：微信和浏览器用着同一个游客号，微信里注册了、浏览器还是游客 → 两边各玩各的，再登录就「打架」。
@@ -553,6 +554,7 @@
       await push({ force: true, reset: true });
       return grants(r.j.grants);
     }
+    if (!isAcct) ls.del(CAME);
     if (!isAcct) { if (r.j.moved) ls.set(MV, r.j.moved.pk || '-'); else ls.del(MV); }
     // 游客：服务器那份拉回来以后弹什么。早就并进账号、之后没再打过的旧进度 → 请他登录接着玩
     const gotBack = () => { if (r.j.moved && idleSince(sv.data, r.j.moved.pk)) { try { sessionStorage.setItem(MVASK, '1'); } catch (_) { /* */ } return null; } return { k: 'restored', c: sv.sum && sv.sum.c }; };
@@ -577,7 +579,20 @@
     /* 2026-12-18 用户（女朋友登录变游客）：本机是账号的进度、却没登录（登录过期 / 被自动退出，不是点了「退出账号」）→
      * 不拿这份去跟游客备份比、更不换成游客那份，原样留着；登回来就接上。
      * 2026-12-25 用户：进度就在这台设备上，别弹「登录接着玩」→ 直接玩，菜单头像下面放一颗「重新登录」（lapsed） */
-    if (m.owner && m.owner.startsWith('a:') && !isAcct && !fresh(local)) { shadow(); return; }
+    if (m.owner && m.owner.startsWith('a:') && !isAcct && !fresh(local)) {
+      // 不是登录掉了，是他在百变小咪的「切换账号」里点了这个游客：「拱猪」也跟着换成他，账号那份收好（2026-12-27 刁钻测试第三十三轮）
+      if (SWON && ls.get('zm.acct.guest') === did() && sv && sv.data && !fresh(sv.data)) {
+        if (hold()) return;
+        const keep = h !== m.hash && !(m.pk && m.pk === progKey(local));
+        if (keep && !holdSet(m.owner, JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local }))) { tellFull(); return; }
+        const pf = J(local['gz.profile.v1'], {});
+        putList(upsert(swList(), { o: m.owner, gid: local[GID] || '', nick: local[NICK] || pf.nick || '', av: pf.avatar || '' }));
+        apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+        if (frozen) try { sessionStorage.setItem('gzacct.swok', '1'); } catch (_) { /* */ }
+        return;
+      }
+      shadow(); return;
+    }
     /* 2026-12-22 模拟查出：共用一台手机，A 的登录过期后 B 在这里登录，A 的进度被并进 B 的账号 →
      * 本机是另一个账号的进度：换成 B 自己的（没有就从新号开始）；A 没存上的那几盘留在本机，A 登回来再接上 */
     const hd = isAcct ? holdGet(o) : null, hdMeta = () => ({ owner: o, rev: hd.rev, hash: hd.hash, pk: hd.pk, sent: hd.sent });
@@ -600,6 +615,23 @@
     if (hd) {   // A 登回来了：先换回他没存上的那份，刷新后照平常对账（服务器没变就补上去，变了就问）
       if (m.owner !== o) { if (hold()) return; setMig('0'); return apply(hd.data, null, hdMeta()); }
       holdDel(o);   // 已经换上了才删
+    }
+    /* 在百变小咪那边从微信换过来（设备号成了那边的游客）、接着登录了，再打开「拱猪」：登录的是微信那个游客，本机这份却是空的、或是浏览器里另一个游客的。
+     * 原来拿本机这份并进账号，微信里的 12 盘谁也看不到了 → 先换成登录的那个游客自己的，刷新后照平常登录办；本机原来那个存好、放进清单（2026-12-27 刁钻测试第三十三轮） */
+    const gd = ls.get('gs.did.anon.v1') || '';
+    if (isAcct && gd && !gd.startsWith('a_') && (/^d:/.test(m.owner || '') || ls.get(CAME) === gd) && m.owner !== 'd:' + gd && ls.get(MIG) !== '1') {
+      const g = await guestSave();
+      if (owner() !== o || frozen || choosing) return;
+      if (g === undefined) { syncLater(); return; }   // 没连上：别急着拿本机这份去建账号的存档，过会儿再来
+      ls.del(CAME);
+      if (g && !fresh(g.data) && !(g.moved && idleSince(g.data, g.moved.pk)) && !(sv && sv.data && covers(sv.data, g.data))) {
+        if (hold()) return;
+        const kept = fresh(local) ? null : m.owner && await keepGuest(m, m.owner.slice(2));
+        if (owner() !== o || frozen || choosing) return;
+        if (fresh(local) || kept) {
+          return apply(g.data, null, { owner: g.o, rev: g.rev, hash: hashOf(g.data), pk: progKey(g.data) }, () => { if (kept) kept(); if (g.moved) ls.set(MV, g.moved.pk || '-'); else ls.del(MV); });
+        }
+      }
     }
     const sameOwner = m.owner === o;
     if (holes.length) {
@@ -1735,12 +1767,12 @@
     const l = snapshot(), led = (x) => { const a = J(x['gz.mepv.v1'], {}).led; return Array.isArray(a) ? a.filter(Boolean) : []; }, q = led(d).pop();
     return (d[GID] ? d[GID] === l[GID] : !!q && led(l).some((x) => x.t === q.t && x.why === q.why && x.n === q.n)) && covers(l, d);
   }
-  // 服务器上这台设备没登录时的那份；拉不到 = null
+  // 服务器上这台设备没登录时的那份；没有 = null，没连上 = undefined
   async function guestSave() {
     const d = ls.get('gs.did.anon.v1') || '';
     if (!d || d.startsWith('a_')) return null;
     const r = await Promise.race([post(URL + '?action=get', {}, { 'X-Device-Id': d }), new Promise((x) => setTimeout(x, 8000))]).catch(() => null), sv = r && r.s === 200 && r.j.owner !== 'account' && r.j.save;
-    return sv && sv.data ? { o: 'd:' + d, rev: sv.rev, data: sv.data, moved: r.j.moved } : null;
+    return sv && sv.data ? { o: 'd:' + d, rev: sv.rev, data: sv.data, moved: r.j.moved } : r && r.s === 200 ? null : undefined;
   }
   // 退出账号的最后一步：没登录的那份直接摆上（写不全就不摆，刷新后照旧自己去拉）
   function putGuest(g) {

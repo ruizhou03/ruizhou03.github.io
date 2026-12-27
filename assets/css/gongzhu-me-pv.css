@@ -334,6 +334,7 @@
 .gzp-pay.is-pop { transform: scale(1.15); }
 .gzp-rest { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .gzp-rest li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; overflow-y: clip; overflow-x: visible; overflow-clip-margin: 0; }
+@supports not (overflow-y: clip) { .gzp-rest li { clip-path: inset(0 -100vw); } }   /* 见 gongzhu.css 的 .gz-fin-under */
 /* 2026-12-13 用户：第四名那行只有是我时才加底色和描边，别人第四名不加（以前每行都有淡底，看着像被高亮） */
 .gzp-rest li.is-me { background: var(--gz-wash, rgba(29, 27, 24, .05)); box-shadow: inset 0 0 0 1.5px var(--gz-seal); }
 .gzp-rest .gzp-pos { width: 18px; text-align: center; font-size: 17px; font-weight: 700; color: var(--gz-ink-mute); }
@@ -644,7 +645,7 @@
 /* gzlogo2（2026-12-22 用户同意上线，默认开，?gzlogo2=0 回旧）：右上圆钮也离角远一点，跟字标对称——牌桌上边距多 3px，整张桌（顶栏、头像、桌心、我）一起往下 3px，
    彼此相对位置不变，桌心高度少 3px；字标就不再单独往下（还在 gzlogo 那个位置）；圆钮往左用同样能缩的空位（::after，平时 8px、行里挤了让到 0） */
 .gzlogo2-b .gz-table { padding-top: 9px; }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzlogo2-b .gz-table { padding-top: 7px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1), (max-height: 429.9px) { .gzlogo2-b .gz-table { padding-top: 7px; } }
 .gzlogo2-b .gz-topleft { top: 0; }
 .gzlogo2-b .gz-topbar::after { content: ''; flex: 0 1 8px; min-width: 0; margin-left: -8px; }
 /* 360px 宽的安卓（2026-12-22 用户同意）：单机顶栏 5 个圆钮比牌桌宽出 3px，窗口高度一变就弹「屏幕太窄」；这种窄屏圆钮间距 6→5px 就放得下，大小不变 */
@@ -1082,7 +1083,7 @@ html.gz-inf :is([data-coins], .gzsh-bal b) { font-size: 1.5em !important; line-h
   .gznm6 .is-me-spill .gz-band { align-self: start; margin-top: 4px; }
 }
 /* 我的名字长：名字可以写出自己那一栏、一直写到出牌键左边；键往右让，还不够再收窄一点（gongzhu.js nameFit 量了才加 data-nt） */
-@media (max-aspect-ratio: 1/1) { .gznm6 .gz-seat-me .gz-who { margin-right: -30px; } }
+@media (max-aspect-ratio: 1/1) and (min-height: 430px) { .gznm6 .gz-seat-me .gz-who { margin-right: -30px; } }
 .gznm6 .gz-table[data-nt] .gz-band .gz-btn { width: 76px; min-width: 0; padding: 0; }
 .gznm6 .gz-seat-me .gz-name[data-l2] { box-sizing: content-box; white-space: normal; word-break: break-all; line-height: 13.5px; padding-bottom: 2px; margin-block: -9px -3px; }   /* 我的名字折两行：多出来的高度往上下借，分数和手牌不动 */
-@media (max-aspect-ratio: 1/1) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }
+@media (max-aspect-ratio: 1/1), (max-height: 480px) and (max-width: 639px) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }
