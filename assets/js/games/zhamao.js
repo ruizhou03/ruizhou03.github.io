@@ -174,7 +174,7 @@
     if (!game.kept && window.ZhamaoSw && window.ZhamaoSw.stow) window.ZhamaoSw.stow('game');   // 先前退出的人没打完的局还摆在这里：替他收好再写（zhamao-acct.js LEFT）
     const back = game.pov ? game.state.n - game.pov : 0;   // 观战时桌子是转过的：存回我自己坐在 0 号的样子
     game.kept = Date.now();
-    writeJSON(STORE_KEY, { v: VERSION, t: game.kept, state: rotState(game.state, back), bots: rotSeats(game.bots, back), tiers: rotSeats(game.tiers, back), openKits: game.openKits ? Array.from(game.openKits) : [], hl: game.hl || null, wt: game.wt || null });   // 火眼露在牌堆里的那几只也存上
+    writeJSON(STORE_KEY, { v: VERSION, t: game.kept, state: rotState(game.state, back), bots: rotSeats(game.bots, back), tiers: rotSeats(game.tiers, back), openKits: game.openKits ? Array.from(game.openKits) : [], hl: game.hl || null, atk: game.attackSeat >= 0 ? (game.attackSeat - back + game.state.n) % game.state.n : -1, wt: game.wt || null });   // 火眼露在牌堆里的那几只也存上
   }
   function loadSaved() {
     const d = readJSON(STORE_KEY);
@@ -8872,6 +8872,7 @@
     autopilot = false; timeouts = 0; els.me.classList.remove('is-auto');
     game = { state: d.state, bots: d.bots, tiers: d.tiers, tutorial: false, fastOut: !d.state.alive[0], openKits: new Set(d.openKits || []), kitShown: new Set(d.openKits || []) };
     if (HL) HL.restore(game, d.hl);
+    potBack(Number.isInteger(d.atk) ? d.atk : null);
     if (d.wt && (d.wt.tid || d.wt.gid)) game.wt = d.wt;   // 这局的小鱼干门票（结算用）
     game.kept = d.t;
     if (WAL && WAL.resume) WAL.resume(game);   // 开局时没连上、票还没要到：接着要
@@ -9742,6 +9743,13 @@
   }
   // 服务器座位 → 本地座位
   const rotArr = (arr) => { const n = online.n, out = Array(n); for (let s = 0; s < n; s++) out[locOf(s)] = arr[s]; return out; };
+  /* 头上那口锅（×N）是谁的：刷新 / 重摆 / 接着打时补回来（2026-12-27 刁钻测试第五十二轮：剩最后一回合时刷新，×1 没了，别人那边还挂着）。
+   * at 没有（老服务器、老存档）就只认「还剩不止一回合 = 被甩了锅」 */
+  function potBack(at) {
+    const s = game.state;
+    if (at == null) at = game.attackSeat;
+    game.attackSeat = s.turnsLeft > 1 || at === s.turn ? s.turn : -1;
+  }
   function mirrorFromSnapshot(g) {
     const st = g.st;
     const fixSeat = (x, keys) => { if (!x) return x; const o = Object.assign({}, x); keys.forEach((k) => { if (typeof o[k] === 'number') o[k] = locOf(o[k]); }); return o; };
@@ -10266,6 +10274,7 @@
       return;
     }
     game.state = mirrorFromSnapshot(g);
+    potBack(g.st.atk != null ? (g.st.atk >= 0 ? locOf(g.st.atk) : -1) : null);
     if (!game.state.alive[0]) game.fastOut = true;   // 按快照直接摆（进房 / 重摆）时我已经出局：没有出局动画可等
     online.lastQueued = g.seq;
     buildSeats(); solveSize();
@@ -10289,6 +10298,7 @@
     if (!keepDlg && !els.mask.hidden && !els.dialog.querySelector('.zm-rank')) closeDialog();
     preview = null; mode = null; selected = [];
     game.state = mirrorFromSnapshot(g);
+    potBack(g.st.atk != null ? (g.st.atk >= 0 ? locOf(g.st.atk) : -1) : null);
     if (!game.state.alive[0]) game.fastOut = true;   // 按快照直接摆（进房 / 重摆）时我已经出局：没有出局动画可等
     online.lastQueued = g.seq;
     release();
