@@ -9134,7 +9134,7 @@
       online.filling = true;
       try {
         for (let s = 0; s < 4; s++) if (!st.players.some((p) => p.seat === s)) lobbyOp('add_ai', { seat: s, level: settings.tier || 'normal' });
-        lobbyOp('start');
+        lobbyOp('start', { rdy: 1 });   // rdy：路上有人取消了准备 / 刚坐下一位，服务器就先不开（2026-12-27 刁钻测试）
       } finally { online.filling = false; }
     }
   }
@@ -9259,7 +9259,7 @@
       op.done(res);
       if (online !== my) break;
       my.ops.shift();
-      if (res && op.action === 'start') my.started = true;   // 开局已成：之后再晚到的大厅快照别又去补机器人（2026-12-12 发现：会多发一条 add_ai、弹「游戏已经开始了」）
+      if (res && op.action === 'start' && !(res.state && res.state.phase === 'lobby')) my.started = true;   // 开局已成：之后再晚到的大厅快照别又去补机器人（2026-12-12 发现：会多发一条 add_ai、弹「游戏已经开始了」）
       if (!res && op.action === 'start') stopCountdown();   // 开局被拒（提示已经弹了）：留在大厅
       if (!res) my.ops = my.ops.filter((o) => {
         const keep = o.action !== 'start' && (op.body.seat == null || o.body.seat !== op.body.seat);
