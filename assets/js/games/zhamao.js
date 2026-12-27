@@ -6849,7 +6849,7 @@
       if (canPick && !mineAlready) {
         cards.forEach((d) => d.classList.add('can-pick'));
         const end = rd0 ? rd0.end : Date.now() + 8000;
-        const lim = Math.max(800, end - (Date.now() + (online.skew || 0)));
+        const lim = Math.max(800, end - srvNow());
         btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'zm-btn zm-btn-primary zm-timed zm-rd-btn';
         btn.innerHTML = '<span class="zm-dlg-timer" aria-hidden="true"><i></i></span><b>' + T('ui.steal.rand', '抽一张') + '</b>';
@@ -9455,11 +9455,21 @@
     const bots = online && online.st ? (online.st.players || []).filter((x) => x.isAi && !x.left) : [];
     return bots.length && AI.TIERS.indexOf(bots[bots.length - 1].aiLevel) >= 0 ? bots[bots.length - 1].aiLevel : 'normal';
   }
+  /* 服务器上现在几点。手机的钟打到一半可能被改（自己去设置里调、系统自动校准）：Date 一下跳了，不停表的 performance.now 没跳，
+   * 上次对时算的差就不作数了 → 先按不停表的那个接着走，等下一次对时 / 下一份房间状态重新算（2026-12-26 刁钻测试第三十一轮） */
+  function setSkew(o, at, rttMs) {
+    o.skew = at + (rttMs != null ? rttMs : netRtt()) / 2 - Date.now();
+    o.clk = Date.now() - performance.now();
+  }
+  function srvNow() {
+    const moved = online.clk != null && Math.abs(Date.now() - performance.now() - online.clk) > 3000;
+    return (moved ? performance.now() + online.clk : Date.now()) + (online.skew || 0);
+  }
   function onlineRemain() {
     const g = G();
     if (!g || !g.deadline) return 0;
     const graceMs = g.graceMs != null ? g.graceMs : g.st.phase === 'react' ? 1200 : 3000;   // 服务器比网页多等的那一截（服务器发来的；老服务器没发就按以前的值）
-    return Math.max(0, g.deadline - graceMs - (Date.now() + online.skew));
+    return Math.max(0, g.deadline - graceMs - srvNow());
   }
   /* 轻提示（2026-12-01 用户定稿「墨字」）：不要黑胶囊——字直接落在桌面上，底下一道金线；前面可带一个小图标（NUI.ICON 的名字），tone: good / bad */
   /* 少弹文字条（2026-12-15，照拱猪 12-10，预览 ?zmmsg=b）：自己点的事（屏蔽别人、房主替人托管 / 禁言）头像上的标记已经说明了，不再另弹一行字 */
@@ -9959,7 +9969,7 @@
     if (online.st && st.version < online.st.version) return;   // 旧的（长轮询和动作回应赛跑）
     // 服务器时间 = 它发出时的 serverNow + 路上那半程；以前没加这半程，网慢的人看到的倒计时比服务器的晚结束，
     // 最后一刻点的作废 / 出牌到服务器时窗口已经关了（2026-11-14 国内朋友）
-    online.skew = st.serverNow + (rttMs != null ? rttMs : netRtt()) / 2 - Date.now();
+    if (online.skewOf !== st) { online.skewOf = st; setSkew(online, st.serverNow, rttMs); }   // 同一份状态会再走一遍（开局动画放完正式进牌桌），那时它已经是几秒前的了
     // 房间还在、我不在里面了（掉线太久座位让给了别人，观战的也满了）：不能留在牌桌上，下面坐着的是别人
     if (!st.spectator && st.mySeat < 0) { leaveOnline(false, T('net.err.left', '你已离开房间')); return; }
     const prev = online.st;
@@ -10117,7 +10127,7 @@
       if (t !== token) { online.playing = false; return; }
       const grp = online.queue.shift();
       // 落后多少：服务器估的「大家应该播完」的时刻（animUntil）已经过去 4 秒以上（正常打四人局实测最多慢 1.9 秒），我还在播 → 落后了，快档追
-      { const g = G(); online.behind = !!(g && g.animUntil && Date.now() + (online.skew || 0) > g.animUntil + 4000 && online.queue.length > 0); }
+      { const g = G(); online.behind = !!(g && g.animUntil && srvNow() > g.animUntil + 4000 && online.queue.length > 0); }
       online.cur = grp.map((e) => e.t).join('+');
       online.curAt = performance.now();
       // 播一组出错（镜像 / 动画抛错）：以前 online.playing 永远是 true，之后的事件全堵在队列里，整局卡死。现在按服务器快照重摆接着打
@@ -10328,7 +10338,7 @@
         game.reactMsSrv = g.reactMs || 0;
         const base = nopeWindowMs(s) + (s.pending.nopes.length ? NOPE_HOLD_MS : 0);
         startNopeHold(s);
-        if (g.deadline - (Date.now() + online.skew) - pad < base) {
+        if (g.deadline - srvNow() - pad < base) {
           NET.act(online.code, online.token, 'move', { d: { type: 'seen' }, at: g.seq }).catch(() => {});
         }
         online.reactEnd = { seq: g.seq, end: performance.now() + base, total: base };
@@ -10846,11 +10856,12 @@
      * 对时一通（长轮询自己没在连败）就收。切后台不发对时，回来时从头数 */
     const last = o.pingReq;
     if (last && !last.done && !last.miss) { last.miss = true; pingMiss(o); }
-    const me = o.pingReq = { done: false, miss: false };
+    const me = o.pingReq = { done: false, miss: false, t0: performance.now() };
     NET.ping(o.code).then((r) => {
       me.done = true;
       if (online !== o) return;
       if (!r) { if (!me.miss) { me.miss = true; pingMiss(o); } return; }
+      if (r.serverNow && performance.now() - me.t0 < 3000) setSkew(o, r.serverNow, performance.now() - me.t0);
       o.pingMiss = 0;
       if (o.pingVeil) { o.pingVeil = false; if (!(o.pollFails >= 2)) netVeil(false); }
       if (r.v != null) pollStalled(r.v);
@@ -11175,6 +11186,7 @@
     const g = game && game.online && !game.spectator && game.state ? game.state : null;
     if (g && g.phase !== 'over' && g.alive && g.alive[0]) await Promise.race([NET.act(o.code, o.token, 'auto', { on: true }).catch(() => null), new Promise((r) => setTimeout(r, 2500))]);
     netVeil(false);
+    exitEdit();
     online = null;
     if (o.poll) o.poll.abort = true;
     if (NET) NET.writeSession({ code: o.code, token: o.token, dev: o.dev, home: 1, seats: seatsOf(o.st) });   // 四家头像手上就有，留给「回到房间」卡
@@ -11190,6 +11202,7 @@
     if (!o) return;
     shareCard('');
     netVeil(false);
+    exitEdit();   // 正在调座位就离开：「完成」键别留在主页面上（2026-12-26 刁钻测试第三十一轮）
     online = null;
     if (o.poll) o.poll.abort = true;
     if (NET) NET.writeSession(null);
@@ -11999,7 +12012,7 @@
    * 这时按住头像拖到另一个座位上松手 = 两人对调（空位也能拖过去）；点 × = 请他离开（先确认）；点空白处或「完成」退出。
    * 换座的动画：两个人从各自原来的位置滑到新位置；房主自己被换走时整桌一起转，保持「我」在下面（牌桌上）。
    * 打到一半不能换座（座位连着手牌和出牌顺序），只能点头像托管 / 禁言 / 请离 */
-  const editing = { on: false, where: null, flip: null };
+  const editing = { on: false, where: null, flip: null, drag: null };   // drag：正拖着的那一下 { pid, stop }
   let editSuppressClick = false;
   const editSel = (where) => (where === 'lobby' ? '.zm-lseat' : '.zm-seat');
   const editRoot = (where) => (where === 'lobby' ? lobbyEl : els.table);
@@ -12018,6 +12031,7 @@
     snd('tap');
   }
   function exitEdit() {
+    if (editing.drag) editing.drag.stop();   // 拖到一半开局了 / 退出房间：手上那个头像别留在屏幕上
     if (!editing.on) return;
     const root = editRoot(editing.where);
     editing.on = false;
@@ -12028,6 +12042,7 @@
     if (!editing.on) return;
     const where = editing.where, root = editRoot(where);
     if (!root || (where === 'table' && !editTableOk())) { exitEdit(); return; }
+    if (editing.drag && !editing.drag.here()) editing.drag.stop();   // 拖着的那位走了：不换（不然松手换的是后来坐下的人）
     root.classList.add('is-editing');
     const seats = Array.from(root.querySelectorAll(editSel(where)));
     seats.forEach((el, i) => {
@@ -12144,7 +12159,9 @@
     const root = editRoot(where), sel = editSel(where);
     const av = el.querySelector(where === 'lobby' ? '.av' : '.zm-av') || el;
     const x0 = e.clientX, y0 = e.clientY;
-    let ghost = null, over = null;
+    if (editing.drag) editing.drag.stop();
+    let ghost = null, over = null, drop = null;   // drop：拖到谁身上了（按人记，松手时那里换了人就不换）
+    const pidAt = (q) => { const i = online && online.st ? editPlayer(q, where) : null; return i && i.p ? i.p.id : null; };
     const mv = (ev) => {
       if (!ghost) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
@@ -12160,14 +12177,21 @@
       const hit = document.elementFromPoint(ev.clientX, ev.clientY);
       const t = hit && hit.closest(sel);
       const tgt = t && root.contains(t) && t !== el ? t : null;
-      if (tgt !== over) { if (over) over.classList.remove('is-drop'); over = tgt; if (over) over.classList.add('is-drop'); }
+      if (tgt !== over) { if (over) over.classList.remove('is-drop'); over = tgt; drop = over && pidAt(over); if (over) over.classList.add('is-drop'); }
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', stop);
+      editing.drag = null;
+      if (ghost) { ghost.remove(); el.classList.remove('is-dragging'); }
+      if (over) over.classList.remove('is-drop');
     };
     const up = () => {
-      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-      if (ghost) { ghost.remove(); el.classList.remove('is-dragging'); editSuppressClick = true; }
-      if (over) { over.classList.remove('is-drop'); editSwap(el, over, where); }
+      stop();
+      if (ghost) editSuppressClick = true;
+      if (over && pidAt(over) === drop) editSwap(el, over, where);
     };
-    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    editing.drag = { stop, here: () => pidAt(el) === info.p.id };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', stop);
   }
   function bindEdit(root, where) {
     const sel = editSel(where);
