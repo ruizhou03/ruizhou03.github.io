@@ -1710,8 +1710,18 @@
     if (!s.noHelp) s.noHelp = Array(s.n).fill(false);
     if (game.online) {
       s.noHelp[0] = on;
-      online.nhMine = { on, until: performance.now() + 4000 };   // 服务器回来之前别让旧状态把它翻回去
-      NET.act(online.code, online.token, 'move', { d: { type: 'noHelp', on } }).catch(() => { if (online && game && game.state && game.state.noHelp) { online.nhMine = null; game.state.noHelp[0] = !on; renderSeat(0); } });
+      // 服务器回来之前别让旧状态把它翻回去。没送到自己再发、连着点只认最后一次；真没送到才翻回来（2026-12-27 刁钻测试第五十一轮）
+      const o = online, mine = o.nhMine = { on, until: performance.now() + 15000 };
+      actSend(o, 'move', { d: { type: 'noHelp', on } }, 'noHelp').then((r) => {
+        if (online !== o || o.nhMine !== mine) return;
+        o.nhMine = null;
+        if (r && r.state) onState(r.state, r._rtt);
+      }, () => {
+        if (online !== o || o.nhMine !== mine) return;
+        o.nhMine = null;
+        const x = G();
+        if (x && x.st && x.st.noHelp) syncNoHelp(x);
+      });
     } else { R.setNoHelp(s, 0, on); save(); }
     snd(on ? 'untap' : 'tap');
     renderSeat(0);
@@ -6889,7 +6899,9 @@
     const send = (k) => {
       if (sent || !online || !canPick) return;
       sent = true;
-      NET.act(online.code, online.token, 'move', { d: { type: 'role', idx: k } }).then((res) => { if (res && res.state) onState(res.state, res._rtt); }).catch(() => { /* 已经拿到了 / 抽完了：等服务器的状态 */ });
+      // 没送到自己再发（2026-12-27 刁钻测试第五十一轮：以前只发一次，网断一下全桌就干等到点）
+      const o = online;
+      actSend(o, 'move', { d: { type: 'role', idx: k } }, 'role').then((res) => { if (online === o && res && res.state) onState(res.state, res._rtt); }).catch(() => { /* 已经拿到了 / 抽完了：等服务器的状态 */ });
     };
     // 看着服务器的进度：一张张处理「谁拿走了第几张」，直到抽完、动画都放完（最多等 25 秒，之后交给 playHung 兜底）
     const watch = async (onTake) => {
@@ -8448,6 +8460,19 @@
     els.app.classList.toggle('can-social', ok);
     if (!ok && social) social.close();
   }
+  /* 说一句 / 扔道具没送到：隔 0.8 秒、2 秒各再发一次，不然自己屏幕上播了、别人什么都没看到（2026-12-27 刁钻测试第五十一轮）。
+   * 每条带个编号 k，服务器认得出是同一条就不会播两遍；老服务器不认编号（回应里没有 k），就照旧只发一次 */
+  let emoteK = false;
+  async function emoteSend(my, body) {
+    const b = Object.assign({ k: Math.random().toString(36).slice(2, 12) }, body);
+    for (let i = 0; ; i++) {
+      try { const r = await NET.emote(my.code, my.token, b); if (r && r.k) emoteK = true; return; } catch (e) {
+        if (!emoteK || i > 1 || online !== my || !NET.isNet(e)) throw e;
+        await new Promise((r) => setTimeout(r, i ? 2000 : 800));
+        if (online !== my) return;
+      }
+    }
+  }
   function initSocial() {
     if (!window.GongzhuSocial || !window.ZhamaoSocialKit) return;
     const SFX = { whoosh: 'whoosh', bubble: 'tick', pfish: 'ding', pyarn: 'thud', pcatnip: 'tick', pspray: 'untap', ppaw: 'tick', pboom: 'boom' };
@@ -8460,10 +8485,10 @@
       canSend: socialOk,
       // 联机：我发的本机先画，同时发给服务器（座位换成服务器座位号）；别人的跟长轮询来（onFx）
       send(ev) {
-        if (inLobby() && ev.kind === 'chat') { NET.emote(online.code, online.token, { text: ev.text }).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); }); return; }
+        if (inLobby() && ev.kind === 'chat') { emoteSend(online, { text: ev.text }).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); }); return; }
         if (!game || !game.online || !online) return;
         const body = ev.kind === 'prop' ? { to: srvOf(ev.to), prop: ev.prop } : { text: ev.text };
-        NET.emote(online.code, online.token, body).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); });
+        emoteSend(online, body).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); });
       },
       autoBots: () => !!(game && !game.online),
       isBot: (l) => (game && game.online ? !!(playerAt(srvOf(l)) && (playerAt(srvOf(l)).isAi || playerAt(srvOf(l)).left)) : l > 0),
@@ -10645,12 +10670,12 @@
    *   后面又点了一次的开关，前一次就不用再发了；别的（改规则每次只带改的那一条、请离、加机器猫……）都要送到。局面已经往前走了（这一局开了 / 结束了）就不再发，免得上一局的「准备」算到下一局头上
    * · 因为局面已经变了才被拒的（慢了一步、那个座位已经没人了、这一局已经结束了）：不是玩家的错，不提示，跟上新局面就好
    * · 只有服务器明说房间没了 / 凭证不认了才退出房间（以前凡是 404 都退：房主请离一个刚走的人，自己也被请出了房间） */
-  const ACT_LAST = new Set(['ready', 'auto', 'reveal', 'pause', 'next_seat', 'view']);   // 只认最后点的那一次
+  const ACT_LAST = new Set(['ready', 'auto', 'reveal', 'pause', 'next_seat', 'view', 'noHelp']);   // 只认最后点的那一次
   const ACT_STALE = new Set(['stale', 'no_game', 'no_player_there', 'no_ai_there', 'game_not_over', 'room_in_progress']);
   const actStage = (o) => { const st = o.st; return !st ? '' : st.phase === 'lobby' ? 'lobby' : st.game ? st.game.matchNo + ':' + !!st.game.over : ''; };
-  function actSend(o, action, body) {
-    const L = o.line || (o.line = {}), l = L[action] || (L[action] = { n: 0, last: Promise.resolve() });
-    const n = ++l.n, newer = () => ACT_LAST.has(action) && l.n !== n;
+  function actSend(o, action, body, line) {   // line：排哪一队，不说就按动作名（「别救我」「抽角色」都是 move，各排各的）
+    const q = line || action, L = o.line || (o.line = {}), l = L[q] || (L[q] = { n: 0, last: Promise.resolve() });
+    const n = ++l.n, newer = () => ACT_LAST.has(q) && l.n !== n;
     const run = l.last.then(() => {
       if (online !== o || newer()) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
       return actTry(o, action, body, newer);
@@ -10996,7 +11021,7 @@
     NET.act(my.code, my.token, 'profile', { deviceId: did }).then(() => {
       const x = NET.readSession();
       if (x && x.token === my.token) NET.writeSession(Object.assign(x, { dev: did }));
-    }, (e) => { if (NET.isNet(e)) my.dev = was; else if (e && e.error === 'moved') tellMoved(); });
+    }, (e) => { if (NET.isNet(e)) { my.dev = was; setTimeout(() => { if (online === my) syncDev(); }, 5000); } else if (e && e.error === 'moved') tellMoved(); });   // 没送到过一会儿再报（2026-12-27 刁钻测试第五十一轮）
   }
   if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(syncDev, 0));   // 登录那一下先通知、后换设备号
   if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(() => { if (els.cover && !els.cover.hidden) coverResume(); }, 0));   // 退出 / 登录：「继续」跟着人走（见 loadSaved）
@@ -11044,7 +11069,7 @@
     const used = (st.players || []).filter((p) => !p.isAi && !p.left && p.id !== st.me).concat((st.spectators || []).filter((p) => p.id !== st.me)).map((p) => p.avatar);
     if (profile.avatar && me.avatar !== profile.avatar && AV && AV.byId[profile.avatar] && !used.includes(profile.avatar)) body.avatar = profile.avatar;   // 进门时服务器给的是房里没人用的头像：别换成同桌正在用的
     if (!Object.keys(body).length) return;
-    NET.act(o.code, o.token, 'profile', body).then((r) => { if (online === o && r && r.state) onState(r.state, r._rtt); }, () => {});
+    actSend(o, 'profile', body).then((r) => { if (online === o && r && r.state) onState(r.state, r._rtt); }, () => {});
   }
   /* 播一组播得太久（2026-11-26 国内朋友：百变 / 角色有时卡在某处看不到进度）：抛错的已经在 pumpQueue 里接住了，
    * 这里兜「一直等不到」的——某段动画的 promise 永远不回来，队列就一直停在「正在播」。一组正常最多七八秒（转盘 + 结算），
@@ -11399,7 +11424,7 @@
     if (!o) return;
     shareCard('');
     const g = game && game.online && !game.spectator && game.state ? game.state : null;
-    if (g && g.phase !== 'over' && g.alive && g.alive[0]) await Promise.race([NET.act(o.code, o.token, 'auto', { on: true }).catch(() => null), new Promise((r) => setTimeout(r, 2500))]);
+    const auto = !!(g && g.phase !== 'over' && g.alive && g.alive[0]);
     netVeil(false);
     exitEdit();
     online = null;
@@ -11411,6 +11436,22 @@
     els.app.classList.remove('is-spectator');
     hideLobby();
     showCover();
+    if (auto) homeAuto(o);
+  }
+  /* 人已经回到主页面，托管接着送：没送到隔一会儿再发，前后约一分钟（2026-12-27 刁钻测试第五十一轮，照拱猪 homeActs）。
+   * 以前只发一次、还要等它送到才走：断网时点「主页面」干等两秒半，那边也没托管，轮到我时一桌人等到点。人又回到这个房间就不发了 */
+  async function homeAuto(o) {
+    const back = () => !!online && online.code === o.code;
+    for (let i = 0; i < 10 && !back(); i++) {
+      try {
+        await NET.act(o.code, o.token, 'auto', { on: true });
+        if (back()) onlineAct('auto', { on: false });   // 回去那一刻才送到：替他收回来
+        return;
+      } catch (e) {
+        if (!NET.isNet(e) && e.status !== 429) return;
+        await new Promise((r) => setTimeout(r, Math.min(8000, 600 * 2 ** i)));
+      }
+    }
   }
   async function leaveOnline(sendLeave, msg) {
     const o = online;
@@ -11717,7 +11758,7 @@
       if (res && res.state) {
         startOnline(res.state, sess.token);
         // 从「回到主页面」回来：替我开的托管关掉，接着自己打
-        if (sess.home && online && res.state.mySeat >= 0) NET.act(sess.code, sess.token, 'auto', { on: false }).then((r) => { if (online && r && r.state) onState(r.state, r._rtt); }).catch(() => {});
+        if (sess.home && online && res.state.mySeat >= 0 && !(res.state.game && res.state.game.over)) onlineAct('auto', { on: false });
         syncFace(res.state);
         return true;
       }
