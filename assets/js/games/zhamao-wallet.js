@@ -156,9 +156,10 @@
   }
   // 手机上的日历日（2026-11-23 用户：签到按用户当地日期算，不按北京时间；2026-11-28 起服务器按自己的钟 + 手机时区定今天）
   // 2026-11-26 用户：新的一天从凌晨 4 点算（按手机当地时间）——4 点以前还算昨天。后端同规则（lib/zhamao-econ.js）
-  const DAY_CUT = 4 * 3600e3;
+  const DAY_CUT = 4;
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const dayAt = (t) => ymd(new Date((t == null ? Date.now() : t) - DAY_CUT));
+  // 按钟面上的点数往回拨，不减毫秒：夏令时换钟那天减 4 小时会差一个钟头，4 点到 5 点（秋天是 3 点到 4 点）网页和服务器不是同一天（2026-12-27 刁钻测试第三十五轮）
+  const dayAt = (t) => { const d = new Date(t == null ? Date.now() : t); d.setHours(d.getHours() - DAY_CUT); return ymd(d); };
   const today = () => dayAt();
   /* 换日（凌晨 4 点）：主页面、档案开着过夜，第二天还写着昨天的「已签到」、任务进度、红点（照拱猪刁钻测试第六轮 65 条，2026-12-26）。
    * 半分钟看一眼日子，变了：各处重画（红点、签到小标照新的一天算）；档案正开着就重拉一份。切到后台时不拉，切回来再补 */

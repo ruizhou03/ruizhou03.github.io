@@ -181,15 +181,17 @@
     if (!team && g[i] < EX_SURE * Math.sqrt(Math.max(0, sq[i] / n - g[i] * g[i]) / n)) return null;
     if (!team && had.includes(R.PIG) && !subs[i].includes(R.PIG) && g[i] < EX_PIG) return null;
     // 说明用：差的那张（好几张就挑最说明问题的）最后进我自己手里的概率；变压器要看吃到时是赚是亏（s = ±1）。说服不了人的（比如劝别明猪、可自己吃到的概率才三成）就不说
-    const diff = [R.PIG, R.SHEEP, R.HEART_ACE, R.DOUBLER].filter((x) => subs[i].includes(x) !== had.includes(x)), cnt = diff.map(() => 0), ours = team ? [ME, 2] : [ME];
+    const diff = [R.PIG, R.SHEEP, R.HEART_ACE, R.DOUBLER].filter((x) => subs[i].includes(x) !== had.includes(x)), cnt = diff.map(() => 0), ours = team ? [ME, 2] : [ME], red = diff.includes(R.HEART_ACE) && subs[i].includes(R.HEART_ACE);
+    let slam = 0;
     for (let k = 0; k < EAT_N; k++) {
-      const [d0, ex] = seen[k] || deal(), d = at(d0, ex, had), all = diff.includes(R.DOUBLER);
+      const [d0, ex] = seen[k] || deal(), d = at(d0, ex, had), all = red || diff.includes(R.DOUBLER);
       while (!R.isRoundOver(d) && (all || !diff.every((c) => d.captured.some((x) => x.includes(c))))) R.playCard(d, d.turn, greedy(d));
       diff.forEach((c, j) => { ours.forEach((p) => { cnt[j] += d.captured[p].includes(c) && (c !== R.DOUBLER || (R.roundScores(d)[p] > 0) === subs[i].includes(c)); }); });
+      if (red) slam += ours.some((p) => d.captured[p].filter(R.isHeart).length === 13);
     }
     const eat = diff.map((c, j) => ({ c, p: cnt[j] / EAT_N, s: c === R.DOUBLER ? (subs[i].includes(c) ? 1 : -1) : 0 }))
       .find((x) => { const up = subs[i].includes(x.c), hi = x.p >= 0.4, lo = x.p <= 0.2; return x.c === R.DOUBLER ? x.p >= 0.25 : (x.c === R.SHEEP) === up ? hi : lo; }) || null;
-    return { own, had, best: subs[i], gain: g[i] * REAL, eat };
+    return { own, had, best: subs[i], gain: g[i] * REAL, eat, all: !eat && slam / EAT_N >= 0.4 ? slam / EAT_N : 0 };   // 劝明 ♥A、它八九成还是进自己手里：多半是冲着全红去的，写全红的概率（另起一个名字：换新版之前打开的旧页面不认得，照旧空着）
   }
   /* 先把这一局摆好，返回 (t) => 第 t 轮（从 0 数，-1 = 明牌）说什么；没有可说的是 null。
    * 每一轮的随机数各起各的，谁来算、先算哪一轮，结果都一样 */
