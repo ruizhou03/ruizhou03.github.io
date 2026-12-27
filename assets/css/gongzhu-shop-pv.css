@@ -154,7 +154,7 @@
 .gzsh-rn-o { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 4px 10px; border-radius: 14px; border: 1.2px solid rgba(29, 27, 24, 0.22); background: #fffdf8; font: inherit; color: #1d1b18; cursor: pointer; transition: transform 0.15s; }
 .gzsh-rn-o.is-sel { border: 2px solid #8a6a2a; padding: 15px 3px 9px; background: linear-gradient(180deg, #fff8e6, #fbefd2); box-shadow: 0 3px 0 #8a6a2a; transform: translateY(-2px); }
 .gzsh-rn-o.is-short { cursor: default; opacity: 0.38; filter: grayscale(1); }
-.gzsh-rn-m { font: 700 30px/1 'GZ Num', Georgia, serif; font-variant-numeric: lining-nums; }
+.gzsh-rn-m { font: 700 30px/1 'GZ Num', 'GZ Serif', Georgia, serif; font-variant-numeric: lining-nums; }
 .gzsh-rn-m small { font-family: inherit; font-size: 13px; font-weight: 700; margin-left: 2px; }
 .gzsh-rn-pm { display: inline-flex; align-items: center; gap: 3px; }
 .gzsh-rn-pm svg { width: 15px; height: 15px; }
