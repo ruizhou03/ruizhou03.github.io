@@ -129,7 +129,7 @@
     const B = root.ZhamaoBeta, FR = root.ZhamaoFrames, fid = B && B.data && (B.data().use || {}).frame;
     const frame = fid && fid !== 'none' && FR && FR.SVG && FR.SVG[fid] ? FR.clipped(FR.SVG[fid]) : '';
     return '<button type="button" class="zmmn-me" data-k="me" aria-label="改名字和头像"><span class="zmmn-avw' + (frame ? ' has-fr' : '') + '"><i>' + f.face + '</i>' + frame + '</span><span><b>' + esc(f.nick) + ic('pen') + '</b></span></button>' +
-      (authed() ? '' : '<button type="button" class="zmmn-login" data-k="login">登录保存</button>');   // 游客：小鱼干只存在这台设备，登录了换设备也在
+      (authed() ? '' : '<button type="button" class="zmmn-login" data-k="login">' + (W() && W().moved && W().moved() ? '登录接着玩' : '登录保存') + '</button>');   // 游客：小鱼干只存在这台设备，登录了换设备也在
   };
 
   let btn = null, pan = null, bg = null, row = null, head = null, headSig = '', fitSig = '', top0 = 0, chipWired = null;

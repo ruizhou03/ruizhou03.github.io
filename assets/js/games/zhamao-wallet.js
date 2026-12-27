@@ -148,7 +148,7 @@
       if (mine && mine.rev != null && s.rev < mine.rev) return false;   // 晚到的旧回应
     }
     const fw = s.firstWin && typeof s.firstWin === 'object' ? { fw: s.firstWin } : j.fwReady ? { fw: Object.assign({}, (mine && mine.fw) || {}, { ready: true, done: true }) } : {};
-    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? day : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: day } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: day } : {}, s.ctr != null ? { ctr: s.ctr, ctrDay: day } : {}, s.face !== undefined ? { face: s.face } : {}, fw);
+    base = Object.assign({}, mine || {}, { bal: s.bal, t: Date.now(), who: who() }, s.rev != null ? { rev: s.rev } : {}, s.checkin ? { ck: s.checkin.today ? day : '', next: s.checkin.next, bx: !!(s.checkin.box && s.checkin.box.ready) } : {}, s.relief ? { relief: s.relief } : {}, s.winToday != null ? { winToday: !!s.winToday } : {}, s.owner ? { owner: s.owner } : {}, s.tasks && typeof s.tasks === 'object' ? { tasks: s.tasks, tasksDay: day } : {}, Array.isArray(s.badges) && s.checkin ? { badges: s.badges } : {}, s.look && s.look.own ? { look: s.look } : {}, s.ads ? { ads: s.ads, adsDay: day } : {}, s.ctr != null ? { ctr: s.ctr, ctrDay: day } : {}, s.face !== undefined ? { face: s.face } : {}, s.moved !== undefined ? { moved: !!s.moved } : {}, fw);
     ls.set(CACHE, JSON.stringify(base));
     emit();
     if (s.rev != null && !fromTab) tell(s, day);   // 别的标签页也按这份摆
@@ -283,6 +283,8 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
 .zmw-chip{cursor:pointer;font-family:inherit;position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);z-index:5;display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 9px;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8;color:#1d1b18;text-decoration:none;font:700 15px/1 ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif;box-shadow:0 2px 0 #1d1b18;-webkit-tap-highlight-color:transparent}
 .zmw-chip:active{transform:translateY(2px);box-shadow:none}
 #zmCover.is-loading .zmw-chip{pointer-events:none}/* 加载时先别让点：点房间链接进来的人在这儿点开档案，进了牌局档案还盖着牌桌（2026-12-26 刁钻测试） */
+/* 登录接着玩：没有金币图标，只有四个字宽的一颗键 */
+.zmw-chip.is-back{padding:7px 15px;color:#b4392c}.zmw-chip.is-back .zmw-fish{display:none}
 .zmw-chip.is-load b::after{content:'···';display:inline-block;min-width:2.2em;opacity:.45;animation:zmwLoad 1s ease-in-out infinite alternate}
 @keyframes zmwLoad{to{opacity:.15}}
 .zmw-chip[hidden]{display:none}
@@ -459,9 +461,14 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     };
     poll();
   }
+  /* 这里的金币和战绩已经并进账号（微信里没登录 → 在 Safari 接着玩、登录了 → 又回微信；登录掉了、退出了也一样）：左上角写「登录接着玩」，点了就登录。
+   * 以前写着 0，老玩家看着像被清空、成了新来的（2026-12-27 刁钻测试第二十五轮）。又领了救济 / 签了到：照常写数 */
+  const moved = () => !!(state && state.moved && !loggedIn() && !vb());
   function paintChip() {
     if (!chip) return;
     paintCloud();
+    const mv = moved(); chip.classList.toggle('is-back', mv);
+    if (mv) { chip.hidden = false; chip.classList.remove('is-load'); chip.querySelector('b').textContent = T('ui.wallet.back', '登录接着玩'); chip.querySelector('.zmw-dot').hidden = true; shown = null; return; }
     const has = state && state.bal != null;
     chip.hidden = !has && !syncing;
     chip.classList.toggle('is-load', !has);
@@ -580,7 +587,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         top = real.cloneNode(true);
         top.removeAttribute('id'); top.setAttribute('aria-hidden', 'true');
         top.querySelectorAll('.zmw-dot,.zmw-cloud').forEach((x) => x.remove());
-        top.classList.add('zmw-short-chip');
+        top.classList.add('zmw-short-chip'); top.classList.remove('is-back');   // 「登录接着玩」那颗：弹窗里照常写数，领救济时数字在它上面滚
         const place = () => { const r = real.getBoundingClientRect(); if (r.width) top.style.cssText = 'position:fixed;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;height:' + r.height + 'px;box-sizing:border-box;z-index:1;pointer-events:none;transform:none'; };
         place();
         real.style.visibility = 'hidden';   // 底下真的那枚先藏起来（数字变长后上面这枚会比它宽，不藏会露出一圈边和小黄点）
@@ -591,7 +598,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         addEventListener('resize', onRs);
       }
       let done = false, got = false, gotFw = false;   // got：这次开着弹窗时领过救济
-      const end = (ok) => { if (done) return; done = true; shortOpen = false; shortDraw = null; mask.remove(); if (real) real.style.visibility = ''; if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); } if (real && real === tchip && state && !held) setT(vb()); resolve(ok); };
+      const end = (ok) => { if (done) return; done = true; shortOpen = false; shortDraw = null; mask.remove(); if (real) real.style.visibility = ''; if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); if (moved()) paintChip(); } if (real && real === tchip && state && !held) setT(vb()); resolve(ok); };
       mask.addEventListener('click', (e) => { if (e.target === mask) end(false); });
       let row = null;   // ?zmpop=b：底下两颗键并排放进这一行
       const btn = (cls, html, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.addEventListener('click', () => fn(b)); (row || acts).appendChild(b); return b; };
@@ -649,6 +656,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         const CLAIMED = T('ui.wallet.claimed', '已领取'), OUT = T('ui.wallet.reliefOut', '已领完');
         const can = !!(rl.first || rl.left > 0);
         const lastOne = !rl.first && (rl.left | 0) <= 1;
+        if (moved()) task(T('ui.wallet.back', '登录接着玩'), false, () => { end(false); if (root.ZhamaoProfile && root.ZhamaoProfile.login) root.ZhamaoProfile.login(); else login(); }, T('ui.wallet.login', '登录'));
         task(T('ui.wallet.relief', '领取救济'), got && ok ? CLAIMED : !can ? OUT : false, (b) => { got = true; claim(b, amt, () => claimOp('relief', { n: o.n, mode: o.mode, tier: o.tier }, amt,
           (s) => { const x = s.relief || {}; return { relief: Object.assign({}, x, { first: false, left: x.first ? x.left : Math.max(0, (x.left | 0) - 1), amount: 2000 }) }; }), lastOne && !hasFor(p - amt) ? OUT : CLAIMED); }, CLAIM);
         // 签到：「前往」= 关掉弹窗、整页切到猫咪档案（签到卡在那儿签）——2026-11-28 用户：不要留在对局排行榜里
@@ -770,7 +778,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'zmw-chip';
-    chip.addEventListener('click', openProfile);
+    chip.addEventListener('click', () => { if (!moved()) openProfile(); else if (root.ZhamaoProfile && root.ZhamaoProfile.login) root.ZhamaoProfile.login(); else login(); });
     chip.addEventListener('pointerdown', () => { profile().catch(() => null); });   // 按下就去拿，松手打开时已经在路上
     chip.setAttribute('aria-description', T('ui.wallet.title', '金币'));   // 不写 aria-label：会把里面的数盖掉，用读屏的人听不到还剩多少（2026-12-26 刁钻测试）
     chip.innerHTML = FISH + '<b></b><i class="zmw-dot" hidden></i><i class="zmw-cloud" role="button" aria-label="' + T('ui.wallet.resync', '金币还没同步，点一下再试') + '" hidden></i>';
@@ -1324,7 +1332,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   }
   function paintT() {
     if (!tchip) return;
-    const has = !!(state && state.bal != null);
+    const has = !!(state && state.bal != null) && !moved();
     tchip.hidden = !has;
     tTop.classList.toggle('has-zmw', has);
     if (!has || held || tShown === vb()) return;
@@ -1482,7 +1490,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     idle: () => !pend.some((op) => !op.sync) && !dqList().some((x) => x.who === who()),
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
     gate, sits, fitTier, LOW_BAL,
-    mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, fillFree, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
+    mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, fillFree, openProfile, login, moved, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
     __demo: { setShown: (x) => { shown = x; if (chip) chip.querySelector('b').textContent = fmt(x); }, repaint: () => paintChip() },
   };
 })(window);
