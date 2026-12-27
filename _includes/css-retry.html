@@ -1,0 +1,50 @@
+<!-- 样式表没下来就重下（两个游戏共用，_layouts/default.html 在第一份样式表之前引入）
+     2026-12-16 用户截图：联机两局之间规则小牌变成巨大图标、字错位——gongzhu-dlg.css 一整份没生效。国内弱网偶尔有一份样式表半路断掉，浏览器不会自己重试，只能等整页刷新。
+     断了的（出错，或整页加载完还读不到规则）：原地补一份，最多重试 3 次，补上那一刻页面自动排好。?gzcss=0 回旧（不重试）
+     2026-12-27 刁钻测试第四十八轮：百变小咪以前没有这一段，样式断一下就整页乱掉；又加了「一直没回音」的——有一份卡住不动，浏览器会一直白屏等它。
+     十来秒没动静就另要一份，新的到了才换下卡住的那份（先换下会露出没排好的页面）；原来那份慢慢下完了也照样算数 -->
+<script>
+(function () {
+  if (/[?&]gzcss=0/.test(location.search)) return;
+  var tries = {}, WAIT = 9000;
+  var mine = function (l) { return l && l.tagName === 'LINK' && l.rel === 'stylesheet' && /^\/assets\/css\//.test(l.getAttribute('href') || ''); };
+  var retry = function (l, hung) {
+    if (!mine(l) || l.dataset.gzRetried) return;
+    l.dataset.gzRetried = '1';
+    var base = l.getAttribute('href').replace(/[?&]gzr=\d+$/, ''), n = (tries[base] || 0) + 1;
+    if (n > 3) return;
+    tries[base] = n;
+    setTimeout(function () {
+      if (!l.parentNode) return;
+      var x = document.createElement('link');
+      x.rel = 'stylesheet';
+      x.media = 'print'; x.onload = function () { x.sheet.media.mediaText = 'all'; if (hung && l.parentNode) l.parentNode.removeChild(l); };   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
+      x.href = base + (base.indexOf('?') < 0 ? '?' : '&') + 'gzr=' + n;
+      l.parentNode.insertBefore(x, l.nextSibling);   // 插在原位置，层叠顺序不变
+      setTimeout(function () { if (!x.sheet) retry(x, true); }, WAIT);
+    }, hung ? 0 : n * 800);
+  };
+  var all = function (f) { [].forEach.call(document.querySelectorAll('link[rel="stylesheet"]'), f); };
+  document.addEventListener('error', function (e) { retry(e.target); }, true);   // 样式表出错不冒泡，捕获阶段接得到
+  var was = '', still = 0;
+  (function look(ms) {   // 一直没回音的：第 5 秒起每 3 秒看一眼，连着 6 秒整页什么都没下完才算卡住（只是网慢、还在一份份下的不去添乱，多要一份反而更慢）
+    setTimeout(function () {
+      if (document.readyState === 'complete') return;
+      var p = [], now;
+      all(function (l) { if (mine(l) && !l.sheet && !l.dataset.gzRetried) p.push(l); });
+      now = p.length + '/' + performance.getEntriesByType('resource').length;
+      still = now === was ? still + 1 : 0; was = now;
+      if (p.length && still >= 2) p.forEach(function (l) { retry(l, true); });
+      look(3000);
+    }, ms);
+  })(5000);
+  window.addEventListener('load', function () {
+    all(function (l) {
+      var ok = false;
+      try { ok = !!(l.sheet && l.sheet.cssRules && l.sheet.cssRules.length); } catch (_) { ok = false; }   // 自己站上的样式表读不了规则 = 没下来（retry 只管 /assets/css/）
+      if (!ok) retry(l);
+    });
+  });
+  window.GZ_CSS_RETRY = tries;
+})();
+</script>
