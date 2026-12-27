@@ -347,12 +347,12 @@
     const w = S.w = worker(m, X, (x) => { if (x.done) { over = true; bad = !!x.bad; if (!bad) took = Math.max(800, Math.min(6000, performance.now() - born)); } else got[x.at] = x.hit || true; });
     if (!w) { over = bad = true; }
     /* 点红的规矩（2026-12-26 用户：「原先变红的点又恢复了」）：一个点红不红，只看它自己和前面几轮，按先后一轮一轮地定，红了就不再变回来。
-     * 原来是算完了再挑差得最多的几处，先点红的就有落选变回去的 */
+     * 原来是算完了再挑差得最多的几处，先点红的就有落选变回去的。满了 MOST 处，后面有比已经说的都大的，照样说：别光说了几处小的，最亏的那一手没说（2026-12-27 刁钻测试第三十三轮） */
     function mark(to) {
       const n = S.hits.length;
       for (; next <= to && (got[next] || over); next++) {
         const h = got[next];
-        if (h && h.best != null && S.hits.length < MOST && S.hits.every((q) => String(q.best) !== String(h.best) || h.gain >= q.gain * TWICE)) S.hits.push(h);
+        if (h && h.best != null && (S.hits.length < MOST || S.hits.every((q) => h.gain > q.gain)) && S.hits.every((q) => String(q.best) !== String(h.best) || h.gain >= q.gain * TWICE)) S.hits.push(h);
       }
       if (S.hits.length === n) return;
       ridge();
