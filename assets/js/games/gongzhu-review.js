@@ -510,10 +510,10 @@
 .gzrv-xc b { font-size: 15px; line-height: 1.2; letter-spacing: .06em; color: #8a7a68; } .gzrv-xc.is-on b { color: #1d1b18; }
 .gzrv.is-hx2 .gzrv-xc:not(.is-on) .gz-card.is-heart { background: #fffdf8; border-color: rgba(29, 27, 24, .28); }   /* 「不明」的 ♥A：白底 */
 .gzrv-st.is-ex .is-good .gzrv-c { box-shadow: 0 0 0 2.5px #d6b25e, 0 0 14px 3px rgba(214, 178, 94, .55); } .gzrv-xe { height: 40px; font-size: 15px; color: #6a6358; } .gzrv-xe .gz-num { margin-left: 3px; color: #1d1b18; } .gzrv-xe .gzrv-c { --q: 27px; }
-.gzrv-hd { position: relative; height: calc(var(--hu, 54px) * 1.44 + var(--hu, 54px) * .3 + 6px); width: auto !important; margin: 0 max(10px, calc(50% - 300px)); background: #fffdf8; }
+.gzrv-hd { position: relative; z-index: 0; height: calc(var(--hu, 54px) * 1.44 + var(--hu, 54px) * .3 + 6px); width: auto !important; margin: 0 max(10px, calc(50% - 300px)); background: #fffdf8; }
 .gzrv-h { position: absolute; bottom: 4px; } .gzrv-h .gzrv-c { --q: var(--hu); } .gzrv-h.is-sel { transform: translateY(calc(var(--hu) * -.3)); }
 .gzrv-h.is-tip .gzrv-c { box-shadow: 0 0 0 2.5px #d6b25e, 0 0 12px 3px rgba(214, 178, 94, .6), inset 0 0 14px 3px rgba(214, 178, 94, .5); }
-.gzrv-ft { display: flex; justify-content: center; padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 18px); background: #fffdf8; }
+.gzrv-ft { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: center; padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 18px); background: #fffdf8; }   /* 屏幕再矮、字再大，「下一处」也总在底下看得到（2026-12-27 刁钻测试第三十四轮） */
 .gzrv-ft .gz-btn { width: 100%; max-width: 340px; height: 50px; padding: 0; border-radius: 999px; font-size: 17px; } .gzrv-ft .gz-btn:active { transform: scale(.97); }
 .gzrv-ft .gz-btn:disabled { display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; background: #f1e9db; } .gzrv-ft .gz-btn:disabled i { width: 7px; height: 7px; border-radius: 50%; background: #b9ab93; animation: gzrvDot 1s ease-in-out infinite; } .gzrv-ft .gz-btn i:nth-child(2) { animation-delay: .15s; } .gzrv-ft .gz-btn i:nth-child(3) { animation-delay: .3s; }
 @keyframes gzrvDot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
@@ -539,6 +539,7 @@
 @media (max-height: 600px) { .gzrv-st.is-row.is-hit { --wh: 30px; --c: 29px; } .is-hit .gzrv-r .gzrv-who i { width: 16px; height: 16px; } .gzrv .gzdy.is-ridge { height: 88px; } .gzrv-st { --c: 31px; --m: 36px; } .gzrv .gzdy .hd { height: 4px; } .gzrv .gzdy.is-ridge .rd .who { width: 26px; height: 34px; margin: -40px 0 0 -13px; } .gzrv .who i { width: 26px; height: 26px; border-width: 1.5px; } .gzrv .who::after { top: 25px; height: 9px; } .gzrv-to b { font-size: 24px; } .gzrv-to svg { display: none; } .gzrv-ft { padding-top: 5px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); } .gzrv-ft .gz-btn { height: 42px; } }
 /* 再矮一点（iPhone SE 上微信上下两条都在；笔记本把系统放大后的矮窗口）：底下那颗键也要一眼看得到。够宽的窗口把「这一轮」和「更好的」左右并排 */
 @media (max-height: 570px) { .gzrv .gzdy.is-ridge { min-height: 0; height: 132px; } .gzrv-ft { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); } }
+@media (max-height: 540px) and (max-width: 699px) { .gzrv .gzdy.is-ridge { height: 116px; } }   /* 小安卓手机在微信里（360 × 520 上下） */
 @media (max-height: 570px) and (min-width: 700px) {
   .gzrv-st.is-row.is-hit { display: grid; grid-template-columns: minmax(0, 380px) auto; justify-content: center; align-content: space-evenly; gap: 6px 32px; --wh: 34px; --c: 38px; --m: 42px; } .gzrv-st.is-row.is-hit > h3 { grid-column: 1 / -1; justify-self: center; }
 }

@@ -10,8 +10,11 @@
   const HAND = '.zm-hand';   // 手牌有自己的一套：出掉一张，后面的牌补上来，接着点是真要点
   const AGAIN = 450, MOST = 1200;   // 隔这么久以内算连点；一直狂点最多收这么久，免得怎么点都没反应
   const now = () => performance.now();
-  let last = null;
+  let last = null, heldAt = -1e9;
+  // 按住回车不放，浏览器一秒点二三十下：道具一会儿选上一会儿取消、弹窗一层接一层点下去。只认按下的头一下（2026-12-27，和拱猪一起改）
+  addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) heldAt = now(); }, true);
   addEventListener('click', (e) => {
+    if (!e.detail && e.isTrusted && now() - heldAt < 80) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (e.detail && twice(e)) { e.preventDefault(); e.stopImmediatePropagation(); }   // detail = 0：键盘、脚本点的，不管
   }, true);
   function twice(e) {

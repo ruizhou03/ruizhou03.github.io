@@ -10,7 +10,7 @@
   'use strict';
   const KEY = 'gz.shop.v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return null; } };   // null = 存着的读不懂
-  const fmt = (n) => n > 5e14 ? '∞' : Math.round(n).toLocaleString('en-US');
+  const fmt = (n) => n > 5e14 ? '∞' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   // 记牌器 / 加倍卡的图标：只剩会员中心「本月获得」的历史行在用
   const CTR_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.2" fill="#fffdf8" stroke="currentColor" stroke-width="1.5"/><g stroke="#b4392c" stroke-width="1.7" stroke-linecap="round"><path d="M8.2 7h7.6M12 7v10.3M12 11.8h3.2M8.8 11.2v6.1M7.6 17.3h8.8"/></g></svg>';
   const X2_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="#fbf6ec" stroke="#b4392c" stroke-width="1.8" transform="rotate(-8 12 12)"/><text x="12" y="16.2" text-anchor="middle" font-size="10" font-weight="700" fill="#b4392c" font-family="Georgia,serif" transform="rotate(-8 12 12)">×2</text></svg>';
@@ -307,20 +307,20 @@
     function relookAll() { relook(); const M = api.me(); if (M && M.refresh) M.refresh(); }
     addEventListener('storage', (e) => { if (e.key === KEY || e.key === 'gz.mepv.v1' || e.key == null) { pull(); if (vipSt() !== vipWas) relookAll(); else relook(); } });   // 猪币变了也重画：开着的商店、会员中心写的余额不能是旧的
 
-    // 牌背缩略图：临时换一下 html 上的牌背类，读出那款牌背的底图（同步做完，不会闪）
+    // 牌背缩略图：先把 html 上正用着的牌背类摘掉，每款各放一小块、一次全读出来，再装回去（同步做完，不会闪）
+    // 以前一款一款换 html 上的类，每换一次整页样式重算一遍，慢手机第一次点开商店 / 会员中心要多等小半秒（2026-12-27 刁钻测试第三十一轮）
     const backImg = {}, backCol = {};
     function grabBacks() {
-      const h = document.documentElement, keep = [...h.classList].filter((c) => /^gzk-/.test(c));
-      const probe = document.createElement('span'); probe.className = 'gz-back'; probe.style.cssText = 'position:fixed;left:-99px;top:0';
-      document.body.appendChild(probe);
-      CAT.back.forEach(([id]) => {
-        keep.forEach((c) => h.classList.remove(c)); [...h.classList].filter((c) => /^gzk-/.test(c)).forEach((c) => h.classList.remove(c));
-        h.classList.add('gzk-' + id);
-        const cs = getComputedStyle(probe); backImg[id] = cs.backgroundImage; backCol[id] = cs.backgroundColor;   // 底色一起抄：图还没下来（或者断了）时先看到这个颜色，不是一块白的
-        h.classList.remove('gzk-' + id);
+      const h = document.documentElement, keep = [...h.classList].filter((c) => /^gzk-/.test(c)), box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:-99px;top:0';
+      box.innerHTML = CAT.back.map(([id]) => '<div class="gzpg gzk-' + id + '"><span class="gz-back"></span></div>').join('');
+      h.classList.remove(...keep);
+      document.body.appendChild(box);
+      CAT.back.forEach(([id], i) => {
+        const cs = getComputedStyle(box.children[i].firstChild); backImg[id] = cs.backgroundImage; backCol[id] = cs.backgroundColor;   // 底色一起抄：图还没下来（或者断了）时先看到这个颜色，不是一块白的
       });
-      keep.forEach((c) => h.classList.add(c));
-      probe.remove();
+      box.remove();
+      h.classList.add(...keep);
     }
     const backHtml = (id, cls) => '<i class="gzsh-bk ' + (cls || '') + '" style="background-color:' + (backCol[id] || 'transparent') + ';background-image:' + (backImg[id] || 'none').replace(/"/g, '&quot;') + '"></i>';
 
@@ -378,10 +378,12 @@
     }
     function markVn(m) {
       document.documentElement.classList.add('gzvn-on');
+      const dlgs = document.querySelectorAll('.gz-dialog');   // 每 250 毫秒来一次：先找到座位 / 弹窗再往里找，别整页从头翻八遍
       for (let s = 0; s < 4; s++) {
         const t = vnTier(m, s);
-        document.querySelectorAll('#gzSeat' + s + ' .gz-name, #gzSeat' + s + ' .gz-lobby-name').forEach((n) => vnMark(n, t));   // 牌桌 + 等人页
-        document.querySelectorAll('.gz-dialog [data-seat="' + s + '"] .gz-fin-nm, .gz-dialog [data-seat="' + s + '"] .gzb-nm').forEach((n) => vnMark(n, t));
+        const seat = document.getElementById('gzSeat' + s);
+        if (seat) seat.querySelectorAll('.gz-name, .gz-lobby-name').forEach((n) => vnMark(n, t));   // 牌桌 + 等人页
+        dlgs.forEach((D) => D.querySelectorAll('[data-seat="' + s + '"] .gz-fin-nm, [data-seat="' + s + '"] .gzb-nm').forEach((n) => vnMark(n, t)));
       }
     }
     // 「我的」名字后面的会员签（真按钮）：点了直接开商店、停在会员卡（2026-12-13 用户）。「我的」重画时整块换掉，这里每 250ms 补一次

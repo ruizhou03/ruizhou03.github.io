@@ -6,7 +6,7 @@
  *  · head(mood)  大脸（140×122 格，不带外层 svg，画法在 gongzhu.js pigHead）：awake 坏笑 / happy 开心 / sad 发愁 / sleep、doze 打盹 / wink 得意 / hmm 疑惑
  *  · small(mood) 小脸：40 像素以下用，轮廓一样、五官加粗；small('calm') = 游客头像那只
  *  · body(parts, mood) 小全身（送猪那只，零件在 gongzhu-social.js pigParts）：去掉深粉描边，换成和大脸一样的明暗、深色蹄子；mood = 'hmm' 疑惑
- *  · save / lock / phone 三张弹窗头图；vip / vipDays 会员标识；商店「金猪头」牌背（html.gzpg 下覆盖 .gzk-p）
+ *  · save / lock / phone 三张弹窗头图；vip / vipDays 会员标识；商店「金猪头」牌背（.gzpg 下覆盖 .gzk-p）
  * 渐变要 id，藏着的 svg 里定义的渐变别处借不到 → 每次取都给一套新 id，别把取出来的字符串存着到处用。
  *
  * 2026-12-22 用户说整套上线：index.html 默认加载；?gzpigs=0 不加载（只管当前标签页），各处自动用旧图 */
@@ -124,7 +124,7 @@
    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><defs>'+lg('g','.6','1',[[0,'#ac372c'],[1,'#972c23']])+lg('s','1','1',[[0,'#fff','.07'],['.5','#fff',0],[1,'#000','.06']])+'</defs><rect width="100" height="140" fill="url(#g)"/>'+
     '<rect x="8" y="8" width="84" height="124" rx="6" fill="none" stroke="'+G+'" stroke-width="2.4"/><g transform="translate(19.2 40.96) scale(.44)">'+mono(G,D)+'</g><rect width="100" height="140" fill="url(#s)"/></svg>';
    const st=document.createElement('style');
-   st.textContent=['.gz-deal-card','.gz-pile-top','.gz-pfly-back','.gz-hand .gz-card.gz-card-back','.gz-back'].map((x)=>'html.gzpg.gzk-p '+x).join(',')+'{background:url("data:image/svg+xml,'+encodeURIComponent(svg)+'") center / 100% 100% no-repeat,#ac372c}'+
+   st.textContent=['.gz-deal-card','.gz-pile-top','.gz-pfly-back','.gz-hand .gz-card.gz-card-back','.gz-back'].map((x)=>'.gzpg.gzk-p '+x).join(',')+'{background:url("data:image/svg+xml,'+encodeURIComponent(svg)+'") center / 100% 100% no-repeat,#ac372c}'+
     '.gzpg-vd{display:inline-flex;align-items:center;gap:7px;margin-bottom:6px;font:700 20px/1 "GZ Num","GZ Serif","Noto Serif SC","Songti SC",Georgia,serif;font-variant-numeric:lining-nums;color:#a9802f}.gzpg-vd span{font-size:17px;letter-spacing:.06em}.gzpg-vip{width:32px;height:32px;flex:none}'+
     '.gzpg .gzld-t .r,.gzpg .gzld-t .l{stroke-width:7}.gzpg .gzld.is-bad .r{stroke-dasharray:0 12;stroke:rgba(29,27,24,.2)}.gzpg .gzld.is-bad .l{stroke:#cdb3ac}'+
     '.gzpg .gzld.is-slow .gzld-row,.gzpg .gzld.is-bad .gzld-row{margin-top:8px}'+

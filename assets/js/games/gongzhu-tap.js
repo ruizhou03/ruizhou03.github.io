@@ -100,6 +100,7 @@
   addEventListener('scroll', () => { scrollAt = now(); if (cur) { cur.off = true; unlight(); } }, { capture: true, passive: true });
   addEventListener('click', (e) => {
     if (e.detail && (twice(e) || sliding(e.target))) { e.preventDefault(); e.stopImmediatePropagation(); if (e.isTrusted) clickAt = now(); return; }   // detail = 0：键盘、脚本点的，不管（键盘的看下一行）
+    if (!e.detail && e.isTrusted && now() - heldAt < 80) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 按住回车不放：见 ④
     if (!e.detail && e.isTrusted && now() - typedAt < 80 && buried(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.isTrusted) return;
     clickAt = now();
@@ -167,6 +168,9 @@
 
   /* ───── ④ 键盘按到了盖在底下的键 ───── */
   let typedAt = -1e9;
+  /* 按住回车不放，浏览器一秒点二三十下（2026-12-27 刁钻测试第三十轮）：开了菜单接着点开改名窗，一路点下去。只认按下的头一下 */
+  let heldAt = -1e9;
+  addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) heldAt = now(); }, true);
   const typed = (e) => { if (e.key === 'Enter' || e.key === ' ') { typedAt = now(); if (e.type === (e.key === ' ' ? 'keyup' : 'keydown') && !e.repeat) follow(e.target); } };   // 回车是按下就算点，空格是抬起才算
   addEventListener('keydown', typed, true);
   addEventListener('keyup', typed, true);

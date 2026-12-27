@@ -45,7 +45,7 @@
   const GZTHINK = new URLSearchParams(location.search).get('gzthink') === '0' ? '' : 'b';   // 2026-12-15 用户：落选的 a 版删掉
   if (GZTHINK) document.documentElement.classList.add('gz-think-on');
   const HURRY_MS = 5000;   // 最后 5 秒头像开始跳
-  const SUIT_NAMES = ['黑桃', '红桃', '方块', '梅花'];
+  const SUIT_NAMES = ['黑桃', '红桃', '方块', '草花'];
 
   // trickShow：一墩打满停多久；fly：分牌飞进吃牌区；fade：没分的牌就地淡出
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
@@ -8214,6 +8214,7 @@
       }
       if (ev.t === 'play') {
         match.preplay = false;   // 没人明牌时服务器不发 expose 事件，第一张牌就是开打
+        if (match.exposing.length) { match.exposing = []; exposePick = []; busy = true; renderSeats(); renderHand(); }   // 我没表态就开打了（到点 / 托管）：「明牌」「不明牌」跟着收，别留到这几张播完（2026-12-27 刁钻测试第三十四轮）
         const l = loc(ev.seat);
         if (l === 0 && online.pending === ev.card) { online.pending = -1; schedule(step, 0); return; }   // 我刚出的，已经先播过了
         if (l === 0) { online.pending = -1; selected = -1; (match.revSubs = match.revSubs || []).push(ev.card); }   // 不是我点的 = 托管 / 超时服务器替我出的：复盘不算到我头上
@@ -8275,7 +8276,9 @@
       busy = !mine;
       renderSeats(); renderHand();
       if (gv.paused) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
-      if (mine && !gv.paused) { startClock(0, null, remainMs(gv), EXPOSE_MS); dingMyTurn(); maybeExposeTip(); }
+      // 房主暂停：钟停在那一刻（以前这一步漏了，圈照样走完、最后五秒的滴答声一直响到继续）；我不用表态了（托管 / 在另一台设备上点过）：钟收掉，不然滴答声照响（2026-12-27 刁钻测试第三十五轮）
+      if (mine) { startClock(0, null, remainMs(gv), EXPOSE_MS); if (gv.paused) holdClock(); else { dingMyTurn(); maybeExposeTip(); } }
+      else stopClock();
       othersExposeHint();
       return;
     }

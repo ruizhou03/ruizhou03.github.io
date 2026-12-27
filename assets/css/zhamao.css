@@ -26,6 +26,9 @@
 body.zm-fullscreen { margin: 0; background: #f3eee3; overflow: hidden; }
 /* 不许缩放（2026-11-13 用户：微信里误双击会放大）：只留上下左右滑动，双击放大、双指放大都关掉（视口和手势在页面开头也锁了）。
    touch-action 对子元素是「取交集」，挂在 html / body 上就管住整页；拖牌那几处自己写的 none 照样生效 */
+/* 老一点的安卓浏览器（实测 Chrome 87），打牌时手指往下一拉会当成「下拉刷新」、整页重来：.zm-app 上写的 none 它不认（自己不能滚的不算），要写在最外层（2026-12-27，照 gongzhu.css） */
+body.zm-fullscreen { overscroll-behavior: none; }
+html:has(body.zm-fullscreen) { overscroll-behavior: none; }
 body.zm-fullscreen { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }   /* !important：苹果微信「字体大小」是直接写在 body 上的，不加盖不住（安卓的在页面开头） */
 html:has(body.zm-fullscreen) { touch-action: pan-x pan-y; }   /* 单独一条：不认 :has 的老内核只丢这一条 */
 body.zm-fullscreen .site-shell-nav,
@@ -1994,6 +1997,8 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-setsheet > * { flex-shrink: 0; }
   .zm-setsheet .zm-start-row { position: sticky; bottom: 0; z-index: 2; background: var(--zm-paper); box-shadow: 0 4px 0 10px var(--zm-paper); }
 }
+/* 同样矮的屏上，牌堆底下「还剩几张」压在我自己的头像和张数角标底下，轮到我时外圈红环再盖一层：两堆牌往上挪一点（2026-12-27） */
+@media (orientation: portrait) and (max-height: 540px) { .zm-piles { position: relative; top: -13px; } }
 .zm-start-row > .zm-cover-btn { flex: 1; min-width: 0; justify-content: center; }
 .zm-start-row.has-res > .zm-cover-btn { flex-direction: row; align-items: center; gap: 8px; padding-left: 10px; padding-right: 10px; }
 .zm-start-row.has-res > .zm-cover-btn b { font-size: 18px; letter-spacing: 0.08em; text-indent: 0; white-space: nowrap; }
