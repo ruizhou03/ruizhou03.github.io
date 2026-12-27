@@ -20,10 +20,14 @@
   /* 2026-11-14 用户：局中切出去再切回来就没音乐了，得退出重进。iPhone 上切到后台，声音上下文被系统标成「interrupted」（不是 suspended），
    * 以前只认 suspended，回来后变可见、再点屏幕都没去叫醒它。现在凡是不在 running（suspended / interrupted）一律 resume；
    * 万一被系统关掉了（closed）就重建一个，音乐重新接上 */
+  /* 切到后台 / 从缓存复活还没点过（dormant）：谁都别去叫醒它。联机时别人还在出牌，以前一声音效就把刚停下的声音又叫醒了，
+   * 人在别的页面，音乐和出牌声照样响（2026-12-27 刁钻测试第四十四轮） */
+  let dormant = false;
+  const away = () => dormant || (hasDom && document.hidden);
   const asleep = (a) => a && a.state !== 'running' && a.state !== 'closed';
   function ensure() {
     if (ctx && ctx.state === 'closed') { ctx = null; bus = null; attached = false; if (window.__zmCtx && window.__zmCtx.state === 'closed') window.__zmCtx = null; }
-    if (ctx) { if (asleep(ctx)) ctx.resume().catch(() => {}); return ctx; }
+    if (ctx) { if (asleep(ctx) && !away()) ctx.resume().catch(() => {}); return ctx; }
     try { ctx = window.__zmCtx || new (window.AudioContext || window.webkitAudioContext)(); window.__zmCtx = ctx; } catch (_) { return null; }   // 页面开头那段可能已经建好、解锁了
     // 音效、音乐各走各的压缩器：以前共用一个，底鼓 / 音效一响整首音乐跟着被压扁（用户 2026-11-12 嫌对局里音乐「闷」）
     const compOf = (th, ratio) => { const c = ctx.createDynamicsCompressor(); c.threshold.value = th; c.knee.value = 6; c.ratio.value = ratio; c.attack.value = 0.004; c.release.value = 0.2; c.connect(ctx.destination); return c; };
@@ -159,11 +163,17 @@
   };
 
   function sfx(name, delay) {
-    if (!prefs.sfx || !SFX[name]) return;
+    if (!prefs.sfx || !SFX[name] || away()) return;
     const a = ensure();
     if (!a) return;
-    try { SFX[name](a, a.currentTime + (delay || 0) / 1000 + 0.005, bus.sfx); } catch (_) { /* 某些浏览器不支持的节点就算了 */ }
-    if (DUCK[name]) duck(DUCK[name]);
+    const go = () => {
+      try { SFX[name](a, a.currentTime + (delay || 0) / 1000 + 0.005, bus.sfx); } catch (_) { /* 某些浏览器不支持的节点就算了 */ }
+      if (DUCK[name]) duck(DUCK[name]);
+    };
+    if (a.state === 'running') { go(); return; }
+    // 还没解锁（点链接进来、一下都没点过）：声音的钟是停的，照排就全攒在同一刻，等他第一次点屏幕时一起炸出来。马上能醒的才补这一声
+    const at = performance.now();
+    a.resume().then(() => { if (performance.now() - at < 300 && !away()) go(); }, () => {});
   }
   // 只有大动静才把音乐压一下（压到七成）；以前每个音效都压到一半以下，点牌、飞牌、每秒的倒计时滴答一直在压，音乐听着发闷
   const DUCK = { boom: 1400, kaboom: 1600, defuse: 700, nope: 500, ninecry: 700 };
@@ -193,6 +203,7 @@
   function music(on) {
     wantMusic = !!on;
     if (!wantMusic) { stopMusic(); return; }
+    if (away()) return;   // 回来 / 点一下时会接上
     if (asleep(ctx)) ctx.resume().then(startMusic, () => {}); else startMusic();
   }
   // 场景：'menu'（主页 / 设置 / 大厅，丁）| 'game'（一局开始，甲起）| 'end'（一局结束，淡出）
@@ -237,7 +248,6 @@
      * 原因：上一页如果也是本游戏（比如从「返回百宝奇巧」出去又点回来），侧滑时浏览器把它从缓存里「复活」预览，
      * 它收到 visibilitychange（变可见）就自己接着放了。改成：离开的这一页（pagehide）立刻停声；
      * 从缓存复活的那一页（pageshow.persisted）先不出声，等用户真的点一下才恢复（unlock 里会重新起音乐） */
-    let dormant = false;
     const wake = () => { if (dormant) { dormant = false; } unlock(); };
     ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
     document.addEventListener('visibilitychange', () => {

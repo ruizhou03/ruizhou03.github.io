@@ -756,7 +756,14 @@
     if (!music) return;
     clearInterval(music.timer);
     music = null;
-    if (bus) { const g = bus.music.gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(0.0001, ctx.currentTime, 0.15); setTimeout(() => { if (!music && bus) g.value = MUSIC_LEVEL; }, 900); }
+    // 换一条新的音乐总线，旧的那条连同已经排好的音、还没散的回声一起淡出断开（和 hush 一个办法）：
+    // 以前是把同一条总线压到没声、0.9 秒后再抬回来，抬的那一下剩下的尾音又冒出来，像关了又响了一声（2026-12-27 刁钻测试第四十四轮）
+    if (!bus) return;
+    const old = bus.music, g = old.gain;
+    bus.music = ctx.createGain(); bus.music.gain.value = MUSIC_LEVEL; bus.music.connect(bus.comp);
+    echo = null;
+    try { g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(0.0001, ctx.currentTime, 0.15); } catch (_) { /* */ }
+    setTimeout(() => { try { old.disconnect(); } catch (_) { /* */ } }, 900);
   }
 
   /* ───── 开关 ───── */

@@ -1692,22 +1692,42 @@
     });
   }
   /* 记号已经被擦成 '0' 的老玩家：问一次服务器，这台设备的游客那份跟账号是同一个拱猪号（老备份里没有号的：最后一笔流水一模一样）、里面的账号都有 → 也算并进去了 */
-  async function guestIn() {
-    const gd = ls.get('gs.did.anon.v1') || '', l = snapshot();
-    if (!gd) return false;
-    const r = await Promise.race([post(URL + '?action=get', {}, { 'X-Device-Id': gd }), new Promise((x) => setTimeout(x, 3000))]).catch(() => null);
-    const d = r && r.s === 200 && r.j.save && r.j.save.data;
-    if (!d) return false;
-    const led = (x) => { const a = J(x['gz.mepv.v1'], {}).led; return Array.isArray(a) ? a.filter(Boolean) : []; }, q = led(d).pop();
+  function guestIn(d) {
+    const l = snapshot(), led = (x) => { const a = J(x['gz.mepv.v1'], {}).led; return Array.isArray(a) ? a.filter(Boolean) : []; }, q = led(d).pop();
     return (d[GID] ? d[GID] === l[GID] : !!q && led(l).some((x) => x.t === q.t && x.why === q.why && x.n === q.n)) && covers(l, d);
+  }
+  // 服务器上这台设备没登录时的那份；拉不到 = null
+  async function guestSave() {
+    const d = ls.get('gs.did.anon.v1') || '';
+    if (!d || d.startsWith('a_')) return null;
+    const r = await Promise.race([post(URL + '?action=get', {}, { 'X-Device-Id': d }), new Promise((x) => setTimeout(x, 8000))]).catch(() => null), sv = r && r.s === 200 && r.j.owner !== 'account' && r.j.save;
+    return sv && sv.data ? { o: 'd:' + d, rev: sv.rev, data: sv.data, moved: r.j.moved } : null;
+  }
+  // 退出账号的最后一步：没登录的那份直接摆上（写不全就不摆，刷新后照旧自己去拉）
+  function putGuest(g) {
+    const want = {};
+    Object.keys(g.data).forEach((k) => { if (synced(k)) want[k] = g.data[k]; });
+    Object.keys(snapshot()).forEach((k) => ls.del(k));
+    Object.keys(want).forEach((k) => ls.set(k, want[k]));
+    if (Object.keys(want).some((k) => ls.get(k) !== want[k]) || !fits(600)) { Object.keys(want).forEach((k) => ls.del(k)); return; }
+    const nk = want[NICK] || profNick(want);
+    if (nk) { ls.set(NICK, nk); ls.set('gs.nick.v1', nk); }
+    setMeta({ owner: g.o, rev: g.rev, hash: hashOf(g.data), pk: progKey(g.data), lk: lookOf(g.data) });
+    const t = swList().find((x) => x.o === g.o);   // 切换账号时替他收着的联机座位：和切回去一样摆上
+    if (t && t.room && !ROOM.some((k) => ls.get(k))) { ROOM.forEach((k, i) => { if (t.room[i]) ls.set(k, t.room[i]); }); putList(upsert(swList(), { o: g.o, room: null })); }
   }
   async function out() {
     /* 2026-12-22 模拟查出：断网时退出，没存上的几盘跟着本机一起清掉了 → 存好了才退；存不上就先不退 */
     if (outing || swapping) return;
     outing = true;
     want('out');   // 存的时候页面自己刷新了：刷新完接着退
+    /* 没登录的那份还单独留着的，跟着存账号这份一起先拉下来，最后一口气换上。原来是清成空的、刷新后再去拉：
+     * 网慢时主页面先露出 10,000 猪币、0 盘，过几秒才变回来（2026-12-27 刁钻测试第二十七轮） */
+    const gs0 = ls.get(MIG) === '1' ? null : guestSave();
     const saved = await settle().catch(() => false);
-    if (saved && !frozen && user() && ls.get(MIG) !== '1' && await guestIn() && !frozen) ls.set(MIG, '1');
+    let gs = saved && !frozen && user() ? await gs0 : null;
+    if (gs && !frozen && ls.get(MIG) !== '1' && guestIn(gs.data)) ls.set(MIG, '1');
+    if (gs && (ls.get(MIG) === '1' || fresh(gs.data) || (gs.moved && idleSince(gs.data, gs.moved.pk)))) gs = null;
     outing = false;
     if (!frozen) want('');
     if (frozen) return;                         // 等的时候已经换了存档、正要刷新
@@ -1736,6 +1756,7 @@
     try { if (A) await Promise.race([A.logout(), new Promise((r) => setTimeout(r, 6000))]); } catch (_) { /* */ }
     if (user()) ['site.auth.token.v1', 'site.auth.refresh.v1', 'site.auth.user.v1'].forEach((k) => ls.del(k));   // 服务器没回：本机先退（设备号在打开时换回）
     await Promise.race([wiped, new Promise((r) => setTimeout(r, 1500))]);   // 记号真的擦掉了再刷新：刷新会打断还没写完的 IndexedDB，下次打开又认出「以前登录过」、弹「登录接着玩」（2026-12-26 刁钻测试）
+    if (gs) putGuest(gs);   // 从这里到刷新不再等任何东西
     ls.del(OUT); ls.set(SWAP, String(Date.now()));
     location.reload();   // 退出：回主页面（开局二选一）
     await gone;

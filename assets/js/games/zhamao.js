@@ -2054,10 +2054,13 @@
     wrap.style.cssText = 'left:' + (cx - S / 2) + 'px;top:' + (cy - S / 2) + 'px;width:' + S + 'px;height:' + S + 'px';
     wrap.innerHTML = '<div class="zm-wheel-disc">' + wheelSvg() + '</div><i class="zm-wheel-ptr"><svg viewBox="0 0 22 26" aria-hidden="true"><path d="M11 25 2 4Q11 -1 20 4Z" fill="#b5432f" stroke="#fffdf8" stroke-width="2" stroke-linejoin="round"/></svg></i>';
     els.fly.appendChild(wrap);
+    // 转盘盖住牌堆，底下「剩几张 / 几只炸弹猫」那行却从边上露出半个数（26 只看得见 2）：转盘在的时候先淡掉（2026-12-27 刁钻测试第三十九轮）
+    els.table.classList.add('is-wheel');
+    const off = () => { wrap.remove(); els.table.classList.remove('is-wheel'); };
     const disc = wrap.firstChild, n = R.FLUX_RULES.length, seg = 360 / n;
     snd('flip');
     await wrap.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], { duration: ms(380), easing: 'cubic-bezier(.3,.8,.4,1.2)' }).finished.catch(() => {});
-    if (t !== token) { wrap.remove(); return; }
+    if (t !== token) { off(); return; }
     const sd = spin === -1 || spin === 1 ? spin : dirNow();
     const end = sd === 1 ? -(360 * 4 + idx * seg) : 360 * 4 - idx * seg, dur = ms(2600);   // CSS rotate 正 = 顺时针
     if (rimFxOn()) rimSwirl('#a77bb5', 1, dur, sd);
@@ -2074,17 +2077,17 @@
       };
       requestAnimationFrame(tickF);
     });
-    if (t !== token) { wrap.remove(); return; }
+    if (t !== token) { off(); return; }
     const win = disc.querySelector('.seg[data-k="' + idx + '"]');
     if (win) win.classList.add('is-win');
     snd('ding');
     await wait(ms(800));
-    if (t !== token) { wrap.remove(); return; }
+    if (t !== token) { off(); return; }
     // 缩进牌堆下面的规则位（规则牌还没摆出来时按它会在的位置）
     const el = document.getElementById('zmFlux'), er = el && el.getBoundingClientRect();
     const tx = er ? er.left + er.width / 2 : cx, ty = er ? er.top + er.height / 2 : box.top + box.height / 2 + PU() * 1.11 + 50;
     await wrap.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + (tx - cx) + 'px,' + (ty - (cy)) + 'px) scale(.12)', opacity: 0 }], { duration: ms(380), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.catch(() => {});
-    wrap.remove();
+    off();
   }
   async function animFlux(e, t) {
     const prev = ov ? ov.flux : null;
@@ -2910,7 +2913,7 @@
     // 贪吃猫要我给第二张：两张之间（第一张还在飞）键上别闪回「出牌」，灰着的「给牌 ×1」等下一张（2026-11-18 巡查）
     const giveNext = s.phase === 'give' && s.give && s.give.from === 0 && mode !== 'give';
     if (mode === 'save') { /* 急救：「合成」键的绿条在下面那段里留着，别每次重画把倒计时洗掉 */ }
-    else if (giveNext && R.roleOf(s, s.give.to) === 'fat') els.playBtn.innerHTML = T('ui.btn.give', '给牌') + '<b class="zm-xn">×' + (s.give.left > 1 ? 2 : 1) + '</b>'; else els.playBtn.textContent = giveNext ? T('ui.btn.give', '给牌') : T('ui.btn.play', '出牌');
+    else if (giveNext && R.roleOf(s, s.give.to) === 'fat') els.playBtn.innerHTML = T('ui.btn.give', '给牌') + '<b class="zm-xn">×' + giveNeed() + '</b>'; else els.playBtn.textContent = giveNext ? T('ui.btn.give', '给牌') : T('ui.btn.play', '出牌');
     els.drawBtn.textContent = T('ui.btn.draw', '摸牌');
     els.drawBtn.classList.remove('is-ready');
     // 结束了也等动画播完（ov 还在 = 桌上还在演）再收键（2026-11-22 用户：最后一炸把整局打完时，game.state 当场就是 over，
@@ -9465,7 +9468,7 @@
   }
   function clearRoomCard() {
     const sess = NET && NET.readSession();
-    if (sess) { NET.act(sess.code, sess.token, 'leave', {}).catch(() => {}); NET.writeSession(null); }
+    if (sess) { NET.leave(sess.code, sess.token); NET.writeSession(null); }
     refreshCover();
   }
   function clearSoloCard() {
@@ -11288,9 +11291,9 @@
     exitEdit();   // 正在调座位就离开：「完成」键别留在主页面上（2026-12-26 刁钻测试第三十一轮）
     online = null;
     if (o.poll) o.poll.abort = true;
-    if (NET) NET.writeSession(null);
+    if (NET) { const s = NET.readSession(); if (!s || s.token === o.token) NET.writeSession(null); }   // 只忘掉自己这间：另一个标签页后来进了别的房间，别把那间也清掉（照拱猪）
     try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ }
-    if (sendLeave && NET) NET.act(o.code, o.token, 'leave', {}).catch(() => {});
+    if (sendLeave && NET) NET.leave(o.code, o.token, o.st && o.st.version);
     game = null;
     els.app.classList.remove('is-spectator');
     // 被动离开（房间没了 / 被请离）：牌桌先别撤，盖一张和暂停页一样的卡片，只留「主页面」一个键，点了才回去（2026-11-17 用户）
@@ -11519,7 +11522,7 @@
     if (!ZMSWITCH || !NET) return;
     const s = NET.readSession();
     if (!s || !s.code || s.code === keep) return;
-    await Promise.race([NET.act(s.code, s.token, 'leave', {}).catch(() => null), new Promise((r) => setTimeout(r, 3000))]);
+    await Promise.race([NET.leave(s.code, s.token), new Promise((r) => setTimeout(r, 3000))]);
     NET.writeSession(null);
   }
   async function onlineCreate() {
