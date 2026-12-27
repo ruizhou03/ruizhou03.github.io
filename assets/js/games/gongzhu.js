@@ -9597,7 +9597,8 @@
     if (await copyRaw(text)) ok0(); else showCopyBox('复制下面这段发给朋友', text);
   }
   async function copyRaw(text) {   // 复制成了没有
-    try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* 往下试 */ }
+    // 有的内置浏览器问了不答（既不成也不报错）：等 1 秒就换老办法，不然点了一直没反应（2026-12-27 刁钻测试第五十二轮）
+    try { await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 1000))]); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');

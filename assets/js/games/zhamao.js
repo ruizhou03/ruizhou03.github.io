@@ -11596,7 +11596,8 @@
     return (await copyRaw(url)) ? 'copied' : 'fail';
   }
   async function copyRaw(url) {   // 复制成了没有
-    try { await navigator.clipboard.writeText(url); return true; } catch (_) { /* 往下试 */ }
+    // 有的内置浏览器问了不答（既不成也不报错）：等 1 秒就换老办法，不然点了一直没反应（2026-12-27 刁钻测试第五十二轮）
+    try { await Promise.race([navigator.clipboard.writeText(url), new Promise((_, no) => setTimeout(no, 1000))]); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = url; ta.setAttribute('readonly', '');
     ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';

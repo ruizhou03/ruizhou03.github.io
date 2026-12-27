@@ -100,9 +100,9 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
   function grab() {
     try {
       if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient';
-      var c = window.__zmCtx || (window.__zmCtx = new A());
+      var c = window.__zmCtx && window.__zmCtx.state !== 'closed' ? window.__zmCtx : (window.__zmCtx = new A());   // 被系统关掉的叫不醒，换一个新的
       if (!c.__zmPrimed) { var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); c.__zmPrimed = true; }
-      if (c.state !== 'running' && c.resume) c.resume().then(function () { if (window.__zmAudioReady) window.__zmAudioReady(); });
+      if (c.state !== 'running' && c.resume) c.resume().then(function () { if (window.__zmAudioReady) window.__zmAudioReady(); }, function () {});
       else if (window.__zmAudioReady) window.__zmAudioReady();
     } catch (e) { /* 不支持就等游戏脚本自己处理 */ }
   }
