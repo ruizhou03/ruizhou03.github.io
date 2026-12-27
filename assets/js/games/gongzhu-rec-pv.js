@@ -481,7 +481,7 @@
 .gzrc-top li span { white-space: nowrap; } .gzrc-top li b { font: 700 18px/1 'GZ Num', Georgia, serif; } .gzrc-top li small { text-align: right; font: 400 13px/1 'GZ Num', Georgia, serif; color: #8a8172; }
 .gzrc-nums { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); text-align: center; }
 .gzrc-top + .gzrc-nums { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #d9cfbd; }
-.gzrc-nums > span { display: flex; flex-direction: column; gap: 6px; } .gzrc-nums > span + span { border-left: 1px solid #ebe5d8; }
+.gzrc-nums > span { display: flex; flex-direction: column; gap: 6px; } .gzrc-nums > span:not(:first-child) { border-left: 1px solid #ebe5d8; }
 .gzrc-nums b { font: 700 22px/1 'GZ Num', Georgia, serif; } .gzrc-nums b i { font-size: 14px; font-style: normal; } .gzrc-nums small { font-size: 12px; line-height: 1; color: #6a6358; }
 /* 走势 */
 .gzrc-tr .gzmp-h { margin-bottom: 0; } .gzrc-tr .gzlg-ch { height: 150px; outline: none; touch-action: pan-y; cursor: crosshair; }
@@ -518,7 +518,7 @@
 .gzrc-best .g { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
 .gzrc-best .g > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 11px; border-radius: 12px; background: #f8f4ea; }
 .gzrc-best .g i { display: grid; place-items: center; height: 38px; } .gzrc-best .g i > svg { width: auto; height: 34px; } .gzrc-best .g b { font: 700 20px/1 'GZ Num', Georgia, serif; } .gzrc-best .g small { font-size: 12px; line-height: 1; color: #6a6358; }
-.gzrc-best .np { position: relative; display: block; } .gzrc-best .np > svg { height: 34px; width: auto; } .gzrc-best .np > svg + svg { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; }
+.gzrc-best .np { position: relative; display: block; } .gzrc-best .np > svg { height: 34px; width: auto; } .gzrc-best .np > svg:not(:first-child) { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; }
 .gzrc-best .off i { filter: grayscale(1); opacity: .32; } .gzrc-best .off b { color: #aaa08f; }
 /* 对局 */
 .gzrc-ls .gzmp-h { margin: 0; } .gzrc-ls .gzlg-day { margin-top: 12px; } .gzrc-ls .gzlg-ul + .gzlg-day { margin-top: 16px; } .gzrc-ls .gzlg-day > small { font-size: 12px; }
