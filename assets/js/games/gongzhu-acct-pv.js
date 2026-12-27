@@ -472,7 +472,14 @@
    * 游客并进账号时告诉服务器；还在用这个游客号的那边，菜单里出「重新登录」（2026-12-25 起不弹窗），登上后本机没再打过就直接换成账号的，不问 */
   const MV = 'gzacct.mv';
   let from = null;   // { d: 游客设备号, pk: 并进去那一刻的进度 }，随下一次保存带上
-  const mergeFrom = (m, pk) => { const d = m.owner && m.owner.startsWith('d:') ? m.owner.slice(2) : ls.get('gs.did.anon.v1') || ''; if (d && !d.startsWith('a_')) from = { d, pk }; };
+  const mergeFrom = (m, pk) => { const d = m.owner && m.owner.startsWith('d:') ? m.owner.slice(2) : ls.get('gs.did.anon.v1') || ''; if (d && !d.startsWith('a_')) { from = { d, pk }; owe(d); } };
+  // 游客并进了这个账号：百变小咪那边的金币也该归它。记一笔，等这个账号去百变小咪时并过来（zhamao-wallet.js guestOf；2026-12-27 刁钻测试第四十轮）
+  const owe = (d) => {
+    const o = owner(), l = (J(ls.get('zm.acct.into'), null) || {})[d], a = (J(ls.get('zm.acct.by'), null) || {})[d];
+    if (!/^a:/.test(o) || (Array.isArray(l) && l.length) || (Array.isArray(a) && a.includes(o))) return;
+    const m = J(ls.get('zm.acct.due'), null) || {}; if (m[d]) return;
+    m[d] = o; Object.keys(m).slice(0, -12).forEach((k) => delete m[k]); ls.set('zm.acct.due', JSON.stringify(m));
+  };
   // 登录过期 / 换了人时，上一个账号没存上的进度（本机，不进存档）：那个账号再登回来就接上
   // 一个账号一格。原来只有一格：几个人轮着用一台手机、都碰上断网，后一个把前一个没存上的几盘盖掉了（2026-12-26 刁钻测试第八轮）；老的那一格照样认
   const HOLD = 'gzacct.hold', oldHold = () => J(ls.get(HOLD), null) || {};
@@ -656,6 +663,7 @@
     if (!sv || !sv.data) {                   // 服务器上还没有：本机这份传上去（首次登录 = 游客进度并进账号）
       setMeta({ owner: o, rev: sv ? sv.rev : 0, hash: '' });
       if (isAcct && !sameOwner && !fresh(local)) mergeFrom(m, progKey(local));
+      else if (isAcct && !sameOwner && /^d:/.test(m.owner || '')) owe(m.owner.slice(2));
       if (isAcct) { giveGift(); if (!fresh(local) || pendReset) ls.set(MIG, '1'); }   // 游客进度整份搬进新账号（「绑定」）：之后退出账号就从新游客开始
       await push();
       return grants(r.j.grants);

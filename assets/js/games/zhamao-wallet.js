@@ -187,6 +187,12 @@
   let postSeq = 0, lastOk = 0;
   // 这个游客（设备号）和现在登录着的账号是不是各玩各的：单子在 zhamao-acct.js 的 BY
   const apart = (d) => { try { const l = JSON.parse(ls.get('zm.acct.by') || '{}')[d]; return !!d && (d === ls.get('zm.acct.apart') || (Array.isArray(l) && l.includes(who()))); } catch (_) { return false; } };
+  /* 「\u62f1\u732a」里游客已经并进了账号、这边的金币还没跟过来 { 游客设备号: 'a:账号号' }（gongzhu-acct-pv.js 记的）：
+   * 等那个账号来了再并，别给了后来登录的另一个账号、或留在没有入口的游客名下（2026-12-27 刁钻测试第四十轮） */
+  const DUE = 'zm.acct.due', dueAll = () => { try { const m = JSON.parse(ls.get(DUE) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (_) { return {}; } };
+  const dueDel = (d) => { const m = dueAll(); if (m[d]) { delete m[d]; ls.set(DUE, JSON.stringify(m)); } };
+  // 登录着时该带哪个游客号：欠着这个账号的先来；这台设备上的游客欠着别的账号的，不带
+  const guestOf = (g) => { const m = dueAll(), me = who(), x = Object.keys(m).find((d) => m[d] === me && !apart(d)); return x || (g && !apart(g) && !(m[g] && m[g] !== me) ? g : ''); };
   /* 领福利（救济 / 首胜）的请求还在路上时，门票、开局道具的请求先等它落账再发（2026-11-28 用户：领完救济本机马上加、够了马上开局——
    * 不能让门票比救济先到服务器，被说成余额不够） */
   let claimP = Promise.resolve();
@@ -200,11 +206,13 @@
     if (loggedIn()) {
       // 游客号：登录后备份在 gs.did.anon.v1；刚登录那一刻还没备份，gs.did.v1 里还是游客号（不是账号号 a_…）——也带上，后端先并游客钱包再干别的
       const cur = ls.get('gs.did.v1'), g = ls.get('gs.did.anon.v1') || (cur && !/^a_/.test(cur) ? cur : '');
-      if (g && !apart(g)) b.guest = g;   // 和这个账号在「切换账号」清单里换来换去的游客各玩各的，不并
+      const gx = guestOf(g);
+      if (gx) b.guest = gx;   // 和这个账号在「切换账号」清单里换来换去的游客各玩各的，不并
       else if (g && g === cur) opts.headers['X-Device-Id'] = me.slice(2);   // 刚登录那一刻请求头里还是他的设备号，服务器看到也会并
       opts.body = JSON.stringify(b);
       res = await auth().authedFetch(BASE + '?action=' + action, opts);
     } else {
+      if (action === 'ticket') dueDel(deviceId());   // 退出以后又当游客打起来了：照平常的游客办，谁登录归谁
       opts.headers['X-Device-Id'] = deviceId();
       opts.body = JSON.stringify(b);
       res = await fetch(BASE + '?action=' + action, opts);
@@ -220,6 +228,7 @@
     let dropped = answered && dropPend(op);
     // 联机「准备」垫的门票（服务器在房间那边扣 / 退）：之后发出的对数回来了，就以服务器的数为准
     for (let i = pend.length - 1; i >= 0; i--) if (pend[i].sync && res.ok && sentAt > pend[i].at + 300) { pend.splice(i, 1); dropped = true; }
+    if (res.ok && b.guest && dueAll()[b.guest] === me) dueDel(b.guest);
     const hasRev = !!(j && ((j.sum && j.sum.rev != null) || j.rev != null));
     quiet = !!sync;
     try {
@@ -968,7 +977,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   /* 每一笔记着是谁打的（who），只有他登录着才补。以前不分人：老张断网打完一局就关了，在「拱猪」里换成小李再打开——
    * 票扣过的那局服务器说「不是你的票」，老张的结算就没了；票没扣上的那局，门票和输赢全记到小李头上（2026-12-26 刁钻测试第十五轮）。
    * 当游客打的，登录后就是这个账号的（服务器会把游客钱包并过来）；没记 who 的是旧版本留下的，照旧 */
-  const anon = () => { const d = ls.get('gs.did.anon.v1') || ''; return apart(d) ? '' : d; };
+  const anon = () => guestOf(ls.get('gs.did.anon.v1') || '');
   const myPend = (x) => !x.who || x.who === who() || (loggedIn() && x.who === 'd:' + anon());
   const pendAll = (l) => ls.set(PEND, JSON.stringify(l));
   const PEND_KEEP = 60, PEND_MS = 60 * 864e5;   // 原来只留 10 局、11 小时：飞机上断网连打十几局、或者第二天才回来，前面的就不算了（2026-12-26 刁钻测试第十八轮）。服务器的票留 7 天
