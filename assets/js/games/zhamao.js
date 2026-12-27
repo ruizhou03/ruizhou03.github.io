@@ -7748,23 +7748,35 @@
     openDialog(podiumHtml(order.map((seat, i) => ({ face: avatarHtml(seat), nick: nameOf(seat), me: seat === 0, pay: sp(i), nil: seat === 0 && !wp })), wp ? WAL.slot() : '') +
       '<div class="zm-actions"><button type="button" class="zm-btn" data-home>' + homeLabel() + '</button><button type="button" class="zm-btn zm-btn-primary" data-again data-focus>' + T('ui.again', '再来一局') + '</button></div>', (d) => { d.classList.add('is-podium'); soloEndWire(d); animPodium(d); if (wp) WAL.fill(d, wp, game); });
   }
+  let againPaint = null;   // 领奖台开着时：余额变了重写「再来一局」上的档和门票
+  if (WAL && WAL.onChange) WAL.onChange(() => { if (againPaint) againPaint(); });
   function soloEndWire(d) {
     d.classList.add('zm-end-dlg');
     // 再来一局（2026-11-23 用户：以前不管余额够不够直接开，也看不出交没交门票）：够 → 几条小鱼从结算页的余额游进「再来一局」、余额往下滚，再开；不够 → 弹「小鱼干不够了」
     // 2026-11-24 用户：按钮上直接写门票
     // 2026-12-05 坐得起这桌：这局输到门槛以下 → 「再来一局」落到坐得起的那档，按钮上写出是哪档（入门 / 普通），门票也按那档标
     const fit = () => (WAL && WAL.fitTier ? WAL.fitTier(AI.TIERS.indexOf(settings.tierWant) >= 0 ? settings.tierWant : settings.tier, curMode(), soloN()) : settings.tier);
-    const againB = d.querySelector('[data-again]');
-    if (fit() !== settings.tier) againB.textContent = T('ui.againAt', '再来一局 · {tier}', { tier: AI.TIER_NAMES[fit()] });
-    if (WAL && WAL.costTag) WAL.costTag(againB, WAL.price(fit(), curMode(), soloN()));
+    /* 键上写哪档就开哪档、扣哪档的票：领奖台开着时余额变了（去档案里领了钱、另一台手机花掉了），键上的档和门票当场跟着改。
+     * 以前只在弹出来那一下写，写着 400 点下去开的是入门（2026-12-27 刁钻测试第三十七轮） */
+    const againB = d.querySelector('[data-again]'), played = settings.tier;
+    let at = null;
+    const paintAgain = () => {
+      const t = fit();
+      if (t === at || againB.dataset.paying) return;
+      at = t;
+      againB.textContent = t !== played ? T('ui.againAt', '再来一局 · {tier}', { tier: AI.TIER_NAMES[t] }) : T('ui.again', '再来一局');
+      if (WAL && WAL.costTag) WAL.costTag(againB, WAL.price(t, curMode(), soloN()));
+    };
+    paintAgain();
+    againPaint = () => { if (againB.isConnected) paintAgain(); else againPaint = null; };
     againB.addEventListener('click', (e) => {
       const b = e.currentTarget;
-      if (fit() !== settings.tier) { settings.tier = fit(); saveSettings(); }
+      if (!b.dataset.paying && at !== settings.tier) { settings.tier = at; saveSettings(); }
       if (betaBlock()) return;   // 内测：门票 + 挑着的开局道具超过余额，先让玩家取消几样
       if (!WAL || !WAL.pay) { closeDialog(); newGame(); return; }
       if (b.dataset.paying) return;
       b.dataset.paying = '1';   // 不用 disabled：按钮一变灰，鱼像游进一个点不动的键（2026-11-23 录屏）
-      WAL.pay({ tier: settings.tier, mode: curMode(), n: soloN(), from: (WAL.tableChip && WAL.tableChip()) || d.querySelector('.zmw-bal'), to: b }).then((ok) => { delete b.dataset.paying; if (ok && d.contains(b) && !els.mask.hidden) { closeDialog(); newGame(); } });   // 2026-11-26：门票从左上角常驻的小鱼干游进「再来一局」
+      WAL.pay({ tier: settings.tier, mode: curMode(), n: soloN(), from: (WAL.tableChip && WAL.tableChip()) || d.querySelector('.zmw-bal'), to: b }).then((ok) => { delete b.dataset.paying; if (ok && d.contains(b) && !els.mask.hidden) { closeDialog(); newGame(); } else paintAgain(); });   // 2026-11-26：门票从左上角常驻的小鱼干游进「再来一局」
     });
     d.querySelector('[data-home]').addEventListener('click', () => { closeDialog(); showCover(); });
   }
@@ -8973,7 +8985,10 @@
       ? '<button type="button" data-tier="' + t + '" aria-pressed="' + (t === settings.tier) + '">' + AI.TIER_NAMES[t] + '</button>'
       : '<button type="button" data-tier="' + t + '" aria-pressed="false" aria-disabled="true" class="is-locked" aria-label="' + AI.TIER_NAMES[t] + T('ui.solo.gateAria', '，余额满 {v} 才能进', { v: wan(WAL.gate(t, mode, n)) }) + '">' + AI.TIER_NAMES[t] + '<small>' + T('ui.solo.gate', '需 {v}', { v: wan(WAL.gate(t, mode, n)) }) + '</small></button>').join('');
   }
-  if (WAL && WAL.onChange) { let lastB = null; WAL.onChange((st) => { const b = st && st.bal; if (b === lastB) return; lastB = b; if (els.cover && !els.cover.hidden && $('zmSoloTier')) { const t0 = settings.tier; paintTier(); if (t0 !== settings.tier) refreshSolo(); } }); }
+  /* 点了「开始」、正在付门票 / 弹着「金币不够了」：单子先不动，开的就是点的时候写着的那一档。
+   * 以前这时候余额在别处涨了，底下的单子自己换回原来挑的那档：写着入门点的开始，扣了高手的票（2026-12-27 刁钻测试第三十七轮） */
+  let soloPaying = false;
+  if (WAL && WAL.onChange) { let lastB = null; WAL.onChange((st) => { const b = st && st.bal; if (b === lastB || soloPaying) return; lastB = b; if (els.cover && !els.cover.hidden && $('zmSoloTier')) { const t0 = settings.tier; paintTier(); if (t0 !== settings.tier) refreshSolo(); } }); }
   function refreshSolo() {
     const n = soloN(), teamOn = curMode() === 'team';
     $('zmSoloNum').innerHTML = n + '<small>' + T('ui.solo.people', '人', { n }) + '</small>';
@@ -12685,7 +12700,8 @@
         if (b.disabled) return;
         b.disabled = true;
         // 放到一半被打断（点了别的、设置单被收起）：不开局
-        WAL.playTicket(settings.tier, curMode(), soloN()).then((ok) => { b.disabled = false; if (ok !== false && !els.cover.hidden && !sheetMask.hidden) soloStart(); });
+        soloPaying = true;
+        WAL.playTicket(settings.tier, curMode(), soloN()).then((ok) => { b.disabled = false; soloPaying = false; if (ok !== false && !els.cover.hidden && !sheetMask.hidden) soloStart(); else if (!sheetMask.hidden) refreshSolo(); });
         return;
       }
       soloStart(); return;
@@ -12907,7 +12923,18 @@
     if (!els.mask.hidden) closeDialog();
     game = null; busy = false;
     showCover();
-    const go = () => { if (game || els.cover.hidden) return; if (WAL.fitTier) { const t = WAL.fitTier(AI.TIERS.indexOf(settings.tierWant) >= 0 ? settings.tierWant : settings.tier, curMode(), soloN()); if (t !== settings.tier) { settings.tier = t; saveSettings(); refreshSolo(); } } if (WAL.pay) WAL.pay({ tier: settings.tier, mode: curMode(), n: soloN() }).then((ok) => { if (ok && !game && !els.cover.hidden) soloStart(); }); };
+    /* 挑的那档坐不起了（余额在另一台手机上花掉了）：打开开局单、停在坐得起的那档，让他自己点「开始」。
+     * 以前直接替他开了一局入门、扣了入门的票（2026-12-27 刁钻测试第三十七轮）；连入门的票都不够的，照旧弹「金币不够了」 */
+    const was = (g.wt && g.wt.tier) || settings.tier;
+    const go = () => {
+      if (game || els.cover.hidden) return;
+      if (WAL.fitTier) {
+        const t = WAL.fitTier(AI.TIERS.indexOf(settings.tierWant) >= 0 ? settings.tierWant : settings.tier, curMode(), soloN());
+        if (t !== settings.tier) { settings.tier = t; saveSettings(); refreshSolo(); }
+        if (t !== was && WAL.has && WAL.has(WAL.price(t, curMode(), soloN()))) { openSheet('solo'); return; }
+      }
+      if (WAL.pay) WAL.pay({ tier: settings.tier, mode: curMode(), n: soloN() }).then((ok) => { if (ok && !game && !els.cover.hidden) soloStart(); });
+    };
     (WAL.refresh ? WAL.refresh() : Promise.resolve()).then(() => setTimeout(go, 300));
   }
   refreshCover();

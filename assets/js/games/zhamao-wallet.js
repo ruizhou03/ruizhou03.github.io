@@ -614,7 +614,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         addEventListener('resize', onRs);
       }
       let done = false, got = false, gotFw = false;   // got：这次开着弹窗时领过救济
-      const end = (ok) => { if (done) return; done = true; shortOpen = false; shortDraw = null; mask.remove(); if (real) real.style.visibility = ''; if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); if (moved()) paintChip(); } if (real && real === tchip && state && !held) setT(vb()); resolve(ok); };
+      const end = (ok) => { if (done) return; done = true; shortOpen = false; shortDraw = null; { const i = listeners.indexOf(follow); if (i >= 0) listeners.splice(i, 1); } mask.remove(); if (real) real.style.visibility = ''; if (chip && state) { shown = vb(); chip.querySelector('b').textContent = fmt(vb()); if (moved()) paintChip(); } if (real && real === tchip && state && !held) setT(vb()); resolve(ok); };
       mask.addEventListener('click', (e) => { if (e.target === mask) end(false); });
       let row = null;   // ?zmpop=b：底下两颗键并排放进这一行
       const btn = (cls, html, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.addEventListener('click', () => fn(b)); (row || acts).appendChild(b); return b; };
@@ -639,11 +639,17 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         const r = r0.then((j) => { if (j && j.awarded === 0 && j.reason !== 'enough') off = true; }, () => { off = true; });
         // 门票 / 道具 / 联机准备等这笔落账再发；网断着在重发的话最多等 6 秒（不卡开局，票那边自己也会重试）
         claimP = claimP.then(() => Promise.race([r, new Promise((res) => setTimeout(res, 6000))])).catch(() => null);
-        const settle = (x) => { x.__zmwRoll = {}; x.textContent = fmt(vb()); setTimeout(() => x.classList.remove('zmwfx-up', 'zmwfx-down'), 420); };   // 收掉还在滚的那段也要把绿色撤掉（以前滚完被这里截住，数字一直绿着）
-        const show = () => { settle(numEl); if (topB) settle(topB); draw(); };   // 收掉还在滚的那段，再摆现在的数（录屏：滚到 1,990 被晚到的一帧盖住）
         anim.catch(() => null).then(() => { busy--; if (!done) show(); });
-        r.then(() => { if (!done && !busy && off) show(); });
+        r.then(() => { if (!done && !busy && (off || lag())) show(); });
       };
+      const nums = () => [balEl.querySelector('b'), top && top.querySelector('b')].filter(Boolean);
+      const settle = (x) => { x.__zmwRoll = {}; x.textContent = fmt(vb()); setTimeout(() => x.classList.remove('zmwfx-up', 'zmwfx-down'), 420); };   // 收掉还在滚的那段也要把绿色撤掉（以前滚完被这里截住，数字一直绿着）
+      const show = () => { nums().forEach(settle); draw(); };   // 收掉还在滚的那段，再摆现在的数（录屏：滚到 1,990 被晚到的一帧盖住）
+      /* 弹窗开着时余额在别处变了（另一个窗口 / 另一台手机领了、赢了；或者这边领的服务器说「已经够了」没再发）：数和单子一起跟上。
+       * 以前标题写「开启新的一局！」、上面的余额还是 0；两个窗口一起领救济，这边停在多出来的 4,000（2026-12-27 刁钻测试第三十七轮） */
+      const lag = () => nums().some((x) => x.textContent !== fmt(vb()));
+      const follow = () => { if (!done && !busy && lag()) show(); };
+      listeners.push(follow);
       function draw() {
         acts.innerHTML = '';
         const rl = state.relief || {};
@@ -673,7 +679,8 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         const can = !!(rl.first || rl.left > 0);
         const lastOne = !rl.first && (rl.left | 0) <= 1;
         if (moved()) task(T('ui.wallet.back', '登录接着玩'), false, () => { end(false); if (root.ZhamaoProfile && root.ZhamaoProfile.login) root.ZhamaoProfile.login(); else login(); }, T('ui.wallet.login', '登录'));
-        task(T('ui.wallet.relief', '领取救济'), got && ok ? CLAIMED : !can ? OUT : false, (b) => { got = true; claim(b, amt, () => claimOp('relief', { n: o.n, mode: o.mode, tier: o.tier }, amt,
+        // 没领救济就已经够了（领了首胜、别处赢了钱）：这一行收起来——够了服务器不发，点下去写着「已领取」其实一分没有（2026-12-27 刁钻测试第三十七轮）
+        if (got || !ok || !can) task(T('ui.wallet.relief', '领取救济'), got && ok ? CLAIMED : !can ? OUT : false, (b) => { got = true; claim(b, amt, () => claimOp('relief', { n: o.n, mode: o.mode, tier: o.tier }, amt,
           (s) => { const x = s.relief || {}; return { relief: Object.assign({}, x, { first: false, left: x.first ? x.left : Math.max(0, (x.left | 0) - 1), amount: 2000 }) }; }), lastOne && !hasFor(p - amt) ? OUT : CLAIMED); }, CLAIM);
         // 签到：「前往」= 关掉弹窗、整页切到猫咪档案（签到卡在那儿签）——2026-11-28 用户：不要留在对局排行榜里
         task(T('ui.wallet.checkin', '每日签到'), state.ck === today(), () => { end(false); openProfile('sign'); });   // 档案拆页（?zmmn=b）时直接到签到页，不是整份档案（照拱猪刁钻测试第六轮 64 条）
@@ -692,7 +699,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
       }
       draw();
       shortDraw = () => { if (!done && !busy) draw(); };
-      refresh().then(() => { if (!done && !busy) draw(); });   // 任务单以服务器为准（今天赢过没有、救济还剩几次）
+      refresh().then(() => { if (!done && !busy) show(); });   // 任务单以服务器为准（今天赢过没有、救济还剩几次）
     });
   }
   /* 联机（2026-11-23）：房主点开始、服务器说我不够这局门票 → 同一个弹窗（救济 / 签到），凑够了点主键 resolve true。
@@ -1529,7 +1536,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     // 切换账号（zhamao-acct.js）前问一下：这个身份手上没有还没被服务器确认的加减、也没有待发单。待发单只认当时那个身份，换了人再打开会被丢掉
     idle: () => !pend.some((op) => !op.sync) && !dqList().some((x) => x.who === who()),
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
-    gate, sits, fitTier, LOW_BAL,
+    gate, sits, fitTier, LOW_BAL, has: hasFor,
     mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, fillFree, openProfile, login, moved, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
     __demo: { setShown: (x) => { shown = x; if (chip) chip.querySelector('b').textContent = fmt(x); }, repaint: () => paintChip() },
   };
