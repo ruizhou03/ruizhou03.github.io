@@ -1355,7 +1355,10 @@
     if ((fromUrl && CHAT) || user()) return false;
     const empty = fresh(snapshot()), t = fromUrl || (empty && STANDALONE ? ck : '');   // cookie 那张只给空的桌面图标认；Safari 自己认会认回自己、清掉对账记录，一直刷新
     if (!t) return false;
-    const claim = (ok) => claimTicket(Object.assign({ t, v: 2, ask: !empty, ok: !!ok }, HERE));
+    // 带着房号的是牌局里的网址，常常是复制给朋友的邀请：同一个 Wi-Fi、同样大小的手机点开也先问一句。
+    // 原来不声不响就进了发链接的人的号，把他从座位上顶下来（2026-12-27 刁钻测试第五十四轮）
+    const invite = !!fromUrl && u.searchParams.has('room');
+    const claim = (ok) => claimTicket(Object.assign({ t, v: 2, ask: !empty || invite, ok: !!ok }, HERE));
     const first = !hxWait; hxWait = false;
     // 先记下再问：地址栏里的票已经拿掉了，等的时候嫌慢刷新一下，原来票就没了，老玩家变成 10,000 猪币的新号（2026-12-27 刁钻测试第三十轮）
     if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));

@@ -58,8 +58,11 @@
 @keyframes zmmnDr { from { transform: translateX(-104%); } }
 .zmmn:focus { outline: none; }
 .zmmn.is-now, .zmmn-bg.is-now { animation: none; }   /* 从整页返回：菜单原样摆在底下，不再滑一次 */
-.zmmn.is-off { transition: transform .22s cubic-bezier(.4,0,.8,.5); transform: translateX(-104%); pointer-events: none; }
-.zmmn-bg.is-off { transition: opacity .2s; opacity: 0; pointer-events: none; }
+/* 收起用动画、不用过渡（同拱猪 gongzhu-mn-pv.js，2026-12-27 刁钻测试第四十七轮）：滑进来那段停在最后一帧（both），谷歌内核就不给同一个属性做过渡，菜单会一下子消失 */
+.zmmn.is-off { animation: zmmnOut .22s cubic-bezier(.4,0,.8,.5) both; transform: translateX(-104%); pointer-events: none; }
+.zmmn-bg.is-off { animation: zmmnDim .2s ease both; opacity: 0; pointer-events: none; }
+@keyframes zmmnOut { from { transform: translateX(var(--x, 0)); } }
+@keyframes zmmnDim { from { opacity: var(--o, 1); } }
 .zmmn * { box-sizing: border-box; }
 .zmmn-in { height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
   padding: calc(env(safe-area-inset-top, 0px) + 26px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 14px); }
@@ -92,7 +95,7 @@
 @media (max-width: 340px), (max-height: 600px) { .zmmn .zmmn-it { min-height: 40px; } }
 @media (max-height: 600px) { .zmmn-in { padding-top: 14px; } .zmmn-avw > i { width: 60px; height: 60px; } .zmmn .zmmn-me { gap: 5px; } .zmmn hr, .zmmn-hd + hr { margin: 5px 12px; } .zmmn .zmmn-tl button { gap: 3px; padding: 5px 0; } }
 @media (max-height: 520px) { .zmmn-in { padding-top: 10px; padding-bottom: 8px; } .zmmn-hd { flex-direction: row; justify-content: center; gap: 8px; padding-left: 40px; } .zmmn .zmmn-me { flex-direction: row; padding: 0; max-width: 70%; text-align: left; } .zmmn-avw > i { width: 46px; height: 46px; } .zmmn .zmmn-me b { padding-left: 0; } .zmmn hr, .zmmn-hd + hr { margin: 4px 12px; } }
-@media (prefers-reduced-motion: reduce) { .zmmn, .zmmn-bg { animation: none !important; } .zmmn.is-off, .zmmn-bg.is-off { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .zmmn, .zmmn-bg { animation: none !important; } }
 `;
   document.head.appendChild(css);
 
@@ -138,6 +141,7 @@
     const p = pan, b = bg; pan = bg = null;
     btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('is-x'); paint();
     setTimeout(() => {
+      p.style.setProperty('--x', (parseFloat(getComputedStyle(p).transform.split(',')[4]) || 0) + 'px'); b.style.setProperty('--o', getComputedStyle(b).opacity);
       p.classList.add('is-off'); b.classList.add('is-off');
       setTimeout(() => { p.remove(); b.remove(); }, 230);
     }, slow ? 330 : 0);

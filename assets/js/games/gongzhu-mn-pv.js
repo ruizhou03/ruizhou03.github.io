@@ -62,8 +62,12 @@
 @keyframes gzmnDr { from { transform: translateX(-104%); } }
 .gzmn:focus { outline: none; }
 .gzmn.is-now, .gzmn-bg.is-now { animation: none; }   /* 从整页返回：菜单原样摆在底下，不再滑一次 */
-.gzmn.is-off { transition: transform .22s cubic-bezier(.4,0,.8,.5); transform: translateX(-104%); pointer-events: none; }
-.gzmn-bg.is-off { transition: opacity .2s; opacity: 0; pointer-events: none; }
+/* 收起也用动画、不用过渡（2026-12-27 刁钻测试第四十七轮）：滑进来那段停在最后一帧（both），谷歌内核就不给同一个属性做过渡，菜单会一下子消失。
+ * --x / --o 是收的那一刻停在哪儿，没滑完就收也从原地走；手指推走的那次行内写了 animation: none，还是走过渡 */
+.gzmn.is-off { animation: gzmnOut .22s cubic-bezier(.4,0,.8,.5) both; transform: translateX(-104%); pointer-events: none; }
+.gzmn-bg.is-off { animation: gzmnDim .2s ease both; opacity: 0; pointer-events: none; }
+@keyframes gzmnOut { from { transform: translateX(var(--x, 0)); } }
+@keyframes gzmnDim { from { opacity: var(--o, 1); } }
 .gzmn-in { height: 100%; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
   padding: calc(env(safe-area-inset-top, 0px) + 26px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 14px); }
 .gzmn button { appearance: none; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; box-sizing: border-box; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
@@ -110,7 +114,7 @@
 @media (max-height: 665px) { .gzmn-me > i { width: 60px; height: 60px; } .gzmn .gzmn-me { gap: 5px; } .gzmn hr, .gzmn-hd + hr { margin: 5px 12px; } .gzmn .gzmn-tl button { gap: 3px; padding: 5px 0; } }
 @media (max-height: 576px) { .gzmn-me > i { width: 50px; height: 50px; } .gzmn .gzmn-it { min-height: 38px; } .gzmn hr, .gzmn-hd + hr { margin: 4px 12px; } }
 @media (max-height: 520px) { .gzmn-in { padding-top: 10px; } .gzmn-hd { flex-direction: row; align-items: center; justify-content: center; padding-left: 36px; } .gzmn .gzmn-me { flex-direction: row; padding: 0; max-width: 62%; text-align: left; } .gzmn-me > i { width: 46px; height: 46px; } .gzmn .gzmn-me b { padding-left: 0; } .gzmn .gzmn-gid { margin: 0; padding: 3px 4px 3px 8px; } .gzmn-hd:has(.gzmn-re) { flex-wrap: wrap; } .gzmn hr, .gzmn-hd + hr { margin: 4px 12px; } }
-@media (prefers-reduced-motion: reduce) { .gzmn, .gzmn-bg, #gzCover .gz-cover-btns[data-cover-step="main"] { animation: none !important; } .gzmn.is-off, .gzmn-bg.is-off { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gzmn, .gzmn-bg, #gzCover .gz-cover-btns[data-cover-step="main"] { animation: none !important; } }
 
 /* 「我的」拆开（gongzhu-me-pv.js SPLIT）：各留各的卡片；顶栏右边 = 余额（同商店 / 会员中心），「商店」「兑换」两颗都在菜单里了 */
 .gzmp.is-v-task .gzmp-in > .gzmp-card:not(.gzid-nb, .gzmp-sign), .gzmp.is-v-sign .gzmp-in > .gzmp-card:not(.gzmp-sign), .gzmp:is(.is-v-sign, .is-v-task, .is-v-medal) .gzmp-top .gzmp-redeem { display: none !important; }
@@ -209,6 +213,7 @@
     const p = pan, b = bg; pan = bg = null;
     btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('is-x'); paint();
     setTimeout(() => {
+      p.style.setProperty('--x', (parseFloat(getComputedStyle(p).transform.split(',')[4]) || 0) + 'px'); b.style.setProperty('--o', getComputedStyle(b).opacity);
       p.classList.add('is-off'); b.classList.add('is-off');
       setTimeout(() => { p.remove(); b.remove(); }, 230);
     }, slow ? 330 : 0);

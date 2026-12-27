@@ -88,6 +88,29 @@
   const PF = () => root.ZhamaoProfile || null;
   const profOpen = () => !!(PF() && PF().isOpen && PF().isOpen());
 
+  // 从链接 ?zmcode= 进来的：码留在地址栏里，兑到了、或自己关掉卡片才抹掉（以前一打开就抹，刷新一下、换到浏览器，填好的码就没了，2026-12-27 刁钻测试第三十一轮）
+  const linkOff = () => {
+    try {
+      const q = new URLSearchParams(location.search); if (!q.has('zmcode')) return;
+      q.delete('zmcode');
+      history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    } catch (_) { /* */ }
+  };
+  // 兑换要先登录：登录框关上、人登上了，兑换卡自己回来，码还填着（以前登录回来卡片没了，得再找一遍入口、再输一遍）
+  let backT = 0;
+  function backAfterLogin(c) {
+    clearInterval(backT);
+    let seen = false;
+    const t0 = Date.now();
+    backT = setInterval(() => {
+      const on = !!document.querySelector('#sa-overlay.open');
+      if (on) seen = true;
+      if (on || (!seen && Date.now() - t0 < 3000)) return;
+      clearInterval(backT);
+      setTimeout(() => { if (loggedIn() && !mask) open(c); }, 600);   // 关掉没登上：码还在地址栏里，不再弹
+    }, 250);
+  }
+
   let mask = null, unsure = null;   // unsure：上一次点了没等到回音的那个码 { c, w 谁的, bal 点之前的余额 }
   function close() {
     if (!mask) return;
@@ -117,14 +140,15 @@
     document.body.appendChild(m);
     requestAnimationFrame(() => m.classList.add('is-on'));
     const card = m.querySelector('.zx-card'), inp = m.querySelector('.zx-in'), go = m.querySelector('.zx-go'), msg = m.querySelector('.zx-msg');
-    m.addEventListener('click', (e) => { if (e.target === m) close(); });
-    m.querySelector('.zx-x').addEventListener('click', close);
-    m.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); if (!busy) close(); } });   // Esc / 安卓「返回」：关卡片（底下开着的档案不跟着退）；正在兑换时等它回来
+    const quit = () => { linkOff(); close(); };
+    m.addEventListener('click', (e) => { if (e.target === m) quit(); });
+    m.querySelector('.zx-x').addEventListener('click', quit);
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); if (!busy) quit(); } });   // Esc / 安卓「返回」：关卡片（底下开着的档案不跟着退）；正在兑换时等它回来
     const say = (t, cls, html) => { msg.className = 'zx-msg' + (cls ? ' is-' + cls : ''); if (html) msg.innerHTML = html; else msg.textContent = t || ''; };
     const needLogin = () => {
       say('', 'no', esc(ERR.need_login) + '<button type="button" data-zrlogin>登录</button>');
       const b = msg.querySelector('[data-zrlogin]');
-      if (b) b.addEventListener('click', () => { close(); if (PF() && PF().login) PF().login(); else if (root.SiteAuth && root.SiteAuth.openLogin) root.SiteAuth.openLogin(); });
+      if (b) b.addEventListener('click', () => { const c = pick(inp.value); close(); if (c) backAfterLogin(c); if (PF() && PF().login) PF().login(); else if (root.SiteAuth && root.SiteAuth.openLogin) root.SiteAuth.openLogin(); });
     };
     inp.addEventListener('input', (e) => {
       if (msg.classList.contains('is-no')) say('');
@@ -148,7 +172,7 @@
           if (was === unsure && e && e.body && e.body.error === 'already' && balNow() > was.bal) return { d: balNow() - was.bal, bal: balNow() };
           throw e;
         });
-        unsure = null;
+        unsure = null; linkOff();
         const amt = (r && r.d) || 0, to = (r && r.bal) != null ? r.bal : balNow();
         say('兑换成功 +' + fmt(amt), 'ok');
         inp.value = '';
@@ -222,8 +246,6 @@
   try {
     const q = new URLSearchParams(location.search), c = q.get('zmcode');
     if (c) {
-      q.delete('zmcode');
-      try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (_) { /* */ }
       let n = 0;
       const t = setInterval(() => { if ((W() && document.body) || ++n > 40) { clearInterval(t); open(c); } }, 150);
     }
