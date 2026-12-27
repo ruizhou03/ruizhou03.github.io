@@ -899,11 +899,30 @@
     };
   }
 
+  /* 猪被别家明了，第一轮黑桃它出不来（除非那家黑桃只剩它）：手里的 ♠A / ♠K 以后多半要替人收猪，趁这一轮把最大的扔掉。
+   * 普通档的网络不懂明牌的这条规矩，三次里有两次出小的（高手不到两成）。同一副牌成对比：改掉的每次 +36.9 ± 9.6 分，摊到每局约 +2.8（1,324 副，2026-12-27 刁钻测试第六十二轮）。
+   * 「我最后一家、这一轮没猪，就扔 ♠A / ♠K」也量过：−5.4 ± 14.9，没用，别加。mate = 对家组队时队友的座位（他明的猪不归这里管） */
+  function dumpSpade(r, seat, mate) {
+    if (!r.trick.length || !r.firstOfSuit || R.leadSuitOf(r) !== SPADE || r.trick.some((p) => p.card === PIG)) return -1;
+    const owner = R.exposedOwner(r, PIG);
+    if (owner < 0 || owner === seat || owner === mate) return -1;
+    const legal = R.legalFor(r, seat).filter((c) => suitOf(c) === SPADE);
+    if (legal.length < 2) return -1;
+    const top = maxBy(legal, rankOf);
+    return rankOf(top) > rankOf(PIG) ? top : -1;
+  }
+  function withDump(policy, team) {
+    return function dumper(r, seat, rng) {
+      const c = dumpSpade(r, seat, team ? mateOf(seat) : -1);
+      return c >= 0 ? c : policy(r, seat, rng);
+    };
+  }
+
   const TIERS = {
     easy: () => basicPolicy,
     normal: () => {
       const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
-      return withStop(withTactics(w ? makeMlp(loadNet(w)) : countingPolicy));
+      return withStop(withDump(withTactics(w ? makeMlp(loadNet(w)) : countingPolicy)));
     },
     hard: () => hardMemPolicy(),       // 单机高手
     hardLite: () => hardMemPolicy(),   // 联机高手（同一个）
@@ -1165,7 +1184,7 @@
     teamEasy: () => (r, seat, rng) => (sparePig(r, seat) ? withoutPig(basicPolicy, r, seat, rng) : basicPolicy(r, seat, rng)),
     teamNormal: () => {
       const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
-      const p = withMate(w ? makeMlp(loadNet(w)) : countingPolicy);
+      const p = withDump(withMate(w ? makeMlp(loadNet(w)) : countingPolicy), true);
       return withStop(function teamNormal(r, seat, rng) {   // 拦全红：对方在收才拦，每局两队分差 +19.7 ± 1.3（7,100 副成对比，2026-12-26）
         const only = sheepForMate(r, seat);
         if (!only) return p(r, seat, rng);

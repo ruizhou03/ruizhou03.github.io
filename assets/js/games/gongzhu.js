@@ -1930,7 +1930,11 @@
     if (prev === undefined || prev === '' || +prev === n || reduceMotion()) { settle(); return; }
     const from = +prev, dur = slow || Math.min(900, 320 + Math.abs(n - from) * 3);
     const t0 = performance.now();
+    const who = el.classList.contains('gz-total') ? el.closest('.gz-seat-top .gz-who') : null, wx = who ? who.getBoundingClientRect().left : 0;
     if (GZSTEADY && (el.classList.contains('gz-cap-score') || el.classList.contains('gz-total'))) lockCapScore(el, signed(n));   // 见 GZSTEADY ①
+    /* 宽屏上对家那一块（头像 + 名字 + 累计分）是整块居中的：累计分从 0 变成 +100 宽出一截，头像和名字就一下子往左跳十来个像素。从原位滑过去（2026-12-27 刁钻测试第五十五轮） */
+    const dx = who ? wx - who.getBoundingClientRect().left : 0;
+    if (Math.abs(dx) > 1 && who.animate) who.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3, 0, .2, 1)' });
     if (GZRL && seat >= 0) { if (el._rg) el.style.setProperty('--rs', 1); else rollFit(el, from, n); }   // 替身没放大：换回真的那个时也不许大一下再缩
     el.classList.add('is-rolling', n > from ? 'up' : 'down');
     if (GZGREEN) sign();
@@ -7611,6 +7615,7 @@
     if (!social) return;
     const l = social.seat ? social.seat() : -1;
     if (!ok || (l >= 0 && propsAt !== whoAt(l))) social.close();   // 面板冲着的那个人走了、换了人：收掉，免得「托管」「请离」点到别人头上
+    else if (match.online && social.sync) social.sync();
   }
   let propsAt = '';   // 点头像弹出的面板是冲着谁开的
   const whoAt = (l) => { const p = socialPlayer(l); return p ? p.id + (p.left ? '-' : '') : ''; };
@@ -9159,7 +9164,7 @@
     busy = true; selected = -1; ov.trick = ov.deal = null;   // 正发着牌房间就回来了（大家都托管，服务器一口气打完，房主点了「回到房间」）：剩下的牌不再落座，不然报错、牌堆留在等人页上（2026-12-26 刁钻测试第二十一轮）
     els.app.classList.add('is-online', 'is-lobby');
     if (TM) TM.lobby(els.app, !!st.config.team);
-    const from = lobbyFrom();
+    const from = lobbyFrom(), mid = lobbyMid();
     els.hand.innerHTML = '';
     els.slots.forEach((x) => { x.innerHTML = ''; });
     showLead(-1);   // 2026-12-12 用户：等人页房号下面不要那颗淡红桃（上一盘 / 单机最后一轮留下的出牌花色）
@@ -9216,6 +9221,7 @@
         ? (lonely ? '等朋友进来' : missing > 0 ? '还差 ' + missing + ' 人' : '人齐了，可以开始')
         : '等房主开始');
     if (HOME_B) lobbyChips(box, st, host);
+    lobbyMidSlide(mid);
     seatDlgCheck(st);
     guestRulesCheck(st);
     if (hostPv) hostPv.lobby(st);
@@ -9230,11 +9236,34 @@
   function lobbyMoved(from) {
     if (reduceMotion()) return;
     els.seats.forEach((el) => {
-      const f = el.dataset.pid && from.get(el.dataset.pid), s = f && f[0] !== el && f[1].width ? el.querySelector('.gz-lobby-seat') : null;
+      const f = el.dataset.pid && from.get(el.dataset.pid), s = f && f[1].width ? el.querySelector('.gz-lobby-seat') : null;
       if (!s) return;
-      const a = s.querySelector('.gz-avatar').getBoundingClientRect();
-      s.animate([{ transform: 'translate(' + (f[1].left + f[1].width / 2 - a.left - a.width / 2) + 'px,' + (f[1].top + f[1].height / 2 - a.top - a.height / 2) + 'px)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.4,0,.2,1)' });
+      const a = s.querySelector('.gz-avatar').getBoundingClientRect(), dx = f[1].left + f[1].width / 2 - a.left - a.width / 2, dy = f[1].top + f[1].height / 2 - a.top - a.height / 2;
+      if (Math.hypot(dx, dy) < 1) return;
+      // 没换座也会挪：平板、电脑上头那一家坐进来人，多一行名字，左右两家往下 16 像素
+      s.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: f[0] !== el ? 460 : 300, easing: 'cubic-bezier(.4,0,.2,1)' });
     });
+  }
+  /* 中间那一摞（房号、链接、规则、按键）是居中摆的：头上哪一家多一行字（坐进来人、房主换了人），或者按键变成两排，整摞就上下挪 11～29 像素。
+   * 正要点「准备」的人眼前一跳（2026-12-27 刁钻测试第五十六轮逐帧量到的）→ 从原来的地方滑过去 */
+  function lobbyMid() {
+    const box = $('gzLobby'), m = new Map();
+    if (!box.hidden) box.querySelectorAll('.gz-lobby > :not(.gz-lobby-links), .gz-lobby-links > .gz-btn').forEach((x) => { const r = x.getBoundingClientRect(); if (r.width) m.set(x, [r.left + r.width / 2, r.top + r.height / 2]); });
+    return m;
+  }
+  function lobbyMidSlide(from) {
+    if (reduceMotion()) return;
+    from.forEach((f, x) => { if (x.gzSlide) x.gzSlide.cancel(); });   // 上一次还没滑完：先停住，不然量到的是半路上的位置
+    const box = $('gzLobby'), fits = box.scrollHeight <= box.clientHeight + 1;
+    let any = false;
+    from.forEach((f, x) => {
+      const r = x.getBoundingClientRect(), dx = f[0] - r.left - r.width / 2, dy = f[1] - r.top - r.height / 2;
+      if (!r.width || Math.hypot(dx, dy) <= 1) return;
+      any = true;
+      x.gzSlide = x.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,0,.2,1)' });
+    });
+    // 这一摞放不下时能上下滑（overflow: auto），平时放得下：滑过去的这一会儿先别裁，不然「房间号」三个字被切掉上半截
+    if (any && fits) { box.style.overflow = 'visible'; clearTimeout(box.gzClip); box.gzClip = setTimeout(() => { box.style.overflow = ''; }, 320); }
   }
   /* ?gzhome=b 房间中间的规则小牌：限时 · 终点 · 玩法（标准 / 改了几条）。房主的那排右下角一支小笔，点了改；客人点了只看 */
   const CHIP_IC = {
@@ -9594,7 +9623,8 @@
    *  · 他换了座：跟着他走，「移除」「换座」用他现在的位子（以前按老位子发，点了什么都不发生）；
    *  · 他走了，或者空位被人坐了：弹窗收掉，不让人对着已经不在的人点「请离开」 */
   let seatDlg = null;
-  function seatFollow(d, s, p) { return (seatDlg = { el: d.firstElementChild, d, s, id: p ? p.id : '' }); }
+  const whoSig = (p) => (p ? p.nick + '|' + JSON.stringify(avatarOf(p)) : '');
+  function seatFollow(d, s, p) { return (seatDlg = { el: d.firstElementChild, d, s, id: p ? p.id : '', nick: p ? p.nick : '', sig: whoSig(p) }); }
   /* 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮） */
   function hostDlgCheck() {
     if (!isHost() && !els.mask.hidden && els.dialog.classList.contains('is-hostdlg')) closeDialog();
@@ -9606,8 +9636,11 @@
     let p = st.players.find((x) => x.id === q.id);
     if (!p && q.id.startsWith('pending_')) { p = st.players.find((x) => x.seat === q.s && x.isAi); if (p) q.id = p.id; }   // 刚加的机器人落座了，编号换成正式的
     if (q.id ? !p : st.players.some((x) => x.seat === q.s)) { seatDlg = null; closeDialog(); return; }
-    if (!p || p.seat === q.s) return;
+    if (!p || (p.seat === q.s && whoSig(p) === q.sig)) return;   // 他改了名字 / 头像、机器人换了档（名字和脸都会换）也跟着变，以前一直是点开那一刻的（2026-12-27 刁钻测试第六十三轮）
     q.s = p.seat;
+    q.sig = whoSig(p);
+    const h = q.d.querySelector('h2');
+    if (h && h.textContent === q.nick) { h.textContent = q.nick = p.nick; q.d.setAttribute('aria-label', p.nick); }
     const f = q.d.querySelector('.gz-dl-who .gz-av-face');
     if (f) f.innerHTML = seatFace(p);
   }

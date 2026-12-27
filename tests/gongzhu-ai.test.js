@@ -307,3 +307,24 @@ test('team hard: breaks the other side\'s all-hearts run when it can still happe
     assert.equal(play(at([14, 2, 5, 7, 8, 10, 12].map(H), [H(11), H(4), H(6)], [51, H(3), 12]), 0, R.makeRng(seed)), H(13));
   }
 });
+
+// 猪被别家明了，第一轮黑桃它出不来：普通档把 ♠A / ♠K 趁这一轮扔掉（2026-12-27 刁钻测试第六十二轮，原来三次里有两次出小的）
+test('normal bots throw ♠A / ♠K in the first spade trick when someone else has exposed the pig', () => {
+  const make = (tier, owner, mine) => {
+    const rng = R.makeRng(3), rest = [];
+    for (let c = 0; c < 52; c++) if (!mine.includes(c) && c !== 0 && c !== R.PIG) rest.push(c);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    const hands = [mine.slice(), [], [], []];
+    hands[3].push(0); hands[owner].push(R.PIG);   // 3 号位有 ♠2 先出，接着轮到我（0 号位）
+    if (!hands[owner].some((c) => c < 10 && c > 0)) hands[owner].push(rest.splice(rest.findIndex((c) => c < 10), 1)[0]);
+    for (const h of hands) while (h.length < 13) h.push(rest.pop());
+    const r = R.createRound(hands, 3, 0, R.normalizeRules({}));
+    R.expose(r, owner, R.PIG);
+    R.playCard(r, 3, 0);
+    return AI.policyForTier(tier)(r, 0, rng);
+  };
+  const low = [15, 17, 20, 28, 30, 33, 41, 43, 45];   // 凑数的小牌
+  assert.equal(make('normal', 1, [3, 5, 11, 12].concat(low)), 12, '有 A 又有 K：扔 A');
+  assert.equal(make('normal', 2, [3, 5, 8, 11].concat(low)), 11, '只有 K：扔 K');
+  assert.equal(make('teamNormal', 1, [3, 5, 11, 12].concat(low)), 12, '组队：对方明的猪，照扔');
+});

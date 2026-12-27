@@ -6314,7 +6314,7 @@
       if (c && c.type === 'pair' && st.roles && R.roleOf(st, seat) === 'shadow' && st.alive[seat] && st.hands[seat].length) { flashRole(seat, token, 0).then((fl) => shadowDodge(seat).then(() => fl.back())); return; }
     }
     if (mode !== 'target') {
-      if (social && socialOk() && seat > 0 && els.mask.hidden) { social.openProps(seat); propLabels(); popTail(avEl(seat)); }
+      if (social && socialOk() && seat > 0 && els.mask.hidden) { propsAt = whoAt(seat); social.openProps(seat); propLabels(); popTail(avEl(seat)); }
       return;
     }
     if (!targetCb) return;
@@ -8442,6 +8442,15 @@
       b.setAttribute('aria-label', t[0] + '（' + t[1] + '）：' + t[2]);
     });
   }
+  /* 点头像弹出的面板跟着那个人：他走了就收掉（不然「让他托管」「请他离开」点了没用），别的变了就地换（照拱猪，2026-12-27 刁钻测试第六十四轮） */
+  let propsAt = '';
+  const whoAt = (l) => { const p = online && online.st && game && game.online ? playerAt(srvOf(l)) : null; return p ? p.id + (p.left ? '-' : '') : ''; };
+  function propsFollow() {
+    const l = social && social.seat ? social.seat() : -1;
+    if (l < 0) return;
+    if (propsAt !== whoAt(l)) { social.close(); return; }
+    if (social.sync && social.sync()) popTail(avEl(l));
+  }
   function popTail(anchor) {
     const p = els.app.querySelector('.gz-social-pop');
     if (!p || !anchor) return;
@@ -10179,6 +10188,7 @@
     if (st.spectator && st.gave && newGave(st.gave)) online.gaveDue = true;   // 掉线太久，坐满时座位让给了新来的人（服务器 yieldSeat）
     if (online.gaveDue) setTimeout(tellGave);   // 等下面把桌子换好再说
     dlgFollow(st);
+    setTimeout(propsFollow);   // 等下面把名字换好
     if (st.phase === 'lobby') { if (rankHold(st, prev)) { readyPaint(); checkShort(st); return; } enterLobby(st, prev); checkShort(st); return; }
     online.rankHeld = null;
     const g = st.game;
@@ -12339,13 +12349,21 @@
   /* 点开某个人 / 某只机器猫的弹窗记的是「谁」（2026-12-26 照拱猪刁钻测试）：他走了、被换走（机器猫被人坐了、换了座）就把弹窗收掉，
    * 免得「移走」「请他离开」按老座位发出去，点了什么都不发生，或者落到后来坐那儿的人头上 */
   let seatDlg = null;
-  function dlgOn(d, p) { d.classList.add('is-pdlg'); seatDlg = { id: p.id, seat: p.seat, bot: !!p.isAi }; }
+  function dlgOn(d, p, again) { d.classList.add('is-pdlg'); seatDlg = { id: p.id, seat: p.seat, bot: !!p.isAi, nick: p.nick, again, st: again ? personSt(p) : '' }; }
+  const personSt = (p) => { const g = online && online.st && online.st.game; return [p.online ? 1 : 0, p.muted ? 1 : 0, g && !g.over && g.auto && g.auto[p.seat] ? 1 : 0].join(); };   // 弹窗上写着的那几样：掉线 / 禁言 / 托管
   function dlgFollow(st) {
     // 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮）
     if (st.hostId !== st.me && !els.mask.hidden && els.dialog.matches('.is-pdlg, .is-hostdlg')) { seatDlg = null; closeDialog(); return; }
     if (!seatDlg || els.mask.hidden || !els.dialog.classList.contains('is-pdlg')) { if (seatDlg && !els.dialog.classList.contains('is-pdlg')) seatDlg = null; return; }
     const now = (st.players || []).find((x) => x.id === seatDlg.id && !x.left);
-    if (!now || (seatDlg.bot && now.seat !== seatDlg.seat)) { seatDlg = null; closeDialog(); }
+    if (!now || (seatDlg.bot && now.seat !== seatDlg.seat)) { seatDlg = null; closeDialog(); return; }
+    // 弹窗开着时他改了名（机器猫换档也会换名字）、掉线又回来、被托管：弹窗上跟着变，以前一直是点开那一刻的样子（2026-12-27 刁钻测试第六十三轮）
+    if (seatDlg.again && personSt(now) !== seatDlg.st) { seatDlg.again(now); return; }
+    if (now.nick !== seatDlg.nick) {
+      const h = els.dialog.querySelector('h2');
+      if (h) { h.textContent = h.textContent.replace(seatDlg.nick, () => now.nick); els.dialog.setAttribute('aria-label', h.textContent); }
+      seatDlg.nick = now.nick;
+    }
   }
   /* 房主操作用图标（2026-11-14 用户：托管 / 禁言 / 请离都用图标，不写字；长按 / 悬停有说明） */
   const HOST_IC = { auto: ZB('bot'), unauto: ZB('unbot'), mute: ZB('mute'), unmute: ZB('unmute'), kick: ZB('kick'), view: ZB('view'), swap: ZB('seat') };
@@ -12366,7 +12384,7 @@
       icBtn('data-mute', p.muted ? HOST_IC.unmute : HOST_IC.mute, p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) +
       icBtn('data-kick', HOST_IC.kick, T('ui.host.kick', '请他离开')) +
       '</div><div class="zm-actions"><button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>', (d) => {
-      dlgOn(d, p);
+      dlgOn(d, p, (q) => hostPersonMenu(q, o));
       d.querySelector('[data-ok]').addEventListener('click', closeDialog);
       const vb = d.querySelector('[data-view]');
       if (vb) vb.addEventListener('click', () => { closeDialog(); o.view(); });
