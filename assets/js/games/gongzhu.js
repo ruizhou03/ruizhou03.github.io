@@ -45,7 +45,7 @@
   const GZTHINK = new URLSearchParams(location.search).get('gzthink') === '0' ? '' : 'b';   // 2026-12-15 用户：落选的 a 版删掉
   if (GZTHINK) document.documentElement.classList.add('gz-think-on');
   const HURRY_MS = 5000;   // 最后 5 秒头像开始跳
-  const SUIT_NAMES = ['黑桃', '红桃', '方块', '梅花'];
+  const SUIT_NAMES = ['黑桃', '红桃', '方块', '草花'];
 
   // trickShow：一墩打满停多久；fly：分牌飞进吃牌区；fade：没分的牌就地淡出
   // roundEnd：最后一张分牌落进吃牌区后，等本局分数完（最长约 0.9 秒）再结这一局
