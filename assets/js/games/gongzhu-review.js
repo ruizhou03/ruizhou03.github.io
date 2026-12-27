@@ -579,6 +579,7 @@
 @media (max-height: 570px) and (min-width: 700px) {
   .gzrv-st.is-row.is-hit { display: grid; grid-template-columns: minmax(0, 380px) auto; justify-content: center; align-content: space-evenly; gap: 6px 32px; --wh: 34px; --c: 38px; --m: 42px; } .gzrv-st.is-row.is-hit > h3 { grid-column: 1 / -1; justify-self: center; }
 }
+@media (max-width: 310px) { .gzrv-m .gzrv-o { width: 84px; } .gzrv-m .gzrv-to { width: 92px; } .gzrv-r .gzrv-who { font-size: 10px; } }   /* 折叠屏合着只有 280 宽：两边不伸出屏幕，四家六个字的名字不挨在一起 */
 @media (prefers-reduced-motion: reduce) { .gzrv *, .gzrv .rd .who { animation: none !important; transition: none !important; } }
 /* 结算页底下三颗键：两颗浅色的刚好装下字，红键占剩下的 */
 .gz-dialog .gz-dialog-foot.has-rev .gz-btn:not(.gz-btn-primary) { flex: 0 0 auto; padding: 0 15px; } .gz-dialog .gz-dialog-foot.has-rev { gap: 9px !important; } .gz-dialog .gz-dialog-foot.has-rev .gz-btn-primary { flex: 1 1 0; max-width: none; }
