@@ -252,6 +252,8 @@
   function read() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (_) { /* 无痕 */ }
+    // 只坏了余额那一个数、流水还在：照流水加起来（余额本来就等于流水之和）；原来整份当成新号，流水、连签全没了（2026-12-26 刁钻测试第二十五轮）
+    if (s && !Number.isFinite(s.coins) && Array.isArray(s.led) && s.led.length) s.coins = Math.max(0, s.led.reduce((a, x) => a + ((x && Number.isFinite(x.n) && x.n) || 0), 0));
     if (!s || typeof s.coins !== 'number') { const n0 = ECON ? 10000 : 1000; s = { coins: n0, streak: 0, last: -1, led: [{ t: Date.now(), why: '新手礼', n: n0 }] }; }   // 新手先送 1000（示意）
     if (!Array.isArray(s.led)) s.led = [];
     // 存档里哪一块不是该有的样子（坏了一截），只丢那一块，别让整个游戏打不开（2026-12-26 刁钻测试第四轮）

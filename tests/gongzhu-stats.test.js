@@ -373,6 +373,7 @@ test('存档里坏了一小块：只丢坏的那块，别的盘照样算', () =>
     const r = S.summarize(Object.assign({}, good, { games: [g(1, 1), null, { t: 5 }, g(3, 1)], fold }));
     assert.deepEqual([r.games, r.dist], [fold.games ? 4 : 2, [2, 0, 0, 0]]);
   }
+  for (const live of [{ solo: {}, net: 5 }, 'x', null]) assert.equal(S.summarize(Object.assign({}, good, { live, team: { games: [], live } })).live, false);
   let s = S.empty(); for (let i = 0; i < 503; i++) S.note(s, snap('s:' + i, 1, { totals: [5, 0, 0, 0], over: true }), 1e12 + i);
   const f = JSON.stringify(s.fold); assert.equal(s.fold.games, 3);
   assert.equal(S.summarize(s).games, 503);

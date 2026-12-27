@@ -85,10 +85,11 @@
     const same = (v, b) => b == null || (v != null && typeof v === typeof b && Array.isArray(v) === Array.isArray(b));
     const mend = (f, base) => (!f || typeof f !== 'object' ? null : Object.keys(base).every((k) => same(f[k], base[k])) ? f : Object.assign(base, Object.fromEntries(Object.entries(f).filter(([k, v]) => same(v, base[k])))));
     s.games = whole(x.games); s.fold = mend(x.fold, emptyAgg());
-    s.live = Object.assign({ solo: null, net: null }, x.live || {});
+    const lives = (l) => Object.fromEntries(['solo', 'net'].map((k) => [k, l && l[k] && l[k].r && typeof l[k].r === 'object' ? l[k] : null]));
+    s.live = lives(x.live);
     s.done = x.done && typeof x.done === 'object' ? x.done : {};
     s.abandoned = x.abandoned | 0;
-    if (x.team) s.team = Object.assign(emptyTeam(), x.team, { games: Array.isArray(x.team.games) ? whole(x.team.games) : [], fold: mend(x.team.fold, emptyT()), live: Object.assign({ solo: null, net: null }, x.team.live || {}) });
+    if (x.team) s.team = Object.assign(emptyTeam(), x.team, { games: Array.isArray(x.team.games) ? whole(x.team.games) : [], fold: mend(x.team.fold, emptyT()), live: lives(x.team.live) });
     // 一次性补救（2026-12-08）：积分场上线（2026-12-07 22:08 UTC）以后的单机盘，规则终点都是 none、被误记成叫停——改回打完的盘
     if (!x.ec1) {
       s.games = s.games.map((g) => (g && g.m === 's' && g.stop && g.t >= ECON_T0 && g.rules && g.rules.end === 'none' && Array.isArray(g.tot)
