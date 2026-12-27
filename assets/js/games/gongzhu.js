@@ -10209,8 +10209,12 @@
     p.then(end, end);
     i.style.transform = 'scaleX(.5)';
     coverStep('load');
+    // 从签到、任务、战绩这些整页里登录的：整页盖在加载页上面，照样顶着账号露 10,000、0 盘，这几秒点的签到也会被换掉 → 先收起来，换好刷新后还是这一页（2026-12-27 刁钻测试第三十一轮）
+    const pages = [...document.querySelectorAll('.gzmp')];
+    pages.forEach((x) => { x.style.display = 'none'; });
     (async () => {
       while (performance.now() - t0 < (A && A.going() ? 15000 : ok ? 0 : 12000)) await new Promise((r) => setTimeout(r, 30));
+      pages.forEach((x) => { x.style.display = ''; });
       if (coverOn) coverStep('main');
     })();
   };
