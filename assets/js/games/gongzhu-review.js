@@ -298,7 +298,8 @@
       foot();
     }
     // 说明那一行：一句短话，说到牌就摆那张牌、不写字（用户 2026-12-25）。变压器是赚是亏看当时的分，所以前面带上正分 / 负分
-    const eatHtml = (e) => '<span>' + (e.s ? (e.s > 0 ? '正' : '负') + '分' : '') + OURS + '吃到</span>' + card(e.c, 'gzrv-c is-s' + (had.includes(e.c) ? ' is-exposed' : ''), false) + '<span>的概率</span><b class="gz-num">' + Math.min(95, Math.max(5, Math.round(e.p * 20) * 5)) + '%</b>';
+    const pct = (p) => '<b class="gz-num">' + Math.min(95, Math.max(5, Math.round(p * 20) * 5)) + '%</b>';
+    const eatHtml = (e) => '<span>' + (e.s ? (e.s > 0 ? '正' : '负') + '分' : '') + OURS + '吃到</span>' + card(e.c, 'gzrv-c is-s' + (had.includes(e.c) ? ' is-exposed' : ''), false) + '<span>的概率</span>' + pct(e.p);
     /* ── 明牌那一步 ── 没说的：摆我手里能明的几张，各写明 / 不明；说了的：左右两边只摆该换的那几张 */
     function showEx(slow) {
       const h = hitAt(-1), anim = !!h && slow && !still(), L = h ? own.filter((c) => h.best.includes(c) !== had.includes(c)) : own;
@@ -310,7 +311,7 @@
       $('.gzrv-st').innerHTML = '<h3>明牌</h3><div class="gzrv-xg"><div class="gzrv-m"><div class="gzrv-o"><span class="gzrv-lb">你的选择</span>' + pile(had) + '</div>' +
         (h ? '<div class="gzrv-to"' + de(620) + '><small>' + (team ? '平均' : '平均比别家') + '</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + '</div>' +
           '<div class="gzrv-o is-good"' + de(760) + '><span class="gzrv-lb">更好的</span>' + pile(h.best) + '</div>' : '') + '</div>' +
-        (h && h.eat ? '<div class="gzrv-w gzrv-xe"' + de(1000) + '>' + eatHtml(h.eat) + '</div>' : '') + '</div>';
+        (h && (h.eat || h.all) ? '<div class="gzrv-w gzrv-xe"' + de(1000) + '>' + (h.eat ? eatHtml(h.eat) : '<span>' + OURS + '全红的概率</span>' + pct(h.all)) + '</div>' : '') + '</div>';
       hand(T[0].hand, h ? L : [], []);
       foot();
     }

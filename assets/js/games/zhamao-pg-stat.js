@@ -23,7 +23,7 @@
   const two = (x) => String(x).padStart(2, '0');
   const hm = (t) => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); };
   const md = (t) => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
-  const dk = (t) => K.dayKey(t - 4 * 3600e3);   // 凌晨 4 点换日（同签到 / 每日任务的「今天」）：两点打的那局算昨天
+  const dk = (t) => { const d = new Date(t); return K.dayKey(d.setHours(d.getHours() - 4)); };   // 凌晨 4 点换日（同签到 / 每日任务的「今天」）：两点打的那局算昨天
   function dayTitle(k) {
     if (k === K.localToday()) return '今天';
     if (k === dk(Date.now() - 86400e3)) return '昨天';
