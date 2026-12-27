@@ -1179,7 +1179,13 @@
     spare(false);
     const fits = tableFits();
     els.hand.style.overflow = '';
-    if (fits || !quiet) showFitHint(!fits && els.mask.hidden && handCut());   // 结算页这些弹窗自己能滚，别盖住它们；收掉以后轮到我时会再量（fitSoon）
+    const small = tutSmall();
+    if (fits || small || !quiet) showFitHint(els.mask.hidden && (small || (!fits && handCut())));   // 结算页这些弹窗自己能滚，别盖住它们；收掉以后轮到我时会再量（fitSoon）
+  }
+  // 教程另外要给讲解留地方：手机上下分屏那么宽、又比宽还矮的窗口，牌局能打，讲解却只能叠在头像和牌上，看不清（2026-12-27 刁钻测试第五十五轮）
+  function tutSmall() {
+    const w = window.innerWidth, h = window.innerHeight;
+    return !!match && !!match.tutorial && !coverOn && w < 480 && h < 420 && w > h;
   }
   // 牌缩到最小还放不下：手牌只切掉一条边、照样看得清点得准的不拦，掉出去小半张（三成）才算放不下。已经盖着提示的，要多露出来一点才收，免得来回闪
   function handCut() {
@@ -1219,9 +1225,10 @@
   function fitText(el) {
     const wide = window.innerWidth > window.innerHeight;
     const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches, half = touch && !(window.GZLying ? window.GZLying() : wide);
-    el.querySelector('.gz-fit-text').textContent = half ? '窗口太小，放不下牌桌。请全屏打开。'
-      : touch ? '屏幕太矮，放不下牌桌。把手机竖过来试试。'
-        : wide ? '窗口太矮了，放不下牌桌。把窗口拉高一些。' : '窗口太窄了，放不下牌桌。把窗口拉宽一些。';
+    const what = match && match.tutorial ? '教程' : '牌桌';
+    el.querySelector('.gz-fit-text').textContent = half ? '窗口太小，放不下' + what + '。请全屏打开。'
+      : touch ? '屏幕太矮，放不下' + what + '。把手机竖过来试试。'
+        : wide ? '窗口太矮了，放不下' + what + '。把窗口拉高一些。' : '窗口太窄了，放不下' + what + '。把窗口拉宽一些。';
     el.classList.toggle('to-portrait', wide && !half);
     el.classList.toggle('is-half', half);
   }
@@ -1229,6 +1236,7 @@
     const el = $('gzFit');
     if (!el || el.hidden === !on) return;
     el.hidden = !on;
+    els.app.classList.toggle('is-nofit', on);
     clearInterval(fitTimer);
     if (on) {
       // 盖着时自己隔一会儿重量一次（2026-12-22 边界排查）：以前只等窗口变化才重量，一时量错就一直盖着、什么都点不了
@@ -1944,7 +1952,7 @@
       spare(!tight);
       const ok = tableFits();
       spare(false);
-      if (ok) return;
+      if (ok && !tutSmall()) return;
       solveSize(true, tight); renderHand(); refitCaps();
       if (els.mask.hidden && !tableFits() && handCut()) showFitHint(true);
     });
@@ -6652,6 +6660,7 @@
     els.play.classList.remove('is-suggest');
     if (tut && tut.adv) writeJSON(ADV_KEY, 1); else finishBasicTutorial();
     els.table.classList.remove('is-tutorial');
+    showFitHint(false);
     hideCoach();
     const back = (tut && tut.saved) || loadSaved();
     tut = null;
@@ -6712,6 +6721,7 @@
     if (GZTEACH && tut && (!skipped || (tut.short && match && match.round && match.round.trickNo >= tut.short.MAX))) tutDone(tut.adv);   // 规则讲完、自己打的时候跳过，也算学过
     if (GZEXP && tut && tut.adv && !skipped && !settings.expose) { settings.expose = true; saveSettings(); }   // ?gzexp=b：学完明牌教程 → 开局单上的明牌替他打开
     els.table.classList.remove('is-tutorial');
+    showFitHint(false);
     hideCoach();
     const back = tut && tut.saved, fromGame = !!tutBack();
     tut = null;
@@ -6754,6 +6764,7 @@
     suggestCard = -1;
     els.play.classList.remove('is-suggest');
     els.table.classList.remove('is-tutorial');
+    showFitHint(false);
     hideCoach();
     match = (tut && tut.saved) || null;
     tut = null;
@@ -6926,6 +6937,10 @@
     if (msg.suit) spreadTrick(mid - th * 0.56, mid + th * 0.56, lo, hi);   // 亮着的大花色两头别被牌压住
     if (!c.classList.contains('is-say')) {   // 提示：矮屏两行字会碰到那颗大花色，收掉「教」字印
       if (msg.suit && c.offsetTop < mid + th * 0.56) c.classList.add('is-tight');
+      if (hintHits(c, box, 1)) c.classList.add('is-tight');
+      let k = 1;
+      while (k > 0.66 && hintHits(c, box, k)) k -= 0.05;
+      if (k < 1) c.style.setProperty('--cs', k.toFixed(2));
       return;
     }
     const tooTall = (room) => c.offsetHeight > room && (c.classList.add('is-tight'), c.offsetHeight > room);
@@ -6951,6 +6966,15 @@
       fitRankRows(c, 1);
     }
     if (tooTall(room)) c.style.setProperty('--cs', Math.max(0.55, room / c.offsetHeight).toFixed(3));
+  }
+  // 提示缩到 k 倍时（下沿不动），有没有哪句压到桌上已经出的牌。又窄又矮的窗口（手机上下分屏）里两三行字会盖住左右两家的牌（2026-12-27 刁钻测试第五十五轮）
+  function hintHits(c, box, k) {
+    const cards = els.slots.filter((x) => x.querySelector('.gz-card')).map((x) => x.getBoundingClientRect());
+    const cx = box.left + c.offsetLeft, by = box.top + c.offsetTop + c.offsetHeight;
+    return [...c.querySelectorAll('.gzt-cl')].some((x) => {
+      const l = cx + (x.offsetLeft - c.offsetWidth / 2) * k, t = by - (c.offsetHeight - x.offsetTop) * k, r = l + x.offsetWidth * k, b = t + x.offsetHeight * k;
+      return cards.some((q) => Math.min(r, q.right) - Math.max(l, q.left) > 3 && Math.min(b, q.bottom) - Math.max(t, q.top) > 3);
+    });
   }
   // 把桌上对家（上）、我（下）那两张牌挪开，中间空出 top～bot；够空就不动。返回两张牌之间实际的空当。不带参数 = 归位（下一轮第一张落桌时）
   function spreadTrick(top, bot, lo, hi) {
@@ -9967,7 +9991,7 @@
   // 教程讲解时点牌桌任意处继续（顶栏按钮、弹窗照常）
   els.app.addEventListener('click', (e) => {
     // 看点下去时是从哪儿开始的（composedPath）：点「好」关掉设置 / 规则，弹窗先收了、这一下才传到这里，只看弹窗开没开会多往下讲一句（2026-12-26 刁钻测试第八轮）；菜单开着时点空白也只是收菜单
-    if (!coachNext || !els.mask.hidden || (menuPanel && !menuPanel.hidden) || e.composedPath().some((x) => x === menuPanel || (x.matches && x.matches('.gz-dialog-mask, .gz-topbar')))) return;
+    if (!coachNext || !els.mask.hidden || (menuPanel && !menuPanel.hidden) || e.composedPath().some((x) => x === menuPanel || (x.matches && x.matches('.gz-dialog-mask, .gz-topbar, .gz-fit')))) return;
     const el = e.target.closest('#gzHand .gz-card'), c = el ? Number(el.dataset.card) : -1;
     coachAdvance();
     // 点的是自己的牌、这句讲完正好轮到我：这一下就把它选上。原来只算「继续」，像点了没反应，要再点一次才抬起来（2026-12-22 用户）
@@ -10027,7 +10051,7 @@
     if (e.key === 'Escape' && subMask && !subMask.hidden) { closeSub(); return; }
     if (e.key === 'Escape' && !els.mask.hidden) dismissDialog();
     if (e.key === 'Tab') trapTab(e);
-    if (coverOn || !match || panelOn()) return;   // 「我的」/ 商店等整页面板盖着时，回车不能把底下选中的牌打出去（2026-12-22 边界排查）
+    if (coverOn || !match || panelOn() || !$('gzFit').hidden) return;   // 「我的」/ 商店等整页面板、「窗口太小」盖着时，回车不能把底下选中的牌打出去（2026-12-22 边界排查）
     if ((menuPanel && !menuPanel.hidden) || (social && social.isOpen()) || e.repeat) return;   // 菜单、说一句、互动道具开着时也一样；按住不放只算一下（2026-12-26 刁钻测试第九轮）
     // 焦点停在按钮 / 输入框上：回车是按那个键（或在框里换行），不能顺带把选中的牌打出去
     const t = e.target, onControl = !!(t && t.closest && t.closest('button, input, textarea, select, a[href], [contenteditable="true"]'));
@@ -10048,7 +10072,7 @@
     // 宽度没怎么变、牌桌也还放得下：不重算（只改高度把桌子挤出界了——比如电脑上把窗口拉矮——照样重算）
     // 例外：上次是在窗口临时变矮时把牌缩小的（微信里重进 / 收起键盘 / 小窗的一瞬间），现在窗口又高回来了——重量，不然牌一直小着
     const grewBack = squeezedH && window.innerHeight > squeezedH + 20;
-    if (inGame() && !fitOn && !grewBack && !(settled && squeezedH) && Math.abs(viewW() - sizeW) < 40 && tableFits()) { refitCaps(); return; }
+    if (inGame() && !fitOn && !grewBack && !(settled && squeezedH) && Math.abs(viewW() - sizeW) < 40 && tableFits() && !tutSmall()) { refitCaps(); return; }
     // 先把吃的牌按现在的宽度排好再量：不然折叠屏合上、把窗口拉窄的时候，它们还按原来的宽度摊着、伸出牌桌，
     // 量成「放不下」，牌一路缩到最小（手牌只剩六成大），之后又量着放得下，就一直小着（2026-12-27 刁钻测试第五十一轮）。缩过的，等排版稳了再量一次
     if (inGame() && match.round) refitCaps();
