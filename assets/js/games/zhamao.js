@@ -9468,7 +9468,7 @@
   }
   function clearRoomCard() {
     const sess = NET && NET.readSession();
-    if (sess) { NET.act(sess.code, sess.token, 'leave', {}).catch(() => {}); NET.writeSession(null); }
+    if (sess) { NET.leave(sess.code, sess.token); NET.writeSession(null); }
     refreshCover();
   }
   function clearSoloCard() {
@@ -11291,9 +11291,9 @@
     exitEdit();   // 正在调座位就离开：「完成」键别留在主页面上（2026-12-26 刁钻测试第三十一轮）
     online = null;
     if (o.poll) o.poll.abort = true;
-    if (NET) NET.writeSession(null);
+    if (NET) { const s = NET.readSession(); if (!s || s.token === o.token) NET.writeSession(null); }   // 只忘掉自己这间：另一个标签页后来进了别的房间，别把那间也清掉（照拱猪）
     try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ }
-    if (sendLeave && NET) NET.act(o.code, o.token, 'leave', {}).catch(() => {});
+    if (sendLeave && NET) NET.leave(o.code, o.token, o.st && o.st.version);
     game = null;
     els.app.classList.remove('is-spectator');
     // 被动离开（房间没了 / 被请离）：牌桌先别撤，盖一张和暂停页一样的卡片，只留「主页面」一个键，点了才回去（2026-11-17 用户）
@@ -11522,7 +11522,7 @@
     if (!ZMSWITCH || !NET) return;
     const s = NET.readSession();
     if (!s || !s.code || s.code === keep) return;
-    await Promise.race([NET.act(s.code, s.token, 'leave', {}).catch(() => null), new Promise((r) => setTimeout(r, 3000))]);
+    await Promise.race([NET.leave(s.code, s.token), new Promise((r) => setTimeout(r, 3000))]);
     NET.writeSession(null);
   }
   async function onlineCreate() {
