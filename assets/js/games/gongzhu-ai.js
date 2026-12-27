@@ -1097,7 +1097,8 @@
     };
   }
   /* 先猜手牌、再往后推演（2026-12-27）：猜牌网络看「谁先出了什么、第几轮垫的什么」，说出每张没露面的牌在各家手里的可能；照它抽一副一副的牌，
-   * 网络最想出的 4 张各由四家照出牌网络打到底，别的牌平均多赚 10 分以上、超过 1.5 倍误差才换。边比边淘汰：看着翻不了身的早点不比，省下的时间多猜几副。
+   * 网络最想出的 4 张各由四家照出牌网络打到底，别的牌平均多赚 10 分以上、超过 1.5 倍误差才换（一眼就该做的事不照做的：20 分、2 倍）。
+   * 边比边淘汰：看着翻不了身的早点不比，省下的时间多猜几副。
    * 整段在 WebAssembly 里跑（源码 ~/gongzhu-rl 分支 explore/team 的 team/fast/wasm/rollout.c，和训练用的 C++ 逐个局面核对过），打一副约 0.3 毫秒。
    * wasm：带 SIMD 的、不带的各一份，和猜牌网络放在同一个文件 gongzhu-teambel.js 里（team/export-site.js 生成）。
    * 返回 (局面, 座位, 网络想出的牌, rng, 最多猜几副, 最多想几毫秒) → 牌；浏览器跑不了 WebAssembly 时返回 null */
@@ -1124,13 +1125,14 @@
       const ids = Array.from({ length: n }, (_, i) => i), b = ids.find((i) => O[2 * i] === card);
       if (b === undefined) return card;
       let want = ids.filter((i) => i !== b).sort((x, y) => O[2 * y + 1] - O[2 * x + 1]).slice(0, 3);
+      const bar = new Map(want.map((i) => [i, plainMove(r, seat, O[2 * i]) ? [20, 2] : [10, 1.5]]));
       const stat = (i) => { const k = S[3 * i + 2], m = S[3 * i] / k; return [m, Math.sqrt(Math.max(0, S[3 * i + 1] / k - m * m) / (k - 1))]; };
       for (let k = 0; k < most && want.length && (k < 24 || Date.now() - t0 < ms);) {
         k = W.go(8, b, want.reduce((m, i) => m | 1 << i, 0));
-        if (k >= 24) want = want.filter((i) => { const [m, se] = stat(i); return m + 1.5 * se >= 10; });
+        if (k >= 24) want = want.filter((i) => { const [m, se] = stat(i); return m + 1.5 * se >= bar.get(i)[0]; });
       }
       let best = card, top = 0;
-      for (const i of want) { const [m, se] = stat(i); if (m > 10 && m > 1.5 * se && m > top) { top = m; best = O[2 * i]; } }
+      for (const i of want) { const [m, se] = stat(i); if (m > bar.get(i)[0] && m > bar.get(i)[1] * se && m > top) { top = m; best = O[2 * i]; } }
       return best;
     };
   }
@@ -1193,10 +1195,10 @@
   function makeTeamNet(net, ms, bel) {
     const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true), roll = bel ? fastRoll(net, loadV2Net(bel.net), bel.wasm) : null;
     return function teamNetPolicy(r, seat, rng) {
-      const c = base(r, seat, rng);
-      if (roll && (r.trickNo >= 2 || moonThreatOf(r) >= 0)) return roll(r, seat, c, rng, 256, ms || 800);
-      if (13 - r.trickNo <= LAST || moonThreatOf(r) >= 0) return lookAhead(net, r, seat, c, rng, ms || 800);
+      const c = base(r, seat, rng), far = r.trickNo >= 2 || moonThreatOf(r) >= 0;
+      if (!(roll && far) && (13 - r.trickNo <= LAST || moonThreatOf(r) >= 0)) return lookAhead(net, r, seat, c, rng, ms || 800);
       const plain = plainMove(r, seat, c);
+      if (roll && far) return roll(r, seat, plain ? netBest(net, r, seat, plain) : c, rng, 256, ms || 800);
       return plain ? playOut(net, r, seat, c, netBest(net, r, seat, plain), rng, ms || 800) : c;
     };
   }
