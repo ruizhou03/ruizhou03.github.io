@@ -624,7 +624,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-app { --tu: calc(var(--u) * 1.2); }
   .gz-table {
     grid-template-columns: 1fr 1fr 1fr;
-    grid-template-rows: 48px auto minmax(calc(var(--th) * 2 + 40px), 1fr) auto auto;
+    grid-template-rows: 48px auto minmax(calc(var(--th) * 2 + var(--midgap, 8px)), 1fr) auto auto;   /* --midgap：量牌多大时按 40px 量（gongzhu.js solveSize），打起来吃的牌占了两行，先从中间让出来，不挤手牌 */
     grid-template-areas:
       "bar  bar    bar"
       "left top    right"

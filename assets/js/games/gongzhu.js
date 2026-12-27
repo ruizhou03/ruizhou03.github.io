@@ -525,7 +525,7 @@
     if (key === turnDing) return;
     turnDing = key;
     snd('turn');
-    if (window.innerHeight < 620) fitSoon();   // 半屏高的小窗：打到后面吃的牌占了两行，会把手牌往下挤
+    if (window.innerHeight < 620) fitSoon(true);   // 半屏高的小窗：打到后面吃的牌占了两行，会把手牌往下挤
   }
 
   // ?gzpop=b：面板已经摆在按钮下面了，量出尾巴该在哪（--tx = 离面板左边多远，对准按钮中间）
@@ -1145,7 +1145,9 @@
   }
   let sizeW = 0;   // 上次量尺寸时的窗口宽度（牌局里宽度变化不到 40px 不重算，见 onResize）
   let squeezedH = 0;   // 上次量尺寸时因为放不下把牌缩小了：记下当时的窗口高度（没缩是 0）。之后窗口变高了要重量，见 resizeNow
-  function solveSize(quiet) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）
+  // 牌桌中间多留一截再量牌多大：吃的牌后来占到两行，就从这一截里让。以前量完也一直撑着，矮手机（苹果 SE 的浏览器里只有 553 高）打到第六七轮手牌被挤出屏幕（2026-12-27 刁钻测试第五十轮）
+  const spare = (on) => { if (on && window.innerHeight > 520) els.table.style.setProperty('--midgap', '40px'); else els.table.style.removeProperty('--midgap'); };
+  function solveSize(quiet, tight) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）；tight：一局打到一半，那一截已经让出去了，不再多留
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
     const w = els.table.clientWidth - 20;
@@ -1162,6 +1164,7 @@
       els.hand.style.setProperty('--hu', (u * handScale()).toFixed(1) + 'px');   // 手牌大小选「大」时按大的量
     };
     els.hand.style.overflow = 'hidden';
+    spare(!tight);
     put();
     // 按公式算出来还放不下（各种奇怪的窗口比例）：牌面一档档缩小再试；缩到底还放不下，就请对方转屏 / 调窗口
     let squeezed = false;
@@ -1171,6 +1174,7 @@
       squeezed = true;
     }
     squeezedH = squeezed ? h : 0;
+    spare(false);
     const fits = tableFits();
     els.hand.style.overflow = '';
     if (fits || !quiet) showFitHint(!fits && els.mask.hidden && handCut());   // 结算页这些弹窗自己能滚，别盖住它们；收掉以后轮到我时会再量（fitSoon）
@@ -1894,11 +1898,15 @@
   /* 牌多大是打开网页时量的，那时四家还是空位、比坐满了矮：窗口矮的（安卓分屏、电脑矮窗口）一开局就把手牌底下挤出屏幕。
    * 坐好以后看一眼，放不下才重量（2026-12-26 刁钻测试第四轮） */
   let fitRaf = 0;
-  function fitSoon() {
+  function fitSoon(tight) {
     cancelAnimationFrame(fitRaf);
     fitRaf = requestAnimationFrame(() => {
-      if (coverOn || !match || typing() || tableFits()) return;
-      solveSize(true); renderHand(); refitCaps();
+      if (coverOn || !match || typing()) return;
+      spare(!tight);
+      const ok = tableFits();
+      spare(false);
+      if (ok) return;
+      solveSize(true, tight); renderHand(); refitCaps();
       if (els.mask.hidden && !tableFits() && handCut()) showFitHint(true);
     });
   }
