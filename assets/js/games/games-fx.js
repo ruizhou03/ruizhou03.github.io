@@ -24,6 +24,30 @@
 (function () {
   'use strict';
 
+  /* 动画叠在元素原来的位置上（composite: 'add'）：iOS 16、安卓 Chrome 84 以前不认，会当成「换掉原来的 transform」——
+   * 座位靠 translateX(-50%) 居中，一抖就先往右跳半个身位（2026-12-27 刁钻测试第五十一轮）。不认的浏览器在这里把原来的 transform 写进每一帧，结果一样 */
+  if (window.KeyframeEffect && !('composite' in KeyframeEffect.prototype) && Element.prototype.animate) {
+    const native = Element.prototype.animate, bases = new WeakMap(), PROPS = ['transform', 'translate'];
+    const has = (v) => !!v && v !== 'none';
+    const plus = { transform: (b, v) => (has(b) ? (has(v) ? b + ' ' + v : b) : v),
+      translate: (b, v) => { if (!has(b)) return v; const x = b.split(' '), y = (has(v) ? v : '0px').split(' '); return [0, 1].map((i) => 'calc(' + (x[i] || '0px') + ' + ' + (y[i] || '0px') + ')').join(' '); } };
+    // 元素自己的位置：正在过渡的取终点，正在跑我们补的动画的取它记着的那份，别的就是眼下这样
+    const baseOf = (el, k, now) => {
+      const runs = el.getAnimations ? el.getAnimations().filter((x) => x.playState !== 'finished') : [];
+      for (const x of runs) { const m = bases.get(x); if (m && k in m) return m[k]; }
+      for (const x of runs) if (x.transitionProperty === k) { const f = x.effect.getKeyframes(); return f[f.length - 1][k]; }
+      return now;
+    };
+    Element.prototype.animate = function (frames, opts) {
+      const k = opts && opts.composite === 'add' && Array.isArray(frames) && frames.length > 1 && PROPS.find((x) => x in frames[0]);
+      if (!k) return native.call(this, frames, opts);
+      const now = getComputedStyle(this)[k], base = baseOf(this, k, now), end = frames.length - 1;
+      const run = native.call(this, frames.map((f, i) => (k in f ? Object.assign({}, f, { [k]: plus[k](i === 0 && end > 0 ? now : base, f[k]) }) : f)), opts);
+      bases.set(run, { [k]: base });
+      return run;
+    };
+  }
+
   const reduce = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const f1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
