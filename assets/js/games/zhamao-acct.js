@@ -382,9 +382,21 @@
    *  · 新浏览器打开时凭票接上同一个账号（新会话）或同一个游客号。这边已经玩过的先问一句「接着谁的玩」；换了网络就不接，什么都不弹。
    * 微信里点开带票的链接不认（链接被转发给朋友时，朋友不会接上你的号）。打着牌 / 在联机房间 / 链接带房号时不接，免得刷新丢了房间 */
   const HX = 'zmx', HT = 'zm.acct.ht', CK_PATH = '/toolbox/puffcat/';
-  const UA = navigator.userAgent, WX = /MicroMessenger/i.test(UA);
+  const UA = navigator.userAgent;
   const IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const STANDALONE = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
+  // 在别的 App 里打开的：CHAT = 聊天、社交 App（链接在里面转来转去，带票的链接在这里点开不认）；INAPP 再加上认得出的其他内置网页。
+  // 原来只管微信：在 QQ、微博里玩的人点「用浏览器打开」，到那边是 10,000 的新号（2026-12-27 刁钻测试第三十一轮）
+  const CHAT = /MicroMessenger|\bQQ\/\d|Weibo|AlipayClient|DingTalk|\bLark\/|Feishu|aweme|xhsdiscover|xiaohongshu|FBAN|FBAV|Instagram|\bLine\//i.test(UA), INAPP = !STANDALONE && (CHAT || /; wv\)/.test(UA) || (/iPhone|iPad|iPod/i.test(UA) && !/Safari\//.test(UA)));
+  /* 这台是什么、屏幕多大：票只给同一台手机换到浏览器用，服务器拿它跟开票那边比，种类不同就不认，说不准的先问一句。
+   * 先看系统名再看浏览器自称：iPad 的 Safari、「请求桌面网站」、安卓的「电脑版网页」都会自称电脑，认错了老玩家在自己手机上就成了新手号。
+   * i 苹果 / a 安卓 / h 鸿蒙 / p 没有触摸屏的电脑 / t 自称电脑、又能触摸，说不准 */
+  const HERE = (() => {
+    const pf = navigator.platform || '', touch = navigator.maxTouchPoints > 0 || 'ontouchend' in document;
+    const k = /^iP/.test(pf) || (/^Mac/.test(pf) && touch) ? 'i' : /Linux|Android/i.test(pf) && touch ? 'a'
+      : /iPhone|iPad|iPod/i.test(UA) ? 'i' : /Android/i.test(UA) ? 'a' : /OpenHarmony/i.test(UA) ? 'h' : touch ? 't' : 'p';
+    return { k, s: [screen.width, screen.height].map(Math.round).sort((x, y) => x - y).join('x') };
+  })();
   const did = () => ls.get('gs.did.v1') || '';
   const nickNow = () => String(J(ls.get(KEEP.prof), {}).nick || '').slice(0, 12);
   // 这个浏览器上的游客还什么都没玩过：没存局、档案里没打过牌、流水里只有新手礼包（钱包一打开就会去拿档案，所以不能只看有没有缓存）
@@ -395,7 +407,7 @@
     return !Object.values(p.modes || {}).some((m) => m && m.g > 0) && (p.ledger || []).every((x) => x && x.why === 'newbie');
   }
   async function ticket(home) {
-    const a = A(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: nickNow(), home: !!home }) };
+    const a = A(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ n: nickNow(), home: !!home }, HERE)) };
     let res;
     if (user() && a.authedFetch) res = await a.authedFetch(AUTH_URL + '?action=handoff', opts);
     else { if (!did() || /^a_/.test(did())) return ''; opts.headers['X-Device-Id'] = did(); res = await fetch(AUTH_URL + '?action=handoff', opts); }
@@ -422,8 +434,8 @@
   function keepTicket() {
     if (document.hidden || frozen || swapping || outing) return;
     const o = meNow(); if (!o || blank()) return;   // 什么都没玩过的游客：没什么可接的
-    if (WX && /[?&]room=/.test(location.search)) { dropUrlTicket(); urlO = ''; return; }   // 在房间里：地址栏是给朋友转发的邀请链接，不挂票
-    if (WX) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut(false); } }
+    if (INAPP && /[?&]room=/.test(location.search)) { dropUrlTicket(); urlO = ''; return; }   // 在房间里：地址栏是给朋友转发的邀请链接，不挂票
+    if (INAPP) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut(false); } }
     else if (IOS && !STANDALONE) handOut(true);
   }
   function dropUrlTicket() { try { const u = new root.URL(location.href); if (!u.searchParams.has(HX)) return; u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
@@ -474,12 +486,12 @@
     const fromUrl = u.searchParams.get(HX) || (kept && Date.now() - kept.at < 288000 ? kept.t : '');
     const ck = (document.cookie.match(/(?:^|;\s*)zmx=([\w-]+)/) || [])[1];
     if (fromUrl) dropUrlTicket();
-    if ((fromUrl && WX) || user()) return false;
+    if ((fromUrl && CHAT) || user()) return false;
     if (/[?&]room=/.test(location.search) || ls.get(KEEP.room) || !atHome()) return false;
     ses(HW, null);
     const empty = blank(), t = fromUrl || (empty && STANDALONE ? ck : '');
     if (!t) return false;
-    const claim = (ok) => claimTicket({ t, v: 2, ask: !empty, ok: !!ok });
+    const claim = (ok) => claimTicket(Object.assign({ t, v: 2, ask: !empty, ok: !!ok }, HERE));
     const first = !hxWait; hxWait = false;
     // 先记下再问：地址栏里的票已经拿掉了，等的时候刷新一下，原来票就没了，变成新号（照拱猪，2026-12-27 刁钻测试第三十轮）
     if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));
