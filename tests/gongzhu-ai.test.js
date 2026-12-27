@@ -348,3 +348,23 @@ test('teamNormal gives the doubler to a partner who has (almost) every heart, an
   assert.equal(make(0, [R.PIG, 49, 40], [R.SHEEP, D]), R.PIG, '红桃、羊、变压器都在队友那：连猪一起给，凑成大满贯');
   assert.notEqual(make(1, [D, 49, 40]), D, '对方收齐了红桃：变压器不给他');
 });
+
+// 组队高手：先猜手牌再推演
+test('team hard with the belief net: plays whole rounds legally, mostly the obvious cards, and falls back when the belief file is missing', () => {
+  const w = {}, src = (f) => require('fs').readFileSync(require.resolve('../assets/js/games/' + f), 'utf8');
+  for (const f of ['gongzhu-teamnet.js', 'gongzhu-teambel.js']) new Function('self', src(f))(w);
+  const load = (self) => { const mod = { exports: {} }; new Function('self', 'module', 'require', src('gongzhu-ai.js'))(self, mod, () => R); return mod.exports; };
+  const A = load(Object.assign({ GongzhuRules: R }, w)), play = A.TIERS.teamHard(60), rules = R.normalizeRules({ expose: true });
+  let odd = 0, moves = 0;
+  for (let seed = 1; seed <= 3; seed++) {
+    const rng = R.makeRng(seed), hands = R.deal(rng), st = R.roundStart(rules, hands, true, -1), r = R.createRound(hands, st.leader, st.mustLead, rules);
+    while (!R.isRoundOver(r)) {
+      const c = play(r, r.turn, rng);
+      if (A.plainMove(r, r.turn, c)) odd++;
+      moves++; R.playCard(r, r.turn, c);   // 不合规矩的牌会报错
+    }
+  }
+  assert.equal(moves, 156);
+  assert.ok(odd <= 2, String(odd));
+  assert.equal(load({ GongzhuRules: R, GONGZHU_TEAM: w.GONGZHU_TEAM }).TIERS.teamHard().name, 'teamNetPolicy');
+});

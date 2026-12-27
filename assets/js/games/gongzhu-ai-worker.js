@@ -4,8 +4,8 @@
  * tier 除了三档，还有对家组队的 teamEasy / teamNormal / teamHard（见 gongzhu-ai.js） */
 importScripts('/assets/js/games/gongzhu-rules.js' + self.location.search, '/assets/js/games/gongzhu-ai.js' + self.location.search);
 
-// 每一档要用的网络权重。高手 1.5MB、组队高手 0.9MB，只在用得上的档才下；下不来就退回不用网络的算法（弱不少）
-const FILE = { normal: 'gongzhu-dmc.js', teamNormal: 'gongzhu-dmc.js', hard: 'gongzhu-v2net.js', hardFull: 'gongzhu-v2net.js', teamHard: 'gongzhu-teamnet.js' };
+// 每一档要用的网络权重。高手 1.5MB、组队高手 0.9MB + 1.5MB（出牌 + 猜牌），只在用得上的档才下；下不来就退回不用网络的算法（弱不少）
+const FILE = { normal: 'gongzhu-dmc.js', teamNormal: 'gongzhu-dmc.js', hard: 'gongzhu-v2net.js', hardFull: 'gongzhu-v2net.js', teamHard: ['gongzhu-teamnet.js', 'gongzhu-teambel.js'] };
 const got = {};   // 文件 → true = 下好了；数字 = 没下成的时刻
 let bots = {};    // 配好的机器人
 /* 没下成的不是就此算了：每一局开头（again）再下一次。以前断过一下网，到关掉页面为止都是退下来的笨机器人（2026-12-26 刁钻测试第二十九轮）。
@@ -25,8 +25,8 @@ self.onmessage = function (e) {
   const { id, kind, round, seat, tier, seed } = e.data;
   /* 预热（2026-12-13，国内开局卡）：主菜单停着、或刚点开局发牌时就先把这一档的网络下好，
    * 不再等到机器人第一次出牌才同步下 1.5MB（国内要卡十几秒）。每一局开头也来一次，顺便补上回没下成的。不回消息 */
-  if (kind === 'warm') { new Set((e.data.tiers || [tier]).map((t) => FILE[t]).concat(Object.keys(got))).forEach((f) => loadNet(f, true)); return; }
-  loadNet(FILE[tier]);
+  if (kind === 'warm') { new Set([].concat(...(e.data.tiers || [tier]).map((t) => FILE[t]), Object.keys(got))).forEach((f) => loadNet(f, true)); return; }
+  [].concat(FILE[tier]).forEach((f) => loadNet(f));
   const rng = GongzhuRules.makeRng(seed);
   if (kind === 'expose') { self.postMessage({ id, cards: bot('EXPOSERS', tier)(round, seat, rng) }); return; }
   const card = bot('TIERS', tier)(round, seat, rng);
