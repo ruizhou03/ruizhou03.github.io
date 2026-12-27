@@ -39,6 +39,18 @@
   const within = (t, ms) => { const d = Date.now() - (t || 0); return d >= 0 && d < ms; };
   const WX = /MicroMessenger/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), AND = /Android/i.test(UA);
   const STANDALONE = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
+  // 在别的 App 里打开的：CHAT = 聊天、社交 App（链接在里面转来转去，带票的链接在这里点开不认）；INAPP 再加上认得出的其他内置网页。
+  // 原来只管微信：在 QQ、微博里玩的人点「用浏览器打开」，到那边是 10,000 的新号（2026-12-27 刁钻测试第三十一轮）
+  const CHAT = /MicroMessenger|\bQQ\/\d|Weibo|AlipayClient|DingTalk|\bLark\/|Feishu|aweme|xhsdiscover|xiaohongshu|FBAN|FBAV|Instagram|\bLine\//i.test(UA), INAPP = !STANDALONE && (CHAT || /; wv\)/.test(UA) || (/iPhone|iPad|iPod/i.test(UA) && !/Safari\//.test(UA)));
+  /* 这台是什么、屏幕多大：票只给同一台手机换到浏览器用，服务器拿它跟开票那边比，种类不同就不认，说不准的先问一句。
+   * 先看系统名再看浏览器自称：iPad 的 Safari、「请求桌面网站」、安卓的「电脑版网页」都会自称电脑，认错了老玩家在自己手机上就成了新手号。
+   * i 苹果 / a 安卓 / h 鸿蒙 / p 没有触摸屏的电脑 / t 自称电脑、又能触摸，说不准 */
+  const HERE = (() => {
+    const pf = navigator.platform || '', touch = navigator.maxTouchPoints > 0 || 'ontouchend' in document;
+    const k = /^iP/.test(pf) || (/^Mac/.test(pf) && touch) ? 'i' : /Linux|Android/i.test(pf) && touch ? 'a'
+      : /iPhone|iPad|iPod/i.test(UA) ? 'i' : /Android/i.test(UA) ? 'a' : /OpenHarmony/i.test(UA) ? 'h' : touch ? 't' : 'p';
+    return { k, s: [screen.width, screen.height].map(Math.round).sort((x, y) => x - y).join('x') };
+  })();
   const SKIP = new Set(['gz.trk.v1', 'gz.trk.gift', 'gz.roundcaps.v1', 'gz.firstask.pv', 'gongzhu.online.v1', 'gongzhu.leftRoom.v1', 'gongzhu.devPort']);
   const synced = (k) => /^(gz|gongzhu)\./.test(k) && !SKIP.has(k);
 
@@ -1229,9 +1241,9 @@
   function homeSteps0() {
     const st = (ic, html) => '<li><i>' + ic + '</i><span>' + html + '</span></li>';
     const btn = (ic, t) => '<b class="gzac-ui">' + ic + t + '</b>';
-    if (WX) return [
+    if (INAPP) return [
       st(I.dots, '点右上角 ' + btn(I.dots, '')),
-      st(I.compass, '选 ' + btn(I.compass, '在浏览器打开')),   // 2026-12-17 用户：认不出默认浏览器，不写 Safari
+      st(I.compass, '选 ' + btn(I.compass, WX ? '在浏览器打开' : '用浏览器打开')),   // 2026-12-17 用户：认不出默认浏览器，不写 Safari
       IOS ? st(I.share, '点 ' + btn(I.share, '分享')) : st(I.menu, '点 ' + btn(I.menu, '菜单')),
       st(I.plus, '选 ' + btn(I.plus, IOS ? '添加到主屏幕' : '添加到主屏幕 / 安装应用')),
     ];
@@ -1241,7 +1253,7 @@
   // 2026-12-17 用户：放桌面这件事本身就复杂，弹窗里不再提示登录
   function homeGuide() {
     if (document.querySelector('.gzac-m')) return;
-    if (HAND && WX) handOut('url');
+    if (HAND && INAPP) handOut('url');
     const a = J(ls.get(ACCT), {});
     const m = mask('<div class="gzac-homeart">' + I.home + '</div><b class="gzme-low-t">把拱猪放到桌面</b>' +
       (bip && !WX ? (a.home ? '' : '<p class="gzac-gift">' + I.coin + '从桌面打开 <b>+' + fmt(HOME_GIFT) + '</b></p>') : '<ol class="gzac-steps">' + homeSteps(!a.home).join('') + '</ol>') +
@@ -1257,14 +1269,14 @@
   const HX = 'gzx';
   const nickNow = () => (ls.get(NICK) || profNick() || '').slice(0, 12);
   async function ticket(home) {
-    const A = Auth(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: nickNow(), home: !!home }) };
+    const A = Auth(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ n: nickNow(), home: !!home }, HERE)) };
     let res;
     if (user() && A.authedFetch) res = await A.authedFetch(AUTH_URL + '?action=handoff', opts);
     else { if (!did()) return ''; opts.headers['X-Device-Id'] = did(); res = await fetch(AUTH_URL + '?action=handoff', opts); }
     const j = await res.json().catch(() => ({}));
     return res.ok && j.t ? j.t : '';
   }
-  // 'url'：写进地址栏（微信「在浏览器打开」带的是当前地址）；'cookie'：iPhone Safari 加到桌面时 cookie 会带进桌面图标
+  // 'url'：写进地址栏（微信、QQ、微博「在浏览器打开」带的是当前地址）；'cookie'：iPhone Safari 加到桌面时 cookie 会带进桌面图标
   // 2026-12-22：桌面图标那张票 30 天有效（原来 30 分钟，加完桌面隔天才点开就接不上了）；一天换一张就够
   const HT = 'gzacct.ht';
   async function handOut(where) {
@@ -1293,7 +1305,7 @@
     if (!HAND || document.hidden || loggingOut || frozen || choosing) return;
     const o = owner();
     if (!o || meta().owner !== o || fresh(snapshot())) return;   // 存档对上了账、有进度才发
-    if (WX) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
+    if (INAPP) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
   }
   /* 拿票去换号。票服务器收了、回话没到手机（刚切换网络、电梯里），或服务器正在重启：隔一会儿再问，同一台设备问几次都给同一个号。
    * 原来只问一次，老玩家换到浏览器 / 桌面图标，看到的就是一个新手号，刷新也回不来（2026-12-26 刁钻测试第十六轮）。
@@ -1336,17 +1348,17 @@
     ses(HW, null);
     if (u.searchParams.has(HX)) { u.searchParams.delete(HX); try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
     // 2026-12-22 模拟查出：带票的链接在微信里被转发，朋友点开会接上你的号 → 票只在「换到浏览器」时认，微信里点开不认
-    if ((fromUrl && WX) || user()) return false;
+    if ((fromUrl && CHAT) || user()) return false;
     const empty = fresh(snapshot()), t = fromUrl || (empty && STANDALONE ? ck : '');   // cookie 那张只给空的桌面图标认；Safari 自己认会认回自己、清掉对账记录，一直刷新
     if (!t) return false;
-    const claim = (ok) => claimTicket({ t, v: 2, ask: !empty, ok: !!ok });
+    const claim = (ok) => claimTicket(Object.assign({ t, v: 2, ask: !empty, ok: !!ok }, HERE));
     const first = !hxWait; hxWait = false;
     // 先记下再问：地址栏里的票已经拿掉了，等的时候嫌慢刷新一下，原来票就没了，老玩家变成 10,000 猪币的新号（2026-12-27 刁钻测试第三十轮）
     if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));
     let a = null;
     try {
       a = await claim();
-      // 这里已经有自己的进度：先问一句要不要接那边的
+      // 这里已经有自己的进度、或屏幕大小跟开票那边不一样（折叠屏，也可能是朋友的手机）：先问一句要不要接那边的
       if (a.s === 409 && a.j.error === 'confirm') a = await askSame(a.j.n, () => claim(true));
     } catch (_) {   // 一直连不上：票留着（cookie 那张本来就在），过会儿再接
       hxWait = true; if (first) handLater();
