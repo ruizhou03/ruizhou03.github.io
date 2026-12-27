@@ -1328,16 +1328,18 @@
     if (!t) return false;
     const claim = (ok) => claimTicket({ t, v: 2, ask: !empty, ok: !!ok });
     const first = !hxWait; hxWait = false;
+    // 先记下再问：地址栏里的票已经拿掉了，等的时候嫌慢刷新一下，原来票就没了，老玩家变成 10,000 猪币的新号（2026-12-27 刁钻测试第三十轮）
+    if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));
     let a = null;
     try {
       a = await claim();
       // 这里已经有自己的进度：先问一句要不要接那边的
       if (a.s === 409 && a.j.error === 'confirm') a = await askSame(a.j.n, () => claim(true));
     } catch (_) {   // 一直连不上：票留着（cookie 那张本来就在），过会儿再接
-      if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));
       hxWait = true; if (first) handLater();
       return false;
     }
+    ses(HW, null);
     if (a && a.s === 403 && a.j.error === 'other_network' && a.j.a) linkIn = true, setTimeout(() => { if (!frozen && !user()) { if (atHome()) askRelogin(); else waitHome = true; } }, 900);   // 换了网络：不接，要进那个账号就正常登录
     if (t === ck) { document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/'; ls.del(HT); }
     const j = a && a.s === 200 ? a.j : null;
@@ -1986,7 +1988,7 @@
     }
     const old = !handed && await recall().catch(() => false);   // 2026-12-18：网页存档被清空 → 按记下的设备号接回服务器上的备份
     if (bring) bring = handed || old || ses(BRING) || (user() && meta().owner !== owner()) ? 2 : 0;
-    ses(BRING, null);
+    ses(BRING, bring ? '1' : null);   // 拿回来之前记着：等的时候刷新了，接着在加载页上等（2026-12-27 刁钻测试第三十轮）
     whoDone();
     wrapSetNick();
     ready = true;
@@ -2023,7 +2025,7 @@
       paintCard(); paintGuest();
     });
     const first = sync();
-    first.then(() => { bring = 0; }, () => { bring = 0; });
+    first.then(() => { bring = 0; if (!state.err) ses(BRING, null); }, () => { bring = 0; });
     if (FL) FL.hold(first, bring ? 13000 : 6000);   // 第一次对账没回来前，后面的都先等着（断网最多等 6 秒；有进度要拿回来的，跟着加载页等）
     first.then(() => { if (!frozen) { syncedDone(); if (SWON) { note(); memoList(); } } });   // frozen = 换了存档、马上要刷新页面
     first.then(keepTicket);
