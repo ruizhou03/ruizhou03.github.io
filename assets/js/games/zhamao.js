@@ -10722,6 +10722,7 @@
   }
   async function onlineMove(d, atSeq) {
     if (!online) return;
+    const o0 = online;
     const g = G();
     busy = true;
     stopClock();
@@ -10748,6 +10749,9 @@
       clearTimeout(slow); netWait(false);
       if (game && game.drawLift) { const f = game.drawLift.face; game.drawLift.node.remove(); game.drawLift = null; if (f != null) { game.faceQuiet = f; renderPiles(); } }   // 没摸成：掀起来的那张收掉（透视：放回牌堆顶，不再演翻面）
       dropPreInsert();   // 没塞成：先飞出去的那张收掉、桌心的炸弹猫露回来
+      /* 替我自动做的那几下（没作废的「不作废」、牌堆只剩炸弹猫时塞回去）各只发一次；正好撞上房主暂停、或者网断了没送到，要让它能再发一次——
+       * 以前就此不发了：不限时的房间里整桌一直停着，我这边也没有键可点（2026-12-27 第七十轮刁钻测试）。暂停的等继续时重来，断网的下面 resync 会重来 */
+      if (err && (err.error === 'paused' || NET.isNet(err))) { if (game) game.autoIns = null; o0.passFor = o0.nopeAt = null; }
       if (d.type === 'pass' && err && err.status === 409) return;   // 窗口已经关了（别人作废 / 已结算）：没关系，等下一份状态
       if (d.type === 'rescue' && err && (err.error === 'stale' || err.error === 'not_your_turn' || err.error === 'not_your_call')) return;   // 别的队友先救了：等事件推过来，弹窗里演「被他抢先」
       if (game && game.preFlyP) { await game.preFlyP; game.preFlyP = null; if (!online) return; preview = { cards: d.cards }; endPreview(); }
