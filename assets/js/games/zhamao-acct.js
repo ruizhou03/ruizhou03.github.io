@@ -356,7 +356,7 @@
     if (r === 'login') signIn(x); else if (r === 'net') netNote();
   }
   function remove(x) {
-    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="移除账号"><i>' + faceHtml(x) + '</i><b>移除「' + esc(label(x)) + '」？</b><p>' + (isG(x.o) ? '未登录，移除后无法找回' : '金币和战绩还在账号里，下次登录就回来') + '</p>' +
+    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="移除账号"><i>' + faceHtml(x) + '</i><b>移除「' + esc(label(x)) + '」？</b><p>' + (isG(x.o) ? '未登录，移除后无法恢复' : '金币和战绩还在账号里，下次登录就回来') + '</p>' +
       '<div class="zmac-ra"><button type="button" data-no>取消</button><button type="button" class="is-pri" data-yes>移除</button></div></div>');
     m.addEventListener('click', (e) => {
       const y = e.target.closest('[data-yes]');
