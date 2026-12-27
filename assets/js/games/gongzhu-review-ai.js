@@ -206,14 +206,20 @@
       return h && Object.assign({ t }, h);
     };
   }
-  // 从头到尾一个人算完（核对用；页面上是几个后台线程一轮一轮地领，见 gongzhu-review.js 的 worker）
+  // 从头到尾一个人算完（核对用、旧页面用；现在的页面是几个后台线程一轮一轮地领，见 gongzhu-review.js 的 worker）。m.part = [我是第几个线程, 一共几个]
   function review(m, post) {
-    const go = start(m);
-    for (let t = m.ex ? -1 : 0; t < 13; t++) post({ at: t, hit: go(t) });
+    const go = start(m), [k, n] = m.part || [0, 1];
+    for (let t = m.ex ? -1 : 0; t < 13; t++) if ((t + 1) % n === k) post({ at: t, hit: go(t) });
     post({ done: true });
   }
   if (WORKER) {
     let go = null;
-    root.onmessage = (e) => { const { m, t } = e.data; try { if (m) go = start(m); root.postMessage({ at: t, hit: go(t) }); } catch (_) { root.postMessage({ bad: true }); } };
+    root.onmessage = (e) => {
+      /* 页面是换新版之前打开的、一直没关，这个文件点了「复盘」才下，要到的已经是新的（苹果手机的微信里没有离线缓存，拿不到旧的）：
+       * 旧页面把整局直接送来（没有 m、t），照旧的说法答。不答的话它一直跳点、40 秒后说「暂时无法复盘」。以后再改这里的说法，也要留着旧的（2026-12-27 刁钻测试第三十八轮） */
+      if (e.data.plays) { try { review(e.data, (x) => root.postMessage(x)); } catch (_) { root.postMessage({ done: true, bad: true }); } return; }
+      const { m, t } = e.data;
+      try { if (m) go = start(m); root.postMessage({ at: t, hit: go(t) }); } catch (_) { root.postMessage({ bad: true }); }
+    };
   } else module.exports = { review };
 })(typeof self !== 'undefined' ? self : globalThis);
