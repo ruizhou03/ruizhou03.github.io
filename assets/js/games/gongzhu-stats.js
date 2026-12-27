@@ -76,6 +76,15 @@
   function emptyTeam() { return { games: [], fold: null, live: { solo: null, net: null } }; }
   // 这一盘记在哪儿：组队的在 store.team，经典的就在 store
   const boxOf = (store, team) => (team ? store.team || (store.team = emptyTeam()) : store);
+  // 联机两局之间房主换了玩法（2026-12-27）：同一盘前面几局记在另一种玩法那边，挪过来接着记（不然同一局会记两遍，那边还算中途放弃）
+  function carryLive(store, team, slot, same) {
+    const from = team ? store : store.team, x = from && from.live[slot], to = boxOf(store, team);
+    if (x && same(x) && !(to.live[slot] && same(to.live[slot]))) {
+      if (!team && liveRounds(to.live[slot])) store.abandoned++;
+      to.live[slot] = x; from.live[slot] = null;
+    }
+    return to;
+  }
 
   function normalize(x) {
     if (!x || x.v !== VER || !Array.isArray(x.games)) return empty();
@@ -127,7 +136,7 @@
     if (snap.rec) markRec(store, snap.rec.code, snap.rec.no, now);
     if (store.done[snap.id]) return store;   // 这一盘已经落成过（联机快照重放）
     const slot = snap.mode === 'net' ? 'net' : 'solo';
-    const team = !!snap.team, box = boxOf(store, team);
+    const team = !!snap.team, box = slot === 'net' ? carryLive(store, team, slot, (l) => l.id === snap.id) : boxOf(store, team);
     let live = box.live[slot];
     if (snap.catchup && !(live && live.id === snap.id)) return store;
     if (live && live.id !== snap.id) {
@@ -238,8 +247,9 @@
       if (gm.no <= from || gm.no > upto) continue;
       const k = gm.seats.findIndex((p) => p.id === x.me && !p.isAi);
       if (k < 0) continue;   // 那一盘我不在座
-      const team = !!gm.team, box = boxOf(store, team), live = box.live.net;
-      const mine = live && live.id.startsWith('n:' + x.code + ':') && Object.keys(live.r).every((r) => +r <= gm.rounds) ? live : null;
+      const its = (l) => l.id.startsWith('n:' + x.code + ':') && Object.keys(l.r).every((r) => +r <= gm.rounds);
+      const team = !!gm.team, box = carryLive(store, team, 'net', its), live = box.live.net;
+      const mine = live && its(live) ? live : null;
       const rs = mine ? Object.values(mine.r) : [], sum = (f) => rs.reduce((a, r) => a + (r[f] | 0), 0);
       const tot = [0, 1, 2, 3].map((i) => gm.seats[(k + i) % 4].total | 0);
       if (team) box.games.push(Object.assign({ t: gm.at || now, m: 'n', k: 'net', n: gm.rounds | 0, seen: rs.length, tot, w: Math.sign(lead(tot)) }, tally(rs)));
