@@ -93,11 +93,19 @@
   const renew = (rt) => { const f = () => post(AUTH_URL + '?action=refresh', { refreshToken: rt }); return f().catch(() => wait(600).then(f)); };
   const dropSession = (tok) => { if (tok) post(AUTH_URL + '?action=logout', {}, { Authorization: 'Bearer ' + tok }).catch(() => {}); };
 
+  /* 换人要把两边的名字、局、登录凭证都写进本机。手机存满时写进去一半：换走的那个从清单里没了（没登录的就再也点不回去），
+   * 或者凭证没写进去、设备号却换了，成了 0 金币的空号（2026-12-27 刁钻测试第三十六轮）→ 动手前先试写一下，不够就先不换 */
+  function fits(t) {
+    const len = (v) => String(v || '').length, need = 5000 + len(ls.get(LIST)) + ['prof', 'game', 'room'].reduce((n, k) => n + 2 * len(ls.get(KEEP[k])) + len(t && t[k]), 0);
+    const ok = () => { try { localStorage.setItem('zm.fit', 'x'.repeat(need)); return true; } catch (_) { return false; } finally { ls.del('zm.fit'); } };
+    return ok();
+  }
+
   let swapping = false, frozen = false, outing = false;
   // 要刷新换人了：这一页手里的局 / 房间凭证都是上一个身份的，zhamao.js 的 save() / markAway 看到 __zmFrozen 就不再写回去
   // （以前刷新那一下 pagehide 会把上一个账号没打完的局写进刚摆好的存档，换过去的账号接着打的是别人的局）
   const freeze = () => { frozen = true; root.__zmFrozen = true; };
-  /* 换到 o；got = 刚在登录框里登上的会话。结果：'ok'（马上刷新）/ 'same' / 'login'（要登录）/ 'net' / 'busy' */
+  /* 换到 o；got = 刚在登录框里登上的会话。结果：'ok'（马上刷新）/ 'same' / 'login'（要登录）/ 'net' / 'full'（手机存满了）/ 'busy' */
   async function swapTo(o, got) {
     if (swapping || frozen || outing || !atHome()) return 'busy';
     swapping = true;
@@ -182,6 +190,7 @@
     if (!a || !a.swapSession) return 'busy';
     if (o === me) { if (got) dropSession(got.token); return 'same'; }
     let s = got || null, t = list().find((x) => x.o === o) || { o };
+    if (!fits(t)) { if (got) dropSession(got.token); return 'full'; }
     if (s) putList(upsert(list(), { o, rt: s.refreshToken || '', nick: t.nick || (s.user && s.user.nick) || '', mail: (s.user && s.user.email) || '' }));   // 登上了却没换成（断网）：凭证先留着，下次点一下就行
     if (!(await settled())) return 'net';
     if (isG(o) && navigator.onLine === false) return 'net';   // 换过去要刷新，没网时刷出来的是浏览器的错误页
@@ -337,6 +346,7 @@
 .zmac-cf > b { display: block; font-size: 19px; line-height: 1.4; }
 .zmac-cf > p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.6; color: rgba(29,27,24,.62); }
 .zmac-ra { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.zmac-ra.is-one { grid-template-columns: 1fr; }
 .zmac-ra button { appearance: none; height: 42px; border-radius: 999px; border: 1.5px solid ${INK}; background: #fffdf8; color: ${INK}; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
 .zmac-ra button.is-pri { background: ${INK}; color: #fffdf8; }
 .zmac-ra button:active { transform: translateY(1px); }
@@ -355,6 +365,10 @@
   const q = (s, r) => (r || document).querySelector(s);
   const layer = (html, cls) => { const m = document.createElement('div'); m.className = 'zmac-mask ' + (cls || ''); m.innerHTML = html; document.body.appendChild(m); return m; };
   const netNote = () => { if (root.ZhamaoNetCard) root.ZhamaoNetCard('off', '网络不可用，请稍后再试'); };
+  function fullNote(x) {
+    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="未能切换"><i>' + faceHtml(x || {}) + '</i><b>未能切换</b><p>手机空间不足</p><div class="zmac-ra is-one"><button type="button" class="is-pri" data-no>知道了</button></div></div>');
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-no]')) m.remove(); });
+  }
   let box = null;
   const shut = () => { if (box) { box.remove(); box = null; } };
 
@@ -395,7 +409,7 @@
   function end(r, x) {
     if (r === 'ok') return;   // 页面马上刷新，转圈留着
     shut();
-    if (r === 'login') signIn(x); else if (r === 'net') netNote();
+    if (r === 'login') signIn(x); else if (r === 'net') netNote(); else if (r === 'full') fullNote(x);
   }
   function remove(x) {
     const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="移除账号"><i>' + faceHtml(x) + '</i><b>移除「' + esc(label(x)) + '」？</b><p>' + (isG(x.o) ? '未登录，移除后无法恢复' : '金币和战绩还在账号里，下次登录就回来') + '</p>' +
@@ -569,6 +583,7 @@
     ses(HW, null);
     const empty = blank(), t = fromUrl || (empty && STANDALONE ? ck : '');
     if (!t) return false;
+    if (!empty && !fits(null)) { fullNote(face()); return false; }
     const claim = (ok) => claimTicket(Object.assign({ t, v: 2, ask: !empty, ok: !!ok }, HERE));
     const first = !hxWait; hxWait = false;
     // 先记下再问：地址栏里的票已经拿掉了，等的时候刷新一下，原来票就没了，变成新号（照拱猪，2026-12-27 刁钻测试第三十轮）
@@ -576,7 +591,7 @@
     let r;
     try {
       r = await claim();
-      if (r.s === 409 && r.j.error === 'confirm') r = (await askSame(r.j.n)) ? await claim(true) : null;
+      if (r.s === 409 && r.j.error === 'confirm') { const yes = await askSame(r.j.n), full = yes && !empty && !fits(null); if (full) fullNote(face()); r = yes && !full ? await claim(true) : null; }
     } catch (_) {   // 一直连不上：票留着（cookie 那张本来就在），过会儿再接
       hxWait = true; if (first) handLater();
       return false;
