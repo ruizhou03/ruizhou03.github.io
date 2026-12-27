@@ -9594,7 +9594,8 @@
    *  · 他换了座：跟着他走，「移除」「换座」用他现在的位子（以前按老位子发，点了什么都不发生）；
    *  · 他走了，或者空位被人坐了：弹窗收掉，不让人对着已经不在的人点「请离开」 */
   let seatDlg = null;
-  function seatFollow(d, s, p) { return (seatDlg = { el: d.firstElementChild, d, s, id: p ? p.id : '' }); }
+  const whoSig = (p) => (p ? p.nick + '|' + JSON.stringify(avatarOf(p)) : '');
+  function seatFollow(d, s, p) { return (seatDlg = { el: d.firstElementChild, d, s, id: p ? p.id : '', nick: p ? p.nick : '', sig: whoSig(p) }); }
   /* 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮） */
   function hostDlgCheck() {
     if (!isHost() && !els.mask.hidden && els.dialog.classList.contains('is-hostdlg')) closeDialog();
@@ -9606,8 +9607,11 @@
     let p = st.players.find((x) => x.id === q.id);
     if (!p && q.id.startsWith('pending_')) { p = st.players.find((x) => x.seat === q.s && x.isAi); if (p) q.id = p.id; }   // 刚加的机器人落座了，编号换成正式的
     if (q.id ? !p : st.players.some((x) => x.seat === q.s)) { seatDlg = null; closeDialog(); return; }
-    if (!p || p.seat === q.s) return;
+    if (!p || (p.seat === q.s && whoSig(p) === q.sig)) return;   // 他改了名字 / 头像、机器人换了档（名字和脸都会换）也跟着变，以前一直是点开那一刻的（2026-12-27 刁钻测试第六十三轮）
     q.s = p.seat;
+    q.sig = whoSig(p);
+    const h = q.d.querySelector('h2');
+    if (h && h.textContent === q.nick) { h.textContent = q.nick = p.nick; q.d.setAttribute('aria-label', p.nick); }
     const f = q.d.querySelector('.gz-dl-who .gz-av-face');
     if (f) f.innerHTML = seatFace(p);
   }
