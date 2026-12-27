@@ -5299,7 +5299,11 @@
   // 新开一盘：先问。返回 false = 不是积分场的老存档，照旧由开局单自己点两下确认；then = 结完账接着开新盘
   function quitSolo(m, then) {
     if (!soloEc(m)) return false;
-    askConfirm('新开一盘？', '上一盘按中途离开结算', '新开', () => { endSolo(); then(); });
+    askConfirm('新开一盘？', '上一盘按中途离开结算', '新开', () => {
+      const cur = curSolo();
+      if (cur && cur.seed !== m.seed) { playSolo(cur); return; }   // 问着的时候，别的窗口已经丢掉这一盘、另开了一盘：答应丢的不是那一盘，接着它打，不再扣一次（2026-12-26 刁钻测试第二十四轮）
+      endSolo(); then();
+    });
     return true;
   }
 
@@ -9996,8 +10000,11 @@
   let soloDropped = null;
   const sameMode = () => soloBots() && !!match.team === teamOn();   // 桌上这一盘就是开局单上选着的那种
   function curSolo() { return sameMode() && match !== soloDropped ? soloNow(match) : loadSaved(teamOn()); }
-  function forgetSolo() {
-    if (soloEc(curSolo())) endSolo();   // 左滑「清除」：滑开再点、或用力一滑，已经算确认过了，不再弹窗问（2026-12-23 用户）
+  // seed = 那张「继续对局」卡上画的是哪一盘。别的窗口已经换了新的一盘：不清，返回 false
+  function forgetSolo(seed) {
+    const cur = curSolo();
+    if (seed && cur && String(cur.seed) !== String(seed)) return false;
+    if (soloEc(cur)) endSolo();   // 左滑「清除」：滑开再点、或用力一滑，已经算确认过了，不再弹窗问（2026-12-23 用户）
     if (sameMode()) soloDropped = match;
     if (tut && tut.saved) tut.saved = null;
     try { localStorage.removeItem(keyOf(teamOn())); } catch (_) { /* ignore */ }

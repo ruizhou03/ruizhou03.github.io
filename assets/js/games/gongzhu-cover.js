@@ -308,7 +308,8 @@
       if (wrap.dataset.gone) return;
       wrap.dataset.gone = '1';
       if (wrap.dataset.kind === 'solo') {
-        A.forgetSolo();
+        const card = wrap.querySelector('[data-seed]');
+        if (A.forgetSolo(card && card.dataset.seed) === false) { redrawSolo(wrap); return; }   // 别的窗口已经丢掉卡上这盘、另开了一盘：换成那一盘的卡，不替他丢
         const body = wrap.closest('.gzc-body'), st = body && body.querySelector('.gzc-start b'), rooms = body && body.querySelector('.gzc-rooms');
         if (st) { st.textContent = '开始'; paintStart(body); }
         if (rooms) rooms.outerHTML = roomsHtml();   // 刚结完账，余额可能不够原来那一场了
@@ -417,7 +418,7 @@
     }
     function resCardHtml(m) {
       const t = m.totals || [0, 0, 0, 0];
-      return '<button type="button" class="gzlv-back gzres-card" data-cv="resume" aria-label="接着打第 ' + m.roundNo + ' 局">' +
+      return '<button type="button" class="gzlv-back gzres-card" data-cv="resume" data-seed="' + m.seed + '" aria-label="接着打第 ' + m.roundNo + ' 局">' +
         '<span class="gzlv-tag"><small>第</small><b>' + m.roundNo + (ofN(m) ? '<em>/' + ofN(m) + '</em>' : '') + '</b><small>局</small></span>' +
         '<span class="gzlv-mid"><b>继续对局</b><span class="gzlv-faces">' +
         facesOf(m).map((f, i) => '<span class="gzlv-pl">' + f.replace('gzc-av', 'gzlv-av') + '<b class="' + (t[i] < 0 ? 'neg' : t[i] > 0 ? 'pos' : '') + '">' + fmt(t[i]) + '</b></span>').join('') +

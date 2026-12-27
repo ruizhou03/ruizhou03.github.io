@@ -365,6 +365,9 @@
 
   /* 把服务器那份写回本机：本机要备份的键全换成服务器的，然后刷新页面（各模块打开时才读存档） */
   const LOOP = 'gzacct.loop';
+  // 人自己点的退出 / 登录 / 切换账号：从头数。原来也算进那 6 次里，两个人轮流用一台手机、一分钟里来回登了几次，下一次登录就登上了却不换存档，
+  // 屏幕上还是游客的进度，接着打的几局后来没了（2026-12-26 刁钻测试第二十四轮）
+  const loop0 = () => { try { sessionStorage.removeItem(LOOP); } catch (_) { /* */ } };
   // 还能再存 n 个字吗：登录凭证这些写不进去时没有声音，换之前先试一下（2026-12-26 测试查出：空间快满时会话只存进去一半）
   function fits(n) { const k = 'gzacct.room'; ls.set(k, 'x'.repeat(n)); const ok = ls.get(k) != null; ls.del(k); return ok; }
   function tellFull() { state.err = true; if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }
@@ -1690,7 +1693,7 @@
       w.addEventListener('click', (ev) => { if (ev.target === w || ev.target.closest('[data-ok]')) close(w); });
       return;
     }
-    want('');
+    want(''); loop0();
     loggingOut = true; frozen = true; clearTimeout(timer); clearTimeout(syncT);
     ls.set(OUT, String(Date.now()));   // 另开着的标签页：先停手（不然名字、头像、打到一半的牌会写进退出后的新游客），等这边退完再一起刷新
     if (user()) roomOut(owner());
@@ -1831,7 +1834,7 @@
     else if ((!idle() || ls.get(GID)) && !m0.reset) l = upsert(l, Object.assign({ o: me, room }, face()));
     l = upsert(l, { o, rt: '', room: null });   // 换过去以后，凭证在 site.auth 里轮换，这里不留旧的
     const mig = !isA ? '' : u0 || was ? ls.get(MIG) : m0.reset ? '1' : '0';
-    try { sessionStorage.removeItem(LOOP); } catch (_) { /* */ }
+    loop0();
     clearTimeout(timer); timer = 0; clearTimeout(syncT); firstDirty = 0;
     ls.set(SWAP, String(Date.now()));   // 另开着的标签页：看到就停手、刷新
     const hold = was && hashOf(local) !== m0.hash ? JSON.stringify({ owner: was, rev: m0.rev, hash: m0.hash, pk: m0.pk, sent: m0.sent, data: local }) : '';
@@ -1949,7 +1952,7 @@
         }
       }
       prev = now;
-      if (now.startsWith('a:')) { ls.del(LOST); relogin = false; document.querySelectorAll('.gzac-m[data-relogin]').forEach((x) => x.remove()); setEntry('acct'); paintEntry();
+      if (now.startsWith('a:')) { loop0(); ls.del(LOST); relogin = false; document.querySelectorAll('.gzac-m[data-relogin]').forEach((x) => x.remove()); setEntry('acct'); paintEntry();
         if (nick) setTimeout(() => { if (user()) ls.set('gs.nick.v1', ls.get(NICK) || nick); }, 0);   // 登录那一下全站昵称被换成账号昵称：马上换回来，不等网络
         flushed.then(() => sync(wasGuest ? nick || '' : null)).then(keepTicket); }   // 备着的票换成这个账号的
       else { const n = ls.get(NICK); setTimeout(() => { if (n) ls.set('gs.nick.v1', n); sync(); }, 0); }   // 2026-12-18：不清 meta——登录掉了 sync 会认出这是账号的进度、请他重新登录
