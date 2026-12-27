@@ -658,6 +658,8 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-seat-left .gz-who, .gz-seat-right .gz-who { flex-flow: row wrap; justify-content: center; gap: 2px 9px; }
 }
 .gz-caps-row.is-under { flex-wrap: wrap; row-gap: 0; margin-top: -10px; } .gz-caps-row.is-under .gz-cap-score { order: 4; flex: 0 0 100%; text-align: center; font-size: 13px; line-height: 1.3; transform-origin: center; }   /* 分数在牌下面那种（gongzhu.js scoreUnder）：两行一起在这一排里居中 */
+.gz-caps-row.is-pile { flex-wrap: wrap; justify-content: flex-start; row-gap: 2px; margin-top: calc(var(--mh) * -0.8); }   /* 特殊牌一排、红桃 + 分数一排（gongzhu.js fitFan0）：往上叠，别压到手牌 */
+.gz-caps-row.is-pile::after { content: ''; order: 1; flex: 0 0 100%; height: 0; } .gz-caps-row.is-pile .gz-fan { order: 2; } .gz-caps-row.is-pile.is-only .gz-fan { order: 0; } .gz-seat-top .gz-caps-row.is-pile { margin-top: -6px; } .gz-seat .gz-caps-row.is-pile .gz-cap-score { order: 3; font-size: 13px; margin-left: 0; }
 @media (max-height: 499.9px) and (max-width: 349px) { .gz-app .gz-band .gz-btn { width: 60px; min-width: 0; padding: 0; } }   /* 最窄的手机分屏：我吃的牌排在出牌键右边，键收窄一点给它让地方 */
 /* 手机分屏 / 小窗，竖着只有半屏高：桌子中间那一块压紧，打到后面吃的牌占了两行也不把手牌挤出去（2026-12-27 刁钻测试第四十六轮） */
 @media (min-height: 500px) and (max-height: 520px) and (max-aspect-ratio: 1/1) {

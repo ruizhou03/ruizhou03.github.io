@@ -1419,11 +1419,24 @@
         else Rr = Math.min(Rr, b.left - gap);
       }
     }
+    // 矮窗口里对家的名字、分数和吃的牌站一排：往左让也不许盖住名字（又窄又矮的窗口，对家吃了一大把红桃；2026-12-27 刁钻测试第五十九轮）
+    const low = window.innerHeight < LOW_H;
+    if (low) {
+      els.seats[2].querySelectorAll('.gz-name, .gz-total').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width) L = Math.max(L, b.right + 8); });
+      Rr = Math.min(Rr, tb.right - 14);
+    }
     const span = () => { const ps = parts(row); return [Math.min(...ps.map((b) => b.left)), Math.max(...ps.map((b) => b.right))]; };
     let [l, r] = span();
     if (l >= L - 0.5 && r <= Rr + 0.5) return;
     const room = Rr - L;
-    if (r - l > room && fan && fan.children.length > 1) {
+    const n0 = fan ? fan.children.length : 0, sc = row.querySelector('.gz-cap-score'), m0 = n0 ? layoutW(fan.children[0]) : 0;
+    const slack = n0 ? (n0 - 1) * ((parseFloat(fan.style.getPropertyValue('--fanstep')) || 0) - m0 * 0.16) : 0;   // 红桃叠到最紧能省出多少
+    if (low && sc && row.firstElementChild !== sc && r - l - slack > room) {   // 还是放不下：只有红桃时分数写到红桃下面；有特殊牌时和我那排一样分两排（见 fitFan0 的 is-pile）
+      const only = row.firstElementChild === fan;
+      row.classList.add('is-pile'); row.classList.toggle('is-only', only);
+      if (n0) fan.style.setProperty('--fanstep', Math.max(m0 * 0.08, Math.min(m0 * 0.44, (room - (only ? 0 : layoutW(sc) + gap + 6) - m0) / Math.max(1, n0 - 1))).toFixed(1) + 'px');
+      [l, r] = span();
+    } else if (r - l > room && fan && fan.children.length > 1) {
       // 空当不够：红桃叠紧。少掉的宽度从红桃扇里出；扇子的外边距（往两边伸的那部分）跟着收，免得整行偏到一边
       const n = fan.children.length;
       const m = layoutW(fan.children[0]);
@@ -1433,7 +1446,7 @@
       [l, r] = span();
     }
     // 平移进空当：放得下就挪最少的距离；还是放不下就居中在空当里
-    const dx = r - l > room ? (L + Rr) / 2 - (l + r) / 2 : l < L ? L - l : r > Rr ? Rr - r : 0;
+    const dx = r - l > room ? (low ? Rr - r : (L + Rr) / 2 - (l + r) / 2) : l < L ? L - l : r > Rr ? Rr - r : 0;
     if (Math.abs(dx) >= 0.5) row.style.translate = dx.toFixed(1) + 'px 0';
   }
 
@@ -1502,7 +1515,7 @@
     return w;
   }
   function fitFan0(box, row, fan) {
-    row.classList.remove('is-wrapped', 'is-under', 'score-down', 'score-below');
+    row.classList.remove('is-wrapped', 'is-under', 'is-pile', 'is-only', 'score-down', 'score-below');
     box.classList.remove('is-tall');
     // 见 GZSTEADY ⑧：上一次算出来的红桃间距先撤掉再量。横屏时这一栏多宽是被里面的牌撑出来的，留着旧间距量，
     // 同样的牌会因为之前怎么排过而排成不同样子（卡在怪样子，一重画又变）
@@ -1561,6 +1574,15 @@
         const score = row.querySelector('.gz-cap-score');
         avail = box.getBoundingClientRect().right - start - (score ? layoutW(score) + gap : 0) - 6;
         if (score && avail < m + (n - 1) * m * 0.3) avail = scoreUnder(box, row, score, specN ? settledRect(row.children[0]).left : start) - (specN ? start - settledRect(row.children[0]).left : 0);
+        // 又窄又矮的窗口里吃了三张特殊牌（或两张 + 一大把红桃）：右边这半截一排放不下，红桃会自己折到出牌键底下、压在手牌上。分两排：特殊牌在上，红桃和分数在下，左边对齐（2026-12-27 刁钻测试第五十九轮）
+        if (score && specN && avail < m + (n - 1) * m * 0.16) {
+          const left = settledRect(row.children[0]).left;
+          row.classList.remove('is-under', 'score-below');
+          row.classList.add('is-pile');
+          score.style.marginLeft = score.style.flexBasis = '';
+          fan.style.marginLeft = Math.max(0, left - row.getBoundingClientRect().left).toFixed(1) + 'px';
+          avail = box.getBoundingClientRect().right - left - outer(score) - gap - 14;
+        }
       }
     } else if (rows > 1 && tight(avail)) {
       row.classList.add('is-wrapped');
@@ -1640,7 +1662,7 @@
     fan.classList.toggle('is-split', split);
     if (split) return;
     fan.style.width = '';
-    const step = n > 1 ? Math.max(m * 0.16, Math.min(m * 0.44, (avail - m) / (n - 1))) : 0;
+    const step = n > 1 ? Math.max(m * (row.classList.contains('is-pile') ? 0.08 : 0.16), Math.min(m * 0.44, (avail - m) / (n - 1))) : 0;
     fan.style.setProperty('--fanstep', step.toFixed(1) + 'px');
   }
 
@@ -10194,7 +10216,7 @@
     const m = saved.match;
     if (!m.bots) {   // 12 月初以前的老存档：没有机器人名字、也没有场次
       // 一局都没打完的，「继续对局」卡上只有自己一个头像、一个 0，像凭空多出来的一盘（2026-12-22 用户）：当没有，顺手删掉；打过几局的补上三位机器人接着打
-      if (!m.econ && !m.last && !(m.roundNo > 1)) { try { localStorage.removeItem(STORE_KEY); } catch (_) { /* ignore */ } return null; }
+      if (!m.econ && !m.last && !(m.roundNo > 1)) { try { localStorage.removeItem(keyOf(team)); } catch (_) { /* ignore */ } return null; }
       m.bots = drawBots();
     }
     m.rules = R.normalizeRules(m.rules);
