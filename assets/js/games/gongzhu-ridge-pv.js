@@ -46,8 +46,9 @@
 
   /* 画。box = 铺满整个布景的那层（.rd），左上角那几行字是它旁边的 .hd。
    * o = { kind, pts: [[横 0–1, 数]], lo, hi 纵轴两头, lines: [[数, 字]], xt: [{x, label, a}], step 台阶, tail 平着接到最右, dot: (i) => 颜色 | '', dotR: 点多大（不写照点数定）, who: 站着的那位, foot: 最低处离底多远（不写 = 50，要放横轴的字）, at 平时站在第几个点（不写 = 最后）,
-   *   tall 站着的那位连同空隙有多高、tw 左上角那几行字最宽多少（写了就保证站在哪都不碰到字） }
-   * 回：{ P 各点的像素位置, X, Y, q 像素 → 横 0–1, put([x, y]) 站到那儿、put() 沿着山脊走回平时站的地方, walk() 从头走到尾, stop() 停下（要重画了） } */
+   *   tall 站着的那位连同空隙有多高、tw 左上角那几行字最宽多少（写了就保证站在哪都不碰到字）,
+   *   from: 第一个点离左边刻度的起笔处几像素（不写 = 让开最长的那个刻度；复盘的线永远从 0 起，只要让开「0」） }
+   * 回：{ P 各点的像素位置, X, Y, y 横向像素 → 山脊在那儿的高低, q 像素 → 横 0–1, put([x, y]) 站到那儿、put() 沿着山脊走回平时站的地方, walk() 从头走到尾, stop() 停下（要重画了） } */
   function draw(box, o) {
     const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight), hd = box.parentNode.querySelector('.hd');
     if (!W || !H) return null;
@@ -55,7 +56,7 @@
     const key = JSON.stringify([W, H, hd.offsetHeight, o.pts, o.lines, o.xt, o.pts.map((_, i) => (o.dot ? o.dot(i) : '')), o.who]);
     if (box.__key === key) { if (box.classList.contains('is-at')) box.__geo.put(); return box.__geo; }
     if (box.__geo) box.__geo.stop();
-    const pad = Math.max(0, (W - (W < 900 ? 600 : 980)) / 2), x0 = pad + 20, gl = x0 + Math.max.apply(null, o.lines.map((l) => l[1].length * (/[^\d,−-]/.test(l[1]) ? 12.5 : 6.7)).concat(0)) + (o.lines.length ? 26 : 22), xr = W - pad - 42;
+    const pad = Math.max(0, (W - (W < 900 ? 600 : 980)) / 2), x0 = pad + 20, gl = x0 + (o.from || Math.max.apply(null, o.lines.map((l) => l[1].length * (/[^\d,−-]/.test(l[1]) ? 12.5 : 6.7)).concat(0)) + (o.lines.length ? 26 : 22)), xr = W - pad - 42;
     const top = hd.offsetTop + hd.offsetHeight, pb = H - (o.foot || 50), flat = o.hi === o.lo;
     const X = (x) => gl + x * (xr - gl);
     let pt = top + 34;
@@ -114,7 +115,7 @@
       };
       stop(); box.classList.add('is-walk'); raf = requestAnimationFrame(tick);
     };
-    box.__key = key; box.__geo = { P, X, Y, q: (px) => (px - gl) / (xr - gl), put, walk, stop };
+    box.__key = key; box.__geo = { P, X, Y, y: C.y, q: (px) => (px - gl) / (xr - gl), put, walk, stop };
     return box.__geo;
   }
   // 横轴的字挤着了就隔一个 / 隔两个写，间隔相等，最后一个总在（同 gongzhu-ledger.js）

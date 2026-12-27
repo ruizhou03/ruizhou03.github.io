@@ -11,8 +11,8 @@
  *     MIN 从 10 提到 30 只会少说小错，大错说中的几乎一样多：宽不宽松不在这个数，在判得准不准。
  * 网络这部分是一小段 WebAssembly（源码 scripts/gongzhu-review-net.c），和 gongzhu-ai.js 的 v2Eval 算出来一样、快十倍，不然手机上等不起；太旧的浏览器没有 SIMD 就用不带的那份，再不行退回 JS（副数减到四分之一）。
  * 不和出牌用的后台线程共用：正算着点了「下一局」，机器人不用排队等它。
- * 收 { plays: [[座, 牌] × 52], exposed, leader, mustLead, rules, team, auto: [第几墩是托管替我出的], exMe: 明不明是不是我自己点的, ex: 要不要看明牌 }
- * 发（ex 时先来一条 { at: -1, hit: null | { t: -1, own, had, best, gain, eat } }）{ at: 看到第几墩, hit: null | { t, card, best, gain, why } } × 13，最后 { done: true } */
+ * 后台线程：第一次收 { m: { plays: [[座, 牌] × 52], exposed, leader, mustLead, rules, team, auto: [第几轮是托管替我出的], exMe: 明不明是不是我自己点的 }, t: 先算第几轮（-1 = 明牌）}，以后每次只收 { t }
+ * 回 { at: t, hit: null | { t, card, best, gain, why }，明牌是 null | { t: -1, own, had, best, gain, eat } }；算不出来回 { bad: true } */
 (function (root) {
   'use strict';
   const WORKER = typeof importScripts === 'function';
@@ -188,24 +188,32 @@
       .find((x) => { const up = subs[i].includes(x.c), hi = x.p >= 0.4, lo = x.p <= 0.2; return x.c === R.DOUBLER ? x.p >= 0.25 : (x.c === R.SHEEP) === up ? hi : lo; }) || null;
     return { own, had, best: subs[i], gain: g[i] * REAL, eat };
   }
-  /* 几个后台线程分着算：part = [我是第几个, 一共几个]，明牌算第 0 件、第 t 墩算第 t + 1 件，轮流领。每一墩的随机数各起各的，分不分着算结果都一样 */
-  function review(m, post) {
+  /* 先把这一局摆好，返回 (t) => 第 t 轮（从 0 数，-1 = 明牌）说什么；没有可说的是 null。
+   * 每一轮的随机数各起各的，谁来算、先算哪一轮，结果都一样 */
+  function start(m) {
     team = !!m.team;
-    const [k, N] = m.part || [0, 1], mine = (t) => (t + 1) % N === k;
     if (WORKER) importScripts(...[team ? 'teamnet' : 'v2net', 'dmc'].map((f) => '/assets/js/games/gongzhu-' + f + '.js' + root.location.search));   // 没下来：整个算不出来，页面会说「暂时无法复盘」
     plain = AI.policyForTier(team ? 'teamNormal' : 'normal');
     brain = quick(AI.loadV2Net(team ? root.GONGZHU_TEAM.net : root.GONGZHU_V2));
-    const hands = [[], [], [], []];
+    const hands = [[], [], [], []], at = [];
     m.plays.forEach(([s, c]) => hands[s].push(c));
     const r = R.createRound(hands, m.leader, m.mustLead, m.rules);
     r.exposed = (m.exposed || []).map((e) => e.slice());
-    if (m.ex && mine(-1)) { const h = judgeExpose(m, hands[ME], R.makeRng(20261225)); post({ at: -1, hit: h && Object.assign({ t: -1 }, h) }); }
-    m.plays.forEach(([s, c]) => {
-      if (s === ME && mine(r.trickNo)) { const t = r.trickNo, h = (m.auto || []).includes(t) ? null : judge(r, c, R.makeRng(20261226 + t * 7919)); post({ at: t, hit: h && Object.assign({ t }, h) }); }
-      R.playCard(r, s, c);
-    });
+    const own = hands[ME].slice();
+    m.plays.forEach(([s, c]) => { if (s === ME) at[r.trickNo] = [R.cloneRound(r), c]; R.playCard(r, s, c); });
+    return (t) => {
+      const h = t < 0 ? judgeExpose(m, own, R.makeRng(20261225)) : (m.auto || []).includes(t) ? null : judge(at[t][0], at[t][1], R.makeRng(20261226 + t * 7919));
+      return h && Object.assign({ t }, h);
+    };
+  }
+  // 从头到尾一个人算完（核对用；页面上是几个后台线程一轮一轮地领，见 gongzhu-review.js 的 worker）
+  function review(m, post) {
+    const go = start(m);
+    for (let t = m.ex ? -1 : 0; t < 13; t++) post({ at: t, hit: go(t) });
     post({ done: true });
   }
-  if (WORKER) root.onmessage = (e) => { try { review(e.data, (x) => root.postMessage(x)); } catch (_) { root.postMessage({ done: true, bad: true }); } };
-  else module.exports = { review };
+  if (WORKER) {
+    let go = null;
+    root.onmessage = (e) => { const { m, t } = e.data; try { if (m) go = start(m); root.postMessage({ at: t, hit: go(t) }); } catch (_) { root.postMessage({ bad: true }); } };
+  } else module.exports = { review };
 })(typeof self !== 'undefined' ? self : globalThis);
