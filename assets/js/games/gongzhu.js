@@ -1930,7 +1930,11 @@
     if (prev === undefined || prev === '' || +prev === n || reduceMotion()) { settle(); return; }
     const from = +prev, dur = slow || Math.min(900, 320 + Math.abs(n - from) * 3);
     const t0 = performance.now();
+    const who = el.classList.contains('gz-total') ? el.closest('.gz-seat-top .gz-who') : null, wx = who ? who.getBoundingClientRect().left : 0;
     if (GZSTEADY && (el.classList.contains('gz-cap-score') || el.classList.contains('gz-total'))) lockCapScore(el, signed(n));   // 见 GZSTEADY ①
+    /* 宽屏上对家那一块（头像 + 名字 + 累计分）是整块居中的：累计分从 0 变成 +100 宽出一截，头像和名字就一下子往左跳十来个像素。从原位滑过去（2026-12-27 刁钻测试第五十五轮） */
+    const dx = who ? wx - who.getBoundingClientRect().left : 0;
+    if (Math.abs(dx) > 1 && who.animate) who.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3, 0, .2, 1)' });
     if (GZRL && seat >= 0) { if (el._rg) el.style.setProperty('--rs', 1); else rollFit(el, from, n); }   // 替身没放大：换回真的那个时也不许大一下再缩
     el.classList.add('is-rolling', n > from ? 'up' : 'down');
     if (GZGREEN) sign();

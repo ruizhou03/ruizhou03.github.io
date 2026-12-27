@@ -280,7 +280,14 @@
 
   overlay.querySelector('.sa-close').addEventListener('click', function () { close(); });
   overlay.addEventListener('click', function (e) { if (e.target === overlay) close(true); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.classList.contains('open')) close(true); });
+  // 抢在前面收（捕获阶段），收了就不再往下传：底下还开着游戏的整页（新手中心、设置、战绩…），它们也认 Esc，会跟着一起关掉（2026-12-27 刁钻测试第五十五轮）
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !overlay.classList.contains('open')) return;
+    var top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    if (top && !overlay.contains(top)) return;   // 登录窗上面还压着一张提示：先收那张
+    e.stopImmediatePropagation();
+    if (!e.isComposing) close(true);
+  }, true);
 
   var ERRORS = {
     invalid_email: '请输入有效邮箱',
