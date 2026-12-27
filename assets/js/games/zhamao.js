@@ -9995,7 +9995,7 @@
       return;
     }
     syncPeople(st);
-    if (g.over) { readyPaint(); checkShort(st); }
+    if (g.over) { readyPaint(); nextPaint(); checkShort(st); }
     syncNoHelp(g);
     syncOnlinePause(g);
     syncRoles(g);
@@ -10659,7 +10659,7 @@
     const teamW = teamGame() ? (g.winners || 1) : 0;   // 组队：赢的那一队都算赢，不上领奖台，用队伍名单
     openDialog((host ? '<button type="button" class="zm-icbtn zm-rank-edit is-corner" data-edit aria-label="' + T('ui.host.edit', '调座位 / 请人离开') + '" title="' + T('ui.host.edit', '调座位 / 请人离开') + '">' + HOST_IC.swap + '</button>' : '') +
       rankPages(teamW ? teamRankHtml(order, teamW, !spec && order.slice(0, teamW).indexOf(meL) >= 0) + (WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : '') : podiumHtml(items, WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : ''), rec, face) +
-      '<div class="zm-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-leave>' + T('ui.leaveRoom', '离开房间') + '</button>' + (host ? '<button type="button" class="zm-btn" data-again>' + T('ui.room.backShort', '回房间') + '</button>' : '') + (readyPhaseOk(st) ? readyBtnHtml(st, true) : '') + '</div>', (d) => {
+      '<div class="zm-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-leave>' + T('ui.leaveRoom', '离开房间') + '</button>' + (host ? '<button type="button" class="zm-btn" data-again>' + T('ui.room.backShort', '回房间') + '</button>' : '') + (readyPhaseOk(st) ? readyBtnHtml(st, true) : '<button type="button" class="zm-btn zm-btn-primary zm-ready is-rank" data-next data-focus hidden><span class="zm-ready-t"></span></button>') + '</div>', (d) => {
       d.classList.add('zm-rk-dlg');
       if (online.rankHeld) setTimeout(rankBackBtn, 0);
       if (!teamW) { d.classList.add('is-podium'); animPodium(d); }
@@ -10672,6 +10672,9 @@
       if (a) a.addEventListener('click', () => { a.disabled = true; if (online && online.rankHeld) { rankRelease(); return; } rankMine = true; onlineAct('rematch').then(() => { rankMine = false; }); });
       const nx = d.querySelector('[data-ready]');
       if (nx && WAL && WAL.costTag && g.pay && !g.pay.refund && !spec && !ONLINE_FREE) WAL.costTag(nx, g.pay.price);   // 2026-11-24 用户：「下一局」也要看得出花多少（同一桌同样的门票）——现在挂在「准备」上
+      const nb = d.querySelector('[data-next]');
+      if (nb) nb.addEventListener('click', () => nextToggle(nb));
+      nextPaint();
       if (nx) nx.addEventListener('click', () => readyToggle(nx));   // 房主已经回了房间也一样：在结算页上准备 / 取消，想去房间页点「回房间」
       const ed = d.querySelector('[data-edit]');
       if (ed) ed.addEventListener('click', () => { closeDialog(); enterEdit('table'); });
@@ -10681,12 +10684,31 @@
    * 房主点「回房间」，以前所有人的排行榜（连同还在放的皇冠彩纸）当场被收掉、换成房间页。现在只有房主自己回去；
    * 别人留在结算页接着看，点「再来一局」（打上准备的勾）或「回房间」才进房间页。看结算的人没准备，房间本来就等着他（全员准备才开）。
    * 只有真的又开局了才收掉（那时他一定已经点过准备）。观战的人照旧跟着回房间页 */
+  /* 半路进来观战的人，结算页上也有一颗「坐下」（2026-12-26 刁钻测试第三十二轮）：下一局开的时候（或房主回房间时）服务器替他坐下，再点一次作罢。
+   * 以前要等房主「回房间」才坐得下，大家接着点「再来一局」他就一直看着。老服务器不给 nextOpen，这颗键不露 */
+  let nextWant = null;   // 刚点、还没回话：先照点的显示
+  function nextPaint() {
+    const b = els.mask.hidden ? null : els.dialog.querySelector('[data-next]'), st = online && online.st;
+    if (!b || !st) return;
+    const on = nextWant != null ? nextWant : !!st.nextIn;
+    b.hidden = !(st.spectator && (st.nextOpen || on));
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.querySelector('.zm-ready-t').innerHTML = on ? READY_IC + T('ui.next.on', '已坐下') : T('lobby.sit', '坐下');
+  }
+  function nextToggle(b) {
+    if (!online || nextWant != null) return;
+    nextWant = !b.classList.contains('is-on');
+    snd(nextWant ? 'tick' : 'tap');
+    nextPaint();
+    onlineAct('next_seat', { on: nextWant }).then(() => { nextWant = null; nextPaint(); });
+  }
   let rankMine = false;
   function rankHold(st, prev) {
     if (!ZMFLOW || !online) return false;
     if (online.rankHeld) return true;
     const pg = prev && prev.phase !== 'lobby' && prev.game;
-    if (!pg || !pg.over || rankMine || st.spectator || !game || !game.online || game.finishShown !== pg.matchNo) return false;
+    if (!pg || !pg.over || rankMine || st.spectator || prev.spectator || !game || !game.online || game.finishShown !== pg.matchNo) return false;
     const looking = online.finishing === pg.matchNo || (!els.mask.hidden && !!els.dialog.querySelector('[data-leave]') && els.dialog.classList.contains('zm-rk-dlg'));
     if (!looking) return false;
     online.rankHeld = { game: pg };
