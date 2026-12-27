@@ -7615,6 +7615,7 @@
     if (!social) return;
     const l = social.seat ? social.seat() : -1;
     if (!ok || (l >= 0 && propsAt !== whoAt(l))) social.close();   // 面板冲着的那个人走了、换了人：收掉，免得「托管」「请离」点到别人头上
+    else if (match.online && social.sync) social.sync();
   }
   let propsAt = '';   // 点头像弹出的面板是冲着谁开的
   const whoAt = (l) => { const p = socialPlayer(l); return p ? p.id + (p.left ? '-' : '') : ''; };

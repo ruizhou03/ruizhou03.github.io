@@ -6314,7 +6314,7 @@
       if (c && c.type === 'pair' && st.roles && R.roleOf(st, seat) === 'shadow' && st.alive[seat] && st.hands[seat].length) { flashRole(seat, token, 0).then((fl) => shadowDodge(seat).then(() => fl.back())); return; }
     }
     if (mode !== 'target') {
-      if (social && socialOk() && seat > 0 && els.mask.hidden) { social.openProps(seat); propLabels(); popTail(avEl(seat)); }
+      if (social && socialOk() && seat > 0 && els.mask.hidden) { propsAt = whoAt(seat); social.openProps(seat); propLabels(); popTail(avEl(seat)); }
       return;
     }
     if (!targetCb) return;
@@ -8442,6 +8442,15 @@
       b.setAttribute('aria-label', t[0] + '（' + t[1] + '）：' + t[2]);
     });
   }
+  /* 点头像弹出的面板跟着那个人：他走了就收掉（不然「让他托管」「请他离开」点了没用），别的变了就地换（照拱猪，2026-12-27 刁钻测试第六十四轮） */
+  let propsAt = '';
+  const whoAt = (l) => { const p = online && online.st && game && game.online ? playerAt(srvOf(l)) : null; return p ? p.id + (p.left ? '-' : '') : ''; };
+  function propsFollow() {
+    const l = social && social.seat ? social.seat() : -1;
+    if (l < 0) return;
+    if (propsAt !== whoAt(l)) { social.close(); return; }
+    if (social.sync && social.sync()) popTail(avEl(l));
+  }
   function popTail(anchor) {
     const p = els.app.querySelector('.gz-social-pop');
     if (!p || !anchor) return;
@@ -10179,6 +10188,7 @@
     if (st.spectator && st.gave && newGave(st.gave)) online.gaveDue = true;   // 掉线太久，坐满时座位让给了新来的人（服务器 yieldSeat）
     if (online.gaveDue) setTimeout(tellGave);   // 等下面把桌子换好再说
     dlgFollow(st);
+    setTimeout(propsFollow);   // 等下面把名字换好
     if (st.phase === 'lobby') { if (rankHold(st, prev)) { readyPaint(); checkShort(st); return; } enterLobby(st, prev); checkShort(st); return; }
     online.rankHeld = null;
     const g = st.game;
