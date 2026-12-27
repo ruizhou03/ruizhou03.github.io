@@ -281,6 +281,8 @@
 .zmw-fish{width:1.6em;height:1em;flex:none;vertical-align:-.12em}
 svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
 .zmw-chip{cursor:pointer;font-family:inherit;position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);z-index:5;display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 9px;border:1.5px solid #1d1b18;border-radius:999px;background:#fffdf8;color:#1d1b18;text-decoration:none;font:700 15px/1 ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif;box-shadow:0 2px 0 #1d1b18;-webkit-tap-highlight-color:transparent}
+/* 字体要多带一层：zhamao.css 里「按钮一律继承字体」同样是一个类名、又排在后面，会把上面那句盖掉——主页面的余额是正文字体，牌桌、档案里是数字字体（2026-12-27 刁钻测试） */
+.zm-app .zmw-chip{font-family:ZM Num,ZM Serif,Georgia,"Noto Serif SC",serif}
 .zmw-chip:active{transform:translateY(2px);box-shadow:none}
 #zmCover.is-loading .zmw-chip{pointer-events:none}/* 加载时先别让点：点房间链接进来的人在这儿点开档案，进了牌局档案还盖着牌桌（2026-12-26 刁钻测试） */
 /* 登录接着玩：没有金币图标，只有四个字宽的一颗键 */
