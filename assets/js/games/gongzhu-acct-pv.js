@@ -1105,7 +1105,7 @@
       if (dd <= 0) return d < 3600e3 ? '刚刚' : Math.floor(d / 3600e3) + ' 小时前';
       if (dd === 1) return '昨天';
       if (dd < 30) return dd + ' 天前';
-      const x = new Date(t); return (x.getMonth() + 1) + '月' + x.getDate() + '日';
+      const x = new Date(t); return (dd > 300 ? x.getFullYear() + '年' : '') + (x.getMonth() + 1) + '月' + x.getDate() + '日';
     };
     const vtag = (s) => s.vt >= 0 && s.vip > vnow() ? '<i class="gzac-vt gzac-vt' + s.vt + '">' + ['会员', '铂金会员', '黑金会员'][s.vt] + '</i>' : '';
     const opt = (k, ic, title, s) => '<button type="button" class="gzac-opt" data-pick="' + k + '"><i>' + ic + '</i><span><b>' + title + vtag(s) + '</b><small>' + esc(s.nick || '') + (s.la ? ' · ' + ago(s.la) : '') + '</small></span>' +

@@ -418,12 +418,13 @@
   }
   // 流水的时间是服务器记的；手机钟慢了 / 刚从「跑到前面」改回来，比现在还晚的那几笔照今天算，不单独冒出一个「明天」（照拱猪刁钻测试第十轮 88 条，2026-12-26）
   const dayKey = (t) => { const d = new Date(Math.min(t || 0, Date.now())); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const yr = (d) => (Date.now() - d.getTime() > 300 * 864e5 ? d.getFullYear() + '年' : '');   // 快一年以前的日子带上年份（照拱猪 gongzhu-ledger.js；2026-12-27 刁钻测试第三十八轮：隔年回来，「12月31日」分不清是哪年）
   function dayTitle(k) {
     if (k === dayKey(Date.now())) return '今天';   // 和分组用的同一种日期（自然日），不用凌晨 4 点换日那个，不然 0–4 点「今天」会被写成日期
     const y = new Date(); y.setDate(y.getDate() - 1);   // 按日历退一天：换夏令时后的凌晨，减 24 小时会退到前天（2026-12-27 刁钻测试第三十六轮）
     if (k === dayKey(y.getTime())) return '昨天';
     const d = new Date(k + 'T12:00:00');
-    return (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + '日一二三四五六'[d.getDay()];
+    return yr(d) + (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + '日一二三四五六'[d.getDay()];
   }
   function gameLine(it) {
     const h = it.head || {}, r = it.res;
@@ -685,7 +686,7 @@
   let K = null;
   function kit() {
     if (K) return K;
-    K = { W, MD, esc, fmt, sign, MODES, ring, medal, seriesState, calHtml, fwHtml, ledHtml, ledItems, dayKey, localToday, ZMCAL, myFace,
+    K = { W, MD, esc, fmt, sign, MODES, ring, medal, seriesState, calHtml, fwHtml, ledHtml, ledItems, dayKey, yr, localToday, ZMCAL, myFace,
       scene, trail, sec, hillPath, OKI, YARN, PAW, r1, ckAmt,
       shown: (b) => shown(b), led: () => led, body: () => body, view: () => vw, raw: () => raw,
       checkinNow: (c) => checkinNow(c), repaint: () => { if (raw) paint(); }, resetLedShow: () => { led.show = LED_STEP; } };
