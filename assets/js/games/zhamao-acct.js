@@ -481,15 +481,17 @@
     if (!t) return false;
     const claim = (ok) => claimTicket({ t, v: 2, ask: !empty, ok: !!ok });
     const first = !hxWait; hxWait = false;
+    // 先记下再问：地址栏里的票已经拿掉了，等的时候刷新一下，原来票就没了，变成新号（照拱猪，2026-12-27 刁钻测试第三十轮）
+    if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));
     let r;
     try {
       r = await claim();
       if (r.s === 409 && r.j.error === 'confirm') r = (await askSame(r.j.n)) ? await claim(true) : null;
     } catch (_) {   // 一直连不上：票留着（cookie 那张本来就在），过会儿再接
-      if (fromUrl) ses(HW, JSON.stringify({ t, at: kept && kept.t === t ? kept.at : Date.now() }));
       hxWait = true; if (first) handLater();
       return false;
     }
+    ses(HW, null);
     if (t === ck) { document.cookie = HX + '=; max-age=0; path=' + CK_PATH; ls.del(HT); }
     const j = r && r.s === 200 ? r.j : null;
     if (!j || !j.ok || j.same || (j.did && j.did === did())) return false;

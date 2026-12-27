@@ -1433,6 +1433,32 @@
     const st = getComputedStyle(els.seats[0]);
     return st.display === 'grid' || (GZNM6 && st.flexWrap === 'wrap');
   }
+  /* 我吃的牌占到第二行，头像、名字、按键那一排要往上让一行，新一局再落回来：滑过去。以前是一帧里跳过去 41 像素，牌桌上别的东西都是滑的（2026-12-27 刁钻测试第五十一轮）。
+   * 量一次排版里 is-me-spill 会摘了又加，等这一趟跑完再看到底变没变；窗口大小刚变过的不滑 */
+  function whoSlide(el) {   // 正滑着的时候量我的头像：离停下来的地方还差多少（飞进头像的猪、羊照停下来的地方飞）
+    const w = el.closest('.gz-who'), t = w ? getComputedStyle(w).transform : 'none';
+    return t && t !== 'none' ? parseFloat(t.split(',')[5]) || 0 : 0;
+  }
+  if (window.MutationObserver) {
+    let was = false, size = '';
+    const mo = new MutationObserver(() => {
+      const cl = els.table.classList, on = cl.contains('is-me-spill'), sz = window.innerWidth + 'x' + window.innerHeight, same = sz === size;
+      size = sz;
+      if (on === was) return;
+      was = on;
+      if (!same || coverOn || document.hidden || reduceMotion()) return;
+      const parts = [els.seats[0].querySelector('.gz-who'), els.play.parentElement].filter((x) => x && x.animate);
+      const top = () => parts.map((x) => x.getBoundingClientRect().top);
+      const now = top();
+      cl.toggle('is-me-spill', !on);
+      const old = top();
+      cl.toggle('is-me-spill', on);
+      mo.takeRecords();
+      parts.forEach((x, i) => { const d = old[i] - now[i]; if (Math.abs(d) > 2) x.animate([{ transform: 'translateY(' + d.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,.8,.3,1)' }); });
+      setTimeout(() => { if (rimPv) rimPv.sync(); }, 300);   // 桌沿那圈线按头像的位置画：停下来再量一次
+    });
+    mo.observe(els.table, { attributes: true, attributeFilter: ['class'] });
+  }
   function hopBand(row) {
     const el = row.children[0];
     if (!GZNM6 || meRowBelow() || el.classList.contains('gz-fan')) return;   // 只有红桃：fitFan0 自己会把红桃扇放到键右边
@@ -5713,7 +5739,7 @@
   function fxTo(el) {
     const L = els.fx.getBoundingClientRect(), r = el.getBoundingClientRect();
     const k = els.fx.offsetWidth ? L.width / els.fx.offsetWidth : 1;
-    return [(r.left + r.width / 2 - L.left - L.width / 2) / k, (r.top + r.height / 2 - L.top - L.height / 2) / k];
+    return [(r.left + r.width / 2 - L.left - L.width / 2) / k, (r.top - whoSlide(el) + r.height / 2 - L.top - L.height / 2) / k];
   }
   const seatAvatar = (w) => els.seats[w].querySelector('.gz-avatar');
   const seatScore = (w) => { const s = els.seats[w].querySelector('.gz-cap-score'); return s && s.offsetWidth && s.textContent ? s : null; };
@@ -10004,13 +10030,16 @@
   let resizeTimer = 0;
   const viewW = () => document.documentElement.clientWidth || window.innerWidth;
   const inGame = () => !!match && !coverOn;
-  const resizeNow = () => {
+  const resizeNow = (settled) => {
     if (inGame() && document.hidden) return;
     const fitOn = $('gzFit') && !$('gzFit').hidden;
     // 宽度没怎么变、牌桌也还放得下：不重算（只改高度把桌子挤出界了——比如电脑上把窗口拉矮——照样重算）
     // 例外：上次是在窗口临时变矮时把牌缩小的（微信里重进 / 收起键盘 / 小窗的一瞬间），现在窗口又高回来了——重量，不然牌一直小着
     const grewBack = squeezedH && window.innerHeight > squeezedH + 20;
-    if (inGame() && !fitOn && !grewBack && Math.abs(viewW() - sizeW) < 40 && tableFits()) { refitCaps(); return; }
+    if (inGame() && !fitOn && !grewBack && !(settled && squeezedH) && Math.abs(viewW() - sizeW) < 40 && tableFits()) { refitCaps(); return; }
+    // 先把吃的牌按现在的宽度排好再量：不然折叠屏合上、把窗口拉窄的时候，它们还按原来的宽度摊着、伸出牌桌，
+    // 量成「放不下」，牌一路缩到最小（手牌只剩六成大），之后又量着放得下，就一直小着（2026-12-27 刁钻测试第五十一轮）。缩过的，等排版稳了再量一次
+    if (inGame() && match.round) refitCaps();
     solveSize(); if (match) { renderHand(); refitCaps(); }
   };
   const onResize = () => {
@@ -10018,7 +10047,7 @@
     resizeTimer = setTimeout(() => {
       resizeNow(); refitCoach();
       // 转屏时浏览器的布局常常晚一拍才稳定，过一会儿再量一次
-      resizeTimer = setTimeout(() => { resizeNow(); refitCoach(); }, 320);
+      resizeTimer = setTimeout(() => { resizeNow(true); refitCoach(); }, 320);
     }, 80);
   };
   window.addEventListener('resize', onResize);
