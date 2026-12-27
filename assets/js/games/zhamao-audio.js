@@ -25,6 +25,25 @@
   let dormant = false;
   const away = () => dormant || (hasDom && document.hidden);
   const asleep = (a) => a && a.state !== 'running' && a.state !== 'closed';
+  /* 状态还写着 running，声音的钟却不走了（iOS 17 起的老毛病，WebKit 263627 / 276687：别的 App 抢过一下声音就会）：
+   * 停一下再开，还不走就关掉重建（2026-12-27 刁钻测试第五十二轮，拱猪一样） */
+  let clk = null, kicked = 0;   // 上次看到钟走到哪、什么时候看的；kicked：停一下再开以后还没见它走过
+  function ticking() {
+    if (!ctx || ctx.state !== 'running' || away()) { clk = null; return; }
+    const now = performance.now(), t = ctx.currentTime;
+    if (!clk || t !== clk.t) { if (clk) kicked = 0; clk = { t, at: now }; return; }
+    if (now - clk.at < 700) return;
+    clk = null;
+    const a = ctx;
+    if (kicked++) {   // 下一次点按时重建（没点过的声音 iPhone 不让出）
+      kicked = 0; ctx = null; bus = null; attached = false;
+      if (window.__zmCtx === a) window.__zmCtx = null;
+      try { a.close().catch(() => {}); } catch (_) { /* */ }
+      return;
+    }
+    setTimeout(ticking, 200); setTimeout(ticking, 1000);   // 叫了以后看它走没走
+    try { a.suspend().then(() => a.resume()).catch(() => {}); } catch (_) { /* */ }
+  }
   function ensure() {
     if (ctx && ctx.state === 'closed') { ctx = null; bus = null; attached = false; if (window.__zmCtx && window.__zmCtx.state === 'closed') window.__zmCtx = null; }
     if (ctx) { if (asleep(ctx) && !away()) ctx.resume().catch(() => {}); return ctx; }
@@ -164,6 +183,7 @@
 
   function sfx(name, delay) {
     if (!prefs.sfx || !SFX[name] || away()) return;
+    ticking();
     const a = ensure();
     if (!a) return;
     const go = () => {
@@ -233,6 +253,7 @@
   // 第一次点按：建上下文、iPhone 放空白声解锁，然后按需起音乐
   if (hasDom) {
     const unlock = () => {
+      ticking(); setTimeout(ticking, 800);
       const a = ensure();
       if (!a) return;
       try {

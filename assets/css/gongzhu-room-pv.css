@@ -93,7 +93,7 @@
 .gzr2-next .gz-btn { margin: 0; height: 44px; min-width: 0; padding: 0 18px; display: inline-flex; align-items: center; gap: 6px; }
 .gzr2-next .gz-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gzr2-next .gzr2-wait { padding: 0 14px; font-size: 15px; color: #6b645b; }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzr2-next { gap: 12px; } .gzr2-card { padding: 10px 24px 12px; } .gzr2-card b { font-size: 34px; } }
+@media (max-height: 499.9px) and (min-aspect-ratio: 1/1) { .gzr2-next { gap: 12px; } .gzr2-card { padding: 10px 24px 12px; } .gzr2-card b { font-size: 34px; } }
 
 /* gzfen（2026-12-16 已默认，?gzfen=0 回旧）：联机打牌时左上「第 N 局」后面一个小柱状图 = 点这里看分数；单机 / 大厅不显示 */
 .gz-round-fen { display: none; }
@@ -140,11 +140,11 @@
 .gzr2-on #gzSitBtn { visibility: hidden; }
 .gz-seat:not(.gz-seat-me) .gz-caps { transition: opacity 0.2s ease; }
 .gzr2-under .gz-seat:not(.gz-seat-me) .gz-caps { opacity: 0; }   /* 见 gongzhu.js barFit */
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gzrc-code b { font-size: 48px; } .gzrc-flip.is-qr .gzrc-code b { font-size: 30px; } .gzrc-inv { margin-top: 8px; } .gzrc-inv button { width: 34px; height: 34px; } .gzrc-qrbox img { width: 100px; height: 100px; } }
+@media (max-height: 499.9px) and (min-aspect-ratio: 1/1) { .gzrc-code b { font-size: 48px; } .gzrc-flip.is-qr .gzrc-code b { font-size: 30px; } .gzrc-inv { margin-top: 8px; } .gzrc-inv button { width: 34px; height: 34px; } .gzrc-qrbox img { width: 100px; height: 100px; } }
 /* 2026-12-22 开局前等人页也用这张（gongzhu.js lobbyRc）：旧名帖和「复制邀请链接」键藏起来 */
 /* 矮屏等人页（2026-12-26 刁钻测试）：小屏 iPhone 的 Safari 375×553、安卓小屏微信 360×560 上，「准备 / 离开」被挤到底下我的头像后面、根本看不见。
  * 越矮收得越紧：房号、间距先小，再矮连规则小牌下面的字也不写。电脑上窗口不高（1280×585、1024×600）时客人的两颗键也会被压住，一起收 */
-@media (max-height: 620px) and (max-width: 599px), (max-height: 620px) and (min-width: 600px) and (min-height: 481px) {
+@media (max-height: 620px) and (max-width: 599px), (max-height: 620px) and (min-width: 600px) and (min-height: 500px) {
   #gzLobby.gzrc { gap: 10px; }
   #gzLobby.gzrc .gzrc-code small { margin-bottom: 4px; }
   #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code b { font-size: 58px; }
@@ -183,12 +183,38 @@
   #gzLobby.gzrc.is-qr .gzv-rc small { opacity: 0; max-height: 0; margin: 0; overflow: hidden; pointer-events: none; }
 }
 @media (max-height: 560px) and (max-width: 599px) { #gzLobby.gzrc .gzrc-qrbox img { width: 108px; height: 108px; } #gzLobby.gzrc.is-qr .gzrc-code b { font-size: 30px; } #gzLobby.gzrc.is-qr .gzl-rules { margin-top: 2px; } }
+@media (max-height: 524px) and (max-width: 599px) { #gzLobby.gzrc .gzrc-qrbox img { width: 80px; height: 80px; } }   /* 500～520 高：「离开 / 准备」被切掉半截（2026-12-27） */
+/* 手机竖着上下分屏，只有半屏高：「离开 / 准备」在桌子正中那一格外面，要往上滑才看得到；再矮一点，两颗键盖在右边那位头像上、规则小牌盖在我头上。
+ * 房号和两颗圆键站一排（左上角也写着房号），规则小牌缩小，「离开 / 准备」站一排；再矮，中间不写房号，圆键和规则小牌挤一排。翻开二维码时只留二维码和这两颗键（2026-12-27 刁钻测试第五十七轮） */
+@media (max-height: 499.9px) and (max-width: 639px) {
+  #gzLobby.gzrc:not([hidden]) { display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 100%; gap: 7px; overflow: visible; }
+  #gzLobby.gzrc .gzrc-flip:not(.is-qr) { flex-direction: row; gap: 12px; }
+  #gzLobby.gzrc .gzrc-code small, #gzLobby.gzrc.is-qr .gzrc-code, #gzLobby.gzrc.is-qr .gzl-rules { display: none; }
+  #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code b { font-size: 30px; letter-spacing: 0.08em; text-indent: 0; }
+  #gzLobby.gzrc .gzrc-swap { width: 78px; }
+  #gzLobby.gzrc .gzrc-inv { margin-top: 0; gap: 10px; }
+  #gzLobby.gzrc .gzrc-inv button { width: 34px; height: 34px; }
+  #gzLobby.gzrc .gzrc-qrbox { margin-top: 0; padding: 5px; }
+  #gzLobby.gzrc .gzrc-qrbox img { width: 84px; height: 84px; }
+  #gzLobby.gzrc .gzl-rules { margin: 0 auto; }
+  #gzLobby.gzrc .gz-lobby-links { flex-wrap: nowrap; gap: 8px; }
+  #gzLobby.gzrc .gz-lobby-links .gz-btn { min-width: 0; height: 36px; padding: 0 14px; }
+}
+@media (max-height: 499.9px) and (max-width: 639px) { .gz-app.is-lobby .gz-seat-top { justify-content: center; padding-left: 0; } .is-lobby .gz-seat-top .gz-lobby-seat { position: relative; } .is-lobby .gz-seat-top .gz-lobby-seat .gz-tag { position: absolute; left: calc(50% + 20px); top: 12px; } }   /* 对家的「房主」签放头像右边，不另占一行 */
+@media (max-height: 410px) and (max-width: 639px) { #gzLobby.gzrc { gap: 5px; } #gzLobby.gzrc .gzv-mc { zoom: 0.8; } }
+@media (max-height: 370px) and (max-width: 639px) { #gzLobby.gzrc .gzrc-qrbox img { width: 70px; height: 70px; } }
+@media (max-height: 355px) and (max-width: 639px) {
+  #gzLobby.gzrc:not([hidden]) { flex-flow: row wrap; justify-content: center; gap: 7px 10px; }
+  #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code { display: none; }
+  #gzLobby.gzrc .gzl-rules { margin: 0; gap: 6px; }
+  #gzLobby.gzrc > .gz-lobby-links { flex: 0 0 100%; } #gzLobby.gzrc.is-qr > .gz-lobby-links { display: none; }
+}
 /* 电脑上窗口不高（1366×650、1280×585、1024×600）时翻开二维码也一样：码照样大，规则那排先收起来，再矮连「房间号」小字也收，合上就回来（2026-12-26 刁钻测试） */
-@media (max-height: 740px) and (min-width: 600px) and (min-height: 481px) {
+@media (max-height: 740px) and (min-width: 600px) and (min-height: 500px) {
   #gzLobby.gzrc .gzl-rules { max-height: 96px; transition: max-height 0.42s cubic-bezier(.3, .7, .2, 1), margin 0.42s cubic-bezier(.3, .7, .2, 1), opacity 0.2s ease, visibility 0.42s; }
   #gzLobby.gzrc.is-qr .gzl-rules { max-height: 0; margin: -8px auto 0; opacity: 0; visibility: hidden; }
 }
-@media (max-height: 620px) and (min-width: 600px) and (min-height: 481px) { #gzLobby.gzrc.is-qr .gzrc-code small { max-height: 0; margin: 0; opacity: 0; } }
+@media (max-height: 620px) and (min-width: 600px) and (min-height: 500px) { #gzLobby.gzrc.is-qr .gzrc-code small { max-height: 0; margin: 0; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #gzLobby.gzrc, #gzLobby.gzrc .gzl-rules, #gzLobby.gzrc .gzrc-code small, #gzLobby.gzrc .gzv-rc small { transition: none; } }
 #gzLobby.gzrc > .gz-lobby-code, #gzLobby.gzrc [data-lb="copy-link"] { display: none !important; }
 #gzLobby.gzrc > .gz-lobby-links:not(:has(> :not([hidden]):not([data-lb="copy-link"]))) { display: none; }

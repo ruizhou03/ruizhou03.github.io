@@ -735,7 +735,8 @@
       setTimeout(() => { if (game && !document.hidden) { solveSize(); placeStage(); } }, 450);
     }, 300);
   }
-  const LANDSCAPE_SHORT = window.matchMedia('(orientation: landscape) and (max-height: 540px)');   // 和 CSS 里横屏那段用同一个条件
+  const LANDSCAPE_SHORT = window.matchMedia('(orientation: landscape) and (max-height: 540px), (max-height: 429.9px)');   // 和 zhamao.css 里牌桌横着排那段用同一个条件（手机上下分屏也算）
+  const SPLIT = window.matchMedia('(max-width: 539.9px) and (max-height: 429.9px)');   // 手机竖着上下分屏：桌子照横屏排，两颗键和手牌各占一行（zhamao.css 里同一个条件）
   function solveSize() {
     sizeW = viewW();
     if (ZMSIZE) { noteTall(); squeezed = typingNow() || innerHeight < tallH - 100; }
@@ -746,8 +747,8 @@
       /* 手机横屏（2026-11-15 用户：横屏是必须设计的比例）：顶上一行 = 标题 + 对手 + 工具，底下一行 = 我 + 手牌 + 按钮，中间整块给桌子；
        * 卡牌大小按「底下手牌一行 + 桌子里牌堆那张」两份高度分 */
       const fixed = (40 + 44) + 22 + 26 + 16;   // 顶行（头像 + 名字）+ 手牌上下留白 + 牌堆下的张数 + 边框
-      u = Math.min(W / 9, (H - fixed) / 3.7, 76);
-      u = Math.max(40, Math.floor(u));
+      u = SPLIT.matches ? Math.min(W / 7, (H - fixed - 44) / 3.7) : Math.min(W / 9, (H - fixed) / 3.7, 76);   // 44：分屏时两颗键多占的那一行
+      u = Math.max(SPLIT.matches ? 34 : 40, Math.floor(u));
     } else {
       const av = W < 500 ? 46 : 54;
       const fixed = 50 + (av + 50) + 66 + 26 + 40;
@@ -841,7 +842,7 @@
     const landLow = land ? Math.max(...['.zm-topleft', '.zm-tools'].map((q) => { const e = els.table.querySelector(q); return e ? e.getBoundingClientRect().bottom : 0; })) : 0;
     /* 横屏 7 人起（2026-11-19 用户挑丙）：顶边那一排整个沉到标题行下面，顶边就能用满整个宽度——不然顶边挤 4–6 家只能坐在标题和工具键中间那段，
      * 相邻两家中间露出的灯带只剩二十几像素，指向隔壁那家时那截亮金线看不清。6 人及以下顶边不挤，照旧骑在线上（给桌子中间多留点高度） */
-    const sink = land && n - 1 >= 6;
+    let sink = land && n - 1 >= 6;
     const mb = land ? els.center.getBoundingClientRect() : mebar.getBoundingClientRect();
     const avMe = parseFloat(getComputedStyle(els.me).getPropertyValue('--av')) || 46;
     const y1 = Math.round((land ? mb.bottom : mb.top) - tb.top + 2);
@@ -890,6 +891,8 @@
       if (more && gapOf(more, g) > gapOf(sp, g)) sp = more;
       if (av === 28 || gapOf(sp, g) - 26 >= av) break;
     }
+    // 手机上下分屏：窗口窄，左上的余额和右上的键中间只剩一小段，顶边坐两家以上就挤成一团 → 也沉到下面，用满整个宽度（2026-12-27 刁钻测试第五十一轮）
+    if (SPLIT.matches && !sink && sp && sp.t > 1) { sink = true; for (av = avMax; av > 28; av -= 2) { const g = geo(); if (gapOf(sp, g) - 26 >= av) break; } geo(); }
     const L = segs.reduce((a, s) => a + s.len, 0), gap = L / Math.max(1, others);
     const pos = {};
     if (sp) {
@@ -1882,7 +1885,7 @@
       }
       return;
     }
-    const landed = fresh && kind === 'hat' && game && game.hatLand === +(av.closest('.zm-seat') || {}).dataset?.seat;
+    const landed = fresh && kind === 'hat' && game && game.hatLand === +((av.closest('.zm-seat') || {}).dataset || {}).seat;
     if (landed) game.hatLand = -1;
     if (fresh) {
       m.innerHTML = '<i>' + ART.PROPS.pot + '</i><b></b>';
@@ -5977,7 +5980,8 @@
     if (i < 0 || selected.length !== 2) {
       // 同种的挑离它最近的那张（手里三张奶牛猫时抬相邻的，不跨过中间那张）
       const at = hand.indexOf(id), near = (xs) => xs.sort((x, y) => Math.abs(hand.indexOf(x) - at) - Math.abs(hand.indexOf(y) - at))[0];
-      const mate = near(hand.filter((x) => x !== id && R.KIND_OF[x] === R.KIND_OF[id])) ?? hand.find((x) => x !== id && R.savePairOk(hand, [id, x]));
+      const twin = near(hand.filter((x) => x !== id && R.KIND_OF[x] === R.KIND_OF[id]));
+      const mate = twin == null ? hand.find((x) => x !== id && R.savePairOk(hand, [id, x])) : twin;
       selected = mate != null ? [id, mate] : [id];
     }
     snd('tap');
@@ -7970,6 +7974,7 @@
     if (game && game.state) return U();   // 对局里：就用桌上现在的
     const W = Math.round(els.app.clientWidth || innerWidth), H = Math.round(els.app.clientHeight || innerHeight);
     const tw = W - 24, th = H - 56;
+    if (SPLIT.matches) return Math.max(34, Math.floor(Math.min(tw / 7, (th - 174) / 3.7)));
     if (LANDSCAPE_SHORT.matches) return Math.max(40, Math.floor(Math.min(tw / 9, (th - 130) / 3.7, 76)));
     const av = tw < 500 ? 46 : 54;
     return Math.max(46, Math.floor(Math.min(tw / 5.5, (th - (50 + av + 50 + 66 + 26 + 40)) / 3.4, 98)));
@@ -7979,7 +7984,7 @@
     const { hu, pu } = dim(sz), big = dim('l'), f = (x) => x.toFixed(1) + 'px';
     const W = Math.round(els.app.clientWidth || innerWidth);
     // 手牌：横屏手牌一行两边让出头像和按钮；竖屏占满底边
-    const hw = LANDSCAPE_SHORT.matches ? W * 0.62 : W - 8, n = 7;
+    const hw = LANDSCAPE_SHORT.matches && !SPLIT.matches ? W * 0.62 : W - 8, n = 7;
     let gap = 6;
     if (n * hu + (n - 1) * gap > hw) gap = (hw - hu) / (n - 1) - hu;
     const cw = (k, w, extra) => cardHtml(k, '', '--cw:' + f(w) + (extra || ''));
@@ -8483,7 +8488,12 @@
       avatar: (l) => (inLobby() ? lobbyEl.querySelector('.zm-lseat[data-seat="' + lobbySrv(l) + '"] .av') : avEl(l)),
       name: (l) => (inLobby() ? (lobbyPlayer(l) || {}).nick || '' : nameOf(l)),
       label: (l) => { const a = inLobby() ? null : seatEl(l); return a && a.querySelector('.zm-name'); },   // 往下的聊天气泡放到名字下面
-      canSend: socialOk,
+      canSend() {   // 被禁言了服务器不收：先说一声，别只在自己屏幕上演一遍（照拱猪，2026-12-27 刁钻测试第五十九轮）
+        if (!socialOk()) return false;
+        const me = online && online.st && (inLobby() || (game && game.online)) ? myPlayer() : null;
+        if (me && me.muted) { toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); return false; }
+        return true;
+      },
       // 联机：我发的本机先画，同时发给服务器（座位换成服务器座位号）；别人的跟长轮询来（onFx）
       send(ev) {
         if (inLobby() && ev.kind === 'chat') { emoteSend(online, { text: ev.text }).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); }); return; }
@@ -9056,7 +9066,7 @@
    * 横屏（矮）改成从右边滑出的抽屉（2026-11-18 用户在 原地换栏 / 右侧抽屉 / 居中两栏 里挑了抽屉） */
   const sheetMask = $('zmSoloSheet'), sheets = { solo: sheetMask.querySelector('[data-sheet="solo"]'), online: sheetMask.querySelector('[data-sheet="online"]') };
   let sheet = sheets.solo;
-  const isLand = () => matchMedia('(orientation: landscape) and (max-height: 540px)').matches;
+  const isLand = () => matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 540px)').matches;
   // 设置单从哪儿进出：竖屏从底下，横屏抽屉从右边
   const sheetOff = () => (isLand() ? 'translateX(100%)' : 'translateY(100%)');
   /* 2026-11-19 用户：点过单机、收起后再点联机，有时弹出来的还是单机 / 什么都不弹。根子：单机、联机共用一层遮罩，
@@ -9706,7 +9716,7 @@
       if (i === 0 && !o.hideHand) { hands.push(o.hand.slice()); continue; }
       const h = i === 0 ? [] : o.handKnown[i].slice();
       if (o.startDefuse && !h.some((id) => K[id] === R.DEFUSE)) { const d = take((id) => K[id] === R.DEFUSE); if (d != null) h.push(d); }
-      while (h.length < o.counts[i]) { const x = take((id) => K[id] !== R.BOOM && K[id] !== R.DEFUSE) ?? take((id) => K[id] !== R.BOOM); if (x == null) break; h.push(x); }
+      while (h.length < o.counts[i]) { let x = take((id) => K[id] !== R.BOOM && K[id] !== R.DEFUSE); if (x == null) x = take((id) => K[id] !== R.BOOM); if (x == null) break; h.push(x); }
       hands.push(R.sortHand(h));
     }
     const deck = Array(o.deckSize).fill(null);
@@ -10107,10 +10117,18 @@
     snd('flip');
   }
   // 观战时点一家：坐到他身后（出局的人点自己头像回到自己座位）
-  function onlineView(srvSeat) {
-    if (!online || online.viewing) return;
-    online.viewing = true;
-    onlineAct('view', { seat: srvSeat }).finally(() => { if (online) online.viewing = false; });
+  function onlineView(srvSeat, own) {   // own = 他出局了，页面自己换一家看（不是人点的）
+    const my = online;
+    if (!my) return;
+    // 上一次还没换过去又点了一家：记着，换完接着换，最后点的算数（2026-12-27 刁钻测试第五十七轮）
+    if (my.viewing) { if (!own) my.viewWant = srvSeat; return; }
+    my.viewing = true;
+    onlineAct('view', { seat: srvSeat }).finally(() => {
+      my.viewing = false;
+      const want = my.viewWant;
+      my.viewWant = null;
+      if (online === my && want != null && game && game.online && online.base !== want) onlineView(want);
+    });
   }
   // 看不到被看那家的手牌时，手牌那一栏写一句为什么
   function watchNote() {
@@ -10177,6 +10195,7 @@
     if (g.over) { readyPaint(); nextPaint(); checkShort(st); }
     syncNoHelp(g);
     syncOnlinePause(g);
+    if (prev && prev.hostId !== st.hostId) { refreshTools(); rankHost(); }   // 局中换了房主：暂停键马上归新房主，不等下一次出牌
     syncRoles(g);
     if (editing.on || editing.flip) { renderDir(); afterEditRender('table'); }
     if (editing.on && editing.where === 'table' && !g.over) exitEdit();
@@ -10206,14 +10225,14 @@
   }
   /* 比服务器慢太多（断网一阵、手机锁了屏再回来）：不再一步步补放，直接按快照画到现在（2026-12-27 刁钻测试第五十五轮，照拱猪 farBehind：
    * 以前最多补放一百多条、一两分钟，这期间轮到我了也点不动，钟走完就被代打）。估法和服务器一样：剩下的全放完要比它估的 animUntil 晚 4 秒以上、
-   * 而且攒了 6 步以上才算；慢一点点的照旧快档追。服务器一口气打完的（真人都出局 / 都托管）animUntil 本来就排在后面，照常放。
-   * 刚从后台回来的 5 秒里不看时间，攒了 6 步以上就跳 */
+   * 而且攒了 4 步以上才算（原来 7 步：一步要放一两秒，锁屏回来正好问我要不要作废，补放完窗口已经关了，第五十六轮）；慢一点点的照旧快档追。服务器一口气打完的（真人都出局 / 都托管）animUntil 本来就排在后面，照常放。
+   * 刚从后台回来的 5 秒里不看时间，攒了 4 步以上就跳 */
   const STEP_MS = { deal: 4200, play: 700, nope: 950, resolve: 400, turn: 350, shuffle: 1700, future: 1900, alter: 900, altered: 900,
     askGive: 300, give: 950, askSteal: 300, steal: 1800, swap: 1700, take: 1200, miss: 1200, pick: 1000, draw: 850, boom: 1800, defuse: 1900,
     insert: 1600, out: 2100, flux: 5300, nine: 2400, role: 1800, askRescue: 500, noRescue: 500 };   // = zircon-urge lib/zhamao-room.js 的 ANIM
   let hidAt = 0, backAt = -1e9;   // 什么时候切走的 / 离开 3 秒以上后什么时候回来的
   function farBehind(g) {
-    if (online.queue.length <= 6 || !g.animUntil) return false;
+    if (online.queue.length <= 3 || !g.animUntil) return false;
     if (performance.now() - backAt < 5000) return true;
     if (game.dealing || g.paused) return false;
     const left = online.queue.reduce((a, grp) => a + (grp[0].bot ? 800 : 0) + grp.reduce((x, e) => x + (STEP_MS[e.t] || 0), 0), 0);
@@ -10403,10 +10422,15 @@
   const pauseShown = () => !els.mask.hidden && els.dialog.classList.contains('is-online-pause');
   function syncOnlinePause(g) {
     if (!game || !game.online || !g) return;
-    const on = !!g.paused && !g.over;
-    if (on === !!online.pausedAt) return;
+    const on = !!g.paused && !g.over, hid = online.st.hostId;
+    if (on === !!online.pausedAt) {
+      // 暂停着房主掉线、换了人：暂停页照新房主重画。以前接手的人那儿没有「继续」，整桌停到他刷新为止（2026-12-27 刁钻测试第五十八轮）
+      if (on && online.pauseHost !== hid) { online.pauseHost = hid; if (pauseShown()) showOnlinePause(); refreshTools(); }
+      return;
+    }
     if (on) {
       online.pausedAt = performance.now();
+      online.pauseHost = hid;
       clearTimeout(reactAuto);
       pauseClock(true);
       els.nopeBtn.querySelectorAll('.zm-nope-ring').forEach((r) => r.getAnimations().forEach((a) => a.pause()));   // 方形导火索读的就是这个钟：一起停
@@ -10466,15 +10490,15 @@
       // 组队：先坐到自己还活着的队友身后（出局的人能看队友的牌）
       const tm = g.st.teams, mine0 = online.st.mySeat >= 0 ? online.st.mySeat : online.base;
       const pick = tm ? Array.from({ length: online.n - 1 }, (_, k) => (online.base + k + 1) % online.n).find((j) => g.st.alive[j] && tm[j] === tm[mine0]) : undefined;
-      if (pick != null) onlineView(pick);
-      else for (let k = 1; k < online.n; k++) { const j = (online.base + k) % online.n; if (g.st.alive[j]) { onlineView(j); break; } }
+      if (pick != null) onlineView(pick, true);
+      else for (let k = 1; k < online.n; k++) { const j = (online.base + k) % online.n; if (g.st.alive[j]) { onlineView(j, true); break; } }
     }
     // 组队：我刚出局（还坐在自己的空座位上）→ 这局第一次自动坐到还活着的队友身后（出局的人能看队友的牌）；之后想换人照常点小头像
     if (!game.spectator && g.st.teams && online.st.mySeat >= 0 && online.base === online.st.mySeat && g.st.alive && !g.st.alive[online.st.mySeat] && game.mateAuto !== g.matchNo) {
       game.mateAuto = g.matchNo;
       const tm = g.st.teams, me0 = online.st.mySeat;
       const pick = Array.from({ length: online.n - 1 }, (_, k) => (me0 + k + 1) % online.n).find((j) => g.st.alive[j] && tm[j] === tm[me0]);
-      if (pick != null) onlineView(pick);
+      if (pick != null) onlineView(pick, true);
     }
     guideOnline();   // 实战里的引导：只盖一层，不拦下面的流程
     const mine = !!g.myCall && !autopilot && !game.spectator;
@@ -10912,7 +10936,7 @@
       rankPages(teamW ? teamRankHtml(order, teamW, !spec && order.slice(0, teamW).indexOf(meL) >= 0) + (WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : '') : podiumHtml(items, WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : ''), rec, face) +
       '<div class="zm-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-leave>' + T('ui.leaveRoom', '离开房间') + '</button>' + (host ? '<button type="button" class="zm-btn" data-again>' + T('ui.room.backShort', '回房间') + '</button>' : '') + (readyPhaseOk(st) ? readyBtnHtml(st, true) : '<button type="button" class="zm-btn zm-btn-primary zm-ready is-rank" data-next data-focus hidden><span class="zm-ready-t"></span></button>') + '</div>', (d) => {
       d.classList.add('zm-rk-dlg');
-      if (online.rankHeld) setTimeout(rankBackBtn, 0);
+      if (online.rankHeld) setTimeout(() => rankBackBtn(), 0);
       if (!teamW) { d.classList.add('is-podium'); animPodium(d); }
       wireRankPages(d);
       readyPaint();
@@ -10920,7 +10944,7 @@
       if (WAL && !ONLINE_FREE) { const mi = teamW ? -1 : items.findIndex((x) => x.me); WAL.fillOnline(d, !spec && g.pay ? Object.assign({}, g.pay, mi >= 0 ? { rank: mi + 1 } : {}) : null, game); }
       d.querySelector('[data-leave]').addEventListener('click', () => { closeDialog(); leaveOnline(true); });
       const a = d.querySelector('[data-again]');
-      if (a) a.addEventListener('click', () => { a.disabled = true; if (online && online.rankHeld) { rankRelease(); return; } rankMine = true; onlineAct('rematch').then((r) => { rankMine = false; if (!r) a.disabled = false; }); });
+      if (a) a.addEventListener('click', () => rankAgain(a));
       const nx = d.querySelector('[data-ready]');
       if (nx && WAL && WAL.costTag && g.pay && !g.pay.refund && !spec && !ONLINE_FREE) WAL.costTag(nx, g.pay.price);   // 2026-11-24 用户：「下一局」也要看得出花多少（同一桌同样的门票）——现在挂在「准备」上
       const nb = d.querySelector('[data-next]');
@@ -10928,8 +10952,30 @@
       nextPaint();
       if (nx) nx.addEventListener('click', () => readyToggle(nx));   // 房主已经回了房间也一样：在结算页上准备 / 取消，想去房间页点「回房间」
       const ed = d.querySelector('[data-edit]');
-      if (ed) ed.addEventListener('click', () => { closeDialog(); enterEdit('table'); });
+      if (ed) ed.addEventListener('click', rankEdit);
     });
+  }
+  function rankAgain(a) {
+    a.disabled = true;
+    if (online && online.rankHeld) { rankRelease(); return; }
+    rankMine = true;
+    onlineAct('rematch').then((r) => { rankMine = false; if (!r) a.disabled = false; });
+  }
+  function rankEdit() { closeDialog(); enterEdit('table'); }
+  /* 排行榜开着时换了房主（原房主掉线满一分钟）：「回房间」和右上角的调座位跟着归新房主，领奖台不重放（2026-12-27 刁钻测试第五十九轮）。
+   * 以前接手的人没有「回房间」，改不了规则、加不了机器猫，要刷新才有；原房主回来还留着这两颗，点了才说「只有房主能这么做」 */
+  function rankHost() {
+    const d = els.dialog, acts = !els.mask.hidden && !online.rankHeld && d.classList.contains('zm-rk-dlg') && d.querySelector('.zm-actions');
+    if (!acts) return;
+    const host = isHost(), a = acts.querySelector('[data-again]'), ed = d.querySelector('[data-edit]');
+    if (!host) { if (a) a.remove(); if (ed) ed.remove(); return; }
+    if (!a) rankBackBtn(rankAgain);
+    if (!ed) {
+      const b = document.createElement('button'), t = T('ui.host.edit', '调座位 / 请人离开');
+      b.type = 'button'; b.className = 'zm-icbtn zm-rank-edit is-corner'; b.dataset.edit = ''; b.title = t; b.setAttribute('aria-label', t); b.innerHTML = HOST_IC.swap;
+      b.addEventListener('click', rankEdit);
+      d.prepend(b);
+    }
   }
   /* 两局之间等还在看结算的人（F3b，2026-12-26 照拱猪 12-25「队友正看着复盘，被我一点准备下一局关掉了」）：
    * 房主点「回房间」，以前所有人的排行榜（连同还在放的皇冠彩纸）当场被收掉、换成房间页。现在只有房主自己回去；
@@ -10967,12 +11013,12 @@
     return true;
   }
   // 房主回了房间、我还在结算页：多一颗「回房间」（同房主那颗），点了去房间页；准备 / 取消照旧在这页点
-  function rankBackBtn() {
+  function rankBackBtn(go) {
     const acts = !els.mask.hidden && els.dialog.classList.contains('zm-rk-dlg') && els.dialog.querySelector('.zm-actions');
     if (!acts || acts.querySelector('[data-again]')) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'zm-btn'; b.dataset.again = ''; b.textContent = T('ui.room.backShort', '回房间');
-    b.addEventListener('click', rankRelease);
+    b.addEventListener('click', () => (go || rankRelease)(b));
     const lv = acts.querySelector('[data-leave]');
     if (lv) lv.after(b); else acts.prepend(b);
     if (!fx.reduce()) b.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
@@ -11137,6 +11183,7 @@
       if (r.serverNow && performance.now() - me.t0 < 3000) setSkew(o, r.serverNow, performance.now() - me.t0);
       o.pingMiss = 0;
       if (o.pingVeil) { o.pingVeil = false; if (!(o.pollFails >= 2)) netVeil(false); }
+      pollWake();
       if (r.v != null) pollStalled(r.v);
     });
     pollStalled(null);
@@ -11411,6 +11458,11 @@
     const age = performance.now() - pr.t0;
     if ((v != null && v > pr.since && age > STALL_MIN_MS) || age > POLL_GIVEUP_MS) { online.stallMs = age; pr.ctl.abort(); }
   }
+  /* 连不上时等一会儿再问；网回来了 / 切回这一页 / 对时通了就别等了，马上问（2026-12-27 刁钻测试第五十六轮：
+   * 断久了隔 8 秒才问一次，网早就好了，画面还要干等几秒，正问我的那几秒就过去了） */
+  const pollNap = (my, ms) => new Promise((r) => { const t = setTimeout(done, ms); function done() { clearTimeout(t); my.wake = null; r(); } my.wake = done; });
+  const pollWake = () => { const my = !document.hidden && online && online.poll; if (my && my.wake) my.wake(); };
+  window.addEventListener('online', pollWake); document.addEventListener('visibilitychange', pollWake);
   async function pollLoop() {
     const my = { abort: false };
     online.poll = my;
@@ -11434,7 +11486,7 @@
         if (movedAway(err)) { tellMoved(); return; }
         fails++; online.pollFails = fails;
         if (fails === 2) netVeil(true);   // 2026-12-01：不冒黑胶囊，桌心一只机器猫找信号；连回来自己收
-        await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
+        await pollNap(my, Math.min(8000, 800 * fails));
       }
     }
   }
@@ -11571,7 +11623,8 @@
     return (await copyRaw(url)) ? 'copied' : 'fail';
   }
   async function copyRaw(url) {   // 复制成了没有
-    try { await navigator.clipboard.writeText(url); return true; } catch (_) { /* 往下试 */ }
+    // 有的内置浏览器问了不答（既不成也不报错）：等 1 秒就换老办法，不然点了一直没反应（2026-12-27 刁钻测试第五十二轮）
+    try { await Promise.race([navigator.clipboard.writeText(url), new Promise((_, no) => setTimeout(no, 1000))]); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = url; ta.setAttribute('readonly', '');
     ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
@@ -11969,7 +12022,7 @@
     lobbyCtr = { code: st.code, by: ctrP ? ctrP.id : '' };
     // 二维码打开时要放得下：桌沿里头矮（小屏手机、矮窗口的电脑）先把码缩一点，缩到 116 还不够就让规则牌先收起来——以前码顶到上面那排座位底下，名字盖在码上，扫不出来
     const midH = geo.y1 - geo.y0 - geo.padT - geo.padB, qrRoom = midH - (geo.small ? 142 : 159), qrAway = lobbyQr && !geo.land && qrRoom < 116;
-    const qrPx = qrAway ? Math.max(96, Math.min(148, midH - 66)) : Math.min(148, qrRoom);
+    const qrPx = geo.low ? Math.max(96, Math.min(148, midH - 14)) : qrAway ? Math.max(96, Math.min(148, midH - 72)) : Math.min(148, qrRoom);   // low：码底下那行房间号不写，全留给码
     const mid = '<div class="zm-lt-flip"' + (lobbyQr && !geo.land ? ' style="--qr:' + Math.round(qrPx) + 'px"' : '') + '>' + (lobbyQr
         ? '<button type="button" class="zm-lt-qr" data-l="qr" aria-label="' + T('lobby.qr', '二维码') + '"><span class="zm-lobby-qr" data-qr></span><b>' + esc(st.code) + '</b></button>'
         : '<div class="zm-lt-code"><small>' + T('ui.roomCode', '房间号') + '</small><b>' + esc(st.code) + '</b></div>' +
@@ -11984,6 +12037,7 @@
     lobbyEl.classList.toggle('is-tight', !!spots.tight);
     lobbyEl.classList.toggle('is-nar', geo.nar);
     lobbyEl.classList.toggle('is-xs', geo.xs);
+    lobbyEl.classList.toggle('is-low', geo.low);
     const flipping = editing.flip && editing.flip.where === 'lobby';
     // 画之前每个人在哪（按节点上记的人认：这时 online.st 已经是新状态，不能拿它去对旧节点）
     const before = !flipping && lobbyEl.firstChild ? (() => { const o = {}; lobbyEl.querySelectorAll('.zm-lseat[data-pid]:not([hidden]) .av').forEach((a) => { o[a.parentNode.dataset.pid] = a.getBoundingClientRect(); }); return o; })() : null;
@@ -12120,12 +12174,15 @@
   let lobbyProbe = null;
   function lobbyGeo() {
     if (!lobbyProbe) { lobbyProbe = document.createElement('i'); lobbyProbe.className = 'zm-lt-probe'; lobbyEl.parentNode.appendChild(lobbyProbe); }
-    const W = lobbyEl.clientWidth, H = lobbyEl.clientHeight, land = LANDSCAPE_SHORT.matches;
+    const W = lobbyEl.clientWidth, H = lobbyEl.clientHeight, land = LANDSCAPE_SHORT.matches && W >= 540;   // 又窄又矮的（手机上下分屏）照竖屏摆：横屏那种规则牌摆在房间号右边，这么窄放不下
     const sT = lobbyProbe.offsetTop || 0, sB = lobbyProbe.offsetHeight || 0;
     const av = 44, inset = Math.max(RING_M, Math.round(av / 2 + 20));
     const x0 = land ? Math.max(inset, 40) : inset, x1 = W - x0;
-    const y0 = sT + (land ? 50 : 51 + av / 2 + 8), y1 = land ? H - sB - 118 : H - sB - 128 - 62;
-    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), nar: !land && W < 380, xs: !land && W < 350, padX: land ? 60 : 48, padT: land ? 44 : 30, padB: land ? 12 : 34 };
+    /* 竖屏底下那 128 是给开局道具留的，桌沿里头至少要 280 高才摆得下房间号和规则牌：窗口矮就先从这 128 里让（2026-12-27 刁钻测试第五十一轮，手机上下分屏）。
+     * 让完还不够高的（low）：房间号和两颗圆钮并成一排 */
+    const free = H - sB - 62 - (sT + 51 + av / 2 + 8), low = !land && free < 265;
+    const y0 = sT + (land ? 50 : 51 + av / 2 + (low ? 2 : 8)), y1 = land ? H - sB - 118 : H - sB - 62 - Math.max(low ? 2 : 6, Math.min(128, free - 280));
+    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), nar: !land && W < 380, xs: !land && W < 350, low, padX: land ? 60 : 48, padT: land ? 44 : low ? 40 : 30, padB: land ? 12 : low ? 28 : 34 };
   }
   // n 个座位（第 0 个是我）在桌沿上的位置：别人从右下起逆时针绕一圈——右边自下而上、顶边自右向左、左边自上而下（出牌顺序，同对局）
   function lobbySpots(n, g) {
@@ -12137,7 +12194,7 @@
     const tMin = others % 2 ? 1 : Math.min(2, others);
     if (t < tMin) { t = tMin; s = (others - t) / 2; }
     if (t && top / t < 52) { out.tight = true; cm = RING_R + 14; top = Math.max(0, g.x1 - g.x0 - 2 * cm); side = Math.max(0, g.y1 - g.y0 - 2 * cm); }
-    while (out.tight && t > 2 && top / t < 46 && side / (s + 1) >= 71) { s++; t -= 2; }   // 320 宽坐满九个人：顶上四家只隔 39，名字全压在一起——两边放得下就各多坐一家
+    while (out.tight && t > 2 && top / t < 46 && side / (s + 1) >= (g.low ? 45 : 71)) { s++; t -= 2; }   // 320 宽坐满九个人：顶上四家只隔 39，名字全压在一起——两边放得下就各多坐一家
     const wTop = t > 1 ? Math.min(84, Math.floor(top / t) - 3) : 84;
     const R1 = (v) => Math.round(v * 10) / 10;
     for (let i = 0; i < s; i++) out.push({ x: g.x1, y: R1(g.y1 - cm - side * (i + 0.5) / s), e: 'v' });
@@ -12183,6 +12240,7 @@
     const title = () => modeName(cur.rules.mode) + ' · ' + T('ui.rules.edit', '规则');
     openDialog('<div class="zr-dlg" data-rules-root>' + rulePageHtml(title(), cur.rules, cur.ts, host, false, true) + '</div>', (d) => {
       d.classList.add('zs', 'zs-b', 'is-rulepg');
+      if (host) d.classList.add('is-hostdlg');
       const root = d.querySelector('[data-rules-root]');
       // 没存上（重发了几秒还是没送到）：卡片上改回房间现在的规则，别让房主以为改好了（2026-12-27 刁钻测试第四十九轮）
       let missed = false;
@@ -12266,6 +12324,8 @@
   let seatDlg = null;
   function dlgOn(d, p) { d.classList.add('is-pdlg'); seatDlg = { id: p.id, seat: p.seat, bot: !!p.isAi }; }
   function dlgFollow(st) {
+    // 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮）
+    if (st.hostId !== st.me && !els.mask.hidden && els.dialog.matches('.is-pdlg, .is-hostdlg')) { seatDlg = null; closeDialog(); return; }
     if (!seatDlg || els.mask.hidden || !els.dialog.classList.contains('is-pdlg')) { if (seatDlg && !els.dialog.classList.contains('is-pdlg')) seatDlg = null; return; }
     const now = (st.players || []).find((x) => x.id === seatDlg.id && !x.left);
     if (!now || (seatDlg.bot && now.seat !== seatDlg.seat)) { seatDlg = null; closeDialog(); }
@@ -12792,7 +12852,7 @@
   });
   window.addEventListener('resize', recheckSize);
   window.addEventListener('resize', () => { if (game) { game.watchOrd = null; fitWatchRow(); } });   // 转屏 / 拉窗口：观战小头像跟着重新分行
-  if (LANDSCAPE_SHORT.addEventListener) LANDSCAPE_SHORT.addEventListener('change', () => { sizeW = 0; recheckSize(); });   // 横竖屏切换：一定重算（不管宽度差多少）
+  if (LANDSCAPE_SHORT.addEventListener) [LANDSCAPE_SHORT, SPLIT].forEach((q) => q.addEventListener('change', () => { sizeW = 0; recheckSize(); }));   // 横竖屏切换：一定重算（不管宽度差多少）
   refreshSoundBtn();
   initSocial();
   if (WAL) WAL.mountChip(els.cover);   // 主菜单左上角：小鱼干余额，点了去猫咪档案

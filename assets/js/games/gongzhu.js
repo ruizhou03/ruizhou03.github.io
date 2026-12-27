@@ -1149,12 +1149,13 @@
   const spare = (on) => {   // 组队那几行样式在 gongzhu-team-pv.js，中间留得少一点
     for (const [k, v] of [['--midgap', window.innerHeight > 520 ? '40px' : ''], ['--midgap-tm', '22px']]) if (on && v) els.table.style.setProperty(k, v); else els.table.style.removeProperty(k);
   };
+  const LOW_H = 500;   // 比这还矮的窗口（手机上下分屏）：不管宽和高谁大，左右两家都排在两边。和 gongzhu.css「竖屏 / 窄屏」那条线要一样
   function solveSize(quiet, tight) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）；tight：一局打到一半，那一截已经让出去了，不再多留
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
     const w = els.table.clientWidth - 20;
     const h = window.innerHeight;
-    const portrait = h > window.innerWidth;
+    const portrait = h > window.innerWidth && h >= LOW_H;
     // 竖屏手牌叠得紧一点，换更大的牌面
     const byW = w / (12 * (portrait ? 0.5 : 0.6) + 1 + 0.5);
     const byH = portrait ? h / 8.4 : h / 6.6;
@@ -1185,11 +1186,12 @@
   // 教程另外要给讲解留地方：手机上下分屏那么宽、又比宽还矮的窗口，牌局能打，讲解却只能叠在头像和牌上，看不清（2026-12-27 刁钻测试第五十五轮）
   function tutSmall() {
     const w = window.innerWidth, h = window.innerHeight;
-    return !!match && !!match.tutorial && !coverOn && w < 480 && h < 420 && w > h;
+    return !!match && !!match.tutorial && !coverOn && w < 480 && h < 430;
   }
   // 牌缩到最小还放不下：手牌只切掉一条边、照样看得清点得准的不拦，掉出去小半张（三成）才算放不下。已经盖着提示的，要多露出来一点才收，免得来回闪
   function handCut() {
     const b = els.hand.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight;
+    if (match && match.lobby) return w < 300 || h < 300;   // 等人页没有手牌：名字长一点、谁头上多一枚「房主」就算溢出，不能为这个整页盖住（2026-12-27 刁钻测试第五十七轮）
     if (!match || !match.round || !b.height || w < 300 || h < 260) return true;
     if (match.round.history.length === 13) return false;   // 手牌打空了，马上就是结算页
     return b.bottom - h > b.height * ($('gzFit').hidden ? 0.3 : 0.2) || b.right > w + 6 || b.left < -6;
@@ -1440,7 +1442,7 @@
   /* 竖着也只剩半屏高（手机上下分屏）：另起一行会把手牌顶出窗口，打到后半局就被「窗口太小」盖住、打不下去——也照矮窗口的样子跳到键右边（2026-12-27 刁钻测试第五十六轮） */
   function spillMe() {
     const h = window.innerHeight;
-    els.table.classList.toggle('is-beside', h >= window.innerWidth && h <= (match && match.team ? 510 : 480));
+    els.table.classList.toggle('is-beside', !!match && !!match.team && h >= window.innerWidth && h >= LOW_H && h <= 510);
     els.table.classList.add('is-me-spill');
   }
   function meRowBelow() {
@@ -4751,7 +4753,7 @@
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" disabled>修改</button></div>',
       (d) => {
-        d.classList.add('gzv-dlg', GZRS ? 'gzrs-dlg' : 'is-cf');
+        d.classList.add('gzv-dlg', GZRS ? 'gzrs-dlg' : 'is-cf', 'is-hostdlg');
         const paint = () => {
           d.querySelectorAll('[data-rk]').forEach((b) => {
             const k = b.dataset.rk, v = rows.find((x) => x[0] === k)[2][+b.dataset.ri][0];
@@ -6954,7 +6956,7 @@
       if (msg.suit && c.offsetTop < mid + th * 0.56) c.classList.add('is-tight');
       if (hintHits(c, box, 1)) c.classList.add('is-tight');
       let k = 1;
-      while (k > 0.66 && hintHits(c, box, k)) k -= 0.05;
+      while (k > 0.56 && hintHits(c, box, k)) k -= 0.05;
       if (k < 1) c.style.setProperty('--cs', k.toFixed(2));
       return;
     }
@@ -6980,7 +6982,19 @@
       c.querySelectorAll('.gz-ranks .gz-rank-row').forEach((x, i) => { if (i) x.remove(); });
       fitRankRows(c, 1);
     }
-    if (tooTall(room)) c.style.setProperty('--cs', Math.max(0.55, room / c.offsetHeight).toFixed(3));
+    if (!tooTall(room)) return;
+    // 缩小以后两边就空出来了：按缩小的倍数写宽一点，少折几行，不用缩那么小（手机上下分屏，2026-12-27）
+    if (!msg.ranks) {
+      const w = c.offsetWidth;
+      let k = 1;
+      do {
+        k -= 0.05;
+        c.style.width = (w / k).toFixed(1) + 'px';
+      } while (k > 0.51 && c.offsetHeight * k > room);
+      c.style.setProperty('--cs', k.toFixed(2));
+      return;
+    }
+    c.style.setProperty('--cs', Math.max(0.55, room / c.offsetHeight).toFixed(3));
   }
   // 提示缩到 k 倍时（下沿不动），有没有哪句压到桌上已经出的牌。又窄又矮的窗口（手机上下分屏）里两三行字会盖住左右两家的牌（2026-12-27 刁钻测试第五十五轮）
   function hintHits(c, box, k) {
@@ -7913,6 +7927,7 @@
         if (miss >= 2) { const pr = my.pollReq; if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) pr.ctl.abort(); }
         miss = 0;
         if (GZTIP) netCard(false);
+        pollWake();
         pollStalled(my, j.v);
       } else if (j === null) {
         miss++;
@@ -7925,6 +7940,11 @@
       } else pollStalled(my, null);
     }
   }
+  /* 连不上时等一会儿再问；网回来了 / 切回这一页 / 对时通了就别等了，马上问（2026-12-27 刁钻测试第五十六轮：
+   * 断久了隔 8 秒才问一次，网早就好了，画面还要干等几秒，正问我的那几秒就过去了） */
+  const pollNap = (my, ms) => new Promise((r) => { const t = setTimeout(done, ms); function done() { clearTimeout(t); my.wake = null; r(); } my.wake = done; });
+  const pollWake = () => { if (!document.hidden && online && online.wake) online.wake(); };
+  window.addEventListener('online', pollWake); document.addEventListener('visibilitychange', pollWake);
   async function pollLoop(my) {
     let fails = 0;
     pingLoop(my);
@@ -7947,7 +7967,7 @@
         if (movedAway(e)) { tellMoved(); return; }
         fails++;
         if (GZTIP) { if (fails >= 3) netCard(true); } else if (fails === 3) toast('网络不太稳，正在重连…');
-        await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
+        await pollNap(my, Math.min(8000, 800 * fails));
       }
     }
   }
@@ -8106,6 +8126,7 @@
     if (!moved && online.inGame && match && match.online) dlgSeats(was[0], was[1]);
     renderWatchUi();
     syncSocialUi();
+    hostDlgCheck();
     if (hostPv) hostPv.onState(st);
     if (heirRow) heirRow();
     if (sat && !GZMSG) toast(st.phase === 'lobby' ? '坐下了' : '坐下了，下一局一起打');
@@ -9086,13 +9107,18 @@
   /* 观战：点哪家的头像，就坐到哪家身后看（那一家公开了手牌才看得到牌，否则只有牌背） */
   function switchView(seat) {
     const my = online;
-    if (!my || !my.watching || seat === my.watchSeat || my.viewPending >= 0) return;
+    if (!my || !my.watching) return;
+    if (my.viewPending >= 0) { my.viewWant = seat; return; }   // 上一次还没换过去又点了一家：记着，换完接着换，最后点的算数（2026-12-27 刁钻测试第五十七轮）
+    if (seat === my.watchSeat) return;
     my.viewPending = seat;
     faceWait(loc(seat), () => onlineAct('view', { seat })).finally(() => {
       if (online !== my) return;
       my.viewPending = -1;
       if (my.skipVer > my.st.version && my.pollReq) my.pollReq.ctl.abort();   // 没换成：刚才丢掉的那几份再要一遍
       my.skipVer = 0;
+      const want = my.viewWant;
+      my.viewWant = -1;
+      if (want >= 0) switchView(want);
     });
   }
   let sitting = false;
@@ -9523,6 +9549,7 @@
     } else return;
     openDialog(html, (d) => {
       d.classList.add('is-cf', 'is-seat');
+      if (host) d.classList.add('is-hostdlg');
       const q = seatFollow(d, s, p);
       d.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeDialog));
       d.querySelectorAll('[data-ai]').forEach((b) => b.addEventListener('click', () => { closeDialog(); lobbyOp('add_ai', { seat: s, level: b.dataset.ai }); }));
@@ -9547,6 +9574,10 @@
    *  · 他走了，或者空位被人坐了：弹窗收掉，不让人对着已经不在的人点「请离开」 */
   let seatDlg = null;
   function seatFollow(d, s, p) { return (seatDlg = { el: d.firstElementChild, d, s, id: p ? p.id : '' }); }
+  /* 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮） */
+  function hostDlgCheck() {
+    if (!isHost() && !els.mask.hidden && els.dialog.classList.contains('is-hostdlg')) closeDialog();
+  }
   function seatDlgCheck(st) {
     const q = seatDlg;
     if (!q) return;
@@ -9567,7 +9598,8 @@
     if (await copyRaw(text)) ok0(); else showCopyBox('复制下面这段发给朋友', text);
   }
   async function copyRaw(text) {   // 复制成了没有
-    try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* 往下试 */ }
+    // 有的内置浏览器问了不答（既不成也不报错）：等 1 秒就换老办法，不然点了一直没反应（2026-12-27 刁钻测试第五十二轮）
+    try { await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 1000))]); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');
@@ -9674,7 +9706,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" data-autofocus>保存</button></div>',
       (d) => {
         if (GZRS && HOME_B) d.classList.add('gzrs-dlg');
-        d.classList.add('gz-edit-rules');   // 开着（或正在保存）时先不自动开局，见 lobbyReady；关掉再看一次大家是不是都准备好了
+        d.classList.add('gz-edit-rules', 'is-hostdlg');   // 开着（或正在保存）时先不自动开局，见 lobbyReady；关掉再看一次大家是不是都准备好了
         d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); redrawLobby(); });
         let endPicked = false;   // 这次自己点过终点：换玩法就不动它
         d.querySelectorAll('[data-rk]').forEach((b) => b.addEventListener('click', () => {
@@ -10097,6 +10129,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       resizeNow(); refitCoach();
+      if (lbFlip && lbFlip.isConnected) rcSync(lbFlip, lbQr);   // 等人页：圆键 / 二维码那一格的高矮跟着窗口变
       // 转屏时浏览器的布局常常晚一拍才稳定，过一会儿再量一次
       resizeTimer = setTimeout(() => { resizeNow(true); refitCoach(); }, 320);
     }, 80);

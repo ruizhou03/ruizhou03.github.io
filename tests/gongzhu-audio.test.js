@@ -15,12 +15,16 @@ function load() {
   };
   const sources = [], dest = node('dest');
   function AudioContext() {
-    const c = { state: 'running', sampleRate: 8000, destination: dest, resume: () => Promise.resolve(), createBuffer: (ch, n) => ({ getChannelData: () => new Float32Array(n) }) };
-    Object.defineProperty(c, 'currentTime', { get: () => now / 1000 });
+    const c = { state: 'running', sampleRate: 8000, destination: dest, stuck: null, dead: false,
+      suspend: () => { if (c.dead) return new Promise(() => {}); c.state = 'suspended'; return Promise.resolve(); },
+      resume: () => { if (c.state === 'closed') return Promise.reject(new Error('closed')); if (c.state !== 'running') { c.state = 'running'; c.stuck = null; } return Promise.resolve(); },
+      close: () => { c.state = 'closed'; return Promise.resolve(); }, createBuffer: (ch, n) => ({ getChannelData: () => new Float32Array(n) }) };
+    Object.defineProperty(c, 'currentTime', { get: () => (c.stuck != null ? c.stuck : now / 1000) });
     for (const k of ['Gain', 'Oscillator', 'BufferSource', 'BiquadFilter', 'Delay', 'DynamicsCompressor', 'WaveShaper', 'StereoPanner', 'Convolver']) c['create' + k] = () => node(k);
+    ctxs.push(c);
     return c;
   }
-  const on = {};
+  const ctxs = [], on = {};
   const set = (f, ms, every) => { timers.push({ id: ++id, at: now + (ms || 0), f, every }); return id; };
   const clear = (x) => { timers = timers.filter((t) => t.id !== x); };
   const document = { hidden: false, addEventListener: (k, f) => { on[k] = f; } };
@@ -28,7 +32,7 @@ function load() {
   const store = {};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/js/games/gongzhu-audio.js'), 'utf8'), {
     window, document, navigator: {}, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
-    setTimeout: (f, ms) => set(f, ms), clearTimeout: clear, setInterval: (f, ms) => set(f, ms, ms), clearInterval: clear, Math, Float32Array, Promise, console,
+    setTimeout: (f, ms) => set(f, ms), clearTimeout: clear, setInterval: (f, ms) => set(f, ms, ms), clearInterval: clear, Math, Float32Array, Promise, console, performance: { now: () => now },
   });
   const run = (ms) => {
     for (const end = now + ms; ;) {
@@ -47,7 +51,7 @@ function load() {
     return [...(n.out || [])].some((d) => heard(d, seen));
   };
   // 直接接喇叭的那一个是解锁用的空白声音，不算
-  return { A: window.GongzhuAudio, tap: () => on.click(), run, sources, heard: (s) => !s.out.has(dest) && heard(s) };
+  return { A: window.GongzhuAudio, ctxs, document, seen: () => on.visibilitychange(), tap: () => on.click(), run, sources, heard: (s) => !s.out.has(dest) && heard(s) };
 }
 
 test('关掉背景音乐：已经排好的音一个都不会再响出来', () => {
@@ -73,4 +77,42 @@ test('关了再打开：新排的音听得见，旧的不会叠上来', () => {
   assert.ok(g.sources.length > old.length);
   assert.ok(g.sources.slice(old.length).filter((s) => g.heard(s)).length > 20);
   assert.strictEqual(old.filter((s) => g.heard(s)).length, 0);
+});
+
+// 2026-12-27 刁钻测试第五十二轮：iPhone 上接电话、切出去、别的 App 抢了声音以后，状态还写着 running，钟却不走了
+const settle = () => new Promise((r) => setImmediate(r));
+test('声音的钟停了：停一下再开，音乐接着响', async () => {
+  const g = load();
+  g.tap(); g.run(3000);
+  const c = g.ctxs[0];
+  c.stuck = c.currentTime;
+  for (let i = 0; i < 4; i++) { g.run(500); await settle(); }
+  assert.strictEqual(c.stuck, null);
+  const n = g.sources.length;
+  g.run(1000);
+  assert.ok(g.sources.length > n);
+  assert.strictEqual(g.ctxs.length, 1);
+});
+test('叫不醒的（停死、被系统关掉）：扔掉重建，再点一下就有声', async () => {
+  for (const kill of [(c) => { c.stuck = c.currentTime; c.dead = true; }, (c) => { c.state = 'closed'; }]) {
+    const g = load();
+    g.tap(); g.run(3000);
+    kill(g.ctxs[0]);
+    for (let i = 0; i < 6; i++) { g.run(500); await settle(); }
+    g.tap(); g.run(200); g.tap();
+    const n = g.sources.length;
+    g.run(2000);
+    assert.strictEqual(g.ctxs.length, 2);
+    assert.ok(g.sources.slice(n).filter((s) => g.heard(s)).length > 10);
+  }
+});
+test('切到后台就停，音效叫不醒它；回来接着放', async () => {
+  const g = load();
+  g.tap(); g.run(3000);
+  g.document.hidden = true; g.seen(); await settle();
+  assert.strictEqual(g.ctxs[0].state, 'suspended');
+  g.A.sfx('turn'); g.run(500); await settle();
+  assert.strictEqual(g.ctxs[0].state, 'suspended');
+  g.document.hidden = false; g.seen(); await settle();
+  assert.strictEqual(g.ctxs[0].state, 'running');
 });

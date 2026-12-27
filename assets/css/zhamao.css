@@ -1623,8 +1623,11 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-rim .links.is-give g:not(.is-dull) .lhead, .zm-rim .links.is-give g:not(.is-dull) .lend { stroke: #e0566e; }
 /* ═════ 手机横屏（2026-11-15 用户：横屏是必须设计的比例，不是极端情况）═════
  * 竖屏的五行（顶栏 / 对手 / 桌子 / 我那排 / 手牌）塞进 390 高只剩一条缝，牌堆压到桌沿上。横屏改成三行：
- * 顶行 = 标题 · 对手 · 工具；中间整块是桌子；底行 = 我 · 手牌 · 按钮（组队时队友排在这一行另一端，整圈仍是逆时针） */
-@media (orientation: landscape) and (max-height: 540px) {
+ * 顶行 = 标题 · 对手 · 工具；中间整块是桌子；底行 = 我 · 手牌 · 按钮（组队时队友排在这一行另一端，整圈仍是逆时针）
+ * 手机竖着上下分屏，窗口高和宽差不多（390×400 这种）也照这样排：竖屏那五行放不下，牌堆底下的张数会被我的头像盖住。
+ * 所以牌桌是「横着又矮，或者矮于 430」；主页面、开局单、等人页是「横着又矮，而且宽够 540」——窄窗口里左右两栏放不下，字会折行、标题被切掉。
+ * 改 430 / 540 这两条线要连 zhamao.js 的 LANDSCAPE_SHORT、isLand 一起改（2026-12-27 刁钻测试第五十一轮，照拱猪第五十七轮） */
+@media (orientation: landscape) and (max-height: 540px), (max-height: 429.9px) {
   .zm-app { --av: 40px; }
   .zm-table {
     max-width: none; padding: 4px 12px 6px;
@@ -1652,7 +1655,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-flux { top: 50%; left: calc(50% + var(--pu) * 1.75 + 14px); translate: 0 -50%; }
 }
 /* 横屏的主菜单 / 选人数那层（2026-11-15）：竖着排会把「开始」挤到屏幕外——改成左右两栏：左边插画 + 标题，右边按钮 / 设置卡 */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 540px) {
   .zm-cover { align-items: center; padding: 10px 20px; }
   .zm-cover-inner { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); grid-template-rows: auto auto; column-gap: 28px; row-gap: 6px; width: min(780px, 100%); align-items: center; }
   .zm-cover-art { grid-column: 1; grid-row: 1; width: min(30vw, 210px); justify-self: center; align-self: end; }
@@ -1670,7 +1673,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-cover-inner > .zm-cover-foot { grid-row: 2; align-self: start; }
 }
 /* 横屏的联机房间（2026-11-15）：竖着排把玩法设置和「开始」挤到屏幕外——左栏 = 小插画 + 房间号 + 座位，右栏 = 玩法设置 + 离开 / 开始 */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 540px) {
   .zm-lobby { padding: 10px 16px; align-items: center; }
   .zm-lobby-inner, .zm-lobby-inner.is-v2 { display: grid; width: min(860px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; row-gap: 8px;
     grid-template-areas: "brand rules" "code rules" "seats rules" "seats actions"; align-items: start; }
@@ -1737,6 +1740,16 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-mdeck-track { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 11%, #000 89%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 11%, #000 89%, transparent 100%); }
 }
 
+/* 窄又矮的窗口（手机上下分屏）：按上面那个算法玩法牌会缩到没有，只剩几个小点——标题收小、行距收紧，剩下的高度都给玩法牌（2026-12-27 刁钻测试第五十一轮） */
+@media (max-width: 539.9px) and (max-height: 539.9px) {
+  .zm-cover:not(.is-loading) { --mw: clamp(40px, calc((100 * var(--svh, 1vh) - 268px) / 1.4), 120px); padding-top: 50px; padding-bottom: 6px; }
+  .zm-cover:not(.is-loading) .zm-cover-inner { gap: 7px; }
+  .zm-cover:not(.is-loading) .zm-cover-title.is-glyph { font-size: 28px; }
+  .zm-mdeck-track { padding-top: 4px; padding-bottom: 30px; margin-bottom: -16px; }
+  .zm-cover-btns.is-row .zm-cover-btn { padding-top: 10px; padding-bottom: 10px; }
+  .zm-cover:not(.is-loading) .zm-cover-foot { margin-top: 0; }
+}
+
 /* 单机设置单：从底下升起 */
 .zm-setsheet-mask { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; background: rgba(29, 27, 24, 0.28); }
 .zm-setsheet { width: min(520px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 10px 26px calc(22px + env(safe-area-inset-bottom)); background: var(--zm-paper); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(29, 27, 24, 0.14); }
@@ -1764,7 +1777,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 
 /* ───── 横屏（矮，2026-11-18 第二版）─────
  * 首页：左边玩法牌（两头淡出、不再被硬切），右边 标题 / 药丸 / 单机 · 联机 / 小字 竖着居中；加载页：插画 + 大字 + 进度条竖排居中 */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 540px) {
   .zm-cover, .zm-cover.is-loading { --mw: min(156px, calc((100 * var(--svh, 1vh) - 120px) / 1.4)); align-items: center; padding: 8px 24px; }
   .zm-cover.is-loading .zm-cover-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .zm-cover.is-loading .zm-cover-inner > * { align-self: center; }
@@ -1967,13 +1980,13 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
  * 锚点换边、横向推出量取反、转角取反、再 scaleX 翻一次，所以「从角落探进来」的样子和竖屏一模一样，只是换了对角。
  * 尺寸按屏高算（横屏矮，按宽度算会大得只剩一角）。推出量不用竖屏各玩法那套（有的玩法推得浅，横屏会整个压在标题 / 按钮后面），
  * 统一推到角上：主剪影从右上角探进来、主体露在标题上方和右边，次剪影在左下牌叠底下露出来 */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 540px) {
   .zm-bgl .s1 { left: auto; right: 0; width: min(108 * var(--svh, 1vh), 46vw, 520px);
     transform: translate(30%, -14%) translateX(calc(var(--px) * 30vw)) rotate(calc(var(--r1, -14deg) * -1 + var(--px) * -12deg)) scaleX(-1); }
   .zm-bgl .s2 { right: auto; left: 0; width: min(84 * var(--svh, 1vh), 36vw, 400px);
     transform: translate(-30%, 22%) translateX(calc(var(--px) * 18vw)) rotate(calc(var(--r2, 16deg) * -1 + var(--px) * 12deg)) scaleX(calc(var(--f2, -1) * -1)); }
 }
-@media (orientation: landscape) and (max-height: 540px) { .zm-cover:not(.is-loading) .zm-cover-title.is-glyph { font-size: 38px; } }
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 540px) { .zm-cover:not(.is-loading) .zm-cover-title.is-glyph { font-size: 38px; } }
 
 /* 小黄点：单机（有没打完的局）/ 联机（还在某个房间里）键角上一颗；点单机后设置单最上面一张「接着打」卡 */
 .zm-cover-btn.has-dot, .zm-cover-btn.is-primary.has-dot { overflow: visible; }
@@ -1989,7 +2002,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 /* 组队那两行（几个人玩 / 怎么分）：小字挪到控件左边同一行，省两行高（2026-11-28：组队单在小屏上也超出） */
 .zm-setsheet .zm-team-row { grid-template-columns: 4.3em minmax(0, 1fr); align-items: center; gap: 8px; }
 /* 很矮的竖屏（老 SE 568 高）：头像排收起、间距收小 */
-@media (orientation: portrait) and (max-height: 600px) {
+@media (orientation: portrait) and (max-height: 600px), (max-width: 539.9px) and (max-height: 600px) {
   .zm-setsheet { gap: 10px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .zm-setsheet .zm-solo-pick { gap: 10px; }
   .zm-setsheet .zm-solo-faces { display: none; }
@@ -1997,13 +2010,13 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-setsheet .zm-solo-pick.is-team .zm-solo-faces { display: flex; }
 }
 /* 再矮就装不下了（最小的 iPhone 上微信上下两条都在、安卓分屏）：单子停在余额底下、自己能上下翻，「开始」一直贴着底（2026-12-27：以前顶上的人数、难度伸出屏幕外，翻也翻不到） */
-@media (orientation: portrait) and (max-height: 760px) {
+@media (orientation: portrait) and (max-height: 760px), (max-width: 539.9px) and (max-height: 760px) {
   .zm-setsheet { max-height: calc(100% - 48px); overflow: hidden auto; overscroll-behavior: contain; }
   .zm-setsheet > * { flex-shrink: 0; }
   .zm-setsheet .zm-start-row { position: sticky; bottom: 0; z-index: 2; background: var(--zm-paper); box-shadow: 0 4px 0 10px var(--zm-paper); }
 }
 /* 同样矮的屏上，牌堆底下「还剩几张」压在我自己的头像和张数角标底下，轮到我时外圈红环再盖一层：两堆牌往上挪一点（2026-12-27） */
-@media (orientation: portrait) and (max-height: 540px) { .zm-piles { position: relative; top: -13px; } }
+@media (orientation: portrait) and (max-height: 540px), (max-width: 539.9px) and (max-height: 429.9px) { .zm-piles { position: relative; top: -13px; } }
 .zm-start-row > .zm-cover-btn { flex: 1; min-width: 0; justify-content: center; }
 .zm-start-row.has-res > .zm-cover-btn { flex-direction: row; align-items: center; gap: 8px; padding-left: 10px; padding-right: 10px; }
 .zm-start-row.has-res > .zm-cover-btn b { font-size: 18px; letter-spacing: 0.08em; text-indent: 0; white-space: nowrap; }
@@ -2073,7 +2086,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-team-forms .zm-pips { gap: 4px; } .zm-team-forms .zm-pips span { gap: 1.5px; } .zm-team-forms .zm-pips i { width: 7px; height: 7px; }
 
 /* 组队围桌一圈 · 手机横屏：我绝对定位压在桌沿底边上，左下那一格只留出我的宽度（--ring-me-w，JS 量），手牌从我右边开始 */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px), (max-height: 429.9px) {
   .zm-app.is-ring .zm-table { grid-template-columns: var(--ring-me-w, 80px) minmax(0, 1fr) auto auto; }
   .zm-app.is-ring .zm-seat-me { position: absolute; grid-area: auto; padding: 0; align-self: auto; }
   .zm-app.is-ring .zm-opps { grid-area: opps; min-height: 0 !important; }
@@ -2086,6 +2099,13 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-app.is-ring .zm-center:has(.zm-flux) .zm-piles { transform: translateX(-112px); }
   /* 竖直方向和牌堆对齐（2026-11-19 用户：规则卡看着偏上）：桌子中间那块顶上让给顶边几家的 padding（--ctr-pad，JS 量）只算在牌堆那边，卡也跟着往下挪一半 */
   .zm-app.is-ring .zm-flux { left: calc(50% + var(--pu) * 1.35 - 88px); top: calc(50% + var(--ctr-pad, 0px) / 2); width: 200px; max-width: 200px; }
+}
+/* 手机竖着上下分屏（窄又矮）：头像、桌子照横屏那样排，但窗口窄，手牌和两颗键挤一行手牌只剩一半宽 → 两颗键上到我的头像右边，手牌自己占满底下一行（2026-12-27 刁钻测试第五十一轮） */
+@media (max-width: 539.9px) and (max-height: 429.9px) {
+  .zm-app.is-ring .zm-table { grid-template-areas: "tl opps opps tr" "ctr ctr ctr ctr" "me band band band" "hand hand hand hand"; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .zm-app.is-ring .zm-band { flex-direction: row; justify-self: stretch; justify-content: center; gap: 12px; padding-top: 6px; }
+  .zm-app.is-ring .zm-band .zm-btn { padding-top: 8px; padding-bottom: 8px; }
+  .zm-app.is-ring .zm-hand { padding-top: 14px; }
 }
 /* 百变规则 · 桌面大水印（2026-11-22 用户挑定）：桌沿以内铺一层，规则图标放大摆在桌心（牌堆后面），下面一行淡色大字写规则名。
  * 压在牌桌最底下（桌沿线、牌堆、头像都在它上面）；点那行大字看全部规则（JS 在牌桌上接点击） */
@@ -2502,6 +2522,18 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lobby.is-tb.is-xs .zm-lt-cards .zr-chip { width: 28px; }
 .zm-lobby.is-tb.is-xs .zm-lt-cards .zr-chip small { font-size: 9px; }
 .zm-lobby.is-tb.is-xs .zm-lt-cards, .zm-lobby.is-tb.is-xs .zm-lt-rules .zr-chips { gap: 2px; }
+/* 又窄又矮（手机上下分屏，2026-12-27）：房间号和两颗圆钮并成一排，规则牌在下面；人多时头像再小一号 */
+.zm-lobby.is-tb.is-low .zm-lt-midin { gap: 6px; }
+.zm-lobby.is-tb.is-low .zm-lt-flip { flex-direction: row; gap: 10px; }
+.zm-lobby.is-tb.is-low .zm-lt-code small { display: none; }
+.zm-lobby.is-tb.is-low .zm-lt-code b { font-size: 34px; letter-spacing: 0.08em; text-indent: 0; }
+.zm-lobby.is-tb.is-low .zm-lt-inv { gap: 6px; }
+.zm-lobby.is-tb.is-low .zm-lt-qr .zm-lobby-qr { padding: 6px; }
+.zm-lobby.is-tb.is-low .zm-lt-qr b { display: none; }
+.zm-lobby.is-tb.is-low.is-tight .zm-lseat:not(.is-me) { margin-top: -16px; gap: 1px; }
+.zm-lobby.is-tb.is-low.is-tight .zm-lseat:not(.is-me) .av { width: 32px; height: 32px; }
+.zm-lobby.is-tb.is-low.is-tight .zm-lseat:not(.is-me) b { font-size: 10px; line-height: 12px; }
+.zm-lobby.is-tb.is-low.is-tight .zm-lseat .glow { top: 16px; }
 /* 底下：离开 / 准备——和对局里摸牌 / 出牌同样大小、同样位置的两颗键（2026-12-01 用户：写死，不随字变） */
 .zm-lobby.is-tb .zm-lobby-actions { position: absolute; right: 13px; margin: 0; display: flex; justify-content: center; align-items: center; gap: 12px; }
 .zm-lobby.is-tb .zm-lobby-actions .zm-btn { flex: none; width: 84px; min-width: 0; height: 40px; padding: 0 4px; font-size: 14px; white-space: nowrap; }
@@ -2579,7 +2611,7 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-lobby.is-tb.is-starting .zm-lobby-actions { opacity: 0.45; transition: opacity 0.25s ease; }
 .zm-lobby.is-tb.is-counting .zm-lt-midin { opacity: 0; transition: opacity 0.3s ease; }
 .zm-lt-count { position: absolute; left: 50%; top: 50%; margin: -60px 0 0 -60px; width: 120px; height: 120px; display: grid; place-items: center; font: 700 96px/1 'ZM Num', Georgia, serif; color: var(--zm-ink); pointer-events: none; }
-.zm-lobby.is-tb.is-land .zm-lt-count { font-size: 72px; }
+.zm-lobby.is-tb:is(.is-land, .is-low) .zm-lt-count { font-size: 72px; }
 .zm-lobby.is-tb.is-ctr-out .zb-items .zb-it2[data-zbo="counter"] { visibility: hidden; }
 
 /* 手机键盘弹起（2026-12-15，?zmkb=0 回旧；--zm-kb = 键盘挡住的高度，zhamao.js 量）：底部单子整体垫到键盘上面、太高就自己滚；
@@ -2675,3 +2707,15 @@ button.zm-nohelp::before { content: ''; position: absolute; inset: -9px; border-
 .zm-watch-art .eye { position: absolute; left: -6px; top: -4px; width: 36px; height: 36px; border-radius: 50%;
   background: #fffdf8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.6 12c2.2-3.3 5-5 8.4-5s6.2 1.7 8.4 5c-2.2 3.3-5 5-8.4 5s-6.2-1.7-8.4-5z' fill='none' stroke='%231d1b18' stroke-width='1.7' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='2.7' fill='%231d1b18'/%3E%3Ccircle cx='13' cy='11' r='.8' fill='%23fffdf8'/%3E%3C/svg%3E") center / 25px no-repeat;
   box-shadow: 0 0 0 1.5px var(--zm-gold), 0 3px 8px rgba(29, 27, 24, 0.2); }
+/* color-mix() 要 iOS 16.2、安卓 Chrome 111 才认。不认的浏览器整条不要（里面有 var()，前面再写一条后备也不顶用）：
+ * 技能亮起来没有光圈、「百变」桌面没有底色、联机空位标记看不清 → 给它们一份不用 color-mix 的，颜色照原来调（2026-12-27 刁钻测试第五十一轮） */
+@supports not (color: color-mix(in srgb, red, red)) {
+  @keyframes zm-role-breathe-cat { 50% { box-shadow: 0 0 0 4.5px var(--glow); } }
+  @keyframes zm-role-breathe { 50% { box-shadow: 0 0 0 1.5px var(--zm-card, #fffdf8), 0 0 0 3px var(--glow), 0 0 14px 3px var(--glow); } }
+  .zm-av:not(.is-rolecat) .zm-role.is-fire { box-shadow: 0 0 0 1.5px var(--zm-card, #fffdf8), 0 0 0 3px var(--glow), 0 0 8px 1px var(--glow); }
+  .zm-role-wave { box-shadow: 0 0 5px var(--glow); }
+  .zm-join-gone { background: rgba(243, 238, 227, 0.38); }
+  .zm-fluxwm { background: radial-gradient(85% 75% at 50% 45%, rgba(243, 238, 227, 0.3), rgba(243, 238, 227, 0.62) 70%, rgba(243, 238, 227, 0.84)), var(--wm-tone, #ecdcee); }
+  .zm-lteam { background: linear-gradient(rgba(243, 238, 227, 0.65), rgba(243, 238, 227, 0.65)), var(--tbg); }
+  .zm-lobby.is-tb .zm-lseat b { background: rgba(243, 238, 227, 0.8); }
+}
