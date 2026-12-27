@@ -88,7 +88,7 @@
   const PF = () => root.ZhamaoProfile || null;
   const profOpen = () => !!(PF() && PF().isOpen && PF().isOpen());
 
-  let mask = null;
+  let mask = null, unsure = null;   // unsure：上一次点了没等到回音的那个码 { c, w 谁的, bal 点之前的余额 }
   function close() {
     if (!mask) return;
     const m = mask; mask = null;
@@ -140,9 +140,16 @@
       if (!loggedIn()) { needLogin(); return; }
       if (!W() || !W().redeem) { say('网络不太好，过一会儿再试', 'no'); return; }
       busy = true; go.disabled = true; say('');
+      const balNow = () => (W().state() || {}).bal || 0;
+      const me = W().who ? W().who() : '', was = unsure && unsure.c === c && unsure.w === me ? unsure : { c, w: me, bal: balNow() };
       try {
-        const r = await W().redeem(c);
-        const amt = (r && r.d) || 0, to = (r && r.bal) != null ? r.bal : (W().state() || {}).bal || 0;
+        const r = await W().redeem(c).catch((e) => {
+          /* 上一次其实兑上了、只是回话丢在路上：再点一次服务器说「兑换过了」，照兑换成功说，别冲刚兑的人报红字（2026-12-27 刁钻测试第二十八轮） */
+          if (was === unsure && e && e.body && e.body.error === 'already' && balNow() > was.bal) return { d: balNow() - was.bal, bal: balNow() };
+          throw e;
+        });
+        unsure = null;
+        const amt = (r && r.d) || 0, to = (r && r.bal) != null ? r.bal : balNow();
         say('兑换成功 +' + fmt(amt), 'ok');
         inp.value = '';
         if (profOpen() && PF().fishTo) {
@@ -150,6 +157,7 @@
         } else if (W().nudge) W().nudge();
       } catch (e) {
         const code = e && e.body && e.body.error;
+        if (!(e && e.status >= 400 && e.status < 500)) unsure = was;
         if (code === 'need_login') needLogin();
         else say(ERR[code] || '网络不太好，过一会儿再试', 'no');
       } finally { busy = false; go.disabled = false; }

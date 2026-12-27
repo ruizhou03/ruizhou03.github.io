@@ -308,6 +308,8 @@
     // fx：牌桌互动的序号（-1 = 刚进来，只要序号）；带上它，有新互动时长轮询也会立刻回来（回应里 fx / fxSeq，房间没变时不带 state）
     // stall：上一条长轮询卡了多少毫秒被我丢掉（报给服务器记日志）
     state: (code, token, since, signal, fx, stall) => request('GET', 'state', { code, token, query: Object.assign({ since: String(since || 0) }, fx != null ? { fx: String(fx) } : {}, stall ? { stall: String(Math.round(stall)) } : {}), signal }),
+    // 主页面那张「回到房间」卡只看一眼房间：人没回来，别把我算成在线（照拱猪；老服务器不认 peek，照旧）
+    peek: (code, token) => request('GET', 'state', { code, token, query: { since: '0', peek: '1' } }),
     emote: (code, token, body) => request('POST', 'emote', { code, token, body }),
   };
 })();
