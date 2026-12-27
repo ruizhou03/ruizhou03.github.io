@@ -9986,6 +9986,13 @@
   };
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
+  /* 苹果手机（微信里常见）转屏时 resize 报得早：横过来又转回去，报的那一刻量到的还是横屏的宽，等排好版却不再报，手牌就一直按横屏排、伸出屏幕。
+   * 所以盯着页面本身的宽度：真变了、又没人报过，就替它补报一次，所有听 resize 的地方一起跟上（2026-12-27 刁钻测试第四十五轮；复盘页 12-26 先碰到） */
+  if (window.ResizeObserver) {
+    let told = viewW();
+    window.addEventListener('resize', () => { told = viewW(); }, true);
+    new ResizeObserver(() => { if (Math.abs(viewW() - told) >= 40) window.dispatchEvent(new Event('resize')); }).observe(document.documentElement);
+  }
   // 回到前台：在后台时没量，复核一次
   document.addEventListener('visibilitychange', () => { if (!document.hidden) onResize(); });
   // 输完收起键盘：补量一次（输入时跳过了）
