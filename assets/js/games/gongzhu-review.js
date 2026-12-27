@@ -268,7 +268,7 @@
       const left = tag.classList.toggle('is-l', r + w > W - 8 || (l > 8 && hit(r, r + w) && !hit(l, l + w)));
       // 站在最左边时正好挡着左边的刻度：那个刻度先收起来，走开再出现
       const x1 = left ? l : p[0] - half, x2 = left ? r : r + w;
-      rd.querySelectorAll('.yl').forEach((e) => { const x = +e.getAttribute('x'), y = +e.getAttribute('y') - 4; e.classList.toggle('is-off', x < x2 + 3 && x + e.getComputedTextLength() > x1 - 3 && Math.abs(y - mid) < half + 9); });
+      rd.querySelectorAll('.yl').forEach((e) => { const x = +e.getAttribute('x'), y = +e.getAttribute('y') - 4; e.classList.toggle('is-off', Math.abs(y - mid) < half + 9 && x < x2 + 3 && x + e.getComputedTextLength() > x1 - 3); });
     }
     /* ── 一轮 ── */
     const hitAt = (t) => S.hits.find((h) => h.t === t);
@@ -315,17 +315,27 @@
       foot();
     }
     const round = (n) => (n >= 100 ? Math.round(n / 10) * 10 : Math.max(5, Math.round(n / 5) * 5));
-    // 当时的手牌：排法和牌桌上一样（右边压左边、花色之间空一点）
+    // 当时的手牌：排法和牌桌上一样（右边压左边、花色之间空一点）。
+    // 摆过的牌留着接着用、宽度量一次记着（页面变大小再量）：以前每走一轮十三张整排重画、当场重排一遍，慢手机上头像每一轮都顿一下（2026-12-27 刁钻测试第四十三轮）
+    let handW = 0, handU = 0;
+    const laid = new Map();
     function hand(cards, sel, tip) {
-      const box = $('.gzrv-hd'), W = box.clientWidth, n = cards.length, u = Math.min(58, Math.max(38, Math.min(W / 6.9, innerHeight * 0.074)));
+      const box = $('.gzrv-hd');
+      if (!handW) { handW = box.clientWidth; handU = Math.min(58, Math.max(38, Math.min(handW / 6.9, innerHeight * 0.074))); }   // 问 innerHeight 也会让浏览器当场重排
+      const W = handW, u = handU, n = cards.length;
       const cut = cards.map((c, i) => (i && R.suitOf(c) !== R.suitOf(cards[i - 1]) ? 1 : 0)), gw = u * 0.22, gaps = cut.reduce((a, b) => a + b, 0) * gw;
       const step = n > 1 ? Math.min(u * 0.62, (W - u - gaps) / (n - 1)) : 0;
       let px = Math.max(0, (W - (u + step * (n - 1) + gaps)) / 2);
       box.style.setProperty('--hu', f(u) + 'px');
-      box.innerHTML = cards.map((c, i) => {
+      laid.forEach((e, c) => { if (!cards.includes(c)) e.remove(); });
+      cards.forEach((c, i) => {
         px += (i ? step : 0) + cut[i] * gw;
-        return '<span class="gzrv-h' + (sel.includes(c) ? ' is-sel' : '') + (tip.includes(c) ? ' is-tip' : '') + '" style="left:' + f(px) + 'px;z-index:' + (i + 1) + '">' + cd(c, '', true) + '</span>';
-      }).join('');
+        let e = laid.get(c);
+        if (!e) { laid.set(c, e = document.createElement('span')); e.innerHTML = cd(c, '', true); }
+        e.className = 'gzrv-h' + (sel.includes(c) ? ' is-sel' : '') + (tip.includes(c) ? ' is-tip' : '');
+        e.style.left = f(px) + 'px'; e.style.zIndex = i + 1;
+        if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
+      });
     }
     /* ── 底下那颗键 ── */
     const rest = () => S.hits.filter((h) => !S.seen.has(h.t));
@@ -446,7 +456,7 @@
     S.size = () => {
       const k = [me.clientWidth, me.clientHeight, rd.clientWidth, rd.clientHeight].join();
       if (page !== me || k === size) return;
-      size = k; cx = null; ridge();
+      size = k; cx = null; handW = 0; ridge();
       if ($('.gzrv-st.is-good')) good(); else if (S.at < 0) showEx(); else { const x = T[S.at], h = hitAt(S.at); hand(x.hand, [x.plays[x.me][1]], h ? [h.best] : []); }
     };
     const ro = root.ResizeObserver ? new root.ResizeObserver(S.size) : null;
