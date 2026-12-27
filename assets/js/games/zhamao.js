@@ -7037,6 +7037,7 @@
   function openDialog(html, onMount, onClose) {
     const POP = popOn();
     closeMenu();
+    if (social) social.close();   // 道具面板 / 说一句也收：不收会从排行榜后面露出一截，按返回键先收的也是它（拱猪同一条，2026-12-26 刁钻测试）
     pauseClock();
     const swap = !!(POP && !els.mask.hidden && els.dialog.firstChild && !els.mask.classList.contains('is-stage'));
     const fill = () => {
@@ -8961,17 +8962,39 @@
   }
   sheetMask.addEventListener('click', (e) => { if (e.target === sheetMask) closeSheet(); });
   let ghostUntil = 0;   // 甩收设置单后的一小段：主页按钮上冒出来的 click 当成手势的余波吞掉（兜底，见下面 touchend）
-  Object.values(sheets).forEach((sh) => {   // 往下拖设置单：跟手，拖过 80px（或甩得快）就收起（横屏抽屉不拖）
-    let y0 = null, t0 = 0, dy = 0, dragged = false;
-    sh.addEventListener('pointerdown', (e) => { if (e.target.closest('button, input') || sheetOff().indexOf('Y') < 0) return; y0 = e.clientY; t0 = performance.now(); dy = 0; sh.setPointerCapture(e.pointerId); });
-    sh.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = 'translateY(' + dy + 'px)'; });
-    const end = () => {
-      if (y0 == null) return;
-      const fast = dy / Math.max(1, performance.now() - t0) > 0.6;
-      y0 = null;
+  /* 往下拖设置单：跟手，拖过 80px、或往下甩得快就收起；拖下去又推回来的、拖到一半被来电打断的，弹回原处（横屏抽屉不拖）。
+   * 手指拖的时候要自己拦下 touchmove（2026-12-27，和拱猪 gongzhu-cover.js 同一处）：不拦，安卓浏览器跟了二十来像素就当成是在滚网页、把手势收走（pointercancel），
+   * 单子一下弹回去，怎么拖都收不掉。单子上一半地方是键，手指按在键上也能拖：先挪过 24px 才算（手抖一下的照旧算点） */
+  Object.values(sheets).forEach((sh) => {
+    let id = null, x0 = 0, y0 = 0, dy = 0, on = false, slack = 0, tr = [], dragged = false;
+    sh.addEventListener('pointerdown', (e) => {
+      if (id != null || e.target.closest(e.pointerType === 'touch' ? 'input' : 'button, input') || sheetOff().indexOf('Y') < 0) return;
+      for (let n = e.target; n && n !== sh.parentNode; n = n.parentNode) if (n.scrollTop > 0) return;   // 内容往下翻过的，先让它翻回来
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dy = 0; on = false; tr = [];
+      slack = e.target.closest('button') ? 24 : 0;
+      if (!slack) try { sh.setPointerCapture(id); } catch (_) { /* */ }
+    });
+    sh.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (id == null || !t) return;
+      if (!on) on = t.clientY > y0 && t.clientY - y0 >= Math.abs(t.clientX - x0);
+      if (on && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    sh.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      if (slack) { if (!on || e.clientY - y0 <= slack) return; y0 += slack; slack = 0; }
+      dy = Math.max(0, e.clientY - y0);
+      tr.push([performance.now(), dy]);
+      sh.style.transform = 'translateY(' + dy + 'px)';
+    });
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      const now = performance.now(), a = tr.find((p) => now - p[0] < 100), v = a ? (dy - a[1]) / Math.max(1, now - a[0]) : 0;   // 松手前 0.1 秒的快慢（往下为正）
+      id = null;
       dragged = dy > 4;
-      if (dy > 80 || (fast && dy > 24)) { closeSheet(); ghostUntil = performance.now() + 700; }
-      else if (dy) sh.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.8,.4,1)' }).finished.catch(() => {}).then(() => { sh.style.transform = ''; });
+      if (e.type === 'pointerup' && ((dy > 80 && v > -0.2) || (dy > 24 && v > 0.5))) { closeSheet(); ghostUntil = performance.now() + 700; return; }
+      sh.style.transform = '';
+      if (dy && !fx.reduce()) sh.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.8,.4,1)' });
     };
     sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
     // iOS（2026-11-19 用户录屏）：往下一甩收起设置单，手指离开后约 0.35 秒 WebKit 还会在抬手的位置补发一次 click——
@@ -10001,6 +10024,7 @@
     syncRoles(g);
     if (editing.on || editing.flip) { renderDir(); afterEditRender('table'); }
     if (editing.on && editing.where === 'table' && !g.over) exitEdit();
+    if (handShut(g) !== game.hideHand) { resync(true); return; }   // 我正看着的那位把「观战者能看我的手牌」关了 / 又开了
     const fresh = g.log.filter((e) => e.n > online.lastQueued);
     if (fresh.length && fresh[0].n !== online.lastQueued + 1 && online.lastQueued < g.seq) { resync(); return; }
     if (!fresh.length) {
@@ -10024,6 +10048,13 @@
     pumpQueue();
   }
   const busyLocal = () => !!(game && game.dealing);
+  /* 我坐在别人背后：他的手牌现在给不给看，只认服务器这一份里有没有牌（2026-12-27 刁钻测试第三十三轮）。
+   * 以前只在坐下那一刻定一次：他打到一半关掉，我这儿照样摆着他的牌，之后变成空空一排、每一步都重摆；他又打开，我也一直是牌背。
+   * 他手上本来就没牌、出局了、一局完了：看不出开没开，照旧 */
+  function handShut(g) {
+    if (!game.spectator || g.over || !g.st.alive[online.base] || !g.st.counts[online.base]) return game.hideHand;
+    return !(g.st.hand && g.st.hand.length);
+  }
   // 联机抽角色：服务器上谁拿到了什么，随时写进镜像（抽角色动画自己按这个演；万一动画被打断，头像角上的猫章也对）
   function syncRoles(g) {
     if (!g.rd || !g.st.roles || !game.state || !game.state.roles) return;
@@ -10096,9 +10127,10 @@
     restoreAim();   // 正在索要 / 指着谁时刷新进来：准星和桌沿连线补上，不然看不出在等谁
   }
   // 对不上 / 断档：按快照重摆，不播动画
-  function resync() {
+  function resync(keepDlg) {
     const g = G();
     if (!g || !game || !game.online) return;
+    game.hideHand = handShut(g);
     token++;
     online.queue = []; online.playing = false; online.behind = false;
     // 发牌动画播到一半被重摆打断：dealIntro 看到 token 变了就提前返回，没人把 dealing 放下——之后 onlineIdle 一直早退，整局卡死（2026-11-14 测出来的）
@@ -10107,7 +10139,7 @@
     if (game.wanderDone) { game.wanderDone.cancel(); game.wanderDone = null; }
     stopClock(); clearReactTimer(); clearStage(); wipeFx();
     holdGave();
-    if (!els.mask.hidden && !els.dialog.querySelector('.zm-rank')) closeDialog();
+    if (!keepDlg && !els.mask.hidden && !els.dialog.querySelector('.zm-rank')) closeDialog();
     preview = null; mode = null; selected = [];
     game.state = mirrorFromSnapshot(g);
     if (!game.state.alive[0]) game.fastOut = true;   // 按快照直接摆（进房 / 重摆）时我已经出局：没有出局动画可等

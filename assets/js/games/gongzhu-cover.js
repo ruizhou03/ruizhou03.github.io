@@ -522,23 +522,44 @@
       mask.style.opacity = mask.style.paddingBottom = '';
       sheet.style.transform = sheet.style.maxHeight = sheet.style.height = sheet.style.paddingBottom = '';
     }
-    // 往下拖设置单：跟手，拖过 80px（或甩得快）就收起；横屏抽屉不拖
+    /* 往下拖设置单：跟手，拖过 80px、或往下甩得快就收起；拖下去又推回来的、拖到一半被来电打断的，弹回原处。横屏抽屉不拖。
+     * 手指拖的时候要自己拦下 touchmove（2026-12-27 刁钻测试第二十九轮）：不拦，安卓浏览器跟了二十来像素就当成是在滚网页、把手势收走（pointercancel），
+     * 单子一下弹回去，怎么拖都收不掉。单子上一半地方是键，手指按在键上也能拖：先挪过 24px 才算（手抖一下的照旧算点） */
     function dragToClose(sh) {
-      let y0 = null, t0 = 0, dy = 0;
+      let id = null, x0 = 0, y0 = 0, dy = 0, on = false, slack = 0, tr = [], dragged = false;
       sh.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button, input, summary') || matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 500px)').matches) return;
-        y0 = e.clientY; t0 = performance.now(); dy = 0;
-        try { sh.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        if (id != null || e.target.closest(e.pointerType === 'touch' ? 'input' : 'button, input, summary') || matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 500px)').matches) return;
+        for (let n = e.target; n && n !== sh.parentNode; n = n.parentNode) if (n.scrollTop > 0) return;   // 内容往下翻过的，先让它翻回来
+        id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dy = 0; on = false; tr = [];
+        slack = e.target.closest('button, summary') ? 24 : 0;
+        if (!slack) try { sh.setPointerCapture(id); } catch (_) { /* ignore */ }
       });
-      sh.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = 'translateY(' + dy + 'px)'; });
-      const end = () => {
-        if (y0 == null) return;
-        const fast = dy / Math.max(1, performance.now() - t0) > 0.6;
-        y0 = null;
-        if (dy > 80 || (fast && dy > 24)) closeSheet(); else sh.style.transform = '';
+      sh.addEventListener('touchmove', (e) => {
+        const t = e.touches[0];
+        if (id == null || !t) return;
+        if (!on) on = t.clientY > y0 && t.clientY - y0 >= Math.abs(t.clientX - x0);
+        if (on && e.cancelable) e.preventDefault();
+      }, { passive: false });
+      sh.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== id) return;
+        if (slack) { if (!on || e.clientY - y0 <= slack) return; y0 += slack; slack = 0; }
+        dy = Math.max(0, e.clientY - y0);
+        tr.push([performance.now(), dy]);
+        sh.style.transform = 'translateY(' + dy + 'px)';
+      });
+      const end = (e) => {
+        if (e.pointerId !== id) return;
+        const now = performance.now(), a = tr.find((p) => now - p[0] < 100), v = a ? (dy - a[1]) / Math.max(1, now - a[0]) : 0;   // 松手前 0.1 秒的快慢（往下为正）
+        id = null;
+        dragged = dy > 4;
+        if (e.type === 'pointerup' && ((dy > 80 && v > -0.2) || (dy > 24 && v > 0.5))) { closeSheet(); return; }
+        sh.style.transform = '';
+        if (dy && !reduce()) sh.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.8,.4,1)' });
       };
       sh.addEventListener('pointerup', end);
       sh.addEventListener('pointercancel', end);
+      // 苹果手机：甩收以后约 0.35 秒还会在抬手的位置补一下点按，那里已经是主页面的键了；拖过的就不让它补
+      sh.addEventListener('touchend', (e) => { if (dragged) { dragged = false; if (e.cancelable) e.preventDefault(); } }, { passive: false });
     }
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && mask && !mask.hidden && document.querySelector('#gzDialogMask[hidden]')) closeSheet();

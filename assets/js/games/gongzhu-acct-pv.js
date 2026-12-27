@@ -1737,7 +1737,10 @@
     putOut(l.filter((x) => x !== r));
     if (r && !ROOM.some((k) => ls.get(k))) ROOM.forEach((k, i) => { if (r.room && r.room[i]) ls.set(k, r.room[i]); });
   }
-  roomBack();
+  // 在百变小咪退出、换别的账号登录了，再打开「拱猪」：本机摆着的座位是上一个账号的，先替他收好。以前一打开就自动坐回去，后来的人替他打（2026-12-26 刁钻测试第二十二轮）
+  // 座位是谁的看记录里的 dev（登录着坐下的 = 账号号），不看存档：换号的那次打开，存档要等回主页面才换
+  { const v = 'a:' + ((J(ls.get(ROOM[0]), null) || {}).dev || ''); if (/^a:a_/.test(v) && /^a:/.test(owner()) && v !== owner()) roomOut(v); }
+  if (meta().owner === owner()) roomBack();   // 存档还是上一个人的：等换成他自己的、刷新以后再摆。先摆的话会顶着上一个人的名字和猪币坐回去
   const SWON = !/[?&]gzsw=0/.test(location.search);
   const putList = (l) => { ls.set(LIST, JSON.stringify(l)); memoList(); };
   function swList() {
