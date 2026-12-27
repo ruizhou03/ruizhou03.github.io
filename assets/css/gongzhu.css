@@ -664,6 +664,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-fit { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   background: var(--gz-paper); padding: 24px; text-align: center; }
 .gz-fit[hidden] { display: none; }
+.gz-app.is-nofit .is-tutorial .gz-topbar { position: relative; z-index: 61; } .gz-app.is-nofit .is-tutorial .gzt-back, .gz-app.is-nofit .is-tutorial .gz-tools { visibility: hidden; }   /* 教程里留着「跳过教程」：不想拉大窗口的还能出去 */
 .gz-fit-icon { width: 64px; height: 64px; fill: none; stroke: var(--gz-ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
   animation: gz-fit-turn 2.4s ease-in-out infinite; }
 .gz-fit-icon .arc { stroke: var(--gz-seal); } .gz-fit-icon .half { display: none; stroke: var(--gz-seal); }
