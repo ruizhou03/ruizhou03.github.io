@@ -586,6 +586,14 @@
 /* 再矮一点（iPhone SE 上微信上下两条都在；笔记本把系统放大后的矮窗口）：底下那颗键也要一眼看得到。够宽的窗口把「这一轮」和「更好的」左右并排 */
 @media (max-height: 570px) { .gzrv .gzdy.is-ridge { min-height: 0; height: 132px; } .gzrv-ft { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); } }
 @media (max-height: 540px) and (max-width: 699px) { .gzrv .gzdy.is-ridge { height: 116px; } }   /* 小安卓手机在微信里（360 × 520 上下） */
+/* 手机上下分屏，只剩半截（390 × 360～440）：标题压矮，走势图跟着窗口伸缩，「更好的」那张牌、吃到什么的概率不能埋在「下一处」底下；
+   再矮就不写「第几轮」「先出」、不画四家的小头像和左边的刻度（2026-12-27 刁钻测试第五十六轮） */
+@media (max-height: 450px) and (max-width: 699px) { .gzrv .gzmp-top { height: 42px; padding-top: 0; padding-bottom: 0; } .gzrv .gzdy.is-ridge { height: clamp(80px, calc(100vh - 322px), 116px); height: clamp(80px, calc(100dvh - 322px), 116px); } }
+@media (max-height: 420px) and (max-width: 699px) {
+  .gzrv .gzdy.is-ridge { height: clamp(78px, calc(100vh - 269px), 116px); height: clamp(78px, calc(100dvh - 269px), 116px); } .gzrv .gzdy.is-ridge .yl { display: none; }
+  .gzrv-st.is-row.is-hit > h3, .is-hit .gzrv-r .gzrv-o > small, .is-hit .gzrv-r .gzrv-who i { display: none; } .gzrv-st.is-row.is-hit { --wh: 16px; } .is-hit .gzrv-r .gzrv-who { justify-content: flex-end; }
+  .gzrv-xe { height: 30px; } .gzrv-xe .gzrv-c { --q: 20px; }
+}
 @media (max-height: 570px) and (min-width: 700px) {
   .gzrv-st.is-row.is-hit { display: grid; grid-template-columns: minmax(0, 380px) auto; justify-content: center; align-content: space-evenly; gap: 6px 32px; --wh: 34px; --c: 38px; --m: 42px; } .gzrv-st.is-row.is-hit > h3 { grid-column: 1 / -1; justify-self: center; }
 }

@@ -664,6 +664,7 @@ body.gz-fullscreen .site-footer { display: none !important; }
 .gz-fit { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   background: var(--gz-paper); padding: 24px; text-align: center; }
 .gz-fit[hidden] { display: none; }
+.gz-app.is-nofit .is-tutorial .gz-topbar { position: relative; z-index: 61; } .gz-app.is-nofit .is-tutorial .gzt-back, .gz-app.is-nofit .is-tutorial .gz-tools { visibility: hidden; }   /* 教程里留着「跳过教程」：不想拉大窗口的还能出去 */
 .gz-fit-icon { width: 64px; height: 64px; fill: none; stroke: var(--gz-ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
   animation: gz-fit-turn 2.4s ease-in-out infinite; }
 .gz-fit-icon .arc { stroke: var(--gz-seal); } .gz-fit-icon .half { display: none; stroke: var(--gz-seal); }
@@ -821,8 +822,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .is-me-spill .gz-seat-me { padding-right: 0; }
 @media (max-aspect-ratio: 1/1) {
   .is-me-spill .gz-seat-me { row-gap: 4px; }
-  .is-me-spill .gz-seat-me .gz-caps { grid-column: 1 / -1; grid-row: 2; padding-left: 0; }
-  .is-me-spill .gz-band { align-self: start; }
+  .is-me-spill:not(.is-beside) .gz-seat-me .gz-caps { grid-column: 1 / -1; grid-row: 2; padding-left: 0; }
+  .is-me-spill:not(.is-beside) .gz-band { align-self: start; }
 }
 
 .gz-tool[hidden] { display: none; }

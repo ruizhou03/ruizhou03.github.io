@@ -1580,6 +1580,9 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 @keyframes zm-nope-hot { from { box-shadow: 0 0 0 3px var(--zm-paper), 0 0 0 5.5px var(--zm-seal), 0 0 10px rgba(180, 57, 44, 0.3); } to { box-shadow: 0 0 0 3px var(--zm-paper), 0 0 0 5.5px var(--zm-seal), 0 0 26px rgba(180, 57, 44, 0.6); } }
 @media (prefers-reduced-motion: reduce) { .zm-app.is-nope-hot #zmNopeBtn { animation: none; box-shadow: 0 0 0 3px var(--zm-paper), 0 0 0 5.5px var(--zm-seal); } }
 .zm-app.is-nope-hot #zmDrawBtn { background: transparent; color: var(--zm-ink); border-color: var(--zm-ink); }
+/* 从「不作废 / 取消」变回灰着的「摸牌」：底色一下子变黑、透明度却慢慢降，会先黑一下（2026-12-27 刁钻测试第四十八轮）——底色和透明度一起变 */
+#zmDrawBtn { transition: transform 0.12s ease, opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
+.zm-app:is(.is-nope-hot, .is-saving) #zmDrawBtn { transition: transform 0.12s ease, opacity 0.2s ease; }   /* 反过来（变亮）底色要当场就透明：手机一卡，透明度会跑在底色前面，又成了先黑一下 */
 .zm-app.is-nope-hot .zm-seat-me .zm-av { box-shadow: 0 0 0 2px var(--zm-seal), 0 0 0 7px rgba(180, 57, 44, 0.22); }
 /* 2026-11-17 用户：作废 / 取消和出牌 / 摸牌同一个位置、同样大小、就叫「作废」「取消」——收敛时不再缩成小圆图标，只是不闪 */
 .zm-app.is-nope-quiet #zmNopeBtn { animation: none; }
