@@ -1988,6 +1988,12 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-setsheet .zm-solo-pick:not(.is-team) > .zm-solo-form { display: none; }
   .zm-setsheet .zm-solo-pick.is-team .zm-solo-faces { display: flex; }
 }
+/* 再矮就装不下了（最小的 iPhone 上微信上下两条都在、安卓分屏）：单子停在余额底下、自己能上下翻，「开始」一直贴着底（2026-12-27：以前顶上的人数、难度伸出屏幕外，翻也翻不到） */
+@media (orientation: portrait) and (max-height: 760px) {
+  .zm-setsheet { max-height: calc(100% - 48px); overflow: hidden auto; overscroll-behavior: contain; }
+  .zm-setsheet > * { flex-shrink: 0; }
+  .zm-setsheet .zm-start-row { position: sticky; bottom: 0; z-index: 2; background: var(--zm-paper); box-shadow: 0 4px 0 10px var(--zm-paper); }
+}
 .zm-start-row > .zm-cover-btn { flex: 1; min-width: 0; justify-content: center; }
 .zm-start-row.has-res > .zm-cover-btn { flex-direction: row; align-items: center; gap: 8px; padding-left: 10px; padding-right: 10px; }
 .zm-start-row.has-res > .zm-cover-btn b { font-size: 18px; letter-spacing: 0.08em; text-indent: 0; white-space: nowrap; }

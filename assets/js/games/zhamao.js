@@ -8961,17 +8961,39 @@
   }
   sheetMask.addEventListener('click', (e) => { if (e.target === sheetMask) closeSheet(); });
   let ghostUntil = 0;   // 甩收设置单后的一小段：主页按钮上冒出来的 click 当成手势的余波吞掉（兜底，见下面 touchend）
-  Object.values(sheets).forEach((sh) => {   // 往下拖设置单：跟手，拖过 80px（或甩得快）就收起（横屏抽屉不拖）
-    let y0 = null, t0 = 0, dy = 0, dragged = false;
-    sh.addEventListener('pointerdown', (e) => { if (e.target.closest('button, input') || sheetOff().indexOf('Y') < 0) return; y0 = e.clientY; t0 = performance.now(); dy = 0; sh.setPointerCapture(e.pointerId); });
-    sh.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = 'translateY(' + dy + 'px)'; });
-    const end = () => {
-      if (y0 == null) return;
-      const fast = dy / Math.max(1, performance.now() - t0) > 0.6;
-      y0 = null;
+  /* 往下拖设置单：跟手，拖过 80px、或往下甩得快就收起；拖下去又推回来的、拖到一半被来电打断的，弹回原处（横屏抽屉不拖）。
+   * 手指拖的时候要自己拦下 touchmove（2026-12-27，和拱猪 gongzhu-cover.js 同一处）：不拦，安卓浏览器跟了二十来像素就当成是在滚网页、把手势收走（pointercancel），
+   * 单子一下弹回去，怎么拖都收不掉。单子上一半地方是键，手指按在键上也能拖：先挪过 24px 才算（手抖一下的照旧算点） */
+  Object.values(sheets).forEach((sh) => {
+    let id = null, x0 = 0, y0 = 0, dy = 0, on = false, slack = 0, tr = [], dragged = false;
+    sh.addEventListener('pointerdown', (e) => {
+      if (id != null || e.target.closest(e.pointerType === 'touch' ? 'input' : 'button, input') || sheetOff().indexOf('Y') < 0) return;
+      for (let n = e.target; n && n !== sh.parentNode; n = n.parentNode) if (n.scrollTop > 0) return;   // 内容往下翻过的，先让它翻回来
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dy = 0; on = false; tr = [];
+      slack = e.target.closest('button') ? 24 : 0;
+      if (!slack) try { sh.setPointerCapture(id); } catch (_) { /* */ }
+    });
+    sh.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (id == null || !t) return;
+      if (!on) on = t.clientY > y0 && t.clientY - y0 >= Math.abs(t.clientX - x0);
+      if (on && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    sh.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      if (slack) { if (!on || e.clientY - y0 <= slack) return; y0 += slack; slack = 0; }
+      dy = Math.max(0, e.clientY - y0);
+      tr.push([performance.now(), dy]);
+      sh.style.transform = 'translateY(' + dy + 'px)';
+    });
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      const now = performance.now(), a = tr.find((p) => now - p[0] < 100), v = a ? (dy - a[1]) / Math.max(1, now - a[0]) : 0;   // 松手前 0.1 秒的快慢（往下为正）
+      id = null;
       dragged = dy > 4;
-      if (dy > 80 || (fast && dy > 24)) { closeSheet(); ghostUntil = performance.now() + 700; }
-      else if (dy) sh.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.8,.4,1)' }).finished.catch(() => {}).then(() => { sh.style.transform = ''; });
+      if (e.type === 'pointerup' && ((dy > 80 && v > -0.2) || (dy > 24 && v > 0.5))) { closeSheet(); ghostUntil = performance.now() + 700; return; }
+      sh.style.transform = '';
+      if (dy && !fx.reduce()) sh.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.8,.4,1)' });
     };
     sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
     // iOS（2026-11-19 用户录屏）：往下一甩收起设置单，手指离开后约 0.35 秒 WebKit 还会在抬手的位置补发一次 click——
