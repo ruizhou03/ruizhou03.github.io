@@ -770,8 +770,9 @@
     if (GZNAME2) {
       nameDlg2({ nick: prof.nick, avatar: prof.avatar, save: (v, pick) => {
         const ident = window.GamesShell && GamesShell.Identity;
-        if (v) { if (ident && ident.setNick) ident.setNick(v, true); } else if (ident && ident.clearNick) ident.clearNick();
-        writeJSON(PROFILE_KEY, { nick: v || A.randomNick(), avatar: pick });
+        const n = v || A.randomNick();
+        if (ident && ident.setNick) ident.setNick(n, true);   // 删空 = 随机起一个，也算我的新名字：以前只把记着的擦掉，账号那份（gz.nick.v1）还是旧的，刷新又叫回去（2026-12-27 刁钻测试第三十八轮）
+        writeJSON(PROFILE_KEY, { nick: n, avatar: pick });
         setTimeout(() => { refreshSoloMe(); if (mePv) mePv.refresh(); });
         return true;
       } });
@@ -7623,6 +7624,13 @@
 
   /* 进入联机：先停掉单机这一盘（存档还在，离开房间时接着打） */
   const meIn = (st) => st.players.find((p) => p.id === st.me) || (st.spectators || []).find((p) => p.id === st.me);
+  function givenNick(st) {   // 没填名字，房间里随机起了一个：从此就是我的名字
+    const me = meIn(st), ident = window.GamesShell && GamesShell.Identity;
+    if (!me || !me.nick) return;
+    if (ident && ident.setNick) ident.setNick(me.nick, true);
+    writeJSON(PROFILE_KEY, Object.assign(soloProfile(), { nick: me.nick }));
+    if (mePv) mePv.refresh();
+  }
   /* 联机里我的头像要和「我的」里的一样（2026-12-22 用户：名字每次都对，头像每次进来都换）。建房 / 进房已经带上了（gongzhu-net.js mine），
    * 这里兜底：老服务器不认、或回到以前坐过的座位时，服务器上记的还是另一个 → 补报一次；没送到隔几秒再试，最多三次，不打扰玩家。
    * 名字同理（2026-12-26 刁钻测试）：回到主页面改了名字再回房间，同桌看到的还是旧名字；房间里撞名的服务器不收，照旧 */
@@ -9263,7 +9271,9 @@
         let why = '';
         const ok = !!(await onlineAct('profile', body, (e) => { if (e.error === 'nick_taken_in_room') why = '名字已被使用'; }));
         // 房间收下了才记到本机：以前先记再问，撞名被拒、点了取消，自己的名字也已经换掉了（2026-12-26 刁钻测试）
-        if (ok && body.nick !== undefined && ident) { if (v) { if (ident.setNick) ident.setNick(v, true); } else if (ident.clearNick) ident.clearNick(); }
+        if (ok && v && body.nick !== undefined && ident && ident.setNick) ident.setNick(v, true);
+        // 名字删空：房间里随机起了一个，本机也记成它。以前本机还留着旧名字，回到主页面又叫回原来那个（2026-12-27 刁钻测试第三十八轮）
+        if (ok && body.nick === '' && online && online.st) givenNick(online.st);
         if (ok && body.avatar) keepAvatar(pick);
         return ok || why;
       } });
@@ -9664,6 +9674,7 @@
     try {
       const res = await withConn(mode === 'watch' ? '正在进房间观战…' : '正在进房间…', () => NET.join(c, v, mode));
       closeDialog();
+      if (!v) givenNick(res.state);
       startOnline(res.state, res.token, true);
       if (res.fellBack === 'room_full') toast('房间满了，先观战；有空位时可以坐下');
       else if (res.fellBack === 'wait_round_end') toast('这一局还在打，先观战；打完这一局就能坐下');
