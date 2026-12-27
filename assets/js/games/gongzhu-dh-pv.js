@@ -154,6 +154,7 @@
       if (!inp.value.trim()) inp.focus();
       return;
     }
+    Me().code.off();   // 从链接进来的：兑到了，地址栏里的码抹掉，刷新不再弹
     if (r.all) inp.value = '';   // 特供码别留在画面上，截图时会带出去
     say(''); inp.blur();
     const shut = () => { busy = false; if (page !== p) return; mood('happy', 1800); paint(true); };
@@ -203,7 +204,7 @@
   }
   function close() {
     if (!page) return;
-    const p = page; page = null; busy = false;
+    const p = page; page = null; busy = false; Me().code.off();
     clearTimeout(moodT); document.removeEventListener('keydown', keyH); if (ro) { ro.disconnect(); ro = null; }
     p.classList.remove('is-on');
     setTimeout(() => p.remove(), 340);
