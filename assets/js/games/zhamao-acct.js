@@ -49,6 +49,16 @@
     delete m[d]; m[d] = l; Object.keys(m).slice(0, -24).forEach((k) => delete m[k]);   // 清单里游客最多留 20 个
     ls.set(BY, JSON.stringify(m));
   }
+  /* 游客自己登录、并进了哪些账号 { 游客设备号: ['a:账号号', …] }：他后来点着换去别的账号、再点回来，还是并在里面的，不能又当成各玩各的——
+   * 不然清单里冒出一个空的「小号」，账号手里打到一半的局也被收到它名下（2026-12-27 刁钻测试第三十七轮） */
+  const INTO = 'zm.acct.into', intoAll = () => { const m = J(ls.get(INTO), {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
+  const into = (d, o) => { const l = d && intoAll()[d]; return Array.isArray(l) && l.includes(o); };
+  function setInto(d, o) {
+    if (!d || !/^a:./.test(o || '') || into(d, o)) return;
+    const m = intoAll(), l = (Array.isArray(m[d]) ? m[d] : []).concat(o).slice(-8);
+    delete m[d]; m[d] = l; Object.keys(m).slice(0, -24).forEach((k) => delete m[k]);
+    ls.set(INTO, JSON.stringify(m));
+  }
   const GUEST = 'zm.acct.guest';   // 从账号点着换成的那个游客：「拱猪」据此知道不是登录掉了，也跟着换
   const anon = () => ls.get('gs.did.anon.v1') || '';
   const list = () => { const l = J(ls.get(LIST), []), g = user() && anon() && !apart(anon(), owner()) ? 'd:' + anon() : ''; return (Array.isArray(l) ? l : []).filter((x) => x && /^[ad]:./.test(x.o || '') && x.o !== g); };   // g：这个游客已经并进现在的账号了，不再单独列
@@ -159,6 +169,7 @@
   function aside(here) {   // here = 就在这一页登录的：本机摆着的名字头像还是他的
     const d = anon() || did(); if (!user() || frozen || /^a_/.test(d)) return;
     if (!apart(d, owner())) {   // 已经并进这个账号：清单里他那一行、存着的档案都不算数了。不去掉的话，再点别的账号时会当成还在，多出一个空的「小号」（2026-12-27 刁钻测试第三十五轮）
+      setInto(d, owner());
       if ((J(ls.get('zm.wprof.v1'), null) || {}).who === 'd:' + d) ls.del('zm.wprof.v1');
       if (J(ls.get(LIST), []).some((x) => x && x.o === 'd:' + d)) putList(list());
       return;
@@ -225,7 +236,7 @@
     if (isG(o)) ls.del(CUR); else ls.set(CUR, o);
     if (isG(o)) { a.swapSession(null, o.slice(2)); setApart(o.slice(2), me); ls.set(GUEST, o.slice(2)); ls.del('gzacct.mig'); }   // gzacct.mig：「拱猪」记的「上一个游客已经并进账号」，换了游客就不算数
     else {
-      if (isG(me) ? keep : apart(anon(), me)) setApart(isG(me) ? me.slice(2) : anon(), o);   // 账号换账号：这台设备上的游客和上一个各玩各的，和下一个也是
+      if (isG(me) ? keep : apart(anon(), me) && !into(anon(), o)) setApart(isG(me) ? me.slice(2) : anon(), o);   // 账号换账号：这台设备上的游客和上一个各玩各的，和下一个也是
       a.swapSession(s, null); ls.del(GUEST);
     }
     if (nick) ls.set('gs.nick.v1', nick);
@@ -507,7 +518,7 @@
   const meNow = () => owner() || (did() && !/^a_/.test(did()) ? 'd:' + did() : '');
   // 清单里打勾的那个：登录着 = 账号；没登录 = 清单里有别的游客时才把自己也列出来
   const nowO = () => owner() || (list().some((x) => isG(x.o)) ? meNow() : '');
-  let urlAt = 0, urlO = '', urlN = 0;
+  let urlAt = 0, urlO = '', urlN = 0, urlNick = '';
   async function handOut(ck) {
     const o = meNow(); if (!o || frozen) return;
     if (ck) { const l = J(ls.get(HT), {}); if (l.o === o && Math.abs(Date.now() - l.at) < 864e5 && /(?:^|;\s*)zmx=/.test(document.cookie)) return; }   // 取绝对值：手机日期跑到前面时写的，日期改回来后算过期，马上换新的
@@ -527,7 +538,7 @@
     if (document.hidden || frozen || swapping || outing) return;
     const o = meNow(); if (!o || blank()) return;   // 什么都没玩过的游客：没什么可接的
     if (INAPP && /[?&]room=/.test(location.search)) { dropUrlTicket(); urlO = ''; return; }   // 在房间里：地址栏是给朋友转发的邀请链接，不挂票
-    if (INAPP) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut(false); } }
+    if (INAPP) { if (urlO !== o || urlNick !== nickNow() || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; urlNick = nickNow(); handOut(false); } }
     else if (IOS && !STANDALONE) handOut(true);
   }
   function dropUrlTicket() { try { const u = new root.URL(location.href); if (!u.searchParams.has(HX)) return; u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ } }
@@ -729,6 +740,7 @@
         handIn().catch(() => false).then((moved) => {
           if (moved && frozen) return;
           keepTicket(); setInterval(keepTicket, 60000);
+          if (INAPP) setInterval(() => { if (urlO && urlNick !== nickNow()) keepTicket(); }, 2000);   // 刚改了名字，地址栏里的票还写着旧名字，到浏览器那边问「接着「旧名字」玩？」，像是别人的号 → 名字变了马上换一张（2026-12-27 刁钻测试第三十七轮）
           document.addEventListener('visibilitychange', keepTicket);
           if (a && a.onChange) a.onChange(() => { urlO = ''; setTimeout(keepTicket, 0); });
         });

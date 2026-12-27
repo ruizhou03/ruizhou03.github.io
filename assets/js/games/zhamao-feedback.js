@@ -24,6 +24,9 @@
 .zmfb-strip::-webkit-scrollbar{display:none}
 .zmfb-mv{--u:30px;flex:0 0 auto;scroll-snap-align:end;display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--zm-wash,#ebe5d8);border-radius:14px;background:var(--zm-card,#fffdf8);cursor:pointer;position:relative;color:inherit;font:inherit}
 .zmfb-mv.is-on{border-color:var(--zm-seal,#b4392c);box-shadow:0 0 0 2px rgba(180,57,44,.25)}
+.zmfb-mv.is-done{cursor:default;opacity:.5}
+.zmfb-mv.is-done .zmfb-n{background:var(--zm-seal,#b4392c)}
+.zmfb-mv.is-done .zmfb-n svg{width:11px;height:11px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1.5px}
 .zmfb-av{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--zm-wash,#ebe5d8);font-size:13px}
 .zmfb-av svg{width:100%;height:100%}
 .zmfb-av.is-sm{width:26px;height:26px}
@@ -61,7 +64,7 @@
   /* 2026-12-05 用户：对局中反馈页不许露出牌桌上看不到的东西（改命排的三张、炸弹塞第几张、机器猫之间给了哪张）。
    * seen = 这一步的暗信息我本来就知道：联机由服务器按 priv 去敏过（没给的字段本来就不在）；单机看 game.fbSeen（落子时按 priv 记，见 zhamao.js fbMarkSeen）；
    * 我已经出局（观战）就不涉及公平，全给看 */
-  function moveHtml(a, i, num, seen) {
+  function moveHtml(a, i, num, seen, done) {
     const seat = a[0], d = a[2];
     let mid = '';
     if (d.type === 'play') mid = '<span class="zmfb-cards">' + d.cards.map(card).join('') + '</span>' + (d.target >= 0 ? '<span class="zmfb-arrow">→</span>' + avatar(d.target, true) : '');
@@ -72,7 +75,7 @@
     else if (d.type === 'nope') mid = '<span class="zmfb-cards">' + card(R.NOPE) + '</span>';
     else if (d.type === 'rescue') mid = '<span class="zmfb-cards">' + card(R.DEFUSE) + '</span>';
     else mid = '<span class="zmfb-cards">' + back() + '</span>';   // 摸牌 / 偷牌（看不到是哪张）
-    return '<button type="button" class="zmfb-mv" data-i="' + i + '"><span class="zmfb-n">' + num + '</span>' + avatar(seat) + mid + '</button>';
+    return '<button type="button" class="zmfb-mv' + (done ? ' is-done" disabled' : '"') + ' data-i="' + i + '"><span class="zmfb-n">' + (done ? TICK : num) + '</span>' + avatar(seat) + mid + '</button>';
   }
   // 最近几步机器猫自己做的（真人 / 反应窗收口不算）
   function recent(max) {
@@ -110,6 +113,19 @@
     if (TB().meLive && !TB().meLive()) return true;
     return !!(g.fbSeen && g.fbSeen.has(i));
   }
+  /* 标过的步（2026-12-27 刁钻测试第三十六轮）：同一步反复点「发送」，每次都给 +100、勋章也多数一步。
+   * 发出去了的这一步打上勾、不能再点；正在发的也先占着（点了发送马上关掉、再打开）。
+   * 单机记在 game.hl.fbOk，跟着存档走；联机记在内存里（房号 + 第几局 + 事件序号） */
+  const taken = new Set();
+  function markOf(online, i) {
+    const st = online && TB().onlineSt ? TB().onlineSt() : null, h = online ? null : (gameOf() || {}).hl;
+    return { h, i, key: online ? 'o' + ((st && st.code) || '') + '.' + ((st && st.game && st.game.matchNo) || 0) + '.' + i : ((h && h.id) || '') + '.' + i };
+  }
+  const isMarked = (m) => taken.has(m.key) || !!(m.h && m.h.fbOk && m.h.fbOk.indexOf(m.i) >= 0);
+  function settle(m, ok) {
+    if (!ok) { taken.delete(m.key); return; }
+    if (m.h && !isMarked({ h: m.h, i: m.i, key: '' })) (m.h.fbOk = m.h.fbOk || []).push(m.i);
+  }
   function available() {
     const g = gameOf();
     if (g && g.online) { const O = TB().online && TB().online(); return !!(O && !O.over && O.me >= 0); }
@@ -138,7 +154,7 @@
     mask.className = 'zmfb-mask';
     mask.innerHTML = '<div class="zmfb-sheet" role="dialog" aria-modal="true" aria-label="' + esc(T('fb.title', '哪一步不对？')) + '"><div class="zmfb-head">' + esc(T('fb.title', '哪一步不对？')) +
       (online ? '' : '<span class="zmfb-paused" aria-hidden="true">' + PAUSE + '</span>') + '<button type="button" class="zmfb-x" aria-label="' + esc(T('ui.close', '关闭')) + '">' + X + '</button></div>' +
-      '<div class="zmfb-strip">' + items.map(([a, i], k) => moveHtml(a, i, n - k, seenOf(online, i))).join('') + '</div>' +
+      '<div class="zmfb-strip">' + items.map(([a, i], k) => moveHtml(a, i, n - k, seenOf(online, i), isMarked(markOf(online, i)))).join('') + '</div>' +
       '<div class="zmfb-why">' + REASONS.map(([id, zh]) => '<button type="button" data-why="' + id + '">' + esc(T('fb.why.' + id, zh)) + '</button>').join('') +
       '<button type="button" class="zmfb-send" data-send>' + esc(T('fb.send', '发送')) + '</button></div></div>';
     document.body.appendChild(mask);
@@ -146,7 +162,7 @@
     document.addEventListener('keydown', onKey, true);
     const st = mask.querySelector('.zmfb-strip'); st.scrollLeft = st.scrollWidth;
     if (window.ZhamaoMouseSlide) ZhamaoMouseSlide(mask, '.zmfb-strip');   // 电脑上普通鼠标也滑得动，不然只能选最近几步
-    let pick = -1, why = null, sent = false, logged = false;
+    let pick = -1, why = null, sent = false;
     mask.addEventListener('click', (e) => {
       if (e.target === mask || e.target.closest('.zmfb-x')) { close(); return; }
       const mv = e.target.closest('.zmfb-mv'), w = e.target.closest('[data-why]');
@@ -155,11 +171,13 @@
       const s = e.target.closest('[data-send]');
       if (s && pick >= 0 && !sent) {
         sent = true;
-        const g = gameOf(), N = root.ZhamaoNetUI, me = mask;
+        const g = gameOf(), N = root.ZhamaoNetUI, me = mask, mk = markOf(online, pick);
+        taken.add(mk.key);
         let p = null;
         if (online) { if (TB().sendFb) p = TB().sendFb(pick, why || 'other'); }
         else if (g && g.hl) {
-          if (!logged) { logged = true; (g.hl.fb = g.hl.fb || []).push([pick, why || 'other', Math.max(0, Date.now() - (g.hl.t0 || Date.now()))]); }   // 重试时不重复记
+          const L = g.hl.fb = g.hl.fb || [], row = [pick, why || 'other', Math.max(0, Date.now() - (g.hl.t0 || Date.now()))], at = L.findIndex((x) => x[0] === pick);
+          if (at < 0) L.push(row); else L[at] = row;   // 没发出去、重试时不重复记（理由改了按新的）
           if (root.ZhamaoHlog && root.ZhamaoHlog.snapshot) p = root.ZhamaoHlog.snapshot(g);
         }
         /* 2026-12-01 用户：没发出去不能照样打勾。等服务器回音（最多 4 秒；超时按发出去算——单机这一步还会跟着整局日志再传一次）：
@@ -167,11 +185,13 @@
         s.classList.remove('is-fail');
         if (N) { N.style(); s.innerHTML = N.ICON.spin; }
         Promise.race([Promise.resolve(p).then((v) => v !== false, () => false), new Promise((r) => setTimeout(() => r(true), 4000))]).then((ok) => {
-          if (sheet !== me) return;
+          settle(mk, ok);
+          const W = root.ZhamaoWallet;
+          // 还在转圈就把这页关了：发出去了一样给（以前直接不管，+100 和勋章的这一步都没了；2026-12-27 刁钻测试第三十六轮）
+          if (sheet !== me) { if (ok && W) { if (W.fbAward) W.fbAward(null, null); else if (W.fb) W.fb(1); } return; }
           if (!ok && N) { sent = false; s.classList.add('is-fail'); s.innerHTML = N.ICON.retry; s.setAttribute('aria-label', '没发出去，再试一次'); N.shake(s); return; }
           s.innerHTML = TICK;
           // 小鱼干：每标一步 +100（2026-11-26 起，原 +50），每天最多 4 步。2026-11-26 用户：就在这页上先看到鱼游进左上角、数字加上去，再关页
-          const W = root.ZhamaoWallet;
           const done = W && W.fbAward ? W.fbAward(mask.querySelector('.zmfb-why'), s) : (W && W.fb && W.fb(1), null);
           if (done) { mask.classList.add('is-sent'); Promise.all([Promise.race([done, new Promise((r) => setTimeout(r, 4000))]), new Promise((r) => setTimeout(r, 450))]).then(() => { if (sheet === me) close(); }); }
           else setTimeout(close, 450);
