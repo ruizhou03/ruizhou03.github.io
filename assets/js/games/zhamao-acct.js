@@ -469,7 +469,9 @@
   }
   // 存着的档案里有没有玩过的痕迹；o = 只看是他的那份
   function played(o) {
-    const c = J(ls.get('zm.wprof.v1'), null), p = c && c.p;
+    // 刚签到 / 刚打完一局，档案还没拉回来：看左上角那份余额，不是 0、也不是刚送的 10,000，就是玩过的（2026-12-27 刁钻测试第三十四轮：点得快时他从清单里消失，金币点不回去）
+    const w = J(ls.get('zm.wallet.v1'), null) || {}, c = J(ls.get('zm.wprof.v1'), null), p = c && c.p;
+    if (w.who === (o || meNow()) && w.bal > 0 && w.bal !== 10000) return true;
     if (!p || (o && c.who !== o)) return false;
     return Object.values(p.modes || {}).some((m) => m && m.g > 0) || !(p.ledger || []).every((x) => x && x.why === 'newbie');
   }
