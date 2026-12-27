@@ -118,11 +118,16 @@
     ls.set('gz.profile.v1', JSON.stringify({ nick: n, avatar: 'guest' }));   // 游客统一小猪头像（gongzhu-avatars.js GUEST）
     const a = J(ls.get(ACCT), {}); a.gname = n; ls.set(ACCT, JSON.stringify(a));
   })();
+  /* 拱猪里的名字以自己这份（NICK）为准，读和写都是。共用的那个（gs.nick.v1）别的游戏也会写：百变小咪开在另一个标签页、
+   * 或者按「返回」回到这一页（网页没重新加载），那边改的名字以前就成了这边的，联机时同桌看到的也跟着变（2026-12-27 刁钻测试第四十四轮） */
   function wrapSetNick() {
     const I = root.GamesShell && root.GamesShell.Identity;
     if (!I || !I.setNick || I.setNick.__gzacct) return;
-    const f = I.setNick;
-    I.setNick = function (n) { const r = f.apply(this, arguments); if (r && r.ok) { ls.set(NICK, r.nick); touched(NICK); } return r; };
+    const f = I.setNick, g = I.getNick, c = I.clearNick;
+    let cleared = false;   // 名字留空进房间：等服务器起一个（givenNick）
+    I.setNick = function (n) { const r = f.apply(this, arguments); if (r && r.ok) { cleared = false; ls.set(NICK, r.nick); touched(NICK); } return r; };
+    if (g) I.getNick = function () { return (!cleared && ls.get(NICK)) || g.apply(this, arguments); };
+    if (c) I.clearNick = function () { cleared = true; return c.apply(this, arguments); };
     I.setNick.__gzacct = 1;
   }
 

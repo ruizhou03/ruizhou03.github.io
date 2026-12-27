@@ -165,7 +165,7 @@
     re: () => (window.GongzhuSw || { again: window.GongzhuAcct.login }).again(),
   };
 
-  const nickNow = () => ls('gs.nick.v1') || J('gz.profile.v1').nick || '我';
+  const nickNow = () => ls('gz.nick.v1') || ls('gs.nick.v1') || J('gz.profile.v1').nick || '我';   // 先看拱猪自己的：共用的那个百变小咪也会写
   const guest = () => !(window.SiteAuth && window.SiteAuth.isLoggedIn()) && /^游客\d{6}$/.test(nickNow());   // 默认名的游客：登录了才能改名字头像
   const headHtml = () => {
     const av = q('.gzme-chip .gzme-av'), gid = ls('gz.gid.v1'), A = window.GongzhuAcct, S = window.GongzhuShopPv;
