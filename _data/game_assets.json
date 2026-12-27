@@ -14,7 +14,7 @@
    "/assets/css/gongzhu-rim-pv.css": "bf5113a5bdd6",
    "/assets/css/gongzhu-room-pv.css": "c2f30c2558de",
    "/assets/css/gongzhu-shop-pv.css": "7b92ffb16e3a",
-   "/assets/css/gongzhu.css": "58cc2e3fa787",
+   "/assets/css/gongzhu.css": "5224a57ad162",
    "/assets/css/main.css": "c93fe130c262",
    "/assets/css/site-nav.css": "a9e4cd8afc91",
    "/assets/css/zircon-icons.css": "fd63de4c35de",
@@ -55,7 +55,7 @@
    "/assets/js/games/gongzhu-shop-pv.js": "d37a9a385390",
    "/assets/js/games/gongzhu-sw-pv.js": "bb8d3506dcb5",
    "/assets/js/games/gongzhu-team-pv.js": "1ee3f097b679",
-   "/assets/js/games/min/gongzhu.min.js": "2a71b9b99d22",
+   "/assets/js/games/min/gongzhu.min.js": "20a83f99ff67",
    "/assets/js/offline/offline.js": "b9b6e48ca85a",
    "/assets/js/zircon-icons.js": "f856354a7fba"
   },
@@ -87,7 +87,7 @@
    "/assets/js/games/gongzhu-track.js": "b7f06ae14a90",
    "/assets/js/games/gongzhu-tutorial.js": "8d53913b3f5d",
    "/assets/js/games/gongzhu-v2net.js": "5b32ccc45a83",
-   "/assets/js/games/gongzhu.js": "7ccaaf36cc08"
+   "/assets/js/games/gongzhu.js": "6f1118c1f1f1"
   }
  }
 }
