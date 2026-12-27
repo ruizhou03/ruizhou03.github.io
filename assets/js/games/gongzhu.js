@@ -7778,7 +7778,7 @@
       if (j === false) my.noPing = true;   // 老后端：不再问（免得控制台一排 400），只剩「挂太久就丢」
       if (j) {
         const ms = performance.now() - t0;
-        if (ms < 3000) my.pingSkew = j.serverNow + ms / 2 - Date.now();   // 对时：服务器时间 + 半个来回
+        if (ms < 3000) { my.pingSkew = my.skew = j.serverNow + ms / 2 - Date.now(); my.clk = Date.now() - performance.now(); }   // 对时：服务器时间 + 半个来回
         // 刚从连丢里缓过来：断线期间发的那条长轮询多半挂在一条死连接上，换一条新的
         if (miss >= 2) { const pr = my.pollReq; if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) pr.ctl.abort(); }
         miss = 0;
@@ -7942,6 +7942,10 @@
   }
 
   /* 收到一份房间视图（长轮询或自己动作的回应） */
+  /* 现在服务器上几点。手机的钟打到一半可能被改（自己去设置里调、系统自动校准）：Date 一下跳了，不停表的 performance.now 没跳，
+   * 上次对时算的差就不作数了 → 先按不停表的那个接着走，等下一次对时 / 下一份房间状态重新算（2026-12-26 刁钻测试第三十一轮） */
+  const clockMoved = () => online.clk != null && Math.abs(Date.now() - performance.now() - online.clk) > 3000;
+  const srvNow = () => (clockMoved() ? performance.now() + online.clk : Date.now()) + (online.skew || 0);
   function onState(st, again) {
     if (!online || !st || st.code !== online.code) return;
     if (online.st && st.version < online.st.version && !again) return;   // 迟到的旧视图
@@ -7953,7 +7957,7 @@
     const gave = !!(st.spectator && st.gave) && newGave(st.gave);   // 掉线太久，等人页坐满时座位让给了新来的人（服务器 yieldSeat）
     online.base = st;
     online.st = st.phase === 'lobby' ? withOps(st) : st;
-    online.skew = online.pingSkew != null ? online.pingSkew : st.serverNow - Date.now();
+    if (!again && (online.pingSkew == null || clockMoved())) { online.pingSkew = null; online.clk = Date.now() - performance.now(); online.skew = st.serverNow - Date.now(); }
     const spec = !!st.spectator;
     const me = st.players.find((p) => p.id === st.me);
     if (!spec && (!me || me.left || st.mySeat < 0)) { leaveOnline(st.kicked ? '房主请你离开了房间' : '你已经不在这个房间里了'); return; }
@@ -8012,7 +8016,7 @@
     const q = online.queue;
     if (q.length <= 6 || online.pending >= 0 || !gv.animUntil) return false;
     if (Date.now() - backAt < 5000) return true;   // 刚从后台回来：攒了一墩多就直接跳
-    const now = gv.paused && gv.pausedAt ? gv.pausedAt : Date.now() + online.skew;
+    const now = gv.paused && gv.pausedAt ? gv.pausedAt : srvNow();
     return now + q.reduce((a, e) => a + (STEP_MS[e.t] || 0), 0) - gv.animUntil > 4000;
   }
   let hidAt = 0, backAt = 0;   // 什么时候切走的 / 离开 3 秒以上后什么时候回来的
@@ -8030,7 +8034,7 @@
    *   快照里桌上已经有牌，所以改从这一局的「发牌」那条事件放起（见 lobbyFly）；来晚了（服务器估的动画时间已过）就不放，直接按快照画 */
   function lobbySnap(gv) {
     const v = gv.round, ev0 = gv.log[0];
-    if (gv.roundNo !== 1 || !v || v.trickNo > 1 || (gv.phase !== 'expose' && !(gv.phase === 'playing' && ev0 && ev0.t === 'deal')) || Date.now() + online.skew > gv.animUntil || reduceMotion()) return null;
+    if (gv.roundNo !== 1 || !v || v.trickNo > 1 || (gv.phase !== 'expose' && !(gv.phase === 'playing' && ev0 && ev0.t === 'deal')) || srvNow() > gv.animUntil || reduceMotion()) return null;
     const box = $('gzLobby');
     if (!box || box.hidden) return null;
     const pick = (l) => els.seats[l].querySelector('.gz-lobby-seat .gz-avatar');
@@ -8320,7 +8324,7 @@
   function remainMs(gv) {
     if (!gv.deadline) return 0;
     const grace = gv.phase === 'playing' ? (gv.grace > 0 ? gv.grace : 3000) : 0;
-    const now = gv.paused && gv.pausedAt ? gv.pausedAt : Date.now() + online.skew;   // 暂停中：钟停在暂停那一刻
+    const now = gv.paused && gv.pausedAt ? gv.pausedAt : srvNow();   // 暂停中：钟停在暂停那一刻
     const left = gv.deadline - now - grace;
     return Math.min(Math.max(left, 0), Math.max(gv.turnSec, 15) * 1000);
   }
