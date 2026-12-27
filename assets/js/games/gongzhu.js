@@ -7501,6 +7501,19 @@
   let propsAt = '';   // 点头像弹出的面板是冲着谁开的
   const whoAt = (l) => { const p = socialPlayer(l); return p ? p.id + (p.left ? '-' : '') : ''; };
   function socialPlayer(l) { return match && match.online && online && online.st ? playerAt(srv(l)) : null; }
+  /* 说一句 / 扔道具没送到：隔 0.8 秒、2 秒各再发一次，不然自己屏幕上播了、别人什么都没看到（2026-12-27 刁钻测试第五十一轮）。
+   * 每条带个编号 k，服务器认得出是同一条就不会播两遍；老服务器不认编号（回应里没有 k），就照旧只发一次 */
+  let emoteK = false;
+  async function emoteSend(my, body) {
+    const b = Object.assign({ k: Math.random().toString(36).slice(2, 12) }, body);
+    for (let i = 0; ; i++) {
+      try { const r = await NET.act(my.code, my.token, 'emote', b); if (r && r.k) emoteK = true; return; } catch (e) {
+        if (!emoteK || i > 1 || online !== my || !NET.isNet(e)) throw e;
+        await new Promise((r) => setTimeout(r, i ? 2000 : 800));
+        if (online !== my) return;
+      }
+    }
+  }
   function initSocial() {
     if (!window.GongzhuSocial) return;
     social = GongzhuSocial.create({
@@ -7518,7 +7531,7 @@
         if (!match || !match.online || !online) return;
         const body = ev.kind === 'prop' ? { to: srv(ev.to), prop: ev.prop } : { text: ev.text };
         if (ev.kind === 'prop' && Number.isInteger(ev.v)) body.v = ev.v;   // ?gzemo3：这次播第几套（大家按同一个 v 播）
-        NET.act(online.code, online.token, 'emote', body).catch((e) => { if (e && e.status === 429 && !GZTIP) toast('慢一点，歇一下再发'); });   // 冷却在面板上看得出来（?gzcd），不用再说
+        emoteSend(online, body).catch((e) => { if (e && e.status === 429 && !GZTIP) toast('慢一点，歇一下再发'); });   // 冷却在面板上看得出来（?gzcd），不用再说
       },
       autoBots: () => !!(match && !match.online),
       isBot: (l) => (match && match.online ? !!online && seatIsBot(l) : l > 0),
@@ -7681,7 +7694,7 @@
     NET.act(my.code, my.token, 'profile', { deviceId: did }).then(() => {
       const x = NET.readSession();
       if (x && x.token === my.token) NET.writeSession(Object.assign(x, { dev: did }));
-    }, (e) => { if (NET.isNet(e)) my.dev = was; });
+    }, (e) => { if (NET.isNet(e)) { my.dev = was; setTimeout(() => { if (online === my) syncDev(); }, 5000); } });   // 没送到过一会儿再报（2026-12-27 刁钻测试第五十一轮）
   }
   if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(syncDev, 0));   // 登录那一下先通知、后换设备号
   function startOnline(st, tok, joined) {
