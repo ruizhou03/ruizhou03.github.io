@@ -1150,16 +1150,18 @@
     for (const [k, v] of [['--midgap', window.innerHeight > 520 ? '40px' : ''], ['--midgap-tm', '22px']]) if (on && v) els.table.style.setProperty(k, v); else els.table.style.removeProperty(k);
   };
   const LOW_H = 500;   // 比这还矮的窗口（手机上下分屏）：不管宽和高谁大，左右两家都排在两边。和 gongzhu.css「竖屏 / 窄屏」那条线要一样
+  // 照现在的窗口，牌面最大能多大（还没管放不放得下）
+  function wantU() {
+    const w = els.table.clientWidth - 20, h = window.innerHeight, portrait = h > window.innerWidth && h >= LOW_H;
+    // 竖屏手牌叠得紧一点，换更大的牌面
+    return Math.max(38, Math.min(78, w / (12 * (portrait ? 0.5 : 0.6) + 1 + 0.5), portrait ? h / 8.4 : h / 6.6));
+  }
+  let sizeU = 0;   // 上次量尺寸时 wantU() 是多少，见 resizeNow
   function solveSize(quiet, tight) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）；tight：一局打到一半，那一截已经让出去了，不再多留
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
-    const w = els.table.clientWidth - 20;
     const h = window.innerHeight;
-    const portrait = h > window.innerWidth && h >= LOW_H;
-    // 竖屏手牌叠得紧一点，换更大的牌面
-    const byW = w / (12 * (portrait ? 0.5 : 0.6) + 1 + 0.5);
-    const byH = portrait ? h / 8.4 : h / 6.6;
-    let u = Math.max(38, Math.min(78, byW, byH));
+    let u = sizeU = wantU();
     // 手牌还是按上次的大小摆着的：量的时候手牌的高度先跟着新牌面走、左右位置先不算（量完 renderHand 才重摆）。
     // 不然电脑上打着牌把窗口拉小，先按旧位置量成「放不下」缩到最小，再量又当成放得下，手牌下半截被切掉（2026-12-26 刁钻测试第四轮）
     const put = () => {
@@ -10174,7 +10176,8 @@
     // 宽度没怎么变、牌桌也还放得下：不重算（只改高度把桌子挤出界了——比如电脑上把窗口拉矮——照样重算）
     // 例外：上次是在窗口临时变矮时把牌缩小的（微信里重进 / 收起键盘 / 小窗的一瞬间），现在窗口又高回来了——重量，不然牌一直小着
     const grewBack = squeezedH && window.innerHeight > squeezedH + 20;
-    if (inGame() && !fitOn && !grewBack && !(settled && squeezedH) && Math.abs(viewW() - sizeW) < 40 && tableFits() && !tutSmall()) { refitCaps(); return; }
+    // 还有一个例外：宽度没变，可牌面该换一档大小了。手机退出上下分屏就是这样：宽度一点没变、分屏时也没缩过，手牌却一整盘都小着一成多（2026-12-27 刁钻测试第六十轮）
+    if (inGame() && !fitOn && !grewBack && !(settled && squeezedH) && Math.abs(viewW() - sizeW) < 40 && Math.abs(wantU() - sizeU) < 1 && tableFits() && !tutSmall()) { refitCaps(); return; }
     // 先把吃的牌按现在的宽度排好再量：不然折叠屏合上、把窗口拉窄的时候，它们还按原来的宽度摊着、伸出牌桌，
     // 量成「放不下」，牌一路缩到最小（手牌只剩六成大），之后又量着放得下，就一直小着（2026-12-27 刁钻测试第五十一轮）。缩过的，等排版稳了再量一次
     if (inGame() && match.round) refitCaps();

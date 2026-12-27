@@ -733,7 +733,9 @@
       if (ZMSIZE && squeezed && Math.abs(viewW() - sizeW) < 40 && !typingNow() && innerHeight >= tallH - 40) { solveSize(); return; }
       // 牌和头像的大小一局里不变；但窗口宽了 / 窄了一点，座位会跟着重新排开——桌沿和名字间的箭头是按座位位置画的，
       // 必须跟着重量重画，不然就是「座位铺满了、桌沿还停在原来那么宽」（2026-11-14 用户在预览里看到桌沿只占半边）
-      if (Math.abs(viewW() - sizeW) < 40) { renderDir(); placeStage(); return; }
+      // 只变高矮、可牌该换一档大小了（电脑上把窗口拉矮 / 拉高、手机退出上下分屏）：也重算。以前拉矮了牌堆盖住对手的名字，拉高了牌一直小着（2026-12-27 刁钻测试第六十轮）。
+      // 手机上牌多大是宽度定的，浏览器工具栏伸缩不会走到这里；打字时键盘顶上来的不算
+      if (Math.abs(viewW() - sizeW) < 40 && (typingNow() || Math.abs(wantU() - sizeU) < 3)) { renderDir(); placeStage(); return; }
       solveSize(); placeStage();   // 打出来等着「作废」的那张跟着弃牌堆走（以前转屏后停在旧位置、盖在「作废」键上，2026-12-27 刁钻测试第四十三轮）
       // 转屏（2026-11-15 横屏布局）：有的浏览器 resize 先到、横竖屏那套 CSS 后生效，第一遍量到的是旧布局——停稳后再按最终布局量一遍、重画桌沿和箭头
       setTimeout(() => { if (game && !document.hidden) { solveSize(); placeStage(); } }, 450);
@@ -741,10 +743,8 @@
   }
   const LANDSCAPE_SHORT = window.matchMedia('(orientation: landscape) and (max-height: 540px), (max-height: 429.9px)');   // 和 zhamao.css 里牌桌横着排那段用同一个条件（手机上下分屏也算）
   const SPLIT = window.matchMedia('(max-width: 539.9px) and (max-height: 429.9px)');   // 手机竖着上下分屏：桌子照横屏排，两颗键和手牌各占一行（zhamao.css 里同一个条件）
-  function solveSize() {
-    sizeW = viewW();
-    if (ZMSIZE) { noteTall(); squeezed = typingNow() || innerHeight < tallH - 100; }
-    applyCardSize();   // 转屏换了一套小中大
+  // 照现在的窗口，牌该多宽
+  function wantU() {
     const W = els.table.offsetWidth - 24, H = els.table.offsetHeight;
     let u;
     if (LANDSCAPE_SHORT.matches) {
@@ -759,7 +759,14 @@
       u = Math.min(W / 5.5, (H - fixed) / 3.4, 98);   // 高度那份：手牌 1.82u + 牌堆 1.61u（2026-11-26 放大后，原来 2.7）
       u = Math.max(46, Math.floor(u));
     }
-    els.app.style.setProperty('--u', u + 'px');
+    return u;
+  }
+  let sizeU = 0;   // 上次算出来牌多宽，见 recheckSize
+  function solveSize() {
+    sizeW = viewW();
+    if (ZMSIZE) { noteTall(); squeezed = typingNow() || innerHeight < tallH - 100; }
+    applyCardSize();   // 转屏换了一套小中大
+    els.app.style.setProperty('--u', (sizeU = wantU()) + 'px');
     layoutHand();
     layoutOpps();
   }
@@ -7529,6 +7536,14 @@
         const my = token, bar = d.querySelector('.zm-dlg-timer');
         bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
         setTimeout(() => { if (my === token && !done && bar.isConnected) bar.classList.add('is-hurry'); }, Math.max(0, limit - HURRY_MS));
+        // 时间到：替我挑一张，连着两回就进托管（联机由服务器替）。只画线不收场，单机里那条线走到头就一直停在空的（2026-12-27 刁钻测试第六十轮）
+        setTimeout(() => {
+          if (my !== token || done || !bar.isConnected || !game || game.online) return;
+          done = true; timeouts += 1; autoAct = true;
+          closeDialog();
+          apply(0, decideBot(0));
+          if (timeouts >= 2) setAutopilot(true);
+        }, limit);
       }
     });
   }
