@@ -1120,7 +1120,9 @@
     };
     const kb = () => {
       const a = document.activeElement;
-      const h = typing() ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      // 触控板两指放大网页，看得见的那块也会变矮，那不是键盘：乘回放大倍数还差得远才算（2026-12-27 刁钻测试第三十三轮：放大后点输入框，弹窗往上窜一截）
+      const zoomed = vv.scale > 1.02 && window.innerHeight - vv.height * vv.scale < 80;
+      const h = typing() && !zoomed ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
       lift(a, h);
       if (h > 0) requestAnimationFrame(() => sheetFit(a));
       if (h === kbNow) return;
