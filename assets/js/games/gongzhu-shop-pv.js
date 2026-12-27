@@ -238,7 +238,9 @@
       if (shop && !shop.__fly) paintShop();
       if (vc && !vc.__fly) paintVc();
     }
-    const vdays = () => { vtick(); return Math.floor((d.vacc || 0) / 864e5) + 1; };
+    /* 当了几天会员：正当着 = 今天是第几天（刚开通就是第 1 天）；已经到期 = 一共当满几天。
+     * 以前到期了也多数「今天」这一天，买 30 天到期后写「累计 31 天」；「再当 N 天」也多写一天，第 90 天就升的，第 89 天还写再当 2 天（2026-12-26 刁钻测试第二十六轮） */
+    const vdays = () => { vtick(); const n = (d.vacc || 0) / 864e5; return vipOn() ? Math.floor(n) + 1 : Math.max(1, Math.ceil(n - 0.05)); };
     // 会员一共花了多少猪币（12-13 起记 d.vpay；更早开过的按累计天数每 30 天 30,000 估）
     const vpaid = () => d.vpay || Math.ceil(vdays() / 30) * 30000;
     const vtier = () => (!GZVT ? 0 : all() ? 2 : vdays() >= 180 ? 2 : vdays() >= 90 ? 1 : 0);
@@ -1426,7 +1428,7 @@
       const nx = VT[tr + 1], pct = nx ? Math.min(100, Math.round((vd - VT[tr][0]) / (nx[0] - VT[tr][0]) * 100)) : 100;
       const rank = !GZVT ? '' : '<section class="gzvc-sec gzvc-rank"><h3><span>会员等级</span><small>累计 ' + vd + ' 天</small></h3><ol class="gzvc-steps">' +
         VT.map(([dd, nm], i) => '<li class="' + (i < tr ? 'is-past' : i === tr ? 'is-cur' : '') + '">' + miniCard(i) + '<b>' + nm + '</b><small>' + (dd ? '满 ' + dd + ' 天' : '开通即得') + '</small></li>').join('') + '</ol>' +
-        '<div class="gzvc-rbar"><i style="width:' + pct + '%"></i></div><p class="gzvc-sub">' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] + (on ? '' : '（续上会员接着累计）') : '已是最高一档') + '</p><button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></section>';
+        '<div class="gzvc-rbar"><i style="width:' + pct + '%"></i></div><p class="gzvc-sub">' + (nx ? '再当 ' + (nx[0] - vd) + ' 天会员升' + nx[1] + (on ? '' : '（续上会员接着累计）') : '已是最高一档') + '</p><button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></section>';
       const D = GZVT && GZVN && GZVP ? DAY() : null;
       if (GZVN && !on) return vnHtml(card, rank, tile, D);
       if (D) return clubHtml(D, card, 'on') + goldBand('会员权益', rate(), '', goldSave(lg, saved)) + looks.replace('gzvc-sec', 'gzvc-sec gzvc-lookw') + foot;
@@ -1441,10 +1443,10 @@
       const vd = st === 'none' ? 0 : vdays(), tr = st === 'none' ? -1 : vtier(), nx = VT[tr + 1], mx = VT[2][0];
       const more = '<button type="button" class="gzvc-perkbtn" data-vc="tiers">各卡待遇<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
       return D.club({ card, u: all() ? 1 : Math.min(1, vd / mx), st: st === 'on' ? '' : st, posts: VT.map(([dd, nm], i) => ({ u: dd / mx, card: miniCard(i), nm, sub: dd ? '满 ' + dd + ' 天' : '开通即得', st: i < tr ? 'past' : i === tr ? 'cur' : '' })) }) +
-        '<div class="gzvc-lvl">' + (st === 'on' ? '<span>' + (nx ? '再当 ' + (nx[0] - vd + 1) + ' 天会员升' + nx[1] : '已是最高一档') + '</span>' : st === 'pause' ? '<span>累计 ' + vd + ' 天</span>' : '') + more + '</div>';
+        '<div class="gzvc-lvl">' + (st === 'on' ? '<span>' + (nx ? '再当 ' + (nx[0] - vd) + ' 天会员升' + nx[1] : '已是最高一档') + '</span>' : st === 'pause' ? '<span>累计 ' + vd + ' 天</span>' : '') + more + '</div>';
     }
     function vnHtml(card, rank, tile, D) {
-      const ever = !!d.vip, now = T(), r0 = GZVT ? VT_RATE[0] : rate();
+      const ever = !!d.vip, now = T(), r0 = rate();   // 过期的重新开通还是原来那一档：以前一律写金卡的数，过期的黑金卡在商店写 +50%、这里写 ×1.2（2026-12-26 刁钻测试第二十六轮）
       const cardN = card.replace('gzvc-card is-off', ever ? 'gzvc-card is-exp' : 'gzvc-card').replace(/<small>已过期<\/small>/, '<small>' + (ever ? '已过期' : VT[0][1]) + '</small>')
         .replace(/<span><small>有效期至<\/small><b>[^<]*<\/b><\/span>/, ever ? '<span><small>到期于</small><b>' + ymd(d.vip) + '</b></span>' : '<span><small>开通后有效至</small><b>' + ymd(now + 30 * 864e5) + '</b></span>')
         ;   // 2026-12-13 用户：不盖「未开通」章（太 low）——没开过的照会员版亮着、角上写「金卡」（开通会拿到的那张）；过期的稍去色、角上写「已过期」
@@ -1456,7 +1458,7 @@
       const cardB = cardN.replace(/<\/div><\/div>$/, buy + '</div></div>');
       /* 2026-12-13 用户：「当会员时为你省下」单独一小块太孤立 → 并进「开通 / 续上后每天」那块顶上，带回报倍数。
        * 两种算法取回报高的那个：过去当会员真省下的（vtot ÷ 真花的 vpaid）、按最近 14 天的玩法估开通后一个月能省的（÷ 30,000）；
-       * 都不到 1 倍就整条不出（用户：没收回成本就不写）。估法：签到、任务所得按金卡倍数多出来的 + 外观花费 × 5% */
+       * 都不到 1 倍就整条不出（用户：没收回成本就不写）。估法：签到、任务所得按开通后那一档多出来的 + 外观省下的 */
       const hb = api.me() && api.me().habit ? api.me().habit(14) : [];
       const r0d = r0, perDay = hb.length ? hb.reduce((a, o) => a + o.sg * (r0d.sg - 1) + o.tk * (r0d.tk - 1) + o.shop * (1 - r0d.off), 0) / hb.length : 0;
       const est = Math.round(perDay * 30 / 100) * 100, estR = est / 30000;

@@ -406,7 +406,7 @@
   let urlAt = 0, urlO = '';
   async function handOut(ck) {
     const o = meNow(); if (!o || frozen) return;
-    if (ck) { const l = J(ls.get(HT), {}); if (l.o === o && Date.now() - l.at < 864e5 && /(?:^|;\s*)zmx=/.test(document.cookie)) return; }
+    if (ck) { const l = J(ls.get(HT), {}); if (l.o === o && Math.abs(Date.now() - l.at) < 864e5 && /(?:^|;\s*)zmx=/.test(document.cookie)) return; }   // 取绝对值：手机日期跑到前面时写的，日期改回来后算过期，马上换新的
     const t = await ticket(ck).catch(() => '');
     if (!t || frozen || meNow() !== o) return;   // 等票时换了人：这张是旧身份的，不要
     if (!ck) {

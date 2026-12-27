@@ -35,6 +35,8 @@
   const GIFT = 2000;                    // 2026-12-22 用户说上线：登录礼 = 今日任务「账号」栏「为账号绑定邮箱」那条，+2,000（原 5,000）
   const HOME_GIFT = 5000;               // 第一次从桌面图标打开（2026-12-22 用户说上线：同「账号」栏那条，+5,000，原 3,000）
   const UA = navigator.userAgent;
+  // t 是不是刚过去 ms 以内。手机日期跑到前面时记下的 t、日期改回来后会落在「以后」：那样的不算，不然要等到那一天才再做（2026-12-26 刁钻测试第二十六轮）
+  const within = (t, ms) => { const d = Date.now() - (t || 0); return d >= 0 && d < ms; };
   const WX = /MicroMessenger/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), AND = /Android/i.test(UA);
   const STANDALONE = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
   const SKIP = new Set(['gz.trk.v1', 'gz.trk.gift', 'gz.roundcaps.v1', 'gz.firstask.pv', 'gongzhu.online.v1', 'gongzhu.leftRoom.v1', 'gongzhu.devPort']);
@@ -977,7 +979,7 @@
   function askLogin(force) {
     if (user() || document.querySelector('.gzac-m') || (!force && stray())) return;   // 登录掉了的有账号了，菜单里有「重新登录」；这里写的「+2,000」他登回来也不会再有
     const a = J(ls.get(ACCT), {}), sm = summary(snapshot());
-    if (!force && (sm.g < 3 || (a.ask || 0) >= 3 || Date.now() - (a.askAt || 0) < 3 * 864e5)) return;
+    if (!force && (sm.g < 3 || (a.ask || 0) >= 3 || within(a.askAt, 3 * 864e5))) return;
     if (!force) { a.ask = (a.ask || 0) + 1; a.askAt = Date.now(); ls.set(ACCT, JSON.stringify(a)); }
     // 2026-12-17 用户：说明别多，普通玩家看不懂后果——没领过礼：标题就是「登录领奖励」+ 大数字；领过了：一句「登录后换手机也不丢」
     const m = mask(loginArt() + (a.gift ? '<b class="gzme-low-t">登录保存进度</b><p class="gzac-p">登录后换手机也不丢</p>'
@@ -1230,7 +1232,7 @@
   async function handOut(where) {
     const o = owner(), ck = where === 'cookie';
     if (!o) return;
-    if (ck) { const l = J(ls.get(HT), {}); if (l.o === o && Date.now() - l.at < 864e5 && /(?:^|;\s*)gzx=/.test(document.cookie)) return; }
+    if (ck) { const l = J(ls.get(HT), {}); if (l.o === o && within(l.at, 864e5) && /(?:^|;\s*)gzx=/.test(document.cookie)) return; }
     const t = await ticket(ck).catch(() => '');
     if (!t || loggingOut || owner() !== o) return;   // 等票时登录 / 退出了：这张票是旧身份的，不要
     if (!ck) {
@@ -1519,7 +1521,7 @@
     if (FL && turn !== 1) { FL.add({ id: 'desk', tier: 'tip', ord: 1, show: () => askHome(1) }); return; }
     if (STANDALONE || document.querySelector('.gzac-m')) return;
     const a = J(ls.get(ACCT), {});
-    if (a.home || (a.hask || 0) >= 2 || Date.now() - (a.haskAt || 0) < 3 * 864e5) return;
+    if (a.home || (a.hask || 0) >= 2 || within(a.haskAt, 3 * 864e5)) return;
     a.hask = (a.hask || 0) + 1; a.haskAt = Date.now(); ls.set(ACCT, JSON.stringify(a));
     homeGuide();
   }
