@@ -5924,7 +5924,8 @@
   }
   async function doNope(seat) {
     if (game && (Array.isArray(game.forceNope) ? game.forceNope[0] === seat : game.forceNope === seat)) { if (Array.isArray(game.forceNope)) { game.forceNope.shift(); if (!game.forceNope.length) game.forceNope = null; } else game.forceNope = null; }
-    if (game.online) { if (seat === 0) { reactOpen = false; renderBand(); renderHand(); onlineMove({ type: 'nope' }); } return; }
+    // 联机：到点自动「不作废」那一下先收掉（2026-12-27 第六十八轮刁钻测试）——以前踩着最后一刻点「作废」，它零点几秒后照发，在路上超到前面，我的作废就被拒了
+    if (game.online) { if (seat === 0) { clearTimeout(reactAuto); online.nopeAt = online.askSeq; reactOpen = false; renderBand(); renderHand(); onlineMove({ type: 'nope' }); } return; }
     clearReactTimer();
     const s = game.state, t = token;
     reactOpen = false;
@@ -10651,7 +10652,7 @@
     const at = g.seq;
     const autoPass = () => {
       const gg = G();
-      if (!online || !gg || gg.seq !== at || !gg.myCall || game.state.phase !== 'react') return;
+      if (!online || !gg || gg.seq !== at || online.nopeAt === at || !gg.myCall || game.state.phase !== 'react') return;   // nopeAt：这一窗我已经点了作废、还在路上
       reactOpen = false;
       renderBand(); renderHand();
       onlineMove({ type: 'pass' }, at);
