@@ -509,7 +509,10 @@
     const FISH = W().FISH, c = p.cal, cyc = c.cycle || p.checkin.cycle, lad = c.ladder || p.checkin.ladder, amt = (st) => ckAmt({ cycle: cyc, ladder: lad }, st);
     const t = p.today || localToday(), tn = dNo(t), done = !!p.checkin.today, paid = Object.assign({}, c.paid);
     let st = c.streak;
-    if (c.day !== t) {   // 存的是昨天那份：按签过的日子在本机先推一遍（服务器回来再按它的）
+    // 没登录时今天签过、又登录了打过牌的账号：那天跟着记进了账号的月历，领的金币没有并过来，账号自己今天还没签 → 今天照样能签（2026-12-27 刁钻测试第三十五轮：原来写着已签、红点一直亮，今天这份领不到）
+    const other = !done && !!paid[t];
+    if (other) delete paid[t];
+    if (c.day !== t || other) {   // 存的是昨天那份：按签过的日子在本机先推一遍（服务器回来再按它的）
       st = streakAt(c, paid, tn - 1) + (done ? 1 : 0);
     } else if (done && !c.today) st++;   // 刚签完、档案还没重拉
     if (done && !paid[t]) paid[t] = amt(st);
@@ -1001,7 +1004,7 @@
     const amt = Number(ck.getAttribute('aria-label').split(' ').pop()) || 0, from = shown(last.bal), to = from + amt;
     ck.classList.remove('is-now'); ck.classList.add('is-done');
     if (ck.classList.contains('tdy')) ck.className = 'ck now' + (ck.classList.contains('big') ? ' big' : '');   // ?zmcal=b 月历格：当场涂黑
-    const wk = ck.closest('.zmp-card'), sk = wk && wk.querySelector('.zmp-h small'); if (sk) sk.textContent = '连签 ' + (last.checkin.streak + 1) + ' 天';
+    const wk = ck.closest('.zmp-card'), sk = wk && wk.querySelector('.zmp-h small'); if (sk) sk.textContent = '连签 ' + ((ZMCAL && last.cal ? calHtml(last).streak : last.checkin.streak) + 1) + ' 天';   // 月历按「漏一天退 3 天」算：用月历上写着的那个数 +1（漏过一天的人签到，原来先闪「连签 1 天」再变对，2026-12-27 刁钻测试第三十五轮）
     const anim = fishTo(ck, from, to, Math.min(4, 2 + Math.round(amt / 100)));
     // 签成功、鱼游完：交给 root.ZhamaoAfterCheckin(amt)（2026-11-27 用户：签到成功弹窗「知道了 / 看广告领翻倍」，关了就没有第二次机会；弹窗由内测 zhamao-beta.js 挂这个钩子）
     W().checkin(amt).then(() => anim).then(() => { delete ck.dataset.busy; setTimeout(() => load(true), 350); if (typeof root.ZhamaoAfterCheckin === 'function') { try { root.ZhamaoAfterCheckin(amt); } catch (_) { /* 内测钩子出错不影响签到 */ } } })
