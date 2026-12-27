@@ -478,6 +478,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   /* 这里的金币和战绩已经并进账号（微信里没登录 → 在 Safari 接着玩、登录了 → 又回微信；登录掉了、退出了也一样）：左上角写「登录接着玩」，点了就登录。
    * 以前写着 0，老玩家看着像被清空、成了新来的（2026-12-27 刁钻测试第二十五轮）。又领了救济 / 签了到：照常写数 */
   const moved = () => !!(state && state.moved && !loggedIn() && !vb());
+  const setNum = (b) => { if (FX() && FX().set) FX().set(b, vb()); else b.textContent = fmt(vb()); };
   function paintChip() {
     if (!chip) return;
     paintCloud();
@@ -488,11 +489,11 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     chip.classList.toggle('is-load', !has);
     if (!has) { chip.querySelector('b').textContent = ''; chip.querySelector('.zmw-dot').hidden = true; shown = null; return; }   // 加载中：只有鱼 + 三个点，不摆错的数
     const b = chip.querySelector('b');
-    if (quiet && !(shortOpen && shown != null)) { b.textContent = fmt(vb()); shown = vb(); }   // 和服务器对数（打开游戏、登录、关档案）：直接摆，不游鱼——2026-11-26 用户：打开游戏莫名其妙有加减
+    if (quiet && !(shortOpen && shown != null)) { setNum(b); shown = vb(); }   // 和服务器对数（打开游戏、登录、关档案）：直接摆，不游鱼——2026-11-26 用户：打开游戏莫名其妙有加减
     else if (shortOpen && shown != null) { /* 「不够了」弹窗开着：后面这个先不动，关窗时对齐（录屏：弹窗里鱼还没游到，后面已经先跳成新数） */ }
     else if (shown == null) { b.textContent = fmt(vb()); shown = vb(); }
     else if (chip.offsetParent === null) { /* 封面藏着（在打牌）：等回到主页面露出来再滚 */ }
-    else if (profileOpen() || shortOpen || !fxOn() || !FX() || shown === vb()) { b.textContent = fmt(vb()); shown = vb(); }   // 档案开着：鱼飞进档案里的余额，后面这个不动
+    else if (profileOpen() || shortOpen || !fxOn() || !FX() || shown === vb()) { setNum(b); shown = vb(); }   // 档案开着：鱼飞进档案里的余额，后面这个不动
     else { const from = shown; shown = vb(); animateIn(from, vb()); }
     const dot = chip.querySelector('.zmw-dot'), n = CLAIM_NUM ? claimable() : 0;
     dot.classList.toggle('is-num', n > 0);
