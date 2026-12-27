@@ -231,10 +231,33 @@
     const A = root.GZ_ART || {};
     const ate = (t) => { const c = t.ate || []; return c.includes(10) ? (root.GZ_PIG ? '<svg viewBox="0 0 140 128" aria-hidden="true">' + root.GZ_PIG() + '</svg>' : '') : c.includes(35) ? A.sheep || '' : c.includes(47) ? A.dbl || '' : c.some((x) => R.suitOf(x) === 1) ? HEART : ''; };
     const seen = (i) => S.done || i <= S.far;
+    /* 头像去哪都沿着山脊走（2026-12-26 用户：「快速滑动的时候不会沿着曲线走，只有比较慢的时候才会」）：原来是两点之间拉直线的过渡，慢慢滑一次只挪一格看不出，
+     * 滑快了一次跨好几格就抄了近路。现在照线的长短走，陡坡上也一步步下来；半路换了目的地就从当下的位置接着走 */
+    let cx = null, tx = 0, mv = 0, ml = 0;   // 这会儿的横向位置（null = 还没站过）/ 要去的 / 正在走的那一帧 / 上一帧的时刻
+    let gliding = false;   // 刚打开从头走的那一趟：位置由 tick 一帧一帧地给
+    const place = (x) => { cx = x; geo.put([x, geo.y(x)]); };
+    function walkTo(x) {
+      tx = x;
+      if (cx == null || still()) place(x); else { place(cx); if (!mv) { ml = performance.now(); mv = requestAnimationFrame(walk); } }
+    }
+    function walk(now) {
+      mv = 0;
+      if (page !== me || !geo || gliding) return;
+      const dt = Math.max(0, Math.min(50, now - ml)), d = Math.sign(tx - cx), way = (a, b) => Math.hypot(b - a, geo.y(b) - geo.y(a));
+      ml = now;
+      let left = 0, x = cx;   // 到目的地还有多长（沿着线量，一像素一像素地加）
+      for (let q = cx; q !== tx;) { const n = Math.abs(tx - q) > 1 ? q + d : tx; left += way(q, n); q = n; }
+      if (left < 0.5) { place(tx); return; }
+      for (let go = Math.min(left * (1 - Math.exp(-dt / 45)), dt * 2.4); go > 0 && x !== tx;) {   // 快到了慢下来；最快一毫秒 2.4 像素，再快就看不出走的是哪条路了
+        const n = Math.abs(tx - x) > 1 ? x + d : tx, w = way(x, n);
+        x = w > go ? x + (n - x) * go / w : n; go -= w;
+      }
+      place(x); mv = requestAnimationFrame(walk);
+    }
     // 头像站到这一轮，旁边写到这一轮为止本局几分；靠右边就写在左手边
     function stand() {
       const p = geo.P[S.at + 1], v = pts[S.at + 1], tag = rd.querySelector('.gzrv-tag');
-      geo.put(p);
+      if (gliding && cx != null) place(cx); else walkTo(p[0]);
       S.far = Math.max(S.far, S.at);
       rd.querySelectorAll('.gzrv-eat').forEach((e) => e.classList.toggle('is-on', seen(+e.dataset.t)));
       tag.innerHTML = team ? (v ? (v > 0 ? '领先' : '落后') + ' <b class="gz-num ' + tone(v) + '">' + Math.abs(v) + '</b>' : '打平') : '本局 <b class="gz-num ' + tone(v) + '">' + sg(v) + '</b>';
@@ -371,15 +394,16 @@
     let u = -1, v = 0, last = 0;   // 走到第几轮（带小数，-1 = 山脊的起点）/ 每毫秒走几轮
     function tick(now) {
       if (page !== me) return;
-      if (S.user) { /* 自己在翻：头像听他的 */ } else if (still()) { while (i < 12 && (got[i + 1] || over)) i++; if (i >= FIRST && i !== S.at) show(i); u = Math.max(-1, i); }   // 不要动画的：算到哪就站到哪
+      if (S.user) { /* 自己在翻：头像听他的 */ } else if (still()) { gliding = false; while (i < 12 && (got[i + 1] || over)) i++; if (i >= FIRST && i !== S.at) show(i); u = Math.max(-1, i); }   // 不要动画的：算到哪就站到哪
       else if (i < 12) {
+        gliding = true;
         const dt = last ? Math.min(100, now - last) : 0, to = Math.min(1, 0.3 + (12 - u) * 0.7) / pace(Math.min(12, Math.floor(u) + 1));   // 最后一步收一收
         v += (to - v) * Math.min(1, dt / 160);
         u = Math.min(12, u + v * dt);
         const t = Math.floor(u + 1e-6);
         if (t > i) { i = t; if (i !== S.at) show(i); }
-        rd.classList.add('is-glide'); mark(i);
-        if (geo) { const k = Math.min(12, Math.floor(u + 1)), a = geo.P[k][0], x = a + (geo.P[k + 1][0] - a) * (u + 1 - k); geo.put([x, geo.y(x)]); }
+        mark(i);
+        if (geo) { const k = Math.min(12, Math.floor(u + 1)), a = geo.P[k][0], x = a + (geo.P[k + 1][0] - a) * (u + 1 - k); place(x); }
       }
       last = now;
       mark(S.user ? 12 : i);
@@ -388,8 +412,7 @@
     }
     const step = () => { if (still()) tm = setTimeout(() => tick(performance.now()), 16); else raf = requestAnimationFrame(tick); };
     function finish() {
-      rd.classList.remove('is-glide');
-      S.done = true;
+      gliding = false; S.done = true;
       if (bad && !S.hits.length && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'net', title: '暂时无法复盘', note: '请稍后再试' });   // 断网、算不出来：说一声，别让人以为没有可惜的（2026-12-26 刁钻测试）；四家的牌照样能翻
       if (geo) stand();
       if (S.user) { show(S.at); return; }
@@ -400,7 +423,7 @@
       if (!geo) return;
       const x = e.clientX - rd.getBoundingClientRect().left;
       let b = FIRST + 1; geo.P.forEach((p, k) => { if (k > FIRST && Math.abs(p[0] - x) < Math.abs(geo.P[b][0] - x)) b = k; });
-      S.user = true; rd.classList.remove('is-glide');
+      S.user = true; gliding = false;
       if (b - 1 === S.at && !$('.gzrv-st.is-good')) return;
       S.seen.add(b - 1); show(b - 1, e.type === 'pointerdown');
     };
@@ -413,19 +436,20 @@
       // 回车 / 空格 = 底下那颗大键（以前按了没反应；2026-12-26 刁钻测试第十一轮）。按住不放只算一下
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('.gzrv button'))) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go.click(); }
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, t = S.at + d;
-      if (d && t >= FIRST && t < 13) { S.user = true; rd.classList.remove('is-glide'); S.seen.add(t); show(t, true); }
+      if (d && t >= FIRST && t < 13) { S.user = true; gliding = false; S.seen.add(t); show(t, true); }
     };
     document.addEventListener('keydown', S.key, true);
     $('[data-x]').addEventListener('click', close);
-    S.size = () => { ridge(); if ($('.gzrv-st.is-good')) good(); else if (S.at < 0) showEx(); else { const x = T[S.at], h = hitAt(S.at); hand(x.hand, [x.plays[x.me][1]], h ? [h.best] : []); } };
+    S.size = () => { cx = null; ridge(); if ($('.gzrv-st.is-good')) good(); else if (S.at < 0) showEx(); else { const x = T[S.at], h = hitAt(S.at); hand(x.hand, [x.plays[x.me][1]], h ? [h.best] : []); } };
     addEventListener('resize', S.size);
     ridge(); show(FIRST);
-    if (geo) geo.put(geo.P[0]);
+    if (geo) place(geo.P[0][0]);
+    gliding = !still();
     if (still()) { page.style.transition = 'none'; page.classList.add('is-on'); step(); } else {
       requestAnimationFrame(() => requestAnimationFrame(() => page === me && page.classList.add('is-on')));
       tm = setTimeout(step, 420);
     }
-    S.stop = () => { clearTimeout(tm); cancelAnimationFrame(raf); };
+    S.stop = () => { clearTimeout(tm); cancelAnimationFrame(raf); cancelAnimationFrame(mv); };
   }
   /* 后台算：几个线程一轮一轮地领，谁算完谁领下一轮（原来是一开始就分死，常有一个早早闲着、另一个还剩一半）。on({ at, hit }) 一轮，on({ done, bad }) 完了 */
   function worker(m, ex, on) {
@@ -479,7 +503,7 @@
 .gzrv .gzdy .hd { height: 20px; } .gzrv .gzdy .cl + .cl { display: none; }   /* 头像站在最高处时要有地方 */
 .gzrv h3 { display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: 100%; max-width: 620px; margin: 0; padding: 0 8px; font-size: 15px; font-weight: 700; line-height: 1.3; letter-spacing: .12em; color: #6a6358; white-space: nowrap; } .gzrv h3::before, .gzrv h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzrv h3::before { margin-right: .12em; }
 .gzrv .pos { color: #3f7350 !important; } .gzrv .neg { color: #b4392c !important; }
-.gzrv .gzdy.is-ridge .rd .who { width: 38px; height: 52px; margin: -58px 0 0 -19px; transition: left .16s ease-out, top .16s ease-out; } .gzrv .gzdy.is-ridge .rd.is-glide .who { transition: none; }   /* 和战绩页站在走势图上的那个头像一个样 */
+.gzrv .gzdy.is-ridge .rd .who { width: 38px; height: 52px; margin: -58px 0 0 -19px; transition: none; }   /* 和战绩页站在走势图上的那个头像一个样 */
 .gzrv .yl { transition: opacity .16s; } .gzrv .yl.is-off { opacity: 0; }
 .gzrv .who i { position: relative; z-index: 1; display: block; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 2.5px solid #fffdf8; box-shadow: 0 0 0 1.5px #1d1b18; background: #fffdf8; } .gzrv .who i svg { display: block; width: 100%; height: 100%; } .gzrv .who::after { content: ''; position: absolute; left: 50%; top: 37px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: #1d1b18; }
 /* 头像旁边的「本局 −200」；点底下那一轮吃到的东西 */
