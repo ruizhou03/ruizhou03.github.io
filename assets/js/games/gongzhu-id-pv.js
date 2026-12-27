@@ -343,7 +343,9 @@
     if (S && S.synced && S.synced.then) S.synced.then(() => setTimeout(() => {
       const u = user(), cv = document.getElementById('gzCover');
       if (!u || !u.email || !cv || cv.hidden || J(get('gzacct.meta'), {}).owner !== 'a:' + u.accountId) return;
-      if (mailPay()) { paint(); okCard('mail', GIFT); }
+      const pay = () => { if (mailPay()) { paint(); okCard('mail', GIFT); } };
+      // 跟别的弹窗一起排队：换手机登录时「进度回来了」还开着，这张原来直接叠在上面（2026-12-27 刁钻测试第三十轮）
+      if (root.GZFlow) root.GZFlow.add({ id: 'mailgift', tier: 'got', ord: 1, when: () => { const n = user(); return !!n && n.accountId === u.accountId; }, show: pay }); else pay();
     }, 1500));
   })();
 

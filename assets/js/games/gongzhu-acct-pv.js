@@ -501,6 +501,9 @@
     getP = p;
     return p;
   }
+  /* 告诉服务器这台设备上的进度是哪个游客的：账号刚在别的手机上注册好、进度还没搬进来就断了，服务器据此把那边的游客进度先搬进来；
+   * 就是在这台设备上注册的（同一个游客），照旧由网页搬（2026-12-27 刁钻测试第三十轮：换手机登录成了新号，回到旧手机 30 盘也被换掉） */
+  const wasOf = () => { const w = meta().owner || ''; return w.startsWith('d:') ? w.slice(2) : w ? '' : 'new'; };
   let lateIn = '';   // 登录结果到的时候，登录框早被关掉、人已经离开主页面了：这个账号
   async function sync0(loginNick, o) {
     clearTimeout(syncT);
@@ -511,7 +514,7 @@
      * 看着像没登上、进度丢了，有人就在这当口开打了（2026-12-26 刁钻测试第十六轮） */
     let r = null;
     for (let i = 0; ; i++) {
-      r = await api('get').catch(() => null);
+      r = await api('get', { was: wasOf() }).catch(() => null);
       if (i >= 3 || hurry || owner() !== o || frozen || choosing || navigator.onLine === false || (r && r.j.ok) || (r && r.status >= 400 && r.status < 500)) break;
       for (let w = 1000 * Math.pow(2, i); w > 0 && !hurry; w -= 200) await new Promise((q) => setTimeout(q, 200));
     }
@@ -656,6 +659,13 @@
      * 走到这里的都是账号里已经有进度的（空账号上面已经把游客进度并进去了）；游客那份没存上（断网）就照旧问。
      * 拱猪号相同（微信和浏览器本来是同一个游客、一边先登录了；登录过期又被清过存档）或这个游客早就并进过账号：是同一个人的两份进度，不是两个号 → 照旧问，绝不拆成两个号 */
     const samePig = !!local[GID] && local[GID] === sv.data[GID];
+    // 账号那份就是从本机这份接着打下来的（在这台注册好、进度没搬完就断了，换手机接着打过）：没什么可选的，用账号的（2026-12-27 刁钻测试第三十轮）
+    if (isAcct && !sameOwner && samePig && !fresh(local) && covers(sv.data, local)) {
+      mergeFrom(m, progKey(local)); setMig('0');
+      await keepCopy(local);
+      if (owner() !== o || frozen || choosing) return;
+      return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+    }
     const kept = isAcct && !sameOwner && !samePig && !ls.get(MV) && await keepGuest(m);
     if (owner() !== o || frozen || choosing) return;
     if (HAND && isAcct && dirty && !bootClean && !fresh(local) && !sameOwner && summary(local).g === 0) return takeAcct(local, sv, o, kept);
@@ -1867,7 +1877,7 @@
       s = r.j;
       putList(upsert(swList(), { o, rt: s.refreshToken || t.rt, mail: s.user.email || '', pw: s.user.gzPassword ? 1 : 0 }));   // 旧票已经作废：新的马上写回
     }
-    const g = await post(URL + '?action=get', {}, Object.assign({ 'X-Device-Id': id }, isA ? { Authorization: 'Bearer ' + s.token } : {}));
+    const g = await post(URL + '?action=get', isA ? { was: wasOf() } : {}, Object.assign({ 'X-Device-Id': id }, isA ? { Authorization: 'Bearer ' + s.token } : {}));
     if (g.s !== 200 || !g.j.ok || (g.j.owner === 'account') !== isA) return 'net';
     // 等的时候又存了别的 / 票正在换：都等它落定
     for (let i = 0; ; i++) {
