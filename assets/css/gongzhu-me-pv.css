@@ -645,7 +645,7 @@
 /* gzlogo2（2026-12-22 用户同意上线，默认开，?gzlogo2=0 回旧）：右上圆钮也离角远一点，跟字标对称——牌桌上边距多 3px，整张桌（顶栏、头像、桌心、我）一起往下 3px，
    彼此相对位置不变，桌心高度少 3px；字标就不再单独往下（还在 gzlogo 那个位置）；圆钮往左用同样能缩的空位（::after，平时 8px、行里挤了让到 0） */
 .gzlogo2-b .gz-table { padding-top: 9px; }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1), (max-height: 429.9px) { .gzlogo2-b .gz-table { padding-top: 7px; } }
+@media (max-height: 499.9px) { .gzlogo2-b .gz-table { padding-top: 7px; } }
 .gzlogo2-b .gz-topleft { top: 0; }
 .gzlogo2-b .gz-topbar::after { content: ''; flex: 0 1 8px; min-width: 0; margin-left: -8px; }
 /* 360px 宽的安卓（2026-12-22 用户同意）：单机顶栏 5 个圆钮比牌桌宽出 3px，窗口高度一变就弹「屏幕太窄」；这种窄屏圆钮间距 6→5px 就放得下，大小不变 */
@@ -1077,13 +1077,13 @@ html.gz-inf :is([data-coins], .gzsh-bal b) { font-size: 1.5em !important; line-h
 .gznm6 .gz-seat:not(.gz-seat-me) .gz-name { max-width: min(128px, 30vw); }
 .gznm6 .gz-seat .gz-name[style*="font-size"] { line-height: 17px; }   /* 字缩小了行高不跟着缩，皇冠上下才不会被切 */
 /* 平板 / 电脑横屏：我吃的牌一挤，整排另起一行、排在头像下面（以前猪羊留在左边、红桃跳到出牌键右边，被键隔成两截）；见 gongzhu.js meRowBelow */
-@media (min-aspect-ratio: 1/1) and (min-height: 481px) {
+@media (min-aspect-ratio: 1/1) and (min-height: 500px) {
   .gznm6 .is-me-spill .gz-seat-me { flex-wrap: wrap; row-gap: 4px; }
   .gznm6 .is-me-spill .gz-seat-me .gz-caps { flex: 0 0 100%; }
   .gznm6 .is-me-spill .gz-band { align-self: start; margin-top: 4px; }
 }
 /* 我的名字长：名字可以写出自己那一栏、一直写到出牌键左边；键往右让，还不够再收窄一点（gongzhu.js nameFit 量了才加 data-nt） */
-@media (max-aspect-ratio: 1/1) and (min-height: 430px) { .gznm6 .gz-seat-me .gz-who { margin-right: -30px; } }
+@media (max-aspect-ratio: 1/1) and (min-height: 500px) { .gznm6 .gz-seat-me .gz-who { margin-right: -30px; } }
 .gznm6 .gz-table[data-nt] .gz-band .gz-btn { width: 76px; min-width: 0; padding: 0; }
 .gznm6 .gz-seat-me .gz-name[data-l2] { box-sizing: content-box; white-space: normal; word-break: break-all; line-height: 13.5px; padding-bottom: 2px; margin-block: -9px -3px; }   /* 我的名字折两行：多出来的高度往上下借，分数和手牌不动 */
-@media (max-aspect-ratio: 1/1), (max-height: 480px) and (max-width: 639px) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }
+@media (max-aspect-ratio: 1/1), (max-height: 499.9px) and (max-width: 639px) { .gznm6 .is-lobby .gz-seat:not(.gz-seat-me) .gz-lobby-seat { padding-inline: 2px; } }

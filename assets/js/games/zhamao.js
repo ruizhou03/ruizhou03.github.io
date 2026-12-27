@@ -735,7 +735,8 @@
       setTimeout(() => { if (game && !document.hidden) { solveSize(); placeStage(); } }, 450);
     }, 300);
   }
-  const LANDSCAPE_SHORT = window.matchMedia('(orientation: landscape) and (max-height: 540px)');   // 和 CSS 里横屏那段用同一个条件
+  const LANDSCAPE_SHORT = window.matchMedia('(orientation: landscape) and (max-height: 540px), (max-height: 429.9px)');   // 和 zhamao.css 里牌桌横着排那段用同一个条件（手机上下分屏也算）
+  const SPLIT = window.matchMedia('(max-width: 539.9px) and (max-height: 429.9px)');   // 手机竖着上下分屏：桌子照横屏排，两颗键和手牌各占一行（zhamao.css 里同一个条件）
   function solveSize() {
     sizeW = viewW();
     if (ZMSIZE) { noteTall(); squeezed = typingNow() || innerHeight < tallH - 100; }
@@ -746,8 +747,8 @@
       /* 手机横屏（2026-11-15 用户：横屏是必须设计的比例）：顶上一行 = 标题 + 对手 + 工具，底下一行 = 我 + 手牌 + 按钮，中间整块给桌子；
        * 卡牌大小按「底下手牌一行 + 桌子里牌堆那张」两份高度分 */
       const fixed = (40 + 44) + 22 + 26 + 16;   // 顶行（头像 + 名字）+ 手牌上下留白 + 牌堆下的张数 + 边框
-      u = Math.min(W / 9, (H - fixed) / 3.7, 76);
-      u = Math.max(40, Math.floor(u));
+      u = SPLIT.matches ? Math.min(W / 7, (H - fixed - 44) / 3.7) : Math.min(W / 9, (H - fixed) / 3.7, 76);   // 44：分屏时两颗键多占的那一行
+      u = Math.max(SPLIT.matches ? 34 : 40, Math.floor(u));
     } else {
       const av = W < 500 ? 46 : 54;
       const fixed = 50 + (av + 50) + 66 + 26 + 40;
@@ -841,7 +842,7 @@
     const landLow = land ? Math.max(...['.zm-topleft', '.zm-tools'].map((q) => { const e = els.table.querySelector(q); return e ? e.getBoundingClientRect().bottom : 0; })) : 0;
     /* 横屏 7 人起（2026-11-19 用户挑丙）：顶边那一排整个沉到标题行下面，顶边就能用满整个宽度——不然顶边挤 4–6 家只能坐在标题和工具键中间那段，
      * 相邻两家中间露出的灯带只剩二十几像素，指向隔壁那家时那截亮金线看不清。6 人及以下顶边不挤，照旧骑在线上（给桌子中间多留点高度） */
-    const sink = land && n - 1 >= 6;
+    let sink = land && n - 1 >= 6;
     const mb = land ? els.center.getBoundingClientRect() : mebar.getBoundingClientRect();
     const avMe = parseFloat(getComputedStyle(els.me).getPropertyValue('--av')) || 46;
     const y1 = Math.round((land ? mb.bottom : mb.top) - tb.top + 2);
@@ -890,6 +891,8 @@
       if (more && gapOf(more, g) > gapOf(sp, g)) sp = more;
       if (av === 28 || gapOf(sp, g) - 26 >= av) break;
     }
+    // 手机上下分屏：窗口窄，左上的余额和右上的键中间只剩一小段，顶边坐两家以上就挤成一团 → 也沉到下面，用满整个宽度（2026-12-27 刁钻测试第五十一轮）
+    if (SPLIT.matches && !sink && sp && sp.t > 1) { sink = true; for (av = avMax; av > 28; av -= 2) { const g = geo(); if (gapOf(sp, g) - 26 >= av) break; } geo(); }
     const L = segs.reduce((a, s) => a + s.len, 0), gap = L / Math.max(1, others);
     const pos = {};
     if (sp) {
@@ -7971,6 +7974,7 @@
     if (game && game.state) return U();   // 对局里：就用桌上现在的
     const W = Math.round(els.app.clientWidth || innerWidth), H = Math.round(els.app.clientHeight || innerHeight);
     const tw = W - 24, th = H - 56;
+    if (SPLIT.matches) return Math.max(34, Math.floor(Math.min(tw / 7, (th - 174) / 3.7)));
     if (LANDSCAPE_SHORT.matches) return Math.max(40, Math.floor(Math.min(tw / 9, (th - 130) / 3.7, 76)));
     const av = tw < 500 ? 46 : 54;
     return Math.max(46, Math.floor(Math.min(tw / 5.5, (th - (50 + av + 50 + 66 + 26 + 40)) / 3.4, 98)));
@@ -7980,7 +7984,7 @@
     const { hu, pu } = dim(sz), big = dim('l'), f = (x) => x.toFixed(1) + 'px';
     const W = Math.round(els.app.clientWidth || innerWidth);
     // 手牌：横屏手牌一行两边让出头像和按钮；竖屏占满底边
-    const hw = LANDSCAPE_SHORT.matches ? W * 0.62 : W - 8, n = 7;
+    const hw = LANDSCAPE_SHORT.matches && !SPLIT.matches ? W * 0.62 : W - 8, n = 7;
     let gap = 6;
     if (n * hu + (n - 1) * gap > hw) gap = (hw - hu) / (n - 1) - hu;
     const cw = (k, w, extra) => cardHtml(k, '', '--cw:' + f(w) + (extra || ''));
@@ -9057,7 +9061,7 @@
    * 横屏（矮）改成从右边滑出的抽屉（2026-11-18 用户在 原地换栏 / 右侧抽屉 / 居中两栏 里挑了抽屉） */
   const sheetMask = $('zmSoloSheet'), sheets = { solo: sheetMask.querySelector('[data-sheet="solo"]'), online: sheetMask.querySelector('[data-sheet="online"]') };
   let sheet = sheets.solo;
-  const isLand = () => matchMedia('(orientation: landscape) and (max-height: 540px)').matches;
+  const isLand = () => matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 540px)').matches;
   // 设置单从哪儿进出：竖屏从底下，横屏抽屉从右边
   const sheetOff = () => (isLand() ? 'translateX(100%)' : 'translateY(100%)');
   /* 2026-11-19 用户：点过单机、收起后再点联机，有时弹出来的还是单机 / 什么都不弹。根子：单机、联机共用一层遮罩，
@@ -11990,7 +11994,7 @@
     lobbyCtr = { code: st.code, by: ctrP ? ctrP.id : '' };
     // 二维码打开时要放得下：桌沿里头矮（小屏手机、矮窗口的电脑）先把码缩一点，缩到 116 还不够就让规则牌先收起来——以前码顶到上面那排座位底下，名字盖在码上，扫不出来
     const midH = geo.y1 - geo.y0 - geo.padT - geo.padB, qrRoom = midH - (geo.small ? 142 : 159), qrAway = lobbyQr && !geo.land && qrRoom < 116;
-    const qrPx = qrAway ? Math.max(96, Math.min(148, midH - 66)) : Math.min(148, qrRoom);
+    const qrPx = geo.low ? Math.max(96, Math.min(148, midH - 14)) : qrAway ? Math.max(96, Math.min(148, midH - 72)) : Math.min(148, qrRoom);   // low：码底下那行房间号不写，全留给码
     const mid = '<div class="zm-lt-flip"' + (lobbyQr && !geo.land ? ' style="--qr:' + Math.round(qrPx) + 'px"' : '') + '>' + (lobbyQr
         ? '<button type="button" class="zm-lt-qr" data-l="qr" aria-label="' + T('lobby.qr', '二维码') + '"><span class="zm-lobby-qr" data-qr></span><b>' + esc(st.code) + '</b></button>'
         : '<div class="zm-lt-code"><small>' + T('ui.roomCode', '房间号') + '</small><b>' + esc(st.code) + '</b></div>' +
@@ -12005,6 +12009,7 @@
     lobbyEl.classList.toggle('is-tight', !!spots.tight);
     lobbyEl.classList.toggle('is-nar', geo.nar);
     lobbyEl.classList.toggle('is-xs', geo.xs);
+    lobbyEl.classList.toggle('is-low', geo.low);
     const flipping = editing.flip && editing.flip.where === 'lobby';
     // 画之前每个人在哪（按节点上记的人认：这时 online.st 已经是新状态，不能拿它去对旧节点）
     const before = !flipping && lobbyEl.firstChild ? (() => { const o = {}; lobbyEl.querySelectorAll('.zm-lseat[data-pid]:not([hidden]) .av').forEach((a) => { o[a.parentNode.dataset.pid] = a.getBoundingClientRect(); }); return o; })() : null;
@@ -12141,12 +12146,15 @@
   let lobbyProbe = null;
   function lobbyGeo() {
     if (!lobbyProbe) { lobbyProbe = document.createElement('i'); lobbyProbe.className = 'zm-lt-probe'; lobbyEl.parentNode.appendChild(lobbyProbe); }
-    const W = lobbyEl.clientWidth, H = lobbyEl.clientHeight, land = LANDSCAPE_SHORT.matches;
+    const W = lobbyEl.clientWidth, H = lobbyEl.clientHeight, land = LANDSCAPE_SHORT.matches && W >= 540;   // 又窄又矮的（手机上下分屏）照竖屏摆：横屏那种规则牌摆在房间号右边，这么窄放不下
     const sT = lobbyProbe.offsetTop || 0, sB = lobbyProbe.offsetHeight || 0;
     const av = 44, inset = Math.max(RING_M, Math.round(av / 2 + 20));
     const x0 = land ? Math.max(inset, 40) : inset, x1 = W - x0;
-    const y0 = sT + (land ? 50 : 51 + av / 2 + 8), y1 = land ? H - sB - 118 : H - sB - 128 - 62;
-    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), nar: !land && W < 380, xs: !land && W < 350, padX: land ? 60 : 48, padT: land ? 44 : 30, padB: land ? 12 : 34 };
+    /* 竖屏底下那 128 是给开局道具留的，桌沿里头至少要 280 高才摆得下房间号和规则牌：窗口矮就先从这 128 里让（2026-12-27 刁钻测试第五十一轮，手机上下分屏）。
+     * 让完还不够高的（low）：房间号和两颗圆钮并成一排 */
+    const free = H - sB - 62 - (sT + 51 + av / 2 + 8), low = !land && free < 265;
+    const y0 = sT + (land ? 50 : 51 + av / 2 + (low ? 2 : 8)), y1 = land ? H - sB - 118 : H - sB - 62 - Math.max(low ? 2 : 6, Math.min(128, free - 280));
+    return { W, H, land, x0, x1, y0: Math.round(y0), y1: Math.round(y1), meX: x0 + (land ? Math.min(123, Math.round((x1 - x0) * 0.16)) : 63), small: !land && (y1 - y0 < 400 || W < 350), nar: !land && W < 380, xs: !land && W < 350, low, padX: land ? 60 : 48, padT: land ? 44 : low ? 40 : 30, padB: land ? 12 : low ? 28 : 34 };
   }
   // n 个座位（第 0 个是我）在桌沿上的位置：别人从右下起逆时针绕一圈——右边自下而上、顶边自右向左、左边自上而下（出牌顺序，同对局）
   function lobbySpots(n, g) {
@@ -12158,7 +12166,7 @@
     const tMin = others % 2 ? 1 : Math.min(2, others);
     if (t < tMin) { t = tMin; s = (others - t) / 2; }
     if (t && top / t < 52) { out.tight = true; cm = RING_R + 14; top = Math.max(0, g.x1 - g.x0 - 2 * cm); side = Math.max(0, g.y1 - g.y0 - 2 * cm); }
-    while (out.tight && t > 2 && top / t < 46 && side / (s + 1) >= 71) { s++; t -= 2; }   // 320 宽坐满九个人：顶上四家只隔 39，名字全压在一起——两边放得下就各多坐一家
+    while (out.tight && t > 2 && top / t < 46 && side / (s + 1) >= (g.low ? 45 : 71)) { s++; t -= 2; }   // 320 宽坐满九个人：顶上四家只隔 39，名字全压在一起——两边放得下就各多坐一家
     const wTop = t > 1 ? Math.min(84, Math.floor(top / t) - 3) : 84;
     const R1 = (v) => Math.round(v * 10) / 10;
     for (let i = 0; i < s; i++) out.push({ x: g.x1, y: R1(g.y1 - cm - side * (i + 0.5) / s), e: 'v' });
@@ -12816,7 +12824,7 @@
   });
   window.addEventListener('resize', recheckSize);
   window.addEventListener('resize', () => { if (game) { game.watchOrd = null; fitWatchRow(); } });   // 转屏 / 拉窗口：观战小头像跟着重新分行
-  if (LANDSCAPE_SHORT.addEventListener) LANDSCAPE_SHORT.addEventListener('change', () => { sizeW = 0; recheckSize(); });   // 横竖屏切换：一定重算（不管宽度差多少）
+  if (LANDSCAPE_SHORT.addEventListener) [LANDSCAPE_SHORT, SPLIT].forEach((q) => q.addEventListener('change', () => { sizeW = 0; recheckSize(); }));   // 横竖屏切换：一定重算（不管宽度差多少）
   refreshSoundBtn();
   initSocial();
   if (WAL) WAL.mountChip(els.cover);   // 主菜单左上角：小鱼干余额，点了去猫咪档案
