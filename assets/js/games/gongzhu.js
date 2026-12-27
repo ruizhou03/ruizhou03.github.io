@@ -1625,7 +1625,7 @@
     // 结算页 / 某一局的明细正开着，宽度变了（折叠屏合上、平板转屏、拉窗口）：每行的吃牌也重排，不然红桃会压住本局分（2026-12-26 刁钻测试第七轮）
     let again = false;
     [els.dialog, subMask].forEach((d) => d && d.querySelectorAll('.gz-res-row, .gzb-row').forEach((row) => {
-      if (!row.gzH || !row.clientWidth || row.gzW === row.clientWidth) return;
+      if (!row.gzH || !row.clientWidth || row.gzW === rowKey(row)) return;
       row.classList.remove('is-stack'); rowCaps(row, row.gzH); again = true;
     }));
     const body = again && !els.mask.hidden && els.dialog.querySelector('.gz-dialog-body');
@@ -3817,10 +3817,11 @@
    * 2026-12-24 用户：点开某一局的详细信息，会员色和皇冠晚一拍才出来——那个小窗不在它盯着的地方，要等 250ms 一次的巡查，吃牌还会被皇冠顶得往右一跳 */
   const dyeNames = () => { if (window.GongzhuShopPv && GongzhuShopPv.names) GongzhuShopPv.names(); };
   // 结算页 / 某一局明细的一行：画这家这一局吃的牌；挤得看不清、或压到名字，就换成吃牌单独一行
+  const rowKey = (row) => row.clientWidth + '/' + els.app.style.getPropertyValue('--u');   // 牌面大小也要算进去：窗口从宽变窄，先按宽排好了行、牌才重新量大小，只看宽度就不再重排（2026-12-27 刁钻测试第五十二轮）
   function rowCaps(row, h) {
     const box = row.querySelector('.gz-res-caps'), cap = h.captured[+row.dataset.seat];
     row.dataset.dbl = dblTone(cap, h.ctx);
-    row.gzH = h; row.gzW = row.clientWidth;   // 宽度变了要重排，见 refitCaps
+    row.gzH = h; row.gzW = rowKey(row);   // 宽度、牌面大小变了要重排，见 refitCaps
     const draw = () => {
       renderCaps(box, cap, null, h.ctx);
       const sc = box.querySelector('.gz-cap-score');
