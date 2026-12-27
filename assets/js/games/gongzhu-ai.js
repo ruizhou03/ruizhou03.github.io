@@ -1278,7 +1278,7 @@
       const net = teamNet('net'), g = typeof self !== 'undefined' ? self : globalThis;
       return net ? makeTeamNet(net, ms, g.GONGZHU_TEAM_BEL) : TIERS.teamHardOld();
     },
-    teamHardLite: () => TIERS.teamHard(200),   // 联机：服务器上所有房间共用一个核，一步最多想 0.2 秒
+    teamHardLite: () => TIERS.teamHard(100),   // 联机：服务器上所有房间共用一个核，一步最多想 0.1 秒（每步只猜 64 副也有 +23 ± 7、128 副 +31 ± 8，明牌关）
     teamHardOld: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
       return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: teamRoll, util: teamUtil })), true);
     },
