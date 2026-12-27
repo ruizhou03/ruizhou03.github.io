@@ -961,6 +961,14 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   const SOON = [2500, 6000, 15000, 30000, 60000];
   let soonT = 0, soonI = 0;
   function soonRetry() { if (soonT || soonI >= SOON.length) return; soonT = setTimeout(() => { soonT = 0; retryPending(); }, SOON[soonI++]); }
+  /* 服务器说这局是另一个账号的（423）：写上是谁的留着，等他登录回来再补，左上角也别把他的奖励算给现在这个人。
+   * 旧版网页记的单子没写是谁的：老张断网打完，更新后小李先登录，这局就当场作废了（2026-12-27 刁钻测试第二十四轮） */
+  function notMine(key, e) {
+    const w = e.body && e.body.who, l = pendList(), x = l.find((y) => pkey(y) === key);
+    if (!w || !x) return dropPending(key);
+    x.who = w; delete x.need; pendAll(l);
+    const sp = stPend.get(key); if (sp) { stPend.delete(key); if (dropPend(sp)) emit(true); }
+  }
   function retryPending() {
     lastRetry = Date.now();
     const all = pendList().filter((x) => myPend(x) || Date.now() - (x.t || 0) < PEND_MS), l = all.filter((x) => myPend(x) && !stLive.has(pkey(x)));
@@ -983,7 +991,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         key = r.tid;
         return true;
       }) : Promise.resolve(true);
-      return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => { soonI = 0; dropPending(key); }) : null)).catch((e) => { if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); else { waitRetry(e); if (netErr(e) && e.status !== 429) soonRetry(); } });
+      return tk.then((ok) => (ok ? post('settle', b, true, stPend.get(key)).then(() => { soonI = 0; dropPending(key); }) : null)).catch((e) => { if (e.status === 423) notMine(key, e); else if (e.status === 409 || e.status === 403 || e.status === 422) dropPending(key); else { waitRetry(e); if (netErr(e) && e.status !== 429) soonRetry(); } });
     }), Promise.resolve());
   }
 
@@ -1162,6 +1170,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
       return post('settle', body, true, sp).then((r) => { live(); wt.done = { delta: r.delta, pay: r.pay, price: wt.price, firstWin: r.firstWin || 0, badges: Array.isArray(r.badges) ? r.badges : [], bal: r.bal, auto: body.autoShare, floor, x2: r.x2 }; dropPending(wt.tid); return wt.done; })
         .catch((e) => {
           live();
+          if (e.status === 423) { wt.done = { gone: true }; notMine(wt.tid, e); spDone(); return null; }
           if (e.status === 409 || e.status === 403 || e.gone) { wt.done = { gone: true }; dropPending(wt.tid); spDone(); return null; }
           waitRetry(e);
           // 网断了 / 服务器没回：上面记着呢，过一会儿 / 下次打开游戏再补结算（票在服务器上留 7 天）

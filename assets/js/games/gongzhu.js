@@ -7396,17 +7396,18 @@
     noticeEl.go = n.go && n.go[1];   // go: [字, 点了做什么]：右边多一颗主键；off：收掉时做什么
     noticeEl.off = n.off;
     noticeEl.hidden = false;
-    els.app.classList.toggle('is-ntup', !!document.querySelector('body > .gzmp.is-on'));   // 整页开着：把提示抬到它上面（gongzhu-me-pv.css）
+    noticeUp(); clearInterval(notice.up); notice.up = setInterval(noticeUp, 200);   // 提示还开着，底下又翻开 / 收起了一页：跟着换
     POP.dress(noticeEl.firstChild, NOTICE_SKY[n.kind] || 'day');
     if (els.mask.hidden) pauseClock();
     clearTimeout(notice.t);
     if (n.self) notice.t = setTimeout(closeNotice, 1800);
     noticeEl.firstChild.focus({ preventScroll: true });   // 焦点给整张卡（回车 / Esc 收），按钮上不描一圈焦点框
   }
+  const noticeUp = () => els.app.classList.toggle('is-ntup', !!document.querySelector('body > .gzmp.is-on'));   // 整页开着：把提示抬到它上面（gongzhu-me-pv.css）
   function closeNotice() {
     if (!noticeEl || noticeEl.hidden) return;
     clearTimeout(notice.t);
-    noticeEl.hidden = true; noticeEl.innerHTML = ''; els.app.classList.remove('is-ntup');
+    noticeEl.hidden = true; noticeEl.innerHTML = ''; clearInterval(notice.up); els.app.classList.remove('is-ntup');
     if (noticeEl.off) noticeEl.off();
     if (els.mask.hidden && (!subMask || subMask.hidden)) resumeClock();
     pumpNotice();
