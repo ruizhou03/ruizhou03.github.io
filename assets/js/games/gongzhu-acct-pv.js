@@ -2124,7 +2124,9 @@
       if (document.hidden) return;
       const o = owner(), again1 = (ms) => { reT = setTimeout(() => recheck(n + 1), ms); };
       // 这一页开着没动，人在百变小咪那边（另一页）换了账号、或者登录了：回来马上对账换过去。原来要等下次打开，中间打的都不备份，菜单里写着新账号、猪币却是旧账号的（2026-12-26 刁钻测试第八轮）
-      if (o.startsWith('a:') && meta().owner && meta().owner !== o) {
+      // 换成的是没登录的号也一样；登录掉了（账号 → 没点过换人的游客）不算，那要请他重新登录（2026-12-27 刁钻测试第三十五轮）
+      const mo = meta().owner || '';
+      if (mo && mo !== o && (o.startsWith('a:') || mo.startsWith('d:') || ls.get('zm.acct.guest') === did())) {
         if (!atHome()) waitHome = true;   // 正打着牌：回主页面再换
         else if (frozen || choosing || loggingOut || getting || state.busy || !calm() || open1()) { if (n < 750) again1(400); } else sync();
         return;
