@@ -851,7 +851,7 @@
       return { s, t };
     };
     const geo = () => {
-      const inset = Math.max(RING_M, Math.round(av / 2 + 20));
+      const inset = Math.max(RING_M, land ? 0 : 39, Math.round(av / 2 + 20));   // 竖屏至少 39：两边的名字以头像为中心，再靠边六个字就写不下
       x0 = inset; x1 = W - inset;
       y0 = land ? Math.round(landLow - tb.top + (sink ? av / 2 + 4 : 6)) : Math.round(hb.bottom - tb.top + av / 2 + 8);
       const cm = RING_R + av / 2 + 8;   // 离拐角的余量
@@ -872,7 +872,7 @@
     let fit = false;
     for (let it = 0; it < 3 && !fit; it++) {
       const g = geo(), want = Math.max(28, Math.min(avMax, Math.floor(gapOf(sp, g) - 26)));
-      if (want === av) fit = true; else av = want;
+      if (want === av) fit = land || gapOf(sp, g) >= 54; else av = want;   // 头像已经缩到最小、顶上还是挤（牌面选「大」坐满九个人）：不算放得下，往下另找
     }
     /* 试三次还没定下来（320×568 坐满九个人：头像小了两边坐得下三家、大了又坐不下，来回跳）：以前就停在「小头像、大头像的间距」上，顶上四家挤成一团（2026-12-26 刁钻测试）。
      * 改成从大到小挑第一个放得下的，两边多坐一家也算 */
@@ -892,6 +892,13 @@
       let d = gap * (k - 0.5);
       for (const sg of segs) { if (d <= sg.len || sg === segs[segs.length - 1]) { pos[k] = sg.at(Math.min(d, sg.len)).map(Math.round); break; } d -= sg.len; }
     }
+    // 顶边只坐两家、手机又窄（折叠屏外屏、最小的手机）：均分只隔 66px，六个字的名字写不下、末尾成了「…」；往两头挪到隔开 80px（2026-12-27 刁钻测试）
+    const tops = Object.values(pos).filter((q) => q[1] === y0).sort((a, b) => a[0] - b[0]);
+    if (tops.length === 2) {
+      const add = Math.ceil((Math.min(80, segs[1].len) - (tops[1][0] - tops[0][0])) / 2);
+      if (add > 0) { tops[0][0] -= add; tops[1][0] += add; }
+    }
+    const topGap = Math.min(...tops.slice(1).map((q, i) => q[0] - tops[i][0]));   // 顶边挨得最近的两家隔多远
     const meX = Math.round(x0 + Math.max(RING_R + avMe / 2 + 14, (x1 - x0) * 0.16));
     pos[0] = [meX, y1];
     els.opps.style.setProperty('--av-o', av + 'px');
@@ -903,7 +910,7 @@
       box.style.left = pos[k][0] + 'px';
       box.style.top = Math.round(pos[k][1] - av / 2) + 'px';
       // 名字最多多宽：顶上几家挨得近时到两家正中间为止（以前一律 76，长名字互相压），两边的到屏幕边为止
-      const room = pos[k][1] === Math.round(y0) && sp && sp.t > 1 ? segs[1].len / sp.t - 4 : 2 * Math.min(pos[k][0], W - pos[k][0]) - 6;
+      const room = pos[k][1] === y0 && tops.length > 1 ? topGap - 4 : 2 * Math.min(pos[k][0], W - pos[k][0]) - 6;
       box.style.setProperty('--nm', Math.max(30, Math.min(76, Math.floor(room))) + 'px');
     }
     // 我：绝对定位（头像中心压在底边上）。竖屏在 .zm-mebar 里、两颗键往右让开；横屏直接在桌子里，左下那一格留出我的宽度（手牌从我右边开始）
