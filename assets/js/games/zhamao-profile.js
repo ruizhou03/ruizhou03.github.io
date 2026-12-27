@@ -490,24 +490,35 @@
   const dNo = (d) => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5), dStr = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
   /* 连签第 st 天（从 1 数）拿多少。2026-12-26 服务器改爬坡（ladder: 1）：第 8 天起照最后一格、不回落；没带 ladder 的老服务器照旧七格一轮 */
   const ckAmt = (o, st) => { const cyc = (o && o.cycle) || [], n = cyc.length || 1, i = Math.max(0, (st | 0) - 1); return (o && o.ladder ? cyc[Math.min(i, n - 1)] : cyc[i % n]) || 0; };
+  /* 到 upto 那天连签几天（同服务器 calStreaks）：从手里有的第一天往后一天天推。服务器只给最近 45 天的签到，更早的连签给在 base（from 那天之前是几），
+   * 有就从那儿接着推——不然签了很久、歇过一阵的人补签，格子里先写 700、服务器回来又变 1000（2026-12-27 刁钻测试） */
+  function streakAt(c, paid, upto) {
+    const days = Object.keys(paid).map(dNo), b = (c && c.from && c.base) || 0;
+    if (!days.length && !b) return 0;
+    let st = b;
+    for (let d = b ? dNo(c.from) : Math.min(...days); d <= upto; d++) st = paid[dStr(d)] ? st + 1 : Math.max(0, st - 3);
+    return st;
+  }
   function calHtml(p) {
     const FISH = W().FISH, c = p.cal, cyc = c.cycle || p.checkin.cycle, lad = c.ladder || p.checkin.ladder, amt = (st) => ckAmt({ cycle: cyc, ladder: lad }, st);
     const t = p.today || localToday(), tn = dNo(t), done = !!p.checkin.today, paid = Object.assign({}, c.paid);
     let st = c.streak;
     if (c.day !== t) {   // 存的是昨天那份：按签过的日子在本机先推一遍（服务器回来再按它的）
-      const days = Object.keys(paid).map(dNo); st = 0;
-      if (days.length) for (let d = Math.min(...days); d < tn; d++) st = paid[dStr(d)] ? st + 1 : Math.max(0, st - 3);
-      if (done) st++;
+      st = streakAt(c, paid, tn - 1) + (done ? 1 : 0);
     } else if (done && !c.today) st++;   // 刚签完、档案还没重拉
     if (done && !paid[t]) paid[t] = amt(st);
     const base = done ? st : st + 1, first = c.first || (done ? t : ''), mk = c.day === t ? c.mkFree : true;
     const [y, m] = t.split('-').map(Number), nDays = new Date(Date.UTC(y, m, 0)).getUTCDate(), d1 = tn - (Number(t.slice(8)) - 1);
     const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
     let h = '<b class="mo">' + m + ' 月</b>' + '一二三四五六日'.split('').map((w) => '<em>' + w + '</em>').join('');
-    for (let k = 0; k < lead; k++) h += '<i class="pad"></i>';
+    // 上个月末还在能补那 7 天里的，画在 1 号前面的空格里；漏签的日子连空格都够不着（1 号是周一……）就多画一行。以前月初几天没地方补（照拱猪 2026-12-22，百变小咪 12-27 补上）
+    const lo = first ? Math.max(dNo(first), tn - 7) : tn, mkd = new Set((p.ledger || []).filter((x) => x.mk).map((x) => x.date));
+    let pre = lead;
+    for (let d = lo; d < d1 - lead; d++) if (!paid[dStr(d)] || mkd.has(dStr(d))) pre = lead + 7;
     const big = (n) => !lad && n >= cyc[6];
-    for (let k = 0; k < nDays; k++) {
-      const d = d1 + k, ds = dStr(d), dt = '<u>' + (k + 1) + '</u>';
+    for (let k = -pre; k < nDays; k++) {
+      const d = d1 + k, ds = dStr(d), dt = '<u>' + Number(ds.slice(8)) + '</u>';
+      if (k < 0 && d < lo) { h += '<i class="pad"></i>'; continue; }
       if (paid[ds]) { const n = paid[ds]; h += '<i class="ck' + (d === tn ? ' now' : '') + (big(n) ? ' big' : '') + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></i>'; continue; }
       if (d === tn) { const n = amt(base); h += '<button type="button" class="tdy' + (big(n) ? ' big' : '') + '" data-ck aria-label="签到 ' + n + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></button>'; continue; }
       if (d > tn) { const n = amt(base + d - tn); h += '<i class="fu' + (big(n) ? ' big' : '') + '">' + dt + '<b>' + FISH + '<span>' + n + '</span></b></i>'; continue; }
@@ -522,9 +533,7 @@
     const ds = btn.dataset.mk, from = shown(last.bal);
     // 补上那天按接上以后的连签算：本机照服务器同一套先推一遍，摆上去；服务器回来再按它的
     const paid = Object.assign({}, (last.cal && last.cal.paid) || {}, { [ds]: 1 }), cyc = (last.cal && last.cal.cycle) || last.checkin.cycle, lad = (last.cal && last.cal.ladder) || last.checkin.ladder;
-    const days = Object.keys(paid).map(dNo); let st = 0;
-    for (let d = Math.min(...days); d <= dNo(ds); d++) st = paid[dStr(d)] ? st + 1 : Math.max(0, st - 3);
-    const amt = ckAmt({ cycle: cyc, ladder: lad }, st);
+    const amt = ckAmt({ cycle: cyc, ladder: lad }, streakAt(last.cal, paid, dNo(ds)));
     btn.className = 'ck'; btn.innerHTML = '<u>' + Number(ds.slice(8)) + '</u><b>' + W().FISH + '<span>' + amt + '</span></b>';
     const anim = fishTo(btn, from, from + amt, Math.min(4, 2 + Math.round(amt / 100)));
     W().makeUp(ds, amt).then(() => anim).then(() => { delete btn.dataset.busy; setTimeout(() => load(true), 350); })

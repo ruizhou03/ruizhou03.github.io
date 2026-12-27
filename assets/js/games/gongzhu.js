@@ -525,6 +525,7 @@
     if (key === turnDing) return;
     turnDing = key;
     snd('turn');
+    if (window.innerHeight < 620) fitSoon();   // 半屏高的小窗：打到后面吃的牌占了两行，会把手牌往下挤
   }
 
   // ?gzpop=b：面板已经摆在按钮下面了，量出尾巴该在哪（--tx = 离面板左边多远，对准按钮中间）
@@ -1172,7 +1173,14 @@
     squeezedH = squeezed ? h : 0;
     const fits = tableFits();
     els.hand.style.overflow = '';
-    if (fits || !quiet) showFitHint(!fits);
+    if (fits || !quiet) showFitHint(!fits && els.mask.hidden && handCut());   // 结算页这些弹窗自己能滚，别盖住它们；收掉以后轮到我时会再量（fitSoon）
+  }
+  // 牌缩到最小还放不下：手牌只切掉一条边、照样看得清点得准的不拦，掉出去小半张（三成）才算放不下。已经盖着提示的，要多露出来一点才收，免得来回闪
+  function handCut() {
+    const b = els.hand.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight;
+    if (!match || !match.round || !b.height || w < 300 || h < 260) return true;
+    if (match.round.history.length === 13) return false;   // 手牌打空了，马上就是结算页
+    return b.bottom - h > b.height * ($('gzFit').hidden ? 0.3 : 0.2) || b.right > w + 6 || b.left < -6;
   }
   function tableFits() {
     const t = els.table;
@@ -1181,8 +1189,11 @@
     const roll = t.querySelectorAll('.gz-cap-score, .gz-total'), bar = t.querySelector('.gz-topbar');
     roll.forEach((x) => { x.style.transition = 'none'; x.style.transform = 'none'; if (x.classList.contains('is-rolling')) x.style.display = 'none'; });
     if (bar) bar.style.overflow = 'hidden';
-    // 特效的火花画布铺满整个窗口、比牌桌宽：它在的那一会儿不拿溢出来判断（否则电脑上吃羊时点一下牌，就误弹「窗口太矮」）
-    const over = !t.querySelector('.gz-spark-cv') && (t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 2);
+    // 特效（火花画布铺满整个窗口、比牌桌宽）量的时候先裁在牌桌里：不然电脑上吃羊时点一下牌，就误弹「窗口太矮」。
+    // 以前是看见画布就当没溢出，可画布放完了只是藏起来、一直留着——放过一次特效以后再分屏，手牌掉到屏幕底下也不缩、不提示（2026-12-27 刁钻测试第四十六轮）
+    els.fx.style.overflow = 'hidden';
+    const over = t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 2;
+    els.fx.style.overflow = '';
     if (bar) bar.style.overflow = '';
     roll.forEach((x) => { x.style.transform = x.style.display = ''; });
     void t.offsetWidth;
@@ -1888,6 +1899,7 @@
     fitRaf = requestAnimationFrame(() => {
       if (coverOn || !match || typing() || tableFits()) return;
       solveSize(true); renderHand(); refitCaps();
+      if (els.mask.hidden && !tableFits() && handCut()) showFitHint(true);
     });
   }
 
@@ -7358,8 +7370,8 @@
   const noticeQ = [];
   let noticeEl = null;
   const NOTICE_SKY = { net: 'dim', mute: 'dim', coin: 'dim', reset: 'dim' };   // 没成、不够的天阴着，其余平常
-  // 别的弹窗（确认框、账号 / 登录、「我的」里的卡）正开着就等它关了再弹，不叠
-  const noticeBusy = () => (noticeEl && !noticeEl.hidden) || (subMask && !subMask.hidden) || !!document.querySelector('.gzac-m, .gzmp-mask:not([hidden]), #sa-overlay.open');
+  // 别的弹窗（确认框、账号 / 登录、「我的」里的卡、会员提醒、解锁勋章）正开着就等它关了再弹，不叠
+  const noticeBusy = () => (noticeEl && !noticeEl.hidden) || (subMask && !subMask.hidden) || !!document.querySelector('.gzac-m, .gzmp-mask:not([hidden]), .gzsh-vpop, .gzmd-up, #sa-overlay.open');
   function notice(text) {
     let n = typeof text === 'object' ? text : null;   // 别的模块（window.GZ_NOTICE）直接给 { kind, title, note, self }
     for (const [re, kind, title, note, self] of n ? [] : NOTICES) {
