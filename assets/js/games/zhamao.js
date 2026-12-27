@@ -10190,6 +10190,7 @@
     if (g.over) { readyPaint(); nextPaint(); checkShort(st); }
     syncNoHelp(g);
     syncOnlinePause(g);
+    if (prev && prev.hostId !== st.hostId) refreshTools();   // 局中换了房主：暂停键马上归新房主，不等下一次出牌
     syncRoles(g);
     if (editing.on || editing.flip) { renderDir(); afterEditRender('table'); }
     if (editing.on && editing.where === 'table' && !g.over) exitEdit();
@@ -10416,10 +10417,15 @@
   const pauseShown = () => !els.mask.hidden && els.dialog.classList.contains('is-online-pause');
   function syncOnlinePause(g) {
     if (!game || !game.online || !g) return;
-    const on = !!g.paused && !g.over;
-    if (on === !!online.pausedAt) return;
+    const on = !!g.paused && !g.over, hid = online.st.hostId;
+    if (on === !!online.pausedAt) {
+      // 暂停着房主掉线、换了人：暂停页照新房主重画。以前接手的人那儿没有「继续」，整桌停到他刷新为止（2026-12-27 刁钻测试第五十八轮）
+      if (on && online.pauseHost !== hid) { online.pauseHost = hid; if (pauseShown()) showOnlinePause(); refreshTools(); }
+      return;
+    }
     if (on) {
       online.pausedAt = performance.now();
+      online.pauseHost = hid;
       clearTimeout(reactAuto);
       pauseClock(true);
       els.nopeBtn.querySelectorAll('.zm-nope-ring').forEach((r) => r.getAnimations().forEach((a) => a.pause()));   // 方形导火索读的就是这个钟：一起停
@@ -11590,7 +11596,8 @@
     return (await copyRaw(url)) ? 'copied' : 'fail';
   }
   async function copyRaw(url) {   // 复制成了没有
-    try { await navigator.clipboard.writeText(url); return true; } catch (_) { /* 往下试 */ }
+    // 有的内置浏览器问了不答（既不成也不报错）：等 1 秒就换老办法，不然点了一直没反应（2026-12-27 刁钻测试第五十二轮）
+    try { await Promise.race([navigator.clipboard.writeText(url), new Promise((_, no) => setTimeout(no, 1000))]); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = url; ta.setAttribute('readonly', '');
     ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
@@ -12206,6 +12213,7 @@
     const title = () => modeName(cur.rules.mode) + ' · ' + T('ui.rules.edit', '规则');
     openDialog('<div class="zr-dlg" data-rules-root>' + rulePageHtml(title(), cur.rules, cur.ts, host, false, true) + '</div>', (d) => {
       d.classList.add('zs', 'zs-b', 'is-rulepg');
+      if (host) d.classList.add('is-hostdlg');
       const root = d.querySelector('[data-rules-root]');
       // 没存上（重发了几秒还是没送到）：卡片上改回房间现在的规则，别让房主以为改好了（2026-12-27 刁钻测试第四十九轮）
       let missed = false;
@@ -12289,6 +12297,8 @@
   let seatDlg = null;
   function dlgOn(d, p) { d.classList.add('is-pdlg'); seatDlg = { id: p.id, seat: p.seat, bot: !!p.isAi }; }
   function dlgFollow(st) {
+    // 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮）
+    if (st.hostId !== st.me && !els.mask.hidden && els.dialog.matches('.is-pdlg, .is-hostdlg')) { seatDlg = null; closeDialog(); return; }
     if (!seatDlg || els.mask.hidden || !els.dialog.classList.contains('is-pdlg')) { if (seatDlg && !els.dialog.classList.contains('is-pdlg')) seatDlg = null; return; }
     const now = (st.players || []).find((x) => x.id === seatDlg.id && !x.left);
     if (!now || (seatDlg.bot && now.seat !== seatDlg.seat)) { seatDlg = null; closeDialog(); }

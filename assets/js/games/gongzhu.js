@@ -4752,7 +4752,7 @@
       '<div class="gz-actions"><button type="button" class="gz-btn" data-close>取消</button>' +
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" disabled>修改</button></div>',
       (d) => {
-        d.classList.add('gzv-dlg', GZRS ? 'gzrs-dlg' : 'is-cf');
+        d.classList.add('gzv-dlg', GZRS ? 'gzrs-dlg' : 'is-cf', 'is-hostdlg');
         const paint = () => {
           d.querySelectorAll('[data-rk]').forEach((b) => {
             const k = b.dataset.rk, v = rows.find((x) => x[0] === k)[2][+b.dataset.ri][0];
@@ -8125,6 +8125,7 @@
     if (!moved && online.inGame && match && match.online) dlgSeats(was[0], was[1]);
     renderWatchUi();
     syncSocialUi();
+    hostDlgCheck();
     if (hostPv) hostPv.onState(st);
     if (heirRow) heirRow();
     if (sat && !GZMSG) toast(st.phase === 'lobby' ? '坐下了' : '坐下了，下一局一起打');
@@ -9547,6 +9548,7 @@
     } else return;
     openDialog(html, (d) => {
       d.classList.add('is-cf', 'is-seat');
+      if (host) d.classList.add('is-hostdlg');
       const q = seatFollow(d, s, p);
       d.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeDialog));
       d.querySelectorAll('[data-ai]').forEach((b) => b.addEventListener('click', () => { closeDialog(); lobbyOp('add_ai', { seat: s, level: b.dataset.ai }); }));
@@ -9571,6 +9573,10 @@
    *  · 他走了，或者空位被人坐了：弹窗收掉，不让人对着已经不在的人点「请离开」 */
   let seatDlg = null;
   function seatFollow(d, s, p) { return (seatDlg = { el: d.firstElementChild, d, s, id: p ? p.id : '' }); }
+  /* 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮） */
+  function hostDlgCheck() {
+    if (!isHost() && !els.mask.hidden && els.dialog.classList.contains('is-hostdlg')) closeDialog();
+  }
   function seatDlgCheck(st) {
     const q = seatDlg;
     if (!q) return;
@@ -9591,7 +9597,8 @@
     if (await copyRaw(text)) ok0(); else showCopyBox('复制下面这段发给朋友', text);
   }
   async function copyRaw(text) {   // 复制成了没有
-    try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* 往下试 */ }
+    // 有的内置浏览器问了不答（既不成也不报错）：等 1 秒就换老办法，不然点了一直没反应（2026-12-27 刁钻测试第五十二轮）
+    try { await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 1000))]); return true; } catch (_) { /* 往下试 */ }
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');
@@ -9698,7 +9705,7 @@
       '<button type="button" class="gz-btn gz-btn-primary" data-act="save" data-autofocus>保存</button></div>',
       (d) => {
         if (GZRS && HOME_B) d.classList.add('gzrs-dlg');
-        d.classList.add('gz-edit-rules');   // 开着（或正在保存）时先不自动开局，见 lobbyReady；关掉再看一次大家是不是都准备好了
+        d.classList.add('gz-edit-rules', 'is-hostdlg');   // 开着（或正在保存）时先不自动开局，见 lobbyReady；关掉再看一次大家是不是都准备好了
         d.querySelector('[data-close]').addEventListener('click', () => { closeDialog(); redrawLobby(); });
         let endPicked = false;   // 这次自己点过终点：换玩法就不动它
         d.querySelectorAll('[data-rk]').forEach((b) => b.addEventListener('click', () => {

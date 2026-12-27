@@ -20,8 +20,34 @@
   const MUSIC_LEVEL = 0.18;
   let ctx = null;
   let bus = null;
+  /* 接电话、切出去、别的 App 抢了声音以后，iPhone 上会碰到（2026-12-27 刁钻测试第五十二轮，照百变小咪）：
+   *   状态变成 interrupted（不是 suspended）：凡是没在响的一律 resume；整个被关掉（closed）的重建一个；
+   *   状态还写着 running，声音的钟却不走了（iOS 17 起的老毛病，WebKit 263627 / 276687）：停一下再开，还不走就重建。
+   * 切到后台先自己停下，回来再开，多半就碰不到上面这一种。dormant：从浏览器缓存里复活的页面，等人点一下才出声（侧滑返回滑到一半时别响） */
+  let dormant = false;
+  const away = () => dormant || (hasDom && document.hidden);
+  const wake = () => (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !away() ? ctx.resume() : Promise.reject());
+  function drop() {
+    if (music) { clearInterval(music.timer); music = null; }
+    const old = ctx;
+    ctx = null; bus = null; echo = null; clk = null;
+    try { if (old && old.state !== 'closed') old.close().catch(() => {}); } catch (_) { /* */ }
+  }
+  let clk = null, kicked = 0;   // 上次看到声音的钟走到哪、什么时候看的；kicked：停一下再开以后还没见它走过
+  function ticking() {
+    if (!ctx || ctx.state !== 'running' || away()) { clk = null; return; }
+    const now = performance.now(), t = ctx.currentTime;
+    if (!clk || t !== clk.t) { if (clk) kicked = 0; clk = { t, at: now }; return; }
+    if (now - clk.at < 700) return;
+    clk = null;
+    if (kicked++) { kicked = 0; drop(); return; }   // 下一次点按时重建（没点过的声音 iPhone 不让出）
+    const a = ctx;
+    setTimeout(ticking, 200); setTimeout(ticking, 1000);   // 叫了以后看它走没走
+    try { a.suspend().then(() => a.resume()).catch(() => {}); } catch (_) { /* */ }
+  }
   function ensure() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+    if (ctx && ctx.state === 'closed') drop();
+    if (ctx) { wake().catch(() => {}); return ctx; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; }
     // 总线后面压一个限幅器：几朵烟花叠在一起也不会爆音
     const comp = ctx.createDynamicsCompressor();
@@ -510,8 +536,9 @@
   /* 播一个音效：delay 毫秒后（用音频时钟排，比 setTimeout 准，跟动画对得上）。arg 透传给音效（时长、大小、花色） */
   function sfx(name, delay, arg) {
     if (!prefs.sfx || !SFX[name]) return;
-    if (!ctx || ctx.state !== 'running') { if (ctx) ctx.resume(); return; }   // 还没解锁：这一声就算了，不攒着
-    if (hasDom && document.hidden) return;
+    if (!ctx || away()) return;   // 切到后台时别把停下的声音又叫醒
+    ticking();
+    if (!ctx || ctx.state !== 'running') { ensure(); return; }   // 还没解锁：这一声就算了，不攒着
     try { SFX[name](ctx, ctx.currentTime + 0.01 + (delay || 0) / 1000, bus.sfx, arg); } catch (_) { /* 声音坏了也不影响打牌 */ }
   }
 
@@ -727,6 +754,8 @@
   }
   function musicTick() {
     if (!music || !ctx) return;
+    ticking();
+    if (!music || !ctx) return;
     if (hasDom && document.hidden) { music.next = ctx.currentTime + 0.2; return; }
     if (music.next < ctx.currentTime) music.next = ctx.currentTime + 0.05;
     if (!echo) echo = makeEcho(ctx, bus.music);
@@ -771,7 +800,7 @@
     prefs[key] = !!on;
     savePrefs();
     const a = ensure();
-    const after = (fn) => { if (!a) return; if (a.state === 'running') fn(); else a.resume().then(fn, () => {}); };
+    const after = (fn) => { if (!a) return; if (a.state === 'running') fn(); else wake().then(fn, () => {}); };
     if (key === 'music') { if (on) after(startMusic); else stopMusic(); }
     if (key === 'sfx' && on) after(() => sfx('turn'));
   }
@@ -792,8 +821,10 @@
    * 所以每次点按都试一次，直到音频真的跑起来（切到后台回来被系统挂起了，下一次点按也会再叫醒）。 */
   if (hasDom) {
     const unlock = () => {
+      dormant = false;
       if (!prefs.sfx && !prefs.music) return;
       try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch (_) { /* 老系统没有 */ }
+      ticking(); setTimeout(ticking, 800);   // 音乐关着时没人看钟：每次点按看一眼，过一会儿再看一眼
       if (ctx && ctx.state === 'running') { if (prefs.music && !music) startMusic(); return; }
       const a = ensure();
       if (!a) return;
@@ -805,9 +836,13 @@
       } catch (_) { /* ignore */ }
       const go = () => { if (a.state === 'running' && prefs.music) startMusic(); };
       if (a.state === 'running') go();
-      else if (a.resume) a.resume().then(go, () => {});
+      else wake().then(go, () => {});
     };
     ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+    const rest = () => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); else wake().catch(() => {}); });
+    window.addEventListener('pagehide', rest);
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { dormant = true; rest(); } });
   }
 
   window.GongzhuAudio = { sfx, duck, hush, set, prefs: () => Object.assign({}, prefs), SFX, renderMusic };
