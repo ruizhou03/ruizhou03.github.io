@@ -331,7 +331,9 @@
             save.disabled = false;
           }
         }
-        setProfile(v, pick, !!meP);
+        // 名字删空：房间里随机起了一个，本机也用它。以前本机另起一个，刷新回来同桌看到的名字又变一次（2026-12-27 刁钻测试第三十八轮）
+        const now = meP && !v && online && online.st && (online.st.players || []).concat(online.st.spectators || []).find((p) => p.id === online.st.me);
+        setProfile(v, pick, !!meP, now && now.nick);
         if (save.isConnected) closeDialog();
         if (typeof done === 'function') done(profile.nick, profile.avatar);
       });
@@ -383,17 +385,17 @@
     return v !== profile.nick ? T('net.err.nick_taken_in_room', '名称已被占用，请换一个名字') : T('net.err.face_taken_in_room', '房里有人和你同名，换一个头像吧');
   }
   /* 存名字 / 头像（牌桌菜单「修改昵称/头像」和猫咪档案里点头像都走这里，2026-11-27）。名字不合规返回提示文字，存好返回空 */
-  function setProfile(nick, pick, sent) {
+  function setProfile(nick, pick, sent, given) {
     const v = nickClean(nick);
     if (nickBad(v)) return nickBad(v);
     if (!(AV && AV.byId[pick])) pick = profile.avatar;
     const I = ident();
     if (v) { if (I && I.setNick) I.setNick(v, true); } else if (I && I.clearNick) I.clearNick();
-    profile = { nick: v || randomNick(), avatar: pick };
+    profile = { nick: v || given || randomNick(), avatar: pick };
     writeJSON(PROFILE_KEY, profile);
     applyProfile();
     save();
-    if (online && !sent) onlineAct('profile', { nick: v, avatar: pick });
+    if (online && !sent) onlineAct('profile', { nick: profile.nick, avatar: pick });
     if (window.ZhamaoSw && window.ZhamaoSw.face) window.ZhamaoSw.face();   // 名字头像存到自己名下（换手机、换人都对）
     return '';
   }
