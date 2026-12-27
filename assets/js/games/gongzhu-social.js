@@ -488,19 +488,24 @@
       p.setAttribute('role', 'dialog');
       p.setAttribute('aria-label', T('social.throwTo', '扔给 {who}', { who: host.name(l) }));
       const mutable = host.mutable && host.mutable(l), muted = mutable && host.muted(l);
-      const extra = (host.extra && host.extra(l)) || [];
+      let extra = (host.extra && host.extra(l)) || [];
+      const extraHtml = () => (extra.length ? '<div class="gz-sp-foot gz-sp-extra"><span>' + (host.extraTitle ? host.extraTitle(l) : '') + '</span><span class="gz-sp-extra-btns">' + extra.map((x, i) => '<button type="button" data-extra="' + i + '">' + x.label + '</button>').join('') + '</span></div>' : '');
       const G = emxGear(), bot = aiSeat(l);
       const cell = (k) => '<button type="button" data-prop="' + k + '"' + (G && isEmx(k) && !G.has(k) ? ' data-lock' : '') + '><span class="gz-sp-ic">' + picOf(k, bot) + '</span><span class="gz-sp-lb">' + NAMES[k] + '</span>' + (G && isEmx(k) && !G.has(k) ? G.badge(k) : '') + '</button>';
       p.innerHTML = (EMO_B ? '' : '<div class="gz-sp-title"></div>') + '<div class="gz-sp-props">' +
         (all || keysFor(l)).map(cell).join('') + '</div>' + (G && !all ? pagesHtml() : '') +
         (mutable ? '<div class="gz-sp-foot"><span>' + (muted ? T('social.muted', '已屏蔽他的互动') : T('social.muteAsk', '不想看他的互动')) + '</span><button type="button" data-mute>' + (muted ? T('social.unmute', '取消屏蔽') : T('social.mute', '屏蔽他')) + '</button></div>' : '') +
         // 可选：游戏自己往弹窗底下加一排按钮（百变小咪：房主的托管 / 禁言 / 请离）；没给 extra 的游戏（拱猪）照旧
-        (extra.length ? '<div class="gz-sp-foot gz-sp-extra"><span>' + (host.extraTitle ? host.extraTitle(l) : '') + '</span><span class="gz-sp-extra-btns">' + extra.map((x, i) => '<button type="button" data-extra="' + i + '">' + x.label + '</button>').join('') + '</span></div>' : '');
+        extraHtml();
       if (!EMO_B) p.querySelector('.gz-sp-title').textContent = T('social.throwTo', '扔给 {who}', { who: host.name(l) });
       layer.appendChild(p);
       pop = p; popFor = av; p.dataset.seat = l;
-      if (EMO_B) placeBubble(p, av);
-      else placePop(p, av, host.popSide ? host.popSide(l) : l === 2 ? 'below' : l === 3 ? 'right' : l === 1 ? 'left' : 'above');
+      const place = () => {
+        p.classList.remove('tail-up', 'tail-dn', 'tail-lf', 'tail-rt');
+        if (EMO_B) placeBubble(p, av);
+        else placePop(p, av, host.popSide ? host.popSide(l) : l === 2 ? 'below' : l === 3 ? 'right' : l === 1 ? 'left' : 'above');
+      };
+      place();
       const bind = () => p.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
         if ('lock' in b.dataset) { sell(b.dataset.prop); return; }   // 还没有的：弹购买窗，买完接着扔
         if (!host.canSend()) { closePop(); return; }
@@ -530,7 +535,24 @@
       } else { bind(); cdPaint(p); }
       const mb = p.querySelector('[data-mute]');
       if (mb) mb.addEventListener('click', () => { host.setMuted(l, !muted); closePop(); });
-      p.querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', () => { closePop(); extra[+b.dataset.extra].on(); }));
+      const bindExtra = () => p.querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', () => { closePop(); extra[+b.dataset.extra].on(); }));
+      bindExtra();
+      // 面板开着时房间变了：他改了名、被托管 / 收回、换了房主——名字和房主那一排跟着换；以前一直是点开那一刻的（2026-12-27 刁钻测试第六十四轮）
+      p._sync = () => {
+        const who = T('social.throwTo', '扔给 {who}', { who: host.name(l) }), tl = p.querySelector('.gz-sp-title');
+        p.setAttribute('aria-label', who);
+        if (tl && tl.textContent !== who) tl.textContent = who;
+        const was = extraHtml(), n = extra.length;
+        extra = (host.extra && host.extra(l)) || [];
+        const now = extraHtml();
+        if (now === was) return false;
+        const old = p.querySelector('.gz-sp-extra');
+        if (old) old.remove();
+        p.insertAdjacentHTML('beforeend', now);
+        bindExtra();
+        if (!n !== !extra.length) place();   // 多了 / 少了一整排才重新摆，只换图标不动
+        return true;
+      };
     }
 
     // ?gzpop=b：框摆在按钮下面，尾巴尖对着按钮中间（--tx = 尾巴离框左边多远）
@@ -1540,7 +1562,7 @@
       layer.querySelectorAll('.gz-sp-flyer, .gz-sp-dot, .gz-sp-bubble').forEach((n) => { n.getAnimations().forEach((a) => a.cancel()); n.remove(); });
     }
 
-    return { openProps, openChat, play, clear, close: closePop, isOpen: () => !!pop, seat: () => (pop && pop.dataset.seat ? +pop.dataset.seat : -1) };
+    return { openProps, openChat, play, clear, close: closePop, sync: () => !!(pop && pop._sync && pop._sync()), isOpen: () => !!pop, seat: () => (pop && pop.dataset.seat ? +pop.dataset.seat : -1) };
   }
 
   /* ?gzpop=b：框顶上长出一条尾巴，尖对着按钮中间（tx = 按钮中间离框左边多远，按框的外沿算）。
