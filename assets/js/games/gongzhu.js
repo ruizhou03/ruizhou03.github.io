@@ -3687,7 +3687,8 @@
 
   // 高手 2026-12-15 起是「像人一样记牌」版（gongzhu-ai.js hardMemPolicy）；?gzhard=0：单机用回原来完整记牌的高手，组队用回 2026-12-26 换新网络以前的高手
   const HARD_OLD = new URLSearchParams(location.search).get('gzhard') === '0';
-  const tierFor = (t, team) => (HARD_OLD && t === 'hard' ? (team ? 'teamHardOld' : 'hardFull') : team ? TM.tier(t) : t);   // 组队：同一档里会配合队友的那种
+  const HARD_GUESS = new URLSearchParams(location.search).get('gzguess') === 'b';   // 组队高手试验版：先猜手牌再往后推演（2026-12-27，没上线）
+  const tierFor = (t, team) => (HARD_OLD && t === 'hard' ? (team ? 'teamHardOld' : 'hardFull') : HARD_GUESS && team && t === 'hard' ? 'teamGuess' : team ? TM.tier(t) : t);   // 组队：同一档里会配合队友的那种
   const aiTier = (t) => tierFor(t, !!(match && match.team));
   let worker = null, workerOk = true, reqId = 0;
   const pending = new Map();
