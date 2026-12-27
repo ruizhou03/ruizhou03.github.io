@@ -563,14 +563,25 @@
     let dayWas = today();
     const newDay = () => { if (document.hidden || today() === dayWas) return; dayWas = today(); refresh(); root.dispatchEvent(new Event('gz-day')); };   // gz-day：流水、战绩、菜单开着过夜也跟着重画（2026-12-26 刁钻测试：以前还写着昨天的「今天」）
     document.addEventListener('visibilitychange', newDay); addEventListener('pageshow', newDay); setInterval(newDay, 15000);
-    // ?gzcode=<码>：朋友点链接进来，直接打开「我的」弹兑换卡、码已填好（链接里的码随即从地址栏抹掉）
+    // ?gzcode=<码>：朋友点链接进来，直接打开兑换中心、码已填好。
+    // 码留在地址栏里，兑到了、或关掉兑换中心才抹掉：以前一打开就抹，还没兑就刷新、换到浏览器、拿回进度重开一次，填好的码就没了；
+    // 也等加载页走完再开：以前盖在加载页上，进度还没拿回来就先写着 10,000，兑了也会跟着被换掉（2026-12-27 刁钻测试第三十一轮）
+    function codeOff() {
+      try {
+        const q = new URLSearchParams(location.search); if (!q.has('gzcode')) return;
+        q.delete('gzcode');
+        history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      } catch (_) { /* */ }
+    }
     try {
-      const gc = QS.get('gzcode');
-      if (gc) {
-        const q = new URLSearchParams(location.search); q.delete('gzcode');
-        try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (_) { /* */ }
-        setTimeout(() => { if (root.GongzhuDh) { redeem(gc); return; } open(); setTimeout(() => redeem(gc), 380); }, 600);
-      }
+      const gc = QS.get('gzcode'), t0 = Date.now();
+      const go = () => {
+        const ld = document.querySelector('.gz-cover-load');
+        if (ld && ld.getClientRects().length && Math.abs(Date.now() - t0) < 20000) { setTimeout(go, 100); return; }
+        if (root.GongzhuDh) { redeem(gc); return; }
+        codeOff(); open(); setTimeout(() => redeem(gc), 380);
+      };
+      if (gc) setTimeout(go, 600);
     } catch (_) { /* */ }
 
     /* ───── 设置（借封面那张升起的单子）───── */
@@ -2421,7 +2432,7 @@
     }
     // sizeRef：牌局设置（gongzhu.js showSettings，?gztime=b）也摆这块手牌参照
     if (MDR) setTimeout(mdBase, 0);
-    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, chestCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, find: codeFind, log: codeLog, vip: gotVip }, ledger: LG ? () => LG.open() : null };
+    const api = { open, poor, edit, news, refresh, tkOrd, paintChip, loader, COIN, PLAY, coins: () => read().coins, pay, fly: flyCoins, chestCoins, setCoins, stopFly, econ, sizeRef, size: { now: sizeNow, u: refU, card: refCard, hand: sizeHand, bind: bindSettings }, habit, mkLeft: () => mkLeftN(read()), medals: mdRun, medalsOwed: () => mdOwed(), gotCoins, redeemArt, redeem, code: { use: codeUse, find: codeFind, log: codeLog, vip: gotVip, off: codeOff }, ledger: LG ? () => LG.open() : null };
     api.led = () => read().led || [];   // 会员中心「收益明细」从账上一笔笔找（gongzhu-shop-pv.js）
     root.GongzhuMePv.api = api;
     return api;
