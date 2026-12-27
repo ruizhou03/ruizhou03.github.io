@@ -20,7 +20,10 @@
   const TO = '<svg viewBox="0 0 44 16" aria-hidden="true"><path d="M2 8h38M33 2l7 6-7 6" fill="none" stroke="#c9a96e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const MOST = 5;   // 一局最多说几处（2026-12-26 用户嫌复盘太宽容、点了上线：从 3 处放到 5 处，判法见 gongzhu-review-ai.js）
   const WAIT = 40;   // 复盘等后台算，最多多少秒没动静
-  const STEP = 110;   // 走一轮至少这么久：算得再快，也看得见是从头走过来的
+  const TWICE = 1.5;   // 同一张牌早该出、连着几轮都没出（比如一直捏着 ♠K）：说过一次了，后面差得比那次大这么多倍才再说
+  const STEP = 110, SLOW = 600;   // 走一轮最快 / 最慢多少毫秒：算得再快，也看得见是从头走过来的
+  const COST = (t) => (t < 0 ? 0.3 : t < 8 ? 1 : 0.15);   // 每一轮要算多久，大概的比例：前八轮差不多，后面手里牌少、很快
+  let took = 2600;   // 上一次从点开到算完用了多少毫秒，拿来估这一次走多快
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.600 1.500 12 1.500 7.500 1.500 4.200 4 2 6.900 2 9.100 2 11 3.200 12 5.200 13 3.200 14.900 2 17.100 2 20 2 22.500 4.200 22.500 7.500 22.500 12 19 15.600 12 21Z" fill="#c0392f"/></svg>';
   /* 没有可惜的那一页（用户 2026-12-24：底下别大片留白）：山脊底下接着画成一整片山坡，一层比一层近、比一层绿，
    * 一条路从远处绕下来，四种花色的树立在两边，小猪和羊在最近的坡上蹦，头顶拉一条横幅。
@@ -216,7 +219,8 @@
     let geo = null;
     function ridge() {
       geo = root.GongzhuRidge.draw(rd, {
-        pts: pts.map((v, i) => [i / 13, v]), lo: mid - span / 2, hi: mid + span / 2, lines: marks, xt: [], foot: 34,
+        // 第一个点尽量靠左（2026-12-26 用户：「感觉比较后面才开始出现，可以在更靠近左边就直接出现」）：只让开左边那个「0」；没有明牌那个点的，开头那段线只留半步
+        pts: pts.map((v, i) => [X ? i / 13 : i ? (i - 0.5) / 12.5 : 0, v]), from: X ? 22 : 14, lo: mid - span / 2, hi: mid + span / 2, lines: marks, xt: [], foot: 34,
         dot: (i) => (!i && !X ? '' : S.hits.some((h) => h.t === i - 1) ? '#b4392c' : '#d9c8ab'), who: '<i>' + o.faces[0] + '</i><em class="gzrv-tag"></em>',
       });
       if (!geo) return;
@@ -238,7 +242,10 @@
       const w = tag.offsetWidth + 6, half = rd.querySelector('.who').offsetWidth / 2, mid = p[1] - half * 2;
       const hit = (a, b) => { for (let x = a; x <= b; x += 4) { const i = geo.P.findIndex((q) => q[0] >= x); if (i > 0) { const [m, n] = [geo.P[i - 1], geo.P[i]], y = m[1] + (n[1] - m[1]) * (x - m[0]) / (n[0] - m[0]); if (Math.abs(y - mid) < 18) return true; } } return false; };
       const l = p[0] - half - w, r = p[0] + half, W = rd.clientWidth;
-      tag.classList.toggle('is-l', r + w > W - 8 || (l > 8 && hit(r, r + w) && !hit(l, l + w)));
+      const left = tag.classList.toggle('is-l', r + w > W - 8 || (l > 8 && hit(r, r + w) && !hit(l, l + w)));
+      // 站在最左边时正好挡着左边的刻度：那个刻度先收起来，走开再出现
+      const x1 = left ? l : p[0] - half, x2 = left ? r : r + w;
+      rd.querySelectorAll('.yl').forEach((e) => { const x = +e.getAttribute('x'), y = +e.getAttribute('y') - 4; e.classList.toggle('is-off', x < x2 + 3 && x + e.getComputedTextLength() > x1 - 3 && Math.abs(y - mid) < half + 9); });
     }
     /* ── 一轮 ── */
     const hitAt = (t) => S.hits.find((h) => h.t === t);
@@ -332,26 +339,59 @@
       foot();
     }
 
-    /* ── 走一遍、一边算 ── */
-    const got = [];   // 第几轮算完了
-    let over = false, bad = false, i = FIRST - 1, tm = 0;
-    const w = S.w = worker(X ? Object.assign({ ex: true }, m) : m, (x) => { if (x.done) { over = true; bad = !!x.bad; } else { got[x.at] = true; if (x.hit) got[x.at] = x.hit; } });
+    /* ── 走一遍、一边算 ──
+     * 头像沿着山脊匀着走，不等算完（2026-12-26 用户：「差不多前 1/3 的某一个点会卡一下」）：原来 0.11 秒迈一步、下一轮没算完就停住，正好停在最费时间的前几轮。
+     * 现在按这台机器算得多快定步子，前面慢一点、后面快一点；真赶上没算完的也照走，那一轮算出来再点红 */
+    const got = [];   // 第几轮算完了：true = 没什么可说，不然是那一处
+    let over = false, bad = false, i = FIRST - 1, next = FIRST, tm = 0, raf = 0;
+    const w = S.w = worker(m, X, (x) => { if (x.done) { over = true; bad = !!x.bad; if (!bad) took = Math.max(800, Math.min(6000, performance.now() - born)); } else got[x.at] = x.hit || true; });
     if (!w) { over = bad = true; }
-    const tick = () => {
+    /* 点红的规矩（2026-12-26 用户：「原先变红的点又恢复了」）：一个点红不红，只看它自己和前面几轮，按先后一轮一轮地定，红了就不再变回来。
+     * 原来是算完了再挑差得最多的几处，先点红的就有落选变回去的 */
+    function mark(to) {
+      const n = S.hits.length;
+      for (; next <= to && (got[next] || over); next++) {
+        const h = got[next];
+        if (h && h.best != null && S.hits.length < MOST && S.hits.every((q) => String(q.best) !== String(h.best) || h.gain >= q.gain * TWICE)) S.hits.push(h);
+      }
+      if (S.hits.length === n) return;
+      ridge();
+      if (S.user && S.hits.slice(n).some((h) => h.t === S.at)) show(S.at);   // 正停在这一轮看牌，刚算出来有可惜的：把「更好的」摆上
+    }
+    const born = performance.now(), ALL = Array.from({ length: 13 - FIRST }, (_, k) => COST(k + FIRST)).reduce((a, b) => a + b, 0);
+    // 走到第 t 轮这一步用多少毫秒
+    function pace(t) {
+      let ready = t, sum = 0;
+      while (ready < 13 && got[ready]) ready++;
+      if (over || ready - t > 3) return STEP;
+      for (let k = FIRST; k < 13; k++) if (got[k]) sum += COST(k);
+      const p = sum / ALL, all = took * (1 - p) + (p ? performance.now() - born : 0);   // 上次的数和这次已经走的进度，越往后越信这次的
+      return Math.max(STEP, Math.min(SLOW, all * COST(t) / ALL));
+    }
+    let u = -1, v = 0, last = 0;   // 走到第几轮（带小数，-1 = 山脊的起点）/ 每毫秒走几轮
+    function tick(now) {
       if (page !== me) return;
-      if (!S.user && i < 12 && (got[i + 1] || over)) { i++; if (got[i] && got[i].best != null) { S.hits.push(got[i]); ridge(); } show(i); }
+      if (S.user) { /* 自己在翻：头像听他的 */ } else if (still()) { while (i < 12 && (got[i + 1] || over)) i++; if (i >= FIRST && i !== S.at) show(i); u = Math.max(-1, i); }   // 不要动画的：算到哪就站到哪
+      else if (i < 12) {
+        const dt = last ? Math.min(100, now - last) : 0, to = Math.min(1, 0.3 + (12 - u) * 0.7) / pace(Math.min(12, Math.floor(u) + 1));   // 最后一步收一收
+        v += (to - v) * Math.min(1, dt / 160);
+        u = Math.min(12, u + v * dt);
+        const t = Math.floor(u + 1e-6);
+        if (t > i) { i = t; if (i !== S.at) show(i); }
+        rd.classList.add('is-glide'); mark(i);
+        if (geo) { const k = Math.min(12, Math.floor(u + 1)), a = geo.P[k][0], x = a + (geo.P[k + 1][0] - a) * (u + 1 - k); geo.put([x, geo.y(x)]); }
+      }
+      last = now;
+      mark(S.user ? 12 : i);
       if (over && (i >= 12 || S.user)) { finish(); return; }
-      tm = setTimeout(tick, still() ? 0 : STEP);
-    };
+      step();
+    }
+    const step = () => { if (still()) tm = setTimeout(() => tick(performance.now()), 16); else raf = requestAnimationFrame(tick); };
     function finish() {
-      // 最多留 MOST 处，挑差得最多的，按先后看
-      // 同一张牌早该出、连着几轮都没出（比如一直捏着 ♠K）：只说差得最多的那一次
-      const all = [got[-1]].concat(got).filter((h) => h && h.best != null).sort((a, b) => b.gain - a.gain);
-      const keep = all.filter((h, k) => all.findIndex((q) => q.best === h.best) === k).slice(0, MOST);
-      // 还在算的时候就点开看过的，留着：不然正读着「更好的」，算完它自己没了（2026-12-26 刁钻测试第二十二轮）
-      S.hits = all.filter((h) => keep.includes(h) || (S.user && S.hits.includes(h) && S.seen.has(h.t))).sort((a, b) => a.t - b.t);
-      S.done = true; ridge();
+      rd.classList.remove('is-glide');
+      S.done = true;
       if (bad && !S.hits.length && root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'net', title: '暂时无法复盘', note: '请稍后再试' });   // 断网、算不出来：说一声，别让人以为没有可惜的（2026-12-26 刁钻测试）；四家的牌照样能翻
+      if (geo) stand();
       if (S.user) { show(S.at); return; }
       if (S.hits.length) { S.seen.add(S.hits[0].t); setTimeout(() => page === me && !S.user && show(S.hits[0].t, true), still() ? 0 : 260); } else if (!bad) good(); else show(FIRST);
     }
@@ -360,7 +400,7 @@
       if (!geo) return;
       const x = e.clientX - rd.getBoundingClientRect().left;
       let b = FIRST + 1; geo.P.forEach((p, k) => { if (k > FIRST && Math.abs(p[0] - x) < Math.abs(geo.P[b][0] - x)) b = k; });
-      S.user = true;
+      S.user = true; rd.classList.remove('is-glide');
       if (b - 1 === S.at && !$('.gzrv-st.is-good')) return;
       S.seen.add(b - 1); show(b - 1, e.type === 'pointerdown');
     };
@@ -373,7 +413,7 @@
       // 回车 / 空格 = 底下那颗大键（以前按了没反应；2026-12-26 刁钻测试第十一轮）。按住不放只算一下
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('.gzrv button'))) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go.click(); }
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, t = S.at + d;
-      if (d && t >= FIRST && t < 13) { S.user = true; S.seen.add(t); show(t, true); }
+      if (d && t >= FIRST && t < 13) { S.user = true; rd.classList.remove('is-glide'); S.seen.add(t); show(t, true); }
     };
     document.addEventListener('keydown', S.key, true);
     $('[data-x]').addEventListener('click', close);
@@ -381,36 +421,41 @@
     addEventListener('resize', S.size);
     ridge(); show(FIRST);
     if (geo) geo.put(geo.P[0]);
-    if (still()) { page.style.transition = 'none'; page.classList.add('is-on'); tick(); } else {
+    if (still()) { page.style.transition = 'none'; page.classList.add('is-on'); step(); } else {
       requestAnimationFrame(() => requestAnimationFrame(() => page === me && page.classList.add('is-on')));
-      tm = setTimeout(tick, 420);
+      tm = setTimeout(step, 420);
     }
-    S.stop = () => clearTimeout(tm);
+    S.stop = () => { clearTimeout(tm); cancelAnimationFrame(raf); };
   }
-  function worker(m, on) {
+  /* 后台算：几个线程一轮一轮地领，谁算完谁领下一轮（原来是一开始就分死，常有一个早早闲着、另一个还剩一半）。on({ at, hit }) 一轮，on({ done, bad }) 完了 */
+  function worker(m, ex, on) {
     if (typeof Worker === 'undefined') return null;
     try {
       const N = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 3) - 1)), ws = [];   // 分给几个后台线程（留一个核给画面）
-      let left = N, ill = false;
+      const todo = Array.from({ length: ex ? 14 : 13 }, (_, k) => (ex ? k - 1 : k));
+      let left = todo.length;
       for (let k = 0; k < N; k++) ws.push(new Worker('/assets/js/games/gongzhu-review-ai.js?v=' + (root.GZ_BUILD || '1')));
       /* 网络半路僵住（没断、也不再来数据）：后台线程一直等着文件，页面就一直跳点。整整 WAIT 秒没一点进展就当算不出来（2026-12-26 刁钻测试第十六轮）。
        * 一秒一秒地数、不看钟：锁屏时两边都停着，回来不能算成等了很久。线程不掐：文件要是还在慢慢下，下完了下次就有 */
       const me = page;
       let n = 0, over = false;
-      const end = () => { over = true; clearInterval(t); on({ done: true, bad: true }); };
-      const t = setInterval(() => { if (page !== me) clearInterval(t); else if (++n > WAIT) end(); }, 1000);
-      ws.forEach((w, k) => {
+      const end = (bad) => { over = true; clearInterval(t); on({ done: true, bad }); };
+      const t = setInterval(() => { if (page !== me) clearInterval(t); else if (++n > WAIT) end(true); }, 1000);
+      const job = new Map(ws.map((w) => [w, null]));   // 还干得了活的线程 → 手里是第几轮（null = 闲着）
+      const deal = () => job.forEach((x, w) => { if (x != null || !todo.length) return; const t = todo.shift(); job.set(w, t); w.postMessage(w.on ? { t } : { m, t }); w.on = true; });
+      ws.forEach((w) => {
+        // 这个线程算不了：手里那一轮还回去给别人；一个都不剩才算「算不出来」
+        const drop = () => { if (over || !job.has(w)) return; const x = job.get(w); if (x != null) todo.unshift(x); job.delete(w); if (job.size) deal(); else end(true); };
         w.onmessage = (e) => {
           if (over) return;
           n = 0;
-          if (!e.data.done) { on(e.data); return; }
-          ill = ill || !!e.data.bad;
-          if (--left) return;   // 都算完了才算完
-          clearInterval(t); on({ done: true, bad: ill });
+          if (e.data.bad) { drop(); return; }
+          job.set(w, null); on(e.data);
+          if (--left) deal(); else end(false);
         };
-        w.onerror = () => { if (!over) end(); };
-        w.postMessage(Object.assign({ part: [k, N] }, m));
+        w.onerror = drop;
       });
+      deal();
       return { terminate: () => ws.forEach((w) => w.terminate()) };
     } catch (_) { return null; }
   }
@@ -434,7 +479,8 @@
 .gzrv .gzdy .hd { height: 20px; } .gzrv .gzdy .cl + .cl { display: none; }   /* 头像站在最高处时要有地方 */
 .gzrv h3 { display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: 100%; max-width: 620px; margin: 0; padding: 0 8px; font-size: 15px; font-weight: 700; line-height: 1.3; letter-spacing: .12em; color: #6a6358; white-space: nowrap; } .gzrv h3::before, .gzrv h3::after { content: ''; flex: 1; height: 1px; background: #ded3c0; } .gzrv h3::before { margin-right: .12em; }
 .gzrv .pos { color: #3f7350 !important; } .gzrv .neg { color: #b4392c !important; }
-.gzrv .gzdy.is-ridge .rd .who { width: 38px; height: 52px; margin: -58px 0 0 -19px; transition: left .16s ease-out, top .16s ease-out; }   /* 和战绩页站在走势图上的那个头像一个样 */
+.gzrv .gzdy.is-ridge .rd .who { width: 38px; height: 52px; margin: -58px 0 0 -19px; transition: left .16s ease-out, top .16s ease-out; } .gzrv .gzdy.is-ridge .rd.is-glide .who { transition: none; }   /* 和战绩页站在走势图上的那个头像一个样 */
+.gzrv .yl { transition: opacity .16s; } .gzrv .yl.is-off { opacity: 0; }
 .gzrv .who i { position: relative; z-index: 1; display: block; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 2.5px solid #fffdf8; box-shadow: 0 0 0 1.5px #1d1b18; background: #fffdf8; } .gzrv .who i svg { display: block; width: 100%; height: 100%; } .gzrv .who::after { content: ''; position: absolute; left: 50%; top: 37px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: #1d1b18; }
 /* 头像旁边的「本局 −200」；点底下那一轮吃到的东西 */
 .gzrv .who .gzrv-tag { position: absolute; left: calc(100% + 6px); top: 50%; margin-top: -20px; box-sizing: border-box; height: 26px; padding: 0 10px; border-radius: 13px; background: #fffdf8; box-shadow: 0 0 0 1px #e3d6c0; font: 400 13px/26px 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; white-space: nowrap; color: #6a6358; } .gzrv .gzrv-tag.is-l { left: auto; right: calc(100% + 6px); } .gzrv .gzrv-tag b { font-size: 16px; font-variant-numeric: lining-nums; }
