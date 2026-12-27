@@ -550,21 +550,27 @@
       ls.set(FO, JSON.stringify(x.n ? { o, n: x.n, a: x.a || cur.a } : { o, n: '', a: '' })); note();
     };
     // 刚登录到一个头一次玩百变小咪的账号，游客的名字跟着钱包带了过来：要是随机起的、没改过，而账号有自己的名字（比如拱猪里起的），用账号的
-    const u0 = user(), un = (u0 && u0.nick) || '';   // 下面那串 \u 是「拱猪玩家」（没填名字的默认名），写成编码是因为自带字体里没有「拱」字
-    if (s.face && b.o !== o && p.auto && same(s.face, cur) && un && un !== cur.n && !['\u62f1\u732a\u73a9\u5bb6', String(u0.email || '').split('@')[0].slice(0, 16)].includes(un)) {
+    const un = T.ownNick(user());
+    if (s.face && b.o !== o && p.auto && same(s.face, cur) && un && un !== cur.n) {
       put({ n: un, a: cur.a }); ls.set(FO, JSON.stringify({ o, n: s.face.n, a: s.face.a }));
       return syncFace(s);
     }
     if (s.face && (b.o !== o || same(b, cur))) { if (b.o !== o || !same(s.face, b)) put(s.face); return; }
-    if (b.o !== o) {   // 服务器没有他的：账号 = 账号的昵称；游客 = 他原来的名字，没有就新起一个
-      const u = user(), n = (u && u.nick) || (!u && ls.get('gs.nick.v1')) || '';
+    if (b.o !== o) {   // 服务器没有他的：账号 = 账号的昵称（自己起过的），没有就接着用这台手机上他登录前的名字；游客 = 他原来的名字；没有就新起一个
+      const u = user(), n = u ? T.ownNick(u) || (p.auto || !/^a:/.test(b.o) ? cur.n : '') : ls.get('gs.nick.v1') || '';
       put(n ? { n, a: u ? cur.a : 'cat' } : { n: '', a: 'cat' });
       return syncFace(s);
     }
     if (s.face && same(s.face, cur)) { ls.set(FO, JSON.stringify({ o, n: cur.n, a: cur.a })); return; }
     if (!cur.n) return;
     faceBusy = Date.now() + 8000;   // 报上去的回音里就带着新的 face，会再走一遍这里，对上了就停
-    await w.face(cur.n, cur.a).then(() => { faceBusy = 0; if (w.who() === o) ls.set(FO, JSON.stringify({ o, n: cur.n, a: cur.a })); }, () => {});
+    await w.face(cur.n, cur.a).then(() => {
+      faceBusy = 0;
+      if (w.who() !== o) return;
+      ls.set(FO, JSON.stringify({ o, n: cur.n, a: cur.a }));
+      const q = J(ls.get(KEEP.prof), {});
+      if (!same({ n: q.nick || '', a: q.avatar || '' }, cur)) syncFace(w.state && w.state());   // 正报着的时候又改了名：接着报新的，不然换一台手机还是旧名字（2026-12-27 刁钻测试第二十九轮）
+    }, () => {});
   }
 
   // ── 登录掉了：回到主页面提醒一次 ──

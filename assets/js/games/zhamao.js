@@ -210,9 +210,17 @@
   // 多语言：繁体 / 英文没有拱猪那套两字名，只用语言包里的一串猫名（顿号分隔，下面机器猫名字同理）
   const L_NICKS = LANG === 'zh-Hans' ? null : T('nick.cats', '三花、暹罗、金渐层、银渐层、布偶、橘座、狸花、奶牛、英短、美短、缅因、波斯、玳瑁、无毛、折耳、狮子猫、德文、加菲、豹猫、孟加拉、挪威森林、俄罗斯蓝、乌云踏雪、煤球、雪球、黑猫警长').split('、');
   const randomNick = () => { const pool = L_NICKS || CAT_NICKS.concat(AV ? AV.NICKS : []); return pool[(Math.random() * pool.length) | 0]; };
+  /* 账号的昵称是不是他自己起的：没起过的，服务器拿邮箱 @ 前面那截顶着（QQ 邮箱就是 QQ 号），或者「\u62f1\u732a\u73a9\u5bb6」——同桌都看得到，不拿来当名字，回空。
+   * 昵称全是数字时，服务器回来的是一个数，先变成字再比（2026-12-27 刁钻测试第二十九轮：QQ 邮箱的人名字成了自己的 QQ 号） */
+  function ownNick(u) {
+    const n = u && u.nick != null ? String(u.nick) : '';
+    return n && n !== '\u62f1\u732a\u73a9\u5bb6' && n !== String(u.email || '').split('@')[0].slice(0, 16) ? n : '';
+  }
   function loadProfile() {
     const p = readJSON(PROFILE_KEY) || {};
-    const shared = ident() && ident().getNick ? ident().getNick() : null;
+    let shared = ident() && ident().getNick ? ident().getNick() : null;
+    const u = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() && SiteAuth.getUser ? SiteAuth.getUser() : null;
+    if (u && shared && shared === String(u.nick) && !ownNick(u)) shared = null;   // 在「\u62f1\u732a」或网站上登录好、头一次打开这里：随机起一个
     // 登录着：以自己这份为准。auth.js 每次开网页都把共用的那个名字写回账号昵称，照它来的话，登录着改的名字一刷新就变回去（2026-12-26 刁钻测试第十七轮）
     const mine = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() ? p.nick : '';
     const nick = mine || shared || p.nick || randomNick();
@@ -12831,5 +12839,5 @@
   // 联机的「这步不对」：机器猫的动作取自服务器发下来的事件流（不暂停），发事件序号给服务器，由它找回是第几步（2026-11-20）
   const fbOnline = () => (online && online.st && online.st.game && game && game.online ? { log: online.st.game.log || [], me: online.st.mySeat, loc: locOf, over: !!online.st.game.over } : null);
   const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).then(() => true, (e) => !!(e && e.status && e.status < 500)) : null);   // 回「发没发出去」：连不上 / 服务器出错 = false（反馈页把发送键变成重试）
-  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, nameDlg: (done) => nameDlg(done), cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, resumeCard: () => { if (els.cover && !els.cover.hidden) coverResume(); }, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
+  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, ownNick, nameDlg: (done) => nameDlg(done), cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, resumeCard: () => { if (els.cover && !els.cover.hidden) coverResume(); }, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
 })();
