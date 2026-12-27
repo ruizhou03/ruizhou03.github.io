@@ -10459,6 +10459,29 @@
     game.previewSrc = m;
     preview = null;
   }
+  /* 出牌 / 摸牌 / 作废没送到（断网、服务器正在重启）：隔 0.6 / 1.2 / 2.4 秒自己再发，前后最多 8 秒、不超过这一步的时限（2026-12-27 刁钻测试第四十六轮，照拱猪 actRetry）。
+   * 以前网闪一下这一步就白点了：作废的窗口几秒就关，等牌退回手里再点已经来不及。
+   * 再发之前先问一份房间：局面已经往前走了（其实送到了、只是回音丢了，或者到点替我走了）就不发，免得多摸一张 */
+  async function moveSend(o, body, g) {
+    const t0 = performance.now();
+    let ask = false;
+    for (let i = 0; ; i++) {
+      try {
+        if (ask) {
+          const r = await NET.state(o.code, o.token, 0), n = r && r.state && r.state.game;
+          if (online !== o || !n || n.matchNo !== g.matchNo || n.seq !== g.seq) throw Object.assign(new Error('stale'), { error: 'stale' });
+        }
+        return await NET.act(o.code, o.token, 'move', body);
+      } catch (err) {
+        err.again = i > 0;
+        const wait = Math.min(2400, 600 * 2 ** i);
+        if (!ZMFLOW || !g || !NET.isNet(err) || online !== o || performance.now() - t0 + wait > 8000 || (g.deadline && srvNow() + wait > g.deadline)) throw err;
+        ask = true;
+        await new Promise((r) => setTimeout(r, wait));
+        if (online !== o) throw err;
+      }
+    }
+  }
   async function onlineMove(d, atSeq) {
     if (!online) return;
     const g = G();
@@ -10479,8 +10502,9 @@
     mode = null;
     renderBand();
     try {
-      const res = await NET.act(online.code, online.token, 'move', body);
+      const o = online, res = await moveSend(o, body, g);
       clearTimeout(slow); netWait(false);
+      if (online !== o) return;
       onState(res.state, res._rtt);
     } catch (err) {
       clearTimeout(slow); netWait(false);
@@ -10495,7 +10519,8 @@
       // 作废没生效要说清楚（2026-11-13 用户：有人点了作废却没生效、也不知道为什么）
       // 作废没打出去（别人先作废了 / 这一轮已经结算）：不弹文字（2026-11-17 用户：文字提示很蠢），手里的作废抖一下表示「没出去、还在手里」；
       // 桌沿的颜色会从先出作废的那个人那儿重新铺开，一看就知道发生了什么
-      if (d.type === 'nope' && err && (err.error === 'stale' || err.error === 'no_reaction' || err.error === 'not_your_call')) els.hand.querySelectorAll('.zm-card[data-k="nope"]').forEach((c) => shake(c));
+      if (d.type === 'nope' && err && err.again && err.error === 'stale') { /* 重发时局面已经变了：多半是第一次就送到了，等事件来演 */ }
+      else if (d.type === 'nope' && err && (err.error === 'stale' || err.error === 'no_reaction' || err.error === 'not_your_call')) els.hand.querySelectorAll('.zm-card[data-k="nope"]').forEach((c) => shake(c));
       else if (err && err.error === 'not_your_turn' && (d.type === 'play' || d.type === 'draw')) { /* 服务器已经到点替我走了：不冒字，跟上局面就看得到它替我摸的那张 */ }
       else if (err && err.error !== 'stale') netOops(err);
       resync();
