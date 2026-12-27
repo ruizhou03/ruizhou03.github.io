@@ -4890,7 +4890,7 @@
   // 进度表：v = 进行中的提议，或刚结束的那份（online.voteSnap）+ 结果 L
   function voteBoardHtml(v, L) {
     const me = online.mySeat;
-    const who = (s) => { const p = playerAt(s); return s === me ? '我' : p ? p.nick : '空位'; };
+    const who = (s) => { const p = playerAt(s); return p ? p.nick : s === me ? '我' : '空位'; };   // 名字和牌桌上一样：加粗、会员色、菱形猪鼻（2026-12-27 用户），自己也写自己的名字
     const face = (s) => { const p = playerAt(s); return '<span class="gzv-av">' + faceHtml(p ? avatarOf(p) : '') + '</span>'; };
     const seats = [v.by].concat(v.need.filter((s) => s !== v.by));
     const gone = (s) => { const p = playerAt(s); return !!p && !p.online; };
@@ -4904,7 +4904,7 @@
       else if (gone(s)) { st = '掉线'; c = 'is-off'; }
       else if (online.st.game.rev && online.st.game.rev[s]) { st = '在看复盘'; c = 'is-wait'; }   // 不打扰他，看完了才会问他
       else { st = '思考中<i class="gzv-dots"><b>.</b><b>.</b><b>.</b></i>'; c = 'is-wait'; }
-      return '<div class="gzv-row ' + c + '">' + face(s) + '<span class="gzv-nm">' + esc(who(s)) + '</span><span class="gzv-st">' + st + '</span></div>';
+      return '<div class="gzv-row ' + c + '" data-seat="' + loc(s) + '">' + face(s) + '<span class="gzv-nm">' + esc(who(s)) + '</span><span class="gzv-st">' + st + '</span></div>';
     };
     // 2026-12-10 用户：结果只写「「分数清零」通过 / 未通过」，不写谁不同意之类的说明
     const head = !L ? '<p class="gzv-sub">等大家表态</p><p class="gzv-what">' + voteQ(v.end) + '</p>'
@@ -4921,6 +4921,7 @@
     const fresh = !dlgIs('gzv-reset');   // 从上一张清零卡换过来的不再弹一下，只有第一次打开才弹
     openDialog(voteBoardHtml(v, L), (d) => {
       d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-board-dlg');
+      dyeNames();
       const sc = POP.dress(d, !L ? 'day' : L.ok ? 'sun' : 'dim', { pop: fresh });
       d.dataset.vk = kind;
       const c = d.querySelector('[data-close]');
@@ -5000,7 +5001,7 @@
     if (revOpen()) return;   // 正看着复盘：看完再问，见 afterReview
     if (match.round || !online.idle) return;   // 桌上还在放最后几墩：先看完、出了结算页再问（onlineIdle 里会再来）。以前当场弹，桌子停在半路，还不知道这局多少分就让他表态（2026-12-26 刁钻测试第二十轮）
     const by = playerAt(v.by);   // 提议以后房主走了、换了人（可能就是我）：写提议那个人的名字，别再说「房主」
-    const askHead = '<p class="gzv-sub">' + (by && by.id !== online.st.hostId ? esc(by.nick) : '房主') + '提议</p><p class="gzv-what">' + voteQ(v.end) + '</p>';
+    const askHead = '<p class="gzv-sub">' + (by && by.id !== online.st.hostId ? '<b class="gzv-by" data-seat="' + loc(v.by) + '">' + esc(by.nick) + '</b>' : '房主') + '提议</p><p class="gzv-what">' + voteQ(v.end) + '</p>';
     openDialog((GZTOP ? askHead + voteArt(v.end) : voteArt(v.end) + askHead) +
       '<p class="gz-note gzv-note">在线成员一致同意后方可生效</p>' +
       '<div class="gz-actions"><button type="button" class="gz-btn" data-vote="0">不同意</button><button type="button" class="gz-btn gz-btn-primary" data-vote="1" data-autofocus>同意</button></div>',
@@ -5008,6 +5009,7 @@
         d.classList.add('gzv-dlg', 'is-cf', 'gzv-reset', 'gzv-ask');
         POP.dress(d, 'day');
         d.dataset.vk = 'ask'; d.dataset.vid = v.id;
+        dyeNames();
         unasked(d);
         d.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => {
           const on = b.dataset.vote === '1';
