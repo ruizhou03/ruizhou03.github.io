@@ -346,7 +346,7 @@ window.addEventListener('load', function () { var s = document.createElement('sc
      * 这里以前不撤那次重开、还把「重开过几次」清零 → 重开后又没下成又重开，没有上限，直到网好了那个脚本下成才停（联机时每次回来都自动接回房间，看着像闪退）。
      * 现在：游戏跑起来了就撤掉排着的重开（缺的那个小脚本不影响打牌）；这一次有没下成的，就不清零，自动重开最多照旧两次 */
     done: function () {
-      done = true; clearTimeout(timer); clearTimeout(retry);
+      done = true; window.__zmBootGuard.ok = true; clearTimeout(timer); clearTimeout(retry);   // ok：给 _includes/css-retry.html 看的
       if (yarn) yarn.calm();
       if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
       if (!failed) { try { sessionStorage.removeItem(KEY); } catch (e) { /* */ } }
