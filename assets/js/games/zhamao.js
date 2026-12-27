@@ -222,11 +222,12 @@
     const u = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() && SiteAuth.getUser ? SiteAuth.getUser() : null;
     if (u && shared && shared === String(u.nick) && !ownNick(u)) shared = null;   // 在「\u62f1\u732a」或网站上登录好、头一次打开这里：随机起一个
     // 登录着：以自己这份为准。auth.js 每次开网页都把共用的那个名字写回账号昵称，照它来的话，登录着改的名字一刷新就变回去（2026-12-26 刁钻测试第十七轮）
-    const mine = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() ? p.nick : '';
+    // 没登录、但在这里自己改过名字（own）也一样：拱猪每次打开都把共用的那个名字写回它自己的，照它来的话，去一趟拱猪再回来就变回去了（2026-12-27 刁钻测试第四十四轮）
+    const mine = p.own || (window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn()) ? p.nick : '';
     const nick = mine || shared || p.nick || randomNick();
     const avatar = p.avatar && AV && AV.byId[p.avatar] ? p.avatar : (AV ? 'cat' : null);
     const auto = nick === p.nick ? p.auto : !shared;   // 随机起的、自己没改过：登录到有名字的账号时让位（zhamao-acct.js 的 syncFace）
-    if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, Object.assign({ nick, avatar }, auto ? { auto: 1 } : {}));
+    if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, Object.assign({ nick, avatar }, auto ? { auto: 1 } : {}, p.own && nick === p.nick ? { own: 1 } : {}));
     return { nick, avatar };
   }
   let profile = loadProfile();
@@ -400,7 +401,7 @@
     const I = ident();
     if (v) { if (I && I.setNick) I.setNick(v, true); } else if (I && I.clearNick) I.clearNick();
     profile = { nick: v || given || randomNick(), avatar: pick };
-    writeJSON(PROFILE_KEY, profile);
+    writeJSON(PROFILE_KEY, v ? Object.assign({ own: 1 }, profile) : profile);   // own：自己起的，不再跟着共用的那个名字走（见 loadProfile）
     applyProfile();
     save();
     if (online && !sent) onlineAct('profile', { nick: profile.nick, avatar: pick });
@@ -10384,7 +10385,7 @@
       const cat = d.querySelector('.zm-pause-cat');
       cat.addEventListener('click', () => napWake(cat));
       const go = d.querySelector('[data-go]');
-      if (go) go.addEventListener('click', () => { go.disabled = true; onlineAct('pause', { on: false }); });
+      if (go) go.addEventListener('click', () => { go.disabled = true; onlineAct('pause', { on: false }).then((r) => { if (!r) go.disabled = false; }); });   // 没送到：还能再点
       const lv = d.querySelector('[data-leave]');
       if (lv) lv.addEventListener('click', () => { closeDialog(); leaveOnline(true); });
     });
@@ -10638,19 +10639,18 @@
     onlineAct('auto', { on });   // 网断一下自己再发（2026-12-27 刁钻测试第四十九轮：以前直接发一次，没送到就白点了）
   }
   /* 联机动作（2026-12-26，照拱猪 GZTIP，?zmflow=0 回旧）：
-   * · 没送到（断网 / 超时 / 服务器正在重启）：只对点几次都一样的动作（准备、托管、给不给看手牌、补鱼好了）隔 0.6 / 1.2 / 2.4 秒自动再发，
+   * · 没送到（断网 / 超时 / 服务器正在重启）：隔 0.6 / 1.2 / 2.4 秒自动再发。走这条路的动作送到两遍都和一遍一样（换座、随机分队带着 v，出牌摸牌走 moveSend）；
+   *   以前只有准备、托管这几样会再发，暂停、继续、请离、加机器猫、回房间网断一下就白点（2026-12-27 刁钻测试第五十轮）。
    *   前后最多 8 秒；同一种动作一个一个送：先点的还在重发、后点的先到了，会把后点的盖回去（点了准备马上取消，又变回准备，2026-12-27 刁钻测试第四十九轮）。
-   *   后面又点了一次的开关，前一次就不用再发了；改规则每次只带改的那一条，都要送到。局面已经往前走了（这一局开了 / 结束了）就不再发，免得上一局的「准备」算到下一局头上
+   *   后面又点了一次的开关，前一次就不用再发了；别的（改规则每次只带改的那一条、请离、加机器猫……）都要送到。局面已经往前走了（这一局开了 / 结束了）就不再发，免得上一局的「准备」算到下一局头上
    * · 因为局面已经变了才被拒的（慢了一步、那个座位已经没人了、这一局已经结束了）：不是玩家的错，不提示，跟上新局面就好
    * · 只有服务器明说房间没了 / 凭证不认了才退出房间（以前凡是 404 都退：房主请离一个刚走的人，自己也被请出了房间） */
-  const ACT_RETRY = new Set(['ready', 'auto', 'reveal', 'wallet_ok', 'config']);
-  const ACT_LINE = new Set(['ready', 'auto', 'reveal', 'config']);
+  const ACT_LAST = new Set(['ready', 'auto', 'reveal', 'pause', 'next_seat', 'view']);   // 只认最后点的那一次
   const ACT_STALE = new Set(['stale', 'no_game', 'no_player_there', 'no_ai_there', 'game_not_over', 'room_in_progress']);
   const actStage = (o) => { const st = o.st; return !st ? '' : st.phase === 'lobby' ? 'lobby' : st.game ? st.game.matchNo + ':' + !!st.game.over : ''; };
   function actSend(o, action, body) {
-    if (!ACT_LINE.has(action)) return actTry(o, action, body, () => false);
     const L = o.line || (o.line = {}), l = L[action] || (L[action] = { n: 0, last: Promise.resolve() });
-    const n = ++l.n, newer = () => action !== 'config' && l.n !== n;
+    const n = ++l.n, newer = () => ACT_LAST.has(action) && l.n !== n;
     const run = l.last.then(() => {
       if (online !== o || newer()) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
       return actTry(o, action, body, newer);
@@ -10662,7 +10662,7 @@
     const t0 = performance.now(), stage = actStage(o);
     for (let i = 0; ; i++) {
       try { return await NET.act(o.code, o.token, action, body); } catch (err) {
-        if (!ZMFLOW || !ACT_RETRY.has(action) || !NET.isNet(err)) { if (err) err.again = i > 0; throw err; }
+        if (!ZMFLOW || !NET.isNet(err)) { if (err) err.again = i > 0; throw err; }
         const wait = Math.min(2400, 600 * 2 ** i);
         if (online !== o || performance.now() - t0 + wait > 8000) throw err;
         await new Promise((r) => setTimeout(r, wait));
@@ -10862,7 +10862,7 @@
       if (WAL && !ONLINE_FREE) { const mi = teamW ? -1 : items.findIndex((x) => x.me); WAL.fillOnline(d, !spec && g.pay ? Object.assign({}, g.pay, mi >= 0 ? { rank: mi + 1 } : {}) : null, game); }
       d.querySelector('[data-leave]').addEventListener('click', () => { closeDialog(); leaveOnline(true); });
       const a = d.querySelector('[data-again]');
-      if (a) a.addEventListener('click', () => { a.disabled = true; if (online && online.rankHeld) { rankRelease(); return; } rankMine = true; onlineAct('rematch').then(() => { rankMine = false; }); });
+      if (a) a.addEventListener('click', () => { a.disabled = true; if (online && online.rankHeld) { rankRelease(); return; } rankMine = true; onlineAct('rematch').then((r) => { rankMine = false; if (!r) a.disabled = false; }); });
       const nx = d.querySelector('[data-ready]');
       if (nx && WAL && WAL.costTag && g.pay && !g.pay.refund && !spec && !ONLINE_FREE) WAL.costTag(nx, g.pay.price);   // 2026-11-24 用户：「下一局」也要看得出花多少（同一桌同样的门票）——现在挂在「准备」上
       const nb = d.querySelector('[data-next]');
@@ -12175,7 +12175,10 @@
         '<div class="zm-actions"><button type="button" class="zm-btn" data-sit>' + T('lobby.iSitHere', '我坐这里') + '</button><button type="button" class="zm-btn" data-rm>' + T('lobby.remove', '移走') + '</button><button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>', (d) => {
         d.classList.add('zs');
         dlgOn(d, p);
-        d.querySelectorAll('[data-tier]').forEach((x) => x.addEventListener('click', () => { d.querySelectorAll('[data-tier]').forEach((y) => y.setAttribute('aria-pressed', String(y === x))); botLevel(x.dataset.tier); onlineAct('set_ai', { seat, level: x.dataset.tier }); }));
+        d.querySelectorAll('[data-tier]').forEach((x) => x.addEventListener('click', () => { d.querySelectorAll('[data-tier]').forEach((y) => y.setAttribute('aria-pressed', String(y === x))); botLevel(x.dataset.tier); onlineAct('set_ai', { seat, level: x.dataset.tier }).then((r) => {
+          const q = !r && d.contains(x) && online && online.st && online.st.players.find((y) => y.id === p.id);   // 没换成：亮回它现在这一档
+          if (q) { botLevel(q.aiLevel); d.querySelectorAll('[data-tier]').forEach((y) => y.setAttribute('aria-pressed', String(y.dataset.tier === q.aiLevel))); }
+        }); }));
         d.querySelector('[data-rm]').addEventListener('click', () => { closeDialog(); seatAct('remove_ai', { seat }); });
         d.querySelector('[data-sit]').addEventListener('click', () => { closeDialog(); seatAct('sit', { seat }); });
         d.querySelector('[data-ok]').addEventListener('click', closeDialog);
