@@ -71,7 +71,7 @@
    * 每一样值几分 = 每打一副，把它从四家吃的牌里拿掉重算一遍，少了几分（o.w）。原来拿「概率 × 牌面分」估：翻倍没算进去，组队里变压器落在对方手里翻的是对方的分也没算，
    * 差几百分的大错反而有一多半什么都不写（2026-12-27 刁钻测试第六十轮） */
   function why(a, b, gain) {
-    const d = (k) => b[k] - a[k], w = (k) => b.w[k] - a.w[k], few = Math.max(0.05, gain / (team ? 2500 : 1250));
+    const d = (k) => b[k] - a[k], w = (k) => b.w[k] - a.w[k], few = Math.max(0.05, Math.min(0.25, gain / (team ? 2500 : 1250)));   // 机会差到四分之一就不算「一点点」：全红翻倍一差就是上千分，不封顶反而什么都不写（第六十四轮）
     if (d('all') > 0.25) return { k: 'all', a: a.all, b: b.all };   // 眼看着能全红：别的都是顺带的
     const L = [d('all') > few && 'all', d('all') <= 0.05 && d('red') > Math.max(3, gain / 15) && 'red', d('pig') < -few && 'pig', d('sheep') > few && 'sheep', Math.abs(d('dbl')) > few && 'dbl']
       .filter(Boolean).map((k) => [k, w(k === 'all' ? 'red' : k)]).sort((x, y) => y[1] - x[1]);
