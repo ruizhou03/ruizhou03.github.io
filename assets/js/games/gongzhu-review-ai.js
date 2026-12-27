@@ -66,25 +66,28 @@
     while (!R.isRoundOver(d)) { R.playCard(d, d.turn, mates && d.turn !== ME ? plain(d, d.turn) : pick(d)); if (!d.trick.length && d.captured.reduce((n, c) => n + c.length, 0) === 16) break; }
     return R.roundScores(d);
   }
-  /* 差在哪：猪、羊、全红、红桃、变压器里，哪一样让分数差得最多；占不到四成就不说（说了反而看不懂）。给两张牌各自的数：吃到的机会（0–1），红桃是平均几分 */
-  function why(r, a, b, gain) {
-    const ex = R.exposedCards(r), v = (c) => (ex.includes(c) ? 200 : 100), base = Math.abs(a.own + b.own) / 2;
-    const L = [['pig', -v(R.PIG)], ['sheep', v(R.SHEEP)], ['all', 290 * (ex.includes(R.HEART_ACE) ? 2 : 1)], ['red', 1], ['dbl', (a.own + b.own < 0 ? -1 : 1) * base / 2]].map(([k, w]) => [k, (b[k] - a[k]) * w * (team && k !== 'dbl' ? 2 : 1)]);   // 组队：猪从我们这边到了他们那边，两队的差动两倍
-    L.sort((x, y) => y[1] - x[1]);
-    const [k, w] = b.all - a.all > 0.25 ? L.find((x) => x[0] === 'all') : L[0];   // 眼看着能全红：别的都是顺带的
-    return w >= gain * 0.4 ? { k, a: a[k], b: b[k] } : null;
+  const PART = { pig: (c) => c === R.PIG, sheep: (c) => c === R.SHEEP, dbl: (c) => c === R.DOUBLER, red: R.isHeart };
+  /* 差在哪：猪、羊、全红、红桃、变压器里，哪一样让分数差得最多；占不到四成就不说；机会只变了一点点、分却差很多的也不说（说了反而看不懂）。给两张牌各自的数：吃到的机会（0–1），红桃是平均几分。
+   * 每一样值几分 = 每打一副，把它从四家吃的牌里拿掉重算一遍，少了几分（o.w）。原来拿「概率 × 牌面分」估：翻倍没算进去，组队里变压器落在对方手里翻的是对方的分也没算，
+   * 差几百分的大错反而有一多半什么都不写（2026-12-27 刁钻测试第六十轮） */
+  function why(a, b, gain) {
+    const d = (k) => b[k] - a[k], w = (k) => b.w[k] - a.w[k], few = Math.max(0.05, gain / (team ? 2500 : 1250));
+    if (d('all') > 0.25) return { k: 'all', a: a.all, b: b.all };   // 眼看着能全红：别的都是顺带的
+    const L = [d('all') > few && 'all', d('all') <= 0.05 && d('red') > Math.max(3, gain / 15) && 'red', d('pig') < -few && 'pig', d('sheep') > few && 'sheep', Math.abs(d('dbl')) > few && 'dbl']
+      .filter(Boolean).map((k) => [k, w(k === 'all' ? 'red' : k)]).sort((x, y) => y[1] - x[1]);
+    return L.length && L[0][1] >= gain * 0.4 ? { k: L[0][0], a: a[L[0][0]], b: b[L[0][0]] } : null;
   }
   function judge(r, card, rng) {
     const legal = R.legalFor(r, ME);
     if (legal.length < 2) return null;
     const min = team ? MIN * 2 : MIN, ours = team ? [ME, 2] : [ME];   // 两队的差动起来是一个人的分的两倍
-    const row = (c) => ({ c, g: 0, sq: 0, ut: 0, own: 0, pig: 0, sheep: 0, dbl: 0, red: 0, all: 0 });
+    const row = (c) => ({ c, g: 0, sq: 0, ut: 0, pig: 0, sheep: 0, dbl: 0, red: 0, all: 0, w: { pig: 0, sheep: 0, dbl: 0, red: 0 } });
     const play = (d0, o) => {
       const d = R.cloneRound(d0);
       R.playCard(d, ME, o.c);
-      const s = finish(d), v = team ? s[0] + s[2] - s[1] - s[3] : s[ME];
-      o.own += v;
-      ours.forEach((p) => { const x = R.scoreCaptured(d.captured[p], R.scoreCtx(d)); o.pig += x.pig; o.sheep += x.sheep; o.dbl += x.doubler; o.all += x.allHearts; o.red += x.allHearts ? 0 : x.heartScore; });
+      const s = finish(d), v = team ? s[0] + s[2] - s[1] - s[3] : s[ME], cx = R.scoreCtx(d);
+      (team ? [0, 1, 2, 3] : ours).forEach((p) => { for (const k in PART) { const l = d.captured[p].filter((c) => !PART[k](c)); if (l.length < d.captured[p].length) o.w[k] += (p % 2 ? -1 : 1) * (s[p] - R.scoreCaptured(l, cx).total); } });
+      ours.forEach((p) => { const x = R.scoreCaptured(d.captured[p], cx); o.pig += x.pig; o.sheep += x.sheep; o.dbl += x.doubler; o.all += x.allHearts; o.red += x.allHearts ? 0 : x.heartScore; });
       return [v, team ? v : v - G.alpha * (s[1] + s[2] + s[3]) / 3];
     };
     const a = row(card);
@@ -113,8 +116,8 @@
       e += (y - x) / N;
     }
     if ((b.m + e) / 2 < min) return null;
-    const avg = (o) => { const x = {}; ['own', 'pig', 'sheep', 'dbl', 'red', 'all'].forEach((k) => { x[k] = o[k] / n; }); return x; };
-    return { card, best: b.c, gain: b.m * REAL, why: why(r, avg(a), avg(b), b.m) };
+    const avg = (o) => { const x = { w: {} }; ['pig', 'sheep', 'dbl', 'red', 'all'].forEach((k) => { x[k] = o[k] / n; }); for (const k in PART) x.w[k] = o.w[k] / n; return x; };
+    return { card, best: b.c, gain: b.m * REAL, why: why(avg(a), avg(b), b.m) };
   }
   /* 明牌（2026-12-25 用户：复盘也看看当时明得对不对）：四家同时决定，所以只看我自己的 13 张（第一局连谁先出都不知道）。
    *   手里能明的牌，每种明法（最多 16 种）都放进同一批猜出来的牌里：别家按高手的明法明，出到轮到我，看 v2 网络估我这一局能比别家多几分，取平均。
