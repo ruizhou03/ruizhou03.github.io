@@ -7365,8 +7365,8 @@
   const noticeQ = [];
   let noticeEl = null;
   const NOTICE_SKY = { net: 'dim', mute: 'dim', coin: 'dim', reset: 'dim' };   // 没成、不够的天阴着，其余平常
-  // 别的弹窗（确认框、账号 / 登录、「我的」里的卡）正开着就等它关了再弹，不叠
-  const noticeBusy = () => (noticeEl && !noticeEl.hidden) || (subMask && !subMask.hidden) || !!document.querySelector('.gzac-m, .gzmp-mask:not([hidden]), #sa-overlay.open');
+  // 别的弹窗（确认框、账号 / 登录、「我的」里的卡、会员提醒、解锁勋章）正开着就等它关了再弹，不叠
+  const noticeBusy = () => (noticeEl && !noticeEl.hidden) || (subMask && !subMask.hidden) || !!document.querySelector('.gzac-m, .gzmp-mask:not([hidden]), .gzsh-vpop, .gzmd-up, #sa-overlay.open');
   function notice(text) {
     let n = typeof text === 'object' ? text : null;   // 别的模块（window.GZ_NOTICE）直接给 { kind, title, note, self }
     for (const [re, kind, title, note, self] of n ? [] : NOTICES) {
