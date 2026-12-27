@@ -9105,13 +9105,18 @@
   /* 观战：点哪家的头像，就坐到哪家身后看（那一家公开了手牌才看得到牌，否则只有牌背） */
   function switchView(seat) {
     const my = online;
-    if (!my || !my.watching || seat === my.watchSeat || my.viewPending >= 0) return;
+    if (!my || !my.watching) return;
+    if (my.viewPending >= 0) { my.viewWant = seat; return; }   // 上一次还没换过去又点了一家：记着，换完接着换，最后点的算数（2026-12-27 刁钻测试第五十七轮）
+    if (seat === my.watchSeat) return;
     my.viewPending = seat;
     faceWait(loc(seat), () => onlineAct('view', { seat })).finally(() => {
       if (online !== my) return;
       my.viewPending = -1;
       if (my.skipVer > my.st.version && my.pollReq) my.pollReq.ctl.abort();   // 没换成：刚才丢掉的那几份再要一遍
       my.skipVer = 0;
+      const want = my.viewWant;
+      my.viewWant = -1;
+      if (want >= 0) switchView(want);
     });
   }
   let sitting = false;

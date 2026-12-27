@@ -1283,6 +1283,11 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 @media (max-width: 420px) { .gz-demo-fin b { display: none; } }
 .gz-fin-under { overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }
 .gz-res-row:has(.gz-fin-pig) { overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }
+/* overflow: clip 要 iOS 16、安卓 Chrome 90 才认：不认的浏览器小猪的脚会露到下面一行，改用 clip-path 只裁上下（gongzhu-me-pv.css 的 .gzp-rest li 也是） */
+@supports not (overflow-y: clip) {
+  .gz-fin-under { clip-path: inset(0 -100vw); }
+  .gz-res-row:has(.gz-fin-pig) { clip-path: inset(0 -100vw); }
+}
 @media (min-width: 441px) { .gz-res:has(.gz-fin-mark) .gz-res-row { grid-template-columns: 86px minmax(0, 1fr) 56px 64px; } }
 
 /* ───── 盘终收尾 · 乙一～乙三（?gzpv=final-b1|b2|b3，待用户挑）─────
