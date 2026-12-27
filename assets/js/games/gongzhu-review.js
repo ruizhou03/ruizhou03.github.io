@@ -440,8 +440,20 @@
     };
     document.addEventListener('keydown', S.key, true);
     $('[data-x]').addEventListener('click', close);
-    S.size = () => { cx = null; ridge(); if ($('.gzrv-st.is-good')) good(); else if (S.at < 0) showEx(); else { const x = T[S.at], h = hitAt(S.at); hand(x.hand, [x.plays[x.me][1]], h ? [h.best] : []); } };
-    addEventListener('resize', S.size);
+    /* 页面大小变了就重排。光听 resize 不够（2026-12-26 用户：微信里不小心横屏一下再转回来，走势图和手牌还是横屏那么宽，伸到屏幕外面）：
+     * 苹果手机转屏时 resize 报得早，这时量到的还是转之前的宽度，之后不再报。所以再盯着页面本身的大小，排好版真变了才重画 */
+    let size = '';
+    S.size = () => {
+      const k = [me.clientWidth, me.clientHeight, rd.clientWidth, rd.clientHeight].join();
+      if (page !== me || k === size) return;
+      size = k; cx = null; ridge();
+      if ($('.gzrv-st.is-good')) good(); else if (S.at < 0) showEx(); else { const x = T[S.at], h = hitAt(S.at); hand(x.hand, [x.plays[x.me][1]], h ? [h.best] : []); }
+    };
+    const ro = root.ResizeObserver ? new root.ResizeObserver(S.size) : null;
+    if (ro) { ro.observe(me); ro.observe(rd); }
+    const turn = () => { S.size(); if (!ro) [150, 500, 1000].forEach((ms) => setTimeout(S.size, ms)); };   // 太老的浏览器盯不了大小：过一会儿再量几次
+    addEventListener('resize', turn);
+    size = [me.clientWidth, me.clientHeight, rd.clientWidth, rd.clientHeight].join();
     ridge(); show(FIRST);
     if (geo) place(geo.P[0][0]);
     gliding = !still();
@@ -449,7 +461,7 @@
       requestAnimationFrame(() => requestAnimationFrame(() => page === me && page.classList.add('is-on')));
       tm = setTimeout(step, 420);
     }
-    S.stop = () => { clearTimeout(tm); cancelAnimationFrame(raf); cancelAnimationFrame(mv); };
+    S.stop = () => { clearTimeout(tm); cancelAnimationFrame(raf); cancelAnimationFrame(mv); removeEventListener('resize', turn); if (ro) ro.disconnect(); };
   }
   /* 后台算：几个线程一轮一轮地领，谁算完谁领下一轮（原来是一开始就分死，常有一个早早闲着、另一个还剩一半）。on({ at, hit }) 一轮，on({ done, bad }) 完了 */
   function worker(m, ex, on) {
@@ -486,7 +498,7 @@
   function close() {
     if (!page) return;
     const p = page, s = cur; page = cur = null;
-    if (s) { if (s.stop) s.stop(); if (s.w) s.w.terminate(); document.removeEventListener('keydown', s.key, true); removeEventListener('resize', s.size); }
+    if (s) { if (s.stop) s.stop(); if (s.w) s.w.terminate(); document.removeEventListener('keydown', s.key, true); }
     if (s && s.from && s.from.isConnected && p.contains(document.activeElement)) s.from.focus({ preventScroll: true });
     p.classList.remove('is-on');
     setTimeout(() => p.remove(), 340);
