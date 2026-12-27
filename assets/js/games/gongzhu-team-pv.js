@@ -131,6 +131,11 @@
   .gztm-on .gz-table { grid-template-rows: 34px 35px auto minmax(calc(var(--th) * 2 + var(--midgap-tm, 4px)), 1fr) auto auto; }
 }
 @media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) and (max-height: 900px) { .gztm-sb { height: 32px; } .gztm-on .gz-table { grid-template-rows: 34px 38px auto minmax(calc(var(--th) * 2 + var(--midgap-tm, 4px)), 1fr) auto auto; } }   /* 折叠屏的条长，猪走到头正好在圆钮底下：再往下让一点 */
+/* 手机竖着上下分屏、小窗，宽比高大却只有手机那么宽：顶栏正中没有空，比分条照样自己占一行（以前横着摆，和「第 N 局」、右上角圆钮叠在一起；2026-12-27 刁钻测试第五十四轮） */
+@media (min-aspect-ratio: 1001/1000) and (max-width: 639px) {
+  .gztm-sb { grid-area: tm; width: auto; place-self: stretch; height: 27px; margin: 0 8px; --pw: 26px; --by: 8px; } .gztm-sb b { font-size: 18px; } .gztm-sb > span { font-size: 13px; padding-bottom: 1px; }
+  .gztm-on .gz-table { grid-template-rows: 34px 29px auto minmax(calc(var(--th) * 2 + 4px), 1fr) auto auto; grid-template-areas: "bar bar bar" "tm tm tm" ". top ." "left center right" "me me me" "hand hand hand"; }
+}
 @media (max-width: 349px) { .gztm-sb { column-gap: 9px; } .gztm-sb > span { gap: 4px; } }
 
 .gztm-on .gz-lead { font-size: calc(var(--th) * 1.05 * var(--lds, 1)); }   /* 桌心的大花色：见 roomy */
