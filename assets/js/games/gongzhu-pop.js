@@ -17,8 +17,8 @@
   const hill = (f, c) => { let d = ''; for (let i = 0; i <= 28; i++) { const u = -0.03 + 1.06 * i / 28; d += (i ? 'L' : 'M') + P(u * 100) + ' ' + P(f(u)); } return '<path d="' + d + 'V112H-3Z" fill="var(' + c + ')"/>'; };
   const cloud = (x, y, w, d) => '<svg class="cl" viewBox="0 0 60 24" style="overflow:visible;left:' + x + ';top:' + y + ';width:' + w + 'px;--d:' + d + 's"><path d="M9 23a8 8 0 0 1 1-16 12 12 0 0 1 22-2 9 9 0 0 1 14 5 6.7 6.7 0 0 1 5 13Z"/></svg>';
   const SC = '<div class="gzps-sc" aria-hidden="true"><i class="dim"></i><i class="sun"></i>' + cloud('8%', '24%', 44, 0) + cloud('77%', '15%', 54, -9) +
-    '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, '--h1') + hill(mid, '--h2') + '</svg>' +
-    '<svg class="rg" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div>';
+    '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, '--h1') + hill(mid, '--h2') + '</svg>' +
+    '<svg class="rg" aria-hidden="true" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="f" d="M0 15Q50 -7 100 15V25H0Z"/><path class="e" d="M0 15Q50 -7 100 15"/></svg></div>';
   const ART = '.p2-art, .gzart, .gz-cap-art, .gz-pause-pig, .gzac-bye, .gzad-art, .gzart-svg, .gzrd-cardart, .gzt-first-art, .gz-expask-art';
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pop = (c) => { if (c.animate) c.animate(calm() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(18px) scale(.94)', opacity: 0 }, { opacity: 1, offset: 0.45 }, { transform: 'none', opacity: 1 }], calm() ? 160 : { duration: 340, easing: 'cubic-bezier(.3, 1.35, .5, 1)' }); };

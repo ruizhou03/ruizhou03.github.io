@@ -3725,6 +3725,8 @@
     pauseClock();
     if (guideCur) guideHide(false);   // 弹窗 = 要我表态：实战引导先收起、不算看过
     if (onMount) onMount(d);
+    const nm = d.querySelector('h2, h3');   // 读屏：弹窗要有名字，不然只念「对话框」。没有标题的两张自己写
+    d.setAttribute('aria-label', (nm && nm.textContent.trim()) || (d.classList.contains('is-nm2') ? '名字和头像' : d.classList.contains('is-pause') ? '暂停' : '提示'));
     body.scrollTop = 0;
     // ?gzsize=b：领奖台入场时人从上面落下来，会被误判成要滚动（底下多一道线、放完又收掉，框跳 7px）——放完 runFinIntro 会再判一次
     if (!(GZSIZE && d.classList.contains('is-intro'))) d.classList.toggle('is-scroll', body.scrollHeight > body.clientHeight + 1);
