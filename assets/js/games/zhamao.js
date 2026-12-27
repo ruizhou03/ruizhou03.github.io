@@ -1188,7 +1188,7 @@
     const g = rimGeom();
     if (!g) return sv;
     if (!sv) {
-      sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'zm-rim');
+      sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'zm-rim'); sv.setAttribute('aria-hidden', 'true');
       sv.innerHTML = '<path class="base"/><g class="amb"><path class="tail"/><path class="halo"/><path class="head"/></g><g class="fuse"><path class="trail"/><path class="sglow"/><path class="spark"/></g><g class="links"></g>';
       els.table.insertBefore(sv, els.dir);
     }
@@ -7082,6 +7082,8 @@
       els.mask.hidden = false;
       dialogClose = onClose || null;
       if (onMount) onMount(els.dialog);
+      const nm = els.dialog.querySelector('h2, h3');   // 读屏：弹窗要有名字，不然只念「对话框」
+      if (nm && nm.textContent.trim()) els.dialog.setAttribute('aria-label', nm.textContent.trim()); else els.dialog.removeAttribute('aria-label');
     };
     if (swap) POP.morph(els.dialog, fill);
     else fill();

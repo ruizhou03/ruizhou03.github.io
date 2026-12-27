@@ -118,6 +118,7 @@
   .sa-resend { display: block; margin: 0.65rem auto 0; border: none; background: none;
     color: var(--color-muted); font: inherit; font-size: 0.78rem; cursor: pointer; }
   .sa-resend:hover { color: var(--color-highlight); }
+  .sa-resend[hidden] { display: none; }   /* 上面写了 display，hidden 就不管用了：还没寄过就摆着「重新发送验证码」（2026-12-27） */
   .sa-hint { font-size: 0.74rem; color: var(--color-light); text-align: center; margin-top: 0.9rem; line-height: 1.5; }
   .sa-google-wrap { margin-top: 1rem; }
   .sa-divider { display: flex; align-items: center; gap: 0.6rem; margin: 0.2rem 0 0.9rem; color: var(--color-light); font-size: 0.78rem; }

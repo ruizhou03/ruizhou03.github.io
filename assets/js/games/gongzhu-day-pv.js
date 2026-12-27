@@ -20,9 +20,9 @@
     c: '<circle cx="20" cy="11.5" r="8"/><circle cx="11.5" cy="21.5" r="8"/><circle cx="28.5" cy="21.5" r="8"/><circle cx="20" cy="19" r="5"/>',
     h: '<path d="M20 31C9 23 5.5 17.5 5.5 12A7.5 7.5 0 0 1 20 8.5 7.5 7.5 0 0 1 34.5 12C34.5 17.5 31 23 20 31Z"/>',
   };
-  const tree = (u, f, k, w, c) => '<svg class="tr" viewBox="0 0 40 46" style="left:' + P(u * 100) + '%;top:' + P(f(u) + 3) + 'px;width:' + w + 'px;--c:' + c + '"><path d="M20 22v24" stroke="var(--c)" stroke-width="4.5" stroke-linecap="round"/><g fill="var(--c)">' + CROWN[k] + '</g></svg>';
+  const tree = (u, f, k, w, c) => '<svg class="tr" aria-hidden="true" viewBox="0 0 40 46" style="left:' + P(u * 100) + '%;top:' + P(f(u) + 3) + 'px;width:' + w + 'px;--c:' + c + '"><path d="M20 22v24" stroke="var(--c)" stroke-width="4.5" stroke-linecap="round"/><g fill="var(--c)">' + CROWN[k] + '</g></svg>';
   const cloud = (x, y, w, d) => '<svg class="cl" viewBox="0 0 60 24" style="overflow:visible;left:' + x + ';top:' + y + ';width:' + w + 'px;--d:' + d + 's"><path d="M9 23a8 8 0 0 1 1-16 12 12 0 0 1 22-2 9 9 0 0 1 14 5 6.7 6.7 0 0 1 5 13Z" fill="#fffdf8"/></svg>';
-  const tuft = (u, y, w) => '<svg class="tf" viewBox="0 0 24 12" style="left:' + P(u * 100) + '%;top:' + y + 'px;width:' + w + 'px"><path d="M4 11Q3 6 1 4M8 11Q8 4 6 1M12 11Q13 5 16 2M16 11Q18 7 22 6" fill="none" stroke="#ddd0b8" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const tuft = (u, y, w) => '<svg class="tf" aria-hidden="true" viewBox="0 0 24 12" style="left:' + P(u * 100) + '%;top:' + y + 'px;width:' + w + 'px"><path d="M4 11Q3 6 1 4M8 11Q8 4 6 1M12 11Q13 5 16 2M16 11Q18 7 22 6" fill="none" stroke="#ddd0b8" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const coin = (x, y, s) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.8"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></g>';
   const SPADE = 'M0-9.5c3.6 4.4 8.8 6.6 8.8 11 0 3.2-3 4.8-5.6 3.6-.8-.4-1.5-1-2-1.8l1.3 5.7h-5l1.3-5.7c-.5.8-1.2 1.4-2 1.8-2.6 1.2-5.6-.4-5.6-3.6 0-4.4 5.2-6.6 8.8-11Z';
   const PILE = '<svg viewBox="0 0 84 62" aria-hidden="true">' + coin(12, 10, 0.86) + coin(44, 9, 0.86) + coin(27, -1, 0.92) + coin(-1, 32, 0.92) + coin(55, 32, 0.92) + coin(26, 30, 1) + '</svg>';
@@ -45,11 +45,11 @@
     return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (hang ? ' is-hang' + (TI ? ' is-rope' : '') + (!o.at ? ' is-at0' : bxAt(o.at) ? ' is-atbx' : '') : o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
       '<div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('58%', '16%', 58, 0) + cloud('82%', '40%', 40, -9) + cloud('30%', '52%', 34, -16) + '</div>' +
       '<div class="hd">' + o.head + '</div>' +
-      '<div class="sp"' + (sg && !bx.length ? ' aria-hidden="true"' : '') + '><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
+      '<div class="sp"' + (sg && !bx.length ? ' aria-hidden="true"' : '') + '><svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
       (sg ? tree(0.3, far, 's', 26, B) + tree(0.72, far, 'c', 30, B) + tree(-0.6, far, 'c', 28, B) + tree(1.5, far, 's', 30, B) : tree(0.36, far, 'c', 28, B) + tree(0.62, far, 'h', 24, B) + tree(-0.55, far, 'h', 26, B) + tree(1.45, far, 'c', 30, B)) +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + (hang ? line(yy, -3, 1, 120) : line(yy, -3, 4, 200)) + '"/></svg>' +
-      '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
+      '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' +
+      '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + (hang ? line(yy, -3, 1, 120) : line(yy, -3, 4, 200)) + '"/></svg>' +
+      '<svg class="hl r1" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
       dots + (hang ? tuft(0.14, 106, 20) + tuft(ways.some((b) => b.i === o.n / 2) ? 0.67 : 0.36, 100, 22) + tuft(TI ? 0.82 : 0.74, 84, 20) + tuft(0.96, 92, 24) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
       (hang ? '' : '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, o.at, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>') +
       ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b, o.at, b.i === o.n, TI && hang && b.i !== o.n) + '</span>').join('') +
@@ -63,8 +63,8 @@
     const A = '#efdccf', B = '#ead2c4', xs = Array.from({ length: 25 }, (_, i) => i / 24), y = (x) => 53 - 8 * Math.sin(Math.PI * x), d = (dy) => xs.map((x, i) => (i ? 'L' : 'M') + P(x * 100) + ' ' + P(y(x) + dy)).join('');
     const clip = (f) => 'polygon(' + xs.map((x) => P(x * 100) + '% ' + P(f(x)) + '%').join(',') + ',100% 100%,0 100%)';
     return '<div class="gzdy is-shop is-lay is-' + o.kind + (o.all ? ' is-all' : '') + '" style="--ridge:' + clip(y) + ';--all:' + clip(() => 0) + '"><div class="sky" aria-hidden="true">' + cloud('10%', '30%', 44, 0) + cloud('84%', '26%', 52, -9) + '</div><div class="hd">' + o.head + '</div>' +
-      '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
+      '<div class="sp" aria-hidden="true"><svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
+      '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
       '<i class="fl" aria-hidden="true" style="' + o.cloth + '"></i><svg class="rg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="e0" d="' + d(0) + '"/></svg>' +
       '<svg class="ft" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11C25 25 60 1 100 15V31H0Z" fill="#fffdf8"/></svg>' +
       '<div class="arts"><div class="art is-' + o.kind + '">' + o.art + '</div></div>' + o.full + '</div>';
@@ -74,8 +74,8 @@
     const A = '#efdccf', B = '#ead2c4', xs = Array.from({ length: 41 }, (_, i) => i / 40), d = (dy) => xs.map((x, i) => (i ? 'L' : 'M') + P(x * 100) + ' ' + P(tbY(x) + dy)).join('');
     const front = 'M0 ' + (TB - 20) + 'C25 ' + (TB - 6) + ' 60 ' + (TB - 30) + ' 100 ' + (TB - 16) + 'V' + (TB + 1) + 'H0Z';
     return '<div class="gzdy is-shop is-' + o.kind + '"><div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('10%', '46%', 44, 0) + cloud('80%', '20%', 52, -9) + cloud('66%', '52%', 30, -16) + '</div><div class="hd">' + o.head + '</div>' +
-      '<div class="sp" aria-hidden="true"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
+      '<div class="sp" aria-hidden="true"><svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.06, far, 's', 26, B) + tree(0.96, far, 'h', 26, B) + tree(-0.5, far, 'c', 28, B) + tree(1.5, far, 's', 28, B) +
+      '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div>' +
       '<div class="tb" aria-hidden="true"><i class="ct" style="' + o.cloth + ';clip-path:polygon(' + xs.map((x) => P(x * 100) + '% ' + P(tbY(x)) + 'px').join(',') + ',100% 100%,0 100%)"></i><svg viewBox="0 0 100 ' + TB + '" preserveAspectRatio="none"><path class="e0" d="' + d(0) + '"/><path d="' + front + '" fill="#fffdf8"/></svg></div>' +
       '<div class="arts"><div class="art">' + o.art + '</div></div></div>';
   }
@@ -94,10 +94,10 @@
     const on = u === at.u, y = yy(u);
     return '<div class="gzdy is-club' + (o.st ? ' is-' + o.st : '') + (on ? ' is-atp' : '') + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(y) + 'px"><div class="sky" aria-hidden="true"><i class="ry"></i><i class="sun"></i>' + cloud('23%', '56%', 40, 0) + cloud('62%', '61%', 36, -9) + '</div>' +
       '<div class="cd">' + o.card + '</div><i class="gd" aria-hidden="true"></i><div class="sp gzvc-rank">' +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.3, far, 'c', 28, B) + tree(0.74, far, 's', 26, B) + tree(-0.5, far, 'h', 26, B) + tree(1.5, far, 'c', 28, B) +
-      '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' + o.posts.map((p) => '<svg class="pole" viewBox="0 0 76 142" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><path class="bk" d="M24.5 .8A2.3 8.25 0 0 1 24.5 17.3M65.5 .8A2.3 8.25 0 0 1 65.5 17.3"/><path d="M4 142V13Q4 4 13 4H72"/><path class="hi" d="M3.300 142V13Q3.300 3.300 13 3.300H72"/></svg>').join('') + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#241d16') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
-      '<svg class="hl r1" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' + tuft(0.28, 92, 20) + tuft(0.74, 74, 22) +
-      o.posts.map((p) => '<span class="post' + (p.st ? ' is-' + p.st : '') + '" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><span class="mc">' + p.card + '<svg class="rg" viewBox="0 0 68 24"><circle cx="13.5" cy="17.3" r="1.6"/><circle cx="54.5" cy="17.3" r="1.6"/><path d="M13.5 .8A2.3 8.25 0 0 0 13.5 17.3M54.5 .8A2.3 8.25 0 0 0 54.5 17.3"/></svg></span><em></em><span class="nm"><b>' + p.nm + '</b><small>' + p.sub + '</small></span></span>').join('') +
+      '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + tree(0.3, far, 'c', 28, B) + tree(0.74, far, 's', 26, B) + tree(-0.5, far, 'h', 26, B) + tree(1.5, far, 'c', 28, B) +
+      '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' + o.posts.map((p) => '<svg class="pole" aria-hidden="true" viewBox="0 0 76 142" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><path class="bk" d="M24.5 .8A2.3 8.25 0 0 1 24.5 17.3M65.5 .8A2.3 8.25 0 0 1 65.5 17.3"/><path d="M4 142V13Q4 4 13 4H72"/><path class="hi" d="M3.300 142V13Q3.300 3.300 13 3.300H72"/></svg>').join('') + '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#241d16') + '<path class="r0" d="' + line(yy, -3, 4, 200) + '"/></svg>' +
+      '<svg class="hl r1" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' + tuft(0.28, 92, 20) + tuft(0.74, 74, 22) +
+      o.posts.map((p) => '<span class="post' + (p.st ? ' is-' + p.st : '') + '" style="left:' + P(p.u * 100) + '%;top:' + P(yy(p.u)) + 'px"><span class="mc">' + p.card + '<svg class="rg" aria-hidden="true" viewBox="0 0 68 24"><circle cx="13.5" cy="17.3" r="1.6"/><circle cx="54.5" cy="17.3" r="1.6"/><path d="M13.5 .8A2.3 8.25 0 0 0 13.5 17.3M54.5 .8A2.3 8.25 0 0 0 54.5 17.3"/></svg></span><em></em><span class="nm"><b>' + p.nm + '</b><small>' + p.sub + '</small></span></span>').join('') +
       (on ? '' : '<em class="me" style="left:' + P(u * 100) + '%;top:' + P(y) + 'px"></em>') + '<span class="who">' + (S.PIG_B || '') + '</span></div></div>';
   }
   // 从 a0 步走到 el 自己那一步（签到 / 领了一条任务）。每一拍都现看 data-at：走着的时候又往前加了几步就接着走，落得远了跑快一点追上
@@ -188,7 +188,7 @@
   // 天、太阳、两朵云、远近两道山、最前面的白坡；.bd = 桌布那幅画
   function backdrop(x1, y1, x2, y2) {
     const A = '#efdccf', B = '#ead2c4', gd = Array.from({ length: 41 }, (_, i) => (i ? 'L' : 'M') + P(i * 2.5) + ' ' + P(22 - 16 * Math.sin(Math.PI * i / 40))).join('');
-    return '<div class="sky"><i class="sun"></i>' + cloud(x1, y1, 44, 0) + cloud(x2, y2, 38, -9) + '</div><div class="sp"><svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><i class="bd"></i><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg>';
+    return '<div class="sky"><i class="sun"></i>' + cloud(x1, y1, 44, 0) + cloud(x2, y2, 38, -9) + '</div><div class="sp"><svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><i class="bd"></i><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg>';
   }
   /* 领奖台最前面再加一道坡（2026-12-25 用户：台子底下和第四名之间一刀切，太生硬）：盖住三根台子的脚，坡上是这款桌布的小景，颜色往下化进白地。
    * 画在 set/<桌布>-front.svg（没有画的桌布用 paper 那张）。用户当天点「六款桌布都上线」，已默认；?gzgd=0 回旧 */
