@@ -1347,7 +1347,8 @@
         cur = curve(items); head(); plot();
         ch.setAttribute('aria-label', (all ? '累计' : '本月') + '通过会员权益获得 ' + fmt(cur.n));
         p.querySelectorAll('[role="tab"]').forEach((b) => { const on = (b.dataset.gn === 'all') === all; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-        $('.gzgn-src').innerHTML = R.h2('来源') + ks.map((k) => '<div class="r"><i class="gzvc-ic">' + GK[k][1] + '</i><span>' + GK[k][0] + '</span><i class="br"><u style="width:' + Math.max(2, by[k] / max * 100).toFixed(1) + '%"></u></i><b>' + add(by[k]) + '</b></div>').join('');
+        const sr = $('.gzgn-src'); sr.innerHTML = R.h2('来源') + ks.map((k) => '<div class="r"><i class="gzvc-ic">' + GK[k][1] + '</i><span>' + GK[k][0] + '</span><i class="br"><u style="width:' + Math.max(2, by[k] / max * 100).toFixed(1) + '%"></u></i><b>' + add(by[k]) + '</b></div>').join('');
+        sr.style.removeProperty('--am'); sr.style.setProperty('--am', Math.ceil(Math.max(...[...sr.querySelectorAll('b')].map((x) => x.getBoundingClientRect().width))) + 'px');   // 几行的数一样宽，前面的条才一样长、右头对齐（2026-12-27 刁钻测试第三十四轮，同流水页）
       }
       const ro = window.ResizeObserver ? new ResizeObserver(() => { if (gn === p) plot(); }) : null;
       const close = () => { if (gn !== p) return; gn = null; if (ro) ro.disconnect(); document.removeEventListener('keydown', esc, true); p.classList.remove('is-on'); setTimeout(() => p.remove(), 340); };

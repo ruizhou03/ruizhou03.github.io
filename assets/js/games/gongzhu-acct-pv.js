@@ -304,6 +304,7 @@
         setMeta({ owner: o, rev: r.j.rev, hash: h, at: r.j.at, pk: progKey(data), lk: lookOf(data) });
         state.at = r.j.at; state.err = false; retryN = 0; if (body.from) from = null; memoWrite(data); setTimeout(keepTicket, 0);
         if (hashOf(snapshot()) === h) firstDirty = 0; else if (!timer) timer = setTimeout(push, 10000);   // 等回执时又改过：接着存
+        if (r.j.more) setTimeout(() => sync(), 300);   // 站长补给游客、还没领的，刚跟着他进了账号：现在就去领（2026-12-27 刁钻测试第二十六轮）
       }
       // 别的设备刚写过：回到打开时那套判断。2026-12-21 模拟查出：本机变成空号、服务器拒收（不许空号盖有进度的）时会 推送→409→再推 一直转——
       // 一次打开最多回头 3 次，再撞就停下等下次打开（服务器那份原样在）
@@ -1765,8 +1766,9 @@
       if (blank && (!d[GID] || lostNow)) return null;   // 刚打开、连拱猪号都还没有；或者是存档被清空才冒出来的空号：没有可留的
       if (!blank && h !== m.hash) { const x = await flushGuest(gd, m.rev || 0, d); if (!x || !x.ok) return null; }
       if (hashOf(snapshot()) !== h) continue;        // 存的时候又变了：再存一次
-      const pf = J(d['gz.profile.v1'], {}), room = ROOM.map((k) => ls.get(k));
-      return () => { putList(upsert(swList(), { o: g, gid: d[GID] || '', nick: d[NICK] || pf.nick || guestNick(gd), av: pf.avatar || 'guest', room })); ROOM.forEach((k) => ls.del(k)); };
+      const pf = J(d['gz.profile.v1'], {});
+      // 座位不跟着游客号收走：先当游客坐下、再登录的是同一个人。以前收走了，回到主页面「回到房间」就没了（2026-12-27 刁钻测试第三十九轮；百变小咪也是留着的）
+      return () => putList(upsert(swList(), { o: g, gid: d[GID] || '', nick: d[NICK] || pf.nick || guestNick(gd), av: pf.avatar || 'guest', room: null }));
     }
     return null;
   }
@@ -1990,7 +1992,7 @@
     const open1 = (but) => [...document.querySelectorAll('.gzmp, .gzmp-mask, .gzac-m, .gzsh-cf, .gzsh-rn, .gzc-sheet, .gzmd-up, .gz-dialog-mask, [role="dialog"], [role="alertdialog"], [aria-modal="true"], #sa-overlay.open')].some((e) => e !== but && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
     const clean = () => { const m = meta(); return !document.hidden && !frozen && !choosing && !loggingOut && !getting && !state.busy && !state.err && !firstDirty && !waitHome && m.owner === owner() && !m.reset && hashOf(snapshot()) === m.hash; };
     const idle = () => { const q = newer && newer.real && atHome() && soloSheet(); return (q ? !open1(q) : calm() && !open1()) && clean(); };   // 刚点开「单机」、还没开始，那边又真打过牌：也换，换完替他再打开
-    let reT = 0, newer = null;   // newer：问到服务器有更新的一份，等人回到主页面再换；real = 猪币、盘数动过，不只是改了设置
+    let reT = 0, tried = [], newer = null;   // newer：问到服务器有更新的一份，等人回到主页面再换；real = 猪币、盘数动过，不只是改了设置
     const recheck = async (n) => {
       clearTimeout(reT);
       if (document.hidden) return;
@@ -2014,6 +2016,11 @@
       let r; try { r = await api('get'); } catch (_) { return; }
       const sv = r.status === 200 && r.j.ok && (r.j.owner === 'account') === o.startsWith('a:') && r.j.save;
       if (sv && sv.data && owner() === o && sv.rev > (meta().rev || 0)) { newer = { o, rev: sv.rev, real: progKey(sv.data) !== meta().pk }; recheck(n); }
+      // 站长刚补发的：切回来就到账。原来只有存档变了才算「有新的」，补发的要等重开页面（2026-12-27 刁钻测试第二十六轮）。同一笔这一页只试一次
+      else if (sv && owner() === o) {
+        const got = J(ls.get('gzacct.granted'), []), g = (r.j.grants || []).filter((x) => x && !got.includes(x.id) && !tried.includes(x.id));
+        if (g.length) { tried = tried.concat(g.map((x) => x.id)); newer = { o, rev: Infinity }; recheck(n); }
+      }
     };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => recheck(0), 800); });
     /* 电脑上网页一直开着、窗口也看得见，人拿手机打了几盘再回来：没有「切回来」这一下，不会去问，接着打就跟手机撞上、弹「留哪一份」（2026-12-26 刁钻测试第十二轮）

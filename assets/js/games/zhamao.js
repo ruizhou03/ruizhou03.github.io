@@ -1387,7 +1387,7 @@
     };
     const tween = (ms0, fn, done) => {
       const ms = ms0 / turboK(), t0 = performance.now();
-      const step = (now) => { const k = Math.min(1, (now - t0) / ms); fn(k); if (k < 1) raf = requestAnimationFrame(step); else if (done) done(); };
+      const step = (now) => { const k = Math.max(0, Math.min(1, (now - t0) / ms)); fn(k); if (k < 1) raf = requestAnimationFrame(step); else if (done) done(); };
       raf = requestAnimationFrame(step);
     };
     const finish = (opts) => {
@@ -1429,7 +1429,7 @@
         if (fx.reduce()) { show(cur[0], h1); return; }
         // 收回和伸出走同一种运动、时间一样长（2026-11-18 用户：加速收回显得仓促）：伸出是先快后慢地长到头，收回就是它倒着放——先慢后快地缩回、收干净
         const D = growMs / turboK(), t0 = performance.now();
-        const step = (now) => { if (dead) return; const k = Math.min(1, (now - t0) / D), e = on ? Math.pow(k, 3) : 1 - Math.pow(1 - k, 3); show(cur[0], h0 + (h1 - h0) * e); if (k < 1) draf = requestAnimationFrame(step); };
+        const step = (now) => { if (dead) return; const k = Math.max(0, Math.min(1, (now - t0) / D)), e = on ? Math.pow(k, 3) : 1 - Math.pow(1 - k, 3); show(cur[0], h0 + (h1 - h0) * e); if (k < 1) draf = requestAnimationFrame(step); };
         draf = requestAnimationFrame(step);
       },
       // 还在长就先长完、停一下再收（2026-11-13 用户：别人甩锅给我，线还没长到我这儿动画就结束了）
@@ -2059,7 +2059,7 @@
       let last = -1;
       const tickF = (now) => {
         if (t !== token) { res(); return; }
-        const k = Math.min(1, (now - t0) / dur), a = end * (1 - Math.pow(1 - k, 4));   // 先快后慢停下
+        const k = Math.max(0, Math.min(1, (now - t0) / dur)), a = end * (1 - Math.pow(1 - k, 4));   // 先快后慢停下
         disc.style.transform = 'rotate(' + a + 'deg)';
         const sgi = Math.floor((Math.abs(a) + seg / 2) / seg);
         if (sgi !== last) { if (last >= 0) snd('tick'); last = sgi; }

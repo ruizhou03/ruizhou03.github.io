@@ -4076,7 +4076,7 @@
       setTimeout(() => {
         if (!tagEl || !tagEl.isConnected) return;
         const t0 = performance.now(), dur = 700, i = tagEl.querySelector('i');
-        const tick = (t) => { const k = Math.min(1, (t - t0) / dur); i.textContent = signedPay(my * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+        const tick = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)); i.textContent = signedPay(my * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
         requestAnimationFrame(tick);
         mePv.fly(tagEl, bal, b0, b0 + my, my < 0);
         setTimeout(show, 1100);
@@ -4116,7 +4116,8 @@
     setTimeout(() => {
       if (!tag.isConnected) return;
       const t0 = performance.now(), dur = 600;
-      const tick = (t) => { const k = Math.min(1, (t - t0) / dur); i.textContent = signedPay(p * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+      // 头一帧的时刻可能比 t0 还早（那一帧在 t0 之前就排上了）：不垫到 0，赢了 +200 会先闪一下 −29（2026-12-27 刁钻测试第四十轮）
+      const tick = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)); i.textContent = signedPay(p * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
       if (p) mePv.fly(tag, bal, e.bal0, e.bal0 + p, p < 0);
       else bal.querySelector('b').textContent = fmtN(e.bal0);

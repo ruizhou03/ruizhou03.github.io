@@ -421,8 +421,17 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   // ── 主菜单左上角的小鱼干 ──
   let chip = null, coverEl = null;
   /* 小黄点（2026-11-22 用户挑甲）：只在「有东西可以领 / 可以看」时亮——今天还没签到，或者有拿到了还没看过的徽章。余额变了不亮点，靠数字滚动 */
-  const seenBadges = () => { try { return JSON.parse(ls.get('zm.badges.seen')) || []; } catch (_) { return []; } };
-  function markBadgesSeen(ids) { ls.set('zm.badges.seen', JSON.stringify(Array.from(new Set(seenBadges().concat(ids || []))))); paintChip(); }
+  /* 看过哪些徽章，一人一份（2026-12-27 刁钻测试第二十六轮）：原来整台手机共用一份，两个人轮流用时，第一个人看过的，第二个人拿到同一枚就不亮点了。
+   * 以前共用的那份（zm.badges.seen）照旧算看过，不改它的写法：还开着的旧页面读到别的写法会报错。没登录时在这台设备上看过的，登录并进账号以后也算 */
+  const seenList = (k) => { try { return JSON.parse(ls.get(k)); } catch (_) { return null; } };
+  const seenBy = () => { const x = seenList('zm.badges.by'); return x && typeof x === 'object' ? x : {}; };
+  const seenBadges = () => { const x = seenBy(); return [seenList('zm.badges.seen'), x['d:' + (ls.get('gs.did.anon.v1') || deviceId())], x[who()]].reduce((l, a) => l.concat(Array.isArray(a) ? a : []), []); };
+  function markBadgesSeen(ids) {
+    const x = seenBy(), o = who();
+    x[o] = Array.from(new Set((Array.isArray(x[o]) ? x[o] : []).concat(ids || [])));
+    ls.set('zm.badges.by', JSON.stringify(x));
+    paintChip();
+  }
   const hasNews = () => !!state && (state.ck !== today() || !!(state.fw && state.fw.ready) || (state.badges || []).some((b) => seenBadges().indexOf(b) < 0));   // 2026-11-26：今日首胜待领也亮
   let shortOpen = false;   // 「不够了」弹窗开着：鱼游进弹窗里的余额，后面左上角那个不跟着放
   let shown = null;   // 左上角现在显示的数（动画从这里滚到新余额）
@@ -1231,7 +1240,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     const i = el.querySelector('.zmw-ln b i');
     if (!i || !pay || (FX() && FX().reduce())) { if (i) i.textContent = sgn(pay) + fmt(pay); return; }
     const t0 = performance.now(), dur = 700;
-    const tick = (t) => { const k = Math.min(1, (t - t0) / dur); if (i.isConnected) i.textContent = sgn(pay) + fmt(pay * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+    const tick = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)); if (i.isConnected) i.textContent = sgn(pay) + fmt(pay * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
   const rankLabel = (k) => (k ? T('ui.wallet.rankN', '第 {n} 名', { n: k }) : T('ui.wallet.rankPay', '名次奖励'));
