@@ -46,8 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: main
-          fetch-depth: 0
+          ref: main   # 只取最新一版（不要 fetch-depth: 0）：早几秒做完，才赶得上在 Pages 发布这次推送之前把压缩版一起换上
       - uses: actions/setup-node@v4
         with:
           node-version: 22
