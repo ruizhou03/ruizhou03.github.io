@@ -441,19 +441,25 @@
     return '<li class="g" data-lg><span class="ic">' + (r && r.won ? IC.win : IC.ticket) + '</span><span class="nm">' + name + '<small' + (warn ? ' class="warn"' : '') + '>' + sub + '</small></span><b class="' + (it.d > 0 ? 'up' : it.d < 0 ? 'dn' : '') + '">' + sign(it.d) + '</b><div class="parts">' + parts + '</div></li>';
   }
   function oneLine(x) {
-    const extra = x.why === 'checkin' && x.day ? '连签第 ' + x.day + ' 天' : x.why === 'badge' && x.badge && badgeHow(x.badge) ? (MD().meta(x.badge).name + ' · ' + badgeHow(x.badge)) : x.why === 'feedback' && x.steps ? x.steps + ' 步' : '';
-    return '<li><span class="ic">' + (IC[LED[x.why]] || IC.ticket) + '</span><span class="nm">' + ((x.why === 'beta' || x.why === 'item' || x.why === 'task') && x.note ? esc(x.note) : x.why === 'code' ? '兑换码' + (x.note ? '·' + esc(x.note) : '') : ledName(x.why)) + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span><b class="' + (x.d > 0 ? 'up' : x.d < 0 ? 'dn' : '') + '">' + sign(x.d) + '</b></li>';
+    const mk = x.why === 'checkin' && x.mk && /^\d{4}-\d\d-\d\d$/.test(x.date || '');   // 补签：写补的是哪天，不然一天里两行一样的「签到 +500」（2026-12-27 刁钻测试第三十一轮）
+    const extra = mk ? Number(x.date.slice(5, 7)) + '月' + Number(x.date.slice(8)) + '日' : x.why === 'checkin' && x.day ? '连签第 ' + x.day + ' 天' : x.why === 'badge' && x.badge && badgeHow(x.badge) ? (MD().meta(x.badge).name + ' · ' + badgeHow(x.badge)) : x.why === 'feedback' && x.steps ? x.steps + ' 步' : '';
+    return '<li><span class="ic">' + (IC[LED[x.why]] || IC.ticket) + '</span><span class="nm">' + ((x.why === 'beta' || x.why === 'item' || x.why === 'task') && x.note ? esc(x.note) : x.why === 'code' ? '兑换码' + (x.note ? '·' + esc(x.note) : '') : mk ? '补签' : ledName(x.why)) + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span><b class="' + (x.d > 0 ? 'up' : x.d < 0 ? 'dn' : '') + '">' + sign(x.d) + '</b></li>';
   }
   const LED_STEP = 20;
   let led = { all: [], more: false, filter: 'all', show: LED_STEP, busy: false, open: false };
-  const ledList = () => ledItems(led.all).filter((it) => (led.filter === 'all' || (led.filter === 'game') === it.game) && (vw !== 'led' || !PG('led') || !PG('led').from || (it.at || 0) >= PG('led').from()));   // 流水页：明细只列选中的时间段
+  /* 服务器一次给 100 条、一共留 300 条，手里最早的那一天多半只有后半截：那天的合计不写（以前照半天加，写 +1,100、其实 +2,900，再按「更多」又变）；
+   * 正好从门票和结果中间切开的那一局也先不列，不然写成没扣门票的数（2026-12-27 刁钻测试第三十一轮） */
+  const ledCut = () => led.all.length > 0 && (led.more || (led.all.length >= 290 && !led.all.some((x) => x.why === 'newbie')));
+  const ledOld = () => led.all.reduce((a, x) => Math.min(a, x.at || 0), Infinity);
+  const half = (it) => it.game && !!it.res && it.res.why === 'win' && !!it.res.g && !it.parts.some((x) => x.why === 'ticket');
+  const ledList = () => ledItems(led.all).filter((it) => !(half(it) && ledCut())).filter((it) => (led.filter === 'all' || (led.filter === 'game') === it.game) && (vw !== 'led' || !PG('led') || !PG('led').from || (it.at || 0) >= PG('led').from()));   // 流水页：明细只列选中的时间段
   function ledHtml() {
-    const items = ledList(), shown = items.slice(0, led.show), days = new Map();
+    const items = ledList(), shown = items.slice(0, led.show), days = new Map(), cut = ledCut() ? dayKey(ledOld()) : '';
     for (const it of items) { const k = dayKey(it.at); days.set(k, (days.get(k) || 0) + it.d); }
     let out = '', cur = '';
     for (const it of shown) {
       const k = dayKey(it.at);
-      if (k !== cur) { if (cur) out += '</ul>'; cur = k; const n = days.get(k); out += '<div class="zmp-lday">' + dayTitle(k) + '<b class="' + (n > 0 ? 'up' : n < 0 ? 'dn' : '') + '">' + sign(n) + '</b></div><ul class="zmp-led">'; }
+      if (k !== cur) { if (cur) out += '</ul>'; cur = k; const n = days.get(k); out += '<div class="zmp-lday">' + dayTitle(k) + (k === cut ? '' : '<b class="' + (n > 0 ? 'up' : n < 0 ? 'dn' : '') + '">' + sign(n) + '</b>') + '</div><ul class="zmp-led">'; }
       out += it.game ? gameLine(it) : oneLine(it.parts[0]);
     }
     if (cur) out += '</ul>';

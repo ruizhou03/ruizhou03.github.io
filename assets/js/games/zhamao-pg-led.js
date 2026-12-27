@@ -66,8 +66,22 @@
     range = b.dataset.lgr; K.resetLedShow(); K.repaint();
     return true;
   }
-  const open = () => { range = 'd7'; };   // 每次打开都从近 7 天看起（拱猪：头一天用的人看「今天」）
+  /* 头上的增减、收支、坡线要这段时间的流水都在手里才算得对：服务器一次只给 100 条，一天打十来局的人连「近 7 天」都不够 →
+   * 手里最早的一条还没到这段时间的头，就接着要（2026-12-27 刁钻测试第三十一轮；照战绩页 fetchMore）。
+   * 服务器一共只留 300 条，更早的要不来：上线前要定「30 天」「全部」不够时怎么写 */
+  let busy = false, stop = false;
+  function after(K) {
+    const led = K.led(), W = K.W();
+    if (busy || stop || !led.more || !W.ledger || !led.all.length || led.all.reduce((a, x) => Math.min(a, x.at || 0), Infinity) < rangeFrom(range)) return;
+    busy = true;
+    W.ledger(led.all.length).then((r) => {
+      const seen = new Set(led.all.map((x) => x.at + x.why + x.d));
+      led.all = led.all.concat((r.ledger || []).filter((x) => !seen.has(x.at + x.why + x.d)));
+      led.more = !!r.more;
+    }).catch(() => { stop = true; }).then(() => { busy = false; K.repaint(); });
+  }
+  const open = () => { range = 'd7'; stop = false; };   // 每次打开都从近 7 天看起（拱猪：头一天用的人看「今天」）
   const from = () => rangeFrom(range);
   root.ZhamaoPages = root.ZhamaoPages || {};
-  root.ZhamaoPages.led = { html, click, open, from };
+  root.ZhamaoPages.led = { html, click, after, open, from };
 })(window);
