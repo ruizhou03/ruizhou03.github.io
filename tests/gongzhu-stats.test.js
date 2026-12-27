@@ -354,3 +354,27 @@ test('newborn：只有上线以后才有的新号算；老玩家怎么都不算'
   assert.equal(S.newborn(led(T + 1), { games: [], fold: { games: 3 } }), false);
   assert.equal(S.newborn({ coins: 5, led: [] }, null), false);
 });
+
+// 2026-12-26 第二十五轮：手机日期跑到前面时打过 60 盘再改回来，「记过的盘」被那 60 盘占满，新打完的盘一记就被挤掉
+test('手机日期跑到前面时记的盘不占位子：改回来以后打完的盘再来一次快照，不会又记一盘', () => {
+  const s = S.empty(), now = 1e12;
+  for (let i = 0; i < 60; i++) s.done['s:9' + i] = now + 864e5 + i;
+  const end = snap('s:1', 1, { mine: [R.PIG], totals: [-100, 0, 0, 0], over: true });
+  S.note(s, end, now); S.note(s, end, now + 5000);
+  assert.equal(s.games.length, 1);
+  assert.equal(s.done['s:1'], now);
+});
+
+test('存档里坏了一小块：只丢坏的那块，别的盘照样算', () => {
+  const g = (t, rank) => ({ t, m: 's', tiers: ['normal', 'normal', 'normal'], rules: {}, tot: [0, 1, 2, 3], rank, pig: false, stop: false, n: 3, seen: 3, ah: 0, gs: 0, eatPig: 1, sheep: 0, dbl: 0, auto: 0 });
+  const good = { v: S.empty().v, games: [g(1, 1), g(2, 2), g(3, 1)], ec1: 1 };
+  assert.equal(S.summarize(good).games, 3);
+  for (const fold of [[null], 'x', { a: 1 }, { games: 2, dist: null }]) {
+    const r = S.summarize(Object.assign({}, good, { games: [g(1, 1), null, { t: 5 }, g(3, 1)], fold }));
+    assert.deepEqual([r.games, r.dist], [fold.games ? 4 : 2, [2, 0, 0, 0]]);
+  }
+  let s = S.empty(); for (let i = 0; i < 503; i++) S.note(s, snap('s:' + i, 1, { totals: [5, 0, 0, 0], over: true }), 1e12 + i);
+  const f = JSON.stringify(s.fold); assert.equal(s.fold.games, 3);
+  assert.equal(S.summarize(s).games, 503);
+  assert.equal(JSON.stringify(s.fold), f);   // 好的汇总一个字不动
+});

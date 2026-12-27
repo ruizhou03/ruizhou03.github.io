@@ -236,3 +236,14 @@ test('中途离开、名次上没得扣的那盘写「中途离开」，不写�
   const g = b.items.filter((x) => x.cat === 'game').map((x) => [x.rounds, x.quit, x.rank]);
   assert.deepEqual(g, [[0, false, 0], [3, false, 3], [3, true, 0]]);   // 打完了没有名次奖那笔的，照旧是第三名
 });
+
+// 2026-12-26 第二十五轮：离开时一分没扣，账上没有「中途离开」那笔，只写「1 / 3 局」，和正打着的那盘分不出来
+test('后面又开了一盘，前一盘没有名次奖 = 中途离开；正打着的、早先没记名次的不算', () => {
+  const g = (rows, now) => L.build(acct([[at(20, 10), '新手礼', 10000], ...rows]), now).items.filter((x) => x.cat === 'game').map((x) => [x.name, x.rounds, x.quit]).reverse();
+  const m = (d, room, n, end) => [...(room === '入门场' ? [] : [[at(d, 9), room + '入场 · 3 局', -100]]), ...Array.from({ length: n }, (_, i) => [at(d, 9, 3 + i), room + '第 ' + (i + 1) + ' 局', 100]), ...(end ? [[at(d, 9, 20), '名次奖', 0, { r: 3 }]] : [])];
+  assert.deepEqual(g([...m(25, '普通场', 1), ...m(26, '普通场', 1)], at(26, 18)), [['普通场', 1, true], ['普通场', 1, false]]);
+  assert.deepEqual(g([...m(25, '普通场', 0), ...m(26, '入门场', 2), ...m(27, '入门场', 1)], at(27, 18)), [['普通场', 0, true], ['入门场', 2, true], ['入门场', 1, false]]);
+  assert.deepEqual(g([...m(25, '普通场', 1), ...m(26, '组队普通场', 1)], at(26, 18)), [['普通场', 1, false], ['组队普通场', 1, false]]);   // 两种玩法各有一盘没打完的
+  assert.deepEqual(g([...m(25, '入门场', 3, true), ...m(26, '入门场', 1)], at(26, 18)), [['入门场', 3, false], ['入门场', 1, false]]);
+  assert.deepEqual(g([...m(21, '普通场', 1), ...m(22, '普通场', 1)], at(22, 18)), [['普通场', 1, false], ['普通场', 1, false]]);   // 12-24 以前第三名不记账，说不准
+});
