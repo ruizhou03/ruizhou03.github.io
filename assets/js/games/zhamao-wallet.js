@@ -1239,8 +1239,8 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   function countUp(el, pay) {
     const i = el.querySelector('.zmw-ln b i');
     if (!i || !pay || (FX() && FX().reduce())) { if (i) i.textContent = sgn(pay) + fmt(pay); return; }
-    const t0 = performance.now(), dur = 700;
-    const tick = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)); if (i.isConnected) i.textContent = sgn(pay) + fmt(pay * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+    const t0 = performance.now(), dur = 700, put = (FX() && FX().put) || ((el, x) => { el.textContent = x; });
+    const tick = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)); if (i.isConnected) put(i, sgn(pay) + fmt(pay * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
   const rankLabel = (k) => (k ? T('ui.wallet.rankN', '第 {n} 名', { n: k }) : T('ui.wallet.rankPay', '名次奖励'));

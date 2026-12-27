@@ -1950,12 +1950,19 @@
     /* 余额上的数只有一本账（2026-12-24 用户：连着点「领取」余额先跳到后面的数，又退回来重数）：每一批金币只报自己演到几成（cur 0–1），
      * 显示 = 最后该停的数 rollTo − 各批还没演到的部分，几批叠着飞也接得上、只朝一个方向走。原来每批各写各的「从 a 数到 b」，互相盖 */
     const rolls = new Set();
-    let rollTo = 0;
+    const wides = new Set();
+    let rollTo = 0, wideT = 0;
     function setCoins(v) {   // 最后该停在 v；没有金币在飞就直接写 v
       rollTo = v;
       let x = v; rolls.forEach((o) => { x -= o.d * (1 - o.cur); });
       const t = fmt(Math.round(x)); infCls(t);
-      document.querySelectorAll('[data-coins]').forEach((n) => { if (n.textContent !== t) n.textContent = t; });
+      const L = [...document.querySelectorAll('[data-coins]')].filter((n) => n.textContent !== t);
+      if (!L.length) return;
+      L.forEach((n) => { n.textContent = t; });
+      /* 数在滚的时候，胶囊只许变宽、不许忽宽忽窄（这套字体的「1」比「0」窄三成，一帧一个数，整颗胶囊连同猪币图标左右抖两三像素；2026-12-27 刁钻测试）。
+       * 停下不到半秒再收回正好的宽度 */
+      L.map((n) => [n, n.offsetWidth]).forEach(([n, w]) => { if (w) { n.style.minWidth = w + 'px'; wides.add(n); } });
+      clearTimeout(wideT); wideT = setTimeout(() => { wides.forEach((n) => { n.style.minWidth = ''; }); wides.clear(); }, 450);
     }
     const rollAdd = (o, a, b) => { o.d = b - a; o.cur = 0; rolls.add(o); setCoins(b); };
     const rollAt = (o, k) => { if (!rolls.has(o)) return; o.cur = k; if (k >= 1) rolls.delete(o); setCoins(rollTo); };

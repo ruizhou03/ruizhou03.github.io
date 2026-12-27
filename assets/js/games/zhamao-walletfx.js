@@ -84,6 +84,12 @@
     chAt = t; chDir = dir;
     try { A.sfx(typeof snd === 'string' ? snd : d > 0 ? (d >= 2000 ? 'fishbig' : 'fishup') : 'fishpay', delay || 0); } catch (_) { /* 没声音不碍事 */ }
   }
+  /* 滚动时写一个数：外框只许变宽、不许忽宽忽窄（这套字体的「1」比「0」窄三成，一帧一个数，胶囊的边左右抖；2026-12-27 刁钻测试），停下不到半秒再收回正好的宽度 */
+  function put(el, text) {
+    el.textContent = text;
+    const w = el.offsetWidth; if (w) el.style.minWidth = w + 'px';
+    clearTimeout(el.__zmwW); el.__zmwW = setTimeout(() => { el.style.minWidth = ''; }, 450);
+  }
   /* 数字滚动：el 从 from 滚到 to（加绿、减红，放完回原色） */
   function roll(el, from, to, dur, opts) {
     if (!el) return Promise.resolve();
@@ -95,7 +101,7 @@
     const tok = {}; el.__zmwRoll = tok;
     el.classList.remove('zmwfx-up', 'zmwfx-down');
     el.classList.add(cls);
-    return tween(dur, (k) => { if (el.__zmwRoll === tok) el.textContent = fmtFn(from + (to - from) * ease.outCubic(k)); }, opts).then(() => {
+    return tween(dur, (k) => { if (el.__zmwRoll === tok) put(el, fmtFn(from + (to - from) * ease.outCubic(k))); }, opts).then(() => {
       if (el.__zmwRoll !== tok) return;
       el.textContent = fmtFn(to);
       setTimeout(() => el.classList.remove(cls), manual ? 0 : 420 / speed);
@@ -256,7 +262,7 @@
   function chunk(el, v0, v1, fmtFn) {
     const tok = {}; el.__zmwRoll = tok;
     el.classList.remove('zmwfx-down'); el.classList.add('zmwfx-up');
-    return tween(280, (k) => { if (el.__zmwRoll === tok) { const v = v0 + (v1 - v0) * ease.outCubic(k); el.__zmwV = v; el.textContent = fmtFn(v); } }).then(() => tok);
+    return tween(280, (k) => { if (el.__zmwRoll === tok) { const v = v0 + (v1 - v0) * ease.outCubic(k); el.__zmwV = v; put(el, fmtFn(v)); } }).then(() => tok);
   }
   function gain(svg, src, toEl, a, b, opts) {
     opts = opts || {};
@@ -303,5 +309,5 @@
     tween(240, (k) => { el.style.transform = 'scale(' + (1 + amp * Math.sin(k * Math.PI)).toFixed(3) + ')'; }).then(() => { el.style.transform = ''; });
   }
 
-  root.ZhamaoWalletFx = { tween, roll, fish, school, gain, count, kick, bump, cancelAll, setManual, setTime, advance, setSpeed: (x) => { speed = Math.max(0.05, x || 1); }, speed: () => speed, busy: () => jobs.size > 0, reduce };
+  root.ZhamaoWalletFx = { tween, roll, put, fish, school, gain, count, kick, bump, cancelAll, setManual, setTime, advance, setSpeed: (x) => { speed = Math.max(0.05, x || 1); }, speed: () => speed, busy: () => jobs.size > 0, reduce };
 })(window);
