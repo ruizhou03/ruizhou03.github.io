@@ -9164,7 +9164,7 @@
     busy = true; selected = -1; ov.trick = ov.deal = null;   // 正发着牌房间就回来了（大家都托管，服务器一口气打完，房主点了「回到房间」）：剩下的牌不再落座，不然报错、牌堆留在等人页上（2026-12-26 刁钻测试第二十一轮）
     els.app.classList.add('is-online', 'is-lobby');
     if (TM) TM.lobby(els.app, !!st.config.team);
-    const from = lobbyFrom();
+    const from = lobbyFrom(), mid = lobbyMid();
     els.hand.innerHTML = '';
     els.slots.forEach((x) => { x.innerHTML = ''; });
     showLead(-1);   // 2026-12-12 用户：等人页房号下面不要那颗淡红桃（上一盘 / 单机最后一轮留下的出牌花色）
@@ -9221,6 +9221,7 @@
         ? (lonely ? '等朋友进来' : missing > 0 ? '还差 ' + missing + ' 人' : '人齐了，可以开始')
         : '等房主开始');
     if (HOME_B) lobbyChips(box, st, host);
+    lobbyMidSlide(mid);
     seatDlgCheck(st);
     guestRulesCheck(st);
     if (hostPv) hostPv.lobby(st);
@@ -9235,11 +9236,34 @@
   function lobbyMoved(from) {
     if (reduceMotion()) return;
     els.seats.forEach((el) => {
-      const f = el.dataset.pid && from.get(el.dataset.pid), s = f && f[0] !== el && f[1].width ? el.querySelector('.gz-lobby-seat') : null;
+      const f = el.dataset.pid && from.get(el.dataset.pid), s = f && f[1].width ? el.querySelector('.gz-lobby-seat') : null;
       if (!s) return;
-      const a = s.querySelector('.gz-avatar').getBoundingClientRect();
-      s.animate([{ transform: 'translate(' + (f[1].left + f[1].width / 2 - a.left - a.width / 2) + 'px,' + (f[1].top + f[1].height / 2 - a.top - a.height / 2) + 'px)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.4,0,.2,1)' });
+      const a = s.querySelector('.gz-avatar').getBoundingClientRect(), dx = f[1].left + f[1].width / 2 - a.left - a.width / 2, dy = f[1].top + f[1].height / 2 - a.top - a.height / 2;
+      if (Math.hypot(dx, dy) < 1) return;
+      // 没换座也会挪：平板、电脑上头那一家坐进来人，多一行名字，左右两家往下 16 像素
+      s.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: f[0] !== el ? 460 : 300, easing: 'cubic-bezier(.4,0,.2,1)' });
     });
+  }
+  /* 中间那一摞（房号、链接、规则、按键）是居中摆的：头上哪一家多一行字（坐进来人、房主换了人），或者按键变成两排，整摞就上下挪 11～29 像素。
+   * 正要点「准备」的人眼前一跳（2026-12-27 刁钻测试第五十六轮逐帧量到的）→ 从原来的地方滑过去 */
+  function lobbyMid() {
+    const box = $('gzLobby'), m = new Map();
+    if (!box.hidden) box.querySelectorAll('.gz-lobby > :not(.gz-lobby-links), .gz-lobby-links > .gz-btn').forEach((x) => { const r = x.getBoundingClientRect(); if (r.width) m.set(x, [r.left + r.width / 2, r.top + r.height / 2]); });
+    return m;
+  }
+  function lobbyMidSlide(from) {
+    if (reduceMotion()) return;
+    from.forEach((f, x) => { if (x.gzSlide) x.gzSlide.cancel(); });   // 上一次还没滑完：先停住，不然量到的是半路上的位置
+    const box = $('gzLobby'), fits = box.scrollHeight <= box.clientHeight + 1;
+    let any = false;
+    from.forEach((f, x) => {
+      const r = x.getBoundingClientRect(), dx = f[0] - r.left - r.width / 2, dy = f[1] - r.top - r.height / 2;
+      if (!r.width || Math.hypot(dx, dy) <= 1) return;
+      any = true;
+      x.gzSlide = x.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,0,.2,1)' });
+    });
+    // 这一摞放不下时能上下滑（overflow: auto），平时放得下：滑过去的这一会儿先别裁，不然「房间号」三个字被切掉上半截
+    if (any && fits) { box.style.overflow = 'visible'; clearTimeout(box.gzClip); box.gzClip = setTimeout(() => { box.style.overflow = ''; }, 320); }
   }
   /* ?gzhome=b 房间中间的规则小牌：限时 · 终点 · 玩法（标准 / 改了几条）。房主的那排右下角一支小笔，点了改；客人点了只看 */
   const CHIP_IC = {
