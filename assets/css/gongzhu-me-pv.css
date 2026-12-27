@@ -808,9 +808,9 @@
 .gz-app.gzmp-over { z-index: 90; background: transparent; }
 .gz-app.gzmp-over > :not(.gz-dialog-mask) { visibility: hidden; }
 /* 「我的」、商店开着时弹的提示（window.GZ_NOTICE）：同上，只把提示那一层抬到面板上面（2026-12-22 边界排查，以前压在底下看不见） */
-body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) { z-index: 100; background: transparent; }
-body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) > :not(.gz-notice) { visibility: hidden; }
-.gz-app.is-ntup { z-index: 100; background: transparent; }   /* 同一件事的类名写法（gongzhu.js pumpNotice 挂）：旧浏览器不认 :has，提示会压在整页底下 */
+/* 只用类名（gongzhu.js noticeUp 挂）。别写成 .gz-app:has(> .gz-notice) > :not(…)：旧浏览器不认；认的浏览器每往牌桌里插一张飞的牌，
+ * 就把整张牌桌的样式重算一遍，慢手机发牌一卡一卡（2026-12-27 刁钻测试第三十二轮） */
+.gz-app.is-ntup { z-index: 100; background: transparent; }
 .gz-app.is-ntup > :not(.gz-notice) { visibility: hidden; }
 /* 上滑冒出余额小胶囊时，「商店」「兑换」收成只剩图标的圆钮，给中间的胶囊让位（2026-12-13 用户：胶囊压住商店键） */
 /* 收放和胶囊淡入淡出同步（0.25s）：字号、间距、内边距一起渐变，按钮宽度跟着平滑缩到 36px 圆（18 图标 + 7.5×2 + 边框 3） */
@@ -880,7 +880,7 @@ body:has(> .gzmp.is-on) .gz-app:has(> .gz-notice:not([hidden])) > :not(.gz-notic
 /* 特供兑换码：解锁的三样并排 */
 .gzrd-all { display: flex; width: 100%; margin: 4px 0 2px; }
 .gzrd-all > span { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 9px; }
-.gzrd-all > span + span { border-left: 1px solid #ece2d0; }
+.gzrd-all > span:not(:first-child) { border-left: 1px solid #ece2d0; }
 .gzrd-all i { display: block; width: 34px; height: 34px; } .gzrd-all i > svg { display: block; width: 100%; height: 100%; margin: 0; }
 .gzrd-all b { font-size: 14.5px; line-height: 1.2; letter-spacing: .04em; white-space: nowrap; }
 @media (max-width: 350px) { .gzrd-vip .gzrd-gold { padding-left: 4px; padding-right: 4px; font-size: 14px; letter-spacing: 0; white-space: nowrap; } }   /* 最窄的手机上「查看会员权益」折成两行 */

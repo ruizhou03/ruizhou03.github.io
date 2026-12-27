@@ -1086,6 +1086,25 @@
    * 平时：淡金线，一点柔光顺着出牌方向慢慢绕。指人时：从出牌人那点起，一截亮金沿桌沿（隔的人少的那边，一样多就顺着出牌方向）长到被指的人，到了那儿亮一圈；
    * 结算后（抽到牌 / 给了牌 / 被作废……）这截从被指的人那头缩回出牌人，淡回平时。 */
   const RIM_STEP = 5;
+  /* 沿着桌沿每 5px 取一个点。自己算（只有 M / L / Q / Z 四种），不一个个问浏览器 getPointAtLength：
+   * 它每问一次都从头量起，一圈三四百个点，慢手机上开局要卡小半秒（2026-12-27 刁钻测试第三十二轮） */
+  function rimPts(d, L) {
+    const P = [], put = (x, y) => P.push([x, y]);
+    (d.match(/[MLQZ][^MLQZ]*/g) || []).forEach((c) => {
+      const v = (c.slice(1).match(/-?[\d.]+/g) || []).map(Number), [x, y] = P[P.length - 1] || [0, 0];
+      if (c[0] === 'Q') for (let k = 1; k <= 16; k++) { const t = k / 16, u = 1 - t; put(u * u * x + 2 * u * t * v[0] + t * t * v[2], u * u * y + 2 * u * t * v[1] + t * t * v[3]); }
+      else if (c[0] === 'Z') put(P[0][0], P[0][1]);
+      else put(v[0], v[1]);
+    });
+    const out = [];
+    let at = 0;   // 走到第几段的开头时，已经走了多长
+    for (let i = 1; i < P.length; i++) {
+      const [x, y] = P[i - 1], dx = P[i][0] - x, dy = P[i][1] - y, len = Math.hypot(dx, dy);
+      for (; out.length * RIM_STEP < Math.min(L, at + len); ) { const t = (out.length * RIM_STEP - at) / len; out.push({ x: x + dx * t, y: y + dy * t }); }
+      at += len;
+    }
+    return out;
+  }
   function rimGeom() {
     const n = game && game.state ? game.state.n : 0;
     if (n < 2 || !avEl(0)) return null;
@@ -1171,8 +1190,7 @@
     sv._d = g.d; sv._dir = dir;
     sv.querySelectorAll('.base, .amb path, .fuse path').forEach((p) => p.setAttribute('d', g.d));
     const base = sv.querySelector('.base'), L = base.getTotalLength();
-    const pts = []; for (let l = 0; l < L; l += RIM_STEP) { const q = base.getPointAtLength(l); pts.push({ x: q.x, y: q.y }); }   // 连线时按点在圈上走
-    sv._pts = pts;
+    sv._pts = rimPts(g.d, L);   // 连线时按点在圈上走
     buildAmb(sv);
     rimMood(sv, true);
     return sv;

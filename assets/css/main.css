@@ -503,12 +503,12 @@
     details summary { outline: none; }
     
     /* 展开时的动画 */
-    details[open] summary ~ * {
+    details[open] > :not(summary) {
       animation: sweepDown 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
     
     /* 收起时的动画（配合 JS 触发） */
-    details.is-closing summary ~ * {
+    details.is-closing > :not(summary) {
       animation: sweepUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
 
