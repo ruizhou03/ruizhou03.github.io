@@ -3482,9 +3482,9 @@
   function firstPay(part) {
     const all = readJSON(PAID_KEY) || {}, k = String(match.seed), x = all[k] || (all[k] = { t: 0, p: [] });
     if (x.p.includes(part)) return false;
-    x.p.push(part); x.t = Date.now();
-    const ks = Object.keys(all).sort((a, b) => all[b].t - all[a].t);
-    ks.slice(40).forEach((old) => { delete all[old]; });
+    const now = x.t = Date.now(), at = (y) => { const t = (all[y] && all[y].t) || 0; return t > now ? 0 : t; };   // 手机日期跑到前面那阵子记的，时刻比现在还晚：先丢它们。原来它们占着 40 个位子，改回日期后新记的一写就被挤掉（2026-12-26 刁钻测试第二十五轮）
+    x.p.push(part);
+    Object.keys(all).sort((a, b) => at(b) - at(a)).slice(40).forEach((old) => { delete all[old]; });
     writeJSON(PAID_KEY, all);
     return true;
   }
@@ -4045,7 +4045,7 @@
     order.forEach((s) => {
       out[s] = ec ? ec.prize(match.econ.tier, match.roundNo, losers.includes(s) ? 4 : rank(s)) : losers.includes(s) ? END_PIG : END_PAY[rank(s) - 1];
     });
-    out.r = losers.includes(0) ? 4 : rank(0);   // 我的名次：跟着名次奖一起记进流水
+    out.r = rank(0);   // 我的名次：跟着名次奖一起记进流水。并列最低的也照领奖台、战绩上写的那个名次；原来一律记第四名，三处对不上（2026-12-26 刁钻测试第二十五轮）
     if (ec && !match.demo && match.x2) out[0] *= 2;   // 付过加倍卡还没打完的那一盘（见 bookRound）：名次奖 / 当猪也 ×2（只算我自己）
     if (ec && !match.demo) out[0] = ec.half(out[0]);   // 余额不到 1 万：输的减半（只算我自己）
     // ?gzrelief=b：最多输到 0——入账前按余额封底，入账后（回来再看领奖台）照记下的数摆，不能再按已经是 0 的余额算一遍

@@ -45,6 +45,9 @@
   const RANK = { 1: '第一名', 2: '第二名', 3: '第三名', 4: '第四名', w: '获胜', l: '落败', e: '打平' }, PAY_B = Date.UTC(2026, 11, 9, 1, 33);
   const PRIZE = /^(名次奖|当猪|组队(获胜|落败|打平))$|场中途离开/, EXTRA = /^(名次奖翻倍|当猪少扣)$/;
   const QUIT = /场中途离开|机器人代打$/;   // 中途离开：没打完的那局机器人替他打完，再按名次扣；扣的是 0 就没有「中途离开」那笔
+  // 后面又开了同一种玩法的一盘，这一盘却没有名次奖（12-24 起第三名的 0 也记）= 中途离开了，只是没得扣、一笔也没留下。
+  // 原来只写「1 / 3 局」，和正打着的那盘分不出来（2026-12-26 刁钻测试第二十五轮）
+  const ZERO = Date.UTC(2026, 11, 24, 5), left = (it) => it.t0 >= ZERO && !(it.plan && it.rounds >= it.plan) && !it.parts.some((x) => PRIZE.test(x.why));
   function rankOf(it, later) {
     const p = it.parts.find((x) => PRIZE.test(x.why));
     if (p && p.r) return p.r;
@@ -123,10 +126,11 @@
       const m = x.why.match(/^(商店|勋章|补偿|新手任务) · (.+)$/);
       make({ cat, name: m ? m[2] : say(x), tag: m ? m[1] : '', d: x.d }, x);
     });
-    for (let i = items.length - 1, later = false; i >= 0; i--) {
+    for (let i = items.length - 1, later = [false, false]; i >= 0; i--) {   // 经典、组队各看各的
       const it = items[i];
       if (it.cat !== 'game' || it.loose) continue;
-      it.rank = rankOf(it, later); it.quit = it.parts.some((x) => QUIT.test(x.why)); later = true;
+      const m = /^组队/.test(it.name) ? 1 : 0;
+      it.rank = rankOf(it, later[m]); it.quit = it.parts.some((x) => QUIT.test(x.why)) || (later[m] && left(it)); later[m] = true;
     }
     items.forEach((it, i) => { it.i = i; it.day = Math.min(today, dayAt(it.t)); it.key = it.t0 + '|' + it.parts[0].why; });
     items.sort((a, b) => b.t - a.t || b.i - a.i);

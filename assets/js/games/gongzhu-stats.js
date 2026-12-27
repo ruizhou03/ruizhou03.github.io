@@ -80,10 +80,15 @@
   function normalize(x) {
     if (!x || x.v !== VER || !Array.isArray(x.games)) return empty();
     const s = Object.assign(empty(), x);
+    // 存档里坏了一小块（某一盘写成空的、汇总里少一样）：只把坏的那块丢掉，不然战绩页、勋章页整页空白（2026-12-26 刁钻测试第二十五轮）
+    const whole = (l) => (l.every((g) => g && (g.stop || Array.isArray(g.tot))) ? l : l.filter((g) => g && (g.stop || Array.isArray(g.tot))));
+    const same = (v, b) => b == null || (v != null && typeof v === typeof b && Array.isArray(v) === Array.isArray(b));
+    const mend = (f, base) => (!f || typeof f !== 'object' ? null : Object.keys(base).every((k) => same(f[k], base[k])) ? f : Object.assign(base, Object.fromEntries(Object.entries(f).filter(([k, v]) => same(v, base[k])))));
+    s.games = whole(x.games); s.fold = mend(x.fold, emptyAgg());
     s.live = Object.assign({ solo: null, net: null }, x.live || {});
     s.done = x.done && typeof x.done === 'object' ? x.done : {};
     s.abandoned = x.abandoned | 0;
-    if (x.team) s.team = Object.assign(emptyTeam(), x.team, { games: Array.isArray(x.team.games) ? x.team.games : [], live: Object.assign({ solo: null, net: null }, x.team.live || {}) });
+    if (x.team) s.team = Object.assign(emptyTeam(), x.team, { games: Array.isArray(x.team.games) ? whole(x.team.games) : [], fold: mend(x.team.fold, emptyT()), live: Object.assign({ solo: null, net: null }, x.team.live || {}) });
     // 一次性补救（2026-12-08）：积分场上线（2026-12-07 22:08 UTC）以后的单机盘，规则终点都是 none、被误记成叫停——改回打完的盘
     if (!x.ec1) {
       s.games = s.games.map((g) => (g && g.m === 's' && g.stop && g.t >= ECON_T0 && g.rules && g.rules.end === 'none' && Array.isArray(g.tot)
@@ -183,7 +188,8 @@
   }
   function markDone(store, id, now) {
     store.done[id] = now;
-    const ids = Object.keys(store.done).filter((id) => now - store.done[id] < DONE_KEEP).sort((a, b) => store.done[b] - store.done[a]).slice(0, 60);
+    const at = (k) => (store.done[k] > now ? 0 : store.done[k]);   // 手机日期跑到前面时记的排最后：不然占满 60 个位子，改回日期后新记的一写就被挤掉，同一盘会再记一次（2026-12-26 刁钻测试第二十五轮）
+    const ids = Object.keys(store.done).filter((k) => now - store.done[k] < DONE_KEEP).sort((a, b) => at(b) - at(a)).slice(0, 60);
     store.done = Object.fromEntries(ids.map((id) => [id, store.done[id]]));
   }
   const FLAGS = ['ah', 'gs', 'pig', 'sh', 'dbl', 'au', 'z', 'ex', 'fr'], NAMES = { pig: 'eatPig', sh: 'sheep', au: 'auto' };
