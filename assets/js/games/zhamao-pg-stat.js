@@ -22,14 +22,14 @@
   const TIER = { easy: '入门', normal: '普通', hard: '高手' };
   const two = (x) => String(x).padStart(2, '0');
   const hm = (t) => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); };
-  const md = (t) => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
+  const md = (t) => { const d = new Date(t); return K.yr(d) ? d.getFullYear() + '/' + (d.getMonth() + 1) : (d.getMonth() + 1) + '/' + d.getDate(); };
   const dk = (t) => { const d = new Date(t); return K.dayKey(d.setHours(d.getHours() - 4)); };   // 凌晨 4 点换日（同签到 / 每日任务的「今天」）：两点打的那局算昨天
   function dayTitle(k) {
     if (k === K.localToday()) return '今天';
     const y = new Date(); y.setDate(y.getDate() - 1);   // 按日历退一天，不减 24 小时（换夏令时，同 zhamao-profile.js）
     if (k === dk(y.getTime())) return '昨天';
     const d = new Date(k + 'T12:00:00');
-    return (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + '日一二三四五六'[d.getDay()];
+    return K.yr(d) + (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + '日一二三四五六'[d.getDay()];
   }
   // 往后要来的一页流水并进档案那份（流水页「更多」用的同一份，去重同它）
   function addLed(rows, more) {

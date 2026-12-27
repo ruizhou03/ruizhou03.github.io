@@ -5969,18 +5969,29 @@
   }
   let saveTimer = 0;
   function saveStart(lim) {
-    const hand = game.state.hands[0];
+    const hand = game.state.hands[0], again = mode === 'save';
     mode = 'save';
-    selected = (R.catPairIds(hand) || []).slice();
-    clearTimeout(saveTimer);
+    // 联机：暂停完继续、又推来一份状态时会再走一遍这里，我已经抬着的那一对留着
+    if (!(game.online && again && selected.length && selected.every((x) => hand.includes(x)))) selected = (R.catPairIds(hand) || []).slice();
+    clearInterval(saveTimer);
     renderAll();
     snd('ask');
     const k = token, btn = els.playBtn;
     if (!(lim > 0)) return;
     const life = btn.querySelector('.zm-life i');
-    if (life) life.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: lim, easing: 'linear', fill: 'forwards' });
-    if (lim > 3000) setTimeout(() => { if (k === token && mode === 'save') btn.classList.add('is-hurry'); }, lim - 3000);
-    saveTimer = setTimeout(() => { if (k === token && mode === 'save') saveCommit(true); }, lim);
+    const bar = life ? life.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: lim, easing: 'linear', fill: 'forwards' }) : null;
+    /* 房主暂停着、单机开着菜单时这个钟也要停（2026-12-27 第六十九轮刁钻测试）：以前是一个到点就响的计时器，
+     * 联机暂停久了它照样替我交、被拒，暂停页上冒「没成功，再点一次」；单机开着菜单也会替我交 */
+    let left = lim, at = performance.now();
+    saveTimer = setInterval(() => {
+      if (k !== token || mode !== 'save') { clearInterval(saveTimer); return; }
+      const t = performance.now(), halt = veiled() || !!(game.online && online && online.pausedAt);
+      if (!halt) left -= t - at;
+      at = t;
+      if (bar && (bar.playState === 'paused') !== halt) { if (halt) bar.pause(); else if (left > 0) bar.play(); }
+      btn.classList.toggle('is-hurry', left <= 3000);
+      if (left <= 0) saveCommit(true);
+    }, 100);
   }
   function saveTap(id, node) {
     const hand = game.state.hands[0];
@@ -6007,7 +6018,7 @@
     let pick = cards;
     if (!pick && !decline && selected.length === 1) { const o = hand.find((x) => x !== selected[0] && R.savePairOk(hand, [selected[0], x])); if (o != null) pick = [selected[0], o]; }
     if (!pick && !decline) pick = (R.catPairIds(hand) || []).slice();
-    clearTimeout(saveTimer);
+    clearInterval(saveTimer);
     mode = null;
     if (auto) { timeouts += 1; autoAct = true; }
     const d = decline ? { type: 'save', no: true } : pick && pick.length === 2 ? { type: 'save', cards: pick } : { type: 'save' };
