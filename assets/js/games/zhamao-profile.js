@@ -420,7 +420,8 @@
   const dayKey = (t) => { const d = new Date(Math.min(t || 0, Date.now())); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function dayTitle(k) {
     if (k === dayKey(Date.now())) return '今天';   // 和分组用的同一种日期（自然日），不用凌晨 4 点换日那个，不然 0–4 点「今天」会被写成日期
-    if (k === dayKey(Date.now() - 86400e3)) return '昨天';
+    const y = new Date(); y.setDate(y.getDate() - 1);   // 按日历退一天：换夏令时后的凌晨，减 24 小时会退到前天（2026-12-27 刁钻测试第三十六轮）
+    if (k === dayKey(y.getTime())) return '昨天';
     const d = new Date(k + 'T12:00:00');
     return (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + '日一二三四五六'[d.getDay()];
   }
