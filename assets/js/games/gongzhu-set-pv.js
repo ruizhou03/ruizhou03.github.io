@@ -39,7 +39,7 @@
     if (how === 'fade') p.classList.add('is-fade');
     setTimeout(() => p.remove(), 340);
   }
-  const layer = (g, c) => '<svg class="hl" viewBox="0 0 100 ' + K().H + '" preserveAspectRatio="none">' + K().hill(g, c) + '</svg>';
+  const layer = (g, c) => '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + K().H + '" preserveAspectRatio="none">' + K().hill(g, c) + '</svg>';
 
   /* ───── 设置 ───── */
   const SIZES = [['s', '小', .08], ['m', '中', .47], ['l', '大', .9]];
@@ -59,7 +59,7 @@
     const card = (x) => { const u = Z.u(x); return Z.card(12, 'position:relative;display:block;width:' + f(u) + 'px;height:' + f(u * 1.44) + 'px;--q:' + f(u) + 'px;'); };
     const top = '<div class="gzdy is-set" style="--ch:' + f(Z.u('l') * 1.44) + 'px"><div class="sky" aria-hidden="true"><i class="sun"></i>' + k.cloud('46%', '20%', 50, 0) + k.cloud('8%', '40%', 38, -9) + k.cloud('86%', '9%', 34, -16) + '</div><h3>手牌大小</h3>' +
       '<div class="sp"><i class="bk" aria-hidden="true">' + layer(k.far, A) + k.tree(.28, k.far, 'c', 28, B) + k.tree(.7, k.far, 'h', 28, B) + k.tree(-.5, k.far, 's', 28, B) + k.tree(1.5, k.far, 's', 28, B) + layer(k.mid, B) +
-      '<svg class="hl" viewBox="0 0 100 ' + k.H + '" preserveAspectRatio="none">' + k.hill(k.yy, CREAM) + '<path class="r0" d="' + k.line(k.yy, -3, 4, 200) + '"/></svg>' + k.tuft(.27, 100, 20) + k.tuft(.69, 86, 22) + '</i>' +
+      '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + k.H + '" preserveAspectRatio="none">' + k.hill(k.yy, CREAM) + '<path class="r0" d="' + k.line(k.yy, -3, 4, 200) + '"/></svg>' + k.tuft(.27, 100, 20) + k.tuft(.69, 86, 22) + '</i>' +
       '<div role="group" aria-label="手牌大小">' + SIZES.map(([v, t, u]) => '<button type="button" class="sz" data-hs="' + v + '" aria-pressed="' + (v === now) + '" aria-label="' + t + '" style="left:' + f(u * 100) + '%;top:' + f(k.yy(u)) + 'px;--c:' + f(Z.u(v) * 1.44) + 'px">' + card(v) + '<i class="szp"></i><em></em><b>' + t + '</b></button>').join('') + '</div></div></div>';
     const p = shell('is-set', '设置', top + '<div class="gzst-hand" data-pv="hand" aria-hidden="true">' + Z.hand(now) + '</div>' +
       (pr ? '<div class="gzst-ls"><h3>声音</h3><ul>' + sw('sfx', '音效', pr.sfx) + sw('music', '背景音乐', pr.music) + '</ul></div>' : '') +

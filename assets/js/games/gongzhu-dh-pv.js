@@ -51,7 +51,7 @@
   }
   function scene() {
     const K = (root.GongzhuDay && root.GongzhuDay.kit) || null, cl = K ? K.cloud : () => '', far = (u) => 46 + 17 * Math.sin(u * 6.200 + 2.500) + 6 * Math.sin(u * 13 + 1), mid = (u) => 74 + 13 * Math.sin(u * 5.400 - .6);
-    const hill = (g, c) => { let d = ''; for (let i = 0; i <= 50; i++) d += (i ? 'L' : 'M') + i * 2 + ' ' + f(g(i / 50)); return '<svg class="hl" viewBox="0 0 100 130" preserveAspectRatio="none"><path d="' + d + 'V131H0Z" fill="' + c + '"/></svg>'; };
+    const hill = (g, c) => { let d = ''; for (let i = 0; i <= 50; i++) d += (i ? 'L' : 'M') + i * 2 + ' ' + f(g(i / 50)); return '<svg class="hl" aria-hidden="true" viewBox="0 0 100 130" preserveAspectRatio="none"><path d="' + d + 'V131H0Z" fill="' + c + '"/></svg>'; };
     const tr = (u, k, w) => (K ? K.tree(u, far, k, w, '#ead2c4') : ''), tf = (l, t, w) => (K ? K.tuft(l, t, w) : '');
     return '<div class="sky" aria-hidden="true"><i class="sun"></i>' + cl('8%', '118px', 46, 0) + cl('78%', '146px', 54, -9) + cl('60%', '104px', 30, -16) + '</div>' +
       '<div class="hs" aria-hidden="true">' + hill(far, '#efdccf') + tr(.1, 's', 28) + tr(.9, 'h', 28) + tr(.26, 'c', 24) + hill(mid, '#ead2c4') + '</div>' +

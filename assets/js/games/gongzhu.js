@@ -3725,6 +3725,8 @@
     pauseClock();
     if (guideCur) guideHide(false);   // 弹窗 = 要我表态：实战引导先收起、不算看过
     if (onMount) onMount(d);
+    const nm = d.querySelector('h2, h3');   // 读屏：弹窗要有名字，不然只念「对话框」。没有标题的两张自己写
+    d.setAttribute('aria-label', (nm && nm.textContent.trim()) || (d.classList.contains('is-nm2') ? '名字和头像' : d.classList.contains('is-pause') ? '暂停' : '提示'));
     body.scrollTop = 0;
     // ?gzsize=b：领奖台入场时人从上面落下来，会被误判成要滚动（底下多一道线、放完又收掉，框跳 7px）——放完 runFinIntro 会再判一次
     if (!(GZSIZE && d.classList.contains('is-intro'))) d.classList.toggle('is-scroll', body.scrollHeight > body.clientHeight + 1);
@@ -9132,7 +9134,7 @@
       online.filling = true;
       try {
         for (let s = 0; s < 4; s++) if (!st.players.some((p) => p.seat === s)) lobbyOp('add_ai', { seat: s, level: settings.tier || 'normal' });
-        lobbyOp('start');
+        lobbyOp('start', { rdy: 1 });   // rdy：路上有人取消了准备 / 刚坐下一位，服务器就先不开（2026-12-27 刁钻测试）
       } finally { online.filling = false; }
     }
   }
@@ -9257,7 +9259,7 @@
       op.done(res);
       if (online !== my) break;
       my.ops.shift();
-      if (res && op.action === 'start') my.started = true;   // 开局已成：之后再晚到的大厅快照别又去补机器人（2026-12-12 发现：会多发一条 add_ai、弹「游戏已经开始了」）
+      if (res && op.action === 'start' && !(res.state && res.state.phase === 'lobby')) my.started = true;   // 开局已成：之后再晚到的大厅快照别又去补机器人（2026-12-12 发现：会多发一条 add_ai、弹「游戏已经开始了」）
       if (!res && op.action === 'start') stopCountdown();   // 开局被拒（提示已经弹了）：留在大厅
       if (!res) my.ops = my.ops.filter((o) => {
         const keep = o.action !== 'start' && (op.body.seat == null || o.body.seat !== op.body.seat);
@@ -10145,6 +10147,21 @@
     $('gzCover').querySelectorAll('[data-cover-step]').forEach((x) => { x.hidden = x.dataset.coverStep !== k; });
   }
 
+  /* 空的新手机登录了老账号：进度拉回来之前停在加载页上（换上以后刷新，也是从加载页开始），别顶着账号的名字露出 10,000 猪币、0 盘（2026-12-27 刁钻测试第二十八轮） */
+  window.GZ_HOLD = (p) => {
+    if (!coverOn || $('gzCover').hidden) return;
+    const A = window.GongzhuAcct, t0 = performance.now(), i = $('gzCover').querySelector('.gz-cover-load i');
+    let ok = false;
+    const end = () => { ok = true; };
+    p.then(end, end);
+    i.style.transform = 'scaleX(.5)';
+    coverStep('load');
+    (async () => {
+      while (performance.now() - t0 < (A && A.going() ? 15000 : ok ? 0 : 12000)) await new Promise((r) => setTimeout(r, 30));
+      if (coverOn) coverStep('main');
+    })();
+  };
+
   // 单机停下来：作废所有排着的回调（机器人出牌、动画），钟停住，存一下。之后从 playSolo 原样接着打——和刷新页面后接存档走的是同一条路
   function freezeSolo() {
     if (!soloBots()) return;
@@ -10611,10 +10628,12 @@
      * 所以进度存过服务器的先等对账有了结果再露主页面：没变化就马上露，最多等到 1.6 秒；真要刷新的就留在加载页上等它刷（最多 8 秒） */
     (async () => {
       const A = window.GongzhuAcct, m = readJSON('gzacct.meta');
-      if (!A || !A.synced || !m || !m.rev) return;
-      let ok = false;
+      if (!A || !A.synced) return;
+      let ok = false, was = false;
       A.synced.then(() => { ok = true; });
-      while (!ok && performance.now() - t0 < (A.going && A.going() ? 8000 : 1600)) await sleep(30);
+      // 本机是空的、但知道有进度要拿回来（bringing）：最多等 12 秒，别先露出 10,000 猪币、0 盘
+      const cap = () => { if (A.bringing && A.bringing()) { was = true; return 12000; } return A.going && A.going() ? (was ? 15000 : 8000) : m && m.rev ? 1600 : 0; };
+      while (!ok && performance.now() - t0 < cap()) await sleep(30);
     })(),
   ]).then(async () => {
     await sleep(Math.max(0, 650 - (performance.now() - t0)));   // 太快也让进度条走完一程，不闪

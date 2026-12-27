@@ -1480,7 +1480,7 @@
     if (!v) return;
     if (v === 'a') { relogin = lostNow = true; ls.set(LOST, n || '1'); return; }
     const old = v.startsWith('d.') ? v.slice(2) : '';
-    if (old && /^[\w.:-]{4,80}$/.test(old) && old !== did()) { ls.set('gs.did.v1', old); setMeta({}); }
+    if (old && /^[\w.:-]{4,80}$/.test(old) && old !== did()) { ls.set('gs.did.v1', old); setMeta({}); return true; }
   }
   /* 登录掉了、还没登回来：菜单头像下面放「重新登录」（gongzhu-mn-pv.js）。返回那个账号在「切换账号」清单里记着的样子；
    * 只知道该登录、不知道是哪个账号的返回 {}；不用登录的返回 null */
@@ -1726,6 +1726,7 @@
     const gs0 = ls.get(MIG) === '1' ? null : guestSave();
     const saved = await settle().catch(() => false);
     let gs = saved && !frozen && user() ? await gs0 : null;
+    const got = !!gs;
     if (gs && !frozen && ls.get(MIG) !== '1' && guestIn(gs.data)) ls.set(MIG, '1');
     if (gs && (ls.get(MIG) === '1' || fresh(gs.data) || (gs.moved && idleSince(gs.data, gs.moved.pk)))) gs = null;
     outing = false;
@@ -1756,7 +1757,7 @@
     try { if (A) await Promise.race([A.logout(), new Promise((r) => setTimeout(r, 6000))]); } catch (_) { /* */ }
     if (user()) ['site.auth.token.v1', 'site.auth.refresh.v1', 'site.auth.user.v1'].forEach((k) => ls.del(k));   // 服务器没回：本机先退（设备号在打开时换回）
     await Promise.race([wiped, new Promise((r) => setTimeout(r, 1500))]);   // 记号真的擦掉了再刷新：刷新会打断还没写完的 IndexedDB，下次打开又认出「以前登录过」、弹「登录接着玩」（2026-12-26 刁钻测试）
-    if (gs) putGuest(gs);   // 从这里到刷新不再等任何东西
+    if (gs) putGuest(gs); else if (gs0 && !got) ses(BRING, '1');   // 从这里到刷新不再等任何东西。没拉到的：刷新后在加载页上等它
     ls.del(OUT); ls.set(SWAP, String(Date.now()));
     location.reload();   // 退出：回主页面（开局二选一）
     await gone;
@@ -1958,6 +1959,11 @@
   }
 
   // 点房间链接直接入座要等这两件事（gongzhu.js bootDirect）：who = 这台设备是谁认清楚了（票 / 清过存档的接回原设备号），synced = 打开后第一次对账做完了
+  /* 本机是空的、但知道有进度要拿回来（在浏览器打开、桌面图标第一次打开、网页存档被清过、登录着却没有存档）：gongzhu.js 停在加载页上等，最多 12 秒。
+   * 原来 1 秒就露出主页面，网慢时先是 10,000 猪币、0 盘，像变成了新手号，几秒后才刷新回来（2026-12-27 刁钻测试第二十八轮）
+   * 1 = 刚打开，还没弄清有没有；2 = 正在拿；0 = 没有要拿的 / 拿完了 */
+  const BRING = 'gzacct.bring';
+  let bring = fresh(snapshot()) ? 1 : 0;
   let whoDone, syncedDone;
   const who = new Promise((r) => { whoDone = r; }), firstSync = new Promise((r) => { syncedDone = r; });
 
@@ -1973,7 +1979,9 @@
     if (HAND || /[?&]gzx=/.test(location.search) || /(?:^|;\s*)gzx=/.test(document.cookie) || ses(HW)) {
       if (await handIn().catch(() => false)) { HAND = true; handed = true; }
     }
-    if (!handed) await recall().catch(() => {});   // 2026-12-18：网页存档被清空 → 按记下的设备号接回服务器上的备份
+    const old = !handed && await recall().catch(() => false);   // 2026-12-18：网页存档被清空 → 按记下的设备号接回服务器上的备份
+    if (bring) bring = handed || old || ses(BRING) || (user() && meta().owner !== owner()) ? 2 : 0;
+    ses(BRING, null);
     whoDone();
     wrapSetNick();
     ready = true;
@@ -2004,18 +2012,21 @@
       prev = now;
       if (now.startsWith('a:')) { loop0(); ls.del(LOST); relogin = false; document.querySelectorAll('.gzac-m[data-relogin]').forEach((x) => x.remove()); setEntry('acct'); paintEntry();
         if (nick) setTimeout(() => { if (user()) ls.set('gs.nick.v1', ls.get(NICK) || nick); }, 0);   // 登录那一下全站昵称被换成账号昵称：马上换回来，不等网络
-        flushed.then(() => sync(wasGuest ? nick || '' : null)).then(keepTicket); }   // 备着的票换成这个账号的
+        const got = flushed.then(() => sync(wasGuest ? nick || '' : null)); got.then(keepTicket);
+        if (root.GZ_HOLD && atHome() && fresh(snapshot())) { bring = 2; const end = () => { bring = 0; }; got.then(end, end); root.GZ_HOLD(got); } }   // 备着的票换成这个账号的
       else { const n = ls.get(NICK); setTimeout(() => { if (n) ls.set('gs.nick.v1', n); sync(); }, 0); }   // 2026-12-18：不清 meta——登录掉了 sync 会认出这是账号的进度、请他重新登录
       paintCard(); paintGuest();
     });
     const first = sync();
-    if (FL) FL.hold(first, 6000);   // 第一次对账没回来前，后面的都先等着（断网最多等 6 秒）
+    first.then(() => { bring = 0; }, () => { bring = 0; });
+    if (FL) FL.hold(first, bring ? 13000 : 6000);   // 第一次对账没回来前，后面的都先等着（断网最多等 6 秒；有进度要拿回来的，跟着加载页等）
     first.then(() => { if (!frozen) { syncedDone(); if (SWON) { note(); memoList(); } } });   // frozen = 换了存档、马上要刷新页面
     first.then(keepTicket);
     setInterval(keepTicket, 60000);
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
     const hello = () => {
       if (away()) { onHome(hello); return; }
+      if (bring) { first.then(() => { if (!frozen) hello(); }); return; }   // 正在拿回来：别先弹「登录接着玩 / 当新号玩」
       try { sessionStorage.removeItem(WHOSE); } catch (_) { /* */ }
       if (whose && user() && root.GongzhuSw) { const show = () => root.GongzhuSw.open(); if (FL) FL.add({ id: 'whose', tier: 'who', ord: -1, show }); else show(); }
       try { mvNow = !!sessionStorage.getItem(MVASK) && !!ls.get(MV); sessionStorage.removeItem(MVASK); } catch (_) { /* */ }
@@ -2088,5 +2099,5 @@
   css.onload = () => { css.sheet.media.mediaText = 'all'; };
   css.href = '/assets/css/gongzhu-acct-pv.css' + (root.GZ_BUILD ? '?v=' + root.GZ_BUILD : '');
   document.head.appendChild(css);
-  root.GongzhuAcct = { sync, push, needGid, askLogin, login, lapsed, stray, homeGuide, who, synced: firstSync, going: () => frozen, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
+  root.GongzhuAcct = { sync, push, needGid, askLogin, login, lapsed, stray, homeGuide, who, synced: firstSync, going: () => frozen, bringing: () => !!bring, asGuest: () => { if (entryOn()) setEntry('guest'); }, sw: swApi };
 })(window);

@@ -172,7 +172,7 @@
   /* ───── 坡和路：小猪从左往右走，今天的礼物在它前面一格，领了就走过去 ───── */
   function scene() {
     const K = Day().kit, { yy, far, mid, H } = K, a = at(), u = a / N, A = '#efdccf', B = '#ead2c4';
-    const hl = (h, c) => '<svg class="hl' + (c ? ' ' + c : '') + '" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + h + '</svg>';
+    const hl = (h, c) => '<svg class="hl' + (c ? ' ' + c : '') + '" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + h + '</svg>';
     let pts = '';
     for (let i = 1; i <= N; i++) {
       const b = bof(i - 1), st = b.st, x = 'left:' + P1(i / N * 100) + '%;top:' + P1(yy(i / N)) + 'px', ls = i === N ? ' is-last' : '';

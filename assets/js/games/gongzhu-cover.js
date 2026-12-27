@@ -483,6 +483,7 @@
       sheetGen++;
       mask.classList.remove('is-out');
       sheet.dataset.kind = kind;
+      sheet.setAttribute('aria-label', { solo: '单机', online: '联机' }[kind] || '选择');   // 读屏：面板要有名字
       const body = sheet.querySelector('.gzc-body');
       body.innerHTML = kind === 'solo' ? soloHtml() : kind === 'online' ? onlineHtml() : '';
       if (kind === 'online') { bindOnline(body); A.NET.warm(); fillBack(body); bindSwipe(body); }
