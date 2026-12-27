@@ -54,7 +54,7 @@
     game.hl = null;
     const s = game.state, n = s.n, r = (x) => (x >= 0 ? real(game, x) : -1);
     const body = Object.assign({}, h, { res: { winner: r(s.winner), winnerTeam: s.winnerTeam != null ? s.winnerTeam : -1, outOrder: s.outOrder.map(r) } });
-    delete body.t0;
+    delete body.t0; delete body.fbOk;   // fbOk：反馈页自己记「哪几步标过了」，不上传
     if (h.mod && !h.init) return;   // 内测开局道具改过发牌、又没记下改后的牌（老存档）：按种子重放对不上，不上传；有 init 就照传（2026-11-28）
     if (body.acts.length < 2 || body.res.outOrder.length >= n) return;
     try { fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); } catch (_) { /* 离线 */ }
@@ -65,7 +65,7 @@
     if (!h || (h.mod && !h.init) || !h.fb || !h.fb.length) return;
     const s = game.state, r = (x) => (x >= 0 ? real(game, x) : -1);
     const body = Object.assign({}, h, { id: h.id + 'f' + h.fb.length, acts: h.acts.slice(), fb: h.fb.slice(), res: { open: true, winner: -1, winnerTeam: -1, outOrder: s.outOrder.map(r) } });
-    delete body.t0;
+    delete body.t0; delete body.fbOk;   // fbOk：反馈页自己记「哪几步标过了」，不上传
     // 回一个「发没发出去」（2026-12-01：反馈页的发送键要知道；服务器有回音就算发出去了，连不上 = false）
     try { return fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).then((r) => r.status < 500, () => false); } catch (_) { return Promise.resolve(false); }
   }

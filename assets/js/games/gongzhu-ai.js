@@ -1012,6 +1012,35 @@
     if (under.includes(SHEEP)) return [SHEEP];
     return r.trick.some((p) => p.card === SHEEP) && under.length && under.length < legal.length ? under : null;
   }
+  /* 变压器给谁（2026-12-27 刁钻测试第六十三轮：四家组队普通、同一副牌成对比，用上的那局平均 +345 ± 44，摊到每局两队分差 +13.5 ± 1.9，7,069 副）。网络只学过「自己多得分」，不懂队友翻倍也是我们赚：
+   *   队友快把 13 张红桃收齐了（独自收了 ≥ SLAM_AT 张，全红是 +200 / +400），这一轮稳是他的 → 给他（原来只给一成）；
+   *   队友吃到了羊、猪已经在别人那，眼下总分是正的 → 也给他；
+   *   队友收齐了，羊和变压器也都在他那 → 连猪一起给（大满贯，猪变正分）；
+   *   对方快收齐了、这一轮眼看归他 → 别把变压器给他。
+   * 帮队友送红桃、给对方送猪也量过，没差别。经典一个人打量过，差 12 ± 11，不用管 */
+  const SLAM_AT = 10;
+  const hisCards = (r, seat) => r.captured[seat].concat(r.trick.map((p) => p.card));   // 这一轮归他的话，他吃到的牌
+  function nearSlam(r, seat) {   // 只有他收了红桃，算上这一轮至少 SLAM_AT 张
+    const h = redHolder(r);
+    return !!h && h.seat === seat && hisCards(r, seat).filter(isHeart).length >= SLAM_AT;
+  }
+  function giftForMate(r, seat) {   // 该给队友的那张；没有就 -1
+    const t = trickState(r), mate = mateOf(seat);
+    if (!t || t.topSeat !== mate) return -1;
+    if (t.left && unseenOf(r, seat).some((c) => suitOf(c) === t.lead && rankOf(c) > t.topRank)) return -1;
+    const legal = R.legalFor(r, seat);
+    const under = (c) => legal.includes(c) && (suitOf(c) !== t.lead || rankOf(c) < t.topRank);
+    if (!under(DOUBLER) && !under(PIG)) return -1;
+    const his = hisCards(r, mate), ctx = R.scoreCtx(r), slam = nearSlam(r, mate);
+    if (under(PIG) && his.includes(SHEEP) && his.includes(DOUBLER) && his.filter(isHeart).length === 13) return PIG;
+    if (!under(DOUBLER) || !(slam || (r.played[PIG] && !his.includes(PIG)))) return -1;
+    let all = his;
+    if (slam) {   // 当他收齐了算：吃了明着的猪，全红可能一分不剩，翻倍也没用
+      all = his.filter((c) => !isHeart(c));
+      for (let k = 0; k < 13; k++) all.push(HEART * 13 + k);
+    }
+    return R.scoreCaptured(all, ctx).total > 0 ? DOUBLER : -1;
+  }
   // free：队友赢着时也照策略自己的意思出（高手的搜索已经按两队之差算，不用替它挡）
   function withMate(policy, free) {
     return function mated(r, seat, rng) {
@@ -1186,8 +1215,16 @@
       const w = typeof self !== 'undefined' ? self.GONGZHU_DMC : (typeof globalThis !== 'undefined' ? globalThis.GONGZHU_DMC : null);
       const p = withDump(withMate(w ? makeMlp(loadNet(w)) : countingPolicy), true);
       return withStop(function teamNormal(r, seat, rng) {   // 拦全红：对方在收才拦，每局两队分差 +19.7 ± 1.3（7,100 副成对比，2026-12-26）
+        const gift = giftForMate(r, seat);
+        if (gift >= 0) return gift;
         const only = sheepForMate(r, seat);
-        if (!only) return p(r, seat, rng);
+        if (!only) {
+          const c = p(r, seat, rng), t = trickState(r);
+          if (c !== DOUBLER || !t || t.topSeat === mateOf(seat) || !nearSlam(r, t.topSeat) || R.legalFor(r, seat).length < 2) return c;
+          const d = R.cloneRound(r);
+          d.hands[seat] = d.hands[seat].filter((x) => x !== DOUBLER);
+          return p(d, seat, rng);
+        }
         if (only.length === 1) return only[0];
         const d = R.cloneRound(r);
         d.hands[seat] = d.hands[seat].filter((c) => only.includes(c) || suitOf(c) !== suitOf(only[0]));   // 能压过去的先拿掉，剩下的照旧问网络

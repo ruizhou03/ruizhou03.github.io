@@ -12350,7 +12350,8 @@
    * 免得「移走」「请他离开」按老座位发出去，点了什么都不发生，或者落到后来坐那儿的人头上 */
   let seatDlg = null;
   function dlgOn(d, p, again) { d.classList.add('is-pdlg'); seatDlg = { id: p.id, seat: p.seat, bot: !!p.isAi, nick: p.nick, again, st: again ? personSt(p) : '' }; }
-  const personSt = (p) => { const g = online && online.st && online.st.game; return [p.online ? 1 : 0, p.muted ? 1 : 0, g && !g.over && g.auto && g.auto[p.seat] ? 1 : 0].join(); };   // 弹窗上写着的那几样：掉线 / 禁言 / 托管
+  const personSt = (p) => { const g = online && online.st && online.st.game; return [p.online ? 1 : 0, p.muted ? 1 : 0, g && !g.over && g.auto && g.auto[p.seat] ? 1 : 0, personIn(p) ? 1 : 0].join(); };   // 弹窗上写着的那几样：掉线 / 禁言 / 托管 / 还在不在场
+  const personIn = (p) => { const g = online && online.st && online.st.game; return !!(g && !g.over && g.st && g.st.alive && g.st.alive[p.seat]); };
   function dlgFollow(st) {
     // 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮）
     if (st.hostId !== st.me && !els.mask.hidden && els.dialog.matches('.is-pdlg, .is-hostdlg')) { seatDlg = null; closeDialog(); return; }
@@ -12384,7 +12385,7 @@
       icBtn('data-mute', p.muted ? HOST_IC.unmute : HOST_IC.mute, p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) +
       icBtn('data-kick', HOST_IC.kick, T('ui.host.kick', '请他离开')) +
       '</div><div class="zm-actions"><button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>', (d) => {
-      dlgOn(d, p, (q) => hostPersonMenu(q, o));
+      dlgOn(d, p, (q) => hostPersonMenu(q, personIn(q) ? o : Object.assign({}, o, { view: null })));   // 开着时他出局了：「坐他身后看」「让他托管」一起收掉（2026-12-27 刁钻测试第六十五轮）
       d.querySelector('[data-ok]').addEventListener('click', closeDialog);
       const vb = d.querySelector('[data-view]');
       if (vb) vb.addEventListener('click', () => { closeDialog(); o.view(); });
