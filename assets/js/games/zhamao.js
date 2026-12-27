@@ -10556,17 +10556,30 @@
   async function onlineAuto(on) {
     if (!online || !game || game.spectator) return;
     snd(on ? 'tick' : 'tap');
-    try { const res = await NET.act(online.code, online.token, 'auto', { on }); onState(res.state, res._rtt); } catch (err) { netOops(err); }
+    onlineAct('auto', { on });   // 网断一下自己再发（2026-12-27 刁钻测试第四十九轮：以前直接发一次，没送到就白点了）
   }
   /* 联机动作（2026-12-26，照拱猪 GZTIP，?zmflow=0 回旧）：
    * · 没送到（断网 / 超时 / 服务器正在重启）：只对点几次都一样的动作（准备、托管、给不给看手牌、补鱼好了）隔 0.6 / 1.2 / 2.4 秒自动再发，
-   *   前后最多 8 秒；局面已经往前走了（这一局开了 / 结束了）就不再发，免得上一局的「准备」算到下一局头上
+   *   前后最多 8 秒；同一种动作一个一个送：先点的还在重发、后点的先到了，会把后点的盖回去（点了准备马上取消，又变回准备，2026-12-27 刁钻测试第四十九轮）。
+   *   后面又点了一次的开关，前一次就不用再发了；改规则每次只带改的那一条，都要送到。局面已经往前走了（这一局开了 / 结束了）就不再发，免得上一局的「准备」算到下一局头上
    * · 因为局面已经变了才被拒的（慢了一步、那个座位已经没人了、这一局已经结束了）：不是玩家的错，不提示，跟上新局面就好
    * · 只有服务器明说房间没了 / 凭证不认了才退出房间（以前凡是 404 都退：房主请离一个刚走的人，自己也被请出了房间） */
-  const ACT_RETRY = new Set(['ready', 'auto', 'reveal', 'wallet_ok']);
+  const ACT_RETRY = new Set(['ready', 'auto', 'reveal', 'wallet_ok', 'config']);
+  const ACT_LINE = new Set(['ready', 'auto', 'reveal', 'config']);
   const ACT_STALE = new Set(['stale', 'no_game', 'no_player_there', 'no_ai_there', 'game_not_over', 'room_in_progress']);
   const actStage = (o) => { const st = o.st; return !st ? '' : st.phase === 'lobby' ? 'lobby' : st.game ? st.game.matchNo + ':' + !!st.game.over : ''; };
-  async function actSend(o, action, body) {
+  function actSend(o, action, body) {
+    if (!ACT_LINE.has(action)) return actTry(o, action, body, () => false);
+    const L = o.line || (o.line = {}), l = L[action] || (L[action] = { n: 0, last: Promise.resolve() });
+    const n = ++l.n, newer = () => action !== 'config' && l.n !== n;
+    const run = l.last.then(() => {
+      if (online !== o || newer()) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
+      return actTry(o, action, body, newer);
+    });
+    l.last = run.catch(() => {});
+    return run;
+  }
+  async function actTry(o, action, body, newer) {
     const t0 = performance.now(), stage = actStage(o);
     for (let i = 0; ; i++) {
       try { return await NET.act(o.code, o.token, action, body); } catch (err) {
@@ -10575,7 +10588,7 @@
         if (online !== o || performance.now() - t0 + wait > 8000) throw err;
         await new Promise((r) => setTimeout(r, wait));
         if (online !== o) throw err;
-        if (actStage(o) !== stage) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
+        if (newer() || actStage(o) !== stage) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
       }
     }
   }
@@ -10640,7 +10653,7 @@
    * · 排行榜：我点了「再来一局」以后，领奖台 / 名单里真人头像右上角亮出朱红小勾（谁准备了）；以前按钮上方那排小头像 2026-11-27 用户说不要了
    * · 房间页不加那一排：座位右上角直接盖同样的小勾
    * 我刚点、服务器还没回来：先按我点的显示（3 秒没回来作罢），不等来回 */
-  const readyReq = { on: null, at: 0 };
+  const readyReq = { on: null, at: 0, n: 0 };
   const READY_IC = window.ZMIC ? window.ZMIC.tick('currentColor', 3.2) : '';   // 已准备：图标表的对勾
   // 点准备时把这局要带的道具一起报上去：最后一个准备的人点下去服务器当场就开局，之后再报已经来不及（2026-12-01 用户：带着记牌器开局、记牌器没打出去）
   // v：我点的时候看到的是哪一版房间，房主这时刚改了规则 / 换了分队，服务器就不算数（照拱猪）
@@ -10675,6 +10688,7 @@
     if (!readyPhaseOk(st)) return;
     const on = readyMine(st) !== 'on';
     readyReq.on = on; readyReq.at = performance.now();
+    const n = ++readyReq.n;   // 又点了一次的，前一次的回音不算
     readyLast = on ? 'on' : '';
     snd(on ? 'tick' : 'tap');
     readyPaint();
@@ -10686,7 +10700,7 @@
     // 带着记牌器点准备、桌上还没人带：不等服务器回话（扣票 + 买道具要好几秒），记牌器当场就打出去；服务器回来以它为准（2026-12-01 用户：动画要过特别久才出现）
     lobbyCtrMine = on && body.items && body.items.counter && online.st && !online.st.ctrBy && inLobby() ? online.st.code : '';
     if (lobbyCtrMine) renderLobby(online.st);
-    onlineAct('ready', body).then((res) => { readyReq.on = null; if (lobbyCtrMine || (!res && online && inLobby())) { lobbyCtrMine = ''; if (online && inLobby()) renderLobby(online.st); } readyPaint(); if (WAL && WAL.refresh) setTimeout(() => WAL.refresh(), 900); });   // 没成：房间页那颗键也退回「准备」
+    onlineAct('ready', body).then((res) => { if (n !== readyReq.n) return; readyReq.on = null; if (lobbyCtrMine || (!res && online && inLobby())) { lobbyCtrMine = ''; if (online && inLobby()) renderLobby(online.st); } readyPaint(); if (WAL && WAL.refresh) setTimeout(() => WAL.refresh(), 900); });   // 没成：房间页那颗键也退回「准备」
   }
   let lobbyCtrMine = '';   // 我刚点准备、带着记牌器、服务器还没回话：先当成是我带的（存房间号）
   let readyLast = '';
@@ -12016,12 +12030,22 @@
     const title = () => modeName(cur.rules.mode) + ' · ' + T('ui.rules.edit', '规则');
     openDialog('<div class="zr-dlg" data-rules-root>' + rulePageHtml(title(), cur.rules, cur.ts, host, false, true) + '</div>', (d) => {
       d.classList.add('zs', 'zs-b', 'is-rulepg');
-      bindRulePage(d.querySelector('[data-rules-root]'), {
+      const root = d.querySelector('[data-rules-root]');
+      // 没存上（重发了几秒还是没送到）：卡片上改回房间现在的规则，别让房主以为改好了（2026-12-27 刁钻测试第四十九轮）
+      let missed = false;
+      const sent = (res) => {
+        if (!res) missed = true;
+        if (!missed || !root.isConnected || !online || !online.st) return;
+        const c = online.st.config || {};
+        cur.rules = R.normalizeRules(c.rules); cur.ts = ruleTs(c.turnSec);
+        root.innerHTML = rulePageHtml(title(), cur.rules, cur.ts, host, false, true);
+      };
+      bindRulePage(root, {
         get: () => cur,
         set: (p) => {
           if (!host) return;
-          if (p.turnSec != null) { cur.ts = p.turnSec; onlineAct('config', { config: { turnSec: p.turnSec } }); }
-          if (p.rules) { cur.rules = R.normalizeRules(Object.assign({}, cur.rules, p.rules)); onlineAct('config', { config: { rules: p.rules } }); }
+          if (p.turnSec != null) { cur.ts = p.turnSec; onlineAct('config', { config: { turnSec: p.turnSec } }).then(sent); }
+          if (p.rules) { cur.rules = R.normalizeRules(Object.assign({}, cur.rules, p.rules)); onlineAct('config', { config: { rules: p.rules } }).then(sent); }
         },
         back: closeDialog,
         dlg: true,
