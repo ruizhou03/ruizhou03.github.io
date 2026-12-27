@@ -131,7 +131,7 @@
     let sub = g.team ? (g.won ? '赢了' : '输了') : '第 ' + g.rank + ' 名';
     let warn = false;
     if (g.left) { sub = '中途离开'; warn = true; } else if (g.auto > 0.3) { sub += ' · 托管' + (g.auto > 0.7 ? '七成以上' : '三成以上'); warn = true; }
-    const NAMES = { ticket: '门票', win: '名次结算', online: '名次结算', firstwin: '今日首胜', penalty: '中途离开罚票', refund: '门票退回', x2: '加倍' };
+    const NAMES = { ticket: '门票', win: '名次结算', online: '名次结算', firstwin: '单机首胜', penalty: '中途离开罚票', refund: '门票退回', x2: '加倍' };
     const parts = it.parts.filter((x) => x.d || x.why === 'ticket').map((x) => '<span><em>' + (NAMES[x.why] || esc(x.why)) + '</em><b>' + K.sign(x.d) + '</b></span>').join('');
     const badge = g.team ? (g.won ? '赢' : '输') : g.rank;
     return '<li class="g zmst-g' + (on ? ' open' : '') + '" data-zsg="' + g.at + '"><span class="zmst-rk' + (g.won ? ' is-w' : g.place === 3 ? ' is-b' : '') + '" style="--c:' + MODE(g.mode)[2] + '">' + badge + '</span><span class="nm">' + nm + '<small' + (warn ? ' class="warn"' : '') + '>' + hm(g.at) + ' · ' + sub + '</small></span><b class="' + (g.d > 0 ? 'up' : g.d < 0 ? 'dn' : '') + '">' + K.sign(g.d) + '</b><div class="parts">' + parts + '</div></li>';

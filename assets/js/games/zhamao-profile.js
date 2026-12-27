@@ -345,7 +345,7 @@
     merge: '<svg viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0 0 6 6h6M14 12l4 4-4 4" fill="none" stroke="#1d1b18" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
   const LED = { newbie: 'newbie', checkin: 'checkin', mkup: 'checkin', ckbox: 'star', ticket: 'ticket', win: 'win', online: 'win', firstwin: 'star', broke1: 'relief', relief: 'relief', feedback: 'feedback', badge: 'star', penalty: 'ticket', refund: 'ticket', item: 'ticket', x2: 'win', task: 'star', merge: 'merge', merged: 'merge', opened: 'merge', beta: 'star', code: 'star' };   // beta：内测记账（2026-11-27，后端 action=beta，说明在 note）
-  const LED_NAME = { '补鱼': '补金币', newbie: '新手礼包', checkin: '签到', ticket: '门票', win: '名次结算', online: '联机结算', firstwin: '今日首胜', broke1: '第一次亏空', relief: '救济', feedback: '这步不对', badge: '徽章奖励', penalty: '中途离开', refund: '门票退回', item: '开局道具', x2: '加倍', task: '每日任务', merge: '游客金币并入', merged: '并入账号', opened: '账号钱包', beta: '内测', code: '兑换码', mkup: '补签', ckbox: '签到宝箱', ad: '看广告' };
+  const LED_NAME = { '补鱼': '补金币', newbie: '新手礼包', checkin: '签到', ticket: '门票', win: '名次结算', online: '联机结算', firstwin: '单机首胜', broke1: '第一次亏空', relief: '救济', feedback: '这步不对', badge: '徽章奖励', penalty: '中途离开', refund: '门票退回', item: '开局道具', x2: '加倍', task: '每日任务', merge: '游客金币并入', merged: '并入账号', opened: '账号钱包', beta: '内测', code: '兑换码', mkup: '补签', ckbox: '签到宝箱', ad: '看广告' };
   const ledName = (why) => LED_NAME[why] || (/[^\x00-\x7f]/.test(why) ? esc(why) : '其他');   // 服务器先上了新名目、网页还不认识：别把英文代号露给玩家
   // 勋章（规则在后端 lib/zhamao-econ.js BADGES，服务器判断、拿到时自动发奖励）。2026-11-26 改版：8 个系列 × 铜银金，图和名字在 zhamao-medals.js
   const MD = () => root.ZhamaoMedals;
@@ -438,7 +438,7 @@
       sub = r.left ? '中途离开' : h.mode === 'team' || r.rank == null ? (r.won ? '赢了' : '输了') : '第 ' + r.rank + ' 名';
       if (r.auto > 0.7) { sub += ' · 托管七成以上，不发奖'; warn = true; } else if (r.auto > 0.3) { sub += ' · 托管三成以上，奖励减半'; warn = true; }
     }
-    const NAMES = { ticket: '门票', win: '名次结算', online: '名次结算', firstwin: '今日首胜', penalty: '中途离开罚票', refund: '门票退回', x2: '加倍' };
+    const NAMES = { ticket: '门票', win: '名次结算', online: '名次结算', firstwin: '单机首胜', penalty: '中途离开罚票', refund: '门票退回', x2: '加倍' };
     const parts = it.parts.filter((x) => x.d || x.why === 'ticket').map((x) => '<span><em>' + (NAMES[x.why] || ledName(x.why)) + '</em><b>' + sign(x.d) + '</b></span>').join('');
     return '<li class="g" data-lg><span class="ic">' + (r && r.won ? IC.win : IC.ticket) + '</span><span class="nm">' + name + '<small' + (warn ? ' class="warn"' : '') + '>' + sub + '</small></span><b class="' + (it.d > 0 ? 'up' : it.d < 0 ? 'dn' : '') + '">' + sign(it.d) + '</b><div class="parts">' + parts + '</div></li>';
   }
@@ -911,13 +911,13 @@
       if (spark) { draw(); if (root.ResizeObserver && !spark.__zmpRo) { spark.__zmpRo = new ResizeObserver(draw); spark.__zmpRo.observe(spark); } }
     }
   }
-  /* 今日首胜（2026-11-26 用户：不在结算里发，像签到一样在档案里自己领）：签到那张卡里一行，
+  /* 单机首胜（原名「今日首胜」，2026-12-27 用户定：联机拿第一不算，所以改名）（2026-11-26 用户：不在结算里发，像签到一样在档案里自己领）：签到那张卡里一行，
    * 赢了还没领 = 红框 +「领取」；领过 = 已领；今天还没赢 = 灰字「赢一局就有」 */
   function fwHtml(p) {
     const f = p.firstWin;
     if (!f) return '';
     const st = f.ready ? '<button type="button" data-fw>领取</button>' : f.done ? '<em>已领取</em>' : '<button type="button" class="go" data-go>去完成</button>';   // 2026-11-27 用户：「赢一局就有」不对，改「去完成」（点了回主页面开局）
-    return '<div class="zmp-task' + (f.ready ? ' is-ready' : '') + '"><span>今日首胜<b>' + W().FISH + '+' + fmt(f.amount || 1000) + '</b></span>' + st + '</div>';
+    return '<div class="zmp-task' + (f.ready ? ' is-ready' : '') + '"><span>单机首胜<b>' + W().FISH + '+' + fmt(f.amount || 1000) + '</b></span>' + st + '</div>';
   }
   /* 2026-11-26 用户：点了领取，按钮要当场变「已领」（以前等服务器回来要好几秒，中间还能一直点）。
    * 点下去：这一行马上换成「已领」、鱼游进余额；服务器回来再按服务器的重摆；没领成就摆回「领取」、余额退回去 */

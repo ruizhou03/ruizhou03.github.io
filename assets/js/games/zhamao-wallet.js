@@ -694,8 +694,8 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         // 签到：「前往」= 关掉弹窗、整页切到猫咪档案（签到卡在那儿签）——2026-11-28 用户：不要留在对局排行榜里
         task(T('ui.wallet.checkin', '每日签到'), state.ck === today(), () => { end(false); openProfile('sign'); });   // 档案拆页（?zmmn=b）时直接到签到页，不是整份档案（照拱猪刁钻测试第六轮 64 条）
         // 对局获胜：钱不够本来就开不了局，「去赢一局」没意义——只在已经赢过、奖励还没领时出现，当场领（2026-11-28 用户）
-        if (state.fw && state.fw.ready) task(T('ui.wallet.win', '对局获胜'), false, (b) => { gotFw = true; claim(b, state.fw.amount || 1000, () => claimFirstWin()); }, CLAIM);
-        else if (gotFw) task(T('ui.wallet.win', '对局获胜'), CLAIMED);   // 这次刚领的：这一行留着
+        if (state.fw && state.fw.ready) task(T('ui.wallet.win', '单机首胜'), false, (b) => { gotFw = true; claim(b, state.fw.amount || 1000, () => claimFirstWin()); }, CLAIM);
+        else if (gotFw) task(T('ui.wallet.win', '单机首胜'), CLAIMED);   // 这次刚领的：这一行留着
         // 任务做完了还没领：同「对局获胜」，有得领才出现（刁钻测试第十四轮：救济、签到都用完时这张单子没一样能点，可任务页里还放着几百金币）
         if (taskReady()) task(T('ui.wallet.task', '今日任务'), false, () => { end(false); openProfile('task'); });
         if (PP && card.classList.contains('zmps')) {
