@@ -1,0 +1,92 @@
+<!-- 样式表没下来就重下（两个游戏共用，_layouts/default.html 在第一份样式表之前引入）
+     2026-12-16 用户截图：联机两局之间规则小牌变成巨大图标、字错位——gongzhu-dlg.css 一整份没生效。国内弱网偶尔有一份样式表半路断掉，浏览器不会自己重试，只能等整页刷新。
+     断了的（出错，或整页加载完还读不到规则）：原地补一份，最多重试 3 次，补上那一刻页面自动排好。?gzcss=0 回旧（不重试）
+     2026-12-27 刁钻测试第四十八轮：百变小咪以前没有这一段，样式断一下就整页乱掉；又加了「一直没回音」的——有一份卡住不动，浏览器会一直白屏等它。
+     十来秒没动静就另要一份，新的到了才换下卡住的那份（先换下会露出没排好的页面）；原来那份慢慢下完了也照样算数
+     脚本也一样（第四十九轮）：见下面第二段 -->
+<script>
+(function () {
+  if (/[?&]gzcss=0/.test(location.search)) return;
+  var tries = {}, WAIT = 9000;
+  var mine = function (l) { return l && l.tagName === 'LINK' && l.rel === 'stylesheet' && /^\/assets\/css\//.test(l.getAttribute('href') || ''); };
+  var retry = function (l, hung) {
+    if (!mine(l) || l.dataset.gzRetried) return;
+    l.dataset.gzRetried = '1';
+    var base = l.getAttribute('href').replace(/[?&]gzr=\d+$/, ''), n = (tries[base] || 0) + 1;
+    if (n > 3) return;
+    tries[base] = n;
+    setTimeout(function () {
+      if (!l.parentNode) return;
+      var x = document.createElement('link');
+      x.rel = 'stylesheet';
+      x.media = 'print'; x.onload = function () { x.sheet.media.mediaText = 'all'; if (hung && l.parentNode) l.parentNode.removeChild(l); };   // 下好了才生效，不然苹果手机上别的样式都等着它（见 gongzhu.js lateCss）
+      x.href = base + (base.indexOf('?') < 0 ? '?' : '&') + 'gzr=' + n;
+      l.parentNode.insertBefore(x, l.nextSibling);   // 插在原位置，层叠顺序不变
+      setTimeout(function () { if (!x.sheet) retry(x, true); }, WAIT);
+    }, hung ? 0 : n * 800);
+  };
+  var all = function (f) { [].forEach.call(document.querySelectorAll('link[rel="stylesheet"]'), f); };
+  document.addEventListener('error', function (e) { retry(e.target); }, true);   // 样式表出错不冒泡，捕获阶段接得到
+  var was = '', still = 0;
+  (function look(ms) {   // 一直没回音的：第 5 秒起每 3 秒看一眼，连着 6 秒整页什么都没下完才算卡住（只是网慢、还在一份份下的不去添乱，多要一份反而更慢）
+    setTimeout(function () {
+      if (document.readyState === 'complete') return;
+      var p = [], now;
+      all(function (l) { if (mine(l) && !l.sheet && !l.dataset.gzRetried) p.push(l); });
+      now = p.length + '/' + performance.getEntriesByType('resource').length;
+      still = now === was ? still + 1 : 0; was = now;
+      if (p.length && still >= 2) p.forEach(function (l) { retry(l, true); });
+      look(3000);
+    }, ms);
+  })(5000);
+  window.addEventListener('load', function () {
+    all(function (l) {
+      var ok = false;
+      try { ok = !!(l.sheet && l.sheet.cssRules && l.sheet.cssRules.length); } catch (_) { ok = false; }   // 自己站上的样式表读不了规则 = 没下来（retry 只管 /assets/css/）
+      if (!ok) retry(l);
+    });
+  });
+  window.GZ_CSS_RETRY = tries;
+})();
+</script>
+<!-- 有一份脚本一直没回音（2026-12-27 刁钻测试第四十九轮）：后面的脚本全等着它，加载页一直停在那儿，要等十几二十秒才出「重新加载」；
+     百变小咪的 zhamao-netui.js 卡住时连那颗键都没有。现在：5 秒起整页连着 6 秒什么都没下完，就自己另要一份同样的；另要的都下完了、原来那份还没到，
+     说明是卡死了，重开这一页（刚才那份已经在缓存里）。只是网慢的，原来那份先到，另要的当场作罢，不会重开。一次打开最多两回，游戏已经跑起来就不管；?gzcss=0 关 -->
+<script>
+(function () {
+  if (/[?&]gzcss=0/.test(location.search) || !window.fetch) return;
+  var KEY = 'gz.hang', was = -1, still = 0, asking = false;
+  var tries = function () { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 9; } };   // 存不了就不自动重开（不然会一直转）
+  var booted = function () { return document.readyState !== 'loading' || window.GZ_BOOTED || (window.__zmBootGuard && window.__zmBootGuard.ok); };
+  // 页面停在哪一份脚本上：最后写进页面的那一份；还有样式表没到的话，停着是在等样式表（上面那段管）
+  var stuck = function () {
+    var l = document.querySelectorAll('link[rel="stylesheet"]'), s = document.scripts, i;
+    for (i = 0; i < l.length; i++) if (l[i].media !== 'print' && !l[i].sheet) return null;
+    for (i = s.length - 1; i >= 0; i--) if (/^\/assets\/js\//.test(s[i].getAttribute('src') || '')) return s[i];
+    return null;
+  };
+  (function look(ms) {
+    setTimeout(function () {
+      if (booted() || tries() >= 2) return;
+      var now = performance.getEntriesByType('resource').length, x = stuck();
+      still = now === was ? still + 1 : 0;
+      if (x && still >= 2 && !asking) {
+        asking = true;
+        var ac = window.AbortController ? new AbortController() : null;
+        x.addEventListener('load', function () { if (ac) ac.abort(); });   // 原来那份到了：另要的不下了，别抢网速
+        fetch(x.src, { cache: 'reload', priority: 'low', signal: ac ? ac.signal : undefined }).then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject(); }).then(function () {
+          setTimeout(function () {
+            asking = false;
+            if (booted() || stuck() !== x) return;
+            try { sessionStorage.setItem(KEY, String(tries() + 1)); } catch (e) { return; }
+            location.reload();
+          }, 1200);
+        }).catch(function () { asking = false; });
+      }
+      was = now;
+      look(3000);
+    }, ms);
+  })(5000);
+  window.addEventListener('load', function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* */ } });
+})();
+</script>

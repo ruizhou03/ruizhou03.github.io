@@ -1437,7 +1437,14 @@
 
   /* 我吃的牌一挤（is-me-spill），整排一起挪、不许被出牌键隔成两截（2026-12-23 用户）：竖屏、平板和电脑另起一行，排在头像下面；
    * 矮窗口（高 480 以内）下面没地方，整排跳到出牌键右边。返回 true = 另起了一行 */
+  /* 竖着也只剩半屏高（手机上下分屏）：另起一行会把手牌顶出窗口，打到后半局就被「窗口太小」盖住、打不下去——也照矮窗口的样子跳到键右边（2026-12-27 刁钻测试第五十六轮） */
+  function spillMe() {
+    const h = window.innerHeight;
+    els.table.classList.toggle('is-beside', h >= window.innerWidth && h <= (match && match.team ? 510 : 480));
+    els.table.classList.add('is-me-spill');
+  }
   function meRowBelow() {
+    if (els.table.classList.contains('is-beside')) return false;
     const st = getComputedStyle(els.seats[0]);
     return st.display === 'grid' || (GZNM6 && st.flexWrap === 'wrap');
   }
@@ -1522,7 +1529,7 @@
     if (!fan) {
       // 没有红桃，但三张特殊牌 + 本局分一行放不下：窄座位把分挪到第二行；我自己那排（竖屏）整排另起一行
       if (line1W > W && mine) {
-        els.table.classList.add('is-me-spill'); hopBand(row);
+        spillMe(); hopBand(row);
         if (score && specN && !meRowBelow() && settledRect(score).right > box.getBoundingClientRect().right - 4) scoreUnder(box, row, score, settledRect(row.children[0]).left);
       }
       else if (rows > 1 && score && line1W > W) row.classList.add('is-wrapped', 'score-down');
@@ -1542,7 +1549,7 @@
     const tight = (w) => (n > 1 ? (w - m) / (n - 1) < m * 0.44 : w < m);
     let avail = fanAvail();
     if (mine && tight(avail)) {
-      els.table.classList.add('is-me-spill');
+      spillMe();
       if (meRowBelow()) avail = fanAvail();   // 另起一行，宽度变成整排
       else {
         hopBand(row);
@@ -4274,7 +4281,14 @@
     if (GZFIT) {
       if (!fin) return;
       const h0 = match.settleH, h1 = match.settleH = Math.round(d.getBoundingClientRect().height);   // 记成领奖台自己的高度：联机等房主时重画，不再从头收一遍
-      if (h0 && Math.abs(h0 - h1) > 2 && !reduceMotion()) d.animate([{ height: 'min(' + h0 + 'px, 100%)' }, { height: h1 + 'px' }], { duration: 360, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      if (h0 && Math.abs(h0 - h1) > 2 && !reduceMotion()) {
+        const how = { duration: 360, easing: 'cubic-bezier(.3,.8,.4,1)' }, bal = d.querySelector('.gzp-bal');
+        const gap = () => (bal ? bal.getBoundingClientRect().top - d.getBoundingClientRect().top : 0), g1 = gap();
+        d.animate([{ height: 'min(' + h0 + 'px, 100%)' }, { height: h1 + 'px' }], how);
+        // 从高收到矮时内容居中，右上角的余额会先跳下去一截：让它一直贴着弹窗的上沿走（2026-12-27 刁钻测试第四十八轮）
+        const dy = g1 - gap();
+        if (Math.abs(dy) > 1) bal.animate([{ translate: '0 ' + dy + 'px' }, { translate: '0 0' }], how);
+      }
       return;
     }
     if (!match.settleH) return;
@@ -4362,8 +4376,8 @@
     openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ pay, totals: match.totals, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) }) +
       '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
       d.classList.add('is-final', 'is-final-p', 'is-tmfin');
-      settleBox(d, true);
       if (window.GongzhuDay && window.GongzhuDay.podium) window.GongzhuDay.podium(d);
+      settleBox(d, true);   // 放在 podium() 后面：它给内容往上提了 18 像素，先量会记高 18，高矮滑到位以后又猛地缩一下（2026-12-27 刁钻测试第四十八轮）
       dyeNames();
       bindSettle(d);
       const at = intro ? TM.finIn(d) : 0;   // 猪走到输的那一队身边的时刻
@@ -7898,6 +7912,7 @@
         if (miss >= 2) { const pr = my.pollReq; if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) pr.ctl.abort(); }
         miss = 0;
         if (GZTIP) netCard(false);
+        pollWake();
         pollStalled(my, j.v);
       } else if (j === null) {
         miss++;
@@ -7910,6 +7925,11 @@
       } else pollStalled(my, null);
     }
   }
+  /* 连不上时等一会儿再问；网回来了 / 切回这一页 / 对时通了就别等了，马上问（2026-12-27 刁钻测试第五十六轮：
+   * 断久了隔 8 秒才问一次，网早就好了，画面还要干等几秒，正问我的那几秒就过去了） */
+  const pollNap = (my, ms) => new Promise((r) => { const t = setTimeout(done, ms); function done() { clearTimeout(t); my.wake = null; r(); } my.wake = done; });
+  const pollWake = () => { if (!document.hidden && online && online.wake) online.wake(); };
+  window.addEventListener('online', pollWake); document.addEventListener('visibilitychange', pollWake);
   async function pollLoop(my) {
     let fails = 0;
     pingLoop(my);
@@ -7932,7 +7952,7 @@
         if (movedAway(e)) { tellMoved(); return; }
         fails++;
         if (GZTIP) { if (fails >= 3) netCard(true); } else if (fails === 3) toast('网络不太稳，正在重连…');
-        await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
+        await pollNap(my, Math.min(8000, 800 * fails));
       }
     }
   }

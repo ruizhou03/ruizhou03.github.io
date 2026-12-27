@@ -4845,7 +4845,8 @@
         const rects = ids.map((id) => handRectOf(id));
         dropFromHand(ids);
         renderHand();
-        rects.forEach((r, i) => flights.push(fx.fly({ html: backHtml(), from: r, to: pt(to), w: pu, s0: r.width / pu, s1: 0.4, r0: 0, r1: 18, dur: ms(620), delay: i * ms(45), lift: arc, fadeOut: true, land: false })));
+        // 我的牌边飞边翻到背面（和给牌一样）；以前整排一下子全变成牌背再飞走（2026-12-27 刁钻测试第四十八轮）
+        rects.forEach((r, i) => flights.push(fx.fly({ html: cardHtml(ids[i]), back: backHtml(), flip: 'down', flipAt: 0.1, from: r, to: pt(to), w: r.width, s1: 0.4 * pu / r.width, r0: 0, r1: 18, dur: ms(620), delay: i * ms(45), lift: arc, fadeOut: true, land: false })));
       } else {
         for (let i = 0; i < Math.min(n, 6); i++) flights.push(fx.fly({ html: backHtml(), from: pt(from), to: to === 0 ? els.hand.getBoundingClientRect() : pt(to), w: pu, s0: 0.4, s1: to === 0 ? 0.8 : 0.4, r0: -12, r1: 12, dur: ms(620), delay: i * ms(45), lift: arc, fadeIn: true, fadeOut: true, land: false }));
       }
@@ -10200,8 +10201,30 @@
       const last = online.queue[online.queue.length - 1];
       if (last && last[0].act === e.act) last.push(e); else online.queue.push([e]);
     }
+    if (farBehind(g)) { resync(); return; }
     pumpQueue();
   }
+  /* 比服务器慢太多（断网一阵、手机锁了屏再回来）：不再一步步补放，直接按快照画到现在（2026-12-27 刁钻测试第五十五轮，照拱猪 farBehind：
+   * 以前最多补放一百多条、一两分钟，这期间轮到我了也点不动，钟走完就被代打）。估法和服务器一样：剩下的全放完要比它估的 animUntil 晚 4 秒以上、
+   * 而且攒了 4 步以上才算（原来 7 步：一步要放一两秒，锁屏回来正好问我要不要作废，补放完窗口已经关了，第五十六轮）；慢一点点的照旧快档追。服务器一口气打完的（真人都出局 / 都托管）animUntil 本来就排在后面，照常放。
+   * 刚从后台回来的 5 秒里不看时间，攒了 4 步以上就跳 */
+  const STEP_MS = { deal: 4200, play: 700, nope: 950, resolve: 400, turn: 350, shuffle: 1700, future: 1900, alter: 900, altered: 900,
+    askGive: 300, give: 950, askSteal: 300, steal: 1800, swap: 1700, take: 1200, miss: 1200, pick: 1000, draw: 850, boom: 1800, defuse: 1900,
+    insert: 1600, out: 2100, flux: 5300, nine: 2400, role: 1800, askRescue: 500, noRescue: 500 };   // = zircon-urge lib/zhamao-room.js 的 ANIM
+  let hidAt = 0, backAt = -1e9;   // 什么时候切走的 / 离开 3 秒以上后什么时候回来的
+  function farBehind(g) {
+    if (online.queue.length <= 3 || !g.animUntil) return false;
+    if (performance.now() - backAt < 5000) return true;
+    if (game.dealing || g.paused) return false;
+    const left = online.queue.reduce((a, grp) => a + (grp[0].bot ? 800 : 0) + grp.reduce((x, e) => x + (STEP_MS[e.t] || 0), 0), 0);
+    return srvNow() + left - g.animUntil > 4000;
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hidAt = performance.now(); return; }
+    if (hidAt && performance.now() - hidAt > 3000) backAt = performance.now();
+    const g = online && online.st && online.st.phase === 'game' && G();
+    if (g && game && game.online && game.matchNo === g.matchNo && farBehind(g)) resync();   // 切走前就攒着的
+  });
   const busyLocal = () => !!(game && game.dealing);
   /* 我坐在别人背后：他的手牌现在给不给看，只认服务器这一份里有没有牌（2026-12-27 刁钻测试第三十三轮）。
    * 以前只在坐下那一刻定一次：他打到一半关掉，我这儿照样摆着他的牌，之后变成空空一排、每一步都重摆；他又打开，我也一直是牌背。
@@ -10311,9 +10334,9 @@
   async function pumpQueue() {
     if (!online || online.playing) return;
     online.playing = true;
-    const t = token;
+    const t = token, me = online.pump = (online.pump || 0) + 1;   // 被重摆打断的那一趟醒来晚了：别把后来新开的那一趟当成自己的收掉（2026-12-27）
     while (online && online.queue.length) {   // 播的时候房间可能没了（被请离 / 房间解散 → online = null）：下一轮先看还在不在
-      if (t !== token) { online.playing = false; return; }
+      if (t !== token) { if (online.pump === me) online.playing = false; return; }
       const grp = online.queue.shift();
       // 落后多少：服务器估的「大家应该播完」的时刻（animUntil）已经过去 4 秒以上（正常打四人局实测最多慢 1.9 秒），我还在播 → 落后了，快档追
       { const g = G(); online.behind = !!(g && g.animUntil && srvNow() > g.animUntil + 4000 && online.queue.length > 0); }
@@ -10322,11 +10345,11 @@
       // 播一组出错（镜像 / 动画抛错）：以前 online.playing 永远是 true，之后的事件全堵在队列里，整局卡死。现在按服务器快照重摆接着打
       try { await playGroup(grp, t); } catch (err) {
         console.error('[zhamao] playGroup failed, resync:', online && online.cur, err);
-        if (online) { online.playing = false; online.cur = null; }
+        if (online && online.pump === me) { online.playing = false; online.cur = null; }
         if (t === token) resync();
         return;
       }
-      if (online) online.cur = null;
+      if (online && online.pump === me) online.cur = null;
     }
     if (!online || t !== token) return;
     online.playing = false;
@@ -11114,6 +11137,7 @@
       if (r.serverNow && performance.now() - me.t0 < 3000) setSkew(o, r.serverNow, performance.now() - me.t0);
       o.pingMiss = 0;
       if (o.pingVeil) { o.pingVeil = false; if (!(o.pollFails >= 2)) netVeil(false); }
+      pollWake();
       if (r.v != null) pollStalled(r.v);
     });
     pollStalled(null);
@@ -11388,6 +11412,11 @@
     const age = performance.now() - pr.t0;
     if ((v != null && v > pr.since && age > STALL_MIN_MS) || age > POLL_GIVEUP_MS) { online.stallMs = age; pr.ctl.abort(); }
   }
+  /* 连不上时等一会儿再问；网回来了 / 切回这一页 / 对时通了就别等了，马上问（2026-12-27 刁钻测试第五十六轮：
+   * 断久了隔 8 秒才问一次，网早就好了，画面还要干等几秒，正问我的那几秒就过去了） */
+  const pollNap = (my, ms) => new Promise((r) => { const t = setTimeout(done, ms); function done() { clearTimeout(t); my.wake = null; r(); } my.wake = done; });
+  const pollWake = () => { const my = !document.hidden && online && online.poll; if (my && my.wake) my.wake(); };
+  window.addEventListener('online', pollWake); document.addEventListener('visibilitychange', pollWake);
   async function pollLoop() {
     const my = { abort: false };
     online.poll = my;
@@ -11411,7 +11440,7 @@
         if (movedAway(err)) { tellMoved(); return; }
         fails++; online.pollFails = fails;
         if (fails === 2) netVeil(true);   // 2026-12-01：不冒黑胶囊，桌心一只机器猫找信号；连回来自己收
-        await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
+        await pollNap(my, Math.min(8000, 800 * fails));
       }
     }
   }
