@@ -1173,7 +1173,14 @@
     squeezedH = squeezed ? h : 0;
     const fits = tableFits();
     els.hand.style.overflow = '';
-    if (fits || !quiet) showFitHint(!fits && els.mask.hidden);   // 结算页这些弹窗自己能滚，别盖住它们；收掉以后轮到我时会再量（fitSoon）
+    if (fits || !quiet) showFitHint(!fits && els.mask.hidden && handCut());   // 结算页这些弹窗自己能滚，别盖住它们；收掉以后轮到我时会再量（fitSoon）
+  }
+  // 牌缩到最小还放不下：手牌只切掉一条边、照样看得清点得准的不拦，掉出去小半张（三成）才算放不下。已经盖着提示的，要多露出来一点才收，免得来回闪
+  function handCut() {
+    const b = els.hand.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight;
+    if (!match || !match.round || !b.height || w < 300 || h < 260) return true;
+    if (match.round.history.length === 13) return false;   // 手牌打空了，马上就是结算页
+    return b.bottom - h > b.height * ($('gzFit').hidden ? 0.3 : 0.2) || b.right > w + 6 || b.left < -6;
   }
   function tableFits() {
     const t = els.table;
@@ -1892,9 +1899,7 @@
     fitRaf = requestAnimationFrame(() => {
       if (coverOn || !match || typing() || tableFits()) return;
       solveSize(true); renderHand(); refitCaps();
-      // 缩到最小手牌还是掉出去小半张：看不清也点不准了，叫人把窗口拉大
-      const b = els.hand.getBoundingClientRect();
-      if (els.mask.hidden && b.height && b.bottom - window.innerHeight > b.height * 0.3 && !tableFits()) showFitHint(true);
+      if (els.mask.hidden && !tableFits() && handCut()) showFitHint(true);
     });
   }
 
