@@ -140,13 +140,14 @@
       if (!ov || !ov.classList.contains('open') || !f) { if (++n > 100) clearInterval(iv); return; }
       clearInterval(iv);
       const id = q('#gzid-in-id', f), pw = q('#gzid-in-pw', f), sb = q('.sa-submit', f), mail = q('#sa-email'), tab = (k) => { const b = q('.gzid-sw [data-t="' + k + '"]', ov); if (b) b.click(); };
-      const plain = () => { ov.classList.remove('gzsw-known'); const h = q('.gzsw-to', ov); if (h) h.remove(); };
+      const plain = () => { ov.classList.remove('gzsw-known'); const h = q('.gzsw-to', ov); if (h) h.remove(); id.readOnly = false; };
       t.textContent = again ? '重新登录' : '切换账号'; if (!again) sb.textContent = '切换';
       if (x) {
         t.insertAdjacentHTML('afterend', '<div class="gzsw-to"><i>' + face(x.av) + '</i><b>' + esc(x.nick) + '</b>' + (x.gid ? '<small>拱猪号 ' + esc(x.gid) + '</small>' : '') + '</div>');
         ov.classList.add('gzsw-known');
         if (mail && x.mail) window.SiteAuth.fillEmail(x.mail); else if (mail && x.tip) mail.placeholder = x.tip;
-        if (x.pw || !(x.mail || x.tip)) { id.value = x.gid || ''; setTimeout(() => pw.focus(), 90); } else tab('mail');
+        // 号这一格是藏着的：手机记着别人的密码（两个人共用一台），自动填会连号一起换掉，上面写着老张、登上的却是老李 → 只读，只认清单里点的这个号（2026-12-27 刁钻测试第三十三轮）
+        if (x.pw || !(x.mail || x.tip)) { id.value = x.gid || ''; id.readOnly = !!x.gid; setTimeout(() => pw.focus(), 90); } else tab('mail');
         if (/^a:/.test(x.o || '')) window.SiteAuth.expect = x.o.slice(2);   // 登上的是别的账号（邮箱记错了）：说一声，不换过去
       }
       if (x || again) window.SiteAuth.known = 2;   // 要登的是已经有的号：邮箱没绑过账号就说没有，别注册一个新号换上去（2 = 在「拱猪号 / 邮箱」两栏之间换也一直算）

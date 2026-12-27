@@ -7914,6 +7914,7 @@
         if (miss >= 2) { const pr = my.pollReq; if (pr && !pr.ctl.signal.aborted && performance.now() - pr.t0 > STALL_MIN_MS) pr.ctl.abort(); }
         miss = 0;
         if (GZTIP) netCard(false);
+        pollWake();
         pollStalled(my, j.v);
       } else if (j === null) {
         miss++;
@@ -7926,6 +7927,11 @@
       } else pollStalled(my, null);
     }
   }
+  /* 连不上时等一会儿再问；网回来了 / 切回这一页 / 对时通了就别等了，马上问（2026-12-27 刁钻测试第五十六轮：
+   * 断久了隔 8 秒才问一次，网早就好了，画面还要干等几秒，正问我的那几秒就过去了） */
+  const pollNap = (my, ms) => new Promise((r) => { const t = setTimeout(done, ms); function done() { clearTimeout(t); my.wake = null; r(); } my.wake = done; });
+  const pollWake = () => { if (!document.hidden && online && online.wake) online.wake(); };
+  window.addEventListener('online', pollWake); document.addEventListener('visibilitychange', pollWake);
   async function pollLoop(my) {
     let fails = 0;
     pingLoop(my);
@@ -7948,7 +7954,7 @@
         if (movedAway(e)) { tellMoved(); return; }
         fails++;
         if (GZTIP) { if (fails >= 3) netCard(true); } else if (fails === 3) toast('网络不太稳，正在重连…');
-        await new Promise((r) => setTimeout(r, Math.min(8000, 800 * fails)));
+        await pollNap(my, Math.min(8000, 800 * fails));
       }
     }
   }

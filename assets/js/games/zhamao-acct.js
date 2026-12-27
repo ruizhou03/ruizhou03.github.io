@@ -4,7 +4,7 @@
  * 本来就以服务器为准（/api/zmw，按 a:账号 / d:设备号分开；登录时游客钱包并进账号），所以存档同步那一大块不用搬，只搬账号这层：
  *  · 切换账号：这台设备上登录过的账号点一下就换、不输密码（换走时留下的登录凭证，服务器那边一年不用 / 改过密码就失效，失效了点了再登录一次）；
  *    最后一行「其他账号」→ 登录框，登录成功才整个换过去，中途关掉还是原来的账号；「管理」把某个账号从清单里移除；最底下「退出账号」。
- *    没有拱猪的「玩家号」（百变小咪没有对外的号），也不列游客号：游客的小鱼干登录时已经并进账号了。
+ *    没有拱猪的「玩家号」（百变小咪没有对外的号）。游客号平时不列（登录时小鱼干已经并进账号）；只有被另一个游客换下来的才列（见 keepGuest）。
  *  · 退出账号先问一句；退出、切换之前都等手上没确认的小鱼干加减落定，落不了（断网）就先不动，免得那几笔丢了。
  *  · 换个浏览器接着玩：微信 → Safari → 桌面图标，带一张一次性的票接上同一个账号 / 游客（见 handIn）。
  *  · 登录过的账号突然没了登录（登录过期 / 在别的页面退了）：不弹窗（用户 12-26），切换账号清单里还留着他，点一下登回来。
@@ -15,7 +15,7 @@
   if (/[?&]zmacct=0\b/.test(location.search)) return;
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const AUTH_URL = (root.ZMACCT_URL || (LOCAL ? 'http://127.0.0.1:8789' : 'https://zircon-urge.fly.dev')) + '/api/auth';
-  const LIST = 'zm.acct.list';   // 本机：[{ o: 'a:账号号', nick, av, mail, rt, prof, game, room }]；rt 只留给「换走了的」账号，正在用的那个在 site.auth 里
+  const LIST = 'zm.acct.list';   // 本机：[{ o: 'a:账号号' | 'd:换下来的游客设备号', nick, av, mail, rt, prof, game, room }]；rt 只留给「换走了的」账号，正在用的那个在 site.auth 里
   const CUR = 'zm.acct.cur';     // 本机：现在（上次）登录着的是谁；自己点退出时清掉。打开时没登录、这里却还记着 = 登录掉了
   const SWAP = 'zm.acct.swap';   // 另开着的标签页看到它变了就刷新
   const OK = 'zmacct.swok';      // sessionStorage：刷新后露一下换成了谁
@@ -36,7 +36,12 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ── 清单 ──
-  const list = () => { const l = J(ls.get(LIST), []); return (Array.isArray(l) ? l : []).filter((x) => x && /^a:./.test(x.o || '')); };
+  /* 从清单里点着换走的那个游客（设备号）：各玩各的，他的金币不并进换过去的账号，要能原样换回来（zhamao-wallet.js 看到是他就不带 guest）。
+   * 他自己在登录框里登录就不记，照旧并进账号 */
+  const APART = 'zm.acct.apart';
+  const GUEST = 'zm.acct.guest';   // 从账号点着换成的那个游客：「拱猪」据此知道不是登录掉了，也跟着换
+  const anon = () => ls.get('gs.did.anon.v1') || '';
+  const list = () => { const l = J(ls.get(LIST), []), g = user() && anon() && anon() !== ls.get(APART) ? 'd:' + anon() : ''; return (Array.isArray(l) ? l : []).filter((x) => x && /^[ad]:./.test(x.o || '') && x.o !== g); };   // g：这个游客已经并进现在的账号了，不再单独列
   const putList = (l) => ls.set(LIST, JSON.stringify(l.slice(-8)));
   const upsert = (l, x) => { const i = l.findIndex((y) => y.o === x.o), n = l.slice(); if (i < 0) n.push(x); else n[i] = Object.assign({}, n[i], x); return n; };
   function face() {
@@ -52,6 +57,7 @@
   }
   const avSvg = (id) => { const G = root.GongzhuAvatars; return id && G && G.byId && G.byId[id] ? G.byId[id].svg : ''; };
   const faceHtml = (x) => avSvg(x.av) || esc(String(x.nick || x.mail || '我').slice(0, 1));
+  const isG = (o) => /^d:/.test(o || '');
   const label = (x) => x.nick || (x.mail ? x.mail.split('@')[0] : '') || '小咪玩家';
   const mailHint = (m) => { if (!m) return ''; const [a, b] = m.split('@'); return (a.length <= 2 ? a : a.slice(0, 2) + '…') + (b ? '@' + b : ''); };
 
@@ -116,14 +122,32 @@
     if (rest.game || rest.room) { const l = leftAll(); l[o] = Object.assign(rest, { at: x.at || Date.now() }); putLeft(l); }
     const T = root.ZhamaoTable; if (n && T && T.resumeCard) T.resumeCard();
   }
+  /* 游客被另一个游客换下来（从微信换过来点了「接着玩」，或在「拱猪」那边换了人）：他的金币还在服务器上，但这台设备再也没有入口回去
+   * → 名字头像、打到一半的局收进清单，「切换账号」里点一下就换回来（2026-12-27 刁钻测试第三十三轮）。什么都没玩过的不留 */
+  function guestGame(o) { const g = J(ls.get(KEEP.game), null), w = g && g.state && ((g.wt && g.wt.who) || o); return w === o ? ls.get(KEEP.game) : null; }
+  function keepGuest(o, n, av) {
+    if (!isG(o) || !(played(o) || guestGame(o))) return;
+    const game = guestGame(o), x = { o, nick: n || '', av: av || '', prof: n ? JSON.stringify({ nick: n, avatar: av || 'cat', own: 1 }) : null, game };
+    putList(upsert(list(), x));
+    if (game) ls.del(KEEP.game);
+  }
+  // 打开时发现换了游客（在「拱猪」那边换的）：zm.face.v1 里记着原来是谁
+  function guestGone() {
+    const b = J(ls.get(FO), null), now = meNow();
+    if (!b || !isG(b.o) || !isG(now) || b.o === now || user()) return;
+    keepGuest(b.o, b.n, b.a);
+    const y = list().find((x) => x.o === now); if (!y || !y.game) return;   // 换回来的是先前换下来的那个：局摆上
+    if (!ls.get(KEEP.game)) ls.set(KEEP.game, y.game);
+    putList(upsert(list(), { o: now, game: null }));
+  }
   async function swap0(o, got) {
-    const a = A(), me = owner();
+    const a = A(), me = owner() || (isG(o) ? meNow() : nowO()), at = meNow();   // me：换走时留在清单里的那个；平常的游客点账号 = 登录，不留
     if (!a || !a.swapSession) return 'busy';
     if (o === me) { if (got) dropSession(got.token); return 'same'; }
     let s = got || null, t = list().find((x) => x.o === o) || { o };
     if (s) putList(upsert(list(), { o, rt: s.refreshToken || '', nick: t.nick || (s.user && s.user.nick) || '', mail: (s.user && s.user.email) || '' }));   // 登上了却没换成（断网）：凭证先留着，下次点一下就行
     if (!(await settled())) return 'net';
-    if (!s) {
+    if (!s && !isG(o)) {
       if (!t.rt) return 'login';
       const r = await renew(t.rt);
       if (r.s === 401) { putList(upsert(list(), { o, rt: '' })); return 'login'; }
@@ -132,7 +156,7 @@
       putList(upsert(list(), { o, rt: s.refreshToken || '', mail: s.user.email || '' }));   // 旧票已经作废：新的马上写回
     }
     await a.idle();
-    if (owner() !== me || frozen || !atHome()) return 'busy';
+    if (meNow() !== at || frozen || !atHome()) return 'busy';
     if (!(await settled())) return 'net';
     // ── 从这里到刷新不再等任何东西 ──
     freeze();
@@ -140,18 +164,21 @@
     const kept = take(o);
     t = list().find((x) => x.o === o) || t;
     let l = list();
-    if (me) l = upsert(l, Object.assign({ o: me, rt: (a.getRefreshToken && a.getRefreshToken()) || '' }, face(), { prof: ls.get(KEEP.prof), game: ls.get(KEEP.game), room: ls.get(KEEP.room) }));
+    const keep = !isG(me) || played(me) || !!guestGame(me);
+    if (me && keep) l = upsert(l, Object.assign({ o: me, rt: (a.getRefreshToken && a.getRefreshToken()) || '' }, face(), { prof: ls.get(KEEP.prof), game: ls.get(KEEP.game), room: ls.get(KEEP.room) }));
     t = Object.assign({}, t, kept);
     l = upsert(l, { o, rt: '', prof: null, game: null, room: null });   // 换过去以后，凭证在 site.auth 里轮换，这里不留旧的
     putList(l);
-    const nick = t.nick || (s.user && s.user.nick) || '';
+    const nick = t.nick || (s && s.user && s.user.nick) || '';
     const prof = t.prof || (nick || t.av ? JSON.stringify({ nick, avatar: t.av || 'cat' }) : null);
     if (prof) ls.set(KEEP.prof, prof); else ls.del(KEEP.prof);   // 这台设备上还没玩过的账号：名字跟账号走，头像照默认的
     ls.del(FO);   // 摆着的已经是他的了（syncFace）
     ['game', 'room'].forEach((k) => { if (t[k]) ls.set(KEEP[k], t[k]); else ls.del(KEEP[k]); });
-    a.swapSession(s, null);
+    if (isG(o)) { a.swapSession(null, o.slice(2)); ls.del(APART); ls.set(GUEST, o.slice(2)); ls.del('gzacct.mig'); }   // gzacct.mig：「拱猪」记的「上一个游客已经并进账号」，换了游客就不算数
+    else { a.swapSession(s, null); ls.del(GUEST); if (isG(me) && keep) ls.set(APART, me.slice(2)); }
     if (nick) ls.set('gs.nick.v1', nick);
-    ls.set(CUR, o); dropTickets();
+    if (isG(o)) ls.del(CUR); else ls.set(CUR, o);
+    dropTickets();
     ls.set(SWAP, String(Date.now()));
     try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
     location.reload();
@@ -159,7 +186,7 @@
   }
   function drop(o) {
     const x = list().find((y) => y.o === o);
-    if (!x || o === owner()) return;
+    if (!x || o === nowO()) return;
     putList(list().filter((y) => y.o !== o));
     if (x.rt) renew(x.rt).then((r) => { if (r.s === 200 && r.j.token) dropSession(r.j.token); }).catch(() => {});   // 凭证顺手吊销
   }
@@ -167,6 +194,7 @@
   root.addEventListener('storage', (e) => {
     if (frozen) return;
     if (e.key === SWAP && e.newValue) { freeze(); reloadSoon(); return; }
+    if (e.key === 'gs.did.v1' && !user() && !swapping && isG(pageG) && isG(meNow()) && meNow() !== pageG) { freeze(); reloadSoon(); return; }   // 「拱猪」那边换成了另一个游客
     if (e.key === AUTH_USER) outside();   // 别的页面（拱猪、别的标签）登录 / 退出 / 换了号，没经过这里
     if (e.key === KEEP.prof && e.newValue) {   // 另一个窗口改了名字头像：这一页开新局、进房间也用新的（只换手里这份，不碰正打着的局）
       const T = root.ZhamaoTable, me = T && T.profile && T.profile(), n = J(e.newValue, {});
@@ -178,7 +206,7 @@
    * 上一个是账号、现在是另一个账号：把上一个的那几样收进清单、摆上这个账号自己的（没有就空着），刷新后露一下「已切换账号」；
    * 别的变化（游客登录了 / 退出了）：本机东西不动，停笔刷新。打着牌也刷新——再打下去输赢就记到别人头上了（每步都存过，回来能接着打） */
   const AUTH_USER = 'site.auth.user.v1';
-  let pageO = '';
+  let pageO = '', pageG = '';
   function outside() {
     const now = owner();
     if (frozen || swapping || now === pageO) return false;
@@ -289,7 +317,7 @@
   const shut = () => { if (box) { box.remove(); box = null; } };
 
   function rows(ed) {
-    const me = owner(), l = list(), cur = l.find((x) => x.o === me) || (me ? Object.assign({ o: me }, face()) : null);
+    const me = nowO(), l = list(), cur = (!isG(me) && l.find((x) => x.o === me)) || (me ? Object.assign({ o: me }, face()) : null);
     const all = (cur ? [Object.assign({ now: 1 }, cur)] : []).concat(l.filter((x) => x.o !== me));
     return all.map((x) => '<button type="button" class="zmac-row' + (x.now ? ' is-now' : '') + '" data-o="' + esc(x.o) + '"' + (x.now ? ' aria-current="true"' : '') + '><i>' + faceHtml(x) + '</i><span><b>' + esc(label(x)) + '</b>' + (x.mail ? '<small>' + esc(mailHint(x.mail)) + '</small>' : '') + '</span>' +
       (x.now ? '<em>' + IC.ok + '</em>' : ed ? '<strong class="zmac-rm">移除</strong>' : IC.chev) + '</button>').join('') +
@@ -297,7 +325,7 @@
   }
   function open(ed, quiet) {
     shut(); note();
-    const more = list().filter((x) => x.o !== owner()).length > 0; ed = !!ed && more;
+    const more = list().filter((x) => x.o !== nowO()).length > 0; ed = !!ed && more;
     const m = box = layer('<div class="zmac-card" role="dialog" aria-label="切换账号"><h2>切换账号</h2>' + (more ? '<button type="button" class="zmac-ed" data-ed>' + (ed ? '完成' : '管理') + '</button>' : '') +
       '<button type="button" class="zmac-x" data-x aria-label="关闭">' + IC.x + '</button><div class="zmac-list">' + rows(ed) + '</div>' + (user() ? '<button type="button" class="zmac-out" data-out>退出账号</button>' : '') + '</div>', 'zmac' + (ed ? ' is-ed' : ''));
     if (quiet) { m.style.animation = 'none'; q('.zmac-card', m).style.animation = 'none'; }
@@ -309,8 +337,8 @@
       const b = e.target.closest('[data-o]'); if (!b) return;
       if (!b.dataset.o) { shut(); signIn(null); return; }
       const x = list().find((y) => y.o === b.dataset.o);
-      if (ed) { if (x && x.o !== owner()) remove(x); return; }
-      if (!x || x.o === owner()) { shut(); return; }
+      if (ed) { if (x && x.o !== nowO()) remove(x); return; }
+      if (!x || x.o === nowO()) { shut(); return; }
       go(x, b);
     });
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !m.classList.contains('is-busy')) shut(); });
@@ -318,7 +346,7 @@
   }
   const spin = (b) => { const m = box; if (!m || !b) return; m.classList.add('is-busy'); b.classList.add('is-go'); [...b.children].slice(2).forEach((c) => c.remove()); b.insertAdjacentHTML('beforeend', '<u role="status" aria-label="正在切换"></u>'); };
   async function go(x, b) {
-    if (!x.rt) { shut(); signIn(x); return; }
+    if (!x.rt && !isG(x.o)) { shut(); signIn(x); return; }
     spin(b);
     end(await swapTo(x.o), x);
   }
@@ -328,7 +356,7 @@
     if (r === 'login') signIn(x); else if (r === 'net') netNote();
   }
   function remove(x) {
-    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="移除账号"><i>' + faceHtml(x) + '</i><b>移除「' + esc(label(x)) + '」？</b><p>金币和战绩还在账号里，下次登录就回来</p>' +
+    const m = layer('<div class="zmac-cf" role="alertdialog" aria-label="移除账号"><i>' + faceHtml(x) + '</i><b>移除「' + esc(label(x)) + '」？</b><p>' + (isG(x.o) ? '未登录，移除后无法恢复' : '金币和战绩还在账号里，下次登录就回来') + '</p>' +
       '<div class="zmac-ra"><button type="button" data-no>取消</button><button type="button" class="is-pri" data-yes>移除</button></div></div>');
     m.addEventListener('click', (e) => {
       const y = e.target.closest('[data-yes]');
@@ -402,9 +430,13 @@
   // 这个浏览器上的游客还什么都没玩过：没存局、档案里没打过牌、流水里只有新手礼包（钱包一打开就会去拿档案，所以不能只看有没有缓存）
   function blank() {
     if (user() || (J(ls.get(KEEP.game), null) || {}).state) return false;
+    return !played();
+  }
+  // 存着的档案里有没有玩过的痕迹；o = 只看是他的那份
+  function played(o) {
     const c = J(ls.get('zm.wprof.v1'), null), p = c && c.p;
-    if (!p) return true;
-    return !Object.values(p.modes || {}).some((m) => m && m.g > 0) && (p.ledger || []).every((x) => x && x.why === 'newbie');
+    if (!p || (o && c.who !== o)) return false;
+    return Object.values(p.modes || {}).some((m) => m && m.g > 0) || !(p.ledger || []).every((x) => x && x.why === 'newbie');
   }
   async function ticket(home) {
     const a = A(), opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ n: nickNow(), home: !!home }, HERE)) };
@@ -414,7 +446,9 @@
     const j = await res.json().catch(() => ({}));
     return res.ok && j.t ? j.t : '';
   }
-  const meNow = () => owner() || (did() ? 'd:' + did() : '');
+  const meNow = () => owner() || (did() && !/^a_/.test(did()) ? 'd:' + did() : '');
+  // 清单里打勾的那个：登录着 = 账号；没登录 = 清单里有别的游客时才把自己也列出来
+  const nowO = () => owner() || (list().some((x) => isG(x.o)) ? meNow() : '');
   let urlAt = 0, urlO = '', urlN = 0;
   async function handOut(ck) {
     const o = meNow(); if (!o || frozen) return;
@@ -508,7 +542,8 @@
     const j = r && r.s === 200 ? r.j : null;
     if (!j || !j.ok || j.same || (j.did && j.did === did())) return false;
     if (j.did) {   // 游客：换成那边的设备号；钱包按设备号认人，刷新一下最干净
-      freeze(); ls.set('gs.did.v1', j.did); ls.del('zm.wallet.v1'); ls.del('zm.wprof.v1');
+      const f = face(); freeze(); keepGuest('d:' + did(), f.nick, f.av);
+      ls.set('gs.did.v1', j.did); ls.set('gzacct.came', j.did); ls.del('gzacct.mig'); ls.set(SWAP, String(Date.now())); ls.del('zm.wallet.v1'); ls.del('zm.wprof.v1');
       location.reload(); return true;
     }
     if (j.token && A() && A().useSession) { await A().useSession(j); return true; }   // 账号：跟登录成功一样，钱包自己跟着换
@@ -599,8 +634,8 @@
   // 换好了、页面刷新后：露一下是谁，自己收
   function done() {
     let k = ''; try { k = sessionStorage.getItem(OK); sessionStorage.removeItem(OK); } catch (_) { /* */ }
-    if (!k || !user()) return;
-    const x = Object.assign({ o: owner() }, face()), m = layer('<div class="zmac-cf" role="status"><i>' + faceHtml(x) + '</i><b>' + esc(label(x)) + '</b><p>已切换账号</p></div>', 'zmac-done');
+    if (!k) return;
+    const x = Object.assign({ o: meNow() }, face()), m = layer('<div class="zmac-cf" role="status"><i>' + faceHtml(x) + '</i><b>' + esc(label(x)) + '</b><p>已切换账号</p></div>', 'zmac-done');
     const off = () => { m.classList.add('is-off'); setTimeout(() => m.remove(), 260); };
     const t = setTimeout(off, 1500);
     m.addEventListener('click', () => { clearTimeout(t); off(); });
@@ -609,7 +644,8 @@
   function boot() {
     const a = A();
     // 打开时登录着的账号不是上次在这里登录着的那个（在拱猪里换了号）：收好上一个的、摆上这个的，刷新一次
-    pageO = owner();
+    if (!user()) ls.del(APART);
+    pageO = owner(); pageG = meNow();
     const last = ls.get(CUR);
     if (/^a:/.test(last || '') && /^a:/.test(pageO) && last !== pageO) {
       let again = true; try { again = Date.now() - Number(sessionStorage.getItem('zmacct.out') || 0) < 10e3; sessionStorage.setItem('zmacct.out', String(Date.now())); } catch (_) { /* */ }   // 存不进本机、刷新回来还是对不上：别一直刷新
@@ -617,7 +653,7 @@
       pageO = owner();
     }
     // 本页自己的登录 / 换号（登录框、接着玩的票）：跟着记下，不当成「别处换的」
-    if (a && a.onChange) a.onChange(() => { if (!frozen) pageO = owner(); if (user()) { note(); give(); } });
+    if (a && a.onChange) a.onChange(() => { if (!frozen) { pageO = owner(); pageG = meNow(); } if (!user()) ls.del(APART); else ls.del(GUEST); if (user()) { note(); give(); } });
     note(); give();
     const w = W();
     if (w && w.onChange && w.who) {
@@ -641,6 +677,7 @@
       }
     }, 250);
   }
+  guestGone();   // 赶在钱包把档案换成现在这个人的之前
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   root.ZhamaoSw = { open: () => open(), list, to: swapTo, drop, logout: askOut, lapsed, stow, face: () => syncFace(W() && W().state && W().state()) };
