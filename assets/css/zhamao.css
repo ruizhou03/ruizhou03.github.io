@@ -1994,6 +1994,8 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-setsheet > * { flex-shrink: 0; }
   .zm-setsheet .zm-start-row { position: sticky; bottom: 0; z-index: 2; background: var(--zm-paper); box-shadow: 0 4px 0 10px var(--zm-paper); }
 }
+/* 同样矮的屏上，牌堆底下「还剩几张」压在我自己的头像和张数角标底下，轮到我时外圈红环再盖一层：两堆牌往上挪一点（2026-12-27） */
+@media (orientation: portrait) and (max-height: 540px) { .zm-piles { position: relative; top: -13px; } }
 .zm-start-row > .zm-cover-btn { flex: 1; min-width: 0; justify-content: center; }
 .zm-start-row.has-res > .zm-cover-btn { flex-direction: row; align-items: center; gap: 8px; padding-left: 10px; padding-right: 10px; }
 .zm-start-row.has-res > .zm-cover-btn b { font-size: 18px; letter-spacing: 0.08em; text-indent: 0; white-space: nowrap; }
