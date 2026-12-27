@@ -231,7 +231,7 @@ test('team hard: the trained nets play and expose legally, are cheap, and fall b
   }
   assert.equal(n, 60 * 52);
   assert.ok(exposed > 10 && exposed < 200, `exposed ${exposed}`);
-  assert.ok((Date.now() - t0) / n < 10, 'no search per move');
+  assert.ok((Date.now() - t0) / n < 40, 'cheap enough');   // 最后 6 轮要往后推演，云端平均约 5 毫秒
   const off = R.normalizeRules({ expose: false }), hands = R.deal(R.makeRng(3)), st = R.roundStart(off, hands, true, 0), r = R.createRound(hands, st.leader, st.mustLead, off);
   for (let s = 0; s < 4; s++) assert.deepEqual(show(r, s, R.makeRng(1)), []);
   assert.ok(R.legalFor(r, r.turn).includes(OLD.policyForTier('teamHard')(r, r.turn, R.makeRng(5))));
@@ -281,4 +281,29 @@ test('team hard: rechecks when the net skips the obvious (sheep to a mate who su
   r = at(1, [[D + 5, SHEEP], [D + 12, C + 1], [D + 1, C + 2], [C, C + 3]]);
   R.playCard(r, 1, D + 12); R.playCard(r, 2, D + 1); R.playCard(r, 3, C);
   assert.deepEqual(AI.plainMove(r, 0, SHEEP), [D + 5]);
+});
+
+// 2026-12-26 用户的一局：启明一家收着红桃，领 ♥J，我手里剩 ♥K ♥9。该不该拿 ♥K 去破全红，要看他最后一张还可能是什么
+test('team hard: breaks the other side\'s all-hearts run when it can still happen, and not when it cannot', () => {
+  const w = {};
+  new Function('self', require('fs').readFileSync(require.resolve('../assets/js/games/gongzhu-teamnet.js'), 'utf8'))(w);
+  const self = { GongzhuRules: R, GONGZHU_TEAM: w.GONGZHU_TEAM }, mod = { exports: {} };
+  new Function('self', 'module', 'require', require('fs').readFileSync(require.resolve('../assets/js/games/gongzhu-ai.js'), 'utf8'))(self, mod, () => R);
+  const play = mod.exports.policyForTier('teamHard'), H = (v) => 13 + (v === 14 ? 12 : v - 2), rules = R.normalizeRules({ expose: true });
+  const at = (took, trick, rest) => {   // 0 我 1 启明 2 队友 3 摇光；trick = 启明起的三张；rest = 另外三家最后一张
+    const r = R.createRound([[H(13), H(9)], [trick[0], rest[0]], [trick[1], rest[1]], [trick[2], rest[2]]], 1, -1, rules);
+    for (const c of [R.HEART_ACE, R.PIG, R.SHEEP]) r.exposed.push([c, 1]);
+    r.captured[1] = took.concat(R.PIG, R.SHEEP, R.DOUBLER);
+    r.trickNo = 11; r.led = [true, true, true, true];
+    const left = new Set(r.hands.flat());
+    for (let c = 0; c < 52; c++) if (!left.has(c)) r.played[c] = true;
+    for (const c of trick) R.playCard(r, r.turn, c);
+    return r;
+  };
+  for (let seed = 1; seed <= 8; seed++) {
+    // 队友垫了 ♠，外面只剩 ♥3 ♥6：他最后只能领小红桃，♥K 必赢，全红成不了 → 这一轮让他吃
+    assert.equal(play(at([14, 2, 5, 7, 8, 10, 12].map(H), [H(11), 9, H(4)], [H(6), 40, H(3)]), 0, R.makeRng(seed)), H(9));
+    // 外面只剩一张红桃、两张别的大牌：他最后多半领别的，♥K 垫出去就收齐了 → 现在就拿 ♥K 破掉
+    assert.equal(play(at([14, 2, 5, 7, 8, 10, 12].map(H), [H(11), H(4), H(6)], [51, H(3), 12]), 0, R.makeRng(seed)), H(13));
+  }
 });
