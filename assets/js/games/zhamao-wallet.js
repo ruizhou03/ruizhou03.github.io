@@ -197,7 +197,7 @@
     if (loggedIn()) {
       // 游客号：登录后备份在 gs.did.anon.v1；刚登录那一刻还没备份，gs.did.v1 里还是游客号（不是账号号 a_…）——也带上，后端先并游客钱包再干别的
       const cur = ls.get('gs.did.v1'), g = ls.get('gs.did.anon.v1') || (cur && !/^a_/.test(cur) ? cur : '');
-      if (g) b.guest = g;
+      if (g && g !== ls.get('zm.acct.apart')) b.guest = g;   // 从「切换账号」清单里换走的游客各玩各的，不并（zhamao-acct.js APART）
       opts.body = JSON.stringify(b);
       res = await auth().authedFetch(BASE + '?action=' + action, opts);
     } else {
@@ -956,7 +956,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
   /* 每一笔记着是谁打的（who），只有他登录着才补。以前不分人：老张断网打完一局就关了，在「拱猪」里换成小李再打开——
    * 票扣过的那局服务器说「不是你的票」，老张的结算就没了；票没扣上的那局，门票和输赢全记到小李头上（2026-12-26 刁钻测试第十五轮）。
    * 当游客打的，登录后就是这个账号的（服务器会把游客钱包并过来）；没记 who 的是旧版本留下的，照旧 */
-  const anon = () => ls.get('gs.did.anon.v1') || '';
+  const anon = () => { const d = ls.get('gs.did.anon.v1') || ''; return d && d === ls.get('zm.acct.apart') ? '' : d; };
   const myPend = (x) => !x.who || x.who === who() || (loggedIn() && x.who === 'd:' + anon());
   const pendAll = (l) => ls.set(PEND, JSON.stringify(l));
   const PEND_KEEP = 60, PEND_MS = 60 * 864e5;   // 原来只留 10 局、11 小时：飞机上断网连打十几局、或者第二天才回来，前面的就不算了（2026-12-26 刁钻测试第十八轮）。服务器的票留 7 天
