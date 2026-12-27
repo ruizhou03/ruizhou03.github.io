@@ -63,6 +63,15 @@ test('没打完就换了一盘：两种玩法互不相干，经典不会因此�
   assert.deepEqual([s.live.solo.id, s.team.live.solo, s.abandoned], ['s:1', null, 0]);
 });
 
+test('联机两局之间换了玩法：同一盘接着记，刚打完那局不重复，也不算中途放弃', () => {
+  const s = S.empty(), a = [-100, 0, 0, 0], b = [30, -50, 20, 0], add = (x, y) => x.map((v, i) => v + y[i]);
+  const n = (team, no, sc, tot, over) => S.note(s, { mode: 'net', id: 'n:1234:1:x', rules: { end: 'none' }, totals: tot, last: last(no, sc, []), over: !!over, losers: [], tiers: null, team: team ? { tier: undefined, scores: [a, b].slice(0, no) } : null }, T0 + no);
+  n(false, 1, a, a); n(true, 1, a, a);   // 换玩法后整桌重画，第 1 局会再报一次
+  assert.deepEqual([s.rx.length, s.cum.r, s.live.net], [1, 1, null]);
+  n(true, 2, b, add(a, b), true);
+  assert.deepEqual([s.rx.length, s.games.length, s.team.games.length, s.team.games[0].seen, s.team.games[0].n, s.abandoned], [2, 0, 1, 2, 2, 0]);
+});
+
 test('任务用的逐局流水：组队的局照记，重复调用不多记', () => {
   const s = S.empty();
   play(s, 's:1', [[[-100, 0, 0, 0], [R.PIG]], [[100, 0, 0, 0], [R.SHEEP]]]);
