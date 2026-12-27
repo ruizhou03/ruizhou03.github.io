@@ -36,12 +36,22 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ── 清单 ──
-  /* 从清单里点着换走的那个游客（设备号）：各玩各的，他的金币不并进换过去的账号，要能原样换回来（zhamao-wallet.js 看到是他就不带 guest）。
-   * 他自己在登录框里登录就不记，照旧并进账号 */
-  const APART = 'zm.acct.apart';
+  /* 从清单里点着换来换去的游客和账号：各玩各的，游客的金币不并进账号，要能原样换回来（zhamao-wallet.js 的 apart 看这张单子，在上面就不带 guest）。
+   * { 游客设备号: ['a:账号号', …] }，一直记着：原来只记最近一个游客，退出账号、登录过期就忘了，同一个账号再登回来，
+   * 清单里的那个游客就被并进去、清单里没了他、福利那部分金币也没了（2026-12-27 刁钻测试第三十四轮）。
+   * 单子上没有的账号（新注册的、头一次在这里登录的），他自己在登录框里登录照旧并进去 */
+  const BY = 'zm.acct.by', APART = 'zm.acct.apart';   // APART：2026-12-27 上午那一版记的，只有一个设备号；读一次、并进 BY 就删
+  const byAll = () => { const m = J(ls.get(BY), {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
+  const apart = (d, o) => { const l = d && byAll()[d]; return Array.isArray(l) && l.includes(o); };
+  function setApart(d, o) {
+    if (!d || !/^a:./.test(o || '') || apart(d, o)) return;
+    const m = byAll(), l = (Array.isArray(m[d]) ? m[d] : []).concat(o).slice(-8);
+    delete m[d]; m[d] = l; Object.keys(m).slice(0, -8).forEach((k) => delete m[k]);
+    ls.set(BY, JSON.stringify(m));
+  }
   const GUEST = 'zm.acct.guest';   // 从账号点着换成的那个游客：「拱猪」据此知道不是登录掉了，也跟着换
   const anon = () => ls.get('gs.did.anon.v1') || '';
-  const list = () => { const l = J(ls.get(LIST), []), g = user() && anon() && anon() !== ls.get(APART) ? 'd:' + anon() : ''; return (Array.isArray(l) ? l : []).filter((x) => x && /^[ad]:./.test(x.o || '') && x.o !== g); };   // g：这个游客已经并进现在的账号了，不再单独列
+  const list = () => { const l = J(ls.get(LIST), []), g = user() && anon() && !apart(anon(), owner()) ? 'd:' + anon() : ''; return (Array.isArray(l) ? l : []).filter((x) => x && /^[ad]:./.test(x.o || '') && x.o !== g); };   // g：这个游客已经并进现在的账号了，不再单独列
   const putList = (l) => ls.set(LIST, JSON.stringify(l.slice(-8)));
   const upsert = (l, x) => { const i = l.findIndex((y) => y.o === x.o), n = l.slice(); if (i < 0) n.push(x); else n[i] = Object.assign({}, n[i], x); return n; };
   function face() {
@@ -131,14 +141,32 @@
     putList(upsert(list(), x));
     if (game) ls.del(KEEP.game);
   }
+  /* 登录着的账号和这台设备上的游客各玩各的（退出了、登录过期了又登回来）：跟从清单里点着换一样，他打到一半的局收进他那一行，
+   * 不给账号「继续」（票是他的，账号打完服务器不认）；清单里没有他就补上 */
+  function aside(here) {   // here = 就在这一页登录的：本机摆着的名字头像还是他的
+    const d = anon() || did(); if (!user() || frozen || /^a_/.test(d) || !apart(d, owner())) return;
+    const o = 'd:' + d, game = guestGame(o), y = list().find((x) => x.o === o);
+    if (!game && (y || !played(o))) return;
+    const p = here ? J(ls.get(KEEP.prof), {}) : { nick: ls.get('gs.nick.anon.v1') || '' };
+    putList(upsert(list(), Object.assign({ o }, y ? null : { nick: p.nick || '', av: p.avatar || '', prof: p.nick ? JSON.stringify({ nick: p.nick, avatar: p.avatar || 'cat', own: 1 }) : null }, game ? { game } : null)));
+    if (!game) return;
+    ls.del(KEEP.game);
+    const T = root.ZhamaoTable; if (T && T.resumeCard) T.resumeCard();
+  }
   // 打开时发现换了游客（在「拱猪」那边换的）：zm.face.v1 里记着原来是谁
   function guestGone() {
     const b = J(ls.get(FO), null), now = meNow();
     if (!b || !isG(b.o) || !isG(now) || b.o === now || user()) return;
     keepGuest(b.o, b.n, b.a);
-    const y = list().find((x) => x.o === now); if (!y || !y.game) return;   // 换回来的是先前换下来的那个：局摆上
+    giveG();
+  }
+  // 现在是没登录的游客、清单里他那一行收着打到一半的局（换回来了，或账号退出后又轮到他）：摆上
+  function giveG() {
+    const o = meNow(), y = !user() && !frozen && isG(o) && list().find((x) => x.o === o); if (!y || !y.game) return;
+    stow('game');
     if (!ls.get(KEEP.game)) ls.set(KEEP.game, y.game);
-    putList(upsert(list(), { o: now, game: null }));
+    putList(upsert(list(), { o, game: null }));
+    const T = root.ZhamaoTable; if (T && T.resumeCard) T.resumeCard();
   }
   async function swap0(o, got) {
     const a = A(), me = owner() || (isG(o) ? meNow() : nowO()), at = meNow();   // me：换走时留在清单里的那个；平常的游客点账号 = 登录，不留
@@ -174,8 +202,11 @@
     if (prof) ls.set(KEEP.prof, prof); else ls.del(KEEP.prof);   // 这台设备上还没玩过的账号：名字跟账号走，头像照默认的
     ls.del(FO);   // 摆着的已经是他的了（syncFace）
     ['game', 'room'].forEach((k) => { if (t[k]) ls.set(KEEP[k], t[k]); else ls.del(KEEP[k]); });
-    if (isG(o)) { a.swapSession(null, o.slice(2)); ls.del(APART); ls.set(GUEST, o.slice(2)); ls.del('gzacct.mig'); }   // gzacct.mig：「拱猪」记的「上一个游客已经并进账号」，换了游客就不算数
-    else { a.swapSession(s, null); ls.del(GUEST); if (isG(me) && keep) ls.set(APART, me.slice(2)); }
+    if (isG(o)) { a.swapSession(null, o.slice(2)); setApart(o.slice(2), me); ls.set(GUEST, o.slice(2)); ls.del('gzacct.mig'); }   // gzacct.mig：「拱猪」记的「上一个游客已经并进账号」，换了游客就不算数
+    else {
+      if (isG(me) ? keep : apart(anon(), me)) setApart(isG(me) ? me.slice(2) : anon(), o);   // 账号换账号：这台设备上的游客和上一个各玩各的，和下一个也是
+      a.swapSession(s, null); ls.del(GUEST);
+    }
     if (nick) ls.set('gs.nick.v1', nick);
     if (isG(o)) ls.del(CUR); else ls.set(CUR, o);
     dropTickets();
@@ -644,7 +675,6 @@
   function boot() {
     const a = A();
     // 打开时登录着的账号不是上次在这里登录着的那个（在拱猪里换了号）：收好上一个的、摆上这个的，刷新一次
-    if (!user()) ls.del(APART);
     pageO = owner(); pageG = meNow();
     const last = ls.get(CUR);
     if (/^a:/.test(last || '') && /^a:/.test(pageO) && last !== pageO) {
@@ -653,8 +683,8 @@
       pageO = owner();
     }
     // 本页自己的登录 / 换号（登录框、接着玩的票）：跟着记下，不当成「别处换的」
-    if (a && a.onChange) a.onChange(() => { if (!frozen) { pageO = owner(); pageG = meNow(); } if (!user()) ls.del(APART); else ls.del(GUEST); if (user()) { note(); give(); } });
-    note(); give();
+    if (a && a.onChange) a.onChange(() => { const here = !pageO; if (!frozen) { pageO = owner(); pageG = meNow(); } if (user()) { ls.del(GUEST); aside(here); note(); give(); } else giveG(); });
+    aside(); note(); give(); giveG();
     const w = W();
     if (w && w.onChange && w.who) {
       if (!ls.get(FO)) { const p = J(ls.get(KEEP.prof), {}); ls.set(FO, JSON.stringify({ o: w.who(), n: p.nick || '', a: p.avatar || '' })); }   // 头一次用这一版 / 刚换过号：摆着的就算现在这个人的
@@ -677,6 +707,7 @@
       }
     }, 250);
   }
+  if (ls.get(APART)) { setApart(ls.get(APART), owner()); ls.del(APART); }
   guestGone();   // 赶在钱包把档案换成现在这个人的之前
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
