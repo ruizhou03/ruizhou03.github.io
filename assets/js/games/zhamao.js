@@ -8961,17 +8961,39 @@
   }
   sheetMask.addEventListener('click', (e) => { if (e.target === sheetMask) closeSheet(); });
   let ghostUntil = 0;   // 甩收设置单后的一小段：主页按钮上冒出来的 click 当成手势的余波吞掉（兜底，见下面 touchend）
-  Object.values(sheets).forEach((sh) => {   // 往下拖设置单：跟手，拖过 80px（或甩得快）就收起（横屏抽屉不拖）
-    let y0 = null, t0 = 0, dy = 0, dragged = false;
-    sh.addEventListener('pointerdown', (e) => { if (e.target.closest('button, input') || sheetOff().indexOf('Y') < 0) return; y0 = e.clientY; t0 = performance.now(); dy = 0; sh.setPointerCapture(e.pointerId); });
-    sh.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = 'translateY(' + dy + 'px)'; });
-    const end = () => {
-      if (y0 == null) return;
-      const fast = dy / Math.max(1, performance.now() - t0) > 0.6;
-      y0 = null;
+  /* 往下拖设置单：跟手，拖过 80px、或往下甩得快就收起；拖下去又推回来的、拖到一半被来电打断的，弹回原处（横屏抽屉不拖）。
+   * 手指拖的时候要自己拦下 touchmove（2026-12-27，和拱猪 gongzhu-cover.js 同一处）：不拦，安卓浏览器跟了二十来像素就当成是在滚网页、把手势收走（pointercancel），
+   * 单子一下弹回去，怎么拖都收不掉。单子上一半地方是键，手指按在键上也能拖：先挪过 24px 才算（手抖一下的照旧算点） */
+  Object.values(sheets).forEach((sh) => {
+    let id = null, x0 = 0, y0 = 0, dy = 0, on = false, slack = 0, tr = [], dragged = false;
+    sh.addEventListener('pointerdown', (e) => {
+      if (id != null || e.target.closest(e.pointerType === 'touch' ? 'input' : 'button, input') || sheetOff().indexOf('Y') < 0) return;
+      for (let n = e.target; n && n !== sh.parentNode; n = n.parentNode) if (n.scrollTop > 0) return;   // 内容往下翻过的，先让它翻回来
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dy = 0; on = false; tr = [];
+      slack = e.target.closest('button') ? 24 : 0;
+      if (!slack) try { sh.setPointerCapture(id); } catch (_) { /* */ }
+    });
+    sh.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (id == null || !t) return;
+      if (!on) on = t.clientY > y0 && t.clientY - y0 >= Math.abs(t.clientX - x0);
+      if (on && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    sh.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      if (slack) { if (!on || e.clientY - y0 <= slack) return; y0 += slack; slack = 0; }
+      dy = Math.max(0, e.clientY - y0);
+      tr.push([performance.now(), dy]);
+      sh.style.transform = 'translateY(' + dy + 'px)';
+    });
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      const now = performance.now(), a = tr.find((p) => now - p[0] < 100), v = a ? (dy - a[1]) / Math.max(1, now - a[0]) : 0;   // 松手前 0.1 秒的快慢（往下为正）
+      id = null;
       dragged = dy > 4;
-      if (dy > 80 || (fast && dy > 24)) { closeSheet(); ghostUntil = performance.now() + 700; }
-      else if (dy) sh.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.8,.4,1)' }).finished.catch(() => {}).then(() => { sh.style.transform = ''; });
+      if (e.type === 'pointerup' && ((dy > 80 && v > -0.2) || (dy > 24 && v > 0.5))) { closeSheet(); ghostUntil = performance.now() + 700; return; }
+      sh.style.transform = '';
+      if (dy && !fx.reduce()) sh.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,.8,.4,1)' });
     };
     sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
     // iOS（2026-11-19 用户录屏）：往下一甩收起设置单，手指离开后约 0.35 秒 WebKit 还会在抬手的位置补发一次 click——
@@ -9995,7 +10017,7 @@
       return;
     }
     syncPeople(st);
-    if (g.over) { readyPaint(); checkShort(st); }
+    if (g.over) { readyPaint(); nextPaint(); checkShort(st); }
     syncNoHelp(g);
     syncOnlinePause(g);
     syncRoles(g);
@@ -10659,7 +10681,7 @@
     const teamW = teamGame() ? (g.winners || 1) : 0;   // 组队：赢的那一队都算赢，不上领奖台，用队伍名单
     openDialog((host ? '<button type="button" class="zm-icbtn zm-rank-edit is-corner" data-edit aria-label="' + T('ui.host.edit', '调座位 / 请人离开') + '" title="' + T('ui.host.edit', '调座位 / 请人离开') + '">' + HOST_IC.swap + '</button>' : '') +
       rankPages(teamW ? teamRankHtml(order, teamW, !spec && order.slice(0, teamW).indexOf(meL) >= 0) + (WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : '') : podiumHtml(items, WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : ''), rec, face) +
-      '<div class="zm-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-leave>' + T('ui.leaveRoom', '离开房间') + '</button>' + (host ? '<button type="button" class="zm-btn" data-again>' + T('ui.room.backShort', '回房间') + '</button>' : '') + (readyPhaseOk(st) ? readyBtnHtml(st, true) : '') + '</div>', (d) => {
+      '<div class="zm-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-leave>' + T('ui.leaveRoom', '离开房间') + '</button>' + (host ? '<button type="button" class="zm-btn" data-again>' + T('ui.room.backShort', '回房间') + '</button>' : '') + (readyPhaseOk(st) ? readyBtnHtml(st, true) : '<button type="button" class="zm-btn zm-btn-primary zm-ready is-rank" data-next data-focus hidden><span class="zm-ready-t"></span></button>') + '</div>', (d) => {
       d.classList.add('zm-rk-dlg');
       if (online.rankHeld) setTimeout(rankBackBtn, 0);
       if (!teamW) { d.classList.add('is-podium'); animPodium(d); }
@@ -10672,6 +10694,9 @@
       if (a) a.addEventListener('click', () => { a.disabled = true; if (online && online.rankHeld) { rankRelease(); return; } rankMine = true; onlineAct('rematch').then(() => { rankMine = false; }); });
       const nx = d.querySelector('[data-ready]');
       if (nx && WAL && WAL.costTag && g.pay && !g.pay.refund && !spec && !ONLINE_FREE) WAL.costTag(nx, g.pay.price);   // 2026-11-24 用户：「下一局」也要看得出花多少（同一桌同样的门票）——现在挂在「准备」上
+      const nb = d.querySelector('[data-next]');
+      if (nb) nb.addEventListener('click', () => nextToggle(nb));
+      nextPaint();
       if (nx) nx.addEventListener('click', () => readyToggle(nx));   // 房主已经回了房间也一样：在结算页上准备 / 取消，想去房间页点「回房间」
       const ed = d.querySelector('[data-edit]');
       if (ed) ed.addEventListener('click', () => { closeDialog(); enterEdit('table'); });
@@ -10681,12 +10706,31 @@
    * 房主点「回房间」，以前所有人的排行榜（连同还在放的皇冠彩纸）当场被收掉、换成房间页。现在只有房主自己回去；
    * 别人留在结算页接着看，点「再来一局」（打上准备的勾）或「回房间」才进房间页。看结算的人没准备，房间本来就等着他（全员准备才开）。
    * 只有真的又开局了才收掉（那时他一定已经点过准备）。观战的人照旧跟着回房间页 */
+  /* 半路进来观战的人，结算页上也有一颗「坐下」（2026-12-26 刁钻测试第三十二轮）：下一局开的时候（或房主回房间时）服务器替他坐下，再点一次作罢。
+   * 以前要等房主「回房间」才坐得下，大家接着点「再来一局」他就一直看着。老服务器不给 nextOpen，这颗键不露 */
+  let nextWant = null;   // 刚点、还没回话：先照点的显示
+  function nextPaint() {
+    const b = els.mask.hidden ? null : els.dialog.querySelector('[data-next]'), st = online && online.st;
+    if (!b || !st) return;
+    const on = nextWant != null ? nextWant : !!st.nextIn;
+    b.hidden = !(st.spectator && (st.nextOpen || on));
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.querySelector('.zm-ready-t').innerHTML = on ? READY_IC + T('ui.next.on', '已坐下') : T('lobby.sit', '坐下');
+  }
+  function nextToggle(b) {
+    if (!online || nextWant != null) return;
+    nextWant = !b.classList.contains('is-on');
+    snd(nextWant ? 'tick' : 'tap');
+    nextPaint();
+    onlineAct('next_seat', { on: nextWant }).then(() => { nextWant = null; nextPaint(); });
+  }
   let rankMine = false;
   function rankHold(st, prev) {
     if (!ZMFLOW || !online) return false;
     if (online.rankHeld) return true;
     const pg = prev && prev.phase !== 'lobby' && prev.game;
-    if (!pg || !pg.over || rankMine || st.spectator || !game || !game.online || game.finishShown !== pg.matchNo) return false;
+    if (!pg || !pg.over || rankMine || st.spectator || prev.spectator || !game || !game.online || game.finishShown !== pg.matchNo) return false;
     const looking = online.finishing === pg.matchNo || (!els.mask.hidden && !!els.dialog.querySelector('[data-leave]') && els.dialog.classList.contains('zm-rk-dlg'));
     if (!looking) return false;
     online.rankHeld = { game: pg };

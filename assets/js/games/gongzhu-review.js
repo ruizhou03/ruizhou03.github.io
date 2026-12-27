@@ -537,6 +537,11 @@
 }
 @media (max-height: 660px) { .gzrv .gzdy.is-ridge { height: 102px; } .gzrv-st.is-row.is-hit { --wh: 32px; --rg: 3px; --c: 5.7vh; gap: 2px; } .is-hit .gzrv-r .gzrv-who i { width: 18px; height: 18px; } .is-hit .gzrv-r .gzrv-who { line-height: 1.15; } .is-hit .gzrv-r .gzrv-o > small { height: 12px; font-size: 11px; line-height: 12px; } .gzrv-m .gzrv-o { gap: 3px; } }
 @media (max-height: 600px) { .gzrv-st.is-row.is-hit { --wh: 30px; --c: 29px; } .is-hit .gzrv-r .gzrv-who i { width: 16px; height: 16px; } .gzrv .gzdy.is-ridge { height: 88px; } .gzrv-st { --c: 31px; --m: 36px; } .gzrv .gzdy .hd { height: 4px; } .gzrv .gzdy.is-ridge .rd .who { width: 26px; height: 34px; margin: -40px 0 0 -13px; } .gzrv .who i { width: 26px; height: 26px; border-width: 1.5px; } .gzrv .who::after { top: 25px; height: 9px; } .gzrv-to b { font-size: 24px; } .gzrv-to svg { display: none; } .gzrv-ft { padding-top: 5px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); } .gzrv-ft .gz-btn { height: 42px; } }
+/* 再矮一点（iPhone SE 上微信上下两条都在；笔记本把系统放大后的矮窗口）：底下那颗键也要一眼看得到。够宽的窗口把「这一轮」和「更好的」左右并排 */
+@media (max-height: 570px) { .gzrv .gzdy.is-ridge { min-height: 0; height: 132px; } .gzrv-ft { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); } }
+@media (max-height: 570px) and (min-width: 700px) {
+  .gzrv-st.is-row.is-hit { display: grid; grid-template-columns: minmax(0, 380px) auto; justify-content: center; align-content: space-evenly; gap: 6px 32px; --wh: 34px; --c: 38px; --m: 42px; } .gzrv-st.is-row.is-hit > h3 { grid-column: 1 / -1; justify-self: center; }
+}
 @media (prefers-reduced-motion: reduce) { .gzrv *, .gzrv .rd .who { animation: none !important; transition: none !important; } }
 /* 结算页底下三颗键：两颗浅色的刚好装下字，红键占剩下的 */
 .gz-dialog .gz-dialog-foot.has-rev .gz-btn:not(.gz-btn-primary) { flex: 0 0 auto; padding: 0 15px; } .gz-dialog .gz-dialog-foot.has-rev { gap: 9px !important; } .gz-dialog .gz-dialog-foot.has-rev .gz-btn-primary { flex: 1 1 0; max-width: none; }
