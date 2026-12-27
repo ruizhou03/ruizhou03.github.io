@@ -1336,12 +1336,12 @@
   /* 2026-12-22 用户：微信里已经登录 / 玩过，点「在浏览器打开」再加到桌面，不能变成另一个号。
    * 原来只有打开过「放到桌面」步骤才带票，玩家自己点右上角「在浏览器打开」就断了 → 微信里只要有进度，地址栏一直带着一张没过期的票
    * 同日用户：别人拿到链接冒名怎么办 → 票只有 5 分钟、换了网络服务器一律不认（只能正常登录），这里 2 分半换一张 */
-  let urlAt = 0, urlO = '', urlN = 0;
+  let urlAt = 0, urlO = '', urlN = 0, urlNick = '';
   function keepTicket() {
     if (!HAND || document.hidden || loggingOut || frozen || choosing) return;
     const o = owner();
     if (!o || meta().owner !== o || fresh(snapshot())) return;   // 存档对上了账、有进度才发
-    if (INAPP) { if (urlO !== o || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
+    if (INAPP) { if (urlO !== o || urlNick !== nickNow() || Date.now() - urlAt > 150000) { urlAt = Date.now(); urlO = o; urlNick = nickNow(); handOut('url'); } } else if (IOS && !STANDALONE) handOut('cookie');
   }
   /* 拿票去换号。票服务器收了、回话没到手机（刚切换网络、电梯里），或服务器正在重启：隔一会儿再问，同一台设备问几次都给同一个号。
    * 原来只问一次，老玩家换到浏览器 / 桌面图标，看到的就是一个新手号，刷新也回不来（2026-12-26 刁钻测试第十六轮）。
@@ -2097,6 +2097,7 @@
     first.then(() => { if (!frozen) { syncedDone(); if (SWON) { note(); memoList(); } } });   // frozen = 换了存档、马上要刷新页面
     first.then(keepTicket);
     setInterval(keepTicket, 60000);
+    if (INAPP) setInterval(() => { if (urlO && urlNick !== nickNow()) keepTicket(); }, 2000);   // 刚改了名字，地址栏里的票还写着旧名字，到浏览器那边问「接着「旧名字」玩？」，像是别人的号 → 名字变了马上换一张（2026-12-27 刁钻测试第三十七轮）
     reopenMe(flash);   // 先回到「我的」，奖励卡再盖上去
     const hello = () => {
       if (away()) { onHome(hello); return; }
