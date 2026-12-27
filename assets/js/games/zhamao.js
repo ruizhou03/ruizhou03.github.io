@@ -9455,7 +9455,7 @@
     rb.setAttribute('aria-label', T('ui.room.backTo', '回到房间 {code}', { code: sess.code }));
     if (roomAsk.token === sess.token && performance.now() - roomAsk.at < 15000) return;   // 只量过了多久（照拱猪刁钻测试第六轮 89 条）
     const ask = roomAsk = { token: sess.token, at: performance.now() };
-    NET.state(sess.code, sess.token, 0).then((r) => {
+    NET.peek(sess.code, sess.token).then((r) => {
       const cur = NET.readSession();
       if (!r || !r.state || !cur || cur.token !== sess.token) return;
       const seats = seatsOf(r.state), h = faces(seats), box = rb.querySelector('.zm-rc-faces');
@@ -10633,7 +10633,8 @@
   const readyReq = { on: null, at: 0 };
   const READY_IC = window.ZMIC ? window.ZMIC.tick('currentColor', 3.2) : '';   // 已准备：图标表的对勾
   // 点准备时把这局要带的道具一起报上去：最后一个准备的人点下去服务器当场就开局，之后再报已经来不及（2026-12-01 用户：带着记牌器开局、记牌器没打出去）
-  function readyBody() { const B = window.ZhamaoBeta, it = B && B.onlineWant && online ? B.onlineWant(online.st) : null; return it ? { on: true, items: it } : { on: true }; }
+  // v：我点的时候看到的是哪一版房间，房主这时刚改了规则 / 换了分队，服务器就不算数（照拱猪）
+  function readyBody() { const B = window.ZhamaoBeta, it = B && B.onlineWant && online ? B.onlineWant(online.st) : null, b = { on: true, v: online && online.st ? online.st.version : undefined }; return it ? Object.assign(b, { items: it }) : b; }
   function readyPhaseOk(st) { return !!(st && !st.spectator && st.mySeat >= 0 && (st.phase === 'lobby' || (st.game && st.game.over))); }
   function readyHumans(st) { return st.players.filter((p) => !p.isAi && !p.left); }
   function readySet(st) {
@@ -11584,7 +11585,7 @@
     holdConn(T('net.joining', '正在进房间…'), true);
     if (NET.ensureFresh && await NET.ensureFresh()) return;   // 网页过期：刷新，回来按网址再进一次
     if (sess && sess.code !== code) {
-      const r = await Promise.race([NET.state(sess.code, sess.token, 0).then((x) => (x && x.state) || null, (e) => (gone(e) ? 'gone' : null)), sleep(4000).then(() => null)]);
+      const r = await Promise.race([NET.peek(sess.code, sess.token).then((x) => (x && x.state) || null, (e) => (gone(e) ? 'gone' : null)), sleep(4000).then(() => null)]);
       if (r === 'gone') NET.writeSession(null);
       else if (r && r.phase !== 'lobby' && r.game && !r.game.over && !r.spectator && r.mySeat >= 0) { ask(null); return; }   // 那边正打着：不替我扔下
     }
