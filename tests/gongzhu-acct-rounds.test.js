@@ -66,3 +66,27 @@ test('存档坏了 / 空的：不动', () => {
   assert.equal(roundsOn({ [KEY]: '{"games":3}' }, pack(play(S.empty(), 1, 0))), null);
   assert.equal(roundsOn(pack(S.empty()), { [KEY]: '坏的' }), null);
 });
+
+/* 当游客进房、在房里登录老账号：登录以后打完的盘补给账号（netSince） */
+const netSince = (since) => new Function('J', 'sessionStorage', src.slice(from, to) + '; return netSince;')(J, { getItem: () => JSON.stringify({ o: 'a:x', t: since }), removeItem() {} });
+const over = (s, no, at) => S.note(s, {
+  mode: 'net', id: 'n:ABCD:' + no, rules: { end: 'none' }, totals: [10, 0, 0, -20], friends: 1, over: true, team: { tier: 'net', scores: [[10, 0, 0, -20]] },
+  last: { roundNo: 1, captured: [[36, 10], [], [], []], scores: [10, 0, 0, -20], ctx: {} }, rec: { code: 'ABCD', no },
+}, T + at * 6e4);
+
+test('账号在这间房打过：游客登录后打完的那盘补一次，回到房间不会再记一遍', () => {
+  const acct = over(S.empty(), 1, 0), guest = over(S.empty(), 2, 30);
+  const m = J(netSince(T + 20 * 6e4)(pack(acct), pack(guest), 'a:x')[KEY], null);
+  assert.equal(m.team.games.length, 2);
+  assert.equal(m.rec.ABCD.no, 2);
+  const seats = [0, 1, 2, 3].map((i) => ({ id: i ? 'p' + i : 'me', total: 0 }));
+  S.missed(m, { code: 'ABCD', me: 'me', ended: false, rules: {}, record: { n: 2, games: [1, 2].map((no) => ({ no, at: T, rounds: 1, team: 1, seats })) } }, T + 40 * 6e4);
+  assert.equal(m.team.games.length, 2);
+});
+
+test('登录以前打完的仍归游客；同一盘账号已经有了不重复', () => {
+  const guest = over(S.empty(), 1, 0), acct = pack(S.empty());
+  assert.equal(netSince(T + 20 * 6e4)(acct, pack(guest), 'a:x'), acct);
+  const both = J(netSince(T - 6e4)(pack(over(S.empty(), 1, 0)), pack(guest), 'a:x')[KEY], null);
+  assert.equal(both.team.games.length, 1);
+});

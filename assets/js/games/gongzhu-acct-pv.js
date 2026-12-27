@@ -220,7 +220,9 @@
     const rd = roundsOn(to, { [STATS]: JSON.stringify(part) }), g = late(b.games), tg = late(T && T.games);
     if (!rd) return to;
     const s = J(rd, {}), done = Object.entries(b.done || {}).filter(([k, v]) => k.startsWith('n:') && v >= t);
-    if (done.some(([k]) => (s.done || {})[k])) return Object.assign({}, to, { [STATS]: rd });   // 同一盘账号在别的手机上已经记过了
+    // 「这间房记到第几盘了」一起带上：账号以前在这间房打过，不带的话回到房间会把刚补的这一盘当漏记的、又记一遍（2026-12-27 刁钻测试第四十一轮）
+    Object.entries(b.rec || {}).forEach(([c, r]) => { if (r && r.t >= t && !(((s.rec = s.rec || {})[c] || {}).no >= r.no)) s.rec[c] = r; });
+    if (done.some(([k]) => (s.done || {})[k])) return Object.assign({}, to, { [STATS]: JSON.stringify(s) });   // 同一盘账号在别的手机上已经记过了
     s.games = s.games.concat(g);
     if (tg.length) { s.team = s.team || { games: [], fold: null, live: { solo: null, net: null } }; s.team.games = (s.team.games || []).concat(tg); }
     s.done = Object.assign({}, s.done, Object.fromEntries(done));
