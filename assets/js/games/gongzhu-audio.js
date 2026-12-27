@@ -740,9 +740,12 @@
     return a.startRendering();
   }
   let music = null;   // 正在放：{ step, next, timer, prev }
+  let warm = false, soon = 0;
   function startMusic() {
     if (music || !prefs.music || !ensure()) return;
     if (ctx.state !== 'running') return;   // 还没解锁：等下一次点按（unlock 会再来叫）
+    // 头一回要排好第一小节、做好噪声，慢手机上占小半秒：别挤在第一次点按那一下，等面板滑出来再起（2026-12-27 刁钻测试第三十一轮）
+    if (!warm) { if (!soon) soon = setTimeout(() => { soon = 0; warm = true; startMusic(); }, 450); return; }
     music = { step: 0, next: ctx.currentTime + 0.15, timer: setInterval(musicTick, 120) };
     bus.music.gain.cancelScheduledValues(ctx.currentTime);
     bus.music.gain.setValueAtTime(0.0001, ctx.currentTime);

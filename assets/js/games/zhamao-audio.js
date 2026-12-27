@@ -177,12 +177,16 @@
 
   /* ───── 音乐：交给 zhamao-music.js（四版编曲 + 什么时候换哪版）；这里只管开关和总线 ───── */
   const M = () => (typeof window !== 'undefined' && window.ZhamaoMusic) || null;
-  let wantMusic = false, attached = false;
+  let wantMusic = false, attached = false, soon = 0;
   function startMusic() {
     if (!prefs.music || !wantMusic || !M()) return;
     const a = ensure();
     if (!a || a.state !== 'running') return;
-    if (!attached) { M().connect(a, bus.music, 1); attached = true; }
+    // 头一回要先搭好混响、排好第一小节，慢手机上占小半秒：别挤在第一次点按那一下，等面板滑出来再起（2026-12-27 刁钻测试第三十一轮）
+    if (!attached) {
+      if (!soon) soon = setTimeout(() => { soon = 0; if (!prefs.music || !wantMusic || !a || a.state !== 'running') return; M().connect(a, bus.music, 1); attached = true; M().start(); }, 450);
+      return;
+    }
     M().start();
   }
   function stopMusic() { if (M() && attached) M().stop(); }
