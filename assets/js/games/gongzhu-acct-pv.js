@@ -206,6 +206,26 @@
     if (b.team) net(s.team = s.team || { games: [], fold: null }, b.team);
     return JSON.stringify(s);
   }
+  /* 先当游客坐进联机房间、在房里登录了老账号：账号的进度要等回主页面才换上，登录以后在房里打的都还记在游客那份里。
+   * 换上之前把登录以后的联机局、打完的盘补到账号那份上（2026-12-27 刁钻测试第四十轮）。登录以前打的仍归游客号 */
+  const SINCE = 'gzacct.since';
+  function netSince(to, by, o) {
+    let t = 0;
+    try { const x = J(sessionStorage.getItem(SINCE), null); if (x && x.o === o) t = x.t; sessionStorage.removeItem(SINCE); } catch (_) { /* */ }
+    const b = t && J(by[STATS], null);
+    if (!b) return to;
+    const late = (l) => (Array.isArray(l) ? l : []).filter((x) => x && x.m === 'n' && x.t >= t);
+    const live = (p) => { const l = p && p.live && p.live.net; return { live: { solo: null, net: l && l.at >= t ? l : null } }; };
+    const T = b.team, part = Object.assign({ v: b.v, rx: late(b.rx) }, live(b), T ? { team: live(T) } : {});
+    const rd = roundsOn(to, { [STATS]: JSON.stringify(part) }), g = late(b.games), tg = late(T && T.games);
+    if (!rd) return to;
+    const s = J(rd, {}), done = Object.entries(b.done || {}).filter(([k, v]) => k.startsWith('n:') && v >= t);
+    if (done.some(([k]) => (s.done || {})[k])) return Object.assign({}, to, { [STATS]: rd });   // 同一盘账号在别的手机上已经记过了
+    s.games = s.games.concat(g);
+    if (tg.length) { s.team = s.team || { games: [], fold: null, live: { solo: null, net: null } }; s.team.games = (s.team.games || []).concat(tg); }
+    s.done = Object.assign({}, s.done, Object.fromEntries(done));
+    return Object.assign({}, to, { [STATS]: JSON.stringify(s) });
+  }
   function vnow() { return (root.GZClock || Date).now(); }   // 会员到期日用的钟（gongzhu-me-pv.js）：手机日期不准时照网站的真实时间
   function ever(t) { return !!root.GZAll && t >= root.GZAll.EVER; }   // 永久会员（特供兑换码，gongzhu-me-pv.js GZAll）；写成 function：上面 BOOT_PK 一加载就会用到 summary
   function summary(data) {
@@ -640,7 +660,7 @@
     }
     if (kept) {   // 游客号有进度 = 换了个号，弹「已切换账号」（两个号的余额放一起翻没意义）；游客号是空的 = 老玩家在新设备登录，照旧弹「进度回来了」
       const sw = !fresh(local); setMig('0');
-      return apply(sv.data, sw || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) },
+      return apply(netSince(sv.data, local, o), sw || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) },
         () => { kept(); if (sw) try { sessionStorage.setItem('gzacct.swok', '1'); } catch (_) { /* */ } });
     }
     const more = (to) => { const rd = sameOwner && dirty && roundsOn(to, local); return rd ? Object.assign({}, to, { [STATS]: rd }) : to; };   // 换成服务器那份之前，带上本机没存上去的几局
@@ -1947,6 +1967,7 @@
       const ov = document.getElementById('sa-overlay'), gone = typeof A.late === 'boolean' ? A.late : !!ov && !ov.classList.contains('open');   // 拱猪号登录是先关框再换人的，关之前记在 A.late（gongzhu-id-pv.js）
       A.late = null; lateIn = gone && !atHome() ? now : '';
       const wasGuest = prev.startsWith('d:');
+      if (wasGuest && now.startsWith('a:') && !atHome()) try { sessionStorage.setItem(SINCE, JSON.stringify({ o: now, t: Date.now() })); } catch (_) { /* */ }
       const nick = ls.get(NICK) || profNick() || ls.get('gs.nick.v1');
       // 登录这一刻（全站身份还没换成账号）：游客还没来得及自动保存的改动先存到游客号下，选账号那份时游客进度才完整
       let flushed = Promise.resolve();
