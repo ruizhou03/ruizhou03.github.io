@@ -13,7 +13,7 @@
   const wide = () => Math.max(0, Math.ceil((Math.max(root.innerWidth || 0, (root.screen || {}).width || 0) - 2800) / 800));
   const line = (f, a, b, n) => { const e = wide(); if (e) { const k = n / (b - a); if (a <= -3) a -= e; if (b >= 4) b += e; n = Math.round(k * (b - a)); } let d = ''; for (let i = 0; i <= n; i++) { const u = a + (b - a) * i / n; d += (i ? 'L' : 'M') + P(u * 100) + ' ' + P(f(u)); } return d; };
   const far = (u) => 44 + 20 * Math.sin(u * 3.1 + 2.6) + 7 * Math.sin(u * 7 + 1), mid = (u) => 66 + 17 * Math.sin(u * 4.1 - 0.4);
-  const hill = (f, c) => '<path d="' + line(f, -3, 4, 160) + 'V' + (f === yy ? H + 8 : H + 1) + 'H' + (-300 - wide() * 100) + 'Z" fill="' + c + '"/>';   // 前面这层往下多画一截：浏览器放大缩小时底边落在半个像素上，后面两层山会从缝里透成一条横线
+  const hill = (f, c) => '<path d="' + line(f, -3, 4, 160) + 'V' + (f === yy ? H + 8 : H - 4) + 'H' + (-300 - wide() * 100) + 'Z" fill="' + c + '"/>';   // 前面这层往下多画一截、后面两层山不画到底：手机像素不是整数倍（多数安卓）时底边落在半个像素上，山会从缝里透成一条横线
   // 花色树：黑桃 / 梅花 / 红桃的树冠
   const CROWN = {
     s: '<path d="M20 3c6.5 7.5 14 11.5 14 19 0 5-4.6 7.8-8.8 6.2-2.2-.8-3.6-2-5.2-4-1.6 2-3 3.2-5.2 4C10.6 29.8 6 27 6 22 6 14.5 13.5 10.5 20 3Z"/>',
