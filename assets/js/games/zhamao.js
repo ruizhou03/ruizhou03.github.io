@@ -7037,6 +7037,7 @@
   function openDialog(html, onMount, onClose) {
     const POP = popOn();
     closeMenu();
+    if (social) social.close();   // 道具面板 / 说一句也收：不收会从排行榜后面露出一截，按返回键先收的也是它（拱猪同一条，2026-12-26 刁钻测试）
     pauseClock();
     const swap = !!(POP && !els.mask.hidden && els.dialog.firstChild && !els.mask.classList.contains('is-stage'));
     const fill = () => {
@@ -10023,6 +10024,7 @@
     syncRoles(g);
     if (editing.on || editing.flip) { renderDir(); afterEditRender('table'); }
     if (editing.on && editing.where === 'table' && !g.over) exitEdit();
+    if (handShut(g) !== game.hideHand) { resync(true); return; }   // 我正看着的那位把「观战者能看我的手牌」关了 / 又开了
     const fresh = g.log.filter((e) => e.n > online.lastQueued);
     if (fresh.length && fresh[0].n !== online.lastQueued + 1 && online.lastQueued < g.seq) { resync(); return; }
     if (!fresh.length) {
@@ -10046,6 +10048,13 @@
     pumpQueue();
   }
   const busyLocal = () => !!(game && game.dealing);
+  /* 我坐在别人背后：他的手牌现在给不给看，只认服务器这一份里有没有牌（2026-12-27 刁钻测试第三十三轮）。
+   * 以前只在坐下那一刻定一次：他打到一半关掉，我这儿照样摆着他的牌，之后变成空空一排、每一步都重摆；他又打开，我也一直是牌背。
+   * 他手上本来就没牌、出局了、一局完了：看不出开没开，照旧 */
+  function handShut(g) {
+    if (!game.spectator || g.over || !g.st.alive[online.base] || !g.st.counts[online.base]) return game.hideHand;
+    return !(g.st.hand && g.st.hand.length);
+  }
   // 联机抽角色：服务器上谁拿到了什么，随时写进镜像（抽角色动画自己按这个演；万一动画被打断，头像角上的猫章也对）
   function syncRoles(g) {
     if (!g.rd || !g.st.roles || !game.state || !game.state.roles) return;
@@ -10118,9 +10127,10 @@
     restoreAim();   // 正在索要 / 指着谁时刷新进来：准星和桌沿连线补上，不然看不出在等谁
   }
   // 对不上 / 断档：按快照重摆，不播动画
-  function resync() {
+  function resync(keepDlg) {
     const g = G();
     if (!g || !game || !game.online) return;
+    game.hideHand = handShut(g);
     token++;
     online.queue = []; online.playing = false; online.behind = false;
     // 发牌动画播到一半被重摆打断：dealIntro 看到 token 变了就提前返回，没人把 dealing 放下——之后 onlineIdle 一直早退，整局卡死（2026-11-14 测出来的）
@@ -10129,7 +10139,7 @@
     if (game.wanderDone) { game.wanderDone.cancel(); game.wanderDone = null; }
     stopClock(); clearReactTimer(); clearStage(); wipeFx();
     holdGave();
-    if (!els.mask.hidden && !els.dialog.querySelector('.zm-rank')) closeDialog();
+    if (!keepDlg && !els.mask.hidden && !els.dialog.querySelector('.zm-rank')) closeDialog();
     preview = null; mode = null; selected = [];
     game.state = mirrorFromSnapshot(g);
     if (!game.state.alive[0]) game.fastOut = true;   // 按快照直接摆（进房 / 重摆）时我已经出局：没有出局动画可等
