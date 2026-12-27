@@ -139,15 +139,22 @@
    * → 名字头像、打到一半的局收进清单，「切换账号」里点一下就换回来（2026-12-27 刁钻测试第三十三轮）。什么都没玩过的不留 */
   function guestGame(o) { const g = J(ls.get(KEEP.game), null), w = g && g.state && ((g.wt && g.wt.who) || o); return w === o ? ls.get(KEEP.game) : null; }
   function keepGuest(o, n, av) {
-    if (!isG(o) || !(played(o) || guestGame(o))) return;
-    const game = guestGame(o), x = { o, nick: n || '', av: av || '', prof: n ? JSON.stringify({ nick: n, avatar: av || 'cat', own: 1 }) : null, game };
+    const rm = J(ls.get(KEEP.room), null), room = rm && rm.token && !rm.who ? ls.get(KEEP.room) : null;   // 他坐着的联机房间也收好：不然换过来的人点「回到房间」，坐的是他的座位（第三十五轮）
+    if (!isG(o) || !(played(o) || guestGame(o) || room)) return;
+    const game = guestGame(o), x = { o, nick: n || '', av: av || '', prof: n ? JSON.stringify({ nick: n, avatar: av || 'cat', own: 1 }) : null, game, room };
     putList(upsert(list(), x));
     if (game) ls.del(KEEP.game);
+    if (room) ls.del(KEEP.room);
   }
   /* 登录着的账号和这台设备上的游客各玩各的（退出了、登录过期了又登回来）：跟从清单里点着换一样，他打到一半的局收进他那一行，
    * 不给账号「继续」（票是他的，账号打完服务器不认）；清单里没有他就补上 */
   function aside(here) {   // here = 就在这一页登录的：本机摆着的名字头像还是他的
-    const d = anon() || did(); if (!user() || frozen || /^a_/.test(d) || !apart(d, owner())) return;
+    const d = anon() || did(); if (!user() || frozen || /^a_/.test(d)) return;
+    if (!apart(d, owner())) {   // 已经并进这个账号：清单里他那一行、存着的档案都不算数了。不去掉的话，再点别的账号时会当成还在，多出一个空的「小号」（2026-12-27 刁钻测试第三十五轮）
+      if ((J(ls.get('zm.wprof.v1'), null) || {}).who === 'd:' + d) ls.del('zm.wprof.v1');
+      if (J(ls.get(LIST), []).some((x) => x && x.o === 'd:' + d)) putList(list());
+      return;
+    }
     const o = 'd:' + d, game = guestGame(o), y = list().find((x) => x.o === o);
     if (!game && (y || !played(o))) return;
     const p = here ? J(ls.get(KEEP.prof), {}) : { nick: ls.get('gs.nick.anon.v1') || '' };
@@ -165,10 +172,9 @@
   }
   // 现在是没登录的游客、清单里他那一行收着打到一半的局（换回来了，或账号退出后又轮到他）：摆上
   function giveG() {
-    const o = meNow(), y = !user() && !frozen && isG(o) && list().find((x) => x.o === o); if (!y || !y.game) return;
-    stow('game');
-    if (!ls.get(KEEP.game)) ls.set(KEEP.game, y.game);
-    putList(upsert(list(), { o, game: null }));
+    const o = meNow(), y = !user() && !frozen && isG(o) && list().find((x) => x.o === o); if (!y || !(y.game || y.room)) return;
+    SLOT.forEach((k) => { if (!y[k]) return; stow(k); if (!ls.get(KEEP[k])) ls.set(KEEP[k], y[k]); });
+    putList(upsert(list(), { o, game: null, room: null }));
     const T = root.ZhamaoTable; if (T && T.resumeCard) T.resumeCard();
   }
   async function swap0(o, got) {
@@ -206,13 +212,14 @@
     if (prof) ls.set(KEEP.prof, prof); else ls.del(KEEP.prof);   // 这台设备上还没玩过的账号：名字跟账号走，头像照默认的
     ls.del(FO);   // 摆着的已经是他的了（syncFace）
     ['game', 'room'].forEach((k) => { if (t[k]) ls.set(KEEP[k], t[k]); else ls.del(KEEP[k]); });
+    // CUR 要赶在换登录之前写：另一个标签页一收到「登录换了」就来看它，看到还是旧的，会当成没人收过、再收一遍，把刚摆好的局收到别人名下（2026-12-27 刁钻测试第三十五轮）
+    if (isG(o)) ls.del(CUR); else ls.set(CUR, o);
     if (isG(o)) { a.swapSession(null, o.slice(2)); setApart(o.slice(2), me); ls.set(GUEST, o.slice(2)); ls.del('gzacct.mig'); }   // gzacct.mig：「拱猪」记的「上一个游客已经并进账号」，换了游客就不算数
     else {
       if (isG(me) ? keep : apart(anon(), me)) setApart(isG(me) ? me.slice(2) : anon(), o);   // 账号换账号：这台设备上的游客和上一个各玩各的，和下一个也是
       a.swapSession(s, null); ls.del(GUEST);
     }
     if (nick) ls.set('gs.nick.v1', nick);
-    if (isG(o)) ls.del(CUR); else ls.set(CUR, o);
     dropTickets();
     ls.set(SWAP, String(Date.now()));
     try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
