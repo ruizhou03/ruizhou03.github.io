@@ -271,7 +271,7 @@
   let state = { owner: '', at: 0, busy: false, err: false };
   let n409 = 0;
 
-  let pushing = '';
+  let pushing = '', slipped = '';   // slipped：在另一个标签页（百变小咪）退出了、这一页没收到通知，还接着打了的那个账号
   let choosing = false, retryN = 0;
   const later = () => Math.min(300000, (wantIn ? 5000 : 15000) * Math.pow(2, retryN++));   // 没存上：15 秒、30 秒、1 分钟…最多隔 5 分钟再试；刚登录、进度还没拉下来的从 5 秒起
   async function push(opt) {
@@ -282,7 +282,7 @@
     if (!o || state.busy || getting === o) { if (o) timer = setTimeout(push, 3000); return; }
     const m = meta();
     if (m.owner !== o) {                     // 换了身份还没对上：等 sync() 决定
-      if (m.owner && m.owner.startsWith('a:') && o.startsWith('d:')) shadow();   // 登录过期、还没重新登录：先另存一份
+      if (m.owner && m.owner.startsWith('a:') && o.startsWith('d:')) { slipped = m.owner; shadow(); }   // 登录过期、还没重新登录：先另存一份
       return;
     }
     const data = snapshot(), h = hashOf(data);
@@ -1937,7 +1937,9 @@
     if (A && A.onChange) A.onChange(() => {
       if (loggingOut) return;
       const now = owner();
-      if (now === prev) { paintCard(); return; }
+      // 在另一个标签页退出的，这一页不知道：登回同一个账号也要对账，不然那之后打的几盘要等下次打开才存上（2026-12-27 刁钻测试第二十五轮）
+      if (now === prev && now !== slipped) { paintCard(); return; }
+      slipped = '';
       const ov = document.getElementById('sa-overlay'), gone = typeof A.late === 'boolean' ? A.late : !!ov && !ov.classList.contains('open');   // 拱猪号登录是先关框再换人的，关之前记在 A.late（gongzhu-id-pv.js）
       A.late = null; lateIn = gone && !atHome() ? now : '';
       const wasGuest = prev.startsWith('d:');

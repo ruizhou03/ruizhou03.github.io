@@ -553,7 +553,7 @@
         '<button type="button" class="zmp-nick" data-edit aria-label="改名字"><span>' + esc(me.nick) + '</span>' + PEN + '</button>' +
         (tops ? '<div class="zmp-tops">' + tops + '</div>' : '') +
         '<div class="zmp-bal"><span class="n">' + FISH + '<b data-num>' + fmt(shown(p.bal)) + '</b></span></div>' +   // 2026-11-26 用户：余额旁边不要「近 7 天对局」和「多少局」
-        (p.owner === 'account' ? '' : '<button type="button" class="zmp-login" data-login>登录保存</button>') +
+        (p.owner === 'account' ? '' : '<button type="button" class="zmp-login" data-login>' + (W().moved && W().moved() ? '登录接着玩' : '登录保存') + '</button>') +
         '</div></div>' + rings + '</div>' +
       wall +
       '<div class="zmp-grid">' +
