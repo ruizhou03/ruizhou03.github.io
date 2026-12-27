@@ -1146,7 +1146,9 @@
   let sizeW = 0;   // 上次量尺寸时的窗口宽度（牌局里宽度变化不到 40px 不重算，见 onResize）
   let squeezedH = 0;   // 上次量尺寸时因为放不下把牌缩小了：记下当时的窗口高度（没缩是 0）。之后窗口变高了要重量，见 resizeNow
   // 牌桌中间多留一截再量牌多大：吃的牌后来占到两行，就从这一截里让。以前量完也一直撑着，矮手机（苹果 SE 的浏览器里只有 553 高）打到第六七轮手牌被挤出屏幕（2026-12-27 刁钻测试第五十轮）
-  const spare = (on) => { if (on && window.innerHeight > 520) els.table.style.setProperty('--midgap', '40px'); else els.table.style.removeProperty('--midgap'); };
+  const spare = (on) => {   // 组队那几行样式在 gongzhu-team-pv.js，中间留得少一点
+    for (const [k, v] of [['--midgap', window.innerHeight > 520 ? '40px' : ''], ['--midgap-tm', '22px']]) if (on && v) els.table.style.setProperty(k, v); else els.table.style.removeProperty(k);
+  };
   function solveSize(quiet, tight) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）；tight：一局打到一半，那一截已经让出去了，不再多留
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
@@ -1207,7 +1209,7 @@
     // 中间出牌区至少要竖着放得下两张牌（我和对家的出牌）、横着放得下三张
     const u = parseFloat(getComputedStyle(els.app).getPropertyValue('--u')) || 56;
     const c = els.center.getBoundingClientRect();
-    return c.height >= u * 1.44 * 2 && c.width >= u * 3.4;
+    return c.height >= Math.min(u * 1.44, els.slots[0].offsetHeight || Infinity) * 2 && c.width >= u * 3.4;   // 组队矮屏时桌上的牌比手牌小，按桌上那张的实际高矮算
   }
   /* 放不下时盖一层提示（不硬挤着显示）；放得下了自动收起。
    * 单机一局正打着：整局停下（机器人、动画、钟都停，同切后台暂停走的 freezeSolo），提示收起后从 playSolo 原样接着打；

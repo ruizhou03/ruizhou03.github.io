@@ -1288,7 +1288,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
         if (payOf(r) !== amt0) tQ = tQ.then(() => { if (gen === tGen && el.isConnected) paintPay(el, r, label, true); });
       }
       const bs = ((r && r.badges) || []).filter((id) => BMETA(id));
-      bs.forEach((id) => { tQ = tQ.then(() => (gen === tGen ? wait(300).then(() => badgeShow(id, gen)) : null)); });
+      bs.forEach((id, i) => { tQ = tQ.then(() => (gen === tGen ? wait(300).then(() => badgeShow(id, gen, i < bs.length - 1)) : null)); });
       tQ = tQ.then(() => { if (gen === tGen) releaseT(); });
       // 看排行榜这会儿（2026-11-26 用户：最可能接着点回主页面 / 进档案）：后台把档案拉一份新的，进档案时流水不再跳
       settledAt = Date.now();
@@ -1331,7 +1331,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
       game.wBadges = had.concat(fresh);
       const mask = document.getElementById('zmDialogMask');
       if (fresh.length && mask && !mask.hidden) liftT(true);
-      fresh.forEach((id) => { tQ = tQ.then(() => (gen === tGen ? wait(300).then(() => badgeShow(id, gen)) : null)); });
+      fresh.forEach((id, i) => { tQ = tQ.then(() => (gen === tGen ? wait(300).then(() => badgeShow(id, gen, i < fresh.length - 1)) : null)); });
       tQ = tQ.then(() => { if (gen === tGen) releaseT(); });
     });
   }
@@ -1381,13 +1381,19 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     }
   }
   /* 一笔进账 / 出账（排队）：amt > 0 鱼从 from 游进左上角，< 0 从左上角游到 from；数字跟着滚 */
+  let tFly = { g: 0, n: 0 };   // 这一回还有几笔在游
   function tAdd(from, amt, gen, delay, now, rollNow) {
     const step = () => new Promise((res) => {
       if (gen !== tGen || !amt) { res(); return; }
       const fx = FX(), b = tchip && tchip.querySelector('b'), a = tShown != null ? tShown : (state && state.bal != null ? vb() : 0), z = a + amt;
       tShown = z;
-      const done = () => { if (gen === tGen) setT(z); res(); };
-      if (!tchip || !fx || !fxOn() || tchip.offsetParent === null || !from || !from.isConnected) { done(); return; }
+      if (tFly.g !== gen) tFly = { g: gen, n: 0 };
+      const fly = tFly; fly.n++;
+      /* 前一笔的鱼还在游、后一笔已经接着往上加了（一局解锁好几枚勋章、连着快点）：前一笔游完不能把数摆回它自己那一步，
+       * 以前就停在少一截的数上，回主页面才对（2026-12-27 刁钻测试第二十九轮）。后面没有还在游的，就摆最后该是的数 */
+      const done = () => { fly.n--; if (gen === tGen && (tShown === z || !fly.n)) setT(tShown); res(); };
+      if (!tchip || !fx || !fxOn() || tchip.offsetParent === null) { done(); return; }
+      if (!from || !from.isConnected) { fx.roll(b, a, z, 420).then(done); return; }
       const n = Math.min(6, 2 + Math.round(Math.log10(Math.max(10, Math.abs(amt))) - 1));
       setTimeout(() => {
         if (gen !== tGen) { res(); return; }
@@ -1440,7 +1446,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
 
   /* 解锁勋章（2026-11-26 用户）：整页压一层深色蒙版，中间勋章（光芒 + 彩纸）、名字、怎么拿到的、奖励；
    * 奖励的鱼当场从奖励那颗胶囊游进左上角。「查看」= 打开档案里这枚勋章；「关闭」= 回到排行榜。关掉才放下一枚 */
-  function badgeShow(id, gen) {
+  function badgeShow(id, gen, more) {
     style();
     const app = document.getElementById('zmApp') || document.body;
     const md = BMETA(id) || { name: id, reward: 0, tier: 1, how: '' }, meta = [md.name, md.reward];
@@ -1481,13 +1487,15 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
       if (root.ZhamaoAudio && root.ZhamaoAudio.sfx) { try { root.ZhamaoAudio.sfx('win'); } catch (_) { /* */ } }
       let closed = false;
       // 奖励的鱼游进左上角；游完那颗胶囊变淡、前面打个勾（2026-11-26 用户：留着，看得清拿了多少）
-      wait(PP ? 360 : 700).then(() => (closed ? null : tAdd(rw, meta[1], gen, 0, true))).then(() => { rw.classList.add('is-spent'); rw.insertAdjacentHTML('afterbegin', TICK); });
+      wait(PP ? 360 : 700).then(() => tAdd(closed ? null : rw, meta[1], gen, 0, true)).then(() => { rw.classList.add('is-spent'); rw.insertAdjacentHTML('afterbegin', TICK); });
       const t0 = Date.now();
       const end = () => {
         if (closed || Date.now() - t0 < 600) return;   // 刚弹出来那一下的误触不算
         closed = true;
         markBadgesSeen([id]);
-        const out = () => { m.remove(); resolve(); };
+        /* 后面还有：两枚之间空着的 0.3 秒里，蒙版透明着留在原处挡一下——不然手指接着点「点任意处继续」，
+         * 正好落在底下的「再来一局」上：勋章没看完就开了新的一局、扣了门票（2026-12-27 刁钻测试第二十九轮） */
+        const out = () => { if (more) { m.innerHTML = ''; m.style.background = 'none'; m.removeAttribute('role'); m.setAttribute('aria-hidden', 'true'); setTimeout(() => m.remove(), 420); } else m.remove(); resolve(); };
         if (FX() && FX().reduce()) out(); else m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).onfinish = out;
       };
       // 2026-11-26 用户：不要「查看」「关闭」——点任意处继续，回到排行榜（勋章在档案里随时能看）
