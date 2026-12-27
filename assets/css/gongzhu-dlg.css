@@ -150,7 +150,8 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzv-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: rgba(29, 27, 24, 0.04); }
 .gzv-av { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #f3ecdf; font-size: 13px; }
 .gzv-av svg { width: 100%; height: 100%; display: block; }
-.gzv-nm { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.gzv-nm { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; }
+.gzv-by { margin-right: 3px; font-weight: 700; color: #1d1b18; letter-spacing: 0; }
 .gzv-st { font-size: 14px; color: #6b645b; white-space: nowrap; }
 .gzv-row.is-yes .gzv-st { color: var(--gz-good, #2f7a4f); font-weight: 700; }
 .gzv-row.is-no { background: rgba(180, 57, 44, 0.1); }

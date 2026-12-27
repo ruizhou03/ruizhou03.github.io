@@ -385,7 +385,7 @@
         const t = vnTier(m, s);
         const seat = document.getElementById('gzSeat' + s);
         if (seat) seat.querySelectorAll('.gz-name, .gz-lobby-name').forEach((n) => vnMark(n, t));   // 牌桌 + 等人页
-        dlgs.forEach((D) => D.querySelectorAll('[data-seat="' + s + '"] .gz-fin-nm, [data-seat="' + s + '"] .gzb-nm').forEach((n) => vnMark(n, t)));
+        dlgs.forEach((D) => D.querySelectorAll('[data-seat="' + s + '"] .gz-fin-nm, [data-seat="' + s + '"] .gzb-nm, [data-seat="' + s + '"] .gzv-nm, .gzv-by[data-seat="' + s + '"]').forEach((n) => vnMark(n, t)));
       }
     }
     // 「我的」名字后面的会员签（真按钮）：点了直接开商店、停在会员卡（2026-12-13 用户）。「我的」重画时整块换掉，这里每 250ms 补一次
