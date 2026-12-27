@@ -682,7 +682,7 @@
     }
     if (s.face && (b.o !== o || same(b, cur))) { if (b.o !== o || !same(s.face, b)) put(s.face); return; }
     if (b.o !== o) {   // 服务器没有他的：账号 = 账号的昵称（自己起过的），没有就接着用这台手机上他登录前的名字；游客 = 他原来的名字；没有就新起一个
-      const u = user(), n = u ? T.ownNick(u) || (p.auto || !/^a:/.test(b.o) ? cur.n : '') : ls.get('gs.nick.v1') || '';
+      const u = user(), g = ls.get('gs.nick.v1') || '', n = u ? T.ownNick(u) || (p.auto || !/^a:/.test(b.o) ? cur.n : '') : T.noName(g) ? '' : g;
       put(n ? { n, a: u ? cur.a : 'cat' } : { n: '', a: 'cat' });
       return syncFace(s);
     }

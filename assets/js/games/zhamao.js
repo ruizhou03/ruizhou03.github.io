@@ -216,9 +216,13 @@
     const n = u && u.nick != null ? String(u.nick) : '';
     return n && n !== '\u62f1\u732a\u73a9\u5bb6' && n !== String(u.email || '').split('@')[0].slice(0, 16) ? n : '';
   }
+  // 另一个游戏给没起过名字的人顶着的名字（六位数那种），不算名字：在那边退出账号，头一次打开这里就叫这个，登录后还盖住账号自己的名字（2026-12-27 刁钻测试第三十九轮）
+  const noName = (n) => /^\u6e38\u5ba2\d{6}$/.test(n || '');
   function loadProfile() {
     const p = readJSON(PROFILE_KEY) || {};
     let shared = ident() && ident().getNick ? ident().getNick() : null;
+    if (noName(shared)) shared = null;
+    if (noName(p.nick) && !p.own) p.nick = '';
     const u = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() && SiteAuth.getUser ? SiteAuth.getUser() : null;
     if (u && shared && shared === String(u.nick) && !ownNick(u)) shared = null;   // 在「\u62f1\u732a」或网站上登录好、头一次打开这里：随机起一个
     // 登录着：以自己这份为准。auth.js 每次开网页都把共用的那个名字写回账号昵称，照它来的话，登录着改的名字一刷新就变回去（2026-12-26 刁钻测试第十七轮）
@@ -13162,5 +13166,5 @@
   // 联机的「这步不对」：机器猫的动作取自服务器发下来的事件流（不暂停），发事件序号给服务器，由它找回是第几步（2026-11-20）
   const fbOnline = () => (online && online.st && online.st.game && game && game.online ? { log: online.st.game.log || [], me: online.st.mySeat, loc: locOf, over: !!online.st.game.over } : null);
   const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).then(() => true, (e) => !!(e && e.status && e.status < 500)) : null);   // 回「发没发出去」：连不上 / 服务器出错 = false（反馈页把发送键变成重试）
-  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, ownNick, nameDlg: (done) => nameDlg(done), cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, resumeCard: () => { if (els.cover && !els.cover.hidden) coverResume(); }, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
+  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, ownNick, noName, nameDlg: (done) => nameDlg(done), cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, resumeCard: () => { if (els.cover && !els.cover.hidden) coverResume(); }, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
 })();
