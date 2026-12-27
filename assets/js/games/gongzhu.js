@@ -8210,6 +8210,7 @@
       }
       if (ev.t === 'play') {
         match.preplay = false;   // 没人明牌时服务器不发 expose 事件，第一张牌就是开打
+        if (match.exposing.length) { match.exposing = []; exposePick = []; busy = true; renderSeats(); renderHand(); }   // 我没表态就开打了（到点 / 托管）：「明牌」「不明牌」跟着收，别留到这几张播完（2026-12-27 刁钻测试第三十四轮）
         const l = loc(ev.seat);
         if (l === 0 && online.pending === ev.card) { online.pending = -1; schedule(step, 0); return; }   // 我刚出的，已经先播过了
         if (l === 0) { online.pending = -1; selected = -1; (match.revSubs = match.revSubs || []).push(ev.card); }   // 不是我点的 = 托管 / 超时服务器替我出的：复盘不算到我头上
