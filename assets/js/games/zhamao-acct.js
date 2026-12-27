@@ -46,13 +46,16 @@
   function setApart(d, o) {
     if (!d || !/^a:./.test(o || '') || apart(d, o)) return;
     const m = byAll(), l = (Array.isArray(m[d]) ? m[d] : []).concat(o).slice(-8);
-    delete m[d]; m[d] = l; Object.keys(m).slice(0, -8).forEach((k) => delete m[k]);
+    delete m[d]; m[d] = l; Object.keys(m).slice(0, -24).forEach((k) => delete m[k]);   // 清单里游客最多留 20 个
     ls.set(BY, JSON.stringify(m));
   }
   const GUEST = 'zm.acct.guest';   // 从账号点着换成的那个游客：「拱猪」据此知道不是登录掉了，也跟着换
   const anon = () => ls.get('gs.did.anon.v1') || '';
   const list = () => { const l = J(ls.get(LIST), []), g = user() && anon() && !apart(anon(), owner()) ? 'd:' + anon() : ''; return (Array.isArray(l) ? l : []).filter((x) => x && /^[ad]:./.test(x.o || '') && x.o !== g); };   // g：这个游客已经并进现在的账号了，不再单独列
-  const putList = (l) => ls.set(LIST, JSON.stringify(l.slice(-8)));
+  const putList = (l) => {   // 账号最多留 8 个，去掉的能再登录回来；没登录的只有这里一个入口，不跟账号抢位置（2026-12-27 刁钻测试第三十四轮）
+    const many = (g, n) => l.filter((x) => isG(x.o) === g).slice(-n), keep = new Set(many(false, 8).concat(many(true, 20)));
+    ls.set(LIST, JSON.stringify(l.filter((x) => keep.has(x))));
+  };
   const upsert = (l, x) => { const i = l.findIndex((y) => y.o === x.o), n = l.slice(); if (i < 0) n.push(x); else n[i] = Object.assign({}, n[i], x); return n; };
   function face() {
     const p = J(ls.get(KEEP.prof), {}), u = user();
@@ -175,6 +178,7 @@
     let s = got || null, t = list().find((x) => x.o === o) || { o };
     if (s) putList(upsert(list(), { o, rt: s.refreshToken || '', nick: t.nick || (s.user && s.user.nick) || '', mail: (s.user && s.user.email) || '' }));   // 登上了却没换成（断网）：凭证先留着，下次点一下就行
     if (!(await settled())) return 'net';
+    if (isG(o) && navigator.onLine === false) return 'net';   // 换过去要刷新，没网时刷出来的是浏览器的错误页
     if (!s && !isG(o)) {
       if (!t.rt) return 'login';
       const r = await renew(t.rt);

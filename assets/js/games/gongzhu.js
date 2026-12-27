@@ -1149,7 +1149,7 @@
   const spare = (on) => {   // 组队那几行样式在 gongzhu-team-pv.js，中间留得少一点
     for (const [k, v] of [['--midgap', window.innerHeight > 520 ? '40px' : ''], ['--midgap-tm', '22px']]) if (on && v) els.table.style.setProperty(k, v); else els.table.style.removeProperty(k);
   };
-  const LOW_H = 430;   // 比这还矮的窗口（手机上下分屏）：不管宽和高谁大，左右两家都排在两边。和 gongzhu.css「竖屏 / 窄屏」那条线要一样
+  const LOW_H = 500;   // 比这还矮的窗口（手机上下分屏）：不管宽和高谁大，左右两家都排在两边。和 gongzhu.css「竖屏 / 窄屏」那条线要一样
   function solveSize(quiet, tight) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）；tight：一局打到一半，那一截已经让出去了，不再多留
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
@@ -1186,7 +1186,7 @@
   // 教程另外要给讲解留地方：手机上下分屏那么宽、又比宽还矮的窗口，牌局能打，讲解却只能叠在头像和牌上，看不清（2026-12-27 刁钻测试第五十五轮）
   function tutSmall() {
     const w = window.innerWidth, h = window.innerHeight;
-    return !!match && !!match.tutorial && !coverOn && w < 480 && h < LOW_H;
+    return !!match && !!match.tutorial && !coverOn && w < 480 && h < 430;
   }
   // 牌缩到最小还放不下：手牌只切掉一条边、照样看得清点得准的不拦，掉出去小半张（三成）才算放不下。已经盖着提示的，要多露出来一点才收，免得来回闪
   function handCut() {
@@ -1442,7 +1442,7 @@
   /* 竖着也只剩半屏高（手机上下分屏）：另起一行会把手牌顶出窗口，打到后半局就被「窗口太小」盖住、打不下去——也照矮窗口的样子跳到键右边（2026-12-27 刁钻测试第五十六轮） */
   function spillMe() {
     const h = window.innerHeight;
-    els.table.classList.toggle('is-beside', h >= window.innerWidth && h >= LOW_H && h <= (match && match.team ? 510 : 480));
+    els.table.classList.toggle('is-beside', !!match && !!match.team && h >= window.innerWidth && h >= LOW_H && h <= 510);
     els.table.classList.add('is-me-spill');
   }
   function meRowBelow() {
@@ -6955,7 +6955,7 @@
       if (msg.suit && c.offsetTop < mid + th * 0.56) c.classList.add('is-tight');
       if (hintHits(c, box, 1)) c.classList.add('is-tight');
       let k = 1;
-      while (k > 0.66 && hintHits(c, box, k)) k -= 0.05;
+      while (k > 0.56 && hintHits(c, box, k)) k -= 0.05;
       if (k < 1) c.style.setProperty('--cs', k.toFixed(2));
       return;
     }
@@ -6981,7 +6981,19 @@
       c.querySelectorAll('.gz-ranks .gz-rank-row').forEach((x, i) => { if (i) x.remove(); });
       fitRankRows(c, 1);
     }
-    if (tooTall(room)) c.style.setProperty('--cs', Math.max(0.55, room / c.offsetHeight).toFixed(3));
+    if (!tooTall(room)) return;
+    // 缩小以后两边就空出来了：按缩小的倍数写宽一点，少折几行，不用缩那么小（手机上下分屏，2026-12-27）
+    if (!msg.ranks) {
+      const w = c.offsetWidth;
+      let k = 1;
+      do {
+        k -= 0.05;
+        c.style.width = (w / k).toFixed(1) + 'px';
+      } while (k > 0.51 && c.offsetHeight * k > room);
+      c.style.setProperty('--cs', k.toFixed(2));
+      return;
+    }
+    c.style.setProperty('--cs', Math.max(0.55, room / c.offsetHeight).toFixed(3));
   }
   // 提示缩到 k 倍时（下沿不动），有没有哪句压到桌上已经出的牌。又窄又矮的窗口（手机上下分屏）里两三行字会盖住左右两家的牌（2026-12-27 刁钻测试第五十五轮）
   function hintHits(c, box, k) {
@@ -9093,13 +9105,18 @@
   /* 观战：点哪家的头像，就坐到哪家身后看（那一家公开了手牌才看得到牌，否则只有牌背） */
   function switchView(seat) {
     const my = online;
-    if (!my || !my.watching || seat === my.watchSeat || my.viewPending >= 0) return;
+    if (!my || !my.watching) return;
+    if (my.viewPending >= 0) { my.viewWant = seat; return; }   // 上一次还没换过去又点了一家：记着，换完接着换，最后点的算数（2026-12-27 刁钻测试第五十七轮）
+    if (seat === my.watchSeat) return;
     my.viewPending = seat;
     faceWait(loc(seat), () => onlineAct('view', { seat })).finally(() => {
       if (online !== my) return;
       my.viewPending = -1;
       if (my.skipVer > my.st.version && my.pollReq) my.pollReq.ctl.abort();   // 没换成：刚才丢掉的那几份再要一遍
       my.skipVer = 0;
+      const want = my.viewWant;
+      my.viewWant = -1;
+      if (want >= 0) switchView(want);
     });
   }
   let sitting = false;

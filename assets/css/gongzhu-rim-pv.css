@@ -81,7 +81,7 @@
 
 
 /* 横屏矮屏：中间那块只有一百来像素高，竖着排一定溢出 —— 改两栏：左边房号 + 复制，右边按钮 */
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+@media (max-height: 499.9px) and (min-aspect-ratio: 1/1) {
   .gzr .gz-lobby {
     display: grid; grid-template-columns: auto auto; column-gap: 30px; row-gap: 6px;
     align-items: center; justify-items: center; width: min(640px, 96%); overflow: visible;
@@ -188,7 +188,7 @@
   .gzr-on .gz-seat-top .gz-name-line { flex-direction: row; align-items: baseline; gap: 6px; translate: 0 20px; }
   .gzr-on .gz-seat-top > :not(.gz-who):not(.gz-lobby-seat) { translate: 0 20px; }
 }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+@media (max-height: 499.9px) and (min-aspect-ratio: 1/1) {
   /* 手机横屏对家那一排是横着排的：左边垫半格，让头像正好落在上沿正中，名字 / 牌背往右排在上沿下面 */
   .gzr-on .gz-seat-top { align-items: flex-start; justify-content: flex-start; padding-left: calc(50% - var(--gzr-av, 16px)); }
 }
@@ -231,4 +231,4 @@
 }
 .gzr-g .gz-count:empty { display: none; }
 /* 横屏 / 电脑：对家的名字排在头像右边，让开角标 */
-@media (min-aspect-ratio: 1/1), (max-height: 429.9px) { .gzr-g .gz-seat-top .gz-who { gap: 16px; } }
+@media (min-aspect-ratio: 1/1), (max-height: 499.9px) { .gzr-g .gz-seat-top .gz-who { gap: 16px; } }
