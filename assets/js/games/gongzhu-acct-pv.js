@@ -1764,8 +1764,9 @@
       if (blank && (!d[GID] || lostNow)) return null;   // 刚打开、连拱猪号都还没有；或者是存档被清空才冒出来的空号：没有可留的
       if (!blank && h !== m.hash) { const x = await flushGuest(gd, m.rev || 0, d); if (!x || !x.ok) return null; }
       if (hashOf(snapshot()) !== h) continue;        // 存的时候又变了：再存一次
-      const pf = J(d['gz.profile.v1'], {}), room = ROOM.map((k) => ls.get(k));
-      return () => { putList(upsert(swList(), { o: g, gid: d[GID] || '', nick: d[NICK] || pf.nick || guestNick(gd), av: pf.avatar || 'guest', room })); ROOM.forEach((k) => ls.del(k)); };
+      const pf = J(d['gz.profile.v1'], {});
+      // 座位不跟着游客号收走：先当游客坐下、再登录的是同一个人。以前收走了，回到主页面「回到房间」就没了（2026-12-27 刁钻测试第三十九轮；百变小咪也是留着的）
+      return () => putList(upsert(swList(), { o: g, gid: d[GID] || '', nick: d[NICK] || pf.nick || guestNick(gd), av: pf.avatar || 'guest', room: null }));
     }
     return null;
   }
