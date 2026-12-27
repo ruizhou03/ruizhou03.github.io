@@ -164,10 +164,12 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 /* 轮到谁（照拱猪）：头像描朱红 + 一圈淡光；限时时外圈一道红环顺时针收走（代替淡光），最后 5 秒头像跳 */
 .zm-av svg.zm-clock { position: absolute; left: calc(-7px - var(--fb)); top: calc(-7px - var(--fb)); width: calc(100% + 14px + 2 * var(--fb)); height: calc(100% + 14px + 2 * var(--fb)); border-radius: 0; transform: rotate(-90deg); pointer-events: none; overflow: visible; }
 .zm-clock circle { fill: none; stroke: var(--zm-seal); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; opacity: 0; }
-.zm-seat.is-turn.is-timed .zm-av { box-shadow: 0 0 0 2px var(--zm-seal); }
-.zm-seat.is-turn.is-timed .zm-clock circle { opacity: 1; animation: zm-clock var(--turn-ms, 20s) linear var(--turn-at, 0s) forwards; }
+.zm-seat.is-timed .zm-av { box-shadow: 0 0 0 2px var(--zm-seal); }
+/* 倒计时跟着「现在该谁做决定」走，不只是轮到的人：被索要的人挑牌也限时，以前谁头上都没有红环（2026-12-27 刁钻测试第六十六轮）。这时准星让开，不和红环叠在一起 */
+.zm-seat.is-timed .zm-aim { opacity: 0; transition: opacity 0.2s; }
+.zm-seat.is-timed .zm-clock circle { opacity: 1; animation: zm-clock var(--turn-ms, 20s) linear var(--turn-at, 0s) forwards; }
 .zm-seat.is-paused .zm-clock circle, .zm-seat.is-paused .zm-av { animation-play-state: paused !important; }   /* 不加 !important 压不住更具体的那两条 animation：暂停着红环照样走完（2026-12-26 刁钻测试第二十二轮） */
-.zm-seat.is-turn.is-hurry .zm-av { animation: zm-hurry 0.5s ease-in-out infinite alternate; }
+.zm-seat.is-hurry .zm-av { animation: zm-hurry 0.5s ease-in-out infinite alternate; }
 @keyframes zm-clock { to { stroke-dashoffset: 100; } }
 @keyframes zm-hurry { to { transform: scale(1.08); } }
 /* 刚出牌的人：头像亮一圈金光（谁出的牌） */
