@@ -130,11 +130,11 @@
     return { signal: ctl.signal, done() { clearTimeout(tm); } };
   }
   let tkOk = false;
-  async function request(method, action, { code, token, body, query, signal, timed, limit } = {}) {
+  async function request(method, action, { code, token, body, query, signal, timed, limit, keep } = {}) {
     const lim = limited(limit, signal);
-    try { return await request0(method, action, { code, token, body, query, signal: lim.signal, timed }); } finally { lim.done(); }
+    try { return await request0(method, action, { code, token, body, query, signal: lim.signal, timed, keep }); } finally { lim.done(); }
   }
-  async function request0(method, action, { code, token, body, query, signal, timed } = {}) {
+  async function request0(method, action, { code, token, body, query, signal, timed, keep } = {}) {
     const r = rtt();
     const inUrl = !!(token && tkOk);
     const q = new URLSearchParams(Object.assign({ action, pv: String(PV) }, code ? { code } : {}, query || {}, r != null ? { rtt: String(r) } : {}, inUrl ? { tk: token } : {}));
@@ -147,6 +147,7 @@
       headers,
       body: method === 'POST' ? JSON.stringify(Object.assign({ code }, body || {})) : undefined,
       signal,
+      keepalive: !!(keep && (inUrl || !token)),   // 关页面也接着发完；带 Authorization 头的要先预检，有的浏览器不让，就照旧
     });
     let json = null, bad = false;
     try { json = await res.json(); } catch (_) { bad = true; }
@@ -179,6 +180,7 @@
     return s && s.who && s.who !== o && (o || s.out) ? null : s;
   }
   function writeSession(s) {
+    if (s) dropLeaves(s.code);
     const was = s ? rawSession() : null, who = (was && was.token === s.token && was.who) || me();
     if (was && was.token !== s.token && window.ZhamaoSw && ZhamaoSw.stow) ZhamaoSw.stow('room');   // 先前退出的人的房间还摆在这里：替他收好再写（zhamao-acct.js LEFT）
     try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, s, { t: Date.now(), who, out: undefined }))); else localStorage.removeItem(SESSION_KEY); } catch (_) { /* 无痕模式：刷新后就接不回了 */ }
@@ -190,6 +192,49 @@
     s.seats = seats;
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (_) { /* 无痕 */ }
   }
+
+  /* 「离开」一定要送到（2026-12-27 刁钻测试第四十五轮，照拱猪 gongzhu-net.js）：以前只发一次、没送到就算了，人回了主页面，座位还占着，
+   * 等人页要等两分钟、牌桌上一桌人干等他。现在先记在本机再发，没送到隔一会儿再发；页面关了 / 一直没网，联网时、下次打开时接着补。
+   * 又进了同一个房间就作废——凭旧的 token 补发会把刚坐回去的自己踢走 */
+  const LEAVES_KEY = 'zhamao.leaves.v1', LEAVE_TTL = 24 * 3600 * 1000;
+  let leavesMem = null;   // 无痕模式存不了：至少这一页开着时还会重发
+  const leaving = new Map();   // 正在发 / 等着重发的 token → 那次的 promise
+  function readLeaves() {
+    let a = leavesMem;
+    if (!a) try { a = JSON.parse(localStorage.getItem(LEAVES_KEY) || '[]'); } catch (_) { /* ignore */ }
+    return (Array.isArray(a) ? a : []).filter((x) => x && x.code && x.token && Date.now() - x.at < LEAVE_TTL);
+  }
+  function writeLeaves(a) {
+    try { if (a.length) localStorage.setItem(LEAVES_KEY, JSON.stringify(a)); else localStorage.removeItem(LEAVES_KEY); leavesMem = null; } catch (_) { leavesMem = a; }
+  }
+  function dropLeaves(code) {
+    const all = readLeaves(), mine = all.filter((x) => x.code === code);
+    if (mine.length) writeLeaves(all.filter((x) => x.code !== code));
+    return mine;
+  }
+  // v = 点离开时手上的房间进度：网慢时「离开」还在路上、人又进来了，服务器看它比「刚坐回来」早就不算。送到了（或不用送了）才 resolve
+  function leave(code, token, v) {
+    if (!code || !token) return Promise.resolve();
+    writeLeaves(readLeaves().filter((x) => x.token !== token).concat(Object.assign({ code, token, at: Date.now() }, v ? { v } : {})));
+    return sendLeave(code, token, v);
+  }
+  function sendLeave(code, token, v) {
+    if (!leaving.has(token)) leaving.set(token, tryLeave(code, token, v).finally(() => leaving.delete(token)));
+    return leaving.get(token);
+  }
+  async function tryLeave(code, token, v) {
+    const wanted = () => readLeaves().some((x) => x.token === token);   // 每次发之前重看：别的标签页可能已经又进了这个房间
+    for (let i = 0; i < 20 && wanted(); i++) {
+      try { await request('POST', 'leave', { code, token, body: v ? { v } : {}, limit: 12000, keep: true }); } catch (e) {
+        if (isNet(e) || e.status === 429) { await new Promise((r) => setTimeout(r, Math.min(20000, 800 * 2 ** i))); continue; }
+      }
+      writeLeaves(readLeaves().filter((x) => x.token !== token));   // 送到了，或者房间 / 凭证早就没了
+    }
+  }
+  // but：这个房间先别补（正要进去的那个）
+  function flushLeaves(but) { readLeaves().forEach((x) => { if (x.code !== but) sendLeave(x.code, x.token, x.v); }); }
+  window.addEventListener('online', () => flushLeaves());
+  flushLeaves(new URLSearchParams(location.search).get('room'));
 
   /* 浏览器不让存东西（手机设成「阻止所有 Cookie」）时公用的那份回 null，服务器不收没有设备号的人，开房、进房一律「操作未成功」：
    * 这一页自己起一个用着，记在 window.name 上：刷新还在，坐回原来的位子，关掉就没了（2026-12-26 刁钻测试第二十六轮） */
@@ -246,7 +291,12 @@
     PV, ensureFresh, takeGo,
     create: (nick, avatar, config) => request('POST', 'create', { body: { nick, avatar, deviceId: deviceId(), inst: inst(), siteToken: siteToken(), config }, limit: JOIN_LIMIT }),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战
-    join: (code, nick, avatar, mode) => request('POST', 'join', { body: { code, nick, avatar, deviceId: deviceId(), inst: inst(), siteToken: siteToken(), mode: mode || 'play' }, limit: JOIN_LIMIT }),
+    join: (code, nick, avatar, mode) => {
+      const old = dropLeaves(code);   // 又要进这个房间：没送到的「离开」作废；没进成再放回去接着补
+      return request('POST', 'join', { body: { code, nick, avatar, deviceId: deviceId(), inst: inst(), siteToken: siteToken(), mode: mode || 'play' }, limit: JOIN_LIMIT })
+        .catch((e) => { if (old.length) { writeLeaves(readLeaves().concat(old)); flushLeaves(); } throw e; });
+    },
+    leave,
     act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, limit: ACT_LIMIT }),
     rtt,
     // 量一下来回：最便宜的请求（不碰数据库），一局里每隔一阵发一次，没出牌的人也有来回可量
