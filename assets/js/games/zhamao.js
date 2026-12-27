@@ -8488,7 +8488,12 @@
       avatar: (l) => (inLobby() ? lobbyEl.querySelector('.zm-lseat[data-seat="' + lobbySrv(l) + '"] .av') : avEl(l)),
       name: (l) => (inLobby() ? (lobbyPlayer(l) || {}).nick || '' : nameOf(l)),
       label: (l) => { const a = inLobby() ? null : seatEl(l); return a && a.querySelector('.zm-name'); },   // 往下的聊天气泡放到名字下面
-      canSend: socialOk,
+      canSend() {   // 被禁言了服务器不收：先说一声，别只在自己屏幕上演一遍（照拱猪，2026-12-27 刁钻测试第五十九轮）
+        if (!socialOk()) return false;
+        const me = online && online.st && (inLobby() || (game && game.online)) ? myPlayer() : null;
+        if (me && me.muted) { toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); return false; }
+        return true;
+      },
       // 联机：我发的本机先画，同时发给服务器（座位换成服务器座位号）；别人的跟长轮询来（onFx）
       send(ev) {
         if (inLobby() && ev.kind === 'chat') { emoteSend(online, { text: ev.text }).catch((e) => { if (e && e.error === 'muted') toast(T('net.err.muted', '房主把你禁言了'), 'mute', 'bad'); else if (e && e.status === 429) toast(T('ui.chat.slow', '慢一点，歇一下再发'), 'slow'); }); return; }
@@ -10190,7 +10195,7 @@
     if (g.over) { readyPaint(); nextPaint(); checkShort(st); }
     syncNoHelp(g);
     syncOnlinePause(g);
-    if (prev && prev.hostId !== st.hostId) refreshTools();   // 局中换了房主：暂停键马上归新房主，不等下一次出牌
+    if (prev && prev.hostId !== st.hostId) { refreshTools(); rankHost(); }   // 局中换了房主：暂停键马上归新房主，不等下一次出牌
     syncRoles(g);
     if (editing.on || editing.flip) { renderDir(); afterEditRender('table'); }
     if (editing.on && editing.where === 'table' && !g.over) exitEdit();
@@ -10931,7 +10936,7 @@
       rankPages(teamW ? teamRankHtml(order, teamW, !spec && order.slice(0, teamW).indexOf(meL) >= 0) + (WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : '') : podiumHtml(items, WAL && g.pay && !spec && !g.pay.refund && !ONLINE_FREE ? WAL.slot() : ''), rec, face) +
       '<div class="zm-actions' + (readyPhaseOk(st) && readyMine(st) === 'on' ? ' is-ready' : '') + '"><button type="button" class="zm-btn" data-leave>' + T('ui.leaveRoom', '离开房间') + '</button>' + (host ? '<button type="button" class="zm-btn" data-again>' + T('ui.room.backShort', '回房间') + '</button>' : '') + (readyPhaseOk(st) ? readyBtnHtml(st, true) : '<button type="button" class="zm-btn zm-btn-primary zm-ready is-rank" data-next data-focus hidden><span class="zm-ready-t"></span></button>') + '</div>', (d) => {
       d.classList.add('zm-rk-dlg');
-      if (online.rankHeld) setTimeout(rankBackBtn, 0);
+      if (online.rankHeld) setTimeout(() => rankBackBtn(), 0);
       if (!teamW) { d.classList.add('is-podium'); animPodium(d); }
       wireRankPages(d);
       readyPaint();
@@ -10939,7 +10944,7 @@
       if (WAL && !ONLINE_FREE) { const mi = teamW ? -1 : items.findIndex((x) => x.me); WAL.fillOnline(d, !spec && g.pay ? Object.assign({}, g.pay, mi >= 0 ? { rank: mi + 1 } : {}) : null, game); }
       d.querySelector('[data-leave]').addEventListener('click', () => { closeDialog(); leaveOnline(true); });
       const a = d.querySelector('[data-again]');
-      if (a) a.addEventListener('click', () => { a.disabled = true; if (online && online.rankHeld) { rankRelease(); return; } rankMine = true; onlineAct('rematch').then((r) => { rankMine = false; if (!r) a.disabled = false; }); });
+      if (a) a.addEventListener('click', () => rankAgain(a));
       const nx = d.querySelector('[data-ready]');
       if (nx && WAL && WAL.costTag && g.pay && !g.pay.refund && !spec && !ONLINE_FREE) WAL.costTag(nx, g.pay.price);   // 2026-11-24 用户：「下一局」也要看得出花多少（同一桌同样的门票）——现在挂在「准备」上
       const nb = d.querySelector('[data-next]');
@@ -10947,8 +10952,30 @@
       nextPaint();
       if (nx) nx.addEventListener('click', () => readyToggle(nx));   // 房主已经回了房间也一样：在结算页上准备 / 取消，想去房间页点「回房间」
       const ed = d.querySelector('[data-edit]');
-      if (ed) ed.addEventListener('click', () => { closeDialog(); enterEdit('table'); });
+      if (ed) ed.addEventListener('click', rankEdit);
     });
+  }
+  function rankAgain(a) {
+    a.disabled = true;
+    if (online && online.rankHeld) { rankRelease(); return; }
+    rankMine = true;
+    onlineAct('rematch').then((r) => { rankMine = false; if (!r) a.disabled = false; });
+  }
+  function rankEdit() { closeDialog(); enterEdit('table'); }
+  /* 排行榜开着时换了房主（原房主掉线满一分钟）：「回房间」和右上角的调座位跟着归新房主，领奖台不重放（2026-12-27 刁钻测试第五十九轮）。
+   * 以前接手的人没有「回房间」，改不了规则、加不了机器猫，要刷新才有；原房主回来还留着这两颗，点了才说「只有房主能这么做」 */
+  function rankHost() {
+    const d = els.dialog, acts = !els.mask.hidden && !online.rankHeld && d.classList.contains('zm-rk-dlg') && d.querySelector('.zm-actions');
+    if (!acts) return;
+    const host = isHost(), a = acts.querySelector('[data-again]'), ed = d.querySelector('[data-edit]');
+    if (!host) { if (a) a.remove(); if (ed) ed.remove(); return; }
+    if (!a) rankBackBtn(rankAgain);
+    if (!ed) {
+      const b = document.createElement('button'), t = T('ui.host.edit', '调座位 / 请人离开');
+      b.type = 'button'; b.className = 'zm-icbtn zm-rank-edit is-corner'; b.dataset.edit = ''; b.title = t; b.setAttribute('aria-label', t); b.innerHTML = HOST_IC.swap;
+      b.addEventListener('click', rankEdit);
+      d.prepend(b);
+    }
   }
   /* 两局之间等还在看结算的人（F3b，2026-12-26 照拱猪 12-25「队友正看着复盘，被我一点准备下一局关掉了」）：
    * 房主点「回房间」，以前所有人的排行榜（连同还在放的皇冠彩纸）当场被收掉、换成房间页。现在只有房主自己回去；
@@ -10986,12 +11013,12 @@
     return true;
   }
   // 房主回了房间、我还在结算页：多一颗「回房间」（同房主那颗），点了去房间页；准备 / 取消照旧在这页点
-  function rankBackBtn() {
+  function rankBackBtn(go) {
     const acts = !els.mask.hidden && els.dialog.classList.contains('zm-rk-dlg') && els.dialog.querySelector('.zm-actions');
     if (!acts || acts.querySelector('[data-again]')) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'zm-btn'; b.dataset.again = ''; b.textContent = T('ui.room.backShort', '回房间');
-    b.addEventListener('click', rankRelease);
+    b.addEventListener('click', () => (go || rankRelease)(b));
     const lv = acts.querySelector('[data-leave]');
     if (lv) lv.after(b); else acts.prepend(b);
     if (!fx.reduce()) b.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.8,.4,1)' });
