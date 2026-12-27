@@ -678,7 +678,11 @@
       if (owner() !== o || frozen || choosing) return;
       return apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
     }
-    const kept = isAcct && !sameOwner && !samePig && !ls.get(MV) && await keepGuest(m);
+    /* 两边都没登录、各有进度（浏览器里自己玩过几盘，再从微信换过来、点了「接着玩」；或者在百变小咪那边换了人）：设备号已经是那边的了，本机这份是另一个游客的。
+     * 原来又问一遍「留哪一份」；盘数和余额碰巧一样时不问，直接拿本机这份盖掉那边的，微信里的进度也跟着没了（2026-12-27 刁钻测试第三十二轮）
+     * → 照「游客登录有进度的账号」办：换成那边的，本机这个游客存好、放进「切换账号」清单 */
+    const other = !isAcct && !samePig && !fresh(local) && !fresh(sv.data) && /^d:/.test(m.owner || '') && m.owner !== o ? m.owner.slice(2) : '';
+    const kept = isAcct ? !sameOwner && !samePig && !ls.get(MV) && await keepGuest(m) : other && await keepGuest(m, other);
     if (owner() !== o || frozen || choosing) return;
     if (HAND && isAcct && dirty && !bootClean && !fresh(local) && !sameOwner && summary(local).g === 0) return takeAcct(local, sv, o, kept);
     // 没登录的老玩家存档被清空、没重开页面就又打了几局（一盘没打完）：直接接回原来那份，不问——选错一下老进度就没了（2026-12-26 刁钻测试）
@@ -688,8 +692,8 @@
       return apply(sv.data, gotBack(), { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
     }
     if (kept) {   // 游客号有进度 = 换了个号，弹「已切换账号」（两个号的余额放一起翻没意义）；游客号是空的 = 老玩家在新设备登录，照旧弹「进度回来了」
-      const sw = !fresh(local); setMig('0');
-      return apply(netSince(sv.data, local, o), sw || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) },
+      const sw = !fresh(local); if (isAcct) setMig('0');
+      return apply(isAcct ? netSince(sv.data, local, o) : sv.data, sw || fresh(sv.data) ? null : { k: 'restored', c: sv.sum && sv.sum.c, acct: true }, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) },
         () => { kept(); if (sw) try { sessionStorage.setItem('gzacct.swok', '1'); } catch (_) { /* */ } });
     }
     const more = (to) => { const rd = sameOwner && dirty && roundsOn(to, local); return rd ? Object.assign({}, to, { [STATS]: rd }) : to; };   // 换成服务器那份之前，带上本机没存上去的几局
@@ -701,7 +705,7 @@
       const to = (sameOwner && dirty && !fresh(local) && looksOn(sv.data, local, m.lk)) || sv.data;
       return apply(more(to), !fresh(local) || fresh(sv.data) ? null : isAcct ? { k: 'restored', c: sv.sum && sv.sum.c, acct: true } : gotBack(), { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data), lk: lookOf(sv.data) });
     }
-    if (hashOf(sv.data) === h || (!sameOwner && !isAcct && progKey(sv.data) === progKey(local))) { setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(local), lk: lookOf(sv.data) }); return grants(r.j.grants); }
+    if (hashOf(sv.data) === h || (!sameOwner && !isAcct && progKey(sv.data) === progKey(local) && book(sv.data) === book(local))) { setMeta({ owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(local), lk: lookOf(sv.data) }); return grants(r.j.grants); }
     // 刚注册的号同时在两台设备上打开、都一盘没打、数目也一样（只有新手礼 / 登录礼）：没什么可选的，用服务器那份（2026-12-22 随机换号模拟查出）
     // 同一个拱猪号、流水和战绩一笔不差（同步记录丢了）：本来就是同一份，也不问。只比总数不行：两台手机各打一盘、碰巧都赢 500，数目一样却是两盘（2026-12-26）
     if (isAcct && progKey(local) === progKey(sv.data) && ((samePig && book(local) === book(sv.data)) || (trivial(local) && trivial(sv.data)))) return apply(more(sv.data), null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
@@ -1370,7 +1374,7 @@
     const j = a && a.s === 200 ? a.j : null;
     if (!j || !j.ok || j.same) return false;
     if (j.did && j.did === did()) return false;   // 就是本机自己
-    if (j.did) { ls.set('gs.did.v1', j.did); setMeta({}); return true; }   // 游客：用那边的设备号，sync 会把它的备份拉下来
+    if (j.did) { ls.set('gs.did.v1', j.did); if (empty) setMeta({}); return true; }   // 游客：用那边的设备号，sync 会把它的备份拉下来
     if (j.token && Auth() && Auth().useSession) { const x = await Auth().useSession(j); return !(x && x.error === 'storage_full'); }
     return false;
   }
@@ -1834,8 +1838,8 @@
   // 登录着的随手记进清单（只有号、名字、头像）：以后登录过期了，清单里还认得他
   function note() { const o = owner(); if (user() && o && meta().owner === o && !frozen) { const l = swList(), x = Object.assign({ o }, face()), y = l.find((q) => q.o === o); if (!y || Object.keys(x).some((k) => y[k] !== x[k])) putList(upsert(l, x)); } }
   // 登录前的游客号留进清单：先确认它的进度都存在它自己名下了。返回 null = 留不了；否则是换存档那一刻要一起做的事（见 apply 的 pre）
-  async function keepGuest(m) {
-    const gd = ls.get('gs.did.anon.v1') || '', g = 'd:' + gd;
+  async function keepGuest(m, id) {
+    const gd = id || ls.get('gs.did.anon.v1') || '', g = 'd:' + gd;
     if (!SWON || pendReset || !gd || gd.startsWith('a_') || m.owner !== g) return null;
     for (let i = 0; i < 3; i++) {
       const d = snapshot(), h = hashOf(d), blank = fresh(d);
