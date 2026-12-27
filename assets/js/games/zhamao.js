@@ -2054,10 +2054,13 @@
     wrap.style.cssText = 'left:' + (cx - S / 2) + 'px;top:' + (cy - S / 2) + 'px;width:' + S + 'px;height:' + S + 'px';
     wrap.innerHTML = '<div class="zm-wheel-disc">' + wheelSvg() + '</div><i class="zm-wheel-ptr"><svg viewBox="0 0 22 26" aria-hidden="true"><path d="M11 25 2 4Q11 -1 20 4Z" fill="#b5432f" stroke="#fffdf8" stroke-width="2" stroke-linejoin="round"/></svg></i>';
     els.fly.appendChild(wrap);
+    // 转盘盖住牌堆，底下「剩几张 / 几只炸弹猫」那行却从边上露出半个数（26 只看得见 2）：转盘在的时候先淡掉（2026-12-27 刁钻测试第三十九轮）
+    els.table.classList.add('is-wheel');
+    const off = () => { wrap.remove(); els.table.classList.remove('is-wheel'); };
     const disc = wrap.firstChild, n = R.FLUX_RULES.length, seg = 360 / n;
     snd('flip');
     await wrap.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], { duration: ms(380), easing: 'cubic-bezier(.3,.8,.4,1.2)' }).finished.catch(() => {});
-    if (t !== token) { wrap.remove(); return; }
+    if (t !== token) { off(); return; }
     const sd = spin === -1 || spin === 1 ? spin : dirNow();
     const end = sd === 1 ? -(360 * 4 + idx * seg) : 360 * 4 - idx * seg, dur = ms(2600);   // CSS rotate 正 = 顺时针
     if (rimFxOn()) rimSwirl('#a77bb5', 1, dur, sd);
@@ -2074,17 +2077,17 @@
       };
       requestAnimationFrame(tickF);
     });
-    if (t !== token) { wrap.remove(); return; }
+    if (t !== token) { off(); return; }
     const win = disc.querySelector('.seg[data-k="' + idx + '"]');
     if (win) win.classList.add('is-win');
     snd('ding');
     await wait(ms(800));
-    if (t !== token) { wrap.remove(); return; }
+    if (t !== token) { off(); return; }
     // 缩进牌堆下面的规则位（规则牌还没摆出来时按它会在的位置）
     const el = document.getElementById('zmFlux'), er = el && el.getBoundingClientRect();
     const tx = er ? er.left + er.width / 2 : cx, ty = er ? er.top + er.height / 2 : box.top + box.height / 2 + PU() * 1.11 + 50;
     await wrap.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + (tx - cx) + 'px,' + (ty - (cy)) + 'px) scale(.12)', opacity: 0 }], { duration: ms(380), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.catch(() => {});
-    wrap.remove();
+    off();
   }
   async function animFlux(e, t) {
     const prev = ov ? ov.flux : null;
