@@ -84,11 +84,38 @@
     swapping = true;
     try { return await swap0(o, got); } catch (_) { return 'net'; } finally { swapping = false; }
   }
-  /* 本机摆着的单机局 / 联机房间是谁的：先前退出的人留下的、还没过期的也在这里（各自认主人，别人看不到「继续」「回到房间」）。
-   * 换号时别收进现在这个人的清单里；换过去的正是他，就接着给他（2026-12-26 刁钻测试第二十一轮：退出 → 别人登录 → 再换回来，打到一半的局和房间都没了） */
+  /* 本机摆着的单机局 / 联机房间是谁的：先前退出的人留下的、还没过期的也摆在原处（各自认主人，别人看不到「继续」「回到房间」）。
+   * 换号、后来的人开局 / 进房要占这个位置时，先收进 LEFT，写着是谁的；他登回来再摆上。
+   * 以前换号时一起收进了现在这个人的清单、开局时直接盖掉：两个人轮流用一台手机，前一个人打到一半的局和房间都没了（2026-12-26 刁钻测试第二十一轮） */
+  const LEFT = 'zm.acct.left', SLOT = ['game', 'room'];   // { 'a:账号号': { game, room, at } }，三小时内（局和房间自己半小时就过期）
   const whose = (k) => { const x = J(ls.get(KEEP[k]), null); const w = x && (k === 'room' ? x.who : x.wt && x.wt.who); return /^a:./.test(w || '') ? w : ''; };
-  const left = (o) => { const r = {}; ['game', 'room'].forEach((k) => { const w = whose(k); r[k] = !w || w === o ? ls.get(KEEP[k]) : null; }); return r; };
-  const back = (o, t) => { const r = {}; ['game', 'room'].forEach((k) => { if (!t[k] && whose(k) === o) r[k] = ls.get(KEEP[k]); }); return r; };
+  const leftAll = () => { const l = J(ls.get(LEFT), {}), r = {}; Object.keys(l).forEach((o) => { if (l[o] && Date.now() - l[o].at < 3 * 3600e3) r[o] = l[o]; }); return r; };
+  const putLeft = (l) => { if (Object.keys(l).length) ls.set(LEFT, JSON.stringify(l)); else ls.del(LEFT); };
+  // 摆着的是别人的：收好，腾出位置
+  function stow(k) {
+    const w = whose(k); if (!w || w === owner()) return;
+    const l = leftAll(); l[w] = Object.assign({}, l[w], { [k]: ls.get(KEEP[k]), at: Date.now() });
+    putLeft(l); ls.del(KEEP[k]);
+  }
+  // 收着的 o 的那份，拿出来就不再留着
+  function take(o) { const l = leftAll(), x = l[o] || {}; if (l[o]) { delete l[o]; putLeft(l); } return x; }
+  // 登录着的这个人有收着的局 / 房间：位置空着（或摆着别人的）就给他摆上；他手里已经有更新的，收着的不要了
+  function give() {
+    const o = owner(); if (!o || frozen) return;
+    const x = take(o), y = list().find((z) => z.o === o) || {}, rest = {};
+    let n = 0;
+    SLOT.forEach((k) => {
+      const v = x[k] || y[k]; if (!v) return;
+      stow(k);
+      const at = J(ls.get(KEEP[k]), null), id = k === 'game' && at && at.done, w = (J(v, {}) || {}).wt || {};
+      if (at && !id) { if (whose(k) !== o) rest[k] = v; return; }   // 游客自己打到一半的先留着，打完再摆
+      if (id && (id === w.gid || id === w.tid)) return;   // 就是这一局，已经打完了
+      ls.set(KEEP[k], v); n++;
+    });
+    if (y.game || y.room) putList(upsert(list(), { o, game: null, room: null }));
+    if (rest.game || rest.room) { const l = leftAll(); l[o] = Object.assign(rest, { at: x.at || Date.now() }); putLeft(l); }
+    const T = root.ZhamaoTable; if (n && T && T.resumeCard) T.resumeCard();
+  }
   async function swap0(o, got) {
     const a = A(), me = owner();
     if (!a || !a.swapSession) return 'busy';
@@ -109,10 +136,12 @@
     if (!(await settled())) return 'net';
     // ── 从这里到刷新不再等任何东西 ──
     freeze();
+    SLOT.forEach(stow);
+    const kept = take(o);
     t = list().find((x) => x.o === o) || t;
     let l = list();
-    if (me) l = upsert(l, Object.assign({ o: me, rt: (a.getRefreshToken && a.getRefreshToken()) || '' }, face(), { prof: ls.get(KEEP.prof) }, left(me)));
-    t = Object.assign({}, t, back(o, t));
+    if (me) l = upsert(l, Object.assign({ o: me, rt: (a.getRefreshToken && a.getRefreshToken()) || '' }, face(), { prof: ls.get(KEEP.prof), game: ls.get(KEEP.game), room: ls.get(KEEP.room) }));
+    t = Object.assign({}, t, kept);
     l = upsert(l, { o, rt: '', prof: null, game: null, room: null });   // 换过去以后，凭证在 site.auth 里轮换，这里不留旧的
     putList(l);
     const nick = t.nick || (s.user && s.user.nick) || '';
@@ -159,12 +188,13 @@
     freeze();
     // 另一个百变小咪标签页走的 swapTo 已经收好、摆好了（CUR 已是新的）；只有没人收过才收
     if (/^a:/.test(was) && /^a:/.test(now) && cur !== now) {
-      let t = list().find((x) => x.o === now) || { o: now };
-      t = Object.assign({}, t, back(now, t));
+      SLOT.forEach(stow);   // 上一个人的收好；摆着的正好是现在这个人先前留下的，就不动
+      const own = {}; SLOT.forEach((k) => { if (whose(k) === now) own[k] = ls.get(KEEP[k]); });
+      const t = Object.assign({}, list().find((x) => x.o === now) || { o: now }, take(now), own);
       // 名字头像：zhamao.js 一打开就把共用昵称（已是新账号的）写进了 zm.profile.v1，所以上一个人的以清单里随手记的为准
       const w = list().find((x) => x.o === was) || {}, p0 = J(ls.get(KEEP.prof), {});
       const wasProf = w.nick || w.av ? JSON.stringify(Object.assign({}, p0, { nick: w.nick || p0.nick, avatar: w.av || p0.avatar })) : ls.get(KEEP.prof);
-      let l = upsert(list(), Object.assign({ o: was, prof: wasProf }, left(was)));
+      let l = upsert(list(), { o: was, prof: wasProf, game: own.game ? null : ls.get(KEEP.game), room: own.room ? null : ls.get(KEEP.room) });
       l = upsert(l, { o: now, prof: null, game: null, room: null });
       putList(l);
       const u = user(), nick = t.nick || (u && u.nick) || '';
@@ -564,8 +594,8 @@
       pageO = owner();
     }
     // 本页自己的登录 / 换号（登录框、接着玩的票）：跟着记下，不当成「别处换的」
-    if (a && a.onChange) a.onChange(() => { if (!frozen) pageO = owner(); if (user()) note(); });
-    note();
+    if (a && a.onChange) a.onChange(() => { if (!frozen) pageO = owner(); if (user()) { note(); give(); } });
+    note(); give();
     const w = W();
     if (w && w.onChange && w.who) {
       if (!ls.get(FO)) { const p = J(ls.get(KEEP.prof), {}); ls.set(FO, JSON.stringify({ o: w.who(), n: p.nick || '', a: p.avatar || '' })); }   // 头一次用这一版 / 刚换过号：摆着的就算现在这个人的
@@ -590,5 +620,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  root.ZhamaoSw = { open: () => open(), list, to: swapTo, drop, logout: askOut, lapsed, face: () => syncFace(W() && W().state && W().state()) };
+  root.ZhamaoSw = { open: () => open(), list, to: swapTo, drop, logout: askOut, lapsed, stow, face: () => syncFace(W() && W().state && W().state()) };
 })(window);

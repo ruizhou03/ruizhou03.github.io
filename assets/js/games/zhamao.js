@@ -171,6 +171,7 @@
     if (WAL && WAL.book) WAL.book(game);   // 名次一定下来先记一笔：最后那下动画还没演完就关了网页，下次打开照样结算
     if (game.state.phase === 'over') { game.fin = true; if (at !== 'other') writeJSON(STORE_KEY, { v: VERSION, t: Date.now(), done: gidOf(game.wt) || 1 }); return; }
     if (at === 'other') return;
+    if (!game.kept && window.ZhamaoSw && window.ZhamaoSw.stow) window.ZhamaoSw.stow('game');   // 先前退出的人没打完的局还摆在这里：替他收好再写（zhamao-acct.js LEFT）
     const back = game.pov ? game.state.n - game.pov : 0;   // 观战时桌子是转过的：存回我自己坐在 0 号的样子
     game.kept = Date.now();
     writeJSON(STORE_KEY, { v: VERSION, t: game.kept, state: rotState(game.state, back), bots: rotSeats(game.bots, back), tiers: rotSeats(game.tiers, back), openKits: game.openKits ? Array.from(game.openKits) : [], hl: game.hl || null, wt: game.wt || null });   // 火眼露在牌堆里的那几只也存上
@@ -12656,5 +12657,5 @@
   // 联机的「这步不对」：机器猫的动作取自服务器发下来的事件流（不暂停），发事件序号给服务器，由它找回是第几步（2026-11-20）
   const fbOnline = () => (online && online.st && online.st.game && game && game.online ? { log: online.st.game.log || [], me: online.st.mySeat, loc: locOf, over: !!online.st.game.over } : null);
   const fbSend = (n, why) => (online && NET ? NET.act(online.code, online.token, 'fb', { n, why }).then(() => true, (e) => !!(e && e.status && e.status < 500)) : null);   // 回「发没发出去」：连不上 / 服务器出错 = false（反馈页把发送键变成重试）
-  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, nameDlg: (done) => nameDlg(done), cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
+  window.ZhamaoTable = { act: (a, b) => (online && NET ? NET.act(online.code, online.token, a, b || {}).then((r) => { if (r && r.state) onState(r.state, r._rtt); return r; }, () => null) : null), onlineSt: () => (online && online.st) || null, profile: () => profile, setProfile, nameDlg: (done) => nameDlg(done), cardHtml, backHtml, roleCardHtml, rulesHtml, game: () => game, resumeCard: () => { if (els.cover && !els.cover.hidden) coverResume(); }, meLive: () => meLive(), hold: fbHold, resume: fbResume, canPause: () => canPause(), online: fbOnline, sendFb: fbSend };
 })();

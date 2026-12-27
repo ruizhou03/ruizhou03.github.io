@@ -1721,21 +1721,21 @@
   const LIST = 'gzacct.list', SWAP = 'gzacct.swap', OUT = 'gzacct.out', ROOM = ['gongzhu.online.v1', 'gongzhu.leftRoom.v1'];
   /* 坐着联机房间时退出账号：座位跟着这个账号收起来（OUTROOM），退出后的新游客、别的账号都看不到「回到房间」；两小时内本人登回来再摆上。
    * 以前留在原处，下一个人能坐回上一个人的座位、替他打完（2026-12-26 刁钻测试第二十轮） */
-  const OUTROOM = 'gzacct.outroom';
+  const OUTROOM = 'gzacct.outroom';   // [{ o, room, t }]，每个人一条：两个人轮流用一台手机，后退出的别把先退出的盖掉（第二十一轮）；以前只存一条，没有外面那层 []
+  const outRooms = () => { const r = J(ls.get(OUTROOM), null); return (Array.isArray(r) ? r : [r]).filter((x) => x && x.o && Date.now() - x.t < 2 * 3600e3); };
+  const putOut = (l) => { if (l.length) ls.set(OUTROOM, JSON.stringify(l.slice(-6))); else ls.del(OUTROOM); };
   function roomOut(o) {
     const room = ROOM.map((k) => ls.get(k));
-    if (room.some(Boolean)) ls.set(OUTROOM, JSON.stringify({ o, room, t: Date.now() }));
+    if (room.some(Boolean)) putOut(outRooms().filter((x) => x.o !== o).concat({ o, room, t: Date.now() }));
     ROOM.forEach((k) => ls.del(k));
     const z = J(ls.get('zhamao.online.v1'), null);   // 百变小咪的房间：同一个登录，也记下是他的（zhamao-net.js readSession 认）
     if (z && z.token && (!z.who || z.who === o)) ls.set('zhamao.online.v1', JSON.stringify(Object.assign(z, { who: o, out: 1 })));
   }
   function roomBack() {
-    const r = J(ls.get(OUTROOM), null);
-    if (!r) return;
-    const old = !(Date.now() - r.t < 2 * 3600e3);
-    if (!old && r.o !== owner()) return;
-    ls.del(OUTROOM);
-    if (!old && !ROOM.some((k) => ls.get(k))) ROOM.forEach((k, i) => { if (r.room && r.room[i]) ls.set(k, r.room[i]); });
+    if (!ls.get(OUTROOM)) return;
+    const l = outRooms(), o = owner(), r = o && l.find((x) => x.o === o);
+    putOut(l.filter((x) => x !== r));
+    if (r && !ROOM.some((k) => ls.get(k))) ROOM.forEach((k, i) => { if (r.room && r.room[i]) ls.set(k, r.room[i]); });
   }
   roomBack();
   const SWON = !/[?&]gzsw=0/.test(location.search);

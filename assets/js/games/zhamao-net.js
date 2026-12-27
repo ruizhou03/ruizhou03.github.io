@@ -180,6 +180,7 @@
   }
   function writeSession(s) {
     const was = s ? rawSession() : null, who = (was && was.token === s.token && was.who) || me();
+    if (was && was.token !== s.token && window.ZhamaoSw && ZhamaoSw.stow) ZhamaoSw.stow('room');   // 先前退出的人的房间还摆在这里：替他收好再写（zhamao-acct.js LEFT）
     try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, s, { t: Date.now(), who, out: undefined }))); else localStorage.removeItem(SESSION_KEY); } catch (_) { /* 无痕模式：刷新后就接不回了 */ }
   }
   // 「回到房间」卡上的头像跟着房间记录一起存（2026-12-24）。不动 t：在主页面上看一眼不算还在房间里，半小时照旧从离开那刻算
