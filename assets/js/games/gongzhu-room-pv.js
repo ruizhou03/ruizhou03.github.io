@@ -63,8 +63,6 @@
       join.replaceWith(wrap);
       const { inp } = bindCard(wrap.querySelector('.gzrm-card'), (v) => wrap.querySelectorAll('.gzrm-go, .gzr2-watch').forEach((x) => x.classList.toggle('is-ready', v.length === 4)));
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } });
-      const err = body.querySelector('[data-cv-err]');
-      inp.addEventListener('input', () => { if (err) err.hidden = true; });
     }
     new MutationObserver(() => {
       const body = cover.querySelector('.gzc-sheet[data-kind="online"] .gzc-body');

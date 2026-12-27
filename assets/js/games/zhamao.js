@@ -9128,14 +9128,26 @@
         sheetMask.hidden = true; sheetMask._closing = false; sheetMask.style.pointerEvents = ''; clearSheetFx();
       });
   }
+  /* 单子贴着屏幕底，里面换内容 / 多一行字，顶边会一帧里跳到新位置（开局单 ⇄ 规则页一下差 240px，2026-12-27 刁钻测试第五十八轮）。
+   * 变高：整张从旧高度滑上来；变矮：底下先垫着旧高度，再收下去。change 里换内容 */
+  let sheetSizeFx = null;
+  function sheetSize(sh, change) {
+    if (fx.reduce() || !sh.getClientRects().length) { change(); return; }
+    const y = sh.getBoundingClientRect().top;
+    if (sheetSizeFx) sheetSizeFx.cancel();
+    change();
+    const d = sh.getBoundingClientRect().top - y, pb = parseFloat(getComputedStyle(sh).paddingBottom) || 0;
+    if (Math.abs(d) < 2) return;
+    sheetSizeFx = sh.animate(d > 0 ? [{ paddingBottom: pb + d + 'px' }, { paddingBottom: pb + 'px' }] : [{ transform: 'translateY(' + -d + 'px)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,.8,.4,1)' });
+  }
   /* 单机开局单 ⇄ 规则页（2026-11-26）：同一张单，内容左右滑着换；quiet = 打开开局单时悄悄复位，不放动画不出声 */
   function soloRulePage(on, quiet) {
     const sec = sheets.solo, pg = $('zmSoloRulePg');
     if (!sec || !pg || (!on && pg.hidden)) return;
     if (on) { pg.innerHTML = rulePageHtml(modeName(curMode()) + ' · ' + T('ui.rules.edit', '规则'), settings.rules, settings.turnSec, true, true); bindRulePage(pg, soloRuleIO(() => soloRulePage(false))); }
-    sec.classList.toggle('is-rulepg', on);
-    pg.hidden = !on;
-    if (quiet) return;
+    const swap = () => { sec.classList.toggle('is-rulepg', on); pg.hidden = !on; };
+    if (quiet) { swap(); return; }
+    sheetSize(sec, swap);
     snd('tap');
     if (fx.reduce()) return;
     sec.querySelectorAll(on ? '.zr-page' : '.zm-solo-pick, [data-cover="start"]').forEach((el) => el.animate([{ opacity: 0, transform: 'translateX(' + (on ? 28 : -28) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.25,1)' }));
@@ -11784,12 +11796,12 @@
   function onlineFail(e) {
     const err = $('zmOnlineErr');
     if (e && (e.error === 'room_not_found' || e.status === 404)) {
-      err.hidden = true; joinGone(true);
+      sheetSize(sheets.online, () => { err.hidden = true; }); joinGone(true);
       sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = false; });
       return;
     }
     joinGone(false);
-    err.textContent = NET.message(e); err.hidden = false;
+    sheetSize(sheets.online, () => { err.textContent = NET.message(e); err.hidden = false; });
     sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = false; });
   }
   const onlineLock = () => sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = true; });
@@ -12718,7 +12730,7 @@
     joinGone(false);
     const inp = e.target;
     if (!/^\d{0,4}$/.test(inp.value)) inp.value = NET && NET.roomCode ? NET.roomCode(inp.value) : inp.value.replace(/\D/g, '').slice(0, 4);   // 贴「房间号 1234」、整条邀请链接、全角数字都认（框不写 maxlength：会先被截成「房间号 1」）
-    $('zmOnlineErr').hidden = true;
+    if (!$('zmOnlineErr').hidden) sheetSize(sheets.online, () => { $('zmOnlineErr').hidden = true; });
     joinReady();
   });
   $('zmJoinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') onlineJoin('play'); });
