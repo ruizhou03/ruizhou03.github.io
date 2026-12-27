@@ -10108,10 +10108,18 @@
     snd('flip');
   }
   // 观战时点一家：坐到他身后（出局的人点自己头像回到自己座位）
-  function onlineView(srvSeat) {
-    if (!online || online.viewing) return;
-    online.viewing = true;
-    onlineAct('view', { seat: srvSeat }).finally(() => { if (online) online.viewing = false; });
+  function onlineView(srvSeat, own) {   // own = 他出局了，页面自己换一家看（不是人点的）
+    const my = online;
+    if (!my) return;
+    // 上一次还没换过去又点了一家：记着，换完接着换，最后点的算数（2026-12-27 刁钻测试第五十七轮）
+    if (my.viewing) { if (!own) my.viewWant = srvSeat; return; }
+    my.viewing = true;
+    onlineAct('view', { seat: srvSeat }).finally(() => {
+      my.viewing = false;
+      const want = my.viewWant;
+      my.viewWant = null;
+      if (online === my && want != null && game && game.online && online.base !== want) onlineView(want);
+    });
   }
   // 看不到被看那家的手牌时，手牌那一栏写一句为什么
   function watchNote() {
@@ -10467,15 +10475,15 @@
       // 组队：先坐到自己还活着的队友身后（出局的人能看队友的牌）
       const tm = g.st.teams, mine0 = online.st.mySeat >= 0 ? online.st.mySeat : online.base;
       const pick = tm ? Array.from({ length: online.n - 1 }, (_, k) => (online.base + k + 1) % online.n).find((j) => g.st.alive[j] && tm[j] === tm[mine0]) : undefined;
-      if (pick != null) onlineView(pick);
-      else for (let k = 1; k < online.n; k++) { const j = (online.base + k) % online.n; if (g.st.alive[j]) { onlineView(j); break; } }
+      if (pick != null) onlineView(pick, true);
+      else for (let k = 1; k < online.n; k++) { const j = (online.base + k) % online.n; if (g.st.alive[j]) { onlineView(j, true); break; } }
     }
     // 组队：我刚出局（还坐在自己的空座位上）→ 这局第一次自动坐到还活着的队友身后（出局的人能看队友的牌）；之后想换人照常点小头像
     if (!game.spectator && g.st.teams && online.st.mySeat >= 0 && online.base === online.st.mySeat && g.st.alive && !g.st.alive[online.st.mySeat] && game.mateAuto !== g.matchNo) {
       game.mateAuto = g.matchNo;
       const tm = g.st.teams, me0 = online.st.mySeat;
       const pick = Array.from({ length: online.n - 1 }, (_, k) => (me0 + k + 1) % online.n).find((j) => g.st.alive[j] && tm[j] === tm[me0]);
-      if (pick != null) onlineView(pick);
+      if (pick != null) onlineView(pick, true);
     }
     guideOnline();   // 实战里的引导：只盖一层，不拦下面的流程
     const mine = !!g.myCall && !autopilot && !game.spectator;
