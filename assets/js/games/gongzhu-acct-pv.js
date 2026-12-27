@@ -1262,8 +1262,11 @@
     if (!o) return;
     if (ck) { const l = J(ls.get(HT), {}); if (l.o === o && within(l.at, 864e5) && /(?:^|;\s*)gzx=/.test(document.cookie)) return; }
     const t = await ticket(ck).catch(() => '');
+    // 票没要到（没网、同一个 Wi-Fi 人太多被挡、服务器重启）：过十来秒再要，别等两分半。地址里没有票时点「在浏览器打开」，老玩家到那边就是新手号（2026-12-27 刁钻测试第三十轮）
+    if (!t && !ck) { urlAt = 0; if (urlN++ < 6) setTimeout(keepTicket, 12000); }
     if (!t || loggingOut || owner() !== o) return;   // 等票时登录 / 退出了：这张票是旧身份的，不要
     if (!ck) {
+      urlN = 0;
       const u = new root.URL(location.href); u.searchParams.set(HX, t);
       try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
       urlAt = Date.now(); urlO = o;
@@ -1275,7 +1278,7 @@
   /* 2026-12-22 用户：微信里已经登录 / 玩过，点「在浏览器打开」再加到桌面，不能变成另一个号。
    * 原来只有打开过「放到桌面」步骤才带票，玩家自己点右上角「在浏览器打开」就断了 → 微信里只要有进度，地址栏一直带着一张没过期的票
    * 同日用户：别人拿到链接冒名怎么办 → 票只有 5 分钟、换了网络服务器一律不认（只能正常登录），这里 2 分半换一张 */
-  let urlAt = 0, urlO = '';
+  let urlAt = 0, urlO = '', urlN = 0;
   function keepTicket() {
     if (!HAND || document.hidden || loggingOut || frozen || choosing) return;
     const o = owner();

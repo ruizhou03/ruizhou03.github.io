@@ -349,8 +349,12 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
    * 先盖一层「正在准备牌桌」等它（最多 12 秒），好了再替玩家把那一下点下去；主菜单 ↔ 联机二级菜单之间来回不拦（还是那几个字） */
   var fontsOk = !window.GZ_FAST, fontsStarted = false, waiter = null, replay = false;
   var fontsCb = [];
+  // 名字里自带字体没有的字，从自己站上一小份一小份补（name-font.js）：等自带的到齐了再登记
+  var nameFont = function () { var s = document.createElement('script'); s.src = '/assets/js/games-shell/name-font.js?v={{ site.time | date: '%s' }}'; s.setAttribute('data-font', 'GZ Serif'); document.head.appendChild(s); };
+  if (fontsOk) window.addEventListener('load', nameFont);
   var fontsDone = function () {
     fontsOk = true;
+    nameFont();
     fontsCb.splice(0).forEach(function (f) { f(); });
     if (waiter) { var w = waiter; waiter = null; clearTimeout(w.timer); w.el.remove(); replay = true; try { w.btn.click(); } finally { replay = false; } }
   };

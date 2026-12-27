@@ -136,7 +136,10 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
   window.addEventListener('load', function () { document.fonts.forEach(again); });
 })();
 </script>
-<!-- 后备：玩家自己打的字（昵称、聊天）不在自带字表里时，逐字退回系统宋体 / 思源宋体 CDN（按字形分片懒加载） -->
+<!-- 玩家自己打的字（昵称、聊天）不在自带字表里时，从自己站上一小份一小份补（name-font.js，2026-12-27 刁钻测试）；那里也没有的，再退回系统宋体 / 思源宋体 CDN -->
+<script>
+window.addEventListener('load', function () { var s = document.createElement('script'); s.src = '/assets/js/games-shell/name-font.js?v={{ site.time | date: '%s' }}'; s.setAttribute('data-font', 'ZM Serif'); document.head.appendChild(s); });
+</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/400.css"></noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css"></noscript>
