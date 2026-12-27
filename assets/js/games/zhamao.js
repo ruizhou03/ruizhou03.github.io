@@ -10208,6 +10208,7 @@
       const pg = prev && prev.game;
       const calm = pg && pg.seq === g.seq && pg.myCall === g.myCall && pg.deadline === g.deadline && pg.over === g.over && String(pg.auto) === String(g.auto);
       if (calm) { for (let l = 0; l < online.n; l++) renderSeat(l); return; }   // 观战的人进出 / 有人上下线 / 房主禁言这类：牌局本身没动
+      if (pg && pg.paused && g.paused) for (let l = 0; l < online.n; l++) renderSeat(l);   // 暂停着开 / 关托管：onlineIdle 这时不画，头像下的「托管」要自己补（2026-12-27 刁钻测试第六十一轮）
       if (!online.playing && !busyLocal()) onlineIdle();
       return;
     }
