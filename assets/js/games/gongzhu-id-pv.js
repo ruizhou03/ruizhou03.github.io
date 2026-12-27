@@ -377,7 +377,7 @@
     const A = root.GongzhuAcct;
     opening = true;
     try { if (A && A.login) A.login(true); else if (Auth() && Auth().openLogin) Auth().openLogin(); } finally { opening = false; }
-    setTimeout(() => tuneBox(tab), 0);
+    tuneBox(tab);   // 当场换好再露出来：晚一拍的话，会先闪一下只有邮箱的「注册 / 登录账号」（2026-12-27 刁钻测试第五十八轮）
   }
   /* 设置密码对所有人放出后（PW_LIVE）：别处打开的登录框（开局「已有账号登录」、打完几盘提醒登录等，gongzhu-acct-pv.js login()）
    * 也加上「拱猪号 / 邮箱」两栏，默认停在邮箱、标题不改（新人照旧注册）；从这里 login('id') 打开的停在拱猪号 */
@@ -385,7 +385,7 @@
     const A = root.GongzhuAcct;
     if (!PW || !A || !A.login || A.login.__gzid) return;
     const f = A.login;
-    A.login = function () { if (!opening && arguments[0] !== true && back()) return; const r = f.apply(this, arguments); if (!opening) { mode = 'in'; setTimeout(() => tuneBox('mail'), 0); } return r; };
+    A.login = function () { if (!opening && arguments[0] !== true && back()) return; const r = f.apply(this, arguments); if (!opening) { mode = 'in'; tuneBox('mail'); } return r; };
     A.login.__gzid = 1;
   }
   function tuneBox(tab, keepTitle) {

@@ -7494,7 +7494,9 @@
     for (const id of s.discard) { const k = R.KIND_OF[id]; if (k !== R.BOOM) (by[k] = by[k] || []).push(id); }
     const kinds = R.KINDS.filter((k) => by[k]);
     // 只列有哪几种（只能拿一张，每种有几张不重要）
-    openStage('<h2>' + T('ui.pick.title', '从弃牌堆捡一张') + '</h2>' +
+    // 限时：别的几张选牌弹窗都有倒计时，就这张没有，头像上的红环又被它盖住（2026-12-27 刁钻测试第六十七轮）。没有键可以装，用标题下那条细线
+    const limit = dlgLimit();
+    openStage('<h2>' + T('ui.pick.title', '从弃牌堆捡一张') + '</h2>' + (limit ? '<div class="zm-dlg-timer" aria-hidden="true"><i></i></div>' : '') +
       '<div class="zm-grid" data-stagger>' + kinds.map((k) => '<button type="button" data-k="' + k + '">' + cardHtml(k) + '</button>').join('') + '</div>', (d) => {
       d.classList.add('is-cards');
       // 只绑按钮本身（2026-11-27 用户：五猫捡牌冒「这一步现在不能这么走」）——以前 [data-k] 连按钮里那张牌也选中了，点一下发两次，第二次被服务器拒
@@ -7507,6 +7509,11 @@
         closeDialog();
         apply(0, { type: 'pick', card: id });
       }));
+      if (limit) {
+        const my = token, bar = d.querySelector('.zm-dlg-timer');
+        bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
+        setTimeout(() => { if (my === token && !done && bar.isConnected) bar.classList.add('is-hurry'); }, Math.max(0, limit - HURRY_MS));
+      }
     });
   }
 
@@ -9136,14 +9143,26 @@
         sheetMask.hidden = true; sheetMask._closing = false; sheetMask.style.pointerEvents = ''; clearSheetFx();
       });
   }
+  /* 单子贴着屏幕底，里面换内容 / 多一行字，顶边会一帧里跳到新位置（开局单 ⇄ 规则页一下差 240px，2026-12-27 刁钻测试第五十八轮）。
+   * 变高：整张从旧高度滑上来；变矮：底下先垫着旧高度，再收下去。change 里换内容 */
+  let sheetSizeFx = null;
+  function sheetSize(sh, change) {
+    if (fx.reduce() || !sh.getClientRects().length) { change(); return; }
+    const y = sh.getBoundingClientRect().top;
+    if (sheetSizeFx) sheetSizeFx.cancel();
+    change();
+    const d = sh.getBoundingClientRect().top - y, pb = parseFloat(getComputedStyle(sh).paddingBottom) || 0;
+    if (Math.abs(d) < 2) return;
+    sheetSizeFx = sh.animate(d > 0 ? [{ paddingBottom: pb + d + 'px' }, { paddingBottom: pb + 'px' }] : [{ transform: 'translateY(' + -d + 'px)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,.8,.4,1)' });
+  }
   /* 单机开局单 ⇄ 规则页（2026-11-26）：同一张单，内容左右滑着换；quiet = 打开开局单时悄悄复位，不放动画不出声 */
   function soloRulePage(on, quiet) {
     const sec = sheets.solo, pg = $('zmSoloRulePg');
     if (!sec || !pg || (!on && pg.hidden)) return;
     if (on) { pg.innerHTML = rulePageHtml(modeName(curMode()) + ' · ' + T('ui.rules.edit', '规则'), settings.rules, settings.turnSec, true, true); bindRulePage(pg, soloRuleIO(() => soloRulePage(false))); }
-    sec.classList.toggle('is-rulepg', on);
-    pg.hidden = !on;
-    if (quiet) return;
+    const swap = () => { sec.classList.toggle('is-rulepg', on); pg.hidden = !on; };
+    if (quiet) { swap(); return; }
+    sheetSize(sec, swap);
     snd('tap');
     if (fx.reduce()) return;
     sec.querySelectorAll(on ? '.zr-page' : '.zm-solo-pick, [data-cover="start"]').forEach((el) => el.animate([{ opacity: 0, transform: 'translateX(' + (on ? 28 : -28) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.25,1)' }));
@@ -11792,12 +11811,12 @@
   function onlineFail(e) {
     const err = $('zmOnlineErr');
     if (e && (e.error === 'room_not_found' || e.status === 404)) {
-      err.hidden = true; joinGone(true);
+      sheetSize(sheets.online, () => { err.hidden = true; }); joinGone(true);
       sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = false; });
       return;
     }
     joinGone(false);
-    err.textContent = NET.message(e); err.hidden = false;
+    sheetSize(sheets.online, () => { err.textContent = NET.message(e); err.hidden = false; });
     sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = false; });
   }
   const onlineLock = () => sheets.online.querySelectorAll('button').forEach((x) => { x.disabled = true; });
@@ -12365,7 +12384,8 @@
    * 免得「移走」「请他离开」按老座位发出去，点了什么都不发生，或者落到后来坐那儿的人头上 */
   let seatDlg = null;
   function dlgOn(d, p, again) { d.classList.add('is-pdlg'); seatDlg = { id: p.id, seat: p.seat, bot: !!p.isAi, nick: p.nick, again, st: again ? personSt(p) : '' }; }
-  const personSt = (p) => { const g = online && online.st && online.st.game; return [p.online ? 1 : 0, p.muted ? 1 : 0, g && !g.over && g.auto && g.auto[p.seat] ? 1 : 0].join(); };   // 弹窗上写着的那几样：掉线 / 禁言 / 托管
+  const personSt = (p) => { const g = online && online.st && online.st.game; return [p.online ? 1 : 0, p.muted ? 1 : 0, g && !g.over && g.auto && g.auto[p.seat] ? 1 : 0, personIn(p) ? 1 : 0].join(); };   // 弹窗上写着的那几样：掉线 / 禁言 / 托管 / 还在不在场
+  const personIn = (p) => { const g = online && online.st && online.st.game; return !!(g && !g.over && g.st && g.st.alive && g.st.alive[p.seat]); };
   function dlgFollow(st) {
     // 掉线久了房主交给了别人、我这儿还开着只有房主能用的弹窗（锁屏前打开的）：收掉，不让人点下去才说「只有房主能这么做」（2026-12-27 刁钻测试第五十八轮）
     if (st.hostId !== st.me && !els.mask.hidden && els.dialog.matches('.is-pdlg, .is-hostdlg')) { seatDlg = null; closeDialog(); return; }
@@ -12399,7 +12419,7 @@
       icBtn('data-mute', p.muted ? HOST_IC.unmute : HOST_IC.mute, p.muted ? T('ui.host.unmute', '解除禁言') : T('ui.host.mute', '禁言')) +
       icBtn('data-kick', HOST_IC.kick, T('ui.host.kick', '请他离开')) +
       '</div><div class="zm-actions"><button type="button" class="zm-btn zm-btn-primary" data-ok data-focus>' + T('ui.ok', '好') + '</button></div>', (d) => {
-      dlgOn(d, p, (q) => hostPersonMenu(q, o));
+      dlgOn(d, p, (q) => hostPersonMenu(q, personIn(q) ? o : Object.assign({}, o, { view: null })));   // 开着时他出局了：「坐他身后看」「让他托管」一起收掉（2026-12-27 刁钻测试第六十五轮）
       d.querySelector('[data-ok]').addEventListener('click', closeDialog);
       const vb = d.querySelector('[data-view]');
       if (vb) vb.addEventListener('click', () => { closeDialog(); o.view(); });
@@ -12726,7 +12746,7 @@
     joinGone(false);
     const inp = e.target;
     if (!/^\d{0,4}$/.test(inp.value)) inp.value = NET && NET.roomCode ? NET.roomCode(inp.value) : inp.value.replace(/\D/g, '').slice(0, 4);   // 贴「房间号 1234」、整条邀请链接、全角数字都认（框不写 maxlength：会先被截成「房间号 1」）
-    $('zmOnlineErr').hidden = true;
+    if (!$('zmOnlineErr').hidden) sheetSize(sheets.online, () => { $('zmOnlineErr').hidden = true; });
     joinReady();
   });
   $('zmJoinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') onlineJoin('play'); });

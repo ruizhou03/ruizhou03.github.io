@@ -8503,10 +8503,11 @@
   // 宽限由服务器按网络给、随视图下发 game.grace，老后端没有这个字段 = 3 秒）
   function remainMs(gv) {
     if (!gv.deadline) return 0;
-    const grace = gv.phase === 'playing' ? (gv.grace > 0 ? gv.grace : 3000) : 0;
+    // 明牌也要留这一截（2026-12-27 第六十七轮刁钻测试）：以前圈走完就是服务器到点，踩着最后半秒点「明牌」、路上晚一点就白点了；明牌一律 15 秒
+    const ex = gv.phase === 'expose', grace = gv.phase === 'playing' || ex ? (gv.grace > 0 ? gv.grace : 3000) : 0;
     const now = gv.paused && gv.pausedAt ? gv.pausedAt : srvNow();   // 暂停中：钟停在暂停那一刻
     const left = gv.deadline - now - grace;
-    return Math.min(Math.max(left, 0), Math.max(gv.turnSec, 15) * 1000);
+    return Math.min(Math.max(left, 0), ex ? EXPOSE_MS : Math.max(gv.turnSec, 15) * 1000);
   }
 
   function onlinePlaySelected() {

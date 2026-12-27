@@ -376,18 +376,31 @@
     }
     function bindOnline(root) {
       const code = root.querySelector('[data-cv-code]');
-      code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, '').slice(0, 4); root.querySelector('[data-cv-err]').hidden = true; });
+      code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, '').slice(0, 4); });
       code.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); join(root, 'play'); } });
+    }
+    // 单子贴着屏幕底，多 / 少一行红字时顶边会猛地一跳：变高就从旧高度滑上来，变矮就先垫着旧高度再收下去（2026-12-27 刁钻测试第五十八轮）
+    let sizeFx = null;
+    function sayErr(root, msg) {
+      const err = root.querySelector('[data-cv-err]'), sh = err.closest('.gzc-sheet');
+      const put = () => { if (msg) err.textContent = msg; err.hidden = !msg; };
+      if (!sh || err.hidden === !msg || reduce()) { put(); return; }
+      const y = sh.getBoundingClientRect().top;
+      if (sizeFx) sizeFx.cancel();
+      put();
+      const d = sh.getBoundingClientRect().top - y, pb = parseFloat(getComputedStyle(sh).paddingBottom) || 0;
+      if (Math.abs(d) < 2) return;
+      sizeFx = sh.animate(d > 0 ? [{ paddingBottom: pb + d + 'px' }, { paddingBottom: pb + 'px' }] : [{ transform: 'translateY(' + -d + 'px)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,.8,.4,1)' });
     }
     let joining = false;
     async function join(root, mode) {
       if (joining) return;
-      const code = root.querySelector('[data-cv-code]'), err = root.querySelector('[data-cv-err]');
+      const code = root.querySelector('[data-cv-code]');
       const c = code.value.trim();
-      if (!/^\d{4}$/.test(c)) { err.textContent = '房号是 4 位数字'; err.hidden = false; code.focus(); return; }
+      if (!/^\d{4}$/.test(c)) { sayErr(root, '房号是 4 位数字'); code.focus(); return; }
       joining = true;
       try { await A.joinByCode(c, mode); }
-      catch (e) { const msg = e && e.error === 'tutorial' ? '先打完或跳过教程，再开联机' : A.formErr ? A.formErr(e) : A.NET.message(e); err.textContent = msg || ''; err.hidden = !msg; }
+      catch (e) { const msg = e && e.error === 'tutorial' ? '先打完或跳过教程，再开联机' : A.formErr ? A.formErr(e) : A.NET.message(e); sayErr(root, msg); }
       finally { joining = false; }
     }
 
@@ -478,6 +491,7 @@
         cover.appendChild(mask);
         sheet = mask.firstElementChild;
         mask.addEventListener('click', (e) => { if (e.target === mask) closeSheet(); });
+        sheet.addEventListener('input', () => { if (sheet.querySelector('[data-cv-err]')) sayErr(sheet, ''); });   // 一改房号，红字就收掉
         dragToClose(sheet);
       }
       sheetGen++;

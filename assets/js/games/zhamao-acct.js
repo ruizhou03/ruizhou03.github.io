@@ -170,6 +170,9 @@
     const d = anon() || did(); if (!user() || frozen || /^a_/.test(d)) return;
     if (!apart(d, owner())) {   // 已经并进这个账号：清单里他那一行、存着的档案都不算数了。不去掉的话，再点别的账号时会当成还在，多出一个空的「小号」（2026-12-27 刁钻测试第三十五轮）
       setInto(d, owner());
+      /* 他当游客打完、还没报上去的局：金币已经并进这个账号，奖励也归它。不写上的话，没补成就退出、再登录另一个账号，奖励跑到那个账号去了（2026-12-27 刁钻测试第三十八轮） */
+      const pl = J(ls.get('zm.wallet.pending'), []);
+      if (Array.isArray(pl) && pl.some((x) => x && x.who === 'd:' + d)) { pl.forEach((x) => { if (x && x.who === 'd:' + d) x.who = owner(); }); ls.set('zm.wallet.pending', JSON.stringify(pl)); }
       if ((J(ls.get('zm.wprof.v1'), null) || {}).who === 'd:' + d) ls.del('zm.wprof.v1');
       if (J(ls.get(LIST), []).some((x) => x && x.o === 'd:' + d)) putList(list());
       return;

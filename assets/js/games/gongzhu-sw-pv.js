@@ -72,8 +72,8 @@
   const face = (id) => { const G = window.GongzhuAvatars; return (id && G && G.svg && G.svg(id)) || '我'; };
   const busyNote = () => { if (window.GZ_NOTICE) window.GZ_NOTICE({ kind: 'net', title: '网络不可用', note: '请稍后再试' }); };
   const layer = (html, cls) => { const m = document.createElement('div'); m.className = 'gzmp-mask is-solo ' + (cls || ''); m.innerHTML = html; document.body.appendChild(m); return m; };
-  let box = null;   // 开着的清单
-  const shut = () => { if (box) { box.remove(); box = null; } };
+  let box = null, wasH = 0;   // 开着的清单；wasH：刚收掉那张多高
+  const shut = () => { if (box) { wasH = q('.gzsw-card', box).offsetHeight; box.remove(); box = null; } };
 
   function rows(ed) {
     const l = A().list();
@@ -128,7 +128,14 @@
    * again = 菜单里的「重新登录」：登录掉了、还是同一个账号，走平常的登录，本机这份接着用 */
   function signIn(x, again) {
     const G = window.GongzhuId, S = window.GongzhuAcct, on = !!(window.SiteAuth && window.SiteAuth.isLoggedIn()), swap = !again && (on || !!x);
+    const h = wasH; wasH = 0;
     if (G && G.login) G.login('id', true); else S.login(true);
+    // 登录框接着清单那么高露出来，再长到自己的高度（长的那段是 gongzhu-acct-pv.js 的 ResizeObserver），别一下子大一圈（2026-12-27 刁钻测试第五十八轮）
+    const c = h && q('#sa-overlay .sa-card');
+    if (c && c.offsetHeight > h) {
+      c.style.height = h + 'px'; c.style.overflow = 'hidden';
+      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.height = c.style.overflow = ''; }));
+    }
     if (!swap && !again) return;
     if (swap) A().login({
       start: (o, u) => { const ov = q('#sa-overlay'); if (ov) ov.classList.remove('open'); open(); const b = [...box.querySelectorAll('[data-o]')].find((y) => y.dataset.o === o) || q('.is-add', box); spin(b); },

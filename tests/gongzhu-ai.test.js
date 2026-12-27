@@ -328,3 +328,23 @@ test('normal bots throw ♠A / ♠K in the first spade trick when someone else h
   assert.equal(make('normal', 2, [3, 5, 8, 11].concat(low)), 11, '只有 K：扔 K');
   assert.equal(make('teamNormal', 1, [3, 5, 11, 12].concat(low)), 12, '组队：对方明的猪，照扔');
 });
+
+test('teamNormal gives the doubler to a partner who has (almost) every heart, and keeps it from an opponent who does', () => {
+  const hearts = [...Array(13).keys()].map((k) => 13 + k), D = R.DOUBLER;
+  // 剩三轮：3 号位领 ♦3，0 号位压 ♦A，1 号位跟 ♦8，轮到 2 号位（没有方块）。owner = 0 时红桃都在队友手里吃着；让 1 号位赢就换成对方
+  const make = (taker, mine, extra) => {
+    const win = 38, hands = [[win, 1, 2], [34, 3, 4], mine.slice(), [28, 5, 6]];
+    if (taker === 1) { hands[0][0] = 34; hands[1][0] = win; }
+    const r = R.createRound(hands, 3, 28, R.normalizeRules({}));
+    for (let c = 0; c < 52; c++) if (!hands.some((h) => h.includes(c))) r.played[c] = 1;
+    r.trickNo = 10; r.mustLead = -1;
+    r.captured = [[], [], [], []];
+    r.captured[taker] = hearts.concat(extra || []);
+    R.playCard(r, 3, 28); R.playCard(r, 0, hands[0][0] === win ? win : 34); R.playCard(r, 1, hands[1].includes(win) ? win : 34);
+    return AI.policyForTier('teamNormal')(r, 2, R.makeRng(1));
+  };
+  assert.equal(make(0, [D, 49, 40]), D, '队友收齐了红桃：变压器给他');
+  assert.equal(make(0, [D, 49, 40], [R.PIG]), D, '吃了猪也还是正分：照给');
+  assert.equal(make(0, [R.PIG, 49, 40], [R.SHEEP, D]), R.PIG, '红桃、羊、变压器都在队友那：连猪一起给，凑成大满贯');
+  assert.notEqual(make(1, [D, 49, 40]), D, '对方收齐了红桃：变压器不给他');
+});
