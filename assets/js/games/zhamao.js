@@ -11731,7 +11731,7 @@
   /* 点房间链接直接坐进房间（F2，2026-12-26 照拱猪 bootDirect）：以前是弹「加入」单子、房号填好，还得再点一下「加入」。
    * 现在进度条跑完就直接入座：用这台设备的名字头像（登录了就记到账号的钱包）；坐满了 / 这一局正打着，服务器让我先观战，落一句墨字说明；
    * 名字在房间里撞了服务器自己换一个。只有一种情况先问：我还坐在另一个房间、那边一局正打着——这时停在「加入」单子上让我自己点（点了才丢下那边）。
-   * 房间散了：回主页面，落一句「房间 NNNN 已经散了」。别的没进去：停在「加入」单子上，号填好、写上原因 */
+   * 房间散了：回主页面，弹一张「房间 NNNN 已经散了」的卡（原来顶上一行小字两秒就没，看见的人只知道自己莫名其妙停在主页面，2026-12-27 刁钻测试第五十五轮，照拱猪）。别的没进去：停在「加入」单子上，号填好、写上原因 */
   async function bootDirect(code, sess) {
     const sleep = (t) => new Promise((r) => setTimeout(r, t));
     const drop = () => { try { const u = new URL(location.href); if (!u.searchParams.has('room')) return; u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); } catch (_) { /* */ } };
@@ -11749,7 +11749,7 @@
       startOnline(res.state, res.token);
       if (res.fellBack) watchDialog(res.fellBack);
     } catch (e) {
-      if (e && e.error === 'room_not_found') { drop(); toast(T('net.err.inviteGone', '房间 {code} 已经散了', { code })); return; }
+      if (e && e.error === 'room_not_found') { drop(); netCard('link', T('net.err.inviteGone', '房间 {code} 已经散了', { code })); return; }
       ask(e);
     }
   }
@@ -12839,7 +12839,7 @@
       if (invite && NET && !online && NET.state) {
         await Promise.race([NET.state(invite, 'x', 0).then(() => null, (e) => { if (e && e.error === 'room_not_found') inviteGone = true; }), sleep(4000)]);
       }
-      if (invite && inviteGone && !online) toast('房间 ' + invite + ' 已经散了');
+      if (invite && inviteGone && !online) netCard('link', '房间 ' + invite + ' 已经散了');
       else if (invite && NET && !online) showOnlineEntry(invite);
       else if (roomParam && !invite && NET && !online) netCard('link', T('net.err.badLink', '房间链接不完整，请好友重发'));
       else if (go === 'online' && NET && !online) showOnlineEntry();   // 刚才点了「联机」、因为网页过期刷新了一下：接着打开那张单子
