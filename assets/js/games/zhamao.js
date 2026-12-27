@@ -3395,6 +3395,23 @@
     if (game.online) return onlineRemain();
     return turnSec() > 0 ? turnSec() * 1000 : 0;
   }
+  /* 弹窗里的倒计时：bar = 那条线，live() = 弹窗还在、还没选，hurry() = 只剩最后几秒，end() = 到点。
+   * 单机切到别处时停住，回来接着剩下的时间走：以前是一个到点就响的计时器，弹窗开着又不会停到暂停页，
+   * 接个电话回来，炸弹猫已经替我随机塞了，机器猫还接着往下打（2026-12-27 刁钻测试第六十轮）。联机只有房主暂停才停 */
+  function dlgClock(limit, bar, live, hurry, end) {
+    const my = token, line = bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
+    let left = limit, at = performance.now(), hot = false;
+    const id = setInterval(() => {
+      if (my !== token || !game || !live()) { clearInterval(id); return; }
+      const t = performance.now(), dt = t - at, halt = game.online ? !!(online && online.pausedAt) : document.hidden;
+      at = t;
+      if (!halt) left -= game.online ? dt : Math.min(dt, 1000);   // 一下子隔了好久：手机把页面冻住了，不算
+      if ((line.playState === 'paused') !== halt) { if (halt) line.pause(); else line.play(); }
+      if (Math.abs(limit - left - line.currentTime) > 200) line.currentTime = Math.min(limit, limit - left);
+      if (!hot && left <= HURRY_MS) { hot = true; bar.classList.add('is-hurry'); if (hurry) hurry(); }
+      if (left <= 0) { clearInterval(id); end(); }
+    }, 100);
+  }
 
   /* ───── 流程 ───── */
   const turboK = () => (game && game.turbo ? 5 : 1);
@@ -3426,6 +3443,7 @@
     if (game.favorPre != null && s.phase !== 'react' && s.phase !== 'give') { game.favorPre = null; selected = []; }   // 索要合一：索要被别人作废了，挑好的那张作罢
     if (catchUp()) return;
     save();
+    if (document.hidden && canPause() && els.mask.hidden) { pauseGame(); return; }   // 发牌、或弹窗开着的时候切出去的，那一刻停不下来：走到下一步再停，别趁人不在一路打下去（2026-12-27 刁钻测试第六十轮）
     clearReactTimer();
     reactOpen = false;
     release();
@@ -4810,10 +4828,10 @@
       (k > 1 ? '<div class="zm-actions is-center"><button type="button" class="zm-btn zm-btn-primary' + (limit ? ' zm-timed' : '') + '" data-rand>' + (limit ? '<span class="zm-dlg-timer" aria-hidden="true"><i></i></span>' : '') + '<b>' + T('ui.steal.rand', '抽一张') + '</b></button></div>' : ''), (d) => {
       d.classList.add('is-cards');
       const btns = Array.from(d.querySelectorAll('[data-i]'));
-      let done = false, timer = 0, roam = 0;
+      let done = false, roam = 0;
       const commit = async (i, auto) => {
         if (done || !btns[0].isConnected) return;
-        done = true; clearTimeout(timer); clearInterval(roam);
+        done = true; clearInterval(roam);
         if (auto) { timeouts += 1; autoAct = true; }
         btns.forEach((b, j) => b.classList.toggle('is-chosen', j === i));
         btns.forEach((b) => b.classList.remove('is-wander'));
@@ -4829,12 +4847,8 @@
       if (rb) rb.addEventListener('click', () => commit((Math.random() * k) | 0, false));
       if (k <= 1) { setTimeout(() => commit(0, false), ms(260)); return; }   // 只剩一张：直接选中它、停一下就抽走
       if (limit) {
-        const my = token, bar = d.querySelector('.zm-dlg-timer');
-        bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
-        setTimeout(() => { if (my === token && !done && btns[0].isConnected) bar.classList.add('is-hurry'); }, Math.max(0, limit - HURRY_MS));
         // 时间到：红光在几张之间跳几下，再替我点一张
-        timer = setTimeout(() => {
-          if (my !== token || done || !btns[0].isConnected) return;
+        dlgClock(limit, d.querySelector('.zm-dlg-timer'), () => !done && btns[0].isConnected, null, () => {
           let c = -1, n = 0;
           roam = setInterval(() => {
             if (done || !btns[0].isConnected) { clearInterval(roam); return; }
@@ -4843,7 +4857,7 @@
             snd('tick');
             if (++n >= 5) { clearInterval(roam); commit(j, true); }
           }, 200);
-        }, limit);
+        });
       }
     });
   }
@@ -7247,16 +7261,13 @@
       '<div class="zm-grid" data-stagger>' + kinds.map((k) => '<button type="button" data-k="' + k + '">' + cardHtml(k) + '</button>').join('') + '</div>' +
       '<div class="zm-actions"><button type="button" class="zm-btn' + (limit ? ' zm-timed' : '') + '" data-cancel>' + (limit ? '<span class="zm-dlg-timer" aria-hidden="true"><i></i></span>' : '') + '<b>' + T('ui.nevermind', '算了') + '</b></button></div>', (d) => {
       d.classList.add('is-cards');
-      let done = false, timer = 0;
+      let done = false;
       const cancelBtn = d.querySelector('[data-cancel]');
-      const cancel = () => { if (done || !cancelBtn.isConnected) return; done = true; clearTimeout(timer); closeDialog(); if (game.previewSrc) { preview = { cards: Object.keys(game.previewSrc).map(Number) }; endPreview(); } renderBand(); };
-      d.querySelectorAll('.zm-grid > button[data-k]').forEach((b) => b.addEventListener('click', () => { if (done) return; done = true; clearTimeout(timer); closeDialog(); cb(b.dataset.k); }));
+      const cancel = () => { if (done || !cancelBtn.isConnected) return; done = true; closeDialog(); if (game.previewSrc) { preview = { cards: Object.keys(game.previewSrc).map(Number) }; endPreview(); } renderBand(); };
+      d.querySelectorAll('.zm-grid > button[data-k]').forEach((b) => b.addEventListener('click', () => { if (done) return; done = true; closeDialog(); cb(b.dataset.k); }));
       cancelBtn.addEventListener('click', cancel);
       if (limit) {
-        const my = token, bar = d.querySelector('.zm-dlg-timer');
-        bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
-        setTimeout(() => { if (my === token && !done && cancelBtn.isConnected) bar.classList.add('is-hurry'); }, Math.max(0, limit - HURRY_MS));
-        timer = setTimeout(() => { if (my === token) cancel(); }, limit);
+        dlgClock(limit, d.querySelector('.zm-dlg-timer'), () => !done && cancelBtn.isConnected, null, cancel);
       }
     });
   }
@@ -7274,11 +7285,11 @@
       const slots = Array.from(d.querySelectorAll('.zm-alter-slot'));
       const okBtn = d.querySelector('[data-ok]');
       morphWild(slots.map((x) => x.querySelector('.zm-card')), order.slice(), token, ms(420));   // 百搭：先亮本身，再一张张翻成万能猫
-      let done = false, timer = 0;
+      let done = false;
       const commit = () => {
         if (done || !okBtn.isConnected) return;
         if (tut && tut.allow && !tut.allow({ type: 'alter', order: order.slice() })) { shake(okBtn); return; }   // 教程：没按要求排好
-        done = true; clearTimeout(timer);
+        done = true;
         closeDialog();
         apply(0, { type: 'alter', order: order.slice() });
       };
@@ -7379,10 +7390,7 @@
       });
       okBtn.addEventListener('click', commit);
       if (limit) {
-        const my = token, bar = d.querySelector('.zm-dlg-timer');
-        bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
-        setTimeout(() => { if (my === token && !done && okBtn.isConnected) bar.classList.add('is-hurry'); }, Math.max(0, limit - HURRY_MS));
-        timer = setTimeout(() => { if (my === token && !done && okBtn.isConnected) { timeouts += 1; autoAct = true; commit(); if (timeouts >= 2) setAutopilot(true); } }, limit);
+        dlgClock(limit, d.querySelector('.zm-dlg-timer'), () => !done && okBtn.isConnected, null, () => { timeouts += 1; autoAct = true; commit(); if (timeouts >= 2) setAutopilot(true); });
       }
     });
   }
@@ -7533,17 +7541,15 @@
         apply(0, { type: 'pick', card: id });
       }));
       if (limit) {
-        const my = token, bar = d.querySelector('.zm-dlg-timer');
-        bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
-        setTimeout(() => { if (my === token && !done && bar.isConnected) bar.classList.add('is-hurry'); }, Math.max(0, limit - HURRY_MS));
         // 时间到：替我挑一张，连着两回就进托管（联机由服务器替）。只画线不收场，单机里那条线走到头就一直停在空的（2026-12-27 刁钻测试第六十轮）
-        setTimeout(() => {
-          if (my !== token || done || !bar.isConnected || !game || game.online) return;
+        const bar = d.querySelector('.zm-dlg-timer');
+        dlgClock(limit, bar, () => !done && bar.isConnected, null, () => {
+          if (game.online) return;
           done = true; timeouts += 1; autoAct = true;
           closeDialog();
           apply(0, decideBot(0));
           if (timeouts >= 2) setAutopilot(true);
-        }, limit);
+        });
       }
     });
   }
@@ -7615,13 +7621,13 @@
         fan.addEventListener('pointerup', up); fan.addEventListener('pointercancel', up);
       }
       // 定下来：三个快捷键点了就直接塞（不用再点「塞进去」）；拖滑块的要点「塞进去」；倒计时到了 = 随机塞
-      let done = false, timer = 0, tick = 0;
+      let done = false, tick = 0;
       const okBtn = d.querySelector('[data-ok]');
       // rand = 点了「随机」或倒计时到了：连自己都不知道塞在哪，动画也不露位置（规则「看得出大概位置」只管自己挑的）
       const commit = (p, rand) => {
         if (done || !okBtn.isConnected) return;   // 弹窗已经被关掉（托管 / 暂停）就不算数
         if (tut && tut.allow && !tut.allow({ type: 'insert', pos: p })) { shake(d.querySelector('[data-ok]')); return; }
-        done = true; clearTimeout(timer); clearInterval(tick);
+        done = true; clearInterval(tick);
         if (p !== pos && !rand) set(p);
         closeDialog();
         if (game.online) preInsert();
@@ -7633,16 +7639,10 @@
       }));
       d.querySelector('[data-ok]').addEventListener('click', () => commit(pos));
       if (limit) {
-        const my = token, bar = d.querySelector('.zm-dlg-timer');
-        const a = bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
-        void a;
-        setTimeout(() => {
-          if (my !== token || done) return;
-          bar.classList.add('is-hurry');
+        dlgClock(limit, d.querySelector('.zm-dlg-timer'), () => !done && okBtn.isConnected, () => {
           snd('tick');
-          tick = setInterval(() => { if (my !== token || done) { clearInterval(tick); return; } snd('tick'); }, 1000);
-        }, Math.max(0, limit - HURRY_MS));
-        timer = setTimeout(() => { if (my === token && !done && okBtn.isConnected) { timeouts += 1; autoAct = true; commit((Math.random() * (size + 1)) | 0, true); if (timeouts >= 2) setAutopilot(true); } }, limit);
+          tick = setInterval(() => { if (done || !okBtn.isConnected) { clearInterval(tick); return; } if (!document.hidden) snd('tick'); }, 1000);
+        }, () => { timeouts += 1; autoAct = true; commit((Math.random() * (size + 1)) | 0, true); if (timeouts >= 2) setAutopilot(true); });
       }
     });
   }
