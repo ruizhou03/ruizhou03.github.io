@@ -100,7 +100,7 @@
 .zmp-rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
 .zmp-ring svg{width:100%;max-width:88px;height:auto}
 .zmp-ring b{display:block;font-size:14px}
-.zmp-ring small{color:#6a6358;font:700 12px ZM Num,ZM Serif,Georgia,serif}
+.zmp-ring small{color:#6a6358;font:700 12px ZM Num,ZM Serif,Georgia,serif;font-variant-numeric:lining-nums}
 .zmp-bars{display:grid;gap:10px}
 .zmp-bar{display:grid;grid-template-columns:3em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px}
 .zmp-bar .t{height:14px;border-radius:7px;background:#ebe5d8;overflow:hidden}

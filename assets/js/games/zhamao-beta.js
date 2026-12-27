@@ -476,6 +476,7 @@
 .zb-it2 .pr{align-self:stretch;border-top:1px solid rgba(29,27,24,.13);padding-top:4px;display:inline-flex;align-items:center;justify-content:center;gap:1px;font-size:11.5px;color:#6a6358;white-space:nowrap;font-family:'ZM Num','ZM Serif',serif}
 .zb-it2 .pr svg{width:15px;height:9px}
 .zb-it2{position:relative}
+.zb-it2:focus-visible{outline-offset:-2px;border-radius:10px}
 .zb-it2 .pr:empty::after{content:'\\00a0'}
 .zb-by{position:absolute;top:-7px;left:calc(50% + 9px);width:19px;height:19px;border-radius:50%;overflow:hidden;background:#ebe5d8;box-shadow:0 0 0 1.5px #fffdf8,0 0 0 2.6px #1d1b18;display:flex;align-items:center;justify-content:center;font-size:10px;color:#1d1b18}
 .zb-by svg{width:100%;height:100%;display:block}

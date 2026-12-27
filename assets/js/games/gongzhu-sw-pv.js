@@ -22,7 +22,7 @@
 .gzsw-x svg { width: 20px; height: 20px; }
 .gzsw-row { appearance: none; border: 1.5px solid transparent; background: none; font: inherit; color: inherit; text-align: left; width: 100%; display: grid; grid-template-columns: 46px minmax(0, 1fr) 24px; align-items: center; gap: 12px; padding: 8px 12px 8px 10px; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzsw-row + .gzsw-row { margin-top: 4px; }
-.gzsw-row:active { background: #ebe5d8; }
+.gzsw-row:active { background: #ebe5d8; } .gzsw-row:focus-visible { outline-offset: -5px; }   /* 这一框能滚，伸出去的焦点框会被切掉 */
 .gzsw-row.is-now { border-color: ${INK}; background: #f7f1e4; cursor: default; }
 .gzsw-row > i { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 1.5px solid ${INK}; display: grid; place-items: center; background: #ebe5d8; font-style: normal; font-weight: 700; }
 .gzsw-row > i svg { width: 100%; height: 100%; display: block; }
