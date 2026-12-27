@@ -7270,6 +7270,7 @@
   }
   async function animAltered(e, t) {
     const pu = PU();
+    if (game.alterBack) { await game.alterBack; if (t !== token) return; }   // 刚刷新、那一排还没抬好（restoreAim）
     let nodes = game.alterRow, spots = game.alterSpots;
     game.alterRow = null;
     if (!nodes || !nodes.length) {   // 那一排没了（暂停过）：再抬一次；快照里本来就没算这几张，抬起时别再减一遍
@@ -9871,6 +9872,12 @@
     } else if (s.phase === 'steal' && s.steal) {
       game.arrow = aim(s.steal.from, '#c9a96e');
       game.rimLk = rimLink(s.steal.by, s.steal.from, false, '#c9a24a');
+    } else if (s.phase === 'alter' && s.alter && !(game.alterRow && game.alterRow.some((n) => n && n.isConnected))) {
+      // 改命：那三张抬在牌堆上方，看得出他在排牌；队友改命，那三张是正面，刷新后也接着看（2026-12-26 刁钻测试）
+      const a = s.alter, kn = online && G() && G().st ? G().st.known || [] : [];
+      const seen = !game.spectator && a.cards.every((id, i) => kn.some((x) => x.id === id && x.pos === i));
+      const p = game.alterBack = animAlterLift({ seat: a.by, count: a.cards.length, cards: seen ? a.cards.slice() : null }, token);
+      p.finally(() => { if (game && game.alterBack === p) game.alterBack = null; });
     }
     /* 头像变炸弹猫只补「炸弹还没拆」的两步：在挑急救那一对（save）、在等队友救（rescue）。
      * 2026-12-26 用户：出局后观战，有人拆了炸弹，后面一直顶着炸弹猫头像——以前这里把 defuse（已经拆完、在挑塞回第几张）也补成炸弹猫，
@@ -10648,6 +10655,7 @@
       if (!teamW) { d.classList.add('is-podium'); animPodium(d); }
       wireRankPages(d);
       readyPaint();
+      if (WAL && ONLINE_FREE && WAL.fillFree && !spec) WAL.fillFree(game);
       if (WAL && !ONLINE_FREE) { const mi = teamW ? -1 : items.findIndex((x) => x.me); WAL.fillOnline(d, !spec && g.pay ? Object.assign({}, g.pay, mi >= 0 ? { rank: mi + 1 } : {}) : null, game); }
       d.querySelector('[data-leave]').addEventListener('click', () => { closeDialog(); leaveOnline(true); });
       const a = d.querySelector('[data-again]');

@@ -1274,6 +1274,24 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     }));
   }
 
+  /* 联机免费以后（2026-12-05）这局没有奖罚可放，可勋章照发：以前连这一段一起跳过了，赢下第一局解锁的勋章和它的奖励一声不响，
+   * 左上角也不变，要等刷新才多出来（2026-12-26 刁钻测试）。排行榜一出来拉一次余额，有新勋章就照旧整页弹、奖励游进左上角 */
+  function fillFree(game) {
+    if (!game || game.wFree || !game.wBadges) return;   // 一局只看一次；开局时不知道有哪些勋章的（刚刷新、余额还没拉到）不猜
+    game.wFree = true;
+    const gen = tGen;
+    holdT();
+    wait(900).then(refresh).then((j) => {
+      if (gen !== tGen) return;
+      const had = game.wBadges, fresh = (j && state && state.badges ? state.badges : had).filter((b) => had.indexOf(b) < 0 && BMETA(b));
+      game.wBadges = had.concat(fresh);
+      const mask = document.getElementById('zmDialogMask');
+      if (fresh.length && mask && !mask.hidden) liftT(true);
+      fresh.forEach((id) => { tQ = tQ.then(() => (gen === tGen ? wait(300).then(() => badgeShow(id, gen)) : null)); });
+      tQ = tQ.then(() => { if (gen === tGen) releaseT(); });
+    });
+  }
+
   // ── 牌桌左上角常驻小鱼干（2026-11-26 用户挑方案 A）──
   // 一直显示余额；结算时余额不跟着服务器跳，停在结算前（holdT），一笔一笔游进来（tAdd 排队），放完再对一次（releaseT）
   let tchip = null, tTop = null, tShown = null, held = false, tGen = 0, tQ = Promise.resolve();
@@ -1358,7 +1376,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     tGen++; tQ = Promise.resolve(); held = false;
     const ov = document.querySelector('.zmw-bdg'); if (ov) ov.remove();
     liftT(false);
-    if (game) { game.wBadges = state && state.badges ? state.badges.slice() : []; game.wWin = state && state.winToday != null ? !!state.winToday : null; }
+    if (game) { game.wBadges = state && state.badges ? state.badges.slice() : null; game.wWin = state && state.winToday != null ? !!state.winToday : null; }
     if (game && !game.online && state && state.bal != null) setT(vb());   // 单机：门票在主页面已经扣着放过了，进牌桌直接摆扣完的数（2026-11-27 用户：进局余额没马上变）
     paintT();
     if (game && game.online) setTimeout(() => { if (!held) refresh(); }, 1500);   // 联机门票在服务器上扣：拉一次，左上角对上
@@ -1455,7 +1473,7 @@ svg.zmw-fish{width:auto!important;aspect-ratio:1;overflow:visible}
     idle: () => !pend.some((op) => !op.sync) && !dqList().some((x) => x.who === who()),
     nudge: (q) => { quiet = !!q; try { paintChip(); paintT(); } finally { quiet = false; } },   // 内测本机加减变了：左上角跟着滚（q = 直接摆）
     gate, sits, fitTier, LOW_BAL,
-    mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
+    mountChip, mountTable, tableStart, holdFx, refresh, tableChip: () => tchip, badgeShow, claimFirstWin, priceTag, start, act, settle, slot, fill, fillOnline, fillFree, openProfile, login, markBadgesSeen, seenBadges, fxOn, playTicket, pay, canPay, cancelFx, payout, topUp,
     __demo: { setShown: (x) => { shown = x; if (chip) chip.querySelector('b').textContent = fmt(x); }, repaint: () => paintChip() },
   };
 })(window);
