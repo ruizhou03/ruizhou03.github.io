@@ -399,6 +399,8 @@
 @media (max-width: 374px) { .gz-dialog.has-rd > h2 { font-size: 18px; } .has-rd > .gze-strip .gze-bal { font-size: 14px; } }
 @media (max-width: 350px) { .gz-dialog.has-rd > h2 { font-size: 16px; } .has-rd > .gze-strip .gzp-pay { gap: 2px; font-size: 13px; } .has-rd > .gze-strip .gzp-pay .gzme-coin { width: 18px; height: 18px; } .has-rd > .gze-strip .gze-bal { font-size: 13px; padding-right: 8px; } .has-rd > .gze-strip .gze-bal .gzme-coin { width: 19px; height: 19px; } }
 .gzdy.is-rd { position: absolute; left: 0; right: 0; top: 0; height: calc(48px + var(--bh)); min-height: 0; padding: 0; z-index: -1; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#f8ebe0 40%, #fbe9d8); }
+/* 天、布景图、远山都停在离底 4px 的地方，底下只有地：不然手机像素不是整数倍时底边透出一条横线（同 .gzdy --gnd） */
+.gzdy.is-rd { box-sizing: border-box; padding-bottom: 4px !important; background-clip: content-box !important; } .gzdy.is-rd .bd { clip-path: inset(0 0 4px); } .gzdy.is-rd .sp { clip-path: inset(-300px -900px 38px); }
 .gzdy.is-rd .sun { left: 50%; right: auto; top: -62px; width: 190px; height: 190px; margin-left: -95px; }
 .gzdy.is-rd .sp { bottom: -34px; }
 .gzdy:is(.is-rd, .is-pod) .gr { position: absolute; left: 0; bottom: 0; width: 100%; } .gzdy.is-rd .gr { height: 22px; }
