@@ -231,4 +231,4 @@
 }
 .gzr-g .gz-count:empty { display: none; }
 /* 横屏 / 电脑：对家的名字排在头像右边，让开角标 */
-@media (min-aspect-ratio: 1/1) { .gzr-g .gz-seat-top .gz-who { gap: 16px; } }
+@media (min-aspect-ratio: 1/1), (max-height: 429.9px) { .gzr-g .gz-seat-top .gz-who { gap: 16px; } }
