@@ -8272,7 +8272,9 @@
       busy = !mine;
       renderSeats(); renderHand();
       if (gv.paused) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
-      if (mine && !gv.paused) { startClock(0, null, remainMs(gv), EXPOSE_MS); dingMyTurn(); maybeExposeTip(); }
+      // 房主暂停：钟停在那一刻（以前这一步漏了，圈照样走完、最后五秒的滴答声一直响到继续）；我不用表态了（托管 / 在另一台设备上点过）：钟收掉，不然滴答声照响（2026-12-27 刁钻测试第三十五轮）
+      if (mine) { startClock(0, null, remainMs(gv), EXPOSE_MS); if (gv.paused) holdClock(); else { dingMyTurn(); maybeExposeTip(); } }
+      else stopClock();
       othersExposeHint();
       return;
     }
