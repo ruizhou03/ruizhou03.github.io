@@ -1437,7 +1437,14 @@
 
   /* 我吃的牌一挤（is-me-spill），整排一起挪、不许被出牌键隔成两截（2026-12-23 用户）：竖屏、平板和电脑另起一行，排在头像下面；
    * 矮窗口（高 480 以内）下面没地方，整排跳到出牌键右边。返回 true = 另起了一行 */
+  /* 竖着也只剩半屏高（手机上下分屏）：另起一行会把手牌顶出窗口，打到后半局就被「窗口太小」盖住、打不下去——也照矮窗口的样子跳到键右边（2026-12-27 刁钻测试第五十六轮） */
+  function spillMe() {
+    const h = window.innerHeight;
+    els.table.classList.toggle('is-beside', h >= window.innerWidth && h <= (match && match.team ? 510 : 480));
+    els.table.classList.add('is-me-spill');
+  }
   function meRowBelow() {
+    if (els.table.classList.contains('is-beside')) return false;
     const st = getComputedStyle(els.seats[0]);
     return st.display === 'grid' || (GZNM6 && st.flexWrap === 'wrap');
   }
@@ -1522,7 +1529,7 @@
     if (!fan) {
       // 没有红桃，但三张特殊牌 + 本局分一行放不下：窄座位把分挪到第二行；我自己那排（竖屏）整排另起一行
       if (line1W > W && mine) {
-        els.table.classList.add('is-me-spill'); hopBand(row);
+        spillMe(); hopBand(row);
         if (score && specN && !meRowBelow() && settledRect(score).right > box.getBoundingClientRect().right - 4) scoreUnder(box, row, score, settledRect(row.children[0]).left);
       }
       else if (rows > 1 && score && line1W > W) row.classList.add('is-wrapped', 'score-down');
@@ -1542,7 +1549,7 @@
     const tight = (w) => (n > 1 ? (w - m) / (n - 1) < m * 0.44 : w < m);
     let avail = fanAvail();
     if (mine && tight(avail)) {
-      els.table.classList.add('is-me-spill');
+      spillMe();
       if (meRowBelow()) avail = fanAvail();   // 另起一行，宽度变成整排
       else {
         hopBand(row);

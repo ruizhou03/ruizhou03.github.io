@@ -822,8 +822,8 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 .is-me-spill .gz-seat-me { padding-right: 0; }
 @media (max-aspect-ratio: 1/1) {
   .is-me-spill .gz-seat-me { row-gap: 4px; }
-  .is-me-spill .gz-seat-me .gz-caps { grid-column: 1 / -1; grid-row: 2; padding-left: 0; }
-  .is-me-spill .gz-band { align-self: start; }
+  .is-me-spill:not(.is-beside) .gz-seat-me .gz-caps { grid-column: 1 / -1; grid-row: 2; padding-left: 0; }
+  .is-me-spill:not(.is-beside) .gz-band { align-self: start; }
 }
 
 .gz-tool[hidden] { display: none; }
