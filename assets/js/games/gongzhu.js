@@ -1459,6 +1459,13 @@
     });
     mo.observe(els.table, { attributes: true, attributeFilter: ['class'] });
   }
+  /* 整排跳到出牌键右边以后还是装不下（手机上下分屏那种又窄又矮的窗口：牌多了，分数伸出牌桌右边 22～36 像素）：分数放到牌下面一行，正中对着这几张牌（2026-12-27 刁钻测试第五十四轮） */
+  function scoreUnder(box, row, score, start) {
+    const lead = Math.max(0, start - row.getBoundingClientRect().left);
+    row.classList.add('is-under', 'score-below');
+    score.style.marginLeft = lead.toFixed(1) + 'px'; score.style.flexBasis = 'calc(100% - ' + lead.toFixed(1) + 'px)';
+    return box.getBoundingClientRect().right - start - 6;
+  }
   function hopBand(row) {
     const el = row.children[0];
     if (!GZNM6 || meRowBelow() || el.classList.contains('gz-fan')) return;   // 只有红桃：fitFan0 自己会把红桃扇放到键右边
@@ -1478,7 +1485,7 @@
     return w;
   }
   function fitFan0(box, row, fan) {
-    row.classList.remove('is-wrapped', 'score-down', 'score-below');
+    row.classList.remove('is-wrapped', 'is-under', 'score-down', 'score-below');
     box.classList.remove('is-tall');
     // 见 GZSTEADY ⑧：上一次算出来的红桃间距先撤掉再量。横屏时这一栏多宽是被里面的牌撑出来的，留着旧间距量，
     // 同样的牌会因为之前怎么排过而排成不同样子（卡在怪样子，一重画又变）
@@ -1487,7 +1494,7 @@
     if (mine) {
       els.table.classList.remove('is-me-spill');
       if (fan) fan.style.marginLeft = '';
-      if (GZNM6 && row.querySelector('.gz-cap-score')) row.querySelector('.gz-cap-score').style.marginLeft = '';
+      if (GZNM6 && row.querySelector('.gz-cap-score')) { const st = row.querySelector('.gz-cap-score').style; st.marginLeft = st.flexBasis = ''; }
     } else if (fan) { fan.style.marginLeft = ''; fan.style.marginRight = ''; }
     const sc0 = row.querySelector('.gz-cap-score');
     if (sc0) sc0.style.marginRight = '';
@@ -1506,7 +1513,10 @@
     const W = box.clientWidth - 10;   // 留出行内边距和小牌的影子
     if (!fan) {
       // 没有红桃，但三张特殊牌 + 本局分一行放不下：窄座位把分挪到第二行；我自己那排（竖屏）整排另起一行
-      if (line1W > W && mine) { els.table.classList.add('is-me-spill'); hopBand(row); }
+      if (line1W > W && mine) {
+        els.table.classList.add('is-me-spill'); hopBand(row);
+        if (score && specN && !meRowBelow() && settledRect(score).right > box.getBoundingClientRect().right - 4) scoreUnder(box, row, score, settledRect(row.children[0]).left);
+      }
       else if (rows > 1 && score && line1W > W) row.classList.add('is-wrapped', 'score-down');
       return;
     }
@@ -1533,6 +1543,7 @@
         fan.style.marginLeft = Math.max(0, start - fan.getBoundingClientRect().left) + 'px';
         const score = row.querySelector('.gz-cap-score');
         avail = box.getBoundingClientRect().right - start - (score ? layoutW(score) + gap : 0) - 6;
+        if (score && avail < m + (n - 1) * m * 0.3) avail = scoreUnder(box, row, score, specN ? settledRect(row.children[0]).left : start) - (specN ? start - settledRect(row.children[0]).left : 0);
       }
     } else if (rows > 1 && tight(avail)) {
       row.classList.add('is-wrapped');

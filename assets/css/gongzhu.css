@@ -651,6 +651,11 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-seat-top .gz-who { flex-direction: row; }
   .gz-seat-top { flex-direction: row; gap: 10px; }
 }
+/* 手机竖着上下分屏，窗口宽比高大、又只有手机那么宽：左右两家吃的牌占两三行，会往下压住我的头像、名字。照对家那样，名字和分数放到头像右边，省出一行多的高度（名字长、旁边放不下的自己落回头像下面；2026-12-27 刁钻测试第五十四轮） */
+@media (max-height: 480px) and (min-aspect-ratio: 1001/1000) and (max-width: 639px) {
+  .gz-seat-left .gz-who, .gz-seat-right .gz-who { flex-flow: row wrap; justify-content: center; gap: 2px 9px; }
+}
+.gz-caps-row.is-under { flex-wrap: wrap; row-gap: 0; margin-top: -10px; } .gz-caps-row.is-under .gz-cap-score { order: 4; flex: 0 0 100%; text-align: center; font-size: 13px; line-height: 1.3; transform-origin: center; }   /* 分数在牌下面那种（gongzhu.js scoreUnder）：两行一起在这一排里居中 */
 /* 手机分屏 / 小窗，竖着只有半屏高：桌子中间那一块压紧，打到后面吃的牌占了两行也不把手牌挤出去（2026-12-27 刁钻测试第四十六轮） */
 @media (max-height: 520px) and (max-aspect-ratio: 1/1) {
   .gz-table { grid-template-rows: 44px auto minmax(calc(var(--th) * 2 + 8px), 1fr) auto auto; }
