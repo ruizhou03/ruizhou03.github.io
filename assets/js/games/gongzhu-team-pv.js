@@ -124,13 +124,13 @@
 #gzTable.is-art .gztm-sb .gztm-way u { box-shadow: 0 0 0 1.6px #fffdf8; }
 @media (max-aspect-ratio: 1/1) {
   .gztm-sb { grid-area: tm; width: auto; place-self: stretch; margin: 0 8px; --pw: 36px; --by: 9px; } .gztm-sb > span { padding-bottom: 2px; }   /* 条抬上去，猪的头会顶到右上的圆钮：字往下挪一点、猪小一点 */
-  .gztm-on .gz-table { grid-template-rows: 46px 43px auto minmax(calc(var(--th) * 2 + 22px), 1fr) auto auto; grid-template-areas: "bar bar bar" "tm tm tm" "left top right" "center center center" "me me me" "hand hand hand"; }
+  .gztm-on .gz-table { grid-template-rows: 46px 43px auto minmax(calc(var(--th) * 2 + var(--midgap-tm, 4px)), 1fr) auto auto; grid-template-areas: "bar bar bar" "tm tm tm" "left top right" "center center center" "me me me" "hand hand hand"; }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 640px), (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) and (max-height: 900px) {   /* 矮屏、展开的折叠屏：顶栏上下的空、桌心两张牌之间的空各让一点，牌面不会因此变小 */
   .gztm-sb { height: 29px; --pw: 28px; --by: 8px; } .gztm-sb b { font-size: 18px; } .gztm-sb > span { font-size: 13px; padding-bottom: 1px; }
-  .gztm-on .gz-table { grid-template-rows: 34px 35px auto minmax(calc(var(--th) * 2 + 22px), 1fr) auto auto; }
+  .gztm-on .gz-table { grid-template-rows: 34px 35px auto minmax(calc(var(--th) * 2 + var(--midgap-tm, 4px)), 1fr) auto auto; }
 }
-@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) and (max-height: 900px) { .gztm-sb { height: 32px; } .gztm-on .gz-table { grid-template-rows: 34px 38px auto minmax(calc(var(--th) * 2 + 22px), 1fr) auto auto; } }   /* 折叠屏的条长，猪走到头正好在圆钮底下：再往下让一点 */
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) and (max-height: 900px) { .gztm-sb { height: 32px; } .gztm-on .gz-table { grid-template-rows: 34px 38px auto minmax(calc(var(--th) * 2 + var(--midgap-tm, 4px)), 1fr) auto auto; } }   /* 折叠屏的条长，猪走到头正好在圆钮底下：再往下让一点 */
 @media (max-width: 349px) { .gztm-sb { column-gap: 9px; } .gztm-sb > span { gap: 4px; } }
 
 .gztm-on .gz-lead { font-size: calc(var(--th) * 1.05 * var(--lds, 1)); }   /* 桌心的大花色：见 roomy */
