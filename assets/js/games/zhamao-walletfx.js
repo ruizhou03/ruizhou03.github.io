@@ -98,7 +98,7 @@
     if (reduce()) { el.textContent = fmtFn(to); return Promise.resolve(); }
     const cls = to >= from ? 'zmwfx-up' : 'zmwfx-down';
     // 同一个数字上新滚的接管旧的（2026-11-23 录屏：救济进账和扣门票两段同时滚一个数，来回打架）
-    const tok = {}; el.__zmwRoll = tok;
+    const tok = {}; el.__zmwRoll = tok; el.__zmwGain = null;
     el.classList.remove('zmwfx-up', 'zmwfx-down');
     el.classList.add(cls);
     return tween(dur, (k) => { if (el.__zmwRoll === tok) put(el, fmtFn(from + (to - from) * ease.outCubic(k))); }, opts).then(() => {
@@ -280,7 +280,10 @@
     const w0 = isEl ? Math.max(0, r0.width - size) * 0.35 : 30;
     const FAN = [0, -1, 1, -0.5, 0.5, -0.8, 0.8, 0.2];
     if (isEl && opts.kick !== false) kick(src);
-    nums.forEach((el) => { el.__zmwRoll = {}; el.__zmwV = a; el.textContent = fmtFn(a); });
+    /* own：这一串金币管着这个数。飞到一半又有新的来改它（扣门票、服务器说的不一样），后落下的几枚就不许再往上加，
+     * 原来会接着加到老的那个数、停在那儿（2026-12-27 刁钻测试第三十四轮） */
+    const own = { to: b };
+    nums.forEach((el) => { el.__zmwRoll = {}; el.__zmwGain = own; el.__zmwV = a; el.textContent = fmtFn(a); });
     let landed = 0, lastTok = null;
     const all = [];
     for (let i = 0; i < N; i++) {
@@ -290,17 +293,24 @@
         if (landed === 1) { chime(a, b, opts.snd); if (opts.onLand) opts.onLand(); }
         if (!opts.noBump) bump(toEl);
         const v1 = a + (b - a) * landed / N;
-        const ps = nums.map((el) => chunk(el, el.__zmwV != null ? el.__zmwV : a, v1, fmtFn).then((tok) => ({ el, tok })));
+        const ps = nums.filter((el) => el.__zmwGain === own).map((el) => chunk(el, el.__zmwV != null ? el.__zmwV : a, v1, fmtFn).then((tok) => ({ el, tok })));
         if (landed === N) { glint(t); lastTok = Promise.all(ps); }
       }));
     }
     return Promise.all(all).then(() => lastTok).then((rs) => {
+      nums.forEach((el) => { if (el.__zmwGain === own) el.__zmwGain = null; });
       (rs || []).forEach(({ el, tok }) => {
         if (el.__zmwRoll !== tok) return;
         el.textContent = fmtFn(b);
         setTimeout(() => el.classList.remove('zmwfx-up'), manual ? 0 : 420 / speed);
       });
     });
+  }
+  /* 直接摆一个数，不滚。正有一串金币往上飞、飞完就是这个数：不动它；要不然把还没落的那几枚一起停掉 */
+  function set(el, v) {
+    if (el.__zmwGain && el.__zmwGain.to === v) return;
+    el.__zmwRoll = el.__zmwGain = null; el.classList.remove('zmwfx-up', 'zmwfx-down');
+    el.textContent = fmt(v);
   }
   function bump(el) {
     if (!el || reduce()) return;
@@ -309,5 +319,5 @@
     tween(240, (k) => { el.style.transform = 'scale(' + (1 + amp * Math.sin(k * Math.PI)).toFixed(3) + ')'; }).then(() => { el.style.transform = ''; });
   }
 
-  root.ZhamaoWalletFx = { tween, roll, put, fish, school, gain, count, kick, bump, cancelAll, setManual, setTime, advance, setSpeed: (x) => { speed = Math.max(0.05, x || 1); }, speed: () => speed, busy: () => jobs.size > 0, reduce };
+  root.ZhamaoWalletFx = { tween, roll, put, set, fish, school, gain, count, kick, bump, cancelAll, setManual, setTime, advance, setSpeed: (x) => { speed = Math.max(0.05, x || 1); }, speed: () => speed, busy: () => jobs.size > 0, reduce };
 })(window);

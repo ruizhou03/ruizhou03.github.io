@@ -113,7 +113,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-title { font-size: 17px; font-weight: 700; letter-spacing: 0.08em; }
 /* 「跳过教程 / 退出本关」：灰色划线小字（2026-11-13 用户：不要做成按钮） */
 .zm-skip {
-  border: 0; background: none; color: var(--zm-ink-mute); font: inherit; font-size: 13px; padding: 4px 2px; cursor: pointer;
+  border: 0; background: none; color: var(--zm-ink-mute); font: inherit; font-size: 13px; padding: 4px 2px; cursor: pointer; white-space: nowrap;   /* 不折行：手机上下分屏时这一格被挤窄，四个字竖成一列，把整张桌子往下顶（2026-12-27 刁钻测试第五十四轮） */
   text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(106, 99, 88, 0.4);
 }
 .zm-tools { display: flex; gap: 8px; }
@@ -1035,6 +1035,7 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-app.is-coaching .is-coach-focus, .zm-app.is-coaching .zm-table .zm-opps .zm-seat.is-coach-focus { position: relative; z-index: 43; }   /* 后一条：名字截断那套给出牌的人提了 z-index:3，会把「被讲到的那家」压回蒙层底下 */
 .zm-app.is-coaching .zm-stage.is-coach-focus { position: absolute; }
 .zm-app.is-coaching .zm-seat-me.is-coach-focus { position: absolute; }
+.zm-app.is-coaching.is-ring .zm-table .zm-opps .zm-seat.is-coach-focus { position: absolute; }   /* 围桌坐的那几家也是绝对定位：改成 relative，讲到谁谁的头像就往下掉一截、讲完又弹回去；窗口矮时直接掉到右边外面（2026-12-27 刁钻测试第五十四轮） */
 .zm-app.is-coaching .zm-coach { z-index: 44; }
 /* 字后面一圈宣纸色晕（没有框）：万一还是叠在亮着的牌 / 头像上，字也看得清（2026-11-14 用户：对比度不够） */
 .zm-coach:not(.is-hint)::before { content: ''; position: absolute; inset: -22px -18px; z-index: -1; pointer-events: none; border-radius: 40px;
@@ -2106,7 +2107,9 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
   .zm-app.is-ring .zm-band { flex-direction: row; justify-self: stretch; justify-content: center; gap: 12px; padding-top: 6px; }
   .zm-app.is-ring .zm-band .zm-btn { padding-top: 8px; padding-bottom: 8px; }
   .zm-app.is-ring .zm-hand { padding-top: 14px; }
+  .zm-app.is-ring .zm-topleft { max-width: 100px; }   /* 教程里多出来的「跳过教程」伸到旁边空处就行，别把这一列撑宽、把「出牌」挤出右边 */
 }
+@media (max-width: 339.9px) and (max-height: 429.9px) { .zm-app.is-ring .zm-band { gap: 8px; } .zm-app.is-ring .zm-band .zm-btn { min-width: 76px; padding-left: 8px; padding-right: 8px; } }
 /* 百变规则 · 桌面大水印（2026-11-22 用户挑定）：桌沿以内铺一层，规则图标放大摆在桌心（牌堆后面），下面一行淡色大字写规则名。
  * 压在牌桌最底下（桌沿线、牌堆、头像都在它上面）；点那行大字看全部规则（JS 在牌桌上接点击） */
 .zm-fluxwm { position: absolute; z-index: -3; pointer-events: none; border-radius: 26px; }   /* -3：桌布在发牌时摆上桌的炸毛猫（.zm-under，-1）底下（2026-11-26 用户：百变模式炸毛猫被桌布盖住） */

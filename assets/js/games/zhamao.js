@@ -4245,6 +4245,10 @@
         '<button type="button"' + (game.spectator ? ' hidden' : '') + ' class="zm-btn zm-btn-primary zm-peek-ok' + (peekLimit ? ' zm-timed' : '') + '" style="left:' + c.x + 'px;top:' + (c.y + Math.max(u * 1.12, u * 0.68 + 36)) + 'px">' + (peekLimit ? '<span class="zm-dlg-timer" aria-hidden="true"><i></i></span>' : '') + '<b>' + T('ui.gotit', '知道了') + '</b></button>';
       els.fly.appendChild(lay);
       els.fly.classList.add('is-interactive');
+      /* 牌小、排得密（手机上下分屏）：「最上面 / 第 2 张」会一个压一个，放不下就只写「顶 / 2 / 3」，和改命那排一样（2026-12-27 刁钻测试第五十四轮） */
+      const short = [T('ui.pos.topShort', '顶'), '2', '3', '4', '5'], labs = [...lay.querySelectorAll('.zm-peek-lab')];
+      const fitLabs = (step) => { labs.forEach((l, i) => { l.textContent = labels[i]; }); if (labs.length > 1 && labs.some((l) => l.offsetWidth + 3 > step)) labs.forEach((l, i) => { l.textContent = short[i]; }); };
+      fitLabs(gap);
       els.app.classList.add('is-peeking');   // 只是个状态标记。以前百变规则是牌堆下面一张小卡，窥探时会把它淡掉；现在它是铺满桌面的桌布，不再淡掉（2026-11-26 用户：窥探时百变桌布闪没了）
       let sk = 1;   // 半路换成窄屏：三张一起缩到放得下
       const offSize = onResize(() => {
@@ -4257,6 +4261,7 @@
           if (nodes[i]) { const transform = fx.T(spots[i].x - u / 2, spots[i].y - u * 0.7, sk, 0); nodes[i].animate([{ transform }, { transform }], { duration: 1, fill: 'both' }); }
         });
         ok.style.left = c2.x + 'px'; ok.style.top = (c2.y + Math.max(u * 1.12, u * 0.68 + 36) * sk) + 'px';
+        fitLabs(gap * sk);
       });
       await new Promise((res) => {
         const ok = lay.querySelector('.zm-peek-ok');
