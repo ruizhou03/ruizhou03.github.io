@@ -4281,7 +4281,14 @@
     if (GZFIT) {
       if (!fin) return;
       const h0 = match.settleH, h1 = match.settleH = Math.round(d.getBoundingClientRect().height);   // 记成领奖台自己的高度：联机等房主时重画，不再从头收一遍
-      if (h0 && Math.abs(h0 - h1) > 2 && !reduceMotion()) d.animate([{ height: 'min(' + h0 + 'px, 100%)' }, { height: h1 + 'px' }], { duration: 360, easing: 'cubic-bezier(.3,.8,.4,1)' });
+      if (h0 && Math.abs(h0 - h1) > 2 && !reduceMotion()) {
+        const how = { duration: 360, easing: 'cubic-bezier(.3,.8,.4,1)' }, bal = d.querySelector('.gzp-bal');
+        const gap = () => (bal ? bal.getBoundingClientRect().top - d.getBoundingClientRect().top : 0), g1 = gap();
+        d.animate([{ height: 'min(' + h0 + 'px, 100%)' }, { height: h1 + 'px' }], how);
+        // 从高收到矮时内容居中，右上角的余额会先跳下去一截：让它一直贴着弹窗的上沿走（2026-12-27 刁钻测试第四十八轮）
+        const dy = g1 - gap();
+        if (Math.abs(dy) > 1) bal.animate([{ translate: '0 ' + dy + 'px' }, { translate: '0 0' }], how);
+      }
       return;
     }
     if (!match.settleH) return;
@@ -4369,8 +4376,8 @@
     openDialog('<h2 class="gz-sr">' + finalTitle() + '</h2>' + TM.podium({ pay, totals: match.totals, rounds: roundHistory().map((h) => h.scores), face: (s) => faceHtml(AVATARS[s]), name: (s) => esc(NAMES[s]) }) +
       '<div class="gz-actions">' + settleActions() + '</div>', (d) => {
       d.classList.add('is-final', 'is-final-p', 'is-tmfin');
-      settleBox(d, true);
       if (window.GongzhuDay && window.GongzhuDay.podium) window.GongzhuDay.podium(d);
+      settleBox(d, true);   // 放在 podium() 后面：它给内容往上提了 18 像素，先量会记高 18，高矮滑到位以后又猛地缩一下（2026-12-27 刁钻测试第四十八轮）
       dyeNames();
       bindSettle(d);
       const at = intro ? TM.finIn(d) : 0;   // 猪走到输的那一队身边的时刻

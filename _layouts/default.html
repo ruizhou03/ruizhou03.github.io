@@ -115,6 +115,9 @@
     })();
   </script>
 
+  {%- if page.minimal_app_shell %}
+  {% include css-retry.html %}
+  {%- endif %}
   <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}?v={{ _asset_v }}">
   <link rel="stylesheet" href="{{ '/assets/css/site-nav.css' | relative_url }}?v={{ _asset_v }}">
   <link rel="stylesheet" href="{{ '/assets/css/zircon-icons.css' | relative_url }}?v={{ _asset_v }}">

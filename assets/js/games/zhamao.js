@@ -4845,7 +4845,8 @@
         const rects = ids.map((id) => handRectOf(id));
         dropFromHand(ids);
         renderHand();
-        rects.forEach((r, i) => flights.push(fx.fly({ html: backHtml(), from: r, to: pt(to), w: pu, s0: r.width / pu, s1: 0.4, r0: 0, r1: 18, dur: ms(620), delay: i * ms(45), lift: arc, fadeOut: true, land: false })));
+        // 我的牌边飞边翻到背面（和给牌一样）；以前整排一下子全变成牌背再飞走（2026-12-27 刁钻测试第四十八轮）
+        rects.forEach((r, i) => flights.push(fx.fly({ html: cardHtml(ids[i]), back: backHtml(), flip: 'down', flipAt: 0.1, from: r, to: pt(to), w: r.width, s1: 0.4 * pu / r.width, r0: 0, r1: 18, dur: ms(620), delay: i * ms(45), lift: arc, fadeOut: true, land: false })));
       } else {
         for (let i = 0; i < Math.min(n, 6); i++) flights.push(fx.fly({ html: backHtml(), from: pt(from), to: to === 0 ? els.hand.getBoundingClientRect() : pt(to), w: pu, s0: 0.4, s1: to === 0 ? 0.8 : 0.4, r0: -12, r1: 12, dur: ms(620), delay: i * ms(45), lift: arc, fadeIn: true, fadeOut: true, land: false }));
       }
