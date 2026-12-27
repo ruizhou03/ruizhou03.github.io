@@ -183,6 +183,31 @@
   #gzLobby.gzrc.is-qr .gzv-rc small { opacity: 0; max-height: 0; margin: 0; overflow: hidden; pointer-events: none; }
 }
 @media (max-height: 560px) and (max-width: 599px) { #gzLobby.gzrc .gzrc-qrbox img { width: 108px; height: 108px; } #gzLobby.gzrc.is-qr .gzrc-code b { font-size: 30px; } #gzLobby.gzrc.is-qr .gzl-rules { margin-top: 2px; } }
+/* 手机竖着上下分屏，只有半屏高：「离开 / 准备」在桌子正中那一格外面，要往上滑才看得到；再矮一点，两颗键盖在右边那位头像上、规则小牌盖在我头上。
+ * 房号和两颗圆键站一排（左上角也写着房号），规则小牌缩小，「离开 / 准备」站一排；再矮，中间不写房号，圆键和规则小牌挤一排。翻开二维码时只留二维码和这两颗键（2026-12-27 刁钻测试第五十七轮） */
+@media (max-height: 480px) and (max-width: 639px) {
+  #gzLobby.gzrc:not([hidden]) { display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 100%; gap: 7px; overflow: visible; }
+  #gzLobby.gzrc .gzrc-flip:not(.is-qr) { flex-direction: row; gap: 12px; }
+  #gzLobby.gzrc .gzrc-code small, #gzLobby.gzrc.is-qr .gzrc-code, #gzLobby.gzrc.is-qr .gzl-rules { display: none; }
+  #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code b { font-size: 30px; letter-spacing: 0.08em; text-indent: 0; }
+  #gzLobby.gzrc .gzrc-swap { width: 78px; }
+  #gzLobby.gzrc .gzrc-inv { margin-top: 0; gap: 10px; }
+  #gzLobby.gzrc .gzrc-inv button { width: 34px; height: 34px; }
+  #gzLobby.gzrc .gzrc-qrbox { margin-top: 0; padding: 5px; }
+  #gzLobby.gzrc .gzrc-qrbox img { width: 84px; height: 84px; }
+  #gzLobby.gzrc .gzl-rules { margin: 0 auto; }
+  #gzLobby.gzrc .gz-lobby-links { flex-wrap: nowrap; gap: 8px; }
+  #gzLobby.gzrc .gz-lobby-links .gz-btn { min-width: 0; height: 36px; padding: 0 14px; }
+}
+@media (max-height: 429.9px) and (max-width: 639px) { .gz-app.is-lobby .gz-seat-top { justify-content: center; padding-left: 0; } .is-lobby .gz-seat-top .gz-lobby-seat { position: relative; } .is-lobby .gz-seat-top .gz-lobby-seat .gz-tag { position: absolute; left: calc(50% + 20px); top: 12px; } }   /* 对家的「房主」签放头像右边，不另占一行 */
+@media (max-height: 410px) and (max-width: 639px) { #gzLobby.gzrc { gap: 5px; } #gzLobby.gzrc .gzv-mc { zoom: 0.8; } }
+@media (max-height: 370px) and (max-width: 639px) { #gzLobby.gzrc .gzrc-qrbox img { width: 70px; height: 70px; } }
+@media (max-height: 355px) and (max-width: 639px) {
+  #gzLobby.gzrc:not([hidden]) { flex-flow: row wrap; justify-content: center; gap: 7px 10px; }
+  #gzLobby.gzrc .gzrc-flip:not(.is-qr) .gzrc-code { display: none; }
+  #gzLobby.gzrc .gzl-rules { margin: 0; gap: 6px; }
+  #gzLobby.gzrc > .gz-lobby-links { flex: 0 0 100%; } #gzLobby.gzrc.is-qr > .gz-lobby-links { display: none; }
+}
 /* 电脑上窗口不高（1366×650、1280×585、1024×600）时翻开二维码也一样：码照样大，规则那排先收起来，再矮连「房间号」小字也收，合上就回来（2026-12-26 刁钻测试） */
 @media (max-height: 740px) and (min-width: 600px) and (min-height: 481px) {
   #gzLobby.gzrc .gzl-rules { max-height: 96px; transition: max-height 0.42s cubic-bezier(.3, .7, .2, 1), margin 0.42s cubic-bezier(.3, .7, .2, 1), opacity 0.2s ease, visibility 0.42s; }

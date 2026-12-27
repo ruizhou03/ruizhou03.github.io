@@ -1882,7 +1882,7 @@
       }
       return;
     }
-    const landed = fresh && kind === 'hat' && game && game.hatLand === +(av.closest('.zm-seat') || {}).dataset?.seat;
+    const landed = fresh && kind === 'hat' && game && game.hatLand === +((av.closest('.zm-seat') || {}).dataset || {}).seat;
     if (landed) game.hatLand = -1;
     if (fresh) {
       m.innerHTML = '<i>' + ART.PROPS.pot + '</i><b></b>';
@@ -5977,7 +5977,8 @@
     if (i < 0 || selected.length !== 2) {
       // 同种的挑离它最近的那张（手里三张奶牛猫时抬相邻的，不跨过中间那张）
       const at = hand.indexOf(id), near = (xs) => xs.sort((x, y) => Math.abs(hand.indexOf(x) - at) - Math.abs(hand.indexOf(y) - at))[0];
-      const mate = near(hand.filter((x) => x !== id && R.KIND_OF[x] === R.KIND_OF[id])) ?? hand.find((x) => x !== id && R.savePairOk(hand, [id, x]));
+      const twin = near(hand.filter((x) => x !== id && R.KIND_OF[x] === R.KIND_OF[id]));
+      const mate = twin == null ? hand.find((x) => x !== id && R.savePairOk(hand, [id, x])) : twin;
       selected = mate != null ? [id, mate] : [id];
     }
     snd('tap');
@@ -9706,7 +9707,7 @@
       if (i === 0 && !o.hideHand) { hands.push(o.hand.slice()); continue; }
       const h = i === 0 ? [] : o.handKnown[i].slice();
       if (o.startDefuse && !h.some((id) => K[id] === R.DEFUSE)) { const d = take((id) => K[id] === R.DEFUSE); if (d != null) h.push(d); }
-      while (h.length < o.counts[i]) { const x = take((id) => K[id] !== R.BOOM && K[id] !== R.DEFUSE) ?? take((id) => K[id] !== R.BOOM); if (x == null) break; h.push(x); }
+      while (h.length < o.counts[i]) { let x = take((id) => K[id] !== R.BOOM && K[id] !== R.DEFUSE); if (x == null) x = take((id) => K[id] !== R.BOOM); if (x == null) break; h.push(x); }
       hands.push(R.sortHand(h));
     }
     const deck = Array(o.deckSize).fill(null);

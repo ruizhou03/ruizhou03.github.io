@@ -1149,12 +1149,13 @@
   const spare = (on) => {   // 组队那几行样式在 gongzhu-team-pv.js，中间留得少一点
     for (const [k, v] of [['--midgap', window.innerHeight > 520 ? '40px' : ''], ['--midgap-tm', '22px']]) if (on && v) els.table.style.setProperty(k, v); else els.table.style.removeProperty(k);
   };
+  const LOW_H = 430;   // 比这还矮的窗口（手机上下分屏）：不管宽和高谁大，左右两家都排在两边。和 gongzhu.css「竖屏 / 窄屏」那条线要一样
   function solveSize(quiet, tight) {   // quiet：还是放不下也不盖上「放不下」那层（只切掉一点边、照样能打的别拦）；tight：一局打到一半，那一截已经让出去了，不再多留
     if (typing()) return;
     sizeW = document.documentElement.clientWidth || window.innerWidth;
     const w = els.table.clientWidth - 20;
     const h = window.innerHeight;
-    const portrait = h > window.innerWidth;
+    const portrait = h > window.innerWidth && h >= LOW_H;
     // 竖屏手牌叠得紧一点，换更大的牌面
     const byW = w / (12 * (portrait ? 0.5 : 0.6) + 1 + 0.5);
     const byH = portrait ? h / 8.4 : h / 6.6;
@@ -1185,11 +1186,12 @@
   // 教程另外要给讲解留地方：手机上下分屏那么宽、又比宽还矮的窗口，牌局能打，讲解却只能叠在头像和牌上，看不清（2026-12-27 刁钻测试第五十五轮）
   function tutSmall() {
     const w = window.innerWidth, h = window.innerHeight;
-    return !!match && !!match.tutorial && !coverOn && w < 480 && h < 420 && w > h;
+    return !!match && !!match.tutorial && !coverOn && w < 480 && h < LOW_H;
   }
   // 牌缩到最小还放不下：手牌只切掉一条边、照样看得清点得准的不拦，掉出去小半张（三成）才算放不下。已经盖着提示的，要多露出来一点才收，免得来回闪
   function handCut() {
     const b = els.hand.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight;
+    if (match && match.lobby) return w < 300 || h < 300;   // 等人页没有手牌：名字长一点、谁头上多一枚「房主」就算溢出，不能为这个整页盖住（2026-12-27 刁钻测试第五十七轮）
     if (!match || !match.round || !b.height || w < 300 || h < 260) return true;
     if (match.round.history.length === 13) return false;   // 手牌打空了，马上就是结算页
     return b.bottom - h > b.height * ($('gzFit').hidden ? 0.3 : 0.2) || b.right > w + 6 || b.left < -6;
@@ -1440,7 +1442,7 @@
   /* 竖着也只剩半屏高（手机上下分屏）：另起一行会把手牌顶出窗口，打到后半局就被「窗口太小」盖住、打不下去——也照矮窗口的样子跳到键右边（2026-12-27 刁钻测试第五十六轮） */
   function spillMe() {
     const h = window.innerHeight;
-    els.table.classList.toggle('is-beside', h >= window.innerWidth && h <= (match && match.team ? 510 : 480));
+    els.table.classList.toggle('is-beside', h >= window.innerWidth && h >= LOW_H && h <= (match && match.team ? 510 : 480));
     els.table.classList.add('is-me-spill');
   }
   function meRowBelow() {
@@ -10102,6 +10104,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       resizeNow(); refitCoach();
+      if (lbFlip && lbFlip.isConnected) rcSync(lbFlip, lbQr);   // 等人页：圆键 / 二维码那一格的高矮跟着窗口变
       // 转屏时浏览器的布局常常晚一拍才稳定，过一会儿再量一次
       resizeTimer = setTimeout(() => { resizeNow(true); refitCoach(); }, 320);
     }, 80);

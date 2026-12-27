@@ -619,8 +619,10 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-rank-row .gz-card.gz-rank-card { --q: 23px; width: 23px; height: 33px; border-radius: 2px; }
 }
 
-/* ───── 竖屏 / 窄屏：左右两家移到上方一行 ───── */
-@media (max-aspect-ratio: 1/1) {
+/* ───── 竖屏 / 窄屏：左右两家移到上方一行 ─────
+ * 手机竖着上下分屏，窗口高和宽差不多（390×400 这种）：这样排放不下，照「宽比高大」的矮窗口那样排。矮于 430 的一律算。
+ * 以前只看宽和高谁大：360 高能打，往下拉到 400 反而盖上「窗口太小」。改 430 这条线要连别处一起改（搜 429.9px 和 gongzhu.js 的 LOW_H）（2026-12-27 刁钻测试第五十七轮） */
+@media (max-aspect-ratio: 1/1) and (min-height: 430px) {
   .gz-app { --tu: calc(var(--u) * 1.2); }
   .gz-table {
     grid-template-columns: 1fr 1fr 1fr;
@@ -645,19 +647,20 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-seat-me .gz-who { grid-column: 1; }
   .gz-seat-me .gz-caps { grid-column: 3; padding-left: 4px; }
 }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+@media (max-height: 480px) and (min-aspect-ratio: 1/1), (max-height: 429.9px) {
   .gz-table { grid-template-rows: 44px auto minmax(calc(var(--th) * 2 + 8px), 1fr) auto auto; padding: 4px 8px 4px; }
   .gz-avatar { width: 32px; height: 32px; font-size: 14px; }
   .gz-seat-top .gz-who { flex-direction: row; }
   .gz-seat-top { flex-direction: row; gap: 10px; }
 }
 /* 手机竖着上下分屏，窗口宽比高大、又只有手机那么宽：左右两家吃的牌占两三行，会往下压住我的头像、名字。照对家那样，名字和分数放到头像右边，省出一行多的高度（名字长、旁边放不下的自己落回头像下面；2026-12-27 刁钻测试第五十四轮） */
-@media (max-height: 480px) and (min-aspect-ratio: 1001/1000) and (max-width: 639px) {
+@media (max-height: 480px) and (min-aspect-ratio: 1001/1000) and (max-width: 639px), (max-height: 429.9px) and (max-width: 639px) {
   .gz-seat-left .gz-who, .gz-seat-right .gz-who { flex-flow: row wrap; justify-content: center; gap: 2px 9px; }
 }
 .gz-caps-row.is-under { flex-wrap: wrap; row-gap: 0; margin-top: -10px; } .gz-caps-row.is-under .gz-cap-score { order: 4; flex: 0 0 100%; text-align: center; font-size: 13px; line-height: 1.3; transform-origin: center; }   /* 分数在牌下面那种（gongzhu.js scoreUnder）：两行一起在这一排里居中 */
+@media (max-height: 480px) and (max-width: 349px) { .gz-app .gz-band .gz-btn { width: 60px; min-width: 0; padding: 0; } }   /* 最窄的手机分屏：我吃的牌排在出牌键右边，键收窄一点给它让地方 */
 /* 手机分屏 / 小窗，竖着只有半屏高：桌子中间那一块压紧，打到后面吃的牌占了两行也不把手牌挤出去（2026-12-27 刁钻测试第四十六轮） */
-@media (max-height: 520px) and (max-aspect-ratio: 1/1) {
+@media (min-height: 430px) and (max-height: 520px) and (max-aspect-ratio: 1/1) {
   .gz-table { grid-template-rows: 44px auto minmax(calc(var(--th) * 2 + 8px), 1fr) auto auto; }
 }
 /* 放不下牌桌时的提示层 */
@@ -808,7 +811,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 
 /* ───── 吃牌区：窄座位留两排，红桃多了挪到第二排（见 fitFan） ───── */
 .gz-seat-left .gz-caps, .gz-seat-right .gz-caps { --caps-rows: 2; height: calc(var(--mh) * 2 + 12px); align-items: flex-start; }
-@media (max-aspect-ratio: 1/1) {
+@media (max-aspect-ratio: 1/1) and (min-height: 430px) {
   .gz-seat-top .gz-caps { --caps-rows: 2; height: calc(var(--mh) * 2 + 12px); align-items: flex-start; }
 }
 .gz-caps-row.is-wrapped { flex-wrap: wrap; row-gap: 3px; justify-content: center; }   /* 断行元素自成一行：两道 3px 间隔 = 原来一道 6px */
@@ -820,7 +823,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 
 /* 我自己那排挤了（见 fitFan）：横屏红桃扇 + 本局分挪到出牌键右边；竖屏整排吃牌区另起一行、占满整宽 */
 .is-me-spill .gz-seat-me { padding-right: 0; }
-@media (max-aspect-ratio: 1/1) {
+@media (max-aspect-ratio: 1/1) and (min-height: 430px) {
   .is-me-spill .gz-seat-me { row-gap: 4px; }
   .is-me-spill:not(.is-beside) .gz-seat-me .gz-caps { grid-column: 1 / -1; grid-row: 2; padding-left: 0; }
   .is-me-spill:not(.is-beside) .gz-band { align-self: start; }
@@ -1280,6 +1283,11 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 @media (max-width: 420px) { .gz-demo-fin b { display: none; } }
 .gz-fin-under { overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }
 .gz-res-row:has(.gz-fin-pig) { overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }
+/* overflow: clip 要 iOS 16、安卓 Chrome 90 才认：不认的浏览器小猪的脚会露到下面一行，改用 clip-path 只裁上下（gongzhu-me-pv.css 的 .gzp-rest li 也是） */
+@supports not (overflow-y: clip) {
+  .gz-fin-under { clip-path: inset(0 -100vw); }
+  .gz-res-row:has(.gz-fin-pig) { clip-path: inset(0 -100vw); }
+}
 @media (min-width: 441px) { .gz-res:has(.gz-fin-mark) .gz-res-row { grid-template-columns: 86px minmax(0, 1fr) 56px 64px; } }
 
 /* ───── 盘终收尾 · 乙一～乙三（?gzpv=final-b1|b2|b3，待用户挑）─────
@@ -1438,6 +1446,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
   transform-origin: 100% 100%; scale: 0.4; transition: scale 0.25s cubic-bezier(.2, 1.4, .4, 1);
 }
 .gz-seat.is-thinking .gz-think-bub { scale: 1; }
+@media (max-height: 480px) and (min-aspect-ratio: 1001/1000) and (max-width: 639px), (max-height: 429.9px) and (max-width: 639px) { .gz-seat-left .gz-think-bub { right: auto; left: 3px; top: auto; bottom: calc(100% - 3px); transform-origin: 50% 100%; } .gz-seat-left .gz-think-bub::after { right: 45%; } }   /* 手机上下分屏：上家贴着左边，气泡放头像上面，不伸出屏幕 */
 /* 尾巴：两个小圆点往头像那边落 */
 .gz-think-bub::after { content: ''; position: absolute; right: -3px; bottom: -4px; width: 5px; height: 5px; border-radius: 50%; background: #fffdf8; box-shadow: 0 0 0 1px rgba(29, 27, 24, 0.14); }
 .gz-think-bub i { width: 4px; height: 4px; border-radius: 50%; background: var(--gz-ink-mute); }
@@ -1553,7 +1562,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* ───── ?gzland=b（2026-12-08 预览）手机横屏重排：左右两家对称、对家居中、我的头像往里收 ─────
  * 左右两家各自在左右两栏正中（原本就是）；对家那一排原本从中栏左边排起 → 头像钉在正中，名字 / 吃牌往右排；
  * 我原本贴最左 → 头像和左边那家的头像竖着对齐（左栏正中 ≈ 整行 10%） */
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+@media (max-height: 480px) and (min-aspect-ratio: 1/1), (max-height: 429.9px) {
   .gz-land-b .gz-seat-top { justify-content: flex-start; padding-left: calc(50% - 16px); }
   .gz-land-b .gz-seat-top .gz-caps { width: auto; flex: none; justify-content: flex-start; }
   .gz-land-b .gz-seat-me { padding-left: calc(10% - 16px); }
