@@ -231,6 +231,7 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 /* 有一家到了六位数（不设终点打几百局）：四家一起再小一号，列与列之间留得出空（2026-12-26 刁钻测试） */
 .gzsc-big.is-l7 { font-size: 13px; }
 /* 窄屏：三位数的累计分就会挨着，320 宽还会叠在一起。行头让出一点，字按宽度小一号（2026-12-26 刁钻测试） */
+@media (max-width: 389px) { .gzsc-big.is-l6 { font-size: 14px; } }   /* 375 宽四家都是五位数时只隔 1px（2026-12-27 刁钻测试） */
 @media (max-width: 374px) {
   .gzsc-big { font-size: 18.5px; } .gzsc-big.is-l5 { font-size: 15.5px; } .gzsc-big.is-l6 { font-size: 13.5px; } .gzsc-big.is-l7 { font-size: 12px; }
 }
