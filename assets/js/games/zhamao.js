@@ -5877,7 +5877,7 @@
     game.reactPlan = { botSeat, botAt: now + botDelay, windowEnd: now + windowMs };
     reactOpen = meCan;
     busy = !meCan;
-    renderHand({ flip: false });
+    renderHand();
     renderBand();
     fuse(meCan ? windowMs : 0);
     if (meCan) { startNopeHold(s); snd('ask'); idle(); }
@@ -5894,14 +5894,14 @@
   function passReact() {
     const s = game.state;
     if (s.phase !== 'react' || !reactOpen) return;
-    if (game.online) { clearTimeout(reactAuto); reactOpen = false; renderBand(); renderHand({ flip: false }); snd('untap'); onlineMove({ type: 'pass' }); return; }
+    if (game.online) { clearTimeout(reactAuto); reactOpen = false; renderBand(); renderHand(); snd('untap'); onlineMove({ type: 'pass' }); return; }
     if (tut && tut.mustNope && tut.mustNope(s)) { shake(els.drawBtn); return; }
     clearReactTimer();
     reactOpen = false;
     busy = true;
     stopFuse();
     renderBand();
-    renderHand({ flip: false });
+    renderHand();
     snd('untap');
     const p = game.reactPlan || { botSeat: -1 };
     const k = token;
@@ -5911,7 +5911,7 @@
   }
   async function doNope(seat) {
     if (game && (Array.isArray(game.forceNope) ? game.forceNope[0] === seat : game.forceNope === seat)) { if (Array.isArray(game.forceNope)) { game.forceNope.shift(); if (!game.forceNope.length) game.forceNope = null; } else game.forceNope = null; }
-    if (game.online) { if (seat === 0) { reactOpen = false; renderBand(); renderHand({ flip: false }); onlineMove({ type: 'nope' }); } return; }
+    if (game.online) { if (seat === 0) { reactOpen = false; renderBand(); renderHand(); onlineMove({ type: 'nope' }); } return; }
     clearReactTimer();
     const s = game.state, t = token;
     reactOpen = false;
@@ -5919,7 +5919,7 @@
     stopFuse();
     snapshot();
     renderBand();
-    renderHand({ flip: false });   // 手里「作废」那几张的紫光立刻停
+    renderHand();   // 手里「作废」那几张的紫光立刻停
     const ev = R.nope(s, seat);
     if (HL) HL.act(game, seat, { type: 'nope' }, seat === 0 && autopilot ? 1 : 0);
     if (WAL) WAL.act(game, seat, { type: 'nope' }, seat === 0 && autopilot);
@@ -5935,7 +5935,7 @@
     stopFuse();
     snapshot();
     renderBand();
-    renderHand({ flip: false });   // 导火索烧完：紫色按钮、手里「作废」的紫光一起停
+    renderHand();   // 导火索烧完：紫色按钮、手里「作废」的紫光一起停
     if (HL) HL.close(game);
     for (const x of R.awaitingReaction(s)) R.pass(s, x);
     const ev = R.closeReaction(s);
@@ -5980,7 +5980,7 @@
       selected = mate != null ? [id, mate] : [id];
     }
     snd('tap');
-    renderHand({ flip: false });
+    renderHand();
     renderBand();
     if (selected.length === 2) snd('combo');
   }
@@ -6011,7 +6011,7 @@
     if (s.phase === 'react' && reactOpen && R.KIND_OF[id] === R.NOPE) { if (nopeHeld()) { shake(node); return; } pressNope(); return; }
     nopeLift.clear();
     if (game.favorPre != null) return;   // 索要合一：已经点了给牌，等它飞
-    if (favorAsk()) { selected = selected[0] === id ? [] : [id]; snd('tap'); renderHand({ flip: false }); renderBand(); return; }
+    if (favorAsk()) { selected = selected[0] === id ? [] : [id]; snd('tap'); renderHand(); renderBand(); return; }
     if (mode === 'give') {   // 贪吃猫要两张（2026-11-27 用户）：一次点起两张；再点抬着的放下，点第三张就把最早抬的那张换下去
       const need = giveNeed(), i = selected.indexOf(id);
       if (i >= 0) selected.splice(i, 1); else { selected.push(id); if (selected.length > need) selected.shift(); }
@@ -6046,7 +6046,7 @@
     if (favorAsk()) {   // 索要合一：先记下给哪张，窗口一关直接给
       if (selected.length !== 1) return;
       game.favorPre = selected[0];
-      if (game.online) { clearTimeout(reactAuto); reactOpen = false; stopFuse(); renderBand(); renderHand({ flip: false }); snd('untap'); onlineMove({ type: 'pass', give: game.favorPre }); return; }
+      if (game.online) { clearTimeout(reactAuto); reactOpen = false; stopFuse(); renderBand(); renderHand(); snd('untap'); onlineMove({ type: 'pass', give: game.favorPre }); return; }
       passReact(); return;
     }
     if (mode === 'give') {
@@ -10193,7 +10193,7 @@
     }
     online.lastQueued = fresh[fresh.length - 1].n;
     // 我正被问作废、局面已经往前走了（多半是别人先出了作废）：作废键马上收起，等动画播到再重新问我
-    if (reactOpen && game.state.phase === 'react') { clearTimeout(reactAuto); reactOpen = false; stopFuse(); renderBand(); renderHand({ flip: false }); }
+    if (reactOpen && game.state.phase === 'react') { clearTimeout(reactAuto); reactOpen = false; stopFuse(); renderBand(); renderHand(); }
     earlyPass(g);
     for (const raw of fresh) {
       const e = rotEvent(raw);
@@ -10369,7 +10369,7 @@
     mode = null;
     reactOpen = false;
     renderBand();
-    renderHand({ flip: false });
+    renderHand();
     await playEvents(grp, t);
   }
 
@@ -10537,7 +10537,7 @@
     online.askSeq = g.seq;   // 我是对着哪一窗表态的：作废 / 取消都带这个，不带最新收到的（见 onState）
     reactOpen = canN;
     busy = !canN;
-    renderHand({ flip: false });
+    renderHand();
     renderBand();
     // 导火索：只在问到我的时候点（2026-11-20 用户：别人在想要不要作废时不再给我看导火索——看着像在问我，
     // 而且「窗口过了 0.9 秒还开着」等于告诉全桌有人手里有作废）。同一窗只点一次；舞台被重画、那圈没了才补画，从烧到的地方接着烧
@@ -10552,7 +10552,7 @@
       const gg = G();
       if (!online || !gg || gg.seq !== at || !gg.myCall || game.state.phase !== 'react') return;
       reactOpen = false;
-      renderBand(); renderHand({ flip: false });
+      renderBand(); renderHand();
       onlineMove({ type: 'pass' }, at);
     };
     if (canN) { snd('ask'); reactAuto = setTimeout(autoPass, Math.max(0, give)); }
