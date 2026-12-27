@@ -728,10 +728,10 @@
       if (ZMSIZE && squeezed && Math.abs(viewW() - sizeW) < 40 && !typingNow() && innerHeight >= tallH - 40) { solveSize(); return; }
       // 牌和头像的大小一局里不变；但窗口宽了 / 窄了一点，座位会跟着重新排开——桌沿和名字间的箭头是按座位位置画的，
       // 必须跟着重量重画，不然就是「座位铺满了、桌沿还停在原来那么宽」（2026-11-14 用户在预览里看到桌沿只占半边）
-      if (Math.abs(viewW() - sizeW) < 40) { renderDir(); return; }
-      solveSize();
+      if (Math.abs(viewW() - sizeW) < 40) { renderDir(); placeStage(); return; }
+      solveSize(); placeStage();   // 打出来等着「作废」的那张跟着弃牌堆走（以前转屏后停在旧位置、盖在「作废」键上，2026-12-27 刁钻测试第四十三轮）
       // 转屏（2026-11-15 横屏布局）：有的浏览器 resize 先到、横竖屏那套 CSS 后生效，第一遍量到的是旧布局——停稳后再按最终布局量一遍、重画桌沿和箭头
-      setTimeout(() => { if (game && !document.hidden) { solveSize(); } }, 450);
+      setTimeout(() => { if (game && !document.hidden) { solveSize(); placeStage(); } }, 450);
     }, 300);
   }
   const LANDSCAPE_SHORT = window.matchMedia('(orientation: landscape) and (max-height: 540px)');   // 和 CSS 里横屏那段用同一个条件
@@ -1210,6 +1210,7 @@
     sv.querySelectorAll('.base, .amb path, .fuse path').forEach((p) => p.setAttribute('d', g.d));
     const base = sv.querySelector('.base'), L = base.getTotalLength();
     sv._pts = rimPts(g.d, L);   // 连线时按点在圈上走
+    if (!same) sv.querySelectorAll('.links > g').forEach((x) => { if (x._relay) x._relay(); });   // 转屏 / 拉窗口：正指着人的那条光也按新的桌沿重画（以前在旧位置留一截竖线，2026-12-27 刁钻测试第四十三轮）
     buildAmb(sv);
     rimMood(sv, true);
     return sv;
@@ -1370,15 +1371,15 @@
     const sv = rimRender();
     if (!sv || !sv._pts || a === b) return null;
     ambQuiet(400);
-    const pts = sv._pts;
-    const seg = rimRoute(sv, a, b, flow).map((i) => pts[i]);
+    const route = () => rimRoute(sv, a, b, flow).map((i) => sv._pts[i]);
+    const seg = route();
     /* 往哪边走（2026-11-14 用户两次反馈）：
      * ① 5 人局最右那家甩锅给左下角的我（屏幕上两条路差不多长）：线逆着出牌方向走，应该顺着；
      * ② 9 人局零七（上排偏右）索要我：按「中间隔几个人」挑了往右那边，可我坐在左下角、对手全在上排，
      *    往右要绕右边 + 整条底边，屏幕上反而是长的那条，还逆着出牌方向。
      * 现在按屏幕上实际走的路程挑：一边明显短（比另一边短 30% 以上）就走短的；两边差不超过 30%（对角之类）就顺着出牌方向（2026-11-14 用户定 30%，原来是 25%）。
      * 甩锅 / 索要 / 交换 / 偷 / 点名都按这个。路径上序号变大 = 座位号变大（我 → 1 号 → 2 号 …），所以「顺着出牌方向」= 序号往 dirNow() 那边走 */
-    const d = 'M' + seg.map((q) => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L');
+    const line = (sg) => 'M' + sg.map((q) => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L'), d = line(seg);
     // 任何时候桌沿上只有一条指向的光带（2026-11-14 用户：5 倍速时好几条叠在一起打架）：新的一来，旧的马上撤
     sv.querySelectorAll('.links > g').forEach((old) => { if (old._kill) old._kill(); else old.remove(); });
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -1387,7 +1388,9 @@
     if (color) g.style.setProperty('--lh', color);   // 连线 = 牌色（2026-11-18；原来冲着我一律红，改成和准星同一个牌色）；被作废变灰见 CSS .is-dull
     g.innerHTML = '<path class="lglow" d="' + d + '"/><path class="lline" d="' + d + '"/><circle class="lhalo" r="8"/><circle class="lhead" r="4"/><circle class="lend" cx="' + end.x.toFixed(1) + '" cy="' + end.y.toFixed(1) + '" r="6"/>';
     sv.querySelector('.links').appendChild(g);
-    const paths = g.querySelectorAll('path'), len = Math.max(1, paths[1].getTotalLength()), head = g.querySelector('.lhead'), halo = g.querySelector('.lhalo'), endDot = g.querySelector('.lend');
+    let len = 1;
+    const paths = g.querySelectorAll('path'), head = g.querySelector('.lhead'), halo = g.querySelector('.lhalo'), endDot = g.querySelector('.lend');
+    len = Math.max(1, paths[1].getTotalLength());
     paths.forEach((p) => { p.style.strokeDasharray = len + ' ' + (len + 10); p.style.strokeDashoffset = len; });
     const growMs = Math.min(650, 220 + len * 0.9);   // 光带的长 / 收是 requestAnimationFrame 自己算的：tween 里按快进倍数缩
     let raf = 0, grown = false, pending = null, dead = false;
@@ -1427,6 +1430,13 @@
       grown = true; endDot.classList.add('is-on');
       if (pending) { const o = pending; pending = null; setTimeout(() => { if (!dead) finish(o); }, ((o && o.hold) || 220) / turboK()); }
     });
+    g._relay = () => {
+      const sg = route(), e2 = sg[sg.length - 1];
+      paths.forEach((p) => p.setAttribute('d', line(sg)));
+      len = Math.max(1, paths[1].getTotalLength());
+      endDot.setAttribute('cx', e2.x.toFixed(1)); endDot.setAttribute('cy', e2.y.toFixed(1));
+      show(cur[0], cur[1]);
+    };
     g._kill = () => { dead = true; pending = null; cancelAnimationFrame(raf); cancelAnimationFrame(draf); bye(); };
     return {
       // 有人作废（单数张）就变灰、再被作废回来就亮回金色（2026-11-13 用户：被作废时灯带用灰色收回来，情绪更到位）
@@ -4222,6 +4232,18 @@
       els.fly.appendChild(lay);
       els.fly.classList.add('is-interactive');
       els.app.classList.add('is-peeking');   // 只是个状态标记。以前百变规则是牌堆下面一张小卡，窥探时会把它淡掉；现在它是铺满桌面的桌布，不再淡掉（2026-11-26 用户：窥探时百变桌布闪没了）
+      let sk = 1;   // 半路换成窄屏：三张一起缩到放得下
+      const offSize = onResize(() => {
+        if (!lay.isConnected) return false;
+        const b2 = els.center.getBoundingClientRect(), c2 = fx.center(b2), ok = lay.querySelector('.zm-peek-ok');
+        sk = Math.min(1, (b2.width - 16) / (e.cards.length * gap));
+        lay.querySelectorAll('.zm-peek-lab').forEach((l, i) => {
+          spots[i] = { x: c2.x + (i - (e.cards.length - 1) / 2) * gap * sk, y: c2.y - u * 0.1 };
+          l.style.left = spots[i].x + 'px'; l.style.top = (spots[i].y + u * 0.78 * sk) + 'px';
+          if (nodes[i]) { const transform = fx.T(spots[i].x - u / 2, spots[i].y - u * 0.7, sk, 0); nodes[i].animate([{ transform }, { transform }], { duration: 1, fill: 'both' }); }
+        });
+        ok.style.left = c2.x + 'px'; ok.style.top = (c2.y + Math.max(u * 1.12, u * 0.68 + 36) * sk) + 'px';
+      });
       await new Promise((res) => {
         const ok = lay.querySelector('.zm-peek-ok');
         ok.focus({ preventScroll: true });
@@ -4233,7 +4255,8 @@
           setTimeout(res, peekLimit / turboK());
         }
       });
-      game.peekDone = null;
+      offSize();
+      if (game) game.peekDone = null;
       els.fly.classList.remove('is-interactive');
       els.app.classList.remove('is-peeking');
       lay.remove();
@@ -4243,7 +4266,7 @@
         if (!n) return null;
         n.remove();
         const id = e.cards[i];
-        return fx.fly({ html: cardHtml(id), back: backHtml(), flip: open0(i) ? null : 'down', flipAt: 0.05, from: spots[i], to: deckTopRect(), w: u, s0: 1, s1: pu / u, dur: ms(480), delay: (e.cards.length - 1 - i) * ms(110), lift: 40 });
+        return fx.fly({ html: cardHtml(id), back: backHtml(), flip: open0(i) ? null : 'down', flipAt: 0.05, from: spots[i], to: deckTopRect(), w: u, s0: sk, s1: pu / u, dur: ms(480), delay: (e.cards.length - 1 - i) * ms(110), lift: 40 });
       }));
       snd('thud');
       if (ov) ov.lifted -= e.cards.length;
@@ -4674,27 +4697,31 @@
     return [best, inward, any].filter(Boolean).sort((a, b) => a.score - b.score)[0];
   }
   function startWander(fromSeat, count) {
-    let fan = null, cur = -1, timer = 0, done = false;
+    let fan = null, cur = -1, timer = 0, done = false, offSize = null;
     markVictim(fromSeat);
     if (fromSeat !== 0 && avEl(fromSeat)) {
       const spot = fanSpot(fromSeat, count), G = spot.G;
       fan = document.createElement('div');
       fan.className = 'zm-steal-fan';
-      fan.style.left = spot.cx + 'px';
-      fan.style.top = spot.top + 'px';
+      const sit = (sp) => {
+        fan.style.left = sp.cx + 'px'; fan.style.top = sp.top + 'px';
+        Array.from(fan.children).forEach((c, i) => {
+          const off = i - (count - 1) / 2, P = fanPos(sp.G, off);
+          c.style.width = sp.G.w + 'px';
+          c.style.left = (-sp.G.w / 2 + P.x) + 'px';
+          c.style.top = P.y + 'px';
+          c.style.rotate = (off * sp.G.ang) + 'deg';
+        });
+      };
       for (let i = 0; i < count; i++) {
-        const off = i - (count - 1) / 2;
         const c = document.createElement('div');
         c.className = 'zm-steal-card';
-        c.style.width = G.w + 'px';
-        const P = fanPos(G, off);
-        c.style.left = (-G.w / 2 + P.x) + 'px';
-        c.style.top = P.y + 'px';
-        c.style.rotate = (off * G.ang) + 'deg';
         c.innerHTML = backHtml();
         fan.appendChild(c);
       }
+      sit(spot);
       els.fly.appendChild(fan);
+      offSize = onResize(() => { if (done || !fan.isConnected || !avEl(fromSeat)) return false; sit(fanSpot(fromSeat, count)); });
       if (!fx.reduce()) {   // 从他头像那边弹出来
         const a = fx.center(avEl(fromSeat).getBoundingClientRect()), dx = (a.x - spot.cx) * 0.35, dy = (a.y - spot.top - G.fh / 2) * 0.35;
         fan.animate([{ opacity: 0, transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,.8,.4,1)' });
@@ -4733,6 +4760,7 @@
         done = true;
         clearInterval(timer);
         items().forEach((x) => x.classList.remove('is-wander', 'is-chosen'));
+        if (offSize) offSize();
         if (fan) fan.remove();
       },
     };
@@ -6539,18 +6567,19 @@
     const hideEls = [els.deck, els.discard];
     const nodes = [];
     const gone = () => t !== token;
-    const cleanup = () => { nodes.forEach((d) => d.remove()); hideEls.forEach((x) => { x.style.visibility = ''; }); };
+    let offSize = null;
+    const cleanup = () => { if (offSize) offSize(); nodes.forEach((d) => d.remove()); hideEls.forEach((x) => { x.style.visibility = ''; }); };
     if (fx.reduce()) { game.roleHide = null; renderSeats(); return; }
     hideEls.forEach((x) => { x.style.visibility = 'hidden'; });
     try {
-      const cr = els.center.getBoundingClientRect(), c = { x: cr.left + cr.width / 2, y: cr.top + cr.height / 2 };
-      // 牌宽：桌心放得下「两半分开」和扇面就行，越大越清楚（手机 ~80，电脑 ~120）
-      const cw = Math.round(Math.max(56, Math.min(124, (cr.width - 24) / (n * 0.6 + 1.1), (cr.width - 24) / 2.6, cr.height * 0.36 / 1.4)));
+      const geo = rdGeo(n), { cr, c, cw } = geo;
       const tf = (p) => 'translate(' + (p.x - cw / 2).toFixed(1) + 'px,' + (p.y - cw * 0.7).toFixed(1) + 'px) rotate(' + (p.r || 0) + 'deg) scale(' + (p.s == null ? 1 : p.s) + ')';
       const mv = (d, a, b, dur, ease, delay) => d.animate([{ transform: tf(a) }, { transform: tf(b) }], { duration: dur, easing: ease || 'cubic-bezier(.45,0,.25,1)', delay: delay || 0, fill: 'both' }).finished.catch(() => {});
-      const pile = (k, s) => ({ x: c.x - k * 0.8, y: c.y - k * 1.6, r: 0, s });   // 一摞：越上面越往左上错一点，看得出厚度
-      const stg = rdStage(cr, c, cw, 0.9);
-      const pileLow = (k, s) => ({ x: c.x - k * 0.8, y: stg.py - k * 1.6, r: 0, s });   // 我抽走一张后剩下的收在大牌正下方，下半截露在大牌外面（见 rdStage）
+      const pile = (k, s) => ({ x: c.x - k * 0.8, y: c.y - k * 1.6, r: 0, s: s * q });   // 一摞：越上面越往左上错一点，看得出厚度
+      let stg = rdStage(cr, c, cw, 0.9);
+      const left = seats.slice();   // 还没被拿走的牌
+      let btn = null;
+      const pileLow = (k, s) => ({ x: c.x - k * 0.8, y: stg.py - k * 1.6, r: 0, s: s * q });   // 我抽走一张后剩下的收在大牌正下方，下半截露在大牌外面（见 rdStage）
       let zTop = 1;
       const lift = (d) => { d.style.zIndex = String(5 + (zTop++)); };
       const cards = seats.map(() => { const d = document.createElement('div'); d.className = 'zm-rd'; d.innerHTML = roleBackHtml(cw); els.fly.appendChild(d); nodes.push(d); lift(d); d.style.opacity = '0'; return d; });
@@ -6559,26 +6588,32 @@
       mask.className = 'zm-rd-mask';
       els.fly.appendChild(mask); nodes.push(mask);
       mask.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, fill: 'both' });
-      const { S, fanY, slot, z: fanZ, bottom: fanBottom } = rdFan(n, cw, c, cr);
-      const where = cards.map((_, k) => slot(k));
-      cards.forEach((d, k) => { d.style.zIndex = String(5 + fanZ(k)); });
+      let fan = rdFan(n, cw, c, cr), q = 1;   // q：半路换了屏幕大小，牌还是开场时画的那么宽，多出来 / 少掉的乘在缩放里
+      const where = cards.map((_, k) => fan.slot(k));
+      cards.forEach((d, k) => { d.style.zIndex = String(5 + fan.z(k)); });
+      let laid = (i) => fan.slot(i), big = null;   // laid：第 i 张牌这会儿该摆在哪（扇面里 → 收成一摞）
+      offSize = rdOnSize(n, geo, (f, k) => {
+        fan = f; q = k; stg = rdStage(cr, c, cw * q, 0.9);
+        left.forEach((i, at) => { where[i] = laid(i, at); rdPut(cards[i], tf(where[i])); if (left.length === n) cards[i].style.zIndex = String(5 + fan.z(i)); });   // 一把扇子和上下两排谁压谁不一样
+        if (btn) rdBtnAt(btn, c, fan);
+        if (big) { big.style.left = (c.x - big.offsetWidth / 2) + 'px'; big.style.top = (stg.by - big.offsetHeight / 2) + 'px'; }
+      });
       zTop = 2 * n + 1;
       snd('whoosh');
       await Promise.all(cards.map((d, k) => d.animate([{ transform: tf({ x: c.x, y: c.y + cw * 0.2, r: 0, s: 0.45 }), opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: tf(where[k]), opacity: 1 }], { duration: 460, delay: k * 70, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'both' }).finished.catch(() => {})));
       if (gone()) return;
-      const left = cards.map((_, i) => i);
       left.forEach((i) => cards[i].classList.add('can-pick'));
       /* 开局前已经用「挑角色」挑好了（2026-11-27 用户：挑完进局还要再点一张牌，只是走形式）：不出「抽一张」、不等点——
        * 扇面摊开一停，正中那张自己被拈起来，后面的亮相照旧 */
       const chosen = !!(g.zb && g.zb.role && !g.online);
-      let wvStart = 0, wv = 0, btn = null;
+      let wvStart = 0, wv = 0;
       const mine = chosen ? await wait(260).then(() => (gone() ? -1 : left[(left.length - 1) >> 1])) : await (async () => {
         // 底下一颗「抽一张」按钮，按钮本身就是倒计时条（同偷牌）
         const lim = autopilot || g.spectator ? 600 : 8000;
         btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'zm-btn zm-btn-primary zm-timed zm-rd-btn';
         btn.innerHTML = '<span class="zm-dlg-timer" aria-hidden="true"><i></i></span><b>' + T('ui.steal.rand', '抽一张') + '</b>';
-        btn.style.cssText = 'left:' + c.x + 'px;top:' + Math.min(innerHeight - 56, fanBottom) + 'px';
+        rdBtnAt(btn, c, fan);
         els.fly.appendChild(btn); nodes.push(btn);
         btn.animate([{ opacity: 0, translate: '-50% 8px' }, { opacity: 1, translate: '-50% 0' }], { duration: 260, fill: 'both' });
         btn.querySelector('.zm-dlg-timer i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: lim, easing: 'linear', fill: 'forwards' });
@@ -6596,6 +6631,7 @@
       })();
       clearTimeout(wvStart); clearInterval(wv);
       if (btn) btn.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+      btn = null;
       if (gone() || mine < 0) return;
       left.forEach((i) => cards[i].classList.remove('can-pick', 'is-wave'));
       left.splice(left.indexOf(mine), 1);
@@ -6604,7 +6640,7 @@
       // 慢翻：先转到侧面（一道白光闪过），再翻过来、弹一下 → 光芒 + 星星，亮相
       const myRole = st.roles[me], tone = ART.ROLE_TONE[myRole] || ART.ROLE_TONE.fat;
       const BW = stg.BW;
-      const big = document.createElement('div');
+      big = document.createElement('div');
       big.className = 'zm-rd-big';
       big.style.cssText = 'left:' + (c.x - BW / 2) + 'px;top:' + (stg.by - BW * 0.7) + 'px;--glow:' + tone.band;
       big.style.zIndex = '200';   // 永远压在剩下那摞上面（那摞的 z 会随抽牌一路往上加）
@@ -6612,10 +6648,11 @@
       // 2026-11-26 用户：点中那张不能一下子跳到最上层——拈起来时照旧被右边的牌压着；剩下的牌往下收成一摞让开，
       // 它再往上抽出来、离开扇面之后才换成大牌飞到跟前（全程没有压住它的牌，图层不跳）
       const pk = cards[mine], pw = where[mine];
-      const up1 = { x: pw.x, y: pw.y - cw * 0.32, r: pw.r * 0.5, s: S * 1.1 }, up2 = { x: pw.x, y: pw.y - cw * 0.8, r: 0, s: S * 1.1 };
+      const up1 = { x: pw.x, y: pw.y - cw * 0.32, r: pw.r * 0.5, s: fan.S * 1.1 }, up2 = { x: pw.x, y: pw.y - cw * 0.8, r: 0, s: fan.S * 1.1 };
       snd('tap');
       await mv(pk, pw, up1, 220, 'cubic-bezier(.3,.9,.4,1.2)');
       if (gone()) return;
+      laid = (i, k) => pileLow(k, 0.9);
       left.forEach((i, k) => { const to = pileLow(k, 0.9); cards[i].style.zIndex = String(5 + k); mv(cards[i], where[i], to, 380, null, k * 30); where[i] = to; });   // 先往下让开（2026-11-26 用户：不再变淡——剩下这摞是待会儿要发给大家的牌，得一直是实的）
       await mv(pk, up1, up2, 380, 'cubic-bezier(.3,.7,.3,1)');
       if (gone()) return;
@@ -6659,9 +6696,11 @@
       big.classList.remove('is-rays', 'is-near');
       mask.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' });
       // 剩下那摞收回桌心正中（实的、看得出厚度），待会儿从顶上一张张发出去
+      laid = (i, k) => pile(k, 1);
       left.forEach((i, k) => { const to = pile(k, 1); mv(cards[i], where[i], to, 460, null, 120); where[i] = to; });
       await flipTo(big, myB ? myB.getBoundingClientRect() : null, 520, 0);
       big.remove(); mask.remove();
+      big = null;
       if (myB) { myB.style.visibility = ''; fx.pop(myB, { scale: 1 + 0.8 * fireK(myB), dur: 420 }); }
       snd('tap');
       if (gone()) return;
@@ -6684,6 +6723,34 @@
       if (gone()) g.roleHide = null;
     }
   }
+  /* 抽角色时转屏 / 折叠屏开合 / 拉窗口（单机联机共用；2026-12-27 刁钻测试第四十三轮）：这一段的位置都是开场时按桌子量出来的像素，
+   * 以前屏幕一变，扇面和「抽一张」还留在原地，有的切在屏幕外、点不到。现在重新量一遍桌子，扇面 / 那摞牌 / 按钮 / 亮着的大牌都挪过去 */
+  function rdGeo(n) {
+    const r = els.center.getBoundingClientRect(), cr = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+    // 牌宽：桌心放得下「两半分开」和扇面就行，越大越清楚（手机 ~80，电脑 ~120）
+    const cw = Math.round(Math.max(56, Math.min(124, (cr.width - 24) / (n * 0.6 + 1.1), (cr.width - 24) / 2.6, cr.height * 0.36 / 1.4)));
+    return { cr, c: { x: cr.left + cr.width / 2, y: cr.top + cr.height / 2 }, cw };
+  }
+  /* 出现那一刻量一次位置、之后等人点的东西（抽角色的扇面、窥探翻开的三张、偷牌那把扇子）：转屏 / 拉窗口时再摆一遍。
+   * 当场摆一次，牌桌自己 0.3 秒后量完（recheckSize）再摆一次。返回「不听了」；fn 回 false（东西已经不在桌上了）也不再听 */
+  function onResize(fn) {
+    let late = 0;
+    const off = () => { clearTimeout(late); window.removeEventListener('resize', on); };
+    const go = () => { if (fn() === false) off(); };
+    const on = () => { clearTimeout(late); late = setTimeout(go, 360); go(); };
+    window.addEventListener('resize', on);
+    return off;
+  }
+  // geo 里的 cr、c 原地改掉（后面发牌、亮相都照着它们摆）；place(新扇面, 新牌宽 ÷ 原来画的牌宽)。返回「不听了」
+  function rdOnSize(n, geo, place) {
+    return onResize(() => {
+      const g = rdGeo(n), q = g.cw / geo.cw, f = rdFan(n, g.cw, g.c, g.cr);
+      Object.assign(geo.cr, g.cr); Object.assign(geo.c, g.c);
+      place(Object.assign({}, f, { S: f.S * q, slot: (k) => { const p = f.slot(k); p.s *= q; return p; } }), q);
+    });
+  }
+  const rdPut = (el, transform) => { el.animate([{ transform }, { transform }], { duration: 1, fill: 'both' }); };
+  const rdBtnAt = (btn, c, fan) => { btn.style.left = c.x + 'px'; btn.style.top = Math.min(innerHeight - 56, fan.bottom) + 'px'; };
   /* 亮我那张角色牌时的站位（单机联机共用）。2026-11-27 用户：翻自己角色牌那一下，底下应该还看得到那摞背面朝上的角色牌——
    * 以前大牌正正压在那摞上、把它整摞盖没了，翻的时候像凭空在半空翻一张牌，不真实。
    * 现在大牌稍往上挪、那摞摆在它正下方，下半截一直露在大牌下沿外面（大牌转到侧面时整摞都看得见）：像从这摞里抽了一张举起来翻 */
@@ -6814,7 +6881,8 @@
     renderSeats(); renderRoleFan();
     const hideEls = [els.deck, els.discard];
     const nodes = [];
-    const cleanup = () => { nodes.forEach((d) => d.remove()); hideEls.forEach((x) => { x.style.visibility = ''; }); };
+    let offSize = null;
+    const cleanup = () => { if (offSize) offSize(); nodes.forEach((d) => d.remove()); hideEls.forEach((x) => { x.style.visibility = ''; }); };
     const canPick = !g.spectator && !g.hideHand;
     let tapped = -1, sent = false;
     const send = (k) => {
@@ -6847,8 +6915,7 @@
     if (fx.reduce()) { await watch(async () => {}); game.roleHide = null; renderSeats(); return; }
     hideEls.forEach((x) => { x.style.visibility = 'hidden'; });
     try {
-      const cr = els.center.getBoundingClientRect(), c = { x: cr.left + cr.width / 2, y: cr.top + cr.height / 2 };
-      const cw = Math.round(Math.max(56, Math.min(124, (cr.width - 24) / (n * 0.6 + 1.1), (cr.width - 24) / 2.6, cr.height * 0.36 / 1.4)));
+      const geo = rdGeo(n), { cr, c, cw } = geo;
       const tf = (p) => 'translate(' + (p.x - cw / 2).toFixed(1) + 'px,' + (p.y - cw * 0.7).toFixed(1) + 'px) rotate(' + (p.r || 0) + 'deg) scale(' + (p.s == null ? 1 : p.s) + ')';
       const mv = (d, a, b, dur, ease, delay) => d.animate([{ transform: tf(a) }, { transform: tf(b) }], { duration: dur, easing: ease || 'cubic-bezier(.45,0,.25,1)', delay: delay || 0, fill: 'both' }).finished.catch(() => {});
       let zTop = 2 * n + 1;
@@ -6858,15 +6925,31 @@
       mask.className = 'zm-rd-mask';
       els.fly.appendChild(mask); nodes.push(mask);
       mask.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, fill: 'both' });
-      const { S, fanY, slot, z: fanZ, bottom: fanBottom } = rdFan(n, cw, c, cr);
-      const where = cards.map((_, k) => slot(k));
-      cards.forEach((d, k) => { d.style.zIndex = String(5 + fanZ(k)); });
+      let fan = rdFan(n, cw, c, cr), q = 1;   // q：半路换了屏幕大小，牌还是开场时画的那么宽，多出来 / 少掉的乘在缩放里
+      const where = cards.map((_, k) => fan.slot(k));
+      cards.forEach((d, k) => { d.style.zIndex = String(5 + fan.z(k)); });
+      const parked = [];   // 别人拿走的、还停在扇面里的（见 toSeat）
+      const up = (k) => ({ x: where[k].x, y: where[k].y - cw * 0.32, r: where[k].r * 0.5, s: fan.S * 1.1 });   // 我那张：往上抽出一截
+      const sink = (k) => ({ x: where[k].x, y: where[k].y + cw * 0.14, r: where[k].r, s: fan.S * 0.96 });   // 别人那张：往下沉一点
+      const pileAt = (k, y0) => ({ x: c.x - k * 0.8, y: y0 - k * 1.6, r: 0, s: q });
+      let btn = null, big = null, mine = null, stg = rdStage(cr, c, cw, 1), pileY = null;   // pileY：别人那几张收成一摞以后，这摞摆多高
+      offSize = rdOnSize(n, geo, (f, k) => {
+        fan = f; q = k; stg = rdStage(cr, c, cw * q, 1);
+        cards.forEach((d, i) => {
+          const at = parked.findIndex((x) => x.k === i);
+          where[i] = at >= 0 && pileY ? pileAt(parked.length - 1 - at, pileY()) : fan.slot(i);
+          if (!pileY) d.style.zIndex = String(5 + fan.z(i));   // 一把扇子和上下两排谁压谁不一样
+          rdPut(d, tf(at >= 0 && !pileY ? sink(i) : tapped === i || (mine && mine.k === i) ? up(i) : where[i]));
+        });
+        if (btn) rdBtnAt(btn, c, fan);
+        if (big) { big.style.left = (c.x - big.offsetWidth / 2) + 'px'; big.style.top = (stg.by - big.offsetHeight / 2) + 'px'; }
+      });
       snd('whoosh');
       await Promise.all(cards.map((d, k) => d.animate([{ transform: tf({ x: c.x, y: c.y + cw * 0.2, r: 0, s: 0.45 }), opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: tf(where[k]), opacity: 1 }], { duration: 460, delay: k * 70, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'both' }).finished.catch(() => {})));
       if (gone()) return;
       const free = new Set(seats);
       // 「抽一张」按钮 = 倒计时条，到服务器收口那一刻走完（到点没点：服务器随机给一张）
-      let btn = null, wv = 0, wvStart = 0;
+      let wv = 0, wvStart = 0;
       const stopAsk = () => {
         clearTimeout(wvStart); clearInterval(wv);
         cards.forEach((d) => d.classList.remove('can-pick', 'is-wave'));
@@ -6877,7 +6960,7 @@
         tapped = k;
         stopAsk();
         snd('tap');
-        mv(cards[k], where[k], { x: where[k].x, y: where[k].y - cw * 0.32, r: where[k].r * 0.5, s: S * 1.1 }, 220, 'cubic-bezier(.3,.9,.4,1.2)');
+        mv(cards[k], where[k], up(k), 220, 'cubic-bezier(.3,.9,.4,1.2)');
         free.delete(k);
         cards[k].classList.remove('can-pick', 'is-wave');
         tagCard(k, me);   // 点哪张就是哪张：我的头像当场印上去（角色服务器开局就定了，点牌只是参与感）
@@ -6893,7 +6976,7 @@
         btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'zm-btn zm-btn-primary zm-timed zm-rd-btn';
         btn.innerHTML = '<span class="zm-dlg-timer" aria-hidden="true"><i></i></span><b>' + T('ui.steal.rand', '抽一张') + '</b>';
-        btn.style.cssText = 'left:' + c.x + 'px;top:' + Math.min(innerHeight - 56, fanBottom) + 'px';
+        rdBtnAt(btn, c, fan);
         els.fly.appendChild(btn); nodes.push(btn);
         btn.animate([{ opacity: 0, translate: '-50% 8px' }, { opacity: 1, translate: '-50% 0' }], { duration: 260, fill: 'both' });
         btn.querySelector('.zm-dlg-timer i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: lim, easing: 'linear', fill: 'forwards' });
@@ -6906,8 +6989,6 @@
       let kOther = 0;
       // 联机（2026-11-26 用户四轮意见：边抽边飞太乱、太慢）：抽的时候牌不离开扇面——谁拿了哪张，那张就往下沉一点、
       // 牌背上贴一枚拿牌人的小头像；大家都抽完，别人那几张一起飞到各自头像旁翻成圆章、盖进角上，最后才放大亮我的
-      const parked = [];
-      const sink = (k) => ({ x: where[k].x, y: where[k].y + cw * 0.14, r: where[k].r, s: S * 0.96 });
       const tagCard = (k, seat) => { const t = document.createElement('i'); t.className = 'zm-rd-who'; t.innerHTML = avatarHtml(seat); cards[k].appendChild(t); t.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }); };
       const toSeat = async (k, seat, role) => {
         tagCard(k, seat);
@@ -6917,13 +6998,11 @@
         parked.push({ k, seat, role });
       };
       // 我拿到的：贴上我的小头像、在扇面里往上抽出一截（照旧被右边的牌压着），等最后放大亮相
-      let mine = null;
       const toMe = async (k, role) => {
         stopAsk();
-        const pw = where[k], up1 = { x: pw.x, y: pw.y - cw * 0.32, r: pw.r * 0.5, s: S * 1.1 };
-        if (tapped !== k) { snd('tap'); mv(cards[k], pw, up1, 220, 'cubic-bezier(.3,.9,.4,1.2)'); }
+        if (tapped !== k) { snd('tap'); mv(cards[k], where[k], up(k), 220, 'cubic-bezier(.3,.9,.4,1.2)'); }
         if (tapped !== k) tagCard(k, me);
-        mine = { k, role, at: up1 };
+        mine = { k, role };
       };
       // 最后：我那张从扇面里抽出来（这时扇面上只剩它）飞到桌心、凑近、慢翻亮相，再缩进我的猫章
       const revealMine = async () => {
@@ -6931,7 +7010,7 @@
         pk.style.zIndex = '250';
         const tone = ART.ROLE_TONE[role] || ART.ROLE_TONE.fat;
         const BW = stg.BW;
-        const big = document.createElement('div');
+        big = document.createElement('div');
         big.className = 'zm-rd-big';
         big.style.cssText = 'left:' + (c.x - BW / 2) + 'px;top:' + (stg.by - BW * 0.7) + 'px;--glow:' + tone.band;
         big.style.zIndex = '300';   // 压在扇面和别人飞去头像的小牌上面
@@ -7018,8 +7097,7 @@
       parked.sort((x, y) => x.seat - y.seat);
       await wait(250);
       if (gone()) return;
-      const pileAt = (k, y0) => ({ x: c.x - k * 0.8, y: y0 - k * 1.6, r: 0, s: 1 });
-      const stg = rdStage(cr, c, cw, 1);
+      pileY = () => stg.py;
       const m = parked.length;
       parked.forEach((p, i) => {
         const el = cards[p.k], k = m - 1 - i, to = pileAt(k, stg.py);
@@ -7035,6 +7113,7 @@
       if (mine) await revealMine();
       if (gone()) return;
       mask.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
+      pileY = () => c.y;
       parked.forEach((p, i) => { const to = pileAt(m - 1 - i, c.y); mv(cards[p.k], where[p.k], to, 420, null, 60); where[p.k] = to; });
       await wait(560);
       if (gone()) return;
