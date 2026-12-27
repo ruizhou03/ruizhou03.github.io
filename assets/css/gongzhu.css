@@ -651,6 +651,10 @@ body.gz-fullscreen .site-footer { display: none !important; }
   .gz-seat-top .gz-who { flex-direction: row; }
   .gz-seat-top { flex-direction: row; gap: 10px; }
 }
+/* 手机分屏 / 小窗，竖着只有半屏高：桌子中间那一块压紧，打到后面吃的牌占了两行也不把手牌挤出去（2026-12-27 刁钻测试第四十六轮） */
+@media (max-height: 520px) and (max-aspect-ratio: 1/1) {
+  .gz-table { grid-template-rows: 44px auto minmax(calc(var(--th) * 2 + 8px), 1fr) auto auto; }
+}
 /* 放不下牌桌时的提示层 */
 .gz-fit { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   background: var(--gz-paper); padding: 24px; text-align: center; }
