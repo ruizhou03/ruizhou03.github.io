@@ -7494,7 +7494,9 @@
     for (const id of s.discard) { const k = R.KIND_OF[id]; if (k !== R.BOOM) (by[k] = by[k] || []).push(id); }
     const kinds = R.KINDS.filter((k) => by[k]);
     // 只列有哪几种（只能拿一张，每种有几张不重要）
-    openStage('<h2>' + T('ui.pick.title', '从弃牌堆捡一张') + '</h2>' +
+    // 限时：别的几张选牌弹窗都有倒计时，就这张没有，头像上的红环又被它盖住（2026-12-27 刁钻测试第六十七轮）。没有键可以装，用标题下那条细线
+    const limit = dlgLimit();
+    openStage('<h2>' + T('ui.pick.title', '从弃牌堆捡一张') + '</h2>' + (limit ? '<div class="zm-dlg-timer" aria-hidden="true"><i></i></div>' : '') +
       '<div class="zm-grid" data-stagger>' + kinds.map((k) => '<button type="button" data-k="' + k + '">' + cardHtml(k) + '</button>').join('') + '</div>', (d) => {
       d.classList.add('is-cards');
       // 只绑按钮本身（2026-11-27 用户：五猫捡牌冒「这一步现在不能这么走」）——以前 [data-k] 连按钮里那张牌也选中了，点一下发两次，第二次被服务器拒
@@ -7507,6 +7509,11 @@
         closeDialog();
         apply(0, { type: 'pick', card: id });
       }));
+      if (limit) {
+        const my = token, bar = d.querySelector('.zm-dlg-timer');
+        bar.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: limit, easing: 'linear', fill: 'forwards' });
+        setTimeout(() => { if (my === token && !done && bar.isConnected) bar.classList.add('is-hurry'); }, Math.max(0, limit - HURRY_MS));
+      }
     });
   }
 
