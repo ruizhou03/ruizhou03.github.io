@@ -215,10 +215,13 @@
     return root.GongzhuRidge.draw(box, { pts: V.map((y, i) => [n < 2 ? 0.5 : i / (n - 1), y]), lo: lo - k * 0.4, hi: hi + k * 1.6, lines: [], xt: trendX(l), tall: 65, tw: 236, dot: (i) => dotOf(l[i]), who: '<i>' + myFace() + '</i>' });
   }
   const myFace = () => { let id = ''; try { id = JSON.parse(localStorage.getItem('gz.profile.v1')).avatar; } catch (_) { /* 没存过 */ } const A = AV(); return A ? A.svg(id) || A.svg('guest') || '' : ''; };
-  const oneTop = (d) => root.GongzhuRidge.scene('rec', '<p class="gzrc-big">' + (d.ranked ? '拿第一<b>' + Math.round(d.dist[0] / d.ranked * 100) + '</b><small>%</small>' : '<b>' + d.games + '</b>盘') + '</p><div class="gzlg-sub" aria-live="polite"><span>' + (d.ranked ? '' : '打完一盘，这里就有了') + '</span><b></b></div>',
+  // 左上角的百分数和底下那行小字、那道山脊说的是同一批盘（最近 20 盘）；一直以来的占比在「名次」「输赢」里。
+  // 2026-12-27：以前大字算的是全部，打过二十盘以后上面写「赢了 43%」、紧挨着写「最近 20 盘 · 赢 8 输 12」，对不上
+  const rate = (l, ok, all) => Math.round((l.length ? l.filter(ok).length / l.length : all) * 100);
+  const oneTop = (d) => root.GongzhuRidge.scene('rec', '<p class="gzrc-big">' + (d.ranked ? '拿第一<b>' + rate(d.trend, (g) => g.rank === 1, d.dist[0] / d.ranked) + '</b><small>%</small>' : '<b>' + d.games + '</b>盘') + '</p><div class="gzlg-sub" aria-live="polite"><span>' + (d.ranked ? '' : '打完一盘，这里就有了') + '</span><b></b></div>',
     'data-tr tabindex="0" role="img" aria-label="最近 ' + d.trend.length + ' 盘名次"');
   // 组队：左上角赢了百分之几，下面赢 / 输 / 平各几盘
-  const teamTop = (d) => root.GongzhuRidge.scene('rec', '<p class="gzrc-big">赢了<b>' + Math.round(d.w[0] / Math.max(1, d.games) * 100) + '</b><small>%</small></p><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>',
+  const teamTop = (d) => root.GongzhuRidge.scene('rec', '<p class="gzrc-big">赢了<b>' + rate(d.trend, (g) => g.w === 1, d.w[0] / Math.max(1, d.games)) + '</b><small>%</small></p><div class="gzlg-sub" aria-live="polite"><span></span><b></b></div>',
     'data-tr tabindex="0" role="img" aria-label="最近 ' + d.trend.length + ' 盘输赢"');
   const stackW = (w) => '<i class="gzrc-st">' + [0, 1, 2].map((i) => (w[i] ? '<u style="flex:' + w[i] + ';background:' + WC[i] + '"></u>' : '')).join('') + '</i>';
   function winLose(d) {
