@@ -7293,6 +7293,7 @@
     [/^操作未成功/, 'clock', '操作未成功', '请稍后再试'],
     [/^现在开的房间太多了/, 'clock', '暂时无法创建房间', '请稍后再试'],
     [/^房间满了/, 'eye', '房间已满', '已进入观战'],
+    [/^你离开太久/, 'eye', '座位已让出', '已进入观战'],
     [/^这一局还在打，先观战/, 'eye', '本局正在进行', '已进入观战'],
     [/^房主请你离开了房间，/, 'clock', '暂时无法入座', '房主刚刚请你离开了房间'],
     [/^房主请你离开了房间/, 'leave', '房主请你离开了房间'],
@@ -7896,6 +7897,12 @@
       const auto = action === 'profile' && body && body.nick === undefined && body.avatar === undefined;
       if (movedAway(e)) { tellMoved(); return null; }
       if (action === 'profile' && e.error === 'nick_taken_in_room' && dlgIs('is-nm2')) { if (onFail) onFail(e); return null; }   // 撞名：写在改名弹窗里，不换掉那张弹窗
+      /* 我这边还显示坐着，服务器说我不在座：掉线时座位让出去了，屏幕还是旧的。别说「坐下才能打」，拿一份新的房间，由它来说（2026-12-26 刁钻测试） */
+      if (e.error === 'not_in_room' && my.st && !my.st.spectator) {
+        if (onFail) onFail(e);
+        NET.state(my.code, my.token, 0).then((r) => { if (online === my && r && r.state) showState(r.state); }).catch(() => {});
+        return null;
+      }
       if (!GZTIP) toast(NET.message(e));
       else if (netErr(e)) { if (!auto) netCard(true); }
       else if (!(auto || e.again || STALE.has(e.error) || roomGone(e))) toast(action === 'sit' && e.error === 'room_full' ? '座位已满' : NET.message(e));   // 他已经在这间房里观战了，不能说「请换一个房间」
@@ -7925,6 +7932,15 @@
     return !!(match && match.online && !match.lobby && !match.round && online.idle && (g.phase === 'round_end' || g.phase === 'match_end') && match.matchNo === g.matchNo && match.roundNo === g.roundNo);
   }
 
+  /* 座位让给别人了（st.gave = 让出去的时刻）：同一次只说一遍，刷新了也不再说；关掉网页再打开的照样说 */
+  let gaveSaid = '';
+  function newGave(at) {
+    let was = gaveSaid;
+    try { was = was || sessionStorage.getItem('gz.gave') || ''; sessionStorage.setItem('gz.gave', String(at)); } catch (_) { /* 存不了：这一页里记着 */ }
+    gaveSaid = String(at);
+    return was !== gaveSaid;
+  }
+
   /* 收到一份房间视图（长轮询或自己动作的回应） */
   function onState(st, again) {
     if (!online || !st || st.code !== online.code) return;
@@ -7934,6 +7950,7 @@
       const mine = meIn(st);
       if (mine && mine.avatar !== online.face) mine.avatar = online.face; else online.face = '';
     }
+    const gave = !!(st.spectator && st.gave) && newGave(st.gave);   // 掉线太久，等人页坐满时座位让给了新来的人（服务器 yieldSeat）
     online.base = st;
     online.st = st.phase === 'lobby' ? withOps(st) : st;
     online.skew = online.pingSkew != null ? online.pingSkew : st.serverNow - Date.now();
@@ -7958,6 +7975,7 @@
     if (hostPv) hostPv.onState(st);
     if (heirRow) heirRow();
     if (sat && !GZMSG) toast(st.phase === 'lobby' ? '坐下了' : '坐下了，下一局一起打');
+    if (gave) toast('你离开太久，座位让给别人了，先观战');
     if (ROOM2) syncNextBar();   // 2026-12-10 用户截图：从上一个房间带过来的房号帖 +「结算 / 准备下一局」叠在新房间的大厅上——每次来新状态都对一下
     if (st.phase === 'lobby') { renderLobby(); return; }
     if (countdown && !countdown.done) return;   // 房主还在数 3、2、1：数完再进（见 hostStart）
