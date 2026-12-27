@@ -222,11 +222,12 @@
     const u = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() && SiteAuth.getUser ? SiteAuth.getUser() : null;
     if (u && shared && shared === String(u.nick) && !ownNick(u)) shared = null;   // 在「\u62f1\u732a」或网站上登录好、头一次打开这里：随机起一个
     // 登录着：以自己这份为准。auth.js 每次开网页都把共用的那个名字写回账号昵称，照它来的话，登录着改的名字一刷新就变回去（2026-12-26 刁钻测试第十七轮）
-    const mine = window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn() ? p.nick : '';
+    // 没登录、但在这里自己改过名字（own）也一样：拱猪每次打开都把共用的那个名字写回它自己的，照它来的话，去一趟拱猪再回来就变回去了（2026-12-27 刁钻测试第四十四轮）
+    const mine = p.own || (window.SiteAuth && SiteAuth.isLoggedIn && SiteAuth.isLoggedIn()) ? p.nick : '';
     const nick = mine || shared || p.nick || randomNick();
     const avatar = p.avatar && AV && AV.byId[p.avatar] ? p.avatar : (AV ? 'cat' : null);
     const auto = nick === p.nick ? p.auto : !shared;   // 随机起的、自己没改过：登录到有名字的账号时让位（zhamao-acct.js 的 syncFace）
-    if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, Object.assign({ nick, avatar }, auto ? { auto: 1 } : {}));
+    if (nick !== p.nick || avatar !== p.avatar) writeJSON(PROFILE_KEY, Object.assign({ nick, avatar }, auto ? { auto: 1 } : {}, p.own && nick === p.nick ? { own: 1 } : {}));
     return { nick, avatar };
   }
   let profile = loadProfile();
@@ -400,7 +401,7 @@
     const I = ident();
     if (v) { if (I && I.setNick) I.setNick(v, true); } else if (I && I.clearNick) I.clearNick();
     profile = { nick: v || given || randomNick(), avatar: pick };
-    writeJSON(PROFILE_KEY, profile);
+    writeJSON(PROFILE_KEY, v ? Object.assign({ own: 1 }, profile) : profile);   // own：自己起的，不再跟着共用的那个名字走（见 loadProfile）
     applyProfile();
     save();
     if (online && !sent) onlineAct('profile', { nick: profile.nick, avatar: pick });
