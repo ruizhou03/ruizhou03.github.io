@@ -12060,6 +12060,7 @@
     const qr = lobbyEl.querySelector('[data-qr]');
     if (qr && !qr.firstChild) { if (window.GamesShell && GamesShell.QR) { try { GamesShell.QR.render(qr, url, { scale: 4, margin: 2, dark: '#1d1b18', light: '#fbf8f1' }); } catch (_) { lobbyQr = false; } } else lobbyQr = false; }
     lobbyModeSync();
+    lobbyRulesSync();
   }
   /* 开局衔接（2026-12-01 用户：带着记牌器开局时没看到它打出去；动画完了再加个倒数、大家一起开）：
    * 服务器说开局了，房间页先别撤——座位全打上勾，有人带了记牌器就让它飞到桌心再落进规则牌，然后桌心倒数 3、2、1，数完才进牌桌发牌。
@@ -12239,6 +12240,16 @@
     morphInto(root, lobbyModeHtml(online.st));
   }
   /* 房间页的规则页（2026-11-26）：弹出来，房主改了马上发给服务器（照旧走 config）；别人点开同一页、控件灰着只能看 */
+  /* 客人开着规则页时房主改了规则：跟着换；自己刚接手当房主：换成能改的那张。以前一直是打开那一刻的旧规则（2026-12-27 刁钻测试第六十二轮）。
+   * 房主自己这张不动：他点的先显示着，没存上时由 sent 改回 */
+  function lobbyRulesSync() {
+    const root = !els.mask.hidden && els.dialog.matches('.is-rulepg:not(.is-hostdlg)') && els.dialog.querySelector('[data-rules-root]');
+    if (!root || !online || !online.st) return;
+    if (isHost()) { lobbyRules(); return; }
+    const c = online.st.config || {}, rules = R.normalizeRules(c.rules);
+    const html = rulePageHtml(modeName(rules.mode) + ' · ' + T('ui.rules.edit', '规则'), rules, ruleTs(c.turnSec), false, false, true);
+    if (root._sync !== html) { root._sync = html; morphInto(root, html); }
+  }
   function lobbyRules() {
     if (!online || !online.st) return;
     const host = isHost(), cfg = online.st.config || {};
