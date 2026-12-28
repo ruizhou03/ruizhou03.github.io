@@ -21,7 +21,7 @@
 .gzx-dlg-b .gz-dialog.is-cf .gz-field-label { text-align: left; }
 
 /* 座位：机器人三张头像卡（点了就请这位坐下 / 换成这一档） */
-.gz-dl-bots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 2px 0 4px; }
+.gz-dl-bots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 2px 0 4px; }
 .gz-dl-bot { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border: 1.5px solid rgba(29, 27, 24, 0.14); border-radius: 18px;
   background: #fff; color: var(--gz-ink); font: inherit; cursor: pointer; transition: transform 0.12s ease, border-color 0.15s, background 0.15s; -webkit-tap-highlight-color: transparent; }
 .gz-dl-bot:active { transform: scale(0.95); }

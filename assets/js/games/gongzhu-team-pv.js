@@ -4,7 +4,7 @@
  * 终点 = 打满开局单上选的局数，比两队总分。2026-12-25 查过公开资料，这就是大家说的「对家配合」那种打法。
  *
  * 由 toolbox/gongzhu/index.html 加载，给 gongzhu.js / gongzhu-cover.js 用。
- * 没加载时那两份文件里的 window.GongzhuTeam 是空的，全都照旧。机器人的配合写在 gongzhu-ai.js 的 teamEasy / teamNormal / teamHard。
+ * 没加载时那两份文件里的 window.GongzhuTeam 是空的，全都照旧。机器人的配合写在 gongzhu-ai.js 的 teamEasy / teamNormal / teamHard / teamMaster。
  *
  * 第二轮（2026-12-25 用户看完第一版提的五条）：
  *   1. 主页面照百变小咪：一叠玩法牌左右滑（经典 / 组队），底色和剪影跟着换；开局单里不再有「个人 / 组队」那一栏
@@ -24,7 +24,7 @@
   try { const old = root.localStorage.getItem('gzteam.match.pv'); if (old) { if (!root.localStorage.getItem(KEY)) root.localStorage.setItem(KEY, old); root.localStorage.removeItem('gzteam.match.pv'); } } catch (_) { /* 存不了 */ }
   const SIDES = [[0, 2], [1, 3]], NAME = ['我方', '对方'];
   const sums = (a) => SIDES.map(([x, y]) => (a[x] || 0) + (a[y] || 0));
-  const AI = { easy: 'teamEasy', normal: 'teamNormal', hard: 'teamHard' };
+  const AI = { easy: 'teamEasy', normal: 'teamNormal', hard: 'teamHard', master: 'teamMaster' };
   const tone = (n) => (n < 0 ? ' neg' : n > 0 ? ' pos' : '');
   const signed = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

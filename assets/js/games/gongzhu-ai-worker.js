@@ -1,11 +1,11 @@
 /* 拱猪 AI 后台线程：搜索类 AI 每步几十毫秒，放这里免得卡住动画。
  * 出牌 { id, round, seat, tier, seed } → { id, card }
  * 亮牌 { id, kind: 'expose', round, seat, tier, seed } → { id, cards }
- * tier 除了三档，还有对家组队的 teamEasy / teamNormal / teamHard（见 gongzhu-ai.js） */
+ * tier 除了四档，还有对家组队的 teamEasy / teamNormal / teamHard / teamMaster（见 gongzhu-ai.js） */
 importScripts('/assets/js/games/gongzhu-rules.js' + self.location.search, '/assets/js/games/gongzhu-ai.js' + self.location.search);
 
-// 每一档要用的网络权重。高手 1.5MB、组队高手 0.9MB + 1.5MB（出牌 + 猜牌），只在用得上的档才下；下不来就退回不用网络的算法（弱不少）
-const FILE = { normal: 'gongzhu-dmc.js', teamNormal: 'gongzhu-dmc.js', hard: 'gongzhu-v2net.js', hardFull: 'gongzhu-v2net.js', teamHard: ['gongzhu-teamnet.js', 'gongzhu-teambel.js'] };
+// 每一档要用的网络权重。高手、大师 1.5MB，组队高手 0.9MB（出牌），组队大师再加 1.5MB（猜牌），只在用得上的档才下；下不来就退回不用网络的算法（弱不少）
+const FILE = { normal: 'gongzhu-dmc.js', teamNormal: 'gongzhu-dmc.js', hard: 'gongzhu-v2net.js', master: 'gongzhu-v2net.js', hardFull: 'gongzhu-v2net.js', teamHard: 'gongzhu-teamnet.js', teamMaster: ['gongzhu-teamnet.js', 'gongzhu-teambel.js'] };
 const got = {};   // 文件 → true = 下好了；数字 = 没下成的时刻
 let bots = {};    // 配好的机器人
 /* 没下成的不是就此算了：每一局开头（again）再下一次。以前断过一下网，到关掉页面为止都是退下来的笨机器人（2026-12-26 刁钻测试第二十九轮）。

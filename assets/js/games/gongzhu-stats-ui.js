@@ -39,7 +39,7 @@
     const f = A.BOT_TIERS[tier] && A.BOT_TIERS[tier].faces[0];
     return '<span class="gzs-face"><i>' + (f ? f.svg : '') + '</i></span>';
   }
-  const TIER_NAME = { easy: '入门', normal: '普通', hard: '高手', mix: '混搭', net: '联机' };
+  const TIER_NAME = { easy: '入门', normal: '普通', hard: '高手', master: '大师', mix: '混搭', net: '联机' };
 
   // 徽章图案：自绘扁平矢量（奶油底 + 墨 / 金 / 朱），没拿到的整枚褪成灰
   function badgeArt(id) {

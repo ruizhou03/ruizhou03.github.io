@@ -142,7 +142,22 @@
     { id: 'bot-new-lemon', name: '柠檬小机器人', svg: robot('#fbf3e6', '#f2df8f', babyFace, '#f6b3b8') },
     { id: 'bot-new-lilac', name: '浅紫小机器人', svg: robot('#fbf3e6', '#cdbde6', babyFace, '#f2df8f') },
   ];
+  /* 大师（2026-12-28 开的新档，最强、毫无保留）：独眼——圆角更大的脑袋、两根天线、正中一只大镜头，没有嘴，神情全在眼皮和眼珠上（正视 / 斜看 / 半闭 / 笑弯）。
+   * 用户从六种风格里挑的（第一版白眉白须的老道士「有点过于丑了」，落选的星环、光环、斗笠、魔术师、学士帽别再出）。名字是星官、术数里的词，和高手的北斗星名不重 */
+  const disc = (x, y, r, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>';
+  const oneEye = (bg, head, screen, lens) => tile(bg, low(line('M22 9.5 25.5 17M42 9.5 38.5 17', 3.2, screen) + disc(21.4, 8.4, 3.4, STAR) + disc(42.6, 8.4, 3.4, STAR) +
+    '<rect x="8" y="27" width="6" height="10" rx="2.4" fill="' + screen + '"/><rect x="50" y="27" width="6" height="10" rx="2.4" fill="' + screen + '"/><rect x="13" y="14.5" width="38" height="34" rx="15" fill="' + head + '"/>' +
+    disc(32, 31.5, 13.4, '#fffdf8') + disc(32, 31.5, 11.2, screen) + lens));
+  const iris = (x, y, screen) => disc(32, 31.5, 7.6, GLOW) + disc(x, y, 3.6, screen) + disc(x - 2.2, y - 2.5, 1.8, '#fffdf8');
+  const ROBOT_EYE = [
+    { id: 'bot-eye-pine', name: '松绿大师', svg: oneEye('#dcefe0', '#2f8f68', '#10382a', iris(32, 31.5, '#10382a')) },
+    { id: 'bot-eye-plum', name: '紫檀大师', svg: oneEye('#ece2f4', '#7d56a6', '#2b1845', iris(34.6, 30.6, '#2b1845')) },
+    { id: 'bot-eye-cinnabar', name: '朱砂大师', svg: oneEye('#fbe0d6', '#cc4f3a', '#45160f',
+      '<path d="M24.4 30.4h15.2a7.6 7.6 0 0 1-15.2 0Z" fill="' + GLOW + '" stroke="' + GLOW + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M28.6 30.4h6.8a3.4 3.4 0 0 1-6.8 0Z" fill="#45160f"/>') },
+    { id: 'bot-eye-indigo', name: '黛蓝大师', svg: oneEye('#dbe7f7', '#3566b0', '#142746', line('M25 34q7-8 14 0', 4.2, GLOW)) },
+  ];
   const BOT_TIERS = {
+    master: { nicks: ['天机', '太乙', '玄微', '无极', '紫微', '九章', '洞明', '隐元', '太白'], faces: ROBOT_EYE },
     hard: { nicks: ['天枢', '天璇', '天玑', '天权', '玉衡', '开阳', '摇光', '北辰', '启明'], faces: ROBOT_PRO },
     normal: { nicks: ['阿尔法', '贝塔', '伽马', '德尔塔', '泽塔', '西塔', '卡帕', '西格玛', '欧米伽'], faces: ROBOT },
     easy: { nicks: ['零一', '零二', '零三', '零四', '零五', '零六', '零七', '零八', '零九'], faces: ROBOT_NEW },
@@ -166,10 +181,10 @@
     line('M28.5 50q3.5 2.4 7 0', 2.2, '#8e3348')) };
   if (window.GongzhuPig) GUEST.svg = window.GongzhuPig.guest();   // 标准猪（?gzpigs=0 回旧）的小脸
   const byId = {};
-  for (const a of HUMAN.concat(ROBOT, ROBOT_PRO, ROBOT_NEW, [GUEST])) byId[a.id] = a;
+  for (const a of HUMAN.concat(ROBOT, ROBOT_PRO, ROBOT_NEW, ROBOT_EYE, [GUEST])) byId[a.id] = a;
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
   window.GongzhuAvatars = {
-    HUMAN, ROBOT, NICKS, BOT_NICKS, byId, ROBOT_PRO, ROBOT_NEW, BOT_TIERS,
+    HUMAN, ROBOT, NICKS, BOT_NICKS, byId, ROBOT_PRO, ROBOT_NEW, ROBOT_EYE, BOT_TIERS,
     svg: (id) => (byId[id] ? byId[id].svg : ''),
     randomHuman: () => pick(HUMAN).id,
     randomNick: () => pick(NICKS),

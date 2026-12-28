@@ -82,7 +82,7 @@ test('exposers return only exposable cards from the own hand, and nothing when d
     const hands = R.deal(rng);
     const r = R.createRound(hands, R.firstLeader(hands), R.SPADE_TWO);
     for (let s = 0; s < 4; s++) {
-      for (const tier of ['easy', 'normal', 'hard']) {
+      for (const tier of ['easy', 'normal', 'hard', 'master']) {
         const e = AI.exposerForTier(tier)(r, s, rng);
         for (const c of e) assert.ok(R.EXPOSABLE.includes(c) && hands[s].includes(c));
       }
@@ -99,7 +99,7 @@ test('all tiers play legal cards with exposures and other rules', () => {
     const hands = R.deal(rng);
     const r = R.createRound(hands, R.firstLeader(hands), R.SPADE_TWO, rules);
     for (const c of R.EXPOSABLE) R.expose(r, hands.findIndex((h) => h.includes(c)), c);
-    const tiers = ['easy', 'normal', 'hard', 'normal'];
+    const tiers = ['easy', 'master', 'hard', 'normal'];
     while (!R.isRoundOver(r)) {
       const s = r.turn;
       const pol = s === 2 ? AI.makeIsmcts({ iterations: 200 }) : AI.policyForTier(tiers[s]);
@@ -221,15 +221,17 @@ test('team hard: the trained nets play and expose legally, are cheap, and fall b
   assert.deepEqual(w.GONGZHU_TEAM.net.sizes.slice(-1), [1]);
   assert.deepEqual([w.GONGZHU_TEAM.x.sizes[0], w.GONGZHU_TEAM.x.sizes.slice(-1)[0]], [72, 16]);
   const play = A.policyForTier('teamHard'), show = A.exposerForTier('teamHard'), rules = R.normalizeRules({ expose: true });
-  let exposed = 0, n = 0;
+  let exposed = 0, n = 0, odd = 0;
   const t0 = Date.now();
+  assert.equal(play.name, 'teamHuman');   // 2026-12-28 起高手是照着人削过的，最强的那个是大师
   for (let seed = 1; seed <= 60; seed++) {
     const rng = R.makeRng(seed), hands = R.deal(rng), st = R.roundStart(rules, hands, true, 0), r = R.createRound(hands, st.leader, st.mustLead, rules);
     const picks = [0, 1, 2, 3].map((s) => show(r, s, rng));   // 网站上四家同时想
     picks.forEach((cards, s) => { for (const c of cards) { assert.ok(R.EXPOSABLE.includes(c) && r.hands[s].includes(c)); R.expose(r, s, c); exposed++; } });
-    while (!R.isRoundOver(r)) { const s = r.turn, c = play(r, s, rng); assert.ok(R.legalFor(r, s).includes(c)); R.playCard(r, s, c); n++; }
+    while (!R.isRoundOver(r)) { const s = r.turn, c = play(r, s, rng); assert.ok(R.legalFor(r, s).includes(c)); if (A.plainMove(r, s, c)) odd++; R.playCard(r, s, c); n++; }
   }
   assert.equal(n, 60 * 52);
+  assert.equal(odd, 0);   // 眼前一眼就该做的，削弱以后也一步不漏
   assert.ok(exposed > 10 && exposed < 200, `exposed ${exposed}`);
   assert.ok((Date.now() - t0) / n < 40, 'cheap enough');   // 最后 6 轮要往后推演，云端平均约 5 毫秒
   const off = R.normalizeRules({ expose: false }), hands = R.deal(R.makeRng(3)), st = R.roundStart(off, hands, true, 0), r = R.createRound(hands, st.leader, st.mustLead, off);
@@ -349,12 +351,12 @@ test('teamNormal gives the doubler to a partner who has (almost) every heart, an
   assert.notEqual(make(1, [D, 49, 40]), D, '对方收齐了红桃：变压器不给他');
 });
 
-// 组队高手：先猜手牌再推演
-test('team hard with the belief net: plays whole rounds legally, mostly the obvious cards, and falls back when the belief file is missing', () => {
+// 组队大师：先猜手牌再推演
+test('team master with the belief net: plays whole rounds legally, mostly the obvious cards, and falls back when the belief file is missing', () => {
   const w = {}, src = (f) => require('fs').readFileSync(require.resolve('../assets/js/games/' + f), 'utf8');
   for (const f of ['gongzhu-teamnet.js', 'gongzhu-teambel.js']) new Function('self', src(f))(w);
   const load = (self) => { const mod = { exports: {} }; new Function('self', 'module', 'require', src('gongzhu-ai.js'))(self, mod, () => R); return mod.exports; };
-  const A = load(Object.assign({ GongzhuRules: R }, w)), play = A.TIERS.teamHard(60), rules = R.normalizeRules({ expose: true });
+  const A = load(Object.assign({ GongzhuRules: R }, w)), play = A.TIERS.teamMaster(60), rules = R.normalizeRules({ expose: true });
   let odd = 0, moves = 0;
   for (let seed = 1; seed <= 3; seed++) {
     const rng = R.makeRng(seed), hands = R.deal(rng), st = R.roundStart(rules, hands, true, -1), r = R.createRound(hands, st.leader, st.mustLead, rules);
@@ -366,5 +368,5 @@ test('team hard with the belief net: plays whole rounds legally, mostly the obvi
   }
   assert.equal(moves, 156);
   assert.ok(odd <= 2, String(odd));
-  assert.equal(load({ GongzhuRules: R, GONGZHU_TEAM: w.GONGZHU_TEAM }).TIERS.teamHard().name, 'teamNetPolicy');
+  assert.equal(load({ GongzhuRules: R, GONGZHU_TEAM: w.GONGZHU_TEAM }).TIERS.teamMaster().name, 'teamNetPolicy');
 });

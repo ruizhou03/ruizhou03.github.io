@@ -133,10 +133,12 @@
       '<feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' + (under || '') + '<g class="' + (cls || '') + '" filter="url(#' + id + ')">' + body + '</g>' + (over || '') + '</svg>'; };
   const raw = (body, vb) => '<svg viewBox="' + (vb || '0 0 64 64') + '" width="100%" height="100%" overflow="visible" aria-hidden="true">' + body + '</svg>';
   // 熏黑的脸
-  const SOOT = raw(circ(32, 32, 31.6, '#2e2925', ' opacity=".84"') + pth('M8 24q8 5 15 0M42 48q7 4 13-2', 'none', ' stroke="#4a433c" stroke-width="3" stroke-linecap="round"') + '<g class="gzx-eyes">' + circ(23, 33.5, 6, '#fff') + circ(41, 33.5, 6, '#fff') + circ(24, 34.1, 2.7, INK) + circ(40, 34.1, 2.7, INK) + '</g>' + ell(32, 47.5, 3, 3.6, '#120f0d'));
+  const soot = (eyes) => raw(circ(32, 32, 31.6, '#2e2925', ' opacity=".84"') + pth('M8 24q8 5 15 0M42 48q7 4 13-2', 'none', ' stroke="#4a433c" stroke-width="3" stroke-linecap="round"') + '<g class="gzx-eyes">' + eyes[0] + '</g>' + eyes[1]);
+  const SOOT = soot([circ(23, 33.5, 6, '#fff') + circ(41, 33.5, 6, '#fff') + circ(24, 34.1, 2.7, INK) + circ(40, 34.1, 2.7, INK), ell(32, 47.5, 3, 3.6, '#120f0d')]);
+  const SOOT1 = soot([circ(32, 35, 10, '#fff') + circ(32.8, 35.6, 4.4, INK), '']);   // 大师机器人只有一只眼、没有嘴
   /* 每个头像的脸长在哪（64 格的头像坐标）：[脸正中 x, 眼睛 y, 腮红 y, 腮红离正中多远, 嘴 y, 贴片放多大, 嘴 x（不写就在正中）]。墨镜、腮红、吸管照这个对（12-24 用户：贴在脸上的东西位置要恰到好处）。
-   * 机器人全是同一张脸，不用一个个写（12-25 头像整体往下挪了 3.5 格，FACE.bot、PIGMASK、SOOT 一起挪了，再挪要一起改）；新加头像要在这里补一行 */
-  const FACE = { bot: [32, 33.5, 41.5, 12, 44.5, 1], cat: [32, 36, 42.3, 13.7, 43, 1], dog: [32, 35, 43.6, 13, 43, 1], rabbit: [32, 38.4, 44.8, 12.2, 46, 1], panda: [32, 36, 46, 13.2, 47, 1], fox: [32, 33, 40, 14, 47, 1], bear: [32, 35, 44, 14, 43.5, 1], owl: [32, 34, 43, 11, 43, 1], frog: [32, 24.4, 39, 15.6, 42, 1.1],
+   * 机器人是同一张脸，不用一个个写，只有大师（bot-eye-*，独眼、没有嘴）另记在 eye（12-25 头像整体往下挪了 3.5 格，FACE.bot、PIGMASK、SOOT 一起挪了，再挪要一起改）；新加头像要在这里补一行 */
+  const FACE = { bot: [32, 33.5, 41.5, 12, 44.5, 1], eye: [32, 35, 46, 14.4, 50, 1], cat: [32, 36, 42.3, 13.7, 43, 1], dog: [32, 35, 43.6, 13, 43, 1], rabbit: [32, 38.4, 44.8, 12.2, 46, 1], panda: [32, 36, 46, 13.2, 47, 1], fox: [32, 33, 40, 14, 47, 1], bear: [32, 35, 44, 14, 43.5, 1], owl: [32, 34, 43, 11, 43, 1], frog: [32, 24.4, 39, 15.6, 42, 1.1],
     chick: [32, 34, 41, 12.6, 41, 1], cactus: [32, 31, 35.4, 6.4, 36.5, 0.56], sunflower: [32, 28, 31.4, 6.2, 32, 0.52], mushroom: [32, 44, 47.8, 7.6, 49, 0.58], blossom: [32, 31, 37, 9, 38, 0.8], smile: [32, 29, 37, 13.4, 39, 1], wink: [32, 29, 37, 13.4, 40, 1], cool: [32, 29.6, 40, 13.4, 45, 1], cloud: [32, 35, 39.6, 11.8, 41, 0.9], moon: [19.6, 33, 37, 0, 40, 0.62, 27], guest: [32, 33, 40, 13.7, 46.6, 1] };
   // 龙门：两根红柱、两层青瓦檐，匾上是猪鼻子（不写字）
   const GATE = (() => {
@@ -521,7 +523,7 @@
         el.insertBefore(into(tw.e), front); stick.c = { x: c.x - ox, y: c.y - oy };
         done(tw.e.animate(F.map(([t, tr, e]) => ({ offset: t, transform: at(c.x - ox, c.y - oy, r * 2, r * 2, ' ' + tr), easing: e || 'ease-in-out' })), { duration: D, fill: 'both' }), tw.e);
         if (tw.badge) tw.badge.animate([{ opacity: 1 }, { opacity: 0, offset: 0.03 }, { opacity: 0, offset: 0.93 }, { opacity: 1, offset: 0.98 }, { opacity: 1 }], { duration: D, fill: 'both' });   // 剩几张牌的小角标比筒口宽，先收起来
-        el.insertBefore(into(stick(SOOT, r * 2.04, r * 2.04, 0, 0, F, D, fall - 0.02, 0.9, 0.03)), front);
+        el.insertBefore(into(stick(c.f.one ? SOOT1 : SOOT, r * 2.04, r * 2.04, 0, 0, F, D, fall - 0.02, 0.9, 0.03)), front);
         [el.firstElementChild, front].forEach((e) => e.animate([{ opacity: 1 }, { opacity: 1, offset: 0.93 }, { opacity: 0, offset: 0.98 }, { opacity: 0 }], { duration: D, fill: 'both' }));
         tied(el, av.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D }));
         later(D * boom, () => { for (let i = 0; i < 3; i++) later(i * 50, () => { puff(E.x - r * 0.4, E.y - H * 0.42, -1, k * 1.4); puff(E.x + r * 0.4, E.y - H * 0.42, 1, k * 1.4); }); particles(E.x, E.y - H * 0.4, 12, ['#f0a91e', '#e8652e', '#ffd35c'], { spread: [235, 305], dist: [40, 90], size: [4, 8], grav: 20, dur: 460 }, k); });
@@ -683,8 +685,8 @@
     }
     function play(prop, o) {
       const c = o.c, k0 = prop + (o.bot ? 'x' : ''), kind = RUN[k0] ? k0 : RUN[prop] ? prop : prop + 'x', max = o.big || 1.1;
-      const q = o.av.querySelector('.gz-av-face > svg, .gzsh-face > svg'), m = FACE[o.bot && !o.av.querySelector('[data-v]') ? 'bot' : faceId(q)] || FACE.bot, R = (q && q.getBoundingClientRect().width / 2) || c.r * 0.94;
-      c.f = { r: R, mx: m[0], ey: m[1], cy: m[2], cx: m[3], my: m[4], s: m[5], ox: m[6] || m[0], x: (u) => c.x + (u - 32) / 32 * R, y: (u) => c.y + (u - 32) / 32 * R };
+      const q = o.av.querySelector('.gz-av-face > svg, .gzsh-face > svg'), id = faceId(q), one = /^bot-eye/.test(id || ''), m = FACE[one ? 'eye' : o.bot && !o.av.querySelector('[data-v]') ? 'bot' : id] || FACE.bot, R = (q && q.getBoundingClientRect().width / 2) || c.r * 0.94;
+      c.f = { r: R, one, mx: m[0], ey: m[1], cy: m[2], cx: m[3], my: m[4], s: m[5], ox: m[6] || m[0], x: (u) => c.x + (u - 32) / 32 * R, y: (u) => c.y + (u - 32) / 32 * R };
       RUN[kind]({ a: o.a, c, av: o.av, bot: o.bot, big: max, k: Math.max(0.75, Math.min(max, c.r / 26)), d2: c.x > innerWidth / 2 ? -1 : 1 });
       return Math.max(0, CD_LEN[kind][0] - FLY - 1000);   // 机器人等自己这一出演完了再回话
     }

@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  const NAME = { easy: '入门', normal: '普通', hard: '高手', mix: '混搭', net: '联机' }, ORDER = ['easy', 'normal', 'hard', 'mix', 'net'];
+  const NAME = { easy: '入门', normal: '普通', hard: '高手', master: '大师', mix: '混搭', net: '联机' }, ORDER = ['easy', 'normal', 'hard', 'master', 'mix', 'net'];
 
   /* ───── 数 ───── */
   const topOf = (fold, k) => (fold.top && fold.top[k] ? { [k]: clone(fold.top[k]) } : {});
