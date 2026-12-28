@@ -1346,7 +1346,6 @@
     // 从商店 / 会员中心的「猪币不够了」过来（poor）：盖在那一页上面，点返回回到那一页（over.back）；「去完成」是回主页面打牌，底下那页一起收掉（over.leave）
     let over = null;
     function open(v, o) {
-      trk('me');
       over = o || (panel ? over : null);
       if (panel) panel.remove();
       if (TKS) { tkAt.d = 0; tkTab = ''; }   // 重新打开：次序和先看哪栏都重新定
@@ -2409,7 +2408,8 @@
         tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (s.tasks && s.tasks[k] === t) tc++; else if (have >= need) tr++; });
       } catch (_) { /* */ }
       const ls = (k) => { try { return localStorage.getItem(k) ? 1 : 0; } catch (_) { return 0; } };
-      return { c: realC(s), sk: s.streak, sg: signedOn(s, t), tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
+      try { root.GongzhuTrack.own(A.profile().nick); } catch (_) { /* */ }
+      return { ac: !!(root.SiteAuth && root.SiteAuth.isLoggedIn()), vp: VIP(), c: realC(s), sk: s.streak, sg: signedOn(s, t), tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
     const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, teamPay, teamPrize, half, floor, relief: RELIEF, poorArt: () => (ART ? reliefArt() : ''), broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
     /* 2026-12-13 会员中心「按你最近的玩法」：最近 14 天（新号按实际天数）每天的 签到所得 / 任务所得 / 打满几局 / 商店外观花了多少，
