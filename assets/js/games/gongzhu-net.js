@@ -267,6 +267,8 @@
         .catch((e) => { old.forEach((x) => leave(x.code, x.token, x.v, x.heir)); throw e; });
     },
     act: (code, token, action, body) => request('POST', action, { code, token, body, timed: true, timeoutMs: 12000 }),
+    // 「反馈」整局发上去（单机、打完的局）；联机正打着的那一局走 act('fb')，别家的牌服务器自己拿
+    fb: (body) => request('POST', 'fb', { body, timeoutMs: 12000, keep: true }),
     // 盘终房主直接再来一盘（= 回到房间 + 开始，座位和机器人不变；2026-11-22 新后端才有）。结算页的按钮等版式挑定后再接：onlineAct('again')
     again: (code, token) => request('POST', 'again', { code, token, timed: true, timeoutMs: 12000 }),
     rtt,

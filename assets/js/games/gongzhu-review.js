@@ -204,7 +204,7 @@
     const me = page;
     page.className = 'gzmp is-b is-pol gzrv is-go' + (ex.includes(R.HEART_ACE) ? ' is-hx2' : '');   // 这一局明了 ♥A：红桃都垫淡红底，和牌桌上一样（见 gongzhu.css「明牌牌面」）
     page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', '复盘');
-    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>第 ' + o.roundNo + ' 局复盘</h2></div><div class="gzmp-body">' +
+    page.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-x aria-label="返回">' + BACK + '</button><h2>第 ' + o.roundNo + ' 局复盘</h2>' + (o.fb ? '<button type="button" class="gzrv-fb" data-fb>' + root.GZIC.svg('fb') + '反馈</button>' : '') + '</div><div class="gzmp-body">' +
       root.GongzhuRidge.scene('rv', '', 'tabindex="0" role="slider" aria-label="第几轮" aria-valuemin="' + (X ? 0 : 1) + '" aria-valuemax="13"') +
       '<div class="gzrv-st"></div><div class="gzrv-hd"></div><div class="gzrv-ft"><button type="button" class="gz-btn gz-btn-primary" data-go disabled><i></i><i></i><i></i></button></div></div>';
     document.body.appendChild(page);
@@ -445,7 +445,7 @@
     rd.addEventListener('pointermove', (e) => { if (S.drag) pick(e); });
     ['pointerup', 'pointercancel'].forEach((k) => rd.addEventListener(k, () => { S.drag = false; }));
     S.key = (e) => {
-      if (document.querySelector('.gz-notice:not([hidden])')) return;   // 上面盖着提示（如「暂时无法复盘」）：先收提示，别隔着它关复盘 / 进下一局（2026-12-26 刁钻测试第十四轮）
+      if (document.querySelector('.gz-notice:not([hidden]), .gzfb')) return;   // 上面盖着提示（如「暂时无法复盘」）：先收提示，别隔着它关复盘 / 进下一局（2026-12-26 刁钻测试第十四轮）
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
       // 回车 / 空格 = 底下那颗大键（以前按了没反应；2026-12-26 刁钻测试第十一轮）。按住不放只算一下
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('.gzrv button'))) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go.click(); }
@@ -454,6 +454,7 @@
     };
     document.addEventListener('keydown', S.key, true);
     $('[data-x]').addEventListener('click', close);
+    if (o.fb) $('[data-fb]').addEventListener('click', () => { S.user = true; gliding = false; o.fb(S.at); });   // 机器人这一轮打得蠢：点出来发给我们（gongzhu-feedback.js）
     /* 页面大小变了就重排。光听 resize 不够（2026-12-26 用户：微信里不小心横屏一下再转回来，走势图和手牌还是横屏那么宽，伸到屏幕外面）：
      * 苹果手机转屏时 resize 报得早，这时量到的还是转之前的宽度，之后不再报。所以再盯着页面本身的大小，排好版真变了才重画 */
     let size = '';
@@ -526,6 +527,7 @@
   css.textContent = `
 .gzmp.gzrv { background: #f8ebe0; --gz-card: #fffdf8; --gz-paper: #fffdf8; --gz-ink: #1d1b18; --gz-red: #a8322a; --gz-black: #1f1c18; --gz-seal: #b4392c; --gz-seal-ink: #fffdf8; --gz-gold: #c9a96e; }
 .gzrv .gzsh-mpb { display: none !important; }
+.gzrv-fb { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 12px); bottom: 8px; display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 4px; border: 0; background: none; font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #4a453d; cursor: pointer; } .gzrv-fb svg { width: 21px; height: 21px; }
 .gzrv .gzmp-body { display: flex; flex-direction: column; padding: 0; overflow-x: hidden; background: linear-gradient(#f8ebe0 40%, #fffdf8 40%); }
 .gzrv .gzmp-body > * { flex: none; box-sizing: border-box; width: 100%; }
 .gzrv .gzdy.is-ridge { height: clamp(150px, 23vh, 214px); }

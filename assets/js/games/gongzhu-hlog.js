@@ -62,5 +62,5 @@
     if (!h || !Array.isArray(h.plays) || optOut()) { if (match) match.hl = null; return; }
     h.t0 = Date.now() - (h.plays.length ? h.plays[h.plays.length - 1][2] : 0);
   }
-  root.GongzhuHlog = { start, expose, play, finish, restore };
+  root.GongzhuHlog = { ver: build, pid: () => (optOut() ? null : PID), start, expose, play, finish, restore };
 })(typeof window !== 'undefined' ? window : this);

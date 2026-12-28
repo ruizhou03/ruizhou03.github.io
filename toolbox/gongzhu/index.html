@@ -127,8 +127,8 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
   var FAST = new URLSearchParams(location.search).get('gzfast') !== '0';   // 2026-12-13 用户说直接上线；?gzfast=0 回旧（一开始就下完整字体 + 源文件）
   window.GZ_FAST = FAST;
   var F = window.GZ_FONTS = {
-    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=c2346849ec',
-    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=ddd1a7aa5d',
+    full400: '/assets/fonts/gongzhu/gz-serif-400.woff2?v=a3a2d8da3b',
+    full700: '/assets/fonts/gongzhu/gz-serif-700.woff2?v=7be57b5376',
     cover400: '/assets/fonts/gongzhu/gz-cover-400.woff2?v=72eb8e199a',
     cover700: '/assets/fonts/gongzhu/gz-cover-700.woff2?v=28f9465022'
   };
@@ -539,6 +539,8 @@ if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
 <script>if (!/[?&]gz(new|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-new-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 打完复盘（2026-12-24 用户点了上线）：每局结算页和「分数」里的「复盘」；算法 gongzhu-review-ai.js 等点了「复盘」才下。?gzrev=0 不加载 = 没有这颗键 -->
 <script>if (!/[?&]gzrev=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-review.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 反馈（2026-12-27 用户要的）：牌局菜单和复盘页里点出机器人打得蠢的一步，连这一局的牌一起发给我们。?gzfb=0 不加载 = 没有这一条 -->
+<script>if (!/[?&]gzfb=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-feedback.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 切换账号（2026-12-22 用户点头上线）：在这台设备上登录过的点一下就换、不输密码（换号本身在 gongzhu-acct-pv.js 的 swapTo）；?gzsw=0 不加载 = 菜单里没有这一行、登录回个人档案 -->
 <script>if (!/[?&]gz(sw|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-sw-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
