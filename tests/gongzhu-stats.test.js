@@ -138,6 +138,15 @@ test('汇总：名次分布、各档位、当猪率、平均局数、连续不�
   assert.equal(m.recent.length, 9);
 });
 
+test('大师单独一档；赢了三位大师也算赢了高手', () => {
+  const s = S.empty(), t3 = (t) => [t, t, t];
+  S.note(s, snap('s:a', 1, { tiers: t3('master'), totals: [5, 0, 0, -1000], over: true }));
+  S.note(s, snap('s:b', 1, { tiers: t3('hard'), totals: [0, 5, 0, -1000], over: true }));
+  const m = S.summarize(s);
+  assert.deepEqual(m.tiers.map((t) => [t.key, t.n]), [['hard', 1], ['master', 1]]);
+  assert.ok(m.badges.find((b) => b.id === 'hard').got);
+});
+
 test('混档与联机分开统计', () => {
   const s = S.empty();
   S.note(s, snap('s:m', 1, { tiers: ['hard', 'easy', 'easy'], totals: [5, 0, 0, -1000], over: true }));

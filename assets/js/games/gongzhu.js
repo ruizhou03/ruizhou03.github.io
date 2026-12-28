@@ -24,8 +24,8 @@
   const SOLO_AVATARS = ['我', '下', '对', '上'];
   let NAMES = SOLO_NAMES.slice();       // 联机时换成三家的昵称（我永远在下方）
   let AVATARS = SOLO_AVATARS.slice();
-  const TIER_LABELS = { easy: '入门', normal: '普通', hard: '高手' };
-  const TIER_ORDER = ['easy', 'normal', 'hard'];
+  const TIER_LABELS = { easy: '入门', normal: '普通', hard: '高手', master: '大师' };   // 大师（2026-12-28 用户）：最强的机器人，毫无保留；高手是照着人削过记牌和推算的
+  const TIER_ORDER = ['easy', 'normal', 'hard', 'master'];
   const TURN_SEC_OPTS = { 10: '10 秒', 20: '20 秒', 0: '不限时' };
   /* ?gzpol=b（2026-12-08 预览，用户一批细节）：限时 10 秒 / 20 秒 / 不限时；牌桌左上放小号「拱猪」字标（gongzhu-me-pv.js 画）；
    * 其余（「我的」顶栏、手牌参照、门票）在 gongzhu-me-pv.js / gongzhu-cover.js */
@@ -3754,14 +3754,16 @@
   }
   /* 先把机器人要用的网络下好（2026-12-13）：见 gongzhu-ai-worker.js 的 warm。下好了的不会重下；没下成的每一局开头再试（startRound） */
   function warmAi(tiers, team) {
-    const want = (tiers || []).filter((t) => t === 'hard' || t === 'normal').map((t) => tierFor(t, team));
+    const want = (tiers || []).filter((t) => t === 'master' || t === 'hard' || t === 'normal').map((t) => tierFor(t, team));
     if (!want.length) return;
     const w = getWorker();
     if (!w) return;
     w.postMessage({ kind: 'warm', tiers: want });
   }
+  // 没有后台线程时在主线程上算：大师一步要想很久，会卡住画面，换成高手
+  const lighter = (t) => (t === 'master' || t === 'hardFull' ? 'hard' : t === 'teamMaster' ? 'teamHard' : t);
   function chooseLocal(r, seat, tier) {
-    return AI.policyForTier(tier)(r, seat, R.makeRng((Math.random() * 2 ** 31) | 0));
+    return AI.policyForTier(lighter(tier))(r, seat, R.makeRng((Math.random() * 2 ** 31) | 0));
   }
   function chooseAi(r, seat, tier) {
     tier = aiTier(tier);
@@ -3779,7 +3781,7 @@
     const w = getWorker();
     if (!w) return Promise.resolve(exposeLocal(r, seat, tier));
     return askWorker(w, { kind: 'expose', round: r, seat, tier, seed: (Math.random() * 2 ** 31) | 0 },
-      ({ cards }) => (ok(cards) ? cards : exposeLocal(r, seat, tier)), () => exposeLocal(r, seat, tier === 'hard' || tier === 'hardFull' ? 'hardLite' : tier));   // 高手没有网络时要模拟 300 次，在主线程上会卡住画面：用 30 次的
+      ({ cards }) => (ok(cards) ? cards : exposeLocal(r, seat, tier)), () => exposeLocal(r, seat, lighter(tier) === 'hard' ? 'hardLite' : tier));   // 高手没有网络时要模拟 300 次，在主线程上会卡住画面：用 30 次的
   }
 
   /* ───── 弹窗 ───── */
@@ -9650,9 +9652,9 @@
   }
 
   /* ?gzdlg=b 点座位（大厅里，不是我自己）：照确认框的样子，少写字
-   *   空位（房主）：三张机器人头像（入门 / 普通 / 高手各一个脸），点哪张就请哪位坐下；底下「取消 · 我坐这里」
+   *   空位（房主）：四张机器人头像（入门 / 普通 / 高手 / 大师各一个脸），点哪张就请哪位坐下；底下「取消 · 我坐这里」
    *   空位（别人）：「坐到这里？」取消 · 坐这里
-   *   机器人：大头像 + 名字；房主多一排三张档位小卡（点了当场换）；底下「移除 · 换座」或「取消 · 和它换座」
+   *   机器人：大头像 + 名字；房主多一排四张档位小卡（点了当场换）；底下「移除 · 换座」或「取消 · 和它换座」
    *   真人（房主）：大头像 + 名字；「取消 · 请他离开」
    * 点框外 = 关上（藏着的 data-close） */
   const SEAT_IC = {

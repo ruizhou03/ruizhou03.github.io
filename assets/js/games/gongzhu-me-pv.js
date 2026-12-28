@@ -57,6 +57,8 @@
     easy: { min: 0, fee3: 0, rate: 50, cap: 500, end1: [100, 0, 0, 0] },
     normal: { min: 3000, fee3: 100, rate: 100, cap: 1000, end1: [100, 30, -30, -100] },
     hard: { min: 15000, fee3: 200, rate: 300, cap: 3000, end1: [300, 100, -100, -300] },
+    // 大师场（2026-12-28 开）：最强的机器人，每一项都是高手场的一倍多
+    master: { min: 50000, fee3: 400, rate: 500, cap: 5000, end1: [1500, 500, 0, -500] },
   };
   /* ?gzpay=b|c|d|f（2026-12-09 预览，用户：打了几十局普通积分原地不动 → 期望调高、方差拉大）。只动普通 / 高手场，入门不变；默认不变。
    * 模拟（econ3.js，普通场 6 局、真人和普通机器人打平）：现行每盘期望 −250、波动 1,060
@@ -72,7 +74,7 @@
     f: { normal: { pow: 1.3, winMul: 1.5, cap: 3000, end1: [300, 50, -50, -100] }, hard: { pow: 1.3, winMul: 1.5, cap: 9000, end1: [900, 150, -150, -300] } },
   })[QS.get('gzpay') || 'b'];   // 2026-12-09 用户选 b 上线；?gzpay=0 回原来的名次奖
   if (PAYV) for (const k in PAYV) Object.assign(ROOMS[k], PAYV[k]);
-  const ROOM_NAME = { easy: '入门', normal: '普通', hard: '高手' };
+  const ROOM_NAME = { easy: '入门', normal: '普通', hard: '高手', master: '大师' };
   const ROUND_OPTS = [1, 3, 6, 9];
   const H = (x) => Math.round(x / 100) * 100 || 0;
   const R_ = (t) => ROOMS[t] || ROOMS.normal;
@@ -90,7 +92,7 @@
    *  · 每局：我们队两个人平均比他们队两个人平均多几分（= 两队总分之差 ÷ 2），每 100 分换多少照这一场的 rate；
    *  · 盘终不排名次，只有赢 / 输：每局底数 普通 +250 / −100（6 局 +1,500 / −600，输的和经典第四名一样多），高手 ×3；入门只有赢了给、照经典第一名；打平 0。
    * 模拟（项目文件 gongzhu-team/coin/，机器人真打）：和普通机器人水平相当的真人，普通场 6 局一盘组队期望 +250、经典 +240，波动 1,750 比 1,460；入门、高手两场和其他局数也对过 */
-  const TEAM1 = { normal: [250, -100], hard: [750, -300] };
+  const TEAM1 = { normal: [250, -100], hard: [750, -300], master: [1250, -500] };
   const teamGap = (sc) => sc[0] + sc[2] - sc[1] - sc[3];
   const teamPay = (tier, sc) => { const T = R_(tier), g = teamGap(sc); return Math.sign(g) * Math.min(T.cap, H(Math.abs(g) / 2 * T.rate / 100)) || 0; };   // 先取绝对值再取整：同样的分差，赢多少就输多少
   const teamPrize = (t, n, gap) => (!gap ? 0 : t === 'easy' ? (gap > 0 ? prize(t, n, 1) : 0) : H((TEAM1[t] || TEAM1.normal)[gap > 0 ? 0 : 1] * n));
@@ -690,7 +692,7 @@
       panel.setAttribute('aria-label', VIEWS[v]); panel.querySelector('.gzmp-top h2').textContent = VIEWS[v];
       try { sessionStorage.setItem(VIEW, v); } catch (_) { /* */ }
     }
-    const RING_TIERS = [['easy', '入门', '#c9a96e'], ['normal', '普通', '#2f4a6d'], ['hard', '高手', '#b4392c'], ['net', '联机', '#3d6b4f']];
+    const RING_TIERS = [['easy', '入门', '#c9a96e'], ['normal', '普通', '#2f4a6d'], ['hard', '高手', '#b4392c'], ['master', '大师', '#7d56a6'], ['net', '联机', '#3d6b4f']];
     // 头名率环（拱猪的「胜率」= 一盘拿第一的比例）
     function ring(frac, color) {
       const r = 30, L = 2 * Math.PI * r, f = frac == null ? 0 : Math.max(0, Math.min(1, frac));
@@ -2274,11 +2276,11 @@
       return r.amt;
     }
     /* 第二轮（2026-12-12 用户）：
-     *  · 一盘中途要够「输一局最多输的」才能打下一局（普通 500、高手 1,500；入门场不拦）——入场门槛只在开局查，中途允许往下输、再赢回来；
+     *  · 一盘中途要够「输一局最多输的」才能打下一局（普通 500、高手 1,500、大师 2,500；入门场不拦）——入场门槛只在开局查，中途允许往下输、再赢回来；
      *    不够时结算页和卡上的「下一局」变灰，点了摇头，领够了才亮
      *  · 开局点了够不着的场：有办法补（救济粮还能领 / 今天没签到）时「开始」不变灰，下面一行写「松露不够，先领救济粮」，点了弹卡；
      *    一点办法都没有才变灰、点了摇头 */
-    const MID_LINE = { easy: 0, normal: 500, hard: 1500 };
+    const MID_LINE = { easy: 0, normal: 500, hard: 1500, master: 2500 };
     const midLine = (t) => MID_LINE[t] || 0;
     const signedToday = (s) => signedOn(s, today());
     // 还能怎么补：'relief' 救济粮能领 / 'sign' 今天还没签到 / '' 没办法了
@@ -2335,7 +2337,7 @@
       }
       function draw() {
         const s = read(), r = reliefInfo(s), ok = s.coins >= need;
-        altK = ['hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
+        altK = ['master', 'hard', 'normal', 'easy'].find((k) => s.coins >= ROOMS[k].min) || 'easy';   // 不够这一场时：去够得着的最高一场
         const title = ok ? (o.mode === 'mid' ? '接着打下一局！' : '开始新的一盘！') : s.coins > 0 ? '猪币不够了' : '猪币输光了';
         const row = (name, done, act) => '<p>' + rlIc(act) + '<span>' + name + '</span>' + (done ? '<em>' + done + '</em>' : '<button type="button" data-rl="' + act + '"' + (act === 'relief' ? ' class="is-go' + (r.ad ? ' is-watch' : '') + '"' : '') + '>' + (act === 'relief' ? (r.ad ? PLAY + (ADP ? '看广告' : '领取') : '领取') : '前往') + '</button>') + '</p>';
         // 2026-12-24 救济粮一次只发 1,000，领一次常常还不够：写上每次多少、今天领到第几次；没够之前猪还是发愁的

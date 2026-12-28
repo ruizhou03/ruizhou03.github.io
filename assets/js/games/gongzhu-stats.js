@@ -23,7 +23,7 @@
  *           z: 一分不吃（没收红桃、没吃猪）0/1, ex: 我明过牌 0/1, fr: 联机这局桌上有别的真人、我没托管 0/1 }（z / ex 2026-12-11 起才记，给每日挑战用）
  * Game = {
  *   t: 结束时间(ms), m: 's' 单机 | 'n' 联机,
- *   tiers: 单机三家机器人档位 ['easy'|'normal'|'hard' ×3]，联机 null,
+ *   tiers: 单机三家机器人档位 ['easy'|'normal'|'hard'|'master' ×3]，联机 null,
  *   rules: { end, hearts, allHeartsPig, expose, doublerAlone, leader, spadeTwoFirst }（规则全集就 7 个开关，整份存下）,
  *   tot: 四家累计分（[0] 是我）, rank: 我的名次 1..4, pig: 我当猪, stop: 「不设终点」被叫停（不计名次 / 当猪统计）,
  *   n: 这一盘打了几局, seen: 其中有明细的局数（联机中途加入、没看着打的局没有明细）,
@@ -37,7 +37,7 @@
  * ── 组队（2026-12-26 用户：接上任务和战绩）──
  * 两队比总分，没有四家名次，所以打完的盘不进 games / fold / 徽章，另存在 team 里，老玩家经典的战绩一个数都不动。
  * 每局的 cum / rx（每日任务、新手任务用）和经典共用：吃猪、吃羊、打满几局，在哪种玩法里做到都算；cum.fi = 我自己这一局的分是四家最高。
- * TGame = { t, m: 's' | 'n', k: 'easy' | 'normal' | 'hard' | 'net', n, seen, tot: 四家累计分（0、2 = 我方）, w: 1 赢 | 0 平 | -1 输,
+ * TGame = { t, m: 's' | 'n', k: 'easy' | 'normal' | 'hard' | 'master' | 'net', n, seen, tot: 四家累计分（0、2 = 我方）, w: 1 赢 | 0 平 | -1 输,
  *           d: [每局打完时两队累计差几分]（联机补记的没有）, ah, gs, eatPig, sheep, dbl, auto, z, ex, fr（同 Game）}
  * 勋章里和名次无关的四种（盘数 / 片猪不沾 / 全红 / 吃羊）连组队一起数，和名次有关的（头名 / 胜高手 / 不当猪 / 联机第一）只看经典，见 gongzhu-medals.js */
 (function (root, factory) {
@@ -56,7 +56,7 @@
    * DONE_KEEP = 记成过的盘记多久：以前 24 小时，隔天又看到同一个领奖台会再记一盘 */
   const NET_STALE = 48 * 3600e3, DONE_KEEP = 72 * 3600e3;
   const ECON_T0 = 1796681283000;   // 积分场设为默认上线的时刻（main d08094b）
-  const TIERS = ['easy', 'normal', 'hard'];
+  const TIERS = ['easy', 'normal', 'hard', 'master'];
   const RULE_KEYS = ['end', 'hearts', 'allHeartsPig', 'expose', 'doublerAlone', 'leader', 'spadeTwoFirst'];
 
   /* 徽章：顺序就是展示顺序。test(g, a) 在汇总器按时间顺序逐盘走的时候判定，第一次满足记下那一盘的时间 */
@@ -67,7 +67,7 @@
     { id: 'gs', name: '大满贯', how: '一局红桃、猪、羊、变压器全收', test: (g) => g.gs > 0 },
     { id: 'five', name: '五连不当猪', how: '连续五盘不当猪', test: (g, a) => a.streak.best >= 5 },
     { id: 'clean', name: '片猪不沾', how: '一整盘（至少三局）没吃过猪', test: (g) => !g.stop && g.n >= 3 && g.seen === g.n && g.eatPig === 0 },
-    { id: 'hard', name: '胜高手', how: '对三位高手拿第一', test: (g) => !g.stop && g.rank === 1 && !!g.tiers && g.tiers.every((t) => t === 'hard') },
+    { id: 'hard', name: '胜高手', how: '对三位高手拿第一', test: (g) => !g.stop && g.rank === 1 && !!g.tiers && g.tiers.every((t) => t === 'hard' || t === 'master') },
     { id: 'ten', name: '十盘', how: '打完十盘', test: (g, a) => a.games >= 10 },
   ];
 
@@ -345,7 +345,7 @@
   function summarize(store) {
     store = normalize(store);
     const a = store.games.reduce(step, store.fold ? clone(store.fold) : emptyAgg());
-    const order = ['easy', 'normal', 'hard', 'mix', 'net'];
+    const order = ['easy', 'normal', 'hard', 'master', 'mix', 'net'];
     return {
       games: a.games, rounds: a.rounds, ranked: a.ranked, stops: a.stops, abandoned: store.abandoned,
       dist: a.dist.slice(),

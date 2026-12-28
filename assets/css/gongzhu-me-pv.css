@@ -354,7 +354,7 @@
 
 /* ───── ?gzecon=b 积分场外壳 ───── */
 /* 开局单：三个场次（门槛不够的上锁、写门槛） */
-.gzc-rooms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gzc-rooms { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .gzc-room { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 7px; border-radius: 12px; border: 1.5px solid var(--gz-ink-faint, rgba(29, 27, 24, .2));
   background: var(--gz-card, #fffdf8); color: var(--gz-ink, #1d1b18); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gzc-room b { font-size: 15px; letter-spacing: .1em; text-indent: .1em; }
@@ -400,6 +400,7 @@
 .gzc-room-lk { position: absolute; top: 4px; right: 5px; line-height: 0; color: var(--gz-ink-mute); }
 .gzc-room-lk .gzme-ic { width: 13px; height: 13px; }
 .gzc-room[aria-pressed="true"] .gzc-room-lk { color: rgba(243, 238, 227, .75); }
+@media (max-width: 350px) { .gzc-room { padding-left: 2px; padding-right: 2px; } .gzc-room b { font-size: 14px; letter-spacing: .04em; text-indent: .04em; } .gzc-room-lk { top: 3px; right: 3px; } .gzc-room-lk .gzme-ic { width: 11px; height: 11px; } }   /* 四个场次：窄屏上小锁别压着字 */
 .gzc-room.is-lock { opacity: 1; border-style: solid; }
 /* 「开始」下面的花费 / 门槛；没到门槛变灰 */
 .gzc-start small.gzc-cost { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 700 14px/1 var(--gz-num-font, inherit); color: rgba(251, 246, 236, .9); }

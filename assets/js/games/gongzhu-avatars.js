@@ -142,7 +142,26 @@
     { id: 'bot-new-lemon', name: '柠檬小机器人', svg: robot('#fbf3e6', '#f2df8f', babyFace, '#f6b3b8') },
     { id: 'bot-new-lilac', name: '浅紫小机器人', svg: robot('#fbf3e6', '#cdbde6', babyFace, '#f2df8f') },
   ];
+  /* 大师（2026-12-28 开的新档，最强、毫无保留）：和高手同一副身子、同样的浅底和发光五官，天线换成挽着簪子的发髻，两道长长的白眉垂到脸外、下巴一把白胡子。
+   * 名字是星官、术数里的词，和高手的北斗星名不重 */
+  const HAIR = '#fffdf8', HAIR_IN = '#c9c0b1';
+  const hair = (d, w) => '<path d="' + d + '" fill="' + HAIR + '" stroke="' + HAIR_IN + '" stroke-width="' + (w || 1.1) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+  const old = (bg, head, screen, pin, face) => tile(bg, low(
+    line('M22.5 11.5h19', 2.8, pin) + '<circle cx="42" cy="11.5" r="2.6" fill="' + pin + '"/><path d="M25.5 17C24 9.5 27.5 5 32 5s8 4.5 6.5 12Z" fill="' + screen + '"/>' + line('M27 14.6h10', 2.4, pin) +
+    '<rect x="8" y="27" width="6" height="10" rx="2.4" fill="' + screen + '"/><rect x="50" y="27" width="6" height="10" rx="2.4" fill="' + screen + '"/>' +
+    '<rect x="13" y="16" width="38" height="32" rx="10" fill="' + head + '"/><rect x="17.2" y="20.6" width="29.6" height="23.4" rx="7.4" fill="' + screen + '"/>' + face +
+    hair('M21 41.5C24 45 28.4 44.8 32 42.8 35.6 44.8 40 45 43 41.5 43.4 48.5 39.5 53.5 32 56.3 24.5 53.5 20.6 48.5 21 41.5Z') + line('M28.4 47.6q.3 2.8 1.7 4.6M35.6 47.6q-.3 2.8-1.7 4.6', 1.3, HAIR_IN) +
+    hair('M29.2 26.2C26 22.6 20.5 21.7 16.8 24 12.8 26.5 11.6 32.5 10.8 40.2 14.3 36.5 15.7 31.9 18.2 28.9 20.8 26 25 25.8 28.5 27.7 29.6 28 30 27.1 29.2 26.2Z') +
+    hair('M34.8 26.2C38 22.6 43.5 21.7 47.2 24 51.2 26.5 52.4 32.5 53.2 40.2 49.7 36.5 48.3 31.9 45.8 28.9 43.2 26 39 25.8 35.5 27.7 34.4 28 34 27.1 34.8 26.2Z')));
+  const calm = (x) => line('M' + (x - 4) + ' 31.8q4-3.8 8 0', 3, GLOW), orb = (x) => '<circle cx="' + x + '" cy="31.4" r="3.7" fill="' + GLOW + '"/>', slit = (x) => line('M' + (x - 3.6) + ' 31.2h7.2', 3.2, GLOW), smile = line('M28 37.6q4 2.6 8 0', 2.5, GLOW);
+  const ROBOT_OLD = [
+    { id: 'bot-old-pine', name: '松绿大师', svg: old('#dcefe0', '#3f8a63', '#173a2b', '#d9822b', calm(25) + calm(39) + smile) },
+    { id: 'bot-old-plum', name: '紫檀大师', svg: old('#ece2f4', '#7d56a6', '#2f1c47', '#d9822b', orb(25) + orb(39) + smile) },
+    { id: 'bot-old-cinnabar', name: '朱砂大师', svg: old('#fbe3d6', '#cc5a3a', '#4a1b12', '#2f6f8f', slit(25) + slit(39) + smile) },
+    { id: 'bot-old-indigo', name: '黛蓝大师', svg: old('#dfe8f5', '#4a6fa0', '#1a2c48', '#c2405a', calm(25) + calm(39) + line('M29.5 38.2h5', 2.5, GLOW)) },
+  ];
   const BOT_TIERS = {
+    master: { nicks: ['天机', '太乙', '玄微', '无极', '紫微', '九章', '洞明', '隐元', '太白'], faces: ROBOT_OLD },
     hard: { nicks: ['天枢', '天璇', '天玑', '天权', '玉衡', '开阳', '摇光', '北辰', '启明'], faces: ROBOT_PRO },
     normal: { nicks: ['阿尔法', '贝塔', '伽马', '德尔塔', '泽塔', '西塔', '卡帕', '西格玛', '欧米伽'], faces: ROBOT },
     easy: { nicks: ['零一', '零二', '零三', '零四', '零五', '零六', '零七', '零八', '零九'], faces: ROBOT_NEW },
@@ -166,10 +185,10 @@
     line('M28.5 50q3.5 2.4 7 0', 2.2, '#8e3348')) };
   if (window.GongzhuPig) GUEST.svg = window.GongzhuPig.guest();   // 标准猪（?gzpigs=0 回旧）的小脸
   const byId = {};
-  for (const a of HUMAN.concat(ROBOT, ROBOT_PRO, ROBOT_NEW, [GUEST])) byId[a.id] = a;
+  for (const a of HUMAN.concat(ROBOT, ROBOT_PRO, ROBOT_NEW, ROBOT_OLD, [GUEST])) byId[a.id] = a;
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
   window.GongzhuAvatars = {
-    HUMAN, ROBOT, NICKS, BOT_NICKS, byId, ROBOT_PRO, ROBOT_NEW, BOT_TIERS,
+    HUMAN, ROBOT, NICKS, BOT_NICKS, byId, ROBOT_PRO, ROBOT_NEW, ROBOT_OLD, BOT_TIERS,
     svg: (id) => (byId[id] ? byId[id].svg : ''),
     randomHuman: () => pick(HUMAN).id,
     randomNick: () => pick(NICKS),

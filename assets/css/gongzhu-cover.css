@@ -51,6 +51,7 @@
 .gzc-tier { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 8px; border: 1px solid rgba(61, 88, 120, 0.4); color: #3d5878; background: rgba(61, 88, 120, 0.07); }
 .gzc-tier.t-easy { border-color: rgba(61, 107, 79, 0.45); color: var(--gz-good); background: rgba(61, 107, 79, 0.08); }
 .gzc-tier.t-hard { border-color: rgba(180, 57, 44, 0.45); color: var(--gz-seal); background: rgba(180, 57, 44, 0.07); }
+.gzc-tier.t-master { border-color: rgba(125, 86, 166, 0.5); color: #6b4694; background: rgba(125, 86, 166, 0.08); }
 
 /* 开始 / 新开一盘：点了一下等确认时换成墨色 */
 .gzc .gz-cover-btn.is-armed { background: var(--gz-ink); border-color: var(--gz-ink); color: var(--gz-paper); }

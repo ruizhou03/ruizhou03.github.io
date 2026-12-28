@@ -926,7 +926,9 @@
     },
     hard: () => hardMemPolicy(),       // 单机高手
     hardLite: () => hardMemPolicy(),   // 联机高手（同一个）
-    hardFull: () => hardPolicy(3000),  // 2026-12-15 以前的高手（完整记牌），单机 ?gzhard=0 能用回
+    master: () => hardPolicy(3000),    // 大师（2026-12-28）：2026-12-15 以前的高手，完整记牌、会从出过的牌反推手牌，毫无保留
+    masterLite: () => hardPolicy(1000),   // 联机大师
+    hardFull: () => hardPolicy(3000),  // 就是大师；单机 ?gzhard=0 高手也用它
   };
   /* 高手「像人一样记牌」版（2026-12-15 用户要：弱在人没有的超强记忆 / 推算上，常规推理留着）。当天用户同意后设为默认；单机 ?gzhard=0 = 原来的高手。
    * = 有限记牌 makeMemory（不从以前的出牌反推手牌）+ 搜索 300 次 + 护栏。~/gongzhu-rl/v2/explore/fog（丙版）：
@@ -1064,7 +1066,7 @@
     return countingPolicy(r, seat, rng);
   }
   const teamRoll = (r, seat, rng) => (rng() < 0.2 ? randomPolicy(r, seat, rng) : mateCounting(r, seat, rng));   // 高手往后模拟、组队复盘打到底都用它
-  /* 组队高手（2026-12-26 用户定：队友和对手都换）：专门按「两队之差」自博弈练出来的网络，直接出它最想出的那张，不搜索（一步约 1 毫秒）。
+  /* 组队高手、大师用的网络（2026-12-26 用户定：队友和对手都换）：专门按「两队之差」自博弈练出来的网络，直接出它最想出的那张，不搜索（一步约 1 毫秒）。
    * 权重在 gongzhu-teamnet.js（self.GONGZHU_TEAM = { net, x }，0.9MB，只在组队高手才下），来历和成绩见 ~/gongzhu-rl 分支 explore/team 的 team/fast/RESULTS.md。
    *   net：和 v2 网络同一套特征，输出越大越想出。对原来的高手（搜索）每局两队分差 +107 ± 8（两批共 1900 副，连明牌），对组队普通 +265 ± 12。
    *        别再给它套「像人一样记牌」的搜索：反而 −14.6 ± 6.8。护栏照旧套，队友赢着时听它的。
@@ -1250,6 +1252,46 @@
       return plain ? playOut(net, r, seat, c, netBest(net, r, seat, plain), rng, ms || 800) : c;
     };
   }
+  /* 组队高手（2026-12-28 用户：削弱，但不是削智商——眼前明显该做的照做，拿掉人做不到的完美记牌和很久以后的推算；没削过的那版单独开成「大师」）：
+   *   记性和经典高手同一套（makeMemory）：分牌、♦QKA、最近一轮、自己出过的、谁断了哪门都记得，别的小牌只记得大概。照记得的样子猜 4 副，网络各看一眼取平均，挑最想出的；
+   *   一眼就该做的几件事（plainMove）一律照做，不再琢磨「留着会不会更赚」；
+   *   只有两种时候往后想：有人快收齐红桃（摆在桌上谁都看得见）；要把猪垫给队友、或者羊还不稳就放出去。照样只凭记得的猜 12 副、比 3 张，
+   *   红桃那种多赚 20 分以上、超过 1.5 倍误差才换，猪羊那种只要别的更好就换。
+   * 量过（项目文件 gongzhu-master/）：普通水平的人坐进来，6 局一盘和经典高手场差不多难 */
+  function makeTeamHuman(net) {
+    const mem = makeMemory({ recent: 1, slack: 4, infer: 1 }), VIEWS = 4, WORLDS = 12;
+    const ask = (r, seat, legal) => (net.fast ? net.fast(r, seat, legal) : v2Q(net, r, seat, legal));
+    let want = null;   // 这一步每张能出的牌，网络有多想出（几副平均）
+    const best = (cards) => cards.reduce((b, c) => (want.get(c) > want.get(b) ? c : b));
+    const base = withMate((r, seat) => best(R.legalFor(r, seat)), true);
+    return function teamHuman(r, seat, rng) {
+      const legal = R.legalFor(r, seat);
+      if (legal.length < 2) return legal[0];
+      if (net.fast === undefined) net.fast = fastQ(net);
+      want = new Map(legal.map((c) => [c, 0]));
+      for (let k = 0; k < VIEWS; k++) {
+        const q = ask(mem.dealer(r, seat, rng), seat, legal), top = Math.max(...q), all = top + Math.log(q.reduce((t, x) => t + Math.exp(x - top), 0));
+        legal.forEach((c, i) => want.set(c, want.get(c) + q[i] - all));
+      }
+      const c = base(r, seat, rng), plain = plainMove(r, seat, c);
+      if (plain) return best(plain);
+      const t = trickState(r), other = legal.find((x) => x !== c), sure = plainMove(r, seat, other);
+      if (sure && sure.length === 1 && sure[0] === c) return c;   // 这张就是一眼该出的
+      const odd = !!t && (c === SHEEP || (c === PIG && t.topSeat === mateOf(seat)));   // 羊放得不稳、猪垫给队友：多想一下
+      if (!odd && moonThreatOf(r) < 0) return c;
+      const cand = [c].concat(legal.filter((x) => x !== c).sort((a, b) => want.get(b) - want.get(a)).slice(0, 2)), sum = cand.map(() => 0), sq = cand.map(() => 0);
+      for (let k = 0; k < WORLDS; k++) {
+        const w = mem.dealer(r, seat, rng), v = cand.map((x) => playOn(net, w, seat, x));
+        v.forEach((x, i) => { const d = x - v[0]; sum[i] += d; sq[i] += d * d; });
+      }
+      let at = 0, top = 0;
+      for (let i = 1; i < cand.length; i++) {
+        const m = sum[i] / WORLDS, se = Math.sqrt(Math.max(0, sq[i] / WORLDS - m * m) / (WORLDS - 1));
+        if (m > top && (odd || (m > 20 && m > 1.5 * se))) { top = m; at = i; }
+      }
+      return cand[at];
+    };
+  }
   Object.assign(TIERS, {
     teamEasy: () => (r, seat, rng) => (sparePig(r, seat) ? withoutPig(basicPolicy, r, seat, rng) : basicPolicy(r, seat, rng)),
     teamNormal: () => {
@@ -1272,13 +1314,15 @@
         return p(d, seat, rng);
       }, true);
     },
-    /* 高手 = 出牌网络 + 先猜手牌再往后推演（用户 2026-12-27 点头换上，单机联机都用；C++ 量过：对原来只推演最后 6 轮的，明牌开每局 +102 ± 10、明牌关 +34 ± 4，各 800 副）。
+    teamHard: () => { const net = teamNet('net'); return net ? makeTeamHuman(net) : TIERS.teamHardOld(); },
+    teamHardLite: () => TIERS.teamHard(),   // 联机：同一个（一步约 1 毫秒）
+    /* 大师 = 出牌网络 + 先猜手牌再往后推演，毫无保留（2026-12-27 – 12-28 是组队高手；C++ 量过：对原来只推演最后 6 轮的，明牌开每局 +102 ± 10、明牌关 +34 ± 4，各 800 副）。
      * 猜牌网络和推演程序在 gongzhu-teambel.js；没下到就照原来的打：出牌网络 + 复查 + 最后 6 轮推演 */
-    teamHard: (ms) => {
+    teamMaster: (ms) => {
       const net = teamNet('net'), g = typeof self !== 'undefined' ? self : globalThis;
       return net ? makeTeamNet(net, ms, g.GONGZHU_TEAM_BEL) : TIERS.teamHardOld();
     },
-    teamHardLite: () => TIERS.teamHard(100),   // 联机：服务器上所有房间共用一个核，一步最多想 0.1 秒（每步只猜 64 副也有 +23 ± 7、128 副 +31 ± 8，明牌关）
+    teamMasterLite: () => TIERS.teamMaster(100),   // 联机：服务器上所有房间共用一个核，一步最多想 0.1 秒（每步只猜 64 副也有 +23 ± 7、128 副 +31 ± 8，明牌关）
     teamHardOld: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
       return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: teamRoll, util: teamUtil })), true);
     },
@@ -1293,13 +1337,13 @@
     normal: () => makeExposer({ samples: 30 }),
     hard: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 300 }); },
     hardLite: () => { const net = v2Net(); return net ? makeV2Exposer(net, 3) : makeExposer({ samples: 30 }); },
-    hardFull: () => EXPOSERS.hard(),
+    hardFull: () => EXPOSERS.hard(), master: () => EXPOSERS.hard(), masterLite: () => EXPOSERS.hardLite(),
   };
   // 对家组队：明牌照普通档那样按自己的分决定。试过改成按两队之差，没有差别（−5.7 ± 7.1，1600 副）。高手用专门练的小网络（makeTeamExposer），没下来时同普通
   Object.assign(EXPOSERS, {
     teamEasy: EXPOSERS.easy, teamNormal: EXPOSERS.normal, teamHardOld: EXPOSERS.normal,
     teamHard: () => { const net = teamNet('x'); return net ? makeTeamExposer(net) : EXPOSERS.normal(); },
-    teamHardLite: () => EXPOSERS.teamHard(),
+    teamHardLite: () => EXPOSERS.teamHard(), teamMaster: () => EXPOSERS.teamHard(), teamMasterLite: () => EXPOSERS.teamHard(),
   });
   const exposerCache = {};
   function exposerForTier(tier) {
