@@ -3827,7 +3827,7 @@
     if (first && !(d.classList.contains('is-settle') && panelOn())) first.focus({ preventScroll: true });   // 结算页垫在「我的」/ 商店底下弹出来：别抢焦点，免得回车按到「下一局」
   }
   /* 「我的」/ 商店 / 战绩 / 勋章这些盖住整页的面板（各自挂在 body 上，不走 openDialog） */
-  function panelOn() { return [...document.querySelectorAll('body > .gzmp, body > .gzmp-mask, body > .gzmd-up, body > .gzs, body > .gzsh-vpop, #sa-overlay.open')].some((x) => !x.hidden && x.getClientRects().length); }
+  function panelOn() { return [...document.querySelectorAll('body > .gzmp, body > .gzmp-mask, body > .gzmd-up, body > .gzs, body > .gzsh-vpop, body > .gzfb, #sa-overlay.open')].some((x) => !x.hidden && x.getClientRects().length); }
   // 整页面板开着：单机的钟（明牌 15 秒）停住，关掉再走（2026-12-22 边界排查：以前只有弹窗和菜单才停）
   new MutationObserver(() => {
     if (clock.seat < 0 || !match || match.online) return;
@@ -3894,13 +3894,54 @@
   function revLog(r, subs) {
     const plays = [].concat(...r.history.map((h) => h.plays.map((p) => [p.seat, p.card])));
     if (r.history.length !== 13 || plays.length !== 52 || plays.some((p) => !(p[1] >= 0 && p[1] < 52))) return null;   // 中途进房、没看全的：不给
-    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, exMe: !!match.exMe, team: !!match.team, auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
+    return { plays, exposed: r.exposed.map((e) => [e[0], e[1]]), leader: r.history[0].leader, mustLead: r.mustLead, rules: r.rules, exMe: !!match.exMe, team: !!match.team, tiers: fbTiers(), auto: r.history.map((h, i) => (h.plays.some((p) => p.seat === 0 && subs.includes(p.card)) ? i : -1)).filter((i) => i >= 0) };
   }
   const canRev = (h) => !!(GZREV && window.GongzhuReview && window.GongzhuRidge && h && h.rv && h.rv.auto.length < 13 && (match.online || !match.team === !h.rv.team) && !match.tutorial && !match.demo && !watching());   // team 对不上 = 加上组队复盘以前存的那一局，按个人评会评错；联机两局之间能换玩法，照那一局的玩法评
+  /* 「反馈」（2026-12-27 用户：机器人打得特别蠢的一步，能点出来发给我们；gongzhu-feedback.js，?gzfb=0 没有这一条）。
+   * 牌局菜单里一条、复盘页右上角一颗：一轮一轮翻，点机器人那张牌，发送。发的是「打到现在的整局牌 + 哪张牌」，存在服务器 gz:fb，拿来改机器人。
+   * 联机这一局还没打完时，别家的牌网页不知道，只发是哪张牌，整局牌由服务器自己拿 */
+  function fbTiers() { return [0, 1, 2, 3].map((l) => { if (!match.online) return l ? seatTier(l) : null; const p = playerAt(srv(l)); return p && p.isAi ? p.aiLevel : null; }); }
+  // h = 复盘的那一局；不给 = 牌桌上正打着的，这一局机器人还没出过牌就用刚打完的那一局。没有机器人的牌可挑 = null
+  function fbSrc(h) {
+    if (!window.GongzhuFeedback || !NET || !NET.fb || !match || match.tutorial || match.demo || match.lobby || watching()) return null;
+    const seats = (tiers, tricks, exposed) => tiers.some((t, s) => t && (exposed.some((e) => e[1] === s) || tricks.some((T) => T.some((p) => p[0] === s))));
+    const r = h ? null : match.round, of = (ps) => ps.map((p) => [p.seat, p.card]);
+    if (r) {
+      const tricks = r.history.map((x) => of(x.plays)).concat(r.trick.length ? [of(r.trick)] : []), tiers = fbTiers(), exposed = r.exposed.map((e) => [e[0], e[1]]);
+      if (seats(tiers, tricks, exposed)) return { live: true, roundNo: match.roundNo, tricks, exposed, tiers, team: !!match.team, faces: AVATARS, names: NAMES, rules: r.rules, mustLead: r.mustLead, leader: tricks.length ? tricks[0][0][0] : r.turn,
+        left: r.hands.map((x) => x.slice()) };   // 翻着的时候机器人可能还在往下打：手里的牌也照点开这一刻的
+    }
+    const last = h || match.last, v = last && last.rv;
+    if (!v || !v.tiers) return null;   // 加上「反馈」以前存的那一局，不知道谁是机器人
+    const tricks = Array.from({ length: 13 }, (_, i) => v.plays.slice(i * 4, i * 4 + 4));
+    return seats(v.tiers, tricks, v.exposed) ? { roundNo: last.roundNo, old: !h, tricks, exposed: v.exposed, tiers: v.tiers, team: v.team, faces: v.av || AVATARS, names: v.nm || NAMES, rules: v.rules, mustLead: v.mustLead, leader: v.leader, left: [[], [], [], []] } : null;
+  }
+  function openFeedback(src, at) {
+    if (!src) return;
+    window.GongzhuFeedback.open({ src, at, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack), face: (s) => { const f = faceHtml(src.faces[s]); return src.team && TM ? TM.dress(f, s % 2) : f; },
+      send: (fb) => sendFeedback(src, fb), fail: (e) => toast(NET.message(e)), wait: POP.wait });
+  }
+  async function sendFeedback(src, fb) {
+    const my = online, onl = !!match.online;
+    if (src.live && onl) {
+      try { return await NET.act(my.code, my.token, 'fb', { round: src.roundNo, fb }); } catch (e) {
+        // 挑牌的工夫这一局打完了、下一局都发了：牌都摊开了，整局由网页发
+        const t0 = src.tricks[0], done = () => { const l = online === my && match && match.last, v = l && l.roundNo === src.roundNo && l.rv; return v && (!t0 || v.plays[0][1] === t0[0][1]) ? v : null; };
+        for (let i = 0; e.error === 'stale_trick' && !done() && i < 20; i++) await new Promise((ok) => setTimeout(ok, 400));   // 牌桌上还在补着打，没走到结算：等它一会儿
+        const v = done();
+        if (e.error !== 'stale_trick' || !v) throw e;
+        src = Object.assign({}, src, { tricks: [v.plays], left: [[], [], [], []] });
+      }
+    }
+    const plays = [].concat(...src.tricks), hands = src.left.map((x) => x.slice()), pid = HL && HL.pid();
+    plays.forEach((p) => hands[p[0]].push(p[1]));
+    return NET.fb(Object.assign({ v: 1, src: onl ? 'online' : 'solo', id: 'f' + Math.random().toString(16).slice(2, 14), ver: (HL && HL.ver) || 'dev', at: Date.now(), roundNo: src.roundNo, rules: src.rules,
+      tiers: src.tiers, human: [0, 1, 2, 3].filter((s) => !src.tiers[s]), hands, leader: src.leader, mustLead: src.mustLead, exposed: src.exposed, plays: plays.map((p) => [p[0], p[1], 0]), team: !!src.team, fb }, pid ? { pids: [pid, null, null, null] } : {}));
+  }
   const REV_IC = '<svg class="gz-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 7.7A9.2 9.2 0 1 1 2.8 12.7"/><path d="M3.3 3.3l.8 4.8 4.7-.7"/><g fill="currentColor" stroke="none"><ellipse cx="9" cy="13" rx="1.8" ry="2.9"/><ellipse cx="15" cy="13" rx="1.8" ry="2.9"/></g></svg>';
   const REV_BTN = '<button type="button" class="gz-btn" data-rev>' + REV_IC + '复盘</button>';
   function openReview(h, next) {
-    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: (h.rv.av || AVATARS).map((a, s) => (h.rv.team && TM ? TM.dress(faceHtml(a), s % 2) : faceHtml(a))), names: (h.rv.nm || NAMES).slice(), next, closed: () => { reviewing(false); afterReview(); },
+    window.GongzhuReview.open({ rv: h.rv, roundNo: h.roundNo, faces: (h.rv.av || AVATARS).map((a, s) => (h.rv.team && TM ? TM.dress(faceHtml(a), s % 2) : faceHtml(a))), names: (h.rv.nm || NAMES).slice(), next, fb: fbSrc(h) ? (t) => openFeedback(fbSrc(h), t) : null, closed: () => { reviewing(false); afterReview(); },
       B: { R, card: (c, cls, stack) => cardHtml(c, cls.trim().split(/\s+/), stack) } });
     reviewing(true);
   }
@@ -5503,7 +5544,7 @@
     advtut: G.adv,
     stats: G.stat,
     gzrrank: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
-    feedback: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
+    feedback: G.fb,
   };
   // 每条一个图标 + 一行字，不写说明小字（意思本身就清楚）
   function menuItems() {
@@ -5580,6 +5621,7 @@
   function movedTools() {
     return [
       ...(chatInMenu() && social && socialOk() ? [['chat', '说一句']] : []),
+      ...(feedbackOk() ? [['feedback', '反馈']] : []),
       ['rules', '规则'],   // 用户 2026-12-25 定：就叫「规则」
       ['settings', '设置'],
     ];
@@ -5587,14 +5629,14 @@
   /* 菜单预览（?gzmenu=menu-a|b|c）：
    *   甲 照百变小咪分四组 本局 / 我 / 帮助 / 离开，组间一道细线，不写组名；乙 同样分组、每组上面一个很小的组名；
    *   丙 保持平铺，只去掉单机局里的创建 / 加入房间，补上缺的入口（名字头像、进阶教程、战绩、这步不对）。
-   * 「战绩」「这步不对」两条要等对应模块落地（window.GongzhuStats / window.GongzhuFeedback）才露出 */
+   * 「战绩」要等对应模块落地（window.GongzhuStats）才露出；「反馈」见 fbSrc */
   const statsOk = () => !!(window.GongzhuStats && typeof window.GongzhuStats.open === 'function');
-  const feedbackOk = () => !!(window.GongzhuFeedback && typeof window.GongzhuFeedback.open === 'function' && (!window.GongzhuFeedback.inMenu || window.GongzhuFeedback.inMenu()));
+  const feedbackOk = () => !!fbSrc();
   function pvMenuGroups() {
     const exit = FROM_SITE ? [['exit', '返回百宝奇巧']] : [];
     const chat = chatInMenu() && social && socialOk() ? [['chat', '说一句']] : [];
     const rules = [['rules', '规则']];
-    const fb = feedbackOk() ? [['feedback', '这步不对']] : [];
+    const fb = feedbackOk() ? [['feedback', '反馈']] : [];
     const stats = statsOk() ? [['stats', '战绩']] : [];
     if (match && match.tutorial) {
       return [['教程', [...(GZTEACH ? [['tutswitch', match.adv ? '新手教程' : '明牌教程']] : []), ['skip', '跳过教程']]], ['帮助', [...rules, ['settings', '设置']]], ['离开', [['cover', '回到主页面'], ...exit]]];
@@ -5666,7 +5708,7 @@
     else if (k === 'advtut') startTutorial(false, 'adv');
     else if (k === 'tutswitch') switchTut(!match.adv);
     else if (k === 'stats') { if (window.GongzhuRec) window.GongzhuRec.stat(); else if (statsOk()) window.GongzhuStats.open(); }
-    else if (k === 'feedback') { if (feedbackOk()) window.GongzhuFeedback.open(); }
+    else if (k === 'feedback') openFeedback(fbSrc());
     else if (k === 'chat') { if (social && socialOk()) social.openChat($('gzMenuBtn')); }
     else if (k === 'create') createRoom();
     else if (k === 'join') showJoin('');
@@ -7587,7 +7629,7 @@
     if (n.self) notice.t = setTimeout(closeNotice, 1800);
     noticeEl.firstChild.focus({ preventScroll: true });   // 焦点给整张卡（回车 / Esc 收），按钮上不描一圈焦点框
   }
-  const noticeUp = () => els.app.classList.toggle('is-ntup', !!document.querySelector('body > .gzmp.is-on'));   // 整页开着：把提示抬到它上面（gongzhu-me-pv.css）
+  const noticeUp = () => els.app.classList.toggle('is-ntup', !!document.querySelector('body > .gzmp.is-on, body > .gzfb'));   // 整页（或「反馈」）开着：把提示抬到它上面（gongzhu-me-pv.css）
   function closeNotice() {
     if (!noticeEl || noticeEl.hidden) return;
     clearTimeout(notice.t);
