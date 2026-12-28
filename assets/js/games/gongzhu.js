@@ -2342,7 +2342,7 @@
     if (showing) ({ hands, plays: showing.plays } = showPick(match.rules, false, match.pigTaker));
     const st = R.roundStart(match.rules, hands, match.roundNo === 1, match.pigTaker);
     match.round = R.createRound(hands, st.leader, st.mustLead, match.rules);
-    if (HL && soloBots() && !AUTO && !match.team) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
+    if (HL && soloBots() && !AUTO) HL.start(match, match.round, [null, seatTier(1), seatTier(2), seatTier(3)]); else match.hl = null;
     // 亮牌：手里有可亮牌的人同时决定，最后一起亮出（不再一家一家轮着问——谁头上转倒计时就等于告诉大家他有特殊牌）
     match.subs = [];
     match.exHeld = null; match.exMine = null; match.exMe = false;   // exMe：明不明是我自己点的（托管 / 到点的不算），复盘看明牌要用
@@ -3656,7 +3656,7 @@
   // 这一局入账：累计分、猪币、战绩一起记好并存档（画面由 finishRound 接着演）
   function bookRound() {
     const r = match.round;
-    const subs = (match.subs || []).concat(match.hl ? match.hl.plays.filter((p) => p[3] && p[0] === 0).map((p) => p[1]) : []);   // 托管 / 超时替我出的牌：复盘不算到我头上。组队没有对局日志（hl），靠自己记的 subs（2026-12-26 刁钻测试第七轮）
+    const subs = (match.subs || []).concat(match.hl ? match.hl.plays.filter((p) => p[3] && p[0] === 0).map((p) => p[1]) : []);   // 托管 / 超时替我出的牌：复盘不算到我头上。浏览器不让记日志（hl 为空）时靠自己记的 subs（2026-12-26 刁钻测试第七轮）
     if (HL && match.hl) HL.finish(match, r);
     const scores = R.roundScores(r);
     for (let s = 0; s < 4; s++) match.totals[s] += scores[s];

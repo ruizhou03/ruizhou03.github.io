@@ -1034,13 +1034,13 @@
         x.globalAlpha = 1; x.setTransform(dpr, 0, 0, dpr, 0, 0); sea.dip(x, b.left - q.left, b.top - q.top);
         const dt = was ? Math.min(50, now - was) : 16; was = now;
         out(gone / N);
-        if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coin'); } }
+        if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coinPay', 0, (land - 1) / N); } }
         fill += (land / N - fill) * Math.min(1, dt / 70); puff *= Math.pow(0.86, dt / 16);
         sea.draw(fill, dt);
         yes.style.transform = full.style.transform = sea.bk.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
         if (ms < end) { requestAnimationFrame(frame); return; }
         sea.off(); out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height);
-        full.classList.add('is-ok'); full.innerHTML = TICK; setTimeout(fin, 380);
+        full.classList.add('is-ok'); full.innerHTML = TICK; if (Au) Au.sfx('coinPaid'); setTimeout(fin, 380);
       };
       requestAnimationFrame(frame); setTimeout(fin, end + 1500);   // 切到后台画面会停：到点照样收尾
     }

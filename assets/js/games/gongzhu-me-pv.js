@@ -1655,7 +1655,7 @@
         card.classList.remove('is-shake');
         card.classList.add('is-won');
         card.innerHTML = '<div class="gzmp-won"><span class="gzmp-won-coin gzrd-big">' + COIN + '</span><b>+' + fmt(n) + '</b><span>兑换成功</span><small>' + esc(c) + '</small></div>';
-        if (Au) Au.sfx('redeem');
+        if (Au) Au.sfx(reduce() ? 'redeem' : 'coinOpen');
         setTimeout(() => {
           const body = panel && panel.querySelector('.gzmp-body');
           if (body && body.scrollTop > 0) body.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' });
@@ -1673,7 +1673,7 @@
         card.setAttribute('aria-label', '兑换成功');
         card.innerHTML = html;
         popIn(card, 'sun');
-        if (Au) Au.sfx('redeem');
+        if (Au) Au.sfx(cls === 'gzrd-coin' && !reduce() ? 'coinOpen' : 'redeem');
       }
       function wonCoin(n, to, c) {
         pop('gzrd-coin', '<div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">兑换成功</b>' +
@@ -1719,7 +1719,7 @@
       host().appendChild(m);
       const card = m.querySelector('.gzmp-rc');
       popIn(card, 'sun');
-      if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem');
+      if (root.GongzhuAudio) root.GongzhuAudio.sfx(reduce() ? 'redeem' : 'coinOpen');
       const shutUp = popCoins(m, card, n, to, then, shut);
       m.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === m || e.target.closest('[data-x]')) shutUp(); });
     }
@@ -1729,7 +1729,7 @@
     const POUR = [GZChest.KICK, 40];   // 压到底、刚往上弹的时候飞、两枚之间隔多久（所有加猪币的地方共用，见 flyGain）
     function chestCoins(bx, to, n, left, then) {
       const b = settled(), pts = reduce() ? [] : GZChest.loot(bx), T = pts.length ? POUR[0] + (pts.length - 1) * POUR[1] : 0;
-      setTimeout(() => { if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem'); }, T ? POUR[0] : 0);
+      setTimeout(() => { if (root.GongzhuAudio) root.GongzhuAudio.sfx(T ? 'coinOpen' : 'redeem'); }, T ? POUR[0] : 0);
       if (T) GZChest.kick(bx);
       bx._op = 1;   // 飞完之前别处重画，不动这只（GZChest.swap）
       flyCoins(bx, to || balTarget(), b - n, b, false, pts.length ? pts : null);
@@ -2047,7 +2047,7 @@
       };
       const bump = () => {
         landed++; want = landed / N;
-        if (!out && root.GongzhuAudio) root.GongzhuAudio.sfx('coin');
+        if (root.GongzhuAudio) root.GongzhuAudio.sfx(out ? 'coinOut' : 'coin', 0, [landed - 1, N]);
         if (!raf) raf = requestAnimationFrame(roll);
         tg.classList.remove('is-pop'); void tg.offsetWidth; tg.classList.add('is-pop');
         if (landed === N) {

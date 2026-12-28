@@ -51,7 +51,7 @@
     if (!OFF && did.length >= 6 && root.crypto && crypto.subtle) pidReady = sha('gongzhu-device\0' + did).then((d) => sha('gongzhu-hlog-pid\0' + d.slice(0, 32))).then((p) => { PID = p.slice(0, 12); }).catch(() => {});
   } catch (_) { /* 没有 Web Crypto：不带编号照发 */ }
 
-  let q = [], timer = 0, snapFn = null;
+  let q = [], timer = 0, snapFn = null, box = null;
   const clean = (o) => {
     const out = {};
     if (o) for (const k in o) {
@@ -71,11 +71,9 @@
   function flush(beacon) {
     clearTimeout(timer); timer = 0;
     if (OFF || !q.length) return;
-    const body = JSON.stringify({ v: 1, pid: PID, sid: SID, ver: build, ev: q.splice(0, 40) });
-    try {
-      if (beacon && navigator.sendBeacon && navigator.sendBeacon(URL, new Blob([body], { type: 'text/plain' }))) { /* 交给浏览器 */ }
-      else fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: true }).catch(() => {});
-    } catch (_) { /* 离线 */ }
+    // 没发出去的留在本机下次补发（2026-12-28）；补发的带 ago = 隔了多少秒，服务器据此记回当时那个小时
+    if (!box) box = root.GongzhuHlog.outbox('gzq.ev', () => URL, 'text/plain', 24000, (b, ms) => Object.assign({}, b, { ago: Math.round(ms / 1000) }));
+    do box.put({ v: 1, pid: PID, sid: SID, ver: build, ev: q.splice(0, 40) }, beacon); while (beacon && q.length);   // 要关页面了：一次发完，等不到下一回
     if (q.length) timer = setTimeout(flush, 1000);
   }
   function snap() {
