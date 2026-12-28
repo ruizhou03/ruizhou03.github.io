@@ -31,7 +31,9 @@ OUT = os.path.join(ROOT, 'assets/fonts/gongzhu')
 SOURCES_DIRS = [('assets/js/games', r'^gongzhu.*\.js$'), ('assets/css', r'^gongzhu.*\.css$')]
 SOURCES = ['toolbox/gongzhu/index.html', 'assets/js/games-shell/identity.js', 'assets/js/games/games-fx.js',
            '_includes/auth.html', 'assets/js/auth/auth.js',  # 账号登录弹层（2026-12-17 起拱猪页面会加载）
-           'assets/js/games-shell/game-fresh.js']  # 有新版时在主页面换上（目前不显示文字，防以后加）
+           # 有新版时在主页面换上、安卓返回键（目前不显示文字，防以后加）
+           'assets/js/games-shell/game-fresh.js', 'assets/js/games-shell/back-key.js']
+# games-shell/name-font.js 别加进来：里面那几千个字是玩家名字补字用的清单，不是界面文字
 EXTRA = '×·—–…「」『』（）：；，。！？、“”‘’《》【】～✦★☆♥❤←→↑↓✓✗①②③④⑤⑥⑦⑧⑨'
 
 
