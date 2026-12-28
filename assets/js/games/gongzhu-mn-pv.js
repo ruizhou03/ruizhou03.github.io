@@ -229,6 +229,7 @@
   window.addEventListener('keydown', (e) => { if (pan && e.target === document.body && bare()) keys(e); }, true);
   function openMenu(now) {   // now：从整页返回，直接摆好、不滑
     if (pan) { close(); return; }
+    if (!now && window.GongzhuTrack) window.GongzhuTrack.ev('me', { pg: 'menu' });
     const SW = window.GongzhuSw, it = (k, ic, t, x) => '<button type="button" class="gzmn-it" data-k="' + k + '">' + ic + '<b>' + t + '</b>' + (x || '') + '</button>', tl = (k, ic, t) => '<button type="button" data-k="' + k + '">' + ic + '<b>' + t + '</b></button>', vd = vipDays();
     bg = document.createElement('div'); bg.className = 'gzmn-bg';
     pan = document.createElement('div'); pan.className = 'gzmn'; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', '菜单');

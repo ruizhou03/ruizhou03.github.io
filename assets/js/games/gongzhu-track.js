@@ -6,9 +6,18 @@
  * 浏览器开了「请勿追踪 / GPC」、本机调试（localhost）都不发。
  * 事件一览（字段名都很短，省流量）：
  *   open  打开页面 {f 来源 ?from=, cd 带了 ?gzcode= 的码, wx 微信里打开, nw 这台设备第一次来, ds 距上次打开几天, no 第几次打开, pwa 装到桌面}
- *   st    当时的状态快照 {c 松露, sk 连签天数, sg 今天签了没, tr 任务达成没领, tc 任务已领, g 打完几盘, tb 学完新手教程, ta 学完进阶教程}
+ *   st    当时的状态快照 {ac 登录了账号, vp 是会员, c 松露, sk 连签天数, sg 今天签了没, tr 任务达成没领, tc 任务已领, g 打完几盘, tb 学完新手教程, ta 学完进阶教程}
  *   cv    主页点了哪个键 {k}
- *   me    打开「我的」
+ *   me    （2026-12-28 起不再单发空的 me，签到 / 任务页看下面的 pg）
+ *   me    带 pg 字段 = 打开了哪个整页（2026-12-28 用户要长期数据；和登录流程一样借用服务器已认的 me，不用改后端）：
+ *         {pg sign 签到 / task 任务 / medal 勋章 / stat 战绩 / led 流水 / shop 商店 / vc 会员中心 / gain 收益明细 / dh 兑换中心 / new 新手 / set 设置 / tut 教程 / rv 复盘 / menu 菜单, fr 从哪个整页上打开的}
+ *         答：入口有没有人点；进了签到 / 任务页的人里多少真签了、真领了（和 led 对）
+ *   me    带 sp 字段 = 商店里的一步（gongzhu-shop-pv.js），c = 哪一类（back 牌背 / felt 桌布 / face 牌面 / frame 头像框 / emo 互动 / vip 会员），w = 哪一件，p = 价钱：
+ *         {sp tab 看了哪一栏 | see 点开看了哪一件（一趟商店里同一件只记一次）| full 全屏预览 | ask 弹出购买窗（tb 1 = 在牌桌上点的）
+ *          | buy 买成了 | lack 猪币不够没买成 | use 换上了已有的}
+ *         答：新上架的有没有人看、卡在看 / 问价 / 钱不够哪一步
+ *   me    带 own 字段 = 站长自己人的设备（1 / 2，只比对名字的指纹，不传名字），报表里单列
+ *   UI 改版前后怎么比：每批都带 ver = 'b' + 这一版上线的时间（秒），按它切开就行，不用另加版本号
  *   me    带 lg 字段的是登录流程（2026-12-22 用户要；借用服务器已认的 me，不用改后端）。只记走到哪步，绝不记邮箱 / 验证码 / 账号：
  *         {lg see 看到「注册 / 游客」二选一 | guest 选了游客 | open 登录弹层打开 {f entry 从二选一 / other 别处}
  *          | mail 发验证码 / code 验证码登录 / goog 谷歌登录 / hand 换浏览器接着玩，都带 {ok 1/0, e 错误码, n 这次打开页面第几次, ms 等了多少毫秒, nw 1 刚注册 / 0 老账号}
@@ -22,7 +31,8 @@
   'use strict';
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const URL = root.GONGZHU_EV_URL || (LOCAL ? '' : 'https://zircon-urge.fly.dev/api/gongzhu?action=ev');   // GONGZHU_EV_URL：本机验收时指到本地服务器
-  const OFF = !URL || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || root.doNotTrack === '1';
+  // 自动化测试的浏览器（Playwright 之类）不发，免得测试混进真人数据；测埋点本身时写 GONGZHU_EV_URL
+  const OFF = !URL || (navigator.webdriver === true && !root.GONGZHU_EV_URL) || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || root.doNotTrack === '1';
   const KEY = 'gz.trk.v1';
   const DAY = 86400000;
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY);
@@ -143,8 +153,31 @@
     loginAway = () => { if (openAt && !done) lg('away', { s: stage, t: secs() }); };
   }
 
+  // 整页（body 底下的 .gzmp）一打开记一条：盯着 body 的直接子元素，以后加新整页在 PAGES 里补一行就行
+  const PAGES = [['gzvc', 'vc'], ['gzgn', 'gain'], ['gzsh-shop', 'shop'], ['gzlg', 'led'], ['gzdh', 'dh'], ['gzrc-s', 'stat'], ['gzrc', 'medal'], ['gzrv', 'rv'], ['gznw', 'new'], ['is-set', 'set'], ['gzst', 'tut'],
+    ['is-v-sign', 'sign'], ['is-v-task', 'task'], ['is-v-medal', 'medal']];
+  const pageOf = (n) => { const p = PAGES.find(([c]) => n.classList.contains(c)); return p ? p[1] : 'other'; };
+  function watchPages() {
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+      if (!n.classList || !n.classList.contains('gzmp')) return;
+      const under = [...document.querySelectorAll('body > .gzmp.is-on')].filter((x) => x !== n).pop();
+      ev('me', { pg: pageOf(n), fr: under ? pageOf(under) : '' });
+    }))).observe(document.body, { childList: true });
+  }
+  // 站长自己人的设备：名字的指纹对上就记一次
+  const OWN = [2021551365, 508018887];
+  let owned = false;
+  function own(nick) {
+    if (owned || !nick) return;
+    let h = 2166136261;
+    for (const c of String(nick)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+    const i = OWN.indexOf(h);
+    if (i >= 0) { owned = true; ev('me', { own: i + 1 }); }
+  }
+
   if (!OFF) {
     open();
+    try { watchPages(); } catch (_) { /* 记不上不要紧 */ }
     try { watchLogin(); } catch (_) { /* 记不上不要紧 */ }
     // 等编号算好再发第一批（一般几毫秒）；页面一藏起来（切走 / 锁屏 / 关掉）马上用 sendBeacon 发
     if (pidReady) pidReady.then(() => setTimeout(flush, 3000));
@@ -164,6 +197,7 @@
   root.GongzhuTrack = {
     ev,
     flush,
+    own,
     // gongzhu-me-pv.js 装好后登记状态快照，装好时先拍一张
     setSnap(fn) { snapFn = fn; snap(); },
     onHide: null,

@@ -476,7 +476,14 @@
     const joins = (c) => mixes(c) && (pend().includes(c) || (!!worn[c] && worn[c] === using(c)));   // 大图里要不要带上这一类
     // 没解锁、要花猪币买的（会员专属的不算）
     const toBuy = (c, id) => { const x = !has(c, id) && !OFF[c].includes(id) && CAT[c].find((y) => y[0] === id); return !!x && x[2] > 0; };
-    function goTab(k) { if (mixes(tab)) mix[tab] = pick; tab = k; pick = mix[k] || pick0(); }
+    // 匿名数据：商店里的一步（事件写法见 gongzhu-track.js 文件头）。sawSp：一趟商店里同一栏 / 同一件只记一次
+    let sawSp = new Set();
+    const nmOf = (c, id) => (CAT[c].find((x) => x[0] === id) || [])[1] || '';
+    function spTrk(sp, c, w, p, tb) {
+      if (sp === 'tab' || sp === 'see') { const k = sp + c + w; if (sawSp.has(k)) return; sawSp.add(k); }
+      try { if (root.GongzhuTrack) root.GongzhuTrack.ev('me', { sp, c, w, p, tb }); } catch (_) { /* 记不上不要紧 */ }
+    }
+    function goTab(k) { spTrk('tab', k); if (mixes(tab)) mix[tab] = pick; tab = k; pick = mix[k] || pick0(); }
     let emoWho = 'me';   // 互动那一栏正在看哪一套：me = 对真人、bot = 对机器人
     const emoSet = () => (EMX.ONE ? EMX.SHELF : EMX.SETS[emoWho]);   // 合成一套（?gzall=0 回旧）：一个架子，对谁都是这几样
     const pick0 = () => (tab === 'emo' ? emoSet()[0] : null);   // 互动没有「使用中」的那件，进来先看第一样
@@ -615,6 +622,7 @@
     const unpick = (set) => Object.keys(set).forEach((c) => { if (c === tab) pick = null; delete mix[c]; if (mixes(c)) worn[c] = set[c]; });
     function wearAll(set) {   // { 分类: 款 }，可以一次换好几样
       const k = shop.querySelector('.gzsh-dock :is([data-act="use"], [data-act="useset"])'), seen = k && Object.keys(set).every((c) => picked(c) === set[c]), id = set[tab];
+      Object.keys(set).forEach((c) => spTrk('use', c, nmOf(c, set[c])));
       Object.assign(d.use, set); unpick(set); save(); applyLooks(); paintShop();
       const t = id && shop.querySelector('.gzsh-tile[data-id="' + id + '"] .is-use'); if (t) t.classList.add('is-new');
       if (!seen || !DAY() || pend().length) return;   // 还有别的没换上：底下那颗键还在，别盖住
@@ -774,7 +782,7 @@
     function openFull() {
       if (full) full.remove();
       endLive();
-      const cat = tab === 'face' ? 'face' : tab === 'back' ? 'back' : 'felt', L = look(), P = pend(), id0 = L[cat], id = L.felt, f = full = document.createElement('div');   // id = 铺哪块桌布：看牌面时就铺挑中的 / 正在用的
+      const cat = tab === 'face' ? 'face' : tab === 'back' ? 'back' : 'felt', L = look(), P = pend(), id0 = L[cat], id = L.felt, f = full = document.createElement('div'); spTrk('full', cat, nmOf(cat, id0));   // id = 铺哪块桌布：看牌面时就铺挑中的 / 正在用的
       const deal = MIX && (tab === 'back' || joins('back'));   // 牌背只有发牌时看得见：看牌背、或搭了牌背，就从发牌开始
       const one = P.length === 1 ? P[0] : cat, name = P.length > 1 ? '搭配预览' : CAT[one].find((x) => x[0] === L[one])[1];
       // 牌：♠ 0、♥ 1、♦ 2、♣ 3，每门 2…A 是 0…12。手牌同门叠 0.6 张、换门 0.82 张（和牌桌一样）
@@ -819,6 +827,7 @@
     }
     function poor(why, need) {
       const M = api.me(); if (!M || !M.poor || bal() >= need) return false;
+      spTrk('lack', '', why, need);
       if (vc) vc.style.zIndex = '';
       M.poor({ why, need, back: relook, leave: () => { endLive(); const a = [shop, vc]; shop = vc = null; a.forEach((x) => { if (x) { x.classList.remove('is-on'); setTimeout(() => x.remove(), 320); } }); } });
       return true;
@@ -861,6 +870,7 @@
     function confirmBuy(p, ok, look, host) {
       const yes = look ? (look.vip ? '开通会员' : '') : '开通';   // look.vip = 会员专属的（牌桌上点开的）：没有价钱，键去会员中心
       const tb = !!look && !!host;   // 牌桌上点开的互动小窗：照旧
+      spTrk('ask', look ? look.cat : 'vip', look ? nmOf(look.cat, look.id) : '开通会员', p, tb ? 1 : undefined);
       look = look || { nm: '开通会员', sm: '30 天' };
       const m = document.createElement('div'), off = look.was > p, late = MIX && !tb, lack = !late && p > bal(); m.className = 'gzsh-cf gzcb is-' + (look.cat || 'vip');
       m.innerHTML = '<div class="gzsh-cfb" role="dialog" aria-modal="true" aria-label="' + (yes ? '' : '购买') + look.nm + '">' + buyArt(look) + '<p class="gzcb-nm">' + look.nm + (look.sm ? '<small>' + look.sm + '</small>' : '') + '</p>' +
@@ -881,6 +891,7 @@
      * 上半截和单买的弹窗一样；勾了别的，景里就换成买完以后的样子（买下的 + 正在用的）。没搭别的走 confirmBuy */
     const more = (c1) => (!mixes(c1) ? [] : pend()).filter((c) => c !== c1 && toBuy(c, picked(c)));
     function openMore(c1, id1) {
+      spTrk('ask', c1, nmOf(c1, id1), costOf(CAT[c1].find((y) => y[0] === id1)[2]));
       const mk = (c, id, on) => { const it = CAT[c].find((y) => y[0] === id); return { c, id, on, nm: it[1], was: it[2], p: costOf(it[2]) }; };
       const A = mk(c1, id1, true), S = more(c1).map((c) => mk(c, picked(c), false)), go = () => [A].concat(S.filter((x) => x.on)), sum = () => go().reduce((n, x) => n + x.p, 0);
       const m = document.createElement('div'), nm = A.nm + TAB_NAME[c1]; let drawn = ''; m.className = 'gzsh-cf gzcb is-more';
@@ -918,6 +929,7 @@
     function buyLook(cat, id, c) {
       const it = CAT[cat].find((x) => x[0] === id), b0 = bal(); pull();
       if (d.own[cat].includes(id) || costOf(it[2]) !== c || !deal(c, '商店 · ' + it[1], () => { d.own[cat].push(id); if (cat !== 'emo') d.use[cat] = id; if (c < it[2]) note('dc', it[2] - c, { w: it[1], a: it[2] }); })) { relook(); return null; }
+      spTrk('buy', cat, it[1], c);
       return b0;
     }
     /* 扣猪币（2026-12-25 用户：余额底下写「−N」不好看，金币飞到买的东西上也奇怪；要金币涌向购买键，涌完弹窗自己关）。
@@ -1022,13 +1034,13 @@
         x.globalAlpha = 1; x.setTransform(dpr, 0, 0, dpr, 0, 0); sea.dip(x, b.left - q.left, b.top - q.top);
         const dt = was ? Math.min(50, now - was) : 16; was = now;
         out(gone / N);
-        if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coin'); } }
+        if (land > got) { got = land; puff = Math.min(1, puff + 0.4); if (Au && ms - rang > 85) { rang = ms; Au.sfx('coinPay', 0, (land - 1) / N); } }
         fill += (land / N - fill) * Math.min(1, dt / 70); puff *= Math.pow(0.86, dt / 16);
         sea.draw(fill, dt);
         yes.style.transform = full.style.transform = sea.bk.style.transform = 'scale(' + (1 + 0.03 * puff).toFixed(4) + ')';
         if (ms < end) { requestAnimationFrame(frame); return; }
         sea.off(); out(1); yes.style.transform = full.style.transform = full.style.clipPath = ''; x.clearRect(0, 0, cv.width, cv.height);
-        full.classList.add('is-ok'); full.innerHTML = TICK; setTimeout(fin, 380);
+        full.classList.add('is-ok'); full.innerHTML = TICK; if (Au) Au.sfx('coinPaid'); setTimeout(fin, 380);
       };
       requestAnimationFrame(frame); setTimeout(fin, end + 1500);   // 切到后台画面会停：到点照样收尾
     }
@@ -1066,12 +1078,14 @@
         d.vpay = vpaid() + price; vadd(days);
         if (more) more();
       })) return false;
+      spTrk('buy', 'vip', why, price);
       vipWas = vipSt(); applyLooks();
       return true;
     }
     function openRenew(host, done) {
       if (!MIX && poor('续费 1 个月', RENEW[0][1])) return;
       host = host || shop;
+      spTrk('ask', 'vip', '续费会员');
       const m = document.createElement('div'); m.className = 'gzsh-rn';
       let sel = 0; RENEW.forEach(([n, p], i) => { if (n * p <= bal()) sel = i; });
       const paint = () => {
@@ -1530,7 +1544,7 @@
       if (!Object.keys(backImg).length) grabBacks();
       endLive();
       if (shop) shop.remove();
-      demoStop(); mix = {}; worn = {}; pick = pick0(); full = null; adOff = false; adBuy = '';
+      demoStop(); mix = {}; worn = {}; pick = pick0(); full = null; sawSp = new Set(); adOff = false; adBuy = '';
       shop = document.createElement('div');
       shop.className = 'gzmp is-b is-pol gzsh-shop' + (EMX && EMX.ONE ? ' is-one' : '') + (MIX ? ' is-mix' : '');
       shop.innerHTML = '<div class="gzmp-top"><button type="button" class="gzmp-x" data-act="close" aria-label="返回">' + BACK_SVG + '</button><h2>商店</h2><span class="gzsh-vbadge" data-act="vc" role="button" aria-label="会员中心">会员</span><span class="gzsh-bal" data-ledgo role="button" tabindex="0" aria-description="猪币流水">' + coin() + '<b data-coins></b></span></div><div class="gzmp-body"><div class="gzmp-in gzsh-in"></div></div>';
@@ -1549,6 +1563,7 @@
         if (t) { if (tab === t.dataset.tab && tab === 'emo') return; demoStop(); goTab(t.dataset.tab); paintShop(); seeSel(); if (tab === 'emo') demoRun(340); return; }
         if (tl) {
           const id = tl.dataset.id;
+          if (id !== using(tab)) spTrk('see', tab, nmOf(tab, id));
           if (tab === 'emo') { pick = id; paintShop(); demoRun(); return; }
           pick = id === using(tab) ? null : id;   // 点图只是看：坡上换成这件，正在用的不动（2026-12-25 用户；12-24 那版是已有的点一下直接换上）
           paintShop(); return;

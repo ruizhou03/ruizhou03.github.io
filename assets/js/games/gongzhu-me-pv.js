@@ -1346,7 +1346,6 @@
     // 从商店 / 会员中心的「猪币不够了」过来（poor）：盖在那一页上面，点返回回到那一页（over.back）；「去完成」是回主页面打牌，底下那页一起收掉（over.leave）
     let over = null;
     function open(v, o) {
-      trk('me');
       over = o || (panel ? over : null);
       if (panel) panel.remove();
       if (TKS) { tkAt.d = 0; tkTab = ''; }   // 重新打开：次序和先看哪栏都重新定
@@ -1654,7 +1653,7 @@
         card.classList.remove('is-shake');
         card.classList.add('is-won');
         card.innerHTML = '<div class="gzmp-won"><span class="gzmp-won-coin gzrd-big">' + COIN + '</span><b>+' + fmt(n) + '</b><span>兑换成功</span><small>' + esc(c) + '</small></div>';
-        if (Au) Au.sfx('redeem');
+        if (Au) Au.sfx(reduce() ? 'redeem' : 'coinOpen');
         setTimeout(() => {
           const body = panel && panel.querySelector('.gzmp-body');
           if (body && body.scrollTop > 0) body.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' });
@@ -1672,7 +1671,7 @@
         card.setAttribute('aria-label', '兑换成功');
         card.innerHTML = html;
         popIn(card, 'sun');
-        if (Au) Au.sfx('redeem');
+        if (Au) Au.sfx(cls === 'gzrd-coin' && !reduce() ? 'coinOpen' : 'redeem');
       }
       function wonCoin(n, to, c) {
         pop('gzrd-coin', '<div class="gzart gzrd-art">' + redeemArt() + '</div><b class="gzme-low-t">兑换成功</b>' +
@@ -1718,7 +1717,7 @@
       host().appendChild(m);
       const card = m.querySelector('.gzmp-rc');
       popIn(card, 'sun');
-      if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem');
+      if (root.GongzhuAudio) root.GongzhuAudio.sfx(reduce() ? 'redeem' : 'coinOpen');
       const shutUp = popCoins(m, card, n, to, then, shut);
       m.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === m || e.target.closest('[data-x]')) shutUp(); });
     }
@@ -1728,7 +1727,7 @@
     const POUR = [GZChest.KICK, 40];   // 压到底、刚往上弹的时候飞、两枚之间隔多久（所有加猪币的地方共用，见 flyGain）
     function chestCoins(bx, to, n, left, then) {
       const b = settled(), pts = reduce() ? [] : GZChest.loot(bx), T = pts.length ? POUR[0] + (pts.length - 1) * POUR[1] : 0;
-      setTimeout(() => { if (root.GongzhuAudio) root.GongzhuAudio.sfx('redeem'); }, T ? POUR[0] : 0);
+      setTimeout(() => { if (root.GongzhuAudio) root.GongzhuAudio.sfx(T ? 'coinOpen' : 'redeem'); }, T ? POUR[0] : 0);
       if (T) GZChest.kick(bx);
       bx._op = 1;   // 飞完之前别处重画，不动这只（GZChest.swap）
       flyCoins(bx, to || balTarget(), b - n, b, false, pts.length ? pts : null);
@@ -2046,7 +2045,7 @@
       };
       const bump = () => {
         landed++; want = landed / N;
-        if (!out && root.GongzhuAudio) root.GongzhuAudio.sfx('coin');
+        if (root.GongzhuAudio) root.GongzhuAudio.sfx(out ? 'coinOut' : 'coin', 0, [landed - 1, N]);
         if (!raf) raf = requestAnimationFrame(roll);
         tg.classList.remove('is-pop'); void tg.offsetWidth; tg.classList.add('is-pop');
         if (landed === N) {
@@ -2409,7 +2408,8 @@
         tasksToday().forEach(([k]) => { const [have, need] = ts[k] || [0, 1]; if (s.tasks && s.tasks[k] === t) tc++; else if (have >= need) tr++; });
       } catch (_) { /* */ }
       const ls = (k) => { try { return localStorage.getItem(k) ? 1 : 0; } catch (_) { return 0; } };
-      return { c: realC(s), sk: s.streak, sg: signedOn(s, t), tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
+      try { root.GongzhuTrack.own(A.profile().nick); } catch (_) { /* */ }
+      return { ac: !!(root.SiteAuth && root.SiteAuth.isLoggedIn()), vp: VIP(), c: realC(s), sk: s.streak, sg: signedOn(s, t), tr, tc, g: sm ? sm.games : 0, tb: ls('gz.tut.v1'), ta: ls('gz.tutadv.v1') };
     });
     const econ = ECON ? { ROOMS, ROOM_NAME, ROUND_OPTS, roundPay, fee, prize, teamPay, teamPrize, half, floor, relief: RELIEF, poorArt: () => (ART ? reliefArt() : ''), broke, way, midLine, shake, locked: (k) => read().coins < (ROOMS[k] || ROOMS.normal).min, low, coin: COIN, lockIc: ICONS.lock } : null;
     /* 2026-12-13 会员中心「按你最近的玩法」：最近 14 天（新号按实际天数）每天的 签到所得 / 任务所得 / 打满几局 / 商店外观花了多少，
