@@ -145,6 +145,15 @@
     [[2093, 0.22], [3140, 0.16], [4710, 0.09]].forEach(([f, du], j) => tone(a, d, t, { freq: f * (1 + (i % 3) * 0.06), dur: du, gain: gain / (1 + j) }));
   }
 
+  /* 猪币的声音（2026-12-28 用户从三版里选的「小铃铛」）：加猪币一枚比一枚高、最后一枚收在一个亮和弦上；扣猪币往下走，轻一点、闷一点。
+   * 音高都取自背景音乐那套五声音阶，不随机（以前每枚随机 2350–2850Hz，又尖又不成调）。m = 音高（midi），g = 轻重，len = 多长，lp = 闷到多少赫兹 */
+  const CUP5 = [76, 79, 81, 84, 91], CUP8 = [74, 76, 79, 81, 84, 86, 88, 91], CDOWN = [84, 81, 79, 76, 72], CPAY = [91, 88, 86, 84, 81, 79, 76, 74];
+  function bell(a, d, t, m, g, len, lp) {
+    const v = 0.07 * g * (0.93 + Math.random() * 0.14), f = midi(m);
+    [[1, 1, 1], [2, 0.2, 0.55], [4.02, 0.06, 0.25]].forEach(([k, w, l]) => tone(a, d, t, { freq: f * k, dur: len * l, gain: v * w, attack: 0.004, lp }));
+    nz(a, d, t, { dur: 0.012, gain: 0.05 * g, freq: 3200, q: 0.8, attack: 0.001 });
+  }
+
   /* ───── 音效 ───── */
   const SFX = {
     // 发牌：一串洗牌的沙沙声
@@ -251,11 +260,25 @@
       });
       tone(a, d, t + 0.15, { freq: 262, to: 131, dur: 0.6, gain: 0.15, glide: 0.5, type: 'triangle' });
     },
-    // 一枚金币落进余额：短短一声「叮」（金属泛音，每枚音高略不同）
-    coin(a, t, d) {
-      const f = 2350 + Math.random() * 500;
-      [1, 2.76].forEach((k, i) => tone(a, d, t, { freq: f * k, dur: i ? 0.09 : 0.16, gain: i ? 0.02 : 0.06, type: i ? 'sine' : 'triangle' }));
+    // 一枚猪币落进余额：[第几枚（从 0 数）, 一共几枚]
+    coin(a, t, d, at) {
+      const [i, n] = at || [4, 5], S = n > 5 ? CUP8 : CUP5;
+      if (i < n - 1) { bell(a, d, t, S[Math.min(i, S.length - 2)], 0.62 + 0.25 * i / n, 0.3); return; }
+      const m = S[S.length - 1];
+      bell(a, d, t, m, 1, 0.95); bell(a, d, t + 0.012, m - 3, 0.42, 0.86); bell(a, d, t + 0.024, m - 7, 0.42, 0.86);
     },
+    // 一枚猪币从余额飞走（输分、当猪）：[第几枚, 一共几枚]
+    coinOut(a, t, d, at) {
+      const [i, n] = at || [0, 5], last = i === n - 1;
+      bell(a, d, t, CDOWN[Math.round(i * 4 / Math.max(1, n - 1))], last ? 0.8 : 0.66, last ? 0.48 : 0.24, 1700);
+      if (last) tone(a, d, t, { freq: midi(60), dur: 0.2, gain: 0.07, type: 'triangle' });
+    },
+    // 付钱：猪币落进键里，k = 落了几成
+    coinPay(a, t, d, k) { bell(a, d, t, CPAY[Math.min(7, Math.floor((k || 0) * 8))], 0.6, 0.22, 2600); },
+    // 付完，键上打勾
+    coinPaid(a, t, d) { bell(a, d, t, 79, 0.75, 0.39); bell(a, d, t + 0.085, 84, 0.95, 0.95); bell(a, d, t + 0.095, 76, 0.35, 0.76); },
+    // 弹窗 / 宝箱打开、猪币马上要飞出来：轻轻两声引子，亮的留给猪币落下时（不发猪币的奖励照旧用 redeem）
+    coinOpen(a, t, d) { bell(a, d, t, 72, 0.7, 0.66); bell(a, d, t + 0.09, 79, 0.7, 0.66); },
     // 兑换成功：一串往上的亮音 + 一把碎金
     redeem(a, t, d) {
       [72, 76, 79, 84].forEach((m, i) => pluck(a, d, t + i * 0.075, midi(m), 0.1, 1.1));
