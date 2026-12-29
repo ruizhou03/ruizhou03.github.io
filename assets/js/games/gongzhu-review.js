@@ -282,16 +282,8 @@
     const hitAt = (t) => S.hits.find((h) => h.t === t);
     /* 换张牌好在哪（2026-12-29 用户：「红桃从 −100 变成 −50，上面写的却是平均 +90，对不上」「不要加那么多说明，实打实地给出会有怎样一个实质性的提升」）：
      * 两张牌底下各写照这样打完平均几分，右边减左边正好是中间那个数。原来写的是「吃到的概率」「红桃平均」，只是许多样里的一样、又只算我方，和总数对不上 */
-    const PV = (/[?&]gzby=(\w)/.exec(location.search) || [])[1] || 'a', OURS = team ? '我方' : '';
     const endHtml = (v) => '<span class="gzrv-w">' + (team && v ? '<small>' + (v > 0 ? '领先' : '落后') + '</small>' : '') + '<b class="gz-num ' + tone(v) + '">' + (team ? (v ? Math.abs(v) : '打平') : sg(v)) + '</b></span>';
     const five = (n) => (Math.abs(n) >= 100 ? Math.round(n / 10) * 10 : Math.round(n / 5) * 5) || 0;
-    // 多出来的分从哪几样来：小的并到最大的那样里，加起来正好是总数
-    const ICON = { red: '<i class="gzrv-ht">' + HEART + '</i>', pig: 10, sheep: 35, dbl: 47 };
-    function byHtml(h) {
-      const all = round(h.gain), big = Object.keys(h.by).sort((x, y) => Math.abs(h.by[y]) - Math.abs(h.by[x])), L = big.map((k) => [k, Math.round(h.by[k] / 5) * 5]).filter(([, v], i) => !i || Math.abs(v) >= Math.max(5, all * 0.1));
-      L[0][1] += all - L.reduce((q, x) => q + x[1], 0);
-      return L.map(([k, v]) => '<span>' + (k === 'red' ? ICON.red : cd(ICON[k], 'is-s')) + '<b class="gz-num ' + tone(v) + '">' + sg(v) + '</b></span>').join('');
-    }
     function show(t, slow) {
       S.at = t; me.classList.remove('is-joy');
       me.classList.toggle('is-hx2', (t < 0 ? had : ex).includes(R.HEART_ACE));   // 定明牌的时候还不知道别家会不会明 ♥A
@@ -308,9 +300,9 @@
       const mine = x.plays[x.me][1], de = (ms) => (anim ? ' style="animation-delay:' + ms + 'ms"' : '');
       $('.gzrv-st').className = 'gzrv-st is-row' + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '');
       $('.gzrv-st').innerHTML = '<h3>第 ' + (t + 1) + ' 轮</h3><div class="gzrv-r">' + x.plays.map(slot).join('<span class="gzrv-ar"></span>') + '</div>' +
-        (h ? '<div class="gzrv-m"><div class="gzrv-o"' + de(end) + '><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '">' + cd(mine) + '</span>' + (h.own != null && PV !== 'b' ? endHtml(five(h.own)) : '') + '</div>' +
-          '<div class="gzrv-to"' + de(end) + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.own != null && PV !== 'b' ? '<small class="wt">打完平均</small>' : '') + '</div>' +
-          '<div class="gzrv-o is-good"' + de(end + 120) + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + (h.own != null && PV !== 'b' ? endHtml(five(h.own) + round(h.gain)) : '') + '</div></div>' + (h.by && PV !== 'a' ? '<div class="gzrv-by"' + de(end + 240) + '>' + byHtml(h) + '</div>' : '') : '');
+        (h ? '<div class="gzrv-m"><div class="gzrv-o"' + de(end) + '><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '">' + cd(mine) + '</span>' + (h.own != null ? endHtml(five(h.own)) : '') + '</div>' +
+          '<div class="gzrv-to"' + de(end) + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.own != null ? '<small class="wt">打完平均</small>' : '') + '</div>' +
+          '<div class="gzrv-o is-good"' + de(end + 120) + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + (h.own != null ? endHtml(five(h.own) + round(h.gain)) : '') + '</div></div>' : '');
       hand(x.hand, [mine], h ? [h.best] : []);
       foot();
     }
@@ -563,8 +555,7 @@
 .gzrv-o.is-good .gzrv-lb { color: #3f7350; } .gzrv-o.is-good .gzrv-p .gzrv-c { box-shadow: 0 0 0 2.5px #d6b25e, 0 0 14px 3px rgba(214, 178, 94, .55); }
 .gzrv-to { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100px; height: calc(var(--m) * 1.44); margin-top: 26px; } .gzrv-to b { font-size: 28px; line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums; } .gzrv-to b i { margin-left: 2px; font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; } .gzrv-to svg { width: 44px; height: 16px; }
 .gzrv-to small { font-size: 13px; line-height: 1; color: #8a7a68; white-space: nowrap; } .gzrv-to .wt { position: absolute; left: 0; right: 0; top: calc(100% + 7px); line-height: 34px; text-align: center; }
-.gzrv-w { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; color: #1d1b18; } .gzrv-w .gz-num { font-size: 20px; font-variant-numeric: lining-nums; } .gzrv-w .gzrv-c, .gzrv-by .gzrv-c { --q: 22px; border-radius: 3px; } .gzrv-w small { font-size: 13px; color: #8a7a68; }
-.gzrv-by { display: flex; align-items: center; justify-content: center; gap: 18px; height: 34px; } .gzrv-by span { display: flex; align-items: center; gap: 6px; } .gzrv-by .gz-num { font-size: 18px; font-variant-numeric: lining-nums; } .gzrv-ht { width: 22px; height: 22px; } .gzrv-ht svg { display: block; width: 100%; height: 100%; }
+.gzrv-w { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; color: #1d1b18; } .gzrv-w .gz-num { font-size: 20px; font-variant-numeric: lining-nums; } .gzrv-w .gzrv-c { --q: 22px; border-radius: 3px; } .gzrv-w small { font-size: 13px; color: #8a7a68; }
 /* 一轮：四家按出牌先后排成一排，中间小箭头。--wh = 头像加名字多高（箭头要对着牌的正中） */
 .gzrv-st.is-row { --wh: 46px; --rg: 6px; } .gzrv-r { display: flex; justify-content: center; width: 100%; max-width: 420px; } .gzrv-r .gzrv-o { flex: 1 1 0; gap: var(--rg); }
 .gzrv-r .gzrv-who { flex-direction: column; justify-content: space-between; gap: 0; height: var(--wh); font-size: clamp(11px, 3.4vw, 13px); line-height: 1.3; } .gzrv-r .gzrv-who i { width: 26px; height: 26px; } .gzrv-r .is-me .gzrv-who b { color: #b4392c; }

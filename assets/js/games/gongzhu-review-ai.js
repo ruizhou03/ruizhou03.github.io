@@ -14,7 +14,7 @@
  * 网络这部分是一小段 WebAssembly（源码 scripts/gongzhu-review-net.c），和 gongzhu-ai.js 的 v2Eval 算出来一样、快十倍，不然手机上等不起；太旧的浏览器没有 SIMD 就用不带的那份，再不行退回 JS（副数减到四分之一）。
  * 不和出牌用的后台线程共用：正算着点了「下一局」，机器人不用排队等它。
  * 后台线程：第一次收 { m: { plays: [[座, 牌] × 52], exposed, leader, mustLead, rules, team, auto: [第几轮是托管替我出的], exMe: 明不明是不是我自己点的 }, t: 先算第几轮（-1 = 明牌）}，以后每次只收 { t }
- * 回 { at: t, hit: null | { t, card, best, gain, why }，明牌是 null | { t: -1, own, had, best, gain, eat } }；算不出来回 { bad: true } */
+ * 回 { at: t, hit: null | { t, card, best, gain, own, why }，明牌是 null | { t: -1, own, had, best, gain, eat } }；算不出来回 { bad: true } */
 (function (root) {
   'use strict';
   const WORKER = typeof importScripts === 'function';
@@ -79,27 +79,11 @@
       .filter(Boolean).map((k) => [k, w(k === 'all' ? 'red' : k)]).sort((x, y) => y[1] - x[1]);
     return L.length && L[0][1] >= gain * 0.4 ? { k: L[0][0], a: a[L[0][0]], b: b[L[0][0]] } : null;
   }
-  /* 换张牌多出来的分，一样一样拆开：红桃（全红也算在里面）/ 猪 / 羊 / 变压器各占几分，加起来正好是总数（2026-12-29 用户：「红桃从 −100 变成 −50，上面写的却是平均 +90，对不上」）。
-   * x = 每家每样的底分和翻几倍。变压器没换人：翻的倍算在各样东西自己头上；换了人：两头各摊一半，剩下的算变压器的 */
-  const ITEMS = ['red', 'pig', 'sheep'];
-  const sheet = (d, cx) => d.captured.map((l) => {
-    const x = R.scoreCaptured(l, cx);
-    return { red: x.heartScore, pig: x.pigScore, sheep: x.sheepScore, m: x.doubler ? (cx.exposed.includes(R.DOUBLER) ? 4 : 2) : 1, total: x.total };
-  });
-  function parts(x, y, add) {
-    x.forEach((a, p) => {
-      const b = y[p], k = team ? (p % 2 ? -1 : 1) : p === ME ? 1 : 0;
-      if (!k) return;
-      let left = b.total - a.total;
-      ITEMS.forEach((i) => { const v = (b[i] - a[i]) * (a.m + b.m) / 2; add(i, v * k); left -= v; });
-      if (left) add('dbl', left * k);
-    });
-  }
   function judge(r, card, rng) {
     const legal = R.legalFor(r, ME);
     if (legal.length < 2) return null;
     const min = team ? MIN * 2 : MIN, ours = team ? [ME, 2] : [ME];   // 两队的差动起来是一个人的分的两倍
-    const row = (c) => ({ c, g: 0, sq: 0, ut: 0, pig: 0, sheep: 0, dbl: 0, red: 0, all: 0, w: { pig: 0, sheep: 0, dbl: 0, red: 0 }, own: 0, by: {} });
+    const row = (c) => ({ c, g: 0, sq: 0, ut: 0, pig: 0, sheep: 0, dbl: 0, red: 0, all: 0, w: { pig: 0, sheep: 0, dbl: 0, red: 0 }, own: 0 });
     const play = (d0, o) => {
       const d = R.cloneRound(d0);
       R.playCard(d, ME, o.c);
@@ -107,7 +91,7 @@
       (team ? [0, 1, 2, 3] : ours).forEach((p) => { for (const k in PART) { const l = d.captured[p].filter((c) => !PART[k](c)); if (l.length < d.captured[p].length) o.w[k] += (p % 2 ? -1 : 1) * (s[p] - R.scoreCaptured(l, cx).total); } });
       ours.forEach((p) => { const x = R.scoreCaptured(d.captured[p], cx); o.pig += x.pig; o.sheep += x.sheep; o.dbl += x.doubler; o.all += x.allHearts; o.red += x.allHearts ? 0 : x.heartScore; });
       o.own += v;
-      return [v, team ? v : v - G.alpha * (s[1] + s[2] + s[3]) / 3, sheet(d, cx)];
+      return [v, team ? v : v - G.alpha * (s[1] + s[2] + s[3]) / 3];
     };
     const a = row(card);
     // 等价的牌（同一门、都没分、中间隔着的要么在我手里要么早就打过了）只算一张；和我出的等价的不算
@@ -117,7 +101,7 @@
     for (let i = 0; i < STEPS.length; i++) {
       for (const to = slow ? STEPS[i] / 4 : STEPS[i]; n < to; n++) {
         const d0 = AI.inferredDeal(r, ME, rng, G.infer, 8), x = play(d0, a);
-        cand.forEach((o) => { const y = play(d0, o), g = y[0] - x[0]; o.g += g; o.sq += g * g; o.ut += y[1] - x[1]; parts(x[2], y[2], (i, v) => { o.by[i] = (o.by[i] || 0) + v; }); });
+        cand.forEach((o) => { const y = play(d0, o), g = y[0] - x[0]; o.g += g; o.sq += g * g; o.ut += y[1] - x[1]; });
       }
       cand.forEach((o) => { o.m = o.g / n; o.se = Math.sqrt(Math.max(0, o.sq / n - o.m * o.m) / n); });
       cand = cand.filter((o) => o.m + DROP[i] * o.se >= Math.max(min, SURE * o.se * Math.sqrt(STEPS[i] / STEPS[3])))   // 后半句：照这样打满也到不了 SURE 倍误差
@@ -136,9 +120,7 @@
     }
     if ((b.m + e) / 2 < min) return null;
     const avg = (o) => { const x = { w: {} }; ['pig', 'sheep', 'dbl', 'red', 'all'].forEach((k) => { x[k] = o[k] / n; }); for (const k in PART) x.w[k] = o.w[k] / n; return x; };
-    const by = {};
-    for (const k in b.by) by[k] = b.by[k] / n * REAL;
-    return { card, best: b.c, gain: b.m * REAL, own: a.own / n, by, why: why(avg(a), avg(b), b.m) };   // own：照我出的那张打完，平均几分（组队是两队之差）；why 是给换新版之前打开的旧页面看的
+    return { card, best: b.c, gain: b.m * REAL, own: a.own / n, why: why(avg(a), avg(b), b.m) };   // own：照我出的那张打完，平均几分（组队是两队之差）；why 是给换新版之前打开的旧页面看的
   }
   /* 明牌（2026-12-25 用户：复盘也看看当时明得对不对）：四家同时决定，所以只看我自己的 13 张（第一局连谁先出都不知道）。
    *   手里能明的牌，每种明法（最多 16 种）都放进同一批猜出来的牌里：别家按高手的明法明，出到轮到我，看 v2 网络估我这一局能比别家多几分，取平均。

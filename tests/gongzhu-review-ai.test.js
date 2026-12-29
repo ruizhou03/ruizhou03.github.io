@@ -45,13 +45,13 @@ test('组队：差了一百多分、变压器翻的是对方的分，也要写�
   assert.ok(hit.why.a - hit.why.b > 0.3, '打更好的那张，吃到变压器的机会少一大截');
 });
 
-test('多出来的分一样一样拆开，加起来正好是总数（2026-12-29 用户：「红桃从 −100 变成 −50，上面写的却是平均 +90，对不上」）', () => {
+test('每处都带上「照我出的打完平均几分」，差的都过门槛（2026-12-29 用户：「红桃从 −100 变成 −50，上面写的却是平均 +90，对不上」「可以稍微再放宽松一些」）', () => {
   let n = 0;
   for (const [seed, team] of [[2002, true], [2005, true], [8, false], [9, false]]) for (const { hit } of boot()(played(seed, team))) {
-    if (!hit) continue;
+    if (!hit || hit.t < 0) continue;
     n++;
-    assert.ok(Number.isFinite(hit.own), '照我出的打完平均几分');
-    assert.ok(Math.abs(Object.values(hit.by).reduce((a, b) => a + b, 0) - hit.gain) < 1e-6, '第 ' + (hit.t + 1) + ' 轮拆开的和总数一样');
+    assert.ok(Number.isFinite(hit.own));
+    assert.ok(hit.gain >= (team ? 60 : 30) * 0.85, '第 ' + (hit.t + 1) + ' 轮只差 ' + hit.gain);
   }
   assert.ok(n >= 3, '至少核对到几处');
 });
