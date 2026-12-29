@@ -1191,6 +1191,7 @@
       at = W.place(k, at);
     });
     if (heart) W.heart(1);
+    if (!classic && W.exact) W.exact(4);   // 组队：推演到最后 4 轮不再照网络打，四家看着牌打到最好、直接算出结果。每局多 10.4 ± 2.6 分（1,500 副），不多花时间；经典试过没用
     const I = new Int32Array(W.memory.buffer, W.in(), 96), O = new Float32Array(W.memory.buffer, W.out(), 26), S = new Float64Array(W.memory.buffer, W.sum(), 39);
     const stat = (s, i) => { const k = s[3 * i + 2], m = s[3 * i] / k; return [m / unit, Math.sqrt(Math.max(0, s[3 * i + 1] / k - m * m) / (k - 1)) / unit]; };
     // 猜一批 → { cards 能出的牌, b 基准是第几张, plain 哪几张是「一眼就该做的」不照做, sum 每张 [差的和, 差的平方和, 几副] }；没什么可比的返回 null
