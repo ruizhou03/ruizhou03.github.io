@@ -5613,11 +5613,11 @@
     if (pi.boom) pi.boom.style.visibility = '';
     pi.p.then((n) => n && n.remove());
   }
-  /* 看不出位置的塞回：橘猫伸爪（2026-12-29 用户选定方向、要求重新设计；?zmins=b 预览，默认还是统一的缝）
+  /* 看不出位置的塞回：橘猫伸爪（2026-12-29 用户选定方向、要求重新设计后上线）
    * 统一的缝也落在一个具体高度，牌堆剩两三张时像是露了位置 → 改成从塞牌的人头像后面伸出一只猫爪，先把牌堆整个捂住，炸弹猫再钻到爪子底下，揉两下，收回。
    * 画法和牌里的橘猫同一套：平涂不描黑边，橘毛 + 深橘虎斑 + 奶油白袜子。影子是同一个剪影平移（不用 filter，手机上每帧重画会卡），离桌面越高影子错得越开。
    * 坐标：爪心是原点，趾头朝 +x，手臂往 -x 一直长到头像中心（按实际距离现画，不拉伸），100 个单位 = 爪子的宽 */
-  const INS_PAW = (new URLSearchParams(location.search).get('zmins') || '').toLowerCase() === 'b';
+  const INS_PAW = new URLSearchParams(location.search).get('zmins') !== '0';   // 默认开，?zmins=0 回旧（统一的缝）
   const LIMB = { fur: '#eea25a', dark: '#d27a36', sock: '#fff4e3', edge: '#e2bd90' };
   // 四个趾头：中间两个靠前、外侧两个靠后往外撇。[x, y, 长半径, 宽半径, 角度]
   const LIMB_TOES = [[19, -34, 16, 14.5, -28], [31, -12.6, 17, 14.5, -8], [31, 12.6, 17, 14.5, 8], [19, 34, 16, 14.5, 28]];
@@ -5665,15 +5665,17 @@
     };
     const sh = one(true), me = one(false), both = [sh, me];
     const each = (sel, fr, op) => Promise.all(both.map((w) => Promise.all(Array.from(w.querySelectorAll(sel)).map((n) => n.animate(typeof fr === 'function' ? fr(n) : fr, Object.assign({ fill: 'forwards' }, op)).finished.catch(() => {})))));
-    let hNow = 4;
+    // [时刻, 值, 往下一拍的缓动] 一串 → 关键帧
+    const line = (list, f) => list.map((q) => Object.assign({ offset: q[0] / list[list.length - 1][0], easing: q[2] || 'linear' }, f(q[1])));
+    const span = (list) => ({ duration: ms(list[list.length - 1][0]), fill: 'forwards' });
     return {
       lay, sh, dc, o, dist,
       grow: (fr, op) => each('.grow', fr, op),
       hand: (fr, op) => each('.hand', fr, op),
       // 趾头张开 k 倍（1 = 平常）
-      toes: (list, op) => each('.toe', (n) => { const q = LIMB_TOES[+n.dataset.i]; return list.map((k) => ({ transform: 'translate(' + ((k - 1) * 14).toFixed(1) + 'px,' + ((k - 1) * q[1] * 0.42).toFixed(1) + 'px)' })); }, op),
+      toes: (list) => each('.toe', (n) => { const q = LIMB_TOES[+n.dataset.i]; return line(list, (k) => ({ transform: 'translate(' + ((k - 1) * 14).toFixed(1) + 'px,' + ((k - 1) * q[1] * 0.42).toFixed(1) + 'px)' })); }, span(list)),
       // 离桌面多高：影子往下错开多少
-      high: (h, op) => { const from = hNow; hNow = h; return sh.animate([{ translate: '0 ' + from + 'px' }, { translate: '0 ' + h + 'px' }], Object.assign({ fill: 'forwards' }, op)); },
+      high: (list) => sh.animate(line(list, (h) => ({ translate: '0 ' + h + 'px' })), span(list)),
       drop: () => lay.remove(),
     };
   }
@@ -5690,17 +5692,21 @@
       done();
       return;
     }
-    // ① 伸出来：整条胳膊以头像为根长出来，趾头张着；落在牌堆上，影子贴拢、牌堆微微一沉
+    /* 一条时间线连着演，不分段停顿（2026-12-29 用户：揉那一下像莫名其妙晃了一下 → 去掉，只稳稳按一次）：
+     *   0–380  手臂长出来、趾头张着落在牌堆上          180–620  炸弹猫绕个小弯跟过来（爪子落定时它才走到半路）
+     * 380–560  爪子抬起一点让它钻进去                  600–740  按下去，牌堆微微一沉，张数这时加一
+     * 740–900  手松开、回到平常                        890–1210 收回头像后面 */
     // 抬起 / 压下时整只手绕爪心放大缩小，肩膀那头会跟着往外 / 往里窜：手臂越长幅度越小，别从头像后面露出来
-    const up = (1 + Math.min(0.07, 11 / P.dist)).toFixed(3), dn = (1 - Math.min(0.04, 8 / P.dist)).toFixed(3);
-    P.high(14, { duration: ms(150), easing: 'ease-out' });
-    P.toes([1.5, 1.5, 1], { duration: ms(400), easing: 'ease-out' });
-    P.high(3, { duration: ms(190), delay: ms(150), easing: 'cubic-bezier(.5,0,.8,.6)' });
-    await P.grow([{ transform: 'scale(.08)' }, { transform: 'scale(1.035)', offset: 0.78 }, { transform: 'scale(1)' }], { duration: ms(400), easing: 'cubic-bezier(.3,.6,.35,1)' });
-    if (t !== token) { done(); return; }
-    // ② 炸弹猫从头像那儿绕个小弯过来；爪子抬起一点让它钻进去，钻进去的同时缩小，四边都藏在爪子底下
+    const up = 1 + Math.min(0.06, 11 / P.dist), dn = 1 - Math.min(0.035, 7 / P.dist), sc = (k) => 'scale(' + k.toFixed(3) + ')';
+    const OUT = 'cubic-bezier(.2,.6,.35,1)', IN = 'cubic-bezier(.55,0,.8,.5)', IO = 'cubic-bezier(.45,0,.4,1)';
+    P.grow([{ transform: 'scale(.08)' }, { transform: 'scale(1)' }], { duration: ms(380), easing: 'cubic-bezier(.25,.7,.3,1)' });
+    // 影子（离桌面多高）、趾头、手掌三样踩同一组时刻
+    P.high([[0, 4, OUT], [150, 13, IO], [370, 3, IO], [560, 10], [600, 10, IN], [740, 2, IO], [900, 3]]);
+    P.toes([[0, 1.45, IO], [380, 1, IO], [560, 1.28], [600, 1.28, IN], [740, 0.9, IO], [900, 1]]);
+    P.hand([{ transform: sc(1), easing: IO }, { transform: sc(up), offset: 180 / 520, easing: 'linear' }, { transform: sc(up), offset: 220 / 520, easing: IN }, { transform: sc(dn), offset: 360 / 520, easing: IO }, { transform: sc(1) }], { duration: ms(520), delay: ms(380) });
+    // 炸弹猫：往屏幕上方那一侧弯；快到时缩小，四边都藏在爪子底下
     const f = from.width != null ? fx.center(from) : from, A = { x: f.x - P.o.left, y: f.y - P.o.top }, B = P.dc;
-    const vx = B.x - A.x, vy = B.y - A.y, vl = Math.hypot(vx, vy) || 1, side = vx >= 0 ? 1 : -1;   // 往屏幕上方那一侧弯
+    const vx = B.x - A.x, vy = B.y - A.y, vl = Math.hypot(vx, vy) || 1, side = vx >= 0 ? 1 : -1;
     const M = { x: A.x + vx * 0.5 + (vy / vl) * side * pu * 1.25, y: A.y + vy * 0.5 - (vx / vl) * side * pu * 1.25 };
     const card = document.createElement('div');
     card.className = 'zm-ins-card'; card.style.width = pu + 'px'; card.style.height = pu * 1.4 + 'px'; card.innerHTML = backHtml();
@@ -5708,30 +5714,17 @@
     const N = 14, fr = [];
     for (let i = 0; i <= N; i++) {
       const k = i / N, q = 1 - k, x = q * q * A.x + 2 * q * k * M.x + k * k * B.x, y = q * q * A.y + 2 * q * k * M.y + k * k * B.y;
-      const sc = k < 0.55 ? s0 + (0.94 - s0) * (k / 0.55) : 0.94 - 0.3 * ((k - 0.55) / 0.45);
-      fr.push({ transform: 'translate(' + (x - pu / 2).toFixed(1) + 'px,' + (y - pu * 0.7).toFixed(1) + 'px) rotate(' + (r0 * q).toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')' });
+      const z = k < 0.55 ? s0 + (0.94 - s0) * (k / 0.55) : 0.94 - 0.3 * ((k - 0.55) / 0.45);
+      fr.push({ transform: 'translate(' + (x - pu / 2).toFixed(1) + 'px,' + (y - pu * 0.7).toFixed(1) + 'px) rotate(' + (r0 * q).toFixed(1) + 'deg) scale(' + z.toFixed(3) + ')' });
     }
-    const dc = ms(440);
-    const fly = card.animate(fr, { duration: dc, easing: 'cubic-bezier(.35,.1,.45,1)', fill: 'both' }).finished.catch(() => {});
-    P.high(11, { duration: ms(200), delay: ms(130), easing: 'ease-out', fill: 'both' });
-    P.toes([1, 1.35], { duration: ms(200), delay: ms(130), easing: 'ease-out' });
-    P.hand([{ transform: 'scale(1)' }, { transform: 'scale(' + up + ')' }], { duration: ms(200), delay: ms(130), easing: 'ease-out' });
-    await fly;
+    await card.animate(fr, { duration: ms(440), delay: ms(180), easing: 'cubic-bezier(.4,.05,.45,1)', fill: 'both' }).finished.catch(() => {});
     card.remove();
     if (t !== token) { done(); return; }
-    // ③ 按下去、左右揉一下：牌堆跟着压扁、轻轻错动——进去了，但说不清在哪
-    const dp = ms(420);
-    P.high(2, { duration: ms(130), easing: 'ease-in' });
-    P.toes([1.35, 0.9, 1.08, 0.92, 1], { duration: dp, easing: 'ease-in-out' });
-    els.deck.animate([{ scale: '1 1', rotate: '0deg' }, { scale: '1.03 .95', rotate: '0deg', offset: 0.28 }, { scale: '1.01 .98', rotate: '-1.6deg', offset: 0.52 }, { scale: '1.01 .98', rotate: '1.6deg', offset: 0.76 }, { scale: '1 1', rotate: '0deg' }], { duration: dp, easing: 'ease-in-out' });
-    const sw = (Math.atan2(W * 0.07, P.dist) * 180 / Math.PI).toFixed(2);   // 以肩膀（头像）为轴摆，手臂不会从头像上脱开；爪子那头左右各挪一点点
-    P.grow([{ transform: 'scale(1) rotate(0deg)' }, { transform: 'scale(1) rotate(0deg)', offset: 0.28 }, { transform: 'scale(1) rotate(-' + sw + 'deg)', offset: 0.52 }, { transform: 'scale(1) rotate(' + sw + 'deg)', offset: 0.76 }, { transform: 'scale(1) rotate(0deg)' }], { duration: dp, easing: 'ease-in-out' });
-    await P.hand([{ transform: 'scale(' + up + ')' }, { transform: 'scale(' + dn + ')', offset: 0.28 }, { transform: 'scale(.98)', offset: 0.52 }, { transform: 'scale(1)' }], { duration: dp, easing: 'ease-in-out' });
+    els.deck.animate([{ scale: '1 1' }, { scale: '1.018 .97', offset: 0.42 }, { scale: '1 1' }], { duration: ms(290), easing: 'ease-in-out' });
+    await wait(ms(120));
     if (t !== token) { done(); return; }
-    // ④ 收回头像后面（不等它：牌堆在爪子抬起前就已经厚了一层）
-    P.high(8, { duration: ms(200), delay: ms(90), easing: 'ease-out' });
-    P.toes([1, 1.25], { duration: ms(200), delay: ms(90) });
-    P.grow([{ transform: 'scale(1)' }, { transform: 'scale(1.02)', offset: 0.18 }, { transform: 'scale(.08)' }], { duration: ms(330), delay: ms(90), easing: 'cubic-bezier(.5,0,.75,.5)' }).then(done);
+    // 收回（不等它）：按到底那一刻就返回，张数跟着这一按加一
+    P.grow([{ transform: 'scale(1)' }, { transform: 'scale(.08)' }], { duration: ms(320), delay: ms(150), easing: 'cubic-bezier(.6,0,.75,.55)' }).then(done);
   }
   async function animInsert(e, t) {
     // 塞回去了 = 炸弹已经拆掉：万一头像还顶着炸弹猫（消气那一下被打断之类），这里兜底收掉；正在消气缩回的那段让它自己播完
@@ -5759,7 +5752,7 @@
     const faceEl = stack.querySelector('.zm-deck-face');
     const mateIns = isMate(e.seat) && e.pos != null && !e.rand, mine = e.seat === 0 || mateIns;
     // 组队（2026-11-18）：队友塞回去的位置我也知道——开缝开在真实那一张（上面），落定后队友报一声塞在第几张
-    // 看不出位置（我不知道它塞在哪：别人塞的、点「随机」的）：?zmins=b 预览橘猫伸爪捂住（2026-12-29 用户：统一的缝也落在一个具体高度，剩两三张时像是露了位置）
+    // 看不出位置（我不知道它塞在哪：别人塞的、点「随机」的）：橘猫伸爪捂住（2026-12-29 用户：统一的缝也落在一个具体高度，剩两三张时像是露了位置）
     const hideIns = e.at == null && !mateIns && !(e.seat === 0 && e.pos != null && !e.rand) && e.vis == null;
     let above;
     if (e.at != null) above = Math.max(0, Math.min(L0, e.at));   // 百变「明塞」：缝开在真实那一张
@@ -5836,7 +5829,7 @@
     snd('insert');
     if (!grew) { ov.deckSize += 1; ov.kittens += 1; }
     renderPiles();
-    fx.pop(els.deck, { scale: 1.05 });
+    if (!(hideIns && INS_PAW && L0 > 0)) fx.pop(els.deck, { scale: 1.05 });   // 爪子按着时牌堆是往下沉的，不往外弹
     // 组队（2026-11-18 用户：聊天气泡不好看）：队友 / 我自己挑位置塞的，在牌堆旁边那道缝的高度挂一枚小标签，几秒后淡掉。
     // 靠后的说「倒数第几张 / 最后一张」——40 张里说「第 40 张」没参考价值
     if (teamGame() && e.pos != null && !e.rand && (mateIns || e.seat === 0)) insertTag(e.pos, e.size, slotR);
