@@ -168,10 +168,10 @@
       return '<div class="gz-seg gzc-seg gzc-expseg" role="group" aria-label="红桃">' +
         A.RULE_UI.find((x) => x[0] === 'hearts')[2].map(([v, t]) => '<button type="button" data-echt="' + v + '" aria-pressed="' + (S.hearts === v) + '">' + t + '</button>').join('') + '</div>';
     }
-    /* ?gzsr=b（2026-12-29 用户：单机、联机挑规则要一个样子）：终点 / 明牌 / 红桃换成联机「房间规则」那种小牌（同一套 .gzrs-* 和小牌画法），明牌和红桃并一排、中间一道竖线。
-     * 选项、默认值、存在哪都没变；档位那四格不动 */
-    const srv = new URLSearchParams(location.search).get('gzsr'), SR = (srv === 'b' || srv === 'c') && !!A.ruleFace;
-    if (SR && srv === 'c') document.documentElement.classList.add('gzsr-c');   // c：选中的档位也描朱红边
+    /* 2026-12-29 用户：单机、联机挑规则要一个样子（已上线，?gzsr=0 回旧）。终点 / 明牌 / 红桃换成联机「房间规则」那种小牌（同一套 .gzrs-* 和小牌画法），明牌和红桃并一排、中间一道竖线。
+     * 选项、默认值、存在哪都没变；档位仍是四格，只是选中的也描朱红边 */
+    const SR = new URLSearchParams(location.search).get('gzsr') !== '0' && !!A.ruleFace && A.expB;
+    if (SR) document.documentElement.classList.add('gzsr');   // 选中的档位也描朱红边，和小牌一个样
     function ruleCardsHtml() {
       const sec = (k, label, opts) => '<div class="gzrs-sec is-' + k + '"><div class="gzl-sec" aria-hidden="true"><svg viewBox="0 0 24 24">' + A.ruleIc[k] + '</svg></div>' +
         '<div class="gzrs-row is-n' + opts.length + '" role="group" aria-label="' + label + '">' +
@@ -441,7 +441,7 @@
     /* ───── 单机设置单的内容 ───── */
     const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
-      (SR && A.expB && E() ? ruleCardsHtml() : row('终点', E() ? econEndHtml() : segHtml('end')) +
+      (SR && E() ? ruleCardsHtml() : row('终点', E() ? econEndHtml() : segHtml('end')) +
       (A.expB && E() ? row('明牌', expSegHtml()) + row('红桃', heartSegHtml()) : '')) +
       (HOME_B ? '' : '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>');   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
     /* ?gzres=a|b|c（2026-12-12 用户嫌开局单左下「继续」太素，预览）：
