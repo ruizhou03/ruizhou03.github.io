@@ -1,0 +1,18 @@
+name: 临时 顶部状态栏取色
+on:
+  push:
+    branches: [claude/project-thread-v5qsvt]
+    paths: ['tests/ios-statusbar/**', '.github/workflows/ios-statusbar.yml']
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: tests/ios-statusbar }
+      - run: tests/ios-statusbar/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: o, path: tests/ios-statusbar/o/*.* }
