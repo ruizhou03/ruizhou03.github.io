@@ -6,8 +6,6 @@
   assets/fonts/gongzhu/gz-serif-400.woff2 / gz-serif-700.woff2
   assets/fonts/gongzhu/charset.txt     这次截了哪些字（tests/gongzhu-fonts.test.js 拿它查漏字）
 数字用小咪那份 zm-num-700.woff2（Gelasio 粗体，Georgia 的开源替身；只含 ASCII，不随用字变）。
-正文里的数字和 + − ± × % , . : / 换成 Tinos（照 Times New Roman 做的开源字体，scripts/fonts/tinos-num-*.woff2）的字形，
-2026-12-29 用户嫌宋体数字不好看；放大 6% 好和汉字一般高。牌面、GZ Num 的大数字、图标上的数字不动。只重做这一步：--digits
 行框不动（不像掼蛋那样改上下伸）：手机上原来用的就是 CDN 的思源宋体，行框一样，排版才不会挪。
 
 **拱猪里加了新字（改按钮、加提示、加教程台词……）要重跑本脚本**，否则新字会退回系统字体：
@@ -92,34 +90,6 @@ def unicode_range(text):
     return ','.join(out)
 
 
-NUM_CHARS = '0123456789+−±×%,.:/'
-NUM_SCALE = 1.06
-
-
-def times_digits():
-    """把截好的 gz-serif 里的数字换成 Tinos 的字形（重复跑结果一样）"""
-    from fontTools.misc.transform import Transform
-    from fontTools.pens.transformPen import TransformPen
-    from fontTools.pens.ttGlyphPen import TTGlyphPen
-    from fontTools.ttLib import TTFont
-    for w in ('400', '700'):
-        path = os.path.join(OUT, 'gz-serif-%s.woff2' % w)
-        font = TTFont(path, recalcTimestamp=False)
-        num = TTFont(os.path.join(ROOT, 'scripts/fonts/tinos-num-%s.woff2' % w))
-        dst, src, glyphs = font.getBestCmap(), num.getBestCmap(), num.getGlyphSet()
-        k = NUM_SCALE * font['head'].unitsPerEm / num['head'].unitsPerEm
-        for ch in NUM_CHARS:
-            g, name = glyphs[src[ord(ch)]], dst[ord(ch)]
-            pen = TTGlyphPen(None)
-            g.draw(TransformPen(pen, Transform(k, 0, 0, k, 0, 0)))
-            glyph = pen.glyph()
-            font['glyf'][name] = glyph
-            glyph.recalcBounds(font['glyf'])
-            font['hmtx'][name] = (round(g.width * k), getattr(glyph, 'xMin', 0))
-        font.flavor = 'woff2'
-        font.save(path)
-
-
 def make_cover():
     txt = os.path.join(OUT, '.cover.txt')
     with open(txt, 'w', encoding='utf-8') as fh:
@@ -150,8 +120,6 @@ def stamp():
 def main():
     if '--stamp' in sys.argv:
         stamp(); return
-    if '--digits' in sys.argv:
-        times_digits(); make_cover(); stamp(); return
     if '--cover' in sys.argv:
         make_cover(); stamp(); return
     if len(sys.argv) < 2:
@@ -166,7 +134,6 @@ def main():
     for w, name in (('400', 'Regular'), ('700', 'Bold')):
         subprocess.check_call([sys.executable, '-m', 'fontTools.subset', find_src(src, w, name),
                                '--text-file=' + cs_path, '--layout-features=', '--output-file=' + os.path.join(OUT, 'gz-serif-%s.woff2' % w)] + common)
-    times_digits()
     make_cover()
     stamp()
     sizes = ', '.join('%s %d KB' % (f, os.path.getsize(os.path.join(OUT, f)) // 1024) for f in sorted(os.listdir(OUT)) if f.endswith('.woff2'))
