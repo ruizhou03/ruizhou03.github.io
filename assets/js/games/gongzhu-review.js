@@ -198,7 +198,7 @@
 
     // 明牌：山脊的起点（S.at = -1）。没开明牌、手里没有能明的、不是我自己点的，就没有这一步
     const own = R.EXPOSABLE.filter((c) => T[0].hand.includes(c)), had = own.filter((c) => m.exposed.some((e) => e[0] === c));
-    const X = m.rules.expose && m.exMe && own.length > 0, FIRST = X ? -1 : 0;
+    const X = m.rules.expose && m.rules.hearts !== 'classic' && m.exMe && own.length > 0, FIRST = X ? -1 : 0;
 
     page = document.createElement('section');
     const me = page;

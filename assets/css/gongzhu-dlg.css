@@ -247,8 +247,10 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 /* 2026-12-16：明牌规则小牌（两局之间、大厅同一套）；大厅那排照两局之间的样子 */
 .gzv-mc.is-expose { background: #f6e3de; }
 .gzv-mc.is-mode { background: #e6ecdc; }   /* 玩法 */
+.gzv-mc.is-hearts { background: #f7e9e2; }   /* 红桃怎么算 */
 .gzl-rules.gzl-cards { gap: 18px; margin: 18px auto 6px; }
 .gzl-rules.gzl-cards:not(.is-host) { cursor: default; }
+@media (max-width: 350px) { .gzl-rules.gzl-cards, .gzv-rules { gap: 11px; } }
 .gz-lobby-links.has-end { flex-wrap: wrap; width: 256px; margin-inline: auto; }   /* 组队时房主多一颗「重新分队」：排法同两局之间的 .gzr2-btns.has-end */
 .gz-lobby-links.has-end .gz-btn { flex: 1 1 auto; padding-inline: 12px; }
 .gz-lobby-links.has-end .gz-btn-primary { flex: 1 0 100%; }
@@ -270,6 +272,11 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 .gzrs-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; align-items: start; }
 .gzrs-row.is-n3 { grid-template-columns: repeat(3, minmax(0, 25%)); justify-content: center; }
 .gzrs-row.is-n2 { grid-template-columns: repeat(2, minmax(0, 25%)); justify-content: center; }
+/* 明牌和红桃都只有两样可挑：并一排，弹窗不变高 */
+.gzrs-pick { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+.gzrs-pick > .gzrs-sec { grid-column: 1 / -1; min-width: 0; }
+.gzrs-pick > .is-expose, .gzrs-pick > .is-hearts { grid-column: auto; }
+.gzrs-pick > .is-expose .gzrs-row, .gzrs-pick > .is-hearts .gzrs-row { grid-template-columns: 1fr 1fr; }
 /* 玩法（2026-12-26 用户：和一局里的规则之间要有分割线，像百变小咪）：弹窗最上面单独一截，浅一层底色铺到弹窗两边、底下一道线；小牌在左、字在右，比底下的规则大一号。
  * 紧挨着这道线的那组就不再画自己的细线，只留图标 */
 .gz-dialog.gzrs-dlg:has(.gzrs-pick.is-m) > h2 { margin: -18px -20px 0; padding: 22px 20px 0; background: #f5eedf; }
@@ -295,7 +302,7 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
 /* 看规则：三张摆开；改了什么：旧牌（灰、小） → 新牌 */
 .gzrs-show { display: flex; justify-content: space-evenly; padding: 14px 0 4px; }
 .gzrs-show .gzv-mc { width: 62px; border-radius: 11px; }
-.gzrs-show:has(.gzrs-sep) .gzv-mc { width: 52px; }   /* 四张加一道分割线，牌收小一点，线两边才有空 */
+.gzrs-show:has(.gzrs-sep) .gzv-mc { width: 42px; } .gzrs-show:has(.gzrs-sep) small { font-size: 12px; }   /* 五张加一道分割线，牌收小一点，线两边才有空 */
 .gzrs-show small, .gzrs-diff small { font-size: 14px; }
 .gzrs-diff { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; padding: 14px 0; }
 .gzrs-diff:last-child { padding-bottom: 4px; }
@@ -311,19 +318,20 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
   .gzrs-pick .gzl-sec { margin: 6px 0 7px; }
   .gzrs-pick .gzrs-c { gap: 6px; } .gzrs-pick .gzv-mc { width: 44px; }
 }
-/* 多了「玩法」一截、屏又不高：限时和明牌并一排，不用往下滑 */
-@media (max-height: 720px) and (max-width: 599px) {
-  .gzrs-pick.is-m { display: grid; grid-template-columns: 3fr 2fr; column-gap: 14px; }
-  .gzrs-pick.is-m > .is-mode, .gzrs-pick.is-m > .is-end { grid-column: 1 / -1; }
-  .gzrs-pick.is-m > .is-end { order: 1; }
+/* 多了「玩法」一截、屏又不高：限时和明牌并一排、终点和红桃并一排，不用往下滑 */
+@media (max-height: 720px) and (min-width: 350px) and (max-width: 599px) {
+  .gzrs-pick.is-m { grid-template-columns: repeat(30, minmax(0, 1fr)); column-gap: 0; }
+  .gzrs-pick.is-m > .is-turnSec { grid-column: 1 / 18; } .gzrs-pick.is-m > .is-expose { grid-column: 19 / -1; }
+  .gzrs-pick.is-m > .is-end { grid-column: 1 / 20; order: 1; } .gzrs-pick.is-m > .is-hearts { grid-column: 21 / -1; order: 1; }
+  .gzrs-pick.is-m .gzv-mc { width: 40px; } .gzrs-pick.is-m small { font-size: 11px; } .gzrs-pick.is-m > .is-mode small { font-size: 16px; }
   .gzrs-pick.is-m > .is-turnSec .gzrs-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gzrs-pick.is-m > .is-expose .gzrs-row { grid-template-columns: 1fr 1fr; }
   .gzrs-pick.is-m > .is-expose .gzl-sec::before, .gzrs-pick.is-m > .is-expose .gzl-sec::after { visibility: hidden; }
 }
 @media (max-height: 480px) and (min-width: 600px) {
   .gzx-dlg-b .gz-dialog.gzrs-dlg:not(.is-see) { width: min(700px, 100%); }
-  .gzrs-pick { display: grid; grid-template-columns: 3fr 4.4fr 2fr; column-gap: 20px; }
-  .gzrs-pick > .is-mode { grid-column: 1 / -1; }
+  .gzrs-pick { grid-template-columns: 3fr 4.4fr 2fr 2fr; column-gap: 18px; }
+  .gzrs-pick > .gzrs-sec:not(.is-mode) { grid-column: auto; }
   .gzrs-pick .gzrs-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .gzrs-pick .gzrs-row.is-n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gzrs-pick .gzrs-row.is-n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gzx-dlg-b .gz-dialog.gzrs-dlg.is-see:has(.gzrs-diff + .gzrs-diff) { width: min(640px, 100%); }

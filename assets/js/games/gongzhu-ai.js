@@ -1270,11 +1270,14 @@
     }
     return cand[best];
   }
+  /* 往后推演那段 WebAssembly 里红桃分值写死「按点数」：房间选了通行算法（rules.hearts = classic，2026-12-29）就不能用，会照错的分去算。
+   * 经典大师退回 hardFull（搜索，照真分算）、组队大师用出牌网络 + JS 的 lookAhead（也照真分）。等照通行算法练的新机器人好了再换掉 */
+  const canRoll = (r) => r.rules.hearts !== 'classic';
   function makeTeamNet(net, ms, bel, most) {
     const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true), roll = bel ? fastRoll(net, loadV2Net(bel.net), bel.wasm) : null;
     // 这一步要猜手牌往后推演的，返回 { from: 以哪张当基准 }，不用的直接返回 { card }
     function plan(r, seat, rng) {
-      const c = base(r, seat, rng), far = r.trickNo >= 2 || moonThreatOf(r) >= 0;
+      const c = base(r, seat, rng), far = canRoll(r) && (r.trickNo >= 2 || moonThreatOf(r) >= 0);
       if (!(roll && far) && (13 - r.trickNo <= LAST || moonThreatOf(r) >= 0)) return { card: lookAhead(net, r, seat, c, rng, ms || 800) };
       const plain = plainMove(r, seat, c);
       if (roll && far) return { from: plain ? netBest(net, r, seat, plain) : c };
@@ -1292,12 +1295,13 @@
   function makeClassicNet(net, ms, bel, most) {
     const roll = bel ? fastRoll(net, loadV2Net(bel.bel), bel.wasm, true) : null;
     if (bel && !roll) return null;
-    function plan(r, seat) {
+    function plan(r, seat, rng) {
+      if (roll && !canRoll(r)) return { card: policyForTier('hardFull')(r, seat, rng) };
       const legal = R.legalFor(r, seat), duty = tacticalMove(r, seat), c = duty >= 0 ? duty : netBest(net, r, seat, legal);
       return roll && legal.length > 1 && (r.trickNo >= 2 || moonThreatOf(r) >= 0) ? { from: c } : { card: c };
     }
     function classicNetPolicy(r, seat, rng) {
-      const p = plan(r, seat);
+      const p = plan(r, seat, rng);
       return p.from === undefined ? p.card : roll(r, seat, p.from, rng, 256, most || 1024, ms || 800);
     }
     return Object.assign(classicNetPolicy, { plan, roll });

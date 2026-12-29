@@ -160,7 +160,7 @@
   }
   function judgeExpose(m, hand, rng) {
     const own = R.EXPOSABLE.filter((c) => hand.includes(c)), min = team ? EX_MIN * 2 : EX_MIN;
-    if (!own.length || !m.exMe || !m.rules.expose) return null;
+    if (!own.length || !m.exMe || !m.rules.expose || m.rules.hearts === 'classic') return null;   // 红桃按通行算法：估明牌的网络只练过按点数，说不准就不说
     const had = own.filter((c) => m.exposed.some((e) => e[0] === c)), other = team ? AI.exposerForTier('teamHard') : exposeAs, subs = subsets(own);
     const mine = subs.findIndex((x) => x.join() === had.join()), sum = subs.map(() => 0), sq = subs.map(() => 0);
     const at = (d0, ex, sub) => { const d = R.cloneRound(d0); d.exposed = ex.concat(sub.map((c) => [c, ME])); return d; };
