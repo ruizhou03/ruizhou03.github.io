@@ -9,6 +9,8 @@
  *     组队（两队之差）：亏 100 分以上的说中 33% → 79%，30–100 分的 13% → 60%；真更好 84% → 99%；每局 0.42 → 1.26 处，说「没错」的局 63% → 23%。
  *     裁判和复盘用的是同一份最强网络，所以说对的比例偏乐观：组队换一份网络（s2-12240k）来算、还用 s3-15608k 当裁判，说对的是 92%。
  *     MIN 从 10 提到 30 只会少说小错，大错说中的几乎一样多：宽不宽松不在这个数，在判得准不准。
+ * 2026-12-29 放宽（用户：「有点过于严格了，可以稍微放宽松一些」「前 25% 的大概不提示，底下的都会被提示」）：MIN 10 → 30，明牌 35 → 50、劝别明猪 70 → 100。
+ *   拿 46 位真人的 736 局经典试过：按每局亏多少排，前四分之一的人没有提示的局从约一半到约四分之三，全体每局提示 0.96 → 0.50 处；亏 50 分以上的错说中的一样多（54/59）。再往上（40）大错就开始漏了。
  * 网络这部分是一小段 WebAssembly（源码 scripts/gongzhu-review-net.c），和 gongzhu-ai.js 的 v2Eval 算出来一样、快十倍，不然手机上等不起；太旧的浏览器没有 SIMD 就用不带的那份，再不行退回 JS（副数减到四分之一）。
  * 不和出牌用的后台线程共用：正算着点了「下一局」，机器人不用排队等它。
  * 后台线程：第一次收 { m: { plays: [[座, 牌] × 52], exposed, leader, mustLead, rules, team, auto: [第几轮是托管替我出的], exMe: 明不明是不是我自己点的 }, t: 先算第几轮（-1 = 明牌）}，以后每次只收 { t }
@@ -21,7 +23,7 @@
   const G = AI.GEN2, ME = 0;
   const STEPS = [20, 60, 150, 320], KEEP = [4, 2, 1, 1], DROP = [1.2, 0.7, 0.3, 9];   // 打到第几副看一次 / 这时最多留几张 / 平均加几倍误差还不到 MIN 的去掉
   const AGAIN = 80;   // 换成普通牌友再打几副
-  const MIN = 10, SURE = 2.5, CLEAR = 3.5, REAL = 0.85;   // 至少差几分（组队看两队之差，乘 2）/ 至少几倍误差 / 超出这么多倍误差就不用再打了 / 报给玩家时打几折
+  const MIN = 30, SURE = 2.5, CLEAR = 3.5, REAL = 0.85;   // 至少差几分（组队看两队之差，乘 2）/ 至少几倍误差 / 超出这么多倍误差就不用再打了 / 报给玩家时打几折
   let team = false, brain = null, plain = null;
 
   /* ── 网络 ── */
@@ -77,18 +79,35 @@
       .filter(Boolean).map((k) => [k, w(k === 'all' ? 'red' : k)]).sort((x, y) => y[1] - x[1]);
     return L.length && L[0][1] >= gain * 0.4 ? { k: L[0][0], a: a[L[0][0]], b: b[L[0][0]] } : null;
   }
+  /* 换张牌多出来的分，一样一样拆开：红桃（全红也算在里面）/ 猪 / 羊 / 变压器各占几分，加起来正好是总数（2026-12-29 用户：「红桃从 −100 变成 −50，上面写的却是平均 +90，对不上」）。
+   * x = 每家每样的底分和翻几倍。变压器没换人：翻的倍算在各样东西自己头上；换了人：两头各摊一半，剩下的算变压器的 */
+  const ITEMS = ['red', 'pig', 'sheep'];
+  const sheet = (d, cx) => d.captured.map((l) => {
+    const x = R.scoreCaptured(l, cx);
+    return { red: x.heartScore, pig: x.pigScore, sheep: x.sheepScore, m: x.doubler ? (cx.exposed.includes(R.DOUBLER) ? 4 : 2) : 1, total: x.total };
+  });
+  function parts(x, y, add) {
+    x.forEach((a, p) => {
+      const b = y[p], k = team ? (p % 2 ? -1 : 1) : p === ME ? 1 : 0;
+      if (!k) return;
+      let left = b.total - a.total;
+      ITEMS.forEach((i) => { const v = (b[i] - a[i]) * (a.m + b.m) / 2; add(i, v * k); left -= v; });
+      if (left) add('dbl', left * k);
+    });
+  }
   function judge(r, card, rng) {
     const legal = R.legalFor(r, ME);
     if (legal.length < 2) return null;
     const min = team ? MIN * 2 : MIN, ours = team ? [ME, 2] : [ME];   // 两队的差动起来是一个人的分的两倍
-    const row = (c) => ({ c, g: 0, sq: 0, ut: 0, pig: 0, sheep: 0, dbl: 0, red: 0, all: 0, w: { pig: 0, sheep: 0, dbl: 0, red: 0 } });
+    const row = (c) => ({ c, g: 0, sq: 0, ut: 0, pig: 0, sheep: 0, dbl: 0, red: 0, all: 0, w: { pig: 0, sheep: 0, dbl: 0, red: 0 }, own: 0, by: {} });
     const play = (d0, o) => {
       const d = R.cloneRound(d0);
       R.playCard(d, ME, o.c);
       const s = finish(d), v = team ? s[0] + s[2] - s[1] - s[3] : s[ME], cx = R.scoreCtx(d);
       (team ? [0, 1, 2, 3] : ours).forEach((p) => { for (const k in PART) { const l = d.captured[p].filter((c) => !PART[k](c)); if (l.length < d.captured[p].length) o.w[k] += (p % 2 ? -1 : 1) * (s[p] - R.scoreCaptured(l, cx).total); } });
       ours.forEach((p) => { const x = R.scoreCaptured(d.captured[p], cx); o.pig += x.pig; o.sheep += x.sheep; o.dbl += x.doubler; o.all += x.allHearts; o.red += x.allHearts ? 0 : x.heartScore; });
-      return [v, team ? v : v - G.alpha * (s[1] + s[2] + s[3]) / 3];
+      o.own += v;
+      return [v, team ? v : v - G.alpha * (s[1] + s[2] + s[3]) / 3, sheet(d, cx)];
     };
     const a = row(card);
     // 等价的牌（同一门、都没分、中间隔着的要么在我手里要么早就打过了）只算一张；和我出的等价的不算
@@ -98,7 +117,7 @@
     for (let i = 0; i < STEPS.length; i++) {
       for (const to = slow ? STEPS[i] / 4 : STEPS[i]; n < to; n++) {
         const d0 = AI.inferredDeal(r, ME, rng, G.infer, 8), x = play(d0, a);
-        cand.forEach((o) => { const y = play(d0, o), g = y[0] - x[0]; o.g += g; o.sq += g * g; o.ut += y[1] - x[1]; });
+        cand.forEach((o) => { const y = play(d0, o), g = y[0] - x[0]; o.g += g; o.sq += g * g; o.ut += y[1] - x[1]; parts(x[2], y[2], (i, v) => { o.by[i] = (o.by[i] || 0) + v; }); });
       }
       cand.forEach((o) => { o.m = o.g / n; o.se = Math.sqrt(Math.max(0, o.sq / n - o.m * o.m) / n); });
       cand = cand.filter((o) => o.m + DROP[i] * o.se >= Math.max(min, SURE * o.se * Math.sqrt(STEPS[i] / STEPS[3])))   // 后半句：照这样打满也到不了 SURE 倍误差
@@ -117,7 +136,9 @@
     }
     if ((b.m + e) / 2 < min) return null;
     const avg = (o) => { const x = { w: {} }; ['pig', 'sheep', 'dbl', 'red', 'all'].forEach((k) => { x[k] = o[k] / n; }); for (const k in PART) x.w[k] = o.w[k] / n; return x; };
-    return { card, best: b.c, gain: b.m * REAL, why: why(avg(a), avg(b), b.m) };
+    const by = {};
+    for (const k in b.by) by[k] = b.by[k] / n * REAL;
+    return { card, best: b.c, gain: b.m * REAL, own: a.own / n, by, why: why(avg(a), avg(b), b.m) };   // own：照我出的那张打完，平均几分（组队是两队之差）；why 是给换新版之前打开的旧页面看的
   }
   /* 明牌（2026-12-25 用户：复盘也看看当时明得对不对）：四家同时决定，所以只看我自己的 13 张（第一局连谁先出都不知道）。
    *   手里能明的牌，每种明法（最多 16 种）都放进同一批猜出来的牌里：别家按高手的明法明，出到轮到我，看 v2 网络估我这一局能比别家多几分，取平均。
@@ -128,7 +149,7 @@
    *   组队：组队高手的明牌小网络直接给出每种明法比不明多赚几分（两队之差），不用猜牌。
    *   2026-12-26 收紧（45 → 35 分、劝别明猪 100 → 70 分，组队也看）：另造了经典、组队各 90 手，每种明法打到底 500 遍核对（把每种明法都当一次玩家的选择）。
    *     经典：差 45 分以上的说中 60% → 84%，说错 7% → 6%；组队（差 90 分以上，两队之差）说中 90%，说错 4%。 */
-  const EX_DEALS = 32, EX_LOOK = 8, EX_MIN = 35, EX_PIG = 70, EX_SURE = 3, EX_FIX = { [R.HEART_ACE]: 20, [R.PIG]: 20, [R.SHEEP]: -28, [R.DOUBLER]: -15 }, EAT_N = 48;
+  const EX_DEALS = 32, EX_LOOK = 8, EX_MIN = 50, EX_PIG = 100, EX_SURE = 3, EX_FIX = { [R.HEART_ACE]: 20, [R.PIG]: 20, [R.SHEEP]: -28, [R.DOUBLER]: -15 }, EAT_N = 48;
   function greedy(d) {   // 只听网络的，不套护栏（EX_FIX 就是照这个量的）
     const l = R.legalFor(d, d.turn);
     if (l.length < 2) return l[0];
