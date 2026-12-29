@@ -306,9 +306,9 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
         turn(hind, a * (50 - 70 * u), 0.7);   // 后腿先蹬、再收到身子底下
         turn(fore, -a * 42, 0.65);   // 前腿往前够
 // 头比身子慢半拍（hy：往下坠为正），耳朵再跟着头扇，尾巴晃：身子才软，不是一整块硬纸片
-        head.setAttribute('transform', 'translate(0 ' + r1(hy * 1.5) + ') rotate(' + r1(hy * 1.7 - lean * 0.35) + ' -8 14) translate(-8 14) scale(' + r1(1 / (1 + k * 0.6)) + ' ' + r1(1 / (1 - k)) + ') translate(8 -14)');   // 压扁只压身子，脸不跟着变形
-        for (var i = 0; i < ears.length; i++) ears[i].setAttribute('transform', 'rotate(' + r1(hy * -7) + ' -26 -12)');
-        tail.setAttribute('transform', 'rotate(' + r1(hy * 9 + Math.sin(rest * 5) * (j ? 0 : 5)) + ' 20 66)');
+        head.setAttribute('transform', 'translate(0 ' + r1(hy * 2) + ') rotate(' + r1(hy * 1.7 - lean * 0.35) + ' 60 95) translate(60 95) scale(' + r1(1 / (1 + k * 0.6)) + ' ' + r1(1 / (1 - k)) + ') translate(-60 -95)');   // 压扁只压身子，脸不跟着变形
+        for (var i = 0; i < ears.length; i++) ears[i].setAttribute('transform', 'rotate(' + r1(hy * -4) + ' 33 44)');
+        tail.setAttribute('transform', 'rotate(' + r1(hy * 9 + Math.sin(rest * 5) * (j ? 0 : 5)) + ' 17 70)');
       };
       // 从现在的地方（可能还在半空）蹦到 q；end = 走满那一下，主页面 0.22 秒后就出来，要赶在前面落地
       var jump = function (q, end) {
@@ -341,7 +341,7 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
         lv += ((tilt - lean) * 420 - lv * 26) * dt; lean += lv * dt;   // 仰头、低头都有个过程，别一下子折过去
         var pull = j ? (j.t / j.T - 0.5) * -7 : Math.sin(rest * 3 - 0.8) * 0.5;
         hv += ((pull - hy) * 300 - hv * 17) * dt; hy = Math.max(-4, Math.min(4, hy + hv * dt));
-        if (eyes && !bad) { blink -= dt; if (blink < 0) blink = 1.9 + Math.random() * 1.6; eyes.setAttribute('transform', blink < 0.11 ? 'translate(0 ' + r1(-4 * 0.88) + ') scale(1 .12)' : ''); }
+        if (eyes && !bad) { blink -= dt; if (blink < 0) blink = 1.9 + Math.random() * 1.6; eyes.setAttribute('transform', blink < 0.11 ? 'translate(0 ' + r1(67 * 0.88) + ') scale(1 .12)' : ''); }
         if (to >= 1) host.classList.add('is-ha'); else host.classList.remove('is-ha');   // 走到头：眯眼笑
         draw(y, lean, j ? j.t / j.T : 0);
       };
@@ -353,27 +353,31 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       kick();
       return { hop: true, at: function () { return p; }, go: function (v) { if (v < to && (v < p || (j && j.b > v))) p = Math.min(p, v), j = null, steps = [], marks.textContent = ''; to = v; if (to >= 1 && !(j && j.b >= 1) && !calm) jump(1, true); kick(); }, stop: function () { off = true; return p; } };
     };
-    // 站在条上的小猪：圆身子、圆头，水亮的大眼睛、咧嘴露一颗小牙，屁股上一颗黑桃（和封面剪影一样），不长角
+    // 站在条上的小猪：就是弹窗里那只（gongzhu-pig2.js 的 head + walk，画法、颜色照抄；眼睛是救济粮那只的亮眼睛）。改了那边，这里跟着改
     var hopPig = function () {
-      var S = '#f7b9c4', L = '#c47a8b', K = '#3a2420', D = '#e592a3', o = ' stroke="' + L + '" stroke-width="2.800" stroke-linejoin="round"';
+      var S = '#f7b9c4', L = '#c47a8b', K = '#3a2420', D = '#e592a3', H = '#a9566b';
       var ln = function (d, w, c) { return '<path d="' + d + '" fill="none" stroke="' + (c || K) + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
       var el = function (x, y, rx, ry, c) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + c + '"/>'; };
-      var leg = function (x, n, far) {   // far = 远的那一侧，颜色深一点
-        return '<g transform="translate(' + x + ' 88)"><g class="gzlb-g' + n + '"><path d="M-9-2C-8.500 10-7 14-7 22q0 6.500 6.500 6.500h2q6.500 0 6.500-6.500c0-8 1-12 1.500-24Z" fill="' + (far ? D : S) + '" stroke="' + (far ? '#b86e80' : L) + '" stroke-width="2.400" stroke-linejoin="round"/>' +
-          '<path d="M-6.600 20.500q7 2.500 14.200 0v1.500q0 6.500-6 6.500h-2.200q-6 0-6-6.500Z" fill="' + (far ? '#94526a' : '#a9566b') + '"/></g></g>';
+      var mir = function (h) { return '<g transform="translate(140 0) scale(-1 1)">' + h + '</g>'; }, both = function (h) { return h + mir(h); };
+      var leg = function (x, n, far) {
+        return '<g transform="translate(' + x + ' 92)"><g class="gzlb-g' + n + '"><path d="M-7-6v23.500a7 6.500 0 0 0 14 0V-6Z" fill="' + (far ? D : S) + '" stroke="' + L + '" stroke-width="2.600"/><path d="M-7 15v2.500a7 6.500 0 0 0 14 0V15Z" fill="' + H + '" stroke="' + H + '" stroke-width="2.600"/></g></g>';
       };
-      var ear = '<g class="gzlb-er"><path d="M-19-20C-24-35-38-41-43-35-47-27-41-10-29-3Z" fill="' + S + '"' + o + '/><path d="M-23-19C-27-29-35-33-38-30-40-24-36-14-29-9Z" fill="' + D + '"/></g>';
-      var eye = function (x) { return el(x, -4, 6, 7.2, K) + '<circle cx="' + (x + 2) + '" cy="-7" r="2.200" fill="#fff"/><circle cx="' + (x - 1.8) + '" cy="-.8" r="1.050" fill="#fff"/>'; };
-      return '<g transform="scale(.38) translate(-74 -116.500)">' + leg(56, 'h', 1) + leg(94, 'f', 1) + leg(38, 'h') + leg(78, 'f') +
-        '<g class="gzlb-up"><g class="gzlb-tl">' + ln('M22 66C12 68 3 60 7 52.500 11 46.500 21 50 18.500 57.500 16.500 63 8.500 62 8 56.500', 3.4, L) + '</g>' +
-        '<path d="M18 73C18 51 36 42 62 42S108 52 108 74 90 103 62 103 18 96 18 73Z" fill="' + S + '"' + o + '/><path d="M34 95.500Q62 84 92 95 80 101 62 101.200 44 101 34 95.500Z" fill="#fbd3da"/>' + ln('M28 78C27 90 36 97 47 96', 2, D) +
-        '<path transform="translate(43 67) scale(1.150)" d="M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.100-2.900 4.700-5.500 3.500-.9-.45-1.700-1.200-2.200-2.200L2.700 7.400h-5.400L-1.500 2.300c-.5 1-1.300 1.750-2.200 2.200C-6.300 5.700-9.200 4.100-9.200 1c0-4.200 4.600-7.400 9.200-12Z" fill="#2a1f24"/>' +
-        '<g transform="translate(110 52) rotate(3) scale(1.060)"><g class="gzlb-hd">' + ear + '<g transform="scale(-1 1)">' + ear + '</g><path d="M0-30C20-30 34-16 34 2 34 21 19 30 0 30S-34 21-34 2C-34-16-20-30 0-30Z" fill="' + S + '"' + o + '/>' +
-        el(-23.5, 9, 6, 4, '#ef8d9f') + el(23.5, 9, 6, 4, '#ef8d9f') +
-        '<g class="gzld-open"><g class="gzlb-ey">' + eye(-13.5) + eye(13.5) + '</g><g class="gzlb-ha" opacity="0">' + ln('M-19-2q5.500-7 11 0M8-2q5.500-7 11 0', 3) + '</g></g><g class="gzld-shut" opacity="0">' + ln('M-19-4q5.500 6 11 0M8-4q5.500 6 11 0', 3) + '</g>' +
-        '<ellipse cx="0" cy="8" rx="12" ry="8.600" fill="#ee97a8" stroke="' + L + '" stroke-width="1.600"/>' + el(-4, 8, 2.1, 3.5, '#9a4058') + el(4, 8, 2.1, 3.5, '#9a4058') +
-        '<g class="gzld-open"><path d="M-8 17.500q8 3 16 0-.5 9-8 9t-8-9Z" fill="#8a2f45" stroke="' + K + '" stroke-width="1.600" stroke-linejoin="round"/><path d="M-4.500 24.500q4.500-3 9 0-2 2-4.500 2t-4.500-2Z" fill="#ef8d9f"/><path d="M3 18.400l2 3.800 2.200-4.200Z" fill="#fffaf3"/></g><g class="gzld-shut" opacity="0">' + ln('M-4.500 20q4.500 3 9 0', 2.4) + '</g>' +
-        '</g></g></g></g><g class="gzld-z" opacity="0"><path transform="translate(26 -44)" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></g>';
+      var EAR = '<path d="M22 54C8 47 2.500 32 10 23.500 19 14.500 37 21 44 34.500Z" fill="', rim = L + '" stroke="' + L + '" stroke-width="5" stroke-linejoin="round"/>';
+      var SK = '<path d="M70 23C101 23 122 44 124 70.500 125.500 98 101 117.500 70 117.500S14.500 98 16 70.500C18 44 39 23 70 23Z" fill="', er = function (h) { return '<g class="gzlb-er">' + h + '</g>'; };
+      var eye = function (x) { return el(x, 67, 7.6, 8.8, K) + '<circle cx="' + (x - 2.6) + '" cy="63.400" r="2.900" fill="#fff"/><circle cx="' + (x + 2.8) + '" cy="70.600" r="1.500" fill="#fff"/>'; };
+      return '<g transform="scale(.37) translate(-76 -117)">' + leg(50, 'h', 1) + leg(92, 'f', 1) + leg(33, 'h') + leg(75, 'f') +
+        '<g class="gzlb-up"><g class="gzlb-tl">' + ln('M17 70c-8 1-14-4-12.500-10 1.500-5 8.500-4.500 9 0 .3 4-5 6-9.500 3.500', 4, L) + '</g>' +
+        '<ellipse cx="62" cy="76" rx="47" ry="32" fill="' + S + '" stroke="' + L + '" stroke-width="2.600"/><path d="M34 99.500Q61 86 90 99.500 78 106.500 62 106.500T34 99.500Z" fill="#fbd3da"/>' +
+        '<g transform="translate(111 54) scale(.72) translate(-70 -70)"><g class="gzlb-hd">' + both(er(EAR + rim)) + SK + rim + SK + S + '"/>' +
+        both(er(EAR + S + '"/><path d="M24.500 48C15 42.500 11.500 33 16 28.500 21.500 23.500 32 27.500 38 35.500 32 38.500 27.500 42.500 24.500 48Z" fill="' + D + '"/>')) +
+        both('<path d="M46 32.500C41 24.500 41.500 15 49.500 10c-1.200 8 1.800 13.500 8.800 16.200C56 31.500 51 34.500 46 32.500Z" fill="#b4392c"/>') +
+        '<path transform="translate(70 39) scale(.86)" d="M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.100-2.900 4.700-5.500 3.500-.9-.45-1.700-1.200-2.200-2.200L2.700 7.400h-5.400L-1.500 2.300c-.5 1-1.300 1.750-2.200 2.200C-6.300 5.700-9.200 4.100-9.200 1c0-4.200 4.600-7.400 9.200-12Z" fill="#2a1f24"/>' +
+        el(33, 85, 9, 5.8, '#ef8d9f') + el(107, 85, 9, 5.8, '#ef8d9f') +
+        '<g class="gzld-open"><g class="gzlb-ey">' + eye(49) + eye(91) + '</g><g class="gzlb-ha" opacity="0">' + ln('M42 68q8-10 16 0M82 68q8-10 16 0', 4) + '</g>' +
+        '<path d="M56 100.500q14 5 28 0-1 13.500-14 13.500t-14-13.500Z" fill="#8a2f45"/><path d="M62 111q8-5 16 0-3 3-8 3t-8-3Z" fill="#ef8d9f"/><path d="M76 102.200l3 6 3.600-7.200Z" fill="#fffaf3"/></g>' +
+        '<g class="gzld-shut" opacity="0">' + ln('M42 64q8 8 16 0M82 64q8 8 16 0', 4) + ln('M64 103q6 4 12 0', 3) + '</g>' +
+        el(70, 84, 20, 13, '#ee97a8') + el(62.8, 84.5, 3.2, 4.8, '#9a4058') + el(77.2, 84.5, 3.2, 4.8, '#9a4058') +
+        '</g></g></g></g><g class="gzld-z" opacity="0"><path transform="translate(27 -42)" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></g>';
     };
     if (/[?&]gzbar=a/.test(q)) {
       var sv = host.querySelector('.gzld-t svg'), box = host.querySelector('.gzld');
