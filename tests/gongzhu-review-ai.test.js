@@ -26,7 +26,7 @@ function played(seed, team = false) {
 }
 
 test('复盘的后台线程：两种旧页面的问法，答的和现在的问法一样', () => {
-  const m = played(5), ts = [3, 7, 11], say = boot(), now = ts.map((t, i) => say(i ? { t } : { m, t })[0]);
+  const m = played(8), ts = [3, 7, 11], say = boot(), now = ts.map((t, i) => say(i ? { t } : { m, t })[0]);
   assert.deepEqual(now.map((x) => x.at), ts, '现在的问法：一次问一轮');
 
   const all = boot()(m);
@@ -43,6 +43,17 @@ test('组队：差了一百多分、变压器翻的是对方的分，也要写�
   assert.ok(hit && hit.gain > 100, '第 9 轮有一手差一百多分');
   assert.equal(hit.why && hit.why.k, 'dbl');
   assert.ok(hit.why.a - hit.why.b > 0.3, '打更好的那张，吃到变压器的机会少一大截');
+});
+
+test('每处都带上「照我出的打完平均几分」，差的都过门槛（2026-12-29 用户：「红桃从 −100 变成 −50，上面写的却是平均 +90，对不上」「可以稍微再放宽松一些」）', () => {
+  let n = 0;
+  for (const [seed, team] of [[2002, true], [2005, true], [8, false], [9, false]]) for (const { hit } of boot()(played(seed, team))) {
+    if (!hit || hit.t < 0) continue;
+    n++;
+    assert.ok(Number.isFinite(hit.own));
+    assert.ok(hit.gain >= (team ? 60 : 30) * 0.85, '第 ' + (hit.t + 1) + ' 轮只差 ' + hit.gain);
+  }
+  assert.ok(n >= 3, '至少核对到几处');
 });
 
 test('全红在望时差上千分的大错，也要写出差在哪（2026-12-27 刁钻测试第六十四轮：门槛跟着差的分涨，机会差了一半还被当成「一点点」）', () => {
