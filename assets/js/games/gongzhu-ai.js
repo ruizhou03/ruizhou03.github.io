@@ -1147,11 +1147,15 @@
     };
   }
   /* 先猜手牌、再往后推演（2026-12-27）：猜牌网络看「谁先出了什么、第几轮垫的什么」，说出每张没露面的牌在各家手里的可能；照它抽一副一副的牌，
-   * 网络最想出的 4 张各由四家照出牌网络打到底，别的牌平均多赚 10 分以上、超过 1.5 倍误差才换（一眼就该做的事不照做的：20 分、2 倍）。
+   * 能出的每一张各由四家照出牌网络打到底，别的牌平均更赚、超过 1 倍误差就换（一眼就该做的事不照做的：多赚 20 分、2 倍）。
    * 边比边淘汰：看着翻不了身的早点不比，省下的时间多猜几副。
+   * （2026-12-28 前只比网络最想出的 4 张、多赚 10 分且超过 1.5 倍误差才换：放宽以后整局对打每局多 9.2 ± 4.4，500 副，RESULTS.md 第 15 节）
+   * 猜几副：猜够 least 副才停（最多想 ms 毫秒）；想得快的接着猜到 most 副，但不超过 SPARE 毫秒——反正机器人出牌前本来就要停 0.4 秒。
+   * 几条线程可以分着猜：各自 roll.run（种子不同）→ 把几份交给 roll.pick 合起来挑（gongzhu-ai-worker.js 的「帮手」）。
    * 整段在 WebAssembly 里跑（源码 ~/gongzhu-rl 分支 explore/team 的 team/fast/wasm/rollout.c，和训练用的 C++ 逐个局面核对过），打一副约 0.3 毫秒。
    * wasm：带 SIMD 的、不带的各一份，和猜牌网络放在同一个文件 gongzhu-teambel.js 里（team/export-site.js 生成）。
-   * 返回 (局面, 座位, 网络想出的牌, rng, 最多猜几副, 最多想几毫秒) → 牌；浏览器跑不了 WebAssembly 时返回 null */
+   * 返回 (局面, 座位, 网络想出的牌, rng, 至少几副, 最多几副, 最多想几毫秒) → 牌；浏览器跑不了 WebAssembly 时返回 null */
+  const SPARE = 360;
   function fastRoll(net, bel, wasm) {
     let W = null;
     for (const b of wasm) if (!W) try { W = new WebAssembly.Instance(new WebAssembly.Module(b64bytes(b))).exports; } catch (_) { /* 换下一种 */ }
@@ -1166,25 +1170,39 @@
       at = W.place(k, at);
     });
     const I = new Int32Array(W.memory.buffer, W.in(), 96), O = new Float32Array(W.memory.buffer, W.out(), 26), S = new Float64Array(W.memory.buffer, W.sum(), 39);
-    return (r, seat, card, rng, most, ms) => {
+    const stat = (s, i) => { const k = s[3 * i + 2], m = s[3 * i] / k; return [m, Math.sqrt(Math.max(0, s[3 * i + 1] / k - m * m) / (k - 1))]; };
+    // 猜一批 → { cards 能出的牌, b 基准是第几张, plain 哪几张是「一眼就该做的」不照做, sum 每张 [差的和, 差的平方和, 几副] }；没什么可比的返回 null
+    function run(r, seat, card, rng, least, most, ms) {
       const plays = r.history.reduce((a, h) => a.concat(h.plays), []).concat(r.trick), hand = r.hands[seat], t0 = Date.now();
       I[0] = plays.length; plays.forEach((p, i) => { I[1 + i] = p.card; });
       I.set([plays.length ? plays[0].seat : r.turn].concat(R.EXPOSABLE.map((c) => R.exposedOwner(r, c)), seat, hand.length, hand), 53);
       const n = W.prep(rng() * 4294967296 >>> 0, rng() * 4294967296 >>> 0);
-      if (n < 2) return card;
-      const ids = Array.from({ length: n }, (_, i) => i), b = ids.find((i) => O[2 * i] === card);
-      if (b === undefined) return card;
-      let want = ids.filter((i) => i !== b).sort((x, y) => O[2 * y + 1] - O[2 * x + 1]).slice(0, 3);
-      const bar = new Map(want.map((i) => [i, plainMove(r, seat, O[2 * i]) ? [20, 2] : [10, 1.5]]));
-      const stat = (i) => { const k = S[3 * i + 2], m = S[3 * i] / k; return [m, Math.sqrt(Math.max(0, S[3 * i + 1] / k - m * m) / (k - 1))]; };
-      for (let k = 0; k < most && want.length && (k < 24 || Date.now() - t0 < ms);) {
+      if (n < 2) return null;
+      const ids = Array.from({ length: n }, (_, i) => i), cards = ids.map((i) => O[2 * i]), b = cards.indexOf(card);
+      if (b < 0) return null;
+      const plain = cards.map((c, i) => i !== b && !!plainMove(r, seat, c)), spare = Math.min(SPARE, ms);
+      let want = ids.filter((i) => i !== b);
+      for (let k = 0; want.length && k < most;) {
+        const t = Date.now() - t0;
+        if (k >= 24 && t >= (k < least ? ms : spare)) break;
         k = W.go(8, b, want.reduce((m, i) => m | 1 << i, 0));
-        if (k >= 24) want = want.filter((i) => { const [m, se] = stat(i); return m + 1.5 * se >= bar.get(i)[0]; });
+        if (k >= 24) want = want.filter((i) => { const [m, se] = stat(S, i); return m + 1.5 * se >= (plain[i] ? 20 : 0); });
       }
+      return { cards, b, plain, sum: Array.from(S) };
+    }
+    function pick(card, parts) {
+      const p = parts.filter(Boolean);
+      if (!p.length) return card;
+      const { cards, b, plain } = p[0], sum = p[0].sum.map((_, i) => p.reduce((t, x) => t + x.sum[i], 0));
       let best = card, top = 0;
-      for (const i of want) { const [m, se] = stat(i); if (m > bar.get(i)[0] && m > bar.get(i)[1] * se && m > top) { top = m; best = O[2 * i]; } }
+      cards.forEach((c, i) => {
+        if (i === b || sum[3 * i + 2] < 2) return;
+        const [m, se] = stat(sum, i);
+        if (m + 1.5 * se >= (plain[i] ? 20 : 0) && m > (plain[i] ? 20 : 0) && m > (plain[i] ? 2 : 1) * se && m > top) { top = m; best = c; }
+      });
       return best;
-    };
+    }
+    return Object.assign((r, seat, card, ...how) => pick(card, [run(r, seat, card, ...how)]), { run, pick });
   }
   function netBest(net, r, seat, cards) {
     if (cards.length < 2) return cards[0];
@@ -1242,15 +1260,21 @@
     }
     return cand[best];
   }
-  function makeTeamNet(net, ms, bel) {
+  function makeTeamNet(net, ms, bel, most) {
     const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true), roll = bel ? fastRoll(net, loadV2Net(bel.net), bel.wasm) : null;
-    return function teamNetPolicy(r, seat, rng) {
+    // 这一步要猜手牌往后推演的，返回 { from: 以哪张当基准 }，不用的直接返回 { card }
+    function plan(r, seat, rng) {
       const c = base(r, seat, rng), far = r.trickNo >= 2 || moonThreatOf(r) >= 0;
-      if (!(roll && far) && (13 - r.trickNo <= LAST || moonThreatOf(r) >= 0)) return lookAhead(net, r, seat, c, rng, ms || 800);
+      if (!(roll && far) && (13 - r.trickNo <= LAST || moonThreatOf(r) >= 0)) return { card: lookAhead(net, r, seat, c, rng, ms || 800) };
       const plain = plainMove(r, seat, c);
-      if (roll && far) return roll(r, seat, plain ? netBest(net, r, seat, plain) : c, rng, 256, ms || 800);
-      return plain ? playOut(net, r, seat, c, netBest(net, r, seat, plain), rng, ms || 800) : c;
-    };
+      if (roll && far) return { from: plain ? netBest(net, r, seat, plain) : c };
+      return { card: plain ? playOut(net, r, seat, c, netBest(net, r, seat, plain), rng, ms || 800) : c };
+    }
+    function teamNetPolicy(r, seat, rng) {
+      const p = plan(r, seat, rng);
+      return p.from === undefined ? p.card : roll(r, seat, p.from, rng, 256, most || 1024, ms || 800);
+    }
+    return Object.assign(teamNetPolicy, { plan, roll });
   }
   /* 组队高手（2026-12-28 用户：削弱，但不是削智商——眼前明显该做的照做，拿掉人做不到的完美记牌和很久以后的推算；没削过的那版单独开成「大师」）：
    *   记性和经典高手同一套（makeMemory）：分牌、♦QKA、最近一轮、自己出过的、谁断了哪门都记得，别的小牌只记得大概。照记得的样子猜 4 副，网络各看一眼取平均，挑最想出的；
@@ -1318,11 +1342,11 @@
     teamHardLite: () => TIERS.teamHard(),   // 联机：同一个（一步约 1 毫秒）
     /* 大师 = 出牌网络 + 先猜手牌再往后推演，毫无保留（2026-12-27 – 12-28 是组队高手；C++ 量过：对原来只推演最后 6 轮的，明牌开每局 +102 ± 10、明牌关 +34 ± 4，各 800 副）。
      * 猜牌网络和推演程序在 gongzhu-teambel.js；没下到就照原来的打：出牌网络 + 复查 + 最后 6 轮推演 */
-    teamMaster: (ms) => {
+    teamMaster: (ms, most) => {
       const net = teamNet('net'), g = typeof self !== 'undefined' ? self : globalThis;
-      return net ? makeTeamNet(net, ms, g.GONGZHU_TEAM_BEL) : TIERS.teamHardOld();
+      return net ? makeTeamNet(net, ms, g.GONGZHU_TEAM_BEL, most) : TIERS.teamHardOld();
     },
-    teamMasterLite: () => TIERS.teamMaster(100),   // 联机：服务器上所有房间共用一个核，一步最多想 0.1 秒（每步只猜 64 副也有 +23 ± 7、128 副 +31 ± 8，明牌关）
+    teamMasterLite: () => TIERS.teamMaster(100, 256),   // 联机：服务器上所有房间共用一个核，一步最多想 0.1 秒（每步只猜 64 副也有 +23 ± 7、128 副 +31 ± 8，明牌关）
     teamHardOld: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
       return withMate(makeIsmcts(Object.assign({}, GEN2, { iterations: 300, dealer: makeMemory({ recent: 1, slack: 4, infer: 1 }).dealer, rollout: teamRoll, util: teamUtil })), true);
     },

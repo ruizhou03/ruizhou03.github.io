@@ -3752,6 +3752,22 @@
     } catch (_) { workerOk = false; worker = null; }
     return worker;
   }
+  /* 组队大师的帮手（2026-12-28）：有富余的核就多开几条后台线程，同一步各猜各的手牌、合起来挑，不多等也能多猜几倍。
+   * 自己、画面各留一个核；核少、内存小的不开。帮手没备好、没回话都不碍事，那条后台线程自己照样算完 */
+  let crewed = null, mates = [];
+  function crew() {
+    const w = getWorker(), n = Math.min(3, (navigator.hardwareConcurrency || 1) - 2);
+    if (!w || crewed === w || n < 1 || (navigator.deviceMemory || 8) < 3 || typeof MessageChannel === 'undefined') return;
+    mates.forEach((h) => h.terminate());   // 原来那条后台线程出过错、换了新的
+    crewed = w; mates = [];
+    for (let i = 0; i < n; i++) try {
+      const h = new Worker('/assets/js/games/gongzhu-ai-worker.js?v=' + (window.GZ_BUILD || VERSION)), ch = new MessageChannel();
+      h.onerror = () => {};
+      mates.push(h);
+      h.postMessage({ kind: 'join' }, [ch.port2]);
+      w.postMessage({ kind: 'crew' }, [ch.port1]);
+    } catch (_) { return; }
+  }
   /* 先把机器人要用的网络下好（2026-12-13）：见 gongzhu-ai-worker.js 的 warm。下好了的不会重下；没下成的每一局开头再试（startRound） */
   function warmAi(tiers, team) {
     const want = (tiers || []).filter((t) => t === 'master' || t === 'hard' || t === 'normal').map((t) => tierFor(t, team));
@@ -3759,6 +3775,7 @@
     const w = getWorker();
     if (!w) return;
     w.postMessage({ kind: 'warm', tiers: want });
+    if (want.includes('teamMaster') && !coverOn) crew();   // 开打了才开，停在主菜单时先不占内存
   }
   // 没有后台线程时在主线程上算：大师一步要想很久，会卡住画面，换成高手
   const lighter = (t) => (t === 'master' || t === 'hardFull' ? 'hard' : t === 'teamMaster' ? 'teamHard' : t);
