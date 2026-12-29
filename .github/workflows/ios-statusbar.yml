@@ -7,9 +7,9 @@ permissions:
   contents: read
 jobs:
   t:
-    strategy: { fail-fast: false, matrix: { os: [macos-latest, macos-15] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with: { sparse-checkout: tests/ios-statusbar }

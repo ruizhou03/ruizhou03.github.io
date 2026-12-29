@@ -25,8 +25,11 @@ class VC: UIViewController {
     localStorage.setItem('gz.shop.v1',JSON.stringify({vip:Date.now()+9e8,own:{back:['o'],felt:['paper','vip'],frame:['none']},use:{back:'o',felt:'vip',frame:'none'}}))}catch(e){}
     """
     c.userContentController.addUserScript(WKUserScript(source: pre, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    if env["MASK_FIRST"] == "1" {
+      c.userContentController.addUserScript(WKUserScript(source: "var z=document.createElement('style');z.id='zz';z.textContent='#gzDialogMask{display:flex!important}';document.documentElement.appendChild(z);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
     if env["FIX"] == "1" {
-      let js = "var s=document.createElement('div');s.style.cssText='position:fixed;top:0;left:0;right:0;height:16px;z-index:2147483647;pointer-events:none;background:rgba(243,238,227,.01)';document.body.appendChild(s);"
+      let js = "var s=document.createElement('div');s.style.cssText='position:fixed;top:0;left:0;right:0;height:16px;z-index:2147483647;pointer-events:none;background:#f3eee3;-webkit-mask-image:linear-gradient(transparent,transparent);mask-image:linear-gradient(transparent,transparent)';document.body.appendChild(s);"
       c.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
     }
     w = WKWebView(frame: view.bounds, configuration: c)
@@ -55,13 +58,11 @@ class VC: UIViewController {
   func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
   func run() async {
     if env["MASK_FIRST"] == "1" {   // 一打开就有弹窗（系统第一次取色时遮罩在）
-      for _ in 0..<60 { await wait(0.1); if await js("!!document.getElementById('gzDialogMask')") == "1" { break } }
-      _ = await js("document.getElementById('gzDialogMask').hidden=false;1")
       await wait(3); await mark("0-early-mask")
-      _ = await js("document.getElementById('gzDialogMask').hidden=true;1")
+      _ = await js("document.getElementById('zz').remove();1")
     }
-    await wait(9); await mark("1-start")
-    for _ in 0..<4 { _ = await js("(()=>{const m=[...document.querySelectorAll('.gzmp-mask,.gz-notice:not([hidden]),.gzsh-vpop,.gz-dialog-mask:not([hidden])')].filter(x=>x.getClientRects().length).pop();if(m){const x=m.querySelector('[data-later],[data-x],[data-k=no],[data-close]');if(x)x.click()}return 1})()"); await wait(0.4) }
+    await wait(6); await mark("1-start")
+    for _ in 0..<3 { _ = await js("(()=>{const m=[...document.querySelectorAll('.gzmp-mask,.gz-notice:not([hidden]),.gzsh-vpop,.gz-dialog-mask:not([hidden])')].filter(x=>x.getClientRects().length).pop();if(m){const x=m.querySelector('[data-later],[data-x],[data-k=no],[data-close]');if(x)x.click()}return 1})()"); await wait(0.4) }
     await wait(3); await mark("2-table")
     _ = await js("document.getElementById('gzDialogMask').hidden=false;1"); await wait(2); await mark("3-dialog-open")
     _ = await js("document.getElementById('gzDialogMask').hidden=true;1"); await wait(3); await mark("4-dialog-closed")
