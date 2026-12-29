@@ -5613,148 +5613,125 @@
     if (pi.boom) pi.boom.style.visibility = '';
     pi.p.then((n) => n && n.remove());
   }
-  /* 看不出位置的塞回（2026-12-29 预览，?zmins=a/b/c）：不在牌堆里开一道具体的缝。
-   * 甲 a「拨一遍」：飞到牌堆左边，整摞从上到下依次掀一下（像拇指拨牌边），它从整摞背后滑进去、边走边淡，看不出停在哪层
-   * 乙 b「爪子捂住」：一只猫爪按住整摞，它钻进爪子底下，爪子拍一下抬走，牌堆厚一层
-   * 丙 c「融进去」：飞到牌堆正上方、和牌堆叠齐，淡进去，整摞一沉一弹 */
-  const INS_LOOK = ({ a: 'a', b: 'b', c: 'c' })[(new URLSearchParams(location.search).get('zmins') || '').toLowerCase()] || '';
-  /* 塞回遮挡用的猫爪（2026-12-29 用户：乙「爪子捂住」要先遮住牌堆再放牌；爪子多画几版挑）：?zmpaw=a 肉垫按住 / b 牌背爪印章 / c 橘猫伸爪 / d 黑猫伸爪 / e 双爪捧住
-   * vb = viewBox 宽高；(ax, ay) = 爪心在 viewBox 里的位置（对准牌堆正中）；k = 相对牌堆宽的大小；mode：press 从屏幕外按下来、arm 从塞牌的人那边伸过来、both 两只从左右合拢 */
-  // 每款：vb 宽高、爪心在 vb 里的位置 (ax, ay)、相对牌堆宽的大小 k、svg 内容
-  const toes = (pts) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
-  const union = (shapes, fill, line, lw) => `<g fill="${line}" stroke="${line}" stroke-width="${lw}" stroke-linejoin="round">${shapes}</g><g fill="${fill}">${shapes}</g>`;
-  const fadeArm = (id, y0, y1) => `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${y1}" stop-color="#fff"/></linearGradient><mask id="${id}m" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="200"><rect x="-20" y="-20" width="140" height="${y0 + 20}" fill="url(#${id}g)"/><rect x="-20" y="${y0}" width="140" height="200" fill="#fff"/></mask></defs>`;
-  const INS_PAWS = {
-  // 甲 肉垫：没有前臂，像隔着屏幕把爪子按在牌堆上，看得到粉肉垫
-  a: { mode: 'press', vb: [100, 100], ax: 50, ay: 54, k: 1.6, svg: (id) => {
-    const sh = `<ellipse cx="50" cy="62" rx="33" ry="29"/>` + toes([[19, 36, 12.5], [38, 22, 13.5], [62, 22, 13.5], [81, 36, 12.5]]);
-    return union(sh, '#fbf4ea', '#c9b49a', 5) +
-      `<path d="M24 52 Q30 44 40 42" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/>` +
-      `<g fill="#f2a3a0"><path d="M50 50 C58 50 63 55 66 61 C70 68 72 76 66 80 C61 83 56 80 50 80 C44 80 39 83 34 80 C28 76 30 68 34 61 C37 55 42 50 50 50 Z"/>` +
-      `<ellipse cx="20" cy="38" rx="6.4" ry="7.4" transform="rotate(-22 20 38)"/><ellipse cx="38.5" cy="24" rx="6.8" ry="8" transform="rotate(-7 38.5 24)"/><ellipse cx="61.5" cy="24" rx="6.8" ry="8" transform="rotate(7 61.5 24)"/><ellipse cx="80" cy="38" rx="6.4" ry="7.4" transform="rotate(22 80 38)"/></g>` +
-      `<g fill="#fff" opacity=".55"><ellipse cx="44" cy="58" rx="5" ry="3"/><ellipse cx="36.5" cy="20" rx="2.2" ry="1.6"/><ellipse cx="59.5" cy="20" rx="2.2" ry="1.6"/><ellipse cx="18.5" cy="34.5" rx="2" ry="1.5"/><ellipse cx="78.5" cy="34.5" rx="2" ry="1.5"/></g>`;
-  } },
-  // 乙 牌背印章：和牌背中间同一个爪印，放大成藏蓝底 + 金边，像一枚章盖下来
-  b: { mode: 'press', vb: [100, 100], ax: 50, ay: 52, k: 1.5, svg: (id) => {
-    const sh = `<path d="M50 46 C63 46 74 54 77 66 C79 76 73 85 63 86 C57 87 54 84 50 84 C46 84 43 87 37 86 C27 85 21 76 23 66 C26 54 37 46 50 46 Z"/>` +
-      `<ellipse cx="18" cy="42" rx="9.5" ry="12" transform="rotate(-28 18 42)"/><ellipse cx="37" cy="22" rx="10" ry="13" transform="rotate(-9 37 22)"/><ellipse cx="63" cy="22" rx="10" ry="13" transform="rotate(9 63 22)"/><ellipse cx="82" cy="42" rx="9.5" ry="12" transform="rotate(28 82 42)"/>`;
-    return `<g fill="#c9a24a" stroke="#c9a24a" stroke-width="6" stroke-linejoin="round">${sh}</g><g fill="#2c3e63" stroke="#2c3e63" stroke-width="1">${sh}</g>`  +
-      `<path d="M30 60 Q36 52 46 50" stroke="#5a6f99" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
-  } },
-  // 丙 橘猫爪背：前臂从塞牌的人那边伸过来（俯视看到的是毛），白袜子，毛边
-  c: { mode: 'arm', vb: [100, 160], ax: 50, ay: 116, k: 1.5, svg: (id) => {
-    const sh = `<path d="M30 -10 C30 40 28 70 27 100 L73 100 C72 70 70 40 70 -10 Z"/><ellipse cx="50" cy="112" rx="32" ry="27"/>` + toes([[24, 131, 10.5], [40, 142, 11.5], [60, 142, 11.5], [76, 131, 10.5]]);
-    return fadeArm(id, 70, 0.75) + `<defs><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6b46e"/><stop offset=".55" stop-color="#eea25a"/><stop offset="1" stop-color="#df8d46"/></linearGradient></defs>` +
-      `<g mask="url(#${id}m)">` + union(sh, 'url(#' + id + 'f)', '#9a5d2e', 3.2) +
-      `<path d="M31 18 Q40 24 48 20 M52 20 Q60 24 69 18 M30 48 Q39 54 47 50 M53 50 Q61 54 70 48" stroke="#cf7633" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"/>` +
-      `<g fill="#fdf6ec">${toes([[24, 131, 10.5], [40, 142, 11.5], [60, 142, 11.5], [76, 131, 10.5]])}</g>` +
-      `<path d="M32 135 Q33 130 31 126 M50 144 Q50 138 50 133 M68 135 Q67 130 69 126" stroke="#d9c7ad" stroke-width="2" stroke-linecap="round" fill="none"/>` +
-      `<path d="M27 98 Q35 88 47 87" stroke="#ffd9ad" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>`;
-  } },
-  // 丁 黑猫爪：和炸弹猫一个颜色，前臂伸过来，边上一圈毛刺
-  d: { mode: 'arm', vb: [100, 160], ax: 50, ay: 116, k: 1.5, svg: (id) => {
-    const fur = [];
-    for (let i = 0; i < 9; i++) { const a = Math.PI * (0.05 + i * 0.112) ; fur.push(`<path d="M${(50 - Math.cos(a) * 30).toFixed(1)} ${(112 + Math.sin(a) * 25).toFixed(1)} l${(-Math.cos(a) * 5).toFixed(1)} ${(Math.sin(a) * 5).toFixed(1)}" />`); }
-    const sh = `<path d="M30 -10 C30 40 28 70 27 100 L73 100 C72 70 70 40 70 -10 Z"/><ellipse cx="50" cy="112" rx="32" ry="27"/>` + toes([[24, 131, 10.5], [40, 142, 11.5], [60, 142, 11.5], [76, 131, 10.5]]);
-    return fadeArm(id, 70, 0.75) + `<g mask="url(#${id}m)">` + union(sh, '#2f2a2d', '#151214', 3) +
-      `<path d="M27 100 Q35 89 47 88 M36 30 Q38 60 36 90" stroke="#5c5459" stroke-width="2.6" stroke-linecap="round" fill="none"/>` +
-      `<path d="M32 135 Q33 130 31 126 M50 144 Q50 138 50 133 M68 135 Q67 130 69 126" stroke="#151214" stroke-width="2.2" stroke-linecap="round" fill="none"/>` +
-      `<g fill="#f2a3a0"><ellipse cx="40" cy="151" rx="3.2" ry="1.6"/><ellipse cx="60" cy="151" rx="3.2" ry="1.6"/></g></g>`;
-  } },
-  // 戊 双爪捧住：两只灰白爪子从左右两边伸过来，在牌堆上合拢盖住
-  e: { mode: 'both', vb: [160, 120], ax: 80, ay: 60, k: 2.1, svg: (id) => {
-    const T = [[72, 30, 11], [82, 47, 12], [82, 70, 12], [72, 88, 11]];
-    const one = (flip) => {
-      const sh = `<path d="M-30 34 C0 32 24 34 46 36 L46 84 C24 86 0 88 -30 86 Z"/><ellipse cx="52" cy="60" rx="24" ry="33"/>` + toes(T);
-      return `<g transform="${flip ? 'translate(160 0) scale(-1 1)' : ''}">` + union(sh, '#cbc4bc', '#756d66', 3) +
-        `<g fill="#fbf6f0">${toes(T)}</g>` +
-        `<path d="M2 44 Q9 52 4 60 M20 42 Q27 52 22 62 M4 70 Q10 76 5 82" stroke="#a1978d" stroke-width="2.8" stroke-linecap="round" fill="none"/>` +
-        `<path d="M74 39 Q79 40 83 38 M75 59 Q80 59 85 58 M74 79 Q79 80 83 80" stroke="#d6ccc2" stroke-width="2" stroke-linecap="round" fill="none"/>` +
-        `<path d="M34 34 Q46 28 58 30" stroke="#ece6df" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>`;
-    };
-    const defs = `<defs><linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="-10" width="160" height="140"><rect x="0" y="-10" width="160" height="140" fill="url(#${id}g)"/></mask></defs>`;
-    return [defs + `<g mask="url(#${id}m)">` + one(false) + `</g>`, defs.split(id).join(id + 'r') + `<g mask="url(#${id}rm)">` + one(true) + `</g>`];
-  } },
-};
-  const INS_PAW = INS_PAWS[(new URLSearchParams(location.search).get('zmpaw') || '').toLowerCase()] || INS_PAWS.a;
-  let pawSeq = 0;
-  async function hiddenInsert(stack, layers, faceEl, from, pu, s0, r0, d1, lift1, t, seat) {
-    const dr = els.deck.getBoundingClientRect(), dc = fx.center(dr);
-    const top = layers[layers.length - 1], tr = (top || els.deck).getBoundingClientRect(), tc = fx.center(tr);
-    const all = layers.concat(faceEl ? [faceEl] : []);
-    const glow = 'drop-shadow(0 0 6px rgba(200, 70, 58, 0.55))';
-    if (INS_LOOK === 'a') {
-      const off = pu * 0.95, y = (tc.y + fx.center(layers[0].getBoundingClientRect()).y) / 2;
-      await fx.fly({ html: backHtml(), from, to: { x: tc.x - off, y }, w: pu, s0, s1: 1, r0, r1: -8, dur: d1, lift: lift1, land: false });
-      if (t !== token) return;
-      const wrap = document.createElement('div'); wrap.innerHTML = backHtml('is-inserting');
-      const el = wrap.firstChild;
-      el.style.transform = layers[0].style.transform || '';
-      el.style.filter = glow;
-      stack.insertBefore(el, stack.firstChild);   // 垫在整摞最底下（在所有层后面）：滑进去时被整摞挡住，看不出插在哪层
-      const span = ms(520), per = ms(300), n = all.length;
-      all.slice().reverse().forEach((c, i) => c.animate([{ translate: '0 0', rotate: '0deg' }, { translate: '5px -9px', rotate: '-6deg', offset: 0.45 }, { translate: '0 0', rotate: '0deg' }],
-        { duration: per, delay: n > 1 ? (i / (n - 1)) * span : 0, easing: 'ease-in-out' }));
-      const dy = y - fx.center(layers[0].getBoundingClientRect()).y;
-      await el.animate([{ translate: (-off) + 'px ' + dy.toFixed(1) + 'px', rotate: '-8deg', opacity: 1 }, { translate: (-off * 0.35) + 'px ' + (dy * 0.4).toFixed(1) + 'px', rotate: '-3deg', opacity: 1, offset: 0.5 }, { translate: '0 0', rotate: '0deg', opacity: 0 }],
-        { duration: span + per * 0.6, easing: 'cubic-bezier(.35,.6,.35,1)', fill: 'forwards' }).finished.catch(() => {});
-      el.remove();
-    } else if (INS_LOOK === 'b') {
-      /* 乙「爪子捂住」（2026-12-29 用户：先遮住牌堆、再放牌）：炸弹猫起飞的同时爪子就来盖住牌堆，它落到时牌堆已经被捂住了；
-       * 它钻进爪子底下淡掉，爪子按一下（牌堆跟着一沉），牌堆厚一层，爪子再走。press 从屏幕外按下来、arm 从塞牌的人坐的方向伸过来、both 两只从左右合拢 */
-      const P = INS_PAW, uid = 'zmpaw' + (++pawSeq);
-      const fp = seat === 0 ? fx.center((els.me.querySelector('.zm-av') || els.hand).getBoundingClientRect()) : avPoint(seat);
-      let ang = Math.atan2(fp.y - dc.y, fp.x - dc.x);
-      if (!isFinite(ang) || Math.hypot(fp.x - dc.x, fp.y - dc.y) < 4) ang = -Math.PI / 2;
-      const ux = Math.cos(ang), uy = Math.sin(ang);
-      const W = dr.width * P.k, H = W * P.vb[1] / P.vb[0];
-      const svgs = [].concat(P.svg(uid));
-      const sh0 = 'drop-shadow(0 18px 16px rgba(29,27,24,.14))', sh1 = 'drop-shadow(0 3px 4px rgba(29,27,24,.30))', shP = 'drop-shadow(0 1px 2px rgba(29,27,24,.34))';
-      const rot = P.mode === 'arm' ? ang * 180 / Math.PI + 90 : 0;   // 画里前臂朝上，转到朝塞的人
-      const nodes = svgs.map((svg) => {
-        const n = document.createElement('div');
-        n.className = 'zm-ins-paw';
-        n.style.cssText = 'position:fixed;left:' + (dc.x - W * P.ax / P.vb[0]).toFixed(1) + 'px;top:' + (dc.y - H * P.ay / P.vb[1]).toFixed(1) + 'px;width:' + W.toFixed(1) + 'px;height:' + H.toFixed(1) + 'px;pointer-events:none;z-index:2;' +
-          'transform-origin:' + (P.ax / P.vb[0] * 100).toFixed(1) + '% ' + (P.ay / P.vb[1] * 100).toFixed(1) + '%;rotate:' + rot.toFixed(1) + 'deg;opacity:0';
-        n.innerHTML = '<svg viewBox="0 0 ' + P.vb[0] + ' ' + P.vb[1] + '" width="100%" height="100%" style="overflow:visible">' + svg + '</svg>';
-        return n;
-      });
-      // 进场：从哪来
-      const away = (i, far) => {
-        if (P.mode === 'arm') return { translate: (ux * W * far).toFixed(1) + 'px ' + (uy * W * far).toFixed(1) + 'px', scale: '1.06' };
-        if (P.mode === 'both') return { translate: ((i ? 1 : -1) * W * 0.55 * far).toFixed(1) + 'px 0px', scale: '1' };
-        return { translate: '0px ' + (-pu * 0.35 * far).toFixed(1) + 'px', scale: (1 + 0.5 * far).toFixed(2) };
-      };
-      const tIn = ms(260), d = Math.max(d1, tIn + ms(120));
-      // ① 炸弹猫起飞，同时爪子来捂住牌堆（它落到之前已经捂好）；它飞到牌堆正中、缩一点，钻进爪子底下
-      const fly = fx.fly({ html: backHtml(), from, to: dc, w: pu, s0, s1: 0.92, r0, r1: 0, dur: d, lift: lift1, land: false, sink: 0.82 });
-      nodes.forEach((n) => els.fly.appendChild(n));
-      const ins = nodes.map((n, i) => n.animate([
-        Object.assign({ filter: sh0, opacity: 0 }, away(i, 1.15)),
-        { opacity: 1, offset: 0.3 },
-        Object.assign({ filter: sh1, opacity: 1 }, away(i, 0)),
-      ], { duration: tIn, easing: 'cubic-bezier(.2,.75,.3,1)', fill: 'forwards' }).finished.catch(() => {}));
-      await Promise.all(ins.concat([fly]));
-      const gone = () => nodes.forEach((n) => n.remove());
-      if (t !== token) { gone(); return; }
-      // ② 按一下：爪子一压，牌堆跟着一沉
-      const dp = ms(240);
-      els.deck.animate([{ scale: '1 1' }, { scale: '1.025 0.955', offset: 0.45 }, { scale: '1 1' }], { duration: dp, easing: 'ease-in-out' });
-      await Promise.all(nodes.map((n) => n.animate([{ scale: '1', filter: sh1 }, { scale: '0.93', filter: shP, offset: 0.45 }, { scale: '1', filter: sh1 }], { duration: dp, easing: 'ease-in-out' }).finished.catch(() => {})));
-      if (t !== token) { gone(); return; }
-      // ③ 牌堆这时已经厚一层（返回后 renderPiles），爪子原路离开
-      nodes.forEach((n, i) => n.animate([
-        Object.assign({ filter: sh1, opacity: 1 }, away(i, 0)),
-        { opacity: 1, offset: 0.6 },
-        Object.assign({ filter: sh0, opacity: 0 }, away(i, 1)),
-      ], { duration: ms(300), delay: ms(80), easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }).finished.then(() => n.remove(), () => n.remove()));
-    } else {
-      const fl = await fx.fly({ html: backHtml(), from, to: tc, w: pu, s0, s1: 1, r0, r1: 0, dur: d1, lift: lift1, land: false, keep: true });
-      if (t !== token) { if (fl) fl.remove(); return; }
-      if (fl) { fl.style.filter = glow; fl.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '0.94' }], { duration: ms(260), easing: 'ease-in', fill: 'forwards' }).finished.then(() => fl.remove(), () => fl.remove()); }
-      els.deck.animate([{ scale: '1 1' }, { scale: '1.03 0.95', offset: 0.35 }, { scale: '0.99 1.03', offset: 0.7 }, { scale: '1 1' }], { duration: ms(380), easing: 'ease-in-out' });
-      await wait(ms(300));
+  /* 看不出位置的塞回：橘猫伸爪（2026-12-29 用户选定方向、要求重新设计；?zmins=b 预览，默认还是统一的缝）
+   * 统一的缝也落在一个具体高度，牌堆剩两三张时像是露了位置 → 改成从塞牌的人头像后面伸出一只猫爪，先把牌堆整个捂住，炸弹猫再钻到爪子底下，揉两下，收回。
+   * 画法和牌里的橘猫同一套：平涂不描黑边，橘毛 + 深橘虎斑 + 奶油白袜子。影子是同一个剪影平移（不用 filter，手机上每帧重画会卡），离桌面越高影子错得越开。
+   * 坐标：爪心是原点，趾头朝 +x，手臂往 -x 一直长到头像中心（按实际距离现画，不拉伸），100 个单位 = 爪子的宽 */
+  const INS_PAW = (new URLSearchParams(location.search).get('zmins') || '').toLowerCase() === 'b';
+  const LIMB = { fur: '#eea25a', dark: '#d27a36', sock: '#fff4e3', edge: '#e2bd90' };
+  // 四个趾头：中间两个靠前、外侧两个靠后往外撇。[x, y, 长半径, 宽半径, 角度]
+  const LIMB_TOES = [[19, -34, 16, 14.5, -28], [31, -12.6, 17, 14.5, -8], [31, 12.6, 17, 14.5, 8], [19, 34, 16, 14.5, 28]];
+  function limbSvg(len, shadow) {
+    const C = LIMB, col = (c) => (shadow ? '#1d1b18' : c), L = len;
+    // 手臂：肩膀细、手腕粗；手腕到掌背一口气鼓开。坐得离牌堆很近（手臂短）时手腕跟着往前收，不然整个是一团
+    const w = Math.min(66, L * 0.56), m = w / 66, n = Math.min(w + 26, L * 0.8);
+    const skin = 'M' + -L + ' -15 C' + -Math.max(n, L * 0.6) + ' -17 ' + -n + ' -25 ' + -w + ' -26 C' + -46 * m + ' -27 ' + -40 * m + ' -45 -8 -47 C14 -48 30 -40 30 0 C30 40 14 48 -8 47 C' + -40 * m + ' 45 ' + -46 * m + ' 27 ' + -w + ' 26 C' + -n + ' 25 ' + -Math.max(n, L * 0.6) + ' 17 ' + -L + ' 15 Z';
+    const toes = LIMB_TOES.map((q, i) => '<g class="toe" data-i="' + i + '"><ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="' + q[3] + '" transform="rotate(' + q[4] + ' ' + q[0] + ' ' + q[1] + ')" fill="' + col(C.sock) + '"' + (shadow ? '' : ' stroke="' + C.edge + '" stroke-width="2.2"') + '/></g>').join('');
+    let g = '<path d="' + skin + '" fill="' + col(C.fur) + '"/>';
+    if (!shadow) {
+      // 虎斑：从两边往中间收尖的弯条，左右错开半格
+      const half = (x) => { const k = Math.min(1, Math.max(0, (-x - 66) / Math.max(1, L - 66))); return 26 - 11 * Math.pow(k, 0.7); };
+      let st = '';
+      for (let x = -74, i = 0; x > -L + 16; x -= 17, i++) {
+        const sd = i % 2 ? 1 : -1, h = half(x) + 0.6, r = h * 1.05;
+        st += 'M' + (x - 4.5) + ' ' + (sd * h).toFixed(1) + ' Q' + (x + 3) + ' ' + (sd * (h - r * 0.55)).toFixed(1) + ' ' + (x + 7) + ' ' + (sd * (h - r)).toFixed(1) + ' Q' + (x + 9) + ' ' + (sd * (h - r * 0.45)).toFixed(1) + ' ' + (x + 4.5) + ' ' + (sd * h).toFixed(1) + ' Z ';
+      }
+      // 掌背三道，像额头上那三道
+      g += '<path d="' + st + '" fill="' + C.dark + '"/><path d="M-45 0 H-23 M-39 -15 Q-30 -18 -20 -18.5 M-39 15 Q-30 18 -20 18.5" stroke="' + C.dark + '" stroke-width="5" stroke-linecap="round" fill="none"/>';
     }
+    // 袜子盖住趾根：趾头之间只在前半截露出趾缝
+    g += toes + '<path d="M2 -47.5 C12 -48 18 -46 22 -42 C22 -34 24 -28 29 -24.5 C28 -16 30 -6 36 0 C30 6 28 16 29 24.5 C24 28 22 34 22 42 C18 46 12 48 2 47.5 C-7 40 -3 33 -3 29 C-3 22 -10 18 -10 11 C-10 5 -5 4 -5 0 C-5 -4 -10 -5 -10 -11 C-10 -18 -3 -22 -3 -29 C-3 -33 -7 -40 2 -47.5 Z" fill="' + col(C.sock) + '"/>';
+    if (!shadow) g += '<path d="M27.5 -24.8 Q22 -23.5 17 -21 M35 0 H22 M27.5 24.8 Q22 23.5 17 21" stroke="' + C.edge + '" stroke-width="2.4" stroke-linecap="round" fill="none"/>';   // 趾缝
+    return g;
+  }
+  /* 造一只手臂：lay（桌心之上、头像之下的一层）里两份——影子和本体，动作完全同步 */
+  function makeLimb(seat, dr, W) {
+    const lay = document.createElement('div');
+    lay.className = 'zm-ins-lay'; lay.setAttribute('aria-hidden', 'true');
+    els.table.appendChild(lay);
+    const o = lay.getBoundingClientRect(), dc = { x: dr.left + dr.width / 2 - o.left, y: dr.top + dr.height / 2 - o.top };
+    const avn = seat === 0 ? els.me.querySelector('.zm-av') : avEl(seat), ar = avn && avn.getBoundingClientRect();
+    const a = ar && ar.width ? { x: ar.left + ar.width / 2 - o.left, y: ar.top + ar.height / 2 - o.top } : { x: dc.x, y: dc.y - dr.height * 2 };
+    const dx = dc.x - a.x, dy = dc.y - a.y, dist = Math.max(W * 0.9, Math.hypot(dx, dy)), deg = Math.atan2(dy, dx) * 180 / Math.PI;
+    const u = W / 100, len = dist / u, vw = dist + W * 0.75, vh = W * 1.3;
+    const one = (shadow) => {
+      const box = document.createElement('div');
+      box.className = 'zm-ins-limb' + (shadow ? ' is-sh' : '');
+      box.style.cssText = 'left:' + a.x.toFixed(1) + 'px;top:' + (a.y - vh / 2).toFixed(1) + 'px;width:' + vw.toFixed(1) + 'px;height:' + vh.toFixed(1) + 'px;rotate:' + deg.toFixed(2) + 'deg';
+      box.innerHTML = '<div class="grow"><svg viewBox="0 0 ' + (vw / u).toFixed(1) + ' ' + (vh / u).toFixed(1) + '"><g transform="translate(' + len.toFixed(1) + ' ' + (vh / u / 2).toFixed(1) + ')"><g class="hand">' + limbSvg(len, shadow) + '</g></g></svg></div>';
+      const wrap = document.createElement('div');
+      wrap.className = 'zm-ins-h'; wrap.appendChild(box); lay.appendChild(wrap);
+      return wrap;
+    };
+    const sh = one(true), me = one(false), both = [sh, me];
+    const each = (sel, fr, op) => Promise.all(both.map((w) => Promise.all(Array.from(w.querySelectorAll(sel)).map((n) => n.animate(typeof fr === 'function' ? fr(n) : fr, Object.assign({ fill: 'forwards' }, op)).finished.catch(() => {})))));
+    let hNow = 4;
+    return {
+      lay, sh, dc, o, dist,
+      grow: (fr, op) => each('.grow', fr, op),
+      hand: (fr, op) => each('.hand', fr, op),
+      // 趾头张开 k 倍（1 = 平常）
+      toes: (list, op) => each('.toe', (n) => { const q = LIMB_TOES[+n.dataset.i]; return list.map((k) => ({ transform: 'translate(' + ((k - 1) * 14).toFixed(1) + 'px,' + ((k - 1) * q[1] * 0.42).toFixed(1) + 'px)' })); }, op),
+      // 离桌面多高：影子往下错开多少
+      high: (h, op) => { const from = hNow; hNow = h; return sh.animate([{ translate: '0 ' + from + 'px' }, { translate: '0 ' + h + 'px' }], Object.assign({ fill: 'forwards' }, op)); },
+      drop: () => lay.remove(),
+    };
+  }
+  async function pawInsert(from, pu, s0, r0, t, seat) {
+    // 捂的是整摞：牌多时顶上那张垫高了，中心跟着往上挪
+    const d0 = els.deck.getBoundingClientRect(), tp = els.deck.querySelector('.zm-deck-stack > .zm-card'), y0 = tp ? Math.min(d0.top, tp.getBoundingClientRect().top) : d0.top;
+    const dr = { left: d0.left, width: d0.width, top: y0, height: d0.bottom - y0 }, W = d0.height * 1.08;   // 爪子的宽盖过牌堆的长：从哪边伸过来都捂得住
+    const seatNode = seatEl(seat), z0 = seatNode ? seatNode.style.zIndex : '';
+    if (seatNode) seatNode.style.zIndex = 3;   // 手臂从头像后面长出来
+    const P = makeLimb(seat, dr, W);
+    const done = () => { P.drop(); if (seatNode) seatNode.style.zIndex = z0; };
+    if (fx.reduce()) {
+      await P.lay.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: ms(700) }).finished.catch(() => {});
+      done();
+      return;
+    }
+    // ① 伸出来：整条胳膊以头像为根长出来，趾头张着；落在牌堆上，影子贴拢、牌堆微微一沉
+    // 抬起 / 压下时整只手绕爪心放大缩小，肩膀那头会跟着往外 / 往里窜：手臂越长幅度越小，别从头像后面露出来
+    const up = (1 + Math.min(0.07, 11 / P.dist)).toFixed(3), dn = (1 - Math.min(0.04, 8 / P.dist)).toFixed(3);
+    P.high(14, { duration: ms(150), easing: 'ease-out' });
+    P.toes([1.5, 1.5, 1], { duration: ms(400), easing: 'ease-out' });
+    P.high(3, { duration: ms(190), delay: ms(150), easing: 'cubic-bezier(.5,0,.8,.6)' });
+    await P.grow([{ transform: 'scale(.08)' }, { transform: 'scale(1.035)', offset: 0.78 }, { transform: 'scale(1)' }], { duration: ms(400), easing: 'cubic-bezier(.3,.6,.35,1)' });
+    if (t !== token) { done(); return; }
+    // ② 炸弹猫从头像那儿绕个小弯过来；爪子抬起一点让它钻进去，钻进去的同时缩小，四边都藏在爪子底下
+    const f = from.width != null ? fx.center(from) : from, A = { x: f.x - P.o.left, y: f.y - P.o.top }, B = P.dc;
+    const vx = B.x - A.x, vy = B.y - A.y, vl = Math.hypot(vx, vy) || 1, side = vx >= 0 ? 1 : -1;   // 往屏幕上方那一侧弯
+    const M = { x: A.x + vx * 0.5 + (vy / vl) * side * pu * 1.25, y: A.y + vy * 0.5 - (vx / vl) * side * pu * 1.25 };
+    const card = document.createElement('div');
+    card.className = 'zm-ins-card'; card.style.width = pu + 'px'; card.style.height = pu * 1.4 + 'px'; card.innerHTML = backHtml();
+    P.lay.insertBefore(card, P.sh);
+    const N = 14, fr = [];
+    for (let i = 0; i <= N; i++) {
+      const k = i / N, q = 1 - k, x = q * q * A.x + 2 * q * k * M.x + k * k * B.x, y = q * q * A.y + 2 * q * k * M.y + k * k * B.y;
+      const sc = k < 0.55 ? s0 + (0.94 - s0) * (k / 0.55) : 0.94 - 0.3 * ((k - 0.55) / 0.45);
+      fr.push({ transform: 'translate(' + (x - pu / 2).toFixed(1) + 'px,' + (y - pu * 0.7).toFixed(1) + 'px) rotate(' + (r0 * q).toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')' });
+    }
+    const dc = ms(440);
+    const fly = card.animate(fr, { duration: dc, easing: 'cubic-bezier(.35,.1,.45,1)', fill: 'both' }).finished.catch(() => {});
+    P.high(11, { duration: ms(200), delay: ms(130), easing: 'ease-out', fill: 'both' });
+    P.toes([1, 1.35], { duration: ms(200), delay: ms(130), easing: 'ease-out' });
+    P.hand([{ transform: 'scale(1)' }, { transform: 'scale(' + up + ')' }], { duration: ms(200), delay: ms(130), easing: 'ease-out' });
+    await fly;
+    card.remove();
+    if (t !== token) { done(); return; }
+    // ③ 按下去、左右揉一下：牌堆跟着压扁、轻轻错动——进去了，但说不清在哪
+    const dp = ms(420);
+    P.high(2, { duration: ms(130), easing: 'ease-in' });
+    P.toes([1.35, 0.9, 1.08, 0.92, 1], { duration: dp, easing: 'ease-in-out' });
+    els.deck.animate([{ scale: '1 1', rotate: '0deg' }, { scale: '1.03 .95', rotate: '0deg', offset: 0.28 }, { scale: '1.01 .98', rotate: '-1.6deg', offset: 0.52 }, { scale: '1.01 .98', rotate: '1.6deg', offset: 0.76 }, { scale: '1 1', rotate: '0deg' }], { duration: dp, easing: 'ease-in-out' });
+    const sw = (Math.atan2(W * 0.07, P.dist) * 180 / Math.PI).toFixed(2);   // 以肩膀（头像）为轴摆，手臂不会从头像上脱开；爪子那头左右各挪一点点
+    P.grow([{ transform: 'scale(1) rotate(0deg)' }, { transform: 'scale(1) rotate(0deg)', offset: 0.28 }, { transform: 'scale(1) rotate(-' + sw + 'deg)', offset: 0.52 }, { transform: 'scale(1) rotate(' + sw + 'deg)', offset: 0.76 }, { transform: 'scale(1) rotate(0deg)' }], { duration: dp, easing: 'ease-in-out' });
+    await P.hand([{ transform: 'scale(' + up + ')' }, { transform: 'scale(' + dn + ')', offset: 0.28 }, { transform: 'scale(.98)', offset: 0.52 }, { transform: 'scale(1)' }], { duration: dp, easing: 'ease-in-out' });
+    if (t !== token) { done(); return; }
+    // ④ 收回头像后面（不等它：牌堆在爪子抬起前就已经厚了一层）
+    P.high(8, { duration: ms(200), delay: ms(90), easing: 'ease-out' });
+    P.toes([1, 1.25], { duration: ms(200), delay: ms(90) });
+    P.grow([{ transform: 'scale(1)' }, { transform: 'scale(1.02)', offset: 0.18 }, { transform: 'scale(.08)' }], { duration: ms(330), delay: ms(90), easing: 'cubic-bezier(.5,0,.75,.5)' }).then(done);
   }
   async function animInsert(e, t) {
     // 塞回去了 = 炸弹已经拆掉：万一头像还顶着炸弹猫（消气那一下被打断之类），这里兜底收掉；正在消气缩回的那段让它自己播完
@@ -5782,7 +5759,7 @@
     const faceEl = stack.querySelector('.zm-deck-face');
     const mateIns = isMate(e.seat) && e.pos != null && !e.rand, mine = e.seat === 0 || mateIns;
     // 组队（2026-11-18）：队友塞回去的位置我也知道——开缝开在真实那一张（上面），落定后队友报一声塞在第几张
-    // 看不出位置（我不知道它塞在哪：别人塞的、点「随机」的）：?zmins=a/b/c 预览不开缝的三种塞法（2026-12-29 用户：统一的缝也落在一个具体高度，剩两三张时像是露了位置）
+    // 看不出位置（我不知道它塞在哪：别人塞的、点「随机」的）：?zmins=b 预览橘猫伸爪捂住（2026-12-29 用户：统一的缝也落在一个具体高度，剩两三张时像是露了位置）
     const hideIns = e.at == null && !mateIns && !(e.seat === 0 && e.pos != null && !e.rand) && e.vis == null;
     let above;
     if (e.at != null) above = Math.max(0, Math.min(L0, e.at));   // 百变「明塞」：缝开在真实那一张
@@ -5833,8 +5810,8 @@
       }
       if (fl) fl.remove();
       if (box && !fx.reduce()) await box.firstElementChild.animate([{ translate: (sx * off / pu * 100).toFixed(1) + '% 0%', rotate: '0deg' }, { translate: (sx * 30) + '% 7%', rotate: (8 * sx) + 'deg', offset: 0.8 }, { translate: (24 * sx) + '% 6%', rotate: (7 * sx) + 'deg' }], { duration: ms(380), easing: 'cubic-bezier(.3,.7,.3,1)' }).finished.catch(() => {});
-    } else if (hideIns && INS_LOOK && L0 > 0) {
-      await hiddenInsert(stack, layers, faceEl, from, pu, s0, r0, d1, lift1, t, e.seat);
+    } else if (hideIns && INS_PAW && L0 > 0) {
+      await pawInsert(from, pu, s0, r0, t, e.seat);
       if (t !== token) return;
     } else if (!floor) {
       await fx.fly({ html: backHtml(), from, to: deckTopRect(), w: pu, s0, s1: 1, r0: preNode ? -8 : 0, r1: 0, dur: d1, lift: lift1 });

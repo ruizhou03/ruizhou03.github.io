@@ -582,6 +582,15 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 
 /* ═════ 动画层（zhamao-fx.js 画在 .zm-fly 上，全部视口坐标） ═════ */
 .zm-flyer { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; pointer-events: none; }
+/* 塞回炸弹猫的橘猫爪子（zhamao.js pawInsert）：在牌堆 / 弃牌堆之上（2）、座位之下（3）——手臂从头像后面伸出来 */
+.zm-ins-lay { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.zm-ins-h { position: absolute; inset: 0; }
+.zm-ins-limb { position: absolute; transform-origin: 0 50%; }
+.zm-ins-limb.is-sh { opacity: 0.17; }
+.zm-ins-limb .grow { width: 100%; height: 100%; transform-origin: 0 50%; will-change: transform; }
+.zm-ins-limb svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.zm-ins-card { position: absolute; left: 0; top: 0; will-change: transform; }
+.zm-ins-card .zm-card { position: absolute; left: 0; top: 0; width: 100%; }
 .zm-flyer .zm-card { position: absolute; left: 0; top: 0; width: 100%; }
 /* 发牌时摆在桌上的炸毛猫（2026-11-26 用户：像现实里先把炸毛猫摆上桌、再在上面发牌）：落定后挪进这层，
  * z-index:-1 = 在 .zm-app 的纸面之上、桌上其他一切之下，发出去的牌 / 逗猫棒 / 洗牌都从它上面过（以前 is-top 压在最上层） */
