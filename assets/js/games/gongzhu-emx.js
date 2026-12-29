@@ -46,6 +46,10 @@
   const blush = (x, y) => ell(x, y, 3, 1.9, '#f08f8f', ' opacity=".7"');
   const snout = (x, y, s) => ell(x, y, 4.6 * s, 3.3 * s, '#f2a6b3') + ell(x - 1.6 * s, y, 0.85 * s, 1.3 * s, '#a94a5e') + ell(x + 1.6 * s, y, 0.85 * s, 1.3 * s, '#a94a5e');
   let uid = 0;
+  /* 换皮（2026-12-29，百变小咪借这套动画用）：页面在加载本文件之前放 window.GongzhuEmoXTheme = (画笔) => ({ … })，下面几处带猪的地方就换成它给的；拱猪页面没有，一律照旧。
+   *   muzzle(x, y, s) 奶茶杯上的鼻子；pinchIcon(hand) 捏脸图标；pilot(o, HEART) 飞碟里坐的那只（64 格，原来是 translate(4.2 1.2) scale(.87) 那一组）；
+   *   mask 飞碟扔下来贴在机器人脸上的（原来猪耳朵 + 猪鼻子）；fig(put) 压轴烟花拼的那张脸；names / reply 改名字和回话 */
+  const TH = (typeof root.GongzhuEmoXTheme === 'function' && root.GongzhuEmoXTheme({ circ, ell, pth, stk, rect, g, eye, blush, INK, CREAM, N, raw: (body, vb) => '<svg viewBox="' + (vb || '0 0 64 64') + '" width="100%" height="100%" overflow="visible" aria-hidden="true">' + body + '</svg>' })) || {};
 
   // 奶茶：透明杯、珍珠、红吸管，杯身上一张小猪脸。liq = 奶茶那一层（喝的时候往下降），水面以下才有珍珠
   // 吸管一直插到杯底（12-24 用户：杯子是透明的，杯里没有吸管，奶茶怎么吸上来的？）：奶茶是半透的，泡着的那截隔着奶茶看得见，喝下去就露出来。inX = 杯里那截在高 y 处的 x，和杯盖外面那截在一条线上；d = 吸管歪向哪边
@@ -58,7 +62,7 @@
       pth(CUP, '#fbeeda') + '<g clip-path="url(#' + id + ')">' + dip('#c93f38', 5.4) + dip('#e8736a', 1.6) + g('gzx-liq', pth('M14 28.5q9 3 18 0t18 0V62H14Z', '#c97f3d', ' opacity=".7"')) + pearl + '</g>' +
       pth('M15.6 20.6C16.4 14.6 23 11.6 32 11.6s15.6 3 16.4 9Z', '#f0dfc6') + stk('M20.4 18.4c1.2-2.6 4-4 7.2-4.5', '#fffaf0', 1.8) + rect(13.6, 19.6, 36.8, 5, 2.5, '#c93f38') + stk('M22 28.6l-1.1 0 1.9 20', '#fff', 1.8, ' opacity=".75"') +
       (o && o.straw === 0 ? '' : stk('M36.6 19.4 38.4 12.8', '#c93f38', 5.4) + stk('M37.2 17.4 38.4 12.8', '#e8736a', 1.6)) +
-      eye(26, 36, 2.3) + eye(38, 36, 2.3) + (mad ? stk('M22.8 31.8l5 1.8M41.2 31.8l-5 1.8', INK, 1.9) : blush(22.8, 40.6) + blush(41.2, 40.6)) + snout(32, 41, 1);
+      eye(26, 36, 2.3) + eye(38, 36, 2.3) + (mad ? stk('M22.8 31.8l5 1.8M41.2 31.8l-5 1.8', INK, 1.9) : blush(22.8, 40.6) + blush(41.2, 40.6)) + (TH.muzzle || snout)(32, 41, 1);
   }
   // 烟花：红纸筒、金箍、尖帽子，竖着的（飞的时候按方向转）
   function rocket() {
@@ -95,10 +99,11 @@
   // 心：飞碟偷走的那颗
   const HEART = pth('M16 28C6 21 1.6 15.6 1.6 9.6 1.6 4.8 5 1.6 9.2 1.6 12.2 1.6 14.8 3.2 16 6 17.2 3.2 19.8 1.6 22.8 1.6 27 1.6 30.4 4.8 30.4 9.6 30.4 15.6 26 21 16 28Z', '#e8455f', ' stroke="#b5304a" stroke-width="1.6" stroke-linejoin="round"') + stk('M6.4 9.6C6.6 7.6 7.8 6.4 9.6 6.2', '#ffc2cc', 2.2);
   // 飞碟：玻璃罩里坐着一只小猪
+  const pigPilot = (o, mad) => '<g transform="translate(4.2 1.2) scale(.87)">' + pth('M24.6 16.4C22.8 13.4 23.6 10.6 25.4 10.2 27.8 10.4 29.4 12 30 13.6Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.2"') + pth('M39.4 16.4c1.8-3 1-5.8-.8-6.2-2.4.2-4 1.8-4.6 3.4Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.2"') +
+      circ(32, 22, 9.4, SKIN, ' stroke="' + SLINE + '" stroke-width="1.3"') + (o && o.love ? g('gzx-e0', eye(28, 20.4, 1.7) + eye(36, 20.4, 1.7)) + g('gzx-e1', [27.4, 36.6].map((x) => '<g transform="translate(' + (x - 3.5) + ' 17) scale(.22)">' + HEART + '</g>').join('') + ell(24.6, 25, 1.9, 1.3, '#ee7f92') + ell(39.4, 25, 1.9, 1.3, '#ee7f92'), ' opacity="0"') : eye(28, 20.4, 1.7) + eye(36, 20.4, 1.7)) + (mad ? stk('M25.4 16.8l4 1.6M38.6 16.8l-4 1.6', INK, 1.5) : '') + ell(32, 25, 4, 2.9, '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1"') + ell(30.6, 25, 0.8, 1.2, '#a94a5e') + ell(33.4, 25, 0.8, 1.2, '#a94a5e') + '</g>';
   const ufo = (o) => {
     const mad = o && o.mad, top = mad ? '#8a86b8' : '#86a9c9', low = mad ? '#5c5788' : '#557a9e';
-    return pth('M17 29C17 15.6 23.4 8 32 8s15 7.6 15 21Z', '#cfeaf2', ' stroke="#8dbccb" stroke-width="1.6"') + '<g transform="translate(4.2 1.2) scale(.87)">' + pth('M24.6 16.4C22.8 13.4 23.6 10.6 25.4 10.2 27.8 10.4 29.4 12 30 13.6Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.2"') + pth('M39.4 16.4c1.8-3 1-5.8-.8-6.2-2.4.2-4 1.8-4.6 3.4Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.2"') +
-      circ(32, 22, 9.4, SKIN, ' stroke="' + SLINE + '" stroke-width="1.3"') + (o && o.love ? g('gzx-e0', eye(28, 20.4, 1.7) + eye(36, 20.4, 1.7)) + g('gzx-e1', [27.4, 36.6].map((x) => '<g transform="translate(' + (x - 3.5) + ' 17) scale(.22)">' + HEART + '</g>').join('') + ell(24.6, 25, 1.9, 1.3, '#ee7f92') + ell(39.4, 25, 1.9, 1.3, '#ee7f92'), ' opacity="0"') : eye(28, 20.4, 1.7) + eye(36, 20.4, 1.7)) + (mad ? stk('M25.4 16.8l4 1.6M38.6 16.8l-4 1.6', INK, 1.5) : '') + ell(32, 25, 4, 2.9, '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1"') + ell(30.6, 25, 0.8, 1.2, '#a94a5e') + ell(33.4, 25, 0.8, 1.2, '#a94a5e') + '</g>' + stk('M21.4 22c.2-4 1.6-7 3-8.6', '#fff', 1.8) +
+    return pth('M17 29C17 15.6 23.4 8 32 8s15 7.6 15 21Z', '#cfeaf2', ' stroke="#8dbccb" stroke-width="1.6"') + (TH.pilot ? TH.pilot(o, HEART) : pigPilot(o, mad)) + stk('M21.4 22c.2-4 1.6-7 3-8.6', '#fff', 1.8) +
       ell(32, 39.6, 12, 4.4, '#f7d24f', ' stroke="#d9a02c" stroke-width="1.3"') + ell(32, 33.6, 28, 8.4, low) + pth('M4 32.6C5.4 28.4 17 25.4 32 25.4s26.6 3 28 7.2c-3 2.6-14 4.6-28 4.6S7 35.2 4 32.6Z', top) + stk('M11 30.4c4-1.7 9-2.6 14-2.9', '#fff', 1.6, ' opacity=".7"') +
       g('gzx-lamp', [[9.6, 35], [20.4, 37.8], [32, 38.6], [43.6, 37.8], [54.4, 35]].map(([x, y], i) => circ(x, y, 2.3, i % 2 ? '#f0857a' : '#ffe48a')).join(''));
   };
@@ -120,7 +125,7 @@
   const TUBE_F = pth('M6 13V67.5A26 7.6 0 0 0 58 67.5V13A26 7.6 0 0 1 6 13Z', '#dc4433') + [35, 53].map((y) => pth('M6 ' + y + 'Q34 ' + (y + 6) + ' 58 ' + (y - 13) + 'V' + (y - 4.4) + 'Q34 ' + (y + 14.6) + ' 6 ' + (y + 8.6) + 'Z', '#fff0d6')).join('') + pth('M6 61A26 7.6 0 0 0 58 61V67.5A26 7.6 0 0 1 6 67.5Z', '#ffd35c', gl) +
     pth('M4.4 12V17.6A27.6 8.2 0 0 0 59.6 17.6V12A27.6 8.2 0 0 1 4.4 12Z', '#f6c246', gl) + pth('M4.4 12A27.6 8.2 0 0 0 59.6 12H55.6A23.6 5.8 0 0 1 8.4 12Z', '#ffe08a') + pth('M46.5 19.4V73.8A26 7.6 0 0 0 58 67.5V18.6Q59.6 18 59.6 17.6V12.4A27.6 8.2 0 0 1 46.5 19.1Z', '#5a1c10', ' opacity=".16"') + pth('M6 18.6V67.5A26 7.6 0 0 0 58 67.5V18.6', 'none', ' stroke="#9d2c26" stroke-width="1.6" stroke-linejoin="round"');
   const TUBE = ell(32, 12, 27.6, 8.2, '#ffe08a', gl) + ell(32, 12, 23.6, 5.8, '#4a1714') + pth('M8.4 12A23.6 5.8 0 0 1 55.6 12Q55 9.6 32 9.6T8.4 12Z', '#8c3029') + TUBE_F;
-  const DRAW = { tea: () => tea(), pinch: pinchIcon, ufo: ufoIcon, fire: fireIcon, koi: () => '<g transform="rotate(-24 32 32)">' + koi() + '</g>', skate: skateIcon, plug: plugIcon };
+  const DRAW = { tea: () => tea(), pinch: TH.pinchIcon ? () => TH.pinchIcon(hand) : pinchIcon, ufo: ufoIcon, fire: fireIcon, koi: () => '<g transform="rotate(-24 32 32)">' + koi() + '</g>', skate: skateIcon, plug: plugIcon };
   const DRAWX = {};   // 机器人面板里想换个样子的放这里（kind → 画法），现在没有
 
   /* ───── 动画里才用的图 ───── */
@@ -378,7 +383,7 @@
       h.sfx('pufo', FLY);
     }
     // 猪耳朵、猪鼻子：直接照机器人的脸画（同一套 64 格坐标），耳朵长在脑袋两角上，鼻子盖住嘴、露着眼睛（12-24 用户：原来鼻子把整张脸都挡住了、耳朵飘在外头，「希望位置恰到好处」）
-    const PIGMASK = raw([1, -1].map((m) => '<g transform="translate(32 3.5) scale(' + m + ' 1) translate(-32 0)">' + pth('M13.6 24.6C8.2 19.6 6.6 11 9.4 5 16.2 5.4 22.8 9.8 25.4 16.6Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.7" stroke-linejoin="round"') + pth('M14.8 20.4C11.8 16.6 11 12.4 11.8 9 15.8 9.8 19.6 12.4 21.6 15.8Z', '#d97f93') + '</g>').join('') +
+    const PIGMASK = TH.mask || raw([1, -1].map((m) => '<g transform="translate(32 3.5) scale(' + m + ' 1) translate(-32 0)">' + pth('M13.6 24.6C8.2 19.6 6.6 11 9.4 5 16.2 5.4 22.8 9.8 25.4 16.6Z', '#ef9fb0', ' stroke="' + SLINE + '" stroke-width="1.7" stroke-linejoin="round"') + pth('M14.8 20.4C11.8 16.6 11 12.4 11.8 9 15.8 9.8 19.6 12.4 21.6 15.8Z', '#d97f93') + '</g>').join('') +
       ell(32, 44.1, 8.8, 6.2, '#f2a6b6', ' stroke="' + SLINE + '" stroke-width="1.7"') + ell(28.9, 44.1, 1.6, 2.6, '#a94a5e') + ell(35.1, 44.1, 1.6, 2.6, '#a94a5e'));
     function ufoX(x) {   // 整个吸进去，飞碟里一阵乱晃，扔下来的时候多了猪耳朵和猪鼻子，甩掉才算完
       const { c, k, av, a } = x, P = ufoAt(x), { W, H, y } = P, D = 4500, belly = P.low - c.y;
@@ -462,7 +467,7 @@
     const botShell = (t0, c, k) => pigShell(t0, c, k, BOTFIG);
     function pigShell(t0, c, k, fig) {
       const S = c.r * 2 * 1.9 / 120, X = (u) => c.x + (u - 60) * S, Y = (v) => c.y - 6 * S + (v - 60) * S, G = [], put = (u, v, col, w) => G.push({ x: X(u + rnd(-0.9, 0.9)), y: Y(v + rnd(-0.9, 0.9)), col, w: w * k * rnd(0.8, 1.15), dl: rnd(0, 0.07), ph: rnd(0, 6), fq: rnd(9, 15), end: rnd(1.42, 1.8), dr: rnd(0.7, 1.2) });
-      const x0 = c.x, y0 = c.y - c.r * 0.2; (fig || PIGFIG)(put);
+      const x0 = c.x, y0 = c.y - c.r * 0.2; (fig || TH.fig || PIGFIG)(put);
       const pos = (p, t) => {
         const f = Math.max(0, Math.min(1, (t - p.dl) / 0.42)), e = 1 - Math.pow(1 - f, 3.4), s = 1 + 0.07 * Math.sin(Math.min(1, f) * Math.PI), d = Math.max(0, t - 1.12);
         return [x0 + (p.x - x0) * e * s, y0 + (p.y - y0) * e * s + p.dr * c.r * 2.6 * d * d];
@@ -685,7 +690,7 @@
     }
     function play(prop, o) {
       const c = o.c, k0 = prop + (o.bot ? 'x' : ''), kind = RUN[k0] ? k0 : RUN[prop] ? prop : prop + 'x', max = o.big || 1.1;
-      const q = o.av.querySelector('.gz-av-face > svg, .gzsh-face > svg'), id = faceId(q), one = /^bot-eye/.test(id || ''), m = FACE[one ? 'eye' : o.bot && !o.av.querySelector('[data-v]') ? 'bot' : id] || FACE.bot, R = (q && q.getBoundingClientRect().width / 2) || c.r * 0.94;
+      const q = o.av.querySelector('.gz-av-face > svg, .gzsh-face > svg, .zm-av-face > svg'), id = faceId(q), one = /^bot-eye/.test(id || ''), m = FACE[one ? 'eye' : o.bot && !o.av.querySelector('[data-v]') ? 'bot' : id] || FACE.bot, R = (q && q.getBoundingClientRect().width / 2) || c.r * 0.94;
       c.f = { r: R, one, mx: m[0], ey: m[1], cy: m[2], cx: m[3], my: m[4], s: m[5], ox: m[6] || m[0], x: (u) => c.x + (u - 32) / 32 * R, y: (u) => c.y + (u - 32) / 32 * R };
       RUN[kind]({ a: o.a, c, av: o.av, bot: o.bot, big: max, k: Math.max(0.75, Math.min(max, c.r / 26)), d2: c.x > innerWidth / 2 ? -1 : 1 });
       return Math.max(0, CD_LEN[kind][0] - FLY - 1000);   // 机器人等自己这一出演完了再回话
@@ -693,5 +698,7 @@
     return { play };
   }
 
+  if (TH.names) Object.assign(NAMES, TH.names);
+  if (TH.reply) Object.assign(REPLY, TH.reply);
   root.GongzhuEmoX = { KEYS, SETS, ONE, ALL, SHELF, NAMES, REPLY, CD_LEN, DRAW, DRAWX, create, __art: { hand, ufo, board, SHADES, STRIP, PLUG, TUBE, TUBE_F, HEART, SOOT, FACE } };
 })(window);

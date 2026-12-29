@@ -5,8 +5,8 @@
  * 思源宋体截成只含游戏用字（scripts/zhamao-fonts.py，加了新字要重跑；tests/zhamao-fonts.test.js 查漏字）+ Gelasio 数字（Georgia 的开源替身）。
  * 放在每个字体列表最前面，苹果 / 安卓 / 电脑一个样；页面在字体到之前不显示游戏（index.html 开头），最多等 3 秒再退回系统字体。
  * 玩家自己打的字（昵称、聊天）里不在字表的字，逐字退回后面的系统宋体 / 思源宋体 CDN */
-@font-face { font-family: 'ZM Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-400.woff2?v=bc483c141e') format('woff2'); }
-@font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=bd8ad136f0') format('woff2'); }
+@font-face { font-family: 'ZM Serif'; font-weight: 400; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-400.woff2?v=df0cdb960b') format('woff2'); }
+@font-face { font-family: 'ZM Serif'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-serif-700.woff2?v=12d5a7c422') format('woff2'); }
 @font-face { font-family: 'ZM Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
 
 /* 量屏幕高一律写 var(--svh, 1vh)，别直接写 svh / dvh（2026-12-26 刁钻测试）：2022 年 11 月以前的浏览器（安卓 Chrome 108、iOS 15.4 之前，UC、QQ、百度浏览器照 Can I Use 也是）不认，
@@ -1081,6 +1081,26 @@ body.zm-fullscreen, .zm-app *:not(input):not(textarea) { -webkit-user-select: no
 .zm-app [data-prop="spray"] { background: #e1eef8; }
 .zm-app [data-prop="paw"] { background: #fcf1d2; }
 .zm-app [data-prop="boom"] { background: #ece8e2; }
+/* 照拱猪搬来的几样（2026-12-29，?zmemx=b 预览）：献花、锤子免费，后四样商店里买；放得下 8 样以上就排成四个一排（320 宽也放得下） */
+.zm-app [data-prop="flower"] { background: #fde6e4; }
+.zm-app [data-prop="hammer"] { background: #f7e3d3; }
+.zm-app [data-prop="tea"] { background: #f4e7d4; }
+.zm-app [data-prop="pinch"] { background: #fde4cf; }
+.zm-app [data-prop="fire"] { background: #fbe0dc; }
+.zm-app [data-prop="ufo"] { background: #e2edf5; }
+.zm-app .gz-sp-props:has(> button:nth-child(7)) { grid-template-columns: repeat(4, 64px); gap: 6px; }
+/* 冷却画在面板里（照拱猪 gongzhu.css 那段；只有 ?zmemx=b 才开）：动画没播完，图标灰着、像钟表一样顺时针转回彩色，转满才能再扔 */
+.zm-app .is-cd .gz-sp-ic { position: relative; }
+.zm-app .is-cd .gz-sp-props button, .zm-app .is-cd .gz-sp-lines button { cursor: default; }
+.zm-app .gz-social-pop.is-cd .gz-sp-props button:hover, .zm-app .gz-social-pop.is-cd .gz-sp-props button:active { transform: none; }
+.zm-app .is-cd .gz-sp-ic > svg { filter: grayscale(1); opacity: 0.32; }
+.zm-app .is-cd .gz-sp-lb { opacity: 0.5; }
+.zm-app .gz-sp-ic > svg, .zm-app .gz-sp-lb { transition: opacity 0.18s; }
+.zm-app .gz-cd-top { position: absolute; inset: 0; -webkit-mask: conic-gradient(#000 calc(var(--cd) * 360deg), transparent 0); mask: conic-gradient(#000 calc(var(--cd) * 360deg), transparent 0); }
+.zm-app .is-cd-ok .gz-cd-top { display: none; }
+.zm-app .is-cd-ok .gz-sp-ic { animation: zm-cd-ok 0.32s ease-out; }
+@keyframes zm-cd-ok { 40% { transform: scale(1.14); } }
+.zm-app .is-cd .gz-sp-lines { -webkit-mask: linear-gradient(90deg, #000 calc(var(--cd) * 100%), rgba(0, 0, 0, 0.32) 0); mask: linear-gradient(90deg, #000 calc(var(--cd) * 100%), rgba(0, 0, 0, 0.32) 0); }
 .zm-app .gz-sp-props .gz-sp-lb { font-size: 13px; font-weight: 700; color: var(--zm-ink); letter-spacing: 0.04em; }
 .zm-app .gz-sp-props .gz-sp-sub { display: none; }   /* 2026-11-14 用户：互动只留第一行（投喂 / 逗你玩…），小鱼干 / 毛线球这种第二行不要；长按 / 悬停的说明照旧 */
 .zm-app .gz-sp-foot { border-top-color: rgba(29, 27, 24, 0.08); }

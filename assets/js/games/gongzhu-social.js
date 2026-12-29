@@ -342,7 +342,12 @@
    *   sfx(name, delayMs) 播音效
    *   reduce()           减少动画 */
   /* host.kit（可选，别的游戏用，例如百变小咪 zhamao-social.js）：换一套道具 / 台词 / 落地效果。缺省 = 拱猪这一套。
-   *   { keys, names, lines, reply, art, spin, landPoint(k, ctx), land(helpers) → { key: (el, ctx) => … }, prefKey } */
+   *   { keys, names, lines, reply, art, spin, landPoint(k, ctx), land(helpers) → { key: (el, ctx) => … }, prefKey }
+   * 下面这些也可选（2026-12-29 百变小咪借拱猪的商店互动；不给 = 和以前一样）：
+   *   keysFor(l, host)  这一刻面板里放哪几样（例如联机服务器还不认的先不放）
+   *   borrow            直接借拱猪这边的几样（名字照 PROP_KEYS / 送羊那些），画、落点、落地都用拱猪的
+   *   emx / gear(host) / all   商店互动：emx = gongzhu-emx.js 那套（GongzhuEmoX），gear 给出 { has, badge, open } 才出现；all = 合成一页时的顺序
+   *   cd / cdLen        冷却画在面板里（转一圈才能再扔），cdLen = 自己那几样的动画时长 */
   function create(host) {
     const kit = host.kit || null;
     const KEYS = kit ? kit.keys : PROP_KEYS, NAMES = kit ? kit.names : PROP_NAMES, SAY = kit ? kit.lines : LINES;
@@ -359,18 +364,18 @@
     const emo2 = () => (EMO2_Q === '0' ? null : sheepSet() || EMO2_SETS[EMO2_Q] || ((EMO2_ONLINE || (host.autoBots && host.autoBots())) ? EMO2_SETS.a : null));
     // 机器人那套只给真正的 AI 座位（联机里托管 / 掉线的真人还是真人那套）
     const aiSeat = (l) => (host.isAi ? host.isAi(l) : host.isBot && host.isBot(l));
-    const keysFor = (l) => { const e = emo2(); return e ? (aiSeat(l) ? e.bot : e.human) : KEYS; };
+    const keysFor = (l) => { if (kit && kit.keysFor) return kit.keysFor(l, host); const e = emo2(); return e ? (aiSeat(l) ? e.bot : e.human) : KEYS; };
     // 几套动画随机播一套（见 EMO3_N）；联机靠服务器原样转发 v，各家播同一套
     const EMO3 = !kit && new URLSearchParams(location.search).get('gzemo3') !== '0';   // 2026-12-17 用户同意上线，设为默认；?gzemo3=0 回旧版
     const EMO3_ONLINE = true;   // 2026-12-17 服务器 zircon-urge#22 已部署：联机也用多套
     const emo3 = () => EMO3 && (EMO3_ONLINE || !!(host.autoBots && host.autoBots()));
-    const emx = kit ? null : EMX, isEmx = (prop) => !!emx && emx.KEYS.includes(prop);
+    const emx = kit ? kit.emx || null : EMX, isEmx = (prop) => !!emx && emx.KEYS.includes(prop);
     let emxAct = null, emxPage = 0;   // 动画等用到的时候再建；面板停在哪一页
     const picOf = (k, bot) => (bot && isEmx(k) && PIC[k + 'x']) || PIC[k];
     // 珍藏那一页要商店在（价钱、有没有、是不是会员都问 gongzhu-shop-pv.js）；联机等服务器放行
-    const emxGear = () => (emx && window.__gzShop && window.__gzShop.emo && (EMX_ONLINE || (host.autoBots && host.autoBots())) ? window.__gzShop.emo : null);
+    const emxGear = () => (kit ? (emx && kit.gear && kit.gear(host)) || null : emx && window.__gzShop && window.__gzShop.emo && (EMX_ONLINE || (host.autoBots && host.autoBots())) ? window.__gzShop.emo : null);
     // 合成一套（gongzhu-emx.js 的 ONE / ALL）：一页放完，对谁都是同样这些、同样的位置
-    const one = () => (emx && emx.ONE && emxGear() ? emx.ALL : null);
+    const one = () => (kit ? (kit.all && emxGear() ? kit.all : null) : emx && emx.ONE && emxGear() ? emx.ALL : null);
     const rough = (l, prop) => (one() && !isEmx(prop) ? prop === 'pig' : aiSeat(l));   // 送猪 / 送羊用不用闹腾那版：合成一套以后对谁都一样，送猪用闹腾的、送羊用温和的
     const pagesHtml = () => '<div class="gz-sp-pages" role="tablist">' + [T('social.pgFree', '常用'), T('social.pgMine', '珍藏')].map((t, i) => '<button type="button" role="tab" data-pg="' + i + '" aria-selected="' + (i === emxPage) + '">' + t + '</button>').join('') + '</div>';
     const kindOf = (prop, to) => isEmx(prop) ? (aiSeat(to) ? prop + 'x' : prop) : (prop === 'pig' || prop === 'sheep') && EMO_B && emo2() && rough(to, prop) ? prop + 'x' : prop;
@@ -389,7 +394,7 @@
     host.root.appendChild(layer);
     let pop = null, popFor = null;
     let lastSend = -1e9;   // 冷却一律用 performance.now()：手机自动对时把时间往回拨，用 Date.now() 会一直锁到时间追上来（2026-12-26 刁钻测试第六轮）
-    const CD = !kit && new URLSearchParams(location.search).get('gzcd') !== '0';   // 见 CD_LEN
+    const CD = kit ? !!kit.cd : new URLSearchParams(location.search).get('gzcd') !== '0';   // 见 CD_LEN
     let cdFrom = -1e9, cdUntil = -1e9;   // 道具从什么时候锁到什么时候
     let gen = 0;            // clear() 作废还在排队的回应 / 延时
     const bubbles = new Map();
@@ -451,7 +456,7 @@
     function cdStart(ev) {
       lastSend = performance.now();
       if (!CD) return;
-      const kind = ev.kind === 'prop' && !reduce() ? kindOf(ev.prop, ev.to) : '', len = CD_LEN[kind] || [kind ? 3000 : 0];
+      const kind = ev.kind === 'prop' && !reduce() ? kindOf(ev.prop, ev.to) : '', len = (kit && kit.cdLen && kit.cdLen[kind]) || CD_LEN[kind] || [kind ? 3000 : 0];
       const anim = kind ? (len[variantOf(ev, kind)] || len[0]) + 150 : 0;   // 多留 150：慢一点的手机上最后一点余味也散完
       if (ev.kind === 'prop' || lastSend >= cdUntil) cdFrom = lastSend;   // 动画没完时说了一句：道具那圈接着原来的转，不从头来
       cdUntil = Math.max(cdUntil, lastSend + Math.max(CD_MIN, anim));
@@ -525,10 +530,11 @@
         box.innerHTML = (all || (n ? emx.SETS[bot ? 'bot' : 'me'] : keysFor(l))).map(cell).join('');   // 珍藏也分对真人、对机器人两套
         p.querySelectorAll('[data-pg]').forEach((b) => b.setAttribute('aria-selected', String(+b.dataset.pg === n)));
         bind(); cdPaint(p);
+        if (host.painted) host.painted(p);   // 游戏自己要改格子上的字（百变小咪：投喂 / 逗你玩…）：换页、买完重画后再改一遍
         const nb = fresh && box.querySelector('[data-prop="' + fresh + '"]'); if (nb) nb.classList.add('is-new');
       }
       // 还没有的：弹商店那张购买窗（2026-12-25 用户：参考商店里的效果），面板留在底下；买完回到面板，新的那样跳一下
-      const sell = (k) => G.open(k, { bot, face: (av.querySelector('.gz-av-face svg') || {}).outerHTML, done: (ok) => { if (pop === p) { if (ok === 'vip') closePop(); else if (ok) page(emxPage, k); } } });
+      const sell = (k) => G.open(k, { bot, face: (av.querySelector('.gz-av-face svg, .zm-av-face svg') || {}).outerHTML, done: (ok) => { if (pop === p) { if (ok === 'vip') closePop(); else if (ok) page(emxPage, k); } } });
       if (G) {
         p.querySelectorAll('[data-pg]').forEach((b) => b.addEventListener('click', () => { if (+b.dataset.pg !== emxPage) page(+b.dataset.pg); }));
         page(emxPage);
@@ -719,7 +725,8 @@
       const vi = variantOf(ev, pigB && ctx.brute ? 'pigx' : ev.prop), alt = !pigB && vi ? (VAR3[ev.prop] || [])[vi - 1] : null;
       if (pigB) { ctx.S = Math.round(Math.max(46, Math.min(66, c.r * 2 * 1.45))); pigPath(ctx); if (vi) PIG3[ctx.brute ? 'x' : 'g'][vi - 1](ctx); }
       if (ev.prop === 'hammer') S = ctx.S = Math.round(S * (alt && alt.big ? 1.55 : 1.3));
-      const end = pigB ? { x: ctx.sx, y: ctx.y } : alt && alt.end ? alt.end(ctx) : (kit && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
+      const own = kit && !(kit.borrow || []).includes(ev.prop);   // 别的游戏自己那几样（借来的照拱猪）
+      const end = pigB ? { x: ctx.sx, y: ctx.y } : alt && alt.end ? alt.end(ctx) : (own && kit.landPoint ? kit.landPoint : landPoint)(ev.prop, ctx);
       const el = mk('gz-sp-flyer', pigB ? pigFlyer() : (PROP_B && FLY_ART[ev.prop]) || PIC[ev.prop]);
       if (pigB) { el.classList.add('is-pig', 'is-trot', 'is-fast'); el.style.width = el.style.height = ctx.S + 'px'; return pigFly(ev, el, a, ctx); }
       el.style.width = el.style.height = S + 'px';
@@ -738,7 +745,7 @@
         const t = i / N, u = 1 - t;
         const x = u * u * a.x + 2 * u * t * cx + t * t * end.x, y = u * u * a.y + 2 * u * t * cy + t * t * end.y;
         const s = 0.55 + 0.33 * Math.sin(Math.PI * t) + 0.45 * t;
-        frames.push({ transform: at(x, y, S, S, ' rotate(' + (((kit ? kit.spin : SPIN)[ev.prop] || 0) * t).toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')') });
+        frames.push({ transform: at(x, y, S, S, ' rotate(' + (((own ? kit.spin : SPIN)[ev.prop] || 0) * t).toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')') });
       }
       host.sfx('whoosh');
       const FLY = 640;
@@ -1552,7 +1559,7 @@
       later(500, () => drips(c.x + c.r * 0.3, c.y + c.r * 0.35, '#f5d98a', k * 0.8));
     };
     // 别的游戏的落地效果用这些小零件拼（kit.land(helpers)）
-    const LANDS = kit ? kit.land({ mk, at, done, later, rnd, pick, center, particles, hearts, shake, jump, wobble, tint, glow, arcs, sparks, steam, drips, settle, HEART }) : LAND;
+    const LANDS = kit ? Object.assign({}, ...(kit.borrow || []).map((k) => ({ [k]: LAND[k] })), kit.land({ mk, at, done, later, rnd, pick, center, particles, hearts, shake, jump, wobble, tint, glow, arcs, sparks, steam, drips, settle, HEART })) : LAND;
 
     function clear() {
       gen++;

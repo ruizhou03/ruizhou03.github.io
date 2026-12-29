@@ -147,5 +147,33 @@
     };
   }
 
-  window.ZhamaoSocialKit = { keys: KEYS, names: NAMES, lines: LINES, reply: REPLY, art: ART, spin: SPIN, landPoint, land, prefKey: 'zm.social.v1' };
+  /* 照拱猪搬互动（2026-12-29 用户：拱猪的表情互动也吸收过来，有的放进商店）。预览 ?zmemx=b（只管当前标签页，?zmemx=0 关），没开的和以前一模一样：
+   *   面板一页 4×3：免费 8 样 = 原来 6 样 + 借拱猪的献花、锤子；商店 4 样 = 奶茶 / 捏脸 / 烟花 / 飞碟（动画借 gongzhu-emx.js，猪换成猫见 zhamao-emx-theme.js）。
+   *   商店那 4 样只在内测设备、单机里出现（ZhamaoBeta.emo 管价钱、有没有、买）；联机服务器还不认新的几样，联机照旧 6 样。
+   *   冷却画在面板里：扔出去的动画播完之前，道具是灰的、像钟表一样转回来（拱猪 ?gzcd 那套） */
+  let EMXB = /[?&]zmemx=b\b/.test(location.search);
+  try { if (/[?&]zmemx=/.test(location.search)) sessionStorage.setItem('zmemx.pv', EMXB ? 'b' : ''); EMXB = sessionStorage.getItem('zmemx.pv') === 'b'; } catch (_) { /* 存不了就只看网址 */ }
+  const EMX = EMXB ? window.GongzhuEmoX || null : null;
+  const FREE = ['fish', 'paw', 'flower', 'yarn', 'catnip', 'spray', 'hammer', 'boom'];   // 好的在前、闹的在后，四个一排
+  const SHOP = ['tea', 'pinch', 'fire', 'ufo'];
+  const BORROW = EMXB ? ['flower', 'hammer'] : [];
+  if (EMXB) {
+    Object.assign(NAMES, { flower: T('prop.flower.name', '献花'), hammer: T('prop.hammer.name', '锤子') });
+    Object.assign(REPLY, { flower: [T('chat.reply.flower.1', '谢谢你的花！'), T('chat.reply.flower.2', '好香呀')], hammer: [T('chat.reply.hammer.1', '哎哟！'), T('chat.reply.hammer.2', '眼冒金星了……')] });
+    BORROW.forEach((k) => { ART[k] = GS.ART[k]; });
+    if (EMX) SHOP.forEach((k) => {
+      NAMES[k] = EMX.NAMES[k]; REPLY[k] = EMX.REPLY[k];
+      ART[k] = GS.sticker(EMX.DRAW[k]()); if (EMX.DRAWX[k]) ART[k + 'x'] = GS.sticker(EMX.DRAWX[k]());
+    });
+  }
+  const ALL = EMX ? FREE.concat(SHOP) : null;
+  // 动画从扔出去到画面干净多久（毫秒，含飞的 640）：冷却转一圈就这么长
+  const CD_LEN = { fish: [1900], yarn: [2300], catnip: [2300], spray: [2900], paw: [2100], boom: [2000] };
+  const solo = (host) => !!(host.autoBots && host.autoBots());
+  const ext = EMXB ? {
+    keysFor: (l, host) => (solo(host) ? FREE : KEYS),   // 联机：服务器认了献花 / 锤子再放开
+    borrow: BORROW, emx: EMX, all: ALL, cd: true, cdLen: CD_LEN,
+    gear: (host) => { const B = window.ZhamaoBeta; return solo(host) && B && B.on && B.emo ? B.emo : null; },
+  } : {};
+  window.ZhamaoSocialKit = Object.assign({ keys: KEYS, names: NAMES, lines: LINES, reply: REPLY, art: ART, spin: SPIN, landPoint, land, prefKey: 'zm.social.v1', emxPreview: EMXB, shopKeys: SHOP }, ext);
 })();

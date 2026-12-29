@@ -113,8 +113,8 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
 </script>
 
 <!-- 自带字体（2026-11-26）：游戏资产上的字统一用自己站上的思源宋体子集 + 数字字体（见 zhamao.css 顶上），和脚本同时开始下，进度条期间等它到位 -->
-<link rel="preload" href="/assets/fonts/zhamao/zm-serif-700.woff2?v=bd8ad136f0" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/zhamao/zm-serif-400.woff2?v=bc483c141e" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/zhamao/zm-serif-700.woff2?v=12d5a7c422" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/zhamao/zm-serif-400.woff2?v=df0cdb960b" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8" as="font" type="font/woff2" crossorigin>
 <!-- 字体断了浏览器不会自己再要，到刷新为止都是手机自带的字：补着要，最多 5 次、越隔越久，下好了当场换上（2026-12-26 拱猪刁钻测试第三十轮，两边一样） -->
 <script>
@@ -407,6 +407,8 @@ window.__zmLazyBrains = function () {
 <script src="/assets/js/games/zhamao-art.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/games-fx.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-fx.js?v={{ site.time | date: '%s' }}"></script>
+<!-- 商店互动（2026-12-29，预览 ?zmemx=b）：动画借拱猪的 gongzhu-emx.js，猪换成猫的那几处在 zhamao-emx-theme.js（要排在它前面），两个都要排在 gongzhu-social.js 前面 -->
+<script>(function () { var q = location.search, on = /[?&]zmemx=b\b/.test(q); try { if (!/[?&]zmemx=/.test(q)) on = sessionStorage.getItem('zmemx.pv') === 'b'; } catch (_) { /* */ } if (on) document.write('<script src="/assets/js/games/zhamao-emx-theme.js?v={{ site.time | date: '%s' }}"><\/script><script src="/assets/js/games/gongzhu-emx.js?v={{ site.time | date: '%s' }}"><\/script>'); })();</script>
 <script src="/assets/js/games/gongzhu-social.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games/zhamao-social.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/games-shell/qrcode.js?v={{ site.time | date: '%s' }}"></script>

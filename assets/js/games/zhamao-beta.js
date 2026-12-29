@@ -61,7 +61,7 @@
     // ── 本机账本 ──
     // 开局道具挑选状态（2026-11-28 用户加必有索要 / 跳过 / 抽底：和必有作废同一做法）
     const PICK0 = () => ({ counter: false, x2: false, role: null, nope: false, swap: false, favor: false, skip: false, bottom: false });
-    const D0 = () => ({ delta: 0, log: [], own: { felt: ['paper'], back: ['navy'], frame: ['none'], fx: ['none'] }, use: { felt: 'paper', back: 'navy', frame: 'none', fx: 'none' }, pick: PICK0(), day: null });
+    const D0 = () => ({ delta: 0, log: [], own: { felt: ['paper'], back: ['navy'], frame: ['none'], fx: ['none'] }, use: { felt: 'paper', back: 'navy', frame: 'none', fx: 'none' }, pick: PICK0(), day: null, emo: [] });
     // 存坏了的那几项换回默认的，不然整张开局单出不来（2026-12-26 刁钻测试第十九轮）
     const like = (a, b) => a == null || (b != null && typeof a === typeof b && Array.isArray(a) === Array.isArray(b));
     const mend = (z, x) => {
@@ -169,6 +169,39 @@
       fx: [['none', '无', 0], ['petals', '落樱', 30000], ['fish', '鱼群', 40000], ['sparks', '金粉', 50000]],
     };
     const CAT_NAME = { felt: '桌布', back: '牌背', frame: '头像框', fx: '出牌特效' };
+    /* 商店互动（2026-12-29，预览 ?zmemx=b，见 zhamao-social.js）：牌桌上点头像，面板最后一排是这 4 样，没买的右上角一枚金币，点了弹购买卡、买完接着扔。
+     * 价钱是推荐价、待用户定。先只记本机 + 走 action=beta（只认站长，和商店外观以前一样），服务器认了再改走 action=look */
+    const EMO_CAT = [['tea', '奶茶', 5000], ['pinch', '捏脸', 6000], ['fire', '烟花', 8000], ['ufo', '飞碟', 10000]];
+    const emoPrice = (k) => (EMO_CAT.find((x) => x[0] === k) || [0, 0, 0])[2];
+    const emo = {
+      has: (k) => !emoPrice(k) || d.emo.includes(k),
+      badge: () => '<span class="gz-sp-lk" aria-hidden="true">' + FISH() + '</span>',
+      open(k, o) {   // 购买卡：图 + 名字 + 价钱，「再想想 / 购买」；o.done(true) 买成了
+        const KIT = root.ZhamaoSocialKit, nm = (KIT && KIT.names[k]) || k, p = emoPrice(k), pic = (KIT && KIT.art[k]) || '';
+        const m = document.createElement('div');
+        m.className = 'zb-emo-cf';
+        m.innerHTML = '<div class="zb-cf"><div class="zb-cf-in" role="dialog" aria-label="购买' + nm + '"><i class="zb-emo-pic">' + pic + '</i><b>' + nm + '</b><small>互动 · 买了一直能用</small>' +
+          '<div class="zb-cf-btns"><button type="button" class="zb-btn" data-cf="no">再想想</button><button type="button" class="zb-btn is-red" data-cf="yes"' + (bal() < p ? ' disabled' : '') + '>购买 ' + FISH() + fmt(p) + '</button></div>' +
+          (bal() < p ? '<small class="zb-emo-short">金币不够</small>' : '') + '</div></div>';
+        document.body.appendChild(m);
+        const cf = m.firstChild;
+        requestAnimationFrame(() => cf.classList.add('is-on'));
+        const close = (ok) => { cf.classList.remove('is-on'); setTimeout(() => m.remove(), 200); if (o && o.done) o.done(ok); };
+        m.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const b = e.target.closest('[data-cf]');
+          if (!b) { if (e.target === cf) close(false); return; }
+          if (b.dataset.cf === 'no') { close(false); return; }
+          if (b.disabled || d.emo.includes(k)) return;
+          const why = '互动「' + nm + '」';
+          d.emo.push(k); d.log.unshift({ at: Date.now(), amt: -p, why }); d.log = d.log.slice(0, 60); save();
+          const back = () => { d.emo = d.emo.filter((x) => x !== k); const i = d.log.findIndex((x) => x.amt === -p && x.why === why); if (i >= 0) d.log.splice(i, 1); save(); paintBal(); if (W() && W().nudge) W().nudge(); };
+          if (W() && W().beta) W().beta(-p, why, 'emo-' + k + '-' + Date.now().toString(36)).catch(back); else back();
+          paintBal(); if (W() && W().nudge) W().nudge();
+          close(true);
+        });
+      },
+    };
     const BACK_FILL = { navy: '#2f4a6d', cinnabar: '#a63a2e', jade: '#2f5e4a', wisteria: '#6b4f8e', gilt: '#8a6a2a' };
     // 桌布（2026-11-27 用户：太素，看不出用起来多好看）：底色 + 一层纹样 + 四周一圈暗角；纹样都很淡，牌和字照样清楚
     const svgUrl = (x) => 'url("data:image/svg+xml,' + encodeURIComponent(x) + '")';
@@ -289,6 +322,9 @@
 .zb-cf.is-on{background:rgba(29,27,24,.45)}
 .zb-cf-in{width:min(80vw,300px);background:#f3eee3;border:1px solid #1d1b18;border-radius:14px;padding:20px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;transform:scale(.92);opacity:0;transition:transform .2s cubic-bezier(.2,.8,.25,1),opacity .2s}
 .zb-cf.is-on .zb-cf-in{transform:none;opacity:1}
+.zb-emo-cf{position:fixed;inset:0;z-index:var(--zmz-pop,300);font-family:'ZM Serif','Songti SC','Noto Serif SC',serif;color:#1d1b18}
+.zb-emo-pic{display:block;width:96px;height:96px}.zb-emo-pic svg{width:100%;height:100%;display:block}
+.zb-emo-cf .zb-btn svg{width:18px;height:18px}.zb-emo-short{color:#b4392c!important;margin-top:2px}
 .zb-cf-in .zb-pv{width:96px;height:96px}
 .zb-cf-in .zb-pv .zm-card{width:62px!important}
 .zb-cf-in .zb-pv.av{width:80px;height:80px}
@@ -1627,6 +1663,6 @@
       }
     }).observe(document.body, { childList: true, subtree: true });
 
-    root.ZhamaoBeta = { on: BETA, solo, onDeal, blockStart, pickCost, openShop, rewarded, bal, onlineWant, data: () => d };
+    root.ZhamaoBeta = { on: BETA, emo, emoCat: EMO_CAT, solo, onDeal, blockStart, pickCost, openShop, rewarded, bal, onlineWant, data: () => d };
   }
 })(window);

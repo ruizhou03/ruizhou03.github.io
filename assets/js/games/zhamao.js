@@ -8582,6 +8582,13 @@
     spray: [T('prop.spray.verb', '泼冷水'), T('prop.spray.name', '喷水壶'), T('prop.spray.tip', '对着 TA 噗噗喷水，TA 冻得直哆嗦')],
     paw: [T('prop.paw.verb', '夸夸'), T('prop.paw.name', '猫爪拍拍'), T('prop.paw.tip', '两只肉垫给 TA 拍手叫好')],
     boom: [T('prop.boom.verb', '吓一跳'), R.NAMES.boom, T('prop.boom.tip', '一只炸弹猫砸到 TA 头上「嘭」地炸开')],
+    // 照拱猪搬来的（?zmemx=b 预览，见 zhamao-social.js）：献花、锤子免费；后四样商店里买
+    flower: [T('prop.flower.verb', '送花'), T('prop.flower.name', '献花'), T('prop.flower.tip', '一束花砸进 TA 怀里，花瓣撒一地')],
+    hammer: [T('prop.hammer.verb', '敲一下'), T('prop.hammer.name', '锤子'), T('prop.hammer.tip', '小锤子抡两下敲 TA 脑门，敲出个包')],
+    tea: [T('prop.tea.verb', '请你喝'), T('prop.tea.name', '奶茶'), T('prop.tea.tip', '送 TA 一杯奶茶，TA 吸着珍珠脸红扑扑')],
+    pinch: [T('prop.pinch.verb', '捏捏'), T('prop.pinch.name', '捏脸'), T('prop.pinch.tip', '两只手捏住 TA 的脸往外拉，一松手「啵」地弹回来')],
+    fire: [T('prop.fire.verb', '放烟花'), T('prop.fire.name', '烟花'), T('prop.fire.tip', '在 TA 头顶放一串烟花，最后一朵是猫头')],
+    ufo: [T('prop.ufo.verb', '偷心'), T('prop.ufo.name', '飞碟'), T('prop.ufo.tip', '飞碟光柱把 TA 托起来，偷走一颗心')],
   };
   function propLabels() {
     const p = els.app.querySelector('.gz-social-pop:not(.gz-sp-chat)');
@@ -8648,7 +8655,8 @@
   }
   function initSocial() {
     if (!window.GongzhuSocial || !window.ZhamaoSocialKit) return;
-    const SFX = { whoosh: 'whoosh', bubble: 'tick', pfish: 'ding', pyarn: 'thud', pcatnip: 'tick', pspray: 'untap', ppaw: 'tick', pboom: 'boom' };
+    const SFX = { whoosh: 'whoosh', bubble: 'tick', pfish: 'ding', pyarn: 'thud', pcatnip: 'tick', pspray: 'untap', ppaw: 'tick', pboom: 'boom',
+      pflower: 'ding', phammer: 'thud', ptea: 'ding', ppinch: 'tick', ppinchx: 'thud', pufo: 'ding', pufox: 'untap', pfire: 'boom', pfirex: 'boom' };   // 后面几样：照拱猪搬来的（?zmemx=b）
     social = GongzhuSocial.create({
       kit: ZhamaoSocialKit,
       root: els.app,
@@ -8695,6 +8703,7 @@
       sfx: (name, delay) => { if (SFX[name]) snd(SFX[name], delay); },
       reduce: () => fx.reduce(),
       popSide: (l) => (l === 0 ? 'above' : 'below'),
+      painted: () => propLabels(),   // 面板重画（买完商店互动那一下）后格子上的字换回「投喂 / 逗你玩…」
     });
     const layer = els.app.querySelector('.gz-social');
     if (layer) new MutationObserver(() => { if (!game || game.online || clock.seat < 0) return; if (veiled()) pauseClock(); else resumeClock(); }).observe(layer, { childList: true });
