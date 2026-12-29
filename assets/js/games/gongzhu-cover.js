@@ -71,6 +71,7 @@
       '限时': '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',
       '终点': '<path d="M6 21V4"/><path d="M6 4.5h12v8H6"/><path d="M10 4.5v8M14 4.5v8M6 8.5h12" stroke-width="1.2"/>',
       '明牌': '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',
+      '红桃': window.GZIC.p.hearts,
     };
     // 「对家组队」预览（?gzteam=b，gongzhu-team-pv.js）；没带开关时 A.team 是 null
     const TM = A.team, team = () => !!(TM && S.team);
@@ -162,7 +163,19 @@
       return '<div class="gz-seg gzc-seg gzc-expseg" role="group" aria-label="明牌">' +
         [['1', '明牌'], ['0', '不明牌']].map(([v, t]) => '<button type="button" data-ecexp="' + v + '" aria-pressed="' + (!!S.expose === (v === '1')) + '">' + t + '</button>').join('') + '</div>';
     }
+    // 红桃怎么算（2026-12-29 用户）：排法同明牌那一栏
+    function heartSegHtml() {
+      return '<div class="gz-seg gzc-seg gzc-expseg" role="group" aria-label="红桃">' +
+        A.RULE_UI.find((x) => x[0] === 'hearts')[2].map(([v, t]) => '<button type="button" data-echt="' + v + '" aria-pressed="' + (S.hearts === v) + '">' + t + '</button>').join('') + '</div>';
+    }
     function econEnd(b) {
+      if ('echt' in b.dataset) {
+        S.hearts = b.dataset.echt;
+        A.saveSettings();
+        const sg = b.closest('.gzc-expseg');
+        if (sg) sg.outerHTML = heartSegHtml();
+        return;
+      }
       if ('ecexp' in b.dataset) {
         S.expose = b.dataset.ecexp === '1';
         A.saveSettings();
@@ -408,7 +421,7 @@
     const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
-      (A.expB && E() ? row('明牌', expSegHtml()) : '') +
+      (A.expB && E() ? row('明牌', expSegHtml()) + row('红桃', heartSegHtml()) : '') +
       (HOME_B ? '' : '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>');   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
     /* ?gzres=a|b|c（2026-12-12 用户嫌开局单左下「继续」太素，预览）：
      * a 原位置 · 小票：米白卡底 + 金色内框（同联机「回到房间」卡），两行「继续 / 第 N 局 · 共 M 局」，左边一枚朱红圆播放钮
@@ -585,7 +598,7 @@
     cover.addEventListener('click', (e) => {
       if (onSeg(e)) return;
       const rm = e.target.closest('[data-room]');
-      const ee = e.target.closest('[data-ecn], [data-ecearly], [data-ecexp]');
+      const ee = e.target.closest('[data-ecn], [data-ecearly], [data-ecexp], [data-echt]');
       if (ee && E()) { econEnd(ee); return; }
       if (rm && E()) {
         const k = rm.dataset.room;

@@ -555,6 +555,9 @@
   // 玩法变体不开放（2026-12-07 用户定，只打基础玩法）：以前存过的变体一律作废，只留「终点」——单机开局、开联机房间都按基础玩法
   settings.rules = R.normalizeRules(HOME_B ? { end: (settings.rules || {}).end } : settings.rules);
   if (GZEXP && (GZEXP_NEW || typeof settings.expose !== 'boolean')) settings.expose = !GZEXP_NEW && !!(readJSON(ADV_KEY) || readJSON(SETTINGS_KEY));
+  /* 红桃怎么算（2026-12-29 用户：小红书读者提的通行算法做成选项，默认和教程仍按点数扣）：单机开局单、联机房间规则都能选。
+   * 另存一项 settings.hearts，不用 settings.rules.hearts：那里可能还留着 12-07 以前「玩法变体」里选过的，不能让老玩家不知不觉换了规则 */
+  if (settings.hearts !== 'classic') settings.hearts = 'face';
   if (GZEXP_NEW) { try { localStorage.removeItem(EXP_ASK_KEY); } catch (_) { /* 无所谓 */ } }
   delete settings.artFaces;   // 猪羊 ×2 的卡通牌面是游戏特色，不再给切换（老设置里存的「普通牌面」作废）
   /* 同一个浏览器开着两个窗口，各改各的设置：原来整份写回去，那边刚调的手牌大小、难度就没了（2026-12-26 刁钻测试第十四轮）。
@@ -594,8 +597,8 @@
   function newMatch() {
     try { settleOwed(); settleStale(); } catch (_) { /* 补不上不影响开局 */ }   // 对账还没回来就开新盘：先补，别被新盘盖掉
     // 规则在开盘时定下，中途改设置从下一盘起生效
-    // ?gzhome=b：玩法变体拿掉了——只认终点，其余一律标准（以前改过的变体不再带进来）
-    match = { rules: R.normalizeRules(HOME_B ? { end: settings.rules.end } : settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
+    // ?gzhome=b：玩法变体拿掉了——只认终点和红桃怎么算，其余一律标准（以前改过的变体不再带进来）
+    match = { rules: R.normalizeRules(HOME_B ? { end: settings.rules.end, hearts: settings.hearts } : settings.rules), totals: [0, 0, 0, 0], roundNo: 0, pigTaker: -1, seed: (Math.random() * 2 ** 31) | 0, round: null, exposing: [], last: null, over: false, bots: drawBots() };
     // ?gzecon=b 积分场：这一盘记下场次；余额不够这一场的门槛 → 换到够得着的最高一场（再来一盘时可能发生）
     const tm = teamOn(), ec = (!tm || TM.paid) && mePv && mePv.econ;
     if (ec) {
@@ -4834,7 +4837,7 @@
    *   12-07 换新弹窗时只换了单机，联机还是 11-23 那版 */
   // 两局之间能改的：限时、终点、明牌、玩法（2026-12-27 用户：房主改规则时玩法也要能换；老服务器没有 modeOk，不出这一行）
   const modeOk = () => !!(online && online.st && online.st.game && online.st.game.modeOk);
-  const VOTE_ROWS = (cfg) => ruleRows(cfg).filter(([k]) => k === 'turnSec' || k === 'end' || k === 'expose' || (k === 'mode' && modeOk()));
+  const VOTE_ROWS = (cfg) => ruleRows(cfg).filter(([k]) => k === 'turnSec' || k === 'end' || k === 'expose' || k === 'hearts' || (k === 'mode' && modeOk()));
   // 换成 team 这种玩法，各家（各队）现在是多少分：累计分不动，只有两个真人时自动坐成一队，和服务器 setRulesBetween 一样算
   function totalsAs(g, team) {
     if (!team) return g.totals;
@@ -4898,7 +4901,7 @@
           const body = { reset: false };
           if (draft.turnSec !== now.turnSec) body.turnSec = draft.turnSec;
           if (draft.team !== now.team) body.team = draft.team;
-          if (draft.rules.end !== g.rules.end || draft.rules.expose !== g.rules.expose) body.rules = GZEXP ? { end: draft.rules.end, expose: !!draft.rules.expose } : { end: draft.rules.end };
+          if (draft.rules.end !== g.rules.end || draft.rules.expose !== g.rules.expose || draft.rules.hearts !== g.rules.hearts) body.rules = Object.assign({ end: draft.rules.end, hearts: draft.rules.hearts }, GZEXP ? { expose: !!draft.rules.expose } : {});
           POP.wait(b, () => onlineAct('propose', body)).then((res) => { if (res && b.isConnected) closeDialog(); });
         });
         paint();
@@ -5166,6 +5169,10 @@
         '<path d="M32 50s8-14 18-14 18 14 18 14-8 14-18 14-18-14-18-14Z" fill="none" stroke="' + ink + '" stroke-width="5.5" stroke-linejoin="round"/>' +
         '<circle cx="50" cy="50" r="6.5" fill="' + ink + '"/>' +
         (on ? '' : '<path d="M28 84 72 16" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');
+    } else if (k === 'hearts') {
+      // 红桃：一颗大红心，里面写 ♥A 扣几分——两种算法差得最多的就是这张
+      s = '<path d="M50 88C20 66 7 50 7 33 7 19 17 10 29 10 39 10 46 15 50 24 54 15 61 10 71 10 83 10 93 19 93 33 93 50 80 66 50 88Z" fill="' + RED + '"/>' +
+        '<text x="50" y="54" text-anchor="middle" font-family="GZ Num, Georgia, serif" font-weight="700" font-size="34" style="font-variant-numeric:lining-nums" fill="' + CREAM + '">' + (cfg.rules.hearts === 'classic' ? '−50' : '−1') + '</text>';
     } else {
       // 终点（2026-12-26 用户：黑框奶白旗「有点丑」）：四面同一种飘着的红旗、木旗杆，和盘终插的那面一样；字写在旗上（12-16 用户），用自带的 GZ Num，各系统一样。
       // 写 1000 的旗面宽、旗杆靠左，另外两面窄一点；整面旗在牌正中（12-24 用户：图标要正）
@@ -5423,7 +5430,7 @@
   const RULE_UI = [
     ['spadeTwoFirst', '♠2 先出时', [[true, '第一张必须 ♠2'], [false, '随便出']]],
     ['leader', '每局谁先出', [['spade2', '有 ♠2 的人'], ['pig', '上局吃猪的人']]],
-    ['hearts', '红桃计分', [['face', '按牌面'], ['classic', '经典 A −50']]],
+    ['hearts', '红桃', [['face', '按点数'], ['classic', 'A −50']]],   // classic = 通行算法：A −50 K −40 Q −30 J −20，10–5 各 −10，4–2 为 0
     ['allHeartsPig', '全红时的猪', [['slam', '大满贯才变正'], ['hearts', '全红就变正'], ['manjuan', '猪羊满圈'], ['swap', '猪羊变色']]],
     ['doublerAlone', '单吃变压器', [[0, '不加分'], [50, '+50']]],
     ['expose', '明牌', [[true, '可以明牌'], [false, '不明牌']]],
@@ -9379,6 +9386,7 @@
     mode: window.GZIC.p.mode,
     rules: '<rect x="4" y="5" width="9" height="13" rx="1.6" transform="rotate(-10 8.5 11.5)"/><rect x="10" y="5.5" width="9" height="13" rx="1.6"/><path d="M14.5 10.2c.9-1.2 2.6-.4 2 .9l-2 2.2-2-2.2c-.6-1.3 1.1-2.1 2-.9Z" fill="currentColor" stroke="none"/>',
     pen: G.pen,
+    hearts: window.GZIC.p.hearts,
     expose: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.6 12s1.4-2.4 3.4-2.4 3.4 2.4 3.4 2.4-1.4 2.4-3.4 2.4-3.4-2.4-3.4-2.4Z"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',   // ?gzexp=b 明牌：一张牌上一只眼睛
   };
   // 空位那颗「+」：画出来的（原来是文字，字体里的加号偏低，不在圈正中）
@@ -9785,7 +9793,7 @@
    * 不搞全体同意：不同意就在这一页「退出房间」。 */
   // ?gzhome=b（2026-12-07 用户：玩法变体拿掉）：房间规则只剩限时和终点，其余按标准
   const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI)
-    .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '不明牌']]]] : []);   // ?gzexp=b：明牌也是房间规则，房主改
+    .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '不明牌']]]] : []).concat(HOME_B ? RULE_UI.filter(([k]) => k === 'hearts') : []);   // ?gzexp=b：明牌也是房间规则，房主改
   /* 组队（2026-12-26）：房间设置多一样 cfg.team，1 = 组队、0 = 各打各的（经典），最上面一行选玩法。其余几行两种玩法一样，
    * 只是组队的 −1000 / ±1000 看两队总分（用户 12-26：终点要和经典一样能选；底下的字精简成「−1000」，不再写「有人到 / 一队到」）。老服务器的房间没有这一项：不出「玩法」那一行，一切照旧 */
   const MODE_ROW = ['mode', '玩法', [[0, '经典'], [1, '组队']]];
@@ -9809,7 +9817,7 @@
     writeJSON(ROOMCFG_KEY, { turnSec: draft.turnSec | 0, team: draft.team ? 1 : 0, rules });
   }
   function myRoomCfg() {
-    const base = { rules: GZEXP ? Object.assign({}, settings.rules, { expose: !!settings.expose }) : settings.rules, turnSec: settings.turnSec | 0, team: teamOn() ? 1 : 0 };   // 主页面停在哪张玩法牌，开出来就是哪种
+    const base = { rules: Object.assign({}, settings.rules, HOME_B ? { hearts: settings.hearts } : {}, GZEXP ? { expose: !!settings.expose } : {}), turnSec: settings.turnSec | 0, team: teamOn() ? 1 : 0 };   // 主页面停在哪张玩法牌，开出来就是哪种
     base.rules = Object.assign({}, base.rules, { end: endFor(base.rules.end, 0, base.team) });
     const sv = GZRMB ? readJSON(ROOMCFG_KEY) : null;
     if (!sv || typeof sv !== 'object') return base;
