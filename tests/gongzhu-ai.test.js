@@ -370,3 +370,24 @@ test('team master with the belief net: plays whole rounds legally, mostly the ob
   assert.ok(odd <= 2, String(odd));
   assert.equal(load({ GongzhuRules: R, GONGZHU_TEAM: w.GONGZHU_TEAM }).TIERS.teamMaster().name, 'teamNetPolicy');
 });
+
+// 经典大师（2026-12-29）：专门练的网络 + 先猜手牌再推演
+test('classic master: plays whole rounds legally, keeps the guard rails, falls back when the file is missing', () => {
+  const w = {}, src = (f) => require('fs').readFileSync(require.resolve('../assets/js/games/' + f), 'utf8');
+  for (const f of ['gongzhu-v2net.js', 'gongzhu-classicnet.js']) new Function('self', src(f))(w);
+  const load = (self) => { const mod = { exports: {} }; new Function('self', 'module', 'require', src('gongzhu-ai.js'))(self, mod, () => R); return mod.exports; };
+  const A = load(Object.assign({ GongzhuRules: R }, w)), play = A.TIERS.master(60), rules = R.normalizeRules({ expose: true });
+  assert.equal(play.name, 'classicNetPolicy');
+  let odd = 0, moves = 0;
+  for (let seed = 1; seed <= 3; seed++) {
+    const rng = R.makeRng(seed), hands = R.deal(rng), st = R.roundStart(rules, hands, true, -1), r = R.createRound(hands, st.leader, st.mustLead, rules);
+    while (!R.isRoundOver(r)) {
+      const c = play(r, r.turn, rng), duty = A.tacticalMove(r, r.turn);
+      if (duty >= 0 && duty !== c) odd++;
+      moves++; R.playCard(r, r.turn, c);
+    }
+  }
+  assert.equal(moves, 156);
+  assert.ok(odd <= 2, String(odd));
+  assert.notEqual(load({ GongzhuRules: R, GONGZHU_V2: w.GONGZHU_V2 }).TIERS.master().name, 'classicNetPolicy');
+});
