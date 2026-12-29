@@ -272,6 +272,101 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       host.querySelector('.gzld').remove();
       return;
     }
+    /* 新进度条（预览 ?gzbar=a；?gzbar=b = 猪头不变、只换动作）：猪每蹦一下都真的往前走，红条跟着它的落点长，蹦和走是同一个动作；
+     * 没有新进度就站着喘气眨眼，不在原地空蹦。蹦按重力走（越远蹦得越高、越久），起跳往后仰、落地压扁弹回来，脚沾地时不许滑 */
+    var hopper = function (host, svg, pigHtml) {
+      var NS = 'http://www.w3.org/2000/svg', Y = 30, G = 760;
+      svg.innerHTML = '<path class="gzlb-r" fill="none" stroke-linecap="round"/><path class="gzlb-l" fill="none" stroke-linecap="round"/><g class="gzlb-h"></g><g class="gzlb-p"><g class="gzlb-b">' + pigHtml + '</g></g>';
+      var $ = function (c) { return svg.querySelector(c); }, rail = $('.gzlb-r'), line = $('.gzlb-l'), marks = $('.gzlb-h'), pig = $('.gzlb-p'), body = $('.gzlb-b'), feet = $('.gzlb-ft'), eyes = $('.gzlb-ey');
+      var W = 0, p = 0.04, to = 0.04, j = null, last = 0, on = false, off = false, s = 0, sv = 0, rest = 0, blink = 1.6, steps = [];
+      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var X = function (v) { return 18 + Math.max(0, Math.min(1, v)) * (W - 36); };
+      var r1 = function (n) { return Math.round(n * 100) / 100; };
+      var size = function () {
+        var w = svg.parentNode.clientWidth;
+        if (!w) return false;
+        if (w !== W) { W = w; svg.setAttribute('viewBox', '0 -6 ' + w + ' 50'); rail.setAttribute('d', 'M5 ' + Y + 'H' + (w - 5)); steps = []; marks.textContent = ''; }
+        return true;
+      };
+      var stamp = function (x) {   // 落脚的地方留一对小蹄印
+        if (steps.length && x - steps[steps.length - 1] < 13 || x < 16) return;
+        steps.push(x);
+        var m = document.createElementNS(NS, 'path');
+        m.setAttribute('d', 'M-.6-2.6C-2.8-2.4-3.8.8-2.6 2.6-1.4 3.200-.5 2-.6-2.6ZM.6-2.6C2.8-2.4 3.800.8 2.600 2.600 1.400 3.200.5 2 .6-2.6Z');
+        m.setAttribute('transform', 'translate(' + r1(x) + ' ' + Y + ') rotate(90)');
+        marks.appendChild(m);
+      };
+      var draw = function (y, tilt) {
+        var x = X(p), k = Math.max(-0.12, Math.min(0.16, s));
+        line.setAttribute('d', 'M5 ' + Y + 'H' + r1(x));
+        pig.setAttribute('transform', 'translate(' + r1(x) + ' ' + r1(Y - 4 - y) + ')');
+        body.setAttribute('transform', 'rotate(' + r1(tilt) + ') scale(' + r1(1 + k * 0.6) + ' ' + r1(1 - k) + ')');
+        if (feet) feet.setAttribute('transform', 'translate(0 ' + (y > 0.6 ? -1.6 : 0) + ')');
+      };
+      // 从现在的地方（可能还在半空）蹦到 q；end = 走满那一下，主页面 0.22 秒后就出来，要赶在前面落地
+      var jump = function (q, end) {
+        var y0 = j ? j.y : 0, d = X(q) - X(p), h = Math.min(11, 3 + d * 0.13);
+        j = { a: p, b: q, y0: y0, y: y0, h: h, t: 0, T: end ? 0.19 : 2 * Math.sqrt(2 * h / G) };
+      };
+      var frame = function (now) {
+        if (off || !svg.isConnected) { on = false; return; }
+        requestAnimationFrame(frame);
+        if (!size()) { last = 0; return; }
+        var dt = Math.min(0.05, (now - (last || now)) / 1000), bad = host.classList.contains('is-bad'), y = 0, tilt = 0;
+        last = now;
+        if (j) {
+          j.t += dt;
+          var u = Math.min(1, j.t / j.T);
+          p = j.a + (j.b - j.a) * u;
+          y = j.y = j.y0 * (1 - u) + 4 * j.h * u * (1 - u);
+          tilt = (u - 0.45) * Math.min(13, 4 + j.h);
+          s = -0.05 * Math.sin(Math.PI * u); sv = 0;
+          if (u >= 1) { sv = 0.9 + j.h * 0.16; s = 0; y = 0; tilt = 0; stamp(X(p)); j = null; rest = 0; }
+        } else {
+          sv += (-s * 1500 - sv * 32) * dt; s += sv * dt; rest += dt;
+          var gap = (to - p) * (W - 36);
+          if (bad) { /* 断网：不走了，趴着睡（样式在 gongzhu-me-pv.css） */ }
+          else if (gap > 2 && rest > 0.07) { var n = Math.ceil(gap / 66); jump(to >= 1 ? 1 : p + (to - p) / n, to >= 1); }
+          else if (gap <= 2 && rest > 1.5 && p < Math.min(0.96, to + 0.06)) jump(p + 9 / (W - 36), false);   // 等着的时候隔一会儿挪一小步，最多比真进度多 6%
+          else s += Math.sin(rest * 3.4) * 0.0016;   // 喘气
+        }
+        if (eyes && !bad) { blink -= dt; if (blink < 0) blink = 1.9 + Math.random() * 1.6; eyes.setAttribute('transform', blink < 0.11 ? 'translate(0 ' + r1(66 * 0.88) + ') scale(1 .12)' : ''); }
+        draw(y, tilt);
+      };
+      var kick = function () {
+        if (calm) { p = to; if (size()) { draw(0, 0); } return; }
+        if (!on) { on = true; last = 0; requestAnimationFrame(frame); }
+      };
+      if (size()) draw(0, 0);
+      kick();
+      return { hop: true, at: function () { return p; }, go: function (v) { if (v < to && (v < p || (j && j.b > v))) p = Math.min(p, v), j = null, steps = [], marks.textContent = ''; to = v; if (to >= 1 && !(j && j.b >= 1) && !calm) jump(1, true); kick(); }, stop: function () { off = true; return p; } };
+    };
+    // 站在条上的小猪：♠Q 那只的圆脸，朝前侧一点（往右走），豆豆眼，底下两只小蹄子
+    var hopPig = function (face) {
+      var S = '#f7b9c4', L = '#c47a8b', R = '#b4392c', K = '#3a2420', st = 'stroke="' + L + '" stroke-width="5" stroke-linejoin="round" fill="' + L + '"';
+      var EAR = 'M22 54C8 47 2.500 32 10 23.500 19 14.500 37 21 44 34.500Z', SK = 'M70 23C101 23 122 44 124 70.500 125.500 98 101 117.500 70 117.500S14.500 98 16 70.500C18 44 39 23 70 23Z', HO = 'M46 32.500C41 24.500 41.500 15 49.500 10c-1.200 8 1.800 13.500 8.800 16.200C56 31.500 51 34.500 46 32.500Z';
+      var mir = function (h) { return '<g transform="translate(140 0) scale(-1 1)">' + h + '</g>'; }, both = function (h) { return h + mir(h); };
+      var ln = function (d, w) { return '<path d="' + d + '" fill="none" stroke="' + K + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+      var foot = function (x) { return '<path d="M' + (x - 10) + ' 108h20v16q0 7-10 7t-10-7Z" fill="' + S + '" stroke="' + L + '" stroke-width="5"/><path d="M' + (x - 10) + ' 122h20v3q0 6-10 6t-10-6Z" fill="#a9566b"/>'; };
+      return '<g transform="scale(.33) translate(-70 -131)"><g class="gzlb-ft">' + foot(50) + foot(90) + '</g>' +
+        '<path d="M17 88C4 92-4 84 1 77 6 71 13 78 8 83 3 88-7 84-8 76" fill="none" stroke="' + L + '" stroke-width="5.500" stroke-linecap="round"/>' +
+        both('<path d="' + EAR + '" ' + st + '/>') + '<path d="' + SK + '" ' + st + '/><path d="' + SK + '" fill="' + S + '"/>' +
+        both('<path d="' + EAR + '" fill="' + S + '"/><path d="M24.500 48C15 42.500 11.500 33 16 28.500 21.500 23.500 32 27.500 38 35.500 32 38.500 27.500 42.500 24.500 48Z" fill="#e592a3"/>') +
+        both('<path d="' + HO + '" fill="' + R + '"/>') +
+        '<path transform="translate(75 41) scale(1.02)" d="M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.100-2.900 4.700-5.500 3.500-.9-.45-1.700-1.200-2.200-2.200L2.700 7.400h-5.400L-1.500 2.300c-.5 1-1.300 1.750-2.200 2.200C-6.300 5.700-9.200 4.100-9.200 1c0-4.200 4.600-7.400 9.200-12Z" fill="#2a1f24"/>' +
+        '<g fill="#ef8d9f"><ellipse cx="41" cy="87" rx="9" ry="6"/><ellipse cx="112" cy="86" rx="7.500" ry="6"/></g>' +
+        '<g class="gzld-open"><g class="gzlb-ey"><ellipse cx="59" cy="66" rx="6.200" ry="7.400" fill="' + K + '"/><ellipse cx="99" cy="66" rx="6.200" ry="7.400" fill="' + K + '"/></g></g><g class="gzld-shut">' + ln('M50 66q9 8 18 0M90 66q9 8 18 0', 4.6) + '</g>' +
+        '<ellipse cx="80" cy="86" rx="22" ry="14.500" fill="#ee97a8"/><ellipse cx="73" cy="86" rx="3.800" ry="5.400" fill="#9a4058"/><ellipse cx="88" cy="86" rx="3.800" ry="5.400" fill="#9a4058"/>' + ln('M70 105.500q10 5.500 20-1', 4) +
+        '</g><g class="gzld-z"><path transform="translate(19 -38)" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></g>';
+    };
+    var nb = /[?&]gzbar=([ab])/.exec(q);
+    if (nb) {
+      var sv = host.querySelector('.gzld-t svg'), box = host.querySelector('.gzld');
+      box.classList.add('is-hop');
+      // b：猪头原样（把首屏那只的外框 class 拿掉，不让老的蹦法跟着动）
+      window.GZ_LD = hopper(box, sv, nb[1] === 'a' ? hopPig() : sv.querySelector('.gzld-pig').innerHTML.replace('class="gzld-hop"', '').replace('class="gzld-head"', ''));
+      return;
+    }
     var svg = host.querySelector('.gzld-t svg'), line = svg.querySelector('.l'), pig = svg.querySelector('.p');
     var W = 0, p = 0.04, to = 0.04, last = 0, on = false, off = false;
     var draw = function () {
