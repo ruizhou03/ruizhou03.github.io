@@ -5,7 +5,9 @@
 截成拱猪页面真用到的字，放在自己站上：
   assets/fonts/gongzhu/gz-serif-400.woff2 / gz-serif-700.woff2
   assets/fonts/gongzhu/charset.txt     这次截了哪些字（tests/gongzhu-fonts.test.js 拿它查漏字）
-数字用小咪那份 zm-num-700.woff2（Gelasio 粗体，Georgia 的开源替身；只含 ASCII，不随用字变）。
+  assets/fonts/gongzhu/gz-num-700.woff2   GZ Num：余额、分数的粗体数字
+全游戏的数字只用一种字体（2026-12-29 用户：两种字体割裂）：小咪那份 zm-num-700.woff2（Gelasio 粗体，Georgia 的开源替身）里的齐高数字。
+GZ Num 默认就是齐高数字；GZ Serif 两种粗细里的数字和 + − ± × % , . : / 也换成同一套粗体字形（unify_digits）。只重做这一步：--digits
 行框不动（不像掼蛋那样改上下伸）：手机上原来用的就是 CDN 的思源宋体，行框一样，排版才不会挪。
 
 **拱猪里加了新字（改按钮、加提示、加教程台词……）要重跑本脚本**，否则新字会退回系统字体：
@@ -90,6 +92,73 @@ def unicode_range(text):
     return ','.join(out)
 
 
+NUM_SRC = os.path.join(ROOT, 'assets/fonts/zhamao/zm-num-700.woff2')
+NUM_CHARS = '0123456789+−×%,.:/'
+
+
+def unify_digits():
+    """GZ Num 默认用齐高数字，再把同一套字形放进 gz-serif 两种粗细（重复跑结果一样）"""
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib import TTFont
+    num = TTFont(NUM_SRC, recalcTimestamp=False)
+    gs, cmap = num.getGlyphSet(), num.getBestCmap()
+    lnum = {}
+    for rec in num['GSUB'].table.FeatureList.FeatureRecord:
+        if rec.FeatureTag == 'lnum':
+            for i in rec.Feature.LookupListIndex:
+                for t in num['GSUB'].table.LookupList.Lookup[i].SubTable:
+                    lnum.update(getattr(t, 'ExtSubTable', t).mapping)
+    em = num['head'].unitsPerEm
+
+    def rect(pen, k, x0, y0, x1, y1):
+        pts = [(round(x * k), round(y * k)) for x, y in ((x0, y0), (x0, y1), (x1, y1), (x1, y0))]
+        pen.moveTo(pts[0])
+        for q in pts[1:]:
+            pen.lineTo(q)
+        pen.closePath()
+
+    def put(font, ch, k):
+        """画一个字形；± 这份字体里没有，照它的加号（宽 235–1205、粗 146 / 166）拼一个"""
+        name, pen = font.getBestCmap()[ord(ch)], TTGlyphPen(None)
+        if ch == '±':
+            rect(pen, k, 235, 75, 1205, 221)
+            pts = [(637, 330), (637, 647), (235, 647), (235, 793), (637, 793), (637, 1110), (803, 1110), (803, 793), (1205, 793), (1205, 647), (803, 647), (803, 330)]
+            pen.moveTo(tuple(round(v * k) for v in pts[0]))
+            for q in pts[1:]:
+                pen.lineTo(tuple(round(v * k) for v in q))
+            pen.closePath()
+            width = 1440
+        else:
+            src = cmap[ord(ch)]
+            src = lnum.get(src, src)
+            rec = DecomposingRecordingPen(gs)
+            gs[src].draw(rec)
+            rec.replay(TransformPen(pen, (k, 0, 0, k, 0, 0)))
+            width = gs[src].width
+        glyph = pen.glyph()
+        font['glyf'][name] = glyph
+        glyph.recalcBounds(font['glyf'])
+        font['hmtx'][name] = (round(width * k), getattr(glyph, 'xMin', 0))
+
+    for w in ('400', '700'):
+        path = os.path.join(OUT, 'gz-serif-%s.woff2' % w)
+        font = TTFont(path, recalcTimestamp=False)
+        for ch in NUM_CHARS + '±':
+            put(font, ch, font['head'].unitsPerEm / em)
+        font.flavor = 'woff2'
+        font.save(path)
+    out = TTFont(NUM_SRC, recalcTimestamp=False)
+    for tag in ('GSUB', 'GPOS', 'GDEF'):
+        if tag in out:
+            del out[tag]
+    for ch in '0123456789':
+        put(out, ch, 1)
+    out.flavor = 'woff2'
+    out.save(os.path.join(OUT, 'gz-num-700.woff2'))
+
+
 def make_cover():
     txt = os.path.join(OUT, '.cover.txt')
     with open(txt, 'w', encoding='utf-8') as fh:
@@ -106,7 +175,7 @@ def stamp():
         p = os.path.join(ROOT, f)
         with open(p, encoding='utf-8') as fh:
             s = fh.read()
-        for name in ('gz-serif-400.woff2', 'gz-serif-700.woff2') + COVER_NAMES:
+        for name in ('gz-serif-400.woff2', 'gz-serif-700.woff2', 'gz-num-700.woff2') + COVER_NAMES:
             if not os.path.exists(os.path.join(OUT, name)):
                 continue
             with open(os.path.join(OUT, name), 'rb') as fh:
@@ -120,6 +189,8 @@ def stamp():
 def main():
     if '--stamp' in sys.argv:
         stamp(); return
+    if '--digits' in sys.argv:
+        unify_digits(); make_cover(); stamp(); return
     if '--cover' in sys.argv:
         make_cover(); stamp(); return
     if len(sys.argv) < 2:
@@ -134,6 +205,7 @@ def main():
     for w, name in (('400', 'Regular'), ('700', 'Bold')):
         subprocess.check_call([sys.executable, '-m', 'fontTools.subset', find_src(src, w, name),
                                '--text-file=' + cs_path, '--layout-features=', '--output-file=' + os.path.join(OUT, 'gz-serif-%s.woff2' % w)] + common)
+    unify_digits()
     make_cover()
     stamp()
     sizes = ', '.join('%s %d KB' % (f, os.path.getsize(os.path.join(OUT, f)) // 1024) for f in sorted(os.listdir(OUT)) if f.endswith('.woff2'))

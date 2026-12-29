@@ -1,9 +1,9 @@
 /* 自带字体（2026-12-06 用户：牌桌上的字也要像牌面一样固定，不随各人手机的系统字体变；照百变小咪的做法）：
  * GZ Serif = 思源宋体截成只含拱猪用字（scripts/gongzhu-fonts.py，加了新字要重跑；tests/gongzhu-fonts.test.js 查漏字），
- * GZ Num = Gelasio 粗体数字（Georgia 的开源替身，和小咪共用一个文件；牌面点数的矢量也取自它）。
+ * GZ Num = Gelasio 粗体的齐高数字（Georgia 的开源替身；牌面点数的矢量也取自它）。GZ Serif 里的数字是同一套字形：全游戏数字只用一种字体（2026-12-29 用户）。
  * 放在每个字体列表最前面，苹果 / 安卓 / 电脑一个样。玩家自己打的字（昵称、聊天）里不在字表的字，逐字退回后面的系统宋体 / 思源宋体 CDN */
 /* GZ Serif 的 @font-face（2026-12-13 起）写在 toolbox/gongzhu/index.html 开头那段脚本里：?gzfast=1 时开页只下主菜单小字体、完整的后台再下 */
-@font-face { font-family: 'GZ Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/zhamao/zm-num-700.woff2?v=73242cd6c8') format('woff2'); }
+@font-face { font-family: 'GZ Num'; font-weight: 700; font-style: normal; font-display: block; src: url('/assets/fonts/gongzhu/gz-num-700.woff2?v=b64f6dccf3') format('woff2'); }
 
 /* 占地方的滚动条（Windows、接了鼠标的苹果电脑）：系统默认是一条 15 像素宽的白条，整页的山坡和天空右边多一道白边、弹窗圆角被切成方的
  * （2026-12-26 刁钻测试第二十一轮；截图工具默认把滚动条藏掉，所以一直没看见）。整页一体的那几页不露（滚轮照滚，和手机一样），其余用细的、底透明 */

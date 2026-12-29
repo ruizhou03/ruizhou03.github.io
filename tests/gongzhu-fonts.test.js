@@ -29,7 +29,7 @@ test('游戏里用到的字都截进了自带字体', () => {
 });
 
 test('字体文件都在', () => {
-  for (const f of ['gongzhu/gz-serif-400.woff2', 'gongzhu/gz-serif-700.woff2', 'zhamao/zm-num-700.woff2']) {
+  for (const f of ['gongzhu/gz-serif-400.woff2', 'gongzhu/gz-serif-700.woff2', 'gongzhu/gz-num-700.woff2', 'zhamao/zm-num-700.woff2']) {
     assert.ok(fs.statSync(path.join(ROOT, 'assets/fonts', f)).size > 1000, f);
   }
 });

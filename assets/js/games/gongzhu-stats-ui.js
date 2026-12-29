@@ -9,8 +9,8 @@
 
   const ART = () => (root.GongzhuStats && root.GongzhuStats.art ? root.GongzhuStats.art() : {});
   const AV = () => root.GongzhuAvatars || null;
-  // 数字：站点的 Cormorant Garamond（游戏页本身没加载它，退到 Georgia 会是高低不齐的旧式数字），用私有字族名加载，免得改到牌桌上的数字
-  const NUM = "'GzsNum','Cormorant Garamond',Georgia,serif";
+  // 数字和别处同一种（2026-12-29 用户：全游戏只用一种数字字体）
+  const NUM = "'GZ Num','GZ Serif',Georgia,serif";
   const C = { paper: '#f3eee3', card: '#fffdf8', ink: '#1d1b18', mute: '#6a6358', faint: '#aaa294', wash: '#ebe5d8', line: '#d9cfbd', navy: '#2f4a6d', gold: '#c9a96e', seal: '#b4392c' };
   // 名次的颜色：头名暖金、第二藏蓝、第三淡墨、第四墨；当猪一律朱红（并列当猪可能是第三名）
   const RANK_C = ['#c9a96e', '#2f4a6d', '#a39b8e', '#1d1b18'];
@@ -73,8 +73,6 @@
 
   /* ───── 公共的样式 ───── */
   const CSS = `
-@font-face{font-family:'GzsNum';font-weight:700;font-display:swap;src:url(/assets/fonts/cormorant-garamond/cormorant-garamond-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'GzsNum';font-weight:600;font-display:swap;src:url(/assets/fonts/cormorant-garamond/cormorant-garamond-latin-600-normal.woff2) format('woff2')}
 .gzs{position:fixed;inset:0;z-index:80;background:${C.paper};color:${C.ink};display:flex;flex-direction:column;font-family:'GZ Serif','Noto Serif SC','Songti SC','STSong','Noto Serif CJK SC','Source Han Serif SC','SimSun','PingFang SC',serif;-webkit-user-select:none;user-select:none;font-feature-settings:"tnum","lnum";transform:translateX(100%);transition:transform .32s cubic-bezier(.3,.8,.3,1)}
 .gzs.is-on{transform:none}
 @media(prefers-reduced-motion:reduce){.gzs{transition:none}}
