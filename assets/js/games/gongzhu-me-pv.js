@@ -2146,7 +2146,7 @@
         '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + (RUN ? RUN.html : MINI_PIG) + '</g></g></svg></div>' +
         '<div class="gzld-row"><span class="gzld-two">' + ICONS.signal + ICONS.off + '</span><button type="button" class="gzld-retry" aria-label="重试">' + ICONS.retry + '</button></div>';
       // 首屏已经画着同一条：接着用，从它走到的地方往前走；不是同一只猪（?gzpigs=0）才换成新画的
-      const HOP = window.GZ_LD && window.GZ_LD.hop ? window.GZ_LD : null;   // ?gzbar=a|b：首屏那条自己会走，这里只把进度告诉它
+      const HOP = window.GZ_LD && window.GZ_LD.hop ? window.GZ_LD : null;   // ?gzbar=a：首屏那条自己会走，这里只把进度告诉它
       const first = old.querySelector('.gzld'), at = window.GZ_LD && !HOP ? window.GZ_LD.stop() : 0.12;
       if (HOP) wrap = first;
       else if (first && sameArt(first.querySelector('.gzld-pig'), wrap.querySelector('.gzld-pig'), '进度条的猪')) wrap = first;

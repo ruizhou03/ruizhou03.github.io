@@ -272,15 +272,15 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       host.querySelector('.gzld').remove();
       return;
     }
-    /* 新进度条（预览 ?gzbar=a；?gzbar=b = 猪头不变、只换动作）：猪每蹦一下都真的往前走，红条跟着它的落点长，蹦和走是同一个动作；
+    /* 新进度条（预览 ?gzbar=a）：猪每蹦一下都真的往前走，红条跟着它的落点长，蹦和走是同一个动作；
      * 没有新进度就站着喘气眨眼，不在原地空蹦。蹦按重力走（越远蹦得越高、越久），起跳往后仰、落地压扁弹回来，脚沾地时不许滑 */
     var hopper = function (host, svg, pigHtml) {
       var NS = 'http://www.w3.org/2000/svg', Y = 30, G = 760;
       svg.innerHTML = '<path class="gzlb-r" fill="none" stroke-linecap="round"/><path class="gzlb-l" fill="none" stroke-linecap="round"/><g class="gzlb-h"></g><g class="gzlb-p"><g class="gzlb-b">' + pigHtml + '</g></g>';
-      var $ = function (c) { return svg.querySelector(c); }, rail = $('.gzlb-r'), line = $('.gzlb-l'), marks = $('.gzlb-h'), pig = $('.gzlb-p'), body = $('.gzlb-b'), feet = $('.gzlb-ft'), eyes = $('.gzlb-ey');
+      var $ = function (c) { return svg.querySelector(c); }, rail = $('.gzlb-r'), line = $('.gzlb-l'), marks = $('.gzlb-h'), pig = $('.gzlb-p'), body = $('.gzlb-b'), eyes = $('.gzlb-ey'), ear = $('.gzlb-er'), tail = $('.gzlb-tl'), hind = svg.querySelectorAll('.gzlb-gh'), fore = svg.querySelectorAll('.gzlb-gf');
       var W = 0, p = 0.04, to = 0.04, j = null, last = 0, on = false, off = false, s = 0, sv = 0, rest = 0, blink = 1.6, steps = [];
       var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var X = function (v) { return 18 + Math.max(0, Math.min(1, v)) * (W - 36); };
+      var X = function (v) { return 25 + Math.max(0, Math.min(1, v)) * (W - 50); };
       var r1 = function (n) { return Math.round(n * 100) / 100; };
       var size = function () {
         var w = svg.parentNode.clientWidth;
@@ -296,12 +296,17 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
         m.setAttribute('transform', 'translate(' + r1(x) + ' ' + Y + ') rotate(90)');
         marks.appendChild(m);
       };
-      var draw = function (y, tilt) {
+      var turn = function (els, a, gap) { for (var i = 0; i < els.length; i++) els[i].setAttribute('transform', 'rotate(' + r1(a * (i ? 1 : gap)) + ')'); };   // 远的那条腿慢一点，四条腿不叠成两条
+      var draw = function (y, tilt, u) {
         var x = X(p), k = Math.max(-0.12, Math.min(0.16, s));
         line.setAttribute('d', 'M5 ' + Y + 'H' + r1(x));
         pig.setAttribute('transform', 'translate(' + r1(x) + ' ' + r1(Y - 4 - y) + ')');
         body.setAttribute('transform', 'rotate(' + r1(tilt) + ') scale(' + r1(1 + k * 0.6) + ' ' + r1(1 - k) + ')');
-        if (feet) feet.setAttribute('transform', 'translate(0 ' + (y > 0.6 ? -1.6 : 0) + ')');
+        var a = u ? Math.sin(Math.PI * u) * Math.min(1, j.h / 7) : 0;
+        turn(hind, a * (48 - 66 * u), 0.7);   // 后腿先蹬、再收到身子底下
+        turn(fore, -a * 38, 0.65);   // 前腿往前够
+        ear.setAttribute('transform', 'rotate(' + r1(a * (u - 0.4) * -26 + s * 60) + ' 97 34)');   // 耳朵和尾巴跟着甩一点
+        tail.setAttribute('transform', 'rotate(' + r1(a * (u - 0.4) * 30 - s * 70) + ' 23 50)');
       };
       // 从现在的地方（可能还在半空）蹦到 q；end = 走满那一下，主页面 0.22 秒后就出来，要赶在前面落地
       var jump = function (q, end) {
@@ -324,14 +329,14 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
           if (u >= 1) { sv = 0.9 + j.h * 0.16; s = 0; y = 0; tilt = 0; stamp(X(p)); j = null; rest = 0; }
         } else {
           sv += (-s * 1500 - sv * 32) * dt; s += sv * dt; rest += dt;
-          var gap = (to - p) * (W - 36);
+          var gap = (to - p) * (W - 50);
           if (bad) { /* 断网：不走了，趴着睡（样式在 gongzhu-me-pv.css） */ }
           else if (gap > 2 && rest > 0.07) { var n = Math.ceil(gap / 66); jump(to >= 1 ? 1 : p + (to - p) / n, to >= 1); }
-          else if (gap <= 2 && rest > 1.5 && p < Math.min(0.96, to + 0.06)) jump(p + 9 / (W - 36), false);   // 等着的时候隔一会儿挪一小步，最多比真进度多 6%
+          else if (gap <= 2 && rest > 1.5 && p < Math.min(0.96, to + 0.06)) jump(p + 9 / (W - 50), false);   // 等着的时候隔一会儿挪一小步，最多比真进度多 6%
           else s += Math.sin(rest * 3.4) * 0.0016;   // 喘气
         }
-        if (eyes && !bad) { blink -= dt; if (blink < 0) blink = 1.9 + Math.random() * 1.6; eyes.setAttribute('transform', blink < 0.11 ? 'translate(0 ' + r1(66 * 0.88) + ') scale(1 .12)' : ''); }
-        draw(y, tilt);
+        if (eyes && !bad) { blink -= dt; if (blink < 0) blink = 1.9 + Math.random() * 1.6; eyes.setAttribute('transform', blink < 0.11 ? 'translate(0 ' + r1(47 * 0.88) + ') scale(1 .12)' : ''); }
+        draw(y, tilt, j ? j.t / j.T : 0);
       };
       var kick = function () {
         if (calm) { p = to; if (size()) { draw(0, 0); } return; }
@@ -341,30 +346,27 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       kick();
       return { hop: true, at: function () { return p; }, go: function (v) { if (v < to && (v < p || (j && j.b > v))) p = Math.min(p, v), j = null, steps = [], marks.textContent = ''; to = v; if (to >= 1 && !(j && j.b >= 1) && !calm) jump(1, true); kick(); }, stop: function () { off = true; return p; } };
     };
-    // 站在条上的小猪：♠Q 那只的圆脸，朝前侧一点（往右走），豆豆眼，底下两只小蹄子
-    var hopPig = function (face) {
-      var S = '#f7b9c4', L = '#c47a8b', R = '#b4392c', K = '#3a2420', st = 'stroke="' + L + '" stroke-width="5" stroke-linejoin="round" fill="' + L + '"';
-      var EAR = 'M22 54C8 47 2.500 32 10 23.500 19 14.500 37 21 44 34.500Z', SK = 'M70 23C101 23 122 44 124 70.500 125.500 98 101 117.500 70 117.500S14.500 98 16 70.500C18 44 39 23 70 23Z', HO = 'M46 32.500C41 24.500 41.500 15 49.500 10c-1.200 8 1.800 13.500 8.800 16.200C56 31.500 51 34.500 46 32.500Z';
-      var mir = function (h) { return '<g transform="translate(140 0) scale(-1 1)">' + h + '</g>'; }, both = function (h) { return h + mir(h); };
-      var ln = function (d, w) { return '<path d="' + d + '" fill="none" stroke="' + K + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
-      var foot = function (x) { return '<path d="M' + (x - 10) + ' 108h20v16q0 7-10 7t-10-7Z" fill="' + S + '" stroke="' + L + '" stroke-width="5"/><path d="M' + (x - 10) + ' 122h20v3q0 6-10 6t-10-6Z" fill="#a9566b"/>'; };
-      return '<g transform="scale(.33) translate(-70 -131)"><g class="gzlb-ft">' + foot(50) + foot(90) + '</g>' +
-        '<path d="M17 88C4 92-4 84 1 77 6 71 13 78 8 83 3 88-7 84-8 76" fill="none" stroke="' + L + '" stroke-width="5.500" stroke-linecap="round"/>' +
-        both('<path d="' + EAR + '" ' + st + '/>') + '<path d="' + SK + '" ' + st + '/><path d="' + SK + '" fill="' + S + '"/>' +
-        both('<path d="' + EAR + '" fill="' + S + '"/><path d="M24.500 48C15 42.500 11.500 33 16 28.500 21.500 23.500 32 27.500 38 35.500 32 38.500 27.500 42.500 24.500 48Z" fill="#e592a3"/>') +
-        both('<path d="' + HO + '" fill="' + R + '"/>') +
-        '<path transform="translate(75 41) scale(1.02)" d="M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.100-2.900 4.700-5.500 3.500-.9-.45-1.700-1.200-2.200-2.200L2.700 7.400h-5.400L-1.500 2.300c-.5 1-1.300 1.750-2.200 2.200C-6.300 5.700-9.200 4.100-9.200 1c0-4.200 4.600-7.400 9.200-12Z" fill="#2a1f24"/>' +
-        '<g fill="#ef8d9f"><ellipse cx="41" cy="87" rx="9" ry="6"/><ellipse cx="112" cy="86" rx="7.500" ry="6"/></g>' +
-        '<g class="gzld-open"><g class="gzlb-ey"><ellipse cx="59" cy="66" rx="6.200" ry="7.400" fill="' + K + '"/><ellipse cx="99" cy="66" rx="6.200" ry="7.400" fill="' + K + '"/></g></g><g class="gzld-shut">' + ln('M50 66q9 8 18 0M90 66q9 8 18 0', 4.6) + '</g>' +
-        '<ellipse cx="80" cy="86" rx="22" ry="14.500" fill="#ee97a8"/><ellipse cx="73" cy="86" rx="3.800" ry="5.400" fill="#9a4058"/><ellipse cx="88" cy="86" rx="3.800" ry="5.400" fill="#9a4058"/>' + ln('M70 105.500q10 5.500 20-1', 4) +
-        '</g><g class="gzld-z"><path transform="translate(19 -38)" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></g>';
+    // 站在条上的小猪：和封面左上那只剪影同一只（侧着身、四条腿、屁股上一颗黑桃），扁平上色，不长角
+    var hopPig = function () {
+      var S = '#f7b9c4', L = '#c47a8b', K = '#3a2420', D = '#e592a3', H = '#a9566b', o = ' stroke="' + L + '" stroke-width="5"', o2 = ' stroke="' + L + '" stroke-width="2.800"';
+      // 腿绕着胯转：n = 后 / 前，far = 远的那一侧（颜色深一点，画在身子后面）
+      var leg = function (x, n, far) { return '<g transform="translate(' + x + ' 80)"><g class="gzlb-g' + n + '"><path d="M-7-6V20q0 5 5 5H3q5 0 5-5V-6Z" fill="' + (far ? D : S) + '"' + o2 + '/><path d="M-7 15.500H8V20q0 5-5 5H-2q-5 0-5-5Z" fill="' + H + '"/></g></g>'; };
+      var ln = function (d, w, c) { return '<path d="' + d + '" fill="none" stroke="' + (c || K) + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+      var BODY = '<ellipse cx="66" cy="58" rx="45" ry="33"/><circle cx="105" cy="50" r="26.500"/>', NOSE = '<rect x="119" y="42" width="20" height="24" rx="9"/>';
+      return '<g transform="scale(.36) translate(-76 -106)">' + leg(56, 'h', 1) + leg(102, 'f', 1) + leg(37, 'h') + leg(83, 'f') +
+        '<g class="gzlb-up"><g class="gzlb-tl">' + ln('M23 50C12 51 4 41 9 34.500 14 28.500 23 34 19.500 41 17 46 9.500 44.500 10 39', 3.6, L) + '</g>' +
+        '<g fill="' + L + '"' + o + '>' + BODY + NOSE + '</g><g fill="' + S + '">' + BODY + '</g><rect x="119" y="42" width="20" height="24" rx="9" fill="#ee97a8"/>' +
+        '<ellipse cx="127" cy="53" rx="2.200" ry="4" fill="#9a4058"/><ellipse cx="133.500" cy="53" rx="2.200" ry="4" fill="#9a4058"/>' +
+        '<ellipse cx="101" cy="61" rx="7" ry="4.600" fill="#ef8d9f"/>' + ln('M112 67.500q5.500 4 11-.5', 3.2) +
+        '<g class="gzld-open"><g class="gzlb-ey"><ellipse cx="109" cy="47" rx="4.300" ry="5.400" fill="' + K + '"/></g></g><g class="gzld-shut">' + ln('M103 47q5.500 5 11 0', 3.6) + '</g>' +
+        '<g class="gzlb-er"><path d="M87 34Q84 9 107 14Q108 27 101 35Z" fill="' + S + '"' + o2 + ' stroke-linejoin="round"/><path d="M91.500 30Q90 16 102 18.500Q102 26 98 31Z" fill="' + D + '"/></g>' +
+        '<path transform="translate(54 56) scale(1.150)" d="M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.100-2.900 4.700-5.500 3.500-.9-.45-1.700-1.200-2.200-2.200L2.700 7.400h-5.400L-1.500 2.300c-.5 1-1.300 1.750-2.200 2.200C-6.300 5.700-9.200 4.100-9.200 1c0-4.200 4.600-7.400 9.200-12Z" fill="#2a1f24"/>' +
+        '</g></g><g class="gzld-z"><path transform="translate(21 -36)" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></g>';
     };
-    var nb = /[?&]gzbar=([ab])/.exec(q);
-    if (nb) {
+    if (/[?&]gzbar=a/.test(q)) {
       var sv = host.querySelector('.gzld-t svg'), box = host.querySelector('.gzld');
       box.classList.add('is-hop');
-      // b：猪头原样（把首屏那只的外框 class 拿掉，不让老的蹦法跟着动）
-      window.GZ_LD = hopper(box, sv, nb[1] === 'a' ? hopPig() : sv.querySelector('.gzld-pig').innerHTML.replace('class="gzld-hop"', '').replace('class="gzld-head"', ''));
+      window.GZ_LD = hopper(box, sv, hopPig());
       return;
     }
     var svg = host.querySelector('.gzld-t svg'), line = svg.querySelector('.l'), pig = svg.querySelector('.p');
