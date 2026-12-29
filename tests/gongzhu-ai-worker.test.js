@@ -46,21 +46,21 @@ test('网络权重没下成：下一局开头再下，下成了换回原来的�
   assert.equal(net.asked, 2, '下好了就不再下');
 });
 
-// 组队大师的帮手：同一步分给几条线程各猜各的，合起来挑；帮手没回话也照样出牌
-test('组队大师：有帮手就分着猜，合起来挑；帮手不回话也按时出牌', () => {
+// 大师的帮手：同一步分给几条线程各猜各的，合起来挑；帮手没回话也照样出牌
+for (const tier of ['teamMaster', 'master']) test('大师：有帮手就分着猜，合起来挑；帮手不回话也按时出牌 ' + tier, () => {
   const { out, box, say } = boot(), timers = [];
   box.setTimeout = (f) => timers.push(f); box.clearTimeout = () => {};
   const mk = () => { const p = { sent: [], postMessage: (m) => p.sent.push(m) }; return p; };
   const inside = mk(), toMate = mk();                       // inside = 帮手那头，toMate = 主线程那头
-  box.onmessage({ data: { kind: 'join' }, ports: [inside] });
+  box.onmessage({ data: { kind: 'join', tier }, ports: [inside] });
   assert.deepEqual(JSON.parse(JSON.stringify(inside.sent)), [{ n: 0 }], '帮手备好了说一声');
-  box.onmessage({ data: { kind: 'crew' }, ports: [toMate] });
+  box.onmessage({ data: { kind: 'crew', tier }, ports: [toMate] });
   toMate.onmessage({ data: { n: 0 } });
 
   const AI = box.GongzhuAI, r = R.createRound(R.deal(R.makeRng(11)), 0, false, R.normalizeRules({})), g = R.makeRng(5);
   while (r.trickNo < 4) R.playCard(r, r.turn, AI.TIERS.teamEasy()(r, r.turn, g));
   while (R.legalFor(r, r.turn).length < 3) R.playCard(r, r.turn, AI.TIERS.teamEasy()(r, r.turn, g));
-  const seat = r.turn, legal = R.legalFor(r, seat), ask = (id) => say({ id, round: r, seat, tier: 'teamMaster', seed: 9 });
+  const seat = r.turn, legal = R.legalFor(r, seat), ask = (id) => say({ id, round: r, seat, tier, seed: 9 });
 
   out.length = 0; ask(1);
   const job = toMate.sent.pop();

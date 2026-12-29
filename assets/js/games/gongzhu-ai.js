@@ -926,9 +926,13 @@
     },
     hard: () => hardMemPolicy(),       // 单机高手
     hardLite: () => hardMemPolicy(),   // 联机高手（同一个）
-    master: () => hardPolicy(3000),    // 大师（2026-12-28）：2026-12-15 以前的高手，完整记牌、会从出过的牌反推手牌，毫无保留
-    masterLite: () => hardPolicy(1000),   // 联机大师
-    hardFull: () => hardPolicy(3000),  // 就是大师；单机 ?gzhard=0 高手也用它
+    /* 大师（2026-12-29 起）= 专门练的出牌网络 + 先猜手牌再往后推演（makeClassicNet），毫无保留；gongzhu-classicnet.js 没下到就用原来的大师 hardFull */
+    master: (ms, most) => {
+      const w = (typeof self !== 'undefined' ? self : globalThis).GONGZHU_CLASSIC;
+      return (w && makeClassicNet(loadV2Net(w.net), ms, w, most)) || TIERS.hardFull();
+    },
+    masterLite: () => TIERS.master(100, 256),   // 联机大师：一步最多想 0.1 秒
+    hardFull: () => hardPolicy(3000),  // 2026-12-15 以前的高手、2026-12-29 以前的大师：完整记牌、会从出过的牌反推手牌；单机 ?gzhard=0 高手用它
   };
   /* 高手「像人一样记牌」版（2026-12-15 用户要：弱在人没有的超强记忆 / 推算上，常规推理留着）。当天用户同意后设为默认；单机 ?gzhard=0 = 原来的高手。
    * = 有限记牌 makeMemory（不从以前的出牌反推手牌）+ 搜索 300 次 + 护栏。~/gongzhu-rl/v2/explore/fog（丙版）：
@@ -1156,7 +1160,10 @@
    * wasm：带 SIMD 的、不带的各一份，和猜牌网络放在同一个文件 gongzhu-teambel.js 里（team/export-site.js 生成）。
    * 返回 (局面, 座位, 网络想出的牌, rng, 至少几副, 最多几副, 最多想几毫秒) → 牌；浏览器跑不了 WebAssembly 时返回 null */
   const SPARE = 360;
-  function fastRoll(net, bel, wasm) {
+  /* classic = 经典大师：推演程序是另编的一份，算的是「自己 − 另三家平均」的 3 倍（unit 除回来）；基准是护栏说该出的那张时，换成别的都算不照做；
+   * 只比网络最想出的 4 张、多赚 5 分且超过 1.5 倍误差才换（像组队那样每张都比、放宽门槛：对打 −1.5 ± 6.0，240 副，没更强还多花四成时间） */
+  function fastRoll(net, bel, wasm, classic) {
+    const unit = classic ? 3 : 1, MORE = classic ? 5 : 0, SURE = classic ? 1.5 : 1;
     let W = null;
     for (const b of wasm) if (!W) try { W = new WebAssembly.Instance(new WebAssembly.Module(b64bytes(b))).exports; } catch (_) { /* 换下一种 */ }
     if (!W) return null;
@@ -1170,7 +1177,7 @@
       at = W.place(k, at);
     });
     const I = new Int32Array(W.memory.buffer, W.in(), 96), O = new Float32Array(W.memory.buffer, W.out(), 26), S = new Float64Array(W.memory.buffer, W.sum(), 39);
-    const stat = (s, i) => { const k = s[3 * i + 2], m = s[3 * i] / k; return [m, Math.sqrt(Math.max(0, s[3 * i + 1] / k - m * m) / (k - 1))]; };
+    const stat = (s, i) => { const k = s[3 * i + 2], m = s[3 * i] / k; return [m / unit, Math.sqrt(Math.max(0, s[3 * i + 1] / k - m * m) / (k - 1)) / unit]; };
     // 猜一批 → { cards 能出的牌, b 基准是第几张, plain 哪几张是「一眼就该做的」不照做, sum 每张 [差的和, 差的平方和, 几副] }；没什么可比的返回 null
     function run(r, seat, card, rng, least, most, ms) {
       const plays = r.history.reduce((a, h) => a.concat(h.plays), []).concat(r.trick), hand = r.hands[seat], t0 = Date.now();
@@ -1180,13 +1187,15 @@
       if (n < 2) return null;
       const ids = Array.from({ length: n }, (_, i) => i), cards = ids.map((i) => O[2 * i]), b = cards.indexOf(card);
       if (b < 0) return null;
-      const plain = cards.map((c, i) => i !== b && !!plainMove(r, seat, c)), spare = Math.min(SPARE, ms);
+      const duty = classic && tacticalMove(r, seat) === card;
+      const plain = cards.map((c, i) => i !== b && (classic ? duty : !!plainMove(r, seat, c))), spare = Math.min(SPARE, ms);
       let want = ids.filter((i) => i !== b);
+      if (classic) want = want.sort((x, y) => O[2 * y + 1] - O[2 * x + 1]).slice(0, 3);
       for (let k = 0; want.length && k < most;) {
         const t = Date.now() - t0;
         if (k >= 24 && t >= (k < least ? ms : spare)) break;
         k = W.go(8, b, want.reduce((m, i) => m | 1 << i, 0));
-        if (k >= 24) want = want.filter((i) => { const [m, se] = stat(S, i); return m + 1.5 * se >= (plain[i] ? 20 : 0); });
+        if (k >= 24) want = want.filter((i) => { const [m, se] = stat(S, i); return m + 1.5 * se >= (plain[i] ? 20 : MORE); });
       }
       return { cards, b, plain, sum: Array.from(S) };
     }
@@ -1198,7 +1207,8 @@
       cards.forEach((c, i) => {
         if (i === b || sum[3 * i + 2] < 2) return;
         const [m, se] = stat(sum, i);
-        if (m + 1.5 * se >= (plain[i] ? 20 : 0) && m > (plain[i] ? 20 : 0) && m > (plain[i] ? 2 : 1) * se && m > top) { top = m; best = c; }
+        const least = plain[i] ? 20 : MORE;
+        if (m + 1.5 * se >= least && m > least && m > (plain[i] ? 2 : SURE) * se && m > top) { top = m; best = c; }
       });
       return best;
     }
@@ -1275,6 +1285,22 @@
       return p.from === undefined ? p.card : roll(r, seat, p.from, rng, 256, most || 1024, ms || 800);
     }
     return Object.assign(teamNetPolicy, { plan, roll });
+  }
+  /* 经典大师（2026-12-29 用户点头「单机、联机都换」）：专门按「自己 − 另三家平均」自博弈练的出牌网络 + 猜牌网络，从第 3 轮起每步猜手牌、照网络打到底再挑（和组队大师同一套）。
+   * 对原来的大师（v2 网络筛 2 张 + 搜 1,000 次）每人每局多 42 ± 5 分（明牌开，720 副）/ 16 ± 2（明牌关，640 副）；光出牌网络不推演也多 14 ± 4 / 14 ± 2。
+   * 来历和成绩见 ~/gongzhu-rl 分支 explore/classic-master 的 classic/RESULTS.md。不给 bel 就只出网络想出的（联机一口气想太久时用）；浏览器跑不了 WebAssembly 时返回 null */
+  function makeClassicNet(net, ms, bel, most) {
+    const roll = bel ? fastRoll(net, loadV2Net(bel.bel), bel.wasm, true) : null;
+    if (bel && !roll) return null;
+    function plan(r, seat) {
+      const legal = R.legalFor(r, seat), duty = tacticalMove(r, seat), c = duty >= 0 ? duty : netBest(net, r, seat, legal);
+      return roll && legal.length > 1 && (r.trickNo >= 2 || moonThreatOf(r) >= 0) ? { from: c } : { card: c };
+    }
+    function classicNetPolicy(r, seat, rng) {
+      const p = plan(r, seat);
+      return p.from === undefined ? p.card : roll(r, seat, p.from, rng, 256, most || 1024, ms || 800);
+    }
+    return Object.assign(classicNetPolicy, { plan, roll });
   }
   /* 组队高手（2026-12-28 用户：削弱，但不是削智商——眼前明显该做的照做，拿掉人做不到的完美记牌和很久以后的推算；没削过的那版单独开成「大师」）：
    *   记性和经典高手同一套（makeMemory）：分牌、♦QKA、最近一轮、自己出过的、谁断了哪门都记得，别的小牌只记得大概。照记得的样子猜 4 副，网络各看一眼取平均，挑最想出的；
@@ -1380,6 +1406,6 @@
     randomPolicy, basicPolicy, countingPolicy, makePimc, makeIsmcts, tacticalMove, withTactics, evidenceWeight,
     FEAT_DIM, baseFeatures, actionFeatures, mlpForward, makeMlp, loadNet,
     teamUtil, teamRoll, makeMemory, inferredDeal, GEN2, v2Net,
-    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer, makeTeamExposer, plainMove, makeTeamNet,
+    v2State, v2Action, loadV2Net, v2Eval, v2Q, makeV2Filter, makeV2Exposer, makeTeamExposer, plainMove, makeTeamNet, makeClassicNet,
   };
 });
