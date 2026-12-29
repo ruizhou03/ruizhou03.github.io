@@ -83,7 +83,7 @@
     /* ───── 机器人（点某个头像单独换档）─────
      * 先把这一盘要来的三位摆出来（名字、头像抽好），开局就用这三位；各自换过档就记在 settings.botTiers */
     let pend = null;
-    const pendBots = () => pend || (pend = A.drawBots(S.tier) || []);
+    const pendBots = () => pend || (pend = (DF && E() ? dfBots(S.tier).slice() : A.drawBots(S.tier)) || []);
     // 单独换了档的那一位：从新档的名字 / 头像里另抽一位（不和另两位撞）
     function redrawBot(i, tier) {
       const others = pendBots().filter((_, j) => j !== i);
@@ -94,7 +94,7 @@
     const botTier = (i) => (S.botTiers && S.botTiers[i]) || S.tier;
     const botTierMixed = () => !!(S.botTiers && S.botTiers.some((t, i) => t && botTier(i) !== S.tier));
     function botsHtml() {
-      return '<div class="gzc-bots' + (TM ? ' has-mate' : '') + '">' + pendBots().map((b, i) =>
+      return '<div class="gzc-bots' + (TM ? ' has-mate' : '') + (DF && E() ? ' is-df' : '') + '">' + pendBots().map((b, i) =>
         '<button type="button" class="gzc-bot" data-cv="bot" data-i="' + i + '" aria-label="' + esc(b.nick) + '：' + A.TIER_LABELS[botTier(i)] + '">' +
         '<i class="gzc-av">' + (team() ? TM.dress(A.face(b.avatar), i === 1 ? 0 : 1) : A.face(b.avatar)) + '</i>' + '<span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span></button>').join('') + '</div>';
     }
@@ -104,13 +104,48 @@
       const mixed = botTierMixed();
       const out = b.map((x, i) => Object.assign({ nick: x.nick, avatar: x.avatar }, mixed ? { tier: botTier(i) } : {}));
       pend = null;   // 下一盘再抽新的三位
+      for (const k in dfDraw) delete dfDraw[k];
       return out;
     }
 
     /* ───── ?gzecon=b 积分场：档位三格换成三个场次（入门 / 普通 / 高手），各写每局入场；余额不到门槛的上锁、写门槛，点了弹「积分不够」 ───── */
     const E = () => (A.econ ? A.econ() : null);
     const fmtN = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    /* 难度滑动条（预览 ?gzdf=a|b，gongzhu-diff.js）：没带开关时 DF 是 null，照旧四格 */
+    const DF = window.GZDiff && window.GZDiff.V ? window.GZDiff : null;
+    const dfDraw = {};   // 来回拖时每一档认准同一拨机器人，别每过一次换三张新脸
+    const dfBots = (k) => dfDraw[k] || (dfDraw[k] = A.drawBots(k) || []);
+    function dfMount(root) {
+      const el = DF && root && root.querySelector('.gzdf');
+      if (!el) return;
+      const bots = root.querySelector('.gzc-bots');
+      if (bots) bots.classList.toggle('is-off', !free() && E().locked(S.tier));
+      if (el._df) { el._df.refresh(); return; }
+      DF.mount(el, { tiers: TIER_OPTS, value: () => S.tier, locked: (k) => !free() && E().locked(k), lockIc: E().lockIc,
+        face: (k) => (dfBots(k)[0] ? A.face(dfBots(k)[0].avatar) : ''), onPick: (k) => pickRoom(k, el.closest('.gzc-sheet')) });
+    }
+    // 三位对手一个接一个换脸；条拖到够不着的档就灰着
+    function dfFaces(root, still) {
+      const box = root.querySelector('.gzc-bots');
+      if (!box) return;
+      const fresh = document.createElement('div');
+      fresh.innerHTML = botsHtml();
+      const av = [...fresh.querySelectorAll('.gzc-av')], up = TIER_OPTS.findIndex(([k]) => k === S.tier), dir = up >= (box._t == null ? up : box._t) ? 1 : -1;
+      box._t = up;
+      box.classList.toggle('is-off', !free() && E().locked(S.tier));
+      box.querySelectorAll('.gzc-bot').forEach((b, i) => {
+        const a = b.querySelector('.gzc-av'), put = () => { a.innerHTML = av[i].innerHTML; };
+        b.setAttribute('aria-label', fresh.querySelectorAll('.gzc-bot')[i].getAttribute('aria-label'));
+        clearTimeout(b._dt); if (b._da) b._da.cancel();
+        if (still || reduce() || !a.animate) { put(); return; }
+        b._dt = setTimeout(() => {
+          b._da = a.animate([{ transform: 'none' }, { transform: 'scale(.12, .9)' }], { duration: 90, easing: 'ease-in' });
+          b._da.onfinish = () => { put(); b._da = a.animate([{ transform: 'scale(.12, .9)' }, { transform: 'scale(' + (dir > 0 ? 1.12 : 1.03) + ')', offset: 0.6 }, { transform: 'none' }], { duration: 230, easing: 'ease-out' }); };
+        }, i * 60);
+      });
+    }
     function roomsHtml() {
+      if (DF) return DF.html({ tiers: TIER_OPTS, lockIc: E().lockIc });
       const ec = E(), I = { lock: ec.lockIc, coin: ec.coin };
       return '<div class="gzc-rooms" role="group" aria-label="场次">' + TIER_OPTS.map(([k, t]) => {
         const R = ec.ROOMS[k], lock = !free() && ec.locked(k);
@@ -133,6 +168,7 @@
       return { off: false, html: f ? (POL ? '<span class="gzc-tk">门票</span>' : '') + ec.coin + fmtN(f) : '' };
     }
     function paintStart(root) {
+      if (E()) dfMount(root || sheet);
       const btn = (root || sheet || cover).querySelector('.gzc-start');
       if (!btn || !E()) return;
       const t = startTag(), sm = btn.querySelector('small');
@@ -144,7 +180,7 @@
     }
     // 领了救济粮回来：够得着的场次上那把小锁跟着摘掉（2026-12-26：收门票那一下单子还在眼前，锁还挂着就怪了）
     function unlock() {
-      const box = E() && sheet && sheet.querySelector('.gzc-rooms');
+      const box = !DF && E() && sheet && sheet.querySelector('.gzc-rooms');
       if (box && box.querySelectorAll('.is-lock').length !== TIER_OPTS.filter(([k]) => !free() && E().locked(k)).length) box.outerHTML = roomsHtml();
     }
     addEventListener('gz-coins', () => { try { paintStart(); unlock(); } catch (_) { /* 封面还没摆好 */ } });   // ?gzrelief=b：领了救济粮 / 签到，「开始」跟着变
@@ -181,6 +217,7 @@
       setOpt('tier', k);
       root = root || sheet || cover;
       paintStart(root);
+      if (DF) { dfFaces(root); return; }
       const box = root.querySelector('.gzc-rooms');
       if (box) box.outerHTML = roomsHtml();
       const bots = root.querySelector('.gzc-bots');
@@ -312,7 +349,7 @@
         if (A.forgetSolo(card && card.dataset.seed) === false) { redrawSolo(wrap); return; }   // 别的窗口已经丢掉卡上这盘、另开了一盘：换成那一盘的卡，不替他丢
         const body = wrap.closest('.gzc-body'), st = body && body.querySelector('.gzc-start b'), rooms = body && body.querySelector('.gzc-rooms');
         if (st) { st.textContent = '开始'; paintStart(body); }
-        if (rooms) rooms.outerHTML = roomsHtml();   // 刚结完账，余额可能不够原来那一场了
+        if (rooms && !DF) rooms.outerHTML = roomsHtml();   // 刚结完账，余额可能不够原来那一场了
       } else A.forgetHomeRoom();
       dropCard(wrap.querySelector('.gzlv-back'), true);
     }
@@ -405,7 +442,7 @@
     }
 
     /* ───── 单机设置单的内容 ───── */
-    const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
+    const soloRows = () => row('机器人', (DF && DF.V === 'b' && E() ? '' : botsHtml()) + (E() ? roomsHtml() : segHtml('tier'))) +
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
       (A.expB && E() ? row('明牌', expSegHtml()) : '') +
