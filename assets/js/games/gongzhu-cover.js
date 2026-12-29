@@ -94,7 +94,7 @@
     const botTier = (i) => (S.botTiers && S.botTiers[i]) || S.tier;
     const botTierMixed = () => !!(S.botTiers && S.botTiers.some((t, i) => t && botTier(i) !== S.tier));
     function botsHtml() {
-      return '<div class="gzc-bots' + (TM ? ' has-mate' : '') + (DF && E() ? ' is-df' : '') + '">' + pendBots().map((b, i) =>
+      return '<div class="gzc-bots' + (TM ? ' has-mate' : '') + '">' + pendBots().map((b, i) =>
         '<button type="button" class="gzc-bot" data-cv="bot" data-i="' + i + '" aria-label="' + esc(b.nick) + '：' + A.TIER_LABELS[botTier(i)] + '">' +
         '<i class="gzc-av">' + (team() ? TM.dress(A.face(b.avatar), i === 1 ? 0 : 1) : A.face(b.avatar)) + '</i>' + '<span class="gzc-tier t-' + botTier(i) + '">' + A.TIER_LABELS[botTier(i)] + '</span></button>').join('') + '</div>';
     }
@@ -111,38 +111,16 @@
     /* ───── ?gzecon=b 积分场：档位三格换成三个场次（入门 / 普通 / 高手），各写每局入场；余额不到门槛的上锁、写门槛，点了弹「积分不够」 ───── */
     const E = () => (A.econ ? A.econ() : null);
     const fmtN = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    /* 难度滑动条（预览 ?gzdf=a|b，gongzhu-diff.js）：没带开关时 DF 是 null，照旧四格 */
+    /* 难度滑动条（预览 ?gzdf=a，gongzhu-diff.js）：没带开关时 DF 是 null，照旧四格 */
     const DF = window.GZDiff && window.GZDiff.V ? window.GZDiff : null;
     const dfDraw = {};   // 来回拖时每一档认准同一拨机器人，别每过一次换三张新脸
     const dfBots = (k) => dfDraw[k] || (dfDraw[k] = A.drawBots(k) || []);
     function dfMount(root) {
       const el = DF && root && root.querySelector('.gzdf');
       if (!el) return;
-      const bots = root.querySelector('.gzc-bots');
-      if (bots) bots.classList.toggle('is-off', !free() && E().locked(S.tier));
       if (el._df) { el._df.refresh(); return; }
       DF.mount(el, { tiers: TIER_OPTS, value: () => S.tier, locked: (k) => !free() && E().locked(k), lockIc: E().lockIc,
         face: (k) => (dfBots(k)[0] ? A.face(dfBots(k)[0].avatar) : ''), onPick: (k) => pickRoom(k, el.closest('.gzc-sheet')) });
-    }
-    // 三位对手一个接一个换脸；条拖到够不着的档就灰着
-    function dfFaces(root, still) {
-      const box = root.querySelector('.gzc-bots');
-      if (!box) return;
-      const fresh = document.createElement('div');
-      fresh.innerHTML = botsHtml();
-      const av = [...fresh.querySelectorAll('.gzc-av')], up = TIER_OPTS.findIndex(([k]) => k === S.tier), dir = up >= (box._t == null ? up : box._t) ? 1 : -1;
-      box._t = up;
-      box.classList.toggle('is-off', !free() && E().locked(S.tier));
-      box.querySelectorAll('.gzc-bot').forEach((b, i) => {
-        const a = b.querySelector('.gzc-av'), put = () => { a.innerHTML = av[i].innerHTML; };
-        b.setAttribute('aria-label', fresh.querySelectorAll('.gzc-bot')[i].getAttribute('aria-label'));
-        clearTimeout(b._dt); if (b._da) b._da.cancel();
-        if (still || reduce() || !a.animate) { put(); return; }
-        b._dt = setTimeout(() => {
-          b._da = a.animate([{ transform: 'none' }, { transform: 'scale(.12, .9)' }], { duration: 90, easing: 'ease-in' });
-          b._da.onfinish = () => { put(); b._da = a.animate([{ transform: 'scale(.12, .9)' }, { transform: 'scale(' + (dir > 0 ? 1.12 : 1.03) + ')', offset: 0.6 }, { transform: 'none' }], { duration: 230, easing: 'ease-out' }); };
-        }, i * 60);
-      });
     }
     function roomsHtml() {
       if (DF) return DF.html({ tiers: TIER_OPTS, lockIc: E().lockIc });
@@ -193,10 +171,10 @@
         // 2026-12-16 用户：单机不要「±1000 提前结束」（每局都当场结算，提前停既止不了损也没意义），固定打满局数；?gzexp=0 回旧
         (A.expB ? '' : '<button type="button" class="gzc-early" data-ecearly aria-pressed="' + !!S.econEarly + '"><i aria-hidden="true"></i>±1000 提前结束</button>') + '</div>';
     }
-    // 明牌（2026-12-16 用户）：单独一栏，图标分割线 + 「明牌 / 不明牌」两格，同房间规则弹窗
+    // 明牌（2026-12-16 用户）：单独一栏，图标分割线 + 「明牌 / 无明牌」两格，同房间规则弹窗（2026-12-28 用户：规则叫「无明牌」；牌桌上表态的键照旧「不明牌」）
     function expSegHtml() {
       return '<div class="gz-seg gzc-seg gzc-expseg" role="group" aria-label="明牌">' +
-        [['1', '明牌'], ['0', '不明牌']].map(([v, t]) => '<button type="button" data-ecexp="' + v + '" aria-pressed="' + (!!S.expose === (v === '1')) + '">' + t + '</button>').join('') + '</div>';
+        [['1', '明牌'], ['0', '无明牌']].map(([v, t]) => '<button type="button" data-ecexp="' + v + '" aria-pressed="' + (!!S.expose === (v === '1')) + '">' + t + '</button>').join('') + '</div>';
     }
     function econEnd(b) {
       if ('ecexp' in b.dataset) {
@@ -217,7 +195,7 @@
       setOpt('tier', k);
       root = root || sheet || cover;
       paintStart(root);
-      if (DF) { dfFaces(root); return; }
+      if (DF) return;
       const box = root.querySelector('.gzc-rooms');
       if (box) box.outerHTML = roomsHtml();
       const bots = root.querySelector('.gzc-bots');
@@ -442,7 +420,7 @@
     }
 
     /* ───── 单机设置单的内容 ───── */
-    const soloRows = () => row('机器人', (DF && DF.V === 'b' && E() ? '' : botsHtml()) + (E() ? roomsHtml() : segHtml('tier'))) +
+    const soloRows = () => row('机器人', (DF && E() ? '' : botsHtml()) + (E() ? roomsHtml() : segHtml('tier'))) +
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
       row('终点', E() ? econEndHtml() : segHtml('end')) +
       (A.expB && E() ? row('明牌', expSegHtml()) : '') +

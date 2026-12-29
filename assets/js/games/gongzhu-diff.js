@@ -1,12 +1,12 @@
-/* 拱猪 · 难度滑动条（window.GZDiff，预览 ?gzdf=a|b；2026-12-28 用户：想做成调「思考力度」那样的条，越往后越像在烧脑子）
- *  · 一条越往右越粗的槽，按住能拖、点哪档去哪档；拖的时候颜色、水波连着变，松手吸到最近一档
+/* 拱猪 · 难度滑动条（window.GZDiff，预览 ?gzdf=a；2026-12-28 用户：想做成调「思考力度」那样的条，越往后越像在烧脑子）
+ *  · 一条均匀的槽，按住能拖、点哪儿去哪儿；拖的时候颜色、水波连着变，松手吸到最近一档
  *    入门 = 绿，几乎不动；普通 = 蓝，缓缓起伏；高手 = 红，急浪 + 金屑；大师 = 紫，浪漫出槽外 + 金色电丝往滑块里灌
- *  · 猪币没到门槛的几档：那一截是虚线空槽、档名旁挂小锁；照样能拖过去（和原来能点选一样），但拖过去的那截是灰的、不动，滑块上也是一把锁
- *  · a：上面照旧三位对手，换档时一个接一个换脸；b：滑块自己就是机器人，一路长大，不再另摆三位
+ *  · 底下不写刻度字：滑到哪档，滑块上方就跟着一只那一档的机器人 + 档名（用户 12-28：不要三位对手、不要前窄后宽、不要刻度上写字）
+ *  · 猪币没到门槛的几档：那一截是虚线空槽、档位上一把小锁；照样能拖过去（和原来能点选一样），但拖过去的那截是灰的、不动，机器人也灰着挂锁
  * 只在单子开着时画（换掉 / 藏起来就停）；系统设了「减少动态」只画静止的一帧。gongzhu-cover.js 调 html / mount */
 (function () {
   'use strict';
-  const V = (() => { const v = new URLSearchParams(location.search).get('gzdf'); return v === 'a' || v === 'b' ? v : ''; })();
+  const V = new URLSearchParams(location.search).get('gzdf') === 'a';
   const RGB = [[74, 133, 98], [58, 98, 150], [190, 58, 44], [118, 74, 168]];
   const GOLD = '#f2bd3d', PAD = 30, OVER = 18;
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,41 +16,43 @@
   const lite = (c, k) => c.map((x) => Math.round(x + (255 - x) * k));
 
   function html(o) {
-    return '<div class="gzc-rooms gzdf v-' + V + '"><div class="gzdf-track" role="slider" tabindex="0" aria-label="场次" aria-valuemin="1" aria-valuemax="4">' +
-      '<canvas aria-hidden="true"></canvas><i class="gzdf-knob" aria-hidden="true"><i class="gzdf-in"></i><i class="gzdf-lk">' + o.lockIc + '</i></i></div>' +
-      '<div class="gzdf-labs">' + o.tiers.map(([, t], i) => '<button type="button" tabindex="-1" data-df="' + i + '" style="left:calc(' + PAD + 'px + (100% - ' + 2 * PAD + 'px) * ' + i + ' / 3)"><b>' + t + '</b><i>' + o.lockIc + '</i></button>').join('') + '</div></div>';
+    return '<div class="gzc-rooms gzdf"><div class="gzdf-tag" aria-hidden="true"><i class="gzdf-face"><i class="gzdf-in"></i><i class="gzdf-lk">' + o.lockIc + '</i></i><b></b></div>' +
+      '<div class="gzdf-track" role="slider" tabindex="0" aria-label="场次" aria-valuemin="1" aria-valuemax="4"><canvas aria-hidden="true"></canvas>' +
+      o.tiers.map((_, i) => '<i class="gzdf-st" style="left:calc(' + PAD + 'px + (100% - ' + 2 * PAD + 'px) * ' + i + ' / 3)">' + o.lockIc + '</i>').join('') +
+      '<i class="gzdf-knob" aria-hidden="true"></i></div></div>';
   }
 
   /* o = { tiers, value(), locked(k), face(k), lockIc, onPick(k) }；返回 { refresh } 也挂在 el._df 上 */
   function mount(el, o) {
-    const track = el.querySelector('.gzdf-track'), cv = el.querySelector('canvas'), knob = el.querySelector('.gzdf-knob'), inn = knob.firstElementChild, g = cv.getContext('2d');
-    const labs = [...el.querySelectorAll('[data-df]')], N = o.tiers.length;
+    const track = el.querySelector('.gzdf-track'), cv = el.querySelector('canvas'), knob = el.querySelector('.gzdf-knob'), tag = el.querySelector('.gzdf-tag'), inn = tag.querySelector('.gzdf-in'), nm = tag.querySelector('b'), g = cv.getContext('2d');
+    const locks = [...el.querySelectorAll('.gzdf-st')], N = o.tiers.length;
     const idx = () => Math.max(0, o.tiers.findIndex(([k]) => k === o.value()));
-    let cur = idx(), p = cur, v = 0, drag = false, free = N - 1, W = 0, H = 0, raf = 0, last = 0, ph = 0, shown = -1, glow = 0;
+    let cur = idx(), p = cur, v = 0, drag = false, free = N - 1, W = 0, H = 0, tw = 0, raf = 0, last = 0, ph = 0, shown = -1, glow = 0;
     const sparks = [];
     const X = (q) => PAD + (W - 2 * PAD) * q / (N - 1);
 
     function size() {
       const w = track.clientWidth, h = track.clientHeight + 2 * OVER, d = Math.min(3, window.devicePixelRatio || 1);
+      tw = tag.offsetWidth;
       if (!w || (w === W && h === H)) return;
       W = w; H = h; cv.width = Math.round(w * d); cv.height = Math.round(h * d); g.setTransform(d, 0, 0, d, 0, 0);
     }
     // 门槛：最多够到第几档（从左往右数，中间断了就停）
     function refresh() {
       free = 0; while (free < N - 1 && !o.locked(o.tiers[free + 1][0])) free++;
-      labs.forEach((b, i) => b.classList.toggle('is-lock', i > free));
+      locks.forEach((b, i) => b.classList.toggle('is-lock', i > free));
       cur = idx(); paintStop(true); kick();
     }
     function paintStop(quiet) {
       const lock = cur > free;
-      labs.forEach((b, i) => b.classList.toggle('is-on', i === cur));
       el.classList.toggle('is-off', lock);
       el.dataset.t = o.tiers[cur][0];
       track.setAttribute('aria-valuenow', cur + 1);
       track.setAttribute('aria-valuetext', o.tiers[cur][1] + (lock ? '，未到门槛' : ''));
-      if (V === 'b' && shown !== cur) {
+      if (shown !== cur) {
+        nm.textContent = o.tiers[cur][1];
         inn.innerHTML = o.face(o.tiers[cur][0]);
-        if (!quiet && !reduce() && inn.animate) inn.animate([{ transform: 'scale(.72) rotate(' + (cur > shown ? -14 : 14) + 'deg)' }, { transform: 'scale(1.1)', offset: 0.55 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+        if (!quiet && !reduce() && inn.animate) inn.parentNode.animate([{ transform: 'scale(.72) rotate(' + (cur > shown ? -14 : 14) + 'deg)' }, { transform: 'scale(1.1)', offset: 0.55 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
       }
       shown = cur;
     }
@@ -60,21 +62,21 @@
     }
 
     /* ── 画 ── */
-    const half = (x) => 4.5 + 8.5 * clamp(x / W, 0, 1);   // 槽的半高：左细右粗
+    const half = () => 11;   // 槽的半高：一样粗（用户 12-28）
     function wedge(x0, x1) {
       const c = H / 2, a = half(x0), b = half(x1);
       g.beginPath(); g.moveTo(x0, c - a); g.lineTo(x1, c - b);
       g.arc(x1, c, b, -Math.PI / 2, Math.PI / 2); g.lineTo(x0, c + a); g.arc(x0, c, a, Math.PI / 2, Math.PI * 1.5); g.closePath();
     }
     function draw() {
-      const c = H / 2, L = 13, R = W - 15, kx = X(p), end = kx + (R + half(R) - kx) * clamp((p - N + 1.35) / 0.35, 0, 1),   // 拖到最后一档：把滑块右边剩的那一小截也填满
+      const c = H / 2, L = 14, R = W - 14, kx = X(p), end = kx + (R + half(R) - kx) * clamp((p - N + 1.35) / 0.35, 0, 1),   // 拖到最后一档：把滑块右边剩的那一小截也填满
          fx = X(free), e = Math.min(p, free), col = mix(e), t01 = e / (N - 1);
       g.clearRect(0, 0, W, H);
       // 空槽：够得着的一截是实的，够不着的一截是虚线
       wedge(L, R); g.fillStyle = '#e4dccb'; g.fill();
       if (free < N - 1) {
         g.save(); wedge(L, R); g.clip(); g.fillStyle = '#f3eee3'; g.fillRect(fx, 0, W, H); g.restore();
-        g.save(); g.beginPath(); g.rect(Math.max(fx, end), 0, W, H); g.clip(); wedge(L, R); g.setLineDash([4, 4]); g.lineWidth = 1.4; g.strokeStyle = '#b3ab9e'; g.stroke(); g.restore();
+        g.save(); g.beginPath(); g.rect(Math.max(fx, end + 1.5), 0, W, H); g.clip(); wedge(L, R); g.setLineDash([4, 4]); g.lineWidth = 1.4; g.strokeStyle = '#b3ab9e'; g.stroke(); g.restore();
       }
       if (kx > fx + 1) {   // 拖进够不着的一截：灰的，不起浪
         g.save(); g.beginPath(); g.rect(fx, 0, end - fx, H); g.clip(); wedge(L, R); g.fillStyle = '#c4bcae'; g.fill(); g.restore();
@@ -111,12 +113,13 @@
         g.save(); g.globalAlpha = a; g.translate(s.x, c + s.y * half(s.x)); g.rotate(0.785); g.fillStyle = s.c; g.fillRect(-s.r, -s.r, 2 * s.r, 2 * s.r); g.restore();
       }
       // 每一档的刻度
-      for (let i = 0; i < N; i++) { g.beginPath(); g.arc(X(i), c, 2.4, 0, 7); g.fillStyle = X(i) < kx ? 'rgba(255,253,248,.75)' : '#a79e8e'; g.fill(); }
+      for (let i = 0; i < N; i++) { if (i > free && i !== cur) continue; g.beginPath(); g.arc(X(i), c, 2.4, 0, 7); g.fillStyle = X(i) < kx ? 'rgba(255,253,248,.75)' : '#a79e8e'; g.fill(); }
       // 滑块背后一圈：换档时荡开一下，大师档一直有一圈浅浅的
-      const kr = knob.offsetWidth / 2 * (V === 'b' ? 0.8 + 0.2 * p / 3 : 1), on = p <= free + 0.5;
+      const kr = knob.offsetWidth / 2, on = p <= free + 0.5;
       if (on && zap > 0) { g.beginPath(); g.arc(kx, c, kr + 3.5 + 1.8 * Math.sin(ph * 0.9), 0, 7); g.fillStyle = 'rgba(242,189,61,' + 0.42 * zap + ')'; g.fill(); }
       if (on && glow > 0.02) { g.beginPath(); g.arc(kx, c, kr + (1 - glow) * (6 + 8 * t01), 0, 7); g.lineWidth = 2.5 * glow; g.strokeStyle = css(col, glow * 0.8); g.stroke(); }
-      knob.style.transform = 'translate(' + kx.toFixed(2) + 'px,-50%) translateX(-50%)' + (V === 'b' ? ' scale(' + (0.8 + 0.2 * p / 3).toFixed(3) + ')' : '');
+      knob.style.transform = 'translate(' + kx.toFixed(2) + 'px,-50%) translateX(-50%)';
+      if (tw) tag.style.transform = 'translateX(' + clamp(kx - tw / 2, 0, W - tw).toFixed(2) + 'px)';
       (el.parentNode || el).style.setProperty('--df', cur > free ? '#a79e8e' : css(col));
     }
     function frame(now) {
@@ -168,7 +171,6 @@
       if (!d) return;
       e.preventDefault(); pick(clamp(cur + d, 0, N - 1)); kick();
     });
-    labs.forEach((b, i) => b.addEventListener('click', () => { pick(i); kick(); }));
     if (window.ResizeObserver) new ResizeObserver(() => { if (el.isConnected) { size(); kick(); } }).observe(track);
     el._df = { refresh };
     refresh();

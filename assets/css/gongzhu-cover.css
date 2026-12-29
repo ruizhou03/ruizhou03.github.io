@@ -294,35 +294,24 @@ html.gzw-a .is-lobby .gz-seat-me { padding-bottom: 18px; }
 /* ?gzwait 开局动画：头像滑回座位那 0.6 秒里，出牌 / 明牌键先不露；大厅的替身不接点击 */
 .gzw-flying .gz-band { visibility: hidden; }
 
-/* ───── 难度滑动条（预览 ?gzdf=a|b，见 gongzhu-diff.js）：--df = 此刻的颜色 ───── */
+/* ───── 难度滑动条（预览 ?gzdf=a，见 gongzhu-diff.js）：--df = 此刻的颜色 ───── */
 .gzc-rooms.gzdf { display: block; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gzdf-tag { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 4px; box-sizing: border-box; }
+.gzdf-tag b { font-size: 19px; font-weight: 800; letter-spacing: 0.08em; color: var(--df); }
+.gzdf-face { position: relative; width: 40px; height: 40px; flex: none; }
+.gzdf-in { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--df); }
+.gzdf-in svg { width: 100%; height: 100%; display: block; }
+.gzdf-lk { display: none; position: absolute; right: -5px; bottom: -4px; width: 19px; height: 19px; border-radius: 50%; background: var(--gz-card); box-shadow: 0 0 0 1.5px var(--gz-ink-mute); align-items: center; justify-content: center; color: var(--gz-ink-mute); }
+.gzdf-lk .gzme-ic { width: 12px; height: 12px; }
+.gzdf.is-off .gzdf-lk { display: flex; }
+.gzdf.is-off .gzdf-in svg { filter: grayscale(1); opacity: 0.55; }
+.gzdf.is-off .gzdf-tag b { color: var(--gz-ink-mute); }
 .gzdf-track { position: relative; height: 44px; cursor: pointer; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
 .gzdf-track canvas { position: absolute; left: 0; top: -18px; width: 100%; height: calc(100% + 36px); pointer-events: none; }
 .gzdf-knob { position: absolute; left: 0; top: 50%; width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; background: var(--gz-card); border: 3px solid var(--df, #1d1b18); display: flex; align-items: center; justify-content: center; }
+.gzdf-knob::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--df); transition: transform 0.18s ease-out; }
+.gzdf.is-drag .gzdf-knob::after { transform: scale(1.35); }
 .gzdf-track:focus-visible .gzdf-knob { outline: 2px solid var(--gz-ink); outline-offset: 3px; }
-.gzdf-in { width: 10px; height: 10px; border-radius: 50%; background: var(--df); transition: transform 0.18s ease-out; }
-.gzdf.is-drag .gzdf-in { transform: scale(1.35); }
-.gzdf-lk { display: none; line-height: 0; color: var(--gz-ink-mute); }
-.gzdf-lk .gzme-ic { width: 15px; height: 15px; }
-.gzdf.is-off .gzdf-in { display: none; }
-.gzdf.is-off .gzdf-lk { display: block; }
-.gzdf-labs { position: relative; height: 26px; margin-top: 2px; }
-.gzdf-labs button { position: absolute; top: 0; transform: translateX(-50%); display: flex; align-items: center; height: 26px; padding: 0 6px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--gz-ink-mute); cursor: pointer; white-space: nowrap; }
-.gzdf-labs button b { font-weight: 500; letter-spacing: 0.06em; }
-.gzdf-labs button.is-on { color: var(--gz-ink); }
-.gzdf-labs button.is-on b { font-weight: 800; }
-.gzdf-labs i { display: none; position: absolute; left: calc(100% - 5px); top: 5px; line-height: 0; color: var(--gz-ink-mute); }
-.gzdf-labs .is-lock:not(.is-on) i { display: block; }
-.gzdf-labs i .gzme-ic { width: 12px; height: 12px; }
-/* a：上面三位跟着换脸，圈的颜色跟着条走 */
-.gzc-bots.is-df .gzc-av { width: 46px; height: 46px; box-shadow: 0 0 0 2px var(--gz-paper), 0 0 0 4px var(--df, #1d1b18); transition: filter 0.2s, opacity 0.2s; }
-.gzc-bots.is-df.is-off .gzc-av { filter: grayscale(1); opacity: 0.45; }
-/* b：滑块就是机器人 */
-.gzdf.v-b .gzdf-track { height: 62px; }
-.gzdf.v-b .gzdf-knob { width: 58px; height: 58px; }
-.gzdf.v-b .gzdf-in { width: 100%; height: 100%; background: none; transform: none; overflow: hidden; display: block; }
-.gzdf.v-b .gzdf-in svg { width: 100%; height: 100%; display: block; }
-.gzdf.v-b.is-off .gzdf-in { filter: grayscale(1); opacity: 0.5; }
-.gzdf.v-b .gzdf-lk { position: absolute; right: -5px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--gz-card); box-shadow: 0 0 0 1.5px var(--gz-ink-mute); align-items: center; justify-content: center; }
-.gzdf.v-b.is-off .gzdf-lk { display: flex; }
-.gzdf.v-b .gzdf-lk .gzme-ic { width: 13px; height: 13px; }
+.gzdf-st { display: none; position: absolute; top: 50%; transform: translate(-50%, -50%); line-height: 0; color: var(--gz-ink-mute); pointer-events: none; }
+.gzdf-st.is-lock { display: block; }
+.gzdf-st .gzme-ic { width: 14px; height: 14px; }
