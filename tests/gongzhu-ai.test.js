@@ -391,3 +391,24 @@ test('classic master: plays whole rounds legally, keeps the guard rails, falls b
   assert.ok(odd <= 2, String(odd));
   assert.notEqual(load({ GongzhuRules: R, GONGZHU_V2: w.GONGZHU_V2 }).TIERS.master().name, 'classicNetPolicy');
 });
+
+// 红桃 200 分制（2026-12-29）：两个大师用带红桃开关的推演程序；没下到时照真分的老办法打
+test('masters under 200-point hearts: use the heart build for rollouts, fall back when it is missing', () => {
+  const w = {}, src = (f) => require('fs').readFileSync(require.resolve('../assets/js/games/' + f), 'utf8');
+  for (const f of ['v2net', 'classicnet', 'teamnet', 'teambel']) new Function('self', src('gongzhu-' + f + '.js'))(w);
+  const load = (self) => { const mod = { exports: {} }; new Function('self', 'module', 'require', src('gongzhu-ai.js'))(self, mod, () => R); return mod.exports; };
+  const heart = {}; new Function('self', src('gongzhu-heart.js'))(heart);
+  const A = load(Object.assign({ GongzhuRules: R }, w, heart)), B = load(Object.assign({ GongzhuRules: R }, w));
+  const rules = R.normalizeRules({ expose: true, hearts: 'classic' });
+  for (const tier of ['master', 'teamMaster']) {
+    const play = A.TIERS[tier](60), old = B.TIERS[tier](60);
+    let rolled = 0, moves = 0;
+    const rng = R.makeRng(5), hands = R.deal(rng), st = R.roundStart(rules, hands, true, -1), r = R.createRound(hands, st.leader, st.mustLead, rules);
+    while (!R.isRoundOver(r)) {
+      if (r.trickNo >= 2 && play.plan(r, r.turn, R.makeRng(1)).from !== undefined) { rolled++; assert.equal(old.plan(r, r.turn, R.makeRng(1)).from, undefined, tier + '：没有新程序就不推演'); }
+      const c = play(r, r.turn, rng);
+      moves++; R.playCard(r, r.turn, c);
+    }
+    assert.equal(moves, 52); assert.ok(rolled > 5, tier + ' ' + rolled);
+  }
+});

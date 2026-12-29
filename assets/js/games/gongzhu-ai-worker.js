@@ -8,6 +8,8 @@ importScripts('/assets/js/games/gongzhu-rules.js' + self.location.search, '/asse
 
 // 每一档要用的网络权重。高手 1.5MB，经典大师再加 1.8MB（出牌 + 猜牌；原来那份明牌时还要用），组队高手 0.9MB（出牌），组队大师再加 1.5MB（猜牌），只在用得上的档才下；下不来就退回不用网络的算法（弱不少）
 const FILE = { normal: 'gongzhu-dmc.js', teamNormal: 'gongzhu-dmc.js', hard: 'gongzhu-v2net.js', master: ['gongzhu-v2net.js', 'gongzhu-classicnet.js'], hardFull: 'gongzhu-v2net.js', teamHard: 'gongzhu-teamnet.js', teamMaster: ['gongzhu-teamnet.js', 'gongzhu-teambel.js'] };
+const HEART = 'gongzhu-heart.js';   // 红桃按 200 分制时，两个大师往后推演要用的程序（160KB）；选了这条规则才下
+const needHeart = (round, tier) => !!round && round.rules.hearts === 'classic' && (tier === 'master' || tier === 'teamMaster');
 const got = {};   // 文件 → true = 下好了；数字 = 没下成的时刻
 let bots = {};    // 配好的机器人
 /* 没下成的不是就此算了：每一局开头（again）再下一次。以前断过一下网，到关掉页面为止都是退下来的笨机器人（2026-12-26 刁钻测试第二十九轮）。
@@ -29,6 +31,7 @@ const share = (n, k) => Math.ceil(n / k / 8) * 8;
 function join(port, tier) {
   const file = tier === 'master' ? ['gongzhu-classicnet.js'] : [].concat(FILE.teamMaster);
   port.onmessage = ({ data: { n, round, seat, card, seed, k } }) => {
+    if (needHeart(round, tier)) loadNet(HEART);
     const b = bot('TIERS', tier);
     port.postMessage({ n, part: b.roll ? b.roll.run(round, seat, card, GongzhuRules.makeRng(seed), share(LEAST, k), share(MOST, k), 800) : null });
   };
@@ -62,8 +65,8 @@ self.onmessage = function (e) {
   if (kind === 'crew') { enlist(e.ports[0], tier || 'teamMaster'); return; }
   /* 预热（2026-12-13，国内开局卡）：主菜单停着、或刚点开局发牌时就先把这一档的网络下好，
    * 不再等到机器人第一次出牌才同步下 1.5MB（国内要卡十几秒）。每一局开头也来一次，顺便补上回没下成的。不回消息 */
-  if (kind === 'warm') { new Set([].concat(...(e.data.tiers || [tier]).map((t) => FILE[t]), Object.keys(got))).forEach((f) => loadNet(f, true)); return; }
-  [].concat(FILE[tier]).forEach((f) => loadNet(f));
+  if (kind === 'warm') { new Set([].concat(...(e.data.tiers || [tier]).map((t) => FILE[t]), Object.keys(got), e.data.heart ? [HEART] : [])).forEach((f) => loadNet(f, true)); return; }
+  [].concat(FILE[tier], needHeart(round, tier) ? HEART : []).forEach((f) => loadNet(f));
   const rng = GongzhuRules.makeRng(seed);
   if (kind === 'expose') { self.postMessage({ id, cards: bot('EXPOSERS', tier)(round, seat, rng) }); return; }
   const b = bot('TIERS', tier);

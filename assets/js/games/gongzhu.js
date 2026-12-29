@@ -3777,8 +3777,9 @@
     if (!want.length) return;
     const w = getWorker();
     if (!w) return;
-    w.postMessage({ kind: 'warm', tiers: want });
-    if (!coverOn) want.filter((t) => t === 'master' || t === 'teamMaster').forEach(crew);   // 开打了才开，停在主菜单时先不占内存
+    const big = want.filter((t) => t === 'master' || t === 'teamMaster');
+    w.postMessage({ kind: 'warm', tiers: want, heart: big.length > 0 && (coverOn || !match ? settings.hearts : match.rules.hearts) === 'classic' });
+    if (!coverOn) big.forEach(crew);   // 开打了才开，停在主菜单时先不占内存
   }
   // 没有后台线程时在主线程上算：大师一步要想很久，会卡住画面，换成高手
   const lighter = (t) => (t === 'master' || t === 'hardFull' ? 'hard' : t === 'teamMaster' ? 'teamHard' : t);

@@ -1163,6 +1163,20 @@
   /* classic = 经典大师：推演程序是另编的一份，算的是「自己 − 另三家平均」的 3 倍（unit 除回来）；基准是护栏说该出的那张时，换成别的都算不照做；
    * 只比网络最想出的 4 张、多赚 5 分且超过 1.5 倍误差才换（像组队那样每张都比、放宽门槛：对打 −1.5 ± 6.0，240 副，没更强还多花四成时间） */
   function fastRoll(net, bel, wasm, classic) {
+    // 红桃通行算法：推演程序要用带 heart 开关的那份（gongzhu-heart.js），网络还是同一份；没下到时这一步只用网络想出的牌
+    const face = fastRollOf(net, bel, wasm, classic, 0); let std;
+    if (!face) return null;
+    const of = (r) => {
+      if (r.rules.hearts !== 'classic') return face;
+      const w = (typeof self !== 'undefined' ? self : globalThis).GONGZHU_HEART;
+      if (std === undefined && w) std = fastRollOf(net, bel, w[classic ? 'classic' : 'team'], classic, 1);
+      return std || null;
+    };
+    const run = (r, ...a) => { const f = of(r); return f ? f.run(r, ...a) : null; };
+    return Object.assign((r, seat, card, ...how) => face.pick(card, [run(r, seat, card, ...how)]), { run, pick: face.pick });
+  }
+  function fastRollOf(net, bel, wasm, classic, heart) {
+    if (heart) { const H = bel.sizes[1]; bel = Object.assign({}, bel, { emb: bel.emb.slice() }); bel.emb.copyWithin(313 * H, 312 * H, 313 * H); }   // 猜牌网络没见过通行算法：那一格照按点数的来
     const unit = classic ? 3 : 1, MORE = classic ? 5 : 0, SURE = classic ? 1.5 : 1;
     let W = null;
     for (const b of wasm) if (!W) try { W = new WebAssembly.Instance(new WebAssembly.Module(b64bytes(b))).exports; } catch (_) { /* 换下一种 */ }
@@ -1176,6 +1190,7 @@
       const f = new Float32Array(W.memory.buffer); parts.reduce((o, p) => (f.set(p, o), o + p.length), at / 4);
       at = W.place(k, at);
     });
+    if (heart) W.heart(1);
     const I = new Int32Array(W.memory.buffer, W.in(), 96), O = new Float32Array(W.memory.buffer, W.out(), 26), S = new Float64Array(W.memory.buffer, W.sum(), 39);
     const stat = (s, i) => { const k = s[3 * i + 2], m = s[3 * i] / k; return [m / unit, Math.sqrt(Math.max(0, s[3 * i + 1] / k - m * m) / (k - 1)) / unit]; };
     // 猜一批 → { cards 能出的牌, b 基准是第几张, plain 哪几张是「一眼就该做的」不照做, sum 每张 [差的和, 差的平方和, 几副] }；没什么可比的返回 null
@@ -1270,9 +1285,9 @@
     }
     return cand[best];
   }
-  /* 往后推演那段 WebAssembly 里红桃分值写死「按点数」：房间选了通行算法（rules.hearts = classic，2026-12-29）就不能用，会照错的分去算。
-   * 经典大师退回 hardFull（搜索，照真分算）、组队大师用出牌网络 + JS 的 lookAhead（也照真分）。等照通行算法练的新机器人好了再换掉 */
-  const canRoll = (r) => r.rules.hearts !== 'classic';
+  /* 原来那份往后推演的程序红桃分值写死按点数（91 分制）；200 分制（rules.hearts = classic）要用 gongzhu-heart.js 那份（见 fastRoll）。
+   * 那份没下到时不能照错的分去算：经典大师退回 hardFull（搜索）、组队大师用出牌网络 + JS 的 lookAhead，都照真分 */
+  const canRoll = (r) => r.rules.hearts !== 'classic' || !!(typeof self !== 'undefined' ? self : globalThis).GONGZHU_HEART;
   function makeTeamNet(net, ms, bel, most) {
     const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true), roll = bel ? fastRoll(net, loadV2Net(bel.net), bel.wasm) : null;
     // 这一步要猜手牌往后推演的，返回 { from: 以哪张当基准 }，不用的直接返回 { card }
