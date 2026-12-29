@@ -158,6 +158,10 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
 <link rel="stylesheet" href="/assets/css/gongzhu-name2.css?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="/assets/css/gongzhu-back-pv.css?v={{ site.time | date: '%s' }}">
 
+<!-- iPhone 顶上时间 / 电量那一条的颜色（2026-12-28 用户报：从主屏幕打开，那一条是灰褐色，跟下面接不上）：苹果系统自己从页面最顶上那一层取色去填。
+     取色时正好有弹窗，取到的就是灰罩子压暗的米色；弹窗关了，底下的牌桌也是铺满整屏的一层，它就沿用上次的颜色、不重新取。
+     所以最顶上永远放一条它认的细条（要铺满宽、高过 10px、写明底色），取到的总是米色。底色要写实的（写成半透明，系统会照半透明取），再用一层全透明的 mask 藏起来：看不见，也不挡点按 -->
+<div aria-hidden="true" style="position:fixed;top:0;left:0;right:0;height:16px;z-index:2147483647;pointer-events:none;background:#f3eee3;-webkit-mask-image:linear-gradient(transparent,transparent);mask-image:linear-gradient(transparent,transparent)"></div>
 <div class="gz-app" id="gzApp">
   <div class="gz-table" id="gzTable">
     <header class="gz-topbar">
