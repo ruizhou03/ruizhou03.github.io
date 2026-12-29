@@ -108,16 +108,6 @@
   // 游客头像：同一张小脸，浅蓝底（2026-12-24 用户：原来整只是灰的，看着像离线 / 掉线，影响观感 → 上色）
   const guest=()=>'<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#dde6f2"/><g transform="translate(6.1 9.5) scale(.37)">'+small('calm')+'</g></svg>';
 
-  /* 进入页进度条（2026-12-22 用户：弯弯扭扭的不好看，改成直的；跑的猪要用游戏里那只猪头，不要简化的）。动画 class 沿用 me-pv.css，睁眼 / 闭眼两层叠放
-   * 用户选 A：大脸在条上蹦着走
-   * 掉线：条发灰、前面没走完的一截断成小圆点，猪趴在原地打盹。返回 { html, y }，y = 猪的落点离条中线多远 */
-  function runner(bigHead){
-   const two=(f)=>'<g class="gzld-head"><g class="gzld-open">'+f()+'</g><g class="gzld-shut">'+f('sleep')+'</g></g>';
-   const z=(x,y)=>'<g class="gzld-z"><path transform="translate('+x+' '+y+')" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>';
-   const face=(s,y)=>(m)=>'<g transform="scale('+s+') translate(-70 '+y+')">'+bigHead(m||'awake')+'</g>';
-   return{y:-3.5,html:'<g class="gzld-hop">'+two(face(.33,-117))+'</g>'+z(19,-38)};
-  }
-
   // 商店「金猪头」牌背：酒红底、金框、标准猪的单色剪影。盖住 gongzhu-back-pv.css 的 .gzk-p
   (function back(){
    const G='#e0b96a',D='#a1312a',lg=(id,x2,y2,st)=>'<linearGradient id="'+id+'" x1="0" y1="0" x2="'+x2+'" y2="'+y2+'">'+st.map(([o,c,a])=>'<stop offset="'+o+'" stop-color="'+c+'"'+(a==null?'':' stop-opacity="'+a+'"')+'/>').join('')+'</linearGradient>';
@@ -126,7 +116,6 @@
    const st=document.createElement('style');
    st.textContent=['.gz-deal-card','.gz-pile-top','.gz-pfly-back','.gz-hand .gz-card.gz-card-back','.gz-back'].map((x)=>'.gzpg.gzk-p '+x).join(',')+'{background:url("data:image/svg+xml,'+encodeURIComponent(svg)+'") center / 100% 100% no-repeat,#ac372c}'+
     '.gzpg-vd{display:inline-flex;align-items:center;gap:7px;margin-bottom:6px;font:700 20px/1 "GZ Num","GZ Serif","Noto Serif SC","Songti SC",Georgia,serif;font-variant-numeric:lining-nums;color:#a9802f}.gzpg-vd span{font-size:17px;letter-spacing:.06em}.gzpg-vip{width:32px;height:32px;flex:none}'+
-    '.gzpg .gzld-t .r,.gzpg .gzld-t .l{stroke-width:7}.gzpg .gzld.is-bad .r{stroke-dasharray:0 12;stroke:rgba(29,27,24,.2)}.gzpg .gzld.is-bad .l{stroke:#cdb3ac}'+
     '.gzpg .gzld.is-slow .gzld-row,.gzpg .gzld.is-bad .gzld-row{margin-top:8px}'+
     '.gzpg-loot{display:flex;gap:10px;width:100%}.gzpg-loot>div{flex:1 1 0;min-width:0;display:grid;justify-items:center;align-content:space-between;gap:16px;padding:16px 6px 14px;border-radius:14px;background:#f3eee3}.gzpg-loot>.is-card{flex:0 1 178px;margin:0 auto}'+
     '.gzpg-loot i{font-style:normal;display:grid;place-items:center;height:102px}.gzpg-loot i>svg{width:52px;height:52px}.gzpg-loot i>span{position:relative;display:block;width:164px;height:102px}'+
@@ -136,5 +125,5 @@
    document.head.appendChild(st);document.documentElement.classList.add('gzpg');
   })();
 
-  root.GongzhuPig={MOOD,head,small,mono,body,save,lock,phone,guest,runner,vip,vipDays,loot};
+  root.GongzhuPig={MOOD,head,small,mono,body,save,lock,phone,guest,vip,vipDays,loot};
 })(window);

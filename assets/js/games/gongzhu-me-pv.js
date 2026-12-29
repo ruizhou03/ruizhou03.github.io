@@ -399,18 +399,6 @@
     '<path d="M114 66q6 4.5 12-.5" fill="none" stroke="' + P + '" stroke-width="2.8" stroke-linecap="round"/>' +
     '<path d="' + suitD(62, 54, 9, true) + '" fill="' + P + '"/></svg>';
 
-  /* 进入页的小猪（正脸小头）：睁眼 / 闭眼两套，脚下一块影子，睡着时头上冒 z */
-  const MINI_PIG = '<g class="gzld-hop">' +
-    '<ellipse cx="0" cy="13" rx="10" ry="2.4" fill="rgba(29,27,24,.12)" class="gzld-shadow"/>' +
-    '<g class="gzld-head"><path d="M-9 -9 -12 -19 -3 -13Z M9 -9 12 -19 3 -13Z" fill="#e0889a"/>' +
-    '<path d="M-5 -13c-3-4-2.5-8 .8-9.6-.6 3.6.8 6 3 7.6ZM5 -13c3-4 2.5-8-.8-9.6.6 3.6-.8 6-3 7.6Z" fill="#7a1e1a"/>' +
-    '<ellipse cx="0" cy="0" rx="13" ry="11.5" fill="#f2a9b5"/>' +
-    '<g class="gzld-open"><ellipse cx="-4.6" cy="-2.6" rx="2.6" ry="1.8" fill="#fff"/><ellipse cx="4.6" cy="-2.6" rx="2.6" ry="1.8" fill="#fff"/><circle cx="-4" cy="-2.4" r="1.2" fill="#b4392c"/><circle cx="4" cy="-2.4" r="1.2" fill="#b4392c"/>' +
-    '<path d="M-8.4 -6.6-2.4 -4.4M8.4 -6.6 2.4 -4.4" stroke="#3a2420" stroke-width="1.8" stroke-linecap="round"/></g>' +
-    '<g class="gzld-shut"><path d="M-7.4 -2.6q2.6 2 5.2 0M2.2 -2.6q2.6 2 5.2 0" stroke="#3a2420" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>' +
-    '<ellipse cx="0" cy="4.2" rx="5.4" ry="3.6" fill="#ea8f9f"/><ellipse cx="-1.9" cy="4.2" rx="1" ry="1.5" fill="#a94a5e"/><ellipse cx="1.9" cy="4.2" rx="1" ry="1.5" fill="#a94a5e"/></g></g>' +
-    '<g class="gzld-z"><path d="M10 -16h5l-5 6h5M17 -26h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>';
-
   /* 首屏（index.html）里已经写好的字标 / 剪影 / 进度条和这里的画法是不是同一份（渐变 id 不算）：一样就接着用，不重画，画面不闪、动画不重播 */
   const plain = (h) => h.replace(/gzh([SNH])\w+/g, 'gzh$1');
   const sameArt = (el, now, what) => {   // now：一段 html，或者已经画好的元素（svg 里头的一截单独拿出来解析会走样，只能拿元素比）
@@ -2132,77 +2120,20 @@
     }
 
     /* ───── 进入页的小猪进度条 ─────
-     * 照百变小咪的毛线：照旧读 .gz-cover-load i 的 scaleX（gongzhu.js 不用改写法）；
-     * 慢（2.5 秒还在加载）：小猪跑得慢了、底下淡入信号 + 重试；断网（offline）：线松下来、小猪趴下睡着冒 z，重试键变红。
-     * 本机看样子：?gzcover=b&gzload=slow|bad 停在加载页 */
+     * 样子和走法都在页面首屏（toolbox/gongzhu/index.html 的 hopper / hopPig，window.GZ_LD），这里只管：
+     * 照旧读 .gz-cover-load i 的 scaleX（gongzhu.js 不用改写法）告诉它走到哪；
+     * 慢（5 秒还在加载）：底下淡入信号 + 重试；断网（offline）：小猪趴下睡着冒 z，重试键变红。
+     * 本机看样子：?gzload=run|slow|bad 停在加载页 */
     function makeLoader() {
-      const old = cover.querySelector('.gz-cover-load'), bar = old && old.querySelector('i');
-      if (!bar) return null;
-      // 直的进度条 + 游戏里那只猪头（画法在 gongzhu-pig.js runner）
-      const RUN = root.GongzhuPig && A.pigHead ? root.GongzhuPig.runner(A.pigHead) : null;
-      let wrap = document.createElement('div');
-      wrap.className = 'gzld';
-      wrap.innerHTML = '<div class="gzld-t"><svg aria-hidden="true"><path class="r" fill="none" stroke="rgba(29,27,24,.12)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path class="l" fill="none" stroke="#b4392c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g class="p"><g class="gzld-pig">' + (RUN ? RUN.html : MINI_PIG) + '</g></g></svg></div>' +
-        '<div class="gzld-row"><span class="gzld-two">' + ICONS.signal + ICONS.off + '</span><button type="button" class="gzld-retry" aria-label="重试">' + ICONS.retry + '</button></div>';
-      // 首屏已经画着同一条：接着用，从它走到的地方往前走；不是同一只猪（?gzpigs=0）才换成新画的
-      const HOP = window.GZ_LD && window.GZ_LD.hop ? window.GZ_LD : null;   // ?gzbar=a：首屏那条自己会走，这里只把进度告诉它
-      const first = old.querySelector('.gzld'), at = window.GZ_LD && !HOP ? window.GZ_LD.stop() : 0.12;
-      if (HOP) wrap = first;
-      else if (first && sameArt(first.querySelector('.gzld-pig'), wrap.querySelector('.gzld-pig'), '进度条的猪')) wrap = first;
-      else { if (first) first.remove(); old.appendChild(wrap); }   // 放在原来那条细条里面：显示 / 隐藏跟着它走（data-cover-step="load"）
-      old.classList.add('gzld-host');
-      const svg = wrap.querySelector('svg'), rail = wrap.querySelector('.r'), line = wrap.querySelector('.l'), pig = wrap.querySelector('.p');
-      const St = { p: at, pT: at, k: 0, kT: 0, kV: 0, W: 0, t: 0, on: false };
-      const Y = 30;
-      const f2 = (n) => Math.round(n * 10) / 10;
-      // 线：微微起伏；k = 0 绷着 → 1 松掉往下垂（线头始终接在小猪脚下）
-      function lineD(px, k) {
-        if (RUN) return 'M4 ' + Y + 'H' + f2(px);
-        let d = '';
-        for (let x = 0; x <= px + 0.01; x += 3) {
-          const base = Y + 1.1 * (Math.sin(x / 19) * 0.7 + Math.sin(x / 8 + 1) * 0.3);
-          const u = px ? x / px : 0;
-          d += (x ? 'L' : 'M') + f2(x) + ' ' + f2(base + k * 8 * Math.sin(Math.PI * u) + k * 5 * u * u);
-        }
-        return d;
-      }
-      function measure() {
-        const w = wrap.querySelector('.gzld-t').clientWidth;
-        if (!w) return false;
-        if (w !== St.W) { St.W = w; svg.setAttribute('viewBox', '0 -6 ' + w + ' 50'); rail.setAttribute('d', lineD(w - 4, 0)); }
-        return true;
-      }
-      function draw() {
-        const W = St.W - 30, px = Math.max(0, Math.min(1, St.p)) * W + 14;
-        line.setAttribute('d', lineD(px, Math.max(0, St.k)));
-        pig.setAttribute('transform', 'translate(' + f2(px) + ' ' + f2(RUN ? Y + RUN.y : Y - 13 + St.k * 5) + ')');
-      }
-      function frame(now) {
-        if (!wrap.isConnected || !measure()) { St.on = false; return; }
-        const dt = Math.min(50, now - (St.t || now)) / 1000; St.t = now;
-        St.p += (St.pT - St.p) * Math.min(1, dt * 5);
-        const acc = (St.kT - St.k) * 60 - St.kV * 9; St.kV += acc * dt; St.k += St.kV * dt;
-        draw();
-        if (Math.abs(St.pT - St.p) < 0.001 && Math.abs(St.kT - St.k) < 0.002 && Math.abs(St.kV) < 0.002) { St.on = false; return; }
-        requestAnimationFrame(frame);
-      }
-      function kick() {
-        if (HOP) return;
-        if (reduce()) { St.p = St.pT; St.k = St.kT; if (measure()) draw(); return; }
-        if (St.on) return;
-        St.on = true; St.t = 0; requestAnimationFrame(frame);
-      }
-      const readBar = () => { const m = /scaleX\(([\d.]+)\)/.exec(bar.style.transform || ''); St.pT = m ? +m[1] : 0.12; if (HOP) HOP.go(St.pT); else kick(); };
+      const old = cover.querySelector('.gz-cover-load'), bar = old && old.querySelector('i'), wrap = old && old.querySelector('.gzld'), LD = window.GZ_LD;
+      if (!bar || !wrap || !LD) return null;
+      const readBar = () => { const m = /scaleX\(([\d.]+)\)/.exec(bar.style.transform || ''); LD.go(m ? +m[1] : 0.12); };
       readBar();
       new MutationObserver(readBar).observe(bar, { attributes: true, attributeFilter: ['style'] });
       const api = {
-        slow() {
-          if (wrap.classList.contains('is-bad')) return; wrap.classList.add('is-slow');
-          const h = wrap.querySelector('.gzld-hop'); if (h) h.addEventListener('animationiteration', () => wrap.classList.toggle('is-idle', wrap.classList.contains('is-slow')), { once: true });   // 猪落了地再换成「跳一下歇一会儿」，不然半空里会一下子掉下来
-        },
-        bad() { wrap.classList.add('is-bad'); wrap.classList.remove('is-slow', 'is-idle'); St.kT = 1; kick(); },
-        calm() { wrap.classList.remove('is-slow', 'is-bad', 'is-idle'); St.kT = 0; kick(); },
+        slow() { if (!wrap.classList.contains('is-bad')) wrap.classList.add('is-slow'); },
+        bad() { wrap.classList.add('is-bad'); wrap.classList.remove('is-slow'); },
+        calm() { wrap.classList.remove('is-slow', 'is-bad'); },
       };
       wrap.querySelector('.gzld-retry').addEventListener('click', () => location.reload());
       const loading = () => !old.hidden && !cover.hidden;
@@ -2223,7 +2154,6 @@
         if (pv === 'slow') api.slow(); else if (pv === 'bad') api.bad();
         if (pv === 'run') { let v = 0.05; setInterval(() => { v = v > 1 ? 0.05 : v + 0.04; bar.style.transform = 'scaleX(' + v.toFixed(2) + ')'; }, 120); }
       }
-      kick();
       return api;
     }
 

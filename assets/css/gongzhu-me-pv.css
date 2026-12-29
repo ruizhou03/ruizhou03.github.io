@@ -50,35 +50,18 @@
 .gzme-chip b { font-family: 'GZ Num', Georgia, serif; font-size: 17px; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums lining-nums; }
 .gzme-coin { width: 20px; height: 20px; display: block; flex: none; }
 
-/* ───── 进入页：小猪顺着线跑 ───── */
+/* ───── 进入页：小猪进度条 ───── */
 .gz-cover-load.gzld-host { position: relative; width: min(250px, 76%); height: auto; overflow: visible; background: none; border-radius: 0; margin: 8px 0 0; }
 .gz-cover-load.gzld-host > i { position: absolute; width: 0; height: 0; overflow: hidden; }   /* 原来那条细条：照旧被 gongzhu.js 写 scaleX，这里只读不显示 */
 .gzld { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .gzld-t { position: relative; width: 100%; height: 50px; }
 .gzld-t svg { position: absolute; left: 0; top: 0; width: 100%; height: 50px; overflow: visible; display: block; }
-/* 一蹦一蹦往前走：起跳越来越慢、落下越来越快，着地那一下压扁再弹起来（2026-12-26 用户：别像氢气球那样匀匀地飘） */
-.gzld-hop { animation: gzld-hop 0.42s infinite; }
-.gzld-head { transform-box: fill-box; transform-origin: 50% 100%; animation: gzld-wob 0.42s infinite; }
-.gzld-shadow { transform-box: fill-box; transform-origin: 50% 50%; animation: gzld-shadow 0.42s infinite; }
-@keyframes gzld-hop { 0% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 25% { transform: translateY(-4.5px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } 50%, 100% { transform: none; } }
-@keyframes gzld-wob { 0% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); animation-timing-function: ease-out; } 70% { transform: rotate(1deg) scale(1.04, 0.94); animation-timing-function: ease-in; } 100% { transform: rotate(-2.5deg); } }
-@keyframes gzld-shadow { 0% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 25% { transform: translateY(4.5px) scaleX(0.84); opacity: 0.75; animation-timing-function: cubic-bezier(.33, 0, .67, .33); } 50%, 100% { transform: none; } }
 .gzld-shut, .gzld-z { opacity: 0; }
-/* 网慢：跳得一样快，只是跳一下歇一会儿（原来整个放慢，更像飘）。.is-idle 等这一跳落了地才加上 */
-.gzld.is-idle .gzld-hop { animation-name: gzld-hop2; animation-duration: 1.5s; } .gzld.is-idle .gzld-head { animation-name: gzld-wob2; animation-duration: 1.5s; } .gzld.is-idle .gzld-shadow { animation-name: gzld-shadow2; animation-duration: 1.5s; }
-@keyframes gzld-hop2 { 0% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 7% { transform: translateY(-4.5px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); } 14%, 100% { transform: none; } }
-@keyframes gzld-wob2 { 0% { transform: rotate(-2.5deg); } 14% { transform: rotate(2.5deg); animation-timing-function: ease-out; } 19% { transform: rotate(2deg) scale(1.04, 0.94); animation-timing-function: ease-in-out; } 27%, 52% { transform: rotate(1deg); animation-timing-function: ease-in-out; } 64%, 86% { transform: rotate(-2deg); animation-timing-function: ease-in-out; } 95% { transform: rotate(-2deg) scale(1.03, 0.95); animation-timing-function: ease-in; } 100% { transform: rotate(-2.5deg); } }
-@keyframes gzld-shadow2 { 0% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); } 7% { transform: translateY(4.5px) scaleX(0.84); opacity: 0.75; animation-timing-function: cubic-bezier(.33, 0, .67, .33); } 14%, 100% { transform: none; } }
-/* 断了：不跳了，脑袋歪下去闭眼，冒 z */
-.gzld.is-bad .gzld-hop, .gzld.is-bad .gzld-shadow { animation: none; }
-.gzld.is-bad .gzld-head { animation: gzld-doze 2.4s ease-in-out infinite; }
-@keyframes gzld-doze { 0%, 100% { transform: rotate(-16deg) translateY(2px); } 50% { transform: rotate(-12deg) translateY(3px) scale(1.02, 0.98); } }
 .gzld.is-bad .gzld-open { opacity: 0; }
 .gzld.is-bad .gzld-shut { opacity: 1; }
 .gzld.is-bad .gzld-z { animation: gzld-z 2.4s ease-out infinite; }
 @keyframes gzld-z { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px); } }
-.gzld.is-bad .l { stroke: #c9a9a2; }
-/* 新进度条（预览 ?gzbar=a，走法在 toolbox/gongzhu/index.html 首屏那段脚本里） */
+/* 小猪进度条（样子和走法在 toolbox/gongzhu/index.html 首屏那段脚本里） */
 .gzlb-r { stroke: #ddd3c0; stroke-width: 9; } .gzlb-l { stroke: #b4392c; stroke-width: 9; transition: stroke 0.3s; } .gzlb-h { fill: #d9786b; transition: opacity 0.3s; }
 .gzld.is-bad .gzlb-r { stroke-dasharray: 0 13; stroke-width: 6; } .gzld.is-bad .gzlb-l { stroke: #cdb3ac; } .gzld.is-bad .gzlb-h { opacity: 0; }
 .gzlb-up { transition: transform 0.4s ease-out; } .gzld.is-bad .gzlb-up { transform: translateY(12px); }   /* 断网：腿收在肚子底下，趴着睡 */
@@ -282,7 +265,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gzme .gz-cover-art svg, .gzme .gz-cover-art .gzme-lid, .gzme .gz-cover-art .gzme-snout,
-  .gzld-hop, .gzld-head, .gzld-shadow, .gzld-z, .gzme-sig path, .gzme-day.is-today { animation: none !important; }
+  .gzld-z, .gzme-sig path, .gzme-day.is-today { animation: none !important; }
   .gzmp { transition: none; }
 }
 
