@@ -272,16 +272,16 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       host.querySelector('.gzld').remove();
       return;
     }
-    /* 新进度条（预览 ?gzbar=a）：猪每蹦一下都真的往前走，红条跟着它的落点长，蹦和走是同一个动作；
+    /* 新进度条（预览 ?gzbar=a；b = 不长角的豆豆眼）：猪每蹦一下都真的往前走，红条跟着它的落点长，蹦和走是同一个动作；
      * 没有新进度就站着喘气眨眼，不在原地空蹦。蹦按重力走（越远蹦得越高、越久），起跳往后仰、落地压扁弹回来，脚沾地时不许滑 */
     var hopper = function (host, svg, pigHtml) {
       var NS = 'http://www.w3.org/2000/svg', Y = 30, G = 760;
       svg.innerHTML = '<path class="gzlb-r" fill="none" stroke-linecap="round"/><path class="gzlb-l" fill="none" stroke-linecap="round"/><g class="gzlb-h"></g><g class="gzlb-p"><g class="gzlb-b">' + pigHtml + '</g></g>';
-      var $ = function (c) { return svg.querySelector(c); }, rail = $('.gzlb-r'), line = $('.gzlb-l'), marks = $('.gzlb-h'), pig = $('.gzlb-p'), body = $('.gzlb-b'), eyes = $('.gzlb-ey'), ear = $('.gzlb-er'), tail = $('.gzlb-tl'), hind = svg.querySelectorAll('.gzlb-gh'), fore = svg.querySelectorAll('.gzlb-gf');
-      var W = 0, p = 0.04, to = 0.04, j = null, last = 0, on = false, off = false, s = 0, sv = 0, rest = 0, blink = 1.6, steps = [];
+      var $ = function (c) { return svg.querySelector(c); }, rail = $('.gzlb-r'), line = $('.gzlb-l'), marks = $('.gzlb-h'), pig = $('.gzlb-p'), body = $('.gzlb-b'), eyes = $('.gzlb-ey'), ears = svg.querySelectorAll('.gzlb-er'), head = $('.gzlb-hd'), tail = $('.gzlb-tl'), hind = svg.querySelectorAll('.gzlb-gh'), fore = svg.querySelectorAll('.gzlb-gf');
+      var W = 0, p = 0.04, to = 0.04, j = null, last = 0, on = false, off = false, s = 0, sv = 0, hy = 0, hv = 0, lean = 0, lv = 0, mix = 1, rest = 0, blink = 1.6, steps = [];
       var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       var X = function (v) { return 25 + Math.max(0, Math.min(1, v)) * (W - 50); };
-      var r1 = function (n) { return Math.round(n * 100) / 100; };
+      var r1 = function (n) { return Math.round(n * 1000) / 1000; };
       var size = function () {
         var w = svg.parentNode.clientWidth;
         if (!w) return false;
@@ -298,19 +298,21 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       };
       var turn = function (els, a, gap) { for (var i = 0; i < els.length; i++) els[i].setAttribute('transform', 'rotate(' + r1(a * (i ? 1 : gap)) + ')'); };   // 远的那条腿慢一点，四条腿不叠成两条
       var draw = function (y, tilt, u) {
-        var x = X(p), k = Math.max(-0.12, Math.min(0.16, s));
+        var x = X(p), k = Math.max(-0.07, Math.min(0.12, s));
         line.setAttribute('d', 'M5 ' + Y + 'H' + r1(x));
         pig.setAttribute('transform', 'translate(' + r1(x) + ' ' + r1(Y - 4 - y) + ')');
         body.setAttribute('transform', 'rotate(' + r1(tilt) + ') scale(' + r1(1 + k * 0.6) + ' ' + r1(1 - k) + ')');
         var a = u ? Math.sin(Math.PI * u) * Math.min(1, j.h / 7) : 0;
-        turn(hind, a * (48 - 66 * u), 0.7);   // 后腿先蹬、再收到身子底下
-        turn(fore, -a * 38, 0.65);   // 前腿往前够
-        ear.setAttribute('transform', 'rotate(' + r1(a * (u - 0.4) * -26 + s * 60) + ' 97 34)');   // 耳朵和尾巴跟着甩一点
-        tail.setAttribute('transform', 'rotate(' + r1(a * (u - 0.4) * 30 - s * 70) + ' 23 50)');
+        turn(hind, a * (50 - 70 * u), 0.7);   // 后腿先蹬、再收到身子底下
+        turn(fore, -a * 42, 0.65);   // 前腿往前够
+// 头比身子慢半拍（hy：往下坠为正），耳朵再跟着头扇，尾巴晃：身子才软，不是一整块硬纸片
+        head.setAttribute('transform', 'translate(0 ' + r1(hy * 0.55) + ') rotate(' + r1(hy * 1.7 - lean * 0.35) + ' 40 36) translate(40 36) scale(' + r1(1 / (1 + k * 0.6)) + ' ' + r1(1 / (1 - k)) + ') translate(-40 -36)');   // 压扁只压身子，脸不跟着变形
+        for (var i = 0; i < ears.length; i++) ears[i].setAttribute('transform', 'rotate(' + r1(hy * -7) + ' 37 27)');
+        tail.setAttribute('transform', 'rotate(' + r1(hy * 9 + Math.sin(rest * 5) * (j ? 0 : 5)) + ' 13 35)');
       };
       // 从现在的地方（可能还在半空）蹦到 q；end = 走满那一下，主页面 0.22 秒后就出来，要赶在前面落地
       var jump = function (q, end) {
-        var y0 = j ? j.y : 0, d = X(q) - X(p), h = Math.min(11, 3 + d * 0.13);
+        var y0 = j ? j.y : 0, d = X(q) - X(p), h = Math.min(12, 3 + d * 0.13) * mix; mix = 0.86 + Math.random() * 0.24;
         j = { a: p, b: q, y0: y0, y: y0, h: h, t: 0, T: end ? 0.19 : 2 * Math.sqrt(2 * h / G) };
       };
       var frame = function (now) {
@@ -319,24 +321,28 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
         if (!size()) { last = 0; return; }
         var dt = Math.min(0.05, (now - (last || now)) / 1000), bad = host.classList.contains('is-bad'), y = 0, tilt = 0;
         last = now;
+        var gap = (to - p) * (W - 50);
         if (j) {
           j.t += dt;
           var u = Math.min(1, j.t / j.T);
           p = j.a + (j.b - j.a) * u;
           y = j.y = j.y0 * (1 - u) + 4 * j.h * u * (1 - u);
           tilt = (u - 0.45) * Math.min(13, 4 + j.h);
-          s = -0.05 * Math.sin(Math.PI * u); sv = 0;
-          if (u >= 1) { sv = 0.9 + j.h * 0.16; s = 0; y = 0; tilt = 0; stamp(X(p)); j = null; rest = 0; }
+          s += ((u < 0.6 ? -0.07 : -0.01) - s) * Math.min(1, dt * 22); sv = 0;   // 蹬出去抻长，快落地时收回来
+          if (u >= 1) { sv = 1.6 + j.h * 0.22; y = 0; tilt = 0; hv += 26 + j.h * 5; stamp(X(p)); j = null; rest = 0; }
         } else {
-          sv += (-s * 1500 - sv * 32) * dt; s += sv * dt; rest += dt;
-          var gap = (to - p) * (W - 50);
+          sv += (((gap > 2 && !bad ? 0.1 : 0) - s) * 900 - sv * 24) * dt;   // 要起跳了先往下蹲一点
+          s += sv * dt; rest += dt;
           if (bad) { /* 断网：不走了，趴着睡（样式在 gongzhu-me-pv.css） */ }
-          else if (gap > 2 && rest > 0.07) { var n = Math.ceil(gap / 66); jump(to >= 1 ? 1 : p + (to - p) / n, to >= 1); }
+          else if (gap > 2 && rest > 0.1) { var n = Math.ceil(gap / 66); jump(to >= 1 ? 1 : p + (to - p) / n, to >= 1); }
           else if (gap <= 2 && rest > 1.5 && p < Math.min(0.96, to + 0.06)) jump(p + 9 / (W - 50), false);   // 等着的时候隔一会儿挪一小步，最多比真进度多 6%
-          else s += Math.sin(rest * 3.4) * 0.0016;   // 喘气
+          else s += Math.sin(rest * 3) * 0.0024;   // 喘气
         }
-        if (eyes && !bad) { blink -= dt; if (blink < 0) blink = 1.9 + Math.random() * 1.6; eyes.setAttribute('transform', blink < 0.11 ? 'translate(0 ' + r1(47 * 0.88) + ') scale(1 .12)' : ''); }
-        draw(y, tilt, j ? j.t / j.T : 0);
+        lv += ((tilt - lean) * 420 - lv * 26) * dt; lean += lv * dt;   // 仰头、低头都有个过程，别一下子折过去
+        var pull = j ? (j.t / j.T - 0.5) * -7 : Math.sin(rest * 3 - 0.8) * 0.5;
+        hv += ((pull - hy) * 300 - hv * 17) * dt; hy = Math.max(-4, Math.min(4, hy + hv * dt));
+        if (eyes && !bad) { blink -= dt; if (blink < 0) blink = 1.9 + Math.random() * 1.6; eyes.setAttribute('transform', blink < 0.11 ? 'translate(0 ' + r1(28 * 0.88) + ') scale(1 .12)' : ''); }
+        draw(y, lean, j ? j.t / j.T : 0);
       };
       var kick = function () {
         if (calm) { p = to; if (size()) { draw(0, 0); } return; }
@@ -346,27 +352,31 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       kick();
       return { hop: true, at: function () { return p; }, go: function (v) { if (v < to && (v < p || (j && j.b > v))) p = Math.min(p, v), j = null, steps = [], marks.textContent = ''; to = v; if (to >= 1 && !(j && j.b >= 1) && !calm) jump(1, true); kick(); }, stop: function () { off = true; return p; } };
     };
-    // 站在条上的小猪：和封面左上那只剪影同一只（侧着身、四条腿、屁股上一颗黑桃），扁平上色，不长角
-    var hopPig = function () {
-      var S = '#f7b9c4', L = '#c47a8b', K = '#3a2420', D = '#e592a3', H = '#a9566b', o = ' stroke="' + L + '" stroke-width="5"', o2 = ' stroke="' + L + '" stroke-width="2.800"';
-      // 腿绕着胯转：n = 后 / 前，far = 远的那一侧（颜色深一点，画在身子后面）
-      var leg = function (x, n, far) { return '<g transform="translate(' + x + ' 80)"><g class="gzlb-g' + n + '"><path d="M-7-6V20q0 5 5 5H3q5 0 5-5V-6Z" fill="' + (far ? D : S) + '"' + o2 + '/><path d="M-7 15.500H8V20q0 5-5 5H-2q-5 0-5-5Z" fill="' + H + '"/></g></g>'; };
+    // 站在条上的小猪：和送猪贴纸同一只（gongzhu-pig2.js body：面包一样的圆身子、单独一颗圆头、短短的脚）。soft = 不长角、豆豆眼
+    var hopPig = function (soft) {
+      var S = '#f7b9c4', L = '#c47a8b', K = '#3a2420', o = ' stroke="' + L + '" stroke-width="1.300" stroke-linejoin="round"';
       var ln = function (d, w, c) { return '<path d="' + d + '" fill="none" stroke="' + (c || K) + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
-      var BODY = '<ellipse cx="66" cy="58" rx="45" ry="33"/><circle cx="105" cy="50" r="26.500"/>', NOSE = '<rect x="119" y="42" width="20" height="24" rx="9"/>';
-      return '<g transform="scale(.36) translate(-76 -106)">' + leg(56, 'h', 1) + leg(102, 'f', 1) + leg(37, 'h') + leg(83, 'f') +
-        '<g class="gzlb-up"><g class="gzlb-tl">' + ln('M23 50C12 51 4 41 9 34.500 14 28.500 23 34 19.500 41 17 46 9.500 44.500 10 39', 3.6, L) + '</g>' +
-        '<g fill="' + L + '"' + o + '>' + BODY + NOSE + '</g><g fill="' + S + '">' + BODY + '</g><rect x="119" y="42" width="20" height="24" rx="9" fill="#ee97a8"/>' +
-        '<ellipse cx="127" cy="53" rx="2.200" ry="4" fill="#9a4058"/><ellipse cx="133.500" cy="53" rx="2.200" ry="4" fill="#9a4058"/>' +
-        '<ellipse cx="101" cy="61" rx="7" ry="4.600" fill="#ef8d9f"/>' + ln('M112 67.500q5.500 4 11-.5', 3.2) +
-        '<g class="gzld-open"><g class="gzlb-ey"><ellipse cx="109" cy="47" rx="4.300" ry="5.400" fill="' + K + '"/></g></g><g class="gzld-shut">' + ln('M103 47q5.500 5 11 0', 3.6) + '</g>' +
-        '<g class="gzlb-er"><path d="M87 34Q84 9 107 14Q108 27 101 35Z" fill="' + S + '"' + o2 + ' stroke-linejoin="round"/><path d="M91.500 30Q90 16 102 18.500Q102 26 98 31Z" fill="' + D + '"/></g>' +
-        '<path transform="translate(54 56) scale(1.150)" d="M0-11C4.6-6.4 9.2-3.2 9.2 1c0 3.100-2.900 4.700-5.500 3.500-.9-.45-1.700-1.200-2.200-2.200L2.700 7.400h-5.400L-1.500 2.300c-.5 1-1.300 1.750-2.200 2.200C-6.300 5.700-9.200 4.100-9.200 1c0-4.200 4.600-7.400 9.200-12Z" fill="#2a1f24"/>' +
-        '</g></g><g class="gzld-z"><path transform="translate(21 -36)" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></g>';
+      var mir = function (h) { return '<g transform="translate(90 0) scale(-1 1)">' + h + '</g>'; };
+      var leg = function (x, n) { return '<g transform="translate(' + x + ' 47)"><g class="gzlb-g' + n + '"><rect x="-2.500" y="-3" width="5" height="10.600" rx="2.500" fill="#b9667a"/></g></g>'; };
+      var ear = '<g class="gzlb-er"><path d="M40.200 22.200C38.400 18 33.400 17 31.800 18.800 30.200 21.200 31.800 26 35.800 28.200Z" fill="' + S + '"' + o + '/><path d="M38.400 22.800C37.200 20 34 19 33 20.200 32.200 21.600 33.200 24.800 35.600 26.400Z" fill="#e592a3"/></g>';
+      var horn = '<path d="M39.400 22.200C37.600 19.600 37.800 16.800 40.100 15.400 39.800 17.800 40.800 19.800 42.600 20.800Z" fill="#b4392c"/>';
+      var eyes = soft ? '<ellipse cx="41.300" cy="28" rx="1.350" ry="1.650" fill="' + K + '"/><ellipse cx="49.900" cy="28" rx="1.350" ry="1.650" fill="' + K + '"/>'
+        : '<ellipse cx="41.600" cy="28.500" rx="2.700" ry="2" fill="#fff"/><ellipse cx="49.600" cy="28.500" rx="2.700" ry="2" fill="#fff"/><circle cx="42.100" cy="28.800" r="1.350" fill="#b4392c"/><circle cx="49.100" cy="28.800" r="1.350" fill="#b4392c"/>';
+      return '<g transform="scale(1.060) translate(-31.500 -54.600)">' + leg(25, 'h') + leg(39.500, 'f') + leg(19, 'h') + leg(34, 'f') +
+        '<g class="gzlb-up"><g class="gzlb-tl">' + ln('M13 35c-3 .6-5.600-1-5-3.200.6-2 3.600-1.800 3.400.2-.2 1.800-3.200 2-5 .6', 1.7, L) + '</g>' +
+        '<path d="M12 39.600C12 30.600 18.600 26 27.600 26S44.400 30.800 44.400 40 37.600 51 28.200 51 12 48.600 12 39.600Z" fill="' + S + '"' + o + '/>' +
+        '<g class="gzlb-hd">' + ear + mir(ear) + '<ellipse cx="45" cy="29.600" rx="10.400" ry="9.400" fill="' + S + '"' + o + '/>' + (soft ? '' : horn + mir(horn)) +
+        '<g fill="#ef8d9f"><ellipse cx="38.400" cy="32.800" rx="1.900" ry="1.300"/><ellipse cx="52.600" cy="32.800" rx="1.700" ry="1.300"/></g>' +
+        '<g class="gzld-open"><g class="gzlb-ey">' + eyes + '</g>' + (soft ? '' : ln('M38.900 25 43.600 27M52.300 25 47.600 27', 1.45)) + '</g><g class="gzld-shut">' + ln('M39.200 28q2.200 2 4.400 0M47.800 28q2.200 2 4.400 0', 1.1) + '</g>' +
+        (soft ? ln('M43.400 36.500q2.300 1.500 4.600 0', 1) : ln('M42.600 36.300Q46.200 37.900 49.400 35.600', 1) + '<path d="M47.200 36.700 48.200 38.600 49.100 35.900Z" fill="#fffaf3" stroke="' + K + '" stroke-width=".45" stroke-linejoin="round"/>') +
+        '<path d="M45.600 20.900C46.700 22 47.700 22.700 47.700 23.700 47.700 24.500 47 24.900 46.400 24.600L46.100 24.200 46.300 25.400 44.900 25.400 45.100 24.200 44.800 24.600C44.200 24.900 43.500 24.500 43.500 23.700 43.500 22.700 44.500 22 45.600 20.900Z" fill="#231a20"/>' +
+        '<ellipse cx="45.600" cy="32.500" rx="4.400" ry="3" fill="#ee97a8"/><ellipse cx="44" cy="32.600" rx=".85" ry="1.250" fill="#9a4058"/><ellipse cx="47.200" cy="32.600" rx=".85" ry="1.250" fill="#9a4058"/>' +
+        '</g></g></g><g class="gzld-z"><path transform="translate(24 -38)" d="M0 0h5l-5 6h5M8 -10h4l-4 5h4" fill="none" stroke="#3d5878" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></g>';
     };
-    if (/[?&]gzbar=a/.test(q)) {
+    if (/[?&]gzbar=[ab]/.test(q)) {
       var sv = host.querySelector('.gzld-t svg'), box = host.querySelector('.gzld');
       box.classList.add('is-hop');
-      window.GZ_LD = hopper(box, sv, hopPig());
+      window.GZ_LD = hopper(box, sv, hopPig(/[?&]gzbar=b/.test(q)));
       return;
     }
     var svg = host.querySelector('.gzld-t svg'), line = svg.querySelector('.l'), pig = svg.querySelector('.p');
