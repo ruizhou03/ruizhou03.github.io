@@ -343,3 +343,16 @@ button.gzv-rules:active .gzv-mc { box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.7)
   .gzrs-list .gzrs-diff { flex: 1; min-width: 0; } .gzrs-diff + .gzrs-diff { border-top: 0; border-left: 1px solid rgba(29, 27, 24, 0.12); }
   .gzrs-diff small { font-size: 12px; }
 }
+/* 单机开局单里的同一套小牌（?gzsr=b，gongzhu-cover.js ruleCardsHtml）：选中的牌、分割线、竖线都照上面，只是单子里挤一点，间距收紧 */
+.gzsr-pick .gzl-sec { margin: 14px 0 4px; }
+.gzsr-pick > .is-end .gzl-sec { margin-top: 0; }
+.gzsr-pick > .is-hearts::before { top: 16px; bottom: 2px; }
+.gzsr-c .gzc-room[aria-pressed="true"] { background: #f7e9e2; border-color: #fff; box-shadow: 0 0 0 2px var(--gz-seal, #b4392c), 0 4px 10px rgba(29, 27, 24, 0.18); color: var(--gz-seal, #b4392c); }   /* 另一版：选中的档位也用朱红边，和小牌一个样 */
+.gzsr-c .gzc-room[aria-pressed="true"] .gzc-room-lk { color: var(--gz-seal, #b4392c); }
+@media (max-height: 700px) and (max-width: 599px) {   /* 矮屏又多一张「继续对局」卡：收紧到不用往下滑 */
+  .gzc-body:has(.gzres-card):has(.gzsr-pick) { gap: 8px; }
+  .gzc-body:has(.gzres-card) .gzsr-pick .gzl-sec { margin: 8px 0 0; }
+  .gzc-body:has(.gzres-card) .gzsr-pick .gzv-mc { width: 42px; }
+  .gzc-body:has(.gzres-card) .gzsr-pick .gzrs-c { gap: 5px; }
+  .gzc-body:has(.gzres-card):has(.gzsr-pick) .gzc-start { height: 60px; }
+}

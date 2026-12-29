@@ -5191,7 +5191,7 @@
         '<circle cx="' + x + '" cy="11" r="5" fill="#e3b45a" stroke="' + WOOD + '" stroke-width="2.6"/>' +
         (e === 'lose1000' ? line(CREAM, 5, 'M20 40h9') + num(62, 48.5, 25, '1000')
           : e === 'pm1000' ? line(CREAM, 4.4, 'M24.5 31v10M19.5 36h10M19.5 46h10') + num(62, 48.5, 25, '1000')
-          : e === 'rounds10' ? num(54, 49, 32, '10')
+          : /^rounds\d+$/.test(e) ? num(54, 49, 32, e.slice(6))   // 联机的 10 局、单机开局单的 1 / 3 / 6 / 9 局
           // 「不设终点」= 「不限时」那道 ∞（同一条路径）
           : '<path transform="translate(53 38) scale(1.02) translate(-50 -56)" d="M50 56c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9Z" fill="none" stroke="' + CREAM + '" stroke-width="6" stroke-linejoin="round"/>');
     }
@@ -10859,7 +10859,7 @@
       swipeB: GZSWIPE, forgetHomeRoom, forgetSolo,
       openDialog, closeDialog, toast, coverStep, esc,
       econ: () => (mePv ? mePv.econ : null),
-      expB: GZEXP, team: TM, sheep: ART.sheep,
+      expB: GZEXP, team: TM, sheep: ART.sheep, ruleFace: GZRS ? ruleFace : null, ruleIc: CHIP_IC,
       redot: () => { const m = curSolo(); $('gzCover').querySelector('[data-cover="solo"]').classList.toggle('has-dot', !!(m && (m.round || m.last))); },   // 换了玩法：「单机」上的小黄点按那种玩法有没有没打完的算
     });
   } catch (_) { coverUi = null; }

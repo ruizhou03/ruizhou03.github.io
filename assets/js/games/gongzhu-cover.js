@@ -168,7 +168,28 @@
       return '<div class="gz-seg gzc-seg gzc-expseg" role="group" aria-label="红桃">' +
         A.RULE_UI.find((x) => x[0] === 'hearts')[2].map(([v, t]) => '<button type="button" data-echt="' + v + '" aria-pressed="' + (S.hearts === v) + '">' + t + '</button>').join('') + '</div>';
     }
+    /* ?gzsr=b（2026-12-29 用户：单机、联机挑规则要一个样子）：终点 / 明牌 / 红桃换成联机「房间规则」那种小牌（同一套 .gzrs-* 和小牌画法），明牌和红桃并一排、中间一道竖线。
+     * 选项、默认值、存在哪都没变；档位那四格不动 */
+    const srv = new URLSearchParams(location.search).get('gzsr'), SR = (srv === 'b' || srv === 'c') && !!A.ruleFace;
+    if (SR && srv === 'c') document.documentElement.classList.add('gzsr-c');   // c：选中的档位也描朱红边
+    function ruleCardsHtml() {
+      const sec = (k, label, opts) => '<div class="gzrs-sec is-' + k + '"><div class="gzl-sec" aria-hidden="true"><svg viewBox="0 0 24 24">' + A.ruleIc[k] + '</svg></div>' +
+        '<div class="gzrs-row is-n' + opts.length + '" role="group" aria-label="' + label + '">' +
+        opts.map(([data, v, t, on]) => '<button type="button" class="gzrs-o" ' + data + ' aria-pressed="' + on + '">' + A.ruleFace(k, v, t) + '</button>').join('') + '</div></div>';
+      return '<div class="gzrs-pick gzsr-pick">' +
+        sec('end', '局数', E().ROUND_OPTS.map((x) => ['data-ecn="' + x + '"', 'rounds' + x, x + ' 局', x === econN()])) +
+        sec('expose', '明牌', [[true, '明牌'], [false, '无明牌']].map(([v, t]) => ['data-ecexp="' + (v ? 1 : 0) + '"', v, t, !!S.expose === v])) +
+        sec('hearts', '红桃', A.RULE_UI.find((x) => x[0] === 'hearts')[2].map(([v, t]) => ['data-echt="' + v + '"', v, t, S.hearts === v])) + '</div>';
+    }
+    function pickRule(b) {
+      const d = b.dataset;
+      if (d.ecn) S.econN = +d.ecn; else if (d.ecexp) S.expose = d.ecexp === '1'; else S.hearts = d.echt;
+      A.saveSettings();
+      b.parentElement.querySelectorAll('.gzrs-o').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (d.ecn) paintStart(b.closest('.gzc-sheet') || cover);   // 门票跟着局数变
+    }
     function econEnd(b) {
+      if (b.classList.contains('gzrs-o')) { pickRule(b); return; }
       if ('echt' in b.dataset) {
         S.hearts = b.dataset.echt;
         A.saveSettings();
@@ -420,8 +441,8 @@
     /* ───── 单机设置单的内容 ───── */
     const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
       (TIME_B ? '' : row('限时', segHtml('sec'))) +
-      row('终点', E() ? econEndHtml() : segHtml('end')) +
-      (A.expB && E() ? row('明牌', expSegHtml()) + row('红桃', heartSegHtml()) : '') +
+      (SR && A.expB && E() ? ruleCardsHtml() : row('终点', E() ? econEndHtml() : segHtml('end')) +
+      (A.expB && E() ? row('明牌', expSegHtml()) + row('红桃', heartSegHtml()) : '')) +
       (HOME_B ? '' : '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>');   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
     /* ?gzres=a|b|c（2026-12-12 用户嫌开局单左下「继续」太素，预览）：
      * a 原位置 · 小票：米白卡底 + 金色内框（同联机「回到房间」卡），两行「继续 / 第 N 局 · 共 M 局」，左边一枚朱红圆播放钮
