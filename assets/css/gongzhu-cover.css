@@ -296,8 +296,10 @@ html.gzw-a .is-lobby .gz-seat-me { padding-bottom: 18px; }
 
 /* ───── 难度滑动条（预览 ?gzdf=a，见 gongzhu-diff.js）：--df = 此刻的颜色 ───── */
 .gzc-rooms.gzdf { display: block; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.gzdf-tag { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 4px; box-sizing: border-box; }
+.gzdf-tag { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; height: 46px; margin-top: 2px; }
 .gzdf-tag b { font-size: 19px; font-weight: 800; letter-spacing: 0.08em; color: var(--df); }
+.gzdf-tag small { position: absolute; left: 8px; bottom: 0; font-size: 13px; line-height: 1.2; color: var(--gz-ink-mute); }
+.gzdf-tag small:last-child { left: auto; right: 8px; }
 .gzdf-face { position: relative; width: 40px; height: 40px; flex: none; }
 .gzdf-in { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--df); }
 .gzdf-in svg { width: 100%; height: 100%; display: block; }

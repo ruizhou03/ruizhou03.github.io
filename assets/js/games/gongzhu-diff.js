@@ -1,7 +1,8 @@
 /* 拱猪 · 难度滑动条（window.GZDiff，预览 ?gzdf=a；2026-12-28 用户：想做成调「思考力度」那样的条，越往后越像在烧脑子）
  *  · 一条均匀的槽，按住能拖、点哪儿去哪儿；拖的时候颜色、水波连着变，松手吸到最近一档
  *    入门 = 绿，几乎不动；普通 = 蓝，缓缓起伏；高手 = 红，急浪 + 金屑；大师 = 紫，浪漫出槽外 + 金色电丝往滑块里灌
- *  · 底下不写刻度字：滑到哪档，滑块上方就跟着一只那一档的机器人 + 档名（用户 12-28：不要三位对手、不要前窄后宽、不要刻度上写字）
+ *  · 底下不写刻度字：滑到哪档，条上方正中就换成那一档的机器人 + 档名，位置不跟着滑块走（用户 12-28：不要三位对手、不要前窄后宽、不要刻度上写字；固定在正中）
+ *    没玩过的人怕看不出这条是难度：两头各一个小字「易」「难」；分类照旧只用机器人图标、不写字（用户 12-28）
  *  · 猪币没到门槛的几档：那一截是虚线空槽、档位上一把小锁；照样能拖过去（和原来能点选一样），但拖过去的那截是灰的、不动，机器人也灰着挂锁
  * 只在单子开着时画（换掉 / 藏起来就停）；系统设了「减少动态」只画静止的一帧。gongzhu-cover.js 调 html / mount */
 (function () {
@@ -16,8 +17,8 @@
   const lite = (c, k) => c.map((x) => Math.round(x + (255 - x) * k));
 
   function html(o) {
-    return '<div class="gzc-rooms gzdf"><div class="gzdf-tag" aria-hidden="true"><i class="gzdf-face"><i class="gzdf-in"></i><i class="gzdf-lk">' + o.lockIc + '</i></i><b></b></div>' +
-      '<div class="gzdf-track" role="slider" tabindex="0" aria-label="场次" aria-valuemin="1" aria-valuemax="4"><canvas aria-hidden="true"></canvas>' +
+    return '<div class="gzc-rooms gzdf"><div class="gzdf-tag" aria-hidden="true"><i class="gzdf-face"><i class="gzdf-in"></i><i class="gzdf-lk">' + o.lockIc + '</i></i><b></b><small>易</small><small>难</small></div>' +
+      '<div class="gzdf-track" role="slider" tabindex="0" aria-label="难度" aria-valuemin="1" aria-valuemax="4"><canvas aria-hidden="true"></canvas>' +
       o.tiers.map((_, i) => '<i class="gzdf-st" style="left:calc(' + PAD + 'px + (100% - ' + 2 * PAD + 'px) * ' + i + ' / 3)">' + o.lockIc + '</i>').join('') +
       '<i class="gzdf-knob" aria-hidden="true"></i></div></div>';
   }
@@ -27,13 +28,12 @@
     const track = el.querySelector('.gzdf-track'), cv = el.querySelector('canvas'), knob = el.querySelector('.gzdf-knob'), tag = el.querySelector('.gzdf-tag'), inn = tag.querySelector('.gzdf-in'), nm = tag.querySelector('b'), g = cv.getContext('2d');
     const locks = [...el.querySelectorAll('.gzdf-st')], N = o.tiers.length;
     const idx = () => Math.max(0, o.tiers.findIndex(([k]) => k === o.value()));
-    let cur = idx(), p = cur, v = 0, drag = false, free = N - 1, W = 0, H = 0, tw = 0, raf = 0, last = 0, ph = 0, shown = -1, glow = 0;
+    let cur = idx(), p = cur, v = 0, drag = false, free = N - 1, W = 0, H = 0, raf = 0, last = 0, ph = 0, shown = -1, glow = 0;
     const sparks = [];
     const X = (q) => PAD + (W - 2 * PAD) * q / (N - 1);
 
     function size() {
       const w = track.clientWidth, h = track.clientHeight + 2 * OVER, d = Math.min(3, window.devicePixelRatio || 1);
-      tw = tag.offsetWidth;
       if (!w || (w === W && h === H)) return;
       W = w; H = h; cv.width = Math.round(w * d); cv.height = Math.round(h * d); g.setTransform(d, 0, 0, d, 0, 0);
     }
@@ -119,7 +119,6 @@
       if (on && zap > 0) { g.beginPath(); g.arc(kx, c, kr + 3.5 + 1.8 * Math.sin(ph * 0.9), 0, 7); g.fillStyle = 'rgba(242,189,61,' + 0.42 * zap + ')'; g.fill(); }
       if (on && glow > 0.02) { g.beginPath(); g.arc(kx, c, kr + (1 - glow) * (6 + 8 * t01), 0, 7); g.lineWidth = 2.5 * glow; g.strokeStyle = css(col, glow * 0.8); g.stroke(); }
       knob.style.transform = 'translate(' + kx.toFixed(2) + 'px,-50%) translateX(-50%)';
-      if (tw) tag.style.transform = 'translateX(' + clamp(kx - tw / 2, 0, W - tw).toFixed(2) + 'px)';
       (el.parentNode || el).style.setProperty('--df', cur > free ? '#a79e8e' : css(col));
     }
     function frame(now) {
