@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   t:
-    runs-on: macos-26
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, macos-15] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
@@ -15,4 +16,4 @@ jobs:
       - run: tests/ios-statusbar/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: o, path: tests/ios-statusbar/o/*.* }
+        with: { name: "o-${{ matrix.os }}", path: tests/ios-statusbar/o/*.* }

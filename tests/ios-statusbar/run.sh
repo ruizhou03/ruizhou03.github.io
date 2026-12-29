@@ -2,6 +2,7 @@
 # 临时：编个小壳装进模拟器，照着日志里的 SHOT 截图
 set -e
 cd "$(dirname "$0")"; mkdir -p o/App.app
+X=$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -1); export DEVELOPER_DIR="$X/Contents/Developer"; echo "$X"
 SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios26.0-simulator -sdk "$SDK" main.swift -o o/App.app/App
 cat > o/App.app/Info.plist <<P
