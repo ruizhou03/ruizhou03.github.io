@@ -5433,7 +5433,7 @@
     ['hearts', '红桃', [['face', '按点数'], ['classic', 'A −50']]],   // classic = 通行算法：A −50 K −40 Q −30 J −20，10–5 各 −10，4–2 为 0
     ['allHeartsPig', '全红时的猪', [['slam', '大满贯才变正'], ['hearts', '全红就变正'], ['manjuan', '猪羊满圈'], ['swap', '猪羊变色']]],
     ['doublerAlone', '单吃变压器', [[0, '不加分'], [50, '+50']]],
-    ['expose', '明牌', [[true, '可以明牌'], [false, '不明牌']]],
+    ['expose', '明牌', [[true, '可以明牌'], [false, '无明牌']]],
     ['end', '一盘结束', [['lose1000', '−1000'], ['pm1000', '±1000'], ['rounds10', '10 局'], ['none', '不设终点']]],
   ];
 
@@ -9437,7 +9437,7 @@
     const ic = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + CHIP_IC[k] + '</svg>';
     const chip = (k, v) => '<span class="gzl-chip">' + ic(k) + '<b>' + v + '</b></span>';
     // 2026-12-07 用户：第三张「标准 / 变体」看不懂、玩法变体也拿掉了——只留限时、终点
-    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + (GZEXP ? chip('expose', r.expose ? '明牌' : '不明牌') : '') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
+    const html = chip('turnSec', ts ? ts + ' 秒' : '不限') + chip('end', END_SHORT[r.end] || '') + (GZEXP ? chip('expose', r.expose ? '明牌' : '无明牌') : '') + (nVar && !HOME_B ? chip('rules', '变体 ' + nVar) : '') +
       (host ? '<i class="gzl-pen">' + ic('pen') + '</i>' : '');
     let el = box.querySelector('.gzl-rules');
     if (!el) {
@@ -9793,7 +9793,7 @@
    * 不搞全体同意：不同意就在这一页「退出房间」。 */
   // ?gzhome=b（2026-12-07 用户：玩法变体拿掉）：房间规则只剩限时和终点，其余按标准
   const ROOM_RULE_ROWS = [['turnSec', '出牌限时', SEC_CHOICES]].concat(HOME_B ? RULE_UI.filter(([k]) => k === 'end') : RULE_UI)
-    .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '不明牌']]]] : []).concat(HOME_B ? RULE_UI.filter(([k]) => k === 'hearts') : []);   // ?gzexp=b：明牌也是房间规则，房主改
+    .concat(GZEXP && HOME_B ? [['expose', '明牌', [[true, '明牌'], [false, '无明牌']]]] : []).concat(HOME_B ? RULE_UI.filter(([k]) => k === 'hearts') : []);   // ?gzexp=b：明牌也是房间规则，房主改
   /* 组队（2026-12-26）：房间设置多一样 cfg.team，1 = 组队、0 = 各打各的（经典），最上面一行选玩法。其余几行两种玩法一样，
    * 只是组队的 −1000 / ±1000 看两队总分（用户 12-26：终点要和经典一样能选；底下的字精简成「−1000」，不再写「有人到 / 一队到」）。老服务器的房间没有这一项：不出「玩法」那一行，一切照旧 */
   const MODE_ROW = ['mode', '玩法', [[0, '经典'], [1, '组队']]];

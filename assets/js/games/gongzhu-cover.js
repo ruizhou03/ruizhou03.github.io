@@ -161,7 +161,7 @@
     // 明牌（2026-12-16 用户）：单独一栏，图标分割线 + 「明牌 / 不明牌」两格，同房间规则弹窗
     function expSegHtml() {
       return '<div class="gz-seg gzc-seg gzc-expseg" role="group" aria-label="明牌">' +
-        [['1', '明牌'], ['0', '不明牌']].map(([v, t]) => '<button type="button" data-ecexp="' + v + '" aria-pressed="' + (!!S.expose === (v === '1')) + '">' + t + '</button>').join('') + '</div>';
+        [['1', '明牌'], ['0', '无明牌']].map(([v, t]) => '<button type="button" data-ecexp="' + v + '" aria-pressed="' + (!!S.expose === (v === '1')) + '">' + t + '</button>').join('') + '</div>';
     }
     // 红桃怎么算（2026-12-29 用户）：排法同明牌那一栏
     function heartSegHtml() {
