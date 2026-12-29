@@ -7721,7 +7721,7 @@
         const et = fan.querySelector('[data-end="top"]'), eb = fan.querySelector('[data-end="bot"]');
         if (et) et.style.transform = 'translateX(' + (x0 + cw / 2).toFixed(1) + 'px)';
         if (eb) eb.style.transform = 'translateX(' + (x0 + total - cw / 2).toFixed(1) + 'px)';
-        geo = { x0, step, cw, n };
+        geo = { x0, step, cw, n, k, gap };
       };
       let geo = null;
       const set = (p) => {
@@ -7733,18 +7733,50 @@
       requestAnimationFrame(layout);
       if (range) range.addEventListener('input', () => set(+range.value));
       // 甲：在扇面上按住左右拖（或点一下）＝把炸弹猫挪到手指底下那道缝
+      // 2026-12-29 用户：牌堆 50 来张时只有顶和底好选，想塞第 3 张很难、手指一抖就在两张之间来回跳。原因两个：
+      //  ① 炸弹猫在两头和中间时让出的缝宽度不一样，整排牌的起点 x0 会平移约 20px，手指没动、算出来的位置却跳了五六张（顶 → 2 → 7，3 到 6 根本停不住）；
+      //  ② 一张只占 3～4px，比手指抖动还小。
+      // 现在：按下时按眼前的摆法定位（点哪张牌塞哪，按在炸弹猫身上就是抓住它、不跳）；之后按手指移动的距离挪——
+      // 慢慢拖每张至少 16px（细调），快划时回到一张一个牌距（一划就能到底）；再加一点回差，手指原地抖不会来回跳；拖出扇面两头直接到顶 / 底
       if (fan.classList.contains('is-drag')) {
+        const FINE = 16, SLOW = 0.12, FAST = 0.6;   // 细调时每张 16px；手指速度 ≤0.12px/ms 算慢、≥0.6px/ms 算快划
+        // 点哪塞哪：按眼前的摆法算手指点在哪张牌上——炸弹猫左边的牌，点了就塞到它前面；右边的牌（整体让开了一道缝），点了就塞到它后面；点在炸弹猫身上不动
         const slotAt = (cx) => {
           if (!geo || !n) return 0;
-          const x = cx - fan.getBoundingClientRect().left - geo.x0 - geo.cw / 2;
-          return Math.round(Math.max(0, Math.min(n, x / Math.max(1, geo.step) + 0.5)));
+          const x = cx - fan.getBoundingClientRect().left - geo.x0, st = Math.max(1, geo.step), k = geo.k;
+          if (k > 0 && x < (k - 1) * st + geo.cw) return Math.max(0, Math.min(k - 1, Math.floor(x / st)));
+          const rx = x - geo.gap;
+          if (k < n && rx >= k * st) return Math.min(n, Math.floor(rx / st) + 1);
+          return k;
         };
-        let dragging = false;
-        fan.addEventListener('pointerdown', (e) => { dragging = true; fan.setPointerCapture(e.pointerId); set(slotAt(e.clientX)); });
-        fan.addEventListener('pointermove', (e) => { if (dragging) set(slotAt(e.clientX)); });
-        const up = () => { dragging = false; };
+        let drag = null;   // { id, x, t, f（带小数的位置）, v（平滑后的速度） }
+        fan.addEventListener('pointerdown', (e) => {
+          if (drag) return;
+          fan.setPointerCapture(e.pointerId);
+          set(slotAt(e.clientX));   // 点在别的牌上：先跳过去；按在炸弹猫上：原地抓起
+          drag = { id: e.pointerId, x: e.clientX, t: e.timeStamp || performance.now(), f: pos, v: 0 };
+        });
+        fan.addEventListener('pointermove', (e) => {
+          if (!drag || e.pointerId !== drag.id) return;
+          const t = e.timeStamp || performance.now(), dx = e.clientX - drag.x, dt = Math.max(1, t - drag.t);
+          drag.x = e.clientX; drag.t = t;
+          drag.v = drag.v * 0.6 + (Math.abs(dx) / dt) * 0.4;
+          const fr = fan.getBoundingClientRect();
+          if (e.clientX <= fr.left + 2) { drag.f = 0; set(0); return; }
+          if (e.clientX >= fr.right - 2) { drag.f = size; set(size); return; }
+          const coarse = Math.max(1, geo ? geo.step : FINE), fine = Math.max(FINE, coarse);
+          const k = Math.max(0, Math.min(1, (drag.v - SLOW) / (FAST - SLOW)));
+          const px = fine + (coarse - fine) * k;   // 每挪一张要多少 px
+          drag.f = Math.max(-0.45, Math.min(size + 0.45, drag.f + dx / px));
+          if (Math.abs(drag.f - pos) >= 0.72) set(Math.round(drag.f));   // 回差：越过半张再多 0.22 张才算换位置
+        });
+        const up = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
         fan.addEventListener('pointerup', up); fan.addEventListener('pointercancel', up);
       }
+      // 键盘左右键一张一张挪（电脑上）
+      d.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); set(pos + (e.key === 'ArrowLeft' ? -1 : 1)); }
+      });
       // 定下来：三个快捷键点了就直接塞（不用再点「塞进去」）；拖滑块的要点「塞进去」；倒计时到了 = 随机塞
       let done = false, tick = 0;
       const okBtn = d.querySelector('[data-ok]');
