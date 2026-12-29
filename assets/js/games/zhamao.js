@@ -5613,6 +5613,55 @@
     if (pi.boom) pi.boom.style.visibility = '';
     pi.p.then((n) => n && n.remove());
   }
+  /* 看不出位置的塞回（2026-12-29 预览，?zmins=a/b/c）：不在牌堆里开一道具体的缝。
+   * 甲 a「拨一遍」：飞到牌堆左边，整摞从上到下依次掀一下（像拇指拨牌边），它从整摞背后滑进去、边走边淡，看不出停在哪层
+   * 乙 b「爪子捂住」：一只猫爪按住整摞，它钻进爪子底下，爪子拍一下抬走，牌堆厚一层
+   * 丙 c「融进去」：飞到牌堆正上方、和牌堆叠齐，淡进去，整摞一沉一弹 */
+  const INS_LOOK = ({ a: 'a', b: 'b', c: 'c' })[(new URLSearchParams(location.search).get('zmins') || '').toLowerCase()] || '';
+  async function hiddenInsert(stack, layers, faceEl, from, pu, s0, r0, d1, lift1, t) {
+    const dr = els.deck.getBoundingClientRect(), dc = fx.center(dr);
+    const top = layers[layers.length - 1], tr = (top || els.deck).getBoundingClientRect(), tc = fx.center(tr);
+    const all = layers.concat(faceEl ? [faceEl] : []);
+    const glow = 'drop-shadow(0 0 6px rgba(200, 70, 58, 0.55))';
+    if (INS_LOOK === 'a') {
+      const off = pu * 0.95, y = (tc.y + fx.center(layers[0].getBoundingClientRect()).y) / 2;
+      await fx.fly({ html: backHtml(), from, to: { x: tc.x - off, y }, w: pu, s0, s1: 1, r0, r1: -8, dur: d1, lift: lift1, land: false });
+      if (t !== token) return;
+      const wrap = document.createElement('div'); wrap.innerHTML = backHtml('is-inserting');
+      const el = wrap.firstChild;
+      el.style.transform = layers[0].style.transform || '';
+      el.style.filter = glow;
+      stack.insertBefore(el, stack.firstChild);   // 垫在整摞最底下（在所有层后面）：滑进去时被整摞挡住，看不出插在哪层
+      const span = ms(520), per = ms(300), n = all.length;
+      all.slice().reverse().forEach((c, i) => c.animate([{ translate: '0 0', rotate: '0deg' }, { translate: '5px -9px', rotate: '-6deg', offset: 0.45 }, { translate: '0 0', rotate: '0deg' }],
+        { duration: per, delay: n > 1 ? (i / (n - 1)) * span : 0, easing: 'ease-in-out' }));
+      const dy = y - fx.center(layers[0].getBoundingClientRect()).y;
+      await el.animate([{ translate: (-off) + 'px ' + dy.toFixed(1) + 'px', rotate: '-8deg', opacity: 1 }, { translate: (-off * 0.35) + 'px ' + (dy * 0.4).toFixed(1) + 'px', rotate: '-3deg', opacity: 1, offset: 0.5 }, { translate: '0 0', rotate: '0deg', opacity: 0 }],
+        { duration: span + per * 0.6, easing: 'cubic-bezier(.35,.6,.35,1)', fill: 'forwards' }).finished.catch(() => {});
+      el.remove();
+    } else if (INS_LOOK === 'b') {
+      const sz = Math.max(dr.width, dr.height) * 1.25;
+      const paw = document.createElement('div');
+      paw.className = 'zm-ins-paw';
+      paw.style.cssText = 'position:fixed;left:' + (dc.x - sz / 2).toFixed(1) + 'px;top:' + (dc.y - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;pointer-events:none;z-index:2;filter:drop-shadow(0 6px 10px rgba(29,27,24,.28))';
+      paw.innerHTML = '<svg viewBox="2 3 20 19" width="100%" height="100%" fill="#e9b07a" stroke="#b9824f" stroke-width=".5">' + ART.pawPrint() + '</svg>';
+      const fly = fx.fly({ html: backHtml(), from, to: { x: dc.x, y: dc.y + pu * 0.15 }, w: pu, s0, s1: 0.85, r0, r1: -4, dur: d1, lift: lift1, land: false, sink: 0.6 });
+      await wait(Math.max(0, d1 - ms(260)));
+      if (t !== token) return;
+      els.fly.appendChild(paw);
+      await paw.animate([{ opacity: 0, translate: '0 -' + (pu * 0.7).toFixed(0) + 'px', scale: '1.15' }, { opacity: 1, translate: '0 0', scale: '1' }], { duration: ms(240), easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' }).finished.catch(() => {});
+      await fly;
+      if (t !== token) { paw.remove(); return; }
+      await paw.animate([{ scale: '1' }, { scale: '0.9', offset: 0.4 }, { scale: '1.02' }, { scale: '1' }], { duration: ms(320), easing: 'ease-in-out' }).finished.catch(() => {});
+      paw.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -' + (pu * 0.6).toFixed(0) + 'px' }], { duration: ms(260), easing: 'ease-in', fill: 'forwards' }).finished.then(() => paw.remove(), () => paw.remove());
+    } else {
+      const fl = await fx.fly({ html: backHtml(), from, to: tc, w: pu, s0, s1: 1, r0, r1: 0, dur: d1, lift: lift1, land: false, keep: true });
+      if (t !== token) { if (fl) fl.remove(); return; }
+      if (fl) { fl.style.filter = glow; fl.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '0.94' }], { duration: ms(260), easing: 'ease-in', fill: 'forwards' }).finished.then(() => fl.remove(), () => fl.remove()); }
+      els.deck.animate([{ scale: '1 1' }, { scale: '1.03 0.95', offset: 0.35 }, { scale: '0.99 1.03', offset: 0.7 }, { scale: '1 1' }], { duration: ms(380), easing: 'ease-in-out' });
+      await wait(ms(300));
+    }
+  }
   async function animInsert(e, t) {
     // 塞回去了 = 炸弹已经拆掉：万一头像还顶着炸弹猫（消气那一下被打断之类），这里兜底收掉；正在消气缩回的那段让它自己播完
     { const av = avEl(e.seat); if (av && !av._calming) bombAvatar(e.seat, false); }
@@ -5639,6 +5688,8 @@
     const faceEl = stack.querySelector('.zm-deck-face');
     const mateIns = isMate(e.seat) && e.pos != null && !e.rand, mine = e.seat === 0 || mateIns;
     // 组队（2026-11-18）：队友塞回去的位置我也知道——开缝开在真实那一张（上面），落定后队友报一声塞在第几张
+    // 看不出位置（我不知道它塞在哪：别人塞的、点「随机」的）：?zmins=a/b/c 预览不开缝的三种塞法（2026-12-29 用户：统一的缝也落在一个具体高度，剩两三张时像是露了位置）
+    const hideIns = e.at == null && !mateIns && !(e.seat === 0 && e.pos != null && !e.rand) && e.vis == null;
     let above;
     if (e.at != null) above = Math.max(0, Math.min(L0, e.at));   // 百变「明塞」：缝开在真实那一张
     else if (mateIns) above = Math.max(0, Math.min(L0, e.pos));
@@ -5688,6 +5739,9 @@
       }
       if (fl) fl.remove();
       if (box && !fx.reduce()) await box.firstElementChild.animate([{ translate: (sx * off / pu * 100).toFixed(1) + '% 0%', rotate: '0deg' }, { translate: (sx * 30) + '% 7%', rotate: (8 * sx) + 'deg', offset: 0.8 }, { translate: (24 * sx) + '% 6%', rotate: (7 * sx) + 'deg' }], { duration: ms(380), easing: 'cubic-bezier(.3,.7,.3,1)' }).finished.catch(() => {});
+    } else if (hideIns && INS_LOOK && L0 > 0) {
+      await hiddenInsert(stack, layers, faceEl, from, pu, s0, r0, d1, lift1, t);
+      if (t !== token) return;
     } else if (!floor) {
       await fx.fly({ html: backHtml(), from, to: deckTopRect(), w: pu, s0, s1: 1, r0: preNode ? -8 : 0, r1: 0, dur: d1, lift: lift1 });
     } else {
