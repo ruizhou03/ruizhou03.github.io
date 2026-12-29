@@ -232,6 +232,7 @@
     // 那一轮我吃到了什么（一轮里有好几样就放最要紧的）
     const A = root.GZ_ART || {};
     const ate = (t) => { const c = t.ate || []; return c.includes(10) ? (root.GZ_PIG ? '<svg viewBox="0 0 140 128" aria-hidden="true">' + root.GZ_PIG() + '</svg>' : '') : c.includes(35) ? A.sheep || '' : c.includes(47) ? A.dbl || '' : c.some((x) => R.suitOf(x) === 1) ? HEART : ''; };
+    const ICON = { red: HEART, pig: root.GZ_PIG ? '<svg viewBox="0 0 140 128" aria-hidden="true">' + root.GZ_PIG() + '</svg>' : '', sheep: A.sheep || '', dbl: A.dbl || '' };
     const seen = (i) => S.done || i <= S.far;
     /* 头像去哪都沿着山脊走（2026-12-26 用户：「快速滑动的时候不会沿着曲线走，只有比较慢的时候才会」）：原来是两点之间拉直线的过渡，慢慢滑一次只挪一格看不出，
      * 滑快了一次跨好几格就抄了近路。现在照线的长短走，陡坡上也一步步下来；半路换了目的地就从当下的位置接着走 */
@@ -283,6 +284,22 @@
     const NOTE = { pig: 10, sheep: 35, dbl: 47 }, WHAT = { pig: '吃到的概率', sheep: '吃到的概率', dbl: '吃到的概率', all: '全红的概率', red: '红桃平均' }, OURS = team ? '我方' : '';
     const whyHtml = (w, k) => (!w ? '' : '<span class="gzrv-w">' + (w.k === 'red' ? '<b class="gz-num ' + tone(Math.round(w[k])) + '">' + sg(Math.round(w[k])) + '</b>'
       : (NOTE[w.k] ? cd(NOTE[w.k], 'is-s') : '') + '<b class="gz-num">' + Math.round(w[k] * 100) + '%</b>') + '</span>');
+    /* 换张牌，红桃 / 猪 / 羊 / 变压器各变了几分，全写出来，加起来正好是总数（2026-12-29 用户：「把所有的分，比如吃到了红桃、羊、猪、加倍器的变化情况都给列出来」「只写出来一个会有点奇怪」「不那么丑、视觉上不那么占空间」） */
+    const PV = (/[?&]gzby=(\w)/.exec(location.search) || [])[1] || 'a';
+    function rows(h) {
+      const r5 = (n) => Math.round(n / 5) * 5 || 0, L = Object.keys(ICON).map((k) => ({ k, a: r5(h.items[k][0]), d: r5(h.items[k][1] - h.items[k][0]) }));
+      L.slice().sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0].d += round(h.gain) - L.reduce((q, x) => q + x.d, 0);   // 凑整差的几分并到变得最多的那样
+      L.forEach((x) => { x.b = x.a + x.d; });
+      return L;
+    }
+    const num = (n) => '<b class="gz-num ' + tone(n) + '">' + sg(n) + '</b>', ic = (k, c) => '<i class="' + (k === 'red' ? 'is-h' : '') + (c || '') + '">' + ICON[k] + '</i>';
+    function byHtml(h) {
+      const L = rows(h), off = (x) => (x.d ? '' : ' is-off');
+      if (PV === 'a') return L.map((x) => '<span class="gzrv-l' + off(x) + '">' + num(x.a) + ic(x.k) + num(x.b) + '</span>').join('');
+      if (PV === 'c') return L.map((x) => '<span class="gzrv-t' + off(x) + '">' + ic(x.k) + num(x.d) + '<small>' + sg(x.a) + '<s></s>' + sg(x.b) + '</small></span>').join('');
+      const V = L.flatMap((x) => [x.a, x.b, 0]), lo = Math.min(...V), hi = Math.max(...V), at = (v) => ((v - lo) / (hi - lo || 1) * 100).toFixed(1);
+      return '<u style="left:calc(15px + (100% - 78px) * ' + at(0) / 100 + ')"></u>' + L.map((x) => '<span class="gzrv-k' + off(x) + '"><em>' + (x.d ? '<s class="' + tone(x.d) + '" style="left:' + at(Math.min(x.a, x.b)) + '%;right:' + (100 - at(Math.max(x.a, x.b))) + '%"></s><span style="left:' + at(x.a) + '%">' + ic(x.k, ' is-was') + '</span>' : '') + '<span style="left:' + at(x.b) + '%">' + ic(x.k) + '</span></em>' + num(x.d) + '</span>').join('');
+    }
     function show(t, slow) {
       S.at = t; me.classList.remove('is-joy');
       me.classList.toggle('is-hx2', (t < 0 ? had : ex).includes(R.HEART_ACE));   // 定明牌的时候还不知道别家会不会明 ♥A
@@ -299,9 +316,9 @@
       const mine = x.plays[x.me][1], de = (ms) => (anim ? ' style="animation-delay:' + ms + 'ms"' : '');
       $('.gzrv-st').className = 'gzrv-st is-row' + (h ? ' is-hit' : '') + (anim ? ' is-anim' : '');
       $('.gzrv-st').innerHTML = '<h3>第 ' + (t + 1) + ' 轮</h3><div class="gzrv-r">' + x.plays.map(slot).join('<span class="gzrv-ar"></span>') + '</div>' +
-        (h ? '<div class="gzrv-m"><div class="gzrv-o"' + de(end) + '><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '">' + cd(mine) + '</span>' + whyHtml(h.why, 'a') + '</div>' +
-          '<div class="gzrv-to"' + de(end) + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + TO + (h.why ? '<small class="wt">' + OURS + WHAT[h.why.k] + '</small>' : '') + '</div>' +
-          '<div class="gzrv-o is-good"' + de(end + 120) + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + whyHtml(h.why, 'b') + '</div></div>' : '');
+        (h ? '<div class="gzrv-m' + (h.items ? ' is-' + PV : '') + '"><div class="gzrv-o"' + de(end) + '><span class="gzrv-lb">' + (x.me ? '你出的' : '你先出的') + '</span><span class="gzrv-p' + (x.win === 0 ? ' win' : '') + '">' + cd(mine) + '</span>' + (h.items ? '' : whyHtml(h.why, 'a')) + '</div>' +
+          '<div class="gzrv-to"' + de(end) + '><small>平均</small><b class="gz-num pos">+' + round(h.gain) + '<i>分</i></b>' + (h.items && PV !== 'c' ? '<div class="gzrv-by">' + byHtml(h) + '</div>' : TO) + (h.why && !h.items ? '<small class="wt">' + OURS + WHAT[h.why.k] + '</small>' : '') + '</div>' +
+          '<div class="gzrv-o is-good"' + de(end + 120) + '><span class="gzrv-lb">更好的</span><span class="gzrv-p">' + cd(h.best) + '</span>' + (h.items ? '' : whyHtml(h.why, 'b')) + '</div></div>' + (h.items && PV === 'c' ? '<div class="gzrv-ts"' + de(end + 240) + '>' + byHtml(h) + '</div>' : '') : '');
       hand(x.hand, [mine], h ? [h.best] : []);
       foot();
     }
@@ -555,6 +572,18 @@
 .gzrv-to { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100px; height: calc(var(--m) * 1.44); margin-top: 26px; } .gzrv-to b { font-size: 28px; line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums; } .gzrv-to b i { margin-left: 2px; font: 700 14px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; } .gzrv-to svg { width: 44px; height: 16px; }
 .gzrv-to small { font-size: 13px; line-height: 1; color: #8a7a68; white-space: nowrap; } .gzrv-to .wt { position: absolute; left: 0; right: 0; top: calc(100% + 7px); line-height: 34px; text-align: center; }
 .gzrv-w { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; color: #1d1b18; } .gzrv-w .gz-num { font-size: 20px; font-variant-numeric: lining-nums; } .gzrv-w .gzrv-c { --q: 22px; border-radius: 3px; }
+/* 红桃 / 猪 / 羊 / 变压器各变了几分 */
+.gzrv-m:is(.is-a, .is-b) { align-items: center; width: 100%; max-width: 420px; } .gzrv-m:is(.is-a, .is-b) .gzrv-o { flex: none; width: 88px; }
+.gzrv-m:is(.is-a, .is-b) .gzrv-to { flex: 1 1 0; width: auto; height: auto; margin: 0; gap: 0; } .gzrv-m:is(.is-a, .is-b) .gzrv-to > b { position: relative; } .gzrv-m:is(.is-a, .is-b) .gzrv-to > small { display: none; } .gzrv-m:is(.is-a, .is-b) .gzrv-to > b::before { content: '平均'; position: absolute; right: calc(100% + 6px); bottom: 4px; font: 400 13px/1 'GZ Serif', 'Noto Serif SC', 'Songti SC', serif; color: #8a7a68; }
+.gzrv-by { position: relative; width: 100%; margin-top: 8px; } .gzrv-by .gz-num, .gzrv-ts .gz-num { font-size: 17px; line-height: 1; font-variant-numeric: lining-nums; }
+.gzrv-by i, .gzrv-ts i { display: flex; align-items: center; justify-content: center; width: 22px; height: 20px; } .gzrv-by i svg, .gzrv-ts i svg { display: block; width: 100%; height: 100%; overflow: visible; animation: none; } .gzrv-by i.is-h svg, .gzrv-ts i.is-h svg { width: 17px; }
+.gzrv-l { display: grid; grid-template-columns: 1fr 22px 1fr; align-items: center; column-gap: 10px; height: 26px; } .gzrv-l b:first-child { text-align: right; } .gzrv-l b:last-child { text-align: left; } .gzrv-l b:first-child { opacity: .7; } .is-off { opacity: .38; }
+.gzrv-m.is-b .gzrv-by { padding: 0 8px 0 4px; box-sizing: border-box; } .gzrv-k { display: flex; align-items: center; gap: 12px; height: 26px; padding-left: 11px; } .gzrv-k em { position: relative; flex: 1; height: 100%; } .gzrv-k em > span { position: absolute; top: 3px; margin-left: -11px; } .gzrv-k b { flex: none; width: 43px; text-align: right; } .gzrv-k .is-was { opacity: .28; filter: grayscale(.6); }
+.gzrv-k s { position: absolute; top: 11px; height: 4px; border-radius: 2px; background: #a9c6a4; } .gzrv-k s.neg { background: #e2aa9f; } .gzrv-by u { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed #ddcfb8; }
+.gzrv-ts { display: flex; justify-content: center; width: 100%; max-width: 420px; } .gzrv-t { flex: 1 1 0; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 5px; } .gzrv-t + .gzrv-t { border-left: 1px solid #ece1cd; } .gzrv-t small { grid-column: 1 / -1; font-size: 12px; line-height: 14px; text-align: center; color: #8a7a68; font-variant-numeric: lining-nums; } .gzrv-t s { display: inline-block; width: 5px; height: 5px; margin: 0 6px 1px 3px; border: solid #c9a96e; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+@media (max-height: 720px) { .gzrv-l, .gzrv-k { height: 22px; } .gzrv-k em > span { top: 1px; } .gzrv-k s { top: 9px; } .gzrv-by { margin-top: 5px; } }
+@media (max-height: 600px) { .gzrv-l, .gzrv-k { height: 18px; } .gzrv-by { margin-top: 3px; } .gzrv-by i, .gzrv-ts i { width: 18px; height: 16px; } .gzrv-by i.is-h svg, .gzrv-ts i.is-h svg { width: 14px; } .gzrv-by .gz-num, .gzrv-ts .gz-num { font-size: 15px; } .gzrv-k s { top: 7px; } }
+@media (max-width: 350px) { .gzrv-m:is(.is-a, .is-b) .gzrv-o { width: 66px; } .gzrv-t small { font-size: 11px; } }
 /* 一轮：四家按出牌先后排成一排，中间小箭头。--wh = 头像加名字多高（箭头要对着牌的正中） */
 .gzrv-st.is-row { --wh: 46px; --rg: 6px; } .gzrv-r { display: flex; justify-content: center; width: 100%; max-width: 420px; } .gzrv-r .gzrv-o { flex: 1 1 0; gap: var(--rg); }
 .gzrv-r .gzrv-who { flex-direction: column; justify-content: space-between; gap: 0; height: var(--wh); font-size: clamp(11px, 3.4vw, 13px); line-height: 1.3; } .gzrv-r .gzrv-who i { width: 26px; height: 26px; } .gzrv-r .is-me .gzrv-who b { color: #b4392c; }

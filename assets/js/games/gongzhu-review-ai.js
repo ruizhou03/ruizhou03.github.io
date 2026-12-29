@@ -14,7 +14,7 @@
  * 网络这部分是一小段 WebAssembly（源码 scripts/gongzhu-review-net.c），和 gongzhu-ai.js 的 v2Eval 算出来一样、快十倍，不然手机上等不起；太旧的浏览器没有 SIMD 就用不带的那份，再不行退回 JS（副数减到四分之一）。
  * 不和出牌用的后台线程共用：正算着点了「下一局」，机器人不用排队等它。
  * 后台线程：第一次收 { m: { plays: [[座, 牌] × 52], exposed, leader, mustLead, rules, team, auto: [第几轮是托管替我出的], exMe: 明不明是不是我自己点的 }, t: 先算第几轮（-1 = 明牌）}，以后每次只收 { t }
- * 回 { at: t, hit: null | { t, card, best, gain, own, why }，明牌是 null | { t: -1, own, had, best, gain, eat } }；算不出来回 { bad: true } */
+ * 回 { at: t, hit: null | { t, card, best, gain, items, why }，明牌是 null | { t: -1, own, had, best, gain, eat } }；算不出来回 { bad: true } */
 (function (root) {
   'use strict';
   const WORKER = typeof importScripts === 'function';
@@ -83,14 +83,15 @@
     const legal = R.legalFor(r, ME);
     if (legal.length < 2) return null;
     const min = team ? MIN * 2 : MIN, ours = team ? [ME, 2] : [ME];   // 两队的差动起来是一个人的分的两倍
-    const row = (c) => ({ c, g: 0, sq: 0, ut: 0, pig: 0, sheep: 0, dbl: 0, red: 0, all: 0, w: { pig: 0, sheep: 0, dbl: 0, red: 0 }, own: 0 });
+    const row = (c) => ({ c, g: 0, sq: 0, ut: 0, pig: 0, sheep: 0, dbl: 0, red: 0, all: 0, w: { pig: 0, sheep: 0, dbl: 0, red: 0 }, it: { red: 0, pig: 0, sheep: 0, dbl: 0 } });
     const play = (d0, o) => {
       const d = R.cloneRound(d0);
       R.playCard(d, ME, o.c);
       const s = finish(d), v = team ? s[0] + s[2] - s[1] - s[3] : s[ME], cx = R.scoreCtx(d);
       (team ? [0, 1, 2, 3] : ours).forEach((p) => { for (const k in PART) { const l = d.captured[p].filter((c) => !PART[k](c)); if (l.length < d.captured[p].length) o.w[k] += (p % 2 ? -1 : 1) * (s[p] - R.scoreCaptured(l, cx).total); } });
       ours.forEach((p) => { const x = R.scoreCaptured(d.captured[p], cx); o.pig += x.pig; o.sheep += x.sheep; o.dbl += x.doubler; o.all += x.allHearts; o.red += x.allHearts ? 0 : x.heartScore; });
-      o.own += v;
+      // 红桃（全红也算在里面）/ 猪 / 羊各几分，翻倍多出来的算变压器的：四样加起来正好是 v
+      (team ? [0, 1, 2, 3] : ours).forEach((p) => { const x = R.scoreCaptured(d.captured[p], cx), k = p % 2 ? -1 : 1; o.it.red += k * x.heartScore; o.it.pig += k * x.pigScore; o.it.sheep += k * x.sheepScore; o.it.dbl += k * (x.total - x.heartScore - x.pigScore - x.sheepScore); });
       return [v, team ? v : v - G.alpha * (s[1] + s[2] + s[3]) / 3];
     };
     const a = row(card);
@@ -120,7 +121,10 @@
     }
     if ((b.m + e) / 2 < min) return null;
     const avg = (o) => { const x = { w: {} }; ['pig', 'sheep', 'dbl', 'red', 'all'].forEach((k) => { x[k] = o[k] / n; }); for (const k in PART) x.w[k] = o.w[k] / n; return x; };
-    return { card, best: b.c, gain: b.m * REAL, own: a.own / n, why: why(avg(a), avg(b), b.m) };   // own：照我出的那张打完，平均几分（组队是两队之差）；why 是给换新版之前打开的旧页面看的
+    // items：照我出的 / 换成更好的打完，红桃、猪、羊、变压器平均各几分（组队是我方减对方），多出来的加起来正好是 gain
+    const items = {};
+    for (const k in a.it) { const x = a.it[k] / n; items[k] = [x, x + (b.it[k] / n - x) * REAL]; }
+    return { card, best: b.c, gain: b.m * REAL, items, why: why(avg(a), avg(b), b.m) };   // why 是给换新版之前打开的旧页面看的
   }
   /* 明牌（2026-12-25 用户：复盘也看看当时明得对不对）：四家同时决定，所以只看我自己的 13 张（第一局连谁先出都不知道）。
    *   手里能明的牌，每种明法（最多 16 种）都放进同一批猜出来的牌里：别家按高手的明法明，出到轮到我，看 v2 网络估我这一局能比别家多几分，取平均。
