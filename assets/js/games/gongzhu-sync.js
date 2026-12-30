@@ -143,17 +143,17 @@
     if (i >= 0) h[i] = c; else h.push(c);
   }
 
-  // 播完以后桌上这一局 r 和快照一样不一样（快照里没有这一局的牌就不比）
+  /* 播完以后桌上这一局 r 和房间里的一样不一样（房间里没有这一局的牌就不比）：照房间摆一桌，凡是看得见的都比一遍。
+   * 以前只比我的手牌、第几墩、轮到谁：服务器突然断电重启、退回几秒前的样子又接着打时，恰好这几样都一样，桌上别家出的牌、
+   * 吃进的牌和服务器对不上，一直错到这一局完（2026-12-30） */
   function same(R, o, r, gv) {
-    const v = gv.round;
-    if (!v) return true;
-    const { srv, loc } = seatsOf(o);
-    if (!(r.trickNo === v.trickNo && r.trick.length === v.trick.length && r.turn === loc(v.turn))) return false;
-    const mine = r.hands[0];
-    // 观战、那一家没公开：只对张数（本地手里只能是牌背 + 亮出来的牌，公开后又关掉就得重画）
-    if (o.watching && !v.hand.length) return mine.length === v.counts[srv(0)] && mine.every((c) => c === HIDDEN || R.exposedOwner(r, c) >= 0);
-    const line = (a) => a.slice().sort((x, y) => x - y).join();
-    return line(mine) === line(v.hand);
+    if (!gv.round) return true;
+    const w = mirror(R, o, gv), set = (a) => a.map(String).sort().join(' ');
+    return r.trickNo === w.trickNo && r.turn === w.turn &&
+      r.trick.map((p) => p.seat + ':' + p.card).join() === w.trick.map((p) => p.seat + ':' + p.card).join() &&
+      set(r.exposed) === set(w.exposed) &&
+      r.hands.every((h, l) => set(h) === set(w.hands[l])) &&   // 别家没亮的都是占位，等于比张数
+      r.captured.every((c, l) => set(c) === set(w.captured[l]));
   }
 
   /* ───── 三、播完了：现在该谁动、钟剩多久 ───── */

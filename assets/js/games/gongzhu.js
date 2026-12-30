@@ -7781,6 +7781,7 @@
         match.revSubs = [];
         closeReview(); closeDialog();
         const gv = online.st.game;
+        if (gv.roundNo === ev.roundNo && gv.rules) match.rules = gv.rules;   // 两局之间改过规则：这一局按房间里的打（改的那一下我可能没收到）
         const blank = () => new Array(13).fill(HIDDEN);
         match.roundNo = ev.roundNo; match.over = false; match.losers = [];
         match.round = R.createRound([gv.dealt ? gv.dealt.slice() : blank(), blank(), blank(), blank()], loc(ev.leader), ev.mustLead, match.rules);

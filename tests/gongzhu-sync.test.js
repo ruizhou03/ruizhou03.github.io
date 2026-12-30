@@ -92,6 +92,12 @@ test('桌上的和房间对得上吗', () => {
   assert.ok(!S.same(R, o, r, playing({ trickNo: 1 })));
   assert.ok(!S.same(R, o, r, playing({ hand: gv.round.hand.slice(1) })));
   assert.ok(S.same(R, o, r, game({ round: null })), '房间里没有这一局的牌：不比');
+  const mid = (more) => playing(Object.assign({ turn: 2, trick: [{ seat: 1, card: 9 }], captured: [[3, 7], [], [], []] }, more)), rm = S.mirror(R, o, mid());
+  assert.ok(S.same(R, o, rm, mid({ captured: [[7, 3], [], [], []] })), '吃进的牌先后不算');
+  assert.ok(!S.same(R, o, rm, mid({ trick: [{ seat: 1, card: 13 }] })), '桌上那张不是这张（服务器断电重启退回去过）');
+  assert.ok(!S.same(R, o, rm, mid({ captured: [[3, 11], [], [], []] })), '吃进的不一样');
+  assert.ok(!S.same(R, o, rm, mid({ exposed: [] })), '谁明了什么不一样');
+  assert.ok(!S.same(R, o, rm, mid({ counts: [12, 13, 13, 13] })), '别家张数不一样');
   const w = room({ watching: true, mySeat: 1 }), hid = playing({ hand: [] }), rw = S.mirror(R, w, hid);
   assert.ok(S.same(R, w, rw, hid), '观战、没公开：对张数');
   assert.ok(!S.same(R, w, r, hid), '公开过又关掉：手里还是真牌，要重画');
