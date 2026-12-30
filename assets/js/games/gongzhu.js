@@ -3327,9 +3327,10 @@
   }
   /* 手机存储满了，这一笔猪币没记上（2026-12-26 刁钻测试：以前牌局照样往前走，赢的不到账、输的也不扣，一声不响）：
    * 弹一次「未能保存」，先欠在这一盘的存档里（match.econ.owe），打完下一局、下次打开或开新盘时再记 */
-  function payOr(n, why, r) {
-    if (mePv.pay(n, why, r) !== false) return;
-    (match.econ.owe = match.econ.owe || []).push([n, why, r]);
+  const payId = (part) => match.seed + ':' + part;   // 流水上记着是哪一盘哪一局的：同一盘在两台手机上各打完一次，合起来时只算一遍（gongzhu-acct-pv.js twice）
+  function payOr(n, why, r, part) {
+    if (mePv.pay(n, why, r, payId(part)) !== false) return;
+    (match.econ.owe = match.econ.owe || []).push([n, why, r, payId(part)]);
     tellFull();
   }
   function payOwed(m) {   // 记上一笔就划掉一笔，返回有没有记上的
@@ -3353,13 +3354,13 @@
     if (match.team) {
       if (!match.econ || !mePv.econ) return;   // 组队还不收门票时开的盘：照旧不算猪币
       const gap = teamLead(match.totals), one = firstPay('e'), n = one ? ownCoins(mePv.econ.teamPrize(match.econ.tier, match.roundNo, gap)) : 0;
-      if (one) payOr(n, '组队' + (gap > 0 ? '获胜' : gap < 0 ? '落败' : '打平'), gap > 0 ? 'w' : gap < 0 ? 'l' : 'e');
+      if (one) payOr(n, '组队' + (gap > 0 ? '获胜' : gap < 0 ? '落败' : '打平'), gap > 0 ? 'w' : gap < 0 ? 'l' : 'e', 'e');
       match.endPaid = { done: true, ad: false, bal: mePv.coins(), my: n };
       return;
     }
     const { order, rank, losers } = finalData();
     const first = firstPay('e'), pays = first ? endPays(order, rank, losers) : null, my = first ? pays[0] : 0;
-    if (first) payOr(my, my < 0 ? '当猪' : '名次奖', pays.r);   // 0 也记：流水要写得出第三名
+    if (first) payOr(my, my < 0 ? '当猪' : '名次奖', pays.r, 'e');   // 0 也记：流水要写得出第三名
     match.endPaid = { done: true, ad: false, bal: mePv.coins(), my };
   }
   // 落到我自己账上的数：余额不到 1 万，输的减半；最多输到 0
@@ -3408,7 +3409,7 @@
       match.econ.bal0 = mePv.coins();
       match.econ.pays[match.roundNo - 1] = p;
       match.econ.anim = match.roundNo;
-      if (fresh) payOr(p, roomName(match.econ.tier) + '第 ' + match.roundNo + ' 局');
+      if (fresh) payOr(p, roomName(match.econ.tier) + '第 ' + match.roundNo + ' 局', undefined, match.roundNo);
     }
     bookEnd();
     save();
@@ -4240,7 +4241,7 @@
     const e = match && match.econ;
     if (!e || !e.feeDue || match.online || match.demo || match.tutorial || !mePv || !mePv.econ) return;
     e.feeDue = false;
-    payOr(-e.fee, roomName(e.tier) + '入场 · ' + e.n + ' 局');   // 存储满了记不上：先欠着，和输赢一样以后补
+    payOr(-e.fee, roomName(e.tier) + '入场 · ' + e.n + ' 局', undefined, 'in');   // 存储满了记不上：先欠着，和输赢一样以后补
   }
   /* 收门票也演一下（2026-12-26 用户：开局收门票，按道理也该有扣钱的动画，照续费那样猪币飞下来、把键填满）：
    * 猪币从余额流进点的那颗键，键从下往上涨成金色、涨满打勾，再进牌桌——和商店付钱是同一段（gongzhu-shop-pv.js 的 pour）。
@@ -5052,14 +5053,14 @@
         sc.forEach((x, i) => { tot[i] += x; });
         played = match.roundNo;
         const p = Math.min(0, ownCoins(roundCoins(e.tier, sc) * (match.x2 ? 2 : 1)));
-        if (p && firstPay(match.roundNo)) mePv.pay(p, roomName(e.tier) + '第 ' + match.roundNo + ' 局 · 机器人代打');
+        if (p && firstPay(match.roundNo)) mePv.pay(p, roomName(e.tier) + '第 ' + match.roundNo + ' 局 · 机器人代打', undefined, payId(match.roundNo));
       }
     }
     if (played > 0) {
       const losers = R.matchLosers(tot);
       const rank = match.team ? 'l' : losers.includes(0) ? 4 : 1 + tot.filter((x) => x > tot[0]).length;   // 组队只在落后时扣，所以一定是输
       const p = Math.min(0, ownCoins((match.team ? ec.teamPrize(e.tier, played, teamLead(tot)) : ec.prize(e.tier, played, rank)) * (match.x2 ? 2 : 1)));
-      if (p && firstPay('e')) mePv.pay(p, roomName(e.tier) + '中途离开 · 名次', rank);
+      if (p && firstPay('e')) mePv.pay(p, roomName(e.tier) + '中途离开 · 名次', rank, payId('e'));
     }
     match.over = true;
     match.endPaid = { done: true, ad: false, bal: mePv.coins(), my: 0 };   // 结过了：别被 settleStale 当成「打完没结」再补一次

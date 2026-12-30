@@ -61,6 +61,15 @@ test('同一盘在两边都打完了：战绩只记一盘', () => {
   assert.equal(x.s.games.length, 2);
 });
 
+test('同一盘在两台手机上各打完一次：每一局、名次奖都只算一遍，跟着后打完的那份', () => {
+  const rd = (m, at, no, n) => pay(m, at, '普通场第 ' + no + ' 局', n, { g: '2:' + no });
+  const one = edit((m, s) => { rd(m, 1000, 2, 500); rd(m, 2000, 3, 700); pay(m, 2001, '名次奖', 900, { g: '2:e', r: 1 }); game(s, 2001, 's:2', 10); });
+  const two = edit((m, s) => { rd(m, 5000, 2, -300); rd(m, 6000, 3, 100); pay(m, 6001, '当猪', -300, { g: '2:e', r: 4 }); game(s, 6001, 's:2', 20); });
+  const half = edit((m) => rd(m, 1500, 2, -400)), x = both(one, two), y = both(half, two);
+  assert.equal(x.m.coins, 11500); assert.equal(x.s.games.length, 2); assert.equal(x.s.games[1].tot[0], 20);
+  assert.equal(y.m.coins, 11500); assert.equal(y.s.games.length, 2);
+});
+
 test('没打完的一盘：另一边已经打完就收掉；只有一边有就留着', () => {
   const on = (at) => (m, s, sh, d) => { d['gz.match.v1'] = { match: { seed: 2, roundNo: 2 } }; s.live.solo = { id: 's:2', at: T + at, r: { 1: {} } }; pay(m, at, '普通场第 1 局', 100); };
   const fin = edit((m, s) => { pay(m, 500, '普通场第 1 局', 100); game(s, 9000, 's:2', 10); }), x = bothOf(edit(on(99000)), fin);
