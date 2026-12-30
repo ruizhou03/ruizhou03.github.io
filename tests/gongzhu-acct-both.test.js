@@ -61,6 +61,12 @@ test('同一盘在两边都打完了：战绩只记一盘', () => {
   assert.equal(x.s.games.length, 2);
 });
 
+test('两台手机同一刻各打完一盘、是两盘不同的牌：已经合过的那边再合一次，两盘都在', () => {
+  const one = edit((m, s) => game(s, 1000, 's:2', 10)), two = edit((m, s) => game(s, 1000, 's:3', 20));
+  const x = both(bothOf(one, two), edit((m, s) => { game(s, 1000, 's:3', 20); game(s, 2000, 's:4', 30); }));
+  assert.deepEqual(x.s.games.map((g) => g.tot[0]).sort(), [10, 20, 30, open(edit(() => {})).s.games[0].tot[0]].sort());
+});
+
 test('同一盘在两台手机上各打完一次：每一局、名次奖都只算一遍，跟着后打完的那份', () => {
   const rd = (m, at, no, n) => pay(m, at, '普通场第 ' + no + ' 局', n, { g: '2:' + no });
   const one = edit((m, s) => { rd(m, 1000, 2, 500); rd(m, 2000, 3, 700); pay(m, 2001, '名次奖', 900, { g: '2:e', r: 1 }); game(s, 2001, 's:2', 10); });
@@ -76,6 +82,12 @@ test('没打完的一盘：另一边已经打完就收掉；只有一边有就�
   const later = edit((m, s) => { pay(m, 99999, '普通场第 1 局', 100); game(s, 99999, 's:9', 10); }), y = bothOf(edit(on(1000)), later);
   assert.equal(x['gz.match.v1'], undefined); assert.equal(open(x).s.live.solo, null);
   assert.equal(J(y['gz.match.v1']).match.seed, 2); assert.equal(open(y).s.live.solo.id, 's:2');
+});
+
+test('一台经典没打完、另一台组队没打完：两盘都留着', () => {
+  const classic = edit((m, s, sh, d) => { d['gz.match.v1'] = { match: { seed: 5, roundNo: 2 } }; pay(m, 900, '普通场入场 · 3 局', -100); s.live.solo = { id: 's:5', at: T + 1000, r: { 1: {} } }; pay(m, 1000, '普通场第 1 局', 100); });
+  const team = edit((m, s, sh, d) => { d['gz.tmatch.v1'] = { match: { seed: 6, roundNo: 2 } }; s.team = { games: [], fold: null, live: { solo: { id: 's:6', at: T + 2000, r: { 1: {} } }, net: null } }; pay(m, 1900, '组队普通场入场 · 6 局', -100); pay(m, 2000, '组队普通场第 1 局', 100); });
+  [bothOf(classic, team), bothOf(team, classic)].forEach((x) => { assert.equal(J(x['gz.match.v1']).match.seed, 5); assert.equal(J(x['gz.tmatch.v1']).match.seed, 6); assert.equal(open(x).s.live.solo.id, 's:5'); assert.equal(open(x).s.team.live.solo.id, 's:6'); });
 });
 
 test('战绩超过 500 盘、老的已经折叠：照样合', () => {

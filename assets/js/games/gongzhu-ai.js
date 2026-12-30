@@ -636,9 +636,11 @@
   /* 权重序列化：{ sizes, data: base64(Float32 W0,b0,W1,b1,...) }
    * 或网页用的压缩版 { sizes, fmt:'i8', w: base64(Int8 各层权重), s: base64(Float32 每行缩放), b: base64(Float32 偏置) } */
   function b64bytes(str) {
-    return typeof atob === 'function'
-      ? Uint8Array.from(atob(str), (ch) => ch.charCodeAt(0))
-      : new Uint8Array(Buffer.from(str, 'base64'));
+    // 一个字一个字地转会先堆出十几 MB 的临时东西（联机服务器内存小，2026-12-29）：有 Buffer 用 Buffer，浏览器里直接写进数组
+    if (typeof Buffer === 'function' && Buffer.from) return new Uint8Array(Buffer.from(str, 'base64'));
+    const s = atob(str), u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
   }
   function b64f32(str) { const u = b64bytes(str); return new Float32Array(u.buffer, u.byteOffset, u.byteLength / 4); }
   function loadNet(json) {
@@ -1162,26 +1164,38 @@
   const SPARE = 360;
   /* classic = 经典大师：推演程序是另编的一份，算的是「自己 − 另三家平均」的 3 倍（unit 除回来）；基准是护栏说该出的那张时，换成别的都算不照做；
    * 只比网络最想出的 4 张、多赚 5 分且超过 1.5 倍误差才换（像组队那样每张都比、放宽门槛：对打 −1.5 ± 6.0，240 副，没更强还多花四成时间） */
+  /* 省内存（2026-12-29：联机服务器只有 256MB，一次把几套都备齐撑爆过）：真轮到那种红桃分制才把那一套装进 WebAssembly，解开的猜牌网络装完就放手；bel 传打包的那份（{ sizes, w… }） */
   function fastRoll(net, bel, wasm, classic) {
-    // 红桃通行算法：推演程序要用带 heart 开关的那份（gongzhu-heart.js），网络还是同一份；没下到时这一步只用网络想出的牌
-    if (bel.std) return fastRollOf(net, bel, wasm, classic, 1);   // 专门按通行算法练的那套（见 byHearts），只算通行算法
-    const face = fastRollOf(net, bel, wasm, classic, 0); let std;
-    if (!face) return null;
+    // 红桃通行算法：推演程序要用带 heart 开关的那份（gongzhu-heart.js），网络还是同一份；没下到时这一步只用网络想出的牌。bel.std = 专门按通行算法练的那套（见 byHearts），只算通行算法
+    if (!wasmOf(wasm)) return null;
+    let face, std;
     const of = (r) => {
-      if (r.rules.hearts !== 'classic') return face;
-      const w = (typeof self !== 'undefined' ? self : globalThis).GONGZHU_HEART;
-      if (std === undefined && w) std = fastRollOf(net, bel, w[classic ? 'classic' : 'team'], classic, 1);
+      if (!bel.std && r.rules.hearts !== 'classic') return face === undefined ? (face = fastRollOf(net, bel, wasm, classic, 0)) : face;
+      const w = bel.std ? wasm : ((typeof self !== 'undefined' ? self : globalThis).GONGZHU_HEART || {})[classic ? 'classic' : 'team'];
+      if (std === undefined && w) std = fastRollOf(net, bel, w, classic, 1);
       return std || null;
     };
-    const run = (r, ...a) => { const f = of(r); return f ? f.run(r, ...a) : null; };
-    return Object.assign((r, seat, card, ...how) => face.pick(card, [run(r, seat, card, ...how)]), { run, pick: face.pick });
+    const run = (r, ...a) => { const f = of(r); return f ? f(r, ...a) : null; }, pick = rollPick(classic);
+    return Object.assign((r, seat, card, ...how) => pick(card, [run(r, seat, card, ...how)]), { run, pick });
   }
-  function fastRollOf(net, bel, wasm, classic, heart) {
-    if (heart && !bel.std) { const H = bel.sizes[1]; bel = Object.assign({}, bel, { emb: bel.emb.slice() }); bel.emb.copyWithin(313 * H, 312 * H, 313 * H); }   // 猜牌网络没见过通行算法：那一格照按点数的来
-    const unit = classic ? 3 : 1, MORE = classic ? 5 : 0, SURE = classic ? 1.5 : 1;
+  const mods = new Map();   // 编译好的程序：同一份只编一次；浏览器一种都不认得 → null
+  function wasmOf(list) {
+    if (!mods.has(list[0])) {
+      let m = null;
+      for (const b of list) if (!m) try { m = new WebAssembly.Module(b64bytes(b)); } catch (_) { /* 换下一种 */ }
+      mods.set(list[0], m);
+    }
+    return mods.get(list[0]);
+  }
+  const rollUnit = (classic) => (classic ? 3 : 1), rollMore = (classic) => (classic ? 5 : 0);
+  const rollStat = (s, i, unit) => { const k = s[3 * i + 2], m = s[3 * i] / k; return [m / unit, Math.sqrt(Math.max(0, s[3 * i + 1] / k - m * m) / (k - 1)) / unit]; };
+  // 返回「猜一批」的 run；装不进去返回 null
+  function fastRollOf(net, packed, wasm, classic, heart) {
+    const bel = loadV2Net(packed);
+    if (heart && !packed.std) { const H = bel.sizes[1]; bel.emb.copyWithin(313 * H, 312 * H, 313 * H); }   // 猜牌网络没见过通行算法：那一格照按点数的来
+    const unit = rollUnit(classic), MORE = rollMore(classic);
     let W = null;
-    for (const b of wasm) if (!W) try { W = new WebAssembly.Instance(new WebAssembly.Module(b64bytes(b))).exports; } catch (_) { /* 换下一种 */ }
-    if (!W) return null;
+    try { W = new WebAssembly.Instance(wasmOf(wasm)).exports; } catch (_) { return null; }
     const nets = [net, bel].map((n) => [n, [n.emb, n.b0].concat(...n.WT.map((w, i) => [w, n.b[i]]))]);
     const need = Math.ceil((W.mem() + nets.reduce((n, x) => x[1].reduce((m, p) => m + p.length * 4, n), 65536) - W.memory.buffer.byteLength) / 65536);
     if (need > 0) W.memory.grow(need);
@@ -1194,9 +1208,8 @@
     if (heart) W.heart(1);
     if (!classic && W.exact) W.exact(4);   // 组队：推演到最后 4 轮不再照网络打，四家看着牌打到最好、直接算出结果。每局多 10.4 ± 2.6 分（1,500 副），不多花时间；经典试过没用
     const I = new Int32Array(W.memory.buffer, W.in(), 96), O = new Float32Array(W.memory.buffer, W.out(), 26), S = new Float64Array(W.memory.buffer, W.sum(), 39);
-    const stat = (s, i) => { const k = s[3 * i + 2], m = s[3 * i] / k; return [m / unit, Math.sqrt(Math.max(0, s[3 * i + 1] / k - m * m) / (k - 1)) / unit]; };
     // 猜一批 → { cards 能出的牌, b 基准是第几张, plain 哪几张是「一眼就该做的」不照做, sum 每张 [差的和, 差的平方和, 几副] }；没什么可比的返回 null
-    function run(r, seat, card, rng, least, most, ms) {
+    return function run(r, seat, card, rng, least, most, ms) {
       const plays = r.history.reduce((a, h) => a.concat(h.plays), []).concat(r.trick), hand = r.hands[seat], t0 = Date.now();
       I[0] = plays.length; plays.forEach((p, i) => { I[1 + i] = p.card; });
       I.set([plays.length ? plays[0].seat : r.turn].concat(R.EXPOSABLE.map((c) => R.exposedOwner(r, c)), seat, hand.length, hand), 53);
@@ -1212,24 +1225,26 @@
         const t = Date.now() - t0;
         if (k >= 24 && t >= (k < least ? ms : spare)) break;
         k = W.go(8, b, want.reduce((m, i) => m | 1 << i, 0));
-        if (k >= 24) want = want.filter((i) => { const [m, se] = stat(S, i); return m + 1.5 * se >= (plain[i] ? 20 : MORE); });
+        if (k >= 24) want = want.filter((i) => { const [m, se] = rollStat(S, i, unit); return m + 1.5 * se >= (plain[i] ? 20 : MORE); });
       }
       return { cards, b, plain, sum: Array.from(S) };
-    }
-    function pick(card, parts) {
+    };
+  }
+  function rollPick(classic) {
+    const unit = rollUnit(classic), MORE = rollMore(classic), SURE = classic ? 1.5 : 1;
+    return function pick(card, parts) {
       const p = parts.filter(Boolean);
       if (!p.length) return card;
       const { cards, b, plain } = p[0], sum = p[0].sum.map((_, i) => p.reduce((t, x) => t + x.sum[i], 0));
       let best = card, top = 0;
       cards.forEach((c, i) => {
         if (i === b || sum[3 * i + 2] < 2) return;
-        const [m, se] = stat(sum, i);
+        const [m, se] = rollStat(sum, i, unit);
         const least = plain[i] ? 20 : MORE;
         if (m + 1.5 * se >= least && m > least && m > (plain[i] ? 2 : SURE) * se && m > top) { top = m; best = c; }
       });
       return best;
-    }
-    return Object.assign((r, seat, card, ...how) => pick(card, [run(r, seat, card, ...how)]), { run, pick });
+    };
   }
   function netBest(net, r, seat, cards) {
     if (cards.length < 2) return cards[0];
@@ -1292,23 +1307,22 @@
   const canRoll = (r) => r.rules.hearts !== 'classic' || !!(typeof self !== 'undefined' ? self : globalThis).GONGZHU_HEART;
   /* 200 分制另有专门练的出牌、猜牌网络（2026-12-30 用户点了「单机、联机都换」）：gongzhu-heart-team.js / gongzhu-heart-classic.js，推演程序还是 gongzhu-heart.js 那份。
    * 每一步看这局的规则：200 分制、两个文件都下到了就用专门的，否则用原来那个机器人（91 分制一点没变）。
-   * 整局对打每局多：组队（两队分差）明牌开 43 ± 12、明牌关 19 ± 6（各 300 副）；经典（每人）17 ± 7、5 ± 3（各 500 副）。见 ~/gongzhu-rl 分支 explore/heart-std 的 classic/RESULTS.md */
+   * 用这份代码新旧整局对打：经典（每人）明牌开 +18 ± 7（500 副）；组队（两队分差）明牌关 +9 ± 6（450 副），明牌开 −1 ± 12（1,000 副，看不出更强；随机明牌时 +43 ± 12）。见 ~/gongzhu-rl 分支 explore/heart-std 的 classic/RESULTS.md */
   function byHearts(kind, old, make) {
     let mine = null;
     const of = (r) => {
-      const g = typeof self !== 'undefined' ? self : globalThis, w = r.rules.hearts === 'classic' && g.GONGZHU_HEART && g.GONGZHU_HEART_NET && g.GONGZHU_HEART_NET[kind];
-      if (!w) return old;
-      if (!mine) mine = make(loadV2Net(w.net), Object.assign(loadV2Net(w.bel), { std: 1 }), g.GONGZHU_HEART[kind]) || old;
-      return mine;
+      if (r.rules.hearts !== 'classic') return old;
+      if (mine) return mine;
+      const g = typeof self !== 'undefined' ? self : globalThis, w = g.GONGZHU_HEART && g.GONGZHU_HEART_NET && g.GONGZHU_HEART_NET[kind];
+      return w ? (mine = make(loadV2Net(w.net), Object.assign({ std: 1 }, w.bel), g.GONGZHU_HEART[kind]) || old) : old;
     };
     const policy = { [old.name]: (r, seat, rng) => of(r)(r, seat, rng) }[old.name];
+    policy.quick = (r) => { const p = of(r); return p.quick ? p.quick(r) : null; };
     if (!old.roll) return policy;
     return Object.assign(policy, { plan: (r, ...a) => of(r).plan(r, ...a), roll: Object.assign((r, ...a) => of(r).roll(r, ...a), { run: (r, ...a) => of(r).roll.run(r, ...a), pick: old.roll.pick }) });
   }
-  // bel 可以是文件里打包的（要解开），也可以是解好的网络
-  const openNet = (n) => (n.emb ? n : loadV2Net(n));
   function makeTeamNet(net, ms, bel, most) {
-    const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true), roll = bel ? fastRoll(net, openNet(bel.net), bel.wasm) : null;
+    const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true), roll = bel ? fastRoll(net, bel.net, bel.wasm) : null;
     // 这一步要猜手牌往后推演的，返回 { from: 以哪张当基准 }，不用的直接返回 { card }
     function plan(r, seat, rng) {
       const c = base(r, seat, rng), far = canRoll(r) && (r.trickNo >= 2 || moonThreatOf(r) >= 0);
@@ -1321,13 +1335,14 @@
       const p = plan(r, seat, rng);
       return p.from === undefined ? p.card : roll(r, seat, p.from, rng, 256, most || 1024, ms || 800);
     }
-    return Object.assign(teamNetPolicy, { plan, roll });
+    let fast;   // 不猜手牌、只用同一个网络（联机一口气想太久时用）：不另装一份
+    return Object.assign(teamNetPolicy, { plan, roll, quick: () => fast || (fast = makeTeamNet(net, 50)) });
   }
   /* 经典大师（2026-12-29 用户点头「单机、联机都换」）：专门按「自己 − 另三家平均」自博弈练的出牌网络 + 猜牌网络，从第 3 轮起每步猜手牌、照网络打到底再挑（和组队大师同一套）。
    * 对原来的大师（v2 网络筛 2 张 + 搜 1,000 次）每人每局多 42 ± 5 分（明牌开，720 副）/ 16 ± 2（明牌关，640 副）；光出牌网络不推演也多 14 ± 4 / 14 ± 2。
    * 来历和成绩见 ~/gongzhu-rl 分支 explore/classic-master 的 classic/RESULTS.md。不给 bel 就只出网络想出的（联机一口气想太久时用）；浏览器跑不了 WebAssembly 时返回 null */
   function makeClassicNet(net, ms, bel, most) {
-    const roll = bel ? fastRoll(net, openNet(bel.bel), bel.wasm, true) : null;
+    const roll = bel ? fastRoll(net, bel.bel, bel.wasm, true) : null;
     if (bel && !roll) return null;
     function plan(r, seat, rng) {
       if (roll && !canRoll(r)) return { card: policyForTier('hardFull')(r, seat, rng) };
@@ -1338,7 +1353,8 @@
       const p = plan(r, seat, rng);
       return p.from === undefined ? p.card : roll(r, seat, p.from, rng, 256, most || 1024, ms || 800);
     }
-    return Object.assign(classicNetPolicy, { plan, roll });
+    let fast;   // 同 makeTeamNet 的 quick
+    return Object.assign(classicNetPolicy, { plan, roll, quick: () => fast || (fast = makeClassicNet(net)) });
   }
   /* 组队高手（2026-12-28 用户：削弱，但不是削智商——眼前明显该做的照做，拿掉人做不到的完美记牌和很久以后的推算；没削过的那版单独开成「大师」）：
    *   记性和经典高手同一套（makeMemory）：分牌、♦QKA、最近一轮、自己出过的、谁断了哪门都记得，别的小牌只记得大概。照记得的样子猜 4 副，网络各看一眼取平均，挑最想出的；
