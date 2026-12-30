@@ -310,11 +310,18 @@
       row.dataset.sig = ns + '|' + nt + nn; row.classList.toggle('has-new', !!nn); fitSig = ''; row.innerHTML = (nn ? bt('new', nw().icon, '新手', nwN()) : '') + bt('sign', G.svg('sign'), '签到', ns) + bt('task', G.svg('task'), '任务', nt) + bt('shop', G.svg('shop'), '商店');
     }
     const fs = innerWidth + '|' + chip.textContent.length;
-    if (fs !== fitSig && chip.offsetWidth) { fitSig = fs; cv.classList.remove('gzmn-tight'); cv.classList.toggle('gzmn-tight', chip.getBoundingClientRect().right + 8 > row.getBoundingClientRect().left); }
+    if (fs !== fitSig && chip.offsetWidth) {
+      fitSig = fs; cv.classList.remove('gzmn-tight');
+      // 手机开了「减弱动态效果」：样式一换，大小要过一小会儿才变，当场量到的还是窄版的，会误当成放得下、压到右边那颗（2026-12-30）
+      if (chip.getAnimations) chip.getAnimations({ subtree: true }).forEach((a) => { if (a.transitionProperty) a.finish(); });
+      cv.classList.toggle('gzmn-tight', chip.getBoundingClientRect().right + 8 > row.getBoundingClientRect().left);
+    }
   }
   let busy = false;
   const tick = () => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; paint(); }); };
   addEventListener('resize', tick);
+  // 字体后到：余额那颗的宽度变了，重新看放不放得下。只在头一次画的时候量，窄屏上这一排时大时小，看字体赶没赶上（2026-12-30）
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitSig = ''; tick(); });
   addEventListener('storage', tick); document.addEventListener('visibilitychange', tick);   // 别的窗口里打完了局：红数字跟着变（2026-12-26 刁钻测试）
   const go = () => { tick(); new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); };
   /* 不等 DOMContentLoaded（2026-12-25 用户的朋友打开主页面，菜单键和右上角三颗都没有）：它要等页面上所有文件都有了下文，
