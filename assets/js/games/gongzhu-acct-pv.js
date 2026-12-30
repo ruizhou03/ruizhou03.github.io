@@ -807,11 +807,11 @@
     { id: '还有，本机这份也是他的：合成一份', do: 'joinGuest', home: 1, when: (f) => f.missing && f.his && !f.empty },
     { id: '还有，本机这份不是他的：先摆上他的', do: 'toBehind', home: 1, when: (f) => f.missing },
     // ── 本机的毛病先补好 ──
-    { id: '本机缺了一块', do: 'mend', when: () => holes.length > 0 },
+    { id: '本机少了一块', do: 'mend', when: () => holes.length > 0 },
     { id: '刚登录，把名字对齐', do: 'name', when: (f, c) => c.loginNick && !c.named },
     // ── 不用换存档，存上去就行 ──
     { id: '服务器上还没有', do: 'upload', when: (f) => !f.there },
-    { id: '早就并进这个账号了，之后没打过', do: 'useAcct1', when: (f, c) => c.acct && !f.same && f.into },
+    { id: '以前并进过这个账号，之后没打过', do: 'useAcct1', when: (f, c) => c.acct && !f.same && f.into },
     { id: '账号那份没什么可留的，本机打过：并进去', do: 'intoAcct', when: (f, c) => c.acct && !f.same && !f.g0 && slim(c.sv.data) },
     { id: '服务器上只是空号', do: 'pushOver', when: (f, c) => (!c.acct || f.same) && !f.empty && f.blank },
     { id: '版本对得上', do: 'even', seen: 1, when: (f, c) => f.same && c.m.rev === c.sv.rev && !(c.m.hash && f.empty && !f.blank) },
@@ -819,12 +819,12 @@
     { id: '别的设备只是打开过，真打了的是本机', do: 'pushMixed', seen: 1, when: (f, c) => f.same && !f.idle && f.dirty && !f.empty && c.m.pk && c.m.pk === progKey(c.sv.data) },
     // ── 服务器上的比本机知道的新：要换存档 ──
     { id: '账号那份就是接着本机这份打的', do: 'grown', home: 1, seen: 1, when: (f, c) => c.acct && !f.same && f.kin && !f.empty && covers(c.sv.data, c.local) },
-    { id: '是另一个号：先把本机这个游客留好', do: 'keepFirst', home: 1, seen: 1, when: (f, c) => c.kept === undefined && f.keepable },
+    { id: '是别的号：先把本机这个游客留好', do: 'keepFirst', home: 1, seen: 1, when: (f, c) => c.kept === undefined && f.keepable },
     { id: '本机只领过签到、桌面礼', do: 'useAcct', home: 1, seen: 1, when: (f, c) => HAND && c.acct && f.dirty && !f.idle && !f.empty && !f.same && f.g0 },
     { id: '老玩家存档被清空，又打了几局', do: 'backOld', home: 1, seen: 1, when: (f, c) => !c.acct && !f.same && !f.empty && f.g0 && !(summary(c.local).vip > vnow()) && summary(c.sv.data).g > 0 },
     { id: '游客号留好了，换过去', do: 'switched', home: 1, seen: 1, when: (f, c) => c.kept },
     { id: '本机没打过', do: 'newer', home: 1, seen: 1, when: (f) => !f.lag && (!f.dirty || f.idle || f.empty) },
-    { id: '两份其实一样', do: 'same', home: 1, seen: 1, when: (f) => f.equal },
+    { id: '两份一样', do: 'same', home: 1, seen: 1, when: (f) => f.equal },
     { id: '同一份，只是记录丢了 / 都没打过', do: 'useSv', home: 1, seen: 1, when: (f, c) => c.acct && f.twin },
     { id: '同一个人两边都打过：合成一份', do: 'merge', home: 1, seen: 1, when: (f) => f.both },
     { id: '分不清，请他选', do: 'ask', home: 1, seen: 1, when: () => true },
