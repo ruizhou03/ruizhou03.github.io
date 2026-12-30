@@ -121,6 +121,25 @@ test('接力棒：一处拿着时另一处也来推，后来的作数、先来�
   assert.equal(w.said.length, 1);
 });
 
+test('一墩的节拍：先后不会乱——特效尾巴上开始收，收进头像才放分牌，最后一张放稳才翻分，再往后才轮到下一手', () => {
+  const { trick } = world().G;
+  for (const fly of [200, 300, 320]) for (const fx of [0, 100, 1900, 2800, 5200]) for (let n = 0; n <= 4; n++) for (const still of [false, true]) {
+    const b = trick({ fx, n, fly, still }), last = n ? b.landAt(n - 1) : b.placeAt;
+    assert.ok(b.sweepAt >= 0 && b.sweepAt <= fx, '特效没演就不等，演着的也不多等');
+    assert.equal(b.placeAt, b.sweepAt + b.sweep);
+    if (!still) assert.equal(last, b.placeAt + b.place, '翻分的那一刻 = 最后一张放稳');
+    assert.ok(b.nextAt > b.placeAt + b.place && b.nextAt - b.placeAt - b.place <= 40, '翻分以后马上接着走，不干等');
+  }
+  const { landAt, ...normal } = trick({ fx: 0, n: 2, fly: 320, still: false });   // 现在线上的节奏，改了要是有意的
+  assert.deepEqual({ ...normal }, { sweepAt: 0, sweep: 512, placeAt: 512, one: 640, gap: 110, place: 750, nextAt: 1302 });
+});
+
+test('gongzhu.js：牌局往下走只走接力棒，不许拿别的计时去推', () => {
+  const s = src('gongzhu.js'), to = s.indexOf('  /* ───── 联机 ─────'), bad = [];
+  s.slice(0, to).split('\n').forEach((l, i) => { if (/(schedule\(|\.later\(|\.then\().*\b(step|commit|settleTrick|finishRound|startRound|applyExpose)\b/.test(l) && !/const schedule = /.test(l)) bad.push((i + 1) + ' ' + l.trim().slice(0, 120)); });
+  assert.deepEqual(bad, []);
+});
+
 /* 不归场管的计时，和理由。新写计时先想：牌局清场时它该不该停？该停就用 scene()（schedule / part / play），不用写到这里 */
 const OWN = {
   '只管自己那个元素，走完总是停在对的样子，清场不该把它拦在半路': ['rollNumber', 'renderHand', 'hideCoach', 'guideHide', 'dblTurn'],
