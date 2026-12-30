@@ -704,9 +704,9 @@
   }
   async function sync0(loginNick, o) {
     clearTimeout(syncT);
-    const home0 = atHome(), j = await pull(loginNick, o);
+    const home0 = atHome(), early = unseen(o, meta(), () => fresh(snapshot())) ? guestSave() : null, j = await pull(loginNick, o);   // 要看的两份一起去拿：一份拿完再拿一份，网慢时加载页等不及，先露出 10,000 猪币、0 盘
     if (!j) return;
-    const c = begin({ o, loginNick, home0, acct: o.startsWith('a:'), sv: j.save, moved: j.moved, grants: j.grants, local: snapshot(), m: meta() });
+    const c = begin({ o, loginNick, home0, early, acct: o.startsWith('a:'), sv: j.save, moved: j.moved, grants: j.grants, local: snapshot(), m: meta() });
     try {
       for (;;) {
         const f = see(c), q = RULES.find((x) => x.when(f, c));
@@ -746,9 +746,21 @@
     return c;
   }
 
+  /* 登录的这个游客，服务器上可能还有本机没有的进度，先去看看：
+   * 本机这份是另一个游客的（从微信换过来的）；登录那一刻存他的时候查到那边更多；本机缺了一块；本机还没跟服务器对过账（存档被清空过、断着网打的）。
+   * 返回 must = 没看到就不能往下走；ask = 本机是空的，问一声，没问到也不耽误（他那份还在服务器上，退出账号就回到它） */
+  function unseen(o, m, empty) {
+    const gd = ls.get('gs.did.anon.v1') || '';
+    if (!o.startsWith('a:') || !DID.test(gd) || ls.get(MIG) === '1' || pendReset) return '';
+    if ((/^d:/.test(m.owner || '') || ls.get(CAME) === gd) && m.owner !== 'd:' + gd && !(m.owner && intoOf(o).includes(m.owner.slice(2)))) return 'must';
+    if (m.owner === o) return '';
+    if (crowd === gd || holes.length || holdGet('d:' + gd)) return 'must';
+    return m.owner ? '' : empty() ? 'ask' : 'must';
+  }
+
   /* 看清情况。用到哪句才算哪句（有几句要把整份存档比一遍），算过的记着 */
   function see(c) {
-    const { o, sv, local, m, h, acct } = c, there = !!(sv && sv.data), gd = ls.get('gs.did.anon.v1') || '', F = {
+    const { o, sv, local, m, h, acct } = c, there = !!(sv && sv.data), F = {
       // 本机这份是谁的：same 就是现在这个号 / acct 另一个账号 / guest 一个游客 / none 没有记录（新来的，或者存档被清过）
       whose: () => (m.owner === o ? 'same' : /^a:/.test(m.owner || '') ? 'acct' : m.owner ? 'guest' : 'none'),
       same: () => f.whose === 'same',
@@ -759,10 +771,7 @@
       granted: () => { const l = J(ls.get('gzacct.granted'), []); return there && c.takes.some((g) => !l.includes(g.id)); },   // 站长刚把老存档搬到这个号上
       picked: () => ls.get('zm.acct.guest') === did(),             // 他在百变小咪那边点了这个游客
       stale: () => c.behind && c.behind.moved && idleSince(c.behind.data, c.behind.moved.pk),
-      /* 登录的这个游客，服务器上可能还有本机没有的进度，先去看看：
-       * 本机这份是另一个游客的（从微信换过来的）；本机还没跟服务器对过账（存档被清空过、断着网打的）；登录那一刻存他的时候查到那边更多；本机缺了一块 */
-      unseen: () => acct && gd && !gd.startsWith('a_') && ls.get(MIG) !== '1' && !pendReset &&
-        (((/^d:/.test(m.owner || '') || ls.get(CAME) === gd) && m.owner !== 'd:' + gd && !(m.owner && intoOf(o).includes(m.owner.slice(2)))) || (!f.same && (f.whose === 'none' || crowd === gd || holes.length > 0 || !!holdGet('d:' + gd)))),
+      unseen: () => unseen(o, m, () => f.empty),
       missing: () => !!c.behind && !fresh(c.behind.data) && !f.stale && !(there && covers(sv.data, c.behind.data)) && !covers(local, c.behind.data),   // 他确实有本机和账号里都没有的
       his: () => f.whose === 'none' || m.owner === (c.behind || {}).o,   // 本机这份就是他的
       into: () => !!ls.get(MV) && idleSince(local, ls.get(MV)),    // 本机这份早就并进过账号，之后没再打过
@@ -904,8 +913,9 @@
     },
     /* 在百变小咪那边从微信换过来（设备号成了那边的游客）、接着登录了，再打开「拱猪」：登录的是微信那个游客，本机这份却是空的、或是浏览器里另一个游客的。
      * 原来拿本机这份并进账号，微信里的 12 盘谁也看不到了 → 先换成登录的那个游客自己的，刷新后照平常登录办；本机原来那个存好、放进清单（2026-12-27 刁钻测试第三十三轮） */
-    async askGuest(c) {
-      const g = await wait(c, guestSave());
+    async askGuest(c, f) {
+      let g = await wait(c, c.early || guestSave());
+      if (g === undefined && f.unseen === 'ask') g = null;
       if (g === undefined) { syncLater(); return; }   // 没连上：别急着拿本机这份去建账号的存档，过会儿再来
       ls.del(CAME); crowd = '';
       const hd = holdGet('d:' + ls.get('gs.did.anon.v1'));   // 他还有一份没存上的留在这台设备上：一起算
