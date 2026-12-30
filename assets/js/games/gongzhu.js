@@ -513,6 +513,7 @@
   let token = 0, onStage = null;
   const openScene = () => { if (onStage) onStage.cut(); const my = token; return (onStage = GZStage.open(() => my === token)); };
   const newScene = () => { token++; return openScene(); };
+  const { nowAt, restAt } = GZStage;   // 量位置只有这两种问法：现在看着在哪（只当滑动的起点）/ 停下来在哪（排版、往哪飞、放不放得下）
   const scene = () => (onStage && onStage.live ? onStage : openScene());
   let autopilot = false;  // 托管：连续两次超时自动打开，点手牌 / 头像取消
   let timeouts = 0;       // 连续超时次数，我自己出一张就清零
@@ -1156,9 +1157,8 @@
    * 红桃按点数叠成扇形，只露左上角；吃齐 13 张（全红 / 大满贯）本局分变金色。 */
 
   /* 增量更新：已有的小牌节点原样复用，只插入新来的、删掉没了的。
-   * slide=true 时用 FLIP：先记下旧位置，改完 DOM 再从旧位置平移回来——
-   * 新牌（incoming，先隐身占位）两边的牌在飞牌途中让开一个空位，飞来的牌正好落进去，之后不再收紧。 */
-  function renderCaps(box, cards, incoming, ctx, slide) {
+   * 新牌（incoming）先隐身占位：两边的牌让开一个空位（滑过去由 moving 管），飞来的牌正好落进去，之后不再收紧。 */
+  function renderCaps(box, cards, incoming, ctx) {
     if (!cards.length) {
       const x = box.querySelector('.gz-cap-score'); if (x) dropRoller(x);
       box.innerHTML = '';
@@ -1173,19 +1173,7 @@
     if (!row) { row = document.createElement('div'); row.className = 'gz-caps-row'; box.appendChild(row); }
     const old = new Map();
     row.querySelectorAll('.gz-mini').forEach((el) => old.set(+el.dataset.card, el));
-    const before = new Map();
-    if (slide) for (const [c, el] of old) before.set(c, el.getBoundingClientRect());
-    // 见 GZSTEADY ④：不是插新牌的重画（下一墩开头、翻倍等）：排法有变化就滑过去
-    let flipNow = null;
-    if (!slide && !capsFlipping.has(row) && els.seats.includes(box.parentElement) && row.children.length) {
-      const items = [...row.querySelectorAll('.gz-mini, .gz-cap-score')].filter((el) => !el.classList.contains('incoming'));
-      const b0 = items.map(flipRect);
-      flipNow = () => slideFrom(items, b0);
-      capsFlipping.add(row);
-    }
-    // 本局分紧跟在牌后面：牌让开空位时它也跟着一起滑（和最后一张牌的距离不变），新牌插好之后才翻数
-    const score0 = slide ? row.querySelector('.gz-cap-score') : null;
-    const scoreBefore = score0 ? flipRect(score0) : null;
+    const score0 = hidden.size ? row.querySelector('.gz-cap-score') : null, scoreWas = score0 && nowAt(score0);   // 见 GZRL：旧数字在哪
 
     const mini = (c) => {
       let el = old.get(c);
@@ -1236,29 +1224,7 @@
     for (const el of old.values()) el.remove();   // 新的一局：清掉上局的
     while (row.children.length > want.length) row.lastChild.remove();
     fitFan(box, row, fan);
-    if (flipNow) { capsFlipping.delete(row); flipNow(); }
-    if (slide && hidden.size && scoreBefore && score === score0) rollAway(score, scoreBefore, sc.total);   // 见 GZRL
-
-    if (!slide) return;
-    const dur = pace().fly;
-    if (scoreBefore && score === score0 && score.isConnected) {
-      const b = flipRect(score);
-      const [dx, dy] = flipDelta(score, scoreBefore, b);
-      // 用独立的 translate 属性，不跟数字翻动时的 transform: scale 打架
-      if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) {
-        score.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { duration: dur, easing: 'cubic-bezier(.45, 0, .3, 1)' });
-      }
-    }
-    if (!before.size) return;
-    for (const [c, a] of before) {
-      const el = row.querySelector('.gz-mini[data-card="' + c + '"]');
-      if (!el) continue;
-      const b = el.getBoundingClientRect();
-      const dx = a.left - b.left, dy = a.top - b.top;
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-      el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
-        { duration: dur, easing: 'cubic-bezier(.45, 0, .3, 1)' });
-    }
+    if (scoreWas) rollAway(score, scoreWas, sc.total);   // 见 GZRL
   }
 
   /* 红桃扇的叠放间距：放得下就露 44%，放不下就叠紧一点（最少露 16%），整行永远不折 */
@@ -1268,15 +1234,16 @@
    * 横屏没有多余的高度，就把红桃扇连同本局分挪到出牌键右边那半边（变压器 / 猪 / 羊留在头像旁）。 */
   function fitFan(box, row, fan) {
     fitFan0(box, row, fan);
-    // 见 GZSTEADY ⑥：只有牌桌上的左右两家 / 对家自己牵动对家；结算页、回看里的吃牌不碰牌桌。
-    // 见 GZSTEADY ④：左右两家吃牌把对家挤开时，对家那一排滑过去
-    const p = box.parentElement;
-    if (p === els.seats[2]) avoidTopNeighbors();
-    else if (p === els.seats[1] || p === els.seats[3]) {
-      const r2 = els.seats[2] && els.seats[2].querySelector('.gz-caps-row');
-      capsFlip(r2, avoidTopNeighbors);
-    }
-    return;
+    // 见 GZSTEADY ⑥：牌桌上左右两家 / 对家自己排完，对家都要再让一次位置；我那排、结算页、回看里的吃牌不碰它
+    if (els.seats.indexOf(box.parentElement) > 0) { if (allSeats) allSeats.top = true; else avoidTopNeighbors(); }
+  }
+  // 四家一起重排：对家要看左右两家伸到哪儿才知道往哪让，等四家都排完再让一次（以前一家排完让一次，一遍重画让三次）
+  let allSeats = null;
+  function layAll(fn) {
+    if (allSeats) return fn();
+    const a = allSeats = { top: false };
+    try { fn(); } finally { allSeats = null; }
+    if (a.top) avoidTopNeighbors();
   }
 
   /* 见 GZOV：对家（上方正中）吃牌区和左右两家同一高度时，不许压到两家的牌和分。
@@ -1290,7 +1257,7 @@
     row.style.translate = '';
     fitFan0(box, row, fan);
     const parts = (r) => [...r.children].flatMap((el) => (el.classList.contains('gz-fan') ? [...el.children] : [el]))
-      .map((el) => settledRect(el)).filter((b) => b.width > 0);   // 见 GZSTEADY ⑤
+      .map(restAt).filter((b) => b.width > 0);
     const mine = parts(row);
     if (!mine.length) return;
     const top = Math.min(...mine.map((b) => b.top)), bottom = Math.max(...mine.map((b) => b.bottom));
@@ -1310,7 +1277,7 @@
     // 矮窗口里对家的名字、分数和吃的牌站一排：往左让也不许盖住名字（又窄又矮的窗口，对家吃了一大把红桃；2026-12-27 刁钻测试第五十九轮）
     const low = window.innerHeight < LOW_H;
     if (low) {
-      els.seats[2].querySelectorAll('.gz-name, .gz-total').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width) L = Math.max(L, b.right + 8); });
+      els.seats[2].querySelectorAll('.gz-name, .gz-total').forEach((e) => { const b = restAt(e); if (b.width) L = Math.max(L, b.right + 8); });
       Rr = Math.min(Rr, tb.right - 14);
     }
     const span = () => { const ps = parts(row); return [Math.min(...ps.map((b) => b.left)), Math.max(...ps.map((b) => b.right))]; };
@@ -1351,32 +1318,6 @@
     const st = getComputedStyle(els.seats[0]);
     return st.display === 'grid' || (st.flexWrap === 'wrap');
   }
-  /* 我吃的牌占到第二行，头像、名字、按键那一排要往上让一行，新一局再落回来：滑过去。以前是一帧里跳过去 41 像素，牌桌上别的东西都是滑的（2026-12-27 刁钻测试第五十一轮）。
-   * 量一次排版里 is-me-spill 会摘了又加，等这一趟跑完再看到底变没变；窗口大小刚变过的不滑 */
-  function whoSlide(el) {   // 正滑着的时候量我的头像：离停下来的地方还差多少（飞进头像的猪、羊照停下来的地方飞）
-    const w = el.closest('.gz-who'), t = w ? getComputedStyle(w).transform : 'none';
-    return t && t !== 'none' ? parseFloat(t.split(',')[5]) || 0 : 0;
-  }
-  if (window.MutationObserver) {
-    let was = false, size = '';
-    const mo = new MutationObserver(() => {
-      const cl = els.table.classList, on = cl.contains('is-me-spill'), sz = window.innerWidth + 'x' + window.innerHeight, same = sz === size;
-      size = sz;
-      if (on === was) return;
-      was = on;
-      if (!same || coverOn || document.hidden || reduceMotion()) return;
-      const parts = [els.seats[0].querySelector('.gz-who'), els.play.parentElement].filter((x) => x && x.animate);
-      const top = () => parts.map((x) => x.getBoundingClientRect().top);
-      const now = top();
-      cl.toggle('is-me-spill', !on);
-      const old = top();
-      cl.toggle('is-me-spill', on);
-      mo.takeRecords();
-      parts.forEach((x, i) => { const d = old[i] - now[i]; if (Math.abs(d) > 2) x.animate([{ transform: 'translateY(' + d.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,.8,.3,1)' }); });
-      setTimeout(() => { if (rimPv) rimPv.sync(); }, 300);   // 桌沿那圈线按头像的位置画：停下来再量一次
-    });
-    mo.observe(els.table, { attributes: true, attributeFilter: ['class'] });
-  }
   /* 整排跳到出牌键右边以后还是装不下（手机上下分屏那种又窄又矮的窗口：牌多了，分数伸出牌桌右边 22～36 像素）：分数放到牌下面一行，正中对着这几张牌（2026-12-27 刁钻测试第五十四轮） */
   function scoreUnder(box, row, score, start) {
     const lead = Math.max(0, start - row.getBoundingClientRect().left);
@@ -1387,7 +1328,7 @@
   function hopBand(row) {
     const el = row.children[0];
     if (meRowBelow() || el.classList.contains('gz-fan')) return;   // 只有红桃：fitFan0 自己会把红桃扇放到键右边
-    const b = settledRect(el);
+    const b = restAt(el);
     el.style.marginLeft = ((parseFloat(getComputedStyle(el).marginLeft) || 0) + els.play.parentElement.getBoundingClientRect().right + 12 - b.left).toFixed(1) + 'px';
   }
 
@@ -1433,7 +1374,7 @@
       // 没有红桃，但三张特殊牌 + 本局分一行放不下：窄座位把分挪到第二行；我自己那排（竖屏）整排另起一行
       if (line1W > W && mine) {
         spillMe(); hopBand(row);
-        if (score && specN && !meRowBelow() && settledRect(score).right > box.getBoundingClientRect().right - 4) scoreUnder(box, row, score, settledRect(row.children[0]).left);
+        if (score && specN && !meRowBelow() && restAt(score).right > box.getBoundingClientRect().right - 4) scoreUnder(box, row, score, restAt(row.children[0]).left);
       }
       else if (rows > 1 && score && line1W > W) row.classList.add('is-wrapped', 'score-down');
       return;
@@ -1457,14 +1398,14 @@
       else {
         hopBand(row);
         const band = els.play.parentElement.getBoundingClientRect();
-        const start = Math.max(band.right + 12, settledRect(fan).left);   // 前面的牌也跳过来了，红桃就从它们后面排起
+        const start = Math.max(band.right + 12, restAt(fan).left);   // 前面的牌也跳过来了，红桃就从它们后面排起
         fan.style.marginLeft = Math.max(0, start - fan.getBoundingClientRect().left) + 'px';
         const score = row.querySelector('.gz-cap-score');
         avail = box.getBoundingClientRect().right - start - (score ? layoutW(score) + gap : 0) - 6;
-        if (score && avail < m + (n - 1) * m * 0.3) avail = scoreUnder(box, row, score, specN ? settledRect(row.children[0]).left : start) - (specN ? start - settledRect(row.children[0]).left : 0);
+        if (score && avail < m + (n - 1) * m * 0.3) avail = scoreUnder(box, row, score, specN ? restAt(row.children[0]).left : start) - (specN ? start - restAt(row.children[0]).left : 0);
         // 又窄又矮的窗口里吃了三张特殊牌（或两张 + 一大把红桃）：右边这半截一排放不下，红桃会自己折到出牌键底下、压在手牌上。分两排：特殊牌在上，红桃和分数在下，左边对齐（2026-12-27 刁钻测试第五十九轮）
         if (score && specN && avail < m + (n - 1) * m * 0.16) {
-          const left = settledRect(row.children[0]).left;
+          const left = restAt(row.children[0]).left;
           row.classList.remove('is-under', 'score-below');
           row.classList.add('is-pile');
           score.style.marginLeft = score.style.flexBasis = '';
@@ -1524,7 +1465,7 @@
           if (inline) fan.style.marginRight = '';
         };
         setM(0);
-        const tb = els.table.getBoundingClientRect(), fl = fan.getBoundingClientRect().left, lr = settledRect(last).right;
+        const tb = els.table.getBoundingClientRect(), fl = fan.getBoundingClientRect().left, lr = restAt(last).right;
         const shift = fl < tb.left + 6 ? tb.left + 6 - fl : lr > tb.right - 6 ? tb.right - 6 - lr : 0;
         if (shift) setM(shift);
         avail = need;
@@ -1540,10 +1481,10 @@
 
   // 窗口变了：四家吃牌区按现在的宽度重排（红桃扇间距、换排、我那排挪位都是按像素算的）
   function refitCaps() {
-    els.seats.forEach((el) => {
+    layAll(() => els.seats.forEach((el) => {
       const box = el.querySelector('.gz-caps'), row = box && box.querySelector('.gz-caps-row');
       if (row) fitFan(box, row, row.querySelector('.gz-fan'));
-    });
+    }));
     // 结算页 / 某一局的明细正开着，宽度变了（折叠屏合上、平板转屏、拉窗口）：每行的吃牌也重排，不然红桃会压住本局分（2026-12-26 刁钻测试第七轮）
     let again = false;
     [els.dialog, subMask].forEach((d) => d && d.querySelectorAll('.gz-res-row, .gzb-row').forEach((row) => {
@@ -1578,17 +1519,19 @@
    * 用 em：分换到红桃下面时字号会从 16px 变 13px，留的宽度跟着字号一起缩放，不会按错字号留位、来回换行 */
   function capScoreW(el, txt) {
     // 分写到红桃下面时这一格撑满整行（flex 100%）：量字本身的宽度，先按「不伸缩」量
-    const cur = el.textContent, w0 = el.style.width, m0 = el.style.minWidth, f0 = el.style.flex;
+    // 量完整条样式原样写回去。以前一项项记，flex 只写了一半的记不下来，量一次就把分数的位置弄丢了：矮窗口里翻完分整个跑出屏幕右边
+    const cur = el.textContent, css = el.style.cssText;
     el.style.width = ''; el.style.minWidth = ''; el.style.flex = '0 0 auto';
     el.textContent = txt;
     const st = getComputedStyle(el), w = el.offsetWidth ? layoutW(el, st) : 0, fs = parseFloat(st.fontSize) || 16;
-    el.textContent = cur; el.style.width = w0; el.style.minWidth = m0; el.style.flex = f0;
+    el.textContent = cur; el.style.cssText = css;
     return w ? w / fs : 0;
   }
   // 分的宽度锁在 w em（0 = 放开）。最小宽度也要写死：一排挤的时候，字短的分会被 flex 压窄，等于没锁
   function holdScoreW(el, w) {
     el._lockW = !!w;
     el.style.width = el.style.minWidth = w ? w.toFixed(4) + 'em' : '';
+    el.style.display = el.style.justifyContent = '';
   }
   // 见 GZSTEADY ①：翻分期间宽度锁在终值的宽度上；锁上那一下宽度变了（第一次吃分、翻倍）就重排，牌滑过去
   function lockCapScore(el, txt) {
@@ -1599,69 +1542,52 @@
     const box = el.closest('.gz-caps') || (seatEl && seatEl.querySelector('.gz-caps')), row = box && box.querySelector('.gz-caps-row');
     const seat = box && els.seats.indexOf(box.parentElement);
     const w0 = el.offsetWidth;
-    const apply = () => holdScoreW(el, w);
-    apply();
-    if (row && seat >= 0 && Math.abs(el.offsetWidth - w0) >= 1) { holdScoreW(el, 0); capsFlip(row, () => { apply(); fitFan(box, row, row.querySelector('.gz-fan')); }); }
+    // 名字下面的累计分：字原来在头像的哪边、锁宽以后还在哪边。格子居中的（左右两家、竖屏对家），字也在格子里居中，不然一锁宽就往左跳半截
+    const av = seatEl && el.classList.contains('gz-total') && seatEl.querySelector('.gz-avatar');
+    const off = () => { const g = nowAt(el), a = nowAt(av); return (g.left + g.right - a.left - a.right) / 2; }, off0 = av ? off() : 0;
+    holdScoreW(el, w);
+    if (row && seat >= 0 && Math.abs(el.offsetWidth - w0) >= 1) fitFan(box, row, row.querySelector('.gz-fan'));
+    if (av) {
+      const left = Math.abs(off() - off0);   // 用 flex 居中：旧数比新数宽（清零）也照样从正中往两边伸
+      el.style.display = 'inline-flex'; el.style.justifyContent = 'center';
+      if (Math.abs(off() - off0) >= left) el.style.display = el.style.justifyContent = '';
+    }
   }
-  /* 见 GZSTEADY ④：吃牌区重排（不是新牌插进来的那种）时，已经在的牌和分从原来的位置滑到新位置，不再瞬间跳过去。
-   * 用独立的 translate 属性叠加（composite add），不跟落牌 / 滑开那几段 transform 动画打架 */
-  function slideFrom(items, before) {
-    if (reduceMotion()) return;
-    items.forEach((el, i) => {
-      if (!el.isConnected || el.classList.contains('incoming')) return;
-      const a = before[i], b = flipRect(el);
-      if (!a.width || !b.width) return;
-      const [dx, dy] = flipDelta(el, a, b);
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-      el.animate([{ translate: dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px' }, { translate: '0px 0px' }],
-        { duration: pace().fly, easing: 'cubic-bezier(.45, 0, .3, 1)', composite: 'add' });
-    });
-  }
-  const capsFlipping = new Set();   // 正在记前后位置的那几排（同一排不重复记）
-  function capsFlip(row, fn) {
-    if (!row || capsFlipping.has(row) || !row.isConnected || reduceMotion()) { fn(); return; }
-    const items = [...row.querySelectorAll('.gz-mini, .gz-cap-score')].filter((el) => !el.classList.contains('incoming'));
-    const before = items.map(flipRect);
-    capsFlipping.add(row);
-    try { fn(); } finally { capsFlipping.delete(row); }
-    slideFrom(items, before);
-  }
-  /* 见 GZSTEADY ⑤：排版用的宽度 / 位置，不算动画。正在翻的分是放大着的、刚落下的牌也在缩放和平移，
-   * getBoundingClientRect 量到的是动画里那一刻的样子：分被量宽了，整排就以为放不下、换一种排法，数完又换回来 */
+  // 排版用的宽度（量的是排好的样子，不算正在放的缩放）
   function layoutW(el, st) {
     const w = parseFloat((st || getComputedStyle(el)).width); if (w > 0) return w;
     return el.getBoundingClientRect().width;
   }
-  function settledRect(el) {
-    const b = el.getBoundingClientRect();
-    const st = getComputedStyle(el), on = (v) => !!v && v !== 'none';
-    if (!on(st.transform) && !on(st.translate) && !on(st.scale)) return b;
-    const row = el.closest('.gz-caps-row');
-    if (!row) return b;
-    // 一层层加 offsetLeft（它不含动画），加到这一排为止；这一排自己的平移（避让左右两家）算在 row 的位置里
-    let x = 0, y = 0, n = el;
-    while (n && n !== row && n !== row.offsetParent) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
-    if (n !== row) { x -= row.offsetLeft; y -= row.offsetTop; }
-    const rb = row.getBoundingClientRect(), w = layoutW(el, st), h = el.offsetHeight;
-    return { left: rb.left + x, right: rb.left + x + w, top: rb.top + y, bottom: rb.top + y + h, width: w, height: h };
-  }
-  /* 见 GZSTEADY ⑦：滑动时分按「字」对齐，不按格子：写到红桃下面时格子撑满整行、字在正中，
-   * 按格子左边对齐，字会先往右蹦半行再滑回来 */
-  function flipRect(el) {
-    if (el.classList.contains('gz-cap-score') && el.firstChild) {
-      const g = document.createRange();
-      g.selectNodeContents(el);
-      const b = g.getBoundingClientRect();
-      if (b.width) return b;
+
+  /* ───── 牌桌上挪地方，只有这一条路 ─────
+   * 记下都在哪 → 改、重排 → 从原来看得见的地方滑过去。管三样：四家吃的牌和本局分、四家的头像名字、出牌键那一排。
+   * 凡是会让它们挪窝的（重画座位、锁分的宽度、重排对家）都包在 moving 里；里头再套一层不重记，都算最外面那一次——
+   * 一次重画里来回改几遍排法，看到的也只是从头滑到尾。以前每处各记各的前后位置，漏一处就是一格里跳过去。
+   * 窗口大小变了的重排（refitCaps）不包：整张牌桌都换了大小，直接到位 */
+  let inMove = false;
+  function moving(fn) {
+    if (inMove || reduceMotion()) return fn();
+    const caps = [...els.table.querySelectorAll('.gz-seat .gz-caps .gz-mini:not(.incoming), .gz-seat .gz-caps .gz-cap-score')];
+    // 头像连名字、累计分是整块居中的：看头像挪了多少，整块跟着滑。累计分还空着 = 刚坐下、第一次画，直接就位
+    const who = coverOn || document.hidden || els.table.querySelector('.gz-total:empty') ? [] :
+      els.seats.map((s) => [s.querySelector('.gz-who'), s.querySelector('.gz-avatar')]).concat([[els.play.parentElement, els.play.parentElement]]).filter(([w, a]) => w && a);
+    const capsWas = caps.map(nowAt), whoWas = who.map(([, a]) => nowAt(a));
+    inMove = true;
+    try { return fn(); } finally {
+      inMove = false;
+      const go = [];   // 先全量完，再一起动
+      caps.forEach((el, i) => { if (el.isConnected && !el.classList.contains('incoming')) go.push([el, GZStage.gap(el, capsWas[i]), CAPS_SLIDE()]); });
+      who.forEach(([w, a], i) => {
+        if (!a.isConnected) return;
+        const d = GZStage.gap(a, whoWas[i]), mine = w === a || els.seats[0].contains(w);
+        go.push([w, mine ? [0, d[1]] : d, mine ? MY_ROW_SLIDE : WHO_SLIDE]);
+      });
+      go.forEach(([el, d, how]) => GZStage.slide(el, d, how));
     }
-    return el.getBoundingClientRect();
   }
-  // 从 a 滑到 b 要先退回多少：分的字号会变，按中心对齐；牌按左上角
-  function flipDelta(el, a, b) {
-    return el.classList.contains('gz-cap-score')
-      ? [(a.left + a.right - b.left - b.right) / 2, (a.top + a.bottom - b.top - b.bottom) / 2]
-      : [a.left - b.left, a.top - b.top];
-  }
+  const CAPS_SLIDE = () => ({ duration: pace().fly, easing: 'cubic-bezier(.45, 0, .3, 1)' });
+  const MY_ROW_SLIDE = { duration: 260, easing: 'cubic-bezier(.3,.8,.3,1)' };   // 我吃的牌占到第二行，头像、名字、按键那一排往上让一行，新一局再落回来（2026-12-27 刁钻测试第五十一轮）
+  const WHO_SLIDE = { duration: 300, easing: 'cubic-bezier(.3, 0, .2, 1)' };   // 累计分变宽，把居中的头像和名字往旁边挤（2026-12-27 刁钻测试第五十五轮）
 
   /* ───── 见 GZRL：滚动的数字放不下时，换一个浮着的替身来滚（真的那个留在原位占位、先藏着） ───── */
   const glyphEm = new Map();   // 每个字多宽（em）：量过就记着，字体下好了再重量
@@ -1679,9 +1605,9 @@
     els.seats.forEach((s, i) => {
       if (i === seat) return;
       s.querySelectorAll('.gz-caps .gz-mini, .gz-caps .gz-cap-score:not(:empty)').forEach((el) => {
-        const b = settledRect(el);
+        const b = restAt(el);
         let l = b.left, r = b.right;
-        if (el.classList.contains('gz-cap-score')) { const w = flipRect(el).width; if (el.closest('.score-below')) { l = (l + r - w) / 2; r = l + w; } }
+        if (el.classList.contains('gz-cap-score')) { const w = nowAt(el).width; if (el.closest('.score-below')) { l = (l + r - w) / 2; r = l + w; } }
         if (b.width > 0 && b.bottom > top + 1 && b.top < bottom - 1) out.push({ el, l, r });
       });
     });
@@ -1689,7 +1615,7 @@
   }
   // 分在它自己的位置上，最多能放大到几倍而不碰到别家 / 桌边（小于 1 = 不放大也放不下）
   function rollRoom(score, seat, w) {
-    const b = settledRect(score), tb = els.table.getBoundingClientRect(), below = !!score.closest('.score-below');
+    const b = restAt(score), tb = els.table.getBoundingClientRect(), below = !!score.closest('.score-below');
     const x = below ? (b.left + b.right) / 2 : b.left;
     let L = tb.left + 3, Rr = tb.right - 3;
     for (const o of othersIn(seat, b.top, b.bottom)) { if ((o.l + o.r) / 2 > x) Rr = Math.min(Rr, o.l - 1); else L = Math.max(L, o.r + 1); }
@@ -1717,11 +1643,11 @@
   // 牌刚起飞：旧数字在新位置上放不下，就请替身出来。a0 = 起飞前字在哪
   function rollAway(score, a0, to) {
     const seat = seatOfScore(score), from = +score.dataset.v;
-    if (score._rg) { a0 = flipRect(score._rg.el); dropRoller(score); }
+    if (score._rg) { a0 = nowAt(score._rg.el); dropRoller(score); }
     if (seat < 0 || score.dataset.v === '' || from === to || !a0.width || reduceMotion()) return;
     const w = rollW(score, from, to);
     if (!w || rollRoom(score, seat, w) >= 1) return;
-    const cell = settledRect(score), below = !!score.closest('.score-below'), tb = els.table.getBoundingClientRect(), dur = pace().fly;
+    const cell = restAt(score), below = !!score.closest('.score-below'), tb = els.table.getBoundingClientRect(), dur = pace().fly;
     const st = getComputedStyle(score), fs = parseFloat(st.fontSize) || 16, W = Math.ceil(w) + 2;
     // 右边是桌边、没有牌可以浮：让到自己的牌下面
     const down = !below && cell.left + W > tb.right - 4;
@@ -1733,7 +1659,7 @@
     let left, top;
     if (down) {
       // 自己那几张牌的正下方；我自己那家下面是手牌，改到牌上面
-      const ms = [...score.closest('.gz-caps').querySelectorAll('.gz-mini')].map(settledRect);
+      const ms = [...score.closest('.gz-caps').querySelectorAll('.gz-mini')].map(restAt);
       const cx = (Math.min(...ms.map((b) => b.left)) + Math.max(...ms.map((b) => b.right))) / 2, half = W * 0.66 + 2;
       top = seat === 0 ? Math.min(...ms.map((b) => b.top)) - fs - 9 : Math.max(...ms.map((b) => b.bottom)) + 9;
       let L = tb.left + 6, Rr = tb.right - 6;
@@ -1749,7 +1675,7 @@
     el.style.cssText += ';left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + W + 'px;height:' + fs + 'px';
     els.app.appendChild(el);
     score.classList.add('is-rl-away');
-    const b = flipRect(el), dx = (a0.left + a0.right - b.left - b.right) / 2, dy = (a0.top + a0.bottom - b.top - b.bottom) / 2;
+    const b = nowAt(el), dx = (a0.left + a0.right - b.left - b.right) / 2, dy = (a0.top + a0.bottom - b.top - b.bottom) / 2;
     el.animate(elbow(dx, dy, 0, 0, 0), { duration: down ? Math.round(dur * 1.25) : dur });
   }
   /* 从 (x0, y0) 走到 (x1, y1)，拐个圆弯，别从自己的牌上斜着擦过去：xFirst = 先左右、后上下；不写 = 先上下、后左右 */
@@ -1767,7 +1693,7 @@
     if (!g || g.home) return;
     if (!score.isConnected || !g.down) { dropRoller(score); return; }
     g.home = true;
-    const b = flipRect(score), el = g.el, x = parseFloat(el.style.left) + parseFloat(el.style.width) / 2, y = parseFloat(el.style.top) + parseFloat(el.style.height) / 2;
+    const b = nowAt(score), el = g.el, x = parseFloat(el.style.left) + parseFloat(el.style.width) / 2, y = parseFloat(el.style.top) + parseFloat(el.style.height) / 2;
     el.animate([{ transform: 'scale(1.32)' }, { transform: 'scale(1)' }], { duration: 360, delay: 120, easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' });
     scene().play(el, elbow(0, 0, (b.left + b.right) / 2 - x, (b.top + b.bottom) / 2 - y, 1), { duration: 360, delay: 120, fill: 'both' })
       .then(() => { if (score._rg === g) dropRoller(score); });
@@ -1800,11 +1726,7 @@
     if (prev === undefined || prev === '' || +prev === n || reduceMotion()) { settle(); return; }
     const from = +prev, dur = slow || Math.min(900, 320 + Math.abs(n - from) * 3);
     const t0 = performance.now();
-    const who = el.classList.contains('gz-total') ? el.closest('.gz-seat-top .gz-who') : null, wx = who ? who.getBoundingClientRect().left : 0;
-    if ((el.classList.contains('gz-cap-score') || el.classList.contains('gz-total'))) lockCapScore(el, signed(n));   // 见 GZSTEADY ①
-    /* 宽屏上对家那一块（头像 + 名字 + 累计分）是整块居中的：累计分从 0 变成 +100 宽出一截，头像和名字就一下子往左跳十来个像素。从原位滑过去（2026-12-27 刁钻测试第五十五轮） */
-    const dx = who ? wx - who.getBoundingClientRect().left : 0;
-    if (Math.abs(dx) > 1 && who.animate) who.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3, 0, .2, 1)' });
+    if (el.classList.contains('gz-cap-score') || el.classList.contains('gz-total')) moving(() => lockCapScore(el, signed(n)));   // 见 GZSTEADY ①
     if (seat >= 0) { if (el._rg) el.style.setProperty('--rs', 1); else rollFit(el, from, n); }   // 替身没放大：换回真的那个时也不许大一下再缩
     el.classList.add('is-rolling', n > from ? 'up' : 'down');
     sign();
@@ -1863,7 +1785,8 @@
 
   /* 一轮刚打满、分牌还没飞到：规则引擎已经记进了赢家的吃牌，界面先别画（显示层 ov.trick.hold），等飞过去时再「划开插入」 */
 
-  function renderSeat(s, incoming, slide) {
+  const renderSeat = (s, incoming) => moving(() => drawSeat(s, incoming));
+  function drawSeat(s, incoming) {
     const r = match.round;
     const el = els.seats[s];
     const tot = el.querySelector('.gz-total');
@@ -1893,7 +1816,7 @@
     }
     const caps = r ? r.captured[s].filter((c) => !heldCap(c)) : [];
     const had = !!el.querySelector('.gz-cap-score');
-    renderCaps(el.querySelector('.gz-caps'), caps, incoming, null, slide);
+    renderCaps(el.querySelector('.gz-caps'), caps, incoming);
     seatDbl(s, dblScore(s), !had || !caps.length);   // 三叶草枯 / 绿；新一局、刚进牌桌直接换，不演
     el.classList.toggle('is-turn', turnSeat() === s);
   }
@@ -1930,7 +1853,7 @@
   function renderSeats() {
     syncSocialUi();
     syncHeartsX2();
-    for (let s = 0; s < 4; s++) renderSeat(s);
+    moving(() => layAll(() => { for (let s = 0; s < 4; s++) drawSeat(s); }));
     if (rimPv) rimPv.sync();
     if (TM) TM.table({ app: els.app, seats: els.seats, bar: els.roundNo.closest('.gz-topleft'), match: () => match, scores: showScores });
     renderRoundNo();
@@ -1977,23 +1900,27 @@
   /* plays 缺省为当前墩；一墩刚打完时 r.trick 已清空，传入完成的那一墩继续展示 */
   function renderTrick(plays, enteringSeat) {
     const r = match.round;
-    els.slots.forEach((slot) => { slot.innerHTML = ''; });
     const t = liveTrick();
     const fromOv = !plays && !!t;
     plays = plays || (pastAt >= 0 ? past[pastAt].plays : tablePlays());   // 教程里正往回翻着：重画也画当时桌上的牌
     showLead(plays.length && (!fromOv || t.lead) ? R.suitOf(plays[0].card) : -1);
     setFxing(!!(t && t.fxing));
     if (plays.length < 2) spreadTrick();
+    // 还在往下落的那张留着原来的：换成新的，会从半空一格跳到底
+    els.slots.forEach((slot, s) => {
+      const on = slot.firstElementChild, p = plays.find((x) => x.seat === s);
+      if (!on || !p || +on.dataset.card !== p.card || on._fk !== faceKey() || !on.classList.contains('in') || s === enteringSeat) slot.innerHTML = '';
+    });
     if (!plays.length) return;
     const lead = R.suitOf(plays[0].card);
     let top = plays[0];
     for (const p of plays) if (R.suitOf(p.card) === lead && R.rankOf(p.card) > R.rankOf(top.card)) top = p;
     plays.forEach((p) => {
-      const card = tableCard(p.card);
-      if (isExposedCard(p.card)) card.classList.add('is-exposed');   // 明出来的牌打到桌上也还是明牌的样子（变压器 ×4）
-      if (p === top && plays.length > 1) card.classList.add('is-top');
-      if (p.seat === enteringSeat) card.classList.add('in');
-      els.slots[p.seat].appendChild(card);
+      const card = els.slots[p.seat].firstElementChild || els.slots[p.seat].appendChild(tableCard(p.card));
+      card._fk = faceKey();
+      card.classList.toggle('is-exposed', isExposedCard(p.card));   // 明出来的牌打到桌上也还是明牌的样子（变压器 ×4）
+      card.classList.toggle('is-top', p === top && plays.length > 1);
+      if (p.seat === enteringSeat) { card.classList.add('in'); card.addEventListener('animationend', (e) => { if (e.target === card) card.classList.remove('in'); }); }
     });
   }
 
@@ -2319,7 +2246,7 @@
     }
     const target = (s) => {
       if (s === 0) { const hr = els.hand.getBoundingClientRect(); return { x: hr.left + hr.width / 2, y: hr.top + hr.height / 2 }; }
-      const av = els.seats[s].querySelector('.gz-avatar').getBoundingClientRect();
+      const av = restAt(els.seats[s].querySelector('.gz-avatar'));
       return { x: av.left + av.width / 2, y: av.top + av.height / 2 };
     };
     const order = [];   // 一圈一圈：下家、对家、上家、我；续局时手里可能已经不足 13 张
@@ -2623,7 +2550,7 @@
     const fresh = plays.map((p) => p.card).filter(R.isScoring);
     const reduce = reduceMotion();
     const avatar = seatEl.querySelector('.gz-avatar');
-    const av = avatar.getBoundingClientRect();
+    const av = restAt(avatar);
     const ws = els.slots[winner].getBoundingClientRect();
     const GATHER = 0.55;   // 往赢牌那边拢多少（0 不动，1 叠到赢牌上）
     const sweepMs = B.sweep;
@@ -2665,10 +2592,10 @@
     schedule(() => {
       flyers.forEach(({ fl }) => scene().take(fl));
       if (liveTrick()) ov.trick = null;   // 显示层放掉：分牌这才进吃牌区
-      renderSeat(winner, fresh, true);   // 让出空位：后面的牌和本局分一起滑开
+      renderSeat(winner, fresh);   // 让出空位：后面的牌和本局分一起滑开
       if (!fresh.length) return;
       if (reduce) { caps.querySelectorAll('.incoming').forEach((el) => el.classList.remove('incoming')); rollCapsScore(caps); return; }
-      const ar = avatar.getBoundingClientRect();
+      const ar = restAt(avatar);
       // 放牌：像是把牌从自己那儿拿出来、放到桌上——
       // 从头像里小小地冒出来（略歪）→ 沿一道弧线滑到空位上方 → 停一下摆正 → 往下一落、落桌轻轻一压；
       // 拿在手里时影子大，放下时影子收紧
@@ -2680,7 +2607,7 @@
         const delay = i * B.gap;
         const target = caps.querySelector('.gz-mini[data-card="' + c + '"]');
         if (!target) return;
-        const b = target.getBoundingClientRect();
+        const b = restAt(target);
         const fl = buildCard(c);
         fl.classList.add('gz-flyer', 'gz-mini');
         if (target.classList.contains('is-exposed')) fl.classList.add('is-exposed');
@@ -3080,7 +3007,7 @@
   function handRects() {
     const m = new Map();
     if (!CAN_TRANSLATE || reduceMotion()) return m;
-    els.hand.querySelectorAll('.gz-card[data-card]').forEach((el) => m.set(el.dataset.card, el.getBoundingClientRect()));
+    els.hand.querySelectorAll('.gz-card[data-card]').forEach((el) => m.set(el.dataset.card, nowAt(el)));
     return m;
   }
   function flipHand(was) {
@@ -3088,10 +3015,8 @@
     els.hand.querySelectorAll('.gz-card[data-card]').forEach((el) => {
       const a = was.get(el.dataset.card);
       if (!a) return;
-      const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-      el.animate([{ translate: dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px' }, { translate: '0px 0px' }],
-        { duration: Math.abs(dx) >= 0.5 ? 240 : 150, easing: 'cubic-bezier(.25, .8, .35, 1)' });
+      const d = GZStage.gap(el, a);
+      GZStage.slide(el, d, { duration: Math.abs(d[0]) >= 0.5 ? 240 : 150, easing: 'cubic-bezier(.25, .8, .35, 1)' });
     });
   }
 
@@ -5264,9 +5189,9 @@
    *  5 我自己吃到：坏事（猪、灰色 ×2、净分为负）整桌一抖 + 屏幕边缘泛淡红；好事（羊、全红、金色 ×2）边缘泛淡金 */
   // 某个座位（头像 / 本局分）中心相对当前特效层正中的位置，换成层自己的坐标（层可能被缩放过）
   function fxTo(el) {
-    const L = els.fx.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const L = els.fx.getBoundingClientRect(), r = restAt(el);
     const k = els.fx.offsetWidth ? L.width / els.fx.offsetWidth : 1;
-    return [(r.left + r.width / 2 - L.left - L.width / 2) / k, (r.top - whoSlide(el) + r.height / 2 - L.top - L.height / 2) / k];
+    return [(r.left + r.width / 2 - L.left - L.width / 2) / k, (r.top + r.height / 2 - L.top - L.height / 2) / k];
   }
   const seatAvatar = (w) => els.seats[w].querySelector('.gz-avatar');
   const seatScore = (w) => { const s = els.seats[w].querySelector('.gz-cap-score'); return s && s.offsetWidth && s.textContent ? s : null; };
@@ -5290,7 +5215,7 @@
       { duration: 420, easing: 'cubic-bezier(.3, .8, .4, 1.2)', composite: 'add' });
     snd('gulp', 0);
     if (sub) {
-      const r = av.getBoundingClientRect();
+      const r = restAt(av);
       const p = document.createElement('div');
       p.className = 'gz-fxpop ' + (sub[0] === '−' ? 'neg' : sub === '±0' ? 'zero' : 'pos');
       p.textContent = sub;
@@ -5923,9 +5848,12 @@
     score.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.3, .8, .4, 1.2)', composite: 'add' });
     if (fx.to != null && +score.dataset.v !== fx.to) {
       snd(fx.to > +score.dataset.v ? 'up' : 'down', 120);
-      rollNumber(score, fx.to, 700);
-      // 见 GZMID2：分数翻倍会变宽，按翻完的值马上重排（对家第一行放不下时会被挤成单独一行）
-      if (w === 2) { const box = score.closest('.gz-caps'), row = box && box.querySelector('.gz-caps-row'); if (row) capsFlip(row, () => fitFan(box, row, row.querySelector('.gz-fan'))); }
+      moving(() => {
+        rollNumber(score, fx.to, 700);
+        // 见 GZMID2：分数翻倍会变宽，按翻完的值马上重排（对家第一行放不下时会被挤成单独一行）
+        const box = score.closest('.gz-caps'), row = box && box.querySelector('.gz-caps-row');
+        if (w === 2 && row) fitFan(box, row, row.querySelector('.gz-fan'));
+      });
     }
   }
 
@@ -6379,7 +6307,7 @@
     c.classList.remove('is-tight');
     ['--cs', 'top', 'width'].forEach((k) => c.style.removeProperty(k));
     const box = els.center.getBoundingClientRect(), sl = els.slots, th = sl[0].offsetHeight, mid = box.height / 2;
-    const lo = Math.max(...[...els.seats[2].querySelectorAll('.gz-avatar, .gz-who, .gz-caps > *')].map((x) => x.getBoundingClientRect().bottom)) - box.top + 6, hi = els.hand.getBoundingClientRect().top - box.top - 8;   // 讲解时没有按钮，最多用到对家名字下沿和手牌上沿
+    const lo = Math.max(...[...els.seats[2].querySelectorAll('.gz-avatar, .gz-who, .gz-caps > *')].map((x) => restAt(x).bottom)) - box.top + 6, hi = els.hand.getBoundingClientRect().top - box.top - 8;   // 讲解时没有按钮，最多用到对家名字下沿和手牌上沿
     if (msg.suit) spreadTrick(mid - th * 0.56, mid + th * 0.56, lo, hi);   // 亮着的大花色两头别被牌压住
     if (!c.classList.contains('is-say')) {   // 提示：矮屏两行字会碰到那颗大花色，收掉「教」字印
       if (msg.suit && c.offsetTop < mid + th * 0.56) c.classList.add('is-tight');

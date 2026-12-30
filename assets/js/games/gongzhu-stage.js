@@ -113,7 +113,73 @@
     return { sweepAt, sweep, placeAt, one, gap, place, landAt: (i) => placeAt + one + gap * i, nextAt: placeAt + place + 40 };
   }
 
+  /* ───── 量位置：只有两种问法 ─────
+   *   nowAt(元素)    现在看着在哪。只用来当「从哪滑过来」的起点。数字按字量，不按格子（格子可能撑满整行、字在正中）
+   *   restAt(元素)   停下来在哪。排版、往哪飞、放不放得下，一律问这个：正在放的动画（滑、鼓一下、落牌、翻分放大）全扣掉。
+   *                  动画放到一半去量，量到的是那一刻的样子，拿它排版就会先排错、动画一停又改回来（以前同一类毛病修过好几轮）
+   * 扣得出来的前提：动画只用 transform / translate / scale，不动大小和边距。平时就带着平移的元素（四个出牌位）别问 restAt。
+   *   gap(元素, 原来)          从原来那儿到现在这儿差多少 [左右, 上下]；数字按中心对齐（字号、位数会变），别的按左上角
+   *   slide(元素, 差多少, 怎么滑)   从差的那么多滑到位。叠加上去的：正滑着又挪，两段加在一起，不会断一格，也不跟落牌、放大打架 */
+  const px = (v) => parseFloat(v) || 0, on = (v) => !!v && v !== 'none';
+  const isNum = (el) => el.classList.contains('gz-num');
+  const HOME = '.gz-caps-row, .gz-seat';   // 量到这一层为止：再往外平时都不动
+
+  // 身上的 translate、scale、transform 合起来：x y 挪了多少，a b c d 怎么变形。一样都没有 = null
+  function bend(st) {
+    if (!on(st.transform) && !on(st.translate) && !on(st.scale)) return null;
+    const t = on(st.translate) ? st.translate.split(' ').map(px) : [0], s = on(st.scale) ? st.scale.split(' ').map(px) : [1];
+    const m = on(st.transform) ? st.transform.slice(st.transform.indexOf('(') + 1).split(',').map(px) : [1, 0, 0, 1, 0, 0];
+    const [a, b, c, d, e, f] = m.length > 6 ? [m[0], m[1], m[4], m[5], m[12], m[13]] : m, sx = s[0], sy = s.length > 1 ? s[1] : s[0];
+    return { x: t[0] + sx * e, y: (t[1] || 0) + sy * f, a: sx * a, b: sy * b, c: sx * c, d: sy * d };
+  }
+  /* 数字翻的时候会放大：按没放大时的字量（放大的那个点不动，别的往它那儿收回去）。不然翻分和挪地方赶在一起时，
+   * 放大也被当成挪了一截 */
+  function nowAt(el) {
+    const q = el.getBoundingClientRect();
+    if (!isNum(el) || !el.firstChild) return q;
+    const g = document.createRange();
+    g.selectNodeContents(el);
+    const b = g.getBoundingClientRect();
+    if (!b.width) return q;
+    const st = getComputedStyle(el), k = bend(st);
+    if (!k || k.b || k.c || k.a < 0.01 || k.d < 0.01 || (k.a === 1 && k.d === 1)) return b;
+    const [ox, oy] = st.transformOrigin.split(' ').map(px), X = q.left + k.a * ox, Y = q.top + k.d * oy;
+    const left = X + (b.left - X) / k.a, top = Y + (b.top - Y) / k.d, width = b.width / k.a, height = b.height / k.d;
+    return { left, top, right: left + width, bottom: top + height, width, height };
+  }
+  function restAt(el) {
+    const q = el.getBoundingClientRect(), st = getComputedStyle(el), k = bend(st);
+    let x = 0, y = 0, w = q.width, h = q.height;
+    if (k) {
+      const flat = !k.b && !k.c && Math.abs(k.a) > 0.01 && Math.abs(k.d) > 0.01, [ox, oy] = st.transformOrigin.split(' ').map(px);
+      w = flat ? q.width / Math.abs(k.a) : el.offsetWidth; h = flat ? q.height / Math.abs(k.d) : el.offsetHeight;
+      // 变形是绕着 (ox, oy) 转的：四个角变到哪，最左最上的那个就是量到的左上角
+      const X = [-ox, w - ox], Y = [-oy, h - oy];
+      x = k.x + ox + Math.min(...X.flatMap((i) => Y.map((j) => k.a * i + k.c * j)));
+      y = k.y + oy + Math.min(...X.flatMap((i) => Y.map((j) => k.b * i + k.d * j)));
+    }
+    if (!el.matches(HOME)) for (let n = el.parentElement; n && !n.matches(HOME); n = n.parentElement) { const g = bend(getComputedStyle(n)); if (g) { x += g.x; y += g.y; } }
+    if (!x && !y && !k) return q;
+    const left = q.left - x, top = q.top - y;
+    return { left, top, right: left + w, bottom: top + h, width: w, height: h };
+  }
+
+  function gap(el, was) {
+    const b = nowAt(el);
+    if (!was.width || !b.width) return [0, 0];
+    return isNum(el) ? [(was.left + was.right - b.left - b.right) / 2, (was.top + was.bottom - b.top - b.bottom) / 2] : [was.left - b.left, was.top - b.top];
+  }
+  const TR = !!(root.CSS && root.CSS.supports && root.CSS.supports('translate', '1px'));
+  function slide(el, [x, y], how) {
+    if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) return;
+    const d = x.toFixed(1) + 'px,' + y.toFixed(1) + 'px';
+    if (TR) el.animate([{ translate: d.replace(',', ' ') }, { translate: '0px 0px' }], Object.assign({ composite: 'add' }, how));
+    // 旧浏览器没有单独的 translate：数字翻的时候要用 transform 放大，就不滑了
+    else if (!isNum(el)) el.animate([{ transform: 'translate(' + d + ')' }, { transform: 'none' }], Object.assign({ composite: 'add' }, how));
+  }
+
   root.GZStage = {
+    nowAt, restAt, gap, slide,
     open: (ok) => act('一场', null, ok || (() => true)),
     clash: () => root.console.error('[gzstage] 两处同时在推牌局，先来的那处作废', new Error().stack),
     trick,

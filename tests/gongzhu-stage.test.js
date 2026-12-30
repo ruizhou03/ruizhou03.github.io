@@ -1,7 +1,8 @@
-/* 牌桌上「谁先谁后」归 gongzhu-stage.js 一处管。这里管三件事：
+/* 牌桌上「谁先谁后」归 gongzhu-stage.js 一处管。这里管四件事：
  *   1. 场一收，没到点的、等着的、临时摆上去的，一样都不剩；
  *   2. 牌局往下走的接力棒同一时刻只有一根；
- *   3. gongzhu.js 里不许再自己写计时、自己等动画放完：要么向 scene() 要，要么在下面写明「它为什么不归场管」。
+ *   3. gongzhu.js 里不许再自己写计时、自己等动画放完：要么向 scene() 要，要么在下面写明「它为什么不归场管」；
+ *   4. 量位置只有两种问法（现在看着在哪 / 停下来在哪），牌桌上挪地方只走 moving 一条路。
  * 以前每样东西各记一个「我还算不算数」，清场时挨个点名，漏一样就留一样（2026-12-30 梳理）。 */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -12,6 +13,25 @@ const vm = require('vm');
 const DIR = path.join(__dirname, '../assets/js/games');
 const src = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 
+/* 假的排版：L T W H = 停下来在哪、多大；st = 正在放的动画把它变成什么样；up = 上一层（也可能正滑着）。量出来的框照浏览器的算法来 */
+const DOC = { createRange: () => { let e; return { selectNodeContents(x) { e = x; }, getBoundingClientRect: () => e.box(e.ink) }; } };
+function piece({ L, T, W, H, st, up, cls = [], ink }) {
+  const e = { st: Object.assign({ transform: 'none', translate: 'none', scale: 'none', transformOrigin: W / 2 + 'px ' + H / 2 + 'px' }, st), parentElement: up || null, firstChild: ink ? {} : null, ink,
+    offsetWidth: Math.round(W), offsetHeight: Math.round(H), classList: { contains: (c) => cls.includes(c) }, matches: (q) => q.split(', ').some((x) => cls.includes(x.slice(1))) };
+  e.shift = () => { const s = e.st, t = s.translate === 'none' ? [0, 0] : s.translate.split(' ').map(parseFloat), m = s.transform === 'none' ? [1, 0, 0, 1, 0, 0] : s.transform.slice(7, -1).split(',').map(Number), k = s.scale === 'none' ? [1, 1] : s.scale.split(' ').map(Number);
+    return { x: t[0] + k[0] * m[4], y: (t[1] || 0) + (k[1] || k[0]) * m[5], a: k[0] * m[0], b: (k[1] || k[0]) * m[1], c: k[0] * m[2], d: (k[1] || k[0]) * m[3] }; };
+  e.box = (r) => {   // r = 里头那行字在格子里的哪一段（不写 = 整个格子）
+    const q = r || [0, 0, W, H], s = e.shift(), [ox, oy] = e.st.transformOrigin.split(' ').map(parseFloat), xs = [], ys = [];
+    for (const i of [q[0], q[0] + q[2]]) for (const j of [q[1], q[1] + q[3]]) { xs.push(L + ox + s.x + s.a * (i - ox) + s.c * (j - oy)); ys.push(T + oy + s.y + s.b * (i - ox) + s.d * (j - oy)); }
+    let dx = 0, dy = 0; for (let n = up; n; n = n.parentElement) { const g = n.shift(); dx += g.x; dy += g.y; }
+    const left = Math.min(...xs) + dx, top = Math.min(...ys) + dy, right = Math.max(...xs) + dx, bottom = Math.max(...ys) + dy;
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  };
+  e.getBoundingClientRect = () => e.box();
+  return e;
+}
+const near = (r, want, say) => Object.keys(want).forEach((k) => assert.ok(Math.abs(r[k] - want[k]) < 0.01, say + '：' + k + ' ' + r[k] + ' 应是 ' + want[k]));
+
 // 假的页面和时钟：到点的事一件件拨着走；动画报不报「放完」由测试说了算
 function world() {
   let now = 0, seq = 0;
@@ -20,7 +40,7 @@ function world() {
   const setInterval = (f, ms) => { T.set(++seq, { at: now + ms, f, every: ms }); return seq; };
   const clearTimeout = (id) => { T.delete(id); };
   const window = { console: { error: (...a) => said.push(a.join(' ')) } };
-  vm.runInNewContext(src('gongzhu-stage.js'), { window, setTimeout, setInterval, clearTimeout, clearInterval: clearTimeout, Promise, Error });
+  vm.runInNewContext(src('gongzhu-stage.js'), { window, document: DOC, getComputedStyle: (e) => e.st, setTimeout, setInterval, clearTimeout, clearInterval: clearTimeout, Promise, Error });
   const run = async (ms) => {
     const end = now + ms;
     for (;;) {
@@ -143,7 +163,7 @@ test('gongzhu.js：牌局往下走只走接力棒，不许拿别的计时去推'
 /* 不归场管的计时，和理由。新写计时先想：牌局清场时它该不该停？该停就用 scene()（schedule / part / play），不用写到这里 */
 const OWN = {
   '只管自己那个元素，走完总是停在对的样子，清场不该把它拦在半路': ['rollNumber', 'renderHand', 'hideCoach', 'guideHide', 'dblTurn'],
-  '页面大小变了、字体到了：和牌局演到哪无关': ['nameFitSoon', 'fitSoon', 'showFitHint', 'whoSlide', 'typing', 'onResize'],
+  '页面大小变了、字体到了：和牌局演到哪无关': ['nameFitSoon', 'fitSoon', 'showFitHint', 'typing', 'onResize'],
   '弹窗、整页里的（结算页的数字、提示字、输入框）': ['nickLimit', 'showSoloProfile', 'unasked', 'afterReview', 'sendFeedback', 'runFinIntro', 'bindEndPays', 'econRoundAnim', 'showTeamFinal', 'showFinal',
     'showVoteBoard', 'syncVote', 'holdForName', 'showCopied', 'showCover', 'window.GZ_HOLD', 'wirePausePig'],
   '后台：机器人线程多久没回音、图先画好、另一个窗口打到前面去了': ['askWorker', 'loadArt', 'catchUp'],
@@ -164,4 +184,56 @@ test('gongzhu.js：牌桌流程里不许自己写计时、自己等动画放完'
   });
   assert.deepEqual(bad, []);
   assert.deepEqual([...ok].filter((f) => !used.has(f)), [], '名单里已经用不着的划掉');
+});
+
+test('停下来在哪（restAt）：滑着、鼓着、落着牌、歪着、分数放大着去量，量到的都是停下来的地方', () => {
+  const { restAt } = world().G, want = { left: 40.25, top: 100.5, width: 22, height: 31, right: 62.25, bottom: 131.5 }, at = { L: 40.25, T: 100.5, W: 22, H: 31 };
+  const cases = { 没动: {}, 滑着: { translate: '-13.4px 5px' }, 只左右滑: { translate: '7px' }, 落牌: { transform: 'matrix(1.06, 0, 0, 1.06, 12, -33.5)' }, 边滑边落: { translate: '9px -2px', transform: 'matrix(0.96, 0, 0, 0.96, 0, 4)' },
+    放大: { scale: '1.32' }, 分数从左边放大: { transform: 'matrix(1.32, 0, 0, 1.32, 0, 0)', transformOrigin: '0px 15.5px' }, 歪着: { transform: 'matrix(0.9961947, 0.0871557, -0.0871557, 0.9961947, 3, 1)' } };
+  for (const [k, st] of Object.entries(cases)) near(restAt(piece({ ...at, st })), want, k);
+  const row = piece({ L: 0, T: 0, W: 200, H: 40, cls: ['gz-caps-row'], st: { translate: '30px' } }), seat = piece({ L: 0, T: 0, W: 200, H: 90, cls: ['gz-seat'] });
+  near(restAt(piece({ ...at, up: row, st: { translate: '5px' } })), { left: 70.25 }, '整排平时就让开的那一截要算');
+  const who = piece({ L: 0, T: 0, W: 90, H: 40, up: seat, st: { transform: 'matrix(1, 0, 0, 1, 0, 18)' } });
+  near(restAt(piece({ ...at, up: who, st: { transform: 'matrix(1.22, 0, 0, 1.22, 0, 0)' } })), want, '头像鼓着、整块名字还在滑');
+});
+
+test('现在看着在哪（nowAt / gap）：只认挪地方，翻分放大不算挪', () => {
+  const { nowAt, gap } = world().G, base = { L: 80, T: 190, W: 40, H: 16, cls: ['gz-num'], ink: [0, 2, 28, 12] }, was = nowAt(piece(base));
+  near(was, { left: 80, width: 28 }, '数字按字量，不按格子');
+  const big = piece({ ...base, st: { transform: 'matrix(1.32, 0, 0, 1.32, 0, 0)', transformOrigin: '0px 8px' } });
+  gap(big, was).forEach((d) => assert.ok(Math.abs(d) < 0.01, '放大着：没挪'));
+  const [dx] = gap(piece({ ...base, L: 88, st: { transform: 'matrix(1.32, 0, 0, 1.32, 0, 0)', transformOrigin: '0px 8px' } }), was);
+  assert.ok(Math.abs(dx + 8) < 0.01, '放大着又挪了 8：只算 8');
+  assert.deepEqual([...gap(piece({ ...base, L: 88 }), { width: 0 })], [0, 0], '原来没露面的不滑');
+});
+
+/* 直接问浏览器「在哪」的地方，和理由。牌桌上会动的东西（吃的牌、分数、头像、名字、手牌）一律问 nowAt / restAt：
+ * 动画放到一半量到的是那一刻的样子，拿它排版、拿它当落点，就会先摆错、动画一停又改回来 */
+const RAW = {
+  '量的是不动的框：整张牌桌、桌心、手牌那一条、四个出牌位、吃牌那一排的框、特效层': ['handCut', 'tableFits', 'avoidTopNeighbors', 'scoreUnder', 'hopBand', 'fitFan0', 'rollRoom', 'rollAway', 'dealIntro', 'flyTrick', 'fxTo', 'playClash', 'fitRankRows', 'fitCoach', 'hintHits', 'startDealDemo', 'SUIT_TINT'],
+  '发牌那一摞：自己摆的、按摆的位置算': ['pileTop'],
+  '问的就是手指底下现在是哪张': ['cardAt'],
+  '只量字有多宽；我的名字只上下滑，不影响左右': ['nameFit', 'nameOver', 'nameW', 'foldMine', 'layoutW'],
+  '弹窗、整页、菜单、输入框、教程气泡：不在牌局流程里': ['popTail', 'typing', 'fanSqueezed', 'capsHitName', 'openDialog', 'showSettlement', 'dropPig', 'settleBox', 'feeFx', 'showVoteBoard', 'showRules', 'placeMenu', 'guidePlace'],
+};
+test('gongzhu.js：量位置要么问 nowAt / restAt，要么在名单里写明为什么不用', () => {
+  const lines = src('gongzhu.js').split('\n'), ok = new Set([].concat(...Object.values(RAW))), bad = [], used = new Set();
+  const from = lines.findIndex((l) => l.startsWith('  /* ───── 联机 ─────')), to = lines.findIndex((l) => l.startsWith('  /* ───── 启动 ─────'));
+  let fn = '';
+  lines.forEach((l, i) => {
+    const m = /^  (?:async )?function (\w+)/.exec(l) || /^  (?:const|let) (\w+) = .*=>/.exec(l);
+    if (m) fn = m[1];
+    if (i >= from && i < to) return;
+    if (!/getBoundingClientRect/.test(l.replace(/\/\/.*$/, ''))) return;
+    used.add(fn);
+    if (!ok.has(fn)) bad.push((i + 1) + ' ' + fn + '：' + l.trim().slice(0, 100));
+    if (/(gz-avatar|gz-who|gz-mini|gz-total|avatar|target|score)\S*\.getBoundingClientRect/.test(l)) bad.push((i + 1) + ' 会动的东西直接量了：' + l.trim().slice(0, 100));
+  });
+  assert.deepEqual(bad.filter((x) => !/fan(Squeezed)|capsHitName/.test(x)), []);
+  assert.deepEqual([...ok].filter((f) => !used.has(f)), [], '名单里已经用不着的划掉');
+});
+test('gongzhu.js：重画座位、锁分的宽度都包在 moving 里——会让牌和头像挪窝的，只从这一条路滑过去', () => {
+  const bad = [];
+  src('gongzhu.js').split('\n').forEach((l, i) => { if (/\b(drawSeat|lockCapScore)\(/.test(l) && !/^  function /.test(l) && !/moving\(/.test(l)) bad.push((i + 1) + ' ' + l.trim().slice(0, 120)); });
+  assert.deepEqual(bad, []);
 });
