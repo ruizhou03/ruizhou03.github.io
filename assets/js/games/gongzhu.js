@@ -4602,7 +4602,8 @@
       const watching = boardOpen() || online.voteWatch === L.id || dlgIs('gzv-ask') ||
         (L.ok && L.reset);   // 见 GZRST：清零通过对谁都弹结果卡（旧结算页已经没用了，直接换掉）
       online.voteWatch = null;
-      if (Date.now() - (L.at || 0) < 30000 && !(L.end && L.ok)) {   // 同意结束的：盘终直接上领奖台（onlineIdle）
+      if ((boardOpen() || srvNow() - (L.at || 0) < 30000) && !(L.end && L.ok)) {   // 进度表开着就一定给结果。时刻是服务器的，要拿服务器现在几点来比：以前拿手机自己的钟，差半分钟以上的手机上「等大家表态」一直收不掉（2026-12-30）
+        // 同意结束的：盘终直接上领奖台（onlineIdle），这里不说
         if (snap && watching && !(L.why === 'no' && L.who === me)) {
           showVoteBoard(snap, L);
           if (L.ok) rollTotalsToZero();
@@ -4671,10 +4672,9 @@
     online.ruleHi = { round: g.roundNo, from: hi.from, keys: ruleChanged(hi.from, to).map(([k]) => k) };
     renderRoundNo();   // 改成 / 不再是「打满 10 局」：「第 3 / 10 局」的 10 跟着有没有
     online.seenCfg = online.st.config;
-    if (g.ready && online.mySeat >= 0 && !g.ready[online.mySeat]) online.readySent = false;   // 改规则清掉了我的准备
     const open = !els.mask.hidden && els.dialog.querySelector('[data-sheet="rules"]'), was = online.ruleOpen;
     online.ruleOpen = null;
-    if (isHost() || (!open && online.ruleHeld !== rc.id && Date.now() - (rc.at || 0) > 60000)) { online.ruleSeen = to; return; }
+    if (isHost() || (!open && online.ruleHeld !== rc.id && srvNow() - (rc.at || 0) > 60000)) { online.ruleSeen = to; return; }
     const back = dlgIs('is-settle') || !!(open && was && was.back);   // 从结算页弹出来的：看完回结算页
     const home = () => { if (back && online && online.st.game && online.st.game.phase === 'round_end' && match && match.last && !match.round) showSettlement(); };
     if (open) closeDialog();
@@ -7536,7 +7536,7 @@
     const g = my.st && my.st.game, stage = SYNC.stageOf(my);
     const until = (action === 'play' || action === 'expose') && g && g.deadline ? g.deadline : Infinity;
     return NET.resend('act', () => NET.act(my.code, my.token, action, body), (wait) => {
-      if (online !== my || (wait && Date.now() + my.skew + wait > until)) return false;
+      if (online !== my || (wait && srvNow() + wait > until)) return false;
       if (!wait && SYNC.passed(my, action, body, stage)) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
       return true;
     });
@@ -7599,6 +7599,7 @@
   /* 现在服务器上几点。手机的钟打到一半可能被改（自己去设置里调、系统自动校准）：Date 一下跳了，不停表的 performance.now 没跳，
    * 上次对时算的差就不作数了 → 先按不停表的那个接着走，等下一次对时 / 下一份房间状态重新算（2026-12-26 刁钻测试第三十一轮） */
   const clockMoved = () => online.clk != null && Math.abs(Date.now() - performance.now() - online.clk) > 3000;
+  // 和服务器给的时刻比（截止、到什么时候、什么时候发生的）一律用它，别拿 Date.now() 直接比
   const srvNow = () => (clockMoved() ? performance.now() + online.clk : Date.now()) + (online.skew || 0);
   function onState(st, again) {
     const got = SYNC.arrive(online, st, again);   // 收不收、我还在不在座上、从哪家看过去
