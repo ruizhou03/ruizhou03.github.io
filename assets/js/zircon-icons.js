@@ -8,6 +8,7 @@
   var scheduled = false;
   var started = false;
   var pendingRoots = [];
+  var MANY = 24;
 
   function icon(name, variant) {
     var svg = document.createElementNS(NS, 'svg');
@@ -92,26 +93,10 @@
     scheduled = false;
     var roots = pendingRoots;
     pendingRoots = [];
-    // HTML parser 会逐节点触发 MutationObserver。逐个子树在同一帧全部处理会把大型
-    // 游戏页放大成 >50ms 任务；按帧限量处理，同时仍在首屏几帧内完成 hydration。
-    if (roots.length > 24) {
-      var batch = [];
-      while (roots.length && batch.length < 3) {
-        var next = roots.shift();
-        var element = next && next.nodeType === 3 ? next.parentNode : next;
-        if (element && element.children && element.children.length > 8) {
-          roots = Array.prototype.slice.call(element.children).concat(roots);
-        } else {
-          batch.push(next);
-        }
-      }
-      batch.forEach(hydrate);
-      pendingRoots = roots.concat(pendingRoots);
-      scheduled = true;
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
-      else setTimeout(flush, 0);
-      return;
-    }
+    // 一帧里冒出来的东西太多（网页刚加载、牌桌整块重画）：整页只扫一遍就完，不逐个排队。
+    // 以前是排成队每帧处理 3 个，牌桌上新东西来得比处理得快，队伍越排越长：每一帧都在空跑，
+    // 早就拿掉的节点也一直被攥着不放，越玩越卡、手机发烫（2026-12-30 线上量到：打一分钟从 800 个排到 3000 个）。
+    if (roots.length > MANY) { hydrate(document.documentElement); return; }
     var minimal = [];
     roots.forEach(function (root) {
       var candidate = root && root.nodeType === 3 ? root.parentNode : root;
@@ -124,7 +109,7 @@
   }
 
   function schedule(root) {
-    pendingRoots.push(root);
+    if (pendingRoots.length <= MANY) pendingRoots.push(root);   // 再多就是整页扫一遍，不用一个个记着
     if (scheduled) return;
     scheduled = true;
     // rAF 在首帧绘制前执行，既保持 marker 无闪烁，又把同一解析帧的变更合并。

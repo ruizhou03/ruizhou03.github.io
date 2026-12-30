@@ -972,6 +972,7 @@ body.gz-fullscreen, .gz-app * { -webkit-user-select: none; user-select: none; -w
 /* 头像：内层 .gz-av-face 撑满圆框，联机时放矢量头像（gongzhu-avatars.js），单机放一个字；裁圆在内层做，外层的托管机器人小章、倒计时环不被裁 */
 .gz-av-face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .gz-av-face svg { width: 100%; height: 100%; display: block; }
+.gz-seat .gz-avatar .p2-bl { animation: none; }   /* 游客的小猪头像在牌桌上不眨眼：眼睛画在 svg 里头，苹果内核每一帧都要重算，牌桌停着也费电（2026-12-30 模拟器里量的：11.6% → 1.6%） */
 /* 机器人的档位小签：比「房主」「掉线」淡一点 */
 .gz-tag.is-level { border-color: rgba(61, 88, 120, 0.4); color: #3d5878; background: rgba(61, 88, 120, 0.07); }
 
