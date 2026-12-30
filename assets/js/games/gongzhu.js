@@ -6925,9 +6925,10 @@
    * 把我的操作（出牌 / 亮牌 / 下一局 / 大厅设置）发出去。
    * 座位换算：服务器座位 0..3 → 我这边的位置（我永远在下方 0，下家 1、对家 2、上家 3）。
    * 别家的手牌只知道张数：镜像局面里用 HIDDEN 占位，亮出的牌按真牌放进去；轮到他出某张时把一个占位换成那张再交给规则引擎。
-   * 播完事件后和快照对一遍（手牌 / 轮到谁 / 第几轮），对不上就按快照直接重画——断线、漏消息都靠这个自愈。 */
+   * 播完事件后和快照对一遍（手牌 / 轮到谁 / 第几轮），对不上就按快照直接重画——断线、漏消息都靠这个自愈。
+   * 「该怎么办」一律问 SYNC（gongzhu-sync.js，不碰画面、单独能测），这一段只照结论动手（2026-12-30 起）。 */
 
-  const NET = window.GongzhuNet || null;
+  const NET = window.GongzhuNet || null, SYNC = window.GZSync;
   let online = null;   // { code, token, st, mySeat, applied, queue, pending, idle, inGame, readySent, skew, stopped }
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]); }
@@ -7636,9 +7637,8 @@
   const clockMoved = () => online.clk != null && Math.abs(Date.now() - performance.now() - online.clk) > 3000;
   const srvNow = () => (clockMoved() ? performance.now() + online.clk : Date.now()) + (online.skew || 0);
   function onState(st, again) {
-    if (!online || !st || st.code !== online.code) return;
-    if (online.st && st.version < online.st.version && !again) return;   // 迟到的旧视图
-    if (st.spectator && online.viewPending >= 0 && st.viewSeat !== online.viewPending) { online.skipVer = st.version; return; }   // 正在换视角：换之前的快照不要了。记下版本：不然长轮询拿旧版本问，服务器立刻又回同一份，一直空转
+    const got = SYNC.arrive(online, st, again);   // 收不收、我还在不在座上、从哪家看过去
+    if (got.drop) { if (got.hold) online.skipVer = got.hold; return; }
     if (online.face) {   // 见 syncFace：服务器还没认我的头像之前，自己屏幕上先按自己的画
       const mine = meIn(st);
       if (mine && mine.avatar !== online.face) mine.avatar = online.face; else online.face = '';
@@ -7647,14 +7647,10 @@
     online.base = st;
     online.st = st.phase === 'lobby' ? withOps(st) : st;
     if (!again && (online.pingSkew == null || clockMoved())) { online.pingSkew = null; online.clk = Date.now() - performance.now(); online.skew = st.serverNow - Date.now(); }
-    const spec = !!st.spectator;
-    const me = st.players.find((p) => p.id === st.me);
-    if (!spec && (!me || me.left || st.mySeat < 0)) { leaveOnline(st.kicked ? '房主请你离开了房间' : '你已经不在这个房间里了'); return; }
+    if (got.out) { leaveOnline(got.out); return; }
+    const { spec, me, view, moved } = got;
     if (!spec) { noteAuto(st); statsMissed(st); }
-    // 观战 ↔ 坐下：看的方向变了，整桌按快照重画
-    online.watchSeat = spec ? st.viewSeat | 0 : 0;
-    const view = spec ? online.watchSeat : st.mySeat;
-    const moved = online.mySeat !== view || online.watching !== spec;
+    online.watchSeat = spec ? view : 0;
     online.mySeat = view;
     online.watching = spec;
     els.app.classList.toggle('is-watching', spec);
@@ -7669,17 +7665,16 @@
     if (heirRow) heirRow();
     if (gave) toast('你离开太久，座位让给别人了，先观战');
     syncNextBar();   // 2026-12-10 用户截图：从上一个房间带过来的房号帖 +「结算 / 准备下一局」叠在新房间的大厅上——每次来新状态都对一下
-    if (st.phase === 'lobby') { renderLobby(); return; }
-    if (countdown && !countdown.done) return;   // 房主还在数 3、2、1：数完再进（见 hostStart）
+    const to = SYNC.route(online, st, { match, moved, counting: !!(countdown && !countdown.done), team: !!TM, now: srvNow(), back: Date.now() - backAt < 5000 });
+    if (to.go === 'lobby') { renderLobby(); return; }
+    if (to.go === 'count') return;   // 数完再进（见 hostStart）
     stopCountdown();
     online.joinRules = false;
     const gv = st.game;
     syncCapsSeats(gv);
-    // 两局之间换了玩法：整桌按新玩法重画（比分条、队色、结算页）；本来已经关掉结算页、看着牌桌的，还是看着牌桌
-    const remode = online.inGame && match && match.online && !match.lobby && match.matchNo === gv.matchNo && !!match.team !== !!(gv.team && TM);
-    const onTable = remode && settledHere(gv) && !dlgIs('is-settle') && !dlgIs('is-see');
+    const onTable = to.remode && settledHere(gv) && !dlgIs('is-settle') && !dlgIs('is-see');   // 两局之间换了玩法：本来已经关掉结算页、看着牌桌的，重画完还是看着牌桌
     if (match && match.online && match.totals) online.prevTotals = match.totals.slice();   // 清零通过时从这里滚到 0
-    if (moved || remode || !online.inGame || !match || !match.online || match.lobby || match.matchNo !== gv.matchNo) {
+    if (to.go === 'enter') {
       const fly = !moved && !spec && match && match.lobby ? lobbySnap(gv) : null;   // ?gzwait：从等人页进牌局，先记下大厅里头像在哪
       enterGameView(); resync(); if (onTable && dlgIs('is-settle')) closeDialog();
       syncVote(); syncRuleChange();
@@ -7687,12 +7682,8 @@
       if (fly) lobbyFly(fly);
       return;
     }
-    const last = online.queue.length ? online.queue[online.queue.length - 1].n : online.applied;
-    if (gv.seq < online.applied) { resync(); return; }
-    const fresh = gv.log.filter((e) => e.n > last);
-    if (fresh.length && fresh[0].n !== last + 1) { resync(); return; }
-    online.queue.push(...fresh);
-    if (farBehind(gv)) { resync(); syncVote(); syncRuleChange(); return; }
+    if (to.go === 'redraw') { resync(); if (to.due === 'far') { syncVote(); syncRuleChange(); } return; }
+    online.queue.push(...to.fresh);
     if (match && gv.phase === 'round_end' && gv.rules) { match.rules = gv.rules; }   // 两局之间大家同意改了规则：这一盘接着打，规则换新
     renderOnlineBadges();
     syncVote(); syncRuleChange();
@@ -7700,23 +7691,11 @@
     updateSettleWaiting();
   }
 
-  /* 桌上放得比服务器慢太多（断线、切后台回来）：不再一张张补，直接按快照画到现在（2026-12-22 边界排查：以前补放十几秒到半分钟，
-   * 轮到我了还点不动牌，钟走完就被代打）。估法和服务器一样：每条事件大概放多久，全放完比它估的（animUntil）晚 4 秒以上、
-   * 而且攒了一墩多，才算；服务器一口气打完的（大家都托管）本来就排好了时间，照常慢慢放。
-   * 刚从后台回来的 5 秒里不看时间，攒了一墩多就跳 */
-  const STEP_MS = { deal: 4300, expose: 1800, play: 500, trick: 1050 };   // = zircon-urge lib/gongzhu-room.js 的 ANIM
-  function farBehind(gv) {
-    const q = online.queue;
-    if (q.length <= 6 || online.pending >= 0 || !gv.animUntil) return false;
-    if (Date.now() - backAt < 5000) return true;   // 刚从后台回来：攒了一墩多就直接跳
-    const now = gv.paused && gv.pausedAt ? gv.pausedAt : srvNow();
-    return now + q.reduce((a, e) => a + (STEP_MS[e.t] || 0), 0) - gv.animUntil > 4000;
-  }
   let hidAt = 0, backAt = 0;   // 什么时候切走的 / 离开 3 秒以上后什么时候回来的
   document.addEventListener('visibilitychange', () => {   // 切到后台那段计时器被压慢，攒了一堆：回来先看要不要直接跳到现在
     if (document.hidden) hidAt = Date.now();
     else if (hidAt && Date.now() - hidAt > 3000) backAt = Date.now();
-    if (!document.hidden && online && online.inGame && online.st && online.st.game && match && match.online && !match.lobby && farBehind(online.st.game)) resync();
+    if (!document.hidden && online && online.inGame && online.st && online.st.game && match && match.online && !match.lobby && SYNC.farBehind(online, online.st.game, online.queue, srvNow(), Date.now() - backAt < 5000)) resync();
   });
 
   /* ?gzwait（2026-12-12 用户：准备好开局时要有动画——头像移过去，再接发牌）：
