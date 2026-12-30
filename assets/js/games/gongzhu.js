@@ -6929,7 +6929,7 @@
    * 「该怎么办」一律问 SYNC（gongzhu-sync.js，不碰画面、单独能测），这一段只照结论动手（2026-12-30 起）。 */
 
   const NET = window.GongzhuNet || null, SYNC = window.GZSync;
-  let online = null;   // { code, token, st, mySeat, applied, queue, pending, idle, inGame, readySent, skew, stopped }
+  let online = null;   // 手上这间房：每一样是什么、什么时候作废，见 SYNC.room
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]); }
   const srv = (l) => (l + online.mySeat) % 4;
@@ -7333,7 +7333,7 @@
     $('gzPauseBtn').hidden = true;
     setAutopilot(false);
     const was = NET.readSession(), dev = was && was.token === tok ? was.dev || '' : NET.deviceId();   // 刚领的凭证 = 刚用现在这个设备号进来的
-    online = { code: st.code, token: tok, dev, st: null, mySeat: st.mySeat, watching: false, watchSeat: st.spectator ? st.viewSeat | 0 : 0, viewPending: -1, applied: 0, queue: [], pending: -1, idle: true, inGame: false, readySent: false, skew: 0, stopped: false, joinRules: !!joined, seenCfg: null, sheetBase: null, base: null, ops: [], pumping: false, roundCaps: loadRoundCaps(st.code, tok), capsSw: loadCapsSw(st.code, tok) };
+    online = SYNC.room(st, tok, dev, { joinRules: !!joined, roundCaps: loadRoundCaps(st.code, tok), capsSw: loadCapsSw(st.code, tok) });
     NET.writeSession({ code: st.code, token: tok, dev });
     writeLeftRoom(null);   // 进了（或回到了）一个房间：上次退出的那一盘就不再提示
     if (staleRoom && staleRoom.code !== st.code) NET.leave(staleRoom.code, staleRoom.token);

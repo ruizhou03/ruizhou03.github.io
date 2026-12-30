@@ -17,6 +17,42 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  /* ───── 零、手上这间房（gongzhu.js 的 online）：每一样是什么、什么时候作废 ─────
+   * 进房间时新建一份，离开就整份丢掉（请求回来时 online !== my = 人已经不在那间房里了，什么都别动）。加新的一样，先在这里写明它什么时候作废 */
+  function room(st, token, dev, more) {
+    return Object.assign({
+      // 凭证：整段时间不变（dev = 服务器记着我是哪个设备号，换账号时补报）
+      code: st.code, token, dev,
+      // 服务器给的：只在 onState 里换。st = 画面用的（等人页上叠着我还没确认的操作），base = 服务器原样
+      st: null, base: null,
+      // 从哪一座看过去：只在 onState 里跟着 st 换
+      mySeat: st.mySeat, watching: false, watchSeat: st.spectator ? st.viewSeat | 0 : 0,
+      // 放动画：放到第几条、排着队还没放的、是不是都放完了；整桌重画时清零（resync）
+      applied: 0, queue: [], idle: true, inGame: false,
+
+      /* 我点了、还没回音的。每一样三种结局都要有着落：送到了 / 没成 / 牌局自己走过去了
+       *   pending      出的那张牌。送到 = 它的出牌事件来了；没成 = 整桌重画，牌回手里；走过去了（被代打 / 换了局）= 同上
+       *   exposeSent   哪一局表过明牌的态（局名）。没成 = 清掉，重新问我；换了局自己就对不上了
+       *   readySent    准备了没有
+       *   seatQ        准备 / 看复盘 一个一个送的队
+       *   viewPending  观战时点了哪一家，viewWant = 还没换过去又点了哪一家（-1 = 没有）。换成 / 没换成都清掉
+       *   ops          等人页上点的（加机器人、准备、开始……），按先后一个一个送；被拒就连同后面同一座位的一起丢掉
+       *   face         刚换的头像，服务器认了 / 又换了就清掉
+       *   voteSent     哪一次提议我表过态了（没送到就清掉，再问我一次） */
+      pending: -1, exposeSent: null, readySent: false, seatQ: null, viewPending: -1, viewWant: -1, ops: [], pumping: false, face: '', voteSent: null,
+
+      // 对时：srvNow 用。skew = 服务器比我快多少；clk = 对时那一刻「手机的钟 − 不停表的钟」，差出 3 秒 = 手机的钟被改过
+      skew: 0, pingSkew: null, clk: null,
+      // 长轮询：挂着的那条、收过却不要的版本、上一条卡了多久、叫醒它；stopped = 离开了
+      pollReq: null, skipVer: 0, stallMs: 0, wake: null, stopped: false,
+
+      // 弹过没有：结果说过的那次提议、弹过的那次改规则（null = 刚进来，以前的不再提），以及正开着的那张单子从哪一份比起
+      voteDone: null, voteWatch: null, voteSnap: null, ruleDone: null, ruleSeen: null, ruleHi: null, ruleHeld: 0, ruleOpen: null, joinRules: false, seenCfg: null, sheetBase: null,
+      // 复盘和结算页要用的：这一盘每一局各家吃了什么（跟着标签页存）
+      prevTotals: null, roundCaps: {}, capsSw: null,
+    }, more);
+  }
+
   /* ───── 一、收到一份房间 ───── */
 
   /* 先看收不收。again = 拿手上那份重画一遍，不比新旧。
@@ -200,5 +236,5 @@
     return { is: late ? 'late' : 'undo', say };
   }
 
-  return { arrive, route, farBehind, STEP_MS, HIDDEN, mirror, ensureCard, same, roundKey, remainMs, rest, STALE, gone, movedAway, stageOf, passed, refused };
+  return { room, arrive, route, farBehind, STEP_MS, HIDDEN, mirror, ensureCard, same, roundKey, remainMs, rest, STALE, gone, movedAway, stageOf, passed, refused };
 });
