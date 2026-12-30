@@ -521,10 +521,10 @@
   // 还能再存 n 个字吗：登录凭证这些写不进去时没有声音，换之前先试一下（2026-12-26 测试查出：空间快满时会话只存进去一半）
   function fits(n) { const k = 'gzacct.room'; ls.set(k, 'x'.repeat(n)); const ok = ls.get(k) != null; ls.del(k); return ok; }
   function tellFull() { state.err = true; if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' }); }
-  /* pre：存档写好、刷新之前还要一起换掉的东西（切换账号：会话、设备号）；need：pre 要另外多存多少字。
+  /* pre：存档写好、刷新之前还要一起换掉的东西（切换账号：会话、设备号）。
    * drop：本机这份就是不要了（玩家自己选的 / 服务器留了快照 / 只领过签到）。没写 drop 的，本机要是还有没存上、换上的那份里也没有的进度，
    * 先替它留在这台设备上（stay），那个号再回来就接上——不管是哪条路走到这里的，2026-12-30 */
-  function apply(data, flash, m, { pre, need, drop } = {}) {
+  function apply(data, flash, m, { pre, drop } = {}) {
     // 换上 → 刷新 → 又要换：一分钟里转了 6 次就停下（存不进去 / 出了没料到的情况），别让页面一直闪
     let lp = [];
     try { lp = J(sessionStorage.getItem(LOOP), []).filter((t) => Date.now() - t < 60000); } catch (_) { /* */ }
@@ -538,7 +538,7 @@
     const nk = data[NICK] || profNick(data);   // 2026-12-18：老存档没有 gz.nick.v1 时用档案里的名字，免得留着本机的「游客xxxxxx」
     Object.keys(keep).forEach((k) => { if (!(k in want)) ls.del(k); });
     Object.keys(want).forEach((k) => ls.set(k, want[k]));
-    if (Object.keys(want).some((k) => ls.get(k) !== want[k]) || !fits(pre ? 9000 + (need || 0) : 600)) {   // 手机存满了，写不全：原样退回，不能留半份
+    if (Object.keys(want).some((k) => ls.get(k) !== want[k]) || !fits(pre ? 9000 : 600)) {   // 手机存满了，写不全：原样退回，不能留半份
       Object.keys(want).forEach((k) => ls.del(k));
       Object.keys(keep).forEach((k) => ls.set(k, keep[k]));
       if (nick0) ls.set('gs.nick.v1', nick0);
@@ -2229,7 +2229,7 @@
       if (i > 3 || !(await saved())) return 'net';
     }
     // ── 从这里到刷新不再等任何东西 ──
-    const m0 = meta(), local = snapshot(), was = stale(), u0 = user(), hd = isA ? holdGet(o) : null, useH = !!hd, sv = g.j.save;
+    const m0 = meta(), was = stale(), u0 = user(), hd = isA ? holdGet(o) : null, useH = !!hd, sv = g.j.save;
     t = swList().find((x) => x.o === o) || t;
     const nick = isA && !t.gid ? guestNick(o) : t.nick || guestNick(o);   // 这个账号还没玩过拱猪：先叫「游客xxxxxx」（会请他起名字），别拿邮箱前缀当名字
     const data = useH ? hd.data : sv && sv.data ? sv.data : Object.assign({ [ACCT]: JSON.stringify({ entry: isA ? 'acct' : 'guest' }) }, { [NICK]: nick, 'gz.profile.v1': JSON.stringify({ nick, avatar: t.av || 'guest' }) });
@@ -2245,10 +2245,8 @@
     loop0();
     clearTimeout(timer); timer = 0; clearTimeout(syncT); firstDirty = 0;
     ls.set(SWAP, String(Date.now()));   // 另开着的标签页：看到就停手、刷新
-    const hold = was && hashOf(local) !== m0.hash ? JSON.stringify({ owner: was, rev: m0.rev, hash: m0.hash, pk: m0.pk, sent: m0.sent, data: local }) : '';
-    apply(data, null, m1, { need: hold.length, pre: () => {
+    apply(data, null, m1, { pre: () => {   // 过期那个账号没存上的几盘，apply 会先留在这台设备上：他登回来再接上
       if (useH) holdDel(o);
-      if (hold) holdSet(was, hold);   // 过期那个账号没存上的几盘：他登回来再接上
       [MV, HT, 'gzacct.granted', SHADOW].forEach((k) => ls.del(k));
       try { const u = new root.URL(location.href); u.searchParams.delete(HX); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* */ }
       document.cookie = HX + '=; max-age=0; path=/toolbox/gongzhu/';
