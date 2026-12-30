@@ -104,7 +104,7 @@
     const A = rows(a), B = rows(b);
     return ['led', 'games', 'team'].every((k) => {
       const p = A[k], had = new Set(p.map((x) => [x.t, x.why, x.n].join('|'))), old = A.cut[k] && p.length ? p[0].t : 0;
-      return B[k].every((x) => had.has([x.t, x.why, x.n].join('|')) || x.t < old || (k === 'led' ? x.why === '会员加成' || twice(p, x) : Object.keys(B.done).some((id) => B.done[id] === x.t && A.done[id])));
+      return B[k].every((x) => had.has([x.t, x.why, x.n].join('|')) || x.t < old || (k === 'led' ? x.why === '会员加成' || twice(p, x) : bothDone(B.done, A.done, x.t)));
     });
   }
   const BOOT_PK = progKey(snapshot());
@@ -264,6 +264,8 @@
     const dOf = (y) => (typeof y.d === 'number' ? 'd' + y.d : new Date(y.t).setHours(0, 0, 0, 0));
     return l.some((y) => (x.g && y.g === x.g) || (y.why === x.why && (ONCE.test(x.why) ? y.n === x.n || !/^补偿/.test(x.why) : DAILY.test(x.why) && dOf(y) === dOf(x))));
   }
+  // a 里 t 这一刻打完的那盘，b 也打完过（同一盘在两台手机上各打完一次）。同一刻碰巧有两盘的，要每盘都对得上
+  function bothDone(a, b, t) { const l = Object.keys(a).filter((id) => a[id] === t); return l.length > 0 && l.every((id) => b[id]); }
   /* 两串记录各自多出来的；都有东西却没有一笔相同 → null。cut：那一串更早的已经折叠掉了，另一串里比它留着的都早的不算多出来的。
    * 原来只看最后一笔相同的往后：合过一次以后两边的穿插着，再合时夹在前面的就漏了（2026-12-30 摆局面查出） */
   function split(a, b, key, cutA, cutB) {
@@ -301,7 +303,7 @@
     // 战绩：打完的盘两边都留；同一盘两边都打完了只算一次
     const rd = roundsOn(to, by) || to[STATS] || by[STATS], s = J(rd, null), z = J(by[STATS], null);
     if (s && z) {
-      const doneAt = (g) => Object.keys(z.done || {}).some((id) => z.done[id] === g.t && (s.done || {})[id]);
+      const doneAt = (g) => bothDone(z.done || {}, s.done || {}, g.t);
       const join = (p, q) => {
         let x = split(list(p.games), list(q.games), (g) => [g.t, g.m, (g.tot || []).join()].join('|'), !!p.fold, !!q.fold);
         // 流水对得上、只是各自打的盘没有一盘相同（登录时一盘没打，两台设备各打各的）：都留。两边都折叠过老战绩的分不开，不合

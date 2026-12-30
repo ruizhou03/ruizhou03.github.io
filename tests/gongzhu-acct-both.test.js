@@ -61,6 +61,12 @@ test('同一盘在两边都打完了：战绩只记一盘', () => {
   assert.equal(x.s.games.length, 2);
 });
 
+test('两台手机同一刻各打完一盘、是两盘不同的牌：已经合过的那边再合一次，两盘都在', () => {
+  const one = edit((m, s) => game(s, 1000, 's:2', 10)), two = edit((m, s) => game(s, 1000, 's:3', 20));
+  const x = both(bothOf(one, two), edit((m, s) => { game(s, 1000, 's:3', 20); game(s, 2000, 's:4', 30); }));
+  assert.deepEqual(x.s.games.map((g) => g.tot[0]).sort(), [10, 20, 30, open(edit(() => {})).s.games[0].tot[0]].sort());
+});
+
 test('同一盘在两台手机上各打完一次：每一局、名次奖都只算一遍，跟着后打完的那份', () => {
   const rd = (m, at, no, n) => pay(m, at, '普通场第 ' + no + ' 局', n, { g: '2:' + no });
   const one = edit((m, s) => { rd(m, 1000, 2, 500); rd(m, 2000, 3, 700); pay(m, 2001, '名次奖', 900, { g: '2:e', r: 1 }); game(s, 2001, 's:2', 10); });
