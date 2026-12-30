@@ -141,6 +141,22 @@ test('接力棒：一处拿着时另一处也来推，后来的作数、先来�
   assert.equal(w.said.length, 1);
 });
 
+test('接过棒的那一步出了错：棒没递下去就交给 oops 接上，已经递下去了就照样往下走；错照样报出来', async () => {
+  const w = world(), log = [], S = w.G.open(null, () => { log.push('接上'); });
+  const go = async (ms) => { try { await w.run(ms); } catch (e) { log.push('报：' + e.message); } };
+  S.go(10, () => { throw new Error('画错了'); });
+  await go(20); await go(5);
+  assert.deepEqual(log, ['接上', '报：画错了']);
+  log.length = 0;
+  S.go(10, () => { S.go(10, () => log.push('下一步')); throw new Error('画错了'); });
+  await go(15); await go(20);
+  assert.deepEqual(log, ['报：画错了', '下一步']);
+  log.length = 0;
+  S.when(Promise.reject(new Error('发牌断了')), () => log.push('不该走到'));
+  await go(5); await go(5);
+  assert.deepEqual(log, ['接上', '报：发牌断了']);
+});
+
 test('一墩的节拍：先后不会乱——特效尾巴上开始收，收进头像才放分牌，最后一张放稳才翻分，再往后才轮到下一手', () => {
   const { trick } = world().G;
   for (const fly of [200, 300, 320]) for (const fx of [0, 100, 1900, 2800, 5200]) for (let n = 0; n <= 4; n++) for (const still of [false, true]) {

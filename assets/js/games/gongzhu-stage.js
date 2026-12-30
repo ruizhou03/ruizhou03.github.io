@@ -21,13 +21,14 @@
  *   go(毫秒, 做什么) / when(承诺, 做什么)   牌局接着往下走，见下
  *
  * 接力棒（go / when）：牌局往下走一步，同一时刻只许一处拿着。两处都拿着 = 两条线一起推牌局（出两张牌、最后几张留在桌上，
- *   以前出过好几次），所以后拿的顶掉先拿的，并在控制台报一声；测试里一报就红。 */
+ *   以前出过好几次），所以后拿的顶掉先拿的，并在控制台报一声；测试里一报就红。
+ *   接过棒的那一步自己出了错、棒没递下去，就交给开场时给的 oops 接上——画面出一次错，不该让整局停住。 */
 (function (root) {
   'use strict';
   if (root.GZStage) return;
   const LATE = 2000;
 
-  function act(name, up, ok) {
+  function act(name, up, ok, oops) {
     const parts = new Map(), undo = new Set();
     let live = true;
     const on = () => live && (up ? up.live : ok());
@@ -90,10 +91,17 @@
         [...undo].reverse().forEach((fn) => { try { fn(); } catch (e) { root.console.error('[gzstage] 收「' + name + '」时出错', e); } });
         undo.clear();
       },
-      go(ms, fn) { const b = baton(); b.later(() => { b.cut(); fn(); }, ms); },
-      when(p, fn) { const b = baton(); p.then((x) => { if (b.live) { b.cut(); fn(x); } }); },
+      go(ms, fn) { const b = baton(); b.later(() => { b.cut(); walk(fn); }, ms); },
+      when(p, fn) { const b = baton(); p.then((x) => { if (b.live) { b.cut(); walk(fn, x); } }, (e) => { if (b.live) { b.cut(); walk(() => { throw e; }); } }); },
     };
     me.top = up ? up.top : me;
+    // 接过棒走一步。这一步出了错、棒又没递下去，牌局就永远停在那儿了：照样报错，再交给 oops 接上
+    function walk(fn, x) {
+      try { fn(x); } catch (e) {
+        setTimeout(() => { throw e; }, 0);
+        if (oops && !parts.has('往下走')) oops(e);
+      }
+    }
     function baton() {
       if (parts.has('往下走')) root.GZStage.clash();
       return me.part('往下走');
@@ -180,7 +188,7 @@
 
   root.GZStage = {
     nowAt, restAt, gap, slide,
-    open: (ok) => act('一场', null, ok || (() => true)),
+    open: (ok, oops) => act('一场', null, ok || (() => true), oops),
     clash: () => root.console.error('[gzstage] 两处同时在推牌局，先来的那处作废', new Error().stack),
     trick,
   };

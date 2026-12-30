@@ -511,7 +511,7 @@
   /* 牌桌现在这一场（见 gongzhu-stage.js）：等一会儿再做的、等动画放完再做的、临时摆上去的牌和样式都向它要，清场时一起收走。
    * token：联机那几节还在用它作废旧的回调，换了 token 这一场也就不算数了 */
   let token = 0, onStage = null;
-  const openScene = () => { if (onStage) onStage.cut(); const my = token; return (onStage = GZStage.open(() => my === token)); };
+  const openScene = () => { if (onStage) onStage.cut(); const my = token; return (onStage = GZStage.open(() => my === token, oops)); };
   const newScene = () => { token++; return openScene(); };
   const { nowAt, restAt } = GZStage;   // 量位置只有这两种问法：现在看着在哪（只当滑动的起点）/ 停下来在哪（排版、往哪飞、放不放得下）
   const scene = () => (onStage && onStage.live ? onStage : openScene());
@@ -2345,6 +2345,17 @@
   }
   // AI 结果是异步回来的：回来时已经重开 / 进了教程就丢掉
   const guard = (fn) => scene().mine(fn);
+  /* 牌局往下走的那一步自己出了错、棒没递下去：以前整局就停在那儿，只能刷新。现在照牌局的样子从头画一遍、接着走；
+   * 同一处接连出错就不再试，免得转圈。联机那边自己会按快照重画（见 safely），教程、桌布预览退出去就好 */
+  let oopsAt = '';
+  function oops() {
+    if (!match || !match.round || match.online || match.tutorial || showing || coverOn || !els.mask.hidden || scene().has('往下走')) return;
+    const r = match.round, at = [match.seed, match.roundNo, r.history.length, r.trick.length, match.exposing.length].join();
+    if (at === oopsAt) return;
+    oopsAt = at;
+    clearScene();
+    playSolo(match);
+  }
 
   function step() {
     if (match && match.online) { onlineStep(); return; }   // 联机：不跑 AI，按服务器发来的事件一条条播
@@ -2498,21 +2509,24 @@
     if (seat === 0 && match.tutorial) { hideCoach(); scene().end('等我出牌'); suggestCard = -1; els.play.classList.remove('is-suggest'); }
     busy = true;   // 下一手由 step() 接手，轮到我时它再放开；早放开会让我抢在 step 前出牌、排出两次 step
     if (done) ov.trick = { match, done, talk: null, hold: new Set(done.plays.map((p) => p.card).filter(R.isScoring)), onTable: true, lead: true, fxing: false, replay: false };
+    // 先存好、把下一步排上，再画：画的时候万一出了岔子，牌局也照样往下走
+    save();   // 一墩满了也当场存（2026-12-26 刁钻测试：以前等收完牌才存，这两三秒里刷新，最后那张会退回手里、高手还会换一张出）
+    if (!done) flow.go(60, step);
+    else {
+      // 一墩完成：停一下让人看清，分牌飞进赢家的吃牌区，没分的牌就地淡出
+      // 教程：牌还在桌上时先讲这一轮（桌上的牌调暗，讲解里把四家的牌排出来），讲完再收牌结算，结算后再讲分数
+      const talk = ov.trick.talk = match.tutorial ? tut.coach.afterTrick(done, r) : { before: [], after: [] };
+      flow.go(pace().trickShow, () => {
+        if (!talk.before.length) { settleTrick(); return; }
+        els.center.classList.add('is-review');
+        coachSay(talk.before, () => { els.center.classList.remove('is-review'); settleTrick(); });
+      });
+    }
     renderTrick(done ? done.plays : null, seat);
     markAce(done ? done.plays : r.trick, seat, card);
     renderSeat(seat);
     renderHand();
-    save();   // 一墩满了也当场存（2026-12-26 刁钻测试：以前等收完牌才存，这两三秒里刷新，最后那张会退回手里、高手还会换一张出）
-    if (!done) { flow.go(60, step); return; }
-    // 一墩完成：停一下让人看清，分牌飞进赢家的吃牌区，没分的牌就地淡出
-    for (let s = 0; s < 4; s++) els.seats[s].classList.remove('is-turn');
-    // 教程：牌还在桌上时先讲这一轮（桌上的牌调暗，讲解里把四家的牌排出来），讲完再收牌结算，结算后再讲分数
-    const talk = ov.trick.talk = match.tutorial ? tut.coach.afterTrick(done, r) : { before: [], after: [] };
-    flow.go(pace().trickShow, () => {
-      if (!talk.before.length) { settleTrick(); return; }
-      els.center.classList.add('is-review');
-      coachSay(talk.before, () => { els.center.classList.remove('is-review'); settleTrick(); });
-    });
+    if (done) for (let s = 0; s < 4; s++) els.seats[s].classList.remove('is-turn');
   }
 
   // 一轮打满后的收尾：先在桌子中间放完猪 / 羊 / 变压器等特效（四张牌还在桌上、调暗），再把四张牌一起收走、分牌放进吃牌区
