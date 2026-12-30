@@ -1,4 +1,43 @@
-/* 拱猪 · 屏幕上现在开着什么（一张总表）+ 弹窗排队（window.GZFlow）
+/* 拱猪 · 底座：最先加载，后面每个文件都能用。三件事：
+ *   GZSave  一件事要写好几处存档，要么全写进去、要么一处都不变
+ *   GZFlow  屏幕上现在开着什么（一张总表）+ 自己跳出来的弹窗排先后 */
+
+/* ───── 一笔写好几处（window.GZSave，2026-12-30）─────
+ * 「领过了」记一处、猪币记一处、会员又记一处：写到一半手机满了，不是钱没到、以后也不送，就是每次打开再送一遍。
+ * 以前十来个发奖励的地方各写各的退回办法，漏一样就出一个问题。现在都走这里：
+ *   GZSave.tx([这笔会动到的键], (put) => { put(键, 值); …… ; return false 就是没成 })  → 成了没有
+ * · put 写完马上读回来对，没写进去就整笔不算；会自己写存档的（猪币 pay、会员 grant）也能放在里面，它们没成就 return false；
+ * · 没成：这几个键一律回到动手之前的样子，没动过的不碰。倒着退，每一步都是刚才待过的样子，一定放得下；万一还是放不下，先都删掉腾出地方再放回去；
+ * · io：账号脚本用它自己那套读写（不惊动存档备份）。 */
+(function (root) {
+  'use strict';
+  if (root.GZSave) return;
+  const own = {
+    get: (k) => { try { return root.localStorage.getItem(k); } catch (_) { return null; } },
+    set: (k, v) => { try { root.localStorage.setItem(k, v); } catch (_) { /* 满了 / 无痕 */ } },
+    del: (k) => { try { root.localStorage.removeItem(k); } catch (_) { /* */ } },
+  };
+  const FULL = {};
+  function tx(keys, fn, io) {
+    const L = io || own, was = keys.map((k) => [k, L.get(k)]);
+    let ok = false;
+    try {
+      ok = fn((k, v) => {
+        if (!keys.includes(k)) throw new Error('GZSave.tx：' + k + ' 没写在单子里，出错时退不回去');
+        L.set(k, v);
+        if (L.get(k) !== v) throw FULL;
+      }) !== false;
+    } catch (e) { if (e !== FULL && root.console) root.console.error('[gzsave]', e); }
+    if (ok) return true;
+    const back = was.filter(([k, v]) => L.get(k) !== v).reverse(), put = ([k, v]) => { if (v == null) L.del(k); else L.set(k, v); };
+    back.forEach(put);
+    if (back.some(([k, v]) => L.get(k) !== v)) { back.forEach(([k]) => L.del(k)); back.forEach(put); }
+    return false;
+  }
+  root.GZSave = { tx };
+})(window);
+
+/* ───── 屏幕上现在开着什么 + 弹窗排队（window.GZFlow）─────
  * 一、总表 LAYERS（2026-12-30）：能盖住东西的整页 / 弹窗 / 提示一共就这几种，全游戏只在这里列一次。
  *   以前「有没有东西开着」在七八个文件里各写一份名单，每份都少几样：新加一种弹窗，就有一处不知道它开着——倒计时照走、回车把牌打出去、
  *   两张叠在一起、刷新把它冲掉。现在一律问这里：

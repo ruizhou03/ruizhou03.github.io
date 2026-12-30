@@ -319,14 +319,12 @@
   // 服务器回了新的账号资料（同一个账号，没换凭据）：只换本机缓存
   function setUser(u) { try { const o = J(get('site.auth.user.v1'), {}); set('site.auth.user.v1', JSON.stringify(Object.assign(o, u))); } catch (_) { /* */ } }
 
-  /* 绑定邮箱那 +2,000。「领过」和猪币是两把键，手机快存满时只进得去「领过」那一把：钱没到，以后也不送了（2026-12-26 刁钻测试第七轮）。
-   * 写不下就两把都先不写，下次打开再补；流水里有过登录礼 / 绑定邮箱的不再给 */
+  /* 绑定邮箱那 +2,000。写不下就先不给，下次打开再补；流水里有过登录礼 / 绑定邮箱的不再给 */
   function mailPay() {
     const a = J(get('gz.acct.v1'), {}), me = J(get('gz.mepv.v1'), {}), Me = root.GongzhuMePv && root.GongzhuMePv.api;
-    if (a.gift || !Me || !Me.pay || (Array.isArray(me.led) && me.led.some((x) => x && /^(登录礼|绑定邮箱)$/.test(x.why))) || !room()) return false;
-    a.gift = Date.now(); set('gz.acct.v1', JSON.stringify(a));
-    Me.pay(GIFT, '绑定邮箱');
-    return true;
+    if (a.gift || !Me || !Me.pay || (Array.isArray(me.led) && me.led.some((x) => x && /^(登录礼|绑定邮箱)$/.test(x.why)))) return false;
+    a.gift = Date.now();
+    return root.GZSave.tx(['gz.acct.v1', 'gz.mepv.v1'], (put) => { put('gz.acct.v1', JSON.stringify(a)); return Me.pay(GIFT, '绑定邮箱') !== false; });
   }
 
   (function watchBind() {
@@ -547,7 +545,7 @@
     if (/[?&]gzid=[^&]*nbfull/.test(q)) { o.got = Object.assign({}, o.got); NB_DAYS.flat().forEach(([k]) => { o.got[k] = 1; }); }   // 预览：九条都领过
     return Object.assign(o, { day: d, live: o.newb && d <= 3 });
   }
-  const setNb = (o) => set(NB, JSON.stringify({ d0: o.d0, got: o.got || {}, exp: o.exp || 0 }));
+  const nbStr = (o) => JSON.stringify({ d0: o.d0, got: o.got || {}, exp: o.exp || 0 }), setNb = (o) => set(NB, nbStr(o));
   const NB_FULL = /[?&]gzid=[^&]*nbfull/.test(q);
   function nbState(o) {
     let sm = null;
@@ -633,9 +631,10 @@
           const k = g.dataset.nbget, oo = nb(), it = NB_DAYS.flat().find((x) => x[0] === k);
           if (!it || (oo.got && oo.got[k])) { paintNb(); return; }
           const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-          oo.got = oo.got || {}; oo.got[k] = 1; setNb(oo);
-          if (Me && Me.pay && (!(nb().got || {})[k] || Me.pay(it[2], '新手任务 · ' + it[1]) === false)) { delete oo.got[k]; setNb(oo); notSaved(); paintNb(); return; }   // 手机存满、没存进去：不演「已领取」，还能再领
-          if (Me && Me.gotCoins) Me.gotCoins(it[2], '已领取');
+          if (!Me || !Me.pay) return;
+          oo.got = oo.got || {}; oo.got[k] = 1;
+          if (!root.GZSave.tx([NB, 'gz.mepv.v1'], (put) => { put(NB, nbStr(oo)); return Me.pay(it[2], '新手任务 · ' + it[1]) !== false; })) { notSaved(); paintNb(); return; }   // 手机存满、没存进去：不演「已领取」，还能再领
+          if (Me.gotCoins) Me.gotCoins(it[2], '已领取');
           paintNb(); return;
         }
         if (e.target.closest('[data-nbgo]')) { const c = document.querySelector('.gzmp-x[data-close]'); if (c) c.click(); }   // 去完成 = 回主页面打一局
@@ -697,10 +696,14 @@
     const Me = root.GongzhuMePv && root.GongzhuMePv.api, Sp = root.GongzhuShopPv, o = nb();
     o.got = o.got || {};
     if (!Me || !Me.pay || !Sp || !Sp.grant || o.got.all) { paintNb(); return; }
-    const was = !!(Sp.vip && Sp.vip()), keep = [NB, 'gz.mepv.v1'].map((x) => [x, get(x)]);
-    o.got.all = 1; if (!NB_FULL) setNb(o);
-    const v = (NB_FULL || (nb().got || {}).all) && Me.pay(NB_ALL, '新手宝箱') !== false ? Sp.grant(NB_VIP) : null;
-    if (!v || !v.ok) { keep.forEach(([x, y]) => { if (y != null) set(x, y); else try { localStorage.removeItem(x); } catch (_) { /* */ } }); notSaved(); if (Me.refresh) Me.refresh(); paintNb(); return; }
+    const was = !!(Sp.vip && Sp.vip());
+    let v = null;
+    o.got.all = 1;
+    if (!root.GZSave.tx([NB, 'gz.mepv.v1'], (put) => {
+      if (!NB_FULL) put(NB, nbStr(o));
+      if (Me.pay(NB_ALL, '新手宝箱') === false) return false;
+      v = Sp.grant(NB_VIP); return !!(v && v.ok);   // 会员没记上，商店那边自己会退
+    })) { notSaved(); if (Me.refresh) Me.refresh(); paintNb(); return; }
     if (NB_FULL) nbFullGot = true;
     // 猪币从箱子里飞进余额，都落进去了再出会员卡（2026-12-25 用户：不要点「收下」才结算）
     Me.chestCoins(nbEl.querySelector('[data-chest]'), null, NB_ALL, paintNb, () => vipCard(v, was, NB_VIP, { red: 0, title: '已开启新手宝箱' }));

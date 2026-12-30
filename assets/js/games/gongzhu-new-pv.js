@@ -103,9 +103,7 @@
   /* 领东西：先记「领过」再发，中间断了也不会重复领；有一样没存进去就整份退回点之前的样子（商店那边自己会退） */
   function deal(mark, give) {
     if (PV) { mark(S); return true; }
-    const was = [KEY, COINS].map((k) => [k, raw(k)]);
-    if (save((o) => { o.got = o.got || {}; o.open = o.open || {}; mark(o); }) && give()) { load(); return true; }
-    was.forEach(([k, s]) => put(k, s));
+    if (root.GZSave.tx([KEY, COINS], () => !!(save((o) => { o.got = o.got || {}; o.open = o.open || {}; mark(o); }) && give()))) { load(); return true; }
     if (Me().refresh) Me().refresh();
     load(); paint();
     if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' });

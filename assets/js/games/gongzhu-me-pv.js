@@ -258,7 +258,6 @@
     return s;
   }
   // 写完读回来对一下，没写进去返回 false（手机存满时 setItem 会失败；以前照样演「签到成功」，2026-12-22 边界排查）
-  const kept = () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } };
   const noSave = () => '未能保存，' + (root.GZ_FULL ? root.GZ_FULL() : '手机空间不足');   // 为什么存不进：gongzhu.js 的 whyFull
   function write(s) { if (allOn(s)) s.coins = INF; const t = JSON.stringify(s); let ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (_) { /* 无痕 / 存满 */ } if (ok && onWrite) onWrite(); return ok; }   // 没写进去就别叫流水重画：新号每次读账都要补写一次，写不进去就会「重画 → 读 → 补写 → 重画」转个没完，点「签到」「任务」整页卡死（2026-12-26 刁钻测试第四轮）
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：松露每进出一笔记一条（原因、增减、之后余额），签到 / 任务 / 兑换 / 对局都在里面
@@ -1429,11 +1428,10 @@
       }
       s.ct = Object.assign({}, s.ct, { [h]: def.vip ? { t, c, v: def.vip } : { t, c, n: def.n } });
       if (def.vip) {   // 会员码：天数叠进商店存档 gz.shop.v1（同买会员），流水不记（不动猪币）
-        const Sp = root.GongzhuShopPv, was = !!(Sp && Sp.vip && Sp.vip()), was0 = kept();
+        const Sp = root.GongzhuShopPv, was = !!(Sp && Sp.vip && Sp.vip());
         if (!Sp || !Sp.grant) return { err: '暂时无法兑换会员，请稍后再试' };
-        if (!write(s)) return { err: noSave() };   // 先记「兑换过」再发会员：以前反过来，手机快满时会员发了、码没记上，能反复兑（2026-12-26 刁钻测试）
-        const g = Sp.grant(def.vip);
-        if (!g || !g.ok) { try { if (was0 == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, was0); } catch (_) { /* */ } return { err: g ? noSave() : '暂时无法兑换会员，请稍后再试' }; }
+        let g = null, noted = false;
+        if (!root.GZSave.tx([KEY], () => { noted = write(s); if (!noted) return false; g = Sp.grant(def.vip); return !!(g && g.ok); })) return { err: noted && !g ? '暂时无法兑换会员，请稍后再试' : noSave() };   // 「兑换过」和会员要么都记上、要么都不算
         trk('code', { ok: 1, c, vip: def.vip });
         return { c, vip: def.vip, g, label: was ? '' : def.label };
       }

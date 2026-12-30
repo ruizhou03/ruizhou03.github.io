@@ -883,10 +883,9 @@
   // 账号设密码时送的 2,000 也带过来：密码只设一次，不带就再也领不到了
   function keepPw(d) {
     const PW = 'gz.acct.v1.pw', q = (J(d['gz.mepv.v1'], {}).led || []).find((x) => x && x.why === '设置密码'), me = J(ls.get('gz.mepv.v1'), null);
-    if (!d[PW] || !q || !(q.n > 0) || ls.get(PW) || !me || typeof me.coins !== 'number' || !fits(600)) return false;
+    if (!d[PW] || !q || !(q.n > 0) || ls.get(PW) || !me || typeof me.coins !== 'number' || !root.GZSave) return false;
     me.coins += q.n; (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: q.why, n: q.n });
-    ls.set('gz.mepv.v1', JSON.stringify(me)); ls.set(PW, d[PW]);
-    return true;
+    return root.GZSave.tx(['gz.mepv.v1', PW], (put) => { put('gz.mepv.v1', JSON.stringify(me)); put(PW, d[PW]); }, ls);
   }
   // 账号的拱猪号跟着账号：拿本机进度换掉账号那份时，号不变
   function keepGid(d) { if (/^[1-9]\d{6}$/.test(d[GID] || '')) ls.set(GID, d[GID]); }
@@ -931,12 +930,11 @@
     if (a.gift) return;
     const u = user(); if (u && !u.email) return;   // 2026-12-22：只设了拱猪号 + 密码的账号没绑邮箱，登录礼（= 绑定邮箱那条）等它绑上邮箱再发（gongzhu-id-pv.js）
     const me = J(ls.get('gz.mepv.v1'), null);
-    if (!me || typeof me.coins !== 'number' || !fits(600)) return;   // 手机快存满：两把键只进得去一把就会丢钱，先不发，gongzhu-id-pv.js 的 mailPay 下次打开再补（2026-12-26 刁钻测试第七轮）
+    if (!me || typeof me.coins !== 'number' || !root.GZSave) return;
     me.coins += GIFT;
     (me.led = Array.isArray(me.led) ? me.led : []).push({ t: Date.now(), why: '登录礼', n: GIFT });
-    ls.set('gz.mepv.v1', JSON.stringify(me));
     a.gift = Date.now();
-    ls.set(ACCT, JSON.stringify(a));
+    if (!root.GZSave.tx([ACCT, 'gz.mepv.v1'], (put) => { put(ACCT, JSON.stringify(a)); put('gz.mepv.v1', JSON.stringify(me)); }, ls)) return;   // 手机快存满，没写全：这次不发，gongzhu-id-pv.js 的 mailPay 下次打开再补
     if (whose) return;   // 不弹「已成功绑定邮箱」：绑的不是他原来那个号，看了会以为老号绑上了、猪币却没了
     if (HAND) { giftNow = true; return; }   // 存档没换，不用刷新：push 完直接弹猪币卡
     putFlash({ k: 'gift', n: GIFT });
@@ -960,7 +958,7 @@
     if (!me || typeof me.coins !== 'number') return;
     const sh = J(ls.get('gz.shop.v1'), {}), ac = J(ls.get(ACCT), {});
     const done = [...new Set(J(ls.get('gzacct.granted'), []).concat(Array.isArray(ac.gr) ? ac.gr : []))];   // 领过的也记进存档（ac.gr）：同一个账号另一台设备不会再领一遍
-    if (list.some((g) => !done.includes(g.id)) && !fits(900)) { tellFull(); return; }   // 手机存满了，记不进去：先不领、也不跟服务器说领过了，腾出空间后下次打开再到账
+    if (!root.GZSave) return;
     let n = 0, vip = 0, nick = '';
     for (const g of list) {
       if (done.includes(g.id)) { api('ack', { id: g.id }).catch(() => {}); continue; }
@@ -969,19 +967,20 @@
       if (typeof g.nick === 'string' && g.nick.trim()) nick = g.nick.trim();   // 2026-12-18：站长把被顶掉的名字改回来
       done.push(g.id); ac.gr = (Array.isArray(ac.gr) ? ac.gr : []).concat(g.id).slice(-20);
     }
-    if (n || vip || nick) ls.set(ACCT, JSON.stringify(ac));
-    if (nick) { const pf = J(ls.get('gz.profile.v1'), {}); pf.nick = nick; ls.set('gz.profile.v1', JSON.stringify(pf)); ls.set(NICK, nick); ls.set('gs.nick.v1', nick); }
+    if (!n && !vip && !nick) return;
+    // 手机存满了，写不全：一样都先不领、也不跟服务器说领过了，腾出空间后下次打开再到账
+    if (!root.GZSave.tx([ACCT, 'gz.profile.v1', NICK, 'gs.nick.v1', 'gz.mepv.v1', 'gz.shop.v1', 'gzacct.granted'], (put) => {
+      put(ACCT, JSON.stringify(ac)); put('gzacct.granted', JSON.stringify(done.slice(-50)));
+      if (nick) { const pf = J(ls.get('gz.profile.v1'), {}); pf.nick = nick; put('gz.profile.v1', JSON.stringify(pf)); put(NICK, nick); put('gs.nick.v1', nick); }
+      if (n || vip) put('gz.mepv.v1', JSON.stringify(me));
+      if (vip) put('gz.shop.v1', JSON.stringify(sh));
+    }, ls)) { tellFull(); return; }
     if (!n && !vip) {   // 只改名：不弹猪币卡，存上去、刷新一下就好
-      if (!nick) return;
-      ls.set('gzacct.granted', JSON.stringify(done.slice(-50)));
       await push({ force: false });
       list.forEach((g) => api('ack', { id: g.id }, true).catch(() => {}));   // keepalive：紧接着要刷新，别让确认被打断（打断了另一台设备会再发一遍）
       frozen = true; reload();
       return;
     }
-    ls.set('gz.mepv.v1', JSON.stringify(me));
-    if (vip) ls.set('gz.shop.v1', JSON.stringify(sh));
-    ls.set('gzacct.granted', JSON.stringify(done.slice(-50)));
     await push({ force: false });
     list.forEach((g) => api('ack', { id: g.id }, true).catch(() => {}));   // keepalive：紧接着要刷新，别让确认被打断（打断了另一台设备会再发一遍）
     putFlash({ k: 'grant', n, vip, why: list[0].why });
@@ -1702,15 +1701,9 @@
     }
     const a = J(ls.get(ACCT), {});
     const me = J(ls.get('gz.mepv.v1'), null);
-    if (a.home || !me || typeof me.coins !== 'number') return false;
-    // 手机快存满时两笔可能只写进去一笔：只记上「领过」= 猪币没了，只记上猪币 = 每次打开都再送。先记「领过」再记猪币，哪笔没进去就都退回，下次打开再送（2026-12-26 刁钻测试）
-    const was = ls.get(ACCT);
-    const put = (k, v) => { ls.set(k, v); return ls.get(k) === v; };
+    if (a.home || !me || typeof me.coins !== 'number' || !root.GZSave) return false;
     me.coins += HOME_GIFT; (me.led = me.led || []).push({ t: Date.now(), why: '放到桌面', n: HOME_GIFT }); a.home = Date.now();
-    if (!put(ACCT, JSON.stringify(a)) || !put('gz.mepv.v1', JSON.stringify(me))) {
-      if (was == null) ls.del(ACCT); else ls.set(ACCT, was);
-      tellFull(); return false;
-    }
+    if (!root.GZSave.tx([ACCT, 'gz.mepv.v1'], (put) => { put(ACCT, JSON.stringify(a)); put('gz.mepv.v1', JSON.stringify(me)); }, ls)) { tellFull(); return false; }   // 没写全：下次打开再送
     touched(ACCT);
     putFlash({ k: 'home', n: HOME_GIFT });
     if (FL) { FL.drop('got-restored'); dropFlash({ id: 'got-restored' }); }   // 图标第一次打开：有「欢迎回来」就不再说「进度回来了」
