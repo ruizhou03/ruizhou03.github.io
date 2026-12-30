@@ -180,13 +180,10 @@
     if (!was.width || !b.width) return [0, 0];
     return mid || isNum(el) ? [(was.left + was.right - b.left - b.right) / 2, (was.top + was.bottom - b.top - b.bottom) / 2] : [was.left - b.left, was.top - b.top];
   }
-  const TR = !!(root.CSS && root.CSS.supports && root.CSS.supports('translate', '1px'));
   function slide(el, [x, y], how) {
     if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) return;
-    const d = x.toFixed(1) + 'px,' + y.toFixed(1) + 'px';
-    if (TR) el.animate([{ translate: d.replace(',', ' ') }, { translate: '0px 0px' }], Object.assign({ composite: 'add' }, how));
-    // 旧浏览器没有单独的 translate：数字翻的时候要用 transform 放大，就不滑了
-    else if (!isNum(el)) el.animate([{ transform: 'translate(' + d + ')' }, { transform: 'none' }], Object.assign({ composite: 'add' }, how));
+    // 单独的 translate，不跟落牌、翻分放大的 transform 打架。旧浏览器不认它，gongzhu-old.js 会并进 transform
+    el.animate([{ translate: x.toFixed(1) + 'px ' + y.toFixed(1) + 'px' }, { translate: '0px 0px' }], Object.assign({ composite: 'add' }, how));
   }
 
   root.GZStage = {
