@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
   const q = location.search;
-  /* 2026-12-22 用户：「新手限时任务」和今日任务「账号」栏正式上线（?gznb=0 关）——这部分默认开（NBON）；
+  /* 2026-12-22 用户：「新手限时任务」和今日任务「账号」栏正式上线——这部分默认开（NBON）；
    * 拱猪号登录 / 设置密码 / 开局键等其余界面还要等服务器接口，仍只在 ?gzid=b 预览里（ID）。没有 ID 时不出「设置密码」那条 */
   let ID = false;
   try {
@@ -526,7 +526,7 @@
   const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
   // 第 1 天 = 这份存档诞生那天（猪币账本第一笔「新手礼」的时间）；没有存档就是今天
   const nbD0 = (o) => { if (o && o.d0) return o.d0; const me = J(get('gz.mepv.v1'), null), t0 = me && Array.isArray(me.led) && me.led[0] && me.led[0].t; return dayNo(t0 || Date.now()); };
-  /* 2026-12-24 用户定（?gzwk=0 回旧，=b 不看哪天开始都用新数）：任务最少从 3 局起，新手第 1 天「打满 1 局」也改成 3 局（键仍是 r1，领过的不会再领）；新手宝箱 5,000 → 2,000。
+  /* 2026-12-24 用户定（=b 不看哪天开始都用新数）：任务最少从 3 局起，新手第 1 天「打满 1 局」也改成 3 局（键仍是 r1，领过的不会再领）；新手宝箱 5,000 → 2,000。
    * 已经在做新手任务的人（WKD0 那天及以前开始的）照旧数做完，免得打满了 1 局没领、或点开看过 5,000 的人被改掉 */
   const WKD0 = Date.UTC(2026, 11, 24) / 864e5, NBW = !/[?&]gzwk=0/.test(q) && (/[?&]gzwk=b/.test(q) || nbD0(J(get(NB), null)) > WKD0);
   const R1 = NBW ? 3 : 1;

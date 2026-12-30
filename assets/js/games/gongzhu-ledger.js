@@ -8,7 +8,7 @@
  *    过了零点「今天」也会跟着换。新来的那笔底色亮一下。
  *
  * 数据还是 gz.mepv.v1 的 led（{t 时间, why 原因, n 增减, d? 签到算哪天, k? 会员加成归签到 sg / 任务 tk}），这里只读不写。
- * build / view / ticks 是纯函数，tests/gongzhu-ledger.test.js 会跑。?gzled=0 回旧版折叠流水 */
+ * build / view / ticks 是纯函数，tests/gongzhu-ledger.test.js 会跑。 */
 (function (root) {
   'use strict';
 
@@ -29,8 +29,7 @@
   const TASK = /^(打满|打完|组队打满|组队赢 |吃 1 次|拿 1 次|今日首|和好友联机|看视频|新手任务|新手宝箱|任务宝箱)/;
   // 「记牌器」「加倍卡」12-23 起不再卖，以前的账照旧归商店，别删
   const SHOP = /^(商店 · |会员 \d+ 天|会员续费|记牌器|加倍卡)/;
-  const ADW = root.location && /[?&]gzadp=0/.test(root.location.search) ? '视频奖励' : '广告奖励';
-  const SAY = { 看视频: ADW };   // 账上记的名目 → 流水里写的字（以前的旧账也跟着换）
+  const SAY = { 看视频: '广告奖励' };   // 账上记的名目 → 流水里写的字（以前的旧账也跟着换）
   function catOf(x) {
     if (GAME.test(x.why)) return 'game';
     if (x.why === '会员加成') return x.k === 'tk' ? 'task' : 'sign';
@@ -62,7 +61,7 @@
   // 账上的名目 → 界面上写的字；it = 这笔所在的那一盘
   function say(x, it) {
     if (/场入场/.test(x.why)) return '入场券';
-    if (EXTRA.test(x.why)) return ADW;
+    if (EXTRA.test(x.why)) return '广告奖励';
     if (PRIZE.test(x.why)) return (it && RANK[it.rank]) || (x.why === '当猪' ? RANK[4] : x.why.replace(/ · 名次$/, ''));
     return SAY[x.why] || (it && it.cat === 'game' && !it.loose ? x.why.replace(/^.*场(第 \d+ 局).*$/, '$1') : x.why);
   }

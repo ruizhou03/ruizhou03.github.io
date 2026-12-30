@@ -21,16 +21,16 @@
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const URL = root.GZACCT_URL || (LOCAL ? 'http://127.0.0.1:8789' : 'https://zircon-urge.fly.dev') + '/api/gzsave';
   const META = 'gzacct.meta';           // 本机同步状态（不进存档）：{ owner, rev, hash, at }
-  // 猪币统一（2026-12-17 用户说上线，?gzamt=0 回旧；同 gongzhu-me-pv.js AMT）：得到猪币 = 猪币图标 + 金色 +N。这里是 class 尾巴 + 开头的猪币图标
-  const AMT = !/[?&]gzamt=0/.test(location.search) ? ' is-c">' + '<svg viewBox="0 0 32 32" class="gzme-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>' : '">';
+  // 猪币统一（2026-12-17 用户说上线；同 gongzhu-me-pv.js AMT）：得到猪币 = 猪币图标 + 金色 +N。这里是 class 尾巴 + 开头的猪币图标
+  const AMT = ' is-c">' + '<svg viewBox="0 0 32 32" class="gzme-coin" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e9c66e" stroke="#a9802f" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#f7e2a6" stroke-width="1.4"/><ellipse cx="16" cy="16.6" rx="7" ry="5.2" fill="#d6a443" stroke="#a9802f" stroke-width="1.2"/><ellipse cx="13.4" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/><ellipse cx="18.6" cy="16.6" rx="1.3" ry="2" fill="#7c5a1c"/></svg>';
   const FLASH = 'gzacct.flash';         // sessionStorage：刷新后要弹的卡
   const ACCT = 'gz.acct.v1';            // 进存档：{ gift: 首次登录礼领过, ask: 问过几次, askAt }
   const NICK = 'gz.nick.v1';
   const MIG = 'gzacct.mig';             // 本机（不进存档）：'1' = 这台设备的游客进度已经搬进账号；'0' = 游客那份还留着（选了账号的 / 游客是空号）            // 进存档：拱猪里的昵称（gs.nick.v1 是全站共用的，登录时会被账号昵称盖掉）
   /* ?gzhand=b（2026-12-17 预览，用户真机登录反馈）：①登录礼不刷新页面，直接弹猪币卡；②这台设备的游客一盘没打过 → 不问「留哪一份」，直接用账号的（桌面礼照给）；
-   * ③换浏览器接着玩：微信里看放桌面步骤时把一张 30 分钟的票写进链接，Safari 打开自动接上同一个账号 / 游客；Safari 再把票放进 cookie，桌面图标第一次打开接上。?gzhand=0 关 */
+   * ③换浏览器接着玩：微信里看放桌面步骤时把一张 30 分钟的票写进链接，Safari 打开自动接上同一个账号 / 游客；Safari 再把票放进 cookie，桌面图标第一次打开接上。 */
   // 2026-12-17 用户说上线：默认开；?gzhand=0 回旧（只关这一次打开）
-  let HAND = !/[?&]gzhand=0/.test(location.search);
+  let HAND = true;
   const AUTH_URL = URL.replace(/\/api\/gzsave$/, '/api/auth');
   const GIFT = 2000;                    // 2026-12-22 用户说上线：登录礼 = 今日任务「账号」栏「为账号绑定邮箱」那条，+2,000（原 5,000）
   const HOME_GIFT = 5000;               // 第一次从桌面图标打开（2026-12-22 用户说上线：同「账号」栏那条，+5,000，原 3,000）
@@ -115,7 +115,7 @@
     return v;
   }
   (function keepNick() {
-    const old = ls.get(NICK) || profNick(), mine = !/[?&]gznm6=0/.test(location.search) ? trimNick(old) : old;
+    const old = ls.get(NICK) || profNick(), mine = trimNick(old);
     if (mine !== old) { const pf = J(ls.get('gz.profile.v1'), {}); if (pf.nick) { pf.nick = mine; ls.set('gz.profile.v1', JSON.stringify(pf)); } }
     if (mine) { ls.set(NICK, mine); ls.set('gs.nick.v1', mine); return; }
     const cur = user() ? ls.get('gs.nick.anon.v1') : ls.get('gs.nick.v1');   // 登录状态下 gs.nick.v1 是账号昵称，原来的在 anon 备份里
@@ -674,7 +674,7 @@
      * 2026-12-25 用户：进度就在这台设备上，别弹「登录接着玩」→ 直接玩，菜单头像下面放一颗「重新登录」（lapsed） */
     if (m.owner && m.owner.startsWith('a:') && !isAcct && !fresh(local)) {
       // 不是登录掉了，是他在百变小咪的「切换账号」里点了这个游客：「拱猪」也跟着换成他，账号那份收好（2026-12-27 刁钻测试第三十三轮）
-      if (SWON && ls.get('zm.acct.guest') === did() && sv && sv.data && !fresh(sv.data)) {
+      if (ls.get('zm.acct.guest') === did() && sv && sv.data && !fresh(sv.data)) {
         if (hold()) return;
         const keep = h !== m.hash && !(m.pk && m.pk === progKey(local));
         if (keep && !holdSet(m.owner, JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local }))) { tellFull(); return; }
@@ -695,11 +695,11 @@
         const hold = JSON.stringify({ owner: m.owner, rev: m.rev, hash: m.hash, pk: m.pk, sent: m.sent, data: local });
         if (!holdSet(m.owner, hold) && !(m.pk && m.pk === progKey(local))) { tellFull(); return; }   // 留不下：先不换，不能把 A 的几盘丢了（只动过设置、没打过的不算）
       }
-      if (SWON) { const pf = J(local['gz.profile.v1'], {}); putList(upsert(swList(), { o: m.owner, gid: local[GID] || '', nick: local[NICK] || pf.nick || '', av: pf.avatar || '' })); }
+      const pf = J(local['gz.profile.v1'], {}); putList(upsert(swList(), { o: m.owner, gid: local[GID] || '', nick: local[NICK] || pf.nick || '', av: pf.avatar || '' }));
       setMig('0');
       /* 不是在这一页登的 = 在百变小咪那边换了登录（两个游戏共用），打开拱猪跟着换。原来悄悄就换了；新账号还没玩过拱猪的，老玩家看到的是 12,000 的新号，还弹「已成功绑定邮箱」，以为自己的号没了。
        * 有进度的：露一下「已切换账号」；没玩过的：直接打开「切换账号」，原来的号就在里面，点一下输密码就回去（2026-12-26 刁钻测试） */
-      const other = loginNick === undefined && SWON, tell = (k) => { if (other && frozen) try { sessionStorage.setItem(k, '1'); } catch (_) { /* */ } };
+      const other = loginNick === undefined, tell = (k) => { if (other && frozen) try { sessionStorage.setItem(k, '1'); } catch (_) { /* */ } };
       if (hd) { apply(hd.data, null, hdMeta()); tell('gzacct.swok'); return; }   // 他上次没存上的几盘还留在本机：换那份。原来换的是服务器那份，留着的下一步就被当成「已经换上了」删掉
       if (sv && sv.data) { apply(sv.data, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) }); tell(fresh(sv.data) ? WHOSE : 'gzacct.swok'); return; }
       /* 从微信换过来的老张在百变小咪登录了这个账号，没开「拱猪」就换到别的账号，再换回来：老张那 12 盘还没人搬，账号成了 0 盘 →
@@ -946,7 +946,7 @@
 
   // ── 站长补偿：写进账本 / 会员，确认到账，刷新后弹卡 ──
   async function grants(list) {
-    setTimeout(() => ensureGid().then(() => { if (SWON) note(); }), 1500);   // 有了拱猪号再记进清单：刚登录、还没重开过页面的也认得
+    setTimeout(() => ensureGid().then(() => { note(); }), 1500);   // 有了拱猪号再记进清单：刚登录、还没重开过页面的也认得
     if (giftReload) {   // 要刷新的：登录礼那张卡留到刷新后再弹
       giftReload = false;
       if (giftNow) { giftNow = false; putFlash({ k: 'gift', n: GIFT }); }
@@ -1294,10 +1294,9 @@
     flashCard(f);
   }
   // 2026-12-22 用户：是会员的，「进度回来了」里也要把会员身份摆出来（和补偿里同一张真会员卡：等级、名字、到期日）
-  const withCard = (x) => (x.k === 'grant' ? !!x.vip : x.k === 'restored' && ((v) => v.vt >= 0 || (ROLL && x.t0 >= 0 && v.vip > 0))(summary(snapshot())));   // 换上之前是会员、现在到期了的也摆（灰卡）
+  const withCard = (x) => (x.k === 'grant' ? !!x.vip : x.k === 'restored' && ((v) => v.vt >= 0 || (x.t0 >= 0 && v.vip > 0))(summary(snapshot())));   // 换上之前是会员、现在到期了的也摆（灰卡）
   /* 「进度回来了」翻数动画（2026-12-22 用户定「直接翻上去」；同日看过变少 / 到期 / 升级后上线，?gzroll=0 回静态版）：先显示换上之前的，再翻到现在的，不单说加了多少。
    * 余额变少就往下翻，不用红字；会员：天数一起翻，升降级 = 卡翻面，到期 = 卡变灰写「已到期」，新开通 = 灰卡亮起来 */
-  const ROLL = (() => { try { const q = /[?&]gzroll=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzroll.pv', q[1]); return sessionStorage.getItem('gzroll.pv') !== '0'; } catch (_) { return true; } })();
   const TIER = ['会员', '铂金会员', '黑金会员'], daysTo = (t) => Math.max(0, Math.ceil((t - vnow()) / 864e5));   // 会员剩几天：手机日期不准时照网站的真实时间（登录那张「进度回来了」原来写「剩余 0 天」，2026-12-26）
   const ymd = (t) => root.GZAll.till(t);
   const cardOf = (tier, till, over) => root.GongzhuShopPv.card(Math.max(0, tier)).replace(/<small>有效期至<\/small><b>[^<]+/, '<small>' + (over ? '到期于' : '有效期至') + '</small><b>' + ymd(till)).replace(over ? /<\/b><small>[^<]*/ : /$^/, '</b><small>已过期');   // 到期的卡：右上角写「已过期」，同会员中心
@@ -1358,7 +1357,7 @@
     const vs = summary(snapshot());
     const hug = (c) => (card && P && P.scene && P.scene.member ? P.scene.member(c) : '');   // 是会员：猪抱着自己那张卡
     let html;
-    if (f.k === 'restored') html = (P ? (ROLL && hug('')) || P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' + (ROLL && P && f.c != null ? rollHtml(f, vs, card) :
+    if (f.k === 'restored') html = (P ? hug('') || P.save('gzpg-dlg') : ART) + '<b class="gzme-low-t">进度回来了</b>' + (P && f.c != null ? rollHtml(f, vs, card) :
       // 2026-12-22 用户：只多了一样时另一格下面不能空着 → 两格都固定两行：多了写金色 +N，没多就写「余额」/「剩余 N 天」（灰）
       (card ? '<div class="gzac-bal">' + P.loot(f.c != null ? fmt(f.c) + (f.up ? '<em>+' + fmt(f.up) + '</em>' : '<em class="is-q">余额</em>') : '', I.coin, (['会员', '铂金会员', '黑金会员'][vs.vt] || '会员') + (f.upv ? '<em>+' + f.upv + ' 天</em>' : '<em class="is-q">' + (ever(vs.vip) ? '永久' : '剩余 ' + Math.ceil((vs.vip - vnow()) / 864e5) + ' 天') + '</em>'), card) + '</div>'
         : f.c != null ? '<div class="gzac-keep">' + I.coin + '<b>' + fmt(f.c) + '</b></div>' + (f.up ? '<b class="gzad-amt' + AMT + '+' + fmt(f.up) + '</b>' : '') : ''));
@@ -1369,7 +1368,7 @@
       (f.n ? '<b class="gzad-amt' + AMT + '+' + fmt(f.n) + '</b>' : '') + (f.vip ? (P ? P.vipDays(f.vip) : '<p class="gzac-p">会员 +' + f.vip + ' 天</p>') : '');
     if (!html) return;
     const m = mask(html + root.GZPop.X, '提示', 'sun');
-    if (ROLL && P && f.k === 'restored') rollRun(m, f, vs);
+    if (P && f.k === 'restored') rollRun(m, f, vs);
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-x]')) { close(m); if (f.k === 'gift') setTimeout(() => askHome(), 400); } });
   }
 
@@ -1769,14 +1768,12 @@
    * 选过一次（gz.acct.v1.entry）就不再问；登录了也不问 */
   /* 2026-12-22 用户说上线（?gzstart=0 回「注册 / 游客」二选一，只管当前标签页）：推广阶段新人别一进来就要做选择：不问，直接是游客（自带拱猪号），主页面就能开玩；
    * 2026-12-22 用户嫌「已有账号登录」小字放主页面不好看 → 登录挪进「我的」头卡，跟在拱猪号那一行右端（paintGuest），名字长、有会员签和勋章也不会撞上 */
-  const START = (() => { try { const q = /[?&]gzstart=(\w)/.exec(location.search); if (q) sessionStorage.setItem('gzstart.pv', q[1]); return sessionStorage.getItem('gzstart.pv') !== '0'; } catch (_) { return !/[?&]gzstart=0/.test(location.search); } })();
   let entryEl = null;
   function entryOn() {
     if (user() || J(ls.get(ACCT), {}).entry) return false;
     // 2026-12-18 用户：老玩家（改革前就有进度）平滑过渡——不弹「注册 / 游客」二选一，原样进游戏
     if (!fresh(snapshot())) { setEntry('old'); return false; }
-    if (START) { setEntry('guest'); return false; }
-    return true;
+    setEntry('guest'); return false;
   }
   function setEntry(v) { const a = J(ls.get(ACCT), {}); a.entry = v; ls.set(ACCT, JSON.stringify(a)); touched(ACCT); }
   function paintEntry() {
@@ -1810,15 +1807,12 @@
     if (!hero) return;
     const nk = hero.querySelector('.gzmp-nick');
     const tag = hero.querySelector('.gzac-tag');
-    if (START) {   // 没登录的都有一颗「登录」；名字本来就叫「游客xxxxxx」，不再挂「游客」小签
-      const lk = hero.querySelector('.gzac-in'), row = hero.querySelector('.gzac-idr');
-      if (user()) { if (lk) lk.remove(); } else if (!lk && row) row.insertAdjacentHTML('beforeend', '<button type="button" class="gzmp-btn gzac-in" data-signin>登录</button>');
-      if (tag) tag.remove();
-      hero.classList.toggle('is-guest', !user() && isGuestName());   // 游客点名字 = 去登录，不画改名的小笔
-      return;
-    }
-    if (user() || !isGuestName()) { if (tag) tag.remove(); return; }   // 2026-12-18：只有默认「游客xxxxxx」才挂小签；老玩家有自己的名字，不当游客
-    if (nk && !tag) nk.insertAdjacentHTML('beforeend', '<i class="gzac-tag" data-gtag>游客</i>');   // 放进名字那颗键里（换掉改名的小笔）
+    // 没登录的都有一颗「登录」；名字本来就叫「游客xxxxxx」，不再挂「游客」小签
+    const lk = hero.querySelector('.gzac-in'), row = hero.querySelector('.gzac-idr');
+    if (user()) { if (lk) lk.remove(); } else if (!lk && row) row.insertAdjacentHTML('beforeend', '<button type="button" class="gzmp-btn gzac-in" data-signin>登录</button>');
+    if (tag) tag.remove();
+    hero.classList.toggle('is-guest', !user() && isGuestName());   // 游客点名字 = 去登录，不画改名的小笔
+    return;
   }
   function isGuestName() { return /^游客\d{6}$/.test(ls.get(NICK) || ls.get('gs.nick.v1') || profNick()); }
   document.addEventListener('click', (e) => {
@@ -1973,7 +1967,6 @@
     const moved = /^d:/.test(o) && (ls.get('zm.acct.guest') === did() || ls.get('gzacct.came') === did());
     if (v && v !== o && ((/^a:/.test(v) && /^a:/.test(o)) || moved)) roomOut(v); }
   if (meta().owner === owner()) roomBack();   // 存档还是上一个人的：等换成他自己的、刷新以后再摆。先摆的话会顶着上一个人的名字和猪币坐回去
-  const SWON = !/[?&]gzsw=0/.test(location.search);
   const putList = (l) => { ls.set(LIST, JSON.stringify(l)); memoList(); };
   function swList() {
     const l = J(ls.get(LIST), []), g = user() && ls.get(MIG) === '1' ? 'd:' + (ls.get('gs.did.anon.v1') || '') : '';   // 这个游客号已经并进账号了：不再单独列
@@ -1986,7 +1979,7 @@
   // 登录前的游客号留进清单：先确认它的进度都存在它自己名下了。返回 null = 留不了；否则是换存档那一刻要一起做的事（见 apply 的 pre）
   async function keepGuest(m, id) {
     const gd = id || ls.get('gs.did.anon.v1') || '', g = 'd:' + gd;
-    if (!SWON || pendReset || !gd || gd.startsWith('a_') || m.owner !== g) return null;
+    if (pendReset || !gd || gd.startsWith('a_') || m.owner !== g) return null;
     for (let i = 0; i < 3; i++) {
       const d = snapshot(), h = hashOf(d), blank = fresh(d);
       if (blank && (!d[GID] || lostNow)) return null;   // 刚打开、连拱猪号都还没有；或者是存档被清空才冒出来的空号：没有可留的
@@ -2202,7 +2195,7 @@
     const first = sync();
     first.then(() => { bring = 0; if (!state.err) ses(BRING, null); }, () => { bring = 0; });
     if (FL) FL.hold(first, bring ? 13000 : 6000);   // 第一次对账没回来前，后面的都先等着（断网最多等 6 秒；有进度要拿回来的，跟着加载页等）
-    first.then(() => { if (!frozen) { syncedDone(); if (SWON) { note(); memoList(); } } });   // frozen = 换了存档、马上要刷新页面
+    first.then(() => { if (!frozen) { syncedDone(); note(); memoList(); } });   // frozen = 换了存档、马上要刷新页面
     first.then(keepTicket);
     setInterval(keepTicket, 60000);
     if (INAPP) setInterval(() => { if (urlO && urlNick !== nickNow()) keepTicket(); }, 2000);   // 刚改了名字，地址栏里的票还写着旧名字，到浏览器那边问「接着「旧名字」玩？」，像是别人的号 → 名字变了马上换一张（2026-12-27 刁钻测试第三十七轮）

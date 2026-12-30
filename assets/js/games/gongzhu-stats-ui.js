@@ -171,7 +171,7 @@
   };
   const EMPTY_ART = '<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="30" y="22" width="52" height="74" rx="7" transform="rotate(-10 56 59)" fill="#fffdf8" stroke="#1d1b18" stroke-width="2.4"/><rect x="62" y="16" width="52" height="74" rx="7" transform="rotate(8 88 53)" fill="#2f4a6d" stroke="#1d1b18" stroke-width="2.4"/><rect x="71" y="27" width="34" height="52" rx="3" transform="rotate(8 88 53)" fill="none" stroke="#c9a96e" stroke-width="2"/><circle cx="128" cy="86" r="5" fill="#c9a96e"/><circle cx="140" cy="70" r="3" fill="#b4392c"/><circle cx="22" cy="92" r="3.5" fill="#ebe5d8"/></svg>';
 
-  const MEDALS = () => !!root.GongzhuMedals && !/[?&]gzmn=0/.test(location.search);   // 有了「勋章」页（菜单里单独一格），战绩页底下这套旧徽章就不画了，免得一样东西两套
+  const MEDALS = () => !!root.GongzhuMedals;   // 有了「勋章」页（菜单里单独一格），战绩页底下这套旧徽章就不画了，免得一样东西两套
   function viewA(S) {
     const has = S.games > 0;
     const dmax = Math.max(1, ...S.dist);
