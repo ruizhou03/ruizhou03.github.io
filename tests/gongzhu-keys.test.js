@@ -18,7 +18,7 @@ const KEYS = {
     gz.tut.v1 gz.tutadv.v1 gz.tutdone.v1 gz.guide.v1 gz.expask.v1 gz.exposetip.v1 gz.firstask.v1
     gz.settings.v1 gz.roomcfg.v1 gz.social.v1 gz.live.v1 gongzhu.audio.v1`),
   // 留在这台设备：谁登录都一样，不备份
-  device: list('gz.trk.v1 gz.trk.gift gz.roundcaps.v1 gz.firstask.pv gongzhu.devPort gongzhu.leaves.v1 gznet.inst.v1 gzq.ev gzq.hl'),
+  device: list('gz.trk.v1 gz.trk.gift gz.roundcaps.v1 gz.firstask.pv gongzhu.devPort gongzhu.leaves.v1 gznet.inst.v1 gzq.ev gzq.hl gzclk'),
   // 联机座位：是人的，但不备份；换账号时收进清单、换回来再摆上（账号脚本的 ROOM）
   seat: list('gongzhu.online.v1 gongzhu.leftRoom.v1'),
   // 账号脚本自己记的账。hers = 说的是现在这个账号，换账号那一刻必须清掉；own = 自己写着是谁的，或者说的是这台设备
@@ -27,7 +27,7 @@ const KEYS = {
   // 只在这个标签页（sessionStorage），关掉就没了
   tab: list(`
     gzacct.flash gzacct.back gzacct.bring gzacct.hx gzacct.loop gzacct.mvask gzacct.since gzacct.swok gzacct.want gzacct.whose
-    gz.exme.v1 gz.gave gz.moved gznet.muted.v1 gzmn.ret gzmn.view
+    gz-from-site gz.exme.v1 gz.gave gz.moved gznet.muted.v1 gzmn.ret gzmn.view
     gzemx.pv gzlive.pv gzpigs.pv gzpp.pv gzteam.pv gzts.pv`),
   // 预览用的，线上没有人会有
   preview: list('gzid.pv gzid.pv.lay gzid.pv.st gzteam.match.pv'),
@@ -51,6 +51,8 @@ test('代码里存的每一样都登记过，表里也没有早就不用的', ()
   for (const [f, s] of files) for (const m of strip(s).matchAll(/['"`]((?:gz[a-z]*|gongzhu|gs|site\.auth|zm|zhamao)\.[A-Za-z][\w.]*)['"`]/g)) if (!seen.has(m[1])) seen.set(m[1], f);
   // 直接写着键名去存取的，不管叫什么都算
   for (const [f, s] of files) for (const m of strip(s).matchAll(/Storage\.(?:get|set|remove)Item\(['"`]([^'"`]+)['"`]/g)) if (!seen.has(m[1])) seen.set(m[1], f);
+  // 键名先起了个名字再用的（const KEY = '…'）：找到它是什么
+  for (const [f, s0] of files) { const s = strip(s0); for (const m of s.matchAll(/Storage\.(?:get|set|remove)Item\(([A-Z][A-Z_\d]*)\b/g)) for (const x of s.matchAll(new RegExp('\\b' + m[1] + " = '([^']+)'", 'g'))) if (!seen.has(x[1])) seen.set(x[1], f); }
   assert.deepEqual([...seen].filter(([k]) => !ALL.has(k)).map(([k, f]) => k + '（' + f + '）'), [], '先在上面的表里登记：跟着人走，还是留在这台');
   assert.deepEqual([...ALL.keys()].filter((k) => !seen.has(k)), [], '表里多出来的');
 });
