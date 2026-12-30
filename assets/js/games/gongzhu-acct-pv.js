@@ -51,7 +51,9 @@
       : /iPhone|iPad|iPod/i.test(UA) ? 'i' : /Android/i.test(UA) ? 'a' : /OpenHarmony/i.test(UA) ? 'h' : touch ? 't' : 'p';
     return { k, s: [screen.width, screen.height].map(Math.round).sort((x, y) => x - y).join('x') };
   })();
-  const SKIP = new Set(['gz.trk.v1', 'gz.trk.gift', 'gz.roundcaps.v1', 'gz.firstask.pv', 'gongzhu.online.v1', 'gongzhu.leftRoom.v1', 'gongzhu.devPort']);
+  const SKIP = new Set(['gz.trk.v1', 'gz.trk.gift', 'gz.roundcaps.v1', 'gz.firstask.pv', 'gongzhu.online.v1', 'gongzhu.leftRoom.v1', 'gongzhu.devPort',
+    'gongzhu.leaves.v1']);   // 还没送到的「离开房间」：在哪台点的就由哪台补发，换了账号也得送到（原来跟着存档走，换账号就停发、那个座位一直占着）
+  // 每个键归哪一类都登记在 tests/gongzhu-keys.test.js：新加一样存档，先去那里登记
   const synced = (k) => /^(gz|gongzhu)\./.test(k) && !SKIP.has(k);
 
   const ls = {
