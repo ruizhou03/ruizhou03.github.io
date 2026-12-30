@@ -171,3 +171,47 @@ test('重发之前再看一眼：牌局走到下一步了就不送', () => {
   assert.strictEqual(passed(state({}, { roundNo: 3 }), 'profile'), false, '改名字哪一步都行');
   assert.strictEqual(S.stageOf({ st: state({ phase: 'lobby' }) }), 'lobby');
 });
+
+/* ── 两局之间：我准备了没有、在不在看复盘 ── */
+const between = (ready, rev, more) => state(Object.assign({ version: 9 }, more), { phase: 'round_end', ready: [false, !!ready, true, true], rev: [false, !!rev, false, false] });
+const done = { round: null };
+test('准备了没有：服务器说了算，刚点的那一下还没回音先照我点的', () => {
+  const o = room({ st: between(false) });
+  assert.deepStrictEqual(S.seat(o, done), { ready: false, rev: false });
+  o.st = between(true); assert.strictEqual(S.seat(o, done).ready, true, '别处替我准备了（托管 / 另一台设备）：照服务器的');
+  o.st = between(false); S.wish(o, 'ready', true);
+  assert.strictEqual(S.seat(o, done).ready, true, '刚点：不等回音');
+  const w = S.nextWish(o); assert.deepStrictEqual([w.k, w.it.on, w.it.v], ['ready', true, 9]);
+  S.wished(o, w); assert.strictEqual(S.nextWish(o), null);
+  assert.strictEqual(S.seat(o, done).ready, false, '送完了房间里还是没准备（房主刚改了规则、被拒）：露出服务器的说法');
+});
+test('连着点好几下：只送最后的样子', () => {
+  const o = room({ st: between(false) });
+  S.wish(o, 'ready', true); const first = S.nextWish(o);   // 正在路上
+  S.wish(o, 'ready', false); S.wish(o, 'ready', true); S.wish(o, 'ready', false);
+  S.wished(o, first);
+  assert.strictEqual(S.nextWish(o).it.on, false, '回来以后再送最后那一下');
+  assert.strictEqual(S.seat(o, done).ready, false);
+});
+test('打开复盘就算没准备；看完再点准备，复盘先送', () => {
+  const o = room({ st: between(true) });
+  S.wish(o, 'rev', true);
+  assert.deepStrictEqual(S.seat(o, done), { ready: false, rev: true });
+  S.wish(o, 'rev', false); S.wish(o, 'ready', true);
+  const w = S.nextWish(o); assert.strictEqual(w.k, 'rev'); S.wished(o, w);
+  assert.strictEqual(S.nextWish(o).k, 'ready');
+  assert.deepStrictEqual(S.seat(o, done), { ready: true, rev: false });
+});
+test('牌局走到下一步：上一步点的都作废', () => {
+  const o = room({ st: between(false) });
+  S.wish(o, 'ready', true); const w = S.nextWish(o);
+  S.wished(o, w, true);
+  assert.strictEqual(S.seat(o, done).ready, true, '说「这一步已经走过去了」：先别变回没准备，等新的房间来');
+  assert.strictEqual(S.nextWish(o), null, '也不再送');
+  o.st = state({}, { roundNo: 3, phase: 'expose', ready: null });
+  assert.strictEqual(S.seat(o, done).ready, true, '下一局开了、桌上还停在结算页');
+  assert.strictEqual(S.seat(o, { round: {} }).ready, false, '牌已经发了');
+  o.st = state({}, { roundNo: 3, phase: 'round_end', ready: [false, false, true, true] });
+  assert.strictEqual(S.seat(o, done).ready, false, '下一局打完：上一局点的不算到这一局头上');
+  assert.deepStrictEqual(S.seat(room({ st: between(true), watching: true }), done), { ready: false, rev: false }, '观战的没有准备这回事');
+});

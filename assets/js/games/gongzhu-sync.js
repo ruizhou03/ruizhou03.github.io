@@ -33,13 +33,13 @@
       /* 我点了、还没回音的。每一样三种结局都要有着落：送到了 / 没成 / 牌局自己走过去了
        *   pending      出的那张牌。送到 = 它的出牌事件来了；没成 = 整桌重画，牌回手里；走过去了（被代打 / 换了局）= 同上
        *   exposeSent   哪一局表过明牌的态（局名）。没成 = 清掉，重新问我；换了局自己就对不上了
-       *   readySent    准备了没有
-       *   seatQ        准备 / 看复盘 一个一个送的队
+       *   wish         两局之间点的「准备」「看复盘」，见 wish / seat。送到 / 没成 = 划掉，露出服务器的说法；走到下一步 = 自己对不上了
+       *                （seatBusy 正在送；revTold 上一次替我报「在不在看复盘」是什么时候、报的什么，免得没完没了地报）
        *   viewPending  观战时点了哪一家，viewWant = 还没换过去又点了哪一家（-1 = 没有）。换成 / 没换成都清掉
        *   ops          等人页上点的（加机器人、准备、开始……），按先后一个一个送；被拒就连同后面同一座位的一起丢掉
        *   face         刚换的头像，服务器认了 / 又换了就清掉
        *   voteSent     哪一次提议我表过态了（没送到就清掉，再问我一次） */
-      pending: -1, exposeSent: null, readySent: false, seatQ: null, viewPending: -1, viewWant: -1, ops: [], pumping: false, face: '', voteSent: null,
+      pending: -1, exposeSent: null, wish: null, seatBusy: false, revTold: null, viewPending: -1, viewWant: -1, ops: [], pumping: false, face: '', voteSent: null,
 
       // 对时：srvNow 用。skew = 服务器比我快多少；clk = 对时那一刻「手机的钟 − 不停表的钟」，差出 3 秒 = 手机的钟被改过
       skew: 0, pingSkew: null, clk: null,
@@ -236,5 +236,37 @@
     return { is: late ? 'late' : 'undo', say };
   }
 
-  return { room, arrive, route, farBehind, STEP_MS, HIDDEN, mirror, ensureCard, same, roundKey, remainMs, rest, STALE, gone, movedAway, stageOf, passed, refused };
+  /* ───── 五、两局之间我是什么样：准备了没有、在不在看复盘 ─────
+   * 服务器说了算，自己不另记一份（2026-12-30：以前另记着一个「我准备了没有」，每点一下排队送一条，被拒、丢了、房主改规则时
+   * 十几处各改各的，漏一处就和服务器一直对不上：别人看我准备了、我自己看没准备，或者反过来，整桌干等）。
+   * 唯一的例外：刚点的那一下还没回音，先照我点的画，记在 o.wish = { at 哪一步点的, ready, rev }，
+   * 每样是 { on, v 点的时候看到的是哪一版, late 说这一步已经走过去了：不用再送，等新的房间来 }。连着点好几下，只送最后的样子 */
+  const wishes = (o) => (o.wish && o.wish.at === stageOf(o) ? o.wish : {});
+  function wish(o, k, on) {
+    if (!o.wish || o.wish.at !== stageOf(o)) o.wish = { at: stageOf(o) };
+    o.wish[k] = { on, v: o.st.version };
+    if (k === 'rev' && on) delete o.wish.ready;   // 一打开复盘就算没准备，看完自己再点（服务器也这么算）
+  }
+  // 下一个要送的（没有 = null）：复盘先送，它会清掉准备
+  function nextWish(o) {
+    const w = wishes(o), k = ['rev', 'ready'].find((x) => w[x] && !w[x].late);
+    return k ? { k, it: w[k] } : null;
+  }
+  // 送完一个（送到了、没成都算；late = 被拒是因为牌局走过去了）：这中间我又点了就留着新的那一下
+  function wished(o, w, late) {
+    if (!o.wish || o.wish[w.k] !== w.it) return;
+    if (late) w.it.late = true; else delete o.wish[w.k];
+  }
+  // m = 牌桌上这一盘。下一局已经开了、桌上还停在结算页：算准备好了，等发牌
+  function seat(o, m) {
+    const gv = o.st && o.st.game, w = wishes(o), me = o.mySeat;
+    if (!gv || o.watching) return { ready: false, rev: false };
+    if (gv.phase !== 'round_end' && gv.phase !== 'match_end') return { ready: !(m && m.round), rev: false };
+    return {
+      ready: w.ready ? w.ready.on : !(w.rev && w.rev.on) && !!(gv.ready && gv.ready[me]),
+      rev: w.rev ? w.rev.on : !!(gv.rev && gv.rev[me]),
+    };
+  }
+
+  return { room, arrive, route, farBehind, STEP_MS, HIDDEN, mirror, ensureCard, same, roundKey, remainMs, rest, STALE, gone, movedAway, stageOf, passed, refused, wish, nextWish, wished, seat };
 });

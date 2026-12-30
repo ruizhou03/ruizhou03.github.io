@@ -7577,7 +7577,6 @@
     if (action === 'expose') { my.exposeSent = null; ov.held = []; exMine(false); }   // 让我重新表态
     const g = my.inGame && my.st ? my.st.game : null;
     if (g && settledHere(g)) {   // 正停在两局之间 / 盘终：桌上没有要改回来的，别把看着的那一页关掉重开（2026-12-22 边界排查）
-      my.readySent = !!(g.ready && g.ready[my.mySeat]);
       updateSettleWaiting();
     } else if (g) resync();
   }
@@ -7751,7 +7750,6 @@
     closeDialog();
     renderAll();
     renderOnlineBadges();
-    if (ended) online.readySent = !!(gv.ready && gv.ready[online.mySeat]);
     if (ended && match.last) showSettlement();
     onlineIdle();
   }
@@ -7778,7 +7776,7 @@
         match.roundNo = ev.roundNo; match.over = false; match.losers = [];
         match.round = R.createRound([gv.dealt ? gv.dealt.slice() : blank(), blank(), blank(), blank()], loc(ev.leader), ev.mustLead, match.rules);
         match.exposing = []; match.preplay = true;
-        selected = -1; exposePick = []; ov.held = []; busy = true; online.readySent = false;
+        selected = -1; exposePick = []; ov.held = []; busy = true;
         if (!watching()) {
           const t2 = token;   // 发牌半路按快照重画过（手机卡、切出去再回来）：桌子已经接着走了，这里不能再推一次，不然两条线一起推，牌对不上、最后四张留在桌上（2026-12-26 刁钻测试）
           dealIntro().then(() => { els.app.classList.remove('gzw-flying'); if (t2 === token && match && match.online) schedule(step, 120); });
@@ -7820,7 +7818,6 @@
         match.over = gv.phase === 'match_end' && gv.roundNo === ev.roundNo;
         match.losers = match.over ? (gv.losers || []).map(loc) : [];
         statsNote();
-        online.readySent = false;
         renderOnlineBadges();
         // 和单机一样：等最后一轮的本局分翻完，再在桌上把累计分数完，停一下才出结算页
         schedule(() => settleOnTable(() => { if (match.over) matchEndSound(); else roundEndSound(online.watching ? 0 : match.team ? teamLead(match.last.scores) : match.last.scores[0]); showSettlement(); step(); }), pace().roundEnd);
@@ -7980,8 +7977,8 @@
       const p = playerAt(srv(l)), av = els.seats[l].querySelector('.gz-avatar');
       if (!av) continue;
       const mine = l === 0 && !online.watching, human = between && !!p && !p.isAi && !p.left;
-      // 2026-12-25：准备能取消了，自己那枚只看自己点成什么样（不等服务器）；在看复盘的人挂复盘的图标，大家知道在等谁
-      const on = !human ? '' : !mine && g.rev && g.rev[p.seat] ? 'rev' : (mine ? online.readySent : g.ready && g.ready[p.seat]) ? 'rdy' : '';
+      // 2026-12-25：准备能取消了，自己那枚刚点了就变（不等服务器）；在看复盘的人挂复盘的图标，大家知道在等谁
+      const on = !human ? '' : !mine && g.rev && g.rev[p.seat] ? 'rev' : (mine ? iAmReady() : g.ready && g.ready[p.seat]) ? 'rdy' : '';
       const m = readyMark(av, on);
       const eb = av.querySelector('.gz-eyes');
       if (m) m.classList.toggle('is-low', !l && !!(eb && !eb.hidden));   // 我头像正上方有「眼睛 + 数字」（有人观战）：小勾让到右下角；别家的眼睛在左下角，不用让
@@ -8020,9 +8017,10 @@
    * 视图里有 rev 的服务器才收得回；老服务器照旧灰着写「已准备…」 */
   // 分数刚清零、第 1 局还没发牌（服务器 holdFirst）：没有结算页，牌桌正中等大家准备（2026-12-26 用户：清零通过之后直接开局，算 Bug）
   function notBegun() { return !!(match && match.online && !match.lobby && !match.round && !match.over && match.roundNo === 0); }
+  const iAmReady = () => !!online && SYNC.seat(online, match).ready;   // 房间里我准备了没有；刚点的那一下还没回音就照我点的
   const canUnready = () => !!(online.st.game && online.st.game.rev);
   function readyLook() {
-    const on = online.readySent, back = on && canUnready();
+    const on = iAmReady(), back = on && canUnready();
     return { text: !on ? (notBegun() ? '准备' : '准备下一局') : back ? '取消准备' : waitingText(), off: on && !back, on: back };
   }
   function readyBtn(key, more) {
@@ -8030,33 +8028,40 @@
     return '<button type="button" class="gz-btn gz-btn-primary' + (k.on ? ' is-on' : '') + '" ' + key + '="ready"' + (more || '') + (k.off ? ' disabled' : '') + '>' + esc(k.text) + '</button>';
   }
   function toggleReady() {
-    if ((online.readySent && !canUnready()) || performance.now() - (online.readyAt || -999) < 500) return;   // 连点两下算一下，别刚准备就取消了
+    if ((iAmReady() && !canUnready()) || performance.now() - (online.readyAt || -999) < 500) return;   // 连点两下算一下，别刚准备就取消了
     online.readyAt = performance.now();
-    setReady(!online.readySent);
+    setReady(!iAmReady());
   }
-  function setReady(on) {
-    online.readySent = on;
-    seatAct('ready', canUnready() ? { on, v: online.st.version } : {});   // v：我点的时候看到的是哪一版，房主这时刚改了规则就不算数
-    renderReadyMarks(); updateSettleWaiting();
-  }
+  const setReady = (on) => seatWish('ready', on);
   // 房主打开「房间规则」「分数清零」：先收回自己的准备，不然别人这时点了准备，下一局就开了、单子跟着没了（2026-12-26 刁钻测试，同「结束这一盘」）
-  function holdReady() { if (canPropose() && online.readySent && canUnready()) setReady(false); }
-  /* 两局之间我自己的动作（准备 / 取消准备 / 开关复盘）一个一个送：连着点几下时后面的不会先到。轮到时牌局已经走到下一步了就不送 */
-  function seatAct(action, body, onFail) {
-    const my = online, stage = SYNC.stageOf(my);
-    my.seatBusy = (my.seatBusy || 0) + 1;
-    const done = () => { my.seatBusy--; };
-    my.seatQ = (my.seatQ || Promise.resolve()).then(() => (online === my && SYNC.stageOf(my) === stage ? onlineAct(action, body, onFail) : null));
-    my.seatQ.then(done, done);
+  function holdReady() { if (canPropose() && iAmReady() && canUnready()) setReady(false); }
+  /* 两局之间我自己的动作（准备 / 取消准备 / 开关复盘，k = ready / rev）：点了先照着画，一次只送一个，送的总是最后点成的样子；
+   * 送完就按房间里的来（SYNC.seat）。牌局走到下一步了就不送 */
+  function seatWish(k, on) {
+    const my = online;
+    SYNC.wish(my, k, on);
+    updateSettleWaiting();
+    seatSend(my);
   }
-  /* 打开 / 关上复盘告诉服务器：看着的时候算没准备，看完自己再点。没送到的、刷新页面丢了的，下次来新状态时再对一次（见 updateSettleWaiting） */
+  async function seatSend(my) {
+    if (my.seatBusy) return;
+    my.seatBusy = true;
+    for (let w; online === my && (w = SYNC.nextWish(my));) {
+      let late = false;
+      // v：我点的时候看到的是哪一版，房主这时刚改了规则就不算数。老服务器收不回准备，也不认这两样
+      const body = w.k === 'rev' ? { on: w.it.on } : canUnready() ? { on: w.it.on, v: w.it.v } : {};
+      await onlineAct(w.k === 'rev' ? 'review' : 'ready', body, (e) => { late = STALE.has(e.error) && e.error !== 'paused'; });
+      SYNC.wished(my, w, late);
+    }
+    my.seatBusy = false;
+    if (online === my) updateSettleWaiting();
+  }
+  // 打开 / 关上复盘告诉服务器：看着的时候算没准备，看完自己再点。没送到的、刷新页面丢了的，下次来新状态时再对一次（见 updateSettleWaiting）
   function reviewing(on) {
     const my = online, g = my && my.st && my.st.game;
     if (!g || !g.rev || my.watching || !settledHere(g)) return;
-    my.revSaid = on;
-    if (on) my.readySent = false;
-    seatAct('review', { on }, (e) => { if (netErr(e)) my.revSaid = null; });
-    renderReadyMarks(); updateSettleWaiting();
+    my.revTold = { on, t: performance.now() };
+    seatWish('rev', on);
   }
   // 盘终有人还在看复盘：房主的「再来一盘」先等着（掉线的不等；真不想等，「回到房间」照样能点，也不会关掉他的复盘）
   function someReviewing() {
@@ -8076,7 +8081,7 @@
     eb.parentNode.classList.toggle('has-end', !eb.hidden);
   }
   function askEndMatch() {
-    if (online.readySent && canUnready()) setReady(false);
+    if (iAmReady() && canUnready()) setReady(false);
     showReset(true);
   }
   function waitingText() {
@@ -8140,7 +8145,7 @@
     if (autoOn) netAuto.add(autoKey(my.code, g.matchNo, g.roundNo));
     // 点了准备又走：准备收回，别人不会对着空座位开局（2026-12-26 刁钻测试）。等人页也算；老服务器两局之间收不回，照旧
     const meHere = my.st && meIn(my.st);
-    const unready = !my.watching && !!(my.st && (my.st.phase === 'lobby' ? meHere && meHere.ready : g && g.phase === 'round_end' && g.rev && (my.readySent || g.ready[my.mySeat])));
+    const unready = !my.watching && !!(my.st && (my.st.phase === 'lobby' ? meHere && meHere.ready : g && g.phase === 'round_end' && g.rev && (iAmReady() || g.ready[my.mySeat])));
     leaveOnline(null, false, () => {
       liveRoom = { code: my.code, token: my.token, dev: my.dev, home: true, auto: autoOn, at: Date.now() };
       if (my.st) keepSeats(liveRoom, my.st);   // 四家头像、分数手上就有，直接留给「回到房间」卡
@@ -8427,13 +8432,11 @@
     els.app.classList.toggle('gzr2-under', under);
   }
   function updateSettleWaiting() {
-    // 我切出去太久，服务器把我的准备收回了：键和头像上的小勾跟着变回来（手上还有没送完的动作就等它送完）
-    const g0 = online && !online.watching && online.st && online.st.game;
-    if (g0 && g0.rev && online.readySent && !online.seatBusy && g0.phase === 'round_end' && g0.ready && !g0.ready[online.mySeat] && settledHere(g0)) { online.readySent = false; renderReadyMarks(); }
     syncNextBar();
     if (!online) return;
     const g = online.st && online.st.game;
-    if (g && g.rev && online.mySeat >= 0 && !online.watching && revOpen() !== !!g.rev[online.mySeat] && online.revSaid !== revOpen()) reviewing(revOpen());
+    const open = revOpen(), told = online.revTold;   // 复盘开没开和房间里记的不一样：报一次（刚报过同样的就等 3 秒，别一直报）
+    if (g && g.rev && open !== SYNC.seat(online, match).rev && !(told && told.on === open && performance.now() - told.t < 3000)) reviewing(open);
     if (els.mask.hidden) return;
     if (online.watching) {
       const q = (x) => els.dialog.querySelector(x);
