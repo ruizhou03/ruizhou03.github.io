@@ -7733,7 +7733,7 @@
     clearScene();
     stopClock();
     busy = true; selected = -1; exposePick = [];
-    if (online.exposeSent !== exposeKey(gv)) ov.held = [];
+    if (gv.phase !== 'expose' || online.exposeSent !== exposeKey(gv)) ov.held = [];
     online.queue = []; online.applied = gv.seq; online.pending = -1;
     const ended = gv.phase === 'round_end' || gv.phase === 'match_end';
     match = {
@@ -7755,6 +7755,14 @@
   }
 
   const HIDDEN = SYNC.HIDDEN;   // 别家没亮的手牌：占位，只用来数张数
+
+  /* 明牌阶段过去了（别家的亮出来了 / 已经开打）：我没点完的、点了没送到的，一律作废，回「桌上有没有东西要跟着收」。
+   * 「明牌」「不明牌」两颗键别留到后面几张播完（2026-12-27 刁钻测试第三十四轮）；点了明牌、网慢没赶上的那张别再顶着「已明」的底色一直到打完（2026-12-30） */
+  function exposeOver() {
+    const left = match.exposing.length + ov.held.length > 0;
+    match.exposing = []; match.preplay = false; exposePick = []; ov.held = [];
+    return left;
+  }
 
   // 一条事件出错就整体按快照重画，不让一处对不上卡死整桌
   function safely(fn) { return () => { try { fn(); } catch (e) { console.warn('[gongzhu] 联机事件对不上，按快照重画', e); resync(); } }; }
@@ -7791,15 +7799,14 @@
       if (!r) { resync(); return; }
       if (ev.t === 'expose') {
         for (const [c, s] of ev.exposed) { const l = loc(s); SYNC.ensureCard(online, r, l, c); R.expose(r, l, c); }
-        match.exposing = []; match.preplay = false; ov.held = [];
+        exposeOver();
         renderSeats(); renderHand();
         ev.exposed.forEach((_, i) => snd('stamp', i * 160));
         schedule(step, 900);
         return;
       }
       if (ev.t === 'play') {
-        match.preplay = false;   // 没人明牌时服务器不发 expose 事件，第一张牌就是开打
-        if (match.exposing.length) { match.exposing = []; exposePick = []; busy = true; renderSeats(); renderHand(); }   // 我没表态就开打了（到点 / 托管）：「明牌」「不明牌」跟着收，别留到这几张播完（2026-12-27 刁钻测试第三十四轮）
+        if (exposeOver()) { busy = true; renderSeats(); renderHand(); }   // 没人明牌时服务器不发 expose 事件，第一张牌就是开打
         const l = loc(ev.seat);
         if (l === 0 && online.pending === ev.card) { online.pending = -1; schedule(step, 0); return; }   // 我刚出的，已经先播过了
         if (l === 0) { online.pending = -1; selected = -1; (match.revSubs = match.revSubs || []).push(ev.card); }   // 不是我点的 = 托管 / 超时服务器替我出的：复盘不算到我头上
@@ -7857,7 +7864,7 @@
       othersExposeHint();
       return;
     }
-    match.exposing = []; match.preplay = false;
+    exposeOver();
     othersExposeHint();
     if (now.is !== 'play') return;
     busy = !now.mine;
