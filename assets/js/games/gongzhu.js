@@ -7774,7 +7774,7 @@
     const ended = gv.phase === 'round_end' || gv.phase === 'match_end';
     match = {
       online: true, matchNo: gv.matchNo, rules: gv.rules, team: gv.team && TM ? {} : undefined, totals: rot(gv.totals), roundNo: gv.roundNo,
-      round: ended || !gv.round ? null : mirrorFromSnapshot(gv), exposing: [], preplay: gv.phase === 'expose',
+      round: ended || !gv.round ? null : SYNC.mirror(R, online, gv), exposing: [], preplay: gv.phase === 'expose',
       last: gv.last && gv.last.roundNo ? { roundNo: gv.last.roundNo, scores: rot(gv.last.scores), captured: rot(gv.last.captured), ctx: gv.last.ctx,
         myEx: !!(ended && gv.round && gv.round.exposed.some((e) => loc(e[1]) === 0)) } : null,   // 这一局我明过牌没有（战绩、任务要用）
       over: gv.phase === 'match_end', losers: (gv.losers || []).map(loc), tutorial: false,
@@ -7791,53 +7791,7 @@
     onlineIdle();
   }
 
-  /* 别家没亮的手牌用占位 HIDDEN 顶着（只用来数张数）。占位必须不属于任何花色：
-   * 早先用 -1，可 suitOf(-1) 算出来是 0（♠）——♠ 领出时别家垫牌，规则引擎以为他手里还有 ♠、判「必须跟牌」，
-   * 这一手就对不上、整桌按快照重画（这一轮的收牌动画直接跳过，看着像牌被别人吃了）。 */
-  const HIDDEN = 52;
-
-  function mirrorFromSnapshot(gv) {
-    const v = gv.round;
-    const exposed = v.exposed.map(([c, s]) => [c, loc(s)]);
-    const hands = [0, 1, 2, 3].map((l) => {
-      if (l === 0 && (!online.watching || v.hand.length)) return v.hand.slice();   // 观战：那一家公开了手牌才有
-      const known = exposed.filter(([c, o]) => o === l && !v.played[c]).map(([c]) => c);
-      return known.concat(new Array(Math.max(0, v.counts[srv(l)] - known.length)).fill(HIDDEN));
-    });
-    const r = R.createRound(hands, loc(v.leader), v.mustLead, gv.rules);
-    Object.assign(r, {
-      exposed, led: v.led.slice(), firstOfSuit: v.firstOfSuit, turn: loc(v.turn), trickNo: v.trickNo,
-      trick: v.trick.map((p) => ({ seat: loc(p.seat), card: p.card })),
-      captured: rot(v.captured).map((c) => c.slice()),
-      history: v.history.map((h) => ({ leader: loc(h.leader), winner: loc(h.winner), plays: h.plays.map((p) => ({ seat: loc(p.seat), card: p.card })) })),
-      voids: rot(v.voids).map((x) => x.slice()),
-      pigTaker: v.pigTaker < 0 ? -1 : loc(v.pigTaker),
-      played: v.played.slice(),
-    });
-    return r;
-  }
-
-  /* 别家打出某张牌之前：把一个占位换成这张牌，规则引擎才认 */
-  function ensureCard(r, l, c) {
-    if (l === 0 && !online.watching) return;
-    const h = r.hands[l];
-    if (h.includes(c)) return;
-    const i = h.indexOf(HIDDEN);
-    if (i >= 0) h[i] = c; else h.push(c);
-  }
-
-  function sameAsSnapshot(r, gv) {
-    const v = gv.round;
-    if (!v) return true;
-    // 观战、那一家没公开：只对张数（本地手里只能是牌背 + 亮出来的牌，公开后又关掉就得重画）
-    if (online.watching && !v.hand.length) {
-      return r.hands[0].length === v.counts[srv(0)] && r.hands[0].every((c) => c === HIDDEN || isExposedCard(c)) &&
-        r.trickNo === v.trickNo && r.trick.length === v.trick.length && r.turn === loc(v.turn);
-    }
-    const a = r.hands[0].slice().sort((x, y) => x - y).join();
-    const b = v.hand.slice().sort((x, y) => x - y).join();
-    return a === b && r.trickNo === v.trickNo && r.trick.length === v.trick.length && r.turn === loc(v.turn);
-  }
+  const HIDDEN = SYNC.HIDDEN;   // 别家没亮的手牌：占位，只用来数张数
 
   // 一条事件出错就整体按快照重画，不让一处对不上卡死整桌
   function safely(fn) { return () => { try { fn(); } catch (e) { console.warn('[gongzhu] 联机事件对不上，按快照重画', e); resync(); } }; }
@@ -7873,7 +7827,7 @@
       }
       if (!r) { resync(); return; }
       if (ev.t === 'expose') {
-        for (const [c, s] of ev.exposed) { const l = loc(s); ensureCard(r, l, c); R.expose(r, l, c); }
+        for (const [c, s] of ev.exposed) { const l = loc(s); SYNC.ensureCard(online, r, l, c); R.expose(r, l, c); }
         match.exposing = []; match.preplay = false; ov.held = [];
         renderSeats(); renderHand();
         ev.exposed.forEach((_, i) => snd('stamp', i * 160));
@@ -7886,7 +7840,7 @@
         const l = loc(ev.seat);
         if (l === 0 && online.pending === ev.card) { online.pending = -1; schedule(step, 0); return; }   // 我刚出的，已经先播过了
         if (l === 0) { online.pending = -1; selected = -1; (match.revSubs = match.revSubs || []).push(ev.card); }   // 不是我点的 = 托管 / 超时服务器替我出的：复盘不算到我头上
-        ensureCard(r, l, ev.card);
+        SYNC.ensureCard(online, r, l, ev.card);
         schedule(safely(() => commit(l, ev.card)), l === 0 && !online.watching ? 0 : seatIsBot(l) ? pace().aiMin : 160);
         return;
       }
@@ -7911,55 +7865,48 @@
     })();
   }
 
-  /* 事件播完了：按快照决定现在能不能动、钟走给谁 */
+  /* 事件都播完了：现在是哪一种、该谁动、钟剩多久，由 SYNC.rest 照房间算好，这里只照着摆 */
   function onlineIdle() {
     online.idle = true;
     const gv = online.st && online.st.game;
     if (!gv || !match || !match.online) return;
-    if (gv.phase === 'match_end' && !match.over && !match.round) {   // 「不设终点」被房主叫停
-      match.over = true;
-      match.losers = (gv.losers || []).map(loc);
-      statsNote();
-      if (match.last) match.finStep = match.last.roundNo;   // 这一局的结算页大家刚看过：直接上领奖台
-      showSettlement();   // 2026-12-22 边界排查：以前只在结算页还开着时换成盘终，回了牌桌的人（房主点「结束这一盘」必须先回牌桌）只剩一张空桌
-    }
-    if (online.pending >= 0) { busy = true; renderHand(); return; }   // 等服务器确认我刚出的牌
-    const r = match.round;
-    if (!r) { updateSettleWaiting(); syncVote(); syncRuleChange(); return; }
-    if (!sameAsSnapshot(r, gv)) { resync(); return; }
-    if (gv.phase === 'expose') {
-      // 每个真人都要表态（没有可明的牌也点一下「不明牌」），亮牌阶段长短才不会泄露谁有特殊牌
-      // 我已经点过（请求还在路上）：服务器在收到之前发出的快照仍写着「没表态」，不能凭它再把按钮弹出来
-      let mine = !!(gv.expose && !gv.expose.decided) && online.exposeSent !== exposeKey(gv);
-      // 2026-11-30 用户：手里一张能明的牌都没有，就别问了——直接替我回「不明牌」（服务器照旧等所有真人交齐或 15 秒到点）
-      // ?gzthink=b：照样问我（「明牌」灰着）；?gzthink=a：过一两秒再替我回，别家头像上的「…」才不会一下就停、露出我没牌
-      if (mine && !gv.paused && !(gv.expose.mine || []).length && false) {
-        const key = online.exposeSent = exposeKey(gv);
-        setTimeout(() => { const g2 = online && online.st && online.st.game; if (g2 && g2.phase === 'expose' && !g2.paused && exposeKey(g2) === key && !(g2.expose && g2.expose.decided)) onlineAct('expose', { cards: [] }); }, 900 + Math.random() * 2300);
-        mine = false;
+    const now = SYNC.rest(R, online, gv, { match, now: srvNow() });
+    if (now.is === 'between') {
+      if (now.halted) {   // 「不设终点」被房主叫停
+        match.over = true;
+        match.losers = (gv.losers || []).map(loc);
+        statsNote();
+        if (match.last) match.finStep = match.last.roundNo;   // 这一局的结算页大家刚看过：直接上领奖台
+        showSettlement();   // 2026-12-22 边界排查：以前只在结算页还开着时换成盘终，回了牌桌的人（房主点「结束这一盘」必须先回牌桌）只剩一张空桌
       }
-      match.exposing = mine ? [0] : []; match.preplay = true;
-      if (!online.watching && gv.expose) { const sh = gv.expose.held || []; ov.held = ov.held.concat(sh.filter((c) => !ov.held.includes(c))); }   // 我已经明了的，还能追加的、定下来等别人的都算（刷新 / 重连回来也在）
-      busy = !mine;
+      updateSettleWaiting(); syncVote(); syncRuleChange();
+      return;
+    }
+    if (now.is === 'wait') { busy = true; renderHand(); return; }
+    if (now.is === 'redraw') { resync(); return; }
+    if (now.is === 'expose') {
+      match.exposing = now.ask ? [0] : []; match.preplay = true;
+      ov.held = ov.held.concat(now.held.filter((c) => !ov.held.includes(c)));   // 我已经明了的，还能追加的、定下来等别人的都算（刷新 / 重连回来也在）
+      busy = !now.ask;
       renderSeats(); renderHand();
-      if (gv.paused) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
-      // 房主暂停：钟停在那一刻（以前这一步漏了，圈照样走完、最后五秒的滴答声一直响到继续）；我不用表态了（托管 / 在另一台设备上点过）：钟收掉，不然滴答声照响（2026-12-27 刁钻测试第三十五轮）
-      if (mine) { startClock(0, null, remainMs(gv), EXPOSE_MS); if (gv.paused) holdClock(); else { dingMyTurn(); maybeExposeTip(); } }
-      else stopClock();
+      if (now.hold) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
+      if (!now.clock) stopClock();   // 我不用表态了（托管 / 在另一台设备上点过）：钟收掉，不然滴答声照响（2026-12-27 刁钻测试第三十五轮）
+      else { runClock(now); if (!now.hold) { dingMyTurn(); maybeExposeTip(); } }
       othersExposeHint();
       return;
     }
     match.exposing = []; match.preplay = false;
     othersExposeHint();
-    if (gv.phase !== 'playing') return;
-    busy = !(r.turn === 0 && gv.legal.length > 0) || !!gv.paused;   // 房主暂停：谁都不能出
+    if (now.is !== 'play') return;
+    busy = !now.mine;
     renderSeats(); renderHand();
     if (!busy && playQueued()) return;
-    startClock(r.turn, null, remainMs(gv), gv.turnSec * 1000);
-    if (gv.paused) holdClock();   // 暂停：钟停在暂停那一刻（继续时服务器把截止时刻整体后移，按新快照重新走）
-    else if (!busy) dingMyTurn();
+    runClock(now);
+    if (!busy) dingMyTurn();
   }
-  function exposeKey(gv) { return gv.matchNo + ':' + gv.roundNo; }
+  // 照 SYNC.rest 给的钟走。房主暂停：停在暂停那一刻（以前明牌时漏了，圈照样走完、最后五秒的滴答声一直响到继续；继续时服务器把截止时刻整体后移，按新快照重新走）
+  function runClock({ clock, hold }) { startClock(clock.seat, null, clock.left, clock.full); if (hold) holdClock(); }
+  const exposeKey = SYNC.roundKey;
   // 这一局明不明是不是我自己点的（复盘看明牌要用，见 match.exMe）：联机记在这个标签页里，中途刷新 / 重新同步也不丢。exMine(true / false) 记，exMine() 查
   function exMine(on, gv) {
     const k = online.st.code + ':' + exposeKey(gv || online.st.game);
@@ -7984,17 +7931,6 @@
     setThinking([1, 2, 3].filter((s) => !waiting || waiting.includes(s) || now < think.ends[s]));
     if (!exposeWaitT) exposeWaitT = setInterval(othersExposeHint, 300);
   }
-  // 倒计时还剩多久：服务器的截止时刻（出牌时它比我这边多等一截宽限，先让我自己的钟走完；
-  // 宽限由服务器按网络给、随视图下发 game.grace，老后端没有这个字段 = 3 秒）
-  function remainMs(gv) {
-    if (!gv.deadline) return 0;
-    // 明牌也要留这一截（2026-12-27 第六十七轮刁钻测试）：以前圈走完就是服务器到点，踩着最后半秒点「明牌」、路上晚一点就白点了；明牌一律 15 秒
-    const ex = gv.phase === 'expose', grace = gv.phase === 'playing' || ex ? (gv.grace > 0 ? gv.grace : 3000) : 0;
-    const now = gv.paused && gv.pausedAt ? gv.pausedAt : srvNow();   // 暂停中：钟停在暂停那一刻
-    const left = gv.deadline - now - grace;
-    return Math.min(Math.max(left, 0), ex ? EXPOSE_MS : Math.max(gv.turnSec, 15) * 1000);
-  }
-
   function onlinePlaySelected() {
     if (exposingMe()) {
       if (busy || !exposePick.length) return;
