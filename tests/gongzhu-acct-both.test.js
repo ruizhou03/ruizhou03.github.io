@@ -78,6 +78,12 @@ test('没打完的一盘：另一边已经打完就收掉；只有一边有就�
   assert.equal(J(y['gz.match.v1']).match.seed, 2); assert.equal(open(y).s.live.solo.id, 's:2');
 });
 
+test('一台经典没打完、另一台组队没打完：两盘都留着', () => {
+  const classic = edit((m, s, sh, d) => { d['gz.match.v1'] = { match: { seed: 5, roundNo: 2 } }; pay(m, 900, '普通场入场 · 3 局', -100); s.live.solo = { id: 's:5', at: T + 1000, r: { 1: {} } }; pay(m, 1000, '普通场第 1 局', 100); });
+  const team = edit((m, s, sh, d) => { d['gz.tmatch.v1'] = { match: { seed: 6, roundNo: 2 } }; s.team = { games: [], fold: null, live: { solo: { id: 's:6', at: T + 2000, r: { 1: {} } }, net: null } }; pay(m, 1900, '组队普通场入场 · 6 局', -100); pay(m, 2000, '组队普通场第 1 局', 100); });
+  [bothOf(classic, team), bothOf(team, classic)].forEach((x) => { assert.equal(J(x['gz.match.v1']).match.seed, 5); assert.equal(J(x['gz.tmatch.v1']).match.seed, 6); assert.equal(open(x).s.live.solo.id, 's:5'); assert.equal(open(x).s.team.live.solo.id, 's:6'); });
+});
+
 test('战绩超过 500 盘、老的已经折叠：照样合', () => {
   const big = (f) => edit((m, s) => { s.games = Array.from({ length: 500 }, (_, i) => ({ t: T - 9e6 + i, m: 's', tot: [i, 0, 0, 0], n: 3 })); s.fold = { games: 40 }; f(m, s); });
   const x = both(big((m, s) => { s.games.shift(); s.fold.games++; game(s, 1000, 's:2', 10); }), big((m, s) => game(s, 2000, 's:3', 10)));
