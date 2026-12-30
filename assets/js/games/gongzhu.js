@@ -152,10 +152,6 @@
   const FIRST_KEY = 'gz.firstask.v1';       // 第一次点「单机」问过要不要学教程了（见 firstAsk）
   let guideSet = null, guideCur = null;
   if (GZTUT_PV && GZTUT_PV.reset) { try { localStorage.removeItem(GUIDE_KEY); } catch (_) { /* 无痕 */ } }
-  /* 出牌预览（待用户挑，2026-11-22）：?gzplay=fly-a,one-b,exp-c ——逗号分隔、三组任意组合，不带 = 现状（见「出牌预览」一节）。
-   *   fly-a 直线 / b 弧线 / c 弧线 + 落定转正压一下 / d 丙 + 别家翻面   牌怎么到出牌位（另带手牌滑动合拢）
-   *   one-a 现状 / b 出牌键亮起等点 / c 隔一拍自动出                     只剩一张能出时（三版都另带：最后一轮自动出、点空白取消、先选好）
-   *   exp-a 「不明牌」放主键上方 / b 两键等宽并排 / c 主键角上小键          明牌阶段的按钮 */
   /* 出牌键（2026-12-08 用户定乙，默认）：不轮到我时不显示（位置留着），轮到我才出来——先是红描边空心键，选好牌变实心红。
    * ?gzbtn=0 回旧版（平时灰虚线框）；?gzbtn=c 是没选上的丙（出来就实心红，没选牌点它 = 能出的牌抖一下）。明牌阶段照旧 */
   document.documentElement.classList.add('gzb-b');
@@ -164,8 +160,7 @@
   /* 暂停页打盹猪（2026-12-11 用户说上线）：原版只换脚和尾巴（napPigB） */
   /* 牌背（2026-12-11 用户挑定 o：酒红底 + 奶白框 + 奶白猪鼻，照百变小咪爪印那种，设为默认）：?gzback=a 上一版酒红金框 / b 满铺猪鼻 / c 藏蓝金；样式在 gongzhu-back-pv.css */
   document.documentElement.classList.add('gzk-o');
-  /* 出牌后手牌平滑合拢（2026-12-08 用户同意上线，默认；?gzslide=0 回瞬间跳的旧版）：打出一张后，剩下的牌从原位滑到新位置（FLIP，借用下面 ?gzplay=fly 那套手牌滑动，
-   * 不带飞牌）。窗口大小 / 手牌大小变了的那次重画不滑，免得一缩放整手牌乱飘 */
+  /* 出牌后手牌平滑合拢（2026-12-08 用户同意上线，默认；?gzslide=0 回瞬间跳的旧版）：打出一张后，剩下的牌从原位滑到新位置（FLIP，见 handRects / flipHand）。窗口大小 / 手牌大小变了的那次重画不滑，免得一缩放整手牌乱飘 */
   // 2026-12-12 用户说上线，已默认：新一局开头我那排的位置不跟着上一局走。上一局我吃的红桃多、吃牌区挤到第二行（is-me-spill），
   // 新一局吃牌区清空时这个标记没摘，头像和明牌键就整排往上提一截，直到我吃进第一墩才落回去——看着每局开头忽高忽低
   // ↑ 别处注释里写的「GZJUMP」就是说这一段
@@ -509,8 +504,6 @@
    *          taken: 已经开始收了（三叶草按收完的分变色，见 takeDbl）, lead: 桌心还亮着领出花色, fxing: 特效正放着（桌上的牌调暗）, replay: 暂停打断了，继续时从头重放 }
    *   held   我已经点了「明牌」、还在等别家决定（或等服务器）的那几张：这期间照样按明牌的样子画 */
   const ov = { deal: null, trick: null, held: [] };
-  const landing = new Set();   // 出牌预览（?gzplay=fly-*）：正飞向出牌位的牌，桌上那张先占位不显示（见 flyIn）
-  const one = { key: '', noSel: '' };   // 出牌预览（?gzplay=one-*）：已排了自动出牌的那一手 / 我点空白放下了的那一手（见 oneHook）
   // 这一轮还没收完的那份显示（只认当前这一盘的；换了一盘就当没有）
   const liveTrick = () => (ov.trick && ov.trick.match === match ? ov.trick : null);
   const heldCap = (c) => { const t = liveTrick(); return !!(t && t.hold.has(c)); };
@@ -1995,8 +1988,7 @@
       const card = tableCard(p.card);
       if (isExposedCard(p.card)) card.classList.add('is-exposed');   // 明出来的牌打到桌上也还是明牌的样子（变压器 ×4）
       if (p === top && plays.length > 1) card.classList.add('is-top');
-      if (landing.has(p.card)) card.classList.add('gz-landing');   // 出牌预览：还在飞的那张先占位不显示
-      else if (p.seat === enteringSeat) card.classList.add('in');
+      if (p.seat === enteringSeat) card.classList.add('in');
       els.slots[p.seat].appendChild(card);
     });
   }
@@ -2432,8 +2424,6 @@
     els.center.classList.remove('is-fxing', 'is-review'); keepTable(null); spreadTrick();
     els.slots.forEach(unlit);   // 见 takeDbl
     guideHide(false);
-    landing.clear(); one.key = '';   // 出牌预览：在飞的牌、排着的自动出牌一起作废（飞的那张替身是 .gz-flyer，上面已经拿掉）
-    els.app.querySelectorAll('.gz-landing').forEach((x) => x.classList.remove('gz-landing'));
     ov.deal = null;
     const t = keepTrick ? liveTrick() : null;
     if (t) Object.assign(t, { onTable: true, lead: true, fxing: false, replay: true });
@@ -2600,7 +2590,6 @@
     const r = match.round;
     if (HL && match.hl) HL.play(match, seat, card, sub);
     if (sub && seat === 0) (match.subs = match.subs || []).push(card);
-    const src = playFrom(seat, card);   // 出牌预览（?gzplay=fly-*）：起点——我的从手里原位，别家的从头像；不带参数为 null
     stopClock();
     const done = R.playCard(r, seat, card);
     snd('play');
@@ -2609,7 +2598,6 @@
     busy = true;   // 下一手由 step() 接手，轮到我时它再放开；早放开会让我抢在 step 前出牌、排出两次 step
     if (done) ov.trick = { match, done, talk: null, hold: new Set(done.plays.map((p) => p.card).filter(R.isScoring)), onTable: true, lead: true, fxing: false, replay: false };
     renderTrick(done ? done.plays : null, seat);
-    if (src) flyIn(seat, card, src);
     markAce(done ? done.plays : r.trick, seat, card);
     renderSeat(seat);
     renderHand();
@@ -3104,14 +3092,7 @@
     commit(0, selected);
   }
 
-  /* ───── 出牌预览（?gzplay=…，待用户挑；不带参数这一节什么都不做）─────
-   * fly：牌从哪儿来——我的从手里原位、别家的从头像，落到出牌位（端正）。真牌先在出牌位占好位置不显示，替身飞到、交给真牌。
-   *      时长都比一轮里等的时间短（AI 至少 400ms、一轮打满停 450ms），不拖慢一轮。手牌另外改成 FLIP：重画前量每张牌在哪，
-   *      重画后从原处滑过去——选中抬起有过渡、出掉一张其余的滑着合拢。替身是 .gz-flyer，clearScene 一并拿掉。
-   * one：只剩一张能出时 甲 现状（替我选好、等我点）/ 乙 另外出牌键呼吸亮起 / 丙 隔一拍自动打出；三版都带：
-   *      最后一轮只剩一张自动出、点牌桌空白放下选中的牌、别人出牌时先抬起一张（轮到我时不能出就放下，能出也不替我出）。
-   * exp：明牌阶段两颗键怎么摆（主键位置、大小始终和「出牌」一样）：甲「不明牌」在主键正上方 / 乙 两键等宽并排占原来那一格 /
-   *      丙「不明牌」做成主键右上角的小签。 */
+  /* ───── 手牌的点按和滑动 ───── */
   // 弹窗 / 按钮照百变小咪（2026-12-07 用户同意上线，设为默认；?gzui=0 回到原来的方角样子）：圆角卡片、药丸形按钮、带投影，暂停页是打盹的猪。样式见 gongzhu.css「弹窗预览」
   // 新互动（2026-12-07 用户同意上线，默认）：送猪新动画 + 道具面板做成指向头像的气泡（见 gongzhu-social.js），机器人不挂「入门 / 普通 / 高手」小签
   // 少写字（2026-12-07 用户同意上线，默认）：规则页右上角一个 ×、去掉底下的「知道了」；确认框的键配图标。开局设置那边见 gongzhu-cover.js
@@ -3122,73 +3103,6 @@
   // 弹窗统一（2026-12-08 用户同意上线，默认）：所有弹窗照确认框 / 暂停页的样子（奶白底、大圆角、标题居中、药丸键）；
   // 小弹窗再收成 300 宽（is-cf）。空位加机器人改成三张机器人头像一点就加，排行榜空着时画一个空领奖台，邀请链接复制好了弹一张小卡（gongzhu-dlg.css）
   document.documentElement.classList.add('gzx-dlg-b');
-
-  function playFrom(seat, card) {
-    return null;
-  }
-  const FLY_MS = { a: 200, b: 250, c: 300, d: 320 };
-  const FLY_TILT = [-6, 11, -9, -11];   // 丙丁：出手时略歪（按座位方向），落定时转正
-  function flyIn(seat, card, src) {
-    const slot = els.slots[seat];
-    const target = slot.querySelector('.gz-card[data-card="' + card + '"]');
-    if (!target) { landing.delete(card); return; }
-    const b = target.getBoundingClientRect(), a = src.r;
-    const dur = Math.max(120, Math.min(FLY_MS[''], pace().trickShow - 40));
-    const fl = tableCard(card);
-    fl.classList.add('gz-flyer', 'gz-pfly');
-    if (target.classList.contains('is-exposed')) fl.classList.add('is-exposed');
-    if (card === R.DOUBLER) fl.dataset.dbl = slot.dataset.dbl || 'navy';
-    fl.style.cssText += ';left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px;--q:' + b.width + 'px';
-    let bk = null;
-    els.app.appendChild(fl);
-    const dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2;
-    const s0 = src.hand ? a.width / b.width : Math.min(0.62, a.width / b.width);
-    const c = els.center.getBoundingClientRect();
-    const toC = { x: c.left + c.width / 2 - b.left - b.width / 2, y: c.top + c.height / 2 - b.top - b.height / 2 };
-    const f = cardFrames('', seat, dx, dy, s0, !src.hand, false, toC);
-    fl.animate(f.frames, { duration: dur, fill: 'both', easing: 'linear' });
-    if (bk) bk.animate([{ opacity: 1 }, { opacity: 1, offset: f.flipAt }, { opacity: 0, offset: f.flipAt }, { opacity: 0 }], { duration: dur, fill: 'both' });
-    after(() => {
-      fl.remove();
-      landing.delete(card);
-      const t = els.slots[seat].querySelector('.gz-card[data-card="' + card + '"]');
-      if (t) t.classList.remove('gz-landing');
-    }, dur);
-  }
-  // 飞行关键帧：坐标相对终点（出牌位）；甲 直线减速 / 乙 二次贝塞尔弧线、途中略鼓起 / 丙 弧线 + 歪着出手、落定转正、落桌一压 / 丁 丙 + 背面朝上飞、半路翻开
-  function cardFrames(v, seat, dx, dy, s0, fadeIn, back, toC) {
-    const N = 10, frames = [];
-    const arcV = v !== 'a', settle = v === 'c' || v === 'd';
-    const lift = arcV ? Math.min(70, Math.hypot(dx, dy) * 0.28) : 0;
-    // 从下面 / 旁边出手：往上抛一道弧；从上面下来（竖屏的三家）：不先往上蹿，往桌子中间那边弯
-    let cx = dx / 2, cy = Math.min(dy, 0) - lift;
-    if (dy < -12 && toC) {
-      const L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-      const sg = nx * (toC.x - dx / 2) + ny * (toC.y - dy / 2) >= 0 ? 1 : -1;
-      cx = dx / 2 + nx * lift * 0.8 * sg; cy = dy / 2 + ny * lift * 0.8 * sg;
-    }
-    const rot0 = settle ? FLY_TILT[seat] : 0;
-    const travel = settle ? 0.78 : 1;
-    const ease = (t) => 1 - Math.pow(1 - t, arcV ? 2.4 : 3);
-    const SH = (k) => '0 ' + (2 + 12 * k).toFixed(1) + 'px ' + (6 + 16 * k).toFixed(1) + 'px rgba(20, 18, 15, ' + (0.16 + 0.12 * k).toFixed(3) + ')';
-    const T = (x, y, r, sx, sy) => 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + r.toFixed(2) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
-    for (let k = 0; k <= N; k++) {
-      const p = k / N, t = ease(p), u = 1 - t, arc = Math.sin(Math.PI * p);
-      const x = arcV ? u * u * dx + 2 * u * t * cx : dx * u;
-      const y = arcV ? u * u * dy + 2 * u * t * cy : dy * u;
-      const s = s0 + ((settle ? 1.05 : 1) - s0) * t + (arcV ? 0.07 * arc : 0);
-      // 从头像出来：一出手就歪着、慢慢回正一些；从手里出来：起手端正，半空里歪过去——落桌那一下才转正
-      const r = !settle ? 0 : fadeIn ? rot0 * (1 - 0.75 * t) : rot0 * Math.sin(Math.PI * 0.8 * t);
-      const sx = back ? s * Math.abs(Math.cos(Math.PI * Math.min(1, Math.max(0, (p - 0.25) / 0.5)))) : s;
-      frames.push({ transform: T(x, y, r, sx, s), boxShadow: SH(arcV ? (settle ? Math.max(arc, 0.7 * t) : arc) : 0), opacity: k === 0 && fadeIn ? 0 : 1, offset: travel * p });
-    }
-    if (settle) {
-      frames.push({ transform: T(0, 0, -0.08 * rot0, 0.96, 0.96), boxShadow: SH(0), opacity: 1, offset: 0.9, easing: 'cubic-bezier(.3, .7, .4, 1)' });
-      frames.push({ transform: T(0, 0, 0, 1, 1), boxShadow: SH(0), opacity: 1, offset: 1 });
-      frames[frames.length - 3].easing = 'cubic-bezier(.55, 0, .9, .4)';
-    }
-    return { frames, flipAt: travel * 0.5 };
-  }
 
   // 手牌 FLIP：重画前每张牌在屏幕上的位置（含抬起）；重画后从那儿滑到新位置。独立的 translate 属性，不和抬起用的 transform 打架
   const CAN_TRANSLATE = !!(window.CSS && CSS.supports && CSS.supports('translate', '1px'));
