@@ -240,8 +240,13 @@
    * 服务器说了算，自己不另记一份（2026-12-30：以前另记着一个「我准备了没有」，每点一下排队送一条，被拒、丢了、房主改规则时
    * 十几处各改各的，漏一处就和服务器一直对不上：别人看我准备了、我自己看没准备，或者反过来，整桌干等）。
    * 唯一的例外：刚点的那一下还没回音，先照我点的画，记在 o.wish = { at 哪一步点的, ready, rev }，
-   * 每样是 { on, v 点的时候看到的是哪一版, late 说这一步已经走过去了：不用再送，等新的房间来 }。连着点好几下，只送最后的样子 */
-  const wishes = (o) => (o.wish && o.wish.at === stageOf(o) ? o.wish : {});
+   * 每样是 { on, v 点的时候看到的是哪一版, late 说这一步已经走过去了：不用再送，等新的房间来，来了就作废（late = 那时手里是哪一版） }。连着点好几下，只送最后的样子 */
+  function wishes(o) {
+    if (!o.wish || o.wish.at !== stageOf(o)) return {};
+    // 走过去了、新的房间却还停在两局之间（服务器重启，退回去几秒）：那一下没人记得，不能还照我点的画，不然我看自己准备了、整桌在等我
+    const on = (w) => (w && w.late && w.late.v !== o.st.version ? undefined : w);
+    return { ready: on(o.wish.ready), rev: on(o.wish.rev) };
+  }
   function wish(o, k, on) {
     if (!o.wish || o.wish.at !== stageOf(o)) o.wish = { at: stageOf(o) };
     o.wish[k] = { on, v: o.st.version };
@@ -255,7 +260,7 @@
   // 送完一个（送到了、没成都算；late = 被拒是因为牌局走过去了）：这中间我又点了就留着新的那一下
   function wished(o, w, late) {
     if (!o.wish || o.wish[w.k] !== w.it) return;
-    if (late) w.it.late = true; else delete o.wish[w.k];
+    if (late) w.it.late = { v: o.st.version }; else delete o.wish[w.k];
   }
   // m = 牌桌上这一盘。下一局已经开了、桌上还停在结算页：算准备好了，等发牌
   function seat(o, m) {

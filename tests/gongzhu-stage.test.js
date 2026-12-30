@@ -191,6 +191,12 @@ const OWN = {
   '联机的线路：多久问一次服务器、多久没回音算断；等人页数 3、2、1（还没开局）': ['hostStart', 'pingLoop', 'pollNap', 'onlineAct', 'syncDev'],
   '开机、进房间的加载条': ['sleep', 'addJs', 'connecting', 'withConn', 'bootDirect'],
 };
+test('gongzhu.js：联机正放着一条事件时，我点牌不算——先锁上再放，放完由 onlineIdle 放开', () => {
+  const t = src('gongzhu.js'), f = t.slice(t.indexOf('  function onlineStep() {'), t.indexOf('  function onlineIdle() {'));
+  const lock = f.indexOf('busy = true;'), first = f.indexOf("if (ev.t === ");
+  assert.ok(lock > f.indexOf('online.queue.shift()') && lock < first, '取出一条以后马上锁上');
+  assert.ok(!/busy = (?!true)/.test(f), '放的途中不许放开');
+});
 test('gongzhu.js：牌桌流程里不许自己写计时、自己等动画放完', () => {
   const lines = src('gongzhu.js').split('\n'), ok = new Set([].concat(...Object.values(OWN)));
   let fn = '', bad = [], used = new Set();

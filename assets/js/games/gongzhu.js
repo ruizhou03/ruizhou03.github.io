@@ -7597,6 +7597,7 @@
     const ev = online.queue.shift();
     if (!ev) { onlineIdle(); return; }
     online.idle = false;
+    busy = true;   // 正放着一条：桌子归它管，这时点牌不算（放完由 onlineIdle 看是不是轮到我再放开）。以前漏了：到点被代打的那一刻我也点了，两处一起推牌局
     online.applied = ev.n;
     stopClock();
     const r = match.round;

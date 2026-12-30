@@ -208,6 +208,13 @@ test('打开复盘就算没准备；看完再点准备，复盘先送', () => {
   assert.strictEqual(S.nextWish(o).k, 'ready');
   assert.deepStrictEqual(S.seat(o, done), { ready: true, rev: false });
 });
+test('点准备时服务器说「走过去了」，它却重启、退回两局之间：照新的房间，不能我看自己准备了、整桌在等我', () => {
+  const o = room({ st: between(false) });
+  S.wish(o, 'ready', true); S.wished(o, S.nextWish(o), true);
+  o.st = between(false, false, { version: 40 });
+  assert.strictEqual(S.seat(o, done).ready, false);
+  S.wish(o, 'ready', true); assert.strictEqual(S.nextWish(o).it.on, true, '再点一下照样送得出去');
+});
 test('牌局走到下一步：上一步点的都作废', () => {
   const o = room({ st: between(false) });
   S.wish(o, 'ready', true); const w = S.nextWish(o);
