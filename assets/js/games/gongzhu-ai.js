@@ -1292,7 +1292,7 @@
   const canRoll = (r) => r.rules.hearts !== 'classic' || !!(typeof self !== 'undefined' ? self : globalThis).GONGZHU_HEART;
   /* 200 分制另有专门练的出牌、猜牌网络（2026-12-30 用户点了「单机、联机都换」）：gongzhu-heart-team.js / gongzhu-heart-classic.js，推演程序还是 gongzhu-heart.js 那份。
    * 每一步看这局的规则：200 分制、两个文件都下到了就用专门的，否则用原来那个机器人（91 分制一点没变）。
-   * 整局对打每局多：组队（两队分差）明牌开 43 ± 12、明牌关 19 ± 6（各 300 副）；经典（每人）17 ± 7、5 ± 3（各 500 副）。见 ~/gongzhu-rl 分支 explore/heart-std 的 classic/RESULTS.md */
+   * 用这份代码新旧整局对打：经典（每人）明牌开 +18 ± 7（500 副）；组队（两队分差）明牌关 +9 ± 6（450 副），明牌开 −1 ± 12（1,000 副，看不出更强；随机明牌时 +43 ± 12）。见 ~/gongzhu-rl 分支 explore/heart-std 的 classic/RESULTS.md */
   function byHearts(kind, old, make) {
     let mine = null;
     const of = (r) => {
