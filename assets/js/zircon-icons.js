@@ -93,19 +93,20 @@
     var roots = pendingRoots;
     pendingRoots = [];
     // HTML parser 会逐节点触发 MutationObserver。逐个子树在同一帧全部处理会把大型
-    // 游戏页放大成 >50ms 任务；按帧限量处理，同时仍在首屏几帧内完成 hydration。
+    // 游戏页放大成 >50ms 任务；所以一帧最多干 4 毫秒，剩下的下一帧接着。
+    // 以前是一帧固定 3 个：拱猪一直在加牌，队伍积到一千多个，牌桌停着也每一帧都在跑、手机发烫（2026-12-30）。
     if (roots.length > 24) {
-      var batch = [];
-      while (roots.length && batch.length < 3) {
+      var end = performance.now() + 4;
+      do {
         var next = roots.shift();
         var element = next && next.nodeType === 3 ? next.parentNode : next;
-        if (element && element.children && element.children.length > 8) {
+        if (!element || !element.isConnected) continue;   // 排队时已经从页面上拿掉了
+        if (element.children && element.children.length > 8) {
           roots = Array.prototype.slice.call(element.children).concat(roots);
         } else {
-          batch.push(next);
+          hydrate(next);
         }
-      }
-      batch.forEach(hydrate);
+      } while (roots.length && performance.now() < end);
       pendingRoots = roots.concat(pendingRoots);
       scheduled = true;
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
