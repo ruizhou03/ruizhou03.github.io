@@ -245,6 +245,90 @@
     s.done = Object.assign({}, s.done, Object.fromEntries(done));
     return Object.assign({}, to, { [STATS]: JSON.stringify(s) });
   }
+  /* 同一个账号两边都打过：自动合成一份，不问「留哪一份」（2026-12-30 用户：登录同一个账号，不管在哪里登录，进度都该一样，不该再问）。
+   * 微信和桌面图标各有各的存档，微信里没等到对账就先打了一局、或那边打的时候这边开着，就会各多出几笔。
+   * a = 本机，b = 服务器；从两边最后一笔相同的地方分开算：流水、战绩两边多出来的都留，猪币照流水补。
+   * 只能领一次的（同一天的签到 / 任务、勋章、兑换码、同一件外观）两边都领了只算一次。
+   * 找不到相同的一笔（不是从同一份打下来的）→ null，照旧问 */
+  const ONCE = /^(新手礼|登录礼|放到桌面|设置密码|绑定邮箱|新手宝箱|补回老号|(新手任务|新手礼物|勋章|补偿|商店) · .*|兑换码 .*)$/;
+  const DAILY = /^(签到|签到翻倍|签到宝箱|补签|连签补差|任务宝箱 · .*|(打满|打完|组队打满|组队赢 |吃 1 次|拿 1 次|今日首|和好友联机).*)$/;
+  // 两串记录从最后一笔相同的往后，各自多出来的；都有东西却没有一笔相同 → null
+  function split(a, b, key) {
+    const A = new Set(a.map(key)), B = new Set(b.map(key)), cut = (l, S) => { let i = l.length - 1; while (i >= 0 && !S.has(key(l[i]))) i--; return l.slice(i + 1); };
+    if (a.length && b.length && !b.some((x) => A.has(key(x)))) return null;
+    return { a: cut(a, B), b: cut(b, A) };
+  }
+  function bothOf(local, sv, lk) {
+    const late = (d) => summary(d).la, flip = late(sv) > late(local), to = flip ? sv : local, by = flip ? local : sv;   // 以最近玩过的那份打底，另一份补进来
+    const obj = (d, k) => J(d[k], {}), list = (x) => (Array.isArray(x) ? x.filter(Boolean) : []), out = Object.assign({}, by, to);
+    ['gz.match.v1', 'gz.tmatch.v1'].forEach((k) => { if (!to[k]) delete out[k]; });
+    // 流水和猪币
+    const m = J(to['gz.mepv.v1'], null), n = J(by['gz.mepv.v1'], null);
+    if (!m || !n || typeof m.coins !== 'number' || typeof n.coins !== 'number') return null;
+    const led = split(list(m.led), list(n.led), (x) => [x.t, x.why, x.n].join('|'));
+    if (!led || !list(m.led).length || !list(n.led).length) return null;
+    const day = (t) => new Date(t).setHours(0, 0, 0, 0), dOf = (x) => (typeof x.d === 'number' ? 'd' + x.d : day(x.t));
+    const same = (x) => led.a.some((y) => y.why === x.why && (ONCE.test(x.why) ? y.n === x.n || !/^补偿/.test(x.why) : DAILY.test(x.why) && dOf(y) === dOf(x)));
+    let gone = null;   // 不算的那笔后面跟着的「会员加成」也不算
+    const add = led.b.filter((x) => { if (x.why === '会员加成' && gone && x.t - gone.t <= 1) return false; gone = same(x) ? x : null; return !gone; });
+    m.coins = Math.max(0, m.coins + add.reduce((s, x) => s + (+x.n || 0), 0));
+    m.led = list(m.led).concat(add).sort((x, y) => x.t - y.t);
+    const uni = (p, q) => [...new Set(list(p).concat(list(q)))];
+    ['codes', 'tkr', 'sgz'].forEach((k) => { if (m[k] || n[k]) m[k] = uni(m[k], n[k]); });
+    if (n.ct) m.ct = Object.assign({}, n.ct, m.ct);
+    ['mdp', 'mds'].forEach((k) => { if (n[k]) { const o = m[k] = Object.assign({}, m[k]); Object.keys(n[k]).forEach((s) => { o[s] = typeof n[k][s] === 'number' ? Math.max(o[s] | 0, n[k][s]) : o[s] || n[k][s]; }); } });
+    ['last', 'adDay', 'mkd', 'mkw'].forEach((k) => { if (n[k] > (m[k] == null ? -2 : m[k])) m[k] = n[k]; });
+    if (n.rl) m.rl = Object.assign({}, n.rl, m.rl);
+    out['gz.mepv.v1'] = JSON.stringify(m);
+    // 战绩：打完的盘两边都留；同一盘两边都打完了只算一次
+    const rd = roundsOn(to, by) || to[STATS] || by[STATS], s = J(rd, null), z = J(by[STATS], null);
+    if (s && z) {
+      const doneAt = (g) => Object.keys(z.done || {}).some((id) => z.done[id] === g.t && (s.done || {})[id]);
+      const join = (p, q) => {
+        const x = split(list(p.games), list(q.games), (g) => [g.t, g.m, (g.tot || []).join()].join('|'));
+        if (!x || (!list(p.games).length && p.fold) || (!list(q.games).length && q.fold)) return false;
+        p.games = list(p.games).concat(x.b.filter((g) => !doneAt(g))).sort((g, h) => g.t - h.t);
+        return true;
+      };
+      if (!Array.isArray(s.games)) return null;
+      if (!join(s, z)) return null;
+      if (z.team) { s.team = s.team || { games: [], fold: null, live: { solo: null, net: null } }; if (!join(s.team, z.team)) return null; }
+      s.done = Object.assign({}, z.done, s.done);
+      Object.entries(z.rec || {}).forEach(([c, r]) => { if (r && !(((s.rec = s.rec || {})[c] || {}).no >= r.no)) s.rec[c] = r; });
+      // 单机没打完的那盘只有一个位子：同一盘留打得多的；打底的那份没有，另一份在分开以后还打着，就接过来
+      [['gz.match.v1', s, z], ['gz.tmatch.v1', s.team || {}, z.team || {}]].forEach(([k, p, q]) => {
+        const one = (d) => (J(d[k], {}) || {}).match || null, x = one(to), y = one(by), id = (g) => 's:' + g.seed, liveOf = (g) => (g.live && g.live.solo) || null;
+        const since = add.length ? add[0].t : Infinity;
+        if (y && y.seed != null && !s.done[id(y)] && (x ? x.seed === y.seed && (y.roundNo | 0) > (x.roundNo | 0) : liveOf(q) && liveOf(q).at >= since)) { out[k] = by[k]; p.live = Object.assign({ solo: null, net: null }, p.live, { solo: liveOf(q) }); }
+        else if (x && s.done[id(x)] && !(J(to[STATS], {}).done || {})[id(x)]) { delete out[k]; if (p.live) p.live.solo = null; }
+        if (p.live && p.live.net && s.done[p.live.net.id]) p.live.net = null;
+      });
+      out[STATS] = JSON.stringify(s);
+    }
+    // 哪盘哪局记过账
+    const pd = obj(by, 'gz.paid.v1'), po = obj(to, 'gz.paid.v1');
+    Object.keys(pd).forEach((k) => { const x = po[k], y = pd[k]; if (y && Array.isArray(y.p)) po[k] = x && Array.isArray(x.p) ? { t: Math.max(x.t, y.t), p: uni(x.p, y.p) } : y; });
+    if (Object.keys(po).length) out['gz.paid.v1'] = JSON.stringify(po);
+    // 会员取晚的到期日；两边都另外买过的，天数接着加
+    const sh = obj(to, 'gz.shop.v1'), sb = obj(by, 'gz.shop.v1'), buys = (l) => l.filter((x) => /^会员(续费)? \d/.test(x.why)), paid = buys(add);
+    addOwn(sh, sb);
+    if (sb.vip > (sh.vip || 0)) ['vip', 'vsince', 'vlast', 'vacc', 'vgot', 'vgv', 'vv', 'vs', 'vpay'].forEach((k) => { if (sb[k] != null) sh[k] = sb[k]; });
+    if (paid.length && buys(led.a).length && !ever(sh.vip)) {
+      const own = sb.vip > (obj(to, 'gz.shop.v1').vip || 0) ? buys(led.a) : paid;
+      own.forEach((x) => { const k = +x.why.match(/\d+/)[0]; sh.vip += (/个月/.test(x.why) ? k * 30 : k) * 864e5; sh.vpay = (sh.vpay || 0) - x.n; });
+    }
+    if (to['gz.shop.v1'] || by['gz.shop.v1']) out['gz.shop.v1'] = JSON.stringify(sh);
+    // 领过、做过的记号两边并起来
+    const ac = obj(to, ACCT), ab = obj(by, ACCT);
+    if (to[ACCT] || by[ACCT]) out[ACCT] = JSON.stringify(Object.assign({}, ab, ac, ac.gr || ab.gr ? { gr: uni(ab.gr, ac.gr).slice(-20) } : {}));
+    ['gz.nw.v1', 'gz.nb.v1'].forEach((k) => {
+      const x = obj(to, k), y = obj(by, k); if (!to[k] || !by[k]) return;
+      const o = Object.assign({}, y, x); ['open', 'got'].forEach((f) => { if (x[f] && y[f] && typeof x[f] === 'object') o[f] = Array.isArray(x[f]) ? uni(x[f], y[f]) : Object.assign({}, y[f], x[f]); });
+      out[k] = JSON.stringify(o);
+    });
+    if (sv[GID]) out[GID] = sv[GID];
+    return looksOn(out, by, lk) || out;   // 名字、外观、设置：只有另一份改过的，用改过的
+  }
   function vnow() { return (root.GZClock || Date).now(); }   // 会员到期日用的钟（gongzhu-me-pv.js）：手机日期不准时照网站的真实时间
   function ever(t) { return !!root.GZAll && t >= root.GZAll.EVER; }   // 永久会员（特供兑换码，gongzhu-me-pv.js GZAll）；写成 function：上面 BOOT_PK 一加载就会用到 summary
   function summary(data) {
@@ -759,6 +843,12 @@
     // 刚注册的号同时在两台设备上打开、都一盘没打、数目也一样（只有新手礼 / 登录礼）：没什么可选的，用服务器那份（2026-12-22 随机换号模拟查出）
     // 同一个拱猪号、流水和战绩一笔不差（同步记录丢了）：本来就是同一份，也不问。只比总数不行：两台手机各打一盘、碰巧都赢 500，数目一样却是两盘（2026-12-26）
     if (isAcct && progKey(local) === progKey(sv.data) && ((samePig && book(local) === book(sv.data)) || (trivial(local) && trivial(sv.data)))) return apply(more(sv.data), null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) });
+    if (sameOwner && bothOf(local, sv.data, m.lk)) {   // 同一个账号：两边打的都留下，合好了静静换上
+      await keepCopy(local);
+      if (owner() !== o || frozen || choosing || hold()) return;
+      const two = bothOf(snapshot(), sv.data, m.lk);   // 留快照这一会儿本机可能又动过：照现在的合
+      if (two) return apply(two, null, { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data), lk: lookOf(sv.data) });   // 跟服务器不一样，刷新后自动存上去
+    }
     chooseDialog(local, sv, o, m);
   }
   // 账号兑过、本机没兑过的码：猪币和「兑换过」的记号一起带过来（会员由 keepAcct 带）
