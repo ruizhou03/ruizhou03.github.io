@@ -88,7 +88,7 @@
       else if (b === go) send();
     });
     const key = (e) => {
-      if (document.querySelector('.gz-notice:not([hidden])')) return;   // 上面盖着「网络不可用」这类提示：先收提示
+      if (window.GZFlow.on('note')) return;   // 上面盖着「网络不可用」这类提示：先收提示
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (d && !busy) { e.preventDefault(); e.stopPropagation(); slide((aim < 0 ? at : aim) + d); return; }

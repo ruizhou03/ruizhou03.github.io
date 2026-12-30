@@ -173,7 +173,7 @@
       const t = setTimeout(off, 1500);
       m.addEventListener('click', () => { clearTimeout(t); off(); });
     };
-    if (window.GZFlow) window.GZFlow.add({ id: 'swok', tier: 'who', ord: -1, show }); else setTimeout(show, 1200);
+    window.GZFlow.add({ id: 'swok', tier: 'who', ord: -1, show });
   }
   // 上一次点了切换 / 退出、正赶上页面刷新（gongzhu-acct-pv.js 的 want）：接着替他做完
   function resume() {

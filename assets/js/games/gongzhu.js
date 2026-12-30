@@ -4,11 +4,12 @@
  *
  * 各处注释里「?gzxxx=b（日期，预览）」「?gzxxx=0 回旧」说的是当时上线用的开关：2026-12-30 起一百多个都已撤掉，
  * 只留用户最后定下的那一套，注释留着是为了知道当初为什么这么做。要退回旧样子用版本号 / 提交记录，不要再给每个功能留一份旧代码。
- * 还认的只剩 gzacct / gzteam / gzflow / gzrot 这类整块开关和本机调试用的（gzauto / fxdemo / gztut…）。 */
+ * 还认的只剩 gzacct / gzteam / gzrot 这类整块开关和本机调试用的（gzauto / fxdemo / gztut…）。 */
 (() => {
   'use strict';
 
   const R = window.GongzhuRules;
+  const FLOW = window.GZFlow;   // 屏幕上现在开着什么、自己跳出来的弹窗谁先谁后（gongzhu-flow.js）
   const AI = window.GongzhuAI;
   const HL = window.GongzhuHlog || null;
   // 匿名运营数据（gongzhu-track.js，2026-12-10）：主页点了什么、教程走到第几段、开盘 / 打完一盘
@@ -3576,7 +3577,7 @@
     if (first && !(d.classList.contains('is-settle') && panelOn())) first.focus({ preventScroll: true });   // 结算页垫在「我的」/ 商店底下弹出来：别抢焦点，免得回车按到「下一局」
   }
   /* 「我的」/ 商店 / 战绩 / 勋章这些盖住整页的面板（各自挂在 body 上，不走 openDialog） */
-  function panelOn() { return [...document.querySelectorAll('body > .gzmp, body > .gzmp-mask, body > .gzmd-up, body > .gzs, body > .gzsh-vpop, body > .gzfb, #sa-overlay.open')].some((x) => !x.hidden && x.getClientRects().length); }
+  const panelOn = () => FLOW.over();   // 牌桌外面盖着整页 / 弹窗（都有哪些见 gongzhu-flow.js 的总表）
   // 整页面板开着：单机的钟（明牌 15 秒）停住，关掉再走（2026-12-22 边界排查：以前只有弹窗和菜单才停）
   new MutationObserver(() => {
     if (clock.seat < 0 || !match || match.online) return;
@@ -7025,7 +7026,7 @@
   let noticeEl = null;
   const NOTICE_SKY = { net: 'dim', mute: 'dim', coin: 'dim', reset: 'dim' };   // 没成、不够的天阴着，其余平常
   // 别的弹窗（确认框、账号 / 登录、「我的」里的卡、会员提醒、解锁勋章）正开着就等它关了再弹，不叠
-  const noticeBusy = () => (noticeEl && !noticeEl.hidden) || (subMask && !subMask.hidden) || !!document.querySelector('.gzac-m, .gzmp-mask:not([hidden]), .gzsh-vpop, .gzmd-up, #sa-overlay.open');
+  const noticeBusy = () => FLOW.on('note sub card vip medal login');
   function notice(text) {
     let n = typeof text === 'object' ? text : null;   // 别的模块（window.GZ_NOTICE）直接给 { kind, title, note, self }
     for (const [re, kind, title, note, self] of n ? [] : NOTICES) {
@@ -9681,7 +9682,7 @@
     if (coverUi) coverUi.show();
     peekHome();
     if (msg) toast(msg);
-    if (expAskDue) { if (window.GZFlow) window.GZFlow.add({ id: 'expose', tier: 'tip', when: () => expAskDue && coverOn, show: askExpose }); else setTimeout(askExpose, 500); }
+    if (expAskDue) { FLOW.add({ id: 'expose', tier: 'tip', when: () => expAskDue && coverOn, show: askExpose }); }
   }
   /* ?gzexp=b：不明牌打完一局、回到主页面 → 问一次「试试明牌？」（每台设备只问一次）。画：四张能明的牌明出来的样子摊成扇形。
    * 「学习教程」进明牌教程（学完开局单上的明牌自动打开）；「以后再说」就算了，想开自己去开局单上点 */

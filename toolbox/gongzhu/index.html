@@ -512,8 +512,8 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
 <!-- 猪改成和羊一样的扁平 2D（2026-12-24 用户说全部上线：默认加载，?gzpp=0 回旧，只管当前标签页）：弹窗、♠Q、送猪、进度条都用它；要排在 gongzhu-pig.js 后面，没加载到时各处自动用旧图 -->
 <script>(function () { var off = /[?&]gzpp=0/.test(location.search); try { if (/[?&]gzpp=/.test(location.search)) sessionStorage.setItem('gzpp.pv', off ? '0' : ''); off = sessionStorage.getItem('gzpp.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-pig2.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
 <script>gzAgain();</script>
-<!-- 弹窗排队（2026-12-22 用户说上线：默认加载，?gzflow=0 回旧，只管当前标签页）：自己跳出来的弹窗统一排先后，要排在账号脚本前面；没加载到时各处照旧 -->
-<script>(function () { var off = /[?&]gzflow=0/.test(location.search); try { if (/[?&]gzflow=/.test(location.search)) sessionStorage.setItem('gzflow.pv', off ? '0' : ''); off = sessionStorage.getItem('gzflow.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-flow.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
+<!-- 屏幕上现在开着什么（一张总表）+ 自己跳出来的弹窗排先后：要排在账号脚本前面 -->
+<script>document.write('<script src="/assets/js/games/gongzhu-flow.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <script>gzAgain();</script>
 <!-- 存档跟着账号走（2026-12-17 用户说上线：默认开，?gzacct=0 关；用户：玩得好好的不能突然变成新号）：全站登录（auth.js + 登录弹层 auth.html）和存档备份 gongzhu-acct-pv.js。
      ?gzacct=0 时整段不加载（template 里的东西浏览器不跑）；要排在游戏代码前面，昵称得在 gongzhu.js 读之前摆好 -->
@@ -531,6 +531,8 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
      · 线上（?gzfast=0 除外）：改下一份合并压缩版（下面 text/gz-min 那个，scripts/build-gongzhu-min.mjs 照这份清单生成，
        _data/gongzhu_min.json 记着它是照哪份清单做的；清单变了没重新生成就不用它）；?gzmin=1 本机也强制用压缩版（自测）。
      改了这里的清单或任何一个文件，都要跑 node scripts/build-gongzhu-min.mjs（Pages build check 会核对） -->
+<!-- 总表和排队：上面单独加载过一份（账号脚本先要用）。这里再带一份，只在那份断了没下来时顶上，后面的代码就都能放心用它 -->
+<script type="text/gz-src" src="/assets/js/games/gongzhu-flow.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-tap.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-icons.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-chest.js?v={{ site.time | date: '%s' }}"></script>

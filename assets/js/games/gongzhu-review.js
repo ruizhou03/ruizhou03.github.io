@@ -455,7 +455,7 @@
     rd.addEventListener('pointermove', (e) => { if (S.drag) pick(e); });
     ['pointerup', 'pointercancel'].forEach((k) => rd.addEventListener(k, () => { S.drag = false; }));
     S.key = (e) => {
-      if (document.querySelector('.gz-notice:not([hidden]), .gzfb')) return;   // 上面盖着提示（如「暂时无法复盘」）：先收提示，别隔着它关复盘 / 进下一局（2026-12-26 刁钻测试第十四轮）
+      if (root.GZFlow.on('note report')) return;   // 上面盖着提示（如「暂时无法复盘」）：先收提示，别隔着它关复盘 / 进下一局（2026-12-26 刁钻测试第十四轮）
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
       // 回车 / 空格 = 底下那颗大键（以前按了没反应；2026-12-26 刁钻测试第十一轮）。按住不放只算一下
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('.gzrv button'))) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go.click(); }

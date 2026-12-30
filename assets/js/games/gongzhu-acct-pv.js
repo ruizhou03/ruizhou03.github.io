@@ -538,7 +538,7 @@
   const away = () => LINK && (!!root.GZ_JOINING || !atHome());
   let homeQ = [];
   const onHome = (fn) => { if (!homeQ.includes(fn)) homeQ.push(fn); };
-  /* 自己跳出来的弹窗都交给 gongzhu-flow.js 排队（先后表在那边）；?gzflow=0 或没加载到时照旧各弹各的 */
+  /* 自己跳出来的弹窗都交给 gongzhu-flow.js 排队（先后表在那边）；没加载到时照旧各弹各的 */
   const FL = root.GZFlow;
   const calm = () => atHome() && !(FL && (FL.dialog() || FL.waiting().some((x) => /^(got|name|choose)/.test(x))));   // 要刷新页面的事：别把正开着的弹窗冲掉
   let waitHome = false, syncT = 0, pendReset = false;
@@ -2220,7 +2220,7 @@
      * 切回页面时：本机改的都存上了、离打开 / 上次问过满 60 秒 → 悄悄问一下服务器，版本真变了，等人停在主页面、什么都没开着，才走平常的对账（换上、刷新一次）。
      * 没问到就算了，不重试、不标「没同步」；本机还有没存上的也不做，等下次切回来 */
     let askedAt = Date.now();
-    const open1 = (but) => [...document.querySelectorAll('.gzmp, .gzmp-mask, .gzac-m, .gzsh-cf, .gzsh-rn, .gzc-sheet, .gzmd-up, .gz-dialog-mask, [role="dialog"], [role="alertdialog"], [aria-modal="true"], #sa-overlay.open')].some((e) => e !== but && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    const open1 = (but) => root.GZFlow.any(but);   // 弹窗、整页都算
     const clean = () => { const m = meta(); return !document.hidden && !frozen && !choosing && !loggingOut && !getting && !state.busy && !state.err && !firstDirty && !waitHome && m.owner === owner() && !m.reset && hashOf(snapshot()) === m.hash; };
     const idle = () => { const q = newer && newer.real && atHome() && soloSheet(); return (q ? !open1(q) : calm() && !open1()) && clean(); };   // 刚点开「单机」、还没开始，那边又真打过牌：也换，换完替他再打开
     let reT = 0, tried = [], newer = null;   // newer：问到服务器有更新的一份，等人回到主页面再换；real = 猪币、盘数动过，不只是改了设置

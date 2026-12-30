@@ -744,7 +744,7 @@
     const o = nb(), force = !expForced && /[?&]gzid=[^&]*,exp/.test(q);
     if (o.live || (N5() && N5().live()) || (o.exp && !force) || document.querySelector('.gzid-exp')) return;
     if (!o.newb && !force) return;   // 上线前的老玩家没当过新手，不弹「已结束」
-    if (document.querySelector('.gzmp-mask, .gzac-m, .gzsh-cf, #sa-overlay.open')) return;   // 别的弹窗开着：等下次打开「我的」再弹
+    if (root.GZFlow.on('card buy login')) return;   // 别的弹窗开着：等下次打开「我的」再弹
     if (!document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]')) return;   // 只在打开「我的」时弹（2026-12-17 用户），一进游戏不弹
     const left = ITEMS().filter((x) => !x.done);
     if (!left.length) return;

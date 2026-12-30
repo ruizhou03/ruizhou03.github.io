@@ -1628,19 +1628,7 @@
       document.body.appendChild(m);
       requestAnimationFrame(() => m.classList.add('is-on'));
     }
-    if (window.GZFlow) window.GZFlow.add({ id: 'vip', tier: 'vip', when: () => !!vpopKind(), show: () => vpop(vpopKind()) });   // 排队出（gongzhu-flow.js），不再自己盯着
-    else {
-      let tries = 0;
-      const tick = () => {
-        if (++tries > 40) return;
-        const foot = document.querySelector('.gz-cover-foot[data-cover-step="main"]');
-        const home = foot && foot.getClientRects().length && getComputedStyle(foot).visibility !== 'hidden';
-        const busy = Array.from(document.querySelectorAll('.gzsh-cf, .gzsh-rn, .gzmp.is-on, .gzme-low, .gzad, [role="dialog"], [aria-modal="true"]')).some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
-        if (!home || busy) { setTimeout(tick, 1500); return; }
-        const k = vpopKind(); if (k) vpop(k);
-      };
-      setTimeout(tick, 1500);
-    }
+    window.GZFlow.add({ id: 'vip', tier: 'vip', when: () => !!vpopKind(), show: () => vpop(vpopKind()) });   // 排队出（gongzhu-flow.js），不自己盯着
     root.__gzShop = { openShop, openVc, d, save, applyLooks, match: api.match, vpop };
     if (EMX) {   // 牌桌上的互动面板问这里：有没有、多少钱、当场买
       const price = (id) => costOf(CAT.emo.find((x) => x[0] === id)[2]);

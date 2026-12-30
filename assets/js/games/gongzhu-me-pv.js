@@ -1037,7 +1037,7 @@
       raw: () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } },
       // 不是自己飞金币的进出（绑邮箱发的、别的模块扣的）：余额数字也要跟上。金币在飞、弹窗开着、在商店里时先不动，免得抢了动画
       settle: () => {
-        if (!panel || flights.size || document.querySelector('.gzmp-mask, .gzsh-shop')) return;
+        if (!panel || flights.size || root.GZFlow.on('card') || document.querySelector('.gzsh-shop')) return;
         const v = fmt(read().coins);
         panel.querySelectorAll('[data-coins]').forEach((n) => { if (n.textContent !== v) n.textContent = v; });
       },
@@ -1278,7 +1278,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !panel) return;
       const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-      if (!h || h.closest('.gzmp') !== panel || panel.querySelector('.gzmp-mask, .gz-notice')) return;
+      if (!h || h.closest('.gzmp') !== panel || root.GZFlow.on('card note', { in: panel })) return;
       e.stopPropagation();
       if (pop) hidePop(); else panel.querySelector('.gzmp-x').click();
     }, true);
