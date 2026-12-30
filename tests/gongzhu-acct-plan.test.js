@@ -119,3 +119,13 @@ test('往服务器存：只有「退出账号后从新游客开始」硬盖，�
   const hard = src.split('\n').filter((l) => /force: true/.test(l));
   assert.equal(hard.length, 3); hard.forEach((l) => assert.ok(/reset \? \{ force: true, reset: true \}/.test(l) || /X-Device-Id': sd/.test(l), '硬盖了：' + l.trim().slice(0, 80)));   // sd：登录掉了另存的那份，只有这台设备会写
 });
+
+test('去拿没登录时的那份：没有 / 服务器明确说不行 = 没有；没连上、服务器忙 = 过会儿再来，两样不能混', async () => {
+  let back = null, asked = 0;
+  const f = new Function('post', 'ls', 'URL', cut('  const DID = ', '  async function flushGuest') + cut('  async function guestSave(id)', '  // 退出账号的最后一步') + '; return guestSave;')(async () => { asked++; if (back === 'net') throw new TypeError('net'); return back; }, { get: () => null }, 'x');
+  const at = async (r, d = 'd-abc123') => { back = r; const x = await f(d); return x === undefined ? '再来' : x === null ? '没有' : x.rev; };
+  assert.equal(await at({ s: 200, j: { save: { rev: 3, data: {} } } }), 3);
+  assert.equal(await at({ s: 200, j: {} }), '没有'); assert.equal(await at({ s: 400, j: {} }), '没有');   // 原来当成没连上：账号那份一直等着，一次也不往上存（2026-12-30）
+  for (const r of ['net', { s: 500, j: {} }, { s: 503, j: {} }, { s: 429, j: {} }]) assert.equal(await at(r), '再来');
+  asked = 0; assert.equal(await at({ s: 200, j: {} }, 'dev-电脑'), '没有'); assert.equal(await at({ s: 200, j: {} }, 'a_zhang'), '没有'); assert.equal(asked, 0);
+});

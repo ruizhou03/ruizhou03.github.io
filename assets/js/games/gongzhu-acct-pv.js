@@ -557,18 +557,21 @@
   const keepCopy = async (data) => { if (fresh(data)) return; try { const b = await packed(data); await Promise.race([api('keep', b), new Promise((r) => setTimeout(r, 5000))]); } catch (_) { /* */ } };
   /* 游客没存完的改动存到他自己名下（登录那一刻、换走之前）。服务器上那份别处又打过（同一个游客号，微信和浏览器各开着；存档被清空过）→ 两份合好再存。
    * 原来是硬盖上去的，那边打的几盘只剩服务器快照里有（2026-12-30 摆局面查出）。返回 { ok, more } more：服务器上还有本机没有的；没连上 → null */
+  const DID = /^(?!a_)[\w.:-]{4,80}$/;   // 没登录时的设备号。写成别的样子的，服务器不认
+  const nope = (s) => s >= 400 && s < 500 && ![408, 409, 429].includes(s);   // 服务器明确说不行：再试也一样，别当成没连上一直等
   async function flushGuest(d, m, data, reset) {   // reset：服务器上那份已经并进账号了，从这份重新开始
+    if (!DID.test(d)) return { ok: false };
     const put = async (base, x) => {
       const b = await packed(x);
-      return root.GZAsk(8000, (signal) => fetch(URL + '?action=put', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': d }, body: JSON.stringify(Object.assign({ base }, b, reset ? { force: true, reset: true } : {})), signal }).then((r) => r.json()));
+      return root.GZAsk(8000, (signal) => fetch(URL + '?action=put', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': d }, body: JSON.stringify(Object.assign({ base }, b, reset ? { force: true, reset: true } : {})), signal }).then(async (r) => Object.assign({ s: r.status }, await r.json())));
     };
     try {
       let r = await put(m.rev || 0, data);
-      if (!r || r.ok || !r.save || !r.save.data) return r && r.ok ? { ok: true } : null;
+      if (!r || r.ok || !r.save || !r.save.data) return r && (r.ok || nope(r.s)) ? { ok: !!r.ok } : null;
       const had = covers(data, r.save.data), all = had ? data : bothOf(data, r.save.data, m.lk, 1);
       if (!all) return { ok: false, more: true };
       r = await put(r.save.rev, all);
-      return r && r.ok ? { ok: true, more: !had } : null;
+      return r && (r.ok || nope(r.s)) ? { ok: !!r.ok, more: !had } : null;
     } catch (_) { return null; }
   }
   // 在主页面（没在打牌）。认不出主页面时当作在
@@ -2057,9 +2060,9 @@
   // 服务器上这台设备没登录时的那份；没有 = null，没连上 = undefined
   async function guestSave(id) {
     const d = id || ls.get('gs.did.anon.v1') || '';
-    if (!d || d.startsWith('a_')) return null;
+    if (!DID.test(d)) return null;
     const r = await Promise.race([post(URL + '?action=get', {}, { 'X-Device-Id': d }), new Promise((x) => setTimeout(x, 8000))]).catch(() => null), sv = r && r.s === 200 && r.j.owner !== 'account' && r.j.save;
-    return sv && sv.data ? { o: 'd:' + d, rev: sv.rev, data: sv.data, moved: r.j.moved } : r && r.s === 200 ? null : undefined;
+    return sv && sv.data ? { o: 'd:' + d, rev: sv.rev, data: sv.data, moved: r.j.moved } : r && (r.s === 200 || nope(r.s)) ? null : undefined;
   }
   // 退出账号的最后一步：没登录的那份直接摆上（写不全就不摆，刷新后照旧自己去拉）
   function putGuest(g) {
@@ -2330,7 +2333,7 @@
     // 换回登录前的设备号；没有就给这台设备起一个新的（只影响备份用的设备号，本机进度不动）
     if (!user() && did().startsWith('a_')) {
       const anon = ls.get('gs.did.anon.v1');
-      ls.set('gs.did.v1', anon && !anon.startsWith('a_') && /^[\w.:-]{4,80}$/.test(anon) ? anon : 'gz-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+      ls.set('gs.did.v1', anon && DID.test(anon) ? anon : 'gz-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
     }
     // 链接 / cookie 里带着票（只有开了预览的那边才会发票）→ 这边也算开了预览，接上
     let handed = false;
