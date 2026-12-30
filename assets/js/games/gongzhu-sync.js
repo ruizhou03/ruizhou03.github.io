@@ -158,5 +158,47 @@
     return { is: 'play', mine: r.turn === 0 && gv.legal.length > 0 && !hold, hold, clock: clock(r.turn, gv.turnSec * 1000) };
   }
 
-  return { arrive, route, farBehind, STEP_MS, HIDDEN, mirror, ensureCard, same, roundKey, remainMs, rest };
+  /* ───── 四、我点的那一下没成：怎么办 ───── */
+
+  /* 因为牌局已经往前走了才被拒的操作（点的那一下，服务器那边这一局 / 这次表态已经过去了；或者重发时第一次其实已经送到）：
+   * 不是玩家的错、也没有要他做的事，不提示，照新状态重画就好 */
+  const STALE = new Set(['stale', 'not_playing', 'not_expose', 'already_decided', 'nothing_to_expose', 'bad_cards', 'not_your_turn', 'illegal_card', 'paused', 'not_round_end', 'no_vote', 'not_voter',
+    'vote_pending', 'nothing_to_change', 'end_fixed_by_rules', 'match_not_over', 'no_game', 'no_ai_there', 'no_player_there', 'not_spectator']);
+  /* 房间真没了 / 我的凭证不认了：只认服务器明说的这三种（2026-12-22 边界排查）。以前凡是 401 / 404 都算，
+   * 路由器登录页、代理、服务器正在部署时回的 404 也会把人请出房间、把记着的房间忘掉 */
+  const gone = (e) => !!e && (e.error === 'room_not_found' || e.error === 'bad_token' || e.error === 'no_token');
+  /* 同一个账号在别的设备上进了这个房间：座位跟着过去，这台退出来，问要不要接着在这台打（2026-12-26 用户定）。
+   * 房间还在，只是这张凭证不认了：按房号再进一次就又接回来，那台退出 */
+  const movedAway = (e) => !!e && e.error === 'moved';
+
+  /* 重发之前再看一眼（2026-12-22 边界排查）：牌局已经走到下一步了，就别把这一下送到后面那一步头上（比如上一局的「准备」算成再下一局的） */
+  const STAGED = new Set(['play', 'expose', 'ready', 'propose', 'vote', 'end_match', 'rematch', 'again', 'start']);
+  const stageOf = (o) => { const st = o.st, g = st && st.phase !== 'lobby' && st.game; return g ? roundKey(g) + ':' + g.phase : 'lobby'; };
+  const passed = (o, action, body, stage) => STAGED.has(action) && (stageOf(o) !== stage ||
+    (action === 'play' && !!o.st.game.round && !o.st.game.round.hand.includes(body.card)));
+
+  /* 没成的都归到这几种。e = 服务器的拒绝（error）或没送到，e.again = 重发过；scr = { net 算不算网络问题, naming 正开着改名弹窗 }
+   *   done    其实送到了、只是第一次的回音丢了（重发的那次说「提议已经在表决了」「已经开局了」）：当成功
+   *   moved   座位跟着账号去别的设备了
+   *   field   撞名：写在改名弹窗里，不换掉那张弹窗
+   *   ask     服务器说我不在座、我这边还显示坐着：掉线时座位让出去了，屏幕还是旧的。别说「坐下才能打」，拿一份新的房间，由它来说（2026-12-26 刁钻测试）
+   *   gone    房间没了：退回主页面
+   *   late    这一步牌局已经走过去了：重发的那次多半第一次已经送到，后面的事件照常会来，不用整桌重画（2026-12-22 边界排查：以前会把正放着的动画掐掉）
+   *   undo    真没成：改回点之前的样子
+   * say = 跟玩家说什么：net 盖「正在重新连接」（下一次对时通了自己收，不弹要点掉的窗）/ why 说服务器的理由 / full 座位已满 / 没有 = 不说 */
+  function refused(o, action, body, e, scr) {
+    const err = e.error, g = o.st && o.st.game;
+    if (action === 'propose' && err === 'vote_pending' && (e.again || (g && g.vote && g.vote.by === o.mySeat))) return { is: 'done' };
+    if (action === 'start' && err === 'room_in_progress' && e.again) return { is: 'done' };
+    if (movedAway(e)) return { is: 'moved' };
+    if (action === 'profile' && err === 'nick_taken_in_room' && scr.naming) return { is: 'field' };
+    if (err === 'not_in_room' && o.st && !o.st.spectator) return { is: 'ask' };
+    if (gone(e)) return { is: 'gone' };
+    const auto = action === 'profile' && !!body && body.nick === undefined && body.avatar === undefined;   // 自动报会员档位（vt）不是玩家点的，没成也不说
+    const say = auto ? '' : scr.net ? 'net' : e.again || STALE.has(err) ? '' : action === 'sit' && err === 'room_full' ? 'full' : 'why';   // 他已经在这间房里观战了，不能说「请换一个房间」
+    const late = STALE.has(err) && err !== 'paused' && (e.again || action === 'auto' || action === 'ready');
+    return { is: late ? 'late' : 'undo', say };
+  }
+
+  return { arrive, route, farBehind, STEP_MS, HIDDEN, mirror, ensureCard, same, roundKey, remainMs, rest, STALE, gone, movedAway, stageOf, passed, refused };
 });

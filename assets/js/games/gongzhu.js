@@ -7522,18 +7522,10 @@
       try { if (online && online.inGame && online.st && online.st.game) resync(); } catch (_) { /* 等下一份状态 */ }
     }
   }
-  /* 因为牌局已经往前走了才被拒的操作（点的那一下，服务器那边这一局 / 这次表态已经过去了；或者重发时第一次其实已经送到）：
-   * 不是玩家的错、也没有要他做的事，不提示，照新状态重画就好 */
-  const STALE = new Set(['stale', 'not_playing', 'not_expose', 'already_decided', 'nothing_to_expose', 'bad_cards', 'not_your_turn', 'illegal_card', 'paused', 'not_round_end', 'no_vote', 'not_voter',
-    'vote_pending', 'nothing_to_change', 'end_fixed_by_rules', 'match_not_over', 'no_game', 'no_ai_there', 'no_player_there', 'not_spectator']);
+  const STALE = SYNC.STALE;
   // 没送到（断网、服务器正在重启）：隔 0.6 / 1.2 / 2.4 秒自动再发，前后最多 15 秒。出牌 / 明牌只在这一步的时限里重发，免得过了点才送到、算到下一手头上
   const netErr = (e) => NET.isNet(e);
-  /* 房间真没了 / 我的凭证不认了：只认服务器明说的这三种（2026-12-22 边界排查）。以前凡是 401 / 404 都算，
-   * 路由器登录页、代理、服务器正在部署时回的 404 也会把人请出房间、把记着的房间忘掉 */
-  const roomGone = (e) => !!e && (e.error === 'room_not_found' || e.error === 'bad_token' || e.error === 'no_token');
-  /* 同一个账号在别的设备上进了这个房间：座位跟着过去，这台退出来，问要不要接着在这台打（2026-12-26 用户定）。
-   * 房间还在，只是这张凭证不认了：按房号再进一次就又接回来，那台退出 */
-  const movedAway = (e) => !!e && e.error === 'moved';
+  const roomGone = SYNC.gone, movedAway = SYNC.movedAway;
   function tellMoved() {
     const my = online;
     if (!my) return;
@@ -7548,13 +7540,8 @@
     notice({ kind: 'leave', title: '已在其他设备进入房间', off: () => noteMoved(null),
       go: ['在这里继续', () => { noteMoved(m); joinByCode(m.code, m.mode).catch((e) => toast(NET.message(e))).finally(() => noteMoved(null)); }] });
   }
-  /* 重发之前再看一眼（2026-12-22 边界排查）：牌局已经走到下一步了，就别把这一下送到后面那一步头上（比如上一局的「准备」算成再下一局的） */
-  const STAGED = new Set(['play', 'expose', 'ready', 'propose', 'vote', 'end_match', 'rematch', 'again', 'start']);
-  const stageOf = (my) => { const st = my.st, g = st && st.phase !== 'lobby' && st.game; return g ? g.matchNo + ':' + g.roundNo + ':' + g.phase : 'lobby'; };
-  const movedOn = (my, action, body, stage) => STAGED.has(action) && (stageOf(my) !== stage ||
-    (action === 'play' && !!my.st.game.round && !my.st.game.round.hand.includes(body.card)));
   async function actRetry(my, action, body) {
-    const t0 = performance.now(), g = my.st && my.st.game, stage = stageOf(my);
+    const t0 = performance.now(), g = my.st && my.st.game, stage = SYNC.stageOf(my);
     const until = (action === 'play' || action === 'expose') && g && g.deadline ? g.deadline : Infinity;
     for (let i = 0; ; i++) {
       try { return await NET.act(my.code, my.token, action, body); } catch (e) {
@@ -7563,7 +7550,7 @@
         if (online !== my || performance.now() - t0 + wait > 15000 || Date.now() + my.skew + wait > until) throw e;
         await new Promise((r) => setTimeout(r, wait));
         if (online !== my) throw e;
-        if (movedOn(my, action, body, stage)) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
+        if (SYNC.passed(my, action, body, stage)) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
       }
     }
   }
@@ -7582,39 +7569,30 @@
       return res;
     } catch (e) {
       if (online !== my) return null;
-      // 重发的那次说「提议已经在表决了」「已经开局了」= 第一次其实送到了、只是回音丢了：算成了
-      const g0 = my.st && my.st.game;
-      if ((action === 'propose' && e.error === 'vote_pending' && (e.again || (g0 && g0.vote && g0.vote.by === my.mySeat))) || (action === 'start' && e.error === 'room_in_progress' && e.again)) return {};
-      // 重发了还没送到：盖「正在重新连接」（下一次对时通了自己收），不弹要点掉的窗；自动报会员档位（vt）不是玩家点的，没成也不说
-      const auto = action === 'profile' && body && body.nick === undefined && body.avatar === undefined;
-      if (movedAway(e)) { tellMoved(); return null; }
-      if (action === 'profile' && e.error === 'nick_taken_in_room' && dlgIs('is-nm2')) { if (onFail) onFail(e); return null; }   // 撞名：写在改名弹窗里，不换掉那张弹窗
-      /* 我这边还显示坐着，服务器说我不在座：掉线时座位让出去了，屏幕还是旧的。别说「坐下才能打」，拿一份新的房间，由它来说（2026-12-26 刁钻测试） */
-      if (e.error === 'not_in_room' && my.st && !my.st.spectator) {
-        if (onFail) onFail(e);
-        NET.state(my.code, my.token, 0).then((r) => { if (online === my && r && r.state) showState(r.state); }).catch(() => {});
-        return null;
-      }
-      if (netErr(e)) { if (!auto) netCard(true); }
-      else if (!(auto || e.again || STALE.has(e.error) || roomGone(e))) toast(action === 'sit' && e.error === 'room_full' ? '座位已满' : NET.message(e));   // 他已经在这间房里观战了，不能说「请换一个房间」
-      if (roomGone(e)) { leaveOnline('房间已经解散了'); return null; }
+      const no = SYNC.refused(my, action, body, e, { net: netErr(e), naming: dlgIs('is-nm2') });   // 没成的都归到这几种，见 gongzhu-sync.js
+      if (no.is === 'done') return {};
+      if (no.is === 'moved') { tellMoved(); return null; }
+      if (no.say === 'net') netCard(true); else if (no.say) toast(no.say === 'full' ? '座位已满' : NET.message(e));
+      if (no.is === 'gone') { leaveOnline('房间已经解散了'); return null; }
       if (onFail) onFail(e);
-      /* 重发的那次才说「这一步已经过去了」：第一次多半已经送到，后面的事件照常会来，不用整桌重画（2026-12-22 边界排查：以前会把正放着的动画掐掉）。
-       * 出牌怕万一真没收：等 2.5 秒那条出牌还没来，再按快照重画 */
-      if ((e.again || action === 'auto' || action === 'ready') && e.error !== 'paused' && STALE.has(e.error)) {
+      if (no.is === 'ask') NET.state(my.code, my.token, 0).then((r) => { if (online === my && r && r.state) showState(r.state); }).catch(() => {});
+      if (no.is === 'late') {   // 出牌怕万一真没收：等 2.5 秒那条出牌还没来，再按快照重画
         const c = my.pending;
         if (c >= 0) setTimeout(() => { if (online === my && my.pending === c && my.st && my.st.game) resync(); }, 2500);
-        return null;
       }
-      if (my.pending >= 0) my.pending = -1;
-      if (action === 'expose') { my.exposeSent = null; ov.held = []; exMine(false); }   // 没送到：让我重新表态
-      const g = my.inGame && my.st ? my.st.game : null;
-      if (g && settledHere(g)) {   // 正停在两局之间 / 盘终：桌上没有要改回来的，别把看着的那一页关掉重开（2026-12-22 边界排查）
-        my.readySent = !!(g.ready && g.ready[my.mySeat]);
-        updateSettleWaiting();
-      } else if (g) resync();
+      if (no.is === 'undo') undoAct(my, action);
       return null;
     }
+  }
+  // 真没成：改回点之前的样子
+  function undoAct(my, action) {
+    my.pending = -1;
+    if (action === 'expose') { my.exposeSent = null; ov.held = []; exMine(false); }   // 让我重新表态
+    const g = my.inGame && my.st ? my.st.game : null;
+    if (g && settledHere(g)) {   // 正停在两局之间 / 盘终：桌上没有要改回来的，别把看着的那一页关掉重开（2026-12-22 边界排查）
+      my.readySent = !!(g.ready && g.ready[my.mySeat]);
+      updateSettleWaiting();
+    } else if (g) resync();
   }
 
   // 桌上已经和服务器一样停在同一局的局终 / 盘终了
@@ -8078,10 +8056,10 @@
   function holdReady() { if (canPropose() && online.readySent && canUnready()) setReady(false); }
   /* 两局之间我自己的动作（准备 / 取消准备 / 开关复盘）一个一个送：连着点几下时后面的不会先到。轮到时牌局已经走到下一步了就不送 */
   function seatAct(action, body, onFail) {
-    const my = online, stage = stageOf(my);
+    const my = online, stage = SYNC.stageOf(my);
     my.seatBusy = (my.seatBusy || 0) + 1;
     const done = () => { my.seatBusy--; };
-    my.seatQ = (my.seatQ || Promise.resolve()).then(() => (online === my && stageOf(my) === stage ? onlineAct(action, body, onFail) : null));
+    my.seatQ = (my.seatQ || Promise.resolve()).then(() => (online === my && SYNC.stageOf(my) === stage ? onlineAct(action, body, onFail) : null));
     my.seatQ.then(done, done);
   }
   /* 打开 / 关上复盘告诉服务器：看着的时候算没准备，看完自己再点。没送到的、刷新页面丢了的，下次来新状态时再对一次（见 updateSettleWaiting） */

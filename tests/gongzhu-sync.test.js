@@ -126,3 +126,48 @@ test('钟剩多久', () => {
   assert.strictEqual(S.remainMs(playing(), 1), 20000, '不会比一圈还长');
   assert.strictEqual(S.remainMs(playing({}, { turnSec: 10 }), 1), 15000);
 });
+
+/* ── 我点的那一下没成 ── */
+const no = (action, error, more) => { more = more || {}; const e = Object.assign(new Error(error || 'x'), { error, again: !!more.again }); const r = S.refused(more.room || room(), action, more.body || {}, e, { net: !error, naming: !!more.naming }); return r.is + (r.say ? ':' + r.say : ''); };
+test('没成的都归到这几种', () => {
+  const rows = [
+    // 哪个动作, 服务器的理由（空 = 没送到）, 别的情况, 该怎么办
+    ['play', '', {}, 'undo:net', '没送到：盖「正在重新连接」，牌放回手里'],
+    ['play', '', { again: true }, 'undo:net', '重发了还没送到'],
+    ['play', 'not_your_turn', {}, 'undo', '头一次就说没轮到我：桌上是旧的，照新的重画，不怪玩家'],
+    ['play', 'not_your_turn', { again: true }, 'late', '重发的那次才说：第一次多半送到了，别把正放着的动画掐掉'],
+    ['play', 'paused', { again: true }, 'undo', '房主暂停了：牌一定没收，放回手里'],
+    ['expose', 'already_decided', {}, 'undo'],
+    ['expose', 'stale', { again: true }, 'late'],
+    ['ready', 'not_round_end', {}, 'late', '下一局已经开了'],
+    ['auto', 'not_playing', {}, 'late', '这一局刚打完'],
+    ['auto', 'paused', {}, 'undo'],
+    ['propose', 'vote_pending', { again: true }, 'done', '第一次送到了，回音丢了'],
+    ['propose', 'vote_pending', {}, 'undo', '别人先提了'],
+    ['propose', 'vote_pending', { room: room({ st: state({}, { vote: { by: 1 } }) }) }, 'done', '正表决的就是我提的'],
+    ['start', 'room_in_progress', { again: true }, 'done'],
+    ['start', 'room_in_progress', {}, 'undo:why'],
+    ['start', 'need_two_humans', {}, 'undo:why'],
+    ['sit', 'room_full', {}, 'undo:full'],
+    ['profile', 'nick_taken_in_room', { naming: true, body: { nick: '乙' } }, 'field'],
+    ['profile', 'nick_taken_in_room', { body: { nick: '乙' } }, 'undo:why'],
+    ['profile', 'bad_avatar', { body: { vt: 1 } }, 'undo', '自动报会员档位没成：不说'],
+    ['profile', '', { body: { vt: 1 } }, 'undo', '没送到也不说'],
+    ['play', 'not_in_room', {}, 'ask', '座位让出去了，屏幕还是旧的'],
+    ['play', 'not_in_room', { room: room({ st: state({ spectator: true }) }) }, 'undo:why'],
+    ['play', 'moved', {}, 'moved'],
+    ['play', 'room_not_found', { again: true }, 'gone'],
+    ['ready', 'bad_token', {}, 'gone'],
+  ];
+  for (const [a, err, more, want, why] of rows) assert.strictEqual(no(a, err, more), want, a + ' ' + (err || '没送到') + '：' + (why || ''));
+});
+test('重发之前再看一眼：牌局走到下一步了就不送', () => {
+  const o = room({ st: state({}, { round: table() }) }), at = S.stageOf(o), passed = (st, a, b) => S.passed(room({ st }), a, b || {}, at);
+  assert.strictEqual(at, '1:2:playing');
+  assert.strictEqual(passed(state({}, { round: table() }), 'play', { card: 5 }), false);
+  assert.strictEqual(passed(state({}, { round: table({ hand: [9] }) }), 'play', { card: 5 }), true, '这张已经出掉了');
+  assert.strictEqual(passed(state({}, { phase: 'round_end' }), 'ready'), true);
+  assert.strictEqual(passed(state({}, { roundNo: 3, round: table() }), 'play', { card: 5 }), true);
+  assert.strictEqual(passed(state({}, { roundNo: 3 }), 'profile'), false, '改名字哪一步都行');
+  assert.strictEqual(S.stageOf({ st: state({ phase: 'lobby' }) }), 'lobby');
+});
