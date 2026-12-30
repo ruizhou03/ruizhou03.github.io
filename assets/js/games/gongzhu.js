@@ -7862,7 +7862,7 @@
       renderSeats(); renderHand();
       if (now.hold) { busy = true; match.exposing = []; renderHand(); }   // 房主暂停：服务器不收，先别让我点
       if (!now.clock) stopClock();   // 我不用表态了（托管 / 在另一台设备上点过）：钟收掉，不然滴答声照响（2026-12-27 刁钻测试第三十五轮）
-      else { runClock(now); if (!now.hold) { dingMyTurn(); maybeExposeTip(); } }
+      else { netClock(now); if (!now.hold) { dingMyTurn(); maybeExposeTip(); } }
       othersExposeHint();
       return;
     }
@@ -7872,11 +7872,11 @@
     busy = !now.mine;
     renderSeats(); renderHand();
     if (!busy && playQueued()) return;
-    runClock(now);
+    netClock(now);
     if (!busy) dingMyTurn();
   }
   // 照 SYNC.rest 给的钟走。房主暂停：停在暂停那一刻（以前明牌时漏了，圈照样走完、最后五秒的滴答声一直响到继续；继续时服务器把截止时刻整体后移，按新快照重新走）
-  function runClock({ clock, hold }) { startClock(clock.seat, null, clock.left, clock.full); if (hold) holdClock(); }
+  function netClock({ clock, hold }) { startClock(clock.seat, null, clock.left, clock.full); if (hold) holdClock(); }
   const exposeKey = SYNC.roundKey;
   // 这一局明不明是不是我自己点的（复盘看明牌要用，见 match.exMe）：联机记在这个标签页里，中途刷新 / 重新同步也不丢。exMine(true / false) 记，exMine() 查
   function exMine(on, gv) {
