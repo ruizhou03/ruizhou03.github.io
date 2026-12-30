@@ -8,8 +8,7 @@
 
   // 多语言：百变小咪的页面里有 ZhamaoRules.T（App 换繁体 / 英文用）；拱猪页面没有，原样用简体
   const T = (window.ZhamaoRules && window.ZhamaoRules.T) || ((k, zh, v) => (v ? zh.replace(/\{(\w+)\}/g, (m, x) => (v[x] != null ? String(v[x]) : m)) : zh));
-  // 送羊（2026-12-22 用户同意上线，默认；?gzsheep=0 回旧版）。送猪那只猪还是最初的画法（照牌桌改长相试过，用户嫌丑），只去掉背上的礼物丝带和红蝴蝶结
-  const GZSHEEP = new URLSearchParams(location.search).get('gzsheep') !== '0';
+  // 送羊（2026-12-22 用户同意上线，默认）。送猪那只猪还是最初的画法（照牌桌改长相试过，用户嫌丑），只去掉背上的礼物丝带和红蝴蝶结
   const PROP_KEYS = ['flower', 'coffee', 'water', 'rooster', 'clap', 'pig'];
   const PROP_NAMES = { flower: '献花', coffee: '咖啡', water: '泼水', rooster: '叫醒', clap: '鼓掌', pig: '送猪' };
   const LINES = ['大家好呀', '这把我不当猪', '猪在谁手里？', '手下留情', '快点出吧，猪都睡着了', '好牌！', '又是我吃红桃……', '运气来了挡不住'];
@@ -30,7 +29,7 @@
   ];
   const TEXT_MAX = 30;
   const COOLDOWN_MS = 2500;   // 和服务器一致：同一个人 2.5 秒内只能发一次
-  /* 冷却看得懂（2026-12-22 用户选定上线，默认；?gzcd=0 回旧版）：我扔出去的动画整个播完（含落地后的余味）之前，对谁、用哪样都不能再扔——原来只锁 2.5 秒，
+  /* 冷却看得懂（2026-12-22 用户选定上线，默认）：我扔出去的动画整个播完（含落地后的余味）之前，对谁、用哪样都不能再扔——原来只锁 2.5 秒，
    * 动画有 2–5 秒，没播完就又能扔；锁着的时候点了也只是按钮轻轻一抖。现在锁到播完，点开谁的面板，道具都是灰的，颜色像钟表一样顺时针转回来，转满就能扔。
    * CD_LEN = 每样道具从扔出去到画面干净要多久（毫秒，实测），几套动画的按套数排；改了动画时长要跟着改 */
   const CD_LEN = {
@@ -118,15 +117,7 @@
       return stk('M32 13V6.5M24.5 15l-4-3.6M39.5 15l4-3.6', '#e9b949', 2.8) + stk('M9 24q-4 6-1 12M55 24q4 6 1 12', '#e9b949', 2.4) +
         r + '<g transform="translate(64 0) scale(-1 1)">' + r + '</g>';
     },
-    pig: () => GZSHEEP ? pigParts().replace(/<g class="gzp-(joy|mad)">.*?<\/g>/g, '') :
-      stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', '#e993a3', 2.6) +
-      '<rect x="17.5" y="45" width="5.5" height="10" rx="2.75" fill="#e993a3"/><rect x="25" y="46" width="5.5" height="10" rx="2.75" fill="#e993a3"/>' +
-      '<rect x="33" y="46" width="5.5" height="10" rx="2.75" fill="#e993a3"/><rect x="39.5" y="45" width="5.5" height="10" rx="2.75" fill="#e993a3"/>' +
-      ell(30, 40, 17, 12, '#f4b2bd') + '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>' +
-      pth('M37 21 38.5 11 46 18.5Z', '#e0889a') + pth('M51 20 55 11 57 21Z', '#e0889a') + circ(46, 30, 11.5, '#f4b2bd') +
-      ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
-      eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + blush(39.5, 33.5) +
-      pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c'),
+    pig: () => pigParts().replace(/<g class="gzp-(joy|mad)">.*?<\/g>/g, ''),
   };
   // 贴纸描边：整幅再画一遍，颜色全换成奶油白、描粗垫在底下；再往下垫一层淡淡的影子（别的游戏的道具也用它，见 zhamao-social.js）
   function sticker(body) {
@@ -138,7 +129,7 @@
   const ART = {};
   PROP_KEYS.forEach((k) => { ART[k] = sticker(DRAW[k]()); });
 
-  /* 扔出去时的样子（2026-12-08 用户同意上线，默认；?gzprop=0 回旧版；面板里的图标不变）：
+  /* 扔出去时的样子（2026-12-08 用户同意上线，默认；面板里的图标不变）：
    * 咖啡不带底下那层杯垫影子；水桶是正着拎的一满桶水、一滴不洒，到头顶才倒；公鸡、鼓掌飞的时候不带声音线，落到人旁边开叫 / 开拍才画上 */
   const COFFEE_SAUCER = ell(31, 52, 21, 4.6, '#e3d6c2');
   const ROOSTER_LINES = stk('M58 12.5l2.5-3.5M61 18.5h2.5M54.5 9l.6-4', '#c9a96e', 2.6);
@@ -192,7 +183,7 @@
   });
   ['egg', 'tomato', 'hammer', 'heart'].forEach((k) => { ART[k] = sticker(DRAW[k]()); });
 
-  /* ───── 送羊（2026-12-22 用户同意上线，默认；?gzsheep=0 回旧版）─────
+  /* ───── 送羊（2026-12-22 用户同意上线，默认）─────
    * 有送猪就该有送羊，两样都是最基础的，挨着放。面板还是 6 个：真人那套去掉咖啡，机器人那套去掉鼓掌。
    * 送羊两边各三套动画随机播（SHEEP3）：真人温和（蹭蹭 / 跳过头顶 / 趴头顶当毛线帽），机器人闹腾（顶飞 / 啃一口 / 踩头而过）。
    * 联机要服务器放行 sheep 才能用，部署之前联机还是旧的 6 个（SHEEP_ONLINE） */
@@ -259,30 +250,20 @@
     pth('M13 40l5-5 5 5 5-5 4 5 4-5 5 5 5-5 5 5V44c0 9-8.5 14-19 14S13 53 13 44Z', '#fbf1dc') +
     ell(21, 48, 1.4, 1.1, '#dcc59c') + ell(43, 50, 1.2, 1, '#dcc59c'));
 
-  /* 新送猪（2026-12-07 用户同意上线，默认；?gzemo=0 回旧版。用户要纯图像，不冒「哼」字）：送猪重做——猪拆成会动的几块（四条腿、尾巴、眼睛），落地后小跑过去拱两下、高兴得蹦、掉头跑开；
+  /* 新送猪（2026-12-07 用户同意上线，默认。用户要纯图像，不冒「哼」字）：送猪重做——猪拆成会动的几块（四条腿、尾巴、眼睛），落地后小跑过去拱两下、高兴得蹦、掉头跑开；
    * 挨拱的人头像上冒出一个猪鼻子 + 两只猪耳朵。贴纸白边改用 SVG 滤镜描（腿在动，旧的「整幅再画一遍」描边跟不上）。
    * 互动面板也换成从头像冒出来的对话气泡（不写「扔给 谁」）。只管拱猪；百变小咪（host.kit）不受影响 */
   const PIG_B = (() => {
-    const PK = '#f4b2bd', PD = '#e993a3', PE = '#e0889a';
-    const leg = (x, y) => '<rect x="' + x + '" y="' + y + '" width="5.5" height="10" rx="2.75" fill="' + PD + '"/>';
     return '<svg class="gzp" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><defs><filter id="gzpO" x="-25%" y="-25%" width="150%" height="150%">' +
       '<feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/><feFlood flood-color="' + CREAM + '"/><feComposite in2="d" operator="in" result="o"/>' +
       '<feOffset in="d" dy="1.8" result="sd"/><feFlood flood-color="#5a4632" flood-opacity=".22"/><feComposite in2="sd" operator="in" result="s"/>' +
       '<feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
       '<g filter="url(#gzpO)" transform="translate(32 32) scale(.86) translate(-32 -32)">' +
-      (GZSHEEP ? pigParts() : '<g class="gzp-tail">' + stk('M13.5 37c-5-1.6-3.6-7 0-5.4 2.4 1.1.4 4.4-2.6 3.2', PD, 2.6) + '</g>' +
-      '<g class="gzp-la">' + leg(17.5, 45) + leg(33, 46) + '</g><g class="gzp-lb">' + leg(25, 46) + leg(39.5, 45) + '</g>' +
-      ell(30, 40, 17, 12, PK) + '<rect x="24" y="28.2" width="6" height="23.6" fill="#c9a96e"/>' +
-      pth('M27 28c-4.5-6-11-4.5-9 0 1.2 2.5 5.5 2.4 9 0Zm0 0c4.5-6 11-4.5 9 0-1.2 2.5-5.5 2.4-9 0Z', '#b4392c') + circ(27, 28, 2.6, '#b4392c') +
-      '<g class="gzp-head">' + pth('M37 21 38.5 11 46 18.5Z', PE) + circ(46, 30, 11.5, PK) + '<g class="gzp-ear">' + pth('M51 20 55 11 57 21Z', PE) + '</g>' +
-      ell(51.5, 34, 6.2, 4.6, '#ec97a6') + ell(49.6, 34, 1.3, 2, '#a94a5e') + ell(53.4, 34, 1.3, 2, '#a94a5e') +
-      '<g class="gzp-eye">' + eye(42.5, 27.5, 2.3) + eye(51, 26.5, 2.3) + '</g>' +
-      '<g class="gzp-joy">' + stk('M40.2 28.4q2.3-3 4.6 0M48.7 27.4q2.3-3 4.6 0', INK, 1.9) + '</g>' +
-      '<g class="gzp-mad">' + stk('M39.2 22.6l6 2.4M54.4 21.2l-5.6 3.2', INK, 2.2) + '</g>' + blush(39.5, 33.5) + '</g>') + '</g></svg>';
+      pigParts() + '</g></svg>';
   })();
   /* 猪的形象统一（?gzpigs=0 回旧，gongzhu-pig.js）：同一只猪去掉深粉描边、换明暗和蹄子。渐变 id 不能重复，所以每次现画一只
    * 牌桌上扔的留着贴纸白边；弹窗里的（pigDlg）不要白边 */
-  const PIGS = (GZSHEEP && window.GongzhuPig) || null;
+  const PIGS = window.GongzhuPig || null;
   const pigFlyer = () => PIGS ? PIG_B.replace(pigParts(), () => PIGS.body(pigParts())) : PIG_B;
   const pigDlg = (mood) => PIGS ? '<svg class="gzp" viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><g transform="translate(32 32) scale(.92) translate(-32 -32)">' + PIGS.body(pigParts(), mood) + '</g></svg>' : PIG_B;
   if (PIGS) Object.defineProperty(ART, 'pig', { enumerable: true, get: () => sticker(PIGS.body(DRAW.pig())) });   // 互动面板上的图标
@@ -294,10 +275,7 @@
     return '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' + half + '<g transform="translate(64 0) scale(-1 1)">' + half + '</g>' +
       ell(32, 41, 14, 10.6, CREAM) + ell(32, 41, 11.8, 8.4, '#ea8fa2', ' stroke="#d97a90" stroke-width="2"') + ell(28, 41, 2.1, 3.3, '#8e3348') + ell(36, 41, 2.1, 3.3, '#8e3348') + '</svg>';
   })();
-  const PIG_FACE = GZSHEEP ? PIG_FACE_R : '<svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true">' +
-    '<g stroke="' + CREAM + '" stroke-width="3" stroke-linejoin="round">' + pth('M6 14 9 -3 22 6Z', '#f4b2bd') + pth('M58 14 55 -3 42 6Z', '#f4b2bd') +
-    ell(32, 41, 12, 8.6, '#f4b2bd') + '</g>' + pth('M9.5 10.5 11 1.5 18 6.5Z', '#e993a3') + pth('M54.5 10.5 53 1.5 46 6.5Z', '#e993a3') +
-    ell(28, 41, 2.3, 3.4, '#a94a5e') + ell(36, 41, 2.3, 3.4, '#a94a5e') + '</svg>';
+  const PIG_FACE = PIG_FACE_R;
   const PIG_FACE_BOT = PIG_FACE.replace(/cy="41"/g, 'cy="44.5"');   // 机器人的脸 12-25 往下挪了 3.5 格（gongzhu-avatars.js 的 low），猪鼻子跟着盖住嘴；耳朵长在头像框上，不动
 
   // 会动的羊（跑起来四条腿摆、尾巴摇、眨眼），白边和送猪一样用 SVG 滤镜描
@@ -353,20 +331,20 @@
     const KEYS = kit ? kit.keys : PROP_KEYS, NAMES = kit ? kit.names : PROP_NAMES, SAY = kit ? kit.lines : LINES;
     const REPLIES = kit ? kit.reply : REPLY, PIC = kit ? kit.art : ART;
     const prefs = readPrefs(kit && kit.prefKey);
-    const EMO_B = !kit && new URLSearchParams(location.search).get('gzemo') !== '0';   // 2026-12-07 用户同意上线，设为默认；?gzemo=0 回旧版
-    const POP_B = !kit && new URLSearchParams(location.search).get('gzpop') !== '0';   // 2026-12-08 用户同意上线（默认；?gzpop=0 回旧版）：说一句只能挑现成的话、框指着按钮
-    const PROP_B = !kit && new URLSearchParams(location.search).get('gzprop') !== '0';   // 2026-12-08 用户同意上线：扔出去时的样子（见 FLY_ART）；?gzprop=0 回旧版
-    // 机器人 / 真人两套道具（见 EMO2_SETS）。2026-12-10 用户选甲：单机、联机都默认甲；?gzemo2=0 回旧版
-    const EMO2_Q = kit ? '0' : new URLSearchParams(location.search).get('gzemo2');
+    const EMO_B = !kit;   // 2026-12-07 用户同意上线，设为默认
+    const POP_B = !kit;   // 2026-12-08 用户同意上线（默认）：说一句只能挑现成的话、框指着按钮
+    const PROP_B = !kit;   // 2026-12-08 用户同意上线：扔出去时的样子（见 FLY_ART）
+    // 机器人 / 真人两套道具（见 EMO2_SETS）。2026-12-10 用户选甲：单机、联机都默认甲
+    const EMO2_Q = kit ? '0' : null;
     const EMO2_ONLINE = true;   // 2026-12-10 服务器 zircon-urge#14 已部署：联机也用
     const SHEEP_ONLINE = true;   // 2026-12-22 服务器 zircon-urge#31 已部署（v329）：联机也用
-    const sheepSet = () => (GZSHEEP && !kit && !EMO2_Q && (SHEEP_ONLINE || (host.autoBots && host.autoBots())) ? SHEEP_SET : null);
+    const sheepSet = () => (!kit && !EMO2_Q && (SHEEP_ONLINE || (host.autoBots && host.autoBots())) ? SHEEP_SET : null);
     const emo2 = () => (EMO2_Q === '0' ? null : sheepSet() || EMO2_SETS[EMO2_Q] || ((EMO2_ONLINE || (host.autoBots && host.autoBots())) ? EMO2_SETS.a : null));
     // 机器人那套只给真正的 AI 座位（联机里托管 / 掉线的真人还是真人那套）
     const aiSeat = (l) => (host.isAi ? host.isAi(l) : host.isBot && host.isBot(l));
     const keysFor = (l) => { if (kit && kit.keysFor) return kit.keysFor(l, host); const e = emo2(); return e ? (aiSeat(l) ? e.bot : e.human) : KEYS; };
     // 几套动画随机播一套（见 EMO3_N）；联机靠服务器原样转发 v，各家播同一套
-    const EMO3 = !kit && new URLSearchParams(location.search).get('gzemo3') !== '0';   // 2026-12-17 用户同意上线，设为默认；?gzemo3=0 回旧版
+    const EMO3 = !kit;   // 2026-12-17 用户同意上线，设为默认
     const EMO3_ONLINE = true;   // 2026-12-17 服务器 zircon-urge#22 已部署：联机也用多套
     const emo3 = () => EMO3 && (EMO3_ONLINE || !!(host.autoBots && host.autoBots()));
     const emx = kit ? kit.emx || null : EMX, isEmx = (prop) => !!emx && emx.KEYS.includes(prop);
@@ -394,7 +372,7 @@
     host.root.appendChild(layer);
     let pop = null, popFor = null;
     let lastSend = -1e9;   // 冷却一律用 performance.now()：手机自动对时把时间往回拨，用 Date.now() 会一直锁到时间追上来（2026-12-26 刁钻测试第六轮）
-    const CD = kit ? !!kit.cd : new URLSearchParams(location.search).get('gzcd') !== '0';   // 见 CD_LEN
+    const CD = kit ? !!kit.cd : true;   // 见 CD_LEN
     let cdFrom = -1e9, cdUntil = -1e9;   // 道具从什么时候锁到什么时候
     let gen = 0;            // clear() 作废还在排队的回应 / 延时
     const bubbles = new Map();
@@ -450,7 +428,7 @@
       p.style.transformOrigin = side === 'up' ? tx + 'px 0' : side === 'dn' ? tx + 'px 100%' : side === 'lf' ? '0 ' + ty + 'px' : '100% ' + ty + 'px';
     }
     function cooling() { return performance.now() - lastSend < COOLDOWN_MS; }
-    /* ───── 冷却画在面板里（?gzcd=0 关）───── */
+    /* ───── 冷却画在面板里───── */
     let cdRaf = 0;
     const cdEnd = (chat) => (chat ? lastSend + CD_MIN : cdUntil);   // 说一句不等动画，只守最短间隔
     function cdStart(ev) {

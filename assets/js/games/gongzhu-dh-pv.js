@@ -197,7 +197,7 @@
       const c = await Me().code.find(t).catch(() => '');
       if (page && inp.isConnected) { inp.value = c || t.trim().slice(0, 24); say(''); }
     });
-    keyH = (e) => { if (e.key === 'Escape' && page && !page.querySelector('.gzmp-mask')) close(); };
+    keyH = (e) => { if (e.key === 'Escape' && page && !root.GZFlow.on('card', { in: page })) close(); };
     document.addEventListener('keydown', keyH);
     if (still()) { page.style.transition = 'none'; page.classList.add('is-on'); }
     else requestAnimationFrame(() => requestAnimationFrame(() => page && page.classList.add('is-on')));

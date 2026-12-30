@@ -13,16 +13,13 @@
     const inner = cover.querySelector('.gz-cover-inner');
     const esc = A.esc;
     cover.classList.add('gzc');
-    // 开局单居中对称（2026-12-07 用户提、看过预览说好看，默认；?gzsheet=0 回旧版）：左边那列小图标挪到每一组正上方，夹在两道细线中间，选项全宽居中。
+    // 开局单居中对称（2026-12-07 用户提、看过预览说好看，默认）：左边那列小图标挪到每一组正上方，夹在两道细线中间，选项全宽居中。
     // 同时机器人头像下不再挂难度小签（用户：难度已经在下面选了，多此一举），也就不再点头像单独换档——三家都跟着选的难度
-    const CENTER = new URLSearchParams(location.search).get('gzsheet') !== '0';
-    const HOME_B = new URLSearchParams(location.search).get('gzhome') !== '0';
     /* ?gzgo=a|b|c|d（2026-12-11 用户嫌「回到房间」卡右上黑圆箭头不好看，预览几种）：
      * a 不要底、一枚朱红细尖角 / b 朱红细圈 + 尖角 / c 标题后面一支金色长箭头，轻轻往右探 / d 卡片右边撕票口：虚线隔开一截，里面一枚尖角。不带参数照旧 */
     // 2026-12-11 用户挑 d、不要虚线：设为默认；?gzgo=0 回黑圆箭头，a / b / c 仍可看
-    const GZGO = (() => { const v = new URLSearchParams(location.search).get('gzgo'); return v === '0' ? '' : 'd'; })();   // 2026-12-15 落选的 a / b / c 已删
-    if (GZGO) document.documentElement.classList.add('gzgo-' + GZGO);   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
-    if (CENTER) { document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); } }
+    document.documentElement.classList.add('gzgo-d');   // 有存档：左下「继续」、「新开一盘」右缩（见 gongzhu.js HOME_B）
+    document.documentElement.classList.add('gzc-center'); if (S.botTiers) { delete S.botTiers; A.saveSettings(); }
 
     // 版式：插画 + 标题 + 进度条收进左（上）一块，按钮那些收进右（下）一块——竖屏上下、横屏左右
     // 2026-12-23 起页面里直接写好了这两块（index.html 首屏）：有就用现成的，别再搬——搬动会让标题落下来的动画重播一遍
@@ -41,11 +38,9 @@
 
     /* ───── 选项 ───── */
     // ?gzpol=b（2026-12-08 用户）：限时改成 10 秒 / 20 秒 / 不限时（同百变小咪）
-    const POL = new URLSearchParams(location.search).get('gzpol') !== '0';
     // ?gztime=b（2026-12-11 用户同意）：单机不让选思考时间，一律不限时（对着机器人没人等）；联机房间的限时不动
-    const TIME_B = new URLSearchParams(location.search).get('gztime') !== '0';   // 已默认上线，?gztime=0 回旧版
-    const SEC_OPTS = POL ? [[10, '10 秒'], [20, '20 秒'], [0, '不限时']] : [[20, '20 秒'], [30, '30 秒'], [0, '不限时']];
-    if (POL && !SEC_OPTS.some(([v]) => v === (S.turnSec | 0))) S.turnSec = 20;   // 以前选过 30 秒：归到 20 秒
+    const SEC_OPTS = [[10, '10 秒'], [20, '20 秒'], [0, '不限时']];
+    if (!SEC_OPTS.some(([v]) => v === (S.turnSec | 0))) S.turnSec = 20;   // 以前选过 30 秒：归到 20 秒
     const TIER_OPTS = A.TIER_ORDER.map((k) => [k, A.TIER_LABELS[k]]);
     const END_OPTS = A.RULE_UI.find((x) => x[0] === 'end')[2];
     const VARIANT_ROWS = A.RULE_UI.filter((x) => x[0] !== 'end');
@@ -64,8 +59,7 @@
       return '<div class="gz-seg gzc-seg' + (opts.length > 3 ? ' is-4' : '') + '" role="group">' +
         opts.map(([v, t], i) => '<button type="button" data-cvk="' + k + '" data-cvi="' + i + '" aria-pressed="' + pressed(v) + '">' + t + '</button>').join('') + '</div>';
     }
-    /* 少写字（2026-12-07 用户同意上线，默认；?gzicon=0 回旧版）：左边的「机器人 / 限时 / 终点」换成线条小图标（字留给读屏） */
-    const ICON_B = new URLSearchParams(location.search).get('gzicon') !== '0';
+    /* 少写字（2026-12-07 用户同意上线，默认）：左边的「机器人 / 限时 / 终点」换成线条小图标（字留给读屏） */
     const ROW_IC = {
       '机器人': '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13h.01M14.7 13h.01"/><path d="M3 12.5v3M21 12.5v3"/>',
       '限时': '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18.2 6.8l1.3-1.3"/>',
@@ -78,7 +72,7 @@
     const free = () => team() && !TM.paid;   // 组队关掉猪币时（?gztmc=0）：不看门槛、不写门票
     if (TM) TM.deck({ cover, sheep: A.sheep, on: team, set: (v) => { S.team = v; pend = null; A.saveSettings(); if (A.redot) A.redot(); } });   // 主页面那叠玩法牌：停在哪张就是哪种玩法
     const row = (label, html) => '<div class="gzc-row"><span class="gzc-k">' +
-      (ICON_B && ROW_IC[label] ? '<svg class="gzc-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '"><title>' + label + '</title>' + ROW_IC[label] + '</svg>' : label) +
+      (ROW_IC[label] ? '<svg class="gzc-ic" viewBox="0 0 24 24" role="img" aria-label="' + label + '"><title>' + label + '</title>' + ROW_IC[label] + '</svg>' : label) +
       '</span><div class="gzc-v">' + html + '</div></div>';
 
     /* ───── 机器人（点某个头像单独换档）─────
@@ -131,7 +125,7 @@
       }
       const f = ec.fee(S.tier, econN());
       // ?gzpol=b（2026-12-08）：前面写「门票」，免得以为这一盘一共就花这么多（每局还有输赢）
-      return { off: false, html: f ? (POL ? '<span class="gzc-tk">门票</span>' : '') + ec.coin + fmtN(f) : '' };
+      return { off: false, html: f ? '<span class="gzc-tk">门票</span>' + ec.coin + fmtN(f) : '' };
     }
     function paintStart(root) {
       const btn = (root || sheet || cover).querySelector('.gzc-start');
@@ -155,7 +149,7 @@
       const n = econN();
       return '<div class="gzc-ecend"><div class="gz-seg gzc-seg" role="group" aria-label="局数">' +
         E().ROUND_OPTS.map((x) => '<button type="button" data-ecn="' + x + '" aria-pressed="' + (x === n) + '">' + x + ' 局</button>').join('') + '</div>' +
-        // 2026-12-16 用户：单机不要「±1000 提前结束」（每局都当场结算，提前停既止不了损也没意义），固定打满局数；?gzexp=0 回旧
+        // 2026-12-16 用户：单机不要「±1000 提前结束」（每局都当场结算，提前停既止不了损也没意义），固定打满局数
         (A.expB ? '' : '<button type="button" class="gzc-early" data-ecearly aria-pressed="' + !!S.econEarly + '"><i aria-hidden="true"></i>±1000 提前结束</button>') + '</div>';
     }
     // 明牌（2026-12-16 用户）：单独一栏，图标分割线 + 「明牌 / 不明牌」两格，同房间规则弹窗
@@ -224,16 +218,6 @@
     /* ───── 存档：接着打第 N 局（四个头像 + 累计分的小条，少写字）───── */
     const saved = () => { const m = A.saved(); return m && (m.round || m.last) ? m : null; };
     const fmt = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
-    function stripHtml(m) {
-      const t = m.totals || [0, 0, 0, 0];
-      const me = A.me && A.me();   // 单机身份预览（?gzmenu=me-*）：我也换成矢量头像
-      const faces = ['<i class="gzc-av is-me">' + (me && me.face.startsWith('svg:') ? A.face(me.face.slice(4)) : '我') + '</i>'].concat((m.bots || []).map((b) => '<i class="gzc-av">' + A.face(b.avatar) + '</i>'));
-      return '<span class="gzc-strip">' + faces.map((f, i) => '<span class="gzc-pl">' + f + '<b class="' + (t[i] < 0 ? 'neg' : t[i] > 0 ? 'pos' : '') + '">' + fmt(t[i]) + '</b></span>').join('') + '</span>';
-    }
-    function resumeHtml(m) {
-      return '<button type="button" class="gzc-resume" data-cv="resume"><span class="gzc-rtx"><b>接着打</b><small>第 ' + m.roundNo + ' 局</small></span>' +
-        stripHtml(m) + '<i class="gzc-go" aria-hidden="true"></i></button>';
-    }
     function doResume() {
       const m = A.saved();
       if (!m) return;
@@ -250,7 +234,7 @@
       const b = btn.querySelector('b'), sm = btn.querySelector('small');
       const old = [b.textContent, sm ? sm.textContent : ''];
       b.textContent = '确定新开？';
-      if (sm) sm.textContent = HOME_B ? '' : '上一盘作废';
+      if (sm) sm.textContent = '';
       clearTimeout(btn._t);
       btn._t = setTimeout(() => { btn.classList.remove('is-armed'); b.textContent = old[0]; if (sm) sm.textContent = old[1]; paintStart(); }, 3000);
       return false;
@@ -292,9 +276,9 @@
       if (!lr) return '';
       const card = '<button type="button" class="gzlv-back" data-cv="backroom">' +
         '<span class="gzlv-tag"><small>房间</small><b>' + esc(lr.code) + '</b></span>' +
-        '<span class="gzlv-mid"><b>回到房间</b>' + (GZGO === 'd' ? '' : '<i class="gzlv-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + 'M9.5 6l6 6-6 6' + '"/></svg></i>') +
+        '<span class="gzlv-mid"><b>回到房间</b>' + '' +
         '<span class="gzlv-faces">' + seatsHtml().join('') + '</span></span>' +
-        (GZGO === 'd' ? '<i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>' : '') + '</button>' +
+        '<i class="gzlv-stub" aria-hidden="true"><svg viewBox="0 0 16 44"><path d="M4 5l8 17-8 17"/></svg></i>' + '</button>' +
         '<div class="gzc-or gzlv-or"><span>或</span></div>';
       // ?gzswipe=b：卡片下面垫一颗「清除」，左滑露出来
       return A.swipeB ? card.replace(/^<button/, '<div class="gzlv-swipe"><button type="button" class="gzlv-clear" data-cv="clearroom" tabindex="-1"><span>清除</span></button><button')
@@ -440,28 +424,22 @@
 
     /* ───── 单机设置单的内容 ───── */
     const soloRows = () => row('机器人', botsHtml() + (E() ? roomsHtml() : segHtml('tier'))) +
-      (TIME_B ? '' : row('限时', segHtml('sec'))) +
+      '' +
       (SR && E() ? ruleCardsHtml() : row('终点', E() ? econEndHtml() : segHtml('end')) +
       (A.expB && E() ? row('明牌', expSegHtml()) + row('红桃', heartSegHtml()) : '')) +
-      (HOME_B ? '' : '<button type="button" class="gz-cover-link gzc-more" data-cv="variants">玩法变体</button>');   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
+      '';   // ?gzhome=b：玩法变体拿掉（2026-12-07 用户）
     /* ?gzres=a|b|c（2026-12-12 用户嫌开局单左下「继续」太素，预览）：
      * a 原位置 · 小票：米白卡底 + 金色内框（同联机「回到房间」卡），两行「继续 / 第 N 局 · 共 M 局」，左边一枚朱红圆播放钮
      * b 原位置 · 头像：四家小头像叠成一排 + 「继续 · 第 N 局」
      * c 卡片：单子最上面一张「继续对局」卡（照「回到房间」卡：左红签局数、中间四家头像 + 累计分、右边尖角），
      *   下面一行不画线的小字「或新开一盘」，再往下才是新开一盘的设置；底下只剩「新开一盘」一颗 */
-    // 2026-12-12 用户挑 c（标题「继续对局」、小字「或新开一盘」）并说上线：设为默认；?gzres=0 回旧版，a / b 仍可看
-    const GZRES = (() => { const v = new URLSearchParams(location.search).get('gzres'); return v === '0' ? '' : 'c'; })();   // 2026-12-15 落选的 a / b 已删
-    if (GZRES) document.documentElement.classList.add('gzres-' + GZRES);
-    const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>';
+    // 2026-12-12 用户挑 c（标题「继续对局」、小字「或新开一盘」）并说上线：设为默认，a / b 仍可看
+    document.documentElement.classList.add('gzres-c');
     const ofN = (m) => (m.team ? m.team.n : m.econ && m.econ.n ? m.econ.n : 0);
     function facesOf(m) {
       const me = A.me && A.me();
       return ['<i class="gzc-av is-me">' + (me && me.face.startsWith('svg:') ? A.face(me.face.slice(4)) : '我') + '</i>']
         .concat((m.bots || []).map((b) => '<i class="gzc-av">' + A.face(b.avatar) + '</i>'));
-    }
-    function res2Html(m) {
-      const lab = ' aria-label="接着打第 ' + m.roundNo + ' 局"';
-      return '<button type="button" class="gz-cover-btn gzc-res2" data-cv="resume"' + lab + '>' + PLAY + '<b>继续</b></button>';
     }
     function resCardHtml(m) {
       const t = m.totals || [0, 0, 0, 0];
@@ -477,15 +455,8 @@
       .replace('</button><div class="gzc-or', '</button></div><div class="gzc-or') : html);
     function soloHtml() {
       const m = saved();
-      if (HOME_B && GZRES === 'c') return (m ? swipeSolo(resCardHtml(m)) : '') + soloRows() +
+      return (m ? swipeSolo(resCardHtml(m)) : '') + soloRows() +
         '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small></small></button>';
-      if (HOME_B) return soloRows() +
-        '<div class="gzc-startrow' + (m ? ' has-res' : '') + '">' +
-        (m ? res2Html(m) : '') +
-        '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small></small></button></div>';
-      return (m ? resumeHtml(m) : '') +
-        soloRows() +
-        '<button type="button" class="gz-cover-btn is-primary gzc-start" data-cv="new"><b>' + (m ? '新开一盘' : '开始') + '</b><small>' + (m ? '从 0 分打起' : '') + '</small></button>';
     }
 
     function showVariants() {
@@ -638,7 +609,7 @@
       else if (k === 'backroom') { if (!b.classList.contains('is-gone')) A.backToRoom(); }
       else if (k === 'join') join(root, 'play');
       else if (k === 'watch') join(root, 'watch');
-      else if (k === 'bot' && !E() && !CENTER) {
+      else if (k === 'bot' && !E() && false) {
         const i = +b.dataset.i;
         const order = A.TIER_ORDER;
         const t = order[(order.indexOf(botTier(i)) + 1) % order.length];

@@ -410,9 +410,8 @@
   }).join('') + '</div>').join('') + '</div>';
 
   // 整页一体（gongzhu-ridge-pv.js）：最高的三枚立在三个山头上，离得最近的下一枚、全部勋章直接摆在地上（2026-12-23 用户选定上线）。?gzmed=0 回卡片
-  const ONE_M = () => !!root.GongzhuRidge && !/[?&]gzmed=0/.test(location.search);
-  // 三个山头 = 银 / 金 / 铜，各堆着拿到的那几枚，下面写个数，点山头逐枚翻看这一档（2026-12-24 用户：原来立最高的三枚，看不懂是什么意思；右上角三颗小球太简陋 → 并进山坡）。?gzmt=0 回旧
-  const MT = !/[?&]gzmt=0/.test(location.search);
+  const ONE_M = () => !!root.GongzhuRidge;
+  // 三个山头 = 银 / 金 / 铜，各堆着拿到的那几枚，下面写个数，点山头逐枚翻看这一档（2026-12-24 用户：原来立最高的三枚，看不懂是什么意思；右上角三颗小球太简陋 → 并进山坡）。
   // 某一档拿到的都有谁：最高就停在这一档的在前，新拿到的在前
   const tierGot = (ss, dt, t) => ss.filter((x) => x.tier >= t).sort((a, b) => (b.tier === t) - (a.tier === t) || dt[b.sid][t - 1] - dt[a.sid][t - 1]);
   function hills(ss, dt) {
@@ -425,9 +424,7 @@
   }
   function onePage(ss, dt) {
     const got = ss.reduce((a, x) => a + x.tier, 0), top = top3(ss, dt), nx = near(ss), n = [3, 2, 1].map((t) => [t, ss.filter((x) => x.tier >= t).length]);
-    const one = (x) => ({ btn: '<button type="button" data-ser="' + x.sid + '"', art: M().svg(x.sid, x.tier), name: x.tiers[Math.max(0, x.tier - 1)].name, off: !x.tier });
-    const mt = MT ? '' : '<div class="mt">' + n.map(([t, k]) => metal(t) + '<b>' + k + '</b>').join('') + '</div>';
-    return root.GongzhuRidge.peaks('<p><b>' + got + '</b><em>/ ' + M().total + '</em></p>' + mt, (MT ? hills(ss, dt) : top.map(one)).map((_, i, l) => l[[1, 0, 2][i]]), MT) + '<div class="gzon-w">' +
+    return root.GongzhuRidge.peaks('<p><b>' + got + '</b><em>/ ' + M().total + '</em></p>' + '', hills(ss, dt).map((_, i, l) => l[[1, 0, 2][i]]), true) + '<div class="gzon-w">' +
       (nx ? root.GongzhuRidge.h2('下一个') + '<button type="button" class="gzon-nx" data-ser="' + nx.sid + '" data-t="' + nx.tier + '">' + M().svg(nx.sid, 0) + '<span><b>' + nx.tiers[nx.tier].name + '</b><small>' + nx.tiers[nx.tier].how + '</small><span class="pg">' + bar(nx) + '<small>' + cnt(nx) + '</small></span></span>' + rw(nx.tier) + '</button>' : '') +
       root.GongzhuRidge.h2('全部勋章') + rowsHtml(ss).replace('gzmp-card ', '') + '</div>';
   }

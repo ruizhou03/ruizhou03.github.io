@@ -28,21 +28,20 @@
   const PILE = '<svg viewBox="0 0 84 62" aria-hidden="true">' + coin(12, 10, 0.86) + coin(44, 9, 0.86) + coin(27, -1, 0.92) + coin(-1, 32, 0.92) + coin(55, 32, 0.92) + coin(26, 30, 1) + '</svg>';
   /* o = { kind: 'sign' | 'task', at: 走了几步, n: 一共几步, joy: 高兴（今天签了 / 有领过）, head: 左上角那段 html, end: 终点上的字,
    *       box: 宝箱 [{ i: 第几步, can: 能开, got: 开过, k: 'sgz' = 签到的 }]，怎么动由 at / i 和 can / got 定（gongzhu-chest.js），i = n 的那只在山顶；past = 山顶那只放在最后一步再过去一点：最后一步自己也有圆点，走到了站在箱子边上不挡着；签到不给 box 就还是一堆猪币 + end } */
-  /* 宝箱和圆点、终点的位置（2026-12-24 用户：两个宝箱和点、终点的关系要理顺，已默认，?gzbx=0 回旧）：
+  /* 宝箱和圆点、终点的位置（2026-12-24 用户：两个宝箱和点、终点的关系要理顺，已默认）：
    * 每只宝箱对一个大一圈、描金的圆点，路到最后一个圆点就停，那里就是终点，走完猪 / 羊正好站在上面。
    * 半路的木箱挂在自己圆点正下方，一小截虚线连着；终点的红箱落在最后一个圆点再过去的坡顶上、猪 / 羊面前。
    * 用户否过的：两只都在路下面；红箱在终点圆点正上方、羊停在它前面（像没走到头）；羊跳进红箱。
    * 猪 / 羊脚踩在圆点上沿，圆点、宝箱、猪羊互相都不压 */
-  const BX = !/[?&]gzbx=0/.test(root.location.search);
   const CH = root.GZChest;
   const boxHtml = (b, n, top, rope) => CH.btn({ red: top, rope, n, m: b.i, can: b.can, got: b.got, cls: 'bx' + (top ? ' is-top' : ''), attr: 'data-' + (b.k || 'tkz') + '="' + b.i + '"' });
   function scene(o) {
     const S = root.GongzhuSocial || {}, sg = o.kind === 'sign', u = Math.min(1, o.at / o.n), A = '#efdccf', B = '#ead2c4';
-    const hang = BX && !!o.box, bxAt = (i) => hang && o.box.some((b) => b.i === i);
+    const hang = !!o.box, bxAt = (i) => hang && o.box.some((b) => b.i === i);
     let dots = '';
     for (let i = 1; i < o.n + (o.past || hang ? 1 : 0); i++) dots += '<em class="' + (i <= o.at ? 'on' : '') + (bxAt(i) ? ' is-bx' : '') + '" style="left:' + P(i / o.n * 100) + '%;top:' + P(yy(i / o.n)) + 'px"></em>';
     const bx = o.box || [], ways = bx.filter((b) => hang || b.i < o.n), top = !hang && bx.find((b) => b.i === o.n);
-    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (hang ? ' is-hang' + (TI ? ' is-rope' : '') + (!o.at ? ' is-at0' : bxAt(o.at) ? ' is-atbx' : '') : o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
+    return '<div class="gzdy is-' + o.kind + (top ? ' has-bx' : '') + (hang ? ' is-hang is-rope' + (!o.at ? ' is-at0' : bxAt(o.at) ? ' is-atbx' : '') : o.past ? ' is-past' : '') + (o.joy ? ' is-joy' : '') + '" data-at="' + o.at + '" data-n="' + o.n + '" style="--u:' + P(u * 1000) / 1000 + ';--y:' + P(yy(u)) + 'px">' +
       '<div class="sky" aria-hidden="true"><i class="sun"></i>' + cloud('58%', '16%', 58, 0) + cloud('82%', '40%', 40, -9) + cloud('30%', '52%', 34, -16) + '</div>' +
       '<div class="hd">' + o.head + '</div>' +
       '<div class="sp"' + (sg && !bx.length ? ' aria-hidden="true"' : '') + '><svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' +
@@ -50,15 +49,15 @@
       '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg>' +
       '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(yy, '#fffdf8') + '<path class="r0" d="' + (hang ? line(yy, -3, 1, 120) : line(yy, -3, 4, 200)) + '"/></svg>' +
       '<svg class="hl r1" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + line(yy, 0, 1, 60) + '"/></svg>' +
-      dots + (hang ? tuft(0.14, 106, 20) + tuft(ways.some((b) => b.i === o.n / 2) ? 0.67 : 0.36, 100, 22) + tuft(TI ? 0.82 : 0.74, 84, 20) + tuft(0.96, 92, 24) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
+      dots + (hang ? tuft(0.14, 106, 20) + tuft(ways.some((b) => b.i === o.n / 2) ? 0.67 : 0.36, 100, 22) + tuft(0.82, 84, 20) + tuft(0.96, 92, 24) : tuft(0.24, 100, 20) + tuft(0.66, 84, 24) + tuft(0.9, 98, 18)) +
       (hang ? '' : '<span class="end" style="top:' + P(yy(o.past ? 1.16 : 1)) + 'px">' + (top ? boxHtml(top, o.at, true) : sg ? '<b>' + o.end + '</b>' + PILE : '') + '</span>') +
-      ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b, o.at, b.i === o.n, TI && hang && b.i !== o.n) + '</span>').join('') +
+      ways.map((b) => '<span class="way' + (hang && b.i === o.n ? ' is-up' : '') + '" style="left:' + P(b.i / o.n * 100) + '%;top:' + P(yy(b.i / o.n)) + 'px">' + boxHtml(b, o.at, b.i === o.n, hang && b.i !== o.n) + '</span>').join('') +
       '<span class="who">' + (sg ? S.PIG_B || '' : S.SHEEP_B || '') + '</span></div></div>';
   }
   /* 商店（2026-12-23 用户：照签到 / 任务的一体式来）：同一片天和山，最前面那座山坡铺着桌布，牌扇（或头像框）立在坡上，背后是太阳。
    * 换牌背 / 桌布 / 头像框，这一幕当场跟着换。o = { kind: 'back' | 'felt' | 'frame', cloth: 桌布的 css, head: 左上角那段, art: 立在坡上的东西 } */
   const TB = 138, tbY = (x) => 44 - 34 * Math.sin(Math.PI * x);
-  /* o.lay（商店新布局，2026-12-24，?gzsl=0 回旧；天上不放太阳：上面被屏幕切、下面被山挡，看着是个椭圆，用户叫拿掉）：上半页大图。桌布是整块的（.fl），平时露出坡下面那一截，看桌布时往上铺满；坡线用百分比，clip-path 两头点数一样才能过渡。o.full = 「全屏预览」键；o.all = 看牌背 / 牌面时桌布也整块铺满（搭配预览：有图案的桌布只露坡下半截，树会没了树冠） */
+  /* o.lay（商店新布局，2026-12-24；天上不放太阳：上面被屏幕切、下面被山挡，看着是个椭圆，用户叫拿掉）：上半页大图。桌布是整块的（.fl），平时露出坡下面那一截，看桌布时往上铺满；坡线用百分比，clip-path 两头点数一样才能过渡。o.full = 「全屏预览」键；o.all = 看牌背 / 牌面时桌布也整块铺满（搭配预览：有图案的桌布只露坡下半截，树会没了树冠） */
   function shopLay(o) {
     const A = '#efdccf', B = '#ead2c4', xs = Array.from({ length: 25 }, (_, i) => i / 24), y = (x) => 53 - 8 * Math.sin(Math.PI * x), d = (dy) => xs.map((x, i) => (i ? 'L' : 'M') + P(x * 100) + ' ' + P(y(x) + dy)).join('');
     const clip = (f) => 'polygon(' + xs.map((x) => P(x * 100) + '% ' + P(f(x)) + '%').join(',') + ',100% 100%,0 100%)';
@@ -155,29 +154,26 @@
     mail: () => svg('<rect x="6" y="11" width="32" height="23" rx="4" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/>' + ln('<path d="m8 13.5 14 11 14-11"/>') + '<circle cx="35" cy="12" r="4.5" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.5"/>'),
     home: () => svg('<rect x="11" y="4" width="22" height="36" rx="5" fill="#fffdf8" stroke="' + INK + '" stroke-width="1.8"/><rect x="15" y="9.5" width="6" height="6" rx="1.6" fill="#e3d9c6"/><rect x="23" y="9.5" width="6" height="6" rx="1.6" fill="#e3d9c6"/><rect x="15" y="18" width="14" height="14" rx="4" fill="#f2a6b3" stroke="' + INK + '" stroke-width="1.4"/><ellipse cx="22" cy="25" rx="4" ry="3" fill="#e58799"/><ellipse cx="20.7" cy="25" rx=".7" ry="1.2" fill="#8e3348"/><ellipse cx="23.3" cy="25" rx=".7" ry="1.2" fill="#8e3348"/>'),
   };
-  /* 2026-12-24 用户点「上线」，已默认（?gzti=0 回旧）。用户：任务页的图不好看、不统一：
+  /* 2026-12-24 用户点「上线」，已默认。用户：任务页的图不好看、不统一：
    *  · 打满 N 局 = 手里拿着 N 张牌（同一副牌背，3 张 / 10 张），不再一条画花色、一条画牌背
    *  · 羊 = 牌桌上吃到羊时那一整只（♦J），大小照旁边的猪；变压器 = 牌桌上那株三叶草（♣10）；全红 = 吃到全红时那颗大红心
    *  四条成就正好 ♠ ♦ ♣ ♥ 各一样 */
-  const TI = !/[?&]gzti=0/.test(root.location.search);
-  if (TI) {
-    const CR = '#f3d9c9', bk = (w, face) => '<rect x="-10" y="-14" width="20" height="28" rx="3.4" fill="' + RED + '" stroke="' + INK + '" stroke-width="' + w + '"/><rect x="-7.3" y="-11.3" width="14.6" height="22.6" rx="1.7" fill="none" stroke="' + CR + '" stroke-width="1.1"/>' +
-      (face ? '<ellipse rx="4.6" ry="3.5" fill="' + CR + '"/><ellipse cx="-1.6" rx=".85" ry="1.4" fill="' + RED + '"/><ellipse cx="1.6" rx=".85" ry="1.4" fill="' + RED + '"/>' : '');
-    const fan = (n, a, o) => svg(Array.from({ length: n }, (_, i) => '<g transform="rotate(' + P((i - (n - 1) / 2) * a) + ' 22 ' + o.o + ') translate(22 ' + o.y + ') scale(' + o.k + ')">' + bk(o.w, i === n - 1) + '</g>').join(''));
-    IC.r1 = () => fan(1, 0, { o: 40, y: 22, k: 1.05, w: 1.7 });
-    IC.r3 = () => fan(3, 16, { o: 44, y: 21.5, k: 0.96, w: 1.7 });
-    IC.r5 = () => fan(5, 11, { o: 42, y: 20.5, k: 0.86, w: 1.6 });
-    IC.r7 = () => fan(7, 8.2, { o: 42, y: 20.5, k: 0.82, w: 1.4 });
-    IC.r10 = () => fan(10, 5.8, { o: 42, y: 20.5, k: 0.78, w: 1.2 });
-    const A = () => root.GZ_ART || {}, old = { sheep: IC.sheep, dbl: IC.dbl };
-    IC.sheep = () => (A().sheep ? A().sheep.replace('viewBox="0 0 120 106"', 'viewBox="1 -7 118 118"') : old.sheep());
-    IC.dbl = () => (A().text ? svg('<g fill="' + INK + '"><circle cx="22" cy="12.2" r="9.2"/><circle cx="11.7" cy="25" r="9.2"/><circle cx="32.3" cy="25" r="9.2"/><path d="M14 16h16v14H14Z"/><path d="M22 24c.4 8 2 12.300 6.600 15.300H15.400C20 36.300 21.600 32 22 24Z"/></g>' +
-      '<circle cx="22" cy="21.500" r="12.300" fill="#fff6dc" stroke="' + INK + '" stroke-width="1.4"/><circle cx="22" cy="21.500" r="10.700" fill="none" stroke="#d6a443" stroke-width="2"/>' + A().text('×2', 21.8, 26.6, 14, 'fill="' + INK + '" stroke="' + INK + '" stroke-width="50"')) : old.dbl());
-    /* 变压器 = 牌桌上那株三叶草（gongzhu.js DBL；2026-12-24 上线，?gzx2=0 回到黑草花 + 圆章） */
-    const dbl0 = IC.dbl;
-    IC.dbl = () => A().dbl || dbl0();
-    IC.ah = () => G.heart();
-  }
+  const CR = '#f3d9c9', bk = (w, face) => '<rect x="-10" y="-14" width="20" height="28" rx="3.4" fill="' + RED + '" stroke="' + INK + '" stroke-width="' + w + '"/><rect x="-7.3" y="-11.3" width="14.6" height="22.6" rx="1.7" fill="none" stroke="' + CR + '" stroke-width="1.1"/>' +
+    (face ? '<ellipse rx="4.6" ry="3.5" fill="' + CR + '"/><ellipse cx="-1.6" rx=".85" ry="1.4" fill="' + RED + '"/><ellipse cx="1.6" rx=".85" ry="1.4" fill="' + RED + '"/>' : '');
+  const fan = (n, a, o) => svg(Array.from({ length: n }, (_, i) => '<g transform="rotate(' + P((i - (n - 1) / 2) * a) + ' 22 ' + o.o + ') translate(22 ' + o.y + ') scale(' + o.k + ')">' + bk(o.w, i === n - 1) + '</g>').join(''));
+  IC.r1 = () => fan(1, 0, { o: 40, y: 22, k: 1.05, w: 1.7 });
+  IC.r3 = () => fan(3, 16, { o: 44, y: 21.5, k: 0.96, w: 1.7 });
+  IC.r5 = () => fan(5, 11, { o: 42, y: 20.5, k: 0.86, w: 1.6 });
+  IC.r7 = () => fan(7, 8.2, { o: 42, y: 20.5, k: 0.82, w: 1.4 });
+  IC.r10 = () => fan(10, 5.8, { o: 42, y: 20.5, k: 0.78, w: 1.2 });
+  const A = () => root.GZ_ART || {}, old = { sheep: IC.sheep, dbl: IC.dbl };
+  IC.sheep = () => (A().sheep ? A().sheep.replace('viewBox="0 0 120 106"', 'viewBox="1 -7 118 118"') : old.sheep());
+  IC.dbl = () => (A().text ? svg('<g fill="' + INK + '"><circle cx="22" cy="12.2" r="9.2"/><circle cx="11.7" cy="25" r="9.2"/><circle cx="32.3" cy="25" r="9.2"/><path d="M14 16h16v14H14Z"/><path d="M22 24c.4 8 2 12.300 6.600 15.300H15.400C20 36.300 21.600 32 22 24Z"/></g>' +
+    '<circle cx="22" cy="21.500" r="12.300" fill="#fff6dc" stroke="' + INK + '" stroke-width="1.4"/><circle cx="22" cy="21.500" r="10.700" fill="none" stroke="#d6a443" stroke-width="2"/>' + A().text('×2', 21.8, 26.6, 14, 'fill="' + INK + '" stroke="' + INK + '" stroke-width="50"')) : old.dbl());
+  /* 变压器 = 牌桌上那株三叶草（gongzhu.js DBL；2026-12-24 上线，?gzx2=0 回到黑草花 + 圆章） */
+  const dbl0 = IC.dbl;
+  IC.dbl = () => A().dbl || dbl0();
+  IC.ah = () => G.heart();
   // 组队两条：组队 = 那条蓝帆船；赢一局 = 我方蓝旗（战绩页「赢」、盘终插在坡顶的那面）
   IC.tm3 = () => G.team();
   IC.tw1 = () => (root.GongzhuTeam ? root.GongzhuTeam.flag(0).replace('class="gztm-flag" viewBox="0 0 74 128"', 'viewBox="-1 -4 76 76"').replace('V128', 'V70') : '');
@@ -191,13 +187,12 @@
     return '<div class="sky"><i class="sun"></i>' + cloud(x1, y1, 44, 0) + cloud(x2, y2, 38, -9) + '</div><div class="sp"><svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(far, A) + '</svg>' + '<svg class="hl" aria-hidden="true" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none">' + hill(mid, B) + '</svg></div><i class="bd"></i><svg class="gr" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="' + gd + 'V41H0Z"/><path class="e" d="' + gd + '"/></svg>';
   }
   /* 领奖台最前面再加一道坡（2026-12-25 用户：台子底下和第四名之间一刀切，太生硬）：盖住三根台子的脚，坡上是这款桌布的小景，颜色往下化进白地。
-   * 画在 set/<桌布>-front.svg（没有画的桌布用 paper 那张）。用户当天点「六款桌布都上线」，已默认；?gzgd=0 回旧 */
-  const GD = (() => { const q = /[?&]gzgd=(\w+)/.exec(root.location.search); try { if (q) root.sessionStorage.setItem('gzgd.pv', q[1]); return root.sessionStorage.getItem('gzgd.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; } })();
+   * 画在 set/<桌布>-front.svg（没有画的桌布用 paper 那张）。用户当天点「六款桌布都上线」，已默认 */
   function podium(d) {
     d.classList.add('has-pod');
     d.insertAdjacentHTML('afterbegin', '<div class="gzdy is-pod" aria-hidden="true">' + backdrop('8%', '22%', '84%', '22%') + '</div>');
     const sky = d.firstElementChild, pod = d.querySelector('.gzp-podium');
-    if (GD) { d.classList.add('has-gd'); pod.insertAdjacentHTML('afterend', '<i class="gzp-front" aria-hidden="true"></i>'); }
+    d.classList.add('has-gd'); pod.insertAdjacentHTML('afterend', '<i class="gzp-front" aria-hidden="true"></i>');
     const fit = () => {   // 地面跟着台子脚下走：从结算页接过来时弹窗正在从高收到矮，台子会跟着往上挪，只量一次会对不上
       let y = pod.offsetHeight;
       for (let e = pod; e && e !== d; e = e.offsetParent) y += e.offsetTop;
@@ -206,15 +201,14 @@
     fit();
     if (root.ResizeObserver) { const ro = new root.ResizeObserver(() => (sky.isConnected ? fit() : ro.disconnect())); ro.observe(d); }
   }
-  /* 每局结算页也照排行榜加点缀，两页都跟着正在用的桌布走（2026-12-24 用户点「两页都上线」，已默认；?gzst=0 回旧）
+  /* 每局结算页也照排行榜加点缀，两页都跟着正在用的桌布走（2026-12-24 用户点「两页都上线」，已默认）
    * 每局结算页：标题、本局得失、余额摆在天上一行，底下一条布景（和领奖台同一片山坡），山脚以下是四家的分。
    * 布景画在 assets/images/gongzhu/set/：<桌布>.svg = 结算页那条，<桌布>-pod.svg = 领奖台贴底那幅，<桌布>-lead.svg = 领奖台左边那样主角；
    * 改了图把 ?v= 加 1（样式里和下面 pre() 两处）。宣纸和没有画的桌布用原来那片山坡 */
-  const ST = (() => { const q = /[?&]gzst=(\w+)/.exec(root.location.search); try { if (q) root.sessionStorage.setItem('gzst.pv', q[1]); return root.sessionStorage.getItem('gzst.pv') !== '0'; } catch (_) { return !q || q[1] !== '0'; } })();
-  if (ST) document.documentElement.classList.add('gzstl');   // 别叫 gzst：那是设置页（gongzhu-set-pv.js）的名字，撞了会把它的 h3 样式漏到所有页面
+  document.documentElement.classList.add('gzstl');   // 别叫 gzst：那是设置页（gongzhu-set-pv.js）的名字，撞了会把它的 h3 样式漏到所有页面
   function settle(d) {
     const h = d.querySelector(':scope > h2'), st = d.querySelector('.gze-strip');
-    if (!ST || !h || !d.querySelector('.gzb')) return;
+    if (!h || !d.querySelector('.gzb')) return;
     d.classList.add('has-rd');
     h.insertAdjacentHTML('beforebegin', '<div class="gzdy is-rd" aria-hidden="true">' + backdrop('17%', '47%', '74%', '52%') + '</div>');
     if (st) h.after(st);
@@ -231,11 +225,9 @@
   }
   // 正在用哪款桌布记在 <html data-gzft>（gongzhu-shop-pv.js applyLooks 写，比这份文件先跑）：布景的图先下好，弹窗出来时就在
   const ST_ART = { vip: ['vip', 'vip-pod'], qing: ['qing', 'qing-pod', 'qing-lead'], pond: ['pond', 'pond-pod', 'pond-lead'], snow: ['snow', 'snow-pod'], wheat: ['wheat', 'wheat-pod', 'wheat-lead'] };
-  if (ST) {
-    const de = document.documentElement; let was = '';
-    const pre = () => { if (de.dataset.gzft === was) return; was = de.dataset.gzft; (ST_ART[was] || []).concat(GD ? (ST_ART[was] ? was : 'paper') + '-front' : []).forEach((f) => { new Image().src = '/assets/images/gongzhu/set/' + f + '.svg?v=1'; }); };
-    pre(); new MutationObserver(pre).observe(de, { attributes: true, attributeFilter: ['data-gzft'] });
-  }
+  const de = document.documentElement; let was = '';
+  const pre = () => { if (de.dataset.gzft === was) return; was = de.dataset.gzft; (ST_ART[was] || []).concat((ST_ART[was] ? was : 'paper') + '-front').forEach((f) => { new Image().src = '/assets/images/gongzhu/set/' + f + '.svg?v=1'; }); };
+  pre(); new MutationObserver(pre).observe(de, { attributes: true, attributeFilter: ['data-gzft'] });
   root.GongzhuDay = { scene, walk, pos, step, ic, bar, shop, club, podium, settle };
 
   root.GongzhuDay.kit = { cloud, tree, tuft, hill, line, wide, far, mid, yy, H };   // 战绩页 / 流水页的山脊走势图（gongzhu-ridge-pv.js）、设置页 / 教程页（gongzhu-set-pv.js）也用这几样
@@ -607,6 +599,6 @@ html.gzsh-live :is(#gzCover, .gz-topbar) { opacity: 0; visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .gzdy .cl, .gzdy.is-walk .who svg { animation: none !important; } }
 `;
   // 每条之间本来就没有横线（2026-12-23 定稿）：线上 gongzhu-me-pv.css 比这段后到，它那条 border-top 同样高、会盖过来，这里写高一级
-  if (TI) css.textContent += '.gzmp.is-v-task.tk-a .gzmp-tkpane > .gzmp-tk { border: 0; }';
+  css.textContent += '.gzmp.is-v-task.tk-a .gzmp-tkpane > .gzmp-tk { border: 0; }';
   document.head.appendChild(css);
 })(window);

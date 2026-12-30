@@ -238,7 +238,7 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
        要等几百 KB 代码下完，gongzhu-cover.js / gongzhu-me-pv.js 才把它换成现在的字标、小猪进度条、背景剪影，网慢时旧的能停好几秒。
        现在字标、进度条、剪影和外层结构（gzc-head / gzc-side）直接写在页面里，代码来了接着用、不重画。
        画法以 gongzhu-me-pv.js 的 WORDMARK / BG_PIG2 / BG_SHEEP 、gongzhu-pig2.js head / walk（进度条的小猪 hopPig）为准：改了那边，这里要跟着换（不换也不会错，代码会照新的重画，只是又会闪一下，控制台有提醒） -->
-  <script>if (!/[?&]gzhome=0/.test(location.search)) document.documentElement.classList.add('gzh-b');   // 封面往下挪的那一档（gongzhu.js 也会加）：要排在封面前面，页面读到一半就画出来时位置也对</script>
+  <script>document.documentElement.classList.add('gzh-b');   // 封面往下挪的那一档（gongzhu.js 也会加）：要排在封面前面，页面读到一半就画出来时位置也对</script>
   <div class="gz-cover gzc gzme gzme-wm" id="gzCover">
     <div class="gzme-bg" aria-hidden="true"><svg viewBox="0 0 150 112" class="gzme-s1 is-v2" aria-hidden="true"><g fill="currentColor"><ellipse cx="68" cy="58" rx="46" ry="35"/><circle cx="106" cy="50" r="27"/><rect x="122" y="40" width="19" height="24" rx="8"/><path d="M93 31Q96 5 117 16Q113 29 106 32Z"/><rect x="34" y="78" width="13" height="24" rx="5.5"/><rect x="53" y="82" width="13" height="22" rx="5.5"/><rect x="80" y="80" width="13" height="24" rx="5.5"/><rect x="97" y="74" width="13" height="26" rx="5.5"/></g><path d="M24 50c-9 0-13-8-9-13s12-1 9 5c-2 3.5-8 2.5-7.5-1.5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M98 27Q101 13 112 18Q109 25 104 28Z" fill="var(--gz-paper,#f3eee3)" opacity=".55"/><path d="M103 46q5.5-6 11 0" fill="none" stroke="var(--gz-paper,#f3eee3)" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="129" cy="52" rx="2.2" ry="4" fill="var(--gz-paper,#f3eee3)"/><ellipse cx="135.5" cy="52" rx="2.2" ry="4" fill="var(--gz-paper,#f3eee3)"/><path d="M114 66q6 4.5 12-.5" fill="none" stroke="var(--gz-paper,#f3eee3)" stroke-width="2.8" stroke-linecap="round"/><path d="M62 45C59.3 47.25 52.1 51.75 52.1 56.7C52.1 61.65 58.85 63.18 62 58.5C65.15 63.18 71.9 61.65 71.9 56.7C71.9 51.75 64.7 47.25 62 45ZM62 55.8L58.58 64.08H65.42Z" fill="var(--gz-paper,#f3eee3)"/></svg><svg viewBox="0 0 120 106" class="gzme-s2" aria-hidden="true"><g fill="currentColor"><circle cx="34" cy="42" r="16"/><circle cx="52" cy="28" r="17"/><circle cx="72" cy="28" r="17"/><circle cx="88" cy="43" r="16"/><circle cx="93" cy="63" r="15"/><circle cx="78" cy="80" r="16"/><circle cx="42" cy="80" r="16"/><circle cx="27" cy="63" r="15"/><circle cx="60" cy="86" r="15"/><circle cx="60" cy="52" r="30"/></g><g fill="none" stroke="var(--gz-paper,#f3eee3)" stroke-width="1.6" opacity=".7"><circle cx="34" cy="42" r="10" stroke-dasharray="9 7"/><circle cx="72" cy="28" r="11" stroke-dasharray="9 7"/><circle cx="93" cy="63" r="9" stroke-dasharray="9 7"/><circle cx="42" cy="80" r="10" stroke-dasharray="9 7"/></g><ellipse cx="31" cy="55" rx="13" ry="7" transform="rotate(-24 31 55)" fill="var(--gz-paper,#f3eee3)"/><ellipse cx="89" cy="55" rx="13" ry="7" transform="rotate(24 89 55)" fill="var(--gz-paper,#f3eee3)"/><ellipse cx="31" cy="55" rx="10" ry="4.6" transform="rotate(-24 31 55)" fill="currentColor"/><ellipse cx="89" cy="55" rx="10" ry="4.6" transform="rotate(24 89 55)" fill="currentColor"/><ellipse cx="60" cy="61" rx="22" ry="27" fill="var(--gz-paper,#f3eee3)"/><ellipse cx="60" cy="61" rx="19" ry="24" fill="currentColor"/><g fill="currentColor" stroke="var(--gz-paper,#f3eee3)" stroke-width="2.4"><circle cx="50" cy="37" r="9"/><circle cx="70" cy="37" r="9"/><circle cx="60" cy="31" r="10"/></g><path d="M60 25 66 33 60 41 54 33Z" fill="var(--gz-paper,#f3eee3)"/><circle cx="52" cy="59" r="5" fill="var(--gz-paper,#f3eee3)"/><circle cx="68" cy="59" r="5" fill="var(--gz-paper,#f3eee3)"/><circle cx="53" cy="60" r="2.4" fill="currentColor"/><circle cx="69" cy="60" r="2.4" fill="currentColor"/><path d="M55 75Q60 80 65 75" stroke="var(--gz-paper,#f3eee3)" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
     <div class="gz-cover-inner">
@@ -267,15 +267,7 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
   <script>
   // 小猪进度条：样子和走法都在这里，按这块屏的实际宽度画；代码来了以后 gongzhu-me-pv.js makeLoader 只把进度告诉它（GZ_LD.go）
   (function () {
-    var q = location.search, cover = document.getElementById('gzCover'), host = cover.querySelector('.gz-cover-load');
-    if (/[?&]gzcover=0/.test(q)) {   // 回改版前的封面：换回普通字 + 细条
-      cover.classList.remove('gzme', 'gzme-wm');
-      cover.querySelector('.gzme-bg').remove();
-      cover.querySelector('.gz-cover-title').textContent = '拱猪';
-      host.classList.remove('gzld-host');
-      host.querySelector('.gzld').remove();
-      return;
-    }
+    var cover = document.getElementById('gzCover'), host = cover.querySelector('.gz-cover-load');
     /* 加载页进度条（2026-12-28 用户：原来猪头原地蹦、条自己滑，两边不搭；一个头在跳也诡异）：猪每蹦一下都真的往前走，红条跟着它的落点长，蹦和走是同一个动作；
      * 没有新进度就站着喘气眨眼，不在原地空蹦。蹦按重力走（越远蹦得越高、越久），起跳往后仰、落地压扁弹回来，脚沾地时不许滑 */
     var hopper = function (host, svg, pigHtml) {
@@ -520,16 +512,16 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
 <!-- 猪改成和羊一样的扁平 2D（2026-12-24 用户说全部上线：默认加载，?gzpp=0 回旧，只管当前标签页）：弹窗、♠Q、送猪、进度条都用它；要排在 gongzhu-pig.js 后面，没加载到时各处自动用旧图 -->
 <script>(function () { var off = /[?&]gzpp=0/.test(location.search); try { if (/[?&]gzpp=/.test(location.search)) sessionStorage.setItem('gzpp.pv', off ? '0' : ''); off = sessionStorage.getItem('gzpp.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-pig2.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
 <script>gzAgain();</script>
-<!-- 弹窗排队（2026-12-22 用户说上线：默认加载，?gzflow=0 回旧，只管当前标签页）：自己跳出来的弹窗统一排先后，要排在账号脚本前面；没加载到时各处照旧 -->
-<script>(function () { var off = /[?&]gzflow=0/.test(location.search); try { if (/[?&]gzflow=/.test(location.search)) sessionStorage.setItem('gzflow.pv', off ? '0' : ''); off = sessionStorage.getItem('gzflow.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-flow.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
+<!-- 屏幕上现在开着什么（一张总表）+ 自己跳出来的弹窗排先后：要排在账号脚本前面 -->
+<script>document.write('<script src="/assets/js/games/gongzhu-flow.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <script>gzAgain();</script>
 <!-- 存档跟着账号走（2026-12-17 用户说上线：默认开，?gzacct=0 关；用户：玩得好好的不能突然变成新号）：全站登录（auth.js + 登录弹层 auth.html）和存档备份 gongzhu-acct-pv.js。
      ?gzacct=0 时整段不加载（template 里的东西浏览器不跑）；要排在游戏代码前面，昵称得在 gongzhu.js 读之前摆好 -->
 <template id="gz-auth-tpl">{% include auth.html %}</template>
 <script>if (!/[?&]gzacct=0/.test(location.search)) document.write('<script src="/assets/js/auth/auth.js?v=' + window.GZ_BUILD + '"><\/script><script>gzAgain();<\/script>' + document.getElementById('gz-auth-tpl').innerHTML + '<script src="/assets/js/games/gongzhu-acct-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <script>gzAgain();</script>
-<!-- 新手限时任务 + 今日任务「账号」栏（2026-12-22 用户说上线：默认加载，?gznb=0 关）；拱猪号 + 密码登录等其余界面仍是预览（?gzid=b，文件里自己分） -->
-<script>try { if (!/[?&]gzacct=0/.test(location.search) && (!/[?&]gznb=0/.test(location.search) || /[?&]gzid=b/.test(location.search) || localStorage.getItem('gzid.pv') === 'b')) document.write('<script src="/assets/js/games/gongzhu-id-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); else if (/[?&]gzid=0/.test(location.search)) localStorage.removeItem('gzid.pv'); } catch (e) {}</script>
+<!-- 新手限时任务 + 今日任务「账号」栏（2026-12-22 用户说上线：默认加载）；拱猪号 + 密码登录等其余界面仍是预览（?gzid=b，文件里自己分） -->
+<script>try { if (!/[?&]gzacct=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-id-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); else if (/[?&]gzid=0/.test(location.search)) localStorage.removeItem('gzid.pv'); } catch (e) {}</script>
 <script>gzAgain();</script>
 <!-- 组队玩法 + 主页面左右滑的玩法牌（2026-12-25 用户说上线：默认加载，?gzteam=0 关，只管当前标签页）：要排在游戏代码前面，gongzhu.js 一上来就看有没有它；没加载到时主页面和牌局照旧只有经典 -->
 <script>(function () { var off = /[?&]gzteam=0/.test(location.search); try { if (/[?&]gzteam=/.test(location.search)) sessionStorage.setItem('gzteam.pv', off ? '0' : ''); off = sessionStorage.getItem('gzteam.pv') === '0'; } catch (_) { /* 存不了就只看网址 */ } if (!off) document.write('<script src="/assets/js/games/gongzhu-team-pv.js?v=' + window.GZ_BUILD + '"><\/script>'); })();</script>
@@ -539,6 +531,8 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
      · 线上（?gzfast=0 除外）：改下一份合并压缩版（下面 text/gz-min 那个，scripts/build-gongzhu-min.mjs 照这份清单生成，
        _data/gongzhu_min.json 记着它是照哪份清单做的；清单变了没重新生成就不用它）；?gzmin=1 本机也强制用压缩版（自测）。
      改了这里的清单或任何一个文件，都要跑 node scripts/build-gongzhu-min.mjs（Pages build check 会核对） -->
+<!-- 总表和排队：上面单独加载过一份（账号脚本先要用）。这里再带一份，只在那份断了没下来时顶上，后面的代码就都能放心用它 -->
+<script type="text/gz-src" src="/assets/js/games/gongzhu-flow.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-tap.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-icons.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-chest.js?v={{ site.time | date: '%s' }}"></script>
@@ -547,6 +541,7 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
 <script type="text/gz-src" src="/assets/js/games-shell/identity.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games-shell/qrcode.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-net.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-sync.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-avatars.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-rules.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-ai.js?v={{ site.time | date: '%s' }}"></script>
@@ -565,8 +560,9 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
 <script type="text/gz-src" src="/assets/js/games/games-fx.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-cardskin.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu-cardskin2.js?v={{ site.time | date: '%s' }}"></script>
+<script type="text/gz-src" src="/assets/js/games/gongzhu-stage.js?v={{ site.time | date: '%s' }}"></script>
 <script type="text/gz-src" src="/assets/js/games/gongzhu.js?v={{ site.time | date: '%s' }}"></script>
-<!-- 主页面的菜单键、右上角签到 / 任务 / 会员：和「单机」「联机」在同一份文件里，要么一起有、要么一起没有（2026-12-25 用户的朋友打开只有余额和单机 / 联机）。?gzmn=0 时它自己不干活 -->
+<!-- 主页面的菜单键、右上角签到 / 任务 / 会员：和「单机」「联机」在同一份文件里，要么一起有、要么一起没有（2026-12-25 用户的朋友打开只有余额和单机 / 联机） -->
 <script type="text/gz-src" src="/assets/js/games/gongzhu-mn-pv.js?v={{ site.time | date: '%s' }}"></script>
 <!-- 会动的桌布（2026-12-25 用户说上线：默认开，设置 →「桌布动效」能关；?gzlive=0 回静止的，只管当前标签页）：换桌布时由商店代码（gongzhu-shop-pv.js，后来才加载）叫它 -->
 <script type="text/gz-src" src="/assets/js/games/gongzhu-felt-live.js?v={{ site.time | date: '%s' }}"></script>
@@ -594,8 +590,7 @@ if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
      不列在这里的话改了它们页面版本号不变、离线缓存的人一直看旧版。template 里的东西浏览器不加载，只给版本号脚本数。
      data-used = 断网那一套里可有可无、用到过才存的（普通 / 高手机器人的权重，没有就退回老算法） -->
 <template id="gz-ver-deps"><link href="/assets/js/games/gongzhu-emx.js"><link href="/assets/js/games/gongzhu-ai-worker.js"><link href="/assets/js/games/gongzhu-rules.js"><link href="/assets/js/games/gongzhu-ai.js"><link data-used href="/assets/js/games/gongzhu-dmc.js"><link data-used href="/assets/js/games/gongzhu-v2net.js"><link data-used href="/assets/js/games/gongzhu-teamnet.js"><link data-used href="/assets/js/games/gongzhu-teambel.js"><link data-used href="/assets/js/games/gongzhu-classicnet.js"><link data-used href="/assets/js/games/gongzhu-heart.js"><link data-used href="/assets/js/games/gongzhu-heart-team.js"><link data-used href="/assets/js/games/gongzhu-heart-classic.js"><link href="/assets/js/games/gongzhu-shop-pv.js"><link href="/assets/css/gongzhu-shop-pv.css"><link href="/assets/js/games/gongzhu-rec-pv.js"><link href="/assets/js/games/gongzhu-ridge-pv.js"><link href="/assets/js/games/gongzhu-review.js"><link href="/assets/js/games/gongzhu-review-ai.js"><link href="/assets/js/games/gongzhu-dh-pv.js"><link href="/assets/js/games/gongzhu-set-pv.js"><link href="/assets/js/games/gongzhu-new-pv.js"><link href="/assets/js/games/gongzhu-sw-pv.js"><link href="/assets/js/games/gongzhu-rot-pv.js"><link href="/assets/js/games/gongzhu-flow.js"><link href="/assets/js/games/gongzhu-acct-pv.js"><link href="/assets/css/gongzhu-acct-pv.css"><link href="/assets/js/auth/auth.js"><link href="/assets/js/games/gongzhu-pig.js"><link href="/assets/js/games/gongzhu-id-pv.js"><link href="/assets/css/gongzhu-id-pv.css"></template>
-<!-- 主页面入口：左上菜单键 + 半页抽屉（gongzhu-mn-pv.js，在上面清单里）；?gzmn=0 才加载旧的一排图标（gongzhu-hub-pv.js，再加 ?gzhub=0 是更早的文字链） -->
-<script>if (/[?&]gzmn=0/.test(location.search) && !/[?&]gzhub=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-hub-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 主页面入口：左上菜单键 + 半页抽屉（gongzhu-mn-pv.js，在上面清单里） -->
 <!-- 下面这些一页一份的文件（签到、战绩、设置…）半路断了，浏览器不会自己重试：补一份，最多 3 次，各管各的、不挡别人（2026-12-25，和上面样式表重下一个道理）。
      主文件不归这里管（它有自己的退路，先后顺序也不能乱） -->
 <script>
@@ -615,23 +610,23 @@ if (window.GZ_MIN_USED && !window.GZ_BOOTED && !window.GongzhuRules) {
 })();
 </script>
 <!-- 签到页 / 任务页的整页布景（2026-12-23）：gongzhu-me-pv.js 画这两页时用它 -->
-<script>if (!/[?&]gzmn=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-day-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
-<!-- 战绩页 / 勋章页新版（2026-12-23 用户选定上线）：gongzhu-mn-pv.js 菜单里那两格打开的就是它；?gzrec=0 不加载 = 回旧 -->
-<script>if (!/[?&]gz(rec|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rec-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
-<!-- 战绩页 / 流水页的一体式布景（2026-12-23 用户选定上线）：山脊就是走势图；?gzone=0 不加载 = 回到一张张卡片 -->
-<script>if (!/[?&]gz(one|rec|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-ridge-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
-<!-- 兑换中心（2026-12-23 用户要的）：兑换码从小弹窗做成整页，上面兑换、下面兑换历史；?gzdh=0 不加载 = 回到小弹窗 -->
-<script>if (!/[?&]gz(dh|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-dh-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
-<!-- 设置 / 教程两张整页（2026-12-24 用户要的）：从菜单点进来，照签到、任务的整页一体。用户 2026-12-24 看过点了上线；?gzset=0 不加载 = 回到两张小弹窗 -->
-<script>if (!/[?&]gz(set|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-set-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<script>document.write('<script src="/assets/js/games/gongzhu-day-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 战绩页 / 勋章页新版（2026-12-23 用户选定上线）：gongzhu-mn-pv.js 菜单里那两格打开的就是它 -->
+<script>document.write('<script src="/assets/js/games/gongzhu-rec-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 战绩页 / 流水页的一体式布景（2026-12-23 用户选定上线）：山脊就是走势图 -->
+<script>document.write('<script src="/assets/js/games/gongzhu-ridge-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 兑换中心（2026-12-23 用户要的）：兑换码从小弹窗做成整页，上面兑换、下面兑换历史 -->
+<script>document.write('<script src="/assets/js/games/gongzhu-dh-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 设置 / 教程两张整页（2026-12-24 用户要的）：从菜单点进来，照签到、任务的整页一体。用户 2026-12-24 看过点了上线 -->
+<script>document.write('<script src="/assets/js/games/gongzhu-set-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 新手五天乐（2026-12-24 用户要的，同日看过点了上线）：上线以后的新号右上角多一个「新手」+ 整页，7 天内有效；老玩家看不到。?gznew=0 不加载 = 新号回到三天版；?gznew=b 预览（谁都能看，假数据，不动存档） -->
-<script>if (!/[?&]gz(new|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-new-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
-<!-- 打完复盘（2026-12-24 用户点了上线）：每局结算页和「分数」里的「复盘」；算法 gongzhu-review-ai.js 等点了「复盘」才下。?gzrev=0 不加载 = 没有这颗键 -->
-<script>if (!/[?&]gzrev=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-review.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<script>if (!/[?&]gznew=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-new-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 打完复盘（2026-12-24 用户点了上线）：每局结算页和「分数」里的「复盘」；算法 gongzhu-review-ai.js 等点了「复盘」才下 -->
+<script>document.write('<script src="/assets/js/games/gongzhu-review.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 反馈（2026-12-27 用户要的）：牌局菜单和复盘页里点出机器人打得蠢的一步，连这一局的牌一起发给我们。?gzfb=0 不加载 = 没有这一条 -->
 <script>if (!/[?&]gzfb=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-feedback.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
-<!-- 切换账号（2026-12-22 用户点头上线）：在这台设备上登录过的点一下就换、不输密码（换号本身在 gongzhu-acct-pv.js 的 swapTo）；?gzsw=0 不加载 = 菜单里没有这一行、登录回个人档案 -->
-<script>if (!/[?&]gz(sw|mn)=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-sw-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
+<!-- 切换账号（2026-12-22 用户点头上线）：在这台设备上登录过的点一下就换、不输密码（换号本身在 gongzhu-acct-pv.js 的 swapTo） -->
+<script>document.write('<script src="/assets/js/games/gongzhu-sw-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 手机横屏提示转回竖屏（2026-12-14 用户选 b 弹窗卡，已默认）：?gzrot=0 回旧（不提示）、?gzrot=a 看整页版；只拦手机横屏，平板和电脑不拦 -->
 <script>if (!/[?&]gzrot=0/.test(location.search)) document.write('<script src="/assets/js/games/gongzhu-rot-pv.js?v=' + window.GZ_BUILD + '"><\/script>');</script>
 <!-- 安卓手机按系统的「返回」：先收起最上面那层，不再直接退出整个游戏（2026-12-26 刁钻测试第十轮，和百变小咪共用；?gzbk=0 不加载）。苹果不加载，原因见文件开头 -->

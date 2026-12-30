@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
   const q = location.search;
-  /* 2026-12-22 用户：「新手限时任务」和今日任务「账号」栏正式上线（?gznb=0 关）——这部分默认开（NBON）；
+  /* 2026-12-22 用户：「新手限时任务」和今日任务「账号」栏正式上线——这部分默认开（NBON）；
    * 拱猪号登录 / 设置密码 / 开局键等其余界面还要等服务器接口，仍只在 ?gzid=b 预览里（ID）。没有 ID 时不出「设置密码」那条 */
   let ID = false;
   try {
@@ -302,16 +302,17 @@
     return true;
   }
   // bare：不带这台设备的登录凭证，服务器就不用先查一遍它还算不算数
-  async function authApi(action, body, retried, bare) {
+  const authApi = (action, body, retried, bare) => root.GZAsk(25000, (signal) => authAsk(signal, action, body, retried, bare)).catch(() => ({ s: 0, j: {} }));   // 到点没回音 = 没连上
+  async function authAsk(signal, action, body, retried, bare) {
     const h = { 'Content-Type': 'application/json' }, A = Auth(), t = !bare && A && A.getToken && A.getToken(), d = get('gs.did.v1');
     if (t) h.Authorization = 'Bearer ' + t;
     if (d) h['X-Device-Id'] = d;
     try {
-      const r = await fetch(AUTH_URL + '?action=' + action, { method: 'POST', headers: h, body: JSON.stringify(body) });
+      const r = await fetch(AUTH_URL + '?action=' + action, { method: 'POST', headers: h, body: JSON.stringify(body), signal });
       let j = {}; try { j = await r.json(); } catch (_) { /* */ }
       if (r.status === 401 && j && /^(login_required|session_invalid)$/.test(j.error) && t && !retried) {   // 页面开着超过 15 分钟，手上的凭证过期了：换一张再发
         await A.refresh();
-        if (A.getToken() && A.getToken() !== t) return authApi(action, body, true);
+        if (A.getToken() && A.getToken() !== t) return authAsk(signal, action, body, true);
       }
       return { s: r.status, j: j || {} };
     } catch (_) { return { s: 0, j: {} }; }
@@ -319,14 +320,12 @@
   // 服务器回了新的账号资料（同一个账号，没换凭据）：只换本机缓存
   function setUser(u) { try { const o = J(get('site.auth.user.v1'), {}); set('site.auth.user.v1', JSON.stringify(Object.assign(o, u))); } catch (_) { /* */ } }
 
-  /* 绑定邮箱那 +2,000。「领过」和猪币是两把键，手机快存满时只进得去「领过」那一把：钱没到，以后也不送了（2026-12-26 刁钻测试第七轮）。
-   * 写不下就两把都先不写，下次打开再补；流水里有过登录礼 / 绑定邮箱的不再给 */
+  /* 绑定邮箱那 +2,000。写不下就先不给，下次打开再补；流水里有过登录礼 / 绑定邮箱的不再给 */
   function mailPay() {
     const a = J(get('gz.acct.v1'), {}), me = J(get('gz.mepv.v1'), {}), Me = root.GongzhuMePv && root.GongzhuMePv.api;
-    if (a.gift || !Me || !Me.pay || (Array.isArray(me.led) && me.led.some((x) => x && /^(登录礼|绑定邮箱)$/.test(x.why))) || !room()) return false;
-    a.gift = Date.now(); set('gz.acct.v1', JSON.stringify(a));
-    Me.pay(GIFT, '绑定邮箱');
-    return true;
+    if (a.gift || !Me || !Me.pay || (Array.isArray(me.led) && me.led.some((x) => x && /^(登录礼|绑定邮箱)$/.test(x.why)))) return false;
+    a.gift = Date.now();
+    return root.GZSave.tx(['gz.acct.v1', 'gz.mepv.v1'], (put) => { put('gz.acct.v1', JSON.stringify(a)); return Me.pay(GIFT, '绑定邮箱') !== false; });
   }
 
   (function watchBind() {
@@ -526,7 +525,7 @@
   const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
   // 第 1 天 = 这份存档诞生那天（猪币账本第一笔「新手礼」的时间）；没有存档就是今天
   const nbD0 = (o) => { if (o && o.d0) return o.d0; const me = J(get('gz.mepv.v1'), null), t0 = me && Array.isArray(me.led) && me.led[0] && me.led[0].t; return dayNo(t0 || Date.now()); };
-  /* 2026-12-24 用户定（?gzwk=0 回旧，=b 不看哪天开始都用新数）：任务最少从 3 局起，新手第 1 天「打满 1 局」也改成 3 局（键仍是 r1，领过的不会再领）；新手宝箱 5,000 → 2,000。
+  /* 2026-12-24 用户定（=b 不看哪天开始都用新数）：任务最少从 3 局起，新手第 1 天「打满 1 局」也改成 3 局（键仍是 r1，领过的不会再领）；新手宝箱 5,000 → 2,000。
    * 已经在做新手任务的人（WKD0 那天及以前开始的）照旧数做完，免得打满了 1 局没领、或点开看过 5,000 的人被改掉 */
   const WKD0 = Date.UTC(2026, 11, 24) / 864e5, NBW = !/[?&]gzwk=0/.test(q) && (/[?&]gzwk=b/.test(q) || nbD0(J(get(NB), null)) > WKD0);
   const R1 = NBW ? 3 : 1;
@@ -547,7 +546,7 @@
     if (/[?&]gzid=[^&]*nbfull/.test(q)) { o.got = Object.assign({}, o.got); NB_DAYS.flat().forEach(([k]) => { o.got[k] = 1; }); }   // 预览：九条都领过
     return Object.assign(o, { day: d, live: o.newb && d <= 3 });
   }
-  const setNb = (o) => set(NB, JSON.stringify({ d0: o.d0, got: o.got || {}, exp: o.exp || 0 }));
+  const nbStr = (o) => JSON.stringify({ d0: o.d0, got: o.got || {}, exp: o.exp || 0 }), setNb = (o) => set(NB, nbStr(o));
   const NB_FULL = /[?&]gzid=[^&]*nbfull/.test(q);
   function nbState(o) {
     let sm = null;
@@ -633,9 +632,10 @@
           const k = g.dataset.nbget, oo = nb(), it = NB_DAYS.flat().find((x) => x[0] === k);
           if (!it || (oo.got && oo.got[k])) { paintNb(); return; }
           const Me = root.GongzhuMePv && root.GongzhuMePv.api;
-          oo.got = oo.got || {}; oo.got[k] = 1; setNb(oo);
-          if (Me && Me.pay && (!(nb().got || {})[k] || Me.pay(it[2], '新手任务 · ' + it[1]) === false)) { delete oo.got[k]; setNb(oo); notSaved(); paintNb(); return; }   // 手机存满、没存进去：不演「已领取」，还能再领
-          if (Me && Me.gotCoins) Me.gotCoins(it[2], '已领取');
+          if (!Me || !Me.pay) return;
+          oo.got = oo.got || {}; oo.got[k] = 1;
+          if (!root.GZSave.tx([NB, 'gz.mepv.v1'], (put) => { put(NB, nbStr(oo)); return Me.pay(it[2], '新手任务 · ' + it[1]) !== false; })) { notSaved(); paintNb(); return; }   // 手机存满、没存进去：不演「已领取」，还能再领
+          if (Me.gotCoins) Me.gotCoins(it[2], '已领取');
           paintNb(); return;
         }
         if (e.target.closest('[data-nbgo]')) { const c = document.querySelector('.gzmp-x[data-close]'); if (c) c.click(); }   // 去完成 = 回主页面打一局
@@ -697,10 +697,14 @@
     const Me = root.GongzhuMePv && root.GongzhuMePv.api, Sp = root.GongzhuShopPv, o = nb();
     o.got = o.got || {};
     if (!Me || !Me.pay || !Sp || !Sp.grant || o.got.all) { paintNb(); return; }
-    const was = !!(Sp.vip && Sp.vip()), keep = [NB, 'gz.mepv.v1'].map((x) => [x, get(x)]);
-    o.got.all = 1; if (!NB_FULL) setNb(o);
-    const v = (NB_FULL || (nb().got || {}).all) && Me.pay(NB_ALL, '新手宝箱') !== false ? Sp.grant(NB_VIP) : null;
-    if (!v || !v.ok) { keep.forEach(([x, y]) => { if (y != null) set(x, y); else try { localStorage.removeItem(x); } catch (_) { /* */ } }); notSaved(); if (Me.refresh) Me.refresh(); paintNb(); return; }
+    const was = !!(Sp.vip && Sp.vip());
+    let v = null;
+    o.got.all = 1;
+    if (!root.GZSave.tx([NB, 'gz.mepv.v1'], (put) => {
+      if (!NB_FULL) put(NB, nbStr(o));
+      if (Me.pay(NB_ALL, '新手宝箱') === false) return false;
+      v = Sp.grant(NB_VIP); return !!(v && v.ok);   // 会员没记上，商店那边自己会退
+    })) { notSaved(); if (Me.refresh) Me.refresh(); paintNb(); return; }
     if (NB_FULL) nbFullGot = true;
     // 猪币从箱子里飞进余额，都落进去了再出会员卡（2026-12-25 用户：不要点「收下」才结算）
     Me.chestCoins(nbEl.querySelector('[data-chest]'), null, NB_ALL, paintNb, () => vipCard(v, was, NB_VIP, { red: 0, title: '已开启新手宝箱' }));
@@ -744,7 +748,7 @@
     const o = nb(), force = !expForced && /[?&]gzid=[^&]*,exp/.test(q);
     if (o.live || (N5() && N5().live()) || (o.exp && !force) || document.querySelector('.gzid-exp')) return;
     if (!o.newb && !force) return;   // 上线前的老玩家没当过新手，不弹「已结束」
-    if (document.querySelector('.gzmp-mask, .gzac-m, .gzsh-cf, #sa-overlay.open')) return;   // 别的弹窗开着：等下次打开「我的」再弹
+    if (root.GZFlow.on('card buy login')) return;   // 别的弹窗开着：等下次打开「我的」再弹
     if (!document.querySelector('.gzmp-sign .gzmp-tktabs [data-tktab="k"]')) return;   // 只在打开「我的」时弹（2026-12-17 用户），一进游戏不弹
     const left = ITEMS().filter((x) => !x.done);
     if (!left.length) return;

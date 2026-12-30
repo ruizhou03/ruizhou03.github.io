@@ -109,19 +109,47 @@
     }
     return json;
   }
-  /* 建房 / 进房 / 回房间没送到，自己再试几次（2026-12-26 刁钻测试）：服务器更新断几秒、手机信号闪一下，以前当场弹「网络不可用」，
-   * 刷新页面的人还会被扔回主页面。隔 0.6 / 1.2 / 2.4 秒再发，8 秒内没成才算没连上；手机自己都说没网了就不等。
-   * 重发不会坐两个位子：进房按设备认人；建房那次要是其实成了，多出来的空房间没人知道房号，一天后自己清掉 */
-  async function patient(fn) {
-    const t0 = performance.now();
+  /* ───── 没送到怎么重发：全在这张表上（2026-12-30 起；以前六处各写各的一套）─────
+   * 只有「没送到」（isNet：断网、没回音、服务器正在重启）才重发，服务器明说不行的当场抛回去。
+   *   gap(i)  第 i 次没送到以后等多久（毫秒，从 0 数）
+   *   total   连等带发前后最多多久；tries 最多发几次；都没写 = 一直发到没意义为止（见 resend 的 still）
+   *   busy    服务器说「操作太快了」（429）也等一会儿再发：没人盯着的事才这样
+   *   off     手机自己都说没网了就不等：有人盯着转圈
+   * 长轮询和对时不在这里：它们断了要接着问下去，间隔见 gongzhu.js 的 pollLoop / pingLoop */
+  const grow = (from, max) => (i) => Math.min(max, from * 2 ** i);
+  const AGAIN = {
+    /* 建房 / 进房 / 回房间（2026-12-26 刁钻测试）：服务器更新断几秒、手机信号闪一下，以前当场弹「网络不可用」，刷新页面的人还会被扔回主页面。
+     * 重发不会坐两个位子：进房按设备认人；建房那次要是其实成了，多出来的空房间没人知道房号，一天后自己清掉 */
+    enter: { gap: grow(600, 2400), total: 8000, off: true },
+    // 牌桌上点的一下。出牌 / 明牌只在这一步的时限里重发，牌局走到下一步了就不发（gongzhu.js actRetry），免得过了点才送到、算到下一手头上
+    act: { gap: grow(600, 2400), total: 15000 },
+    // 说一句 / 扔道具：不然自己屏幕上播了、别人什么都没看到（2026-12-27 刁钻测试第五十一轮）
+    emote: { gap: (i) => (i ? 2000 : 800), tries: 3 },
+    // 补报头像 / 名字，没人在等
+    face: { gap: (i) => 2500 * (i + 1), tries: 3, busy: true },
+    // 换了账号，补报设备号：一定要送到，不然之后换设备进来认不出是同一个人（2026-12-27 刁钻测试第五十一轮）
+    dev: { gap: () => 5000 },
+    // 人已经回到主页面，那边的事接着交代完，前后约一分钟（2026-12-22 边界排查：以前要等送到了才走，断网时点「回到主页面」干等十几二十秒）
+    home: { gap: grow(600, 8000), tries: 10, busy: true },
+    // 「离开」：前后几分钟；还没送到的记在本机，联网时、下次打开时接着补（见下面 sendLeave）
+    leave: { gap: grow(800, 20000), tries: 20, busy: true },
+  };
+  /* how = 上表哪一行；send() 发一次；still(wait) = 再发还有没有意义（等之前问一次，wait = 要等多久；等完了再问一次，wait = 0），
+   * 回 false 就算了，把这次的错抛回去；也可以自己抛一个。抛出来的 again = 重发过 */
+  async function resend(how, send, still) {
+    const p = AGAIN[how], t0 = performance.now(), ok = still || (() => true);
     for (let i = 0; ; i++) {
-      try { return await fn(); } catch (e) {
-        const wait = Math.min(2400, 600 * 2 ** i);
-        if (!isNet(e) || navigator.onLine === false || performance.now() - t0 + wait > 8000) throw e;
+      try { return await send(); } catch (e) {
+        const wait = p.gap(i);
+        e.again = i > 0;
+        if (!(isNet(e) || (p.busy && e.status === 429)) || i + 1 >= p.tries || (p.off && navigator.onLine === false) ||
+          performance.now() - t0 + wait > p.total || !ok(wait)) throw e;
         await new Promise((r) => setTimeout(r, wait));
+        if (!ok(0)) throw e;
       }
     }
   }
+  const patient = (fn) => resend('enter', fn);
   /* 连接探测：最便宜的一问（不限流、不碰数据库），回 { serverNow, v: 房间进度, tk }。顺便量一次来回。
    * 回 false = 后端不认 ping（老版本，400），别再问了；null = 这一次没问到（断网 / 3 秒没回音）
    * 不带任何自定义请求头（简单请求）：不触发跨域预检，量到的就是一个来回 */
@@ -184,11 +212,11 @@
     if (leaving.has(token)) return;
     leaving.add(token);
     const wanted = () => readLeaves().some((x) => x.token === token);   // 每次发之前重看：别的标签页可能已经又进了这个房间
-    for (let i = 0; i < 20 && wanted(); i++) {
-      try { await request('POST', 'leave', { code, token, body: Object.assign({}, v ? { v } : {}, heir ? { heir } : {}), timeoutMs: 12000, keep: true }); } catch (e) {
-        if (isNet(e) || e.status === 429) { await new Promise((r) => setTimeout(r, Math.min(20000, 800 * 2 ** i))); continue; }
-      }
-      writeLeaves(readLeaves().filter((x) => x.token !== token));   // 送到了，或者房间 / 凭证早就没了
+    try {
+      await resend('leave', () => request('POST', 'leave', { code, token, body: Object.assign({}, v ? { v } : {}, heir ? { heir } : {}), timeoutMs: 12000, keep: true }), wanted);
+      writeLeaves(readLeaves().filter((x) => x.token !== token));   // 送到了
+    } catch (e) {
+      if (!isNet(e) && e.status !== 429) writeLeaves(readLeaves().filter((x) => x.token !== token));   // 房间 / 凭证早就没了
     }
     leaving.delete(token);
   }
@@ -257,7 +285,7 @@
   }
 
   window.GongzhuNet = {
-    BASE, message, isNet, readSession, writeSession, clearSession, deviceId, inviteUrl, leave, roomCode,
+    BASE, message, isNet, resend, readSession, writeSession, clearSession, deviceId, inviteUrl, leave, roomCode,
     // 建房 / 进房要过数据库、可能还赶上服务器冷启动：给 20 秒；牌桌上的动作只在内存里走：12 秒
     create: (nick, config) => patient(() => request('POST', 'create', { body: Object.assign(mine(), { nick, deviceId: deviceId(), config }), timeoutMs: 20000 })),
     // mode：'play' 想坐下（坐不下服务器就让我先观战，回应里 fellBack 写原因）；'watch' 只观战

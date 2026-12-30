@@ -1,4 +1,4 @@
-/* 拱猪 · 打完复盘（window.GongzhuReview，2026-12-24 上线；?gzrev=0 不加载）
+/* 拱猪 · 打完复盘（window.GongzhuReview，2026-12-24 上线）
  * 用户：不做实时「提示」，改成打完以后看「哪张牌最可惜」；对所有人免费、不限次。
  * 流程：每局结算页（或「分数」里某一局的明细）点「复盘」→ 从右边滑进来一整页：
  *   · 山脊 = 我这一局的分一路怎么走的，十三个点是十三轮；我的头像先从头走一遍（后台一边走一边算），可惜的那几轮点成红的
@@ -455,7 +455,7 @@
     rd.addEventListener('pointermove', (e) => { if (S.drag) pick(e); });
     ['pointerup', 'pointercancel'].forEach((k) => rd.addEventListener(k, () => { S.drag = false; }));
     S.key = (e) => {
-      if (document.querySelector('.gz-notice:not([hidden]), .gzfb')) return;   // 上面盖着提示（如「暂时无法复盘」）：先收提示，别隔着它关复盘 / 进下一局（2026-12-26 刁钻测试第十四轮）
+      if (root.GZFlow.on('note report')) return;   // 上面盖着提示（如「暂时无法复盘」）：先收提示，别隔着它关复盘 / 进下一局（2026-12-26 刁钻测试第十四轮）
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
       // 回车 / 空格 = 底下那颗大键（以前按了没反应；2026-12-26 刁钻测试第十一轮）。按住不放只算一下
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('.gzrv button'))) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go.click(); }

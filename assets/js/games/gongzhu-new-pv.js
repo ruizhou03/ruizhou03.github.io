@@ -103,9 +103,7 @@
   /* 领东西：先记「领过」再发，中间断了也不会重复领；有一样没存进去就整份退回点之前的样子（商店那边自己会退） */
   function deal(mark, give) {
     if (PV) { mark(S); return true; }
-    const was = [KEY, COINS].map((k) => [k, raw(k)]);
-    if (save((o) => { o.got = o.got || {}; o.open = o.open || {}; mark(o); }) && give()) { load(); return true; }
-    was.forEach(([k, s]) => put(k, s));
+    if (root.GZSave.tx([KEY, COINS], () => !!(save((o) => { o.got = o.got || {}; o.open = o.open || {}; mark(o); }) && give()))) { load(); return true; }
     if (Me().refresh) Me().refresh();
     load(); paint();
     if (root.GZ_NOTICE) root.GZ_NOTICE({ kind: 'say', title: '未能保存', note: '手机空间不足' });
@@ -207,7 +205,7 @@
   let page = null, sig = '', iv = 0;
   // 页面开着时进度变了（设好密码回来、过了零点、别的标签页领过）：没有弹窗挡着就重画
   const sigNow = () => JSON.stringify([S.d, S.over, S.v, S.open, S.got, S.box]);
-  const watch = () => { if (!page || document.hidden || lifting || document.querySelector('.gzmp-mask')) return; load(); if (sigNow() !== sig) paint(); };
+  const watch = () => { if (!page || document.hidden || lifting || root.GZFlow.on('card')) return; load(); if (sigNow() !== sig) paint(); };
   const $ = (q) => page && page.querySelector(q);
   function paint(from) {   // from：小猪从第几格走过来
     if (!page) return;
@@ -243,7 +241,7 @@
     const b = Me().coins() + (PV ? t[2] : 0);
     Me().fly($('.gznw-tk[data-k="' + t[0] + '"] em'), $('.gzsh-bal'), b - t[2], b);
   }
-  const onKey = (e) => { if (e.key === 'Escape' && page && !document.querySelector('.gzmp-mask')) close(); };
+  const onKey = (e) => { if (e.key === 'Escape' && page && !root.GZFlow.on('card')) close(); };
   function close(how) {   // how === 'fade'：去学教程，直接上牌桌，原地淡掉；其余往右滑走 = 返回
     if (!page) return;
     const p = page; page = null; clearInterval(iv); dot();
@@ -438,7 +436,7 @@
   /* 自己弹的那张：第 1 天打完牌 / 学完教程回到主页面，第 2 天起每天第一次打开。那天自己点进来过、宝箱都开了就不弹。在哪一刻出由 GZFlow 排（tier vip = 只在主页面本身） */
   const seen = () => { if (!PV && mine() && load().hi !== today()) save((o) => { o.hi = today(); }); };
   const due = () => (PV ? !page : !page && live() && !S.box && S.hi !== today() && (S.d > 1 || S.v.r > 0 || S.v.tut > 0));
-  const ask = () => { if (due() && root.GZFlow) root.GZFlow.add({ id: 'gznew', tier: 'vip', when: due, show: () => { seen(); hello(); } }); };
+  const ask = () => { if (due()) root.GZFlow.add({ id: 'gznew', tier: 'vip', when: due, show: () => { seen(); hello(); } }); };
 
   /* ───── 预览键（只在 ?gznew=b）：跳到第几天 ───── */
   function pvBar() {
