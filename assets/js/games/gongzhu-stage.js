@@ -130,7 +130,7 @@
    *                  动画放到一半去量，量到的是那一刻的样子，拿它排版就会先排错、动画一停又改回来（以前同一类毛病修过好几轮）
    * 扣得出来的前提：动画只用 transform / translate / scale，不动大小和边距。平时就带着平移的元素（四个出牌位）别问 restAt。
    *   gap(元素, 原来)          从原来那儿到现在这儿差多少 [左右, 上下]；数字按中心对齐（字号、位数会变），别的按左上角；mid = 也按中心（大小会变的）
-   *   slide(元素, 差多少, 怎么滑)   从差的那么多滑到位。叠加上去的：正滑着又挪，两段加在一起，不会断一格，也不跟落牌、放大打架 */
+   *   slide([[元素, 差多少, 怎么滑], …])   从差的那么多滑到位，见下 */
   const px = (v) => parseFloat(v) || 0, on = (v) => !!v && v !== 'none';
   const isNum = (el) => el.classList.contains('gz-num');
   const HOME = '.gz-caps-row, .gz-seat';   // 量到这一层为止：再往外平时都不动
@@ -180,14 +180,40 @@
     if (!was.width || !b.width) return [0, 0];
     return mid || isNum(el) ? [(was.left + was.right - b.left - b.right) / 2, (was.top + was.bottom - b.top - b.bottom) / 2] : [was.left - b.left, was.top - b.top];
   }
-  function slide(el, [x, y], how) {
-    if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) return;
-    // 单独的 translate，不跟落牌、翻分放大的 transform 打架。旧浏览器不认它，gongzhu-old.js 会并进 transform
-    el.animate([{ translate: x.toFixed(1) + 'px ' + y.toFixed(1) + 'px' }, { translate: '0px 0px' }], Object.assign({ composite: 'add' }, how));
+  /* ───── 挪地方：一样东西同一时刻只有一段滑动 ─────
+   * list = [[元素, 差多少 [左右, 上下], 怎么滑], …]，一次挪的东西一起给：先全量完，再一起动。
+   * 正滑着又要挪：没走完的那一截并进来，旧的一段收掉，从眼下看得见的地方一口气滑到新的位置。差得不到半像素的不碰，正滑着的照样滑完。
+   *
+   * 动作各走各的属性，不许叠加（composite: 'add'）：
+   *   translate   挪地方，只有这里写；
+   *   scale       鼓一下（头像、分数）；
+   *   transform   自己演的动作（落牌、飞牌、抖、翻分放大）。
+   * 叠加的动画，苹果内核不交给显卡、改由网页自己一格格画：吃牌那一下网页正忙，牌就先停在原地、再一下跳过去大半截——
+   * 看着像「犹豫了一下，突然闪成另一种摆法」。Chrome 照样顺，在 Chrome 里怎么量都量不出来（2026-12-30 用户在手机上报的，
+   * 当天早上刚把几种滑法并成叠加的一种）。查这类事要看苹果内核真画出来的画面，只问网页「在哪」问不出来。 */
+  const sliding = new WeakMap();   // 元素 → 正在滑的那一段 { a: 动画, x, y: 从差多少起步, bx, by: 它平时就带着的平移 }
+  const CATCH = 'cubic-bezier(.25, .45, .3, 1)';   // 半路接着滑：一起步就有速度，不再从停着慢慢起步
+  const going = (g) => !!g && g.a.playState === 'running';
+  function slide(list) {
+    const go = [];
+    for (const [el, [x, y], how] of list) {
+      if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) continue;
+      const g = sliding.get(el), was = going(g) ? g : null;
+      const left = was ? 1 - (was.a.effect.getComputedTiming().progress || 0) : 0;   // 上一段还剩多少没走
+      const t = was ? null : getComputedStyle(el).translate, [bx, by] = was ? [was.bx, was.by] : on(t) ? t.split(' ').map(px).concat(0) : [0, 0];
+      go.push({ el, was, how, bx, by, x: x + (was ? was.x * left : 0), y: y + (was ? was.y * left : 0) });
+    }
+    for (const { el, was, how, bx, by, x, y } of go) {
+      if (was) was.a.cancel();
+      const at = (i, j) => ({ translate: (bx + i).toFixed(1) + 'px ' + (by + j).toFixed(1) + 'px' });
+      sliding.set(el, { a: el.animate([at(x, y), at(0, 0)], was ? Object.assign({}, how, { easing: CATCH }) : how), x, y, bx, by });
+    }
   }
+  // 不滑了，直接到位（整张牌桌换了大小）
+  function still(el) { const g = sliding.get(el); if (g) { g.a.cancel(); sliding.delete(el); } }
 
   root.GZStage = {
-    nowAt, restAt, gap, slide,
+    nowAt, restAt, gap, slide, still,
     open: (oops) => act('一场', oops),
     clash: () => root.console.error('[gzstage] 两处同时在推牌局，先来的那处作废', new Error().stack),
     trick,

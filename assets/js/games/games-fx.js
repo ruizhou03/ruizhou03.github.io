@@ -16,7 +16,7 @@
  *   fx.smoke(x, y, { n, spread, size, delay, tint, life, spreadK })
  *   fx.ring(x, y, { color, size, width, delay, dur })   冲击波圆环
  *   fx.flash(color, delay)                               全屏一闪
- *   fx.shake(el, { amp, dur, delay })                    抖一下（震屏 / 头像吓一跳）
+ *   fx.shake(el, { amp, dur, delay, alone })             抖一下（震屏 / 头像吓一跳）。元素自己不带 transform 的写 alone：不用叠加，苹果内核才顺（叠加的动画它不交给显卡）
  *   fx.pop(el, { scale, dur, delay })                    弹一下
  *   fx.float(x, y, html, { dx, dy, dur, delay, size, rot }) 飘一个东西（Zz、问号、音符…）
  *   fx.arrow(a, b, { color })                            一道会自己画出来的虚线弧箭头，返回 remove()
@@ -405,7 +405,7 @@
         const dy = i === n ? 0 : rnd(-0.5, 0.5) * o.amp * k;
         fr.push({ transform: 'translate(' + f1(dx) + 'px,' + f1(dy) + 'px) rotate(' + f1((i % 2 ? -1 : 1) * o.rot * k) + 'deg)' });
       }
-      const a = el.animate(fr, { duration: o.dur, delay: o.delay, easing: 'linear', composite: 'add' });
+      const a = el.animate(fr, { duration: o.dur, delay: o.delay, easing: 'linear', composite: o.alone ? 'replace' : 'add' });
       shaking.add(a);
       a.finished.then(() => { if (a.playState === 'finished') shaking.delete(a); }, () => shaking.delete(a));
     }

@@ -1581,7 +1581,7 @@
         const d = GZStage.gap(a, whoWas[i]), mine = w === a || els.seats[0].contains(w);
         go.push([w, mine ? [0, d[1]] : d, mine ? MY_ROW_SLIDE : WHO_SLIDE]);
       });
-      go.forEach(([el, d, how]) => GZStage.slide(el, d, how));
+      GZStage.slide(go);
     }
   }
   const CAPS_SLIDE = () => ({ duration: pace().fly, easing: 'cubic-bezier(.45, 0, .3, 1)' });
@@ -1954,12 +1954,7 @@
     el.addEventListener('animationend', (e) => { if (e.target === el) el.classList.remove('nope'); });   // 抖完就摘掉，不然收起牌桌再回来会又抖一遍
     return el;
   }
-  // 这张牌的位置挪了：从现在看得见的地方滑过去。正滑着又挪，接着滑；位置没变的不碰它
-  function slideCard(el, dx) {
-    const a = el._slide, go = a && a.playState === 'running' ? parseFloat(getComputedStyle(el).translate) || 0 : 0;
-    if (a) a.cancel();
-    el._slide = dx ? el.animate([{ translate: (dx + go).toFixed(1) + 'px 0px' }, { translate: '0px 0px' }], { duration: 240, easing: 'cubic-bezier(.25, .8, .35, 1)' }) : null;
-  }
+  const HAND_SLIDE = { duration: 240, easing: 'cubic-bezier(.25, .8, .35, 1)' };   // 出掉一张，剩下的牌合拢
   function renderHand() {
     const r = match.round;
     bandFor(r);
@@ -2003,6 +1998,7 @@
     if (myTurn && legal.length === 1 && selected < 0) selected = legal[0];
     const fk = faceKey(), old = new Map();
     let at = null, dblNew = false;
+    const moved = [];
     [...els.hand.children].forEach((el) => {
       const c = el._fk === fk && el.dataset.card !== undefined ? +el.dataset.card : -1;
       if (hand.includes(c)) old.set(c, el); else el.remove();
@@ -2013,7 +2009,7 @@
       if (c === R.DOUBLER && !old.has(c)) dblNew = true;
       const lx = x.toFixed(1);
       if (el._x !== lx) {
-        if (el._x !== undefined) slideCard(el, slide ? el._x - lx : 0);
+        if (el._x !== undefined) { if (slide) moved.push([el, [el._x - lx, 0], HAND_SLIDE]); else GZStage.still(el); }
         el._x = lx;
         el.style.left = lx + 'px';
       }
@@ -2034,6 +2030,7 @@
       at = el;
       x += step;
     });
+    GZStage.slide(moved);
     syncHeartsX2();
     if (dblNew || !keep) dblResume(0);   // 牌还是原来那张：正演着的变色接着演，不用重来
     if (was) flipHand(was);
@@ -3034,12 +3031,10 @@
   }
   function flipHand(was) {
     if (!was.size) return;
-    els.hand.querySelectorAll('.gz-card[data-card]').forEach((el) => {
-      const a = was.get(el.dataset.card);
-      if (!a) return;
-      const d = GZStage.gap(el, a);
-      GZStage.slide(el, d, { duration: Math.abs(d[0]) >= 0.5 ? 240 : 150, easing: 'cubic-bezier(.25, .8, .35, 1)' });
-    });
+    GZStage.slide([...els.hand.querySelectorAll('.gz-card[data-card]')].filter((el) => was.get(el.dataset.card)).map((el) => {
+      const d = GZStage.gap(el, was.get(el.dataset.card));
+      return [el, d, Math.abs(d[0]) >= 0.5 ? HAND_SLIDE : Object.assign({}, HAND_SLIDE, { duration: 150 })];
+    }));
   }
 
   // 这一手是谁的哪一手：同一手里重画多少次都是同一个键（联机加上第几盘）
@@ -5233,9 +5228,8 @@
     const av = seatAvatar(w);
     if (!av) return;
     const g = fxOf(els.fx);
-    g.shake(av, { amp: mood === 'bad' ? 6 : 4, dur: 380 });
-    av.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }],
-      { duration: 420, easing: 'cubic-bezier(.3, .8, .4, 1.2)', composite: 'add' });
+    g.shake(av, { amp: mood === 'bad' ? 6 : 4, dur: 380, alone: true });
+    av.animate([{ scale: '1' }, { scale: '1.25', offset: 0.35 }, { scale: '1' }], { duration: 420, easing: 'cubic-bezier(.3, .8, .4, 1.2)' });   // 抖用 transform、鼓用 scale，见 gongzhu-stage.js「挪地方」
     snd('gulp', 0);
     if (sub) {
       const r = restAt(av);
@@ -5264,7 +5258,7 @@
     v.className = 'gz-fxedge is-' + mood;
     scene().put(v, els.app, 1400);
     v.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 1300, easing: 'ease-out', fill: 'forwards' });
-    if (mood === 'bad') { g.shake(els.table, { amp: 7, dur: 460, rot: 0.35 }); if (window.GongzhuLive) window.GongzhuLive.jolt(els.table); }   // 会动的桌布垫在牌桌后面，要跟着一起抖
+    if (mood === 'bad') { g.shake(els.table, { amp: 7, dur: 460, rot: 0.35, alone: true }); if (window.GongzhuLive) window.GongzhuLive.jolt(els.table); }   // 会动的桌布垫在牌桌后面，要跟着一起抖
   }
   // 全红落进头像：吃牌区那排红桃从左到右依次跳一下、亮一下
   function heartRipple(w) {
@@ -5273,7 +5267,7 @@
       { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
       { transform: 'translateY(-7px) scale(1.18)', filter: 'brightness(1.12) drop-shadow(0 0 5px rgba(214, 70, 52, 0.75))', offset: 0.4 },
       { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
-    ], { duration: 420, delay: i * 55, easing: 'cubic-bezier(.3, .8, .4, 1.1)', composite: 'add' }));
+    ], { duration: 420, delay: i * 55, easing: 'cubic-bezier(.3, .8, .4, 1.1)' }));
     hs.forEach((_, i) => { if (i % 3 === 0) snd('tuck', i * 55); });
   }
   const DOUBLER_TONE = {
@@ -5868,7 +5862,7 @@
   function dblStamp(w, score, fx) {
     if (!score) return;
     snd(dblSound(fx.turn), 0);
-    score.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.3, .8, .4, 1.2)', composite: 'add' });
+    score.animate([{ scale: '1' }, { scale: '1.5', offset: 0.3 }, { scale: '1' }], { duration: 520, easing: 'cubic-bezier(.3, .8, .4, 1.2)' });
     if (fx.to != null && +score.dataset.v !== fx.to) {
       snd(fx.to > +score.dataset.v ? 'up' : 'down', 120);
       moving(() => {
@@ -8427,12 +8421,14 @@
   }
   function lobbyMoved(from) {
     if (reduceMotion()) return;
+    const go = [];
     els.seats.forEach((el) => {
       const f = el.dataset.pid && from.get(el.dataset.pid), s = f && f[1].width ? el.querySelector('.gz-lobby-seat') : null;
       if (!s) return;
       // 没换座也会挪：平板、电脑上头那一家坐进来人，多一行名字，左右两家往下 16 像素
-      GZStage.slide(s, GZStage.gap(s.querySelector('.gz-avatar'), f[1], true), { duration: f[0] !== el ? 460 : 300, easing: 'cubic-bezier(.4,0,.2,1)' });
+      go.push([s, GZStage.gap(s.querySelector('.gz-avatar'), f[1], true), { duration: f[0] !== el ? 460 : 300, easing: 'cubic-bezier(.4,0,.2,1)' }]);
     });
+    GZStage.slide(go);
   }
   /* 中间那一摞（房号、链接、规则、按键）是居中摆的：头上哪一家多一行字（坐进来人、房主换了人），或者按键变成两排，整摞就上下挪 11～29 像素。
    * 正要点「准备」的人眼前一跳（2026-12-27 刁钻测试第五十六轮逐帧量到的）→ 从原来的地方滑过去 */
@@ -8444,13 +8440,8 @@
   function lobbyMidSlide(from) {
     if (reduceMotion()) return;
     const box = $('gzLobby'), fits = box.style.overflow === 'visible' || box.scrollHeight <= box.clientHeight + 1;   // 上一次还在滑：那会儿已经看过放得下
-    let any = false;
-    from.forEach((f, x) => {
-      const d = GZStage.gap(x, f, true);
-      if (Math.hypot(d[0], d[1]) <= 1) return;
-      any = true;
-      GZStage.slide(x, d, { duration: 300, easing: 'cubic-bezier(.3,0,.2,1)' });
-    });
+    const go = [...from].map(([x, f]) => [x, GZStage.gap(x, f, true), { duration: 300, easing: 'cubic-bezier(.3,0,.2,1)' }]).filter(([, d]) => Math.hypot(d[0], d[1]) > 1), any = go.length > 0;
+    GZStage.slide(go);
     // 这一摞放不下时能上下滑（overflow: auto），平时放得下：滑过去的这一会儿先别裁，不然「房间号」三个字被切掉上半截
     if (any && fits) { box.style.overflow = 'visible'; clearTimeout(box.gzClip); box.gzClip = setTimeout(() => { box.style.overflow = ''; }, 320); }
   }

@@ -171,13 +171,19 @@
   if (!P.replaceChildren) P.replaceChildren = function () { while (this.firstChild) this.removeChild(this.firstChild); this.append.apply(this, arguments); };
   if (NO_TR) {
     var K = ['translate', 'rotate', 'scale'], an = P.animate;
-    if (an) P.animate = function (f, o) {   // 动画里单写的 translate / rotate / scale 也并进 transform
+    /* 动画里单写的 translate / rotate / scale 也并进 transform。新浏览器里它们和 transform 各走各的、谁也不挤掉谁，
+     * 并到一起就得叠着放（composite: 'add'），不然牌一挪地方，正在演的落牌就没了。叠加也不认的更老的浏览器由 games-fx.js 补，所以从最外面那层 animate 再走一遍 */
+    if (an) P.animate = function (f, o) {
+      var own = false, hit = false;
       if (Array.isArray(f)) f = f.map(function (x) {
+        if (x && 'transform' in x) own = true;
         if (!x || !K.some(function (k) { return k in x; })) return x;
+        hit = true;
         var y = {}, t = []; for (var k in x) if (K.indexOf(k) < 0) y[k] = x[k];
         K.forEach(function (k) { if (k in x) t.push(func(k, x[k])); });
         y.transform = t.join(' ') + (y.transform && y.transform !== 'none' ? ' ' + y.transform : ''); return y;
       });
+      if (hit && !own && o && typeof o === 'object' && !o.composite) return this.animate(f, Object.assign({}, o, { composite: 'add' }));
       return an.call(this, f, o);
     };
     K.forEach(function (k) {   // el.style.translate = '3px 0'
