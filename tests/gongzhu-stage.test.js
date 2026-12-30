@@ -1,8 +1,9 @@
-/* 牌桌上「谁先谁后」归 gongzhu-stage.js 一处管。这里管四件事：
+/* 牌桌上「谁先谁后」归 gongzhu-stage.js 一处管。这里管五件事：
  *   1. 场一收，没到点的、等着的、临时摆上去的，一样都不剩；
  *   2. 牌局往下走的接力棒同一时刻只有一根；
  *   3. gongzhu.js 里不许再自己写计时、自己等动画放完：要么向 scene() 要，要么在下面写明「它为什么不归场管」；
  *   4. 量位置只有两种问法（现在看着在哪 / 停下来在哪），牌桌上挪地方只走 moving 一条路。
+ *   5. 挪地方只有 slide 一种写法，一样东西同一时刻只有一段，不许用叠加的动画（苹果内核画不顺）。
  * 以前每样东西各记一个「我还算不算数」，清场时挨个点名，漏一样就留一样（2026-12-30 梳理）。 */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -258,5 +259,69 @@ test('gongzhu.js：量位置要么问 nowAt / restAt，要么在名单里写明�
 test('gongzhu.js：重画座位、锁分的宽度都包在 moving 里——会让牌和头像挪窝的，只从这一条路滑过去', () => {
   const bad = [];
   src('gongzhu.js').split('\n').forEach((l, i) => { if (/\b(drawSeat|lockCapScore)\(/.test(l) && !/^  function /.test(l) && !/moving\(/.test(l)) bad.push((i + 1) + ' ' + l.trim().slice(0, 120)); });
+  assert.deepEqual(bad, []);
+});
+
+/* 会滑的假东西：left = 摆在哪（排版），base = 平时就带着的平移；动画放到第几成由测试拨。look() = 屏幕上看着在哪 */
+function slider(left, base) {
+  const e = { left, st: { translate: base || 'none' }, log: [], cur: null };
+  e.animate = (f, o) => {
+    e.log.push('写'); if (e.cur) throw new Error('两段叠在一起了');
+    const X = f.map((x) => x.translate.split(' ').map(parseFloat)), a = { playState: 'running', p: 0, o, X };
+    a.effect = { getComputedTiming: () => ({ progress: a.p }) };
+    a.cancel = () => { a.playState = 'idle'; e.cur = null; };
+    a.finish = () => { a.playState = 'finished'; e.cur = null; };
+    return (e.cur = a);
+  };
+  e.look = () => { const a = e.cur, b = e.st.translate === 'none' ? [0, 0] : e.st.translate.split(' ').map(parseFloat), t = a ? [0, 1].map((i) => a.X[0][i] + (a.X[1][i] - a.X[0][i]) * a.p) : b; return [e.left + t[0], t[1] || 0]; };
+  // 排版把它挪到 to，从眼下看着的地方滑过去（和 moving 里 gap 的算法一样：差多少只看排版，正滑着的那一截 slide 自己并）
+  e.to = (to) => { const d = [e.left - to, 0]; e.left = to; return d; };
+  return e;
+}
+const HOW = { duration: 320, easing: 'cubic-bezier(.45, 0, .3, 1)' }, eq = (a, b, say) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.11, say + '：' + a + ' 应是 ' + b));
+test('挪地方（slide）：从差的那么多滑到位；正滑着又挪，从看得见的地方接着滑，不跳、不叠', () => {
+  const { slide, still } = world().G, e = slider(173);
+  slide([[e, e.to(147), HOW]]);
+  eq(e.look(), [173, 0], '起步还在原地'); assert.equal(e.cur.o.composite, undefined); assert.equal(e.cur.o.easing, HOW.easing);
+  e.cur.p = 0.5; eq(e.look(), [160, 0], '走到一半');
+  const was = e.cur;
+  slide([[e, e.to(120), HOW]]);
+  assert.notEqual(e.cur, was); assert.equal(was.playState, 'idle', '旧的一段收掉');
+  eq(e.look(), [160, 0], '接手的那一刻一格不跳'); assert.notEqual(e.cur.o.easing, HOW.easing, '半路接手：一起步就有速度');
+  e.cur.p = 0.5; eq(e.look(), [140, 0], '接着往新的地方走，不回头');
+  const run = e.cur; slide([[e, [0.3, 0], HOW]]); assert.equal(e.cur, run, '差不到半像素：正滑着的照样滑完');
+  e.cur.p = 1; eq(e.look(), [120, 0], '到位'); e.cur.finish();
+  slide([[e, e.to(150), HOW]]); eq(e.look(), [120, 0], '上一段放完了，不再算进来'); assert.equal(e.cur.o.easing, HOW.easing);
+  still(e); eq(e.look(), [150, 0], '不滑了，直接到位'); still(e);
+});
+test('挪地方（slide）：平时就带着平移的，滑完停在它自己的地方；半路接手也一样', () => {
+  const { slide } = world().G, e = slider(100, '12px');
+  eq(e.look(), [112, 0], '平时');
+  slide([[e, e.to(80), HOW]]); eq(e.look(), [112, 0], '起步');
+  e.cur.p = 0.5; e.st.translate = '22px 0px';   // 正滑着时问浏览器，拿到的是半路的样子，不能当成它平时的
+  slide([[e, e.to(70), HOW]]); eq(e.cur.X[1], [12, 0], '停在自己的地方');
+  e.cur.p = 0; eq([e.left + e.cur.X[0][0]], [102], '从看得见的地方接');
+});
+test('挪地方（slide）：一次挪好几样，先全量完再一起动——边量边动，每样都要重排一遍版', () => {
+  const log = [], G = {}, window = { console };
+  vm.runInNewContext(src('gongzhu-stage.js'), { window, document: DOC, getComputedStyle: (e) => { log.push('量'); return e.st; }, setTimeout, clearTimeout, setInterval, clearInterval, Promise, Error });
+  const L = [1, 2, 3].map((i) => { const e = slider(i * 10), an = e.animate; e.animate = (f, o) => { log.push('动'); return an(f, o); }; return e; });
+  window.GZStage.slide(L.map((e) => [e, e.to(0), HOW]));
+  assert.deepEqual(log, ['量', '量', '量', '动', '动', '动']);
+});
+/* 叠加的动画（composite: 'add'），苹果内核不交给显卡：吃牌那一下网页正忙，牌先停住、再一下跳过去大半截（2026-12-30 用户在手机上报的「犹豫」）。
+ * Chrome 里照样顺，量不出来，所以写法直接在这里拦 */
+const MOVES = { '到处飞的替身，不是牌桌上那张': ['elbow'], '弹窗里': ['settleBox'] };
+test('牌桌的动画不许叠加；translate 只有 slide 写', () => {
+  const code = (f) => src(f).replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, ''));
+  for (const f of fs.readdirSync(DIR).filter((x) => /^gongzhu.*\.js$/.test(x) && x !== 'gongzhu-old.js')) assert.deepEqual(code(f).filter((l) => /composite/.test(l)), [], f);
+  const ok = new Set([].concat(...Object.values(MOVES))), bad = [];
+  let fn = '';
+  code('gongzhu.js').forEach((l, i) => {
+    const m = /^  (?:async )?function (\w+)/.exec(l) || /^  (?:const|let) (\w+) = .*=>/.exec(l);
+    if (m) fn = m[1];
+    if (/[{,]\s*translate:/.test(l) && !ok.has(fn)) bad.push((i + 1) + ' ' + fn + '：' + l.trim().slice(0, 100));
+    if (/\.(shake|pop)\(/.test(l) && /\bg\.(shake|pop)\(/.test(l) && !/alone: true/.test(l)) bad.push((i + 1) + ' 抖要写 alone：' + l.trim().slice(0, 100));
+  });
   assert.deepEqual(bad, []);
 });

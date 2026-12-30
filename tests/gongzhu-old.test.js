@@ -13,7 +13,9 @@ function old() {   // 假装是一个什么都不认的旧浏览器
     window: win, addEventListener() {}, requestAnimationFrame: () => 1, Element: function () {}, Animation: function () {}, CSSStyleDeclaration: function () {}, MutationObserver: function () { this.observe = () => {}; },
     document: { documentElement: {}, querySelectorAll: () => [], createDocumentFragment: () => ({ querySelector(s) { if (/:(is|where|has)\(|:not\([^()]*,/.test(s)) throw new Error('不认'); return null; } }) },
   });
+  win.Element.prototype.animate = function (f, o) { this.ran = [f, o]; };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets/js/games/gongzhu-old.js'), 'utf8'), win);
+  win.GZ_OLD.Element = win.Element;
   return win.GZ_OLD;
 }
 const O = old(), flat = (s) => s.replace(/\s+/g, ' ').replace(/ ?([{};:,]) ?/g, '$1').trim();
@@ -44,4 +46,13 @@ test('真样式表：换完一条规则也没少，新写法一处不剩', () =>
     assert.doesNotMatch(r, /[\s;{]inset\s*:/, f);
     assert.doesNotMatch(r, /[\s;{](translate|scale|rotate)\s*:/, f);
   }
+});
+
+test('动画：单写的 translate / scale 并进 transform 时叠着放，挪地方不会把正在演的落牌挤掉；本来就写 transform 的照原样', () => {
+  const el = new O.Element(), run = (f, o) => { el.animate(f, o); return JSON.parse(JSON.stringify(el.ran)); }, how = { duration: 320 };
+  assert.deepEqual(run([{ translate: '26px 0px' }, { translate: '0px 0px' }], how), [[{ transform: 'translate(26px, 0px)' }, { transform: 'translate(0px, 0px)' }], { duration: 320, composite: 'add' }]);
+  assert.deepEqual(how, { duration: 320 }, '给的那份不改');
+  assert.deepEqual(run([{ scale: '1' }, { scale: '1.25', offset: 0.35 }], { duration: 9 })[1], { duration: 9, composite: 'add' });
+  assert.deepEqual(run([{ transform: 'scale(2)' }, { transform: 'none' }], { duration: 9 }), [[{ transform: 'scale(2)' }, { transform: 'none' }], { duration: 9 }]);
+  assert.deepEqual(run([{ opacity: 0 }, { opacity: 1 }], 200), [[{ opacity: 0 }, { opacity: 1 }], 200]);
 });

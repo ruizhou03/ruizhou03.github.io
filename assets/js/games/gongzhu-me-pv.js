@@ -437,6 +437,9 @@
       // 尾巴单独拿出来成一张叠在上面（样子不变）：它一直在摇，留在字的 svg 里头，苹果内核每一帧都要把整页重算一遍，牌桌停着不动也费电（2026-12-25 模拟器里量出来的）
       const tail = b.querySelector('.gzwm-tail'), own = tail.ownerSVGElement.cloneNode(false);
       tail.ownerSVGElement.after(own); tail.removeAttribute('class'); own.append(tail); own.setAttribute('class', 'gzwm-tail');
+      // 每 10 秒摇一下，不一直摇：只要有一样东西在动，手机就得每秒把整屏重画 60 遍，牌桌停着也歇不下来、会发烫（2026-12-30 苹果内核里量的）
+      own.addEventListener('animationend', () => b.classList.remove('is-wag'));
+      setInterval(() => { if (cover.hidden && !document.hidden) b.classList.add('is-wag'); }, 10000);
       tl.prepend(b);
       document.documentElement.classList.add('gzme-brand-on');
       document.documentElement.classList.add('gzlogo-b', 'gzlogo2-b');   // 2026-12-22 用户同意上线（字标、右上圆钮离角远一点，见 css）
