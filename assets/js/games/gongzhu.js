@@ -7140,18 +7140,12 @@
   let propsAt = '';   // 点头像弹出的面板是冲着谁开的
   const whoAt = (l) => { const p = socialPlayer(l); return p ? p.id + (p.left ? '-' : '') : ''; };
   function socialPlayer(l) { return match && match.online && online && online.st ? playerAt(srv(l)) : null; }
-  /* 说一句 / 扔道具没送到：隔 0.8 秒、2 秒各再发一次，不然自己屏幕上播了、别人什么都没看到（2026-12-27 刁钻测试第五十一轮）。
-   * 每条带个编号 k，服务器认得出是同一条就不会播两遍；老服务器不认编号（回应里没有 k），就照旧只发一次 */
+  /* 说一句 / 扔道具没送到会重发。每条带个编号 k，服务器认得出是同一条就不会播两遍；老服务器不认编号（回应里没有 k），就照旧只发一次 */
   let emoteK = false;
   async function emoteSend(my, body) {
     const b = Object.assign({ k: Math.random().toString(36).slice(2, 12) }, body);
-    for (let i = 0; ; i++) {
-      try { const r = await NET.act(my.code, my.token, 'emote', b); if (r && r.k) emoteK = true; return; } catch (e) {
-        if (!emoteK || i > 1 || online !== my || !NET.isNet(e)) throw e;
-        await new Promise((r) => setTimeout(r, i ? 2000 : 800));
-        if (online !== my) return;
-      }
-    }
+    const r = await NET.resend('emote', () => NET.act(my.code, my.token, 'emote', b), () => emoteK && online === my);
+    if (r && r.k) emoteK = true;
   }
   function initSocial() {
     if (!window.GongzhuSocial) return;
@@ -7306,31 +7300,29 @@
     if (mePv) mePv.refresh();
   }
   /* 联机里我的头像要和「我的」里的一样（2026-12-22 用户：名字每次都对，头像每次进来都换）。建房 / 进房已经带上了（gongzhu-net.js mine），
-   * 这里兜底：老服务器不认、或回到以前坐过的座位时，服务器上记的还是另一个 → 补报一次；没送到隔几秒再试，最多三次，不打扰玩家。
+   * 这里兜底：老服务器不认、或回到以前坐过的座位时，服务器上记的还是另一个 → 补报一次，不打扰玩家。
    * 名字同理（2026-12-26 刁钻测试）：回到主页面改了名字再回房间，同桌看到的还是旧名字；房间里撞名的服务器不收，照旧 */
   function syncFace(st) {
     const my = online, want = soloProfile().avatar, me = meIn(st);
     if (!me) return;
     const ident = window.GamesShell && GamesShell.Identity, nickNow = () => (ident && ident.getNick && ident.getNick()) || '', nick = nickNow();
-    const send = (body, still, n) => {
-      if (online !== my || !still()) return;
-      NET.act(my.code, my.token, 'profile', body).then((res) => { if (online === my && res && res.state) onState(res.state); },
-        (e) => { if (n < 3 && !(e && e.status >= 400 && e.status < 500 && e.status !== 429)) setTimeout(() => send(body, still, n + 1), 2500 * n); });
+    const send = (body, still) => {
+      NET.resend('face', () => NET.act(my.code, my.token, 'profile', body), () => online === my && still())
+        .then((res) => { if (online === my && res && res.state) onState(res.state); }, () => {});
     };
-    if (want && me.avatar !== want) { my.face = want; send({ avatar: want }, () => my.face === want, 1); }
-    if (nick && me.nick !== nick) send({ nick }, () => nickNow() === nick, 1);
+    if (want && me.avatar !== want) { my.face = want; send({ avatar: want }, () => my.face === want); }
+    if (nick && me.nick !== nick) send({ nick }, () => nickNow() === nick);
   }
   /* 坐下以后才登录 / 换了账号：设备号跟着变了，告诉服务器，之后换设备进来才认得出是同一个人（2026-12-26）。
    * 服务器记的是哪个号，跟房间凭证存在一起，刷新不重报 */
   function syncDev() {
     const my = online, did = NET.deviceId();
     if (!my || !did || my.dev === did) return;
-    const was = my.dev;
     my.dev = did;
-    NET.act(my.code, my.token, 'profile', { deviceId: did }).then(() => {
+    NET.resend('dev', () => NET.act(my.code, my.token, 'profile', { deviceId: did }), () => online === my && my.dev === did).then(() => {
       const x = NET.readSession();
       if (x && x.token === my.token) NET.writeSession(Object.assign(x, { dev: did }));
-    }, (e) => { if (NET.isNet(e)) { my.dev = was; setTimeout(() => { if (online === my) syncDev(); }, 5000); } });   // 没送到过一会儿再报（2026-12-27 刁钻测试第五十一轮）
+    }, () => {});
   }
   if (window.SiteAuth && SiteAuth.onChange) SiteAuth.onChange(() => setTimeout(syncDev, 0));   // 登录那一下先通知、后换设备号
   function startOnline(st, tok, joined) {
@@ -7523,7 +7515,6 @@
     }
   }
   const STALE = SYNC.STALE;
-  // 没送到（断网、服务器正在重启）：隔 0.6 / 1.2 / 2.4 秒自动再发，前后最多 15 秒。出牌 / 明牌只在这一步的时限里重发，免得过了点才送到、算到下一手头上
   const netErr = (e) => NET.isNet(e);
   const roomGone = SYNC.gone, movedAway = SYNC.movedAway;
   function tellMoved() {
@@ -7540,19 +7531,15 @@
     notice({ kind: 'leave', title: '已在其他设备进入房间', off: () => noteMoved(null),
       go: ['在这里继续', () => { noteMoved(m); joinByCode(m.code, m.mode).catch((e) => toast(NET.message(e))).finally(() => noteMoved(null)); }] });
   }
-  async function actRetry(my, action, body) {
-    const t0 = performance.now(), g = my.st && my.st.game, stage = SYNC.stageOf(my);
+  // 没送到就重发（隔多久、最多多久见 gongzhu-net.js AGAIN.act）：出牌 / 明牌过了这一步的时限、牌局走到下一步了就不发
+  function actRetry(my, action, body) {
+    const g = my.st && my.st.game, stage = SYNC.stageOf(my);
     const until = (action === 'play' || action === 'expose') && g && g.deadline ? g.deadline : Infinity;
-    for (let i = 0; ; i++) {
-      try { return await NET.act(my.code, my.token, action, body); } catch (e) {
-        if (!netErr(e)) { e.again = i > 0; throw e; }
-        const wait = Math.min(2400, 600 * 2 ** i);
-        if (online !== my || performance.now() - t0 + wait > 15000 || Date.now() + my.skew + wait > until) throw e;
-        await new Promise((r) => setTimeout(r, wait));
-        if (online !== my) throw e;
-        if (SYNC.passed(my, action, body, stage)) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
-      }
-    }
+    return NET.resend('act', () => NET.act(my.code, my.token, action, body), (wait) => {
+      if (online !== my || (wait && Date.now() + my.skew + wait > until)) return false;
+      if (!wait && SYNC.passed(my, action, body, stage)) throw Object.assign(new Error('stale'), { error: 'stale', again: true });
+      return true;
+    });
   }
   // 现在开托管服务器收不收：只有一局正打着（明牌 / 出牌）才行，两局之间不行（2026-12-17 起）
   function canAutoNow() { const g = online && online.st && online.st.game; return !!(g && (g.phase === 'playing' || g.phase === 'expose')); }
@@ -8163,21 +8150,15 @@
     });
     homeActs(my, (unpause ? [['pause', { on: false }]] : []).concat(unready ? [['ready', { on: false }]] : []).concat(autoOn ? [['auto', { on: true }]] : []));
   }
-  /* 人已经回到主页面，那边的事接着交代完：没送到隔一会儿再发，前后约一分钟（2026-12-22 边界排查：以前要等送到了才走，
-   * 断网时点「回到主页面」干等十几二十秒）。人又回到这个房间就不发了；回去那一刻正好送到的，替他收回来 */
+  // 人已经回到主页面，那边的事接着交代完。人又回到这个房间就不发了；回去那一刻正好送到的，替他收回来
   async function homeActs(my, acts) {
     const back = () => !!online && online.code === my.code;
     for (const [action, body] of acts) {
-      for (let i = 0; i < 10 && !back(); i++) {
-        try {
-          await NET.act(my.code, my.token, action, body);
-          if (action === 'auto' && back()) onlineAct('auto', { on: false });
-          break;
-        } catch (e) {
-          if (!netErr(e) && e.status !== 429) break;
-          await new Promise((r) => setTimeout(r, Math.min(8000, 600 * 2 ** i)));
-        }
-      }
+      if (back()) return;
+      try {
+        await NET.resend('home', () => NET.act(my.code, my.token, action, body), () => !back());
+        if (action === 'auto' && back()) onlineAct('auto', { on: false });
+      } catch (_) { /* 房间没了 / 一直没网：算了 */ }
     }
   }
   // 离开房间：真走了，回不来
