@@ -302,16 +302,17 @@
     return true;
   }
   // bare：不带这台设备的登录凭证，服务器就不用先查一遍它还算不算数
-  async function authApi(action, body, retried, bare) {
+  const authApi = (action, body, retried, bare) => root.GZAsk(25000, (signal) => authAsk(signal, action, body, retried, bare)).catch(() => ({ s: 0, j: {} }));   // 到点没回音 = 没连上
+  async function authAsk(signal, action, body, retried, bare) {
     const h = { 'Content-Type': 'application/json' }, A = Auth(), t = !bare && A && A.getToken && A.getToken(), d = get('gs.did.v1');
     if (t) h.Authorization = 'Bearer ' + t;
     if (d) h['X-Device-Id'] = d;
     try {
-      const r = await fetch(AUTH_URL + '?action=' + action, { method: 'POST', headers: h, body: JSON.stringify(body) });
+      const r = await fetch(AUTH_URL + '?action=' + action, { method: 'POST', headers: h, body: JSON.stringify(body), signal });
       let j = {}; try { j = await r.json(); } catch (_) { /* */ }
       if (r.status === 401 && j && /^(login_required|session_invalid)$/.test(j.error) && t && !retried) {   // 页面开着超过 15 分钟，手上的凭证过期了：换一张再发
         await A.refresh();
-        if (A.getToken() && A.getToken() !== t) return authApi(action, body, true);
+        if (A.getToken() && A.getToken() !== t) return authAsk(signal, action, body, true);
       }
       return { s: r.status, j: j || {} };
     } catch (_) { return { s: 0, j: {} }; }

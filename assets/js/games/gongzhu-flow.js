@@ -1,5 +1,6 @@
-/* 拱猪 · 底座：最先加载，后面每个文件都能用。三件事：
+/* 拱猪 · 底座：最先加载，后面每个文件都能用。四件事：
  *   GZSave  一件事要写好几处存档，要么全写进去、要么一处都不变
+ *   GZAsk   问服务器，到点没回音就算没送到，不让后面的事一直等
  *   GZFlow  屏幕上现在开着什么（一张总表）+ 自己跳出来的弹窗排先后 */
 
 /* ───── 一笔写好几处（window.GZSave，2026-12-30）─────
@@ -35,6 +36,23 @@
     return false;
   }
   root.GZSave = { tx };
+})(window);
+
+/* ───── 问服务器（window.GZAsk，2026-12-30）─────
+ * 连上了却一直不回：手机要等一到五分钟才肯报错，这段时间键上的三个点一直跳、后面排着的保存也全堵着。
+ *   GZAsk(毫秒, (signal) => 做的事)  → 照常给结果；到点还没好就报错，和断网一样处理。做的事里连带的（先换登录凭证再发）也一起算时间。
+ * 牌桌上的请求在 gongzhu-net.js，那边自己按动作定时限、会重发，不走这里。 */
+(function (root) {
+  'use strict';
+  if (root.GZAsk) return;
+  root.GZAsk = (ms, fn) => {
+    const c = root.AbortController ? new root.AbortController() : null;
+    let t = 0;
+    const late = new Promise((_, no) => { t = setTimeout(() => { no(new Error('timeout')); if (c) c.abort(); }, ms); });
+    const done = () => clearTimeout(t), run = Promise.race([new Promise((ok) => ok(fn(c ? c.signal : undefined))), late]);
+    run.then(done, done);
+    return run;
+  };
 })(window);
 
 /* ───── 屏幕上现在开着什么 + 弹窗排队（window.GZFlow）─────

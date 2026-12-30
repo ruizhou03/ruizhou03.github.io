@@ -381,15 +381,15 @@
     if (keepalive && opts.body.length < 60000) opts.keepalive = true;
     const u = URL + '?action=' + action;
     // 2026-12-22：连上了却一直不回 → 25 秒算失败，不然后面的保存全被它堵住
-    const ac = root.AbortController ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), 25000);
-    if (ac) opts.signal = ac.signal;
-    try {
+    const send = async (signal) => {
+      if (signal) opts.signal = signal;
       let res;
       if (user() && Auth().authedFetch) res = await Auth().authedFetch(u, opts);
       else { opts.headers['X-Device-Id'] = did(); res = await fetch(u, opts); }
       let j = null; try { j = await res.json(); } catch (_) { /* */ }
       return { status: res.status, j: j || {} };
-    } finally { clearTimeout(tm); }
+    };
+    return root.GZAsk ? root.GZAsk(25000, send) : send();
   }
   async function packed(data) { const z = await gz(JSON.stringify(data)).catch(() => null); return Object.assign(z ? { z } : { data }, { sum: summary(data) }); }
 
@@ -452,10 +452,12 @@
     shadowing = true;
     try {
       const b = await packed(data);
-      const put = (base, force) => fetch(URL + '?action=put', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': sd }, body: JSON.stringify(Object.assign({ base }, b, force ? { force: true } : {})) });
-      let res = await put(s0.d === sd ? s0.rev || 0 : 0);
-      if (res.status === 409) res = await put(0, true);   // 上一回过期时留的旧的：盖掉（服务器会留快照）
-      const j = await res.json();
+      const put = (base, force, signal) => fetch(URL + '?action=put', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Id': sd }, body: JSON.stringify(Object.assign({ base }, b, force ? { force: true } : {})), signal });
+      const j = await root.GZAsk(25000, async (signal) => {
+        let res = await put(s0.d === sd ? s0.rev || 0 : 0, false, signal);
+        if (res.status === 409) res = await put(0, true, signal);   // 上一回过期时留的旧的：盖掉（服务器会留快照）
+        return res.json();
+      });
       if (j.ok) { ls.set(SHADOW, JSON.stringify({ d: sd, rev: j.rev, h })); firstDirty = 0; if (!user()) memoSet('d.' + sd); }
     } catch (_) { if (!timer) timer = setTimeout(push, later()); }
     shadowing = false;
