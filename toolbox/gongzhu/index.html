@@ -313,8 +313,10 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       };
       var frame = function (now) {
         if (off || !svg.isConnected) { on = false; return; }
+        /* 看不见了（进了主页面 / 牌桌，宽是 0）就停：以前藏起来以后还每一帧空跑、每一帧量一次宽，手机整局歇不下来、发烫（2026-12-30 用户报，12-28 换进度条起）。
+         * 再要用时 go() 会重新开；还没加载完就先看不见的，隔一会儿再看一眼 */
+        if (!size()) { on = false; if (to < 1) setTimeout(kick, 400); return; }
         requestAnimationFrame(frame);
-        if (!size()) { last = 0; return; }
         var dt = Math.min(0.05, (now - (last || now)) / 1000), bad = host.classList.contains('is-bad'), y = 0, tilt = 0;
         last = now;
         var gap = (to - p) * (W - 56);
