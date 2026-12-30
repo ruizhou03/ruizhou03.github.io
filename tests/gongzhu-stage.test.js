@@ -118,14 +118,12 @@ test('临时摆上去的：到点自己走，或提前拿走', async () => {
   t.classList.add('on'); S.cut(); assert.equal(t.classList.contains('on'), true, '摘过的不再管，后来别处加的不动它');
 });
 
-test('场不算数了（房间那边换了局）但没人来收：到点那一刻自己收掉，不接着演', async () => {
-  const w = world(); let ok = true;
-  const S = w.G.open(() => ok), t = w.el(), log = [], P = S.part('发牌');
-  P.put(w.el(), t); P.later(() => log.push('接着发'), 10); S.gone(() => log.push('收'));
-  ok = false;
-  assert.equal(P.live, false);
-  await w.run(10);
-  assert.deepEqual(log, ['收']); assert.equal(t.kids.size, 0);
+test('已经收掉的场 / 段再向它要东西：什么都不给，不留计时、不往外摆', async () => {
+  const w = world(), S = w.G.open(), t = w.el(), log = [], P = S.part('发牌');
+  S.cut();
+  for (const A of [S, P]) { A.later(() => log.push('到点'), 10)(); A.later(() => log.push('到点'), 10); A.every(() => log.push('每隔'), 10)(); A.every(() => log.push('每隔'), 10); A.put(w.el(), t); A.mark(t, 'on'); A.play(t, [], { duration: 10 }); }
+  assert.equal(w.left(), 0); assert.equal(t.kids.size, 0); assert.equal(t.runs.length, 0); assert.equal(t.classList.contains('on'), false);
+  await w.run(100); assert.deepEqual(log, []);
 });
 
 test('接力棒：一处拿着时另一处也来推，后来的作数、先来的作废，并且报出来', async () => {
@@ -139,10 +137,13 @@ test('接力棒：一处拿着时另一处也来推，后来的作数、先来�
   await w.run(30);
   assert.deepEqual(log, ['a', 'b', '另一处推的'], '只走了一步');
   assert.equal(w.said.length, 1);
+  S.now(() => { log.push('停着等的时候外面来了事'); S.go(10, () => log.push('接着走')); });
+  await w.run(10);
+  assert.deepEqual(log.slice(3), ['停着等的时候外面来了事', '接着走']); assert.equal(w.said.length, 1, '没人拿着棒时不算抢');
 });
 
 test('接过棒的那一步出了错：棒没递下去就交给 oops 接上，已经递下去了就照样往下走；错照样报出来', async () => {
-  const w = world(), log = [], S = w.G.open(null, () => { log.push('接上'); });
+  const w = world(), log = [], S = w.G.open((e) => { log.push('接上'); return /记下/.test(e.message); });
   const go = async (ms) => { try { await w.run(ms); } catch (e) { log.push('报：' + e.message); } };
   S.go(10, () => { throw new Error('画错了'); });
   await go(20); await go(5);
@@ -155,6 +156,10 @@ test('接过棒的那一步出了错：棒没递下去就交给 oops 接上，�
   S.when(Promise.reject(new Error('发牌断了')), () => log.push('不该走到'));
   await go(5); await go(5);
   assert.deepEqual(log, ['接上', '报：发牌断了']);
+  log.length = 0;
+  S.now(() => { throw new Error('记下了的'); });
+  await go(5);
+  assert.deepEqual(log, ['接上'], '接的那头说记下了，就不重复报');
 });
 
 test('一墩的节拍：先后不会乱——特效尾巴上开始收，收进头像才放分牌，最后一张放稳才翻分，再往后才轮到下一手', () => {
@@ -171,29 +176,27 @@ test('一墩的节拍：先后不会乱——特效尾巴上开始收，收进�
 });
 
 test('gongzhu.js：牌局往下走只走接力棒，不许拿别的计时去推', () => {
-  const s = src('gongzhu.js'), to = s.indexOf('  /* ───── 联机 ─────'), bad = [];
-  s.slice(0, to).split('\n').forEach((l, i) => { if (/(schedule\(|\.later\(|\.then\().*\b(step|commit|settleTrick|finishRound|startRound|applyExpose)\b/.test(l) && !/const schedule = /.test(l)) bad.push((i + 1) + ' ' + l.trim().slice(0, 120)); });
+  const s = src('gongzhu.js'), bad = [];
+  s.split('\n').forEach((l, i) => { if (/(schedule\(|\.later\(|\.then\().*\b(step|commit|settleTrick|finishRound|startRound|applyExpose)\b/.test(l) && !/const schedule = /.test(l)) bad.push((i + 1) + ' ' + l.trim().slice(0, 120)); });
   assert.deepEqual(bad, []);
 });
 
 /* 不归场管的计时，和理由。新写计时先想：牌局清场时它该不该停？该停就用 scene()（schedule / part / play），不用写到这里 */
 const OWN = {
-  '只管自己那个元素，走完总是停在对的样子，清场不该把它拦在半路': ['rollNumber', 'renderHand', 'hideCoach', 'guideHide', 'dblTurn'],
+  '只管自己那个元素，走完总是停在对的样子，清场不该把它拦在半路': ['rollNumber', 'renderHand', 'hideCoach', 'guideHide', 'dblTurn', 'barFit', 'lobbyMidSlide'],
   '页面大小变了、字体到了：和牌局演到哪无关': ['nameFitSoon', 'fitSoon', 'showFitHint', 'typing', 'onResize'],
   '弹窗、整页里的（结算页的数字、提示字、输入框）': ['nickLimit', 'showSoloProfile', 'unasked', 'afterReview', 'sendFeedback', 'runFinIntro', 'bindEndPays', 'econRoundAnim', 'showTeamFinal', 'showFinal',
-    'showVoteBoard', 'syncVote', 'holdForName', 'showCopied', 'showCover', 'window.GZ_HOLD', 'wirePausePig'],
+    'showVoteBoard', 'syncVote', 'holdForName', 'showCopied', 'showCover', 'window.GZ_HOLD', 'wirePausePig', 'pumpNotice', 'netCard', 'copyRaw', 'showJoin'],
   '后台：机器人线程多久没回音、图先画好、另一个窗口打到前面去了': ['askWorker', 'loadArt', 'catchUp'],
-  '开机': ['sleep'],
+  '联机的线路：多久问一次服务器、多久没回音算断；等人页数 3、2、1（还没开局）': ['hostStart', 'pingLoop', 'pollNap', 'onlineAct', 'syncDev'],
+  '开机、进房间的加载条': ['sleep', 'addJs', 'connecting', 'withConn', 'bootDirect'],
 };
 test('gongzhu.js：牌桌流程里不许自己写计时、自己等动画放完', () => {
   const lines = src('gongzhu.js').split('\n'), ok = new Set([].concat(...Object.values(OWN)));
-  const from = lines.findIndex((l) => l.startsWith('  /* ───── 联机 ─────')), to = lines.findIndex((l) => l.startsWith('  /* ───── 启动 ─────'));
-  assert.ok(from > 0 && to > from);
   let fn = '', bad = [], used = new Set();
   lines.forEach((l, i) => {
     const m = /^  (?:async )?function (\w+)/.exec(l) || /^  (?:const|let) (\w+) = .*=>/.exec(l) || /^  (window\.\w+) = /.exec(l);
     if (m) fn = m[1];
-    if (i >= from && i < to) return;   // 联机那几节（等它理好了一起收进来）
     if (!/\b(setTimeout|setInterval|requestAnimationFrame)\(|\.finished\b|onfinish/.test(l.replace(/\/\/.*$/, ''))) return;
     used.add(fn);
     if (!ok.has(fn)) bad.push((i + 1) + ' ' + fn + '：' + l.trim().slice(0, 100));
@@ -226,7 +229,7 @@ test('现在看着在哪（nowAt / gap）：只认挪地方，翻分放大不算
 /* 直接问浏览器「在哪」的地方，和理由。牌桌上会动的东西（吃的牌、分数、头像、名字、手牌）一律问 nowAt / restAt：
  * 动画放到一半量到的是那一刻的样子，拿它排版、拿它当落点，就会先摆错、动画一停又改回来 */
 const RAW = {
-  '量的是不动的框：整张牌桌、桌心、手牌那一条、四个出牌位、吃牌那一排的框、特效层': ['handCut', 'tableFits', 'avoidTopNeighbors', 'scoreUnder', 'hopBand', 'fitFan0', 'rollRoom', 'rollAway', 'dealIntro', 'flyTrick', 'fxTo', 'playClash', 'fitRankRows', 'fitCoach', 'hintHits', 'startDealDemo', 'SUIT_TINT'],
+  '量的是不动的框：整张牌桌、桌心、手牌那一条、四个出牌位、吃牌那一排的框、特效层': ['handCut', 'tableFits', 'avoidTopNeighbors', 'scoreUnder', 'hopBand', 'fitFan0', 'rollRoom', 'rollAway', 'dealIntro', 'flyTrick', 'fxTo', 'playClash', 'fitRankRows', 'fitCoach', 'hintHits', 'startDealDemo', 'SUIT_TINT', 'barFit'],
   '发牌那一摞：自己摆的、按摆的位置算': ['pileTop'],
   '问的就是手指底下现在是哪张': ['cardAt'],
   '只量字有多宽；我的名字只上下滑，不影响左右': ['nameFit', 'nameOver', 'nameW', 'foldMine', 'layoutW'],
@@ -234,12 +237,10 @@ const RAW = {
 };
 test('gongzhu.js：量位置要么问 nowAt / restAt，要么在名单里写明为什么不用', () => {
   const lines = src('gongzhu.js').split('\n'), ok = new Set([].concat(...Object.values(RAW))), bad = [], used = new Set();
-  const from = lines.findIndex((l) => l.startsWith('  /* ───── 联机 ─────')), to = lines.findIndex((l) => l.startsWith('  /* ───── 启动 ─────'));
   let fn = '';
   lines.forEach((l, i) => {
     const m = /^  (?:async )?function (\w+)/.exec(l) || /^  (?:const|let) (\w+) = .*=>/.exec(l);
     if (m) fn = m[1];
-    if (i >= from && i < to) return;
     if (!/getBoundingClientRect/.test(l.replace(/\/\/.*$/, ''))) return;
     used.add(fn);
     if (!ok.has(fn)) bad.push((i + 1) + ' ' + fn + '：' + l.trim().slice(0, 100));

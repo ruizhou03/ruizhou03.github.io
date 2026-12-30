@@ -18,49 +18,51 @@
  *   put(元素, 放哪, 毫秒) / take   临时摆上去（写了毫秒，到点自己拿走）/ 提前拿走
  *   mark(元素, 类名) / unmark  临时加的样式 / 提前摘掉
  *   gone(做什么)             这一段收掉时顺手要做的（不管是演完了收、还是半路收）
- *   go(毫秒, 做什么) / when(承诺, 做什么)   牌局接着往下走，见下
+ *   go(毫秒, 做什么) / when(承诺, 做什么) / now(做什么)   牌局接着往下走，见下
  *
- * 接力棒（go / when）：牌局往下走一步，同一时刻只许一处拿着。两处都拿着 = 两条线一起推牌局（出两张牌、最后几张留在桌上，
+ * 接力棒（go / when / now）：牌局往下走一步，同一时刻只许一处拿着。两处都拿着 = 两条线一起推牌局（出两张牌、最后几张留在桌上，
  *   以前出过好几次），所以后拿的顶掉先拿的，并在控制台报一声；测试里一报就红。
- *   接过棒的那一步自己出了错、棒没递下去，就交给开场时给的 oops 接上——画面出一次错，不该让整局停住。 */
+ *   接过棒的那一步自己出了错、棒没递下去，就交给开场时给的 oops 接上——画面出一次错，不该让整局停住。
+ *   now = 牌局停着等（轮到我、等服务器）的时候外面来了事，现在就走一步：出错一样有人接。 */
 (function (root) {
   'use strict';
   if (root.GZStage) return;
   const LATE = 2000;
 
-  function act(name, up, ok, oops) {
+  function act(name, oops) {
     const parts = new Map(), undo = new Set();
     let live = true;
-    const on = () => live && (up ? up.live : ok());
     const own = (fn) => { undo.add(fn); return () => undo.delete(fn); };
-    // 场已经不算数了、只是还没人来收：到点的那一刻替它收掉
-    const fire = (fn) => { if (on()) fn(); else me.top.cut(); };
     const me = {
       name,
-      top: null,
-      get live() { return on(); },
+      get live() { return live; },
+      // 已经收掉的场 / 段再向它要东西：什么都不给（半路收掉以后还有一截没停的代码，不许再往外摆）
       later(fn, ms) {
+        if (!live) return () => {};
         const stop = () => clearTimeout(id), free = own(stop);
-        const id = setTimeout(() => { free(); fire(fn); }, ms);
+        const id = setTimeout(() => { free(); fn(); }, ms);
         return () => { free(); stop(); };
       },
       every(fn, ms) {
+        if (!live) return () => {};
         const stop = () => clearInterval(id), free = own(stop);
-        const id = setInterval(() => fire(fn), ms);
+        const id = setInterval(fn, ms);
         return () => { free(); stop(); };
       },
       wait: (ms) => new Promise((done) => { me.later(done, ms); }),
       play(el, frames, opts) {
+        if (!live) return new Promise(() => {});
         const a = el.animate(frames, opts);
         return new Promise((done) => {
-          const end = () => { if (!undo.has(stop)) return; free(); clearTimeout(id); fire(() => done(a)); };
+          const end = () => { if (!undo.has(stop)) return; free(); clearTimeout(id); done(a); };
           const stop = () => { clearTimeout(id); a.cancel(); }, free = own(stop);
           const id = setTimeout(end, (opts.delay || 0) + opts.duration + LATE);
           if (a.finished) a.finished.then(end, end);
         });
       },
-      mine: (fn) => (x) => { if (on()) fn(x); },
+      mine: (fn) => (x) => { if (live) fn(x); },
       put(el, into, ms) {
+        if (!live) return el;
         into.appendChild(el);
         el._gzOff = own(() => el.remove());
         if (ms != null) me.later(() => me.take(el), ms);
@@ -68,6 +70,7 @@
       },
       take(el) { if (el._gzOff) { el._gzOff(); el._gzOff = null; } el.remove(); },
       mark(el, cls) {
+        if (!live) return;
         const k = '_gz-' + cls;
         el.classList.add(cls);
         if (!el[k]) { const free = own(() => { el[k] = null; el.classList.remove(cls); }); el[k] = () => { free(); el[k] = null; }; }
@@ -77,7 +80,7 @@
       part(key) {
         const was = parts.get(key);
         if (was) was.cut();
-        const p = act(key, me);
+        const p = act(key);
         parts.set(key, p);
         p.gone(() => { if (parts.get(key) === p) parts.delete(key); });
         return p;
@@ -91,15 +94,15 @@
         [...undo].reverse().forEach((fn) => { try { fn(); } catch (e) { root.console.error('[gzstage] 收「' + name + '」时出错', e); } });
         undo.clear();
       },
+      now(fn) { baton().cut(); walk(fn); },
       go(ms, fn) { const b = baton(); b.later(() => { b.cut(); walk(fn); }, ms); },
       when(p, fn) { const b = baton(); p.then((x) => { if (b.live) { b.cut(); walk(fn, x); } }, (e) => { if (b.live) { b.cut(); walk(() => { throw e; }); } }); },
     };
-    me.top = up ? up.top : me;
-    // 接过棒走一步。这一步出了错、棒又没递下去，牌局就永远停在那儿了：照样报错，再交给 oops 接上
+    // 接过棒走一步。这一步出了错、棒又没递下去，牌局就永远停在那儿了：交给 oops 接上；错照样报出来（oops 说它记下了就不重复报）
     function walk(fn, x) {
       try { fn(x); } catch (e) {
-        setTimeout(() => { throw e; }, 0);
-        if (oops && !parts.has('往下走')) oops(e);
+        let told = false;
+        try { told = !!oops && !parts.has('往下走') && oops(e); } finally { if (!told) setTimeout(() => { throw e; }, 0); }
       }
     }
     function baton() {
@@ -126,7 +129,7 @@
    *   restAt(元素)   停下来在哪。排版、往哪飞、放不放得下，一律问这个：正在放的动画（滑、鼓一下、落牌、翻分放大）全扣掉。
    *                  动画放到一半去量，量到的是那一刻的样子，拿它排版就会先排错、动画一停又改回来（以前同一类毛病修过好几轮）
    * 扣得出来的前提：动画只用 transform / translate / scale，不动大小和边距。平时就带着平移的元素（四个出牌位）别问 restAt。
-   *   gap(元素, 原来)          从原来那儿到现在这儿差多少 [左右, 上下]；数字按中心对齐（字号、位数会变），别的按左上角
+   *   gap(元素, 原来)          从原来那儿到现在这儿差多少 [左右, 上下]；数字按中心对齐（字号、位数会变），别的按左上角；mid = 也按中心（大小会变的）
    *   slide(元素, 差多少, 怎么滑)   从差的那么多滑到位。叠加上去的：正滑着又挪，两段加在一起，不会断一格，也不跟落牌、放大打架 */
   const px = (v) => parseFloat(v) || 0, on = (v) => !!v && v !== 'none';
   const isNum = (el) => el.classList.contains('gz-num');
@@ -172,10 +175,10 @@
     return { left, top, right: left + w, bottom: top + h, width: w, height: h };
   }
 
-  function gap(el, was) {
+  function gap(el, was, mid) {
     const b = nowAt(el);
     if (!was.width || !b.width) return [0, 0];
-    return isNum(el) ? [(was.left + was.right - b.left - b.right) / 2, (was.top + was.bottom - b.top - b.bottom) / 2] : [was.left - b.left, was.top - b.top];
+    return mid || isNum(el) ? [(was.left + was.right - b.left - b.right) / 2, (was.top + was.bottom - b.top - b.bottom) / 2] : [was.left - b.left, was.top - b.top];
   }
   const TR = !!(root.CSS && root.CSS.supports && root.CSS.supports('translate', '1px'));
   function slide(el, [x, y], how) {
@@ -188,7 +191,7 @@
 
   root.GZStage = {
     nowAt, restAt, gap, slide,
-    open: (ok, oops) => act('一场', null, ok || (() => true), oops),
+    open: (oops) => act('一场', oops),
     clash: () => root.console.error('[gzstage] 两处同时在推牌局，先来的那处作废', new Error().stack),
     trick,
   };
