@@ -1189,21 +1189,31 @@
   }
   const rollUnit = (classic) => (classic ? 3 : 1), rollMore = (classic) => (classic ? 5 : 0);
   const rollStat = (s, i, unit) => { const k = s[3 * i + 2], m = s[3 * i] / k; return [m / unit, Math.sqrt(Math.max(0, s[3 * i + 1] / k - m * m) / (k - 1)) / unit]; };
+  /* 猜牌网络的新结构（2026-12-30，组队大师）：52 张牌各一个记号 + 一个全局记号，几层注意力互相看（rollout.c 的 cards）。
+   * 打包的样子 { cards: [宽, 层数 + 256 × 另猜每家每门几张, 头], w: int8, s: 每 96 个一个缩放 } → 一整串 float32 */
+  function loadCards(json) {
+    const w = b64bytes(json.w), s = b64f32(json.s), q = new Int8Array(w.buffer, w.byteOffset, w.byteLength);
+    return { cards: json.cards, p: Float32Array.from(q, (x, i) => x * s[i / 96 | 0]) };
+  }
   // 返回「猜一批」的 run；装不进去返回 null
   function fastRollOf(net, packed, wasm, classic, heart) {
-    const bel = loadV2Net(packed);
-    if (heart && !packed.std) { const H = bel.sizes[1]; bel.emb.copyWithin(313 * H, 312 * H, 313 * H); }   // 猜牌网络没见过通行算法：那一格照按点数的来
+    const bel = packed.cards ? loadCards(packed) : loadV2Net(packed);
+    if (heart && !packed.std) {   // 猜牌网络没见过通行算法：那一格照按点数的来（新结构里是全局记号的第 37 行，前面是 36 行牌的来历、52 张牌、4 门花色）
+      if (bel.cards) { const D = bel.cards[0]; bel.p.copyWithin((37 + 56 + 37) * D, (37 + 56 + 36) * D, (37 + 56 + 37) * D); }
+      else { const H = bel.sizes[1]; bel.emb.copyWithin(313 * H, 312 * H, 313 * H); }
+    }
     const unit = rollUnit(classic), MORE = rollMore(classic);
     let W = null;
     try { W = new WebAssembly.Instance(wasmOf(wasm)).exports; } catch (_) { return null; }
-    const nets = [net, bel].map((n) => [n, [n.emb, n.b0].concat(...n.WT.map((w, i) => [w, n.b[i]]))]);
+    const nets = [net, bel].map((n) => [n, n.cards ? [n.p] : [n.emb, n.b0].concat(...n.WT.map((w, i) => [w, n.b[i]]))]);
     const need = Math.ceil((W.mem() + nets.reduce((n, x) => x[1].reduce((m, p) => m + p.length * 4, n), 65536) - W.memory.buffer.byteLength) / 65536);
     if (need > 0) W.memory.grow(need);
     let at = W.mem();
     nets.forEach(([n, parts], k) => {
-      W.net(k, n.sizes.length - 1); n.sizes.forEach((x, l) => W.size(k, l, x));
+      if (n.cards) W.cards(k, ...n.cards, at);
+      else { W.net(k, n.sizes.length - 1); n.sizes.forEach((x, l) => W.size(k, l, x)); }
       const f = new Float32Array(W.memory.buffer); parts.reduce((o, p) => (f.set(p, o), o + p.length), at / 4);
-      at = W.place(k, at);
+      at = n.cards ? at + n.p.length * 4 : W.place(k, at);
     });
     if (heart) W.heart(1);
     if (!classic && W.exact) W.exact(4);   // 组队：推演到最后 4 轮不再照网络打，四家看着牌打到最好、直接算出结果。每局多 10.4 ± 2.6 分（1,500 副），不多花时间；经典试过没用
@@ -1421,10 +1431,10 @@
     teamHard: () => { const net = teamNet('net'); return net ? makeTeamHuman(net) : TIERS.teamHardOld(); },
     teamHardLite: () => TIERS.teamHard(),   // 联机：同一个（一步约 1 毫秒）
     /* 大师 = 出牌网络 + 先猜手牌再往后推演，毫无保留（2026-12-27 – 12-28 是组队高手；C++ 量过：对原来只推演最后 6 轮的，明牌开每局 +102 ± 10、明牌关 +34 ± 4，各 800 副）。
-     * 猜牌网络和推演程序在 gongzhu-teambel.js；没下到就照原来的打：出牌网络 + 复查 + 最后 6 轮推演 */
+     * 2026-12-30 换：大师自己的出牌网络（s5）、新结构的猜牌网络和推演程序都在 gongzhu-teammaster.js（没有就用 teamnet + 原来的 gongzhu-teambel.js）；都没下到就照原来的打：出牌网络 + 复查 + 最后 6 轮推演 */
     teamMaster: (ms, most) => {
-      const net = teamNet('net'), g = typeof self !== 'undefined' ? self : globalThis;
-      return net ? byHearts('team', makeTeamNet(net, ms, g.GONGZHU_TEAM_BEL, most), (n, bel, wasm) => makeTeamNet(n, ms, { net: bel, wasm }, most)) : TIERS.teamHardOld();
+      const g = typeof self !== 'undefined' ? self : globalThis, m = g.GONGZHU_TEAM_MASTER, net = m ? loadV2Net(m.net) : teamNet('net');
+      return net ? byHearts('team', makeTeamNet(net, ms, m ? { net: m.bel, wasm: m.wasm } : g.GONGZHU_TEAM_BEL, most), (n, bel, wasm) => makeTeamNet(n, ms, { net: bel, wasm }, most)) : TIERS.teamHardOld();
     },
     teamMasterLite: () => TIERS.teamMaster(100, 256),   // 联机：服务器上所有房间共用一个核，一步最多想 0.1 秒（每步只猜 64 副也有 +23 ± 7、128 副 +31 ± 8，明牌关）
     teamHardOld: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉

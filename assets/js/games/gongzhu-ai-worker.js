@@ -6,8 +6,8 @@
  * tier 除了四档，还有对家组队的 teamEasy / teamNormal / teamHard / teamMaster（见 gongzhu-ai.js） */
 importScripts('/assets/js/games/gongzhu-rules.js' + self.location.search, '/assets/js/games/gongzhu-ai.js' + self.location.search);
 
-// 每一档要用的网络权重。高手 1.5MB，经典大师再加 1.8MB（出牌 + 猜牌；原来那份明牌时还要用），组队高手 0.9MB（出牌），组队大师再加 1.5MB（猜牌），只在用得上的档才下；下不来就退回不用网络的算法（弱不少）
-const FILE = { normal: 'gongzhu-dmc.js', teamNormal: 'gongzhu-dmc.js', hard: 'gongzhu-v2net.js', master: ['gongzhu-v2net.js', 'gongzhu-classicnet.js'], hardFull: 'gongzhu-v2net.js', teamHard: 'gongzhu-teamnet.js', teamMaster: ['gongzhu-teamnet.js', 'gongzhu-teambel.js'] };
+// 每一档要用的网络权重。高手 1.5MB，经典大师再加 1.8MB（出牌 + 猜牌；原来那份明牌时还要用），组队高手 0.9MB（出牌），组队大师再加 1.3MB（自己的出牌 + 猜牌；明牌还用组队高手那份），只在用得上的档才下；下不来就退回不用网络的算法（弱不少）
+const FILE = { normal: 'gongzhu-dmc.js', teamNormal: 'gongzhu-dmc.js', hard: 'gongzhu-v2net.js', master: ['gongzhu-v2net.js', 'gongzhu-classicnet.js'], hardFull: 'gongzhu-v2net.js', teamHard: 'gongzhu-teamnet.js', teamMaster: ['gongzhu-teamnet.js', 'gongzhu-teammaster.js'] };
 // 红桃按 200 分制时，两个大师往后推演要用的程序（160KB）+ 专门按这种分练的出牌、猜牌网络（各 2.2MB，压缩后 1.6MB，2026-12-30）；选了这条规则才下
 const HEART = { master: ['gongzhu-heart.js', 'gongzhu-heart-classic.js'], teamMaster: ['gongzhu-heart.js', 'gongzhu-heart-team.js'] };
 const needHeart = (round, tier) => (round && round.rules.hearts === 'classic' && HEART[tier]) || [];
