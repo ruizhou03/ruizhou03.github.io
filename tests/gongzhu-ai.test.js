@@ -352,9 +352,9 @@ test('teamNormal gives the doubler to a partner who has (almost) every heart, an
 });
 
 // 组队大师：先猜手牌再推演
-test('team master with the belief net: plays whole rounds legally, mostly the obvious cards, and falls back when the belief file is missing', () => {
+for (const file of ['gongzhu-teammaster.js', 'gongzhu-teambel.js']) test('team master with ' + file + ': plays whole rounds legally, mostly the obvious cards, and falls back when the belief file is missing', () => {
   const w = {}, src = (f) => require('fs').readFileSync(require.resolve('../assets/js/games/' + f), 'utf8');
-  for (const f of ['gongzhu-teamnet.js', 'gongzhu-teambel.js']) new Function('self', src(f))(w);
+  for (const f of ['gongzhu-teamnet.js', file]) new Function('self', src(f))(w);
   const load = (self) => { const mod = { exports: {} }; new Function('self', 'module', 'require', src('gongzhu-ai.js'))(self, mod, () => R); return mod.exports; };
   const A = load(Object.assign({ GongzhuRules: R }, w)), play = A.TIERS.teamMaster(60), rules = R.normalizeRules({ expose: true });
   let odd = 0, moves = 0;
@@ -366,6 +366,7 @@ test('team master with the belief net: plays whole rounds legally, mostly the ob
       moves++; R.playCard(r, r.turn, c);   // 不合规矩的牌会报错
     }
   }
+  assert.ok(play.roll, file + '：没推演');
   assert.equal(moves, 156);
   assert.ok(odd <= 2, String(odd));
   assert.equal(load({ GongzhuRules: R, GONGZHU_TEAM: w.GONGZHU_TEAM }).TIERS.teamMaster().name, 'teamNetPolicy');
@@ -395,7 +396,7 @@ test('classic master: plays whole rounds legally, keeps the guard rails, falls b
 // 红桃 200 分制（2026-12-29）：两个大师用带红桃开关的推演程序；没下到时照真分的老办法打
 test('masters under 200-point hearts: use the heart build for rollouts, fall back when it is missing', () => {
   const w = {}, src = (f) => require('fs').readFileSync(require.resolve('../assets/js/games/' + f), 'utf8');
-  for (const f of ['v2net', 'classicnet', 'teamnet', 'teambel']) new Function('self', src('gongzhu-' + f + '.js'))(w);
+  for (const f of ['v2net', 'classicnet', 'teamnet', 'teammaster']) new Function('self', src('gongzhu-' + f + '.js'))(w);
   const load = (self) => { const mod = { exports: {} }; new Function('self', 'module', 'require', src('gongzhu-ai.js'))(self, mod, () => R); return mod.exports; };
   const heart = {}; new Function('self', src('gongzhu-heart.js'))(heart);
   const A = load(Object.assign({ GongzhuRules: R }, w, heart)), B = load(Object.assign({ GongzhuRules: R }, w));
@@ -418,7 +419,7 @@ test('masters under 200-point hearts: own networks when loaded, 91-point play un
   const src = (f) => require('fs').readFileSync(require.resolve('../assets/js/games/' + f), 'utf8');
   const get = (...fs) => { const w = { GongzhuRules: R }; for (const f of fs) new Function('self', src('gongzhu-' + f + '.js'))(w); return w; };
   const load = (self) => { const mod = { exports: {} }; new Function('self', 'module', 'require', src('gongzhu-ai.js'))(self, mod, () => R); return mod.exports; };
-  const base = ['v2net', 'classicnet', 'teamnet', 'teambel', 'heart'], A = load(get(...base, 'heart-team', 'heart-classic')), B = load(get(...base));
+  const base = ['v2net', 'classicnet', 'teamnet', 'teammaster', 'heart'], A = load(get(...base, 'heart-team', 'heart-classic')), B = load(get(...base));
   for (const tier of ['master', 'teamMaster']) {
     const now = A.TIERS[tier](60000, 24), old = B.TIERS[tier](60000, 24), differ = { face: 0, classic: 0 };
     assert.equal(now.name, old.name);
