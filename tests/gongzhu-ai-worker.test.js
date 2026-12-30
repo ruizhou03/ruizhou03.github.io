@@ -93,3 +93,12 @@ test('组队大师：几份推演合起来挑，够好才换', () => {
   assert.equal(pick(5, [part([15, 1], true)]), 5, '一眼就该做的事不照做，要多赚 20 分');
   assert.equal(pick(5, [null]), 5);
 });
+
+test('红桃 200 分制：只在选了大师时下它自己的网络，经典、组队各下各的', () => {
+  for (const [tiers, heart, want] of [[['teamMaster'], true, ['team']], [['master'], true, ['classic']], [['master', 'teamMaster'], false, []], [['teamHard'], true, []]]) {
+    const { box } = boot();
+    box.onmessage({ data: { kind: 'warm', tiers, heart } });
+    assert.deepEqual(Object.keys(box.GONGZHU_HEART_NET || {}), want);
+    assert.equal(!!box.GONGZHU_HEART, want.length > 0);
+  }
+});

@@ -412,3 +412,28 @@ test('masters under 200-point hearts: use the heart build for rollouts, fall bac
     assert.equal(moves, 52); assert.ok(rolled > 5, tier + ' ' + rolled);
   }
 });
+
+// 200 分制专门练的出牌、猜牌网络（2026-12-30）：下到了就用，91 分制不受影响；没下到照旧
+test('masters under 200-point hearts: own networks when loaded, 91-point play untouched', () => {
+  const src = (f) => require('fs').readFileSync(require.resolve('../assets/js/games/' + f), 'utf8');
+  const get = (...fs) => { const w = { GongzhuRules: R }; for (const f of fs) new Function('self', src('gongzhu-' + f + '.js'))(w); return w; };
+  const load = (self) => { const mod = { exports: {} }; new Function('self', 'module', 'require', src('gongzhu-ai.js'))(self, mod, () => R); return mod.exports; };
+  const base = ['v2net', 'classicnet', 'teamnet', 'teambel', 'heart'], A = load(get(...base, 'heart-team', 'heart-classic')), B = load(get(...base));
+  for (const tier of ['master', 'teamMaster']) {
+    const now = A.TIERS[tier](60000, 24), old = B.TIERS[tier](60000, 24), differ = { face: 0, classic: 0 };
+    assert.equal(now.name, old.name);
+    for (const hearts of ['face', 'classic']) for (let seed = 1; seed <= 2; seed++) {
+      const rules = R.normalizeRules({ expose: true, hearts }), hands = R.deal(R.makeRng(seed)), st = R.roundStart(rules, hands, true, -1), r = R.createRound(hands, st.leader, st.mustLead, rules);
+      while (!R.isRoundOver(r)) {
+        const s = r.turn, a = now.plan(r, s, R.makeRng(1)), b = old.plan(r, s, R.makeRng(1));
+        if (a.from !== undefined) {
+          const x = now.roll.run(r, s, a.from, R.makeRng(2), 24, 24, 60000), y = old.roll.run(r, s, a.from, R.makeRng(2), 24, 24, 60000);
+          if (JSON.stringify(x) !== JSON.stringify(y)) differ[hearts]++;
+        }
+        if (a.from !== b.from || a.card !== b.card) differ[hearts]++;
+        R.playCard(r, s, a.from === undefined ? a.card : a.from);
+      }
+    }
+    assert.equal(differ.face, 0, tier); assert.ok(differ.classic > 20, tier + ' ' + differ.classic);
+  }
+});

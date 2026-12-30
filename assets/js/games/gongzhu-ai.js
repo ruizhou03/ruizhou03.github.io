@@ -929,7 +929,7 @@
     /* 大师（2026-12-29 起）= 专门练的出牌网络 + 先猜手牌再往后推演（makeClassicNet），毫无保留；gongzhu-classicnet.js 没下到就用原来的大师 hardFull */
     master: (ms, most) => {
       const w = (typeof self !== 'undefined' ? self : globalThis).GONGZHU_CLASSIC;
-      return (w && makeClassicNet(loadV2Net(w.net), ms, w, most)) || TIERS.hardFull();
+      return byHearts('classic', (w && makeClassicNet(loadV2Net(w.net), ms, w, most)) || TIERS.hardFull(), (net, bel, wasm) => makeClassicNet(net, ms, { bel, wasm }, most));
     },
     masterLite: () => TIERS.master(100, 256),   // 联机大师：一步最多想 0.1 秒
     hardFull: () => hardPolicy(3000),  // 2026-12-15 以前的高手、2026-12-29 以前的大师：完整记牌、会从出过的牌反推手牌；单机 ?gzhard=0 高手用它
@@ -1164,6 +1164,7 @@
    * 只比网络最想出的 4 张、多赚 5 分且超过 1.5 倍误差才换（像组队那样每张都比、放宽门槛：对打 −1.5 ± 6.0，240 副，没更强还多花四成时间） */
   function fastRoll(net, bel, wasm, classic) {
     // 红桃通行算法：推演程序要用带 heart 开关的那份（gongzhu-heart.js），网络还是同一份；没下到时这一步只用网络想出的牌
+    if (bel.std) return fastRollOf(net, bel, wasm, classic, 1);   // 专门按通行算法练的那套（见 byHearts），只算通行算法
     const face = fastRollOf(net, bel, wasm, classic, 0); let std;
     if (!face) return null;
     const of = (r) => {
@@ -1176,7 +1177,7 @@
     return Object.assign((r, seat, card, ...how) => face.pick(card, [run(r, seat, card, ...how)]), { run, pick: face.pick });
   }
   function fastRollOf(net, bel, wasm, classic, heart) {
-    if (heart) { const H = bel.sizes[1]; bel = Object.assign({}, bel, { emb: bel.emb.slice() }); bel.emb.copyWithin(313 * H, 312 * H, 313 * H); }   // 猜牌网络没见过通行算法：那一格照按点数的来
+    if (heart && !bel.std) { const H = bel.sizes[1]; bel = Object.assign({}, bel, { emb: bel.emb.slice() }); bel.emb.copyWithin(313 * H, 312 * H, 313 * H); }   // 猜牌网络没见过通行算法：那一格照按点数的来
     const unit = classic ? 3 : 1, MORE = classic ? 5 : 0, SURE = classic ? 1.5 : 1;
     let W = null;
     for (const b of wasm) if (!W) try { W = new WebAssembly.Instance(new WebAssembly.Module(b64bytes(b))).exports; } catch (_) { /* 换下一种 */ }
@@ -1289,8 +1290,25 @@
   /* 原来那份往后推演的程序红桃分值写死按点数（91 分制）；200 分制（rules.hearts = classic）要用 gongzhu-heart.js 那份（见 fastRoll）。
    * 那份没下到时不能照错的分去算：经典大师退回 hardFull（搜索）、组队大师用出牌网络 + JS 的 lookAhead，都照真分 */
   const canRoll = (r) => r.rules.hearts !== 'classic' || !!(typeof self !== 'undefined' ? self : globalThis).GONGZHU_HEART;
+  /* 200 分制另有专门练的出牌、猜牌网络（2026-12-30 用户点了「单机、联机都换」）：gongzhu-heart-team.js / gongzhu-heart-classic.js，推演程序还是 gongzhu-heart.js 那份。
+   * 每一步看这局的规则：200 分制、两个文件都下到了就用专门的，否则用原来那个机器人（91 分制一点没变）。
+   * 整局对打每局多：组队（两队分差）明牌开 43 ± 12、明牌关 19 ± 6（各 300 副）；经典（每人）17 ± 7、5 ± 3（各 500 副）。见 ~/gongzhu-rl 分支 explore/heart-std 的 classic/RESULTS.md */
+  function byHearts(kind, old, make) {
+    let mine = null;
+    const of = (r) => {
+      const g = typeof self !== 'undefined' ? self : globalThis, w = r.rules.hearts === 'classic' && g.GONGZHU_HEART && g.GONGZHU_HEART_NET && g.GONGZHU_HEART_NET[kind];
+      if (!w) return old;
+      if (!mine) mine = make(loadV2Net(w.net), Object.assign(loadV2Net(w.bel), { std: 1 }), g.GONGZHU_HEART[kind]) || old;
+      return mine;
+    };
+    const policy = { [old.name]: (r, seat, rng) => of(r)(r, seat, rng) }[old.name];
+    if (!old.roll) return policy;
+    return Object.assign(policy, { plan: (r, ...a) => of(r).plan(r, ...a), roll: Object.assign((r, ...a) => of(r).roll(r, ...a), { run: (r, ...a) => of(r).roll.run(r, ...a), pick: old.roll.pick }) });
+  }
+  // bel 可以是文件里打包的（要解开），也可以是解好的网络
+  const openNet = (n) => (n.emb ? n : loadV2Net(n));
   function makeTeamNet(net, ms, bel, most) {
-    const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true), roll = bel ? fastRoll(net, loadV2Net(bel.net), bel.wasm) : null;
+    const base = withMate((r, seat) => netBest(net, r, seat, R.legalFor(r, seat)), true), roll = bel ? fastRoll(net, openNet(bel.net), bel.wasm) : null;
     // 这一步要猜手牌往后推演的，返回 { from: 以哪张当基准 }，不用的直接返回 { card }
     function plan(r, seat, rng) {
       const c = base(r, seat, rng), far = canRoll(r) && (r.trickNo >= 2 || moonThreatOf(r) >= 0);
@@ -1309,7 +1327,7 @@
    * 对原来的大师（v2 网络筛 2 张 + 搜 1,000 次）每人每局多 42 ± 5 分（明牌开，720 副）/ 16 ± 2（明牌关，640 副）；光出牌网络不推演也多 14 ± 4 / 14 ± 2。
    * 来历和成绩见 ~/gongzhu-rl 分支 explore/classic-master 的 classic/RESULTS.md。不给 bel 就只出网络想出的（联机一口气想太久时用）；浏览器跑不了 WebAssembly 时返回 null */
   function makeClassicNet(net, ms, bel, most) {
-    const roll = bel ? fastRoll(net, loadV2Net(bel.bel), bel.wasm, true) : null;
+    const roll = bel ? fastRoll(net, openNet(bel.bel), bel.wasm, true) : null;
     if (bel && !roll) return null;
     function plan(r, seat, rng) {
       if (roll && !canRoll(r)) return { card: policyForTier('hardFull')(r, seat, rng) };
@@ -1390,7 +1408,7 @@
      * 猜牌网络和推演程序在 gongzhu-teambel.js；没下到就照原来的打：出牌网络 + 复查 + 最后 6 轮推演 */
     teamMaster: (ms, most) => {
       const net = teamNet('net'), g = typeof self !== 'undefined' ? self : globalThis;
-      return net ? makeTeamNet(net, ms, g.GONGZHU_TEAM_BEL, most) : TIERS.teamHardOld();
+      return net ? byHearts('team', makeTeamNet(net, ms, g.GONGZHU_TEAM_BEL, most), (n, bel, wasm) => makeTeamNet(n, ms, { net: bel, wasm }, most)) : TIERS.teamHardOld();
     },
     teamMasterLite: () => TIERS.teamMaster(100, 256),   // 联机：服务器上所有房间共用一个核，一步最多想 0.1 秒（每步只猜 64 副也有 +23 ± 7、128 副 +31 ± 8，明牌关）
     teamHardOld: () => {   // 不用 v2 网络筛牌：它估的是「我自己赚多少」，会先把帮队友的那张筛掉
