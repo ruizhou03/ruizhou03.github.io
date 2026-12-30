@@ -80,7 +80,7 @@
 (function (root) {
   'use strict';
   const TIER = { who: 1, got: 2, name: 3, vip: 4, tip: 5 };
-  if (root.GZFlow) return;   // 页面最前面已经单独加载过一份；合并版里这一份只在那边没下来时顶上
+  if (root.GZFlow && root.GZFlow.over) return;   // 页面最前面已经单独加载过一份；合并版里这一份只在那边没下来、或者那份是手机里存着的旧版（没有总表）时顶上
   const LAYERS = {
     page: '.gzmp',                 // 整页：签到、任务、战绩、商店、会员中心、设置、复盘……
     stats: 'body > .gzs',          // 旧战绩页（gongzhu-stats-ui.js）；整页里也有东西叫 .gzs
