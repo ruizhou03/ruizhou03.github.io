@@ -552,6 +552,7 @@
     if (m) setMeta(m.hash && m.hash === hashOf(data) ? Object.assign(m, { lk: lookOf(data) }) : m);
     frozen = true;
     if (pre) pre();
+    if (homeSeen && atHome()) { const v = ls.get(ROOM[0]); if (v) ls.set(ROOM[0], park(v)); }   // 人在主页面上登录 / 换号：刷新完还停在主页面（见 park）
     if (flash) putFlash(flash);
     reload();
   }
@@ -2146,9 +2147,13 @@
    * 以前留在原处，下一个人能坐回上一个人的座位、替他打完（2026-12-26 刁钻测试第二十轮） */
   const OUTROOM = 'gzacct.outroom';   // [{ o, room, t }]，每个人一条：两个人轮流用一台手机，后退出的别把先退出的盖掉（第二十一轮）；以前只存一条，没有外面那层 []
   const outRooms = () => { const r = J(ls.get(OUTROOM), null); return (Array.isArray(r) ? r : [r]).filter((x) => x && x.o && Date.now() - x.t < 2 * 3600e3); };
+  /* 收起来的座位一律写成「人在主页面」（home），gongzhu.js 打开时就只在「联机」上亮黄点、留「回到房间」，不会自己坐回去。
+   * 打开网页时服务器几秒没回音、先停在主页面的，记录里还没有 home：以前这时登录 / 换号 / 退出再登回来，页面一刷新服务器也醒了，人就莫名其妙进了那个房间（2026-12-31 用户报） */
+  const park = (v) => { const r = J(v, null); return r && r.token && !r.home ? JSON.stringify(Object.assign(r, { home: true, at: Date.now() })) : v; };
+  const rooms = () => ROOM.map((k, i) => (i ? ls.get(k) : park(ls.get(k))));
   const putOut = (l) => { if (l.length) ls.set(OUTROOM, JSON.stringify(l.slice(-6))); else ls.del(OUTROOM); };
   function roomOut(o) {
-    const room = ROOM.map((k) => ls.get(k));
+    const room = rooms();
     if (room.some(Boolean)) putOut(outRooms().filter((x) => x.o !== o).concat({ o, room, t: Date.now() }));
     ROOM.forEach((k) => ls.del(k));
     const z = J(ls.get('zhamao.online.v1'), null);   // 百变小咪的房间：同一个登录，也记下是他的（zhamao-net.js readSession 认）
@@ -2250,7 +2255,7 @@
     const data = useH ? hd.data : sv && sv.data ? sv.data : Object.assign({ [ACCT]: JSON.stringify({ entry: isA ? 'acct' : 'guest' }) }, { [NICK]: nick, 'gz.profile.v1': JSON.stringify({ nick, avatar: t.av || 'guest' }) });
     if (t.gid && !data[GID]) data[GID] = t.gid;   // 一盘没打的号，存档里可能还没记拱猪号：清单里记着的就是它自己的
     const m1 = useH ? { owner: o, rev: hd.rev, hash: hd.hash, pk: hd.pk, sent: hd.sent } : sv && sv.data ? { owner: o, rev: sv.rev, hash: hashOf(sv.data), pk: progKey(sv.data) } : { owner: o, rev: 0, hash: '' };
-    const room = ROOM.map((k) => ls.get(k)), rt0 = u0 && A.getRefreshToken ? A.getRefreshToken() || '' : '';
+    const room = rooms(), rt0 = u0 && A.getRefreshToken ? A.getRefreshToken() || '' : '';
     let l = swList();
     if (u0) l = upsert(l, Object.assign({ o: me, rt: rt0, room }, face()));
     else if (was) l = upsert(l, Object.assign({ o: was, rt: '', room }, { gid: ls.get(GID) || '', nick: ls.get(NICK) || '', av: J(ls.get('gz.profile.v1'), {}).avatar || '' }));
@@ -2321,9 +2326,10 @@
 
   // ── 启动 ──
   function cover() { const c = document.getElementById('gzCover'); return c && !c.hidden && document.querySelector('.gz-app.is-cover'); }
-  let lastG = -1;
+  let lastG = -1, homeSeen = false;   // homeSeen：这次打开，主页面已经露出来过（不是还在加载页上）
   function onCover() {
     if (!cover()) return;
+    if (!homeSeen) homeSeen = !!document.querySelector('#gzCover .gz-cover-btns[data-cover-step="main"]:not([hidden])');
     if (homeQ.length && !away()) { const q = homeQ; homeQ = []; setTimeout(() => q.forEach((f) => f()), 500); }
     if (waitHome) { waitHome = false; setTimeout(() => sync(), 0); }   // 打牌时压着的对账：回主页面了再做
     const g = summary(snapshot()).g;

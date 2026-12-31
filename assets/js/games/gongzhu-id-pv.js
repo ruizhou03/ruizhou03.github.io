@@ -506,7 +506,7 @@
     let first = true;
     const row = (x) => {
       const hot = !x.done && first; if (!x.done) first = false;
-      const sub = x.done ? (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') : x.n ? '<small><i class="gzac-rw">' + COIN + '+' + fmt(x.n) + '</i></small>' : '';
+      const sub = x.done ? (x.sub ? '<small class="gzid-ml">' + esc(x.sub) + '</small>' : '') : x.n ? '<small><i class="gzac-rw">' + COIN + '+' + fmt(x.n) + '</i></small>' : '';
       const act = x.done ? '<em class="gzid-done">' + IC.ok + '</em>' : '<span class="gzid-go' + (hot ? ' is-hot' : '') + '">' + x.go + '</span>';
       const tag = x.done && x.k === 'mail' ? 'div' : 'button type="button"';
       return '<' + tag + ' class="gzac-home gzid-row' + (x.done ? ' is-done' : '') + '" data-' + x.k + 'row><i class="gzac-ic gzid-ic">' + x.ic + '</i><span class="gzac-t"><b>' + x.t + '</b>' + sub + '</span>' + act + '</' + tag.split(' ')[0] + '>';

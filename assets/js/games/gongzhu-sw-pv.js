@@ -2,7 +2,7 @@
  * 菜单最底下单独一行（gongzhu-mn-pv.js 看到 window.GongzhuSw 才画）→ 点开是账号清单：
  *   现在用的打勾；这台设备上登录过的，点一下就换，不输密码（用户 12-22）；登录过期了的点了再登录一次；两种右边都画箭头（用户 12-22：要统一）；
  *   最后一行「其他账号」（加号，右边不画箭头，用户 12-22）→ 登录框。登录着的时候，登录成功才整个换过去，中途关掉还是原来的账号。
- *   「管理」：把某个账号从清单里移除（公用的设备）。最底下「退出账号」：登录着才有（用户 12-23 去掉个人档案后从那里挪来）。 */
+ *   「管理」：点红色减号，把某个账号从清单里移除（公用的设备）。最底下「退出账号」：登录着才有（用户 12-23 去掉个人档案后从那里挪来）。 */
 (function () {
   'use strict';
   const A = () => window.GongzhuAcct && window.GongzhuAcct.sw;
@@ -10,7 +10,7 @@
   const INK = '#1d1b18';
   const sv = (p, w) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (w || 1.7) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   const IC = {
-    chev: sv('<path d="m9.5 6 6 6-6 6"/>'), x: sv('<path d="M7 7l10 10M17 7 7 17"/>'), ok: sv('<path d="m6.5 12.5 3.8 3.8 7.4-8.3"/>', 2.6), plus: sv('<path d="M12 6v12M6 12h12"/>', 1.9),
+    chev: sv('<path d="m9.5 6 6 6-6 6"/>'), x: sv('<path d="M7 7l10 10M17 7 7 17"/>'), ok: sv('<path d="m6.5 12.5 3.8 3.8 7.4-8.3"/>', 2.6), plus: sv('<path d="M12 6v12M6 12h12"/>', 1.9), minus: sv('<path d="M5.5 12h13"/>', 2.8),
   };
   const css = document.createElement('style');
   css.textContent = `
@@ -49,8 +49,7 @@
 .gzsw-row > u { width: 20px; height: 20px; justify-self: center; border-radius: 50%; border: 2.2px solid rgba(29,27,24,.18); border-top-color: ${INK}; box-sizing: border-box; animation: gzswSpin .8s linear infinite; }
 @keyframes gzswSpin { to { transform: rotate(1turn); } }
 .gzsw-ed { position: absolute; top: 12px; left: 14px; height: 32px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 14px; color: rgba(29,27,24,.62); cursor: pointer; }
-.gzsw-row .gzsw-rm { font-weight: 400; justify-self: end; white-space: nowrap; font-size: 13px; line-height: 26px; padding: 0 11px; border-radius: 13px; border: 1.3px solid #b4392c; color: #b4392c; }
-.gzsw.is-ed .gzsw-row { grid-template-columns: 46px minmax(0, 1fr) auto; }
+.gzsw-row > em.gzsw-rm { background: #b4392c; }   /* 「管理」里的移除：红底减号，和打勾一样大、同一个位置（用户 2026-12-31：不写「移除」两个字） */
 .gzsw.is-ed .gzsw-row:is(.is-now, .is-add) { opacity: .4; pointer-events: none; }
 .gzsw-row, .gzsw-row > * { transition: opacity .16s; }
 /* 移除确认 / 换好了：头像在上、字在下 */
@@ -78,7 +77,7 @@
   function rows(ed) {
     const l = A().list();
     return l.map((x, i) => '<button type="button" class="gzsw-row' + (x.now ? ' is-now' : '') + '" data-o="' + esc(x.o) + '"' + (x.now ? ' aria-current="true"' : '') + '><i>' + face(x.av) + '</i><span><b>' + esc(x.nick || '拱猪玩家') + '</b>' + (x.gid ? '<small>拱猪号 ' + esc(x.gid) + '</small>' : '') + '</span>' +
-      (x.now ? '<em>' + IC.ok + '</em>' : ed ? '<strong class="gzsw-rm">移除</strong>' : IC.chev) + '</button>').join('') +
+      (x.now ? '<em>' + IC.ok + '</em>' : ed ? '<em class="gzsw-rm" role="img" aria-label="移除">' + IC.minus + '</em>' : IC.chev) + '</button>').join('') +
       '<button type="button" class="gzsw-row is-add" data-o=""><i>' + IC.plus + '</i><span><b>其他账号</b></span></button>';
   }
   function open(ed) {
