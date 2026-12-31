@@ -1168,9 +1168,18 @@
     f[o + 37] = alive / 9; f[o + 38] = Math.min(10, v.hand.length) / 10; f[o + 39] = 1;
     return f;
   }
+  /* 顶上几张（最多 3 张、牌堆不够就到底）我全都看过了：再打窥探看到的还是这几张，白扔一张牌。
+   * 2026-12-31 用户联机局：高手机器猫打完窥探、什么都没变又打第二张窥探（网络给「再看」+0.011，过了门槛 0.005——它没见过这种局面，
+   * 老师数据里没有「全知道了还看」的样本）。全知道时窥探不进候选；改命不受影响（知道了照样能重排） */
+  const PEEK_SEEN_ALL = !(FXO && FXO.peekSeenAll === false);
+  function topAllKnown(v) {
+    const m = Math.min(3, v.deckSize), kn = new Set((v.known || []).map((x) => x.pos));
+    for (let i = 0; i < m; i++) if (!kn.has(i)) return false;
+    return m > 0;
+  }
   function peekHead(v) {
     if (!BRAIN_P || !useBrain(v) || !(v.deckSize > 1)) return undefined;
-    const hasF = has(v, R.FUTURE), hasA = has(v, R.ALTER);
+    const hasF = has(v, R.FUTURE) && !(PEEK_SEEN_ALL && topAllKnown(v)), hasA = has(v, R.ALTER);
     if (!hasF && !hasA) return undefined;
     const q = BRAIN_P.out(peekVec(v)), pF = hasF ? q[0] : -9, pA = hasA ? q[1] : -9;
     return Math.max(pF, pA) > PEEK_MARGIN ? playMove([one(v, pF >= pA ? R.FUTURE : R.ALTER)]) : null;
