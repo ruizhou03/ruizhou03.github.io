@@ -97,7 +97,7 @@
     const mark = String(target || 'srv:' + MY_BUILD);
     if (tried === mark) return false;
     try { sessionStorage.setItem(TRIED_KEY, mark); if (go) sessionStorage.setItem(GO_KEY, go); } catch (_) { return false; }
-    const reload = () => { try { location.reload(); } catch (_) { location.href = location.href; } };
+    const reload = () => { if (window.__zmWhy) window.__zmWhy('网页过期换新版 ' + mark); try { location.reload(); } catch (_) { location.href = location.href; } };
     // 存进离线书架的页是「只读书架、不联网」的：不先把书架那份换掉，刷新回来还是旧的
     const Z = window.ZirconOffline;
     let saved = null;

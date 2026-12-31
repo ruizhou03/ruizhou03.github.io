@@ -3611,6 +3611,7 @@
       for (let i = 0; i < ev.length; i++) {
         if (t !== token) return;
         const e = ev[i], nx = ev[i + 1];
+        window.__zmEv = e.t + (e.seat != null ? '@' + e.seat : '') + ' ' + new Date().toTimeString().slice(0, 8);   // 重新加载记原因用（index.html）：刚演到哪一步
         if (e.t === 'role' && (e.role === 'timid' || e.role === 'cow') && nx && nx.t === 'turn' && nx.attacked && nx.seat === e.seat) {
           await anim(e.role === 'cow' && e.from ? Object.assign({}, nx, { turnsLeft: e.from }) : nx, t, e);
           if (t !== token) return;
@@ -11963,7 +11964,7 @@
   /* ───── 主页「联机」：建房 / 输房间号加入 ───── */
   /* 点「联机」：和单机一样升起一张设置单。邀请链接带房间号进来：直接填好号、光标落在「加入」上 */
   function showOnlineEntry(code) {
-    if (!NET) { netCard('off', T('net.unavailable', '联机暂时用不了'), () => location.reload()); return; }
+    if (!NET) { netCard('off', T('net.unavailable', '联机暂时用不了'), () => { if (window.__zmWhy) window.__zmWhy('联机用不了点重试'); location.reload(); }); return; }
     NET.warm();
     if (NET.ensureFresh) NET.ensureFresh('online');   // 版本守门：这份网页过期了就刷新，回来还是这张单子（见 zhamao-net.js）
     els.cover.hidden = false;

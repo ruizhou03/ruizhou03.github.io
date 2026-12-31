@@ -34,6 +34,7 @@
   const user = () => { const a = A(); return a && a.isLoggedIn && a.isLoggedIn() && a.getUser ? a.getUser() : null; };
   const owner = () => { const u = user(); const id = u && (u.accountId || u.id); return id ? 'a:' + id : ''; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const why = (w) => { try { if (root.__zmWhy) root.__zmWhy('账号：' + (w || '')); } catch (_) { /* */ } };   // 重新加载记原因（index.html）
 
   // ── 清单 ──
   /* 从清单里点着换来换去的游客和账号：各玩各的，游客的金币不并进账号，要能原样换回来（zhamao-wallet.js 的 apart 看这张单子，在上面就不带 guest）。
@@ -247,6 +248,7 @@
     dropTickets();
     ls.set(SWAP, String(Date.now()));
     try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
+    why('本页切换账号');
     location.reload();
     return 'ok';
   }
@@ -259,9 +261,11 @@
   // 别的标签页换了账号：这一页手里还是上一个账号的，马上停笔、刷新
   root.addEventListener('storage', (e) => {
     if (frozen) return;
-    if (e.key === SWAP && e.newValue) { freeze(); reloadSoon(); return; }
-    if (e.key === 'gs.did.v1' && !user() && !swapping && isG(pageG) && isG(meNow()) && meNow() !== pageG) { freeze(); reloadSoon(); return; }   // 「拱猪」那边换成了另一个游客
-    if (e.key === AUTH_USER) outside();   // 别的页面（拱猪、别的标签）登录 / 退出 / 换了号，没经过这里
+    if (e.key === SWAP && e.newValue) { freeze(); reloadSoon('别的页面换了账号'); return; }
+    if (e.key === 'gs.did.v1' && !user() && !swapping && isG(pageG) && isG(meNow()) && meNow() !== pageG) { freeze(); reloadSoon('别的页面换了游客'); return; }   // 「拱猪」那边换成了另一个游客
+    // 别的页面（拱猪、别的标签）登录 / 退出 / 换了号，没经过这里。等 1.2 秒落定了再比（2026-12-31）：另一页换凭证时可能先清掉、再写回同一个号，
+    // 一清一写各来一条通知，以前第一条就当成「退出了」、打着牌整页刷新一次
+    if (e.key === AUTH_USER) { clearTimeout(authSettle); authSettle = setTimeout(outside, 1200); }
     if (e.key === KEEP.prof && e.newValue) {   // 另一个窗口改了名字头像：这一页开新局、进房间也用新的（只换手里这份，不碰正打着的局）
       const T = root.ZhamaoTable, me = T && T.profile && T.profile(), n = J(e.newValue, {});
       if (me && n.nick) Object.assign(me, { nick: n.nick, avatar: n.avatar || me.avatar });
@@ -272,7 +276,7 @@
    * 上一个是账号、现在是另一个账号：把上一个的那几样收进清单、摆上这个账号自己的（没有就空着），刷新后露一下「已切换账号」；
    * 别的变化（游客登录了 / 退出了）：本机东西不动，停笔刷新。打着牌也刷新——再打下去输赢就记到别人头上了（每步都存过，回来能接着打） */
   const AUTH_USER = 'site.auth.user.v1';
-  let pageO = '', pageG = '';
+  let pageO = '', pageG = '', authSettle = 0;
   function outside() {
     const now = owner();
     if (frozen || swapping || now === pageO) return false;
@@ -299,17 +303,18 @@
       ls.set(CUR, now); dropTickets();
       try { sessionStorage.setItem(OK, '1'); } catch (_) { /* */ }
     }
-    reloadSoon();
+    reloadSoon('登录变了 ' + (was || '游客') + ' → ' + (now || '游客'));
     return true;
   }
   // 正在进联机房间（zhamao.js withConn 里 ZM_ENTERING > 0）：等进房有了结果再刷新，最多等 10 秒（2026-12-26 照拱猪刁钻测试 118 条）
-  function reloadSoon() {
+  function reloadSoon(w) {
     let i = 0;
     const go = () => {
       if (root.ZM_ENTERING > 0 && i++ < 100) { setTimeout(go, 100); return; }
       // 座位是上一个人的、不在手上了：网址里的房号先拿掉，不然刷新完又当新来的坐进那间房（2026-12-26 照拱猪）
       const u = new root.URL(location.href), c = u.searchParams.get('room'), N = root.ZhamaoNet;
       if (c && N && (N.readSession() || {}).code !== c) { u.searchParams.delete('room'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+      why(w);
       location.reload();
     };
     setTimeout(go, 200);
@@ -618,7 +623,7 @@
     if (j.did) {   // 游客：换成那边的设备号；钱包按设备号认人，刷新一下最干净
       const f = face(); freeze(); keepGuest('d:' + did(), f.nick, f.av);
       ls.set('gs.did.v1', j.did); ls.set('gzacct.came', j.did); ls.del('gzacct.mig'); ls.set(SWAP, String(Date.now())); ls.del('zm.wallet.v1'); ls.del('zm.wprof.v1');
-      location.reload(); return true;
+      why('接着玩的票换了游客'); location.reload(); return true;
     }
     if (j.token && A() && A().useSession) { await A().useSession(j); return true; }   // 账号：跟登录成功一样，钱包自己跟着换
     return false;
