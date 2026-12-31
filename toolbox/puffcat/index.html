@@ -57,7 +57,10 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
   var tick = function (bye) {
     var D = window.__zmDebug, o = null, g = null;
     try { o = D && D.online; g = D && D.game; } catch (e) { /* */ }
-    put(HB, { t: Date.now(), bye: bye ? 1 : 0, on: o ? o.code : '', host: !!(o && o.st && o.st.hostId === o.st.me), g: g ? (g.online ? 'on' : 'solo') : '', ev: window.__zmEv || '', n: document.getElementsByTagName('*').length, vis: document.hidden ? 0 : 1 });
+    var se = null, bd = null; try { se = JSON.parse(localStorage.getItem('zhamao.online.v1')); bd = JSON.parse(localStorage.getItem('zm.beta.data.v1')); } catch (e) { /* */ }
+    var u = bd && bd.use ? [bd.use.felt, bd.use.frame, bd.use.fx].join('/') : '';
+    put(HB, { t: Date.now(), bye: bye ? 1 : 0, on: o ? o.code : (se && se.code) || '', host: !!(o && o.st && o.st.hostId === o.st.me), g: g ? (g.online ? 'on' : 'solo') : (document.getElementById('zmCover') && document.getElementById('zmCover').hidden ? 'table' : 'home'), ev: window.__zmEv || '', n: document.getElementsByTagName('*').length, vis: document.hidden ? 0 : 1,
+      up: Math.round(performance.now() / 1000), beta: localStorage.getItem('zm.beta.v1') === '1' ? 1 : 0, look: u, acct: localStorage.getItem('site.auth.token.v1') ? 1 : 0 });
   };
   window.__zmWhy = function (w) { put(WHY, { w: String(w || ''), t: Date.now() }); tick(true); };
   setInterval(function () { tick(false); }, 2000);
@@ -70,7 +73,7 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
       d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f3eee3;overflow:auto;padding:16px;font:13px/1.5 -apple-system,sans-serif;color:#222;white-space:pre-wrap';
       d.textContent = '最近的重新加载（新的在上）\n' + navigator.userAgent + '\n\n' + (log.length ? log.map(function (x) {
         var l = x.last || {};
-        return new Date(x.at).toLocaleString() + '  ' + (NAMES[x.k] || x.k) + (x.w ? '：' + x.w : '') + '\n   上一笔 ' + (x.ago / 1000).toFixed(1) + ' 秒前；房间 ' + (l.on || '-') + (l.host ? '（房主）' : '') + '；' + (l.g || '-') + '；在演 ' + (l.ev || '-') + '；元素 ' + (l.n || '-') + (l.vis === 0 ? '；在后台' : '') + (x.others ? '；同时还开着 ' + x.others + ' 个页面' : '');
+        return new Date(x.at).toLocaleString() + '  ' + (NAMES[x.k] || x.k) + (x.w ? '：' + x.w : '') + '\n   上一笔 ' + (x.ago / 1000).toFixed(1) + ' 秒前；房间 ' + (l.on || '-') + (l.host ? '（房主）' : '') + '；' + (l.g || '-') + '；在演 ' + (l.ev || '-') + '；元素 ' + (l.n || '-') + (l.vis === 0 ? '；在后台' : '') + '；开了 ' + (l.up != null ? l.up + ' 秒' : '-') + (l.beta ? '；内测' : '') + (l.look ? '；装扮 ' + l.look : '') + (l.acct ? '；已登录' : '') + (x.others ? '；同时还开着 ' + x.others + ' 个页面' : '');
       }).join('\n\n') : '（没有记录）');
       var x = document.createElement('button'); x.textContent = '关掉'; x.style.cssText = 'position:fixed;top:12px;right:12px;padding:6px 14px';
       x.onclick = function () { d.remove(); x.remove(); };
