@@ -53,7 +53,11 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
     var log = get(LOG) || [];
     log.push({ at: now, k: kind, w: why ? why.w : '', nav: nav, ago: hb ? now - hb.t : -1, last: hb || null, others: others });
     put(LOG, log.slice(-30));
+    // 三分钟里被系统杀了两回：这台手机扛不住，接下来两小时不放背景音乐（音效照常）。
+    // 2026-12-31 用户 iPhone 微信当房主十几秒被杀一回、朋友不会；苹果内核实测开着音乐那页内存峰值高 200 多 MB（557 对 338）
+    if (kind === 'killed') { var nk = 0; for (var j = 0; j < log.length; j++) if (log[j].k === 'killed' && now - log[j].at < 180000) nk++; if (nk >= 2) put('zm.lite', { until: now + 7200000, at: now }); }
   }
+  var lite = get('zm.lite'); window.__zmLite = !!(lite && lite.until > now && !/[?&]zmlite=0\b/.test(location.search));
   var tick = function (bye) {
     var D = window.__zmDebug, o = null, g = null;
     try { o = D && D.online; g = D && D.game; } catch (e) { /* */ }
@@ -61,7 +65,7 @@ window.addEventListener('keydown', function (e) { if (e.isComposing || (e.keyCod
     var u = bd && bd.use ? [bd.use.felt, bd.use.frame, bd.use.fx].join('/') : '';
     put(HB, { t: Date.now(), bye: bye ? 1 : 0, on: o ? o.code : (se && se.code) || '', host: !!(o && o.st && o.st.hostId === o.st.me), g: g ? (g.online ? 'on' : 'solo') : (document.getElementById('zmCover') && document.getElementById('zmCover').hidden ? 'table' : 'home'), ev: window.__zmEv || '', n: document.getElementsByTagName('*').length, vis: document.hidden ? 0 : 1,
       up: Math.round(performance.now() / 1000), beta: localStorage.getItem('zm.beta.v1') === '1' ? 1 : 0, look: u, acct: localStorage.getItem('site.auth.token.v1') ? 1 : 0,
-      snd: (window.__zmCtx ? window.__zmCtx.state : 'none') + '/' + (localStorage.getItem('zhamao.audio.v1') || 'on') });
+      snd: (window.__zmCtx ? window.__zmCtx.state : 'none') + '/' + (localStorage.getItem('zhamao.audio.v1') || 'on') + (window.__zmLite ? '/省电不放音乐' : '') });
   };
   window.__zmWhy = function (w) { put(WHY, { w: String(w || ''), t: Date.now() }); tick(true); };
   setInterval(function () { tick(false); }, 2000);

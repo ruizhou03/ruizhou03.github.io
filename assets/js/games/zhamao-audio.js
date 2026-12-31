@@ -209,7 +209,7 @@
   const M = () => (typeof window !== 'undefined' && window.ZhamaoMusic) || null;
   let wantMusic = false, attached = false, soon = 0;
   function startMusic() {
-    if (!prefs.music || !wantMusic || !M()) return;
+    if (!prefs.music || !wantMusic || !M() || window.__zmLite) return;   // 这台手机刚被系统连杀两回：先不放音乐（见 index.html 重新加载记原因）
     const a = ensure();
     if (!a || a.state !== 'running') return;
     // 头一回要先搭好混响、排好第一小节，慢手机上占小半秒：别挤在第一次点按那一下，等面板滑出来再起（2026-12-27 刁钻测试第三十一轮）
