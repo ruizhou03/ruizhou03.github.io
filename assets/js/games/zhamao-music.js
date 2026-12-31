@@ -47,7 +47,7 @@
   /* 接到一个 AudioContext 的某个节点上（游戏里是 ZhamaoAudio 的音乐总线；离线自测可以接 OfflineAudioContext） */
   function attach(ctx, dest, level) {
     if (ac && ac !== ctx) { Object.keys(BUS).forEach((k) => delete BUS[k]); P.cur = null; P.bar = 0; P.nextT = 0; MARKS.length = 0; }   // 换了一个新的声音上下文（旧的被系统关掉了）：旧通道不能再用
-    ac = ctx; noiseBuf = null; VOICES.length = 0;
+    ac = ctx; noiseBuf = null; VOICES.length = 0; Object.keys(SENDS).forEach((k) => delete SENDS[k]);
     master = ac.createGain(); master.gain.value = level == null ? 1 : level;
     master.connect(dest);
     // 回声
@@ -66,15 +66,24 @@
    * iPhone 的 WebKit 要等 JS 垃圾回收才断开——结算页几乎不分配 JS 内存、回收迟迟不来，接在总线上的旧节点越积越多，
    * 音频线程每一小段都要把它们全过一遍，算不过来就断音；刷新页面才清零。现在每个音记一个「最晚什么时候放完」，
    * pump 里到点就 disconnect，断开后整串上游节点不再被音频线程拉取。排程最多提前约 5 秒、单个音（含扫频 / 镲片尾巴）不超过 4 秒，留 12 秒余量 */
+  /* 2026-12-31 改轻（用户 iPhone 微信放着音乐十几秒被系统杀一回；Mac 上苹果内核实测放音乐那页内存峰值 557MB、只开音效 376MB）：
+   * ① 每个音记它自己最晚哪一刻停（stp 记下 stop 的时间），停了再过 0.3 秒就拔，不再一律挂 12 秒——同时挂着的节点少好几倍；
+   * ② 回声 / 混响的送出量按档位共用一个增益节点（线性叠加，声音一模一样），每个音少建一两个节点 */
   const VOICES = [];
-  function out(g, send) { g.connect(OUT || master); const v = [g]; if (send && send.delay) { const s = ac.createGain(); s.gain.value = send.delay; g.connect(s); s.connect(fxDelay); v.push(s); } if (send && send.verb) { const s = ac.createGain(); s.gain.value = send.verb; g.connect(s); s.connect(fxVerb); v.push(s); } VOICES.push({ end: ac.currentTime + 12, v }); }
+  let CUR = null;   // 正在排的这一个音（INST / DR 的一次调用）：记它里面最晚的 stop
+  function stp(n, t) { n.stop(t); if (CUR && t > CUR.max) CUR.max = t; }
+  const SENDS = {};
+  function send(kind, lv) { const k = kind + lv; if (!SENDS[k]) { const s = ac.createGain(); s.gain.value = lv; s.connect(kind === 'd' ? fxDelay : fxVerb); SENDS[k] = s; } return SENDS[k]; }
+  function out(g, sd) { g.connect(OUT || master); if (sd && sd.delay) g.connect(send('d', sd.delay)); if (sd && sd.verb) g.connect(send('v', sd.verb)); const vo = { end: ac.currentTime + 12, g, cur: CUR }; VOICES.push(vo); }
   function sweep() {
     if (!ac) return;
     const now = ac.currentTime;
-    let i = 0;
-    while (i < VOICES.length && VOICES[i].end <= now) { VOICES[i].v.forEach((n) => { try { n.disconnect(); } catch (_) { /* */ } }); i++; }
-    if (i) VOICES.splice(0, i);
+    let j = 0;
+    for (let i = 0; i < VOICES.length; i++) { const vo = VOICES[i]; if (vo.end <= now) { try { vo.g.disconnect(); } catch (_) { /* */ } } else VOICES[j++] = vo; }
+    VOICES.length = j;
   }
+  // 包一层：一次调用里建的音，等这次调用排完（stop 都排好了）再定它什么时候拔；嵌套（boom 里叫 kick / crash）也算进外层
+  function track(fn) { return function (...a) { const up = CUR, me = { max: 0 }, n0 = VOICES.length; CUR = me; let r; try { r = fn.apply(this, a); } finally { CUR = up; if (up && me.max > up.max) up.max = me.max; } if (me.max > 0) for (let i = Math.min(n0, VOICES.length); i < VOICES.length; i++) if (VOICES[i].cur === me) { VOICES[i].end = me.max + 0.3; VOICES[i].cur = null; } return r; }; }
   function env(g, t, a, peak, d, sus, rel, end) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + a);
@@ -82,14 +91,14 @@
     g.gain.setValueAtTime(Math.max(0.0001, peak * sus), Math.max(t + a + d, end));
     g.gain.exponentialRampToValueAtTime(0.0001, Math.max(t + a + d, end) + rel);
   }
-  function osc(type, f, t, end, detune) { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (detune) o.detune.value = detune; o.start(t); o.stop(end + 0.6); return o; }
-  function vibrato(o, t, rate, cents) { const l = ac.createOscillator(); l.frequency.value = rate; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(cents, t + 0.18); l.connect(g); g.connect(o.detune); l.start(t); l.stop(t + 4); }
+  function osc(type, f, t, end, detune) { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (detune) o.detune.value = detune; o.start(t); stp(o, end + 0.6); o.__end = end + 0.6; return o; }
+  function vibrato(o, t, rate, cents) { const l = ac.createOscillator(); l.frequency.value = rate; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(cents, t + 0.18); l.connect(g); g.connect(o.detune); l.start(t); stp(l, Math.min(t + 4, o.__end || t + 4)); }
 
   const INST = {
     xylo(t, f, dur, v = 1) { const g = ac.createGain(); env(g, t, 0.003, 0.22 * v, 0.25, 0.001, 0.05, t); osc('sine', f, t, t + 0.4).connect(g); const g2 = ac.createGain(); env(g2, t, 0.002, 0.06 * v, 0.06, 0.001, 0.02, t); osc('sine', f * 3.98, t, t + 0.1).connect(g2); g2.connect(g); out(g, { verb: 0.5 }); },
     clar(t, f, dur, v = 1) { const o = osc('square', f, t, t + dur); vibrato(o, t, 5.4, 14); const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; lp.Q.value = 1.2; const g = ac.createGain(); env(g, t, 0.02, 0.07 * v, 0.1, 0.8, 0.06, t + dur); o.connect(lp); lp.connect(g); out(g, { delay: 0.25, verb: 0.3 }); },
     chip(t, f, dur, v = 1) { const o = osc('square', f, t, t + dur); vibrato(o, t, 6, 18); const g = ac.createGain(); env(g, t, 0.004, 0.07 * v, 0.08, 0.7, 0.04, t + dur * 0.92); o.connect(g); const o2 = osc('square', f * 2, t, t + dur, 7); const g2 = ac.createGain(); env(g2, t, 0.004, 0.022 * v, 0.06, 0.5, 0.03, t + dur * 0.9); o2.connect(g2); g2.connect(g); out(g, { delay: 0.35, verb: 0.15 }); },
-    accordion(t, f, dur, v = 1) { const g = ac.createGain(); env(g, t, 0.03, 0.06 * v, 0.08, 0.85, 0.06, t + dur); const trem = ac.createGain(); trem.gain.value = 1; const lfo = ac.createOscillator(); lfo.frequency.value = 6.5; const lg = ac.createGain(); lg.gain.value = 0.25; lfo.connect(lg); lg.connect(trem.gain); lfo.start(t); lfo.stop(t + dur + 0.4); const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; [-9, 9].forEach((dt) => osc('sawtooth', f, t, t + dur, dt).connect(lp)); lp.connect(trem); trem.connect(g); out(g, { verb: 0.35 }); },
+    accordion(t, f, dur, v = 1) { const g = ac.createGain(); env(g, t, 0.03, 0.06 * v, 0.08, 0.85, 0.06, t + dur); const trem = ac.createGain(); trem.gain.value = 1; const lfo = ac.createOscillator(); lfo.frequency.value = 6.5; const lg = ac.createGain(); lg.gain.value = 0.25; lfo.connect(lg); lg.connect(trem.gain); lfo.start(t); stp(lfo, t + dur + 0.4); const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; [-9, 9].forEach((dt) => osc('sawtooth', f, t, t + dur, dt).connect(lp)); lp.connect(trem); trem.connect(g); out(g, { verb: 0.35 }); },
     brass(t, f, dur, v = 1) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(3200, t + 0.05); lp.frequency.exponentialRampToValueAtTime(1300, t + 0.25); const g = ac.createGain(); env(g, t, 0.02, 0.07 * v, 0.12, 0.6, 0.05, t + dur); [-6, 6].forEach((dt) => osc('sawtooth', f, t, t + dur, dt).connect(lp)); lp.connect(g); out(g, { delay: 0.2, verb: 0.25 }); },
     glock(t, f, dur, v = 1) { const g = ac.createGain(); env(g, t, 0.002, 0.08 * v, 0.6, 0.001, 0.1, t); osc('sine', f * 2, t, t + 0.8).connect(g); out(g, { verb: 0.6, delay: 0.2 }); },
     piano(t, f, dur, v = 1) { const g = ac.createGain(); env(g, t, 0.004, 0.2 * v, 0.5, 0.25, 0.25, t + dur); osc('triangle', f, t, t + dur).connect(g); const g2 = ac.createGain(); env(g2, t, 0.003, 0.05 * v, 0.2, 0.1, 0.1, t + dur); osc('sine', f * 2, t, t + dur).connect(g2); g2.connect(g); out(g, { verb: 0.4 }); },
@@ -102,22 +111,25 @@
     pad(t, fs, dur, v = 1) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; const g = ac.createGain(); env(g, t, 0.25, 0.035 * v, 0.3, 0.8, 0.4, t + dur); fs.forEach((f) => [-10, 10].forEach((dt) => osc('sawtooth', f, t, t + dur, dt).connect(lp))); lp.connect(g); out(g, { verb: 0.5 }); },
     stab(t, fs, dur, v = 1) { const g = ac.createGain(); env(g, t, 0.003, 0.05 * v, 0.1, 0.001, 0.03, t); fs.forEach((f) => osc('triangle', f, t, t + 0.25).connect(g)); out(g, { verb: 0.3 }); },
     arp(t, f, dur, v = 1) { const g = ac.createGain(); env(g, t, 0.002, 0.035 * v, 0.06, 0.001, 0.02, t); osc('square', f, t, t + 0.12).connect(g); out(g, { delay: 0.3 }); },
-    scratch(t, fs, dur, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2; const g = ac.createGain(); env(g, t, 0.002, 0.08 * v, 0.04, 0.001, 0.01, t); src.connect(bp); bp.connect(g); src.start(t); src.stop(t + 0.1); fs.forEach((f) => { const o = osc('triangle', f * 2, t, t + 0.08); const gg = ac.createGain(); env(gg, t, 0.002, 0.03 * v, 0.05, 0.001, 0.01, t); o.connect(gg); gg.connect(g); }); out(g); },
+    scratch(t, fs, dur, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2; const g = ac.createGain(); env(g, t, 0.002, 0.08 * v, 0.04, 0.001, 0.01, t); src.connect(bp); bp.connect(g); src.start(t); stp(src, t + 0.1); fs.forEach((f) => { const o = osc('triangle', f * 2, t, t + 0.08); const gg = ac.createGain(); env(gg, t, 0.002, 0.03 * v, 0.05, 0.001, 0.01, t); o.connect(gg); gg.connect(g); }); out(g); },
   };
   // 鼓
   const DR = {
-    kick(t, v = 1) { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); const g = ac.createGain(); env(g, t, 0.002, 0.9 * v, 0.16, 0.001, 0.04, t); o.connect(g); out(g); o.start(t); o.stop(t + 0.35); },
-    snare(t, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; const g = ac.createGain(); env(g, t, 0.002, 0.35 * v, 0.14, 0.001, 0.03, t); src.connect(hp); hp.connect(g); out(g, { verb: 0.3 }); src.start(t); src.stop(t + 0.25); const o = ac.createOscillator(); o.frequency.setValueAtTime(200, t); const g2 = ac.createGain(); env(g2, t, 0.002, 0.25 * v, 0.07, 0.001, 0.02, t); o.connect(g2); out(g2); o.start(t); o.stop(t + 0.15); },
-    clap(t, v = 1) { for (let i = 0; i < 3; i++) { const tt = t + i * 0.011; const src = ac.createBufferSource(); src.buffer = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 0.9; const g = ac.createGain(); env(g, tt, 0.001, 0.32 * v, i === 2 ? 0.13 : 0.02, 0.001, 0.02, tt); src.connect(bp); bp.connect(g); out(g, { verb: 0.35 }); src.start(tt); src.stop(tt + 0.2); } },
-    hat(t, v = 1, open) { const src = ac.createBufferSource(); src.buffer = noise(); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 8000; const g = ac.createGain(); env(g, t, 0.001, 0.12 * v, open ? 0.22 : 0.035, 0.001, 0.02, t); src.connect(hp); hp.connect(g); out(g); src.start(t); src.stop(t + 0.3); },
-    crash(t, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000; const g = ac.createGain(); env(g, t, 0.002, 0.16 * v, 1.2, 0.001, 0.2, t); src.connect(hp); hp.connect(g); out(g, { verb: 0.4 }); src.start(t); src.stop(t + 1.6); },
-    block(t, v = 1) { const o = ac.createOscillator(); o.frequency.value = 1050; const g = ac.createGain(); env(g, t, 0.001, 0.18 * v, 0.05, 0.001, 0.01, t); o.connect(g); out(g, { verb: 0.3 }); o.start(t); o.stop(t + 0.1); },
-    tom(t, f, v = 1) { const o = ac.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.2); const g = ac.createGain(); env(g, t, 0.002, 0.4 * v, 0.2, 0.001, 0.03, t); o.connect(g); out(g, { verb: 0.3 }); o.start(t); o.stop(t + 0.3); },
-    riser(t, dur, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(7000, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * v, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05); src.connect(bp); bp.connect(g); out(g, { verb: 0.3 }); src.start(t); src.stop(t + dur + 0.1); },
-    fall(t, dur, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.5; bp.frequency.setValueAtTime(5000, t); bp.frequency.exponentialRampToValueAtTime(350, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07 * v, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(bp); bp.connect(g); out(g, { verb: 0.4 }); src.start(t); src.stop(t + dur + 0.1); },
-    boom(t, v = 1) { DR.kick(t, 1.2 * v); const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.6); const g = ac.createGain(); env(g, t, 0.003, 0.6 * v, 0.6, 0.001, 0.1, t); o.connect(g); out(g, { verb: 0.5 }); o.start(t); o.stop(t + 0.9); DR.crash(t, 0.8 * v); },
-    meow(t, v = 1) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(820, t + 0.12); o.frequency.exponentialRampToValueAtTime(480, t + 0.4); const f1 = ac.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 6; f1.frequency.setValueAtTime(900, t); f1.frequency.linearRampToValueAtTime(1600, t + 0.15); f1.frequency.linearRampToValueAtTime(800, t + 0.4); const g = ac.createGain(); env(g, t, 0.03, 0.22 * v, 0.2, 0.5, 0.1, t + 0.3); o.connect(f1); f1.connect(g); out(g, { verb: 0.4 }); o.start(t); o.stop(t + 0.6); },
+    kick(t, v = 1) { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); const g = ac.createGain(); env(g, t, 0.002, 0.9 * v, 0.16, 0.001, 0.04, t); o.connect(g); out(g); o.start(t); stp(o, t + 0.35); },
+    snare(t, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; const g = ac.createGain(); env(g, t, 0.002, 0.35 * v, 0.14, 0.001, 0.03, t); src.connect(hp); hp.connect(g); out(g, { verb: 0.3 }); src.start(t); stp(src, t + 0.25); const o = ac.createOscillator(); o.frequency.setValueAtTime(200, t); const g2 = ac.createGain(); env(g2, t, 0.002, 0.25 * v, 0.07, 0.001, 0.02, t); o.connect(g2); out(g2); o.start(t); stp(o, t + 0.15); },
+    clap(t, v = 1) { for (let i = 0; i < 3; i++) { const tt = t + i * 0.011; const src = ac.createBufferSource(); src.buffer = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 0.9; const g = ac.createGain(); env(g, tt, 0.001, 0.32 * v, i === 2 ? 0.13 : 0.02, 0.001, 0.02, tt); src.connect(bp); bp.connect(g); out(g, { verb: 0.35 }); src.start(tt); stp(src, tt + 0.2); } },
+    hat(t, v = 1, open) { const src = ac.createBufferSource(); src.buffer = noise(); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 8000; const g = ac.createGain(); env(g, t, 0.001, 0.12 * v, open ? 0.22 : 0.035, 0.001, 0.02, t); src.connect(hp); hp.connect(g); out(g); src.start(t); stp(src, t + 0.3); },
+    crash(t, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000; const g = ac.createGain(); env(g, t, 0.002, 0.16 * v, 1.2, 0.001, 0.2, t); src.connect(hp); hp.connect(g); out(g, { verb: 0.4 }); src.start(t); stp(src, t + 1.6); },
+    block(t, v = 1) { const o = ac.createOscillator(); o.frequency.value = 1050; const g = ac.createGain(); env(g, t, 0.001, 0.18 * v, 0.05, 0.001, 0.01, t); o.connect(g); out(g, { verb: 0.3 }); o.start(t); stp(o, t + 0.1); },
+    tom(t, f, v = 1) { const o = ac.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.2); const g = ac.createGain(); env(g, t, 0.002, 0.4 * v, 0.2, 0.001, 0.03, t); o.connect(g); out(g, { verb: 0.3 }); o.start(t); stp(o, t + 0.3); },
+    riser(t, dur, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(7000, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * v, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05); src.connect(bp); bp.connect(g); out(g, { verb: 0.3 }); src.start(t); stp(src, t + dur + 0.1); },
+    fall(t, dur, v = 1) { const src = ac.createBufferSource(); src.buffer = noise(); src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.5; bp.frequency.setValueAtTime(5000, t); bp.frequency.exponentialRampToValueAtTime(350, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07 * v, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(bp); bp.connect(g); out(g, { verb: 0.4 }); src.start(t); stp(src, t + dur + 0.1); },
+    boom(t, v = 1) { DR.kick(t, 1.2 * v); const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.6); const g = ac.createGain(); env(g, t, 0.003, 0.6 * v, 0.6, 0.001, 0.1, t); o.connect(g); out(g, { verb: 0.5 }); o.start(t); stp(o, t + 0.9); DR.crash(t, 0.8 * v); },
+    meow(t, v = 1) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(820, t + 0.12); o.frequency.exponentialRampToValueAtTime(480, t + 0.4); const f1 = ac.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 6; f1.frequency.setValueAtTime(900, t); f1.frequency.linearRampToValueAtTime(1600, t + 0.15); f1.frequency.linearRampToValueAtTime(800, t + 0.4); const g = ac.createGain(); env(g, t, 0.03, 0.22 * v, 0.2, 0.5, 0.1, t + 0.3); o.connect(f1); f1.connect(g); out(g, { verb: 0.4 }); o.start(t); stp(o, t + 0.6); },
   };
+
+  Object.keys(INST).forEach((k) => { INST[k] = track(INST[k]); });
+  Object.keys(DR).forEach((k) => { DR[k] = track(DR[k]); });
 
   /* ───── 四个版本 ─────
    * 每版：bpm、swing（0–0.33）、lead 主奏乐器、bass/drums/comp 伴奏写法、对影子的小改动 */
