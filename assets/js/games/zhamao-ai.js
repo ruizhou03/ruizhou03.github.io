@@ -1009,9 +1009,86 @@
     return cands[argmax(scores)];
   }
 
+  /* 明知顶上是炸弹猫还直接摸（2026-12-31 用户联机局：手握抽底、知道顶上是炸弹猫，照摸、花掉逗猫棒）：
+   * 想摸、顶上确定是炸弹猫、手里有别的能出的牌时，把「摸」和别的出法在同一批假想局里打到底比，别的出法高出 KD_MARGIN 才换。
+   * 自对弈统计：这种局面每 2–5 局一次，约一半摸是对的（花逗猫棒把炸弹猫塞给下家），15–20% 明显亏。kdS = 0 关掉。
+   * 只给高手；推演 24 局（这种步多想约 0.3 秒）。同种子对打 8 种玩法各 2000 局都在噪声内、合计略正（经典 −0.0005~+0.0004，百变 / 组队 +0.0015~+0.003） */
+  const KD_S = FXO && FXO.kdS != null ? FXO.kdS : 24, KD_MARGIN = FXO && FXO.kdMargin != null ? FXO.kdMargin : 0.02;
+  const KD_TIERS = (FXO && FXO.kdTiers) || 'hard';
+  function knownBoomDraw(v, m, tier, rng) {
+    if (!KD_S || KD_IN || m.type !== 'draw' || !(v.deckSize >= 2) || (KD_TIERS === 'hard' && tier !== 'hard')) return m;
+    const k0 = v.known.find((x) => x.pos === 0);
+    if (!k0 || K[k0.id] !== R.BOOM) return m;
+    const cands = actCandidates(v);
+    if (cands.length <= 1) return m;
+    let ai = cands.findIndex((c) => c.type === 'draw');
+    if (ai < 0) { cands.push(DRAW); ai = cands.length - 1; }
+    const applyAct = (s, c, rr) => {
+      if (c.type === 'draw') { R.draw(s, v.me); return; }
+      R.play(s, v.me, c.cards, c);
+      let g = 0;
+      while (s.phase === 'react' && g++ < 20) stepWith(s, null, rr);
+    };
+    const scores = KD_BRAIN ? brainRoll(v, applyAct, cands, KD_S, rng) : evaluate(v, applyAct, cands, KD_S, rng);
+    const bi = argmax(scores);
+    return scores[bi] - scores[ai] >= KD_MARGIN * KD_S ? cands[bi] : m;
+  }
+  /* 推演时别人和自己都按高手网络打到底（evaluate 里是简单规则打，实测拿它挑会选错：同种子对打略掉分）。
+   * 推演里的高手不再套这一层（KD_IN），免得一层套一层 */
+  const KD_BRAIN = !(FXO && FXO.kdBrain === false);
+  let KD_IN = false;
+  function brainRoll(v, applyFn, cands, samples, rng) {
+    const scores = cands.map(() => 0);
+    const deadBefore = v.alive.filter((a) => !a).length;
+    KD_IN = true;
+    try {
+      for (let i = 0; i < samples; i++) {
+        const seed = (rng() * 4294967296) >>> 0;
+        const base = determinize(v, seed);
+        cands.forEach((c, ci) => {
+          const s = R.cloneGame(base);
+          if (base.ins !== undefined) s.ins = base.ins && Object.assign({}, base.ins);
+          s.rs = (seed ^ 0x9e3779b9) >>> 0;
+          const rr = () => R.rand(s);
+          try { applyFn(s, c, rr); } catch (e) { scores[ci] += -1; return; }
+          const team = R.isTeam && R.isTeam(s);
+          let guard = 0;
+          while (s.phase !== 'over' && (team || s.alive[v.me]) && guard++ < 3000) {
+            if (s.phase === 'react') {
+              let acted = false;
+              for (const t of R.awaitingReaction(s)) { if (R.canNope(s, t) && decide(s, t, 'hard', rr).type === 'nope') { R.nope(s, t); acted = true; break; } R.pass(s, t); }
+              if (!acted && !R.awaitingReaction(s).length) R.closeReaction(s);
+              continue;
+            }
+            const who = R.whoActs(s);
+            if (!who.length) { if (s.phase === 'rescue') R.closeRescue(s); else break; continue; }
+            const seat = who[0], d = decide(s, seat, 'hard', rr);
+            switch (d.type) {
+              case 'play': if (R.checkPlay(s, seat, d.cards, d)) R.play(s, seat, d.cards, d); else R.draw(s, seat); break;
+              case 'give': R.give(s, seat, d.cards || d.card); break;
+              case 'pick': R.pickDiscard(s, seat, d.card); break;
+              case 'insert': R.insertKitten(s, seat, d.pos); break;
+              case 'alter': R.alterTop(s, seat, d.order); break;
+              case 'steal': R.stealPick(s, seat, d.idx); break;
+              case 'save': R.catSave(s, seat, d.cards, d.no === true); break;
+              case 'rescue': R.rescue(s, seat, d.yes !== false); break;
+              default: R.draw(s, seat);
+            }
+          }
+          scores[ci] += (s.phase === 'over' || !s.alive[v.me]) ? scoreOf(s, v.me, deadBefore) : 0.5;
+        });
+      }
+    } finally { KD_IN = false; }
+    return scores;
+  }
+
   /* ───── 对外 ───── */
   function actFor(v, tier, rng) {
     rng = rng || Math.random;
+    const m0 = actFor0(v, tier, rng);
+    return tier === 'easy' ? m0 : knownBoomDraw(v, m0, tier, rng);
+  }
+  function actFor0(v, tier, rng) {
     if (tier === 'hard') return hardAct(v, rng);
     const hd = tier === 'normal' && PEEK_HEAD === 'all';
     if (tier === 'normal' && useBrain(v) && rng() < NORMAL_BRAIN_P) return brainAct(v, hd);   // 普通 = 一部分步数用网络（调到入门和高手正中间）
