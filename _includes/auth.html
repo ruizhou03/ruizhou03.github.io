@@ -119,6 +119,11 @@
     color: var(--color-muted); font: inherit; font-size: 0.78rem; cursor: pointer; }
   .sa-resend:hover { color: var(--color-highlight); }
   .sa-resend[hidden] { display: none; }   /* 上面写了 display，hidden 就不管用了：还没寄过就摆着「重新发送验证码」（2026-12-27） */
+  /* 码寄出去以后邮箱那格右边的「修改」。「拱猪」给邮箱套了 .gzac-mailbox、里面有自己的一颗，这颗就不露 */
+  .sa-mailrow { position: relative; }
+  #sa-overlay .sa-mailrow > input[readonly] { padding-right: 3.4rem; color: var(--sa-muted); }
+  .sa-edit { position: absolute; top: 0; right: 0; bottom: 0; padding: 0 0.1rem 0 0.9rem; border: 0; background: none; color: var(--sa-seal); font: inherit; font-size: 0.86rem; font-weight: 600; letter-spacing: 0.08em; cursor: pointer; }
+  .sa-edit[hidden], .gzac-mailbox ~ .sa-edit { display: none; }
   .sa-hint { font-size: 0.74rem; color: var(--color-light); text-align: center; margin-top: 0.9rem; line-height: 1.5; }
   .sa-google-wrap { margin-top: 1rem; }
   .sa-divider { display: flex; align-items: center; gap: 0.6rem; margin: 0.2rem 0 0.9rem; color: var(--color-light); font-size: 0.78rem; }
@@ -194,7 +199,10 @@
       <form id="sa-form" autocomplete="on">
         <div class="sa-field">
           <label for="sa-email">邮箱</label>
-          <input type="email" id="sa-email" autocomplete="email" required placeholder="you@example.com">
+          <div class="sa-mailrow">
+            <input type="email" id="sa-email" autocomplete="email" required placeholder="you@example.com">
+            <button type="button" class="sa-edit" id="sa-edit" hidden>修改</button>
+          </div>
         </div>
         <div class="sa-field" id="sa-code-field" hidden>
           <label for="sa-code">邮件验证码</label>
@@ -230,6 +238,7 @@
   var codeEl = document.getElementById('sa-code');
   var submitBtn = document.getElementById('sa-submit');
   var resendBtn = document.getElementById('sa-resend');
+  var editBtn = document.getElementById('sa-edit');
   var errorEl = document.getElementById('sa-error');
   var loadingEl = document.getElementById('sa-loading');
   var emailStage = 'request';
@@ -248,7 +257,7 @@
     codeEl.required = false;
     codeEl.value = '';
     submitBtn.textContent = '发送验证码';
-    resendBtn.hidden = true;
+    resendBtn.hidden = true; editBtn.hidden = true;
   }
   function setView(view) {
     var linkingGoogle = view === 'google-link';
@@ -272,7 +281,7 @@
     emailStage = 'verify'; activeEmail = email;
     emailEl.value = email; emailEl.readOnly = true;
     codeField.hidden = false; codeEl.required = true;
-    submitBtn.textContent = '验证并登录'; resendBtn.hidden = false;
+    submitBtn.textContent = '验证并登录'; resendBtn.hidden = false; editBtn.hidden = false;
     setMessage('如果地址可用，验证码邮件已发送。', true);
   }
   // slip：点到空白处、按 Esc / 安卓「返回」收起的，多半是想收键盘、不小心碰的：码已经寄出去的，再打开还停在填码那一步。点 × 才从头来（2026-12-26 刁钻测试第十二轮）
@@ -347,6 +356,12 @@
     if (r.ok && codeEl.value === was) codeEl.value = '';   // 等寄信这几秒里，前一封到了、他正照着填的，别给清掉（没过期的前几封服务器都认）
     setMessage(r.ok ? '如果地址可用，新的验证码邮件已发送。' :
       (errText(r) || (r.error === 'network' ? '网络不太顺，再试一次' : '发送失败，再试一次')), r.ok);
+  });
+  // 邮箱填错了、码已经寄出去：点「修改」回到填邮箱那一步，原来填的留着接着改；标题和正在做的事（换号、绑定）不变。重新赋值 = 光标落在最后
+  editBtn.addEventListener('click', function () {
+    var v = emailEl.value;
+    SiteAuth.sentTo(false); resetEmailForm(); setMessage('');
+    emailEl.value = ''; emailEl.value = v; emailEl.focus();
   });
   // 中文输入法的全角字母、数字、＠、句号都换成半角：不然邮箱发不出去也没有提示，验证码贴进来是空的（2026-12-26 刁钻测试）
   function half(v) { return v.replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[\u3002\uFF61]/g, '.').replace(/\s+/g, ''); }
